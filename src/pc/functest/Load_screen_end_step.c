@@ -1,4 +1,4 @@
-/* Equivalence test of `Load_screen_end_step` (MATCHING since m7-swfix21; src/main/game_80017618.c): stage-load step 8, the last, which waits for the frame's buffer byte and then resets the two
+/* Equivalence test of `Load_screen_end_step` (MATCHING since m7-swfix21; src/main/cd_loader.c): stage-load step 8, the last, which waits for the frame's buffer byte and then resets the two
  * display buffers' offsets and clip flags. The expectation comes from the original asm, read instruction by instruction (Load_screen_end_step.s of the matching build's split):
  *
  *   - the sub-state is the signed byte at Fade_ctl_substep: 0 and 1 are handled, anything else returns with nothing written (the frame is 0x20 bytes);

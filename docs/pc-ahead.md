@@ -6,7 +6,7 @@ These cards are survey devices, not a playable route or evidence that M10's full
 
 `tools/pc/story_card.py INPUT OUTPUT` edits one valid BASLUS-00603 save on a memory card. Output must be a new file under `build/`. Corrupt checksums and ambiguous save selection are refused; `--name` selects a save on a card with several. The directory, other saves, and icon data are preserved. Optional `--mark-forged` replaces the selected save-image title with fullwidth `FORGED SURVEY` (Shift JIS, padded to 64 bytes); the default preserves the title. This labels the card in its header without changing its icon. The modified image is sealed with the existing `savesum_check.seal` implementation and can be checked with `tools/pc/savesum_check.py`.
 
-The offsets come from `Save_image_build` and `func_80065AA8` in `src/main/game_80064060.c`:
+The offsets come from `Save_image_build` and `func_80065AA8` in `src/main/memcard_save.c`:
 
 | option | saved field | game fact |
 |---|---|---|
@@ -15,7 +15,7 @@ The offsets come from `Save_image_build` and `func_80065AA8` in `src/main/game_8
 | `--set-flag N`, `--clear-flag N` | image +0x380, 256 bytes | `Sce_flag`, numbered with mask `0x80 >> (N & 7)` |
 | `--player-byte OFFSET=VALUE` | selected saved bytes only | Player_work +0x16A..0x16C, +0x170..0x173, +0x44C, +0x44E, +0x44F; selector meanings are deliberately left unnamed |
 
-Flag operations model the game functions `func_8001DA8C` and `Sce_flag_clear` (`src/main/game_80017618.c`), including the first-free inventory slot for flags 0x500..0x51F, the dependent flags for the item/equipment ranges, and the mode counter at Player_work +0x16C. Clearing an item removes its first entry from both saved lists; it does not recursively clear dependent flags. Setting a flag twice retains the game's duplicate-slot behavior. This is not an arbitrary inventory-byte editor.
+Flag operations model the game functions `func_8001DA8C` and `Sce_flag_clear` (`src/main/cd_loader.c`), including the first-free inventory slot for flags 0x500..0x51F, the dependent flags for the item/equipment ranges, and the mode counter at Player_work +0x16C. Clearing an item removes its first entry from both saved lists; it does not recursively clear dependent flags. Setting a flag twice retains the game's duplicate-slot behavior. This is not an arbitrary inventory-byte editor.
 
 The existing generator supplies stage, entry, and position:
 
@@ -40,24 +40,24 @@ The generation preamble is New Game (`cd:9+400 START`, `cd:9+700 CROSS`); Contin
 ## Equipment fields (m7-segroute6)
 
 The saved equipment, read from the code that writes and reads it: `Save_image_build` packs the Player_work bytes into the
-image, `Actor_stage_reset` (`src/main/game_8003BE40.c:95`) unpacks them on a load, and `func_8001DA8C` sets the item flags. Names are
+image, `Actor_stage_reset` (`src/main/actor_actions.c:95`) unpacks them on a load, and `func_8001DA8C` sets the item flags. Names are
 proposals (Capcom style, `docs/naming.md`); `include/plwork.h` is not renamed here. A field whose effect is not traced stays unnamed.
 
 | Image | Player_work | Proposed name | Meaning | Evidence |
 | --- | --- | --- | --- | --- |
-| +0x1CE | +0xB0 | `life_max` | The life gauge maximum. New Game sets 0x50; a load sets both life (+0x6E) and the maximum from this byte pair, so a load starts at full life. Shop item 0x23 adds 0x10 and refills; the HUD draws one cell per 16 | `Actor_stage_reset`; `Moji_cmd_BD_apply_shop_price` (`game_800485E4.c:6568`); `Hud_draw_life_gauge` |
-| +0x1D4 | +0x16A | (unnamed) | START-screen setting 1 (owned with flag 0x520). In a hit, the action becomes 0xC (knock-down) once the hit counter +0x73 passes `(s8 +0x16A + 1) * 16` | `Start_choice_toggle_setting` (`game_8005ECE0.c:372`), `Start_choice_flag_offsets`; `Player_hit_react` (`game_8003BE40.c:3347`) |
+| +0x1CE | +0xB0 | `life_max` | The life gauge maximum. New Game sets 0x50; a load sets both life (+0x6E) and the maximum from this byte pair, so a load starts at full life. Shop item 0x23 adds 0x10 and refills; the HUD draws one cell per 16 | `Actor_stage_reset`; `Moji_cmd_BD_apply_shop_price` (`collide_moji_hud.c:6568`); `Hud_draw_life_gauge` |
+| +0x1D4 | +0x16A | (unnamed) | START-screen setting 1 (owned with flag 0x520). In a hit, the action becomes 0xC (knock-down) once the hit counter +0x73 passes `(s8 +0x16A + 1) * 16` | `Start_choice_toggle_setting` (`start_menu.c:372`), `Start_choice_flag_offsets`; `Player_hit_react` (`actor_actions.c:3347`) |
 | +0x1D5 | +0x16B | `jump_on` (bit 0 only; bit 1 unnamed) | Bit 0 enables Jump Springs (owned with 0x521): initial jump velocity −0x320 instead of −0x1C0. Bit 1 belongs to setting 2 / flag 0x522; its complete effect remains untraced | `Start_choice_toggle_setting`, `Start_choice_flag_offsets`; `Actor_action_jump`, `func_8003DC5C` |
 | +0x1D6 | +0x16C | `damage_cut` | Setting 4, owned with flag 0x53A: 0 is off, on is the number of flags 0x53A..0x53C set (`func_8001DA8C` recounts while it is on). Each hit loses `damage * n >> 2`, at least 1 left | `Start_choice_toggle_setting`; `Player_hit_react` (line 3367) |
-| +0x1D8 | +0x170 | `special_on` | The active special-weapon slot (0: none): +0x172 when armed and allowed, else 0, at each stage step | `game_8001F23C.c:155` |
-| +0x1DA | +0x172 | `special_slot` | The chosen special weapon, slot 2..13 (the START screen's weapon list); the load refreshes that slot's row (`func_80037594`) | `Start_down_menu_step` (`game_8005ECE0.c:852`) |
+| +0x1D8 | +0x170 | `special_on` | The active special-weapon slot (0: none): +0x172 when armed and allowed, else 0, at each stage step | `stage_sounds.c:155` |
+| +0x1DA | +0x172 | `special_slot` | The chosen special weapon, slot 2..13 (the START screen's weapon list); the load refreshes that slot's row (`func_80037594`) | `Start_down_menu_step` (`start_menu.c:852`) |
 | +0x1DE | +0x44E | `special_allowed` | Signed; above 0 allows the special weapon. Each stage's entry set-up writes it (st1a `Stg_entry_setup`: 1, or -1 in three scene entries) | `src/ovl/st1a/text.c:51` |
 | +0x1DF | +0x44F | `special_armed` | START-screen choice 1 toggles it (armed: +0x170 = +0x172) | `Start_down_menu_step` step 2 |
-| +0x1D9, +0x1DB | +0x171, +0x173 | (unnamed) | +0x171 is copied from +0x173 at each stage step; New Game sets +0x173 to 1 | `game_8001F23C.c:163`, `Actor_stage_reset` |
-| +0x208..0x20B | +0x450..0x453 | `buster_part[3]` | The equipped buster parts, each part flag − 0x4FF (0 empty): two slots, three with flag 0x526. The fourth byte is saved with them but not summed | `Buster_levels_rebuild` (`game_8005ECE0.c:1273`) |
+| +0x1D9, +0x1DB | +0x171, +0x173 | (unnamed) | +0x171 is copied from +0x173 at each stage step; New Game sets +0x173 to 1 | `stage_sounds.c:163`, `Actor_stage_reset` |
+| +0x208..0x20B | +0x450..0x453 | `buster_part[3]` | The equipped buster parts, each part flag − 0x4FF (0 empty): two slots, three with flag 0x526. The fourth byte is saved with them but not summed | `Buster_levels_rebuild` (`start_menu.c:1273`) |
 | +0x20C | +0x454 | (`f454`, existing) | The owned parts list, part flag − 0x4FF in the first free byte | `func_8001DA8C`, `Sce_flag_clear` |
-| +0x22C + 8k | +0x4F4 + 8k | `slot[k]` | 16 eight-byte slots: four levels (bytes 0..3) index halfwords 0..3 of the rows of `Weapon_slot_stat_tables[k]`; the s16 at +6 is the slot's energy, filled to halfword 1 (`func_80037534`); shl_0d counts it down unless it is 0x7FFF | `func_80037534`..`func_80037664` (`game_80037534.c`); shl_0d `text.c:112` |
-| +0x234 | +0x4FC | `buster_attack` | Slot 1 level 0: shot damage (halfword 0 of the buster rows), also the shot colour | shl_0a `text.c:230`; `Projectile_init_homing` (`game_800426F8.c:574`) |
+| +0x22C + 8k | +0x4F4 + 8k | `slot[k]` | 16 eight-byte slots: four levels (bytes 0..3) index halfwords 0..3 of the rows of `Weapon_slot_stat_tables[k]`; the s16 at +6 is the slot's energy, filled to halfword 1 (`func_80037534`); shl_0d counts it down unless it is 0x7FFF | `func_80037534`..`func_80037664` (`camera.c`); shl_0d `text.c:112` |
+| +0x234 | +0x4FC | `buster_attack` | Slot 1 level 0: shot damage (halfword 0 of the buster rows), also the shot colour | shl_0a `text.c:230`; `Projectile_init_homing` (`weapon_attacks.c:574`) |
 | +0x236 | +0x4FE | `buster_speed` | Slot 1 level 2: the shot speed (`Projectile_homing_speed_table[level]` scales the velocity) | `Projectile_init_homing` |
 | +0x235, +0x237 | +0x4FD, +0x4FF | (unnamed) | Slot 1 levels 1 and 3, rebuilt with the other two | `Buster_levels_rebuild` |
 
@@ -74,7 +74,7 @@ m7-pcplay52: 0x521 and bit 0 are also earned by inputs (`jump-springs-earned`: R
 It preserves the other selector bits and equipment, and needs no executable table. This is a **forged test loadout**;
 it does not claim live Spring Set acquisition, Roll development or its inventory consumption.
 
-The jump handlers `Actor_action_jump` and `func_8003DC5C` (`src/main/game_8003BE40.c`) choose signed vertical velocity
+The jump handlers `Actor_action_jump` and `func_8003DC5C` (`src/main/actor_actions.c`) choose signed vertical velocity
 `-0x320` when `+0x16B & 1`, otherwise `-0x1C0`. Holding the jump mask at `+0x138` retains the slow `+0x30`
 deceleration. START-screen choice 3 in `Start_choice_toggle_setting` toggles bit 0 only when ownership `0x521` is set;
 choice 2 / `0x522` controls bit 1 and is not the Jump Springs ownership flag. `Save_image_build` and
@@ -231,7 +231,7 @@ The first version edited image +0x196 only. A GDB watch showed Continue correctl
 
 ### A2: early loop/CD phase differs (open)
 
-A full 0x210-byte Game_work read at every loop top for passes 1..5300 finds the same first difference on all four inputs: pass 82, offsets +0x1BA/+0x1BC/+0x1BD, PC `FF 00 00`, Redux `00 10 10`. These are the id and w4 bytes of the first `SndSlot8B` at +0x1B8 (`game_80017618.c`); chunk-record type 5 populates them. PC's entire pass-82 Game_work equals Redux's pass 81. The first CD-counter split is earlier, pass 43: PC cd 1+29, Redux cd 2+1. The 'since' counter already differs at pass 1 (0 vs 1); that convention alone does not establish a scheduling cause.
+A full 0x210-byte Game_work read at every loop top for passes 1..5300 finds the same first difference on all four inputs: pass 82, offsets +0x1BA/+0x1BC/+0x1BD, PC `FF 00 00`, Redux `00 10 10`. These are the id and w4 bytes of the first `SndSlot8B` at +0x1B8 (`cd_loader.c`); chunk-record type 5 populates them. PC's entire pass-82 Game_work equals Redux's pass 81. The first CD-counter split is earlier, pass 43: PC cd 1+29, Redux cd 2+1. The 'since' counter already differs at pass 1 (0 vs 1); that convention alone does not establish a scheduling cause.
 
 At pass 5299 all Game_work bytes agree except the +0x0C clock word, which is two greater on Redux: Cardon/Clozer 3917/3919, Lake 3928/3930, Main Gate 3875/3877. Current chapter agrees (3/4/6/8). The observations support a phase difference for the first sound-slot split, not corrupt card data. They do not prove one cause for every later path difference. Follow-up: extend `docs/pc-p9.md`'s CD/loop/vblank/Pad_update causal trace through these saves, then fix general scheduling only if demonstrated (M, about one day, 80–150 lines of runtime/probe/tests). No blanket delay or changed disc timing is justified as a <=40-line production fix.
 

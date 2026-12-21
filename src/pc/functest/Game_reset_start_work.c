@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `Game_reset_start_work` (src/main/game_80064060.c): resets the start state of Game_work and chooses the mode byte at
+/* Equivalence test of the FUNCTIONAL `Game_reset_start_work` (src/main/memcard_save.c): resets the start state of Game_work and chooses the mode byte at
  * D_800C3570. Boot rung of `build/pc/fncov/default.json`.
  * The expectation comes from the original asm, read instruction by instruction (Game_reset_start_work.s of the matching build's split), with Game_work at G =
  * Game_work (offsets from G below):

@@ -1,7 +1,7 @@
 # m7-d16main1 r1: misses and skipped items
 
 Base `55af8acb7`. Steps 1 and 2 had no miss: the pair macros moved to `include/ps1ops.h` (`PS1_SET_HALF_PAIR` /
-`PS1_SET_BYTE_PAIR`, the STG names are aliases), and all 25 A1 sites of `src/main/game_80064060.c` took
+`PS1_SET_BYTE_PAIR`, the STG names are aliases), and all 25 A1 sites of `src/main/memcard_save.c` took
 `PS1_SET_BYTE_PAIR(w->step, w->flag7, 0, 0)` byte-identically. Step 3 merged `StgInitA` / `StgInitB` into one
 `StgInit` (the two views never overlap: A 0x00-0x07 and 0x0C-0x0E, B 0x08-0x0B and 0x0F-0x11), byte-identical.
 

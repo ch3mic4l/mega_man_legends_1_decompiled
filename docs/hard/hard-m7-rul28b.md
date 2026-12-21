@@ -71,7 +71,7 @@ forms; the two st19 sites read through `PS1_LOW_IF_NULL` (no store), and both fu
 
 ## r3: `St19_fire_muzzle` without cross-object indexing (r2 review, finding 1)
 
-`func_8002FFC4` and its `func_80030150` index both arguments [0..2] (`src/main/game_8002D004.c`), so the piece's position and 16.16
+`func_8002FFC4` and its `func_80030150` index both arguments [0..2] (`src/main/model_tables.c`), so the piece's position and 16.16
 position are now passed as the `StgMotionArr` arrays `pos.values` / `fix.values` (record +0x14 / +0x1C, the same offsets). The
 made-up `s16 *shot_work` array at +0x2E8 is gone: the shot counts are `f354.z` / `f354.w` (+0x358 / +0x35A, `lh`), the muzzle
 angle is `f350` / `f352` (+0x350 / +0x352, `lh`, so `(s16)f352`) chosen by the reloaded byte selector, and the selector bytes stay

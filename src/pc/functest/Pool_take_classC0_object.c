@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `Pool_take_classC0_object` (src/main/game_80031618.c): takes the first free slot of the 16-slot pool Pool_classC0_records (slots of 0x24
+/* Equivalence test of the FUNCTIONAL `Pool_take_classC0_object` (src/main/pool_bearing.c): takes the first free slot of the 16-slot pool Pool_classC0_records (slots of 0x24
  * bytes), in-use word Pool_classC0_in_use: the first slot whose bit is clear is marked in use and its header fields are cleared, its address is returned;
  * 0 when all 16 are in use.
  * The expectation comes from the original asm, read instruction by instruction (Pool_take_classC0_object.s of the matching build's split):

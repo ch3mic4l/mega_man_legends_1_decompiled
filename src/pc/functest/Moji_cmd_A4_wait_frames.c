@@ -1,5 +1,5 @@
 /* DATA-OK: test file, not game data (scratchpad offsets and synthetic values only). */
-/* Equivalence test of the MATCHING `Moji_cmd_A4_wait_frames` (src/main/game_800485E4.c; asm: asm/us/main/nonmatchings/game_800485E4/Moji_cmd_A4_wait_frames.s of the matching build's
+/* Equivalence test of the MATCHING `Moji_cmd_A4_wait_frames` (src/main/collide_moji_hud.c; asm: asm/us/main/nonmatchings/collide_moji_hud/Moji_cmd_A4_wait_frames.s of the matching build's
  * split): the "timed wait" command of the message windows, a MojiCmdFn on a text slot (m7-userpath14).
  * The expectation comes from the asm, read instruction by instruction (R = the slot, flags = the word +0, cnt = the halfword +4, pos = the word +0x6C):
  *   - flags loaded (F); bit 0x01000000 clear (first call): pos loaded (P), flags stored F | 0x01000000, Moji_read_u16(P + 1) reads the bytes P+1 and P+2 (**after**

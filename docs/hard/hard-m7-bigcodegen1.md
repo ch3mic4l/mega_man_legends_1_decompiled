@@ -1,7 +1,7 @@
 # m7-bigcodegen1: main func_80038894 (2,616 B, FUNCTIONAL)
 
 2026-11-19, lane farmhits (mml-coder), base `7b0ce73eb`. The scene camera's step in
-`src/main/game_80037534.c`. Goal: fix the codegen outside the undefined fourth vector word.
+`src/main/camera.c`. Goal: fix the codegen outside the undefined fourth vector word.
 
 **How we measured.** The function's `#ifdef NON_MATCHING` was switched to `#if 1` in the real
 build, then `ninja` was run on the object, then `tools/diff.py func_80038894` (the linked diff,

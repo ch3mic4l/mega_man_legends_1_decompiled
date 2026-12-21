@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, event numbers, table slots and expected words derived by hand from the asm. */
-/* Equivalence test of `Stg_watch_init` of the st00 overlay (src/ovl/st00/text_80111718.c, MATCHING since m7-swfix16, MATCHING again since m7-stagerule1; the C symbol of the PC build is st00__Stg_watch_init): the reset of a
+/* Equivalence test of `Stg_watch_init` of the st00 overlay (src/ovl/st00/ruin_objects.c, MATCHING since m7-swfix16, MATCHING again since m7-stagerule1; the C symbol of the PC build is st00__Stg_watch_init): the reset of a
  * stage-object record at the start of a stage. The expectation comes from the original asm, read instruction by instruction (Stg_watch_init.s of the matching
  * build's split):
  *

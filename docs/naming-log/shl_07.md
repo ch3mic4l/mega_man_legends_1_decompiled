@@ -9,7 +9,7 @@ Part of `docs/naming-log.md` (split by tools/namingsplit.py, m7-namesplit1): the
   only; its functest moved with the name); support `func_801DBD78` -> `Support_roll_splash_mine_step` (new: screen handler 5 starts
   `SUPPORT_TEXT` entry 0x1E, which `docs/pc-playthrough.md` decodes as Roll's Splash Mine development, and stores weapon slot 11).
 - Still a proposal: support `func_801D816C` (`Support_step_screen`): its call is inside main's `Support_screen_state`
-  (`src/main/game_800155A4.c`), where decomp's live m7-mainname32 r1 has two call-line hunks.
+  (`src/main/game_states.c`), where decomp's live m7-mainname32 r1 has two call-line hunks.
 - Kept (empty hooks, multi-copy): shl_04 `func_800D8ADC`, shl_06 `func_800D8CB8`, shl_07 `func_800D8C20`, support `func_801D86BC`,
   `func_801D881C`, `func_801D9524`.
 

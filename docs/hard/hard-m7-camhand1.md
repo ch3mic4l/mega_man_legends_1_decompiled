@@ -1,4 +1,4 @@
-# m7-camhand1: Camera_build_eye (F101, main `game_8001DDE4.c`, 368 B), tailtriage2 batch B2
+# m7-camhand1: Camera_build_eye (F101, main `scene_script.c`, 368 B), tailtriage2 batch B2
 
 Lever (tailtriage2 B2): check the typed actor read on PC against BASE first (opusswarm2 w1 saw `pc_functest` fault on
 `actor_words[7]`), then seed a search from the 27-line typed view, varying the three actor words around the global stores.
@@ -43,7 +43,7 @@ moved in the target sum); **two arguments: MATCH**. With the four-argument call 
 (var6 261215-095706-b9b642), and typed `StgMove` reads (`actor->fix.x`, a `StgPos32 *fix`) are 32-34 lines off.
 
 So the original's call site is consistent with a two-argument call: `a2` is the target sum's temporary (`lw a2,0xa8(a3)`) and
-`a3` the camera object, both left in place. `Camera_aim_scene_at_point` (main `game_80037534.c`, its only caller is this
+`a3` the camera object, both left in place. `Camera_aim_scene_at_point` (main `camera.c`, its only caller is this
 function) never reads its third and fourth parameters; the four-parameter prototype is an earlier reading of those leftover
 registers. The brief says to keep the call interface, so this task does not change it: a QUESTION in the report.
 

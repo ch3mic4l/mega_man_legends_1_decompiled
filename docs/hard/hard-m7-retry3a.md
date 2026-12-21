@@ -4,8 +4,8 @@
 
 Part 1 fixed `func_8001FCE4` (value local as `s32`) and `func_8001A63C` (octave shifts as `PS1_SLLV`/`PS1_SRAV`).
 Part 2 went closest first over main's `#ifdef NON_MATCHING` blocks outside the farmhits, decomp, lane3, lane4 and
-swfix files (excluded files: `game_8002D004.c`, `game_80037534.c`, `game_8003BE40.c`, `game_800485E4.c`,
-`game_8006259C.c`). Figures are `tools/diff.py --nonmatching` (lines, score) on a fresh ELF; no permuter run was
+swfix files (excluded files: `model_tables.c`, `camera.c`, `actor_actions.c`, `collide_moji_hud.c`,
+`island_map_debug.c`). Figures are `tools/diff.py --nonmatching` (lines, score) on a fresh ELF; no permuter run was
 needed: each miss below is a form question or a known regalloc residual, not a near match.
 
 - **`func_8001B33C`**: FUNCTIONAL again (m7-names16-r1fix2, option B). The only matching form walks one sequence
@@ -14,7 +14,7 @@ needed: each miss below is a form question or a known regalloc residual, not a n
   0x80098B1C, past both the 2-byte symbols it is derived from and the 32-byte table itself (AF8..B17; its one-past
   end B18 is the unrelated flag word `Hud_drawn_gauges`). r1fix's "in-bounds" claim was wrong. Option A (one object over
   offsets 0..34 from AFA) was rejected: it would have to absorb `Hud_drawn_gauges`, used as its own flag in
-  `game_8003BE40.c` and `game_800485E4.c`, so it would not be an honest object. The FUNCTIONAL C reads the slots
+  `actor_actions.c` and `collide_moji_hud.c`, so it would not be an honest object. The FUNCTIONAL C reads the slots
   through `SepSlot *slots = (SepSlot *)Sound_player_slots` (`slots[i].acc/.mode/.seq`, the view its siblings use, not the
   first FUNCTIONAL's `seq[-2]` form): 20 lines, 152 of 168 B, score 682; its functest (unchanged) passes. The other
   forms measured: a `SepSlot *` with `(u8 *)slot + 4` (also `&slot->seq`, `(u8 *)Sound_player_slots + 4`) 164 B, 13 lines

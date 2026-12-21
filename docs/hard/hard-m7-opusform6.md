@@ -3,7 +3,7 @@
 **Landed:** both functions are MATCHING since `0ccaaed510` (m7-of6apply1, user OF6-Q1 2026-12-04, the thirty-first D1 amendment). The text below is the state before it.
 
 BASE `8359ae451d` (the merge of master). Claude Opus 5.5, 2026-12-04. Both functions have plain C that matches in the linked build once one compiler
-setting is added: `absolute_externs: [D_8009888C]` for `src/main/game_8002E3D0.c`. That setting is a D1 decision of the user (OF6-Q1 in the task's
+setting is added: `absolute_externs: [D_8009888C]` for `src/main/actor_math.c`. That setting is a D1 decision of the user (OF6-Q1 in the task's
 report), so both stay **FUNCTIONAL**, with the matching form as their C. Proof: MJS `261204-101614-002407` at the scratch commit `64702c65ef` (this
 patch on `d0aba0cf7b`): `make check` green, both `tools/diff.py` MATCH, formlint, devicelint, extentlint and xdeclcheck without a finding to fix.
 
@@ -46,12 +46,12 @@ which also holds their `-da` dumps). The getter is inlined, which puts the symbo
 the loop pass moves out of the loop. In F111 the
 pose's order explains the `+0x58` base: `rot.z` is the last field set, and the loop pass reduces the player's record address to that field.
 
-A whole-file `-G0` (the file has no `$gp` access, and its neighbours `pool_alloc.c` and `game_80031618.c` are `-G0`) gives the same two bodies, and it
+A whole-file `-G0` (the file has no `$gp` access, and its neighbours `pool_alloc.c` and `pool_bearing.c` are `-G0`) gives the same two bodies, and it
 links: scratch commit `897293f031` (the promotion with `{g: 0}` in place of `absolute_externs`), MJS `261204-173348-4c2a28`: `make check` exit 0, both
 `tools/diff.py` MATCH. So the bytes do not tell the two settings apart. The user approved the per-symbol one (OF6-Q1), which changes nothing else in the file.
 
 Two more facts on the declaration: eight st00 files already declare the scalar `extern u32 D_8009888C;` (for example `src/ovl/st00/text.c:117`), and
-`src/main/game_800485E4.c:4088` keeps the `[]` form to stay out of the gp window.
+`src/main/collide_moji_hud.c:4088` keeps the `[]` form to stay out of the gp window.
 
 ## The promotion, when the setting is approved
 
@@ -65,7 +65,7 @@ index c3c171e4fe..fade2fd087 100644
 @@ -120,0 +121,3 @@ units:
 +      # func_8002EA50 and func_8002EE90 (the spawn list and the hold flags) load and store the scalar D_8009888C, the player membership word, by lui/%lo,
 +      # which a sized extern only reaches through $gp and an array extern holds in a register: only that symbol is addressed absolutely.
-+      src/main/game_8002E3D0.c: {absolute_externs: [D_8009888C]}
++      src/main/actor_math.c: {absolute_externs: [D_8009888C]}
 diff --git a/config/xdecl_exceptions.yaml b/config/xdecl_exceptions.yaml
 index 33f27b9cb3..790123e482 100644
 --- a/config/xdecl_exceptions.yaml
@@ -73,16 +73,16 @@ index 33f27b9cb3..790123e482 100644
 @@ -4,0 +5,8 @@ exceptions:
 +  - globals: [D_8009888C]
 +    files:
-+      - src/main/game_8002E3D0.c
-+      - src/main/game_8003BE40.c
-+      - src/main/game_800485E4.c
++      - src/main/actor_math.c
++      - src/main/actor_actions.c
++      - src/main/collide_moji_hud.c
 +    reason: >-
-+      the player membership word: game_8002E3D0.c needs the scalar (its load and its store are each their own lui/lw, lui/sw), with
++      the player membership word: actor_math.c needs the scalar (its load and its store are each their own lui/lw, lui/sw), with
 +      absolute_externs; the other files keep the [] form
-diff --git a/src/main/game_8002E3D0.c b/src/main/game_8002E3D0.c
+diff --git a/src/main/actor_math.c b/src/main/actor_math.c
 index 54d3b76fa9..08517ff13d 100644
---- a/src/main/game_8002E3D0.c
-+++ b/src/main/game_8002E3D0.c
+--- a/src/main/actor_math.c
++++ b/src/main/actor_math.c
 @@ -230,4 +230,2 @@ void Pool_reset_actor_pools(s32 with_players) {
 -extern u32 D_8009888C[]; /* bit 31 - n: the player n has been placed */
 -#ifdef NON_MATCHING
@@ -95,7 +95,7 @@ index 54d3b76fa9..08517ff13d 100644
 +                D_8009888C |= (1u << 31) >> entry->h2.b[1];
 @@ -400,3 +397,0 @@ void func_8002EA50(u8 *list, s32 place) {
 -#else
--INCLUDE_ASM("asm/us/main/nonmatchings/game_8002E3D0", func_8002EA50);
+-INCLUDE_ASM("asm/us/main/nonmatchings/actor_math", func_8002EA50);
 -#endif
 @@ -409,3 +404 @@ void Pool_defer_classE0_free(u8 *rec);
 -#ifdef NON_MATCHING
@@ -110,14 +110,14 @@ index 54d3b76fa9..08517ff13d 100644
 +                    D_8009888C &= ~((1u << 31) >> i);
 @@ -594,3 +586,0 @@ void func_8002EE90(s32 pool_mask, s32 flags) {
 -#else
--INCLUDE_ASM("asm/us/main/nonmatchings/game_8002E3D0", func_8002EE90);
+-INCLUDE_ASM("asm/us/main/nonmatchings/actor_math", func_8002EE90);
 -#endif
 diff --git a/tests/test_compilers_config.py b/tests/test_compilers_config.py
 index 420c1f7545..6213893567 100644
 --- a/tests/test_compilers_config.py
 +++ b/tests/test_compilers_config.py
 @@ -105,0 +106 @@ OLDASPSX = "src/main/model_jointed_unflagged.c"   # D1 amendment 2026-12-03, thi
-+SPAWNBIT = "src/main/game_8002E3D0.c"   # D_8009888C scalar, absolute: func_8002EA50 and func_8002EE90
++SPAWNBIT = "src/main/actor_math.c"   # D_8009888C scalar, absolute: func_8002EA50 and func_8002EE90
 @@ -121 +122 @@ def test_the_g0_files_are_the_only_overrides_and_only_set_g():
 -                                                  OLDASPSX: {"aspsx": "2.34"}}
 +                                                  SPAWNBIT: {"absolute_externs": ["D_8009888C"]}, OLDASPSX: {"aspsx": "2.34"}}

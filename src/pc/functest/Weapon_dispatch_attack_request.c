@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Weapon_dispatch_attack_request` (src/main/game_8003BE40.c): the request dispatcher over Weapon_apply_attack_selection. The asm (Weapon_dispatch_attack_request.s of the matching build's
+/* Equivalence test of the FUNCTIONAL `Weapon_dispatch_attack_request` (src/main/actor_actions.c): the request dispatcher over Weapon_apply_attack_selection. The asm (Weapon_dispatch_attack_request.s of the matching build's
  * split; a2 and a1 are halfwords, a3 is tested by its low halfword) is: a2 == 0: Weapon_apply_attack_selection(rec, (s16)(a1 + 1)), answer 1; a2 == 1: when the low halfword of a3 is nonzero
  * Weapon_apply_attack_selection(rec, (s16)a1) and answer 1, else the byte +9 and the halfword +0xA = 0 and answer 0; a2 == 2: when the low halfword of a3 is nonzero Weapon_apply_attack_selection(rec, (s16)a1)
  * and answer 1, else answer 0 (no store); any other a2 (as a signed halfword): answer 1 and no call.

@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, table indices and expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Actor_test_pool_room` (src/main/game_800358F0.c): "is there room for another actor of the mode": counts the live slots of the
+/* Equivalence test of the FUNCTIONAL `Actor_test_pool_room` (src/main/fog_chase.c): "is there room for another actor of the mode": counts the live slots of the
  * 16-slot pool Pool_child_effect_records per class and compares the count of the current mode against the table. The asm is read from Actor_test_pool_room.s of the matching build's split:
  *
  *   - the 16 bytes Actor_effect_counts_by_class.. are zeroed (four word stores);

@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived layout offsets, depths, slot numbers, face bytes, flag bits and tag words of the rows. */
-/* Link-path test of the FUNCTIONAL `Model_draw_entry_mode1` (src/main/game_800203A8.c), Model_draw_entry_mode2's sibling for one pair of words of a model block: the same faces
+/* Link-path test of the FUNCTIONAL `Model_draw_entry_mode1` (src/main/world_draw.c), Model_draw_entry_mode2's sibling for one pair of words of a model block: the same faces
  * (a flag word and three words of corner bytes), the same transform and depth, drawn as 0x28-byte POLY_FT4 primitives from the write pointer at scratchpad 0x70
  * into the ordering table at scratchpad 0x3C at slot depth / 8.
  *

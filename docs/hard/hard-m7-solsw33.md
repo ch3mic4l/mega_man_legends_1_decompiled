@@ -49,7 +49,7 @@ damage = *hit_word & 0xFFFFFF;
 
 All remaining statements stay as in the base. Removing only this function's
 NON_MATCHING/INCLUDE_ASM block and its fallback `D_801000CC` definition also yielded
-`diff: func_80105DEC (st00/text_801053B8) (by name): MATCH`. The normal PS1 C build
+`diff: func_80105DEC (st00/leaping_actors) (by name): MATCH`. The normal PS1 C build
 passed `make check`: all 251 files byte-identical, full BIN and track 1 SHA-1
 identical, -G tripwire and shift census green. This was a temporary candidate
 check, not a committed promotion or evidence for any other candidate.

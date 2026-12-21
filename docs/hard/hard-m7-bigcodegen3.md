@@ -36,7 +36,7 @@ Each hand-written candidate was built with the translation unit's PS1 pipeline a
 
 ## Compiler setting trials under D1 Q35
 
-`game_800203A8.c` used the authorized `Debug_text_page_shown` and `Debug_text_queue_end` list in scratch. The linked results were 176 lines and score 5803 (`func_80025900`), 171 and 5073 (`func_80024F30`), 455 and 44259 (`func_8002235C`), and 326 and 9390 (`func_8002B644`). `game_800485E4.c` used the authorized `D_80098934` entry. The number-entry routine stayed at 176 lines and score 5948. No candidate met the Q35 MATCH and unchanged-neighbor gate. No retry row is in `game_8002D004.c` or `game_8001DD88.c`. The loader and save-seal units are outside Q35, so a compiler setting trial there requires a D1 decision.
+`world_draw.c` used the authorized `Debug_text_page_shown` and `Debug_text_queue_end` list in scratch. The linked results were 176 lines and score 5803 (`func_80025900`), 171 and 5073 (`func_80024F30`), 455 and 44259 (`func_8002235C`), and 326 and 9390 (`func_8002B644`). `collide_moji_hud.c` used the authorized `D_80098934` entry. The number-entry routine stayed at 176 lines and score 5948. No candidate met the Q35 MATCH and unchanged-neighbor gate. No retry row is in `model_tables.c` or `load_stream.c`. The loader and save-seal units are outside Q35, so a compiler setting trial there requires a D1 decision.
 
 ## Permuter runs
 

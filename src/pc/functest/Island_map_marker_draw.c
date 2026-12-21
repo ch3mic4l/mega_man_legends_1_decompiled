@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets, the expected halfwords derived by hand from the asm and random sentinels. */
-/* Equivalence test of the MATCHING `Island_map_marker_draw` (src/main/game_8006259C.c): the SELECT menu's marker quad. The expectation comes from the original asm (Island_map_marker_draw.s of the
+/* Equivalence test of the MATCHING `Island_map_marker_draw` (src/main/island_map_debug.c): the SELECT menu's marker quad. The expectation comes from the original asm (Island_map_marker_draw.s of the
  * matching build's split), read instruction by instruction:
  *
  *   - s = the game stage byte (Game_stage, 0x800C1B60, lbu) - 3, as a signed byte (sll/sra 24); an unsigned s of 27 or more takes the default arm. The 27-entry jump table

@@ -90,7 +90,7 @@ CENSUS_DOC = """\
 |---|---|---:|---|---:|---|
 | F001 | `main/game_80012345:Real_after_helper` | 64 | S | 9 | x |
 | F002 | `main/game_80012345:Flipped` | 64 | R; N | 2 | x |
-| F003 | `main/game_80017618:Memory_range_zero` | 32 | S | 4 | x |
+| F003 | `main/cd_loader:Memory_range_zero` | 32 | S | 4 | x |
 | F004 | `st0c/turning_and_leashed_actors:Stg_copy_like` | 32 | S \\| N | 4 | x |
 | F005 | `st10/npcs_and_shooters:Stg_copy_like` | 32 | S | 4 | x |
 
@@ -131,19 +131,19 @@ def test_figure_columns():
 # --- brief Rows and claims scopes: fixed fields only (retro 2026-12-03 #2) -----------------------------------------------------
 
 ROWS = """\
-Read the cited hard-log line first (astrafar2 holds F040 in game_800203A8.c).
-1. F248 `src/ovl/support/text.c` `Support_draw_weapon_gauge` (187 / 892 B; `hard-m7-fnlstage11.md:68`).
+Read the cited hard-log line first (astrafar2 holds F040 in world_draw.c).
+1. F248 `src/ovl/support/support_screen.c` `Support_draw_weapon_gauge` (187 / 892 B; `hard-m7-fnlstage11.md:68`).
 2. F002 `src/main/game.c` `Debug_draw_crash_screen` (196 / 1,228 B; fablepass6 took F037 there).
 3. F101 taken by astrafar4
-Stretch: F031 `src/main/game_800203A8.c` `Tile_split_quad` (284 / 1,344 B).
+Stretch: F031 `src/main/world_draw.c` `Tile_split_quad` (284 / 1,344 B).
 Not yours: F217 (st19) and F202 (st13) wait for the decomp tip; F055 (actor_anim.c) waits for lane8's tip.
 """
 
 
 def test_row_fields_take_the_fixed_item_form_only(tmp_path):
     """m7-censustool1 review #1: the real `Not yours` line (m7-astrafar3-r1-task.md:37) and other owners' rows are no holds."""
-    ids = {"support/text:Support_draw_weapon_gauge": "F248", "main/game:Debug_draw_crash_screen": "F002",
-           "main/game_800203A8:Tile_split_quad": "F031", "main/game_800203A8:Model_draw_entry_mode2": "F040",
+    ids = {"support/support_screen:Support_draw_weapon_gauge": "F248", "main/game:Debug_draw_crash_screen": "F002",
+           "main/world_draw:Tile_split_quad": "F031", "main/world_draw:Model_draw_entry_mode2": "F040",
            "main/game:Other": "F037", "main/game:Camera_build_eye": "F101", "st19/text:St19_step_aim_release_child": "F217",
            "st13/objects_and_actors:Stg_spawn_pass": "F202", "main/actor_anim:Actor_anim_decode_frames": "F055",
            "main/game:Untouched": "F060"}
@@ -200,12 +200,12 @@ HAND = """\
 #ifdef NON_MATCHING
 void Memory_range_zero(void) {}
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Memory_range_zero);
+INCLUDE_ASM("asm/us/main/nonmatchings/cd_loader", Memory_range_zero);
 #endif
 #ifdef NON_MATCHING
 void New_since_census(void) {}
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", New_since_census);
+INCLUDE_ASM("asm/us/main/nonmatchings/cd_loader", New_since_census);
 #endif
 """
 
@@ -225,7 +225,7 @@ def repo(tmp_path):
     r.mkdir()
     git(r, "init", "-q", "-b", "master")
     write(r, "src/main/game_80012345.c", SRC)
-    write(r, "src/main/game_80017618.c", HAND)
+    write(r, "src/main/cd_loader.c", HAND)
     write(r, "src/ovl/st0c/turning_and_leashed_actors.c", STAGE)
     write(r, "src/ovl/st10/npcs_and_shooters.c", STAGE)
     write(r, "src/pc/ignored.c", SRC)
@@ -253,12 +253,12 @@ def test_synthetic_census_counts_and_passes(repo):
     sha, rows, helpers, notes = fnlcensus.census("master", root=repo)
     by = {r["key"]: r for r in rows}
     assert set(by) == {"main/game_80012345:Real_after_helper", "main/game_80012345:Flipped", "main/game_80012345:Two_a",
-                       "main/game_80012345:Two_b", "main/game_80017618:Memory_range_zero", "main/game_80017618:New_since_census",
+                       "main/game_80012345:Two_b", "main/cd_loader:Memory_range_zero", "main/cd_loader:New_since_census",
                        "st0c/turning_and_leashed_actors:Stg_copy_like", "st10/npcs_and_shooters:Stg_copy_like"}
     assert by["main/game_80012345:Flipped"]["excluded"] == "R"
-    assert by["main/game_80017618:Memory_range_zero"]["excluded"] == "R4"
+    assert by["main/cd_loader:Memory_range_zero"]["excluded"] == "R4"
     # only the nine of tools/handasm.py: another function of the unit is not R4 (TAIL-Q2b, m7-hasmtier1)
-    assert by["main/game_80017618:New_since_census"]["excluded"] == "" and not by["main/game_80017618:New_since_census"]["r4"]
+    assert by["main/cd_loader:New_since_census"]["excluded"] == "" and not by["main/cd_loader:New_since_census"]["r4"]
     # newest pass: the ledger row with no figure is not a pass; the older doc's row stands
     assert by["main/game_80012345:Real_after_helper"]["newest"] == "hard-m7-old.md:3 30 -> 20"
     assert by["st10/npcs_and_shooters:Stg_copy_like"]["newest"] == "hard-m7-new.md:4 7"
@@ -309,6 +309,7 @@ def test_pinned_counts_at_ca63dca0a1():
     assert fnlcensus.summary(sha, rows, helpers, False).startswith(
         "fnlcensus: REV ca63dca0a1: 219 census rows / 69 excluded (R 58, R4 11) / 150 open; 0 uncensused; 33 helpers skipped; 0 open exhausted;")
     keys = {r["key"]: r["id"] for r in rows}
+    # keys name the files as they were at PIN (before m7-filenames1's renames)
     # the 10 rows m7-backlogplan2's hand census lost behind a helper (first definition per block): all present
     for key, fid in [("main/actor_anim:Actor_anim_decode_frames", "F055"), ("main/game_8002D004:func_8002EA50", "F111"),
                      ("main/game_80043F34:Stage_fade_step", "F063"), ("main/game_800485E4:Map_part_collide", "F075"),
@@ -394,7 +395,7 @@ def test_synthetic_effort_and_exhausted(repo):
 
 
 ASTRA9 = ROOT / "docs/hard/hard-m7-astrapass9.md"
-ASTRA9_KEYS = {"main/game_800203A8:Model_draw_jointed_pools": "F048", "st05/stage_objects:Stg_route_choose_move_state": "F147",
+ASTRA9_KEYS = {"main/world_draw:Model_draw_jointed_pools": "F048", "st05/stage_objects:Stg_route_choose_move_state": "F147",
                "st05/stage_objects:Stg_hit_spin_step": "F152"}
 
 
@@ -480,15 +481,15 @@ def test_file_cut_ambiguity_and_existing_keys():
     assert origins == {'main/new:Fa': 'main/old'} and not reasons
     for excluded in ('R; N', 'R'):
         assert fnlcensus.carry_census({'main/new:Fa': ()}, {'main/old:Fa': ('F001', excluded)})[0]['main/new:Fa'] == ('F001', excluded)
-    hand = 'main/game_80017618:Memory_range_zero'
-    assert fnlcensus.R4_UNITS == ('main/game_80017618', 'main/game_800155A4')
+    hand = 'main/cd_loader:Memory_range_zero'
+    assert fnlcensus.R4_UNITS == ('main/cd_loader', 'main/game_states')
     assert 'main/new:Memory_range_zero' not in fnlcensus.carry_census({'main/new:Memory_range_zero': ()}, {hand: ('F001', 'S')})[0]
     assert hand not in fnlcensus.carry_census({hand: ()}, {'main/old:Memory_range_zero': ('F001', 'S')})[0]
     # another function of the unit carries like any other (only the nine are R4; TAIL-Q2b, m7-hasmtier1)
     for unit in fnlcensus.R4_UNITS:
         assert fnlcensus.carry_census({unit + ':Fa': ()}, {'main/old:Fa': ('F001', 'S')})[0][unit + ':Fa'] == ('F001', 'S')
     # the scratchpad pair (TAILPLAN-Q2c, m7-hasmtier2) is a tier row in its own unit
-    pair = 'main/game_800155A4:Stack_switch_scratchpad'
+    pair = 'main/game_states:Stack_switch_scratchpad'
     assert pair not in fnlcensus.carry_census({pair: ()}, {'main/old:Stack_switch_scratchpad': ('F004', 'S')})[0]
 
 
@@ -552,9 +553,9 @@ def test_watch_family_effort_fixed_record():
 
 
 def test_astrafar8_lower_bounds_without_invented_forms():
-    keys = {'main/a:Nearobj_pair_collide': 'F118', 'support/text:Support_draw_weapon_list': 'F247'}
+    keys = {'main/a:Nearobj_pair_collide': 'F118', 'support/support_screen:Support_draw_weapon_list': 'F247'}
     path = ROOT / 'docs/hard/hard-m7-astrafar8.md'
     rows = fnlcensus.effort_rows(str(path), path.read_text(), fnlcensus.Matcher(keys, keys))
     assert sorted(rows) == [('main/a:Nearobj_pair_collide', 'astrafar8', 41, None),
-                            ('support/text:Support_draw_weapon_list', 'astrafar8', 44, None)]
+                            ('support/support_screen:Support_draw_weapon_list', 'astrafar8', 44, None)]
     assert fnlcensus.exhausted([('earlier', 30, 5), rows[1][1:]]) is None

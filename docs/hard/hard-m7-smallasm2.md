@@ -12,7 +12,7 @@ real type now allows, or no figure at all; none of the other blockers is one, so
 | `func_80121ED4` | st1a/boss_and_shots | 34 lines, 292 vs 300 B, score 2049 (plain fields, and the typed `StgFx88` sub-record: identical output) | The target keeps `s1 = arg0 + 0x88` held (hoisted into the first clamp's branch delay slot) and `s2 = s1 + 4` for the matrix, with `fAE` as `0x26(s1)`. cc1 2.7 folds a local `&arg0->f88` back into `arg0`-relative offsets, so only a held base with no field use of its own (a D7 device) reproduces it. The target also does `f6E -= 0x200` as lhu/addiu/sh without sll/sra. |
 | `func_8010B77C` | st1d/gunner_and_patrol | 15 lines, 332 vs 340 B | `s2 = arg0 + 0x308` is held across the call and used for one field (D7 early-address device); unaligned `lwl/lwr` loads on top. |
 | `func_80114E60` | st19/group_actors | 27 lines, 344 vs 356 B | The early address `(u8 *)arg0 + 0x4E0` is only passed as the argument of five `func_80114FC4` calls: that is not field access, so it is the device. |
-| `func_80107060` | st00/text_80106B10 | 21 lines, 344 vs 352 B | The `addiu a0,s0,0x308` is the filler of a jump-table delay slot. |
+| `func_80107060` | st00/interactive_objects | 21 lines, 344 vs 352 B | The `addiu a0,s0,0x308` is the filler of a jump-table delay slot. |
 | `func_80113788` | st1d/interactive_object | 20 lines, 344 vs 352 B | Same delay-slot shape as `func_80107060`. |
 | `func_80101604` | st1a/text | 3 lines | The raw `f12E` read is only there to stop the scheduler moving the read: a device. |
 | `func_80115270` | st0b/effects_and_shots | 2 lines, score 16 | The spill slot needs an unused pad local (D5). |

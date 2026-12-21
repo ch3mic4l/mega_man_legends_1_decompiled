@@ -46,15 +46,15 @@ Apply one block at a time to a clean copy of the BASE source with `git apply --u
 
 ### F101 Camera_build_eye
 
-Baseline: `diff: Camera_build_eye (main/game_8001DDE4) (nonmatching): 63 differing lines, size 364 vs 368 bytes (score 2503)`.
+Baseline: `diff: Camera_build_eye (main/scene_script) (nonmatching): 63 differing lines, size 364 vs 368 bytes (score 2503)`.
 
 Trial `wrapped-fields-explicit-call-z`: 6 differing lines, 372/368 B, score 125.
 
-`.venv/bin/python tools/diff.py Camera_build_eye --unit main/game_8001DDE4 --nonmatching`
+`.venv/bin/python tools/diff.py Camera_build_eye --unit main/scene_script --nonmatching`
 
 ```diff
---- a/src/main/game_8001DDE4.c
-+++ b/src/main/game_8001DDE4.c
+--- a/src/main/scene_script.c
++++ b/src/main/scene_script.c
 @@ -315,3 +315,2 @@
 -    /* The original leaves this fourth stack word uninitialised, so eye[3] reaches D_800A39A0 / Camera_orbit_vector[3] with whatever the stack held;
 -     * zero here is a deliberate value, and the boot RAM compare may see that word differ. */
@@ -94,15 +94,15 @@ Trial `wrapped-fields-explicit-call-z`: 6 differing lines, 372/368 B, score 125.
 
 ### F111 func_8002EA50
 
-Baseline: `diff: func_8002EA50 (main/game_8002D004) (nonmatching): 68 differing lines, size 1096 vs 1088 bytes (score 2245)`.
+Baseline: `diff: func_8002EA50 (main/model_tables) (nonmatching): 68 differing lines, size 1096 vs 1088 bytes (score 2245)`.
 
 Trial `reverse-stage-byte`: 66 differing lines, 1096/1088 B, score 1795.
 
-`.venv/bin/python tools/diff.py func_8002EA50 --unit main/game_8002D004 --nonmatching`
+`.venv/bin/python tools/diff.py func_8002EA50 --unit main/model_tables --nonmatching`
 
 ```diff
---- a/src/main/game_8002D004.c
-+++ b/src/main/game_8002D004.c
+--- a/src/main/model_tables.c
++++ b/src/main/model_tables.c
 @@ -957,0 +958 @@
 +                *(u32 *)(q - 0x4C) = r->w8;
 @@ -959 +959,0 @@
@@ -114,15 +114,15 @@ Trial `reverse-stage-byte`: 66 differing lines, 1096/1088 B, score 1795.
 
 ### F086 Moji_cmd_B8_answer_list_build
 
-Baseline: `diff: Moji_cmd_B8_answer_list_build (main/game_800485E4) (nonmatching): 72 differing lines (score 2533)`.
+Baseline: `diff: Moji_cmd_B8_answer_list_build (main/collide_moji_hud) (nonmatching): 72 differing lines (score 2533)`.
 
 Trial `addr1-base-base`: 72 differing lines, 928/928 B, score 2533.
 
-`.venv/bin/python tools/diff.py Moji_cmd_B8_answer_list_build --unit main/game_800485E4 --nonmatching`
+`.venv/bin/python tools/diff.py Moji_cmd_B8_answer_list_build --unit main/collide_moji_hud --nonmatching`
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -6364,2 +6364,2 @@
 -    s32 text_base, text_pos;
 -    s32 pos;
@@ -132,15 +132,15 @@ Trial `addr1-base-base`: 72 differing lines, 928/928 B, score 2533.
 
 ### F084 Contact_push_out
 
-Baseline: `diff: Contact_push_out (main/game_800485E4) (nonmatching): 79 differing lines (score 1126)`.
+Baseline: `diff: Contact_push_out (main/collide_moji_hud) (nonmatching): 79 differing lines (score 1126)`.
 
 Trial `origin-record-copy-each`: 78 differing lines, 1620/1620 B, score 1126.
 
-`.venv/bin/python tools/diff.py Contact_push_out --unit main/game_800485E4 --nonmatching`
+`.venv/bin/python tools/diff.py Contact_push_out --unit main/collide_moji_hud --nonmatching`
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -4412 +4412 @@
 -    *(Bytes8 *)org = *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
 +    __builtin_memcpy(org, MEMMAP_PTR(SCRATCHPAD(0xC0)), sizeof(org));
@@ -157,15 +157,15 @@ Trial `origin-record-copy-each`: 78 differing lines, 1620/1620 B, score 1126.
 
 ### F143 St04_step_face_player_message
 
-Baseline: `diff: St04_step_face_player_message (st04/text_801061D8) (nonmatching): 71 differing lines, size 740 vs 744 bytes (score 2559)`.
+Baseline: `diff: St04_step_face_player_message (st04/gate_tour_actors) (nonmatching): 71 differing lines, size 740 vs 744 bytes (score 2559)`.
 
 Trial `coord-fields-wrapped-assign`: 58 differing lines, 740/744 B, score 2090.
 
-`.venv/bin/python tools/diff.py St04_step_face_player_message --unit st04/text_801061D8 --nonmatching`
+`.venv/bin/python tools/diff.py St04_step_face_player_message --unit st04/gate_tour_actors --nonmatching`
 
 ```diff
---- a/src/ovl/st04/text_801061D8.c
-+++ b/src/ovl/st04/text_801061D8.c
+--- a/src/ovl/st04/gate_tour_actors.c
++++ b/src/ovl/st04/gate_tour_actors.c
 @@ -868,0 +869 @@
 +    StgSub64 *tail = (StgSub64 *)((u8 *)obj + 0x348); /* PS1-layout */
 @@ -870 +870,0 @@
@@ -188,15 +188,15 @@ Trial `coord-fields-wrapped-assign`: 58 differing lines, 740/744 B, score 2090.
 
 ### F066 Effect_scale_start
 
-Baseline: `diff: Effect_scale_start (main/game_80047318) (nonmatching): 71 differing lines, size 868 vs 848 bytes (score 3948)`.
+Baseline: `diff: Effect_scale_start (main/effect_scale_radial) (nonmatching): 71 differing lines, size 868 vs 848 bytes (score 3948)`.
 
 Trial `snapshot-word-pair-entry-local`: 54 differing lines, 880/848 B, score 3193.
 
-`.venv/bin/python tools/diff.py Effect_scale_start --unit main/game_80047318 --nonmatching`
+`.venv/bin/python tools/diff.py Effect_scale_start --unit main/effect_scale_radial --nonmatching`
 
 ```diff
---- a/src/main/game_80047318.c
-+++ b/src/main/game_80047318.c
+--- a/src/main/effect_scale_radial.c
++++ b/src/main/effect_scale_radial.c
 @@ -60 +60 @@
 -    mode = rec[3] & 15;
 +    mode = rec[3];

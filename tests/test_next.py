@@ -236,10 +236,10 @@ def test_external_tiers_count_for_overlay_callees(tmp_path):
 
 def test_same_named_functions_of_two_overlays_do_not_mix(tmp_path):
     a = make_unit(tmp_path, {"func_A": (0x80100000, ["jal func_B", "nop"], (), ()),
-                             "func_B": (0x80100100, None, (), ())}, g=0, name="st01/text", category="ovl-stage")
+                             "func_B": (0x80100100, None, (), ())}, g=0, name="st01/title_screen", category="ovl-stage")
     b = make_unit(tmp_path, {"func_B": (0x80100100, None, (), ())}, g=0, name="st02/text", category="ovl-stage")
     c = {(x.unit, x.name): x for x in nxt.build_candidates([a, b])}
-    assert c[("st01/text", "func_B")].callers == 1 and c[("st02/text", "func_B")].callers == 0
+    assert c[("st01/title_screen", "func_B")].callers == 1 and c[("st02/text", "func_B")].callers == 0
 
 
 def test_units_of_one_link_share_callers_and_callees(tmp_path):
@@ -398,7 +398,7 @@ def test_bad_roadmap_is_refused(tmp_path, text, msg):
 
 UNITS = [{"name": "main/game", "category": "main"}, {"name": "main/game_envelope", "category": "main"},
          {"name": "logo/main", "category": "logo"}, {"name": "st05/text", "category": "ovl-stage"},
-         {"name": "st06/text", "category": "ovl-stage"}, {"name": "shl_02/text", "category": "ovl-shl"}]
+         {"name": "st06/text", "category": "ovl-stage"}, {"name": "shl_02/aimed_shot", "category": "ovl-shl"}]
 
 
 def names(segment):
@@ -743,7 +743,7 @@ def test_real_logo_hard_functions_are_left_out_and_listed_with_all():
 
 def test_unit_g_is_the_files_own(tmp_path):
     """The -G-file blocking rule (docs/rodata.md) uses the C file's -G: main's loader file is -G0, the rest -G32."""
-    assert nxt.unit_g("main/game_80017618", "src/main/game_80017618.c") == 0
+    assert nxt.unit_g("main/cd_loader", "src/main/cd_loader.c") == 0
     assert nxt.unit_g("main/game", "src/main/game.c") == 32
     assert nxt.unit_g("st05/text", "src/ovl/st05/text.c") == 0
 

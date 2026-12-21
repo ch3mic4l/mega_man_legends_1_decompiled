@@ -412,7 +412,7 @@ position as pcplay37's cards; no flag, item or loadout is added. Only the press 
 - `seg_ch8_heal_card`, end 43466: on from `seg_clozer_air_battle_win` (27600, HP 0). **The support car's Energy Charge: HP 0 → 80**,
   then the city walk to stage 25 / area 3 with HP 80. The chain's own card, no forge: the card for lane decomp.
 
-**0x49: the generator.** Stage trigger type 0x52 (`Stage_trigger_test` → `Map_trigger_lookup`, game_800485E4.c) tests its parameter's
+**0x49: the generator.** Stage trigger type 0x52 (`Stage_trigger_test` → `Map_trigger_lookup`, collide_moji_hud.c) tests its parameter's
 low byte: zero posts ST13 MSG entry 0xC while 0x44 is clear (the console branch), nonzero posts entry 0x11 while 0x49 is clear (the
 generator branch). A grid probe over all reachable areas found two type-0x52 zones: area 2's console (parameter 0x8000, low byte 0:
 entry 0xC; x 192..320, z 320..384, y -97) and **area 8's generator** (0x8001, low byte 1: entry 0x11; x 0..128, z 768..896, y -1). Entry 0x11 sets
@@ -613,7 +613,7 @@ lines from 5280 to 5380 (step 2; peak -991, the ceiling).
 (-6144,-1,8192), yaw 3072. Its chain now visits the Junk Shop on the way and buys the Life Gauge, so the card holds HP 96 of 96
 (was 80 of 80). The shop:
 - Stock (Buy, Item): Life Gauge 500z, Energy Canteen 650z, Shield Repair 1000z, Hyper Cartridge 3000z, Chameleon Net 5000z.
-- Message windows show Zenny times ten: the number writer at game_800485E4.c:8604 adds a 0 glyph, so the card's 60 Zenny show as
+- Message windows show Zenny times ten: the number writer at collide_moji_hud.c:8604 adds a 0 glyph, so the card's 60 Zenny show as
   600z, and the price table `D_8008FD3C` holds 50 for the Life Gauge (item 0x23, `Moji_cmd_BD_apply_shop_price`: maximum +16 and a full charge)
   and 65 for the canteen (0x24). The canteen is out of reach with 60, so the Life Gauge is the buy (10 Zenny are left).
 - The way in: from stage 4's arrival (61439), a doorroute walk into area 0 door 2 and to the counter (61877). CIRCLE facing 0 opens
@@ -650,7 +650,7 @@ The comparison shows no difference outside these fields, and the state lines agr
 prove that nothing reads the residue. Area 6's live set is the three flyers (`Pool_class40_records`, kind 0x04, y -542), the key counter (kind 0x2C, flags 0x534..0x536), kind 0x2B and eight door halves (0x2F).
 The held Springs jump on area 7's ground is the same frame by frame, peaking at 492 (y -1, -51, -148, ... -491, -492 at 5722).
 
-**The game's way up: the false panel and the ledge grab.** pcplay40's list missed one move. `Actor_try_ledge_step` (`game_8003BE40.c`,
+**The game's way up: the false panel and the ledge grab.** pcplay40's list missed one move. `Actor_try_ledge_step` (`actor_actions.c`,
 from the jump states 7/8 via `D_80089FF8`) grabs a ledge when the player is falling (+0x46 > 0) with a wall within 0x40 ahead whose
 top is 0x68..0x98 above the feet. It sets state 13 (`func_8003EB08`), where UP (+0x124 0x10) climbs and DOWN (+0x126 0x40) lets go.
 Area 6's roof slab (-577..-543) has one breakable tile, 278 (x 512..1024, z -1536..-1024, IDX hit points 1, shift 0): the "false
@@ -1219,7 +1219,7 @@ complete the exit. Stage numbers below are decimal: st0a = 10, st13 = 19.
 **Outdoor code and collision.** `src/ovl/st0a/text.c:66` selects its rectangle, spawn list and door list
 by area; the built tables contain just area 0. Its two doors are at `(3104,-1536,6400)` (stage 17)
 and `(-6704,-1536,6280)` (stage 19 / area 0). There is no second st0a area in these tables.
-`Stage_trigger_test` (`src/main/game_800485E4.c:3439`) tests collision triggers;
+`Stage_trigger_test` (`src/main/collide_moji_hud.c:3439`) tests collision triggers;
 `Map_trigger_lookup` at line 3695 probes 64 units ahead for a door, and `func_80051970` gates on the record button mask (+0x136 & +0x11E) and state;
 `func_800519E4` checks the door lock flag. `func_801004E4` (`src/ovl/st0a/text.c:110`) rebuilds door locks
 from the chapter table at `D_80114EF0`: door 1 is locked for chapters 0..7 and unlocked for 8..11.
@@ -1339,7 +1339,7 @@ Cards: `clozer` is the chapter-6-only outdoor recipe above; `jump` adds the docu
 
 The same card and all 1466 presses were replayed on Redux after the freeze. All press-downs fired, but the return misses the PC endpoint: pass 18300, stage 3 / area 1 / window 22, `(1323,-1,8102)`, yaw 4072, HP 80, game mode 3 / actor mode 0, random calls 3002, errors=midpass=0. The last watch at 18240 reads chapter pair 6/6, the same inactive car triple `00,03,01`, and `528/529/53D/55/2EB` clear. No sampled state-5 SUPPORT visit occurred. This is a **failed shared return**, not a completed chapter-6 route or a Redux-verified NPC endpoint. It needs a new recording before a shared release milestone can be registered.
 
-The chapter-6 forest spawn groups were decoded from the built st03 ELF: area 0 has kind `13` at `(810,-1,-15448)`; area 1 has kind `49` at `(-2071,-1,670)`. Neither is evidence of the common support-car record. `func_8002EA50` (`src/main/game_8002D004.c:943`) creates a kind-`60`, selector-`11` car only with its active byte nonzero and its parked stage/area matching. The forged start has that byte zero and lacks the natural yellow/red reward flags. Walking to both forest NPC positions did not supply the missing takeoff path. Scratch wall/turn attempts and an earlier off-by-one CD conversion are diagnostic only; only the committed file’s final replay is counted.
+The chapter-6 forest spawn groups were decoded from the built st03 ELF: area 0 has kind `13` at `(810,-1,-15448)`; area 1 has kind `49` at `(-2071,-1,670)`. Neither is evidence of the common support-car record. `func_8002EA50` (`src/main/model_tables.c:943`) creates a kind-`60`, selector-`11` car only with its active byte nonzero and its parked stage/area matching. The forged start has that byte zero and lacks the natural yellow/red reward flags. Walking to both forest NPC positions did not supply the missing takeoff path. Scratch wall/turn attempts and an earlier off-by-one CD conversion are diagnostic only; only the committed file’s final replay is counted.
 
 | ID | Impact | Result / remaining work |
 | --- | --- | --- |

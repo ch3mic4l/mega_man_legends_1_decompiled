@@ -1,4 +1,4 @@
-# m7-mainclip1 (lane 4, r1): the wall-clip box tests of `src/main/game_800485E4.c`
+# m7-mainclip1 (lane 4, r1): the wall-clip box tests of `src/main/collide_moji_hud.c`
 
 None converted. All seven are called from the `Map_box_tests` table (tablecheck applies). Figures: `tools/diff.py FUNC --nonmatching` after
 `ninja` (differing lines include reloc-only `i` lines). The lane6 recipe (distances in both arms, call per arm, nearest edge as an abs compare)

@@ -27,212 +27,212 @@ Pool: 80 eligible; 134 excluded. The starting ranking originally included `func_
 | `func_800133D8` | `main/game` | 9 | 52 / 64 | `hard.md:555` | excluded: D1: boot-rung file boundary / device-only scheduling form (docs/hard.md:559-570) |
 | `Title_toggle_stage` | `main/game` | 10 | 100 / 100 | `hard-m7-mainsixteenth1.md:8` | excluded: D1: boot-rung file boundary / device-only scheduling form (docs/hard.md:559-570) |
 | `func_800137D4` | `main/game` | 28 | 184 / 188 | `hard-m7-mainninth1.md:10` | eligible |
-| `Title_menu_tabs_draw` | `main/game_80014394` | 25 | 1360 / 1364 | `hard-m7-maintwelfth1.md:13` | excluded: over 1,000 B |
-| `func_80015DB4` | `main/game_800155A4` | 37 | 312 / 308 | `hard-m7-mainninth1.md:12` | eligible |
-| `func_80016E90` | `main/game_800155A4` | 74 | 328 / 324 | `hard-m7-mainleast1.md:14` | excluded: recent retry: hard-m7-mainleast1.md:14 |
-| `func_800175D8` | `main/game_800155A4` | 6 | 8 / 32 | `hard.md:203` | excluded: machine-state stack-switch stubs: native no-op; matching requires register-pinning devices (docs/hard.md:143-157,203-217) |
-| `func_800175FC` | `main/game_800155A4` | 4 | 8 / 24 | `hard.md:143` | excluded: machine-state stack-switch stubs: native no-op; matching requires register-pinning devices (docs/hard.md:143-157,203-217) |
-| `func_800176A4` | `main/game_80017618` | 18 | 80 / 56 | `hard.md:225` | excluded: recent retry: hard-m7-mainretry2.md:13 |
-| `func_800176DC` | `main/game_80017618` | 28 | 116 / 88 | `hard.md:242` | eligible |
-| `func_80017734` | `main/game_80017618` | 38 | 120 / 152 | `hard-m7-mainretry2.md:14` | excluded: recent retry: hard-m7-mainretry2.md:14 |
-| `func_800177CC` | `main/game_80017618` | 4 | 28 / 20 | `hard.md:107` | eligible |
-| `func_800177E0` | `main/game_80017618` | 4 | 32 / 24 | `hard.md:476` | eligible |
-| `func_800177F8` | `main/game_80017618` | 4 | 40 / 40 | `hard-m7-mainbig4.md:12` | eligible |
-| `func_8001782C` | `main/game_80017618` | 8 | 52 / 52 | `hard-m7-mainnineteenth1.md:10` | eligible |
-| `func_80017B24` | `main/game_80017618` | 27 | 260 / 268 | `hard.md:615` | excluded: recent retry: hard-m7-mainretry1.md:8 |
-| `func_80018BB8` | `main/game_80017618` | 162 | 1620 / 1624 | `hard.md:619` | excluded: over 1,000 B |
-| `func_80019210` | `main/game_80017618` | 39 | 692 / 692 | `hard-m7-mainninth2.md:10` | excluded: device-bound: parked constant / tail scheduling local (docs/hard/hard-m7-mainninth2.md:10) |
-| `func_80019DE0` | `main/game_80017618` | 44 | 436 / 436 | `hard.md:616` | excluded: device-bound: parked constant (docs/hard/hard-m7-mainthird1.md:10) |
-| `func_8001A6DC` | `main/game_80017618` | 11 | 96 / 104 | `hard-m7-mainleast1.md:10` | excluded: recent retry: hard-m7-mainleast1.md:10 |
-| `func_8001A968` | `main/game_80017618` | 38 | 288 / 292 | `hard-m7-mainsecond4.md:9` | eligible |
-| `func_8001AA8C` | `main/game_80017618` | 25 | 436 / 460 | `hard-m7-mainbig4.md:29` | eligible |
-| `func_8001AEF0` | `main/game_80017618` | 52 | 1028 / 1024 | `hard-m7-mainfourteenth1.md:10` | excluded: over 1,000 B |
-| `func_8001B33C` | `main/game_80017618` | 9 | 168 / 168 | `hard-m7-functd7.md:32` | excluded: device-bound: empty do wrapper or parked -1 (docs/hard/hard-m7-mainsixteenth1.md:9) |
-| `func_8001B89C` | `main/game_80017618` | 93 | 676 / 688 | `hard.md:258` | eligible |
-| `func_8001BB4C` | `main/game_80017618` | 271 | 3232 / 3236 | `hard.md:386` | excluded: over 1,000 B |
-| `Cd_supervise` | `main/game_80017618` | 28 | 340 / 336 | `hard-m7-d1lane1.md:24` | excluded: D1: scalar request-state flag / forbidden scalar-array extern workaround (docs/hard/hard-m7-d1lane1.md:24-37) |
-| `Cd_enqueue_4_id` | `main/game_80017618` | 11 | 188 / 188 | `hard-m7-devsweep2.md:310` | excluded: recorded device: docs/hard/hard-m7-devsweep2.md:310 |
-| `func_8001DA8C` | `main/game_80017618` | 50 | 584 / 580 | `hard-m7-functd7.md:43` | eligible |
-| `func_8001DD88` | `main/game_8001DD88` | 15 | 56 / 56 | `hard-m7-mainbig4.md:10` | excluded: D1: absolute stream-word accesses versus small-data selection (docs/hard/hard-m7-mainbig4.md:10) |
-| `func_8001E4C4` | `main/game_8001DDE4` | 6 | 140 / 140 | `hard-m7-swfix21.md:62` | eligible |
-| `func_8001E550` | `main/game_8001DDE4` | 63 | 364 / 368 | `hard-m7-mainsecond4.md:13` | excluded: UB: never-assigned local read (docs/hard/hard-m7-mainsecond4.md:13; docs/hard/hard-m7-functd7.md:35) |
-| `func_8001E968` | `main/game_8001DDE4` | 26 | 384 / 384 | `hard-m7-mainninth1.md:14` | excluded: device-bound: nested empty do wrappers (docs/hard/hard-m7-mainninth1.md:14) |
-| `func_8001FE38` | `main/game_8001FE38` | 73 | 1344 / 1348 | `hard-ptrorder.md:170` | excluded: over 1,000 B |
-| `Debug_draw_text` | `main/game_800203A8` | 131 | 1048 / 1104 | `hard-m7-mainsixth1.md:12` | excluded: over 1,000 B |
-| `Map_window_draw` | `main/game_800203A8` | 10 | 356 / 360 | `hard-m7-mainfourth1.md:9` | eligible |
-| `func_80020BB4` | `main/game_800203A8` | 120 | 1712 / 1700 | `hard-m7-mainfourth1.md:10` | excluded: over 1,000 B |
-| `func_8002196C` | `main/game_800203A8` | 24 | 420 / 424 | `hard-m7-mainninth1.md:15` | excluded: UB: uninitialized GTE input stack word(s) (docs/hard/hard-m7-mainninth1.md:15; docs/hard/hard-m7-mainfourth1.md:11) |
-| `func_80021B14` | `main/game_800203A8` | 433 | 32 / 1740 | `hard-m7-maintwentysecond1.md:7` | excluded: over 1,000 B |
-| `func_800221E0` | `main/game_800203A8` | 11 | 380 / 380 | `hard-m7-mainfourth1.md:11` | excluded: UB: uninitialized GTE input stack word(s) (docs/hard/hard-m7-mainninth1.md:15; docs/hard/hard-m7-mainfourth1.md:11) |
-| `func_8002235C` | `main/game_800203A8` | 460 | 32 / 1848 | `hard-m7-maintwentysecond1.md:7` | excluded: over 1,000 B |
-| `func_80022A94` | `main/game_800203A8` | 284 | 1500 / 1344 | `hard-m7-mainsixth1.md:13` | excluded: over 1,000 B |
-| `func_80023144` | `main/game_800203A8` | 179 | 1316 / 1320 | `hard-m7-lane6.md:173` | excluded: over 1,000 B |
-| `func_800238B4` | `main/game_800203A8` | 149 | 872 / 852 | `hard-m7-mainuntried2.md:20` | eligible |
-| `func_80023EA8` | `main/game_800203A8` | 188 | 1992 / 1988 | `hard-m7-mainbig3.md:54` | excluded: over 1,000 B |
-| `func_8002466C` | `main/game_800203A8` | 21 | 1352 / 1344 | `hard-m7-farmhits26.md:35` | excluded: over 1,000 B |
-| `func_80024BAC` | `main/game_800203A8` | 101 | 32 / 416 | `hard-m7-farmhits26.md:9` | eligible |
-| `func_80024F30` | `main/game_800203A8` | 176 | 2068 / 2072 | `hard-m7-mainbig3.md:55` | excluded: over 1,000 B |
-| `func_80025900` | `main/game_800203A8` | 181 | 2416 / 2412 | `hard-m7-mainbig3.md:56` | excluded: over 1,000 B; recent retry: hard-m7-maintwentyfifth1.md:10 |
-| `func_8002626C` | `main/game_800203A8` | 21 | 1352 / 1344 | `hard-m7-mainbig3.md:16` | excluded: over 1,000 B |
-| `func_800267AC` | `main/game_800203A8` | 22 | 416 / 416 | `hard-m7-mainfourth1.md:12` | eligible |
-| `func_80026B04` | `main/game_800203A8` | 199 | 2000 / 1988 | `hard-m7-mainbig3.md:15` | excluded: over 1,000 B |
-| `func_800272D0` | `main/game_800203A8` | 212 | 952 / 936 | `hard-m7-mainbig4.md:27` | eligible |
-| `func_80027678` | `main/game_800203A8` | 70 | 476 / 500 | `hard-m7-mainuntried2.md:13` | eligible |
-| `func_8002786C` | `main/game_800203A8` | 38 | 884 / 884 | `hard.md:679` | excluded: device-bound: extra frame needs unused pad (docs/hard/hard-m7-mainninth2.md:14) |
-| `func_80027BE0` | `main/game_800203A8` | 80 | 408 / 436 | `hard.md:673` | eligible |
-| `func_80027D94` | `main/game_800203A8` | 75 | 472 / 484 | `hard.md:676` | eligible |
-| `func_80027F78` | `main/game_800203A8` | 118 | 864 / 932 | `hard.md:666` | eligible |
-| `func_800289A0` | `main/game_800203A8` | 133 | 1076 / 1088 | `hard-m7-mainbig3.md:17` | excluded: over 1,000 B |
-| `func_80028DE0` | `main/game_800203A8` | 79 | 364 / 432 | `hard-m7-farmhits26.md:8` | excluded: device-bound: empty do wrapper / literal integer pointer (docs/hard/hard-m7-farmhits26.md:8) |
-| `func_80029608` | `main/game_800203A8` | 147 | 1052 / 1072 | `hard-m7-mainsixth1.md:10` | excluded: over 1,000 B |
-| `func_80029C18` | `main/game_800203A8` | 282 | 1480 / 1344 | `hard-m7-mainsixth1.md:15` | excluded: over 1,000 B |
-| `func_8002A6E8` | `main/game_800203A8` | 137 | 1128 / 1152 | `hard-m7-mainsixth1.md:11` | excluded: over 1,000 B |
-| `func_8002AEE4` | `main/game_800203A8` | 251 | 600 / 996 | `hard-m7-mainbig4.md:28` | eligible |
-| `func_8002B644` | `main/game_800203A8` | 326 | 1728 / 1796 | `hard-m7-maintwentyfourth1.md:5` | excluded: over 1,000 B |
-| `func_8002C0C4` | `main/game_800203A8` | 279 | 1656 / 1744 | `hard-m7-maintwentyfourth1.md:6` | excluded: over 1,000 B |
-| `func_8002C794` | `main/game_8002C794` | 64 | 304 / 312 | `hard.md:658` | eligible |
-| `func_8002C8CC` | `main/game_8002C794` | 47 | 320 / 324 | `hard.md:663` | eligible |
-| `func_8002CB18` | `main/game_8002C794` | 18 | 196 / 196 | `hard.md:663` | eligible |
-| `Shadow_draw_queued_quad` | `main/game_8002C794` | 7 | 984 / 968 | `hard-m7-mainninth2.md:15` | excluded: UB: four uninitialized GTE inputs (docs/hard/hard-m7-mainninth2.md:15) |
-| `func_8002D320` | `main/game_8002D004` | 44 | 232 / 228 | `hard-m7-swfix26.md:42` | eligible |
-| `func_8002D464` | `main/game_8002D004` | 8 | 84 / 84 | `hard-ptrorder.md:555` | excluded: device-bound: never-false branch (docs/hard-ptrorder.md:555) |
-| `func_8002D4B8` | `main/game_8002D004` | 8 | 84 / 84 | `hard-m7-functd7.md:28` | excluded: D1: honest array / scalar extern addressing wall (docs/hard/hard-m7-functd7.md:28,31) |
-| `func_8002D50C` | `main/game_8002D004` | 78 | 1176 / 1172 | `hard-m7-mainthirteenth1.md:14` | excluded: over 1,000 B |
-| `func_8002D9A0` | `main/game_8002D004` | 125 | 824 / 740 | `hard-m7-mainbig4.md:26` | eligible |
-| `func_8002DD1C` | `main/game_8002D004` | 0 | 76 / 76 | `hard-m7-devsweep2.md:314` | excluded: recent retry: hard-m7-mainnear1.md:9; recorded device: docs/hard/hard-m7-devsweep2.md:314 |
-| `func_8002DEEC` | `main/game_8002D004` | 6 | 1248 / 1252 | `hard-m7-lane6.md:282` | excluded: over 1,000 B |
-| `func_8002E3D0` | `main/game_8002D004` | 214 | 980 / 984 | `hard-m7-mainasm3.md:10` | eligible |
-| `func_8002E7A8` | `main/game_8002D004` | 161 | 412 / 680 | `hard-m7-mainasm3.md:9` | eligible |
-| `func_8002EA50` | `main/game_8002D004` | 68 | 1096 / 1088 | `hard-m7-functd7.md:44` | excluded: over 1,000 B |
-| `func_8002EE90` | `main/game_8002D004` | 147 | 1304 / 1304 | `hard-m7-lane6.md:16` | excluded: over 1,000 B |
-| `func_8002F420` | `main/game_8002D004` | 93 | 1124 / 1124 | `hard-m7-functd7.md:45` | excluded: over 1,000 B |
-| `func_8002FA38` | `main/game_8002D004` | 28 | 448 / 444 | `hard-m7-maineighth1.md:13` | eligible |
-| `func_80030D30` | `main/game_8002D004` | 68 | 412 / 440 | `hard-m7-mainbig4.md:22` | excluded: recorded device-bound unused frame local (`hard-m7-maintenth1.md:14`); found in per-function audit |
-| `func_800316BC` | `main/game_80031618` | 26 | 124 / 120 | `hard-m7-mainretry1.md:12` | excluded: recent retry: hard-m7-mainretry1.md:12 |
-| `func_80031734` | `main/game_80031618` | 27 | 124 / 120 | `hard-m7-functd7.md:31` | excluded: D1: honest array / scalar extern addressing wall (docs/hard/hard-m7-functd7.md:28,31) |
-| `func_80031AA4` | `main/game_80031618` | 53 | 328 / 328 | `hard.md:603` | excluded: recent retry: hard-m7-mainretry1.md:11 |
-| `func_80031D5C` | `main/game_80031618` | 9 | 112 / 112 | `hard-m7-mainseventeenth1.md:12` | excluded: recent retry: hard-m7-mainnear1.md:31 |
-| `func_80031F84` | `main/game_80031618` | 13 | 308 / 308 | `hard-m7-functd7.md:35` | excluded: UB: never-assigned local read (docs/hard/hard-m7-mainsecond4.md:13; docs/hard/hard-m7-functd7.md:35) |
+| `Title_menu_tabs_draw` | `main/title_menu_draw` | 25 | 1360 / 1364 | `hard-m7-maintwelfth1.md:13` | excluded: over 1,000 B |
+| `func_80015DB4` | `main/game_states` | 37 | 312 / 308 | `hard-m7-mainninth1.md:12` | eligible |
+| `func_80016E90` | `main/game_states` | 74 | 328 / 324 | `hard-m7-mainleast1.md:14` | excluded: recent retry: hard-m7-mainleast1.md:14 |
+| `func_800175D8` | `main/game_states` | 6 | 8 / 32 | `hard.md:203` | excluded: machine-state stack-switch stubs: native no-op; matching requires register-pinning devices (docs/hard.md:143-157,203-217) |
+| `func_800175FC` | `main/game_states` | 4 | 8 / 24 | `hard.md:143` | excluded: machine-state stack-switch stubs: native no-op; matching requires register-pinning devices (docs/hard.md:143-157,203-217) |
+| `func_800176A4` | `main/cd_loader` | 18 | 80 / 56 | `hard.md:225` | excluded: recent retry: hard-m7-mainretry2.md:13 |
+| `func_800176DC` | `main/cd_loader` | 28 | 116 / 88 | `hard.md:242` | eligible |
+| `func_80017734` | `main/cd_loader` | 38 | 120 / 152 | `hard-m7-mainretry2.md:14` | excluded: recent retry: hard-m7-mainretry2.md:14 |
+| `func_800177CC` | `main/cd_loader` | 4 | 28 / 20 | `hard.md:107` | eligible |
+| `func_800177E0` | `main/cd_loader` | 4 | 32 / 24 | `hard.md:476` | eligible |
+| `func_800177F8` | `main/cd_loader` | 4 | 40 / 40 | `hard-m7-mainbig4.md:12` | eligible |
+| `func_8001782C` | `main/cd_loader` | 8 | 52 / 52 | `hard-m7-mainnineteenth1.md:10` | eligible |
+| `func_80017B24` | `main/cd_loader` | 27 | 260 / 268 | `hard.md:615` | excluded: recent retry: hard-m7-mainretry1.md:8 |
+| `func_80018BB8` | `main/cd_loader` | 162 | 1620 / 1624 | `hard.md:619` | excluded: over 1,000 B |
+| `func_80019210` | `main/cd_loader` | 39 | 692 / 692 | `hard-m7-mainninth2.md:10` | excluded: device-bound: parked constant / tail scheduling local (docs/hard/hard-m7-mainninth2.md:10) |
+| `func_80019DE0` | `main/cd_loader` | 44 | 436 / 436 | `hard.md:616` | excluded: device-bound: parked constant (docs/hard/hard-m7-mainthird1.md:10) |
+| `func_8001A6DC` | `main/cd_loader` | 11 | 96 / 104 | `hard-m7-mainleast1.md:10` | excluded: recent retry: hard-m7-mainleast1.md:10 |
+| `func_8001A968` | `main/cd_loader` | 38 | 288 / 292 | `hard-m7-mainsecond4.md:9` | eligible |
+| `func_8001AA8C` | `main/cd_loader` | 25 | 436 / 460 | `hard-m7-mainbig4.md:29` | eligible |
+| `func_8001AEF0` | `main/cd_loader` | 52 | 1028 / 1024 | `hard-m7-mainfourteenth1.md:10` | excluded: over 1,000 B |
+| `func_8001B33C` | `main/cd_loader` | 9 | 168 / 168 | `hard-m7-functd7.md:32` | excluded: device-bound: empty do wrapper or parked -1 (docs/hard/hard-m7-mainsixteenth1.md:9) |
+| `func_8001B89C` | `main/cd_loader` | 93 | 676 / 688 | `hard.md:258` | eligible |
+| `func_8001BB4C` | `main/cd_loader` | 271 | 3232 / 3236 | `hard.md:386` | excluded: over 1,000 B |
+| `Cd_supervise` | `main/cd_loader` | 28 | 340 / 336 | `hard-m7-d1lane1.md:24` | excluded: D1: scalar request-state flag / forbidden scalar-array extern workaround (docs/hard/hard-m7-d1lane1.md:24-37) |
+| `Cd_enqueue_4_id` | `main/cd_loader` | 11 | 188 / 188 | `hard-m7-devsweep2.md:310` | excluded: recorded device: docs/hard/hard-m7-devsweep2.md:310 |
+| `func_8001DA8C` | `main/cd_loader` | 50 | 584 / 580 | `hard-m7-functd7.md:43` | eligible |
+| `func_8001DD88` | `main/load_stream` | 15 | 56 / 56 | `hard-m7-mainbig4.md:10` | excluded: D1: absolute stream-word accesses versus small-data selection (docs/hard/hard-m7-mainbig4.md:10) |
+| `func_8001E4C4` | `main/scene_script` | 6 | 140 / 140 | `hard-m7-swfix21.md:62` | eligible |
+| `func_8001E550` | `main/scene_script` | 63 | 364 / 368 | `hard-m7-mainsecond4.md:13` | excluded: UB: never-assigned local read (docs/hard/hard-m7-mainsecond4.md:13; docs/hard/hard-m7-functd7.md:35) |
+| `func_8001E968` | `main/scene_script` | 26 | 384 / 384 | `hard-m7-mainninth1.md:14` | excluded: device-bound: nested empty do wrappers (docs/hard/hard-m7-mainninth1.md:14) |
+| `func_8001FE38` | `main/debug_text_append` | 73 | 1344 / 1348 | `hard-ptrorder.md:170` | excluded: over 1,000 B |
+| `Debug_draw_text` | `main/world_draw` | 131 | 1048 / 1104 | `hard-m7-mainsixth1.md:12` | excluded: over 1,000 B |
+| `Map_window_draw` | `main/world_draw` | 10 | 356 / 360 | `hard-m7-mainfourth1.md:9` | eligible |
+| `func_80020BB4` | `main/world_draw` | 120 | 1712 / 1700 | `hard-m7-mainfourth1.md:10` | excluded: over 1,000 B |
+| `func_8002196C` | `main/world_draw` | 24 | 420 / 424 | `hard-m7-mainninth1.md:15` | excluded: UB: uninitialized GTE input stack word(s) (docs/hard/hard-m7-mainninth1.md:15; docs/hard/hard-m7-mainfourth1.md:11) |
+| `func_80021B14` | `main/world_draw` | 433 | 32 / 1740 | `hard-m7-maintwentysecond1.md:7` | excluded: over 1,000 B |
+| `func_800221E0` | `main/world_draw` | 11 | 380 / 380 | `hard-m7-mainfourth1.md:11` | excluded: UB: uninitialized GTE input stack word(s) (docs/hard/hard-m7-mainninth1.md:15; docs/hard/hard-m7-mainfourth1.md:11) |
+| `func_8002235C` | `main/world_draw` | 460 | 32 / 1848 | `hard-m7-maintwentysecond1.md:7` | excluded: over 1,000 B |
+| `func_80022A94` | `main/world_draw` | 284 | 1500 / 1344 | `hard-m7-mainsixth1.md:13` | excluded: over 1,000 B |
+| `func_80023144` | `main/world_draw` | 179 | 1316 / 1320 | `hard-m7-lane6.md:173` | excluded: over 1,000 B |
+| `func_800238B4` | `main/world_draw` | 149 | 872 / 852 | `hard-m7-mainuntried2.md:20` | eligible |
+| `func_80023EA8` | `main/world_draw` | 188 | 1992 / 1988 | `hard-m7-mainbig3.md:54` | excluded: over 1,000 B |
+| `func_8002466C` | `main/world_draw` | 21 | 1352 / 1344 | `hard-m7-farmhits26.md:35` | excluded: over 1,000 B |
+| `func_80024BAC` | `main/world_draw` | 101 | 32 / 416 | `hard-m7-farmhits26.md:9` | eligible |
+| `func_80024F30` | `main/world_draw` | 176 | 2068 / 2072 | `hard-m7-mainbig3.md:55` | excluded: over 1,000 B |
+| `func_80025900` | `main/world_draw` | 181 | 2416 / 2412 | `hard-m7-mainbig3.md:56` | excluded: over 1,000 B; recent retry: hard-m7-maintwentyfifth1.md:10 |
+| `func_8002626C` | `main/world_draw` | 21 | 1352 / 1344 | `hard-m7-mainbig3.md:16` | excluded: over 1,000 B |
+| `func_800267AC` | `main/world_draw` | 22 | 416 / 416 | `hard-m7-mainfourth1.md:12` | eligible |
+| `func_80026B04` | `main/world_draw` | 199 | 2000 / 1988 | `hard-m7-mainbig3.md:15` | excluded: over 1,000 B |
+| `func_800272D0` | `main/world_draw` | 212 | 952 / 936 | `hard-m7-mainbig4.md:27` | eligible |
+| `func_80027678` | `main/world_draw` | 70 | 476 / 500 | `hard-m7-mainuntried2.md:13` | eligible |
+| `func_8002786C` | `main/world_draw` | 38 | 884 / 884 | `hard.md:679` | excluded: device-bound: extra frame needs unused pad (docs/hard/hard-m7-mainninth2.md:14) |
+| `func_80027BE0` | `main/world_draw` | 80 | 408 / 436 | `hard.md:673` | eligible |
+| `func_80027D94` | `main/world_draw` | 75 | 472 / 484 | `hard.md:676` | eligible |
+| `func_80027F78` | `main/world_draw` | 118 | 864 / 932 | `hard.md:666` | eligible |
+| `func_800289A0` | `main/world_draw` | 133 | 1076 / 1088 | `hard-m7-mainbig3.md:17` | excluded: over 1,000 B |
+| `func_80028DE0` | `main/world_draw` | 79 | 364 / 432 | `hard-m7-farmhits26.md:8` | excluded: device-bound: empty do wrapper / literal integer pointer (docs/hard/hard-m7-farmhits26.md:8) |
+| `func_80029608` | `main/world_draw` | 147 | 1052 / 1072 | `hard-m7-mainsixth1.md:10` | excluded: over 1,000 B |
+| `func_80029C18` | `main/world_draw` | 282 | 1480 / 1344 | `hard-m7-mainsixth1.md:15` | excluded: over 1,000 B |
+| `func_8002A6E8` | `main/world_draw` | 137 | 1128 / 1152 | `hard-m7-mainsixth1.md:11` | excluded: over 1,000 B |
+| `func_8002AEE4` | `main/world_draw` | 251 | 600 / 996 | `hard-m7-mainbig4.md:28` | eligible |
+| `func_8002B644` | `main/world_draw` | 326 | 1728 / 1796 | `hard-m7-maintwentyfourth1.md:5` | excluded: over 1,000 B |
+| `func_8002C0C4` | `main/world_draw` | 279 | 1656 / 1744 | `hard-m7-maintwentyfourth1.md:6` | excluded: over 1,000 B |
+| `func_8002C794` | `main/shadow` | 64 | 304 / 312 | `hard.md:658` | eligible |
+| `func_8002C8CC` | `main/shadow` | 47 | 320 / 324 | `hard.md:663` | eligible |
+| `func_8002CB18` | `main/shadow` | 18 | 196 / 196 | `hard.md:663` | eligible |
+| `Shadow_draw_queued_quad` | `main/shadow` | 7 | 984 / 968 | `hard-m7-mainninth2.md:15` | excluded: UB: four uninitialized GTE inputs (docs/hard/hard-m7-mainninth2.md:15) |
+| `func_8002D320` | `main/model_tables` | 44 | 232 / 228 | `hard-m7-swfix26.md:42` | eligible |
+| `func_8002D464` | `main/model_tables` | 8 | 84 / 84 | `hard-ptrorder.md:555` | excluded: device-bound: never-false branch (docs/hard-ptrorder.md:555) |
+| `func_8002D4B8` | `main/model_tables` | 8 | 84 / 84 | `hard-m7-functd7.md:28` | excluded: D1: honest array / scalar extern addressing wall (docs/hard/hard-m7-functd7.md:28,31) |
+| `func_8002D50C` | `main/model_tables` | 78 | 1176 / 1172 | `hard-m7-mainthirteenth1.md:14` | excluded: over 1,000 B |
+| `func_8002D9A0` | `main/model_tables` | 125 | 824 / 740 | `hard-m7-mainbig4.md:26` | eligible |
+| `func_8002DD1C` | `main/model_tables` | 0 | 76 / 76 | `hard-m7-devsweep2.md:314` | excluded: recent retry: hard-m7-mainnear1.md:9; recorded device: docs/hard/hard-m7-devsweep2.md:314 |
+| `func_8002DEEC` | `main/model_tables` | 6 | 1248 / 1252 | `hard-m7-lane6.md:282` | excluded: over 1,000 B |
+| `func_8002E3D0` | `main/model_tables` | 214 | 980 / 984 | `hard-m7-mainasm3.md:10` | eligible |
+| `func_8002E7A8` | `main/model_tables` | 161 | 412 / 680 | `hard-m7-mainasm3.md:9` | eligible |
+| `func_8002EA50` | `main/model_tables` | 68 | 1096 / 1088 | `hard-m7-functd7.md:44` | excluded: over 1,000 B |
+| `func_8002EE90` | `main/model_tables` | 147 | 1304 / 1304 | `hard-m7-lane6.md:16` | excluded: over 1,000 B |
+| `func_8002F420` | `main/model_tables` | 93 | 1124 / 1124 | `hard-m7-functd7.md:45` | excluded: over 1,000 B |
+| `func_8002FA38` | `main/model_tables` | 28 | 448 / 444 | `hard-m7-maineighth1.md:13` | eligible |
+| `func_80030D30` | `main/model_tables` | 68 | 412 / 440 | `hard-m7-mainbig4.md:22` | excluded: recorded device-bound unused frame local (`hard-m7-maintenth1.md:14`); found in per-function audit |
+| `func_800316BC` | `main/pool_bearing` | 26 | 124 / 120 | `hard-m7-mainretry1.md:12` | excluded: recent retry: hard-m7-mainretry1.md:12 |
+| `func_80031734` | `main/pool_bearing` | 27 | 124 / 120 | `hard-m7-functd7.md:31` | excluded: D1: honest array / scalar extern addressing wall (docs/hard/hard-m7-functd7.md:28,31) |
+| `func_80031AA4` | `main/pool_bearing` | 53 | 328 / 328 | `hard.md:603` | excluded: recent retry: hard-m7-mainretry1.md:11 |
+| `func_80031D5C` | `main/pool_bearing` | 9 | 112 / 112 | `hard-m7-mainseventeenth1.md:12` | excluded: recent retry: hard-m7-mainnear1.md:31 |
+| `func_80031F84` | `main/pool_bearing` | 13 | 308 / 308 | `hard-m7-functd7.md:35` | excluded: UB: never-assigned local read (docs/hard/hard-m7-mainsecond4.md:13; docs/hard/hard-m7-functd7.md:35) |
 | `func_800329D4` | `main/actor_anim` | 522 | 344 / 1996 | `hard.md:645` | excluded: over 1,000 B |
 | `Actor_bone_pose_build` | `main/actor_anim` | 0 | 512 / 512 | `hard-m7-devsweep2.md:79` | excluded: recorded device: docs/hard/hard-m7-devsweep2.md:79 |
 | `func_80033F04` | `main/actor_anim` | 108 | 780 / 696 | `hard-ptrorder.md:690` | excluded: device/D1: one-member scalar view for absolute extern access (docs/hard/hard-m7-mainsecond4.md:12) |
-| `func_8003450C` | `main/game_8003450C` | 51 | 416 / 416 | `hard-m7-mainthird1.md:9` | excluded: recent retry: hard-m7-maintwentyfifth1.md:11 |
-| `func_800346AC` | `main/game_8003450C` | 368 | 2368 / 2060 | `hard-m7-maintwentyfifth1.md:11` | excluded: over 1,000 B; recent retry: hard-m7-maintwentyfifth1.md:11 |
-| `func_80034EB8` | `main/game_8003450C` | 173 | 1420 / 1444 | `hard-m7-maintwentysecond1.md:6` | excluded: over 1,000 B |
-| `func_80035508` | `main/game_8003545C` | 0 | 232 / 232 | `hard-m7-mainnineteenth1.md:12` | excluded: device-bound: unused pad word (zero lines is not a legal MATCH) (docs/hard/hard-m7-mainnineteenth1.md:12) |
-| `func_80035724` | `main/game_8003545C` | 17 | 432 / 452 | `hard-ptrorder.md:684` | excluded: device-bound: unused pad array (docs/hard/hard-m7-mainsecond4.md:11) |
-| `func_80035C90` | `main/game_800358F0` | 226 | 584 / 988 | `hard-m7-mainbig4.md:23` | excluded: device-bound: unused 0x30-byte frame area (docs/hard/hard-m7-maintwelfth1.md:10) |
-| `func_8003606C` | `main/game_800358F0` | 138 | 212 / 552 | `hard-m7-mainuntried1.md:12` | eligible |
-| `func_80036C50` | `main/game_800358F0` | 11 | 240 / 240 | `hard-m7-devsweep1.md:51` | excluded: recent retry: hard-m7-mainretry2.md:15; recorded device: docs/hard/hard-m7-devsweep1.md:51 |
-| `func_80037440` | `main/game_800358F0` | 44 | 240 / 244 | `hard-m7-functd7.md:33` | excluded: recent retry: hard-m7-mainretry2.md:17 |
-| `func_80037CD8` | `main/game_80037534` | 0 | 648 / 648 | `hard-m7-devsweep2.md:81` | excluded: recent retry: hard-m7-mainnear1.md:10; recorded device: docs/hard/hard-m7-devsweep2.md:81 |
-| `func_80037FB4` | `main/game_80037534` | 147 | 876 / 880 | `hard-m7-mainuntried3.md:13` | eligible |
-| `func_80038370` | `main/game_80037534` | None | 308 / 308 | `hard-m7-devsweep2.md:82` | excluded: recorded device: docs/hard/hard-m7-devsweep2.md:82 |
-| `func_80038648` | `main/game_80037534` | 83 | 628 / 588 | `hard-m7-farmhits26.md:10` | excluded: device-bound: scalar asm alias for array (docs/hard/hard-m7-farmhits26.md:10) |
-| `func_80038894` | `main/game_80037534` | 207 | 2628 / 2616 | `hard-m7-maintwentysecond1.md:8` | excluded: over 1,000 B |
-| `func_800394AC` | `main/game_80037534` | 71 | 316 / 316 | `hard-m7-maineighth1.md:9` | eligible |
-| `func_80039630` | `main/game_80037534` | 89 | 440 / 440 | `hard-m7-maineighth1.md:12` | eligible |
-| `func_80039A60` | `main/game_80037534` | 70 | 256 / 288 | `hard-m7-mainsecond1.md:15` | excluded: D1: switch-table alignment / section layout unresolved (docs/hard/hard-m7-swfix24.md:80) |
-| `func_80039B80` | `main/game_80037534` | None | 36 / 36 | `hard-m7-devsweep1.md:52` | excluded: recorded device: docs/hard/hard-m7-devsweep1.md:52 |
-| `func_80039E50` | `main/game_80037534` | 23 | 348 / 348 | `hard-m7-mainninth1.md:13` | excluded: recent retry: hard-m7-mainnear1.md:11 |
-| `Camera_move_start_scene_hold` | `main/game_80037534` | 5 | 80 / 80 | `hard-m7-devsweep1.md:53` | excluded: recorded device: docs/hard/hard-m7-devsweep1.md:53 |
-| `func_8003A264` | `main/game_80037534` | 78 | 332 / 336 | `hard-m7-mainbig4.md:20` | eligible |
-| `Light_stage_models` | `main/game_80037534` | 71 | 536 / 524 | `hard-m7-mainuntried2.md:15` | eligible |
-| `Light_fixed_models` | `main/game_80037534` | 34 | 464 / 468 | `hard-ptrorder.md:753` | eligible |
-| `func_8003A918` | `main/game_80037534` | 136 | 724 / 780 | `hard-m7-mainuntried2.md:17` | eligible |
-| `func_8003AD14` | `main/game_80037534` | 49 | 1068 / 1068 | `hard-m7-lane6.md:203` | excluded: over 1,000 B |
-| `Stage_choice_increment` | `main/game_80037534` | 21 | 132 / 132 | `hard-m7-mainbig4.md:16` | eligible |
-| `Stage_choice_set` | `main/game_80037534` | 10 | 116 / 116 | `hard-m7-functd7.md:29` | excluded: device-bound: negated index (docs/hard/hard-m7-functd7.md:29) |
-| `Stage_choice_setup` | `main/game_8003B5B4` | 43 | 764 / 764 | `hard.md:731` | eligible |
-| `Actor_stage_reset` | `main/game_8003BE40` | 5 | 528 / 528 | `hard-m7-mainsecond1.md:20` | eligible |
-| `func_8003EEC0` | `main/game_8003BE40` | 6 | 712 / 712 | `hard-m7-maintwentythird1.md:9` | eligible |
-| `func_80040818` | `main/game_8003BE40` | 125 | 760 / 724 | `hard.md:716` | eligible |
-| `Actor_seek_target` | `main/game_8003BE40` | 56 | 788 / 788 | `hard-m7-mainninth2.md:12` | excluded: device-bound: extra cursor / parked 3 for register assignment (docs/hard/hard-m7-mainninth2.md:12) |
-| `func_800414F0` | `main/game_8003BE40` | 39 | 596 / 604 | `hard-ptrorder.md:66` | eligible |
-| `func_80042094` | `main/game_8003BE40` | 29 | 184 / 192 | `hard-m7-mainninth1.md:11` | eligible |
-| `func_800433FC` | `main/game_800426F8` | 0 | 244 / 244 | `hard-m7-devsweep2.md:83` | excluded: recent retry: hard-m7-mainretry2.md:18; recorded device: docs/hard/hard-m7-devsweep2.md:83 |
-| `func_800441CC` | `main/game_80043F34` | 70 | 560 / 592 | `hard.md:698` | eligible |
-| `func_8004441C` | `main/game_80043F34` | 110 | 1308 / 1296 | `hard.md:703` | excluded: over 1,000 B |
-| `StgFx_spray` | `main/game_80043F34` | 29 | 764 / 764 | `hard-m7-mainbig2.md:11` | eligible |
-| `func_80045FE4` | `main/game_80043F34` | 2 | 36 / 36 | `hard-m7-mainbig4.md:13` | excluded: device-bound: redundant branch needed for dead result copy (docs/hard/hard-m7-mainbig4.md:13) |
-| `func_80046008` | `main/game_80043F34` | 2 | 36 / 36 | `hard-m7-mainbig4.md:13` | excluded: device-bound: redundant branch needed for dead result copy (docs/hard/hard-m7-mainbig4.md:13) |
-| `Stage_effect_pickup_test` | `main/game_80043F34` | 24 | 296 / 296 | `hard-m7-mainnineteenth1.md:13` | excluded: recent retry: hard-m7-mainnear1.md:30 |
-| `func_80046B34` | `main/game_80043F34` | 67 | 1032 / 1028 | `hard-m7-maintwentyfirst1.md:9` | excluded: over 1,000 B |
-| `StgFx_refill_spray_entries` | `main/game_80043F34` | 131 | 208 / 528 | `hard-m7-functd7.md:41` | excluded: D1: -G boundary (docs/hard/hard-m7-functd7.md:41) |
-| `func_80047354` | `main/game_80047318` | 204 | 668 / 848 | `hard-m7-mainbig4.md:24` | eligible |
-| `func_800477A0` | `main/game_80047318` | 261 | 680 / 1064 | `hard-m7-mainbig3.md:18` | excluded: over 1,000 B |
-| `Effect_draw_radial_lines` | `main/game_80047318` | 128 | 860 / 928 | `hard-m7-mainbig4.md:25` | eligible |
-| `func_80048EA4` | `main/game_800485E4` | 87 | 940 / 872 | `hard-m7-maintwentyfirst1.md:8` | eligible |
-| `func_8004920C` | `main/game_800485E4` | 84 | 596 / 572 | `hard.md:691` | eligible |
-| `func_80049470` | `main/game_800485E4` | 116 | 780 / 764 | `hard-m7-maintwentyfirst1.md:7` | eligible |
-| `func_800497CC` | `main/game_800485E4` | 87 | 1120 / 1112 | `hard.md:716` | excluded: over 1,000 B |
-| `func_80049C54` | `main/game_800485E4` | 17 | 1028 / 1036 | `hard-m7-mainsixteenth1.md:10` | excluded: over 1,000 B |
-| `func_8004A060` | `main/game_800485E4` | 343 | 3112 / 3116 | `hard-m7-lane6.md:95` | excluded: over 1,000 B |
-| `func_8004AC8C` | `main/game_800485E4` | 31 | 500 / 508 | `hard-ptrorder.md:57` | eligible |
-| `func_8004AF28` | `main/game_800485E4` | 99 | 720 / 696 | `hard.md:686` | eligible |
-| `Map_cells_around_point` | `main/game_800485E4` | 48 | 488 / 480 | `hard-m7-functd7.md:39` | eligible |
-| `func_8004B414` | `main/game_800485E4` | 24 | 408 / 440 | `hard-m7-functd7.md:37` | excluded: device-bound: volatile first read (docs/hard/hard-m7-functd7.md:37) |
-| `func_8004B6AC` | `main/game_800485E4` | 168 | 1824 / 1820 | `hard-m7-lane6.md:79` | excluded: over 1,000 B |
-| `func_8004BDC8` | `main/game_800485E4` | 2565 | 2140 / 9532 | `hard-m7-lane6.md:8` | excluded: over 1,000 B |
-| `func_8004E490` | `main/game_800485E4` | 67 | 704 / 704 | `hard-m7-mainfourth1.md:14` | eligible |
-| `func_8004E750` | `main/game_800485E4` | 71 | 704 / 704 | `hard-m7-mainfourth1.md:15` | eligible |
-| `func_8004EA10` | `main/game_800485E4` | 134 | 660 / 704 | `hard-m7-mainseventh1.md:17` | eligible |
-| `func_8004ECD0` | `main/game_800485E4` | 77 | 704 / 704 | `hard-m7-mainfourth1.md:16` | eligible |
-| `func_8004EF90` | `main/game_800485E4` | 97 | 412 / 448 | `hard-m7-mainthird1.md:12` | eligible |
-| `func_8004F150` | `main/game_800485E4` | 152 | 736 / 764 | `hard-m7-mainthird1.md:16` | eligible |
-| `func_8004F44C` | `main/game_800485E4` | 57 | 1156 / 1136 | `hard-m7-mainuntried3.md:16` | excluded: over 1,000 B |
-| `func_8004FF14` | `main/game_800485E4` | 120 | 768 / 724 | `hard-m7-mainthird1.md:15` | eligible |
-| `func_800501E8` | `main/game_800485E4` | 92 | 532 / 536 | `hard-m7-mainthird1.md:14` | eligible |
-| `func_80050400` | `main/game_800485E4` | 22 | 1016 / 1032 | `hard-m7-mainuntried3.md:15` | excluded: over 1,000 B |
-| `func_80050C2C` | `main/game_800485E4` | 228 | 2256 / 2256 | `hard-m7-lane6.md:94` | excluded: over 1,000 B |
-| `func_800514FC` | `main/game_800485E4` | 45 | 1144 / 1140 | `hard-m7-lane6.md:98` | excluded: over 1,000 B |
-| `func_80051BE4` | `main/game_800485E4` | 162 | 700 / 804 | `hard-m7-mainuntried2.md:19` | eligible |
-| `func_80051F08` | `main/game_800485E4` | 66 | 1568 / 1568 | `hard-m7-maintwentythird1.md:12` | excluded: over 1,000 B |
-| `Contact_move_target` | `main/game_800485E4` | 5 | 404 / 404 | `hard-m7-devsweep2.md:86` | excluded: recorded device: docs/hard/hard-m7-devsweep2.md:86 |
-| `func_80052B04` | `main/game_800485E4` | 79 | 1620 / 1620 | `hard-m7-mainuntried3.md:17` | excluded: over 1,000 B |
-| `Contact_carry_position` | `main/game_800485E4` | 0 | 464 / 464 | `hard-m7-devsweep1.md:54` | excluded: recorded device: docs/hard/hard-m7-devsweep1.md:54 |
-| `func_8005382C` | `main/game_800485E4` | 22 | 476 / 476 | `hard-ptrorder.md:106` | excluded: recent retry: hard-m7-mainnear1.md:29 |
-| `func_80053B40` | `main/game_800485E4` | 110 | 1976 / 1980 | `hard-m7-mainfifteenth1.md:10` | excluded: over 1,000 B |
-| `Moji_cmd_87_wait_color` | `main/game_800485E4` | 20 | 204 / 204 | `hard-m7-mainnineteenth1.md:11` | excluded: recent retry: hard-m7-mainleast1.md:11 |
-| `Moji_cmd_A5_aim_camera` | `main/game_800485E4` | 24 | 528 / 528 | `hard-m7-devsweep2.md:316` | excluded: recorded device: docs/hard/hard-m7-devsweep2.md:316 |
-| `Moji_cmd_B8_answer_list_build` | `main/game_800485E4` | 74 | 928 / 928 | `hard-m7-mainbig2.md:8` | eligible |
-| `func_80057A24` | `main/game_800485E4` | 11 | 120 / 112 | `hard-m7-mainbig4.md:15` | excluded: device-bound: parked constant / single-use pointer across call (docs/hard/hard-m7-mainbig4.md:15) |
-| `Moji_cmd_CE_name_entry` | `main/game_800485E4` | 52 | 1320 / 1316 | `hard-m7-mainbig2.md:9` | excluded: over 1,000 B |
-| `func_80058F18` | `main/game_800485E4` | 25 | 988 / 996 | `hard-ptrorder.md:486` | eligible |
-| `func_800598C8` | `main/game_800485E4` | 35 | 628 / 636 | `hard-m7-maintwentythird1.md:10` | eligible |
-| `Moji_cmd_E9_number_entry` | `main/game_800485E4` | 179 | 1832 / 1828 | `hard-m7-mainbig2.md:10` | excluded: over 1,000 B |
-| `Moji_cmd_EC_swap_answers` | `main/game_800485E4` | 16 | 548 / 548 | `hard-m7-farmhits26.md:22` | excluded: recent retry: hard-m7-mainnear1.md:35 |
-| `func_8005AB78` | `main/game_800485E4` | 46 | 300 / 304 | `hard-ptrorder.md:115` | eligible |
-| `func_8005ACA8` | `main/game_800485E4` | 78 | 1964 / 1964 | `hard-ptrorder.md:163` | excluded: over 1,000 B |
-| `func_8005B5D8` | `main/game_800485E4` | 6 | 648 / 644 | `hard-m7-farmhits26.md:23` | excluded: recent retry: hard-m7-mainnear1.md:34 |
-| `func_8005B85C` | `main/game_800485E4` | 24 | 296 / 304 | `hard-m7-mainretry1.md:10` | excluded: recent retry: hard-m7-mainretry1.md:10 |
-| `func_8005BCE4` | `main/game_800485E4` | 77 | 576 / 556 | `hard-ptrorder.md:159` | eligible |
-| `Moji_write_number` | `main/game_800485E4` | 8 | 176 / 176 | `hard-m7-mainsecond1.md:12` | excluded: device-bound: parked constant 1 (docs/hard/hard-m7-mainsecond1.md:12) |
-| `func_8005BFC0` | `main/game_800485E4` | 48 | 296 / 292 | `hard-m7-mainbig4.md:19` | eligible |
-| `func_8005C2B8` | `main/game_800485E4` | 154 | 1132 / 1128 | `hard-m7-lane6.md:47` | excluded: over 1,000 B |
-| `Hud_draw_life_gauge` | `main/game_800485E4` | 27 | 824 / 824 | `hard-m7-mainninth2.md:13` | excluded: device-bound: unset local / early reset solely for delay slot (docs/hard/hard-m7-mainninth2.md:13) |
-| `func_8005CCF4` | `main/game_800485E4` | 66 | 504 / 520 | `hard-m7-functd7.md:38` | eligible |
-| `func_8005D6E8` | `main/game_800485E4` | 48 | 124 / 216 | `hard-m7-mainbig4.md:17` | excluded: device-bound: unused frame / artificial byte-offset form (docs/hard/hard-m7-maintenth1.md:11) |
-| `func_8005DE28` | `main/game_800485E4` | 47 | 276 / 276 | `hard-m7-mainleast1.md:13` | excluded: recent retry: hard-m7-mainleast1.md:13 |
-| `func_8005E144` | `main/game_800485E4` | 160 | 2228 / 2228 | `hard-m7-functd7.md:46` | excluded: over 1,000 B; recent retry: hard-m7-maintwentyfifth1.md:9 |
-| `func_80060618` | `main/game_8005ECE0` | 29 | 1256 / 1256 | `hard-m7-maintwentysecond1.md:5` | excluded: over 1,000 B |
-| `func_80061A2C` | `main/game_8005ECE0` | 111 | 528 / 548 | `hard-ptrorder.md:439` | eligible |
-| `func_80061C50` | `main/game_8005ECE0` | 96 | 412 / 444 | `hard-m7-functd7.md:40` | eligible |
-| `func_80061E0C` | `main/game_8005ECE0` | 99 | 596 / 540 | `hard-m7-mainsecond2.md:16` | eligible |
-| `func_80062028` | `main/game_8005ECE0` | 60 | 252 / 240 | `hard-m7-mainretry2.md:16` | excluded: recent retry: hard-m7-mainretry2.md:16 |
-| `func_80062118` | `main/game_8005ECE0` | 57 | 340 / 356 | `hard-m7-mainasm3.md:8` | eligible |
-| `func_8006227C` | `main/game_8005ECE0` | 55 | 248 / 236 | `hard-m7-mainbig4.md:18` | eligible |
-| `Island_map_marker_draw` | `main/game_8006259C` | 52 | 352 / 352 | `hard-m7-mainfourth1.md:13` | eligible |
-| `Dbg_menu_step_headgear` | `main/game_80063058` | 4 | 720 / 720 | `hard-m7-statefam1.md:16` | excluded: device-bound: constant 2 assignment in hold comparison (docs/hard/hard-m7-statefam1.md:59-62) |
-| `func_80063BC8` | `main/game_80063BA8` | 5 | 100 / 104 | `hard-m7-mainseventh1.md:19` | excluded: UB: negative subscript before declared object (docs/hard/hard-m7-mainseventh1.md:18-19) |
-| `func_80063C30` | `main/game_80063BA8` | 31 | 704 / 704 | `hard-m7-mainseventh1.md:18` | excluded: UB: negative subscript before declared object (docs/hard/hard-m7-mainseventh1.md:18-19) |
-| `func_8006430C` | `main/game_80064060` | 120 | 1056 / 1040 | `hard-ptrorder.md:590` | excluded: over 1,000 B |
-| `Save_image_seal` | `main/game_80064060` | 19 | 1828 / 1828 | `hard-m7-mainuntried3.md:18` | excluded: over 1,000 B |
-| `func_800664BC` | `main/game_80064060` | 24 | 296 / 300 | `hard.md:606` | excluded: recent retry: hard-m7-mainretry1.md:9 |
-| `Game_format_play_time` | `main/game_80064060` | 103 | 448 / 452 | `hard-m7-mainleast1.md:15` | excluded: recent retry: hard-m7-mainleast1.md:15 |
-| `func_80067B7C` | `main/game_80064060` | 62 | 404 / 404 | `hard-m7-mainbig4.md:21` | eligible |
-| `func_80067D10` | `main/game_80064060` | 20 | 264 / 264 | `hard-m7-devsweep2.md:87` | excluded: recent retry: hard-m7-mainleast1.md:12; recorded device: docs/hard/hard-m7-devsweep2.md:87 |
-| `func_80067E6C` | `main/game_80064060` | 89 | 388 / 396 | `hard.md:609` | eligible |
+| `func_8003450C` | `main/nearobj_collide` | 51 | 416 / 416 | `hard-m7-mainthird1.md:9` | excluded: recent retry: hard-m7-maintwentyfifth1.md:11 |
+| `func_800346AC` | `main/nearobj_collide` | 368 | 2368 / 2060 | `hard-m7-maintwentyfifth1.md:11` | excluded: over 1,000 B; recent retry: hard-m7-maintwentyfifth1.md:11 |
+| `func_80034EB8` | `main/nearobj_collide` | 173 | 1420 / 1444 | `hard-m7-maintwentysecond1.md:6` | excluded: over 1,000 B |
+| `func_80035508` | `main/nearobj_slots` | 0 | 232 / 232 | `hard-m7-mainnineteenth1.md:12` | excluded: device-bound: unused pad word (zero lines is not a legal MATCH) (docs/hard/hard-m7-mainnineteenth1.md:12) |
+| `func_80035724` | `main/nearobj_slots` | 17 | 432 / 452 | `hard-ptrorder.md:684` | excluded: device-bound: unused pad array (docs/hard/hard-m7-mainsecond4.md:11) |
+| `func_80035C90` | `main/fog_chase` | 226 | 584 / 988 | `hard-m7-mainbig4.md:23` | excluded: device-bound: unused 0x30-byte frame area (docs/hard/hard-m7-maintwelfth1.md:10) |
+| `func_8003606C` | `main/fog_chase` | 138 | 212 / 552 | `hard-m7-mainuntried1.md:12` | eligible |
+| `func_80036C50` | `main/fog_chase` | 11 | 240 / 240 | `hard-m7-devsweep1.md:51` | excluded: recent retry: hard-m7-mainretry2.md:15; recorded device: docs/hard/hard-m7-devsweep1.md:51 |
+| `func_80037440` | `main/fog_chase` | 44 | 240 / 244 | `hard-m7-functd7.md:33` | excluded: recent retry: hard-m7-mainretry2.md:17 |
+| `func_80037CD8` | `main/camera` | 0 | 648 / 648 | `hard-m7-devsweep2.md:81` | excluded: recent retry: hard-m7-mainnear1.md:10; recorded device: docs/hard/hard-m7-devsweep2.md:81 |
+| `func_80037FB4` | `main/camera` | 147 | 876 / 880 | `hard-m7-mainuntried3.md:13` | eligible |
+| `func_80038370` | `main/camera` | None | 308 / 308 | `hard-m7-devsweep2.md:82` | excluded: recorded device: docs/hard/hard-m7-devsweep2.md:82 |
+| `func_80038648` | `main/camera` | 83 | 628 / 588 | `hard-m7-farmhits26.md:10` | excluded: device-bound: scalar asm alias for array (docs/hard/hard-m7-farmhits26.md:10) |
+| `func_80038894` | `main/camera` | 207 | 2628 / 2616 | `hard-m7-maintwentysecond1.md:8` | excluded: over 1,000 B |
+| `func_800394AC` | `main/camera` | 71 | 316 / 316 | `hard-m7-maineighth1.md:9` | eligible |
+| `func_80039630` | `main/camera` | 89 | 440 / 440 | `hard-m7-maineighth1.md:12` | eligible |
+| `func_80039A60` | `main/camera` | 70 | 256 / 288 | `hard-m7-mainsecond1.md:15` | excluded: D1: switch-table alignment / section layout unresolved (docs/hard/hard-m7-swfix24.md:80) |
+| `func_80039B80` | `main/camera` | None | 36 / 36 | `hard-m7-devsweep1.md:52` | excluded: recorded device: docs/hard/hard-m7-devsweep1.md:52 |
+| `func_80039E50` | `main/camera` | 23 | 348 / 348 | `hard-m7-mainninth1.md:13` | excluded: recent retry: hard-m7-mainnear1.md:11 |
+| `Camera_move_start_scene_hold` | `main/camera` | 5 | 80 / 80 | `hard-m7-devsweep1.md:53` | excluded: recorded device: docs/hard/hard-m7-devsweep1.md:53 |
+| `func_8003A264` | `main/camera` | 78 | 332 / 336 | `hard-m7-mainbig4.md:20` | eligible |
+| `Light_stage_models` | `main/camera` | 71 | 536 / 524 | `hard-m7-mainuntried2.md:15` | eligible |
+| `Light_fixed_models` | `main/camera` | 34 | 464 / 468 | `hard-ptrorder.md:753` | eligible |
+| `func_8003A918` | `main/camera` | 136 | 724 / 780 | `hard-m7-mainuntried2.md:17` | eligible |
+| `func_8003AD14` | `main/camera` | 49 | 1068 / 1068 | `hard-m7-lane6.md:203` | excluded: over 1,000 B |
+| `Stage_choice_increment` | `main/camera` | 21 | 132 / 132 | `hard-m7-mainbig4.md:16` | eligible |
+| `Stage_choice_set` | `main/camera` | 10 | 116 / 116 | `hard-m7-functd7.md:29` | excluded: device-bound: negated index (docs/hard/hard-m7-functd7.md:29) |
+| `Stage_choice_setup` | `main/stage_choice_setup` | 43 | 764 / 764 | `hard.md:731` | eligible |
+| `Actor_stage_reset` | `main/actor_actions` | 5 | 528 / 528 | `hard-m7-mainsecond1.md:20` | eligible |
+| `func_8003EEC0` | `main/actor_actions` | 6 | 712 / 712 | `hard-m7-maintwentythird1.md:9` | eligible |
+| `func_80040818` | `main/actor_actions` | 125 | 760 / 724 | `hard.md:716` | eligible |
+| `Actor_seek_target` | `main/actor_actions` | 56 | 788 / 788 | `hard-m7-mainninth2.md:12` | excluded: device-bound: extra cursor / parked 3 for register assignment (docs/hard/hard-m7-mainninth2.md:12) |
+| `func_800414F0` | `main/actor_actions` | 39 | 596 / 604 | `hard-ptrorder.md:66` | eligible |
+| `func_80042094` | `main/actor_actions` | 29 | 184 / 192 | `hard-m7-mainninth1.md:11` | eligible |
+| `func_800433FC` | `main/weapon_attacks` | 0 | 244 / 244 | `hard-m7-devsweep2.md:83` | excluded: recent retry: hard-m7-mainretry2.md:18; recorded device: docs/hard/hard-m7-devsweep2.md:83 |
+| `func_800441CC` | `main/stage_fx` | 70 | 560 / 592 | `hard.md:698` | eligible |
+| `func_8004441C` | `main/stage_fx` | 110 | 1308 / 1296 | `hard.md:703` | excluded: over 1,000 B |
+| `StgFx_spray` | `main/stage_fx` | 29 | 764 / 764 | `hard-m7-mainbig2.md:11` | eligible |
+| `func_80045FE4` | `main/stage_fx` | 2 | 36 / 36 | `hard-m7-mainbig4.md:13` | excluded: device-bound: redundant branch needed for dead result copy (docs/hard/hard-m7-mainbig4.md:13) |
+| `func_80046008` | `main/stage_fx` | 2 | 36 / 36 | `hard-m7-mainbig4.md:13` | excluded: device-bound: redundant branch needed for dead result copy (docs/hard/hard-m7-mainbig4.md:13) |
+| `Stage_effect_pickup_test` | `main/stage_fx` | 24 | 296 / 296 | `hard-m7-mainnineteenth1.md:13` | excluded: recent retry: hard-m7-mainnear1.md:30 |
+| `func_80046B34` | `main/stage_fx` | 67 | 1032 / 1028 | `hard-m7-maintwentyfirst1.md:9` | excluded: over 1,000 B |
+| `StgFx_refill_spray_entries` | `main/stage_fx` | 131 | 208 / 528 | `hard-m7-functd7.md:41` | excluded: D1: -G boundary (docs/hard/hard-m7-functd7.md:41) |
+| `func_80047354` | `main/effect_scale_radial` | 204 | 668 / 848 | `hard-m7-mainbig4.md:24` | eligible |
+| `func_800477A0` | `main/effect_scale_radial` | 261 | 680 / 1064 | `hard-m7-mainbig3.md:18` | excluded: over 1,000 B |
+| `Effect_draw_radial_lines` | `main/effect_scale_radial` | 128 | 860 / 928 | `hard-m7-mainbig4.md:25` | eligible |
+| `func_80048EA4` | `main/collide_moji_hud` | 87 | 940 / 872 | `hard-m7-maintwentyfirst1.md:8` | eligible |
+| `func_8004920C` | `main/collide_moji_hud` | 84 | 596 / 572 | `hard.md:691` | eligible |
+| `func_80049470` | `main/collide_moji_hud` | 116 | 780 / 764 | `hard-m7-maintwentyfirst1.md:7` | eligible |
+| `func_800497CC` | `main/collide_moji_hud` | 87 | 1120 / 1112 | `hard.md:716` | excluded: over 1,000 B |
+| `func_80049C54` | `main/collide_moji_hud` | 17 | 1028 / 1036 | `hard-m7-mainsixteenth1.md:10` | excluded: over 1,000 B |
+| `func_8004A060` | `main/collide_moji_hud` | 343 | 3112 / 3116 | `hard-m7-lane6.md:95` | excluded: over 1,000 B |
+| `func_8004AC8C` | `main/collide_moji_hud` | 31 | 500 / 508 | `hard-ptrorder.md:57` | eligible |
+| `func_8004AF28` | `main/collide_moji_hud` | 99 | 720 / 696 | `hard.md:686` | eligible |
+| `Map_cells_around_point` | `main/collide_moji_hud` | 48 | 488 / 480 | `hard-m7-functd7.md:39` | eligible |
+| `func_8004B414` | `main/collide_moji_hud` | 24 | 408 / 440 | `hard-m7-functd7.md:37` | excluded: device-bound: volatile first read (docs/hard/hard-m7-functd7.md:37) |
+| `func_8004B6AC` | `main/collide_moji_hud` | 168 | 1824 / 1820 | `hard-m7-lane6.md:79` | excluded: over 1,000 B |
+| `func_8004BDC8` | `main/collide_moji_hud` | 2565 | 2140 / 9532 | `hard-m7-lane6.md:8` | excluded: over 1,000 B |
+| `func_8004E490` | `main/collide_moji_hud` | 67 | 704 / 704 | `hard-m7-mainfourth1.md:14` | eligible |
+| `func_8004E750` | `main/collide_moji_hud` | 71 | 704 / 704 | `hard-m7-mainfourth1.md:15` | eligible |
+| `func_8004EA10` | `main/collide_moji_hud` | 134 | 660 / 704 | `hard-m7-mainseventh1.md:17` | eligible |
+| `func_8004ECD0` | `main/collide_moji_hud` | 77 | 704 / 704 | `hard-m7-mainfourth1.md:16` | eligible |
+| `func_8004EF90` | `main/collide_moji_hud` | 97 | 412 / 448 | `hard-m7-mainthird1.md:12` | eligible |
+| `func_8004F150` | `main/collide_moji_hud` | 152 | 736 / 764 | `hard-m7-mainthird1.md:16` | eligible |
+| `func_8004F44C` | `main/collide_moji_hud` | 57 | 1156 / 1136 | `hard-m7-mainuntried3.md:16` | excluded: over 1,000 B |
+| `func_8004FF14` | `main/collide_moji_hud` | 120 | 768 / 724 | `hard-m7-mainthird1.md:15` | eligible |
+| `func_800501E8` | `main/collide_moji_hud` | 92 | 532 / 536 | `hard-m7-mainthird1.md:14` | eligible |
+| `func_80050400` | `main/collide_moji_hud` | 22 | 1016 / 1032 | `hard-m7-mainuntried3.md:15` | excluded: over 1,000 B |
+| `func_80050C2C` | `main/collide_moji_hud` | 228 | 2256 / 2256 | `hard-m7-lane6.md:94` | excluded: over 1,000 B |
+| `func_800514FC` | `main/collide_moji_hud` | 45 | 1144 / 1140 | `hard-m7-lane6.md:98` | excluded: over 1,000 B |
+| `func_80051BE4` | `main/collide_moji_hud` | 162 | 700 / 804 | `hard-m7-mainuntried2.md:19` | eligible |
+| `func_80051F08` | `main/collide_moji_hud` | 66 | 1568 / 1568 | `hard-m7-maintwentythird1.md:12` | excluded: over 1,000 B |
+| `Contact_move_target` | `main/collide_moji_hud` | 5 | 404 / 404 | `hard-m7-devsweep2.md:86` | excluded: recorded device: docs/hard/hard-m7-devsweep2.md:86 |
+| `func_80052B04` | `main/collide_moji_hud` | 79 | 1620 / 1620 | `hard-m7-mainuntried3.md:17` | excluded: over 1,000 B |
+| `Contact_carry_position` | `main/collide_moji_hud` | 0 | 464 / 464 | `hard-m7-devsweep1.md:54` | excluded: recorded device: docs/hard/hard-m7-devsweep1.md:54 |
+| `func_8005382C` | `main/collide_moji_hud` | 22 | 476 / 476 | `hard-ptrorder.md:106` | excluded: recent retry: hard-m7-mainnear1.md:29 |
+| `func_80053B40` | `main/collide_moji_hud` | 110 | 1976 / 1980 | `hard-m7-mainfifteenth1.md:10` | excluded: over 1,000 B |
+| `Moji_cmd_87_wait_color` | `main/collide_moji_hud` | 20 | 204 / 204 | `hard-m7-mainnineteenth1.md:11` | excluded: recent retry: hard-m7-mainleast1.md:11 |
+| `Moji_cmd_A5_aim_camera` | `main/collide_moji_hud` | 24 | 528 / 528 | `hard-m7-devsweep2.md:316` | excluded: recorded device: docs/hard/hard-m7-devsweep2.md:316 |
+| `Moji_cmd_B8_answer_list_build` | `main/collide_moji_hud` | 74 | 928 / 928 | `hard-m7-mainbig2.md:8` | eligible |
+| `func_80057A24` | `main/collide_moji_hud` | 11 | 120 / 112 | `hard-m7-mainbig4.md:15` | excluded: device-bound: parked constant / single-use pointer across call (docs/hard/hard-m7-mainbig4.md:15) |
+| `Moji_cmd_CE_name_entry` | `main/collide_moji_hud` | 52 | 1320 / 1316 | `hard-m7-mainbig2.md:9` | excluded: over 1,000 B |
+| `func_80058F18` | `main/collide_moji_hud` | 25 | 988 / 996 | `hard-ptrorder.md:486` | eligible |
+| `func_800598C8` | `main/collide_moji_hud` | 35 | 628 / 636 | `hard-m7-maintwentythird1.md:10` | eligible |
+| `Moji_cmd_E9_number_entry` | `main/collide_moji_hud` | 179 | 1832 / 1828 | `hard-m7-mainbig2.md:10` | excluded: over 1,000 B |
+| `Moji_cmd_EC_swap_answers` | `main/collide_moji_hud` | 16 | 548 / 548 | `hard-m7-farmhits26.md:22` | excluded: recent retry: hard-m7-mainnear1.md:35 |
+| `func_8005AB78` | `main/collide_moji_hud` | 46 | 300 / 304 | `hard-ptrorder.md:115` | eligible |
+| `func_8005ACA8` | `main/collide_moji_hud` | 78 | 1964 / 1964 | `hard-ptrorder.md:163` | excluded: over 1,000 B |
+| `func_8005B5D8` | `main/collide_moji_hud` | 6 | 648 / 644 | `hard-m7-farmhits26.md:23` | excluded: recent retry: hard-m7-mainnear1.md:34 |
+| `func_8005B85C` | `main/collide_moji_hud` | 24 | 296 / 304 | `hard-m7-mainretry1.md:10` | excluded: recent retry: hard-m7-mainretry1.md:10 |
+| `func_8005BCE4` | `main/collide_moji_hud` | 77 | 576 / 556 | `hard-ptrorder.md:159` | eligible |
+| `Moji_write_number` | `main/collide_moji_hud` | 8 | 176 / 176 | `hard-m7-mainsecond1.md:12` | excluded: device-bound: parked constant 1 (docs/hard/hard-m7-mainsecond1.md:12) |
+| `func_8005BFC0` | `main/collide_moji_hud` | 48 | 296 / 292 | `hard-m7-mainbig4.md:19` | eligible |
+| `func_8005C2B8` | `main/collide_moji_hud` | 154 | 1132 / 1128 | `hard-m7-lane6.md:47` | excluded: over 1,000 B |
+| `Hud_draw_life_gauge` | `main/collide_moji_hud` | 27 | 824 / 824 | `hard-m7-mainninth2.md:13` | excluded: device-bound: unset local / early reset solely for delay slot (docs/hard/hard-m7-mainninth2.md:13) |
+| `func_8005CCF4` | `main/collide_moji_hud` | 66 | 504 / 520 | `hard-m7-functd7.md:38` | eligible |
+| `func_8005D6E8` | `main/collide_moji_hud` | 48 | 124 / 216 | `hard-m7-mainbig4.md:17` | excluded: device-bound: unused frame / artificial byte-offset form (docs/hard/hard-m7-maintenth1.md:11) |
+| `func_8005DE28` | `main/collide_moji_hud` | 47 | 276 / 276 | `hard-m7-mainleast1.md:13` | excluded: recent retry: hard-m7-mainleast1.md:13 |
+| `func_8005E144` | `main/collide_moji_hud` | 160 | 2228 / 2228 | `hard-m7-functd7.md:46` | excluded: over 1,000 B; recent retry: hard-m7-maintwentyfifth1.md:9 |
+| `func_80060618` | `main/start_menu` | 29 | 1256 / 1256 | `hard-m7-maintwentysecond1.md:5` | excluded: over 1,000 B |
+| `func_80061A2C` | `main/start_menu` | 111 | 528 / 548 | `hard-ptrorder.md:439` | eligible |
+| `func_80061C50` | `main/start_menu` | 96 | 412 / 444 | `hard-m7-functd7.md:40` | eligible |
+| `func_80061E0C` | `main/start_menu` | 99 | 596 / 540 | `hard-m7-mainsecond2.md:16` | eligible |
+| `func_80062028` | `main/start_menu` | 60 | 252 / 240 | `hard-m7-mainretry2.md:16` | excluded: recent retry: hard-m7-mainretry2.md:16 |
+| `func_80062118` | `main/start_menu` | 57 | 340 / 356 | `hard-m7-mainasm3.md:8` | eligible |
+| `func_8006227C` | `main/start_menu` | 55 | 248 / 236 | `hard-m7-mainbig4.md:18` | eligible |
+| `Island_map_marker_draw` | `main/island_map_debug` | 52 | 352 / 352 | `hard-m7-mainfourth1.md:13` | eligible |
+| `Dbg_menu_step_headgear` | `main/debug_menu_items` | 4 | 720 / 720 | `hard-m7-statefam1.md:16` | excluded: device-bound: constant 2 assignment in hold comparison (docs/hard/hard-m7-statefam1.md:59-62) |
+| `func_80063BC8` | `main/request_screen_fx` | 5 | 100 / 104 | `hard-m7-mainseventh1.md:19` | excluded: UB: negative subscript before declared object (docs/hard/hard-m7-mainseventh1.md:18-19) |
+| `func_80063C30` | `main/request_screen_fx` | 31 | 704 / 704 | `hard-m7-mainseventh1.md:18` | excluded: UB: negative subscript before declared object (docs/hard/hard-m7-mainseventh1.md:18-19) |
+| `func_8006430C` | `main/memcard_save` | 120 | 1056 / 1040 | `hard-ptrorder.md:590` | excluded: over 1,000 B |
+| `Save_image_seal` | `main/memcard_save` | 19 | 1828 / 1828 | `hard-m7-mainuntried3.md:18` | excluded: over 1,000 B |
+| `func_800664BC` | `main/memcard_save` | 24 | 296 / 300 | `hard.md:606` | excluded: recent retry: hard-m7-mainretry1.md:9 |
+| `Game_format_play_time` | `main/memcard_save` | 103 | 448 / 452 | `hard-m7-mainleast1.md:15` | excluded: recent retry: hard-m7-mainleast1.md:15 |
+| `func_80067B7C` | `main/memcard_save` | 62 | 404 / 404 | `hard-m7-mainbig4.md:21` | eligible |
+| `func_80067D10` | `main/memcard_save` | 20 | 264 / 264 | `hard-m7-devsweep2.md:87` | excluded: recent retry: hard-m7-mainleast1.md:12; recorded device: docs/hard/hard-m7-devsweep2.md:87 |
+| `func_80067E6C` | `main/memcard_save` | 89 | 388 / 396 | `hard.md:609` | eligible |
 
 ## Retry figures
 

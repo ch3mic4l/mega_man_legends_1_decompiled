@@ -5,7 +5,7 @@
 #include "ps1ptr.h"
 
 /* The map collision records (m7-mapcoll1): one declaration for the cell, chain, box and part records that the main
- * collision walkers read (src/main/game_800485E4.c). Before this header each walker declared its own local copy
+ * collision walkers read (src/main/collide_moji_hud.c). Before this header each walker declared its own local copy
  * (Cell / Chain / Box / Part, field names varying). All four are records the game loads from the stage's map file,
  * so every pointer in them is a PS1 address (C1: a u32 followed with PS1_P / PS1_KUSEG_P).
  *

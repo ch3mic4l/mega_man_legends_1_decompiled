@@ -48,7 +48,7 @@ extern u16 D_800C1B6E;           /* Lake boat maximum life */
 extern s8 D_800C1B62[];          /* current chapter, Game_work +0x52 */
 extern u8 Game_pending_chapter[];         /* pending chapter, Game_work +0x53 */
 extern MojiSlot Moji_work[];      /* the five message-window slots (Moji_work) */
-extern u8 Hud_work[];           /* the HUD block: six 0x24-byte rows (src/main/game_800485E4.c, Hud); rows 2..4 hold an enemy's object */
+extern u8 Hud_work[];           /* the HUD block: six 0x24-byte rows (src/main/collide_moji_hud.c, Hud); rows 2..4 hold an enemy's object */
 extern u8 D_8009F108[];           /* the pool of 16 records of 0x3C0 (the spawn list's kind-0x20 entries), as main declares it */
 extern u32 Pool_class20_in_use;            /* its in-use bits (bit 31 - n: record n), as main declares it */
 extern u8 Pool_class40_records[];           /* the big-actor pool, 4 records of 0x5A4 (src/main/pool_alloc.c), as main declares it */
@@ -72,7 +72,7 @@ static int jev_foe_life_sum(const u8 *pool, int records, int stride, u32 inuse, 
     return sum;
 }
 
-/* A HUD enemy row (src/main/game_800485E4.c, HudRow) and the head of the object it names, as far as --jev-foe reads them. */
+/* A HUD enemy row (src/main/collide_moji_hud.c, HudRow) and the head of the object it names, as far as --jev-foe reads them. */
 typedef struct {
     s8 mode;                       /* 0x00: 0 free, 3 taken */
     u8 pad1[0x1F];

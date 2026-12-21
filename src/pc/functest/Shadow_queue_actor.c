@@ -1,4 +1,4 @@
-/* Equivalence test of the FAKEMATCH `Shadow_queue_actor` (src/main/game_8002C794.c): queues one 12-byte record at Shadow_queue[n] (n = the word Shadow_queue_count, below 0x40)
+/* Equivalence test of the FAKEMATCH `Shadow_queue_actor` (src/main/shadow.c): queues one 12-byte record at Shadow_queue[n] (n = the word Shadow_queue_count, below 0x40)
  * for the drawing pass, like Shadow_queue_actor_unclamped but the height is the probe's result floored by the actor's. The expectation comes from the original asm
  * (Shadow_queue_actor.s of the matching build's split), read instruction by instruction, A the actor record (a byte pointer), Q = Shadow_queue + n * 12, in this order:
  *

@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `Pool_flush_pending_frees` (src/main/game_80031618.c): the pool frame's release step. It takes the eight "pending free" words
+/* Equivalence test of the FUNCTIONAL `Pool_flush_pending_frees` (src/main/pool_bearing.c): the pool frame's release step. It takes the eight "pending free" words
  * (clearing them) and clears those bits in the eight in-use words they belong to. Boot rung of `build/pc/fncov/default.json`.
  * The expectation comes from the original asm, read instruction by instruction (Pool_flush_pending_frees.s of the matching build's split):
  *

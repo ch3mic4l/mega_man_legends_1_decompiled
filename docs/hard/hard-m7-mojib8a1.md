@@ -2,7 +2,7 @@
 
 **FUNCTIONAL retained.** The count-switch lever untried in fableswarm2 w4 tied the best known form at 35 differing lines (916/928 B, score 850); 124 switch forms in all, none produced the target store join. Task m7-mojib8a1 r1 (mml-coder7, Astra max; tail triage tailtriage2 H2/B5). Trials ran on lane7 053241b082, where the function's body is identical to mml1-1.0's (the task's Step 0 merge was refused by the coder's sandbox, so nothing else was edited). Copied from the task report by the orchestrator.
 
-`src/main/game_800485E4.c`, 928 B. Earlier work: `docs/hard/hard-m7-fableswarm2.md`, `docs/hard/hard-m7-mojicmd1.md`.
+`src/main/collide_moji_hud.c`, 928 B. Earlier work: `docs/hard/hard-m7-fableswarm2.md`, `docs/hard/hard-m7-mojicmd1.md`.
 
 The historical job `261207-090303-33c124` was no longer available from MJS. `86-A1-5adds-nopos` was reconstructed from `docs/hard/hard-m7-fableswarm2.md` and the checked-in body. The loop has five accepting append sites, preserves the list-1 count rollback and uses the plain equality test. The tails reread `slot->w6C` instead of caching the cursor. Counts 1–4 select byte 7 relative to the cursor minus the count. Count zero selects byte 2. Other counts and entry 255 advance the cursor by seven. The target has two separate nonzero-base halfword loads, one shared `D_8008CACC` fallback and a common group of five stores.
 

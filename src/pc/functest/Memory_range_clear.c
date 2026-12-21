@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `Memory_range_clear` (src/main/game_80017618.c): fills the words with -1 from `first` up to and including `last`.
+/* Equivalence test of the FUNCTIONAL `Memory_range_clear` (src/main/cd_loader.c): fills the words with -1 from `first` up to and including `last`.
  * The expectation comes from the original asm, read instruction by instruction (Memory_range_clear.s of the matching build's split):
  *
  *   - the loop body is: store -1 (a constant kept in a register) to the word at a0; then the branch tests a1 against a0 as it was *before* the increment (the increment sits

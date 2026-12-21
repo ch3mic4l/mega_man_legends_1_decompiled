@@ -7,10 +7,10 @@ its byte identity at commit `6011cbf0b` is the equivalence proof.
 
 | Unit | Function | Refused form | Honest form tried | Result |
 |---|---|---|---|---|
-| st03/text_8010A5D0 | `func_8010A788` | cast halfword store of `rand()` at +0x34A over the bytes `sub.f2` / `sub.cnt` | `rec->sub.f2 = rand();` | 1 differing line, sb vs sh, same size |
-| st03/text_8010BB0C | `func_8010C7E8` | same | same | same |
-| st03/text_8010CD68 | `func_8010D268` | same | same | same |
-| st03/text_8010CD68 | `func_8010DAE8` | same | same | same |
+| st03/forest_script_dialog | `func_8010A788` | cast halfword store of `rand()` at +0x34A over the bytes `sub.f2` / `sub.cnt` | `rec->sub.f2 = rand();` | 1 differing line, sb vs sh, same size |
+| st03/talk_npcs | `func_8010C7E8` | same | same | same |
+| st03/forest_dialog_lead | `func_8010D268` | same | same | same |
+| st03/forest_dialog_lead | `func_8010DAE8` | same | same | same |
 | st13/objects_and_actors | `func_8010EFD4` | same | same | same |
 | st09/leapers | `func_80115A0C` | cast halfword store of `rand()` at +0xCE over the upper half of `s32 fCC` | no halfword field exists (`fCC` is a shared word) | not tried: no field |
 

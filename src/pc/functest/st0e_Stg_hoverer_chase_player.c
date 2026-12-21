@@ -147,7 +147,7 @@ static s32 sinm(const u8 *im, s32 a) {
     return -s16at(im + OFF_SINTAB + 2 * (4096 - x));
 }
 
-/* Map_reflect_collision_heading (src/main/game_800485E4.c) on the u16 at p */
+/* Map_reflect_collision_heading (src/main/collide_moji_hud.c) on the u16 at p */
 static void ae88(u8 *p, s32 flags) {
     s32 a = (s32)(rd16(p) & 0xFFF);
 

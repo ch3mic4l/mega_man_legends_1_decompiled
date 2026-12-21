@@ -97,10 +97,10 @@ Files for (a): `st05/stage_objects.c`, `st08/awards_and_trials.c`, `st14/boss_an
 
 Files other branches change (`git diff --name-only master...<branch>`, src only): farmhits 13, swfix 19, lane3 0, lane4 9, lane6 6. Of the A2 files, 28 (180 sites) are on one of them: swfix 13 files / 85 sites, lane4 6 / 57, farmhits 7 / 30, lane6 2 / 8. Sweep those files after those branches merge, or expect routine conflicts:
 
-- `st00/text_8010A9C8.c`: farmhits, 1 sites
-- `st03/text_8010EC54.c`: farmhits, 9 sites
-- `st03/text_80111524.c`: swfix, 13 sites
-- `st04/text_801061D8.c`: swfix, 4 sites
+- `st00/scene_actors.c`: farmhits, 1 sites
+- `st03/walkers.c`: farmhits, 9 sites
+- `st03/hoverers_tile_cubes.c`: swfix, 13 sites
+- `st04/gate_tour_actors.c`: swfix, 4 sites
 - `st05/stage_objects.c`: lane4, 35 sites
 - `st06/near_actors.c`: farmhits, 1 sites
 - `st06/flyers_and_routes.c`: swfix, 11 sites

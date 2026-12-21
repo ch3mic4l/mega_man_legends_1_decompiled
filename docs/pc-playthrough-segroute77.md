@@ -59,7 +59,7 @@ All rows are ordinary live save copies, with no forge; the first starts at New G
 
 ## Comparison with decomp MainGate start
 
-The reference is the retained, checksum-valid `MML1-decomp/build/pc/cards/sr72-seg_ch9_chained_stage8_card.mcd`, read only. Our endpoint is earlier in the story; these are measured differences, not equivalent endpoints. The reproducible fact artifact is `build/pc/segroute77/card-comparison.json`; fields follow Save_image_build in `src/main/game_80064060.c`, flags use `story_card.flag_value` (MSB first).
+The reference is the retained, checksum-valid `MML1-decomp/build/pc/cards/sr72-seg_ch9_chained_stage8_card.mcd`, read only. Our endpoint is earlier in the story; these are measured differences, not equivalent endpoints. The reproducible fact artifact is `build/pc/segroute77/card-comparison.json`; fields follow Save_image_build in `src/main/memcard_save.c`, flags use `story_card.flag_value` (MSB first).
 
 | Fact | Earned sub-city1 | Decomp MainGate reference |
 | --- | --- | --- |

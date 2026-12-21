@@ -4,7 +4,7 @@ Task m7-stgfxshape1 r1 (lane decomp, 2026-12-16). Seed: tailtool1's compiler mat
 ranked trial 6: cell Ea/32u, cc1 2.6.3-psx, 126 -> 112 lines by its equal-offset metric). Method: `docs/hard/hard-m7-clsring1.md`.
 Earlier forms: `grep -l StgFx_step_effect docs/hard/hard-m7-*.md` (not repeated here). No asm, no bytes.
 
-Figures are `tools/diff.py StgFx_step_effect --nonmatching --unit main/game_80043F34 --by-name` in MJS
+Figures are `tools/diff.py StgFx_step_effect --nonmatching --unit main/stage_fx --by-name` in MJS
 (differing lines, built / expected bytes 592, score). "[pa]" is the project compiler (the real setting), "[ea]" the same
 source built with the Ea/32u cell. Each form is the body with one or more text replacements.
 

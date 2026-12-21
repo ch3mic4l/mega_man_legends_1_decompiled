@@ -16,11 +16,11 @@ There is no demonstrated in-game result outside 0..7. Both functions stay FUNCTI
 The support menu mapping at `D_801DC0C8`
 (`asm/us/ovl/support/data/data.data.s:235–254`) maps positions 4 and 8
 to weapon slots 5 and 9. The cursor loads the selected position into the text
-bank (`src/ovl/support/text.c:807–849`, `src/main/game_800485E4.c:8703–8705`).
+bank (`src/ovl/support/support_screen.c:807–849`, `src/main/collide_moji_hud.c:8703–8705`).
 For nonzero bank, D4 reads the signed value at `0x800B56AC + 8*bank + column`
 and the unsigned halfword at `0x8008D8EC + 40*bank + 8*column + 2*level`.
 Both the first and current halfword must be nonzero for D4 to set
-`D_80098A58 & 0x20000` (`game_800485E4.c:7136–7167`). The separate
+`D_80098A58 & 0x20000` (`collide_moji_hud.c:7136–7167`). The separate
 selected columns have prices `14, 50, 0, 0` (bank 4/column 2 at
 0x8008D99C) and `40, 80, 0, 0` (bank 8/column 0 at 0x8008DA2C), before
 multiplication by ten. Thus both authorize an increment at levels 0 and 1,
@@ -45,12 +45,12 @@ The game runs pad handling, the thread slots, then `Moji_run_windows`
 (`src/main/game.c:165–184`). Step 4 enters step 5 with column 0 and a forced
 refresh. On a movement or forced refresh, step 5 calls `Moji_stop_slot(0)`
 before opening the new column and before testing buy input
-(`support/text.c:875–943,1590–1649`). The stop clears the shared bit with
+(`support/support_screen.c:875–943,1590–1649`). The stop clears the shared bit with
 mask `0xBFC1FFFF`. The start initializes the cursor and sets the open flags,
-without setting bit 17 (`game_800485E4.c:4714–4777,4803–4814`). This
+without setting bit 17 (`collide_moji_hud.c:4714–4777,4803–4814`). This
 excludes reuse of a previous column's bit on the movement frame, including a
 failed start. On normal later frames the parser's mask preserves bit 17
-(`game_800485E4.c:4858–4862`).
+(`collide_moji_hud.c:4858–4862`).
 
 On sufficient funds, step 5 stops slot 0, opens 0x86, latches the price,
 selects answer 3 and proceeds to step 7, stopping slot 1. Step 7 requires
@@ -58,13 +58,13 @@ the slot-0 open bit to clear with answer byte zero, then advances to step 8.
 Steps 7 and 8 run the list frame without calling the selection/column input
 routines. Step 8 increments the target once and advances to step 9. A
 rejected confirmation or return to step 5 requests another forced refresh
-(`support/text.c:927–949,1625–1690`). Affordability
-(`src/main/game_800426F8.c:378`) alone does not reject a zero price.
+(`support/support_screen.c:927–949,1625–1690`). Affordability
+(`src/main/weapon_attacks.c:378`) alone does not reject a zero price.
 
 **Missing for both targets.** Before every accept, show that the only writer
 which can set bit 17 since the last refresh is the D4 for that selection
 and column. D9 copies bit 27 into bit 17 and E2 ORs `0x28000`
-(`game_800485E4.c:7283–7305,7640–7674`). The ordinary active messages
+(`collide_moji_hud.c:7283–7305,7640–7674`). The ordinary active messages
 checked above exclude those competing writes along the decoded path. The
 remaining edge to check is which earlier or background text can still run
 when a start is refused (start returns 0 on bit 22 or `Frame_skip_scene_draw[0]`)
@@ -78,14 +78,14 @@ For +0x51E the offsets are 206 and 202, respectively. For +0x53C they are
 236 and 232. E4 and EC can copy a full byte to either operand; the store
 itself adds no value bound.
 
-| E4 operation | INCLUDE_ASM evidence (`asm/us/main/nonmatchings/game_800485E4/Moji_cmd_E4_answer_swap.s`) | C evidence (`src/main/game_800485E4.c`) |
+| E4 operation | INCLUDE_ASM evidence (`asm/us/main/nonmatchings/collide_moji_hud/Moji_cmd_E4_answer_swap.s`) | C evidence (`src/main/collide_moji_hud.c`) |
 |---|---|---|
 | Preliminary pad word | Lines 30–49, 0x8005992C–0x80059978. Signed `lb` of slot 1 and slot 2 cursors; unsigned `lbu` of scroll and list values; the second list value is shifted eight bits. | 7702–7704, `Moji_scenario_short_list[slot1.b71]` and `Moji_scenario_list[scroll + slot2.b71]`. |
 | Confirm addresses and order | Lines 75–93, 0x800599DC–0x80059A24. Sign-extend current cursor with `lb`, add unsigned scroll and list-4 base. Read answer byte 1 via `lbu` at 0x80098B2D; load old list-4 byte and replacement list-0 byte. `sb` replacement to list 4, reload answer byte 1, then `sb` old byte to list 0 and call `Buster_levels_rebuild`. | 7714–7718, same arithmetic, byte widths, order and second answer-byte read. |
 
 E4 waits or cancels without storing a list byte. The main window pass clears
 the answer word and packs the signed cursor of slots 0 through 3 in order,
-even for inactive slots (`game_800485E4.c:4858–4862,4963–4965`;
+even for inactive slots (`collide_moji_hud.c:4858–4862,4963–4965`;
 `Moji_run_windows.s:451–458`, 0x800541F4–0x80054210). When E4 runs in
 slot 2, byte 1 reflects slot 1 if slot 0's cursor is nonnegative. A negative
 slot-0 cursor sign-fills byte 1 with 0xFF. For a target alias through E4's
@@ -97,12 +97,12 @@ EC initializes the mark to 0xFF and loads its cursor from the remembered
 cursor byte. First confirm saves the low eight bits of signed cursor plus
 unsigned scroll. Second confirm writes both the current sum's list position and
 the saved mark's list position. Cancel clears the mark without a list store
-(`game_800485E4.c:8009–8048`). Both confirms need the bound, including the
+(`collide_moji_hud.c:8009–8048`). Both confirms need the bound, including the
 conversion on the first. There is no extent check on the second.
 
 `SUB_KEY.BIN` and `SUB_WPN.BIN` contain identical type-0
 `STFF_FE.MSG` payloads (header +0x8800, destination 0x801F2000;
-`src/main/game_8005ECE0.c:708–720,855–870`). The relevant decoded route:
+`src/main/start_menu.c:708–720,855–870`). The relevant decoded route:
 
 - Entry 0x1D (+0x0742) uses AC to zero scroll and the remembered cursor bytes
   of slots 1 and 2, then branches to 0x1E. The AC variable map is
@@ -117,7 +117,7 @@ conversion on the first. There is no extent check on the second.
 - Entries 0x24 and 0x27 set limit 0x12 (18). Each has fourteen DD items,
   with encoded directional destinations within 0..13. DD moves vertical
   scroll in steps of two at the edges, subtracting only when nonzero and
-  adding only below the limit (`game_800485E4.c:7414–7514`). Starting
+  adding only below the limit (`collide_moji_hud.c:7414–7514`). Starting
   at zero and using only these updates gives even scroll 0..18. With a
   valid saved cursor on entry and only these transitions, cursor 0..13
   gives current sum 0..31, including the EC mark. The three-item slot-1
@@ -137,7 +137,7 @@ the full live-slot or entry-predecessor invariants.
 the previous owner of the shared scroll and the retained cursor bytes
 cannot supply values outside the decoded route's bounds. Window start
 resets the active cursor (+0x71) and retains +0x79
-(`game_800485E4.c:4714–4777`); E4, EC and choice handlers can restore
+(`collide_moji_hud.c:4714–4777`); E4, EC and choice handlers can restore
 the retained value. Also account for the live or inactive slot-0 cursor
 and slot-1 packing on E4's frame. A target-specific exclusion is enough
 if it excludes 202/232 for both list-4 stores, including EC's low-byte
@@ -164,7 +164,7 @@ bounding envelopes in the table include gaps between individual copies.
 
 To reproduce, take word 3 as `header.param` and words 4–6 as
 `header.unknown_fields[:3]`. In `Cd_state_read_chunks`
-(`src/main/game_80017618.c:2607–2860`), type 0 copies `header.size`
+(`src/main/cd_loader.c:2607–2860`), type 0 copies `header.size`
 at word 3, including the byte tail. Type 5 copies word 6 bytes to
 `VAB_AREA + word3 * 0x1820`, when enabled. Here `r = w + 7` and
 `r[-2]` is loaded from word 6. All 182 lengths were positive multiples of
@@ -180,23 +180,23 @@ starts at `0x800AD168 + 2*(x + 256*k)`. The copy length is
 `16 * max(1, 2*((word5 * word6) >> 4))` (the block routine copies at least
 one block). The other image paths copy to VRAM. Record state, VAB/sequence
 slot bookkeeping and the ring buffer use other addresses
-(`game_80017618.c:2596–2739`). These results exclude aliases from loaded
+(`cd_loader.c:2596–2739`). These results exclude aliases from loaded
 records in the extracted US DAT set. They cover the existing payloads and
 lengths, within the game's normal chunk-loader use.
 
 ## Initialization and save induction
 
 `Pool_reset_actor_pools` clears both bytes when it resets player work
-(`src/main/game_8002D004.c:823–833`). The defaults branch of
+(`src/main/model_tables.c:823–833`). The defaults branch of
 `Actor_stage_reset` calls `Player_reset_weapon_slots`, which explicitly
 zeros each weapon slot's bytes 0 and 2
-(`src/main/game_8003BE40.c:127–142`, `src/main/game_80037534.c:35–47`).
+(`src/main/actor_actions.c:127–142`, `src/main/camera.c:35–47`).
 The restore branch copies eight 32-byte blocks from image +0x22C to
 actor +0x4F4. `Save_image_build` copies that same range in reverse
-(`game_8003BE40.c:156–159`, `src/main/game_80064060.c:696–699`).
+(`actor_actions.c:156–159`, `src/main/memcard_save.c:696–699`).
 Thus the two save bytes are +0x256 and +0x274 and carry their values
 unchanged. The charge refill writes at slot +6/+7
-(`game_80037534.c:55–61`).
+(`camera.c:55–61`).
 
 Given guard ownership and the swap exclusions above, the induction for
 game-written saves starts at 0. Enhancement changes 0 to 1 or 1 to 2.

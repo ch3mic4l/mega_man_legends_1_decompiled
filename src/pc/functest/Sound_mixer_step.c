@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `Sound_mixer_step` (src/main/game_80017618.c): the sound mixer, run once a frame. Its own-unit callees run for
+/* Equivalence test of the FUNCTIONAL `Sound_mixer_step` (src/main/cd_loader.c): the sound mixer, run once a frame. Its own-unit callees run for
  * real: Sound_step_mix_fade (the fade step, MATCHING) and Cd_enqueue_2 (C; its record is checked in the CD request queue). Its thirteen library
  * calls go to the recording hook of wraps.c (ft_hook_sndmix, FUNCTEST_FIXED_WRAPS), which logs each call in order with its arguments and
  * the word D_80098958 at the time of the call.

@@ -11,35 +11,35 @@ FUNCTIONAL for each row.
 
 | Function | Unit | Expected B | Built B | Differing lines | Score |
 | --- | --- | ---: | ---: | ---: | ---: |
-| `Table_copy_row8` | `main/game_8002D004` | 76 | 76 | 0 | 0 |
-| `Memory_range_zero` | `main/game_80017618` | 20 | 24 | 2 | 105 |
-| `Memory_range_is_clear` | `main/game_80017618` | 40 | 40 | 3 | 210 |
-| `Memory_range_clear` | `main/game_80017618` | 24 | 28 | 4 | 115 |
-| `Stack_restore_high` | `main/game_80017618` | 24 | 8 | 4 | 400 |
-| `Model_draw_jointed_unflagged` | `main/game_8002D004` | 1252 | 1248 | 6 | 125 |
-| `Table_lookup_entry` | `main/game_8002D004` | 444 | 444 | 7 | 35 |
-| `Memory_clear_mask_bits` | `main/game_80017618` | 52 | 52 | 7 | 65 |
-| `Model_draw_jointed_pools_unflagged` | `main/game_8002D004` | 144 | 136 | 12 | 698 |
-| `Memory_copy_blocks16` | `main/game_80017618` | 56 | 80 | 18 | 930 |
-| `Sound_stop_used_slots` | `main/game_80017618` | 168 | 152 | 20 | 682 |
-| `Stack_switch_high` | `main/game_80017618` | 80 | 8 | 20 | 2200 |
-| `Fade_draw_overlay` | `main/game_80017618` | 268 | 260 | 24 | 310 |
-| `func_800176DC` | `main/game_80017618` | 88 | 116 | 28 | 1150 |
-| `Cd_read_buffer_start` | `main/game_80017618` | 228 | 232 | 30 | 1303 |
-| `Cd_supervise` | `main/game_80017618` | 336 | 340 | 37 | 875 |
-| `Sound_init` | `main/game_80017618` | 436 | 436 | 38 | 950 |
-| `Cd_flush_marked_image_pages` | `main/game_80017618` | 152 | 120 | 38 | 4320 |
-| `Sound_mixer_step` | `main/game_80017618` | 1024 | 1028 | 49 | 395 |
-| `Cd_state_read_range` | `main/game_80017618` | 688 | 680 | 61 | 1155 |
-| `func_8002EA50` | `main/game_8002D004` | 1088 | 1096 | 68 | 2245 |
-| `Effect_draw_queued_sprites` | `main/game_8002D004` | 1172 | 1180 | 75 | 1198 |
-| `Pool_reset_actor_pools` | `main/game_8002D004` | 680 | 548 | 116 | 6820 |
-| `Effect_draw_queued_squares` | `main/game_8002D004` | 740 | 824 | 125 | 6927 |
-| `func_8002EE90` | `main/game_8002D004` | 1304 | 1304 | 152 | 1408 |
-| `Load_screen_spin_step` | `main/game_80017618` | 796 | 812 | 156 | 6773 |
-| `Load_screen_close_ring` | `main/game_80017618` | 1624 | 1620 | 171 | 2460 |
-| `Model_block_draw` | `main/game_8002D004` | 984 | 992 | 214 | 14197 |
-| `Cd_state_read_chunks` | `main/game_80017618` | 3236 | 3232 | 231 | 2490 |
+| `Table_copy_row8` | `main/model_tables` | 76 | 76 | 0 | 0 |
+| `Memory_range_zero` | `main/cd_loader` | 20 | 24 | 2 | 105 |
+| `Memory_range_is_clear` | `main/cd_loader` | 40 | 40 | 3 | 210 |
+| `Memory_range_clear` | `main/cd_loader` | 24 | 28 | 4 | 115 |
+| `Stack_restore_high` | `main/cd_loader` | 24 | 8 | 4 | 400 |
+| `Model_draw_jointed_unflagged` | `main/model_tables` | 1252 | 1248 | 6 | 125 |
+| `Table_lookup_entry` | `main/model_tables` | 444 | 444 | 7 | 35 |
+| `Memory_clear_mask_bits` | `main/cd_loader` | 52 | 52 | 7 | 65 |
+| `Model_draw_jointed_pools_unflagged` | `main/model_tables` | 144 | 136 | 12 | 698 |
+| `Memory_copy_blocks16` | `main/cd_loader` | 56 | 80 | 18 | 930 |
+| `Sound_stop_used_slots` | `main/cd_loader` | 168 | 152 | 20 | 682 |
+| `Stack_switch_high` | `main/cd_loader` | 80 | 8 | 20 | 2200 |
+| `Fade_draw_overlay` | `main/cd_loader` | 268 | 260 | 24 | 310 |
+| `func_800176DC` | `main/cd_loader` | 88 | 116 | 28 | 1150 |
+| `Cd_read_buffer_start` | `main/cd_loader` | 228 | 232 | 30 | 1303 |
+| `Cd_supervise` | `main/cd_loader` | 336 | 340 | 37 | 875 |
+| `Sound_init` | `main/cd_loader` | 436 | 436 | 38 | 950 |
+| `Cd_flush_marked_image_pages` | `main/cd_loader` | 152 | 120 | 38 | 4320 |
+| `Sound_mixer_step` | `main/cd_loader` | 1024 | 1028 | 49 | 395 |
+| `Cd_state_read_range` | `main/cd_loader` | 688 | 680 | 61 | 1155 |
+| `func_8002EA50` | `main/model_tables` | 1088 | 1096 | 68 | 2245 |
+| `Effect_draw_queued_sprites` | `main/model_tables` | 1172 | 1180 | 75 | 1198 |
+| `Pool_reset_actor_pools` | `main/model_tables` | 680 | 548 | 116 | 6820 |
+| `Effect_draw_queued_squares` | `main/model_tables` | 740 | 824 | 125 | 6927 |
+| `func_8002EE90` | `main/model_tables` | 1304 | 1304 | 152 | 1408 |
+| `Load_screen_spin_step` | `main/cd_loader` | 796 | 812 | 156 | 6773 |
+| `Load_screen_close_ring` | `main/cd_loader` | 1624 | 1620 | 171 | 2460 |
+| `Model_block_draw` | `main/model_tables` | 984 | 992 | 214 | 14197 |
+| `Cd_state_read_chunks` | `main/cd_loader` | 3236 | 3232 | 231 | 2490 |
 
 ## Findings in inventory order
 
@@ -88,7 +88,7 @@ The unchanged functions received no additional permuter sweeps.
 
 M14 two-word staging would unlock `Table_copy_row8` (76 B). A private
 recompile of its existing staged local body produced
-`diff: Table_copy_row8 (main/game_8002D004) (nonmatching): MATCH` against the
+`diff: Table_copy_row8 (main/model_tables) (nonmatching): MATCH` against the
 normal linked BASE ELF. The ordinary row-value trial was 2 lines / 76 B, score
 60. The overlay passes a translated PS1 address to a word-aligned source and
 may supply an unaligned destination. An admitted idiom would need to preserve

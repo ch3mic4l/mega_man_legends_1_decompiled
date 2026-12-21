@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `Light_fixed_models` (src/main/game_80037534.c): the lit-model walk of the one fixed list. The expectation comes from the original asm, read
+/* Equivalence test of the FUNCTIONAL `Light_fixed_models` (src/main/camera.c): the lit-model walk of the one fixed list. The expectation comes from the original asm, read
  * instruction by instruction (Light_fixed_models.s of the matching build's split). The function calls, in this order and nothing else (it writes no memory of its own):
  *
  *   1. SetBackColor(Light_back_colour_r, Light_back_colour_g, Light_back_colour_b): three whole words, passed as they are;

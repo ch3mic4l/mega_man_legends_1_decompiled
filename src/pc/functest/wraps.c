@@ -80,7 +80,7 @@ void Camera_build_orbit_matrix(s32 *vec, s32 a1, s32 a2, s32 a3) {
     }
 }
 
-/* the map walk's callees (game_800203A8.c; declared there only): FUNCTEST_DOUBLES with the production types */
+/* the map walk's callees (world_draw.c; declared there only): FUNCTEST_DOUBLES with the production types */
 void Map_cell_cull(s32 x, s32 y, s32 tile, SVECTOR *pos);
 void Map_scan_columns(s32 x0, s32 x1, s32 y0, s32 y1);
 void Map_scan_rows(s32 x0, s32 x1, s32 y0, s32 y1);
@@ -131,7 +131,7 @@ s32 __wrap_Actor_probe_player_direction(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, 
     return ft_hook_Actor_probe_player_direction != NULL ? ft_hook_Actor_probe_player_direction(obj, pl, a, b, c) : __real_Actor_probe_player_direction(obj, pl, a, b, c);
 }
 
-/* Math_steer_direction is a test double (a FUNCTEST_DOUBLES entry; its callers are in game_800358F0.c and game_800426F8.c: the functest-only copy of actor_anim.c has the symbol weakened and the production
+/* Math_steer_direction is a test double (a FUNCTEST_DOUBLES entry; its callers are in fog_chase.c and weapon_attacks.c: the functest-only copy of actor_anim.c has the symbol weakened and the production
  * function kept as __real_Math_steer_direction), so this strong definition is what every caller reaches: the hook when a test sets one, else the production function */
 SVECTOR *Math_steer_direction(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b) {
     if (ft_hook_Math_steer_direction != NULL) {
@@ -151,7 +151,7 @@ void Player_start_hit_effect(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 si
     __real_Player_start_hit_effect(vec, found, rec, index, side);
 }
 
-/* FUNCTEST_DOUBLES builds a separate copy of Bearing_between_svec in game_8002E3D0.c. This strong definition takes its place in pc_functest. */
+/* FUNCTEST_DOUBLES builds a separate copy of Bearing_between_svec in actor_math.c. This strong definition takes its place in pc_functest. */
 FtBearing *ft_hook_Bearing_between_svec;
 s32 __real_Bearing_between_svec(SVECTOR *a, SVECTOR *b);
 
@@ -273,7 +273,7 @@ void st05__Stg_bind_window_node_to_tile(void) {
     }
 }
 
-/* the HED lookup: the strong definition over the weakened one of the functest-only copy of game_80037534.c (tools/pc/configure_pc.py, FUNCTEST_DOUBLES); NULL hook = the production body */
+/* the HED lookup: the strong definition over the weakened one of the functest-only copy of camera.c (tools/pc/configure_pc.py, FUNCTEST_DOUBLES); NULL hook = the production body */
 FtLookup *ft_hook_Stage_hed_find_node;
 
 s32 Stage_hed_find_node(s32 key) {
@@ -438,7 +438,7 @@ void Model_draw_jointed_block(void *head) {
     }
 }
 
-/* Model_block_draw is C (FUNCTIONAL) in game_8002E3D0.c, its caller Model_draw_jointed_unflagged in model_jointed_unflagged.c (a FUNCTEST_DOUBLES entry, as Model_draw_jointed_block above): this strong definition is what the caller reaches, the recording
+/* Model_block_draw is C (FUNCTIONAL) in actor_math.c, its caller Model_draw_jointed_unflagged in model_jointed_unflagged.c (a FUNCTEST_DOUBLES entry, as Model_draw_jointed_block above): this strong definition is what the caller reaches, the recording
  * hook of Model_draw_jointed_unflagged's test when it is set, else the production function (the equivalence test of src/pc/functest/Model_block_draw.c) */
 FtModelBlock *ft_hook_Model_block_draw;
 void __real_Model_block_draw(void *head);
@@ -770,7 +770,7 @@ FTG_V(FTG_ENQ6, Cd_enqueue_6, (s32 a), (a), a, 0, 0)
 FTG_D(FTG_ENQ4ID, Cd_enqueue_4_id, (u32 a), (a), a, 0, 0)
 FTG_V(FTG_IDLE, Cd_wait_idle, (void), (), 0, 0, 0)
 FTG_V(FTG_17C30, Fade_start_task, (u32 a), (a), a, 0, 0)
-/* Dbg_menu_step (src/pc/functest/Dbg_menu_step.c): the callees of the debug menu's four steps (src/main/game_80063058.c), the generic hook again */
+/* Dbg_menu_step (src/pc/functest/Dbg_menu_step.c): the callees of the debug menu's four steps (src/main/debug_menu_items.c), the generic hook again */
 FTG_V(FTG_1F5E4, Stage_sync_player_sounds, (void), (), 0, 0, 0)
 FTG_V(FTG_425FC, Actor_pad_masks_load, (CornerRec * rec, s32 row), (rec, row), rec, row, 0)
 FTG_V(FTG_47148, Stage_pickup_drop_first, (void *rec, void *pos), (rec, pos), rec, pos, 0)
@@ -965,7 +965,7 @@ FTG_V(FTG_63F28, Screen_fx_stop, (s32 idx), (idx), idx, 0, 0)
 FTG_V(FTG_ENQ7, Cd_enqueue_7_file, (s32 a), (a), a, 0, 0)
 FTG_V(FTG_SCRFX, Screen_fx_start, (s32 slot, s32 preset_mode), (slot, preset_mode), slot, preset_mode, 0)
 FTG_V(FTG_61320, Buster_levels_rebuild, (void), (), 0, 0, 0) /* func_800598C8.c: the routine after the list swap */
-FTG_V(FTG_5D6E8, Hud_row_remove_object, (u8 * h), (h), h, 0, 0) /* st1d_St1d_step_burst_then_fade.c: the HUD-row removal of state 1 (FAKEMATCH C in game_800485E4.c) */
+FTG_V(FTG_5D6E8, Hud_row_remove_object, (u8 * h), (h), h, 0, 0) /* st1d_St1d_step_burst_then_fade.c: the HUD-row removal of state 1 (FAKEMATCH C in collide_moji_hud.c) */
 /* Start_weapon_charge_draw's callees (its test, src/pc/functest/Start_weapon_charge_draw.c): the digit drawer (asm, u32 result; value and flags share the third argument) and the sprite-table value */
 u32 __real_Start_pair_digits_draw(u32 prim, u32 xy, s32 value, s32 flags);
 u32 Start_pair_digits_draw(u32 prim, u32 xy, s32 value, s32 flags) {
@@ -1000,7 +1000,7 @@ FTG_D(FTG_5C978, Hud_row_update, (u8 * rec), (rec), rec, 0, 0)
 FTG_D(FTG_5CEFC, Hud_draw_object_bar, (u8 * rec), (rec), rec, 0, 0)
 FTG_D(FTG_5D0FC, Hud_draw_stage_health_bar, (u8 * rec), (rec), rec, 0, 0)
 
-/* Stage_idx_apply_choices's first callee (Stage_idx_apply_choices.c): the stage 5 and 6 timers' set-up, C in game_8003B5B4.c (--wrap; its own test calls it with the hook NULL) */
+/* Stage_idx_apply_choices's first callee (Stage_idx_apply_choices.c): the stage 5 and 6 timers' set-up, C in stage_choice_setup.c (--wrap; its own test calls it with the hook NULL) */
 FTG_V(FTG_B5B4, Stage_choice_setup, (void), (), 0, 0, 0)
 /* Camera_scene_step.c: the camera steps it hands over to */
 FTG_V(FTG_1E550, Camera_build_eye, (void), (), 0, 0, 0)
@@ -1149,7 +1149,7 @@ u8 *st0b__Stg_rowtab_create(u8 *owner, s8 count, s32 first) {
     return ft_gen_hook != NULL ? (u8 *)(intptr_t)ft_gen_hook(FTG_ST0B_ROWTAB, FTG_ARG(owner), FTG_ARG(count), FTG_ARG(first)) : __real_st0b__Stg_rowtab_create(owner, count, first);
 }
 
-/* Contact_probe_actor (the hit probe of an actor record, game_800485E4.c: cross-object) as st1a's Stg_enemy_shot_fly_aimed test replaces it (st1a_Stg_enemy_shot_fly_aimed.c); NULL (every other test) calls the production function */
+/* Contact_probe_actor (the hit probe of an actor record, collide_moji_hud.c: cross-object) as st1a's Stg_enemy_shot_fly_aimed test replaces it (st1a_Stg_enemy_shot_fly_aimed.c); NULL (every other test) calls the production function */
 s32 __wrap_Contact_probe_actor(u8 *rec) {
     return ft_hook_Contact_probe_actor != NULL ? ft_hook_Contact_probe_actor(rec) : __real_Contact_probe_actor(rec);
 }
@@ -1497,7 +1497,7 @@ _Static_assert(FT_SAME_TYPE(__wrap_Player_refill_selected_weapon, Player_refill_
 _Static_assert(FT_SAME_TYPE(__real_Chase_step_toward_player_with_yaw, Chase_step_toward_player_with_yaw), "__real_Chase_step_toward_player_with_yaw vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Chase_step_toward_player_with_yaw, Chase_step_toward_player_with_yaw), "__wrap_Chase_step_toward_player_with_yaw vs its declaration");
 
-/* Actor_action_jump_land's four callees in its own translation unit (FUNCTEST_DOUBLES: the functest-only, -fno-inline copy of game_8003BE40.c has the symbols weakened and the production bodies as
+/* Actor_action_jump_land's four callees in its own translation unit (FUNCTEST_DOUBLES: the functest-only, -fno-inline copy of actor_actions.c has the symbols weakened and the production bodies as
  * `__real_<name>`): these strong definitions are what every call reaches, the caller's and Actor_stick_step's own, the observer around the production body (wraps.h) */
 void __real_Actor_action_flags_reset(u8 *rec);
 void __real_Actor_action_set_flag0(u8 *rec);
@@ -1687,7 +1687,7 @@ s32 __real_Actor_turn_accel(u8 *rec, s32 a1, s32 a2, s32 a3);
 s32 Actor_turn_accel(u8 *rec, s32 a1, s32 a2, s32 a3) {
     return ft_hook_Actor_turn_accel != NULL ? ft_hook_Actor_turn_accel(rec, a1, a2, a3) : __real_Actor_turn_accel(rec, a1, a2, a3);
 }
-/* Stage_choice_setup's four callees (wraps.h, FTT_*), C in game_80037534.c and game_8003B8B0.c (FUNCTEST_DOUBLES): the hook when a test sets one, else the production function */
+/* Stage_choice_setup's four callees (wraps.h, FTT_*), C in camera.c and stage_record_level.c (FUNCTEST_DOUBLES): the hook when a test sets one, else the production function */
 FtTimerHook *ft_hook_Stage_choice_setup;
 s32 __real_Stage_choice_get(s32 rec);
 s32 __real_Stage_choice_set(s32 stage, s32 rec, s32 state);

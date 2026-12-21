@@ -5,7 +5,7 @@ cell Da/0u (cc1 2.6.3-psx, aspsx 2.56, -G0, unsigned char) reported at equal len
 `docs/hard/hard-m7-fnlmain4.md`, `hard-m7-fnlmain7.md`, `hard-m7-fnlmain10.md`, `hard-m7-lane6.md` (not repeated here).
 No asm, no bytes.
 
-Figures are `tools/diff.py Load_screen_close_ring --nonmatching --unit main/game_80017618 --by-name` in MJS
+Figures are `tools/diff.py Load_screen_close_ring --nonmatching --unit main/cd_loader --by-name` in MJS
 (differing lines, built / expected bytes 1,624, score). Each form is the body with one or more text replacements.
 
 ## Result

@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are flag numbers, record offsets and byte masks derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Scene_apply_area_lock_rows` (src/main/game_8001DDE4.c): applies a row of up to eight (id, state) byte pairs to the scenario flags. The
+/* Equivalence test of the FUNCTIONAL `Scene_apply_area_lock_rows` (src/main/scene_script.c): applies a row of up to eight (id, state) byte pairs to the scenario flags. The
  * callee Scene_update_paired_slot_flags (MATCHING, C) and, below it, Sce_flag_set and Sce_flag_clear (FUNCTIONAL, their own tests) are the real compiled game functions.
  * The expectation comes from the original asm, read instruction by instruction (Scene_apply_area_lock_rows.s and Scene_update_paired_slot_flags.s of the matching build's split):
  *

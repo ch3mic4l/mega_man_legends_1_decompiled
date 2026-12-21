@@ -9,7 +9,7 @@
   kind: "baseline"
   tool: "devicelint"
   rule: "D22 byte-offset-read"
-  file: "src/ovl/shl_0b/text.c"
+  file: "src/ovl/shl_0b/timed_effect.c"
   function: "Shl_update_airborne_effect"
   text: "M39 byte-offset cast read on typed object: ( B8 * ) ( ( u8 * ) effect + 0x14 )"
   body_sha256: "e9b3fd064a14def1113e10919c1c1b96632609038151ebfe57ad0ded997830a6"

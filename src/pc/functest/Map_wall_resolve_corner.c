@@ -1,5 +1,5 @@
 /* DATA-OK: test file, not game data (scratchpad offsets and synthetic values only). */
-/* Equivalence test of Map_wall_resolve_corner (FUNCTIONAL C in src/main/game_800485E4.c; asm src: asm/us/main/nonmatchings/game_800485E4/Map_wall_resolve_corner.s): the division-free sibling of
+/* Equivalence test of Map_wall_resolve_corner (FUNCTIONAL C in src/main/collide_moji_hud.c; asm src: asm/us/main/nonmatchings/collide_moji_hud/Map_wall_resolve_corner.s): the division-free sibling of
  * Map_wall_resolve_diagonal: for the mode arg1 (0..3; others return 0) the distances dx = edge x - x, dz = edge z - z (32 bit; the edges S+0xF8/0xF0 and S+0xF4/0xFC as in 8004FF14 but the
  * position is not offset), the smaller of |dx|, |dz| fixes both components (e[0], e[2] as the C comment says), e[1] from S+0xD2/0xF2/0xFA/0xC2, then the y move (result 1) or the x
  * and z move with the setters Map_record_move_x and Map_record_move_z (result 0; no S+0x10C/0x110 stores). The harness is wmtest.h (literal images, model, collateral-store control,

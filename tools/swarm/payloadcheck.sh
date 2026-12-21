@@ -12,7 +12,7 @@ set -u
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 S=$HOME/MML1/.team/swarm; W=${SWARM_W:-$HOME/MML1-swarmw}; SW=${SWARM_SW:-$HOME/MML1-swarm}; WD=${SWARM_WORKDIR:-$S/work}
 item=${1:?ITEM}; new=${2:-}
-[[ "$item" =~ ^(st[0-9a-f]{2}|shl_[0-9a-f]{2}|support)/(text(_[0-9A-F]{8})?)$ ]] || { echo "payloadcheck: bad item $item"; exit 2; }
+[[ "$item" =~ ^(st[0-9a-f]{2}|shl_[0-9a-f]{2}|support)/(text_[0-9A-F]{8}|[a-z][a-z0-9_]{0,63})$ ]] || { echo "payloadcheck: bad item $item"; exit 2; }
 unit=${BASH_REMATCH[1]}; file=${BASH_REMATCH[2]}; f=src/ovl/$unit/$file.c
 [ -n "$new" ] || new=$W/$f
 rev=$(git -C "$SW" rev-parse --verify --quiet "${OTHERS_REV:-${SWARM_BRANCH:-swarm}}^{commit}") || { echo "payloadcheck: cannot resolve OTHERS_REV ${OTHERS_REV:-${SWARM_BRANCH:-swarm}} in $SW"; exit 2; }   # one commit hash for every file below: the swarm branch may advance while the files are copied

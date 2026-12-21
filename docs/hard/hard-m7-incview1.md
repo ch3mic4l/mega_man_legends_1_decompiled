@@ -18,7 +18,7 @@ Task m7-incview1 r1 (lane decomp, BASE `1d05185fa`, the merge of master). The po
 | st02 | `func_80105AB8` | 368 | FUNCTIONAL | Matrix padding. Four `PS1_SET_HALF_PAIR` stores over the named members (m[0][0]..m[2][1]) plus `matrix.m[2][2] = 0x1000;` leave the pad unwritten: 6 lines, 372 vs 368 B. The original's fifth word store covers m[2][2] and the pad. The unused frame locals (D5) also remain. |
 | st17 | `func_8010F600` | 292 | FUNCTIONAL | It has the same five-word identity-matrix store over the pad as st02 (`point_actors_shots.c`), and the same named-member form leaves the pad unwritten. Not measured separately (time box). |
 | shl_09 | `func_800D8F50` | 732 | FUNCTIONAL, **not attempted** (time box) | The matrix store at +0x8C covers its padding (census, `docs/hard/hard-m7-macretry1.md:47`). The named-member form that leaves the padding unwritten was not tried in m7-incview1 (time box) or in its fix round (the fix brief records it as not attempted). No figure. |
-| st00 | `func_80112F70` | 160 | excluded: branch-changed | `src/ovl/st00/text_80111718.c` changed by lane3 (81d4e18dc) |
+| st00 | `func_80112F70` | 160 | excluded: branch-changed | `src/ovl/st00/ruin_objects.c` changed by lane3 (81d4e18dc) |
 | st00 | `func_801164A8` | 432 | excluded: branch-changed | the same file and branch |
 | st05 | `func_8010BBFC` | 272 | excluded: branch-changed | `src/ovl/st05/hoppers_and_offset_actors.c` changed by swfix (43b1c422c) |
 | st05 | `func_8011ADB4` | 492 | excluded: branch-changed | `src/ovl/st05/stage_objects.c` changed by swfix (d90e3f5fa, ee9c7102a) |
@@ -29,7 +29,7 @@ Task m7-incview1 r1 (lane decomp, BASE `1d05185fa`, the merge of master). The po
 ## Census question 5 (record types and unions, with the user)
 
 1. **`D_800C1B94` as a whole-table union** (main `func_80067E6C`, 396 B). Would a `Rec16Table` union of `Rec16 rec[15]` and
-   `u32 word[60]` be allowed? It is measured byte-identical. Its users are main `game_800485E4.c`, `game_80064060.c` and st05
+   `u32 word[60]` be allowed? It is measured byte-identical. Its users are main `collide_moji_hud.c`, `memcard_save.c` and st05
    `trial_opening.c`.
 2. **The signed `f0F` row domain** (st05 `func_8012B948`, `func_8012C344`). The honest `Rec16` reads match. They are UB only for
    `f0F` bytes outside 0..4, which the game is not shown to produce and which the functests drive. The MATCHING `func_8012BA14`
@@ -39,7 +39,7 @@ Task m7-incview1 r1 (lane decomp, BASE `1d05185fa`, the merge of master). The po
 
 ## Types added or changed
 
-- `CdChunkRange` (main `game_80017618.c`, new): `D_800989B8` is now one 12-byte record. The former scalars `D_800989BC` and
+- `CdChunkRange` (main `cd_loader.c`, new): `D_800989B8` is now one 12-byte record. The former scalars `D_800989BC` and
   `D_800989C0` are its `start` and `end`, and only this file used them.
 - `St05HomeRec` (st05 `paprika_and_talkers.c`, new kind type from the `STG_REC_*` region macros; `include/ovl/stgrec.h` unchanged).
 - `St05HomeRec.home` is a `StgPosArr` (m7-incview1fix r1).

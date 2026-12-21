@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `Sce_flag_set` (src/main/game_80017618.c): sets scene flag n and applies the flags that follow from it. Boot rung of
+/* Equivalence test of the FUNCTIONAL `Sce_flag_set` (src/main/cd_loader.c): sets scene flag n and applies the flags that follow from it. Boot rung of
  * `build/pc/fncov/default.json`. Its callees are C and run for real: Sce_flag_test (reads a flag bit) and Sce_flag_clear (clears a flag bit, tested by
  * Sce_flag_clear.c) and the function itself, recursively.
  * The expectation comes from the original asm, read instruction by instruction (Sce_flag_set.s of the matching build's split), n the argument:

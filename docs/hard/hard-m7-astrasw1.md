@@ -49,7 +49,7 @@ under `/tmp/m7-astrasw1/`; no generated assembly or game data is committed.
 
 ## func_80103F08 — unchanged FUNCTIONAL
 
-Unit: `st02/text_80103D8C`; colour `0x4210`.
+Unit: `st02/flight_motion`; colour `0x4210`.
 
 | Form | Differing lines | Score | Bytes built/expected |
 |---|---:|---:|---:|

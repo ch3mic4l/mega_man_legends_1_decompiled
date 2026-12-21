@@ -2,7 +2,7 @@
 
 Base: `dd2602acd7127e8f5c5a43c43ede1c70d640f485`, branch `solsw25`.
 Only pool functions were considered. Compiler settings are unchanged: the owned
-main unit `game_8003545C.c` is a configured -G0 cut; all overlay units use -G0.
+main unit `nearobj_slots.c` is a configured -G0 cut; all overlay units use -G0.
 No permuter, farm test or local PC test is used in this task.
 
 All 17 initial measurements use `tools/diff.py FUNC --nonmatching` after

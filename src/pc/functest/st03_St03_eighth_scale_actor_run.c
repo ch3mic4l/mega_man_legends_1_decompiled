@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, RAM offsets of the symbols and masks derived by hand from the asm. */
-/* Test of the MATCHING `St03_eighth_scale_actor_run` of the st03 overlay (src/ovl/st03/text_80111524.c; the C symbol of the PC build is st03__St03_eighth_scale_actor_run; m7-card-t9zx r2): the spawn setup of a stage
+/* Test of the MATCHING `St03_eighth_scale_actor_run` of the st03 overlay (src/ovl/st03/hoverers_tile_cubes.c; the C symbol of the PC build is st03__St03_eighth_scale_actor_run; m7-card-t9zx r2): the spawn setup of a stage
  * object. The expectation is read from the original's asm (St03_eighth_scale_actor_run.s of the matching build's split), not taken from the C:
  *
  *   - the eight bytes at +0x14 are copied to +0x2C, the 16 bytes at +0x1C to +0x34 and the eight at +0x54 to +0x5C; rand() is stored as a halfword at +0xBE; the object's first handler

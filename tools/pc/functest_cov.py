@@ -37,19 +37,19 @@ COV = "build/pc-cov/"
 
 # The 22 final FUNCTIONAL rows (docs/hard/tail-final.md): (row, functest name, source, function)
 FINAL = [
-    ("F017", "Load_screen_spin_step", "src/main/game_80017618.c", "Load_screen_spin_step"),
-    ("F018", "Load_screen_close_ring", "src/main/game_80017618.c", "Load_screen_close_ring"),
-    ("F020", "Sound_init", "src/main/game_80017618.c", "Sound_init"),
-    ("F021", "Sound_mixer_step", "src/main/game_80017618.c", "Sound_mixer_step"),
-    ("F022", "Cd_read_buffer_start", "src/main/game_80017618.c", "Cd_read_buffer_start"),
-    ("F023", "Cd_state_read_range", "src/main/game_80017618.c", "Cd_state_read_range"),
-    ("F024", "Cd_state_read_chunks", "src/main/game_80017618.c", "Cd_state_read_chunks"),
-    ("F032", "Backdrop_draw_layers", "src/main/game_800203A8.c", "Backdrop_draw_layers"),
-    ("F062", "StgFx_step_effect", "src/main/game_80043F34.c", "StgFx_step_effect"),
-    ("F075", "Map_part_collide", "src/main/game_800485E4.c", "Map_part_collide"),
-    ("F094", "Hud_draw_weapon_gauge", "src/main/game_800485E4.c", "Hud_draw_weapon_gauge"),
-    ("F109", "Model_block_draw", "src/main/game_8002E3D0.c", "Model_block_draw"),
-    ("F118", "Nearobj_pair_collide", "src/main/game_8003450C.c", "Nearobj_pair_collide"),
+    ("F017", "Load_screen_spin_step", "src/main/cd_loader.c", "Load_screen_spin_step"),
+    ("F018", "Load_screen_close_ring", "src/main/cd_loader.c", "Load_screen_close_ring"),
+    ("F020", "Sound_init", "src/main/cd_loader.c", "Sound_init"),
+    ("F021", "Sound_mixer_step", "src/main/cd_loader.c", "Sound_mixer_step"),
+    ("F022", "Cd_read_buffer_start", "src/main/cd_loader.c", "Cd_read_buffer_start"),
+    ("F023", "Cd_state_read_range", "src/main/cd_loader.c", "Cd_state_read_range"),
+    ("F024", "Cd_state_read_chunks", "src/main/cd_loader.c", "Cd_state_read_chunks"),
+    ("F032", "Backdrop_draw_layers", "src/main/world_draw.c", "Backdrop_draw_layers"),
+    ("F062", "StgFx_step_effect", "src/main/stage_fx.c", "StgFx_step_effect"),
+    ("F075", "Map_part_collide", "src/main/collide_moji_hud.c", "Map_part_collide"),
+    ("F094", "Hud_draw_weapon_gauge", "src/main/collide_moji_hud.c", "Hud_draw_weapon_gauge"),
+    ("F109", "Model_block_draw", "src/main/actor_math.c", "Model_block_draw"),
+    ("F118", "Nearobj_pair_collide", "src/main/nearobj_collide.c", "Nearobj_pair_collide"),
     ("F134", "st02_Stg_scene_phase_step", "src/ovl/st02/text.c", "Stg_scene_phase_step"),
     ("F139", "st03_St03_step_area_2_scene_select", "src/ovl/st03/text.c", "St03_step_area_2_scene_select"),
     ("F194", "st14_Stg_fx_sparks_update", "src/ovl/st0e/switches_and_objects.c", "Stg_fx_sparks_update"),
@@ -58,7 +58,7 @@ FINAL = [
     ("F217", "st19_St19_step_aim_release_child", "src/ovl/st19/text.c", "St19_step_aim_release_child"),
     ("F232", "st14_Stg_fx_sparks_update", "src/ovl/st1a/effects.c", "Stg_fx_sparks_update"),
     ("F241", "st1d_Stg_spawn_pass_nodes", "src/ovl/st1d/key_door.c", "Stg_spawn_pass_nodes"),
-    ("F247", "support_Support_draw_weapon_list", "src/ovl/support/text.c", "Support_draw_weapon_list"),
+    ("F247", "support_Support_draw_weapon_list", "src/ovl/support/support_screen.c", "Support_draw_weapon_list"),
 ]
 
 

@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the symbols, script bytes and values derived by hand from the asm and the C. */
-/* Coverage of the camera helper `Camera_move_start` (src/main/game_80037534.c) as its two callers in C use it (m7-card-t9zy review P1): `Moji_cmd_A5_aim_camera` (main, the Moji script command that aims
+/* Coverage of the camera helper `Camera_move_start` (src/main/camera.c) as its two callers in C use it (m7-card-t9zy review P1): `Moji_cmd_A5_aim_camera` (main, the Moji script command that aims
  * the camera) and `st03__Stg_step_city_gate_unlock_scene` (the title controller's state 0). Both build a target vector of three words on their stack and pass it; the helper copies FOUR words (a Vec16, the
  * struct assignment at CAMW(0x88)), so a three-word buffer is a stack over-read (AddressSanitizer: stack-buffer-overflow, READ of size 16) and the fourth camera word comes from unrelated host
  * stack storage. The callers now declare four words and set the fourth through PS1_RESIDUE (zero on the host; the PS1 keeps its residue). This test runs the real callers into the real helper

@@ -428,6 +428,12 @@ No new names: each function's one-line behaviour is an init step or a store sequ
 | function | unit | comment | locals | new names |
 | --- | --- | --- | --- | --- |
 | `func_80101350` | `st0c/text.c` | kept | none | none |
+| `func_80113C30` | `st00/ruin_objects.c` | kept | `e` to `fx` | none |
+| `func_80107130` | `st0b/text_80101270.c` | kept | none | none |
+| `func_80103FC4` | `st0b/text_80101270.c` | kept | none | none |
+| `func_80102F98` | `st0b/text_80101270.c` | kept | none | none |
+| `func_801030BC` | `st0b/text_80101270.c` | kept | none | none |
+| `func_80103DE0` | `st0b/text_80101270.c` | kept | none | none |
 | `func_80113C30` | `st00/text_80111718.c` | kept | `e` to `fx` | none |
 | `func_80107130` | `st0b/scene_and_near_actors.c` | kept | none | none |
 | `func_80103FC4` | `st0b/scene_and_near_actors.c` | kept | none | none |
@@ -565,11 +571,11 @@ Stg_turn_z_variant_update from m7-stgpair9 r1: 276 B per copy; kind-0x21 variant
 - `st0b:func_80114E3C` -> `St0b_defer_record_48_free_4E3C`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
 - `st0b:func_80115048` -> `St0b_defer_record_48_free_5048`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
 - `st0b:func_80115760` -> `St0b_defer_record_48_free_5760`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
-- `st0b:func_801026E4` -> `St0b_advance_scene_script_record_26E4`: New individual name, sole direct callee `func_8001F158`; no constant arguments. Verified behaviour in src/main/game_8001DDE4.c; identifier-only rename and complete consumers.
+- `st0b:func_801026E4` -> `St0b_advance_scene_script_record_26E4`: New individual name, sole direct callee `func_8001F158`; no constant arguments. Verified behaviour in src/main/scene_script.c; identifier-only rename and complete consumers.
 - `st0b:func_801070B0` -> `St0b_free_multi_part_actor_and_child_70B0`: New individual name, sole direct callee `St0b_free_multi_part_actor_and_child`; no constant arguments. Verified behaviour in the named direct callee and its definition; identifier-only rename and complete consumers.
 - `st0b:func_8010F1B4` -> `St0b_spawn_kind5_effect_at_pos_F1B4`: New individual name, sole direct callee `Stg_fx_spawn_kind5_at_pos`; no constant arguments. Verified behaviour in the named direct callee and its definition; identifier-only rename and complete consumers.
 - `st0b:func_8010F1D4` -> `St0b_spawn_kind5_effect_at_pos_F1D4`: New individual name, sole direct callee `Stg_fx_spawn_kind5_at_pos`; no constant arguments. Verified behaviour in the named direct callee and its definition; identifier-only rename and complete consumers.
-- `st0b:func_80116A68` -> `St0b_defer_record_24_free_6A68`: New individual name, sole direct callee `func_800319F4`; no constant arguments. Verified behaviour in src/main/game_80031618.c; identifier-only rename and complete consumers.
+- `st0b:func_80116A68` -> `St0b_defer_record_24_free_6A68`: New individual name, sole direct callee `func_800319F4`; no constant arguments. Verified behaviour in src/main/pool_bearing.c; identifier-only rename and complete consumers.
 
 ## m7-stgsingle34 r1 — mode and payload wrapper
 
@@ -715,7 +721,7 @@ The st0c entry setup selects the destination stage of entry 0's first trigger.
 Named the st0b near actor’s reach box after its st05 and st06 counterparts.
 The other two f10 stores also supply reach boxes. Pool 0x60 kind 0x12 selects the st0b hover bob through variant 3,
 and pool 0xE0 kind 0x28 dispatches the st0c hold marker. For eligible records in those pools, `Actor_seek_target`
-passes the word at +0x10 to `Actor_probe_reach_box` (src/main/game_8003BE40.c, lines 3213 and 3233).
+passes the word at +0x10 to `Actor_probe_reach_box` (src/main/actor_actions.c, lines 3213 and 3233).
 
 ## m7-st0bburstshape1 r1
 

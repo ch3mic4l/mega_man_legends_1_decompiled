@@ -39,7 +39,7 @@ Run from the repo root in an MJS job after `make check` (which splits and builds
 (`configure.compiler_sources` of every unit's compiler, each with its own `unit_compiler` settings), the cpp | cc1 output, plain and with
 `-DNON_MATCHING`, goes through the tree's maspsx (pin + 0001 + 0002 + 0003) and through the same minus 0003 (`git apply -R` in a temp
 copy); the two texts are compared with comments stripped. The only allowed difference: two added `nop` lines in the `-DNON_MATCHING`
-text of `src/ovl/shl_0d/text.c`, inside `Shl_append_beam_segments`. Anything else, or any failed stage, is `HL: RESULT FAIL` (exit 1).
+text of `src/ovl/shl_0d/segmented_beam.c`, inside `Shl_append_beam_segments`. Anything else, or any failed stage, is `HL: RESULT FAIL` (exit 1).
 It also counts the sites that took the new branch (`1 load` comments), which include the loads the `mult` reads (comment-only change).
 
 ```python
@@ -132,7 +132,7 @@ for job, res in fails:
     print("HL: FAIL", job[1], "nm" if job[2] else "plain", res)
 for f in found:
     print("HL: DIFF", *f)
-allowed = [("src/ovl/shl_0d/text.c", "nm", "+", "Shl_append_beam_segments", "nop")] * 2
+allowed = [("src/ovl/shl_0d/segmented_beam.c", "nm", "+", "Shl_append_beam_segments", "nop")] * 2
 print(f"HL: new-branch sites (comment count): plain {sites['plain']}, nm {sites['nm']}")
 print(f"HL: files with a difference: plain {len({f[0] for f in found if f[1] == 'plain'})}, "
       f"nm {len({f[0] for f in found if f[1] == 'nm'})}; difference lines {len(found)}; failed stages {len(fails)}")
@@ -200,15 +200,15 @@ void Shl_append_beam_segments(StgRec *rec) {
 <!-- n1-end -->
 
 The substitution (python, from the repo root): the text between `void Shl_append_beam_segments(StgRec *rec) {` and the `}` line before the
-next `#else` in `src/ovl/shl_0d/text.c` is replaced by the fenced block above; the job then runs `nice ninja build/us/ovl/shl_0d.elf` (so `tools/diff.py` uses this tree's addresses) before the diff;
-`git checkout src/ovl/shl_0d/text.c` restores it.
+next `#else` in `src/ovl/shl_0d/segmented_beam.c` is replaced by the fenced block above; the job then runs `nice ninja build/us/ovl/shl_0d.elf` (so `tools/diff.py` uses this tree's addresses) before the diff;
+`git checkout src/ovl/shl_0d/segmented_beam.c` restores it.
 
 ```python
 # n1-script-begin
 import re, pathlib
 doc = pathlib.Path("docs/hard/hard-m7-maspsxnop1.md").read_text()
 body = re.search(r"<!-- n1-begin -->\n```c\n(.*?)```\n<!-- n1-end -->", doc, re.S).group(1)
-p = pathlib.Path("src/ovl/shl_0d/text.c")
+p = pathlib.Path("src/ovl/shl_0d/segmented_beam.c")
 t = p.read_text()
 start = t.index("void Shl_append_beam_segments(StgRec *rec) {")
 end = t.index("\n}\n\n#else", start) + 3
@@ -229,7 +229,7 @@ print("N1: substituted", end - start, "->", len(body), "chars")
 | `261208-114906-99c1bb` | `f893dca0b8` | `make check` green; before-fix step (r1's 0003 applied, tip's tests): case 8 **8 failed** (the four expanded divisions x `-G0`/`-G32`), its 8 quotient controls + case 6 passed; with the fixed 0003: `maspsx-patch.sh status` 0001-0003 applied, test file + the four maspsx-related files **340 passed**, `-k expanded_div` 17 passed (case 8's 16 + case 6), `tools/maspsx/tests` 151 passed + 12 subtests; whole-tree comparison **PASS** (below, unchanged) |
 
 Whole-tree comparison at `4e70c7a2b9`, `9fa02d87dd` and the fix `f893dca0b8` (identical figures): 231 C files x 2 (plain, `-DNON_MATCHING`), compilers logo, main, overlays; 0 failed stages. Plain: 0
-files differ. `-DNON_MATCHING`: 1 file, 2 lines, both `+ nop` in `Shl_append_beam_segments` (`src/ovl/shl_0d/text.c`). The patch's `nop`
+files differ. `-DNON_MATCHING`: 1 file, 2 lines, both `+ nop` in `Shl_append_beam_segments` (`src/ovl/shl_0d/segmented_beam.c`). The patch's `nop`
 comment appears exactly at those 2 sites (where the `mult` reads the load, the old load-delay `nop` is already there, so the patch adds
 nothing and writes no comment).
 

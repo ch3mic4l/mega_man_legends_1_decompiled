@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM placements, halfwords and words derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Start_buster_bar_draw` (src/main/game_8005ECE0.c, 444 bytes, a START-DOWN cell draw, m7-userpath39): Start_buster_bar_draw(x, y, value, flag). The asm is Start_buster_bar_draw.s of the
+/* Equivalence test of the FUNCTIONAL `Start_buster_bar_draw` (src/main/start_menu.c, 444 bytes, a START-DOWN cell draw, m7-userpath39): Start_buster_bar_draw(x, y, value, flag). The asm is Start_buster_bar_draw.s of the
  * matching build's split (the stack store of s0 below the stack pointer is no data of the game and not modelled). In its order, with p = the word at scratchpad +0x70:
  *
  *   - quad 1 at p (a POLY_FT4, 0x28 bytes): [p] = 0x09000000 | ((p + 0x28) & 0xFFFFFF), [p+4] = 0x2C808080, x0 = x2 = x, x1 = x3 = x + value, y0 = y1 = y, y2 = y3 = y + 8 (all halfwords: the low

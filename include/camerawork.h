@@ -9,7 +9,7 @@ typedef struct {
 PS1_LAYOUT(Vec16, 16);
 /* The scene camera block at Camera_work; named fields are used by its startup paths. follow_state (+5): the state byte Camera_scene_step switches
  * on (0..6), set to 0, 4 or 6 by the queued commands of Camera_run_queued_command. f0B and f18: named for the word clears of
- * Camera_scene_reset (the original's `sw` at +8 covers f0B, another clears +0x18); nothing else in src/main/game_80037534.c reads them. */
+ * Camera_scene_reset (the original's `sw` at +8 covers f0B, another clears +0x18); nothing else in src/main/camera.c reads them. */
 typedef struct {
     u8 f00; s8 mode; u8 blendWeight, f03, f04, follow_state, lock, homeLift, state; s8 transition, ticks; u8 f0B;
     s32 followDistance, heading, pitch, f18, headingOffset, pitchOffset;
@@ -20,7 +20,7 @@ typedef struct {
 } CameraWork;
 PS1_LAYOUT(CameraWork, 0xE4);
 /* The camera block, and Camera_saved_work, the copy that Camera_run_queued_command's commands 3 and 4 save it to and restore it from (0xE4 bytes;
- * the 16-word table D_8009A55C follows it). Its byte-offset users in src/main/game_80037534.c are PS1-layout and address the block through &Camera_work. */
+ * the 16-word table D_8009A55C follows it). Its byte-offset users in src/main/camera.c are PS1-layout and address the block through &Camera_work. */
 extern CameraWork Camera_work, Camera_saved_work;
 
 #endif

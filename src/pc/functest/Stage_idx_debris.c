@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets, record fields, constants and values derived by hand from the asm. */
-/* Equivalence test of `Stage_idx_debris` (src/main/game_80037534.c; m7-card-t9zr; MATCHING since m7-lane6big16): the debris bursts of a killed IDX record, `void Stage_idx_debris(s32 n, s32 m, s32 rec)`.
+/* Equivalence test of `Stage_idx_debris` (src/main/camera.c; m7-card-t9zr; MATCHING since m7-lane6big16): the debris bursts of a killed IDX record, `void Stage_idx_debris(s32 n, s32 m, s32 rec)`.
  * The expectation comes from the original asm (func_80037890.s of the matching build's split, before m7-lane6big16), read instruction by instruction:
  *
  *   - the record's node is the word at IDX + 12 * (rec & 0xFFFF) + 8 (a RAM address); `off` is the node's eight bytes at +0xC (halfwords x, y, z, w), `w` the word at node + 0x14: fp = w & 0xFFFF

@@ -33,7 +33,7 @@ instructions to rebuild under the project's -G view.
 
 ## Trials (project compiler and flags, gate D1)
 
-Harness: one BASE-body edit per form, `tools/diff.py FUNC --nonmatching --unit main/game_80017618 --by-name`. Counted run: MJS
+Harness: one BASE-body edit per form, `tools/diff.py FUNC --nonmatching --unit main/cd_loader --by-name`. Counted run: MJS
 `261217-054818-4b0766` (rev `cbe8cbcfd4`, code-portable, prep `261217-052723-385ab9`). An earlier run `261217-053109-c1d0d2`
 (rev `69e72b20b2`) printed no results (my harness ran before `ninja` built the expected objects) and is not counted; the codesnap
 attempt `261217-045506-f6c61d` failed on a short rev (my error) and was redone as `261217-050004-11878d`. Lines = differing lines
@@ -62,5 +62,5 @@ No permuter run: the section asks for none, and cdshape1's two `Cd_read_buffer_s
 ## Next
 
 - All three functions share one mechanism. The only measured route is cdshape1's `absolute_externs` cell (4 lines at the exact
-  size for `Cd_read_buffer_start`); it needs a ruling that lifts F032-Q1 (b) for `src/main/game_80017618.c`. Not measured here
+  size for `Cd_read_buffer_start`); it needs a ruling that lifts F032-Q1 (b) for `src/main/cd_loader.c`. Not measured here
   for `Cd_state_read_range` (it would be the first trial after such a ruling).

@@ -10,7 +10,7 @@ The two measure-first D1 exceptions in the brief are outside this pool.
 
 All sixteen pool entries were measured with `tools/diff.py FUNC --unit UNIT
 --nonmatching`. The configured pipeline is -O2/-G0 for every assigned overlay and
-for main/game_8003B5B4 (its existing per-file override). `make expected` supplied
+for main/stage_choice_setup (its existing per-file override). `make expected` supplied
 the missing expected objects. Sandboxed cc1 produced no assembly; MASPSX's missing
 -G0 input error is not a score. The same configured tools succeeded outside the
 sandbox. No compiler-setting workaround was introduced.

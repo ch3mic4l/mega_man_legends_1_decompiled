@@ -263,7 +263,7 @@ Deferred candidates; baseline code and comments retained:
 |---|---|---|
 | `st03 func_80101064` | `temp_v0` to `spawned` | Existing extentlint findings require a body or layout-annotation change. |
 
-### src/ovl/st03/text_801048E0.c
+### src/ovl/st03/near_actors.c
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
@@ -285,7 +285,7 @@ Deferred candidates; baseline code and comments retained:
 | `st03 func_80109E94` | `arg0` to `rec` | func_80109E94: `pl[0x14]  [pl = D_800B51B0]` reaches Player_work + 0x14, the field `pos` of PL_WORK: use `PL_WORK *pl = (PL_WORK *)D_800B51B0;` and `pl->pos` (plwork.h: never spell a named field as `D_800B51B0 + n`). |
 | `st03 func_8010A49C` | `arg1` to `mode` | Existing extentlint findings require a body or layout-annotation change. |
 
-### src/ovl/st03/text_8010B444.c
+### src/ovl/st03/forest_dialog_partner.c
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
@@ -299,7 +299,7 @@ Deferred candidates; baseline code and comments retained:
 | `st03 func_8010B63C` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
 | `st03 func_8010B96C` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
 
-### src/ovl/st03/text_8010BB0C.c
+### src/ovl/st03/talk_npcs.c
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
@@ -320,7 +320,7 @@ Deferred candidates; baseline code and comments retained:
 | `st03 func_8010C560` | `arg0` to `rec`, `temp_v0` to `height`, `temp_v1` to `next_state` | func_8010C560: `func_800322A8(... &rec->f00 ...)` passes the address of the record's first BYTE member to a callee that takes the record: pass `(u8 *)rec`. |
 | `st03 func_8010C7E8` | `arg0` to `rec`, `temp_a1` to `animation` | func_8010C7E8: `(u16 *)&rec->state` reads past the field `state` (1 bytes): base the view on the enclosing record, `(T *)((u8 *)rec + 0xOFF) /* PS1-layout */`. |
 
-### src/ovl/st03/text_8010CD68.c
+### src/ovl/st03/forest_dialog_lead.c
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
@@ -335,7 +335,7 @@ Deferred candidates; baseline code and comments retained:
 | `st03 func_8010DAE8` | `arg0` to `rec`, `temp_a1` to `animation` | func_8010DAE8: `(u16 *)&rec->state` reads past the field `state` (1 bytes): base the view on the enclosing record, `(T *)((u8 *)rec + 0xOFF) /* PS1-layout */`. |
 | `st03 func_8010DC74` | `arg0` to `rec`, `temp_v0` to `dx`, `temp_v0_2` to `dz`, `temp_v1` to `state_index`, `temp_a0` to `state_byte`, `temp_s1` to `group` | Existing extentlint findings require a body or layout-annotation change. |
 
-### src/ovl/st03/text_8010EC54.c
+### src/ovl/st03/walkers.c
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
@@ -358,7 +358,7 @@ Deferred candidates; baseline code and comments retained:
 | `st03 func_80110D70` | `arg0` to `rec`, `sp10` to `scale` | Existing extentlint findings require a body or layout-annotation change. |
 | `st03 func_801111A4` | `arg0` to `rec`, `temp_a1` to `path_offset`, `temp_v0` to `distance` | Existing extentlint findings require a body or layout-annotation change. |
 
-### src/ovl/st03/text_80111524.c
+### src/ovl/st03/hoverers_tile_cubes.c
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
@@ -384,7 +384,7 @@ The st1d tint copy at `0x80109768` takes `Stg_state_tint_step_alt`: its family i
 
 Proposed `st03:func_8010A4EC` to `Stg_player_in_front_box` was restored: its rename exposes four duplicate declarations and the existing player-position access in `func_80109AF0`. Its entire 18-overlay family was free in all six branch checks, but those repairs exceed this naming-only pass. The existing named family copies remain named, and the remaining address-named copies await later work.
 
-`src/ovl/st03/text_8010A5D0.c`: `func_8010A788` (rec, animation), `func_8010B2CC` (rec) remain proposals because of existing extent findings.
+`src/ovl/st03/forest_script_dialog.c`: `func_8010A788` (rec, animation), `func_8010B2CC` (rec) remain proposals because of existing extent findings.
 
 No globals, fields, types or source filenames were renamed. Unknown object identities and offset fields retain their existing names. FUNCTIONAL symbols stay address-named; only their local identifiers or missing human comments were considered. The prohibited functions and frame family were untouched.
 
@@ -489,7 +489,7 @@ from the two findings introduced by that incomplete transition. No history was r
 - `st1d:func_8010DD38` -> `St1d_defer_record_3C0_free_DD38`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
 - `st1d:func_80111D4C` -> `St1d_defer_classE0_free_1D4C`: sole direct callee `Pool_defer_classE0_free` establishes the pool release; identifier-only rename and complete consumers.
 - `st1d:func_80113AAC` -> `St1d_defer_record_3C0_free_3AAC`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
-- `st1d:func_80112B90` -> `St1d_defer_record_24_free_2B90`: New individual name, sole direct callee `func_800319F4`; no constant arguments. Verified behaviour in src/main/game_80031618.c; identifier-only rename and complete consumers.
+- `st1d:func_80112B90` -> `St1d_defer_record_24_free_2B90`: New individual name, sole direct callee `func_800319F4`; no constant arguments. Verified behaviour in src/main/pool_bearing.c; identifier-only rename and complete consumers.
 
 ## m7-namepass2 r1
 
@@ -547,9 +547,9 @@ earlier spelling back (identifier-only, `make check` byte-identical per commit).
 Identifier-only data names; types, access forms and codegen comments retained. Evidence: [name rows](../naming/st1d.md#m7-namepass21-r1).
 
 - `D_80114858` -> `St1d_entry_scratchpad50_words`: Entry-indexed word copied to scratchpad 0x50; no stronger interpretation claimed. Existing pointer forms are retained.
-- `D_801140A4` -> `St1d_pool_20_handler_rows`: Installed at scratchpad 0x58; main game_800155A4.c pool dispatch consumes this table.
-- `D_80114244` -> `St1d_pool_40_handler_rows`: Installed at scratchpad 0x5C; main game_800155A4.c pool dispatch consumes this table.
-- `D_80114394` -> `St1d_pool_E0_handlers`: Installed at scratchpad 0x6C; main game_800155A4.c pool dispatch consumes this table.
+- `D_801140A4` -> `St1d_pool_20_handler_rows`: Installed at scratchpad 0x58; main game_states.c pool dispatch consumes this table.
+- `D_80114244` -> `St1d_pool_40_handler_rows`: Installed at scratchpad 0x5C; main game_states.c pool dispatch consumes this table.
+- `D_80114394` -> `St1d_pool_E0_handlers`: Installed at scratchpad 0x6C; main game_states.c pool dispatch consumes this table.
 
 ## m7-namepass46 r1
 

@@ -1,6 +1,6 @@
 # m7-gtewait1 r1: the GTE one-statement lever on five FUNCTIONAL mesh / model draw functions (fsw1-W6)
 
-Units `src/main/game_800203A8.c`, `game_8002D004.c`, `game_8003450C.c` (gcc 2.7.2-psx, `-O2 -G32`), 2026-12-06, lane swfix, BASE
+Units `src/main/world_draw.c`, `model_tables.c`, `nearobj_collide.c` (gcc 2.7.2-psx, `-O2 -G32`), 2026-12-06, lane swfix, BASE
 `fbb1cb6118`. Figures are `tools/diff.py` differing lines against the original, each from an MJS job on a committed revision. Trial
 forms ran on scratch branches (never merged), compared with `--nonmatching --by-name`; the two byte-identical forms were then built
 by a normal link on the scratch revision `0106a9c280` (local branch `gtewait1-verify`, kept for the follow-up; not pushed, not merged).
@@ -64,7 +64,7 @@ The last step is the lever read backwards: with too few statements in the loop c
 
 Verified form (scratch `0106a9c280`): `gte_ldv3p`, three `gte_swc2` for the screen points, two `gte_lwc2` for the fourth vertex,
 all four commands `gte_*_wait()`. MJS `261206-094347-e122e7`: `make check` green, `diff: Mesh_draw_gouraud_quads
-(main/game_800203A8): MATCH`, `make pc-check` exit 0, functests PASS (the function 3135 checks, `Player_draw_mesh_parts` 2593,
+(main/world_draw): MATCH`, `make pc-check` exit 0, functests PASS (the function 3135 checks, `Player_draw_mesh_parts` 2593,
 `Mesh_draw_gouraud_tris` 3123), `devicelint --range: 0 finding(s)`, `fakematch --check: 0 finding(s)`. formlint: the two `& 0xFF`
 masks of the corner indices are NEEDED (4 and 14 lines without them) and need their comments.
 
@@ -106,7 +106,7 @@ against 0x38 with five saved registers against six; the registers follow from th
 
 Verified form (scratch `0106a9c280`): the sibling's body, `u32 depth`, the test `depth * 4 < 0x2000` around the link and the
 texture stores, `s32 pad[4]` in the quad loop, the quad loop's NCLIP and AVSZ4 as two statements. MJS `261206-094347-e122e7`:
-`make check` green, `diff: Model_draw_block_bounded (main/game_800203A8): MATCH`, functest PASS (9254 checks), devicelint and
+`make check` green, `diff: Model_draw_block_bounded (main/world_draw): MATCH`, functest PASS (9254 checks), devicelint and
 fakematch 0 findings with the marker `FAKEMATCH(ps1-split, frame-pad, edited body)`, formlint 0 NEEDED without a comment.
 
 The 16 bytes have no honest source: no same-file sibling's frame has them at those offsets ([M3], [M11]), so the pad is the

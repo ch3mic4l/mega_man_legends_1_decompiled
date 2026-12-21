@@ -20,18 +20,18 @@ Score distribution of the 128 rows (score from `diff.py`; 0 = MATCH as written):
 
 | function | unit | before | after | form tried | why it misses |
 |---|---|---|---|---|---|
-| `Hud_draw_life_gauge` | main/game_800485E4 | 28 (190) | MATCH | `blk = 0` in `case 0: default:` | MATCHING (commit 6f7587b66) |
+| `Hud_draw_life_gauge` | main/collide_moji_hud | 28 (190) | MATCH | `blk = 0` in `case 0: default:` | MATCHING (commit 6f7587b66) |
 | `func_80121770` | st05/stage_objects | 3 (110), 312/308 B | MATCH in the build | `probe[3] = 0;` removed | question 1 below: not committed |
 | `func_8010A418` | st08/walkers_and_painter | 3 (110), 312/308 B | 2 (10) by name, `j` targets only | the same | question 1 (st08 copy of the above) |
-| `func_80046008` | main/game_80043F34 | 2 (260) | 1 (200) | return type `u8` (the callee's results all fit: 0x10, 0xE0 masks, 0x80) | target has a dead `move v1,v0` where `u8` gives `andi v0,v0,0xff`; `u16`/`u32`/pointer/`long long` returns, a named result: no gain. Farm permuter k5rizklg (big-box, 8 cores, 600 s, 67k iterations) from the `u8` form: best permuter score 10 is a body returning 0 (not equivalent), discarded |
+| `func_80046008` | main/stage_fx | 2 (260) | 1 (200) | return type `u8` (the callee's results all fit: 0x10, 0xE0 masks, 0x80) | target has a dead `move v1,v0` where `u8` gives `andi v0,v0,0xff`; `u16`/`u32`/pointer/`long long` returns, a named result: no gain. Farm permuter k5rizklg (big-box, 8 cores, 600 s, 67k iterations) from the `u8` form: best permuter score 10 is a body returning 0 (not equivalent), discarded |
 | `func_80117B0C` | st1a/actor_chaser | 2 (10) | 2 (10) | block-scoped copy of `rec` for the increment and the call | the target reads `f08` through `a0` after `move a0,s0`; the copy is propagated (and would be a device) |
 | `func_8010CDB0` | st14/boss_and_lake_group | 4 (20) | 4 (20) | named products, sum order, operand order | `mflo` into `t1` in the target, into `v0` here; named terms change nothing, reordered sums 8-60 lines |
 | `func_80122FA0` | st1a/boss_and_shots | 8 (40) | 8 (40) | three operand / term orders of the four channels | the same `mflo t2` against `mflo v0` shape as st14 `func_8010CDB0` (worse: 12-25 lines) |
-| `func_800177CC` | main/game_80017618 | 2 (105), 24/20 B | 2 (105) | `for (;;)` with break, test-then-`p++`, `end + 1` bound, `*p++` with `>=` | the target compares the old pointer with the increment in the delay slot; every C form copies `p` first (28 B) |
-| `func_800177F8` | main/game_80017618 | 3 (210) | 3 (210) | named `const` -1 returned, `do`/`while (last != first++)` | register swap stays; the `do` forms grow 4 B |
-| `func_8001782C` | main/game_80017618 | 7 (65) | 7 (65) | `&= (s & d) ^ -1` forms, index loop, counted-down loop, a third temp | the target allocates t0/t1/a3 and keeps v1 free; every form gives v0/v1 or grows |
-| `func_80031D5C` | main/game_80031618 | 9 (110) | 9 (110) | one difference local, three locals, without the `lim` local | 19-22 lines; the committed form stays closest (566k permuter iterations on record, farmhits26) |
-| `func_801D8490` | support/text | 8 (250) | 8 (250) | index forms of the OT addresses, and `D_800A4D40` as `u32 [][0x1000]` | cse gives the same order for all; the 2-D type moves the registers but not the `+ 0x3FFC` |
+| `func_800177CC` | main/cd_loader | 2 (105), 24/20 B | 2 (105) | `for (;;)` with break, test-then-`p++`, `end + 1` bound, `*p++` with `>=` | the target compares the old pointer with the increment in the delay slot; every C form copies `p` first (28 B) |
+| `func_800177F8` | main/cd_loader | 3 (210) | 3 (210) | named `const` -1 returned, `do`/`while (last != first++)` | register swap stays; the `do` forms grow 4 B |
+| `func_8001782C` | main/cd_loader | 7 (65) | 7 (65) | `&= (s & d) ^ -1` forms, index loop, counted-down loop, a third temp | the target allocates t0/t1/a3 and keeps v1 free; every form gives v0/v1 or grows |
+| `func_80031D5C` | main/pool_bearing | 9 (110) | 9 (110) | one difference local, three locals, without the `lim` local | 19-22 lines; the committed form stays closest (566k permuter iterations on record, farmhits26) |
+| `func_801D8490` | support/support_screen | 8 (250) | 8 (250) | index forms of the OT addresses, and `D_800A4D40` as `u32 [][0x1000]` | cse gives the same order for all; the 2-D type moves the registers but not the `+ 0x3FFC` |
 
 The `mflo` shape (st14 `func_8010CDB0`, st1a `func_80122FA0`): a weighted sum `a * x + b * y` whose second product the target takes
 into a fresh register (`t1`, `t2`) though the mult's input dies there. The target does reuse a dying input for `mflo` elsewhere in the

@@ -1,4 +1,4 @@
-/* Equivalence test of `Map_clear_near_bits` (src/main/game_800485E4.c, MATCHING since m7-swfix18): clears the visited bits of the map bitmap around the player. Title rung of
+/* Equivalence test of `Map_clear_near_bits` (src/main/collide_moji_hud.c, MATCHING since m7-swfix18): clears the visited bits of the map bitmap around the player. Title rung of
  * `build/pc/fncov/default.json` (a leaf: no call).
  * The expectation comes from the original asm, read instruction by instruction (Map_clear_near_bits.s of the matching build's split):
  *

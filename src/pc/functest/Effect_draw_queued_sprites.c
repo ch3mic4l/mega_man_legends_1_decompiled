@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived layout offsets, depths, slot numbers, screen words and tag lengths of the rows. */
-/* Equivalence test of the FUNCTIONAL `Effect_draw_queued_sprites` (src/main/game_8002D004.c), pattern T of the ptrorder audit: draws the effect records queued in Effect_sprite_queue (count in
+/* Equivalence test of the FUNCTIONAL `Effect_draw_queued_sprites` (src/main/model_tables.c), pattern T of the ptrorder audit: draws the effect records queued in Effect_sprite_queue (count in
  * Effect_sprite_queue_count, reset to 0) as primitives built in place in the records themselves, linked into the ordering table at scratchpad 0x3C. Stage21 fixture rule (rendtest.h):
  * complete images, literal rows, the asm model, random sweeps, controls.
  *

@@ -72,7 +72,7 @@ beyond the order, so it would need a ruling before any promotion ([M1] "a statem
 ## Permuter (step 3)
 
 Run in the fix round m7-fbmain1fix1 r1 (2026-12-08, revision `71a6958546`, the committed FBM 2 body), through the host MJS caller
-`tools/permute.sh FUNC --unit main/game_800203A8 --time 30m --cores 8 --detach` (portable search, 1800 s each). The FBM 12 seeds are the
+`tools/permute.sh FUNC --unit main/world_draw --time 30m --cores 8 --detach` (portable search, 1800 s each). The FBM 12 seeds are the
 preparation's own `package/base.c` with only the prologue changed to the FBM 12 form (`u32 first = bits[0] & 0x7FFFFFFF;` after
 `bits`, `bits[0] = first;` between `fns` and `end`), passed with `--seed`. Every preparation reported the committed body's linked
 comparison: full-unit 9 differing lines (score 115), single-function 6 lines (score 100).

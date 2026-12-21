@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `Memory_copy_blocks32` (src/main/game_80017618.c): copies `blocks` blocks of 32 bytes from `src` to `dst`.
+/* Equivalence test of the FUNCTIONAL `Memory_copy_blocks32` (src/main/cd_loader.c): copies `blocks` blocks of 32 bytes from `src` to `dst`.
  * The expectation comes from the original asm, read instruction by instruction (Memory_copy_blocks32.s of the matching build's split):
  *
  *   - a block is eight word loads from a0 + 0x00..0x1C into eight registers, then eight word stores to a1 + 0x00..0x1C: the whole block

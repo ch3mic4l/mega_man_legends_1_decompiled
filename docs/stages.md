@@ -94,9 +94,9 @@ evaluated here; the user did not report on them this session.
 ## Verified by playthrough (2026-11)
 
 The game's **save-location label** is the 13-glyph row `D_8008CE94[stage]`
-(main RAM `0x8008CE94`; declaration in `src/main/game_80064060.c:998`).
+(main RAM `0x8008CE94`; declaration in `src/main/memcard_save.c:998`).
 `Save_image_build` saves `Game_stage[0]` at save-record offset `0x100`
-(`game_80064060.c:622`); `Card_load_slots` copies that row's 13 bytes to the
+(`memcard_save.c:622`); `Card_load_slots` copies that row's 13 bytes to the
 slot's text buffer `D_8008D168[i]` (`:1162`). The save-choice paths use the same
 lookup (`:1411`, `:1478`). **Area does not index this table.** These are save
 labels, not a complete dictionary of room names: stage 0 even uses the empty-slot

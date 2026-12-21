@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, pool geometry, table contents made up for the test and expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Stage_pickup_spray` (src/main/game_80043F34.c): the double spray of effect records around a position. The asm is Stage_pickup_spray.s of
+/* Equivalence test of the FUNCTIONAL `Stage_pickup_spray` (src/main/stage_fx.c): the double spray of effect records around a position. The asm is Stage_pickup_spray.s of
  * the matching build's split. With pos (a0, 8 bytes read unaligned) and arg1 (a1): count1 = arg1 & 0xFF, row1 = (arg1 >> 8) & 0xFF, count2 = (arg1 >> 16) & 0xFF, row2 = arg1 >> 24; a count
  * above 0x10 is 0x10 (sltiu 0x11). In words:
  *

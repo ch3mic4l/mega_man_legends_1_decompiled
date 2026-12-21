@@ -19,7 +19,7 @@ when they differ). No function reached byte identity; no FAKEMATCH or MATCHING p
 | `Cd_supervise` (336 B) | 18 lines (780), 340 / 336 B | 18 (780) | F1 around the first, the second and both `Cd_control_b_retry` calls, around the `D_80098AB8` copy, and combinations (780 each) | `Cd_result`'s address CSE'd into `s0` across the two calls; the target recomputes it (`docs/hard.md`: matches only under `-fno-expensive-optimizations`, a D1 question already closed). |
 | `func_80019210` (692 B) | - | not attempted | none: read only (no allowed-form comparison, no figure, no exclusion code) | not established here: this task measured nothing for it, so it claims no blocker (corrected by m7-castread1 after the mainfm2 review, finding 1) |
 | `func_8004441C` (1,296 B) | 105 lines (1,300), 1,308 / 1,296 B | skipped | none: `docs/hard/hard-m7-retry42m.md` (2026-11-19) already measured the F1 block around the kind-2 counter update (1,300 -> 5,535) and a farm permuter run | far from a match; no new device to try |
-| `Title_menu_tabs_draw` (was `func_8001456C`) | - | excluded `not-functional` | - | MATCHING on BASE since `32f162db7` (m7-retry34c, 2026-11-18); `src/main/game_80014394.c` has no `NON_MATCHING` or `INCLUDE_ASM` left |
+| `Title_menu_tabs_draw` (was `func_8001456C`) | - | excluded `not-functional` | - | MATCHING on BASE since `32f162db7` (m7-retry34c, 2026-11-18); `src/main/title_menu_draw.c` has no `NON_MATCHING` or `INCLUDE_ASM` left |
 
 ## Farm permuter
 

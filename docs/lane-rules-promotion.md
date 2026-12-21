@@ -208,14 +208,14 @@ Shifts, asm and compiler settings:
   `Stack_switch_high`/`Stack_restore_high` is withdrawn: TAIL-Q2b, user 2026-12-15). [M38] `PS1_BREAK(1, 0)` for
   `func_80011C90`'s `break 1,0`.
 - FM8-R R4, "hand-written assembly" tier (TAIL-Q2 (a) and TAIL-Q2b, user 2026-12-15; R4 of FM8-R, user 2026-11-30, restored):
-  the game_80017618 block (0x80017618-0x8001785C) is hand-written assembly. Its nine functions, Stack_switch_high,
+  the cd_loader block (0x80017618-0x8001785C) is hand-written assembly. Its nine functions, Stack_switch_high,
   Stack_restore_high, Memory_copy_blocks16, func_800176DC, Cd_flush_marked_image_pages, Memory_range_zero, Memory_range_clear,
   Memory_range_is_clear (its m7-hasm1 MATCH was refused by devicelint D4 and went back, so no MATCHING exception) and
   Memory_clear_mask_bits, form their own tier: the PS1 build keeps the original instructions (`INCLUDE_ASM` in the `#else`, as
   now), the PC C under `#ifdef NON_MATCHING` and the functests stay. Outside every promotion pool and trial (functriage,
   fnlcensus); `make progress` counts them on their own `handasm` line, not as FUNCTIONAL. The list is `tools/handasm.py`.
   TAILPLAN-Q2c (user 2026-12-17; m7-hasmtier2) adds main `Stack_switch_scratchpad` and `Stack_restore_scratchpad`
-  (game_800155A4, census F004/F005, class SP): they save and load `$sp` to and from a fixed address with no compiler frame, which no
+  (game_states, census F004/F005, class SP): they save and load `$sp` to and from a fixed address with no compiler frame, which no
   C compiler writes from a constant. Same tier and form, no attempt, no inline-asm macro: eleven functions in all.
 - [M8] [M13] [M19] [M36] [M37] [M38] Per-function or per-symbol compiler settings (gate D1: `-fno-schedule-insns`, no gcse,
   `absolute_externs`, `extern volatile`) only for the functions named there, measure first, kept only on an exact MATCH with `make
@@ -271,16 +271,16 @@ Shifts, asm and compiler settings:
 - FP8-Q1 (user FP8-Q1, 2026-12-02): `PS1_COPY_OVERLAP(dst, src)` (`include/ps1ops.h`, in its `ps1-split macros:` list) is the one
   registered overlap-safe copy: PS1 arm the plain struct assignment `*(dst) = *(src)` the original compiles, PC arm `memmove`
   (through `include/psyq/libc.h`, C4), objects of at most eight bytes. Admitted for the two 8-byte point copies of main
-  `func_80049C54` (`game_800485E4.c`), whose functest passes overlapping scratchpad addresses; that function stays FUNCTIONAL
+  `func_80049C54` (`collide_moji_hud.c`), whose functest passes overlapping scratchpad addresses; that function stays FUNCTIONAL
   unless it is byte-identical with no other device. [P5]'s `overlap` stays refused by hand and everywhere else.
 - MC-Q1 (user 2026-12-04): `PS1_COPY_OVERLAP` is admitted also for the 8-byte point copy to scratchpad 0xC0 of main `func_80048EA4`,
-  `Map_probe_ceiling`, `Map_wall_probe` and `Map_probe_trigger_part` (`game_800485E4.c`), whose functests pass the overlapping 0xBC.
+  `Map_probe_ceiling`, `Map_wall_probe` and `Map_probe_trigger_part` (`collide_moji_hud.c`), whose functests pass the overlapping 0xBC.
   A byte-identical body is FAKEMATCH(ps1-split, edited body), functest kept; otherwise it stays FUNCTIONAL. `tools/fakematch.py`
   (`SCOPED_SPLIT`) holds the macro to these four and `func_80049C54`.
   F069-Q1 (a) (user 2026-12-07 11:5x): the same copy of `Map_ground_height` too, landed as FAKEMATCH(ps1-split, F1, edited body)
   (F1: the fourth box store in a one-statement `do { } while (0)`; m7-f069fm1); `SCOPED_SPLIT` lists it with the five above.
 - F066-Q1 (a) (user 2026-12-05 20:4x): `PS1_COPY_OVERLAP` is admitted also for the two child-position copies of main
-  `Effect_scale_start` (`game_80047318.c`); `SCOPED_SPLIT` names it. Its matrix reset goes through `PS1_SET_BYTES_MATRIX(p, w0,
+  `Effect_scale_start` (`effect_scale_radial.c`); `SCOPED_SPLIT` names it. Its matrix reset goes through `PS1_SET_BYTES_MATRIX(p, w0,
   ..., w7)` (`include/ps1ops.h`, the same ruling: PS1 arm eight word stores at the byte pointer, PC arm the MATRIX members). The
   function stays FUNCTIONAL (m7-f066fm1): its other byte-offset casts are outside [P4] (F066FM-Q1).
 - MC-Q2 (user 2026-12-04): class `incompatible-call`, opened for ONE call: main `Map_trigger_lookup`'s box test, which the
@@ -300,7 +300,7 @@ Shifts, asm and compiler settings:
   words (the "incompatible-view" form at a call): PS1 arm the call with the first word's address as the MATRIX pointer, PC arm a
   MATRIX object filled from the eight words, the call on it and the eight words stored back (typed helpers beside the MATRIX
   layout, `include/psyq/libgte.h`). The caller proves the eight offsets (STATIC_ASSERTs). Admitted for main `Stage_fade_step`
-  (`game_80043F34.c`), with its three diagonal halfword stores through `PS1_SET_WORD_HALF`; `StgInitRec` keeps
+  (`stage_fx.c`), with its three diagonal halfword stores through `PS1_SET_WORD_HALF`; `StgInitRec` keeps
   its eight words (the retype was option (b), not chosen) and `StgFx_init_effect` is not changed. A hand `(MATRIX *)` cast of a
   word field or of a byte offset stays refused. The ruling covers these two access forms, not the handler's interface: the
   function is FUNCTIONAL (m7-fp7fixa1fix1, 2026-12-04; FAKEMATCH(ps1-split) in m7-fp7fixa1's range only). Its dispatcher calls it
@@ -331,7 +331,7 @@ Shifts, asm and compiler settings:
   D_800C1C30 reached as D_800C1C24[0].round (ruling FP7-Q1 2026-12-02) */` (`read as` when the function only reads it). The
   functest is kept. The class accepts no devicelint rule (D8 passes the admitted form, so a D8 finding in a marked function is
   another device) and never stands with an excluded form ([P5]). `tools/fakematch.py --check` holds each marker to (i)-(iv).
-  One exception to (iii), for the ruling's other function alone: main `Map_draw_tiles` (`game_800203A8.c`) reads the yaw
+  One exception to (iii), for the ruling's other function alone: main `Map_draw_tiles` (`world_draw.c`) reads the yaw
   `Camera_view_yaw` three times by its own symbol and once as `Camera_view_angles[1]`, because the original forms that address twice in one
   block and only two expressions for the one halfword give it (all four reads through the view grow the frame by 8 bytes). Its
   marker says so, `Camera_view_yaw read as Camera_view_angles[1] beside its own symbol`; on any other function the mix, or those words, is

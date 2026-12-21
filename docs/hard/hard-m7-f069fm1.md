@@ -1,6 +1,6 @@
 # m7-f069fm1: main `Map_ground_height` (F069) to FAKEMATCH(ps1-split, F1, edited body)
 
-F069-Q1 (a) (user 2026-12-07 11:5x) widened MC-Q1's `PS1_COPY_OVERLAP` scope to `Map_ground_height` (572 B, `src/main/game_800485E4.c`).
+F069-Q1 (a) (user 2026-12-07 11:5x) widened MC-Q1's `PS1_COPY_OVERLAP` scope to `Map_ground_height` (572 B, `src/main/collide_moji_hud.c`).
 BASE `e67b555cf9` (the mml1-1.0 merge), lane `lane4`. Every figure below is from an MJS job.
 
 ## Landed

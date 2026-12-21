@@ -160,7 +160,7 @@ toolchain_same() {   # TREE: the remote's ~/MML1 has the same compilers and tool
   [ "$a" = "$b" ] || { diff <(echo "$a") <(echo "$b") | head -8; return 1; }
 }
 valid_func() { [[ $1 =~ ^[A-Za-z_][A-Za-z0-9_]{0,63}$ ]]; }
-valid_item() { [[ $1 =~ ^(st[0-9a-f]{2}|shl_[0-9a-f]{2}|support)/(text(_[0-9A-F]{8})?)$ ]]; }
+valid_item() { [[ $1 =~ ^(st[0-9a-f]{2}|shl_[0-9a-f]{2}|support)/(text_[0-9A-F]{8}|[a-z][a-z0-9_]{0,63})$ ]]; }
 valid_id() { [[ $1 =~ ^[0-9]+-[0-9]+-s[0-9]+-[A-Za-z_][A-Za-z0-9_]{0,63}$ ]]; }
 pkgpy() { if [ -x "$1/.venv/bin/python" ]; then echo "$1/.venv/bin/python"; else echo python3; fi; }
 remote_push() {   # PKGDIR ID FUNC ITEM TREE: the checked files, and nothing else, to ~/farm/ID/ -- the tar stream is written by pkgcheck.py from the bytes it checked (or

@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `Load_screen_close_ring` (src/main/game_80017618.c): stage-load step 4, a ring of 32 quads round the screen centre that closes and opens.
+/* Equivalence test of the FUNCTIONAL `Load_screen_close_ring` (src/main/cd_loader.c): stage-load step 4, a ring of 32 quads round the screen centre that closes and opens.
  * Calls rcos, rsin and SetDrawMode (the PC build's libgte and HLE). The expectation comes from the original asm, read instruction by instruction (Load_screen_close_ring.s of the
  * matching build's split):
  *

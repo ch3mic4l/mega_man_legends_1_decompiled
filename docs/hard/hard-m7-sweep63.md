@@ -18,7 +18,7 @@ Six overlay functions MATCHING (no FUNCTIONAL, no test): `st0f:Stg_entry_setup`,
 | 5, 7 | none in 20,000 frames (stage 7: `SquareRoot0` abort when the walk leaves the stage) | | 21..25 | `st15:Stg_entry_setup` (356 B), `st16:Stg_entry_setup` (356 B), `st17:Stg_entry_setup` (360 B), `st18:Stg_entry_setup` (356 B), `st19:Stg_entry_setup` (436 B) |
 | 6 | abort: `VectorNormal`, sum of squares zero | | 26 | `main:func_80019AA4` (60 B; C on this branch) |
 | 8 | `main:func_8001FB54` (56 B; C on this branch) | | 27 | `main:Music_set_stage1B_sequence` (52 B; C on this branch) |
-| 9 | `st09:Stg_entry_setup` (604 B) | | 28 | **`main:func_8001DF10` (220 B, `game_8001DDE4.c`; mml-coder5's D1 file: recorded, not converted)** (was `st1c:Stg_entry_setup`) |
+| 9 | `st09:Stg_entry_setup` (604 B) | | 28 | **`main:func_8001DF10` (220 B, `scene_script.c`; mml-coder5's D1 file: recorded, not converted)** (was `st1c:Stg_entry_setup`) |
 | 10 | `main:func_8001997C` (40 B; not this lane's) | | 29 | `main:Music_set_stage1D_sequence` (C on this branch) |
 | 11 | `st0b:Stg_entry_setup` (396 B) | | 30 | **none in 80,000 frames** (was `st1e:Stg_entry_setup`) |
 | 12 | `main:func_800199A4` (C on this branch) | | 14 | `st0e:Stg_entry_setup` (408 B) |

@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and expected values derived by hand from the asm. */
-/* Equivalence test of `Actor_action_held_turn` (FAKEMATCH(D12) since m7-mainfake1; restored from m7-userpath27 r1, dropped at the MATCHING promotion of 2026-11-11; src/main/game_8003BE40.c,
+/* Equivalence test of `Actor_action_held_turn` (FAKEMATCH(D12) since m7-mainfake1; restored from m7-userpath27 r1, dropped at the MATCHING promotion of 2026-11-11; src/main/actor_actions.c,
  * 248 bytes): action 4's handler of an actor record. The asm is Actor_action_held_turn.s of the matching build's split;
  * a0 = rec; s2/s1 hold the turn step:
  *

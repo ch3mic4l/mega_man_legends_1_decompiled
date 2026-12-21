@@ -14,7 +14,7 @@ typedef struct {
     s8 f4FE;        /* 0x4FE, signed: indexes Projectile_homing_speed_table */
     s8 f4FF;        /* 0x4FF */
     u8 pad500[0x1E];
-    s8 f51E;        /* 0x51E, signed: byte 2 of weapon slot 5, the level the support screen's enhancement raises (src/ovl/support/text.c, step 8); indexes shl_05's eight-row D_80089C6C (velocity scale) */
+    s8 f51E;        /* 0x51E, signed: byte 2 of weapon slot 5, the level the support screen's enhancement raises (src/ovl/support/support_screen.c, step 8); indexes shl_05's eight-row D_80089C6C (velocity scale) */
     u8 pad51F[0x1D];
     s8 attachment_level;        /* 0x53C (record offset), signed: shl_09's attachment level (indexes Shl09_attachment_offsets / _scales / _radii) */
     u8 pad53D[0xB7];
@@ -246,7 +246,7 @@ extern u8 Player_work[];
 #define PL_BASE_FROM_F09(pl, f09_ptr) ((f09_ptr) - 9)
 #endif
 
-/* A per-frame step of the player's record (src/main/game_8002E3D0.c, asm): the stage objects' cut-scene handlers call it with the record, a speed-like value (0x50, 0x200) and two zeros. */
+/* A per-frame step of the player's record (src/main/actor_math.c, asm): the stage objects' cut-scene handlers call it with the record, a speed-like value (0x50, 0x200) and two zeros. */
 void Player_move_saved_position(PL_WORK *pl, s32 a1, s32 a2, s32 a3);
 
 #endif /* PLWORK_H */

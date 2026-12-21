@@ -111,9 +111,9 @@ NON_MATCHING body matches bytes; it is not a promotion.
 | st0b/scene_and_near_actors | func_80104364 | MATCH; 160 / 160 | Untried: same D7 pointer across two calls. No sub-record field use to apply the typed-pointer exception. |
 | st0b/scene_and_near_actors | func_80105DF4 | 23 / 810; 752 / 748 | Miss: new forms above. |
 | st0b/scene_and_near_actors | func_801071D0 | 11 / 271; 196 / 200 | Untried: 0x30 vs 0x20 frame and outgoing +0x10 store. Keep the real three-argument Stg_rowtab_create ABI; stageasm23/44/48/55 supersede the old extra-argument theory. |
-| main/game_8001DDE4 | func_8001E4C4 | 6 / 38; 140 / 140 | Miss: new forms above. |
-| main/game_8001DDE4 | func_8001E550 | 63 / 2503; 364 / 368 | Untried: original fourth vector word is uninitialized and consumed by the callee. Never-assigned-local UB remains refused; retain the defined zero in the FUNCTIONAL body. |
-| main/game_8001DDE4 | func_8001E968 | 26 / 143; 384 / 384 | Miss: new forms above. |
+| main/scene_script | func_8001E4C4 | 6 / 38; 140 / 140 | Miss: new forms above. |
+| main/scene_script | func_8001E550 | 63 / 2503; 364 / 368 | Untried: original fourth vector word is uninitialized and consumed by the callee. Never-assigned-local UB remains refused; retain the defined zero in the FUNCTIONAL body. |
+| main/scene_script | func_8001E968 | 26 / 143; 384 / 384 | Miss: new forms above. |
 | st06/leashed_scene_actors | func_80114988 | MATCH; 352 / 352 | Untried: private +0x18..0x27 gap. solsw5's original-sibling audit does not prove one sibling covers all 16 bytes. Do not combine siblings or count a C-only fourth word. |
 | st06/leashed_scene_actors | func_80115F34 | 11 / 634; 108 / 116 | Untried: only the earlier single-use sub-record address supplies the saved register. No second honest field access; direct address remains FUNCTIONAL. |
 | st05/text | func_80101420 | MATCH; 712 / 712 | Untried: interior player pointer plus PS1 stack residue. The typed-pass exception does not remove the residue or justify an interior record pointer; retain the existing fixture/body. |
@@ -121,7 +121,7 @@ NON_MATCHING body matches bytes; it is not a promotion.
 | st0b/scene_and_near_actors | func_801058E4 | 27 / 630; 1252 / 1252 | Miss: new forms above. |
 | st09/kind_actors | func_801088B0 | 6 / 130; 476 / 476 | Untried: scalar extern for real D_80098844 array is explicitly refused; prior stagerule1 exhausted independent zero-store orders. |
 | st09/kind_actors | func_80109C94 | MATCH; 576 / 576 | Untried: &origin held from the prologue for one later call remains D7. Retain the asm's required rodata definition as well. |
-| main/game_80014394 | Title_menu_tabs_draw | 25 / 1115; 1360 / 1364 | Untried: maintwelfth1 and prior solsw4/22 already cover CLUT branch sense, signed arithmetic and independent packet stores; no new allowed form selected. |
+| main/title_menu_draw | Title_menu_tabs_draw | 25 / 1115; 1360 / 1364 | Untried: maintwelfth1 and prior solsw4/22 already cover CLUT branch sense, signed arithmetic and independent packet stores; no new allowed form selected. |
 
 ## Families and scope
 

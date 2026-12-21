@@ -1,5 +1,5 @@
 /* DATA-OK: test file, not game data (record offsets and synthetic values only). */
-/* Equivalence test of the FUNCTIONAL `Stg_scaling_object_init` of the st00 overlay (src/ovl/st00/text_80111718.c; the C symbol of the PC build is st00__Stg_scaling_object_init): the init of the
+/* Equivalence test of the FUNCTIONAL `Stg_scaling_object_init` of the st00 overlay (src/ovl/st00/ruin_objects.c; the C symbol of the PC build is st00__Stg_scaling_object_init): the init of the
  * scaling object. The expectation comes from the original asm (Stg_scaling_object_init.s of the matching build's split), read instruction by instruction and written as `model()` over an image of ps1ram,
  * independent of the C:
  *   byte +0 |= 6; Table_lookup_entry_stage(rec, rec + 3) (the entry lookup, run for real: the entry table at 0x8016C000 holds the one entry class 0x10, byte 1 = 5, byte 2 = the key, which

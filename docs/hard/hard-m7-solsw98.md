@@ -12,7 +12,7 @@ Untried means no fresh source form after scoring and history screening.
 
 `make expected` supplied the expected objects. The complete survey used
 `tools/diff.py FUNC --nonmatching`, at the source's configured settings:
-main -G32/-O2, except `game_8005ECE0.c` at its existing -G0/-O2 cut.
+main -G32/-O2, except `start_menu.c` at its existing -G0/-O2 cut.
 `game.c` retains its configured absolute extern for Boot_task_state. No setting
 was measured or changed outside that configuration.
 
@@ -259,7 +259,7 @@ loop-constant rulings apply; no unused frame pad.
 Unchanged FUNCTIONAL; approximately 10 focused minutes. Fourteen: real two-field arm subrecord at
 three natural scopes; bounded u16 amplitude and unsigned wave height; live step/amplitude scope;
 actual 32-byte allocated line packet; high-term-first packed coordinate; signed wave temporary;
-selected combinations. Allocation size is independently present in game_8002D004.c. Best score
+selected combinations. Allocation size is independently present in model_tables.c. Best score
 48/1330, 924/928 B; fewest lines 40/1910, 932/928 B; exact-size trial 47/1840, 928/928 B.
 Multi-field records, bounded local widths and ordinary expressions apply. Primitive argument
 registers, Y arithmetic and early-exit address setup still differ. No parameter narrowing or early

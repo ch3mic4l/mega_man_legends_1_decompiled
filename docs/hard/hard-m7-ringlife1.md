@@ -2,11 +2,11 @@
 
 Task m7-ringlife1 r1 (lane decomp, 2026-12-16/17). Lever 3 of m7-tailcensus1 (`docs/hard/tail-census.md` on lane7, "### 3. Borrow
 the packet-linking lifetime from the expanding ring"; rows F017 and F018). Both functions are FUNCTIONAL with a functest
-(`src/main/game_80017618.c`). Read first, not repeated: `hard-m7-clsring1.md` (the committed close-ring form, the
+(`src/main/cd_loader.c`). Read first, not repeated: `hard-m7-clsring1.md` (the committed close-ring form, the
 `PS1_RAM_REF(FadeCtl, Fade_ctl).b4` counter spelling that keeps PC bounds clean, and the inlined second `db` load, which cuts lines
 but adds 16-28 bytes), `hard-m7-fnlmain10.md` (spin-step's phase in `a2`, 0x38 frame against 0x40). No asm, no bytes.
 
-Figures are `tools/diff.py FUNC --nonmatching --unit main/game_80017618 --by-name` in MJS, run by a trial harness that applies each
+Figures are `tools/diff.py FUNC --nonmatching --unit main/cd_loader --by-name` in MJS, run by a trial harness that applies each
 form to the unit inside the job only (differing lines where printed, score; size equals the target unless stated). Project compiler
 and flags (gate D1), no settings changed.
 

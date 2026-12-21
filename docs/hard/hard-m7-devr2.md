@@ -94,7 +94,7 @@ or completed semantic reviews. Counts: lane4 20, lane3 20, swfix 21, lane6 23;
 
 | Tree(s) | File:line | Function |
 | --- | --- | --- |
-| lane4, lane3, swfix, lane6 | `src/ovl/st03/text_8010EC54.c:953` | `func_8011006C` |
+| lane4, lane3, swfix, lane6 | `src/ovl/st03/walkers.c:953` | `func_8011006C` |
 | lane4, lane3, swfix, lane6 | `src/ovl/st06/charge_and_path_actors.c:398` | `func_80110AF0` |
 | lane4, lane3, swfix, lane6 | `src/ovl/st06/charge_and_path_actors.c:437` | `func_80110BA4` |
 | lane4, lane3, swfix, lane6 | `src/ovl/st06/path_movers_and_talkers.c:359` | `func_80111DF0` |
@@ -138,8 +138,8 @@ conservatively bounded by the tool, not claimed as exact runtime path counts.
 | lane3 | `src/ovl/st0e/switches_and_objects.c:1242` | `func_8010B6D0` | `Sce_flag_test`, `func_8001A050`, `func_8001DA8C`; up to three in an arm |
 | lane3 | `src/ovl/st14/stage_objects.c:1349` | `func_80103810` | Same three calls as the st0e sibling |
 | swfix | `src/ovl/st09/ground_objects.c:2504` | `func_8010E94C` | `func_800302E4`, `func_8010F8E8`; also a goto/label prevents proving a one-call bound |
-| lane6 | `src/ovl/st03/text_8010A5D0.c:376` | `func_8010AA28` | `Sce_flag_test`, `func_8001DCD0`; switch conservatively counted |
-| lane6 | `src/ovl/st03/text_8010A5D0.c:436` | `func_8010AB8C` | `Sce_flag_test`, `func_8001DCD0`; switch conservatively counted |
+| lane6 | `src/ovl/st03/forest_script_dialog.c:376` | `func_8010AA28` | `Sce_flag_test`, `func_8001DCD0`; switch conservatively counted |
+| lane6 | `src/ovl/st03/forest_script_dialog.c:436` | `func_8010AB8C` | `Sce_flag_test`, `func_8001DCD0`; switch conservatively counted |
 | lane6 | `src/ovl/st1a/ground_actors.c:1364` | `func_8010EB74` | `func_800302E4`, `func_8010FB10` |
 
 Two further sites named in the r2 brief also retain multi-call R2 annotations,
@@ -204,7 +204,7 @@ Retain `typedef struct StgArea308 { ... } StgArea308;` and exactly one
 
 | File under `src/ovl/` | Function |
 | --- | --- |
-| `st00/text_80106B10.c` | `func_80107060` |
+| `st00/interactive_objects.c` | `func_80107060` |
 | `st0e/ruins_actors.c` | `func_801019DC` |
 | `st14/interactive_and_patrol_actors.c` | `func_801087E0` |
 | `st1a/ground_actors.c` | `func_8010D124` |

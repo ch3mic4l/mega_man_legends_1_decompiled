@@ -40,7 +40,7 @@ the score equals `compare_bytes(t, x, relocs)`'s count. When the lengths differ,
 after the first inserted or dropped instruction tends to count, so such a score saturates near
 the target's word count and a gain of a few words there is noise (tailtool1 review, finding 1).
 
-Only `game_80017618.c` had shared strict minima. Pd/8u and Pd/8s both reduced
+Only `cd_loader.c` had shared strict minima. Pd/8u and Pd/8s both reduced
 `Cd_read_buffer_start` from 56 to 55 and `Cd_state_read_chunks` from 804 to 798.
 The former has several ties. In that same file `Load_screen_close_ring` prefers
 Da/0u (233 to 158, exact length). The evidence for a single file override is weak.
@@ -53,57 +53,57 @@ A positive gain flags a strict improvement. For tied alternatives prefer fewer c
 |---|---|---|---:|---|---:|---|---:|---:|---:|
 | logo | `src/logo/main_80011A64.c` | `Logo_fade_setup` | 480 | Pa/0u | 107 | Pa/0s | 107 | +0 | 496 / 496 |
 | main | `src/main/game.c` | `Boot_start_title_task` | 64 | Pa/32u | 12 | Pa/0u | 0 | +12 | 52 / 64 |
-| main | `src/main/game_800155A4.c` | `Screen_curtain_draw` | 324 | Pa/0u | 82 | Ca/0u | 79 | +3 | 328 / 320 |
-| main | `src/main/game_800155A4.c` | `Stack_restore_scratchpad` | 24 | Pa/0u | 6 | Pa/8u | 6 | +0 | 8 / 8 |
-| main | `src/main/game_800155A4.c` | `Stack_switch_scratchpad` | 32 | Pa/0u | 8 | Pa/8u | 8 | +0 | 8 / 8 |
-| main | `src/main/game_80017618.c` | `Cd_flush_marked_image_pages` | 152 | Pa/0u | 38 | Pa/0s | 38 | +0 | 120 / 120 |
-| main | `src/main/game_80017618.c` | `Cd_read_buffer_start` | 228 | Pa/0u | 56 | Ea/0u | 55 | +1 | 232 / 220 |
-| main | `src/main/game_80017618.c` | `Cd_state_read_chunks` | 3236 | Pa/0u | 804 | Pd/8u | 798 | +6 | 3232 / 2992 |
-| main | `src/main/game_80017618.c` | `Cd_state_read_range` | 688 | Pa/0u | 71 | Pa/0s | 71 | +0 | 680 / 680 |
-| main | `src/main/game_80017618.c` | `Cd_supervise` | 336 | Pa/0u | 44 | Pa/0s | 44 | +0 | 340 / 340 |
-| main | `src/main/game_80017618.c` | `Load_screen_close_ring` | 1624 | Pa/0u | 233 | Da/0u | 158 | +75 | 1620 / 1624 |
-| main | `src/main/game_80017618.c` | `Load_screen_spin_step` | 796 | Pa/0u | 168 | Da/0u | 168 | +0 | 812 / 808 |
-| main | `src/main/game_80017618.c` | `Memory_clear_mask_bits` | 52 | Pa/0u | 7 | Pa/8u | 7 | +0 | 52 / 52 |
-| main | `src/main/game_80017618.c` | `Memory_copy_blocks16` | 56 | Pa/0u | 20 | Pa/8u | 20 | +0 | 80 / 80 |
-| main | `src/main/game_80017618.c` | `Memory_range_clear` | 24 | Pa/0u | 7 | Pa/8u | 7 | +0 | 28 / 28 |
-| main | `src/main/game_80017618.c` | `Memory_range_is_clear` | 40 | Pa/0u | 3 | Pa/8u | 3 | +0 | 40 / 40 |
-| main | `src/main/game_80017618.c` | `Memory_range_zero` | 20 | Pa/0u | 5 | Pa/8u | 5 | +0 | 24 / 24 |
-| main | `src/main/game_80017618.c` | `Sound_init` | 436 | Pa/0u | 30 | Pa/0s | 30 | +0 | 436 / 436 |
-| main | `src/main/game_80017618.c` | `Sound_mixer_step` | 1024 | Pa/0u | 27 | Pa/0s | 27 | +0 | 1028 / 1028 |
-| main | `src/main/game_80017618.c` | `Sound_stop_used_slots` | 168 | Pa/0u | 42 | Pa/8u | 42 | +0 | 152 / 152 |
-| main | `src/main/game_80017618.c` | `Stack_restore_high` | 24 | Pa/0u | 6 | Pa/8u | 6 | +0 | 8 / 8 |
-| main | `src/main/game_80017618.c` | `Stack_switch_high` | 80 | Pa/0u | 20 | Pa/8u | 20 | +0 | 8 / 8 |
-| main | `src/main/game_80017618.c` | `func_800176DC` | 88 | Pa/0u | 29 | Pa/8u | 29 | +0 | 116 / 116 |
-| main | `src/main/game_800203A8.c` | `Backdrop_draw_layers` | 1320 | Pa/32u | 293 | Da/32u | 260 | +33 | 1316 / 1320 |
-| main | `src/main/game_800203A8.c` | `Map_walk_models_mode01` | 416 | Pa/32u | 5 | Pa/8u | 5 | +0 | 416 / 416 |
-| main | `src/main/game_800203A8.c` | `Map_walk_models_mode23` | 416 | Pa/32u | 5 | Pa/8u | 5 | +0 | 416 / 416 |
-| main | `src/main/game_8002D004.c` | `Effect_draw_queued_sprites` | 1172 | Pa/32u | 260 | Pa/8u | 260 | +0 | 1180 / 1180 |
-| main | `src/main/game_8002E3D0.c` | `Model_block_draw` | 984 | Pa/32u | 240 | Da/32u | 234 | +6 | 992 / 984 |
-| main | `src/main/game_80031618.c` | `Pool_flush_pending_frees` | 328 | Pa/0u | 46 | Pa/0s | 46 | +0 | 328 / 328 |
-| main | `src/main/game_8003450C.c` | `Nearobj_collide_pairs` | 416 | Pa/32u | 76 | Pa/8u | 76 | +0 | 416 / 416 |
-| main | `src/main/game_8003450C.c` | `Nearobj_pair_collide` | 2060 | Pa/32u | 557 | Pa/8u | 557 | +0 | 2360 / 2360 |
-| main | `src/main/game_8003450C.c` | `Nearobj_pick_screen_centre` | 1444 | Pa/32u | 355 | Da/32u | 327 | +28 | 1420 / 1416 |
-| main | `src/main/game_800358F0.c` | `Actor_test_pool_room` | 244 | Pa/32u | 39 | Pa/8u | 39 | +0 | 240 / 240 |
-| main | `src/main/game_80037534.c` | `Camera_build_orbit_matrix` | 880 | Pa/32u | 51 | Pa/8u | 51 | +0 | 880 / 880 |
-| main | `src/main/game_80037534.c` | `Stage_idx_apply_choices` | 1068 | Pa/32u | 245 | Pa/8u | 245 | +0 | 1088 / 1088 |
-| main | `src/main/game_80043F34.c` | `Stage_effect_pickup_test` | 296 | Pa/32u | 0 | Pa/8u | 0 | +0 | 296 / 296 |
-| main | `src/main/game_80043F34.c` | `Stage_fade_step` | 1296 | Pa/32u | 324 | Pa/8u | 324 | +0 | 1296 / 1296 |
-| main | `src/main/game_80043F34.c` | `StgFx_step_effect` | 592 | Pa/32u | 126 | Ea/32u | 112 | +14 | 576 / 568 |
-| main | `src/main/game_80047318.c` | `Effect_scale_start` | 848 | Pa/32u | 212 | Pa/8u | 212 | +0 | 848 / 848 |
-| main | `src/main/game_800485E4.c` | `Hud_draw_weapon_gauge` | 520 | Pa/32u | 96 | Pa/8u | 96 | +0 | 516 / 516 |
-| main | `src/main/game_800485E4.c` | `Map_part_collide` | 9532 | Pa/32u | 2348 | Pa/8u | 2348 | +0 | 9064 / 9064 |
-| main | `src/main/game_800485E4.c` | `Moji_cmd_B8_answer_list_build` | 928 | Pa/32u | 118 | Pa/8u | 118 | +0 | 920 / 920 |
-| main | `src/main/game_800485E4.c` | `Moji_cmd_CE_name_entry` | 1316 | Pa/32u | 0 | Pa/8u | 0 | +0 | 1316 / 1316 |
-| main | `src/main/game_800485E4.c` | `Moji_cmd_call_selected` | 112 | Pa/32u | 23 | Pa/8u | 23 | +0 | 120 / 120 |
-| main | `src/main/game_8005ECE0.c` | `Start_pair_digits_draw` | 236 | Pa/0u | 61 | Ca/0u | 60 | +1 | 248 / 248 |
-| main | `src/main/game_8005ECE0.c` | `Start_strip_digits_draw` | 240 | Pa/0u | 62 | Pa/8u | 62 | +0 | 252 / 252 |
-| main | `src/main/game_80063BA8.c` | `Player_step_request` | 704 | Pa/32u | 0 | Pa/16u | 0 | +0 | 704 / 704 |
-| main | `src/main/game_80064060.c` | `Score_records_init` | 396 | Pa/32u | 97 | Da/32u | 96 | +1 | 372 / 376 |
-| shl_05 | `src/ovl/shl_05/text.c` | `Shl05_initialize_shot` | 616 | Pa/0u | 0 | Pa/0s | 0 | +0 | 616 / 616 |
-| shl_09 | `src/ovl/shl_09/text.c` | `Shl09_update_attachment_matrix` | 732 | Pa/0u | 0 | Pa/0s | 0 | +0 | 732 / 732 |
+| main | `src/main/game_states.c` | `Screen_curtain_draw` | 324 | Pa/0u | 82 | Ca/0u | 79 | +3 | 328 / 320 |
+| main | `src/main/game_states.c` | `Stack_restore_scratchpad` | 24 | Pa/0u | 6 | Pa/8u | 6 | +0 | 8 / 8 |
+| main | `src/main/game_states.c` | `Stack_switch_scratchpad` | 32 | Pa/0u | 8 | Pa/8u | 8 | +0 | 8 / 8 |
+| main | `src/main/cd_loader.c` | `Cd_flush_marked_image_pages` | 152 | Pa/0u | 38 | Pa/0s | 38 | +0 | 120 / 120 |
+| main | `src/main/cd_loader.c` | `Cd_read_buffer_start` | 228 | Pa/0u | 56 | Ea/0u | 55 | +1 | 232 / 220 |
+| main | `src/main/cd_loader.c` | `Cd_state_read_chunks` | 3236 | Pa/0u | 804 | Pd/8u | 798 | +6 | 3232 / 2992 |
+| main | `src/main/cd_loader.c` | `Cd_state_read_range` | 688 | Pa/0u | 71 | Pa/0s | 71 | +0 | 680 / 680 |
+| main | `src/main/cd_loader.c` | `Cd_supervise` | 336 | Pa/0u | 44 | Pa/0s | 44 | +0 | 340 / 340 |
+| main | `src/main/cd_loader.c` | `Load_screen_close_ring` | 1624 | Pa/0u | 233 | Da/0u | 158 | +75 | 1620 / 1624 |
+| main | `src/main/cd_loader.c` | `Load_screen_spin_step` | 796 | Pa/0u | 168 | Da/0u | 168 | +0 | 812 / 808 |
+| main | `src/main/cd_loader.c` | `Memory_clear_mask_bits` | 52 | Pa/0u | 7 | Pa/8u | 7 | +0 | 52 / 52 |
+| main | `src/main/cd_loader.c` | `Memory_copy_blocks16` | 56 | Pa/0u | 20 | Pa/8u | 20 | +0 | 80 / 80 |
+| main | `src/main/cd_loader.c` | `Memory_range_clear` | 24 | Pa/0u | 7 | Pa/8u | 7 | +0 | 28 / 28 |
+| main | `src/main/cd_loader.c` | `Memory_range_is_clear` | 40 | Pa/0u | 3 | Pa/8u | 3 | +0 | 40 / 40 |
+| main | `src/main/cd_loader.c` | `Memory_range_zero` | 20 | Pa/0u | 5 | Pa/8u | 5 | +0 | 24 / 24 |
+| main | `src/main/cd_loader.c` | `Sound_init` | 436 | Pa/0u | 30 | Pa/0s | 30 | +0 | 436 / 436 |
+| main | `src/main/cd_loader.c` | `Sound_mixer_step` | 1024 | Pa/0u | 27 | Pa/0s | 27 | +0 | 1028 / 1028 |
+| main | `src/main/cd_loader.c` | `Sound_stop_used_slots` | 168 | Pa/0u | 42 | Pa/8u | 42 | +0 | 152 / 152 |
+| main | `src/main/cd_loader.c` | `Stack_restore_high` | 24 | Pa/0u | 6 | Pa/8u | 6 | +0 | 8 / 8 |
+| main | `src/main/cd_loader.c` | `Stack_switch_high` | 80 | Pa/0u | 20 | Pa/8u | 20 | +0 | 8 / 8 |
+| main | `src/main/cd_loader.c` | `func_800176DC` | 88 | Pa/0u | 29 | Pa/8u | 29 | +0 | 116 / 116 |
+| main | `src/main/world_draw.c` | `Backdrop_draw_layers` | 1320 | Pa/32u | 293 | Da/32u | 260 | +33 | 1316 / 1320 |
+| main | `src/main/world_draw.c` | `Map_walk_models_mode01` | 416 | Pa/32u | 5 | Pa/8u | 5 | +0 | 416 / 416 |
+| main | `src/main/world_draw.c` | `Map_walk_models_mode23` | 416 | Pa/32u | 5 | Pa/8u | 5 | +0 | 416 / 416 |
+| main | `src/main/model_tables.c` | `Effect_draw_queued_sprites` | 1172 | Pa/32u | 260 | Pa/8u | 260 | +0 | 1180 / 1180 |
+| main | `src/main/actor_math.c` | `Model_block_draw` | 984 | Pa/32u | 240 | Da/32u | 234 | +6 | 992 / 984 |
+| main | `src/main/pool_bearing.c` | `Pool_flush_pending_frees` | 328 | Pa/0u | 46 | Pa/0s | 46 | +0 | 328 / 328 |
+| main | `src/main/nearobj_collide.c` | `Nearobj_collide_pairs` | 416 | Pa/32u | 76 | Pa/8u | 76 | +0 | 416 / 416 |
+| main | `src/main/nearobj_collide.c` | `Nearobj_pair_collide` | 2060 | Pa/32u | 557 | Pa/8u | 557 | +0 | 2360 / 2360 |
+| main | `src/main/nearobj_collide.c` | `Nearobj_pick_screen_centre` | 1444 | Pa/32u | 355 | Da/32u | 327 | +28 | 1420 / 1416 |
+| main | `src/main/fog_chase.c` | `Actor_test_pool_room` | 244 | Pa/32u | 39 | Pa/8u | 39 | +0 | 240 / 240 |
+| main | `src/main/camera.c` | `Camera_build_orbit_matrix` | 880 | Pa/32u | 51 | Pa/8u | 51 | +0 | 880 / 880 |
+| main | `src/main/camera.c` | `Stage_idx_apply_choices` | 1068 | Pa/32u | 245 | Pa/8u | 245 | +0 | 1088 / 1088 |
+| main | `src/main/stage_fx.c` | `Stage_effect_pickup_test` | 296 | Pa/32u | 0 | Pa/8u | 0 | +0 | 296 / 296 |
+| main | `src/main/stage_fx.c` | `Stage_fade_step` | 1296 | Pa/32u | 324 | Pa/8u | 324 | +0 | 1296 / 1296 |
+| main | `src/main/stage_fx.c` | `StgFx_step_effect` | 592 | Pa/32u | 126 | Ea/32u | 112 | +14 | 576 / 568 |
+| main | `src/main/effect_scale_radial.c` | `Effect_scale_start` | 848 | Pa/32u | 212 | Pa/8u | 212 | +0 | 848 / 848 |
+| main | `src/main/collide_moji_hud.c` | `Hud_draw_weapon_gauge` | 520 | Pa/32u | 96 | Pa/8u | 96 | +0 | 516 / 516 |
+| main | `src/main/collide_moji_hud.c` | `Map_part_collide` | 9532 | Pa/32u | 2348 | Pa/8u | 2348 | +0 | 9064 / 9064 |
+| main | `src/main/collide_moji_hud.c` | `Moji_cmd_B8_answer_list_build` | 928 | Pa/32u | 118 | Pa/8u | 118 | +0 | 920 / 920 |
+| main | `src/main/collide_moji_hud.c` | `Moji_cmd_CE_name_entry` | 1316 | Pa/32u | 0 | Pa/8u | 0 | +0 | 1316 / 1316 |
+| main | `src/main/collide_moji_hud.c` | `Moji_cmd_call_selected` | 112 | Pa/32u | 23 | Pa/8u | 23 | +0 | 120 / 120 |
+| main | `src/main/start_menu.c` | `Start_pair_digits_draw` | 236 | Pa/0u | 61 | Ca/0u | 60 | +1 | 248 / 248 |
+| main | `src/main/start_menu.c` | `Start_strip_digits_draw` | 240 | Pa/0u | 62 | Pa/8u | 62 | +0 | 252 / 252 |
+| main | `src/main/request_screen_fx.c` | `Player_step_request` | 704 | Pa/32u | 0 | Pa/16u | 0 | +0 | 704 / 704 |
+| main | `src/main/memcard_save.c` | `Score_records_init` | 396 | Pa/32u | 97 | Da/32u | 96 | +1 | 372 / 376 |
+| shl_05 | `src/ovl/shl_05/landing_shot.c` | `Shl05_initialize_shot` | 616 | Pa/0u | 0 | Pa/0s | 0 | +0 | 616 / 616 |
+| shl_09 | `src/ovl/shl_09/attached_effect.c` | `Shl09_update_attachment_matrix` | 732 | Pa/0u | 0 | Pa/0s | 0 | +0 | 732 / 732 |
 | st00 | `src/ovl/st00/text.c` | `Stg_entry_setup` | 524 | Pa/0u | 130 | Pa/0s | 130 | +0 | 524 / 524 |
-| st00 | `src/ovl/st00/text_80111718.c` | `Stg_breakable_tip_over` | 432 | Pa/0u | 0 | Pa/0s | 0 | +0 | 432 / 432 |
-| st00 | `src/ovl/st00/text_80111718.c` | `Stg_scaling_object_init` | 224 | Pa/0u | 4 | Pa/0s | 4 | +0 | 224 / 224 |
+| st00 | `src/ovl/st00/ruin_objects.c` | `Stg_breakable_tip_over` | 432 | Pa/0u | 0 | Pa/0s | 0 | +0 | 432 / 432 |
+| st00 | `src/ovl/st00/ruin_objects.c` | `Stg_scaling_object_init` | 224 | Pa/0u | 4 | Pa/0s | 4 | +0 | 224 / 224 |
 | st02 | `src/ovl/st02/text.c` | `Stg_scene_phase_step` | 360 | Pa/0u | 12 | Pa/0s | 12 | +0 | 360 / 360 |
 | st02 | `src/ovl/st02/text.c` | `Stg_scene_step_start` | 792 | Pa/0u | 197 | Pa/0s | 197 | +0 | 804 / 804 |
 | st03 | `src/ovl/st03/text.c` | `St03_step_area_2_scene_select` | 724 | Pa/0u | 102 | Pa/0s | 102 | +0 | 728 / 728 |
@@ -148,7 +148,7 @@ A positive gain flags a strict improvement. For tied alternatives prefer fewer c
 | st1d | `src/ovl/st1d/gunner_and_patrol.c` | `Stg_init_object_with_children` | 404 | Pa/0u | 0 | Pa/0s | 0 | +0 | 404 / 404 |
 | st1d | `src/ovl/st1d/key_door.c` | `Stg_spawn_pass_nodes` | 1248 | Pa/0u | 113 | Pa/0s | 113 | +0 | 1252 / 1252 |
 | st1e | `src/ovl/st1e/sprite_scroll_textures.c` | `Stg_scroll_sprite_list` | 512 | Pa/0u | 130 | Ca/0u | 125 | +5 | 524 / 512 |
-| support | `src/ovl/support/text.c` | `Support_draw_weapon_list` | 2920 | Pa/0u | 720 | Pa/0s | 720 | +0 | 2868 / 2868 |
+| support | `src/ovl/support/support_screen.c` | `Support_draw_weapon_list` | 2920 | Pa/0u | 720 | Pa/0s | 720 | +0 | 2868 / 2868 |
 
 ## All cells
 
@@ -158,57 +158,57 @@ Each row follows grid order. NxK means K successive scores of N. E marks a compi
 |---|---|---|
 | logo/main_80011A64 | `Logo_fade_setup` | 107x2 111x2 107x4 121x8 107x2 111x2 107x4 120x8 |
 | main/game | `Boot_start_title_task` | 10x4 0x2 12x8 10x4 0x2 12x8 10x4 0x2 12x8 10x4 0x2 12x8 14x4 15x2 13x8 14x4 15x2 13x8 14x4 15x2 13x8 14x4 15x2 13x8 10x4 0x2 12x8 10x4 0x2 12x8 10x4 0x2 12x8 10x4 0x2 12x8 14x4 15x2 14x12 15x2 14x12 15x2 14x12 15x2 14x8 |
-| main/game_800155A4 | `Screen_curtain_draw` | 80x4 82x2 80x12 82x2 80x12 82x2 80x12 82x2 80x12 79x2 80x12 79x2 80x12 79x2 80x12 79x2 80x12 82x2 80x12 82x2 80x12 82x2 80x12 82x2 80x12 79x2 80x12 79x2 80x12 79x2 80x12 79x2 80x8 |
-| main/game_800155A4 | `Stack_restore_scratchpad` | 6x224 |
-| main/game_800155A4 | `Stack_switch_scratchpad` | 8x224 |
-| main/game_80017618 | `Cd_flush_marked_image_pages` | 38x224 |
-| main/game_80017618 | `Cd_read_buffer_start` | 55x4 56x2 55x8 56x14 55x4 56x2 55x12 56x2 55x8 56x56 55x4 56x2 55x8 56x14 55x4 56x2 55x12 56x2 55x8 56x4 55x2 56x12 55x2 56x12 55x2 56x12 55x2 56x8 |
-| main/game_80017618 | `Cd_state_read_chunks` | 800x4 804x10 800x4 804x10 800x4 804x10 798x2 800x2 804x2 805x6 801x2 805x2 801x2 805x2 807x6 805x4 801x2 805x2 807x6 805x4 801x2 805x2 807x6 805x2 804x2 801x2 805x2 807x8 801x2 799x2 803x8 805x2 801x2 799x2 803x8 805x2 801x2 799x2 803x8 805x2 801x2 799x2 803x2 804x6 803x2 805x2 801x2 805x2 807x6 805x4 801x2 805x2 807x6 805x4 801x2 805x2 807x6 805x2 804x2 801x2 805x2 807x8 |
-| main/game_80017618 | `Cd_state_read_range` | 168x2 166x2 71x2 168x10 166x2 81x2 168x10 166x2 71x2 168x10 166x2 71x2 168x10 166x2 162x2 168x12 162x2 168x10 166x2 162x2 168x10 166x2 162x2 168x8 169x2 167x2 74x2 169x10 167x2 84x2 169x10 167x2 74x2 169x10 167x2 74x2 169x10 166x2 162x2 169x10 168x2 162x2 169x10 166x2 162x2 169x10 166x2 162x2 169x8 |
-| main/game_80017618 | `Cd_supervise` | 81x2 82x2 44x2 80x8 81x2 82x2 44x2 80x8 81x2 82x2 44x2 80x8 81x2 82x2 44x2 82x10 80x2 71x2 82x10 80x2 71x2 82x10 80x2 71x2 82x10 80x2 71x2 82x8 81x2 82x2 44x2 80x8 81x2 82x2 44x2 80x8 81x2 82x2 44x2 80x8 81x2 82x2 44x2 82x8 81x2 80x2 69x2 82x8 81x2 80x2 69x2 82x8 81x2 80x2 69x2 82x8 81x2 80x2 69x2 83x8 |
-| main/game_80017618 | `Load_screen_close_ring` | 402x4 233x2 402x12 239x2 402x12 233x2 402x12 233x2 402x8 401x6 399x8 401x6 399x8 401x6 399x8 401x6 399x8 402x4 158x2 402x12 166x2 402x12 158x2 402x12 158x2 402x8 401x6 399x8 401x6 399x8 401x6 399x8 401x6 399x8 |
-| main/game_80017618 | `Load_screen_spin_step` | 182x4 168x2 182x8 183x4 168x2 183x8 182x4 168x2 182x12 168x2 182x8 177x4 197x2 178x8 179x4 197x2 179x8 177x4 197x2 178x8 177x4 197x2 178x8 187x4 168x2 187x12 168x2 187x12 168x2 187x12 168x2 187x8 175x4 197x2 176x8 177x4 198x2 178x8 175x4 197x2 176x8 175x4 197x2 176x8 |
-| main/game_80017618 | `Memory_clear_mask_bits` | 7x224 |
-| main/game_80017618 | `Memory_copy_blocks16` | 20x224 |
-| main/game_80017618 | `Memory_range_clear` | 7x224 |
-| main/game_80017618 | `Memory_range_is_clear` | 3x168 8x56 |
-| main/game_80017618 | `Memory_range_zero` | 5x224 |
-| main/game_80017618 | `Sound_init` | 89x4 30x2 89x8 92x4 38x2 92x8 89x4 30x2 89x12 30x2 89x8 95x4 91x2 95x8 99x4 94x2 99x8 95x4 91x2 95x12 91x2 95x8 89x4 30x2 89x8 92x4 38x2 92x8 89x4 30x2 89x12 30x2 89x8 96x4 91x2 96x8 100x4 94x2 100x8 96x4 91x2 96x12 91x2 96x8 |
-| main/game_80017618 | `Sound_mixer_step` | 242x4 27x2 242x12 31x2 242x12 27x2 242x12 27x2 242x8 244x4 247x2 244x12 247x2 244x12 247x2 244x12 247x2 244x8 241x4 247x2 241x12 247x2 241x12 247x2 241x12 247x2 241x8 244x4 245x2 244x12 245x2 244x12 245x2 244x12 245x2 244x8 |
-| main/game_80017618 | `Sound_stop_used_slots` | 42x224 |
-| main/game_80017618 | `Stack_restore_high` | 6x224 |
-| main/game_80017618 | `Stack_switch_high` | 20x224 |
-| main/game_80017618 | `func_800176DC` | 29x224 |
-| main/game_800203A8 | `Backdrop_draw_layers` | 293x14 294x14 293x28 299x14 300x14 299x28 260x14 261x14 260x28 310x14 311x14 310x28 |
-| main/game_800203A8 | `Map_walk_models_mode01` | 5x56 23x56 50x56 21x56 |
-| main/game_800203A8 | `Map_walk_models_mode23` | 5x56 23x56 50x56 21x56 |
-| main/game_8002D004 | `Effect_draw_queued_sprites` | 260x14 261x14 260x28 289x4 287x2 289x8 290x4 288x2 290x8 289x4 287x2 289x12 287x2 289x8 275x56 286x4 290x2 286x8 287x4 291x2 287x8 286x4 290x2 286x12 290x2 286x8 |
-| main/game_8002E3D0 | `Model_block_draw` | 240x112 234x56 239x56 |
-| main/game_80031618 | `Pool_flush_pending_frees` | 82x4 46x2 82x12 46x2 82x12 46x2 82x12 46x2 82x68 63x2 82x12 63x2 82x12 63x2 82x12 63x2 82x64 |
-| main/game_8003450C | `Nearobj_collide_pairs` | 76x4 92x2 76x8 78x4 94x2 78x8 76x4 92x2 76x12 92x2 76x8 99x4 102x2 99x8 100x4 103x2 100x8 99x4 102x2 99x12 102x2 99x8 76x4 92x2 76x8 78x4 94x2 78x8 76x4 92x2 76x12 92x2 76x8 98x4 101x2 98x8 99x4 102x2 99x8 98x4 101x2 98x12 101x2 98x8 |
-| main/game_8003450C | `Nearobj_pair_collide` | 557x56 583x56 579x56 584x56 |
-| main/game_8003450C | `Nearobj_pick_screen_centre` | 355x56 343x4 356x2 343x12 356x2 343x12 356x2 343x12 356x2 343x8 327x4 345x2 327x8 328x4 345x2 328x8 327x4 345x2 327x12 345x2 327x8 345x4 359x2 345x12 359x2 345x12 359x2 345x12 359x2 345x8 |
-| main/game_800358F0 | `Actor_test_pool_room` | 39x14 40x14 39x28 58x56 50x56 58x56 |
-| main/game_80037534 | `Camera_build_orbit_matrix` | 51x4 185x2 51x12 185x2 51x12 185x2 51x12 185x2 51x8 208x4 211x2 199x8 208x4 211x2 199x8 208x4 211x2 199x8 208x4 211x2 199x8 70x4 185x2 70x12 185x2 70x12 185x2 70x12 185x2 70x8 211x4 213x2 211x12 213x2 211x12 213x2 211x12 213x2 211x8 |
-| main/game_80037534 | `Stage_idx_apply_choices` | 245x14 257x14 245x28 253x56 245x14 257x14 245x28 251x14 255x14 251x28 |
-| main/game_80043F34 | `Stage_effect_pickup_test` | 0x14 1x14 0x28 54x14 55x14 54x28 0x14 1x14 0x28 56x14 57x14 56x28 |
-| main/game_80043F34 | `Stage_fade_step` | 324x56 326x56 324x56 326x56 |
-| main/game_80043F34 | `StgFx_step_effect` | 126x56 129x56 128x56 112x14 114x14 112x28 |
-| main/game_80047318 | `Effect_scale_start` | 212x56 213x56 212x112 |
-| main/game_800485E4 | `Hud_draw_weapon_gauge` | 96x4 119x2 96x8 98x4 120x2 98x8 96x4 119x2 96x12 119x2 96x8 109x4 132x2 109x8 110x4 132x2 110x8 109x4 132x2 109x12 132x2 109x8 96x4 119x2 96x8 98x4 120x2 98x8 96x4 119x2 96x12 119x2 96x8 107x4 131x2 107x8 108x4 131x2 108x8 107x4 131x2 107x12 131x2 107x8 |
-| main/game_800485E4 | `Map_part_collide` | 2348x56 2358x56 2349x56 2358x56 |
-| main/game_800485E4 | `Moji_cmd_B8_answer_list_build` | 118x4 239x2 118x8 126x4 239x2 126x8 118x4 239x2 118x12 239x2 118x8 233x4 239x2 233x12 239x2 233x12 239x2 233x12 239x2 233x8 184x4 238x2 184x8 185x4 238x2 185x8 184x4 238x2 184x12 238x2 184x8 234x4 241x2 234x12 241x2 234x12 241x2 234x12 241x2 234x8 |
-| main/game_800485E4 | `Moji_cmd_CE_name_entry` | 0x4 314x2 0x8 24x4 315x2 24x8 0x4 314x2 0x12 314x2 0x8 272x4 325x2 272x8 275x4 325x2 275x8 272x4 325x2 272x12 325x2 272x8 135x4 316x2 135x8 149x4 318x2 149x8 135x4 316x2 135x12 316x2 135x8 271x4 324x2 271x8 274x4 324x2 274x8 271x4 324x2 271x12 324x2 271x8 |
-| main/game_800485E4 | `Moji_cmd_call_selected` | 23x4 25x2 23x12 25x2 23x12 25x2 23x12 25x2 23x12 27x2 23x12 27x2 23x12 27x2 23x12 27x2 23x12 25x2 23x12 25x2 23x12 25x2 23x12 25x2 23x8 26x4 30x2 26x12 30x2 26x12 30x2 26x12 30x2 26x8 |
-| main/game_8005ECE0 | `Start_pair_digits_draw` | 61x56 60x56 61x56 60x56 |
-| main/game_8005ECE0 | `Start_strip_digits_draw` | 62x224 |
-| main/game_80063BA8 | `Player_step_request` | 11x6 0x8 16x6 6x8 11x6 0x8 11x6 0x8 170x6 168x8 170x6 168x8 170x6 168x8 170x6 168x8 11x6 0x8 16x6 6x8 11x6 0x8 11x6 0x8 170x6 168x8 170x6 168x8 170x6 168x8 170x6 168x8 |
-| main/game_80064060 | `Score_records_init` | 97x112 96x56 99x56 |
-| shl_05/text | `Shl05_initialize_shot` | 0x2 5x2 0x4 134x8 11x2 16x2 11x4 144x8 |
-| shl_09/text | `Shl09_update_attachment_matrix` | 0x2 6x2 0x4 179x8 40x2 46x2 40x4 179x8 |
+| main/game_states | `Screen_curtain_draw` | 80x4 82x2 80x12 82x2 80x12 82x2 80x12 82x2 80x12 79x2 80x12 79x2 80x12 79x2 80x12 79x2 80x12 82x2 80x12 82x2 80x12 82x2 80x12 82x2 80x12 79x2 80x12 79x2 80x12 79x2 80x12 79x2 80x8 |
+| main/game_states | `Stack_restore_scratchpad` | 6x224 |
+| main/game_states | `Stack_switch_scratchpad` | 8x224 |
+| main/cd_loader | `Cd_flush_marked_image_pages` | 38x224 |
+| main/cd_loader | `Cd_read_buffer_start` | 55x4 56x2 55x8 56x14 55x4 56x2 55x12 56x2 55x8 56x56 55x4 56x2 55x8 56x14 55x4 56x2 55x12 56x2 55x8 56x4 55x2 56x12 55x2 56x12 55x2 56x12 55x2 56x8 |
+| main/cd_loader | `Cd_state_read_chunks` | 800x4 804x10 800x4 804x10 800x4 804x10 798x2 800x2 804x2 805x6 801x2 805x2 801x2 805x2 807x6 805x4 801x2 805x2 807x6 805x4 801x2 805x2 807x6 805x2 804x2 801x2 805x2 807x8 801x2 799x2 803x8 805x2 801x2 799x2 803x8 805x2 801x2 799x2 803x8 805x2 801x2 799x2 803x2 804x6 803x2 805x2 801x2 805x2 807x6 805x4 801x2 805x2 807x6 805x4 801x2 805x2 807x6 805x2 804x2 801x2 805x2 807x8 |
+| main/cd_loader | `Cd_state_read_range` | 168x2 166x2 71x2 168x10 166x2 81x2 168x10 166x2 71x2 168x10 166x2 71x2 168x10 166x2 162x2 168x12 162x2 168x10 166x2 162x2 168x10 166x2 162x2 168x8 169x2 167x2 74x2 169x10 167x2 84x2 169x10 167x2 74x2 169x10 167x2 74x2 169x10 166x2 162x2 169x10 168x2 162x2 169x10 166x2 162x2 169x10 166x2 162x2 169x8 |
+| main/cd_loader | `Cd_supervise` | 81x2 82x2 44x2 80x8 81x2 82x2 44x2 80x8 81x2 82x2 44x2 80x8 81x2 82x2 44x2 82x10 80x2 71x2 82x10 80x2 71x2 82x10 80x2 71x2 82x10 80x2 71x2 82x8 81x2 82x2 44x2 80x8 81x2 82x2 44x2 80x8 81x2 82x2 44x2 80x8 81x2 82x2 44x2 82x8 81x2 80x2 69x2 82x8 81x2 80x2 69x2 82x8 81x2 80x2 69x2 82x8 81x2 80x2 69x2 83x8 |
+| main/cd_loader | `Load_screen_close_ring` | 402x4 233x2 402x12 239x2 402x12 233x2 402x12 233x2 402x8 401x6 399x8 401x6 399x8 401x6 399x8 401x6 399x8 402x4 158x2 402x12 166x2 402x12 158x2 402x12 158x2 402x8 401x6 399x8 401x6 399x8 401x6 399x8 401x6 399x8 |
+| main/cd_loader | `Load_screen_spin_step` | 182x4 168x2 182x8 183x4 168x2 183x8 182x4 168x2 182x12 168x2 182x8 177x4 197x2 178x8 179x4 197x2 179x8 177x4 197x2 178x8 177x4 197x2 178x8 187x4 168x2 187x12 168x2 187x12 168x2 187x12 168x2 187x8 175x4 197x2 176x8 177x4 198x2 178x8 175x4 197x2 176x8 175x4 197x2 176x8 |
+| main/cd_loader | `Memory_clear_mask_bits` | 7x224 |
+| main/cd_loader | `Memory_copy_blocks16` | 20x224 |
+| main/cd_loader | `Memory_range_clear` | 7x224 |
+| main/cd_loader | `Memory_range_is_clear` | 3x168 8x56 |
+| main/cd_loader | `Memory_range_zero` | 5x224 |
+| main/cd_loader | `Sound_init` | 89x4 30x2 89x8 92x4 38x2 92x8 89x4 30x2 89x12 30x2 89x8 95x4 91x2 95x8 99x4 94x2 99x8 95x4 91x2 95x12 91x2 95x8 89x4 30x2 89x8 92x4 38x2 92x8 89x4 30x2 89x12 30x2 89x8 96x4 91x2 96x8 100x4 94x2 100x8 96x4 91x2 96x12 91x2 96x8 |
+| main/cd_loader | `Sound_mixer_step` | 242x4 27x2 242x12 31x2 242x12 27x2 242x12 27x2 242x8 244x4 247x2 244x12 247x2 244x12 247x2 244x12 247x2 244x8 241x4 247x2 241x12 247x2 241x12 247x2 241x12 247x2 241x8 244x4 245x2 244x12 245x2 244x12 245x2 244x12 245x2 244x8 |
+| main/cd_loader | `Sound_stop_used_slots` | 42x224 |
+| main/cd_loader | `Stack_restore_high` | 6x224 |
+| main/cd_loader | `Stack_switch_high` | 20x224 |
+| main/cd_loader | `func_800176DC` | 29x224 |
+| main/world_draw | `Backdrop_draw_layers` | 293x14 294x14 293x28 299x14 300x14 299x28 260x14 261x14 260x28 310x14 311x14 310x28 |
+| main/world_draw | `Map_walk_models_mode01` | 5x56 23x56 50x56 21x56 |
+| main/world_draw | `Map_walk_models_mode23` | 5x56 23x56 50x56 21x56 |
+| main/model_tables | `Effect_draw_queued_sprites` | 260x14 261x14 260x28 289x4 287x2 289x8 290x4 288x2 290x8 289x4 287x2 289x12 287x2 289x8 275x56 286x4 290x2 286x8 287x4 291x2 287x8 286x4 290x2 286x12 290x2 286x8 |
+| main/actor_math | `Model_block_draw` | 240x112 234x56 239x56 |
+| main/pool_bearing | `Pool_flush_pending_frees` | 82x4 46x2 82x12 46x2 82x12 46x2 82x12 46x2 82x68 63x2 82x12 63x2 82x12 63x2 82x12 63x2 82x64 |
+| main/nearobj_collide | `Nearobj_collide_pairs` | 76x4 92x2 76x8 78x4 94x2 78x8 76x4 92x2 76x12 92x2 76x8 99x4 102x2 99x8 100x4 103x2 100x8 99x4 102x2 99x12 102x2 99x8 76x4 92x2 76x8 78x4 94x2 78x8 76x4 92x2 76x12 92x2 76x8 98x4 101x2 98x8 99x4 102x2 99x8 98x4 101x2 98x12 101x2 98x8 |
+| main/nearobj_collide | `Nearobj_pair_collide` | 557x56 583x56 579x56 584x56 |
+| main/nearobj_collide | `Nearobj_pick_screen_centre` | 355x56 343x4 356x2 343x12 356x2 343x12 356x2 343x12 356x2 343x8 327x4 345x2 327x8 328x4 345x2 328x8 327x4 345x2 327x12 345x2 327x8 345x4 359x2 345x12 359x2 345x12 359x2 345x12 359x2 345x8 |
+| main/fog_chase | `Actor_test_pool_room` | 39x14 40x14 39x28 58x56 50x56 58x56 |
+| main/camera | `Camera_build_orbit_matrix` | 51x4 185x2 51x12 185x2 51x12 185x2 51x12 185x2 51x8 208x4 211x2 199x8 208x4 211x2 199x8 208x4 211x2 199x8 208x4 211x2 199x8 70x4 185x2 70x12 185x2 70x12 185x2 70x12 185x2 70x8 211x4 213x2 211x12 213x2 211x12 213x2 211x12 213x2 211x8 |
+| main/camera | `Stage_idx_apply_choices` | 245x14 257x14 245x28 253x56 245x14 257x14 245x28 251x14 255x14 251x28 |
+| main/stage_fx | `Stage_effect_pickup_test` | 0x14 1x14 0x28 54x14 55x14 54x28 0x14 1x14 0x28 56x14 57x14 56x28 |
+| main/stage_fx | `Stage_fade_step` | 324x56 326x56 324x56 326x56 |
+| main/stage_fx | `StgFx_step_effect` | 126x56 129x56 128x56 112x14 114x14 112x28 |
+| main/effect_scale_radial | `Effect_scale_start` | 212x56 213x56 212x112 |
+| main/collide_moji_hud | `Hud_draw_weapon_gauge` | 96x4 119x2 96x8 98x4 120x2 98x8 96x4 119x2 96x12 119x2 96x8 109x4 132x2 109x8 110x4 132x2 110x8 109x4 132x2 109x12 132x2 109x8 96x4 119x2 96x8 98x4 120x2 98x8 96x4 119x2 96x12 119x2 96x8 107x4 131x2 107x8 108x4 131x2 108x8 107x4 131x2 107x12 131x2 107x8 |
+| main/collide_moji_hud | `Map_part_collide` | 2348x56 2358x56 2349x56 2358x56 |
+| main/collide_moji_hud | `Moji_cmd_B8_answer_list_build` | 118x4 239x2 118x8 126x4 239x2 126x8 118x4 239x2 118x12 239x2 118x8 233x4 239x2 233x12 239x2 233x12 239x2 233x12 239x2 233x8 184x4 238x2 184x8 185x4 238x2 185x8 184x4 238x2 184x12 238x2 184x8 234x4 241x2 234x12 241x2 234x12 241x2 234x12 241x2 234x8 |
+| main/collide_moji_hud | `Moji_cmd_CE_name_entry` | 0x4 314x2 0x8 24x4 315x2 24x8 0x4 314x2 0x12 314x2 0x8 272x4 325x2 272x8 275x4 325x2 275x8 272x4 325x2 272x12 325x2 272x8 135x4 316x2 135x8 149x4 318x2 149x8 135x4 316x2 135x12 316x2 135x8 271x4 324x2 271x8 274x4 324x2 274x8 271x4 324x2 271x12 324x2 271x8 |
+| main/collide_moji_hud | `Moji_cmd_call_selected` | 23x4 25x2 23x12 25x2 23x12 25x2 23x12 25x2 23x12 27x2 23x12 27x2 23x12 27x2 23x12 27x2 23x12 25x2 23x12 25x2 23x12 25x2 23x12 25x2 23x8 26x4 30x2 26x12 30x2 26x12 30x2 26x12 30x2 26x8 |
+| main/start_menu | `Start_pair_digits_draw` | 61x56 60x56 61x56 60x56 |
+| main/start_menu | `Start_strip_digits_draw` | 62x224 |
+| main/request_screen_fx | `Player_step_request` | 11x6 0x8 16x6 6x8 11x6 0x8 11x6 0x8 170x6 168x8 170x6 168x8 170x6 168x8 170x6 168x8 11x6 0x8 16x6 6x8 11x6 0x8 11x6 0x8 170x6 168x8 170x6 168x8 170x6 168x8 170x6 168x8 |
+| main/memcard_save | `Score_records_init` | 97x112 96x56 99x56 |
+| shl_05/landing_shot | `Shl05_initialize_shot` | 0x2 5x2 0x4 134x8 11x2 16x2 11x4 144x8 |
+| shl_09/attached_effect | `Shl09_update_attachment_matrix` | 0x2 6x2 0x4 179x8 40x2 46x2 40x4 179x8 |
 | st00/text | `Stg_entry_setup` | 130x2 134x2 130x14 134x2 130x12 |
-| st00/text_80111718 | `Stg_breakable_tip_over` | 0x2 7x2 0x4 12x2 18x2 12x4 59x2 62x2 59x4 15x2 21x2 15x4 |
-| st00/text_80111718 | `Stg_scaling_object_init` | 4x2 6x2 4x4 29x2 31x2 29x4 4x2 6x2 4x4 32x2 34x2 32x4 |
+| st00/ruin_objects | `Stg_breakable_tip_over` | 0x2 7x2 0x4 12x2 18x2 12x4 59x2 62x2 59x4 15x2 21x2 15x4 |
+| st00/ruin_objects | `Stg_scaling_object_init` | 4x2 6x2 4x4 29x2 31x2 29x4 4x2 6x2 4x4 32x2 34x2 32x4 |
 | st02/text | `Stg_scene_phase_step` | 12x2 17x2 12x4 77x2 79x2 77x4 14x2 19x2 14x4 77x2 79x2 77x4 |
 | st02/text | `Stg_scene_step_start` | 197x32 |
 | st03/text | `St03_step_area_2_scene_select` | 102x2 127x2 102x4 173x8 102x2 127x2 102x4 173x8 |
@@ -253,23 +253,23 @@ Each row follows grid order. NxK means K successive scores of N. E marks a compi
 | st1d/gunner_and_patrol | `Stg_init_object_with_children` | 0x2 5x2 0x4 2x2 7x2 2x4 0x2 5x2 0x4 33x2 38x2 33x4 |
 | st1d/key_door | `Stg_spawn_pass_nodes` | 113x2 236x2 113x4 308x2 309x2 308x4 121x2 238x2 121x4 308x2 309x2 308x4 |
 | st1e/sprite_scroll_textures | `Stg_scroll_sprite_list` | 130x8 125x8 130x8 127x8 |
-| support/text | `Support_draw_weapon_list` | 720x2 723x2 720x4 728x8 720x2 723x2 720x4 725x8 |
+| support/support_screen | `Support_draw_weapon_list` | 720x2 723x2 720x4 728x8 720x2 723x2 720x4 725x8 |
 
 ## Ranked promotion trials
 
 For each file try the cell shared by the most improved functions at their minima, then prefer lower residual and greater total gain. Rank trials by residual, shared count, size gap and gain. Check linked code and all siblings before considering a file override.
 
 1. `src/main/game.c` — `Boot_start_title_task`: **needs a D1 / `absolute_externs` ruling (user), not a promotion try.** Pa/0u leaves 0 (down 12, 64/64 B), but the -G0 zero is the absolute addressing of `D_80098AA8/AAC/AB0` (52 B with three gp stores at the pinned -G32, 64 B at -G0): [mainfresh1](hard-m7-mainfresh1.md#L72) measured that diagnostic -G0 build and found the zero needs absolute externs at AA8/AAC/AB0, an unapproved D1 change; [fnlmain8](hard-m7-fnlmain8.md#L32) and [fnlmain10](hard-m7-fnlmain10.md#L25) keep it at "D — await ruling".
-2. `src/main/game_80017618.c` — try **Pd/8u** on `Cd_read_buffer_start` (55 left, down 1, 200/228 B). Also best for `Cd_state_read_chunks`.
-3. `src/main/game_8005ECE0.c` — try **Ca/0u** on `Start_pair_digits_draw` (60 left, down 1, 248/236 B).
-4. `src/main/game_800155A4.c` — try **Ca/0u** on `Screen_curtain_draw` (79 left, down 3, 320/324 B).
-5. `src/main/game_80064060.c` — try **Da/32u** on `Score_records_init` (96 left, down 1, 376/396 B).
-6. `src/main/game_80043F34.c` — try **Ea/32u** on `StgFx_step_effect` (112 left, down 14, 568/592 B).
+2. `src/main/cd_loader.c` — try **Pd/8u** on `Cd_read_buffer_start` (55 left, down 1, 200/228 B). Also best for `Cd_state_read_chunks`.
+3. `src/main/start_menu.c` — try **Ca/0u** on `Start_pair_digits_draw` (60 left, down 1, 248/236 B).
+4. `src/main/game_states.c` — try **Ca/0u** on `Screen_curtain_draw` (79 left, down 3, 320/324 B).
+5. `src/main/memcard_save.c` — try **Da/32u** on `Score_records_init` (96 left, down 1, 376/396 B).
+6. `src/main/stage_fx.c` — try **Ea/32u** on `StgFx_step_effect` (112 left, down 14, 568/592 B).
 7. `src/ovl/st0b/effects_and_shots.c` — try **Ea/0u** on `Stg_fx_spawn_radial_burst` (116 left, down 8, 528/520 B).
 8. `src/ovl/st1e/sprite_scroll_textures.c` — try **Ca/0u** on `Stg_scroll_sprite_list` (125 left, down 5, 512/512 B).
 9. `src/ovl/st1d/text.c` — try **Ca/0u** on `St1d_step_burst_then_fade` (129 left, down 1, 476/520 B).
 10. `src/ovl/st0e/switches_and_objects.c` — try **Da/0u** on `Stg_fx_spawn_radial_burst` (149 left, down 5, 696/520 B).
 11. `src/ovl/st19/text.c` — try **Da/0u** on `St19_step_aim_release_child` (219 left, down 3, 896/912 B).
-12. `src/main/game_8002E3D0.c` — try **Da/32u** on `Model_block_draw` (234 left, down 6, 984/984 B).
-13. `src/main/game_800203A8.c` — try **Da/32u** on `Backdrop_draw_layers` (260 left, down 33, 1320/1320 B).
-14. `src/main/game_8003450C.c` — try **Da/32u** on `Nearobj_pick_screen_centre` (327 left, down 28, 1416/1444 B).
+12. `src/main/actor_math.c` — try **Da/32u** on `Model_block_draw` (234 left, down 6, 984/984 B).
+13. `src/main/world_draw.c` — try **Da/32u** on `Backdrop_draw_layers` (260 left, down 33, 1320/1320 B).
+14. `src/main/nearobj_collide.c` — try **Da/32u** on `Nearobj_pick_screen_centre` (327 left, down 28, 1416/1444 B).

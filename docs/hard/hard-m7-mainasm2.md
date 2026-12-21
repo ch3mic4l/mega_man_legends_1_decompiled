@@ -6,9 +6,9 @@ Converted (MATCHING, device-free): `func_8005331C` (`81e0b8102`). Not converted:
 
 | Function | File | Best C | Size (ours / target) | Status |
 |---|---|---|---|---|
-| `Dbg_menu_step_normal_weapon` (family of four: `Dbg_menu_step_headgear`, `Dbg_menu_step_pad_layout`, `func_800638D8`) | `src/main/game_8006259C.c` | 43 differing lines, score 1946 | 724 / 732 B | stays ASM |
-| `func_80045CE8` | `src/main/game_80043F34.c` | 55 differing lines, score 2533 (progress 119 → 118 → 80 → 67 → 69 → 55) | 764 / 764 B | stays ASM |
-| `func_80056D10` | `src/main/game_800485E4.c` (neighbourhood) | not retried here; the earlier lane4k attempt was 40 lines off | 916 / 928 B, frame 0x38 vs 0x40 | stays ASM |
+| `Dbg_menu_step_normal_weapon` (family of four: `Dbg_menu_step_headgear`, `Dbg_menu_step_pad_layout`, `func_800638D8`) | `src/main/island_map_debug.c` | 43 differing lines, score 1946 | 724 / 732 B | stays ASM |
+| `func_80045CE8` | `src/main/stage_fx.c` | 55 differing lines, score 2533 (progress 119 → 118 → 80 → 67 → 69 → 55) | 764 / 764 B | stays ASM |
+| `func_80056D10` | `src/main/collide_moji_hud.c` (neighbourhood) | not retried here; the earlier lane4k attempt was 40 lines off | 916 / 928 B, frame 0x38 vs 0x40 | stays ASM |
 
 ## What blocks each
 

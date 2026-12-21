@@ -1,4 +1,4 @@
-# m7-mainseventeenth1-r1 (lane 3, 2026-10-28): six FUNCTIONALs of `game_80031618.c` (a -G0 file) to a device-free MATCHING form
+# m7-mainseventeenth1-r1 (lane 3, 2026-10-28): six FUNCTIONALs of `pool_bearing.c` (a -G0 file) to a device-free MATCHING form
 
 Range base: the master merge `ae2e2bc73`. Every function's earlier rows (`docs/hard*.md`) were read first.
 

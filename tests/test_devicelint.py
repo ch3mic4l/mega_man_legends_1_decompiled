@@ -244,7 +244,7 @@ def test_d5_a_sibling_named_by_its_capcom_style_name_allows_it():
 @pytest.mark.parametrize("comment", [
     "shared frame slot of the sibling handlers st1e func_80103B84, st17 func_80114B80 (they fill it)",   # the st18 case
     "unused frame slot shared with the sibling functions st00:Stg_anim_palette_step, st03:Stg_anim_palette_step",   # own name
-    "unused frame slot shared with the sibling Map_part_collide (in game_800485E4.c)",                  # named, not defined here
+    "unused frame slot shared with the sibling Map_part_collide (in collide_moji_hud.c)",                  # named, not defined here
 ])
 def test_harden8_d5_a_sibling_in_another_file_is_not_accepted_on_the_name(comment):
     body = f"    u8 slot[8]; /* {comment} */\n    a->f00 = 1;"

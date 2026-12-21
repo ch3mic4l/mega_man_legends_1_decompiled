@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the symbols and values chosen by hand. */
-/* Equivalence test of the FUNCTIONAL `Camera_get_shot_pitch` (src/main/game_80037534.c): the camera's "word if active" read. The expectation is the asm
+/* Equivalence test of the FUNCTIONAL `Camera_get_shot_pitch` (src/main/camera.c): the camera's "word if active" read. The expectation is the asm
  * (Camera_get_shot_pitch.s): `lbu Camera_shot_pitch_enabled`; zero returns 0 (v0 = 0 in the delay slot), any other byte returns `lw D_800A396C`. The byte is read unsigned, so 0x80..0xFF
  * count as set (a signed `> 0` test would not); the word comes back whole, negative values included. Nothing is written.
  * wraps.c wraps the function behind the generic hook (FTG_39B80), so the test calls `__real_Camera_get_shot_pitch`. */

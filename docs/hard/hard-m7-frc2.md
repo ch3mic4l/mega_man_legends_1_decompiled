@@ -10,13 +10,13 @@ function alone (`ninja`, `tools/diff.py`: MATCH, then `make check`).
 
 | function | file | frame form | before | now | permuter | result |
 |---|---|---|---|---|---|---|
-| st00 `func_80119580` | `st00/text_80118B1C.c` | `s32 unused[2]`, re-cited to same-file `func_80118EF4` (0x20 frame, ra at 0x18, sp+0x10..0x17 untouched) | FUNCTIONAL (cross-overlay sibling) | MATCH | none needed | **MATCHING**, functest dropped |
+| st00 `func_80119580` | `st00/sprite_palette_anim.c` | `s32 unused[2]`, re-cited to same-file `func_80118EF4` (0x20 frame, ra at 0x18, sp+0x10..0x17 untouched) | FUNCTIONAL (cross-overlay sibling) | MATCH | none needed | **MATCHING**, functest dropped |
 | st1a `func_80122A24` | `st1a/boss_and_shots.c` | `s32 unused[4]`, same-file `func_80122268` (0x40 frame, sp+0x10..0x37 untouched) covers sp+0x10..0x27 | 24 / 374 | MATCH | none needed | **MATCHING**: the fB4 word written `0x02000000 \| (state << 3) \| (state << 11) \| (state << 19)`; functest dropped |
 | st13 `func_8010FD0C` | `st13/objects_and_actors.c` | `StgSub *sub = &r->sub` at the top (live across rsin/rcos: s1, 0x20 frame), two fields through it (10-26) | D12 identical arms | MATCH | none needed | **MATCHING**, D12 arms gone, functest dropped |
 | st0d `Stg_rowtab_create` | `st0d/near_actors_and_awards.c` | already right; the D15 carry temp removed | 2 (with the device), 15 / 605 (plain, store last) | MATCH | none needed | **MATCHING**: `rec[0x8A] = owner->f01;` stands after the +6 store, where the asm loads it (another base: no compiler moves that load above the +0x8B..+0x98 stores); st0d entry of the shared functest dropped |
 | F129 st03 `func_8011137C`, st12 `func_80106F28`, st19 `func_8010B64C`, st1b `func_8010A380` | st03/st12/st19/st1b | `s16 facing`, `s16 heading` (lh/sh) gives the original 0x48 frame | 44 / 1952, 436 B (st12/st19/st1b) | 23 / 1203, 428/424 B (st03 25 / 1213) | `bntemwk9` (st1b) | FUNCTIONAL: best 575 from base 1175 only with `new_var` copy temps (refused) |
-| main `func_8001E4C4` | `main/game_8001DDE4.c` | already right (no change) | 6 / 38 | 6 / 38 | `botubxzz` | FUNCTIONAL: best 20 from base 30 with `do { i++; tab_a++; } while (0)` or `tab_b++` after the loop (refused / wrong) |
-| main `func_8003EEC0` | `main/game_8003BE40.c` | already right (no change) | 1 real line (call delay slot) | same | `bpqxtt5x` | FUNCTIONAL: best 175 from base 200 only by overwriting `tgt`, which is read later (wrong code) |
+| main `func_8001E4C4` | `main/scene_script.c` | already right (no change) | 6 / 38 | 6 / 38 | `botubxzz` | FUNCTIONAL: best 20 from base 30 with `do { i++; tab_a++; } while (0)` or `tab_b++` after the loop (refused / wrong) |
+| main `func_8003EEC0` | `main/actor_actions.c` | already right (no change) | 1 real line (call delay slot) | same | `bpqxtt5x` | FUNCTIONAL: best 175 from base 200 only by overwriting `tgt`, which is read later (wrong code) |
 | F670 st05 `func_80115430`, `func_801157E4` | `st05/leashed_route_actors.c` | `s32 unused[2]`, same-file `func_801143D8` / `func_801144D4` (0x30, s0 at 0x20) | 46 / 958, 0x28 frame | 32 / 870, 0x30 frame, 944/948 B | `bqpn136w` (80115430) | FUNCTIONAL: best 380 from base 660 only with `new_var` copy temps (refused) |
 
 ## Farm permuter jobs

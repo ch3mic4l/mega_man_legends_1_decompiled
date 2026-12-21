@@ -104,7 +104,7 @@ Closer FUNCTIONAL bodies (device-free, functest passes):
 |---:|---|---|---|---|
 | 12 | st0b `func_80117B14` | 7 lines (255) | 6 lines (250) | the side test's register choice; farm j422 found only devices |
 | 23 | st0b `func_80113324` | 32 lines, 248/236 B (1124) | 18 lines, 236/236 B (545) | the colour words: `or` operand order and the store order of the 0x64 word and +0x14 (a `lw a2,0xd0(a0)` read early in the target) |
-| 25 | st0b `func_80116728` | 47 lines (1065) | 29 lines (440) | `func_8005D844`'s return is `s8` in main (`src/main/game_800485E4.c`), the asm here masks it as `u8`: a prototype ruling |
+| 25 | st0b `func_80116728` | 47 lines (1065) | 29 lines (440) | `func_8005D844`'s return is `s8` in main (`src/main/collide_moji_hud.c`), the asm here masks it as `u8`: a prototype ruling |
 | 27 | st0b `func_80117F30` | 120 lines, 1180/1228 B (6131) | 87 lines (2988) | `D_80098934` is a scalar in this file (xdecl exception); the cc1 form uses one more saved register (s6, frame slots shift) and keeps the OT pointer in another register; farm ylyx2had (30 min, 73,000 iterations): best 2485 only with a copy local of `scroll` (a device); its device-free outputs move a `SetDrawMove` above the `rc` writes it reads |
 | 28 | st0b `func_80105DF4` | 141 lines, 712/748 B (8265) | 23 lines, 752/748 B (810) | the first `f56` read is `lh` in the target, `lhu` here; the target puts the cooldown store in the null check's delay slot |
 

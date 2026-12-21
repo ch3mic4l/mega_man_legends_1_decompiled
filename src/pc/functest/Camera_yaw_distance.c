@@ -1,4 +1,4 @@
-/* Equivalence test of `Camera_yaw_distance` (src/main/game_80037534.c, MATCHING since m7-swfix17): the shorter angular distance, on a circle of 0x1000, between
+/* Equivalence test of `Camera_yaw_distance` (src/main/camera.c, MATCHING since m7-swfix17): the shorter angular distance, on a circle of 0x1000, between
  * the yaw `arg0` and the camera's own yaw word Camera_yaw.
  * The expectation comes from the original asm, read instruction by instruction (Camera_yaw_distance.s of the matching build's split):
  *

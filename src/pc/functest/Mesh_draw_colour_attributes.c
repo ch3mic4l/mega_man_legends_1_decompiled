@@ -1,4 +1,4 @@
-/* Equivalence test of the MATCHING `Mesh_draw_colour_attributes` (FUNCTIONAL until m7-fablepass9; src/main/game_800203A8.c).
+/* Equivalence test of the MATCHING `Mesh_draw_colour_attributes` (FUNCTIONAL until m7-fablepass9; src/main/world_draw.c).
  * Instruction-level GTE and memory oracle. A hand-derived identity triangle
  * and quad anchor winding, depth slots, packet sizes and attribute words.
  * Random scenes include unaligned vertex sources and attribute/packet alias. */

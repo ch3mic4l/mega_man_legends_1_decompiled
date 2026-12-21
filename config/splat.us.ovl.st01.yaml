@@ -49,8 +49,8 @@ segments:
     start: 0x4
     vram: 0x80100004
     subsegments:
-      - [0x4, .rodata, text]
-      - [0x30, c, text]
+      - [0x4, .rodata, title_screen]
+      - [0x30, c, title_screen]
   - name: st01_data
     type: code
     align: 4                # the default 16 would pad the file order (ld __romPos)

@@ -14,7 +14,7 @@ Size matches (540 B); the plain form is 36 differing lines (score 408): the orig
 into a0 with `li v1,3` before `li v0,0xf`. The farm permuter (10 min, 8 cores, 86,630 iterations) ended at best score 130 with no match; that best needs an extra `u8 new_var` assigned
 from the `f3 = 3` store and reused for `kind`, a local only to shape the registers, so it is not MATCHING. The function stays assembly.
 
-### func_8011917C (`src/ovl/st00/text_80118B1C.c`, 540 B)
+### func_8011917C (`src/ovl/st00/sprite_palette_anim.c`, 540 B)
 The plain form differs in the outer loop: the original uses a separate counter (`sltiu 3`, `sll t1,t0,6` recomputed per iteration) and loads `fC` before `fB`, where every spelling of the
 index expression (about ten, 30 min) strength-reduces `i * 64` into the counter (`sltiu 0xc0`). The farm permuter (10 min, 8 cores, 64,466 iterations) ended at best score 740 with no match.
 The function stays assembly.

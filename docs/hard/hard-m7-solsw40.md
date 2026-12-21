@@ -10,7 +10,7 @@ on 2026-11-04, before the 03:30 cutoff; the identified new ruling paths were exh
 ## Measurements
 
 The inventory uses `tools/diff.py FUNC --unit UNIT --nonmatching`, with the
-configured compiler: `game_80017618.c` and overlays at -G0, `game_8001DD88.c`
+configured compiler: `cd_loader.c` and overlays at -G0, `load_stream.c`
 at -G32. Missing expected objects were generated with `make expected`.
 The sandbox blocked the legacy compiler pipeline; successful measurements
 used the authorized outside-sandbox execution path. Failed setup runs are not scores.

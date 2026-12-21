@@ -10,7 +10,7 @@ local orchestration, not committed).
   pkgcheck.py name NAME          only the function name check
 
 What is allowed (anything else is refused, nothing is "filtered"):
-  * FUNC is an identifier  ^[A-Za-z_][A-Za-z0-9_]{0,63}$ ;  ITEM is an overlay file  st0b/text_80101270, shl_02/text, support/text ...
+  * FUNC is an identifier  ^[A-Za-z_][A-Za-z0-9_]{0,63}$ ;  ITEM is an overlay file  st0b/text_80101270, shl_02/aimed_shot, support/support_screen ...
   * Every file is opened with O_NOFOLLOW|O_NONBLOCK relative to an opened, not-followed package directory, fstat'ed (regular file, ONE link), read
     at most MAXBYTES+1 bytes (4 MB): a swapped symlink, FIFO or hardlink is refused, nothing blocks or reads unbounded.
   * base.c: no control character except tab and newline, no byte >= 0x80, and none of  `/*`  `//`  `??`  or a raw-string prefix (`R"`, `u8R"`, `uR"`,
@@ -31,7 +31,10 @@ What is allowed (anything else is refused, nothing is "filtered"):
 import io, os, re, shlex, stat, subprocess, sys, tarfile, tempfile
 
 NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,63}")
-ITEM = re.compile(r"(st[0-9a-f]{2}|shl_[0-9a-f]{2}|support)/(text(_[0-9A-F]{8})?)")
+# an overlay unit: the old address stems (text, text_XXXXXXXX) or a descriptive stem, lower_snake, at most 64 characters
+# (m7-filenames1fix1; the cap is a path-safety bound, accepted by the orchestrator on m7-filenames1fix1 review finding 2); no path
+# separator, dot or upper case in the stem. The same pattern as permfarm.sh valid_item and the other swarm scripts (tests/test_unit_stems.py).
+ITEM = re.compile(r"(st[0-9a-f]{2}|shl_[0-9a-f]{2}|support)/(text_[0-9A-F]{8}|[a-z][a-z0-9_]{0,63})")
 MAXBYTES = 4 * 1024 * 1024
 HEADER = '#!/usr/bin/env bash\nset -euo pipefail\nINPUT="$(realpath "$1")"\nOUTPUT="$(realpath "$3")"\n'
 CANON_CD = 'cd "$HOME/MML1"\n'

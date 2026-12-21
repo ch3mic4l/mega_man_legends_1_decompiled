@@ -11,7 +11,7 @@ finding); 186 overlay rows; in place over the 159 overlay rows not MATCH as writ
 Pool: the overlay rows over 60 differing lines in place, 49 rows in 26 files, smallest figure first.
 
 Skipped as `branch-changed` (the brief's test: a non-empty `git diff master <b>` **and** a `git log --no-merges master..<b>`
-commit, for decomp, farmhits, lane3, lane4, swfix): every pool row in st00 `text_80111718.c`, st04 `text_801061D8.c`, st05
+commit, for decomp, farmhits, lane3, lane4, swfix): every pool row in st00 `ruin_objects.c`, st04 `gate_tour_actors.c`, st05
 `leashed_route_actors.c` and `stage_objects.c`, st06 `flyers_and_routes.c`, st08 `text.c`, st09 `tile_triggers_and_shootables.c`, st0a `shots_and_particles.c`,
 st0b `effects_and_shots.c` and `lake_encounter.c`, st0d `near_actors_and_awards.c`, st13 `objects_and_actors.c`, st19 `sparks_and_particles.c`, st1a
 `quad_actors_shutters.c`, st1d `key_door.c` (decomp; also farmhits for st05, lane3 for st13). st00 `Stg_scaling_object_init` is out

@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic GTE matrices, translations, queue words, record table and fog bytes; no game data. */
-/* Equivalence test of `Map_draw_queued_tiles` (src/main/game_800203A8.c; FAKEMATCH(ps1-split) since m7-fp8promo1, FUNCTIONAL before), the drain of the deferred tile queue, modelled on its
+/* Equivalence test of `Map_draw_queued_tiles` (src/main/world_draw.c; FAKEMATCH(ps1-split) since m7-fp8promo1, FUNCTIONAL before), the drain of the deferred tile queue, modelled on its
  * asm (Map_draw_queued_tiles.s, 0x17C B). n = Map_tile_queue_count[0] is read once; for each queue word w = Map_tile_queue[i] (read fresh each pass): the
  * point (vx = (w >> 24) * 512 - 0x7F00, vz = ((w >> 16) & 0xFF) * 512 - 0x7F00, vy = -((w & 0x1F00) >> 1)) goes through
  * mvmva(sf 1, RT, V0, TR); the record is the node word of the HD2 record (w >> 2) & 0x1F (STAGE_HD2; A_TABLE + ((w << 1) & 0xF8)) when bit 7 of w is set, else STAGE_STG; MAC1..3

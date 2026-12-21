@@ -1,6 +1,6 @@
 # m7-f045tri1 r1: main `Mesh_draw_gouraud_tris` (F045), the fsw1-W5 word-cursor lever
 
-Unit `src/main/game_800203A8.c` (gcc 2.7.2-psx, `-O2 -G32`), 2026-12-06, lane swfix, BASE `733409bf93`. Figures are `tools/diff.py`
+Unit `src/main/world_draw.c` (gcc 2.7.2-psx, `-O2 -G32`), 2026-12-06, lane swfix, BASE `733409bf93`. Figures are `tools/diff.py`
 differing lines against the 436 B original, each from an MJS job on a committed revision (trial forms on scratch branches, deleted
 afterwards; compared by name where the ELF was not relinked).
 

@@ -1,4 +1,4 @@
-/* Equivalence test of the MATCHING `Backdrop_load_layers` (src/main/game_800203A8.c; promoted in m7-functd7 r2, the test and its asm model stay): fills the title object's eleven 0x38-byte records from eleven
+/* Equivalence test of the MATCHING `Backdrop_load_layers` (src/main/world_draw.c; promoted in m7-functd7 r2, the test and its asm model stay): fills the title object's eleven 0x38-byte records from eleven
  * halfword tables. Title rung of `build/pc/fncov/default.json` (a leaf: no call).
  * The expectation comes from the original asm, read instruction by instruction (Backdrop_load_layers.s of the matching build's split):
  *

@@ -85,7 +85,7 @@ do { rec -= 0x560; n--; if (rec[0] & 2) Model_draw_jointed_unflagged(rec); } whi
 | `MEMMAP_PTR` at `--aspsx-version=2.34` | `lui/ori` | 0 | `docs/compiler.md` "No older-aspsx setting" (2026-10-25); mainq1 Q2 (2026-11-27) |
 
 - **The lever** is maspsx's `expand_li` (`maspsx.py:40-41`: on below 2.50). Its `--expand-li` option only prints a notice.
-- **Not for the whole file:** at 2.34, 13 of the 62 functions in `game_8002D004.c` change, so the function needs its own file.
+- **Not for the whole file:** at 2.34, 13 of the 62 functions in `model_tables.c` change, so the function needs its own file.
 - **Would a ruling be honest?** The asm macro would not: it dictates an instruction the C does not mean. An assembler version would: it
   claims only how one object was built, and both functions with this trait are adjacent. It still needs the [M27] answer.
 - **New since the 2026-10-25 ruling:** it said a 2.34 cut "would match only `Model_draw_jointed_unflagged`" (F108). F107 is now
@@ -127,8 +127,8 @@ import configure
 TMP = pathlib.Path(os.environ.get("TMPDIR") or ".") / "tg"
 TMP.mkdir(parents=True, exist_ok=True)
 PY = ".venv/bin/python"
-F246_SRC = "src/ovl/shl_0d/text.c"
-F107_SRC = "src/main/game_8002D004.c"
+F246_SRC = "src/ovl/shl_0d/segmented_beam.c"
+F107_SRC = "src/main/model_tables.c"
 OP = re.compile(r"^\s*([a-z][a-z0-9.]*)\b")
 MULDIV = ("mult", "multu", "div", "divu")
 LOADS = ("lb", "lbu", "lh", "lhu", "lw", "lwl", "lwr")
@@ -329,7 +329,7 @@ def objfuncs(obj):
 
 
 def expand_li_cost():
-    """game_8002D004.c (the matching build, no NON_MATCHING) at aspsx 2.56 and 2.34 (expand_li): which functions change."""
+    """model_tables.c (the matching build, no NON_MATCHING) at aspsx 2.56 and 2.34 (expand_li): which functions change."""
     comp = comp_for(F107_SRC)
     cpp, cc1, maspsx, asm = configure.cc_stages(comp, comp["g"])
     objs = {}
@@ -340,7 +340,7 @@ def expand_li_cost():
         objs[tag] = objfuncs(obj)
     a, b = objs["plain"], objs["aspsx-2.34"]
     changed = sorted(f for f in a if a[f] != b.get(f))
-    say(f"aspsx-2.34 cost: {len(changed)} of {len(a)} functions of game_8002D004.c change:", ", ".join(changed))
+    say(f"aspsx-2.34 cost: {len(changed)} of {len(a)} functions of model_tables.c change:", ", ".join(changed))
 
 
 def asm_census():
@@ -393,7 +393,7 @@ def words(obj, func):
 
 
 def f107_words():
-    target = words("expected/us/main/src/main/game_8002D004.c.o", FUNC107)
+    target = words("expected/us/main/src/main/model_tables.c.o", FUNC107)
     for ver in ("2.56", "2.34"):
         for name in ("endptr-memmap", "endptr-memmap-ori-asm"):
             sub_body(F107_SRC, FUNC107, F107[name][1], F107[name][0])

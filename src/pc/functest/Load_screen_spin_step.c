@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic points, corner indices, colour and page words, quads and ordering-table words.
- * Model: main/game_80017618/Load_screen_spin_step.s (796 bytes). b = scratchpad byte 0, step = (s8)Fade_ctl_counter, pic = (s8)Fade_ctl_substep; Frame_skip_draw_otag = 0 (word);
+ * Model: main/cd_loader/Load_screen_spin_step.s (796 bytes). b = scratchpad byte 0, step = (s8)Fade_ctl_counter, pic = (s8)Fade_ctl_substep; Frame_skip_draw_otag = 0 (word);
  * colour = word Load_screen_picture_colours[pic * 2 + ((step & 3) != 0)], page = word Load_screen_picture_pages[pic]; Load_screen_transform_points(0xA0, 0x78, pic == 1 ? 0 : step << 5,
  * (s16)(step * 200 + 0x100)); then ten 40-byte quads from Load_screen_quads + b * 400: tag word 0x09000000, word +4 = the colour, +0x16 = (+0x16 & 0x7F) | page,
  * +0xE = GetClut(0, 0x1F0), the corners (+8/+A, +0x10/+0x12, +0x18/+0x1A, +0x20/+0x22) = the x and y halfwords of Load_screen_points[idx] for the quad's four

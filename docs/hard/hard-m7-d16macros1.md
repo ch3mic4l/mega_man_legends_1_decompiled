@@ -65,7 +65,7 @@ the miss table is empty.
 
 | File | Sites | Classes and value kinds | Functions |
 |---|---|---|---|
-| `main/game_800485E4.c` | 1 | C-prim 1 | `Map_draw_marker_frame` |
+| `main/collide_moji_hud.c` | 1 | C-prim 1 | `Map_draw_marker_frame` |
 | `ovl/shl_02/text.c` | 3 | field 2, var 1 | `func_800D8C4C` |
 | `ovl/shl_08/text.c` | 1 | field 1 | `Shl08_initialize_homing_shot` |
 | `ovl/shl_0b/text.c` | 1 | var 1 | `Shl_initialize_timed_effect` |
@@ -127,14 +127,14 @@ From `tools/devicelint.py --classify` at the trial's last commit. The remaining 
 
 | File | Sites | Branch that changes it |
 |---|---|---|
-| `st00/text_8010A9C8.c` | 2 | lane3 |
-| `st00/text_80111718.c` | 13 | lane3 |
+| `st00/scene_actors.c` | 2 | lane3 |
+| `st00/ruin_objects.c` | 13 | lane3 |
 | `st02/text.c` | 2 | swfix |
-| `st02/text_80103D8C.c` | 4 | swfix |
-| `st03/text_801048E0.c` | 1 | swfix |
-| `st03/text_8010E198.c` | 1 | swfix |
-| `st03/text_8010EC54.c` | 6 | swfix |
-| `st04/text_801094D8.c` | 4 | swfix |
+| `st02/flight_motion.c` | 4 | swfix |
+| `st03/near_actors.c` | 1 | swfix |
+| `st03/leash_objects.c` | 1 | swfix |
+| `st03/walkers.c` | 6 | swfix |
+| `st04/awards.c` | 4 | swfix |
 | `st05/roamers_and_spawns.c` | 2 | farmhits |
 | `st05/near_actors.c` | 2 | swfix |
 | `st05/vertical_scene_actors.c` | 1 | decomp |

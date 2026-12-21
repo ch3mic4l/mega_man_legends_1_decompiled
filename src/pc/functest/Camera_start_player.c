@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the symbols and expected values derived by hand from the asm. */
-/* Equivalence test of `Camera_start_player` (src/main/game_80037534.c, 348 bytes): the camera's start on the player. The asm is Camera_start_player.s of the matching build's split; no argument:
+/* Equivalence test of `Camera_start_player` (src/main/camera.c, 348 bytes): the camera's start on the player. The asm is Camera_start_player.s of the matching build's split; no argument:
  *
  *   - D_800A3959 = 2, the byte Camera_blend_ticks = 0x40; the 16 bytes Camera_follow_position..AF go to Camera_eye_target; Camera_follow_distance = Camera_move_destination_distance = 0x200; D_800A39B4 = 0x96; Camera_move_destination_pitch = 0x30; D_800A3961 = 0xFC;
  *   - a = Camera_yaw & 0xFFF; Camera_move_start_distance = the word D_800A3964; Camera_move_start_pitch = the word D_800A396C; Player_camera_probe_mode = 0; Camera_move_start_yaw = a;

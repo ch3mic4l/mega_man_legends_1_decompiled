@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `Nearobj_pick_screen_centre` (src/main/game_8003450C.c): the near-object pick for the player's record. It runs `Nearobj_project_and_clear_vertices` (the real
+/* Equivalence test of the FUNCTIONAL `Nearobj_pick_screen_centre` (src/main/nearobj_collide.c): the near-object pick for the player's record. It runs `Nearobj_project_and_clear_vertices` (the real
  * C function: it projects and then clears the two words at +0xBC / +0xC0 of every marked object in Nearobj_slot_records[]) and only then reads the record count
  * Nearobj_count (asm: `jal Nearobj_project_and_clear_vertices`, then `lw s5, Nearobj_count`; the pre-fix C read it at the top). The expectation comes from the original asm (Nearobj_pick_screen_centre.s
  * of the matching build's split), by construction:

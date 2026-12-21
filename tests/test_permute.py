@@ -862,8 +862,8 @@ def test_prepare_refuses_an_asm_function_before_writing_anything(tmp_path, monke
 
 # --- the real game (skipped without build/, expected/, asm/) ---------------------------------------------
 
-REAL = [ROOT / "objdiff.json", ROOT / "expected/us/main/src/main/game_8001F23C.c.o",
-        ROOT / "expected/split/main/asm/game_8001F23C.s",
+REAL = [ROOT / "objdiff.json", ROOT / "expected/us/main/src/main/stage_sounds.c.o",
+        ROOT / "expected/split/main/asm/stage_sounds.s",
         ROOT / "bin/gcc-2.7.2-psx/cc1", ROOT / ".venv/bin/python", ROOT / "tools/decomp-permuter/permuter.py"]
 needs_game = pytest.mark.skipif(not all(p.exists() for p in REAL) or shutil.which(AS) is None,
                                 reason="needs the built game (make, make expected)")
@@ -887,7 +887,7 @@ def test_real_matching_function_starts_at_score_zero(tmp_path):
     in build/us/permute/, where the user's results are."""
     work = tmp_path / "Stage_set_city_hall_return_entry_sound_id"
     unit, d = prepare_real("Stage_set_city_hall_return_entry_sound_id", workdir=work)
-    assert unit["name"] == "main/game_8001F23C" and d.parent.parent == work
+    assert unit["name"] == "main/stage_sounds" and d.parent.parent == work
     r = subprocess.run([sys.executable, str(ROOT / "tools/decomp-permuter/permuter.py"), str(d), "--debug"],
                        cwd=work, capture_output=True, text=True)
     assert "base score = 0" in r.stdout, r.stdout + r.stderr

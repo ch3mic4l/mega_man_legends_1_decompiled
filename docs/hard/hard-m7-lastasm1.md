@@ -2,7 +2,7 @@
 
 (`docs/hard-*.md` continue `docs/hard.md` to stay under the 512 KB cap of `tools/check_hygiene.py`.)
 
-## func_80062CF0 (`game_8006259C.c`, FUNCTIONAL since r1fix, 872 B)
+## func_80062CF0 (`island_map_debug.c`, FUNCTIONAL since r1fix, 872 B)
 
 History: lane 4k and m7-mainthirteenth1 (`docs/hard/hard-m7-lane4k.md`, `docs/hard/hard-m7-mainthirteenth1.md`: 13 lines, score 695) left it ASM.
 m7-lastasm1 r1 committed it MATCHING with the row's flag word in a local (`u32 flags = D_8008DBF4[i][0]; Debug_text_page[0] = 0;

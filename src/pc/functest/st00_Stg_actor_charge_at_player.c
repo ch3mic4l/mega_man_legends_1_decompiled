@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, event ids, the table slots and the expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Stg_actor_charge_at_player` of the st00 overlay (src/ovl/st00/text_80102C9C.c; the C symbol of the PC build is st00__Stg_actor_charge_at_player): a state handler of an
+/* Equivalence test of the FUNCTIONAL `Stg_actor_charge_at_player` of the st00 overlay (src/ovl/st00/charging_actors.c; the C symbol of the PC build is st00__Stg_actor_charge_at_player): a state handler of an
  * actor slot whose group sits at record +0x328 (the sibling of Stg_actor_back_off_and_fire). The expectation comes from the original asm, read instruction by instruction (Stg_actor_charge_at_player.s of the
  * matching build's split):
  *

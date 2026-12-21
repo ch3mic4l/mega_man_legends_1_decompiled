@@ -48,7 +48,7 @@ void func_80070974(s32 arg0);
 
 /* The sequence player as Sound_command_start_sep (a SEP sound command), Sound_stop_used_slots and Sound_mixer_step call it: open a SEP at an address on a
  * bank (the result is the access number the later calls take, -1 = none), play one of its sequences, stop, close. Types are the game's
- * own declarations (src/main/game_80017618.c): the SEP address is a u32 read from a table, the numbers halfwords, the mode a byte.
+ * own declarations (src/main/cd_loader.c): the SEP address is a u32 read from a table, the numbers halfwords, the mode a byte.
  * func_80070114 / _SsSndPlay_8007013c (stop a sequence player of the SEQ / SEP kind) and func_80070634 / func_80070694 (their volumes)
  * keep the names of their addresses (docs/pc-port.md, "libsnd/libspu stubs"). */
 s16 SsSepOpen(u32 addr, s16 vab_id, s16 seq_num);

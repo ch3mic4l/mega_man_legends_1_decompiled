@@ -87,7 +87,7 @@ Each pool row's disposition cites this linked figure (`tools/diff.py FUNC --unit
 | `Stg_row_spawn_walk` (was `func_80108090`) | st13/objects_and_actors | 700 | FUNCTIONAL | MATCH / 0 / 700 |
 | `Stg_row_spawn_walk` (was `func_8010C968`) | st0e/switches_and_objects | 700 | FUNCTIONAL | MATCH / 0 / 700 |
 | `Stg_row_spawn_walk` (was `func_80104058`) | st14/stage_objects | 700 | FUNCTIONAL | MATCH / 0 / 700 |
-| `func_8011137C` | st03/text_8010EC54 | 424 | FUNCTIONAL | 24 / 1208 / 428:424 |
+| `func_8011137C` | st03/walkers | 424 | FUNCTIONAL | 24 / 1208 / 428:424 |
 | `func_80123878` | st05/stage_objects | 424 | FUNCTIONAL | 45 / 1957 / 436:424 |
 | `func_8011FC94` | st06/flyers_and_routes | 424 | FUNCTIONAL | 30 / 1493 / 420:424 |
 | `func_8010B0A0` | st08/walkers_and_painter | 424 | FUNCTIONAL | 41 / 1937 / 436:424 |

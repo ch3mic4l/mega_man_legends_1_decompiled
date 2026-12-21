@@ -104,7 +104,7 @@ and no `INCLUDE_ASM`, both copies.
 | MJS | What | Result |
 |---|---|---|
 | `261217-005242-9240fe` | the code-only snapshot's preparation for the first submit | done; the submit that waited on it was stopped in the pane, and the trial went out again as the one job below |
-| `261217-005655-018533` | `ninja`, `tools/diff.py` on both walks (linked), the full `make check` | `diff: Map_walk_models_mode01 (main/game_800203A8): MATCH`, `diff: Map_walk_models_mode23 (main/game_800203A8): MATCH`, `CHECK HEAD fee1e0e2620e1998edcdd16fba6f96ad1838fe4c exit 0` |
+| `261217-005655-018533` | `ninja`, `tools/diff.py` on both walks (linked), the full `make check` | `diff: Map_walk_models_mode01 (main/world_draw): MATCH`, `diff: Map_walk_models_mode23 (main/world_draw): MATCH`, `CHECK HEAD fee1e0e2620e1998edcdd16fba6f96ad1838fe4c exit 0` |
 
 ## Result
 

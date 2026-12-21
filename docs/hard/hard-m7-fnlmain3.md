@@ -1,6 +1,6 @@
 # Main renderer FUNCTIONAL retry (m7-fnlmain3 r1)
 
-BASE `731f297d123f777cd69ab4e67bd7c808e3f268fd`, unit `main/game_800203A8`. Rebuilt the expected objects and used the linked, relocation-aware `tools/diff.py --nonmatching` comparator on a single BASE unit compile. All 29 rows are FUNCTIONAL, 34,500 expected bytes. The offsets below are in the expected unit’s text. Figures are differing lines, score and built/expected bytes. The comparator can count symbolic relocation spellings as differing lines.
+BASE `731f297d123f777cd69ab4e67bd7c808e3f268fd`, unit `main/world_draw`. Rebuilt the expected objects and used the linked, relocation-aware `tools/diff.py --nonmatching` comparator on a single BASE unit compile. All 29 rows are FUNCTIONAL, 34,500 expected bytes. The offsets below are in the expected unit’s text. Figures are differing lines, score and built/expected bytes. The comparator can count symbolic relocation spellings as differing lines.
 
 | Function | BASE lines / score / B | Code generation | Outcome and next source lever |
 | --- | ---: | --- | --- |

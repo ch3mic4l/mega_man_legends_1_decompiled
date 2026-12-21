@@ -1,7 +1,7 @@
 # Fable form pass 9 (m7-fablepass9 r1)
 
 BASE `d2828532aaefe7645e0f2b62f8d9d7cbb9603489` (Step 0 merge of master). Claude Fable 5.2. Work ran from 16:21 to 18:45 PST on
-2026-12-04 (stopped by the usage limit), and again from 21:27 to about 22:50 after the machine's reboot. Six FUNCTIONAL rows of `src/main/game_800203A8.c`, each seeded from what the Astra far-row logs describe (their scratch forms were
+2026-12-04 (stopped by the usage limit), and again from 21:27 to about 22:50 after the machine's reboot. Six FUNCTIONAL rows of `src/main/world_draw.c`, each seeded from what the Astra far-row logs describe (their scratch forms were
 not kept): **F052 MATCHING; F049, F037, F042 and F040 FAKEMATCH; F032 stays FUNCTIONAL**. Every measurement ran in MJS on off-branch scratch commits, as `tools/diff.py FUNC --nonmatching` measures (the
 unit's own compile with `-DNON_MATCHING` against the expected object), with one `-D` selector per form choice so that one job measures a grid.
 

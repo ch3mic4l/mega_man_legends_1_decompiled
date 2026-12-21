@@ -32,7 +32,7 @@ Recommendation: B. Under A every heading reader still needs a cast halfword read
 (the high byte of the `u16 f36C`) either way. B leaves casts only in the byte family, in the form those overlays already use for `f370`.
 
 Sites to move once ruled: st04 `func_80104BA8` (`f36C` + pad word clear: `STG_SET_HALF_PAIR` under B, `STG_SET_HALF_BYTE_BYTE` under A); st1d `func_80106E6C`; the
-other halfword users (st00 `text_80102C9C.c` `func_80103B58`; st09 `ground_attacker.c` `func_80104D3C`, `kind_actors.c`
+other halfword users (st00 `charging_actors.c` `func_80103B58`; st09 `ground_attacker.c` `func_80104D3C`, `kind_actors.c`
 `func_80107828` / `func_80107870`; st14 `actor_attacks.c` `func_8010770C`; st1a `func_80108C24` (`near_actor_modes.c`); st1d
 `func_80107FE4` / `func_8010802C`); st09 `Stg_obj_init_links` (`docs/hard/hard-m7-scalez2c.md`) has an `f36C`/+0x36E word store.
 

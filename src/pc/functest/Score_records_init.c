@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `Score_records_init` (src/main/game_80064060.c): fills the 15 sixteen-byte records at Score_records from the constant tables
+/* Equivalence test of the FUNCTIONAL `Score_records_init` (src/main/memcard_save.c): fills the 15 sixteen-byte records at Score_records from the constant tables
  * (arg0 == 0) or restores them from the saved copy at Save_image_score_records (arg0 != 0). Boot rung of `build/pc/fncov/default.json`.
  * The expectation comes from the original asm, read instruction by instruction (Score_records_init.s of the matching build's split):
  *

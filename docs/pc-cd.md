@@ -16,7 +16,7 @@ model follows it, and a contradicting Redux result is a recorded kept deviation 
 **Sources (legal).** The drive's behaviour comes only from psx-spx ("CDROM Controller": the status code, the command and response tables,
 the interrupt numbers INT1–INT5, Setmode, Setfilter; "CDROM Sector Encoding" and "CDROM XA Audio ADPCM" for the sector layout and the audio
 sectors; "CDROM File Formats" for the CUE sheet); the libcd API level (what `CdControl`/`CdSync` and the callbacks take and return) from
-psx-spx plus the game's own use of the calls (`src/main/game_80017618.c`); ISO 9660 from ECMA-119. Where those do not settle a behaviour it
+psx-spx plus the game's own use of the calls (`src/main/cd_loader.c`); ISO 9660 from ECMA-119. Where those do not settle a behaviour it
 is an [A] choice, marked where it is made and listed below. The CHD layout follows MAME's BSD-3-Clause format description in
 `src/lib/util/cdrom.cpp` and libchdr's public metadata definitions; no code copied (see `docs/legal.md`). No Sony header or library was read.
 The code cites the psx-spx section for each hardware behaviour.
@@ -59,7 +59,7 @@ Counted at call sites in the matching build's code (static, so a call through a 
 * **Setmode values seen:** 0xA0 (whole sectors 0x924, double speed), 0xC8 (double speed, XA-ADPCM, filter, 0x800 bytes); the direct sites pass a mode from data (not
   fixed in the code). The model decodes bits 3, 5, 6 and 7; bits 0, 1, 2, 4 are refused loudly (CDDA, auto-pause, report, ignore: nobody asks for them).
 * **Callbacks installed:** `Cd_sync_cb`, `Cd_sync_cb_advance`, `Cd_ready_cb_buffer`, `Cd_ready_cb_ring` and NULL (to clear). The overlays make no direct libcd call: their 186 calls
-  are to the main EXE's loader (`Cd_enqueue_*`, `Cd_is_busy`, `Cd_wait_idle`), which is C in `game_80017618.c` or still asm, and reaches this layer through the 11 calls.
+  are to the main EXE's loader (`Cd_enqueue_*`, `Cd_is_busy`, `Cd_wait_idle`), which is C in `cd_loader.c` or still asm, and reaches this layer through the 11 calls.
 
 ### The model
 
@@ -307,7 +307,7 @@ and sector to sector, and is kept apart per channel. A **change** (file, channel
 **The mix** (`pc_xa_mix`, applied after decoding, so the exit test sees the raw decoder output). `CdMix` stores four volumes (`pc_cd_get_mix`); left out = (L
 * val0 + R * val3) / 0x80, right out = (R * val2 + L * val1) / 0x80, clamped to s16; a mono stream feeds both inputs. **Field order:** psx-spx's registers are
 ATV0 = L->L, ATV1 = L->R, ATV2 = R->R, ATV3 = R->L, and `CdlATV`'s `val0..val3` are taken in that register order [A]. The task text listed L->L, L->R, R->L,
-R->R; the game's own stereo setting (`val0 = val2 = volume`, `val1 = val3 = 0`, see `src/main/game_80017618.c`) and psx-spx's own example (80h, 0, 80h, 0) only
+R->R; the game's own stereo setting (`val0 = val2 = volume`, `val1 = val3 = 0`, see `src/main/cd_loader.c`) and psx-spx's own example (80h, 0, 80h, 0) only
 fit the register order, so that is the one used ([R] confirmed in part 3: the library's `CdMix` stores val0..val3 to ATV0..ATV3 in that order, then applies them, Q10). Before any `CdInit` the stored volumes are zero; [R] `CdInit` and `CdReset(1)` store
 0x80, 0, 0x80, 0 (the library's own, measured), so the mixed output is the raw one until the game calls `CdMix`.
 

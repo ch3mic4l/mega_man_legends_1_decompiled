@@ -19,7 +19,7 @@ names. The functests are kept unchanged but for the tier text of their header co
 
 ## The volatile cursor: forms measured (F125, 90 forms, about 40 minutes)
 
-Measured as `tools/diff.py Stg_step_sequences_ab --unit st00/text_8010A9C8 -m --by-name` in MJS on off-branch scratch commits,
+Measured as `tools/diff.py Stg_step_sequences_ab --unit st00/scene_actors -m --by-name` in MJS on off-branch scratch commits,
 each form with `duration` as `s32` and as `s16` (the width changes nothing except where noted).
 
 | Form of the backward jump's add | Lines off |

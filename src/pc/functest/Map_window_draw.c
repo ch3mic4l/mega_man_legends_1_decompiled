@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are scratchpad offsets, ps1ram offsets, record sizes and expected values derived from the asm. */
-/* Equivalence test of the FUNCTIONAL `Map_window_draw` (src/main/game_800203A8.c): the tile map's draw step for mode 1. The expectation comes from
+/* Equivalence test of the FUNCTIONAL `Map_window_draw` (src/main/world_draw.c): the tile map's draw step for mode 1. The expectation comes from
  * the original asm, read instruction by instruction (Map_window_draw.s of the matching build's split); S is the scratchpad:
  *
  *   - Map_tile_queue_count = 0; the GTE translation (control registers 5, 6, 7) is loaded from the words S+0x30, S+0x34, S+0x38; the stack vector's pad

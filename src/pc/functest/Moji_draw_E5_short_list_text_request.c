@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, table placements and expected values derived by hand from the asm. */
-/* Equivalence test of `Moji_draw_E5_short_list_text_request` (MATCHING since m7-swfix22; src/main/game_800485E4.c, 172 bytes, a message window's text-request draw command that picks its entry from the 3-byte list Moji_scenario_short_list, m7-userpath58): one MojiSlot
+/* Equivalence test of `Moji_draw_E5_short_list_text_request` (MATCHING since m7-swfix22; src/main/collide_moji_hud.c, 172 bytes, a message window's text-request draw command that picks its entry from the 3-byte list Moji_scenario_short_list, m7-userpath58): one MojiSlot
  * (include/mojislot.h) whose draw position (+0x14) points at the 3-byte command [code, slot number, entry]. The asm is Moji_draw_E5_short_list_text_request.s of the matching build's split, in the order of its accesses (b = the slot):
  *
  *   - if the word +0x44 is nonzero: pos = the word +0x14; the byte +0x71 as a SIGNED byte, the list byte l = Moji_scenario_short_list[that] (unsigned); entry = (pos[2] + l - 1) & 0xFF; num = pos[1]; text = the word +0x44;

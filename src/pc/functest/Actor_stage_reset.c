@@ -1,4 +1,4 @@
-/* Equivalence test of `Actor_stage_reset` (MATCHING since m7-solsw50) (src/main/game_8003BE40.c), mode 0 (arg1 == 0): resets an actor record from defaults.
+/* Equivalence test of `Actor_stage_reset` (MATCHING since m7-solsw50) (src/main/actor_actions.c), mode 0 (arg1 == 0): resets an actor record from defaults.
  * The expectation comes from the original asm (Actor_stage_reset.s of the matching build's split), the mode-0 path, call by call:
  *
  *   - `Memory_range_zero(rec+0x454, rec+0x458)` then `Memory_range_zero(rec+0x474, rec+0x4B0)`: the callee clears first..last INCLUDE-

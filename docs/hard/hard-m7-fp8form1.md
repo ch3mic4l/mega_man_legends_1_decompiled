@@ -9,9 +9,9 @@ scratch driver, as in fablepass8); the figures of the committed bodies were meas
 
 | Row | Function | Lines before -> after | What changed | Tier |
 |---|---|---|---|---|
-| F072 | `func_80049C54` (`game_800485E4.c`) | 80 -> 26 (score 2,541 -> 145; 1,100 -> 1,036 B, the original's size) | the two 8-byte point copies go straight from the arguments through the new registered macro `PS1_COPY_OVERLAP` (FP8-Q1) | FUNCTIONAL |
-| F028 | `Tile_draw_by_depth` (`game_800203A8.c`) | 14 -> 0: byte-identical under `NON_MATCHING` (score 525 -> 0; 424 B) | (a) the pad halfword unwritten, (b) the queue count a scalar addressed absolutely, (c) the node table as 8-byte records of the HD2 chunk, read at the chunk's fixed address; the sign test spelled as the original's shift; no (d) | FUNCTIONAL (a promotion needs FP8F-Q1 and FP8F-Q2) |
-| (F028's sibling) | `Map_draw_queued_tiles` (`game_800203A8.c`) | 12 -> 9 (score 260 -> 240; 380 B) | the same (b) and (c), which it shares; its vector load as one `gte_ldv0` | FUNCTIONAL |
+| F072 | `func_80049C54` (`collide_moji_hud.c`) | 80 -> 26 (score 2,541 -> 145; 1,100 -> 1,036 B, the original's size) | the two 8-byte point copies go straight from the arguments through the new registered macro `PS1_COPY_OVERLAP` (FP8-Q1) | FUNCTIONAL |
+| F028 | `Tile_draw_by_depth` (`world_draw.c`) | 14 -> 0: byte-identical under `NON_MATCHING` (score 525 -> 0; 424 B) | (a) the pad halfword unwritten, (b) the queue count a scalar addressed absolutely, (c) the node table as 8-byte records of the HD2 chunk, read at the chunk's fixed address; the sign test spelled as the original's shift; no (d) | FUNCTIONAL (a promotion needs FP8F-Q1 and FP8F-Q2) |
+| (F028's sibling) | `Map_draw_queued_tiles` (`world_draw.c`) | 12 -> 9 (score 260 -> 240; 380 B) | the same (b) and (c), which it shares; its vector load as one `gte_ldv0` | FUNCTIONAL |
 
 ## F072, `func_80049C54`
 
@@ -83,7 +83,7 @@ fixed-address form (its scratch used a number), not a symbol. The ruling was fir
 `extern` in the C. No assembly names 0x80139F00 (the split's label is `D_80139F04`, four bytes in), and both C users are
 FUNCTIONAL, so the PS1 link never needed the name and `make check` stayed green. The PC build compiles the FUNCTIONAL bodies, and
 its closure check (`tools/pc/closure.py`) accepts a data name only when the main ELF defines it: `make pc` stopped with
-"`Stage_hd2_records`: referenced by game_800203A8.o and defined nowhere" (MJS 261203-103244-711349). `make pc-check` is a syntax
+"`Stage_hd2_records`: referenced by world_draw.o and defined nowhere" (MJS 261203-103244-711349). `make pc-check` is a syntax
 check and does not see this. The PC build was broken on this branch from `bdbd79cd86` to `9ccac6dda1` (four commits, none
 merged); the two check jobs of that window lost their functests to it without saying why, because the build's output was not
 kept.

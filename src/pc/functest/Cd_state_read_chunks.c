@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets, record fields and sizes derived by hand from the asm. */
-/* Test of the FUNCTIONAL `Cd_state_read_chunks` (src/main/game_80017618.c), the loader's chunk dispatcher, against a model of its asm (Cd_state_read_chunks.s of the matching
+/* Test of the FUNCTIONAL `Cd_state_read_chunks` (src/main/cd_loader.c), the loader's chunk dispatcher, against a model of its asm (Cd_state_read_chunks.s of the matching
  * build's split, transcribed below in its own order, not taken from the C):
  *
  *   - Cd_state (`sltiu 5`: 5 and above do nothing) 0..2 fall through: 0 pauses the drive when Cd_drive_paused is 0 and counts on; 1 returns while it is 0, else

@@ -1,5 +1,5 @@
 /* DATA-OK: test file, not game data (record offsets and synthetic values only). */
-/* Equivalence test of `Stg_take_hit_stagger_or_defeat` of the st00 overlay (st00 0x8010C35C, was `func_8010C35C`; MATCHING now, FUNCTIONAL when this test was written) (src/ovl/st00/text_8010A9C8.c; the C symbol of the PC build is st00__Stg_take_hit_stagger_or_defeat): the damage step of an
+/* Equivalence test of `Stg_take_hit_stagger_or_defeat` of the st00 overlay (st00 0x8010C35C, was `func_8010C35C`; MATCHING now, FUNCTIONAL when this test was written) (src/ovl/st00/scene_actors.c; the C symbol of the PC build is st00__Stg_take_hit_stagger_or_defeat): the damage step of an
  * actor slot whose group sits at record +0x4E0. The expectation comes from the original asm (st00 func_8010C35C, the split's func_8010C35C.s before its C matched), read instruction by instruction and
  * written as `model()` over an image of the windows (screenfix.h), independent of the C:
  *   amount a = (word at +0x4F4) & its low 24 bits; 0: nothing. Else bits 0x38000000 of that word clear: sound 0xA3 (at the record's +0x14), nothing else. Else: +0xB2 := +0x6E (halfword, the

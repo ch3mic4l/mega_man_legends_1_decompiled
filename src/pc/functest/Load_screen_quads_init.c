@@ -1,4 +1,4 @@
-/* Equivalence test of `Load_screen_quads_init` (MATCHING since m7-swfix20; src/main/game_80017618.c): fills in the texture coordinates and texture pages of the two sets of
+/* Equivalence test of `Load_screen_quads_init` (MATCHING since m7-swfix20; src/main/cd_loader.c): fills in the texture coordinates and texture pages of the two sets of
  * ten textured quads (POLY_FT4, 0x28 bytes each) at Load_screen_quads. Stage-load rung of `build/pc/fncov/default.json`.
  * The expectation comes from the original asm, read instruction by instruction (Load_screen_quads_init.s of the matching build's split):
  *

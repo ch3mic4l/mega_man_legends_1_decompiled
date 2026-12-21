@@ -44,68 +44,68 @@ segments:
       # 13 translation units, one .rodata + one c entry each (file table and evidence: docs/rodata.md)
       - [0x800, rodata, exception_names]   # 0x80010000..0x80010040: exception name pointers
       - [0x840, .rodata, game]             # 0x80010040..0x800100b4: game format string and jump tables
-      - [0x8b4, .rodata, game_80014AC0]
-      - [0x938, .rodata, game_800155A4]
-      - [0x9e4, .rodata, game_80017618]
-      - [0xab0, .rodata, game_8001F23C]
-      - [0x1140, .rodata, game_8001FE38]   # jtbl_80010940 and jtbl_80010988, ending at 0x80010A0C
+      - [0x8b4, .rodata, motion_script]
+      - [0x938, .rodata, game_states]
+      - [0x9e4, .rodata, cd_loader]
+      - [0xab0, .rodata, stage_sounds]
+      - [0x1140, .rodata, debug_text_append]   # jtbl_80010940 and jtbl_80010988, ending at 0x80010A0C
       - [0x120c, rodata, debug_format_rodata_pad] # Four trailing bytes before the next unit's jump table
-      - [0x1210, .rodata, game_800203A8]   # jtbl_80010A10 (Debug_draw_text's table) up to 0x80010A94
+      - [0x1210, .rodata, world_draw]   # jtbl_80010A10 (Debug_draw_text's table) up to 0x80010A94
       - [0x1294, .rodata, actor_anim]
-      - [0x1330, .rodata, game_80037534]
-      - [0x136c, .rodata, game_8003BE40]
-      - [0x14d0, .rodata, game_800426F8]
-      - [0x1514, .rodata, game_80043F34]
-      - [0x1530, .rodata, game_80047318]
-      - [0x156c, .rodata, game_800485E4]
-      - [0x1a4c, .rodata, game_8005ECE0]   # jtbl_8001124C..jtbl_8001134C (0x8001124C..0x80011368): the block's tables
+      - [0x1330, .rodata, camera]
+      - [0x136c, .rodata, actor_actions]
+      - [0x14d0, .rodata, weapon_attacks]
+      - [0x1514, .rodata, stage_fx]
+      - [0x1530, .rodata, effect_scale_radial]
+      - [0x156c, .rodata, collide_moji_hud]
+      - [0x1a4c, .rodata, start_menu]   # jtbl_8001124C..jtbl_8001134C (0x8001124C..0x80011368): the block's tables
       - [0x1b68, rodata, start_down_rodata_pad] # Four trailing bytes after the seven START-DOWN case destinations
-      - [0x1b6c, .rodata, game_8006259C]   # the tables of the rest (jtbl_8001136C) up to 0x800113D8
-      - [0x1bd8, .rodata, game_80064060]
+      - [0x1b6c, .rodata, island_map_debug]   # the tables of the rest (jtbl_8001136C) up to 0x800113D8
+      - [0x1bd8, .rodata, memcard_save]
       - [0x1ca0, .rodata, game_envelope]   # one 0x18-byte jump table
       - [0x1cb8, rodata, psyq_rodata]      # library strings and jump tables, up to the end of .rodata
       - [0x2490, c, game]                # game .text up to Title_draw_backdrop, -G32: the first of 13 units
-      - [0x47b8, c, game_80013FB8]       # Title_draw_backdrop alone (0x80013FB8..0x80014394): -G0 (D1 amendment 2026-10-27, fourteenth)
-      - [0x4b94, c, game_80014394]       # the rest of the original game unit up to 0x80014AC0, -G0 (D1 amendment 2026-10-28)
-      - [0x52c0, c, game_80014AC0]
-      - [0x5da4, c, game_800155A4]
-      - [0x7e18, c, game_80017618]       # up to Load_read_stream_halfword, -G0
-      - [0xe588, c, game_8001DD88]       # Load_read_stream_halfword and Load_copy_halfword (0x8001DD88..0x8001DDE4), the only functions of the unit that read globals through $gp: -G32 (D1 amendment 2026-10-21, eleventh)
-      - [0xe5e4, c, game_8001DDE4]       # the rest of the original game_80017618 unit up to 0x8001F23C, -G0
-      - [0xfa3c, c, game_8001F23C]       # up to Debug_text_append, -G32
-      - [0x10638, c, game_8001FE38]       # Debug_text_append alone (0x8001FE38..0x8002037C): -G0 (D1 amendment 2026-10-25, twelfth)
-      - [0x10b7c, c, game_8002037C]       # Debug_clear_text_queue alone (0x8002037C..0x800203A8): -G0 (D1 amendment 2026-10-19, tenth)
-      - [0x10ba8, c, game_800203A8]       # the rest of the original game_8001F23C unit up to 0x8002C794, -G32
-      - [0x1cf94, c, game_8002C794]       # Shadow_queue_actor_unclamped..Stage_reset_low_work (0x8002C794..0x8002D004), the shadow-record queue: -G0 (D1 amendment 2026-10-18, ninth)
-      - [0x1d804, c, game_8002D004]       # the rest of the original game_8001F23C unit up to 0x8002DE5C, -G32
+      - [0x47b8, c, title_backdrop]       # Title_draw_backdrop alone (0x80013FB8..0x80014394): -G0 (D1 amendment 2026-10-27, fourteenth)
+      - [0x4b94, c, title_menu_draw]       # the rest of the original game unit up to 0x80014AC0, -G0 (D1 amendment 2026-10-28)
+      - [0x52c0, c, motion_script]
+      - [0x5da4, c, game_states]
+      - [0x7e18, c, cd_loader]       # up to Load_read_stream_halfword, -G0
+      - [0xe588, c, load_stream]       # Load_read_stream_halfword and Load_copy_halfword (0x8001DD88..0x8001DDE4), the only functions of the unit that read globals through $gp: -G32 (D1 amendment 2026-10-21, eleventh)
+      - [0xe5e4, c, scene_script]       # the rest of the original game_80017618 unit up to 0x8001F23C, -G0
+      - [0xfa3c, c, stage_sounds]       # up to Debug_text_append, -G32
+      - [0x10638, c, debug_text_append]       # Debug_text_append alone (0x8001FE38..0x8002037C): -G0 (D1 amendment 2026-10-25, twelfth)
+      - [0x10b7c, c, debug_text_clear]       # Debug_clear_text_queue alone (0x8002037C..0x800203A8): -G0 (D1 amendment 2026-10-19, tenth)
+      - [0x10ba8, c, world_draw]       # the rest of the original game_8001F23C unit up to 0x8002C794, -G32
+      - [0x1cf94, c, shadow]       # Shadow_queue_actor_unclamped..Stage_reset_low_work (0x8002C794..0x8002D004), the shadow-record queue: -G0 (D1 amendment 2026-10-18, ninth)
+      - [0x1d804, c, model_tables]       # the rest of the original game_8001F23C unit up to 0x8002DE5C, -G32
       - [0x1e65c, c, model_jointed_unflagged]       # Model_draw_jointed_pools_unflagged and Model_draw_jointed_unflagged (0x8002DE5C..0x8002E3D0): aspsx 2.34 (D1 amendment 2026-12-03, thirtieth)
-      - [0x1ebd0, c, game_8002E3D0]       # the rest of the original game_8001F23C unit up to 0x80031418, -G32
+      - [0x1ebd0, c, actor_math]       # the rest of the original game_8001F23C unit up to 0x80031418, -G32
       - [0x21c18, c, pool_alloc]       # the pool allocators Pool_take_class20_actor..Pool_take_child_effect_slot: -G0 (D1 amendment 2026-10-11)
-      - [0x21e18, c, game_80031618]       # the rest of the original game_8001F23C unit up to 0x800320B8, -G32
+      - [0x21e18, c, pool_bearing]       # the rest of the original game_8001F23C unit up to 0x800320B8, -G32
       - [0x228b8, c, actor_anim]
       - [0x249bc, c, nearobj_table]       # Nearobj_append_single and Nearobj_append_pair (0x800341BC..0x8003450C): -G0 (D1 amendment 2026-10-11, fifth)
-      - [0x24d0c, c, game_8003450C]       # the rest of the original game_800320B8 unit up to 0x8003545C, -G32
-      - [0x25c5c, c, game_8003545C]       # Nearobj_slot_take..func_800358E8 (0x8003545C..0x800358F0): -G0 (D1 amendment 2026-10-12, sixth)
-      - [0x260f0, c, game_800358F0]       # the rest of the original game_800320B8 unit up to 0x80037534, -G32
-      - [0x27d34, c, game_80037534]       # up to Stage_choice_setup, -G32
-      - [0x2bdb4, c, game_8003B5B4]       # Stage_choice_setup alone (0x8003B5B4..0x8003B8B0): -G0 (D1 amendment 2026-10-18, eighth)
-      - [0x2c0b0, c, game_8003B8B0]       # the rest of the original game_80037534 unit up to 0x8003BE40, -G32
-      - [0x2c640, c, game_8003BE40]
-      - [0x32ef8, c, game_800426F8]
-      - [0x34734, c, game_80043F34]
-      - [0x37b18, c, game_80047318]
-      - [0x38de4, c, game_800485E4]
-      - [0x4f4e0, c, game_8005ECE0]       # Start_select_main_step..Player_resume_sounds (0x8005ECE0..0x8006259C): -G0 (D1 amendment 2026-10-14, seventh)
-      - [0x52d9c, c, game_8006259C]       # the rest of the original game_800485E4 unit up to 0x80064060, -G32
-      - [0x53858, c, game_80063058]       # the four cursor-menu steps of the debug menu (Dbg_menu_step_normal_weapon..Dbg_menu_step_size_choice): -G0 (D1 amendment 2026-10-28, fifteenth)
-      - [0x543a8, c, game_80063BA8]       # the rest up to 0x80064060, -G32
-      - [0x54860, c, game_80064060]
+      - [0x24d0c, c, nearobj_collide]       # the rest of the original game_800320B8 unit up to 0x8003545C, -G32
+      - [0x25c5c, c, nearobj_slots]       # Nearobj_slot_take..func_800358E8 (0x8003545C..0x800358F0): -G0 (D1 amendment 2026-10-12, sixth)
+      - [0x260f0, c, fog_chase]       # the rest of the original game_800320B8 unit up to 0x80037534, -G32
+      - [0x27d34, c, camera]       # up to Stage_choice_setup, -G32
+      - [0x2bdb4, c, stage_choice_setup]       # Stage_choice_setup alone (0x8003B5B4..0x8003B8B0): -G0 (D1 amendment 2026-10-18, eighth)
+      - [0x2c0b0, c, stage_record_level]       # the rest of the original game_80037534 unit up to 0x8003BE40, -G32
+      - [0x2c640, c, actor_actions]
+      - [0x32ef8, c, weapon_attacks]
+      - [0x34734, c, stage_fx]
+      - [0x37b18, c, effect_scale_radial]
+      - [0x38de4, c, collide_moji_hud]
+      - [0x4f4e0, c, start_menu]       # Start_select_main_step..Player_resume_sounds (0x8005ECE0..0x8006259C): -G0 (D1 amendment 2026-10-14, seventh)
+      - [0x52d9c, c, island_map_debug]       # the rest of the original game_800485E4 unit up to 0x80064060, -G32
+      - [0x53858, c, debug_menu_items]       # the four cursor-menu steps of the debug menu (Dbg_menu_step_normal_weapon..Dbg_menu_step_size_choice): -G0 (D1 amendment 2026-10-28, fifteenth)
+      - [0x543a8, c, request_screen_fx]       # the rest up to 0x80064060, -G32
+      - [0x54860, c, memcard_save]
       - [0x587f8, asm, psyq_crt0]
       - [0x588bc, c, game_envelope]      # game code the linker put between two library objects
       - [0x59838, asm, psyq_text]
       - [0x70ec8, data, data]
       - [0x88064, sdata, sdata]
-      - [0x8888c, .sdata, game_80064060] # Card_free_blocks's patterns "bu00:*" / "bu10:*" (0x8009808C..0x8009809C), string literals of that file
+      - [0x8888c, .sdata, memcard_save] # Card_free_blocks's patterns "bu00:*" / "bu10:*" (0x8009808C..0x8009809C), string literals of that file
       - [0x8889c, sdata, sdata_8009809C]
       - { start: 0x88958, type: bss, vram: 0x80098158, name: bss_80098158 }
       # actor_anim.c's file statics: main's .sbss 0x8009857C-0x8009865C, linked inside the bss markers (SBSS-Q1 (a), docs/hard/hard-m7-sbss857c.md)

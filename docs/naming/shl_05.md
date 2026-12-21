@@ -38,7 +38,7 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 
 ### m7-subrec114 r1
 
-First sub-record pass on `src/ovl/shl_05/text.c` (PS1-layout tags 38 -> 33). No new type or field: the pass reuses the shared `StgMove`
+First sub-record pass on `src/ovl/shl_05/landing_shot.c` (PS1-layout tags 38 -> 33). No new type or field: the pass reuses the shared `StgMove`
 view and this file's own `StgDisp`.
 
 | Site | Typed form | Source |
@@ -54,17 +54,17 @@ byte at 0x8C (one reader each), the `StgCopy34` block copies and the owner exten
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `Shl05Tuning.f0` | `contact_value` (was `f0`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:22); sites: `src/ovl/shl_05/text.c` |
-| `StgDisp.f96` | `display_size` (was `f96`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:25); sites: `src/ovl/shl_05/text.c` |
-| `StgDisp.f97` | `display_height` (was `f97`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:25); sites: `src/ovl/shl_05/text.c` |
-| `StgDisp.f90` | `display_x` (was `f90`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:24); sites: `src/ovl/shl_05/text.c` |
-| `StgDisp.f92` | `display_y` (was `f92`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:24); sites: `src/ovl/shl_05/text.c` |
-| `StgDisp.f94` | `display_z` (was `f94`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:24); sites: `src/ovl/shl_05/text.c` |
+| `Shl05Tuning.f0` | `contact_value` (was `f0`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:22); sites: `src/ovl/shl_05/landing_shot.c` |
+| `StgDisp.f96` | `display_size` (was `f96`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:25); sites: `src/ovl/shl_05/landing_shot.c` |
+| `StgDisp.f97` | `display_height` (was `f97`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:25); sites: `src/ovl/shl_05/landing_shot.c` |
+| `StgDisp.f90` | `display_x` (was `f90`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:24); sites: `src/ovl/shl_05/landing_shot.c` |
+| `StgDisp.f92` | `display_y` (was `f92`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:24); sites: `src/ovl/shl_05/landing_shot.c` |
+| `StgDisp.f94` | `display_z` (was `f94`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:24); sites: `src/ovl/shl_05/landing_shot.c` |
 
 ### m7-frenb4 r1 (row hFX)
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `StgFx.kind` | `flag` (was `kind`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/shl_05/text.c` |
-| `StgFx.f2` | `kind` (was `f2`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/shl_05/text.c` |
-| `StgFx.f38` | `pos` (was `f38`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/shl_05/text.c` |
+| `StgFx.kind` | `flag` (was `kind`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/shl_05/landing_shot.c` |
+| `StgFx.f2` | `kind` (was `f2`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/shl_05/landing_shot.c` |
+| `StgFx.f38` | `pos` (was `f38`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/shl_05/landing_shot.c` |

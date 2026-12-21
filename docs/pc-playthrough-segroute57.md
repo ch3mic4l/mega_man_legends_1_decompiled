@@ -41,7 +41,7 @@ the Servbot still holds its bomb:
 4. A lethal subtraction is submitted through `f454` to `func_8010EBE8`.
    It selects death handler 8 only when `func_80042208()` succeeds;
    otherwise life is held at 1. The latter function, in
-   `src/main/game_8003BE40.c`, succeeds exactly when signed
+   `src/main/actor_actions.c`, succeeds exactly when signed
    `Player_life[0] >= 0` and sets `D_800B55F9[0] = 1`.
 
 A passive one-pass replay of search trial 064 read the actual kind-table

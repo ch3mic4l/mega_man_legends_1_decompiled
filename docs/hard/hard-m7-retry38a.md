@@ -109,12 +109,12 @@ serially on eight cores, with automatic placement. Every collector returned 0 an
 | `src/ovl/st19/proximity_actor_shots.c` | decomp |
 | `src/ovl/st0b/effects_and_shots.c` | decomp |
 | `src/ovl/st0a/shots_and_particles.c` | decomp, lane3 |
-| `src/main/game_8005ECE0.c` | decomp |
-| `src/main/game_800485E4.c` | decomp, lane3 |
-| `src/main/game_8003BE40.c` | decomp |
-| `src/main/game_80043F34.c` | decomp |
-| `src/main/game_800203A8.c` | decomp, lane3 |
-| `src/main/game_80017618.c` | decomp, farmhits |
+| `src/main/start_menu.c` | decomp |
+| `src/main/collide_moji_hud.c` | decomp, lane3 |
+| `src/main/actor_actions.c` | decomp |
+| `src/main/stage_fx.c` | decomp |
+| `src/main/world_draw.c` | decomp, lane3 |
+| `src/main/cd_loader.c` | decomp, farmhits |
 | `src/main/actor_anim.c` | decomp |
 
 | Rank | Function | Prior retry |

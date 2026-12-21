@@ -5,7 +5,7 @@ Task m7-nearobjshape1 r1 (lane lane6, 2026-12-16, BASE `662149c504`). Seed: tail
 its equal-offset metric). Method: `docs/hard/hard-m7-clsring1.md`. Earlier forms: `docs/hard/hard-m7-nearobj1.md` (not repeated
 here) and the logs `grep -l Nearobj_pick_screen_centre docs/hard/hard-m7-*.md` names. No asm, no bytes.
 
-Figures are `tools/diff.py Nearobj_pick_screen_centre --nonmatching --unit main/game_8003450C --by-name` in MJS (differing
+Figures are `tools/diff.py Nearobj_pick_screen_centre --nonmatching --unit main/nearobj_collide --by-name` in MJS (differing
 lines, built / expected bytes 1,444, score). Each form is a whole replacement of the function's region (its externs to `#undef ABS`).
 
 ## Result
@@ -17,7 +17,7 @@ always shows). No match; F117 stays FUNCTIONAL (its body is PC-only, so the fram
 Permuter (two jobs, below): no gain.
 
 **Two recipes, two counts.** The trials above and below build only the function's expected object
-(`ninja expected/us/main/src/main/game_8003450C.c.o`, then `--by-name`). After a full build (`make expected && ninja`) the
+(`ninja expected/us/main/src/main/nearobj_collide.c.o`, then `--by-name`). After a full build (`make expected && ninja`) the
 same body counts **56 lines, score 470** (by address and by name alike), BASE **173 lines, score 7,271**: the full link
 resolves more symbol and jump-target lines, so the gap between the recipes is constant noise, not code. Measured at the tip
 `edabdafa4f` in `261216-130537-bfeaa1` (40 / 56) and at BASE `662149c504` in `261216-130540-cc619e` (167 / 173); an earlier

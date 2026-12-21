@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the symbols, record indices, key and node words derived by hand from the asm. */
-/* Equivalence test of `Stage_idx_swap_node` (src/main/game_80037534.c, MATCHING since m7-swfix16): "swap the node address of IDX record `slot` for the one the HED table pairs with `key`".
+/* Equivalence test of `Stage_idx_swap_node` (src/main/camera.c, MATCHING since m7-swfix16): "swap the node address of IDX record `slot` for the one the HED table pairs with `key`".
  * The expectation comes from the original asm (Stage_idx_swap_node.s of the matching build's split), in its order:
  *
  *   s0 = slot * 12 (sll 1, addu slot, sll 2: 32-bit); s1 = the word at D_8015C008 + s0 (the old node word, read BEFORE the call); v0 = Stage_hed_find_node(key); the word at
@@ -8,7 +8,7 @@
  * Stage_hed_find_node is defined in the same object, so `ld --wrap` does not reach it. Two kinds of fixture:
  *   (A) integration: the production callee on a HED table built here: the lookup is observable through the word stored, with distinct nonzero node words per record, so the key
  *       the function passes on (arg1, not arg0), the record it writes (slot * 12) and the value returned (the old word, not the new one) are each fixed by the result;
- *   (B) the call itself: pc_functest links a -fno-inline, weakened copy of game_80037534.c (tools/pc/configure_pc.py, FUNCTEST_DOUBLES, FUNCTEST_REAL_ALIAS) and wraps.c's strong
+ *   (B) the call itself: pc_functest links a -fno-inline, weakened copy of camera.c (tools/pc/configure_pc.py, FUNCTEST_DOUBLES, FUNCTEST_REAL_ALIAS) and wraps.c's strong
  *       Stage_hed_find_node calls `ft_hook_Stage_hed_find_node` when it is set (never in pc_game). The hook here records the key, the call count, the entry memory (the IDX record's word,
  *       which must still be the old one, and the first HED record) and, as its scripted effect, overwrites that IDX word with a third value during the call, so a load of the
  *       old word before the call (the asm: s1 before the jal) gives a different return than one after it. It returns a scripted node word.

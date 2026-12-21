@@ -26,10 +26,10 @@ labels inside the range all come from that one function.
 | 0x8009864C | `D_8009864C` VECTOR | 0x10 | Math_steer_direction |
 
 0x8009865C is 0xDF8 above `_gp` (0x80097864). Neighbours: 0x8009856C-0x8009857B (`Actor_effect_counts_by_class`, `D_80098570`..`78`) are read only
-by `game_800358F0.c` (`func_80037440`, `Actor_test_pool_room`); 0x80098660 and up by `game_80037534.c`. main's `.sbss` order is
-therefore game_800203A8 (0x80098550) -> game_800358F0 (0x8009856C) -> actor_anim (0x8009857C) -> game_80037534, while the text
-order puts actor_anim before game_800358F0. A link script may list inputs in any order, so this does not block the cut (one yaml row
-per piece), but our unit boundaries are probably not the original files' (actor_anim through game_800358F0 may be one file).
+by `fog_chase.c` (`func_80037440`, `Actor_test_pool_room`); 0x80098660 and up by `camera.c`. main's `.sbss` order is
+therefore world_draw (0x80098550) -> fog_chase (0x8009856C) -> actor_anim (0x8009857C) -> camera, while the text
+order puts actor_anim before fog_chase. A link script may list inputs in any order, so this does not block the cut (one yaml row
+per piece), but our unit boundaries are probably not the original files' (actor_anim through fog_chase may be one file).
 
 ## What refuses it today
 
@@ -87,5 +87,5 @@ Risk: low to medium. The input sits between the BSS markers, so the shift deltas
   a tip test.
 - `Math_steer_direction` then goes MATCHING (byte-identical above). After the yaml change, `tools/diff.py` needs `make expected` (the
   probe's diff stopped on "expected ... out of date"). Then the naming pass.
-- The same mechanism would also carry m7-sbss856c's `Actor_effect_counts_by_class` (game_800358F0's `.sbss` 0x8009856C-0x8009857B, the row before
+- The same mechanism would also carry m7-sbss856c's `Actor_effect_counts_by_class` (fog_chase's `.sbss` 0x8009856C-0x8009857B, the row before
   this one).

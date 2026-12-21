@@ -1,4 +1,4 @@
-/* The memory-card layer fixture and the model layer (cardfix.h). The model is the card functions of src/main/game_80064060.c as the asm runs
+/* The memory-card layer fixture and the model layer (cardfix.h). The model is the card functions of src/main/memcard_save.c as the asm runs
  * them (Card_wait_sw_event/Card_wait_hw_event the waits, Card_flush_sw_events/Card_flush_hw_events the flushes, Card_ready_check ready, Card_probe present?,
  * Card_free_blocks free blocks, Card_file_write save, Card_file_read load, Card_format format), written again here as a client of the BIOS calls:
  * ready follows the asm's basic blocks (labels = the asm's branch targets) and not the C's loop; the others follow their call order. */

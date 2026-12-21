@@ -33,7 +33,7 @@ REVIEWED = {
     ('include/stgpos.h', 'STATIC_ASSERT((long)&((StgPosArr *)0)->values == 0, stgposarr_values);'): (1, 'constant zero record offsets, no live pointer'),
     ('include/support.h', '#define STG_OFF(T, f) ((long)&((T *)0)->f)'): (1, 'bounded constant STG_OFF; PC builtin_offsetof, PS1 null-record spelling'),
     ('include/support.h', '#define STG_OFF(T, f) ((long)__builtin_offsetof(T, f))'): (1, 'bounded constant STG_OFF; PC builtin_offsetof, PS1 null-record spelling'),
-    ('src/main/game_80064060.c', 'STATIC_ASSERT((long)&((SaveSlotRecord *)0)->location_label == 0x100, save_slot_location_label);'): (1, 'constant SaveSlotRecord offset 0x100; inherited compiler warning, no live pointer'),
+    ('src/main/memcard_save.c', 'STATIC_ASSERT((long)&((SaveSlotRecord *)0)->location_label == 0x100, save_slot_location_label);'): (1, 'constant SaveSlotRecord offset 0x100; inherited compiler warning, no live pointer'),
     ('src/pc/cardtest/host_test.c', 'CHECK(!pc_cardhost_is_open(0) && file_size(p) == (long)sizes[i] && pc_card_model()->slot[0].img == NULL);'): (1, 'synthetic file sizes and image-size constants, bounded near 128 KiB'),
     ('src/pc/cardtest/host_test.c', 'CHECK(file_size(g_card) == (long)MCD_SIZE);'): (1, 'synthetic file sizes and image-size constants, bounded near 128 KiB'),
     ('src/pc/cardtest/host_test.c', 'CHECK_EQ(file_size(p), (long)foreign[i].size);'): (1, 'synthetic file sizes and image-size constants, bounded near 128 KiB'),

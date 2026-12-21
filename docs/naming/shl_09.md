@@ -85,17 +85,17 @@ NON_MATCHING bodies.
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `Shl09MatrixRec.f0F` | `frames_left` (was `f0F`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:30); sites: `src/ovl/shl_09/text.c` |
+| `Shl09MatrixRec.f0F` | `frames_left` (was `f0F`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:30); sites: `src/ovl/shl_09/attached_effect.c` |
 
 ### m7-frenb4 r1 (row hSTG)
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `StgHitC4.f4` | `hit_mask` (was `f4`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr5:29); sites: `include/ovl/stgrec.h`, `src/ovl/shl_09/text.c` |
+| `StgHitC4.f4` | `hit_mask` (was `f4`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr5:29); sites: `include/ovl/stgrec.h`, `src/ovl/shl_09/attached_effect.c` |
 
 ### m7-frenb4 r1 (row hFX)
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `StgFx.kind` | `flag` (was `kind`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/shl_09/text.c` |
-| `StgFx.f2` | `kind` (was `f2`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/shl_09/text.c` |
+| `StgFx.kind` | `flag` (was `kind`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/shl_09/attached_effect.c` |
+| `StgFx.f2` | `kind` (was `f2`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/shl_09/attached_effect.c` |

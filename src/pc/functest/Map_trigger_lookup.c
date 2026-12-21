@@ -1,4 +1,4 @@
-/* Equivalence test of the FAKEMATCH(incompatible-call) `Map_trigger_lookup` (src/main/game_800485E4.c): the trigger lookup of an actor record. Stage rung of
+/* Equivalence test of the FAKEMATCH(incompatible-call) `Map_trigger_lookup` (src/main/collide_moji_hud.c): the trigger lookup of an actor record. Stage rung of
  * `build/pc/fncov/default.json` (the stop at pass 7339 after Stage_trigger_test). Its callees run for real: Map_cells_around_point, Map_tile_by_index, Map_set_probe_vector,
  * Map_part_slope_height, Map_clip_box (through the box-test table Map_box_tests), RotMatrixY and ApplyMatrixSV (the libgte HLE).
  * The expectation comes from the original asm, read instruction by instruction (Map_trigger_lookup.s of the matching build's split), record R:
@@ -35,7 +35,7 @@
  * Not reached: table indices 2..7 (Map_clip_wall_right_top/E750 are C with their own tests but not wired into this scene; Map_clip_wall_right_bottom/ECD0/EF90/F150 are still asm), and
  * type bytes of a part other than 0..7 and 0x14..0x17 (Map_part_slope_height's ramps and diagonals have no test of their own yet): whether the stage path reaches them is
  * not measured here. A sub-part count of zero (2^32 iterations) and a probe whose cells lie beyond RAM are not run.
- * Hand mutations of the C under test that this test fails (each on a scratch copy of game_800485E4.c, never the expectations): the part-type bound `>= 0x100`
+ * Hand mutations of the C under test that this test fails (each on a scratch copy of collide_moji_hud.c, never the expectations): the part-type bound `>= 0x100`
  * as `> 0x100` (one case, the type exactly 0x100), the probe choice by bit 15 swapped, `/ 2` of the box centre as `>> 1` (negative odd sums), the floor test
  * `box[4] < floor` as `<=`, the list choice `& 0xFFF` as `& 0xFFFF`, the cell word's mask dropped (an address beyond RAM: the program aborts), the table
  * index `>> 4` as `>> 3` (address 0: aborts), the output angle read from +0x58, `vec` ignored, mov.z moved by the x offset, the output type as the low byte,

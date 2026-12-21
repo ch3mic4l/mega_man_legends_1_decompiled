@@ -14,7 +14,7 @@
 #include "playerpos.h"
 #include "plwork.h"
 #include "ovl/st06_decls.h"
-/* The request record at Stage_request (PS1-layout, the same fields as main's Stg_req in game_800485E4.c). */
+/* The request record at Stage_request (PS1-layout, the same fields as main's Stg_req in collide_moji_hud.c). */
 typedef struct {
     s16 pos[4];  /* 0x00, Stage_request */
     s16 dst[4];  /* 0x08, D_800C3560 */

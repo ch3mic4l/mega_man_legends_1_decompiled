@@ -1,4 +1,4 @@
-/* Equivalence test of the FAKEMATCH `Load_screen_bands_close` (src/main/game_80017618.c): stage-load step 5, two grey bands closing in from the top and the bottom of the screen.
+/* Equivalence test of the FAKEMATCH `Load_screen_bands_close` (src/main/cd_loader.c): stage-load step 5, two grey bands closing in from the top and the bottom of the screen.
  * Boot rung of `build/pc/fncov/default.json` (calls only SetDrawMode, the PC build's HLE). The expectation comes from the original asm, read instruction by instruction
  * (Load_screen_bands_close.s of the matching build's split):
  *

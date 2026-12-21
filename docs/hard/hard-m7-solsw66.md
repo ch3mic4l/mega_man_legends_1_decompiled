@@ -11,7 +11,7 @@ Conversion work ended at approximately 01:44 PST on 2026-11-04, before 03:35.
 
 `make expected` generated the initially missing expected objects. Initial scores
 use `tools/diff.py FUNC --unit UNIT --nonmatching` with current linked ELFs:
-main/game_80037534 uses configured -G32; every overlay uses -G0, all at -O2.
+main/camera uses configured -G32; every overlay uses -G0, all at -O2.
 The sandboxed legacy compiler failed before producing assembly; the authorized
 outside-sandbox execution path supplied the successful measurements without
 changing the pipeline. Setup failures are not scores.

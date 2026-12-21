@@ -1,5 +1,5 @@
 /* DATA-OK: test file, not game data (offsets and synthetic values only). */
-/* Equivalence test of the FUNCTIONAL `Moji_build_window_prims(slot, entry)` (src/main/game_800485E4.c; asm: asm/us/main/nonmatchings/game_800485E4/Moji_build_window_prims.s of the
+/* Equivalence test of the FUNCTIONAL `Moji_build_window_prims(slot, entry)` (src/main/collide_moji_hud.c; asm: asm/us/main/nonmatchings/collide_moji_hud/Moji_build_window_prims.s of the
  * matching build's split): builds the six primitives of a message window's background from the primitive buffer (m7-card-t8g). The expectation is
  * mojiprim.h's `mp_bce4()`, the asm's loads and stores in the asm's order (it states them), and the literal rows, hand-derived images written without it (the
  * model is itself checked against every row, and the C against both). ALL of ps1ram and ALL of the scratchpad are compared after every call (sf_diff: the stray-byte

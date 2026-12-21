@@ -20,9 +20,9 @@ Census after the four fixes (before the sweep's own changes): 639 findings (646 
 
 | function | unit | rule | outcome | note |
 |---|---|---|---|---|
-| `func_800D8928` | shl_05/text | D2 | c | plain form 8 B short (the flags byte is loaded and stored back after the call); farm permuter best score 180, no hit |
-| `func_800D935C` | shl_05/text | D2 | c | plain form 24 B short, 38 differing lines (score 1605: the original loads the position halfwords early and stores them back between the shifts of f1C..f24); farm permuter best 605; the other eight of the family have identical asm; later MATCHING (m7-selfstore1: STG_REWRITE_HALF, ruling 2026-11-08) |
-| `func_80110070` | st00/text_8010A9C8 | D2 | c | family of func_800D935C (identical asm): same plain-form figures; the permuter run of the family's first member applies; later MATCHING (m7-selfstore1: STG_REWRITE_HALF, ruling 2026-11-08) |
+| `func_800D8928` | shl_05/landing_shot | D2 | c | plain form 8 B short (the flags byte is loaded and stored back after the call); farm permuter best score 180, no hit |
+| `func_800D935C` | shl_05/landing_shot | D2 | c | plain form 24 B short, 38 differing lines (score 1605: the original loads the position halfwords early and stores them back between the shifts of f1C..f24); farm permuter best 605; the other eight of the family have identical asm; later MATCHING (m7-selfstore1: STG_REWRITE_HALF, ruling 2026-11-08) |
+| `func_80110070` | st00/scene_actors | D2 | c | family of func_800D935C (identical asm): same plain-form figures; the permuter run of the family's first member applies; later MATCHING (m7-selfstore1: STG_REWRITE_HALF, ruling 2026-11-08) |
 | `func_80122764` | st05/stage_objects | D2 | c | family of func_800D935C (identical asm): same plain-form figures; the permuter run of the family's first member applies; later MATCHING (m7-selfstore2: STG_REWRITE_HALF, ruling 2026-11-08) |
 | `func_8011DEA8` | st06/flyers_and_routes | D2 | c | family of func_800D935C (identical asm): same plain-form figures; the permuter run of the family's first member applies; later MATCHING (m7-selfstore1: STG_REWRITE_HALF, ruling 2026-11-08) |
 | `func_80113878` | st09/slam_and_throwables | D2 | c | family of func_800D935C (identical asm): same plain-form figures; the permuter run of the family's first member applies; later MATCHING (m7-selfstore1: STG_REWRITE_HALF, ruling 2026-11-08) |
@@ -47,11 +47,11 @@ Census after the four fixes (before the sweep's own changes): 639 findings (646 
 | `func_8011277C` | st1a/ground_actors | D4 | b | plain was 4 lines off; the permuter's hit is the two stores in ascending offset order (f158 then the word at +0x15C), no local |
 | `Logo_movie_upload` | logo/main | D4 | c | plain form 2 lines off; the farm permuter's score-0 form is the same device (a `new_var` holding the constant) |
 | `func_800131FC` | main/game | D4 | c | plain form 21 lines off; the farm permuter's score-0 form is the same device (a `new_var` holding the constant) |
-| `Cd_enqueue_7` | main/game_80017618 | D4 | c | plain form 9 lines off; the farm permuter's score-0 form is the same device (a `new_var` holding the constant) |
-| `func_80036C50` | main/game_800358F0 | D4 | c | plain form 2 lines off; the farm permuter's score-0 form is the same device (a `new_var` holding the constant) |
-| `func_80039B80` | main/game_80037534 | D4 | c | plain form 3 lines off; the farm permuter's score-0 form is the same device (a `new_var` holding the constant) |
-| `Camera_move_start_scene_hold` | main/game_80037534 | D4 | c | plain form 7 lines off; the farm permuter's score-0 form is the same device (a `new_var` holding the constant) |
-| `Contact_carry_position` | main/game_800485E4 | D4 | c | plain form 11 lines off; the farm permuter's score-0 form is the same device (a `new_var` holding the constant) |
+| `Cd_enqueue_7` | main/cd_loader | D4 | c | plain form 9 lines off; the farm permuter's score-0 form is the same device (a `new_var` holding the constant) |
+| `func_80036C50` | main/fog_chase | D4 | c | plain form 2 lines off; the farm permuter's score-0 form is the same device (a `new_var` holding the constant) |
+| `func_80039B80` | main/camera | D4 | c | plain form 3 lines off; the farm permuter's score-0 form is the same device (a `new_var` holding the constant) |
+| `Camera_move_start_scene_hold` | main/camera | D4 | c | plain form 7 lines off; the farm permuter's score-0 form is the same device (a `new_var` holding the constant) |
+| `Contact_carry_position` | main/collide_moji_hud | D4 | c | plain form 11 lines off; the farm permuter's score-0 form is the same device (a `new_var` holding the constant) |
 | `func_8010CB1C` | st0a/woods_boss | D4 | c | plain form 2 lines off; the farm permuter's score-0 form is the same device (a `new_var` holding the constant) |
 | `func_80105118` | st0b/scene_and_near_actors | D4 | c | the brightness-fill loop family: plain form 2 lines off (the constant is loaded after the counter); the farm permuter's score-0 form re-adds the local; m7-repromote1: do-while, `!= -1` and `--i >= 0` loop shapes also 2 lines off (11 lines for `!= -1`), the constant still loads after the counter; **MATCH in m7-stagesingle2 r4** (named constant local, user ruling 2026-11-01) |
 | `func_8010BECC` | st0a/woods_boss | D4 | c | the brightness-fill loop family: plain form 4 lines off (the constant is loaded after the counter); same loop shape as func_80105118, whose permuter run applies; **MATCH in m7-stagesingle2 r4** (named constant local, user ruling 2026-11-01) |
@@ -64,22 +64,22 @@ Census after the four fixes (before the sweep's own changes): 639 findings (646 
 | `func_80100554` | st1d/text | D6 | a | the dead `u8 *arg0 = (u8 *)h;` removed, matches |
 | `func_801005E4` | st1d/text | D6 | a | the dead `u8 *arg0 = (u8 *)h;` removed, matches |
 | `func_8010FE4C` | st05/near_actors | D6 | d | the dead copy of the 16-byte position is the original's (removing it is 29 lines and 32 B off): an allowed unused read; its comment now says so |
-| `func_80113FEC` | st00/text_80111718 | D8 | a | the halfword at +2 of a word field as a typed index `((s16 *)&r->f1C)[1]` (the byte pointer + a cast), matches |
+| `func_80113FEC` | st00/ruin_objects | D8 | a | the halfword at +2 of a word field as a typed index `((s16 *)&r->f1C)[1]` (the byte pointer + a cast), matches |
 | `func_80120268` | st05/stage_objects | D8 | a | the halfword at +2 of a word field as a typed index `((s16 *)&r->f1C)[1]` (the byte pointer + a cast), matches |
 | `func_80120348` | st05/stage_objects | D8 | a | the halfword at +2 of a word field as a typed index `((s16 *)&r->f1C)[1]` (the byte pointer + a cast), matches |
 | `func_80120434` | st05/stage_objects | D8 | a | the halfword at +2 of a word field as a typed index `((s16 *)&r->f1C)[1]` (the byte pointer + a cast), matches |
 | `func_80114F48` | st06/leashed_scene_actors | D8 | c | the argument `&f2C8.f08` matched but is a 4-byte object where the callee touches 8 bytes (extentlint); the byte-offset form is D8, so FUNCTIONAL |
-| `func_800D8D60` | shl_05/text | D8 | c | two byte stores at +0x96/+0x97 of the primitive at +0x90 (`p90->w` as bytes): the primitive's real layout (POLY-style, u/v/clut) needs a struct of its own, not started |
-| `func_800D8FEC` | shl_05/text | D8 | c | two byte stores at +0x96/+0x97 of the primitive at +0x90 (`p90->w` as bytes): the primitive's real layout (POLY-style, u/v/clut) needs a struct of its own, not started |
-| `func_800D8A6C` | shl_06/text | D8 | c | two byte stores at +0x96/+0x97 of the primitive at +0x90 (`p90->w` as bytes): the primitive's real layout (POLY-style, u/v/clut) needs a struct of its own, not started |
-| `func_800D8E44` | shl_06/text | D8 | c | two byte stores at +0x96/+0x97 of the primitive at +0x90 (`p90->w` as bytes): the primitive's real layout (POLY-style, u/v/clut) needs a struct of its own, not started |
+| `func_800D8D60` | shl_05/landing_shot | D8 | c | two byte stores at +0x96/+0x97 of the primitive at +0x90 (`p90->w` as bytes): the primitive's real layout (POLY-style, u/v/clut) needs a struct of its own, not started |
+| `func_800D8FEC` | shl_05/landing_shot | D8 | c | two byte stores at +0x96/+0x97 of the primitive at +0x90 (`p90->w` as bytes): the primitive's real layout (POLY-style, u/v/clut) needs a struct of its own, not started |
+| `func_800D8A6C` | shl_06/spread_shot | D8 | c | two byte stores at +0x96/+0x97 of the primitive at +0x90 (`p90->w` as bytes): the primitive's real layout (POLY-style, u/v/clut) needs a struct of its own, not started |
+| `func_800D8E44` | shl_06/spread_shot | D8 | c | two byte stores at +0x96/+0x97 of the primitive at +0x90 (`p90->w` as bytes): the primitive's real layout (POLY-style, u/v/clut) needs a struct of its own, not started |
 | `func_80112D10` | st0b/effects_and_shots | D8 | c | two byte stores at +0x96/+0x97 of the primitive at +0x90 (`p90->w` as bytes): the primitive's real layout (POLY-style, u/v/clut) needs a struct of its own, not started; **MATCH in m7-stagesingle2 r4** (typed `StgPosUV` view at +0x90, frame slot shared with sibling func_80113120, user ruling 2026-11-01) |
 | `func_801046A0` | st19/text | D8 | c | bytes of StgSub's halfwords (flags, f4, f6 high bytes): splitting the halfwords into byte fields is struct work for another commit |
 | `func_80104E94` | st19/text | D8 | c | bytes of StgSub's halfwords (flags, f4, f6 high bytes): splitting the halfwords into byte fields is struct work for another commit |
-| `Moji_work_reset` | main/game_800485E4 | D8 (file) | a | MojiSlot idx / w48 instead of the SlotHalf and SlotWord extern views; matches |
+| `Moji_work_reset` | main/collide_moji_hud | D8 (file) | a | MojiSlot idx / w48 instead of the SlotHalf and SlotWord extern views; matches |
 | `func_80105898` | st14/stage_objects | D8 (file) | a | one `Stg5A64Row` for D_80115A64 (val, h2, h4) instead of the Stg5A64Col views; matches |
 | `func_8010C994, func_8010E514` | st17/point_actors_shots | D8 (file) | a | D_8011BE40[i].y/.z/.w of StgOfs instead of the D_8011BE42/44/46 views; matches |
-| `func_801DB43C` | support/text | D8 (file) | a | SupFlagRec.other of D_801DBE90 instead of D_801DBE94; matches |
+| `func_801DB43C` | support/support_screen | D8 (file) | a | SupFlagRec.other of D_801DBE90 instead of D_801DBE94; matches |
 
 ## Findings of the permuter runs
 - Every score-0 hit for a parked constant (`Logo_movie_upload`, `func_800131FC`, `Cd_enqueue_7`, `func_80036C50`, `func_80039B80`, `Camera_move_start_scene_hold`, `Contact_carry_position`, `func_8010CB1C`, `func_80105118`) is the same device with a new name (`int new_var; new_var = <constant>;`): the permuter cannot find a form without it. The one exception is `func_8011277C`: its hit is a statement-order swap (the two stores in ascending offset order), no local.

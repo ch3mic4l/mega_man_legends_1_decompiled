@@ -197,7 +197,7 @@ saved register. None of the 22 forms reaches 724 B. The pointer trials only
 measure allocation. They do not establish a round trip for every raw slot word.
 Keep the original word save and restore, FUNCTIONAL.
 
-## F094 · main/game_800485E4 · Hud_draw_weapon_gauge
+## F094 · main/collide_moji_hud · Hud_draw_weapon_gauge
 
 [Earlier lookup experiments](hard-m7-fbmain2.md#L106). The target needs 520 B.
 Keep the sibling frame pad and the signed selector. Use the real height branch to see
@@ -232,7 +232,7 @@ of `pair_post` still leaves 37 lines. Duplicating these assignments to get the
 right size adds work to the source and leaves the wrong register lifetimes.
 Keep the original lookup, FUNCTIONAL.
 
-## F020 · main/game_80017618 · Sound_init
+## F020 · main/cd_loader · Sound_init
 
 [Earlier short seed](hard-m7-hardhand7.md#starting-forms). The target needs 436 B.
 All trials start with `short_control`. It assigns 127 to `i` after storing the queue tail,
@@ -301,8 +301,8 @@ import m2ctx
 rows = [
     ("st17/air_battle_timeline", "Stg_spawn_linked_records", 0),
     ("st03/text", "St03_step_area_2_scene_select", 37),
-    ("main/game_800485E4", "Hud_draw_weapon_gauge", 38),
-    ("main/game_80017618", "Sound_init", 40),
+    ("main/collide_moji_hud", "Hud_draw_weapon_gauge", 38),
+    ("main/cd_loader", "Sound_init", 40),
 ]
 for name, fn, lines in rows:
     unit = diff.resolve(Path.cwd(), fn, name)

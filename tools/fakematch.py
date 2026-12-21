@@ -698,16 +698,16 @@ def split_initializers(include_dir):
 SCOPED_SPLIT = {
     "PL_BASE_FROM_F09": ({("src/ovl/st05/text.c", "St05_finish_title_player_handoff")},
                          "user 2026-11-20 09:35 (m7-ps1split2fix Q3): the interior f09 pointer back to the PL_WORK base, this function only"),
-    "PS1_COPY_OVERLAP": ({("src/main/game_800485E4.c", f) for f in ("Map_probe_move_blocked", "Map_probe_floor", "Map_probe_ceiling",
+    "PS1_COPY_OVERLAP": ({("src/main/collide_moji_hud.c", f) for f in ("Map_probe_move_blocked", "Map_probe_floor", "Map_probe_ceiling",
                                                                      "Map_wall_probe", "Map_probe_trigger_part",
                                                                      # F069-Q1 (a), user 2026-12-07 11:5x (m7-f069fm1)
                                                                      "Map_ground_height")}
                          # F066-Q1 (a), user 2026-12-05 20:4x: Effect_scale_start's two child-position copies (m7-swfixhyg1)
-                         | {("src/main/game_80047318.c", "Effect_scale_start")},
+                         | {("src/main/effect_scale_radial.c", "Effect_scale_start")},
                          "user FP8-Q1 2026-12-02 (Map_probe_move_blocked), MC-Q1 2026-12-04 (the four probes), F066-Q1 (a) 2026-12-05 "
                          "(Effect_scale_start's two child-position copies) and F069-Q1 (a) 2026-12-07 (Map_ground_height): "
                          "the overlap-safe point copy"),
-    "PS1_CALL_STALE_ARG": ({("src/main/game_800485E4.c", "Map_trigger_lookup")},
+    "PS1_CALL_STALE_ARG": ({("src/main/collide_moji_hud.c", "Map_trigger_lookup")},
                            "user 2026-12-04 MC-Q2: the one-argument box-test call of this function only"),
     "PS1_CALL_EXTRA_ARG": ({("src/ovl/st02/text.c", "Stg_init_sequence_actor_cd")},
                            "user 2026-12-12 PROMO-F138-Q1 (a): the Table_lookup_entry_stage call with a2 = 0 of this function only"),

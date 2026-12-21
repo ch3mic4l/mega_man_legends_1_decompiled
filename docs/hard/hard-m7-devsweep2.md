@@ -467,13 +467,13 @@ since m7-copies1 (03deb3d60), the 208 B copy with order `1,2,4,3,5,7,9,6,8`. Sti
 
 ## D9 evidence comments (function, file, counter)
 
-- Card_load_slots (`src/main/game_80064060.c`): `s16 j`
-- Save_image_build (`src/main/game_80064060.c`): `s8 i`
+- Card_load_slots (`src/main/memcard_save.c`): `s16 j`
+- Save_image_build (`src/main/memcard_save.c`): `s8 i`
 - Stg_tile_anim_step (`src/ovl/st08/puff_and_tile_fx.c`): `s16 i`
-- func_8001DF10 (`src/main/game_8001DDE4.c`): `s16 i`
-- func_800207F8 (`src/main/game_800203A8.c`): `s16 n`
-- func_800207F8 (`src/main/game_800203A8.c`): `s16 save`
-- func_800D91FC (`src/ovl/shl_0d/text.c`): `u8 i`
+- func_8001DF10 (`src/main/scene_script.c`): `s16 i`
+- func_800207F8 (`src/main/world_draw.c`): `s16 n`
+- func_800207F8 (`src/main/world_draw.c`): `s16 save`
+- func_800D91FC (`src/ovl/shl_0d/segmented_beam.c`): `u8 i`
 - func_80100B20 (`src/ovl/st09/text.c`): `s16 i`
 - func_801014A4 (`src/ovl/st1a/text.c`): `s8 i`
 - func_801014A4 (`src/ovl/st1a/text.c`): `s8 j`
@@ -497,19 +497,19 @@ since m7-copies1 (03deb3d60), the 208 B copy with order `1,2,4,3,5,7,9,6,8`. Sti
 - func_80105190 (`src/ovl/st09/ground_attacker.c`): `s16 i`
 - func_80105474 (`src/ovl/st19/text.c`): `s8 i`
 - func_80105918 (`src/ovl/st1a/finale_scene.c`): `s8 i`
-- func_8010593C (`src/ovl/st03/text_801048E0.c`): `s16 i`
+- func_8010593C (`src/ovl/st03/near_actors.c`): `s16 i`
 - func_80105C18 (`src/ovl/st05/text.c`): `s16 i`
-- func_80105D10 (`src/ovl/st00/text_801053B8.c`): `s16 i`
+- func_80105D10 (`src/ovl/st00/leaping_actors.c`): `s16 i`
 - func_80105F88 (`src/ovl/st1a/finale_scene.c`): `s8 i`
 - func_80106018 (`src/ovl/st1a/finale_scene.c`): `s8 i`
 - func_80106C44 (`src/ovl/st09/kind_actors.c`): `s16 n`
 - func_80106CF4 (`src/ovl/st19/text.c`): `u8 row`
 - func_80106FCC (`src/ovl/st09/kind_actors.c`): `s16 i`
-- func_801076F0 (`src/ovl/st04/text_801061D8.c`): `s16 i`
+- func_801076F0 (`src/ovl/st04/gate_tour_actors.c`): `s16 i`
 - func_80107870 (`src/ovl/st09/kind_actors.c`): `s16 i`
 - func_80107AF0 (`src/ovl/st1d/patrol_actors.c`): `s16 i`
 - func_80107CEC (`src/ovl/st05/roamers_and_spawns.c`): `s8 i`
-- func_80107FF4 (`src/ovl/st04/text_801061D8.c`): `s16 i`
+- func_80107FF4 (`src/ovl/st04/gate_tour_actors.c`): `s16 i`
 - func_8010802C (`src/ovl/st1d/patrol_actors.c`): `s16 i`
 - func_801080B8 (`src/ovl/st09/kind_actors.c`): `s16 i`
 - func_801085CC (`src/ovl/st05/roamers_and_spawns.c`): `s16 i`

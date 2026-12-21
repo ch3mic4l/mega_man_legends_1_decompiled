@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are bearings, windows and result words derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Bearing_turn_quadrant` (src/main/game_80031618.c, a stop of the stage 9 contact code seen by the seeded walks of m7-stops9): the quadrant of the bearing
+/* Equivalence test of the FUNCTIONAL `Bearing_turn_quadrant` (src/main/pool_bearing.c, a stop of the stage 9 contact code seen by the seeded walks of m7-stops9): the quadrant of the bearing
  * between two positions against an angle. Arguments a, b (two SVECTOR pointers), angle (a halfword), flag (a word, only its low 16 bits count). The asm (Bearing_turn_quadrant.s of the matching
  * build's split), in its order:
  *   - the result s0 = 0; the halfword at b + 6 is read: when its bit 0 is CLEAR the call is Bearing_between_svec(b, &Bearing_default_target), else Bearing_between_svec(a, b); t = the callee's result (the full word);

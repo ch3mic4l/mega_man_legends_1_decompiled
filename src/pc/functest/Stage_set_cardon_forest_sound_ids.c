@@ -1,4 +1,4 @@
-/* Equivalence test of `Stage_set_cardon_forest_sound_ids` (MATCHING since m7-swfix23) (src/main/game_8001F23C.c): chooses the Cardon Forest bank and entry sound file IDs by the signed
+/* Equivalence test of `Stage_set_cardon_forest_sound_ids` (MATCHING since m7-swfix23) (src/main/stage_sounds.c): chooses the Cardon Forest bank and entry sound file IDs by the signed
  * Game_work byte at +0x52 (`D_800C1B62`). The expectation comes from the original asm, read instruction by instruction (Stage_set_cardon_forest_sound_ids.s of the
  * matching build's split):
  *

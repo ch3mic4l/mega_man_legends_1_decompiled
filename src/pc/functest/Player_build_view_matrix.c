@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic angles and positions in ps1ram; the expectations are worked out by hand from the asm or through the GTE library. */
-/* Test of main `Player_build_view_matrix` (src/main/game_8003545C.c, MATCHING; named in m7-mainname33 r1, was `func_800355F0`), written for m7-mainname33 r1,
+/* Test of main `Player_build_view_matrix` (src/main/nearobj_slots.c, MATCHING; named in m7-mainname33 r1, was `func_800355F0`), written for m7-mainname33 r1,
  * where its closing 32-byte copy `*(Words32 *)out = *(Words32 *)&view` became the plain `*out = view` (the same eight lw/sw pairs).
  * The asm: o = slot * 0x5F4; the SVECTOR (vx = -pitch & 0xFFF, vy = (lhu D_800B5206[o] + lhu D_800B52C6[o] + 0x800) & 0xFFF, vz = 0)
  * goes to RotMatrixYXZ, TransposeMatrix copies its result into the second matrix; the VECTOR (-lh Player_work_pos[o], 0x96 - lh

@@ -99,7 +99,7 @@ def unit_of(rel):
 
 
 def objdiff_unit(rel):
-    """The tools/diff.py --unit name of a source file: `st09/ground_objects`, `main/game_800485E4`."""
+    """The tools/diff.py --unit name of a source file: `st09/ground_objects`, `main/collide_moji_hud`."""
     return unit_of(rel) + '/' + Path(rel).stem
 
 

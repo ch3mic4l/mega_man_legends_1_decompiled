@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL pair `Stack_switch_scratchpad` / `Stack_restore_scratchpad` (src/main/game_800155A4.c): the stack switch to the scratchpad.
+/* Equivalence test of the FUNCTIONAL pair `Stack_switch_scratchpad` / `Stack_restore_scratchpad` (src/main/game_states.c): the stack switch to the scratchpad.
  * The original asm (Stack_switch_scratchpad.s, Stack_restore_scratchpad.s of the matching build's split):
  *
  *   - Stack_switch_scratchpad: `sw $sp, Stack_scratchpad_saved_sp`; `$sp = 0x1F800400` (the top of the scratchpad); return;
@@ -6,7 +6,7 @@
  *
  * No other code reads or writes Stack_scratchpad_saved_sp (asm/us/main holds no other reference), so the saved word is private to the pair, and between
  * the two calls the caller runs on the scratchpad stack. The native build keeps its own stack (C cannot move $sp; the comment in
- * game_800155A4.c, an acknowledged deviation): what is left to prove is that both calls return, keep the caller's frame (a canary in the
+ * game_states.c, an acknowledged deviation): what is left to prove is that both calls return, keep the caller's frame (a canary in the
  * caller's locals, also across a nested pair) and leave every byte of ps1ram and of the scratchpad as it was (no stray store, in
  * particular none into Stack_scratchpad_saved_sp or the scratchpad stack area, which the native caller does not use). Both are called through their
  * `__real_` aliases (FUNCTEST_DOUBLES: Title_update_scene_frame.c replaces them). Negative control: a perturbed snapshot must compare different. */

@@ -26,13 +26,13 @@ What made the matches (the declaration change in its own commit before each func
   twin. The tablecheck "gate" the swarm hit is the seven handlers of main's scratchpad tables (0x58/0x60) typed `StgRec *`/`StgFx *` but
   called as `ObjCall`: the twin already reports them in the base, so the identity comparison shows no new finding.
 - **st04 `func_80107850`** is `s32 (StgRec *)` (reads `a0`, returns 1); the four st04 files declared `void (void)`. Its three callers in
-  `text_801061D8.c` pass the record (same bytes); they got their formlint plain forms in the same commit (casts dropped, an `s32` state
+  `gate_tour_actors.c` pass the record (same bytes); they got their formlint plain forms in the same commit (casts dropped, an `s32` state
   copy, codegen comments at the `s16` countdowns and the `f09` reread).
 - **st03 `func_8010E4D8`, `func_8010E950`, st05 `func_80116578`** (one family: the per-frame wrappers of one-entry object tables, called as
   `ObjCall`): the state tables they call as `StgFn` (`D_80117178`, `D_80117198`, `D_801317DC`) held `void (StgRec *, s32)` handlers with an
   unused `s32` (`func_8010E5C8`, `func_8010E720`, `func_80116668`, `func_801167C0`) and `void (u8 *)` ones (`func_8010E800`, `func_8010EC34`,
   `func_801168A0`): the `s32` dropped, the `u8 *` ones take `StgRec *`, their declaration lines in the other files of the overlay follow
-  (st03: two lines each in `text_8010EC54.c` and `text_80111524.c`, declaration lines only). The wrappers take `ObjHdr *h` and view the record
+  (st03: two lines each in `walkers.c` and `hoverers_tile_cubes.c`, declaration lines only). The wrappers take `ObjHdr *h` and view the record
   through a cast at each use: a `StgRec *` local copy of `h` takes a second saved register (12 differing lines, 240 -> 252 B).
 - **st02 `func_8010554C`**: the compute farm's permuter found the store order (`f14` stored second, right after `f24`), which gives the
   original order of the two constants' `lui`; stored after `f18` (the swarm's best) it is 3 lines off. Plain C, commented.
@@ -54,12 +54,12 @@ Not converted:
 
 - **st03 `func_801071F4`**: already matched by wave 27 in another item; it is on the unmerged swarm branch (`b39390bf`), not this lane's.
 - **st03 `func_8010D400`**: can it be split? Not without a splat change. Its first word (0x8010D400) is the `nop` that `func_8010D3E4`'s
-  `jr` uses as its delay slot; the table `D_80117110[2]` points at 0x8010D404, but the C call in `text_801048E0.c` (`func_8010D400()`) is a
+  `jr` uses as its delay slot; the table `D_80117110[2]` points at 0x8010D404, but the C call in `near_actors.c` (`func_8010D400()`) is a
   `jal 0x8010D400`. A resplit at 0x8010D404 would let both be C (`func_8010D3E4` then 32 B, the shared `nop` being the one its C emits for
   the `jr`; `func_8010D400` starting at 0x8010D404, the table's entry), but the `jal` target 0x8010D400 would then be the last word of `func_8010D3E4`: the caller would
   need an alias symbol at `func_8010D3E4 + 0x1C` (a linker-script definition), which C alone cannot express. That is a splat/linker
   decision for the user, not a form; both stay as they are (`func_8010D3E4` FUNCTIONAL). Also open: the asm of `func_8010D400` reads
-  `a0` while every st03 file declares it `void (void)` (the caller in `text_801048E0.c` passes nothing).
+  `a0` while every st03 file declares it `void (void)` (the caller in `near_actors.c` passes nothing).
 - **st03 `func_8010A4EC`** (168 B, FUNCTIONAL since m7-card-t9k, 21 lines then): the same shape (`addu v0,zero,zero` in the first
   branch's delay slot), the same cure: the FUNCTIONAL C with its final `return a && b;` written as nested ifs returning 1, then 0, matches
   as it is. Dropping the `ox`/`oz` locals gives 14 lines, the `(u16)` casts in place of the masks 6.
@@ -80,5 +80,5 @@ Tried, not matched (stays FUNCTIONAL):
   (`&D[(b << 12) + 0xFFF]`, `&(D + i)[0xFFF]`, an `s32` index local), a two-dimensional view (`u32 (*)[0x1000]`, 8 lines through a cast,
   29 as a local), casts on the inner sum (`(u32 *)`, `(s32 *)`, `(u8 *)` + 0x3FFC), a `u32 *` or `u8 *` local for the start (29),
   integer sums (31, 156 B). The permuter (30 minutes, `-j 6`, about 141,000 iterations) found nothing below its start. Its two main twins,
-  `func_800137D4` (`game.c`) and `func_80015DB4` (`game_800155A4.c`, at its end), are FUNCTIONAL with the same 8 lines: one form would fix all
+  `func_800137D4` (`game.c`) and `func_80015DB4` (`game_states.c`, at its end), are FUNCTIONAL with the same 8 lines: one form would fix all
   three (not this lane's files).

@@ -19,7 +19,7 @@ or cse has removed every use. `.lreg` lists such a pseudo with only stale refere
 none`, and `.greg` gives it no disposition. Each such pseudo costs **8 bytes** of frame (`vars=` in the `.frame` line). This is
 W7's slot. F091 below has six of them, `vars= 48`.
 
-## F094 Hud_draw_weapon_gauge (main `game_800485E4.c`, 520 B)
+## F094 Hud_draw_weapon_gauge (main `collide_moji_hud.c`, 520 B)
 
 Target frame 0x38: 0x00-0x0F outgoing argument area; **0x10-0x17 never touched**; 0x18-0x34 s0-s6 and ra (8 saved registers). No
 spills. Register map: s6 = x, s3 = a second copy of x (every call except the last), s4 = y, s5 = h, s2 = the table entry v,
@@ -43,9 +43,9 @@ and the table address in a2 with 0x7FFF in a3. The target loads both into regist
 `at` form and load the constant late. Both look like one cause: the table read in the original goes through a pseudo that
 combine cannot fold (one with two uses, or a helper's parameter copy), and it leaves the dead pseudo that gives the slot. No
 honest form here produced it. **Blocker:** the frame slot. Next lever: the table read written as the original's helper or macro
-would have it (the read `Weapon_get_slot_max_charge` makes, in `game_80037534.c`), starting from the 43-line form.
+would have it (the read `Weapon_get_slot_max_charge` makes, in `camera.c`), starting from the 43-line form.
 
-## F091 Moji_build_window_prims (main `game_800485E4.c`, 556 B)
+## F091 Moji_build_window_prims (main `collide_moji_hud.c`, 556 B)
 
 Target frame: **none**. It is a leaf with sp untouched and only v0-v1, a0-a3 and t0-t5. The "frame-sibling" label in
 `hard-m7-mainpromo6.md:95` does not fit this row. Our C has the opposite problem: `.frame $sp,48` with `vars= 48` and nothing

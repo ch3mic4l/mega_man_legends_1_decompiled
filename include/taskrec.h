@@ -5,7 +5,7 @@
 #include "ps1ptr.h"
 
 /* The task record Title_task_rec (12 bytes, PS1-layout): the state byte (+0, the kind that indexes the handler table Title_state_handlers in src/main/game.c) and its
- * sub-state (+1). The leaves to the title task in game_800155A4.c and game_8005ECE0.c store both at once, state 1 with sub 0, as one halfword. */
+ * sub-state (+1). The leaves to the title task in game_states.c and start_menu.c store both at once, state 1 with sub 0, as one halfword. */
 typedef union {
     struct {
         s8 state; /* 0x00 */

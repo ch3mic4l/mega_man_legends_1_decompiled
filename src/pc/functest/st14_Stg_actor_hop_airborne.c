@@ -7,7 +7,7 @@
  *   - then lbu +0xCA &= 0xBF (whether or not +0x1DC is 2).
  * The two callees are recording doubles (wraps.h: ft_hook_Actor_move_by_heading, ft_hook_Bearing_step_yaw). The move double rewrites +0x46 and
  * +0x4E, so the rereads after the move are seen. The turn double leaves the record alone: the real Bearing_step_yaw
- * (src/main/game_80031618.c) only reads its two vectors and returns a step, so the asm's reread of +0x56 after it is not
+ * (src/main/pool_bearing.c) only reads its two vectors and returns a step, so the asm's reread of +0x56 after it is not
  * observable (and the C's operand order around the call is unspecified on the PC). The whole record window and the calls'
  * arguments must equal the model. Model-only controls (each must differ from the asm model on some case): f46 and f4E read before
  * the move, the sign test on the 32-bit sum, the test `> 0`, mask 0x7FF, mask 0xFFF missing, fCA cleared only when +0x1DC is 2, a

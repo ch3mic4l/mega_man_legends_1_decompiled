@@ -231,7 +231,7 @@ The floor-map route with a128-unit collision buffer goes through
 It reaches56172 at(8465,-552,-4549), yaw4096, HP80, still jumping.
 The decoded stage16 door1 center is(8448,-512,-4640), angle0; the normal
 approach is(8448,-4544), destination stage17(768,-513,11136).
-`src/main/game_800485E4.c:3813` (`func_80051970`) accepts the door interaction
+`src/main/collide_moji_hud.c:3813` (`func_80051970`) accepts the door interaction
 only in action0/1/4. Releasing CROSS and using grounded CIRCLE solves this
 specific failed transfer. Two bounded input variants (0/18 settling passes)
 both transfer56328, HP70, chapter1/1, msg0, yaw0. The chosen zero-settle

@@ -144,7 +144,7 @@ and the display area at the same `pass:P` moments as `pc_game --dump-at`. Pictur
   - Stage 7 (`st07`, 8 areas) runs the title controller (`TitleCtl`), not stage records: the attract demo from the title task, and
     the story scenes that stage 10 (`st0a` `boss_exit.c`, area 5) and stage 25 (`st19` `func_80111FE4`, area = its argument)
     transfer to; `st07` moves between its own areas the same way.
-  - Stage 2 (`st02`, 4 areas) is a scene stage: stage 0's controller `func_8010194C` (`st00` `text_801010C4.c`, its step 7) sends the
+  - Stage 2 (`st02`, 4 areas) is a scene stage: stage 0's controller `func_8010194C` (`st00` `scene_cues.c`, its step 7) sends the
     player there (area 0), and its entry picks one of its scenes by scene flags (`St02_start_transition_by_scene_flag`).
   So a card into them starts a scene, not play; the origin fallback is what the game itself uses, and the "FALLS" verdict only says
   the player record is not standing on anything there. The table marks the three "not a play stage".

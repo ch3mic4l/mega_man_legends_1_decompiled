@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `Pool_defer_class20_free` (src/main/game_80031618.c): returns slot `arg0` of the 0x3C0-byte pool at D_8009F108 to
+/* Equivalence test of the FUNCTIONAL `Pool_defer_class20_free` (src/main/pool_bearing.c): returns slot `arg0` of the 0x3C0-byte pool at D_8009F108 to
  * the pool: its bit goes into the pending word Pool_class20_pending, which is then masked by the in-use word Pool_class20_in_use, and its first byte is cleared.
  * The expectation comes from the original asm, read instruction by instruction (Pool_defer_class20_free.s of the matching build's split):
  *

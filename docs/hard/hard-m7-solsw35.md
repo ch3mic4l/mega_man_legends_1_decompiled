@@ -97,8 +97,8 @@ FUNCTIONAL body is only an assembly measurement, not permission to promote a dev
 | st11/npcs_and_shooters func_80106964 | 142 / 9750; 832/716 | untried; attack-vector copies and call setup; semantic scopes and vector-copy bridges already tried (same history) |
 | st11/npcs_and_shooters func_80106D00 | 16 / 1045; 276/260 | untried; reset loop and copy/call setup; named-byte, memset and zero-image probes already tried (same history) |
 | st11/npcs_and_shooters func_80106E04 | 101 / 4669; 492/456 | untried; pitch packing/call setup; distinct-field typed group already tried (`.team/prior/hard-m7-solsw21.md`) |
-| st03/text_8010CD68 func_8010D3E4 | 1 / 100; 32/28 | untried; overlapping entry owns the final delay-slot nop; no split/ABI change (`.team/prior/hard-m7-solsw4.md`) |
-| st03/text_8010CD68 func_8010D400 | 16 / 494; 176/192 | untried; overlapping-entry contract including entry at +4 (same history) |
+| st03/forest_dialog_lead func_8010D3E4 | 1 / 100; 32/28 | untried; overlapping entry owns the final delay-slot nop; no split/ABI change (`.team/prior/hard-m7-solsw4.md`) |
+| st03/forest_dialog_lead func_8010D400 | 16 / 494; 176/192 | untried; overlapping-entry contract including entry at +4 (same history) |
 | st0b/lake_encounter func_80117B14 | 7 / 255; 316/316 | miss; equivalent relational expressions above |
 | st10/walker_and_shots Stg_intro_step | 50 / 1073; 440/472 | untried; parked arithmetic zero and test are D4/D10, not the newly allowed reused clear mask (`hard-m7-retry10b.md`) |
 | st10/walker_and_shots func_8010A584 | 12 / 70; 224/224 | untried; same 224 B packet family as the fresh st06 miss; prior texture-cursor/dead-value forms miss (`.team/prior/hard-m7-solsw21.md`) |

@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `Backdrop_draw_layers` (src/main/game_800203A8.c): the title screen's scrolling backgrounds, the frame's
+/* Equivalence test of the FUNCTIONAL `Backdrop_draw_layers` (src/main/world_draw.c): the title screen's scrolling backgrounds, the frame's
  * scroll step and the eleven 0x38-byte records of D_800BBA90 (their scroll words, and the DR_MODE and the 32x32 SPRT tiles they draw).
  * The expectation comes from the original asm, read instruction by instruction (Backdrop_draw_layers.s of the matching build's split):
  *

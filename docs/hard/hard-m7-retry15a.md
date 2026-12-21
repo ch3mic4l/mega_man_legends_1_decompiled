@@ -40,7 +40,7 @@ All baseline bodies have the target size (212, 396, or 208 bytes).
 | st06/near_actors | `func_8010C5C4` | 2 / 10 | 212 / 212 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |
 | st05/vertical_scene_actors | `func_80110C64` | 0 / 0 | 212 / 212 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |
 | st1b/near_actor_modes | `func_80105408` | 0 / 0 | 212 / 212 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |
-| st03/text_8010B444 | `func_8010BA38` | 0 / 0 | 212 / 212 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |
+| st03/forest_dialog_partner | `func_8010BA38` | 0 / 0 | 212 / 212 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |
 | st06/near_actors | `func_80108394` | 0 / 0 | 396 / 396 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |
 | st0a/text | `func_80101DF4` | 0 / 0 | 396 / 396 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |
 | st0c/text | `func_80101D04` | 0 / 0 | 396 / 396 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |

@@ -15,8 +15,8 @@ Branch-changed `st00`-`st0f` files (the brief's test: a non-empty `git diff mast
 
 | Overlay | Files | Branches |
 |---|---|---|
-| st00 | `text.c`, `text_801010C4.c`, `text_80102C9C.c`, `text_801053B8.c`, `text_80106B10.c`, `text_8010A9C8.c`, `text_80111718.c`, `text_80118B1C.c` | swfix |
-| st02 | `text.c`, `text_80103D8C.c` | farmhits, swfix |
+| st00 | `text.c`, `scene_cues.c`, `charging_actors.c`, `leaping_actors.c`, `interactive_objects.c`, `scene_actors.c`, `ruin_objects.c`, `sprite_palette_anim.c` | swfix |
+| st02 | `text.c`, `flight_motion.c` | farmhits, swfix |
 | st05 | `companion_attackers.c` / `stage_objects.c` | farmhits / lane3, swfix |
 | st06 | `flyers_and_routes.c` | lane3 |
 | st08 | `text.c`, `near_actors.c`, `walkers_and_painter.c` / `awards_and_trials.c`, `puff_and_tile_fx.c` | farmhits / farmhits, lane3 |
@@ -85,7 +85,7 @@ lines); a nested `StgSparkHead head` member in the row types (radial 113 lines, 
 
 **st04 `St04_step_face_player_message` (744 B): 71 -> 43 lines (score 2559 -> 1705), not applied.** A: `tail` declared before
 `player` 64 (2310). B: `extern VECTOR Camera_follow_blend_position;` in place of the three s32 externs (main memcpys 16 B into it,
-`src/main/game_80037534.c`) 66. C: B plus `D_800A395A[1]` in place of `D_800A395B` 43. Left: the placement of the
+`src/main/camera.c`) 66. C: B plus `D_800A395A[1]` in place of `D_800A395B` 43. Left: the placement of the
 `player->f00` read-modify-write in cases 0 and 3 (the target treats the player byte as conflicting with the `D_800A395A`
 stores) and the load order of the `Player_work` byte at `B526D`. 43 lines is not a 1-4 line near-miss: no permuter job.
 

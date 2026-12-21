@@ -30,7 +30,7 @@ Ta is cgenfam2's st03 starting form (`docs/hard/hard-m7-cgenfam2.md:49`): `s16 f
 ...) goto move;`); arms 3/4 reload into `facing` and compare with `rec->f56`; the join stores `rec->f56 = facing`. Tb is Ta with the
 arm 1/2 gap as `heading - rec->f56` (`abs` is symmetric). **Every row below is a successful linked build**, remeasured in m7-cgenfam3fix2
 at `a430d0181` (its C is BASE `f6e6ddff4`'s): one generated body per row in the `#ifdef NON_MATCHING` arm, `ninja`, `tools/diff.py
-func_8011137C --unit st03/text_8010EC54 --nonmatching`, file restored. All 44 forms built; none failed. Stock: 24 / 1208 / 428:424.
+func_8011137C --unit st03/walkers --nonmatching`, file restored. All 44 forms built; none failed. Stock: 24 / 1208 / 428:424.
 Counting: one row cell = one linked build; each declaration order is its own build; 44 builds = Ta, Tb and 42 variants (22 from Ta: 20 in the table, 2 from its after-test placement below; 20 from Tb).
 The two delta columns name their baseline; a variant is listed with its delta from the form it was derived from.
 
@@ -144,7 +144,7 @@ unwritten arg-slot reads (UB, `docs/hard/hard-m7-stagerule1.md` F428), so no hon
 
 | Function | Unit | Bytes | Linked stock | Disposition |
 |---|---|---|---|---|
-| `func_80111810` | st00/text_80111718 | 1216 | 105 lines / score 3746 | FUNCTIONAL (1216 section) |
+| `func_80111810` | st00/ruin_objects | 1216 | 105 lines / score 3746 | FUNCTIONAL (1216 section) |
 | `func_801179AC` | st09/tile_triggers_and_shootables | 1216 | 105 lines / score 3746 | FUNCTIONAL (1216 section) |
 | `func_8010918C` | st0e/switches_and_objects | 1216 | 82 lines / score 3090 | FUNCTIONAL (1216 section) |
 | `func_80105088` | st13/objects_and_actors | 1216 | 105 lines / score 3746 | FUNCTIONAL (1216 section) |
@@ -156,7 +156,7 @@ unwritten arg-slot reads (UB, `docs/hard/hard-m7-stagerule1.md` F428), so no hon
 | `func_80108B70` | st13/objects_and_actors | 932 | 145 lines / score 6532 / 892:932 | FUNCTIONAL (932 section; R2 trial 142 / 4749) |
 | `func_80104B38` | st14/stage_objects | 932 | 145 lines / score 6532 / 892:932 | FUNCTIONAL (932 section) |
 | `func_80125E80` | st1a/quad_actors_shutters | 932 | 145 lines / score 6532 / 892:932 | FUNCTIONAL (932 section) |
-| `func_8011137C` | st03/text_8010EC54 | 424 | 24 lines / score 1208 / 428:424 | FUNCTIONAL (424 section; best 18 / 1365) |
+| `func_8011137C` | st03/walkers | 424 | 24 lines / score 1208 / 428:424 | FUNCTIONAL (424 section; best 18 / 1365) |
 | `func_80123878` | st05/stage_objects | 424 | 45 lines / score 1957 / 436:424 | FUNCTIONAL (424 section) |
 | `func_8011FC94` | st06/flyers_and_routes | 424 | 30 lines / score 1493 / 420:424 | FUNCTIONAL (424 section) |
 | `func_8010B0A0` | st08/walkers_and_painter | 424 | 41 lines / score 1937 / 436:424 | FUNCTIONAL (424 section) |

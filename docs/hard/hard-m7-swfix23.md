@@ -6,24 +6,24 @@ Figures are in-place measurements unless marked otherwise. In place means the `#
 ## Done this task (each in its commit, the figure at its definition)
 
 MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING:
-- `Map_draw_visible_models` (`game_800203A8.c`): the `switch` with the default (and `case 0:`) first, as the asm lays it out. cc1 then cross-jumps
+- `Map_draw_visible_models` (`world_draw.c`): the `switch` with the default (and `case 0:`) first, as the asm lays it out. cc1 then cross-jumps
   the default's second call into mode 1's, and mode 2's last call into mode 3's. Without `case 0:` the dispatch tree pivots on 2
   (19 lines); with the cases in value order the tails are not shared (35 lines).
-- `func_8003D6DC` (`game_8003BE40.c`): one `Actor_anim_request` call per animation arm, so cc1 cross-jumps the shared tail (one `pick` local and
+- `func_8003D6DC` (`actor_actions.c`): one `Actor_anim_request` call per animation arm, so cc1 cross-jumps the shared tail (one `pick` local and
   one call: 25 lines, 216 against 248 B).
-- `Island_map_reset` (was `func_8006259C`) and `Island_map_step` (was `func_800625DC`, both `game_8006259C.c`): named in their `[sym]`
+- `Island_map_reset` (was `func_8006259C`) and `Island_map_step` (was `func_800625DC`, both `island_map_debug.c`): named in their `[sym]`
   commits, with the names proposed since m7-userpath49.
-- `Player_records_update` and `Player_step_input` (`game_8003BE40.c`): the two player records written out, each field reached as
+- `Player_records_update` and `Player_step_input` (`actor_actions.c`): the two player records written out, each field reached as
   `((PL_WORK *)D_800B51B0)[i]`, which cc1 addresses absolutely, as the asm does. Through one record pointer, unrolled: 4 lines.
-- `func_80048A40` (`game_800485E4.c`): the player's +8..+0xB cleared as one word (a PS1-layout view), and `D_800A395C` declared as an `[]`
+- `func_80048A40` (`collide_moji_hud.c`): the player's +8..+0xB cleared as one word (a PS1-layout view), and `D_800A395C` declared as an `[]`
   extern so its store is lui-addressed (the scalar is `$gp`-relative at -G32). Four PL_WORK byte stores: 112 against 92 B.
-- `func_80065AA8` (`game_80064060.c`): Game_work +0x64 / +0x66 / +0x67 reached as `D_800C1B10 + off` (58 lines with the symbols, 7 with the
+- `func_80065AA8` (`memcard_save.c`): Game_work +0x64 / +0x66 / +0x67 reached as `D_800C1B10 + off` (58 lines with the symbols, 7 with the
   halfword also through D_800C1B10). `PS1_ORDER()` stops the host compiler from reordering two stores to the same bytes; the functest
   caught that.
-- `Stage_copy_halfwords` (was `func_8001F798`, `game_8001F23C.c`): every access written as `Stage_halfword_copies[stage].field`. cc1 then reloads the
+- `Stage_copy_halfwords` (was `func_8001F798`, `stage_sounds.c`): every access written as `Stage_halfword_copies[stage].field`. cc1 then reloads the
   source and destination words for every element, as the asm does. Through a `StageCopy *` it keeps the record's address in a register:
   24 lines. Named in its `[sym]` commit.
-- `func_8001F3C8` (`game_8001F23C.c`), 46 lines before. Four changes:
+- `func_8001F3C8` (`stage_sounds.c`), 46 lines before. Four changes:
   - Game_work's sound entry (+0x6A) through `D_800C1B10.sound_entry`, and its byte +0x7E through a `StepWork *w = &D_800C1B10` pointer (the
     asm keeps the address in s3 for that store).
   - The player's fields through `PL_WORK`, with +0x44E / +0x44F loaded signed (the asm's `lb`).
@@ -38,26 +38,26 @@ MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING:
   - `w` declared after `pl`: 19 lines.
 
   New fields: `StepWork.b7E` and `PL_WORK.f172` / `f173` / `f44F` (`[sym]` commits).
-- `Stage_set_cardon_forest_sound_ids` (`game_8001F23C.c`): a `switch` on the Game_work byte +0x52 (case 0, 1, 2..5, default), as its sibling `func_8001FA94`.
+- `Stage_set_cardon_forest_sound_ids` (`stage_sounds.c`): a `switch` on the Game_work byte +0x52 (case 0, 1, 2..5, default), as its sibling `func_8001FA94`.
   The if-chain laid the arms out in another order: 18 lines, 172 of 180 B. Both forms match: each arm writing its four stores, or one value
   local stored after the switch. The first, the sibling's form, is applied.
-- `func_800179FC` (`game_80017618.c`), 53 lines before. The run table `Fade_palette_runs` is typed as `PalRun {u16 x, y}` and read per field, so
+- `func_800179FC` (`cd_loader.c`), 53 lines before. The run table `Fade_palette_runs` is typed as `PalRun {u16 x, y}` and read per field, so
   cc1 rebuilds each entry's address per load: 14 lines (cc1 computed the `lvl < 0x41` test once before the loops). Then the destination
   pointer is declared inside the inner loop, not beside `base`: MATCH, wherever in the loop body it is declared. This was the farm permuter's
   find (job `mtp1px39`, 155k iterations).
 
 Improved, still FUNCTIONAL:
-- `func_8005382C` (`game_800485E4.c`), 31 -> 11 lines. Slot 4 is now written as `Moji_work[4]`'s fields, `(u8)entry` is stored at +0xC2,
+- `func_8005382C` (`collide_moji_hud.c`), 31 -> 11 lines. Slot 4 is now written as `Moji_work[4]`'s fields, `(u8)entry` is stored at +0xC2,
   and the entry address is `text +` first. Left: one register swap (slot against the hoisted 0x40000, s3 / s2). The 20-min farm permuter
   run (job `mt4g0s6h`, 188k iterations) reached permuter score 30, but only through two devices: a `do { } while (0)` and an if/else whose
   two arms are the same stores. That is not a source form. Narrower scopes (slot 4's record through a block-local pointer, the entry byte in
   a block, no entry-byte local) all stay at 11 lines.
-- `func_80019DE0` (`game_80017618.c`), 39 -> 25 lines. The slot loop counts the byte offset (`i += 8` up to 0x20). Left: the order of the
+- `func_80019DE0` (`cd_loader.c`), 39 -> 25 lines. The slot loop counts the byte offset (`i += 8` up to 0x20). Left: the order of the
   0x7F stores; chained or reordered stores don't change it. The 20-min farm permuter run (job `mu7o7dkm`, 168k iterations) reached
   score 130, but only through two devices: 0x7F parked in the loop counter `i`, and an empty `if (D_800821F8) { }`. Not applied.
-- `func_8002CB18` (`game_8002C794.c`), 35 -> 12 lines. The queue records are accessed as `Shadow_queue[i].f6 / .f8 / .fA`. Left: the original
+- `func_8002CB18` (`shadow.c`), 35 -> 12 lines. The queue records are accessed as `Shadow_queue[i].f6 / .f8 / .fA`. Left: the original
   loads +6 before +8. The permuter can't import this file: it rejects the `__asm__` label view of `Shadow_queue_count` (base.c syntax error).
-- `Card_free_blocks` (`game_80064060.c`), 17 -> 10 lines (**RESOLVED, MATCHING since m7-swfix25**: the `.sdata` split per unit, docs/hard/hard-m7-swfix25.md). The pattern is copied with `memcpy(pat, D_8009808C, 7)` into a `u32 pat[6]`. With
+- `Card_free_blocks` (`memcard_save.c`), 17 -> 10 lines (**RESOLVED, MATCHING since m7-swfix25**: the `.sdata` split per unit, docs/hard/hard-m7-swfix25.md). The pattern is copied with `memcpy(pat, D_8009808C, 7)` into a `u32 pat[6]`. With
   that, the 0x60 frame (the entry at 0x10, a 24-byte buffer at 0x38) and the lw/lh/lb block move are the asm's: the block move gcc expands
   for a `strcpy` of a string literal. Left: the asm reaches the pattern's halfword and byte (+4, +6) `$gp`-relative. maspsx, like aspsx, does
   that for symbol + offset only when the symbol is defined in the unit. The original's literals were this file's `.sdata`, but main's
@@ -76,7 +76,7 @@ Improved, still FUNCTIONAL:
 - **The signedness of a byte load** (`lb` against `lbu`) shows in the asm. Write the signed read (`*(s8 *)&pl->f44E`, or an `s8` field)
   instead of a cast of the unsigned value.
 
-## The typed-pool lead: `func_8002E7A8` (680 B, `game_8002C794.c`)
+## The typed-pool lead: `func_8002E7A8` (680 B, `shadow.c`)
 
 Measured with probes (asm-label aliases, `extern R T[] __asm__("D_...")`). These are not honest source; they were used only to find what
 the form needs:
@@ -88,7 +88,7 @@ The honest version needs two things:
 1. **Struct work:** retype the pools `Pool_child_effect_records`, `D_8009F108`, `D_800C3580`, `D_8009CF88`, `Pool_class80_records`, `Pool_classC0_records` and `Pool_classE0_records`
    as record arrays across about 8 main files (about 280 uses).
 2. **A ruling:** declare the counters `Pool_child_effect_pending`, `Pool_class20_pending`, `Pool_class40_pending`, `Pool_class60_pending`, `Pool_class80_pending_high`, `Pool_classC0_pending`, `Pool_classE0_pending`
-   and `Pool_class80_in_use_high` as `[]`. `game_80031618.c` declares them as scalars, so this needs an extension of `config/xdecl_exceptions.yaml`.
+   and `Pool_class80_in_use_high` as `[]`. `pool_bearing.c` declares them as scalars, so this needs an extension of `config/xdecl_exceptions.yaml`.
 
 `func_80037440` walks the same pools and is the next candidate once they are typed. The file was restored.
 
@@ -125,6 +125,6 @@ The honest version needs two things:
 
 ## Note: `make nonmatching-check`
 
-`make nonmatching-check` fails in its shift fixup: "strictly inside the interval rodata #4 game_8001F23C.c.o(.rodata) ... whose length
+`make nonmatching-check` fails in its shift fixup: "strictly inside the interval rodata #4 stage_sounds.c.o(.rodata) ... whose length
 changed (its end moves by -0x4)". It fails the same way at the range base `cd05d0d1`, so it predates this task. It is not a required
 check; reported.

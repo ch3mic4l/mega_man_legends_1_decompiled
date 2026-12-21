@@ -1,4 +1,4 @@
-/* Equivalence test of `Actor_end_check` (src/main/game_8003BE40.c, MATCHING since m7-swfix18): the per-frame check of an actor record. Title rung of
+/* Equivalence test of `Actor_end_check` (src/main/actor_actions.c, MATCHING since m7-swfix18): the per-frame check of an actor record. Title rung of
  * `build/pc/fncov/default.json`. Its callees are C and run for real: Actor_has_weapon_action (the asm reads the signed byte at +0x174 and tests it with 0xC0,
  * then the signed byte at +0x177: either nonzero gives 1, else 0) and Sound_key_off_voice (SsUtKeyOffV, the sound stub of src/pc/runtime/snd.h, which records
  * its call count and the latest argument).

@@ -156,7 +156,7 @@ def generate(root, b, mingw, flags_of, elf, out, repo_root=DEFAULT_REPO_ROOT):
     # The pre-spike save-layout offset assertion casts a constant offset to long
     # (LLP64 Windows). Keep the assertion and its warning; only this file's
     # pointer-cast warning is nonfatal. The warning currently comes only from that offset assertion.
-    win_card_assert = {"src/main/game_80064060.c": ["-Wno-error=pointer-to-int-cast"]}
+    win_card_assert = {"src/main/memcard_save.c": ["-Wno-error=pointer-to-int-cast"]}
     game_objs = objects(main_game, lambda rel: cp.game_cflags(flags_of(rel), pc_flags) + win_card_assert.get(rel, []))
     ovl_objs = []
     _, *ovl_elfs = cp.data_elfs(root, elf, src["game"])

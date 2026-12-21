@@ -44,7 +44,7 @@ def test_parse_review_reads_verdict_and_finding_titles():
 
 
 @pytest.mark.parametrize("line, pri", [
-    ("- **P1 — Replace the raw saved counter pointers before promoting.** `src/main/game_8003B5B4.c:37`", "P1"),
+    ("- **P1 — Replace the raw saved counter pointers before promoting.** `src/main/stage_choice_setup.c:37`", "P1"),
     ("1. [P2] `docs/pc-stagepics.md:21` and `docs/pc-stagepics.md:28`: apply the rule", "P2"),
     ("2. **P3: a stale forge reference was copied into a new press header** (`config/a.press:6-7`)", "P3"),
     ("1. (P3, non-blocking) `docs/pc-playthrough.md:5641` — the summary still says", "P3"),

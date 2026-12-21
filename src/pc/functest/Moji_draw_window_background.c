@@ -1,5 +1,5 @@
 /* DATA-OK: test file, not game data (offsets and synthetic values only). */
-/* Equivalence test of the FUNCTIONAL `Moji_draw_window_background` (src/main/game_800485E4.c; asm: asm/us/main/nonmatchings/game_800485E4/Moji_draw_window_background.s of the matching build's
+/* Equivalence test of the FUNCTIONAL `Moji_draw_window_background` (src/main/collide_moji_hud.c; asm: asm/us/main/nonmatchings/collide_moji_hud/Moji_draw_window_background.s of the matching build's
  * split): the MojiDrawFn that draws a message window's background (m7-card-t8g): the right corners of the window's corner array are rebuilt from the margin and
  * the width in cells, Moji_build_window_prims (production C, run for real) builds the six primitives for the colour entry of the end index, 48 vertex halfwords are
  * stored (slot x/y + the corner array +/- one pixel), the six primitives are linked into the layer's ordering-table entry of the display buffer, and two DR_MODE

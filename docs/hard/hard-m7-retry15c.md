@@ -23,9 +23,9 @@ used. Every pool file was checked free before each commit.
 
 - Family 162 and `func_80107D28` belong to the f15C group of the 2026-11-04 ruling. They stay FUNCTIONAL unless the ruling changes.
   No new form exists to try: any typed view of the word at +0x15C overlaps `f15E`.
-- Family 162 copies in busy files, not edited: st00 `func_80106974` (`text_801053B8.c`) and st1a `func_8010CA38`.
+- Family 162 copies in busy files, not edited: st00 `func_80106974` (`leaping_actors.c`) and st1a `func_8010CA38`.
 - Family 185, other copies:
-  - Still FUNCTIONAL, not in this pool: st00 `func_801073A4` (`text_80106B10.c`) and st0e `func_80101D20` (`ruins_actors.c`).
+  - Still FUNCTIONAL, not in this pool: st00 `func_801073A4` (`interactive_objects.c`) and st0e `func_80101D20` (`ruins_actors.c`).
     They should take the same early-return form.
   - MATCHING, but using the identical-arms device (D12): st09 `func_8010A9D0` (`ground_objects.c`), st14 `func_80108B24`
     (`interactive_and_patrol_actors.c`) and st1a `func_8010D468` (`ground_actors.c`). Those files were busy; they could switch to the early-return form.

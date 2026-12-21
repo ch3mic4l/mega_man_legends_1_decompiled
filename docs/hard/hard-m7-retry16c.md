@@ -21,7 +21,7 @@ branch changes (161 functions). The only new forms tried were those opened by th
 | `func_80118270` (108 B) | st1a | 53 | 53 | asm read | Logged earlier. No new ruling applies. |
 | `func_80101604` (404 B) | st08 | 65 | 65 | asm read | f12E store schedule, logged earlier. |
 | `func_801129D4` (224 B) | st00 | 80 | 80 | asm read | Logged earlier. No new ruling applies. |
-| `func_8010D3E4` (28 B) | st03/text_8010CD68 | 100 (32 vs 28 B) | 100 | asm read | The original shares its `jr` delay-slot `nop` with `func_8010D400` (`docs/hard-ptrorder.md`). This needs a split or linker change, not a C form. |
+| `func_8010D3E4` (28 B) | st03/forest_dialog_lead | 100 (32 vs 28 B) | 100 | asm read | The original shares its `jr` delay-slot `nop` with `func_8010D400` (`docs/hard-ptrorder.md`). This needs a split or linker change, not a C form. |
 
 ## Matching under NON_MATCHING only through a refused device (72 functions, not retried)
 

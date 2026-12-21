@@ -12,7 +12,7 @@ wrapper because the PC link arena excludes scratch. This says nothing
 about whether normal game scenes allocate packets there.
 
 MJS 261217-183833-4ce0e2 at 759bea20e9, tools/diff.py Model_block_draw
---nonmatching --unit main/game_8002E3D0 --by-name. Per-face control
+--nonmatching --unit main/actor_math --by-name. Per-face control
 214 differing lines, 992 vs 984 bytes, score 14197. Each cell below gives
 differing lines / compiled bytes / score against the same 984-byte target.
 Both loops use the indicated setup order. N loads the count, C samples

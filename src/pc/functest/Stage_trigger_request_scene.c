@@ -1,4 +1,4 @@
-/* Equivalence test of `Stage_trigger_request_scene` (MATCHING since m7-swfix21; src/main/game_800485E4.c): the pickup of a trigger entry by its kind. The expectation comes from the
+/* Equivalence test of `Stage_trigger_request_scene` (MATCHING since m7-swfix21; src/main/collide_moji_hud.c): the pickup of a trigger entry by its kind. The expectation comes from the
  * original asm of Stage_trigger_request_scene and of its callees Sce_flag_test, Sce_flag_set and Scene_start_transition (their .s files in the matching build's split), read
  * instruction by instruction; E is the entry, its kind the signed halfword E+2:
  *
@@ -13,7 +13,7 @@
  * this description, written separately from the C; no callee is replaced. A second, independent expectation is the truth table of `fixtures` (27 predetermined
  * rows with literal results, flag bytes and scene bytes: `run_fixtures`), run first; each row is also run through the model on the same input, which must equal the
  * literal row and the C.
- * Hand mutations of the C under test that this test fails (a scratch copy of game_800485E4.c each; each one also fails at least two rows of `fixtures`): D_800C1B62's `== 0` as `<= 1`; flag 0x2C as 0x2D; the scenes
+ * Hand mutations of the C under test that this test fails (a scratch copy of collide_moji_hud.c each; each one also fails at least two rows of `fixtures`): D_800C1B62's `== 0` as `<= 1`; flag 0x2C as 0x2D; the scenes
  * 0x1B, 0x18, 0x27 each off by one; kind 2's flag set as 0x29 and kind 3's test as flag 0x28 and its set as 0x28; the switch on `(s8)ent->kind` (0x101 taken for 1);
  * the result 0 after a start. */
 #include "functest.h"
@@ -28,7 +28,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* The definition's entry type (src/main/game_800485E4.c): one 0x18-byte entry of the stage's trigger list. */
+/* The definition's entry type (src/main/collide_moji_hud.c): one 0x18-byte entry of the stage's trigger list. */
 typedef struct {
     s16 flags;
     s16 kind;

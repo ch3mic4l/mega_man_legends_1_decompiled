@@ -28,7 +28,7 @@ For the private runs the same recipe used `game_run.py --frames 8100`,
 **PC evidence.** `build/pc/segroute27/pc-chapter/probe.log` samples every pass.
 The loaded player appears at 5083, area 1 at 5922 and area 0 at 7157. At 8388,
 current/pending changes from `2/2` to `2/3`, at `(-2836,-1,-21161)`, HP 80.
-The north threshold in `src/ovl/st03/text_8010B444.c`, `func_8010B7DC`, is
+The north threshold in `src/ovl/st03/forest_dialog_partner.c`, `func_8010B7DC`, is
 z < -20819; scene `1F` finishes through `src/ovl/st03/text.c`, `func_80104778`.
 The finish increments pending; current remains 2 until the next stage install.
 At the replay bound 18014 the player is stage 3 / area 0 / window `16`,
@@ -595,7 +595,7 @@ code path for chapter-3 acquisition if the upper floor is reached; the
 current chain has not opened this chest.
 
 The shop builder `Moji_cmd_B8_answer_list_build`
-(`src/main/game_800485E4.c`) requires the known bit and no ownership for
+(`src/main/collide_moji_hud.c`) requires the known bit and no ownership for
 this item's buy row. Spring Set's row is index 0x4c (item 0x6c), using
 0x5ec/0x56c; both are clear in this chain. The special buy exceptions for
 rows 3 and 5 do not include it. The shop therefore does not establish an
@@ -1376,7 +1376,7 @@ at life 33 of 80, so the forest card's Continue gave +47. m7-pcplay70 puts a det
 - Stage 5: of 907 compared samples, 15 differ in x for a moment (2688 against 2704 near the old 45990); the end is the same.
 - The saved card differs from the old one only in life (+0x1CC, 33 → 80) and play time: the title text (+0x2F to +0x37),
   +0x104 to +0x108, and +0x180/+0x181. +0x180 is `Game_play_frames`, the play-time frame counter (`Save_image_build`,
-  `src/main/game_80064060.c`: `SV(u32, 0x180) = GW(u32, 0xC)`), which counts every frame up to 0xA4CB7F.
+  `src/main/memcard_save.c`: `SV(u32, 0x180) = GW(u32, 0xC)`), which counts every frame up to 0xA4CB7F.
 - The child, `card-earned-forest-604-survey`, replays all 3,093 state lines identically (rand too) from either card and ends at
   life 80 in both; its card differs only in play time, so every later card inherits only play-time differences.
 

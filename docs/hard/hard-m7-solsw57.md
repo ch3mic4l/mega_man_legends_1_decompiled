@@ -11,7 +11,7 @@ No permuter, farm test or local pc-test ran.
 
 All sixteen entries were measured with `tools/diff.py FUNC --nonmatching`;
 the ambiguous `func_80103A74` uses `--unit st0f/text`. Main's
-`game_80037534.c` uses configured `-G32 -O2`; all three overlay files use
+`camera.c` uses configured `-G32 -O2`; all three overlay files use
 configured `-G0 -O2`. Neither optional D1 probe belongs to this pool, so neither
 was exercised. Missing expected objects were generated with `make expected`.
 The legacy compiler produced no assembly in the sandbox; approved execution

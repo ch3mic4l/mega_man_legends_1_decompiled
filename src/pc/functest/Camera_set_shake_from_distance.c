@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets, scratchpad offsets and distances chosen by hand from the asm. */
-/* Equivalence test of the MATCHING `Camera_set_shake_from_distance` (src/main/game_80037534.c): the distance-scaled camera shake. The asm (Camera_set_shake_from_distance of the matching
+/* Equivalence test of the MATCHING `Camera_set_shake_from_distance` (src/main/camera.c): the distance-scaled camera shake. The asm (Camera_set_shake_from_distance of the matching
  * build's object), with P the power (a0), N near (a1), F far (a2) and pos (a3):
  *
  *   - P <= 0 (blez, signed): nothing is stored; else

@@ -15,15 +15,15 @@ typedef struct {
 } StgModelRec;
 PS1_LAYOUT(StgModelRec, 0x34);
 
-/* The model draw step (src/main/game_8001F23C.c, FUNCTIONAL, test src/pc/functest/Stg_model_draw_indexed_colours.c) and its callee, the list drawer (asm; the test replaces it by a recording hook). */
+/* The model draw step (src/main/stage_sounds.c, FUNCTIONAL, test src/pc/functest/Stg_model_draw_indexed_colours.c) and its callee, the list drawer (asm; the test replaces it by a recording hook). */
 void Stg_model_draw_indexed_colours(StgModelRec *rec, s32 flags);
 void Mesh_draw_indexed_colours(u32 list, s32 colour_table, s32 shade, s32 flags);
-/* The twin (src/main/game_8001F23C.c, FUNCTIONAL, test src/pc/functest/Stg_model_draw_sequential_colours.c) with its callee, the other list drawer (asm). */
+/* The twin (src/main/stage_sounds.c, FUNCTIONAL, test src/pc/functest/Stg_model_draw_sequential_colours.c) with its callee, the other list drawer (asm). */
 void Stg_model_draw_sequential_colours(StgModelRec *rec, s32 flags);
 void Mesh_draw_sequential_colours(u32 list, s32 colour_table, s32 shade, s32 flags);
 
-/* The effect queue's length (read by the appenders and Effect_draw_queued_sprites in src/main/game_8002D004.c, cleared by Stage_reset_low_work in src/main/game_8002C794.c): one declaration
- * for both files. A scalar word: game_8002D004.c (-G32) reaches it by lui/%lo through its `absolute_externs` entry (config/compilers.yaml, D1); game_8002C794.c is -G0. */
+/* The effect queue's length (read by the appenders and Effect_draw_queued_sprites in src/main/model_tables.c, cleared by Stage_reset_low_work in src/main/shadow.c): one declaration
+ * for both files. A scalar word: model_tables.c (-G32) reaches it by lui/%lo through its `absolute_externs` entry (config/compilers.yaml, D1); shadow.c is -G0. */
 extern s32 Effect_sprite_queue_count;
 
 #endif

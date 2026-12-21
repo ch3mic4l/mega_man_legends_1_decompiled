@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are table addresses, record offsets, keys, tags, flag words, choice words and expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Stage_idx_apply_choices` (src/main/game_80037534.c): the stage's walk that gives each of the 0x800 twelve-byte IDX records at D_8015C006/D_8015C008
+/* Equivalence test of the FUNCTIONAL `Stage_idx_apply_choices` (src/main/camera.c): the stage's walk that gives each of the 0x800 twelve-byte IDX records at D_8015C006/D_8015C008
  * its weight and table entry from the stage's 2-bit choices. The asm is Stage_idx_apply_choices.s of the matching build's split. In words:
  *
  *   - the halfword Stage_downtown_setup_request (the two request bytes Stage_downtown_setup_request / Stage_city_hall_setup_request) not 0: Stage_choice_setup() first;

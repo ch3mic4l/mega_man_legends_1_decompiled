@@ -7,7 +7,7 @@ No compiler setting, declaration, record type, fixture, claim row or foreign sou
 change is retained. No permuter, farm test or local PC test ran.
 
 The seven pool files use configured `-G0 -O2`: overlays use the overlay default,
-and main `game_8002C794.c` / `game_80014394.c` have established D1 file overrides.
+and main `shadow.c` / `title_menu_draw.c` have established D1 file overrides.
 The brief's two optional D1 probes are outside this pool and were not exercised.
 The legacy compiler produced no assembly inside the sandbox; approved execution
 outside it completed all measurements with the configured pipeline unchanged.

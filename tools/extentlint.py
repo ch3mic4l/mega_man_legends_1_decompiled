@@ -1577,17 +1577,17 @@ def player_decls(text):
 # asserted one (STATIC_ASSERT(sizeof(T) == N, ...), PS1_LAYOUT(T, N)) when there is one. Not a C parser: a type it cannot lay out has no size.
 CALLEE_NEED = {
     # callee: {argument index (0-based): (bytes the callee touches through it, source of the fact)}
-    "Position_add_rotated_offset": {0: (6, "game_8001F23C.c: Math_round_fixed_to_s16(fix, pos) writes pos[0..2] (m7-swarm14 r1a 2, r1a 3)"),
-                      1: (12, "game_8001F23C.c: fix[0..2] += off[0..2], then Math_round_fixed_to_s16 reads them (m7-swarm14 r1a 2, r1a 3)")},
-    "Math_round_fixed_to_s16": {0: (12, "game_8001F23C.c: reads arg0[0..2], three words (m7-swarm13 r1b 3)"),
-                      1: (6, "game_8001F23C.c: writes arg1[0..2], three halfwords (m7-swarm13 r1b 3)")},
-    "Bearing_turn_quadrant": {1: (8, "game_80031618: reads a halfword at its second argument + 6 (m7-swarm14 r1b 2)")},
+    "Position_add_rotated_offset": {0: (6, "stage_sounds.c: Math_round_fixed_to_s16(fix, pos) writes pos[0..2] (m7-swarm14 r1a 2, r1a 3)"),
+                      1: (12, "stage_sounds.c: fix[0..2] += off[0..2], then Math_round_fixed_to_s16 reads them (m7-swarm14 r1a 2, r1a 3)")},
+    "Math_round_fixed_to_s16": {0: (12, "stage_sounds.c: reads arg0[0..2], three words (m7-swarm13 r1b 3)"),
+                      1: (6, "stage_sounds.c: writes arg1[0..2], three halfwords (m7-swarm13 r1b 3)")},
+    "Bearing_turn_quadrant": {1: (8, "pool_bearing: reads a halfword at its second argument + 6 (m7-swarm14 r1b 2)")},
     "Nearobj_append_single": {0: (8, "nearobj_table.c: copies the 8 bytes at a (NearSrc8) into the table (read of the source)"),
                       5: (8, "nearobj_table.c: reads and writes the word at f + 4 (m7-swarm13 r1b 1)")},
     "Nearobj_append_pair": {0: (8, "nearobj_table.c: two-record variant, the 8 bytes at a"), 2: (8, "nearobj_table.c: the 8 bytes at a2"),
                       7: (8, "nearobj_table.c: reads and writes the word at f + 4 (as Nearobj_append_single)")},
-    "Offset_rotate_y": {0: (16, "game_8001F23C.c: `*(VECTOR *)out = r`, four words (m7-swarm14 r1a 2: the VECTOR out of Position_add_rotated_offset)")},
-    "Math_rotate_point_about_pivot": {1: (12, "game_8001F23C.c: reads and writes a->vx, vy, vz"), 2: (12, "game_8001F23C.c: reads b->vx, vy, vz")},
+    "Offset_rotate_y": {0: (16, "stage_sounds.c: `*(VECTOR *)out = r`, four words (m7-swarm14 r1a 2: the VECTOR out of Position_add_rotated_offset)")},
+    "Math_rotate_point_about_pivot": {1: (12, "stage_sounds.c: reads and writes a->vx, vy, vz"), 2: (12, "stage_sounds.c: reads b->vx, vy, vz")},
 }
 _SCALAR_ALIGN = {1: 1, 2: 2, 4: 4}
 _AGG_ALIGN = {"StgPos": 2, "SVECTOR": 2, "StgPos32": 4, "VECTOR": 4, "MATRIX": 4}

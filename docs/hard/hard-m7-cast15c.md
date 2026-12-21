@@ -27,7 +27,7 @@ No r1 hit was a false positive: every one of the 248 sites and every one of the 
 | st02 | func_801028C8 | st02/text.c:1585 | 1 | no | 574b6115c |
 | st02 | func_80102D54 | st02/text.c:1727 | 1 | no | 574b6115c |
 | st02 | func_80103704 | st02/text.c:2018 | 1 | no | 574b6115c |
-| st02 | func_80103F08 | st02/text_80103D8C.c:266 | 1 | no | 574b6115c |
+| st02 | func_80103F08 | st02/flight_motion.c:266 | 1 | no | 574b6115c |
 | st07 | func_8010212C | st07/attract_demo.c:1287 | 2 | no | 2188cf812 |
 | st07 | func_80102D84 | st07/attract_demo.c:1645 | 1 | no | 2188cf812 |
 | st07 | func_80102EA8 | st07/attract_demo.c:1675 | 1 | no | 2188cf812 |
@@ -73,36 +73,36 @@ Per overlay: st00 7, st01 1, st03 14, st04 8, st05 20, st06 25, st08 9, st09 7, 
 
 | overlay | function | file:line (first site) | sites | fixture |
 |---|---|---|---|---|
-| st00 | func_80102410 | src/ovl/st00/text_801010C4.c:955 | 1 | no |
-| st00 | func_8010648C | src/ovl/st00/text_801053B8.c:747 | 1 | no |
-| st00 | func_80106974 | src/ovl/st00/text_801053B8.c:926 | 1 | no |
-| st00 | func_801078B8 | src/ovl/st00/text_80106B10.c:824 | 1 | no |
-| st00 | func_8010A844 | src/ovl/st00/text_80106B10.c:2305 | 1 | yes |
-| st00 | func_8010E928 | src/ovl/st00/text_8010A9C8.c:2219 | 1 | no |
-| st00 | func_8010F0B4 | src/ovl/st00/text_8010A9C8.c:2428 | 1 | no |
-| st01 | func_8010080C * | src/ovl/st01/text.c:309 | 1 | no |
-| st03 | func_80105360 | src/ovl/st03/text_801048E0.c:485 | 1 | no |
-| st03 | Stg_near_actor_init | src/ovl/st03/text_801048E0.c:1961 | 1 | no |
-| st03 | func_8010A5D0 | src/ovl/st03/text_8010A5D0.c:221 | 1 | no |
-| st03 | func_8010B2CC | src/ovl/st03/text_8010A5D0.c:709 | 1 | no |
-| st03 | func_8010B63C | src/ovl/st03/text_8010B444.c:309 | 1 | no |
-| st03 | func_8010B6D0 | src/ovl/st03/text_8010B444.c:329 | 1 | yes |
-| st03 | func_8010BA38 | src/ovl/st03/text_8010B444.c:448 | 1 | no |
-| st03 | func_8010C6A8 | src/ovl/st03/text_8010BB0C.c:661 | 1 | no |
-| st03 | func_8010CB4C * | src/ovl/st03/text_8010BB0C.c:816 | 1 | no |
-| st03 | func_8010D020 | src/ovl/st03/text_8010CD68.c:361 | 1 | no |
-| st03 | func_8010D130 | src/ovl/st03/text_8010CD68.c:406 | 1 | no |
-| st03 | func_8010D9A4 | src/ovl/st03/text_8010CD68.c:701 | 1 | no |
-| st03 | func_8010E300 | src/ovl/st03/text_8010E198.c:318 | 1 | no |
-| st03 | func_8010E5C8 | src/ovl/st03/text_8010E198.c:400 | 1 | no |
+| st00 | func_80102410 | src/ovl/st00/scene_cues.c:955 | 1 | no |
+| st00 | func_8010648C | src/ovl/st00/leaping_actors.c:747 | 1 | no |
+| st00 | func_80106974 | src/ovl/st00/leaping_actors.c:926 | 1 | no |
+| st00 | func_801078B8 | src/ovl/st00/interactive_objects.c:824 | 1 | no |
+| st00 | func_8010A844 | src/ovl/st00/interactive_objects.c:2305 | 1 | yes |
+| st00 | func_8010E928 | src/ovl/st00/scene_actors.c:2219 | 1 | no |
+| st00 | func_8010F0B4 | src/ovl/st00/scene_actors.c:2428 | 1 | no |
+| st01 | func_8010080C * | src/ovl/st01/title_screen.c:309 | 1 | no |
+| st03 | func_80105360 | src/ovl/st03/near_actors.c:485 | 1 | no |
+| st03 | Stg_near_actor_init | src/ovl/st03/near_actors.c:1961 | 1 | no |
+| st03 | func_8010A5D0 | src/ovl/st03/forest_script_dialog.c:221 | 1 | no |
+| st03 | func_8010B2CC | src/ovl/st03/forest_script_dialog.c:709 | 1 | no |
+| st03 | func_8010B63C | src/ovl/st03/forest_dialog_partner.c:309 | 1 | no |
+| st03 | func_8010B6D0 | src/ovl/st03/forest_dialog_partner.c:329 | 1 | yes |
+| st03 | func_8010BA38 | src/ovl/st03/forest_dialog_partner.c:448 | 1 | no |
+| st03 | func_8010C6A8 | src/ovl/st03/talk_npcs.c:661 | 1 | no |
+| st03 | func_8010CB4C * | src/ovl/st03/talk_npcs.c:816 | 1 | no |
+| st03 | func_8010D020 | src/ovl/st03/forest_dialog_lead.c:361 | 1 | no |
+| st03 | func_8010D130 | src/ovl/st03/forest_dialog_lead.c:406 | 1 | no |
+| st03 | func_8010D9A4 | src/ovl/st03/forest_dialog_lead.c:701 | 1 | no |
+| st03 | func_8010E300 | src/ovl/st03/leash_objects.c:318 | 1 | no |
+| st03 | func_8010E5C8 | src/ovl/st03/leash_objects.c:400 | 1 | no |
 | st04 | Stg_near_actor_init | src/ovl/st04/text.c:1101 | 1 | no |
 | st04 | func_80104BA8 | src/ovl/st04/text.c:2458 | 1 | no |
 | st04 | func_801051EC | src/ovl/st04/text.c:2646 | 1 | no |
 | st04 | func_801054B0 | src/ovl/st04/text.c:2764 | 1 | no |
 | st04 | func_80106048 | src/ovl/st04/text.c:3130 | 1 | no |
-| st04 | func_80106568 | src/ovl/st04/text_801061D8.c:374 | 1 | no |
-| st04 | func_801067A8 | src/ovl/st04/text_801061D8.c:448 | 1 | no |
-| st04 | func_80107C24 | src/ovl/st04/text_801061D8.c:1170 | 1 | no |
+| st04 | func_80106568 | src/ovl/st04/gate_tour_actors.c:374 | 1 | no |
+| st04 | func_801067A8 | src/ovl/st04/gate_tour_actors.c:448 | 1 | no |
+| st04 | func_80107C24 | src/ovl/st04/gate_tour_actors.c:1170 | 1 | no |
 | st05 | func_80107FF0 | src/ovl/st05/roamers_and_spawns.c:1251 | 1 | no |
 | st05 | func_8010A860 | src/ovl/st05/roamers_and_spawns.c:2673 | 1 | no |
 | st05 | func_8010B8B0 | src/ovl/st05/hoppers_and_offset_actors.c:594 | 1 | no |
@@ -321,7 +321,7 @@ Per overlay: st00 7, st01 1, st03 14, st04 8, st05 20, st06 25, st08 9, st09 7, 
 | st1d | func_8010B988 | src/ovl/st1d/gunner_and_patrol.c:670 | 1 | no |
 | st1d | func_8010CDE4 | src/ovl/st1d/gunner_and_patrol.c:1353 | 1 | no |
 | st1d | func_8011309C | src/ovl/st1d/street_messages.c:180 | 1 | no |
-| support | func_801D8704 * | src/ovl/support/text.c:273 | 1 | no |
+| support | func_801D8704 * | src/ovl/support/support_screen.c:273 | 1 | no |
 
 ## Cast word accesses at other offsets (report only: 133 offsets, 2584 sites: 1816 stores, 768 reads, 984 functions)
 
@@ -354,7 +354,7 @@ the bounded operand moves sites the old regex pinned on the wrong offset and add
 | 0x4C | 47 | 36 | 11 | 27 | ovl/st02/text.c:1319 func_80102080 (store); ovl/st02/text.c:1416 func_80102394 (store); ovl/st02/text.c:1445 func_801023F4 (store) |
 | 0x2C | 44 | 42 | 2 | 37 | ovl/st03/text_80111524.c:1253 func_801132F8 (store); ovl/st04/text_801094D8.c:273 func_801094D8 (store); ovl/st04/text_801094D8.c:335 func_8010967C (store) |
 | 0x74 | 44 | 44 | 0 | 44 | ovl/st00/text_8010A9C8.c:2955 func_80110244 (store); ovl/st03/text_8010B444.c:338 func_8010B6D0 (store); ovl/st03/text_8010EC54.c:1123 func_801105B8 (store) |
-| 0x8 | 42 | 35 | 7 | 38 | main/game_8001F23C.c:152 func_8001F3C8 (store); main/game_800485E4.c:225 func_80048A40 (store); ovl/st00/text.c:192 Stg_entry_setup (store) |
+| 0x8 | 42 | 35 | 7 | 38 | main/stage_sounds.c:152 func_8001F3C8 (store); main/collide_moji_hud.c:225 func_80048A40 (store); ovl/st00/text.c:192 Stg_entry_setup (store) |
 | 0x14 | 42 | 18 | 24 | 39 | ovl/st00/text_80102C9C.c:1099 func_80104864 (store); ovl/st00/text_801053B8.c:492 func_80105974 (read); ovl/st00/text_801053B8.c:727 func_801062EC (store) |
 | 0x4 | 41 | 39 | 2 | 41 | ovl/st00/text_801010C4.c:553 func_8010190C (read); ovl/st00/text_801010C4.c:818 func_80102018 (read); ovl/st00/text_80106B10.c:653 func_801074F0 (store) |
 | 0x368 | 33 | 11 | 22 | 22 | ovl/st09/text.c:535 Stg_obj_init_links (store); ovl/st09/text.c:537 Stg_obj_init_links (read); ovl/st09/text.c:940 func_80101EA8 (read) |
@@ -389,7 +389,7 @@ the bounded operand moves sites the old regex pinned on the wrong offset and add
 | 0x56 | 6 | 3 | 3 | 1 | ovl/support/text.c:812 func_801D9794 (store); ovl/support/text.c:813 func_801D9794 (read); ovl/support/text.c:814 func_801D9794 (store) |
 | 0xEC | 6 | 2 | 4 | 6 | ovl/st09/text_80115014.c:524 func_80115DB4 (store); ovl/st09/text_80115014.c:930 func_80116968 (read); ovl/st09/text_80115014.c:953 func_80116A30 (read) |
 | 0x520 | 6 | 3 | 3 | 5 | ovl/st05/text_8011A194.c:1042 func_8011AFA0 (read); ovl/st05/text_8011A194.c:2376 func_8011D6F8 (read); ovl/st05/text_8011A194.c:2619 func_8011DE74 (store) |
-| 0xB8 | 5 | 0 | 5 | 5 | main/game_800485E4.c:5350 Moji_draw_96_choice_cursor (read); main/game_800485E4.c:5890 Moji_draw_AD_choice_toggle_cursor (read); main/game_800485E4.c:6263 Moji_draw_B7_scroll_choice_cursor (read) |
+| 0xB8 | 5 | 0 | 5 | 5 | main/collide_moji_hud.c:5350 Moji_draw_96_choice_cursor (read); main/collide_moji_hud.c:5890 Moji_draw_AD_choice_toggle_cursor (read); main/collide_moji_hud.c:6263 Moji_draw_B7_scroll_choice_cursor (read) |
 | 0x158 | 5 | 5 | 0 | 5 | ovl/st00/text_80106B10.c:2304 func_8010A844 (store); ovl/st08/text_80102498.c:1929 func_80105C2C (store); ovl/st13/text_80110A10.c:787 func_801119CC (store) |
 | 0x5C | 4 | 0 | 4 | 4 | ovl/st0a/text_80108794.c:1411 func_8010AAD8 (read); ovl/st0c/text_80105868.c:1181 func_80107A58 (read); ovl/st10/text_8010558C.c:1332 func_8010777C (read) |
 | 0x88 | 4 | 0 | 4 | 2 | ovl/st0e/text.c:597 func_801010D8 (read); ovl/st0e/text.c:609 func_801010D8 (read); ovl/st14/text_8010CB98.c:1025 func_8010E5DC (read) |

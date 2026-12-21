@@ -130,7 +130,7 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
-| `Func62C6C_Rec` -> `ChannelBlock` | renamed | type | `game_8006259C.c`: five 8-byte channels from +0x10 (the name of the type only; it is a local typedef) |
+| `Func62C6C_Rec` -> `ChannelBlock` | renamed | type | `island_map_debug.c`: five 8-byte channels from +0x10 (the name of the type only; it is a local typedef) |
 
 ### The m7-swfix15 conversions (naming pass in m7-swfix16, 2026-10-23): six proposed names taken
 
@@ -175,7 +175,7 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `include/jointdraw.h` | `ModelHead`, `JOINT_COLOR_WORD`, `JOINT_COLOR_DPCS`, `JOINT_TURN` | type, macros | behaviour: the model block head the three hand on (moved from game_800203A8.c), the colour word of a 5-bit-per-channel halfword at scratchpad 0xE4 and its DPCS, the joint matrix turned into scratchpad 0xC0 |
+| `include/jointdraw.h` | `ModelHead`, `JOINT_COLOR_WORD`, `JOINT_COLOR_DPCS`, `JOINT_TURN` | type, macros | behaviour: the model block head the three hand on (moved from world_draw.c), the colour word of a 5-bit-per-channel halfword at scratchpad 0xE4 and its DPCS, the joint matrix turned into scratchpad 0xC0 |
 
 ### The sweep88 conversions (m7-sweep88 r1, 2026-10-25): names kept
 
@@ -283,7 +283,7 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `StgRec +0x44` | `vel_x` (was `f44`) | field | main `Motion_step_object` (`src/main/game_80014AC0.c`): adds +0x4C to it, then adds it `<< 12` to the fixed position +0x1C, or passes (+0x44, +0x46, +0x48) to `func_8002FEA4`; the stage handlers do the same by hand (st05 `stage_objects.c`: `fix.x += vel_x << 8`; st1a `actor_chaser.c`: `func_8002FEA4(record, vel_x, vel_y, vel_z)`). |
+| `StgRec +0x44` | `vel_x` (was `f44`) | field | main `Motion_step_object` (`src/main/motion_script.c`): adds +0x4C to it, then adds it `<< 12` to the fixed position +0x1C, or passes (+0x44, +0x46, +0x48) to `func_8002FEA4`; the stage handlers do the same by hand (st05 `stage_objects.c`: `fix.x += vel_x << 8`; st1a `actor_chaser.c`: `func_8002FEA4(record, vel_x, vel_y, vel_z)`). |
 | `StgRec +0x46` | `vel_y` (was `f46`) | field | as `vel_x`: added to +0x20 by `Motion_step_object`, `func_8002FEA4`'s up argument; the stage handlers add `accel_y` to it (st13 `actor4e0.c`, st19 `proximity_actor_shots.c`). Direction-neutral name. |
 | `StgRec +0x48` | `vel_z` (was `f48`) | field | as `vel_x`: added to +0x24 by `Motion_step_object`; st1a `boss_and_shots.c` and st05 `paprika_and_talkers.c` add it to the fixed z (+0x24) by hand. |
 | `StgRec +0x4C` | `accel_x` (was `f4C`) | field | `Motion_step_object` adds +0x4C to +0x44 each frame; st0c `turning_and_leashed_actors.c`, st1a `boss_and_shots.c`, st1b `route_tiles_refill.c`: `vel_x += accel_x`. |
@@ -291,10 +291,10 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `StgRec +0x54` | `rot_x` (was `f54`) | field | main `Actor_pose_build_yxz` (`src/main/actor_anim.c`) hands +0x54..+0x59 to `RotMatrixYXZ`; `PL_WORK.rot` at the same offset; stage handlers step it by angle units (st05 `paprika_and_talkers.c`: `+= 0x20`). |
 | `StgRec +0x56` | `f56` kept (proposed `rot_y`) | field | held: the y angle of the same `RotMatrixYXZ` vector (main `Actor_pose_build_yaw` builds the matrix from +0x56 alone; `func_8002FEA4` turns its offset by it; the stage handlers mask it `& 0xFFF` and turn it with `func_80031BEC`, st12 `near_actor_modes.c`, st1c `text.c`). Applied, then reverted under the skip rule: `tools/branchclash.py` CONFLICT in `src/ovl/st0b/scene_and_near_actors.c` with swfix (its unmerged `St0b_step_turret_sweep_fire` edits, commits dd97bfa56a..3b45153dca, rewrite the two lines that read +0x56). Apply once that work is on master. |
 | `StgRec +0x58` | `rot_z` (was `f58`) | field | the z angle of the `RotMatrixYXZ` vector (`Actor_pose_build_yxz`); st05 `paprika_and_talkers.c`, st0b `effects_and_shots.c` step it by 8. |
-| `StgRec +0x5C` | `prev_rot_x` (was `f5C`) | field | main `Motion_step_object` copies +0x54..+0x5B to +0x5C before it moves the record (the player's step, `game_8003BE40.c`, does the same); st0e `ruins_actors.c` compares it with `rot_x` and stores `rot_x` into it. |
+| `StgRec +0x5C` | `prev_rot_x` (was `f5C`) | field | main `Motion_step_object` copies +0x54..+0x5B to +0x5C before it moves the record (the player's step, `actor_actions.c`, does the same); st0e `ruins_actors.c` compares it with `rot_x` and stores `rot_x` into it. |
 | `StgRec +0x5E` | `prev_rot_y` (was `f5E`) | field | the y angle of that copy; st06 (`contribution_talkers.c` and four copies) hands (`prev_rot_y`, `f56`) to `func_80031D5C` for the turn of the frame; st1a/st1d test `f56 - prev_rot_y`. |
 | `StgRec +0x60` | `prev_rot_z` (was `f60`) | field | the z angle of that copy (`Motion_step_object`); its one stage use clears it with +0x62 (st08 `walkers_and_painter.c`). |
-| `StgRec +0xAC` | `anim_id` (was `fAC`) | field | main `Actor_anim_start` (`src/main/actor_anim.c`, `ActAnimSel1.id`) stores the animation number at +0xAC; `Motion_step_object` calls `func_800322A8(rec, rec[0xAC], 0)` when it differs from +0xAD; the stage handlers set it from `Stg_near_stand_anim`/`Stg_near_walk_anim` (st03 `text_801048E0.c`, st13 `objects_and_actors.c`) and pass it to `func_800322A8` (st1d `gunner_and_patrol.c`). |
+| `StgRec +0xAC` | `anim_id` (was `fAC`) | field | main `Actor_anim_start` (`src/main/actor_anim.c`, `ActAnimSel1.id`) stores the animation number at +0xAC; `Motion_step_object` calls `func_800322A8(rec, rec[0xAC], 0)` when it differs from +0xAD; the stage handlers set it from `Stg_near_stand_anim`/`Stg_near_walk_anim` (st03 `near_actors.c`, st13 `objects_and_actors.c`) and pass it to `func_800322A8` (st1d `gunner_and_patrol.c`). |
 | `StgRec +0xAD` | `prev_anim_id` (was `fAD`) | field | main `Motion_step_object` copies +0xAC to +0xAD each frame and compares them; the stage handlers do the same (st0c `turning_and_leashed_actors.c`, st06 `near_actors.c`, st09 `ground_objects.c`) and store 0xFF to force a restart (st1a `actor_chaser.c`, st17 `point_actors_shots.c`). |
 | `StgRec +0x158` | `scale_xy` (was `f158`) | field | main `Actor_joint_pose_build` scales the pose by the halfwords +0x158..+0x15C (`actor_anim.c`); `StgScale` views them as x, y, z; every stage stores x and y as one word (0x02000200, 0x1D701D7: st06 `near_actors.c`, st04 `text.c`). The z and colour halfwords keep `f15C`/`f15E` (held: devicelint D14 and formlint's `STG_SET_SCALEZ_COLOUR` table key on those spellings). |
 | `StgRec +0x160` | `root_matrix` (was `f160`) | field | main `Actor_joint_pose_build(rec, m)` stores `*m` at +0x160 and builds joint 0's matrix from it; st1d `gunner_and_patrol.c` copies a joint matrix into it and hands `&root_matrix` to `Actor_joint_pose_build`; st06 `leashed_scene_actors.c` turns a direction by it (`ApplyMatrix`). |
@@ -323,7 +323,7 @@ Source for every row: the walker `Stg_row_spawn_walk` (st13 `objects_and_actors.
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `StgSteerSub +0x1C` (record +0x364) | `decel` (was `f1C`) | field | the walkers' move state (st03 `text_8010EC54.c`, st08 `walkers_and_painter.c`, st10 `walker_and_shots.c`, st12 `walker_route_actor.c`, st13 `walker.c`, st1b `walker_talk_actor.c`): st13 sets 0x18, then each frame `vel_x` loses it until `|vel_x| <= |decel|`, when both are cleared (the local is already called `decel`). `fC` (+0x354) is kept: a flag word, only bits 0x2000000 / 0x20000000 tested. |
+| `StgSteerSub +0x1C` (record +0x364) | `decel` (was `f1C`) | field | the walkers' move state (st03 `walkers.c`, st08 `walkers_and_painter.c`, st10 `walker_and_shots.c`, st12 `walker_route_actor.c`, st13 `walker.c`, st1b `walker_talk_actor.c`): st13 sets 0x18, then each frame `vel_x` loses it until `|vel_x| <= |decel|`, when both are cleared (the local is already called `decel`). `fC` (+0x354) is kept: a flag word, only bits 0x2000000 / 0x20000000 tested. |
 
 ### m7-namepass17 r1: StgActTail (include/ovl/stgacttail.h)
 
@@ -340,13 +340,13 @@ Source for every row: the gunner actor's step `Stg_gunner_update` (st1d `gunner_
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `StgNear4E0 +0x02` (record +0x4E2) | `rand_value` (was `f02`) | field | `Stg_actor4e0_frame_update` (st00 `text_80106B10.c`, st13 `walker.c`) stores `rand()` there each frame, the same role as `St05Rec328.rand_value`. Kept: `f14` (cleared each frame and filled by `func_800341BC`; what it holds is not shown) and `f38` (copied to scratchpad +0x13C, use unknown). |
+| `StgNear4E0 +0x02` (record +0x4E2) | `rand_value` (was `f02`) | field | `Stg_actor4e0_frame_update` (st00 `interactive_objects.c`, st13 `walker.c`) stores `rand()` there each frame, the same role as `St05Rec328.rand_value`. Kept: `f14` (cleared each frame and filled by `func_800341BC`; what it holds is not shown) and `f38` (copied to scratchpad +0x13C, use unknown). |
 
 ### m7-namepass17 r1: StgAnim (include/ovl/stganim.h)
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `StgAnim +0x08` | `mode` (was `f08`) | field | st00 `text_80118B1C.c` dispatches `St00_anim_handlers[a->mode]` and `St00_anim_script_switch_handlers[mode]`, steps it (`mode++`, `= 2`); the spawners of 11 overlays (st02, st07, st08, st0b, st0d, st13, st14, st16, st17, st1d, st1e) set 1. Kept: `f00` (no C user). |
+| `StgAnim +0x08` | `mode` (was `f08`) | field | st00 `sprite_palette_anim.c` dispatches `St00_anim_handlers[a->mode]` and `St00_anim_script_switch_handlers[mode]`, steps it (`mode++`, `= 2`); the spawners of 11 overlays (st02, st07, st08, st0b, st0d, st13, st14, st16, st17, st1d, st1e) set 1. Kept: `f00` (no C user). |
 
 ### m7-namefin2fix1 r1 — PC function twin
 

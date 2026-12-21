@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, table placements and expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Stage_effect_pickup_test` (src/main/game_80043F34.c, 296 bytes, the pick-up test of a stage effect record, m7-userpath41). The asm is func_80046A0C.s of the matching
+/* Equivalence test of the FUNCTIONAL `Stage_effect_pickup_test` (src/main/stage_fx.c, 296 bytes, the pick-up test of a stage effect record, m7-userpath41). The asm is func_80046A0C.s of the matching
  * build's split, in the order of its accesses (rec = the argument, k = the byte rec+3, a = the byte rec+0xA):
  *
  *   - r = the UNSIGNED halfword at Pickup_reach + k*8 + a*2; lim = 2r + 0x64 (words);

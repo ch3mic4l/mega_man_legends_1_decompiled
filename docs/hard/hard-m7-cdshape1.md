@@ -2,10 +2,10 @@
 
 Task m7-cdshape1 r1 (lane decomp, 2026-12-16, BASE `0b65dbad19`). Seed: tailtool1's ranked trials
 (`docs/hard/hard-m7-tailtool1.md`, rank 2): cell Pd/8u (cc1 2.7.2-psx, aspsx 2.77, -G 8, unsigned char) reported closer than
-the project compiler for `Cd_read_buffer_start` and best for `Cd_state_read_chunks` (both `src/main/game_80017618.c`,
+the project compiler for `Cd_read_buffer_start` and best for `Cd_state_read_chunks` (both `src/main/cd_loader.c`,
 FUNCTIONAL + functest). No asm, no bytes.
 
-Figures are `tools/diff.py FUNC --nonmatching --unit main/game_80017618 --by-name` in MJS (differing lines, built / expected
+Figures are `tools/diff.py FUNC --nonmatching --unit main/cd_loader --by-name` in MJS (differing lines, built / expected
 bytes, score), run by a trial harness that swaps the unit's compiler settings (cc1, aspsx, -G, char signedness, and for the
 `+ax` cells a list of `absolute_externs`) inside the job only; nothing of it is committed. Cell names follow tailtool1's legend
 (cc1 P 2.7.2-psx; aspsx a 2.56, d 2.77; the number is -G). The project cell is the real setting (cc1 2.7.2-psx, -G 32).
@@ -62,7 +62,7 @@ from the target at the exact size (-G 8 or 32 alike). Under the project's settin
 `Cd_state_read_chunks` does not follow: the `+ax` cells give 200 lines, 3,240 B (worse than 181).
 
 Adopting this would add the file's globals (or at least `Cd_read_loc`, `Cd_result` and the globals the rest of the file needs,
-`ax2` alone is worse) as new absolute externs of `src/main/game_80017618.c`: refused by F032-Q1 (b) and outside gate D1's
+`ax2` alone is worse) as new absolute externs of `src/main/cd_loader.c`: refused by F032-Q1 (b) and outside gate D1's
 "the project compiler stays". Not done; named for a future ruling.
 
 ## Step 2: plain-C forms under the project compiler

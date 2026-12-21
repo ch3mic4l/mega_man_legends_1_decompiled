@@ -8,7 +8,7 @@
   kind: "baseline"
   tool: "fakematch"
   rule: "ps1-split"
-  file: "src/ovl/st00/text_80111718.c"
+  file: "src/ovl/st00/ruin_objects.c"
   function: "Stg_shootable_object_die"
   text: "FAKEMATCH(ps1-split) pointer cast over a byte offset (C7 / P-Q2); use the typed member: `( MATRIX * ) ( ( u8 * ) obj + 0x18 )`"
   body_sha256: "25b4fe26f8b8c6d198b7717a3a04cd41a4aa83b44fa6afa03a35dcf3e47d4a2b"

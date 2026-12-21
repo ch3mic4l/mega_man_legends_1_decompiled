@@ -52,36 +52,36 @@ Kept raw and tagged (13 lines):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `ShlFxRec.fC8` | `near_slots` (was `fC8`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:54); sites: `src/ovl/shl_0b/text.c` |
-| `ShlFxRec.f7C` | `contact_stop` (was `f7C`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:50); sites: `src/ovl/shl_0b/text.c` |
-| `ShlFxRec.f34` | `previous_fix_x` (was `f34`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:47); sites: `src/ovl/shl_0b/text.c` |
-| `ShlFxRec.f1C` | `fix_x` (was `f1C`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:44); sites: `src/ovl/shl_0b/text.c` |
-| `ShlFxRec.f38` | `previous_fix_y` (was `f38`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:47); sites: `src/ovl/shl_0b/text.c` |
-| `ShlFxRec.f20` | `fix_y` (was `f20`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:44); sites: `src/ovl/shl_0b/text.c` |
-| `ShlFxRec.f3C` | `previous_fix_z` (was `f3C`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:47); sites: `src/ovl/shl_0b/text.c` |
-| `ShlFxRec.f24` | `fix_z` (was `f24`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:44); sites: `src/ovl/shl_0b/text.c` |
-| `ShlFxRec.f40` | `previous_fix_w` (was `f40`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:47); sites: `src/ovl/shl_0b/text.c` |
-| `ShlFxRec.f28` | `fix_w` (was `f28`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:45); sites: `src/ovl/shl_0b/text.c` |
-| `ShlFxRec.f2C` | `previous_pos` (was `f2C`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:46); sites: `src/ovl/shl_0b/text.c` |
-| `ShlFxRec.f46` | `vel_y` (was `f46`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:48); sites: `src/ovl/shl_0b/text.c` |
-| `ShlFxRec.f4E` | `accel_y` (was `f4E`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:48); sites: `src/ovl/shl_0b/text.c` |
-| `ShlFxRec.f44` | `vel_x` (was `f44`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:48); sites: `src/ovl/shl_0b/text.c` |
-| `ShlFxRec.f48` | `vel_z` (was `f48`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:48); sites: `src/ovl/shl_0b/text.c` |
-| `ShlFxRec.f14` | `pos_x` (was `f14`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:43); sites: `src/ovl/shl_0b/text.c` |
-| `ShlFxRec.fAC` | `display_x` (was `fAC`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:51); sites: `src/ovl/shl_0b/text.c` |
-| `ShlFxRec.f18` | `pos_z` (was `f18`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:43); sites: `src/ovl/shl_0b/text.c` |
-| `ShlFxRec.fB0` | `display_z` (was `fB0`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:51); sites: `src/ovl/shl_0b/text.c` |
-| `ShlFxRec.f16` | `pos_y` (was `f16`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:43); sites: `src/ovl/shl_0b/text.c` |
-| `ShlFxRec.fAE` | `display_y` (was `fAE`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:51); sites: `src/ovl/shl_0b/text.c` |
-| `ShlFxRec.f08` | `state` (was `f08`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:42); sites: `src/ovl/shl_0b/text.c` |
-| `ShlFxRec.fB4` | `tint` (was `fB4`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:52); sites: `src/ovl/shl_0b/text.c` |
-| `ShlFxRec.f01` | `link_high_byte` (was `f01`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:41); sites: `src/ovl/shl_0b/text.c` |
-| `ShlFxRec.fC4` | `hit_word` (was `fC4`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:54); sites: `src/ovl/shl_0b/text.c` |
+| `ShlFxRec.fC8` | `near_slots` (was `fC8`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:54); sites: `src/ovl/shl_0b/timed_effect.c` |
+| `ShlFxRec.f7C` | `contact_stop` (was `f7C`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:50); sites: `src/ovl/shl_0b/timed_effect.c` |
+| `ShlFxRec.f34` | `previous_fix_x` (was `f34`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:47); sites: `src/ovl/shl_0b/timed_effect.c` |
+| `ShlFxRec.f1C` | `fix_x` (was `f1C`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:44); sites: `src/ovl/shl_0b/timed_effect.c` |
+| `ShlFxRec.f38` | `previous_fix_y` (was `f38`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:47); sites: `src/ovl/shl_0b/timed_effect.c` |
+| `ShlFxRec.f20` | `fix_y` (was `f20`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:44); sites: `src/ovl/shl_0b/timed_effect.c` |
+| `ShlFxRec.f3C` | `previous_fix_z` (was `f3C`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:47); sites: `src/ovl/shl_0b/timed_effect.c` |
+| `ShlFxRec.f24` | `fix_z` (was `f24`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:44); sites: `src/ovl/shl_0b/timed_effect.c` |
+| `ShlFxRec.f40` | `previous_fix_w` (was `f40`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:47); sites: `src/ovl/shl_0b/timed_effect.c` |
+| `ShlFxRec.f28` | `fix_w` (was `f28`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:45); sites: `src/ovl/shl_0b/timed_effect.c` |
+| `ShlFxRec.f2C` | `previous_pos` (was `f2C`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:46); sites: `src/ovl/shl_0b/timed_effect.c` |
+| `ShlFxRec.f46` | `vel_y` (was `f46`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:48); sites: `src/ovl/shl_0b/timed_effect.c` |
+| `ShlFxRec.f4E` | `accel_y` (was `f4E`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:48); sites: `src/ovl/shl_0b/timed_effect.c` |
+| `ShlFxRec.f44` | `vel_x` (was `f44`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:48); sites: `src/ovl/shl_0b/timed_effect.c` |
+| `ShlFxRec.f48` | `vel_z` (was `f48`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:48); sites: `src/ovl/shl_0b/timed_effect.c` |
+| `ShlFxRec.f14` | `pos_x` (was `f14`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:43); sites: `src/ovl/shl_0b/timed_effect.c` |
+| `ShlFxRec.fAC` | `display_x` (was `fAC`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:51); sites: `src/ovl/shl_0b/timed_effect.c` |
+| `ShlFxRec.f18` | `pos_z` (was `f18`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:43); sites: `src/ovl/shl_0b/timed_effect.c` |
+| `ShlFxRec.fB0` | `display_z` (was `fB0`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:51); sites: `src/ovl/shl_0b/timed_effect.c` |
+| `ShlFxRec.f16` | `pos_y` (was `f16`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:43); sites: `src/ovl/shl_0b/timed_effect.c` |
+| `ShlFxRec.fAE` | `display_y` (was `fAE`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:51); sites: `src/ovl/shl_0b/timed_effect.c` |
+| `ShlFxRec.f08` | `state` (was `f08`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:42); sites: `src/ovl/shl_0b/timed_effect.c` |
+| `ShlFxRec.fB4` | `tint` (was `fB4`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:52); sites: `src/ovl/shl_0b/timed_effect.c` |
+| `ShlFxRec.f01` | `link_high_byte` (was `f01`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:41); sites: `src/ovl/shl_0b/timed_effect.c` |
+| `ShlFxRec.fC4` | `hit_word` (was `fC4`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:54); sites: `src/ovl/shl_0b/timed_effect.c` |
 
 ### m7-frenb4 r1 (row hFX)
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `StgFx.kind` | `flag` (was `kind`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/shl_0b/text.c` |
-| `StgFx.f2` | `kind` (was `f2`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/shl_0b/text.c` |
-| `StgFx.f38` | `pos` (was `f38`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/shl_0b/text.c` |
+| `StgFx.kind` | `flag` (was `kind`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/shl_0b/timed_effect.c` |
+| `StgFx.f2` | `kind` (was `f2`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/shl_0b/timed_effect.c` |
+| `StgFx.f38` | `pos` (was `f38`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/shl_0b/timed_effect.c` |

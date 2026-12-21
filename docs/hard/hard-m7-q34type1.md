@@ -4,9 +4,9 @@ Base `edb0d82bf` (decomp, no master merge). From the settings study (setstudy1, 
 
 | function | file | before | after | result |
 | --- | --- | --- | --- | --- |
-| `Stage_choice_setup` (`Stage_choice_setup` proposed) | `game_8003B5B4.c` (G0) | 13 lines, score 710 | MATCH | MATCHING with the u8 scalars |
-| `func_80065AA8` (save loader) | `game_80064060.c` (G32) | MATCH | MATCH | `PS1_SET_BYTE_PAIR` on the two `[]` bytes |
-| `func_8003AD14` | `game_80037534.c` (G32) | 50 lines (cast halfword read) | 64 lines, 1,088 vs 1,068 B | stays FUNCTIONAL |
+| `Stage_choice_setup` (`Stage_choice_setup` proposed) | `stage_choice_setup.c` (G0) | 13 lines, score 710 | MATCH | MATCHING with the u8 scalars |
+| `func_80065AA8` (save loader) | `memcard_save.c` (G32) | MATCH | MATCH | `PS1_SET_BYTE_PAIR` on the two `[]` bytes |
+| `func_8003AD14` | `camera.c` (G32) | 50 lines (cast halfword read) | 64 lines, 1,088 vs 1,068 B | stays FUNCTIONAL |
 
 ## Declarations
 
@@ -19,7 +19,7 @@ The ruling makes the two request bytes separate u8 objects. Declared form, measu
 | scalars in the G0 unit, `[]` in the G32 units | MATCH | MATCH |
 
 So `scene.h` no longer declares them. Each unit declares them as its `-G` needs, and the pair is in
-`config/xdecl_exceptions.yaml`, as for `Frame_skip_scene_draw` and `D_80098934`. A per-symbol `absolute_externs` for `game_80064060.c` would
+`config/xdecl_exceptions.yaml`, as for `Frame_skip_scene_draw` and `D_80098934`. A per-symbol `absolute_externs` for `memcard_save.c` would
 let one scalar declaration serve every unit, but it is a D1 amendment and was not measured (question in the report).
 
 ## func_8003AD14 (stays FUNCTIONAL)

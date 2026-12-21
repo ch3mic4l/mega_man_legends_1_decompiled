@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, flag bits and expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Moji_sub_0A_frame_flash` (src/main/game_800485E4.c, 644 bytes, the window frame's flash: draw handler Moji_frame_draw_handlers[10], m7-card-t9zd): one MojiSlot
+/* Equivalence test of the FUNCTIONAL `Moji_sub_0A_frame_flash` (src/main/collide_moji_hud.c, 644 bytes, the window frame's flash: draw handler Moji_frame_draw_handlers[10], m7-card-t9zd): one MojiSlot
  * (include/mojislot.h) in. The asm is Moji_sub_0A_frame_flash.s of the matching build's split, in the order of its accesses (s = the slot, "sp" = the primitive write pointer, the word at
  * scratchpad 0x70, "db" = the word D_80098934, the display buffer's address):
  *   - the quad: v = sp; sp := v + 0x18; slot[0x98] := v; byte v+3 := 5; then through slot[0x98] (read again for each store): byte +7 := 0x28, byte +7 := byte +7 | 2, bytes
@@ -28,7 +28,7 @@
 #include "memmap.h"
 #include "wraps.h"
 
-/* the function is a handler of the draw table Moji_draw_handlers (src/main/game_800485E4.c): the one handler type MojiDrawFn */
+/* the function is a handler of the draw table Moji_draw_handlers (src/main/collide_moji_hud.c): the one handler type MojiDrawFn */
 _Static_assert(FT_SAME_TYPE(Moji_sub_0A_frame_flash, MojiDrawFn), "Moji_sub_0A_frame_flash vs MojiDrawFn");
 
 #define TOPB (~(u32)PSX_TAG_ADDR_MASK) /* the tag word's length byte */

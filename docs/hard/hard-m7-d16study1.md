@@ -136,12 +136,12 @@ Diffs ran against a stale linked ELF, the tool's "by name" mode, where some func
 | A1 | st1a/effects | `func_801284E0` | 656 | 4 | MATCH |
 | A1 | st0c/text | `func_80102568` | 884 | 1 | MATCH |
 | A2 | st0e/switches_and_objects | `func_80109C8C` | 116 | 3 | MATCH |
-| A2 | st03/text_80111524 | `func_801132F8` | 180 | 3 | MATCH |
+| A2 | st03/hoverers_tile_cubes | `func_801132F8` | 180 | 3 | MATCH |
 | A2 | st19/awards_and_effects | `func_8010D804` | 208 | 1 | MATCH |
 | A2 | st12/text | `func_801017AC` | 292 | 1 | MATCH |
 | A2 | st0c/turning_and_leashed_actors | `func_80108CDC` | 452 | 1 | MATCH |
-| A, main | main/game_80064060 | `Card_choose_card` | 312 | 1 | MATCH (with `#include "ovl/stgrec.h"` added) |
-| A, main | main/game_80064060 | `Card_format_step` | 564 | 3 | MATCH (same) |
+| A, main | main/memcard_save | `Card_choose_card` | 312 | 1 | MATCH (with `#include "ovl/stgrec.h"` added) |
+| A, main | main/memcard_save | `Card_format_step` | 564 | 3 | MATCH (same) |
 
 **Full pass:** the rewriter ran over all 349 all-A functions (653 sites): 319 `MATCH`, 21 same as baseline, 9 skipped by rewriter limits (6 complex base expressions, 2 MATRIX, 1 cast base).
 By hand: `func_8010F600` (MATRIX) MATCH, `func_800D8F50` (MATRIX) same as baseline, `func_801005F4` (cast base) MATCH. The 6 complex-base functions are unmeasured.
@@ -208,7 +208,7 @@ For several lanes, split by file: the top 30 of the 135 files hold 712 of the 12
 | `ovl/st0e/text_8010148C.c` | 28 | 11 | 25 | 0 | 0 | 1 | 2 |
 | `ovl/st09/text.c` | 27 | 15 | 19 | 0 | 0 | 0 | 8 |
 | `ovl/st19/text_8010B7F4.c` | 26 | 12 | 21 | 0 | 0 | 0 | 5 |
-| `main/game_80064060.c` | 25 | 8 | 25 | 0 | 0 | 0 | 0 |
+| `main/memcard_save.c` | 25 | 8 | 25 | 0 | 0 | 0 | 0 |
 | `ovl/st10/text_8010C1E8.c` | 25 | 9 | 17 | 1 | 0 | 0 | 7 |
 | `ovl/st05/text_801060D4.c` | 24 | 10 | 19 | 2 | 0 | 2 | 1 |
 | `ovl/st06/text_80117290.c` | 24 | 15 | 12 | 0 | 0 | 6 | 6 |
@@ -251,9 +251,9 @@ From `tools/devicelint.py --classify --class A1` at `4d11b4619` on branch `decom
 | C-prim | 9 | 9 | none |
 | E | 312 | 317 | +5 union fix |
 
-**Header work first (one separate commit, `make check` and `make pc-check` green).** The pair macros live in `include/ovl/stgrec.h`, an overlay-record header, and the 25 A1 sites of `src/main/game_80064060.c` (group 1) need them in main. Move `STG_SET_HALF_PAIR` and `STG_SET_BYTE_PAIR` to `include/ps1ops.h`, which main files already include and which holds the other named PS1 operations, and have `include/ovl/stgrec.h` include it. They name no record, so they can move as they are. `STG_SET_SCALEZ_COLOUR` stays in `stgrec.h`, because it names `f15C` and `f15E`. Neither move changes a byte; the header commit proves it.
+**Header work first (one separate commit, `make check` and `make pc-check` green).** The pair macros live in `include/ovl/stgrec.h`, an overlay-record header, and the 25 A1 sites of `src/main/memcard_save.c` (group 1) need them in main. Move `STG_SET_HALF_PAIR` and `STG_SET_BYTE_PAIR` to `include/ps1ops.h`, which main files already include and which holds the other named PS1 operations, and have `include/ovl/stgrec.h` include it. They name no record, so they can move as they are. `STG_SET_SCALEZ_COLOUR` stays in `stgrec.h`, because it names `f15C` and `f15E`. Neither move changes a byte; the header commit proves it.
 
-**By hand.** Two A1 sites have no macro call, because the word's high half is the pad after `m[2][2]`, not an element: `src/ovl/shl_09/text.c` line 333 (`func_800D8F50`) and `src/ovl/st17/point_actors_shots.c` line 2025 (`func_8010F600`). The study rewrote them by hand (`func_8010F600` MATCH, `func_800D8F50` same as baseline). The classifier prints `by hand: ...` for these and writes the macro call for the other 419.
+**By hand.** Two A1 sites have no macro call, because the word's high half is the pad after `m[2][2]`, not an element: `src/ovl/shl_09/attached_effect.c` line 333 (`func_800D8F50`) and `src/ovl/st17/point_actors_shots.c` line 2025 (`func_8010F600`). The study rewrote them by hand (`func_8010F600` MATCH, `func_800D8F50` same as baseline). The classifier prints `by hand: ...` for these and writes the macro call for the other 419.
 
 **Groups.** Each file is in exactly one group. Groups 1 to 3 hold only files that no listed branch changes today, so they can start now. Groups 4 and 5 hold all 21 files some branch changes: start them after those branches merge, or re-check the column first. Groups are filled largest file first into the smallest group.
 
@@ -267,7 +267,7 @@ From `tools/devicelint.py --classify --class A1` at `4d11b4619` on branch `decom
 
 | Group | File | A1 sites | Functions | Changed by branch |
 |---|---|---|---|---|
-| 1 | `main/game_80064060.c` | 25 | 8 | none |
+| 1 | `main/memcard_save.c` | 25 | 8 | none |
 | 1 | `ovl/st0b/text_8010A110.c` | 13 | 5 | none |
 | 1 | `ovl/st04/text_801061D8.c` | 7 | 4 | none |
 | 1 | `ovl/st09/text_80111650.c` | 6 | 3 | none |

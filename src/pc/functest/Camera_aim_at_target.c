@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic camera vectors and library return values.
- * Model: main/game_80037534/Camera_aim_at_target.s. Copy all four eye words,
+ * Model: main/camera/Camera_aim_at_target.s. Copy all four eye words,
  * refine a nonzero root with signed division, then yaw, pitch and aim in order.
  * Inputs avoid arithmetic overflow and division traps; library internals are stubbed. */
 #include "functest.h"

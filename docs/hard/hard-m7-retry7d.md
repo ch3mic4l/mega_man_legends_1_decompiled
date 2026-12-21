@@ -1,6 +1,6 @@
 # m7-retry7d r1: st0b/st04 retries
 
-Base: `fc9cc38917d72e006f6249f1623fd00a0c42ae69`. The actual pool is 15 functions: 13 in st0b `effects_and_shots.c` and two in st04 `text_801061D8.c` (the brief estimated 12 in st0b). No master merge, compiler-setting change or protected-function edit. Four new MATCHING functions; eleven remain unchanged FUNCTIONAL after the refused packet-dispatch form was dropped in review. The existing st0e packet-dispatch MATCHING function is unchanged from the base.
+Base: `fc9cc38917d72e006f6249f1623fd00a0c42ae69`. The actual pool is 15 functions: 13 in st0b `effects_and_shots.c` and two in st04 `gate_tour_actors.c` (the brief estimated 12 in st0b). No master merge, compiler-setting change or protected-function edit. Four new MATCHING functions; eleven remain unchanged FUNCTIONAL after the refused packet-dispatch form was dropped in review. The existing st0e packet-dispatch MATCHING function is unchanged from the base.
 
 Figures below are differing lines / score / built-to-target bytes from fresh `tools/diff.py --nonmatching` baselines. A zero baseline for a device body does not make it an admissible match. Final matches were verified in the normal linked build by `make check`; scratch relocation spelling differences were not treated as real instruction differences.
 

@@ -10,7 +10,7 @@
 sites:
   - id: DE1
     unit: st03
-    file: src/ovl/st03/text_8010CD68.c
+    file: src/ovl/st03/forest_dialog_lead.c
     entry: Stg_face_near_obj_step
     owner: St03_step_idle
     offset: 28

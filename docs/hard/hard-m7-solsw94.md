@@ -1,7 +1,7 @@
 # m7-solsw94 r1: bounded FUNCTIONAL retry census
 
 Base: `897f4a11d801ea639da51f2c7fd929d30d2514c4`, branch `solsw94`.
-All 30 pool entries belong to `src/main/game_800203A8.c`, using its configured
+All 30 pool entries belong to `src/main/world_draw.c`, using its configured
 `-G32` pipeline. Compiler configuration and all source files are unchanged.
 
 ## Cutoff and disposition

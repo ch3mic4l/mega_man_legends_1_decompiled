@@ -11,7 +11,7 @@ The first measurement attempt lacked expected objects; `make expected` supplied 
 The sandbox blocks execution of the 32-bit cc1 (signal 31), so successful compiler measurements
 and byte-identity checks ran outside that sandbox. No compiler or host setting changed.
 Pool measurements used each explicit objdiff unit and its configured compiler settings:
-`main/game_8001DDE4` is the existing -G0 cut, the other two main units are -G32,
+`main/scene_script` is the existing -G0 cut, the other two main units are -G32,
 and overlays are -G0. The baseline ELF was fresh when the full pool was scored.
 Scratch variants used `--nonmatching --by-name`, because modifying a source makes its ELF stale.
 These by-name figures include alias-symbol spelling differences; they are not mixed with
@@ -84,25 +84,25 @@ actual new source variant was measured. No old logged form was repeated as a new
 | `st06/near_actors:func_80108F6C` | 3 differing lines (score 15) | untried: D7: saved +0x348 pointer accesses only one distinct halfword. | hard-m7-retry7b.md |
 | `st06/near_actors:func_8010A684` | 38 differing lines, size 540 vs 552 bytes (score 714) | untried: F18: saved pause-table address survives calls for one lookup; loads-only ruling does not cover it. | hard-m7-stagerule1.md |
 | `st06/near_actors:func_8010C0F4` | 2 differing lines (score 10) | untried: Overlapping word/halfword store order remains dependent, outside independent-store ruling. | hard-m7-stagefam6.md; hard-m7-retry7b.md |
-| `main/game_8001DDE4:func_8001E4C4` | 6 differing lines (score 38) | untried: Counter/pointer register swap; loop shapes, goto and cursor forms already logged. | hard-m7-maineighteenth1.md; hard-m7-mainsmall1.md |
-| `main/game_8001DDE4:func_8001E550` | 63 differing lines, size 364 vs 368 bytes (score 2503) | untried: Original reads an unassigned stack word; defined C cannot reproduce that input. | hard-m7-mainsecond4.md |
-| `main/game_8001DDE4:func_8001E968` | 26 differing lines (score 143) | untried: Register allocation; switch duplication tried, zero only with empty do/while device. | hard-m7-mainninth1.md; hard-m7-swfix27.md |
-| `main/game_80047318:func_80047354` | 153 differing lines, size 768 vs 848 bytes (score 9548) | untried: Second-switch tail merging; arm duplication/typed forms already logged. | hard-m7-mainretry5.md; hard-m7-maintwentieth1.md |
-| `main/game_80047318:func_800477A0` | 88 differing lines (score 3270) | untried: Typed motion/matrix and per-case stores already logged; register/branch differences remain. | hard-m7-mainbig5.md; hard-m7-stageasm48.md |
-| `main/game_80047318:Effect_draw_radial_lines` | 79 differing lines, size 924 vs 928 bytes (score 3785) | untried: Typed radial record, trig/primitive registers and loop widths already logged. | hard-m7-mainretry5.md; hard-m7-maintwentieth1.md |
+| `main/scene_script:func_8001E4C4` | 6 differing lines (score 38) | untried: Counter/pointer register swap; loop shapes, goto and cursor forms already logged. | hard-m7-maineighteenth1.md; hard-m7-mainsmall1.md |
+| `main/scene_script:func_8001E550` | 63 differing lines, size 364 vs 368 bytes (score 2503) | untried: Original reads an unassigned stack word; defined C cannot reproduce that input. | hard-m7-mainsecond4.md |
+| `main/scene_script:func_8001E968` | 26 differing lines (score 143) | untried: Register allocation; switch duplication tried, zero only with empty do/while device. | hard-m7-mainninth1.md; hard-m7-swfix27.md |
+| `main/effect_scale_radial:func_80047354` | 153 differing lines, size 768 vs 848 bytes (score 9548) | untried: Second-switch tail merging; arm duplication/typed forms already logged. | hard-m7-mainretry5.md; hard-m7-maintwentieth1.md |
+| `main/effect_scale_radial:func_800477A0` | 88 differing lines (score 3270) | untried: Typed motion/matrix and per-case stores already logged; register/branch differences remain. | hard-m7-mainbig5.md; hard-m7-stageasm48.md |
+| `main/effect_scale_radial:Effect_draw_radial_lines` | 79 differing lines, size 924 vs 928 bytes (score 3785) | untried: Typed radial record, trig/primitive registers and loop widths already logged. | hard-m7-mainretry5.md; hard-m7-maintwentieth1.md |
 | `st1a/effects:func_80128F2C` | 92 differing lines, size 828 vs 864 bytes (score 2726) | untried: Defined endpoint aggregates already tried; original unwritten stack/frame recipe remains refused. | hard-m7-stageasm52.md; hard-m7-stagerule1.md |
 | `st1a/effects:func_80129714` | 44 differing lines, size 204 vs 252 bytes (score 3180) | untried: Named constants do not cure the original unassigned point halfword; defined union already tried. | hard-m7-stageasm24.md; hard-m7-swfixst1a.md |
 | `st1a/effects:func_80129EC4` | 60 differing lines, size 500 vs 536 bytes (score 3968) | untried: Typed sprite/table/trig and scene-width forms already logged; no new allowed form identified. | hard-m7-swfixst1b.md |
-| `st03/text_80111524:func_801125F8` | 75 differing lines, size 728 vs 772 bytes (score 4176) | untried: Frame gap: no one original sibling documented covering the complete missing slot range. | hard-m7-stagefam5.md; hard-m7-stagebig1.md |
-| `st03/text_80111524:func_80113DB8` | 19 differing lines, size 240 vs 236 bytes (score 550) | untried: 11-02 refused carry temp across unrelated byte increment; 11-03 loads-before-call rule does not apply. | hard-m7-stagerule1.md |
+| `st03/hoverers_tile_cubes:func_801125F8` | 75 differing lines, size 728 vs 772 bytes (score 4176) | untried: Frame gap: no one original sibling documented covering the complete missing slot range. | hard-m7-stagefam5.md; hard-m7-stagebig1.md |
+| `st03/hoverers_tile_cubes:func_80113DB8` | 19 differing lines, size 240 vs 236 bytes (score 550) | untried: 11-02 refused carry temp across unrelated byte increment; 11-03 loads-before-call rule does not apply. | hard-m7-stagerule1.md |
 | `st08/text:func_80101604` | 3 differing lines (score 65) | untried: Final flag reload crosses a store; logged zero uses empty do/while, still refused. | hard-m7-stageasm25.md; hard-m7-stagesingle1.md |
 | `st08/text:func_801018CC` | 140 differing lines (score 6696) | untried: Large state machine: shared-scene-phase rewrite and prior typed forms already logged. | hard-m7-stageasm53.md; hard-m7-stagesingle1.md |
 | `st0c/text:func_80101E90` | 7 differing lines, size 640 vs 644 bytes (score 285) | untried: F193: same dependent shadow-copy/y-update gap as st06; no fresh allowed form. | hard-m7-stagerule1.md |
 | `st0c/text:func_801028DC` | 3 differing lines (score 15) | untried: D7: one subrecord halfword after calls, same row-steering family as st06/st05. | hard-m7-stageasm56.md; hard-m7-stagerule1.md |
 | `st19/cutscene_cues:func_80111458` | 10 differing lines, size 256 vs 268 bytes (score 725) | untried: Raw-offset reload device; real-member and signed/unsigned counter forms already logged. | hard-m7-stageasm41.md; hard-m7-stagesingle3.md |
 | `st19/cutscene_cues:func_80111B1C` | 23 differing lines (score 1115) | untried: Table cursor/index/store orders already logged; closest zero uses empty wrappers/early address. | hard-m7-stageasm22.md; hard-m7-stagesingle3.md |
-| `main/game_8006259C:func_80062CF0` | 5 differing lines (score 265) | untried: 11-02 refused row-word carry temp across unrelated clear; no opaque call between them. | hard-m7-lastasm1.md |
-| `st00/text_801053B8:func_80105DEC` | MATCH | untried: D7: local origin address held across calls for one pass; no existing distinct pointer field use. | hard-m7-stagefam4.md; hard-m7-stagerule1.md |
+| `main/island_map_debug:func_80062CF0` | 5 differing lines (score 265) | untried: 11-02 refused row-word carry temp across unrelated clear; no opaque call between them. | hard-m7-lastasm1.md |
+| `st00/leaping_actors:func_80105DEC` | MATCH | untried: D7: local origin address held across calls for one pass; no existing distinct pointer field use. | hard-m7-stagefam4.md; hard-m7-stagerule1.md |
 | `st05/hoppers_and_offset_actors:func_8010B438` | MATCH | untried: D7: saved subrecord address has one halfword access; no second distinct field/pass. | hard-m7-stagerule1.md |
 | `st06/license_scene:func_801067CC` | 5 differing lines, size 180 vs 176 bytes (score 230) | miss: 11-01 goto-loop/typed array cursor: indexed goto and conditional cursor advance both miss. | hard-m7-stagesingle1.md; hard-m7-stageasm41.md |
 | `st17/scene_text_groups:func_8010787C` | MATCH | untried: D7: +0x4E0 address passed once after handler and animation calls. | hard-m7-stagerule1.md; hard-m7-functd7.md |

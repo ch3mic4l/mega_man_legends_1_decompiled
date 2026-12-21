@@ -1,4 +1,4 @@
-/* Equivalence test of `Weapon_refill_normal_row_one` (MATCHING since m7-swfix20) (src/main/game_800485E4.c): the menu's repeat step for an actor record (its byte +0xF counts
+/* Equivalence test of `Weapon_refill_normal_row_one` (MATCHING since m7-swfix20) (src/main/collide_moji_hud.c): the menu's repeat step for an actor record (its byte +0xF counts
  * frames). Title rung of `build/pc/fncov/default.json`.
  * The expectation comes from the original asm, read instruction by instruction (Weapon_refill_normal_row_one.s of the matching build's split):
  *

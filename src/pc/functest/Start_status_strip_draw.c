@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, table placements, masks and expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Start_status_strip_draw` (src/main/game_8005ECE0.c, 540 bytes, the START screen's status strip, m7-userpath32): one chain of primitives built from the
+/* Equivalence test of the FUNCTIONAL `Start_status_strip_draw` (src/main/start_menu.c, 540 bytes, the START screen's status strip, m7-userpath32): one chain of primitives built from the
  * scratchpad's primitive pointer and linked into a display buffer's ordering table. The asm is Start_status_strip_draw.s of the matching build's split (no argument), in the order of its accesses:
  *
  *   - start = the word at scratchpad +0x70 (a PS1 address); last = the signed halfword Player_life_max (the gauge maximum), hp = the signed halfword Player_life, both read before any store;

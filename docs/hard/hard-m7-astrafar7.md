@@ -20,7 +20,7 @@ The F117 source comment describes a per-record mode offset. The assembly calcula
 
 ## F112 fix-round measurements
 
-MJS `261204-001510-69dea6` checked out the claim commit `9154d39b420c4a5ce4e9137cf80b23b22d31aeb6`. After `make check` and `make expected`, the driver removed `Player_release_slot` and tried the direct stores first. For each form it rebuilt `build/us/main.elf` with Ninja and ran `.venv/bin/python tools/diff.py func_8002EE90 --unit main/game_8002D004`. The target is 1,304 bytes. The direct form keeps the membership-word address in a saved register across the loop. The original addresses that word directly on each release. The active-byte store and the rest of the function agree after the player block. [Exact trial driver](astrafar7fix1_trials.py)
+MJS `261204-001510-69dea6` checked out the claim commit `9154d39b420c4a5ce4e9137cf80b23b22d31aeb6`. After `make check` and `make expected`, the driver removed `Player_release_slot` and tried the direct stores first. For each form it rebuilt `build/us/main.elf` with Ninja and ran `.venv/bin/python tools/diff.py func_8002EE90 --unit main/model_tables`. The target is 1,304 bytes. The direct form keeps the membership-word address in a saved register across the loop. The original addresses that word directly on each release. The active-byte store and the rest of the function agree after the player block. [Exact trial driver](astrafar7fix1_trials.py)
 
 | Trial | Player block change | Linked bytes | Differing lines | Score |
 |---|---|---:|---:|---:|
@@ -43,4 +43,4 @@ MJS `261204-001510-69dea6` checked out the claim commit `9154d39b420c4a5ce4e9137
 | `mask-per-bank` | Compute the removal flag once on entry to the player bank | 1,304 | 12 | 655 |
 | `paired-slot-tests` | Use the slot mask for membership and put the hold call first | 1,312 | 41 | 2,570 |
 
-The fix keeps F112's pre-promotion FUNCTIONAL body. Lane6's translation-unit split (`02a654c3f0`) moved that body to `src/main/game_8002E3D0.c`. The intermediate direct-store rewrite at `8628a6083b` conflicted with that move. Under [C4], lane7 restored `src/main/game_8002D004.c` to the version shared before the promotion. Its player block clears the bit in the live membership word, then writes zero to `rec[0]`. The 12-line direct-store measurement above belongs to the linked trial at `9154d39b42`.
+The fix keeps F112's pre-promotion FUNCTIONAL body. Lane6's translation-unit split (`02a654c3f0`) moved that body to `src/main/actor_math.c`. The intermediate direct-store rewrite at `8628a6083b` conflicted with that move. Under [C4], lane7 restored `src/main/model_tables.c` to the version shared before the promotion. Its player block clears the bit in the live membership word, then writes zero to `rec[0]`. The 12-line direct-store measurement above belongs to the linked trial at `9154d39b42`.

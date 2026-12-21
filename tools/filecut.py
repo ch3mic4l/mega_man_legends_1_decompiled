@@ -1,6 +1,6 @@
 """Where a new game C file was cut from, for the range lints (m7-lane6carry1).
 
-A file cut moves whole functions out of a file that stays (`src/main/game_8002D004.c` -> `game_8002E3D0.c`). The lints compare a file
+A file cut moves whole functions out of a file that stays (`src/main/model_tables.c` -> `actor_math.c`). The lints compare a file
 with its own text at BASE, so every moved, unchanged function of the new file looked new. `cut_texts` gives each such file the text to
 compare with instead: the old file at BASE, in which every function the cut did not move into this file is blanked (a copy of a function
 the old file still has is new code, and so is a function the old file never had). An edited body still differs and is still judged.

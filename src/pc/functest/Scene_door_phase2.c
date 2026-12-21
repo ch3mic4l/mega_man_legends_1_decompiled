@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of symbols and field values derived by hand from the asm. */
-/* Equivalence test of `Scene_door_phase2` (MATCHING since m7-swfix23; src/main/game_800485E4.c; m7-card-t9zo): phase 2 of the door transition, `void Scene_door_phase2(u8 *rec)`. The expectation comes from the
+/* Equivalence test of `Scene_door_phase2` (MATCHING since m7-swfix23; src/main/collide_moji_hud.c; m7-card-t9zo): phase 2 of the door transition, `void Scene_door_phase2(u8 *rec)`. The expectation comes from the
  * original asm (Scene_door_phase2.s of the matching build's split), read instruction by instruction:
  *
  *   - the argument is kept (s0); Actor_work_clear is called with the player record, the address of Player_work (the first call, before any store);

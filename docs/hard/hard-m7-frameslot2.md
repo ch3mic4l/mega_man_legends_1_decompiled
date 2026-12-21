@@ -28,35 +28,35 @@ ever given a stack slot, which the lever needs; **(c)** more than 8 untouched by
 |---|---|---|---|---|---|---|
 | `src/main/actor_anim.c:258` | Actor_anim_step_secondary | 0x8 | 8 | .. | b | 8 B leaf frame, nothing stored: no call, so every pseudo gets a temporary register and none gets a slot |
 | `src/main/actor_anim.c:340` | Actor_anim_step_pose | 0x20 | 8 | aaaa..R. | a-edge | 8 B between the argument area and the saved registers; 1 saved regs, no spill slots: low pressure |
-| `src/main/game_80017618.c:3524` | Sce_flag_test | 0x8 | 8 | .. | b | 8 B leaf frame, nothing stored: no call, so every pseudo gets a temporary register and none gets a slot |
-| `src/main/game_800203A8.c:1867` | Model_draw_entry_mode0 | 0x70 | 20 | aaaa..&&&&&.S.SSS.RSSSRSRRRR | c | 20 B untouched in 0x10+8[a&] 0x2C+4[&S] 0x34+4[SS] 0x44+4[SR] |
-| `src/main/game_800203A8.c:2726` | Model_draw_entry_mode2 | 0x70 | 20 | aaaa..&&&&&.S.SSS.RSSSRSRRRR | c | 20 B untouched in 0x10+8[a&] 0x2C+4[&S] 0x34+4[SS] 0x44+4[SR] |
-| `src/main/game_800203A8.c:3290` | Model_draw_entry_mode3 | 0x70 | 20 | aaaa..&&&&&.S.SSS.RSSSRSRRRR | c | 20 B untouched in 0x10+8[a&] 0x2C+4[&S] 0x34+4[SS] 0x44+4[SR] |
-| `src/main/game_800203A8.c:3662` | Player_draw_mesh_parts | 0x68 | 32 | aaaa....&ll.S...RRRRRRRRRR | c | 32 B untouched in 0x10+16[a&] 0x2C+4[lS] 0x34+12[SR] |
-| `src/main/game_8002E3D0.c:1387` | Math_compute_launch_pitch | 0x40 | 12 | aaaasSs...RRRRRR | c | 12 B untouched in 0x1C+12[sR] |
-| `src/main/game_8003545C.c:62` | Nearobj_project_and_clear_vertices | 0x10 | 12 | ..&. | b | leaf; one untouched word (sp+4) beside the GTE SXY2 store at sp+0 (the scan does not count swc2): no call, so no pseudo is ever spilled |
-| `src/main/game_800358F0.c:131` | Actor_select_forward_target | 0xA8 | 52 | aaaa..........SSSS..SS&SSSSS&SS.RRSSSSRRRR | c | 52 B untouched in 0x10+40[aS] 0x48+8[SS] 0x7C+4[SR] |
-| `src/main/game_80037534.c:313` | Stage_idx_break_cell_step | 0x20 | 8 | aaaa..R. | a-edge | 8 B between the argument area and the saved registers; 1 saved regs, no spill slots: low pressure |
-| `src/main/game_80037534.c:441` | Camera_aim_at_target | 0x88 | 96 | aaaa........................RRRRR. | c | 96 B untouched in 0x10+96[aR] |
-| `src/main/game_800426F8.c:438` | Weapon_kick_init | 0x38 | 24 | aaaa......RRR. | c | 24 B untouched in 0x10+24[aR] |
-| `src/main/game_8005ECE0.c:1700` | Start_weapon_charge_draw | 0x38 | 8 | aaaa..SSRRRRR. | a-edge | 8 B between the argument area and the first spill slot; 5 saved regs, 2 spill words |
-| `src/main/game_80064060.c:1680` | Save_encode_title_glyphs | 0x30 | 48 | ............ | c | leaf, 0x30 B untouched (over 8) |
+| `src/main/cd_loader.c:3524` | Sce_flag_test | 0x8 | 8 | .. | b | 8 B leaf frame, nothing stored: no call, so every pseudo gets a temporary register and none gets a slot |
+| `src/main/world_draw.c:1867` | Model_draw_entry_mode0 | 0x70 | 20 | aaaa..&&&&&.S.SSS.RSSSRSRRRR | c | 20 B untouched in 0x10+8[a&] 0x2C+4[&S] 0x34+4[SS] 0x44+4[SR] |
+| `src/main/world_draw.c:2726` | Model_draw_entry_mode2 | 0x70 | 20 | aaaa..&&&&&.S.SSS.RSSSRSRRRR | c | 20 B untouched in 0x10+8[a&] 0x2C+4[&S] 0x34+4[SS] 0x44+4[SR] |
+| `src/main/world_draw.c:3290` | Model_draw_entry_mode3 | 0x70 | 20 | aaaa..&&&&&.S.SSS.RSSSRSRRRR | c | 20 B untouched in 0x10+8[a&] 0x2C+4[&S] 0x34+4[SS] 0x44+4[SR] |
+| `src/main/world_draw.c:3662` | Player_draw_mesh_parts | 0x68 | 32 | aaaa....&ll.S...RRRRRRRRRR | c | 32 B untouched in 0x10+16[a&] 0x2C+4[lS] 0x34+12[SR] |
+| `src/main/actor_math.c:1387` | Math_compute_launch_pitch | 0x40 | 12 | aaaasSs...RRRRRR | c | 12 B untouched in 0x1C+12[sR] |
+| `src/main/nearobj_slots.c:62` | Nearobj_project_and_clear_vertices | 0x10 | 12 | ..&. | b | leaf; one untouched word (sp+4) beside the GTE SXY2 store at sp+0 (the scan does not count swc2): no call, so no pseudo is ever spilled |
+| `src/main/fog_chase.c:131` | Actor_select_forward_target | 0xA8 | 52 | aaaa..........SSSS..SS&SSSSS&SS.RRSSSSRRRR | c | 52 B untouched in 0x10+40[aS] 0x48+8[SS] 0x7C+4[SR] |
+| `src/main/camera.c:313` | Stage_idx_break_cell_step | 0x20 | 8 | aaaa..R. | a-edge | 8 B between the argument area and the saved registers; 1 saved regs, no spill slots: low pressure |
+| `src/main/camera.c:441` | Camera_aim_at_target | 0x88 | 96 | aaaa........................RRRRR. | c | 96 B untouched in 0x10+96[aR] |
+| `src/main/weapon_attacks.c:438` | Weapon_kick_init | 0x38 | 24 | aaaa......RRR. | c | 24 B untouched in 0x10+24[aR] |
+| `src/main/start_menu.c:1700` | Start_weapon_charge_draw | 0x38 | 8 | aaaa..SSRRRRR. | a-edge | 8 B between the argument area and the first spill slot; 5 saved regs, 2 spill words |
+| `src/main/memcard_save.c:1680` | Save_encode_title_glyphs | 0x30 | 48 | ............ | c | leaf, 0x30 B untouched (over 8) |
 | `src/main/model_jointed_unflagged.c:50` | Model_draw_jointed_unflagged | 0x58 | 28 | aaaa&ll...&.&...RRRRR. | c | 28 B untouched in 0x1C+12[l&] 0x2C+4[&&] 0x34+12[&R] |
-| `src/ovl/shl_03/text.c:121` | Shl03_update_shot | 0x40 | 32 | aaaa........RRR. | c | 32 B untouched in 0x10+32[aR] |
-| `src/ovl/shl_04/text.c:60` | Shl04_update_follow | 0x68 | 64 | aaaa........&s........RRR. | c | 64 B untouched in 0x10+32[a&] 0x38+32[sR] |
-| `src/ovl/shl_04/text.c:163` | Shl04_update_follow_matrix | 0x90 | 56 | aaaa&ll.......&s&.......&SSSSSSSRRRR | c | 56 B untouched in 0x1C+28[l&] 0x44+28[&&] |
-| `src/ovl/shl_06/text.c:57` | Shl06_initialize_spread_shots | 0x60 | 60 | aaaa..S.............RRRR | c | 60 B untouched in 0x10+8[aS] 0x1C+52[SR] |
-| `src/ovl/shl_06/text.c:100` | Shl06_update_shot | 0x38 | 32 | aaaa........RR | c | 32 B untouched in 0x10+32[aR] |
-| `src/ovl/shl_07/text.c:24` | Shl07_initialize_attraction | 0x30 | 24 | aaaa......RR | c | 24 B untouched in 0x10+24[aR] |
-| `src/ovl/shl_0a/text.c:118` | Shl_update_ballistic_shell | 0x38 | 32 | aaaa........RR | c | 32 B untouched in 0x10+32[aR] |
-| `src/ovl/st00/text_801010C4.c:245` | Title_step_cue_00_timed_actor_modes | 0x8 | 8 | .. | b | 8 B leaf frame, nothing stored: no call, so every pseudo gets a temporary register and none gets a slot |
-| `src/ovl/st00/text_801010C4.c:819` | St00_setup_ruin_exit_scene | 0x28 | 8 | aaaa..RRR. | a-edge | 8 B between the argument area and the saved registers; 3 saved regs, no spill slots: low pressure |
-| `src/ovl/st00/text_8010A9C8.c:2625` | Stg_throwable_fly | 0x38 | 24 | aaaa......RRR. | c | 24 B untouched in 0x10+24[aR] |
-| `src/ovl/st00/text_8010A9C8.c:2737` | Stg_step_launched_object_blink_out | 0x30 | 16 | aaaa....RRR. | c | 16 B untouched in 0x10+16[aR] |
+| `src/ovl/shl_03/trail_shot.c:121` | Shl03_update_shot | 0x40 | 32 | aaaa........RRR. | c | 32 B untouched in 0x10+32[aR] |
+| `src/ovl/shl_04/follow_effect.c:60` | Shl04_update_follow | 0x68 | 64 | aaaa........&s........RRR. | c | 64 B untouched in 0x10+32[a&] 0x38+32[sR] |
+| `src/ovl/shl_04/follow_effect.c:163` | Shl04_update_follow_matrix | 0x90 | 56 | aaaa&ll.......&s&.......&SSSSSSSRRRR | c | 56 B untouched in 0x1C+28[l&] 0x44+28[&&] |
+| `src/ovl/shl_06/spread_shot.c:57` | Shl06_initialize_spread_shots | 0x60 | 60 | aaaa..S.............RRRR | c | 60 B untouched in 0x10+8[aS] 0x1C+52[SR] |
+| `src/ovl/shl_06/spread_shot.c:100` | Shl06_update_shot | 0x38 | 32 | aaaa........RR | c | 32 B untouched in 0x10+32[aR] |
+| `src/ovl/shl_07/attract_effect.c:24` | Shl07_initialize_attraction | 0x30 | 24 | aaaa......RR | c | 24 B untouched in 0x10+24[aR] |
+| `src/ovl/shl_0a/ballistic_shell.c:118` | Shl_update_ballistic_shell | 0x38 | 32 | aaaa........RR | c | 32 B untouched in 0x10+32[aR] |
+| `src/ovl/st00/scene_cues.c:245` | Title_step_cue_00_timed_actor_modes | 0x8 | 8 | .. | b | 8 B leaf frame, nothing stored: no call, so every pseudo gets a temporary register and none gets a slot |
+| `src/ovl/st00/scene_cues.c:819` | St00_setup_ruin_exit_scene | 0x28 | 8 | aaaa..RRR. | a-edge | 8 B between the argument area and the saved registers; 3 saved regs, no spill slots: low pressure |
+| `src/ovl/st00/scene_actors.c:2625` | Stg_throwable_fly | 0x38 | 24 | aaaa......RRR. | c | 24 B untouched in 0x10+24[aR] |
+| `src/ovl/st00/scene_actors.c:2737` | Stg_step_launched_object_blink_out | 0x30 | 16 | aaaa....RRR. | c | 16 B untouched in 0x10+16[aR] |
 | `src/ovl/st02/text.c:1139` | Stg_scene_init_script | 0x30 | 8 | aaaa..RRRRR. | a-edge | 8 B between the argument area and the saved registers; 5 saved regs, no spill slots: low pressure |
-| `src/ovl/st02/text_80103D8C.c:1293` | St02_step_tumbling_arc_fx | 0xA0 | 80 | aaaa&ss...&SSSSSSS................&.RRR. | c | 80 B untouched in 0x1C+12[s&] 0x48+64[S&] 0x8C+4[&R] |
-| `src/ovl/st03/text_8010CD68.c:247` | Stg_step_forest_dialog_lead | 0x28 | 16 | aaaa....RR | c | 16 B untouched in 0x10+16[aR] |
-| `src/ovl/st03/text_80111524.c:865` | Stg_hoverer_chase_player | 0x58 | 32 | aaaassSs........RRRRR. | c | 32 B untouched in 0x20+32[sR] |
+| `src/ovl/st02/flight_motion.c:1293` | St02_step_tumbling_arc_fx | 0xA0 | 80 | aaaa&ss...&SSSSSSS................&.RRR. | c | 80 B untouched in 0x1C+12[s&] 0x48+64[S&] 0x8C+4[&R] |
+| `src/ovl/st03/forest_dialog_lead.c:247` | Stg_step_forest_dialog_lead | 0x28 | 16 | aaaa....RR | c | 16 B untouched in 0x10+16[aR] |
+| `src/ovl/st03/hoverers_tile_cubes.c:865` | Stg_hoverer_chase_player | 0x58 | 32 | aaaassSs........RRRRR. | c | 32 B untouched in 0x20+32[sR] |
 | `src/ovl/st05/text.c:363` | Title_init_object_tables | 0x20 | 8 | aaaa..RR | a-edge | 8 B between the argument area and the saved registers; 2 saved regs, no spill slots: low pressure |
 | `src/ovl/st05/paprika_and_talkers.c:794` | St05_step_downtown_contact_actor | 0x20 | 8 | aaaa..RR | a-edge | 8 B between the argument area and the saved registers; 2 saved regs, no spill slots: low pressure |
 | `src/ovl/st05/stage_objects.c:4741` | Stg_throwable_fly | 0x38 | 24 | aaaa......RRR. | c | 24 B untouched in 0x10+24[aR] |
@@ -110,14 +110,14 @@ allocation leaves `cm` (live across a call) without a hard register and reload g
 its store dropped, and the slot stays, untouched. In a frame where callee-saved registers are still free, a value live across a
 call gets the next s register (one more saved word, a different frame map), and a value not live across a call gets a temporary;
 neither gives an untouched slot. Five of the seven (a-edge) rows save one to three registers and have no spill slot at all. The
-one (a-edge) row with pressure and spill slots is `Start_weapon_charge_draw` (main `game_8005ECE0.c`, saves 5, spills at
+one (a-edge) row with pressure and spill slots is `Start_weapon_charge_draw` (main `start_menu.c`, saves 5, spills at
 sp+0x18/0x1C, gap sp+0x10..0x17): the best candidate, out of scope here (loopthresh1).
 
 ## Free-file check (step 3, at 21:1x)
 
-Candidates (a-edge; there is no (a) row). Out of scope by the brief: `actor_anim.c` (swfix), `game_80037534.c` (opusswarm2 row
-LIVE), `game_8005ECE0.c` (loopthresh1), st02 `text.c` (swfix; `git log --no-merges master..swfix` has 9 commits on it). Not
-free: st00 `text_801010C4.c` (`master..lane8` has `9480adde01`; the queued brief m7-typesweep1 names the file). Free (no LIVE
+Candidates (a-edge; there is no (a) row). Out of scope by the brief: `actor_anim.c` (swfix), `camera.c` (opusswarm2 row
+LIVE), `start_menu.c` (loopthresh1), st02 `text.c` (swfix; `git log --no-merges master..swfix` has 9 commits on it). Not
+free: st00 `scene_cues.c` (`master..lane8` has `9480adde01`; the queued brief m7-typesweep1 names the file). Free (no LIVE
 row in `docs/claims.md`, no queued or running brief among the 30 active servbot tasks names it, no `master..BRANCH` commit on
 farmhits, lane3, lane4, swfix, lane6, lane7, lane8, decomp, opusswarm2, fableswarm1): st05 `text.c` and st05 `paprika_and_talkers.c`.
 (Old experiment branches `stgapply6-try2` and `stgapply4fix-try`, last commits 2026-11-23, are not lanes.)
@@ -146,7 +146,7 @@ create the slot; the original's extra 8 bytes are a local area our C has no hone
 
 ## Carried
 
-- `Start_weapon_charge_draw` (main `game_8005ECE0.c`): the one (a-edge) row with full spill pressure; try the lever after loopthresh1.
+- `Start_weapon_charge_draw` (main `start_menu.c`): the one (a-edge) row with full spill pressure; try the lever after loopthresh1.
 - (c) rows with an inner 8-byte run between spill slots, beside larger gaps: `Actor_select_forward_target` (sp+0x48, plus 40 B at
   sp+0x10), `Model_draw_entry_mode0/2/3` (4-byte inner words plus 8 B at sp+0x10); the lever could cover an inner run only.
 - The (c) rows with `&` maps need the aggregate's real size from the callee before their gap is final.

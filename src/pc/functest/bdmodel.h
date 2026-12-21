@@ -1,6 +1,6 @@
 /* DATA-OK: test model, not game data (scratchpad offsets and synthetic values only). */
 /* The asm model of Map_part_collide (src/pc/functest/Map_part_collide.c): a register-level reading of the asm in goto form, written from the asm listing label by label (the labels
- * in the comments are the asm's), not from the C in src/main/game_800485E4.c. The registers keep the asm's names (t0..t9, s0..s3, a0..a3, v0, v1); the delay slots are
+ * in the comments are the asm's), not from the C in src/main/collide_moji_hud.c. The registers keep the asm's names (t0..t9, s0..s3, a0..a3, v0, v1); the delay slots are
  * written where they matter (a slot that changes a register the target reads); every `div` is a guard: a zero divisor or INT_MIN / -1 is a trap (`break`), the sweeps skip
  * those cases; a `mult` is the low 32 bits. The five callees run for real (the production C: the model puts its image into the scratchpad and `ps1ram`, calls the callee,
  * reads the memory back; the callees have their own tests: Map_edge_move.c, Map_wall_resolve_yz.c, Map_wall_resolve_xy.c, Map_wall_resolve_diagonal.c, Map_wall_resolve_corner.c). The memory the model

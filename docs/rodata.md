@@ -72,18 +72,18 @@ file's tables return to 0 mod 8.
 | File | `.text` (vram) | `.rodata` (vram) | start mod 8 | functions | tables | text cut |
 |---|---|---|---|---|---|---|
 | `game.c` | `0x80011c90`..`0x80014ac0` | `0x80010040`..`0x800100b4` | 0 | 44 | 3 | first file |
-| `game_80014AC0.c` | ..`0x800155a4` | ..`0x80010138` | 4 | 6 | 2 | medium-high |
-| `game_800155A4.c` | ..`0x80017618` | ..`0x800101e4` | 0 | 32 | 6 | medium-high |
+| `motion_script.c` | ..`0x800155a4` | ..`0x80010138` | 4 | 6 | 2 | medium-high |
+| `game_states.c` | ..`0x80017618` | ..`0x800101e4` | 0 | 32 | 6 | medium-high |
 | `game_80017618.c` (now `game_80017618.c`, `game_8001DD88.c` and `game_8001DDE4.c`) | ..`0x8001f23c` | ..`0x800102b0` | 4 | 139 | 4 | medium-low | <!-- rename:keep -->
 | `game_8001F23C.c` (now `game_8001F23C.c`, `game_8001FE38.c`, `game_8002037C.c`, `game_800203A8.c`, `game_8002C794.c`, `game_8002D004.c`, `pool_alloc.c` and `game_80031618.c`) | ..`0x800320b8` | ..`0x80010a94` (with the blob `D_800102B0`) | 0 | 176 | 6 | medium | <!-- rename:keep -->
 | `game_800320B8.c` (now `actor_anim.c` and `game_8003450C.c`) | ..`0x80037534` | ..`0x80010b30` | 4 | 53 | 4 | medium-low | <!-- rename:keep -->
 | `game_80037534.c` (now `game_80037534.c`, `game_8003B5B4.c` and `game_8003B8B0.c`) | ..`0x8003be40` | ..`0x80010b6c` | 0 | 77 | 2 | low | <!-- rename:keep -->
-| `game_8003BE40.c` | ..`0x800426f8` | ..`0x80010cd0` | 4 | 100 | 11 | low-medium |
-| `game_800426F8.c` | ..`0x80043f34` | ..`0x80010d14` | 0 | 23 | 3 | medium |
-| `game_80043F34.c` | ..`0x80047318` | ..`0x80010d30` | 4 | 64 | 1 | medium |
-| `game_80047318.c` | ..`0x800485e4` | ..`0x80010d6c` | 0 | 20 | 2 | medium |
+| `actor_actions.c` | ..`0x800426f8` | ..`0x80010cd0` | 4 | 100 | 11 | low-medium |
+| `weapon_attacks.c` | ..`0x80043f34` | ..`0x80010d14` | 0 | 23 | 3 | medium |
+| `stage_fx.c` | ..`0x80047318` | ..`0x80010d30` | 4 | 64 | 1 | medium |
+| `effect_scale_radial.c` | ..`0x800485e4` | ..`0x80010d6c` | 0 | 20 | 2 | medium |
 | `game_800485E4.c` (now `game_800485E4.c`, `game_8005ECE0.c` and `game_8006259C.c`) | ..`0x80064060` | ..`0x800113d8` | 4 | 342 | 14 | medium | <!-- rename:keep -->
-| `game_80064060.c` | ..`0x80067ff8` | ..`0x800114a0` | 0 | 43 | 6 | medium |
+| `memcard_save.c` | ..`0x80067ff8` | ..`0x800114a0` | 0 | 43 | 6 | medium |
 
 The "text cut" column is the confidence in where that file's `.text` starts (see "Provisional" below). `game_envelope.c` follows (`0x800114a0`..`0x800114b8`, one table), then `psyq_rodata`.
 
@@ -102,8 +102,8 @@ evidence ties to it, and every undecided function stays in the previous file. Co
 cut inside a window costs nothing now: no function in a window carries rodata, so the EXE is byte-identical wherever it
 goes. It matters only when `.data`/`.sdata` definitions move into C, because
 each TU's data must then be emitted in its own object, in order. Moving a cut is a yaml edit plus moving lines. The
-weakest ones: `game_80037534.c` (alternatives `0x80033d80`, `0x80037694`), `game_8003BE40.c` (`0x8003a264`,
-`0x8003c07c`), `game_80017618.c` (`0x800175d8`, which would move three functions that look hand-written).
+weakest ones: `camera.c` (alternatives `0x80033d80`, `0x80037694`), `actor_actions.c` (`0x8003a264`,
+`0x8003c07c`), `cd_loader.c` (`0x800175d8`, which would move three functions that look hand-written).
 `ChrisNonyminus/mml1` (no license: a fact source only) has a segment boundary at `0x80014ac0` (an asm gap there, not a
 `c` segment) and `c` segment starts at `0x800155a4` and `0x8003be40`; none of its boundaries contradicts the parity
 rule, it has no rodata-based split, and external boundaries do not prove original TUs.
@@ -117,8 +117,8 @@ vram of their first function (the CLAUDE.md default style); rename one in a `[sy
 What it does to the rules that used to block functions:
 
 1. **Jump tables at 4 mod 8 now match** in their own file: the 33 functions that were blocked (36 tables) are in
-   `game_80014AC0.c`, `game_80017618.c`, `game_800320B8.c` (now `actor_anim.c` and `game_8003450C.c`), `game_8003BE40.c`, `game_80043F34.c` and
-   `game_800485E4.c`, and all 58 functions with a jump table can become C. `next.py` reads the parity from each
+   `motion_script.c`, `cd_loader.c`, `game_800320B8.c` (now `actor_anim.c` and `nearobj_collide.c`), `actor_actions.c`, `stage_fx.c` and
+   `collide_moji_hud.c`, and all 58 functions with a jump table can become C. `next.py` reads the parity from each
    function's own `.s` relative to the file's `.rodata`, so it needed no change. A table in a wrong place shows up in
    `make check` as one 4 bytes off (measured before the split: `func_80040E9C` moved its table from 0x80010C54 to
    0x80010C58).
@@ -129,12 +129,12 @@ What it does to the rules that used to block functions:
    at `0x80010000` now link before `game.c.o` from a dedicated rodata object. This leaves the format string
    at `0x80010040` first in `game.c.o` and preserves the jump-table parity. No function past the first file has a string in `.rodata`
    (strings up to 32 bytes are in `.sdata`).
-3. `D_800102B0` starts `game_8001F23C.c`, after `Stage_set_cardon_forest_sound_ids`, where splat placed it; nothing before it in that file
+3. `D_800102B0` starts `stage_sounds.c`, after `Stage_set_cardon_forest_sound_ids`, where splat placed it; nothing before it in that file
    carries rodata, so this is harmless. Defining it in C is now possible (it is the first thing in its file's
    `.rodata`).
 
 **Proof that a boundary is right:** decompile one 4 mod 8 table function of the file and run `make check`; a wrong
-`.rodata` boundary shows as a table 4 bytes off at once. Done once for `Weapon_select_normal_attack_animation` (`game_8003BE40.c`, table at
+`.rodata` boundary shows as a table 4 bytes off at once. Done once for `Weapon_select_normal_attack_animation` (`actor_actions.c`, table at
 `0x80010c74`, 4 mod 8) with a near-match (four register fields off, same size): the rebuilt EXE differed from the
 original in those four bytes only, so the table and all `.rodata` were at the right addresses. The text cuts cannot be
 proven this way (byte-neutral).

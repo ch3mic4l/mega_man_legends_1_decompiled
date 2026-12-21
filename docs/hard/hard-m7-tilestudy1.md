@@ -1,6 +1,6 @@
 # m7-tilestudy1 r1: typed tile and mesh records, and the four drawing rows that used them
 
-Unit `src/main/game_800203A8.c` (gcc 2.7.2-psx, `-O2 -G32`). Trial work 2026-12-04, 04:11 to 05:10 PST for the first matching forms, then the portable text until 06:30. The four rows
+Unit `src/main/world_draw.c` (gcc 2.7.2-psx, `-O2 -G32`). Trial work 2026-12-04, 04:11 to 05:10 PST for the first matching forms, then the portable text until 06:30. The four rows
 shared one study (one harness, the same GTE and register questions), so the minutes are of the study, not of separate sittings: each row was solved before its 25 minutes of its own.
 
 | row | function | recorded best → now | variants compiled (some repeat a form) | result |
