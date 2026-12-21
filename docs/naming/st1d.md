@@ -769,7 +769,7 @@ First sub-record pass over `src/ovl/st1d/text_80113238.c` (`PS1-layout` lines
   the `rec->state` readers of `text_8010F180.c`.
 - `Stg_interactive_object_facing_test`: the eight-byte copy +0x180 -> +0xC4
   before `Actor_probe_target_direction` is `((StgProbeRec *)rec)->probe =
-  rec->f180[0]`, the form st0e `text_8010148C.c` and the st0a/st0c/st10/st11
+  rec->f180[0]`, the form st0e `ruins_actors.c` and the st0a/st0c/st10/st11
   shooters use (the header's `StgProbeRec` comment names that reader).
 
 Kept raw and tagged: in `Stg_interactive_object_run` the +0x308 byte-pointer

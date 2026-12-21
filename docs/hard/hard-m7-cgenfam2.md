@@ -85,7 +85,7 @@ Each pool row's disposition cites this linked figure (`tools/diff.py FUNC --unit
 | Function | Unit | Bytes | Tier | Linked stock |
 |---|---|---|---|---|
 | `Stg_row_spawn_walk` (was `func_80108090`) | st13/text_80104F90 | 700 | FUNCTIONAL | MATCH / 0 / 700 |
-| `Stg_row_spawn_walk` (was `func_8010C968`) | st0e/text_80109094 | 700 | FUNCTIONAL | MATCH / 0 / 700 |
+| `Stg_row_spawn_walk` (was `func_8010C968`) | st0e/switches_and_objects | 700 | FUNCTIONAL | MATCH / 0 / 700 |
 | `Stg_row_spawn_walk` (was `func_80104058`) | st14/text_801011D4 | 700 | FUNCTIONAL | MATCH / 0 / 700 |
 | `func_8011137C` | st03/text_8010EC54 | 424 | FUNCTIONAL | 24 / 1208 / 428:424 |
 | `func_80123878` | st05/stage_objects | 424 | FUNCTIONAL | 45 / 1957 / 436:424 |

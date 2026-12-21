@@ -1082,18 +1082,18 @@ survey does not establish that broader cross-file typing work is exhausted.
 | `StgDash.f1C` | `distance` (was `f1C`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:65); sites: `src/ovl/st0b/effects_and_shots.c` |
 | `StgAimRec.f1C` | `vel_z_step` (was `f1C`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:106); sites: `src/ovl/st0b/effects_and_shots.c`, `src/ovl/st0d/text.c` |
 | `StgDash.f1E` | `top_speed` (was `f1E`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:66); sites: `src/ovl/st0b/effects_and_shots.c` |
-| `StgSparkHead.f2` | `vel_y` (was `f2`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:121); sites: `src/ovl/st0b/effects_and_shots.c`, `src/ovl/st0e/text_80109094.c` |
-| `StgSparkRowA.f2` | `vel_y` (was `f2`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:121); sites: `src/ovl/st0b/effects_and_shots.c`, `src/ovl/st0e/text_80109094.c` |
-| `StgSparkRowB.f2` | `vel_y` (was `f2`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:121); sites: `src/ovl/st0b/effects_and_shots.c`, `src/ovl/st0e/text_80109094.c` |
+| `StgSparkHead.f2` | `vel_y` (was `f2`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:121); sites: `src/ovl/st0b/effects_and_shots.c`, `src/ovl/st0e/switches_and_objects.c` |
+| `StgSparkRowA.f2` | `vel_y` (was `f2`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:121); sites: `src/ovl/st0b/effects_and_shots.c`, `src/ovl/st0e/switches_and_objects.c` |
+| `StgSparkRowB.f2` | `vel_y` (was `f2`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:121); sites: `src/ovl/st0b/effects_and_shots.c`, `src/ovl/st0e/switches_and_objects.c` |
 | `StgDash.f20` | `turn_mode` (was `f20`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:67); sites: `src/ovl/st0b/effects_and_shots.c` |
 | `StgAimRec.f20` | `yaw_fix` (was `f20`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:107); sites: `src/ovl/st0b/effects_and_shots.c`, `src/ovl/st0d/text.c` |
 | `StgDash.f22` | `turn_steps` (was `f22`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:68); sites: `src/ovl/st0b/effects_and_shots.c` |
 | `StgAimRec.f24` | `yaw_step` (was `f24`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:108); sites: `src/ovl/st0b/effects_and_shots.c`, `src/ovl/st0d/text.c` |
 | `StgAimRec.f28` | `rowtab` (was `f28`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:109); sites: `src/ovl/st0b/effects_and_shots.c`, `src/ovl/st0d/text.c` |
 | `StgAimRec.f2C` | `path_entry` (was `f2C`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:110); sites: `src/ovl/st0b/effects_and_shots.c`, `src/ovl/st0d/text.c` |
-| `StgSparkHead.f4` | `accel_y` (was `f4`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:122); sites: `src/ovl/st0b/effects_and_shots.c`, `src/ovl/st0e/text_80109094.c` |
-| `StgSparkRowA.f4` | `accel_y` (was `f4`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:122); sites: `src/ovl/st0b/effects_and_shots.c`, `src/ovl/st0e/text_80109094.c` |
-| `StgSparkRowB.f4` | `accel_y` (was `f4`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:122); sites: `src/ovl/st0b/effects_and_shots.c`, `src/ovl/st0e/text_80109094.c` |
+| `StgSparkHead.f4` | `accel_y` (was `f4`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:122); sites: `src/ovl/st0b/effects_and_shots.c`, `src/ovl/st0e/switches_and_objects.c` |
+| `StgSparkRowA.f4` | `accel_y` (was `f4`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:122); sites: `src/ovl/st0b/effects_and_shots.c`, `src/ovl/st0e/switches_and_objects.c` |
+| `StgSparkRowB.f4` | `accel_y` (was `f4`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:122); sites: `src/ovl/st0b/effects_and_shots.c`, `src/ovl/st0e/switches_and_objects.c` |
 | `StgSub308.f04` | `effect` (was `f04`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:48); sites: `src/ovl/st0b/effects_and_shots.c` |
 | `StgSub308.f14` | `flags` (was `f14`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:49); sites: `src/ovl/st0b/effects_and_shots.c` |
 | `StgSub308.f18` | `timer` (was `f18`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:51); sites: `src/ovl/st0b/effects_and_shots.c` |

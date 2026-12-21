@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the MATCHING `St0e_step_spawned_child_actor` of the st0e overlay (src/ovl/st0e/text_8010148C.c; the C symbol of the PC build is st0e__St0e_step_spawned_child_actor): the per-frame step of an actor
+/* Equivalence test of the MATCHING `St0e_step_spawned_child_actor` of the st0e overlay (src/ovl/st0e/ruins_actors.c; the C symbol of the PC build is st0e__St0e_step_spawned_child_actor): the per-frame step of an actor
  * record. The asm (St0e_step_spawned_child_actor.s of the matching build's split, 400 bytes), in order, s0 = the record:
  *   - the motion block is saved with unaligned word copies: 8 bytes +0x14 -> +0x2C, 16 bytes +0x1C -> +0x34, 8 bytes +0x54 -> +0x5C;
  *   - v0 = word 0x80, byte 0xAD = lbu 0xAC, halfword 0x15E = 0x4210; when v0 > 0x5F5E0F (unsigned) and lbu 6 & 0x80 is clear: byte 8 = 2, byte 9 = 0, return (no call);

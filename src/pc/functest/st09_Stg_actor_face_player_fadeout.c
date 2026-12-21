@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
 /* Equivalence test of the MATCHING `Stg_actor_face_player_fadeout`, all five copies (st09 0x8010C9A8 ground_objects.c, st0e 0x801041E0
- * text_8010148C.c, st13 0x8010E3F8 text_80104F90.c, st14 0x8010AAFC text_80108290.c, st1d 0x8010A12C text_80105FB0.c; the PC build's
+ * ruins_actors.c, st13 0x8010E3F8 text_80104F90.c, st14 0x8010AAFC text_80108290.c, st1d 0x8010A12C text_80105FB0.c; the PC build's
  * symbols are stNN__Stg_actor_face_player_fadeout). It covers the colour pack (m7-stgname9 ea1dcc3516: unsigned shift operands) and
  * the countdown of the three bytes. The asm (268 bytes, the same in all five), in order, s0 = the record:
  *   - r = Bearing_step_yaw(rec + 0x14, Player_work_pos, lh +0x56, lh +0x382); halfword +0x56 = (lhu +0x56 read AFTER the call, + r) & 0xFFF;

@@ -15,7 +15,7 @@ commit, for decomp, farmhits, lane3, lane4, swfix): every pool row in st00 `text
 `leashed_route_actors.c` and `stage_objects.c`, st06 `flyers_and_routes.c`, st08 `text.c`, st09 `tile_triggers_and_shootables.c`, st0a `shots_and_particles.c`,
 st0b `effects_and_shots.c` and `lake_encounter.c`, st0d `near_actors_and_awards.c`, st13 `text_80104F90.c`, st19 `text_8010F628.c`, st1a
 `text_80124060.c`, st1d `text_801108AC.c` (decomp; also farmhits for st05, lane3 for st13). st00 `Stg_scaling_object_init` is out
-by the brief (user: stays FUNCTIONAL). The three Stg_fx_spark_line files (st0e `text_80109094.c`, st14 `text_801011D4.c`, st1a
+by the brief (user: stays FUNCTIONAL). The three Stg_fx_spark_line files (st0e `switches_and_objects.c`, st14 `text_801011D4.c`, st1a
 `text_80127AE4.c`) were free when tested. Rename-only commits then reached them: lane3 `c88681b775` (07:01, st1a) and decomp
 `c8fa152d90` (07:18, all three). The promotion `1f1b7f4a63` (07:10) merges cleanly with both branches (`git merge-tree`;
 `branchclash: OK`). Their other rows (Stg_fx_sparks_update, Stg_watch_update) were then skipped as branch-changed.

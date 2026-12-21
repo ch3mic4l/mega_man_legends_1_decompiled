@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of `Stg_fx_spark_line` of the st0e overlay (MATCHING since m7-ovlpromo1; kept) (src/ovl/st0e/text_80109094.c; the C symbol of the PC build is st0e__Stg_fx_spark_line): queues one shaded 3D line (code 0x52).
+/* Equivalence test of `Stg_fx_spark_line` of the st0e overlay (MATCHING since m7-ovlpromo1; kept) (src/ovl/st0e/switches_and_objects.c; the C symbol of the PC build is st0e__Stg_fx_spark_line): queues one shaded 3D line (code 0x52).
  * The C takes two StgSparkPt by value (include/ovl/stgsparkline.h): end = {arg0, arg1} in a0/a1, start = {arg2, arg3} in a2/a3
  * (the upper halves of a1/a3 are the pads, never read). The asm (Stg_fx_spark_line.s of the matching build's split, 248 bytes), in order; a0 = arg0, a1 = arg1 (a halfword, lhu), a2 = arg2, a3 = arg3 (a halfword, lh), arg4 = the byte at 0x30(sp) (lbu):
  *   - three calls of rand(), the k-th giving m_k = ((rand() & 7) + 6) * arg4 (arg4 masked to a byte once, before the first multiply); m_1 is kept first, m_2, m_3 follow;

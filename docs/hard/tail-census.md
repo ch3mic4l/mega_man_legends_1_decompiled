@@ -118,7 +118,7 @@ Use one offset diagram per record kind, showing *complete* input and output widt
 | F063 | `main/game_80043F34` | `Stage_fade_step` | 1296 | 0 | MAT | [ObjFn takes a byte pointer](../lane-rules-promotion.md#L295). A typed handler breaks the call and a hand conversion fails D17 despite the [matrix work](hard-m7-fablepass7.md#L21). |
 | F066 | `main/game_80047318` | `Effect_scale_start` | 848 | 0 | MAT | [Other byte-offset casts survive both macros](hard-m7-f066fm1.md#L20) [P4/D17]. |
 | F132 | `st00/text_80111718` | `Stg_breakable_tip_over` | 432 | 0 | MAT | [Rotation-only view overlaps live translation storage](hard-m7-fnlstage6.md#L10) [P5]. |
-| F192 | `st0e/text_80109094` | `Stg_init_entry_object` | 1084 | 0 | MAT | [Rotation-only MATRIX plus narrow copy and frame dependency](hard-m7-fnlstage11.md#L14) [P5/M31]. |
+| F192 | `st0e/switches_and_objects` | `Stg_init_entry_object` | 1084 | 0 | MAT | [Rotation-only MATRIX plus narrow copy and frame dependency](hard-m7-fnlstage11.md#L14) [P5/M31]. |
 | F200 | `st13/text_80104F90` | `Stg_init_entry_object` | 1084 | 0 | MAT | [Same overlap and frame](hard-m7-fnlstage11.md#L15). Preserve the callee-visible pointer. |
 | F203 | `st13/text_80104F90` | `Stg_actor_variant_step` | 2324 | 0 | MAT | [Matrices inside padding at +0x228 and +0x268](hard-m7-st13view1.md#L68). A local copy changes the passed address and casting the pad still fails [P5/D17]. |
 | F207 | `st14/text_801011D4` | `Stg_init_entry_object` | 1084 | 0 | MAT | [Third rotation-only view](hard-m7-fnlstage11.md#L16). Translation and typed gap trials leave the narrow-copy problem. |
@@ -181,7 +181,7 @@ All three are +40 B with 38 register and 21 stack differences each. Compare the 
 
 | ID | Unit | Function | B | Lines | Class | Decisive observation and previous evidence |
 |---|---|---|---:|---:|---|---|
-| F194 | `st0e/text_80109094` | `Stg_fx_sparks_update` | 864 | 103 | ARG | [Explicit pads cost seven lines](hard-m7-ovlpromo2.md#L93) even on the older close form. By-value residue fails D17. |
+| F194 | `st0e/switches_and_objects` | `Stg_fx_sparks_update` | 864 | 103 | ARG | [Explicit pads cost seven lines](hard-m7-ovlpromo2.md#L93) even on the older close form. By-value residue fails D17. |
 | F208 | `st14/text_801011D4` | `Stg_fx_sparks_update` | 864 | 103 | ARG | [Same review reversal](hard-m7-ovlpromo2.md#L95). Packed seed still 53 at 856 B. |
 | F232 | `st1a/text_80127AE4` | `Stg_fx_sparks_update` | 864 | 103 | ARG | [Same 53-line floor in the three-way trial](hard-m7-astrapass10.md#L39). Preserve initialized arguments. |
 

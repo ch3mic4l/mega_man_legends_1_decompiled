@@ -146,13 +146,13 @@ unwritten arg-slot reads (UB, `docs/hard/hard-m7-stagerule1.md` F428), so no hon
 |---|---|---|---|---|
 | `func_80111810` | st00/text_80111718 | 1216 | 105 lines / score 3746 | FUNCTIONAL (1216 section) |
 | `func_801179AC` | st09/tile_triggers_and_shootables | 1216 | 105 lines / score 3746 | FUNCTIONAL (1216 section) |
-| `func_8010918C` | st0e/text_80109094 | 1216 | 82 lines / score 3090 | FUNCTIONAL (1216 section) |
+| `func_8010918C` | st0e/switches_and_objects | 1216 | 82 lines / score 3090 | FUNCTIONAL (1216 section) |
 | `func_80105088` | st13/text_80104F90 | 1216 | 105 lines / score 3746 | FUNCTIONAL (1216 section) |
 | `func_801012CC` | st14/text_801011D4 | 1216 | 82 lines / score 3090 | FUNCTIONAL (1216 section) |
 | `func_80124158` | st1a/text_80124060 | 1216 | 105 lines / score 3746 | FUNCTIONAL (1216 section) |
 | `func_801109A4` | st1d/text_801108AC | 1216 | 105 lines / score 3746 | FUNCTIONAL (1216 section) |
 | `func_8011A09C` | st09/tile_triggers_and_shootables | 932 | 151 lines / score 6557 / 892:932 | FUNCTIONAL (932 section) |
-| `func_8010D448` | st0e/text_80109094 | 932 | 145 lines / score 6532 / 892:932 | FUNCTIONAL (932 section) |
+| `func_8010D448` | st0e/switches_and_objects | 932 | 145 lines / score 6532 / 892:932 | FUNCTIONAL (932 section) |
 | `func_80108B70` | st13/text_80104F90 | 932 | 145 lines / score 6532 / 892:932 | FUNCTIONAL (932 section; R2 trial 142 / 4749) |
 | `func_80104B38` | st14/text_801011D4 | 932 | 145 lines / score 6532 / 892:932 | FUNCTIONAL (932 section) |
 | `func_80125E80` | st1a/text_80124060 | 932 | 145 lines / score 6532 / 892:932 | FUNCTIONAL (932 section) |
@@ -172,7 +172,7 @@ unwritten arg-slot reads (UB, `docs/hard/hard-m7-stagerule1.md` F428), so no hon
 | `func_801102A4` | st0b/effects_and_shots | 668 | 164 lines / score 11095 / 656:668 | FUNCTIONAL (668 section) |
 | `func_801114E4` | st17/text_8010C36C | 668 | 94 lines / score 3249 / 676:668 | FUNCTIONAL (668 section) |
 | `func_8010A924` | st19/text_80107898 | 668 | 94 lines / score 3249 / 676:668 | FUNCTIONAL (668 section) |
-| `func_8010DF54` | st0e/text_80109094 | 864 | 92 lines / score 2726 / 828:864 | FUNCTIONAL (864 section) |
+| `func_8010DF54` | st0e/switches_and_objects | 864 | 92 lines / score 2726 / 828:864 | FUNCTIONAL (864 section) |
 | `func_801059A8` | st14/text_801011D4 | 864 | 71 lines / score 2561 / 828:864 | FUNCTIONAL (864 section) |
 | `func_80128F2C` | st1a/text_80127AE4 | 864 | 92 lines / score 2726 / 828:864 | FUNCTIONAL (864 section) |
 | `func_801214A0` | st05/stage_objects | 720 | 59 lines / score 2175 / 716:720 | FUNCTIONAL (720 section) |

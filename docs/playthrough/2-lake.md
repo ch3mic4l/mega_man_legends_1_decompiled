@@ -617,10 +617,10 @@ No new route file or milestone is promoted.
 
 The own-game spawn table `D_801107D4` identifies the area-0 key at
 (-6905,-1169,2867), selector 1, and area-1 key at (-5108,-401,-319), selector 2.
-`st0e/text_8010148C.c`, `Stg_step_cardon_interaction_prompt`, grants `52F`, `52E` or `530` for
+`st0e/ruins_actors.c`, `Stg_step_cardon_interaction_prompt`, grants `52F`, `52E` or `530` for
 selectors 1, 2 or 3 after interaction. `func_8010C6B4` in
-`text_80109094.c` counts these three owned keys into `609`/`60A`/`60B`.
-`Stg_step_cardon_interaction_prompt` in `text_8010148C.c` also sets the first clear one of
+`switches_and_objects.c` counts these three owned keys into `609`/`60A`/`60B`.
+`Stg_step_cardon_interaction_prompt` in `ruins_actors.c` also sets the first clear one of
 `609`/`60A`/`60B` directly in state 0; the counter is not their only producer.
 The refractor handler `func_8010B9D0` places its child at (1278,-598,2816),
 waits for `60B` and the accepted message choice, then shrinks it and sets `1E`.

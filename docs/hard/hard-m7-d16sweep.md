@@ -97,7 +97,7 @@ function fails its test.
 - C-wide compound `-= 1` over f0C..f0F (2): st04 `text.c` `func_80101C1C`, st10 `text.c` `func_80100C10`. No plain word-read macro
   over four bytes exists. `PS1_GET_BYTE_QUAD_WORD` is a ps1-split macro, so it would make these MATCHING functions FAKEMATCH.
 - C-wide-computed over f0C..f0F (6 more): st04 `func_80101C1C`, st10 `func_80100C10` (`(rand() & 0x1F) + 0x10`), st06 `text.c`
-  `func_801010E4` and `func_801011D8` (a source record's word), st0e `text_80109094.c` `func_8010BFB4` (a table entry), st00
+  `func_801010E4` and `func_801011D8` (a source record's word), st0e `switches_and_objects.c` `func_8010BFB4` (a table entry), st00
   `text_80111718.c` `func_801132EC`. The computed rulings cover a pair and three fields, not four bytes. Only the ps1-split
   `PS1_SET_BYTE_QUAD_WORD` remains (sceneuse1 r5's st06 form), and it is a tier change (FAKEMATCH).
 - C-prim (8): main `game_800485E4.c` `func_8005D298` (2) and `Map_backdrop_draw` (5), st01 `text.c` `func_80100A70` (1): computed

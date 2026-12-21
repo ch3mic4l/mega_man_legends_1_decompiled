@@ -687,7 +687,7 @@ homing-shot fields, `D_8011BB50` inside `aim_second_path`), rodata (`INCLUDE_ROD
   are named with the st06 and st19 stems. `St0b_homing_shot_states` is the name m7-xfamname2 proposed.
 - `D_80120114` was missing from the first batch; it is named in its own commit after the 140 (138 in all).
 - Also renamed: the st0b mentions in `src/pc/functest/d16sweep6_spark_pair.c` and `stg_slot_emitter_spiral_step.c`, and
-  one st0e comment that names st0b's table (`src/ovl/st0e/text_80109094.c`).
+  one st0e comment that names st0b's table (`src/ovl/st0e/switches_and_objects.c`).
 - Given back to `D_` (renamed in `9fe781ec02`, back in the next `[sym]` commit): `D_8011A420`, `D_8011A570`, `D_8011A75C`, the
   mode-handler tables of `St0b_variant_script_actor_update`, `St0b_script_actor_A570_update` and `St0b_lake_cued_actor_update`.
   Each of those FAKEMATCH bodies has accepted fakematch history entries in `config/lint_accepted.yaml` (`fm-st0b-variant-*`,

@@ -82,7 +82,7 @@ byte-identical (`tools/diff.py --nonmatching`: MATCH) and their functests pass. 
 `u8 *` +0x2C pointer held across the two `Sce_flag_test` calls), so the family moved back to group 5 (figures above updated: group 2
 -3 rows / -2,460 B, group 5 +3). Question A is not all they need: each body also reads the halfword at record offset +0x32,
 the upper half of the `u32 f30` (`include/ovl/stgrec.h:165`), through the `u8 *` +0x2C pointer: `*(s16 *)(p2c + 6)` on the state-0
-path (`src/ovl/st0e/text_80109094.c:659`, `st13/text_80104F90.c:677`, `st14/text_801011D4.c:726`) and `*(u16 *)(p2c + 6)` twice on
+path (`src/ovl/st0e/switches_and_objects.c:659`, `st13/text_80104F90.c:677`, `st14/text_801011D4.c:726`) and `*(u16 *)(p2c + 6)` twice on
 the others (st0e :542/:566, st13 :555/:579, st14 :604/:628), each tagged `/* PS1-layout */`. That is a halfword view of a word
 field: a narrower read, not the excluded `cast-read` (a wider read over narrower fields), but a layout dependency all the same. It
 needs one of: (a) a ruling that a tagged narrower halfword read is admitted under the FAKEMATCH marker (the same question as st0e

@@ -21,7 +21,7 @@ Branch-changed `st00`-`st0f` files (the brief's test: a non-empty `git diff mast
 | st06 | `flyers_and_routes.c` | lane3 |
 | st08 | `text.c`, `near_actors.c`, `walkers_and_painter.c` / `awards_and_trials.c`, `puff_and_tile_fx.c` | farmhits / farmhits, lane3 |
 | st09 | `kind_actors.c` / `ground_objects.c` | farmhits / lane3 |
-| st0e | `text_8010148C.c` | swfix |
+| st0e | `ruins_actors.c` | swfix |
 
 No row of the pool is under a live claim of another lane (lane3 m7-stgunblock5, swfix m7-swpromo1: other functions or files).
 

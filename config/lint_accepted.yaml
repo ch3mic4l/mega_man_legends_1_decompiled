@@ -23,7 +23,7 @@
 - id: "d7-st0e-chase"
   tool: "devicelint"
   rule: "D7 early-address"
-  file: "src/ovl/st0e/text_8010148C.c"
+  file: "src/ovl/st0e/ruins_actors.c"
   function: "Stg_chase_player_timed"
   text: "pointer `tail` takes the address `(StgTail348 *)((u8 *)rec + 0x348)` and is first used at line 1168, after a call: an early address"
   body_sha256: "ba9a44937340aee2d77f7aefa53eebe47e9c224b75aec40c5c39adbc1128cf6f"

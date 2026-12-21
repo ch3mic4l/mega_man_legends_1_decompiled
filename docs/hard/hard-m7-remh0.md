@@ -37,7 +37,7 @@ commit also passed branchclash. No multi-call R2 scope was used.
 | 19 | st02/text / func_80100524 | Plain global update; no early saved address device | Direct D_800BBA98 trial misses: 360/360 B, 27 lines, score 795 (baseline 10 lines, 650). Original retained. |
 | 21 | st02/text / func_80100F88 | Plain global/flag clears; no parked mask/address device | Direct D_800BBC02 and f00 trial misses: 332/332 B, 36 lines, score 1925 (baseline 8 lines, 190). Original retained. |
 | 226 | st0f/text / func_80103A74 | R1: typed actual sub-record pointer set once at the top, held in its own register, no call between set and use; early addiu cited | Promoted 436 B normal linked MATCH; named Stg_step_player_turn_sequence, fixture removed. D7 lint counts calls in preceding switch arms, but no call lies on the only path reaching sub->flags (80103AA0 to 80103B98); the other arms break. The comment states this R1 proof. |
-| 213 | st0e/text_8010148C / func_801081AC | Partial R1 at +CC does not approve undeclared +F4/+FA layout | Removing raw sub pointer misses: 272/300 B, 37 lines, score 1420 (baseline 276/300 B, 34 lines, 1295). No honest declared view spans the uses; original retained. |
+| 213 | st0e/ruins_actors / func_801081AC | Partial R1 at +CC does not approve undeclared +F4/+FA layout | Removing raw sub pointer misses: 272/300 B, 37 lines, score 1420 (baseline 276/300 B, 34 lines, 1295). No honest declared view spans the uses; original retained. |
 
 ## Measurement limits and rejected forms
 

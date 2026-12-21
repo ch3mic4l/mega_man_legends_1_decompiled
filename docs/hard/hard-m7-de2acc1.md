@@ -38,7 +38,7 @@ Sites at BASE (file:function, two `(SVECTOR *)D_800B51C4` each, one baseline ent
 | File | Function | Baseline file |
 | --- | --- | --- |
 | `src/ovl/st09/ground_objects.c` | `Stg_chase_player_timed` | `config/lint_baseline/devicelint.ovl.st09.yaml` |
-| `src/ovl/st0e/text_8010148C.c` | `Stg_chase_player_timed` | `config/lint_baseline/devicelint.ovl.st0e.yaml` |
+| `src/ovl/st0e/ruins_actors.c` | `Stg_chase_player_timed` | `config/lint_baseline/devicelint.ovl.st0e.yaml` |
 | `src/ovl/st14/text_80108290.c` | `Stg_chase_player_timed` | `config/lint_baseline/devicelint.ovl.st14.yaml` |
 | `src/ovl/st1d/text_80105FB0.c` | `Stg_chase_player_timed_b` | `config/lint_baseline/devicelint.ovl.st1d.yaml` |
 | `src/ovl/st1d/text_8010A570.c` | `Stg_chase_player_timed` | `config/lint_baseline/devicelint.ovl.st1d.yaml` |

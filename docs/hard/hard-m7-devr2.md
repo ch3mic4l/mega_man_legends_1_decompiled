@@ -80,7 +80,7 @@ both r1's narrow allowance and r2's corrections.
 
 The removed findings are lane3's st14 `Stg_obj_init_child`
 (`text_801011D4.c:1420`, use 1441), its st0e sibling
-(`text_80109094.c:1314`, use 1335), and swfix's st05 `func_801090AC`
+(`switches_and_objects.c:1314`, use 1335), and swfix's st05 `func_801090AC`
 (`roamers_and_spawns.c:1802`, use 1822): exact member types and one call per path.
 
 ### Newly caught D7 sites: devicelint-sweep leads
@@ -106,11 +106,11 @@ or completed semantic reviews. Counts: lane4 20, lane3 20, swfix 21, lane6 23;
 | lane4, lane3, swfix, lane6 | `src/ovl/st0e/text.c:396` | `func_80100B38` |
 | lane4, lane3, swfix, lane6 | `src/ovl/st0e/text.c:466` | `func_80100D88` |
 | lane4, lane3, swfix, lane6 | `src/ovl/st0e/text.c:509` | `func_80100EE8` |
-| lane6 | `src/ovl/st0e/text_8010148C.c:1137` | `func_80103710` |
-| lane6 | `src/ovl/st0e/text_8010148C.c:1832` | `func_80104BDC` |
-| lane4, lane3, swfix | `src/ovl/st0e/text_8010148C.c:1840` | `func_80104BDC` |
-| lane3 | `src/ovl/st0e/text_80109094.c:2473` | `func_8010DE44` |
-| lane4, swfix, lane6 | `src/ovl/st0e/text_80109094.c:2496` | `func_8010DE44` |
+| lane6 | `src/ovl/st0e/ruins_actors.c:1137` | `func_80103710` |
+| lane6 | `src/ovl/st0e/ruins_actors.c:1832` | `func_80104BDC` |
+| lane4, lane3, swfix | `src/ovl/st0e/ruins_actors.c:1840` | `func_80104BDC` |
+| lane3 | `src/ovl/st0e/switches_and_objects.c:2473` | `func_8010DE44` |
+| lane4, swfix, lane6 | `src/ovl/st0e/switches_and_objects.c:2496` | `func_8010DE44` |
 | lane4, lane3, swfix, lane6 | `src/ovl/st13/text_80104F90.c:4318` | `func_8010CAD4` |
 | lane4, lane3, swfix, lane6 | `src/ovl/st13/text_80104F90.c:5479` | `func_8010EDF4` |
 | lane3 | `src/ovl/st14/text_801011D4.c:2369` | `func_80105898` |
@@ -135,7 +135,7 @@ conservatively bounded by the tool, not claimed as exact runtime path counts.
 
 | Tree | File:line | Function | Calls before use / reason |
 | --- | --- | --- | --- |
-| lane3 | `src/ovl/st0e/text_80109094.c:1242` | `func_8010B6D0` | `Sce_flag_test`, `func_8001A050`, `func_8001DA8C`; up to three in an arm |
+| lane3 | `src/ovl/st0e/switches_and_objects.c:1242` | `func_8010B6D0` | `Sce_flag_test`, `func_8001A050`, `func_8001DA8C`; up to three in an arm |
 | lane3 | `src/ovl/st14/text_801011D4.c:1349` | `func_80103810` | Same three calls as the st0e sibling |
 | swfix | `src/ovl/st09/ground_objects.c:2504` | `func_8010E94C` | `func_800302E4`, `func_8010F8E8`; also a goto/label prevents proving a one-call bound |
 | lane6 | `src/ovl/st03/text_8010A5D0.c:376` | `func_8010AA28` | `Sce_flag_test`, `func_8001DCD0`; switch conservatively counted |
@@ -151,7 +151,7 @@ for the orchestrator's annotation triage, rather than falsely reported as hits.
 
 | Tree | File:line | Function | Result |
 | --- | --- | --- | --- |
-| lane3 | `src/ovl/st0e/text_80109094.c:1369` | `func_8010B9D0` | Multi-statement base; multi-call annotation remains for triage |
+| lane3 | `src/ovl/st0e/switches_and_objects.c:1369` | `func_8010B9D0` | Multi-statement base; multi-call annotation remains for triage |
 | lane3 | `src/ovl/st14/text_801011D4.c:1477` | `func_80103B10` | Multi-statement base; multi-call annotation remains for triage |
 
 The other annotated sites were checked too: lane3's two `Stg_obj_init_child`
@@ -205,7 +205,7 @@ Retain `typedef struct StgArea308 { ... } StgArea308;` and exactly one
 | File under `src/ovl/` | Function |
 | --- | --- |
 | `st00/text_80106B10.c` | `func_80107060` |
-| `st0e/text_8010148C.c` | `func_801019DC` |
+| `st0e/ruins_actors.c` | `func_801019DC` |
 | `st14/text_80108290.c` | `func_801087E0` |
 | `st1a/text_8010C530.c` | `func_8010D124` |
 

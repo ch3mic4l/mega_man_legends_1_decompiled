@@ -73,8 +73,8 @@ ever given a stack slot, which the lever needs; **(c)** more than 8 untouched by
 | `src/ovl/st0b/lake_encounter.c:1422` | Stg_turn_z_variant_update | 0x98 | 76 | aaaa&ss...&sssssss................RRRR | c | 76 B untouched in 0x1C+12[s&] 0x48+64[sR] |
 | `src/ovl/st0c/text.c:375` | Stg_entry_setup | 0x18 | 0 | aaaaRR | d | no untouched frame word: the unused local moves pseudo order, not the frame |
 | `src/ovl/st0c/route_and_facing_actors.c:941` | Stg_turn_z_variant_update | 0x98 | 76 | aaaa&ss...&sssssss................RRRR | c | 76 B untouched in 0x1C+12[s&] 0x48+64[sR] |
-| `src/ovl/st0e/text_8010148C.c:3113` | Stg_hoverer_chase_player | 0x58 | 32 | aaaassSs........RRRRR. | c | 32 B untouched in 0x20+32[sR] |
-| `src/ovl/st0e/text_80109094.c:2130` | Stg_door_open_on_flag_7B1_at_tile | 0x50 | 56 | aaaa..............RR | c | 56 B untouched in 0x10+56[aR] |
+| `src/ovl/st0e/ruins_actors.c:3113` | Stg_hoverer_chase_player | 0x58 | 32 | aaaassSs........RRRRR. | c | 32 B untouched in 0x20+32[sR] |
+| `src/ovl/st0e/switches_and_objects.c:2130` | Stg_door_open_on_flag_7B1_at_tile | 0x50 | 56 | aaaa..............RR | c | 56 B untouched in 0x10+56[aR] |
 | `src/ovl/st10/text_80108C68.c:690` | Stg_homing_shot_init | 0x68 | 48 | aaaa&S&ll.&...........RRRR | c | 48 B untouched in 0x24+4[l&] 0x2C+44[&R] |
 | `src/ovl/st12/text_801018E8.c:124` | St12_step_actor_model_matrix | 0x60 | 20 | aaaa....&s&sssssss&.RRR. | c | 20 B untouched in 0x10+16[a&] 0x4C+4[&R] |
 | `src/ovl/st13/text.c:1206` | Stg_throwable_fly | 0x38 | 24 | aaaa......RRR. | c | 24 B untouched in 0x10+24[aR] |

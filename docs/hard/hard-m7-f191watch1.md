@@ -1,6 +1,6 @@
 # m7-f191watch1 r1: st0e `Stg_watch_update` (F191) with the siblings' form
 
-Unit `src/ovl/st0e/text_80109094.c`, 0x8010918C, 1,216 B, 2026-12-06, lane swfix, BASE `bdd04ffb0b`. Every figure is from an MJS job on a
+Unit `src/ovl/st0e/switches_and_objects.c`, 0x8010918C, 1,216 B, 2026-12-06, lane swfix, BASE `bdd04ffb0b`. Every figure is from an MJS job on a
 committed revision (the trial on a commit made with `git commit-tree`, on no branch).
 
 Result: **MATCHING**, commit `40abdfb303`; naming pass `986b334058`. No permuter run and no second form was needed.
@@ -22,7 +22,7 @@ st14's matched body (`src/ovl/st14/text_801011D4.c`, m7-fableswarm1 `50cd123ca6`
 |---|---|---|---|
 | trial `8a87477895` (on no branch) | the port, `STG_EDGE` removed | `261206-235852-7e71f9` | `make check: all 251 files byte-identical (EXEs, payloads, archives)` (the job then stopped at a wrong `--unit` name of mine) |
 | `40abdfb303` | the same tree, committed | `261207-000034-d0d6a4` | `make check: all 251 files byte-identical (EXEs, payloads, archives)` |
-| `986b334058` | naming pass (four mask names, comment) | `261207-000217-df4556` | `make check: all 251 files byte-identical (EXEs, payloads, archives)`, `diff: Stg_watch_update (st0e/text_80109094): MATCH`, `pc-check: 228 files compile clean, lint: 71 sites acknowledged` |
+| `986b334058` | naming pass (four mask names, comment) | `261207-000217-df4556` | `make check: all 251 files byte-identical (EXEs, payloads, archives)`, `diff: Stg_watch_update (st0e/switches_and_objects): MATCH`, `pc-check: 228 files compile clean, lint: 71 sites acknowledged` |
 
 `STG_EDGE` (`include/ovl/stgwatch.h`) had st0e's FUNCTIONAL body as its last user and is removed in the promotion commit.
 

@@ -1,5 +1,5 @@
 /* Equivalence test of `Stg_door_open_on_flag_7B1_at_tile`, the door's wait state, in its four copies with identical asm (tools/families.py; the symbols of the PC
- * build are st0e__, st13__, st14__ and st1a__Stg_door_open_on_flag_7B1_at_tile; src/ovl/st0e/text_80109094.c, st13/text_80104F90.c, st14/text_801011D4.c,
+ * build are st0e__, st13__, st14__ and st1a__Stg_door_open_on_flag_7B1_at_tile; src/ovl/st0e/switches_and_objects.c, st13/text_80104F90.c, st14/text_801011D4.c,
  * st1a/text_80124060.c; m7-demfunc1). The expectation comes from the original asm (Stg_door_open_on_flag_7B1_at_tile.s of the matching build's split, 0x74 bytes,
  * the same 29 instructions in every copy), read instruction by instruction:
  *

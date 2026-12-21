@@ -209,7 +209,7 @@ Per overlay: st00 7, st01 1, st03 14, st04 8, st05 20, st06 25, st08 9, st09 7, 
 | st0d | func_80109834 * | src/ovl/st0d/near_actors_and_awards.c:2683 | 1 | no |
 | st0d | func_80109944 | src/ovl/st0d/near_actors_and_awards.c:2720 | 1 | no |
 | st0e | func_801012F0 | src/ovl/st0e/text.c:653 | 1 | no |
-| st0e | func_80102104 | src/ovl/st0e/text_8010148C.c:498 | 1 | yes |
+| st0e | func_80102104 | src/ovl/st0e/ruins_actors.c:498 | 1 | yes |
 | st0f | Stg_near_actor_init | src/ovl/st0f/text.c:644 | 1 | no |
 | st0f | func_80103C28 | src/ovl/st0f/text.c:2065 | 1 | no |
 | st0f | func_801043CC | src/ovl/st0f/text_80103F60.c:335 | 1 | no |

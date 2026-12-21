@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `St0e_step_hit_swing_decay` of the st0e overlay (src/ovl/st0e/text_8010148C.c; the C symbol of the PC build is st0e__St0e_step_hit_swing_decay): steps a stage object's heading.
+/* Equivalence test of the FUNCTIONAL `St0e_step_hit_swing_decay` of the st0e overlay (src/ovl/st0e/ruins_actors.c; the C symbol of the PC build is st0e__St0e_step_hit_swing_decay): steps a stage object's heading.
  * The asm (St0e_step_hit_swing_decay.s of the matching build's split, 300 bytes; no calls), on the record R (all halfword loads are lh, signed, unless noted):
  *   - gate: if byte R+0x0A == 0 { if R+0x54 != 0 goto tail } else { if |R+0x5C - R+0x54| < 0x801 goto tail }
  *   - toggle: byte R+0xFA ^= 1; d = R+0x4C - R+0xF4 (halfwords); if |d| < 3 { R+0x54 = 0 (halfword); R+0x09 = 0 (byte); return } else R+0xF4 = R+0x4C (halfword);

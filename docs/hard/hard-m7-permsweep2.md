@@ -65,7 +65,7 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F245 | shl_09/text:Shl09_update_attachment_matrix | 732 | D3/D4/P5 |  |  |  | Excluded |
 | F057 | main/game_80037534:Camera_build_orbit_matrix | 880 | fnlmain8 R1; M6/P5 |  |  |  | Excluded |
 | F166 | st09/kind_actors:Stg_init_actor_with_children | 968 | RB3/P5; packed-copy ruling |  |  |  | Excluded |
-| F192 | st0e/text_80109094:Stg_init_entry_object | 1084 | P5/D1/P13/M31 |  |  |  | Excluded |
+| F192 | st0e/switches_and_objects:Stg_init_entry_object | 1084 | P5/D1/P13/M31 |  |  |  | Excluded |
 | F200 | st13/text_80104F90:Stg_init_entry_object | 1084 | dualentry2 file reservation |  |  |  | Excluded |
 | F207 | st14/text_801011D4:Stg_init_entry_object | 1084 | P5/D1/P13/M31 |  |  |  | Excluded |
 | F177 | st0a/woods_boss:Stg_woods_boss_step_circle | 1092 | RB2/P5 |  |  |  | Excluded |
@@ -197,12 +197,12 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F147 | st05/stage_objects:Stg_route_choose_move_state | 928 | hard-m7-fnlstage3-variants.md ### named state byte clear (73 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F006 | main/game_800155A4:Screen_curtain_draw | 324 | hard-m7-fnlmain10-variants.md ### volatile-height (68 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F152 | st05/stage_objects:Stg_hit_spin_step | 980 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
-| F191 | st0e/text_80109094:Stg_watch_update | 1216 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
+| F191 | st0e/switches_and_objects:Stg_watch_update | 1216 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F206 | st14/text_801011D4:Stg_watch_update | 1216 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F048 | main/game_800203A8:Model_draw_jointed_pools | 432 | mainq1 Q2 (assembler); fnltriage1 |  |  |  | Excluded |
 | F078 | main/game_800485E4:Map_clip_diamond | 448 | hard-m7-fnlmain11-variants.md ### halfword-array-bounds-copy (81 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F071 | main/game_800485E4:Map_wall_probe | 1112 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
-| F194 | st0e/text_80109094:Stg_fx_sparks_update | 864 | P2/D17 |  |  |  | Excluded |
+| F194 | st0e/switches_and_objects:Stg_fx_sparks_update | 864 | P2/D17 |  |  |  | Excluded |
 | F208 | st14/text_801011D4:Stg_fx_sparks_update | 864 | P2/D17 |  |  |  | Excluded |
 | F232 | st1a/text_80127AE4:Stg_fx_sparks_update | 864 | P2/D17 |  |  |  | Excluded |
 | F056 | main/actor_anim:Math_steer_direction | 696 | hard-m7-fnlmain7-variants.md ### candidate-pointer (92 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
@@ -226,7 +226,7 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F105 | main/game_8002D004:Effect_draw_queued_squares | 740 | hard-m7-fnlmain10-variants.md ### outer-corner-frame (72 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F190 | st0d/near_actors_and_awards:Stg_draw_slot_pair_spiral | 620 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F034 | main/game_800203A8:Effect_draw_radial_mesh | 936 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
-| F193 | st0e/text_80109094:Stg_fx_spawn_radial_burst | 520 | D17 (ps1-split dominance) |  |  |  | Excluded |
+| F193 | st0e/switches_and_objects:Stg_fx_spawn_radial_burst | 520 | D17 (ps1-split dominance) |  |  |  | Excluded |
 | F047 | main/game_800203A8:Model_draw_block_bounded | 1088 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F051 | main/game_800203A8:Mesh_draw_textured | 1152 | hard-m7-fnlmain9-variants.md ### owning-header-record (135 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F079 | main/game_800485E4:Map_clip_octagon | 764 | hard-m7-fnlmain6-variants.md ### octagon27-store-result (129 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |

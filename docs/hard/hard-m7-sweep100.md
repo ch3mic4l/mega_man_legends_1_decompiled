@@ -63,7 +63,7 @@ m7-nearmiss2 r1: one farm permuter run (45 min, job r06gxled) from the 7-line fo
 
 Each was drafted from the m2c output (`tools/decompile.py`), 30 min or less, built with `tools/diff.py`, then restored (`git checkout`); none reached MATCH, so the functions stay `INCLUDE_ASM`. Scores are `tools/diff.py` figures.
 
-- **772 B family** (`func_8010714C` in `src/ovl/st0e/text_8010148C.c`; copies st05 `func_8012478C`, st14 `func_801115E0`, st1a `func_80120950`): plain C is 75 lines off, 716 vs 772 B, score 4176. A dead `SVECTOR v` local, which the target
+- **772 B family** (`func_8010714C` in `src/ovl/st0e/ruins_actors.c`; copies st05 `func_8012478C`, st14 `func_801115E0`, st1a `func_80120950`): plain C is 75 lines off, 716 vs 772 B, score 4176. A dead `SVECTOR v` local, which the target
   stores to, brings it to 59 lines, 740 vs 772 B, score 3582, and is a device, so it does not count. The frame and the order of the two vector copies differ.
 - **948 B pair** (`func_80115430`, `func_801157E4`, `src/ovl/st05/leashed_route_actors.c`): 184 lines, 944 vs 948 B, score 9993. The frame is 0x30 against the original's 0x28, the `-1` is hoisted before the `switch`, and case 0 is ordered differently.
 - **`func_80117D80`** (532 B, `src/ovl/st00/text_80111718.c`): 45 lines, 528 vs 532 B, score 2225.

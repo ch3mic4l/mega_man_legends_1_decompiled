@@ -573,7 +573,7 @@ lane6 from `41a03dcfa` (no master merge). A naming pass on st1a, then st0e: read
 that already had a human comment (no function in scope lacked one), with comment wording updated to the new names where it
 named the old ones. Every change is a comment or a renamed local or parameter; the comment-stripped token streams of BASE and
 the tip differ only by these identifier swaps (checked per file), and `make check` is byte-identical. Skipped:
-`st1a/text_80107D68.c`, `st1a/text_8010C530.c`, `st0e/text_8010148C.c` (decomp lane) and `func_8010E2D4` (248 B frame family).
+`st1a/text_80107D68.c`, `st1a/text_8010C530.c`, `st0e/ruins_actors.c` (decomp lane) and `func_8010E2D4` (248 B frame family).
 
 ### st1a
 
@@ -622,27 +622,27 @@ the tip differ only by these identifier swaps (checked per file), and `make chec
 | `func_801010D8` (`text.c`) | kept (names updated) | `arg0` → `obj` (master's name kept on the master merge; this pass had `rec`); `arg1` → `blk` (master's name kept on the master merge; this pass had `pair`) |
 | `func_80101224` (`text.c`) | kept (names updated) | `arg0` → `rec`; `temp_v0` → `w1C` (master's name kept on the master merge; this pass had `f1C_val`); `temp_v1` → `w20` (master's name kept on the master merge; this pass had `f20_val`); `temp_a0` → `w24` (master's name kept on the master merge; this pass had `f24_val`); `temp_a1` → `w28` (master's name kept on the master merge; this pass had `f28_val`) |
 | `func_801012F0` (`text.c`) | kept | `sp18` → `tmp` |
-| `func_80109C8C` (`text_80109094.c`) | kept | `temp_s0` → `mtx` (master's name kept on the master merge; this pass had `m`) |
-| `func_80109D74` (`text_80109094.c`) | kept | `arg0` → `fx` |
-| `func_8010B1A0` (`text_80109094.c`) | kept | `arg0` → `unused` (master's name kept on the master merge; this pass had `fx`) |
-| `func_8010B1A8` (`text_80109094.c`) | kept | `arg0` → `rec` |
-| `func_8010B468` (`text_80109094.c`) | kept | `temp_v0` → `val` (master's name kept on the master merge; this pass had `f34_val`) |
-| `func_8010B49C` (`text_80109094.c`) | kept | `arg0` → `unused` (master's name kept on the master merge; this pass had `rec`) |
-| `func_8010B4C4` (`text_80109094.c`) | kept | `arg0` → `unused` (master's name kept on the master merge; this pass had `fx`) |
-| `func_8010B554` (`text_80109094.c`) | kept | `arg0` → `obj` |
-| `func_8010B6C8` (`text_80109094.c`) | kept | `arg0` → `unused` (master's name kept on the master merge; this pass had `rec`) |
-| `func_8010BC64` (`text_80109094.c`) | kept | `arg0` → `fx` |
-| `func_8010BE04` (`text_80109094.c`) | kept | `arg0` → `p` (master's name kept on the master merge; this pass had `obj`) |
-| `func_8010BF78` (`text_80109094.c`) | kept | `arg0` → `rec` |
-| `func_8010C1C0` (`text_80109094.c`) | kept | `sp10` → `rot` |
-| `func_8010C6B4` (`text_80109094.c`) | kept (names updated) | `var_s1` → `n` (master's name kept on the master merge; this pass had `set_count`); `var_s6` → `table` (master's name kept on the master merge; this pass had `table_val`); `var_a0` → `first` (master's name kept on the master merge; this pass had `gate_flag`); `var_s2` → `set1` (master's name kept on the master merge; this pass had `set_flag1`); `var_s3` → `set2` (master's name kept on the master merge; this pass had `set_flag2`); `temp_s4` → `flagno` (master's name kept on the master merge; this pass had `flag_nums`); `var_s5` → `set3` (master's name kept on the master merge; this pass had `set_flag3`); `var_a0_2` → `last` (master's name kept on the master merge; this pass had `last_flag`) |
-| `func_8010CC24` (`text_80109094.c`) | kept | `arg1` → `table` |
-| `func_8010D7EC` (`text_80109094.c`) | kept (names updated) | `arg0` → `rec`; `temp_v1` → `zw` (master's name kept on the master merge; this pass had `z_word`); `temp_v0` → `out` |
-| `func_8010D8E4` (`text_80109094.c`) | kept | `temp_v0` → `sum_2a` |
-| `func_8010E880` (`text_80109094.c`) | kept | `arg0` → `p` (master's name kept on the master merge; this pass had `bytes`) |
-| `func_8010EA14` (`text_80109094.c`) | kept | `temp_s1` → `st` (master's name kept on the master merge; this pass had `cur_state`) |
-| `func_8010EB78` (`text_80109094.c`) | kept | `temp_s1` → `st` (master's name kept on the master merge; this pass had `cur_state`) |
-| `func_8010ECB0` (`text_80109094.c`) | kept (names updated) | `arg0` → `obj`; `arg1` → `ent` (master's name kept on the master merge; this pass had `entry`) |
+| `func_80109C8C` (`switches_and_objects.c`) | kept | `temp_s0` → `mtx` (master's name kept on the master merge; this pass had `m`) |
+| `func_80109D74` (`switches_and_objects.c`) | kept | `arg0` → `fx` |
+| `func_8010B1A0` (`switches_and_objects.c`) | kept | `arg0` → `unused` (master's name kept on the master merge; this pass had `fx`) |
+| `func_8010B1A8` (`switches_and_objects.c`) | kept | `arg0` → `rec` |
+| `func_8010B468` (`switches_and_objects.c`) | kept | `temp_v0` → `val` (master's name kept on the master merge; this pass had `f34_val`) |
+| `func_8010B49C` (`switches_and_objects.c`) | kept | `arg0` → `unused` (master's name kept on the master merge; this pass had `rec`) |
+| `func_8010B4C4` (`switches_and_objects.c`) | kept | `arg0` → `unused` (master's name kept on the master merge; this pass had `fx`) |
+| `func_8010B554` (`switches_and_objects.c`) | kept | `arg0` → `obj` |
+| `func_8010B6C8` (`switches_and_objects.c`) | kept | `arg0` → `unused` (master's name kept on the master merge; this pass had `rec`) |
+| `func_8010BC64` (`switches_and_objects.c`) | kept | `arg0` → `fx` |
+| `func_8010BE04` (`switches_and_objects.c`) | kept | `arg0` → `p` (master's name kept on the master merge; this pass had `obj`) |
+| `func_8010BF78` (`switches_and_objects.c`) | kept | `arg0` → `rec` |
+| `func_8010C1C0` (`switches_and_objects.c`) | kept | `sp10` → `rot` |
+| `func_8010C6B4` (`switches_and_objects.c`) | kept (names updated) | `var_s1` → `n` (master's name kept on the master merge; this pass had `set_count`); `var_s6` → `table` (master's name kept on the master merge; this pass had `table_val`); `var_a0` → `first` (master's name kept on the master merge; this pass had `gate_flag`); `var_s2` → `set1` (master's name kept on the master merge; this pass had `set_flag1`); `var_s3` → `set2` (master's name kept on the master merge; this pass had `set_flag2`); `temp_s4` → `flagno` (master's name kept on the master merge; this pass had `flag_nums`); `var_s5` → `set3` (master's name kept on the master merge; this pass had `set_flag3`); `var_a0_2` → `last` (master's name kept on the master merge; this pass had `last_flag`) |
+| `func_8010CC24` (`switches_and_objects.c`) | kept | `arg1` → `table` |
+| `func_8010D7EC` (`switches_and_objects.c`) | kept (names updated) | `arg0` → `rec`; `temp_v1` → `zw` (master's name kept on the master merge; this pass had `z_word`); `temp_v0` → `out` |
+| `func_8010D8E4` (`switches_and_objects.c`) | kept | `temp_v0` → `sum_2a` |
+| `func_8010E880` (`switches_and_objects.c`) | kept | `arg0` → `p` (master's name kept on the master merge; this pass had `bytes`) |
+| `func_8010EA14` (`switches_and_objects.c`) | kept | `temp_s1` → `st` (master's name kept on the master merge; this pass had `cur_state`) |
+| `func_8010EB78` (`switches_and_objects.c`) | kept | `temp_s1` → `st` (master's name kept on the master merge; this pass had `cur_state`) |
+| `func_8010ECB0` (`switches_and_objects.c`) | kept (names updated) | `arg0` → `obj`; `arg1` → `ent` (master's name kept on the master merge; this pass had `entry`) |
 
 Master merge (m7-lane6merge1 r1): master named most of these st0e locals in its own naming pass at the same time. Where both
 sides named the same local, master's name was kept and the row above says so; this pass's names survive only for `tab`

@@ -157,8 +157,8 @@ From `tools/devicelint.py --classify` at the trial's last commit. The remaining 
 | `st0c/route_and_facing_actors.c` | 6 | decomp |
 | `st0d/text.c` | 2 | lane4 |
 | `st0d/near_actors_and_awards.c` | 4 | lane4 |
-| `st0e/text_8010148C.c` | 1 | lane4 |
-| `st0e/text_80109094.c` | 3 | swfix |
+| `st0e/ruins_actors.c` | 1 | lane4 |
+| `st0e/switches_and_objects.c` | 3 | swfix |
 | `st11/text_801041A4.c` | 6 | decomp |
 | `st11/text_80107EF8.c` | 2 | decomp |
 | `st12/text_801018E8.c` | 1 | swfix |

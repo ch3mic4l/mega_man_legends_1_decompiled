@@ -28,7 +28,7 @@ Census: `tools/functriage.py --measure -j 8` at BASE (331 FUNCTIONAL functions; 
 ## Excluded: `branch-changed` from stgfamsw4's 29 rows (17 functions, 11,796 B)
 
 Tested at BASE (`git diff master <b> -- <file>` non-empty and `git log --no-merges master..<b> -- <file>` non-empty across `decomp, farmhits, lane3, lane4, lane6, swfix`):
-- `st0e:St0e_step_hit_swing_decay` (300 B, `src/ovl/st0e/text_8010148C.c`: `swfix`)
+- `st0e:St0e_step_hit_swing_decay` (300 B, `src/ovl/st0e/ruins_actors.c`: `swfix`)
 - `st00:Stg_step_sprite_sequences` (312 B, `src/ovl/st00/text_8010A9C8.c`: `lane3`)
 - `st00:Stg_step_sprite_sequences_alt` (312 B, `src/ovl/st00/text_8010A9C8.c`: `lane3`)
 - `st00:Stg_step_sequences_ab` (360 B, `src/ovl/st00/text_8010A9C8.c`: `lane3`)

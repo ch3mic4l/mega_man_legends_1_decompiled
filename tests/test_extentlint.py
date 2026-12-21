@@ -339,7 +339,7 @@ def test_comma_expression_assignment_makes_a_table_alias():
 # Check 10 and its one ruled site (m7-mainname34 r1, orchestrator 2026-11-25 20:40): st0e's `void St0e_step_cardon_scene_actor();` (was `func_801021D4`) is allowed by the user
 # ruling of 2026-11-01 (fewer arguments from St0e_init_scene_actor; the callee never reads the other two). The allow entry names the path, the
 # function and the exact declaration, so no other empty-paren declaration passes.
-RULED_PATH = "src/ovl/st0e/text_8010148C.c"
+RULED_PATH = "src/ovl/st0e/ruins_actors.c"
 RULED_SRC = ("typedef struct { s32 f00; } StgRec;\nvoid St0e_step_cardon_scene_actor();\nvoid St0e_caller(StgRec *actor) {\n    St0e_step_cardon_scene_actor(actor);\n}\n"
              "void St0e_step_cardon_scene_actor(StgRec *rec, s32 unused1, s32 unused2) {\n    rec->f00 = 0;\n}\n")
 CHECK10 = "declared `St0e_step_cardon_scene_actor()` (no prototype) but defined with parameters"
@@ -382,12 +382,12 @@ def test_check10_range_honours_the_ruled_path_only(repo, inherited):
     d, git, sha = repo
     (d / "src" / "ovl" / "st0e").mkdir(parents=True)
     old = RULED_SRC if inherited else RULED_SRC.replace("void St0e_step_cardon_scene_actor();\n", "")
-    (d / "src" / "ovl" / "st0e" / "text_8010148C.c").write_text(old)
+    (d / "src" / "ovl" / "st0e" / "ruins_actors.c").write_text(old)
     (d / "src" / "ovl" / "st99" / "text.c").write_text(old)
     git("add", "-A")
     git("commit", "-qm", "b")
     a = sha()
-    for p in ("src/ovl/st0e/text_8010148C.c", "src/ovl/st99/text.c"):        # change St0e_step_cardon_scene_actor's body in both files
+    for p in ("src/ovl/st0e/ruins_actors.c", "src/ovl/st99/text.c"):        # change St0e_step_cardon_scene_actor's body in both files
         (d / p).write_text(RULED_SRC.replace("rec->f00 = 0;", "rec->f00 = 1;"))
     git("commit", "-qam", "c")
     rc, out, _ = run("--range", a, sha(), cwd=d)

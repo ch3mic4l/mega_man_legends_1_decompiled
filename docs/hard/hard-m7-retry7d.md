@@ -37,7 +37,7 @@ The five-quad assembly-derived fixture remains registered and unchanged; no shar
 
 ## Family and ownership handling
 
-Foreign ownership was recomputed during the original retry pass from `git diff --name-only master...BRANCH -- src` for decomp, lane3, lane6, farmhits and swfix. After the review fix, only st0b `effects_and_shots.c` differs from the base; st0e `text_80109094.c` is restored exactly.
+Foreign ownership was recomputed during the original retry pass from `git diff --name-only master...BRANCH -- src` for decomp, lane3, lane6, farmhits and swfix. After the review fix, only st0b `effects_and_shots.c` differs from the base; st0e `switches_and_objects.c` is restored exactly.
 
 The refused 192-byte packet view was tried in the two free copies, st0b `func_80114E5C` and st0e `func_8010D7EC`, then dropped from both. st0b stays FUNCTIONAL; st0e remains unchanged MATCHING. No other family copy was found for that pair.
 
@@ -49,7 +49,7 @@ Spark family copies are all busy and were left untouched:
 | `func_8010AC10` | st0a `func_80109294` / `woods_boss.c`; st0d `func_801093C8` / `near_actors_and_awards.c`; st17 `func_80102974` / `text_80101E74.c`, `func_801068EC` and `func_80106AA0` / `text_80105A0C.c` |
 | `func_8010ACE0` | st0a `func_80109364` / `woods_boss.c`; st0d `func_80109498` / `near_actors_and_awards.c`; st17 `func_80102A44` / `text_80101E74.c` |
 
-No byte-identical family copy was found for `func_80113324`. For unchanged functions no unproven form was ported: F3B8 has free st06/st10 and busy st17/st19 copies; 102A4/10540 have free st0a and busy st17/st19 copies; 11558 has free st00/st05/st06/st09/st0a/st13/st14/shl05 copies; 11E90 has free st0d `text.c`; 15068 has free st0e `func_8010D9F8` in `text_80109094.c` (distinct from the prohibited st13/st14 symbols); 15780/15BCC have busy st0d copies. Family discovery did not authorize changes to those unchanged functions.
+No byte-identical family copy was found for `func_80113324`. For unchanged functions no unproven form was ported: F3B8 has free st06/st10 and busy st17/st19 copies; 102A4/10540 have free st0a and busy st17/st19 copies; 11558 has free st00/st05/st06/st09/st0a/st13/st14/shl05 copies; 11E90 has free st0d `text.c`; 15068 has free st0e `func_8010D9F8` in `switches_and_objects.c` (distinct from the prohibited st13/st14 symbols); 15780/15BCC have busy st0d copies. Family discovery did not authorize changes to those unchanged functions.
 
 No farm permuter was launched: the new admissible forms matched directly; the old near miss was already searched (F3B8, job `y8ikh9nj`, 301,417 iterations, best reported score 40 with a refused cancelling update). Repeating that device search would not answer a new ruling. A possible named union in shared `StgRec` for 0x38/0x3C requires a separate struct-work decision; the unmatched frame gaps require actual single-sibling evidence, and the undefined-pad/self-store cases remain explicitly refused.
 

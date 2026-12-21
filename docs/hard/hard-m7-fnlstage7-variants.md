@@ -3497,13 +3497,13 @@ Parent: one-pair-cursor. Stg_watch_update 108/3091, 1220/1216 B.
                      }
 ~~~
 
-## st0e/text_80109094 / Stg_watch_update / typed-event-target
+## st0e/switches_and_objects / Stg_watch_update / typed-event-target
 
 Parent: BASE. Stg_watch_update 82/3090, 1216/1216 B.
 
 ~~~diff
---- src/ovl/st0e/text_80109094.c
-+++ src/ovl/st0e/text_80109094.c
+--- src/ovl/st0e/switches_and_objects.c
++++ src/ovl/st0e/switches_and_objects.c
 @@ -92,4 +92,6 @@
   *     0x58 / 0x5C (by the object's bytes +2 and +4), 0x60 and 0x6C (by +2) for the classes 0x20, 0x40, 0x60 and 0xE0.
   * At the end the four pad words are copied to their copies. */
@@ -3527,13 +3527,13 @@ Parent: BASE. Stg_watch_update 82/3090, 1216/1216 B.
                      code += 2;
 ~~~
 
-## st0e/text_80109094 / Stg_watch_update / one-pair-cursor
+## st0e/switches_and_objects / Stg_watch_update / one-pair-cursor
 
 Parent: BASE. Stg_watch_update 89/2435, 1220/1216 B.
 
 ~~~diff
---- src/ovl/st0e/text_80109094.c
-+++ src/ovl/st0e/text_80109094.c
+--- src/ovl/st0e/switches_and_objects.c
++++ src/ovl/st0e/switches_and_objects.c
 @@ -96,5 +96,5 @@
      u32 *watch_fields = (u32 *)((u8 *)rec + 0x14);
      u32 entry_addr = watch_fields[0]; /* the entry's address as stored (KSEG0 or KSEG1): watch_fields[1] gets the same form */
@@ -3646,13 +3646,13 @@ Parent: BASE. Stg_watch_update 89/2435, 1220/1216 B.
              entry_addr += 0xC;
 ~~~
 
-## st0e/text_80109094 / Stg_watch_update / typed-target-and-pair
+## st0e/switches_and_objects / Stg_watch_update / typed-target-and-pair
 
 Parent: one-pair-cursor. Stg_watch_update 89/2435, 1220/1216 B.
 
 ~~~diff
---- src/ovl/st0e/text_80109094.c
-+++ src/ovl/st0e/text_80109094.c
+--- src/ovl/st0e/switches_and_objects.c
++++ src/ovl/st0e/switches_and_objects.c
 @@ -92,4 +92,6 @@
   *     0x58 / 0x5C (by the object's bytes +2 and +4), 0x60 and 0x6C (by +2) for the classes 0x20, 0x40, 0x60 and 0xE0.
   * At the end the four pad words are copied to their copies. */
@@ -4000,13 +4000,13 @@ Parent: prefix-index-from-actor. Stg_fx_spawn_radial_burst 84/2241, 512/520 B.
                  fx->f34 = b->head.f8;
 ~~~
 
-## st0e/text_80109094 / Stg_fx_spawn_radial_burst / real-row-prefix
+## st0e/switches_and_objects / Stg_fx_spawn_radial_burst / real-row-prefix
 
 Parent: BASE. Stg_fx_spawn_radial_burst 94/2001, 508/520 B.
 
 ~~~diff
---- src/ovl/st0e/text_80109094.c
-+++ src/ovl/st0e/text_80109094.c
+--- src/ovl/st0e/switches_and_objects.c
++++ src/ovl/st0e/switches_and_objects.c
 @@ -2420,4 +2420,9 @@
      u16 f6;
      u32 f8;
@@ -4124,13 +4124,13 @@ Parent: BASE. Stg_fx_spawn_radial_burst 94/2001, 508/520 B.
                  fx->f23 = row->a.fD;
 ~~~
 
-## st0e/text_80109094 / Stg_fx_spawn_radial_burst / prefix-index-from-actor
+## st0e/switches_and_objects / Stg_fx_spawn_radial_burst / prefix-index-from-actor
 
 Parent: real-row-prefix. Stg_fx_spawn_radial_burst 82/3661, 504/520 B.
 
 ~~~diff
---- src/ovl/st0e/text_80109094.c
-+++ src/ovl/st0e/text_80109094.c
+--- src/ovl/st0e/switches_and_objects.c
++++ src/ovl/st0e/switches_and_objects.c
 @@ -2478,5 +2478,5 @@
              fx->f20 = origin[2];
              if (kind != 0) {
@@ -4147,13 +4147,13 @@ Parent: real-row-prefix. Stg_fx_spawn_radial_burst 82/3661, 504/520 B.
                  fx->f14 = a->head.f8;
 ~~~
 
-## st0e/text_80109094 / Stg_fx_spawn_radial_burst / prefix-index-from-actor-a
+## st0e/switches_and_objects / Stg_fx_spawn_radial_burst / prefix-index-from-actor-a
 
 Parent: prefix-index-from-actor. Stg_fx_spawn_radial_burst 84/2241, 512/520 B.
 
 ~~~diff
---- src/ovl/st0e/text_80109094.c
-+++ src/ovl/st0e/text_80109094.c
+--- src/ovl/st0e/switches_and_objects.c
++++ src/ovl/st0e/switches_and_objects.c
 @@ -2478,5 +2478,5 @@
              fx->f20 = origin[2];
              if (kind != 0) {
@@ -4863,13 +4863,13 @@ Parent: capture-packet-word. Stg_scroll_vram_strips 108/4893, 1172/1228 B.
  }
 ~~~
 
-## st0e/text_80109094 / Stg_fx_sparks_update / delay-yaw-scale
+## st0e/switches_and_objects / Stg_fx_sparks_update / delay-yaw-scale
 
 Parent: BASE. Stg_fx_sparks_update 100/5483, 904/864 B.
 
 ~~~diff
---- src/ovl/st0e/text_80109094.c
-+++ src/ovl/st0e/text_80109094.c
+--- src/ovl/st0e/switches_and_objects.c
++++ src/ovl/st0e/switches_and_objects.c
 @@ -2622,9 +2622,10 @@
          if (ents[i].f2 == 0) {
              s32 angle = (s16)((u32)ents[i].f1 << 8);
@@ -4884,13 +4884,13 @@ Parent: BASE. Stg_fx_sparks_update 100/5483, 904/864 B.
              p0.vz = owner->f38.z + ((rcos(yaw) * (s16)radial) >> 12);
 ~~~
 
-## st0e/text_80109094 / Stg_fx_sparks_update / pack-completed-endpoint
+## st0e/switches_and_objects / Stg_fx_sparks_update / pack-completed-endpoint
 
 Parent: BASE. Stg_fx_sparks_update 106/4990, 844/864 B.
 
 ~~~diff
---- src/ovl/st0e/text_80109094.c
-+++ src/ovl/st0e/text_80109094.c
+--- src/ovl/st0e/switches_and_objects.c
++++ src/ovl/st0e/switches_and_objects.c
 @@ -2625,4 +2625,5 @@
              s32 radial, height, brightness;
              SVECTOR p0, p1;
@@ -4921,13 +4921,13 @@ Parent: BASE. Stg_fx_sparks_update 106/4990, 844/864 B.
              }
 ~~~
 
-## st0e/text_80109094 / Stg_fx_sparks_update / delay-and-pack
+## st0e/switches_and_objects / Stg_fx_sparks_update / delay-and-pack
 
 Parent: pack-completed-endpoint. Stg_fx_sparks_update 103/4870, 844/864 B.
 
 ~~~diff
---- src/ovl/st0e/text_80109094.c
-+++ src/ovl/st0e/text_80109094.c
+--- src/ovl/st0e/switches_and_objects.c
++++ src/ovl/st0e/switches_and_objects.c
 @@ -2622,5 +2622,5 @@
          if (ents[i].f2 == 0) {
              s32 angle = (s16)((u32)ents[i].f1 << 8);
@@ -5856,13 +5856,13 @@ Parent: advance-after-dispatch. Stg_watch_update 108/3091, 1220/1216 B.
                      code += 2;
 ~~~
 
-## st0e/text_80109094 / Stg_watch_update / indexed-watch-target
+## st0e/switches_and_objects / Stg_watch_update / indexed-watch-target
 
 Parent: BASE. Stg_watch_update 82/3090, 1216/1216 B.
 
 ~~~diff
---- src/ovl/st0e/text_80109094.c
-+++ src/ovl/st0e/text_80109094.c
+--- src/ovl/st0e/switches_and_objects.c
++++ src/ovl/st0e/switches_and_objects.c
 @@ -96,4 +96,5 @@
      u32 *watch_fields = (u32 *)((u8 *)rec + 0x14);
      u32 entry_addr = watch_fields[0]; /* the entry's address as stored (KSEG0 or KSEG1): watch_fields[1] gets the same form */
@@ -5885,13 +5885,13 @@ Parent: BASE. Stg_watch_update 82/3090, 1216/1216 B.
                      code += 2;
 ~~~
 
-## st0e/text_80109094 / Stg_watch_update / advance-after-dispatch
+## st0e/switches_and_objects / Stg_watch_update / advance-after-dispatch
 
 Parent: BASE. Stg_watch_update 89/2435, 1220/1216 B.
 
 ~~~diff
---- src/ovl/st0e/text_80109094.c
-+++ src/ovl/st0e/text_80109094.c
+--- src/ovl/st0e/switches_and_objects.c
++++ src/ovl/st0e/switches_and_objects.c
 @@ -118,5 +118,4 @@
                                  ((u8 *)object)[8] = 2; /* PS1-layout: the state byte of the object */
                                  PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[object->kind])[object->sub])(object);
@@ -5931,13 +5931,13 @@ Parent: BASE. Stg_watch_update 89/2435, 1220/1216 B.
                          } while (code[0] != 0xFF);
 ~~~
 
-## st0e/text_80109094 / Stg_watch_update / indexed-target-and-advance
+## st0e/switches_and_objects / Stg_watch_update / indexed-target-and-advance
 
 Parent: advance-after-dispatch. Stg_watch_update 89/2435, 1220/1216 B.
 
 ~~~diff
---- src/ovl/st0e/text_80109094.c
-+++ src/ovl/st0e/text_80109094.c
+--- src/ovl/st0e/switches_and_objects.c
++++ src/ovl/st0e/switches_and_objects.c
 @@ -96,4 +96,5 @@
      u32 *watch_fields = (u32 *)((u8 *)rec + 0x14);
      u32 entry_addr = watch_fields[0]; /* the entry's address as stored (KSEG0 or KSEG1): watch_fields[1] gets the same form */

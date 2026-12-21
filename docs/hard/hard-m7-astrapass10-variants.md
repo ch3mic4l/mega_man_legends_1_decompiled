@@ -169,8 +169,8 @@ Both draws reuse dm for the consumed packet. The cursor advances by one typed DR
 The st0e patch gives 65 differing lines in the private link in each overlay. In st14 the original unused array may stay for the historical 65-line result. In st1a apply the same edits to Ent8, using b0 and b1 for f0 and f1, b3 for f3 and h6 for f6. Leave each local overlay table and the argument type unchanged.
 
 ```diff
---- a/src/ovl/st0e/text_80109094.c
-+++ b/src/ovl/st0e/text_80109094.c
+--- a/src/ovl/st0e/switches_and_objects.c
++++ b/src/ovl/st0e/switches_and_objects.c
 @@ -2622,25 +2622,30 @@
      for (i = 0; i < 4; i++) {
          if (ents[i].f2 == 0) {
@@ -218,8 +218,8 @@ The st0e patch gives 65 differing lines in the private link in each overlay. In 
 Copy the first four bytes of each vector into xy, assign z, and initialize the argument pad. No vector pad is read. This independent st0e farm seed scores 3428 at 65 differing lines in the private link.
 
 ```diff
---- a/src/ovl/st0e/text_80109094.c
-+++ b/src/ovl/st0e/text_80109094.c
+--- a/src/ovl/st0e/switches_and_objects.c
++++ b/src/ovl/st0e/switches_and_objects.c
 @@ -2622,25 +2622,32 @@
      for (i = 0; i < 4; i++) {
          if (ents[i].f2 == 0) {
@@ -269,8 +269,8 @@ Copy the first four bytes of each vector into xy, assign z, and initialize the a
 Build each xy word in its final argument as the coordinates become available. The low half holds x and the high half holds y. Each by-value argument has a defined pad. The private normal link measures 856 / 864 bytes and 53 differing lines.
 
 ```diff
---- a/src/ovl/st0e/text_80109094.c
-+++ b/src/ovl/st0e/text_80109094.c
+--- a/src/ovl/st0e/switches_and_objects.c
++++ b/src/ovl/st0e/switches_and_objects.c
 @@ -2622,25 +2622,27 @@
      for (i = 0; i < 4; i++) {
          if (ents[i].f2 == 0) {
