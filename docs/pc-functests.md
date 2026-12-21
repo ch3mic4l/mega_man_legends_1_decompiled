@@ -580,7 +580,7 @@ PASS line, no sanitizer report); a call that leaves `ps1ram` aborts under the sa
 ### Removed uncalled helper: `support:sup_ld8`
 
 The m7-ftcover3-r1 census included an unused static inline `sup_ld8` with no
-original function symbol. The earlier uses in `src/ovl/support/text.c` refer
+original function symbol. The earlier uses in `src/ovl/support/support_screen.c` refer
 to the macro, undefined before that inline definition. m7-carrysweep1 removed
 the unused inline definition; the macro and its callers remain unchanged.
 There is no FUNCTIONAL body or assembly entry to model here. P15 concerns

@@ -56,7 +56,7 @@ Sources: orchestrator-retained `~/.cache/mml-tmp/permsweep4-keep/summary.txt` an
 | F066 | `main/effect_scale_radial:Effect_scale_start` | 848 | 261203-140147-90a9cf | 2684 | remains FUNCTIONAL |
 | F033 | `main/world_draw:Scene_draw_step` | 852 | 261203-140353-68db95 | 10902 | remains FUNCTIONAL |
 | F067 | `main/collide_moji_hud:func_80048EA4` | 872 | 261203-140730-2fcbcd | 292 | remains FUNCTIONAL |
-| F248 | `support/text:Support_draw_weapon_gauge` | 892 | 261203-140740-c1952e | unavailable | remains FUNCTIONAL; unavailable score (lost or empty search) |
+| F248 | `support/support_screen:Support_draw_weapon_gauge` | 892 | 261203-140740-c1952e | unavailable | remains FUNCTIONAL; unavailable score (lost or empty search) |
 | F217 | `st19/text:St19_step_aim_release_child` | 912 | 261203-140749-2be802 | 3790 | remains FUNCTIONAL |
 | F086 | `main/collide_moji_hud:Moji_cmd_B8_answer_list_build` | 928 | 261203-141201-0d83f7 | 1093 | remains FUNCTIONAL |
 | F044 | `main/world_draw:Player_draw_prepare` | 932 | 261203-141439-2c770b | 6768 | remains FUNCTIONAL |
@@ -114,7 +114,7 @@ Sources: orchestrator-retained `~/.cache/mml-tmp/permsweep4-keep/summary.txt` an
 | F039 | `main/world_draw:Model_draw_entry_mode1` | 2072 | 261203-175911-ca9dfd | 20991 | remains FUNCTIONAL |
 | F081 | `main/collide_moji_hud:Stage_trigger_test` | 2256 | 261203-182905-3fee04 | 301 | remains FUNCTIONAL |
 | F040 | `main/world_draw:Model_draw_entry_mode2` | 2412 | 261203-183108-2293fc | 20053 | remains FUNCTIONAL |
-| F247 | `support/text:Support_draw_weapon_list` | 2920 | 261203-183119-68a4f7 | unavailable | remains FUNCTIONAL; unavailable score (lost or empty search) |
+| F247 | `support/support_screen:Support_draw_weapon_list` | 2920 | 261203-183119-68a4f7 | unavailable | remains FUNCTIONAL; unavailable score (lost or empty search) |
 | F024 | `main/cd_loader:Cd_state_read_chunks` | 3236 | 261203-183309-b20f26 | 1955 | remains FUNCTIONAL |
 | F075 | `main/collide_moji_hud:Map_part_collide` | 9532 | 261203-183452-545a7c | unavailable | remains FUNCTIONAL; unavailable score (lost or empty search) |
 

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Haiku swarm worker helper (local orchestration, not committed). ITEM is one unit file of an overlay (the overlay's text.c, or a
-# text_<VRAM>.c cut by tools/split_ovl_text.py): st0b/text_80101270, st05/text, shl_02/text, support/text ... Usage:
+# text_<VRAM>.c cut by tools/split_ovl_text.py): st0b/text_80101270, st05/text, shl_02/text, support/support_screen ... Usage:
 #   swarm.sh start ITEM            sync ITEM's file in this worker tree from the swarm tip (never waits; claims are taken by `next`)
 #   swarm.sh check ITEM FUNC       diff FUNC against the expected object (scratch compile, the build is not touched)
 #   swarm.sh finish ITEM FUNC...   verify the listed functions and queue the patch for integration

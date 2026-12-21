@@ -1,6 +1,6 @@
 # m7-supgauge1 r1: Support_draw_weapon_gauge (F248), typed panel and packet records
 
-Unit `src/ovl/support/text.c` (gcc 2.7.2-psx, `-O2 -G0`), 892 B. Claude Opus 5.5, branch `decomp`, 2026-12-04, 09:37 to 11:20 PST.
+Unit `src/ovl/support/support_screen.c` (gcc 2.7.2-psx, `-O2 -G0`), 892 B. Claude Opus 5.5, branch `decomp`, 2026-12-04, 09:37 to 11:20 PST.
 
 **Result: FUNCTIONAL, 196 → 40 lines** (`tools/diff.py --nonmatching`; best before 137, 844 B). The same body is byte-identical once the unit declares
 `D_80098934` as a scalar (MJS `261204-110120-a05e3e`: `make check` green, `tools/diff.py` MATCH for this function and `Support_draw_frame`, in that job's clone only).

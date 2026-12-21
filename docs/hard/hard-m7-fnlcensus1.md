@@ -458,7 +458,7 @@ The alias audit added F124/F168/F221 via their historical func_ addresses (stage
 | F244 | `shl_05/text:Shl05_initialize_shot` | 616 | R; N | 0 | [hard-m7-fnlstage11.md:12](hard-m7-fnlstage11.md#L12) |
 | F245 | `shl_09/text:Shl09_update_attachment_matrix` | 732 | R; N | 0 | [hard-m7-fnlstage11.md:13](hard-m7-fnlstage11.md#L13) |
 | F246 | `shl_0d/text:Shl_append_beam_segments` | 776 | S; N | 4 | [hard-m7-fnlstage11.md:20](hard-m7-fnlstage11.md#L20) |
-| F247 | `support/text:Support_draw_weapon_list` | 2920 | S | 574 | [hard-m7-fnlstage11.md:69](hard-m7-fnlstage11.md#L69) |
-| F248 | `support/text:Support_draw_weapon_gauge` | 892 | S | 187 | [hard-m7-fnlstage11.md:68](hard-m7-fnlstage11.md#L68) |
+| F247 | `support/support_screen:Support_draw_weapon_list` | 2920 | S | 574 | [hard-m7-fnlstage11.md:69](hard-m7-fnlstage11.md#L69) |
+| F248 | `support/support_screen:Support_draw_weapon_gauge` | 892 | S | 187 | [hard-m7-fnlstage11.md:68](hard-m7-fnlstage11.md#L68) |
 
 Coverage: 248 distinct unit:function rows; 200,060 B; 69 R rows; 179 S rows; 61 N rows (overlap allowed). No comparisons were rerun.

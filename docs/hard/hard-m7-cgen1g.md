@@ -27,7 +27,7 @@ or on `farmhits decomp lane3 lane4 lane6`, and no family member of any of them i
 | st19/text_80107898 | `func_8010A924` | 94 (3249), 676 / 668 | as `func_801114E4` (identical asm) | as above |
 | st0a/text_8010F1F0 | `func_80110D60` | 110 (2340) | none beyond reading the asm against the ring form | the same reload-spill frame gap in the 764 B sibling family (st0b `func_80110540`, st17 `func_80111780`, st19 `func_8010ABC0`, all FUNCTIONAL) |
 | st09/text_801178B4 | `func_801196C0` | 180 (8777), 880 / 924 | the dead 8-byte copy of the tile position to sp+0x10 (`StgPos tile_pos = *PS1_P(StgPos, STAGE_IDX + off)`, block-local or function-local): 174 lines (7384) but 928 B and the copy is unused, an unread local only there to make a frame slot (not committed) | far from the asm (44 B short, many spill slots at sp+0x18..0x50); not a permuter candidate |
-| support/text | `func_801DA7DC` | 196 (11631), 856 / 892 | none: written in the PS1_ORDER / `sup_*` helper style shared by the four support FUNCTIONALs; a match needs a full rewrite (swfix15's best natural C was 129 lines) | out of this task's time box |
+| support/support_screen | `func_801DA7DC` | 196 (11631), 856 / 892 | none: written in the PS1_ORDER / `sup_*` helper style shared by the four support FUNCTIONALs; a match needs a full rewrite (swfix15's best natural C was 129 lines) | out of this task's time box |
 
 ## Skipped
 

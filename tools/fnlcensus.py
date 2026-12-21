@@ -40,7 +40,7 @@ only (its absent form count stays unparsed).
 `--holds` (reads Servbot and lane refs; read-only: `servbot ls --json`, or `--tasks FILE`, a saved copy of it, and git
 objects) marks open rows held:
 - `task:ID` a queued, ready, running or parked code task whose brief's `## Rows` section has the item
-  ``N. F248 `src/ovl/support/text.c` `Name` `` (or `Stretch: F031 ...`).
+  ``N. F248 `src/ovl/support/support_screen.c` `Name` `` (or `Stretch: F031 ...`).
 - `claim:LANE` a LIVE row (state `live...`, or open by claimslint's test) of `docs/claims.md` at a lane ref whose scope has
   `file.c` (Name, Name[ only| body only]) or `file.c` `Name`.
 - `promoted:LANE` FUNCTIONAL at REV and at the merge base of REV and the lane ref, but not at the lane ref (promoted there, not
@@ -519,7 +519,7 @@ ROW_ITEM = re.compile(r"^\s*(?:(?:\d+[.)]|[-*+])\s+)?(?:\*{0,2}Stretch:?\*{0,2}:
 
 
 def row_fields(rows, matcher):
-    """The keys a `## Rows` section assigns in its fixed item form, ``N. F248 `src/ovl/support/text.c` `Name` ...`` (or
+    """The keys a `## Rows` section assigns in its fixed item form, ``N. F248 `src/ovl/support/support_screen.c` `Name` ...`` (or
     `Stretch: F031 ...`), F-id, file and function agreeing with the census."""
     out = set()
     for line in rows.splitlines():

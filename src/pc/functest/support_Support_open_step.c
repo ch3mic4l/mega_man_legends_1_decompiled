@@ -1,4 +1,4 @@
-/* Equivalence test of `Support_open_step` of the SUPPORT overlay (src/ovl/support/text.c, MATCHING since m7-swfix15; the C symbol of the PC build is support__Support_open_step): one step of the
+/* Equivalence test of `Support_open_step` of the SUPPORT overlay (src/ovl/support/support_screen.c, MATCHING since m7-swfix15; the C symbol of the PC build is support__Support_open_step): one step of the
  * SUPPORT screen's state block. The expectation comes from the original asm, read instruction by instruction (Support_open_step.s of the matching build's split, and
  * Support_set_player_start.s for the callee that runs for real, since it lives in the same object and cannot be doubled):
  *

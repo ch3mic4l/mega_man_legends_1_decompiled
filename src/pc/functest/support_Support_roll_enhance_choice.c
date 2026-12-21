@@ -1,4 +1,4 @@
-/* Equivalence test of `Support_roll_enhance_choice` of the SUPPORT overlay (src/ovl/support/text.c, MATCHING since m7-swfix15; the C symbol of the PC build is support__Support_roll_enhance_choice, its test entry `__real_support__Support_roll_enhance_choice`
+/* Equivalence test of `Support_roll_enhance_choice` of the SUPPORT overlay (src/ovl/support/support_screen.c, MATCHING since m7-swfix15; the C symbol of the PC build is support__Support_roll_enhance_choice, its test entry `__real_support__Support_roll_enhance_choice`
  * because Support_roll_enhance_weapon's test replaces it by a double): the choice step of "Enhance Weapon". The expectation comes from the original asm, read instruction by instruction (Support_roll_enhance_choice.s of the
  * matching build's split and the jump table jtbl_801D8070):
  *

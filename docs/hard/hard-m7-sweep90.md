@@ -12,7 +12,7 @@ The sweep89 farm permuter hit for st0c `func_80100A40` became a device-free conv
 | Function | Unit | Best plain form | What differs |
 |---|---|---|---|
 | func_8010453C | st07/text | best farm score 850, only with devices (352 B vs 356 B plain, score 2036) | the target re-materialises the 0x1000 constant for the second matrix block; every closer form parks it in a saved register |
-| func_801DB800 | support/text | best farm score 10, only with an empty `do { } while (0)` | plain: 8 differing lines (score 315), the original loads `D_800C1B61` once into a0, mine hoists it into a1 |
+| func_801DB800 | support/support_screen | best farm score 10, only with an empty `do { } while (0)` | plain: 8 differing lines (score 315), the original loads `D_800C1B61` once into a0, mine hoists it into a1 |
 | func_80100BD0 | st17/text | best farm score 170, only with early-address and pad forms | plain: 22 differing lines (score 1510), register allocation of the stride-8 loop |
 | func_8010D928 | st13/text_80104F90 | not attempted | the symbol split cuts the function in two: needs a splat fix first |
 | func_80113324 | st0b/text_8010A110 | 36 differing lines plain | statement order and the early address of the sub-record; farm permuter job `otrm99xa` submitted (queue) |

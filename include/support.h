@@ -4,7 +4,7 @@
 #include "common.h"
 #include "ps1ptr.h"
 
-/* The two entries of the SUPPORT overlay (src/ovl/support/text.c) that main's state 5 (Support_screen_state, src/main/game_states.c) calls: one declaration of each type, included by
+/* The two entries of the SUPPORT overlay (src/ovl/support/support_screen.c) that main's state 5 (Support_screen_state, src/main/game_states.c) calls: one declaration of each type, included by
  * the overlay's definitions, by main's callers and by the PC hooks (src/pc/runtime/hooks.c, which call the overlay through the addresses SUPPORT_INIT_FN / SUPPORT_FRAME_FN in memmap.h).
  * The per-frame step returns the destination the screen chose (positive: a destination, negative: back, 0: stay); the type is s32 so that main's call needs no sign extension
  * (the overlay's value is the sign-extended halfword Support_screen_result). */
@@ -14,7 +14,7 @@ typedef s32 Support_frame_fn(void);
 Support_init_fn Support_init;
 Support_frame_fn Support_step_screen;
 
-/* The call type of the command tables Support_model_a_handlers / Support_model_b_handlers (src/ovl/support/text.c, called through PS1_FN; tools/tablecheck.py): every handler takes the record's address and returns nothing. The
+/* The call type of the command tables Support_model_a_handlers / Support_model_b_handlers (src/ovl/support/support_screen.c, called through PS1_FN; tools/tablecheck.py): every handler takes the record's address and returns nothing. The
  * registered handlers of the tests (src/pc/functest/support_Support_draw_frame.c) are checked against this type. */
 typedef void SupCmdFn(void *cmd);
 

@@ -14,7 +14,7 @@ typedef struct {
     s8 f4FE;        /* 0x4FE, signed: indexes Projectile_homing_speed_table */
     s8 f4FF;        /* 0x4FF */
     u8 pad500[0x1E];
-    s8 f51E;        /* 0x51E, signed: byte 2 of weapon slot 5, the level the support screen's enhancement raises (src/ovl/support/text.c, step 8); indexes shl_05's eight-row D_80089C6C (velocity scale) */
+    s8 f51E;        /* 0x51E, signed: byte 2 of weapon slot 5, the level the support screen's enhancement raises (src/ovl/support/support_screen.c, step 8); indexes shl_05's eight-row D_80089C6C (velocity scale) */
     u8 pad51F[0x1D];
     s8 attachment_level;        /* 0x53C (record offset), signed: shl_09's attachment level (indexes Shl09_attachment_offsets / _scales / _radii) */
     u8 pad53D[0xB7];

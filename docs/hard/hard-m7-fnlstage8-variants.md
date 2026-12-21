@@ -9963,7 +9963,7 @@ Patch from working source.
              row--;
 ```
 
-## support/text / Support_draw_weapon_gauge
+## support/support_screen / Support_draw_weapon_gauge
 
 ### cursor
 
@@ -9972,8 +9972,8 @@ Shorten the packet pointer lifetime and use the scratchpad pool cursor directly.
 Patch from working source.
 
 ```diff
---- src/ovl/support/text.c
-+++ src/ovl/support/text.c
+--- src/ovl/support/support_screen.c
++++ src/ovl/support/support_screen.c
 @@ -1422,2 +1422,3 @@
  void Support_draw_weapon_gauge(s32 length, s32 row_offset, s32 highlighted) {
 +    u32 *pool_cursor = SUP_POOL;
@@ -10017,8 +10017,8 @@ Shorten the packet pointer lifetime and use the scratchpad pool cursor directly.
 Patch from working source.
 
 ```diff
---- src/ovl/support/text.c
-+++ src/ovl/support/text.c
+--- src/ovl/support/support_screen.c
++++ src/ovl/support/support_screen.c
 @@ -1422,3 +1422,3 @@
  void Support_draw_weapon_gauge(s32 length, s32 row_offset, s32 highlighted) {
 -    POLY_FT4 *primitive;
@@ -10062,8 +10062,8 @@ Shorten the packet pointer lifetime and use the scratchpad pool cursor directly.
 Patch from working source.
 
 ```diff
---- src/ovl/support/text.c
-+++ src/ovl/support/text.c
+--- src/ovl/support/support_screen.c
++++ src/ovl/support/support_screen.c
 @@ -1428,3 +1428,8 @@
          if (sup_ld16s(&SUPSCR->f0A) == 0 && highlighted == 0) {
 -            primitive = sup_prim_new();
@@ -10096,7 +10096,7 @@ Patch from working source.
      sup_st32((u32 *)((u8 *)primitive + 4) /* PS1-layout: r0, g0, b0, code from the primitive */, 0x2C808080);
 ```
 
-## support/text / Support_draw_weapon_list
+## support/support_screen / Support_draw_weapon_list
 
 ### cursor
 
@@ -10105,8 +10105,8 @@ Shorten the packet pointer lifetime and use the scratchpad pool cursor directly.
 Patch from working source.
 
 ```diff
---- src/ovl/support/text.c
-+++ src/ovl/support/text.c
+--- src/ovl/support/support_screen.c
++++ src/ovl/support/support_screen.c
 @@ -1054,2 +1054,3 @@
  void Support_draw_weapon_list(void) {
 +    u32 *pool_cursor = SUP_POOL;
@@ -10180,8 +10180,8 @@ Shorten the packet pointer lifetime and use the scratchpad pool cursor directly.
 Patch from working source.
 
 ```diff
---- src/ovl/support/text.c
-+++ src/ovl/support/text.c
+--- src/ovl/support/support_screen.c
++++ src/ovl/support/support_screen.c
 @@ -1057,3 +1057,3 @@
      SupWorkRec *record;
 -    POLY_FT4 *primitive;
@@ -10254,8 +10254,8 @@ Shorten the packet pointer lifetime and use the scratchpad pool cursor directly.
 Patch from working source.
 
 ```diff
---- src/ovl/support/text.c
-+++ src/ovl/support/text.c
+--- src/ovl/support/support_screen.c
++++ src/ovl/support/support_screen.c
 @@ -1075,3 +1075,8 @@
 
 -        primitive = sup_prim_new();

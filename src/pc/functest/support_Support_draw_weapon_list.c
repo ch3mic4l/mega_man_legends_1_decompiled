@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `Support_draw_weapon_list` of the SUPPORT overlay (src/ovl/support/text.c; the C symbol of the PC build is support__Support_draw_weapon_list): the per-frame draw and update of the
+/* Equivalence test of the FUNCTIONAL `Support_draw_weapon_list` of the SUPPORT overlay (src/ovl/support/support_screen.c; the C symbol of the PC build is support__Support_draw_weapon_list): the per-frame draw and update of the
  * weapon list of Roll's "Change Weapon" and "Enhance Weapon" steps. The expectation comes from the original asm, read instruction by instruction (Support_draw_weapon_list.s of the matching build's split):
  *
  *   - Set-up: S = Support_menu_selection (the chosen entry) is read once and kept (it is read again, fresh, for the arguments of the flag query and of the second primitive).

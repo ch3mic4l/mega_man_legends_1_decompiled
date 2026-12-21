@@ -244,7 +244,7 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F032 | main/world_draw:Backdrop_draw_layers | 1320 | hard-m7-fnlmain11-variants.md ### modular-camera-travel (165 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F117 | main/nearobj_collide:Nearobj_pick_screen_centre | 1444 | hard-m7-fnlmain7-variants.md ### late (160 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F037 | main/world_draw:Model_draw_entry_mode0 | 1988 | hard-m7-fnlmain9-variants.md ### base-register-gte-loads (177 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
-| F248 | support/text:Support_draw_weapon_gauge | 892 | hard-m7-fnlstage11-variants.md ### precalculate-vertical-edges (187 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
+| F248 | support/support_screen:Support_draw_weapon_gauge | 892 | hard-m7-fnlstage11-variants.md ### precalculate-vertical-edges (187 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F042 | main/world_draw:Model_draw_entry_mode3 | 1988 | hard-m7-fnlmain9-variants.md ### base-register-gte-loads (195 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F002 | main/game:Debug_draw_crash_screen | 1228 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F081 | main/collide_moji_hud:Stage_trigger_test | 2256 | hard-m7-fnlmain6-variants.md ### trigger-gate-byte (190 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
@@ -259,5 +259,5 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F029 | main/world_draw:Tile_draw | 1740 | hard-m7-fnlmain6-variants.md ### tile_draw-rotation-loops (424 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F030 | main/world_draw:Tile_draw_subdivided | 1848 | hard-m7-fnlmain9-variants.md ### explicit-depth-spill-body (431 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F055 | main/actor_anim:Actor_anim_decode_frames | 1996 | hard-m7-fnlmain10-variants.md ### decode-before-store-1 (460 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
-| F247 | support/text:Support_draw_weapon_list | 2920 | hard-m7-fnlstage8-variants.md ### tag (548 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
+| F247 | support/support_screen:Support_draw_weapon_list | 2920 | hard-m7-fnlstage8-variants.md ### tag (548 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F075 | main/collide_moji_hud:Map_part_collide | 9532 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |

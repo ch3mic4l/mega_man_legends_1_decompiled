@@ -11641,7 +11641,7 @@ Normal 25/1025, 1300/1304 B.
          }
 ```
 
-## Support_draw_weapon_gauge (support/text)
+## Support_draw_weapon_gauge (support/support_screen)
 
 ### precalculate-vertical-edges
 
@@ -11650,8 +11650,8 @@ Compute top and bottom row offsets once and use the same two coordinates in all 
 Normal 187/10754, 844/892 B.
 
 ```diff
---- src/ovl/support/text.c
-+++ src/ovl/support/text.c
+--- src/ovl/support/support_screen.c
++++ src/ovl/support/support_screen.c
 @@ -1424,6 +1424,9 @@
      s32 width, scale;
      u32 x, y, y2, tag_word, right, display_buffer;
@@ -11725,8 +11725,8 @@ Compute the bounded eight-bit texture coordinates once; both foreground packets 
 Normal 199/11936, 868/892 B.
 
 ```diff
---- src/ovl/support/text.c
-+++ src/ovl/support/text.c
+--- src/ovl/support/support_screen.c
++++ src/ovl/support/support_screen.c
 @@ -1424,6 +1424,9 @@
      s32 width, scale;
      u32 x, y, y2, tag_word, right, display_buffer;
@@ -11776,8 +11776,8 @@ Limit X, Y and tag lifetimes to a single packet; keep only width and the right e
 Normal 191/11725, 852/892 B.
 
 ```diff
---- src/ovl/support/text.c
-+++ src/ovl/support/text.c
+--- src/ovl/support/support_screen.c
++++ src/ovl/support/support_screen.c
 @@ -1422,11 +1422,13 @@
  void Support_draw_weapon_gauge(s32 length, s32 row_offset, s32 highlighted) {
      POLY_FT4 *primitive;
@@ -11834,7 +11834,7 @@ Normal 191/11725, 852/892 B.
 +    }
  }
  #else
- INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", Support_draw_weapon_gauge);
+ INCLUDE_ASM("asm/us/ovl/support/nonmatchings/support_screen", Support_draw_weapon_gauge);
 ```
 
 ## Forms rejected by cc1

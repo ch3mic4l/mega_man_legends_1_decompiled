@@ -1,4 +1,4 @@
-/* Equivalence test of `Support_roll_talk_step` of the SUPPORT overlay (src/ovl/support/text.c, MATCHING since m7-swfix15; the C symbol of the PC build is support__Support_roll_talk_step): the screen's third step, a
+/* Equivalence test of `Support_roll_talk_step` of the SUPPORT overlay (src/ovl/support/support_screen.c, MATCHING since m7-swfix15; the C symbol of the PC build is support__Support_roll_talk_step): the screen's third step, a
  * state machine on the step byte S = Support_step (unsigned). The expectation comes from the original asm, read instruction by instruction (Support_roll_talk_step.s of the matching build's split,
  * the jump table jtbl_801D8000 and the code after it):
  *

@@ -1355,7 +1355,7 @@ void Support_draw_weapon_list(void) {
 }
 
 #else
-INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", Support_draw_weapon_list);
+INCLUDE_ASM("asm/us/ovl/support/nonmatchings/support_screen", Support_draw_weapon_list);
 #endif
 
 /* The panel's position, the two halfwords at +0x64 of the state block (SupScreen's x and y). */

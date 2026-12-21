@@ -55,7 +55,7 @@ Every submitted job used scheduler placement (`--where any`), two cores, 25 minu
 | `Load_screen_spin_step` (`main/cd_loader`) | 796 | diff: Load_screen_spin_step (main/cd_loader) (nonmatching): 156 differing lines, size 812 vs 796 bytes (score 6773) | Same-body prior farm: docs/hard/hard-m7-mainretry7.md:102 at 12a1629aea (`Load_screen_spin_step`) | Authorized exclusion: brief step 2 same-body run since 2026-11-19 |
 | `Effect_scale_start` (`main/effect_scale_radial`) | 848 | diff: Effect_scale_start (main/effect_scale_radial) (nonmatching): 71 differing lines, size 868 vs 848 bytes (score 3948) | Same-body prior farm: docs/hard/hard-m7-mainretry7.md:104 at 12a1629aea (`Effect_scale_start`) | Authorized exclusion: brief step 2 same-body run since 2026-11-19 |
 | `Camera_build_orbit_matrix` (`main/camera`) | 880 | diff: Camera_build_orbit_matrix (main/camera) (nonmatching): 40 differing lines (score 1050) | seed 1: score 1230, job 01ahrwj4; seed 2: score 1230, job 01ahng6o | Attempt: no zero-score candidate; FUNCTIONAL retained |
-| `Support_draw_weapon_gauge` (`support/text`) | 892 | diff: Support_draw_weapon_gauge (support/text) (nonmatching): 196 differing lines, size 856 vs 892 bytes (score 11631) | seed 1: score 5845, job 01bhc2z4; seed 2: score 6205, job 01atgvt1 | Attempt: no zero-score candidate; FUNCTIONAL retained |
+| `Support_draw_weapon_gauge` (`support/support_screen`) | 892 | diff: Support_draw_weapon_gauge (support/support_screen) (nonmatching): 196 differing lines, size 856 vs 892 bytes (score 11631) | seed 1: score 5845, job 01bhc2z4; seed 2: score 6205, job 01atgvt1 | Attempt: no zero-score candidate; FUNCTIONAL retained |
 | `Sound_mixer_step` (`main/cd_loader`) | 1024 | Not measured: size exclusion | Not launched | Authorized exclusion: brief step 2 (>1,000 B) |
 | `Stage_pickup_spray` (`main/stage_fx`) | 1028 | Not measured: size exclusion | Not launched | Authorized exclusion: brief step 2 (>1,000 B) |
 | `Fx_grid_draw` (`main/memcard_save`) | 1040 | Not measured: size exclusion | Not launched | Authorized exclusion: brief step 2 (>1,000 B) |
@@ -68,7 +68,7 @@ Every submitted job used scheduler placement (`--where any`), two cores, 25 minu
 | `Load_screen_close_ring` (`main/cd_loader`) | 1624 | Not measured: size exclusion | Not launched | Authorized exclusion: brief step 2 (>1,000 B) |
 | `Actor_anim_decode_frames` (`main/actor_anim`) | 1996 | Not measured: size exclusion | Not launched | Authorized exclusion: brief step 2 (>1,000 B) |
 | `Nearobj_pair_collide` (`main/nearobj_collide`) | 2060 | Not measured: size exclusion | Not launched | Authorized exclusion: brief step 2 (>1,000 B) |
-| `Support_draw_weapon_list` (`support/text`) | 2920 | Not measured: size exclusion | Not launched | Authorized exclusion: brief step 2 (>1,000 B) |
+| `Support_draw_weapon_list` (`support/support_screen`) | 2920 | Not measured: size exclusion | Not launched | Authorized exclusion: brief step 2 (>1,000 B) |
 | `Cd_state_read_chunks` (`main/cd_loader`) | 3236 | Not measured: size exclusion | Not launched | Authorized exclusion: brief step 2 (>1,000 B) |
 
 ## Seed results (retained summary before scratch deletion)

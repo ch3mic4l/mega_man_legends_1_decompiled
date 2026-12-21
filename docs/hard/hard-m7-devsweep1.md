@@ -79,7 +79,7 @@ Census after the four fixes (before the sweep's own changes): 639 findings (646 
 | `Moji_work_reset` | main/collide_moji_hud | D8 (file) | a | MojiSlot idx / w48 instead of the SlotHalf and SlotWord extern views; matches |
 | `func_80105898` | st14/text_801011D4 | D8 (file) | a | one `Stg5A64Row` for D_80115A64 (val, h2, h4) instead of the Stg5A64Col views; matches |
 | `func_8010C994, func_8010E514` | st17/text_8010C36C | D8 (file) | a | D_8011BE40[i].y/.z/.w of StgOfs instead of the D_8011BE42/44/46 views; matches |
-| `func_801DB43C` | support/text | D8 (file) | a | SupFlagRec.other of D_801DBE90 instead of D_801DBE94; matches |
+| `func_801DB43C` | support/support_screen | D8 (file) | a | SupFlagRec.other of D_801DBE90 instead of D_801DBE94; matches |
 
 ## Findings of the permuter runs
 - Every score-0 hit for a parked constant (`Logo_movie_upload`, `func_800131FC`, `Cd_enqueue_7`, `func_80036C50`, `func_80039B80`, `Camera_move_start_scene_hold`, `Contact_carry_position`, `func_8010CB1C`, `func_80105118`) is the same device with a new name (`int new_var; new_var = <constant>;`): the permuter cannot find a form without it. The one exception is `func_8011277C`: its hit is a statement-order swap (the two stores in ascending offset order), no local.

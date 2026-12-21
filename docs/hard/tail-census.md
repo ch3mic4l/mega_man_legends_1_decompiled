@@ -253,7 +253,7 @@ First account for real address-taken locals, saved registers, outgoing arguments
 | ID | Unit | Function | B | Lines | Class | Decisive observation and previous evidence |
 |---|---|---|---:|---:|---|---|
 | F227 | `st1a/text_8011C870` | `Stg_step_scaled_motion` | 704 | 47 | FRAME | Equal size, 0x30 vs 0x40 frame. [Even with the frame closed](hard-m7-hardhand5.md#L43) the draw pointer, X/Z reads and two pos.y stores differ. **MATCHING since m7-halfpair227** ([log](hard-m7-halfpair227.md)): halfword-pair reads of the fixed position, pos.y stored twice, per-arm s16 clamp bound (the frame). |
-| F247 | `support/text` | `Support_draw_weapon_list` | 2920 | 580 | FRAME | −52 B. [0x98 vs 0x40 frame, 415 plain vs 229 refused](hard-m7-opusswarm2.md#L242). Current comparison has 131 s0/t5 substitutions. [M34] still applies. |
+| F247 | `support/support_screen` | `Support_draw_weapon_list` | 2920 | 580 | FRAME | −52 B. [0x98 vs 0x40 frame, 415 plain vs 229 refused](hard-m7-opusswarm2.md#L242). Current comparison has 131 s0/t5 substitutions. [M34] still applies. |
 | F075 | `main/collide_moji_hud` | `Map_part_collide` | 9532 | 1707 | FRAME | −468 B. [Type mask, saves, diagonal copies and cross-jump](hard-m7-partcoll1.md#L72). [654 depends on dead work](hard-m7-partcoll1.md#L57) and still misses size. |
 
 ## Read before the array (BOUNDS)

@@ -237,7 +237,7 @@ units:
     src/ovl/st1e/text.c.o: {abs-sym.bss: 2}
     src/ovl/st1e/text_80102AFC.c.o: {abs-sym.bss: 2}
   support:
-    src/ovl/support/text.c.o: {abs-sym.bss: 36, abs-sym.data: 2}
+    src/ovl/support/support_screen.c.o: {abs-sym.bss: 36, abs-sym.data: 2}
 
 # Hand-maintained: sites that look like an address but are a plain number (a multiplier, a mask). A listed site stays in
 # `--json` (with an `excluded` note) so a fixup knows to leave it alone, and is not counted above. An entry is bound to

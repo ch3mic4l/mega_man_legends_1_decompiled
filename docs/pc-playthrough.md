@@ -1444,7 +1444,7 @@ displayed zenny like the money word `Game_zenny` (P-S53). The mechanisms, all ga
   0x558..0x57F) sets that item's flag + 0x80; owning the Refractor 0x528 sets 0x582..0x587 (parts 0x502..0x507); owning 0x53A
   clears 0x5BA and sets 0x5BB, 0x53B moves it on to 0x5BC, 0x53C clears 0x5BC; story flag 0x51 (set at City Hall by st06
   `func_801153B0`) sets 0x5BA, 0x588 and 0x589. New Game offers 0x58A..0x58F, 0x5A3, 0x5A4 and 0x5C0.
-- **Roll's development.** `Support_develop_items` (`src/ovl/support/text.c`) walks the support overlay's table `Support_develop_recipes`: records of up to
+- **Roll's development.** `Support_develop_items` (`src/ovl/support/support_screen.c`) walks the support overlay's table `Support_develop_recipes`: records of up to
   three ingredient items; when all are owned the record's flag 0x2F4 + record is set, and `SUPPORT.BIN`'s `STFF_FD.MSG` turns the flag
   into the developed item, clearing the ingredients.
 - **Chests.** The stage chest handlers (st05 `func_80128D44` / `func_80128DE8`, st04 `func_801092F8`, st08 `func_8010E340` /
@@ -1547,7 +1547,7 @@ report.
 ### Special-weapon development and enhancement: sources and Zenny (m7-pcplay50)
 
 **Development** (Roll's Item Development; the table "Which special weapon at chapter 1" above): `Support_develop_items`
-(`src/ovl/support/text.c`) walks `Support_develop_recipes`; records 0..10 make the weapon flags (record r sets 0x2F4 + r, `STFF_FD.MSG` entry
+(`src/ovl/support/support_screen.c`) walks `Support_develop_recipes`; records 0..10 make the weapon flags (record r sets 0x2F4 + r, `STFF_FD.MSG` entry
 0x28 + r clears it and the parts and sets 0x4C0 + slot). Development costs no Zenny: the scan has no money test and the entries
 have no `Game_zenny_add`. The parts' sources, from the chest census and message searches of "Where the game gives the loadout":
 

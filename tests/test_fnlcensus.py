@@ -132,7 +132,7 @@ def test_figure_columns():
 
 ROWS = """\
 Read the cited hard-log line first (astrafar2 holds F040 in world_draw.c).
-1. F248 `src/ovl/support/text.c` `Support_draw_weapon_gauge` (187 / 892 B; `hard-m7-fnlstage11.md:68`).
+1. F248 `src/ovl/support/support_screen.c` `Support_draw_weapon_gauge` (187 / 892 B; `hard-m7-fnlstage11.md:68`).
 2. F002 `src/main/game.c` `Debug_draw_crash_screen` (196 / 1,228 B; fablepass6 took F037 there).
 3. F101 taken by astrafar4
 Stretch: F031 `src/main/world_draw.c` `Tile_split_quad` (284 / 1,344 B).
@@ -142,7 +142,7 @@ Not yours: F217 (st19) and F202 (st13) wait for the decomp tip; F055 (actor_anim
 
 def test_row_fields_take_the_fixed_item_form_only(tmp_path):
     """m7-censustool1 review #1: the real `Not yours` line (m7-astrafar3-r1-task.md:37) and other owners' rows are no holds."""
-    ids = {"support/text:Support_draw_weapon_gauge": "F248", "main/game:Debug_draw_crash_screen": "F002",
+    ids = {"support/support_screen:Support_draw_weapon_gauge": "F248", "main/game:Debug_draw_crash_screen": "F002",
            "main/world_draw:Tile_split_quad": "F031", "main/world_draw:Model_draw_entry_mode2": "F040",
            "main/game:Other": "F037", "main/game:Camera_build_eye": "F101", "st19/text:St19_step_aim_release_child": "F217",
            "st13/text_80104F90:Stg_spawn_pass": "F202", "main/actor_anim:Actor_anim_decode_frames": "F055",
@@ -317,7 +317,7 @@ def test_pinned_counts_at_ca63dca0a1():
                      ("st0c/text_80105868:Stg_launch_from_third_point", "F188"),
                      ("st10/text_8010558C:Stg_launch_from_third_point", "F196"),
                      ("st11/text_801041A4:Stg_launch_from_third_point", "F198"),
-                     ("support/text:Support_draw_weapon_gauge", "F248")]:
+                     ("support/support_screen:Support_draw_weapon_gauge", "F248")]:
         assert keys.get(key) == fid, key
     assert not {h[1].split(":")[1] for h in helpers} & {r["key"].split(":")[1] for r in rows}
     # the two-column hard-m7-nearretry2.md table gives its result cell (censustool1fix1)
@@ -552,9 +552,9 @@ def test_watch_family_effort_fixed_record():
 
 
 def test_astrafar8_lower_bounds_without_invented_forms():
-    keys = {'main/a:Nearobj_pair_collide': 'F118', 'support/text:Support_draw_weapon_list': 'F247'}
+    keys = {'main/a:Nearobj_pair_collide': 'F118', 'support/support_screen:Support_draw_weapon_list': 'F247'}
     path = ROOT / 'docs/hard/hard-m7-astrafar8.md'
     rows = fnlcensus.effort_rows(str(path), path.read_text(), fnlcensus.Matcher(keys, keys))
     assert sorted(rows) == [('main/a:Nearobj_pair_collide', 'astrafar8', 41, None),
-                            ('support/text:Support_draw_weapon_list', 'astrafar8', 44, None)]
+                            ('support/support_screen:Support_draw_weapon_list', 'astrafar8', 44, None)]
     assert fnlcensus.exhausted([('earlier', 30, 5), rows[1][1:]]) is None

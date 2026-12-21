@@ -1,4 +1,4 @@
-/* Equivalence test of `Support_roll_enhance_weapon` of the SUPPORT overlay (src/ovl/support/text.c, MATCHING since m7-swfix15; the C symbol of the PC build is __real_support__Support_roll_enhance_weapon): the "Enhance Weapon" step of Roll's
+/* Equivalence test of `Support_roll_enhance_weapon` of the SUPPORT overlay (src/ovl/support/support_screen.c, MATCHING since m7-swfix15; the C symbol of the PC build is __real_support__Support_roll_enhance_weapon): the "Enhance Weapon" step of Roll's
  * "Special Weapons" menu, a state machine on the byte S = Support_sub_step_2 (unsigned). The expectation comes from the original asm, read instruction by instruction (Support_roll_enhance_weapon.s of the matching build's
  * split, the jump table jtbl_801D8088 and the code after it):
  *

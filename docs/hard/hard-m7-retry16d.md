@@ -22,7 +22,7 @@ None was promoted. A function's figure is "MATCH" when its kept device C matches
 | Function | Unit | Before | Form tried | After | Why it misses |
 |---|---|---|---|---|---|
 | `func_80108EDC` | st1b/text_801079C0 | 4 lines (device C) | the early `u16 *t = (u16 *)&obj->f4E0` replaced by a direct `*(u16 *)obj->f4E0` read at each of the two tests | 12 lines, 324 / 332 B, score 449 | Without the held address, cc1 drops the saved register and re-forms the base. The original holds one field address across the calls for two reads of the same field, and 11-02 ruled that the same field twice is still D7. File restored. |
-| `func_801D9388` | support/text | MATCH (device C) | read only | unchanged | Three devices remain: the parked `scale` set inside the loop (11-01 allows a const local only when it is set once before the loop), the selection read hoisted above the stores with no call between (11-04 device), and the `D_801DC212[0x44]` view. retry12b already logged the natural constants with the late read (37 lines, 388 B). |
+| `func_801D9388` | support/support_screen | MATCH (device C) | read only | unchanged | Three devices remain: the parked `scale` set inside the loop (11-01 allows a const local only when it is set once before the loop), the selection read hoisted above the stores with no call between (11-04 device), and the `D_801DC212[0x44]` view. retry12b already logged the natural constants with the late read (37 lines, 388 B). |
 
 ## Already exhausted (no new ruling since their last round)
 

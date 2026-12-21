@@ -42,8 +42,8 @@ segments:
     start: 0x0
     vram: 0x801d8000
     subsegments:
-      - [0x0, .rodata, text]
-      - [0x130, c, text]
+      - [0x0, .rodata, support_screen]
+      - [0x130, c, support_screen]
   - name: support_data
     type: code
     align: 4                # the default 16 would pad the file order (ld __romPos)

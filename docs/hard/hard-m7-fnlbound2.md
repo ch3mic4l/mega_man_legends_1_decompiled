@@ -16,7 +16,7 @@ There is no demonstrated in-game result outside 0..7. Both functions stay FUNCTI
 The support menu mapping at `D_801DC0C8`
 (`asm/us/ovl/support/data/data.data.s:235–254`) maps positions 4 and 8
 to weapon slots 5 and 9. The cursor loads the selected position into the text
-bank (`src/ovl/support/text.c:807–849`, `src/main/collide_moji_hud.c:8703–8705`).
+bank (`src/ovl/support/support_screen.c:807–849`, `src/main/collide_moji_hud.c:8703–8705`).
 For nonzero bank, D4 reads the signed value at `0x800B56AC + 8*bank + column`
 and the unsigned halfword at `0x8008D8EC + 40*bank + 8*column + 2*level`.
 Both the first and current halfword must be nonzero for D4 to set
@@ -45,7 +45,7 @@ The game runs pad handling, the thread slots, then `Moji_run_windows`
 (`src/main/game.c:165–184`). Step 4 enters step 5 with column 0 and a forced
 refresh. On a movement or forced refresh, step 5 calls `Moji_stop_slot(0)`
 before opening the new column and before testing buy input
-(`support/text.c:875–943,1590–1649`). The stop clears the shared bit with
+(`support/support_screen.c:875–943,1590–1649`). The stop clears the shared bit with
 mask `0xBFC1FFFF`. The start initializes the cursor and sets the open flags,
 without setting bit 17 (`collide_moji_hud.c:4714–4777,4803–4814`). This
 excludes reuse of a previous column's bit on the movement frame, including a
@@ -58,7 +58,7 @@ the slot-0 open bit to clear with answer byte zero, then advances to step 8.
 Steps 7 and 8 run the list frame without calling the selection/column input
 routines. Step 8 increments the target once and advances to step 9. A
 rejected confirmation or return to step 5 requests another forced refresh
-(`support/text.c:927–949,1625–1690`). Affordability
+(`support/support_screen.c:927–949,1625–1690`). Affordability
 (`src/main/weapon_attacks.c:378`) alone does not reject a zero price.
 
 **Missing for both targets.** Before every accept, show that the only writer

@@ -1,7 +1,7 @@
 # Unused SUPPORT byte-load helper
 
 The FUNCTIONAL census lists the `static inline sup_ld8` in
-`src/ovl/support/text.c` as `untested` with the evidence `not called`.
+`src/ovl/support/support_screen.c` as `untested` with the evidence `not called`.
 The helper has internal linkage and no call or address-taking reference after
 its definition, including in the weapon-menu gauge draw `func_801DA7DC`.
 No function table takes its address.

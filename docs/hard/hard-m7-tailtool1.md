@@ -148,7 +148,7 @@ A positive gain flags a strict improvement. For tied alternatives prefer fewer c
 | st1d | `src/ovl/st1d/text_8010A570.c` | `Stg_init_object_with_children` | 404 | Pa/0u | 0 | Pa/0s | 0 | +0 | 404 / 404 |
 | st1d | `src/ovl/st1d/text_801108AC.c` | `Stg_spawn_pass_nodes` | 1248 | Pa/0u | 113 | Pa/0s | 113 | +0 | 1252 / 1252 |
 | st1e | `src/ovl/st1e/text_80102AFC.c` | `Stg_scroll_sprite_list` | 512 | Pa/0u | 130 | Ca/0u | 125 | +5 | 524 / 512 |
-| support | `src/ovl/support/text.c` | `Support_draw_weapon_list` | 2920 | Pa/0u | 720 | Pa/0s | 720 | +0 | 2868 / 2868 |
+| support | `src/ovl/support/support_screen.c` | `Support_draw_weapon_list` | 2920 | Pa/0u | 720 | Pa/0s | 720 | +0 | 2868 / 2868 |
 
 ## All cells
 
@@ -253,7 +253,7 @@ Each row follows grid order. NxK means K successive scores of N. E marks a compi
 | st1d/text_8010A570 | `Stg_init_object_with_children` | 0x2 5x2 0x4 2x2 7x2 2x4 0x2 5x2 0x4 33x2 38x2 33x4 |
 | st1d/text_801108AC | `Stg_spawn_pass_nodes` | 113x2 236x2 113x4 308x2 309x2 308x4 121x2 238x2 121x4 308x2 309x2 308x4 |
 | st1e/text_80102AFC | `Stg_scroll_sprite_list` | 130x8 125x8 130x8 127x8 |
-| support/text | `Support_draw_weapon_list` | 720x2 723x2 720x4 728x8 720x2 723x2 720x4 725x8 |
+| support/support_screen | `Support_draw_weapon_list` | 720x2 723x2 720x4 728x8 720x2 723x2 720x4 725x8 |
 
 ## Ranked promotion trials
 
