@@ -296,7 +296,7 @@ NAMEGLOB2_ROWS = (
 FRENB1FIX1_BASE = "0b8dda2ccff30758fc4c10b6d61f3a8b345bb5a9"
 FRENB1FIX1_ROWS = (
     "bl-fakematch-ovl.st00-St00_setup_ruin_exit_scene-1",
-    "bl-fakematch-main.game_80043F34-StgFx_spray-1",
+    "bl-fakematch-main.stage_fx-StgFx_spray-1",
     "bl-fakematch-ovl.st1a-Stg_init_actor_record-1",
     "bl-fakematch-ovl.st1a-Stg_actor_chaser_frame_update-1",
     "bl-fakematch-ovl.st1a-St1a_init_carrier_attachment-1",
@@ -396,11 +396,11 @@ FRENB3_ROWS = (
 # and the st0e knockback formlint row (new, inherited).
 FRENB4_BASE = "51d0b203cb51d8d21cffd4b34083af7a3f89585f"
 FRENB4_ROWS = (
-    "bl-fakematch-main.game_80037534-Camera_scene_reset-1",
-    "bl-fakematch-main.game_80037534-Camera_scene_reset-2",
-    "bl-fakematch-main.game_80037534-Camera_scene_step-1",
-    "bl-fakematch-main.game_80037534-Camera_scene_step-2",
-    "bl-fakematch-main.game_80037534-Camera_scene_step-3",
+    "bl-fakematch-main.camera-Camera_scene_reset-1",
+    "bl-fakematch-main.camera-Camera_scene_reset-2",
+    "bl-fakematch-main.camera-Camera_scene_step-1",
+    "bl-fakematch-main.camera-Camera_scene_step-2",
+    "bl-fakematch-main.camera-Camera_scene_step-3",
     "bl-fakematch-ovl.st03-Stg_near_mode2_pick-1",
     "bl-fakematch-ovl.st04-Stg_near_mode2_pick-1",
     "bl-fakematch-ovl.st05-Stg_init_actor_companion-1",

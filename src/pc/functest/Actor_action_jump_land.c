@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, expected byte values, matrix words and queue addresses derived by hand from the asm; the sine
  * table is a formula of ours written to the symbol's address in `ps1ram`. */
-/* Equivalence test of the FUNCTIONAL `Actor_action_jump_land` (src/main/game_8003BE40.c, 1,036 bytes, the play path's stop after Hud_life_gauge_close, m7-userpath22): the sibling of Actor_action_jump, one step of
+/* Equivalence test of the FUNCTIONAL `Actor_action_jump_land` (src/main/actor_actions.c, 1,036 bytes, the play path's stop after Hud_life_gauge_close, m7-userpath22): the sibling of Actor_action_jump, one step of
  * a second scripted action of a player record by its phase byte +0xA. The asm is Actor_action_jump_land.s of the matching build's split (a jump table of eight entries behind an unsigned compare of
  * the byte against 8; the halfword +0x11C is loaded into a saved register at entry and kept; `E068` is Actor_stick_step, `41DDC` Actor_anim_request, `423A0`/`423C8` the two flag helpers):
  *
@@ -946,7 +946,7 @@ static void fill_sine(void) {
  * three of those a helper's whole input is in the record (the bytes it reads are all in the window; Actor_stick_step also reads the sine table and writes the GTE and the scratchpad, which
  * the entry image and the snapshots cover), so a changed input byte shows at the call whatever the final image says. The calls are compared (1) between the model and the C, in order, and
  * (2) with the row's literal list `ev` (Lev). The sound queue's followed pointer is checked at every request: 4-byte aligned, a slot of the queue or its sentinel, the 0xC bytes it
- * stores into the queue. The compiled calls are real calls (the functest-only copy of game_8003BE40.c is built without inlining, tools/pc/configure_pc.py FUNCTEST_DOUBLES), so
+ * stores into the queue. The compiled calls are real calls (the functest-only copy of actor_actions.c is built without inlining, tools/pc/configure_pc.py FUNCTEST_DOUBLES), so
  * nothing bypasses the observer; a call that is missing is a failed row. Controls (below) change an input of one call around the real compiled callee and restore it, and must be rejected. */
 #define EVWIN 0x460u
 #define QXLEN (QSENT + QELEN - QBASE) /* the whole sound queue area: the slots and the sentinel slot */

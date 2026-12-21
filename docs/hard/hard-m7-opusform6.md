@@ -74,7 +74,7 @@ index 33f27b9cb3..790123e482 100644
 +  - globals: [D_8009888C]
 +    files:
 +      - src/main/actor_math.c
-+      - src/main/game_8003BE40.c
++      - src/main/actor_actions.c
 +      - src/main/game_800485E4.c
 +    reason: >-
 +      the player membership word: actor_math.c needs the scalar (its load and its store are each their own lui/lw, lui/sw), with

@@ -4,9 +4,9 @@ Base `edb0d82bf` (decomp, no master merge). From the settings study (setstudy1, 
 
 | function | file | before | after | result |
 | --- | --- | --- | --- | --- |
-| `Stage_choice_setup` (`Stage_choice_setup` proposed) | `game_8003B5B4.c` (G0) | 13 lines, score 710 | MATCH | MATCHING with the u8 scalars |
+| `Stage_choice_setup` (`Stage_choice_setup` proposed) | `stage_choice_setup.c` (G0) | 13 lines, score 710 | MATCH | MATCHING with the u8 scalars |
 | `func_80065AA8` (save loader) | `game_80064060.c` (G32) | MATCH | MATCH | `PS1_SET_BYTE_PAIR` on the two `[]` bytes |
-| `func_8003AD14` | `game_80037534.c` (G32) | 50 lines (cast halfword read) | 64 lines, 1,088 vs 1,068 B | stays FUNCTIONAL |
+| `func_8003AD14` | `camera.c` (G32) | 50 lines (cast halfword read) | 64 lines, 1,088 vs 1,068 B | stays FUNCTIONAL |
 
 ## Declarations
 

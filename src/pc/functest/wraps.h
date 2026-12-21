@@ -153,7 +153,7 @@ extern FtSteer *ft_hook_Math_steer_direction;
 extern FtHitFx *ft_hook_Player_start_hit_effect;
 extern FtFx47228 *ft_hook_Stage_pickup_drop_row;
 
-/* Camera_build_orbit_matrix (the camera aim, game_80037534.c, FUNCTIONAL; it takes four arguments, one more than the generic hook) as Camera_scene_step's test replaces it (src/pc/functest/Camera_scene_step.c):
+/* Camera_build_orbit_matrix (the camera aim, camera.c, FUNCTIONAL; it takes four arguments, one more than the generic hook) as Camera_scene_step's test replaces it (src/pc/functest/Camera_scene_step.c):
  * its own recording hook; NULL (every other test) calls the production function. */
 extern void (*ft_hook_Effect_scale_spray_init)(u8 *rec);
 typedef void FtCamAim(s32 *vec, s32 a1, s32 a2, s32 a3);
@@ -304,7 +304,7 @@ enum {
     FTG_61320,
     /* Hud_step.c (the HUD's per-frame step): the seven update and draw routines of its records, C in its own unit (FTG_D) */
     FTG_5C868, FTG_5C720, FTG_5C9BC, FTG_5CCF4, FTG_5C978, FTG_5CEFC, FTG_5D0FC,
-    /* Stage_idx_apply_choices.c (the stage's choice walk): the stage 5 and 6 timers' set-up it calls first (main, C in game_8003B5B4.c, --wrap) */
+    /* Stage_idx_apply_choices.c (the stage's choice walk): the stage 5 and 6 timers' set-up it calls first (main, C in stage_choice_setup.c, --wrap) */
     FTG_B5B4,
     /* st1d_St1d_step_burst_then_fade.c (an effect-timer step): the HUD-row removal its state 1 calls (main, FAKEMATCH C in game_800485E4.c, --wrap) */
     FTG_5D6E8,
@@ -657,7 +657,7 @@ extern FtApplyRot *ft_hook_Math_rotate_point_about_pivot;
 /* Actor_action_jump_land's callees (src/pc/functest/Actor_action_jump_land.c): an observer around every call of the five, in the test's two runs and nowhere else (both pointers NULL in every other test, so the
  * callee runs unchanged). `ft_obs_pre(fn, a)` runs before the call with the arguments in `a` (a pointer as the host pointer cast to long long, a value sign-extended or zero-extended per its
  * declared type; the observer may change them: the call is made with what it leaves) and `ft_obs_post(fn)` after the production function returned. Four of the callees live in the translation
- * unit of their caller (FUNCTEST_DOUBLES: the functest-only copy of game_8003BE40.c is compiled without inlining, its symbols weakened, the production bodies kept as `__real_<name>`) and
+ * unit of their caller (FUNCTEST_DOUBLES: the functest-only copy of actor_actions.c is compiled without inlining, its symbols weakened, the production bodies kept as `__real_<name>`) and
  * wraps.c defines the strong symbols; Sound_queue_command is reached by `--wrap`. A call made inside another observed call (Actor_stick_step's own fall) is observed too, the test tells the depth. */
 enum { FTO_423A0 = 1, FTO_423C8, FTO_41DDC, FTO_E068, FTO_A008, FTO_42044, FTO_N };
 typedef void FtObsPre(int fn, long long a[4]);
@@ -666,11 +666,11 @@ extern FtObsPre *ft_obs_pre;
 extern FtObsPost *ft_obs_post;
 extern int ft_skip_Actor_anim_request; /* nonzero: Actor_anim_request runs only the observers (Actor_turn_heading's and Actor_action_held_turn's tests) */
 extern int ft_skip_Actor_turn_accel_from_input; /* nonzero: Actor_turn_accel_from_input runs only the observers (Actor_action_held_turn's test) */
-/* Actor_turn_accel (src/main/game_8003BE40.c): when set, Actor_aim_turn_step's test replaces it by this function (the call's arguments in, the scripted result out); NULL in every other test */
+/* Actor_turn_accel (src/main/actor_actions.c): when set, Actor_aim_turn_step's test replaces it by this function (the call's arguments in, the scripted result out); NULL in every other test */
 typedef s32 FtStep(u8 *rec, s32 a1, s32 a2, s32 a3);
 extern FtStep *ft_hook_Actor_turn_accel;
 
-/* Player_start_hit_effect (src/main/game_8003545C.c, include/actorhelpers.h): its two asm helpers, the effect record allocation Pool_take_child_effect_slot and the animation lookup Nearobj_slot_take, as recording
+/* Player_start_hit_effect (src/main/nearobj_slots.c, include/actorhelpers.h): its two asm helpers, the effect record allocation Pool_take_child_effect_slot and the animation lookup Nearobj_slot_take, as recording
  * doubles of src/pc/functest/Player_start_hit_effect.c (each hook is NULL in every other test, so the wrapper calls the production function). */
 typedef u8 *FtFxAlloc(void);
 typedef s32 FtFxLookup(u8 *fx, s32 addr);
@@ -684,14 +684,14 @@ extern FtSub42734 *ft_hook_Weapon_dispatch_normal;
 typedef void FtSub426F8(u8 *arg0);
 extern FtSub426F8 *ft_hook_Weapon_dispatch_special;
 
-/* Actor_action_aim_target (src/main/game_8003BE40.c, FUNCTIONAL; src/pc/functest/Actor_action_aim_target.c): its seven asm callees through ONE recording hook, `ft_hook_Actor_action_aim_target(fn, a, b, c, d)` (FTE_ number,
+/* Actor_action_aim_target (src/main/actor_actions.c, FUNCTIONAL; src/pc/functest/Actor_action_aim_target.c): its seven asm callees through ONE recording hook, `ft_hook_Actor_action_aim_target(fn, a, b, c, d)` (FTE_ number,
  * up to four arguments, a pointer as the host pointer cast to long long, a value sign-extended); the hook returns the callee's result (void callees: ignored). NULL (every other test) calls the
  * production function. */
 typedef long long FtEecHook(int fn, long long a, long long b, long long c, long long d);
 extern FtEecHook *ft_hook_Actor_action_aim_target;
 enum { FTE_3F224 = 1, FTE_3F188, FTE_41EF4, FTE_42094, FTE_39630, FTE_31268, FTE_3129C };
 
-/* Stage_choice_setup (src/main/game_8003B5B4.c, MATCHING since m7-q34type1, its functest dropped; the hook is NULL now, kept for a later test): its four asm callees through ONE recording hook, `ft_hook_Stage_choice_setup(fn, a, b, c, d, e)` (FTT_ number, up to five
+/* Stage_choice_setup (src/main/stage_choice_setup.c, MATCHING since m7-q34type1, its functest dropped; the hook is NULL now, kept for a later test): its four asm callees through ONE recording hook, `ft_hook_Stage_choice_setup(fn, a, b, c, d, e)` (FTT_ number, up to five
  * arguments, a pointer as the host pointer cast to long long, a value sign-extended); the hook returns the callee's result (Stage_choice_get's answer; the others: ignored). NULL (every other test)
  * calls the production function. */
 typedef long long FtTimerHook(int fn, long long a, long long b, long long c, long long d, long long e);
@@ -941,7 +941,7 @@ extern int ft_st1a_motion_wrap;
 typedef void FtHudTake(u8 *, s32, s32, s32, s32);
 extern FtHudTake *ft_hook_Hud_row_take;
 
-/* Camera_build_eye.c: its two camera calls (FUNCTEST_FIXED_WRAPS, game_80037534.c) */
+/* Camera_build_eye.c: its two camera calls (FUNCTEST_FIXED_WRAPS, camera.c) */
 typedef void FtCamOrbit(s32 *vec, s32 dist, s32 yaw, s32 pitch);
 typedef void FtCamLook(s32 *eye, s32 *target);
 extern FtCamOrbit *ft_hook_Camera_set_orbit_view;

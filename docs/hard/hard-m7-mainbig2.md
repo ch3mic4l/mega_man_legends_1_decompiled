@@ -8,7 +8,7 @@ Range base `227590e34` (the merge of master, `make check` green). Four main func
 | `Moji_cmd_B8_answer_list_build` (`game_800485E4.c`) | 928 B | FUNCTIONAL | `Moji_cmd_B8_answer_list_build.c` | score 2543, 74 lines | 30 min x 8 cores, 191,833 iterations, best 1125 |
 | `Moji_cmd_CE_name_entry` (`game_800485E4.c`) | 1,316 B | FUNCTIONAL | `Moji_cmd_CE_name_entry.c` | score 1493, 51 lines, 1320 vs 1316 B | 30 min x 8 cores, 196,290 iterations, best 865 |
 | `Moji_cmd_E9_number_entry` (`game_800485E4.c`) | 1,828 B | FUNCTIONAL | `Moji_cmd_E9_number_entry.c` | score 5973, 180 lines, 1832 vs 1828 B | not run (too far) |
-| `StgFx_spray` (`game_80043F34.c`) | 764 B | FUNCTIONAL | `StgFx_spray.c` | score 171 (prologue save order only) | 30 min x 8 cores, 80,391 iterations, best 30 (its `odds` copy local taken: 226 -> 171) |
+| `StgFx_spray` (`stage_fx.c`) | 764 B | FUNCTIONAL | `StgFx_spray.c` | score 171 (prologue save order only) | 30 min x 8 cores, 80,391 iterations, best 30 (its `odds` copy local taken: 226 -> 171) |
 
 ## Why each one stays FUNCTIONAL
 

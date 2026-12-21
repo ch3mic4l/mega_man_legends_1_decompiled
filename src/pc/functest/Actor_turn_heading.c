@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and expected values derived by hand from the asm. */
-/* Equivalence test of `Actor_turn_heading` (MATCHING since m7-swfix21; src/main/game_8003BE40.c, 156 bytes): turn the heading of an actor record towards its bearing. The asm is Actor_turn_heading.s of the
+/* Equivalence test of `Actor_turn_heading` (MATCHING since m7-swfix21; src/main/actor_actions.c, 156 bytes): turn the heading of an actor record towards its bearing. The asm is Actor_turn_heading.s of the
  * matching build's split; a0 = rec, a1 = turn (the heading minus the bearing), a2 = flag:
  *
  *   - mag = |turn| (negu of a negative); mag < 0x80 (slti, signed): v = the halfword +0x10A (loaded first), +0xB4 = 0, +0x56 = v, and with flag != 0

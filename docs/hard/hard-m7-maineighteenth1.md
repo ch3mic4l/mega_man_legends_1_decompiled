@@ -14,7 +14,7 @@ All six stay FUNCTIONAL with their functests; no source file changed in this tas
   gcc's cse shares one `lui; addiu` base for the count's load and store, the original has two separate `lui`s. The farm
   permuter run (`su64fm2m`, 30 min, 94,798 iterations) reached score 0, but with a `long long` local that is read before it is
   assigned and an `if` whose two branches are identical (UB plus a never-false join), so nothing device-free came out of it.
-- **`Stage_choice_set`** (116 B, game_80037534.c, expected 116 B). Baseline (the committed plain form): 6 lines, score 40 against a
+- **`Stage_choice_set`** (116 B, camera.c, expected 116 B). Baseline (the committed plain form): 6 lines, score 40 against a
   stale ELF, and 116 B, the same as expected. Re-checked with `tools/diff.py Stage_choice_set --nonmatching` after `ninja`: the
   instruction sequence is identical and only register allocation differs, in five lines. The original keeps the group row
   (stage index shifted by 9, plus the table base) in the register that held the stage index (`a0`) and builds the word

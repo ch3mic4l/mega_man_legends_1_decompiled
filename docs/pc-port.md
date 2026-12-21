@@ -2605,7 +2605,7 @@ definition; the JSON carries it as text and the comparer refuses a file with ano
 pages at all six checkpoints, and the same frames. `redux_ramhash.py` runs the boot twice by default and fails (`ramhash: FAIL (run 1
 and run 2 differ at checkpoint N ...)`, naming the pages) if they do not: the comparison's premise. Cost ~1 min per run.
 
-**A known word-level difference: `D_80098678[3]`** (4 bytes at `0x80098684`). The scene camera step `Camera_scene_step` (`src/main/game_80037534.c`)
+**A known word-level difference: `D_80098678[3]`** (4 bytes at `0x80098684`). The scene camera step `Camera_scene_step` (`src/main/camera.c`)
 aims the camera through `Camera_build_orbit_matrix`, which copies four words of its vector argument into `D_80098678[0..3]`. On the fade path the caller
 builds the vector on its stack and writes three words; the PS1 leaves the fourth unwritten, so `D_80098678[3]` receives whatever that stack word
 held, while the PC's C writes 0 there (`vec[3] = 0`, a four-word local: an out-of-bounds read is not an option). If the comparison shows this
@@ -2739,7 +2739,7 @@ checkpoints 0 and 1 are all explained by these causes (counts are lines, 64 byte
   or a replay is a hypothesis to measure, not a known fix. The writers `Cd_ready_cb_ring`, `Game_run_frame_loop`, `Moji_run_windows` are plain game code doing what the data says.
 
 **The same lag in the Jev cross-check** (m7-jevdiv r1; every figure from `replay build/pc/jev/dry-default-xc12k/script.txt` on both backends). The first behaviour difference the Jev player found (pass 5205, the first `stun`: the knock-back yaw
-3704 on Redux, 3960 on the PC) is not a bug in the hit code. `Player_hit_react` (`src/main/game_8003BE40.c`) turns the player by `rand() & 0x100` - 0x80, so the hit is -128 or +128 by one draw. The `rand()` results are the same sequence on both
+3704 on Redux, 3960 on the PC) is not a bug in the hit code. `Player_hit_react` (`src/main/actor_actions.c`) turns the player by `rand() & 0x100` - 0x80, so the hit is -128 or +128 by one draw. The `rand()` results are the same sequence on both
 backends (the 2,196 draws up to the hit are equal, value by value), but the two consume it differently: from the stage's first actor update on, Redux draws 14 numbers a pass (the per-frame wrappers `func_8010226C`, `func_801062EC`,
 `func_80104864` each draw once per actor) one pass earlier than the PC, so at the hit Redux is at draw 2,181 (5178, bit 0x100 clear: -128) and the PC at 2,167 (8522, bit set: +128). The cause is the lag above, once more: the 14th
 `Cd_request_finish` (the stage's data) comes at pass 4482 on Redux and 4483 on the PC (`cd` 14 and the Game_work state byte 3 appear one state line earlier on Redux; every line of passes 4460-4492 is equal otherwise), and the actors'
@@ -3377,7 +3377,7 @@ Exclusions (applied across all three passes):
 Results:
 - **Pass 1 — complete-type `extern`s reaching past declared size** (pointer arithmetic, indexing, deref, wider casts, struct field offsets, `memcpy`/`memset`/`bzero`, and call arguments passing `&scalar` or a pointer to a wider callee parameter): **45 sites** in the `m7-pcbounds1fix` census (44 MATCHING, 1 FUNCTIONAL, 0 FAKEMATCH, 0 PC); `m7-pcbounds2` keeps the 2 `src/ovl/st0f/text.c:114, 117` indirect calls passing `&D_800989F8` (`s32`, 4 B) to `StgArgFnR`/`StgArgFn` (`s32 *`) as `R3-low` (**47 sites** total) because the indirect target `St0f_spawn_list_early_set_FF_4D24_0` casts `s32 *` to `StgRec *` and reads `rec->f04`:
   - **R1-high (3 sites — store + load/call through different names to one region in the same function):**
-    - `src/main/game_80037534.c:771` `Camera_scene_step` (FUNCTIONAL): writes `Camera_probe_origin`, `D_80098662`, `D_80098664` (`extern s16`, 2 B each), then calls `Map_probe_move_blocked((u8 *)&Camera_probe_origin, (u8 *)&Camera_probe_origin, ...)` (reads 8 B `Bytes8`).
+    - `src/main/camera.c:771` `Camera_scene_step` (FUNCTIONAL): writes `Camera_probe_origin`, `D_80098662`, `D_80098664` (`extern s16`, 2 B each), then calls `Map_probe_move_blocked((u8 *)&Camera_probe_origin, (u8 *)&Camera_probe_origin, ...)` (reads 8 B `Bytes8`).
     - `src/main/game_80064060.c:1026` `Card_screen_step` (MATCHING): writes `D_80098912[0]`, `D_80098918[0]`, `D_8009891A[0]` and reads `Card_screen_state`, then casts `(ScreenWork *)&Card_screen_work` (2 B → 20 B) for `ScreenFn`.
     - `src/ovl/st09/text_80115014.c:450` `St09_update_pacing_object` (MATCHING): writes `D_8011E9B8[0]`, `D_8011E9BC`, `D_8011E9C0`, then casts `(VECTOR *)D_8011E9B8` (12 B → 16 B) for `ScaleMatrix`.
   - **R2-medium (1 site — in-function dynamic pointer arithmetic past scalar extern):**

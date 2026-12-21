@@ -131,7 +131,7 @@ s32 __wrap_Actor_probe_player_direction(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, 
     return ft_hook_Actor_probe_player_direction != NULL ? ft_hook_Actor_probe_player_direction(obj, pl, a, b, c) : __real_Actor_probe_player_direction(obj, pl, a, b, c);
 }
 
-/* Math_steer_direction is a test double (a FUNCTEST_DOUBLES entry; its callers are in game_800358F0.c and game_800426F8.c: the functest-only copy of actor_anim.c has the symbol weakened and the production
+/* Math_steer_direction is a test double (a FUNCTEST_DOUBLES entry; its callers are in fog_chase.c and weapon_attacks.c: the functest-only copy of actor_anim.c has the symbol weakened and the production
  * function kept as __real_Math_steer_direction), so this strong definition is what every caller reaches: the hook when a test sets one, else the production function */
 SVECTOR *Math_steer_direction(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b) {
     if (ft_hook_Math_steer_direction != NULL) {
@@ -273,7 +273,7 @@ void st05__Stg_bind_window_node_to_tile(void) {
     }
 }
 
-/* the HED lookup: the strong definition over the weakened one of the functest-only copy of game_80037534.c (tools/pc/configure_pc.py, FUNCTEST_DOUBLES); NULL hook = the production body */
+/* the HED lookup: the strong definition over the weakened one of the functest-only copy of camera.c (tools/pc/configure_pc.py, FUNCTEST_DOUBLES); NULL hook = the production body */
 FtLookup *ft_hook_Stage_hed_find_node;
 
 s32 Stage_hed_find_node(s32 key) {
@@ -1000,7 +1000,7 @@ FTG_D(FTG_5C978, Hud_row_update, (u8 * rec), (rec), rec, 0, 0)
 FTG_D(FTG_5CEFC, Hud_draw_object_bar, (u8 * rec), (rec), rec, 0, 0)
 FTG_D(FTG_5D0FC, Hud_draw_stage_health_bar, (u8 * rec), (rec), rec, 0, 0)
 
-/* Stage_idx_apply_choices's first callee (Stage_idx_apply_choices.c): the stage 5 and 6 timers' set-up, C in game_8003B5B4.c (--wrap; its own test calls it with the hook NULL) */
+/* Stage_idx_apply_choices's first callee (Stage_idx_apply_choices.c): the stage 5 and 6 timers' set-up, C in stage_choice_setup.c (--wrap; its own test calls it with the hook NULL) */
 FTG_V(FTG_B5B4, Stage_choice_setup, (void), (), 0, 0, 0)
 /* Camera_scene_step.c: the camera steps it hands over to */
 FTG_V(FTG_1E550, Camera_build_eye, (void), (), 0, 0, 0)
@@ -1497,7 +1497,7 @@ _Static_assert(FT_SAME_TYPE(__wrap_Player_refill_selected_weapon, Player_refill_
 _Static_assert(FT_SAME_TYPE(__real_Chase_step_toward_player_with_yaw, Chase_step_toward_player_with_yaw), "__real_Chase_step_toward_player_with_yaw vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Chase_step_toward_player_with_yaw, Chase_step_toward_player_with_yaw), "__wrap_Chase_step_toward_player_with_yaw vs its declaration");
 
-/* Actor_action_jump_land's four callees in its own translation unit (FUNCTEST_DOUBLES: the functest-only, -fno-inline copy of game_8003BE40.c has the symbols weakened and the production bodies as
+/* Actor_action_jump_land's four callees in its own translation unit (FUNCTEST_DOUBLES: the functest-only, -fno-inline copy of actor_actions.c has the symbols weakened and the production bodies as
  * `__real_<name>`): these strong definitions are what every call reaches, the caller's and Actor_stick_step's own, the observer around the production body (wraps.h) */
 void __real_Actor_action_flags_reset(u8 *rec);
 void __real_Actor_action_set_flag0(u8 *rec);
@@ -1687,7 +1687,7 @@ s32 __real_Actor_turn_accel(u8 *rec, s32 a1, s32 a2, s32 a3);
 s32 Actor_turn_accel(u8 *rec, s32 a1, s32 a2, s32 a3) {
     return ft_hook_Actor_turn_accel != NULL ? ft_hook_Actor_turn_accel(rec, a1, a2, a3) : __real_Actor_turn_accel(rec, a1, a2, a3);
 }
-/* Stage_choice_setup's four callees (wraps.h, FTT_*), C in game_80037534.c and game_8003B8B0.c (FUNCTEST_DOUBLES): the hook when a test sets one, else the production function */
+/* Stage_choice_setup's four callees (wraps.h, FTT_*), C in camera.c and stage_record_level.c (FUNCTEST_DOUBLES): the hook when a test sets one, else the production function */
 FtTimerHook *ft_hook_Stage_choice_setup;
 s32 __real_Stage_choice_get(s32 rec);
 s32 __real_Stage_choice_set(s32 stage, s32 rec, s32 state);

@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, scratchpad offsets, grid geometry and expected values derived by hand. */
-/* Equivalence test of the FUNCTIONAL `Actor_try_ledge_step` (src/main/game_8003BE40.c): the ledge step of an actor record (stage rung of `build/pc/fncov/default.json`;
+/* Equivalence test of the FUNCTIONAL `Actor_try_ledge_step` (src/main/actor_actions.c): the ledge step of an actor record (stage rung of `build/pc/fncov/default.json`;
  * the first of Actor_action_choose_jump_followup's three asm helpers). The asm is read from Actor_try_ledge_step.s of the matching build's split. R is the record in `ps1ram`:
  *
  *   - the 8 bytes R+0x14..0x1B are copied to a probe point b2 on the stack and from there to b1 (two 8-byte copies, each loaded before the stores);

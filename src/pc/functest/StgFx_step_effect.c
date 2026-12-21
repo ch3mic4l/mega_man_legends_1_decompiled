@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, flag masks and halfword values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `StgFx_step_effect` (src/main/game_80043F34.c): the per-step handler of the stage effect record that StgFx_init_effect sets up (the
+/* Equivalence test of the FUNCTIONAL `StgFx_step_effect` (src/main/stage_fx.c): the per-step handler of the stage effect record that StgFx_init_effect sets up (the
  * play path's stop after m7-userpath21). The asm is StgFx_step_effect.s of the matching build's split. With R the record (a0), P the player position Player_work_pos,
  * D_800B51C6, D_800B51C8 (halfwords), T the byte table D_80097DDC and F the word D_800B5338, the function
  *

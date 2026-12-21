@@ -1,7 +1,7 @@
 # m7-mainsmall1 (lane 4, r1, 2026-10-27): main FUNCTIONAL functions under 600 B to a device-free MATCHING form
 
 Range base: the master merge `9e89d94bc`. Candidates: the `src/main` functions under `#ifdef NON_MATCHING` smaller than 600 B, smallest first, minus the files changed on other branches
-(`cd_loader.c`, `world_draw.c`, `model_tables.c`, `game_80037534.c`, `game_8003BE40.c`, `game_800485E4.c`, `game.c`). Every function's earlier rows (`docs/hard*.md`) were read first
+(`cd_loader.c`, `world_draw.c`, `model_tables.c`, `camera.c`, `actor_actions.c`, `game_800485E4.c`, `game.c`). Every function's earlier rows (`docs/hard*.md`) were read first
 and no logged attempt was repeated. Result: **no function matched device-free**; each has one figure line below.
 
 - `func_8001E4C4` (`scene_script.c`, 6 lines, score 38): ten new loop shapes, none better than the 6 lines of the committed form (`for` with comma increments, the byte read before the test, `while`,
@@ -14,9 +14,9 @@ and no logged attempt was repeated. Result: **no function matched device-free**;
   the temp, order and comparison variants; the whole difference is the bearing in `v1` and the result in `v0` (cc1 the other way round).
 - `func_80031F84` (`pool_bearing.c`, 11 lines): reads a never-assigned local, so it stays FUNCTIONAL by the rulings.
 - `func_8002CB18` (`shadow.c`, 12 lines, score 695): all forms are logged in `docs/hard/hard-m7-swfix24.md` / `swfix25.md`; the permuter's hits use a device.
-- `func_80036C50` (`game_800358F0.c`): the plain literal-`1` form is 4 lines off (`li t1,1` after the `addiu a2,a3,9; move v1,a3; move a3,zero` setup instead of right after `move t0,zero`); six
+- `func_80036C50` (`fog_chase.c`): the plain literal-`1` form is 4 lines off (`li t1,1` after the `addiu a2,a3,9; move v1,a3; move a3,zero` setup instead of right after `move t0,zero`); six
   init-order variants were 9-14 lines; the struct-array form is 208 B against 240 B (score 1555). The farm permuter's score-0 form is the same device (`docs/hard/hard-m7-devsweep1.md`).
-- `func_80035508` (`game_8003545C.c`): needs the pad `sxy[2]`, plus the accepted reload deviation: a device.
-- `func_800433FC` (`game_800426F8.c`): needs `s32 pad[6]`: a device.
+- `func_80035508` (`nearobj_slots.c`): needs the pad `sxy[2]`, plus the accepted reload deviation: a device.
+- `func_800433FC` (`weapon_attacks.c`): needs `s32 pad[6]`: a device.
 - `Camera_init_scene_motion` (`scene_script.c`): needs parked reads of `x`, `y`, `a` and `ang2`: a device.
 - `func_800175D8`, `func_800175FC` (`game_states.c`): stack-switch stubs, not expressible in C.

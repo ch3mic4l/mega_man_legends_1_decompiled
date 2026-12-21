@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets, table contents made up for the test and expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `StgFx_refill_spray_entries` (src/main/game_80043F34.c, 528 bytes, st00-SQUARE and UP-TRIANGLE path, m7-userpath40). The asm is StgFx_refill_spray_entries.s of the matching
+/* Equivalence test of the FUNCTIONAL `StgFx_refill_spray_entries` (src/main/stage_fx.c, 528 bytes, st00-SQUARE and UP-TRIANGLE path, m7-userpath40). The asm is StgFx_refill_spray_entries.s of the matching
  * build's split. With phase = the scratchpad halfword at +2 (zero-extended; the neighbours are not read):
  *
  *   - the word StgFx_cached_spray_phase = phase;

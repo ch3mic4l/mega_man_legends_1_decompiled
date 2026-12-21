@@ -179,7 +179,7 @@ handed to `RotMatrixYXZ` and `ScaleMatrix`, over `pos.z` and `f1C`..`f34` of `St
 | `st1c 0x80104460` | `St1c_receptionist_reach_box` (was `D_80104460`) | data | `Museum_init_receptionist` sets the +0x10 reach address before advancing f08 (`text.c:1675`). |
 | `st1c 0x801044CC` | `St1c_relic_display_reach_box` (was `D_801044CC`) | data | `Museum_setup_upper_gallery` allocates E0 displays (`text.c:138`). `Museum_step_relic_display` sets flag bits 1 and 2 and the +0x10 reach address (`text.c:1876,1884`). |
 
-In `src/main/game_8003BE40.c`, `Actor_seek_target` passes the +0x10 owner word (lines 3135 and 3150) to `Actor_probe_reach_box` for actors (3193, 3203, 3213) and E0 slots (3233). The probe treats it as a `ReachBox` address at line 3264.
+In `src/main/actor_actions.c`, `Actor_seek_target` passes the +0x10 owner word (lines 3135 and 3150) to `Actor_probe_reach_box` for actors (3193, 3203, 3213) and E0 slots (3233). The probe treats it as a `ReachBox` address at line 3264.
 
 ### m7-frenb3 r1 (row S)
 

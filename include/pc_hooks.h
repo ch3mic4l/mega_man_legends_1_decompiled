@@ -28,7 +28,7 @@ void pc_hook_cpu_sector_copy(void);
 void pc_hook_cpu_vab_body(void);
 void pc_hook_cpu_clear_word(void);
 void pc_hook_cpu_threads(void);
-/* The stage set-up's CPU time (m7-cdphase1; src/main/game_80037534.c): one IDX record and one HED record compared in Stage_idx_hed_init's
+/* The stage set-up's CPU time (m7-cdphase1; src/main/camera.c): one IDX record and one HED record compared in Stage_idx_hed_init's
  * search, and one call, one skipped primitive and one lit primitive of Light_bake_item_faces (the face normal and NormalColorCol). */
 void pc_hook_cpu_idx_record(void);
 void pc_hook_cpu_idx_hed_step(void);

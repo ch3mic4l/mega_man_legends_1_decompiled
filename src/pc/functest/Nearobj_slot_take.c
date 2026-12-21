@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM placements, masks and expected values derived by hand from the asm. */
-/* Equivalence test of the `Nearobj_slot_take` (MATCHING since m7-farmperm4) (src/main/game_8003545C.c, 132 bytes, the play path's stop after Actor_aim_pitch_step on the UP-TRIANGLE variant, m7-userpath35): takes one slot
+/* Equivalence test of the `Nearobj_slot_take` (MATCHING since m7-farmperm4) (src/main/nearobj_slots.c, 132 bytes, the play path's stop after Actor_aim_pitch_step on the UP-TRIANGLE variant, m7-userpath35): takes one slot
  * of the near-object table. The asm is Nearobj_slot_take.s of the matching build's split. With fx (a0, kept in a3) and addr (a1):
  *
  *   - a0 = the word Nearobj_slot_mask (read once); when it is >= 0xFFFFFF00 (unsigned) the function returns -1 at once, nothing written;

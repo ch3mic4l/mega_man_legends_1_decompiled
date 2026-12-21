@@ -235,7 +235,7 @@ family tail carries stay unchanged.
 | `st0f 0x80106144` | `St0f_entry_transition_spawn_record` (was `D_80106144`) | data | The entry transition passes this record to `Scene_spawn_preserving_slot` in state zero before the conditional extra spawn (`text.c:567`). |
 | `st0f 0x80105EB0` | `St0f_near_actor_reach_box` (was `D_80105EB0`) | data | `Stg_near_actor_init` writes the reach test’s +0x10 address (`text.c:661`), as in st06 and st13. |
 
-In `src/main/game_8003BE40.c:3135,3193,3203,3213`, `Actor_seek_target` passes the +0x10 owner word of eligible actors to `Actor_probe_reach_box`. The probe reads it as a `ReachBox` address at line 3264.
+In `src/main/actor_actions.c:3135,3193,3203,3213`, `Actor_seek_target` passes the +0x10 owner word of eligible actors to `Actor_probe_reach_box`. The probe reads it as a `ReachBox` address at line 3264.
 
 ### m7-frenb4 r1 (row hTAIL)
 

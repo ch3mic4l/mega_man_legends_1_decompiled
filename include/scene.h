@@ -44,7 +44,7 @@ extern s32 D_800C4C4C;
 extern u8 D_800C1B89[], D_800C1B8A[], D_800C1B8B[];
 
 /* Game_work's stage 5 / stage 6 counters (+0x38, +0x3C): signed words, as the save loader (game_80064060.c) copies them, one declaration for every unit (unsized: outside the gp
- * window, `[]` keeps absolute addressing at -G32). The counters are divided as unsigned at the access site (game_8003B5B4.c). */
+ * window, `[]` keeps absolute addressing at -G32). The counters are divided as unsigned at the access site (stage_choice_setup.c). */
 extern s32 Game_project_total_5[], Game_project_total_4[];
 
 /* A typed view of Game_work (0x210 bytes, the block the save copies) for code that reaches several of its fields from one base, as
@@ -71,8 +71,8 @@ PS1_LAYOUT(GameWork, 0x210);
 
 /* Game_work +0x64 / +0x65 (Stage_downtown_setup_request, Stage_city_hall_setup_request): the stage 5 and stage 6 timer set-up request bytes, two u8 objects as splat's bss labels have them
  * (user ruling 2026-11-10, question 34), not a word; the bytes at +0x66 / +0x67 follow as Game_downtown_unit_count / Game_city_hall_unit_count. Not declared here: each unit declares
- * them as its -G needs (config/xdecl_exceptions.yaml): the -G0 unit game_8003B5B4.c as the plain u8 scalars, the -G32 units game_80064060.c and
- * game_80037534.c unsized (`[]`, absolute addressing; a scalar is $gp-relative there). */
+ * them as its -G needs (config/xdecl_exceptions.yaml): the -G0 unit stage_choice_setup.c as the plain u8 scalars, the -G32 units game_80064060.c and
+ * camera.c unsized (`[]`, absolute addressing; a scalar is $gp-relative there). */
 
 /* The entry point index (Game_work +0x51, Game_stage + 1): a signed byte, one declaration for every unit (an unsized array: main's -G32 unit game_800485E4.c
  * addresses it absolutely; the overlays and the other main units declare it themselves, the same type). */

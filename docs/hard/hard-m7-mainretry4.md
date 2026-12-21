@@ -16,19 +16,19 @@ The excluded `func_8001B89C` remeasures at 91 rather than 93 lines (676 / 688 B)
 | Function | Unit | Previous lines | Start lines | C / expected B | Eligibility / fixture |
 |---|---|---:|---:|---:|---|
 | `func_80027678` | `main/world_draw` | 70 | 70 | 476 / 500 | eligible; fixture required before retry |
-| `func_800441CC` | `main/game_80043F34` | 70 | 70 | 560 / 592 | eligible; existing fixture |
-| `func_800394AC` | `main/game_80037534` | 71 | 71 | 316 / 316 | eligible; existing fixture |
-| `Light_stage_models` | `main/game_80037534` | 71 | 71 | 536 / 524 | eligible; fixture required before retry |
+| `func_800441CC` | `main/stage_fx` | 70 | 70 | 560 / 592 | eligible; existing fixture |
+| `func_800394AC` | `main/camera` | 71 | 71 | 316 / 316 | eligible; existing fixture |
+| `Light_stage_models` | `main/camera` | 71 | 71 | 536 / 524 | eligible; fixture required before retry |
 | `func_8004E750` | `main/game_800485E4` | 71 | 71 | 704 / 704 | eligible; existing fixture |
 | `Moji_cmd_B8_answer_list_build` | `main/game_800485E4` | 74 | 74 | 928 / 928 | eligible; existing fixture |
 | `func_80027D94` | `main/world_draw` | 75 | 75 | 472 / 484 | eligible; existing fixture |
 | `func_8004ECD0` | `main/game_800485E4` | 77 | 77 | 704 / 704 | eligible; existing fixture |
 | `func_8005BCE4` | `main/game_800485E4` | 77 | 77 | 576 / 556 | eligible; existing fixture |
-| `func_8003A264` | `main/game_80037534` | 78 | 78 | 332 / 336 | eligible; existing fixture |
+| `func_8003A264` | `main/camera` | 78 | 78 | 332 / 336 | eligible; existing fixture |
 | `func_80027BE0` | `main/world_draw` | 80 | 80 | 408 / 436 | eligible; existing fixture |
 | `func_8004920C` | `main/game_800485E4` | 84 | 84 | 596 / 572 | eligible; existing fixture |
 | `func_80048EA4` | `main/game_800485E4` | 87 | 87 | 940 / 872 | eligible; existing fixture |
-| `func_80039630` | `main/game_80037534` | 89 | 89 | 440 / 440 | eligible; existing fixture |
+| `func_80039630` | `main/camera` | 89 | 89 | 440 / 440 | eligible; existing fixture |
 | `func_80067E6C` | `main/game_80064060` | 89 | 89 | 388 / 396 | eligible; existing fixture |
 | `func_800501E8` | `main/game_800485E4` | 92 | 92 | 532 / 536 | eligible; existing fixture |
 | `func_8001B89C` | `main/cd_loader` | 93 | 91 | 676 / 688 | excluded: D1 measure-first; explicitly excluded by this brief |
@@ -42,12 +42,12 @@ The excluded `func_8001B89C` remeasures at 91 rather than 93 lines (676 / 688 B)
 | `func_80027F78` | `main/world_draw` | 118 | 118 | 864 / 932 | eligible; existing fixture |
 | `func_8004FF14` | `main/game_800485E4` | 120 | 120 | 768 / 724 | eligible; existing fixture |
 | `func_8002D9A0` | `main/model_tables` | 125 | 125 | 824 / 740 | eligible; existing fixture |
-| `func_80040818` | `main/game_8003BE40` | 125 | 125 | 760 / 724 | eligible; existing fixture |
+| `func_80040818` | `main/actor_actions` | 125 | 125 | 760 / 724 | eligible; existing fixture |
 | `Effect_draw_radial_lines` | `main/game_80047318` | 128 | 128 | 860 / 928 | eligible; existing fixture |
 | `func_8004EA10` | `main/game_800485E4` | 134 | 134 | 660 / 704 | eligible; existing fixture |
-| `func_8003A918` | `main/game_80037534` | 136 | 136 | 724 / 780 | eligible; fixture required before retry |
-| `func_8003606C` | `main/game_800358F0` | 138 | 138 | 212 / 552 | eligible; fixture required before retry |
-| `func_80037FB4` | `main/game_80037534` | 147 | 147 | 876 / 880 | eligible; fixture required before retry |
+| `func_8003A918` | `main/camera` | 136 | 136 | 724 / 780 | eligible; fixture required before retry |
+| `func_8003606C` | `main/fog_chase` | 138 | 138 | 212 / 552 | eligible; fixture required before retry |
+| `func_80037FB4` | `main/camera` | 147 | 147 | 876 / 880 | eligible; fixture required before retry |
 | `func_800238B4` | `main/world_draw` | 149 | 149 | 872 / 852 | eligible; fixture required before retry |
 | `func_8004F150` | `main/game_800485E4` | 152 | 152 | 736 / 764 | eligible; existing fixture |
 | `func_8002E7A8` | `main/model_tables` | 161 | 161 | 412 / 680 | eligible; existing fixture |

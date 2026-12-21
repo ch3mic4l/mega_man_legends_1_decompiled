@@ -27,7 +27,7 @@ No shared form converts more than one pool row.
 | `func_8002D50C` | 75 / 1298, 1176/1172 | none new (unwritten vector halves + absolute-word gap, hard-m7-mainthirteenth1) | FUNCTIONAL |
 | `func_8002A6E8` | 137 / 3561, 1128/1152 | survey: the original hoists `0x07000000` and `0x00FFFFFF` (the link constants) out of both face loops (t8/t9) and ours does not; 109 register lines follow from it | FUNCTIONAL |
 | `Moji_cmd_CE_name_entry`, `func_800514FC`, `func_8004F44C` | - | not tried: `game_800485E4.c` busy on lane6 | excluded: branch-changed |
-| `func_8004441C` | - | not tried: `game_80043F34.c` busy on lane3 | excluded: branch-changed |
+| `func_8004441C` | - | not tried: `stage_fx.c` busy on lane3 | excluded: branch-changed |
 
 ## func_80060618: why the copy
 

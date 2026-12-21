@@ -3,7 +3,7 @@
 Base: `dd2602acd7127e8f5c5a43c43ede1c70d640f485`. One promotion, five fresh misses,
 eleven history-screened functions without a new conversion form. All 17 pool entries were
 scored with `tools/diff.py FUNC --nonmatching` at their configured settings: main
-`game_80037534.c` uses -G32, the three overlay files use -G0. No settings changed.
+`camera.c` uses -G32, the three overlay files use -G0. No settings changed.
 No permuter, farm test or local pc-test was run.
 
 ## Promotion

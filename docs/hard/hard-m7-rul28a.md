@@ -14,7 +14,7 @@ extern for `D_80098844`).
 
 ## F360 and `D_80098844`
 
-**Historical (r1).** The question below was settled by the user on 2026-11-10 (question 29, `docs/lane-rules.md`; the D1 amendment of question 30 for `game_80043F34.c`): `D_80098844` is a scalar `u32` in every unit. The r1 figures are kept as measured. The scalar conversion and the remaining F360 blocker (devicelint D16 on `STG_SET_HALF_PAIR(r->f320.vz, r->f320.pad, 0, 0)`, the SVECTOR `pad` question) are in `docs/hard/hard-m7-rul29a.md` (m7-rul29a).
+**Historical (r1).** The question below was settled by the user on 2026-11-10 (question 29, `docs/lane-rules.md`; the D1 amendment of question 30 for `stage_fx.c`): `D_80098844` is a scalar `u32` in every unit. The r1 figures are kept as measured. The scalar conversion and the remaining F360 blocker (devicelint D16 on `STG_SET_HALF_PAIR(r->f320.vz, r->f320.pad, 0, 0)`, the SVECTOR `pad` question) are in `docs/hard/hard-m7-rul29a.md` (m7-rul29a).
 
 The plain form with the existing macros plus a new three-field computed macro (`STG_SET_HALF_BYTE_BYTE_WORD(sub.flags, sub.f2,
 sub.cnt, r->f80)`: one word store on PS1, three plain stores on PC) leaves 3 lines / 65 in st0a: the `sw a0,0x348(s0)` store

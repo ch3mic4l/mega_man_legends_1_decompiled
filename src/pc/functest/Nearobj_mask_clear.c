@@ -1,4 +1,4 @@
-/* Equivalence test of `Nearobj_mask_clear` (FUNCTIONAL until m7-userpath30, MATCHING since the -G0 cut; the test stays) (src/main/game_8003545C.c): takes one object out of the near-object mask, Nearobj_slot_mask &= ~(0x80000000 >> n).
+/* Equivalence test of `Nearobj_mask_clear` (FUNCTIONAL until m7-userpath30, MATCHING since the -G0 cut; the test stays) (src/main/nearobj_slots.c): takes one object out of the near-object mask, Nearobj_slot_mask &= ~(0x80000000 >> n).
  * From the original asm (Nearobj_mask_clear.s of the matching build's split), read instruction by instruction: v0 = 0x80000000 >> a0 (`srlv`: the shift count is the **low five
  * bits** of the register, so a byte count of 32 shifts by 0 and a negative one by (n & 31)), v1 = the word Nearobj_slot_mask, v1 &= ~v0, the word is stored back. Nothing else is
  * read or written, no register but v0 / v1 / at survives, nothing is called.

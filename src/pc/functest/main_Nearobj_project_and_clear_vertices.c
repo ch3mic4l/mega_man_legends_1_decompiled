@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the symbols and values chosen by hand. */
-/* Equivalence test of the FAKEMATCH `Nearobj_project_and_clear_vertices` (src/main/game_8003545C.c): the GTE pass over the marked near objects. The expectation is a hand model of the asm
+/* Equivalence test of the FAKEMATCH `Nearobj_project_and_clear_vertices` (src/main/nearobj_slots.c): the GTE pass over the marked near objects. The expectation is a hand model of the asm
  * (Nearobj_project_and_clear_vertices.s), run on the real GTE as the oracle of RTPS:
  *
  *   - the eight scratchpad words 0x08..0x24 go into control registers 0..7 (lw + ctc2 each) BEFORE the mask test, so they are loaded even when no object is marked;

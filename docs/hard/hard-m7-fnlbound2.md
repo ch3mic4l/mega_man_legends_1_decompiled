@@ -59,7 +59,7 @@ Steps 7 and 8 run the list frame without calling the selection/column input
 routines. Step 8 increments the target once and advances to step 9. A
 rejected confirmation or return to step 5 requests another forced refresh
 (`support/text.c:927–949,1625–1690`). Affordability
-(`src/main/game_800426F8.c:378`) alone does not reject a zero price.
+(`src/main/weapon_attacks.c:378`) alone does not reject a zero price.
 
 **Missing for both targets.** Before every accept, show that the only writer
 which can set bit 17 since the last refresh is the D4 for that selection
@@ -190,13 +190,13 @@ lengths, within the game's normal chunk-loader use.
 (`src/main/model_tables.c:823–833`). The defaults branch of
 `Actor_stage_reset` calls `Player_reset_weapon_slots`, which explicitly
 zeros each weapon slot's bytes 0 and 2
-(`src/main/game_8003BE40.c:127–142`, `src/main/game_80037534.c:35–47`).
+(`src/main/actor_actions.c:127–142`, `src/main/camera.c:35–47`).
 The restore branch copies eight 32-byte blocks from image +0x22C to
 actor +0x4F4. `Save_image_build` copies that same range in reverse
-(`game_8003BE40.c:156–159`, `src/main/game_80064060.c:696–699`).
+(`actor_actions.c:156–159`, `src/main/game_80064060.c:696–699`).
 Thus the two save bytes are +0x256 and +0x274 and carry their values
 unchanged. The charge refill writes at slot +6/+7
-(`game_80037534.c:55–61`).
+(`camera.c:55–61`).
 
 Given guard ownership and the swap exclusions above, the induction for
 game-written saves starts at 0. Enhancement changes 0 to 1 or 1 to 2.

@@ -52,11 +52,11 @@ exceptions:
       the -G32 unit game.c declares it in the same unsized form for the memory viewer (m7-structural1)
   - globals: [Pad_state_port1_edge]
     files:
-      - src/main/game_80037534.c
+      - src/main/camera.c
       - src/main/game_states.c
       - src/main/scene_script.c
     reason: >-
-      the pad edge halfword, a halfword of the gp window: game_80037534.c is a -G32 unit, where Camera_step_behind_player needs the unsized-array form
+      the pad edge halfword, a halfword of the gp window: camera.c is a -G32 unit, where Camera_step_behind_player needs the unsized-array form
       (startscr.h's) to reach it absolutely; the scalar there is $gp-relative (`lhu %gp_rel`): 19 differing lines, 460 vs 464 B (2026-11-03,
       m7-lastasm1-r1fix); the -G0 units game_states.c and scene_script.c reach it absolutely as the plain u16 scalar (D1 amendments
       2026-10-02 and 2026-10-21)
@@ -125,11 +125,11 @@ exceptions:
       - src/main/game.c
       - src/main/game_states.c
       - src/main/stage_sounds.c
-      - src/main/game_8003BE40.c
+      - src/main/actor_actions.c
       - src/main/game_80064060.c
-      - src/main/game_8003B5B4.c
+      - src/main/stage_choice_setup.c
     reason: >-
-      Game_work's base, viewed per unit as the struct (GameRec, StepWork; GameWork from scene.h in game_8003B5B4.c, whose asm reaches the stage byte,
+      Game_work's base, viewed per unit as the struct (GameRec, StepWork; GameWork from scene.h in stage_choice_setup.c, whose asm reaches the stage byte,
       the counters at +0x28..+0x3C and the unit counts at +0x66 / +0x67 from one base register) or a byte array (s8 for the signed state byte in game_80063BA8.c, u8 elsewhere);
       the lines in game_80063BA8.c moved unchanged from game_8006259C.c when the -G0 cut split it (D1 amendment 2026-10-28), their type is the one that
       matched there; one shared view across the old units is a separate struct task
@@ -153,13 +153,13 @@ exceptions:
       when that file moves to the array form after farmhits merges.
   - globals: [Stage_downtown_setup_request, Stage_city_hall_setup_request]
     files:
-      - src/main/game_8003B5B4.c
+      - src/main/stage_choice_setup.c
       - src/main/game_80064060.c
-      - src/main/game_80037534.c
+      - src/main/camera.c
     reason: >-
       the stage 5 / stage 6 timer set-up request bytes (Game_work +0x64 / +0x65), two u8 objects (user ruling 2026-11-10, question 34; scene.h):
-      the -G0 unit game_8003B5B4.c (Stage_choice_setup, D1 amendment 2026-10-18, eighth) matches only with the u8 scalars, whose every access is its own
-      lui (the [] form keeps the address in v1: 13 lines differ); the -G32 units game_80064060.c (Game_restore_saved_work) and game_80037534.c need the
+      the -G0 unit stage_choice_setup.c (Stage_choice_setup, D1 amendment 2026-10-18, eighth) matches only with the u8 scalars, whose every access is its own
+      lui (the [] form keeps the address in v1: 13 lines differ); the -G32 units game_80064060.c (Game_restore_saved_work) and camera.c need the
       unsized form for absolute addressing (the scalar is $gp-relative: 12 lines differ, 860 vs 864 B, and the link fails on R_MIPS_GPREL16)
   - globals: [Game_play_frames]
     files:
@@ -189,11 +189,11 @@ exceptions:
     files:
       - src/main/actor_anim.c
       - src/main/nearobj_collide.c
-      - src/main/game_800358F0.c
-      - src/main/game_8003545C.c
+      - src/main/fog_chase.c
+      - src/main/nearobj_slots.c
       - src/main/nearobj_table.c
     reason: >-
-      the near-object count and slot mask (0x800988E0, 0x80098798): the -G0 units nearobj_table.c and game_8003545C.c match only with the s32
+      the near-object count and slot mask (0x800988E0, 0x80098798): the -G0 units nearobj_table.c and nearobj_slots.c match only with the s32
       scalar (lui/lw per access); with [] Nearobj_append_single differs in 24 lines (332 vs 336 B), Nearobj_append_pair in 39 (516 vs 512 B),
       Nearobj_slot_take in 7, Nearobj_mask_clear in 11 (36 vs 40 B), Player_start_hit_effect in 5. The -G32 units need [] for absolute
       addressing: Nearobj_state_clear (actor_anim.c) with the scalar differs in 4 lines (64 vs 72 B). Measured with tools/diff.py, m7-namepass18fix1 r1.
@@ -212,7 +212,7 @@ exceptions:
   - globals: [Pool_player_in_use]
     files:
       - src/main/actor_math.c
-      - src/main/game_8003BE40.c
+      - src/main/actor_actions.c
       - src/main/game_800485E4.c
     reason: >-
       the player membership word: actor_math.c needs the scalar (its load and its store are each their own lui/lw, lui/sw), with

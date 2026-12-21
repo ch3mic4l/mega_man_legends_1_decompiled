@@ -238,7 +238,7 @@ All four are MATCHING and keep their names: no honest name says more than the ta
 
 
 ### The next START-screen and play-path stops (m7-userpath40 r1, 2026-10-15)
-Five functions of `game_800485E4.c` converted to C by m7-userpath40 got their comments, readable locals and honest names ("The naming pass" above); the opcode of each is derived from the handler tables: `D_8008A91C[cmd]` (commands, from 0x84) and `D_8008AAC4[cmd]` (draw) overlap in the data, so the opcode of a handler is the index of the table slot that holds its address (not the handler's code address): (slot − 0x8008A91C) / 4 for a command, (slot − 0x8008AAC4) / 4 for a draw handler (e.g. (0x8008AC84 − 0x8008A91C) / 4 = 0xDA). The symbol and C renames are separate commits from the conversions (the `DA` rename came right after its conversion, `bb4ca4a7`). `func_80046F38` (FUNCTIONAL, `game_80043F34.c`) keeps its name: the types of the four entries of `D_8009A6C0` are not read.
+Five functions of `game_800485E4.c` converted to C by m7-userpath40 got their comments, readable locals and honest names ("The naming pass" above); the opcode of each is derived from the handler tables: `D_8008A91C[cmd]` (commands, from 0x84) and `D_8008AAC4[cmd]` (draw) overlap in the data, so the opcode of a handler is the index of the table slot that holds its address (not the handler's code address): (slot − 0x8008A91C) / 4 for a command, (slot − 0x8008AAC4) / 4 for a draw handler (e.g. (0x8008AC84 − 0x8008A91C) / 4 = 0xDA). The symbol and C renames are separate commits from the conversions (the `DA` rename came right after its conversion, `bb4ca4a7`). `func_80046F38` (FUNCTIONAL, `stage_fx.c`) keeps its name: the types of the four entries of `D_8009A6C0` are not read.
 
 
 ### The START-screen and play-path stops of m7-userpath41 (m7-userpath41 r1, 2026-10-15)
@@ -365,7 +365,7 @@ Six functions converted by m7-userpath56 (`func_8010B1C0`, `func_8010B4B0`, `fun
 
 
 ### The T9zr conversions (m7-card-t9zr r1, 2026-10-20): names kept, one proposed
-Five functions of `game_80037534.c` converted by m7-card-t9zr got their comments and readable parameters and locals ("The naming pass" above): `func_80037C50` (`rec`, `p`, `n`), `func_80037818` (`rec`, `idx`, `p`, `h`), `func_80037CD8` (`cell`, `x`, `z`, `i`, `nx`, `nz`, `c`, `rec`; the unused `pad` is a codegen device), `func_80037890` (`bits1`, `bits2`, `rec`, `pos`, `shift`, `hed`, `scatter`, `radius`, `count1`, `count2`, `angle`, `step_a`, `step_b`, `rnd`, `piece`, `theta`) and `func_800398F8` (`power`, `near`, `far`, `pos`, `d`, `dist`). **None is renamed**: the IDX records (12-byte records at `0x8015C000`: a position, a hit-point count with a shift in the top four bits, a node word) are tile objects whose kind the code does not show (they are hit, flood-filled by their record number in the tile window and burst into debris when destroyed), and an honest name needs that kind. No Capcom name is known for any of them. `func_80037890` is FUNCTIONAL, so its proposed name is only in the comment; the five stay `func_` until the kind of the object is known.
+Five functions of `camera.c` converted by m7-card-t9zr got their comments and readable parameters and locals ("The naming pass" above): `func_80037C50` (`rec`, `p`, `n`), `func_80037818` (`rec`, `idx`, `p`, `h`), `func_80037CD8` (`cell`, `x`, `z`, `i`, `nx`, `nz`, `c`, `rec`; the unused `pad` is a codegen device), `func_80037890` (`bits1`, `bits2`, `rec`, `pos`, `shift`, `hed`, `scatter`, `radius`, `count1`, `count2`, `angle`, `step_a`, `step_b`, `rnd`, `piece`, `theta`) and `func_800398F8` (`power`, `near`, `far`, `pos`, `d`, `dist`). **None is renamed**: the IDX records (12-byte records at `0x8015C000`: a position, a hit-point count with a shift in the top four bits, a node word) are tile objects whose kind the code does not show (they are hit, flood-filled by their record number in the tile window and burst into debris when destroyed), and an honest name needs that kind. No Capcom name is known for any of them. `func_80037890` is FUNCTIONAL, so its proposed name is only in the comment; the five stay `func_` until the kind of the object is known.
 
 
 ### The T9zs conversions (m7-card-t9zs r1, 2026-10-21): names kept
@@ -526,7 +526,7 @@ Locals and parameters (no type or order change; `make check` byte-identical): `C
 
 ### The m7-lane4a conversions (r1, 2026-10-23): one name, two proposed, five kept
 
-Eight main functions went from `INCLUDE_ASM` to MATCHING (`game_80037534.c`: three; `model_tables.c`: five), each with a header comment.
+Eight main functions went from `INCLUDE_ASM` to MATCHING (`camera.c`: three; `model_tables.c`: five), each with a header comment.
 
 
 Kept `func_`: `func_8002F998` (adds a 2D offset to a pool record: which pool is not known), `func_8002D4B8` (the 0x20-byte twin of `func_8002D464`, whose own name is not settled), `func_8002DD68` and `func_8002DD1C` (byte-aligned row copies: a name would only restate the copy), `func_8002D2DC` (the packed-table lookup beside `func_8002D22C`, which is mml-coder5's).
@@ -1532,5 +1532,5 @@ full, relocated fields included (each calls the same main-EXE address: the `_3C0
 Variant note: st0e, st13 and st1d's four-slot variant tables have `Stg_actor_variant_release` in slot 2 and stay reverted (m7-namepass15fix1 r1), outside this family.
 
 ### m7-fieldname3 r1
-`PL_WORK` placeholder fields renamed with `tools/rename.py field` (no textual rename). The button masks are the player's u16 pad-bit sets that the action starters in `src/main/game_8003BE40.c` test against the held word (+0x11C) and the pressed edge word (+0x11E).
+`PL_WORK` placeholder fields renamed with `tools/rename.py field` (no textual rename). The button masks are the player's u16 pad-bit sets that the action starters in `src/main/actor_actions.c` test against the held word (+0x11C) and the pressed edge word (+0x11E).
 Held (placeholders kept): `PlTail.f4FC`..`f4FF` (the four Buster levels; the m7-namepass16fix1 r1 hold on the stat-to-column mapping stands, only playthrough notes give the order), `f51E`, and every other placeholder whose uses do not fix one meaning (`f06`, `f0F`, `f71`, `fA7`, `fBD`, `fC4`, `f110`, `f111`, `f117`, `f168`..`f16B`, `f173`, `f174`, `f3A8`..`f3AC`, `f3EA`, `f449`, `f44D`, `f44F`, `f474`). Not renamable by the tool (unresolved sites, listed in the m7-fieldname3 r1 report): `f00`, `f09`, `f0A`..`f0E`, `f74`, `f75`, `f170`..`f172`, `f184`, `f448`, `f44E`.

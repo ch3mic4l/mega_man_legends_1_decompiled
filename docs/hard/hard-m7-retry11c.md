@@ -59,14 +59,14 @@ row is **unchanged FUNCTIONAL**; no rejected candidate is the committed form.
 | shl_05/text | `func_800D935C` | 38 / 1605 | 220 / 244 | Nine-copy family still needs refused D2 position self-stores; no new ruling opens it. |
 | shl_06/text | `func_800D8854` | 50 / 2836 | 544 / 536 | Earlier word aim, split RNG and aggregate/frame-shaping attempts skipped; no new form for this body. |
 | shl_04/text | `func_800D8AE4` | 37 / 793 | 352 / 352 | New cross-overlay frame probe matches, but sibling relationship awaits a ruling; source unchanged. |
-| main/game_80043F34 | `func_80045FE4` | 2 / 260 | 36 / 36 | Dead-result copy/return scheduling; known match uses refused redundant branch. |
-| main/game_80043F34 | `func_80046008` | 2 / 260 | 36 / 36 | Same 36 B family and refused branch boundary. |
-| main/game_80043F34 | `StgFx_spray` | 25 / 151 | 764 / 764 | New independent final-store orders do not improve prologue residue. |
-| main/game_80043F34 | `Stage_effect_pickup_test` | 22 / 810 | 296 / 296 | Honest table-row forms already tried; assignment-in-argument device remains refused. |
-| main/game_80043F34 | `func_800441CC` | 65 / 2925 | 572 / 592 | Kind branches, direct-symbol addressing and tails; newer rulings do not open a form. |
-| main/game_80043F34 | `func_80046B34` | 65 / 1875 | 1032 / 1028 | Product/register allocation; earlier typed scale/narrow-counter forms skipped. |
-| main/game_80043F34 | `func_8004441C` | 115 / 1360 | 1308 / 1296 | Field-pointer register selection and delay slots; no newly permitted form. |
-| main/game_80043F34 | `StgFx_refill_spray_entries` | 131 / 12525 | 208 / 528 | Loop versus unrolled target and D1 `-G` boundary; no old unrolled form repeated. |
+| main/stage_fx | `func_80045FE4` | 2 / 260 | 36 / 36 | Dead-result copy/return scheduling; known match uses refused redundant branch. |
+| main/stage_fx | `func_80046008` | 2 / 260 | 36 / 36 | Same 36 B family and refused branch boundary. |
+| main/stage_fx | `StgFx_spray` | 25 / 151 | 764 / 764 | New independent final-store orders do not improve prologue residue. |
+| main/stage_fx | `Stage_effect_pickup_test` | 22 / 810 | 296 / 296 | Honest table-row forms already tried; assignment-in-argument device remains refused. |
+| main/stage_fx | `func_800441CC` | 65 / 2925 | 572 / 592 | Kind branches, direct-symbol addressing and tails; newer rulings do not open a form. |
+| main/stage_fx | `func_80046B34` | 65 / 1875 | 1032 / 1028 | Product/register allocation; earlier typed scale/narrow-counter forms skipped. |
+| main/stage_fx | `func_8004441C` | 115 / 1360 | 1308 / 1296 | Field-pointer register selection and delay slots; no newly permitted form. |
+| main/stage_fx | `StgFx_refill_spray_entries` | 131 / 12525 | 208 / 528 | Loop versus unrolled target and D1 `-G` boundary; no old unrolled form repeated. |
 
 ## Families, ownership and naming
 

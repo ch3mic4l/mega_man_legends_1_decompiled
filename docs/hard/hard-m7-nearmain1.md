@@ -73,7 +73,7 @@ The guarded baseline can left-shift negative coordinate values and passes a thre
 | `loop-wzt-for-wz-isolated` | Comparison interrupted: build/us/main.elf is out of date (ninja has work to do for it), so its addresses are not this tree's: run `nice ninja -j16 build/us/main.elf` or `make` first, or pass --by-name to compare the symbols by name (no build is touched here) |
 | `loop-wzt-for-zw-isolated` | Comparison interrupted: build/us/main.elf is out of date (ninja has work to do for it), so its addresses are not this tree's: run `nice ninja -j16 build/us/main.elf` or `make` first, or pass --by-name to compare the symbols by name (no build is touched here) |
 | `loop-ztw-body-w-isolated` | 3 / 210 / 604:604 |
-| `loop-ztw-body-wz-isolated` | Comparison interrupted: `ninja -n expected/us/main/src/main/game_8003BE40.c.o` failed: ninja: error: unknown target 'expected/us/main/src/main/game_8003BE40.c.o' |
+| `loop-ztw-body-wz-isolated` | Comparison interrupted: `ninja -n expected/us/main/src/main/actor_actions.c.o` failed: ninja: error: unknown target 'expected/us/main/src/main/actor_actions.c.o' |
 | `loop-ztw-body-z-isolated` | 6 / 255 / 604:604 |
 | `loop-ztw-body-zw-isolated` | Comparison interrupted: build/us/main.elf is out of date (ninja has work to do for it), so its addresses are not this tree's: run `nice ninja -j16 build/us/main.elf` or `make` first, or pass --by-name to compare the symbols by name (no build is touched here) |
 | `loop-ztw-for-wz-isolated` | 6 / 255 / 604:604 |

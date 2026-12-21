@@ -179,14 +179,14 @@ The eight functions above are fresh misses; all other rows are untried forms.
 | `func_8002EE90` | func_8002EE90 (main/model_tables) (nonmatching): 157 differing lines (score 1433) | 0.08 | Absolute scalar/array addressing at fixed -G32; compiler changes barred by D1 (retry11b, solsw4). |
 | `func_8002F420` | func_8002F420 (main/model_tables) (nonmatching): 99 differing lines (score 973) | 0.07 | Array-extern address generation and allocation; scalar indexing is refused (retry11b, solsw4). |
 | `func_8002FA38` | func_8002FA38 (main/model_tables) (nonmatching): 16 differing lines, size 440 vs 444 bytes (score 435) | 0.07 | Save order/dead alias; no new alias device permitted (retry11b, solsw4). |
-| `func_800441CC` | func_800441CC (main/game_80043F34) (nonmatching): 65 differing lines, size 572 vs 592 bytes (score 2925) | 0.07 | Kind dispatch and shared tails; preserve reloads after callback (solsw60, retry11c). |
-| `Stg_fx_matrix` | func_8004441C (main/game_80043F34) (nonmatching): 115 differing lines, size 1308 vs 1296 bytes (score 1360) (containing function) | 0.03 | Static inline helper in func_8004441C; containing-function score only. No separate target or promotion proof. |
-| `StgFx_spray` | StgFx_spray (main/game_80043F34) (nonmatching): 25 differing lines (score 151) | 0.09 | Prologue save order; independent-store orders and scoped step forms already logged (retry11c, solsw60). |
-| `func_80045FE4` | func_80045FE4 (main/game_80043F34) (nonmatching): 2 differing lines (score 260) | 0.07 | Dead result/return delay slot; matching redundant branch remains refused (mainrule1, retry11c). |
-| `func_80046008` | func_80046008 (main/game_80043F34) (nonmatching): 2 differing lines (score 260) | 0.07 | Same in-pool 36-byte family and redundant-branch refusal as func_80045FE4 (retry11c). |
-| `Stage_effect_pickup_test` | Stage_effect_pickup_test (main/game_80043F34) (nonmatching): 22 differing lines (score 810) | 0.06 | Native table rows and local reuse already logged; old assignment device is not promoted (solsw60). |
-| `func_80046B34` | func_80046B34 (main/game_80043F34) (nonmatching): 65 differing lines, size 1032 vs 1028 bytes (score 1875) | 0.06 | Real spray/scale records and consumed-row reuse already logged (solsw60). |
-| `StgFx_refill_spray_entries` | StgFx_refill_spray_entries (main/game_80043F34) (nonmatching): 131 differing lines, size 208 vs 528 bytes (score 12525) | 0.06 | Unrolled stores/cursors already logged; independent-store ruling does not authorize moved reads or compiler changes (retry11c, solsw60). |
+| `func_800441CC` | func_800441CC (main/stage_fx) (nonmatching): 65 differing lines, size 572 vs 592 bytes (score 2925) | 0.07 | Kind dispatch and shared tails; preserve reloads after callback (solsw60, retry11c). |
+| `Stg_fx_matrix` | func_8004441C (main/stage_fx) (nonmatching): 115 differing lines, size 1308 vs 1296 bytes (score 1360) (containing function) | 0.03 | Static inline helper in func_8004441C; containing-function score only. No separate target or promotion proof. |
+| `StgFx_spray` | StgFx_spray (main/stage_fx) (nonmatching): 25 differing lines (score 151) | 0.09 | Prologue save order; independent-store orders and scoped step forms already logged (retry11c, solsw60). |
+| `func_80045FE4` | func_80045FE4 (main/stage_fx) (nonmatching): 2 differing lines (score 260) | 0.07 | Dead result/return delay slot; matching redundant branch remains refused (mainrule1, retry11c). |
+| `func_80046008` | func_80046008 (main/stage_fx) (nonmatching): 2 differing lines (score 260) | 0.07 | Same in-pool 36-byte family and redundant-branch refusal as func_80045FE4 (retry11c). |
+| `Stage_effect_pickup_test` | Stage_effect_pickup_test (main/stage_fx) (nonmatching): 22 differing lines (score 810) | 0.06 | Native table rows and local reuse already logged; old assignment device is not promoted (solsw60). |
+| `func_80046B34` | func_80046B34 (main/stage_fx) (nonmatching): 65 differing lines, size 1032 vs 1028 bytes (score 1875) | 0.06 | Real spray/scale records and consumed-row reuse already logged (solsw60). |
+| `StgFx_refill_spray_entries` | StgFx_refill_spray_entries (main/stage_fx) (nonmatching): 131 differing lines, size 208 vs 528 bytes (score 12525) | 0.06 | Unrolled stores/cursors already logged; independent-store ruling does not authorize moved reads or compiler changes (retry11c, solsw60). |
 
 
 ## Screened exclusions and history boundaries

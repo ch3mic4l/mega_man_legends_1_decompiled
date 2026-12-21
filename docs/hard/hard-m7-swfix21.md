@@ -19,7 +19,7 @@ Three lessons for other blocks:
 The conditional abs has a cost on the PC side: the host gcc folds it to an abs that it treats as large at -0x80000000 even with `-fwrapv`,
 where the asm's `negu` leaves it negative, so `Actor_turn_heading`'s test now keeps `turn` in its caller's domain (|turn| <= 0xFFFF).
 
-### `func_80039E50` (`game_80037534.c`, 300 B): 8 differing lines, unchanged
+### `func_80039E50` (`camera.c`, 300 B): 8 differing lines, unchanged
 
 The original loads `CAMW(0xC)` after the two `0x200` stores (`Camera_follow_distance` and `CAMW(0x3C)`); cc1's scheduler moves the load ahead of
 both, which also moves the register of the constant. Tried, each still 8 lines or worse: the `0x3C` store as `Camera_move_destination_distance[0]` (its own
@@ -110,7 +110,7 @@ The sibling of `Load_screen_end_step`. `y2`, `x3`, `y3` of the lower band stored
 of the six positions, or loaded after the display buffer; the `++` steps change nothing, and `D_80098A6C--` is 80 lines.
 Farm job `meme3hyv`: queued and not run.
 
-### `func_8003EEC0` (`game_8003BE40.c`): 1 differing line, unchanged
+### `func_8003EEC0` (`actor_actions.c`): 1 differing line, unchanged
 
 In place it is 1 line (its comment's figure): the delay slot of the call to `func_8003F224`, where the original has `move a0,s0`
 and this C `li a1,2`, so the original sets the second argument first. `(Hud_drawn_gauges[0] & 2) == 0`, `!tgt`, the call without

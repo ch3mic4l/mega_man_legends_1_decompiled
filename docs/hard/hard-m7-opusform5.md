@@ -10,7 +10,7 @@ in `58b0c5aa85`, taken back to FUNCTIONAL when the rules on parameter copies wer
 
 | Row | Function | Lines off before -> best | Minutes | Forms | Result |
 |---|---|---|---|---|---|
-| F064 | `main/game_80043F34:StgFx_spray` | 12 (4 real: prologue order) -> 0 | ~80 | 18 | **FAKEMATCH(param-copy)** (OF5-Q1 (b)) |
+| F064 | `main/stage_fx:StgFx_spray` | 12 (4 real: prologue order) -> 0 | ~80 | 18 | **FAKEMATCH(param-copy)** (OF5-Q1 (b)) |
 | F143 | `st04/text_801061D8:St04_step_face_player_message` | 70 (astra best 59) -> 0 | ~130 | 32 | **MATCHING** (`233e3cfefb`, its locals and casts removed afterwards; type move `2b67b2d9c3`; formlint follow-ups `572300ef87`; naming `dc140a0133`, `b863c68f94`) |
 
 ## F064 `StgFx_spray`
@@ -68,7 +68,7 @@ statement order: `f30 = 0x100` comes after the third target word.
 | **`f30 = 0x100` after the third target word** | 24, all address-only | 744 |
 | the same with the real `CameraWork`, `player` fields, `&obj->sub` (four combinations) | 24 each, all address-only | landed |
 
-`CameraWork` moved from `src/main/game_80037534.c` to `include/camerawork.h` (type move, own commit) so st04 can use it.
+`CameraWork` moved from `src/main/camera.c` to `include/camerawork.h` (type move, own commit) so st04 can use it.
 
 The first landed body carried devices: `player_flags`, read before a store and used after it (a carry temp, refused by [P13]), two more
 saved-byte locals, and `0u - (u32)` / `(u32)turn` casts. None is needed: with `player->f00 &= 0xFD` between the two camera bytes and the

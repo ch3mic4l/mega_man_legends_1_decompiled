@@ -9,7 +9,7 @@ there were zero measured forms, farm permuter jobs or tier changes.
 | Function | Target bytes | Source file under `src/main/` | Exclusion evidence |
 | --- | ---: | --- | --- |
 | `func_8002A6E8` | 1,152 | `world_draw.c` | `master...decomp`, also `master...lane3` |
-| `func_8004441C` | 1,296 | `game_80043F34.c` | `master...decomp` |
+| `func_8004441C` | 1,296 | `stage_fx.c` | `master...decomp` |
 | `func_80029C18` | 1,344 | `world_draw.c` | `master...decomp`, also `master...lane3` |
 | `func_80052B04` | 1,620 | `game_800485E4.c` | `master...decomp`, also `master...lane3` |
 | `func_80020BB4` | 1,700 | `world_draw.c` | `master...decomp`, also `master...lane3` |
@@ -25,7 +25,7 @@ farmhits at `b9583efbd`. Decomp's first-parent merge `5e494797b`
 changed `world_draw.c`. The triple-dot comparison chose
 `4efc13eb9` among multiple merge bases and lists the file. The direct
 master-to-decomp tip comparison gives identical file contents.
-Decomp also has committed changes to `game_80043F34.c` (`396b4b120`)
+Decomp also has committed changes to `stage_fx.c` (`396b4b120`)
 and `game_800485E4.c` (`93256b1eb`). Farmhits changed
 `game_80064060.c` in `8076ed646`.
 

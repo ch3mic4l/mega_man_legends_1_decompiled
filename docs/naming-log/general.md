@@ -381,7 +381,7 @@ symbols are unchanged.
 
 ## m7-retrolint5fix r1
 
-Retry36d matched two camera starts in `game_80037534.c`. Name the home-position entry `Camera_start_player` and
+Retry36d matched two camera starts in `camera.c`. Name the home-position entry `Camera_start_player` and
 the current-setup entry `Camera_reset_behind_player`. Both already have comments and readable locals. The existing PC
 equivalence tests follow the names.
 

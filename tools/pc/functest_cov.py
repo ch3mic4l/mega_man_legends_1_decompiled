@@ -45,7 +45,7 @@ FINAL = [
     ("F023", "Cd_state_read_range", "src/main/cd_loader.c", "Cd_state_read_range"),
     ("F024", "Cd_state_read_chunks", "src/main/cd_loader.c", "Cd_state_read_chunks"),
     ("F032", "Backdrop_draw_layers", "src/main/world_draw.c", "Backdrop_draw_layers"),
-    ("F062", "StgFx_step_effect", "src/main/game_80043F34.c", "StgFx_step_effect"),
+    ("F062", "StgFx_step_effect", "src/main/stage_fx.c", "StgFx_step_effect"),
     ("F075", "Map_part_collide", "src/main/game_800485E4.c", "Map_part_collide"),
     ("F094", "Hud_draw_weapon_gauge", "src/main/game_800485E4.c", "Hud_draw_weapon_gauge"),
     ("F109", "Model_block_draw", "src/main/actor_math.c", "Model_block_draw"),

@@ -7,7 +7,7 @@ The two shell functions stay FUNCTIONAL; this audit changes no game source, decl
 ## Identity and writer inventory
 
 `Player_work` / `D_800B51B0` is 0x800B51B0. The weapon records begin at +0x4F4,
-with sixteen eight-byte slots (`game_80037534.c:17-47`). Thus:
+with sixteen eight-byte slots (`camera.c:17-47`). Thus:
 
 | Byte | Absolute address | Slot/column | Meaning supported by existing readers |
 |---|---|---|---|
@@ -21,8 +21,8 @@ included rather than silently excluded on the assumption that their indices are 
 |---|---|---|
 | Main BSS, `asm/us/main/data/88958.bss.s` target labels | initial zero storage | 0; initialization only, not a cap on later stores |
 | `Pool_reset_actor_pools`, `model_tables.c:827` | with_players != 0: `Memory_range_zero(Player_work, Player_work+0xBE4)` clears both complete 0x5F4-byte records, inclusive last word | 0 for both. Slot-number stores afterward affect only +1. |
-| `Player_reset_weapon_slots`, `game_80037534.c:35-47`, called by `Actor_stage_reset` on defaults | sixteen slots: byte 0 and byte 2 each assigned 0 (other leading bytes also zeroed) | 0 for both. The halfword charge initialization at slot+6 does not overlap. |
-| `Actor_stage_reset`, `game_8003BE40.c:158`, restore branch | `func_800176DC(save_image+0x22C, actor+0x4F4, 8)`; eight 32-byte blocks, through +0x5F3 | source save bytes +0x256 and +0x274 respectively, copied unchanged with no validation. Under the brief's game-written-save assumption, inherits all game writers' ranges, not an independent arbitrary-input counterexample. |
+| `Player_reset_weapon_slots`, `camera.c:35-47`, called by `Actor_stage_reset` on defaults | sixteen slots: byte 0 and byte 2 each assigned 0 (other leading bytes also zeroed) | 0 for both. The halfword charge initialization at slot+6 does not overlap. |
+| `Actor_stage_reset`, `actor_actions.c:158`, restore branch | `func_800176DC(save_image+0x22C, actor+0x4F4, 8)`; eight 32-byte blocks, through +0x5F3 | source save bytes +0x256 and +0x274 respectively, copied unchanged with no validation. Under the brief's game-written-save assumption, inherits all game writers' ranges, not an independent arbitrary-input counterexample. |
 | `Support_roll_enhance_weapon`, `support/text.c:1668`, step 8 | byte at `D_800B56A4 + (D_801DC0C8[selection]<<3) + column` incremented | unsigned byte increment modulo 256, no local clamp. Targets are selection 4/column 2 and selection 8/column 0. **Open guard**, detailed below. |
 | `Moji_cmd_E4_answer_swap`, `game_800485E4.c:7714-7717` (INCLUDE_ASM twin comparison still required; see closure work) | exchange `Moji_scenario_list[(s8)slot->b71 + Moji_list_scroll]` with `Moji_scenario_short_list[answer byte 1]` | copied byte, locally 0..255 (signed consumers -128..127). Intended lists are 32 and 3 bytes. No local extent check; script/cursor bounds remain open. First target offsets from list4 are 0xCA/0xE8, from list0 0xCE/0xEC. These offsets are representable by the operands, not shown reachable. |
 | `Moji_cmd_EC_swap_answers`, `game_800485E4.c:8032-8038` | exchange `Moji_scenario_list[(s8)slot->b71 + Moji_list_scroll]` with `Moji_scenario_list[Moji_answer_marked_index]` | copied byte, locally 0..255. Marked index is a byte, with 0xFF sentinel. Offsets 0xCA/0xE8 are representable non-sentinels. **Open script/cursor bound**, not an actual bad-route demonstration. |
@@ -121,11 +121,11 @@ index remains within those 31 records; it does not certify an arbitrary injected
 | Byte | Reader | Index use |
 |---|---|---|
 | +0x51E | `Shl05_initialize_shot`, `shl_05/text.c:109-111` | signed index into eight `D_80089C6C` rows; scale used on all three velocity axes |
-| +0x51E | `Weapon_get_slot_range`, `game_80037534.c:78` | slot 5: signed level selects halfword 2 of eight-byte rows in `Weapon_slot_stat_tables[5]`; Shl05 calls this helper too |
+| +0x51E | `Weapon_get_slot_range`, `camera.c:78` | slot 5: signed level selects halfword 2 of eight-byte rows in `Weapon_slot_stat_tables[5]`; Shl05 calls this helper too |
 | +0x53C | `Shl09_update_attachment_matrix`, `shl_09/text.c:345` | signed index into eight attachment offset, scale and radius rows |
 | +0x53C | `Shl09_register_forward_span`, `shl_09/text.c:417` | signed index into `Shl09_forward_radii`; also calls hit-value helper with slot 9 |
 | +0x53C | `Shl09_register_flying_collision`, `shl_09/text.c:441-443` | unsigned load explicitly reinterpreted as s8 for `Shl09_flying_contact_values` |
-| +0x53C | `Weapon_get_slot_hit_value`, `game_80037534.c:66` | slot 9: signed level selects halfword 0 of eight-byte rows in `Weapon_slot_stat_tables[9]` |
+| +0x53C | `Weapon_get_slot_hit_value`, `camera.c:66` | slot 9: signed level selects halfword 0 of eight-byte rows in `Weapon_slot_stat_tables[9]` |
 | both | `Start_load_bar_targets`, `game_8005ECE0.c:1420-1444` | selected slot's byte 2/0 indexes four-entry gauge columns |
 | both | `Support_draw_weapon_list`, `support/text.c:1115,1163` | current and next-level gauge columns, signed current read / unsigned preview read |
 | both | `Support_roll_enhance_choice`, `support/text.c:900-901` | unsigned current byte selects price halfword |

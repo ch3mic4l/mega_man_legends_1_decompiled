@@ -110,9 +110,9 @@ not evidence of an object available in the Woods arena.
 
 | Source | Writer | Outgoing expression(s) |
 |---|---|---|
-| `src/main/game_800426F8.c` | `func_800435F8` | `0x28000008` |
-| `src/main/game_800426F8.c` | `Projectile_queue_homing_contact` | `t \| 0x08000000` |
-| `src/main/game_80043F34.c` | `func_800441CC` | `0x31000000`; `value \| 0x10000000` |
+| `src/main/weapon_attacks.c` | `func_800435F8` | `0x28000008` |
+| `src/main/weapon_attacks.c` | `Projectile_queue_homing_contact` | `t \| 0x08000000` |
+| `src/main/stage_fx.c` | `func_800441CC` | `0x31000000`; `value \| 0x10000000` |
 | `src/main/game_80047318.c` | `Effect_scale_draw_step` | `0x10000008`; `0x30000000` |
 | `src/ovl/shl_02/text.c` | `Stg_near_obj_register` | `0x08000005`; `player_val \| 0x08000000` |
 | `src/ovl/shl_03/text.c` | `Shl03_register_collision` | `contact_value \| 0x88000000` |

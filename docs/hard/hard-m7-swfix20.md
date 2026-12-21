@@ -44,7 +44,7 @@ A 15-min farm permuter run from that form reached permuter score 560 with three 
 shift count 5 and the sound RAM base in variables): not a source form. Left FUNCTIONAL; the variant is `build/swfix20-notes/a968-b.c`
 (local).
 
-### `func_80039E50` (`game_80037534.c`): 8 differing lines in place, the order of one load
+### `func_80039E50` (`camera.c`): 8 differing lines in place, the order of one load
 
 The original reads the camera word `+0xC` (`CAMW(0xC)`) after it stores 0x200 in `Camera_follow_distance`; cc1 moves the load above the store,
 because `Camera_follow_distance` is a scalar and the camera block a byte view (the gcc 2.7 alias rule that `StgFx_init_sprite` met, where the array form
@@ -57,7 +57,7 @@ With the count read as the scalar `Shadow_queue_count` (no `_view`), **24 differ
 `n * 12` in `s1`, the C the reverse, and the C moves the `sll a0, n, 1` of the later stores above the join. The head stores written as
 `Shadow_queue[n].f0` / `.f2` (the struct view): 38. The note in `docs/hard.md` (m7-card-t9zm) still holds.
 
-### `Stage_choice_setup` (`game_8003B5B4.c`, `-G0`): 43 differing lines in place, three separate causes
+### `Stage_choice_setup` (`stage_choice_setup.c`, `-G0`): 43 differing lines in place, three separate causes
 
 The original addresses the two request bytes `Stage_downtown_setup_request` / `+1` with `lui` at the read and again at the store (the C keeps the
 address in a register), its case tree tests `ans < 2` first (the C `ans <= 0`), and its loop counter `i` is set before the

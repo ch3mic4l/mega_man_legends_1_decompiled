@@ -13,10 +13,10 @@ rebuilt from the farm's job records.
 
 | function | unit | before | now | result | permuter |
 |---|---|---|---|---|---|
-| `func_80045FE4` | `game_80043F34` | 2 / 260 | 2 / 260 | FUNCTIONAL | `ayzilsz6`: 160 → 5, refused (a `long long` return and `do {} while (0)` padding) |
-| `func_80046008` | `game_80043F34` | 2 / 260 | 2 / 260 | FUNCTIONAL (twin of `func_80045FE4`, not run) | |
-| `func_800441CC` | `game_80043F34` | 65 / 2925, 572 / 592 B | 43 / 1335, 576 / 592 B | FUNCTIONAL, new form | `azjqbpt6`: 1295 → 1130, refused (a second copy of `fx`, `dy` reused as a carry temp) |
-| `StgFx_spray` | `game_80043F34` | 25 / 151 | 24 / 146 landed, code unchanged (below) | FUNCTIONAL | `ayzilenq`: nothing below the start |
+| `func_80045FE4` | `stage_fx` | 2 / 260 | 2 / 260 | FUNCTIONAL | `ayzilsz6`: 160 → 5, refused (a `long long` return and `do {} while (0)` padding) |
+| `func_80046008` | `stage_fx` | 2 / 260 | 2 / 260 | FUNCTIONAL (twin of `func_80045FE4`, not run) | |
+| `func_800441CC` | `stage_fx` | 65 / 2925, 572 / 592 B | 43 / 1335, 576 / 592 B | FUNCTIONAL, new form | `azjqbpt6`: 1295 → 1130, refused (a second copy of `fx`, `dy` reused as a carry temp) |
+| `StgFx_spray` | `stage_fx` | 25 / 151 | 24 / 146 landed, code unchanged (below) | FUNCTIONAL | `ayzilenq`: nothing below the start |
 | `func_8005BFC0` | `game_800485E4` | 48 / 1530, 296 / 292 B | r1: 35 / 215 (single 28 / 175), 292 = 292 B; r2: **MATCH** | r1 FUNCTIONAL, new form; r2 **MATCHING** (`Timer_write_glyphs`) | `ayzjj6a7`: 1490 → 175; its index temp taken (below) |
 | `func_8005BCE4` | `game_800485E4` | 51 / 2970, 552 / 556 B | same | FUNCTIONAL | `azo41y2e`: 2820 → 2150, refused (alias pointers to `slot->prim` and S+0x70, a constant parked in a local) |
 | `func_8005B5D8` | `game_800485E4` | 7 / 325, 648 / 644 B | same | FUNCTIONAL | `ayzju69a`: 305 → 300, refused (an `inline` accessor for `D_80098934`, alias pointers to `r->prim`) |
@@ -75,7 +75,7 @@ rebuilt from the farm's job records.
   `*(u16 *)(rec + K)` stores typed (D14/D16): `StgFx` (`include/ovl/stgrec.h`, lane6's) has no field at 0x44 and no halfword view of
   those offsets, and the brief keeps `stgrec.h` closed. Found work: an `f44` field and the halfwords in `StgFx`.
   The table's 24 / 146 is the landed figure at the tip, not a trial: the function's C is unchanged in the range. With the base's
-  `game_80043F34.c` it measures 25 / 151; the one line is `tools/diff.py`'s relocation display (`lui at,0x8009` against `%hi(...)`)
+  `stage_fx.c` it measures 25 / 151; the one line is `tools/diff.py`'s relocation display (`lui at,0x8009` against `%hi(...)`)
   after `func_800441CC`'s new form grew by 4 bytes and moved the function. The best uncommitted trials were the 46 and 101 single
   above, worse than the landed form (single figures; the unit figure of a trial was not measured).
 - **`func_8005B5D8`**: the asm loads `D_80098934` once into `a0` for the third link; every local for that link (db reassigned, a block

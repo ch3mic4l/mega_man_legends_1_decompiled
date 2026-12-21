@@ -420,7 +420,7 @@ def test_cli_trailing_task_tag_attributes_the_commit(tmp_path):
     w = Range(tmp_path)
     w.claim("`tools/a.py`")
     other(w, "`src/main/game.c`")
-    sha = w.commit("[main] game_80043F34: PS1-layout tags follow their views (m7-sub)", {"src/main/game.c": "x\n"})
+    sha = w.commit("[main] stage_fx: PS1-layout tags follow their views (m7-sub)", {"src/main/game.c": "x\n"})
     rc, out, err = w.lint()
     assert rc == 0 and findings(out) == [], out + err
     assert "2 commit(s) of other tasks" in out and f"{sha}" in out, out
@@ -429,7 +429,7 @@ def test_cli_trailing_task_tag_attributes_the_commit(tmp_path):
 
 # m7-orchtools1 (mainshape1 report 2026-12-17; b54d825ab9, bfc2e5b799): the tag as the last `; ` item of the closing parenthesis
 @pytest.mark.parametrize("subject,task", [
-    ("[main] game_80043F34: PS1-layout tags follow their views (m7-sub)", "m7-sub"),
+    ("[main] stage_fx: PS1-layout tags follow their views (m7-sub)", "m7-sub"),
     ("[st1d] St1d_step_burst_then_fade: FUNCTIONAL body 42 -> 8 differing lines at the exact 520 B (spawn index read before the row "
      "byte, point offset scaled first; m7-sub)", "m7-sub"),
     ("[st1d] St1d_step: parenthesise sizeof(SVECTOR) so the import parses (no codegen change; m7-sub)", "m7-sub"),
@@ -449,7 +449,7 @@ def test_cli_trailing_task_tag_after_a_semicolon_attributes_the_commit(tmp_path)
     w = Range(tmp_path)
     w.claim("`tools/a.py`")
     other(w, "`src/main/game.c`")
-    sha = w.commit("[main] game_80043F34: parenthesise sizeof(SVECTOR) (no codegen change; m7-sub)", {"src/main/game.c": "x\n"})
+    sha = w.commit("[main] stage_fx: parenthesise sizeof(SVECTOR) (no codegen change; m7-sub)", {"src/main/game.c": "x\n"})
     rc, out, err = w.lint()
     assert rc == 0 and findings(out) == [], out + err
     assert "2 commit(s) of other tasks" in out and f"{sha}" in out, out
@@ -459,7 +459,7 @@ def test_cli_a_task_named_in_a_closing_parenthesis_but_not_as_its_tag_stays_the_
     w = Range(tmp_path)
     w.claim("`tools/a.py`")
     other(w, "`src/main/game.c`")
-    w.commit("[main] game_80043F34: one form (see m7-sub)", {"src/main/game.c": "x\n"})
+    w.commit("[main] stage_fx: one form (see m7-sub)", {"src/main/game.c": "x\n"})
     rc, out, err = w.lint()
     f = findings(out)
     assert rc == 1 and len(f) == 1 and "src/main/game.c: not in m7-demo r1's LIVE row" in f[0], out + err
@@ -479,7 +479,7 @@ def test_cli_trailing_task_tag_with_a_second_task_named_stays_the_gated_tasks(tm
     w = Range(tmp_path)
     w.claim("`tools/a.py`")
     other(w, "`src/main/game.c`")
-    w.commit("[main] game_80043F34: after m7-third (m7-sub)", {"src/main/game.c": "x\n"})
+    w.commit("[main] stage_fx: after m7-third (m7-sub)", {"src/main/game.c": "x\n"})
     rc, out, err = w.lint()
     f = findings(out)
     assert rc == 1 and len(f) == 1 and "src/main/game.c: not in m7-demo r1's LIVE row" in f[0], out + err

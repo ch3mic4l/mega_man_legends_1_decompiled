@@ -31,8 +31,8 @@ Linked figure: 23/1100, 244/244 B.
 Prerequisite: `atp-pre-2d-slot` ([prerequisite edits](#prerequisite-edits-for-part-1)), applied before the hunks below.
 
 ```diff
---- BASE/src/main/game_800358F0.c
-+++ atp-E1-swap/src/main/game_800358F0.c
+--- BASE/src/main/fog_chase.c
++++ atp-E1-swap/src/main/fog_chase.c
 @@ -5,11 +5,11 @@
      s32 mode;
 -    u8 *slot = Pool_child_effect_records;
@@ -65,8 +65,8 @@ Linked figure: 18/390, 256/244 B (typed pool alias: R1 device, evidence only).
 Prerequisite: `atp-pre-slot-alias` ([prerequisite edits](#prerequisite-edits-for-part-1)), applied before the hunks below.
 
 ```diff
---- BASE/src/main/game_800358F0.c
-+++ atp-E2-slotalias/src/main/game_800358F0.c
+--- BASE/src/main/fog_chase.c
++++ atp-E2-slotalias/src/main/fog_chase.c
 @@ -5,11 +5,11 @@
      s32 mode;
 -    u8 *slot = Pool_child_effect_records;
@@ -99,8 +99,8 @@ Linked figure: 13/65 (relocation lines only), 244/244 B; real link MATCH (R1 ali
 Prerequisite: `atp-pre-word-alias` ([prerequisite edits](#prerequisite-edits-for-part-1)), applied before the hunks below.
 
 ```diff
---- BASE/src/main/game_800358F0.c
-+++ atp-E3-wordalias/src/main/game_800358F0.c
+--- BASE/src/main/fog_chase.c
++++ atp-E3-wordalias/src/main/fog_chase.c
 @@ -5,11 +5,11 @@
      s32 mode;
 -    u8 *slot = Pool_child_effect_records;
@@ -133,8 +133,8 @@ Linked figure: 39/1480, 256/244 B (raw byte index, P181: evidence only).
 Prerequisite: `atp-pre-2d` ([prerequisite edits](#prerequisite-edits-for-part-1)), applied before the hunks below.
 
 ```diff
---- BASE/src/main/game_800358F0.c
-+++ atp-m-raw-2d/src/main/game_800358F0.c
+--- BASE/src/main/fog_chase.c
++++ atp-m-raw-2d/src/main/fog_chase.c
 @@ -5,11 +5,11 @@
      s32 mode;
 -    u8 *slot = Pool_child_effect_records;
@@ -167,8 +167,8 @@ Linked figure: 27/1320, 244/244 B.
 Prerequisite: `atp-pre-2d-slot` ([prerequisite edits](#prerequisite-edits-for-part-1)), applied before the hunks below.
 
 ```diff
---- BASE/src/main/game_800358F0.c
-+++ atp-m-view-2d/src/main/game_800358F0.c
+--- BASE/src/main/fog_chase.c
++++ atp-m-view-2d/src/main/fog_chase.c
 @@ -5,11 +5,11 @@
      s32 mode;
 -    u8 *slot = Pool_child_effect_records;
@@ -201,8 +201,8 @@ Linked figure: 37/1485, 240/244 B.
 Prerequisite: `atp-pre-flat` ([prerequisite edits](#prerequisite-edits-for-part-1)), applied before the hunks below.
 
 ```diff
---- BASE/src/main/game_800358F0.c
-+++ atp-z-ptr-flat/src/main/game_800358F0.c
+--- BASE/src/main/fog_chase.c
++++ atp-z-ptr-flat/src/main/fog_chase.c
 @@ -7,5 +7,6 @@
 
 -    for (i = 0; i < 16; i++) {
@@ -226,8 +226,8 @@ Linked figure: 39/1480, 256/244 B (raw byte index, P181: evidence only).
 Prerequisite: `atp-pre-2d` ([prerequisite edits](#prerequisite-edits-for-part-1)), applied before the hunks below.
 
 ```diff
---- BASE/src/main/game_800358F0.c
-+++ atp-z-raw-2d/src/main/game_800358F0.c
+--- BASE/src/main/fog_chase.c
++++ atp-z-raw-2d/src/main/fog_chase.c
 @@ -5,11 +5,11 @@
      s32 mode;
 -    u8 *slot = Pool_child_effect_records;
@@ -260,8 +260,8 @@ Linked figure: 27/1320, 244/244 B.
 Prerequisite: `atp-pre-2d-slot` ([prerequisite edits](#prerequisite-edits-for-part-1)), applied before the hunks below.
 
 ```diff
---- BASE/src/main/game_800358F0.c
-+++ atp-z-view-2d/src/main/game_800358F0.c
+--- BASE/src/main/fog_chase.c
++++ atp-z-view-2d/src/main/fog_chase.c
 @@ -5,11 +5,11 @@
      s32 mode;
 -    u8 *slot = Pool_child_effect_records;
@@ -1982,8 +1982,8 @@ Linked figure: 23/625, 1032/1028 B (with the [][16] declaration).
 Prerequisite: `sps-pre-rows-2d` ([prerequisite edits](#prerequisite-edits-for-part-1)), applied before the hunks below.
 
 ```diff
---- BASE/src/main/game_80043F34.c
-+++ sps-2d-bt+sep/src/main/game_80043F34.c
+--- BASE/src/main/stage_fx.c
++++ sps-2d-bt+sep/src/main/stage_fx.c
 @@ -15,5 +15,6 @@
 
 -    count = count_a;
@@ -2023,8 +2023,8 @@ Linked figure: 31/955, 1028/1028 B (with `extern u8 Stage_pickup_spray_type_rows
 Prerequisite: `sps-pre-rows-2d` ([prerequisite edits](#prerequisite-edits-for-part-1)), applied before the hunks below.
 
 ```diff
---- BASE/src/main/game_80043F34.c
-+++ sps-2d-bt/src/main/game_80043F34.c
+--- BASE/src/main/stage_fx.c
++++ sps-2d-bt/src/main/stage_fx.c
 @@ -21,4 +21,4 @@
      angle = rand() & 0xFFF;
 -    types_a = Stage_pickup_spray_type_rows + row_a * 16; /* PS1-layout: the type rows of Stage_pickup_spray_type_rows are 16 bytes apart */
@@ -2046,8 +2046,8 @@ Linked figure: 22/400, 1024/1028 B (with the [][16] declaration; only the count 
 Prerequisite: `sps-pre-rows-2d` ([prerequisite edits](#prerequisite-edits-for-part-1)), applied before the hunks below.
 
 ```diff
---- BASE/src/main/game_80043F34.c
-+++ sps-2d-inloop/src/main/game_80043F34.c
+--- BASE/src/main/stage_fx.c
++++ sps-2d-inloop/src/main/stage_fx.c
 @@ -21,3 +21,2 @@
      angle = rand() & 0xFFF;
 -    types_a = Stage_pickup_spray_type_rows + row_a * 16; /* PS1-layout: the type rows of Stage_pickup_spray_type_rows are 16 bytes apart */
@@ -2075,8 +2075,8 @@ Linked figure: 31/1020, 1028/1028 B (with the [][16] declaration).
 Prerequisite: `sps-pre-rows-2d` ([prerequisite edits](#prerequisite-edits-for-part-1)), applied before the hunks below.
 
 ```diff
---- BASE/src/main/game_80043F34.c
-+++ sps-2d-top+sep/src/main/game_80043F34.c
+--- BASE/src/main/stage_fx.c
++++ sps-2d-top+sep/src/main/stage_fx.c
 @@ -15,5 +15,6 @@
 
 -    count = count_a;
@@ -2114,8 +2114,8 @@ Linked figure: 32/1320, 1024/1028 B (with the [][16] declaration).
 Prerequisite: `sps-pre-rows-2d` ([prerequisite edits](#prerequisite-edits-for-part-1)), applied before the hunks below.
 
 ```diff
---- BASE/src/main/game_80043F34.c
-+++ sps-2d-top/src/main/game_80043F34.c
+--- BASE/src/main/stage_fx.c
++++ sps-2d-top/src/main/stage_fx.c
 @@ -21,3 +21,3 @@
      angle = rand() & 0xFFF;
 -    types_a = Stage_pickup_spray_type_rows + row_a * 16; /* PS1-layout: the type rows of Stage_pickup_spray_type_rows are 16 bytes apart */
@@ -2133,8 +2133,8 @@ Prerequisite: `sps-pre-rows-2d` ([prerequisite edits](#prerequisite-edits-for-pa
 Linked figure: 23/625, 1032/1028 B.
 
 ```diff
---- BASE/src/main/game_80043F34.c
-+++ sps-body-top+sep/src/main/game_80043F34.c
+--- BASE/src/main/stage_fx.c
++++ sps-body-top+sep/src/main/stage_fx.c
 @@ -15,5 +15,6 @@
 
 -    count = count_a;
@@ -2172,8 +2172,8 @@ Linked figure: 23/625, 1032/1028 B.
 Linked figure: 31/955, 1028/1028 B.
 
 ```diff
---- BASE/src/main/game_80043F34.c
-+++ sps-body-top/src/main/game_80043F34.c
+--- BASE/src/main/stage_fx.c
++++ sps-body-top/src/main/stage_fx.c
 @@ -21,4 +21,4 @@
      angle = rand() & 0xFFF;
 -    types_a = Stage_pickup_spray_type_rows + row_a * 16; /* PS1-layout: the type rows of Stage_pickup_spray_type_rows are 16 bytes apart */
@@ -2193,8 +2193,8 @@ Linked figure: 31/955, 1028/1028 B.
 Linked figure: 31/955, 1028/1028 B.
 
 ```diff
---- BASE/src/main/game_80043F34.c
-+++ sps-bt-amp/src/main/game_80043F34.c
+--- BASE/src/main/stage_fx.c
++++ sps-bt-amp/src/main/stage_fx.c
 @@ -21,4 +21,4 @@
      angle = rand() & 0xFFF;
 -    types_a = Stage_pickup_spray_type_rows + row_a * 16; /* PS1-layout: the type rows of Stage_pickup_spray_type_rows are 16 bytes apart */
@@ -2214,8 +2214,8 @@ Linked figure: 31/955, 1028/1028 B.
 Linked figure: 31/955, 1028/1028 B.
 
 ```diff
---- BASE/src/main/game_80043F34.c
-+++ sps-bt-amprev/src/main/game_80043F34.c
+--- BASE/src/main/stage_fx.c
++++ sps-bt-amprev/src/main/stage_fx.c
 @@ -21,4 +21,4 @@
      angle = rand() & 0xFFF;
 -    types_a = Stage_pickup_spray_type_rows + row_a * 16; /* PS1-layout: the type rows of Stage_pickup_spray_type_rows are 16 bytes apart */
@@ -2235,8 +2235,8 @@ Linked figure: 31/955, 1028/1028 B.
 Linked figure: 31/955, 1028/1028 B.
 
 ```diff
---- BASE/src/main/game_80043F34.c
-+++ sps-bt-rev/src/main/game_80043F34.c
+--- BASE/src/main/stage_fx.c
++++ sps-bt-rev/src/main/stage_fx.c
 @@ -21,4 +21,4 @@
      angle = rand() & 0xFFF;
 -    types_a = Stage_pickup_spray_type_rows + row_a * 16; /* PS1-layout: the type rows of Stage_pickup_spray_type_rows are 16 bytes apart */
@@ -2256,8 +2256,8 @@ Linked figure: 31/955, 1028/1028 B.
 Linked figure: 31/955, 1028/1028 B.
 
 ```diff
---- BASE/src/main/game_80043F34.c
-+++ sps-bt-shl/src/main/game_80043F34.c
+--- BASE/src/main/stage_fx.c
++++ sps-bt-shl/src/main/stage_fx.c
 @@ -21,4 +21,4 @@
      angle = rand() & 0xFFF;
 -    types_a = Stage_pickup_spray_type_rows + row_a * 16; /* PS1-layout: the type rows of Stage_pickup_spray_type_rows are 16 bytes apart */
@@ -2277,8 +2277,8 @@ Linked figure: 31/955, 1028/1028 B.
 Linked figure: 31/1020, 1028/1028 B.
 
 ```diff
---- BASE/src/main/game_80043F34.c
-+++ sps-for-init+sep/src/main/game_80043F34.c
+--- BASE/src/main/stage_fx.c
++++ sps-for-init+sep/src/main/stage_fx.c
 @@ -15,5 +15,6 @@
 
 -    count = count_a;
@@ -2316,8 +2316,8 @@ Linked figure: 31/1020, 1028/1028 B.
 Linked figure: 32/1320, 1024/1028 B.
 
 ```diff
---- BASE/src/main/game_80043F34.c
-+++ sps-for-init/src/main/game_80043F34.c
+--- BASE/src/main/stage_fx.c
++++ sps-for-init/src/main/stage_fx.c
 @@ -21,4 +21,3 @@
      angle = rand() & 0xFFF;
 -    types_a = Stage_pickup_spray_type_rows + row_a * 16; /* PS1-layout: the type rows of Stage_pickup_spray_type_rows are 16 bytes apart */
@@ -2339,8 +2339,8 @@ Linked figure: 34/634, 1028/1028 B.
 Prerequisite: `sps-pre-rows-2d` ([prerequisite edits](#prerequisite-edits-for-part-1)), applied before the hunks below.
 
 ```diff
---- BASE/src/main/game_80043F34.c
-+++ sps-il-clampvar-a/src/main/game_80043F34.c
+--- BASE/src/main/stage_fx.c
++++ sps-il-clampvar-a/src/main/stage_fx.c
 @@ -15,9 +15,8 @@
 
 +    if (count_a > 0x10) {
@@ -2377,8 +2377,8 @@ Linked figure: 22/400, 1024/1028 B.
 Prerequisite: `sps-pre-rows-2d` ([prerequisite edits](#prerequisite-edits-for-part-1)), applied before the hunks below.
 
 ```diff
---- BASE/src/main/game_80043F34.c
-+++ sps-il-nocount-a/src/main/game_80043F34.c
+--- BASE/src/main/stage_fx.c
++++ sps-il-nocount-a/src/main/stage_fx.c
 @@ -5,3 +5,3 @@
      u32 drop_index;
 -    u32 count_a = spec & 0xFF;
@@ -2416,8 +2416,8 @@ Linked figure: 22/400, 1024/1028 B.
 Prerequisite: `sps-pre-rows-2d` ([prerequisite edits](#prerequisite-edits-for-part-1)), applied before the hunks below.
 
 ```diff
---- BASE/src/main/game_80043F34.c
-+++ sps-il-s32-count_a/src/main/game_80043F34.c
+--- BASE/src/main/stage_fx.c
++++ sps-il-s32-count_a/src/main/stage_fx.c
 @@ -5,3 +5,3 @@
      u32 drop_index;
 -    u32 count_a = spec & 0xFF;
@@ -2450,8 +2450,8 @@ Linked figure: 19/95, 1028/1028 B: every remaining line a relocation or address 
 Prerequisite: `sps-pre-rows-2d` ([prerequisite edits](#prerequisite-edits-for-part-1)), applied before the hunks below.
 
 ```diff
---- BASE/src/main/game_80043F34.c
-+++ sps-il-sep-a/src/main/game_80043F34.c
+--- BASE/src/main/stage_fx.c
++++ sps-il-sep-a/src/main/stage_fx.c
 @@ -15,5 +15,6 @@
 
 -    count = count_a;
@@ -2488,8 +2488,8 @@ Linked figure: 19/95, 1028/1028 B: committed form (95387a62ac), diff.py MATCH, m
 Prerequisite: `sps-pre-rows-2d` ([prerequisite edits](#prerequisite-edits-for-part-1)), applied before the hunks below.
 
 ```diff
---- BASE/src/main/game_80043F34.c
-+++ sps-il-sep-both/src/main/game_80043F34.c
+--- BASE/src/main/stage_fx.c
++++ sps-il-sep-both/src/main/stage_fx.c
 @@ -15,5 +15,6 @@
 
 -    count = count_a;
@@ -2535,8 +2535,8 @@ Linked figure: 25/820, 1028/1028 B.
 Prerequisite: `sps-pre-rows-2d` ([prerequisite edits](#prerequisite-edits-for-part-1)), applied before the hunks below.
 
 ```diff
---- BASE/src/main/game_80043F34.c
-+++ sps-il-tern-a/src/main/game_80043F34.c
+--- BASE/src/main/stage_fx.c
++++ sps-il-tern-a/src/main/stage_fx.c
 @@ -15,9 +15,5 @@
 
 -    count = count_a;
@@ -2571,8 +2571,8 @@ Linked figure: 22/400, 1024/1028 B.
 Prerequisite: `sps-pre-rows-2d` ([prerequisite edits](#prerequisite-edits-for-part-1)), applied before the hunks below.
 
 ```diff
---- BASE/src/main/game_80043F34.c
-+++ sps-il-u8-count_a/src/main/game_80043F34.c
+--- BASE/src/main/stage_fx.c
++++ sps-il-u8-count_a/src/main/stage_fx.c
 @@ -5,3 +5,3 @@
      u32 drop_index;
 -    u32 count_a = spec & 0xFF;
@@ -2603,8 +2603,8 @@ Prerequisite: `sps-pre-rows-2d` ([prerequisite edits](#prerequisite-edits-for-pa
 Linked figure: 71/2261, 1016/1028 B.
 
 ```diff
---- BASE/src/main/game_80043F34.c
-+++ sps-inloop-idx+sep/src/main/game_80043F34.c
+--- BASE/src/main/stage_fx.c
++++ sps-inloop-idx+sep/src/main/stage_fx.c
 @@ -15,5 +15,6 @@
 
 -    count = count_a;
@@ -2648,8 +2648,8 @@ Linked figure: 71/2261, 1016/1028 B.
 Linked figure: 74/2566, 1012/1028 B.
 
 ```diff
---- BASE/src/main/game_80043F34.c
-+++ sps-inloop-idx/src/main/game_80043F34.c
+--- BASE/src/main/stage_fx.c
++++ sps-inloop-idx/src/main/stage_fx.c
 @@ -21,3 +21,2 @@
      angle = rand() & 0xFFF;
 -    types_a = Stage_pickup_spray_type_rows + row_a * 16; /* PS1-layout: the type rows of Stage_pickup_spray_type_rows are 16 bytes apart */
@@ -2675,8 +2675,8 @@ Linked figure: 74/2566, 1012/1028 B.
 Linked figure: 74/2566, 1012/1028 B.
 
 ```diff
---- BASE/src/main/game_80043F34.c
-+++ sps-inloop-idx2/src/main/game_80043F34.c
+--- BASE/src/main/stage_fx.c
++++ sps-inloop-idx2/src/main/stage_fx.c
 @@ -21,3 +21,2 @@
      angle = rand() & 0xFFF;
 -    types_a = Stage_pickup_spray_type_rows + row_a * 16; /* PS1-layout: the type rows of Stage_pickup_spray_type_rows are 16 bytes apart */
@@ -2702,8 +2702,8 @@ Linked figure: 74/2566, 1012/1028 B.
 Linked figure: 71/2261, 1016/1028 B.
 
 ```diff
---- BASE/src/main/game_80043F34.c
-+++ sps-inloop-ptr+sep/src/main/game_80043F34.c
+--- BASE/src/main/stage_fx.c
++++ sps-inloop-ptr+sep/src/main/stage_fx.c
 @@ -15,5 +15,6 @@
 
 -    count = count_a;
@@ -2747,8 +2747,8 @@ Linked figure: 71/2261, 1016/1028 B.
 Linked figure: 74/2566, 1012/1028 B.
 
 ```diff
---- BASE/src/main/game_80043F34.c
-+++ sps-inloop-ptr/src/main/game_80043F34.c
+--- BASE/src/main/stage_fx.c
++++ sps-inloop-ptr/src/main/stage_fx.c
 @@ -21,3 +21,2 @@
      angle = rand() & 0xFFF;
 -    types_a = Stage_pickup_spray_type_rows + row_a * 16; /* PS1-layout: the type rows of Stage_pickup_spray_type_rows are 16 bytes apart */
@@ -2774,8 +2774,8 @@ Linked figure: 74/2566, 1012/1028 B.
 Linked figure: 74/2566, 1012/1028 B.
 
 ```diff
---- BASE/src/main/game_80043F34.c
-+++ sps-inloop-ptr2/src/main/game_80043F34.c
+--- BASE/src/main/stage_fx.c
++++ sps-inloop-ptr2/src/main/stage_fx.c
 @@ -21,3 +21,2 @@
      angle = rand() & 0xFFF;
 -    types_a = Stage_pickup_spray_type_rows + row_a * 16; /* PS1-layout: the type rows of Stage_pickup_spray_type_rows are 16 bytes apart */
@@ -3762,11 +3762,11 @@ rebuilt them from the log and checked them by measurement: with its block, every
 section records. The include of `esf-pre-include` is the one commit 266b0a1cdf added; the declaration of `sps-pre-rows-2d`
 is the one commit 95387a62ac committed.
 
-**`atp-pre-2d`** (src/main/game_800358F0.c; used by atp-m-raw-2d, atp-z-raw-2d):
+**`atp-pre-2d`** (src/main/fog_chase.c; used by atp-m-raw-2d, atp-z-raw-2d):
 
 ```diff
---- BASE/src/main/game_800358F0.c
-+++ atp-pre-2d/src/main/game_800358F0.c
+--- BASE/src/main/fog_chase.c
++++ atp-pre-2d/src/main/fog_chase.c
 @@ -2,6 +2,7 @@
  #include "gamehelpers.h"
  #include "memmap.h"
@@ -3787,11 +3787,11 @@ is the one commit 95387a62ac committed.
  /* FUNCTIONAL: equivalence checked by the native test src/pc/functest/Actor_test_pool_room.c (pc_functest). Not matched: the nearest build (14 differing lines of 61, 240 against 244
 ```
 
-**`atp-pre-2d-slot`** (src/main/game_800358F0.c; used by atp-E1-swap, atp-m-view-2d, atp-z-view-2d):
+**`atp-pre-2d-slot`** (src/main/fog_chase.c; used by atp-E1-swap, atp-m-view-2d, atp-z-view-2d):
 
 ```diff
---- BASE/src/main/game_800358F0.c
-+++ atp-pre-2d-slot/src/main/game_800358F0.c
+--- BASE/src/main/fog_chase.c
++++ atp-pre-2d-slot/src/main/fog_chase.c
 @@ -2,6 +2,7 @@
  #include "gamehelpers.h"
  #include "memmap.h"
@@ -3821,11 +3821,11 @@ is the one commit 95387a62ac committed.
      s32 id;
 ```
 
-**`atp-pre-slot-alias`** (src/main/game_800358F0.c; used by atp-E2-slotalias):
+**`atp-pre-slot-alias`** (src/main/fog_chase.c; used by atp-E2-slotalias):
 
 ```diff
---- BASE/src/main/game_800358F0.c
-+++ atp-pre-slot-alias/src/main/game_800358F0.c
+--- BASE/src/main/fog_chase.c
++++ atp-pre-slot-alias/src/main/fog_chase.c
 @@ -2,6 +2,7 @@
  #include "gamehelpers.h"
  #include "memmap.h"
@@ -3856,11 +3856,11 @@ is the one commit 95387a62ac committed.
      s32 id;
 ```
 
-**`atp-pre-word-alias`** (src/main/game_800358F0.c; used by atp-E3-wordalias):
+**`atp-pre-word-alias`** (src/main/fog_chase.c; used by atp-E3-wordalias):
 
 ```diff
---- BASE/src/main/game_800358F0.c
-+++ atp-pre-word-alias/src/main/game_800358F0.c
+--- BASE/src/main/fog_chase.c
++++ atp-pre-word-alias/src/main/fog_chase.c
 @@ -2,6 +2,7 @@
  #include "gamehelpers.h"
  #include "memmap.h"
@@ -3893,11 +3893,11 @@ is the one commit 95387a62ac committed.
      s32 id;
 ```
 
-**`atp-pre-flat`** (src/main/game_800358F0.c; used by atp-z-ptr-flat):
+**`atp-pre-flat`** (src/main/fog_chase.c; used by atp-z-ptr-flat):
 
 ```diff
---- BASE/src/main/game_800358F0.c
-+++ atp-pre-flat/src/main/game_800358F0.c
+--- BASE/src/main/fog_chase.c
++++ atp-pre-flat/src/main/fog_chase.c
 @@ -2,6 +2,7 @@
  #include "gamehelpers.h"
  #include "memmap.h"
@@ -3947,11 +3947,11 @@ is the one commit 95387a62ac committed.
  /* Each row is one complete pool slot; byte +1 is its kind/index. */
 ```
 
-**`sps-pre-rows-2d`** (src/main/game_80043F34.c; used by sps-2d-bt+sep, sps-2d-bt, sps-2d-inloop, sps-2d-top+sep, sps-2d-top, sps-il-clampvar-a, sps-il-nocount-a, sps-il-s32-count_a, sps-il-sep-a, sps-il-sep-both, sps-il-tern-a, sps-il-u8-count_a):
+**`sps-pre-rows-2d`** (src/main/stage_fx.c; used by sps-2d-bt+sep, sps-2d-bt, sps-2d-inloop, sps-2d-top+sep, sps-2d-top, sps-il-clampvar-a, sps-il-nocount-a, sps-il-s32-count_a, sps-il-sep-a, sps-il-sep-both, sps-il-tern-a, sps-il-u8-count_a):
 
 ```diff
---- BASE/src/main/game_80043F34.c
-+++ sps-pre-rows-2d/src/main/game_80043F34.c
+--- BASE/src/main/stage_fx.c
++++ sps-pre-rows-2d/src/main/stage_fx.c
 @@ -1582,7 +1582,7 @@
  #endif
 
@@ -3981,8 +3981,8 @@ Linked figure: 1/200, 712/712 B.
 -s32 Actor_manual_aim_requested(u8 *actor);
 +s32 Actor_manual_aim_requested(u8 *actor, s32 unused);
  void Actor_anim_request(void *rec, u8 anim, s16 phase, u8 force); /* starts animation `anim` of the record */
---- BASE/src/main/game_8003BE40.c
-+++ aat2-two-arg/src/main/game_8003BE40.c
+--- BASE/src/main/actor_actions.c
++++ aat2-two-arg/src/main/actor_actions.c
 @@ -1880,3 +1880,3 @@
      tgt = Nearobj_target[0];
 -    if (tgt == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(rec) != 0) {
@@ -4007,8 +4007,8 @@ Linked figure: 1/200, 712/712 B.
 -s32 Actor_manual_aim_requested(u8 *actor);
 +s32 Actor_manual_aim_requested(u8 *actor, s32 unused);
  void Actor_anim_request(void *rec, u8 anim, s16 phase, u8 force); /* starts animation `anim` of the record */
---- BASE/src/main/game_8003BE40.c
-+++ aat2-actor-copy/src/main/game_8003BE40.c
+--- BASE/src/main/actor_actions.c
++++ aat2-actor-copy/src/main/actor_actions.c
 @@ -1868,3 +1868,4 @@
      s32 aim, cur;
 -    s16 cur2, step; /* s16 NEEDED: as s32, cur2 gives 29 and step 32 differing lines, 712 -> 708 B (formlint) */
@@ -4039,8 +4039,8 @@ Linked figure: 1/200, 712/712 B.
 -s32 Actor_manual_aim_requested(u8 *actor);
 +s32 Actor_manual_aim_requested(u8 *actor, s32 unused);
  void Actor_anim_request(void *rec, u8 anim, s16 phase, u8 force); /* starts animation `anim` of the record */
---- BASE/src/main/game_8003BE40.c
-+++ aat2-mode-var-one/src/main/game_8003BE40.c
+--- BASE/src/main/actor_actions.c
++++ aat2-mode-var-one/src/main/actor_actions.c
 @@ -1868,3 +1868,4 @@
      s32 aim, cur;
 -    s16 cur2, step; /* s16 NEEDED: as s32, cur2 gives 29 and step 32 differing lines, 712 -> 708 B (formlint) */
@@ -4071,8 +4071,8 @@ Linked figure: 1/200, 712/712 B.
 -s32 Actor_manual_aim_requested(u8 *actor);
 +s32 Actor_manual_aim_requested(u8 *actor, s32 unused);
  void Actor_anim_request(void *rec, u8 anim, s16 phase, u8 force); /* starts animation `anim` of the record */
---- BASE/src/main/game_8003BE40.c
-+++ aat2-mode-var-both/src/main/game_8003BE40.c
+--- BASE/src/main/actor_actions.c
++++ aat2-mode-var-both/src/main/actor_actions.c
 @@ -1868,3 +1868,4 @@
      s32 aim, cur;
 -    s16 cur2, step; /* s16 NEEDED: as s32, cur2 gives 29 and step 32 differing lines, 712 -> 708 B (formlint) */
@@ -4105,8 +4105,8 @@ Linked figure: 1/200, 712/712 B.
 -s32 Actor_manual_aim_requested(u8 *actor);
 +s32 Actor_manual_aim_requested(u8 *actor, s32 unused);
  void Actor_anim_request(void *rec, u8 anim, s16 phase, u8 force); /* starts animation `anim` of the record */
---- BASE/src/main/game_8003BE40.c
-+++ aat2-nested-assign/src/main/game_8003BE40.c
+--- BASE/src/main/actor_actions.c
++++ aat2-nested-assign/src/main/actor_actions.c
 @@ -1879,4 +1879,3 @@
      }
 -    tgt = Nearobj_target[0];
@@ -4132,8 +4132,8 @@ Linked figure: 1/200, 712/712 B.
 -s32 Actor_manual_aim_requested(u8 *actor);
 +s32 Actor_manual_aim_requested(u8 *actor, s32 unused);
  void Actor_anim_request(void *rec, u8 anim, s16 phase, u8 force); /* starts animation `anim` of the record */
---- BASE/src/main/game_8003BE40.c
-+++ aat2-target-in-condition/src/main/game_8003BE40.c
+--- BASE/src/main/actor_actions.c
++++ aat2-target-in-condition/src/main/actor_actions.c
 @@ -1880,3 +1880,3 @@
      tgt = Nearobj_target[0];
 -    if (tgt == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(rec) != 0) {
@@ -4165,8 +4165,8 @@ This order is the BASE body's own, so the diff is empty (no edit); m7-fnlmain8fi
 Linked figure: 21/875, 588/588 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ csr-order-0132/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ csr-order-0132/src/main/camera.c
 @@ -608,4 +608,4 @@
      Camera_follow_distance = 0x200;
 +    Camera_distance_blend_target = 0x4B0;
@@ -4180,8 +4180,8 @@ Linked figure: 21/875, 588/588 B.
 Linked figure: 8/240, 588/588 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ csr-order-0213/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ csr-order-0213/src/main/camera.c
 @@ -607,4 +607,4 @@
      D_80098698 = 0;
 +    D_80097D34 = 0x200;
@@ -4195,8 +4195,8 @@ Linked figure: 8/240, 588/588 B.
 Linked figure: 22/880, 588/588 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ csr-order-0231/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ csr-order-0231/src/main/camera.c
 @@ -607,5 +607,5 @@
      D_80098698 = 0;
 -    Camera_follow_distance = 0x200;
@@ -4211,8 +4211,8 @@ Linked figure: 22/880, 588/588 B.
 Linked figure: 8/245, 588/588 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ csr-order-0312/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ csr-order-0312/src/main/camera.c
 @@ -607,5 +607,5 @@
      D_80098698 = 0;
 +    Camera_distance_blend_target = 0x4B0;
@@ -4227,8 +4227,8 @@ Linked figure: 8/245, 588/588 B.
 Linked figure: 8/240, 588/588 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ csr-order-0321/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ csr-order-0321/src/main/camera.c
 @@ -607,5 +607,5 @@
      D_80098698 = 0;
 +    Camera_distance_blend_target = 0x4B0;
@@ -4244,8 +4244,8 @@ Linked figure: 8/240, 588/588 B.
 Linked figure: 8/245, 588/588 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ csr-order-1023/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ csr-order-1023/src/main/camera.c
 @@ -606,4 +606,4 @@
      Camera_distance_blend_frames = 1;
 +    Camera_follow_distance = 0x200;
@@ -4259,8 +4259,8 @@ Linked figure: 8/245, 588/588 B.
 Linked figure: 23/895, 588/588 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ csr-order-1032/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ csr-order-1032/src/main/camera.c
 @@ -606,6 +606,6 @@
      Camera_distance_blend_frames = 1;
 +    Camera_follow_distance = 0x200;
@@ -4277,8 +4277,8 @@ Linked figure: 23/895, 588/588 B.
 Linked figure: 8/245, 588/588 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ csr-order-1203/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ csr-order-1203/src/main/camera.c
 @@ -606,5 +606,5 @@
      Camera_distance_blend_frames = 1;
 -    D_80098698 = 0;
@@ -4293,8 +4293,8 @@ Linked figure: 8/245, 588/588 B.
 Linked figure: 9/255, 588/588 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ csr-order-1230/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ csr-order-1230/src/main/camera.c
 @@ -606,3 +606,2 @@
      Camera_distance_blend_frames = 1;
 -    D_80098698 = 0;
@@ -4310,8 +4310,8 @@ Linked figure: 9/255, 588/588 B.
 Linked figure: 23/895, 588/588 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ csr-order-1302/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ csr-order-1302/src/main/camera.c
 @@ -606,6 +606,6 @@
      Camera_distance_blend_frames = 1;
 +    Camera_follow_distance = 0x200;
@@ -4328,8 +4328,8 @@ Linked figure: 23/895, 588/588 B.
 Linked figure: 22/885, 588/588 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ csr-order-1320/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ csr-order-1320/src/main/camera.c
 @@ -606,6 +606,6 @@
      Camera_distance_blend_frames = 1;
 +    Camera_follow_distance = 0x200;
@@ -4347,8 +4347,8 @@ Linked figure: 22/885, 588/588 B.
 Linked figure: 8/240, 588/588 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ csr-order-2013/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ csr-order-2013/src/main/camera.c
 @@ -606,5 +606,5 @@
      Camera_distance_blend_frames = 1;
 +    D_80097D34 = 0x200;
@@ -4363,8 +4363,8 @@ Linked figure: 8/240, 588/588 B.
 Linked figure: 23/895, 588/588 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ csr-order-2031/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ csr-order-2031/src/main/camera.c
 @@ -606,6 +606,6 @@
      Camera_distance_blend_frames = 1;
 +    D_80097D34 = 0x200;
@@ -4381,8 +4381,8 @@ Linked figure: 23/895, 588/588 B.
 Linked figure: 8/240, 588/588 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ csr-order-2103/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ csr-order-2103/src/main/camera.c
 @@ -606,5 +606,5 @@
      Camera_distance_blend_frames = 1;
 +    D_80097D34 = 0x200;
@@ -4398,8 +4398,8 @@ Linked figure: 8/240, 588/588 B.
 Linked figure: 9/250, 588/588 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ csr-order-2130/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ csr-order-2130/src/main/camera.c
 @@ -606,6 +606,6 @@
      Camera_distance_blend_frames = 1;
 +    D_80097D34 = 0x200;
@@ -4417,8 +4417,8 @@ Linked figure: 9/250, 588/588 B.
 Linked figure: 23/895, 588/588 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ csr-order-2301/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ csr-order-2301/src/main/camera.c
 @@ -606,6 +606,6 @@
      Camera_distance_blend_frames = 1;
 +    D_80097D34 = 0x200;
@@ -4435,8 +4435,8 @@ Linked figure: 23/895, 588/588 B.
 Linked figure: 23/890, 588/588 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ csr-order-2310/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ csr-order-2310/src/main/camera.c
 @@ -606,6 +606,6 @@
      Camera_distance_blend_frames = 1;
 -    D_80098698 = 0;
@@ -4453,8 +4453,8 @@ Linked figure: 23/890, 588/588 B.
 Linked figure: 8/245, 588/588 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ csr-order-3012/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ csr-order-3012/src/main/camera.c
 @@ -606,2 +606,3 @@
      Camera_distance_blend_frames = 1;
 +    Camera_distance_blend_target = 0x4B0;
@@ -4470,8 +4470,8 @@ Linked figure: 8/245, 588/588 B.
 Linked figure: 8/240, 588/588 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ csr-order-3021/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ csr-order-3021/src/main/camera.c
 @@ -606,6 +606,6 @@
      Camera_distance_blend_frames = 1;
 +    Camera_distance_blend_target = 0x4B0;
@@ -4488,8 +4488,8 @@ Linked figure: 8/240, 588/588 B.
 Linked figure: 8/240, 588/588 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ csr-order-3102/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ csr-order-3102/src/main/camera.c
 @@ -606,6 +606,6 @@
      Camera_distance_blend_frames = 1;
 +    Camera_distance_blend_target = 0x4B0;
@@ -4506,8 +4506,8 @@ Linked figure: 8/240, 588/588 B.
 Linked figure: 8/240, 588/588 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ csr-order-3120/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ csr-order-3120/src/main/camera.c
 @@ -606,6 +606,6 @@
      Camera_distance_blend_frames = 1;
 -    D_80098698 = 0;
@@ -4524,8 +4524,8 @@ Linked figure: 8/240, 588/588 B.
 Linked figure: 8/245, 588/588 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ csr-order-3201/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ csr-order-3201/src/main/camera.c
 @@ -606,6 +606,6 @@
      Camera_distance_blend_frames = 1;
 +    Camera_distance_blend_target = 0x4B0;
@@ -4542,8 +4542,8 @@ Linked figure: 8/245, 588/588 B.
 Linked figure: 8/250, 588/588 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ csr-order-3210/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ csr-order-3210/src/main/camera.c
 @@ -606,6 +606,6 @@
      Camera_distance_blend_frames = 1;
 +    Camera_distance_blend_target = 0x4B0;
@@ -4561,8 +4561,8 @@ Linked figure: 8/250, 588/588 B.
 Linked figure: 8/245, 588/588 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ csr-rate-after-loop/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ csr-rate-after-loop/src/main/camera.c
 @@ -541,2 +541,3 @@
      s32 i;
 +    s32 rate;
@@ -4585,8 +4585,8 @@ Linked figure: 8/245, 588/588 B.
 Linked figure: 14/265, 588/588 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ csr-rate-before-loop/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ csr-rate-before-loop/src/main/camera.c
 @@ -541,2 +541,3 @@
      s32 i;
 +    s32 rate;
@@ -4609,8 +4609,8 @@ Linked figure: 14/265, 588/588 B.
 Linked figure: 36/774, 592/588 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ csr-rate-top/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ csr-rate-top/src/main/camera.c
 @@ -541,3 +541,5 @@
      s32 i;
 -
@@ -4632,8 +4632,8 @@ Linked figure: 36/774, 592/588 B.
 Linked figure: 8/240, 588/588 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ csr-chained-200/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ csr-chained-200/src/main/camera.c
 @@ -607,4 +607,3 @@
      D_80098698 = 0;
 -    Camera_follow_distance = 0x200;
@@ -4651,8 +4651,8 @@ R2. The residue alone and residue + pair macro give the private linked MATCH (ne
 Linked figure: linked MATCH 2616/2616 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ css-residue/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ css-residue/src/main/camera.c
 @@ -878,3 +878,3 @@
          vec[2] = pz;
 -        vec[3] = 0; /* the PS1 leaves it unwritten; 0 here so the native build reads no stray stack (the camera consumer reads D_80098678[3]) */
@@ -4665,8 +4665,8 @@ Linked figure: linked MATCH 2616/2616 B.
 Linked figure: linked MATCH 2616/2616 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ css-residue+pair/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ css-residue+pair/src/main/camera.c
 @@ -687,3 +687,3 @@
              if (Scene_work.f00 == 0) {
 -                if (*(s32 *)D_800B51C4 != *(s32 *)D_800B51DC || D_800B51C8[0] != D_800B51E0[0]) {
@@ -4684,8 +4684,8 @@ Linked figure: linked MATCH 2616/2616 B.
 Linked figure: 50/450, 2624/2616 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ css-residue+pair+svector/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ css-residue+pair+svector/src/main/camera.c
 @@ -634,3 +634,3 @@
  extern s32 D_80097D60[]; /* three words: the vector func_80049C54 takes the cell list for */
 -extern s16 D_80098660, D_80098662, D_80098664; /* PS1 small-data names kept for gp-relative stores; access through PS1_P/PS1_A hides their overlapping host extents. */
@@ -4719,8 +4719,8 @@ Linked figure: 50/450, 2624/2616 B.
 Linked figure: 50/450, 2624/2616 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ css-residue+pair+s16x4/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ css-residue+pair+s16x4/src/main/camera.c
 @@ -634,3 +634,3 @@
  extern s32 D_80097D60[]; /* three words: the vector func_80049C54 takes the cell list for */
 -extern s16 D_80098660, D_80098662, D_80098664; /* PS1 small-data names kept for gp-relative stores; access through PS1_P/PS1_A hides their overlapping host extents. */
@@ -4758,8 +4758,8 @@ The 24 placements of `slot_base = rec + hit_slot * 8;` in the two arms (position
 Linked figure: 17/1000, 432/452 B.
 
 ```diff
---- BASE/src/main/game_8003545C.c
-+++ phe-sb-side1-1-side0-1/src/main/game_8003545C.c
+--- BASE/src/main/nearobj_slots.c
++++ phe-sb-side1-1-side0-1/src/main/nearobj_slots.c
 @@ -146,2 +146,3 @@
              hit_slot = *(s8 *)(rec + 0x170); /* PS1-layout: side 1 hit slot */
 +            slot_base = rec + hit_slot * 8;
@@ -4782,8 +4782,8 @@ Linked figure: 17/1000, 432/452 B.
 Linked figure: 17/1000, 432/452 B.
 
 ```diff
---- BASE/src/main/game_8003545C.c
-+++ phe-sb-side1-1-side0-2/src/main/game_8003545C.c
+--- BASE/src/main/nearobj_slots.c
++++ phe-sb-side1-1-side0-2/src/main/nearobj_slots.c
 @@ -146,2 +146,3 @@
              hit_slot = *(s8 *)(rec + 0x170); /* PS1-layout: side 1 hit slot */
 +            slot_base = rec + hit_slot * 8;
@@ -4807,8 +4807,8 @@ Linked figure: 17/1000, 432/452 B.
 Linked figure: 17/1000, 432/452 B.
 
 ```diff
---- BASE/src/main/game_8003545C.c
-+++ phe-sb-side1-1-side0-3/src/main/game_8003545C.c
+--- BASE/src/main/nearobj_slots.c
++++ phe-sb-side1-1-side0-3/src/main/nearobj_slots.c
 @@ -146,2 +146,3 @@
              hit_slot = *(s8 *)(rec + 0x170); /* PS1-layout: side 1 hit slot */
 +            slot_base = rec + hit_slot * 8;
@@ -4831,8 +4831,8 @@ Linked figure: 17/1000, 432/452 B.
 Linked figure: 17/1000, 432/452 B.
 
 ```diff
---- BASE/src/main/game_8003545C.c
-+++ phe-sb-side1-1-side0-4/src/main/game_8003545C.c
+--- BASE/src/main/nearobj_slots.c
++++ phe-sb-side1-1-side0-4/src/main/nearobj_slots.c
 @@ -146,2 +146,3 @@
              hit_slot = *(s8 *)(rec + 0x170); /* PS1-layout: side 1 hit slot */
 +            slot_base = rec + hit_slot * 8;
@@ -4854,8 +4854,8 @@ Linked figure: 17/1000, 432/452 B.
 Linked figure: 17/1000, 432/452 B.
 
 ```diff
---- BASE/src/main/game_8003545C.c
-+++ phe-sb-side1-1-side0-5/src/main/game_8003545C.c
+--- BASE/src/main/nearobj_slots.c
++++ phe-sb-side1-1-side0-5/src/main/nearobj_slots.c
 @@ -146,2 +146,3 @@
              hit_slot = *(s8 *)(rec + 0x170); /* PS1-layout: side 1 hit slot */
 +            slot_base = rec + hit_slot * 8;
@@ -4871,8 +4871,8 @@ Linked figure: 17/1000, 432/452 B.
 Linked figure: 17/1000, 432/452 B.
 
 ```diff
---- BASE/src/main/game_8003545C.c
-+++ phe-sb-side1-2-side0-1/src/main/game_8003545C.c
+--- BASE/src/main/nearobj_slots.c
++++ phe-sb-side1-2-side0-1/src/main/nearobj_slots.c
 @@ -147,2 +147,3 @@
              fx[2] = D_80089A8B[hit_slot * 12]; /* PS1-layout: effect type */
 +            slot_base = rec + hit_slot * 8;
@@ -4895,8 +4895,8 @@ Linked figure: 17/1000, 432/452 B.
 Linked figure: 17/1000, 432/452 B.
 
 ```diff
---- BASE/src/main/game_8003545C.c
-+++ phe-sb-side1-2-side0-2/src/main/game_8003545C.c
+--- BASE/src/main/nearobj_slots.c
++++ phe-sb-side1-2-side0-2/src/main/nearobj_slots.c
 @@ -147,2 +147,3 @@
              fx[2] = D_80089A8B[hit_slot * 12]; /* PS1-layout: effect type */
 +            slot_base = rec + hit_slot * 8;
@@ -4920,8 +4920,8 @@ Linked figure: 17/1000, 432/452 B.
 Linked figure: 17/1000, 432/452 B.
 
 ```diff
---- BASE/src/main/game_8003545C.c
-+++ phe-sb-side1-2-side0-3/src/main/game_8003545C.c
+--- BASE/src/main/nearobj_slots.c
++++ phe-sb-side1-2-side0-3/src/main/nearobj_slots.c
 @@ -147,2 +147,3 @@
              fx[2] = D_80089A8B[hit_slot * 12]; /* PS1-layout: effect type */
 +            slot_base = rec + hit_slot * 8;
@@ -4944,8 +4944,8 @@ Linked figure: 17/1000, 432/452 B.
 Linked figure: 17/1000, 432/452 B.
 
 ```diff
---- BASE/src/main/game_8003545C.c
-+++ phe-sb-side1-2-side0-4/src/main/game_8003545C.c
+--- BASE/src/main/nearobj_slots.c
++++ phe-sb-side1-2-side0-4/src/main/nearobj_slots.c
 @@ -147,2 +147,3 @@
              fx[2] = D_80089A8B[hit_slot * 12]; /* PS1-layout: effect type */
 +            slot_base = rec + hit_slot * 8;
@@ -4967,8 +4967,8 @@ Linked figure: 17/1000, 432/452 B.
 Linked figure: 17/1000, 432/452 B.
 
 ```diff
---- BASE/src/main/game_8003545C.c
-+++ phe-sb-side1-2-side0-5/src/main/game_8003545C.c
+--- BASE/src/main/nearobj_slots.c
++++ phe-sb-side1-2-side0-5/src/main/nearobj_slots.c
 @@ -147,2 +147,3 @@
              fx[2] = D_80089A8B[hit_slot * 12]; /* PS1-layout: effect type */
 +            slot_base = rec + hit_slot * 8;
@@ -4984,8 +4984,8 @@ Linked figure: 17/1000, 432/452 B.
 Linked figure: 17/1000, 432/452 B.
 
 ```diff
---- BASE/src/main/game_8003545C.c
-+++ phe-sb-side1-3-side0-1/src/main/game_8003545C.c
+--- BASE/src/main/nearobj_slots.c
++++ phe-sb-side1-3-side0-1/src/main/nearobj_slots.c
 @@ -148,7 +148,8 @@
              *(u16 *)(fx + 0x14) = *(u16 *)(rec + 0x3C8);
 +            slot_base = rec + hit_slot * 8;
@@ -5007,8 +5007,8 @@ Linked figure: 17/1000, 432/452 B.
 Linked figure: 17/1000, 432/452 B.
 
 ```diff
---- BASE/src/main/game_8003545C.c
-+++ phe-sb-side1-3-side0-2/src/main/game_8003545C.c
+--- BASE/src/main/nearobj_slots.c
++++ phe-sb-side1-3-side0-2/src/main/nearobj_slots.c
 @@ -148,5 +148,5 @@
              *(u16 *)(fx + 0x14) = *(u16 *)(rec + 0x3C8);
 +            slot_base = rec + hit_slot * 8;
@@ -5031,8 +5031,8 @@ Linked figure: 17/1000, 432/452 B.
 Linked figure: 17/1000, 432/452 B.
 
 ```diff
---- BASE/src/main/game_8003545C.c
-+++ phe-sb-side1-3-side0-3/src/main/game_8003545C.c
+--- BASE/src/main/nearobj_slots.c
++++ phe-sb-side1-3-side0-3/src/main/nearobj_slots.c
 @@ -148,5 +148,5 @@
              *(u16 *)(fx + 0x14) = *(u16 *)(rec + 0x3C8);
 +            slot_base = rec + hit_slot * 8;
@@ -5054,8 +5054,8 @@ Linked figure: 17/1000, 432/452 B.
 Linked figure: 17/1000, 432/452 B.
 
 ```diff
---- BASE/src/main/game_8003545C.c
-+++ phe-sb-side1-3-side0-4/src/main/game_8003545C.c
+--- BASE/src/main/nearobj_slots.c
++++ phe-sb-side1-3-side0-4/src/main/nearobj_slots.c
 @@ -148,5 +148,5 @@
              *(u16 *)(fx + 0x14) = *(u16 *)(rec + 0x3C8);
 +            slot_base = rec + hit_slot * 8;
@@ -5076,8 +5076,8 @@ Linked figure: 17/1000, 432/452 B.
 Linked figure: 17/1000, 432/452 B.
 
 ```diff
---- BASE/src/main/game_8003545C.c
-+++ phe-sb-side1-3-side0-5/src/main/game_8003545C.c
+--- BASE/src/main/nearobj_slots.c
++++ phe-sb-side1-3-side0-5/src/main/nearobj_slots.c
 @@ -148,5 +148,5 @@
              *(u16 *)(fx + 0x14) = *(u16 *)(rec + 0x3C8);
 +            slot_base = rec + hit_slot * 8;
@@ -5092,8 +5092,8 @@ Linked figure: 17/1000, 432/452 B.
 Linked figure: 17/1000, 432/452 B.
 
 ```diff
---- BASE/src/main/game_8003545C.c
-+++ phe-sb-side1-4-side0-1/src/main/game_8003545C.c
+--- BASE/src/main/nearobj_slots.c
++++ phe-sb-side1-4-side0-1/src/main/nearobj_slots.c
 @@ -149,6 +149,7 @@
              *(u16 *)(fx + 0x16) = *(u16 *)(rec + 0x3CA);
 +            slot_base = rec + hit_slot * 8;
@@ -5114,8 +5114,8 @@ Linked figure: 17/1000, 432/452 B.
 Linked figure: 17/1000, 432/452 B.
 
 ```diff
---- BASE/src/main/game_8003545C.c
-+++ phe-sb-side1-4-side0-2/src/main/game_8003545C.c
+--- BASE/src/main/nearobj_slots.c
++++ phe-sb-side1-4-side0-2/src/main/nearobj_slots.c
 @@ -149,4 +149,4 @@
              *(u16 *)(fx + 0x16) = *(u16 *)(rec + 0x3CA);
 +            slot_base = rec + hit_slot * 8;
@@ -5137,8 +5137,8 @@ Linked figure: 17/1000, 432/452 B.
 Linked figure: 17/1000, 432/452 B.
 
 ```diff
---- BASE/src/main/game_8003545C.c
-+++ phe-sb-side1-4-side0-3/src/main/game_8003545C.c
+--- BASE/src/main/nearobj_slots.c
++++ phe-sb-side1-4-side0-3/src/main/nearobj_slots.c
 @@ -149,4 +149,4 @@
              *(u16 *)(fx + 0x16) = *(u16 *)(rec + 0x3CA);
 +            slot_base = rec + hit_slot * 8;
@@ -5159,8 +5159,8 @@ Linked figure: 17/1000, 432/452 B.
 Linked figure: 17/1000, 432/452 B.
 
 ```diff
---- BASE/src/main/game_8003545C.c
-+++ phe-sb-side1-4-side0-4/src/main/game_8003545C.c
+--- BASE/src/main/nearobj_slots.c
++++ phe-sb-side1-4-side0-4/src/main/nearobj_slots.c
 @@ -149,4 +149,4 @@
              *(u16 *)(fx + 0x16) = *(u16 *)(rec + 0x3CA);
 +            slot_base = rec + hit_slot * 8;
@@ -5180,8 +5180,8 @@ Linked figure: 17/1000, 432/452 B.
 Linked figure: 17/1000, 432/452 B.
 
 ```diff
---- BASE/src/main/game_8003545C.c
-+++ phe-sb-side1-4-side0-5/src/main/game_8003545C.c
+--- BASE/src/main/nearobj_slots.c
++++ phe-sb-side1-4-side0-5/src/main/nearobj_slots.c
 @@ -149,4 +149,4 @@
              *(u16 *)(fx + 0x16) = *(u16 *)(rec + 0x3CA);
 +            slot_base = rec + hit_slot * 8;
@@ -5195,8 +5195,8 @@ Linked figure: 17/1000, 432/452 B.
 Linked figure: 17/1000, 432/452 B.
 
 ```diff
---- BASE/src/main/game_8003545C.c
-+++ phe-sb-side1-5-side0-1/src/main/game_8003545C.c
+--- BASE/src/main/nearobj_slots.c
++++ phe-sb-side1-5-side0-1/src/main/nearobj_slots.c
 @@ -153,2 +153,3 @@
              hit_slot = *(s8 *)(rec + 0x171); /* PS1-layout: side 0 hit slot */
 +            slot_base = rec + hit_slot * 8;
@@ -5212,8 +5212,8 @@ Linked figure: 17/1000, 432/452 B.
 Linked figure: 17/1000, 432/452 B.
 
 ```diff
---- BASE/src/main/game_8003545C.c
-+++ phe-sb-side1-5-side0-2/src/main/game_8003545C.c
+--- BASE/src/main/nearobj_slots.c
++++ phe-sb-side1-5-side0-2/src/main/nearobj_slots.c
 @@ -154,2 +154,3 @@
              fx[2] = D_80089A8B[hit_slot * 12]; /* PS1-layout: effect type */
 +            slot_base = rec + hit_slot * 8;
@@ -5229,8 +5229,8 @@ Linked figure: 17/1000, 432/452 B.
 Linked figure: 17/1000, 432/452 B.
 
 ```diff
---- BASE/src/main/game_8003545C.c
-+++ phe-sb-side1-5-side0-3/src/main/game_8003545C.c
+--- BASE/src/main/nearobj_slots.c
++++ phe-sb-side1-5-side0-3/src/main/nearobj_slots.c
 @@ -155,5 +155,5 @@
              *(u16 *)(fx + 0x14) = *(u16 *)(rec + 0x3E0);
 +            slot_base = rec + hit_slot * 8;
@@ -5245,8 +5245,8 @@ Linked figure: 17/1000, 432/452 B.
 Linked figure: 17/1000, 432/452 B.
 
 ```diff
---- BASE/src/main/game_8003545C.c
-+++ phe-sb-side1-5-side0-4/src/main/game_8003545C.c
+--- BASE/src/main/nearobj_slots.c
++++ phe-sb-side1-5-side0-4/src/main/nearobj_slots.c
 @@ -156,4 +156,4 @@
              *(u16 *)(fx + 0x16) = *(u16 *)(rec + 0x3E2);
 +            slot_base = rec + hit_slot * 8;
@@ -5747,8 +5747,8 @@ Fifteen forms (the first pass counted 13): parameter types, four placements of t
 Linked figure: 24/146, 764/764 B.
 
 ```diff
---- BASE/src/main/game_80043F34.c
-+++ sfs-s32-count/src/main/game_80043F34.c
+--- BASE/src/main/stage_fx.c
++++ sfs-s32-count/src/main/stage_fx.c
 @@ -1139,3 +1139,3 @@
   * FUNCTIONAL: test src/pc/functest/StgFx_spray.c (docs/hard/hard-m7-mainbig2.md). */
 -void StgFx_spray(void *pos, u32 count, u32 odds, u32 row) {
@@ -5771,8 +5771,8 @@ Linked figure: 24/146, 764/764 B.
 Linked figure: 24/146, 764/764 B.
 
 ```diff
---- BASE/src/main/game_80043F34.c
-+++ sfs-s32-row/src/main/game_80043F34.c
+--- BASE/src/main/stage_fx.c
++++ sfs-s32-row/src/main/stage_fx.c
 @@ -1139,3 +1139,3 @@
   * FUNCTIONAL: test src/pc/functest/StgFx_spray.c (docs/hard/hard-m7-mainbig2.md). */
 -void StgFx_spray(void *pos, u32 count, u32 odds, u32 row) {
@@ -5790,8 +5790,8 @@ Linked figure: 24/146, 764/764 B.
 Linked figure: 24/146, 764/764 B.
 
 ```diff
---- BASE/src/main/game_80043F34.c
-+++ sfs-u8-pos/src/main/game_80043F34.c
+--- BASE/src/main/stage_fx.c
++++ sfs-u8-pos/src/main/stage_fx.c
 @@ -1139,3 +1139,3 @@
   * FUNCTIONAL: test src/pc/functest/StgFx_spray.c (docs/hard/hard-m7-mainbig2.md). */
 -void StgFx_spray(void *pos, u32 count, u32 odds, u32 row) {
@@ -5804,8 +5804,8 @@ Linked figure: 24/146, 764/764 B.
 Linked figure: 24/146, 764/764 B.
 
 ```diff
---- BASE/src/main/game_80043F34.c
-+++ sfs-odds-after-decls/src/main/game_80043F34.c
+--- BASE/src/main/stage_fx.c
++++ sfs-odds-after-decls/src/main/stage_fx.c
 @@ -1148,3 +1148,5 @@
      u32 type;
 -    u32 odds_v = odds;
@@ -5820,8 +5820,8 @@ Linked figure: 24/146, 764/764 B.
 Linked figure: 29/554, 764/764 B.
 
 ```diff
---- BASE/src/main/game_80043F34.c
-+++ sfs-odds-after-clamps/src/main/game_80043F34.c
+--- BASE/src/main/stage_fx.c
++++ sfs-odds-after-clamps/src/main/stage_fx.c
 @@ -1148,3 +1148,3 @@
      u32 type;
 -    u32 odds_v = odds;
@@ -5838,8 +5838,8 @@ Linked figure: 29/554, 764/764 B.
 Linked figure: 29/554, 764/764 B.
 
 ```diff
---- BASE/src/main/game_80043F34.c
-+++ sfs-odds-after-step/src/main/game_80043F34.c
+--- BASE/src/main/stage_fx.c
++++ sfs-odds-after-step/src/main/stage_fx.c
 @@ -1148,3 +1148,3 @@
      u32 type;
 -    u32 odds_v = odds;
@@ -5856,8 +5856,8 @@ Linked figure: 29/554, 764/764 B.
 Linked figure: 24/146, 764/764 B.
 
 ```diff
---- BASE/src/main/game_80043F34.c
-+++ sfs-odds-first-decl/src/main/game_80043F34.c
+--- BASE/src/main/stage_fx.c
++++ sfs-odds-first-decl/src/main/stage_fx.c
 @@ -1140,2 +1140,3 @@
  void StgFx_spray(void *pos, u32 count, u32 odds, u32 row) {
 +    u32 odds_v = odds;
@@ -5873,8 +5873,8 @@ Linked figure: 24/146, 764/764 B.
 Linked figure: 24/146, 764/764 B.
 
 ```diff
---- BASE/src/main/game_80043F34.c
-+++ sfs-index-first/src/main/game_80043F34.c
+--- BASE/src/main/stage_fx.c
++++ sfs-index-first/src/main/stage_fx.c
 @@ -1140,5 +1140,5 @@
  void StgFx_spray(void *pos, u32 count, u32 odds, u32 row) {
 +    u32 i;
@@ -5889,8 +5889,8 @@ Linked figure: 24/146, 764/764 B.
 Linked figure: 39/1376, 780/764 B.
 
 ```diff
---- BASE/src/main/game_80043F34.c
-+++ sfs-ternary-clamps/src/main/game_80043F34.c
+--- BASE/src/main/stage_fx.c
++++ sfs-ternary-clamps/src/main/stage_fx.c
 @@ -1150,8 +1150,4 @@
 
 -    if (count > 0x10) {
@@ -5909,8 +5909,8 @@ Linked figure: 39/1376, 780/764 B.
 Linked figure: 24/146, 764/764 B.
 
 ```diff
---- BASE/src/main/game_80043F34.c
-+++ sfs-copy-odds-count-row/src/main/game_80043F34.c
+--- BASE/src/main/stage_fx.c
++++ sfs-copy-odds-count-row/src/main/stage_fx.c
 @@ -1139,3 +1139,3 @@
   * FUNCTIONAL: test src/pc/functest/StgFx_spray.c (docs/hard/hard-m7-mainbig2.md). */
 -void StgFx_spray(void *pos, u32 count, u32 odds, u32 row) {
@@ -5928,8 +5928,8 @@ Linked figure: 24/146, 764/764 B.
 Linked figure: 26/201, 764/764 B.
 
 ```diff
---- BASE/src/main/game_80043F34.c
-+++ sfs-copy-odds-row-count/src/main/game_80043F34.c
+--- BASE/src/main/stage_fx.c
++++ sfs-copy-odds-row-count/src/main/stage_fx.c
 @@ -1139,3 +1139,3 @@
   * FUNCTIONAL: test src/pc/functest/StgFx_spray.c (docs/hard/hard-m7-mainbig2.md). */
 -void StgFx_spray(void *pos, u32 count, u32 odds, u32 row) {
@@ -5947,8 +5947,8 @@ Linked figure: 26/201, 764/764 B.
 Linked figure: 24/146, 764/764 B.
 
 ```diff
---- BASE/src/main/game_80043F34.c
-+++ sfs-copy-count-odds-row/src/main/game_80043F34.c
+--- BASE/src/main/stage_fx.c
++++ sfs-copy-count-odds-row/src/main/stage_fx.c
 @@ -1139,3 +1139,3 @@
   * FUNCTIONAL: test src/pc/functest/StgFx_spray.c (docs/hard/hard-m7-mainbig2.md). */
 -void StgFx_spray(void *pos, u32 count, u32 odds, u32 row) {
@@ -5967,8 +5967,8 @@ Linked figure: 24/146, 764/764 B.
 Linked figure: 24/146, 764/764 B.
 
 ```diff
---- BASE/src/main/game_80043F34.c
-+++ sfs-copy-count-row-odds/src/main/game_80043F34.c
+--- BASE/src/main/stage_fx.c
++++ sfs-copy-count-row-odds/src/main/stage_fx.c
 @@ -1139,3 +1139,3 @@
   * FUNCTIONAL: test src/pc/functest/StgFx_spray.c (docs/hard/hard-m7-mainbig2.md). */
 -void StgFx_spray(void *pos, u32 count, u32 odds, u32 row) {
@@ -5986,8 +5986,8 @@ Linked figure: 24/146, 764/764 B.
 Linked figure: 26/201, 764/764 B.
 
 ```diff
---- BASE/src/main/game_80043F34.c
-+++ sfs-copy-row-odds-count/src/main/game_80043F34.c
+--- BASE/src/main/stage_fx.c
++++ sfs-copy-row-odds-count/src/main/stage_fx.c
 @@ -1139,3 +1139,3 @@
   * FUNCTIONAL: test src/pc/functest/StgFx_spray.c (docs/hard/hard-m7-mainbig2.md). */
 -void StgFx_spray(void *pos, u32 count, u32 odds, u32 row) {
@@ -6006,8 +6006,8 @@ Linked figure: 26/201, 764/764 B.
 Linked figure: 26/201, 764/764 B.
 
 ```diff
---- BASE/src/main/game_80043F34.c
-+++ sfs-copy-row-count-odds/src/main/game_80043F34.c
+--- BASE/src/main/stage_fx.c
++++ sfs-copy-row-count-odds/src/main/stage_fx.c
 @@ -1139,3 +1139,3 @@
   * FUNCTIONAL: test src/pc/functest/StgFx_spray.c (docs/hard/hard-m7-mainbig2.md). */
 -void StgFx_spray(void *pos, u32 count, u32 odds, u32 row) {
@@ -6240,8 +6240,8 @@ Linked figure: 21/105, 268/268 B.
 Linked figure: 27/752, 184/192 B.
 
 ```diff
---- BASE/src/main/game_8003BE40.c
-+++ aat-register-held/src/main/game_8003BE40.c
+--- BASE/src/main/actor_actions.c
++++ aat-register-held/src/main/actor_actions.c
 @@ -3666,3 +3666,3 @@
  s32 Actor_aim_turn_step(u8 *rec, s32 turn_step, s32 turn_limit, s32 force) {
 -    u16 held = *(u16 *)(rec + 0x11C);
@@ -6254,8 +6254,8 @@ Linked figure: 27/752, 184/192 B.
 Linked figure: 27/752, 184/192 B.
 
 ```diff
---- BASE/src/main/game_8003BE40.c
-+++ aat-held-u32/src/main/game_8003BE40.c
+--- BASE/src/main/actor_actions.c
++++ aat-held-u32/src/main/actor_actions.c
 @@ -3666,3 +3666,3 @@
  s32 Actor_aim_turn_step(u8 *rec, s32 turn_step, s32 turn_limit, s32 force) {
 -    u16 held = *(u16 *)(rec + 0x11C);
@@ -6268,8 +6268,8 @@ Linked figure: 27/752, 184/192 B.
 Linked figure: 27/752, 184/192 B.
 
 ```diff
---- BASE/src/main/game_8003BE40.c
-+++ aat-register-held+result/src/main/game_8003BE40.c
+--- BASE/src/main/actor_actions.c
++++ aat-register-held+result/src/main/actor_actions.c
 @@ -3666,6 +3666,6 @@
  s32 Actor_aim_turn_step(u8 *rec, s32 turn_step, s32 turn_limit, s32 force) {
 -    u16 held = *(u16 *)(rec + 0x11C);
@@ -6286,8 +6286,8 @@ Linked figure: 27/752, 184/192 B.
 Linked figure: 23/1037, 188/192 B.
 
 ```diff
---- BASE/src/main/game_8003BE40.c
-+++ aat-result-else/src/main/game_8003BE40.c
+--- BASE/src/main/actor_actions.c
++++ aat-result-else/src/main/actor_actions.c
 @@ -3669,3 +3669,3 @@
      u32 left = *(u16 *)(rec + 0x128) | *(u16 *)(rec + 0x12C);
 -    s32 result = 0;
@@ -7305,8 +7305,8 @@ R1, never committed: scalar alias, incomplete-array alias, and the array alias w
 Linked figure: 5/175, 876/880 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ cbo-scalar-alias/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ cbo-scalar-alias/src/main/camera.c
 @@ -379,2 +379,3 @@
   * (0xF4 and 0x30..0x38) and the negated offsets (0x28..0x2C, D_800A39F0..F8). */
 +extern s32 D_800A39F0_s __asm__("D_800A39F0");
@@ -7323,8 +7323,8 @@ Linked figure: 5/175, 876/880 B.
 Linked figure: 2/60, 880/880 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ cbo-array-alias/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ cbo-array-alias/src/main/camera.c
 @@ -379,2 +379,3 @@
   * (0xF4 and 0x30..0x38) and the negated offsets (0x28..0x2C, D_800A39F0..F8). */
 +extern s32 D_800A39F0_w[] __asm__("D_800A39F0");
@@ -7341,8 +7341,8 @@ Linked figure: 2/60, 880/880 B.
 Linked figure: linked MATCH 880/880 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ cbo-array-alias+store-before-neg1/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ cbo-array-alias+store-before-neg1/src/main/camera.c
 @@ -379,2 +379,3 @@
   * (0xF4 and 0x30..0x38) and the negated offsets (0x28..0x2C, D_800A39F0..F8). */
 +extern s32 D_800A39F0_w[] __asm__("D_800A39F0");
@@ -7360,8 +7360,8 @@ Linked figure: linked MATCH 880/880 B.
 Linked figure: 34/705, 884/880 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ cbo-array-alias+store-before-neg0/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ cbo-array-alias+store-before-neg0/src/main/camera.c
 @@ -379,2 +379,3 @@
   * (0xF4 and 0x30..0x38) and the negated offsets (0x28..0x2C, D_800A39F0..F8). */
 +extern s32 D_800A39F0_w[] __asm__("D_800A39F0");
@@ -7414,8 +7414,8 @@ Linked figure: linked MATCH 328/328 B.
 Linked figure: 52/1725, 564/592 B.
 
 ```diff
---- BASE/src/main/game_80043F34.c
-+++ sfse-scalar-decl/src/main/game_80043F34.c
+--- BASE/src/main/stage_fx.c
++++ sfse-scalar-decl/src/main/stage_fx.c
 @@ -158,3 +158,3 @@
  extern u8 D_80097DDC[];  /* a byte per f0D */
 -extern u32 D_800B5338[]; /* a word of flags and a count (the top byte, the low 24 bits) */
@@ -7438,8 +7438,8 @@ Linked figure: 52/1725, 564/592 B.
 Linked figure: 43/1335, 576/592 B.
 
 ```diff
---- BASE/src/main/game_80043F34.c
-+++ sfse-player-view/src/main/game_80043F34.c
+--- BASE/src/main/stage_fx.c
++++ sfse-player-view/src/main/stage_fx.c
 @@ -159,2 +159,4 @@
  extern u32 D_800B5338[]; /* a word of flags and a count (the top byte, the low 24 bits) */
 +typedef struct { u8 pad[0x188]; u32 f188; u8 pad2[0x46C]; } PwTmp;
@@ -7466,8 +7466,8 @@ All on the pair form (`PS1_GET_BYTE_PAIR_HALF` for the request bytes): the 36 ma
 Linked figure: 42/237, 1068/1068 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ sia-pair-tijk-wij/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ sia-pair-tijk-wij/src/main/camera.c
 @@ -1877,3 +1877,3 @@
 
 -    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
@@ -7480,8 +7480,8 @@ Linked figure: 42/237, 1068/1068 B.
 Linked figure: 46/262, 1068/1068 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ sia-pair-tijk-wik/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ sia-pair-tijk-wik/src/main/camera.c
 @@ -1877,3 +1877,3 @@
 
 -    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
@@ -7544,8 +7544,8 @@ Linked figure: 46/262, 1068/1068 B.
 Linked figure: 49/292, 1068/1068 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ sia-pair-tijk-wji/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ sia-pair-tijk-wji/src/main/camera.c
 @@ -1877,3 +1877,3 @@
 
 -    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
@@ -7609,8 +7609,8 @@ Linked figure: 49/292, 1068/1068 B.
 Linked figure: 51/302, 1068/1068 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ sia-pair-tijk-wjk/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ sia-pair-tijk-wjk/src/main/camera.c
 @@ -1877,3 +1877,3 @@
 
 -    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
@@ -7674,8 +7674,8 @@ Linked figure: 51/302, 1068/1068 B.
 Linked figure: 53/317, 1068/1068 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ sia-pair-tijk-wki/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ sia-pair-tijk-wki/src/main/camera.c
 @@ -1877,3 +1877,3 @@
 
 -    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
@@ -7739,8 +7739,8 @@ Linked figure: 53/317, 1068/1068 B.
 Linked figure: 54/322, 1068/1068 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ sia-pair-tijk-wkj/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ sia-pair-tijk-wkj/src/main/camera.c
 @@ -1877,3 +1877,3 @@
 
 -    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
@@ -7802,8 +7802,8 @@ Linked figure: 54/322, 1068/1068 B.
 Linked figure: 46/262, 1068/1068 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ sia-pair-tikj-wij/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ sia-pair-tikj-wij/src/main/camera.c
 @@ -1877,3 +1877,3 @@
 
 -    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
@@ -7825,8 +7825,8 @@ Linked figure: 46/262, 1068/1068 B.
 Linked figure: 42/237, 1068/1068 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ sia-pair-tikj-wik/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ sia-pair-tikj-wik/src/main/camera.c
 @@ -1877,3 +1877,3 @@
 
 -    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
@@ -7898,8 +7898,8 @@ Linked figure: 42/237, 1068/1068 B.
 Linked figure: 53/317, 1068/1068 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ sia-pair-tikj-wji/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ sia-pair-tikj-wji/src/main/camera.c
 @@ -1877,3 +1877,3 @@
 
 -    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
@@ -7972,8 +7972,8 @@ Linked figure: 53/317, 1068/1068 B.
 Linked figure: 54/322, 1068/1068 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ sia-pair-tikj-wjk/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ sia-pair-tikj-wjk/src/main/camera.c
 @@ -1877,3 +1877,3 @@
 
 -    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
@@ -8046,8 +8046,8 @@ Linked figure: 54/322, 1068/1068 B.
 Linked figure: 49/292, 1068/1068 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ sia-pair-tikj-wki/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ sia-pair-tikj-wki/src/main/camera.c
 @@ -1877,3 +1877,3 @@
 
 -    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
@@ -8120,8 +8120,8 @@ Linked figure: 49/292, 1068/1068 B.
 Linked figure: 51/302, 1068/1068 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ sia-pair-tikj-wkj/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ sia-pair-tikj-wkj/src/main/camera.c
 @@ -1877,3 +1877,3 @@
 
 -    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
@@ -8192,8 +8192,8 @@ Linked figure: 51/302, 1068/1068 B.
 Linked figure: 49/292, 1068/1068 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ sia-pair-tjik-wij/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ sia-pair-tjik-wij/src/main/camera.c
 @@ -1877,3 +1877,3 @@
 
 -    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
@@ -8216,8 +8216,8 @@ Linked figure: 49/292, 1068/1068 B.
 Linked figure: 51/302, 1068/1068 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ sia-pair-tjik-wik/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ sia-pair-tjik-wik/src/main/camera.c
 @@ -1877,3 +1877,3 @@
 
 -    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
@@ -8290,8 +8290,8 @@ Linked figure: 51/302, 1068/1068 B.
 Linked figure: 42/237, 1068/1068 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ sia-pair-tjik-wji/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ sia-pair-tjik-wji/src/main/camera.c
 @@ -1877,3 +1877,3 @@
 
 -    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
@@ -8365,8 +8365,8 @@ Linked figure: 42/237, 1068/1068 B.
 Linked figure: 46/262, 1068/1068 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ sia-pair-tjik-wjk/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ sia-pair-tjik-wjk/src/main/camera.c
 @@ -1877,3 +1877,3 @@
 
 -    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
@@ -8440,8 +8440,8 @@ Linked figure: 46/262, 1068/1068 B.
 Linked figure: 54/322, 1068/1068 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ sia-pair-tjik-wki/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ sia-pair-tjik-wki/src/main/camera.c
 @@ -1877,3 +1877,3 @@
 
 -    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
@@ -8515,8 +8515,8 @@ Linked figure: 54/322, 1068/1068 B.
 Linked figure: 53/317, 1068/1068 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ sia-pair-tjik-wkj/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ sia-pair-tjik-wkj/src/main/camera.c
 @@ -1877,3 +1877,3 @@
 
 -    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
@@ -8588,8 +8588,8 @@ Linked figure: 53/317, 1068/1068 B.
 Linked figure: 53/317, 1068/1068 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ sia-pair-tjki-wij/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ sia-pair-tjki-wij/src/main/camera.c
 @@ -1877,3 +1877,3 @@
 
 -    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
@@ -8613,8 +8613,8 @@ Linked figure: 53/317, 1068/1068 B.
 Linked figure: 54/322, 1068/1068 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ sia-pair-tjki-wik/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ sia-pair-tjki-wik/src/main/camera.c
 @@ -1877,3 +1877,3 @@
 
 -    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
@@ -8688,8 +8688,8 @@ Linked figure: 54/322, 1068/1068 B.
 Linked figure: 46/262, 1068/1068 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ sia-pair-tjki-wji/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ sia-pair-tjki-wji/src/main/camera.c
 @@ -1877,3 +1877,3 @@
 
 -    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
@@ -8764,8 +8764,8 @@ Linked figure: 46/262, 1068/1068 B.
 Linked figure: 42/237, 1068/1068 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ sia-pair-tjki-wjk/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ sia-pair-tjki-wjk/src/main/camera.c
 @@ -1877,3 +1877,3 @@
 
 -    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
@@ -8840,8 +8840,8 @@ Linked figure: 42/237, 1068/1068 B.
 Linked figure: 51/302, 1068/1068 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ sia-pair-tjki-wki/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ sia-pair-tjki-wki/src/main/camera.c
 @@ -1877,3 +1877,3 @@
 
 -    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
@@ -8916,8 +8916,8 @@ Linked figure: 51/302, 1068/1068 B.
 Linked figure: 49/292, 1068/1068 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ sia-pair-tjki-wkj/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ sia-pair-tjki-wkj/src/main/camera.c
 @@ -1877,3 +1877,3 @@
 
 -    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
@@ -8990,8 +8990,8 @@ Linked figure: 49/292, 1068/1068 B.
 Linked figure: 51/302, 1068/1068 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ sia-pair-tkij-wij/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ sia-pair-tkij-wij/src/main/camera.c
 @@ -1877,3 +1877,3 @@
 
 -    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
@@ -9015,8 +9015,8 @@ Linked figure: 51/302, 1068/1068 B.
 Linked figure: 49/292, 1068/1068 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ sia-pair-tkij-wik/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ sia-pair-tkij-wik/src/main/camera.c
 @@ -1877,3 +1877,3 @@
 
 -    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
@@ -9090,8 +9090,8 @@ Linked figure: 49/292, 1068/1068 B.
 Linked figure: 54/322, 1068/1068 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ sia-pair-tkij-wji/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ sia-pair-tkij-wji/src/main/camera.c
 @@ -1877,3 +1877,3 @@
 
 -    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
@@ -9166,8 +9166,8 @@ Linked figure: 54/322, 1068/1068 B.
 Linked figure: 53/317, 1068/1068 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ sia-pair-tkij-wjk/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ sia-pair-tkij-wjk/src/main/camera.c
 @@ -1877,3 +1877,3 @@
 
 -    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
@@ -9242,8 +9242,8 @@ Linked figure: 53/317, 1068/1068 B.
 Linked figure: 42/237, 1068/1068 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ sia-pair-tkij-wki/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ sia-pair-tkij-wki/src/main/camera.c
 @@ -1877,3 +1877,3 @@
 
 -    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
@@ -9318,8 +9318,8 @@ Linked figure: 42/237, 1068/1068 B.
 Linked figure: 46/262, 1068/1068 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ sia-pair-tkij-wkj/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ sia-pair-tkij-wkj/src/main/camera.c
 @@ -1877,3 +1877,3 @@
 
 -    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
@@ -9392,8 +9392,8 @@ Linked figure: 46/262, 1068/1068 B.
 Linked figure: 54/322, 1068/1068 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ sia-pair-tkji-wij/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ sia-pair-tkji-wij/src/main/camera.c
 @@ -1877,3 +1877,3 @@
 
 -    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
@@ -9416,8 +9416,8 @@ Linked figure: 54/322, 1068/1068 B.
 Linked figure: 53/317, 1068/1068 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ sia-pair-tkji-wik/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ sia-pair-tkji-wik/src/main/camera.c
 @@ -1877,3 +1877,3 @@
 
 -    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
@@ -9490,8 +9490,8 @@ Linked figure: 53/317, 1068/1068 B.
 Linked figure: 51/302, 1068/1068 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ sia-pair-tkji-wji/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ sia-pair-tkji-wji/src/main/camera.c
 @@ -1877,3 +1877,3 @@
 
 -    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
@@ -9565,8 +9565,8 @@ Linked figure: 51/302, 1068/1068 B.
 Linked figure: 49/292, 1068/1068 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ sia-pair-tkji-wjk/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ sia-pair-tkji-wjk/src/main/camera.c
 @@ -1877,3 +1877,3 @@
 
 -    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
@@ -9640,8 +9640,8 @@ Linked figure: 49/292, 1068/1068 B.
 Linked figure: 46/262, 1068/1068 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ sia-pair-tkji-wki/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ sia-pair-tkji-wki/src/main/camera.c
 @@ -1877,3 +1877,3 @@
 
 -    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
@@ -9715,8 +9715,8 @@ Linked figure: 46/262, 1068/1068 B.
 Linked figure: 42/237, 1068/1068 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ sia-pair-tkji-wkj/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ sia-pair-tkji-wkj/src/main/camera.c
 @@ -1877,3 +1877,3 @@
 
 -    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
@@ -9788,8 +9788,8 @@ Linked figure: 42/237, 1068/1068 B.
 Linked figure: 76/472, 1068/1068 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ sia-pair-fresh-walk/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ sia-pair-fresh-walk/src/main/camera.c
 @@ -1876,4 +1876,5 @@
      s32 *base;
 -
@@ -9856,8 +9856,8 @@ Linked figure: 76/472, 1068/1068 B.
 Linked figure: 42/237, 1068/1068 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ sia-pair-decl-ijk-first/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ sia-pair-decl-ijk-first/src/main/camera.c
 @@ -1873,3 +1873,3 @@
      s32 tbl[2][2][4];
 -    s32 stage, grp, i, j, k;
@@ -9875,8 +9875,8 @@ Linked figure: 42/237, 1068/1068 B.
 Linked figure: 42/237, 1068/1068 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ sia-pair-decl-base-first/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ sia-pair-decl-base-first/src/main/camera.c
 @@ -1872,8 +1872,8 @@
  void Stage_idx_apply_choices(void) {
 +    s32 *base;
@@ -9898,8 +9898,8 @@ Linked figure: 42/237, 1068/1068 B.
 Linked figure: 42/237, 1068/1068 B.
 
 ```diff
---- BASE/src/main/game_80037534.c
-+++ sia-pair-decl-split/src/main/game_80037534.c
+--- BASE/src/main/camera.c
++++ sia-pair-decl-split/src/main/camera.c
 @@ -1873,3 +1873,7 @@
      s32 tbl[2][2][4];
 -    s32 stage, grp, i, j, k;
@@ -9923,8 +9923,8 @@ Linked figure: 42/237, 1068/1068 B.
 Linked figure: 66/3145, 520/552 B.
 
 ```diff
---- BASE/src/main/game_800358F0.c
-+++ apd-pad2/src/main/game_800358F0.c
+--- BASE/src/main/fog_chase.c
++++ apd-pad2/src/main/fog_chase.c
 @@ -224,2 +224,3 @@
      PL_WORK *players = (PL_WORK *)D_800B51B0;
 +    s32 pad[2];
@@ -9936,8 +9936,8 @@ Linked figure: 66/3145, 520/552 B.
 Linked figure: 58/3075, 520/552 B.
 
 ```diff
---- BASE/src/main/game_800358F0.c
-+++ apd-pad1/src/main/game_800358F0.c
+--- BASE/src/main/fog_chase.c
++++ apd-pad1/src/main/fog_chase.c
 @@ -224,2 +224,3 @@
      PL_WORK *players = (PL_WORK *)D_800B51B0;
 +    s32 pad[1];
@@ -9949,8 +9949,8 @@ Linked figure: 58/3075, 520/552 B.
 Linked figure: 58/3075, 520/552 B.
 
 ```diff
---- BASE/src/main/game_800358F0.c
-+++ apd-global-index/src/main/game_800358F0.c
+--- BASE/src/main/fog_chase.c
++++ apd-global-index/src/main/fog_chase.c
 @@ -223,6 +223,5 @@
      PS1_LAYOUT(Pool32, 0x10C);
 -    PL_WORK *players = (PL_WORK *)D_800B51B0;
@@ -9966,8 +9966,8 @@ Linked figure: 58/3075, 520/552 B.
 Linked figure: 66/3145, 520/552 B.
 
 ```diff
---- BASE/src/main/game_800358F0.c
-+++ apd-global-index+pad2/src/main/game_800358F0.c
+--- BASE/src/main/fog_chase.c
++++ apd-global-index+pad2/src/main/fog_chase.c
 @@ -223,6 +223,6 @@
      PS1_LAYOUT(Pool32, 0x10C);
 -    PL_WORK *players = (PL_WORK *)D_800B51B0;
@@ -9984,8 +9984,8 @@ Linked figure: 66/3145, 520/552 B.
 Linked figure: 65/2710, 524/552 B.
 
 ```diff
---- BASE/src/main/game_800358F0.c
-+++ apd-global-index+pad2+hoist/src/main/game_800358F0.c
+--- BASE/src/main/fog_chase.c
++++ apd-global-index+pad2+hoist/src/main/fog_chase.c
 @@ -223,8 +223,9 @@
      PS1_LAYOUT(Pool32, 0x10C);
 -    PL_WORK *players = (PL_WORK *)D_800B51B0;

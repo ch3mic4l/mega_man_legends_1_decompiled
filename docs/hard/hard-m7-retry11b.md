@@ -20,7 +20,7 @@ separate naming commit. No other source form is retained.
 - `func_80030D30`: original frame 0x40; position work at +0x10..0x1B, saves +0x28..0x3F,
   entire unused gap +0x1C..0x27. Original `func_8003EEC0` alone leaves +0x10..0x3F unused:
   frame 0x50, saves +0x40..0x4F only, no formed stack address, calls of at most four
-  arguments. This reopens maintenth1's formerly refused 8-byte local (plus alignment). **Superseded 2026-11-08 (m7-sibdemote1 r1):** the user ruled on 2026-11-07 that a frame-gap sibling must be in the same source file; `func_8003EEC0` is in `game_8003BE40.c`, so this function is FUNCTIONAL again (`docs/hard/hard-m7-sibdemote1.md`).
+  arguments. This reopens maintenth1's formerly refused 8-byte local (plus alignment). **Superseded 2026-11-08 (m7-sibdemote1 r1):** the user ruled on 2026-11-07 that a frame-gap sibling must be in the same source file; `func_8003EEC0` is in `actor_actions.c`, so this function is FUNCTIONAL again (`docs/hard/hard-m7-sibdemote1.md`).
   Baseline: 68 lines, score 3449, 412/440 B. An unsigned one-expression vertical
   correction with the array/shared gap gives 10 lines, score 205, 436/440 B.
   Computing the low-word scaled vertical component in its work slot before the
@@ -71,8 +71,8 @@ Every unpromoted row is unchanged FUNCTIONAL; its previous forms are not retried
 | `main/game_80063058` | `Dbg_menu_step_headgear` | 4 lines, score 275, 720/720 B | Unchanged FUNCTIONAL: new named-constant probes above do not match; earlier device forms remain refused. |
 | `main/game_80063BA8` | `func_80063BC8` | 5 lines, score 125, 100/104 B | Unchanged FUNCTIONAL: negative subscript D_800987B1[-1] before array object; excluded: UB OOB indexing. |
 | `main/game_800485E4` | `Contact_move_target` | 5 lines, score 25, 404/404 B | MATCHING, 404 B normal-link MATCH; single original sibling covers both full gaps. |
-| `main/game_8003BE40` | `Actor_stage_reset` | 5 lines, score 51, 528/528 B | Unchanged FUNCTIONAL: callee-saved store order in prologue; match needs dead new_var copy; excluded: device (dead copy steering regalloc, D5). |
-| `main/game_8003BE40` | `func_8003EEC0` | 6 lines, score 225, 712/712 B | Unchanged FUNCTIONAL: delay-slot fill and a1/a0 operand order at call; excluded: scheduling, no ruling covers it. |
+| `main/actor_actions` | `Actor_stage_reset` | 5 lines, score 51, 528/528 B | Unchanged FUNCTIONAL: callee-saved store order in prologue; match needs dead new_var copy; excluded: device (dead copy steering regalloc, D5). |
+| `main/actor_actions` | `func_8003EEC0` | 6 lines, score 225, 712/712 B | Unchanged FUNCTIONAL: delay-slot fill and a1/a0 operand order at call; excluded: scheduling, no ruling covers it. |
 | `main/game_800485E4` | `func_8005B5D8` | 7 lines, score 325, 648/644 B | Unchanged FUNCTIONAL: display pointer loaded once for two reads; excluded: two reads of one field, no R9/R10 fit. |
 | `main/model_tables` | `func_8002D464` | 8 lines, score 245, 84/84 B | Unchanged FUNCTIONAL: never-false branch scheduling device; excluded: scheduling device, no branch-free form. |
 | `main/model_tables` | `func_8002D4B8` | 8 lines, score 245, 84/84 B | Unchanged FUNCTIONAL: array extern lui/addiu base sharing; excluded: D1 array extern addressing (scalar form UB). |
@@ -95,14 +95,14 @@ Every unpromoted row is unchanged FUNCTIONAL; its previous forms are not retried
 | `main/pool_bearing` | `func_800316BC` | 26 lines, score 1440, 124/120 B | Unchanged FUNCTIONAL: sw zero placement; extra pointer temp and dummy label; excluded: scheduling devices, D1 -G boundary. |
 | `main/pool_bearing` | `func_80031734` | 27 lines, score 1445, 124/120 B | Unchanged FUNCTIONAL: D1 -G boundary: in-use word absolute vs gp_rel; excluded: D1 boundary. |
 | `st00/text_80118B1C` | `func_8011917C` | 27 lines, score 1240, 528/540 B | Unchanged FUNCTIONAL. Earlier defined union word/byte buffer retained; address/add scheduling and register allocation remain. |
-| `main/game_8003BE40` | `func_80042094` | 29 lines, score 762, 184/192 B | Unchanged FUNCTIONAL: held-value store placement; permuter 1-line form with else-branch store never committed; in: no MATCH, 27 lines (184 vs 192 B). |
+| `main/actor_actions` | `func_80042094` | 29 lines, score 762, 184/192 B | Unchanged FUNCTIONAL: held-value store placement; permuter 1-line form with else-branch store never committed; in: no MATCH, 27 lines (184 vs 192 B). |
 | `main/game_8005ECE0` | `func_80060618` | 29 lines, score 358, 1256/1256 B | Unchanged FUNCTIONAL: regalloc swap plus do-while device; excluded: regalloc + device. |
 | `main/game_800485E4` | `func_800598C8` | 30 lines, score 542, 628/636 B | Unchanged FUNCTIONAL: s3/s0 slot and frame 0x38 vs 0x30; excluded: regalloc dead end (r2: 22 lines in place, pad[4] 26). |
 | `main/game_800485E4` | `func_8004AC8C` | 31 lines, score 1645, 500/508 B | Unchanged FUNCTIONAL: tail and branch shape; excluded: tail/branch shape, no ruling. |
 | `main/game_80063BA8` | `func_80063C30` | 31 lines, score 823, 704/704 B | Unchanged FUNCTIONAL: frame 0x28 vs 0x20; excluded: r2 12 lines (score 728), frame already 0x28; lui+lb of D_800987B0[0] before the prologue; pointers survive calls (no Q2). |
 | `st03/text_8010A5D0` | `func_8010AA28` | 32 lines, score 1098, 352/356 B | Unchanged FUNCTIONAL. Explicitly refused one-use pointer across calls in the 2026-11-02 ruling. |
 | `main/game_800485E4` | `Hud_draw_life_gauge` | 34 lines, score 220, 824/824 B | Unchanged FUNCTIONAL: move s5,zero solely for a delay slot; excluded: device: unset local / early reset. |
-| `main/game_8003BE40` | `func_800414F0` | 39 lines, score 1742, 596/604 B | Unchanged FUNCTIONAL: loop regs a3/t0 and early loads; X,Z,Y read order tried; excluded: ruling form tried hard-m7-mainuntried2.md:63. |
+| `main/actor_actions` | `func_800414F0` | 39 lines, score 1742, 596/604 B | Unchanged FUNCTIONAL: loop regs a3/t0 and early loads; X,Z,Y read order tried; excluded: ruling form tried hard-m7-mainuntried2.md:63. |
 | `main/model_tables` | `func_8002D320` | 44 lines, score 2025, 232/228 B | Unchanged FUNCTIONAL: order of record address computations plus 0x10 frame from inlined helper; excluded: read order plus frame size, permuter no near hit. |
 | `main/game_800485E4` | `func_800514FC` | 44 lines, score 900, 1144/1140 B | Unchanged FUNCTIONAL: original passes a0 only, callee reads a1: R2 not allowed; excluded: callee reads missing param, R2 fails. |
 | `main/game_800485E4` | `func_8005DE28` | 45 lines, score 2120, 276/276 B | Unchanged FUNCTIONAL: Map_view_cell_size store scheduled after wrong load; excluded: scheduling, 13 store orders tried. |
@@ -113,7 +113,7 @@ Every unpromoted row is unchanged FUNCTIONAL; its previous forms are not retried
 | `main/game_8005ECE0` | `func_8006227C` | 53 lines, score 4005, 248/236 B | Unchanged FUNCTIONAL: goto retry tried, divide constant differs; excluded: R6 form already tried, still differs. |
 | `main/pool_bearing` | `func_80031AA4` | 53 lines, score 1565, 328/328 B | Unchanged FUNCTIONAL: scalar extern for array object needed; excluded: UB scalar-for-array (user 2026-10-28). |
 | `main/game_800485E4` | `Moji_cmd_CE_name_entry` | 55 lines, score 1513, 1320/1316 B | Unchanged FUNCTIONAL: register roles differ; excluded: regalloc dead end. |
-| `main/game_8003BE40` | `Actor_seek_target` | 56 lines, score 330, 788/788 B | Unchanged FUNCTIONAL: one-cursor form regalloc only; two-cursor match was steering device; excluded: regalloc, no form left. |
+| `main/actor_actions` | `Actor_seek_target` | 56 lines, score 330, 788/788 B | Unchanged FUNCTIONAL: one-cursor form regalloc only; two-cursor match was steering device; excluded: regalloc, no form left. |
 | `main/game_800485E4` | `func_8004F44C` | 57 lines, score 888, 1136/1136 B | Unchanged FUNCTIONAL: tail sharing and store scheduling; excluded: scheduling, no ruling. |
 | `main/game_800485E4` | `func_8004920C` | 58 lines, score 1977, 592/572 B | Unchanged FUNCTIONAL: copy/loop registers and frame; excluded: regalloc. |
 | `main/game_8005ECE0` | `func_80062118` | 59 lines, score 1295, 340/356 B | Unchanged FUNCTIONAL: scheduling order; excluded: scheduling. |
@@ -145,7 +145,7 @@ Every unpromoted row is unchanged FUNCTIONAL; its previous forms are not retried
 | `main/game_8005ECE0` | `func_80061A2C` | 111 lines, score 7778, 528/548 B | Unchanged FUNCTIONAL: packet addresses folded into one base; frame 0x10 vs 8; excluded: regalloc dead end. |
 | `main/game_800485E4` | `func_8004FF14` | 114 lines, score 5161, 744/724 B | Unchanged FUNCTIONAL: multiply order and registers; excluded: scheduling, no ruling. |
 | `main/model_tables` | `func_8002E7A8` | 117 lines, score 6820, 548/680 B | Unchanged FUNCTIONAL: needs record-array struct work (8 files) and [] extern for counters; excluded: struct work, not a ruling. |
-| `main/game_8003BE40` | `func_80040818` | 125 lines, score 4169, 760/724 B | Unchanged FUNCTIONAL: extra saved register, arm scheduling; 120 decl orders tried; excluded: regalloc. |
+| `main/actor_actions` | `func_80040818` | 125 lines, score 4169, 760/724 B | Unchanged FUNCTIONAL: extra saved register, arm scheduling; 120 decl orders tried; excluded: regalloc. |
 | `main/model_tables` | `func_8002D9A0` | 125 lines, score 7712, 824/740 B | Unchanged FUNCTIONAL: regalloc and scheduling of GTE code; excluded: regalloc/scheduling, 16 forms tried. |
 | `main/game_800485E4` | `func_8004EA10` | 134 lines, score 6250, 660/704 B | Unchanged FUNCTIONAL: clip-edge registers; excluded: regalloc dead end. |
 | `main/game_800485E4` | `func_8005E144` | 135 lines, score 985, 2228/2228 B | Unchanged FUNCTIONAL: register choice only; excluded: regalloc dead end (12 forms retried). |

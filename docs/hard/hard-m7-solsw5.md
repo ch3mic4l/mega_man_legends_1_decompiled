@@ -40,9 +40,9 @@ Distances are initial `tools/diff.py FUNC --unit UNIT --nonmatching` results, no
 | `src/ovl/st06/text_80107B94.c` | `func_8010C0F4` | 2 | unchanged; untried | `a945233aa` | 0 | Overlapping stores are outside independent-store ruling |
 | `src/ovl/st06/text_80107B94.c` | `func_80108F6C` | 3 | unchanged; untried | `a945233aa` | 0 | D7: one distinct sub-record field |
 | `src/ovl/st09/text_80111650.c` | `func_80114A18` | 3 | unchanged; untried | `a945233aa` | 0 | Real position views already tried; no oversized-view promotion |
-| `src/main/game_8003BE40.c` | `Actor_stage_reset` | 5 | unchanged; untried | `a945233aa` | 0 | D5: historical zero needs dead copy |
+| `src/main/actor_actions.c` | `Actor_stage_reset` | 5 | unchanged; untried | `a945233aa` | 0 | D5: historical zero needs dead copy |
 | `src/main/game_8006259C.c` | `func_80062CF0` | 5 | unchanged; untried | `a945233aa` | 0 | Carry-load across unrelated store remains refused |
-| `src/main/game_8003BE40.c` | `func_8003EEC0` | 6 | unchanged; miss | `a945233aa` | 1 | 11-02 named const local: aim_mode probe did not match |
+| `src/main/actor_actions.c` | `func_8003EEC0` | 6 | unchanged; miss | `a945233aa` | 1 | 11-02 named const local: aim_mode probe did not match |
 | `src/ovl/st0b/text_80101270.c` | `func_801048FC` | 6 | unchanged; miss | `a945233aa` | 1 | 11-01 named brightness constant: probe did not match |
 | `src/ovl/st05/text_801060D4.c` | `func_8010A9EC` | 6 | unchanged; untried | `a945233aa` | 0 | Real typed shadow already tried; no new form |
 | `src/ovl/st06/text_80107B94.c` | `Stg_actor_shadow_step` | 7 | unchanged; untried | `a945233aa` | 0 | Real typed shadow already tried; no new form |
@@ -58,23 +58,23 @@ Distances are initial `tools/diff.py FUNC --unit UNIT --nonmatching` results, no
 | `src/ovl/st0b/text_80101270.c` | `func_80105DF4` | 23 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
 | `src/ovl/st0b/text_80101270.c` | `func_801058E4` | 27 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
 | `src/ovl/st00/text_80118B1C.c` | `func_8011917C` | 27 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
-| `src/main/game_8003BE40.c` | `func_80042094` | 29 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
+| `src/main/actor_actions.c` | `func_80042094` | 29 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
 | `src/ovl/st1a/text_8011C870.c` | `func_80122A24` | 31 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
 | `src/ovl/st03/text_8010A5D0.c` | `func_8010AA28` | 32 | unchanged; untried | `a945233aa` | 0 | D7: early single-use address still refused |
 | `src/ovl/st06/text_80107B94.c` | `func_8010A684` | 38 | unchanged; untried | `a945233aa` | 0 | D7: held wait-table address still refused |
-| `src/main/game_8003BE40.c` | `func_800414F0` | 39 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
+| `src/main/actor_actions.c` | `func_800414F0` | 39 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
 | `src/ovl/st12/text_80105994.c` | `func_80106F28` | 44 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
 | `src/ovl/st06/text_80103438.c` | `func_80103438` | 47 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
 | `src/ovl/st12/text_80105994.c` | `func_80105DA0` | 50 | unchanged; untried | `a945233aa` | 0 | D4: arithmetic zero is outside named-constant allowance |
 | `src/ovl/st1a/text_8011C870.c` | `func_80121968` | 52 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
-| `src/main/game_8003BE40.c` | `Actor_seek_target` | 56 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
+| `src/main/actor_actions.c` | `Actor_seek_target` | 56 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
 | `src/ovl/st1a/text_8011C870.c` | `func_80121C14` | 56 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
 | `src/ovl/st1e/text_80102AFC.c` | `func_80102FD8` | 62 | unchanged; untried | `a945233aa` | 0 | Inner-array negative index remains undefined |
 | `src/ovl/st1a/text_8011C870.c` | `func_80120950` | 75 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
 | `src/main/game_80047318.c` | `Effect_draw_radial_lines` | 79 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
 | `src/main/game_80047318.c` | `func_800477A0` | 88 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
 | `src/ovl/st1a/text_8011C870.c` | `func_801226E4` | 91 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
-| `src/main/game_8003BE40.c` | `func_80040818` | 125 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
+| `src/main/actor_actions.c` | `func_80040818` | 125 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
 | `src/main/game_80047318.c` | `func_80047354` | 153 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
 
 ## Family copies outside the pool

@@ -8,10 +8,10 @@ measurement; the user then approved a D1 amendment (question 30). Figures are `t
 | Change | Result |
 |---|---|
 | `game_80064060.c`: `extern u32 D_80098844[1];` to the scalar, `D_80098844[0] = ...` to `D_80098844 = ...` | byte-identical alone (r1) |
-| `game_80043F34.c`: `extern u32 D_80098844[];` to the scalar, `tab = D_80098844[0];` (x2) to `tab = D_80098844;` | alone: `func_80047148` 7 lines / 135 (220 vs 224 B), `func_80047228` 7 / 135 (236 vs 240 B): `$gp` instead of `lui`/`%lo` (r1) |
-| plus `src/main/game_80043F34.c: {absolute_externs: [D_80098844]}` (D1 amendment, twenty-second, `docs/compiler.md`) | both MATCH; `make check` byte-identical, -G tripwire 744 functions in 20 units, shift census 4,543 sites acknowledged |
+| `stage_fx.c`: `extern u32 D_80098844[];` to the scalar, `tab = D_80098844[0];` (x2) to `tab = D_80098844;` | alone: `func_80047148` 7 lines / 135 (220 vs 224 B), `func_80047228` 7 / 135 (236 vs 240 B): `$gp` instead of `lui`/`%lo` (r1) |
+| plus `src/main/stage_fx.c: {absolute_externs: [D_80098844]}` (D1 amendment, twenty-second, `docs/compiler.md`) | both MATCH; `make check` byte-identical, -G tripwire 744 functions in 20 units, shift census 4,543 sites acknowledged |
 
-The other three table words in `game_80043F34.c` (`D_8009884C`, `D_80098928`, `Stage_class_E0_kind_table`) keep their `[]` form: the ruling names
+The other three table words in `stage_fx.c` (`D_8009884C`, `D_80098928`, `Stage_class_E0_kind_table`) keep their `[]` form: the ruling names
 `D_80098844` only.
 
 ## 2. Overlays

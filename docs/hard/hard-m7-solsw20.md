@@ -1,6 +1,6 @@
 # m7-solsw20 r1: bounded FUNCTIONAL-to-MATCHING retry log
 
-Base: `89ed4096a3799e4428f0490726b41e1be27de4b2`. All 34 owned functions were measured with `tools/diff.py FUNC --nonmatching --unit UNIT` at the configured flags. Main `game.c` uses -G32; `shadow.c`, `game_8003545C.c` and overlays use -G0. No compiler settings changed. Ten baseline byte matches retain documented devices.
+Base: `89ed4096a3799e4428f0490726b41e1be27de4b2`. All 34 owned functions were measured with `tools/diff.py FUNC --nonmatching --unit UNIT` at the configured flags. Main `game.c` uses -G32; `shadow.c`, `nearobj_slots.c` and overlays use -G0. No compiler settings changed. Ten baseline byte matches retain documented devices.
 
 Outcome: **1 promoted / 2 misses / 31 untried conversion forms**. Untried means measured and audited, but no new form selected; earlier logged forms were not repeated. All trial edits for misses were restored. No permuter, farm test or local PC test was run.
 
@@ -55,8 +55,8 @@ Baseline figures include relocation differences as reported by the tool. A basel
 | `src/ovl/st09/text_80115014.c` | `func_80116104` | MATCH | D7 one-field +0xCC pointer across call; typed view has no second existing use. | `hard-m7-stagefam2.md` |
 | `src/ovl/st09/text_80115014.c` | `func_801161E0` | MATCH | D7 flags field only; repeated accesses to that field count once. | `hard-m7-stagefam2.md` |
 | `src/ovl/st09/text_80115014.c` | `func_8011661C` | MATCH | D7 heading field read twice still counts once under 11-02. | `hard-m7-retry2a.md` |
-| `src/main/game_8003545C.c` | `func_80035508` | MATCH | Unused frame word with no single sibling covering it; zero is device-bearing. | `hard-m7-retry3a.md` |
-| `src/main/game_8003545C.c` | `func_80035724` | 17 differing lines, size 432 vs 452 bytes (score 1000) | Sibling frame already retried; arm-tail cross-jump persists. | `hard-m7-mainrule1.md` |
+| `src/main/nearobj_slots.c` | `func_80035508` | MATCH | Unused frame word with no single sibling covering it; zero is device-bearing. | `hard-m7-retry3a.md` |
+| `src/main/nearobj_slots.c` | `func_80035724` | 17 differing lines, size 432 vs 452 bytes (score 1000) | Sibling frame already retried; arm-tail cross-jump persists. | `hard-m7-mainrule1.md` |
 | `src/ovl/st02/text_80103D8C.c` | `func_8010469C` | 7 differing lines (score 580) | Early OT/tag reads across stores remain D10; no opaque call, so 11-03 load ruling does not apply. | `hard-m7-retry10b.md` |
 | `src/ovl/st02/text_80103D8C.c` | `func_80105AB8` | MATCH | Private unused frame pad; no covering original sibling. | `hard-m7-retry10b.md` |
 | `src/ovl/st05/text_801060D4.c` | `func_801090AC` | MATCH | One-field pointer across calls remains D7. | `hard-m7-retry4a.md` |

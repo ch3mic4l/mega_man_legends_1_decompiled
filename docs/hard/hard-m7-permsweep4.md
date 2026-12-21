@@ -35,10 +35,10 @@ Sources: orchestrator-retained `~/.cache/mml-tmp/permsweep4-keep/summary.txt` an
 | F234 | `st1a/text_80127AE4:Stg_place_owner_orbit_sprite` | 536 | 261203-132052-e79861 | 2636 | remains FUNCTIONAL |
 | F133 | `st00/text_80118B1C:St00_palette_anim_step` | 540 | 261203-132103-72aa26 | 296 | remains FUNCTIONAL |
 | F095 | `main/game_8005ECE0:Start_bar_draw` | 548 | 261203-155206-a11e9c | 210 | remains FUNCTIONAL |
-| F120 | `main/game_800358F0:Actor_pools_update_distances` | 552 | 261203-155418-dcab18 | 2520 | remains FUNCTIONAL |
+| F120 | `main/fog_chase:Actor_pools_update_distances` | 552 | 261203-155418-dcab18 | 2520 | remains FUNCTIONAL |
 | F091 | `main/game_800485E4:Moji_build_window_prims` | 556 | 261203-160038-b70513 | 2471 | remains FUNCTIONAL |
 | F069 | `main/game_800485E4:Map_ground_height` | 572 | 261203-132731-40eafc | 1012 | remains FUNCTIONAL |
-| F062 | `main/game_80043F34:StgFx_step_effect` | 592 | 261203-133105-a1f7a8 | 1138 | remains FUNCTIONAL |
+| F062 | `main/stage_fx:StgFx_step_effect` | 592 | 261203-133105-a1f7a8 | 1138 | remains FUNCTIONAL |
 | F225 | `st1a/text_80117BCC:Stg_draw_radial_bands` | 680 | 261203-132741-952799 | 3283 | remains FUNCTIONAL |
 | F226 | `st1a/text_8011C870:Stg_init_scaled_motion` | 684 | 261203-133554-785519 | 1106 | remains FUNCTIONAL |
 | F023 | `main/cd_loader:Cd_state_read_range` | 688 | 261203-133929-abe88f | 601 | remains FUNCTIONAL |
@@ -48,7 +48,7 @@ Sources: orchestrator-retained `~/.cache/mml-tmp/permsweep4-keep/summary.txt` an
 | F156 | `st06/text_80103438:St06_step_intro` | 728 | 261203-134530-d61b03 | 693 | remains FUNCTIONAL |
 | F105 | `main/model_tables:Effect_draw_queued_squares` | 740 | unavailable | unavailable | remains FUNCTIONAL; prep failed, no search |
 | F143 | `st04/text_801061D8:St04_step_face_player_message` | 744 | 261203-135059-eab96b | 1094 | remains FUNCTIONAL |
-| F064 | `main/game_80043F34:StgFx_spray` | 764 | 261203-134855-ecd94f | 46 | remains FUNCTIONAL |
+| F064 | `main/stage_fx:StgFx_spray` | 764 | 261203-134855-ecd94f | 46 | remains FUNCTIONAL |
 | F070 | `main/game_800485E4:Map_probe_ceiling` | 764 | 261203-135430-15b444 | 2224 | remains FUNCTIONAL |
 | F079 | `main/game_800485E4:Map_clip_octagon` | 764 | 261203-135754-52c437 | unavailable | remains FUNCTIONAL; unavailable score (lost or empty search) |
 | F135 | `st02/text:Stg_scene_step_start` | 792 | 261203-140136-95180e | 126 | remains FUNCTIONAL |
@@ -67,7 +67,7 @@ Sources: orchestrator-retained `~/.cache/mml-tmp/permsweep4-keep/summary.txt` an
 | F021 | `main/cd_loader:Sound_mixer_step` | 1024 | 261203-142428-203d44 | 110 | remains FUNCTIONAL |
 | F072 | `main/game_800485E4:func_80049C54` | 1036 | 261203-143209-fc09d5 | 1149 | remains FUNCTIONAL |
 | F099 | `main/game_80064060:Fx_grid_draw` | 1040 | 261203-160109-c2bb7b | 1736 | remains FUNCTIONAL |
-| F060 | `main/game_80037534:Stage_idx_apply_choices` | 1068 | 261203-143421-fe8799 | 745 | remains FUNCTIONAL |
+| F060 | `main/camera:Stage_idx_apply_choices` | 1068 | 261203-143421-fe8799 | 745 | remains FUNCTIONAL |
 | F049 | `main/world_draw:Model_draw_jointed_block` | 1072 | 261203-151939-486132 | 26535 | remains FUNCTIONAL |
 | F210 | `st14/text_8010CB98:St14_step_walk_and_turn` | 1076 | 261203-151957-49cdc9 | 0 | remains FUNCTIONAL; refused private prototype [M11]/[P5] |
 | F047 | `main/world_draw:Model_draw_block_bounded` | 1088 | 261203-152018-a93c57 | unavailable | remains FUNCTIONAL; unavailable score (lost or empty search) |
@@ -87,7 +87,7 @@ Sources: orchestrator-retained `~/.cache/mml-tmp/permsweep4-keep/summary.txt` an
 | F002 | `main/game:Debug_draw_crash_screen` | 1228 | 261203-164043-9c0959 | 10707 | remains FUNCTIONAL |
 | F241 | `st1d/text_801108AC:Stg_spawn_pass_nodes` | 1248 | 261203-164239-e14de2 | unavailable | remains FUNCTIONAL; unavailable score (lost or empty search) |
 | F108 | `main/model_tables:Model_draw_jointed_unflagged` | 1252 | 261203-164252-32b216 | 28138 | remains FUNCTIONAL |
-| F063 | `main/game_80043F34:Stage_fade_step` | 1296 | unavailable | unavailable | remains FUNCTIONAL; prep failed, no search |
+| F063 | `main/stage_fx:Stage_fade_step` | 1296 | unavailable | unavailable | remains FUNCTIONAL; prep failed, no search |
 | F112 | `main/model_tables:func_8002EE90` | 1304 | 261203-164734-cbab54 | 1001 | remains FUNCTIONAL |
 | F088 | `main/game_800485E4:Moji_cmd_CE_name_entry` | 1316 | 261203-164745-643331 | 440 | remains FUNCTIONAL |
 | F032 | `main/world_draw:Backdrop_draw_layers` | 1320 | 261203-164943-e90308 | 4101 | remains FUNCTIONAL |
@@ -176,6 +176,6 @@ Lowest non-zero priority rows from the brief:
 | F135 | `st02/text:Stg_scene_step_start` | 126 |
 | F020 | `main/cd_loader:Sound_init` | 130 |
 
-F064 `StgFx_spray` (46) was already promoted by opusform5: master `741b9f71c97c00df8d0ad7502aed7fca94938e34`, `src/main/game_80043F34.c`, has `FAKEMATCH(param-copy, edited body)` above its definition. Exclude it from new FUNCTIONAL retries.
+F064 `StgFx_spray` (46) was already promoted by opusform5: master `741b9f71c97c00df8d0ad7502aed7fca94938e34`, `src/main/stage_fx.c`, has `FAKEMATCH(param-copy, edited body)` above its definition. Exclude it from new FUNCTIONAL retries.
 
 F162 `Stg_update_score_scene` (60) is **not** FAKEMATCH on that same verified master: `src/ovl/st08/text.c` still labels it FUNCTIONAL and retains its `NON_MATCHING` guard. The fp7symview1 work did not establish the promotion claimed in this brief; the comment holds the two-view device pending FP7-Q1. Keep it FUNCTIONAL until the ruling and promotion are established. No tier changes are made here. Update (m7-postsweep1, 2026-12-06): FP7-Q1 had been answered on 2026-12-02 14:2x, option (b) `symbol-view`; the promotion landed later in `97e2102597` (`FAKEMATCH(symbol-view, addr-across-call)`, body unchanged), so F162 is FAKEMATCH on master now.

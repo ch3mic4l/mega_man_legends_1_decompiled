@@ -1,4 +1,4 @@
-/* Equivalence test of `Camera_reset_to_player` (src/main/game_80037534.c, MATCHING since m7-swfix17): resets the camera block's words and copies the player's position
+/* Equivalence test of `Camera_reset_to_player` (src/main/camera.c, MATCHING since m7-swfix17): resets the camera block's words and copies the player's position
  * (the three halfwords Player_work_pos, D_800B51C6, D_800B51C8) into the camera's three position triples (words D_800A39E0/E4/E8, Camera_eye_target/C4/C8,
  * Camera_follow_position/A4/A8) and the player's yaw halfword D_800B5206 plus 0x800 into the camera yaw word Camera_yaw.
  * The expectation comes from the original asm, read instruction by instruction (Camera_reset_to_player.s of the matching build's split):

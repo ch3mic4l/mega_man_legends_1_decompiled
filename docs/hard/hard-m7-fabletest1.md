@@ -64,7 +64,7 @@ compared with the original):
 
 For a later ruling, two facts that are not a proof:
 
-- MATCHING code in main already reads these signed level bytes with no range test (`src/main/game_80037534.c:57-90`:
+- MATCHING code in main already reads these signed level bytes with no range test (`src/main/camera.c:57-90`:
   `Player_refill_selected_weapon`, `Weapon_get_slot_hit_value`, `Weapon_get_slot_max_charge`, `Weapon_get_slot_range`,
   `Weapon_get_attack_frame_offset`). Their form differs: the table address is a PS1 address read from a table (C1, `PS1_P`), not a
   declared C array, so no declared extent is exceeded.

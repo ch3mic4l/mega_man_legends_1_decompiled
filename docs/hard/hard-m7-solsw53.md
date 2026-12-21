@@ -4,7 +4,7 @@ Base `6b31b3403`; pool: `.team/m7-solsw53-pool.txt` (16 functions).
 Result: **0 promotions (1 matching form refused in review) / 1 fresh miss / 14 untried with a new source form**.
 All 16 were measured with the configured compiler and screened against earlier
 hard logs and `.team/prior/` reports. Main `game_80064060` uses -G32;
-main `game_8003545C` and all assigned overlays use -G0. No settings changed.
+main `nearobj_slots` and all assigned overlays use -G0. No settings changed.
 The sandbox cannot run the legacy compiler; successful scratch measurements and
 builds used approved execution outside it. No permuter or PC/farm test ran.
 

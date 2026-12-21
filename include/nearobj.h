@@ -18,7 +18,7 @@ extern u32 Nearobj_slot_records[];     /* 24 stored addresses of objects (C1) */
 extern s32 Nearobj_list_count, Nearobj_selected_id, Nearobj_switch_cooldown; /* three words that Nearobj_state_clear clears with the near-object state */
 extern u8 Nearobj_list_id0[], Nearobj_list_id1[], Nearobj_list_id2[], Nearobj_list_id3[]; /* the first bytes of four 0x14-byte entries */
 
-/* The object of a near-object id (src/main/game_800358F0.c; a host pointer on the PC), 0 for none. The parameter is an s32 for the callers' sake: the stage
+/* The object of a near-object id (src/main/fog_chase.c; a host pointer on the PC), 0 for none. The parameter is an s32 for the callers' sake: the stage
  * handlers pass a signed byte id as loaded (a u8 or s8 parameter would narrow it again with an andi/sll-sra at the call); the definition narrows it to u8 itself. */
 u8 *Nearobj_lookup_id(s32 id);
 

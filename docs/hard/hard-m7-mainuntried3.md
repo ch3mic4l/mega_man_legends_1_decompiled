@@ -10,7 +10,7 @@ Improved and kept FUNCTIONAL: `func_8004F44C` (92 -> 57 lines), `func_80027F78` 
 | Function | Unit | Size | Best form | Lines | Score |
 |---|---|---|---|---|---|
 | `Title_draw_lower_quads` | title_menu_draw.c | 472 | MATCHING at `-G0` with a scalar extern (D1 amendment 2026-10-28, sixteenth); device-free at `-G32`: 27 lines | 0 | 0 |
-| `func_80037FB4` | game_80037534.c | 880 | scalar `Blk16` extern (does not link); linkable `CamBlk` form: 40 | 8 | 190 |
+| `func_80037FB4` | camera.c | 880 | scalar `Blk16` extern (does not link); linkable `CamBlk` form: 40 | 8 | 190 |
 | `func_80027F78` | world_draw.c | 932 | `gte_ctc2_rt` / `_tr`, `gte_ldv0`, `gte_mfc2_sz3q(&z)` (committed FUNCTIONAL) | 118 | 5205 |
 | `func_80050400` | game_800485E4.c | 1032 | variant C | 21 | 495 |
 | `func_8004F44C` | game_800485E4.c | 1136 | committed FUNCTIONAL (b1 head) | 57 | 933 |
@@ -24,7 +24,7 @@ The only form that matches is a `-G0` one: a scalar `extern u32 D_80098934;` add
 (m7-cut80014394-r1): the whole file moved to `-G0`, no split. `Title_menu_tabs_draw` (FUNCTIONAL, same file) is closer there too: 25 differing lines,
 score 1115 (1360 B against 1364), against 51 lines, score 2550 at `-G32`; a `[]` extern at `-G0` gave 38 lines, score 2485.
 
-## `func_80037FB4` (`game_80037534.c`, 880 B): 148 -> 40 lines linkable, 8 lines not linkable, not applied
+## `func_80037FB4` (`camera.c`, 880 B): 148 -> 40 lines linkable, 8 lines not linkable, not applied
 
 The non-gp `CamBlk` form is 40 lines. A scalar `Blk16` form is 8 lines (score 190, 876 B against 880) but fails to link (`R_MIPS_GPREL16`
 truncation: the extern sits outside the `$gp` window). The remaining 8 lines are a gp-relative `D_800A39F0.w[0]` store where the target has the

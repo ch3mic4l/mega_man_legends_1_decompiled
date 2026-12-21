@@ -40,13 +40,13 @@ The generation preamble is New Game (`cd:9+400 START`, `cd:9+700 CROSS`); Contin
 ## Equipment fields (m7-segroute6)
 
 The saved equipment, read from the code that writes and reads it: `Save_image_build` packs the Player_work bytes into the
-image, `Actor_stage_reset` (`src/main/game_8003BE40.c:95`) unpacks them on a load, and `func_8001DA8C` sets the item flags. Names are
+image, `Actor_stage_reset` (`src/main/actor_actions.c:95`) unpacks them on a load, and `func_8001DA8C` sets the item flags. Names are
 proposals (Capcom style, `docs/naming.md`); `include/plwork.h` is not renamed here. A field whose effect is not traced stays unnamed.
 
 | Image | Player_work | Proposed name | Meaning | Evidence |
 | --- | --- | --- | --- | --- |
 | +0x1CE | +0xB0 | `life_max` | The life gauge maximum. New Game sets 0x50; a load sets both life (+0x6E) and the maximum from this byte pair, so a load starts at full life. Shop item 0x23 adds 0x10 and refills; the HUD draws one cell per 16 | `Actor_stage_reset`; `Moji_cmd_BD_apply_shop_price` (`game_800485E4.c:6568`); `Hud_draw_life_gauge` |
-| +0x1D4 | +0x16A | (unnamed) | START-screen setting 1 (owned with flag 0x520). In a hit, the action becomes 0xC (knock-down) once the hit counter +0x73 passes `(s8 +0x16A + 1) * 16` | `Start_choice_toggle_setting` (`game_8005ECE0.c:372`), `Start_choice_flag_offsets`; `Player_hit_react` (`game_8003BE40.c:3347`) |
+| +0x1D4 | +0x16A | (unnamed) | START-screen setting 1 (owned with flag 0x520). In a hit, the action becomes 0xC (knock-down) once the hit counter +0x73 passes `(s8 +0x16A + 1) * 16` | `Start_choice_toggle_setting` (`game_8005ECE0.c:372`), `Start_choice_flag_offsets`; `Player_hit_react` (`actor_actions.c:3347`) |
 | +0x1D5 | +0x16B | `jump_on` (bit 0 only; bit 1 unnamed) | Bit 0 enables Jump Springs (owned with 0x521): initial jump velocity −0x320 instead of −0x1C0. Bit 1 belongs to setting 2 / flag 0x522; its complete effect remains untraced | `Start_choice_toggle_setting`, `Start_choice_flag_offsets`; `Actor_action_jump`, `func_8003DC5C` |
 | +0x1D6 | +0x16C | `damage_cut` | Setting 4, owned with flag 0x53A: 0 is off, on is the number of flags 0x53A..0x53C set (`func_8001DA8C` recounts while it is on). Each hit loses `damage * n >> 2`, at least 1 left | `Start_choice_toggle_setting`; `Player_hit_react` (line 3367) |
 | +0x1D8 | +0x170 | `special_on` | The active special-weapon slot (0: none): +0x172 when armed and allowed, else 0, at each stage step | `stage_sounds.c:155` |
@@ -56,8 +56,8 @@ proposals (Capcom style, `docs/naming.md`); `include/plwork.h` is not renamed he
 | +0x1D9, +0x1DB | +0x171, +0x173 | (unnamed) | +0x171 is copied from +0x173 at each stage step; New Game sets +0x173 to 1 | `stage_sounds.c:163`, `Actor_stage_reset` |
 | +0x208..0x20B | +0x450..0x453 | `buster_part[3]` | The equipped buster parts, each part flag − 0x4FF (0 empty): two slots, three with flag 0x526. The fourth byte is saved with them but not summed | `Buster_levels_rebuild` (`game_8005ECE0.c:1273`) |
 | +0x20C | +0x454 | (`f454`, existing) | The owned parts list, part flag − 0x4FF in the first free byte | `func_8001DA8C`, `Sce_flag_clear` |
-| +0x22C + 8k | +0x4F4 + 8k | `slot[k]` | 16 eight-byte slots: four levels (bytes 0..3) index halfwords 0..3 of the rows of `Weapon_slot_stat_tables[k]`; the s16 at +6 is the slot's energy, filled to halfword 1 (`func_80037534`); shl_0d counts it down unless it is 0x7FFF | `func_80037534`..`func_80037664` (`game_80037534.c`); shl_0d `text.c:112` |
-| +0x234 | +0x4FC | `buster_attack` | Slot 1 level 0: shot damage (halfword 0 of the buster rows), also the shot colour | shl_0a `text.c:230`; `Projectile_init_homing` (`game_800426F8.c:574`) |
+| +0x22C + 8k | +0x4F4 + 8k | `slot[k]` | 16 eight-byte slots: four levels (bytes 0..3) index halfwords 0..3 of the rows of `Weapon_slot_stat_tables[k]`; the s16 at +6 is the slot's energy, filled to halfword 1 (`func_80037534`); shl_0d counts it down unless it is 0x7FFF | `func_80037534`..`func_80037664` (`camera.c`); shl_0d `text.c:112` |
+| +0x234 | +0x4FC | `buster_attack` | Slot 1 level 0: shot damage (halfword 0 of the buster rows), also the shot colour | shl_0a `text.c:230`; `Projectile_init_homing` (`weapon_attacks.c:574`) |
 | +0x236 | +0x4FE | `buster_speed` | Slot 1 level 2: the shot speed (`Projectile_homing_speed_table[level]` scales the velocity) | `Projectile_init_homing` |
 | +0x235, +0x237 | +0x4FD, +0x4FF | (unnamed) | Slot 1 levels 1 and 3, rebuilt with the other two | `Buster_levels_rebuild` |
 
@@ -74,7 +74,7 @@ m7-pcplay52: 0x521 and bit 0 are also earned by inputs (`jump-springs-earned`: R
 It preserves the other selector bits and equipment, and needs no executable table. This is a **forged test loadout**;
 it does not claim live Spring Set acquisition, Roll development or its inventory consumption.
 
-The jump handlers `Actor_action_jump` and `func_8003DC5C` (`src/main/game_8003BE40.c`) choose signed vertical velocity
+The jump handlers `Actor_action_jump` and `func_8003DC5C` (`src/main/actor_actions.c`) choose signed vertical velocity
 `-0x320` when `+0x16B & 1`, otherwise `-0x1C0`. Holding the jump mask at `+0x138` retains the slow `+0x30`
 deceleration. START-screen choice 3 in `Start_choice_toggle_setting` toggles bit 0 only when ownership `0x521` is set;
 choice 2 / `0x522` controls bit 1 and is not the Jump Springs ownership flag. `Save_image_build` and

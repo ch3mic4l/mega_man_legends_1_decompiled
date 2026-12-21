@@ -8,7 +8,7 @@ that step, and it keeps the steps before it. "Q35 setting" means `absolute_exter
 `game_800485E4.c` plus a sized declaration of D_80098934 in that file (user Q35, 2026-11-10: measure first, keep only on a
 MATCH with every neighbour unchanged).
 
-## func_80038894 (2,616 B, `game_80037534.c`): FUNCTIONAL
+## func_80038894 (2,616 B, `camera.c`): FUNCTIONAL
 
 | Step | Lines | Bytes (ours / asm) |
 |---|---:|---:|

@@ -22,7 +22,7 @@ Question for the user (D1 gate): approve a `-G0` cut for this block of `game_800
 
 Cross-file declaration conflicts that predate this task (xdeclcheck, each global declared two ways in other units, so no choice here satisfies
 all): `Debug_text_page` (scalar in `debug_text_append.c` / `debug_text_clear.c`, `s8[]` in `game_800485E4.c`), `D_800C1B64` (`u8[]` in `game.c` /
-`game_80064060.c`, `s8[]` in `game_8003BE40.c` / `game_8005ECE0.c`). This task follows the majority and casts the signed reads.
+`game_80064060.c`, `s8[]` in `actor_actions.c` / `game_8005ECE0.c`). This task follows the majority and casts the signed reads.
 
 ## m7-statefam1 (r2): the -G0 cut (D1 amendment 2026-10-28, fifteenth)
 

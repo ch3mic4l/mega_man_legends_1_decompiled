@@ -12,7 +12,7 @@ fixture, ABI, claim, name, or out-of-pool source change is retained.
 `make expected` generated the missing comparison objects. Initial sandbox
 compiler failures produced no usable scores; successful legacy-compiler runs
 used the approved execution outside that sandbox. Main `game.c` uses configured
-`-G32 -O2`; `game_8003545C.c` and the overlays use `-G0 -O2`. The only alternative
+`-G32 -O2`; `nearobj_slots.c` and the overlays use `-G0 -O2`. The only alternative
 compiler setting measured was the brief's scratch-only `func_8001246C -G0`
 approval. `func_80018534` is outside this pool and was not touched or measured.
 
@@ -115,8 +115,8 @@ per row for measurement/history screening, separate from the fresh work above.
 | func_800131FC / main/game | 7 / 35 | 112 / 112 | Untried: parked zero-index local remains refused; direct, task-pointer, const-table and goto forms already logged in mainretry1, retry3a and prior solsw9. |
 | func_800133D8 / main/game | 9 / 345 | 52 / 64 | Untried: D1 absolute-store boundary; mainfix1/mainretry3, prior solsw20/43. |
 | func_800137D4 / main/game | 13 / 275 | 188 / 188 | Fresh miss above; original restored. |
-| func_80035508 / main/game_8003545C | 0 / 0 | 232 / 232 | Untried: unused sxy[1] frame word without one covering original sibling; mainrule1/retry3a, prior solsw20/53. Byte identity does not remove the device. |
-| func_80035724 / main/game_8003545C | 17 / 1000 | 432 / 452 | Untried: unused frame pad plus branch-tail cross-jumping; mainrule1/mainretry3, prior solsw20/53. |
+| func_80035508 / main/nearobj_slots | 0 / 0 | 232 / 232 | Untried: unused sxy[1] frame word without one covering original sibling; mainrule1/retry3a, prior solsw20/53. Byte identity does not remove the device. |
+| func_80035724 / main/nearobj_slots | 17 / 1000 | 432 / 452 | Untried: unused frame pad plus branch-tail cross-jumping; mainrule1/mainretry3, prior solsw20/53. |
 | func_8010AA28 / st03/text_8010A5D0 | 32 / 1098 | 352 / 356 | Untried: matching early sub pointer has one store across calls; explicitly refused 11-02. Prior solsw52, stagesingle1/retry11b. |
 | func_8010AB8C / st03/text_8010A5D0 | 18 / 839 | 364 / 368 | Untried: same one-use sub-pointer D7; prior solsw52 and the same ruling. |
 | func_80105DA0 / st12/text_80105994 | 50 / 1073 | 440 / 472 | Untried: zero-turn arithmetic stays a device, outside the reused-mask exception; stagefam5/retry10b, prior solsw53/54. |

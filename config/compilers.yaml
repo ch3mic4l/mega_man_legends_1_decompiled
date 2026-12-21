@@ -91,11 +91,11 @@ units:
       # Nearobj_append_single and Nearobj_append_pair reach the near-object count Nearobj_count and the mask Nearobj_slot_mask by lui/lw per access: D1 amendment 2026-10-11 (fifth), docs/compiler.md.
       src/main/nearobj_table.c: {g: 0}
       # Nearobj_mask_clear reaches the near-object mask Nearobj_slot_mask by lui/lw per access, and the functions around it (Nearobj_slot_take..func_800358E8) have no $gp reference; Nearobj_pick_screen_centre and Nearobj_pick_nearest, its neighbours, do: D1 amendment 2026-10-12 (sixth), docs/compiler.md.
-      src/main/game_8003545C.c: {g: 0}
+      src/main/nearobj_slots.c: {g: 0}
       # Start_select_main_step..Player_resume_sounds reach D_80098A58 (and the globals around it) by lui/lw per access, while Map_view_draw_cells before and Island_map_reset after use $gp: D1 amendment 2026-10-14 (seventh), docs/compiler.md.
       src/main/game_8005ECE0.c: {g: 0}
       # Stage_choice_setup reads Stage_downtown_setup_request/5, Stage_downtown_level_tag.. and D_8015C008 by lui/lw per access, while the functions around it (Stage_choice_set before, func_8003B8B0 after) are neutral and Light_fixed_models and earlier use $gp: D1 amendment 2026-10-18 (eighth), docs/compiler.md.
-      src/main/game_8003B5B4.c: {g: 0}
+      src/main/stage_choice_setup.c: {g: 0}
       # Debug_text_append (the debug-text formatter) reaches the cursor Debug_text_queue_end and the switches Debug_text_page/Debug_text_page_shown (scalars of the gp window at -G32) by lui/%lo per access, while Stage_set_cardon_forest_flutter_sound_ids before it uses $gp: D1 amendment 2026-10-25 (twelfth, user), docs/compiler.md.
       src/main/debug_text_append.c: {g: 0}
       # Debug_clear_text_queue stores Debug_text_page/Debug_text_page_shown (scalars of the gp window at -G32, lui/sb at -G0) next to the arrays Debug_text_queue and Debug_text_queue_end, while the functions around it use $gp or are neutral: D1 amendment 2026-10-19 (tenth), docs/compiler.md.
@@ -116,7 +116,7 @@ units:
       # BOOTG-Q1 (user 2026-12-15) reverses F-Q1 only for Boot_start_title_task with PS1_SET_BYTE_QUAD and two TaskRec fields.
       src/main/game.c: {absolute_externs: [D_80098934, Title_task_rec, Boot_task_state, Frame_vsync_count]}
       # Stage_pickup_drop_first and Stage_pickup_drop_row (the per-kind table readers) load the scalar D_80098844 (one word holding the per-kind table's address, user ruling 2026-11-10 question 29) by lui/lw, which a sized extern only reaches through $gp: only that symbol is addressed absolutely (cc1 and the rest of the file unchanged): D1 amendment 2026-11-10 (twenty-second, user approval 2026-11-10 question 30), docs/compiler.md.
-      src/main/game_80043F34.c: {absolute_externs: [D_80098844]}
+      src/main/stage_fx.c: {absolute_externs: [D_80098844]}
       # Effect_take_sprite_primitive and Effect_take_line_primitive (the effect-queue appenders) load and store the scalar queue count Effect_sprite_queue_count by lui/%lo, which a sized extern only reaches through $gp: only that symbol is addressed absolutely (cc1 and the rest of the file unchanged): D1 amendment 2026-11-11 (twenty-third, user approval 2026-11-11 small Q2 under Q35), docs/compiler.md.
       src/main/model_tables.c: {absolute_externs: [Effect_sprite_queue_count]}
       # Stage_spawn_entry_list and Pool_apply_flags (the spawn list and the hold flags) load and store the scalar Pool_player_in_use, the player membership word, by lui/%lo,

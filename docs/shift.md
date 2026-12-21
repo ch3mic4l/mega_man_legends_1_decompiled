@@ -295,7 +295,7 @@ section's own, a dot in a subsegment name) are an error naming the input. The ma
   [--census absrefs.json] [--any] LISTS...` lists them (unit, object of the site, address, A and B; `--any` lists every
   boundary whatever the seed, so a seed-independent list). They are the first suspects of a boot failure: the reading is wrong
   for an *end* pointer ("one past the end of A", a loop bound right after a table). In the US build the census holds two such
-  sites, both words of `data.data.s.o` (a function table) pointing at the first function of `game_80043F34.c.o` and of
+  sites, both words of `data.data.s.o` (a function table) pointing at the first function of `stage_fx.c.o` and of
   `game_80047318.c.o`, so starts, not ends; no list symbol lies on an input boundary;
 * the first byte of a section that is also the end of the one before, where the last input of the one and the first of the
   other move differently: an error, as before;
@@ -317,7 +317,7 @@ before the zero tail; an input may be up to 3 bytes shorter than a span that end
 the pad ld puts before the next input: `fills_span`, first needed for `game_80064060.c`'s `.sdata`, whose last string literal is
 7 bytes, m7-swfix25; `ld --nonmatching` takes the matching object's size for such an input), every empty one empty, the ten
 markers, `_gp` and the tail symbol. A mismatch is a line naming the input,
-for example `input text #6 game_80037534.c.o(.text) was linked at 0x80038534, predicted 0x80038544 (original 0x80037534 + delta
+for example `input text #6 camera.c.o(.text) was linked at 0x80038534, predicted 0x80038544 (original 0x80037534 + delta
 0x1010)`: ld added alignment before it, or an input the yaml calls empty is not, or the manifest is not the one the tree was
 linked with. Section mode gets the same check.
 
@@ -535,7 +535,7 @@ in `shift.py`):
   end of an interval moves by the next point's delta);
 * strictly inside an interval whose length changed (inside a FUNCTIONAL function, or data whose layout changed): **refused**, naming the site and the
   interval:
-  `shift fixup: st00 asm/us/ovl/st00/data/data.data.s.o .data +0x32b8 (word): 0x80041120: strictly inside the interval text #7 game_8003BE40.c.o(.text) func_800410d4..func_80041158 (0x800410d4 to 0x80041158, 0x84 bytes in the original layout) whose length changed (its end moves by -0x7c, its start by 0x0): no one delta holds inside it`;
+  `shift fixup: st00 asm/us/ovl/st00/data/data.data.s.o .data +0x32b8 (word): 0x80041120: strictly inside the interval text #7 actor_actions.c.o(.text) func_800410d4..func_80041158 (0x800410d4 to 0x80041158, 0x84 bytes in the original layout) whose length changed (its end moves by -0x7c, its start by 0x0): no one delta holds inside it`;
 * **a lost offset is refused first, whatever the interval does**: an address from a lost symbol's offset to the end of its interval (the next point or
   anchor: the body of the symbol the new build lacks) is refused with the names and addresses in the message, even when that interval kept its length
   (so the delta would be "valid") and even at an input's start (`<start>..first point`); so is the first byte of the input after one whose *end* symbol
@@ -564,7 +564,7 @@ differs in the version number.
 one summary line: the count assertion (`shift.py check`, with the size assertion), `ninja -f DIR/build.ninja disc`, the smoke. `NONMATCHING_CHECK_CMD`,
 `NONMATCHING_DISC_CMD` and `NONMATCHING_SMOKE_CMD` replace the steps in tests. The tree is about 0.5 GB with its disc.
 
-**Verified on a probe** (never committed, in the working tree and reverted with `git checkout`): a MATCHING function in `game_800426F8.c`
+**Verified on a probe** (never committed, in the working tree and reverted with `git checkout`): a MATCHING function in `weapon_attacks.c`
 (`func_8004324C`, not last in its file; two census `word` sites, function-table entries, point at functions after it) turned FUNCTIONAL with extra
 `volatile` reads: +4 bytes (one instruction) moved everything after it by 4 (the rest of the file, the next inputs, data, bss, the tail symbol),
 `place` checked 22 symbols of the changed input, fixups patched the 810 words / 9 lui / 1 jump of the plain tree, the census equalled the list, the EXE

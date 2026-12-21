@@ -300,7 +300,7 @@ Shifts, asm and compiler settings:
   words (the "incompatible-view" form at a call): PS1 arm the call with the first word's address as the MATRIX pointer, PC arm a
   MATRIX object filled from the eight words, the call on it and the eight words stored back (typed helpers beside the MATRIX
   layout, `include/psyq/libgte.h`). The caller proves the eight offsets (STATIC_ASSERTs). Admitted for main `Stage_fade_step`
-  (`game_80043F34.c`), with its three diagonal halfword stores through `PS1_SET_WORD_HALF`; `StgInitRec` keeps
+  (`stage_fx.c`), with its three diagonal halfword stores through `PS1_SET_WORD_HALF`; `StgInitRec` keeps
   its eight words (the retype was option (b), not chosen) and `StgFx_init_effect` is not changed. A hand `(MATRIX *)` cast of a
   word field or of a byte offset stays refused. The ruling covers these two access forms, not the handler's interface: the
   function is FUNCTIONAL (m7-fp7fixa1fix1, 2026-12-04; FAKEMATCH(ps1-split) in m7-fp7fixa1's range only). Its dispatcher calls it

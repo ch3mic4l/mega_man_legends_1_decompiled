@@ -110,14 +110,14 @@ focused trial estimates above.
 | Function | Unit | Entry lines / score; bytes | Result and reason |
 |---|---|---:|---|
 | `func_80107264` | st04/text_801061D8 | 71 / 2559; 740 / 744 | Fresh miss above. |
-| `func_800441CC` | main/game_80043F34 | 65 / 2925; 572 / 592 | Untried: kind dispatch, shared draw tails, mask local and genuine player fields already measured; mainsecond2/mainretry4/5, prior solsw9/44. Reloads after the opaque callback must remain after it. |
-| `func_8004441C` | main/game_80043F34 | 115 / 1360; 1308 / 1296 | Untried: real velocity/acceleration pair and two honest field uses already measured; mainfifteenth1/mainbig5, prior solsw9/27. No new frame or allocation form. |
-| `StgFx_spray` | main/game_80043F34 | 25 / 151; 764 / 764 | Fresh miss above. |
-| `func_80045FE4` | main/game_80043F34 | 2 / 260; 36 / 36 | Untried: dead result copy and return-delay schedule; redundant-branch/width/temp forms already logged, mainbig4/mainrule1/retry3a, prior solsw27/44. |
-| `func_80046008` | main/game_80043F34 | 2 / 260; 36 / 36 | Untried: exact in-pool twin of preceding wrapper, same blocker. |
-| `Stage_effect_pickup_test` | main/game_80043F34 | 22 / 810; 296 / 296 | Fresh miss above. |
-| `func_80046B34` | main/game_80043F34 | 65 / 1875; 1032 / 1028 | Untried: real spray/scale records, counters, decoded rows and consumed-row reuse already measured; maintwentyfirst1/mainbig5, prior solsw9/27/44. |
-| `StgFx_refill_spray_entries` | main/game_80043F34 | 131 / 12525; 208 / 528 | Untried: unrolled stores, real sample-index array and typed replication cursors already tried; mainseventh1/hard-ptrorder, prior solsw9/27. No qualifying new frame evidence. |
+| `func_800441CC` | main/stage_fx | 65 / 2925; 572 / 592 | Untried: kind dispatch, shared draw tails, mask local and genuine player fields already measured; mainsecond2/mainretry4/5, prior solsw9/44. Reloads after the opaque callback must remain after it. |
+| `func_8004441C` | main/stage_fx | 115 / 1360; 1308 / 1296 | Untried: real velocity/acceleration pair and two honest field uses already measured; mainfifteenth1/mainbig5, prior solsw9/27. No new frame or allocation form. |
+| `StgFx_spray` | main/stage_fx | 25 / 151; 764 / 764 | Fresh miss above. |
+| `func_80045FE4` | main/stage_fx | 2 / 260; 36 / 36 | Untried: dead result copy and return-delay schedule; redundant-branch/width/temp forms already logged, mainbig4/mainrule1/retry3a, prior solsw27/44. |
+| `func_80046008` | main/stage_fx | 2 / 260; 36 / 36 | Untried: exact in-pool twin of preceding wrapper, same blocker. |
+| `Stage_effect_pickup_test` | main/stage_fx | 22 / 810; 296 / 296 | Fresh miss above. |
+| `func_80046B34` | main/stage_fx | 65 / 1875; 1032 / 1028 | Untried: real spray/scale records, counters, decoded rows and consumed-row reuse already measured; maintwentyfirst1/mainbig5, prior solsw9/27/44. |
+| `StgFx_refill_spray_entries` | main/stage_fx | 131 / 12525; 208 / 528 | Untried: unrolled stores, real sample-index array and typed replication cursors already tried; mainseventh1/hard-ptrorder, prior solsw9/27. No qualifying new frame evidence. |
 | `func_80063BC8` | main/game_80063BA8 | 5 / 125; 100 / 104 | Untried: independent absolute active-byte store remains different; exact negative subscript is UB, mainseventh1/retry11b, prior solsw4/21/48. |
 | `func_80063C30` | main/game_80063BA8 | 31 / 823; 704 / 704 | Untried: active-byte load/base sharing remains; the same negative-array-subscript workaround is refused, same prior records. |
 | `func_8010D3E4` | st03/text_8010CD68 | 1 / 100; 32 / 28 | Untried: return-delay instruction overlaps the following entry, retry7c, prior solsw4/53. No boundary or ABI change. |

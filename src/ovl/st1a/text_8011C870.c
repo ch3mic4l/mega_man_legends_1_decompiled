@@ -2895,7 +2895,7 @@ void St1a_dispatch_carried_shot_effect(ObjHdr *h) {
     PS1_FN(StgFn, St1a_carried_shot_effect_states[record->f08])(record);
 }
 
-/* The 8-byte record Fog_get_far_color_and_near (src/main/game_800358F0.c) fills: four halfwords, the same type as its definition. */
+/* The 8-byte record Fog_get_far_color_and_near (src/main/fog_chase.c) fills: four halfwords, the same type as its definition. */
 typedef struct {
     s16 w0;
     s16 w2;

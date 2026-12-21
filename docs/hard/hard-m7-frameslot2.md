@@ -34,11 +34,11 @@ ever given a stack slot, which the lever needs; **(c)** more than 8 untouched by
 | `src/main/world_draw.c:3290` | Model_draw_entry_mode3 | 0x70 | 20 | aaaa..&&&&&.S.SSS.RSSSRSRRRR | c | 20 B untouched in 0x10+8[a&] 0x2C+4[&S] 0x34+4[SS] 0x44+4[SR] |
 | `src/main/world_draw.c:3662` | Player_draw_mesh_parts | 0x68 | 32 | aaaa....&ll.S...RRRRRRRRRR | c | 32 B untouched in 0x10+16[a&] 0x2C+4[lS] 0x34+12[SR] |
 | `src/main/actor_math.c:1387` | Math_compute_launch_pitch | 0x40 | 12 | aaaasSs...RRRRRR | c | 12 B untouched in 0x1C+12[sR] |
-| `src/main/game_8003545C.c:62` | Nearobj_project_and_clear_vertices | 0x10 | 12 | ..&. | b | leaf; one untouched word (sp+4) beside the GTE SXY2 store at sp+0 (the scan does not count swc2): no call, so no pseudo is ever spilled |
-| `src/main/game_800358F0.c:131` | Actor_select_forward_target | 0xA8 | 52 | aaaa..........SSSS..SS&SSSSS&SS.RRSSSSRRRR | c | 52 B untouched in 0x10+40[aS] 0x48+8[SS] 0x7C+4[SR] |
-| `src/main/game_80037534.c:313` | Stage_idx_break_cell_step | 0x20 | 8 | aaaa..R. | a-edge | 8 B between the argument area and the saved registers; 1 saved regs, no spill slots: low pressure |
-| `src/main/game_80037534.c:441` | Camera_aim_at_target | 0x88 | 96 | aaaa........................RRRRR. | c | 96 B untouched in 0x10+96[aR] |
-| `src/main/game_800426F8.c:438` | Weapon_kick_init | 0x38 | 24 | aaaa......RRR. | c | 24 B untouched in 0x10+24[aR] |
+| `src/main/nearobj_slots.c:62` | Nearobj_project_and_clear_vertices | 0x10 | 12 | ..&. | b | leaf; one untouched word (sp+4) beside the GTE SXY2 store at sp+0 (the scan does not count swc2): no call, so no pseudo is ever spilled |
+| `src/main/fog_chase.c:131` | Actor_select_forward_target | 0xA8 | 52 | aaaa..........SSSS..SS&SSSSS&SS.RRSSSSRRRR | c | 52 B untouched in 0x10+40[aS] 0x48+8[SS] 0x7C+4[SR] |
+| `src/main/camera.c:313` | Stage_idx_break_cell_step | 0x20 | 8 | aaaa..R. | a-edge | 8 B between the argument area and the saved registers; 1 saved regs, no spill slots: low pressure |
+| `src/main/camera.c:441` | Camera_aim_at_target | 0x88 | 96 | aaaa........................RRRRR. | c | 96 B untouched in 0x10+96[aR] |
+| `src/main/weapon_attacks.c:438` | Weapon_kick_init | 0x38 | 24 | aaaa......RRR. | c | 24 B untouched in 0x10+24[aR] |
 | `src/main/game_8005ECE0.c:1700` | Start_weapon_charge_draw | 0x38 | 8 | aaaa..SSRRRRR. | a-edge | 8 B between the argument area and the first spill slot; 5 saved regs, 2 spill words |
 | `src/main/game_80064060.c:1680` | Save_encode_title_glyphs | 0x30 | 48 | ............ | c | leaf, 0x30 B untouched (over 8) |
 | `src/main/model_jointed_unflagged.c:50` | Model_draw_jointed_unflagged | 0x58 | 28 | aaaa&ll...&.&...RRRRR. | c | 28 B untouched in 0x1C+12[l&] 0x2C+4[&&] 0x34+12[&R] |
@@ -115,7 +115,7 @@ sp+0x18/0x1C, gap sp+0x10..0x17): the best candidate, out of scope here (loopthr
 
 ## Free-file check (step 3, at 21:1x)
 
-Candidates (a-edge; there is no (a) row). Out of scope by the brief: `actor_anim.c` (swfix), `game_80037534.c` (opusswarm2 row
+Candidates (a-edge; there is no (a) row). Out of scope by the brief: `actor_anim.c` (swfix), `camera.c` (opusswarm2 row
 LIVE), `game_8005ECE0.c` (loopthresh1), st02 `text.c` (swfix; `git log --no-merges master..swfix` has 9 commits on it). Not
 free: st00 `text_801010C4.c` (`master..lane8` has `9480adde01`; the queued brief m7-typesweep1 names the file). Free (no LIVE
 row in `docs/claims.md`, no queued or running brief among the 30 active servbot tasks names it, no `master..BRANCH` commit on

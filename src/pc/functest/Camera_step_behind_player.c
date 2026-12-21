@@ -1,5 +1,5 @@
 /* DATA-OK: invented camera/player words and callback mutations.
- * Assembly oracle: main 800392CC..80039498, expected split game_80037534.s.
+ * Assembly oracle: main 800392CC..80039498, expected split camera.s.
  * Signed player halfwords -> camera +48/+4C/+50, +4C minus D2; heading
  * +10 = signed player yaw +800. Active blend predecrements frames (wrapping
  * word), clears active only at zero, and computes low-word products then

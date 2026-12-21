@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the symbols, record fields and values derived by hand from the asm. */
-/* Equivalence test of `Stage_idx_break_record` (src/main/game_80037534.c; m7-card-t9zr; FUNCTIONAL when the test was written, MATCHING since Stage_idx_debris's third argument was found, the test stays as the PC-side
+/* Equivalence test of `Stage_idx_break_record` (src/main/camera.c; m7-card-t9zr; FUNCTIONAL when the test was written, MATCHING since Stage_idx_debris's third argument was found, the test stays as the PC-side
  * check of the plain C): kills IDX record `rec`, `void Stage_idx_break_record(s32 rec)`. The expectation comes from the original asm
  * (Stage_idx_break_record.s of the matching build's split), read instruction by instruction:
  *

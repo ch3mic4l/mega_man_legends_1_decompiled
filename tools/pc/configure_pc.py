@@ -169,14 +169,14 @@ DOUBLE_NOINLINE = ["-fno-inline", "-fno-ipa-ra", "-fno-ipa-cp", "-fno-ipa-sra", 
 # Several entries may name the same source: its one functest-only copy has each of their symbols weakened (Debug_text_format_number in world_draw.c, Bearing_between_svec and Bearing_between_vec in actor_math.c).
 FUNCTEST_DOUBLES = [("src/main/game_states.c", "Sound_wait_for_fade_and_key_off", "real"),("src/main/game_states.c", "Player_place_at_spawn", "real"), ("src/main/game_800485E4.c", "Moji_write_number", "real"),
     ("src/main/game.c", "Game_buf_reset", "real"),
-    ("src/main/game_8003B8B0.c", "Stage_reset_tagged_counter", "real"),
-    ("src/main/game_8003B8B0.c", "Stage_count_tagged_records", "real"),
+    ("src/main/stage_record_level.c", "Stage_reset_tagged_counter", "real"),
+    ("src/main/stage_record_level.c", "Stage_count_tagged_records", "real"),
     ("src/main/game_80064060.c", "Moji_format_clear_time", "real"),
     ("src/main/game_800485E4.c", "Moji_read_u16", "real"),
     ("src/main/game.c", "Thread_request_reopen", "real"),
     ("src/main/cd_loader.c", "Cd_control_b_retry", "real"),
     ("src/main/cd_loader.c", "Cd_enqueue_4_id", "real"),
-    ("src/main/game_800426F8.c", "Weapon_kick_queue_contact", "real"),
+    ("src/main/weapon_attacks.c", "Weapon_kick_queue_contact", "real"),
 
     ("src/main/nearobj_collide.c", "Nearobj_pick_screen_centre", "real"),
     ("src/main/nearobj_collide.c", "Nearobj_pair_collide", "real"),
@@ -206,30 +206,30 @@ FUNCTEST_DOUBLES = [("src/main/game_states.c", "Sound_wait_for_fade_and_key_off"
                     ("src/main/game_states.c", "Effect_step_main_pool", "real"),
                     ("src/main/game_states.c", "Stack_restore_scratchpad", "real"),
                     ("src/main/shadow.c", "Shadow_draw_queued_quad", "real"), ("src/main/game_80047318.c", "Effect_scale_spray_init", "real"), ("src/main/game_8005ECE0.c", "Start_pair_digits_draw", "real"), ("src/main/world_draw.c", "Debug_text_format_number"), ("src/main/world_draw.c", "Map_cell_cull", "real"), ("src/main/world_draw.c", "Map_scan_columns", "real"), ("src/main/world_draw.c", "Map_scan_rows", "real"), ("src/main/world_draw.c", "Map_draw_queued_tiles", "real"), ("src/main/world_draw.c", "Mesh_draw_indexed_colours", "real"), ("src/main/world_draw.c", "Mesh_draw_sequential_colours", "real"), ("src/main/world_draw.c", "Model_draw_jointed_block", "real"), ("src/main/actor_math.c", "Bearing_between_svec", "real"), ("src/main/actor_math.c", "Model_block_draw", "real"), ("src/main/actor_math.c", "Bearing_between_vec", "real"), ("src/main/model_jointed_unflagged.c", "Model_draw_jointed_unflagged", "real"),
-                    ("src/main/actor_anim.c", "Math_steer_direction", "real"), ("src/main/game_8003545C.c", "Player_start_hit_effect", "real"), ("src/main/game_8003545C.c", "Nearobj_slot_take", "real"), ("src/main/game_80037534.c", "Stage_hed_find_node"), ("src/main/game_80037534.c", "Stage_idx_push_break_cell", "real"), ("src/main/game_80037534.c", "Stage_idx_break_record", "real"), ("src/main/game_80037534.c", "Stage_idx_debris", "real"), ("src/main/game_80037534.c", "Camera_set_shake_from_distance", "real"),
+                    ("src/main/actor_anim.c", "Math_steer_direction", "real"), ("src/main/nearobj_slots.c", "Player_start_hit_effect", "real"), ("src/main/nearobj_slots.c", "Nearobj_slot_take", "real"), ("src/main/camera.c", "Stage_hed_find_node"), ("src/main/camera.c", "Stage_idx_push_break_cell", "real"), ("src/main/camera.c", "Stage_idx_break_record", "real"), ("src/main/camera.c", "Stage_idx_debris", "real"), ("src/main/camera.c", "Camera_set_shake_from_distance", "real"),
                     # the camera aim: Scene_view_draw (cross-object) and Camera_scene_step (its own unit; src/pc/functest/Camera_scene_step.c) replace it through ft_hook_Camera_build_orbit_matrix
-                    ("src/main/game_80037534.c", "Camera_build_orbit_matrix", "real"),
+                    ("src/main/camera.c", "Camera_build_orbit_matrix", "real"),
                     # Camera_scene_step's other camera step (C in its own unit since m7-lastasm1; src/pc/functest/Camera_scene_step.c observes it through FTG_392CC)
-                    ("src/main/game_80037534.c", "Camera_step_behind_player", "real"),
+                    ("src/main/camera.c", "Camera_step_behind_player", "real"),
                     ("src/main/game_800485E4.c", "Contact_probe_floor", "real"), ("src/main/game_800485E4.c", "Map_part_slope_height", "real"),
                     ("src/main/game_800485E4.c", "Contact_carry_position", "real"), ("src/main/game_800485E4.c", "Contact_push_out", "real"),
                     ("src/main/game_800485E4.c", "Map_part_collide", "real"),
                     # Light_bake_item_faces (the lit item), called by Light_fixed_models in its own unit (its test records the calls: wraps.c, FTG_3A918)
-                    ("src/main/game_80037534.c", "Light_bake_item_faces", "real"),
-                    # the four callees of Stage_choice_setup (game_8003B5B4.c, its own -G0 unit since the eighth D1 amendment: MATCHING since m7-q34type1, its functest dropped; one hook, NULL now, ft_hook_Stage_choice_setup); Stage_choice_get and Stage_choice_set (FUNCTIONAL) stay in game_80037534.c, Stage_apply_record_level and Stage_apply_city_hall_level (C, MATCHING) moved to game_8003B8B0.c
-                    ("src/main/game_80037534.c", "Stage_choice_get", "real"), ("src/main/game_80037534.c", "Stage_choice_set", "real"), ("src/main/game_8003B8B0.c", "Stage_apply_record_level", "real"), ("src/main/game_8003B8B0.c", "Stage_apply_city_hall_level", "real"),
+                    ("src/main/camera.c", "Light_bake_item_faces", "real"),
+                    # the four callees of Stage_choice_setup (stage_choice_setup.c, its own -G0 unit since the eighth D1 amendment: MATCHING since m7-q34type1, its functest dropped; one hook, NULL now, ft_hook_Stage_choice_setup); Stage_choice_get and Stage_choice_set (FUNCTIONAL) stay in camera.c, Stage_apply_record_level and Stage_apply_city_hall_level (C, MATCHING) moved to stage_record_level.c
+                    ("src/main/camera.c", "Stage_choice_get", "real"), ("src/main/camera.c", "Stage_choice_set", "real"), ("src/main/stage_record_level.c", "Stage_apply_record_level", "real"), ("src/main/stage_record_level.c", "Stage_apply_city_hall_level", "real"),
                     # the four callees of Actor_action_jump_land that live in its own translation unit (its test observes every call: wraps.c, ft_obs_pre/ft_obs_post)
-                    ("src/main/game_8003BE40.c", "Actor_action_flags_reset", "real"), ("src/main/game_8003BE40.c", "Actor_action_set_flag0", "real"),
-                    ("src/main/game_8003BE40.c", "Actor_anim_request", "real"), ("src/main/game_8003BE40.c", "Actor_stick_step", "real"),
+                    ("src/main/actor_actions.c", "Actor_action_flags_reset", "real"), ("src/main/actor_actions.c", "Actor_action_set_flag0", "real"),
+                    ("src/main/actor_actions.c", "Actor_anim_request", "real"), ("src/main/actor_actions.c", "Actor_stick_step", "real"),
                     # Actor_aim_pitch_from_input (m7-userpath30, C now): one of Actor_action_aim_target's callees in its own unit (wraps.c, FTE_41EF4)
-                    ("src/main/game_8003BE40.c", "Actor_aim_pitch_from_input", "real"),
+                    ("src/main/actor_actions.c", "Actor_aim_pitch_from_input", "real"),
                     # Actor_aim_turn_step (m7-userpath31, FUNCTIONAL now) is one of Actor_action_aim_target's callees in its own unit (wraps.c, FTE_42094) and has its own test; its callee Actor_turn_accel
                     # (a stepping routine of the same unit) is replaced by a hook in that test (wraps.c, ft_hook_Actor_turn_accel)
-                    ("src/main/game_8003BE40.c", "Actor_aim_turn_step", "real"), ("src/main/game_8003BE40.c", "Actor_turn_accel", "real"),
+                    ("src/main/actor_actions.c", "Actor_aim_turn_step", "real"), ("src/main/actor_actions.c", "Actor_turn_accel", "real"),
                     # Actor_turn_accel_from_input (m7-userpath27): observed and optionally skipped in Actor_action_held_turn's test
-                    ("src/main/game_8003BE40.c", "Actor_turn_accel_from_input", "real"),
+                    ("src/main/actor_actions.c", "Actor_turn_accel_from_input", "real"),
                     # Actor_manual_aim_requested (MATCHING) and Actor_turn_heading (MATCHING since m7-swfix21), callees of Actor_action_aim_target in its own unit (m7-userpath26; their hook is ft_hook_Actor_action_aim_target, wraps.c)
-                    ("src/main/game_8003BE40.c", "Actor_manual_aim_requested", "real"), ("src/main/game_8003BE40.c", "Actor_turn_heading", "real"),
+                    ("src/main/actor_actions.c", "Actor_manual_aim_requested", "real"), ("src/main/actor_actions.c", "Actor_turn_heading", "real"),
                     # the 3 x 3 split of the model-block renderers (Model_draw_entry_mode0's test observes its entry state in the test's two runs: wraps.c, ft_obs_pre_Model_split_quad)
                     ("src/main/world_draw.c", "Model_split_quad", "real"),
                     # the loader's chunk dispatcher Cd_state_read_chunks (src/pc/functest/Cd_state_read_chunks.c) records its four CD routines and Sound_stop_used_slots, all C in its own unit
@@ -308,7 +308,7 @@ FUNCTEST_FIXED_WRAPS = ["Table_lookup_entry_support", "SsInit", "SsSetTableSize"
                         # the bearing turn of st13's Stg_start_hit_knockback (src/pc/functest/st13_Stg_start_hit_knockback.c; ft_hook_Bearing_turn_quadrant)
                         "Bearing_turn_quadrant",
                         # the five asm callees of Actor_action_aim_target (src/pc/functest/Actor_action_aim_target.c; one hook, ft_hook_Actor_action_aim_target; Actor_manual_aim_requested and Actor_turn_heading are C in its own unit: FUNCTEST_DOUBLES entries): two are asm in its own unit (the stubs are undefined there),
-                        # Math_bearing_between_positions and Math_pitch_between_positions are in actor_math.c, Camera_set_aim_pitch in game_80037534.c
+                        # Math_bearing_between_positions and Math_pitch_between_positions are in actor_math.c, Camera_set_aim_pitch in camera.c
                         "Camera_set_aim_pitch", "Math_bearing_between_positions", "Math_pitch_between_positions",
                         # Scene_view_draw itself (its own test calls it; the SUPPORT draw's test replaces it by a stand-in: src/pc/functest/support_Support_draw_frame.c)
                         "Scene_view_draw",
@@ -320,7 +320,7 @@ FUNCTEST_FIXED_WRAPS = ["Table_lookup_entry_support", "SsInit", "SsSetTableSize"
                         # the five library calls of the loader's chunk dispatcher Cd_state_read_chunks (src/pc/functest/Cd_state_read_chunks.c, ft_hook_ldr)
                         "LoadImage", "SsVabClose", "SsVabOpenHeadSticky", "SsVabTransBodyPartly", "SsVabTransCompleted",
                         "Hud_row_take",
-                        # the two camera calls of Camera_build_eye (game_80037534.c, cross-object; src/pc/functest/Camera_build_eye.c, ft_hook_Camera_set_orbit_view / ft_hook_Camera_aim_scene_at_point)
+                        # the two camera calls of Camera_build_eye (camera.c, cross-object; src/pc/functest/Camera_build_eye.c, ft_hook_Camera_set_orbit_view / ft_hook_Camera_aim_scene_at_point)
                         "Camera_set_orbit_view", "Camera_aim_scene_at_point",
                         # the ten clut calls of Load_screen_spin_step (src/pc/psyq/libgpu.c: another object), logged in order with its transform; the wrap forwards (src/pc/functest/Load_screen_spin_step.c)
                         "GetClut",
@@ -387,14 +387,14 @@ FUNCTEST_GEN_WRAPS = ["Actor_reset_24_joint_scales", "Memory_range_zero", "Hud_r
                       "Screen_fx_stop", "Cd_enqueue_7_file", "Screen_fx_start", "Moji_set_call_index",
                       # st00 Stg_interactive_object_state's test (src/pc/functest/st00_Stg_interactive_object_state.c): no asm routine of the overlay (func_80106974, Stg_interactive_object_available and Stg_interactive_object_facing_test are C since m7-userpath51/57: FUNCTEST_OVL_DOUBLES entries) and four routines of main
                       "Pool_apply_flags", "Moji_start_row_message", "Player_post_request", "Hit_queue_test",
-                      # Stage_idx_damage's test (src/pc/functest/Stage_idx_damage.c): its two asm callees in its own unit (game_80037534.c)
+                      # Stage_idx_damage's test (src/pc/functest/Stage_idx_damage.c): its two asm callees in its own unit (camera.c)
                       # Stage_idx_debris's test (src/pc/functest/Stage_idx_debris.c): the pool allocator and the angle functions (Camera_set_shake_from_distance is a FUNCTEST_DOUBLES entry); rand is above
                       "Pool_take_small_effect", "rcos", "rsin",
                       # Moji_cmd_E4_answer_swap's test (src/pc/functest/Moji_cmd_E4_answer_swap.c): the argument-less routine it calls after the list swap (the other callees are above)
                       "Buster_levels_rebuild",
                       # Camera_scene_step's test (src/pc/functest/Camera_scene_step.c): the camera's other step Camera_build_eye (scene_script.c; Camera_step_behind_player is C in its own unit since m7-lastasm1: a FUNCTEST_DOUBLES entry)
                       "Camera_build_eye",
-                      # Stage_idx_apply_choices's test (src/pc/functest/Stage_idx_apply_choices.c): the stage 5 and 6 timers' set-up it calls first (game_8003B5B4.c, cross-object)
+                      # Stage_idx_apply_choices's test (src/pc/functest/Stage_idx_apply_choices.c): the stage 5 and 6 timers' set-up it calls first (stage_choice_setup.c, cross-object)
                       "Stage_choice_setup",
                       # st1d St1d_step_burst_then_fade's test (src/pc/functest/st1d_St1d_step_burst_then_fade.c): the HUD-row removal its state 1 calls (FAKEMATCH C in game_800485E4.c)
                       "Hud_row_remove_object",

@@ -30,7 +30,7 @@ void Sound_key_off_voice(s16 voice);
 /* Ends the running thread (src/main/game.c): frees its slot, closes it and switches to the main thread; the stage-load steps call it when they are done */
 void Thread_exit(void);
 
-/* One item of the lit-model lists (src/main/game_80037534.c; Light_stage_models and Light_fixed_models hand it each eight-byte entry) */
+/* One item of the lit-model lists (src/main/camera.c; Light_stage_models and Light_fixed_models hand it each eight-byte entry) */
 void Light_bake_item_faces(u32 *item);
 
 /* Helpers used when opening, stepping and closing the START menu. */
@@ -135,7 +135,7 @@ void Scene_view_draw(s32 *focus, s32 dist, s32 yaw, s32 pitch);
  * scratchpad as a 3 x 3 grid (four quads, up to four triangles) and returns the fourth quad's address (a PS1 address, as the write pointer held it) */
 u32 Tile_split_quad(void);
 
-/* Aims the scene camera at the vector vec (four words) from the distance a1 with the angles a2 (yaw) and a3 (pitch) (src/main/game_80037534.c; Scene_view_draw hands it its four arguments on) */
+/* Aims the scene camera at the vector vec (four words) from the distance a1 with the angles a2 (yaw) and a3 (pitch) (src/main/camera.c; Scene_view_draw hands it its four arguments on) */
 void Camera_build_orbit_matrix(s32 *vec, s32 a1, s32 a2, s32 a3);
 
 /* Runs a model block of the form [header, n words, pairs...] (src/main/stage_sounds.c; an entry of the ModelFn table Model_draw_mode_handlers, depth is unused): Scene_view_draw runs the one at SCENE_MODEL_BLOCK */
@@ -144,8 +144,8 @@ void Model_draw_block_mode1(u8 *data, s32 depth);
 /* Draws one jointed model record (src/main/stage_sounds.c, FUNCTIONAL); the SUPPORT screen's Support_draw_models hands it each of its two command buffers */
 void Model_draw_jointed(u8 *obj);
 
-/* Four routines the SUPPORT screen's "Enhance Weapon" step Support_roll_enhance_weapon calls (the types are the ones its test wraps): Player_refill_selected_weapon (src/main/game_80037534.c, C, no arguments);
- * Moji_set_text_param (src/main/game_800485E4.c, C) takes a word and stores its low byte; Moji_stop_slot (game_800485E4.c, asm) takes the number of a message slot (its low byte); Game_zenny_add (game_800426F8.c, asm) takes an
+/* Four routines the SUPPORT screen's "Enhance Weapon" step Support_roll_enhance_weapon calls (the types are the ones its test wraps): Player_refill_selected_weapon (src/main/camera.c, C, no arguments);
+ * Moji_set_text_param (src/main/game_800485E4.c, C) takes a word and stores its low byte; Moji_stop_slot (game_800485E4.c, asm) takes the number of a message slot (its low byte); Game_zenny_add (weapon_attacks.c, asm) takes an
  * amount, a mode word (0 in the call) and a selector (0 in the call): it adds the amount to the Zenny Game_zenny, clamped, and subtracts it from Game_zenny_spent_0 (selector 0) or Game_zenny_spent_1 */
 void Player_refill_selected_weapon(void);
 void Moji_set_text_param(s32 value);
@@ -154,12 +154,12 @@ void Moji_set_call_index(s32 value);
 void Moji_stop_slot(s32 slot);
 /* Sets the word Moji_current_price (src/main/game_800485E4.c, C): the SUPPORT screen's weapon steps hand it the price (ten times a table halfword) of the part the cursor is on, and the stage text calls it too */
 void Moji_set_price(s32 value);
-/* Clears the byte +7 of the 8-byte block it is given (src/main/game_800358F0.c, C): the stage overlays call it on the block of an object's sub-record before the object starts (st05's Stg_turn_shoot_substate) */
+/* Clears the byte +7 of the 8-byte block it is given (src/main/fog_chase.c, C): the stage overlays call it on the block of an object's sub-record before the object starts (st05's Stg_turn_shoot_substate) */
 void Chase_reset(u8 *chase);
 /* Steps the stage actor's chase record using actor_yaw and reports contact.
  * Map probes and the camouflage timer can clear the chase. */
 s32 Chase_step_toward_player_with_yaw(u8 *chase, u8 *actor, s32 actor_yaw);
-/* Whether the Zenny Game_zenny fall short of a price (src/main/game_800426F8.c, C): the argument is the NEGATED price, the result -1 when the Zenny are below the price and 0 when they cover it (nothing is
+/* Whether the Zenny Game_zenny fall short of a price (src/main/weapon_attacks.c, C): the argument is the NEGATED price, the result -1 when the Zenny are below the price and 0 when they cover it (nothing is
  * paid here); the SUPPORT screen's Support_roll_enhance_choice calls it. */
 s32 Game_zenny_cannot_pay(s32 cost);
 /* Adds amount to the Zenny Game_zenny when mode is 0 (a gain is clamped to 999,999; a payment is also counted in the spend counters Game_work + 0x20 / + 0x24 by which), and does nothing for another mode. The asm leaves a scratch value in v0: the s32 result is meaningless and declared only because Moji_cmd_C8_add_price_zenny / Moji_cmd_D2_pay_price_zenny match with it (void does not). */
@@ -169,9 +169,9 @@ s32 Game_zenny_add(s32 amount, s32 mode, s32 which);
 static inline s32 Zenny_spent_sub(s32 total, s32 cost) {
     return total - cost;
 }
-/* The sibling of Game_zenny_add for the other pick-up kinds (game_800426F8.c, asm): an amount (a halfword, loaded unsigned) and a mode word (0 in the call); Stage_effect_pickup_test calls it. */
+/* The sibling of Game_zenny_add for the other pick-up kinds (weapon_attacks.c, asm): an amount (a halfword, loaded unsigned) and a mode word (0 in the call); Stage_effect_pickup_test calls it. */
 void Player_change_life(s32 amount, s32 player_slot);
-/* The pick-up test of a stage effect record (src/main/game_80043F34.c, FUNCTIONAL; test src/pc/functest/Stage_effect_pickup_test.c): rec is the host pointer of the record. */
+/* The pick-up test of a stage effect record (src/main/stage_fx.c, FUNCTIONAL; test src/pc/functest/Stage_effect_pickup_test.c): rec is the host pointer of the record. */
 void Stage_effect_pickup_test(u8 *rec);
 /* The model draw (stage_sounds.c, FUNCTIONAL): draws the record at rec (the block at +0x14 of a SUPPORT work record) with the flag byte; and the 64-entry sine table (game.c fills it, step 0x40 of 0x1000). */
 void Model_draw_placed(u8 *rec, s32 flags);
@@ -180,7 +180,7 @@ extern s16 D_800BBCF8[];
 /* The entry lookup over the table at ENTRY_TABLE_SUPPORT (src/main/actor_math.c, C): the SUPPORT screen's weapon list hands it each record and the address of the record's byte 3 */
 void Table_lookup_entry_support(void *rec, void *key);
 
-/* The lit-model list's walk over the six header words at DRAW_LIST_FIRST (src/main/game_80037534.c) */
+/* The lit-model list's walk over the six header words at DRAW_LIST_FIRST (src/main/camera.c) */
 void Light_fixed_models(void);
 
 /* Applies the flags `b` (bit 0x80 kills the records, the other bits hold/release them) to the actor pools picked by the mask `a` (src/main/actor_math.c, FUNCTIONAL, test src/pc/functest/Pool_apply_flags.c); the

@@ -48,9 +48,9 @@ Census after the four fixes (before the sweep's own changes): 639 findings (646 
 | `Logo_movie_upload` | logo/main | D4 | c | plain form 2 lines off; the farm permuter's score-0 form is the same device (a `new_var` holding the constant) |
 | `func_800131FC` | main/game | D4 | c | plain form 21 lines off; the farm permuter's score-0 form is the same device (a `new_var` holding the constant) |
 | `Cd_enqueue_7` | main/cd_loader | D4 | c | plain form 9 lines off; the farm permuter's score-0 form is the same device (a `new_var` holding the constant) |
-| `func_80036C50` | main/game_800358F0 | D4 | c | plain form 2 lines off; the farm permuter's score-0 form is the same device (a `new_var` holding the constant) |
-| `func_80039B80` | main/game_80037534 | D4 | c | plain form 3 lines off; the farm permuter's score-0 form is the same device (a `new_var` holding the constant) |
-| `Camera_move_start_scene_hold` | main/game_80037534 | D4 | c | plain form 7 lines off; the farm permuter's score-0 form is the same device (a `new_var` holding the constant) |
+| `func_80036C50` | main/fog_chase | D4 | c | plain form 2 lines off; the farm permuter's score-0 form is the same device (a `new_var` holding the constant) |
+| `func_80039B80` | main/camera | D4 | c | plain form 3 lines off; the farm permuter's score-0 form is the same device (a `new_var` holding the constant) |
+| `Camera_move_start_scene_hold` | main/camera | D4 | c | plain form 7 lines off; the farm permuter's score-0 form is the same device (a `new_var` holding the constant) |
 | `Contact_carry_position` | main/game_800485E4 | D4 | c | plain form 11 lines off; the farm permuter's score-0 form is the same device (a `new_var` holding the constant) |
 | `func_8010CB1C` | st0a/text_80108794 | D4 | c | plain form 2 lines off; the farm permuter's score-0 form is the same device (a `new_var` holding the constant) |
 | `func_80105118` | st0b/text_80101270 | D4 | c | the brightness-fill loop family: plain form 2 lines off (the constant is loaded after the counter); the farm permuter's score-0 form re-adds the local; m7-repromote1: do-while, `!= -1` and `--i >= 0` loop shapes also 2 lines off (11 lines for `!= -1`), the constant still loads after the counter; **MATCH in m7-stagesingle2 r4** (named constant local, user ruling 2026-11-01) |

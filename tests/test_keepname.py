@@ -372,7 +372,7 @@ def test_strip_c_equals_the_loop_it_replaced():
         text = "".join(rnd.choice("/*\"'\\\n#a ;") for _ in range(rnd.randrange(1, 24)))
         assert keepname.strip_c(text) == _strip_c_loop(text), repr(text)
     # named files, no walk of the tree (tests/test_orch_mergetests.py's guard: a ROOT glob makes a test file a scanner)
-    names = ("src/main/game_800485E4.c", "src/main/world_draw.c", "src/main/game_8003BE40.c", "src/main/cd_loader.c",
+    names = ("src/main/game_800485E4.c", "src/main/world_draw.c", "src/main/actor_actions.c", "src/main/cd_loader.c",
              "tools/keepname.py", "tools/subreclint.py", "tools/claimslint.py", "tools/flowreport.py")
     for name in names:
         path = ROOT / name

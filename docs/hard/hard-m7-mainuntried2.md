@@ -12,10 +12,10 @@ Improved and kept FUNCTIONAL: `Light_fixed_models` (34 -> 23 lines).
 | `func_8005AB78` | game_800485E4.c | 304 | committed FUNCTIONAL | 46 | 1515 |
 | `func_80027678` | world_draw.c | 500 | OT expressions inlined, `Draw_timer_last` read at each use | 41 | 229 |
 | `func_8004AC8C` | game_800485E4.c | 508 | committed FUNCTIONAL | 31 | 1645 |
-| `Light_stage_models` | game_80037534.c | 524 | `+ 4 +` item address first (needs a literal address) | 21 | 240 |
-| `Light_fixed_models` | game_80037534.c | 468 | `+ 4 +` item address, declaration-initialised counter | 23 | 256 |
-| `func_8003A918` | game_80037534.c | 780 | two-bit flag test, fields re-read at each use | 120 | 7579 |
-| `func_800414F0` | game_8003BE40.c | 604 | `X, Z, Y` read order | 39 | 1536 |
+| `Light_stage_models` | camera.c | 524 | `+ 4 +` item address first (needs a literal address) | 21 | 240 |
+| `Light_fixed_models` | camera.c | 468 | `+ 4 +` item address, declaration-initialised counter | 23 | 256 |
+| `func_8003A918` | camera.c | 780 | two-bit flag test, fields re-read at each use | 120 | 7579 |
+| `func_800414F0` | actor_actions.c | 604 | `X, Z, Y` read order | 39 | 1536 |
 | `func_80051BE4` | game_800485E4.c | 804 | committed FUNCTIONAL | 145 | 12834 |
 | `func_800238B4` | world_draw.c | 852 | committed FUNCTIONAL | 125 | 7545 |
 
@@ -40,7 +40,7 @@ an inner-block pointer 47; a `static inline Pl_draw_step` helper 70 (2555). A ma
 sequences and re-tests `!(mask & 0x300)`. The earlier rows (`hard-m7-swfix21.md`: conditional abs, folded stores 39, `x = x < 0 ? -x : x` 63)
 are not repeated; goto and the permuter were tried there.
 
-## `Light_stage_models` / `Light_fixed_models` / `func_8003A918` (`game_80037534.c`)
+## `Light_stage_models` / `Light_fixed_models` / `func_8003A918` (`camera.c`)
 
 The three packet builders, tried together.
 
@@ -60,7 +60,7 @@ The three packet builders, tried together.
   (`lw -8/-4/0(s1)`); the flags test is two separate bit tests (bit 26 set and bit 24 clear skips); each data word is loaded once and the
   `sh` stores interleave with the sign extractions in an order none of the C forms reproduced.
 
-## `func_800414F0` (`game_8003BE40.c`, 604 B): 39 lines, not applied
+## `func_800414F0` (`actor_actions.c`, 604 B): 39 lines, not applied
 
 596 B built. The loop is `for (; t < 3; t++)` with `w` (from 0xC) and `t0` (from 0x50, +0x30 per step). Baseline 39 lines (1742); chained
 `v2.vx = X = ...` 39 (1746); compares reading `v2` halfwords directly 42 (620 B, 2994), with `v1` fields as well 42 (2994); `y = rec->pos[1]`

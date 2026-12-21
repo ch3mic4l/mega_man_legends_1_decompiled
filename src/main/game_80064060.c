@@ -275,7 +275,7 @@ void Fx_grid_draw(EffectRec *rec) {
 }
 
 /* Four pointers (PS1 addresses, kept as words) to one of two sets of data tables, chosen by the mode byte. */
-/* one word each: $gp-relative here; game_80043F34.c declares them unsized (absolute addressing), a compatible type */
+/* one word each: $gp-relative here; stage_fx.c declares them unsized (absolute addressing), a compatible type */
 extern u32 D_80098844; /* one word: the per-kind table's address (scalar, user ruling 2026-11-10 question 29) */
 extern u32 Stage_class_40_kind_table[1];
 extern u32 Stage_class_60_kind_table[1];

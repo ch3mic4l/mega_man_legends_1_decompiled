@@ -38,7 +38,7 @@ Measured tries (a form written and measured) first, then triage (read, not edite
 | main `Map_wall_resolve_diagonal` | FUNCTIONAL | in place 4 lines (not edited) | permsweep1 `otecfou2` score 0 only with `dx++; dx--;` (D2, refused). |
 | main `Moji_sub_0A_frame_flash` | FUNCTIONAL | in place 3 lines, build fails (not edited) | The OT link allocation order; permsweep1 best 235. |
 | st17 `St17_cursor_effect_start` | FUNCTIONAL | 9 lines (not edited) | The callee's sixth argument unset at the site (ovlretry1). |
-| main `Stage_effect_pickup_test`, main `StgFx_spray` | skipped, `branch-changed` | in place MATCH and 4 lines | `src/main/game_80043F34.c` gained decomp commit `1feb0301eb` after the census (m7-mainname28 r1, running). |
+| main `Stage_effect_pickup_test`, main `StgFx_spray` | skipped, `branch-changed` | in place MATCH and 4 lines | `src/main/stage_fx.c` gained decomp commit `1feb0301eb` after the census (m7-mainname28 r1, running). |
 
 The other 26 rows with no branch change are 10-28 lines in place (functriage `--inplace`; `Map_walk_models_mode23` fails to build in place): not reached in the time box. Every pool row is listed in `docs/hard/hard-m7-framesib4.md` ("m7-promo2 r1").
 

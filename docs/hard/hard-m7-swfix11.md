@@ -5,7 +5,7 @@
 ## m7-swfix11 (swfix lane, r1): main's next easiest functions
 
 Converted (MATCHING, 12 functions): `func_800629F0`, `func_80062A50`, `func_80062C6C` (`game_8006259C.c`), `Scene_prepare_takeoff_entry_1`, `func_80068BE4` (`game_envelope.c`), `Effect_scale_spray_step` (`game_80047318.c`),
-`Thread_reload_current_program` (`game.c`), `StgFx_spray_hop`, `StgFx_spray_tumble`, `StgFx_spray_test_reach` (`game_80043F34.c`), `Stage_set_apple_market_sound_ids` (`stage_sounds.c`), `Weapon_step_special_recoil` (`game_800426F8.c`).
+`Thread_reload_current_program` (`game.c`), `StgFx_spray_hop`, `StgFx_spray_tumble`, `StgFx_spray_test_reach` (`stage_fx.c`), `Stage_set_apple_market_sound_ids` (`stage_sounds.c`), `Weapon_step_special_recoil` (`weapon_attacks.c`).
 
 What made the matches:
 
@@ -20,7 +20,7 @@ What made the matches:
   through `a1` and a `move` appears (10 differing lines). The word table `Effect_scale_spray_row_word14` is read as `*(u32 *)((u8 *)Effect_scale_spray_row_word14 + i)` (byte index; the byte tables are separate symbols).
 - **`StgFx_spray_test_reach`**: the comparisons are written with the *player-side sum on the left*: `(u32)(dx + reach + 0x32) <= (u32)(reach * 2 + 0x64)`. The mirrored `(u32)(reach * 2 + 0x64) >= (u32)(...)` gives the same
   instructions in another order (37 differing lines, 40 after dropping the `twice` local), and `reach` has to be an `s32` (a `u16` local adds an `andi`). `reach * 2` is written at each use, not kept in a local.
-  This is probably the missing piece of the FUNCTIONAL `Stage_effect_pickup_test` (same test, `game_80043F34.c`, best 10 differing lines): not tried here (the cap was 12), worth one go.
+  This is probably the missing piece of the FUNCTIONAL `Stage_effect_pickup_test` (same test, `stage_fx.c`, best 10 differing lines): not tried here (the cap was 12), worth one go.
 - **`StgFx_spray_tumble`** is `func_80046890`'s body (same matrix copy, `rand()` turn, `ScaleMatrix`) and matched with that function's text, including its `int ystep` local. **`StgFx_spray_hop`** is the twin of `func_8004678C`
   (an `s32` angle local, as formlint wants).
 - **`Thread_reload_current_program`** (`PCopen`/`PCread`/`PCclose` development loader): matched at the first try; the incoming `a0` is the file name (`char *name`), so there is no move before the call, and the thread slot is re-read from
@@ -37,7 +37,7 @@ The ones that stay `INCLUDE_ASM`:
   turns `new > 0x7FFFFFFF` into `bgez` whatever the form (`goto` version of the m2c output, `low`/`limit` locals, the test inside each arm). Permuter 7 min at `-j 6`: best score 760, the same shape. The limits 0x801FFF80 and
   0x1F800380 would also need names in `include/memmap.h` (C5) before it could be committed.
 - **Not attempted** (outside the 12): `func_80068388` (276 B, a state handler writing many halfwords and bytes at offsets up to at least +0x21E of a sub-record: needs a layout for that record first), `func_80062CF0` (a switch with table walks; the m2c output is 144 lines; not read further), `func_8006227C`, `Start_buster_bars_add_equipped`, `Start_buster_bars_add_preview` (`game_8005ECE0.c`), `Effect_8A_init_rows`, `Effect_8A_step_rows` (`game_80047318.c`), `func_80067B7C` (`game_80064060.c`, 404 B).
-- **Skipped by the brief** (files of other lanes): everything the `next.py` top 60 lists in `cd_loader.c`, `game_800485E4.c`, `game_8003BE40.c`, `model_tables.c`, `game_80037534.c`, and `func_8003354C`.
+- **Skipped by the brief** (files of other lanes): everything the `next.py` top 60 lists in `cd_loader.c`, `game_800485E4.c`, `actor_actions.c`, `model_tables.c`, `camera.c`, and `func_8003354C`.
 
 Lessons (from the review, `.team/m7-swfix11-r1-review.md`, fixed in the `(review P2|P3; m7-swfix11)` commits):
 

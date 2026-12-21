@@ -119,46 +119,46 @@ Pool: 80 eligible; 134 excluded. The starting ranking originally included `func_
 | `func_8003450C` | `main/nearobj_collide` | 51 | 416 / 416 | `hard-m7-mainthird1.md:9` | excluded: recent retry: hard-m7-maintwentyfifth1.md:11 |
 | `func_800346AC` | `main/nearobj_collide` | 368 | 2368 / 2060 | `hard-m7-maintwentyfifth1.md:11` | excluded: over 1,000 B; recent retry: hard-m7-maintwentyfifth1.md:11 |
 | `func_80034EB8` | `main/nearobj_collide` | 173 | 1420 / 1444 | `hard-m7-maintwentysecond1.md:6` | excluded: over 1,000 B |
-| `func_80035508` | `main/game_8003545C` | 0 | 232 / 232 | `hard-m7-mainnineteenth1.md:12` | excluded: device-bound: unused pad word (zero lines is not a legal MATCH) (docs/hard/hard-m7-mainnineteenth1.md:12) |
-| `func_80035724` | `main/game_8003545C` | 17 | 432 / 452 | `hard-ptrorder.md:684` | excluded: device-bound: unused pad array (docs/hard/hard-m7-mainsecond4.md:11) |
-| `func_80035C90` | `main/game_800358F0` | 226 | 584 / 988 | `hard-m7-mainbig4.md:23` | excluded: device-bound: unused 0x30-byte frame area (docs/hard/hard-m7-maintwelfth1.md:10) |
-| `func_8003606C` | `main/game_800358F0` | 138 | 212 / 552 | `hard-m7-mainuntried1.md:12` | eligible |
-| `func_80036C50` | `main/game_800358F0` | 11 | 240 / 240 | `hard-m7-devsweep1.md:51` | excluded: recent retry: hard-m7-mainretry2.md:15; recorded device: docs/hard/hard-m7-devsweep1.md:51 |
-| `func_80037440` | `main/game_800358F0` | 44 | 240 / 244 | `hard-m7-functd7.md:33` | excluded: recent retry: hard-m7-mainretry2.md:17 |
-| `func_80037CD8` | `main/game_80037534` | 0 | 648 / 648 | `hard-m7-devsweep2.md:81` | excluded: recent retry: hard-m7-mainnear1.md:10; recorded device: docs/hard/hard-m7-devsweep2.md:81 |
-| `func_80037FB4` | `main/game_80037534` | 147 | 876 / 880 | `hard-m7-mainuntried3.md:13` | eligible |
-| `func_80038370` | `main/game_80037534` | None | 308 / 308 | `hard-m7-devsweep2.md:82` | excluded: recorded device: docs/hard/hard-m7-devsweep2.md:82 |
-| `func_80038648` | `main/game_80037534` | 83 | 628 / 588 | `hard-m7-farmhits26.md:10` | excluded: device-bound: scalar asm alias for array (docs/hard/hard-m7-farmhits26.md:10) |
-| `func_80038894` | `main/game_80037534` | 207 | 2628 / 2616 | `hard-m7-maintwentysecond1.md:8` | excluded: over 1,000 B |
-| `func_800394AC` | `main/game_80037534` | 71 | 316 / 316 | `hard-m7-maineighth1.md:9` | eligible |
-| `func_80039630` | `main/game_80037534` | 89 | 440 / 440 | `hard-m7-maineighth1.md:12` | eligible |
-| `func_80039A60` | `main/game_80037534` | 70 | 256 / 288 | `hard-m7-mainsecond1.md:15` | excluded: D1: switch-table alignment / section layout unresolved (docs/hard/hard-m7-swfix24.md:80) |
-| `func_80039B80` | `main/game_80037534` | None | 36 / 36 | `hard-m7-devsweep1.md:52` | excluded: recorded device: docs/hard/hard-m7-devsweep1.md:52 |
-| `func_80039E50` | `main/game_80037534` | 23 | 348 / 348 | `hard-m7-mainninth1.md:13` | excluded: recent retry: hard-m7-mainnear1.md:11 |
-| `Camera_move_start_scene_hold` | `main/game_80037534` | 5 | 80 / 80 | `hard-m7-devsweep1.md:53` | excluded: recorded device: docs/hard/hard-m7-devsweep1.md:53 |
-| `func_8003A264` | `main/game_80037534` | 78 | 332 / 336 | `hard-m7-mainbig4.md:20` | eligible |
-| `Light_stage_models` | `main/game_80037534` | 71 | 536 / 524 | `hard-m7-mainuntried2.md:15` | eligible |
-| `Light_fixed_models` | `main/game_80037534` | 34 | 464 / 468 | `hard-ptrorder.md:753` | eligible |
-| `func_8003A918` | `main/game_80037534` | 136 | 724 / 780 | `hard-m7-mainuntried2.md:17` | eligible |
-| `func_8003AD14` | `main/game_80037534` | 49 | 1068 / 1068 | `hard-m7-lane6.md:203` | excluded: over 1,000 B |
-| `Stage_choice_increment` | `main/game_80037534` | 21 | 132 / 132 | `hard-m7-mainbig4.md:16` | eligible |
-| `Stage_choice_set` | `main/game_80037534` | 10 | 116 / 116 | `hard-m7-functd7.md:29` | excluded: device-bound: negated index (docs/hard/hard-m7-functd7.md:29) |
-| `Stage_choice_setup` | `main/game_8003B5B4` | 43 | 764 / 764 | `hard.md:731` | eligible |
-| `Actor_stage_reset` | `main/game_8003BE40` | 5 | 528 / 528 | `hard-m7-mainsecond1.md:20` | eligible |
-| `func_8003EEC0` | `main/game_8003BE40` | 6 | 712 / 712 | `hard-m7-maintwentythird1.md:9` | eligible |
-| `func_80040818` | `main/game_8003BE40` | 125 | 760 / 724 | `hard.md:716` | eligible |
-| `Actor_seek_target` | `main/game_8003BE40` | 56 | 788 / 788 | `hard-m7-mainninth2.md:12` | excluded: device-bound: extra cursor / parked 3 for register assignment (docs/hard/hard-m7-mainninth2.md:12) |
-| `func_800414F0` | `main/game_8003BE40` | 39 | 596 / 604 | `hard-ptrorder.md:66` | eligible |
-| `func_80042094` | `main/game_8003BE40` | 29 | 184 / 192 | `hard-m7-mainninth1.md:11` | eligible |
-| `func_800433FC` | `main/game_800426F8` | 0 | 244 / 244 | `hard-m7-devsweep2.md:83` | excluded: recent retry: hard-m7-mainretry2.md:18; recorded device: docs/hard/hard-m7-devsweep2.md:83 |
-| `func_800441CC` | `main/game_80043F34` | 70 | 560 / 592 | `hard.md:698` | eligible |
-| `func_8004441C` | `main/game_80043F34` | 110 | 1308 / 1296 | `hard.md:703` | excluded: over 1,000 B |
-| `StgFx_spray` | `main/game_80043F34` | 29 | 764 / 764 | `hard-m7-mainbig2.md:11` | eligible |
-| `func_80045FE4` | `main/game_80043F34` | 2 | 36 / 36 | `hard-m7-mainbig4.md:13` | excluded: device-bound: redundant branch needed for dead result copy (docs/hard/hard-m7-mainbig4.md:13) |
-| `func_80046008` | `main/game_80043F34` | 2 | 36 / 36 | `hard-m7-mainbig4.md:13` | excluded: device-bound: redundant branch needed for dead result copy (docs/hard/hard-m7-mainbig4.md:13) |
-| `Stage_effect_pickup_test` | `main/game_80043F34` | 24 | 296 / 296 | `hard-m7-mainnineteenth1.md:13` | excluded: recent retry: hard-m7-mainnear1.md:30 |
-| `func_80046B34` | `main/game_80043F34` | 67 | 1032 / 1028 | `hard-m7-maintwentyfirst1.md:9` | excluded: over 1,000 B |
-| `StgFx_refill_spray_entries` | `main/game_80043F34` | 131 | 208 / 528 | `hard-m7-functd7.md:41` | excluded: D1: -G boundary (docs/hard/hard-m7-functd7.md:41) |
+| `func_80035508` | `main/nearobj_slots` | 0 | 232 / 232 | `hard-m7-mainnineteenth1.md:12` | excluded: device-bound: unused pad word (zero lines is not a legal MATCH) (docs/hard/hard-m7-mainnineteenth1.md:12) |
+| `func_80035724` | `main/nearobj_slots` | 17 | 432 / 452 | `hard-ptrorder.md:684` | excluded: device-bound: unused pad array (docs/hard/hard-m7-mainsecond4.md:11) |
+| `func_80035C90` | `main/fog_chase` | 226 | 584 / 988 | `hard-m7-mainbig4.md:23` | excluded: device-bound: unused 0x30-byte frame area (docs/hard/hard-m7-maintwelfth1.md:10) |
+| `func_8003606C` | `main/fog_chase` | 138 | 212 / 552 | `hard-m7-mainuntried1.md:12` | eligible |
+| `func_80036C50` | `main/fog_chase` | 11 | 240 / 240 | `hard-m7-devsweep1.md:51` | excluded: recent retry: hard-m7-mainretry2.md:15; recorded device: docs/hard/hard-m7-devsweep1.md:51 |
+| `func_80037440` | `main/fog_chase` | 44 | 240 / 244 | `hard-m7-functd7.md:33` | excluded: recent retry: hard-m7-mainretry2.md:17 |
+| `func_80037CD8` | `main/camera` | 0 | 648 / 648 | `hard-m7-devsweep2.md:81` | excluded: recent retry: hard-m7-mainnear1.md:10; recorded device: docs/hard/hard-m7-devsweep2.md:81 |
+| `func_80037FB4` | `main/camera` | 147 | 876 / 880 | `hard-m7-mainuntried3.md:13` | eligible |
+| `func_80038370` | `main/camera` | None | 308 / 308 | `hard-m7-devsweep2.md:82` | excluded: recorded device: docs/hard/hard-m7-devsweep2.md:82 |
+| `func_80038648` | `main/camera` | 83 | 628 / 588 | `hard-m7-farmhits26.md:10` | excluded: device-bound: scalar asm alias for array (docs/hard/hard-m7-farmhits26.md:10) |
+| `func_80038894` | `main/camera` | 207 | 2628 / 2616 | `hard-m7-maintwentysecond1.md:8` | excluded: over 1,000 B |
+| `func_800394AC` | `main/camera` | 71 | 316 / 316 | `hard-m7-maineighth1.md:9` | eligible |
+| `func_80039630` | `main/camera` | 89 | 440 / 440 | `hard-m7-maineighth1.md:12` | eligible |
+| `func_80039A60` | `main/camera` | 70 | 256 / 288 | `hard-m7-mainsecond1.md:15` | excluded: D1: switch-table alignment / section layout unresolved (docs/hard/hard-m7-swfix24.md:80) |
+| `func_80039B80` | `main/camera` | None | 36 / 36 | `hard-m7-devsweep1.md:52` | excluded: recorded device: docs/hard/hard-m7-devsweep1.md:52 |
+| `func_80039E50` | `main/camera` | 23 | 348 / 348 | `hard-m7-mainninth1.md:13` | excluded: recent retry: hard-m7-mainnear1.md:11 |
+| `Camera_move_start_scene_hold` | `main/camera` | 5 | 80 / 80 | `hard-m7-devsweep1.md:53` | excluded: recorded device: docs/hard/hard-m7-devsweep1.md:53 |
+| `func_8003A264` | `main/camera` | 78 | 332 / 336 | `hard-m7-mainbig4.md:20` | eligible |
+| `Light_stage_models` | `main/camera` | 71 | 536 / 524 | `hard-m7-mainuntried2.md:15` | eligible |
+| `Light_fixed_models` | `main/camera` | 34 | 464 / 468 | `hard-ptrorder.md:753` | eligible |
+| `func_8003A918` | `main/camera` | 136 | 724 / 780 | `hard-m7-mainuntried2.md:17` | eligible |
+| `func_8003AD14` | `main/camera` | 49 | 1068 / 1068 | `hard-m7-lane6.md:203` | excluded: over 1,000 B |
+| `Stage_choice_increment` | `main/camera` | 21 | 132 / 132 | `hard-m7-mainbig4.md:16` | eligible |
+| `Stage_choice_set` | `main/camera` | 10 | 116 / 116 | `hard-m7-functd7.md:29` | excluded: device-bound: negated index (docs/hard/hard-m7-functd7.md:29) |
+| `Stage_choice_setup` | `main/stage_choice_setup` | 43 | 764 / 764 | `hard.md:731` | eligible |
+| `Actor_stage_reset` | `main/actor_actions` | 5 | 528 / 528 | `hard-m7-mainsecond1.md:20` | eligible |
+| `func_8003EEC0` | `main/actor_actions` | 6 | 712 / 712 | `hard-m7-maintwentythird1.md:9` | eligible |
+| `func_80040818` | `main/actor_actions` | 125 | 760 / 724 | `hard.md:716` | eligible |
+| `Actor_seek_target` | `main/actor_actions` | 56 | 788 / 788 | `hard-m7-mainninth2.md:12` | excluded: device-bound: extra cursor / parked 3 for register assignment (docs/hard/hard-m7-mainninth2.md:12) |
+| `func_800414F0` | `main/actor_actions` | 39 | 596 / 604 | `hard-ptrorder.md:66` | eligible |
+| `func_80042094` | `main/actor_actions` | 29 | 184 / 192 | `hard-m7-mainninth1.md:11` | eligible |
+| `func_800433FC` | `main/weapon_attacks` | 0 | 244 / 244 | `hard-m7-devsweep2.md:83` | excluded: recent retry: hard-m7-mainretry2.md:18; recorded device: docs/hard/hard-m7-devsweep2.md:83 |
+| `func_800441CC` | `main/stage_fx` | 70 | 560 / 592 | `hard.md:698` | eligible |
+| `func_8004441C` | `main/stage_fx` | 110 | 1308 / 1296 | `hard.md:703` | excluded: over 1,000 B |
+| `StgFx_spray` | `main/stage_fx` | 29 | 764 / 764 | `hard-m7-mainbig2.md:11` | eligible |
+| `func_80045FE4` | `main/stage_fx` | 2 | 36 / 36 | `hard-m7-mainbig4.md:13` | excluded: device-bound: redundant branch needed for dead result copy (docs/hard/hard-m7-mainbig4.md:13) |
+| `func_80046008` | `main/stage_fx` | 2 | 36 / 36 | `hard-m7-mainbig4.md:13` | excluded: device-bound: redundant branch needed for dead result copy (docs/hard/hard-m7-mainbig4.md:13) |
+| `Stage_effect_pickup_test` | `main/stage_fx` | 24 | 296 / 296 | `hard-m7-mainnineteenth1.md:13` | excluded: recent retry: hard-m7-mainnear1.md:30 |
+| `func_80046B34` | `main/stage_fx` | 67 | 1032 / 1028 | `hard-m7-maintwentyfirst1.md:9` | excluded: over 1,000 B |
+| `StgFx_refill_spray_entries` | `main/stage_fx` | 131 | 208 / 528 | `hard-m7-functd7.md:41` | excluded: D1: -G boundary (docs/hard/hard-m7-functd7.md:41) |
 | `func_80047354` | `main/game_80047318` | 204 | 668 / 848 | `hard-m7-mainbig4.md:24` | eligible |
 | `func_800477A0` | `main/game_80047318` | 261 | 680 / 1064 | `hard-m7-mainbig3.md:18` | excluded: over 1,000 B |
 | `Effect_draw_radial_lines` | `main/game_80047318` | 128 | 860 / 928 | `hard-m7-mainbig4.md:25` | eligible |

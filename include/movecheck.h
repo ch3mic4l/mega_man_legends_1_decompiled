@@ -12,7 +12,7 @@ s32 Map_probe_move_blocked(u8 *pos, u8 *pos2, s32 *vec, u32 cls);
  * overlays call it with the actor they hold, which the original passes in a0. */
 s32 Contact_probe_actor(u8 *rec);
 
-/* Main's hit-word reader (src/main/game_80037534.c, asm): the low 16 bits of the word Map_probe_move_blocked returned index the 12-byte tile rows, the 0xF0000 bits select the part;
+/* Main's hit-word reader (src/main/camera.c, asm): the low 16 bits of the word Map_probe_move_blocked returned index the 12-byte tile rows, the 0xF0000 bits select the part;
  * it returns -1, 0 or the row's value & 0xFFF. The overlays' stage-object wrappers call it with the record in a0 (PS1_A) and drop the result. */
 s32 Stage_idx_hit_mask_hp(s32 hit);
 

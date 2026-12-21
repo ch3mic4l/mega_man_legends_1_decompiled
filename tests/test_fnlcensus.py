@@ -311,7 +311,7 @@ def test_pinned_counts_at_ca63dca0a1():
     keys = {r["key"]: r["id"] for r in rows}
     # the 10 rows m7-backlogplan2's hand census lost behind a helper (first definition per block): all present
     for key, fid in [("main/actor_anim:Actor_anim_decode_frames", "F055"), ("main/model_tables:func_8002EA50", "F111"),
-                     ("main/game_80043F34:Stage_fade_step", "F063"), ("main/game_800485E4:Map_part_collide", "F075"),
+                     ("main/stage_fx:Stage_fade_step", "F063"), ("main/game_800485E4:Map_part_collide", "F075"),
                      ("st0b/text_8010A110:Stg_draw_slot_pair_spiral", "F184"),
                      ("st0d/text_80104C9C:Stg_draw_slot_pair_spiral", "F190"),
                      ("st0c/text_80105868:Stg_launch_from_third_point", "F188"),

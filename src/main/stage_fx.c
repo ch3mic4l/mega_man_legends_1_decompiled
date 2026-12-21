@@ -236,7 +236,7 @@ void StgFx_step_effect(u8 *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", StgFx_step_effect);
+INCLUDE_ASM("asm/us/main/nonmatchings/stage_fx", StgFx_step_effect);
 #endif
 
 extern s16 Stage_fade_end_scale[]; /* 8-byte entries per f0D, the first of three tables 0x20 bytes apart: the limit of the default kind */

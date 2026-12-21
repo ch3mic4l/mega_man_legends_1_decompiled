@@ -418,13 +418,13 @@ The pool and the figures are in [the promo2 log](hard-m7-promo2.md) (BASE `edc6c
 | `st0b:Stg_update_multi_part_actor` | 2076 | FUNCTIONAL | 4 lines in place (score 30), not edited; farm smyjt63d no hit |
 | `main:func_8005382C` | 476 | FUNCTIONAL | 11 lines in place (one s2/s3 swap); a parked 0x40000 local 25 lines; permsweep1 best 30 |
 | `main:Moji_sub_0A_frame_flash` | 644 | FUNCTIONAL | not edited: 3 lines; OT order, permsweep1 best 235 |
-| `main:Stage_effect_pickup_test` | 296 | skipped | `branch-changed` after the census: decomp `1feb0301eb` in `game_80043F34.c` |
+| `main:Stage_effect_pickup_test` | 296 | skipped | `branch-changed` after the census: decomp `1feb0301eb` in `stage_fx.c` |
 | `st17:St17_cursor_effect_start` | 280 | FUNCTIONAL | not edited: 9 lines; unset callee argument |
 | `main:Map_draw_queued_tiles` | 380 | FUNCTIONAL | 2 lines; PS1_RESIDUE pad 22, memmap address 32 |
 | `st1a:St1a_step_table_object` | 504 | MATCHING | pair, quad and scale-z macros, diff.py MATCH (was 11 scratch lines) |
 | `main:Map_wall_resolve_diagonal` | 724 | FUNCTIONAL | not edited: 4 lines; farm hit only with D2 |
 | `st1d:Subcity_request_area_reentry` | 304 | FUNCTIONAL | typed row 24 lines, u16 index 45 lines; the MATCH needs byte-offset reads |
-| `main:StgFx_spray` | 764 | skipped | `branch-changed` after the census: decomp `1feb0301eb` in `game_80043F34.c` |
+| `main:StgFx_spray` | 764 | skipped | `branch-changed` after the census: decomp `1feb0301eb` in `stage_fx.c` |
 | `st1d:Stg_spawn_pass_nodes` | 1248 | FUNCTIONAL | 5 lines (1 real) with STG_SET_HALF_PAIR_WORD; two i = 1 forms 6 and 8; farm permuter `vyy9eszb` best 290, no hit |
 
 Skipped by the brief: `st00:Stg_scaling_object_init`.

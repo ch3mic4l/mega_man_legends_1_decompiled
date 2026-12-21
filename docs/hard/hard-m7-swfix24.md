@@ -57,27 +57,27 @@ MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING:
   reads it through the asm-label view `Shadow_queue_count_view`, declared only inside the earlier `NON_MATCHING` block, so the body can't be built
   in place as it is). Left: the asm keeps `n` in s2 and `n * 12` in s1 across the probe call; here they are swapped. The queue records as
   `Shadow_queue[n].f0 / .f2 / ...`: 28 lines (score 1,023); the byte offset `off` dropped: 40; `off` as `u32` or declared first: 24.
-- `Stage_effect_pickup_test` (`game_80043F34.c`, 296 B): 10 lines in place (score 610) in its committed form, which holds a `row16` codegen local
+- `Stage_effect_pickup_test` (`stage_fx.c`, 296 B): 10 lines in place (score 610) in its committed form, which holds a `row16` codegen local
   assigned inside the call argument. The three tables as typed 2-D externs (`u16 Pickup_reach[][4]`, `u16 Pickup_amounts[][8]`, ...): 39 lines,
   312 against 296 B; the same through casts: 43.
-- `func_80035724` (`game_8003545C.c`, 452 B): 17 lines in place (score 1,000), 432 against 452 B. cc1 cross-jumps the two `side` arms'
+- `func_80035724` (`nearobj_slots.c`, 452 B): 17 lines in place (score 1,000), 432 against 452 B. cc1 cross-jumps the two `side` arms'
   common tail, which the asm keeps whole. `slot` computed through an `s16 *`, or set before the third position copy: 17; `slot += 0x4FA`
   with the halfword through `slot`: 17, 436 B.
 - `func_80062028` (`game_8005ECE0.c`, 240 B), 60 -> 64 lines (score 3,495 -> 2,760): the digit sprite's tag stored as one word,
   `PSX_TAG_WORD(p) = (4 << PSX_TAG_LEN_SHIFT) | PSX_LINK(p + 5)` (the asm stores it without reading the old tag, which `catPrim` +
   `setlen` do). Left: cc1 hoists the four primitive constants out of the loop and needs s0 for them; the asm loads them in the loop body.
-- `func_8003EEC0` (`game_8003BE40.c`): 1 line in place (score 200). The asm sets up `func_8003F224`'s arguments a1 = 2 before a0 = s0.
+- `func_8003EEC0` (`actor_actions.c`): 1 line in place (score 200). The asm sets up `func_8003F224`'s arguments a1 = 2 before a0 = s0.
   Tried, all 1 line: no `!= 0`, an assignment in the condition, `1 + 1`, a function-pointer cast, a copy of `arg0`; a local `s16`
   prototype does not build.
 - `func_8005382C` (`game_800485E4.c`): 11 lines (score 63), the s2 / s3 swap of `slot` and the hoisted 0x40000 left by m7-swfix23.
   `D_80098A58 = D_80098A58 | ...`: 22 lines; `Moji_work + slot`: 11; the declarations swapped: 11.
-- `func_80042094` (`game_8003BE40.c`): 27 lines in place (score 752), 184 against 192 B, frame 0x20 against 0x28. The asm keeps the held
+- `func_80042094` (`actor_actions.c`): 27 lines in place (score 752), 184 against 192 B, frame 0x20 against 0x28. The asm keeps the held
   buttons (+0x11C) in s1 across the calls. Two `if`s: 40 lines; a `turn` local: 27.
 - `func_8002CB18` (`shadow.c`): 12 lines (score 695), the +6 load and mask before the +8 load in the asm. No `w` local: 31 lines;
   hi / lo locals before `w`: 41; `s16 v`: 34; mask locals in several orders: 12.
 
 Not tried, with the reason:
-- `func_80039A60` (`game_80037534.c`): its jump table sits at 4 mod 8 of the file's `.rodata` (docs/rodata.md), so it can't match yet.
+- `func_80039A60` (`camera.c`): its jump table sits at 4 mod 8 of the file's `.rodata` (docs/rodata.md), so it can't match yet.
 - `func_8001B33C`, `func_80012BC4`, `Moji_cmd_EC_swap_answers`, `Moji_cmd_87_wait_color`, `func_8005B5D8`, `func_8001E4C4`, `Stage_choice_set`,
   `func_8001782C`, `func_80025874`: worked through in m7-swfix18..23 and farmperm3 / 4 (their hard docs); no new lead.
 - `pool_bearing.c`'s functions: the file's `-G` question is a decision gate, not this lane's.

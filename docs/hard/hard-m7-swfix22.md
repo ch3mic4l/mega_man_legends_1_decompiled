@@ -52,7 +52,7 @@ scratch:
 
 A farm permuter job (`mmhuhc6c`) was cancelled after 2,700 s in the queue and never ran.
 
-### `func_8003EEC0` (`game_8003BE40.c`): 1 line, unchanged
+### `func_8003EEC0` (`actor_actions.c`): 1 line, unchanged
 
 The original puts `move a0,s0` in the delay slot of the call to `func_8003F224`, after setting `a1 = 2` in the slot of the branch before;
 cc1 here does it the other way round. A farm permuter job (`mmk3i2yz`) was cancelled after 2,700 s in the queue and never ran.

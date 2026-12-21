@@ -43,7 +43,7 @@ and the table address in a2 with 0x7FFF in a3. The target loads both into regist
 `at` form and load the constant late. Both look like one cause: the table read in the original goes through a pseudo that
 combine cannot fold (one with two uses, or a helper's parameter copy), and it leaves the dead pseudo that gives the slot. No
 honest form here produced it. **Blocker:** the frame slot. Next lever: the table read written as the original's helper or macro
-would have it (the read `Weapon_get_slot_max_charge` makes, in `game_80037534.c`), starting from the 43-line form.
+would have it (the read `Weapon_get_slot_max_charge` makes, in `camera.c`), starting from the 43-line form.
 
 ## F091 Moji_build_window_prims (main `game_800485E4.c`, 556 B)
 

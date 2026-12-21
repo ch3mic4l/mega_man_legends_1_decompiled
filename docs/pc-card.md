@@ -343,9 +343,9 @@ Plus the save header frame (`Save_header_build`) against its layout by formula (
 
 **Effect on the PC path** (before / after, same Redux files): `make pc-ramhash` PASS 6 of 6 and `make pc-frame` 13 moments, 6 match, 7 acknowledged, 0 unexpected, 0 pending, both identical (the card layer is not on the boot path); the scripted run (`--press cd:9+400 START --press cd:9+700 CROSS`) still stops at `st00:func_80114774`; the rungs (boot 85, title 235, menu 236, stage-load 240, stage 272 main functions) are unchanged; main's closure goes from 520 C (214 functional) / 627 stubs to 531 C (216 functional) / 616 stubs: the eleven card-layer stubs are gone.
 
-#### T7 r2: Group B, the save-data packer (task m7-card-t7 r2; `src/main/game_80064060.c`, `src/main/game_80037534.c`, `src/pc/functest/card_pack.c`)
+#### T7 r2: Group B, the save-data packer (task m7-card-t7 r2; `src/main/game_80064060.c`, `src/main/camera.c`, `src/pc/functest/card_pack.c`)
 
-The packer `Save_image_build` (0x320 bytes) builds the 0x1F00-byte save image in `Cd_sector_ring` (the buffer `Save_image_seal` then hands to `Card_file_write`), and reaches `Stage_idx_save_choices` (FUNCTIONAL, the decomp lane's), which at stages 5 and 6 reaches `func_8003BC44` and so the three `game_80037534.c` walks.
+The packer `Save_image_build` (0x320 bytes) builds the 0x1F00-byte save image in `Cd_sector_ring` (the buffer `Save_image_seal` then hands to `Card_file_write`), and reaches `Stage_idx_save_choices` (FUNCTIONAL, the decomp lane's), which at stages 5 and 6 reaches `func_8003BC44` and so the three `camera.c` walks.
 
 | function | role | bytes asm | tier |
 |---|---|---|---|

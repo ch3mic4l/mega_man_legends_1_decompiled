@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, masks and expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Actor_action_aim_target` (src/main/game_8003BE40.c, 712 bytes, the play path's stop after the m7-userpath25 stops): one step of the player record's aim at a
+/* Equivalence test of the FUNCTIONAL `Actor_action_aim_target` (src/main/actor_actions.c, 712 bytes, the play path's stop after the m7-userpath25 stops): one step of the player record's aim at a
  * target record. The asm is Actor_action_aim_target.s of the matching build's split; a0 is the record `rec`:
  *
  *   - rec[0xA] == 0: rec[0xA] = 1 and the halfwords +0x44, +0x46, +0x48, +0x108, +0x10A, +0x10E are cleared (stores in that order);

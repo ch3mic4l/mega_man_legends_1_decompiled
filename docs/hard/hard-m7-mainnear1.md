@@ -7,8 +7,8 @@ body of its `#ifdef NON_MATCHING` block). None produced a device-free score-0 hi
 | Function | Unit | Figure before | Permuter best (45 min) | Iterations | Result |
 |---|---|---|---|---|---|
 | `func_8002DD1C` | model_tables | 2 lines, score 60 (plain `Row8 t = tbl[i]` form) | nothing better than the start | 270,268 | stays FUNCTIONAL: only the `u32 t0/t1` + `struct { u32 a, b; } t` form scores 0, and it is a device |
-| `func_80037CD8` | game_80037534 | 8 lines, score 40 | 40 | 313,022 | unchanged: the frame of 0x20 still needs the unused `u8 pad[8]` |
-| `func_80039E50` | game_80037534 | 8 of 87 lines | score 200 | 355,680 | unchanged (score 200 is the best output; the 87-line figure stands) |
+| `func_80037CD8` | camera | 8 lines, score 40 | 40 | 313,022 | unchanged: the frame of 0x20 still needs the unused `u8 pad[8]` |
+| `func_80039E50` | camera | 8 of 87 lines | score 200 | 355,680 | unchanged (score 200 is the best output; the 87-line figure stands) |
 | `func_80031E60` | pool_bearing | 10 lines, score 255 | score 150 | 200,750 | invalid: the output writes `ang = (u32) w2;` over the bearing, a semantic change; real figure stays 10 lines / 255 |
 
 Notes:
@@ -27,7 +27,7 @@ block). `func_80037890` was skipped: lane 6 already made it MATCHING (`bc2d6b136
 | Function | Unit | Base score | Permuter best (45 min) | Iterations | Result |
 |---|---|---|---|---|---|
 | `func_8005382C` | game_800485E4 | 85 | 30 | 357,125 | unchanged, no hit |
-| `Stage_effect_pickup_test` | game_80043F34 | 470 | 90 | 149,742 | unchanged, no hit |
+| `Stage_effect_pickup_test` | stage_fx | 470 | 90 | 149,742 | unchanged, no hit |
 | `func_80031D5C` | pool_bearing | 235 | 25 | 566,738 | unchanged: the result stays in a3 instead of v1 |
 | `func_80031DCC` | pool_bearing | 260 | 145 | 192,003 | unchanged, no hit (the twin of `func_80031E60`) |
 | `func_80031EF0` | pool_bearing | 260 | 145 | 477,697 | unchanged, no hit |

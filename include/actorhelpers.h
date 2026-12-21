@@ -6,7 +6,7 @@
 #include "version.h"
 
 /* Main's helpers that pc_functest wraps (src/pc/functest/wraps.c): one declaration, included by the definitions and by wraps.c, whose _Static_asserts compare the
- * `__real_` and `__wrap_` entry points with it. Stage_pickup_drop_row is C now (game_80043F34.c); its type is the one of its caller (st00). */
+ * `__real_` and `__wrap_` entry points with it. Stage_pickup_drop_row is C now (stage_fx.c); its type is the one of its caller (st00). */
 s32 Actor_probe_player_direction(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s32 c);
 SVECTOR *Math_steer_direction(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b);
 void Stage_pickup_drop_row(void *rec, void *pos, s32 arg);
@@ -17,7 +17,7 @@ void Stage_spawn_entry_list(u8 *list, s32 place);
 void Scene_apply_environment(u8 *src, u8 *p);
 void Map_overlay_select_stage_row(s32 tile_address);
 s32 Contact_move_actor(u8 *rec);
-s32 Contact_probe_and_damage(u8 *rec, s32 damage); /* the hit test of an actor record (game_80037534.c) */
+s32 Contact_probe_and_damage(u8 *rec, s32 damage); /* the hit test of an actor record (camera.c) */
 s32 Record_height_probe(u8 *rec);
 s32 Map_probe_floor(u8 *pos, s32 *vec, s32 dy, u32 cls); /* the height probe (game_800485E4.c) */
 u8 *Pool_take_class60_actor(void);
@@ -35,7 +35,7 @@ void Player_start_hit_effect(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 si
 /* Both attack handlers add this signed table value to the phase-2 frame.
  * Keep the s32 result so the callers do not add a redundant sign extension. */
 s32 Weapon_get_attack_frame_offset(u8 *player, s32 slot_index);
-/* The class of an animation-set number (0x40 picks the second joint layout of Pool_class_of_id's callers in actor_anim.c and game_800358F0.c). */
+/* The class of an animation-set number (0x40 picks the second joint layout of Pool_class_of_id's callers in actor_anim.c and fog_chase.c). */
 s32 Pool_class_of_id(u32 id);
 /* The same table halfword at +2 of the row chosen by the byte +0x4F6 (Projectile_step_homing compares a counter with it): an int return for the same reason. */
 s32 Weapon_get_slot_range(u8 *player, s32 slot_index);
@@ -49,7 +49,7 @@ static inline s32 Player_row_offset(s8 slot) {
 }
 /* The slot arg1 of the record's table halfword by the byte +0x4F4 (Projectile_queue_homing_contact ORs it with 0x08000000): an int return for the same reason. */
 s32 Weapon_get_slot_hit_value(u8 *player, s32 slot_index);
-/* The actor record handlers of src/main/game_8003BE40.c and game_800426F8.c that call each other and the functests: the record is a byte pointer.
+/* The actor record handlers of src/main/actor_actions.c and weapon_attacks.c that call each other and the functests: the record is a byte pointer.
  * Actor_move_local moves the record by the three turn halfwords, Weapon_select_normal_attack_animation gives the animation byte +0x104, Actor_try_sideways_leap and Weapon_dispatch_normal are record handlers
  * (the latter dispatches Weapon_normal_handlers by the byte +0x171). */
 void Actor_move_local(u8 *rec, s16 forward, s16 up, s16 side);
@@ -59,7 +59,7 @@ void Weapon_dispatch_normal(u8 *actor);
 s32 Weapon_select_special_attack_animation(u8 *actor);
 void Weapon_dispatch_special(u8 *rec); /* the same dispatch by the byte +0x170 through Weapon_special_handlers */
 void Weapon_kick_queue_contact(u8 *rec);
-void Weapon_kick_spawn_hit_effect(u8 *rec); /* queues an effect record (code 0x84) at the record's position (game_800426F8.c) */
+void Weapon_kick_spawn_hit_effect(u8 *rec); /* queues an effect record (code 0x84) at the record's position (weapon_attacks.c) */
 /* A per-frame step of an actor record (game_states.c): the step byte +1 picks one of seven steps (src/pc/functest/Game_over_state.c). */
 struct GameRec;
 void Game_over_state(struct GameRec *game); /* main state 9, called through StateCall (Game_main_state_handlers) */
@@ -69,7 +69,7 @@ void Screen_curtain_draw(void);
 void Game_over_draw(void);
 
 /* Main's helpers that the actor-record code of main and of the SHL arm-weapon overlays calls from other units: one declaration here, included by the definitions and by
- * every caller. Definers: Camera_get_shot_pitch game_80037534.c; Hud_row1_reset_refill_counter, Player_get_camouflage_timer, Hud_life_gauge_blink_once game_800485E4.c; Nearobj_mask_clear game_8003545C.c;
+ * every caller. Definers: Camera_get_shot_pitch camera.c; Hud_row1_reset_refill_counter, Player_get_camouflage_timer, Hud_life_gauge_blink_once game_800485E4.c; Nearobj_mask_clear nearobj_slots.c;
  * Pool_defer_child_effect_free pool_bearing.c; Math_test_horizontal_view actor_math.c; Sound_queue_command, Memory_copy_blocks32 (asm) cd_loader.c. */
 s32 Camera_get_shot_pitch(void);
 void Hud_row1_reset_refill_counter(void);
@@ -84,9 +84,9 @@ s32 Math_bearing_between_positions(void *from, void *to); /* the bearing (0x1000
 s32 Math_pitch_between_positions(void *from, void *to); /* the elevation (0x1000 - ratan2(horizontal distance, dy), & 0xFFF; halfwords x +0, y +2, z +4) of the same two positions (actor_math.c) */
 void Camera_set_aim_pitch(s32 pitch, s32 unused);
 void Camera_reset_aim_view(void);
-void Camera_start_player(void); /* the camera's start on the player (game_80037534.c) */
+void Camera_start_player(void); /* the camera's start on the player (camera.c) */
 
-/* The actor-record handlers and helpers of game_8003BE40.c that its FUNCTIONAL functions call and that the pc_functest tests and doubles (src/pc/functest/wraps.c) consume: one declaration each,
+/* The actor-record handlers and helpers of actor_actions.c that its FUNCTIONAL functions call and that the pc_functest tests and doubles (src/pc/functest/wraps.c) consume: one declaration each,
  * included by the definer, the tests and the wrapping unit. Actor_aim_turn_step is asm there; the others are C. */
 void Actor_action_aim_target(u8 *rec); /* one step of the player record's aim at a target record */
 void Actor_action_held_turn(u8 *rec); /* action 4: the held-button turn's animation pick and turn step */
@@ -102,7 +102,7 @@ s32 Actor_test_held_weapon_request(u8 *rec);
 s32 Actor_weapon_blocks_turn_movement(u8 *actor);
 
 /* Three helpers of main that the actor handlers, the stage-object handlers and the functests share (the one declaration is included by the definitions, the callers and the test
- * wrappers): Actor_action_flags_reset and Actor_action_set_flag0 (src/main/game_8003BE40.c) reset and set the animation flags of an actor record (+0x174, +0x175, +0x177 and the copies +0x100 / +0x104;
+ * wrappers): Actor_action_flags_reset and Actor_action_set_flag0 (src/main/actor_actions.c) reset and set the animation flags of an actor record (+0x174, +0x175, +0x177 and the copies +0x100 / +0x104;
  * a PL_WORK for the player); Pool_defer_class20_free (src/main/pool_bearing.c, FUNCTIONAL) returns the slot of the 0x3C0-byte pool that holds the record to the pool. */
 void Actor_action_flags_reset(u8 *rec);
 void Actor_action_set_flag0(u8 *rec);

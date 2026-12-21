@@ -920,7 +920,7 @@ still apply.
   - User 2026-11-07 (frame-sibling question; the orchestrator's recommendation, user-approved):
     - A frame gap may cite a sibling only when the sibling is in the same source file (11-01/11-02 rulings narrowed). Kept MATCHING:
       `Contact_move_target` (sibling `func_8004BDC8`, same file game_800485E4.c). Demoted to FUNCTIONAL: `func_800433FC`
-      (game_800426F8.c) and `func_80030D30` (model_tables.c), whose sibling `Actor_action_aim_target` is in game_8003BE40.c.
+      (weapon_attacks.c) and `func_80030D30` (model_tables.c), whose sibling `Actor_action_aim_target` is in actor_actions.c.
 
 ### User 2026-11-27 Q1: demrestore1 held functions (no rule relaxation)
 

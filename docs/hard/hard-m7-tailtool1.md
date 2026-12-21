@@ -83,12 +83,12 @@ A positive gain flags a strict improvement. For tied alternatives prefer fewer c
 | main | `src/main/nearobj_collide.c` | `Nearobj_collide_pairs` | 416 | Pa/32u | 76 | Pa/8u | 76 | +0 | 416 / 416 |
 | main | `src/main/nearobj_collide.c` | `Nearobj_pair_collide` | 2060 | Pa/32u | 557 | Pa/8u | 557 | +0 | 2360 / 2360 |
 | main | `src/main/nearobj_collide.c` | `Nearobj_pick_screen_centre` | 1444 | Pa/32u | 355 | Da/32u | 327 | +28 | 1420 / 1416 |
-| main | `src/main/game_800358F0.c` | `Actor_test_pool_room` | 244 | Pa/32u | 39 | Pa/8u | 39 | +0 | 240 / 240 |
-| main | `src/main/game_80037534.c` | `Camera_build_orbit_matrix` | 880 | Pa/32u | 51 | Pa/8u | 51 | +0 | 880 / 880 |
-| main | `src/main/game_80037534.c` | `Stage_idx_apply_choices` | 1068 | Pa/32u | 245 | Pa/8u | 245 | +0 | 1088 / 1088 |
-| main | `src/main/game_80043F34.c` | `Stage_effect_pickup_test` | 296 | Pa/32u | 0 | Pa/8u | 0 | +0 | 296 / 296 |
-| main | `src/main/game_80043F34.c` | `Stage_fade_step` | 1296 | Pa/32u | 324 | Pa/8u | 324 | +0 | 1296 / 1296 |
-| main | `src/main/game_80043F34.c` | `StgFx_step_effect` | 592 | Pa/32u | 126 | Ea/32u | 112 | +14 | 576 / 568 |
+| main | `src/main/fog_chase.c` | `Actor_test_pool_room` | 244 | Pa/32u | 39 | Pa/8u | 39 | +0 | 240 / 240 |
+| main | `src/main/camera.c` | `Camera_build_orbit_matrix` | 880 | Pa/32u | 51 | Pa/8u | 51 | +0 | 880 / 880 |
+| main | `src/main/camera.c` | `Stage_idx_apply_choices` | 1068 | Pa/32u | 245 | Pa/8u | 245 | +0 | 1088 / 1088 |
+| main | `src/main/stage_fx.c` | `Stage_effect_pickup_test` | 296 | Pa/32u | 0 | Pa/8u | 0 | +0 | 296 / 296 |
+| main | `src/main/stage_fx.c` | `Stage_fade_step` | 1296 | Pa/32u | 324 | Pa/8u | 324 | +0 | 1296 / 1296 |
+| main | `src/main/stage_fx.c` | `StgFx_step_effect` | 592 | Pa/32u | 126 | Ea/32u | 112 | +14 | 576 / 568 |
 | main | `src/main/game_80047318.c` | `Effect_scale_start` | 848 | Pa/32u | 212 | Pa/8u | 212 | +0 | 848 / 848 |
 | main | `src/main/game_800485E4.c` | `Hud_draw_weapon_gauge` | 520 | Pa/32u | 96 | Pa/8u | 96 | +0 | 516 / 516 |
 | main | `src/main/game_800485E4.c` | `Map_part_collide` | 9532 | Pa/32u | 2348 | Pa/8u | 2348 | +0 | 9064 / 9064 |
@@ -188,12 +188,12 @@ Each row follows grid order. NxK means K successive scores of N. E marks a compi
 | main/nearobj_collide | `Nearobj_collide_pairs` | 76x4 92x2 76x8 78x4 94x2 78x8 76x4 92x2 76x12 92x2 76x8 99x4 102x2 99x8 100x4 103x2 100x8 99x4 102x2 99x12 102x2 99x8 76x4 92x2 76x8 78x4 94x2 78x8 76x4 92x2 76x12 92x2 76x8 98x4 101x2 98x8 99x4 102x2 99x8 98x4 101x2 98x12 101x2 98x8 |
 | main/nearobj_collide | `Nearobj_pair_collide` | 557x56 583x56 579x56 584x56 |
 | main/nearobj_collide | `Nearobj_pick_screen_centre` | 355x56 343x4 356x2 343x12 356x2 343x12 356x2 343x12 356x2 343x8 327x4 345x2 327x8 328x4 345x2 328x8 327x4 345x2 327x12 345x2 327x8 345x4 359x2 345x12 359x2 345x12 359x2 345x12 359x2 345x8 |
-| main/game_800358F0 | `Actor_test_pool_room` | 39x14 40x14 39x28 58x56 50x56 58x56 |
-| main/game_80037534 | `Camera_build_orbit_matrix` | 51x4 185x2 51x12 185x2 51x12 185x2 51x12 185x2 51x8 208x4 211x2 199x8 208x4 211x2 199x8 208x4 211x2 199x8 208x4 211x2 199x8 70x4 185x2 70x12 185x2 70x12 185x2 70x12 185x2 70x8 211x4 213x2 211x12 213x2 211x12 213x2 211x12 213x2 211x8 |
-| main/game_80037534 | `Stage_idx_apply_choices` | 245x14 257x14 245x28 253x56 245x14 257x14 245x28 251x14 255x14 251x28 |
-| main/game_80043F34 | `Stage_effect_pickup_test` | 0x14 1x14 0x28 54x14 55x14 54x28 0x14 1x14 0x28 56x14 57x14 56x28 |
-| main/game_80043F34 | `Stage_fade_step` | 324x56 326x56 324x56 326x56 |
-| main/game_80043F34 | `StgFx_step_effect` | 126x56 129x56 128x56 112x14 114x14 112x28 |
+| main/fog_chase | `Actor_test_pool_room` | 39x14 40x14 39x28 58x56 50x56 58x56 |
+| main/camera | `Camera_build_orbit_matrix` | 51x4 185x2 51x12 185x2 51x12 185x2 51x12 185x2 51x8 208x4 211x2 199x8 208x4 211x2 199x8 208x4 211x2 199x8 208x4 211x2 199x8 70x4 185x2 70x12 185x2 70x12 185x2 70x12 185x2 70x8 211x4 213x2 211x12 213x2 211x12 213x2 211x12 213x2 211x8 |
+| main/camera | `Stage_idx_apply_choices` | 245x14 257x14 245x28 253x56 245x14 257x14 245x28 251x14 255x14 251x28 |
+| main/stage_fx | `Stage_effect_pickup_test` | 0x14 1x14 0x28 54x14 55x14 54x28 0x14 1x14 0x28 56x14 57x14 56x28 |
+| main/stage_fx | `Stage_fade_step` | 324x56 326x56 324x56 326x56 |
+| main/stage_fx | `StgFx_step_effect` | 126x56 129x56 128x56 112x14 114x14 112x28 |
 | main/game_80047318 | `Effect_scale_start` | 212x56 213x56 212x112 |
 | main/game_800485E4 | `Hud_draw_weapon_gauge` | 96x4 119x2 96x8 98x4 120x2 98x8 96x4 119x2 96x12 119x2 96x8 109x4 132x2 109x8 110x4 132x2 110x8 109x4 132x2 109x12 132x2 109x8 96x4 119x2 96x8 98x4 120x2 98x8 96x4 119x2 96x12 119x2 96x8 107x4 131x2 107x8 108x4 131x2 108x8 107x4 131x2 107x12 131x2 107x8 |
 | main/game_800485E4 | `Map_part_collide` | 2348x56 2358x56 2349x56 2358x56 |
@@ -264,7 +264,7 @@ For each file try the cell shared by the most improved functions at their minima
 3. `src/main/game_8005ECE0.c` — try **Ca/0u** on `Start_pair_digits_draw` (60 left, down 1, 248/236 B).
 4. `src/main/game_states.c` — try **Ca/0u** on `Screen_curtain_draw` (79 left, down 3, 320/324 B).
 5. `src/main/game_80064060.c` — try **Da/32u** on `Score_records_init` (96 left, down 1, 376/396 B).
-6. `src/main/game_80043F34.c` — try **Ea/32u** on `StgFx_step_effect` (112 left, down 14, 568/592 B).
+6. `src/main/stage_fx.c` — try **Ea/32u** on `StgFx_step_effect` (112 left, down 14, 568/592 B).
 7. `src/ovl/st0b/text_8010A110.c` — try **Ea/0u** on `Stg_fx_spawn_radial_burst` (116 left, down 8, 528/520 B).
 8. `src/ovl/st1e/text_80102AFC.c` — try **Ca/0u** on `Stg_scroll_sprite_list` (125 left, down 5, 512/512 B).
 9. `src/ovl/st1d/text.c` — try **Ca/0u** on `St1d_step_burst_then_fade` (129 left, down 1, 476/520 B).

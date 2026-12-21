@@ -319,7 +319,7 @@ void Map_window_draw(void) {
 extern u32 Map_tile_queue_count; /* the point count Map_draw_queued_tiles drains; a scalar addressed by lui in every function of the unit (absolute_externs) */
 extern s32 Camera_follow_position[], Camera_follow_position_z[];
 extern u32 D_80097C78[], D_80097C84[]; /* two views of one word table (the second starts three entries in) */
-/* The camera angles: Camera_view_angles is the SVECTOR that game_80037534.c's Camera_build_orbit_matrix and Camera_build_eye_matrix fill (vx, vy,
+/* The camera angles: Camera_view_angles is the SVECTOR that camera.c's Camera_build_orbit_matrix and Camera_build_eye_matrix fill (vx, vy,
  * vz) and pass to RotMatrixYXZ, here as its halfwords: [0] the pitch, [1] the yaw, the halfword that has its own symbol Camera_view_yaw. */
 extern s16 Camera_view_angles[], Camera_view_yaw[];
 void Map_scan_columns(s32 x0, s32 x1, s32 y0, s32 y1);

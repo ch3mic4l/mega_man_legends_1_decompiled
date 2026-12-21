@@ -697,8 +697,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 8/245, 588/588 B. At 12cc and 1318–1324 change the live range of the completed clear-loop counter at an individual tail store. The separate backing extent must also be proved before promotion.
 
 ```diff
---- a/src/main/game_80037534.c
-+++ b/src/main/game_80037534.c
+--- a/src/main/camera.c
++++ b/src/main/camera.c
 @@ -606,5 +606,9 @@
      Camera_distance_blend_frames = 1;
      D_80098698 = 0;
@@ -717,8 +717,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 8/245, 588/588 B. At 12cc and 1318–1324 change the live range of the completed clear-loop counter at an individual tail store. The separate backing extent must also be proved before promotion.
 
 ```diff
---- a/src/main/game_80037534.c
-+++ b/src/main/game_80037534.c
+--- a/src/main/camera.c
++++ b/src/main/camera.c
 @@ -607,5 +607,9 @@
      D_80098698 = 0;
      Camera_follow_distance = 0x200;
@@ -737,8 +737,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 8/245, 588/588 B. At 12cc and 1318–1324 change the live range of the completed clear-loop counter at an individual tail store. The separate backing extent must also be proved before promotion.
 
 ```diff
---- a/src/main/game_80037534.c
-+++ b/src/main/game_80037534.c
+--- a/src/main/camera.c
++++ b/src/main/camera.c
 @@ -605,5 +605,9 @@
      Camera_distance_blend_active = 1;
      Camera_distance_blend_frames = 1;
@@ -759,8 +759,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 17/1000, 432/452 B. At 390–3a4 cc1 merges the tail of the two side-dependent position copies. Test F2 at one Z store or the shared counter load, retaining the original order and source addresses.
 
 ```diff
---- a/src/main/game_8003545C.c
-+++ b/src/main/game_8003545C.c
+--- a/src/main/nearobj_slots.c
++++ b/src/main/nearobj_slots.c
 @@ -158,5 +158,9 @@
              slot_base = rec + hit_slot * 8;
          }
@@ -779,8 +779,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 17/1000, 432/452 B. At 390–3a4 cc1 merges the tail of the two side-dependent position copies. Test F2 at one Z store or the shared counter load, retaining the original order and source addresses.
 
 ```diff
---- a/src/main/game_8003545C.c
-+++ b/src/main/game_8003545C.c
+--- a/src/main/nearobj_slots.c
++++ b/src/main/nearobj_slots.c
 @@ -148,5 +148,9 @@
              *(u16 *)(fx + 0x14) = *(u16 *)(rec + 0x3C8);
              *(u16 *)(fx + 0x16) = *(u16 *)(rec + 0x3CA);
@@ -799,8 +799,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 30/798, 444/452 B. At 390–3a4 cc1 merges the tail of the two side-dependent position copies. Test F2 at one Z store or the shared counter load, retaining the original order and source addresses.
 
 ```diff
---- a/src/main/game_8003545C.c
-+++ b/src/main/game_8003545C.c
+--- a/src/main/nearobj_slots.c
++++ b/src/main/nearobj_slots.c
 @@ -155,5 +155,9 @@
              *(u16 *)(fx + 0x14) = *(u16 *)(rec + 0x3E0);
              *(u16 *)(fx + 0x16) = *(u16 *)(rec + 0x3E2);
@@ -1145,8 +1145,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 52/1531, 764/764 B. At 1db8–1dcc the count and odds saves exchange order. Separate odds extraction, count lifetime, or the selected row address across the first rand call.
 
 ```diff
---- a/src/main/game_80043F34.c
-+++ b/src/main/game_80043F34.c
+--- a/src/main/stage_fx.c
++++ b/src/main/stage_fx.c
 @@ -1148,4 +1148,5 @@
      u32 type;
      u32 odds_v = odds;
@@ -1173,8 +1173,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 85/3356, 804/764 B. At 1db8–1dcc the count and odds saves exchange order. Separate odds extraction, count lifetime, or the selected row address across the first rand call.
 
 ```diff
---- a/src/main/game_80043F34.c
-+++ b/src/main/game_80043F34.c
+--- a/src/main/stage_fx.c
++++ b/src/main/stage_fx.c
 @@ -1147,5 +1147,5 @@
      u32 t;
      u32 type;
@@ -1209,8 +1209,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 59/802, 772/764 B. At 1db8–1dcc the count and odds saves exchange order. Separate odds extraction, count lifetime, or the selected row address across the first rand call.
 
 ```diff
---- a/src/main/game_80043F34.c
-+++ b/src/main/game_80043F34.c
+--- a/src/main/stage_fx.c
++++ b/src/main/stage_fx.c
 @@ -1148,4 +1148,5 @@
      u32 type;
      u32 odds_v = odds;
@@ -1231,8 +1231,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 68/1730, 752/764 B. At 1db8–1dcc the count and odds saves exchange order. Separate odds extraction, count lifetime, or the selected row address across the first rand call.
 
 ```diff
---- a/src/main/game_80043F34.c
-+++ b/src/main/game_80043F34.c
+--- a/src/main/stage_fx.c
++++ b/src/main/stage_fx.c
 @@ -1157,5 +1157,5 @@
      step = StgFx_spray_angle_steps[count];
      angle = rand() & 0xFFF;
@@ -1368,8 +1368,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 35/2142, 208/192 B. At 6274–62a0 the target preserves the original held halfword in s1 and schedules the right-hand test before the left mask finishes. Separate the two predicate computations and their load order.
 
 ```diff
---- a/src/main/game_8003BE40.c
-+++ b/src/main/game_8003BE40.c
+--- a/src/main/actor_actions.c
++++ b/src/main/actor_actions.c
 @@ -3670,5 +3670,5 @@
      s32 result = 0;
 
@@ -1384,8 +1384,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 13/758, 196/192 B. The target saves held in s1 although it dies before the call. Use the admitted F2 identical-arm form at this exact call/store/return to test whether making held live there recovers the saved register.
 
 ```diff
---- a/src/main/game_8003BE40.c
-+++ b/src/main/game_8003BE40.c
+--- a/src/main/actor_actions.c
++++ b/src/main/actor_actions.c
 @@ -3673,5 +3673,9 @@
          result = Actor_turn_accel(rec, turn_step, turn_limit, right);
          if (force != 0) {
@@ -1404,8 +1404,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 13/758, 196/192 B. The target saves held in s1 although it dies before the call. Use the admitted F2 identical-arm form at this exact call/store/return to test whether making held live there recovers the saved register.
 
 ```diff
---- a/src/main/game_8003BE40.c
-+++ b/src/main/game_8003BE40.c
+--- a/src/main/actor_actions.c
++++ b/src/main/actor_actions.c
 @@ -3679,5 +3679,9 @@
              Actor_anim_request(rec, 0, 0, 0);
          }
@@ -1424,8 +1424,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 27/837, 188/192 B. The target saves held in s1 although it dies before the call. Use the admitted F2 identical-arm form at this exact call/store/return to test whether making held live there recovers the saved register.
 
 ```diff
---- a/src/main/game_8003BE40.c
-+++ b/src/main/game_8003BE40.c
+--- a/src/main/actor_actions.c
++++ b/src/main/actor_actions.c
 @@ -3677,5 +3677,9 @@
      } else {
          if (force != 0) {
@@ -1444,8 +1444,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 18/596, 196/192 B. The target saves held in s1 although it dies before the call. Use the admitted F2 identical-arm form at this exact call/store/return to test whether making held live there recovers the saved register.
 
 ```diff
---- a/src/main/game_8003BE40.c
-+++ b/src/main/game_8003BE40.c
+--- a/src/main/actor_actions.c
++++ b/src/main/actor_actions.c
 @@ -3681,5 +3681,9 @@
          *(u16 *)(rec + 0xB4) = 0;
      }
@@ -1464,8 +1464,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 23/817, 188/192 B. The target saves held in s1 although it dies before the call. Use the admitted F2 identical-arm form at this exact call/store/return to test whether making held live there recovers the saved register.
 
 ```diff
---- a/src/main/game_8003BE40.c
-+++ b/src/main/game_8003BE40.c
+--- a/src/main/actor_actions.c
++++ b/src/main/actor_actions.c
 @@ -3671,5 +3671,9 @@
 
      if (((held & right) == 0) != ((held & left) == 0)) {
@@ -1484,8 +1484,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 0/0, 192/192 B. At 6288 only the AND input order differs in right-boolean-first. Write the held value first in that temporary; compare the truth and halfword temporary controls.
 
 ```diff
---- a/src/main/game_8003BE40.c
-+++ b/src/main/game_8003BE40.c
+--- a/src/main/actor_actions.c
++++ b/src/main/actor_actions.c
 @@ -3665,13 +3665,18 @@
  /* PS1-layout */
  s32 Actor_aim_turn_step(u8 *rec, s32 turn_step, s32 turn_limit, s32 force) {
@@ -1515,8 +1515,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 17/1395, 228/192 B. At 6288 only the AND input order differs in right-boolean-first. Write the held value first in that temporary; compare the truth and halfword temporary controls.
 
 ```diff
---- a/src/main/game_8003BE40.c
-+++ b/src/main/game_8003BE40.c
+--- a/src/main/actor_actions.c
++++ b/src/main/actor_actions.c
 @@ -3665,13 +3665,18 @@
  /* PS1-layout */
  s32 Actor_aim_turn_step(u8 *rec, s32 turn_step, s32 turn_limit, s32 force) {
@@ -1546,8 +1546,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 13/763, 196/192 B. The 192-byte F2 control has an exact tail but forms the left group first. Carry one real left/right half across the opposite pair, or read both mask pairs through their existing PL_WORK fields; the held access stays a halfword.
 
 ```diff
---- a/src/main/game_8003BE40.c
-+++ b/src/main/game_8003BE40.c
+--- a/src/main/actor_actions.c
++++ b/src/main/actor_actions.c
 @@ -3665,7 +3665,8 @@
  /* PS1-layout */
  s32 Actor_aim_turn_step(u8 *rec, s32 turn_step, s32 turn_limit, s32 force) {
@@ -1577,8 +1577,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 17/1395, 228/192 B. Keep held live across the animation call using the measured F2 form, but separate the signed-button loads and first zero test so the low-left load can issue after the right mask (627c–6298).
 
 ```diff
---- a/src/main/game_8003BE40.c
-+++ b/src/main/game_8003BE40.c
+--- a/src/main/actor_actions.c
++++ b/src/main/actor_actions.c
 @@ -3665,13 +3665,19 @@
  /* PS1-layout */
  s32 Actor_aim_turn_step(u8 *rec, s32 turn_step, s32 turn_limit, s32 force) {
@@ -1610,8 +1610,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 17/1395, 228/192 B. Keep held live across the animation call using the measured F2 form, but separate the signed-button loads and first zero test so the low-left load can issue after the right mask (627c–6298).
 
 ```diff
---- a/src/main/game_8003BE40.c
-+++ b/src/main/game_8003BE40.c
+--- a/src/main/actor_actions.c
++++ b/src/main/actor_actions.c
 @@ -3665,13 +3665,18 @@
  /* PS1-layout */
  s32 Actor_aim_turn_step(u8 *rec, s32 turn_step, s32 turn_limit, s32 force) {
@@ -1641,8 +1641,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 17/1590, 228/192 B. The left-first F2 control gets the entire 192-byte frame and tail right. Change which exclusive-button predicate is evaluated first or held as the branch input to move the right-mask group ahead of the left one.
 
 ```diff
---- a/src/main/game_8003BE40.c
-+++ b/src/main/game_8003BE40.c
+--- a/src/main/actor_actions.c
++++ b/src/main/actor_actions.c
 @@ -3666,12 +3666,16 @@
  s32 Actor_aim_turn_step(u8 *rec, s32 turn_step, s32 turn_limit, s32 force) {
      u16 held = *(u16 *)(rec + 0x11C);
@@ -1670,8 +1670,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 13/763, 196/192 B. Keep held live across the animation call using the measured F2 form, but separate the signed-button loads and first zero test so the low-left load can issue after the right mask (627c–6298).
 
 ```diff
---- a/src/main/game_8003BE40.c
-+++ b/src/main/game_8003BE40.c
+--- a/src/main/actor_actions.c
++++ b/src/main/actor_actions.c
 @@ -3665,7 +3665,7 @@
  /* PS1-layout */
  s32 Actor_aim_turn_step(u8 *rec, s32 turn_step, s32 turn_limit, s32 force) {
@@ -1700,8 +1700,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 11/120, 192/192 B. Change only the order of the two nonvolatile halfword loads feeding one mask; target fetches the second left half before the first while preserving the F2 register frame.
 
 ```diff
---- a/src/main/game_8003BE40.c
-+++ b/src/main/game_8003BE40.c
+--- a/src/main/actor_actions.c
++++ b/src/main/actor_actions.c
 @@ -3666,6 +3666,6 @@
  s32 Actor_aim_turn_step(u8 *rec, s32 turn_step, s32 turn_limit, s32 force) {
      u16 held = *(u16 *)(rec + 0x11C);
@@ -1728,8 +1728,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 11/120, 192/192 B. Change only the order of the two nonvolatile halfword loads feeding one mask; target fetches the second left half before the first while preserving the F2 register frame.
 
 ```diff
---- a/src/main/game_8003BE40.c
-+++ b/src/main/game_8003BE40.c
+--- a/src/main/actor_actions.c
++++ b/src/main/actor_actions.c
 @@ -3666,6 +3666,6 @@
  s32 Actor_aim_turn_step(u8 *rec, s32 turn_step, s32 turn_limit, s32 force) {
      u16 held = *(u16 *)(rec + 0x11C);
@@ -1756,8 +1756,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 11/120, 192/192 B. Keep held live across the animation call using the measured F2 form, but separate the signed-button loads and first zero test so the low-left load can issue after the right mask (627c–6298).
 
 ```diff
---- a/src/main/game_8003BE40.c
-+++ b/src/main/game_8003BE40.c
+--- a/src/main/actor_actions.c
++++ b/src/main/actor_actions.c
 @@ -3666,6 +3666,6 @@
  s32 Actor_aim_turn_step(u8 *rec, s32 turn_step, s32 turn_limit, s32 force) {
      u16 held = *(u16 *)(rec + 0x11C);
@@ -1784,8 +1784,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 11/500, 192/192 B. The left-first F2 control gets the entire 192-byte frame and tail right. Change which exclusive-button predicate is evaluated first or held as the branch input to move the right-mask group ahead of the left one.
 
 ```diff
---- a/src/main/game_8003BE40.c
-+++ b/src/main/game_8003BE40.c
+--- a/src/main/actor_actions.c
++++ b/src/main/actor_actions.c
 @@ -3666,12 +3666,16 @@
  s32 Actor_aim_turn_step(u8 *rec, s32 turn_step, s32 turn_limit, s32 force) {
      u16 held = *(u16 *)(rec + 0x11C);
@@ -1813,8 +1813,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 30/1177, 184/192 B. At 6274–62a0 the target preserves the original held halfword in s1 and schedules the right-hand test before the left mask finishes. Separate the two predicate computations and their load order.
 
 ```diff
---- a/src/main/game_8003BE40.c
-+++ b/src/main/game_8003BE40.c
+--- a/src/main/actor_actions.c
++++ b/src/main/actor_actions.c
 @@ -3670,5 +3670,5 @@
      s32 result = 0;
 
@@ -1829,8 +1829,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 11/465, 192/192 B. The left-first F2 control gets the entire 192-byte frame and tail right. Change which exclusive-button predicate is evaluated first or held as the branch input to move the right-mask group ahead of the left one.
 
 ```diff
---- a/src/main/game_8003BE40.c
-+++ b/src/main/game_8003BE40.c
+--- a/src/main/actor_actions.c
++++ b/src/main/actor_actions.c
 @@ -3666,12 +3666,16 @@
  s32 Actor_aim_turn_step(u8 *rec, s32 turn_step, s32 turn_limit, s32 force) {
      u16 held = *(u16 *)(rec + 0x11C);
@@ -1858,8 +1858,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 9/65, 192/192 B. The left-first F2 control gets the entire 192-byte frame and tail right. Change which exclusive-button predicate is evaluated first or held as the branch input to move the right-mask group ahead of the left one.
 
 ```diff
---- a/src/main/game_8003BE40.c
-+++ b/src/main/game_8003BE40.c
+--- a/src/main/actor_actions.c
++++ b/src/main/actor_actions.c
 @@ -3666,12 +3666,16 @@
  s32 Actor_aim_turn_step(u8 *rec, s32 turn_step, s32 turn_limit, s32 force) {
      u16 held = *(u16 *)(rec + 0x11C);
@@ -1887,8 +1887,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 13/758, 196/192 B. The 192-byte F2 control has an exact tail but forms the left group first. Carry one real left/right half across the opposite pair, or read both mask pairs through their existing PL_WORK fields; the held access stays a halfword.
 
 ```diff
---- a/src/main/game_8003BE40.c
-+++ b/src/main/game_8003BE40.c
+--- a/src/main/actor_actions.c
++++ b/src/main/actor_actions.c
 @@ -3665,7 +3665,8 @@
  /* PS1-layout */
  s32 Actor_aim_turn_step(u8 *rec, s32 turn_step, s32 turn_limit, s32 force) {
@@ -1918,8 +1918,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 34/1981, 216/192 B. At 6274–62a0 the target preserves the original held halfword in s1 and schedules the right-hand test before the left mask finishes. Separate the two predicate computations and their load order.
 
 ```diff
---- a/src/main/game_8003BE40.c
-+++ b/src/main/game_8003BE40.c
+--- a/src/main/actor_actions.c
++++ b/src/main/actor_actions.c
 @@ -3667,8 +3667,9 @@
      u16 held = *(u16 *)(rec + 0x11C);
      u32 right = *(u16 *)(rec + 0x12A) | *(u16 *)(rec + 0x12E);
@@ -1938,8 +1938,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 13/763, 196/192 B. Keep held live across the animation call using the measured F2 form, but separate the signed-button loads and first zero test so the low-left load can issue after the right mask (627c–6298).
 
 ```diff
---- a/src/main/game_8003BE40.c
-+++ b/src/main/game_8003BE40.c
+--- a/src/main/actor_actions.c
++++ b/src/main/actor_actions.c
 @@ -3665,7 +3665,8 @@
  /* PS1-layout */
  s32 Actor_aim_turn_step(u8 *rec, s32 turn_step, s32 turn_limit, s32 force) {
@@ -1969,8 +1969,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 17/1590, 228/192 B. The left-first F2 control gets the entire 192-byte frame and tail right. Change which exclusive-button predicate is evaluated first or held as the branch input to move the right-mask group ahead of the left one.
 
 ```diff
---- a/src/main/game_8003BE40.c
-+++ b/src/main/game_8003BE40.c
+--- a/src/main/actor_actions.c
++++ b/src/main/actor_actions.c
 @@ -3670,8 +3670,12 @@
      s32 result = 0;
 
@@ -1993,8 +1993,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 1/10, 192/192 B. The 192-byte F2 control has an exact tail but forms the left group first. Carry one real left/right half across the opposite pair, or read both mask pairs through their existing PL_WORK fields; the held access stays a halfword.
 
 ```diff
---- a/src/main/game_8003BE40.c
-+++ b/src/main/game_8003BE40.c
+--- a/src/main/actor_actions.c
++++ b/src/main/actor_actions.c
 @@ -3665,13 +3665,18 @@
  /* PS1-layout */
  s32 Actor_aim_turn_step(u8 *rec, s32 turn_step, s32 turn_limit, s32 force) {
@@ -2024,8 +2024,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 15/1213, 196/192 B. The left-first F2 control gets the entire 192-byte frame and tail right. Change which exclusive-button predicate is evaluated first or held as the branch input to move the right-mask group ahead of the left one.
 
 ```diff
---- a/src/main/game_8003BE40.c
-+++ b/src/main/game_8003BE40.c
+--- a/src/main/actor_actions.c
++++ b/src/main/actor_actions.c
 @@ -3670,8 +3670,12 @@
      s32 result = 0;
 
@@ -2048,8 +2048,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 15/1218, 196/192 B. The left-first F2 control gets the entire 192-byte frame and tail right. Change which exclusive-button predicate is evaluated first or held as the branch input to move the right-mask group ahead of the left one.
 
 ```diff
---- a/src/main/game_8003BE40.c
-+++ b/src/main/game_8003BE40.c
+--- a/src/main/actor_actions.c
++++ b/src/main/actor_actions.c
 @@ -3670,8 +3670,12 @@
      s32 result = 0;
 
@@ -2072,8 +2072,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 15/758, 196/192 B. The left-first F2 control gets the entire 192-byte frame and tail right. Change which exclusive-button predicate is evaluated first or held as the branch input to move the right-mask group ahead of the left one.
 
 ```diff
---- a/src/main/game_8003BE40.c
-+++ b/src/main/game_8003BE40.c
+--- a/src/main/actor_actions.c
++++ b/src/main/actor_actions.c
 @@ -3670,8 +3670,12 @@
      s32 result = 0;
 
@@ -2096,8 +2096,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 17/1395, 228/192 B. Keep held live across the animation call using the measured F2 form, but separate the signed-button loads and first zero test so the low-left load can issue after the right mask (627c–6298).
 
 ```diff
---- a/src/main/game_8003BE40.c
-+++ b/src/main/game_8003BE40.c
+--- a/src/main/actor_actions.c
++++ b/src/main/actor_actions.c
 @@ -3665,13 +3665,21 @@
  /* PS1-layout */
  s32 Actor_aim_turn_step(u8 *rec, s32 turn_step, s32 turn_limit, s32 force) {
@@ -2131,8 +2131,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 35/1611, 216/192 B. At 6274–62a0 the target preserves the original held halfword in s1 and schedules the right-hand test before the left mask finishes. Separate the two predicate computations and their load order.
 
 ```diff
---- a/src/main/game_8003BE40.c
-+++ b/src/main/game_8003BE40.c
+--- a/src/main/actor_actions.c
++++ b/src/main/actor_actions.c
 @@ -3667,8 +3667,9 @@
      u16 held = *(u16 *)(rec + 0x11C);
      u32 right = *(u16 *)(rec + 0x12A) | *(u16 *)(rec + 0x12E);
@@ -2151,8 +2151,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 11/120, 192/192 B. The 192-byte F2 control has an exact tail but forms the left group first. Carry one real left/right half across the opposite pair, or read both mask pairs through their existing PL_WORK fields; the held access stays a halfword.
 
 ```diff
---- a/src/main/game_8003BE40.c
-+++ b/src/main/game_8003BE40.c
+--- a/src/main/actor_actions.c
++++ b/src/main/actor_actions.c
 @@ -3665,7 +3665,8 @@
  /* PS1-layout */
  s32 Actor_aim_turn_step(u8 *rec, s32 turn_step, s32 turn_limit, s32 force) {
@@ -2182,8 +2182,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 11/120, 192/192 B. The 192-byte F2 control has an exact tail but forms the left group first. Carry one real left/right half across the opposite pair, or read both mask pairs through their existing PL_WORK fields; the held access stays a halfword.
 
 ```diff
---- a/src/main/game_8003BE40.c
-+++ b/src/main/game_8003BE40.c
+--- a/src/main/actor_actions.c
++++ b/src/main/actor_actions.c
 @@ -3665,7 +3665,8 @@
  /* PS1-layout */
  s32 Actor_aim_turn_step(u8 *rec, s32 turn_step, s32 turn_limit, s32 force) {
@@ -2213,8 +2213,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 0/0, 192/192 B. Reapply the exact held-first AND expression with both mask pairs read via their typed PL_WORK members.
 
 ```diff
---- a/src/main/game_8003BE40.c
-+++ b/src/main/game_8003BE40.c
+--- a/src/main/actor_actions.c
++++ b/src/main/actor_actions.c
 @@ -3665,13 +3665,19 @@
  /* PS1-layout */
  s32 Actor_aim_turn_step(u8 *rec, s32 turn_step, s32 turn_limit, s32 force) {
@@ -2246,8 +2246,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 11/545, 196/192 B. At 6288 only the AND input order differs in right-boolean-first. Write the held value first in that temporary; compare the truth and halfword temporary controls.
 
 ```diff
---- a/src/main/game_8003BE40.c
-+++ b/src/main/game_8003BE40.c
+--- a/src/main/actor_actions.c
++++ b/src/main/actor_actions.c
 @@ -3665,13 +3665,18 @@
  /* PS1-layout */
  s32 Actor_aim_turn_step(u8 *rec, s32 turn_step, s32 turn_limit, s32 force) {
@@ -2277,8 +2277,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 13/758, 196/192 B. The 192-byte F2 control has an exact tail but forms the left group first. Carry one real left/right half across the opposite pair, or read both mask pairs through their existing PL_WORK fields; the held access stays a halfword.
 
 ```diff
---- a/src/main/game_8003BE40.c
-+++ b/src/main/game_8003BE40.c
+--- a/src/main/actor_actions.c
++++ b/src/main/actor_actions.c
 @@ -3665,7 +3665,8 @@
  /* PS1-layout */
  s32 Actor_aim_turn_step(u8 *rec, s32 turn_step, s32 turn_limit, s32 force) {
@@ -2308,8 +2308,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 37/2141, 224/192 B. At 6274–62a0 the target preserves the original held halfword in s1 and schedules the right-hand test before the left mask finishes. Separate the two predicate computations and their load order.
 
 ```diff
---- a/src/main/game_8003BE40.c
-+++ b/src/main/game_8003BE40.c
+--- a/src/main/actor_actions.c
++++ b/src/main/actor_actions.c
 @@ -3667,8 +3667,9 @@
      u16 held = *(u16 *)(rec + 0x11C);
      u32 right = *(u16 *)(rec + 0x12A) | *(u16 *)(rec + 0x12E);
@@ -4083,8 +4083,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 125/5132, 956/1068 B. Use the registered request-byte pair and the declared IdxRecord.d at +6 in the 16-slot walk. Compare the saved table counter versus row cursor without a casted halfword store.
 
 ```diff
---- a/src/main/game_80037534.c
-+++ b/src/main/game_80037534.c
+--- a/src/main/camera.c
++++ b/src/main/camera.c
 @@ -1875,6 +1875,7 @@
      u32 bits;
      s32 *base;
@@ -4149,8 +4149,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 88/2782, 1080/1068 B. Use the registered request-byte pair and the declared IdxRecord.d at +6 in the 16-slot walk. Compare the saved table counter versus row cursor without a casted halfword store.
 
 ```diff
---- a/src/main/game_80037534.c
-+++ b/src/main/game_80037534.c
+--- a/src/main/camera.c
++++ b/src/main/camera.c
 @@ -1876,5 +1876,5 @@
      s32 *base;
 
@@ -4192,8 +4192,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 109/4012, 1048/1068 B. Use the registered request-byte pair and the declared IdxRecord.d at +6 in the 16-slot walk. Compare the saved table counter versus row cursor without a casted halfword store.
 
 ```diff
---- a/src/main/game_80037534.c
-+++ b/src/main/game_80037534.c
+--- a/src/main/camera.c
++++ b/src/main/camera.c
 @@ -1876,5 +1876,5 @@
      s32 *base;
 
@@ -4254,8 +4254,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 93/1662, 1060/1068 B. Use the registered request-byte pair and the declared IdxRecord.d at +6 in the 16-slot walk. Compare the saved table counter versus row cursor without a casted halfword store.
 
 ```diff
---- a/src/main/game_80037534.c
-+++ b/src/main/game_80037534.c
+--- a/src/main/camera.c
++++ b/src/main/camera.c
 @@ -1876,5 +1876,5 @@
      s32 *base;
 
@@ -4294,8 +4294,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 82/2402, 1084/1068 B. Use the registered request-byte pair and the declared IdxRecord.d at +6 in the 16-slot walk. Compare the saved table counter versus row cursor without a casted halfword store.
 
 ```diff
---- a/src/main/game_80037534.c
-+++ b/src/main/game_80037534.c
+--- a/src/main/camera.c
++++ b/src/main/camera.c
 @@ -1876,5 +1876,5 @@
      s32 *base;
 
@@ -4413,8 +4413,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 97/6450, 536/552 B. At 77c–7a0 and the +80/+84 distance stores the expected code keeps the player coordinates in registers while traversing each pool. Split that coordinate snapshot or shorten live distance/result-address lifetimes, preserving the threshold.
 
 ```diff
---- a/src/main/game_800358F0.c
-+++ b/src/main/game_800358F0.c
+--- a/src/main/fog_chase.c
++++ b/src/main/fog_chase.c
 @@ -234,6 +234,6 @@
                      s32 dz = (r->pos.z - at.z) >> 1;
                      u32 d = (u32)(dx * dx) + (u32)(dz * dz);
@@ -4449,8 +4449,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 102/5015, 464/552 B. At 77c–7a0 and the +80/+84 distance stores the expected code keeps the player coordinates in registers while traversing each pool. Split that coordinate snapshot or shorten live distance/result-address lifetimes, preserving the threshold.
 
 ```diff
---- a/src/main/game_800358F0.c
-+++ b/src/main/game_800358F0.c
+--- a/src/main/fog_chase.c
++++ b/src/main/fog_chase.c
 @@ -225,5 +225,6 @@
      s32 p, i;
      for (p = 0; p < 2; ++p) {
@@ -4493,8 +4493,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 102/5015, 464/552 B. At 77c–7a0 and the +80/+84 distance stores the expected code keeps the player coordinates in registers while traversing each pool. Split that coordinate snapshot or shorten live distance/result-address lifetimes, preserving the threshold.
 
 ```diff
---- a/src/main/game_800358F0.c
-+++ b/src/main/game_800358F0.c
+--- a/src/main/fog_chase.c
++++ b/src/main/fog_chase.c
 @@ -225,5 +225,7 @@
      s32 p, i;
      for (p = 0; p < 2; ++p) {
@@ -4538,8 +4538,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 96/5735, 492/552 B. At 77c–7a0 and the +80/+84 distance stores the expected code keeps the player coordinates in registers while traversing each pool. Split that coordinate snapshot or shorten live distance/result-address lifetimes, preserving the threshold.
 
 ```diff
---- a/src/main/game_800358F0.c
-+++ b/src/main/game_800358F0.c
+--- a/src/main/fog_chase.c
++++ b/src/main/fog_chase.c
 @@ -234,6 +234,7 @@
                      s32 dz = (r->pos.z - at.z) >> 1;
                      u32 d = (u32)(dx * dx) + (u32)(dz * dz);
@@ -5743,8 +5743,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 115/1360, 1308/1296 B. The first rate update after the switch changes the cursor register and subsequent stores. Fuse the update, retain its narrowed result locally, or move the shared terminal block out of the dispatch.
 
 ```diff
---- a/src/main/game_80043F34.c
-+++ b/src/main/game_80043F34.c
+--- a/src/main/stage_fx.c
++++ b/src/main/stage_fx.c
 @@ -267,6 +267,5 @@
      case 0:
      default:
@@ -5800,8 +5800,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 115/1360, 1308/1296 B. The first rate update after the switch changes the cursor register and subsequent stores. Fuse the update, retain its narrowed result locally, or move the shared terminal block out of the dispatch.
 
 ```diff
---- a/src/main/game_80043F34.c
-+++ b/src/main/game_80043F34.c
+--- a/src/main/stage_fx.c
++++ b/src/main/stage_fx.c
 @@ -263,10 +263,12 @@
      s16 *fade_rates = (s16 *)((u8 *)fx + 0x44); /* PS1-layout: f44, then f46 */
      s32 level, intensity_nibble;
@@ -5874,8 +5874,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 127/2095, 1312/1296 B. The first rate update after the switch changes the cursor register and subsequent stores. Fuse the update, retain its narrowed result locally, or move the shared terminal block out of the dispatch.
 
 ```diff
---- a/src/main/game_80043F34.c
-+++ b/src/main/game_80043F34.c
+--- a/src/main/stage_fx.c
++++ b/src/main/stage_fx.c
 @@ -312,8 +312,5 @@
          fx->f38.w += fade_rates[0];
          if (fade_rates[0] <= 0) {

@@ -50,8 +50,8 @@ With only the `config/compilers.yaml` line (no C change), `make check` stays gre
 5,065 sites, all acknowledged. So the whole unit at `-G0` would be a clean D1 amendment that turns four FUNCTIONALs MATCHING with
 the C as it is and brings three more to 1 line. It is a decision gate (`-G` changes are the user's), so nothing was changed. The same
 measure on the other `-G32` main units whose expected object has no `$gp` relocation: `model_tables.c` (`func_8002FBF4` 19 -> 9 lines, but it is lane 6's
-(m7-lane6big2 matched it at `-G32` on its branch); `func_8002EE90` 141 -> 129, `func_8002F420` 83 -> 71; nothing else moves by more than one line), `game_8003BE40.c` (nothing
-changes by more than one line), `motion_script.c` (its one block, `func_80014BCC`, no change); `game_80047318.c`, `game_800426F8.c`, `game_8003B8B0.c`,
+(m7-lane6big2 matched it at `-G32` on its branch); `func_8002EE90` 141 -> 129, `func_8002F420` 83 -> 71; nothing else moves by more than one line), `actor_actions.c` (nothing
+changes by more than one line), `motion_script.c` (its one block, `func_80014BCC`, no change); `game_80047318.c`, `weapon_attacks.c`, `stage_record_level.c`,
 `game_envelope.c` have no `NON_MATCHING` block.
 
 ### `Moji_cmd_EC_swap_answers` (`game_800485E4.c`, 548 B): 3 differing lines (score 20), in place

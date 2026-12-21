@@ -8,7 +8,7 @@ No fixtures, declarations, symbols, compiler settings or claims changed.
 ## Measurement conventions
 
 Every pool entry was measured with `tools/diff.py FUNC --nonmatching` using its
-configured pipeline: `main/game_80037534` at -G32, all overlays at -G0.
+configured pipeline: `main/camera` at -G32, all overlays at -G0.
 `make expected` supplied the initially absent expected objects. Initial sandbox
 MASPSX `FileNotFoundError: '-G0'/'-G32'` failures supplied no scores; compiler
 measurements succeeded through the authorized outside-sandbox execution path.

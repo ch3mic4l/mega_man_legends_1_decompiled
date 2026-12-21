@@ -9,11 +9,11 @@ MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING:
 - `Map_draw_visible_models` (`world_draw.c`): the `switch` with the default (and `case 0:`) first, as the asm lays it out. cc1 then cross-jumps
   the default's second call into mode 1's, and mode 2's last call into mode 3's. Without `case 0:` the dispatch tree pivots on 2
   (19 lines); with the cases in value order the tails are not shared (35 lines).
-- `func_8003D6DC` (`game_8003BE40.c`): one `Actor_anim_request` call per animation arm, so cc1 cross-jumps the shared tail (one `pick` local and
+- `func_8003D6DC` (`actor_actions.c`): one `Actor_anim_request` call per animation arm, so cc1 cross-jumps the shared tail (one `pick` local and
   one call: 25 lines, 216 against 248 B).
 - `Island_map_reset` (was `func_8006259C`) and `Island_map_step` (was `func_800625DC`, both `game_8006259C.c`): named in their `[sym]`
   commits, with the names proposed since m7-userpath49.
-- `Player_records_update` and `Player_step_input` (`game_8003BE40.c`): the two player records written out, each field reached as
+- `Player_records_update` and `Player_step_input` (`actor_actions.c`): the two player records written out, each field reached as
   `((PL_WORK *)D_800B51B0)[i]`, which cc1 addresses absolutely, as the asm does. Through one record pointer, unrolled: 4 lines.
 - `func_80048A40` (`game_800485E4.c`): the player's +8..+0xB cleared as one word (a PS1-layout view), and `D_800A395C` declared as an `[]`
   extern so its store is lui-addressed (the scalar is `$gp`-relative at -G32). Four PL_WORK byte stores: 112 against 92 B.

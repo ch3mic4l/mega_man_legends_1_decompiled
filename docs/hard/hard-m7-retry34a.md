@@ -24,14 +24,14 @@ st14 bodies above are FUNCTIONAL again). B1: 2 MATCHING (248 B: `Stage_choice_in
 
 | function | file | in place | tried | left |
 |---|---|---|---|---|
-| `func_80039E50` | `main/game_80037534.c` | 8 lines (140) | `CAMW(0x3C) = Camera_follow_distance = 0x200;` (8 / 140) and `Camera_follow_distance = CAMW(0x3C) = 0x200;` (8 / 335) | the `D_800A3964` load is scheduled above the two 0x200 stores (card-t9zy, solsw96 tried the rest) |
+| `func_80039E50` | `main/camera.c` | 8 lines (140) | `CAMW(0x3C) = Camera_follow_distance = 0x200;` (8 / 140) and `Camera_follow_distance = CAMW(0x3C) = 0x200;` (8 / 335) | the `D_800A3964` load is scheduled above the two 0x200 stores (card-t9zy, solsw96 tried the rest) |
 | `func_80012A5C` | `main/game.c` | 2 lines (10) | none: the two lines are the `.rodata` literal order (`D_80010040` against `D_80010000`) | becomes C only with `func_8001246C`'s `INCLUDE_RODATA` blob (retry32a row 113) |
 | `func_8003EEC0`, `func_80110630`, `func_80117B0C`, `func_80046008` | | 1 line each (225 / 200 / 5 / 260) | measured only (6, 2, 3 and 4 rows since 2026-11-10 already, permuter runs included) | delay-slot or copy-propagation choices with no plain form found yet |
 | `func_800137D4` | `main/game.c` | 8 lines (250) | measured only | blocker class refused-form:frame-sibling (regperm1) |
 
 ## B1 results
 
-`Stage_effect_pickup_test` (was `func_80046A0C`, `main/game_80043F34.c`, 296 B) is FUNCTIONAL again after m7-retry34afix review P2.
+`Stage_effect_pickup_test` (was `func_80046A0C`, `main/stage_fx.c`, 296 B) is FUNCTIONAL again after m7-retry34afix review P2.
 The earlier retry went from 10 lines (610) to 4 (320) with indexed halfword loads and `reach * 2`, then reached score 0 with one row
 pointer per arm (permuter job `ljcvq2bi`, 191 s). The retained C reads halfwords through casts over the declared byte arrays
 `Pickup_reach`, `Pickup_amounts` and `Pickup_life_amounts`. The cast-read ruling requires the PS1 assembly and the restored
