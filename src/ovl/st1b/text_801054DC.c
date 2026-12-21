@@ -16,8 +16,8 @@
 #include "actorhelpers.h"
 #include "ovl/st1b_decls.h"
 
-void Stg_npc_pick_mode_by_distance(StgRec *arg0);
-void Stg_npc_turn_back_after_hits(StgRec *arg0, s32 arg1);
+void Stg_npc_pick_mode_by_distance(StgRec *obj);
+void Stg_npc_turn_back_after_hits(StgRec *obj, s32 advance);
 
 /* State handler of an actor that walks on the ground (state in f08): 0 sets the animation 1 and the two sub-animations; 1 turns by the rates at sub+0x18..0x1C, snaps
  * to the ground height (Record_height_probe) and counts f09 down, then state 2; 2 waits (f09 counts up; at 10 it draws a random delay and returns to 1);
