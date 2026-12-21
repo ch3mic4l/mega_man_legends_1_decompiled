@@ -1258,13 +1258,13 @@ Parent: early-live-return. Stg_launch_from_third_point 13/610, 256/260 B.
  }
 ~~~
 
-## st10/text_8010558C / Stg_launch_from_third_point / destination-position
+## st10/npcs_and_shooters / Stg_launch_from_third_point / destination-position
 
 Parent: BASE. Stg_launch_from_third_point 7/50, 260/260 B.
 
 ~~~diff
---- src/ovl/st10/text_8010558C.c
-+++ src/ovl/st10/text_8010558C.c
+--- src/ovl/st10/npcs_and_shooters.c
++++ src/ovl/st10/npcs_and_shooters.c
 @@ -1606,7 +1606,7 @@
          PS1_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
          Stg_copy_position(&rec->pos, &rec->f180[2]);
@@ -1278,13 +1278,13 @@ Parent: BASE. Stg_launch_from_third_point 7/50, 260/260 B.
      } else {
 ~~~
 
-## st10/text_8010558C / Stg_launch_from_third_point / early-live-return
+## st10/npcs_and_shooters / Stg_launch_from_third_point / early-live-return
 
 Parent: destination-position. Stg_launch_from_third_point 13/595, 256/260 B.
 
 ~~~diff
---- src/ovl/st10/text_8010558C.c
-+++ src/ovl/st10/text_8010558C.c
+--- src/ovl/st10/npcs_and_shooters.c
++++ src/ovl/st10/npcs_and_shooters.c
 @@ -1598,19 +1598,19 @@
          Stg_effect_bind_pos(rec, &rec->f180);
      }
@@ -1320,13 +1320,13 @@ Parent: destination-position. Stg_launch_from_third_point 13/595, 256/260 B.
  }
 ~~~
 
-## st10/text_8010558C / Stg_launch_from_third_point / destination-early-return
+## st10/npcs_and_shooters / Stg_launch_from_third_point / destination-early-return
 
 Parent: early-live-return. Stg_launch_from_third_point 13/610, 256/260 B.
 
 ~~~diff
---- src/ovl/st10/text_8010558C.c
-+++ src/ovl/st10/text_8010558C.c
+--- src/ovl/st10/npcs_and_shooters.c
++++ src/ovl/st10/npcs_and_shooters.c
 @@ -1609,7 +1609,7 @@
      PS1_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
      Stg_copy_position(&rec->pos, &rec->f180[2]);
@@ -1643,13 +1643,13 @@ Parent: arm-local-angles. Stg_track_player_pitch 28/635, 456/456 B.
                  if (second >= 0x800 && second < 0xfff) {
 ~~~
 
-## st10/text_8010558C / Stg_track_player_pitch / mask-current-before-target
+## st10/npcs_and_shooters / Stg_track_player_pitch / mask-current-before-target
 
 Parent: BASE. Stg_track_player_pitch 27/195, 456/456 B.
 
 ~~~diff
---- src/ovl/st10/text_8010558C.c
-+++ src/ovl/st10/text_8010558C.c
+--- src/ovl/st10/npcs_and_shooters.c
++++ src/ovl/st10/npcs_and_shooters.c
 @@ -1636,6 +1636,6 @@
      if (*(s32 *)((u8 *)r + 0x348) == r->f80) { /* PS1-layout */
          if ((s16)r->f368 != (s16)r->f328) {
@@ -1660,13 +1660,13 @@ Parent: BASE. Stg_track_player_pitch 27/195, 456/456 B.
                  if (second >= 0x800 && second < 0xfff) {
 ~~~
 
-## st10/text_8010558C / Stg_track_player_pitch / arm-local-angles
+## st10/npcs_and_shooters / Stg_track_player_pitch / arm-local-angles
 
 Parent: BASE. Stg_track_player_pitch 28/595, 456/456 B.
 
 ~~~diff
---- src/ovl/st10/text_8010558C.c
-+++ src/ovl/st10/text_8010558C.c
+--- src/ovl/st10/npcs_and_shooters.c
++++ src/ovl/st10/npcs_and_shooters.c
 @@ -1631,8 +1631,9 @@
      /* first and second are the first and second angle arguments of the step calls: target then current in the
       * first arm, current then the new target in the second (each arm sets both before use) */
@@ -1686,13 +1686,13 @@ Parent: BASE. Stg_track_player_pitch 28/595, 456/456 B.
          pl->fC4 = pl->pos;
 ~~~
 
-## st10/text_8010558C / Stg_track_player_pitch / arm-local-current-first
+## st10/npcs_and_shooters / Stg_track_player_pitch / arm-local-current-first
 
 Parent: arm-local-angles. Stg_track_player_pitch 28/635, 456/456 B.
 
 ~~~diff
---- src/ovl/st10/text_8010558C.c
-+++ src/ovl/st10/text_8010558C.c
+--- src/ovl/st10/npcs_and_shooters.c
++++ src/ovl/st10/npcs_and_shooters.c
 @@ -1637,6 +1637,6 @@
          u16 first, second;
          if ((s16)r->f368 != (s16)r->f328) {
@@ -5588,13 +5588,13 @@ Parent: components-before-copy. Stg_launch_from_third_point 7/425, 260/260 B.
          rec->f20 = (u32)(s32)y << 16;
 ~~~
 
-## st10/text_8010558C / Stg_launch_from_third_point / point-value-before-copy
+## st10/npcs_and_shooters / Stg_launch_from_third_point / point-value-before-copy
 
 Parent: BASE. Stg_launch_from_third_point 30/1652, 292/260 B.
 
 ~~~diff
---- src/ovl/st10/text_8010558C.c
-+++ src/ovl/st10/text_8010558C.c
+--- src/ovl/st10/npcs_and_shooters.c
++++ src/ovl/st10/npcs_and_shooters.c
 @@ -1599,4 +1599,5 @@
      }
      if (rec->f03 == 0) {
@@ -5616,13 +5616,13 @@ Parent: BASE. Stg_launch_from_third_point 30/1652, 292/260 B.
      } else {
 ~~~
 
-## st10/text_8010558C / Stg_launch_from_third_point / components-before-copy
+## st10/npcs_and_shooters / Stg_launch_from_third_point / components-before-copy
 
 Parent: BASE. Stg_launch_from_third_point 25/900, 260/260 B.
 
 ~~~diff
---- src/ovl/st10/text_8010558C.c
-+++ src/ovl/st10/text_8010558C.c
+--- src/ovl/st10/npcs_and_shooters.c
++++ src/ovl/st10/npcs_and_shooters.c
 @@ -1599,4 +1599,8 @@
      }
      if (rec->f03 == 0) {
@@ -5645,13 +5645,13 @@ Parent: BASE. Stg_launch_from_third_point 25/900, 260/260 B.
      } else {
 ~~~
 
-## st10/text_8010558C / Stg_launch_from_third_point / components-after-copy
+## st10/npcs_and_shooters / Stg_launch_from_third_point / components-after-copy
 
 Parent: components-before-copy. Stg_launch_from_third_point 7/425, 260/260 B.
 
 ~~~diff
---- src/ovl/st10/text_8010558C.c
-+++ src/ovl/st10/text_8010558C.c
+--- src/ovl/st10/npcs_and_shooters.c
++++ src/ovl/st10/npcs_and_shooters.c
 @@ -1600,7 +1600,4 @@
      if (rec->f03 == 0) {
          s16 x, y, z;
@@ -6637,13 +6637,13 @@ Parent: wide-angle-roles. Stg_track_player_pitch 65/3487, 484/456 B.
                  if (current >= 0x800 && current < 0xfff) {
 ~~~
 
-## st10/text_8010558C / Stg_track_player_pitch / persistent-angle-roles
+## st10/npcs_and_shooters / Stg_track_player_pitch / persistent-angle-roles
 
 Parent: BASE. Stg_track_player_pitch 20/120, 456/456 B.
 
 ~~~diff
---- src/ovl/st10/text_8010558C.c
-+++ src/ovl/st10/text_8010558C.c
+--- src/ovl/st10/npcs_and_shooters.c
++++ src/ovl/st10/npcs_and_shooters.c
 @@ -1629,45 +1629,45 @@
  void Stg_track_player_pitch(StgRec *r) {
      u8 *sub = (u8 *)r + 0x308; /* PS1-layout */
@@ -6718,13 +6718,13 @@ Parent: BASE. Stg_track_player_pitch 20/120, 456/456 B.
          }
 ~~~
 
-## st10/text_8010558C / Stg_track_player_pitch / wide-angle-roles
+## st10/npcs_and_shooters / Stg_track_player_pitch / wide-angle-roles
 
 Parent: persistent-angle-roles. Stg_track_player_pitch 59/2211, 444/456 B.
 
 ~~~diff
---- src/ovl/st10/text_8010558C.c
-+++ src/ovl/st10/text_8010558C.c
+--- src/ovl/st10/npcs_and_shooters.c
++++ src/ovl/st10/npcs_and_shooters.c
 @@ -1631,5 +1631,5 @@
      /* goal and current are the goal and current angle arguments of the step calls: target then current in the
       * goal arm, current then the new target in the current (each arm sets both before use) */
@@ -6733,13 +6733,13 @@ Parent: persistent-angle-roles. Stg_track_player_pitch 59/2211, 444/456 B.
      PL_WORK *pl = (PL_WORK *)D_800B51B0;
 ~~~
 
-## st10/text_8010558C / Stg_track_player_pitch / sample-raw-pair
+## st10/npcs_and_shooters / Stg_track_player_pitch / sample-raw-pair
 
 Parent: wide-angle-roles. Stg_track_player_pitch 65/3487, 484/456 B.
 
 ~~~diff
---- src/ovl/st10/text_8010558C.c
-+++ src/ovl/st10/text_8010558C.c
+--- src/ovl/st10/npcs_and_shooters.c
++++ src/ovl/st10/npcs_and_shooters.c
 @@ -1631,11 +1631,13 @@
      /* goal and current are the goal and current angle arguments of the step calls: target then current in the
       * goal arm, current then the new target in the current (each arm sets both before use) */
@@ -9997,13 +9997,13 @@ Parent: launch-motion-record. Stg_launch_from_third_point 17/375, 272/260 B.
          rec->f08 = 2;
 ~~~
 
-## st10/text_8010558C / Stg_launch_from_third_point / launch-motion-record
+## st10/npcs_and_shooters / Stg_launch_from_third_point / launch-motion-record
 
 Parent: destination-position. Stg_launch_from_third_point 7/35, 260/260 B.
 
 ~~~diff
---- src/ovl/st10/text_8010558C.c
-+++ src/ovl/st10/text_8010558C.c
+--- src/ovl/st10/npcs_and_shooters.c
++++ src/ovl/st10/npcs_and_shooters.c
 @@ -1585,7 +1585,5 @@
  void Stg_effect_bind_pos(void *, void *);
  /* Copy all four vector halfwords, including pad, into a stage position. */
@@ -10039,13 +10039,13 @@ Parent: destination-position. Stg_launch_from_third_point 7/35, 260/260 B.
      } else {
 ~~~
 
-## st10/text_8010558C / Stg_launch_from_third_point / launch-actor-argument
+## st10/npcs_and_shooters / Stg_launch_from_third_point / launch-actor-argument
 
 Parent: launch-motion-record. Stg_launch_from_third_point 17/375, 272/260 B.
 
 ~~~diff
---- src/ovl/st10/text_8010558C.c
-+++ src/ovl/st10/text_8010558C.c
+--- src/ovl/st10/npcs_and_shooters.c
++++ src/ovl/st10/npcs_and_shooters.c
 @@ -1586,5 +1586,6 @@
  /* Copy all four vector halfwords, including pad, into a stage position. */
 
@@ -10077,13 +10077,13 @@ Parent: launch-motion-record. Stg_launch_from_third_point 17/375, 272/260 B.
          rec->f08 = 2;
 ~~~
 
-## st10/text_8010558C / Stg_launch_from_third_point / launch-motion-and-actor
+## st10/npcs_and_shooters / Stg_launch_from_third_point / launch-motion-and-actor
 
 Parent: launch-motion-record. Stg_launch_from_third_point 17/375, 272/260 B.
 
 ~~~diff
---- src/ovl/st10/text_8010558C.c
-+++ src/ovl/st10/text_8010558C.c
+--- src/ovl/st10/npcs_and_shooters.c
++++ src/ovl/st10/npcs_and_shooters.c
 @@ -1586,5 +1586,6 @@
  /* Copy all four vector halfwords, including pad, into a stage position. */
 
@@ -10377,13 +10377,13 @@ Parent: launch-points-head-address. Stg_launch_from_third_point 16/370, 272/260 
 
 ~~~
 
-## st10/text_8010558C / Stg_launch_from_third_point / launch-points-owner
+## st10/npcs_and_shooters / Stg_launch_from_third_point / launch-points-owner
 
 Parent: launch-motion-record. Stg_launch_from_third_point 6/30, 260/260 B.
 
 ~~~diff
---- src/ovl/st10/text_8010558C.c
-+++ src/ovl/st10/text_8010558C.c
+--- src/ovl/st10/npcs_and_shooters.c
++++ src/ovl/st10/npcs_and_shooters.c
 @@ -1586,5 +1586,16 @@
  /* Copy all four vector halfwords, including pad, into a stage position. */
 
@@ -10430,13 +10430,13 @@ Parent: launch-motion-record. Stg_launch_from_third_point 6/30, 260/260 B.
      } else {
 ~~~
 
-## st10/text_8010558C / Stg_launch_from_third_point / launch-points-head-address
+## st10/npcs_and_shooters / Stg_launch_from_third_point / launch-points-head-address
 
 Parent: launch-points-owner. Stg_launch_from_third_point 6/30, 260/260 B.
 
 ~~~diff
---- src/ovl/st10/text_8010558C.c
-+++ src/ovl/st10/text_8010558C.c
+--- src/ovl/st10/npcs_and_shooters.c
++++ src/ovl/st10/npcs_and_shooters.c
 @@ -1619,5 +1619,5 @@
          rec->fix.y = (u32)(s32)rec->points[2].vy << 16;
          rec->fix.z = (u32)(s32)rec->points[2].vz << 16;
@@ -10446,13 +10446,13 @@ Parent: launch-points-owner. Stg_launch_from_third_point 6/30, 260/260 B.
          rec->f08 = 2;
 ~~~
 
-## st10/text_8010558C / Stg_launch_from_third_point / launch-points-local-owner
+## st10/npcs_and_shooters / Stg_launch_from_third_point / launch-points-local-owner
 
 Parent: launch-points-head-address. Stg_launch_from_third_point 16/370, 272/260 B.
 
 ~~~diff
---- src/ovl/st10/text_8010558C.c
-+++ src/ovl/st10/text_8010558C.c
+--- src/ovl/st10/npcs_and_shooters.c
++++ src/ovl/st10/npcs_and_shooters.c
 @@ -1597,5 +1597,6 @@
  } LaunchPointActor;
  PS1_LAYOUT(LaunchPointActor, 0x1D8);
@@ -12300,13 +12300,13 @@ Parent: launch-points-owner. Stg_launch_from_third_point 6/30, 260/260 B.
      } else {
 ~~~
 
-## st10/text_8010558C / Stg_launch_from_third_point / launch-copy-fix-helper
+## st10/npcs_and_shooters / Stg_launch_from_third_point / launch-copy-fix-helper
 
 Parent: launch-points-owner. Stg_launch_from_third_point 6/30, 260/260 B.
 
 ~~~diff
---- src/ovl/st10/text_8010558C.c
-+++ src/ovl/st10/text_8010558C.c
+--- src/ovl/st10/npcs_and_shooters.c
++++ src/ovl/st10/npcs_and_shooters.c
 @@ -1597,4 +1597,9 @@
  } LaunchPointActor;
  PS1_LAYOUT(LaunchPointActor, 0x1D8);
@@ -12328,13 +12328,13 @@ Parent: launch-points-owner. Stg_launch_from_third_point 6/30, 260/260 B.
      } else {
 ~~~
 
-## st10/text_8010558C / Stg_launch_from_third_point / launch-velocity-helper
+## st10/npcs_and_shooters / Stg_launch_from_third_point / launch-velocity-helper
 
 Parent: launch-copy-fix-helper. Stg_launch_from_third_point 6/30, 260/260 B.
 
 ~~~diff
---- src/ovl/st10/text_8010558C.c
-+++ src/ovl/st10/text_8010558C.c
+--- src/ovl/st10/npcs_and_shooters.c
++++ src/ovl/st10/npcs_and_shooters.c
 @@ -1597,8 +1597,9 @@
  } LaunchPointActor;
  PS1_LAYOUT(LaunchPointActor, 0x1D8);
@@ -12356,13 +12356,13 @@ Parent: launch-copy-fix-helper. Stg_launch_from_third_point 6/30, 260/260 B.
          rec->f08 = 2;
 ~~~
 
-## st10/text_8010558C / Stg_launch_from_third_point / launch-coordinate-source
+## st10/npcs_and_shooters / Stg_launch_from_third_point / launch-coordinate-source
 
 Parent: launch-points-owner. Stg_launch_from_third_point 6/30, 260/260 B.
 
 ~~~diff
---- src/ovl/st10/text_8010558C.c
-+++ src/ovl/st10/text_8010558C.c
+--- src/ovl/st10/npcs_and_shooters.c
++++ src/ovl/st10/npcs_and_shooters.c
 @@ -1597,4 +1597,9 @@
  } LaunchPointActor;
  PS1_LAYOUT(LaunchPointActor, 0x1D8);

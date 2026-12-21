@@ -176,7 +176,7 @@ Sorted by lines off, then size. "F<n>" is the family's index in `tools/families.
 | F68 (500 x16) | st17 Stg_anim_palette_step | text_8010C36C | FUNCTIONAL | 11 | devsweep2/3, stageasm44-55, swfix14, farmhits7, dwaudit | intermediate store | siblings MATCHING (one store + shared slot, 10-25) | n | IN(a): port sibling C |
 | F68 (500 x16) | st1d Stg_anim_palette_step | text_801108AC | FUNCTIONAL | 11 | devsweep2/3, stageasm44-55, swfix14, farmhits7, dwaudit | intermediate store | siblings MATCHING (one store + shared slot, 10-25) | n | IN(a): port sibling C |
 | F515 (208 x3) | st13 Stg_hit_switch_press | text_80104F90 | FUNCTIONAL | 12 | devsweep2, farmhits23/25, stageasm18/45/49/53/55, stagefam4 | D7 raw u32* f2C single use | - | y | OUT: D7 single use; permuter 195/205 |
-| F304 (224 x5) | st10 func_8010A584 | text_80108C68 | FUNCTIONAL | 12 | as st06 | s2/s3 alloc | - | y | OUT: regalloc |
+| F304 (224 x5) | st10 func_8010A584 | walker_and_shots | FUNCTIONAL | 12 | as st06 | s2/s3 alloc | - | y | OUT: regalloc |
 | F378 (212 x4) | st0a func_8010A350 | text_80108794 | FUNCTIONAL | 13 | functd7, famport3 | D7 single use rec+0x2E8 | Stg_timed_retreat_step st0c/st10/st11 (famport3, typed StgSub2E8 2+ fields) | n | IN(a): sibling's typed sub-record form; check st0a field offsets |
 | F675 (836 x2) | st00 func_8011085C | text_8010A9C8 | FUNCTIONAL | 13 | families13, stageasm19/47, stagefam4 | prologue addiu order (s4 before s1) | - | n | OUT: regalloc order; all 6 statement orders tried |
 | F271 (776 x5) | st00 Stg_bounce_update | text_80102C9C | FUNCTIONAL | 14 | hard-st00, swfix, farmperm4, farmhits7/8/23, stageasm33-55, stagefam1 | cross-jump merges final negation | - | y | OUT: better forms negate twice/not equivalent |
@@ -194,7 +194,7 @@ Sorted by lines off, then size. "F<n>" is the family's index in `tools/families.
 | F164 (352 x7) | st13 func_8010C0DC | text_80104F90 | FUNCTIONAL | 16 | sw29, smallasm2, stageasm7/31/47/52, farmhits23, devsweep2, functd7 | D7 raw rec+0x308 single use | - | n | OUT: D7 raw byte ptr single use |
 | F22 (364 x18) | st11 func_801022CC | text | FUNCTIONAL | 16 | devsweep2, functd7, d7-study, stageasm26/44/45/49/53/56, famport3, leftover1 | D7 single-use tail ptr +0x348 | - (MATCHING st06/0c/1a/1b carry same device) | n | OUT: D7 single use still a device |
 | F371 (260 x4) | st0c func_801083C4 | text_80105868 | FUNCTIONAL | 17 | stage rounds | regalloc a0 vs s0 | - | y | OUT: regalloc, permuter exhausted |
-| F371 (260 x4) | st10 func_801080E8 | text_8010558C | FUNCTIONAL | 17 | stage rounds | regalloc a0 vs s0 | - | y | OUT: regalloc, permuter exhausted |
+| F371 (260 x4) | st10 func_801080E8 | npcs_and_shooters | FUNCTIONAL | 17 | stage rounds | regalloc a0 vs s0 | - | y | OUT: regalloc, permuter exhausted |
 | F22 (364 x18) | st13 func_80109BEC | text_80104F90 | FUNCTIONAL | 17 | devsweep2, functd7, d7-study, stageasm26/44/45/49/53/56, famport3, leftover1 | D7 single-use tail ptr +0x348 | - (MATCHING st06/0c/1a/1b carry same device) | n | OUT: D7 single use still a device |
 | F431 (820 x3) | st0e func_8010A2A4 | text_80109094 | FUNCTIONAL | 17 | devsweep2, families10, farmhits23, stageasm33-55, sweep66/67/69, stagefam4 | raw single-field ptr across calls | - | n | OUT: D7; zero path reuses heading as scratch |
 | F431 (820 x3) | st13 func_80105F14 | text_80104F90 | FUNCTIONAL | 17 | as st0e | D7 | - | n | OUT: D7 |
@@ -221,7 +221,7 @@ Sorted by lines off, then size. "F<n>" is the family's index in `tools/families.
 | F757 (372 x2) | st0b func_80111E90 | text_8010A110 | FUNCTIONAL | 25 | families3, smallasm2, stageasm2/17/44, famport3/4, stagefam3 | outgoing stack words at Stg_rowtab_create; closest needs conflicting decl | - | n | OUT: far; true prototypes retried |
 | F450 (536 x3) | st08 func_8010F024 | text_8010B248 | FUNCTIONAL | 25 | families18, stageasm10/33/49/53 | same | - | n | OUT: early-address device |
 | F22 (364 x18) | st10 func_80103010 | text | FUNCTIONAL | 26 | devsweep2, functd7, d7-study, stageasm26/44/45/49/53/56, famport3, leftover1 | D7 single-use tail ptr +0x348 | - (MATCHING st06/0c/1a/1b carry same device) | n | OUT: D7 single use still a device |
-| F360 (316 x4) | st10 func_80107940 | text_8010558C | FUNCTIONAL | 27 | as st0a | as st0a | - | y | OUT: far |
+| F360 (316 x4) | st10 func_80107940 | npcs_and_shooters | FUNCTIONAL | 27 | as st0a | as st0a | - | y | OUT: far |
 | F360 (316 x4) | st11 func_80106558 | text_801041A4 | FUNCTIONAL | 27 | as st0a | as st0a | - | y | OUT: far |
 | F129 (424 x8) | st03 func_8011137C | text_8010EC54 | FUNCTIONAL | 28 | families3/10, famport2/3, farmhits14, smallasm2, stageasm17/33/45-56, sweep100, stagefam5 | diff register + final f44 update (RMW, not pure store order) | - (0x48 frame lifted by typed St03Route) | y | OUT: regalloc; 20-line variant was a reused-local device |
 | F129 (424 x8) | st06 func_8011FC94 | text_80117290 | FUNCTIONAL | 30 | as st03, stageasm6 | diff register, f44 order | - | y | OUT: regalloc, far |
@@ -249,7 +249,7 @@ Sorted by lines off, then size. "F<n>" is the family's index in `tools/families.
 | F129 (424 x8) | st19 func_8010B64C | text_80107898 | FUNCTIONAL | 44 | as st03 | diff register, f44 order | - | y | OUT: regalloc, far |
 | F129 (424 x8) | st1b func_8010A380 | text_80109988 | FUNCTIONAL | 44 | as st03 | diff register, f44 order | - | y | OUT: regalloc, far |
 | F201 (472 x6) | st03 Stg_intro_step | text_8010EC54 | FUNCTIONAL | 50 | farmhits1, devsweep2, famport3, walkstops1, farmwalk1, sweep82, sw29 | only match is `s16 turn = 0` device | - | y | OUT: device-only zero; no new angle |
-| F201 (472 x6) | st10 Stg_intro_step | text_80108C68 | FUNCTIONAL | 50 | as st03 | as st03 | - | y | OUT: no new angle |
+| F201 (472 x6) | st10 Stg_intro_step | walker_and_shots | FUNCTIONAL | 50 | as st03 | as st03 | - | y | OUT: no new angle |
 | F201 (472 x6) | st12 func_80105DA0 | text_80105994 | FUNCTIONAL | 50 | as st03 | as st03 | - | y | OUT: no new angle |
 | F201 (472 x6) | st13 func_80110E1C | text_80110A10 | FUNCTIONAL | 50 | as st03 | as st03 | - | y | OUT: no new angle |
 | F201 (472 x6) | st1b Stg_intro_step | text_801079C0 | FUNCTIONAL | 50 | as st03 | as st03 | - | y | OUT: no new angle |
@@ -279,7 +279,7 @@ Sorted by lines off, then size. "F<n>" is the family's index in `tools/families.
 | F436 (700 x3) | st0e Stg_row_spawn_walk | text_80109094 | FUNCTIONAL | 100 | families4/5, farmhits7/23, stageasm33-55, sweep71-77, stagefam4 | dispatch/skip latch structure | - | y | OUT: far |
 | F436 (700 x3) | st14 Stg_row_spawn_walk | text_801011D4 | FUNCTIONAL | 100 | as st0e | as st0e | - | y | OUT: far |
 | F348 (456 x4) | st0c func_801084C8 | text_80105868 | FUNCTIONAL | 101 | same | regalloc | - | y | OUT: regalloc, search done |
-| F348 (456 x4) | st10 func_801081EC | text_8010558C | FUNCTIONAL | 109 | same | regalloc | - | y | OUT: regalloc, search done |
+| F348 (456 x4) | st10 func_801081EC | npcs_and_shooters | FUNCTIONAL | 109 | same | regalloc | - | y | OUT: regalloc, search done |
 | F348 (456 x4) | st11 func_80106E04 | text_801041A4 | FUNCTIONAL | 109 | same | regalloc | - | y | OUT: regalloc, search done |
 | F348 (456 x4) | st0a func_8010B548 | text_80108794 | FUNCTIONAL | 116 | families3, sweep100, stageasm34/44/56, famport3/4, stagefam3 | regalloc: a0 not reloaded per arm | - | y | OUT: regalloc, search done (best 885 needs new_var device) |
 | F691 (660 x2) | st0b func_80115BCC | text_8010A110 | FUNCTIONAL | 118 | families11, stageasm2/17/23/44/55/56, stagefam3, stagesingle2 | reads unset pad half of stack VECTOR (UB) | - | n | OUT: UB form; defined form 176 B short |
@@ -295,7 +295,7 @@ Sorted by lines off, then size. "F<n>" is the family's index in `tools/families.
 | F157 (1216 x7) | st1a func_80124158 | text_80124060 | FUNCTIONAL | 129 | as st00 | same regalloc | - | y | OUT: regalloc, search exhausted |
 | F157 (1216 x7) | st1d func_801109A4 | text_801108AC | FUNCTIONAL | 129 | as st00 + hard.md swfix | same regalloc | - | y | OUT: regalloc, search exhausted |
 | F428 (864 x3) | st1a func_80128F2C | text_80127AE4 | FUNCTIONAL | 134 | stageasm8-55, stagefam1, farmhits24, ptrorder | unwritten arg-slot reads, frame, regalloc | - | n | OUT: UB + frame |
-| F344 (716 x4) | st10 func_80107D4C | text_8010558C | FUNCTIONAL | 142 | families5/7, stageasm12/15/16/34/44/56, famport3/4, stagefam3, farmhits17, sweep100 | defined vector copies change frame; reg alloc | - | y | OUT: exhaustively searched, frame/regalloc |
+| F344 (716 x4) | st10 func_80107D4C | npcs_and_shooters | FUNCTIONAL | 142 | families5/7, stageasm12/15/16/34/44/56, famport3/4, stagefam3, farmhits17, sweep100 | defined vector copies change frame; reg alloc | - | y | OUT: exhaustively searched, frame/regalloc |
 | F344 (716 x4) | st11 func_80106964 | text_801041A4 | FUNCTIONAL | 142 | families5/7, stageasm12/15/16/34/44/56, famport3/4, stagefam3, farmhits17, sweep100 | defined vector copies change frame; reg alloc | - | y | OUT: exhaustively searched, frame/regalloc |
 | F344 (716 x4) | st0a func_8010B0A8 | text_80108794 | FUNCTIONAL | 143 | families5/7, stageasm12/15/16/34/44/56, famport3/4, stagefam3, farmhits17, sweep100 | defined vector copies change frame; reg alloc | - | y | OUT: exhaustively searched, frame/regalloc |
 | F344 (716 x4) | st0c func_80108028 | text_80105868 | FUNCTIONAL | 143 | families5/7, stageasm12/15/16/34/44/56, famport3/4, stagefam3, farmhits17, sweep100 | defined vector copies change frame; reg alloc | - | y | OUT: exhaustively searched, frame/regalloc |
@@ -310,7 +310,7 @@ Sorted by lines off, then size. "F<n>" is the family's index in `tools/families.
 | F342 (764 x4) | st19 func_8010ABC0 | text_80107898 | FUNCTIONAL | 175 | families2, stageasm34-55, stagefam7, farmhits24 | regalloc + loop | - | n | OUT: far off, no sibling |
 | F428 (864 x3) | st0e func_8010DF54 | text_80109094 | FUNCTIONAL | 176 | stageasm8/34/36/37/42/45/52/55, stagefam1, farmhits24, ptrorder | unwritten arg-slot reads, frame, regalloc | - | n | OUT: UB arg-slot reads + far off |
 | F337 (1328 x4) | st0c func_8010695C | text_80105868 | FUNCTIONAL | 182 | families4/5/7, famport1-4 | far off (turn timers), no MATCHING copy | - | n | OUT: far off, no sibling and no ruling that applies |
-| F337 (1328 x4) | st10 func_80106680 | text_8010558C | FUNCTIONAL | 182 | families4/5/7, famport1-4 | far off (turn timers), no MATCHING copy | - | n | OUT: far off, no sibling and no ruling that applies |
+| F337 (1328 x4) | st10 func_80106680 | npcs_and_shooters | FUNCTIONAL | 182 | families4/5/7, famport1-4 | far off (turn timers), no MATCHING copy | - | n | OUT: far off, no sibling and no ruling that applies |
 | F337 (1328 x4) | st11 func_80105298 | text_801041A4 | FUNCTIONAL | 182 | families4/5/7, famport1-4 | far off (turn timers), no MATCHING copy | - | n | OUT: far off, no sibling and no ruling that applies |
 | F270 (932 x5) | st1a func_80125E80 | text_80124060 | FUNCTIONAL | 184 | families5, stagefam2, stageasm33/45/49/52/53/55, farmhits23, sweep71 | far off (control flow + regalloc), no MATCHING copy | - | n | OUT: far off, no sibling and no ruling that applies |
 | F270 (932 x5) | st0e func_8010D448 | text_80109094 | FUNCTIONAL | 185 | families5, stagefam2, stageasm33/45/49/52/53/55, farmhits23, sweep71 | far off (control flow + regalloc), no MATCHING copy | - | n | OUT: far off, no sibling and no ruling that applies |
@@ -320,7 +320,7 @@ Sorted by lines off, then size. "F<n>" is the family's index in `tools/families.
 | F340 (804 x4) | st0c func_80106FAC | text_80105868 | FUNCTIONAL | 212 | same + stagefam3:76 | regalloc | as above | y | OUT: regalloc, no form left |
 | F337 (1328 x4) | st0a func_801099DC | text_80108794 | FUNCTIONAL | 239 | families4/5/7, famport1-4 | far off (turn timers), no MATCHING copy | - | n | OUT: far off, no sibling and no ruling that applies |
 | F340 (804 x4) | st0a func_8010A02C | text_80108794 | FUNCTIONAL | 255 | families5/6/7/14, stageasm34/44/56, famport3/4, stagefam3 | regalloc is the whole diff (hard.md:760) | prototypes-follow-callers clears func_80030628 arg5 only | y | OUT: regalloc, no form left |
-| F340 (804 x4) | st10 func_80106CD0 | text_8010558C | FUNCTIONAL | 255 | same | regalloc | as above | y | OUT: regalloc, no form left |
+| F340 (804 x4) | st10 func_80106CD0 | npcs_and_shooters | FUNCTIONAL | 255 | same | regalloc | as above | y | OUT: regalloc, no form left |
 | F340 (804 x4) | st11 func_801058E8 | text_801041A4 | FUNCTIONAL | 255 | same | regalloc | as above | y | OUT: regalloc, no form left |
 
 ## Results
@@ -448,7 +448,7 @@ Individual entry ranking (all 58 measurements, current linked ELF; before retain
 | F757 | `func_801042D0` / `st0d/text` | 22 / 548 |
 | F360 | `func_80107C1C` / `st0c/text_80105868` | 24 / 2730 |
 | F757 | `func_80111E90` / `st0b/text_8010A110` | 25 / 563 |
-| F360 | `func_80107940` / `st10/text_8010558C` | 27 / 2745 |
+| F360 | `func_80107940` / `st10/npcs_and_shooters` | 27 / 2745 |
 | F360 | `func_80106558` / `st11/text_801041A4` | 27 / 2745 |
 | F129 | `func_8011137C` / `st03/text_8010EC54` | 28 / 1473 |
 | F129 | `func_8011FC94` / `st06/text_80117290` | 30 / 1493 |
@@ -470,14 +470,14 @@ Individual entry ranking (all 58 measurements, current linked ELF; before retain
 | F436 | `func_8010C968` / `st0e/text_80109094` | 100 / 3661 |
 | F436 | `func_80104058` / `st14/text_801011D4` | 100 / 3661 |
 | F348 | `func_801084C8` / `st0c/text_80105868` | 101 / 4669 |
-| F348 | `func_801081EC` / `st10/text_8010558C` | 109 / 5614 |
+| F348 | `func_801081EC` / `st10/npcs_and_shooters` | 109 / 5614 |
 | F348 | `func_80106E04` / `st11/text_801041A4` | 109 / 5614 |
 | F348 | `func_8010B548` / `st0a/text_80108794` | 116 / 6709 |
 | F339 | `func_8010E424` / `st0e/text_80109094` | 124 / 6100 |
 | F339 | `func_80112868` / `st14/text_8010CB98` | 124 / 6100 |
 | F428 | `func_801059A8` / `st14/text_801011D4` | 126 / 5243 |
 | F428 | `func_80128F2C` / `st1a/text_80127AE4` | 134 / 6528 |
-| F344 | `func_80107D4C` / `st10/text_8010558C` | 142 / 9755 |
+| F344 | `func_80107D4C` / `st10/npcs_and_shooters` | 142 / 9755 |
 | F344 | `func_80106964` / `st11/text_801041A4` | 142 / 9755 |
 | F344 | `func_8010B0A8` / `st0a/text_80108794` | 143 / 9765 |
 | F344 | `func_80108028` / `st0c/text_80105868` | 143 / 9755 |
@@ -491,7 +491,7 @@ Individual entry ranking (all 58 measurements, current linked ELF; before retain
 | F342 | `func_8010ABC0` / `st19/text_80107898` | 175 / 12246 |
 | F428 | `func_8010DF54` / `st0e/text_80109094` | 176 / 12689 |
 | F337 | `func_8010695C` / `st0c/text_80105868` | 182 / 5299 |
-| F337 | `func_80106680` / `st10/text_8010558C` | 182 / 5299 |
+| F337 | `func_80106680` / `st10/npcs_and_shooters` | 182 / 5299 |
 | F337 | `func_80105298` / `st11/text_801041A4` | 182 / 5299 |
 | F270 | `func_80125E80` / `st1a/text_80124060` | 184 / 9123 |
 | F270 | `func_8010D448` / `st0e/text_80109094` | 185 / 9138 |
@@ -501,7 +501,7 @@ Individual entry ranking (all 58 measurements, current linked ELF; before retain
 | F340 | `func_80106FAC` / `st0c/text_80105868` | 212 / 12219 |
 | F337 | `func_801099DC` / `st0a/text_80108794` | 239 / 10841 |
 | F340 | `func_8010A02C` / `st0a/text_80108794` | 255 / 16340 |
-| F340 | `func_80106CD0` / `st10/text_8010558C` | 255 / 16340 |
+| F340 | `func_80106CD0` / `st10/npcs_and_shooters` | 255 / 16340 |
 | F340 | `func_801058E8` / `st11/text_801041A4` | 255 / 16340 |
 
 ### Equivalence evidence

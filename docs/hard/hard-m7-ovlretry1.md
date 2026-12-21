@@ -427,9 +427,9 @@ doc, "Appendix: every direct StgRec `f0E` access" (m7-stmatch2 r1, classes corre
 | `src/ovl/st0e/text_80109094.c` | 1 | 8 | 0 | 0 | 14 | 0 | 0 | 0 | 0 |
 | `src/ovl/st0f/text.c` | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | `src/ovl/st10/text.c` | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
-| `src/ovl/st10/text_8010558C.c` | 0 | 2 | 0 | 1 | 1 | 0 | 0 | 0 | 2 |
-| `src/ovl/st10/text_80108C68.c` | 0 | 2 | 0 | 0 | 3 | 0 | 0 | 0 | 0 |
-| `src/ovl/st10/text_8010C1E8.c` | 5 | 2 | 0 | 9 | 7 | 5 | 0 | 0 | 0 |
+| `src/ovl/st10/npcs_and_shooters.c` | 0 | 2 | 0 | 1 | 1 | 0 | 0 | 0 | 2 |
+| `src/ovl/st10/walker_and_shots.c` | 0 | 2 | 0 | 0 | 3 | 0 | 0 | 0 | 0 |
+| `src/ovl/st10/award_events.c` | 5 | 2 | 0 | 9 | 7 | 5 | 0 | 0 | 0 |
 | `src/ovl/st11/text.c` | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | `src/ovl/st11/text_801041A4.c` | 0 | 3 | 0 | 1 | 3 | 0 | 0 | 0 | 1 |
 | `src/ovl/st12/text_801018E8.c` | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -677,9 +677,9 @@ No compare reads `f0E` unsigned; the unsigned reads are the arithmetic and index
 - `src/ovl/st0e/text_80109094.c`: 528:18 st, 569:22 st, 584:22 st, 682:40 r-s, 683:26 st, 709:38 st, 715:34 st, 723:30 st, 727:38 st, 753:52 r-s, 761:17 r-u, 805:32 r-s, 806:111 r-s, 817:48 r-s, 818:51 r-s, 835:52 r-s, 836:55 r-s, 905:14 st, 1079:10 st, 1332:16 st, 1953:28 st, 1972:27 st, 2575:10 st
 - `src/ovl/st0f/text.c`: 753:29 r-u, 817:28 r-u, 1038:16 r-u, 1242:18 r-u
 - `src/ovl/st10/text.c`: 374:56 A-st:STG_SET_BYTE_QUAD, 1311:31 r-u, 1374:34 r-u, 1595:18 r-u, 1808:22 r-u
-- `src/ovl/st10/text_8010558C.c`: 937:47 r-s, 950:31 c-s, 1209:48 A-st:STG_SET_BYTE_QUAD, 1605:52 A-st:PS1_SET_BYTE_QUAD, 1961:37 r-s, 1981:10 st
-- `src/ovl/st10/text_80108C68.c`: 1005:18 st, 1007:18 st, 1011:14 st, 1022:32 r-s, 1082:142 r-s
-- `src/ovl/st10/text_8010C1E8.c`: 233:18 st, 244:18 st, 249:22 c-s, 251:18 st, 254:18 m-u, 258:22 c-s, 259:18 m-u, 376:18 st, 381:22 c-s, 383:18 st, 386:18 m-u, 390:22 c-s, 391:18 m-u, 461:16 st, 470:18 st, 475:22 c-s, 476:18 m-u, 778:64 r-s, 781:55 r-u, 785:37 c-s, 786:46 r-u, 847:26 r-u, 998:30 c-s, 1112:69 r-s, 1115:55 r-u, 1119:37 c-s, 1120:46 r-u, 1165:26 c-s
+- `src/ovl/st10/npcs_and_shooters.c`: 937:47 r-s, 950:31 c-s, 1209:48 A-st:STG_SET_BYTE_QUAD, 1605:52 A-st:PS1_SET_BYTE_QUAD, 1961:37 r-s, 1981:10 st
+- `src/ovl/st10/walker_and_shots.c`: 1005:18 st, 1007:18 st, 1011:14 st, 1022:32 r-s, 1082:142 r-s
+- `src/ovl/st10/award_events.c`: 233:18 st, 244:18 st, 249:22 c-s, 251:18 st, 254:18 m-u, 258:22 c-s, 259:18 m-u, 376:18 st, 381:22 c-s, 383:18 st, 386:18 m-u, 390:22 c-s, 391:18 m-u, 461:16 st, 470:18 st, 475:22 c-s, 476:18 m-u, 778:64 r-s, 781:55 r-u, 785:37 c-s, 786:46 r-u, 847:26 r-u, 998:30 c-s, 1112:69 r-s, 1115:55 r-u, 1119:37 c-s, 1120:46 r-u, 1165:26 c-s
 - `src/ovl/st11/text.c`: 928:31 r-u, 992:34 r-u, 1221:18 r-u, 1438:22 r-u
 - `src/ovl/st11/text_801041A4.c`: 906:47 r-s, 919:31 c-s, 1176:48 A-st:STG_SET_BYTE_QUAD, 1763:18 st, 1765:18 st, 1769:14 st, 1780:32 r-s, 1846:116 r-s
 - `src/ovl/st12/text_801018E8.c`: 330:31 r-u, 393:34 r-u, 612:18 r-u, 826:22 r-u

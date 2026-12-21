@@ -92,7 +92,7 @@ CENSUS_DOC = """\
 | F002 | `main/game_80012345:Flipped` | 64 | R; N | 2 | x |
 | F003 | `main/game_80017618:Memory_range_zero` | 32 | S | 4 | x |
 | F004 | `st0c/text_80105868:Stg_copy_like` | 32 | S \\| N | 4 | x |
-| F005 | `st10/text_8010558C:Stg_copy_like` | 32 | S | 4 | x |
+| F005 | `st10/npcs_and_shooters:Stg_copy_like` | 32 | S | 4 | x |
 
 ## Later section
 | F099 | `main/game:Not_census` | 1 | S | 1 | x |
@@ -107,12 +107,12 @@ def test_census_table():
 
 
 def test_matcher_shared_names_need_unit():
-    keys = ["st0c/text_80105868:Stg_copy_like", "st10/text_8010558C:Stg_copy_like", "main/game_80012345:Flipped"]
+    keys = ["st0c/text_80105868:Stg_copy_like", "st10/npcs_and_shooters:Stg_copy_like", "main/game_80012345:Flipped"]
     m = fnlcensus.Matcher(keys, {"main/game_80012345:Flipped": "F002"})
     assert m.keys_in("`Flipped`") == {"main/game_80012345:Flipped"}
     assert m.keys_in("F002 row") == {"main/game_80012345:Flipped"}
     assert m.keys_in("Stg_copy_like") == set()                       # shared name, no unit: not a match
-    assert m.keys_in("st10 `Stg_copy_like`") == {"st10/text_8010558C:Stg_copy_like"}
+    assert m.keys_in("st10 `Stg_copy_like`") == {"st10/npcs_and_shooters:Stg_copy_like"}
     assert m.keys_in("Stg_copy_like_extra Flipped2") == set()         # whole words only
 
 
@@ -214,7 +214,7 @@ CLAIMS = """\
 
 | lane | scope | state |
 |---|---|---|
-| laneB | x1 (mml-x1-r1): `src/ovl/st10/text_8010558C.c` `Stg_copy_like` | live |
+| laneB | x1 (mml-x1-r1): `src/ovl/st10/npcs_and_shooters.c` `Stg_copy_like` | live |
 | laneB | x0 (mml-x0-r1): F001 | released |
 """
 
@@ -227,7 +227,7 @@ def repo(tmp_path):
     write(r, "src/main/game_80012345.c", SRC)
     write(r, "src/main/game_80017618.c", HAND)
     write(r, "src/ovl/st0c/text_80105868.c", STAGE)
-    write(r, "src/ovl/st10/text_8010558C.c", STAGE)
+    write(r, "src/ovl/st10/npcs_and_shooters.c", STAGE)
     write(r, "src/pc/ignored.c", SRC)
     write(r, fnlcensus.CENSUS, CENSUS_DOC)
     write(r, "docs/hard/hard-m7-old.md", "| Row | Function | Before -> best |\n|---|---|---|\n"
@@ -254,14 +254,14 @@ def test_synthetic_census_counts_and_passes(repo):
     by = {r["key"]: r for r in rows}
     assert set(by) == {"main/game_80012345:Real_after_helper", "main/game_80012345:Flipped", "main/game_80012345:Two_a",
                        "main/game_80012345:Two_b", "main/game_80017618:Memory_range_zero", "main/game_80017618:New_since_census",
-                       "st0c/text_80105868:Stg_copy_like", "st10/text_8010558C:Stg_copy_like"}
+                       "st0c/text_80105868:Stg_copy_like", "st10/npcs_and_shooters:Stg_copy_like"}
     assert by["main/game_80012345:Flipped"]["excluded"] == "R"
     assert by["main/game_80017618:Memory_range_zero"]["excluded"] == "R4"
     # only the nine of tools/handasm.py: another function of the unit is not R4 (TAIL-Q2b, m7-hasmtier1)
     assert by["main/game_80017618:New_since_census"]["excluded"] == "" and not by["main/game_80017618:New_since_census"]["r4"]
     # newest pass: the ledger row with no figure is not a pass; the older doc's row stands
     assert by["main/game_80012345:Real_after_helper"]["newest"] == "hard-m7-old.md:3 30 -> 20"
-    assert by["st10/text_8010558C:Stg_copy_like"]["newest"] == "hard-m7-new.md:4 7"
+    assert by["st10/npcs_and_shooters:Stg_copy_like"]["newest"] == "hard-m7-new.md:4 7"
     assert by["main/game_80012345:Flipped"]["newest"] == "hard-m7-new.md:8 5"
     s = fnlcensus.summary(sha, rows, helpers, False)
     # 5 census rows (Two_a/Two_b and New_since_census have no ID), F002 R, F003 R4; helpers: 3 in SRC, 1 per stage file
@@ -315,7 +315,7 @@ def test_pinned_counts_at_ca63dca0a1():
                      ("st0b/text_8010A110:Stg_draw_slot_pair_spiral", "F184"),
                      ("st0d/text_80104C9C:Stg_draw_slot_pair_spiral", "F190"),
                      ("st0c/text_80105868:Stg_launch_from_third_point", "F188"),
-                     ("st10/text_8010558C:Stg_launch_from_third_point", "F196"),
+                     ("st10/npcs_and_shooters:Stg_launch_from_third_point", "F196"),
                      ("st11/text_801041A4:Stg_launch_from_third_point", "F198"),
                      ("support/text:Support_draw_weapon_gauge", "F248")]:
         assert keys.get(key) == fid, key

@@ -81,7 +81,7 @@ is not MATCHING.
 | `func_80105DD8` (st1a/text_80105278) | rq9tjh7q, big-box | 8 s, 195 | score 0 with `new_var`, `new_var2`, `new_var3 = -3` and `2 ^ 0` |
 | `func_800D8D14` (shl_0b/text) | rq9y2tp4, white-box | 2700 s, 194163 | best 215, no hit |
 | `func_8010B6D0` (st03/text_8010B444) | rqbai3kl, big-box | 2700 s, 200311 | best 305, no hit |
-| `func_8010EB64` (st10/text_8010EB64) | rryew5eb | 186 s, 10298 iterations, big-box, peak 405012 KB | **MATCHING.** Score 0: the plain base plus the `(char)` cast on the `f24` store (the B064 form). Promoted with the store orders of cases 1, 2 and 4 normalised to the sibling cases, each measured: case 1 with `f14` first in the size-store order was 14 lines (score 375), `f14` first then `f24, f08, f09, f22, f23` was 5 lines (score 80), `f14` right after `f09` matches. The unused pad local and the scheduling comments are gone. |
+| `func_8010EB64` (st10/sprite_fx) | rryew5eb | 186 s, 10298 iterations, big-box, peak 405012 KB | **MATCHING.** Score 0: the plain base plus the `(char)` cast on the `f24` store (the B064 form). Promoted with the store orders of cases 1, 2 and 4 normalised to the sibling cases, each measured: case 1 with `f14` first in the size-store order was 14 lines (score 375), `f14` first then `f24, f08, f09, f22, f23` was 5 lines (score 80), `f14` right after `f09` matches. The unused pad local and the scheduling comments are gone. |
 
 Reading: apart from `func_8010EB64` (above), the sub-record-pointer and constant-local functions all reach score 0 only by re-adding that local, and the timed-out ones
 (80104344, 8010CE38, 800D8D14, 8010B6D0 st03) sit at 50-305 after about 200,000 iterations with no sign of converging. They need

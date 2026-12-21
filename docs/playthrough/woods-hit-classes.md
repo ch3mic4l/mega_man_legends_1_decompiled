@@ -161,10 +161,10 @@ not evidence of an object available in the Woods arena.
 | `src/ovl/st0c/text_80105868.c` | `func_80108CDC` | `*(s8 *)&rec->f0E \| 0x08000000` |
 | `src/ovl/st0c/text_80105868.c` | `func_80108EA0` | `(s8)rec->f0E \| 0x08000000` |
 | `src/ovl/st0c/text_80109B1C.c` | `Stg_near_obj_register` | `0x08000005`; `player_val \| 0x08000000` |
-| `src/ovl/st10/text_80108C68.c` | `func_8010A700` | `*(s8 *)&obj->f0E \| 0x08000000` |
-| `src/ovl/st10/text_80108C68.c` | `func_8010A8C4` | `*(s8 *)&rec->f0E \| 0x08000000` |
-| `src/ovl/st10/text_80108C68.c` | `func_8010AD74` | `0x08880000` |
-| `src/ovl/st10/text_80108C68.c` | `Stg_near_obj_register` | `0x08000005`; `player_val \| 0x08000000` |
+| `src/ovl/st10/walker_and_shots.c` | `func_8010A700` | `*(s8 *)&obj->f0E \| 0x08000000` |
+| `src/ovl/st10/walker_and_shots.c` | `func_8010A8C4` | `*(s8 *)&rec->f0E \| 0x08000000` |
+| `src/ovl/st10/walker_and_shots.c` | `func_8010AD74` | `0x08880000` |
+| `src/ovl/st10/walker_and_shots.c` | `Stg_near_obj_register` | `0x08000005`; `player_val \| 0x08000000` |
 | `src/ovl/st11/text_801041A4.c` | `func_801071A0` | `*(s8 *)&obj->f0E \| 0x08000000` |
 | `src/ovl/st11/text_801041A4.c` | `func_80107364` | `(s8)obj->f0E \| 0x08000000` |
 | `src/ovl/st11/text_801041A4.c` | `Stg_near_obj_register` | `0x08000005`; `player_val \| 0x08000000` |

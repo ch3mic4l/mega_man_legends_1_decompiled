@@ -217,8 +217,8 @@ Per overlay: st00 7, st01 1, st03 14, st04 8, st05 20, st06 25, st08 9, st09 7, 
 | st10 | Stg_near_actor_init | src/ovl/st10/text.c:1212 | 1 | no |
 | st10 | func_80104D84 | src/ovl/st10/text.c:2588 | 1 | no |
 | st10 | func_801054B8 | src/ovl/st10/text.c:2805 | 1 | no |
-| st10 | func_8010619C | src/ovl/st10/text_8010558C.c:625 | 1 | no |
-| st10 | func_801085DC | src/ovl/st10/text_8010558C.c:1740 | 1 | no |
+| st10 | func_8010619C | src/ovl/st10/npcs_and_shooters.c:625 | 1 | no |
+| st10 | func_801085DC | src/ovl/st10/npcs_and_shooters.c:1740 | 1 | no |
 | st11 | func_80100640 | src/ovl/st11/text.c:233 | 1 | no |
 | st11 | Stg_near_actor_init | src/ovl/st11/text.c:831 | 1 | no |
 | st11 | func_801040D0 | src/ovl/st11/text.c:2247 | 1 | no |

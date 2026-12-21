@@ -27,7 +27,7 @@ Sources: orchestrator-retained `~/.cache/mml-tmp/permsweep4-keep/summary.txt` an
 | F078 | `main/game_800485E4:Map_clip_diamond` | 448 | 261203-154343-b126c5 | unavailable | remains FUNCTIONAL; unavailable score (lost or empty search) |
 | F175 | `st0a/text_80108794:Stg_track_player_pitch` | 456 | 261203-154353-840297 | 55 | remains FUNCTIONAL |
 | F187 | `st0c/text_80105868:Stg_track_player_pitch` | 456 | 261203-154549-dca925 | 55 | remains FUNCTIONAL |
-| F195 | `st10/text_8010558C:Stg_track_player_pitch` | 456 | 261203-154600-46ac5c | 60 | remains FUNCTIONAL |
+| F195 | `st10/npcs_and_shooters:Stg_track_player_pitch` | 456 | 261203-154600-46ac5c | 60 | remains FUNCTIONAL |
 | F224 | `st1a/text_80117BCC:St1a_choose_next_state` | 480 | 261203-154755-d00580 | 120 | remains FUNCTIONAL |
 | F046 | `main/game_800203A8:Mesh_draw_gouraud_quads` | 484 | 261203-154805-c59c35 | unavailable | remains FUNCTIONAL; unavailable score (lost or empty search) |
 | F215 | `st17/text_8010C36C:St17_draw_sphere_quads` | 496 | 261203-155002-8a93c5 | 1832 | remains FUNCTIONAL |
@@ -168,7 +168,7 @@ Lowest non-zero priority rows from the brief:
 |---|---|---:|
 | F175 | `st0a/text_80108794:Stg_track_player_pitch` | 55 |
 | F187 | `st0c/text_80105868:Stg_track_player_pitch` | 55 |
-| F195 | `st10/text_8010558C:Stg_track_player_pitch` | 60 |
+| F195 | `st10/npcs_and_shooters:Stg_track_player_pitch` | 60 |
 | F083 | `main/game_800485E4:Contact_test_object` | 77 |
 | F149 | `st05/text_8011A194:St05_step_dash_to_point_face_player` | 80 |
 | F021 | `main/game_80017618:Sound_mixer_step` | 110 |

@@ -163,10 +163,10 @@ units:
     src/ovl/st0f/text.c.o: {abs-sym.bss: 2}
   st10:
     asm/us/ovl/st10/data/data.data.s.o: {word.text: 6}
+    src/ovl/st10/award_events.c.o: {abs-sym.bss: 8, abs-sym.data: 16}
+    src/ovl/st10/npcs_and_shooters.c.o: {abs-sym.bss: 22}
     src/ovl/st10/text.c.o: {abs-sym.bss: 16}
-    src/ovl/st10/text_8010558C.c.o: {abs-sym.bss: 22}
-    src/ovl/st10/text_80108C68.c.o: {abs-sym.bss: 6}
-    src/ovl/st10/text_8010C1E8.c.o: {abs-sym.bss: 8, abs-sym.data: 16}
+    src/ovl/st10/walker_and_shots.c.o: {abs-sym.bss: 6}
   st11:
     asm/us/ovl/st11/data/data.data.s.o: {word.text: 1}
     src/ovl/st11/text.c.o: {abs-sym.bss: 2}

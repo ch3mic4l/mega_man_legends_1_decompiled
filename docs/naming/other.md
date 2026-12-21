@@ -323,7 +323,7 @@ Source for every row: the walker `Stg_row_spawn_walk` (st13 `text_80104F90.c`, s
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `StgSteerSub +0x1C` (record +0x364) | `decel` (was `f1C`) | field | the walkers' move state (st03 `text_8010EC54.c`, st08 `text_801077AC.c`, st10 `text_80108C68.c`, st12 `text_80105994.c`, st13 `text_80110A10.c`, st1b `text_801079C0.c`): st13 sets 0x18, then each frame `vel_x` loses it until `|vel_x| <= |decel|`, when both are cleared (the local is already called `decel`). `fC` (+0x354) is kept: a flag word, only bits 0x2000000 / 0x20000000 tested. |
+| `StgSteerSub +0x1C` (record +0x364) | `decel` (was `f1C`) | field | the walkers' move state (st03 `text_8010EC54.c`, st08 `text_801077AC.c`, st10 `walker_and_shots.c`, st12 `text_80105994.c`, st13 `text_80110A10.c`, st1b `text_801079C0.c`): st13 sets 0x18, then each frame `vel_x` loses it until `|vel_x| <= |decel|`, when both are cleared (the local is already called `decel`). `fC` (+0x354) is kept: a flag word, only bits 0x2000000 / 0x20000000 tested. |
 
 ### m7-namepass17 r1: StgActTail (include/ovl/stgacttail.h)
 

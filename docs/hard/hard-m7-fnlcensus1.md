@@ -406,8 +406,8 @@ The alias audit added F124/F168/F221 via their historical func_ addresses (stage
 | F192 | `st0e/text_80109094:Stg_init_entry_object` | 1084 | R; N | 0 | [hard-m7-fnlstage11.md:14](hard-m7-fnlstage11.md#L14) |
 | F193 | `st0e/text_80109094:Stg_fx_spawn_radial_burst` | 520 | R | 133 | [hard-m7-fnlstage11.md:65](hard-m7-fnlstage11.md#L65) |
 | F194 | `st0e/text_80109094:Stg_fx_sparks_update` | 864 | R | 92 | [hard-m7-fnlstage11.md:56](hard-m7-fnlstage11.md#L56) |
-| F195 | `st10/text_8010558C:Stg_track_player_pitch` | 456 | S | 17 | [hard-m7-fnlstage11.md:30](hard-m7-fnlstage11.md#L30) |
-| F196 | `st10/text_8010558C:Stg_launch_from_third_point` | 260 | S | 7 | [hard-m7-fnlstage11.md:23](hard-m7-fnlstage11.md#L23) |
+| F195 | `st10/npcs_and_shooters:Stg_track_player_pitch` | 456 | S | 17 | [hard-m7-fnlstage11.md:30](hard-m7-fnlstage11.md#L30) |
+| F196 | `st10/npcs_and_shooters:Stg_launch_from_third_point` | 260 | S | 7 | [hard-m7-fnlstage11.md:23](hard-m7-fnlstage11.md#L23) |
 | F197 | `st11/text_801041A4:Stg_track_player_pitch` | 456 | S | 34 | [hard-m7-fnlstage11.md:42](hard-m7-fnlstage11.md#L42) |
 | F198 | `st11/text_801041A4:Stg_launch_from_third_point` | 260 | S | 6 | [hard-m7-fnlstage11.md:22](hard-m7-fnlstage11.md#L22) |
 | F199 | `st13/text_80104F90:Stg_watch_update` | 1216 | S | 101 | [hard-m7-fnlstage11.md:59](hard-m7-fnlstage11.md#L59) |

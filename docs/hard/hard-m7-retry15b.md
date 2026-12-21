@@ -59,7 +59,7 @@ The 11-04 cast-word/union refusal still applies; no promotion.
 
 Busy copies left untouched: st06 `text_801142A8.c` / `func_80115BAC`,
 st0a `text_80108794.c` / `func_8010B938`, st0c `text_80105868.c` /
-`func_801088B8`, st10 `text_8010558C.c` / `func_801085DC`.
+`func_801088B8`, st10 `npcs_and_shooters.c` / `func_801085DC`.
 The excluded st08 `text_801077AC.c` / `func_80107C70` remains a refused
 +0x15C demotion. No matching honest donor exists in this family.
 

@@ -543,7 +543,7 @@ since m7-copies1 (03deb3d60), the 208 B copy with order `1,2,4,3,5,7,9,6,8`. Sti
 - func_8010B5BC (`src/ovl/st05/text_8010AECC.c`): `s16 i`
 - func_8010B838 (`src/ovl/st0c/text_80109B1C.c`): `u8 idx`
 - func_8010C30C (`src/ovl/st17/text_80109334.c`): `s8 i`
-- func_8010DC1C (`src/ovl/st10/text_8010C1E8.c`): `u8 idx`
+- func_8010DC1C (`src/ovl/st10/award_events.c`): `u8 idx`
 - func_8010F274 (`src/ovl/st08/text_8010B248.c`): `s16 i`
 - func_8010FCD0 (`src/ovl/st08/text_8010B248.c`): `s16 i`
 - func_80111650 (`src/ovl/st09/text_80111650.c`): `s16 i`
