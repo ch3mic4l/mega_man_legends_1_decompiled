@@ -2,6 +2,7 @@
 #define PC_USER_CONFIG_H
 
 #include "user_paths.h"
+#include "../features/options/option_table.h"
 #include <stdio.h>
 
 #ifdef __cplusplus
@@ -39,6 +40,7 @@ typedef struct {
     char card2_path[PC_USER_PATH_MAX];
     int skip;
     char recent[PC_USER_RECENT_MAX][PC_USER_PATH_MAX];
+    int options[PC_OPT_COUNT]; /* the values of the 2.0 option table, as stored ([options]) */
 } PcUserConfig;
 
 /* Names in wire bit order, shared by the INI keys and SDL binding adapter. */

@@ -1,0 +1,262 @@
+"""The 2.0 option table (src/pc/features/options/), its config section, --option, and fast loading, the first row in use.
+
+tests/pc_option_table.c runs the real table, config parser and fast loading over stubbed timing switches, built twice: as shipped, and
+with every feature in the build. The last tests need `make pc`; the load one also the disc.
+"""
+import os
+from pathlib import Path
+import re
+import subprocess
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+PROGRAM = ROOT / "build/pc/pc_game"
+CHD = ROOT / "disks/us/MEGAMAN_LEGENDS.chd"
+NOT_BUILT = "Not included in this build"
+SCHEME, RENDERER = "Needs control scheme 2.0", "Needs the High resolution renderer"
+
+# The table as the user agreed it: key -> (values, default, page, label, when it applies). A changed default is changed here too.
+ROWS = {
+    "controls.scheme": ("1.0|2.0", "1.0", "Controls", "Control scheme", "on close"),
+    "controls.mouse_sensitivity": ("1..10", "5", "Controls", "Mouse sensitivity", "now"),
+    "controls.stick_sensitivity": ("1..10", "5", "Controls", "Stick sensitivity", "now"),
+    "controls.invert_stick": ("off|on", "off", "Controls", "Invert right stick", "now"),
+    "controls.button_pictures": ("shapes|ybax|xaby|auto", "shapes", "Controls", "Button pictures", "now"),
+    "controls.bindings": ("-", "-", "Controls", "Key bindings", "now"),
+    "graphics.display": ("windowed|fullscreen", "windowed", "Graphics", "Display", "now"),
+    "graphics.renderer": ("original|high", "original", "Graphics", "Renderer", "restart"),
+    "graphics.resolution": ("original|display", "original", "Graphics", "Resolution", "now"),
+    "graphics.upscaler": ("off|fsr1|fsr2.3|fsr3.1", "off", "Graphics", "Upscaler", "now"),
+    "graphics.upscaler_quality": ("native|quality|balanced|performance|ultra", "native", "Graphics", "Upscaler quality", "now"),
+    "graphics.frame_rate": ("30|60", "30", "Graphics", "Frame rate", "now"),
+    "graphics.fix_flicker": ("off|on", "on", "Graphics", "Fix flicker", "now"),
+    "graphics.scaling": ("4:3|integer|stretch", "4:3", "Graphics", "Scaling", "now"),
+    "graphics.filter": ("nearest|linear", "nearest", "Graphics", "Filter", "now"),
+    "game.run_and_shoot": ("off|on", "off", "Game", "Run and shoot", "on close"),
+    "game.fast_loading": ("off|on", "off", "Game", "Fast loading", "next load"),
+    "game.save_anywhere": ("off|on", "off", "Game", "Save anywhere", "on close"),
+    "game.play_timer": ("off|on", "off", "Game", "Play timer", "now"),
+    "game.skip_cutscenes": ("off|on", "off", "Game", "Skip cutscenes", "now"),
+    "game.mash_text": ("off|on", "off", "Game", "Mash through text", "now"),
+}
+ELSEWHERE = {"graphics.display": "[game] fullscreen", "graphics.scaling": "[display] fit", "graphics.filter": "[display] filter"}
+IN_CONFIG = [key for key in ROWS if key not in ELSEWHERE and key != "controls.bindings"]
+
+
+def names(key):
+    values = ROWS[key][0]
+    return [str(n) for n in range(1, 11)] if ".." in values else values.split("|")
+
+
+@pytest.fixture(scope="module")
+def programs(tmp_path_factory):
+    out = tmp_path_factory.mktemp("options")
+    for name, later in (("shipped", 0), ("all", 1)):
+        p = subprocess.run(["gcc", "-std=gnu17", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-DNON_MATCHING", f"-DPC_OPTION_LATER={later}",
+                            "-Iinclude", "-Isrc/pc/runtime", "-Isrc/pc/cd", "-Isrc/pc/game", "tests/pc_option_table.c",
+                            "src/pc/features/options/option_table.c", "src/pc/features/fast_loading/fast_loading.c",
+                            "src/pc/game/user_config.c", "src/pc/game/user_paths.c", "-o", out / name],
+                           cwd=ROOT, capture_output=True, text=True)
+        assert p.returncode == 0, p.stderr
+    return out
+
+
+@pytest.fixture(scope="module")
+def run(programs):
+    def steps(*args, build="all", err=False):
+        p = subprocess.run([programs / build, *map(str, args)], capture_output=True, text=True, timeout=30)
+        assert p.returncode == 0, p.stderr
+        return (p.stdout.splitlines(), p.stderr.splitlines()) if err else p.stdout.splitlines()
+    return steps
+
+
+def listed(lines):
+    return {f[0]: tuple(f[1:]) for f in (line.split("\t") for line in lines)}
+
+
+def test_the_table_is_the_agreed_one(run):
+    got = listed(run("list", build="shipped"))
+    assert list(got) == list(ROWS)
+    for key, row in ROWS.items():
+        assert got[key] == (*row, "-" if key == "game.fast_loading" else NOT_BUILT)
+        assert re.fullmatch(r"(controls|graphics|game)\.[a-z_]+", key) and key.split(".")[0] == row[2].lower()
+
+
+@pytest.mark.parametrize("build", ["shipped", "all"])
+def test_every_feature_reads_as_off_by_default(run, build):
+    for line in run("start", "rows", build=build):
+        key, fields = line.split(" ", 1)
+        row = dict(f.split("=", 1) for f in re.sub(r"(setting=)(.*)( read=)", lambda m: m[1] + m[2].replace(" ", "_") + m[3], fields).split())
+        assert row["read"] == row["off"], line
+        assert (row["fallback"] == row["off"]) == (key != "graphics.fix_flicker")
+        assert row["setting"].replace("_", " ") == ELSEWHERE.get(key, "-")
+        assert row["built"] == ("1" if build == "all" or key == "game.fast_loading" else "0")
+
+
+def test_a_row_not_in_the_build_keeps_its_value_and_reads_as_off(run):
+    assert run("set", "game.mash_text=on", "start", "get", "game.mash_text", build="shipped") == [f"0/1 {NOT_BUILT}"]
+
+
+def test_needs_and_reasons(run):
+    get = ("get", "controls.mouse_sensitivity")
+    assert run("set", "controls.mouse_sensitivity=9", *get, "set", "controls.scheme=2.0", *get, "close", *get) == [
+        f"5/9 {SCHEME}", f"5/9 {SCHEME}", "9/9 -"]
+    upscaler = ("get", "graphics.upscaler")
+    assert run("set", "graphics.upscaler=fsr2.3", *upscaler, "get", "graphics.upscaler_quality",
+               "set", "graphics.upscaler=fsr1", *upscaler, "get", "graphics.upscaler_quality", "check", *upscaler) == [
+        f"0/2 {RENDERER}", "0/0 Needs an upscaler", "1/1 -", "0/0 -", "0/1 Not supported by this graphics device"]
+
+
+def test_fix_flicker_follows_the_renderer_and_keeps_an_off(run):
+    get = ("get", "graphics.fix_flicker")
+    assert run("start", *get, "set", "graphics.renderer=high", *get, "start", *get, "set", "graphics.fix_flicker=off", *get,
+               "set", "graphics.renderer=original", "start", *get) == [
+        f"0/1 {RENDERER}", f"0/1 {RENDERER}", "1/1 -", "0/0 -", f"0/0 {RENDERER}"]
+
+
+def test_changes_are_told_once_in_force(run):
+    """The renderer waits for a restart, and the row that needs it hears of the change with it."""
+    assert run("watch", "graphics.renderer", "watch", "graphics.fix_flicker", "start", "set", "graphics.renderer=high",
+               "close", "pass", 1, 0, "start", "start") == ["changed 0 1", "changed 0 1"]
+    assert run("watch", "game.play_timer", "start", "set", "game.play_timer=on", "set", "game.play_timer=on") == ["changed 0 1"]
+
+
+@pytest.mark.parametrize("state,step,loads", [
+    (3, 0, False), (3, 2, False), (3, 7, False), (4, 0, False), (6, 3, False),
+    (0, 0, True), (1, 1, True), (2, 0, True), (3, 3, True), (3, 6, True)])
+def test_fast_loading_waits_for_the_next_load(run, state, step, loads):
+    on, off = "cpu_time=0 seek_bit=1", "cpu_time=1 seek_bit=0"
+    got = run("fast", "start", "set", "game.fast_loading=on", "close", "timing", "pass", state, step, "timing", build="shipped")
+    assert got == ([off, "pc_game: fast loading: on", on] if loads else [off, off])
+
+
+def test_fast_loading_at_start_and_back(run):
+    assert run("fast", "set", "game.fast_loading=on", "start", "timing", "pass", 1, 0, "set", "game.fast_loading=off", "pass", 3, 2, "timing",
+               "pass", 3, 3, "timing", build="shipped") == [
+        "pc_game: fast loading: on", "cpu_time=0 seek_bit=1", "cpu_time=0 seek_bit=1", "pc_game: fast loading: off", "cpu_time=1 seek_bit=0"]
+
+
+def test_every_value_by_command(run):
+    for key in ROWS:
+        for value in names(key) if key != "controls.bindings" else []:
+            i = int(value) if ".." in ROWS[key][0] else names(key).index(value)
+            got = run("set", f"{key}={value}", "get", key)
+            assert re.match(rf"\d+/{i} ", got[0]), (key, value, got)
+
+
+@pytest.mark.parametrize("text,why", [
+    ("game.fast_loading", "needs KEY=VALUE"), ("game.nothing=on", "no option of that name"), ("=on", "no option of that name"),
+    ("x" * 300 + "=on", "no option of that name"), ("game.fast_loading=1", "not a value"), ("game.fast_loading=", "not a value"),
+    ("controls.mouse_sensitivity=0", "not a value"), ("controls.mouse_sensitivity=11", "not a value"),
+    ("controls.mouse_sensitivity=5x", "not a value"), ("controls.bindings=on", "not a value")])
+def test_bad_commands(run, text, why):
+    got = run("set", text)
+    assert len(got) == 1 and got[0].startswith("error: --option") and why in got[0]
+
+
+def test_set_refuses_other_values(run):
+    assert run("force", "game.fast_loading", 2, "force", "game.fast_loading", -1, "force", "controls.mouse_sensitivity", 0,
+               "force", "controls.bindings", 0, "force", "game.fast_loading", 1) == ["set=-1"] * 4 + ["set=0"]
+
+
+def config(run, path, err=False):
+    lines, warnings = run("load", path, err=True)
+    got = dict(line.split("=", 1) for line in lines)
+    return (got, warnings) if err else got
+
+
+def test_an_old_config_loads_unchanged(run, tmp_path):
+    path = tmp_path / "config.ini"
+    text = "# mine\n[game]\nscale=3\n\n[launcher]\nskip=1\n"
+    path.write_text(text)
+    got, warnings = config(run, path, err=True)
+    assert not warnings
+    assert {k: v for k, v in got.items() if v != "0"} == {"controls.mouse_sensitivity": "5", "controls.stick_sensitivity": "5",
+                                                          "graphics.fix_flicker": "1"}
+    run("save", path, "game.fast_loading=off")
+    assert path.read_text() == text
+
+
+def test_config_round_trip_of_every_row(run, tmp_path):
+    for key in IN_CONFIG:
+        path = tmp_path / f"{key}.ini"
+        path.write_text("[game]\nscale=3\n")
+        value = next(v for v in reversed(names(key)) if v != ROWS[key][1])
+        run("save", path, f"{key}={value}")
+        assert path.read_text() == f"[game]\nscale=3\n# Options\n[options]\n{key}={value}\n"
+        got, warnings = config(run, path, err=True)
+        assert not warnings and run("set", f"{key}={value}", "get", key)[0].split(" ")[0].endswith("/" + got[key])
+
+
+def test_bad_config_lines_warn_and_take_the_default(run, tmp_path):
+    path = tmp_path / "config.ini"
+    path.write_text("[options]\ngame.fast_loading=yes\ngraphics.fix_flicker=2\ncontrols.mouse_sensitivity=99\ngame.nothing=on\n"
+                    "graphics.display=fullscreen\ncontrols.bindings=on\n game.mash_text = on \n")
+    got, warnings = config(run, path, err=True)
+    assert (got["game.fast_loading"], got["graphics.fix_flicker"], got["controls.mouse_sensitivity"], got["game.mash_text"]) == ("0", "1", "5", "1")
+    assert [re.search(r":(\d+): invalid (\S+);", w).groups() for w in warnings] == [
+        ("2", "game.fast_loading"), ("3", "graphics.fix_flicker"), ("4", "controls.mouse_sensitivity"), ("5", "game.nothing"),
+        ("6", "graphics.display"), ("7", "controls.bindings")]
+
+
+def test_what_a_player_reads(run):
+    texts = [line.split("\t") for build in ("shipped", "all") for line in run("texts", build=build)]
+    shown = [t for _, _, t in texts] + ["Controls", "Graphics", "Game", *ROWS] + [n for key in ROWS for n in names(key)]
+    for text in shown:
+        assert not re.search(r"sony|playstation|microsoft|xbox|nintendo|switch|mml2|2\.0 options", text, re.I), text
+    label = {key: t for kind, key, t in texts if kind == "label"}
+    for kind, key, text in texts:       # a line of the page is 288 pixels, about 41 characters of the game's font; help has two lines
+        assert len(text) + (len(label[key]) + 1 if kind == "value" else 0) <= (82 if kind == "help" else 41), text
+
+
+@pytest.fixture
+def game(tmp_path):
+    if not PROGRAM.is_file():
+        pytest.skip("build pc_game first")
+    env = {**os.environ, "HOME": str(tmp_path / "home"), "XDG_CONFIG_HOME": str(tmp_path / "config"), "XDG_DATA_HOME": str(tmp_path / "data"),
+           "SDL_VIDEO_DRIVER": "dummy", "SDL_AUDIO_DRIVER": "dummy"}
+    return lambda *args: subprocess.run([str(PROGRAM), *map(str, args)], cwd=tmp_path, env=env, capture_output=True, text=True, timeout=300)
+
+
+def test_command_line_of_the_game(game, run):
+    p = game("--list-options")
+    assert p.returncode == 0 and p.stdout.splitlines() == run("list", build="shipped")
+    for args, why in ((["--option", "game.nothing=on"], "no option of that name"), (["--option", "game.fast_loading=x"], "not a value"),
+                      (["--option"], "incomplete argument"),
+                      (["--cd-timing", "off", "--option", "game.fast_loading=on"], "give only one --cd-timing")):
+        p = game(*args)
+        assert p.returncode == 2 and why in p.stderr
+    p = game("--option", "game.mash_text=on", "--option", "game.play_timer=off", "--chd", "missing.chd")
+    assert p.returncode == 2 and [line for line in p.stderr.splitlines() if "no effect" in line] == [
+        f"pc_game: --option game.mash_text has no effect: {NOT_BUILT}"]
+
+
+def test_a_new_game_loads_as_with_cd_timing_off(game, tmp_path):
+    """New Game to the first stage: the passes at which the game's state and stage change are the switch's, and the default's are its own."""
+    if not CHD.is_file():
+        pytest.skip("the user's read-only CHD needed")
+
+    def states(*args, player=False):
+        p = game(*(["--play", "--headless"] if player else []), "--chd", CHD, "--card1-scratch", "--trace-state", "--frames", 3000,
+                 "--press", "cd:9+400", "START", "--press", "cd:9+700", "START", *args)
+        assert p.returncode == 0, p.stderr
+        return [line for line in p.stdout.splitlines() if re.match(r"pc_game: (state|main state|stage visit) ", line)], p.stdout
+
+    def configured(value):
+        path = tmp_path / "config/mml-pc/config.ini"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(f"[options]\ngame.fast_loading={value}\n")
+
+    off, _ = states("--cd-timing", "off")
+    default, _ = states("--cd-timing", "cpu")
+    assert any(line.startswith("pc_game: main state 3 ") for line in default) and off != default
+    on, out = states("--option", "game.fast_loading=on")
+    assert on == off and out.count("fast loading: on") == 1
+    for args in ((), ("--option", "game.fast_loading=off")):
+        got, out = states(*args)
+        assert got == default and "fast loading" not in out
+    configured("on")
+    assert states(player=True)[0] == off
+    assert states("--option", "game.fast_loading=off", player=True)[0] == default
+    assert states("--cd-timing", "cpu", player=True)[0] == default

@@ -172,6 +172,7 @@ l2=left_trigger
 | `[launcher]` | `recent6` | Sixth recent disc path. Empty by default. |
 | `[launcher]` | `recent7` | Seventh recent disc path. Empty by default. |
 | `[launcher]` | `recent8` | Eighth recent disc path. Empty by default. |
+| `[options]` | see below | The options below. |
 
 Keys and section names are case-sensitive. Blank lines and whole lines starting with `#` or `;`
 are ignored. Leading and trailing whitespace is trimmed from unquoted values. Spaces inside a path,
@@ -182,6 +183,25 @@ preceding line is `# mml-pc: quoted disc paths`, which enables the same double-q
 that assignment. Shell expansion and trailing comments are unsupported. Invalid entries warn on one
 line and use the default. Unknown keys or sections also warn. Settings are loaded at startup, so
 restart after edits.
+
+### Options
+
+Each new feature of version 2.0 is an option, one `key=value` line under `[options]`. A config file from 1.0 has no such section
+and works unchanged. One option does something in this build:
+
+| Key | Values | Default | What it does |
+| --- | --- | --- | --- |
+| `game.fast_loading` | `off` / `on` | `off` | Shorter loads: the game no longer waits as long for the disc as the console did. |
+
+```ini
+[options]
+game.fast_loading=on
+```
+
+`pc_game --list-options` prints every option with its values, its default and the reason it cannot be used yet. The
+options of features still to come are in that list with `Not included in this build`; you can set them, but they do
+nothing. For one run, `--option KEY=VALUE` (as often as needed) overrides the config file; a key or value that does not
+exist stops the program with a message.
 
 ## Controls
 

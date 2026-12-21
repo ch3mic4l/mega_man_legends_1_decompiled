@@ -95,7 +95,8 @@ int main(int argc, char **argv) {
 ''')
     program = work / "probe"
     p = run(["gcc", "-std=c17", "-Wall", "-Wextra", "-Werror", "-Isrc/pc/game", source,
-             "src/pc/game/user_config.c", "src/pc/game/user_paths.c", "-o", program], cwd=ROOT)
+             "src/pc/game/user_config.c", "src/pc/game/user_paths.c", "src/pc/features/options/option_table.c",
+             "-o", program], cwd=ROOT)
     assert p.returncode == 0, p.stderr
     return program
 

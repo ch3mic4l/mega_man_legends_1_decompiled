@@ -82,6 +82,7 @@ tests/test_msmerge.py	farm	passes in a game-free git-archive copy, no skips	-
 tests/test_native_sound_probe.py	farm	passes in a game-free git-archive copy, no skips	0.4
 tests/test_next.py	local	needs extract/ and asm/	45.2
 tests/test_nullslot.py	farm	passes in a game-free git-archive copy, no skips	0.3
+tests/test_option_table.py	local	skips 2 of 20 tests without game data or build/ (here 0): built game and local read-only CHD required	-
 tests/test_orch_automerge.py	farm	passes in a game-free git-archive copy, no skips	-
 tests/test_orch_wake.py	farm	passes in a game-free git-archive copy, no skips	-
 tests/test_ovl_link.py	farm	passes in a game-free git-archive copy, no skips	0.4

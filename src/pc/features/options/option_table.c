@@ -1,0 +1,293 @@
+/* The option table of 2.0: the rows, their values and when a change comes into force (option_table.h). */
+#include "option_table.h"
+
+#include <ctype.h>
+#include <errno.h>
+#include <stdlib.h>
+#include <string.h>
+
+/* `built` of a row whose feature does not exist yet. The tests build the table a second time with 1. */
+#ifndef PC_OPTION_LATER
+#define PC_OPTION_LATER 0
+#endif
+
+#define NOT_BUILT "Not included in this build"
+#define NEEDS_SCHEME {PC_OPT_SCHEME, "Needs control scheme 2.0"}
+#define NEEDS_RENDERER {PC_OPT_RENDERER, "Needs the High resolution renderer"}
+#define NEEDS_UPSCALER {PC_OPT_UPSCALER, "Needs an upscaler"}
+
+#define VALUES(list) .values = list, .high = sizeof(list) / sizeof(*list) - 1
+#define TOGGLE .kind = PC_OPTION_TOGGLE, VALUES(toggle)
+#define CHOICE(list) .kind = PC_OPTION_CHOICE, VALUES(list)
+#define RANGE(from, to, start) .kind = PC_OPTION_RANGE, .low = from, .high = to, .fallback = start, .off = start
+
+static const PcOptionValue toggle[] = {{.name = "off", .text = "Off"}, {.name = "on", .text = "On"}};
+static const PcOptionValue schemes[] = {
+    {.name = "1.0", .text = "1.0 (original)"}, {.name = "2.0", .text = "2.0 (mouse and stick aim)"}};
+static const PcOptionValue pictures[] = {
+    {.name = "shapes", .text = "△○×□"}, {.name = "ybax", .text = "YBAX"}, {.name = "xaby", .text = "XABY"},
+    {.name = "auto", .text = "Auto", .help = "Follows the type of the connected controller."}};
+static const PcOptionValue displays[] = {{.name = "windowed", .text = "Windowed"}, {.name = "fullscreen", .text = "Full screen"}};
+static const PcOptionValue renderers[] = {{.name = "original", .text = "Original"}, {.name = "high", .text = "High resolution"}};
+static const PcOptionValue resolutions[] = { /* the sizes in between come with the renderer, which knows the display */
+    {.name = "original", .text = "Original (320x240)"}, {.name = "display", .text = "Display"}};
+static const PcOptionValue upscalers[] = {
+    {.name = "off", .text = "Off"}, {.name = "fsr1", .text = "FSR 1"},
+    {.name = "fsr2.3", .text = "FSR 2.3", .needs = NEEDS_RENDERER}, {.name = "fsr3.1", .text = "FSR 3.1", .needs = NEEDS_RENDERER}};
+static const PcOptionValue qualities[] = {
+    {.name = "native", .text = "Native"}, {.name = "quality", .text = "Quality"}, {.name = "balanced", .text = "Balanced"},
+    {.name = "performance", .text = "Performance"}, {.name = "ultra", .text = "Ultra performance"}};
+static const PcOptionValue frame_rates[] = {{.name = "30", .text = "30 FPS (original)"}, {.name = "60", .text = "60 FPS"}};
+static const PcOptionValue scalings[] = { /* the names of [display] fit */
+    {.name = "4:3", .text = "4:3"}, {.name = "integer", .text = "Whole multiples"}, {.name = "stretch", .text = "Stretch"}};
+static const PcOptionValue filters[] = {{.name = "nearest", .text = "Sharp"}, {.name = "linear", .text = "Smooth"}};
+
+static const PcOptionRow rows[PC_OPT_COUNT] = {
+    [PC_OPT_SCHEME] = {.key = "controls.scheme", .page = PC_OPTION_CONTROLS, .label = "Control scheme", .help = "",
+        CHOICE(schemes), .applies = PC_OPTION_ON_CLOSE, .built = PC_OPTION_LATER},
+    [PC_OPT_MOUSE_SENSITIVITY] = {.key = "controls.mouse_sensitivity", .page = PC_OPTION_CONTROLS, .label = "Mouse sensitivity", .help = "",
+        RANGE(1, 10, 5), .needs = NEEDS_SCHEME, .built = PC_OPTION_LATER},
+    [PC_OPT_STICK_SENSITIVITY] = {.key = "controls.stick_sensitivity", .page = PC_OPTION_CONTROLS, .label = "Stick sensitivity", .help = "",
+        RANGE(1, 10, 5), .needs = NEEDS_SCHEME, .built = PC_OPTION_LATER},
+    [PC_OPT_INVERT_STICK] = {.key = "controls.invert_stick", .page = PC_OPTION_CONTROLS, .label = "Invert right stick", .help = "",
+        TOGGLE, .needs = NEEDS_SCHEME, .built = PC_OPTION_LATER},
+    [PC_OPT_BUTTON_PICTURES] = {.key = "controls.button_pictures", .page = PC_OPTION_CONTROLS, .label = "Button pictures", .help = "",
+        CHOICE(pictures), .built = PC_OPTION_LATER},
+    [PC_OPT_BINDINGS] = {.key = "controls.bindings", .page = PC_OPTION_CONTROLS, .label = "Key bindings", .help = "",
+        .kind = PC_OPTION_ACTION, .built = PC_OPTION_LATER},
+
+    [PC_OPT_DISPLAY] = {.key = "graphics.display", .page = PC_OPTION_GRAPHICS, .label = "Display", .help = "",
+        CHOICE(displays), .setting = "[game] fullscreen", .built = PC_OPTION_LATER},
+    [PC_OPT_RENDERER] = {.key = "graphics.renderer", .page = PC_OPTION_GRAPHICS, .label = "Renderer",
+        .help = "Takes effect when the game is started again.",
+        CHOICE(renderers), .applies = PC_OPTION_RESTART, .built = PC_OPTION_LATER},
+    [PC_OPT_RESOLUTION] = {.key = "graphics.resolution", .page = PC_OPTION_GRAPHICS, .label = "Resolution", .help = "",
+        CHOICE(resolutions), .needs = NEEDS_RENDERER, .built = PC_OPTION_LATER},
+    [PC_OPT_UPSCALER] = {.key = "graphics.upscaler", .page = PC_OPTION_GRAPHICS, .label = "Upscaler", .help = "",
+        CHOICE(upscalers), .built = PC_OPTION_LATER},
+    [PC_OPT_UPSCALER_QUALITY] = {.key = "graphics.upscaler_quality", .page = PC_OPTION_GRAPHICS, .label = "Upscaler quality", .help = "",
+        CHOICE(qualities), .needs = NEEDS_UPSCALER, .built = PC_OPTION_LATER},
+    [PC_OPT_FRAME_RATE] = {.key = "graphics.frame_rate", .page = PC_OPTION_GRAPHICS, .label = "Frame rate",
+        .help = "The game itself still runs at 30. Only the drawing is smoothed.",
+        CHOICE(frame_rates), .needs = NEEDS_RENDERER, .built = PC_OPTION_LATER},
+    /* On with the new renderer (the user's answer GPU-Q3); with the original one it is greyed and so reads as off. */
+    [PC_OPT_FIX_FLICKER] = {.key = "graphics.fix_flicker", .page = PC_OPTION_GRAPHICS, .label = "Fix flicker", .help = "",
+        TOGGLE, .fallback = 1, .needs = NEEDS_RENDERER, .built = PC_OPTION_LATER},
+    [PC_OPT_SCALING] = {.key = "graphics.scaling", .page = PC_OPTION_GRAPHICS, .label = "Scaling", .help = "",
+        CHOICE(scalings), .setting = "[display] fit", .built = PC_OPTION_LATER},
+    [PC_OPT_FILTER] = {.key = "graphics.filter", .page = PC_OPTION_GRAPHICS, .label = "Filter", .help = "",
+        CHOICE(filters), .setting = "[display] filter", .built = PC_OPTION_LATER},
+
+    [PC_OPT_RUN_AND_SHOOT] = {.key = "game.run_and_shoot", .page = PC_OPTION_GAME, .label = "Run and shoot", .help = "",
+        TOGGLE, .applies = PC_OPTION_ON_CLOSE, .built = PC_OPTION_LATER},
+    [PC_OPT_FAST_LOADING] = {.key = "game.fast_loading", .page = PC_OPTION_GAME, .label = "Fast loading",
+        .help = "Takes effect at the next load.",
+        TOGGLE, .applies = PC_OPTION_NEXT_LOAD, .built = 1},
+    [PC_OPT_SAVE_ANYWHERE] = {.key = "game.save_anywhere", .page = PC_OPTION_GAME, .label = "Save anywhere", .help = "",
+        TOGGLE, .applies = PC_OPTION_ON_CLOSE, .built = PC_OPTION_LATER},
+    [PC_OPT_PLAY_TIMER] = {.key = "game.play_timer", .page = PC_OPTION_GAME, .label = "Play timer", .help = "",
+        TOGGLE, .built = PC_OPTION_LATER},
+    [PC_OPT_SKIP_CUTSCENES] = {.key = "game.skip_cutscenes", .page = PC_OPTION_GAME, .label = "Skip cutscenes",
+        .help = "Press Start in a cutscene, then hold OK for 3 seconds.",
+        TOGGLE, .built = PC_OPTION_LATER},
+    [PC_OPT_MASH_TEXT] = {.key = "game.mash_text", .page = PC_OPTION_GAME, .label = "Mash through text", .help = "",
+        TOGGLE, .built = PC_OPTION_LATER},
+};
+
+static struct {
+    int ready;
+    int stored[PC_OPT_COUNT];
+    int in_force[PC_OPT_COUNT];
+    int told[PC_OPT_COUNT]; /* what the row's `changed` last heard */
+    PcOptionCheck check[PC_OPT_COUNT];
+    PcOptionChanged changed[PC_OPT_COUNT];
+} table;
+
+/* The defaults, before the first use: a feature may ask in a program that never calls pc_option_start. */
+static void ready(void) {
+    if (table.ready) return;
+    for (int i = 0; i < PC_OPT_COUNT; i++) {
+        table.stored[i] = table.in_force[i] = rows[i].fallback;
+        table.told[i] = rows[i].off;
+    }
+    table.ready = 1;
+}
+
+/* One change can switch other rows too (the renderer and all that needs it), so every row is looked at. */
+static void tell_changes(void) {
+    for (int i = 0; i < PC_OPT_COUNT; i++) {
+        int before = table.told[i], now = pc_option((PcOptionId)i);
+
+        if (now == before) continue;
+        table.told[i] = now;
+        if (table.changed[i] != NULL) table.changed[i](before, now);
+    }
+}
+
+static int has_value(const PcOptionRow *row, int value) {
+    return row->kind != PC_OPTION_ACTION && value >= row->low && value <= row->high;
+}
+
+static const char *missing(const PcOptionNeed *need) {
+    return need->reason != NULL && pc_option(need->row) == rows[need->row].off ? need->reason : NULL;
+}
+
+const char *pc_option_page_name(PcOptionPage page) {
+    static const char *const names[PC_OPTION_PAGE_COUNT] = {"Controls", "Graphics", "Game"};
+    return names[page];
+}
+
+const PcOptionRow *pc_option_row(PcOptionId id) {
+    return &rows[id];
+}
+
+int pc_option_find(const char *key) {
+    for (int i = 0; i < PC_OPT_COUNT; i++) {
+        if (strcmp(rows[i].key, key) == 0) return i;
+    }
+    return -1;
+}
+
+int pc_option_in_config(PcOptionId id) {
+    return rows[id].kind != PC_OPTION_ACTION && rows[id].setting == NULL && rows[id].game_byte == 0;
+}
+
+const char *pc_option_reason(PcOptionId id) {
+    return rows[id].built ? missing(&rows[id].needs) : NOT_BUILT;
+}
+
+const char *pc_option_value_reason(PcOptionId id, int value) {
+    const PcOptionRow *row = &rows[id];
+    const char *reason = pc_option_reason(id);
+
+    if (reason == NULL && row->values != NULL) reason = missing(&row->values[value].needs);
+    if (reason == NULL && table.check[id] != NULL) reason = table.check[id](value);
+    return reason;
+}
+
+int pc_option(PcOptionId id) {
+    ready();
+    return pc_option_value_reason(id, table.in_force[id]) == NULL ? table.in_force[id] : rows[id].off;
+}
+
+int pc_option_stored(PcOptionId id) {
+    ready();
+    return table.stored[id];
+}
+
+int pc_option_set(PcOptionId id, int value) {
+    ready();
+    if (!has_value(&rows[id], value)) return -1;
+    table.stored[id] = value;
+    if (rows[id].applies == PC_OPTION_NOW) pc_option_moment(PC_OPTION_NOW);
+    return 0;
+}
+
+void pc_option_start(void) {
+    ready();
+    memcpy(table.in_force, table.stored, sizeof(table.in_force));
+    tell_changes();
+}
+
+void pc_option_moment(PcOptionMoment moment) {
+    ready();
+    for (int i = 0; i < PC_OPT_COUNT; i++) {
+        if (rows[i].applies == moment) table.in_force[i] = table.stored[i];
+    }
+    tell_changes();
+}
+
+/* The main states (src/main/game_states.c): 0 starts a game, 1 enters a stage and 2 an area; 3 is play, whose steps 3 to 6 leave an area.
+ * Those steps only stop the music and fade out, so the change is in force before the load's first disc request. */
+void pc_option_pass(int game_state, int game_step) {
+    if (game_state < 3 || (game_state == 3 && game_step >= 3 && game_step <= 6)) pc_option_moment(PC_OPTION_NEXT_LOAD);
+}
+
+void pc_option_set_check(PcOptionId id, PcOptionCheck check) {
+    table.check[id] = check;
+}
+
+void pc_option_on_change(PcOptionId id, PcOptionChanged changed) {
+    table.changed[id] = changed;
+}
+
+int pc_option_parse(PcOptionId id, const char *text) {
+    const PcOptionRow *row = &rows[id];
+
+    if (row->kind == PC_OPTION_RANGE) {
+        char *end;
+        long value;
+
+        if (!isdigit((unsigned char)*text)) return -1;
+        errno = 0;
+        value = strtol(text, &end, 10);
+        return errno == 0 && *end == 0 && value >= row->low && value <= row->high ? (int)value : -1;
+    }
+    for (int i = 0; has_value(row, i); i++) {
+        if (strcmp(row->values[i].name, text) == 0) return i;
+    }
+    return -1;
+}
+
+int pc_option_name(PcOptionId id, int value, char *out, size_t size) {
+    const PcOptionRow *row = &rows[id];
+    int n;
+
+    if (!has_value(row, value)) return -1;
+    n = row->kind == PC_OPTION_RANGE ? snprintf(out, size, "%d", value) : snprintf(out, size, "%s", row->values[value].name);
+    return n >= 0 && (size_t)n < size ? 0 : -1;
+}
+
+static void print_values(const PcOptionRow *row, FILE *out) {
+    if (row->kind == PC_OPTION_ACTION) {
+        fputs("-", out);
+    } else if (row->kind == PC_OPTION_RANGE) {
+        fprintf(out, "%d..%d", row->low, row->high);
+    } else {
+        for (int i = 0; i <= row->high; i++) fprintf(out, "%s%s", i != 0 ? "|" : "", row->values[i].name);
+    }
+}
+
+int pc_option_command(const char *text, char *err, size_t size) {
+    char key[64];
+    const char *eq = strchr(text, '=');
+    size_t length = eq != NULL ? (size_t)(eq - text) : 0;
+    int id = -1, value;
+
+    if (eq == NULL) {
+        snprintf(err, size, "--option needs KEY=VALUE: %s", text);
+        return -1;
+    }
+    if (length < sizeof(key)) {
+        memcpy(key, text, length);
+        key[length] = 0;
+        id = pc_option_find(key);
+    }
+    if (id < 0) {
+        snprintf(err, size, "--option: no option of that name (see --list-options): %s", text);
+        return -1;
+    }
+    value = pc_option_parse((PcOptionId)id, eq + 1);
+    if (value < 0) {
+        snprintf(err, size, "--option: not a value of %s (see --list-options): %s", key, eq + 1);
+        return -1;
+    }
+    pc_option_set((PcOptionId)id, value);
+    return id;
+}
+
+void pc_option_list(FILE *out) {
+    static const char *const moments[] = {"now", "on close", "next load", "restart"};
+
+    for (int i = 0; i < PC_OPT_COUNT; i++) {
+        const PcOptionRow *row = &rows[i];
+        const char *reason = pc_option_reason((PcOptionId)i);
+        char fallback[32] = "-";
+
+        pc_option_name((PcOptionId)i, row->fallback, fallback, sizeof(fallback));
+        fprintf(out, "%s\t", row->key);
+        print_values(row, out);
+        fprintf(out, "\t%s\t%s\t%s\t%s\t%s\n", fallback, pc_option_page_name(row->page), row->label, moments[row->applies],
+                reason != NULL ? reason : "-");
+    }
+}

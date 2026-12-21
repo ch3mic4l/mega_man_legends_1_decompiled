@@ -20,27 +20,27 @@ static const char *const buttons[PC_USER_BUTTONS] = {
 };
 
 typedef enum {
-    GAME, KEYBOARD, GAMEPAD, DISPLAY, AUDIO, CARDS, LAUNCHER, SECTION_COUNT,
+    GAME, KEYBOARD, GAMEPAD, DISPLAY, AUDIO, CARDS, LAUNCHER, OPTIONS, SECTION_COUNT,
     UNKNOWN_SECTION
 } Section;
 
 static const char *const sections[SECTION_COUNT] = {
-    "game", "keyboard", "gamepad", "display", "audio", "cards", "launcher"
+    "game", "keyboard", "gamepad", "display", "audio", "cards", "launcher", "options"
 };
 
 static const char *const section_comments[SECTION_COUNT] = {
     "Game startup", "Keyboard bindings", "Gamepad bindings", "Window and rendering",
-    "Speaker output", "Memory cards", "Launcher settings and recent discs"
+    "Speaker output", "Memory cards", "Launcher settings and recent discs", "Options"
 };
 
-typedef enum { NUMBER, FULLSCREEN, DISC, BINDING, FILTER, FIT, RENDERER, PATH } ValueKind;
+typedef enum { NUMBER, FULLSCREEN, DISC, BINDING, FILTER, FIT, RENDERER, PATH, OPTION } ValueKind;
 
 typedef struct {
     Section section;
     const char *name;
     ValueKind kind;
     size_t offset;
-    int low, high, fallback;
+    int low, high, fallback; /* OPTION: `low` is the row of the option table */
 } Field;
 
 #define FIELD(section, name, kind) {section, #name, kind, offsetof(PcUserConfig, name), 0, 0, 0}
@@ -67,7 +67,8 @@ static const Field fields[] = {
 
 enum {
     FIXED_FIELDS = sizeof(fields) / sizeof(*fields),
-    FIELD_COUNT = FIXED_FIELDS + 2 * PC_USER_BUTTONS
+    OPTION_FIELDS = FIXED_FIELDS + 2 * PC_USER_BUTTONS,
+    FIELD_COUNT = OPTION_FIELDS + PC_OPT_COUNT
 };
 
 static const char *const filters[] = {"nearest", "linear"};
@@ -82,10 +83,17 @@ void pc_user_config_init(PcUserConfig *config) {
     config->scale = 2;
     config->volume = 100;
     strcpy(config->renderer, "auto");
+    for (int i = 0; i < PC_OPT_COUNT; i++) config->options[i] = pc_option_row((PcOptionId)i)->fallback;
 }
 
 static Field field_at(int index) {
     if (index < FIXED_FIELDS) return fields[index];
+    if (index >= OPTION_FIELDS) {
+        PcOptionId id = (PcOptionId)(index - OPTION_FIELDS);
+        /* a row whose value is kept elsewhere has no key here: no line's section is SECTION_COUNT */
+        return (Field){pc_option_in_config(id) ? OPTIONS : (Section)SECTION_COUNT, pc_option_row(id)->key, OPTION,
+                       offsetof(PcUserConfig, options) + (size_t)id * sizeof(int), id, 0, pc_option_row(id)->fallback};
+    }
 
     int button = (index - FIXED_FIELDS) % PC_USER_BUTTONS;
     int pad = index >= FIXED_FIELDS + PC_USER_BUTTONS;
@@ -204,6 +212,10 @@ static int apply_value(PcUserConfig *config, Field field, const char *path, cons
             i = *value != 0 && strlen(value) < PC_USER_BINDING_MAX;
             strcpy(out, i ? value : "");
             return i;
+        case OPTION:
+            i = pc_option_parse((PcOptionId)field.low, value);
+            *(int *)out = i < 0 ? field.fallback : i;
+            return i >= 0;
     }
     return 0;
 }
@@ -331,7 +343,8 @@ static const char config_template[] =
     "[audio]\n# volume=100\n# mute=0\n\n"
     "[cards]\n# card1=\n# card2=0\n# card2_path=\n\n"
     "[launcher]\n# skip=0\n# recent1=\n# recent2=\n# recent3=\n# recent4=\n"
-    "# recent5=\n# recent6=\n# recent7=\n# recent8=\n";
+    "# recent5=\n# recent6=\n# recent7=\n# recent8=\n\n"
+    "[options]\n# game.fast_loading=off\n";
 
 int pc_user_config_load(const char *path, PcUserConfig *config, int *created, char *err, size_t size) {
     FILE *file;
@@ -435,6 +448,12 @@ static int value_text(const PcUserConfig *config, Field field, char out[INI_LINE
             if ((unsigned)n >= sizeof(fits) / sizeof(*fits)) return -1;
             strcpy(out, fits[n]);
             return 0;
+        case OPTION:
+            if (field.section != OPTIONS) {
+                *out = 0;
+                return 0;
+            }
+            return pc_option_name((PcOptionId)field.low, *(const int *)src, out, INI_LINE_MAX);
         case RENDERER:
             capacity = PC_USER_RENDERER_MAX;
             break;

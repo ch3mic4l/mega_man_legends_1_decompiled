@@ -2300,6 +2300,30 @@ entries (402 C, 745 stubs, 104 HLE'd library functions) and 434 library names. T
 referenced by C code (st01: 20 functions, 14 C and 6 stubs; the 14 the title rung enters are all C). The title rung enters 14 st01 functions, all C; the stage rung 45 of st00
 (1 C, 44 stubs) and the same 14 of st01.
 
+## Option table
+
+Every setting of a 2.0 feature is one row of `src/pc/features/options/option_table.c`, in the order the options page will show them
+(design: `docs/design-2.0/options-menu.md`). `[options]` in the config file, `--option KEY=VALUE`, `--list-options` and later the options
+page all read that table; a feature asks `pc_option(PC_OPT_...)` and keeps no setting of its own.
+
+* **Default and off.** `fallback` is the row's default, `off` the 1.0 behaviour. They differ in one row: `graphics.fix_flicker` is on by
+  default (GPU-Q3).
+* **Greyed rows.** A row whose feature is not built (`built` 0), whose `needs` row is off, or whose `pc_option_set_check` refuses the value
+  has a reason (`pc_option_reason`, `pc_option_value_reason`) and reads as `off`; the stored value is kept. So Fix flicker is off with the
+  original renderer without a special case.
+* **When a change applies.** `now`, when the options page closes, at the next area load, or at a restart. `pc_option_set` stores;
+  `pc_option_moment` puts waiting values into force. `pc_option_pass`, called at every top of the frame loop through
+  `pc_hooks_set_features_pass`, finds the area load in the game's state and step bytes: states 0 to 2, and steps 3 to 6 of play (3).
+  `pc_option_on_change` tells a feature when what `pc_option()` reads changes, start-up included.
+* **Values kept elsewhere.** `setting` names an existing config key (Display, Scaling, Filter); `game_byte` is room for the game's own saved
+  settings in `Game_work`, which the same page will show. No row uses `game_byte` yet.
+* **Command line.** An unknown key or value is a usage error (exit 2); a greyed one is accepted with one warning line. Developer runs do not
+  read the config file and start from the defaults, with which every feature reads as off.
+
+`game.fast_loading` (`src/pc/features/fast_loading/`) sets what `--cd-timing off` sets ("The default since 2026-11-11"). `--cd-timing`
+fixes the timing of its run: the config file's `game.fast_loading` is then ignored, and giving both on the command line is a usage error.
+Tests: `tests/test_option_table.py`.
+
 ## pc_game start-up
 
 What the PS1's BIOS and crt0 do before the game's first function, done by C in `src/pc/game/pc_main.c` (M7 task 10). The program is
