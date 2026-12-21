@@ -3,10 +3,13 @@
 Study only: options and a recommendation, no code. Read at `mml1-2.0` `9997f8d6fb` (the line numbers below are that
 tree's). Feature definitions: [README](README.md). The user's answers win over a sibling note where they differ (plan
 parts 5a and 5b; the later rulings of 2026-12-20: "1.0 mode" and its replay check are dropped, every feature stays an
-option, DLSS is dropped). An option's default is the user's answer where there is one, else off. Siblings this note
-builds on: [controls.md](controls.md), [glyphs.md](glyphs.md), [renderer.md](renderer.md) (section O, the overlay
-layer), [save-timer.md](save-timer.md), [cutscene-skip.md](cutscene-skip.md), [foundation.md](foundation.md) (the
-option table, its option C).
+option, DLSS is dropped). An option's default is the user's answer where there is one, else off. The user's rulings of
+2026-12-21 settle the entry, the look and the display rows: one Options screen, reached by the game's own entries on
+both menus, holding the game's settings and the new ones; the game's font and window style; `Display`, `Scaling` and
+`Filter` in this screen and in the launcher; and `Save` as an ordinary entry of the START menu while Save anywhere is
+on. Siblings this note builds on: [controls.md](controls.md), [glyphs.md](glyphs.md), [renderer.md](renderer.md)
+(section O, the overlay layer), [save-timer.md](save-timer.md), [cutscene-skip.md](cutscene-skip.md),
+[foundation.md](foundation.md) (the option table, its option C).
 
 ## Summary
 
@@ -15,21 +18,25 @@ option table, its option C).
    choice list, and a table of nine step routines chosen by the answer. The game's own options screen is one more
    text (`Pad_layout_message`), shared by the title's third tab and the START menu's fifth screen. Neither menu has a
    free slot: a seventh START answer falls into `default: return 0`, and a fifth title tab has no picture.
-2. **Recommended entry: a prompt line on both menus** ("2.0 Options" and a button picture), drawn by the overlay
-   layer, as the user already chose for Save (SAVE-Q6, M2). Square is the button: neither menu's step reads it.
-   No game text or table is touched.
-3. **Recommended drawing: the overlay layer, in the game's look.** The page is drawn by PC code over the finished
-   picture, with the game's own font cells read from video memory at run time and a window in the style of the game's
-   text windows, scaled by whole numbers so it stays pixel-sharp at any resolution. It writes no game memory. While
-   the page is open the pad layer keeps every button from the game, so the game's menu waits underneath.
-4. **One option table** in `src/pc/features/option_table.c`: a row per option with its key, page, text as shown,
+2. **One Options screen, the game's own** (user, 2026-12-21). The title's third tab and the START menu's options
+   sub-screen both already open it, so no entry, prompt or picture is added to either menu.
+   **Recommended: the game's screen stays as the first page, untouched (S1), and the new pages follow it**, turned
+   with L2 and R2, which that screen does not read. L1 and R1 keep cycling the START sub-screens.
+3. **Drawing: the overlay layer, in the game's font and window style** (user, 2026-12-21). PC code draws the new pages
+   over the finished picture, with the font cells read from video memory at run time and the same three windows as the
+   game's page, scaled by whole numbers so they stay pixel-sharp at any resolution. The game's five settings are still
+   changed, applied and saved by the game's own code.
+4. **`Save` in the START menu** (user, 2026-12-21): a seventh entry between `Options` and `Close`, shown only while Save
+   anywhere is on. **Recommended: the game's text engine draws it (T1)**, from a copy of the menu's text that PC code
+   extends at run time and keeps outside game memory. With the option off the menu is exactly the original.
+5. **One option table** in `src/pc/features/option_table.c`: a row per option with its key, page, text as shown,
    values, its own default, its "off" value, "greyed out with the reason" test and the moment a change applies. The
    menu, the config file (a new `[options]` section of the existing INI) and the command line (`--option KEY=VALUE`)
    all read that one table. A self-test walks it; a lint refuses a brand name in any text a player sees.
-5. **Three pages, 21 entries:** Controls (6), Graphics (9), Game (6), listed below with their text. **Build order:**
-   six tasks of at most a day each (table, config and command line, overlay text module, menu model, entry and input
-   hold, first real option), about 5 to 6 coder-days; after task 2 every feature can register its rows, and after
-   task 5 they all appear in the menu with no further menu work.
+6. **Four pages:** General (the game's five settings) and three new ones with 21 entries: Controls (6), Graphics (9),
+   Game (6), listed below with their text. **Build order:** six tasks of at most a day each (table, config and command
+   line, overlay text module, page model, joining the game's screen, first real option), about 5 to 6 coder-days; after
+   task 2 every feature can register its rows, and after task 5 they all appear in the menu with no further menu work.
 
 ## How it works today
 
@@ -42,8 +49,9 @@ option table, its option C).
 | Start in play opens main state 4, `Start_menu_state`, only with no scene, fade or text window active and the player free. Its five steps: fade and stop the windows; `Start_init_menu_state`; run `Start_step_menu_screen` every pass and add its answer to the step; sync sounds; wait for the CD and return to state 3. The world is not stepped while the menu is up. | `src/main/game_states.c:468` to `:507`; the opening test: [save-timer.md](save-timer.md), "When the game lets you save" | C + doc |
 | `Start_step_menu_screen` draws the backdrop (`Menu_draw_backdrop`, a 7 x 5 chain of 64-pixel sprites) and calls the step routine `Start_menu_step_handlers[step]` (nine entries, 0..8, no bounds check) with the state word `Start_menu_step`: byte 0 the screen, byte 1 its sub-step, byte 4 the choice. | `src/main/collide_moji_hud.c:10071` to `:10079`; `src/main/start_menu.c:1805`; `docs/naming/main-80080000.md` (row `Start_menu_step_handlers`) | C + doc |
 | Screen 0, `Start_open_menu_screen`: closes the windows, starts the text `Start_menu_text[0]` in window 0, starts the opening effect, draws the status strip. | `src/main/collide_moji_hud.c:10086` to `:10093` | C |
+| **The top level's text** (`Start_menu_text[0]`): one window at x 88, y 80, 12 cells wide and 6 lines high, so it ends at y 152. Six lines, `Normal Items`, `Special Items`, `Buster Parts`, `Special Weapons`, `Options`, `Close`, each led by a choice command `0x96` that holds the entries the four directions go to. Then `0xD6` starts the help text of the cursor's entry in window 2 (y 188): it takes entry 0xDD plus the cursor from the game's text table, or, if the text was started as a table of its own, from that table. Last comes `0x97`: Cross answers with the cursor's entry, Triangle and Start **with the last entry**, whatever it is. | text entries 0xDD to 0xE3 and the menu text decoded locally from the user's own EXE; `src/main/collide_moji_hud.c:5122` to `:5347`, `:5900` | data + C |
 | Screen 1, `Start_select_main_step`, is the top level. It draws the status strip, and when the text has an answer (bit 30 of the window flags `D_80098A58`, the choice in the low byte) maps answers 0..5 to screens 2, 3, 4, 5, 6 and 8. **Any other answer does nothing** (`default: return 0`). With no answer, Select (pad bit 0x1) opens screen 7 and Start (0x8) screen 8. No other button is read by the step itself. | `src/main/start_menu.c:44` to `:73` | C |
-| Screens 2 to 6 are the five sub-screens; L1 and R1 cycle among them (`Start_choice_cycle`, 2..6 wrapping), Triangle or Start leaves one (`Start_cancel_check`). By the order of the source: 2 the item list (`Start_choice_list_step`, stated in its comment), 3 the choice menu with the four player settings (`Start_step_choice_menu`), 4 the buster parts (`Start_buster_screen_step`), 5 `Start_down_menu_step`, 6 the pad layout, the game's options screen (`Start_pad_layout_step`); 7 the two-question return to the title (`Start_confirm_return_to_title`); 8 closes the menu. | `src/main/start_menu.c:86`, `:232`, `:704`, `:847`, `:1008`, `:1055`, `:1120` to `:1153` | C; the table's order past entry 2 is **a hypothesis** (source order; the table was not decoded) |
+| Screens 2 to 6 are the five sub-screens; L1 and R1 cycle among them (`Start_choice_cycle`, 2..6 wrapping), Triangle or Start leaves one (`Start_cancel_check`). 2 is the item list (`Start_choice_list_step`), 3 the choice menu with the four player settings (`Start_step_choice_menu`), 4 the buster parts (`Start_buster_screen_step`), 5 `Start_down_menu_step`, 6 the pad layout, the game's options screen (`Start_pad_layout_step`); 7 the two-question return to the title (`Start_confirm_return_to_title`); 8 closes the menu. | `src/main/start_menu.c:86`, `:232`, `:704`, `:847`, `:1008`, `:1055`, `:1120` to `:1153` | C; the order: the nine addresses of `Start_menu_step_handlers`, read locally from the EXE and matched with the symbol list |
 | Each sub-screen loads its text from the disc before showing it (`Cd_enqueue_6(0xCC)`, `Cd_enqueue_7_file(0x16)`) into the text area `START_TEXT`, and starts one entry of it with `Moji_start_slot_message(slot, START_TEXT, entry)`. | `src/main/start_menu.c:89` to `:101`; `include/memmap.h:167` | C |
 | **Drawing** is the text engine's: `Moji_start_slot_message` resets one of five window records and the engine draws the window and its glyphs every pass. A glyph is one 12 x 12 sprite from the font page (video memory x 960, y 256; 126 cells used, codes 0 to 0x83), 16 colour sets in the page; every byte from 0x84 is a command (choices, shading `0xAE`, variables). The status strip and the bars are packet chains built by hand (`Start_status_strip_draw`, `Start_bar_draw`). All of it goes into the game's ordering tables. | `src/main/collide_moji_hud.c:4524` to `:4531`; [glyphs.md](glyphs.md), "The font page and its upload"; `src/main/start_menu.c:1504`, `:1620` | C + doc |
 | **Pad input** is the edge word `Pad_state_port1_edge` (new presses of this pass), filled by `Pads_update`, where `PC_HOOK(pads_update)` already sits. The step routines read it directly for Select, Start, L1, R1 and Triangle; the cursor and the confirm inside a text are read by the text engine's choice commands (not read here). | `src/main/start_menu.c:62`, `:1121`, `:1134`; [controls.md](controls.md), first table | C + doc; the engine's choice input **not checked** |
@@ -57,7 +65,10 @@ option table, its option C).
 | The menu is **not text**: `Title_menu_tabs_draw(cursor)` draws three or four tab pictures as textured quads of the title's texture page, the highlighted one in another colour set. A new tab needs a new picture in that page. | `src/main/title_menu_draw.c:88` | C |
 | The title's third tab opens `Title_message_step`: the text `Pad_layout_message[0]` in window 0, left on Start or when the text answers. **It is the same text the START menu's screen 6 shows.** | `src/main/game.c:1262` to `:1293`; `src/main/start_menu.c:1008` to `:1041` | C |
 | That options text lives in the executable's text tables (`Moji_script_table`, entry 0x26). It changes settings by text commands that write through `Moji_variable_addresses` (variable 2 is the layout byte), shows both choices of a line at all times and shades the inactive one. On leaving, the START screen applies the layout to the player's button masks (`Actor_pad_masks_load`). | [glyphs.md](glyphs.md), "Where they appear"; `docs/naming/main-80080000.md` (rows `Moji_variable_addresses`, `Moji_script_table`); `src/main/start_menu.c:1030` | doc + C |
-| **Saved bytes.** The game's options are bytes of `Game_work`, written into the save image and restored by `Game_restore_saved_work`: the button layout +0x54 (`Game_pad_mask_selection`), the pitch-button swap +0x55 (`Game_aim_pitch_button_select`), forced manual aim +0x56 (`Game_manual_aim_forced`), mono sound +0x58 (`Game_sound_mono`), the hidden map marker +0x59 (`Game_map_marker_hidden`). A new game resets them to 0. The four "player settings" of screen 3 (headgear and the like) are player-record bytes gated by scenario flags, saved with the player record. The difficulty +0x5B is set on the title and travels with a new game. | `src/main/memcard_save.c:853` to `:857`; `src/main/game.c:845` to `:848`; `config/symbols.us.main.txt`; `src/main/start_menu.c:369` | C |
+| **What the options screen shows.** Three windows, 264 pixels wide: the heading `Options` at y 32, the list at y 62, a two-line help text at y 188. The list has six lines, 18 pixels apart: `Turn` (layout byte +0x54), `Free Look` (+0x55), `Sound` (+0x58), `Map` (+0x59), `Lock-On` (+0x56) and `Close`. Each setting line is one command `0xAD` with two values, 0 and 1. | text entries 0x25 and 0x26 decoded locally from the user's own EXE; `Moji_variable_addresses` entries 2 to 6 | data |
+| **What it reads.** On a setting line (`Moji_draw_AD_choice_toggle_cursor`): Up and Down move, Left sets 0, Right sets 1, Cross toggles; the byte in `Game_work` changes at once. The end of the list (`Moji_cmd_97_choice_select`): Cross on `Close` answers, Triangle answers from any line, and so does Start while the main state is 4 (the START menu); on the title Start is read by `Title_message_step`. In the START menu L1 and R1 (`Start_choice_cycle`) go to the next sub-screen. **Nothing on this screen reads L2, R2, Square, Circle or Select.** Sounds: 0x81 cursor, 0x82 change, 0x83 leave. | `src/main/collide_moji_hud.c:5209`, `:5667`; `src/main/start_menu.c:1008`, `:1134`; `src/main/game.c:1262` | C + data |
+| **How the layout takes effect.** Closing the START screen by `Close`, Triangle or Start calls `Actor_pad_masks_load`. Leaving it with L1 or R1 does not: the layout byte is changed, but the masks follow only at the next stage reset (`Actor_stage_reset`). This is 1.0 behaviour and stays. | `src/main/start_menu.c:1024` to `:1035`; `src/main/actor_actions.c:126` | C |
+| **Saved bytes.** The game's options are bytes of `Game_work`, written into the save image and restored by `Game_restore_saved_work`: the button layout +0x54 (`Game_pad_mask_selection`), the pitch-button swap +0x55 (`Game_aim_pitch_button_select`), forced manual aim +0x56 (`Game_manual_aim_forced`), mono sound +0x58 (`Game_sound_mono`), the hidden map marker +0x59 (`Game_map_marker_hidden`). The new-game set-up shown there resets all but +0x56 to 0. The four "player settings" of screen 3 (headgear and the like) are player-record bytes gated by scenario flags, saved with the player record. The difficulty +0x5B is set on the title and travels with a new game. | `src/main/memcard_save.c:853` to `:857`; `src/main/game.c:845` to `:848`; `config/symbols.us.main.txt`; `src/main/start_menu.c:369` | C |
 
 ### The PC side
 
@@ -71,67 +82,114 @@ option table, its option C).
 
 ## Options
 
-### Where the page is entered
+### How the new settings join the game's Options screen
 
-- **E1. A prompt line over the game's menus (recommended).** While the START menu is at its top level (screen 1)
-  and while the title menu waits (state 4, step 3), the overlay layer draws one line in a free corner: `2.0 Options`
-  and the picture of the button, in the layout the player chose (a key cap for a keyboard). Pressing it opens the
-  page; the pad layer keeps that press from the game.
-  - **The button: Square.** Neither `Start_select_main_step` nor `Title_menu_step` reads it. Still to prove by a
-    scripted-pad test in the build task: that the text engine's choice input ignores Square at the START top level.
-    If it does not, the fallback is L2 (no text of the game uses its picture; [glyphs.md](glyphs.md)).
-  - **A finding for the save task:** [save-timer.md](save-timer.md) gives "Save: Select" as its example prompt, but
-    Select at the START top level already opens the return-to-title question. The save prompt needs another button
-    (recommended: R2), and both prompt lines are laid out together: `Save` above `2.0 Options`.
-  - Look: matches the user's choice for Save (SAVE-Q6: "A prompt line on the start menu"). Game state: untouched.
-    **Size:** half a day once the overlay text module exists.
-- **E2. A real entry in each menu.** START: replace the top-level text by a PC-written copy with a seventh choice
-  and catch answer 6 with a `PC_HOOK` in `Start_select_main_step` (its `default` arm makes that safe). Title: a
-  fifth tab, which needs a new tab picture (our own art, uploaded into the title's texture page) and a hook around
-  the cursor limit in `Title_menu_step`. It is the truest reading of "inside the game's menus", but the PC layer
-  must then place text and art in game memory, the START text's layout must be decoded and re-authored, and the
-  two menus need two unlike mechanisms. **Size:** 4 to 6 coder-days. **Risk:** game memory differs while the menu
-  is up; the window may not fit a seventh line.
-- **E3. A key of its own, anywhere** (for example F1). Smallest, but it is not in the game's menus, a pad has no
-  spare button in play, and opening it in play means pausing the game by other means. Refused, except that the
-  same key may also open the page from the two menus (no cost).
+The entry is settled (user, 2026-12-21): "Yes put it on the title and start menu but just call it options if there is
+already an options menu just add the new features in there". Both menus have that entry, and both show the same text.
+What is left to choose is how the two sets of settings share the screen.
 
-### How the page is drawn
+| | The game's five settings | L1 and R1 | Risk | Size |
+|---|---|---|---|---|
+| **S1. The game's page first, untouched; the new pages follow it** (recommended) | the game's own text, cursor, help and sounds; its own code writes the bytes | as in 1.0, on every page | low: nothing of the game's screen is copied; the seam is that page 1 is drawn by the game and pages 2 to 4 by the overlay, so the windows must match | 1 day on top of the page itself |
+| **S2. Our page replaces it and lists the game's settings too** | PC code writes the same five bytes; it must also copy the labels, both values, ten help texts, the shading and the sounds, and still let the game's step apply the button masks on closing | as in 1.0 only if our page passes them on | medium: a second writer of saved bytes, and a copy of the game's behaviour that needs its own equality tests (each setting changed both ways: same `Game_work` bytes, same masks, same save image) | 2 to 3 days more |
+| **S3. The game's text is extended with new lines** | the game's own | as in 1.0 | high: the command `0xAD` knows only two values of one byte (no lists, bars or greyed lines), the window is full, and new variables must be placed in game memory | 6 to 9 days |
+
+**S1 in detail:**
+
+- **Turning pages.** L2 goes to the page before, R2 to the page after, wrapping: `General` (the game's page),
+  `Controls`, `Graphics`, `Game`. The same on both menus. L1 and R1 are never used by a page: in the START menu they
+  leave Options for the next sub-screen from any page, as in 1.0; on the title they do nothing, as in 1.0.
+- **How the player finds them.** The heading window has free space to the right of the word `Options`. The overlay
+  writes the page name there between the pictures of L2 and R2, on the game's page too: `L2 General 1/4 R2`. That one
+  line is all that changes on the game's page.
+- **Which passes count as open.** START menu: main state 4 with `Start_menu_step` at screen 6, sub-step 2. Title: the
+  title task in state 6, step 2. Both are only read; no game C and no new hook is needed.
+- **Which buttons reach the game on a new page.** Start, Triangle, L1 and R1 pass: the game's step then closes the
+  screen or changes the sub-screen itself, with its own sound, CD request and button masks. All others are held back by
+  the pad layer (`PC_HOOK(pads_update)`), so the game's cursor waits where it was. On the game's page every button
+  passes except L2 and R2. After a page turn a held button counts only once it has been released.
+- **Leaving.** As soon as the game's step leaves sub-step 2 the overlay stops drawing, the config file is written and
+  the next visit starts at `General`.
+- **The bindings sub-page** is the one place that holds back every button (it must be able to read them all); it ends
+  by its own `Back` line or Escape.
+
+### How the pages are drawn
+
+The user settled the look on 2026-12-21: "Use the games own font and window style so it all matches in game". That
+leaves three ways to draw it. The launcher's look (D4, Dear ImGui) is refused, also as a stopgap.
 
 | | Look | Scale at higher resolutions | Risk to game state | Size |
 |---|---|---|---|---|
-| **D1. The game's text engine**, fed a PC-written text in game memory | exactly the game's | with the picture: pixel art, scaled (GPU-Q2) | **high**: text bytes, a window record and variables in game memory; the engine's limits (window size, no scrolling list, 126 glyphs, no greyed line with a reason beside it) | 6 to 9 days: the command set must be decoded far enough to author texts |
+| **D1. The game's text engine**, fed a PC-written text in game memory | exactly the game's | with the picture: pixel art, scaled (GPU-Q2) | **high**: text bytes, a window record and variables in game memory; the limits named under S3 | 6 to 9 days: the command set must be decoded far enough to author texts |
 | **D2. PC code adds primitives** (the game's font and window quads) to the game's ordering table | the game's | with the picture | **medium**: primitives are game memory; a long page can overflow the packet buffer ([cutscene-skip.md](cutscene-skip.md), "Where it draws", refused it for that reason) | 3 to 4 days |
-| **D3. The overlay layer, in the game's look** (recommended) | the game's font and a window in its style; not the engine's own window, so a small difference is possible | whole-number multiples of the 12 x 12 cell, placed at the output's resolution: sharp at any size, never blurred by an upscaler (drawn after it; [renderer.md](renderer.md), O) | **none**: no game memory is written; only input is held back | 3 days: the text module (1.5, shared with the skip prompt and the timer) and the page (1.5) |
-| **D4. The overlay layer with Dear ImGui** (the launcher's toolkit, already linked) | the launcher's, not the game's | sharp (vector font) | none | 1 to 2 days |
+| **D3. The overlay layer** (recommended) | the game's font cells and a window in its style, compared with the game's own page in a picture test | whole-number multiples of the 12 x 12 cell, placed at the output's resolution: sharp at any size, never blurred by an upscaler (drawn after it; [renderer.md](renderer.md), O) | **none** from drawing | 3 days: the text module (1.5, shared with the skip prompt and the timer) and the page (1.5) |
 
 Details of D3:
 
-- **The font.** The module reads the 12 x 12 cells from the font page in video memory when the page is opened (the
+- **The font.** The module reads the 12 x 12 cells from the font page in video memory when the screen is opened (the
   game uploads it at every reset), with the game's own width table for spacing, so no font pixel is ever stored in
   the repository or the binary ([legal.md](../legal.md)). A table in PC code maps characters to glyph codes; it holds
   code numbers only.
-- **Missing characters.** The page has 126 glyphs. The build task lists the characters the 21 entries need (letters,
-  digits, `:`, `.`, `(`, `)`, `x`) against the cells; a character with no cell gets a small glyph of our own art in
-  the same 12 x 12 size. The button pictures are the cells glyphs.md's swap already provides, so the prompt line
-  and the bindings page follow the layout option with no extra work.
-- **The window.** A filled, slightly transparent panel with a border in the colours of the game's text window,
-  centred, 288 x 208 game pixels, the game's picture dimmed behind it. Layout: the three page names on top (L1 and
-  R1 change page, as in the START menu), one entry a line (label left, value right), a help line at the bottom that
-  also carries a greyed entry's reason.
+- **Missing characters.** The page has 126 glyphs. The build task lists the characters the entries need (letters,
+  digits, `:`, `.`, `(`, `)`, `/`, `x`) against the cells; a character with no cell gets a small glyph of our own art in
+  the same 12 x 12 size. The button pictures are the cells glyphs.md's swap already provides, so the L2 and R2 pictures
+  and the bindings sub-page follow `Button pictures` with no extra work.
+- **The windows.** The same three as the game's page, at the same places: the heading with the page name, the list,
+  and the help text (which also carries a greyed entry's reason). They cover the game's own windows exactly and are
+  opaque there, so the waiting game page does not show through. The colours are read from the game's window, not
+  guessed. In the list window (nine lines of 12 pixels) Controls and Game keep the game's 18-pixel step; Graphics, with
+  nine entries, uses 12. Label left, value right, the inactive value shaded as the game does it.
 - **One software rasteriser.** The module draws into its own RGBA buffer at a whole-number scale; the presenter
   uploads it as a second SDL texture after the game's (later a last Vulkan pass). A test can therefore draw the page
-  without a window and compare the buffer with a stored picture of our own art only (a test font), and the headless
+  without a window and compare the buffer with a stored picture made with a test font of our own, and the headless
   runs never touch it.
-- **While it is open.** The pad layer (`PC_HOOK(pads_update)`) passes no button to the game, so the START menu or the
-  title menu waits in its own idle step; music and the menu's animation go on. The game is not frozen from outside
-  (stopping the passes would stop the sound sequencer on held notes). The 2.0 timer keeps running (SAVE-Q4: it runs
-  in the START menu). Closing the page (Triangle, Start or the prompt's button) returns the buttons one pass later,
-  after all are released, so the closing press does not also act on the game's menu.
-- **Input on the page:** Up and Down move, Left and Right change a value, Cross (and the left mouse button, CTL-Q5)
-  confirms or opens a sub-page, Triangle goes back, L1 and R1 change page; the mouse may point and click. The same
-  sounds as the game's menus cannot be played without a game call, so the page is silent in the first build
-  (a later `PC_HOOK`-free call of `Sound_queue_command` from the pad hook is possible but writes game state).
+- **While a new page is shown** the game is not frozen from outside (stopping the passes would stop the sound sequencer
+  on held notes): its step waits for an answer, and music and the backdrop go on. The 2.0 timer keeps running (SAVE-Q4:
+  it runs in the START menu).
+- **Input on a new page:** Up and Down move, Left and Right change a value, Cross (and the left mouse button, CTL-Q5)
+  changes it or opens a sub-page, L2 and R2 turn the page, Triangle or Start leaves; the mouse may point and click.
+- **Sounds.** The pages use the game's three cues through the call the game's page makes (`Sound_queue_command` with
+  0x81 and 0x82; 0x83 comes from the game's own step), made on the game's thread from the pad hook. Silent pages beside
+  a sounding one would not match. The sound queue is then the only game state a new page writes, and only on a press.
+
+### The `Save` entry of the START menu
+
+Settled (user, 2026-12-21): "Save and options will be in the in game menu so there isn't a need for separate buttons to
+be mapped". `Save` is chosen with the cursor like the others and is there only while Save anywhere is on. This replaces
+the prompt line of SAVE-Q6. The place is between `Options` and `Close`: `Close` has to stay last, because Triangle and
+Start answer with the last entry.
+
+| | How | Look and cursor | Game memory | Window | Size |
+|---|---|---|---|---|---|
+| **T1. A longer text for the game's text engine** (recommended) | PC code copies the game's text at run time, adds the line and starts window 0 with the copy | the game's own in every point: font, cursor, repeat, sounds, help text | none for the text if it lies in a PC-only address window (below); the window records then hold other addresses and one more entry, only while the option is on | grows by the engine itself from 6 to 7 lines: y 80 to 164, still above the help text at y 188 | 1 to 1.5 days |
+| **T2. PC code draws the menu** | the overlay covers the game's window and draws all seven lines, with its own cursor and help text | a copy of the game's; the engine does not know the line, so its own cursor must be hidden and every direction and answer handled by PC code | none | drawn by the overlay, same size as T1 | 2 to 2.5 days |
+
+T2 cannot draw just the one line: Down from `Options` goes to `Close` in the game's text, so the whole list would have
+to be ours. T1 lets the engine do what it already does.
+
+**T1 in detail:**
+
+- **The text.** Built each time the menu's top level opens, from the text in game memory, so no game text is stored in
+  the repository. It is a table of its own: entry 0 the menu, entries 1 to 7 the help texts. That form is needed, not
+  a nicety: with the plain form the seventh cursor place would take its help from table entry 0xE3, which is an
+  unrelated text, and `Save` would show the help of `Close`. Changed in the copy: the line count 6 to 7, the new line,
+  the neighbours in the choice commands (Up from the first entry, Down from the new one, `Close`), one more target in
+  `0x97`, and the `0xD6` index. About 500 bytes.
+- **Where it lies.** The engine follows PS1 addresses and writes its cursor glyph into the text, so the copy must be
+  writable and reachable by `PS1_P`. Recommended: a small PC-only window past the RAM mirrors that `ps1_to_host`
+  accepts (the constant in `include/memmap.h`, tested after the existing ranges, so no present address changes). The
+  other place, the text area `START_TEXT`, is shared with other data and would need proof that nothing is lost.
+- **The answers.** The new list answers 5 for `Save` and 6 for `Close`; `Start_select_main_step` knows 5 as close and
+  ignores 6. One `PC_HOOK` line before it reads the answer notes a chosen `Save` and passes `Close` on as 5. Both then
+  close the menu by the game's own screen 8; after a `Save` the PC layer sets the save request
+  (`Game_work +0x81` = 2) once play is back ([save-timer.md](save-timer.md), "Where the Save entry appears"). A second
+  `PC_HOOK` line, after the text start in `Start_open_menu_screen`, starts the longer text instead.
+- **Where saving is refused** (SAVE-Q7) the line is darker (the shade command `0xB0` in the copy), its help text is the
+  reason, and the pad layer drops Cross while the cursor is on it. The reason is worked out when the menu opens; the
+  world does not run behind it.
+- **Option off:** neither hook does anything; the game starts its own text, with six entries and the original window.
+- **Not checked:** whether the taller window touches the status strip or another picture of the menu (a frame of it, in
+  the build task).
 
 ### The option table
 
@@ -187,7 +245,13 @@ menu's order, a self-test can walk it before anything runs, and no feature can e
 
 ### The pages, with every entry's text as shown
 
-Page names as shown: `Controls`, `Graphics`, `Game`. "Key" is the row's key. "Default" is the row's own
+The screen's name as shown is the game's own, `Options`. Page names as shown: `General`, `Controls`, `Graphics`, `Game`.
+
+**General** is the game's page as it is: `Turn`, `Free Look`, `Sound`, `Map`, `Lock-On`, `Close`. These five settings
+have no row in the option table, no config key and no `--option`: they live in `Game_work` and in the save, as in 1.0.
+The other three pages come from the table.
+
+ "Key" is the row's key. "Default" is the row's own
 default: off (the 1.0 behaviour) unless a user answer, named in the cell, says otherwise. Each row was checked against
 parts 5a and 5b of the user's answers: GPU-Q3 is the only one that turns a feature on by default.
 
@@ -216,7 +280,7 @@ accepted with the glyph questions ([glyphs.md](glyphs.md), question 2):
 When the last input came from the keyboard or mouse the text boxes show the bound key in place of the button picture,
 whatever `Button pictures` says (`Auto` included); that is automatic, not an entry. The next pad input brings the
 chosen layout back. The crosshair is part of scheme 2.0 (CTL-Q1), not an entry.
-The game's own layout, pitch swap and lock-on settings stay on the game's own options screen, untouched.
+The game's own layout, pitch swap and lock-on settings stay on the `General` page, untouched.
 
 **Graphics**
 
@@ -232,8 +296,10 @@ The game's own layout, pitch swap and lock-on settings stay on the game's own op
 | `Scaling` | `4:3` / `Whole multiples` / `Stretch` | `4:3` (1.0's) | `[display] fit` (existing) | now | |
 | `Filter` | `Sharp` / `Smooth` | `Sharp` (1.0's) | `[display] filter` (existing) | now | |
 
-`FSR` is the upscaler's own published name, kept as the README has it; DLSS has no row (GPU-Q4). The resolution
-list is built at start-up from the display, which is why `values` may be filled by a function.
+`FSR` is the upscaler's own published name, kept as the README has it; DLSS has no row (GPU-Q4). `Display`, `Scaling`
+and `Filter` are in the launcher too, on the same config keys (user, 2026-12-21: "yes to both"); volume and the memory
+cards stay in the launcher only. The resolution list is built at start-up from the display, which is why `values` may
+be filled by a function.
 
 **Game**
 
@@ -246,54 +312,46 @@ list is built at start-up from the display, which is why `values` may be filled 
 | `Skip cutscenes` | `Off` / `On`; help line: `Press Start in a cutscene, then hold OK for 3 seconds.` | `Off` | `game.skip_cutscenes` | now | |
 | `Mash through text` | `Off` / `On` | `Off` | `game.mash_text` | now | |
 
-`Run and shoot` is on the Game page because the user's list puts it under Game Options ([controls.md](controls.md)
-had it under Controls); it works in both control schemes (CTL-Q3). `Play timer` shows or hides the clock on screen
-only: the time is always kept in the 2.0 save (SAVE-Q1). The Save prompt and its greyed reasons (SAVE-Q7) are on
-the START menu, not here.
+`Run and shoot` is on the Game page because the user's list puts it under Game Options ([controls.md](controls.md) had
+it under Controls); it works in both control schemes (CTL-Q3). `Play timer` shows or hides the clock on screen only:
+the time is always kept in the 2.0 save (SAVE-Q1). While `Save anywhere` is on, the START menu has the entry `Save`,
+greyed with its reason where saving is refused (SAVE-Q7).
 
 ## Recommendation
 
-E1 with D3 and the one static table: a prompt line on the START menu's top level and on the title menu, a page
-drawn by the overlay layer in the game's font, and `src/pc/features/option_table.c` behind the menu, the config
-file and `--option`. It keeps the rule that 2.0 writes no game memory for a menu, it looks like the game at any
-resolution, and it costs the least because the text module is needed anyway by the skip prompt, the timer and the
-Save prompt. D4 is the stopgap if the font work slips: the table and the keys are the same, only the drawing changes.
+S1 with D3, T1 and the one static table: the game's Options screen, reached as today from the title and the START menu, with
+its own page first and three new pages behind L2 and R2, drawn by the overlay layer in the game's font and windows, and
+`src/pc/features/option_table.c` behind the pages, the config file and `--option`. The player sees one screen with all
+settings, as the user asked. The game's settings keep working and saving as in 1.0 because the game's own code still
+does it, which S2 would have to prove setting by setting. The text module is needed anyway by the skip prompt and the
+timer. `Save` joins the START menu as a seventh line of the game's own text, so it looks and moves like the other six.
 
 ### Build order (each task at most a day; the PS1 build is untouched, `make check` stays byte-identical)
 
 | # | Task | Files | Tests |
 |---|---|---|---|
-| 1 | **The table.** The row type, the three pages, `pc_option()`, pending values and their moments, the first rows as placeholders (`game.fast_loading` wired to nothing yet) | new `src/pc/features/option_table.c`, `option_table.h`; the PC build list | `tests/test_option_table.py` over a small test program: the self-tests above (keys, the listed default of every row, `Fix flicker` under both renderers, widths by a stub width table, the brand-word lint) |
+| 1 | **The table.** The row type, the three new pages, `pc_option()`, pending values and their moments, the first rows as placeholders (`game.fast_loading` wired to nothing yet) | new `src/pc/features/option_table.c`, `option_table.h`; the PC build list | `tests/test_option_table.py` over a small test program: the self-tests above (keys, the listed default of every row, `Fix flicker` under both renderers, widths by a stub width table, the brand-word lint) |
 | 2 | **Config and command line.** The `[options]` section through `user_config.c`'s field table; `--option KEY=VALUE`, `--list-options`; developer runs start from the listed defaults | `src/pc/game/user_config.c`, `user_config.h`, `src/pc/game/pc_main.c`, `docs/playing.md`, `docs/commands.md` | INI round trip per row (`controls.button_pictures = auto` among them) and the bad-value warning (extend the existing user-config tests); usage errors; `--list-options` output against the table |
-| 3 | **The overlay text module.** The software rasteriser (cells from a font source, width table, whole-number scale, panel and border), the character map, own glyphs for missing characters; the second texture in the presenter | new `src/pc/features/overlay_text.c`, `overlay.c`; `src/pc/sdl/video.c` | a picture test with a test font of our own (no disc); a disc test in MJS that every character of the table's texts has a cell or an own glyph |
-| 4 | **The menu model.** Pure logic, no drawing: pages, cursor, value change, greyed rows and the reason, sub-pages, the apply moments; draws through task 3 | new `src/pc/features/options_menu.c` | a table-driven test: a list of presses in, the expected cursor, values and `changed()` calls out; a picture test of each page with the test font |
-| 5 | **Entry and input hold.** The prompt line on the START top level and the title menu; Square opens the page; the pad hook holds every button while it is open and until release after it closes; the config is written on close | new `src/pc/features/options_entry.c`; `src/pc/runtime/pad.c` or the `pads_update` handler; no game C (both menus are recognised by reading `Game_work`'s state, `Start_menu_step` and the title task's record) | a scripted-pad run in MJS (`--press-file`): open START, Square, change a toggle, close; the RAM hash at the end equals that of a run that waits the same number of passes with no button pressed in place of the Square part (no game memory written), and the config file holds the new value; the same on the title |
+| 3 | **The overlay text module.** The software rasteriser (cells from a font source, width table, whole-number scale, the three windows in the game's style), the character map, own glyphs for missing characters; the second texture in the presenter | new `src/pc/features/overlay_text.c`, `overlay.c`; `src/pc/sdl/video.c` | a picture test with a test font of our own (no disc); a disc test in MJS that every character of the table's texts has a cell or an own glyph, and that the three windows lie on the game's own (place, size and colours, read from a frame of the game's page at test time, no picture stored) |
+| 4 | **The page model.** Pure logic, no drawing: the page order with `General` first, L2 and R2, cursor, value change, greyed rows and the reason, sub-pages, the apply moments; draws through task 3 | new `src/pc/features/options_menu.c` | a table-driven test: a list of presses in, the expected cursor, values and `changed()` calls out; a picture test of each page with the test font |
+| 5 | **Joining the game's screen.** Recognise the open screen on both menus; the page name and the L2 and R2 pictures in the heading; the buttons that pass and those held back; the cues; the config written on leaving | new `src/pc/features/options_screen.c`; `src/pc/runtime/pad.c` or the `pads_update` handler; no game C (the state is read from `Game_work`, `Start_menu_step` and the title task's record) | scripted-pad runs in MJS (`--press-file`), each on the title and in the START menu: (1) R2, change a toggle, leave: the config file holds the new value and `Game_work` equals that of a run that only waited on `General` for as long; (2) **the 1.0 settings:** each of the five changed both ways on `General`, before and after a visit to a new page: same bytes, button masks and save image as with the overlay off; (3) START menu: L1 and R1 from every page reach the same sub-screen as in 1.0; (4) L2 and R2 alone leave the game's page unchanged |
 | 6 | **The first real option, end to end:** `Fast loading` (the existing `--cd-timing off`), applied at the next load | `src/pc/features/fast_loading.c`, `option_table.c` | `--option game.fast_loading=on` gives the pass counts of `--cd-timing off` on one stage load; off gives today's |
+| 7 | **The `Save` entry** (T1), built with the save-anywhere feature, not before it: the PC-only text window, the text builder, the two hooks, the refused state | new `src/pc/features/start_menu_save.c`; `src/pc/runtime/ps1ram.c`, `include/memmap.h`; one `PC_HOOK` line each in `Start_open_menu_screen` (`src/main/collide_moji_hud.c`) and `Start_select_main_step` (`src/main/start_menu.c`) | a builder test on a made-up menu text (no disc); scripted-pad runs in MJS: option off, state equal to a build without the feature at every pass; option on, each of the seven entries, Triangle, Start and Select reach the right screen, every entry shows its own help, a refused `Save` does nothing, a frame shows the taller window clear of its neighbours; `make check` |
 
-About 5 to 6 coder-days. **When other features can plug in:** after task 2 a feature adds its rows and reads
-`pc_option()`, and is testable by `--option` with no menu at all; after task 5 its rows appear in the menu by being
-in the table. Suggested order of the features on top: fast loading (task 6), mash through text, the play timer
-(needs task 3), skip cutscenes (tasks 3 and 5's input hold), save anywhere (its prompt line shares task 5), the
-control scheme and bindings sub-page, button pictures (its test feeds `Auto` a faked pad type: one of each family,
-an unknown one, none, two pads used in turn, and a keyboard press), then the renderer rows as that work lands; a Graphics row
-whose feature is not built yet is in the table from the start, greyed with `Not included in this build`.
+About 5 to 6 coder-days for tasks 1 to 6, and 1 to 1.5 for task 7. **When other features can plug in:** after task 2 a
+feature adds its rows and reads `pc_option()`, and is testable by `--option` with no menu at all; after task 5 its rows
+appear in the menu by being in the table. Suggested order of the features on top: fast loading (task 6), mash through
+text, the play timer (needs task 3), skip cutscenes (task 3, and task 5's holding back of buttons), save anywhere (with
+task 7), the control scheme and bindings sub-page, button pictures (its test feeds `Auto` a faked pad type: one of each
+family, an unknown one, none, two pads used in turn, and a keyboard press), then the renderer rows as that work lands;
+a Graphics row whose feature is not built yet is in the table from the start, greyed with `Not included in this build`.
 
 ## Open questions
 
-Each with a recommendation; the notes and the user's answers settle the rest (OPT-Q3, the default of `Fix flicker`, is
-not a question: GPU-Q3 decides it).
+None for the user. OPT-Q1 (one Options screen on both menus), OPT-Q2 (the game's font and window style), OPT-Q4
+(`Display`, `Scaling` and `Filter` here and in the launcher) and OPT-Q5 (`Save` is an entry of the START menu; no
+button of its own) were answered on 2026-12-21; OPT-Q3 (`Fix flicker`) is settled by GPU-Q3.
 
-1. **OPT-Q1. Entry: a prompt line (E1) or real entries in the game's menus (E2)?** Recommended: **E1**, as chosen
-   for Save (SAVE-Q6). E2 costs 4 to 6 days more and writes text and art into game memory.
-2. **OPT-Q2. The look of the page: the game's font over the picture (D3) or the launcher's look (D4)?**
-   Recommended: **D3**; D4 only as a stopgap.
-3. **OPT-Q4. The 1.0 display settings (`Display`, `Scaling`, `Filter`) in the game's menu as well as the
-   launcher?** Recommended: **yes, both**, on the same config keys; the launcher is left as 1.0 has it. Volume and
-   the cards stay launcher-only (no Audio page in the user's list).
-4. **OPT-Q5. The prompt buttons: Square for `2.0 Options`, R2 for `Save`** (Select is taken by the game's
-   return-to-title question)? Recommended: **yes**, both shown in the chosen button pictures; the build task's
-   scripted-pad test confirms the game's text ignores them.
-
-Gaps left for the build tasks: the step table's order past entry 2 and the text engine's choice input (task 5's
-test settles both); which characters the font lacks (task 3); whether the renderer can switch without a restart
-(the renderer task).
+Gaps left for the build tasks: whether the heading
+window has room for the longest page name with both pictures, and which characters the font lacks (task 3); whether
+the renderer can switch without a restart (the renderer task).
