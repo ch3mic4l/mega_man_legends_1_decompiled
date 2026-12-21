@@ -35,6 +35,10 @@ static PcFrontend *active;
 extern s8 Game_stage;
 extern u32 D_80098934[];                /* the current display buffer (a GameDB address) */
 
+/* the game's font tables, for the overlay layer; read only */
+extern const u8 Moji_glyph_advances[], Moji_window_colours[], Moji_window_gradients[];
+extern const u16 Moji_colour_cluts[];
+
 static void set_err(char *err, size_t n, const char *what) {
     if (err != NULL && n != 0) {
         snprintf(err, n, "%s", what);
@@ -398,6 +402,17 @@ static void on_pass(const PcPassEvent *ev) {
     }
 }
 
+/* the overlay layer's test card, listed again for each picture: the game's font arrives some time after the start */
+static void show_test_card(PcFrontend *f) {
+    static PcOverlayFont font;
+    static PcOverlay card;
+    const PcOverlayGameFont game = {gpu_soft_vram(), Moji_glyph_advances, Moji_colour_cluts, Moji_window_colours, Moji_window_gradients};
+
+    pc_overlay_font_read(&font, &game);
+    pc_overlay_test_card(&card, &font);
+    pc_video_set_overlay(f->video, &card);
+}
+
 /* once per counted vblank, from the clock */
 static void on_vblank(u32 vblank) {
     PcFrontend *f = active;
@@ -443,6 +458,9 @@ static void on_vblank(u32 vblank) {
 
         if (n != 0) {
             (void)pc_loading_draw(rgb, &w, &h, vblank);
+        }
+        if (f->o.overlay_test_card) {
+            show_test_card(f);
         }
         draw_begin = f->perf ? stamp(CLOCK_MONOTONIC) - begin : 0;
         if (n == 0 || pc_video_present(f->video, rgb, w, h, err, sizeof(err)) != 0) {
@@ -530,12 +548,6 @@ PcFrontend *pc_frontend_start(const PcFrontendOptions *o, const char *root, cons
             snprintf(err, err_size, "--window: %s", why);
             free(f);
             return NULL;
-        }
-        if (o->overlay_test_card) {
-            static PcOverlay card;
-
-            pc_overlay_test_card(&card);
-            pc_video_set_overlay(f->video, &card);
         }
         start_loading_text();
     }

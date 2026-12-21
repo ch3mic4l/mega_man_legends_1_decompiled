@@ -1,9 +1,11 @@
 /* The overlay layer on the real SDL presenter (dummy video, software renderer): writes the window's pixels without the layer, with an
- * empty list, with the test card and after the card is cleared, and counts the SDL work each present does. No game data.
+ * empty list, with the test card and after the card is cleared, and counts the SDL work each present does. The font page is a made-up
+ * one (test_font below). No game data.
  * Usage: pc_overlay DIR FIT WIDTH HEIGHT (FIT: a PcUserFit number). */
 #include "video.h"
 
 #include <SDL3/SDL.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -78,6 +80,62 @@ static void *SDLCALL count_realloc(void *p, size_t n) { allocs++; return sys_rea
 
 static u8 picture[320 * 240 * 3];
 
+/* A font page of our own, laid out as the game's: the cell of text code c shows c as eight columns, the lowest bit on the left, ten rows
+ * high: texel 1 for a set bit, 2 for a clear one. Every letter steps 9; the space is empty and steps 4; '4' is missing from the page. */
+static u16 vram[1024 * 512];
+static u8 advances[0x84];
+static const u16 cluts[1] = {(u16)(508 << 6 | 960 >> 4)};
+static const u8 window[6] = {0x40, 0x60, 0xC0, 0x20, 0x20, 0x80}, edges[16] = {200, 100, 200, 100, 50, 150, 50, 150, 200, 200, 50, 50, 100, 100, 150, 150};
+static const PcOverlayGameFont game = {vram, advances, cluts, window, edges};
+
+static void texel(int x, int y, unsigned v) {
+    u16 *p = &vram[(256 + y) * 1024 + 960 + x / 4];
+
+    *p = (u16)((*p & ~(15u << (x % 4 * 4))) | v << (x % 4 * 4));
+}
+
+static void test_font(void) {
+    int c, x, y;
+
+    memset(advances, 9, sizeof(advances));
+    advances[pc_overlay_text_code(' ')] = 4;
+    for (c = 0; c < 0x84; c++) {
+        if (c % 21 == 20 || c == pc_overlay_text_code(' ') || c == pc_overlay_text_code('4')) {
+            continue;
+        }
+        for (y = 0; y < 10; y++) {
+            for (x = 0; x < 8; x++) {
+                texel(c % 21 * 12 + x, c / 21 * 12 + y, c >> x & 1 ? 1 : 2);
+            }
+        }
+    }
+    vram[508 * 1024 + 961] = 0x7FFF;
+    vram[508 * 1024 + 962] = 0x001F;
+    vram[508 * 1024 + 963] = 0x7C00;
+}
+
+/* what counts as the game's page, and when a read changes the version */
+static void font_states(PcOverlayFont *font) {
+    u32 v;
+
+    pc_overlay_font_read(font, &game); /* nothing loaded yet: all letters are our own */
+    v = font->version;
+    REQUIRE(v != 0 && !font->from_game && pc_overlay_text_width(font, 0.1f, "W4") > 0.0f);
+    pc_overlay_font_read(font, &game);
+    REQUIRE(font->version == v);
+    test_font();
+    texel(5, 5, 9); /* something else than a font lies there */
+    pc_overlay_font_read(font, &game);
+    REQUIRE(!font->from_game);
+    texel(5, 5, 1);
+    pc_overlay_font_read(font, &game);
+    REQUIRE(font->from_game && font->version > v);
+    v = font->version;
+    pc_overlay_font_read(font, &game);
+    REQUIRE(font->version == v);
+    REQUIRE(fabsf(pc_overlay_text_width(font, 0.12f, "O v") - 0.21f) < 1e-6f); /* 9 + 4 + 8 of 12 */
+}
+
 /* one present; prints the SDL calls it made */
 static void present(PcVideo *v, const char *label, const char *file) {
     char err[256];
@@ -93,6 +151,7 @@ static void present(PcVideo *v, const char *label, const char *file) {
 
 int main(int argc, char **argv) {
     static PcOverlay list;
+    static PcOverlayFont font;
     PcUserConfig config;
     SDL_Window **windows;
     char err[256];
@@ -109,6 +168,7 @@ int main(int argc, char **argv) {
     SDL_setenv_unsafe("SDL_RENDER_DRIVER", "software", 1);
     SDL_GetOriginalMemoryFunctions(&sys_malloc, &sys_calloc, &sys_realloc, &sys_free);
     REQUIRE(SDL_SetMemoryFunctions(count_malloc, count_calloc, count_realloc, sys_free));
+    font_states(&font);
     pc_user_config_init(&config);
     config.fit = (PcUserFit)atoi(argv[2]);
     v = pc_video_open_player(2, 0, &config, 0, err, sizeof(err));
@@ -129,11 +189,11 @@ int main(int argc, char **argv) {
     pc_video_set_overlay(v, &list);
     present(v, "empty", NULL);
     present(v, "empty-shot", "empty");
-    pc_overlay_test_card(&list);
-    printf("card items=%d\n", list.count);
+    pc_overlay_test_card(&list, &font);
+    printf("card items=%d\nfour step=%d ink=%d\n", list.count, font.advance['4' - ' '], font.ink['4' - ' ']);
     present(v, "card", "card");
     present(v, "card-again", "again");
-    pc_overlay_clear(&list);
+    pc_overlay_clear(&list, &font);
     present(v, "cleared", "cleared");
     present(v, "empty-after", NULL);
 
@@ -151,14 +211,13 @@ int main(int argc, char **argv) {
         REQUIRE(pc_overlay_text(&list, at, 0.01f, white, longest) == 0 && list.count == 1);
         REQUIRE(pc_overlay_text(&list, at, 1.0f, white, longest) == -1); /* too wide */
         REQUIRE(pc_overlay_text(&list, at, 0.1f, white, "") == -1);
+        REQUIRE(pc_overlay_window(&list, at, 0.1f, 0.0f) == -1);
         REQUIRE(pc_overlay_box(&list, at, 0.0f, 0.1f, 0.0f, white) == -1 && pc_overlay_box(&list, at, 0.1f, 1.5f, 0.0f, white) == -1);
         REQUIRE(pc_overlay_ring(&list, at, nan, 0.1f, 0.0f, 1.0f, white) == -1 && list.count == 1);
         while (list.count < PC_OVERLAY_MAX_ITEMS) {
             REQUIRE(pc_overlay_box(&list, at, 0.1f, 0.1f, 0.0f, white) == 0);
         }
         REQUIRE(pc_overlay_box(&list, at, 0.1f, 0.1f, 0.0f, white) == -1);
-        /* a clock does not move sideways as it counts */
-        REQUIRE(pc_overlay_text_width(0.1f, "11:11:11") == pc_overlay_text_width(0.1f, "08:45:27"));
         present(v, "full", NULL);
     }
     pc_video_close(v);

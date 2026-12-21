@@ -2581,9 +2581,10 @@ pixel comparison with Redux at one game frame is task 17, not this one.
 
 ### Overlay layer
 
-2.0's layer over the finished picture (m7-overlay20a; `docs/design-2.0/renderer.md`, option O): text, filled boxes, ring segments and
-pictures at the window's own resolution, for the skip prompt, the play timer, the crosshair and the save messages. Nothing uses it yet, so
-nothing draws by default. No game hook: it reads and writes neither the game's memory nor the software VRAM, and the dumps never hold it.
+2.0's layer over the finished picture (m7-overlay20a; `docs/design-2.0/renderer.md`, option O): text, message windows, filled boxes, ring
+segments and pictures at the window's own resolution, for the skip prompt, the play timer, the crosshair and the save messages. Nothing uses
+it yet, so nothing draws by default. No game hook: it reads the game's font from the software VRAM and four tables of the game, writes
+neither the game's memory nor the VRAM, and the dumps never hold it.
 
 - **Interface** (`src/pc/features/overlay/overlay.h`, no SDL type): a feature fills a `PcOverlay`, a fixed-size list. An item hangs from a
   corner (or the centre) of the shown picture; every length is a fraction of the picture's height, so nothing is stretched, also in the
@@ -2592,8 +2593,15 @@ nothing draws by default. No game hook: it reads and writes neither the game's m
 - **SDL presenter:** `pc_video_set_overlay` names the list; `pc_video_present` draws it between the game's texture and
   `SDL_RenderPresent`. Each item keeps a texture and is drawn again only when its look or the picture's height changes; moving it costs
   nothing. An empty list makes no SDL call and no allocation. An item that fails is left out with one message; the game goes on.
-- **Font:** `overlay_font.c`, our own line drawing of printable ASCII, stored as strokes and sharp at any size. No font file, no licence
-  notice, none of the game's font data. All digits have one width, so a clock does not shift as it counts.
+- **Font and window style** are the game's (user 2026-12-21), so the layer matches the game's message boxes. `pc_overlay_font_read` takes the
+  letters from the font page at VRAM (960, 256) while the game runs, their steps from `Moji_glyph_advances`, the palette through
+  `Moji_colour_cluts[0]` and the window's colours from `Moji_window_colours` and `Moji_window_gradients`. Nothing of it is in git or in the
+  program: `overlay_font.c` holds only which text code shows which character. A feature calls it before it fills its list; it costs one
+  comparison while nothing changed. Size `PC_OVERLAY_GAME_TEXT` is the game's own text size; letters are enlarged without smoothing.
+  A window's inside is close, not exact: the game subtracts one colour and then averages with another, which a single blend with one alpha
+  cannot do per channel. Ours is exact over black and lets the mean share of a bright picture through (bright scenes look bluer).
+- **Our own letters:** a character the page lacks, and every character until the game has loaded its page (or while something else lies
+  there), gets a cell drawn from our own strokes in the same palette. No font file and no licence notice.
 - **Test card:** `pc_game --window --overlay-test-card`. `tests/test_pc_overlay.py` checks its pixels at two window sizes in each fit
   mode, the work done by an empty layer, and equal RAM, VRAM and pictures over the first 700 vblanks of the boot with the card on and off.
 

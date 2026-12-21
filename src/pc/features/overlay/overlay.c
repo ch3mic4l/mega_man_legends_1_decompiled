@@ -6,12 +6,9 @@
 #include <string.h>
 
 #define TURN 6.28318530717958647692f
-#define STROKE 1.0f      /* half a font stroke's width, in font units; also the margin around a line */
-#define LETTER_GAP 4     /* font units from one letter's right edge to the next one's left */
-#define SPACE_W 3
-#define CURVE_STEPS 6    /* straight pieces per bend of a letter */
 
-void pc_overlay_clear(PcOverlay *o) {
+void pc_overlay_clear(PcOverlay *o, const PcOverlayFont *font) {
+    o->font = font;
     o->count = 0;
 }
 
@@ -33,43 +30,59 @@ static PcOverlayLook *add(PcOverlay *o, PcOverlayKind kind, PcOverlayPlace place
     return &item->look;
 }
 
-static int glyph_width(const char *strokes) {
-    int w = *strokes == 0 ? SPACE_W : 0;
-
-    while (*strokes != 0) {
-        if (*strokes == ' ' || *strokes == '~') {
-            strokes++;
-            continue;
-        }
-        if (strokes[0] - 'A' > w) {
-            w = strokes[0] - 'A';
-        }
-        strokes += 2;
-    }
-    return w;
+static int letter(char c) {
+    return c >= ' ' && c <= '~' ? c - ' ' : '?' - ' ';
 }
 
-float pc_overlay_text_width(float size, const char *text) {
-    int units = 0;
+/* a line's width in the game's pixels: up to the last letter's ink or its step, whichever is further */
+static int line_width(const PcOverlayFont *font, const char *text) {
+    int pen = 0, right = 0;
 
-    if (*text == 0) {
-        return 0.0f;
-    }
     for (; *text != 0; text++) {
-        units += glyph_width(pc_overlay_glyph(*text)) + LETTER_GAP;
+        int c = letter(*text);
+
+        if (pen + font->ink[c] > right) {
+            right = pen + font->ink[c];
+        }
+        pen += font->advance[c];
+        if (pen > right) {
+            right = pen;
+        }
     }
-    return size * ((float)(units - LETTER_GAP) + 2.0f * STROKE) / PC_OVERLAY_FONT_LINE;
+    return right;
+}
+
+float pc_overlay_text_width(const PcOverlayFont *font, float size, const char *text) {
+    return size * (float)line_width(font, text) / PC_OVERLAY_CELL;
+}
+
+/* a text or window item: it is drawn again when the font is read anew */
+static PcOverlayLook *add_styled(PcOverlay *o, PcOverlayKind kind, PcOverlayPlace place, float w, float h, PcOverlayColor color) {
+    PcOverlayLook *look = add(o, kind, place, w, h, color);
+
+    if (look != NULL) {
+        look->font = o->font;
+        look->font_version = o->font->version;
+    }
+    return look;
 }
 
 int pc_overlay_text(PcOverlay *o, PcOverlayPlace place, float size, PcOverlayColor color, const char *text) {
     size_t n = strlen(text);
     PcOverlayLook *look;
 
-    if (n >= PC_OVERLAY_MAX_TEXT || (look = add(o, PC_OVERLAY_TEXT, place, pc_overlay_text_width(size, text), size, color)) == NULL) {
+    if (o->font == NULL || o->font->version == 0 || n >= PC_OVERLAY_MAX_TEXT ||
+        (look = add_styled(o, PC_OVERLAY_TEXT, place, pc_overlay_text_width(o->font, size, text), size, color)) == NULL) {
         return -1;
     }
     memcpy(look->text, text, n);
     return 0;
+}
+
+int pc_overlay_window(PcOverlay *o, PcOverlayPlace place, float w, float h) {
+    const PcOverlayColor none = {255, 255, 255, 255};
+
+    return o->font == NULL || o->font->version == 0 || add_styled(o, PC_OVERLAY_WINDOW, place, w, h, none) == NULL ? -1 : 0;
 }
 
 int pc_overlay_box(PcOverlay *o, PcOverlayPlace place, float w, float h, float radius, PcOverlayColor color) {
@@ -144,115 +157,6 @@ static void put(u8 *p, PcOverlayColor c, float coverage) {
     p[3] = (u8)(a * 255.0f + 0.5f);
 }
 
-/* --- text --- */
-
-typedef struct {
-    PcOverlayColor color;
-    int w, h;
-    u8 *rgba;
-    float scale; /* pixels per font unit */
-    float x;     /* the letter's left edge, font units */
-} Pen;
-
-/* one straight piece with round ends. Where strokes meet, the larger coverage wins, so a joint is not drawn twice. */
-static void line(const Pen *pen, float ax, float ay, float bx, float by) {
-    float r = STROKE * pen->scale, dx, dy, len2;
-    int x, y, x0, x1, y0, y1;
-
-    ax = (ax + pen->x + STROKE) * pen->scale;
-    bx = (bx + pen->x + STROKE) * pen->scale;
-    ay = (ay + STROKE) * pen->scale;
-    by = (by + STROKE) * pen->scale;
-    dx = bx - ax;
-    dy = by - ay;
-    len2 = dx * dx + dy * dy;
-    x0 = (int)fmaxf(floorf(fminf(ax, bx) - r - 1.0f), 0.0f);
-    y0 = (int)fmaxf(floorf(fminf(ay, by) - r - 1.0f), 0.0f);
-    x1 = (int)fminf(ceilf(fmaxf(ax, bx) + r + 1.0f), (float)pen->w);
-    y1 = (int)fminf(ceilf(fmaxf(ay, by) + r + 1.0f), (float)pen->h);
-    for (y = y0; y < y1; y++) {
-        for (x = x0; x < x1; x++) {
-            float px = (float)x + 0.5f - ax, py = (float)y + 0.5f - ay;
-            float t = len2 > 0.0f ? fminf(fmaxf((px * dx + py * dy) / len2, 0.0f), 1.0f) : 0.0f;
-            float c = cover(hypotf(px - t * dx, py - t * dy) - r);
-            u8 *p = pen->rgba + ((size_t)y * (size_t)pen->w + (size_t)x) * 4;
-            u8 q[4];
-
-            put(q, pen->color, c);
-            if (q[3] > p[3]) {
-                memcpy(p, q, 4);
-            }
-        }
-    }
-}
-
-static void curve(const Pen *pen, const float a[2], const float control[2], const float b[2]) {
-    float x = a[0], y = a[1];
-    int i;
-
-    for (i = 1; i <= CURVE_STEPS; i++) {
-        float t = (float)i / CURVE_STEPS, s = 1.0f - t;
-        float nx = s * s * a[0] + 2.0f * s * t * control[0] + t * t * b[0], ny = s * s * a[1] + 2.0f * s * t * control[1] + t * t * b[1];
-
-        line(pen, x, y, nx, ny);
-        x = nx;
-        y = ny;
-    }
-}
-
-static void point(const char *s, float out[2]) {
-    out[0] = (float)(s[0] - 'A');
-    out[1] = (float)(s[1] - 'A');
-}
-
-static void stroke(const Pen *pen, const char *s, int n, int curved) {
-    float from[2], mid[2], to[2];
-    int i;
-
-    point(s, from);
-    for (i = 1; i < n; i++) {
-        point(s + 2 * i, to);
-        if (curved && i < n - 1) {
-            memcpy(mid, to, sizeof(mid));
-            point(s + 2 * (i + 1), to);
-            if (i + 1 < n - 1) {
-                to[0] = (to[0] + mid[0]) / 2.0f;
-                to[1] = (to[1] + mid[1]) / 2.0f;
-            }
-            curve(pen, from, mid, to);
-            if (i + 1 == n - 1) {
-                return;
-            }
-        } else {
-            line(pen, from[0], from[1], to[0], to[1]);
-        }
-        memcpy(from, to, sizeof(from));
-    }
-}
-
-static void draw_text(const PcOverlayLook *look, int shown_h, int w, int h, u8 *rgba) {
-    Pen pen = {look->color, w, h, rgba, look->h * (float)shown_h / PC_OVERLAY_FONT_LINE, 0.0f};
-    const char *c;
-
-    memset(rgba, 0, (size_t)w * (size_t)h * 4);
-    for (c = look->text; *c != 0; c++) {
-        const char *glyph = pc_overlay_glyph(*c), *s = glyph;
-
-        while (*s != 0) {
-            int curved = *s == '~', n;
-
-            s += curved;
-            n = (int)strcspn(s, " ");
-            stroke(&pen, s, n / 2, curved);
-            s += n;
-            s += *s == ' ';
-        }
-        pen.x += (float)(glyph_width(glyph) + LETTER_GAP);
-    }
-}
-
-/* --- the other kinds --- */
-
 static float box_distance(const PcOverlayLook *look, int shown_h, int w, int h, float x, float y) {
     float hw = (float)w / 2.0f, hh = (float)h / 2.0f, r = fminf(look->radius * (float)shown_h, fminf(hw, hh));
     float dx = fabsf(x - hw) - (hw - r), dy = fabsf(y - hh) - (hh - r);
@@ -281,11 +185,10 @@ static float ring_coverage(const PcOverlayLook *look, int shown_h, int w, float 
 }
 
 /* the average of the picture under one output pixel: whole texels when enlarged, no shimmer when reduced */
-static void picture_pixel(const PcOverlayLook *look, int w, int h, int x, int y, u8 *out) {
-    const PcOverlayPicture *pic = &look->picture;
+static void picture_pixel(const PcOverlayPicture *pic, PcOverlayColor color, int w, int h, int x, int y, u8 *out) {
     float sx = (float)pic->w / (float)w, sy = (float)pic->h / (float)h;
     float x0 = (float)x * sx, x1 = x0 + sx, y0 = (float)y * sy, y1 = y0 + sy, sum[4] = {0}, area = 0.0f;
-    const u8 tint[4] = {look->color.r, look->color.g, look->color.b, look->color.a};
+    const u8 tint[4] = {color.r, color.g, color.b, color.a};
     u32 tx, ty;
     int i;
 
@@ -309,23 +212,91 @@ static void picture_pixel(const PcOverlayLook *look, int w, int h, int x, int y,
     }
 }
 
+static void draw_picture(const PcOverlayPicture *pic, PcOverlayColor color, int w, int h, u8 *rgba) {
+    int x, y;
+
+    for (y = 0; y < h; y++) {
+        for (x = 0; x < w; x++, rgba += 4) {
+            picture_pixel(pic, color, w, h, x, y, rgba);
+        }
+    }
+}
+
+/* A line of text put together in the game's pixels, one cell after the other as the game does. The pixels last until the next call. */
+static PcOverlayPicture line_picture(const PcOverlayFont *font, const char *text) {
+    static u8 packed[PC_OVERLAY_CELL * PC_OVERLAY_CELL * PC_OVERLAY_MAX_TEXT * 4];
+    int width = line_width(font, text), pen = 0, x, y;
+
+    memset(packed, 0, sizeof(packed));
+    for (; *text != 0; text++) {
+        int c = letter(*text);
+
+        for (y = 0; y < PC_OVERLAY_CELL; y++) {
+            for (x = 0; x < font->ink[c]; x++) {
+                if (font->cell[c][y][x] != 0) {
+                    memcpy(packed + (y * width + pen + x) * 4, font->palette[font->cell[c][y][x]], 4);
+                }
+            }
+        }
+        pen += font->advance[c];
+    }
+    return (PcOverlayPicture){packed, (u32)width, PC_OVERLAY_CELL, 0};
+}
+
+/* The game draws a window as two flat quads, first B - taken (not below 0), then (B + added) / 2, and a frame of one of its pixels around
+ * them, each edge shaded from corner to corner. One blend has one alpha for all three channels, so this is not exact: it is right over
+ * black (added / 2), and lets through the mean of what the three channels let through of white, (255 - taken) / 2. */
+static void draw_window(const PcOverlayLook *look, int shown_h, int w, int h, u8 *rgba) {
+    const u8 *flat = look->font->window, *edge = look->font->edges;
+    int frame = pixels(PC_OVERLAY_GAME_PIXEL, shown_h), x, y, i;
+    u8 alpha = (u8)(255 - (3 * 255 - flat[3] - flat[4] - flat[5]) / 6);
+
+    for (y = 0; y < h; y++) {
+        for (x = 0; x < w; x++, rgba += 4) {
+            /* the edge this pixel belongs to, and the way along it and from its outer to its inner side */
+            int top = y < frame, bottom = y >= h - frame, left = x < frame, right = x >= w - frame;
+            float along = top || bottom ? ((float)x + 0.5f) / (float)w : ((float)y + 0.5f) / (float)h;
+
+            if (top || bottom || left || right) {
+                const u8 *e = edge + 4 * (top ? 0 : bottom ? 1 : left ? 2 : 3);
+                int a = top || bottom ? 1 : 2; /* the corner at the edge's other end: right of the first, or below it */
+                float grey = (float)e[0] + ((float)e[a] - (float)e[0]) * along;
+
+                rgba[0] = rgba[1] = rgba[2] = (u8)(grey + 0.5f);
+                rgba[3] = 255;
+            } else {
+                for (i = 0; i < 3; i++) {
+                    rgba[i] = flat[i] / 2;
+                }
+                rgba[3] = alpha;
+            }
+        }
+    }
+}
+
 void pc_overlay_item_draw(const PcOverlayLook *look, int shown_h, int w, int h, u8 *rgba) {
     int x, y;
 
     if (look->kind == PC_OVERLAY_TEXT) {
-        draw_text(look, shown_h, w, h, rgba);
+        const PcOverlayPicture line = line_picture(look->font, look->text);
+
+        draw_picture(&line, look->color, w, h, rgba);
+        return;
+    }
+    if (look->kind == PC_OVERLAY_WINDOW) {
+        draw_window(look, shown_h, w, h, rgba);
+        return;
+    }
+    if (look->kind == PC_OVERLAY_PICTURE) {
+        draw_picture(&look->picture, look->color, w, h, rgba);
         return;
     }
     for (y = 0; y < h; y++) {
         for (x = 0; x < w; x++, rgba += 4) {
             float cx = (float)x + 0.5f, cy = (float)y + 0.5f;
 
-            if (look->kind == PC_OVERLAY_PICTURE) {
-                picture_pixel(look, w, h, x, y, rgba);
-            } else {
-                put(rgba, look->color, look->kind == PC_OVERLAY_RING ? ring_coverage(look, shown_h, w, cx, cy)
-                                                                     : cover(box_distance(look, shown_h, w, h, cx, cy)));
-            }
+            put(rgba, look->color, look->kind == PC_OVERLAY_RING ? ring_coverage(look, shown_h, w, cx, cy)
+                                                                 : cover(box_distance(look, shown_h, w, h, cx, cy)));
         }
     }
 }
