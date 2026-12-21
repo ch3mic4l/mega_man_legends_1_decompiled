@@ -1,11 +1,12 @@
 # 2.0 design study: the options menu inside the game, and the option table
 
 Study only: options and a recommendation, no code. Read at `mml1-2.0` `9997f8d6fb` (the line numbers below are that
-tree's). Feature definitions: [README](README.md). The user's answers win over a sibling note where they differ
-(plan parts 5a and 5b; the later rulings of 2026-12-20: "1.0 mode" and its replay check are dropped, every feature
-stays an option and is off by default, DLSS is dropped). Siblings this note builds on: [controls.md](controls.md),
-[glyphs.md](glyphs.md), [renderer.md](renderer.md) (section O, the overlay layer), [save-timer.md](save-timer.md),
-[cutscene-skip.md](cutscene-skip.md), [foundation.md](foundation.md) (the option table, its option C).
+tree's). Feature definitions: [README](README.md). The user's answers win over a sibling note where they differ (plan
+parts 5a and 5b; the later rulings of 2026-12-20: "1.0 mode" and its replay check are dropped, every feature stays an
+option, DLSS is dropped). An option's default is the user's answer where there is one, else off. Siblings this note
+builds on: [controls.md](controls.md), [glyphs.md](glyphs.md), [renderer.md](renderer.md) (section O, the overlay
+layer), [save-timer.md](save-timer.md), [cutscene-skip.md](cutscene-skip.md), [foundation.md](foundation.md) (the
+option table, its option C).
 
 ## Summary
 
@@ -22,9 +23,9 @@ stays an option and is off by default, DLSS is dropped). Siblings this note buil
    text windows, scaled by whole numbers so it stays pixel-sharp at any resolution. It writes no game memory. While
    the page is open the pad layer keeps every button from the game, so the game's menu waits underneath.
 4. **One option table** in `src/pc/features/option_table.c`: a row per option with its key, page, text as shown,
-   values, default (off), "greyed out with the reason" test and the moment a change applies. The menu, the config
-   file (a new `[options]` section of the existing INI) and the command line (`--option KEY=VALUE`) all read that
-   one table. A self-test walks it; a lint refuses a brand name in any text a player sees.
+   values, its own default, its "off" value, "greyed out with the reason" test and the moment a change applies. The
+   menu, the config file (a new `[options]` section of the existing INI) and the command line (`--option KEY=VALUE`)
+   all read that one table. A self-test walks it; a lint refuses a brand name in any text a player sees.
 5. **Three pages, 21 entries:** Controls (6), Graphics (9), Game (6), listed below with their text. **Build order:**
    six tasks of at most a day each (table, config and command line, overlay text module, menu model, entry and input
    hold, first real option), about 5 to 6 coder-days; after task 2 every feature can register its rows, and after
@@ -145,7 +146,8 @@ menu's order, a self-test can walk it before anything runs, and no feature can e
 | `label`, `help` | the text as shown, and the explanation line under the page (may be empty) |
 | `kind` | toggle (Off / On), choice (a list of value texts), range (low, high, step; shown as a bar and a number) or action (opens a sub-page, e.g. the bindings) |
 | `values` | for a choice: per value its config name (`fsr1`) and its text as shown (`FSR 1`); a toggle's names are `off` and `on` |
-| `fallback` | the default: always the option's "off" value (the 1.0 behaviour) |
+| `fallback` | the row's own default, as listed under "The pages": the user's answer where there is one, else the same as `off` |
+| `off` | the value that gives the 1.0 behaviour (`off`, `original`, `30`, ...); for a row with no such value (the sensitivities, `Upscaler quality`) the same as `fallback`, since the row acts only while another option is on |
 | `disabled()` | NULL, or a function that returns NULL when the entry can be changed, else the reason as a short text; the entry is then drawn grey and its reason shown on the help line ("greyed out with the reason", never hidden) |
 | `value_disabled(v)` | the same per value of a choice (an upscaler version this system cannot run) |
 | `applies` | when a change takes effect: `now` (the next pass), `on_close` (when the page closes, between passes; [controls.md](controls.md) asks this for the scheme), `next_load` (at the next area load) or `restart` (after the game is started again; the help line says so) |
@@ -154,8 +156,12 @@ menu's order, a self-test can walk it before anything runs, and no feature can e
 - **Reading.** A feature asks `pc_option(PC_OPT_RUN_AND_SHOOT)` and gets the value in force; a pending value
   (`on_close`, `next_load`, `restart`) is held by the table until its moment. A lint refuses 2.0 code that keeps a
   setting anywhere else (foundation.md, option C, rule 1).
-- **A disabled entry reads as its fallback** whatever is stored, so a stored "FSR 3.1" on a system that cannot run it
-  behaves as Off and is shown grey with the reason; the stored value is kept for the day it can run.
+- **A disabled entry reads as its `off` value** (not its default) whatever is stored, so a stored "FSR 3.1" on a system
+  that cannot run it behaves as Off and is shown grey with the reason; the stored value is kept for the day it can run.
+- **`Fix flicker` is the one feature row whose default is not its `off` value** (GPU-Q3: on by default with the new
+  renderer, off with the original one). It needs no special code: the default is On, and with `Renderer` at Original
+  the row is disabled, so it reads as Off and is shown so. Once High resolution is in force the row is enabled and
+  reads On unless the player has set it to Off; a stored Off is never overwritten.
 - **Config keys.** A new section `[options]` in the existing INI, one line per row, the key without quotes and the
   value by name: `game.run_and_shoot = on`, `graphics.upscaler = fsr1`, `controls.mouse_sensitivity = 5`. Names, not
   numbers, so a list can be reordered. `user_config.c` gets the section as one generic field kind that asks the
@@ -164,62 +170,81 @@ menu's order, a self-test can walk it before anything runs, and no feature can e
   `[display] filter`; the table row names that field instead of a new one. Bindings stay in `[keyboard]` and
   `[gamepad]` and gain `[mouse]` (the controls task's work).
 - **Command line, for tests.** `--option KEY=VALUE`, repeatable, the same keys and value names; an unknown key or
-  value is a usage error (exit 2), a disabled one is accepted and reads as its fallback with one warning line.
+  value is a usage error (exit 2), a disabled one is accepted and reads as its `off` value with one warning line.
   `--list-options` prints the table (key, values, default, page, label), for tests and for the documentation.
-  Developer runs do not read the player's file, so they start with every option off unless `--option` says
-  otherwise: that is each feature's test handle, and it is what keeps the release replay on 1.0 behaviour now that
-  the separate "1.0 mode" switch is dropped.
-- **Self-tests** (no disc): keys unique and well formed; every fallback valid; every label, value and reason fits
-  the page's width in the game's font widths; a lint over every text a player can see (labels, values, help,
-  reasons, the prompt line) that refuses the brand words Sony, PlayStation, Microsoft, Xbox, Nintendo and Switch
-  and the name `mml2`; the INI round trip of every row; `--option` for every row.
+  Developer runs do not read the player's file; they start from the listed defaults unless `--option` says otherwise.
+  With those, every feature reads as its `off` value (`Fix flicker` too, since `Renderer` is Original), which keeps the
+  release replay on 1.0 behaviour now that the separate "1.0 mode" switch is dropped. `--option` is each feature's
+  test handle.
+- **Self-tests** (no disc): keys unique and well formed; every `fallback` and `off` value valid; **every row's default
+  equals the one listed in the tables below** (the test holds its own copy of the list, so changing a default means
+  changing both); with all defaults in force every feature row reads as its `off` value; `Fix flicker` reads On with
+  `graphics.renderer` at High resolution, Off there once set to Off, and Off with the renderer at Original whatever is
+  stored; `controls.button_pictures` takes all four values, `auto` included; every label, value and reason fits the
+  page's width in the game's font widths; a lint over every text a player can see (labels, values, help, reasons, the
+  prompt line) that refuses the brand words Sony, PlayStation, Microsoft, Xbox, Nintendo and Switch and the name
+  `mml2`; the INI round trip of every row; `--option` for every row.
 
 ### The pages, with every entry's text as shown
 
-Page names as shown: `Controls`, `Graphics`, `Game`. "Key" is the row's key; the first value is the default.
+Page names as shown: `Controls`, `Graphics`, `Game`. "Key" is the row's key. "Default" is the row's own
+default: off (the 1.0 behaviour) unless a user answer, named in the cell, says otherwise. Each row was checked against
+parts 5a and 5b of the user's answers: GPU-Q3 is the only one that turns a feature on by default.
 
 **Controls**
 
-| Text as shown | Values as shown | Key | Applies | Greyed out when (reason shown) |
-|---|---|---|---|---|
-| `Control scheme` | `1.0 (original)` / `2.0 (mouse and stick aim)` | `controls.scheme` | on close | |
-| `Mouse sensitivity` | bar, 1 to 10, starts at 5 | `controls.mouse_sensitivity` | now | scheme is 1.0: `Needs control scheme 2.0` |
-| `Stick sensitivity` | bar, 1 to 10, starts at 5 | `controls.stick_sensitivity` | now | scheme is 1.0: `Needs control scheme 2.0` |
-| `Invert right stick` | `Off` / `On` | `controls.invert_stick` | now | scheme is 1.0: `Needs control scheme 2.0` |
-| `Button pictures` | `△○×□` / `YBAX` / `XABY` | `controls.button_pictures` | now | |
-| `Key bindings` | opens the bindings sub-page (keyboard, mouse, gamepad; every mouse button bindable, CTL-Q5) | (action) | now | |
+| Text as shown | Values as shown | Default | Key | Applies | Greyed out when (reason shown) |
+|---|---|---|---|---|---|
+| `Control scheme` | `1.0 (original)` / `2.0 (mouse and stick aim)` | `1.0 (original)` | `controls.scheme` | on close | |
+| `Mouse sensitivity` | bar, 1 to 10 | 5 | `controls.mouse_sensitivity` | now | scheme is 1.0: `Needs control scheme 2.0` |
+| `Stick sensitivity` | bar, 1 to 10 | 5 | `controls.stick_sensitivity` | now | scheme is 1.0: `Needs control scheme 2.0` |
+| `Invert right stick` | `Off` / `On` | `Off` | `controls.invert_stick` | now | scheme is 1.0: `Needs control scheme 2.0` |
+| `Button pictures` | `△○×□` / `YBAX` / `XABY` / `Auto`; help line for `Auto`: `Follows the type of the connected controller.` | `△○×□` (the original) | `controls.button_pictures` | now | |
+| `Key bindings` | opens the bindings sub-page (keyboard, mouse, gamepad; every mouse button bindable, CTL-Q5) | (none: an action) | (action) | now | |
 
-With a keyboard in use the text boxes show the bound key in place of the button picture, whatever `Button pictures`
-says; that is automatic, not an entry (user's list). The crosshair is part of scheme 2.0 (CTL-Q1), not an entry.
+**`Auto`** (config name `auto`; the others are `shapes`, `ybax`, `xaby`) follows the connected pad's type, as the user
+accepted with the glyph questions ([glyphs.md](glyphs.md), question 2):
+
+- The pad layer already opens each gamepad through SDL (`src/pc/sdl/pad_sdl.c`, `open_gamepad`); the feature asks SDL
+  for the type of the open pad and maps it to one of the three layouts: PlayStation types to `△○×□`, Xbox types to
+  `YBAX`, Switch types to `XABY`. The type names stay in code; the player sees only `Auto` and the layouts.
+- A generic or unknown type, or no pad connected, gives `△○×□`, the original.
+- With more than one pad connected, the pad that last sent an input decides. The pictures are looked up again when a
+  pad is connected or removed and when another pad is used, so they change without opening the menu.
+- The three fixed values never change by themselves, whatever is connected.
+
+When the last input came from the keyboard or mouse the text boxes show the bound key in place of the button picture,
+whatever `Button pictures` says (`Auto` included); that is automatic, not an entry. The next pad input brings the
+chosen layout back. The crosshair is part of scheme 2.0 (CTL-Q1), not an entry.
 The game's own layout, pitch swap and lock-on settings stay on the game's own options screen, untouched.
 
 **Graphics**
 
-| Text as shown | Values as shown | Key | Applies | Greyed out when (reason shown) |
-|---|---|---|---|---|
-| `Display` | `Windowed` / `Full screen` | `[game] fullscreen` (existing) | now | |
-| `Renderer` | `Original` / `High resolution` | `graphics.renderer` | restart (the first build; `now` if the renderer task proves a live switch) | no usable graphics device: `This system has no supported graphics device` |
-| `Resolution` | `Original (320x240)` / `Display (WxH)` / the whole multiples between them, as `WxH` | `graphics.resolution` | now | renderer is Original: `Needs the High resolution renderer` |
-| `Upscaler` | `Off` / `FSR 1` / `FSR 2.3` / `FSR 3.1` | `graphics.upscaler` | now | per value: `Needs the High resolution renderer` (2.3, 3.1), `Not supported by this graphics device`, `Not included in this build` |
-| `Upscaler quality` | `Native` / `Quality` / `Balanced` / `Performance` / `Ultra performance` | `graphics.upscaler_quality` | now | upscaler is Off: `Needs an upscaler` |
-| `Frame rate` | `30 FPS (original)` / `60 FPS`; help line: `The game itself still runs at 30. Only the drawing is smoothed.` | `graphics.frame_rate` | now | renderer is Original: `Needs the High resolution renderer` |
-| `Fix flicker` | `Off` / `On` | `graphics.fix_flicker` | now | renderer is Original: `Needs the High resolution renderer` |
-| `Scaling` | `4:3` / `Whole multiples` / `Stretch` | `[display] fit` (existing) | now | |
-| `Filter` | `Sharp` / `Smooth` | `[display] filter` (existing) | now | |
+| Text as shown | Values as shown | Default | Key | Applies | Greyed out when (reason shown) |
+|---|---|---|---|---|---|
+| `Display` | `Windowed` / `Full screen` | `Windowed` (1.0's) | `[game] fullscreen` (existing) | now | |
+| `Renderer` | `Original` / `High resolution` | `Original` | `graphics.renderer` | restart (the first build; `now` if the renderer task proves a live switch) | no usable graphics device: `This system has no supported graphics device` |
+| `Resolution` | `Original (320x240)` / `Display (WxH)` / the whole multiples between them, as `WxH` | `Original (320x240)` | `graphics.resolution` | now | renderer is Original: `Needs the High resolution renderer` |
+| `Upscaler` | `Off` / `FSR 1` / `FSR 2.3` / `FSR 3.1` | `Off` | `graphics.upscaler` | now | per value: `Needs the High resolution renderer` (2.3, 3.1), `Not supported by this graphics device`, `Not included in this build` |
+| `Upscaler quality` | `Native` / `Quality` / `Balanced` / `Performance` / `Ultra performance` | `Native` | `graphics.upscaler_quality` | now | upscaler is Off: `Needs an upscaler` |
+| `Frame rate` | `30 FPS (original)` / `60 FPS`; help line: `The game itself still runs at 30. Only the drawing is smoothed.` | `30 FPS (original)` | `graphics.frame_rate` | now | renderer is Original: `Needs the High resolution renderer` |
+| `Fix flicker` | `Off` / `On` | **`On`** (GPU-Q3); reads Off while the renderer is Original | `graphics.fix_flicker` | now | renderer is Original: `Needs the High resolution renderer` |
+| `Scaling` | `4:3` / `Whole multiples` / `Stretch` | `4:3` (1.0's) | `[display] fit` (existing) | now | |
+| `Filter` | `Sharp` / `Smooth` | `Sharp` (1.0's) | `[display] filter` (existing) | now | |
 
 `FSR` is the upscaler's own published name, kept as the README has it; DLSS has no row (GPU-Q4). The resolution
 list is built at start-up from the display, which is why `values` may be filled by a function.
 
 **Game**
 
-| Text as shown | Values as shown | Key | Applies | Greyed out when (reason shown) |
-|---|---|---|---|---|
-| `Run and shoot` | `Off` / `On` | `game.run_and_shoot` | on close | |
-| `Fast loading` | `Off` / `On` | `game.fast_loading` | next load | |
-| `Save anywhere` | `Off` / `On` | `game.save_anywhere` | on close | |
-| `Play timer` | `Off` / `On` | `game.play_timer` | now | |
-| `Skip cutscenes` | `Off` / `On`; help line: `Press Start in a cutscene, then hold OK for 3 seconds.` | `game.skip_cutscenes` | now | |
-| `Mash through text` | `Off` / `On` | `game.mash_text` | now | |
+| Text as shown | Values as shown | Default | Key | Applies | Greyed out when (reason shown) |
+|---|---|---|---|---|---|
+| `Run and shoot` | `Off` / `On` | `Off` | `game.run_and_shoot` | on close | |
+| `Fast loading` | `Off` / `On` | `Off` | `game.fast_loading` | next load | |
+| `Save anywhere` | `Off` / `On` | `Off` | `game.save_anywhere` | on close | |
+| `Play timer` | `Off` / `On` | `Off` | `game.play_timer` | now | |
+| `Skip cutscenes` | `Off` / `On`; help line: `Press Start in a cutscene, then hold OK for 3 seconds.` | `Off` | `game.skip_cutscenes` | now | |
+| `Mash through text` | `Off` / `On` | `Off` | `game.mash_text` | now | |
 
 `Run and shoot` is on the Game page because the user's list puts it under Game Options ([controls.md](controls.md)
 had it under Controls); it works in both control schemes (CTL-Q3). `Play timer` shows or hides the clock on screen
@@ -238,8 +263,8 @@ Save prompt. D4 is the stopgap if the font work slips: the table and the keys ar
 
 | # | Task | Files | Tests |
 |---|---|---|---|
-| 1 | **The table.** The row type, the three pages, `pc_option()`, pending values and their moments, the first rows as placeholders (`game.fast_loading` wired to nothing yet) | new `src/pc/features/option_table.c`, `option_table.h`; the PC build list | `tests/test_option_table.py` over a small test program: the self-tests above (keys, fallbacks, widths by a stub width table, the brand-word lint) |
-| 2 | **Config and command line.** The `[options]` section through `user_config.c`'s field table; `--option KEY=VALUE`, `--list-options`; developer runs start all off | `src/pc/game/user_config.c`, `user_config.h`, `src/pc/game/pc_main.c`, `docs/playing.md`, `docs/commands.md` | INI round trip per row and the bad-value warning (extend the existing user-config tests); usage errors; `--list-options` output against the table |
+| 1 | **The table.** The row type, the three pages, `pc_option()`, pending values and their moments, the first rows as placeholders (`game.fast_loading` wired to nothing yet) | new `src/pc/features/option_table.c`, `option_table.h`; the PC build list | `tests/test_option_table.py` over a small test program: the self-tests above (keys, the listed default of every row, `Fix flicker` under both renderers, widths by a stub width table, the brand-word lint) |
+| 2 | **Config and command line.** The `[options]` section through `user_config.c`'s field table; `--option KEY=VALUE`, `--list-options`; developer runs start from the listed defaults | `src/pc/game/user_config.c`, `user_config.h`, `src/pc/game/pc_main.c`, `docs/playing.md`, `docs/commands.md` | INI round trip per row (`controls.button_pictures = auto` among them) and the bad-value warning (extend the existing user-config tests); usage errors; `--list-options` output against the table |
 | 3 | **The overlay text module.** The software rasteriser (cells from a font source, width table, whole-number scale, panel and border), the character map, own glyphs for missing characters; the second texture in the presenter | new `src/pc/features/overlay_text.c`, `overlay.c`; `src/pc/sdl/video.c` | a picture test with a test font of our own (no disc); a disc test in MJS that every character of the table's texts has a cell or an own glyph |
 | 4 | **The menu model.** Pure logic, no drawing: pages, cursor, value change, greyed rows and the reason, sub-pages, the apply moments; draws through task 3 | new `src/pc/features/options_menu.c` | a table-driven test: a list of presses in, the expected cursor, values and `changed()` calls out; a picture test of each page with the test font |
 | 5 | **Entry and input hold.** The prompt line on the START top level and the title menu; Square opens the page; the pad hook holds every button while it is open and until release after it closes; the config is written on close | new `src/pc/features/options_entry.c`; `src/pc/runtime/pad.c` or the `pads_update` handler; no game C (both menus are recognised by reading `Game_work`'s state, `Start_menu_step` and the title task's record) | a scripted-pad run in MJS (`--press-file`): open START, Square, change a toggle, close; the RAM hash at the end equals that of a run that waits the same number of passes with no button pressed in place of the Square part (no game memory written), and the config file holds the new value; the same on the title |
@@ -249,25 +274,23 @@ About 5 to 6 coder-days. **When other features can plug in:** after task 2 a fea
 `pc_option()`, and is testable by `--option` with no menu at all; after task 5 its rows appear in the menu by being
 in the table. Suggested order of the features on top: fast loading (task 6), mash through text, the play timer
 (needs task 3), skip cutscenes (tasks 3 and 5's input hold), save anywhere (its prompt line shares task 5), the
-control scheme and bindings sub-page, button pictures, then the renderer rows as that work lands; a Graphics row
+control scheme and bindings sub-page, button pictures (its test feeds `Auto` a faked pad type: one of each family,
+an unknown one, none, two pads used in turn, and a keyboard press), then the renderer rows as that work lands; a Graphics row
 whose feature is not built yet is in the table from the start, greyed with `Not included in this build`.
 
 ## Open questions
 
-Each with a recommendation; the notes and the user's answers settle the rest.
+Each with a recommendation; the notes and the user's answers settle the rest (OPT-Q3, the default of `Fix flicker`, is
+not a question: GPU-Q3 decides it).
 
 1. **OPT-Q1. Entry: a prompt line (E1) or real entries in the game's menus (E2)?** Recommended: **E1**, as chosen
    for Save (SAVE-Q6). E2 costs 4 to 6 days more and writes text and art into game memory.
 2. **OPT-Q2. The look of the page: the game's font over the picture (D3) or the launcher's look (D4)?**
    Recommended: **D3**; D4 only as a stopgap.
-3. **OPT-Q3. `Fix flicker` by default.** GPU-Q3 said on by default with the new renderer; the ruling of 12-20 says
-   every option is off by default. Recommended: **stored default Off like every row** (one rule, one self-test);
-   the help line of `Renderer` suggests turning it on. The other reading (on as soon as High resolution is chosen)
-   is possible as a `changed()` rule of the renderer row.
-4. **OPT-Q4. The 1.0 display settings (`Display`, `Scaling`, `Filter`) in the game's menu as well as the
+3. **OPT-Q4. The 1.0 display settings (`Display`, `Scaling`, `Filter`) in the game's menu as well as the
    launcher?** Recommended: **yes, both**, on the same config keys; the launcher is left as 1.0 has it. Volume and
    the cards stay launcher-only (no Audio page in the user's list).
-5. **OPT-Q5. The prompt buttons: Square for `2.0 Options`, R2 for `Save`** (Select is taken by the game's
+4. **OPT-Q5. The prompt buttons: Square for `2.0 Options`, R2 for `Save`** (Select is taken by the game's
    return-to-title question)? Recommended: **yes**, both shown in the chosen button pictures; the build task's
    scripted-pad test confirms the game's text ignores them.
 
