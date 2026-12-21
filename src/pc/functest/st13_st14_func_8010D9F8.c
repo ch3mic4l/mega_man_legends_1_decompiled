@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic arguments only. */
-/* Test of the stale-tail entries st13 func_8010D9F8 and st14 St14_stop_at_crossing_fx_tail (src/ovl/st13/text_80104F90.c, src/ovl/st14/text_8010CB98.c). On the PS1
+/* Test of the stale-tail entries st13 func_8010D9F8 and st14 St14_stop_at_crossing_fx_tail (src/ovl/st13/objects_and_actors.c, src/ovl/st14/boss_and_lake_group.c). On the PS1
  * the symbol is the tail of the function before it, entered only from stale copies of st0e calls; the PC body is a stop
  * (both the STOP arm of their PS1_ENTRY_ALIAS lines since m7-dualland1: pc_hook_stale_tail_entry, pc_missing_stop). Checked, for each overlay and the callers' argument shapes: the call never returns, and
  * the stop's report names the symbol, its address (when the name carries it: func_8010D9F8; st14's report reads 0x00000000) and "tail entered from a stale st0e copy". A body that returns fails. */

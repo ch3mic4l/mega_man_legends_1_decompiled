@@ -19,7 +19,7 @@ device.
 | overlay | function | file | result | reason |
 |---|---|---|---|---|
 | st09 | `func_8010F8E8` | `ground_objects.c` | unchanged | store order, assignment inside a short-circuit, word clear, `rec + 0x348` address held (D7) |
-| st1a | `func_8010FB10` | `text_8010C530.c` | unchanged | same family as st09 `func_8010F8E8` |
+| st1a | `func_8010FB10` | `ground_actors.c` | unchanged | same family as st09 `func_8010F8E8` |
 | sup | `func_801D9388` | `support/support_screen.c` | unchanged | `selection` read ahead of the `D_801DC212` stores, no call between |
 | st02 | `func_8010469C` | `flight_motion.c` | unchanged | pointer and prim tag read ahead of the clut / tpage stores, no call between |
 | st04 | `func_801061D8` | | unchanged | frame pad, and a step read ahead of stores with no call |
@@ -33,7 +33,7 @@ device.
 | main | `Moji_cmd_DD_list_choice` | | already MATCHING (swfix21) | |
 
 Busy files, not tried: st08 `Stg_react_with_periodic_effect` (`awards_and_trials.c`), st0b `func_8010B6D8` / `func_8010D118`
-(`effects_and_shots.c`), st10 `func_80108AC8` (`text_8010558C.c`), st13 `Stg_ground_obj_init` (`text_80104F90.c`), st1a
+(`effects_and_shots.c`), st10 `func_80108AC8` (`npcs_and_shooters.c`), st13 `Stg_ground_obj_init` (`objects_and_actors.c`), st1a
 `func_8011BA74`, st0a `func_801091F0`. The farmhits23 D7 pointer rows stay devices (address arithmetic).
 
 ## Question

@@ -28,7 +28,7 @@ and pseudo registers within that dump. `sched` precedes allocation and `sched2` 
 Target order and register use come from the corresponding reference functions. The build
 uses the normal unit flags throughout [D1].
 
-## F216 · st17/text_8011552C · Stg_spawn_linked_records
+## F216 · st17/air_battle_timeline · Stg_spawn_linked_records
 
 [Previous clamp form](hard-m7-hardhand4.md#L36). The target needs 1096 B. The aim was to
 end the lifetime of the header's 1 when the copied kind replaces the local, leaving a fresh
@@ -299,7 +299,7 @@ import diff
 import m2ctx
 
 rows = [
-    ("st17/text_8011552C", "Stg_spawn_linked_records", 0),
+    ("st17/air_battle_timeline", "Stg_spawn_linked_records", 0),
     ("st03/text", "St03_step_area_2_scene_select", 37),
     ("main/collide_moji_hud", "Hud_draw_weapon_gauge", 38),
     ("main/cd_loader", "Sound_init", 40),

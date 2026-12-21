@@ -108,7 +108,7 @@ Each stop is written as a proposed task; none of them is fixed here (game code i
    *Proposed task:* find the writers of `Stage_request_stage` / `D_800C3560` that set stage 1, 2 or 7 (main and every overlay's C; a Redux
    write watch on `Stage_request_stage` during a playthrough that reaches them is the fallback). Add their points to `stage_spawns.py` as a
    third source. If no code names a point, use a ground point read from the stage's collision map at run time.
-2. **Stage 24 (st18), area 0: SIGSEGV.** Continue into area 0 stops in `st18:Stg_step_slot5_vertex_scripts` (`src/ovl/st18/text.c:389`), reading
+2. **Stage 24 (st18), area 0: SIGSEGV.** Continue into area 0 stops in `st18:Stg_step_slot5_vertex_scripts` (`src/ovl/st18/takeoff.c:389`), reading
    `PS1_P(s16, D_801078B4)[1]`. The cursors `D_801078B4`, `D_801078B8` and `D_801078BC` are all still 0 there. Call path:
    `Game_play_state` → `func_80015DB4` → `Actor_step_pool_40` → `func_801010FC` → `func_801009A0` → `Stg_step_slot5_vertex_scripts`. On the PS1 a 0
    cursor reads low RAM and goes on; on the PC `PS1_P(T, 0)` is NULL. A save made in the game probably never reaches area 0 with

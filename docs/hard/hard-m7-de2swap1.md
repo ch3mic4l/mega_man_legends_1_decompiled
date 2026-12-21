@@ -12,9 +12,9 @@ Two `func_80031BEC` call arguments in each of the five copies (the same two line
 |---|---|---|
 | st09 | `src/ovl/st09/ground_objects.c` | `Stg_chase_player_timed` |
 | st0e | `src/ovl/st0e/ruins_actors.c` | `Stg_chase_player_timed` |
-| st14 | `src/ovl/st14/text_80108290.c` | `Stg_chase_player_timed` |
-| st1d | `src/ovl/st1d/text_80105FB0.c` | `Stg_chase_player_timed_b` |
-| st1d | `src/ovl/st1d/text_8010A570.c` | `Stg_chase_player_timed` |
+| st14 | `src/ovl/st14/interactive_and_patrol_actors.c` | `Stg_chase_player_timed` |
+| st1d | `src/ovl/st1d/patrol_actors.c` | `Stg_chase_player_timed_b` |
+| st1d | `src/ovl/st1d/gunner_and_patrol.c` | `Stg_chase_player_timed` |
 
 Every file already included `playerpos.h` (`#include "playerpos.h"`), so no include line changed. No other token of the five bodies
 changed; markers stay (the accessor is not a device). The other `(SVECTOR *)D_800B51C4` sites in `src/` were out of scope and stay.
@@ -23,6 +23,6 @@ changed; markers stay (the accessor is not a device). The other `(SVECTOR *)D_80
 
 The ten D17 `hand pointer cast outside a registered split accessor: ( SVECTOR * ) D_800B51C4` entries of these functions in
 `config/lint_baseline/devicelint.ovl.{st09,st0e,st14,st1d}.yaml` match nothing after the swap and were removed in their own commit.
-The three D7 `tail` entries (st09, st0e, st1d `text_8010A570.c`) stay, carried across the swap by the proof.
+The three D7 `tail` entries (st09, st0e, st1d `gunner_and_patrol.c`) stay, carried across the swap by the proof.
 
 Results and MJS job IDs: the task report.

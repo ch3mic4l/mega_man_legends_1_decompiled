@@ -83,8 +83,8 @@ Two MJS jobs at `ea4495e87e` (this branch's tip then), each in its own clone: `g
 - MJS `261207-220644-91d62d` (merge `152adc436e`, trial commit `37d7f6a3ce`; fakematch only, full output grepped): rc 0, `macro
   expansion swap` printed 5 times, once per function: `src/ovl/st09/ground_objects.c: Stg_chase_player_timed: macro expansion swap at
   37d7f6a3ceb1: PLAYER_POS_SVECTOR() x2 (identical PS1 and PC preprocessed tokens)` and the same for st0e `Stg_chase_player_timed`,
-  st14 `Stg_chase_player_timed`, st1d `Stg_chase_player_timed_b` (`text_80105FB0.c`) and st1d `Stg_chase_player_timed`
-  (`text_8010A570.c`); `0 finding(s), 46 baseline finding(s) skipped`.
+  st14 `Stg_chase_player_timed`, st1d `Stg_chase_player_timed_b` (`patrol_actors.c`) and st1d `Stg_chase_player_timed`
+  (`gunner_and_patrol.c`); `0 finding(s), 46 baseline finding(s) skipped`.
 
 The ten D17 baseline entries stay in `config/lint_baseline/devicelint.ovl.*.yaml` after m7-de2swap1 until the baseline is renewed
 (`lint_accepted.py --baseline REV --write` drops them); range mode has no unmatched-entry report (carried in the report).

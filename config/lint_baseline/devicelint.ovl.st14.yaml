@@ -9,7 +9,7 @@
   kind: "baseline"
   tool: "devicelint"
   rule: "D17 fakematch-marker"
-  file: "src/ovl/st14/text_80108290.c"
+  file: "src/ovl/st14/interactive_and_patrol_actors.c"
   function: "Stg_ground_check_flags"
   text: "FAKEMATCH(ps1-split) uses unregistered alias STG_SET_HALF_PAIR for PS1_SET_HALF_PAIR: `STG_SET_HALF_PAIR`"
   body_sha256: "4a87eecf4b0a29f17297786dbcacb59bfae5f3b7e486e86541130b93d403c763"

@@ -9,8 +9,8 @@ Unlike prior boolean selectors, keep separate successful head and key arms that 
 Normal linked: 30/1765, 1280/1248 B.
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -742,8 +742,14 @@
                              }
                          }
@@ -37,8 +37,8 @@ Expose a goto join after the fallback guard, rather than prior continue guard or
 Normal linked: 5/175, 1252/1248 B.
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -742,7 +742,10 @@
                              }
                          }
@@ -60,8 +60,8 @@ Use a two-row countdown rather than the prior ascending pair counter; retain i f
 Normal linked: 63/1508, 1260/1248 B.
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -682,6 +682,7 @@
      s32 x0, x1, y0, y1;
      s32 x, y;
@@ -88,8 +88,8 @@ The known two odd rows permit an unconditional first iteration; prior odd-loop-p
 Normal linked: 5/175, 1252/1248 B.
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -746,7 +746,7 @@
                          i = 1;
                          match = list[1].head == Subcity_spawn_node_key;
@@ -118,8 +118,8 @@ P-Q1 now admits the s8 register-only copy of a 0..7 selector; use the named byte
 Normal linked: 0/0, 340/340 B.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -588,30 +588,39 @@
   * selects f08 = 2; the actor identity is unknown. */
  #ifdef NON_MATCHING
@@ -174,7 +174,7 @@ Normal linked: 0/0, 340/340 B.
 +    work->countdown = work->countdown /* PS1-layout */ - 1; /* PS1-layout */
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", St1d_step_countdown_point_fx);
+ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/gunner_and_patrol", St1d_step_countdown_point_fx);
 ```
 
 ## P180 unsigned-column-copy
@@ -184,8 +184,8 @@ Test u8 versus admitted s8 register-only selector: target computes two ten-byte 
 Normal linked: 0/0, 340/340 B.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -588,30 +588,39 @@
   * selects f08 = 2; the actor identity is unknown. */
  #ifdef NON_MATCHING
@@ -240,7 +240,7 @@ Normal linked: 0/0, 340/340 B.
 +    work->countdown = work->countdown /* PS1-layout */ - 1; /* PS1-layout */
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", St1d_step_countdown_point_fx);
+ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/gunner_and_patrol", St1d_step_countdown_point_fx);
 ```
 
 ## P180 signed-copy-before-slot
@@ -250,8 +250,8 @@ Set the narrow column selector before the byte slot load; compare whether its se
 Normal linked: 0/0, 340/340 B.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -588,30 +588,39 @@
   * selects f08 = 2; the actor identity is unknown. */
  #ifdef NON_MATCHING
@@ -306,7 +306,7 @@ Normal linked: 0/0, 340/340 B.
 +    work->countdown = work->countdown /* PS1-layout */ - 1; /* PS1-layout */
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", St1d_step_countdown_point_fx);
+ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/gunner_and_patrol", St1d_step_countdown_point_fx);
 ```
 
 ## P180 signed-copy-translated-point
@@ -316,8 +316,8 @@ Combine admitted narrow column selector with a segment-preserving point address 
 Normal linked: 11/170, 344/340 B.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -588,30 +588,40 @@
   * selects f08 = 2; the actor identity is unknown. */
  #ifdef NON_MATCHING
@@ -376,7 +376,7 @@ Normal linked: 11/170, 344/340 B.
 +    work->countdown = work->countdown /* PS1-layout */ - 1; /* PS1-layout */
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", St1d_step_countdown_point_fx);
+ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/gunner_and_patrol", St1d_step_countdown_point_fx);
 ```
 
 ## P180 unsigned-copy-half-address
@@ -386,8 +386,8 @@ Translate each signed point halfword at use instead of materializing the vector 
 Normal linked: 1/10, 340/340 B.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -588,30 +588,39 @@
   * selects f08 = 2; the actor identity is unknown. */
  #ifdef NON_MATCHING
@@ -442,7 +442,7 @@ Normal linked: 1/10, 340/340 B.
 +    work->countdown = work->countdown /* PS1-layout */ - 1; /* PS1-layout */
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", St1d_step_countdown_point_fx);
+ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/gunner_and_patrol", St1d_step_countdown_point_fx);
 ```
 
 ## P180 unsigned-copy-half-index
@@ -452,8 +452,8 @@ Translate the variable displacement first and use the fixed halfword index in ea
 Normal linked: 1/10, 340/340 B.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -588,30 +588,39 @@
   * selects f08 = 2; the actor identity is unknown. */
  #ifdef NON_MATCHING
@@ -508,7 +508,7 @@ Normal linked: 1/10, 340/340 B.
 +    work->countdown = work->countdown /* PS1-layout */ - 1; /* PS1-layout */
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", St1d_step_countdown_point_fx);
+ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/gunner_and_patrol", St1d_step_countdown_point_fx);
 ```
 
 ## P180 unsigned-copy-vector-index
@@ -518,8 +518,8 @@ Keep the constant vector displacement in each member access, rather than the poi
 Normal linked: 1/10, 340/340 B.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -588,30 +588,39 @@
   * selects f08 = 2; the actor identity is unknown. */
  #ifdef NON_MATCHING
@@ -574,7 +574,7 @@ Normal linked: 1/10, 340/340 B.
 +    work->countdown = work->countdown /* PS1-layout */ - 1; /* PS1-layout */
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", St1d_step_countdown_point_fx);
+ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/gunner_and_patrol", St1d_step_countdown_point_fx);
 ```
 
 ## P180 owned-point-origin
@@ -584,8 +584,8 @@ Translate from the declared point-array address rather than record address, pres
 Normal linked: 1/10, 340/340 B.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -588,30 +588,39 @@
   * selects f08 = 2; the actor identity is unknown. */
  #ifdef NON_MATCHING
@@ -640,7 +640,7 @@ Normal linked: 1/10, 340/340 B.
 +    work->countdown = work->countdown /* PS1-layout */ - 1; /* PS1-layout */
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", St1d_step_countdown_point_fx);
+ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/gunner_and_patrol", St1d_step_countdown_point_fx);
 ```
 
 ## P180 byte-point-origin
@@ -650,8 +650,8 @@ Read point coordinates with the registered byte-halfword macro from the translat
 Normal linked: 1/10, 340/340 B.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -588,30 +588,39 @@
   * selects f08 = 2; the actor identity is unknown. */
  #ifdef NON_MATCHING
@@ -706,7 +706,7 @@ Normal linked: 1/10, 340/340 B.
 +    work->countdown = work->countdown /* PS1-layout */ - 1; /* PS1-layout */
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", St1d_step_countdown_point_fx);
+ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/gunner_and_patrol", St1d_step_countdown_point_fx);
 ```
 
 ## P177 signed-position-row
@@ -963,8 +963,8 @@ Advance the typed twelve-byte watch cursor independently from the segment-preser
 Normal linked: 118/4120, 1228/1216 B.
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -184,8 +184,8 @@
                      slot += 2;
                  } while (code[0] != 0xFF);
@@ -985,8 +985,8 @@ Load the four watch rectangle lanes before the two player coordinates to expose 
 Normal linked: 115/4111, 1212/1216 B.
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -91,10 +91,14 @@
      if (ent->end != -1) {
          do {
@@ -3576,8 +3576,8 @@ Earlier odd-second-test initializes i only in the fallback, and odd-first-row ma
 Normal linked: 6/515, 1252/1248 B.
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -742,8 +742,7 @@
                              }
                          }
@@ -3597,8 +3597,8 @@ Keep the initialization before the entire short-circuit eligibility expression, 
 Normal linked: 6/515, 1252/1248 B.
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -742,8 +742,7 @@
                              }
                          }
@@ -3618,8 +3618,8 @@ Initialize the traversal index before either alternative key test; both assignme
 Normal linked: 6/515, 1252/1248 B.
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -742,8 +742,7 @@
                              }
                          }
@@ -3639,8 +3639,8 @@ The target carries the real targets field address at entry+8 across both notific
 Normal linked: 111/4216, 1216/1216 B.
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -90,6 +90,7 @@
 
      if (ent->end != -1) {
@@ -3676,8 +3676,8 @@ Keep the record itself as the watch-owner base using three real fields at +14/+1
 Normal linked: 112/4366, 1216/1216 B.
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -83,19 +83,21 @@
   * At the end the four pad words are copied to their copies. */
  void Stg_watch_update(StgRec *rec) {
@@ -3735,13 +3735,13 @@ Normal linked: 112/4366, 1216/1216 B.
 
 ## P180 committed form
 
-Commit dbf7584c94; normal `tools/diff.py St1d_step_countdown_point_fx --unit st1d/text_8010A570`: MATCH, 340 B; make check: all 251 files byte-identical. Type moved to file scope and layout asserted; marker names ps1-split and narrow-latch.
+Commit dbf7584c94; normal `tools/diff.py St1d_step_countdown_point_fx --unit st1d/gunner_and_patrol`: MATCH, 340 B; make check: all 251 files byte-identical. Type moved to file scope and layout asserted; marker names ps1-split and narrow-latch.
 
 ```diff
-diff --git a/src/ovl/st1d/text_8010A570.c b/src/ovl/st1d/text_8010A570.c
+diff --git a/src/ovl/st1d/gunner_and_patrol.c b/src/ovl/st1d/gunner_and_patrol.c
 index 4c4e1c21b2..b2a18269f3 100644
---- a/src/ovl/st1d/text_8010A570.c
-+++ b/src/ovl/st1d/text_8010A570.c
+--- a/src/ovl/st1d/gunner_and_patrol.c
++++ b/src/ovl/st1d/gunner_and_patrol.c
 @@ -586,36 +586,48 @@ extern StgOfsEnt Subcity_timed_effect_point_offsets[8];
  /* While the countdown at +0x350 runs, periodically spawns an effect
   * at a table-selected actor point plus its stored offset. Zero countdown
@@ -3810,7 +3810,7 @@ index 4c4e1c21b2..b2a18269f3 100644
 +    work->countdown = work->countdown - 1;
  }
 -#else
--INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", St1d_step_countdown_point_fx);
+-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/gunner_and_patrol", St1d_step_countdown_point_fx);
 -#endif
 
  /* PS1-layout: the 8 bytes at +0x14 go to +0x2C and the 8 at +0x54 to +0x5C (unaligned), the words at +0x1C..+0x28 to +0x34..+0x40,

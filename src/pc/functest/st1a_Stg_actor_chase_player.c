@@ -1,4 +1,4 @@
-/* Test of st1a Stg_actor_chase_player (was func_80116EBC), MATCHING in src/ovl/st1a/text_80113460.c. */
+/* Test of st1a Stg_actor_chase_player (was func_80116EBC), MATCHING in src/ovl/st1a/actor_chaser.c. */
 /* DATA-OK: synthetic actor/player state. Assembly-derived decision model:
  * turn -> cone query -> saturating counter/cooldowns -> attack or motion mode.
  * Full byte images at every call and return, signed angle boundaries, unsigned

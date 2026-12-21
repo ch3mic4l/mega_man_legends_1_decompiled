@@ -269,7 +269,7 @@ All of this is at HP 31. Approaches that did not work:
 - A jump line through the foe bounces off its body (−8 HP).
 
 **The boss: the entrance is out of jump reach (the exact condition).** The boss is in area 7. Lane3's isolated card won it, and it
-sets 0x53 (`text_8011417C.c`). There are two ways in, and neither is reachable by a jump:
+sets 0x53 (`tile_scripts_boss_trio.c`). There are two ways in, and neither is reachable by a jump:
 - **Area 6** has only two doors. Door 0, (-256,0,-2304), goes to area 5. Door 1, (-256,-576,-768), angle 2048, goes to area 7
   at (256,-1153,-3392). Door 1 is on a gate block whose top is -577 (x -512..0, z -1024..-512), with a bridge at -577 running
   south from it to z 512. Both stand 576 above the ground, about 83 more than the jump's peak. Area 6's object pool (D_8009F108)
@@ -350,7 +350,7 @@ posts the message; 0x44 is set by 5600; scene 0x38 runs in stage 18 (6400) and 0
 at (256,-97,128) by 8100 (`seg_clozer_console_keys`, end 9000).
 
 **PC stop fixed on the way.** The first CIRCLE at the console stopped pc_game with SIGSEGV in st13 `func_801137D0`
-(text_80111B50.c): its byte-string cursors (`D_80118D38`, `D_80118D3C`) are 0 until `func_80113758` / `func_80113794` load
+(actor4e0.c): its byte-string cursors (`D_80118D38`, `D_80118D3C`) are 0 until `func_80113758` / `func_80113794` load
 them, so the PS1 reads low RAM there. They now read through `PS1_P_LOW` (m7-lowcur1's rule; byte-identical); functest
 `st13_cursor_low` (250 checks; SIGSEGV with the old read).
 
@@ -420,7 +420,7 @@ entry 0xC; x 192..320, z 320..384, y -97) and **area 8's generator** (0x8001, lo
 east along z 800 to (-33,817), CIRCLE facing 3072 (113814), then CROSS every 60 passes. 0x49 is set by 114200. (The walker's
 CROSS every 12 passes answers too early: 0x4A set, 0x49 not.)
 
-**What 0x49 does** (`func_80105F14`, st13 text_80104F90.c). A lift (kind 0x27, pool `Pool_classE0_records`) starts when the player stands on
+**What 0x49 does** (`func_80105F14`, st13 objects_and_actors.c). A lift (kind 0x27, pool `Pool_classE0_records`) starts when the player stands on
 it (`f184` bound, set by a CIRCLE), facing between its heading + 0x620 and + 0x9E0. Without 0x49 it posts entry 6, "There's no
 response...". With 0x49 it moves: `f05` low nibble 1 rises; 2 is a ride (player mode 3), and 0x12 (area 7's ledge lift) sets
 0x6B and posts entry 0x13 on its first ride. `f05` 0 posts entry 0x17, "Return to the surface?". Lifts on the chain:
@@ -1283,9 +1283,9 @@ all three boss HP values are zero and live flag `53` unlocks the area-7 exit. Th
 west: approach its west side and face roughly yaw 3072 before CIRCLE. The left chest faces east.
 
 The relevant controllers are `src/ovl/st13/text.c:156` (area 0), `text.c:182` and `text.c:197` (locks and
-console progression), `text_80104F90.c:1714` (three item flags `534/535/536`, display flags
-`63E/63F/640`), `text_8011417C.c:704` (all boss HP zero, sets `53` and clears the door lock), and
-`text_8011417C.c:766` (flag-driven exit to stage 22). The key-display controller counts subkeys;
+console progression), `objects_and_actors.c:1714` (three item flags `534/535/536`, display flags
+`63E/63F/640`), `tile_scripts_boss_trio.c:704` (all boss HP zero, sets `53` and clears the door lock), and
+`tile_scripts_boss_trio.c:766` (flag-driven exit to stage 22). The key-display controller counts subkeys;
 it does not itself prove acquisition of completed flag `44`. The raised area-6 boss entrance and
 area-5 right-key platform remain untraversed by this continuous entrance route.
 

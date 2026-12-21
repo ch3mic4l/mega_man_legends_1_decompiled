@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `St13_dispatch_player_area_trigger` of the st13 overlay (src/ovl/st13/text_80104F90.c; the C symbol of the PC build is st13__St13_dispatch_player_area_trigger):
+/* Equivalence test of the FUNCTIONAL `St13_dispatch_player_area_trigger` of the st13 overlay (src/ovl/st13/objects_and_actors.c; the C symbol of the PC build is st13__St13_dispatch_player_area_trigger):
  * the dispatch of an area record to its mode's handler. The asm (St13_dispatch_player_area_trigger.s of the matching build's split), step by step, with R the record in a0:
  *   - a2 = lbu R+9 [the mode byte f09]; v0 = lb D_800C1B61 [the stage index, signed]; v1 = lb R+0xC [the entry index f0C, signed];
  *   - a2 = a2 << 2; v0 = v0 << 2; a1 = (v1 << 2) + v1, then a1 = a1 << 1 [= f0C * 10];

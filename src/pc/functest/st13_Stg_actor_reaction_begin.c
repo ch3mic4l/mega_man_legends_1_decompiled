@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Stg_actor_reaction_begin` of the st13 overlay (src/ovl/st13/text_80104F90.c; the C symbol of the PC build is st13__Stg_actor_reaction_begin): an actor record's switch to animation 0xD or 0xE.
+/* Equivalence test of the FUNCTIONAL `Stg_actor_reaction_begin` of the st13 overlay (src/ovl/st13/objects_and_actors.c; the C symbol of the PC build is st13__Stg_actor_reaction_begin): an actor record's switch to animation 0xD or 0xE.
  * The asm model is ec_model() below. Its one callee, Actor_anim_select_yaw_pose (the animation start), is the recording generic hook of wraps.h (ft_gen_hook, FTG_22A8) that logs the record as it stands at the call.
  *
  * Expectations. (1) `ec_model()` on an image of ps1ram; the C's call log and the whole of ps1ram (and the scratchpad) must equal the model's.

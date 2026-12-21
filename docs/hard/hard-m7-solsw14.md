@@ -18,10 +18,10 @@ Figures are differing lines / score / compiled bytes versus expected bytes from
 | shl_0d/segmented_beam | `func_800D8988` | 19 / 684 / 212:228 | Untried after triage: explicitly refused one-field D7 pointer |
 | shl_04/follow_effect | `func_800D8AE4` | 37 / 793 / 352:352 | Untried after triage: no qualifying original sibling for the complete gap |
 | shl_05/landing_shot | `func_800D935C` | 38 / 1605 / 220:244 | Untried after triage: original position self-stores, D2 |
-| st1a/text_80127AE4 | `func_80128F2C` | 92 / 2726 / 828:864 | Retried; unchanged |
+| st1a/effects | `func_80128F2C` | 92 / 2726 / 828:864 | Retried; unchanged |
 | shl_06/spread_shot | `func_800D8854` | 50 / 2836 / 544:536 | Untried after triage: scalar aim versus original stack/frame area |
-| st1a/text_80127AE4 | `func_80129714` | 44 / 3180 / 204:252 | Retried; unchanged |
-| st1a/text_80127AE4 | `func_80129EC4` | 60 / 3968 / 500:536 | Retried; unchanged |
+| st1a/effects | `func_80129714` | 44 / 3180 / 204:252 | Retried; unchanged |
+| st1a/effects | `func_80129EC4` | 60 / 3968 / 500:536 | Retried; unchanged |
 
 ## Fresh probes
 

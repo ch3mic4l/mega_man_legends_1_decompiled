@@ -50,19 +50,19 @@ segments:
     vram: 0x80100004
     subsegments:
       - [0x4, .rodata, text]
-      - [0x18, .rodata, text_80107898]
-      - [0x2dc, .rodata, text_8010B7F4]
-      - [0x428, .rodata, text_8010F628]
-      - [0x43c, .rodata, text_801106C4]
-      - [0x480, .rodata, text_80112D00]
-      - [0x4ac, .rodata, text_801141F4]
+      - [0x18, .rodata, proximity_actor_shots]
+      - [0x2dc, .rodata, awards_and_effects]
+      - [0x428, .rodata, sparks_and_particles]
+      - [0x43c, .rodata, cutscene_cues]
+      - [0x480, .rodata, script_actors]
+      - [0x4ac, .rodata, group_actors]
       - [0x55c, c, text]
-      - [0x7898, c, text_80107898]
-      - [0xb7f4, c, text_8010B7F4]
-      - [0xf628, c, text_8010F628]
-      - [0x106c4, c, text_801106C4]
-      - [0x12d00, c, text_80112D00]
-      - [0x141f4, c, text_801141F4]
+      - [0x7898, c, proximity_actor_shots]
+      - [0xb7f4, c, awards_and_effects]
+      - [0xf628, c, sparks_and_particles]
+      - [0x106c4, c, cutscene_cues]
+      - [0x12d00, c, script_actors]
+      - [0x141f4, c, group_actors]
   - name: st19_data
     type: code
     align: 4                # the default 16 would pad the file order (ld __romPos)

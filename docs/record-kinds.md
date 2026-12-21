@@ -85,7 +85,7 @@ the generic array whole), `STG_REC_2C8` and `STG_REC_308`, and `STG_REC_36C_PREF
 Moved by m7-matchsweep4: st0a `func_8010B0A8`, st0c `func_80108028`, st10 `func_80107D4C`, st11 `func_80106964` (716 B each) and
 st0d `func_80102B14` (236 B) FUNCTIONAL -> MATCHING; the 12 MATCHING `+0xC4` probe copies of `func_8010A6C0` / `func_8010AF04` and
 their copies typed. Not yet converted: the MATCHING `func_8010B374` family (st0a/st0c/st10/st11) still reaches the burst bytes through
-`u8 *sub = (u8 *)r + 0x308` (`PS1-layout`), and st10 `text_80108C68.c` `Stg_walker_check_player_behind` keeps one `+0xC4` copy.
+`u8 *sub = (u8 *)r + 0x308` (`PS1-layout`), and st10 `walker_and_shots.c` `Stg_walker_check_player_behind` keeps one `+0xC4` copy.
 
 ## The st14 boss
 
@@ -171,12 +171,12 @@ is only honest when every handler of that kind uses the bytes that way: read the
 
 ## st1a kind 0x11 and the st17 cursor effect group (m7-matchsweep5, lane6)
 
-- `St1aActorRec` (st1a, `src/ovl/st1a/text_80113460.c`; lane1's m7-foundwork1 trial, ported): the generic head through
+- `St1aActorRec` (st1a, `src/ovl/st1a/actor_chaser.c`; lane1's m7-foundwork1 trial, ported): the generic head through
   `STG_REC_36C_PREFIX`, then `Stg1aActorTail work` at 0x4E0 (`ground_flags` at +0x14). Entry `D_8012D7C0[0x11]` selects
   `D_8012D5FC[0]`, the dispatcher `func_80116744`, which reaches the ground-contact step `func_80116C10` through `func_80116874`;
   scratchpad +0x5C selects the pool with 0x5A4-byte slots, which covers the 0x51C-byte layout. `func_80116C10` is FAKEMATCH(D7):
   the tail address is held across two calls.
-- `St17CursorRec` (st17, `src/ovl/st17/text_80109334.c`): `StgPos points[15]` at 0x180 (indices 0..14 from `D_8011BCC8` and
+- `St17CursorRec` (st17, `src/ovl/st17/orbit_actor.c`): `StgPos points[15]` at 0x180 (indices 0..14 from `D_8011BCC8` and
   `D_8011BD50`; the generic layout's `SVECTOR f180[11]` stops at 0x1D8), opaque 0x1F8..0x2C7, the generic 0x2C8..0x4DF, and
   `StgCursorFx cursor` at 0x4E0 (the four effect-record words at 0x504..0x513, which the original itself stores, so the slot holds
   at least 0x514 bytes). `func_8010B7A4` (MATCHING) uses form 2 at each kind access; `func_8010B68C` (FUNCTIONAL) keeps its
@@ -197,7 +197,7 @@ is only honest when every handler of that kind uses the bytes that way: read the
 
 ## st14 title-controller region (m7-swpromo3fix r1)
 
-`StgTitleRec` in `src/ovl/st14/text_8010CB98.c` composes the shared region macros, replacing
+`StgTitleRec` in `src/ovl/st14/boss_and_lake_group.c` composes the shared region macros, replacing
 0x180..0x2C7 with 24 `SVECTOR` entries and opaque remainder, and 0x500 with `StgTabRec script`.
 The init writes entries 0..23 and sets entry 21's brightness bit; offset assertions cover the last
 brightness halfword (0x23E) and script (0x500), with total extent 0x514. The st14 scratchpad +0x5C

@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `St14_step_walk_and_turn` of the st14 overlay (src/ovl/st14/text_8010CB98.c; the C symbol of the PC build is st14__St14_step_walk_and_turn): an actor's state machine, 1,076 bytes.
+/* Equivalence test of the FUNCTIONAL `St14_step_walk_and_turn` of the st14 overlay (src/ovl/st14/boss_and_lake_group.c; the C symbol of the PC build is st14__St14_step_walk_and_turn): an actor's state machine, 1,076 bytes.
  * The asm (St14_step_walk_and_turn.s of the matching build's split), in order, s0 = the record, g = the group at +0x328; a switch on the byte at +0xB (11 states, any other value does nothing):
  *   - 0: byte +0xAC = 1; x = halfword +0x14: x < -0x200 ? (x < -0x800 ? state 5, t = 0xC00 : state 1, t = 0x400) : (x > 0x400 ? state 5, t = 0x400 : state 1, t = 0xC00);
  *     g+0x3A = t, g+0x38 = halfword +0x56, g+0xA = g+8 = 0x1E; when t - g+0x38 >= 0x800 then g+0x38 += 0x1000, else when g+0x38 - t >= 0x800 then g+0x3A += 0x1000;

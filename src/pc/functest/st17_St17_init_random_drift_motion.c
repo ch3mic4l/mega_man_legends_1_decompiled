@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and the primitive words read off the asm; the positions and seeds are made up. */
-/* Equivalence test of the FAKEMATCH(ps1-split, narrow-latch) `St17_init_random_drift_motion` of the st17 overlay (src/ovl/st17/text_8010C36C.c; the C symbol of the PC build is st17__St17_init_random_drift_motion).
+/* Equivalence test of the FAKEMATCH(ps1-split, narrow-latch) `St17_init_random_drift_motion` of the st17 overlay (src/ovl/st17/point_actors_shots.c; the C symbol of the PC build is st17__St17_init_random_drift_motion).
  * The model follows the asm: f00 |= 2; the 0x18 bytes at +0x14 copied to +0x2C (the first 8 unaligned, then 4 words); slot bytes 0 and 1 and halfwords 4 and 6
  * cleared; one draw r of the BIOS generator; switch on the byte f03: 0 and 1 (f0C signed byte == 0: slot+0xA = x - (0x1900 + (r & 15)), +0x44 = -0x50 - (r >> 2 & 3);
  * else x + 0x1900 + (r & 15), +0x50 + (r >> 2 & 3); +0x46 = +0x48 = 0; +0x88 = 0x3D08000E, +0x8C = 0x2C808080, bytes +0x96 +0x97 from St17_drift_frame_u and St17_drift_frame_v), 2

@@ -6,7 +6,7 @@ Six st17 measurements used the [shared ring definitions](#shared-st17-ring-defin
 
 ## P122 · Stg_watch_update
 
-Source `src/ovl/st14/text_801011D4.c`.
+Source `src/ovl/st14/stage_objects.c`.
 
 ### P122-typed-entry
 
@@ -15,8 +15,8 @@ Name the translated current row alongside its original segment-preserving addres
 105 lines / 3746 score / 1216/1216 bytes. Private single-function link 105 lines / 3746 score / 1216/1216 bytes.
 
 ```diff
---- src/ovl/st14/text_801011D4.c
-+++ src/ovl/st14/text_801011D4.c
+--- src/ovl/st14/stage_objects.c
++++ src/ovl/st14/stage_objects.c
 @@ -128,0 +129 @@
 +    StgWatch *ent = PS1_P(StgWatch, entry_addr);
 @@ -131 +132 @@
@@ -47,7 +47,7 @@ Name the translated current row alongside its original segment-preserving addres
 
 ## P123 · Stg_init_entry_object
 
-Source `src/ovl/st14/text_801011D4.c`.
+Source `src/ovl/st14/stage_objects.c`.
 
 ### P123-rotation-pair
 
@@ -56,8 +56,8 @@ Retain the upper halves of the initialized words while clearing their lower rota
 47 lines / 1215 score / 1104/1084 bytes. Private single-function link 47 lines / 1215 score / 1104/1084 bytes.
 
 ```diff
---- src/ovl/st14/text_801011D4.c
-+++ src/ovl/st14/text_801011D4.c
+--- src/ovl/st14/stage_objects.c
++++ src/ovl/st14/stage_objects.c
 @@ -566,2 +566,2 @@
 -    *(s16 *)((u8 *)obj + 0x30) = 0; /* PS1-layout */
 -    *(s16 *)((u8 *)obj + 0x34) = 0; /* PS1-layout */
@@ -72,8 +72,8 @@ Use registered partial-word stores for the three rotation lanes and the register
 2 lines / 20 score / 1084/1084 bytes. Private single-function link 2 lines / 20 score / 1084/1084 bytes.
 
 ```diff
---- src/ovl/st14/text_801011D4.c
-+++ src/ovl/st14/text_801011D4.c
+--- src/ovl/st14/stage_objects.c
++++ src/ovl/st14/stage_objects.c
 @@ -566,2 +566,2 @@
 -    *(s16 *)((u8 *)obj + 0x30) = 0; /* PS1-layout */
 -    *(s16 *)((u8 *)obj + 0x34) = 0; /* PS1-layout */
@@ -99,8 +99,8 @@ Address the three-word translation subarray of the matrix passed to RotMatrixYXZ
 Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
---- src/ovl/st14/text_801011D4.c
-+++ src/ovl/st14/text_801011D4.c
+--- src/ovl/st14/stage_objects.c
++++ src/ovl/st14/stage_objects.c
 @@ -543 +543 @@
 -    u8 *p2c;
 +    s32 *translation;
@@ -142,8 +142,8 @@ Store the selected global height directly to its declared halfword and eliminate
 6 lines / 240 score / 1084/1084 bytes. Private single-function link 6 lines / 240 score / 1084/1084 bytes.
 
 ```diff
---- src/ovl/st14/text_801011D4.c
-+++ src/ovl/st14/text_801011D4.c
+--- src/ovl/st14/stage_objects.c
++++ src/ovl/st14/stage_objects.c
 @@ -543 +543 @@
 -    u8 *p2c;
 +    s32 *translation;
@@ -191,8 +191,8 @@ Use one local of the source and destination height type for the branch and the s
 6 lines / 620 score / 1084/1084 bytes. Private single-function link 6 lines / 620 score / 1084/1084 bytes.
 
 ```diff
---- src/ovl/st14/text_801011D4.c
-+++ src/ovl/st14/text_801011D4.c
+--- src/ovl/st14/stage_objects.c
++++ src/ovl/st14/stage_objects.c
 @@ -543 +543 @@
 -    u8 *p2c;
 +    s32 *translation;
@@ -243,8 +243,8 @@ Select each height in its own branch and test and store the loaded halfword, reu
 31 lines / 1307 score / 1100/1084 bytes. Private single-function link 31 lines / 1307 score / 1100/1084 bytes.
 
 ```diff
---- src/ovl/st14/text_801011D4.c
-+++ src/ovl/st14/text_801011D4.c
+--- src/ovl/st14/stage_objects.c
++++ src/ovl/st14/stage_objects.c
 @@ -543 +543 @@
 -    u8 *p2c;
 +    s32 *translation;
@@ -307,8 +307,8 @@ Choose the source halfword by address and load it once for the condition and sto
 35 lines / 1726 score / 1080/1084 bytes. Private single-function link 35 lines / 1726 score / 1080/1084 bytes.
 
 ```diff
---- src/ovl/st14/text_801011D4.c
-+++ src/ovl/st14/text_801011D4.c
+--- src/ovl/st14/stage_objects.c
++++ src/ovl/st14/stage_objects.c
 @@ -543 +543 @@
 -    u8 *p2c;
 +    s32 *translation;
@@ -362,8 +362,8 @@ Test the selected height at the signed width of the source and destination witho
 6 lines / 240 score / 1084/1084 bytes. Private single-function link 6 lines / 240 score / 1084/1084 bytes.
 
 ```diff
---- src/ovl/st14/text_801011D4.c
-+++ src/ovl/st14/text_801011D4.c
+--- src/ovl/st14/stage_objects.c
++++ src/ovl/st14/stage_objects.c
 @@ -543 +543 @@
 -    u8 *p2c;
 +    s32 *translation;
@@ -416,8 +416,8 @@ Use the existing height variable on both the default and selected-height paths.
 16 lines / 1025 score / 1088/1084 bytes. Private single-function link 16 lines / 1025 score / 1088/1084 bytes.
 
 ```diff
---- src/ovl/st14/text_801011D4.c
-+++ src/ovl/st14/text_801011D4.c
+--- src/ovl/st14/stage_objects.c
++++ src/ovl/st14/stage_objects.c
 @@ -543 +543 @@
 -    u8 *p2c;
 +    s32 *translation;
@@ -466,7 +466,7 @@ Use the existing height variable on both the default and selected-height paths.
 
 ## P124 · Stg_row_spawn_walk
 
-Source `src/ovl/st14/text_801011D4.c`.
+Source `src/ovl/st14/stage_objects.c`.
 
 ### P124-wide-boolean
 
@@ -475,8 +475,8 @@ Use an int latch for the boolean that lives only in s2.
 15 lines / 1585 score / 688/700 bytes. Private single-function link 15 lines / 1585 score / 688/700 bytes.
 
 ```diff
---- src/ovl/st14/text_801011D4.c
-+++ src/ovl/st14/text_801011D4.c
+--- src/ovl/st14/stage_objects.c
++++ src/ovl/st14/stage_objects.c
 @@ -1662 +1662 @@
 -    s8 skip = 0; /* a 0x20 row inherits it; other kinds clear it on entry, and a 0x60 row may set it again */
 +    s32 skip = 0; /* a 0x20 row inherits it; other kinds clear it on entry, and a 0x60 row may set it again */
@@ -489,8 +489,8 @@ Express the two-state row latch as a native enum and use equality with its skip 
 26 lines / 2530 score / 700/700 bytes. Private single-function link 26 lines / 2530 score / 700/700 bytes.
 
 ```diff
---- src/ovl/st14/text_801011D4.c
-+++ src/ovl/st14/text_801011D4.c
+--- src/ovl/st14/stage_objects.c
++++ src/ovl/st14/stage_objects.c
 @@ -1662 +1662 @@
 -    s8 skip = 0; /* a 0x20 row inherits it; other kinds clear it on entry, and a 0x60 row may set it again */
 +    enum { SPAWN, SKIP } skip = SPAWN; /* a 0x20 row inherits it; other kinds clear it on entry, and a 0x60 row may set it again */
@@ -519,8 +519,8 @@ Assign the normalized flag predicate directly in both selector branches and reta
 18 lines / 1980 score / 672/700 bytes. Private single-function link 18 lines / 1980 score / 672/700 bytes.
 
 ```diff
---- src/ovl/st14/text_801011D4.c
-+++ src/ovl/st14/text_801011D4.c
+--- src/ovl/st14/stage_objects.c
++++ src/ovl/st14/stage_objects.c
 @@ -1662 +1662 @@
 -    s8 skip = 0; /* a 0x20 row inherits it; other kinds clear it on entry, and a 0x60 row may set it again */
 +    int skip = 0; /* a 0x20 row inherits it; other kinds clear it on entry, and a 0x60 row may set it again */
@@ -538,8 +538,8 @@ Use one unsigned word state and conditionally set it in either flag branch.
 15 lines / 1585 score / 688/700 bytes. Private single-function link 15 lines / 1585 score / 688/700 bytes.
 
 ```diff
---- src/ovl/st14/text_801011D4.c
-+++ src/ovl/st14/text_801011D4.c
+--- src/ovl/st14/stage_objects.c
++++ src/ovl/st14/stage_objects.c
 @@ -1662 +1662 @@
 -    s8 skip = 0; /* a 0x20 row inherits it; other kinds clear it on entry, and a 0x60 row may set it again */
 +    unsigned int skip = 0; /* a 0x20 row inherits it; other kinds clear it on entry, and a 0x60 row may set it again */
@@ -550,7 +550,7 @@ Use one unsigned word state and conditionally set it in either flag branch.
 
 ## P126 · Stg_fx_sparks_update
 
-Source `src/ovl/st14/text_801011D4.c`.
+Source `src/ovl/st14/stage_objects.c`.
 
 ### P126-slot-cursor
 
@@ -559,8 +559,8 @@ Use the real advancing spark-slot pointer for every member and leave the index t
 132 lines / 7201 score / 888/864 bytes. Private single-function link 132 lines / 7201 score / 888/864 bytes.
 
 ```diff
---- src/ovl/st14/text_801011D4.c
-+++ src/ovl/st14/text_801011D4.c
+--- src/ovl/st14/stage_objects.c
++++ src/ovl/st14/stage_objects.c
 @@ -2498,4 +2498,4 @@
 -    for (i = 0; i < 4; i++) {
 -        if (ents[i].f2 == 0) {
@@ -616,8 +616,8 @@ Overlay each complete eight-byte coordinate with the by-value argument that cons
 69 lines / 3610 score / 808/864 bytes. Private single-function link 69 lines / 3610 score / 808/864 bytes.
 
 ```diff
---- src/ovl/st14/text_801011D4.c
-+++ src/ovl/st14/text_801011D4.c
+--- src/ovl/st14/stage_objects.c
++++ src/ovl/st14/stage_objects.c
 @@ -2503 +2503 @@
 -            SVECTOR p0, p1;
 +            union { SVECTOR coordinates; StgSparkPt argument; } p0, p1;
@@ -655,8 +655,8 @@ Compare the same two by-value coordinate records with both unused high halfwords
 70 lines / 3865 score / 816/864 bytes. Private single-function link 70 lines / 3865 score / 816/864 bytes.
 
 ```diff
---- src/ovl/st14/text_801011D4.c
-+++ src/ovl/st14/text_801011D4.c
+--- src/ovl/st14/stage_objects.c
++++ src/ovl/st14/stage_objects.c
 @@ -2503 +2503 @@
 -            SVECTOR p0, p1;
 +            union { SVECTOR coordinates; StgSparkPt argument; } p0, p1;
@@ -689,7 +689,7 @@ Compare the same two by-value coordinate records with both unused high halfwords
 
 ## P128 · Stg_actor_init
 
-Source `src/ovl/st14/text_80108290.c`.
+Source `src/ovl/st14/interactive_and_patrol_actors.c`.
 
 ### P128-split-scale-and-life
 
@@ -698,8 +698,8 @@ Apply the sibling initialization analysis from P154. Track the real descriptor l
 14 lines / 270 score / 300/300 bytes. Private single-function link 10 lines / 250 score / 300/300 bytes.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1910,4 +1910,7 @@
 -
 -    actor->f158 = 0x02000200;
@@ -737,8 +737,8 @@ Control for the already-registered word write in the st14 sibling when using the
 14 lines / 270 score / 300/300 bytes. Private single-function link 10 lines / 250 score / 300/300 bytes.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1910,4 +1910,7 @@
 -
 -    actor->f158 = 0x02000200;
@@ -771,7 +771,7 @@ Control for the already-registered word write in the st14 sibling when using the
 
 ## P129 · St14_step_walk_and_turn
 
-Source `src/ovl/st14/text_8010CB98.c`.
+Source `src/ovl/st14/boss_and_lake_group.c`.
 
 ### P129-reverse-products
 
@@ -780,8 +780,8 @@ Reverse the two interpolation terms to change which product remains live in LO.
 60 lines / 1330 score / 1084/1076 bytes. Private single-function link 60 lines / 1330 score / 1084/1076 bytes.
 
 ```diff
---- src/ovl/st14/text_8010CB98.c
-+++ src/ovl/st14/text_8010CB98.c
+--- src/ovl/st14/boss_and_lake_group.c
++++ src/ovl/st14/boss_and_lake_group.c
 @@ -241 +241 @@
 -        rec->f56 = ((s16)group->f8 * group->f38 + (group->fA - (s16)group->f8) * group->f3A) / group->fA;
 +        rec->f56 = ((group->fA - (s16)group->f8) * group->f3A + (s16)group->f8 * group->f38) / group->fA;
@@ -797,8 +797,8 @@ Give the weighted heading one accumulator and add the other endpoint product bef
 34 lines / 250 score / 1076/1076 bytes. Private single-function link 34 lines / 250 score / 1076/1076 bytes.
 
 ```diff
---- src/ovl/st14/text_8010CB98.c
-+++ src/ovl/st14/text_8010CB98.c
+--- src/ovl/st14/boss_and_lake_group.c
++++ src/ovl/st14/boss_and_lake_group.c
 @@ -241 +241,5 @@
 -        rec->f56 = ((s16)group->f8 * group->f38 + (group->fA - (s16)group->f8) * group->f3A) / group->fA;
 +        {
@@ -824,8 +824,8 @@ Compute the interpolated numerator in modulo-word arithmetic, then use the signe
 Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
---- src/ovl/st14/text_8010CB98.c
-+++ src/ovl/st14/text_8010CB98.c
+--- src/ovl/st14/boss_and_lake_group.c
++++ src/ovl/st14/boss_and_lake_group.c
 @@ -241 +241 @@
 -        rec->f56 = ((s16)group->f8 * group->f38 + (group->fA - (s16)group->f8) * group->f3A) / group->fA;
 +        rec->f56 = (s32)((u32)((s16)group->f8 * group->f38) + (u32)(group->fA - (s16)group->f8) * group->f3A) / group->fA;
@@ -846,8 +846,8 @@ Keep each endpoint contribution distinct from the remaining and elapsed frame co
 Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
---- src/ovl/st14/text_8010CB98.c
-+++ src/ovl/st14/text_8010CB98.c
+--- src/ovl/st14/boss_and_lake_group.c
++++ src/ovl/st14/boss_and_lake_group.c
 @@ -241 +241,7 @@
 -        rec->f56 = ((s16)group->f8 * group->f38 + (group->fA - (s16)group->f8) * group->f3A) / group->fA;
 +        {
@@ -878,8 +878,8 @@ Read the shared duration once for the elapsed multiplier and signed divisor. Rep
 60 lines / 1330 score / 1084/1076 bytes. Private single-function link 60 lines / 1330 score / 1084/1076 bytes.
 
 ```diff
---- src/ovl/st14/text_8010CB98.c
-+++ src/ovl/st14/text_8010CB98.c
+--- src/ovl/st14/boss_and_lake_group.c
++++ src/ovl/st14/boss_and_lake_group.c
 @@ -241 +241,6 @@
 -        rec->f56 = ((s16)group->f8 * group->f38 + (group->fA - (s16)group->f8) * group->f3A) / group->fA;
 +        {
@@ -903,7 +903,7 @@ Read the shared duration once for the elapsed multiplier and signed divisor. Rep
 
 ## P130 · St14_spawn_crossing_fx
 
-Source `src/ovl/st14/text_8010CB98.c`.
+Source `src/ovl/st14/boss_and_lake_group.c`.
 
 ### P130-saved-position
 
@@ -912,8 +912,8 @@ Retain the source position subobject across allocation for the coordinate loads 
 25 lines / 1849 score / 160/112 bytes. Private single-function link 25 lines / 1849 score / 160/112 bytes.
 
 ```diff
---- src/ovl/st14/text_8010CB98.c
-+++ src/ovl/st14/text_8010CB98.c
+--- src/ovl/st14/boss_and_lake_group.c
++++ src/ovl/st14/boss_and_lake_group.c
 @@ -602,0 +603 @@
 +    StgPos *position = &rec->pos;
 @@ -615,4 +616,4 @@
@@ -929,7 +929,7 @@ Retain the source position subobject across allocation for the coordinate loads 
 
 ## P135 · St17_cursor_effect_start
 
-Source `src/ovl/st17/text_80109334.c`.
+Source `src/ovl/st17/orbit_actor.c`.
 
 ### P135-cursor-array
 
@@ -938,8 +938,8 @@ Walk the four real output slots through one cursor to target s2 formation and in
 21 lines / 946 score / 264/280 bytes. Private single-function link 21 lines / 946 score / 264/280 bytes.
 
 ```diff
---- src/ovl/st17/text_80109334.c
-+++ src/ovl/st17/text_80109334.c
+--- src/ovl/st17/orbit_actor.c
++++ src/ovl/st17/orbit_actor.c
 @@ -1334 +1334 @@
 -    StgCursorFx *cursor;
 +    u32 *effect_slot;
@@ -953,7 +953,7 @@ Walk the four real output slots through one cursor to target s2 formation and in
 
 ## P137 · Stg_ring_rows_emit_expand
 
-Source `src/ovl/st17/text_8010C36C.c`.
+Source `src/ovl/st17/point_actors_shots.c`.
 
 ### P137-row-cursor
 
@@ -962,8 +962,8 @@ Walk one typed table row per iteration alongside the counter, replacing repeated
 119 lines / 6442 score / 652/668 bytes. Private single-function link 119 lines / 6442 score / 652/668 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2852 +2852,2 @@
 -    for (i = 0; i < 24; i++) {
 +    StgRingRow *row;
@@ -993,8 +993,8 @@ Use the st0a masked-code family’s halfword phase, local vector and packet-stor
 27 lines / 304 score / 672/668 bytes. Private single-function link 27 lines / 304 score / 672/668 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2841 +2840,0 @@
 -    u32 *packet;
 @@ -2843,9 +2842,3 @@
@@ -1077,8 +1077,8 @@ Use modulo-word arithmetic for the timer products and subtraction after allocati
 27 lines / 304 score / 672/668 bytes. Private single-function link 27 lines / 304 score / 672/668 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2841 +2840,0 @@
 -    u32 *packet;
 @@ -2843,9 +2842,3 @@
@@ -1161,8 +1161,8 @@ Use the shared, layout-checked ring kind at the expand width update. Preserve si
 0 lines / 0 score / 668/668 bytes. Private single-function link 0 lines / 0 score / 668/668 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -6,0 +7 @@
 +#include "ovl/stgring.h"
 @@ -2841,11 +2842,4 @@
@@ -1249,7 +1249,7 @@ Use the shared, layout-checked ring kind at the expand width update. Preserve si
 
 ## P138 · Stg_ring_rows_emit_fade
 
-Source `src/ovl/st17/text_8010C36C.c`.
+Source `src/ovl/st17/point_actors_shots.c`.
 
 ### P138-row-cursor
 
@@ -1258,8 +1258,8 @@ Walk one typed table row per iteration alongside the counter, replacing repeated
 134 lines / 6798 score / 716/764 bytes. Private single-function link 134 lines / 6798 score / 716/764 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2904,2 +2904,3 @@
 -    for (i = 0; i < 24; i++) {
 -        if ((u32)r->fCC < (u32)(D_8011C138[i].start + 16)) {
@@ -1299,8 +1299,8 @@ Use the st0a masked-code family’s halfword phase, local vector and packet-stor
 10 lines / 50 score / 764/764 bytes. Private single-function link 0 lines / 0 score / 764/764 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2903,0 +2904 @@
 +
 @@ -2907,2 +2907,0 @@
@@ -1377,8 +1377,8 @@ Use modulo-word arithmetic for the timer products and subtraction after allocati
 10 lines / 50 score / 764/764 bytes. Private single-function link 0 lines / 0 score / 764/764 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2903,0 +2904 @@
 +
 @@ -2907,2 +2907,0 @@
@@ -1455,8 +1455,8 @@ Use the shared, layout-checked ring kind at the expand width update. Preserve si
 10 lines / 50 score / 764/764 bytes. Private single-function link 0 lines / 0 score / 764/764 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2903 +2903,2 @@
 -    u8 i;
 +    u8 i; /* The row subscript and loop bound both use the low byte. */
@@ -1531,7 +1531,7 @@ Use the shared, layout-checked ring kind at the expand width update. Preserve si
 
 ## P139 · St17_init_random_drift_motion
 
-Source `src/ovl/st17/text_8010C36C.c`.
+Source `src/ovl/st17/point_actors_shots.c`.
 
 ### P139-unsigned-mode
 
@@ -1540,8 +1540,8 @@ Express the outer zero/one and two mode ranges directly so the single random val
 34 lines / 1275 score / 648/668 bytes. Private single-function link 36 lines / 1285 score / 648/668 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -3008,3 +3008 @@
 -    switch (rec->f03) {
 -    case 0:
@@ -1563,8 +1563,8 @@ Decode the signed speed increment and distance once in the straight-drift arm. T
 23 lines / 1675 score / 660/668 bytes. Private single-function link 45 lines / 1785 score / 660/668 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -3010 +3010,3 @@
 -    case 1:
 +    case 1: {
@@ -1591,8 +1591,8 @@ Keep the signed rand result for straight motion and decode its unsigned bit fiel
 36 lines / 975 score / 676/668 bytes. Private single-function link 37 lines / 980 score / 676/668 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2998 +2998 @@
 -    u32 r; /* Convert bounded masks to s32 when subtracting a signed velocity. */
 +    s32 random_value; u32 r; /* Convert bounded masks to s32 when subtracting a signed velocity. */
@@ -1622,8 +1622,8 @@ Issue the clears and position stores with registered operations on the declared 
 Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -3022,2 +3022,2 @@
 -        *((u8 *)rec + 0x96) /* PS1-layout */ = D_8011C210[0];
 -        *((u8 *)rec + 0x97) /* PS1-layout */ = D_8011C211[0];
@@ -1653,7 +1653,7 @@ Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and
 
 ## P140 · St17_draw_sphere_quads
 
-Source `src/ovl/st17/text_8010C36C.c`.
+Source `src/ovl/st17/point_actors_shots.c`.
 
 ### P140-advance-angles
 
@@ -1662,8 +1662,8 @@ Walk the twelve packed angle pairs so the pair base can advance independently of
 72 lines / 3993 score / 464/496 bytes. Private single-function link 72 lines / 3993 score / 464/496 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -4174 +4174 @@
 -        a = ang[(i & 0xFF) * 2 + 1] << 7;
 +        a = ang[1] << 7;
@@ -1685,8 +1685,8 @@ Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and
 Original full-unit source: `8c9d5d50d6` (the two ring functions use their promoted definitions).
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -4187,2 +4187,2 @@
 -        packet[2] = *(u32 *)&pos.x;     /* PS1-layout: x, y */
 -        packet[4] = *(u32 *)&pos.z;     /* PS1-layout: z, w */
@@ -1705,8 +1705,8 @@ Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and
 Original full-unit source: `8c9d5d50d6` (the two ring functions use their promoted definitions).
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -4157 +4157 @@
 -    u8 *ang;
 +    u8 (*ang)[2];
@@ -1728,7 +1728,7 @@ Original full-unit source: `8c9d5d50d6` (the two ring functions use their promot
 
 ## P142 · Stg_spawn_linked_records
 
-Source `src/ovl/st17/text_8011552C.c`.
+Source `src/ovl/st17/air_battle_timeline.c`.
 
 ### P142-owner-byte
 
@@ -1737,8 +1737,8 @@ Capture the owner mode on allocation before writing the child header, avoiding o
 31 lines / 1285 score / 1092/1096 bytes. Private single-function link 31 lines / 1285 score / 1092/1096 bytes.
 
 ```diff
---- src/ovl/st17/text_8011552C.c
-+++ src/ovl/st17/text_8011552C.c
+--- src/ovl/st17/air_battle_timeline.c
++++ src/ovl/st17/air_battle_timeline.c
 @@ -386,0 +387 @@
 +        u8 mode = owner->f03;
 @@ -390 +391 @@
@@ -1753,8 +1753,8 @@ Use each new actor’s motion subrecord for both fixed-position initialization a
 50 lines / 1975 score / 1096/1096 bytes. Private single-function link 50 lines / 1975 score / 1096/1096 bytes.
 
 ```diff
---- src/ovl/st17/text_8011552C.c
-+++ src/ovl/st17/text_8011552C.c
+--- src/ovl/st17/air_battle_timeline.c
++++ src/ovl/st17/air_battle_timeline.c
 @@ -380,0 +381 @@
 +    StgMove *move;
 @@ -400,6 +401,7 @@
@@ -1880,7 +1880,7 @@ Use the declared flag byte, mask the named selector, and translate the entire un
 
 ## P148 · Stg_ring_rows_emit_expand
 
-Source `src/ovl/st19/text_80107898.c`.
+Source `src/ovl/st19/proximity_actor_shots.c`.
 
 ### P148-row-cursor
 
@@ -1889,8 +1889,8 @@ Walk one typed table row per iteration alongside the counter, replacing repeated
 119 lines / 6442 score / 652/668 bytes. Private single-function link 119 lines / 6442 score / 652/668 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1581 +1581,2 @@
 -    for (i = 0; i < 24; i++) {
 +    StgRingRow *row;
@@ -1920,8 +1920,8 @@ Use the st0a masked-code family’s halfword phase, local vector and packet-stor
 27 lines / 304 score / 672/668 bytes. Private single-function link 27 lines / 304 score / 672/668 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1570 +1569,0 @@
 -    u32 *packet;
 @@ -1572,9 +1571,3 @@
@@ -2004,8 +2004,8 @@ Use modulo-word arithmetic for the timer products and subtraction after allocati
 27 lines / 304 score / 672/668 bytes. Private single-function link 27 lines / 304 score / 672/668 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1570 +1569,0 @@
 -    u32 *packet;
 @@ -1572,9 +1571,3 @@
@@ -2088,8 +2088,8 @@ Use the shared, layout-checked ring kind at the expand width update. Preserve si
 0 lines / 0 score / 668/668 bytes. Private single-function link 0 lines / 0 score / 668/668 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -8,0 +9 @@
 +#include "ovl/stgring.h"
 @@ -1570,11 +1571,4 @@
@@ -2176,7 +2176,7 @@ Use the shared, layout-checked ring kind at the expand width update. Preserve si
 
 ## P149 · Stg_ring_rows_emit_fade
 
-Source `src/ovl/st19/text_80107898.c`.
+Source `src/ovl/st19/proximity_actor_shots.c`.
 
 ### P149-row-cursor
 
@@ -2185,8 +2185,8 @@ Walk one typed table row per iteration alongside the counter, replacing repeated
 134 lines / 6654 score / 716/764 bytes. Private single-function link 134 lines / 6654 score / 716/764 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1633,2 +1633,3 @@
 -    for (i = 0; i < 24; i++) {
 -        if ((u32)r->fCC < (u32)(D_801180A4[i].start + 16)) {
@@ -2226,8 +2226,8 @@ Use the st0a masked-code family’s halfword phase, local vector and packet-stor
 10 lines / 50 score / 764/764 bytes. Private single-function link 0 lines / 0 score / 764/764 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1632,0 +1633 @@
 +
 @@ -1636,2 +1636,0 @@
@@ -2301,8 +2301,8 @@ Use modulo-word arithmetic for the timer products and subtraction after allocati
 10 lines / 50 score / 764/764 bytes. Private single-function link 0 lines / 0 score / 764/764 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1632,0 +1633 @@
 +
 @@ -1636,2 +1636,0 @@
@@ -2376,8 +2376,8 @@ Use the shared, layout-checked ring kind at the expand width update. Preserve si
 10 lines / 50 score / 764/764 bytes. Private single-function link 0 lines / 0 score / 764/764 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1632 +1632,2 @@
 -    u8 i;
 +    u8 i; /* The row subscript and loop bound both use the low byte. */
@@ -2449,7 +2449,7 @@ Use the shared, layout-checked ring kind at the expand width update. Preserve si
 
 ## P150 · Stg_route_turn_advance
 
-Source `src/ovl/st19/text_80107898.c`.
+Source `src/ovl/st19/proximity_actor_shots.c`.
 
 ### P150-gap-wide
 
@@ -2460,8 +2460,8 @@ Evaluate the difference in word precision while keeping the stored heading and f
 Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1972 +1972 @@
 -            gap = rec->f56 - heading;
 +            gap = (s32)rec->f56 - heading;
@@ -2477,8 +2477,8 @@ The target loads a signed heading once after each step. Share its sign-extended 
 41 lines / 1767 score / 404/424 bytes. Private single-function link 42 lines / 1772 score / 404/424 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1965 +1965 @@
 -    s16 heading = route->heading;
 +    s32 heading = route->heading;
@@ -2491,8 +2491,8 @@ Represent both angles by their signed word values after load. Keep the masked ne
 40 lines / 1945 score / 404/424 bytes. Private single-function link 41 lines / 1950 score / 404/424 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1964,2 +1964,2 @@
 -    s16 facing = rec->f56;
 -    s16 heading = route->heading;
@@ -2509,8 +2509,8 @@ Reload the updated facing once in the wraparound branches and reuse that value a
 Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1970,0 +1971 @@
 +            facing = rec->f56;
 @@ -1972 +1973 @@
@@ -2536,8 +2536,8 @@ Use the signed field comparisons and branch-local arrival calls of the st05 mask
 6 lines / 30 score / 424/424 bytes. Private single-function link 0 lines / 0 score / 424/424 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1963,12 +1963,11 @@
 -    /* s16 as the asm's lh/sh show (signed compares, narrow stores back; the 10-23 narrow rule); this gives the original 0x48 frame. */
 -    s16 facing = rec->f56;
@@ -2612,8 +2612,8 @@ Share the real route arrival action, preserving the sibling’s gap and overshoo
 38 lines / 1877 score / 440/424 bytes. Private single-function link 38 lines / 1877 score / 440/424 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1963,12 +1963,9 @@
 -    /* s16 as the asm's lh/sh show (signed compares, narrow stores back; the 10-23 narrow rule); this gives the original 0x48 frame. */
 -    s16 facing = rec->f56;
@@ -2675,7 +2675,7 @@ Share the real route arrival action, preserving the sibling’s gap and overshoo
 
 ## P151 · St19_sparks_step_draw
 
-Source `src/ovl/st19/text_8010F628.c`.
+Source `src/ovl/st19/sparks_and_particles.c`.
 
 ### P151-advance-counter
 
@@ -2684,8 +2684,8 @@ Carry the counter address around the 16-slot loop to reduce the lifetime of its 
 77 lines / 4467 score / 376/436 bytes. Private single-function link 77 lines / 4467 score / 376/436 bytes.
 
 ```diff
---- src/ovl/st19/text_8010F628.c
-+++ src/ovl/st19/text_8010F628.c
+--- src/ovl/st19/sparks_and_particles.c
++++ src/ovl/st19/sparks_and_particles.c
 @@ -556,2 +556,3 @@
 -    for (spark_index = 0; spark_index < 16; spark_index++) {
 -        u8 *spark_counter = (u8 *)rec + 0x28 + spark_index * 2; /* PS1-layout: the counter bytes at +0x28, 2 apart */
@@ -2701,8 +2701,8 @@ Replace all four wide/narrow alias accesses with a numeric low-half conversion o
 72 lines / 4216 score / 384/436 bytes. Private single-function link 72 lines / 4216 score / 384/436 bytes.
 
 ```diff
---- src/ovl/st19/text_8010F628.c
-+++ src/ovl/st19/text_8010F628.c
+--- src/ovl/st19/sparks_and_particles.c
++++ src/ovl/st19/sparks_and_particles.c
 @@ -560 +560 @@
 -        s16 vertex_words[4];
 +        SVECTOR point;
@@ -2724,7 +2724,7 @@ Replace all four wide/narrow alias accesses with a numeric low-half conversion o
 
 ## P152 · Stg_transition_step
 
-Source `src/ovl/st1a/text_80103CB8.c`.
+Source `src/ovl/st1a/title_sequence.c`.
 
 ### P152-slot-zero-source
 
@@ -2735,8 +2735,8 @@ Follow the newly traced D_8012FF64 title spawn record through its unchecked clas
 Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
---- src/ovl/st1a/text_80103CB8.c
-+++ src/ovl/st1a/text_80103CB8.c
+--- src/ovl/st1a/title_sequence.c
++++ src/ovl/st1a/title_sequence.c
 @@ -69 +69 @@
 -                    effect->f38 = *PS1_P(StgPos, source_address + 0x180 + slot * 8);
 +                    effect->f38 = *PS1_P_LOW(StgPos, source_address + 0x180 + slot * 8);
@@ -2749,8 +2749,8 @@ Separate a failed slot-zero allocation from an allocated owner before calling th
 14 lines / 355 score / 544/532 bytes. Private single-function link 14 lines / 355 score / 544/532 bytes.
 
 ```diff
---- src/ovl/st1a/text_80103CB8.c
-+++ src/ovl/st1a/text_80103CB8.c
+--- src/ovl/st1a/title_sequence.c
++++ src/ovl/st1a/title_sequence.c
 @@ -48 +48,2 @@
 -            Pool_defer_class40_free((u8 *)PS1_P(StgRec, record->f24));
 +            if (record->f24 != 0)
@@ -2762,7 +2762,7 @@ Separate a failed slot-zero allocation from an allocated owner before calling th
 
 ## P154 · Stg_actor_init
 
-Source `src/ovl/st1a/text_8010C530.c`.
+Source `src/ovl/st1a/ground_actors.c`.
 
 ### P154-scale-view
 
@@ -2771,8 +2771,8 @@ Use the established multi-field scale view so x and y each receive the target ha
 20 lines / 1085 score / 288/300 bytes. Private single-function link 18 lines / 1070 score / 288/300 bytes.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -695,3 +695,5 @@
 -    actor->f158 = 0x02000200;
 -    actor->f15C = 0x200;
@@ -2791,8 +2791,8 @@ Fetch the descriptor life byte before the byte write that can alias the global t
 14 lines / 270 score / 300/300 bytes. Private single-function link 10 lines / 250 score / 300/300 bytes.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -694,4 +694,7 @@
 -
 -    actor->f158 = 0x02000200;
@@ -2821,8 +2821,8 @@ Keep the descriptor load before the byte clear and issue each long clear or flag
 14 lines / 270 score / 300/300 bytes. Private single-function link 10 lines / 250 score / 300/300 bytes.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -694,4 +694,7 @@
 -
 -    actor->f158 = 0x02000200;
@@ -2863,8 +2863,8 @@ Resolve both descriptor values before zeroing the motion fields so the compiler 
 19 lines / 1030 score / 296/300 bytes. Private single-function link 15 lines / 1010 score / 296/300 bytes.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -694,4 +694,7 @@
 -
 -    actor->f158 = 0x02000200;
@@ -2908,8 +2908,8 @@ Capture the second descriptor before resetting motion and read its flag byte aft
 21 lines / 850 score / 296/300 bytes. Private single-function link 17 lines / 830 score / 296/300 bytes.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -694,4 +694,8 @@
 -
 -    actor->f158 = 0x02000200;
@@ -2954,8 +2954,8 @@ Capture only the kind byte before zeroing the motion fields and resolve its flag
 14 lines / 270 score / 300/300 bytes. Private single-function link 10 lines / 250 score / 300/300 bytes.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -694,4 +694,8 @@
 -
 -    actor->f158 = 0x02000200;
@@ -3000,8 +3000,8 @@ Capture the descriptor table after state before the word clears, in the register
 14 lines / 665 score / 300/300 bytes. Private single-function link 11 lines / 640 score / 300/300 bytes.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -694,4 +694,8 @@
 -
 -    actor->f158 = 0x02000200;
@@ -3046,8 +3046,8 @@ Capture the descriptor table after life before the word clears, in the register 
 14 lines / 665 score / 300/300 bytes. Private single-function link 11 lines / 640 score / 300/300 bytes.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -694,4 +694,8 @@
 -
 -    actor->f158 = 0x02000200;
@@ -3092,8 +3092,8 @@ Use the same chase subrecord and hit-result word as the next state in this overl
 13 lines / 355 score / 300/300 bytes. Private single-function link 9 lines / 335 score / 300/300 bytes.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -692,0 +693 @@
 +    StgChase348 *tail = (StgChase348 *)((u8 *)actor + 0x348);
 @@ -694,4 +695,7 @@
@@ -3139,8 +3139,8 @@ Name the two distinct byte members of the type descriptor, reloading its address
 14 lines / 270 score / 300/300 bytes. Private single-function link 10 lines / 250 score / 300/300 bytes.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -692,0 +693 @@
 +    typedef struct { u8 header[8]; u8 life; u8 reserved[2]; u8 flags; } TypeRow;
 @@ -694,4 +695,7 @@
@@ -3185,8 +3185,8 @@ Combine the named descriptor fields with the established chase and result view.
 13 lines / 355 score / 300/300 bytes. Private single-function link 9 lines / 335 score / 300/300 bytes.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -692,0 +693,2 @@
 +    StgChase348 *tail = (StgChase348 *)((u8 *)actor + 0x348);
 +    typedef struct { u8 header[8]; u8 life; u8 reserved[2]; u8 flags; } TypeRow;
@@ -3230,7 +3230,7 @@ Combine the named descriptor fields with the established chase and result view.
 
 ## P156 · St1a_actor_init_with_owner
 
-Source `src/ovl/st1a/text_80113460.c`.
+Source `src/ovl/st1a/actor_chaser.c`.
 
 ### P156-dispatch-record
 
@@ -3241,8 +3241,8 @@ The handler argument is live in a0 before the increment load. Tie the byte incre
 Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
---- src/ovl/st1a/text_80113460.c
-+++ src/ovl/st1a/text_80113460.c
+--- src/ovl/st1a/actor_chaser.c
++++ src/ovl/st1a/actor_chaser.c
 @@ -2409,2 +2409 @@
 -    rec->f08++;
 -    MainGate_step_kind_13_scene_indexed_mode(rec, owner);
@@ -3251,7 +3251,7 @@ Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and
 
 ## P157 · Stg_draw_radial_bands
 
-Source `src/ovl/st1a/text_80117BCC.c`.
+Source `src/ovl/st1a/foe_combat.c`.
 
 ### P157-row-cursor
 
@@ -3260,8 +3260,8 @@ Walk one typed table row per iteration alongside the counter, replacing repeated
 100 lines / 5975 score / 612/680 bytes. Private single-function link 100 lines / 5975 score / 612/680 bytes.
 
 ```diff
---- src/ovl/st1a/text_80117BCC.c
-+++ src/ovl/st1a/text_80117BCC.c
+--- src/ovl/st1a/foe_combat.c
++++ src/ovl/st1a/foe_combat.c
 @@ -2193 +2193,2 @@
 -    for (band = 0; band < 24; band++) {
 +    StgRingBand *row;
@@ -3282,7 +3282,7 @@ Walk one typed table row per iteration alongside the counter, replacing repeated
 
 ## P158 · St1a_choose_next_state
 
-Source `src/ovl/st1a/text_80117BCC.c`.
+Source `src/ovl/st1a/foe_combat.c`.
 
 ### P158-pick-index
 
@@ -3291,8 +3291,8 @@ Use independent halfword indices for the two loops to separate their live ranges
 47 lines / 500 score / 480/480 bytes. Private single-function link 35 lines / 580 score / 480/480 bytes.
 
 ```diff
---- src/ovl/st1a/text_80117BCC.c
-+++ src/ovl/st1a/text_80117BCC.c
+--- src/ovl/st1a/foe_combat.c
++++ src/ovl/st1a/foe_combat.c
 @@ -2263,2 +2263,3 @@
 -    for (weightIndex = 0; weightIndex < 5; weightIndex++) {
 -        prefixWeight += weights[weightIndex];
@@ -3315,8 +3315,8 @@ Use one byte load for the accepted weight and store it before accumulating the s
 Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
---- src/ovl/st1a/text_80117BCC.c
-+++ src/ovl/st1a/text_80117BCC.c
+--- src/ovl/st1a/foe_combat.c
++++ src/ovl/st1a/foe_combat.c
 @@ -2258,2 +2258,3 @@
 -            weightSum += weights[weightIndex];
 -            D_80132ED4[weightIndex] = weights[weightIndex];
@@ -3332,8 +3332,8 @@ Read the half-life threshold before selecting either table. The reference compar
 36 lines / 780 score / 480/480 bytes. Private single-function link 26 lines / 730 score / 480/480 bytes.
 
 ```diff
---- src/ovl/st1a/text_80117BCC.c
-+++ src/ovl/st1a/text_80117BCC.c
+--- src/ovl/st1a/foe_combat.c
++++ src/ovl/st1a/foe_combat.c
 @@ -2241,0 +2242 @@
 +    s32 half_life;
 @@ -2247,2 +2248,4 @@
@@ -3352,8 +3352,8 @@ Choose the default and low-life weight arrays with one conditional value after b
 36 lines / 780 score / 480/480 bytes. Private single-function link 26 lines / 730 score / 480/480 bytes.
 
 ```diff
---- src/ovl/st1a/text_80117BCC.c
-+++ src/ovl/st1a/text_80117BCC.c
+--- src/ovl/st1a/foe_combat.c
++++ src/ovl/st1a/foe_combat.c
 @@ -2241,0 +2242 @@
 +    s32 half_life;
 @@ -2247,4 +2248,2 @@
@@ -3372,8 +3372,8 @@ Compute the fixed random remainder after the first walk and keep it across the f
 52 lines / 900 score / 480/480 bytes. Private single-function link 43 lines / 840 score / 480/480 bytes.
 
 ```diff
---- src/ovl/st1a/text_80117BCC.c
-+++ src/ovl/st1a/text_80117BCC.c
+--- src/ovl/st1a/foe_combat.c
++++ src/ovl/st1a/foe_combat.c
 @@ -2241,0 +2242 @@
 +    s32 roll;
 @@ -2261,0 +2263 @@
@@ -3390,8 +3390,8 @@ Combine the explicit table selection and one sampled random remainder to separat
 52 lines / 1095 score / 480/480 bytes. Private single-function link 43 lines / 1045 score / 480/480 bytes.
 
 ```diff
---- src/ovl/st1a/text_80117BCC.c
-+++ src/ovl/st1a/text_80117BCC.c
+--- src/ovl/st1a/foe_combat.c
++++ src/ovl/st1a/foe_combat.c
 @@ -2241,0 +2242 @@
 +    s32 half_life, roll;
 @@ -2247,2 +2248,4 @@
@@ -3410,7 +3410,7 @@ Combine the explicit table selection and one sampled random remainder to separat
 
 ## P160 · Stg_init_scaled_motion
 
-Source `src/ovl/st1a/text_8011C870.c`.
+Source `src/ovl/st1a/boss_and_shots.c`.
 
 ### P160-matrix-local
 
@@ -3421,8 +3421,8 @@ Name the matrix shared by rotation and scaling at its first use to test the miss
 Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -2577,0 +2578 @@
 +    MATRIX *matrix;
 @@ -2599 +2600,2 @@
@@ -3443,8 +3443,8 @@ Use the existing draw record, whose transform begins four bytes after its tag, f
 Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -2576,0 +2577 @@
 +    St1aSpinDraw *draw = (St1aSpinDraw *)((u8 *)record + 0x88);
 @@ -2598,2 +2599,2 @@
@@ -3466,8 +3466,8 @@ Carry the enclosing draw record across the saved coordinate stores and matrix op
 Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -2576,0 +2577 @@
 +    St1aSpinDraw *draw = (St1aSpinDraw *)((u8 *)record + 0x88);
 @@ -2591,2 +2592,2 @@
@@ -3495,7 +3495,7 @@ Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and
 
 ## P161 · Stg_step_scaled_motion
 
-Source `src/ovl/st1a/text_8011C870.c`.
+Source `src/ovl/st1a/boss_and_shots.c`.
 
 ### P161-direct-position
 
@@ -3504,8 +3504,8 @@ Use the actual named record position at each access instead of keeping a pointer
 55 lines / 2116 score / 704/704 bytes. Private single-function link 50 lines / 2086 score / 704/704 bytes.
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -2631 +2631 @@
 -    StgPos *position = &((StgMove *)record)->pos; /* PS1-layout: real position sub-record, used for x/y/z. */
 +
@@ -3535,8 +3535,8 @@ Use the existing draw record, whose transform begins four bytes after its tag, f
 50 lines / 2482 score / 716/704 bytes. Private single-function link 54 lines / 2512 score / 716/704 bytes.
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -2632,0 +2633 @@
 +    St1aSpinDraw *draw = (St1aSpinDraw *)((u8 *)record + 0x88);
 @@ -2669,2 +2670,2 @@
@@ -3556,8 +3556,8 @@ Carry the enclosing draw record across the saved coordinate stores and matrix op
 49 lines / 2534 score / 732/704 bytes. Private single-function link 51 lines / 2554 score / 732/704 bytes.
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -2632,0 +2633 @@
 +    St1aSpinDraw *draw = (St1aSpinDraw *)((u8 *)record + 0x88);
 @@ -2654 +2655 @@
@@ -3578,7 +3578,7 @@ Carry the enclosing draw record across the saved coordinate stores and matrix op
 
 ## P162 · St1a_step_spinning_fade
 
-Source `src/ovl/st1a/text_8011C870.c`.
+Source `src/ovl/st1a/boss_and_shots.c`.
 
 ### P162-size-before-store
 
@@ -3587,8 +3587,8 @@ Clamp the signed truncated size in one register and store once.
 34 lines / 2068 score / 280/300 bytes. Private single-function link 34 lines / 2068 score / 280/300 bytes.
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -2692,3 +2692,6 @@
 -    rec->f6E -= 0x200;
 -    if (rec->f6E < 0) rec->f6E = 0;
@@ -3608,8 +3608,8 @@ Clamp the stored halfword at the upper bound and then at zero, in target load or
 28 lines / 1808 score / 292/300 bytes. Private single-function link 28 lines / 1808 score / 292/300 bytes.
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -2692,0 +2693 @@
 +    if (rec->f6E > 0x1000) rec->f6E = 0x1000;
 @@ -2694 +2694,0 @@
@@ -3623,8 +3623,8 @@ Compute luminance in the signed domain, then pack unsigned channel bits so the s
 28 lines / 1808 score / 292/300 bytes. Private single-function link 28 lines / 1808 score / 292/300 bytes.
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -2686 +2686 @@
 -    u32 shade;
 +    s32 shade;
@@ -3644,8 +3644,8 @@ Establish the draw record after the independent clamps, where the reference firs
 28 lines / 1808 score / 292/300 bytes. Private single-function link 28 lines / 1808 score / 292/300 bytes.
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -2684 +2684 @@
 -    St1aSpinDraw *draw = (St1aSpinDraw *)((u8 *)rec + 0x88); /* PS1-layout */
 +    St1aSpinDraw *draw; /* PS1-layout */
@@ -3663,8 +3663,8 @@ Store the decayed halfword before the byte-sized rotation increment. A subsequen
 31 lines / 1458 score / 292/300 bytes. Private single-function link 31 lines / 1458 score / 292/300 bytes.
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -2690,0 +2691 @@
 +    rec->f6E -= 0x200;
 @@ -2692 +2693 @@
@@ -3676,7 +3676,7 @@ Store the decayed halfword before the byte-sized rotation increment. A subsequen
 
 ## P165 · Stg_colour_fade_step
 
-Source `src/ovl/st1a/text_8011C870.c`.
+Source `src/ovl/st1a/boss_and_shots.c`.
 
 ### P165-named-products
 
@@ -3685,8 +3685,8 @@ Compute the first channel contribution before call argument evaluation to change
 12 lines / 65 score / 436/436 bytes. Private single-function link 12 lines / 65 score / 436/436 bytes.
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -3250 +3250 @@
 -    s32 left;
 +    s32 left; s32 weighted;
@@ -3703,8 +3703,8 @@ Accumulate each channel into its eventual call argument, keeping the second prod
 23 lines / 120 score / 436/436 bytes. Private single-function link 23 lines / 120 score / 436/436 bytes.
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -3250 +3250 @@
 -    s32 left;
 +    s32 left; s32 red; s32 green; s32 blue; s32 near;
@@ -3737,8 +3737,8 @@ Express the low product and sum in the unsigned word domain, retaining signed tr
 Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -3254,4 +3254,4 @@
 -        Fog_set_far_color_and_near((fade->to.x * left + fade->from.x * step) / fade->steps,
 -                       (fade->to.y * left + fade->from.y * step) / fade->steps,
@@ -3759,8 +3759,8 @@ Give the second channel term a full product and narrow to the low word before th
 Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -3254,4 +3254,4 @@
 -        Fog_set_far_color_and_near((fade->to.x * left + fade->from.x * step) / fade->steps,
 -                       (fade->to.y * left + fade->from.y * step) / fade->steps,
@@ -3781,8 +3781,8 @@ Factor each genuine interpolation into the same typed blend used by all four cal
 Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -3244,0 +3245,4 @@
 +static __inline__ s32 Stg_blend_fog_channel(s16 from, s16 to, s32 step, s32 left, s32 total) {
 +    return (to * left + from * step) / total;
@@ -3808,8 +3808,8 @@ Hold the duration shared by all four channel divisors along with the elapsed cou
 Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -3249,0 +3250 @@
 +    s32 total = fade->steps;
 @@ -3252,6 +3253,6 @@
@@ -3836,8 +3836,8 @@ Bind the four final channel values in register-argument order. Each covers a com
 Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -3254,4 +3254,7 @@
 -        Fog_set_far_color_and_near((fade->to.x * left + fade->from.x * step) / fade->steps,
 -                       (fade->to.y * left + fade->from.y * step) / fade->steps,
@@ -3854,7 +3854,7 @@ Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and
 
 ## P166 · Stg_colour_fade_step_alt
 
-Source `src/ovl/st1a/text_8011C870.c`.
+Source `src/ovl/st1a/boss_and_shots.c`.
 
 ### P166-named-products
 
@@ -3863,8 +3863,8 @@ Compute the first channel contribution before call argument evaluation to change
 12 lines / 65 score / 436/436 bytes. Private single-function link 12 lines / 65 score / 436/436 bytes.
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -3275 +3275 @@
 -    s32 left;
 +    s32 left; s32 weighted;
@@ -3881,8 +3881,8 @@ Accumulate each channel into its eventual call argument, keeping the second prod
 23 lines / 120 score / 436/436 bytes. Private single-function link 23 lines / 120 score / 436/436 bytes.
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -3275 +3275 @@
 -    s32 left;
 +    s32 left; s32 red; s32 green; s32 blue; s32 near;
@@ -3915,8 +3915,8 @@ Give the second channel term a full product and narrow to the low word before th
 Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -3279,4 +3279,4 @@
 -        Fog_set_far_color_and_near((fade->to.x * left + fade->from.x * step) / fade->steps,
 -                       (fade->to.y * left + fade->from.y * step) / fade->steps,
@@ -3937,8 +3937,8 @@ Factor each genuine interpolation into the same typed blend used by all four cal
 Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -3244,0 +3245,4 @@
 +static __inline__ s32 Stg_blend_fog_channel(s16 from, s16 to, s32 step, s32 left, s32 total) {
 +    return (to * left + from * step) / total;
@@ -3964,8 +3964,8 @@ Hold the duration shared by all four channel divisors along with the elapsed cou
 Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -3274,0 +3275 @@
 +    s32 total = fade->steps;
 @@ -3277,6 +3278,6 @@
@@ -3992,8 +3992,8 @@ Bind the four final channel values in register-argument order. Each covers a com
 Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -3279,4 +3279,7 @@
 -        Fog_set_far_color_and_near((fade->to.x * left + fade->from.x * step) / fade->steps,
 -                       (fade->to.y * left + fade->from.y * step) / fade->steps,
@@ -4010,7 +4010,7 @@ Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and
 
 ## P167 · Stg_watch_update
 
-Source `src/ovl/st1a/text_80124060.c`.
+Source `src/ovl/st1a/quad_actors_shutters.c`.
 
 ### P167-address-only
 
@@ -4019,8 +4019,8 @@ Use just the segment-preserving address as the entry loop state; translate it at
 82 lines / 3090 score / 1216/1216 bytes. Private single-function link 82 lines / 3090 score / 1216/1216 bytes.
 
 ```diff
---- src/ovl/st1a/text_80124060.c
-+++ src/ovl/st1a/text_80124060.c
+--- src/ovl/st1a/quad_actors_shutters.c
++++ src/ovl/st1a/quad_actors_shutters.c
 @@ -97 +97 @@
 -    StgWatch *ent = PS1_P(StgWatch, entry_addr);
 +
@@ -4053,7 +4053,7 @@ Use just the segment-preserving address as the entry loop state; translate it at
 
 ## P169 · Stg_fx_sparks_update
 
-Source `src/ovl/st1a/text_80127AE4.c`.
+Source `src/ovl/st1a/effects.c`.
 
 ### P169-slot-cursor
 
@@ -4062,8 +4062,8 @@ Use the real advancing spark-slot pointer for every member and leave the index t
 132 lines / 7033 score / 888/864 bytes. Private single-function link 132 lines / 7033 score / 888/864 bytes.
 
 ```diff
---- src/ovl/st1a/text_80127AE4.c
-+++ src/ovl/st1a/text_80127AE4.c
+--- src/ovl/st1a/effects.c
++++ src/ovl/st1a/effects.c
 @@ -840,4 +840,4 @@
 -    for (i = 0; i < 4; i++) {
 -        if (ents[i].b2 == 0) {
@@ -4119,8 +4119,8 @@ Overlay each complete eight-byte coordinate with the by-value argument that cons
 91 lines / 3780 score / 808/864 bytes. Private single-function link 91 lines / 3780 score / 808/864 bytes.
 
 ```diff
---- src/ovl/st1a/text_80127AE4.c
-+++ src/ovl/st1a/text_80127AE4.c
+--- src/ovl/st1a/effects.c
++++ src/ovl/st1a/effects.c
 @@ -845 +845 @@
 -            SVECTOR p0, p1;
 +            union { SVECTOR coordinates; StgSparkPt argument; } p0, p1;
@@ -4158,8 +4158,8 @@ Compare the same two by-value coordinate records with both unused high halfwords
 92 lines / 4035 score / 816/864 bytes. Private single-function link 92 lines / 4035 score / 816/864 bytes.
 
 ```diff
---- src/ovl/st1a/text_80127AE4.c
-+++ src/ovl/st1a/text_80127AE4.c
+--- src/ovl/st1a/effects.c
++++ src/ovl/st1a/effects.c
 @@ -845 +845 @@
 -            SVECTOR p0, p1;
 +            union { SVECTOR coordinates; StgSparkPt argument; } p0, p1;
@@ -4192,7 +4192,7 @@ Compare the same two by-value coordinate records with both unused high halfwords
 
 ## P170 · St1a_draw_packet_row
 
-Source `src/ovl/st1a/text_80127AE4.c`.
+Source `src/ovl/st1a/effects.c`.
 
 ### P170-packed-point
 
@@ -4201,8 +4201,8 @@ Capture packed GPU X/Y in a word and use the literal depth; removes union access
 57 lines / 3976 score / 200/252 bytes. Private single-function link 57 lines / 3976 score / 200/252 bytes.
 
 ```diff
---- src/ovl/st1a/text_80127AE4.c
-+++ src/ovl/st1a/text_80127AE4.c
+--- src/ovl/st1a/effects.c
++++ src/ovl/st1a/effects.c
 @@ -1047,5 +1047,5 @@
 -        union { s16 half[4]; u32 word[2]; } point;
 -        point.half[0] = panelIndex * 50 - 200;
@@ -4228,8 +4228,8 @@ The allocated packet receives the captured x/y and z/pad pairs. Keep the origina
 40 lines / 2930 score / 200/252 bytes. Private single-function link 40 lines / 2930 score / 200/252 bytes.
 
 ```diff
---- src/ovl/st1a/text_80127AE4.c
-+++ src/ovl/st1a/text_80127AE4.c
+--- src/ovl/st1a/effects.c
++++ src/ovl/st1a/effects.c
 @@ -1047,5 +1047,5 @@
 -        union { s16 half[4]; u32 word[2]; } point;
 -        point.half[0] = panelIndex * 50 - 200;
@@ -4255,8 +4255,8 @@ Capture depth, then the live panel height before allocation. Complete the packet
 35 lines / 2605 score / 200/252 bytes. Private single-function link 35 lines / 2605 score / 200/252 bytes.
 
 ```diff
---- src/ovl/st1a/text_80127AE4.c
-+++ src/ovl/st1a/text_80127AE4.c
+--- src/ovl/st1a/effects.c
++++ src/ovl/st1a/effects.c
 @@ -1047,5 +1047,5 @@
 -        union { s16 half[4]; u32 word[2]; } point;
 -        point.half[0] = panelIndex * 50 - 200;
@@ -4278,7 +4278,7 @@ Capture depth, then the live panel height before allocation. Complete the packet
 
 ## P171 · Stg_place_owner_orbit_sprite
 
-Source `src/ovl/st1a/text_80127AE4.c`.
+Source `src/ovl/st1a/effects.c`.
 
 ### P171-late-player
 
@@ -4287,8 +4287,8 @@ Read player position after copying the three owner coordinates, reducing overlap
 59 lines / 4603 score / 508/536 bytes. Private single-function link 64 lines / 4628 score / 508/536 bytes.
 
 ```diff
---- src/ovl/st1a/text_80127AE4.c
-+++ src/ovl/st1a/text_80127AE4.c
+--- src/ovl/st1a/effects.c
++++ src/ovl/st1a/effects.c
 @@ -1271 +1271 @@
 -    player = PS1_P(StgRec, Scene_slot_actors[0]);
 +
@@ -4303,8 +4303,8 @@ The reference reads the two scene bytes again after the first alternate texture 
 61 lines / 2763 score / 536/536 bytes. Private single-function link 55 lines / 2733 score / 536/536 bytes.
 
 ```diff
---- src/ovl/st1a/text_80127AE4.c
-+++ src/ovl/st1a/text_80127AE4.c
+--- src/ovl/st1a/effects.c
++++ src/ovl/st1a/effects.c
 @@ -1290,2 +1290,5 @@
 -    scene = *(u16 *)(D_800C4C48 + 8); /* PS1-layout: complete scene record halfword. */
 -    if ((u16)(scene - 0x1B00) <= 0x100 && (scene & 255) == 0) {
@@ -4322,8 +4322,8 @@ Keep the two scene reads and compose the high and middle shade lanes with the co
 56 lines / 3763 score / 540/536 bytes. Private single-function link 52 lines / 3743 score / 540/536 bytes.
 
 ```diff
---- src/ovl/st1a/text_80127AE4.c
-+++ src/ovl/st1a/text_80127AE4.c
+--- src/ovl/st1a/effects.c
++++ src/ovl/st1a/effects.c
 @@ -1287 +1287 @@
 -    sprite->f18 = 0x2E000000u | shade | (shade << 8) | (shade << 16);
 +    sprite->f18 = (shade << 16) | ((shade << 8) | 0x2E000000u) | shade;
@@ -4344,8 +4344,8 @@ Initialize the constant texture command before the variable colour word. Distinc
 55 lines / 2828 score / 536/536 bytes. Private single-function link 46 lines / 2783 score / 536/536 bytes.
 
 ```diff
---- src/ovl/st1a/text_80127AE4.c
-+++ src/ovl/st1a/text_80127AE4.c
+--- src/ovl/st1a/effects.c
++++ src/ovl/st1a/effects.c
 @@ -1287 +1286,0 @@
 -    sprite->f18 = 0x2E000000u | shade | (shade << 8) | (shade << 16);
 @@ -1288,0 +1288 @@
@@ -4362,7 +4362,7 @@ Initialize the constant texture command before the variable colour word. Distinc
 
 ## P173 · Stg_player_in_box
 
-Source `src/ovl/st1a/text_8012B97C.c`.
+Source `src/ovl/st1a/terminal_messages.c`.
 
 ### P173-cell-first
 
@@ -4371,8 +4371,8 @@ Name the signed cell coordinate before loading each rectangle origin.
 18 lines / 150 score / 104/104 bytes. Private single-function link 18 lines / 150 score / 104/104 bytes.
 
 ```diff
---- src/ovl/st1a/text_8012B97C.c
-+++ src/ovl/st1a/text_8012B97C.c
+--- src/ovl/st1a/terminal_messages.c
++++ src/ovl/st1a/terminal_messages.c
 @@ -277,2 +277,4 @@
 -    if ((u16)((D_800B51C4[0] >> 9) - (s8)rect->b[0]) < rect->b[2]) {
 -        return (u16)((D_800B51C8[0] >> 9) - (s8)rect->b[1]) < rect->b[3];
@@ -4389,8 +4389,8 @@ Keep independent native x and z offsets, subtracting each origin from the regist
 19 lines / 925 score / 88/104 bytes. Private single-function link 19 lines / 925 score / 88/104 bytes.
 
 ```diff
---- src/ovl/st1a/text_8012B97C.c
-+++ src/ovl/st1a/text_8012B97C.c
+--- src/ovl/st1a/terminal_messages.c
++++ src/ovl/st1a/terminal_messages.c
 @@ -277,2 +277,6 @@
 -    if ((u16)((D_800B51C4[0] >> 9) - (s8)rect->b[0]) < rect->b[2]) {
 -        return (u16)((D_800B51C8[0] >> 9) - (s8)rect->b[1]) < rect->b[3];
@@ -4409,8 +4409,8 @@ Reject the horizontal miss first to free the return register for the depth-axis 
 22 lines / 415 score / 112/104 bytes. Private single-function link 22 lines / 415 score / 112/104 bytes.
 
 ```diff
---- src/ovl/st1a/text_8012B97C.c
-+++ src/ovl/st1a/text_8012B97C.c
+--- src/ovl/st1a/terminal_messages.c
++++ src/ovl/st1a/terminal_messages.c
 @@ -277,4 +277,5 @@
 -    if ((u16)((D_800B51C4[0] >> 9) - (s8)rect->b[0]) < rect->b[2]) {
 -        return (u16)((D_800B51C8[0] >> 9) - (s8)rect->b[1]) < rect->b[3];
@@ -4430,8 +4430,8 @@ Keep the eventual result live from its initial false value; the target sets v0 t
 16 lines / 320 score / 104/104 bytes. Private single-function link 16 lines / 320 score / 104/104 bytes.
 
 ```diff
---- src/ovl/st1a/text_8012B97C.c
-+++ src/ovl/st1a/text_8012B97C.c
+--- src/ovl/st1a/terminal_messages.c
++++ src/ovl/st1a/terminal_messages.c
 @@ -277,4 +277,7 @@
 -    if ((u16)((D_800B51C4[0] >> 9) - (s8)rect->b[0]) < rect->b[2]) {
 -        return (u16)((D_800B51C8[0] >> 9) - (s8)rect->b[1]) < rect->b[3];
@@ -4453,8 +4453,8 @@ Load the signed position and unsigned origin in source order before narrowing th
 19 lines / 565 score / 104/104 bytes. Private single-function link 19 lines / 565 score / 104/104 bytes.
 
 ```diff
---- src/ovl/st1a/text_8012B97C.c
-+++ src/ovl/st1a/text_8012B97C.c
+--- src/ovl/st1a/terminal_messages.c
++++ src/ovl/st1a/terminal_messages.c
 @@ -277,2 +277,6 @@
 -    if ((u16)((D_800B51C4[0] >> 9) - (s8)rect->b[0]) < rect->b[2]) {
 -        return (u16)((D_800B51C8[0] >> 9) - (s8)rect->b[1]) < rect->b[3];
@@ -4473,8 +4473,8 @@ Mirror the two unsigned loads, then consume their signed values in the cell calc
 19 lines / 565 score / 104/104 bytes. Private single-function link 19 lines / 565 score / 104/104 bytes.
 
 ```diff
---- src/ovl/st1a/text_8012B97C.c
-+++ src/ovl/st1a/text_8012B97C.c
+--- src/ovl/st1a/terminal_messages.c
++++ src/ovl/st1a/terminal_messages.c
 @@ -277,2 +277,6 @@
 -    if ((u16)((D_800B51C4[0] >> 9) - (s8)rect->b[0]) < rect->b[2]) {
 -        return (u16)((D_800B51C8[0] >> 9) - (s8)rect->b[1]) < rect->b[3];
@@ -4493,8 +4493,8 @@ Use a short-circuit rectangle predicate so the compiler can reserve the return r
 24 lines / 770 score / 104/104 bytes. Private single-function link 24 lines / 770 score / 104/104 bytes.
 
 ```diff
---- src/ovl/st1a/text_8012B97C.c
-+++ src/ovl/st1a/text_8012B97C.c
+--- src/ovl/st1a/terminal_messages.c
++++ src/ovl/st1a/terminal_messages.c
 @@ -277,4 +277,3 @@
 -    if ((u16)((D_800B51C4[0] >> 9) - (s8)rect->b[0]) < rect->b[2]) {
 -        return (u16)((D_800B51C8[0] >> 9) - (s8)rect->b[1]) < rect->b[3];
@@ -4512,8 +4512,8 @@ Within each reached axis, take the world position first, then the signed rectang
 19 lines / 925 score / 88/104 bytes. Private single-function link 19 lines / 925 score / 88/104 bytes.
 
 ```diff
---- src/ovl/st1a/text_8012B97C.c
-+++ src/ovl/st1a/text_8012B97C.c
+--- src/ovl/st1a/terminal_messages.c
++++ src/ovl/st1a/terminal_messages.c
 @@ -277,2 +277,7 @@
 -    if ((u16)((D_800B51C4[0] >> 9) - (s8)rect->b[0]) < rect->b[2]) {
 -        return (u16)((D_800B51C8[0] >> 9) - (s8)rect->b[1]) < rect->b[3];
@@ -4535,8 +4535,8 @@ Read the declared halfword position and unsigned rectangle byte before interpret
 Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
---- src/ovl/st1a/text_8012B97C.c
-+++ src/ovl/st1a/text_8012B97C.c
+--- src/ovl/st1a/terminal_messages.c
++++ src/ovl/st1a/terminal_messages.c
 @@ -277,2 +277,7 @@
 -    if ((u16)((D_800B51C4[0] >> 9) - (s8)rect->b[0]) < rect->b[2]) {
 -        return (u16)((D_800B51C8[0] >> 9) - (s8)rect->b[1]) < rect->b[3];
@@ -4551,7 +4551,7 @@ Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and
 
 ## P174 · Stg_route_turn_advance
 
-Source `src/ovl/st1b/text_80109988.c`.
+Source `src/ovl/st1b/route_actor.c`.
 
 ### P174-gap-wide
 
@@ -4562,8 +4562,8 @@ Evaluate the difference in word precision while keeping the stored heading and f
 Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
---- src/ovl/st1b/text_80109988.c
-+++ src/ovl/st1b/text_80109988.c
+--- src/ovl/st1b/route_actor.c
++++ src/ovl/st1b/route_actor.c
 @@ -340 +340 @@
 -            gap = rec->f56 - heading;
 +            gap = (s32)rec->f56 - heading;
@@ -4579,8 +4579,8 @@ The target loads a signed heading once after each step. Share its sign-extended 
 42 lines / 1772 score / 404/424 bytes. Private single-function link 42 lines / 1772 score / 404/424 bytes.
 
 ```diff
---- src/ovl/st1b/text_80109988.c
-+++ src/ovl/st1b/text_80109988.c
+--- src/ovl/st1b/route_actor.c
++++ src/ovl/st1b/route_actor.c
 @@ -333 +333 @@
 -    s16 heading = route->heading;
 +    s32 heading = route->heading;
@@ -4593,8 +4593,8 @@ Represent both angles by their signed word values after load. Keep the masked ne
 41 lines / 1950 score / 404/424 bytes. Private single-function link 41 lines / 1950 score / 404/424 bytes.
 
 ```diff
---- src/ovl/st1b/text_80109988.c
-+++ src/ovl/st1b/text_80109988.c
+--- src/ovl/st1b/route_actor.c
++++ src/ovl/st1b/route_actor.c
 @@ -332,2 +332,2 @@
 -    s16 facing = rec->f56;
 -    s16 heading = route->heading;
@@ -4611,8 +4611,8 @@ Reload the updated facing once in the wraparound branches and reuse that value a
 Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
---- src/ovl/st1b/text_80109988.c
-+++ src/ovl/st1b/text_80109988.c
+--- src/ovl/st1b/route_actor.c
++++ src/ovl/st1b/route_actor.c
 @@ -338,0 +339 @@
 +            facing = rec->f56;
 @@ -340 +341 @@
@@ -4638,8 +4638,8 @@ Use the signed field comparisons and branch-local arrival calls of the st05 mask
 0 lines / 0 score / 424/424 bytes. Private single-function link 0 lines / 0 score / 424/424 bytes.
 
 ```diff
---- src/ovl/st1b/text_80109988.c
-+++ src/ovl/st1b/text_80109988.c
+--- src/ovl/st1b/route_actor.c
++++ src/ovl/st1b/route_actor.c
 @@ -331,12 +331,11 @@
 -    /* s16 as the asm's lh/sh show (signed compares, narrow stores back; the 10-23 narrow rule); this gives the original 0x48 frame. */
 -    s16 facing = rec->f56;
@@ -4714,8 +4714,8 @@ Share the real route arrival action, preserving the sibling’s gap and overshoo
 38 lines / 1877 score / 440/424 bytes. Private single-function link 38 lines / 1877 score / 440/424 bytes.
 
 ```diff
---- src/ovl/st1b/text_80109988.c
-+++ src/ovl/st1b/text_80109988.c
+--- src/ovl/st1b/route_actor.c
++++ src/ovl/st1b/route_actor.c
 @@ -331,12 +331,9 @@
 -    /* s16 as the asm's lh/sh show (signed compares, narrow stores back; the 10-23 narrow rule); this gives the original 0x48 frame. */
 -    s16 facing = rec->f56;
@@ -4986,7 +4986,7 @@ Use a single typed row pointer for the point selector and position copy; target 
 
 ## P178 · Stg_init_actor_with_children
 
-Source `src/ovl/st1d/text_80105FB0.c`.
+Source `src/ovl/st1d/patrol_actors.c`.
 
 ### P178-in-array
 
@@ -4995,8 +4995,8 @@ Use the second slot as the array origin and add the signed index, including -1 o
 0 lines / 0 score / 968/968 bytes. Private single-function link 0 lines / 0 score / 968/968 bytes.
 
 ```diff
---- src/ovl/st1d/text_80105FB0.c
-+++ src/ovl/st1d/text_80105FB0.c
+--- src/ovl/st1d/patrol_actors.c
++++ src/ovl/st1d/patrol_actors.c
 @@ -869 +869 @@
 -            g->slots[i + 1] = PS1_A(o); /* PS1-layout */
 +            (i + &g->slots[1])[0] = PS1_A(o); /* PS1-layout */
@@ -5022,8 +5022,8 @@ Translate the signed descriptor displacement inside RAM before forming a host ro
 0 lines / 0 score / 968/968 bytes. Private single-function link 0 lines / 0 score / 968/968 bytes.
 
 ```diff
---- src/ovl/st1d/text_80105FB0.c
-+++ src/ovl/st1d/text_80105FB0.c
+--- src/ovl/st1d/patrol_actors.c
++++ src/ovl/st1d/patrol_actors.c
 @@ -869 +869 @@
 -            g->slots[i + 1] = PS1_A(o); /* PS1-layout */
 +            (&g->slots[1])[i] = PS1_A(o); /* PS1-layout */
@@ -5052,8 +5052,8 @@ Read the actual unsigned header members at 1 and 3, preserving descriptor transl
 0 lines / 0 score / 968/968 bytes. Private single-function link 0 lines / 0 score / 968/968 bytes.
 
 ```diff
---- src/ovl/st1d/text_80105FB0.c
-+++ src/ovl/st1d/text_80105FB0.c
+--- src/ovl/st1d/patrol_actors.c
++++ src/ovl/st1d/patrol_actors.c
 @@ -869 +869 @@
 -            g->slots[i + 1] = PS1_A(o); /* PS1-layout */
 +            (&g->slots[1])[i] = PS1_A(o); /* PS1-layout */
@@ -5085,8 +5085,8 @@ Write the four descriptor bytes to real fields in little-endian order.
 21 lines / 1440 score / 1016/968 bytes. Private single-function link 21 lines / 1440 score / 1016/968 bytes.
 
 ```diff
---- src/ovl/st1d/text_80105FB0.c
-+++ src/ovl/st1d/text_80105FB0.c
+--- src/ovl/st1d/patrol_actors.c
++++ src/ovl/st1d/patrol_actors.c
 @@ -869 +869 @@
 -            g->slots[i + 1] = PS1_A(o); /* PS1-layout */
 +            (&g->slots[1])[i] = PS1_A(o); /* PS1-layout */
@@ -5119,7 +5119,7 @@ Write the four descriptor bytes to real fields in little-endian order.
 
 ## P180 · St1d_step_countdown_point_fx
 
-Source `src/ovl/st1d/text_8010A570.c`.
+Source `src/ovl/st1d/gunner_and_patrol.c`.
 
 ### P180-signed-countdown
 
@@ -5128,8 +5128,8 @@ Hold the signed countdown from the entry read through both entry tests. Preserve
 44 lines / 2886 score / 288/340 bytes. Private single-function link 44 lines / 2886 score / 288/340 bytes.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -601,2 +601,3 @@
 -
 -    if ((s8)record_bytes[0x350] /* PS1-layout */ == 0) {
@@ -5150,8 +5150,8 @@ Copy the owned vector, including its pad halfword, from the unaligned table reco
 Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -607 +607 @@
 -        *(Bytes8U *)(record_bytes + 0x340) = *(Bytes8U *)&entry->pos; /* PS1-layout: an unaligned 8-byte copy from the table entry's +2 to +0x340 */
 +        memcpy(record_bytes + 0x340, &entry->pos, sizeof(entry->pos)); /* PS1-layout: an unaligned 8-byte copy from the table entry's +2 to +0x340 */
@@ -5166,8 +5166,8 @@ Preserve the stored vector across allocation. Read the unsigned lane contributio
 Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -607 +607 @@
 -        *(Bytes8U *)(record_bytes + 0x340) = *(Bytes8U *)&entry->pos; /* PS1-layout: an unaligned 8-byte copy from the table entry's +2 to +0x340 */
 +        memcpy(record_bytes + 0x340, &entry->pos, sizeof(entry->pos)); /* PS1-layout: an unaligned 8-byte copy from the table entry's +2 to +0x340 */
@@ -5182,7 +5182,7 @@ Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and
 
 ## P181 · Stg_init_object_with_children
 
-Source `src/ovl/st1d/text_8010A570.c`.
+Source `src/ovl/st1d/gunner_and_patrol.c`.
 
 ### P181-second-point-origin
 
@@ -5191,8 +5191,8 @@ Keep the byte copy including pad. Use the address of the second actual SVECTOR a
 2 lines / 15 score / 404/404 bytes. Private single-function link 1 lines / 10 score / 404/404 bytes.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -1386,2 +1386 @@
 -            memcpy(&child->pos, (const u8 *)parent + ((u32)(s32)child_index << 3) +
 -                   STG_OFF(StgRec, f180[1]), sizeof(child->pos)); /* PS1-layout */
@@ -5206,8 +5206,8 @@ As in P178, apply the element stride to the console address, then translate at t
 2 lines / 15 score / 404/404 bytes. Private single-function link 1 lines / 10 score / 404/404 bytes.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -1386,2 +1386 @@
 -            memcpy(&child->pos, (const u8 *)parent + ((u32)(s32)child_index << 3) +
 -                   STG_OFF(StgRec, f180[1]), sizeof(child->pos)); /* PS1-layout */
@@ -5221,8 +5221,8 @@ Copy from the indexed SVECTOR with memcpy so all four halfwords are retained. Te
 2 lines / 15 score / 404/404 bytes. Private single-function link 1 lines / 10 score / 404/404 bytes.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -1386,2 +1386 @@
 -            memcpy(&child->pos, (const u8 *)parent + ((u32)(s32)child_index << 3) +
 -                   STG_OFF(StgRec, f180[1]), sizeof(child->pos)); /* PS1-layout */
@@ -5236,8 +5236,8 @@ Keep the first child point as the origin of a typed pointer across both allocati
 12 lines / 358 score / 416/404 bytes. Private single-function link 12 lines / 358 score / 416/404 bytes.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -1353,0 +1354 @@
 +    SVECTOR *points;
 @@ -1365,0 +1367 @@
@@ -5255,8 +5255,8 @@ Index the owned vector array by child, then advance one vector because element z
 2 lines / 15 score / 404/404 bytes. Private single-function link 1 lines / 10 score / 404/404 bytes.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -1386,2 +1386 @@
 -            memcpy(&child->pos, (const u8 *)parent + ((u32)(s32)child_index << 3) +
 -                   STG_OFF(StgRec, f180[1]), sizeof(child->pos)); /* PS1-layout */
@@ -5265,7 +5265,7 @@ Index the owned vector array by child, then advance one vector because element z
 
 ## P183 · Stg_watch_update
 
-Source `src/ovl/st1d/text_801108AC.c`.
+Source `src/ovl/st1d/key_door.c`.
 
 ### P183-address-only
 
@@ -5276,8 +5276,8 @@ Use just the segment-preserving address as the entry loop state; translate it at
 Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -88 +88 @@
 -    StgWatch *ent = PS1_P(StgWatch, entry_addr);
 +
@@ -5310,7 +5310,7 @@ Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes defini
 
 ## P184 · Subcity_request_area_reentry
 
-Source `src/ovl/st1d/text_801108AC.c`.
+Source `src/ovl/st1d/key_door.c`.
 
 ### P184-byte-pair
 
@@ -5321,8 +5321,8 @@ Use the registered little-endian pair load at each aligned halfword site.
 Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -633,4 +633,4 @@
 -        D_800C3560[0] = *(u16 *)(D_80115258 + row_offset);
 -        D_800C3562[0] = *(u16 *)(D_8011525A + row_offset);
@@ -5343,8 +5343,8 @@ Translate each aligned halfword and the byte after doing signed displacement in 
 Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -633,5 +633,5 @@
 -        D_800C3560[0] = *(u16 *)(D_80115258 + row_offset);
 -        D_800C3562[0] = *(u16 *)(D_8011525A + row_offset);
@@ -5367,8 +5367,8 @@ Read the translated address as little-endian bytes on PC, lhu on PS1; the entire
 Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -633,5 +633,5 @@
 -        D_800C3560[0] = *(u16 *)(D_80115258 + row_offset);
 -        D_800C3562[0] = *(u16 *)(D_8011525A + row_offset);
@@ -5384,7 +5384,7 @@ Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and
 
 ## P185 · Stg_spawn_pass_nodes
 
-Source `src/ovl/st1d/text_801108AC.c`.
+Source `src/ovl/st1d/key_door.c`.
 
 ### P185-group-index
 
@@ -5393,8 +5393,8 @@ Initialize the group index at the guard that first uses it instead of at loop en
 8 lines / 870 score / 1248/1248 bytes. Private single-function link 8 lines / 870 score / 1248/1248 bytes.
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -748,2 +748,2 @@
 -                    if (done1 == 0 && (list[1].head == D_8011A758 || list[1].key == D_8011A758)) {
 -                        i = 1;
@@ -5411,8 +5411,8 @@ Finish the current tile immediately once group one is filled. Otherwise seed the
 Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -748,2 +748,3 @@
 -                    if (done1 == 0 && (list[1].head == D_8011A758 || list[1].key == D_8011A758)) {
 -                        i = 1;
@@ -5430,8 +5430,8 @@ Seed the odd cursor at the second real row. Advance only on the first iteration 
 Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -748,2 +748,3 @@
 -                    if (done1 == 0 && (list[1].head == D_8011A758 || list[1].key == D_8011A758)) {
 -                        i = 1;
@@ -5455,8 +5455,8 @@ Terminate after processing odd row three and advance the pointer only when a fur
 Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -748,2 +748,3 @@
 -                    if (done1 == 0 && (list[1].head == D_8011A758 || list[1].key == D_8011A758)) {
 -                        i = 1;
@@ -5483,8 +5483,8 @@ Advance the PS1 byte address by the row stride and translate only the two access
 Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -748,2 +748,4 @@
 -                    if (done1 == 0 && (list[1].head == D_8011A758 || list[1].key == D_8011A758)) {
 -                        i = 1;
@@ -5508,8 +5508,8 @@ Carry the head comparison through the guard to its use in the odd-row loop and s
 Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -748,3 +748,4 @@
 -                    if (done1 == 0 && (list[1].head == D_8011A758 || list[1].key == D_8011A758)) {
 -                        i = 1;
@@ -5529,8 +5529,8 @@ Use the start index in the odd-row eligibility test before its spawn loop. The t
 Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -748 +748 @@
 -                    if (done1 == 0 && (list[1].head == D_8011A758 || list[1].key == D_8011A758)) {
 +                    if (done1 == 0) {
@@ -5547,8 +5547,8 @@ Use the start index in the odd-row eligibility test before its spawn loop. The t
 Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -748,2 +748,2 @@
 -                    if (done1 == 0 && (list[1].head == D_8011A758 || list[1].key == D_8011A758)) {
 -                        i = 1;
@@ -5567,8 +5567,8 @@ Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and
 Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -748 +748 @@
 -                    if (done1 == 0 && (list[1].head == D_8011A758 || list[1].key == D_8011A758)) {
 +                    if (done1 == 0 && (list[1].head == D_8011A758 || (i = 1, list[i].key == D_8011A758))) {
@@ -5583,8 +5583,8 @@ Separate the head and key entrances so both select row one before the shared odd
 Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -748,2 +748,7 @@
 -                    if (done1 == 0 && (list[1].head == D_8011A758 || list[1].key == D_8011A758)) {
 -                        i = 1;
@@ -5606,8 +5606,8 @@ Select the first odd row explicitly and test both keys through the same descript
 Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -748 +748 @@
 -                    if (done1 == 0 && (list[1].head == D_8011A758 || list[1].key == D_8011A758)) {
 +                    if (done1 == 0) {
@@ -5627,8 +5627,8 @@ Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and
 Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -752 +752 @@
 -                        for (; i < 4; i += 2) {
 +                        do {
@@ -5640,7 +5640,7 @@ Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes defini
 
 ## P188 · Stg_scroll_sprite_list
 
-Source `src/ovl/st1e/text_80102AFC.c`.
+Source `src/ovl/st1e/sprite_scroll_textures.c`.
 
 ### P188-signed-line
 
@@ -5649,8 +5649,8 @@ Sign extend each row height on load and retain its signed word value across both
 57 lines / 1192 score / 516/512 bytes. Private single-function link 57 lines / 1192 score / 516/512 bytes.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -312 +312 @@
 -    u16 line_in_row = scroll->h;
 +    s32 line_in_row = (s16)scroll->h;
@@ -5669,8 +5669,8 @@ Read the object representation of the whole declared sprite-and-list aggregate. 
 51 lines / 778 score / 492/512 bytes. Private single-function link 51 lines / 778 score / 492/512 bytes.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -325,2 +325 @@
 -            if (row > 0)
 -                line_in_row = Stg_scroll_sprite_data.list[row - 1][3];
@@ -5684,8 +5684,8 @@ Address the preceding height byte in the shared RAM image from the named fourth 
 51 lines / 778 score / 492/512 bytes. Private single-function link 51 lines / 778 score / 492/512 bytes.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -325,2 +325 @@
 -            if (row > 0)
 -                line_in_row = Stg_scroll_sprite_data.list[row - 1][3];
@@ -5699,8 +5699,8 @@ Decrement the signed row once and use the resulting row for both the height look
 50 lines / 1083 score / 512/512 bytes. Private single-function link 50 lines / 1083 score / 512/512 bytes.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -325,2 +324,0 @@
 -            if (row > 0)
 -                line_in_row = Stg_scroll_sprite_data.list[row - 1][3];
@@ -5715,8 +5715,8 @@ Inspect the previously proposed 363-by-four byte view in a private union. The ro
 51 lines / 778 score / 492/512 bytes. Private single-function link 51 lines / 778 score / 492/512 bytes.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -284,3 +284,3 @@
 -typedef struct {
 -    St1eSprite sprites[195];
@@ -5759,8 +5759,8 @@ Use an index relative to the beginning of the union’s complete row array.
 3 lines / 15 score / 512/512 bytes. Private single-function link 3 lines / 15 score / 512/512 bytes.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -284,3 +284,3 @@
 -typedef struct {
 -    St1eSprite sprites[195];
@@ -5803,8 +5803,8 @@ Historical negative control only. Subscript minus one leaves the list subarray w
 0 lines / 0 score / 512/512 bytes. Private single-function link 0 lines / 0 score / 512/512 bytes.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -325,2 +325 @@
 -            if (row > 0)
 -                line_in_row = Stg_scroll_sprite_data.list[row - 1][3];
@@ -5818,8 +5818,8 @@ Name the byte belonging to the last sprite explicitly when the first list row is
 41 lines / 890 score / 532/512 bytes. Private single-function link 41 lines / 890 score / 532/512 bytes.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -325,2 +325 @@
 -            if (row > 0)
 -                line_in_row = Stg_scroll_sprite_data.list[row - 1][3];
@@ -5833,8 +5833,8 @@ Compute the signed displacement before adding the enclosing object’s list offs
 51 lines / 778 score / 492/512 bytes. Private single-function link 51 lines / 778 score / 492/512 bytes.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -325,2 +325 @@
 -            if (row > 0)
 -                line_in_row = Stg_scroll_sprite_data.list[row - 1][3];
@@ -5848,8 +5848,8 @@ Translate the previous row start in RAM and select its real fourth byte, includi
 51 lines / 778 score / 492/512 bytes. Private single-function link 51 lines / 778 score / 492/512 bytes.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -325,2 +325 @@
 -            if (row > 0)
 -                line_in_row = Stg_scroll_sprite_data.list[row - 1][3];
@@ -5863,8 +5863,8 @@ Add the row displacement to the console list address before selecting the fourth
 51 lines / 778 score / 492/512 bytes. Private single-function link 51 lines / 778 score / 492/512 bytes.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -325,2 +325 @@
 -            if (row > 0)
 -                line_in_row = Stg_scroll_sprite_data.list[row - 1][3];
@@ -5878,8 +5878,8 @@ Diagnostic four-byte sprite interpretation of the preceding row. Only the bounda
 51 lines / 778 score / 492/512 bytes. Private single-function link 51 lines / 778 score / 492/512 bytes.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -325,2 +325 @@
 -            if (row > 0)
 -                line_in_row = Stg_scroll_sprite_data.list[row - 1][3];
@@ -5893,8 +5893,8 @@ Use the fourth byte as a real member of the complete row and keep the list origi
 51 lines / 778 score / 492/512 bytes. Private single-function link 51 lines / 778 score / 492/512 bytes.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -284,3 +284,4 @@
 -typedef struct {
 -    St1eSprite sprites[195];
@@ -5938,8 +5938,8 @@ Form the element pointer in the complete row array before reading its fourth mem
 51 lines / 778 score / 492/512 bytes. Private single-function link 51 lines / 778 score / 492/512 bytes.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -284,3 +284,4 @@
 -typedef struct {
 -    St1eSprite sprites[195];
@@ -5983,8 +5983,8 @@ Draw and read the height from one pointer into the complete row array. The prece
 47 lines / 1613 score / 480/512 bytes. Private single-function link 47 lines / 1613 score / 480/512 bytes.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -284,3 +284,4 @@
 -typedef struct {
 -    St1eSprite sprites[195];
@@ -6030,8 +6030,8 @@ Treat the preceding index as the signed halfword also used by the outer loop. Th
 63 lines / 958 score / 504/512 bytes. Private single-function link 63 lines / 958 score / 504/512 bytes.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -284,3 +284,4 @@
 -typedef struct {
 -    St1eSprite sprites[195];
@@ -6075,8 +6075,8 @@ The declared tail includes sprite 194 and all 168 list rows. Read the preceding 
 51 lines / 778 score / 492/512 bytes. Private single-function link 51 lines / 778 score / 492/512 bytes.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -284,3 +284,3 @@
 -typedef struct {
 -    St1eSprite sprites[195];
@@ -6119,8 +6119,8 @@ The declared tail includes sprite 194 and all 168 list rows. Read the preceding 
 51 lines / 778 score / 492/512 bytes. Private single-function link 51 lines / 778 score / 492/512 bytes.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -284,3 +284,3 @@
 -typedef struct {
 -    St1eSprite sprites[195];
@@ -7155,8 +7155,8 @@ Each hunk below applies independently to the committed promotion, including its 
 64 lines / 2785 score / 652/668 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2841 +2841 @@
 -    u8 i; /* The asm masks the row subscript and loop counter with andi 0xff. */ /* NEEDED (formlint): u8 to u32: 64 lines, size 668 to 652 B, u8 to s32: 64 lines, size 668 to 652 B. */
 +    u32 i; /* The asm masks the row subscript and loop counter with andi 0xff. */ /* NEEDED (formlint): u8 to u32: 64 lines, size 668 to 652 B, u8 to s32: 64 lines, size 668 to 652 B. */
@@ -7167,8 +7167,8 @@ Each hunk below applies independently to the committed promotion, including its 
 64 lines / 2785 score / 652/668 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2841 +2841 @@
 -    u8 i; /* The asm masks the row subscript and loop counter with andi 0xff. */ /* NEEDED (formlint): u8 to u32: 64 lines, size 668 to 652 B, u8 to s32: 64 lines, size 668 to 652 B. */
 +    s32 i; /* The asm masks the row subscript and loop counter with andi 0xff. */ /* NEEDED (formlint): u8 to u32: 64 lines, size 668 to 652 B, u8 to s32: 64 lines, size 668 to 652 B. */
@@ -7179,8 +7179,8 @@ Each hunk below applies independently to the committed promotion, including its 
 79 lines / 2411 score / 648/668 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2846 +2846 @@
 -        s16 phase = r->fCC; /* The saved phase is a signed halfword before and after allocation. */ /* NEEDED (formlint): s16 to s32: 79 lines, size 668 to 648 B. */
 +        s32 phase = r->fCC; /* The saved phase is a signed halfword before and after allocation. */ /* NEEDED (formlint): s16 to s32: 79 lines, size 668 to 648 B. */
@@ -7191,8 +7191,8 @@ Each hunk below applies independently to the committed promotion, including its 
 46 lines / 975 score / 668/668 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2851 +2851 @@
 -            s16 height; /* NEEDED (formlint): s16 to s32: 46 lines. */
 +            s32 height; /* NEEDED (formlint): s16 to s32: 46 lines. */
@@ -7203,8 +7203,8 @@ Each hunk below applies independently to the committed promotion, including its 
 72 lines / 1455 score / 664/668 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2852 +2852 @@
 -            s16 radial; /* NEEDED (formlint): s16 to s32: 72 lines, size 668 to 664 B. */
 +            s32 radial; /* NEEDED (formlint): s16 to s32: 72 lines, size 668 to 664 B. */
@@ -7215,8 +7215,8 @@ Each hunk below applies independently to the committed promotion, including its 
 57 lines / 348 score / 668/668 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2853 +2853 @@
 -            s16 angle; /* NEEDED (formlint): s16 to s32: 57 lines. */
 +            s32 angle; /* NEEDED (formlint): s16 to s32: 57 lines. */
@@ -7227,8 +7227,8 @@ Each hunk below applies independently to the committed promotion, including its 
 4 lines / 115 score / 664/668 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2872 +2872 @@
 -            packet[1] = ((blue & 0xff) << 16) | 0x2e000000 | ((green & 0xff) << 8) | (red & 0xff);
 +            packet[1] = ((blue  ) << 16) | 0x2e000000 | ((green & 0xff) << 8) | (red & 0xff);
@@ -7239,8 +7239,8 @@ Each hunk below applies independently to the committed promotion, including its 
 13 lines / 760 score / 664/668 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2872 +2872 @@
 -            packet[1] = ((blue & 0xff) << 16) | 0x2e000000 | ((green & 0xff) << 8) | (red & 0xff);
 +            packet[1] = ((blue & 0xff) << 16) | 0x2e000000 | ((green  ) << 8) | (red & 0xff);
@@ -7251,8 +7251,8 @@ Each hunk below applies independently to the committed promotion, including its 
 11 lines / 745 score / 664/668 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2872 +2872 @@
 -            packet[1] = ((blue & 0xff) << 16) | 0x2e000000 | ((green & 0xff) << 8) | (red & 0xff);
 +            packet[1] = ((blue & 0xff) << 16) | 0x2e000000 | ((green & 0xff) << 8) | (red  );
@@ -7263,8 +7263,8 @@ Each hunk below applies independently to the committed promotion, including its 
 85 lines / 3132 score / 748/764 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2893 +2893 @@
 -    u8 i; /* The asm masks the row subscript and loop counter with andi 0xff. */ /* NEEDED (formlint): u8 to u32: 85 lines, size 764 to 748 B, u8 to s32: 85 lines, size 764 to 748 B. */
 +    u32 i; /* The asm masks the row subscript and loop counter with andi 0xff. */ /* NEEDED (formlint): u8 to u32: 85 lines, size 764 to 748 B, u8 to s32: 85 lines, size 764 to 748 B. */
@@ -7275,8 +7275,8 @@ Each hunk below applies independently to the committed promotion, including its 
 85 lines / 3132 score / 748/764 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2893 +2893 @@
 -    u8 i; /* The asm masks the row subscript and loop counter with andi 0xff. */ /* NEEDED (formlint): u8 to u32: 85 lines, size 764 to 748 B, u8 to s32: 85 lines, size 764 to 748 B. */
 +    s32 i; /* The asm masks the row subscript and loop counter with andi 0xff. */ /* NEEDED (formlint): u8 to u32: 85 lines, size 764 to 748 B, u8 to s32: 85 lines, size 764 to 748 B. */
@@ -7287,8 +7287,8 @@ Each hunk below applies independently to the committed promotion, including its 
 45 lines / 533 score / 768/764 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2899 +2899 @@
 -            s16 height; /* NEEDED (formlint): s16 to s32: 45 lines, size 764 to 768 B. */
 +            s32 height; /* NEEDED (formlint): s16 to s32: 45 lines, size 764 to 768 B. */
@@ -7299,8 +7299,8 @@ Each hunk below applies independently to the committed promotion, including its 
 49 lines / 745 score / 760/764 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2900 +2900 @@
 -            s16 radial; /* NEEDED (formlint): s16 to s32: 49 lines, size 764 to 760 B. */
 +            s32 radial; /* NEEDED (formlint): s16 to s32: 49 lines, size 764 to 760 B. */
@@ -7311,8 +7311,8 @@ Each hunk below applies independently to the committed promotion, including its 
 34 lines / 565 score / 756/764 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2901 +2901 @@
 -            s16 angle; /* NEEDED (formlint): s16 to s32: 34 lines, size 764 to 756 B. */
 +            s32 angle; /* NEEDED (formlint): s16 to s32: 34 lines, size 764 to 756 B. */
@@ -7323,8 +7323,8 @@ Each hunk below applies independently to the committed promotion, including its 
 30 lines / 635 score / 760/764 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2913 +2913 @@
 -                s16 phase = (u32)r->fCC - D_8011C138[i].start; /* NEEDED (formlint): s16 to s32: 30 lines, size 764 to 760 B. */
 +                s32 phase = (u32)r->fCC - D_8011C138[i].start; /* NEEDED (formlint): s16 to s32: 30 lines, size 764 to 760 B. */
@@ -7335,8 +7335,8 @@ Each hunk below applies independently to the committed promotion, including its 
 4 lines / 115 score / 760/764 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2927 +2927 @@
 -            packet[1] = ((blue & 0xff) << 16) | 0x2e000000 | ((green & 0xff) << 8) | (red & 0xff);
 +            packet[1] = ((blue  ) << 16) | 0x2e000000 | ((green & 0xff) << 8) | (red & 0xff);
@@ -7347,8 +7347,8 @@ Each hunk below applies independently to the committed promotion, including its 
 13 lines / 760 score / 760/764 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2927 +2927 @@
 -            packet[1] = ((blue & 0xff) << 16) | 0x2e000000 | ((green & 0xff) << 8) | (red & 0xff);
 +            packet[1] = ((blue & 0xff) << 16) | 0x2e000000 | ((green  ) << 8) | (red & 0xff);
@@ -7359,8 +7359,8 @@ Each hunk below applies independently to the committed promotion, including its 
 11 lines / 745 score / 760/764 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2927 +2927 @@
 -            packet[1] = ((blue & 0xff) << 16) | 0x2e000000 | ((green & 0xff) << 8) | (red & 0xff);
 +            packet[1] = ((blue & 0xff) << 16) | 0x2e000000 | ((green & 0xff) << 8) | (red  );
@@ -7371,8 +7371,8 @@ Each hunk below applies independently to the committed promotion, including its 
 64 lines / 2785 score / 652/668 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1570 +1570 @@
 -    u8 i; /* The asm masks the row subscript and loop counter with andi 0xff. */ /* NEEDED (formlint): u8 to u32: 64 lines, size 668 to 652 B, u8 to s32: 64 lines, size 668 to 652 B. */
 +    u32 i; /* The asm masks the row subscript and loop counter with andi 0xff. */ /* NEEDED (formlint): u8 to u32: 64 lines, size 668 to 652 B, u8 to s32: 64 lines, size 668 to 652 B. */
@@ -7383,8 +7383,8 @@ Each hunk below applies independently to the committed promotion, including its 
 64 lines / 2785 score / 652/668 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1570 +1570 @@
 -    u8 i; /* The asm masks the row subscript and loop counter with andi 0xff. */ /* NEEDED (formlint): u8 to u32: 64 lines, size 668 to 652 B, u8 to s32: 64 lines, size 668 to 652 B. */
 +    s32 i; /* The asm masks the row subscript and loop counter with andi 0xff. */ /* NEEDED (formlint): u8 to u32: 64 lines, size 668 to 652 B, u8 to s32: 64 lines, size 668 to 652 B. */
@@ -7395,8 +7395,8 @@ Each hunk below applies independently to the committed promotion, including its 
 79 lines / 2411 score / 648/668 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1575 +1575 @@
 -        s16 phase = r->fCC; /* The saved phase is a signed halfword before and after allocation. */ /* NEEDED (formlint): s16 to s32: 79 lines, size 668 to 648 B. */
 +        s32 phase = r->fCC; /* The saved phase is a signed halfword before and after allocation. */ /* NEEDED (formlint): s16 to s32: 79 lines, size 668 to 648 B. */
@@ -7407,8 +7407,8 @@ Each hunk below applies independently to the committed promotion, including its 
 46 lines / 975 score / 668/668 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1580 +1580 @@
 -            s16 height; /* NEEDED (formlint): s16 to s32: 46 lines. */
 +            s32 height; /* NEEDED (formlint): s16 to s32: 46 lines. */
@@ -7419,8 +7419,8 @@ Each hunk below applies independently to the committed promotion, including its 
 72 lines / 1455 score / 664/668 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1581 +1581 @@
 -            s16 radial; /* NEEDED (formlint): s16 to s32: 72 lines, size 668 to 664 B. */
 +            s32 radial; /* NEEDED (formlint): s16 to s32: 72 lines, size 668 to 664 B. */
@@ -7431,8 +7431,8 @@ Each hunk below applies independently to the committed promotion, including its 
 57 lines / 348 score / 668/668 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1582 +1582 @@
 -            s16 angle; /* NEEDED (formlint): s16 to s32: 57 lines. */
 +            s32 angle; /* NEEDED (formlint): s16 to s32: 57 lines. */
@@ -7443,8 +7443,8 @@ Each hunk below applies independently to the committed promotion, including its 
 4 lines / 115 score / 664/668 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1601 +1601 @@
 -            packet[1] = ((blue & 0xff) << 16) | 0x2e000000 | ((green & 0xff) << 8) | (red & 0xff);
 +            packet[1] = ((blue  ) << 16) | 0x2e000000 | ((green & 0xff) << 8) | (red & 0xff);
@@ -7455,8 +7455,8 @@ Each hunk below applies independently to the committed promotion, including its 
 13 lines / 760 score / 664/668 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1601 +1601 @@
 -            packet[1] = ((blue & 0xff) << 16) | 0x2e000000 | ((green & 0xff) << 8) | (red & 0xff);
 +            packet[1] = ((blue & 0xff) << 16) | 0x2e000000 | ((green  ) << 8) | (red & 0xff);
@@ -7467,8 +7467,8 @@ Each hunk below applies independently to the committed promotion, including its 
 11 lines / 745 score / 664/668 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1601 +1601 @@
 -            packet[1] = ((blue & 0xff) << 16) | 0x2e000000 | ((green & 0xff) << 8) | (red & 0xff);
 +            packet[1] = ((blue & 0xff) << 16) | 0x2e000000 | ((green & 0xff) << 8) | (red  );
@@ -7479,8 +7479,8 @@ Each hunk below applies independently to the committed promotion, including its 
 85 lines / 3132 score / 748/764 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1622 +1622 @@
 -    u8 i; /* The asm masks the row subscript and loop counter with andi 0xff. */ /* NEEDED (formlint): u8 to u32: 85 lines, size 764 to 748 B, u8 to s32: 85 lines, size 764 to 748 B. */
 +    u32 i; /* The asm masks the row subscript and loop counter with andi 0xff. */ /* NEEDED (formlint): u8 to u32: 85 lines, size 764 to 748 B, u8 to s32: 85 lines, size 764 to 748 B. */
@@ -7491,8 +7491,8 @@ Each hunk below applies independently to the committed promotion, including its 
 85 lines / 3132 score / 748/764 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1622 +1622 @@
 -    u8 i; /* The asm masks the row subscript and loop counter with andi 0xff. */ /* NEEDED (formlint): u8 to u32: 85 lines, size 764 to 748 B, u8 to s32: 85 lines, size 764 to 748 B. */
 +    s32 i; /* The asm masks the row subscript and loop counter with andi 0xff. */ /* NEEDED (formlint): u8 to u32: 85 lines, size 764 to 748 B, u8 to s32: 85 lines, size 764 to 748 B. */
@@ -7503,8 +7503,8 @@ Each hunk below applies independently to the committed promotion, including its 
 45 lines / 533 score / 768/764 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1628 +1628 @@
 -            s16 height; /* NEEDED (formlint): s16 to s32: 45 lines, size 764 to 768 B. */
 +            s32 height; /* NEEDED (formlint): s16 to s32: 45 lines, size 764 to 768 B. */
@@ -7515,8 +7515,8 @@ Each hunk below applies independently to the committed promotion, including its 
 49 lines / 745 score / 760/764 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1629 +1629 @@
 -            s16 radial; /* NEEDED (formlint): s16 to s32: 49 lines, size 764 to 760 B. */
 +            s32 radial; /* NEEDED (formlint): s16 to s32: 49 lines, size 764 to 760 B. */
@@ -7527,8 +7527,8 @@ Each hunk below applies independently to the committed promotion, including its 
 34 lines / 565 score / 756/764 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1630 +1630 @@
 -            s16 angle; /* NEEDED (formlint): s16 to s32: 34 lines, size 764 to 756 B. */
 +            s32 angle; /* NEEDED (formlint): s16 to s32: 34 lines, size 764 to 756 B. */
@@ -7539,8 +7539,8 @@ Each hunk below applies independently to the committed promotion, including its 
 30 lines / 635 score / 760/764 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1642 +1642 @@
 -                s16 phase = (u32)r->fCC - D_801180A4[i].start; /* NEEDED (formlint): s16 to s32: 30 lines, size 764 to 760 B. */
 +                s32 phase = (u32)r->fCC - D_801180A4[i].start; /* NEEDED (formlint): s16 to s32: 30 lines, size 764 to 760 B. */
@@ -7551,8 +7551,8 @@ Each hunk below applies independently to the committed promotion, including its 
 4 lines / 115 score / 760/764 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1656 +1656 @@
 -            packet[1] = ((blue & 0xff) << 16) | 0x2e000000 | ((green & 0xff) << 8) | (red & 0xff);
 +            packet[1] = ((blue  ) << 16) | 0x2e000000 | ((green & 0xff) << 8) | (red & 0xff);
@@ -7563,8 +7563,8 @@ Each hunk below applies independently to the committed promotion, including its 
 13 lines / 760 score / 760/764 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1656 +1656 @@
 -            packet[1] = ((blue & 0xff) << 16) | 0x2e000000 | ((green & 0xff) << 8) | (red & 0xff);
 +            packet[1] = ((blue & 0xff) << 16) | 0x2e000000 | ((green  ) << 8) | (red & 0xff);
@@ -7575,8 +7575,8 @@ Each hunk below applies independently to the committed promotion, including its 
 11 lines / 745 score / 760/764 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1656 +1656 @@
 -            packet[1] = ((blue & 0xff) << 16) | 0x2e000000 | ((green & 0xff) << 8) | (red & 0xff);
 +            packet[1] = ((blue & 0xff) << 16) | 0x2e000000 | ((green & 0xff) << 8) | (red  );
@@ -7587,8 +7587,8 @@ Each hunk below applies independently to the committed promotion, including its 
 7 lines / 185 score / 420/424 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1952 +1952 @@
 -    s32 diff;
 +    s32 diff; __typeof__(rec->f4C) _fl6;
@@ -7607,8 +7607,8 @@ Each hunk below applies independently to the committed promotion, including its 
 7 lines / 185 score / 420/424 bytes.
 
 ```diff
---- src/ovl/st1b/text_80109988.c
-+++ src/ovl/st1b/text_80109988.c
+--- src/ovl/st1b/route_actor.c
++++ src/ovl/st1b/route_actor.c
 @@ -330 +330 @@
 -    s32 diff;
 +    s32 diff; __typeof__(rec->f4C) _fl6;
@@ -7627,8 +7627,8 @@ Each hunk below applies independently to the committed promotion, including its 
 49 lines / 3205 score / 912/968 bytes.
 
 ```diff
---- src/ovl/st1d/text_80105FB0.c
-+++ src/ovl/st1d/text_80105FB0.c
+--- src/ovl/st1d/patrol_actors.c
++++ src/ovl/st1d/patrol_actors.c
 @@ -858 +858 @@
 -    s16 i; /* s16: an s32 counter makes the loops 56 B smaller (formlint); asm: `sll v0,s1,16; sra s0,v0,16` narrows the counter (s1/s0) that an addiu steps */
 +    s32 i; /* s16: an s32 counter makes the loops 56 B smaller (formlint); asm: `sll v0,s1,16; sra s0,v0,16` narrows the counter (s1/s0) that an addiu steps */
@@ -7690,7 +7690,7 @@ The st19 sanitizer fixture covers every pair of 12-bit headings and 15 target of
 
 ## P122 · Stg_watch_update
 
-Source `src/ovl/st14/text_801011D4.c`.
+Source `src/ovl/st14/stage_objects.c`.
 
 ### P122-signed-cell-distances
 
@@ -7701,8 +7701,8 @@ Keep the signed projected cell differences as native integers and convert at the
 Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
---- src/ovl/st14/text_801011D4.c
-+++ src/ovl/st14/text_801011D4.c
+--- src/ovl/st14/stage_objects.c
++++ src/ovl/st14/stage_objects.c
 @@ -134,4 +134,4 @@
 -                u32 dx = (D_800B51C4[0] >> 9) - PS1_P(StgWatch, entry_addr)->x;
 -                u32 dz = (D_800B51C8[0] >> 9) - PS1_P(StgWatch, entry_addr)->z;
@@ -7721,8 +7721,8 @@ Read both player coordinates before the entry corner and extents, matching the o
 87 lines / 3215 score / 1216/1216 bytes. Private single-function link 87 lines / 3215 score / 1216/1216 bytes.
 
 ```diff
---- src/ovl/st14/text_801011D4.c
-+++ src/ovl/st14/text_801011D4.c
+--- src/ovl/st14/stage_objects.c
++++ src/ovl/st14/stage_objects.c
 @@ -134,2 +134,4 @@
 -                u32 dx = (D_800B51C4[0] >> 9) - PS1_P(StgWatch, entry_addr)->x;
 -                u32 dz = (D_800B51C8[0] >> 9) - PS1_P(StgWatch, entry_addr)->z;
@@ -7739,8 +7739,8 @@ Derive the tagged console entry address from the original stored address and a t
 86 lines / 3470 score / 1216/1216 bytes. Private single-function link 86 lines / 3470 score / 1216/1216 bytes.
 
 ```diff
---- src/ovl/st14/text_801011D4.c
-+++ src/ovl/st14/text_801011D4.c
+--- src/ovl/st14/stage_objects.c
++++ src/ovl/st14/stage_objects.c
 @@ -128 +128,3 @@
 -    u32 entry_addr = watch_fields[0]; /* the entry's address as stored (KSEG0 or KSEG1): watch_fields[1] gets the same form */
 +    u32 first_entry = watch_fields[0];
@@ -7754,7 +7754,7 @@ Derive the tagged console entry address from the original stored address and a t
 
 ## P156 · St1a_actor_init_with_owner
 
-Source `src/ovl/st1a/text_80113460.c`.
+Source `src/ovl/st1a/actor_chaser.c`.
 
 ### P156-phase-member
 
@@ -7765,8 +7765,8 @@ Form the phase-member address after the initializer changes the record, and use 
 Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
---- src/ovl/st1a/text_80113460.c
-+++ src/ovl/st1a/text_80113460.c
+--- src/ovl/st1a/actor_chaser.c
++++ src/ovl/st1a/actor_chaser.c
 @@ -2406 +2406,2 @@
 -    StgRec *rec = (StgRec *)record;
 +    StgRec *rec = record;
@@ -7786,8 +7786,8 @@ Finish the phase transition during evaluation of the record argument. The helper
 Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
---- src/ovl/st1a/text_80113460.c
-+++ src/ovl/st1a/text_80113460.c
+--- src/ovl/st1a/actor_chaser.c
++++ src/ovl/st1a/actor_chaser.c
 @@ -2409,2 +2409 @@
 -    rec->f08++;
 -    MainGate_step_kind_13_scene_indexed_mode(rec, owner);
@@ -7803,8 +7803,8 @@ Take the read from the incoming dispatch argument and use the retained record on
 Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
---- src/ovl/st1a/text_80113460.c
-+++ src/ovl/st1a/text_80113460.c
+--- src/ovl/st1a/actor_chaser.c
++++ src/ovl/st1a/actor_chaser.c
 @@ -2407,0 +2408 @@
 +    u8 phase;
 @@ -2409 +2410,2 @@
@@ -7815,7 +7815,7 @@ Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and
 
 ## P157 · Stg_draw_radial_bands
 
-Source `src/ovl/st1a/text_80117BCC.c`.
+Source `src/ovl/st1a/foe_combat.c`.
 
 ### P157-work-tail
 
@@ -7824,8 +7824,8 @@ Use the caller’s existing work-tail layout for both the live slot table and th
 108 lines / 4775 score / 632/680 bytes. Private single-function link 108 lines / 4775 score / 632/680 bytes.
 
 ```diff
---- src/ovl/st1a/text_80117BCC.c
-+++ src/ovl/st1a/text_80117BCC.c
+--- src/ovl/st1a/foe_combat.c
++++ src/ovl/st1a/foe_combat.c
 @@ -2182,0 +2183 @@
 +    StgFoeInit *work = (StgFoeInit *)((u8 *)record + STG_OFF(StgRec, f440));
 @@ -2194 +2195 @@
@@ -7851,8 +7851,8 @@ Keep the first age comparison signed and explicitly convert the byte reloaded af
 108 lines / 4775 score / 632/680 bytes. Private single-function link 108 lines / 4775 score / 632/680 bytes.
 
 ```diff
---- src/ovl/st1a/text_80117BCC.c
-+++ src/ovl/st1a/text_80117BCC.c
+--- src/ovl/st1a/foe_combat.c
++++ src/ovl/st1a/foe_combat.c
 @@ -2182,0 +2183 @@
 +    StgFoeInit *work = (StgFoeInit *)((u8 *)record + STG_OFF(StgRec, f440));
 @@ -2194 +2195 @@
@@ -7878,8 +7878,8 @@ Keep the three primitive colour channels explicit across both trig calls. The li
 103 lines / 3878 score / 676/680 bytes. Private single-function link 103 lines / 3878 score / 676/680 bytes.
 
 ```diff
---- src/ovl/st1a/text_80117BCC.c
-+++ src/ovl/st1a/text_80117BCC.c
+--- src/ovl/st1a/foe_combat.c
++++ src/ovl/st1a/foe_combat.c
 @@ -2182,0 +2183 @@
 +    StgFoeInit *work = (StgFoeInit *)((u8 *)record + STG_OFF(StgRec, f440));
 @@ -2191 +2192 @@
@@ -7912,7 +7912,7 @@ Keep the three primitive colour channels explicit across both trig calls. The li
 
 ## P167 · Stg_watch_update
 
-Source `src/ovl/st1a/text_80124060.c`.
+Source `src/ovl/st1a/quad_actors_shutters.c`.
 
 ### P167-signed-cell-distances
 
@@ -7923,8 +7923,8 @@ Keep the signed projected cell differences as native integers and convert at the
 Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
---- src/ovl/st1a/text_80124060.c
-+++ src/ovl/st1a/text_80124060.c
+--- src/ovl/st1a/quad_actors_shutters.c
++++ src/ovl/st1a/quad_actors_shutters.c
 @@ -103,4 +103,4 @@
 -                u32 dx = (D_800B51C4[0] >> 9) - ent->x;
 -                u32 dz = (D_800B51C8[0] >> 9) - ent->z;
@@ -7943,8 +7943,8 @@ Read both player coordinates before the entry corner and extents, matching the o
 109 lines / 4006 score / 1216/1216 bytes. Private single-function link 109 lines / 4006 score / 1216/1216 bytes.
 
 ```diff
---- src/ovl/st1a/text_80124060.c
-+++ src/ovl/st1a/text_80124060.c
+--- src/ovl/st1a/quad_actors_shutters.c
++++ src/ovl/st1a/quad_actors_shutters.c
 @@ -103,2 +103,4 @@
 -                u32 dx = (D_800B51C4[0] >> 9) - ent->x;
 -                u32 dz = (D_800B51C8[0] >> 9) - ent->z;
@@ -7961,8 +7961,8 @@ Derive the tagged console entry address from the original stored address and a t
 135 lines / 4620 score / 1228/1216 bytes. Private single-function link 135 lines / 4620 score / 1228/1216 bytes.
 
 ```diff
---- src/ovl/st1a/text_80124060.c
-+++ src/ovl/st1a/text_80124060.c
+--- src/ovl/st1a/quad_actors_shutters.c
++++ src/ovl/st1a/quad_actors_shutters.c
 @@ -96 +96,3 @@
 -    u32 entry_addr = watch_fields[0]; /* the entry's address as stored (KSEG0 or KSEG1): watch_fields[1] gets the same form */
 +    u32 first_entry = watch_fields[0];
@@ -7976,7 +7976,7 @@ Derive the tagged console entry address from the original stored address and a t
 
 ## P173 · Stg_player_in_box
 
-Source `src/ovl/st1a/text_8012B97C.c`.
+Source `src/ovl/st1a/terminal_messages.c`.
 
 ### P173-axis-helper
 
@@ -7987,8 +7987,8 @@ Inline the shared axis test with explicit input cell and rectangle fields. Its r
 Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
---- src/ovl/st1a/text_8012B97C.c
-+++ src/ovl/st1a/text_8012B97C.c
+--- src/ovl/st1a/terminal_messages.c
++++ src/ovl/st1a/terminal_messages.c
 @@ -275,0 +276,4 @@
 +static inline s32 St1a_cell_within_span(s32 cell, u8 origin, u8 extent) {
 +    return (u16)(cell - (s8)origin) < extent;
@@ -8011,8 +8011,8 @@ Pass the player’s declared coordinate into the shared axis calculation and red
 Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
---- src/ovl/st1a/text_8012B97C.c
-+++ src/ovl/st1a/text_8012B97C.c
+--- src/ovl/st1a/terminal_messages.c
++++ src/ovl/st1a/terminal_messages.c
 @@ -275,0 +276,5 @@
 +static inline s32 St1a_cell_within_span(s16 position, u8 origin, u8 extent) {
 +    s32 cell = position >> 9;
@@ -8036,8 +8036,8 @@ Expose the rectangle origin first and the signed player sample second at the inl
 Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
---- src/ovl/st1a/text_8012B97C.c
-+++ src/ovl/st1a/text_8012B97C.c
+--- src/ovl/st1a/terminal_messages.c
++++ src/ovl/st1a/terminal_messages.c
 @@ -275,0 +276,5 @@
 +static inline s32 St1a_cell_within_span(u8 origin, s16 position, u8 extent) {
 +    s32 cell = position >> 9;
@@ -8190,7 +8190,7 @@ Original full-unit source: `3d38276ce9` (the P175 header comment records the cur
 
 ## P180 · St1d_step_countdown_point_fx
 
-Source `src/ovl/st1d/text_8010A570.c`.
+Source `src/ovl/st1d/gunner_and_patrol.c`.
 
 ### P180-point-work-tail
 
@@ -8199,8 +8199,8 @@ Give the offset vector, selector and signed countdown one owned work-record view
 30 lines / 2030 score / 300/340 bytes. Private single-function link 30 lines / 2030 score / 300/340 bytes.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -595,0 +596,9 @@
 +typedef struct {
 +    u8 pad00[0x38];
@@ -8250,8 +8250,8 @@ Place the zero-count transition after the spawn path, retaining the shared post-
 24 lines / 1515 score / 300/340 bytes. Private single-function link 24 lines / 1515 score / 300/340 bytes.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -595,0 +596,9 @@
 +typedef struct {
 +    u8 pad00[0x38];
@@ -8304,8 +8304,8 @@ Index the two table fields directly from the masked selector, allowing the linke
 15 lines / 385 score / 328/340 bytes. Private single-function link 12 lines / 370 score / 328/340 bytes.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -595,0 +596,9 @@
 +typedef struct {
 +    u8 pad00[0x38];
@@ -8361,8 +8361,8 @@ Use the address of the first owned position field with the complete table stride
 15 lines / 385 score / 328/340 bytes. Private single-function link 12 lines / 370 score / 328/340 bytes.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -595,0 +596,9 @@
 +typedef struct {
 +    u8 pad00[0x38];
@@ -8418,8 +8418,8 @@ Retain a typed row position and address the selector as the header column of the
 25 lines / 459 score / 328/340 bytes. Private single-function link 22 lines / 444 score / 328/340 bytes.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -595,0 +596,9 @@
 +typedef struct {
 +    u8 pad00[0x38];
@@ -8475,8 +8475,8 @@ Copy the owned eight-byte position with its alignment and padding while keeping 
 15 lines / 385 score / 328/340 bytes. Private single-function link 12 lines / 370 score / 328/340 bytes.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -595,0 +596,9 @@
 +typedef struct {
 +    u8 pad00[0x38];
@@ -8532,8 +8532,8 @@ Interpret the position subscript as the signed low byte used by the countdown re
 14 lines / 95 score / 340/340 bytes. Private single-function link 8 lines / 65 score / 340/340 bytes.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -595,0 +596,9 @@
 +typedef struct {
 +    u8 pad00[0x38];
@@ -8589,8 +8589,8 @@ Compute the header address in units of a table row and the packed position addre
 15 lines / 385 score / 328/340 bytes. Private single-function link 12 lines / 370 score / 328/340 bytes.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -595,0 +596,9 @@
 +typedef struct {
 +    u8 pad00[0x38];
@@ -8646,8 +8646,8 @@ Resample the selector for the position after reading the header. The two reads h
 15 lines / 385 score / 328/340 bytes. Private single-function link 12 lines / 370 score / 328/340 bytes.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -595,0 +596,9 @@
 +typedef struct {
 +    u8 pad00[0x38];
@@ -8703,8 +8703,8 @@ Locate the position at the last eight bytes of the selected row using the legal 
 15 lines / 385 score / 328/340 bytes. Private single-function link 12 lines / 370 score / 328/340 bytes.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -595,0 +596,9 @@
 +typedef struct {
 +    u8 pad00[0x38];
@@ -8755,7 +8755,7 @@ Locate the position at the last eight bytes of the selected row using the legal 
 
 ## P181 · Stg_init_object_with_children
 
-Source `src/ovl/st1d/text_8010A570.c`.
+Source `src/ovl/st1d/gunner_and_patrol.c`.
 
 ### P181-array-object-bytes
 
@@ -8764,8 +8764,8 @@ Index the object representation of the complete owned point array. Add the one-p
 2 lines / 15 score / 404/404 bytes. Private single-function link 1 lines / 10 score / 404/404 bytes.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -1386,2 +1386 @@
 -            memcpy(&child->pos, (const u8 *)parent + ((u32)(s32)child_index << 3) +
 -                   STG_OFF(StgRec, f180[1]), sizeof(child->pos)); /* PS1-layout */
@@ -8779,8 +8779,8 @@ Select the indexed point before advancing to the following element. Both selecte
 2 lines / 15 score / 404/404 bytes. Private single-function link 1 lines / 10 score / 404/404 bytes.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -1386,2 +1386 @@
 -            memcpy(&child->pos, (const u8 *)parent + ((u32)(s32)child_index << 3) +
 -                   STG_OFF(StgRec, f180[1]), sizeof(child->pos)); /* PS1-layout */
@@ -8794,8 +8794,8 @@ Hold the displacement from the owned array in bytes, including the one-element s
 7 lines / 135 score / 408/404 bytes. Private single-function link 6 lines / 130 score / 408/404 bytes.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -1386,2 +1386,4 @@
 -            memcpy(&child->pos, (const u8 *)parent + ((u32)(s32)child_index << 3) +
 -                   STG_OFF(StgRec, f180[1]), sizeof(child->pos)); /* PS1-layout */
@@ -8812,8 +8812,8 @@ Name the selected element before the whole-object copy so the compiler can alloc
 6 lines / 125 score / 408/404 bytes. Private single-function link 5 lines / 120 score / 408/404 bytes.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -1386,2 +1386,4 @@
 -            memcpy(&child->pos, (const u8 *)parent + ((u32)(s32)child_index << 3) +
 -                   STG_OFF(StgRec, f180[1]), sizeof(child->pos)); /* PS1-layout */
@@ -8825,7 +8825,7 @@ Name the selected element before the whole-object copy so the compiler can alloc
 
 ## P183 · Stg_watch_update
 
-Source `src/ovl/st1d/text_801108AC.c`.
+Source `src/ovl/st1d/key_door.c`.
 
 ### P183-signed-cell-distances
 
@@ -8838,8 +8838,8 @@ Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and
 Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -94,4 +94,4 @@
 -                u32 dx = (D_800B51C4[0] >> 9) - ent->x;
 -                u32 dz = (D_800B51C8[0] >> 9) - ent->z;
@@ -8860,8 +8860,8 @@ Read both player coordinates before the entry corner and extents, matching the o
 Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -94,2 +94,4 @@
 -                u32 dx = (D_800B51C4[0] >> 9) - ent->x;
 -                u32 dz = (D_800B51C8[0] >> 9) - ent->z;
@@ -8880,8 +8880,8 @@ Derive the tagged console entry address from the original stored address and a t
 Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -87 +87,3 @@
 -    u32 entry_addr = watch_fields[0]; /* the entry's address as stored (KSEG0 or KSEG1): watch_fields[1] gets the same form */
 +    u32 first_entry = watch_fields[0];
@@ -8897,7 +8897,7 @@ Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes defini
 
 ## P139 · St17_init_random_drift_motion
 
-Source `src/ovl/st17/text_8010C36C.c`.
+Source `src/ovl/st17/point_actors_shots.c`.
 
 ### P139-linear-initializer
 
@@ -8912,8 +8912,8 @@ Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and
 Original full-unit source: `8c9d5d50d6` (the two ring functions use their promoted definitions).
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2995,0 +2996,16 @@
 +static inline void set_linear_drift(StgRec *rec, StgSlotAB *slot, u32 r) {
 +    if (rec->f0C == 0) {
@@ -8981,8 +8981,8 @@ Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and
 Original full-unit source: `8c9d5d50d6` (the two ring functions use their promoted definitions).
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2995,0 +2996,33 @@
 +static inline void set_angular_drift(StgRec *rec, StgSlotAB *slot, u32 r) {
 +    switch (rec->f0C) {
@@ -9084,8 +9084,8 @@ Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and
 Original full-unit source: `8c9d5d50d6` (the two ring functions use their promoted definitions).
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2995,0 +2996,49 @@
 +static inline void set_linear_drift(StgRec *rec, StgSlotAB *slot, u32 r) {
 +    if (rec->f0C == 0) {
@@ -9202,7 +9202,7 @@ Original full-unit source: `8c9d5d50d6` (the two ring functions use their promot
 
 ## P140 · St17_draw_sphere_quads
 
-Source `src/ovl/st17/text_8010C36C.c`.
+Source `src/ovl/st17/point_actors_shots.c`.
 
 ### P140-primitive-colour
 
@@ -9215,8 +9215,8 @@ Full unit with BASE neighbors: 68 lines / 3911 score / 464/496 bytes. With the t
 Original full-unit source: `8c9d5d50d6` (the two ring functions use their promoted definitions).
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -4161 +4161 @@
 -    u32 c;
 +    u32 colour_command;
@@ -9560,7 +9560,7 @@ Express the ten-byte row as a two-byte header and an eight-byte payload, using t
 
 ## P157 · Stg_draw_radial_bands
 
-Source `src/ovl/st1a/text_80117BCC.c`.
+Source `src/ovl/st1a/foe_combat.c`.
 
 ### P157-slot-position
 
@@ -9569,8 +9569,8 @@ Use the three position members of an entry of the work record’s 0x10c-byte slo
 103 lines / 3878 score / 676/680 bytes. Private single-function link 103 lines / 3878 score / 676/680 bytes.
 
 ```diff
---- src/ovl/st1a/text_80117BCC.c
-+++ src/ovl/st1a/text_80117BCC.c
+--- src/ovl/st1a/foe_combat.c
++++ src/ovl/st1a/foe_combat.c
 @@ -2182,0 +2183 @@
 +    StgFoeInit *work = (StgFoeInit *)((u8 *)record + STG_OFF(StgRec, f440));
 @@ -2189,0 +2191,6 @@
@@ -9615,8 +9615,8 @@ Keep the full delta for the two products and a signed halfword for the angle, sh
 112 lines / 4240 score / 676/680 bytes. Private single-function link 112 lines / 4240 score / 676/680 bytes.
 
 ```diff
---- src/ovl/st1a/text_80117BCC.c
-+++ src/ovl/st1a/text_80117BCC.c
+--- src/ovl/st1a/foe_combat.c
++++ src/ovl/st1a/foe_combat.c
 @@ -2182,0 +2183 @@
 +    StgFoeInit *work = (StgFoeInit *)((u8 *)record + STG_OFF(StgRec, f440));
 @@ -2188,0 +2190 @@
@@ -9670,8 +9670,8 @@ Separate the signed fade step used by the colour and angle from the full-width p
 112 lines / 4240 score / 676/680 bytes. Private single-function link 112 lines / 4240 score / 676/680 bytes.
 
 ```diff
---- src/ovl/st1a/text_80117BCC.c
-+++ src/ovl/st1a/text_80117BCC.c
+--- src/ovl/st1a/foe_combat.c
++++ src/ovl/st1a/foe_combat.c
 @@ -2182,0 +2183 @@
 +    StgFoeInit *work = (StgFoeInit *)((u8 *)record + STG_OFF(StgRec, f440));
 @@ -2188,0 +2190 @@
@@ -9718,8 +9718,8 @@ Name the radius and height samples from the selected band after allocation, as i
 87 lines / 4555 score / 680/680 bytes. Private single-function link 87 lines / 4555 score / 680/680 bytes.
 
 ```diff
---- src/ovl/st1a/text_80117BCC.c
-+++ src/ovl/st1a/text_80117BCC.c
+--- src/ovl/st1a/foe_combat.c
++++ src/ovl/st1a/foe_combat.c
 @@ -2182,0 +2183 @@
 +    StgFoeInit *work = (StgFoeInit *)((u8 *)record + STG_OFF(StgRec, f440));
 @@ -2188,0 +2190 @@
@@ -9780,8 +9780,8 @@ Use one byte per primitive colour channel, as consumed by the packet.
 112 lines / 4240 score / 676/680 bytes. Private single-function link 112 lines / 4240 score / 676/680 bytes.
 
 ```diff
---- src/ovl/st1a/text_80117BCC.c
-+++ src/ovl/st1a/text_80117BCC.c
+--- src/ovl/st1a/foe_combat.c
++++ src/ovl/st1a/foe_combat.c
 @@ -2182,0 +2183 @@
 +    StgFoeInit *work = (StgFoeInit *)((u8 *)record + STG_OFF(StgRec, f440));
 @@ -2188,0 +2190 @@
@@ -9835,8 +9835,8 @@ Compute the displacement after sine and reuse it after cosine. The slot table po
 91 lines / 4595 score / 680/680 bytes. Private single-function link 91 lines / 4595 score / 680/680 bytes.
 
 ```diff
---- src/ovl/st1a/text_80117BCC.c
-+++ src/ovl/st1a/text_80117BCC.c
+--- src/ovl/st1a/foe_combat.c
++++ src/ovl/st1a/foe_combat.c
 @@ -2182,0 +2183 @@
 +    StgFoeInit *work = (StgFoeInit *)((u8 *)record + STG_OFF(StgRec, f440));
 @@ -2187,0 +2189 @@
@@ -9900,8 +9900,8 @@ Load the radius after the height calculation so each projection consumes its own
 112 lines / 4240 score / 676/680 bytes. Private single-function link 112 lines / 4240 score / 676/680 bytes.
 
 ```diff
---- src/ovl/st1a/text_80117BCC.c
-+++ src/ovl/st1a/text_80117BCC.c
+--- src/ovl/st1a/foe_combat.c
++++ src/ovl/st1a/foe_combat.c
 @@ -2182,0 +2183 @@
 +    StgFoeInit *work = (StgFoeInit *)((u8 *)record + STG_OFF(StgRec, f440));
 @@ -2188,0 +2190 @@
@@ -9962,8 +9962,8 @@ Combine the reusable slot displacement with separate height and radius sampling.
 116 lines / 4280 score / 676/680 bytes. Private single-function link 116 lines / 4280 score / 676/680 bytes.
 
 ```diff
---- src/ovl/st1a/text_80117BCC.c
-+++ src/ovl/st1a/text_80117BCC.c
+--- src/ovl/st1a/foe_combat.c
++++ src/ovl/st1a/foe_combat.c
 @@ -2182,0 +2183 @@
 +    StgFoeInit *work = (StgFoeInit *)((u8 *)record + STG_OFF(StgRec, f440));
 @@ -2187,0 +2189 @@
@@ -10027,8 +10027,8 @@ Promote each signed table member on load and keep its full-width value through d
 112 lines / 4687 score / 680/680 bytes. Private single-function link 112 lines / 4687 score / 680/680 bytes.
 
 ```diff
---- src/ovl/st1a/text_80117BCC.c
-+++ src/ovl/st1a/text_80117BCC.c
+--- src/ovl/st1a/foe_combat.c
++++ src/ovl/st1a/foe_combat.c
 @@ -2182,0 +2183 @@
 +    StgFoeInit *work = (StgFoeInit *)((u8 *)record + STG_OFF(StgRec, f440));
 @@ -2188,0 +2190 @@
@@ -10084,7 +10084,7 @@ Promote each signed table member on load and keep its full-width value through d
 
 ## P160 · Stg_init_scaled_motion
 
-Source `src/ovl/st1a/text_8011C870.c`.
+Source `src/ovl/st1a/boss_and_shots.c`.
 
 ### P160-early-x-product
 
@@ -10093,8 +10093,8 @@ Sample the signed X velocity and its scale before clearing the intervening Y com
 44 lines / 2065 score / 680/684 bytes. Private single-function link 44 lines / 2065 score / 680/684 bytes.
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -2603,0 +2604 @@
 +        s32 scaled_x = (s32)((u32)(s32)record->f44*(u32)(s32)D_801330F4[0])>>8;
 @@ -2605 +2606 @@
@@ -10109,8 +10109,8 @@ Keep the two separately loaded scale products in logical X and Z temporaries whi
 35 lines / 1665 score / 680/684 bytes. Private single-function link 35 lines / 1665 score / 680/684 bytes.
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -2603,0 +2604,2 @@
 +        s32 scaled_z;
 +        s32 scaled_x = (s32)((u32)(s32)record->f44*(u32)(s32)D_801330F4[0])>>8;
@@ -10130,8 +10130,8 @@ Read the Y and Z samples for the saved position before the velocity stores, pres
 36 lines / 1665 score / 680/684 bytes. Private single-function link 36 lines / 1665 score / 680/684 bytes.
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -2603,0 +2604,4 @@
 +        s16 saved_y = motion->pos.y;
 +        s16 saved_z = motion->pos.z;
@@ -10151,7 +10151,7 @@ Read the Y and Z samples for the saved position before the velocity stores, pres
 
 ## P161 · Stg_step_scaled_motion
 
-Source `src/ovl/st1a/text_8011C870.c`.
+Source `src/ovl/st1a/boss_and_shots.c`.
 
 ### P161-signed-velocity-limit
 
@@ -10162,8 +10162,8 @@ Keep the signed, post-add velocity used for the store and both clamp comparisons
 Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -2648,3 +2648,5 @@
 -    record->f46=(u16)record->f46+(u16)record->f4E;
 -    if(record->f03 == 0) { lower=record->f46; upper=limit=D_80133100[0]; }
@@ -10184,8 +10184,8 @@ Express the rising and falling velocity bounds within their respective branches.
 56 lines / 2646 score / 700/704 bytes. Private single-function link 52 lines / 2621 score / 700/704 bytes.
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -2635 +2635 @@
 -    s32 limit, lower, upper;
 +    s32 limit;
@@ -10204,7 +10204,7 @@ Express the rising and falling velocity bounds within their respective branches.
 
 ## P185 · Stg_spawn_pass_nodes
 
-Source `src/ovl/st1d/text_801108AC.c`.
+Source `src/ovl/st1d/key_door.c`.
 
 ### P185-head-first-key-search
 
@@ -10215,8 +10215,8 @@ Compare the odd head once and only try its key on failure. The selected row supp
 Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -748 +748 @@
 -                    if (done1 == 0 && (list[1].head == D_8011A758 || list[1].key == D_8011A758)) {
 +                    if (done1 == 0) {
@@ -10235,8 +10235,8 @@ Initialize the odd row independently on both short-circuit paths, so the key fal
 Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -748,3 +748,8 @@
 -                    if (done1 == 0 && (list[1].head == D_8011A758 || list[1].key == D_8011A758)) {
 -                        i = 1;
@@ -10260,8 +10260,8 @@ Name the odd header that feeds both key tests and the optional stage index updat
 Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -748 +748,4 @@
 -                    if (done1 == 0 && (list[1].head == D_8011A758 || list[1].key == D_8011A758)) {
 +                    if (!done1) {
@@ -10281,8 +10281,8 @@ Address both odd rows from their first entry with a bounded index. The event kin
 Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -748,3 +748,4 @@
 -                    if (done1 == 0 && (list[1].head == D_8011A758 || list[1].key == D_8011A758)) {
 -                        i = 1;
@@ -10305,8 +10305,8 @@ Address both odd rows from their first entry with a bounded index. The event kin
 Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -748,3 +748,4 @@
 -                    if (done1 == 0 && (list[1].head == D_8011A758 || list[1].key == D_8011A758)) {
 -                        i = 1;
@@ -10325,8 +10325,8 @@ Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes defini
 For those six st17 entries, apply this common hunk to a separate copy of the BASE file. Copy the added include and the two updated ring function definitions into the candidate unit. The private single-function comparisons use the ordinary linked neighbors.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -6,0 +7 @@
 +#include "ovl/stgring.h"
 @@ -2841,11 +2842,4 @@

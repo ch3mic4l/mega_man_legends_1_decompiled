@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets and values read by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Subcity_request_area_reentry(rec)` of the st1d overlay (src/ovl/st1d/text_801108AC.c; the C symbol of the PC build is st1d__Subcity_request_area_reentry). The asm:
+/* Equivalence test of the FUNCTIONAL `Subcity_request_area_reentry(rec)` of the st1d overlay (src/ovl/st1d/key_door.c; the C symbol of the PC build is st1d__Subcity_request_area_reentry). The asm:
  *   byte +9 == 0: D_800C356C = 1, Stage_request_stage = 0x1D; t = (s8)D_800C1B61 * 10; halfwords D_800C3560 = Subcity_reentry_x[t], D_800C3562 = Subcity_reentry_y[t], D_800C3564 = Subcity_reentry_z[t],
  *     D_800C356A = Subcity_reentry_angle[t] (byte offsets); v = the byte Subcity_reentry_entry[t]; D_800C3571 = 0xFF, D_800C356D = 0, D_800C3570 = 2, Stage_request_entry = v; byte +9 += 1; return;
  *   otherwise, when (s8)D_800C356C == 2: D_800C356C = 3 (stored before the call), Actor_work_clear(&Player_work), byte +8 = 2 (after the call).

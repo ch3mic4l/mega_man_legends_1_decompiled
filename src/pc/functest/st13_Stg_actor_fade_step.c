@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the `Stg_actor_fade_step` of the st13 overlay (src/ovl/st13/text_80104F90.c; the C symbol of the PC build is st13__Stg_actor_fade_step): a colour-fade step of an actor record.
+/* Equivalence test of the `Stg_actor_fade_step` of the st13 overlay (src/ovl/st13/objects_and_actors.c; the C symbol of the PC build is st13__Stg_actor_fade_step): a colour-fade step of an actor record.
  * The asm (200 bytes), in order, s0 = the record:
  *   - byte 0xAC = 5; Actor_anim_select_yaw_pose(rec, 5, 0); byte 0xA = 6;
  *   - the bytes b0, b1, b2 at +0x64, +0x65, +0x66 are read (unsigned); halfword 0x15E = (b0 & 0x1F) | ((b1 & 0x1F) << 5) | ((b2 & 0x1F) << 10); the halfword is read back and or-ed with 0xFFFF8000

@@ -2221,7 +2221,7 @@ void Stg_actor4e0_frame_update(ObjHdr *hdr) {
 extern u8 D_8011C1B4[];
 s32 Map_probe_record_ceiling(u8 *);
 
-/* The actor slot's group at +0x4E0 as this setup writes it (PS1-layout; the same view as st13's text_80110A10.c, whose
+/* The actor slot's group at +0x4E0 as this setup writes it (PS1-layout; the same view as st13's walker.c, whose
  * func_801119CC is this function's twin). */
 typedef struct {
     u16 flags;      /* 0x00 */

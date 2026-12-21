@@ -9,7 +9,7 @@
   kind: "baseline"
   tool: "extentlint"
   rule: "LINT"
-  file: "src/ovl/st1e/text_80102AFC.c"
+  file: "src/ovl/st1e/sprite_scroll_textures.c"
   function: "Stg_finish_sprite_scroll"
   text: "Stg_finish_sprite_scroll: `extern u8 D_800C4C4D;` is one scalar but its address is used: declare the real storage as an array (`extern u8 D_800C4C4D[];`, or the record type's array) and pass the array"
   body_sha256: "50ac8107b731a1157725fce6e56c80eba3a7b0689b79e154cf05877854486c11"

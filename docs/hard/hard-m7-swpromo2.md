@@ -31,13 +31,13 @@ symbol-plus-register expansion) where the constant base gives the target's `addu
 | `Stg_ring_rows_emit_expand` | st17 | 668 | 94 | measured by m7-swpromo1 r1 (94 -> 89): stays |
 | `Stg_ring_rows_emit_expand` | st19 | 668 | 94 | measured by m7-swpromo1 r1 (same asm as st17): stays |
 | `Stg_fx_sparks_update` | st14 | 864 | 96 | lane6 m7-ovlpromo2 r1 / fix r1 today: the only matching form leaves the callers' by-value SVECTOR pads unwritten (form (b) `PS1_RESIDUE`: devicelint D17 refuses it; form (a) `pad = 0`: 7 lines); back to FUNCTIONAL in `84a9d97af1`. No allowed form: not attempted |
-| `Stg_fx_sparks_update` | st1a | 864 | 103 | as st14; also branch-changed (`src/ovl/st1a/text_80127AE4.c`, decomp `6ce13a40c3`) |
+| `Stg_fx_sparks_update` | st1a | 864 | 103 | as st14; also branch-changed (`src/ovl/st1a/effects.c`, decomp `6ce13a40c3`) |
 | `Stg_watch_update` | st13 | 1,216 | 105 | over 1,000 B; also branch-changed (lane3) |
 | `Stg_watch_update` | st1a, st1d | 1,216 | 105 | over 1,000 B: FUNCTIONAL-first |
 | `Stg_ring_rows_emit_fade` | st19 | 764 | 106 | measured by m7-swpromo1 r1: stays |
 | `Stg_draw_radial_bands` | st1a | 680 | 114 | measured by m7-swpromo1 r1 (114 -> 14): not under 10: stays |
 | `St1d_step_damage_dispatch` | st1d | 1,304 | 117 | over 1,000 B: FUNCTIONAL-first |
 | `St19_step_aim_release_child` | st19 | 912 | 140 | branch-changed: decomp `6ce13a40c3` changes `src/ovl/st19/text.c` (a `[sym]` rename at its call sites); not attempted |
-| `Stg_spawn_pass` | st13 | 932 | 145 | branch-changed: lane3 `6946f18521`, `67f74ffa65` change `src/ovl/st13/text_80104F90.c`; the st14 form should apply once lane3 has merged |
+| `Stg_spawn_pass` | st13 | 932 | 145 | branch-changed: lane3 `6946f18521`, `67f74ffa65` change `src/ovl/st13/objects_and_actors.c`; the st14 form should apply once lane3 has merged |
 
 No permuter job ran: no row ended as a 1-4-line near-miss.

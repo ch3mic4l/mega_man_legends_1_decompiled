@@ -2183,7 +2183,7 @@ PS1_LAYOUT(StgRingTail, 0x74);
 /* One 0x10C-byte entry of that table as far as the band drawer reads it: its position, at the record head's own offset.
  * The entries are class-0x60 pool records: Stg_foe_init_combat_actor stores the kind-0x34 part it takes third at 0x4A0. The
  * part's own steps read the same position as StgRec.pos (Stg_step_owner_driven_part and Stg_step_part_drop_and_rise,
- * text_8011C870.c). */
+ * boss_and_shots.c). */
 typedef struct {
     u8 pad00[0x14];
     StgPos pos;     /* 0x14 */
@@ -2419,7 +2419,7 @@ typedef struct ActAnimColor ActAnimColor; /* defined in src/main/actor_anim.c; o
 void Actor_reset_24_joint_scales(ActAnimColor *);
 
 /* The tail of this record from 0x440 (PS1-layout view over the record from its base, like StgMove): the 0x440 sub-record, the flag
- * word at 0x51C and the colour row word at 0x520 (both read by the text_8011C870 handlers). */
+ * word at 0x51C and the colour row word at 0x520 (both read by the boss_and_shots handlers). */
 typedef struct {
     u8 pad0[0x440];
     StgSub440 sub; /* 0x440 */

@@ -80,7 +80,7 @@ r1 review's frame arithmetic was wrong. The local was restored in r3:
 and 828 / 864 bytes, confirming the st14 r1 linked-measurement row above.
 The function remains FUNCTIONAL and the search figures remain historical.
 The r2 probes and r3 confirmation used
-`tools/diff.py func_801059A8 --unit st14/text_801011D4 --nonmatching`, with
+`tools/diff.py func_801059A8 --unit st14/stage_objects --nonmatching`, with
 address resolution and the configured compiler unchanged.
 
 R2 evidence is local and ignored under `/tmp/mml-m7-frc3-r2/`; the final

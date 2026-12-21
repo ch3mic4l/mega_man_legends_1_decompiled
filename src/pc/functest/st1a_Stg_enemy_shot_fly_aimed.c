@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets, masks and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Stg_enemy_shot_fly_aimed` of the st1a overlay (src/ovl/st1a/text_8011C870.c; the C symbol of the PC build is st1a__Stg_enemy_shot_fly_aimed): the per-tick step of an effect
+/* Equivalence test of the FUNCTIONAL `Stg_enemy_shot_fly_aimed` of the st1a overlay (src/ovl/st1a/boss_and_shots.c; the C symbol of the PC build is st1a__Stg_enemy_shot_fly_aimed): the per-tick step of an effect
  * object. The asm (Stg_enemy_shot_fly_aimed.s of the matching build's split), in its order, on the record r (r+N = the byte offset N):
  *   - copies the four words r+0x1C..0x28 to r+0x34..0x40 and the eight bytes r+0x14..0x1B to r+0x2C..0x33 (lwl/lwr, swl/swr);
  *   - r+0xB := r+0xB - 1 (a byte); when the byte is 0 it calls Pool_defer_class60_free(r) and goes on at the hit section below, else:

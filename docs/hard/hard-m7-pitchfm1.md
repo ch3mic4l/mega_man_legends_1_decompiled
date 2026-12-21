@@ -1,7 +1,7 @@
 # m7-pitchfm1: `Stg_track_player_pitch` (st0a, st0c, st10) to FAKEMATCH(D7, edited body)
 
 PITCH-Q1 (a) (user 2026-12-07 11:5x): the three copies with identical asm (F175 `src/ovl/st0a/woods_boss.c`, F187
-`src/ovl/st0c/turning_and_leashed_actors.c`, F195 `src/ovl/st10/text_8010558C.c`, 456 B each) land as FAKEMATCH(D7, edited body), like the st11
+`src/ovl/st0c/turning_and_leashed_actors.c`, F195 `src/ovl/st10/npcs_and_shooters.c`, 456 B each) land as FAKEMATCH(D7, edited body), like the st11
 sibling F197. BASE `422f504316` (the mml1-1.0 merge), lane `swfix`. Every figure below is from an MJS job.
 
 ## Landed

@@ -66,7 +66,7 @@ Started from the newest hard-log rows (`docs/hard/hard-m7-ovlretry2.md`: farm pe
 ## Item 0: the Stg_fx_sparks_update family
 
 `c8fa152d90` was not in master at Step 0. The family was finished on a scratch branch meanwhile and moved to `lane6` once it
-was (the second master merge `37fd32a146`). By then st1a `src/ovl/st1a/text_80127AE4.c` had lane3 commits (`7ecf10cf71`,
+was (the second master merge `37fd32a146`). By then st1a `src/ovl/st1a/effects.c` had lane3 commits (`7ecf10cf71`,
 `ad57c4fd4e`, family 1118 in m7-stgunblock4 r1, running), so the brief's test marks the st1a copy `branch-changed` again: only
 st0e and st14 landed.
 

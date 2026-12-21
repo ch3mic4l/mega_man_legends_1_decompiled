@@ -11,7 +11,7 @@ its byte identity at commit `6011cbf0b` is the equivalence proof.
 | st03/talk_npcs | `func_8010C7E8` | same | same | same |
 | st03/forest_dialog_lead | `func_8010D268` | same | same | same |
 | st03/forest_dialog_lead | `func_8010DAE8` | same | same | same |
-| st13/text_80104F90 | `func_8010EFD4` | same | same | same |
+| st13/objects_and_actors | `func_8010EFD4` | same | same | same |
 | st09/leapers | `func_80115A0C` | cast halfword store of `rand()` at +0xCE over the upper half of `s32 fCC` | no halfword field exists (`fCC` is a shared word) | not tried: no field |
 
 No permuter run: the miss is the store width itself (one `sb` against the target's `sh`), not register or order noise.

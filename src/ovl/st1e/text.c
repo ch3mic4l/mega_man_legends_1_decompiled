@@ -1583,7 +1583,7 @@ extern u8 Ending_slot6_pair_10_cues[], Ending_slot6_pair_12_cues[];
 
 /* Init handler: clears the record's scratch state (Table_lookup_entry_stage), sets scale x, y and z to 0x200 and the colour
  * to 0x4210 (the StgScale halfwords at +0x158), points the stage's two schedule cursors (Ending_slot6_pair_10_cue_cursor / Ending_slot6_pair_12_cue_cursor)
- * at their first entries and advances f08. Called once (f08 == 0) by the frame update Stg_track_actor_frame_update (text_80102AFC.c); the st15/st18/st1e copies share the body. */
+ * at their first entries and advances f08. Called once (f08 == 0) by the frame update Stg_track_actor_frame_update (sprite_scroll_textures.c); the st15/st18/st1e copies share the body. */
 void Stg_init_vertex_schedules_b(StgRec *rec) {
     StgScale *scale;
 

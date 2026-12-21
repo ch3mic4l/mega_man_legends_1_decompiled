@@ -14,7 +14,7 @@ spec.loader.exec_module(ev)
 
 REVIEW = """# m7-demo r1 review
 
-1. **[P2] class=rule Keep the unsigned load raw.** `src/ovl/st1d/text_801033E4.c:402`: restore BASE; see `include/ovl/st1d_decls.h:74`.
+1. **[P2] class=rule Keep the unsigned load raw.** `src/ovl/st1d/linked_obj.c:402`: restore BASE; see `include/ovl/st1d_decls.h:74`.
 
 2. **[P2] class=lint Reportlint H6 on the first submission.** `.team/m7-demo-r1-report.md:1`:
    `[H6] commit {sha} make check submitted late`; mentions make pc-check in passing.
@@ -55,7 +55,7 @@ def test_classifies_by_cited_locations(tmp_path):
 def test_source_files_and_listing(tmp_path, capsys):
     review = write(tmp_path)
     assert ev.main([str(review), '--source-files']) == 0
-    assert capsys.readouterr().out.split() == ['include/ovl/st1d_decls.h', 'src/ovl/st1d/text_801033E4.c']
+    assert capsys.readouterr().out.split() == ['include/ovl/st1d_decls.h', 'src/ovl/st1d/linked_obj.c']
     assert ev.main([str(review)]) == 0
     assert 'evidenceonly: 4 evidence-only, 3 need a change' in capsys.readouterr().out
     only = tmp_path / 'only.md'

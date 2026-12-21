@@ -41,6 +41,6 @@ Overlap guard: st1d `func_80100920` stays untouched because m7-stageasm7 claims
 it on master/lane3/decomp/lane4. st14 `func_8010CDB0` is already FUNCTIONAL on
 farmhits and is claimed by m7-stageasm5. The six required branch checks were
 repeated before each remaining conversion. The old m7-farmhits12 unit listing
-for st1a/text_8011C870 concerns the documented sibling `func_80122DEC`.
+for st1a/boss_and_shots concerns the documented sibling `func_80122DEC`.
 
 Proposed names, scope and remaining naming uncertainty are in `docs/naming.md`.

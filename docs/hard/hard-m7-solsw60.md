@@ -122,9 +122,9 @@ focused trial estimates above.
 | `func_80063C30` | main/request_screen_fx | 31 / 823; 704 / 704 | Untried: active-byte load/base sharing remains; the same negative-array-subscript workaround is refused, same prior records. |
 | `func_8010D3E4` | st03/forest_dialog_lead | 1 / 100; 32 / 28 | Untried: return-delay instruction overlaps the following entry, retry7c, prior solsw4/53. No boundary or ABI change. |
 | `func_8010D400` | st03/forest_dialog_lead | 16 / 494; 176 / 192 | Untried: same overlapping-entry contract, including the +4 alias, same prior records. |
-| `func_8010FCD4` | st19/text_8010F628 | 72 / 4021; 384 / 436 | Untried: older closer form has parked constants and an unwritten output halfword, retry2a, prior solsw4/36/54. No new defined matching form. |
-| `func_80110630` | st19/text_8010F628 | 1 / 200; 148 / 148 | Untried: callback argument delay slot; typed callbacks/record, split flow and goto already tried, stagesingle3/stageasm22/41/retry2a, prior solsw36/54. |
-| `func_8012C1C0` | st1a/text_8012B97C | 17 / 405; 104 / 104 | Untried: width, corner/cell/result, bounds and consumed-local forms exhausted, stageasm42/52/singlerule1/retry2a, prior solsw20/24/39. |
+| `func_8010FCD4` | st19/sparks_and_particles | 72 / 4021; 384 / 436 | Untried: older closer form has parked constants and an unwritten output halfword, retry2a, prior solsw4/36/54. No new defined matching form. |
+| `func_80110630` | st19/sparks_and_particles | 1 / 200; 148 / 148 | Untried: callback argument delay slot; typed callbacks/record, split flow and goto already tried, stagesingle3/stageasm22/41/retry2a, prior solsw36/54. |
+| `func_8012C1C0` | st1a/terminal_messages | 17 / 405; 104 / 104 | Untried: width, corner/cell/result, bounds and consumed-local forms exhausted, stageasm42/52/singlerule1/retry2a, prior solsw20/24/39. |
 
 ## Family and scope boundary
 

@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `St1d_step_countdown_point_fx` of the st1d overlay (src/ovl/st1d/text_8010A570.c; the C symbol of the PC build is st1d__St1d_step_countdown_point_fx): the countdown byte of a stage
+/* Equivalence test of the FUNCTIONAL `St1d_step_countdown_point_fx` of the st1d overlay (src/ovl/st1d/gunner_and_patrol.c; the C symbol of the PC build is st1d__St1d_step_countdown_point_fx): the countdown byte of a stage
  * record, and on every fourth count a pick from the 8-entry table Subcity_timed_effect_point_offsets (10-byte entries: a byte, a pad byte, eight bytes of position) and an effect record.
  * The asm (St1d_step_countdown_point_fx.s of the matching build's split, 340 bytes), in order; a0 = the record `o`, o+N = the byte offset N:
  *   - v = signed byte o[0x350]; when v == 0: o[0x08] = 2. Else, when (v & 3) == 0:

@@ -31,28 +31,28 @@ a word store inside an 8-byte sub-record.
 
 | Overlay | Function | Site | Result |
 |---|---|---|---|
-| st1a | `func_801074DC` | `st1a/text_80105278.c:1213` | FUNCTIONAL: other device stores (f64/f66); honest two-field form misses by 7 lines (500 vs 496 B) |
-| st1a | `func_80118560` | `st1a/text_80117BCC.c:336` | skipped: lane6 changes `text_80117BCC.c` |
-| st1a | `func_80119320` | `st1a/text_80117BCC.c:862` | skipped: lane6 changes `text_80117BCC.c` |
-| st1a | `func_8011C620` | `st1a/text_80117BCC.c:2403` | skipped: lane6 changes `text_80117BCC.c` |
-| st1a | `Stg_near_actor_init` | `st1a/text_80107D68.c:806` | skipped: decomp changes `text_80107D68.c` |
-| st1a | `func_8010C1C8` | `st1a/text_80107D68.c:2113` | skipped: decomp changes `text_80107D68.c` |
-| st1a | `func_8010C3CC` | `st1a/text_80107D68.c:2190` | skipped: decomp changes `text_80107D68.c` |
-| st1a | `func_8011F3E0` | `st1a/text_8011C870.c:1471` | skipped: lane6 changes `text_8011C870.c` |
-| st1a | `func_80113E04` | `st1a/text_80113460.c:314` | skipped: lane6 changes `text_80113460.c` |
-| st1a | `func_80114A7C` | `st1a/text_80113460.c:752` | skipped: lane6 changes `text_80113460.c` |
-| st1a | `func_80114DD8` | `st1a/text_80113460.c:870` | skipped: lane6 changes `text_80113460.c` |
-| st1a | `func_80115A90` | `st1a/text_80113460.c:1281` | skipped: lane6 changes `text_80113460.c` |
-| st1a | `func_80117AB4` | `st1a/text_80113460.c:2385` | skipped: lane6 changes `text_80113460.c` |
-| st1a | `func_8010CA38` | `st1a/text_8010C530.c:230` | skipped: decomp changes `text_8010C530.c` |
-| st1a | `func_8010FDE0` | `st1a/text_8010C530.c:2078` | skipped: decomp changes `text_8010C530.c` |
-| st1a | `func_80110090` | `st1a/text_8010C530.c:2158` | skipped: decomp changes `text_8010C530.c` |
-| st1a | `func_801115A0` | `st1a/text_8010C530.c:2852` | skipped: decomp changes `text_8010C530.c` |
-| st1a | `func_80111E44` | `st1a/text_8010C530.c:3143` | skipped: decomp changes `text_8010C530.c` |
-| st1a | `func_80112134` | `st1a/text_8010C530.c:3264` | skipped: decomp changes `text_8010C530.c` |
-| st1a | `func_8011277C` | `st1a/text_8010C530.c:3423` | skipped: decomp changes `text_8010C530.c` |
-| st1a | `func_80112DF0` | `st1a/text_8010C530.c:3615` | skipped: decomp changes `text_8010C530.c` |
-| st1a | `func_801131DC` | `st1a/text_8010C530.c:3771` | skipped: decomp changes `text_8010C530.c` |
+| st1a | `func_801074DC` | `st1a/finale_scene.c:1213` | FUNCTIONAL: other device stores (f64/f66); honest two-field form misses by 7 lines (500 vs 496 B) |
+| st1a | `func_80118560` | `st1a/foe_combat.c:336` | skipped: lane6 changes `foe_combat.c` |
+| st1a | `func_80119320` | `st1a/foe_combat.c:862` | skipped: lane6 changes `foe_combat.c` |
+| st1a | `func_8011C620` | `st1a/foe_combat.c:2403` | skipped: lane6 changes `foe_combat.c` |
+| st1a | `Stg_near_actor_init` | `st1a/near_actor_modes.c:806` | skipped: decomp changes `near_actor_modes.c` |
+| st1a | `func_8010C1C8` | `st1a/near_actor_modes.c:2113` | skipped: decomp changes `near_actor_modes.c` |
+| st1a | `func_8010C3CC` | `st1a/near_actor_modes.c:2190` | skipped: decomp changes `near_actor_modes.c` |
+| st1a | `func_8011F3E0` | `st1a/boss_and_shots.c:1471` | skipped: lane6 changes `boss_and_shots.c` |
+| st1a | `func_80113E04` | `st1a/actor_chaser.c:314` | skipped: lane6 changes `actor_chaser.c` |
+| st1a | `func_80114A7C` | `st1a/actor_chaser.c:752` | skipped: lane6 changes `actor_chaser.c` |
+| st1a | `func_80114DD8` | `st1a/actor_chaser.c:870` | skipped: lane6 changes `actor_chaser.c` |
+| st1a | `func_80115A90` | `st1a/actor_chaser.c:1281` | skipped: lane6 changes `actor_chaser.c` |
+| st1a | `func_80117AB4` | `st1a/actor_chaser.c:2385` | skipped: lane6 changes `actor_chaser.c` |
+| st1a | `func_8010CA38` | `st1a/ground_actors.c:230` | skipped: decomp changes `ground_actors.c` |
+| st1a | `func_8010FDE0` | `st1a/ground_actors.c:2078` | skipped: decomp changes `ground_actors.c` |
+| st1a | `func_80110090` | `st1a/ground_actors.c:2158` | skipped: decomp changes `ground_actors.c` |
+| st1a | `func_801115A0` | `st1a/ground_actors.c:2852` | skipped: decomp changes `ground_actors.c` |
+| st1a | `func_80111E44` | `st1a/ground_actors.c:3143` | skipped: decomp changes `ground_actors.c` |
+| st1a | `func_80112134` | `st1a/ground_actors.c:3264` | skipped: decomp changes `ground_actors.c` |
+| st1a | `func_8011277C` | `st1a/ground_actors.c:3423` | skipped: decomp changes `ground_actors.c` |
+| st1a | `func_80112DF0` | `st1a/ground_actors.c:3615` | skipped: decomp changes `ground_actors.c` |
+| st1a | `func_801131DC` | `st1a/ground_actors.c:3771` | skipped: decomp changes `ground_actors.c` |
 | st03 | `func_8010D020` | `st03/forest_dialog_lead.c:363` | MATCHING |
 | st03 | `func_8010D130` | `st03/forest_dialog_lead.c:413` | FUNCTIONAL: other device stores (inside sub(8), f44/f46, f48/f4A, state/f0B); honest two-field form misses by 15 lines (328 vs 312 B) |
 | st03 | `func_8010D9A4` | `st03/forest_dialog_lead.c:713` | FUNCTIONAL: other device stores (f44/f46, f48/f4A, state/f0B); honest two-field form misses by 12 lines (336 vs 324 B) |

@@ -58,8 +58,8 @@ per-frame step `func_80106F9C` uses it). A new view type `StgArea308` (`include/
 | F537 `func_80106898` | st0e `text_8010148C` | new (3 lines) | none (`actor`, `sub`, `turn`) | none |
 | F303 `func_80106E9C` | st0e `text_8010148C` | new (4 lines) | `h` -> `height` | none |
 | `func_801071D0` | st0b `scene_and_near_actors` | new (3 lines) | none (`rec`, `table_out`, `rowtab_args`, `table`, `i`) | none |
-| F164 `func_80107060`, `func_801019DC`, `func_801087E0`, `func_8010D124` | st00 `text_80106B10`, st0e `ruins_actors`, st14 `text_80108290`, st1a `text_8010C530` | new (4 lines, one text) | st00 `arg` -> `obj` | none (view `StgArea308`) |
-| F301 `func_80103710`, `func_8010A02C`, `func_8010965C` | st0e `ruins_actors`, st14 `text_80108290`, st1d `text_80105FB0` | new (4 lines, one text; st14 had none) | none (`rec`, `tail`) | none |
+| F164 `func_80107060`, `func_801019DC`, `func_801087E0`, `func_8010D124` | st00 `text_80106B10`, st0e `ruins_actors`, st14 `interactive_and_patrol_actors`, st1a `ground_actors` | new (4 lines, one text) | st00 `arg` -> `obj` | none (view `StgArea308`) |
+| F301 `func_80103710`, `func_8010A02C`, `func_8010965C` | st0e `ruins_actors`, st14 `interactive_and_patrol_actors`, st1d `patrol_actors` | new (4 lines, one text; st14 had none) | none (`rec`, `tail`) | none |
 | F537 `func_80106898` | st0e `ruins_actors` | new (3 lines) | none (`actor`, `sub`, `turn`) | none |
 | F303 `func_80106E9C` | st0e `ruins_actors` | new (4 lines) | `h` -> `height` | none |
 
@@ -70,12 +70,14 @@ D7 R2 B4 and small Q5 F303: seven promotions. Function, global and member names 
 | function | unit | comment | locals | new names |
 | --- | --- | --- | --- | --- |
 | `func_8010B6D0` | `st0e/switches_and_objects.c` | 2 lines + D7 R2 address | `p` → `scale_word`, `k` → `variant` | none |
-| `func_80103810` | `st14/text_801011D4.c` | same as family | same as family | none |
+| `func_80103810` | `st14/stage_objects.c` | same as family | same as family | none |
 | `Stg_obj_init_child` | `st0e/switches_and_objects.c` | 3 lines + D7 R2 address | `word_2c` → `scale_word` | none |
-| `Stg_obj_init_child` | `st14/text_801011D4.c` | same as family | same as family | none |
+| `Stg_obj_init_child` | `st14/stage_objects.c` | same as family | same as family | none |
 | `func_8010B9D0` | `st0e/switches_and_objects.c` | 3 lines + D7 R2 address + NEEDED figures | `anchor` → `marker_pos`, `flag` → `scene_flag`, `pl` → `player`, `timer` → `scale_word` | none |
 | `func_80103B10` | `st14/text_801011D4.c` | same as family | `flag` → `scene_flag`, `pl` → `player`, `timer` → `scale_word`, `h` → `rec_raw` | none |
 | `func_80112348` | `st03/hoverers_tile_cubes.c` | 2 lines + Q5 + NEEDED figures | `r` → `rec`, `h` → `ground_height` | none |
+| `func_80103B10` | `st14/stage_objects.c` | same as family | `flag` → `scene_flag`, `pl` → `player`, `timer` → `scale_word`, `h` → `rec_raw` | none |
+| `func_80112348` | `st03/text_80111524.c` | 2 lines + Q5 + NEEDED figures | `r` → `rec`, `h` → `ground_height` | none |
 
 ## m7-names54 r1
 
@@ -116,7 +118,7 @@ The symbol address stays `0x8010381C`. Splat regenerates the pointer at `0x80110
 
 - st0e `func_8010D944` shares the 148 B fade-step body with st0b `Stg_effect_fade_step`. Lane3 changes the st0b member’s file.
 - st1a `func_8010BEA8` shares the 168 B front-box test with st05 `Stg_player_in_front_box`. Lane3 changes the st0b member’s file.
-- st1a `func_80102438` / `func_80102470` and `func_801039DC` / `func_80103A14` share the selector shape with the named pair in `text_80105278.c`.
+- st1a `func_80102438` / `func_80102470` and `func_801039DC` / `func_80103A14` share the selector shape with the named pair in `finale_scene.c`.
   Each pair writes different cursor globals and reads different tables. The existing pair names do not identify the other pairs.
 - st1a `func_801130D0` remains a proposal for `Stg_text_advance_cursor`. It advances the scrolling-text cursor and updates the displayed byte.
   Formlint found that widening the existing `c` local matches, which would require a body edit.

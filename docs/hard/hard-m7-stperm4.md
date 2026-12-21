@@ -36,18 +36,18 @@ Both fade functions: all three score-zero outputs changed a real void callee to 
 
 - diff: St05_step_ground_wave (st05/stage_objects) (nonmatching): 1 differing line (score 5)
 - diff: Stg_spawn_player_orbit_shot (st05/stage_objects) (nonmatching): 14 differing lines (score 70)
-- diff: Stg_ground_obj_run (st13/text_80104F90) (nonmatching): 5 differing lines (score 25)
-- diff: Stg_colour_fade_step (st1a/text_8011C870) (nonmatching): MATCH
-- diff: Stg_colour_fade_step_alt (st1a/text_8011C870) (nonmatching): MATCH
-- diff: Stg_actor_reaction_run (st13/text_80104F90) (nonmatching): 4 differing lines (score 30)
+- diff: Stg_ground_obj_run (st13/objects_and_actors) (nonmatching): 5 differing lines (score 25)
+- diff: Stg_colour_fade_step (st1a/boss_and_shots) (nonmatching): MATCH
+- diff: Stg_colour_fade_step_alt (st1a/boss_and_shots) (nonmatching): MATCH
+- diff: Stg_actor_reaction_run (st13/objects_and_actors) (nonmatching): 4 differing lines (score 30)
 - diff: Stg_route_check_entry (st05/stage_objects) (nonmatching): 7 differing lines (score 85)
-- diff: St1a_init_carrier_attachment (st1a/text_8011C870) (nonmatching): 13 differing lines (score 205)
+- diff: St1a_init_carrier_attachment (st1a/boss_and_shots) (nonmatching): 13 differing lines (score 205)
 - diff: St05_step_tossed_bounce (st05/paprika_and_talkers) (nonmatching): 27 differing lines, size 788 vs 784 bytes (score 425)
-- diff: St1a_spawn_heading_effects_and_fade (st1a/text_8011C870) (nonmatching): 25 differing lines (score 279)
+- diff: St1a_spawn_heading_effects_and_fade (st1a/boss_and_shots) (nonmatching): 25 differing lines (score 279)
 - diff: Stg_landing_sequence_step (st05/stage_objects) (nonmatching): 39 differing lines, size 788 vs 792 bytes (score 350)
-- diff: Stg_chase_player_timed (st13/text_80104F90) (nonmatching): 16 differing lines, size 228 vs 208 bytes (score 995)
-- diff: Stg_route_turn_advance (st19/text_80107898) (nonmatching): 31 differing lines, size 420 vs 424 bytes (score 668)
-- diff: St14_spawn_crossing_fx (st14/text_8010CB98) (nonmatching): 21 differing lines, size 136 vs 112 bytes (score 1257)
+- diff: Stg_chase_player_timed (st13/objects_and_actors) (nonmatching): 16 differing lines, size 228 vs 208 bytes (score 995)
+- diff: Stg_route_turn_advance (st19/proximity_actor_shots) (nonmatching): 31 differing lines, size 420 vs 424 bytes (score 668)
+- diff: St14_spawn_crossing_fx (st14/boss_and_lake_group) (nonmatching): 21 differing lines, size 136 vs 112 bytes (score 1257)
 - diff: St05_step_dash_to_point_face_player (st05/stage_objects) (nonmatching): 43 differing lines (score 259)
 
 ## Farm ledger

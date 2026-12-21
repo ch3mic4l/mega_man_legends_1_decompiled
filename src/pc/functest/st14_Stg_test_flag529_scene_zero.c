@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, derived by hand from the asm. */
-/* Equivalence test of the MATCHING `Stg_test_flag529_scene_zero` of the st14 overlay (src/ovl/st14/text_8010CB98.c; the C symbol of the PC build is st14__Stg_test_flag529_scene_zero): the asm
+/* Equivalence test of the MATCHING `Stg_test_flag529_scene_zero` of the st14 overlay (src/ovl/st14/boss_and_lake_group.c; the C symbol of the PC build is st14__Stg_test_flag529_scene_zero): the asm
  * (Stg_test_flag529_scene_zero.s of the matching build's split, 60 bytes), step by step:
  *   - a frame of 0x18, ra saved; v0 = Sce_flag_test(0x529) (scene flag 0x529: Sce_flag byte 0xA5, mask 0x40), copied to v1; v0 = 0 (delay slot of the branch on v1 == 0);
  *   - v1 == 0: the result is 0. Else v0 = lbu D_800C4C48 [the scene record's first byte]; the result is v0 < 1 unsigned (sltiu), i.e. 1 when the byte is 0, else 0.

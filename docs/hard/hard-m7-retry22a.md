@@ -6,7 +6,7 @@ FUNCTIONAL, with their figures.
 
 | function | size | form measured | figures | why it stays |
 | --- | --- | --- | --- | --- |
-| st1a `func_80111F40` (`text_8010C530.c`) | 32 B | plain `f08 = 0; f09 = 0; word = D_80132164[arg1];` (11-09 load-then-store) | 3 differing lines, score 65 | the plain order does not match, and the word store at +0 is a cast word store over the byte fields f00..f03 (refused 11-04, D14/D16); no honest typed word at +0 exists in `StgRec` |
+| st1a `func_80111F40` (`ground_actors.c`) | 32 B | plain `f08 = 0; f09 = 0; word = D_80132164[arg1];` (11-09 load-then-store) | 3 differing lines, score 65 | the plain order does not match, and the word store at +0 is a cast word store over the byte fields f00..f03 (refused 11-04, D14/D16); no honest typed word at +0 exists in `StgRec` |
 | st00 `func_80113C30` (`ruin_objects.c`) | 104 B | r2: plain `fx->f1E = 0; fx->f1C = rec->f38.x;` (the original's store order) | 2 differing lines, 108 B vs 104 B, score 160 (a `nop` after the f38.x load, which cannot rise above the f1E store) | the f1C-first order matches but swaps two independent stores (refused, review r1 P2 / 11-09 ruling); the carry temp is refused (11-02); FUNCTIONAL with functest `st00_func_80113C30` |
 | st1a `func_80111F60`, `func_80117910`, `func_80117930` | 32 B | same shape as `func_80111F40` (not measured separately) | | same: carry temp, cast word store over f00..f03 / f04..f07 |
 | st03 `func_8010D3E4` | 28 B | | | shares its first `nop` with `func_8010D400` (a splat change, `docs/hard-ptrorder.md`) |

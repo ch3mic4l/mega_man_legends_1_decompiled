@@ -28,7 +28,7 @@ What is compared and checked (the function = its signature and body, comments an
      same-cast [c]    `(T)x` where x is a bare local or parameter declared as T (optionally `(T)(x)`, balanced parentheses; also `(T)(T)`).  A cast of a compound
                       expression (`(u8)(count + 1)`: the sum has the promoted type, the cast narrows it) is NOT judged here; formlint decides those.
      noop-arith [c]   `x + 0`, `x - 0`, `x | 0`, `x ^ 0`, `x << 0`, `x >> 0`, `x * 1`, `x / 1`, `x && 1`, `x || 0`   (the original sometimes needs one: a `+ 0` that
-                      keeps a sign-extending halfword reload, committed in st10/text_80108C68.c)
+                      keeps a sign-extending halfword reload, committed in st10/walker_and_shots.c)
      unused-local [c] a local that is declared and never used   (the original's frame is sometimes larger than the C needs: `s32 pad[6]` in shl_04/follow_effect.c)
      perm-name        `temp_*`, `var_*`, `phi_*`, `new_var*`, `spNN` (m2c's stack names), `unksp*`, `saved_reg_*`, `M2C_*`, `PERM_*`
      void-zero        `(void)0` / `(void) 0`

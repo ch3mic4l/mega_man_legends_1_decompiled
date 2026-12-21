@@ -8,7 +8,7 @@ No permuter, farm test or local pc-test was run.
 ## Measurement method
 
 Entry figures use `tools/diff.py FUNC --nonmatching`, with an explicit
-`--unit st1b/text_80109988` for the ambiguous `func_8010A380`.
+`--unit st1b/route_actor` for the ambiguous `func_8010A380`.
 `camera.c` uses its configured -G32; `stage_choice_setup.c` and overlays use -G0.
 Missing expected objects were generated with `make expected`. The sandboxed legacy
 compiler supplied no assembly; those failed attempts are not measurements. The

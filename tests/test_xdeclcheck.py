@@ -498,30 +498,30 @@ def _single_file_pair(tmp_path, ovl):
     d = tmp_path / "src" / "ovl" / ovl
     d.mkdir(parents=True)
     (d / "text.c").write_text("extern s8 D_800C356C[];\n")
-    (d / "text_80105994.c").write_text("extern s8 D_800C356C;\n")
+    (d / "walker_route_actor.c").write_text("extern s8 D_800C356C;\n")
     (tmp_path / "o.c").write_text("")
     return d
 
 
 def test_single_file_listed_pair_is_xdecl_ok(tmp_path):
     d = _single_file_pair(tmp_path, "st12")
-    rc, out, _ = run(str(tmp_path / "o.c"), str(d / "text_80105994.c"), str(d))
+    rc, out, _ = run(str(tmp_path / "o.c"), str(d / "walker_route_actor.c"), str(d))
     assert rc == 0 and out.startswith("XDECL-OK (exception: ") and "D_800C356C" in out
 
 
 def test_single_file_same_basenames_in_an_unlisted_overlay_still_fail(tmp_path):
     d = _single_file_pair(tmp_path, "st0c")
-    rc, out, _ = run(str(tmp_path / "o.c"), str(d / "text_80105994.c"), str(d))
+    rc, out, _ = run(str(tmp_path / "o.c"), str(d / "walker_route_actor.c"), str(d))
     assert rc == 1 and out.startswith("XDECL D_800C356C:")
 
 
 def test_single_file_scratch_new_is_excused_only_with_an_explicit_target(tmp_path):
     d = _single_file_pair(tmp_path, "st12")
     (tmp_path / "n.c").write_text("extern s8 D_800C356C;\n")
-    (d / "text_80105994.c").unlink()
+    (d / "walker_route_actor.c").unlink()
     rc, out, _ = run(str(tmp_path / "o.c"), str(tmp_path / "n.c"), str(d))
     assert rc == 1 and out.startswith("XDECL D_800C356C:")                       # the scratch file's identity is unknown
-    rc, out, _ = run(str(tmp_path / "o.c"), str(tmp_path / "n.c"), str(d), "src/ovl/st12/text_80105994.c")
+    rc, out, _ = run(str(tmp_path / "o.c"), str(tmp_path / "n.c"), str(d), "src/ovl/st12/walker_route_actor.c")
     assert rc == 0 and out.startswith("XDECL-OK")
     rc, out, _ = run(str(tmp_path / "o.c"), str(tmp_path / "n.c"), str(d), "src/ovl/st0c/text_80105994.c")
     assert rc == 1

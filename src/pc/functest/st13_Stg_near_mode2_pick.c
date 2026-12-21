@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic selector/row tables, actor records and random results.
- * Model: st13/text_80104F90/Stg_near_mode2_pick.s. All selector arms/default,
+ * Model: st13/objects_and_actors/Stg_near_mode2_pick.s. All selector arms/default,
  * both halfword/flag gates, random-index masking, state wrap, halfword stores,
  * and complete call-time/final guarded record images. */
 #include "functest.h"

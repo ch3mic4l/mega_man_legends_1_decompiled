@@ -13,7 +13,7 @@ Nothing on the list is in `.team/m7-farmhits24-list.txt` or changed on the farmh
 
 ## Attempted, not matched
 
-### func_80105578 (`src/ovl/st14/text_801011D4.c`, 708 B)
+### func_80105578 (`src/ovl/st14/stage_objects.c`, 708 B)
 Size matches (708 B); the second branch (`f0C`/`p[3]` growth and the `func_80031618` spawn), the `RotMatrixYXZ`/`ScaleMatrix` tail and the frame all match. 9 differing lines remain (score 235), all in
 the first branch (`f03 != 0`): the original keeps `a = f0B & 0xff` in `v1` and fills the `beqz` delay slot with `sll a1,v1,2` (the `a << 2` term of the `f40` packet colour), then `sll a0,v1,0x12`, `sll v0,v1,0xa`,
 `lui v1,0x200`, `or v0,v0,v1`, `or a0,a0,v0`, `lh v0,0x2c(s1)`, `or a0,a0,a1`; mine puts `a` in `a1` (or `a0`) and computes `a << 2` last. Tried: `a` as `u32` and `u8`; the OR chain in 10 operand orders
@@ -67,6 +67,6 @@ Each was drafted from the m2c output (`tools/decompile.py`), 30 min or less, bui
   stores to, brings it to 59 lines, 740 vs 772 B, score 3582, and is a device, so it does not count. The frame and the order of the two vector copies differ.
 - **948 B pair** (`func_80115430`, `func_801157E4`, `src/ovl/st05/leashed_route_actors.c`): 184 lines, 944 vs 948 B, score 9993. The frame is 0x30 against the original's 0x28, the `-1` is hoisted before the `switch`, and case 0 is ordered differently.
 - **`func_80117D80`** (532 B, `src/ovl/st00/ruin_objects.c`): 45 lines, 528 vs 532 B, score 2225.
-- **`func_80105298`** (1,328 B, `src/ovl/st11/text_801041A4.c`; x4 with st0a `func_801099DC`): 150 lines, 1,260 vs 1,328 B, score 6571.
+- **`func_80105298`** (1,328 B, `src/ovl/st11/npcs_and_shooters.c`; x4 with st0a `func_801099DC`): 150 lines, 1,260 vs 1,328 B, score 6571.
 - **`func_80113E6C`** (1,388 B, `src/ovl/st05/leashed_route_actors.c`): 142 lines, 1,356 vs 1,388 B, score 7495; the `switch` jump table `jtbl_801004B8` (9 entries) is built at LM91 where the original has it at LM95.
 - **`Stg_actor_shadow_step`** (644 B, `src/ovl/st0a/text.c`): 7 lines, 640 vs 644 B, score 285. One farm permuter run (job r2l5wqla, 10 min, 8 cores) reached 240 only by moving the `p->y -= 0x28` store after the next statement (a device; st06 `Stg_actor_shadow_step` shows the same reorder), 280 otherwise; none at 0.

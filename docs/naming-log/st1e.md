@@ -58,3 +58,11 @@ Field rename batch 4, row R5 of the approved plans (`.team/m7-renameplan1fix1-r1
 ## m7-frenb4 r1 (row hSR)
 
 Field rename batch 4, row hSR of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 5 member(s) of `SceneRec` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 292b2109b9; name rows in `docs/naming/st1e.md`). No PS1 byte changes.
+
+## m7-filenames3 r1 (file names, 1.0.1)
+
+Address-named source files of st1e renamed (user 2026-12-20, `docs/naming.md` "File names"; `tools/rename.py file`, path-only):
+
+| Old | New | Why |
+|---|---|---|
+| `src/ovl/st1e/text_80102AFC.c` | `src/ovl/st1e/sprite_scroll_textures.c` | ending actor animations, the sprite scroll (Stg_*sprite_scroll*) and the texture cycles |

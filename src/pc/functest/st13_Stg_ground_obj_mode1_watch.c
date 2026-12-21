@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic actor records and callee responses.
- * Model: st13/text_80104F90/Stg_ground_obj_mode1_watch.s. Signed distance threshold,
+ * Model: st13/objects_and_actors/Stg_ground_obj_mode1_watch.s. Signed distance threshold,
  * low-byte signed hit response, flag and signed animation gates, heading
  * mask and state-byte wrap; ordered calls and every guarded record byte. */
 #include "functest.h"

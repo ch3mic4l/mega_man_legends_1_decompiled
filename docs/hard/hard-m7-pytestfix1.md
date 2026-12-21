@@ -1029,59 +1029,59 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 | src/ovl/st10/text.c:2647 | `func_80104EC4` | `*(u16 *)&obj->sub.f2` |
 | src/ovl/st10/text.c:2660 | `func_80104EC4` | `*(u16 *)((u8 *)obj + 0xA)` |
 | src/ovl/st10/text.c:2778 | `func_80105360` | `*(u16 *)((u8 *)obj + 0xA)` |
-| src/ovl/st10/text_8010558C.c:1196 | `func_80107254` | `*(u32 *)((u8 *)obj + 0x8)` |
-| src/ovl/st10/text_8010558C.c:1197 | `func_80107254` | `*(u32 *)((u8 *)obj + 0xC)` |
-| src/ovl/st10/text_8010558C.c:1801 | `func_80108734` | `*(s32 *)((u8 *)obj + 0x350)` |
-| src/ovl/st10/text_80108C68.c:302 | `func_80108FC4` | `*(u32 *)((u8 *)obj + 0x350)` |
-| src/ovl/st10/text_80108C68.c:631 | `func_8010988C` | `*(s16 *)((u8 *)obj + 0x34A)` |
-| src/ovl/st10/text_80108C68.c:670 | `func_801098FC` | `*(s16 *)((u8 *)r + 0x34A)` |
-| src/ovl/st10/text_80108C68.c:710 | `func_80109AA8` | `*(u32 *)((u8 *)obj + 0xBC)` |
-| src/ovl/st10/text_80108C68.c:738 | `func_80109AA8` | `*(u16 *)((u8 *)obj + 0xAC)` |
-| src/ovl/st10/text_80108C68.c:834 | `func_80109E50` | `*(u16 *)((u8 *)proj + 0xAC)` |
-| src/ovl/st10/text_80108C68.c:1030 | `func_8010A700` | `*(u32 *)((u8 *)obj + 0xBC)` |
-| src/ovl/st10/text_80108C68.c:1087 | `func_8010A8C4` | `*(u32 *)((u8 *)rec + 0xBC)` |
-| src/ovl/st10/text_80108C68.c:1092 | `func_8010A8C4` | `*(u32 *)((u8 *)rec + 0xBC)` |
-| src/ovl/st10/text_80108C68.c:1158 | `func_8010AC08` | `*(u32 *)((u8 *)r + 0x38)` |
-| src/ovl/st10/text_80108C68.c:1159 | `func_8010AC08` | `*(u32 *)((u8 *)r + 0x3C)` |
-| src/ovl/st10/text_80108C68.c:1225 | `func_8010AD74` | `*(u32 *)((u8 *)obj + 0xBC)` |
-| src/ovl/st10/text_80108C68.c:1359 | `Stg_shot_init` | `*(u16 *)((u8 *)shot + 0xAC)` |
-| src/ovl/st10/text_80108C68.c:1393 | `func_8010B3A4` | `*(u32 *)((u8 *)r + 0x38)` |
-| src/ovl/st10/text_80108C68.c:1394 | `func_8010B3A4` | `*(u32 *)((u8 *)r + 0x3C)` |
-| src/ovl/st10/text_80108C68.c:1405 | `func_8010B3A4` | `*(u16 *)((u8 *)r + 0xAC)` |
-| src/ovl/st10/text_80108C68.c:1605 | `func_8010BAC0` | `*(s32 *)((u8 *)obj + 0x18)` |
-| src/ovl/st10/text_80108C68.c:1654 | `func_8010BC54` | `*(s32 *)((u8 *)obj + 0x18)` |
-| src/ovl/st10/text_80108C68.c:1696 | `func_8010BD88` | `*(u32 *)&obj->f48` |
-| src/ovl/st10/text_8010C1E8.c:501 | `func_8010C4F0` | `*(u32 *)((u8 *)obj + 0x44)` |
-| src/ovl/st10/text_8010C1E8.c:689 | `func_8010CCFC` | `*(u32 *)&obj->f48` |
-| src/ovl/st10/text_8010C1E8.c:824 | `func_8010D108` | `*(u32 *)((u8 *)rec + 0x18)` |
-| src/ovl/st10/text_8010C1E8.c:855 | `func_8010D108` | `*(u32 *)&rec->f48` |
-| src/ovl/st10/text_8010C1E8.c:906 | `func_8010D384` | `*(u32 *)((u8 *)obj + 0x18)` |
-| src/ovl/st10/text_8010C1E8.c:933 | `func_8010D410` | `*(s32 *)((u8 *)record + 0x4C)` |
-| src/ovl/st10/text_8010C1E8.c:935 | `func_8010D410` | `*(s32 *)((u8 *)record + 0x48)` |
-| src/ovl/st10/text_8010C1E8.c:945 | `func_8010D410` | `*(s32 *)((u8 *)record + 0x48)` |
-| src/ovl/st10/text_8010C1E8.c:948 | `func_8010D410` | `*(s32 *)((u8 *)record + 0x4C)` |
-| src/ovl/st10/text_8010C1E8.c:953 | `func_8010D410` | `*(s32 *)((u8 *)obj + 0x48)` |
-| src/ovl/st10/text_8010C1E8.c:954 | `func_8010D410` | `*(s32 *)((u8 *)obj + 0x4C)` |
-| src/ovl/st10/text_8010C1E8.c:957 | `func_8010D410` | `*(u32 *)((u8 *)obj + 0x18)` |
-| src/ovl/st10/text_8010C1E8.c:972 | `func_8010D410` | `*(u32 *)((u8 *)record + 0x18)` |
-| src/ovl/st10/text_8010C1E8.c:1040 | `func_8010D758` | `*(u32 *)&obj->f48` |
-| src/ovl/st10/text_8010C1E8.c:1054 | `func_8010D818` | `*(s32 *)((u8 *)obj + 0x44)` |
-| src/ovl/st10/text_8010C1E8.c:1057 | `func_8010D818` | `*(u32 *)((u8 *)obj + 0x18)` |
-| src/ovl/st10/text_8010C1E8.c:1068 | `func_8010D818` | `*(s32 *)((u8 *)obj + 0x48)` |
-| src/ovl/st10/text_8010C1E8.c:1069 | `func_8010D818` | `*(s32 *)((u8 *)obj + 0x4C)` |
-| src/ovl/st10/text_8010C1E8.c:1178 | `func_8010DBD0` | `*(u32 *)&rec->f48` |
-| src/ovl/st10/text_8010C1E8.c:1210 | `func_8010DC1C` | `*(u32 *)((u8 *)obj + 0x18)` |
-| src/ovl/st10/text_8010C1E8.c:1239 | `func_8010DC1C` | `*(u32 *)((u8 *)obj + 0x18)` |
-| src/ovl/st10/text_8010C1E8.c:1244 | `func_8010DC1C` | `*(u32 *)((u8 *)obj + 0x14)` |
-| src/ovl/st10/text_8010C1E8.c:1248 | `func_8010DC1C` | `*(u32 *)((u8 *)obj + 0x14)` |
-| src/ovl/st10/text_8010C1E8.c:1254 | `func_8010DC1C` | `*(s32 *)((u8 *)obj + 0x48)` |
-| src/ovl/st10/text_8010C1E8.c:1255 | `func_8010DC1C` | `*(s32 *)((u8 *)obj + 0x4C)` |
-| src/ovl/st10/text_8010EB64.c:228 | `func_8010EB64` | `*(u16 *)((u8 *)fx + 0xA)` |
-| src/ovl/st10/text_8010EB64.c:252 | `func_8010EB64` | `*(u16 *)((u8 *)fx + 0xA)` |
-| src/ovl/st10/text_8010EB64.c:261 | `func_8010EB64` | `*(u16 *)((u8 *)fx + 0xA)` |
-| src/ovl/st10/text_8010EB64.c:276 | `func_8010EB64` | `*(u16 *)((u8 *)fx + 0xA)` |
-| src/ovl/st10/text_8010EB64.c:293 | `func_8010EDF4` | `*(s32 *)((u8 *)obj + 0x18)` |
-| src/ovl/st10/text_8010EB64.c:354 | `func_8010EF90` | `*(s32 *)((u8 *)obj + 0x18)` |
+| src/ovl/st10/npcs_and_shooters.c:1196 | `func_80107254` | `*(u32 *)((u8 *)obj + 0x8)` |
+| src/ovl/st10/npcs_and_shooters.c:1197 | `func_80107254` | `*(u32 *)((u8 *)obj + 0xC)` |
+| src/ovl/st10/npcs_and_shooters.c:1801 | `func_80108734` | `*(s32 *)((u8 *)obj + 0x350)` |
+| src/ovl/st10/walker_and_shots.c:302 | `func_80108FC4` | `*(u32 *)((u8 *)obj + 0x350)` |
+| src/ovl/st10/walker_and_shots.c:631 | `func_8010988C` | `*(s16 *)((u8 *)obj + 0x34A)` |
+| src/ovl/st10/walker_and_shots.c:670 | `func_801098FC` | `*(s16 *)((u8 *)r + 0x34A)` |
+| src/ovl/st10/walker_and_shots.c:710 | `func_80109AA8` | `*(u32 *)((u8 *)obj + 0xBC)` |
+| src/ovl/st10/walker_and_shots.c:738 | `func_80109AA8` | `*(u16 *)((u8 *)obj + 0xAC)` |
+| src/ovl/st10/walker_and_shots.c:834 | `func_80109E50` | `*(u16 *)((u8 *)proj + 0xAC)` |
+| src/ovl/st10/walker_and_shots.c:1030 | `func_8010A700` | `*(u32 *)((u8 *)obj + 0xBC)` |
+| src/ovl/st10/walker_and_shots.c:1087 | `func_8010A8C4` | `*(u32 *)((u8 *)rec + 0xBC)` |
+| src/ovl/st10/walker_and_shots.c:1092 | `func_8010A8C4` | `*(u32 *)((u8 *)rec + 0xBC)` |
+| src/ovl/st10/walker_and_shots.c:1158 | `func_8010AC08` | `*(u32 *)((u8 *)r + 0x38)` |
+| src/ovl/st10/walker_and_shots.c:1159 | `func_8010AC08` | `*(u32 *)((u8 *)r + 0x3C)` |
+| src/ovl/st10/walker_and_shots.c:1225 | `func_8010AD74` | `*(u32 *)((u8 *)obj + 0xBC)` |
+| src/ovl/st10/walker_and_shots.c:1359 | `Stg_shot_init` | `*(u16 *)((u8 *)shot + 0xAC)` |
+| src/ovl/st10/walker_and_shots.c:1393 | `func_8010B3A4` | `*(u32 *)((u8 *)r + 0x38)` |
+| src/ovl/st10/walker_and_shots.c:1394 | `func_8010B3A4` | `*(u32 *)((u8 *)r + 0x3C)` |
+| src/ovl/st10/walker_and_shots.c:1405 | `func_8010B3A4` | `*(u16 *)((u8 *)r + 0xAC)` |
+| src/ovl/st10/walker_and_shots.c:1605 | `func_8010BAC0` | `*(s32 *)((u8 *)obj + 0x18)` |
+| src/ovl/st10/walker_and_shots.c:1654 | `func_8010BC54` | `*(s32 *)((u8 *)obj + 0x18)` |
+| src/ovl/st10/walker_and_shots.c:1696 | `func_8010BD88` | `*(u32 *)&obj->f48` |
+| src/ovl/st10/award_events.c:501 | `func_8010C4F0` | `*(u32 *)((u8 *)obj + 0x44)` |
+| src/ovl/st10/award_events.c:689 | `func_8010CCFC` | `*(u32 *)&obj->f48` |
+| src/ovl/st10/award_events.c:824 | `func_8010D108` | `*(u32 *)((u8 *)rec + 0x18)` |
+| src/ovl/st10/award_events.c:855 | `func_8010D108` | `*(u32 *)&rec->f48` |
+| src/ovl/st10/award_events.c:906 | `func_8010D384` | `*(u32 *)((u8 *)obj + 0x18)` |
+| src/ovl/st10/award_events.c:933 | `func_8010D410` | `*(s32 *)((u8 *)record + 0x4C)` |
+| src/ovl/st10/award_events.c:935 | `func_8010D410` | `*(s32 *)((u8 *)record + 0x48)` |
+| src/ovl/st10/award_events.c:945 | `func_8010D410` | `*(s32 *)((u8 *)record + 0x48)` |
+| src/ovl/st10/award_events.c:948 | `func_8010D410` | `*(s32 *)((u8 *)record + 0x4C)` |
+| src/ovl/st10/award_events.c:953 | `func_8010D410` | `*(s32 *)((u8 *)obj + 0x48)` |
+| src/ovl/st10/award_events.c:954 | `func_8010D410` | `*(s32 *)((u8 *)obj + 0x4C)` |
+| src/ovl/st10/award_events.c:957 | `func_8010D410` | `*(u32 *)((u8 *)obj + 0x18)` |
+| src/ovl/st10/award_events.c:972 | `func_8010D410` | `*(u32 *)((u8 *)record + 0x18)` |
+| src/ovl/st10/award_events.c:1040 | `func_8010D758` | `*(u32 *)&obj->f48` |
+| src/ovl/st10/award_events.c:1054 | `func_8010D818` | `*(s32 *)((u8 *)obj + 0x44)` |
+| src/ovl/st10/award_events.c:1057 | `func_8010D818` | `*(u32 *)((u8 *)obj + 0x18)` |
+| src/ovl/st10/award_events.c:1068 | `func_8010D818` | `*(s32 *)((u8 *)obj + 0x48)` |
+| src/ovl/st10/award_events.c:1069 | `func_8010D818` | `*(s32 *)((u8 *)obj + 0x4C)` |
+| src/ovl/st10/award_events.c:1178 | `func_8010DBD0` | `*(u32 *)&rec->f48` |
+| src/ovl/st10/award_events.c:1210 | `func_8010DC1C` | `*(u32 *)((u8 *)obj + 0x18)` |
+| src/ovl/st10/award_events.c:1239 | `func_8010DC1C` | `*(u32 *)((u8 *)obj + 0x18)` |
+| src/ovl/st10/award_events.c:1244 | `func_8010DC1C` | `*(u32 *)((u8 *)obj + 0x14)` |
+| src/ovl/st10/award_events.c:1248 | `func_8010DC1C` | `*(u32 *)((u8 *)obj + 0x14)` |
+| src/ovl/st10/award_events.c:1254 | `func_8010DC1C` | `*(s32 *)((u8 *)obj + 0x48)` |
+| src/ovl/st10/award_events.c:1255 | `func_8010DC1C` | `*(s32 *)((u8 *)obj + 0x4C)` |
+| src/ovl/st10/sprite_fx.c:228 | `func_8010EB64` | `*(u16 *)((u8 *)fx + 0xA)` |
+| src/ovl/st10/sprite_fx.c:252 | `func_8010EB64` | `*(u16 *)((u8 *)fx + 0xA)` |
+| src/ovl/st10/sprite_fx.c:261 | `func_8010EB64` | `*(u16 *)((u8 *)fx + 0xA)` |
+| src/ovl/st10/sprite_fx.c:276 | `func_8010EB64` | `*(u16 *)((u8 *)fx + 0xA)` |
+| src/ovl/st10/sprite_fx.c:293 | `func_8010EDF4` | `*(s32 *)((u8 *)obj + 0x18)` |
+| src/ovl/st10/sprite_fx.c:354 | `func_8010EF90` | `*(s32 *)((u8 *)obj + 0x18)` |
 
 ## st11
 
@@ -1091,30 +1091,30 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 | src/ovl/st11/text.c:592 | `func_80100EA4` | `*(u16 *)((u8 *)obj + 0xA)` |
 | src/ovl/st11/text.c:760 | `func_8010139C` | `*(u16 *)((u8 *)obj + 0xA)` |
 | src/ovl/st11/text.c:779 | `func_8010139C` | `*(u16 *)((u8 *)obj + 0xA)` |
-| src/ovl/st11/text_801041A4.c:1167 | `func_80105E6C` | `*(u32 *)((u8 *)obj + 0x8)` |
-| src/ovl/st11/text_801041A4.c:1168 | `func_80105E6C` | `*(u32 *)((u8 *)obj + 0xC)` |
-| src/ovl/st11/text_801041A4.c:1763 | `func_801071A0` | `*(u32 *)((u8 *)obj + 0xBC)` |
-| src/ovl/st11/text_801041A4.c:1826 | `func_80107364` | `*(u32 *)((u8 *)obj + 0xBC)` |
-| src/ovl/st11/text_801041A4.c:1831 | `func_80107364` | `*(u32 *)((u8 *)obj + 0xBC)` |
-| src/ovl/st11/text_801041A4.c:1978 | `Stg_shot_init` | `*(u16 *)((u8 *)rec + 0xAC)` |
-| src/ovl/st11/text_801041A4.c:2017 | `func_80107B00` | `*(u32 *)((u8 *)r + 0x38)` |
-| src/ovl/st11/text_801041A4.c:2018 | `func_80107B00` | `*(u32 *)((u8 *)r + 0x3C)` |
-| src/ovl/st11/text_801041A4.c:2029 | `func_80107B00` | `*(u16 *)((u8 *)r + 0xAC)` |
-| src/ovl/st11/text_80107EF8.c:182 | `func_80107EF8` | `*(u16 *)((u8 *)obj + 0xA)` |
-| src/ovl/st11/text_80107EF8.c:205 | `func_80107EF8` | `*(u16 *)((u8 *)obj + 0xA)` |
-| src/ovl/st11/text_80107EF8.c:215 | `func_80107EF8` | `*(u16 *)((u8 *)obj + 0xA)` |
-| src/ovl/st11/text_80107EF8.c:231 | `func_80107EF8` | `*(u16 *)((u8 *)obj + 0xA)` |
-| src/ovl/st11/text_80107EF8.c:246 | `func_80108188` | `*(s32 *)((u8 *)obj + 0x18)` |
-| src/ovl/st11/text_80107EF8.c:306 | `func_80108324` | `*(s32 *)((u8 *)obj + 0x18)` |
-| src/ovl/st11/text_80107EF8.c:428 | `func_801086F4` | `*(u32 *)((u8 *)obj + 0x18)` |
-| src/ovl/st11/text_80107EF8.c:478 | `func_80108888` | `*(u32 *)((u8 *)obj + 0x18)` |
-| src/ovl/st11/text_80107EF8.c:514 | `func_801089BC` | `*(u32 *)&r->f48` |
-| src/ovl/st11/text_80107EF8.c:548 | `func_80108A08` | `*(u32 *)((u8 *)obj + 0x18)` |
-| src/ovl/st11/text_80107EF8.c:576 | `func_80108A08` | `*(u32 *)((u8 *)obj + 0x18)` |
-| src/ovl/st11/text_80107EF8.c:581 | `func_80108A08` | `*(u32 *)((u8 *)obj + 0x14)` |
-| src/ovl/st11/text_80107EF8.c:585 | `func_80108A08` | `*(u32 *)((u8 *)obj + 0x14)` |
-| src/ovl/st11/text_80107EF8.c:591 | `func_80108A08` | `*(s32 *)((u8 *)obj + 0x48)` |
-| src/ovl/st11/text_80107EF8.c:592 | `func_80108A08` | `*(s32 *)((u8 *)obj + 0x4C)` |
+| src/ovl/st11/npcs_and_shooters.c:1167 | `func_80105E6C` | `*(u32 *)((u8 *)obj + 0x8)` |
+| src/ovl/st11/npcs_and_shooters.c:1168 | `func_80105E6C` | `*(u32 *)((u8 *)obj + 0xC)` |
+| src/ovl/st11/npcs_and_shooters.c:1763 | `func_801071A0` | `*(u32 *)((u8 *)obj + 0xBC)` |
+| src/ovl/st11/npcs_and_shooters.c:1826 | `func_80107364` | `*(u32 *)((u8 *)obj + 0xBC)` |
+| src/ovl/st11/npcs_and_shooters.c:1831 | `func_80107364` | `*(u32 *)((u8 *)obj + 0xBC)` |
+| src/ovl/st11/npcs_and_shooters.c:1978 | `Stg_shot_init` | `*(u16 *)((u8 *)rec + 0xAC)` |
+| src/ovl/st11/npcs_and_shooters.c:2017 | `func_80107B00` | `*(u32 *)((u8 *)r + 0x38)` |
+| src/ovl/st11/npcs_and_shooters.c:2018 | `func_80107B00` | `*(u32 *)((u8 *)r + 0x3C)` |
+| src/ovl/st11/npcs_and_shooters.c:2029 | `func_80107B00` | `*(u16 *)((u8 *)r + 0xAC)` |
+| src/ovl/st11/sprite_fx_tile_cube.c:182 | `func_80107EF8` | `*(u16 *)((u8 *)obj + 0xA)` |
+| src/ovl/st11/sprite_fx_tile_cube.c:205 | `func_80107EF8` | `*(u16 *)((u8 *)obj + 0xA)` |
+| src/ovl/st11/sprite_fx_tile_cube.c:215 | `func_80107EF8` | `*(u16 *)((u8 *)obj + 0xA)` |
+| src/ovl/st11/sprite_fx_tile_cube.c:231 | `func_80107EF8` | `*(u16 *)((u8 *)obj + 0xA)` |
+| src/ovl/st11/sprite_fx_tile_cube.c:246 | `func_80108188` | `*(s32 *)((u8 *)obj + 0x18)` |
+| src/ovl/st11/sprite_fx_tile_cube.c:306 | `func_80108324` | `*(s32 *)((u8 *)obj + 0x18)` |
+| src/ovl/st11/sprite_fx_tile_cube.c:428 | `func_801086F4` | `*(u32 *)((u8 *)obj + 0x18)` |
+| src/ovl/st11/sprite_fx_tile_cube.c:478 | `func_80108888` | `*(u32 *)((u8 *)obj + 0x18)` |
+| src/ovl/st11/sprite_fx_tile_cube.c:514 | `func_801089BC` | `*(u32 *)&r->f48` |
+| src/ovl/st11/sprite_fx_tile_cube.c:548 | `func_80108A08` | `*(u32 *)((u8 *)obj + 0x18)` |
+| src/ovl/st11/sprite_fx_tile_cube.c:576 | `func_80108A08` | `*(u32 *)((u8 *)obj + 0x18)` |
+| src/ovl/st11/sprite_fx_tile_cube.c:581 | `func_80108A08` | `*(u32 *)((u8 *)obj + 0x14)` |
+| src/ovl/st11/sprite_fx_tile_cube.c:585 | `func_80108A08` | `*(u32 *)((u8 *)obj + 0x14)` |
+| src/ovl/st11/sprite_fx_tile_cube.c:591 | `func_80108A08` | `*(s32 *)((u8 *)obj + 0x48)` |
+| src/ovl/st11/sprite_fx_tile_cube.c:592 | `func_80108A08` | `*(s32 *)((u8 *)obj + 0x4C)` |
 
 ## st12
 
@@ -1122,25 +1122,25 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 |---|---|---|
 | src/ovl/st12/text.c:748 | `func_80101618` | `*(u32 *)((u8 *)obj + 0x18)` |
 | src/ovl/st12/text.c:798 | `func_801017AC` | `*(u32 *)((u8 *)obj + 0x18)` |
-| src/ovl/st12/text_801018E8.c:59 | `func_801018E8` | `*(u16 *)((u8 *)obj + 0x0C)` |
-| src/ovl/st12/text_801018E8.c:64 | `func_801018E8` | `*(u16 *)((u8 *)obj + 0x0C)` |
-| src/ovl/st12/text_801046B8.c:617 | `func_80105460` | `*(s32 *)((u8 *)obj + 0x350)` |
-| src/ovl/st12/text_801046B8.c:775 | `func_801057F4` | `*(u32 *)&rec->f354.x` |
-| src/ovl/st12/text_801046B8.c:776 | `func_801057F4` | `*(u32 *)&rec->f354.z` |
-| src/ovl/st12/text_801046B8.c:777 | `func_801057F4` | `*(s32 *)((u8 *)rec + 0x350)` |
-| src/ovl/st12/text_80105994.c:280 | `func_80105CF0` | `*(u32 *)((u8 *)obj + 0x350)` |
-| src/ovl/st12/text_80105994.c:616 | `func_801065B8` | `*(s16 *)((u8 *)obj + 0x34A)` |
-| src/ovl/st12/text_80105994.c:660 | `func_80106628` | `*(s16 *)((u8 *)r + 0x34A)` |
-| src/ovl/st12/text_80105994.c:724 | `func_8010691C` | `*(u32 *)((u8 *)obj + 0x44)` |
-| src/ovl/st12/text_80105994.c:725 | `func_8010691C` | `*(u32 *)((u8 *)obj + 0x48)` |
-| src/ovl/st12/text_80105994.c:726 | `func_8010691C` | `*(u32 *)((u8 *)obj + 0x64)` |
-| src/ovl/st12/text_80105994.c:855 | `func_80106D50` | `*(s32 *)((u8 *)obj + 0xDC)` |
-| src/ovl/st12/text_80105994.c:892 | `func_80106DC8` | `*(s32 *)((u8 *)obj + 0xDC)` |
-| src/ovl/st12/text_801070D0.c:416 | `func_80107858` | `*(u32 *)((u8 *)obj + 0x44)` |
-| src/ovl/st12/text_801070D0.c:417 | `func_80107858` | `*(u32 *)((u8 *)obj + 0x48)` |
-| src/ovl/st12/text_801070D0.c:418 | `func_80107858` | `*(u32 *)((u8 *)obj + 0x64)` |
-| src/ovl/st12/text_801070D0.c:488 | `func_80107A68` | `*(u32 *)((u8 *)obj + 0x44)` |
-| src/ovl/st12/text_801070D0.c:489 | `func_80107A68` | `*(u32 *)((u8 *)obj + 0x48)` |
+| src/ovl/st12/near_actor_modes.c:59 | `func_801018E8` | `*(u16 *)((u8 *)obj + 0x0C)` |
+| src/ovl/st12/near_actor_modes.c:64 | `func_801018E8` | `*(u16 *)((u8 *)obj + 0x0C)` |
+| src/ovl/st12/npcs_and_leash_obj.c:617 | `func_80105460` | `*(s32 *)((u8 *)obj + 0x350)` |
+| src/ovl/st12/npcs_and_leash_obj.c:775 | `func_801057F4` | `*(u32 *)&rec->f354.x` |
+| src/ovl/st12/npcs_and_leash_obj.c:776 | `func_801057F4` | `*(u32 *)&rec->f354.z` |
+| src/ovl/st12/npcs_and_leash_obj.c:777 | `func_801057F4` | `*(s32 *)((u8 *)rec + 0x350)` |
+| src/ovl/st12/walker_route_actor.c:280 | `func_80105CF0` | `*(u32 *)((u8 *)obj + 0x350)` |
+| src/ovl/st12/walker_route_actor.c:616 | `func_801065B8` | `*(s16 *)((u8 *)obj + 0x34A)` |
+| src/ovl/st12/walker_route_actor.c:660 | `func_80106628` | `*(s16 *)((u8 *)r + 0x34A)` |
+| src/ovl/st12/walker_route_actor.c:724 | `func_8010691C` | `*(u32 *)((u8 *)obj + 0x44)` |
+| src/ovl/st12/walker_route_actor.c:725 | `func_8010691C` | `*(u32 *)((u8 *)obj + 0x48)` |
+| src/ovl/st12/walker_route_actor.c:726 | `func_8010691C` | `*(u32 *)((u8 *)obj + 0x64)` |
+| src/ovl/st12/walker_route_actor.c:855 | `func_80106D50` | `*(s32 *)((u8 *)obj + 0xDC)` |
+| src/ovl/st12/walker_route_actor.c:892 | `func_80106DC8` | `*(s32 *)((u8 *)obj + 0xDC)` |
+| src/ovl/st12/route_facing_actor.c:416 | `func_80107858` | `*(u32 *)((u8 *)obj + 0x44)` |
+| src/ovl/st12/route_facing_actor.c:417 | `func_80107858` | `*(u32 *)((u8 *)obj + 0x48)` |
+| src/ovl/st12/route_facing_actor.c:418 | `func_80107858` | `*(u32 *)((u8 *)obj + 0x64)` |
+| src/ovl/st12/route_facing_actor.c:488 | `func_80107A68` | `*(u32 *)((u8 *)obj + 0x44)` |
+| src/ovl/st12/route_facing_actor.c:489 | `func_80107A68` | `*(u32 *)((u8 *)obj + 0x48)` |
 
 ## st13
 
@@ -1154,25 +1154,25 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 | src/ovl/st13/text.c:2480 | `func_80104654` | `*(u16 *)((u8 *)h + 0xA)` |
 | src/ovl/st13/text.c:2496 | `func_801048E4` | `*(s32 *)((u8 *)rec + 0x18)` |
 | src/ovl/st13/text.c:2559 | `func_80104A80` | `*(s32 *)((u8 *)rec + 0x18)` |
-| src/ovl/st13/text_80104F90.c:126 | `func_80104F90` | `*(u32 *)((u8 *)rec + 0x18)` |
-| src/ovl/st13/text_80104F90.c:127 | `func_80104F90` | `*(u32 *)((u8 *)rec + 0x14)` |
-| src/ovl/st13/text_80104F90.c:505 | `func_80105A5C` | `*(u32 *)((u8 *)obj + 0x18)` |
-| src/ovl/st13/text_80104F90.c:1255 | `func_801071C4` | `*(u32 *)((u8 *)r + 0x18)` |
-| src/ovl/st13/text_80104F90.c:1289 | `func_80107248` | `*(s32 *)((u8 *)rec + 0x48)` |
-| src/ovl/st13/text_80104F90.c:2117 | `func_80108978` | `*(s32 *)((u8 *)r + 0x18)` |
-| src/ovl/st13/text_80104F90.c:2137 | `func_80108978` | `*(s32 *)((u8 *)r + 0x18)` |
-| src/ovl/st13/text_80104F90.c:2165 | `func_80108AA4` | `*(u32 *)((u8 *)rec + 0x18)` |
-| src/ovl/st13/text_80104F90.c:5557 | `func_8010EFD4` | `*(s16 *)((u8 *)rec + 0x34A)` |
-| src/ovl/st13/text_80104F90.c:5654 | `Stg_ground_obj_init` | `*(u32 *)((u8 *)rec + 0x368)` |
-| src/ovl/st13/text_80104F90.c:5656 | `Stg_ground_obj_init` | `*(u32 *)((u8 *)rec + 0x378)` |
-| src/ovl/st13/text_80104F90.c:5657 | `Stg_ground_obj_init` | `*(u32 *)((u8 *)rec + 0x37C)` |
-| src/ovl/st13/text_80104F90.c:6451 | `func_80110870` | `*(u32 *)((u8 *)rec + 0x350)` |
-| src/ovl/st13/text_80104F90.c:6454 | `func_80110870` | `*(u32 *)((u8 *)rec + 0x358)` |
-| src/ovl/st13/text_80110A10.c:352 | `func_80110D6C` | `*(u32 *)((u8 *)rec + 0x350)` |
-| src/ovl/st13/text_80110A10.c:672 | `func_80111634` | `*(s16 *)((u8 *)rec + 0x34A)` |
-| src/ovl/st13/text_80110A10.c:713 | `func_801116A4` | `*(s16 *)((u8 *)r + 0x34A)` |
-| src/ovl/st13/text_80111B50.c:460 | `func_80111F88` | `*(u16 *)((u8 *)rec + 0xA)` |
-| src/ovl/st13/text_80111B50.c:490 | `func_80112180` | `*(u16 *)((u8 *)rec + 0xA)` |
+| src/ovl/st13/objects_and_actors.c:126 | `func_80104F90` | `*(u32 *)((u8 *)rec + 0x18)` |
+| src/ovl/st13/objects_and_actors.c:127 | `func_80104F90` | `*(u32 *)((u8 *)rec + 0x14)` |
+| src/ovl/st13/objects_and_actors.c:505 | `func_80105A5C` | `*(u32 *)((u8 *)obj + 0x18)` |
+| src/ovl/st13/objects_and_actors.c:1255 | `func_801071C4` | `*(u32 *)((u8 *)r + 0x18)` |
+| src/ovl/st13/objects_and_actors.c:1289 | `func_80107248` | `*(s32 *)((u8 *)rec + 0x48)` |
+| src/ovl/st13/objects_and_actors.c:2117 | `func_80108978` | `*(s32 *)((u8 *)r + 0x18)` |
+| src/ovl/st13/objects_and_actors.c:2137 | `func_80108978` | `*(s32 *)((u8 *)r + 0x18)` |
+| src/ovl/st13/objects_and_actors.c:2165 | `func_80108AA4` | `*(u32 *)((u8 *)rec + 0x18)` |
+| src/ovl/st13/objects_and_actors.c:5557 | `func_8010EFD4` | `*(s16 *)((u8 *)rec + 0x34A)` |
+| src/ovl/st13/objects_and_actors.c:5654 | `Stg_ground_obj_init` | `*(u32 *)((u8 *)rec + 0x368)` |
+| src/ovl/st13/objects_and_actors.c:5656 | `Stg_ground_obj_init` | `*(u32 *)((u8 *)rec + 0x378)` |
+| src/ovl/st13/objects_and_actors.c:5657 | `Stg_ground_obj_init` | `*(u32 *)((u8 *)rec + 0x37C)` |
+| src/ovl/st13/objects_and_actors.c:6451 | `func_80110870` | `*(u32 *)((u8 *)rec + 0x350)` |
+| src/ovl/st13/objects_and_actors.c:6454 | `func_80110870` | `*(u32 *)((u8 *)rec + 0x358)` |
+| src/ovl/st13/walker.c:352 | `func_80110D6C` | `*(u32 *)((u8 *)rec + 0x350)` |
+| src/ovl/st13/walker.c:672 | `func_80111634` | `*(s16 *)((u8 *)rec + 0x34A)` |
+| src/ovl/st13/walker.c:713 | `func_801116A4` | `*(s16 *)((u8 *)r + 0x34A)` |
+| src/ovl/st13/actor4e0.c:460 | `func_80111F88` | `*(u16 *)((u8 *)rec + 0xA)` |
+| src/ovl/st13/actor4e0.c:490 | `func_80112180` | `*(u16 *)((u8 *)rec + 0xA)` |
 
 ## st14
 
@@ -1181,129 +1181,129 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 | src/ovl/st14/text.c:278 | `func_80100784` | `*(s32 *)((u8 *)rec + 0xC)` |
 | src/ovl/st14/text.c:280 | `func_80100784` | `*(u32 *)((u8 *)rec + 0xA4)` |
 | src/ovl/st14/text.c:307 | `func_80100784` | `*(u32 *)((u8 *)rec + 0xA4)` |
-| src/ovl/st14/text_80100D00.c:86 | `func_80100D00` | `*(s32 *)((u8 *)rec + 0xC)` |
-| src/ovl/st14/text_80100D00.c:88 | `func_80100D00` | `*(u32 *)((u8 *)rec + 0xA4)` |
-| src/ovl/st14/text_80100D00.c:114 | `func_80100D00` | `*(u32 *)((u8 *)rec + 0xA4)` |
-| src/ovl/st14/text_801011D4.c:76 | `func_801011D4` | `*(u32 *)((u8 *)rec + 0x18)` |
-| src/ovl/st14/text_801011D4.c:77 | `func_801011D4` | `*(u32 *)((u8 *)rec + 0x14)` |
-| src/ovl/st14/text_801011D4.c:480 | `func_80101DCC` | `*(u32 *)&r->pos2.x` |
-| src/ovl/st14/text_801011D4.c:481 | `func_80101DCC` | `*(u32 *)&r->pos2.z` |
-| src/ovl/st14/text_801011D4.c:484 | `func_80101DCC` | `*(u32 *)&r->pos.z` |
-| src/ovl/st14/text_801011D4.c:554 | `func_80101F2C` | `*(u32 *)((u8 *)obj + 0x18)` |
-| src/ovl/st14/text_801011D4.c:1299 | `func_80103694` | `*(u32 *)((u8 *)r + 0x18)` |
-| src/ovl/st14/text_801011D4.c:1890 | `func_80104940` | `*(s32 *)((u8 *)r + 0x18)` |
-| src/ovl/st14/text_801011D4.c:1910 | `func_80104940` | `*(s32 *)((u8 *)r + 0x18)` |
-| src/ovl/st14/text_801011D4.c:1936 | `func_80104A6C` | `*(u32 *)((u8 *)rec + 0x18)` |
-| src/ovl/st14/text_801011D4.c:2093 | `func_80104F18` | `*(u16 *)((u8 *)obj + 0xA)` |
-| src/ovl/st14/text_801011D4.c:2116 | `func_80104F18` | `*(u16 *)((u8 *)obj + 0xA)` |
-| src/ovl/st14/text_801011D4.c:2126 | `func_80104F18` | `*(u16 *)((u8 *)obj + 0xA)` |
-| src/ovl/st14/text_801011D4.c:2142 | `func_80104F18` | `*(u16 *)((u8 *)obj + 0xA)` |
-| src/ovl/st14/text_801011D4.c:2157 | `func_801051A8` | `*(s32 *)((u8 *)rec + 0x18)` |
-| src/ovl/st14/text_801011D4.c:2217 | `func_80105344` | `*(s32 *)((u8 *)rec + 0x18)` |
-| src/ovl/st14/text_801011D4.c:2661 | `func_801061B4` | `*(u16 *)((u8 *)rec + 0xA)` |
-| src/ovl/st14/text_801011D4.c:2742 | `func_80106438` | `*(u16 *)((u8 *)rec + 0x0A)` |
-| src/ovl/st14/text_801011D4.c:2800 | `func_80106694` | `*(u16 *)((u8 *)rec + 0xA)` |
-| src/ovl/st14/text_801011D4.c:2808 | `func_80106694` | `*(u16 *)((u8 *)rec + 0xA)` |
-| src/ovl/st14/text_80106850.c:563 | `func_8010770C` | `*(u16 *)&arg0->state` |
-| src/ovl/st14/text_80106850.c:585 | `func_8010770C` | `*(u16 *)&arg0->state` |
-| src/ovl/st14/text_80106850.c:591 | `func_8010770C` | `*(u16 *)&arg0->state` |
-| src/ovl/st14/text_80106850.c:601 | `func_8010770C` | `*(u16 *)&arg0->state` |
-| src/ovl/st14/text_80106850.c:676 | `func_80107B60` | `*(u16 *)((u8 *)obj + 0xA)` |
-| src/ovl/st14/text_80106850.c:700 | `func_80107C2C` | `*(u32 *)((u8 *)arg0 + 0x374)` |
-| src/ovl/st14/text_80106850.c:748 | `func_80107D64` | `*(u16 *)&arg0->state` |
-| src/ovl/st14/text_80106850.c:777 | `func_80107D64` | `*(u16 *)&arg0->state` |
-| src/ovl/st14/text_80108290.c:2042 | `func_8010B98C` | `*(u32 *)((u8 *)r + 0x378)` |
-| src/ovl/st14/text_80108290.c:2080 | `func_8010BC50` | `*(u32 *)&r->f368` |
-| src/ovl/st14/text_80108290.c:2253 | `func_8010C068` | `*(u32 *)((u8 *)rec + 0x378)` |
-| src/ovl/st14/text_80108290.c:2605 | `func_8010C830` | `*(u16 *)((u8 *)rec + 0xA)` |
-| src/ovl/st14/text_8010CB98.c:816 | `func_8010DEF8` | `*(u16 *)((u8 *)rec + 0xA)` |
-| src/ovl/st14/text_8010CB98.c:1021 | `func_8010E594` | `*(u16 *)((u8 *)r + 0x04)` |
-| src/ovl/st14/text_8010CB98.c:1022 | `func_8010E594` | `*(u16 *)((u8 *)r + 0x00)` |
-| src/ovl/st14/text_8010CB98.c:1023 | `func_8010E594` | `*(u16 *)((u8 *)r + 0x0A)` |
-| src/ovl/st14/text_8010CB98.c:1024 | `func_8010E594` | `*(u16 *)((u8 *)r + 0x06)` |
-| src/ovl/st14/text_8010CB98.c:1025 | `func_8010E594` | `*(s16 *)((u8 *)r + 0x08)` |
-| src/ovl/st14/text_8010CB98.c:1026 | `func_8010E594` | `*(s16 *)((u8 *)r + 0x02)` |
-| src/ovl/st14/text_8010CB98.c:1027 | `func_8010E594` | `*(u32 *)((u8 *)r + 0x0C)` |
-| src/ovl/st14/text_8010CB98.c:1902 | `func_8010FBB8` | `*(s32 *)((u8 *)rec + 0x38)` |
-| src/ovl/st14/text_8010CB98.c:1903 | `func_8010FBB8` | `*(s32 *)((u8 *)rec + 0x3C)` |
-| src/ovl/st14/text_8010CB98.c:2880 | `func_80111B00` | `*(s32 *)((u8 *)r + 0xA4)` |
-| src/ovl/st14/text_8010CB98.c:3039 | `func_80111FF4` | `*(s32 *)((u8 *)rec + 0xBC)` |
-| src/ovl/st14/text_8010CB98.c:3061 | `func_80111FF4` | `*(s16 *)((u8 *)rec + 0xAC)` |
-| src/ovl/st14/text_8010CB98.c:3134 | `func_801123AC` | `*(s32 *)&arg0->fBC` |
+| src/ovl/st14/lake_scene.c:86 | `func_80100D00` | `*(s32 *)((u8 *)rec + 0xC)` |
+| src/ovl/st14/lake_scene.c:88 | `func_80100D00` | `*(u32 *)((u8 *)rec + 0xA4)` |
+| src/ovl/st14/lake_scene.c:114 | `func_80100D00` | `*(u32 *)((u8 *)rec + 0xA4)` |
+| src/ovl/st14/stage_objects.c:76 | `func_801011D4` | `*(u32 *)((u8 *)rec + 0x18)` |
+| src/ovl/st14/stage_objects.c:77 | `func_801011D4` | `*(u32 *)((u8 *)rec + 0x14)` |
+| src/ovl/st14/stage_objects.c:480 | `func_80101DCC` | `*(u32 *)&r->pos2.x` |
+| src/ovl/st14/stage_objects.c:481 | `func_80101DCC` | `*(u32 *)&r->pos2.z` |
+| src/ovl/st14/stage_objects.c:484 | `func_80101DCC` | `*(u32 *)&r->pos.z` |
+| src/ovl/st14/stage_objects.c:554 | `func_80101F2C` | `*(u32 *)((u8 *)obj + 0x18)` |
+| src/ovl/st14/stage_objects.c:1299 | `func_80103694` | `*(u32 *)((u8 *)r + 0x18)` |
+| src/ovl/st14/stage_objects.c:1890 | `func_80104940` | `*(s32 *)((u8 *)r + 0x18)` |
+| src/ovl/st14/stage_objects.c:1910 | `func_80104940` | `*(s32 *)((u8 *)r + 0x18)` |
+| src/ovl/st14/stage_objects.c:1936 | `func_80104A6C` | `*(u32 *)((u8 *)rec + 0x18)` |
+| src/ovl/st14/stage_objects.c:2093 | `func_80104F18` | `*(u16 *)((u8 *)obj + 0xA)` |
+| src/ovl/st14/stage_objects.c:2116 | `func_80104F18` | `*(u16 *)((u8 *)obj + 0xA)` |
+| src/ovl/st14/stage_objects.c:2126 | `func_80104F18` | `*(u16 *)((u8 *)obj + 0xA)` |
+| src/ovl/st14/stage_objects.c:2142 | `func_80104F18` | `*(u16 *)((u8 *)obj + 0xA)` |
+| src/ovl/st14/stage_objects.c:2157 | `func_801051A8` | `*(s32 *)((u8 *)rec + 0x18)` |
+| src/ovl/st14/stage_objects.c:2217 | `func_80105344` | `*(s32 *)((u8 *)rec + 0x18)` |
+| src/ovl/st14/stage_objects.c:2661 | `func_801061B4` | `*(u16 *)((u8 *)rec + 0xA)` |
+| src/ovl/st14/stage_objects.c:2742 | `func_80106438` | `*(u16 *)((u8 *)rec + 0x0A)` |
+| src/ovl/st14/stage_objects.c:2800 | `func_80106694` | `*(u16 *)((u8 *)rec + 0xA)` |
+| src/ovl/st14/stage_objects.c:2808 | `func_80106694` | `*(u16 *)((u8 *)rec + 0xA)` |
+| src/ovl/st14/actor_attacks.c:563 | `func_8010770C` | `*(u16 *)&arg0->state` |
+| src/ovl/st14/actor_attacks.c:585 | `func_8010770C` | `*(u16 *)&arg0->state` |
+| src/ovl/st14/actor_attacks.c:591 | `func_8010770C` | `*(u16 *)&arg0->state` |
+| src/ovl/st14/actor_attacks.c:601 | `func_8010770C` | `*(u16 *)&arg0->state` |
+| src/ovl/st14/actor_attacks.c:676 | `func_80107B60` | `*(u16 *)((u8 *)obj + 0xA)` |
+| src/ovl/st14/actor_attacks.c:700 | `func_80107C2C` | `*(u32 *)((u8 *)arg0 + 0x374)` |
+| src/ovl/st14/actor_attacks.c:748 | `func_80107D64` | `*(u16 *)&arg0->state` |
+| src/ovl/st14/actor_attacks.c:777 | `func_80107D64` | `*(u16 *)&arg0->state` |
+| src/ovl/st14/interactive_and_patrol_actors.c:2042 | `func_8010B98C` | `*(u32 *)((u8 *)r + 0x378)` |
+| src/ovl/st14/interactive_and_patrol_actors.c:2080 | `func_8010BC50` | `*(u32 *)&r->f368` |
+| src/ovl/st14/interactive_and_patrol_actors.c:2253 | `func_8010C068` | `*(u32 *)((u8 *)rec + 0x378)` |
+| src/ovl/st14/interactive_and_patrol_actors.c:2605 | `func_8010C830` | `*(u16 *)((u8 *)rec + 0xA)` |
+| src/ovl/st14/boss_and_lake_group.c:816 | `func_8010DEF8` | `*(u16 *)((u8 *)rec + 0xA)` |
+| src/ovl/st14/boss_and_lake_group.c:1021 | `func_8010E594` | `*(u16 *)((u8 *)r + 0x04)` |
+| src/ovl/st14/boss_and_lake_group.c:1022 | `func_8010E594` | `*(u16 *)((u8 *)r + 0x00)` |
+| src/ovl/st14/boss_and_lake_group.c:1023 | `func_8010E594` | `*(u16 *)((u8 *)r + 0x0A)` |
+| src/ovl/st14/boss_and_lake_group.c:1024 | `func_8010E594` | `*(u16 *)((u8 *)r + 0x06)` |
+| src/ovl/st14/boss_and_lake_group.c:1025 | `func_8010E594` | `*(s16 *)((u8 *)r + 0x08)` |
+| src/ovl/st14/boss_and_lake_group.c:1026 | `func_8010E594` | `*(s16 *)((u8 *)r + 0x02)` |
+| src/ovl/st14/boss_and_lake_group.c:1027 | `func_8010E594` | `*(u32 *)((u8 *)r + 0x0C)` |
+| src/ovl/st14/boss_and_lake_group.c:1902 | `func_8010FBB8` | `*(s32 *)((u8 *)rec + 0x38)` |
+| src/ovl/st14/boss_and_lake_group.c:1903 | `func_8010FBB8` | `*(s32 *)((u8 *)rec + 0x3C)` |
+| src/ovl/st14/boss_and_lake_group.c:2880 | `func_80111B00` | `*(s32 *)((u8 *)r + 0xA4)` |
+| src/ovl/st14/boss_and_lake_group.c:3039 | `func_80111FF4` | `*(s32 *)((u8 *)rec + 0xBC)` |
+| src/ovl/st14/boss_and_lake_group.c:3061 | `func_80111FF4` | `*(s16 *)((u8 *)rec + 0xAC)` |
+| src/ovl/st14/boss_and_lake_group.c:3134 | `func_801123AC` | `*(s32 *)&arg0->fBC` |
 
 ## st15
 
 | file:line | function | text |
 |---|---|---|
-| src/ovl/st15/text.c:404 | `func_801008BC` | `*(s32 *)((u8 *)r + 0xC)` |
-| src/ovl/st15/text.c:421 | `func_801008BC` | `*(s32 *)((u8 *)r + 0xC)` |
-| src/ovl/st15/text.c:445 | `func_801008BC` | `*(s32 *)((u8 *)r + 0xC)` |
-| src/ovl/st15/text.c:510 | `func_80100B34` | `*(s32 *)((u8 *)rec + 0xC)` |
-| src/ovl/st15/text.c:514 | `func_80100B34` | `*(s32 *)((u8 *)rec + 0xC)` |
-| src/ovl/st15/text.c:1164 | `Stg_anim_start` | `*(u32 *)&r->pos.z` |
+| src/ovl/st15/epilogue.c:404 | `func_801008BC` | `*(s32 *)((u8 *)r + 0xC)` |
+| src/ovl/st15/epilogue.c:421 | `func_801008BC` | `*(s32 *)((u8 *)r + 0xC)` |
+| src/ovl/st15/epilogue.c:445 | `func_801008BC` | `*(s32 *)((u8 *)r + 0xC)` |
+| src/ovl/st15/epilogue.c:510 | `func_80100B34` | `*(s32 *)((u8 *)rec + 0xC)` |
+| src/ovl/st15/epilogue.c:514 | `func_80100B34` | `*(s32 *)((u8 *)rec + 0xC)` |
+| src/ovl/st15/epilogue.c:1164 | `Stg_anim_start` | `*(u32 *)&r->pos.z` |
 
 ## st16
 
 | file:line | function | text |
 |---|---|---|
-| src/ovl/st16/text_80100F68.c:419 | `func_80101804` | `*(s16 *)((u8 *)r + 0xC)` |
-| src/ovl/st16/text_80100F68.c:423 | `func_80101804` | `*(s16 *)((u8 *)r + 0xC)` |
-| src/ovl/st16/text_80100F68.c:425 | `func_80101804` | `*(s16 *)((u8 *)r + 0xC)` |
-| src/ovl/st16/text_80100F68.c:432 | `func_80101804` | `*(s16 *)((u8 *)r + 0xC)` |
-| src/ovl/st16/text_80100F68.c:438 | `func_80101804` | `*(s16 *)((u8 *)r + 0xC)` |
-| src/ovl/st16/text_80100F68.c:443 | `func_80101804` | `*(s16 *)((u8 *)r + 0xC)` |
-| src/ovl/st16/text_80100F68.c:445 | `func_80101804` | `*(s16 *)((u8 *)r + 0xC)` |
-| src/ovl/st16/text_80100F68.c:461 | `func_80101804` | `*(s16 *)((u8 *)r + 0xC)` |
-| src/ovl/st16/text_80100F68.c:842 | `func_8010244C` | `*(u32 *)((u8 *)fx + 0x3C)` |
-| src/ovl/st16/text_80100F68.c:892 | `func_801024B8` | `*(s32 *)((u8 *)self + 0x38)` |
-| src/ovl/st16/text_80100F68.c:893 | `func_801024B8` | `*(s32 *)((u8 *)self + 0x3C)` |
-| src/ovl/st16/text_80100F68.c:920 | `func_801024B8` | `*(s32 *)((u8 *)fx + 0x38)` |
+| src/ovl/st16/flight_actors_fx.c:419 | `func_80101804` | `*(s16 *)((u8 *)r + 0xC)` |
+| src/ovl/st16/flight_actors_fx.c:423 | `func_80101804` | `*(s16 *)((u8 *)r + 0xC)` |
+| src/ovl/st16/flight_actors_fx.c:425 | `func_80101804` | `*(s16 *)((u8 *)r + 0xC)` |
+| src/ovl/st16/flight_actors_fx.c:432 | `func_80101804` | `*(s16 *)((u8 *)r + 0xC)` |
+| src/ovl/st16/flight_actors_fx.c:438 | `func_80101804` | `*(s16 *)((u8 *)r + 0xC)` |
+| src/ovl/st16/flight_actors_fx.c:443 | `func_80101804` | `*(s16 *)((u8 *)r + 0xC)` |
+| src/ovl/st16/flight_actors_fx.c:445 | `func_80101804` | `*(s16 *)((u8 *)r + 0xC)` |
+| src/ovl/st16/flight_actors_fx.c:461 | `func_80101804` | `*(s16 *)((u8 *)r + 0xC)` |
+| src/ovl/st16/flight_actors_fx.c:842 | `func_8010244C` | `*(u32 *)((u8 *)fx + 0x3C)` |
+| src/ovl/st16/flight_actors_fx.c:892 | `func_801024B8` | `*(s32 *)((u8 *)self + 0x38)` |
+| src/ovl/st16/flight_actors_fx.c:893 | `func_801024B8` | `*(s32 *)((u8 *)self + 0x3C)` |
+| src/ovl/st16/flight_actors_fx.c:920 | `func_801024B8` | `*(s32 *)((u8 *)fx + 0x38)` |
 
 ## st17
 
 | file:line | function | text |
 |---|---|---|
-| src/ovl/st17/text_80102D3C.c:380 | `func_80103520` | `*(u16 *)((u8 *)obj + 0xA)` |
-| src/ovl/st17/text_80102D3C.c:385 | `func_80103520` | `*(u16 *)((u8 *)obj + 0xA)` |
-| src/ovl/st17/text_80102D3C.c:388 | `func_80103520` | `*(u16 *)((u8 *)obj + 0xA)` |
-| src/ovl/st17/text_801039E0.c:1035 | `func_8010526C` | `*(s32 *)((u8 *)obj + 0x18)` |
-| src/ovl/st17/text_801039E0.c:1261 | `func_80105830` | `*(u16 *)((u8 *)obj + 0xE)` |
-| src/ovl/st17/text_801039E0.c:1267 | `func_80105830` | `*(u16 *)((u8 *)obj + 0xE)` |
-| src/ovl/st17/text_80105A0C.c:65 | `func_80105A0C` | `*(u32 *)((u8 *)obj + 0xC)` |
-| src/ovl/st17/text_80105A0C.c:99 | `func_80105A0C` | `*(u16 *)((u8 *)sub + 0xC)` |
-| src/ovl/st17/text_8010C36C.c:2021 | `func_8010F600` | `*(u32 *)&m.m[0][0]` |
-| src/ovl/st17/text_8010C36C.c:2022 | `func_8010F600` | `*(u32 *)&m.m[0][2]` |
-| src/ovl/st17/text_8010C36C.c:2023 | `func_8010F600` | `*(u32 *)&m.m[1][1]` |
-| src/ovl/st17/text_8010C36C.c:2024 | `func_8010F600` | `*(u32 *)&m.m[2][0]` |
-| src/ovl/st17/text_8010C36C.c:2025 | `func_8010F600` | `*(u32 *)&m.m[2][2]` |
-| src/ovl/st17/text_8010C36C.c:2193 | `func_8010FB1C` | `*(u32 *)((u8 *)obj + 0xBC)` |
-| src/ovl/st17/text_8010C36C.c:2221 | `func_8010FB1C` | `*(u16 *)((u8 *)obj + 0xAC)` |
-| src/ovl/st17/text_8010C36C.c:2315 | `func_8010FEC4` | `*(u16 *)((u8 *)proj + 0xAC)` |
-| src/ovl/st17/text_8010C36C.c:2515 | `func_80110774` | `*(u32 *)((u8 *)obj + 0xBC)` |
-| src/ovl/st17/text_8010C36C.c:2576 | `func_80110938` | `*(u32 *)((u8 *)r + 0xBC)` |
-| src/ovl/st17/text_8010C36C.c:2581 | `func_80110938` | `*(u32 *)((u8 *)r + 0xBC)` |
-| src/ovl/st17/text_8010C36C.c:3233 | `func_80111FCC` | `*(s16 *)((u8 *)fx + 0x8)` |
-| src/ovl/st17/text_8010C36C.c:3235 | `func_80111FCC` | `*(s16 *)((u8 *)fx + 0x8)` |
-| src/ovl/st17/text_8010C36C.c:3430 | `func_80112748` | `*(u32 *)((u8 *)obj + 0xBC)` |
-| src/ovl/st17/text_8010C36C.c:3531 | `Stg_shot_init` | `*(u16 *)((u8 *)r + 0xAC)` |
-| src/ovl/st17/text_8010C36C.c:3571 | `func_80112CCC` | `*(u32 *)((u8 *)r + 0x38)` |
-| src/ovl/st17/text_8010C36C.c:3572 | `func_80112CCC` | `*(u32 *)((u8 *)r + 0x3C)` |
-| src/ovl/st17/text_8010C36C.c:3583 | `func_80112CCC` | `*(u16 *)((u8 *)r + 0xAC)` |
-| src/ovl/st17/text_8010C36C.c:4001 | `func_80113AF4` | `*(u32 *)&obj->pos.z` |
-| src/ovl/st17/text_8011552C.c:561 | `func_8011606C` | `*(u32 *)((u8 *)r + 0x308)` |
-| src/ovl/st17/text_8011552C.c:961 | `func_80116B04` | `*(u32 *)((u8 *)rec + 0xC)` |
-| src/ovl/st17/text_8011552C.c:1611 | `func_80117CEC` | `*(u32 *)((u8 *)rec + 0xC)` |
-| src/ovl/st17/text_8011552C.c:2216 | `func_80118CD0` | `*(u32 *)((u8 *)r + 0xC)` |
-| src/ovl/st17/text_80119474.c:740 | `func_8011A2FC` | `*(u32 *)((u8 *)obj + 0xA4)` |
-| src/ovl/st17/text_80119474.c:741 | `func_8011A2FC` | `*(s32 *)((u8 *)obj + 0xC)` |
+| src/ovl/st17/air_battle_parts.c:380 | `func_80103520` | `*(u16 *)((u8 *)obj + 0xA)` |
+| src/ovl/st17/air_battle_parts.c:385 | `func_80103520` | `*(u16 *)((u8 *)obj + 0xA)` |
+| src/ovl/st17/air_battle_parts.c:388 | `func_80103520` | `*(u16 *)((u8 *)obj + 0xA)` |
+| src/ovl/st17/part_motion_particles.c:1035 | `func_8010526C` | `*(s32 *)((u8 *)obj + 0x18)` |
+| src/ovl/st17/part_motion_particles.c:1261 | `func_80105830` | `*(u16 *)((u8 *)obj + 0xE)` |
+| src/ovl/st17/part_motion_particles.c:1267 | `func_80105830` | `*(u16 *)((u8 *)obj + 0xE)` |
+| src/ovl/st17/glow_sparks.c:65 | `func_80105A0C` | `*(u32 *)((u8 *)obj + 0xC)` |
+| src/ovl/st17/glow_sparks.c:99 | `func_80105A0C` | `*(u16 *)((u8 *)sub + 0xC)` |
+| src/ovl/st17/point_actors_shots.c:2021 | `func_8010F600` | `*(u32 *)&m.m[0][0]` |
+| src/ovl/st17/point_actors_shots.c:2022 | `func_8010F600` | `*(u32 *)&m.m[0][2]` |
+| src/ovl/st17/point_actors_shots.c:2023 | `func_8010F600` | `*(u32 *)&m.m[1][1]` |
+| src/ovl/st17/point_actors_shots.c:2024 | `func_8010F600` | `*(u32 *)&m.m[2][0]` |
+| src/ovl/st17/point_actors_shots.c:2025 | `func_8010F600` | `*(u32 *)&m.m[2][2]` |
+| src/ovl/st17/point_actors_shots.c:2193 | `func_8010FB1C` | `*(u32 *)((u8 *)obj + 0xBC)` |
+| src/ovl/st17/point_actors_shots.c:2221 | `func_8010FB1C` | `*(u16 *)((u8 *)obj + 0xAC)` |
+| src/ovl/st17/point_actors_shots.c:2315 | `func_8010FEC4` | `*(u16 *)((u8 *)proj + 0xAC)` |
+| src/ovl/st17/point_actors_shots.c:2515 | `func_80110774` | `*(u32 *)((u8 *)obj + 0xBC)` |
+| src/ovl/st17/point_actors_shots.c:2576 | `func_80110938` | `*(u32 *)((u8 *)r + 0xBC)` |
+| src/ovl/st17/point_actors_shots.c:2581 | `func_80110938` | `*(u32 *)((u8 *)r + 0xBC)` |
+| src/ovl/st17/point_actors_shots.c:3233 | `func_80111FCC` | `*(s16 *)((u8 *)fx + 0x8)` |
+| src/ovl/st17/point_actors_shots.c:3235 | `func_80111FCC` | `*(s16 *)((u8 *)fx + 0x8)` |
+| src/ovl/st17/point_actors_shots.c:3430 | `func_80112748` | `*(u32 *)((u8 *)obj + 0xBC)` |
+| src/ovl/st17/point_actors_shots.c:3531 | `Stg_shot_init` | `*(u16 *)((u8 *)r + 0xAC)` |
+| src/ovl/st17/point_actors_shots.c:3571 | `func_80112CCC` | `*(u32 *)((u8 *)r + 0x38)` |
+| src/ovl/st17/point_actors_shots.c:3572 | `func_80112CCC` | `*(u32 *)((u8 *)r + 0x3C)` |
+| src/ovl/st17/point_actors_shots.c:3583 | `func_80112CCC` | `*(u16 *)((u8 *)r + 0xAC)` |
+| src/ovl/st17/point_actors_shots.c:4001 | `func_80113AF4` | `*(u32 *)&obj->pos.z` |
+| src/ovl/st17/air_battle_timeline.c:561 | `func_8011606C` | `*(u32 *)((u8 *)r + 0x308)` |
+| src/ovl/st17/air_battle_timeline.c:961 | `func_80116B04` | `*(u32 *)((u8 *)rec + 0xC)` |
+| src/ovl/st17/air_battle_timeline.c:1611 | `func_80117CEC` | `*(u32 *)((u8 *)rec + 0xC)` |
+| src/ovl/st17/air_battle_timeline.c:2216 | `func_80118CD0` | `*(u32 *)((u8 *)r + 0xC)` |
+| src/ovl/st17/timeline_and_tint_scenes.c:740 | `func_8011A2FC` | `*(u32 *)((u8 *)obj + 0xA4)` |
+| src/ovl/st17/timeline_and_tint_scenes.c:741 | `func_8011A2FC` | `*(s32 *)((u8 *)obj + 0xC)` |
 
 ## st18
 
 | file:line | function | text |
 |---|---|---|
-| src/ovl/st18/text.c:167 | `func_80100298` | `*(u32 *)&r->pos.x` |
-| src/ovl/st18/text.c:169 | `func_80100298` | `*(u32 *)&r->pos.z` |
-| src/ovl/st18/text.c:1133 | `func_80101C08` | `*(u16 *)&((StgRec *)obj)->f0C` |
+| src/ovl/st18/takeoff.c:167 | `func_80100298` | `*(u32 *)&r->pos.x` |
+| src/ovl/st18/takeoff.c:169 | `func_80100298` | `*(u32 *)&r->pos.z` |
+| src/ovl/st18/takeoff.c:1133 | `func_80101C08` | `*(u16 *)&((StgRec *)obj)->f0C` |
 
 ## st19
 
@@ -1316,55 +1316,55 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 | src/ovl/st19/text.c:3470 | `func_80107090` | `*(u32 *)((u8 *)r + 0x32C)` |
 | src/ovl/st19/text.c:3571 | `func_801073CC` | `*(s32 *)((u8 *)(StgRec *)h + 0x38)` |
 | src/ovl/st19/text.c:3572 | `func_801073CC` | `*(s32 *)((u8 *)(StgRec *)h + 0x3C)` |
-| src/ovl/st19/text_80107898.c:715 | `func_80108750` | `*(u32 *)((u8 *)r + 0x358)` |
-| src/ovl/st19/text_80107898.c:717 | `func_80108750` | `*(u32 *)((u8 *)r + 0x354)` |
-| src/ovl/st19/text_80107898.c:739 | `func_8010896C` | `*(u32 *)((u8 *)r + 0x358)` |
-| src/ovl/st19/text_80107898.c:741 | `func_8010896C` | `*(u32 *)((u8 *)r + 0x354)` |
-| src/ovl/st19/text_80107898.c:768 | `func_8010896C` | `*(u32 *)((u8 *)r + 0x354)` |
-| src/ovl/st19/text_80107898.c:873 | `func_80108F5C` | `*(u32 *)((u8 *)r + 0xBC)` |
-| src/ovl/st19/text_80107898.c:900 | `func_80108F5C` | `*(u16 *)((u8 *)r + 0xAC)` |
-| src/ovl/st19/text_80107898.c:1001 | `func_80109304` | `*(u16 *)((u8 *)proj + 0xAC)` |
-| src/ovl/st19/text_80107898.c:1202 | `func_80109BB4` | `*(u32 *)((u8 *)r + 0xBC)` |
-| src/ovl/st19/text_80107898.c:1265 | `func_80109D78` | `*(u32 *)((u8 *)rec + 0xBC)` |
-| src/ovl/st19/text_80107898.c:1271 | `func_80109D78` | `*(u32 *)((u8 *)rec + 0xBC)` |
-| src/ovl/st19/text_80107898.c:1721 | `func_8010B040` | `*(u32 *)((u8 *)r + 0x44)` |
-| src/ovl/st19/text_80107898.c:1722 | `func_8010B040` | `*(u32 *)((u8 *)r + 0x48)` |
-| src/ovl/st19/text_80107898.c:1723 | `func_8010B040` | `*(u32 *)((u8 *)r + 0x64)` |
-| src/ovl/st19/text_80107898.c:1863 | `func_8010B474` | `*(s32 *)((u8 *)r + 0xDC)` |
-| src/ovl/st19/text_80107898.c:1894 | `func_8010B4EC` | `*(s32 *)((u8 *)r + 0xDC)` |
-| src/ovl/st19/text_8010B7F4.c:561 | `func_8010BF7C` | `*(u32 *)((u8 *)r + 0x44)` |
-| src/ovl/st19/text_8010B7F4.c:562 | `func_8010BF7C` | `*(u32 *)((u8 *)r + 0x48)` |
-| src/ovl/st19/text_8010B7F4.c:563 | `func_8010BF7C` | `*(u32 *)((u8 *)r + 0x64)` |
-| src/ovl/st19/text_8010B7F4.c:633 | `func_8010C18C` | `*(u32 *)((u8 *)r + 0x44)` |
-| src/ovl/st19/text_8010B7F4.c:634 | `func_8010C18C` | `*(u32 *)((u8 *)r + 0x48)` |
-| src/ovl/st19/text_8010B7F4.c:777 | `func_8010C5C8` | `*(u32 *)((u8 *)r + 0x18)` |
-| src/ovl/st19/text_8010B7F4.c:828 | `func_8010C75C` | `*(u32 *)((u8 *)r + 0x18)` |
-| src/ovl/st19/text_8010B7F4.c:871 | `func_8010C890` | `*(u32 *)&r->f48` |
-| src/ovl/st19/text_8010B7F4.c:1506 | `func_8010D804` | `*(s32 *)((u8 *)r + 0x48)` |
-| src/ovl/st19/text_8010B7F4.c:1644 | `func_8010DC10` | `*(u32 *)((u8 *)obj + 0x18)` |
-| src/ovl/st19/text_8010B7F4.c:1671 | `func_8010DC10` | `*(u32 *)((u8 *)obj + 0x48)` |
-| src/ovl/st19/text_8010B7F4.c:1723 | `func_8010DE8C` | `*(u32 *)((u8 *)rec + 0x18)` |
-| src/ovl/st19/text_8010B7F4.c:1749 | `func_8010DF18` | `*(s32 *)((u8 *)r + 0x4C)` |
-| src/ovl/st19/text_8010B7F4.c:1751 | `func_8010DF18` | `*(s32 *)((u8 *)r + 0x48)` |
-| src/ovl/st19/text_8010B7F4.c:1761 | `func_8010DF18` | `*(s32 *)((u8 *)r + 0x48)` |
-| src/ovl/st19/text_8010B7F4.c:1764 | `func_8010DF18` | `*(s32 *)((u8 *)r + 0x4C)` |
-| src/ovl/st19/text_8010B7F4.c:1769 | `func_8010DF18` | `*(s32 *)((u8 *)holder + 0x48)` |
-| src/ovl/st19/text_8010B7F4.c:1770 | `func_8010DF18` | `*(s32 *)((u8 *)holder + 0x4C)` |
-| src/ovl/st19/text_8010B7F4.c:1773 | `func_8010DF18` | `*(u32 *)((u8 *)holder + 0x18)` |
-| src/ovl/st19/text_8010B7F4.c:1787 | `func_8010DF18` | `*(u32 *)((u8 *)r + 0x18)` |
-| src/ovl/st19/text_8010B7F4.c:1856 | `func_8010E260` | `*(s32 *)((u8 *)r + 0x48)` |
-| src/ovl/st19/text_8010B7F4.c:1870 | `func_8010E320` | `*(s32 *)((u8 *)r + 0x44)` |
-| src/ovl/st19/text_8010B7F4.c:1873 | `func_8010E320` | `*(u32 *)((u8 *)r + 0x18)` |
-| src/ovl/st19/text_8010B7F4.c:1884 | `func_8010E320` | `*(s32 *)((u8 *)r + 0x48)` |
-| src/ovl/st19/text_8010B7F4.c:1885 | `func_8010E320` | `*(s32 *)((u8 *)r + 0x4C)` |
-| src/ovl/st19/text_8010B7F4.c:2000 | `func_8010E6D8` | `*(s32 *)((u8 *)r + 0x18)` |
-| src/ovl/st19/text_8010F628.c:320 | `func_8010F628` | `*(u16 *)((u8 *)fx + 0xA)` |
-| src/ovl/st19/text_8010F628.c:344 | `func_8010F628` | `*(u16 *)((u8 *)fx + 0xA)` |
-| src/ovl/st19/text_8010F628.c:354 | `func_8010F628` | `*(u16 *)((u8 *)fx + 0xA)` |
-| src/ovl/st19/text_8010F628.c:370 | `func_8010F628` | `*(u16 *)((u8 *)fx + 0xA)` |
-| src/ovl/st19/text_8010F628.c:386 | `func_8010F8B8` | `*(s32 *)((u8 *)r + 0x18)` |
-| src/ovl/st19/text_8010F628.c:449 | `func_8010FA54` | `*(s32 *)((u8 *)r + 0x18)` |
-| src/ovl/st19/text_8010F628.c:815 | `func_801103DC` | `*(u32 *)&r->f0C` |
+| src/ovl/st19/proximity_actor_shots.c:715 | `func_80108750` | `*(u32 *)((u8 *)r + 0x358)` |
+| src/ovl/st19/proximity_actor_shots.c:717 | `func_80108750` | `*(u32 *)((u8 *)r + 0x354)` |
+| src/ovl/st19/proximity_actor_shots.c:739 | `func_8010896C` | `*(u32 *)((u8 *)r + 0x358)` |
+| src/ovl/st19/proximity_actor_shots.c:741 | `func_8010896C` | `*(u32 *)((u8 *)r + 0x354)` |
+| src/ovl/st19/proximity_actor_shots.c:768 | `func_8010896C` | `*(u32 *)((u8 *)r + 0x354)` |
+| src/ovl/st19/proximity_actor_shots.c:873 | `func_80108F5C` | `*(u32 *)((u8 *)r + 0xBC)` |
+| src/ovl/st19/proximity_actor_shots.c:900 | `func_80108F5C` | `*(u16 *)((u8 *)r + 0xAC)` |
+| src/ovl/st19/proximity_actor_shots.c:1001 | `func_80109304` | `*(u16 *)((u8 *)proj + 0xAC)` |
+| src/ovl/st19/proximity_actor_shots.c:1202 | `func_80109BB4` | `*(u32 *)((u8 *)r + 0xBC)` |
+| src/ovl/st19/proximity_actor_shots.c:1265 | `func_80109D78` | `*(u32 *)((u8 *)rec + 0xBC)` |
+| src/ovl/st19/proximity_actor_shots.c:1271 | `func_80109D78` | `*(u32 *)((u8 *)rec + 0xBC)` |
+| src/ovl/st19/proximity_actor_shots.c:1721 | `func_8010B040` | `*(u32 *)((u8 *)r + 0x44)` |
+| src/ovl/st19/proximity_actor_shots.c:1722 | `func_8010B040` | `*(u32 *)((u8 *)r + 0x48)` |
+| src/ovl/st19/proximity_actor_shots.c:1723 | `func_8010B040` | `*(u32 *)((u8 *)r + 0x64)` |
+| src/ovl/st19/proximity_actor_shots.c:1863 | `func_8010B474` | `*(s32 *)((u8 *)r + 0xDC)` |
+| src/ovl/st19/proximity_actor_shots.c:1894 | `func_8010B4EC` | `*(s32 *)((u8 *)r + 0xDC)` |
+| src/ovl/st19/awards_and_effects.c:561 | `func_8010BF7C` | `*(u32 *)((u8 *)r + 0x44)` |
+| src/ovl/st19/awards_and_effects.c:562 | `func_8010BF7C` | `*(u32 *)((u8 *)r + 0x48)` |
+| src/ovl/st19/awards_and_effects.c:563 | `func_8010BF7C` | `*(u32 *)((u8 *)r + 0x64)` |
+| src/ovl/st19/awards_and_effects.c:633 | `func_8010C18C` | `*(u32 *)((u8 *)r + 0x44)` |
+| src/ovl/st19/awards_and_effects.c:634 | `func_8010C18C` | `*(u32 *)((u8 *)r + 0x48)` |
+| src/ovl/st19/awards_and_effects.c:777 | `func_8010C5C8` | `*(u32 *)((u8 *)r + 0x18)` |
+| src/ovl/st19/awards_and_effects.c:828 | `func_8010C75C` | `*(u32 *)((u8 *)r + 0x18)` |
+| src/ovl/st19/awards_and_effects.c:871 | `func_8010C890` | `*(u32 *)&r->f48` |
+| src/ovl/st19/awards_and_effects.c:1506 | `func_8010D804` | `*(s32 *)((u8 *)r + 0x48)` |
+| src/ovl/st19/awards_and_effects.c:1644 | `func_8010DC10` | `*(u32 *)((u8 *)obj + 0x18)` |
+| src/ovl/st19/awards_and_effects.c:1671 | `func_8010DC10` | `*(u32 *)((u8 *)obj + 0x48)` |
+| src/ovl/st19/awards_and_effects.c:1723 | `func_8010DE8C` | `*(u32 *)((u8 *)rec + 0x18)` |
+| src/ovl/st19/awards_and_effects.c:1749 | `func_8010DF18` | `*(s32 *)((u8 *)r + 0x4C)` |
+| src/ovl/st19/awards_and_effects.c:1751 | `func_8010DF18` | `*(s32 *)((u8 *)r + 0x48)` |
+| src/ovl/st19/awards_and_effects.c:1761 | `func_8010DF18` | `*(s32 *)((u8 *)r + 0x48)` |
+| src/ovl/st19/awards_and_effects.c:1764 | `func_8010DF18` | `*(s32 *)((u8 *)r + 0x4C)` |
+| src/ovl/st19/awards_and_effects.c:1769 | `func_8010DF18` | `*(s32 *)((u8 *)holder + 0x48)` |
+| src/ovl/st19/awards_and_effects.c:1770 | `func_8010DF18` | `*(s32 *)((u8 *)holder + 0x4C)` |
+| src/ovl/st19/awards_and_effects.c:1773 | `func_8010DF18` | `*(u32 *)((u8 *)holder + 0x18)` |
+| src/ovl/st19/awards_and_effects.c:1787 | `func_8010DF18` | `*(u32 *)((u8 *)r + 0x18)` |
+| src/ovl/st19/awards_and_effects.c:1856 | `func_8010E260` | `*(s32 *)((u8 *)r + 0x48)` |
+| src/ovl/st19/awards_and_effects.c:1870 | `func_8010E320` | `*(s32 *)((u8 *)r + 0x44)` |
+| src/ovl/st19/awards_and_effects.c:1873 | `func_8010E320` | `*(u32 *)((u8 *)r + 0x18)` |
+| src/ovl/st19/awards_and_effects.c:1884 | `func_8010E320` | `*(s32 *)((u8 *)r + 0x48)` |
+| src/ovl/st19/awards_and_effects.c:1885 | `func_8010E320` | `*(s32 *)((u8 *)r + 0x4C)` |
+| src/ovl/st19/awards_and_effects.c:2000 | `func_8010E6D8` | `*(s32 *)((u8 *)r + 0x18)` |
+| src/ovl/st19/sparks_and_particles.c:320 | `func_8010F628` | `*(u16 *)((u8 *)fx + 0xA)` |
+| src/ovl/st19/sparks_and_particles.c:344 | `func_8010F628` | `*(u16 *)((u8 *)fx + 0xA)` |
+| src/ovl/st19/sparks_and_particles.c:354 | `func_8010F628` | `*(u16 *)((u8 *)fx + 0xA)` |
+| src/ovl/st19/sparks_and_particles.c:370 | `func_8010F628` | `*(u16 *)((u8 *)fx + 0xA)` |
+| src/ovl/st19/sparks_and_particles.c:386 | `func_8010F8B8` | `*(s32 *)((u8 *)r + 0x18)` |
+| src/ovl/st19/sparks_and_particles.c:449 | `func_8010FA54` | `*(s32 *)((u8 *)r + 0x18)` |
+| src/ovl/st19/sparks_and_particles.c:815 | `func_801103DC` | `*(u32 *)&r->f0C` |
 
 ## st1a
 
@@ -1375,67 +1375,67 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 | src/ovl/st1a/text.c:1624 | `func_80102F20` | `*(u32 *)((u8 *)linked_record + 0x48)` |
 | src/ovl/st1a/text.c:1640 | `func_80102FEC` | `*(u32 *)((u8 *)spawned_record + 0x48)` |
 | src/ovl/st1a/text.c:1650 | `func_80102FEC` | `*(u32 *)((u8 *)linked_record + 0x48)` |
-| src/ovl/st1a/text_80105278.c:1438 | `func_80107BAC` | `*(u16 *)((u8 *)rec + 0xA)` |
-| src/ovl/st1a/text_80105278.c:1446 | `func_80107BAC` | `*(u16 *)((u8 *)rec + 0xA)` |
-| src/ovl/st1a/text_80107D68.c:650 | `func_80109144` | `*(u32 *)((u8 *)record + 0x374)` |
-| src/ovl/st1a/text_8010C530.c:829 | `func_8010DA60` | `*(u32 *)((u8 *)r + 0x378)` |
-| src/ovl/st1a/text_8010C530.c:865 | `func_8010DD24` | `*(u32 *)((u8 *)r + 0x368)` |
-| src/ovl/st1a/text_8010C530.c:1029 | `func_8010E13C` | `*(u32 *)((u8 *)rec + 0x378)` |
-| src/ovl/st1a/text_8010C530.c:1263 | `func_8010E6A8` | `*(u16 *)((u8 *)obj + 0x34A)` |
-| src/ovl/st1a/text_8010C530.c:1353 | `Stg_ground_obj_init` | `*(u32 *)((u8 *)rec + 0x368)` |
-| src/ovl/st1a/text_8010C530.c:1355 | `Stg_ground_obj_init` | `*(u32 *)((u8 *)rec + 0x378)` |
-| src/ovl/st1a/text_8010C530.c:1356 | `Stg_ground_obj_init` | `*(u32 *)((u8 *)rec + 0x37C)` |
-| src/ovl/st1a/text_8010C530.c:2109 | `func_8010FFD8` | `*(u32 *)((u8 *)r + 0x350)` |
-| src/ovl/st1a/text_8010C530.c:3563 | `func_80112D7C` | `*(u16 *)((u8 *)cursor + 0x2)` |
-| src/ovl/st1a/text_8010C530.c:3624 | `func_80112F48` | `*(u16 *)((u8 *)cursor + 0x2)` |
-| src/ovl/st1a/text_8010C530.c:3631 | `func_80112F48` | `*(u16 *)((u8 *)cursor + 0x2)` |
-| src/ovl/st1a/text_8010C530.c:3671 | `func_801130A8` | `*(u32 *)((u8 *)cursor + 0x4)` |
-| src/ovl/st1a/text_80113460.c:1704 | `func_80116780` | `*(u32 *)&rec->f4E0[0x10]` |
-| src/ovl/st1a/text_8011C870.c:1560 | `func_8011F578` | `*(u32 *)((u8 *)record + 0xBC)` |
-| src/ovl/st1a/text_8011C870.c:1624 | `func_8011F73C` | `*(u32 *)((u8 *)record + 0xBC)` |
-| src/ovl/st1a/text_8011C870.c:1629 | `func_8011F73C` | `*(u32 *)((u8 *)record + 0xBC)` |
-| src/ovl/st1a/text_8011C870.c:2309 | `func_80120E70` | `*(s32 *)((u8 *)record + 0x38)` |
-| src/ovl/st1a/text_8011C870.c:2310 | `func_80120E70` | `*(s32 *)((u8 *)record + 0x3C)` |
-| src/ovl/st1a/text_8011C870.c:2323 | `func_80120E70` | `*(s32 *)((u8 *)record + 0xA4)` |
-| src/ovl/st1a/text_8011C870.c:2422 | `func_80121164` | `*(s32 *)&mat->m[0][0]` |
-| src/ovl/st1a/text_8011C870.c:2453 | `func_80121164` | `*(u16 *)((u8 *)rec + 0xAC)` |
-| src/ovl/st1a/text_8011C870.c:2771 | `func_801220D0` | `*(s16 *)((u8 *)rec + 0xAC)` |
-| src/ovl/st1a/text_8011C870.c:2890 | `func_80122448` | `*(s16 *)((u8 *)record + 0xAC)` |
-| src/ovl/st1a/text_8011C870.c:3235 | `func_801231A0` | `*(u32 *)((u8 *)p + 0x54)` |
-| src/ovl/st1a/text_8011C870.c:3236 | `func_801231A0` | `*(u32 *)((u8 *)p + 0x58)` |
-| src/ovl/st1a/text_8011C870.c:3237 | `func_801231A0` | `*(u32 *)((u8 *)p + 0x64)` |
-| src/ovl/st1a/text_80124060.c:47 | `func_80124060` | `*(u32 *)((u8 *)record + 0x18)` |
-| src/ovl/st1a/text_80124060.c:698 | `func_80125438` | `*(s32 *)((u8 *)record + 0x18)` |
-| src/ovl/st1a/text_80124060.c:1000 | `func_80125C88` | `*(s32 *)((u8 *)r + 0x18)` |
-| src/ovl/st1a/text_80124060.c:1020 | `func_80125C88` | `*(s32 *)((u8 *)r + 0x18)` |
-| src/ovl/st1a/text_80124060.c:1048 | `func_80125DB4` | `*(u32 *)((u8 *)record + 0x18)` |
-| src/ovl/st1a/text_80124060.c:1239 | `func_8012642C` | `*(u32 *)((u8 *)rec + 0x18)` |
-| src/ovl/st1a/text_80124060.c:1275 | `func_80126550` | `*(u32 *)((u8 *)((StgRec *)h) + 0x44)` |
-| src/ovl/st1a/text_80124060.c:1293 | `func_801265F4` | `*(u32 *)((u8 *)((StgRec *)h) + 0x44)` |
-| src/ovl/st1a/text_80124060.c:1311 | `func_80126698` | `*(u32 *)((u8 *)((StgRec *)h) + 0x44)` |
-| src/ovl/st1a/text_80124060.c:1339 | `func_80126780` | `*(u32 *)((u8 *)((StgRec *)fx) + 0x44)` |
-| src/ovl/st1a/text_80124060.c:1372 | `func_80126890` | `*(u32 *)((u8 *)r + 0x44)` |
-| src/ovl/st1a/text_80124060.c:1726 | `func_801273A0` | `*(s32 *)((u8 *)record + 0x18)` |
-| src/ovl/st1a/text_80124060.c:1774 | `func_8012748C` | `*(u32 *)((u8 *)obj + 0x44)` |
-| src/ovl/st1a/text_80124060.c:1775 | `func_8012748C` | `*(u32 *)((u8 *)record + 0x44)` |
-| src/ovl/st1a/text_80124060.c:1882 | `func_80127850` | `*(u32 *)((u8 *)record + 0x44)` |
-| src/ovl/st1a/text_80124060.c:1911 | `func_801278C0` | `*(u32 *)((u8 *)record + 0x44)` |
-| src/ovl/st1a/text_80124060.c:1931 | `func_801278C0` | `*(u32 *)((u8 *)record + 0x48)` |
-| src/ovl/st1a/text_80124060.c:1949 | `func_801279E8` | `*(u32 *)((u8 *)record + 0x48)` |
-| src/ovl/st1a/text_80127AE4.c:190 | `func_80127EE8` | `*(u32 *)((u8 *)record + 0x48)` |
-| src/ovl/st1a/text_80127AE4.c:197 | `func_80127F00` | `*(u32 *)((u8 *)record + 0x48)` |
-| src/ovl/st1a/text_80127AE4.c:276 | `func_8012806C` | `*(u32 *)((u8 *)new_rec + 0x44)` |
-| src/ovl/st1a/text_80127AE4.c:278 | `func_8012806C` | `*(u32 *)((u8 *)rec + 0x44)` |
-| src/ovl/st1a/text_80127AE4.c:297 | `func_801280DC` | `*(u32 *)((u8 *)new_rec + 0x44)` |
-| src/ovl/st1a/text_80127AE4.c:299 | `func_801280DC` | `*(u32 *)((u8 *)rec + 0x44)` |
-| src/ovl/st1a/text_80127AE4.c:349 | `func_801281F8` | `*(u32 *)((u8 *)rec + 0x18)` |
-| src/ovl/st1a/text_80127AE4.c:473 | `func_801284E0` | `*(u16 *)((u8 *)h + 0xA)` |
-| src/ovl/st1a/text_80127AE4.c:497 | `func_801284E0` | `*(u16 *)((u8 *)h + 0xA)` |
-| src/ovl/st1a/text_80127AE4.c:507 | `func_801284E0` | `*(u16 *)((u8 *)h + 0xA)` |
-| src/ovl/st1a/text_80127AE4.c:527 | `func_801284E0` | `*(u16 *)((u8 *)h + 0xA)` |
-| src/ovl/st1a/text_80127AE4.c:543 | `func_80128770` | `*(s32 *)((u8 *)record + 0x18)` |
-| src/ovl/st1a/text_80127AE4.c:607 | `func_8012890C` | `*(s32 *)((u8 *)record + 0x18)` |
-| src/ovl/st1a/text_80127AE4.c:1922 | `Stg_anim_start` | `*(u32 *)&record->pos.z` |
+| src/ovl/st1a/finale_scene.c:1438 | `func_80107BAC` | `*(u16 *)((u8 *)rec + 0xA)` |
+| src/ovl/st1a/finale_scene.c:1446 | `func_80107BAC` | `*(u16 *)((u8 *)rec + 0xA)` |
+| src/ovl/st1a/near_actor_modes.c:650 | `func_80109144` | `*(u32 *)((u8 *)record + 0x374)` |
+| src/ovl/st1a/ground_actors.c:829 | `func_8010DA60` | `*(u32 *)((u8 *)r + 0x378)` |
+| src/ovl/st1a/ground_actors.c:865 | `func_8010DD24` | `*(u32 *)((u8 *)r + 0x368)` |
+| src/ovl/st1a/ground_actors.c:1029 | `func_8010E13C` | `*(u32 *)((u8 *)rec + 0x378)` |
+| src/ovl/st1a/ground_actors.c:1263 | `func_8010E6A8` | `*(u16 *)((u8 *)obj + 0x34A)` |
+| src/ovl/st1a/ground_actors.c:1353 | `Stg_ground_obj_init` | `*(u32 *)((u8 *)rec + 0x368)` |
+| src/ovl/st1a/ground_actors.c:1355 | `Stg_ground_obj_init` | `*(u32 *)((u8 *)rec + 0x378)` |
+| src/ovl/st1a/ground_actors.c:1356 | `Stg_ground_obj_init` | `*(u32 *)((u8 *)rec + 0x37C)` |
+| src/ovl/st1a/ground_actors.c:2109 | `func_8010FFD8` | `*(u32 *)((u8 *)r + 0x350)` |
+| src/ovl/st1a/ground_actors.c:3563 | `func_80112D7C` | `*(u16 *)((u8 *)cursor + 0x2)` |
+| src/ovl/st1a/ground_actors.c:3624 | `func_80112F48` | `*(u16 *)((u8 *)cursor + 0x2)` |
+| src/ovl/st1a/ground_actors.c:3631 | `func_80112F48` | `*(u16 *)((u8 *)cursor + 0x2)` |
+| src/ovl/st1a/ground_actors.c:3671 | `func_801130A8` | `*(u32 *)((u8 *)cursor + 0x4)` |
+| src/ovl/st1a/actor_chaser.c:1704 | `func_80116780` | `*(u32 *)&rec->f4E0[0x10]` |
+| src/ovl/st1a/boss_and_shots.c:1560 | `func_8011F578` | `*(u32 *)((u8 *)record + 0xBC)` |
+| src/ovl/st1a/boss_and_shots.c:1624 | `func_8011F73C` | `*(u32 *)((u8 *)record + 0xBC)` |
+| src/ovl/st1a/boss_and_shots.c:1629 | `func_8011F73C` | `*(u32 *)((u8 *)record + 0xBC)` |
+| src/ovl/st1a/boss_and_shots.c:2309 | `func_80120E70` | `*(s32 *)((u8 *)record + 0x38)` |
+| src/ovl/st1a/boss_and_shots.c:2310 | `func_80120E70` | `*(s32 *)((u8 *)record + 0x3C)` |
+| src/ovl/st1a/boss_and_shots.c:2323 | `func_80120E70` | `*(s32 *)((u8 *)record + 0xA4)` |
+| src/ovl/st1a/boss_and_shots.c:2422 | `func_80121164` | `*(s32 *)&mat->m[0][0]` |
+| src/ovl/st1a/boss_and_shots.c:2453 | `func_80121164` | `*(u16 *)((u8 *)rec + 0xAC)` |
+| src/ovl/st1a/boss_and_shots.c:2771 | `func_801220D0` | `*(s16 *)((u8 *)rec + 0xAC)` |
+| src/ovl/st1a/boss_and_shots.c:2890 | `func_80122448` | `*(s16 *)((u8 *)record + 0xAC)` |
+| src/ovl/st1a/boss_and_shots.c:3235 | `func_801231A0` | `*(u32 *)((u8 *)p + 0x54)` |
+| src/ovl/st1a/boss_and_shots.c:3236 | `func_801231A0` | `*(u32 *)((u8 *)p + 0x58)` |
+| src/ovl/st1a/boss_and_shots.c:3237 | `func_801231A0` | `*(u32 *)((u8 *)p + 0x64)` |
+| src/ovl/st1a/quad_actors_shutters.c:47 | `func_80124060` | `*(u32 *)((u8 *)record + 0x18)` |
+| src/ovl/st1a/quad_actors_shutters.c:698 | `func_80125438` | `*(s32 *)((u8 *)record + 0x18)` |
+| src/ovl/st1a/quad_actors_shutters.c:1000 | `func_80125C88` | `*(s32 *)((u8 *)r + 0x18)` |
+| src/ovl/st1a/quad_actors_shutters.c:1020 | `func_80125C88` | `*(s32 *)((u8 *)r + 0x18)` |
+| src/ovl/st1a/quad_actors_shutters.c:1048 | `func_80125DB4` | `*(u32 *)((u8 *)record + 0x18)` |
+| src/ovl/st1a/quad_actors_shutters.c:1239 | `func_8012642C` | `*(u32 *)((u8 *)rec + 0x18)` |
+| src/ovl/st1a/quad_actors_shutters.c:1275 | `func_80126550` | `*(u32 *)((u8 *)((StgRec *)h) + 0x44)` |
+| src/ovl/st1a/quad_actors_shutters.c:1293 | `func_801265F4` | `*(u32 *)((u8 *)((StgRec *)h) + 0x44)` |
+| src/ovl/st1a/quad_actors_shutters.c:1311 | `func_80126698` | `*(u32 *)((u8 *)((StgRec *)h) + 0x44)` |
+| src/ovl/st1a/quad_actors_shutters.c:1339 | `func_80126780` | `*(u32 *)((u8 *)((StgRec *)fx) + 0x44)` |
+| src/ovl/st1a/quad_actors_shutters.c:1372 | `func_80126890` | `*(u32 *)((u8 *)r + 0x44)` |
+| src/ovl/st1a/quad_actors_shutters.c:1726 | `func_801273A0` | `*(s32 *)((u8 *)record + 0x18)` |
+| src/ovl/st1a/quad_actors_shutters.c:1774 | `func_8012748C` | `*(u32 *)((u8 *)obj + 0x44)` |
+| src/ovl/st1a/quad_actors_shutters.c:1775 | `func_8012748C` | `*(u32 *)((u8 *)record + 0x44)` |
+| src/ovl/st1a/quad_actors_shutters.c:1882 | `func_80127850` | `*(u32 *)((u8 *)record + 0x44)` |
+| src/ovl/st1a/quad_actors_shutters.c:1911 | `func_801278C0` | `*(u32 *)((u8 *)record + 0x44)` |
+| src/ovl/st1a/quad_actors_shutters.c:1931 | `func_801278C0` | `*(u32 *)((u8 *)record + 0x48)` |
+| src/ovl/st1a/quad_actors_shutters.c:1949 | `func_801279E8` | `*(u32 *)((u8 *)record + 0x48)` |
+| src/ovl/st1a/effects.c:190 | `func_80127EE8` | `*(u32 *)((u8 *)record + 0x48)` |
+| src/ovl/st1a/effects.c:197 | `func_80127F00` | `*(u32 *)((u8 *)record + 0x48)` |
+| src/ovl/st1a/effects.c:276 | `func_8012806C` | `*(u32 *)((u8 *)new_rec + 0x44)` |
+| src/ovl/st1a/effects.c:278 | `func_8012806C` | `*(u32 *)((u8 *)rec + 0x44)` |
+| src/ovl/st1a/effects.c:297 | `func_801280DC` | `*(u32 *)((u8 *)new_rec + 0x44)` |
+| src/ovl/st1a/effects.c:299 | `func_801280DC` | `*(u32 *)((u8 *)rec + 0x44)` |
+| src/ovl/st1a/effects.c:349 | `func_801281F8` | `*(u32 *)((u8 *)rec + 0x18)` |
+| src/ovl/st1a/effects.c:473 | `func_801284E0` | `*(u16 *)((u8 *)h + 0xA)` |
+| src/ovl/st1a/effects.c:497 | `func_801284E0` | `*(u16 *)((u8 *)h + 0xA)` |
+| src/ovl/st1a/effects.c:507 | `func_801284E0` | `*(u16 *)((u8 *)h + 0xA)` |
+| src/ovl/st1a/effects.c:527 | `func_801284E0` | `*(u16 *)((u8 *)h + 0xA)` |
+| src/ovl/st1a/effects.c:543 | `func_80128770` | `*(s32 *)((u8 *)record + 0x18)` |
+| src/ovl/st1a/effects.c:607 | `func_8012890C` | `*(s32 *)((u8 *)record + 0x18)` |
+| src/ovl/st1a/effects.c:1922 | `Stg_anim_start` | `*(u32 *)&record->pos.z` |
 
 ## st1b
 
@@ -1443,68 +1443,68 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 |---|---|---|
 | src/ovl/st1b/text.c:1028 | `func_80101CB0` | `*(s32 *)((u8 *)obj + 0xC)` |
 | src/ovl/st1b/text.c:1033 | `func_80101CB0` | `*(s32 *)((u8 *)obj + 0xC)` |
-| src/ovl/st1b/text_801022D4.c:67 | `func_801022D4` | `*(s32 *)((u8 *)obj + 0xC)` |
-| src/ovl/st1b/text_801022D4.c:73 | `func_801022D4` | `*(s32 *)((u8 *)obj + 0xC)` |
-| src/ovl/st1b/text_80106F04.c:194 | `func_8010748C` | `*(s32 *)((u8 *)obj + 0x350)` |
-| src/ovl/st1b/text_80106F04.c:332 | `func_80107820` | `*(u32 *)&obj->f354.x` |
-| src/ovl/st1b/text_80106F04.c:333 | `func_80107820` | `*(u32 *)&obj->f354.z` |
-| src/ovl/st1b/text_80106F04.c:334 | `func_80107820` | `*(s32 *)((u8 *)obj + 0x350)` |
-| src/ovl/st1b/text_801079C0.c:142 | `func_80107D1C` | `*(u32 *)((u8 *)obj + 0x350)` |
-| src/ovl/st1b/text_801079C0.c:480 | `func_801085E4` | `*(s16 *)((u8 *)obj + 0x34A)` |
-| src/ovl/st1b/text_801079C0.c:512 | `func_80108654` | `*(s16 *)((u8 *)r + 0x34A)` |
-| src/ovl/st1b/text_801079C0.c:766 | `func_80109084` | `*(s16 *)&obj->f4E0[8]` |
-| src/ovl/st1b/text_801079C0.c:775 | `func_801090D0` | `*(u16 *)&obj->f4E0[8]` |
-| src/ovl/st1b/text_801079C0.c:829 | `func_80109228` | `*(u16 *)&obj->f4E0[0]` |
-| src/ovl/st1b/text_801079C0.c:861 | `func_80109358` | `*(u16 *)&obj->f4E0[0]` |
-| src/ovl/st1b/text_801079C0.c:876 | `func_801093EC` | `*(u16 *)&obj->f4E0[0]` |
-| src/ovl/st1b/text_80109988.c:133 | `func_80109D74` | `*(u32 *)((u8 *)obj + 0x44)` |
-| src/ovl/st1b/text_80109988.c:134 | `func_80109D74` | `*(u32 *)((u8 *)obj + 0x48)` |
-| src/ovl/st1b/text_80109988.c:135 | `func_80109D74` | `*(u32 *)((u8 *)obj + 0x64)` |
-| src/ovl/st1b/text_80109988.c:253 | `func_8010A1A8` | `*(s32 *)((u8 *)obj + 0xDC)` |
-| src/ovl/st1b/text_80109988.c:283 | `func_8010A220` | `*(s32 *)((u8 *)obj + 0xDC)` |
-| src/ovl/st1b/text_8010A528.c:259 | `func_8010ACB0` | `*(u32 *)((u8 *)obj + 0x44)` |
-| src/ovl/st1b/text_8010A528.c:260 | `func_8010ACB0` | `*(u32 *)((u8 *)obj + 0x48)` |
-| src/ovl/st1b/text_8010A528.c:261 | `func_8010ACB0` | `*(u32 *)((u8 *)obj + 0x64)` |
-| src/ovl/st1b/text_8010A528.c:328 | `func_8010AEC0` | `*(u32 *)((u8 *)obj + 0x44)` |
-| src/ovl/st1b/text_8010A528.c:329 | `func_8010AEC0` | `*(u32 *)((u8 *)obj + 0x48)` |
+| src/ovl/st1b/near_actor_modes.c:67 | `func_801022D4` | `*(s32 *)((u8 *)obj + 0xC)` |
+| src/ovl/st1b/near_actor_modes.c:73 | `func_801022D4` | `*(s32 *)((u8 *)obj + 0xC)` |
+| src/ovl/st1b/leash_obj.c:194 | `func_8010748C` | `*(s32 *)((u8 *)obj + 0x350)` |
+| src/ovl/st1b/leash_obj.c:332 | `func_80107820` | `*(u32 *)&obj->f354.x` |
+| src/ovl/st1b/leash_obj.c:333 | `func_80107820` | `*(u32 *)&obj->f354.z` |
+| src/ovl/st1b/leash_obj.c:334 | `func_80107820` | `*(s32 *)((u8 *)obj + 0x350)` |
+| src/ovl/st1b/walker_talk_actor.c:142 | `func_80107D1C` | `*(u32 *)((u8 *)obj + 0x350)` |
+| src/ovl/st1b/walker_talk_actor.c:480 | `func_801085E4` | `*(s16 *)((u8 *)obj + 0x34A)` |
+| src/ovl/st1b/walker_talk_actor.c:512 | `func_80108654` | `*(s16 *)((u8 *)r + 0x34A)` |
+| src/ovl/st1b/walker_talk_actor.c:766 | `func_80109084` | `*(s16 *)&obj->f4E0[8]` |
+| src/ovl/st1b/walker_talk_actor.c:775 | `func_801090D0` | `*(u16 *)&obj->f4E0[8]` |
+| src/ovl/st1b/walker_talk_actor.c:829 | `func_80109228` | `*(u16 *)&obj->f4E0[0]` |
+| src/ovl/st1b/walker_talk_actor.c:861 | `func_80109358` | `*(u16 *)&obj->f4E0[0]` |
+| src/ovl/st1b/walker_talk_actor.c:876 | `func_801093EC` | `*(u16 *)&obj->f4E0[0]` |
+| src/ovl/st1b/route_actor.c:133 | `func_80109D74` | `*(u32 *)((u8 *)obj + 0x44)` |
+| src/ovl/st1b/route_actor.c:134 | `func_80109D74` | `*(u32 *)((u8 *)obj + 0x48)` |
+| src/ovl/st1b/route_actor.c:135 | `func_80109D74` | `*(u32 *)((u8 *)obj + 0x64)` |
+| src/ovl/st1b/route_actor.c:253 | `func_8010A1A8` | `*(s32 *)((u8 *)obj + 0xDC)` |
+| src/ovl/st1b/route_actor.c:283 | `func_8010A220` | `*(s32 *)((u8 *)obj + 0xDC)` |
+| src/ovl/st1b/route_tiles_refill.c:259 | `func_8010ACB0` | `*(u32 *)((u8 *)obj + 0x44)` |
+| src/ovl/st1b/route_tiles_refill.c:260 | `func_8010ACB0` | `*(u32 *)((u8 *)obj + 0x48)` |
+| src/ovl/st1b/route_tiles_refill.c:261 | `func_8010ACB0` | `*(u32 *)((u8 *)obj + 0x64)` |
+| src/ovl/st1b/route_tiles_refill.c:328 | `func_8010AEC0` | `*(u32 *)((u8 *)obj + 0x44)` |
+| src/ovl/st1b/route_tiles_refill.c:329 | `func_8010AEC0` | `*(u32 *)((u8 *)obj + 0x48)` |
 
 ## st1d
 
 | file:line | function | text |
 |---|---|---|
-| src/ovl/st1d/text_801033E4.c:226 | `func_80103920` | `*(u32 *)((u8 *)rec + 0x380)` |
-| src/ovl/st1d/text_801033E4.c:252 | `func_80103920` | `*(u16 *)((u8 *)rec + 0xA)` |
-| src/ovl/st1d/text_801033E4.c:261 | `func_80103920` | `*(u16 *)((u8 *)rec + 0xA)` |
-| src/ovl/st1d/text_801033E4.c:266 | `func_80103920` | `*(u16 *)((u8 *)rec + 0xA)` |
-| src/ovl/st1d/text_801033E4.c:271 | `func_80103920` | `*(u16 *)((u8 *)rec + 0xA)` |
-| src/ovl/st1d/text_801033E4.c:286 | `func_80103920` | `*(u16 *)((u8 *)rec + 0xA)` |
-| src/ovl/st1d/text_801033E4.c:327 | `func_80103D6C` | `*(u32 *)((u8 *)rec + 0x380)` |
-| src/ovl/st1d/text_801033E4.c:350 | `func_80103D6C` | `*(u16 *)((u8 *)rec + 0xA)` |
-| src/ovl/st1d/text_801033E4.c:357 | `func_80103D6C` | `*(u16 *)((u8 *)rec + 0xA)` |
-| src/ovl/st1d/text_801033E4.c:362 | `func_80103D6C` | `*(u16 *)((u8 *)rec + 0xA)` |
-| src/ovl/st1d/text_801033E4.c:387 | `func_80103FD8` | `*(u32 *)((u8 *)actor + 0x380)` |
-| src/ovl/st1d/text_801033E4.c:719 | `func_8010478C` | `*(u16 *)((u8 *)rec + 0xA)` |
-| src/ovl/st1d/text_801033E4.c:756 | `func_8010478C` | `*(u16 *)((u8 *)rec + 0xA)` |
-| src/ovl/st1d/text_801033E4.c:774 | `func_80104974` | `*(u32 *)((u8 *)rec + 0x380)` |
-| src/ovl/st1d/text_801033E4.c:871 | `func_80104C7C` | `*(u32 *)((u8 *)rec + 0x380)` |
-| src/ovl/st1d/text_801033E4.c:999 | `func_80105060` | `*(u32 *)((u8 *)rec + 0x380)` |
-| src/ovl/st1d/text_801033E4.c:1085 | `func_80105318` | `*(u32 *)((u8 *)rec + 0x374)` |
-| src/ovl/st1d/text_801033E4.c:1092 | `func_80105318` | `*(u32 *)((u8 *)rec + 0x374)` |
-| src/ovl/st1d/text_801033E4.c:1117 | `func_80105318` | `*(u16 *)((u8 *)rec + 0xA)` |
-| src/ovl/st1d/text_801033E4.c:1407 | `func_80105DF4` | `*(u16 *)((u8 *)rec + 0xA)` |
-| src/ovl/st1d/text_801033E4.c:1415 | `func_80105DF4` | `*(u16 *)((u8 *)rec + 0xA)` |
-| src/ovl/st1d/text_80105FB0.c:650 | `func_8010738C` | `*(u32 *)((u8 *)rec + 0x374)` |
-| src/ovl/st1d/text_8010A570.c:298 | `func_8010AD08` | `*(u32 *)((u8 *)rec + 0x328)` |
-| src/ovl/st1d/text_8010A570.c:299 | `func_8010AD08` | `*(u32 *)((u8 *)rec + 0x330)` |
-| src/ovl/st1d/text_8010F180.c:354 | `func_8010F9B4` | `*(u32 *)((u8 *)rec + 0xBC)` |
-| src/ovl/st1d/text_8010F180.c:407 | `func_8010FB78` | `*(u32 *)((u8 *)rec + 0xBC)` |
-| src/ovl/st1d/text_8010F180.c:412 | `func_8010FB78` | `*(u32 *)((u8 *)rec + 0xBC)` |
-| src/ovl/st1d/text_801108AC.c:35 | `func_801108AC` | `*(u32 *)((u8 *)obj + 0x18)` |
-| src/ovl/st1d/text_801108AC.c:36 | `func_801108AC` | `*(u32 *)((u8 *)obj + 0x14)` |
-| src/ovl/st1d/text_801108AC.c:594 | `Stg_tile_restore_tick` | `*(s32 *)((u8 *)obj + 0x18)` |
-| src/ovl/st1d/text_801108AC.c:793 | `func_80112294` | `*(u16 *)((u8 *)fx + 0xA)` |
-| src/ovl/st1d/text_801108AC.c:816 | `func_80112294` | `*(u16 *)((u8 *)fx + 0xA)` |
-| src/ovl/st1d/text_801108AC.c:826 | `func_80112294` | `*(u16 *)((u8 *)fx + 0xA)` |
-| src/ovl/st1d/text_801108AC.c:853 | `func_80112294` | `*(u16 *)((u8 *)fx + 0xA)` |
-| src/ovl/st1d/text_801108AC.c:868 | `func_80112524` | `*(s32 *)((u8 *)rec + 0x18)` |
-| src/ovl/st1d/text_801108AC.c:928 | `func_801126C0` | `*(s32 *)((u8 *)rec + 0x18)` |
+| src/ovl/st1d/linked_obj.c:226 | `func_80103920` | `*(u32 *)((u8 *)rec + 0x380)` |
+| src/ovl/st1d/linked_obj.c:252 | `func_80103920` | `*(u16 *)((u8 *)rec + 0xA)` |
+| src/ovl/st1d/linked_obj.c:261 | `func_80103920` | `*(u16 *)((u8 *)rec + 0xA)` |
+| src/ovl/st1d/linked_obj.c:266 | `func_80103920` | `*(u16 *)((u8 *)rec + 0xA)` |
+| src/ovl/st1d/linked_obj.c:271 | `func_80103920` | `*(u16 *)((u8 *)rec + 0xA)` |
+| src/ovl/st1d/linked_obj.c:286 | `func_80103920` | `*(u16 *)((u8 *)rec + 0xA)` |
+| src/ovl/st1d/linked_obj.c:327 | `func_80103D6C` | `*(u32 *)((u8 *)rec + 0x380)` |
+| src/ovl/st1d/linked_obj.c:350 | `func_80103D6C` | `*(u16 *)((u8 *)rec + 0xA)` |
+| src/ovl/st1d/linked_obj.c:357 | `func_80103D6C` | `*(u16 *)((u8 *)rec + 0xA)` |
+| src/ovl/st1d/linked_obj.c:362 | `func_80103D6C` | `*(u16 *)((u8 *)rec + 0xA)` |
+| src/ovl/st1d/linked_obj.c:387 | `func_80103FD8` | `*(u32 *)((u8 *)actor + 0x380)` |
+| src/ovl/st1d/linked_obj.c:719 | `func_8010478C` | `*(u16 *)((u8 *)rec + 0xA)` |
+| src/ovl/st1d/linked_obj.c:756 | `func_8010478C` | `*(u16 *)((u8 *)rec + 0xA)` |
+| src/ovl/st1d/linked_obj.c:774 | `func_80104974` | `*(u32 *)((u8 *)rec + 0x380)` |
+| src/ovl/st1d/linked_obj.c:871 | `func_80104C7C` | `*(u32 *)((u8 *)rec + 0x380)` |
+| src/ovl/st1d/linked_obj.c:999 | `func_80105060` | `*(u32 *)((u8 *)rec + 0x380)` |
+| src/ovl/st1d/linked_obj.c:1085 | `func_80105318` | `*(u32 *)((u8 *)rec + 0x374)` |
+| src/ovl/st1d/linked_obj.c:1092 | `func_80105318` | `*(u32 *)((u8 *)rec + 0x374)` |
+| src/ovl/st1d/linked_obj.c:1117 | `func_80105318` | `*(u16 *)((u8 *)rec + 0xA)` |
+| src/ovl/st1d/linked_obj.c:1407 | `func_80105DF4` | `*(u16 *)((u8 *)rec + 0xA)` |
+| src/ovl/st1d/linked_obj.c:1415 | `func_80105DF4` | `*(u16 *)((u8 *)rec + 0xA)` |
+| src/ovl/st1d/patrol_actors.c:650 | `func_8010738C` | `*(u32 *)((u8 *)rec + 0x374)` |
+| src/ovl/st1d/gunner_and_patrol.c:298 | `func_8010AD08` | `*(u32 *)((u8 *)rec + 0x328)` |
+| src/ovl/st1d/gunner_and_patrol.c:299 | `func_8010AD08` | `*(u32 *)((u8 *)rec + 0x330)` |
+| src/ovl/st1d/enemy_shots.c:354 | `func_8010F9B4` | `*(u32 *)((u8 *)rec + 0xBC)` |
+| src/ovl/st1d/enemy_shots.c:407 | `func_8010FB78` | `*(u32 *)((u8 *)rec + 0xBC)` |
+| src/ovl/st1d/enemy_shots.c:412 | `func_8010FB78` | `*(u32 *)((u8 *)rec + 0xBC)` |
+| src/ovl/st1d/key_door.c:35 | `func_801108AC` | `*(u32 *)((u8 *)obj + 0x18)` |
+| src/ovl/st1d/key_door.c:36 | `func_801108AC` | `*(u32 *)((u8 *)obj + 0x14)` |
+| src/ovl/st1d/key_door.c:594 | `Stg_tile_restore_tick` | `*(s32 *)((u8 *)obj + 0x18)` |
+| src/ovl/st1d/key_door.c:793 | `func_80112294` | `*(u16 *)((u8 *)fx + 0xA)` |
+| src/ovl/st1d/key_door.c:816 | `func_80112294` | `*(u16 *)((u8 *)fx + 0xA)` |
+| src/ovl/st1d/key_door.c:826 | `func_80112294` | `*(u16 *)((u8 *)fx + 0xA)` |
+| src/ovl/st1d/key_door.c:853 | `func_80112294` | `*(u16 *)((u8 *)fx + 0xA)` |
+| src/ovl/st1d/key_door.c:868 | `func_80112524` | `*(s32 *)((u8 *)rec + 0x18)` |
+| src/ovl/st1d/key_door.c:928 | `func_801126C0` | `*(s32 *)((u8 *)rec + 0x18)` |

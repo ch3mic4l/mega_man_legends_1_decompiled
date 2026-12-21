@@ -1,7 +1,7 @@
 # m7-retry9a: FUNCTIONAL retries in swfix's own and free stage files (r1)
 
-Base `3b52d044e`. Pool: the brief's list (st1d `text.c` / `text_8010A570.c`, st08 `walkers_and_painter.c` / `text.c` /
-`near_actors.c`, st1a `text_80103CB8.c` / `text_80105278.c` / `text_8012B97C.c`, st05, st06, st19), minus the functions
+Base `3b52d044e`. Pool: the brief's list (st1d `text.c` / `gunner_and_patrol.c`, st08 `walkers_and_painter.c` / `text.c` /
+`near_actors.c`, st1a `title_sequence.c` / `finale_scene.c` / `terminal_messages.c`, st05, st06, st19), minus the functions
 `docs/hard/hard-m7-retry2a.md` already logs. Only the 2026-11-01..03 forms were tried; every file was free (`git diff --name-only`
 against decomp, lane3, lane4, lane6, farmhits) at commit time.
 

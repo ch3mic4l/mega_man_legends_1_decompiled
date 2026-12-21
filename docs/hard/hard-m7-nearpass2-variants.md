@@ -19,8 +19,8 @@ Command: `timeout 240 .venv/bin/python /home/chris/.cache/mml-tmp/nearpass2/prob
 Result: 1/5, 76/76 B; DIFFERENT, compiler/link exit 0.
 
 ```diff
---- src/ovl/st1a/text_80113460.c
-+++ src/ovl/st1a/text_80113460.c
+--- src/ovl/st1a/actor_chaser.c
++++ src/ovl/st1a/actor_chaser.c
 @@ -2406,7 +2406,7 @@
      StgRec *rec = (StgRec *)record;
 
@@ -39,8 +39,8 @@ Command: `timeout 240 .venv/bin/python /home/chris/.cache/mml-tmp/nearpass2/prob
 Result: 1/5, 76/76 B; DIFFERENT, compiler/link exit 0.
 
 ```diff
---- src/ovl/st1a/text_80113460.c
-+++ src/ovl/st1a/text_80113460.c
+--- src/ovl/st1a/actor_chaser.c
++++ src/ovl/st1a/actor_chaser.c
 @@ -2405,9 +2405,9 @@
  void St1a_actor_init_with_owner(void *record, void *owner) {
      StgRec *rec = (StgRec *)record;
@@ -52,7 +52,7 @@ Result: 1/5, 76/76 B; DIFFERENT, compiler/link exit 0.
 +    MainGate_step_kind_13_scene_indexed_mode(record, owner);
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", St1a_actor_init_with_owner);
+ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/actor_chaser", St1a_actor_init_with_owner);
 ```
 
 ### no-alias
@@ -62,8 +62,8 @@ Command: `timeout 240 .venv/bin/python /home/chris/.cache/mml-tmp/nearpass2/prob
 Result: 1/5, 76/76 B; DIFFERENT, compiler/link exit 0.
 
 ```diff
---- src/ovl/st1a/text_80113460.c
-+++ src/ovl/st1a/text_80113460.c
+--- src/ovl/st1a/actor_chaser.c
++++ src/ovl/st1a/actor_chaser.c
 @@ -2403,11 +2403,10 @@
   * stage handler; the initializer may change f08 before the increment. */
  #ifdef NON_MATCHING
@@ -79,7 +79,7 @@ Result: 1/5, 76/76 B; DIFFERENT, compiler/link exit 0.
 +    MainGate_step_kind_13_scene_indexed_mode(record, owner);
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", St1a_actor_init_with_owner);
+ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/actor_chaser", St1a_actor_init_with_owner);
 ```
 
 ### explicit-return
@@ -91,8 +91,8 @@ Command: `timeout 240 .venv/bin/python /home/chris/.cache/mml-tmp/nearpass2/prob
 Result: 1/5, 76/76 B; DIFFERENT, compiler/link exit 0.
 
 ```diff
---- src/ovl/st1a/text_80113460.c
-+++ src/ovl/st1a/text_80113460.c
+--- src/ovl/st1a/actor_chaser.c
++++ src/ovl/st1a/actor_chaser.c
 @@ -2407,7 +2407,7 @@
 
      St1a_init_record_eighth_scale(rec);
@@ -101,7 +101,7 @@ Result: 1/5, 76/76 B; DIFFERENT, compiler/link exit 0.
 +    return MainGate_step_kind_13_scene_indexed_mode(rec, owner);
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", St1a_actor_init_with_owner);
+ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/actor_chaser", St1a_actor_init_with_owner);
 ```
 
 ### assign-increment
@@ -111,8 +111,8 @@ Command: `timeout 240 .venv/bin/python /home/chris/.cache/mml-tmp/nearpass2/prob
 Result: 1/5, 76/76 B; DIFFERENT, compiler/link exit 0.
 
 ```diff
---- src/ovl/st1a/text_80113460.c
-+++ src/ovl/st1a/text_80113460.c
+--- src/ovl/st1a/actor_chaser.c
++++ src/ovl/st1a/actor_chaser.c
 @@ -2406,7 +2406,7 @@
      StgRec *rec = (StgRec *)record;
 
@@ -131,8 +131,8 @@ Command: `timeout 240 .venv/bin/python /home/chris/.cache/mml-tmp/nearpass2/prob
 Result: 1/5, 76/76 B; DIFFERENT, compiler/link exit 0.
 
 ```diff
---- src/ovl/st1a/text_80113460.c
-+++ src/ovl/st1a/text_80113460.c
+--- src/ovl/st1a/actor_chaser.c
++++ src/ovl/st1a/actor_chaser.c
 @@ -2406,7 +2406,7 @@
      StgRec *rec = (StgRec *)record;
 
@@ -151,8 +151,8 @@ Command: `timeout 240 .venv/bin/python /home/chris/.cache/mml-tmp/nearpass2/prob
 Result: 1/5, 76/76 B; DIFFERENT, compiler/link exit 0.
 
 ```diff
---- src/ovl/st1a/text_80113460.c
-+++ src/ovl/st1a/text_80113460.c
+--- src/ovl/st1a/actor_chaser.c
++++ src/ovl/st1a/actor_chaser.c
 @@ -2406,7 +2406,7 @@
      StgRec *rec = (StgRec *)record;
 
@@ -173,8 +173,8 @@ Command: `timeout 240 .venv/bin/python /home/chris/.cache/mml-tmp/nearpass2/prob
 Result: 1/5, 76/76 B; DIFFERENT, compiler/link exit 0.
 
 ```diff
---- src/ovl/st1a/text_80113460.c
-+++ src/ovl/st1a/text_80113460.c
+--- src/ovl/st1a/actor_chaser.c
++++ src/ovl/st1a/actor_chaser.c
 @@ -2403,11 +2403,10 @@
   * stage handler; the initializer may change f08 before the increment. */
  #ifdef NON_MATCHING
@@ -190,7 +190,7 @@ Result: 1/5, 76/76 B; DIFFERENT, compiler/link exit 0.
 +    return MainGate_step_kind_13_scene_indexed_mode(record, owner);
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", St1a_actor_init_with_owner);
+ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/actor_chaser", St1a_actor_init_with_owner);
 ```
 
 ## Shl_append_beam_segments
@@ -1747,7 +1747,7 @@ if __name__=='__main__':
 `row1.py`:
 
 ```python
-u='st1a/text_80113460'; f='St1a_actor_init_with_owner'
+u='st1a/actor_chaser'; f='St1a_actor_init_with_owner'
 trial(u,f,'baseline',lambda s:s)
 variants={
  'parameter-access':lambda s:s.replace('rec->f08++;','((StgRec *)record)->f08++;'),

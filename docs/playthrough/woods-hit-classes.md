@@ -161,45 +161,45 @@ not evidence of an object available in the Woods arena.
 | `src/ovl/st0c/turning_and_leashed_actors.c` | `func_80108CDC` | `*(s8 *)&rec->f0E \| 0x08000000` |
 | `src/ovl/st0c/turning_and_leashed_actors.c` | `func_80108EA0` | `(s8)rec->f0E \| 0x08000000` |
 | `src/ovl/st0c/route_and_facing_actors.c` | `Stg_near_obj_register` | `0x08000005`; `player_val \| 0x08000000` |
-| `src/ovl/st10/text_80108C68.c` | `func_8010A700` | `*(s8 *)&obj->f0E \| 0x08000000` |
-| `src/ovl/st10/text_80108C68.c` | `func_8010A8C4` | `*(s8 *)&rec->f0E \| 0x08000000` |
-| `src/ovl/st10/text_80108C68.c` | `func_8010AD74` | `0x08880000` |
-| `src/ovl/st10/text_80108C68.c` | `Stg_near_obj_register` | `0x08000005`; `player_val \| 0x08000000` |
-| `src/ovl/st11/text_801041A4.c` | `func_801071A0` | `*(s8 *)&obj->f0E \| 0x08000000` |
-| `src/ovl/st11/text_801041A4.c` | `func_80107364` | `(s8)obj->f0E \| 0x08000000` |
-| `src/ovl/st11/text_801041A4.c` | `Stg_near_obj_register` | `0x08000005`; `player_val \| 0x08000000` |
+| `src/ovl/st10/walker_and_shots.c` | `func_8010A700` | `*(s8 *)&obj->f0E \| 0x08000000` |
+| `src/ovl/st10/walker_and_shots.c` | `func_8010A8C4` | `*(s8 *)&rec->f0E \| 0x08000000` |
+| `src/ovl/st10/walker_and_shots.c` | `func_8010AD74` | `0x08880000` |
+| `src/ovl/st10/walker_and_shots.c` | `Stg_near_obj_register` | `0x08000005`; `player_val \| 0x08000000` |
+| `src/ovl/st11/npcs_and_shooters.c` | `func_801071A0` | `*(s8 *)&obj->f0E \| 0x08000000` |
+| `src/ovl/st11/npcs_and_shooters.c` | `func_80107364` | `(s8)obj->f0E \| 0x08000000` |
+| `src/ovl/st11/npcs_and_shooters.c` | `Stg_near_obj_register` | `0x08000005`; `player_val \| 0x08000000` |
 | `src/ovl/st13/text.c` | `func_80101F60` | `0x08000000` |
 | `src/ovl/st13/text.c` | `func_8010310C` | `rec->f0D \| 0x08000000` |
 | `src/ovl/st13/text.c` | `func_80103368` | `rec->f0D \| 0x08000000` |
 | `src/ovl/st13/text.c` | `func_80103580` | `rec->f0D \| 0x08000000` |
 | `src/ovl/st13/text.c` | `func_80104B68` | `0x68000010` |
 | `src/ovl/st13/text.c` | `func_80104C9C` | `0x68000010` |
-| `src/ovl/st14/text_8010CB98.c` | `func_8010FA90` | `0x08000000` |
-| `src/ovl/st14/text_8010CB98.c` | `func_80110C3C` | `rec->f0D \| 0x08000000` |
-| `src/ovl/st14/text_8010CB98.c` | `func_80110E98` | `rec->f0D \| 0x08000000` |
-| `src/ovl/st14/text_8010CB98.c` | `func_801110B0` | `rec->f0D \| 0x08000000` |
-| `src/ovl/st14/text_8010CB98.c` | `func_801123AC` | `0x08000020` |
-| `src/ovl/st17/text_8010C36C.c` | `func_80110774` | `*(s8 *)&obj->f0E \| 0x08000000` |
-| `src/ovl/st17/text_8010C36C.c` | `func_80110938` | `*(s8 *)&r->f0E \| 0x08000000` |
-| `src/ovl/st17/text_8010C36C.c` | `func_80110E58` | `D_8011C110[r->f0D] \| 0x49000000` |
-| `src/ovl/st17/text_8010C36C.c` | `Stg_near_obj_register` | `0x08000005`; `player_val \| 0x08000000` |
-| `src/ovl/st19/text_80107898.c` | `func_80109BB4` | `*(s8 *)&r->f0E \| 0x08000000` |
-| `src/ovl/st19/text_80107898.c` | `func_80109D78` | `*(s8 *)&rec->f0E \| 0x08000000` |
-| `src/ovl/st19/text_80107898.c` | `func_8010A298` | `D_8011807C[rec->f0D] \| 0x49000000` |
-| `src/ovl/st1a/text_8011C870.c` | `func_8011F578` | `*(s8 *)&record->f0E \| 0x08000000` |
-| `src/ovl/st1a/text_8011C870.c` | `func_8011F73C` | `*(s8 *)&record->f0E \| 0x08000000` |
-| `src/ovl/st1a/text_8011C870.c` | `func_8011FFAC` | `record->f0D \| 0x08000000` |
-| `src/ovl/st1a/text_8011C870.c` | `func_80120208` | `rec->f0D \| 0x08000000` |
-| `src/ovl/st1a/text_8011C870.c` | `func_80120420` | `rec->f0D \| 0x08000000` |
-| `src/ovl/st1a/text_8011C870.c` | `func_80121418` | `0x09000030` |
-| `src/ovl/st1a/text_80127AE4.c` | `func_801289F4` | `0x68000010` |
-| `src/ovl/st1a/text_80127AE4.c` | `func_80128B28` | `0x68000010` |
-| `src/ovl/st1a/text_80127AE4.c` | `func_8012A270` | `color \| 0x10000000` |
-| `src/ovl/st1d/text_8010F180.c` | `func_8010F9B4` | `*(s8 *)&rec->f0E \| 0x08000000` |
-| `src/ovl/st1d/text_8010F180.c` | `func_8010FB78` | `(s8)rec->f0E \| 0x08000000` |
-| `src/ovl/st1d/text_8010F180.c` | `func_801101C4` | `rec->f0D \| 0x08000000` |
-| `src/ovl/st1d/text_8010F180.c` | `func_80110420` | `rec->f0D \| 0x08000000` |
-| `src/ovl/st1d/text_8010F180.c` | `func_80110638` | `rec->f0D \| 0x08000000` |
+| `src/ovl/st14/boss_and_lake_group.c` | `func_8010FA90` | `0x08000000` |
+| `src/ovl/st14/boss_and_lake_group.c` | `func_80110C3C` | `rec->f0D \| 0x08000000` |
+| `src/ovl/st14/boss_and_lake_group.c` | `func_80110E98` | `rec->f0D \| 0x08000000` |
+| `src/ovl/st14/boss_and_lake_group.c` | `func_801110B0` | `rec->f0D \| 0x08000000` |
+| `src/ovl/st14/boss_and_lake_group.c` | `func_801123AC` | `0x08000020` |
+| `src/ovl/st17/point_actors_shots.c` | `func_80110774` | `*(s8 *)&obj->f0E \| 0x08000000` |
+| `src/ovl/st17/point_actors_shots.c` | `func_80110938` | `*(s8 *)&r->f0E \| 0x08000000` |
+| `src/ovl/st17/point_actors_shots.c` | `func_80110E58` | `D_8011C110[r->f0D] \| 0x49000000` |
+| `src/ovl/st17/point_actors_shots.c` | `Stg_near_obj_register` | `0x08000005`; `player_val \| 0x08000000` |
+| `src/ovl/st19/proximity_actor_shots.c` | `func_80109BB4` | `*(s8 *)&r->f0E \| 0x08000000` |
+| `src/ovl/st19/proximity_actor_shots.c` | `func_80109D78` | `*(s8 *)&rec->f0E \| 0x08000000` |
+| `src/ovl/st19/proximity_actor_shots.c` | `func_8010A298` | `D_8011807C[rec->f0D] \| 0x49000000` |
+| `src/ovl/st1a/boss_and_shots.c` | `func_8011F578` | `*(s8 *)&record->f0E \| 0x08000000` |
+| `src/ovl/st1a/boss_and_shots.c` | `func_8011F73C` | `*(s8 *)&record->f0E \| 0x08000000` |
+| `src/ovl/st1a/boss_and_shots.c` | `func_8011FFAC` | `record->f0D \| 0x08000000` |
+| `src/ovl/st1a/boss_and_shots.c` | `func_80120208` | `rec->f0D \| 0x08000000` |
+| `src/ovl/st1a/boss_and_shots.c` | `func_80120420` | `rec->f0D \| 0x08000000` |
+| `src/ovl/st1a/boss_and_shots.c` | `func_80121418` | `0x09000030` |
+| `src/ovl/st1a/effects.c` | `func_801289F4` | `0x68000010` |
+| `src/ovl/st1a/effects.c` | `func_80128B28` | `0x68000010` |
+| `src/ovl/st1a/effects.c` | `func_8012A270` | `color \| 0x10000000` |
+| `src/ovl/st1d/enemy_shots.c` | `func_8010F9B4` | `*(s8 *)&rec->f0E \| 0x08000000` |
+| `src/ovl/st1d/enemy_shots.c` | `func_8010FB78` | `(s8)rec->f0E \| 0x08000000` |
+| `src/ovl/st1d/enemy_shots.c` | `func_801101C4` | `rec->f0D \| 0x08000000` |
+| `src/ovl/st1d/enemy_shots.c` | `func_80110420` | `rec->f0D \| 0x08000000` |
+| `src/ovl/st1d/enemy_shots.c` | `func_80110638` | `rec->f0D \| 0x08000000` |
 
 ## Capture limits
 

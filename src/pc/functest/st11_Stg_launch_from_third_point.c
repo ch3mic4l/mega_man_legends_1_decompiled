@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Stg_launch_from_third_point(rec)` of the st11 overlay (src/ovl/st11/text_801041A4.c; the C symbol of the PC build is st11__Stg_launch_from_third_point): an effect hand-over
+/* Equivalence test of the FUNCTIONAL `Stg_launch_from_third_point(rec)` of the st11 overlay (src/ovl/st11/npcs_and_shooters.c; the C symbol of the PC build is st11__Stg_launch_from_third_point): an effect hand-over
  * from the third point of a stage record.
  * The asm, in its order, on the record r (r+N = the byte offset N), p := r+0x190 (the third SVECTOR of r+0x180, 8 bytes):
  *   - fx := Pool_take_small_effect() (an effect slot of the pool, or NULL); fx != NULL: fx+0 := 5, fx+2 := 0x80, fx+3 := 0x40, the 8 bytes fx+0x38 := the 8 bytes at p, Stage_pickup_drop_first(r, r+0x180, fx);

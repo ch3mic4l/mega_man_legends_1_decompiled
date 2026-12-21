@@ -27,9 +27,9 @@ the shared measurement pass was parallel.
 
 | Unit | Function | Lines / score | C / target B | Result; minutes | Prior evidence and remaining issue |
 |---|---|---:|---:|---|---|
-| st19/text_8010F628 | `func_8010FCD4` | 72 / 4021 | 384 / 436 | unchanged, not retried; 1 | `hard-m7-stageasm22.md`, `hard-m7-stageasm41.md`, `hard-m7-retry2a.md`: the output word includes an uninitialized stack halfword. Named constants do not make that output defined. |
-| st19/text_8010F628 | `func_80110630` | 1 / 200 | 148 / 148 | unchanged, not retried; 1 | `hard-m7-stageasm41.md`, `hard-m7-stagesingle3.md`: typed callback/table, read-and-pass pointer, split flow, sentinel switch and goto forms already tried. The target has a redundant callback-argument move in the jalr delay slot; closer searches used UB/devices. |
-| st17/text_8010702C | `func_8010787C` | 0 / 0 (device) | 116 / 116 | unchanged, not retried; 1 | `hard-m7-families18.md`, prior `hard-m7-solsw13.md`: +0x4E0 is an address passed once after calls. It is neither an early memory load nor a pointer with two distinct field uses. D7 still applies. |
+| st19/sparks_and_particles | `func_8010FCD4` | 72 / 4021 | 384 / 436 | unchanged, not retried; 1 | `hard-m7-stageasm22.md`, `hard-m7-stageasm41.md`, `hard-m7-retry2a.md`: the output word includes an uninitialized stack halfword. Named constants do not make that output defined. |
+| st19/sparks_and_particles | `func_80110630` | 1 / 200 | 148 / 148 | unchanged, not retried; 1 | `hard-m7-stageasm41.md`, `hard-m7-stagesingle3.md`: typed callback/table, read-and-pass pointer, split flow, sentinel switch and goto forms already tried. The target has a redundant callback-argument move in the jalr delay slot; closer searches used UB/devices. |
+| st17/scene_text_groups | `func_8010787C` | 0 / 0 (device) | 116 / 116 | unchanged, not retried; 1 | `hard-m7-families18.md`, prior `hard-m7-solsw13.md`: +0x4E0 is an address passed once after calls. It is neither an early memory load nor a pointer with two distinct field uses. D7 still applies. |
 | st00/scene_actors | `func_8010C6B8` | 40 / 3943 | 356 / 360 | unchanged, not retried; <1 | `hard-m7-stagefam6.md`, `hard-m7-stagerule1.md`, prior `hard-m7-solsw4.md`: typed cursor and no-call counter-pointer alternatives already tried; the old closest form also requires a volatile cursor. |
 | st00/scene_actors | `func_8010D9A8` | 35 / 2764 | 316 / 312 | unchanged, not retried; <1 | `hard-m7-stagefam6.md`, prior `hard-m7-solsw4.md`: an immutable global counter pointer, fully consumed before the call, already ties this baseline. No repeat. |
 | st00/scene_actors | `func_8010E6E0` | 35 / 2489 | 316 / 312 | unchanged, not retried; <1 | Same 312 B family and constraint as `func_8010D9A8`; no new matching form to port. |
@@ -41,8 +41,8 @@ the shared measurement pass was parallel.
 | support/support_screen | `func_801DA7DC` | 196 / 11631 | 856 / 892 | unchanged, fresh miss; 1 | Fresh fully consumed local reuse below; no repeat of the earlier named-color/tag/CLUT or screen-pointer alternatives. |
 | st06/path_movers_and_talkers | `func_80112C9C` | 0 / 0 (device) | 284 / 284 | unchanged, not retried; <1 | `hard-m7-devsweep2.md`, `hard-m7-retry2a.md`: overlapping word and halfword stores remain refused. Rewording the D10 comment would not remove them. |
 | st06/path_movers_and_talkers | `func_80112F34` | 0 / 0 (device) | 280 / 280 | unchanged, not retried; <1 | Same refused overlapping-store form as `func_80112C9C`; independent-store ruling does not apply to overlapping bytes. |
-| st1d/text_80113238 | `func_80113238` | 3 / 15 | 1080 / 1080 | unchanged, not retried; <1 | `hard-m7-retry1a.md`, prior `hard-m7-solsw13.md`: typed two-field group plus carry-free stores was already measured at zero, but retains cancelling multiply/divide arithmetic. Removing that cancellation was already measured at 41 lines. |
-| st1d/text_80113238 | `func_80113788` | 21 / 693 | 344 / 352 | unchanged, not retried; <1 | `hard-m7-stagefam1.md`, `hard-m7-stageasm52.md`, prior `hard-m7-solsw13.md`: early +0x308 address only supplies one word store; no honest second field use. |
+| st1d/interactive_object | `func_80113238` | 3 / 15 | 1080 / 1080 | unchanged, not retried; <1 | `hard-m7-retry1a.md`, prior `hard-m7-solsw13.md`: typed two-field group plus carry-free stores was already measured at zero, but retains cancelling multiply/divide arithmetic. Removing that cancellation was already measured at 41 lines. |
+| st1d/interactive_object | `func_80113788` | 21 / 693 | 344 / 352 | unchanged, not retried; <1 | `hard-m7-stagefam1.md`, `hard-m7-stageasm52.md`, prior `hard-m7-solsw13.md`: early +0x308 address only supplies one word store; no honest second field use. |
 
 ## Fresh misses
 

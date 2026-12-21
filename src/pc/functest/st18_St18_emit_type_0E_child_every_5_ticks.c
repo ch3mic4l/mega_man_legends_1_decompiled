@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, call results and seeds read by hand from the C and the asm. */
-/* Focused test of the st18 emitter's two states (src/ovl/st18/text.c, MATCHING; the C symbols of the PC build are st18__St18_begin_type_0E_emission and
+/* Focused test of the st18 emitter's two states (src/ovl/st18/takeoff.c, MATCHING; the C symbols of the PC build are st18__St18_begin_type_0E_emission and
  * st18__St18_emit_type_0E_child_every_5_ticks), the form changes of m7-stgsingle22 r1 (b8d0877006, e206c03cda: the u32 zero test of the byte countdown; review
  * m7-stgsingle22 r1 P3 #3):
  *   - St18_begin_type_0E_emission (St18_type_0E_object_states[0]): f0D (+0x0D) = 5, f08 (+0x08) += 1 (a byte, so 0xFF wraps to 0);

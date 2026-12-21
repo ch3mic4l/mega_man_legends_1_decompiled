@@ -1,7 +1,7 @@
 # m7-sweep77 (decomp lane, r1): hard log
 
 Range base `0d4b84f4` (master merged through "Merge lane3 at 90eb8cd4"; `make check` byte-identical; conflicts in `docs/claims.md` and
-`src/ovl/st12/text_801018E8.c`, where master's family copy of `func_80102E44` and its copy of `func_80104470` replaced mine: both are the same bytes,
+`src/ovl/st12/near_actor_modes.c`, where master's family copy of `func_80102E44` and its copy of `func_80104470` replaced mine: both are the same bytes,
 my duplicate definition of `func_80104470` removed). The forged-card sweep at **120,000 frames**: `tools/pc/ssweep.sh N 120000 1500` (5 jobs at a time,
 nice, `SSWEEP_OUT` in the scratchpad), after `make pc`.
 

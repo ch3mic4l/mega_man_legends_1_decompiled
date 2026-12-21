@@ -16,19 +16,19 @@ when a search produces no candidate.
 | main | `func_80045FE4` | `src/main/stage_fx.c` | 36 | Reload block around the signed result | `me2bitor`, `mjy597y0` | 160 → 5, follow-up 5 → 5 |
 | st16 | `func_80100A7C` | `src/ovl/st16/text.c` | 168 | D7 early player flags field | `me6oelkn` | 110 → 60 |
 | main | `func_80042094` | `src/main/actor_actions.c` | 192 | frame-pad two words for 0x28 target frame | `mefu80ao` | 780 → 215 |
-| st15 | `func_801003A0` | `src/ovl/st15/text.c` | 256 | D7 early f34 field with typed word read preserved | `mel930ty` | 1320 → 665 |
+| st15 | `func_801003A0` | `src/ovl/st15/epilogue.c` | 256 | D7 early f34 field with typed word read preserved | `mel930ty` | 1320 → 665 |
 | st01 | `Stg_entry_setup` | `src/ovl/st01/title_screen.c` | 340 | carry-temp table value across scratchpad 0x4C and 0x48 stores | `meqtshc1` | 250 → 250 (tied seed) |
 | st02 | `Stg_entry_setup` | `src/ovl/st02/text.c` | 340 | carry-temp table value across scratchpad 0x4C and 0x48 stores | `mew84yk6` | 250 → 250 (no output) |
 | st07 | `Stg_entry_setup` | `src/ovl/st07/attract_demo.c` | 348 | carry-temp table value across scratchpad 0x4C and 0x48 stores | `mf1lx2m0` | 250 → 250 (tied seed) |
 | st02 | `func_8010348C` | `src/ovl/st02/text.c` | 360 | addr-across-call early addresses for the elapsed counters | `mf6zvbtk` | 5765 → 3085 |
 | st0a | `Stg_entry_setup` | `src/ovl/st0a/text.c` | 360 | carry-temp table value across scratchpad 0x4C and 0x48 stores | `mfcq67q5` | 240 → 60 |
 | st1d | `func_80102864` | `src/ovl/st1d/text.c` | 400 | carry-temp next substate across flag store | `mfi5c0eh`, `ml10k1hy` | 1020 → 20, follow-up 20 → 0 (isolated, FUNCTIONAL) |
-| st12 | `func_80106F28` | `src/ovl/st12/text_80105994.c` | 424 | frame-pad two words while retaining narrow heading locals | `mfo1d26p` | 1175 → 580 |
-| st1b | `func_8010A380` | `src/ovl/st1b/text_80109988.c` | 424 | frame-pad two words while retaining narrow heading locals | `mfti2ocf` | 1175 → 580 |
+| st12 | `func_80106F28` | `src/ovl/st12/walker_route_actor.c` | 424 | frame-pad two words while retaining narrow heading locals | `mfo1d26p` | 1175 → 580 |
+| st1b | `func_8010A380` | `src/ovl/st1b/route_actor.c` | 424 | frame-pad two words while retaining narrow heading locals | `mfti2ocf` | 1175 → 580 |
 | st19 | `func_8010720C` | `src/ovl/st19/text.c` | 440 | D7 early countdown field address for post-call decrement | `mfz594mr` | 375 → 45 |
 | st0a | `func_8010B548` | `src/ovl/st0a/woods_boss.c` | 456 | frame-pad two words with the starting D7 pointer | `mg4p3deh` | 235 → 130 |
 | st0c | `func_801084C8` | `src/ovl/st0c/turning_and_leashed_actors.c` | 456 | frame-pad two words with the starting D7 pointer | `mgaezip1` | 235 → 130 |
-| st10 | `func_801081EC` | `src/ovl/st10/text_8010558C.c` | 456 | frame-pad two words with the starting D7 pointer | `mgfzyllv` | 235 → 140 |
+| st10 | `func_801081EC` | `src/ovl/st10/npcs_and_shooters.c` | 456 | frame-pad two words with the starting D7 pointer | `mgfzyllv` | 235 → 140 |
 | st1d | `func_80102B54` | `src/ovl/st1d/text.c` | 520 | carry-temp next state across case 2 flag store | `mglm5xs8` | 535 → 535 (no output) |
 | shl_06 | `func_800D8854` | `src/ovl/shl_06/spread_shot.c` | 536 | existing same-file sibling frame locals | `mgr4cpmf` | 370 → 310 |
 | main | `func_80033F04` | `src/main/actor_anim.c` | 696 | frame-pad two words before matrix calculation | `mgwk267t` | 4560 → 4205 |

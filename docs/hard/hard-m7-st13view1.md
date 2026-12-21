@@ -1,6 +1,6 @@
 # F203 · st13 Stg_actor_variant_step
 
-**Keep FUNCTIONAL (2324 bytes).** The st09 port in `st13/text_80104F90` matches with
+**Keep FUNCTIONAL (2324 bytes).** The st09 port in `st13/objects_and_actors` matches with
 `--nonmatching`. A normal linked match is also possible with the two damage reads and
 the mode test written as fields. The remaining obstacle is how to pass the two
 matrices to `ApplyMatrix` under FP7FIX-Q1, [M33] and [P4]. Keep the fixture.
@@ -8,7 +8,7 @@ matrices to `ApplyMatrix` under FP7FIX-Q1, [M33] and [P4]. Keep the fixture.
 Trials used BASE `7fd170fe3b30` including t1075. In disposable MJS checkouts, build
 `make expected`, take F203 out of its guard for each candidate, build
 `ninja -j4 build/us/ovl/st13.elf` and run
-`tools/diff.py Stg_actor_variant_step --unit st13/text_80104F90` without
+`tools/diff.py Stg_actor_variant_step --unit st13/objects_and_actors` without
 `--nonmatching`. A match below is that linked comparison. The field proofs used
 `subreclint.range_findings` on the trial tree and rebuilt objects.
 

@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and bit masks read off the asm; the rand words and positions are made up. */
-/* Equivalence test of the FUNCTIONAL `St17_emit_sparks_negative_z` of the st17 overlay (src/ovl/st17/text_8010C36C.c; the C symbol of the PC build is st17__St17_emit_sparks_negative_z). The expectation comes from the original
+/* Equivalence test of the FUNCTIONAL `St17_emit_sparks_negative_z` of the st17 overlay (src/ovl/st17/point_actors_shots.c; the C symbol of the PC build is st17__St17_emit_sparks_negative_z). The expectation comes from the original
  * asm, read instruction by instruction: when the byte +0xE, taken as signed, is a multiple of 5, Pool_take_small_effect() is asked for a record; a non-NULL one gets byte +0 = 5, +2 = 0x80, +3 = 0x41, +0xD = 2,
  * the 8 bytes at the address held in the word at +0x44 copied to its +0x38, then one rand() word r: s = r << 16 (the high half is dropped); x (+0x38) gets (s >> 18) & 0x1FF, negated unless bit 0 of r;
  * y (+0x3A) gets (s >> 22) & 0x1FF, negated unless bit 4 of r; z (+0x3C) gets the byte (s >> 24) less 0x280, all three as halfword adds. Always then the byte +0xE is incremented and, when it reads 0x33

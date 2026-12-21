@@ -44,7 +44,7 @@ here; (b) overlay FUNCTIONAL rows over 60 lines in `st10`-`st1f`, smallest first
 | `Map_trigger_lookup` | main | 1,140 | over 1,000 B | FUNCTIONAL-first; newest figure 45 (not under 10), no attempt |
 | `Moji_cmd_CE_name_entry` | main | 1,316 | over 1,000 B | FUNCTIONAL-first; newest figure 48, no attempt |
 | `Map_edge_move` | main | 1,136 | over 1,000 B | FUNCTIONAL-first; newest figure 57, no attempt |
-| `Stg_fx_spark_line`, `Stg_fx_sparks_update`, `Stg_watch_update`, `Stg_spawn_pass` | st14 | | branch-changed | lane6 (m7-ovlpromo2fix) changes `st14/text_801011D4.c` |
+| `Stg_fx_spark_line`, `Stg_fx_sparks_update`, `Stg_watch_update`, `Stg_spawn_pass` | st14 | | branch-changed | lane6 (m7-ovlpromo2fix) changes `st14/stage_objects.c` |
 | `Stg_fx_spark_line`, `Stg_fx_sparks_update` | st1a | | branch-changed | lane3 / lane6 |
 | `Stg_watch_update`, `Stg_spawn_pass` | st13 | | branch-changed | lane3 (m7-stgunblock5) |
 | `Stg_watch_update` | st1a, st1d | 1,216 | over 1,000 B | FUNCTIONAL-first |

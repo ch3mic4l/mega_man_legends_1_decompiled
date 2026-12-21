@@ -587,4 +587,4 @@ void Stg_circle_around_start_point(ObjHdr *h) {
     *(StgPos *)((u8 *)(StgRec *)m + 0xAC) = m->pos; /* PS1-layout */
 }
 
-INCLUDE_RODATA("asm/us/ovl/st12/nonmatchings/text_801070D0", St12_circle_scale);
+INCLUDE_RODATA("asm/us/ovl/st12/nonmatchings/route_facing_actor", St12_circle_scale);

@@ -50,15 +50,15 @@ segments:
     vram: 0x80100004
     subsegments:
       - [0x4, .rodata, text]
-      - [0x30, .rodata, text_801018E8]
-      - [0x8c, .rodata, text_801046B8]
-      - [0xc8, .rodata, text_80105994]
-      - [0x194, .rodata, text_801070D0]
+      - [0x30, .rodata, near_actor_modes]
+      - [0x8c, .rodata, npcs_and_leash_obj]
+      - [0xc8, .rodata, walker_route_actor]
+      - [0x194, .rodata, route_facing_actor]
       - [0x1d4, c, text]
-      - [0x18e8, c, text_801018E8]
-      - [0x46b8, c, text_801046B8]
-      - [0x5994, c, text_80105994]
-      - [0x70d0, c, text_801070D0]
+      - [0x18e8, c, near_actor_modes]
+      - [0x46b8, c, npcs_and_leash_obj]
+      - [0x5994, c, walker_route_actor]
+      - [0x70d0, c, route_facing_actor]
   - name: st12_data
     type: code
     align: 4                # the default 16 would pad the file order (ld __romPos)

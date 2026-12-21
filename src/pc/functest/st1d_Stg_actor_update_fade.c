@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the former FUNCTIONAL, now MATCHING `Stg_actor_update_fade` (`func_80109C28`) of the st1d overlay (src/ovl/st1d/text_80105FB0.c; the C symbol of the PC build is st1d__Stg_actor_update_fade): an actor's update, 340 bytes.
+/* Equivalence test of the former FUNCTIONAL, now MATCHING `Stg_actor_update_fade` (`func_80109C28`) of the st1d overlay (src/ovl/st1d/patrol_actors.c; the C symbol of the PC build is st1d__Stg_actor_update_fade): an actor's update, 340 bytes.
  * The asm (func_80109C28.s of the matching build's split), in order, s0 = the record:
  *   - when the signed byte at +0xA6 is 0: halfword +0x382 = 0x20 (stored in the delay slot of the call), then Stg_chase_player_timed_b(rec) (the same overlay's record step);
  *   - when the byte at +3 is 2: the colour fade of Stg_actor_fade_step (the bytes b0, b1, b2 at +0x64, +0x65, +0x66; halfword 0x15E = (b0 & 0x1F) | ((b1 & 0x1F) << 5) | ((b2 & 0x1F) << 10) | 0x8000;

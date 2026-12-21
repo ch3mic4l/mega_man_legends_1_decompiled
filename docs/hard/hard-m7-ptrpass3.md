@@ -10,21 +10,21 @@ matches in its FUNCTIONAL body (`tools/diff.py --nonmatching`) and keeps it.
 
 | Function | File | Passes | Why it stays |
 | --- | --- | ---: | --- |
-| `func_80113460` | `st19/text_80112D00.c` | 1 | one call: refused |
-| `func_80113134` | `st19/text_80112D00.c` | 1 | one call: refused |
-| `func_80113930` | `st19/text_80112D00.c` | 1 | one call: refused |
-| `func_80113048` | `st19/text_80112D00.c` | 1 | one call: refused |
-| `func_80114CC0` | `st19/text_801141F4.c` | 1 | one call: refused (twin of `func_80113048`) |
-| `func_80114DAC` | `st19/text_801141F4.c` | 1 | one call: refused |
+| `func_80113460` | `st19/script_actors.c` | 1 | one call: refused |
+| `func_80113134` | `st19/script_actors.c` | 1 | one call: refused |
+| `func_80113930` | `st19/script_actors.c` | 1 | one call: refused |
+| `func_80113048` | `st19/script_actors.c` | 1 | one call: refused |
+| `func_80114CC0` | `st19/group_actors.c` | 1 | one call: refused (twin of `func_80113048`) |
+| `func_80114DAC` | `st19/group_actors.c` | 1 | one call: refused |
 
 ## Step 2, sweep
 
 | Function | File | Passes | Why it stays |
 | --- | --- | ---: | --- |
-| `func_80109D18` | `st17/text_80109334.c` | 1 C call (3 delay-slot copies, 1 `jal`) | one call: refused |
+| `func_80109D18` | `st17/orbit_actor.c` | 1 C call (3 delay-slot copies, 1 `jal`) | one call: refused |
 | `func_801029D4` | `st0d/text.c` | 2 | needs a typed cursor: the table type `StgFn3` passes `u8 *`, and its handlers (`func_80102AD4`, `func_80102B14`, `func_80102C00`, `func_80102F88`, `func_80103474`), a declaration in `st0d/near_actors_and_awards.c` and their functests would all be retyped. Not attempted here; the MATCHING sibling `func_80102068` shows the form (`StgInitA *`) |
-| `func_80108668` | `st17/text_8010702C.c` | 8 | the scene base stays in a register across calls for one field (`+0x10`): the 2026-11-09 refusal. It also has gotos into shared case bodies, which no ruling covers |
-| `func_80109A58` | `st17/text_80109334.c` | 11 | the scene base across calls for one field (`+0x10`): the 2026-11-09 refusal |
+| `func_80108668` | `st17/scene_text_groups.c` | 8 | the scene base stays in a register across calls for one field (`+0x10`): the 2026-11-09 refusal. It also has gotos into shared case bodies, which no ruling covers |
+| `func_80109A58` | `st17/orbit_actor.c` | 11 | the scene base across calls for one field (`+0x10`): the 2026-11-09 refusal |
 
 ### Casts to two views (question for the user)
 
@@ -32,13 +32,13 @@ These pass the pointer through `(StgInitA *)t` and `(StgInitB *)t`, so the rulin
 
 | Function | File | Passes | Other work the promotion needs |
 | --- | --- | ---: | --- |
-| `func_80107C38` | `st17/text_8010702C.c` | 9 | +0x15C macro |
-| `func_8010702C` | `st17/text_8010702C.c` | 8 | +0x15C macro; `*(u16 *)t += 1`, whose comment says a field store moves the `D_800C4C58` load (not measured) |
-| `func_80108040` | `st17/text_8010702C.c` | 10 | +0x15C macro; scene fields |
-| `func_80106B70` | `st17/text_80106B70.c` | 10 | scene fields |
-| `func_80109334` | `st17/text_80109334.c` | 22 | +0x15C macro; scene fields |
-| `func_801141F4` | `st19/text_801141F4.c` | 32 | the scene base holds one field across calls (2026-11-09 refusal), so it stays FUNCTIONAL even with one struct; `(u16 *)` stores |
-| `func_801158C4` | `st19/text_801141F4.c` | 58 | as `func_801141F4` |
+| `func_80107C38` | `st17/scene_text_groups.c` | 9 | +0x15C macro |
+| `func_8010702C` | `st17/scene_text_groups.c` | 8 | +0x15C macro; `*(u16 *)t += 1`, whose comment says a field store moves the `D_800C4C58` load (not measured) |
+| `func_80108040` | `st17/scene_text_groups.c` | 10 | +0x15C macro; scene fields |
+| `func_80106B70` | `st17/group_06_scripts.c` | 10 | scene fields |
+| `func_80109334` | `st17/orbit_actor.c` | 22 | +0x15C macro; scene fields |
+| `func_801141F4` | `st19/group_actors.c` | 32 | the scene base holds one field across calls (2026-11-09 refusal), so it stays FUNCTIONAL even with one struct; `(u16 *)` stores |
+| `func_801158C4` | `st19/group_actors.c` | 58 | as `func_801141F4` |
 
 ## r2: back to FUNCTIONAL after review
 
@@ -46,8 +46,8 @@ Total after r2: **7 MATCHING** (r1 reported 9): st17 `func_80109E5C`, `func_8010
 
 | Function | File | Passes | Why it stays |
 | --- | --- | ---: | --- |
-| `func_80107970` | `st17/text_8010702C.c` | 6 argument paths, 1 `jal` (`0x80107A84`) | awaits the merged-call-site ruling: the C has six calls, the asm one handler `jal` |
-| `func_80108A28` | `st17/text_8010702C.c` | 2 (one through the table `D_8011B844`) | typing question below: the `StgTabRec *` goes to `void *` parameters |
+| `func_80107970` | `st17/scene_text_groups.c` | 6 argument paths, 1 `jal` (`0x80107A84`) | awaits the merged-call-site ruling: the C has six calls, the asm one handler `jal` |
+| `func_80108A28` | `st17/scene_text_groups.c` | 2 (one through the table `D_8011B844`) | typing question below: the `StgTabRec *` goes to `void *` parameters |
 
 ### Questions for the user
 
@@ -56,4 +56,4 @@ Total after r2: **7 MATCHING** (r1 reported 9): st17 `func_80109E5C`, `func_8010
 
 ## Not taken this round
 
-In a file on this task's skip list: st14 `func_8010F110` (`st14/text_8010CB98.c`, 2 passes). `st19` `func_80113548` and `func_8011327C` stay refused (2026-11-09).
+In a file on this task's skip list: st14 `func_8010F110` (`st14/boss_and_lake_group.c`, 2 passes). `st19` `func_80113548` and `func_8011327C` stay refused (2026-11-09).

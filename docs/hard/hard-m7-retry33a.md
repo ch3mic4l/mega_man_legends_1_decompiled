@@ -30,14 +30,14 @@ stay FUNCTIONAL.
 | `func_80027678` | main/world_draw | 2 lines: a fixed game-variable address by `lui`/`ori` (a `MEMMAP_PTR` constant, refused 2026-11-04; no allowed class) |
 | `func_8010DD20` | st0a/woods_boss | 4 lines: the original passes `w3` as the unused second argument of `func_8010E95C(StgRec *, u8 *)`; matching it needs an int-to-pointer argument or a prototype change (`narrow-param` / `unprototyped-args` territory) |
 | `func_8001DD88` | main/load_stream | 15 lines: the halfword `D_80098198` is read back over its two byte stores (`cast-read`) and its addressing is a D1 question |
-| `func_80102E3C` | st1c/text | 19 lines: one `sw` each over halfword pairs (cast word stores, refused 2026-11-04; D16) |
-| `func_8010CF78` | st1d/text_8010A570 | size: the original stores two call results to stack words never read (write-only locals, no allowed class) |
+| `func_80102E3C` | st1c/museum | 19 lines: one `sw` each over halfword pairs (cast word stores, refused 2026-11-04; D16) |
+| `func_8010CF78` | st1d/gunner_and_patrol | size: the original stores two call results to stack words never read (write-only locals, no allowed class) |
 | `func_80057A24` | main/collide_moji_hud | 11 lines: the match needs `func_8001DA8C` to return a value, a prototype change over 53 files (an open question to the user) |
 | `func_80101CC0` | st02/text | 42 lines: the permuter's zero form repeats a condition and reuses a store temp (permuter noise, not an honest form) |
 | `func_80011DA8` | logo/main_80011A64 | 59 lines: the match needs word stores over byte globals (D16, `docs/hard.md`) |
-| `func_80116C10` | st1a/text_80113460 | as written byte-identical, but its word stores go over `StgRec` pad bytes (D16) |
-| `func_8010F110` | st14/text_8010CB98 | as written byte-identical, but it reads a word over `pad502` bytes (`cast-read`) |
-| `func_80108EDC` | st1b/text_801079C0 | as written byte-identical, but it reads a halfword over `f4E0` bytes (`cast-read`) |
+| `func_80116C10` | st1a/actor_chaser | as written byte-identical, but its word stores go over `StgRec` pad bytes (D16) |
+| `func_8010F110` | st14/boss_and_lake_group | as written byte-identical, but it reads a word over `pad502` bytes (`cast-read`) |
+| `func_80108EDC` | st1b/walker_talk_actor | as written byte-identical, but it reads a halfword over `f4E0` bytes (`cast-read`) |
 | `func_8002FA38` | main/model_tables | as written byte-identical, through a `MEMMAP_PTR` fixed game-variable address (refused 2026-11-04 / 11-09; no allowed class) |
 | `Cd_enqueue_4_id` | main/cd_loader | as written byte-identical, with word accesses in place of `CdRequest` fields (a D10 comment; no allowed class) |
 | `func_80102864` | st1d/text | 12 lines in the real build (the census's 1 was relocation noise); not tried |

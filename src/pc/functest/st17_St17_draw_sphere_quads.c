@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and the primitive words read off the asm; the angles and positions are made up. */
-/* Equivalence test of the FUNCTIONAL `St17_draw_sphere_quads` of the st17 overlay (src/ovl/st17/text_8010C36C.c; the C symbol of the PC build is st17__St17_draw_sphere_quads). The expectation comes from the original
+/* Equivalence test of the FUNCTIONAL `St17_draw_sphere_quads` of the st17 overlay (src/ovl/st17/point_actors_shots.c; the C symbol of the PC build is st17__St17_draw_sphere_quads). The expectation comes from the original
  * asm, read instruction by instruction: c = (u8)(f0F * 6), radius = (s8)f0D * 2 + 0x64; for each of the 12 angle pairs (bytes at +0x28 + 2i, +0x29 + 2i): a = byte1 << 7, b = byte0 << 7,
  * sy = rsin(a) * radius >> 12, h = (s16)(rcos(a) * radius >> 12), x = f1C + (rcos(b) * h >> 12), z = f20 + (rsin(b) * h >> 12), y = f1E + sy (halfword adds). One primitive is taken from
  * Effect_take_sprite_primitive each time (here the real one, its cursor and queue in ps1ram): words +4 = c * 0x010101 | 0x2E000000, +8 = x | y << 16, +0xC = 0x3D480040, +0x10 = z (w = 0), +0x14 = 0x4E005F,

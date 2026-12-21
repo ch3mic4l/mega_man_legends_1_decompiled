@@ -20,4 +20,4 @@ The fix round is m7-codegen3fix.
 | st1a `func_80121968` | 45 / 2325 | not attempted | **FUNCTIONAL**. This round: not attempted (reason from triage: the target forms `+0x88`, then adds 4: only a fabricated prefix view builds it, not allowed). |
 | st06 `func_80103438` | 47 / 925 | not attempted | **FUNCTIONAL**. This round: not attempted (reason from triage: the target mixes absolute `D_800B51B0 + 8 / + 9` stores with the s2 pointer to the same record, a form `plwork.h` refuses). |
 | main `func_8005D39C`, `func_8005AB78`, `func_80051F08`, `func_8005CCF4` (`src/main/collide_moji_hud.c`) | n/a | not attempted | **Excluded: branch-changed.** Lane 6 changes this file. |
-| st1a `func_80103ECC` (`src/ovl/st1a/text_80103CB8.c`) | n/a | not attempted | **Excluded: branch-changed.** Lane 6 changes this file. |
+| st1a `func_80103ECC` (`src/ovl/st1a/title_sequence.c`) | n/a | not attempted | **Excluded: branch-changed.** Lane 6 changes this file. |

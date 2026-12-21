@@ -26,7 +26,7 @@ tools` for farmhits, lane3, lane4, lane6 and decomp) were skipped, and the check
 | st08 | `func_80108D18` | already MATCHING |
 | st15 | `func_801003A0` | file busy (other lane) |
 | st1e | `func_801003A0`, `func_80100D84` | file busy |
-| st1a | `func_8011BC80` (`text_80117BCC.c`), `func_8010160C` (`text.c`) | file busy |
+| st1a | `func_8011BC80` (`foe_combat.c`), `func_8010160C` (`text.c`) | file busy |
 | st02 | `func_80100B6C` | file busy; also an unexplained store order (a device beyond the ruling) |
 | st17 | `func_80118578`, `func_8010A7E4`, `func_80113234`, `func_801136C4` | files busy (lane4) |
 | st1a | `func_801066A0` | its recorded device is an empty do/while around the stores (hard-dwaudit), not a mask local: refused |

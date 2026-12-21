@@ -1573,7 +1573,7 @@ void St1b_defer_record_3C0_free_50E8(StgRec *obj, u16 *unused_group) {
 
 /* State-0 init, run by the object-loop handler Stg_init_and_run_object while f08 is 0: f00 |= 2, the model set-up
  * Table_lookup_entry_stage(rec, 0), scale 0x200 and colour 0x4210, animation 0 (Actor_anim_select_yaw_pose), then f08++. Same family as
- * Flutter_init_actor_model_anim_0_b (text_801054DC.c) (relocation-masked match); Flutter_init_actor_model_a/_b are this init without the animation. */
+ * Flutter_init_actor_model_anim_0_b (npcs_and_scene_anims.c) (relocation-masked match); Flutter_init_actor_model_a/_b are this init without the animation. */
 void Flutter_init_actor_model_anim_0_a(StgRec *obj) {
     obj->f00 |= 2;
     Table_lookup_entry_stage((u8 *)obj, 0);

@@ -30,7 +30,7 @@ The swfix branch (`d1ad48334`, m7-retry25d) writes `STG_SET_BYTE_PAIR(obj->pad38
 `func_801067A8` (FUNCTIONAL there). Renaming them now would break that line after the merge, so the brief's rule keeps the names. Once swfix
 is merged (or its line uses `f384`/`f386`), rename `pad384` to `f384` and `pad386` to `f386`. Then `func_80105870` and `func_8010648C` go
 MATCHING, and the byte casts at +0x384/+0x386 become fields: 28 `*(u8 *)` and 13 `*(s8 *)` casts, plus `pad386` in st1d. Most of those casts
-are in files other branches change (st09 `ground_objects.c`, st1d `text_8010A570.c`, st04).
+are in files other branches change (st09 `ground_objects.c`, st1d `gunner_and_patrol.c`, st04).
 
 ## r2: the two func_8003648C calls (review P2)
 

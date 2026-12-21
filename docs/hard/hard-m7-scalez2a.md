@@ -38,11 +38,11 @@ The line counts are the `tools/diff.py` differing lines after the macro and the 
   - st19 `func_801141F4` and `func_801158C4` (the `StgTabRec` at 0x4E0 by offset, scene-word reads). Both got the honest typed
     form once and both missed.
   - st19 `func_80114DAC`: the typed form needs the sub-record pointer taken early, the D7 early-pointer device, so it was not used.
-- **Sites not converted.** st19 `text_801141F4.c` `func_80114BDC` was left in its byte-pointer form in r1; r2 converted it:
+- **Sites not converted.** st19 `group_actors.c` `func_80114BDC` was left in its byte-pointer form in r1; r2 converted it:
   `STG_SET_SCALEZ_COLOUR((StgRec *)h, 0x200, 0)` then the `f15E` colour store, the other offsets as `StgMove` pos2/fix2/rot2 copies
   and `StgRec` fields (`f158`, `f78`, `fAC`, `fAD`), `((StgRec *)h)` casts as in `func_801141F4` (an `obj` local costs a saved
   register); MATCHING, lints clean.
-  st10 `text_8010558C.c` `func_80108AC8` stores a `u16`, which is not the word store the macro writes.
+  st10 `npcs_and_shooters.c` `func_80108AC8` stores a `u16`, which is not the word store the macro writes.
 - **Skipped: files that other branches change** (lane4, st06): `near_actors.c`, `contribution_talkers.c`, `charge_and_path_actors.c`,
   `leashed_scene_actors.c`, `path_movers_and_talkers.c`, `talk_npc_13.c`, `text_80113EA0.c`.
 - **Asm families.** No family crosses overlays. Within a unit, st07 `func_80102C18` and `func_80102FCC` share asm, and so do the

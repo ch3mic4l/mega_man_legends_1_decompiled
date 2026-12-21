@@ -159,29 +159,29 @@ From `tools/devicelint.py --classify` at the trial's last commit. The remaining 
 | `st0d/near_actors_and_awards.c` | 4 | lane4 |
 | `st0e/ruins_actors.c` | 1 | lane4 |
 | `st0e/switches_and_objects.c` | 3 | swfix |
-| `st11/text_801041A4.c` | 6 | decomp |
-| `st11/text_80107EF8.c` | 2 | decomp |
-| `st12/text_801018E8.c` | 1 | swfix |
-| `st12/text_801046B8.c` | 1 | swfix |
-| `st12/text_80105994.c` | 5 | swfix |
+| `st11/npcs_and_shooters.c` | 6 | decomp |
+| `st11/sprite_fx_tile_cube.c` | 2 | decomp |
+| `st12/near_actor_modes.c` | 1 | swfix |
+| `st12/npcs_and_leash_obj.c` | 1 | swfix |
+| `st12/walker_route_actor.c` | 5 | swfix |
 | `st13/text.c` | 2 | lane3 |
-| `st13/text_80104F90.c` | 1 | lane4 |
-| `st14/text_801011D4.c` | 1 | farmhits |
-| `st14/text_8010CB98.c` | 4 | lane3, lane4 |
-| `st16/text_80100F68.c` | 3 | farmhits |
-| `st17/text_801039E0.c` | 2 | decomp |
-| `st17/text_80105A0C.c` | 1 | decomp |
-| `st17/text_8010C36C.c` | 8 | swfix |
+| `st13/objects_and_actors.c` | 1 | lane4 |
+| `st14/stage_objects.c` | 1 | farmhits |
+| `st14/boss_and_lake_group.c` | 4 | lane3, lane4 |
+| `st16/flight_actors_fx.c` | 3 | farmhits |
+| `st17/part_motion_particles.c` | 2 | decomp |
+| `st17/glow_sparks.c` | 1 | decomp |
+| `st17/point_actors_shots.c` | 8 | swfix |
 | `st19/text.c` | 4 | decomp |
-| `st19/text_80107898.c` | 9 | decomp |
-| `st19/text_8010B7F4.c` | 5 | decomp |
+| `st19/proximity_actor_shots.c` | 9 | decomp |
+| `st19/awards_and_effects.c` | 5 | decomp |
 | `st1a/text.c` | 3 | swfix |
-| `st1a/text_8010C530.c` | 3 | swfix |
-| `st1a/text_8011C870.c` | 6 | swfix |
-| `st1a/text_80124060.c` | 2 | swfix |
-| `st1a/text_80127AE4.c` | 7 | swfix |
-| `st1b/text_80106F04.c` | 1 | swfix |
-| `st1d/text_801108AC.c` | 1 | decomp |
+| `st1a/ground_actors.c` | 3 | swfix |
+| `st1a/boss_and_shots.c` | 6 | swfix |
+| `st1a/quad_actors_shutters.c` | 2 | swfix |
+| `st1a/effects.c` | 7 | swfix |
+| `st1b/leash_obj.c` | 1 | swfix |
+| `st1d/key_door.c` | 1 | decomp |
 
 How: take the group's rows from `devicelint.py --classify --tsv --files <overlay dirs>`, put each macro call in place of its store, keep the
 right-hand side's own text (and a `PS1-layout` tag only where it still has byte-offset arithmetic), full `nice ninja`, `tools/diff.py`, one

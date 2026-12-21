@@ -5,7 +5,7 @@ keep both group tests with their `i`, `match` and `off` assignments, set `x = x0
 the cell with the old x, then advance x once before the `cell > 0` test. Earlier forms: `hardhand4`, `passnodes1`,
 `opusform3` (none repeated here). No asm, no bytes.
 
-Figures are `tools/diff.py` on `Stg_spawn_pass_nodes` (unit `st1d/text_801108AC`) in MJS on a scratch copy of the file
+Figures are `tools/diff.py` on `Stg_spawn_pass_nodes` (unit `st1d/key_door`) in MJS on a scratch copy of the file
 (differing lines, built / expected bytes, score). Each form is the committed body with one text replacement.
 
 ## Result

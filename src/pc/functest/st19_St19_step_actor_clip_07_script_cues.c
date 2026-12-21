@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic records and timers only.
- * Model derived from st19/text_80112D00/St19_step_actor_clip_07_script_cues.s. Each call checks the
+ * Model derived from st19/script_actors/St19_step_actor_clip_07_script_cues.s. Each call checks the
  * complete guarded record, arguments and order; callback changes exercise
  * post-call reloads, byte wrap and timer dispatch. */
 #include "functest.h"
