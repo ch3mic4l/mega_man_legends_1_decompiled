@@ -465,7 +465,7 @@ REGISTRY_EXTRA = {"wrap/definition-in-another-header": {"include/other.h": "#ifd
 
 
 # --- the scoped cases: PL_BASE_FROM_F09 is ruled for st05 St05_finish_title_player_handoff alone ----------------------------------------------------------
-def scoped(id, valid, text, shows=None, gap=None, path="src/ovl/st06/area_spawns_and_city_hall_scenes.c", pp=None):
+def scoped(id, valid, text, shows=None, gap=None, path="src/ovl/st06/text.c", pp=None):
     return case(id, "scoped", valid, text, shows, gap=gap, path=path, pp=pp)
 
 

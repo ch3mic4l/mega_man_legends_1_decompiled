@@ -44,7 +44,7 @@ def committed_names():
 def test_the_committed_table_is_the_names_of_the_committed_marked_yamls():
     table = gen.load_segment_names(IDS)
     assert table == committed_names()
-    assert sum(len(r) for r in table.values()) == 165
+    assert sum(len(r) for r in table.values()) == 191
 
 
 def test_the_committed_table_is_in_canonical_form():

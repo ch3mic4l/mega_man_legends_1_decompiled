@@ -83,7 +83,7 @@ def test_function_asm_reads_the_full_disassembly_of_a_descriptively_named_file(t
 
 def test_a_named_matching_member_in_a_renamed_file_stays_in_its_family(tmp_path):
     _setup(tmp_path)
-    (tmp_path / "src/ovl/st03/area_spawns_and_forest_scenes.c").rename(tmp_path / "src/ovl/st03/stage_core.c")
+    (tmp_path / "src/ovl/st03/text.c").rename(tmp_path / "src/ovl/st03/stage_core.c")
     (tmp_path / "src/ovl/st03/stage_core.c").write_text("void Zz_row(void) {\n}\n")
     e = tmp_path / "expected/split/st03/asm"
     (e / "text.s").rename(e / "stage_core.s")
@@ -100,9 +100,9 @@ def _setup(tmp_path):
         (tmp_path / f"src/ovl/{unit}").mkdir(parents=True)
     (tmp_path / "src/ovl/st01/title_screen.c").write_text(
         'INCLUDE_ASM("asm/us/ovl/st01/nonmatchings/title_screen", func_80100010);\n')
-    (tmp_path / "src/ovl/st02/opening_flight_scene.c").write_text(
-        'INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/opening_flight_scene", func_80100010);\n')
-    (tmp_path / "src/ovl/st03/area_spawns_and_forest_scenes.c").write_text("void func_80100010(void) {\n}\n")
+    (tmp_path / "src/ovl/st02/text.c").write_text(
+        'INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80100010);\n')
+    (tmp_path / "src/ovl/st03/text.c").write_text("void func_80100010(void) {\n}\n")
     for unit, d in (("st01", "D_80120364"), ("st02", "D_80115ADC")):
         p = tmp_path / f"asm/us/ovl/{unit}/nonmatchings/text"
         p.mkdir(parents=True)
@@ -196,9 +196,9 @@ def test_unit_names_reads_the_symbols_files(tmp_path):
 def test_a_family_whose_members_are_named_in_their_symbols_files(tmp_path):
     """The members of a named family are found under their names: C in st03, ASM in st01 and st02 (those stay func_)."""
     _setup(tmp_path)
-    (tmp_path / "src/ovl/st03/area_spawns_and_forest_scenes.c").write_text("void Zz_row(void) {\n}\n")
+    (tmp_path / "src/ovl/st03/text.c").write_text("void Zz_row(void) {\n}\n")
     (tmp_path / "asm/us/ovl/st03").mkdir(parents=True, exist_ok=True)
-    e = tmp_path / "expected/split/st03/asm/area_spawns_and_forest_scenes.s"
+    e = tmp_path / "expected/split/st03/asm/text.s"
     e.write_text(e.read_text().replace("func_80100010", "Zz_row"))
     (tmp_path / "config").mkdir()
     (tmp_path / "config/symbols.us.ovl.st03.txt").write_text("Zz_row = 0x80100010; // type:func\n")
@@ -249,9 +249,9 @@ def test_extent_functions_find_a_copy_the_piece_mode_would_cut(tmp_path):
     by = {(f.unit, f.start): f for f in funcs}
     assert by["st01", 0x80100000].exact_hash == by["st02", 0x80100008].exact_hash
     sources = {("st01", "func_80100000"): {"state": "MATCHING", "file": "src/ovl/st01/title_screen.c", "asmdir": None},
-               ("st02", "Copy_b"): {"state": "ASM", "file": "src/ovl/st02/opening_flight_scene.c", "asmdir": None},
+               ("st02", "Copy_b"): {"state": "ASM", "file": "src/ovl/st02/text.c", "asmdir": None},
                ("st01", "Empty_a"): {"state": "MATCHING", "file": "src/ovl/st01/title_screen.c", "asmdir": None},
-               ("st02", "Empty_b"): {"state": "ASM", "file": "src/ovl/st02/opening_flight_scene.c", "asmdir": None}}
+               ("st02", "Empty_b"): {"state": "ASM", "file": "src/ovl/st02/text.c", "asmdir": None}}
     asm_of = lambda root, unit, name, asmdir: "    jal        func_80031498\n"
     fams = families.build_families(funcs, sources, tmp_path, asm_of=asm_of, names=names)
     assert [sorted(m["name"] for m in f["members"]) for f in fams] == [["Copy_b", "func_80100000"]]
