@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and packet words derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Stg_draw_slot_pair_spread` of the st0d overlay (src/ovl/st0d/text_8010A110.c; the C symbol of the PC build is st0d__Stg_draw_slot_pair_spread): two
+/* Equivalence test of the FUNCTIONAL `Stg_draw_slot_pair_spread` of the st0d overlay (src/ovl/st0d/near_actors_and_awards.c; the C symbol of the PC build is st0d__Stg_draw_slot_pair_spread): two
  * 9-word packets taken from the primitive allocator Effect_take_sprite_primitive and filled from a record (halfwords x, y, z at +0x1C, +0x1E, +0x20), an angle and a signed step. The
  * expectation comes from the original asm, read instruction by instruction (Stg_draw_slot_pair_spread.s of the matching build's split, 660 bytes). With step the signed byte of the
  * third argument, s = (s16)angle, a = (angle + 0x400) & 0xFFF, b = (a - 0x800) & 0xFFF, the stack vector (halfwords x at sp+0x10, y at +0x12, z at +0x14; sp+0x16 is never
