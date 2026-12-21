@@ -1,7 +1,7 @@
 # m7-retry8b: lane 3 stage FUNCTIONAL retries under the 11-01..11-03 rulings
 
 Lane 3, task m7-retry8b r1, base `dd21bfb45`. The pool is the FUNCTIONALs in st17 `point_actors_shots.c`, `air_battle_timeline.c` and
-`scene_text_groups.c`, st19 `text_80107898.c` and `text_801106C4.c`, and st10 `npcs_and_shooters.c` and `walker_and_shots.c`.
+`scene_text_groups.c`, st19 `proximity_actor_shots.c` and `cutscene_cues.c`, and st10 `npcs_and_shooters.c` and `walker_and_shots.c`.
 `walker_and_shots.c` became busy, so st10 `Stg_intro_step` was not tried. Each function was checked against its logged device to see
 whether a ruling from 2026-11-01..03 now allows the form. Family copies in free files were ported. Copies in files that another
 lane changes (decomp, lane4, lane6, farmhits, swfix) are listed and left alone. Scores are `tools/diff.py --nonmatching` scores.

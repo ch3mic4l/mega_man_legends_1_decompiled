@@ -23,7 +23,7 @@ Sources: orchestrator-retained `~/.cache/mml-tmp/permsweep4-keep/summary.txt` an
 | F028 | `main/game_800203A8:Tile_draw_by_depth` | 424 | 261203-153919-a77080 | 6780 | remains FUNCTIONAL |
 | F020 | `main/game_80017618:Sound_init` | 436 | 261203-153928-b5f899 | 130 | remains FUNCTIONAL |
 | F045 | `main/game_800203A8:Mesh_draw_gouraud_tris` | 436 | 261203-153939-33e496 | unavailable | remains FUNCTIONAL; unavailable score (lost or empty search) |
-| F219 | `st19/text_8010F628:St19_sparks_step_draw` | 436 | 261203-154148-7cc390 | 3018 | remains FUNCTIONAL |
+| F219 | `st19/sparks_and_particles:St19_sparks_step_draw` | 436 | 261203-154148-7cc390 | 3018 | remains FUNCTIONAL |
 | F078 | `main/game_800485E4:Map_clip_diamond` | 448 | 261203-154343-b126c5 | unavailable | remains FUNCTIONAL; unavailable score (lost or empty search) |
 | F175 | `st0a/text_80108794:Stg_track_player_pitch` | 456 | 261203-154353-840297 | 55 | remains FUNCTIONAL |
 | F187 | `st0c/text_80105868:Stg_track_player_pitch` | 456 | 261203-154549-dca925 | 55 | remains FUNCTIONAL |

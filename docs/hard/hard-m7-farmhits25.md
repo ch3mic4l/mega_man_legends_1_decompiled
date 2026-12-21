@@ -77,7 +77,7 @@ is not MATCHING.
 | `func_8010CE38` (st05/text_8010C8A0) | rq93xszq, big-box | 2700 s, 204629 | best 70, no hit |
 | `func_8010E03C` (st14/boss_and_lake_group) | rq98oq9w, big-box | 1 s, 19 | score 0 with `u8 *new_var = h + 0x500` |
 | `func_80100694` (st02/text) | rq9dcyx0, big-box | 38 s, 1053 | score 0 with `unsigned int new_var = 3` |
-| `func_80113460` (st19/text_80112D00) | rq9ong4j, big-box | 1 s, 3 | score 0 with `St19Rec14 *new_var` |
+| `func_80113460` (st19/script_actors) | rq9ong4j, big-box | 1 s, 3 | score 0 with `St19Rec14 *new_var` |
 | `func_80105DD8` (st1a/text_80105278) | rq9tjh7q, big-box | 8 s, 195 | score 0 with `new_var`, `new_var2`, `new_var3 = -3` and `2 ^ 0` |
 | `func_800D8D14` (shl_0b/text) | rq9y2tp4, white-box | 2700 s, 194163 | best 215, no hit |
 | `func_8010B6D0` (st03/text_8010B444) | rqbai3kl, big-box | 2700 s, 200311 | best 305, no hit |

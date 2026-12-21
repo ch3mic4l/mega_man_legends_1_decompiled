@@ -1880,7 +1880,7 @@ Use the declared flag byte, mask the named selector, and translate the entire un
 
 ## P148 · Stg_ring_rows_emit_expand
 
-Source `src/ovl/st19/text_80107898.c`.
+Source `src/ovl/st19/proximity_actor_shots.c`.
 
 ### P148-row-cursor
 
@@ -1889,8 +1889,8 @@ Walk one typed table row per iteration alongside the counter, replacing repeated
 119 lines / 6442 score / 652/668 bytes. Private single-function link 119 lines / 6442 score / 652/668 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1581 +1581,2 @@
 -    for (i = 0; i < 24; i++) {
 +    StgRingRow *row;
@@ -1920,8 +1920,8 @@ Use the st0a masked-code family’s halfword phase, local vector and packet-stor
 27 lines / 304 score / 672/668 bytes. Private single-function link 27 lines / 304 score / 672/668 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1570 +1569,0 @@
 -    u32 *packet;
 @@ -1572,9 +1571,3 @@
@@ -2004,8 +2004,8 @@ Use modulo-word arithmetic for the timer products and subtraction after allocati
 27 lines / 304 score / 672/668 bytes. Private single-function link 27 lines / 304 score / 672/668 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1570 +1569,0 @@
 -    u32 *packet;
 @@ -1572,9 +1571,3 @@
@@ -2088,8 +2088,8 @@ Use the shared, layout-checked ring kind at the expand width update. Preserve si
 0 lines / 0 score / 668/668 bytes. Private single-function link 0 lines / 0 score / 668/668 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -8,0 +9 @@
 +#include "ovl/stgring.h"
 @@ -1570,11 +1571,4 @@
@@ -2176,7 +2176,7 @@ Use the shared, layout-checked ring kind at the expand width update. Preserve si
 
 ## P149 · Stg_ring_rows_emit_fade
 
-Source `src/ovl/st19/text_80107898.c`.
+Source `src/ovl/st19/proximity_actor_shots.c`.
 
 ### P149-row-cursor
 
@@ -2185,8 +2185,8 @@ Walk one typed table row per iteration alongside the counter, replacing repeated
 134 lines / 6654 score / 716/764 bytes. Private single-function link 134 lines / 6654 score / 716/764 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1633,2 +1633,3 @@
 -    for (i = 0; i < 24; i++) {
 -        if ((u32)r->fCC < (u32)(D_801180A4[i].start + 16)) {
@@ -2226,8 +2226,8 @@ Use the st0a masked-code family’s halfword phase, local vector and packet-stor
 10 lines / 50 score / 764/764 bytes. Private single-function link 0 lines / 0 score / 764/764 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1632,0 +1633 @@
 +
 @@ -1636,2 +1636,0 @@
@@ -2301,8 +2301,8 @@ Use modulo-word arithmetic for the timer products and subtraction after allocati
 10 lines / 50 score / 764/764 bytes. Private single-function link 0 lines / 0 score / 764/764 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1632,0 +1633 @@
 +
 @@ -1636,2 +1636,0 @@
@@ -2376,8 +2376,8 @@ Use the shared, layout-checked ring kind at the expand width update. Preserve si
 10 lines / 50 score / 764/764 bytes. Private single-function link 0 lines / 0 score / 764/764 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1632 +1632,2 @@
 -    u8 i;
 +    u8 i; /* The row subscript and loop bound both use the low byte. */
@@ -2449,7 +2449,7 @@ Use the shared, layout-checked ring kind at the expand width update. Preserve si
 
 ## P150 · Stg_route_turn_advance
 
-Source `src/ovl/st19/text_80107898.c`.
+Source `src/ovl/st19/proximity_actor_shots.c`.
 
 ### P150-gap-wide
 
@@ -2460,8 +2460,8 @@ Evaluate the difference in word precision while keeping the stored heading and f
 Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1972 +1972 @@
 -            gap = rec->f56 - heading;
 +            gap = (s32)rec->f56 - heading;
@@ -2477,8 +2477,8 @@ The target loads a signed heading once after each step. Share its sign-extended 
 41 lines / 1767 score / 404/424 bytes. Private single-function link 42 lines / 1772 score / 404/424 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1965 +1965 @@
 -    s16 heading = route->heading;
 +    s32 heading = route->heading;
@@ -2491,8 +2491,8 @@ Represent both angles by their signed word values after load. Keep the masked ne
 40 lines / 1945 score / 404/424 bytes. Private single-function link 41 lines / 1950 score / 404/424 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1964,2 +1964,2 @@
 -    s16 facing = rec->f56;
 -    s16 heading = route->heading;
@@ -2509,8 +2509,8 @@ Reload the updated facing once in the wraparound branches and reuse that value a
 Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1970,0 +1971 @@
 +            facing = rec->f56;
 @@ -1972 +1973 @@
@@ -2536,8 +2536,8 @@ Use the signed field comparisons and branch-local arrival calls of the st05 mask
 6 lines / 30 score / 424/424 bytes. Private single-function link 0 lines / 0 score / 424/424 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1963,12 +1963,11 @@
 -    /* s16 as the asm's lh/sh show (signed compares, narrow stores back; the 10-23 narrow rule); this gives the original 0x48 frame. */
 -    s16 facing = rec->f56;
@@ -2612,8 +2612,8 @@ Share the real route arrival action, preserving the sibling’s gap and overshoo
 38 lines / 1877 score / 440/424 bytes. Private single-function link 38 lines / 1877 score / 440/424 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1963,12 +1963,9 @@
 -    /* s16 as the asm's lh/sh show (signed compares, narrow stores back; the 10-23 narrow rule); this gives the original 0x48 frame. */
 -    s16 facing = rec->f56;
@@ -2675,7 +2675,7 @@ Share the real route arrival action, preserving the sibling’s gap and overshoo
 
 ## P151 · St19_sparks_step_draw
 
-Source `src/ovl/st19/text_8010F628.c`.
+Source `src/ovl/st19/sparks_and_particles.c`.
 
 ### P151-advance-counter
 
@@ -2684,8 +2684,8 @@ Carry the counter address around the 16-slot loop to reduce the lifetime of its 
 77 lines / 4467 score / 376/436 bytes. Private single-function link 77 lines / 4467 score / 376/436 bytes.
 
 ```diff
---- src/ovl/st19/text_8010F628.c
-+++ src/ovl/st19/text_8010F628.c
+--- src/ovl/st19/sparks_and_particles.c
++++ src/ovl/st19/sparks_and_particles.c
 @@ -556,2 +556,3 @@
 -    for (spark_index = 0; spark_index < 16; spark_index++) {
 -        u8 *spark_counter = (u8 *)rec + 0x28 + spark_index * 2; /* PS1-layout: the counter bytes at +0x28, 2 apart */
@@ -2701,8 +2701,8 @@ Replace all four wide/narrow alias accesses with a numeric low-half conversion o
 72 lines / 4216 score / 384/436 bytes. Private single-function link 72 lines / 4216 score / 384/436 bytes.
 
 ```diff
---- src/ovl/st19/text_8010F628.c
-+++ src/ovl/st19/text_8010F628.c
+--- src/ovl/st19/sparks_and_particles.c
++++ src/ovl/st19/sparks_and_particles.c
 @@ -560 +560 @@
 -        s16 vertex_words[4];
 +        SVECTOR point;
@@ -7371,8 +7371,8 @@ Each hunk below applies independently to the committed promotion, including its 
 64 lines / 2785 score / 652/668 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1570 +1570 @@
 -    u8 i; /* The asm masks the row subscript and loop counter with andi 0xff. */ /* NEEDED (formlint): u8 to u32: 64 lines, size 668 to 652 B, u8 to s32: 64 lines, size 668 to 652 B. */
 +    u32 i; /* The asm masks the row subscript and loop counter with andi 0xff. */ /* NEEDED (formlint): u8 to u32: 64 lines, size 668 to 652 B, u8 to s32: 64 lines, size 668 to 652 B. */
@@ -7383,8 +7383,8 @@ Each hunk below applies independently to the committed promotion, including its 
 64 lines / 2785 score / 652/668 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1570 +1570 @@
 -    u8 i; /* The asm masks the row subscript and loop counter with andi 0xff. */ /* NEEDED (formlint): u8 to u32: 64 lines, size 668 to 652 B, u8 to s32: 64 lines, size 668 to 652 B. */
 +    s32 i; /* The asm masks the row subscript and loop counter with andi 0xff. */ /* NEEDED (formlint): u8 to u32: 64 lines, size 668 to 652 B, u8 to s32: 64 lines, size 668 to 652 B. */
@@ -7395,8 +7395,8 @@ Each hunk below applies independently to the committed promotion, including its 
 79 lines / 2411 score / 648/668 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1575 +1575 @@
 -        s16 phase = r->fCC; /* The saved phase is a signed halfword before and after allocation. */ /* NEEDED (formlint): s16 to s32: 79 lines, size 668 to 648 B. */
 +        s32 phase = r->fCC; /* The saved phase is a signed halfword before and after allocation. */ /* NEEDED (formlint): s16 to s32: 79 lines, size 668 to 648 B. */
@@ -7407,8 +7407,8 @@ Each hunk below applies independently to the committed promotion, including its 
 46 lines / 975 score / 668/668 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1580 +1580 @@
 -            s16 height; /* NEEDED (formlint): s16 to s32: 46 lines. */
 +            s32 height; /* NEEDED (formlint): s16 to s32: 46 lines. */
@@ -7419,8 +7419,8 @@ Each hunk below applies independently to the committed promotion, including its 
 72 lines / 1455 score / 664/668 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1581 +1581 @@
 -            s16 radial; /* NEEDED (formlint): s16 to s32: 72 lines, size 668 to 664 B. */
 +            s32 radial; /* NEEDED (formlint): s16 to s32: 72 lines, size 668 to 664 B. */
@@ -7431,8 +7431,8 @@ Each hunk below applies independently to the committed promotion, including its 
 57 lines / 348 score / 668/668 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1582 +1582 @@
 -            s16 angle; /* NEEDED (formlint): s16 to s32: 57 lines. */
 +            s32 angle; /* NEEDED (formlint): s16 to s32: 57 lines. */
@@ -7443,8 +7443,8 @@ Each hunk below applies independently to the committed promotion, including its 
 4 lines / 115 score / 664/668 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1601 +1601 @@
 -            packet[1] = ((blue & 0xff) << 16) | 0x2e000000 | ((green & 0xff) << 8) | (red & 0xff);
 +            packet[1] = ((blue  ) << 16) | 0x2e000000 | ((green & 0xff) << 8) | (red & 0xff);
@@ -7455,8 +7455,8 @@ Each hunk below applies independently to the committed promotion, including its 
 13 lines / 760 score / 664/668 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1601 +1601 @@
 -            packet[1] = ((blue & 0xff) << 16) | 0x2e000000 | ((green & 0xff) << 8) | (red & 0xff);
 +            packet[1] = ((blue & 0xff) << 16) | 0x2e000000 | ((green  ) << 8) | (red & 0xff);
@@ -7467,8 +7467,8 @@ Each hunk below applies independently to the committed promotion, including its 
 11 lines / 745 score / 664/668 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1601 +1601 @@
 -            packet[1] = ((blue & 0xff) << 16) | 0x2e000000 | ((green & 0xff) << 8) | (red & 0xff);
 +            packet[1] = ((blue & 0xff) << 16) | 0x2e000000 | ((green & 0xff) << 8) | (red  );
@@ -7479,8 +7479,8 @@ Each hunk below applies independently to the committed promotion, including its 
 85 lines / 3132 score / 748/764 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1622 +1622 @@
 -    u8 i; /* The asm masks the row subscript and loop counter with andi 0xff. */ /* NEEDED (formlint): u8 to u32: 85 lines, size 764 to 748 B, u8 to s32: 85 lines, size 764 to 748 B. */
 +    u32 i; /* The asm masks the row subscript and loop counter with andi 0xff. */ /* NEEDED (formlint): u8 to u32: 85 lines, size 764 to 748 B, u8 to s32: 85 lines, size 764 to 748 B. */
@@ -7491,8 +7491,8 @@ Each hunk below applies independently to the committed promotion, including its 
 85 lines / 3132 score / 748/764 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1622 +1622 @@
 -    u8 i; /* The asm masks the row subscript and loop counter with andi 0xff. */ /* NEEDED (formlint): u8 to u32: 85 lines, size 764 to 748 B, u8 to s32: 85 lines, size 764 to 748 B. */
 +    s32 i; /* The asm masks the row subscript and loop counter with andi 0xff. */ /* NEEDED (formlint): u8 to u32: 85 lines, size 764 to 748 B, u8 to s32: 85 lines, size 764 to 748 B. */
@@ -7503,8 +7503,8 @@ Each hunk below applies independently to the committed promotion, including its 
 45 lines / 533 score / 768/764 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1628 +1628 @@
 -            s16 height; /* NEEDED (formlint): s16 to s32: 45 lines, size 764 to 768 B. */
 +            s32 height; /* NEEDED (formlint): s16 to s32: 45 lines, size 764 to 768 B. */
@@ -7515,8 +7515,8 @@ Each hunk below applies independently to the committed promotion, including its 
 49 lines / 745 score / 760/764 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1629 +1629 @@
 -            s16 radial; /* NEEDED (formlint): s16 to s32: 49 lines, size 764 to 760 B. */
 +            s32 radial; /* NEEDED (formlint): s16 to s32: 49 lines, size 764 to 760 B. */
@@ -7527,8 +7527,8 @@ Each hunk below applies independently to the committed promotion, including its 
 34 lines / 565 score / 756/764 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1630 +1630 @@
 -            s16 angle; /* NEEDED (formlint): s16 to s32: 34 lines, size 764 to 756 B. */
 +            s32 angle; /* NEEDED (formlint): s16 to s32: 34 lines, size 764 to 756 B. */
@@ -7539,8 +7539,8 @@ Each hunk below applies independently to the committed promotion, including its 
 30 lines / 635 score / 760/764 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1642 +1642 @@
 -                s16 phase = (u32)r->fCC - D_801180A4[i].start; /* NEEDED (formlint): s16 to s32: 30 lines, size 764 to 760 B. */
 +                s32 phase = (u32)r->fCC - D_801180A4[i].start; /* NEEDED (formlint): s16 to s32: 30 lines, size 764 to 760 B. */
@@ -7551,8 +7551,8 @@ Each hunk below applies independently to the committed promotion, including its 
 4 lines / 115 score / 760/764 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1656 +1656 @@
 -            packet[1] = ((blue & 0xff) << 16) | 0x2e000000 | ((green & 0xff) << 8) | (red & 0xff);
 +            packet[1] = ((blue  ) << 16) | 0x2e000000 | ((green & 0xff) << 8) | (red & 0xff);
@@ -7563,8 +7563,8 @@ Each hunk below applies independently to the committed promotion, including its 
 13 lines / 760 score / 760/764 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1656 +1656 @@
 -            packet[1] = ((blue & 0xff) << 16) | 0x2e000000 | ((green & 0xff) << 8) | (red & 0xff);
 +            packet[1] = ((blue & 0xff) << 16) | 0x2e000000 | ((green  ) << 8) | (red & 0xff);
@@ -7575,8 +7575,8 @@ Each hunk below applies independently to the committed promotion, including its 
 11 lines / 745 score / 760/764 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1656 +1656 @@
 -            packet[1] = ((blue & 0xff) << 16) | 0x2e000000 | ((green & 0xff) << 8) | (red & 0xff);
 +            packet[1] = ((blue & 0xff) << 16) | 0x2e000000 | ((green & 0xff) << 8) | (red  );
@@ -7587,8 +7587,8 @@ Each hunk below applies independently to the committed promotion, including its 
 7 lines / 185 score / 420/424 bytes.
 
 ```diff
---- src/ovl/st19/text_80107898.c
-+++ src/ovl/st19/text_80107898.c
+--- src/ovl/st19/proximity_actor_shots.c
++++ src/ovl/st19/proximity_actor_shots.c
 @@ -1952 +1952 @@
 -    s32 diff;
 +    s32 diff; __typeof__(rec->f4C) _fl6;

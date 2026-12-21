@@ -10,12 +10,12 @@ matches in its FUNCTIONAL body (`tools/diff.py --nonmatching`) and keeps it.
 
 | Function | File | Passes | Why it stays |
 | --- | --- | ---: | --- |
-| `func_80113460` | `st19/text_80112D00.c` | 1 | one call: refused |
-| `func_80113134` | `st19/text_80112D00.c` | 1 | one call: refused |
-| `func_80113930` | `st19/text_80112D00.c` | 1 | one call: refused |
-| `func_80113048` | `st19/text_80112D00.c` | 1 | one call: refused |
-| `func_80114CC0` | `st19/text_801141F4.c` | 1 | one call: refused (twin of `func_80113048`) |
-| `func_80114DAC` | `st19/text_801141F4.c` | 1 | one call: refused |
+| `func_80113460` | `st19/script_actors.c` | 1 | one call: refused |
+| `func_80113134` | `st19/script_actors.c` | 1 | one call: refused |
+| `func_80113930` | `st19/script_actors.c` | 1 | one call: refused |
+| `func_80113048` | `st19/script_actors.c` | 1 | one call: refused |
+| `func_80114CC0` | `st19/group_actors.c` | 1 | one call: refused (twin of `func_80113048`) |
+| `func_80114DAC` | `st19/group_actors.c` | 1 | one call: refused |
 
 ## Step 2, sweep
 
@@ -37,8 +37,8 @@ These pass the pointer through `(StgInitA *)t` and `(StgInitB *)t`, so the rulin
 | `func_80108040` | `st17/scene_text_groups.c` | 10 | +0x15C macro; scene fields |
 | `func_80106B70` | `st17/group_06_scripts.c` | 10 | scene fields |
 | `func_80109334` | `st17/orbit_actor.c` | 22 | +0x15C macro; scene fields |
-| `func_801141F4` | `st19/text_801141F4.c` | 32 | the scene base holds one field across calls (2026-11-09 refusal), so it stays FUNCTIONAL even with one struct; `(u16 *)` stores |
-| `func_801158C4` | `st19/text_801141F4.c` | 58 | as `func_801141F4` |
+| `func_801141F4` | `st19/group_actors.c` | 32 | the scene base holds one field across calls (2026-11-09 refusal), so it stays FUNCTIONAL even with one struct; `(u16 *)` stores |
+| `func_801158C4` | `st19/group_actors.c` | 58 | as `func_801141F4` |
 
 ## r2: back to FUNCTIONAL after review
 

@@ -35,8 +35,8 @@ Distances are initial `tools/diff.py FUNC --unit UNIT --nonmatching` results, no
 | `src/ovl/st05/text_8010AECC.c` | `func_8010B438` | 0 | unchanged; untried | `a945233aa` | 0 | D7: one distinct sub-record field |
 | `src/ovl/st09/text_80111650.c` | `func_80113878` | 0 | unchanged; untried | `a945233aa` | 0 | D2: position self-stores remain refused |
 | `src/ovl/st06/text_801142A8.c` | `func_80114988` | 0 | unchanged; miss | `a945233aa` | 2 | D5: whole-gap sibling coverage not proved |
-| `src/ovl/st19/text_80112D00.c` | `func_80113048` | 1 | unchanged; untried | `a945233aa` | 0 | D7: one sub-record pass across calls |
-| `src/ovl/st19/text_80112D00.c` | `func_80113930` | 1 | unchanged; untried | `a945233aa` | 0 | D7: one sub-record pass across a call |
+| `src/ovl/st19/script_actors.c` | `func_80113048` | 1 | unchanged; untried | `a945233aa` | 0 | D7: one sub-record pass across calls |
+| `src/ovl/st19/script_actors.c` | `func_80113930` | 1 | unchanged; untried | `a945233aa` | 0 | D7: one sub-record pass across a call |
 | `src/ovl/st06/text_80107B94.c` | `func_8010C0F4` | 2 | unchanged; untried | `a945233aa` | 0 | Overlapping stores are outside independent-store ruling |
 | `src/ovl/st06/text_80107B94.c` | `func_80108F6C` | 3 | unchanged; untried | `a945233aa` | 0 | D7: one distinct sub-record field |
 | `src/ovl/st09/text_80111650.c` | `func_80114A18` | 3 | unchanged; untried | `a945233aa` | 0 | Real position views already tried; no oversized-view promotion |
@@ -50,7 +50,7 @@ Distances are initial `tools/diff.py FUNC --unit UNIT --nonmatching` results, no
 | `src/ovl/st1a/text_8011C870.c` | `func_80122FA0` | 8 | unchanged; untried | `a945233aa` | 0 | Keep real callee ABI; prior zero uses devices |
 | `src/ovl/st0b/text_80101270.c` | `func_801071D0` | 11 | unchanged; untried | `a945233aa` | 0 | Keep real three-argument row-creator ABI |
 | `src/ovl/st06/text_801142A8.c` | `func_80115F34` | 11 | unchanged; untried | `a945233aa` | 0 | D7: early single pass still refused |
-| `src/ovl/st19/text_80112D00.c` | `func_80113460` | 12 | unchanged; untried | `a945233aa` | 0 | D7: early single pass still refused |
+| `src/ovl/st19/script_actors.c` | `func_80113460` | 12 | unchanged; untried | `a945233aa` | 0 | D7: early single pass still refused |
 | `src/ovl/st1a/text_8011C870.c` | `func_80122268` | 13 | unchanged; untried | `a945233aa` | 0 | D5: union of sibling slots expressly refused |
 | `src/ovl/st03/text_8010A5D0.c` | `func_8010AB8C` | 18 | unchanged; untried | `a945233aa` | 0 | D7: early single-use address still refused |
 | `src/ovl/st15/epilogue.c` | `func_801003A0` | 20 | unchanged; miss (refused) | `a945233aa` | 3 | Matching `StgCompoundLinks` cast is the refused f38 union form (11-03); stays FUNCTIONAL |

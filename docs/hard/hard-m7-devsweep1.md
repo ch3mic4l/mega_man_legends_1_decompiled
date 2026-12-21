@@ -38,7 +38,7 @@ Census after the four fixes (before the sweep's own changes): 639 findings (646 
 | `func_8010A95C` | st0b/text_8010A110 | D4 | a | the constant inline, matches |
 | `func_80109114` | st0d/text_80104C9C | D4 | a | the constant inline, matches |
 | `func_801026C0` | st17/spark_groups | D4 | a | the constant inline, matches |
-| `func_8011119C` | st19/text_801106C4 | D4 | a | the constant inline, matches |
+| `func_8011119C` | st19/cutscene_cues | D4 | a | the constant inline, matches |
 | `func_80100B84` | st1b/text | D4 | a | the constant inline, matches |
 | `func_80108C88` | st0a/text_80108794 | D4 | a | `fC - (8 + (r & 7))` with no constant local (plain `fC - 8 - (r & 7)` was 16 lines off, the grouped sum matches) |
 | `func_8010A604` | st0b/text_8010A110 | D4 | a | `fC - (8 + (r & 7))` with no constant local (plain `fC - 8 - (r & 7)` was 16 lines off, the grouped sum matches) |

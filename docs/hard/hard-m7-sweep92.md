@@ -72,7 +72,7 @@ Octagon tests of a point (x, z - 0x400) with the limits 0x538 / 0x8E5 and 0x59C 
 ### func_8011EA54 (`src/ovl/st1a/text_8011C870.c`, 108 B)
 The twin of `func_8011E9E8` above (the limits 0x59C and 0x973, the point read as `s16 *` at offsets 0 and 4): same result, same figures.
 
-### func_80108CAC (`src/ovl/st19/text_80107898.c`, 108 B)
+### func_80108CAC (`src/ovl/st19/proximity_actor_shots.c`, 108 B)
 Two `StgPos` by value and two `s32`: `((w + (a.x - b.x)) & 0xFFFF) < ((s32)(w << 16) >> 15)`, then the same for z. 17 differing lines (score 527): the argument spills are
 stored in another order and the result again goes through `a1` instead of `v0`.
 

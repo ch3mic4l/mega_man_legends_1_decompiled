@@ -2469,6 +2469,6 @@ void St19_dispatch_sprite_fx(ObjHdr *hdr) {
     PS1_FN(StgFn, St19_sprite_fx_handlers[obj->f08])(obj);
 }
 
-INCLUDE_RODATA("asm/us/ovl/st19/nonmatchings/text_8010B7F4", D_80100420);
+INCLUDE_RODATA("asm/us/ovl/st19/nonmatchings/awards_and_effects", D_80100420);
 
-INCLUDE_RODATA("asm/us/ovl/st19/nonmatchings/text_8010B7F4", D_80100424);
+INCLUDE_RODATA("asm/us/ovl/st19/nonmatchings/awards_and_effects", D_80100424);

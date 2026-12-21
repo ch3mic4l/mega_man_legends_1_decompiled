@@ -272,10 +272,10 @@ Per overlay: st00 7, st01 1, st03 14, st04 8, st05 20, st06 25, st08 9, st09 7, 
 | st19 | func_8010556C | src/ovl/st19/text.c:2659 | 1 | no |
 | st19 | func_801074A4 | src/ovl/st19/text.c:3575 | 1 | no |
 | st19 | func_80107724 | src/ovl/st19/text.c:3675 | 1 | no |
-| st19 | func_80113134 | src/ovl/st19/text_80112D00.c:573 | 1 | no |
-| st19 | func_801141F4 | src/ovl/st19/text_801141F4.c:468 | 1 | no |
-| st19 | func_80114DAC | src/ovl/st19/text_801141F4.c:827 | 1 | no |
-| st19 | func_801158C4 | src/ovl/st19/text_801141F4.c:1209 | 1 | no |
+| st19 | func_80113134 | src/ovl/st19/script_actors.c:573 | 1 | no |
+| st19 | func_801141F4 | src/ovl/st19/group_actors.c:468 | 1 | no |
+| st19 | func_80114DAC | src/ovl/st19/group_actors.c:827 | 1 | no |
+| st19 | func_801158C4 | src/ovl/st19/group_actors.c:1209 | 1 | no |
 | st1a | func_801074DC | src/ovl/st1a/text_80105278.c:1203 | 1 | no |
 | st1a | Stg_near_actor_init | src/ovl/st1a/text_80107D68.c:799 | 1 | no |
 | st1a | func_8010C1C8 | src/ovl/st1a/text_80107D68.c:2101 | 1 | no |

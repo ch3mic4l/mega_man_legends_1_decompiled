@@ -91,7 +91,7 @@ ever given a stack slot, which the lever needs; **(c)** more than 8 untouched by
 | `src/ovl/st17/point_actors_shots.c:2127` | Stg_homing_shot_init | 0x68 | 48 | aaaa&S&ll.&...........RRRR | c | 48 B untouched in 0x24+4[l&] 0x2C+44[&R] |
 | `src/ovl/st17/point_actors_shots.c:4286` | Stg_anim_palette_step | 0x30 | 24 | aaaa......R. | c | 24 B untouched in 0x10+24[aR] |
 | `src/ovl/st18/takeoff.c:1123` | St18_play_four_frame_uv_anim_once | 0x30 | 16 | aaaa&.l...RR | c | 16 B untouched in 0x14+4[&l] 0x1C+12[lR] |
-| `src/ovl/st19/text_80107898.c:868` | Stg_homing_shot_init | 0x68 | 48 | aaaa&S&ll.&...........RRRR | c | 48 B untouched in 0x24+4[l&] 0x2C+44[&R] |
+| `src/ovl/st19/proximity_actor_shots.c:868` | Stg_homing_shot_init | 0x68 | 48 | aaaa&S&ll.&...........RRRR | c | 48 B untouched in 0x24+4[l&] 0x2C+44[&R] |
 | `src/ovl/st1a/text_8011C870.c:737` | Stg_boss_step_release_linked_object | 0x30 | 16 | aaaa....RRR. | c | 16 B untouched in 0x10+16[aR] |
 | `src/ovl/st1a/text_8011C870.c:2145` | Stg_hoverer_chase_player | 0x58 | 32 | aaaassSs........RRRRR. | c | 32 B untouched in 0x20+32[sR] |
 | `src/ovl/st1a/text_8011C870.c:2838` | St1a_init_carrier_attachment | 0x40 | 40 | aaaa..........RR | c | 40 B untouched in 0x10+40[aR] |

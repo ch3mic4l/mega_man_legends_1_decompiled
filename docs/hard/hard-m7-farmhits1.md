@@ -14,7 +14,7 @@ arms are indistinguishable at run time (the local is never set), so the C does n
 
 *Update (m7-sweep68 r2, 2026-10-23): FUNCTIONAL now (`INCLUDE_ASM` for the PS1 build, the plain single call under `NON_MATCHING`, functest `src/pc/functest/st13_St13_dispatch_player_area_trigger.c`; r1 had made it MATCHING through the dead test, which the orchestrator rejected: an unset local read is undefined C and the PC build is `-O2`). The reading above still stands: the matching form is a scheduler form, not a reading of the original source. See `docs/hard/hard-m7-sweep68.md`.*
 
-### st19 `func_80108D18` (`text_80107898.c`): the hit rewrote a prototype
+### st19 `func_80108D18` (`proximity_actor_shots.c`): the hit rewrote a prototype
 
 The function walks a script of `u16` pairs (sound id, frames) at the address stored in the word `f374`/`f376`, calls `func_8001A050(id, &pos)` when the id is not 0 and steps the pointer (a
 `0xFFFF` terminator jumps back by the next halfword times two). The hit's body is that, and it matches **only because the permuter declared `func_8001A050(volatile unsigned int, StgPos *)` in

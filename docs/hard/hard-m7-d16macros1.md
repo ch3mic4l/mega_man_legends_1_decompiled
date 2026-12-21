@@ -173,8 +173,8 @@ From `tools/devicelint.py --classify` at the trial's last commit. The remaining 
 | `st17/glow_sparks.c` | 1 | decomp |
 | `st17/point_actors_shots.c` | 8 | swfix |
 | `st19/text.c` | 4 | decomp |
-| `st19/text_80107898.c` | 9 | decomp |
-| `st19/text_8010B7F4.c` | 5 | decomp |
+| `st19/proximity_actor_shots.c` | 9 | decomp |
+| `st19/awards_and_effects.c` | 5 | decomp |
 | `st1a/text.c` | 3 | swfix |
 | `st1a/text_8010C530.c` | 3 | swfix |
 | `st1a/text_8011C870.c` | 6 | swfix |

@@ -17,10 +17,10 @@ matches retain refused forms and are not promotion evidence.
 |---|---|---|---|---|
 | st06/text_8010EE38 | `func_8010EF94` | 0 / 0 | 144 / 144 | Fresh miss |
 | st17/spark_groups | `func_80102B28` | 0 / 0 | 532 / 532 | Fresh miss |
-| st19/text_801141F4 | `func_801141F4` | 0 / 0 | 1140 / 1140 | Untried: existing direct-field miss |
-| st19/text_801141F4 | `func_80114CC0` | 0 / 0 | 236 / 236 | Untried: D7, prior forms exhausted |
-| st19/text_801141F4 | `func_80114DAC` | 0 / 0 | 180 / 180 | Fresh miss; D7 also remains |
-| st19/text_801141F4 | `func_801158C4` | 0 / 0 | 1908 / 1908 | Untried: existing direct-field miss |
+| st19/group_actors | `func_801141F4` | 0 / 0 | 1140 / 1140 | Untried: existing direct-field miss |
+| st19/group_actors | `func_80114CC0` | 0 / 0 | 236 / 236 | Untried: D7, prior forms exhausted |
+| st19/group_actors | `func_80114DAC` | 0 / 0 | 180 / 180 | Fresh miss; D7 also remains |
+| st19/group_actors | `func_801158C4` | 0 / 0 | 1908 / 1908 | Untried: existing direct-field miss |
 | st1b/text_801054DC | `func_8010603C` | 0 / 0 | 112 / 112 | Fresh miss |
 | st1b/text_801054DC | `func_80106228` | 0 / 0 | 92 / 92 | Untried: identical sibling already probed |
 | st1b/text_801054DC | `func_801066F4` | 0 / 0 | 284 / 284 | Fresh miss |
@@ -100,7 +100,7 @@ belongs to this task; the other member was left untouched.
 | Assigned member | Bytes | Out-of-pool copy |
 |---|---|---|
 | st06 `func_8010EF94` | 144 | st06 `func_801134B8`, text_8011335C |
-| st19 `func_80114CC0` | 236 | st19 `func_80113048`, text_80112D00 |
+| st19 `func_80114CC0` | 236 | st19 `func_80113048`, script_actors |
 | st1b `func_8010603C` | 112 | st1b `func_80105108`, text_801022D4 |
 | st1b `func_80106228` | 92 | st1b `func_80106A54`, text_80106810 |
 

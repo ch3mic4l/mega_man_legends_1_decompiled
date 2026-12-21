@@ -61,7 +61,7 @@ history review and overlapping builds (st09 about 4 minutes; st06 about 8 minute
 | `st05/text_8010C8A0` | `func_8010CE38` | 0 / 0; 396/396 B | untried | One-field tail pointer across calls; typed pass would need a foreign callee change. `hard-m7-retry4a.md` |
 | `st06/text_80105D20` | `func_80105D20` | 0 / 0; 2296/2296 B | reverted | Match via an unrelated frame donor (func_8011FC94) and an early global address held across func_80031824: review r1. `hard-m7-retry2a.md` |
 | `st03/text_8010CD68` | `func_8010D3E4` | 1 / 100; 32/28 B | untried | Overlapping entry owns the final delay-slot nop; split/ABI change is outside this task. `hard-m7-retry7c.md` |
-| `st19/text_8010F628` | `func_80110630` | 1 / 200; 148/148 B | untried | jalr argument delay slot; prior closer forms require UB/devices. `hard-m7-retry2a.md` |
+| `st19/sparks_and_particles` | `func_80110630` | 1 / 200; 148/148 B | untried | jalr argument delay slot; prior closer forms require UB/devices. `hard-m7-retry2a.md` |
 | `st1a/text_80113460` | `func_80116C10` | 1 / 5; 248/248 B | untried | Only one distinct field of the held +0x4E0 pointer (D7). `hard-m7-stagerule1.md` |
 | `st1a/text_80113460` | `func_80117B0C` | 2 / 10; 76/76 B | untried | Post-initializer reload base differs; must preserve opaque-call clobbers. `hard-m7-stagesingle4.md` |
 | `st08/text` | `func_80101604` | 3 / 65; 404/404 B | untried | Final flag reload ordering; old zero form uses empty do/while. `hard-m7-retry2a.md` |
@@ -89,7 +89,7 @@ history review and overlapping builds (st09 about 4 minutes; st06 about 8 minute
 | `main/game_8005ECE0` | `func_80062118` | 59 / 1295; 340/356 B | untried | Packet schedule/register assignment; no new ruling angle. `hard-m7-retry11b.md` |
 | `main/game_8005ECE0` | `func_80062028` | 60 / 3495; 252/240 B | untried | Digit loop constant/frame schedule; goto/hoisting variants already tried. `hard-m7-retry11b.md` |
 | `main/game_8002D004` | `func_8002EA50` | 67 / 2240; 1096/1088 B | untried | GTE register/stack schedule; prior forms exhausted. `hard-m7-retry11b.md` |
-| `st19/text_8010F628` | `func_8010FCD4` | 72 / 4021; 384/436 B | untried | Parked constant plus uninitialized output in old closer form; no new defined match. `hard-m7-retry2a.md` |
+| `st19/sparks_and_particles` | `func_8010FCD4` | 72 / 4021; 384/436 B | untried | Parked constant plus uninitialized output in old closer form; no new defined match. `hard-m7-retry2a.md` |
 | `main/game_8002D004` | `func_8002D50C` | 78 / 1884; 1176/1172 B | untried | Vector work-slot halves and setup; preserve defined output domain. `hard-m7-retry11b.md` |
 | `main/game_8005ECE0` | `func_80061E0C` | 90 / 3661; 552/540 B | untried | Tag/store registers and entry pointer allocation; prior variants exhausted. `hard-m7-retry11b.md` |
 | `main/game_8005ECE0` | `func_80061C50` | 96 / 5235; 412/444 B | untried | Register assignment/address folding; no new ruling angle. `hard-m7-retry11b.md` |

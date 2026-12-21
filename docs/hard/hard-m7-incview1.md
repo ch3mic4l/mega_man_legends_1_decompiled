@@ -45,6 +45,6 @@ Task m7-incview1 r1 (lane decomp, BASE `1d05185fa`, the merge of master). The po
 - `St05HomeRec.home` is a `StgPosArr` (m7-incview1fix r1).
 - st19 `St19ScriptCur` and `St19ScriptRec` (`include/ovl/st19_scriptcur.h`, new in m7-incview1fix r1): the 0x14-byte cursor record at
   +0x4E0 as a real member of the scene-script kind. The steps' `StgInit` view and the unit's local `StgScriptCur` are gone from
-  `text_801141F4.c`; the initialisers take `St19ScriptCur *`, the steppers `(StgRec *, St19ScriptCur *)` (the m7-incview1 `void *`
+  `group_actors.c`; the initialisers take `St19ScriptCur *`, the steppers `(StgRec *, St19ScriptCur *)` (the m7-incview1 `void *`
   parameters are gone). The functest doubles in `src/pc/functest/wraps.c` follow them. `StgInit` (shared) and st1a's own
   `StgScriptCur` are unchanged.

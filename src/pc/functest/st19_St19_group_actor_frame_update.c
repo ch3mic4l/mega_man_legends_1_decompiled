@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic records and dispatch table. Model: st19/text_801141F4/St19_group_actor_frame_update.s.
+/* DATA-OK: synthetic records and dispatch table. Model: st19/group_actors/St19_group_actor_frame_update.s.
  * The selected handler changes the motion sources and animation mode before
  * the assembly copies them. Every call observes the full guarded record;
  * both animation arms, their order and the final sub-record argument are checked. */

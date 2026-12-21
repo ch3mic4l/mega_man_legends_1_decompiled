@@ -162,16 +162,16 @@ unwritten arg-slot reads (UB, `docs/hard/hard-m7-stagerule1.md` F428), so no hon
 | `func_8010B0A0` | st08/text_801077AC | 424 | 41 lines / score 1937 / 436:424 | FUNCTIONAL (424 section) |
 | `func_80109974` | st0c/text_80105868 | 424 | 24 lines / score 1208 / 428:424 | FUNCTIONAL (424 section) |
 | `func_80106F28` | st12/walker_route_actor | 424 | 24 lines / score 1208 / 428:424 | FUNCTIONAL (424 section) |
-| `func_8010B64C` | st19/text_80107898 | 424 | 25 lines / score 1213 / 428:424 | FUNCTIONAL (424 section) |
+| `func_8010B64C` | st19/proximity_actor_shots | 424 | 25 lines / score 1213 / 428:424 | FUNCTIONAL (424 section) |
 | `func_8010A380` | st1b/text_80109988 | 424 | 24 lines / score 1208 / 428:424 | FUNCTIONAL (424 section) |
 | `func_80110D60` | st0a/text_8010F1F0 | 764 | 110 lines / score 2340 | FUNCTIONAL (764 section) |
 | `func_80110540` | st0b/text_8010A110 | 764 | 110 lines / score 2340 | FUNCTIONAL (764 section) |
 | `func_80111780` | st17/point_actors_shots | 764 | 86 lines / score 2153 | FUNCTIONAL (764 section; best 82 / 1868) |
-| `func_8010ABC0` | st19/text_80107898 | 764 | 106 lines / score 2315 | FUNCTIONAL (764 section) |
+| `func_8010ABC0` | st19/proximity_actor_shots | 764 | 106 lines / score 2315 | FUNCTIONAL (764 section) |
 | `func_80110AC4` | st0a/text_8010F1F0 | 668 | 164 lines / score 11095 / 656:668 | FUNCTIONAL (668 section) |
 | `func_801102A4` | st0b/text_8010A110 | 668 | 164 lines / score 11095 / 656:668 | FUNCTIONAL (668 section) |
 | `func_801114E4` | st17/point_actors_shots | 668 | 94 lines / score 3249 / 676:668 | FUNCTIONAL (668 section) |
-| `func_8010A924` | st19/text_80107898 | 668 | 94 lines / score 3249 / 676:668 | FUNCTIONAL (668 section) |
+| `func_8010A924` | st19/proximity_actor_shots | 668 | 94 lines / score 3249 / 676:668 | FUNCTIONAL (668 section) |
 | `func_8010DF54` | st0e/text_80109094 | 864 | 92 lines / score 2726 / 828:864 | FUNCTIONAL (864 section) |
 | `func_801059A8` | st14/stage_objects | 864 | 71 lines / score 2561 / 828:864 | FUNCTIONAL (864 section) |
 | `func_80128F2C` | st1a/text_80127AE4 | 864 | 92 lines / score 2726 / 828:864 | FUNCTIONAL (864 section) |

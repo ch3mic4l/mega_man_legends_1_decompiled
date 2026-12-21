@@ -430,7 +430,7 @@ The alias audit added F124/F168/F221 via their historical func_ addresses (stage
 | F216 | `st17/air_battle_timeline:Stg_spawn_linked_records` | 1096 | S | 25 | [hard-m7-fnlstage11.md:38](hard-m7-fnlstage11.md#L38) |
 | F217 | `st19/text:St19_step_aim_release_child` | 912 | S | 140 | [hard-m7-fnlstage11.md:66](hard-m7-fnlstage11.md#L66) |
 | F218 | `st19/text:St19_step_point_fx_then_flag` | 440 | R; N | 0 | [hard-m7-fnlstage11.md:41](hard-m7-fnlstage11.md#L41) |
-| F219 | `st19/text_8010F628:St19_sparks_step_draw` | 436 | S | 72 | [hard-m7-fnlstage11.md:53](hard-m7-fnlstage11.md#L53) |
+| F219 | `st19/sparks_and_particles:St19_sparks_step_draw` | 436 | S | 72 | [hard-m7-fnlstage11.md:53](hard-m7-fnlstage11.md#L53) |
 | F220 | `st1a/text_80103CB8:Stg_transition_step` | 532 | R; N | 0 | [hard-m7-fnlstage11.md:11](hard-m7-fnlstage11.md#L11) |
 | F221 | `st1a/text_8010C530:Stg_interactive_object_state` | 1080 | R | 41 | [hard-m7-fnlstage11.md:44](hard-m7-fnlstage11.md#L44) |
 | F222 | `st1a/text_8010C530:Stg_actor_init` | 300 | R; N | 0 | [hard-m7-fnlstage11.md:39](hard-m7-fnlstage11.md#L39) |

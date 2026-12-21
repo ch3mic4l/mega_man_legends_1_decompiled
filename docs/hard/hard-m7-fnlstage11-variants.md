@@ -9986,7 +9986,7 @@ Normal 65/4189, 464/496 B.
          default:
 ```
 
-## St19_sparks_step_draw (st19/text_8010F628)
+## St19_sparks_step_draw (st19/sparks_and_particles)
 
 ### indexed-counter-and-next
 
@@ -9995,8 +9995,8 @@ Retain the pre-update counter as a byte, derive the next counter into a second b
 Normal 75/4641, 376/436 B.
 
 ```diff
---- src/ovl/st19/text_8010F628.c
-+++ src/ovl/st19/text_8010F628.c
+--- src/ovl/st19/sparks_and_particles.c
++++ src/ovl/st19/sparks_and_particles.c
 @@ -559,12 +559,10 @@
          s32 shade, radius;
          s16 vertex_words[4];
@@ -10023,8 +10023,8 @@ Walk a counter pointer together with the bounded byte index. Keep the pointer li
 Normal 77/4467, 376/436 B.
 
 ```diff
---- src/ovl/st19/text_8010F628.c
-+++ src/ovl/st19/text_8010F628.c
+--- src/ovl/st19/sparks_and_particles.c
++++ src/ovl/st19/sparks_and_particles.c
 @@ -553,8 +553,8 @@
  u32 *Effect_take_sprite_primitive(void);
  void St19_sparks_step_draw(StgRec *rec) {
@@ -10045,8 +10045,8 @@ Keep vertex and shade calculations before the allocator. Bind the unsigned width
 Normal 78/4056, 384/436 B.
 
 ```diff
---- src/ovl/st19/text_8010F628.c
-+++ src/ovl/st19/text_8010F628.c
+--- src/ovl/st19/sparks_and_particles.c
++++ src/ovl/st19/sparks_and_particles.c
 @@ -559,6 +559,7 @@
          s32 shade, radius;
          s16 vertex_words[4];

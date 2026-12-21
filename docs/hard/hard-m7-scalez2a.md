@@ -38,7 +38,7 @@ The line counts are the `tools/diff.py` differing lines after the macro and the 
   - st19 `func_801141F4` and `func_801158C4` (the `StgTabRec` at 0x4E0 by offset, scene-word reads). Both got the honest typed
     form once and both missed.
   - st19 `func_80114DAC`: the typed form needs the sub-record pointer taken early, the D7 early-pointer device, so it was not used.
-- **Sites not converted.** st19 `text_801141F4.c` `func_80114BDC` was left in its byte-pointer form in r1; r2 converted it:
+- **Sites not converted.** st19 `group_actors.c` `func_80114BDC` was left in its byte-pointer form in r1; r2 converted it:
   `STG_SET_SCALEZ_COLOUR((StgRec *)h, 0x200, 0)` then the `f15E` colour store, the other offsets as `StgMove` pos2/fix2/rot2 copies
   and `StgRec` fields (`f158`, `f78`, `fAC`, `fAD`), `((StgRec *)h)` casts as in `func_801141F4` (an `obj` local costs a saved
   register); MATCHING, lints clean.

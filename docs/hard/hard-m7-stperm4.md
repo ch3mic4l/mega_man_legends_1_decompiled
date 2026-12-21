@@ -46,7 +46,7 @@ Both fade functions: all three score-zero outputs changed a real void callee to 
 - diff: St1a_spawn_heading_effects_and_fade (st1a/text_8011C870) (nonmatching): 25 differing lines (score 279)
 - diff: Stg_landing_sequence_step (st05/text_8011A194) (nonmatching): 39 differing lines, size 788 vs 792 bytes (score 350)
 - diff: Stg_chase_player_timed (st13/objects_and_actors) (nonmatching): 16 differing lines, size 228 vs 208 bytes (score 995)
-- diff: Stg_route_turn_advance (st19/text_80107898) (nonmatching): 31 differing lines, size 420 vs 424 bytes (score 668)
+- diff: Stg_route_turn_advance (st19/proximity_actor_shots) (nonmatching): 31 differing lines, size 420 vs 424 bytes (score 668)
 - diff: St14_spawn_crossing_fx (st14/boss_and_lake_group) (nonmatching): 21 differing lines, size 136 vs 112 bytes (score 1257)
 - diff: St05_step_dash_to_point_face_player (st05/text_8011A194) (nonmatching): 43 differing lines (score 259)
 

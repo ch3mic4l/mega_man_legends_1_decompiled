@@ -5671,7 +5671,7 @@ Patch from position-index-after-slot.
                  fx = (StgFx *)func_80031618();
 ```
 
-## st19/text_8010F628 / St19_sparks_step_draw
+## st19/sparks_and_particles / St19_sparks_step_draw
 
 ### advance-at-z
 
@@ -5680,8 +5680,8 @@ At 0x764 the target forms packet width ahead of its second sine call and reads i
 Patch from working source.
 
 ```diff
---- src/ovl/st19/text_8010F628.c
-+++ src/ovl/st19/text_8010F628.c
+--- src/ovl/st19/sparks_and_particles.c
++++ src/ovl/st19/sparks_and_particles.c
 @@ -554,4 +554,5 @@
  void St19_sparks_step_draw(StgRec *rec) {
 +    StgFx *effect = (StgFx *)rec;
@@ -5718,8 +5718,8 @@ At 0x764 the target forms packet width ahead of its second sine call and reads i
 Patch from advance-at-z.
 
 ```diff
---- src/ovl/st19/text_8010F628.c
-+++ src/ovl/st19/text_8010F628.c
+--- src/ovl/st19/sparks_and_particles.c
++++ src/ovl/st19/sparks_and_particles.c
 @@ -556,3 +556,3 @@
      u8 spark_index;
 -    for (spark_index = 0; spark_index < 16;  ) {
@@ -5744,8 +5744,8 @@ At 0x764 the target forms packet width ahead of its second sine call and reads i
 Patch from counter-before-phase.
 
 ```diff
---- src/ovl/st19/text_8010F628.c
-+++ src/ovl/st19/text_8010F628.c
+--- src/ovl/st19/sparks_and_particles.c
++++ src/ovl/st19/sparks_and_particles.c
 @@ -569,5 +569,5 @@
          shade = 0x40 - ((*spark_counter >> 3) << 2);
 +        radius = ((rsin((rec->f0E & 0x7F) << 5) * 0x3C) >> 12) + 0x50;
@@ -5762,8 +5762,8 @@ At 0x764 the target forms packet width ahead of its second sine call and reads i
 Patch from fx-position-and-width.
 
 ```diff
---- src/ovl/st19/text_8010F628.c
-+++ src/ovl/st19/text_8010F628.c
+--- src/ovl/st19/sparks_and_particles.c
++++ src/ovl/st19/sparks_and_particles.c
 @@ -556,3 +556,3 @@
      u8 spark_index;
 -    for (spark_index = 0; spark_index < 16; spark_index++) {
@@ -5802,8 +5802,8 @@ At 0x764 the target forms packet width ahead of its second sine call and reads i
 Patch from packed-point-and-width.
 
 ```diff
---- src/ovl/st19/text_8010F628.c
-+++ src/ovl/st19/text_8010F628.c
+--- src/ovl/st19/sparks_and_particles.c
++++ src/ovl/st19/sparks_and_particles.c
 @@ -554,2 +554,4 @@
  void St19_sparks_step_draw(StgRec *rec) {
 +    typedef struct { u8 counter, other; } SparkSlot;

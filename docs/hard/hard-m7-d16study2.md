@@ -121,7 +121,7 @@ Files other branches change (`git diff --name-only master...<branch>`, src only)
 - `st14/boss_and_lake_group.c`: lane6, 4 sites
 - `st17/point_actors_shots.c`: farmhits, 5 sites
 - `st19/text.c`: lane4, 1 sites
-- `st19/text_80107898.c`: swfix, 6 sites
+- `st19/proximity_actor_shots.c`: swfix, 6 sites
 - `st1a/text_8011C870.c`: swfix, 4 sites
 - `st1a/text_80127AE4.c`: swfix, 1 sites
 - `st1b/text_8010A528.c`: swfix, 4 sites

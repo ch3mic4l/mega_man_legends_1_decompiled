@@ -455,11 +455,11 @@ doc, "Appendix: every direct StgRec `f0E` access" (m7-stmatch2 r1, classes corre
 | `src/ovl/st17/timeline_and_tint_scenes.c` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
 | `src/ovl/st18/takeoff.c` | 4 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 1 |
 | `src/ovl/st19/text.c` | 4 | 0 | 0 | 1 | 2 | 0 | 0 | 0 | 0 |
-| `src/ovl/st19/text_80107898.c` | 0 | 2 | 0 | 0 | 4 | 0 | 0 | 0 | 0 |
-| `src/ovl/st19/text_8010B7F4.c` | 4 | 12 | 0 | 10 | 11 | 0 | 0 | 0 | 0 |
-| `src/ovl/st19/text_8010F628.c` | 3 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 1 |
-| `src/ovl/st19/text_801106C4.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
-| `src/ovl/st19/text_80112D00.c` | 1 | 0 | 0 | 1 | 1 | 1 | 0 | 0 | 0 |
+| `src/ovl/st19/proximity_actor_shots.c` | 0 | 2 | 0 | 0 | 4 | 0 | 0 | 0 | 0 |
+| `src/ovl/st19/awards_and_effects.c` | 4 | 12 | 0 | 10 | 11 | 0 | 0 | 0 | 0 |
+| `src/ovl/st19/sparks_and_particles.c` | 3 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 1 |
+| `src/ovl/st19/cutscene_cues.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
+| `src/ovl/st19/script_actors.c` | 1 | 0 | 0 | 1 | 1 | 1 | 0 | 0 | 0 |
 | `src/ovl/st1a/text.c` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
 | `src/ovl/st1a/text_80105278.c` | 1 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 |
 | `src/ovl/st1a/text_80107D68.c` | 6 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 |
@@ -493,8 +493,8 @@ assignment:
 | Group | Lines | Sites (file:line, access) | In the verdict? |
 | --- | ---: | --- | --- |
 | StgRec itself through a byte or kind view | 6 | st13 `tile_scripts_boss_trio.c`:423 store 0, :427 read-u as index `[* 2]`; st03 `text_80111524.c`:1609 store 0, :1613 read-u as index (`record_bytes = (u8 *)rec`); st17 `glow_sparks.c`:343 read-s as table index (`StgRec *groups`); st07 `text.c`:2595 an `s16` halfword read over `f0E`/`f0F` (a 2-byte field of this kind, not the byte) | yes (the first five agree with the table: index reads unsigned, st17's signed); st07's halfword is another field shape, ruled out |
-| Another record reached through a link, id lookup or pool allocator (kind not tied to StgRec in the headers) | 36 | id lookup `func_80036294`: st19 `text.c`:3528 store, st1d `text.c`:1168, 1209, 1217, 1223, 1280, 1285 rmw-u; links: st09 `text.c`:549 and st1d `text.c`:1565 read-s (`links->link_a`), st00 `text_80106B10.c`:2252, 2253 and st09 `text_80111650.c`:790, 791 rmw-u (`t->f34`/`f38`), st1a `text_80117BCC.c`:1511, 1514, 1933, 1981, 2080, 2083 store (`f68`/`f6C`), st05 `text_80113E6C.c`:729, 780, 977, 1042, 1097, 1165, 1268, 1338, 1359 rmw-u, 1562, 1606 read-s test `& 0x80`, 1567 store; st05 `text_80111F80.c`:878, 929 read-u mask test (`D_801380A0[]`); pool allocators: st0b `text_80116A88.c`:1107, 1116 and st19 `text_801106C4.c`:1196 store (`func_80031418`) | no: ruled out as of unknown kind (they agree with the table where they test or mask) |
-| Pool records written by byte helpers | 11 | `p[0xE] = a` after `func_80031618` (st0b `text_8010A110.c`:4827, st19 `text_8010B7F4.c`:2101, st00 `text_80111718.c`:3280, st03 `text_8010EC54.c`:841, st17 `part_motion_particles.c`:1160, st0a `text_8010F1F0.c`:2443); st02 `text_80103D8C.c`:453 (`emitter`); `Pool_take_classE0_object` st0e `text_80109094.c`:396, st14 `stage_objects.c`:454; `func_80031498` st14 `lake_scene.c`:234; and st17 `part_motion_particles.c`:1148 (a comment) | no: effect or small-object pools, other records |
+| Another record reached through a link, id lookup or pool allocator (kind not tied to StgRec in the headers) | 36 | id lookup `func_80036294`: st19 `text.c`:3528 store, st1d `text.c`:1168, 1209, 1217, 1223, 1280, 1285 rmw-u; links: st09 `text.c`:549 and st1d `text.c`:1565 read-s (`links->link_a`), st00 `text_80106B10.c`:2252, 2253 and st09 `text_80111650.c`:790, 791 rmw-u (`t->f34`/`f38`), st1a `text_80117BCC.c`:1511, 1514, 1933, 1981, 2080, 2083 store (`f68`/`f6C`), st05 `text_80113E6C.c`:729, 780, 977, 1042, 1097, 1165, 1268, 1338, 1359 rmw-u, 1562, 1606 read-s test `& 0x80`, 1567 store; st05 `text_80111F80.c`:878, 929 read-u mask test (`D_801380A0[]`); pool allocators: st0b `text_80116A88.c`:1107, 1116 and st19 `cutscene_cues.c`:1196 store (`func_80031418`) | no: ruled out as of unknown kind (they agree with the table where they test or mask) |
+| Pool records written by byte helpers | 11 | `p[0xE] = a` after `func_80031618` (st0b `text_8010A110.c`:4827, st19 `awards_and_effects.c`:2101, st00 `text_80111718.c`:3280, st03 `text_8010EC54.c`:841, st17 `part_motion_particles.c`:1160, st0a `text_8010F1F0.c`:2443); st02 `text_80103D8C.c`:453 (`emitter`); `Pool_take_classE0_object` st0e `text_80109094.c`:396, st14 `stage_objects.c`:454; `func_80031498` st14 `lake_scene.c`:234; and st17 `part_motion_particles.c`:1148 (a comment) | no: effect or small-object pools, other records |
 | Sub-records and halfword views (another record at +0xE) | 10 | st14 `boss_and_lake_group.c`:824, 825, 827 (`u16` at StgRec +0x336), st0a `text_80103168.c`:838 (+0x336), st05 `text_801060D4.c`:1223 (+0x356), st06 `text_80117290.c`:774 (+0x44E), st02 `text_80103D8C.c`:1279, 1294, 1306 (`ObjHdr` fx `s16`), st0b `text_80101270.c`:2614 (waypoint `s16`) | no: not StgRec +0x0E |
 | Descriptor-table bytes | 3 | `D_8009884C[f02]` row byte 0xE: st1a `text_80117BCC.c`:1567, st0b `text_80101270.c`:2421, st0a `text_80108794.c`:2085 | no: the per-kind descriptor, not the record |
 | Declarations | 10 | pad and array bounds `[0xE]`: st09 `text_80103E80.c`:69, st1a `text_8010C530.c`:1240, st1a `text_80117BCC.c`:287, st0b `text_80101270.c`:2698, st09 `text_8010A13C.c`:2378, st1a `text_80113460.c`:297, st18 `text.c`:1125, 1154, st14 `interactive_and_patrol_actors.c`:2520, st15 `text.c`:1117 | no: not accesses |
@@ -705,11 +705,11 @@ No compare reads `f0E` unsigned; the unsigned reads are the arithmetic and index
 - `src/ovl/st17/timeline_and_tint_scenes.c`: 734:52 A-st:STG_SET_BYTE_QUAD
 - `src/ovl/st18/takeoff.c`: 492:26 A-st:STG_SET_BYTE_PAIR, 760:31 r-u, 761:18 st, 766:27 r-u, 767:18 st, 772:44 r-u, 1095:45 r-u
 - `src/ovl/st19/text.c`: 528:29 r-u, 591:28 r-u, 806:16 r-u, 1019:18 r-u, 1821:20 c-s, 1831:8 st, 2770:16 st
-- `src/ovl/st19/text_80107898.c`: 1192:16 st, 1194:16 st, 1198:12 st, 1209:30 r-s, 1276:32 r-s, 1364:8 st
-- `src/ovl/st19/text_8010B7F4.c`: 1083:16 st, 1094:16 st, 1100:24 c-s, 1102:16 st, 1105:16 st, 1105:33 r-s, 1109:24 c-s, 1110:16 st, 1110:33 r-s, 1219:16 st, 1224:24 c-s, 1226:16 st, 1229:16 st, 1229:33 r-s, 1233:24 c-s, 1234:16 st, 1234:33 r-s, 1318:16 st, 1323:24 c-s, 1324:16 st, 1324:33 r-s, 1604:60 r-s, 1607:53 r-u, 1611:35 c-s, 1612:44 r-u, 1676:39 c-s, 1677:65 r-s, 1823:28 c-s, 1938:65 r-s, 1941:53 r-u, 1945:35 c-s, 1946:44 r-u, 1992:24 c-s, 2063:43 r-s, 2186:43 r-s, 2189:39 r-s, 2194:39 r-s
-- `src/ovl/st19/text_8010F628.c`: 529:12 st, 529:21 r-u, 542:14 st, 542:26 r-u, 569:31 r-u, 630:10 st, 816:46 A-st:STG_SET_BYTE_QUAD
-- `src/ovl/st19/text_801106C4.c`: 1222:18 st
-- `src/ovl/st19/text_80112D00.c`: 571:12 m-u, 833:14 st, 833:25 r-u, 836:19 c-s
+- `src/ovl/st19/proximity_actor_shots.c`: 1192:16 st, 1194:16 st, 1198:12 st, 1209:30 r-s, 1276:32 r-s, 1364:8 st
+- `src/ovl/st19/awards_and_effects.c`: 1083:16 st, 1094:16 st, 1100:24 c-s, 1102:16 st, 1105:16 st, 1105:33 r-s, 1109:24 c-s, 1110:16 st, 1110:33 r-s, 1219:16 st, 1224:24 c-s, 1226:16 st, 1229:16 st, 1229:33 r-s, 1233:24 c-s, 1234:16 st, 1234:33 r-s, 1318:16 st, 1323:24 c-s, 1324:16 st, 1324:33 r-s, 1604:60 r-s, 1607:53 r-u, 1611:35 c-s, 1612:44 r-u, 1676:39 c-s, 1677:65 r-s, 1823:28 c-s, 1938:65 r-s, 1941:53 r-u, 1945:35 c-s, 1946:44 r-u, 1992:24 c-s, 2063:43 r-s, 2186:43 r-s, 2189:39 r-s, 2194:39 r-s
+- `src/ovl/st19/sparks_and_particles.c`: 529:12 st, 529:21 r-u, 542:14 st, 542:26 r-u, 569:31 r-u, 630:10 st, 816:46 A-st:STG_SET_BYTE_QUAD
+- `src/ovl/st19/cutscene_cues.c`: 1222:18 st
+- `src/ovl/st19/script_actors.c`: 571:12 m-u, 833:14 st, 833:25 r-u, 836:19 c-s
 - `src/ovl/st1a/text.c`: 329:52 A-st:STG_SET_BYTE_QUAD
 - `src/ovl/st1a/text_80105278.c`: 1269:29 r-u, 1434:22 st, 1436:22 st, 1442:22 st, 1444:22 st
 - `src/ovl/st1a/text_80107D68.c`: 536:18 st, 881:34 r-u, 938:43 r-u, 1146:18 r-u, 1355:28 r-u, 2178:18 r-u, 2185:12 st, 2185:26 r-u

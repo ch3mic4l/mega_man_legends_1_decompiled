@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic records. Model: st19/text_80112D00/St19_step_actor_clip_01_slide_z.s.
+/* DATA-OK: synthetic records. Model: st19/script_actors/St19_step_actor_clip_01_slide_z.s.
  * State zero/nonzero, signed-byte zero/nonzero (including byte increment
  * wrap), halfword subtraction wrap, ordered calls and full guarded image. */
 #include "functest.h"

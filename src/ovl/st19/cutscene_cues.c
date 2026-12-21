@@ -1882,4 +1882,4 @@ void Stg_run_row_handler(StgHdlRec *h) {
     }
 }
 
-INCLUDE_RODATA("asm/us/ovl/st19/nonmatchings/text_801106C4", St19_stage_request_rows);
+INCLUDE_RODATA("asm/us/ovl/st19/nonmatchings/cutscene_cues", St19_stage_request_rows);

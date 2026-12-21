@@ -112,7 +112,7 @@ The review of this sweep (P2) asked for evidence before treating these seven fin
 | st06 | D_8012B848 / D_8012B87C | text_80117290.c `func_8011F504` | func_801207D4 | func_80120890 | retyped `StgRec *` |
 | st08 | D_80113FF8 / D_8011402C | text_801077AC.c | func_8010BBE0 | func_8010BC9C | retyped `StgRec *` |
 | st0c | D_8010D6FC / D_8010D730 | text_80105868.c | func_8010A4B4 | func_8010A570 | retyped `StgRec *` |
-| st19 | D_80118164 / D_80118198 | text_80107898.c | func_8010C18C | func_8010C248 | retyped `StgRec *` |
+| st19 | D_80118164 / D_80118198 | proximity_actor_shots.c | func_8010C18C | func_8010C248 | retyped `StgRec *` |
 | st1b | D_8010EA5C / D_8010EA90 | text_80109988.c | func_8010AEC0 | func_8010AF7C | retyped `StgRec *` |
 
 A caveat the check cannot remove: `tablecheck --consensus` checks **agreement only**. A table whose handlers all share one wrong type passes it, so a clean consensus is not evidence that the type is right; the call site (the consumer traced above, or `tablecheck`'s call check once the table is resolved) is.

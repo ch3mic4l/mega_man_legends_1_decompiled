@@ -939,8 +939,8 @@ The `.team/swarm/needs-header-w14..w17.md` lists name 59 entries; 34 were plain 
   - `src/ovl/st16/flight_actors_fx.c`: 28 E scalar s8; 28 F scalar s8
   - `src/ovl/st17/air_battle_timeline.c`: 819 F arr s8; 821 E arr s8
   - `src/ovl/st17/timeline_and_tint_scenes.c`: 283 E arr s8; 284 F arr s8
-  - `src/ovl/st19/text_801106C4.c`: 748 E scalar s8; 749 F scalar s8
-  - `src/ovl/st19/text_80112D00.c`: 414 E scalar s8; 415 F scalar s8
+  - `src/ovl/st19/cutscene_cues.c`: 748 E scalar s8; 749 F scalar s8
+  - `src/ovl/st19/script_actors.c`: 414 E scalar s8; 415 F scalar s8
   - `src/ovl/st1a/text.c`: 823 E scalar s8; 824 F scalar s8
   - `src/ovl/st1a/text_80103CB8.c`: 131 E scalar s8; 132 F scalar s8
   - `src/ovl/st1a/text_80105278.c`: 132 E scalar s8; 133 F scalar s8

@@ -26,7 +26,7 @@ Scan: every `INCLUDE_ASM` in `src/ovl/*/*.c` (711 of them, sizes from the `nonma
 | `func_80124158` | st1a `text_80124060` | 1,216 B | FUNCTIONAL; same family |
 | `func_801109A4` | st1d `text_801108AC` | 1,216 B | FUNCTIONAL; same family |
 | `func_80111D78` | st1d `text_801108AC` | 1,248 B | FUNCTIONAL; swfix near-miss (m7-swfix5) |
-| `func_8010CFF8` | st19 `text_8010B7F4` | 1,408 B | FUNCTIONAL |
+| `func_8010CFF8` | st19 `awards_and_effects` | 1,408 B | FUNCTIONAL |
 | `func_8011EFF8` | st05 `text_8011A194` | 1,448 B | FUNCTIONAL |
 
 The next band (1,500 B and up) belongs to lane6 (hard Opus functions) and to the main FUNCTIONALs lane3 has; it was not scanned.

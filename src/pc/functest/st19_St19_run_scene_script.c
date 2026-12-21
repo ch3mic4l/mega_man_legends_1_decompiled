@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `St19_run_scene_script` of the st19 overlay (src/ovl/st19/text_8010F628.c; the C symbol of the PC build is
+/* Equivalence test of the FUNCTIONAL `St19_run_scene_script` of the st19 overlay (src/ovl/st19/sparks_and_particles.c; the C symbol of the PC build is
  * st19__St19_run_scene_script): the per-frame step of a stage record s0 (148 bytes). The asm, in order: if the byte +8 is 0xFF the block below runs
  * without calling anything first; else the handler word [[s0+0xA4]+4] is called with s0 (jalr, argument in the delay slot), then
  * Scene_check_skip_request(); if its result is nonzero, or the byte +0xA (read after the handler ran) is 1, the block runs. The block: Fade_start_task(0xA);

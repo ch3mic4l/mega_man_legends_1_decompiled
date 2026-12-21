@@ -143,12 +143,12 @@ exceptions:
       the pair back into one file
   - globals: [D_800C3560, D_800C3562, D_800C3564, D_800C356A]
     files:
-      - src/ovl/st19/text_801106C4.c
-      - src/ovl/st19/text_80107898.c
-      - src/ovl/st19/text_80112D00.c
+      - src/ovl/st19/cutscene_cues.c
+      - src/ovl/st19/proximity_actor_shots.c
+      - src/ovl/st19/script_actors.c
     reason: >-
-      m7-stageperm1: St19_load_stage_request (text_801106C4.c) matches only with the unsized-array form (array stores are in-struct for gcc
-      2.7.2's scheduler, so each lhu stays behind the store before it); text_80107898.c follows. text_80112D00.c keeps its
+      m7-stageperm1: St19_load_stage_request (cutscene_cues.c) matches only with the unsized-array form (array stores are in-struct for gcc
+      2.7.2's scheduler, so each lhu stays behind the store before it); proximity_actor_shots.c follows. script_actors.c keeps its
       scalar declarations because the farmhits branch changes that file; its constant stores match either way. Drop this entry
       when that file moves to the array form after farmhits merges.
   - globals: [Stage_downtown_setup_request, Stage_city_hall_setup_request]

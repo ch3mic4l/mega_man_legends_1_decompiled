@@ -32,5 +32,5 @@ The split is no longer a blocker for any of them: once the other devices have a 
 ## Follow-up (not done here)
 
 MATCHING code still casts between the two names at many passes (`(StgInitA *)` / `(StgInitB *)`: st1a
-`text_80113460.c` 208, st19 `text_801141F4.c` 88, st0d `text.c` 65, st1a `text_80117BCC.c` 59, st17 files). Those casts
+`text_80113460.c` 208, st19 `group_actors.c` 88, st0d `text.c` 65, st1a `text_80117BCC.c` 59, st17 files). Those casts
 are now no-ops; dropping them is a cleanup for the lanes that own the files.

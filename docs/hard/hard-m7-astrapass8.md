@@ -226,15 +226,15 @@ Trial `snapshot-word-pair-entry-local`: 54 differing lines, 880/848 B, score 319
 
 ### F219 St19_sparks_step_draw
 
-Baseline: `diff: St19_sparks_step_draw (st19/text_8010F628) (nonmatching): 72 differing lines, size 384 vs 436 bytes (score 4021)`.
+Baseline: `diff: St19_sparks_step_draw (st19/sparks_and_particles) (nonmatching): 72 differing lines, size 384 vs 436 bytes (score 4021)`.
 
 Trial `packet-indexed`: 40 differing lines, 404/436 B, score 1849.
 
-`.venv/bin/python tools/diff.py St19_sparks_step_draw --unit st19/text_8010F628 --nonmatching`
+`.venv/bin/python tools/diff.py St19_sparks_step_draw --unit st19/sparks_and_particles --nonmatching`
 
 ```diff
---- a/src/ovl/st19/text_8010F628.c
-+++ b/src/ovl/st19/text_8010F628.c
+--- a/src/ovl/st19/sparks_and_particles.c
++++ b/src/ovl/st19/sparks_and_particles.c
 @@ -556,2 +556,3 @@
 -    for (spark_index = 0; spark_index < 16; spark_index++) {
 -        u8 *spark_counter = (u8 *)rec + 0x28 + spark_index * 2; /* PS1-layout: the counter bytes at +0x28, 2 apart */

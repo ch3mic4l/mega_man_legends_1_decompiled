@@ -35,8 +35,8 @@ All other rows are the starting FUNCTIONAL bodies. A zero does not remove a devi
 | `func_800137D4` | main/game | 13 / 275; 188/188 | Untried. mainretry3/solsw9: OT base/index register choice; integer-head, true row-array and whole-table views already measured. No integer pointer round trip for operand order. |
 | `func_8010CE38` | st05/text_8010C8A0 | 0 / 0; 396/396 | Untried. retry4a/solsw4: the saved tail pointer serves one masked halfword. A casted helper pass or split-byte tests do not establish two honest fields. |
 | `func_8010E73C` | st05/text_8010C8A0 | 38 / 704; 540/552 | Untried. retry4a/solsw4 and the explicit retry7c ruling: early wait-table address across rand calls remains D7, even if assigned in both arms. |
-| `func_80113048` | st19/text_80112D00 | 1 / 5; 236/236 | Untried. devsweep2/solsw5/solsw18: +0x4E0 address survives calls for one argument pass. Early-load ruling covers loads, not this arithmetic. |
-| `func_80113460` | st19/text_80112D00 | 12 / 539; 120/132 | Untried. devsweep2/solsw5/solsw18: direct final-use address already removes D7; the matching early pointer would still have one pass. |
+| `func_80113048` | st19/script_actors | 1 / 5; 236/236 | Untried. devsweep2/solsw5/solsw18: +0x4E0 address survives calls for one argument pass. Early-load ruling covers loads, not this arithmetic. |
+| `func_80113460` | st19/script_actors | 12 / 539; 120/132 | Untried. devsweep2/solsw5/solsw18: direct final-use address already removes D7; the matching early pointer would still have one pass. |
 | `func_801188C0` | st05/text_80116F7C | 24 / 1500; 788/784 | Miss; fresh typed-speed/count probes below. Earlier stageasm30/53, sweep97 and stagesingle1 forms read first. |
 | `func_80113238` | st1d/text_80113238 | 3 / 15; 1080/1080 | Untried. retry1a/solsw13: carry-temp device plus cancelling `n * 10 / 10`. The earlier two-field-group exact form still retains cancellation. No repeated candidate or renewed ruling request. |
 
