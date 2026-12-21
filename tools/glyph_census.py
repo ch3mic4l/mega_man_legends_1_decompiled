@@ -34,14 +34,17 @@ def dispatch(exe):
         r"^(\w+) = 0x([\da-fA-F]+);", Path("config/symbols.us.main.txt").read_text(), re.M)}
 
     def table(addr, count):
-        return [symbols.get(v, "?") for v in struct.unpack_from(
+        return [symbols.get(v, "?") if v else None for v in struct.unpack_from(
             f"<{count}I", exe, addr - 0x8000F800)]
 
     lengths = {}
     for base in (0x8008A91C, 0x8008AAC4):
         names = table(base + 4 * 0x84, 106)
-        print(hex(base), "distinct", len(set(names)), "unresolved", names.count("?"))
+        print(hex(base), "distinct handlers", len(set(names) - {None}),
+              "null", names.count(None), "unresolved", names.count("?"))
     for op, name in enumerate(names, 0x84):
+        if not name:
+            continue
         skip = re.fullmatch(r"Moji_draw_skip(\d+)", name)
         tag = re.match(r"Moji_draw_([0-9A-F]{2})_", name)
         if skip:
@@ -55,7 +58,7 @@ def dispatch(exe):
         elif op not in (0x93, 0x97, 0xD5, 0xE8, 0xEA):
             print("unparsed handler", hex(op), name)
     for sub, name in enumerate(table(0x8008AB08, 9)):
-        if match := re.fullmatch(r"Moji_draw_skip(\d+)", name):
+        if match := re.fullmatch(r"Moji_draw_skip(\d+)", name or ""):
             lengths[0x9300 + sub] = int(match[1])
     return lengths
 
@@ -86,7 +89,7 @@ def walk(text, lengths):
             raise ValueError(f"command {op:#x} at {pos:#x}")
         if op == 0x8C:
             edges.append(struct.unpack_from("<h", text, pos + 1)[0] + 12 * text[pos + 5])
-        if op in (0x96, 0xAD, 0xB7):
+        if op in (0x96, 0xAD, 0xB7):  # menu choices consumed by 97, E8 or EA
             choices += 1
         pos += size
     return hits, edges
@@ -136,14 +139,16 @@ def overlays(lengths):
     for unit, path, base in files:
         data = path.read_bytes()
         spans = overlay_spans(data, base)
-        print(unit, "window signatures", len(WINDOW.findall(data)), "bounded", len(spans))
+        signatures = [hex(m.start()) for m in WINDOW.finditer(data)]
+        rejected = 0
         for a, b in spans:
             try:
                 hits, edges = walk(data[a:b], lengths)
-            except ValueError as exc:
-                print(unit, hex(a), "unparsed", exc)
+            except ValueError:
+                rejected += 1
             else:
                 print(unit, hex(a), "windows", len(edges), "button candidates", len(hits))
+        print(unit, "window signatures", signatures, "bounded", len(spans), "unparsed", rejected)
 
 
 def pixels(payload, words, height, depth):
@@ -177,9 +182,8 @@ def matches(image, width, pattern):
         pos = at + 1
 
 
-def survey():
-    exe = (ROOT / "disc/ROCK_NEO.EXE").read_bytes()
-    # Cover both initialized stage lists and the source lists copied on entry.
+def file_sources(exe):
+    """Check the static file lists and all 31 stage copies before setup overrides."""
     def read(addr, fmt):
         return struct.unpack_from("<" + fmt, exe, addr - 0x8000F800)
 
@@ -187,19 +191,49 @@ def survey():
         values = read(addr, fmt)
         print(hex(addr), fmt, "file 24 indices", [i for i, v in enumerate(values) if v == 24])
 
-    check(0x8009819C, "210h")
+    check(0x80089200, "18h")
+    check(0x8008DB28, "5h")
+    cue = struct.unpack_from("<9I", (ROOT / "ovl/st00.bin").read_bytes(), 0x1CCC0)
+    print("st00 cue requests for file 24", cue.count(24))
     for i in range(31):
         size, src, dst = read(0x80089248 + i * 12, "III")
         if size:
             print("stage", i, "destination", hex(dst))
-            if 0x8000F800 <= src and src + size * 2 <= 0x8000F800 + len(exe):
-                check(src, f"{size}h")
-            else:
-                print("unresolved stage source", hex(src))
-    for addr in read(0x80088F9C, "3I"):
-        if 0x80010000 <= addr < 0x80098000:
-            check(addr, "64I")
+            check(src, f"{size}h")
+    # Contiguous region from the first file list up to the selector table.
+    check(0x80088F04, "38I")
+
+
+def texts(spans, lengths):
+    counts = Counter()
+    right = []
+    for text in spans:
+        try:
+            hits, edges = walk(text, lengths)
+        except ValueError as exc:
+            counts["unparsed"] += 1
+            if counts["unparsed"] <= 5:
+                print("unparsed entry", exc)
+            continue
+        counts["texts"] += 1
+        counts["uses"] += len(hits)
+        counts["prompts"] += bool(hits)
+        right.extend(edges)
+    print(counts, "windows", len(right), "right", max(right, default=None))
+
+
+def survey():
+    exe = (ROOT / "disc/ROCK_NEO.EXE").read_bytes()
+    file_sources(exe)
     lengths = dispatch(exe)
+    # Inclusive through 0x8008CE90. One word is a scalar, and some pointers repeat.
+    base = 0x8000F800
+    end = 0x8008CAC8
+    words = struct.unpack_from("<243I", exe, end - base)
+    pointers = [v for v in words if 0x8008AF48 <= v < end]
+    entries = sorted(set(pointers)) + [end]
+    print("main pointers", len(pointers))
+    texts((exe[a - base:b - base] for a, b in zip(entries, entries[1:])), lengths)
     overlays(lengths)
     folder = ROOT / "disc/CDDATA/DAT"
 
@@ -214,7 +248,6 @@ def survey():
               "matches", [hex(b) for b, p in zip(BUTTONS, patterns) if p == other])
     banks = set()
     counts = Counter()
-    right = []
     for path in sorted(folder.glob("*.BIN")):
         counts["archives"] += 1
         for i, chunk in enumerate(walk_archive(path.read_bytes())):
@@ -232,22 +265,13 @@ def survey():
                     for xy in matches(image, words * 16 // depth, pattern):
                         print("match", path.name, i, depth, hex(op), xy)
                         counts["matches"] += 1
-    print("textures", counts)
+    print("textures", counts, "exact matches", counts["matches"])
+    print("distinct banks", len(banks))
+    spans = []
     for bank in sorted(banks):
         entries = offsets(bank, 0) + [len(bank)]
-        for a, b in zip(entries, entries[1:]):
-            try:
-                hits, edges = walk(bank[a:b], lengths)
-            except ValueError as exc:
-                counts["unparsed"] += 1
-                if counts["unparsed"] <= 5:
-                    print("unparsed bank entry", exc)
-                continue
-            counts["texts"] += 1
-            counts["uses"] += len(hits)
-            counts["prompts"] += bool(hits)
-            right.extend(edges)
-    print(len(banks), "banks", counts, "windows", len(right), "right", max(right, default=None))
+        spans.extend(bank[a:b] for a, b in zip(entries, entries[1:]))
+    texts(spans, lengths)
 
 
 if __name__ == "__main__":
