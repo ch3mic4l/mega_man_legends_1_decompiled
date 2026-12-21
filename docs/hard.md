@@ -708,7 +708,7 @@ only (entry above). The first two tables of `func_80053B40` are indexed by the o
 handler (the code builds `Moji_command_handlers + op * 4`, so the table proper starts at 0x8008AB2C and has no symbol yet).
 
 ### Title rung, st01 FUNCTIONAL functions (decomp8-r1)
-`func_80100098`, `func_801002E4`, `func_8010049C`, `func_80100920` and `func_80100A70` in `src/ovl/st01/text.c` are `NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else`; equivalence waits for the M7 RAM compare. `make nonmatching-check` does not cover overlays; the working test is `make pc-check` plus a read.
+`func_80100098`, `func_801002E4`, `func_8010049C`, `func_80100920` and `func_80100A70` in `src/ovl/st01/title_screen.c` are `NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else`; equivalence waits for the M7 RAM compare. `make nonmatching-check` does not cover overlays; the working test is `make pc-check` plus a read.
 - `func_8010049C` could not byte-match when its `switch` table lived in the overlay's head data (`jtbl_80100004`) while cc1 emitted its own `.rodata` table. Since m7-ovljtbl (docs/rodata.md, "Overlays") the table is the `.rodata` of the function's own object at the original address, so the blocker is gone. MATCHING since m7-swfix15 (`Title_task_rec` counted as an array element; docs/hard/hard-m7-swfix15.md).
 - `func_80100920` (the three-part row sweep): 5 differing lines at best (permuter score 70 after 8 minutes); the target builds the colour word in another operand order.
 

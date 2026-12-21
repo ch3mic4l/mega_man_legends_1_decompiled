@@ -9,7 +9,7 @@
   kind: "baseline"
   tool: "extentlint"
   rule: "LINT"
-  file: "src/ovl/st01/text.c"
+  file: "src/ovl/st01/title_screen.c"
   function: "Stg_title_run_entry"
   text: "Stg_title_run_entry: `extern TitleCtl D_800989F8;` is one scalar but its address is used: declare the real storage as an array (`extern u8 D_800989F8[];`, or the record type's array) and pass the array"
   body_sha256: "14beb5ef0373a55da14281172d03041aa28457db5d2a7e24346ba13e5aeb4c62"

@@ -77,7 +77,7 @@ Every unpromoted row is unchanged FUNCTIONAL; its previous forms are not retried
 | `main/model_tables` | `func_8002D464` | 8 lines, score 245, 84/84 B | Unchanged FUNCTIONAL: never-false branch scheduling device; excluded: scheduling device, no branch-free form. |
 | `main/model_tables` | `func_8002D4B8` | 8 lines, score 245, 84/84 B | Unchanged FUNCTIONAL: array extern lui/addiu base sharing; excluded: D1 array extern addressing (scalar form UB). |
 | `main/pool_bearing` | `func_80031D5C` | 9 lines, score 110, 112/112 B | Unchanged FUNCTIONAL: result in v1 vs a2/a3 regalloc; excluded: regalloc. |
-| `st01/text` | `Stg_entry_setup` | 9 lines, score 480, 340/340 B | Unchanged FUNCTIONAL. Early address/table-read device; 340 B st01/st02 family, not the protected 360 B F354 family. |
+| `st01/title_screen` | `Stg_entry_setup` | 9 lines, score 480, 340/340 B | Unchanged FUNCTIONAL. Early address/table-read device; 340 B st01/st02 family, not the protected 360 B F354 family. |
 | `main/collide_moji_hud` | `func_80057A24` | 11 lines, score 520, 120/112 B | Unchanged FUNCTIONAL: parked constant and single-use pointer; excluded: device: parked constant, not a loop const. |
 | `main/pool_bearing` | `func_80031F84` | 13 lines, score 96, 308/308 B | Unchanged FUNCTIONAL: prologue store order, result=0 place; permuter used unset local; excluded: UB/scheduling. |
 | `main/collide_moji_hud` | `Moji_cmd_EC_swap_answers` | 14 lines, score 75, 548/548 B | Unchanged FUNCTIONAL: needs do{}while(0)/new_var wrapper; excluded: device: do-while(0) wrapper. |

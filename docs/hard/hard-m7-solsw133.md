@@ -20,7 +20,7 @@ rebuilding `build/us/ovl/st1a.elf` with that probe present under NON_MATCHING.
 
 | Function | Unit | Initial result | New form tried | Probe result | Disposition |
 |---|---|---|---|---|---|
-| `func_8010080C` | st01/text | MATCH, D14 device | Typed f15C and f15E stores, preserving the initial zero colour before its final assignment | 1 line, score 200, 180 / 180 B | Unchanged FUNCTIONAL: halfword store instead of the original word store |
+| `func_8010080C` | st01/title_screen | MATCH, D14 device | Typed f15C and f15E stores, preserving the initial zero colour before its final assignment | 1 line, score 200, 180 / 180 B | Unchanged FUNCTIONAL: halfword store instead of the original word store |
 | `func_801134B8` | st06/text_8011335C | MATCH, D14 device | Same typed halfword form | 1 line, score 200, 144 / 144 B | Unchanged FUNCTIONAL: store width |
 | `func_80113784` | st06/text_8011335C | MATCH, D14 device | Typed final-value halfword stores, with no call between the overwritten zero and final colour | Best: 1 line, score 200, 284 / 284 B (address resolved) | Unchanged FUNCTIONAL: store width |
 | `func_80113A1C` | st06/text_8011335C | MATCH, D14 device | Typed final-value halfword stores, with no call between the overwritten zero and final colour | Best: 1 line, score 200, 280 / 280 B (address resolved) | Unchanged FUNCTIONAL: store width |

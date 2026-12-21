@@ -56,9 +56,14 @@ class Overlay:
 
     @classmethod
     def load(cls, root, n):
-        """stage n's overlay of the matching build (build/us/ovl/stNN.bin, .elf) and its two tables, named in its text.c"""
+        """stage n's overlay of the matching build (build/us/ovl/stNN.bin, .elf) and its two tables, named in its first source:
+        text.c, or the overlay's only C file when a single-file overlay carries a descriptive name (m7-filenames1)"""
         name = f"st{n:02x}"
         binf, elf, src = root / "build/us/ovl" / f"{name}.bin", root / "build/us/ovl" / f"{name}.elf", root / "src/ovl" / name / "text.c"
+        if not src.is_file():
+            only = sorted((root / "src/ovl" / name).glob("*.c"))
+            if len(only) == 1:
+                src = only[0]
         for f in (binf, elf, src):
             if not f.is_file():
                 raise SetupError(f"{f.relative_to(root)} not found (run `make` for the matching build's overlays)")

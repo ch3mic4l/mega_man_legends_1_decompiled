@@ -14,7 +14,7 @@ permuter uses a separate object score.
 | `func_80042094` | main/actor_actions, 192 B | 27 / 752, 184 B | Reorder mask reads 27 / 752. Separating the button tests gives 29 / 1152, zeroing the result in the no-turn arm 23 / 1037 at 188 B, guard-return 37 / 1557, and a common animation call 33 / 2081. The held mask placement and saved-register frame still differ. The historical one-line form writes a nonzero held mask on the no-turn arm. |
 | `func_801003A0` | st15/text, 256 B | 20 / 1320, 264 B | Shared clear mask 17 / 665, copying the two f38 halfwords into a word with `memcpy` 25 / 1107, and assembling the high half first 20 / 1320, all 264 B. The historical match reads f38 through the refused whole-field view. A matching typed f38 layout remains open. |
 | `func_80017B24` | main/cd_loader, 268 B | 23 / 305, 260 B | Guard return 23 / 305, two named primitive pointers 37 / 1665, and reusing the first RGB buffer load 29 / 975 at 244 B. The target's leaf frame has no stack accesses. The same-file 0x18 frames all save registers at 0x10 or 0x14 and make calls. Historical Q4 pad attempts still differ in register allocation. |
-| `Stg_entry_setup` | st01/text, 340 B | 9 / 480 | Early word store and scalar carry both 9 / 480. Early table pointer 0 / 0, normal linked MATCH. **FAKEMATCH candidate (ruling pending)**, F354. |
+| `Stg_entry_setup` | st01/title_screen, 340 B | 9 / 480 | Early word store and scalar carry both 9 / 480. Early table pointer 0 / 0, normal linked MATCH. **FAKEMATCH candidate (ruling pending)**, F354. |
 | `Stg_entry_setup` | st02/text, 340 B | 9 / 480 | Early word store and scalar carry both 9 / 480. Early table pointer 0 / 0, normal linked MATCH. **FAKEMATCH candidate (ruling pending)**, F354. |
 | `Stg_entry_setup` | st07/text, 348 B | 9 / 480 | Early word store and scalar carry both 9 / 480. Early table pointer 0 / 0 in scratch with the inherited area-7 overrun. Explicit area-7 handling yields 35 / 1360 by itself and 28 / 1170 with F354, both 368 B. The byte-identical form is excluded by the bound-overrun ruling. |
 
@@ -30,7 +30,7 @@ in `docs/pc-stagecards.md` and its first lookup table. For these two
 copies, form `&TABLE[D_800C1B61[0]]` before the store at scratchpad `0x48`, then read that word for `0x50`. The table is
 `D_80100DA4` in st01 and `D_80106968` in st02. This is the F354 early
 pointer ruled out of MATCHING on 2026-11-03. Both edited bodies matched with
-`tools/diff.py Stg_entry_setup --unit st01/text` and the corresponding
+`tools/diff.py Stg_entry_setup --unit st01/title_screen` and the corresponding
 st02 command after linking the overlays normally. The original sources
 and linked overlays were restored.
 

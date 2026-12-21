@@ -18,7 +18,7 @@ import jobs  # noqa: E402
 
 
 def test_data_elfs_share_gensyms_inputs_and_exclude_logo(tmp_path):
-    game = ["src/main/game.c", "src/ovl/st02/text.c", "src/ovl/st01/text.c", "src/ovl/st02/other.c"]
+    game = ["src/main/game.c", "src/ovl/st02/text.c", "src/ovl/st01/title_screen.c", "src/ovl/st02/other.c"]
     assert configure_pc.data_elfs(tmp_path, "build/test/main.elf", game) == [
         "build/test/main.elf", "build/test/ovl/st01.elf", "build/test/ovl/st02.elf"]
     for rel in [*game, "src/logo/game.c", "src/pc/runtime/core.c"]:

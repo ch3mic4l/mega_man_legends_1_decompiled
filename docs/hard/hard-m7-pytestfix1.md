@@ -231,7 +231,7 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 
 | file:line | function | text |
 |---|---|---|
-| src/ovl/st01/text.c:386 | `func_80100A70` | `*(u32 *)&p->r0` |
+| src/ovl/st01/title_screen.c:386 | `func_80100A70` | `*(u32 *)&p->r0` |
 
 ## st02
 

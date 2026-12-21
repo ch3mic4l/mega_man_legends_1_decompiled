@@ -80,7 +80,7 @@ Per overlay: st00 7, st01 1, st03 14, st04 8, st05 20, st06 25, st08 9, st09 7, 
 | st00 | func_8010A844 | src/ovl/st00/text_80106B10.c:2305 | 1 | yes |
 | st00 | func_8010E928 | src/ovl/st00/text_8010A9C8.c:2219 | 1 | no |
 | st00 | func_8010F0B4 | src/ovl/st00/text_8010A9C8.c:2428 | 1 | no |
-| st01 | func_8010080C * | src/ovl/st01/text.c:309 | 1 | no |
+| st01 | func_8010080C * | src/ovl/st01/title_screen.c:309 | 1 | no |
 | st03 | func_80105360 | src/ovl/st03/text_801048E0.c:485 | 1 | no |
 | st03 | Stg_near_actor_init | src/ovl/st03/text_801048E0.c:1961 | 1 | no |
 | st03 | func_8010A5D0 | src/ovl/st03/text_8010A5D0.c:221 | 1 | no |
