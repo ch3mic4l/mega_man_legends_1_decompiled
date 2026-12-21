@@ -876,7 +876,7 @@ void Stg_step_and_queue_near_entry(ObjHdr *h) {
     PS1_FN(StgFn, St19_event_object_handlers[r->f08])(r);
     p = r->f38;
     p.y -= 0x50;
-    Nearobj_append_single((u8 *)&p, 0x64, 0, 0x8000, r->f01, (u8 *)r + 0x48, 0x04000000, 0, 0x80);
+    Nearobj_append_single((u8 *)&p, 0x64, 0, 0x8000, r->f01, (u8 *)r + 0x48, 0x04000000, 0, 0x80); /* PS1-layout */
     STG_SET_HALF_PAIR(r->vel_z, r->f4A, 0, 0);
 }
 
@@ -1518,7 +1518,7 @@ void Stg_award_a_update(StgRec *r) {
         Hit_queue_test((u8 *)r, 7, 0, 0);
         pt = r->f38;
         pt.y -= 0x2D;
-        Nearobj_append_single((u8 *)&pt, 0x28, 0, 0x8000, ((u8 *)r)[1], (u8 *)r + 0x48, 0x04000000, 0, 0x80); /* PS1-layout */
+        Nearobj_append_single((u8 *)&pt, 0x28, 0, 0x8000, ((u8 *)r)[1] /* PS1-layout */, (u8 *)r + 0x48, 0x04000000, 0, 0x80); /* PS1-layout */
         STG_SET_HALF_PAIR(r->vel_z, r->f4A, 0, 0);
     }
 }
@@ -1866,7 +1866,7 @@ void Stg_award_b_update(ObjHdr *h) {
     PS1_FN(StgFn, St19_award_b_handlers[r->f08])(r);
     pt = r->f38;
     pt.y -= 0x2D;
-    Nearobj_append_single((u8 *)&pt, 0x32, 0, 0x8000, ((u8 *)r)[1], (u8 *)r + 0x48, 0x04000000, 0, 0x80); /* PS1-layout */
+    Nearobj_append_single((u8 *)&pt, 0x32, 0, 0x8000, ((u8 *)r)[1] /* PS1-layout */, (u8 *)r + 0x48, 0x04000000, 0, 0x80); /* PS1-layout */
     STG_SET_HALF_PAIR(r->vel_z, r->f4A, 0, 0);
 }
 

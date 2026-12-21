@@ -1231,7 +1231,7 @@ void Stg_roamer_frame(ObjHdr *h) {
     if ((obj->f00 & 1) && (*(u16 *)sub & 2)) {
         *(P8 *)(sub + 0xC) = *(P8 *)((u8 *)obj + 0x14); /* PS1-layout */
         *(u16 *)(sub + 0xE) -= 0x28;
-        Nearobj_append_single(sub + 0xC, 0x28, 0, 0x8000, ((u8 *)obj)[1], sub + 0x14, *(u16 *)(sub + 8) | 0x4000000, 0x800000, 0x80);
+        Nearobj_append_single(sub + 0xC /* PS1-layout */, 0x28, 0, 0x8000, ((u8 *)obj)[1] /* PS1-layout */, sub + 0x14 /* PS1-layout */, *(u16 *)(sub + 8) | 0x4000000, 0x800000, 0x80); /* PS1-layout */
     }
     *(u32 *)(sub + 0x14) = 0;
 }

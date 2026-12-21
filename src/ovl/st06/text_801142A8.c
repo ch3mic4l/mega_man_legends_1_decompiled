@@ -114,7 +114,7 @@ void St06_init_scene_actor_wait_selector_1(StgRec *r) {
         r->pos.y = new_y;
         r->f20 = (s32)((u32)new_y << 0x10);
         row = &St06_scene_actor_anim_rows[r->f08 * 4];
-        Actor_anim_select_yaw_pose((u8 *)r, row[0], row[1]);
+        Actor_anim_select_yaw_pose((u8 *)r, row[0] /* PS1-layout */, row[1]); /* PS1-layout */
         r->f0D = 0;
         r->f0E = 1;
         r->f0F = 0;
@@ -145,7 +145,7 @@ void St06_step_timed_animation_row(StgRec *r) {
 
     if (r->f09 == 0) {
         row = &St06_scene_actor_anim_rows[r->f08 * 4];
-        Actor_anim_select_yaw_pose((u8 *)r, row[0], row[1]);
+        Actor_anim_select_yaw_pose((u8 *)r, row[0] /* PS1-layout */, row[1]); /* PS1-layout */
         r->f0C = row[2];
         r->f09 = r->f09 + 1;
     } else {
@@ -178,7 +178,7 @@ void St06_play_scene_actor_last_anim(StgRec *r) {
 
     if (r->f09 == 0) {
         row = &St06_scene_actor_anim_rows[r->f08 * 4];
-        Actor_anim_select_yaw_pose((u8 *)r, row[0], row[1]);
+        Actor_anim_select_yaw_pose((u8 *)r, row[0] /* PS1-layout */, row[1]); /* PS1-layout */
         r->f09 = r->f09 + 1;
     } else {
         ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;

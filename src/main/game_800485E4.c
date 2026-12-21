@@ -777,7 +777,7 @@ s32 Map_wall_probe(u8 *pos, s32 *vec, s32 dir, u32 cls) {
 /* The collision probe of an actor record: Map_probe_move_blocked on the position at +0x14 and the saved position at +0x2C, with the vector the pointer at +0x78 names (C1) and the
  * byte +1 (the record's class). Returns its result. */
 s32 Contact_probe_actor(u8 *rec) {
-    return Map_probe_move_blocked(rec + 0x14, rec + 0x2C, PS1_P(s32, *(u32 *)(rec + 0x78)), rec[1]);
+    return Map_probe_move_blocked(rec + 0x14 /* PS1-layout */, rec + 0x2C /* PS1-layout */, PS1_P(s32, *(u32 *)(rec + 0x78 /* PS1-layout */)), rec[1]); /* PS1-layout */
 }
 
 /* The move probe, the sibling of Map_wall_probe and Map_probe_floor (the same cell walk, box lists and parts): is the step from the point `pos` (8 bytes,
