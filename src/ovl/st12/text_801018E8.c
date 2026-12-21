@@ -21,9 +21,9 @@ s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 Moji_start_stage_message(s32, s32);
 extern s8 Game_work;
-void Pool_defer_class60_free(u8 *arg0);
-void Pool_defer_class20_free(u8 *arg0);
-void Pool_release_small_effect(u8 *arg0);
+void Pool_defer_class60_free(u8 *rec);
+void Pool_defer_class20_free(u8 *rec);
+void Pool_release_small_effect(u8 *rec);
 extern u8 St12_pool_20_handler_rows[];
 extern u8 St12_pool_40_handler_rows[];
 extern u8 St12_pool_60_handlers[];
@@ -33,18 +33,18 @@ extern u8 St12_pool_E0_handlers[];
 void Stg_install_kind_handlers(void);
 extern u32 D_800989FC;
 void Stg_clear_entry_word(void);
-void St12_spawn_list_8798_once(StgRec *arg0);
-void St12_spawn_list_87A0_once(StgRec *arg0);
-void St12_idle_linked_group_cue_0(StgHdlRec *arg0);
-void St12_idle_linked_group_cue_3(StgHdlRec *arg0);
-void St12_idle_linked_group_cue_4(StgHdlRec *arg0);
-void Stg_run_row_handler(StgHdlRec *arg0);
-void St12_defer_record_48_free_1298(u8 *arg0);
+void St12_spawn_list_8798_once(StgRec *obj);
+void St12_spawn_list_87A0_once(StgRec *obj);
+void St12_idle_linked_group_cue_0(StgHdlRec *unused);
+void St12_idle_linked_group_cue_3(StgHdlRec *unused);
+void St12_idle_linked_group_cue_4(StgHdlRec *unused);
+void Stg_run_row_handler(StgHdlRec *obj);
+void St12_defer_record_48_free_1298(u8 *rec);
 extern u32 St12_tile_cube_handlers[];
-void Stg_dispatch_tile_cube_state(ObjHdr *arg0);
-void Stg_idle_tile_cube_5(StgRec *arg0);
-void Stg_idle_tile_cube_6(StgRec *arg0);
-void St12_idle_model_axes_0(StgRec *arg0);
+void Stg_dispatch_tile_cube_state(ObjHdr *hdr);
+void Stg_idle_tile_cube_5(StgRec *unused);
+void Stg_idle_tile_cube_6(StgRec *unused);
+void St12_idle_model_axes_0(StgRec *unused);
 /* Drives the model pitch consumed by St12_step_actor_model_matrix.
  * States 10 and 20 move Y, and 21 and 22 move X. Each returns
  * to state 2 at its own threshold. */
@@ -260,7 +260,7 @@ void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Actor_anim_tick_b(void *);
 void Hit_queue_test(u8 *, s32, s32, u32);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
-void Stg_near_selected_mode_set(StgRec *arg0);
+void Stg_near_selected_mode_set(StgRec *record);
 extern u32 St12_near_actor_draw_args[][3];
 extern u32 St12_near_actor_mode_handlers[];
 
@@ -1152,7 +1152,7 @@ u8 Stg_near_face_skip_turn_back(StgRec *obj) {
     } while (s);
 }
 
-u8 Stg_near_face_skip_turn_back(StgRec *arg0);
+u8 Stg_near_face_skip_turn_back(StgRec *obj);
 /*
  * State 3 of near-actor mode 4 (also of mode 6): turns back to the saved heading and hands the actor back to its mode f0D & 7.
  * Last sub-state (sub.cnt 3) of a stage object's "turn to face the player" routine (the mode 4 copy, also state 3 of mode 6; the mode 5 copy is identical code): turns the heading f56 back toward the heading saved in sub.f4 by at most sub.f6 per call (Bearing_step_toward_angle gives
