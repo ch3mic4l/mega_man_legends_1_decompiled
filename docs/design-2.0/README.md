@@ -90,6 +90,7 @@ remaining technical feasibility questions by themselves.
 - **controls** (`controls.md`): keyboard and mouse aiming, right stick, bindings, sensitivity, inversion, scheme switching, button glyphs and run-and-shoot.
 - **skip** (`cutscene-skip.md`): cutscene skipping and text mashing, including every state effect of a skipped scene.
 - **renderer** (`renderer.md`): native-resolution GPU rendering, fullscreen/windowed modes, upscalers and the cause of flicker; confirm the API and Linux FSR 3.1 feasibility.
+- **renderer plan** (`renderer-plan.md`): after the study's approval: the Vulkan build ground, what the first stage draws, the comparison harness and its tolerance, and the rest of R1 and R2 in tasks of at most a day.
 - **save** (`save-timer.md`): save anywhere, area-entrance loads, restrictions, separate 2.0 saves, 1.0 import and the persisted play timer.
 - **glyphs** (`glyphs.md`): button pictures in text boxes: the glyph census, the cell-swap and wide-picture options, key caps and the art set.
 - **foundation** (`foundation.md`): bringing `mml1-2.0` up to date with 1.0 and the standing merge rule, the 1.0 mode check, and record types per object kind as a retype project that needs the user's go.

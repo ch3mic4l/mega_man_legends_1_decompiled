@@ -1,0 +1,176 @@
+# 2.0 renderer: the work plan (after m7-vkbase1)
+
+This note follows the approved study [renderer.md](renderer.md) (R1: Vulkan renderer with a scaled VRAM; R2: precise
+vertices and depth). It records what the first stage (task m7-vkbase1) built, how the two renderers are compared, and the
+rest of R1 and R2 cut into tasks of at most one coder-day. It decides nothing new for the player: every 2.0 feature
+stays an option, off by default, and the software renderer stays the default until the user says otherwise.
+
+## Build ground (done in m7-vkbase1)
+
+| Piece | Where | Notes |
+|---|---|---|
+| Vulkan headers | pinned in `tools/tools.lock` (`vulkan-headers`, `"optional": "vk"`, Khronos tag `vulkan-sdk-1.4.321.0`, sha256) | plain C headers, Apache-2.0 OR MIT; we use MIT |
+| Shader compiler | pinned in `tools/tools.lock` (`glslang-src`, the same tag), built from source with CMake and Ninja | a build tool: runs on the build host, is never linked or shipped; BSD-style licences |
+| Loader | none linked. `vk_device.c` opens the system's `libvulkan.so.1` (Linux) or `vulkan-1.dll` (Windows) at run time and resolves every entry point itself (`VK_NO_PROTOTYPES`) | a machine without Vulkan still starts the game: the renderer reports that it cannot start and the software renderer goes on |
+| Folder | `tools/pc/vk_sdk.py` puts everything in `$MML_VK_SDK`, else `${XDG_CACHE_HOME:-~/.cache}/mml1/vk-sdk/<key of the pins>` | outside the checkout by rule: a folder inside it (also through a symbolic link) is refused. No root, no system package |
+| Build switch | `MML_VK=1` for `tools/pc/configure_pc.py` and `tools/pc/win/configure_win.py` (`make pc-vk`) | without it `src/pc/gpu/vk/*.c` are empty translation units: `make pc`, `make win`, `make pc-check` and the release builds need no Vulkan file and are unchanged. With it and no complete folder the configure step stops and names `make pc-vk-sdk` |
+| Shaders | `src/pc/gpu/vk/shaders/*.vert|.frag` (ours), compiled by the pinned compiler to C headers under `build/<dir>/vk/` | no SPIR-V in git |
+| Notices | `tools/pc/notices.py`: a link that holds `gpu_vk.o` or `vk_device.o` gets the Vulkan-Headers notice from the folder's licence files, or the run fails | the headers are the only third-party text compiled into the program |
+| Test driver | `tools/tools.lock` `mesa-vulkan-drivers-deb` (`"optional": "vk-test"`): Mesa's CPU driver from the pinned Ubuntu 24.04 package, unpacked without root by `vk_sdk.py swdriver` | a test tool for a machine or job image that has the loader but no driver; never linked, never shipped; MIT |
+
+Commands: `make pc-vk-sdk` (fetch, verify, build the compiler), `make pc-vk` (build with the renderer and
+`build/pc/pc_gpuvkcmp`), `make pc-vk-test` (the comparison below; `VK_SWDRIVER=1` uses the pinned CPU driver,
+`VK_REPORT=1` prints the table without judging). `tools/fetch.py` (`make tools`) ignores the `vk` entries, so nobody
+downloads them who does not ask for the Vulkan build.
+
+**System packages: none needed** for the Linux build or for the test (the loader `libvulkan1` is already in the MJS job
+image and on every desktop with a GPU driver). **Windows (MinGW):** the same headers and the same generated shader
+headers; the generator passes the same flags. A MinGW compile of the renderer's two files is task V13 below: the job
+image has no MinGW and lanes do not run the Windows PC, so m7-vkbase1 could not prove it.
+
+## What the first stage draws
+
+`src/pc/gpu/vk/gpu_vk.c` is a second consumer of the GP0/GP1 word stream (`gpu_vk_sink()`, the same `GpuPrimSink` the
+software GPU implements). It is offscreen: no window, no presenter, nothing a player can select.
+
+- **VRAM:** an RGBA8 image of 1024 N x 512 N (N = 1..8), a second image of the same size that textures and palettes are
+  sampled from (a primitive cannot read the image it draws into; the pixels drawn since the last copy are copied before a
+  textured primitive that needs them), and a 1024 x 512 staging image for uploads and readbacks.
+- **Drawn:** fills (GP0 02h), uploads (GP0 A0h, with "set mask"), opaque flat, Gouraud and textured triangles, quads and
+  rectangles (4-bit, 8-bit and 15-bit textures, raw and modulated, texel 0 transparent, rectangle flips), the draw area,
+  the drawing offset with its 11-bit wrap, the hardware's size limit, "set mask while drawing".
+- **Readback:** `gpu_vk_read_vram` returns PS1 16-bit pixels (at N > 1 the top-left sample of each PS1 pixel).
+- **Not yet as the PS1 does** (each is a task below): the four semi-transparency modes (drawn opaque today), "check mask
+  before draw", dithering, the texture window, lines, VRAM-to-VRAM copies, the GP0 C0h port read.
+- **Device choice** (`vk_device.c`): every device with a graphics queue and the needed format features is a candidate;
+  a discrete GPU is preferred, then integrated, virtual, other, CPU. `MML_VK_DEVICE` (an index or a part of the name)
+  overrides it.
+
+The fragment shader works in the PS1's integers: the texel is fetched with `texelFetch` from the VRAM image at N times
+its PS1 coordinate, the palette lookup and the modulation `(texel5 << 3) * colour8 >> 7` are computed as on the PS1, so
+a flat or raw primitive can be exact and only interpolated values (Gouraud colours, texture coordinates across a
+polygon) depend on the GPU's interpolation.
+
+## The comparison harness
+
+`build/pc/pc_gpuvkcmp [--scale N] [--device NAME] [--strict] FILE` plays one captured stream (`GPUSCN02`: what
+`src/pc/gpu/gpucap.c` records from the running game with `--gpu-capture`, or the synthetic scenes
+`pc_gpusoft --export-scenes DIR` writes) through `gpu_soft` and `gpu_vk` side by side. After every command that draws
+(02h, 20h to 9Fh, the end of an A0h upload) it reads both VRAMs back and counts the pixels that differ, then copies the
+software result over the differing rectangle of the Vulkan VRAM, so one difference is charged to the primitive that
+made it and not to everything drawn after it. The table has one row per GP0 opcode, split into primitives the stage
+claims to draw ("in scope") and ones it does not yet (semi-transparent, dithered, texture window, mask check, lines,
+copies), with primitives, pixels touched, pixels differing, the largest channel difference in 5-bit steps, and the
+worst primitive.
+
+It needs no GPU: any Vulkan driver will do, and `make pc-vk-test VK_SWDRIVER=1` brings its own CPU driver. A capture
+of the game holds game graphics, so a capture run is a home job and its capture never leaves home; the synthetic scenes
+are ours and run anywhere.
+
+### Proposed tolerance
+
+The numbers are provisional until the measured table (below) is on record; the form is what is proposed:
+
+| Class | Tolerance | Reason |
+|---|---|---|
+| Fills, uploads, flat untextured polygons, every rectangle | 0 pixels | No interpolation is involved: coverage follows the same top-left rule at pixel centres, colours and texels are computed in integers. A difference here is a bug |
+| Gouraud and textured polygons | at most 6 % of the primitive class's touched pixels may differ, and a differing pixel's colour by at most 1 step of 5 bits per channel for Gouraud; textured: the pixel must equal a texel at most one texel away | `gpu_soft` interpolates in fixed point with the rounding fitted to PCSX-Redux (its rules R9, R10); a GPU interpolates in floating point with barycentric weights. The two agree except where a value falls on a rounding boundary, which is a thin band of pixels, and there by one step |
+| Coverage of polygon edges | 0 pixels for edges on integer vertices | Vulkan's rasterisation rule with 8 sub-pixel bits is exact for PS1 coordinates (integers up to 1023) |
+
+Why a tolerance at all, and not byte equality: the software renderer stays the reference and the default; the GPU
+renderer exists to draw at N > 1, where no byte equality can exist anyway. At N = 1 the comparison proves the rules
+(coverage, texture addressing, palette, modulation, mask) are the same; the tolerance covers only interpolation
+rounding. `--strict` makes the exit status 1 when an in-scope class is outside it.
+
+### Measured
+
+See the task report of m7-vkbase1 (`.team` report) for the first table, and "State of the first stage" at the end of
+this note for what was and was not measured when the note was written.
+
+## What R1 must keep open
+
+For FSR 2.3 / 3.1 (study U2) and for 60 FPS drawing by interpolation (GPU-Q5b: the game's logic stays at 30):
+
+1. **Depth is a slot, not an afterthought.** The vertex format has room for a per-vertex depth and the render pass is
+   built from a description, so R2 can add a depth attachment and a velocity attachment without a new pipeline design.
+   Until R2 the slot carries 0 and no depth test runs: the PS1's painter's order is what the ordering table gives.
+2. **The 3D pass and the 2D pass stay separable.** FSR must see the 3D picture before the 2D picture (text, menus, HUD)
+   is drawn; the user's GPU-Q2 wants 2D pixel-sharp. The decoder already knows which primitives are rectangles and
+   which polygons; V9 adds the tag (3D, 2D, overlay) per primitive, decided from the R2 table (a vertex with a GTE
+   record is 3D). Nothing in R1 may merge the two into one indistinguishable batch stream.
+3. **The scaled VRAM is not the output.** The presenter (V7) reads the display rectangle out of VRAM into its own
+   image; upscalers and the interpolated frame work on that image and on side attachments, never in VRAM. So VRAM keeps
+   PS1 semantics (a game that reads its framebuffer back gets what it drew).
+4. **A frame is a recorded list, not only pixels.** For interpolated 60 FPS the renderer must be able to draw the
+   primitive list of a game frame twice with different vertex positions (the previous frame's and this frame's, blended
+   at t = 0.5). So the batcher keeps the decoded primitives of the current and the previous game frame (vertex words,
+   state, the R2 record ids) until the next flip, and drawing reads from that list. R1's batch buffer is already
+   "decode, then draw"; V10 makes the list outlive the frame. Game code never sees it: game logic, ordering tables and
+   `ps1ram` are untouched, and with the option off nothing is kept.
+5. **Jitter.** FSR 2/3 needs a sub-pixel offset per presented frame: the vertex shader takes the scale and offset from a
+   push constant already; the jitter is one more pair there, applied to 3D primitives only.
+6. **Motion vectors** come from R2's table (the same vertex key in two consecutive frames gives the screen motion);
+   primitives without a record get zero motion. R1 only has to keep the key with the vertex (item 4).
+7. **No Vulkan handle is hidden.** `VkDev` exposes instance, physical device, device, queue and family: AMD's kit is
+   given these and our images (the reason SDL_GPU was rejected in the study).
+8. **Options.** Renderer, scale, "Fix flicker" (GPU-Q3: one option, on by default with the GPU renderer), upscaler and
+   "30 FPS (original)" / "60 FPS" register in the option table of [options-menu.md](options-menu.md); the renderer reads
+   them through one settings struct, set between frames only.
+
+## Tasks
+
+At most one coder-day each. "Owns" lists the files a task may change; two tasks may run at the same time only when
+their owned files do not overlap. All renderer code stays under `src/pc/gpu/vk/` and (for options and hooks)
+`src/pc/features/`; game C gets at most `PC_HOOK()` lines; `make check` stays byte-identical.
+
+### R1: the rest of the renderer
+
+| Id | Task | Owns | Needs | Done when |
+|---|---|---|---|---|
+| V1 | Measured baseline: run the harness on the synthetic scenes and on two game captures (title, first stage) at N = 1, fix what the exact classes show, set the tolerance numbers | `src/pc/gpu/vk/gpu_vk.c`, `shaders/prim.*`, `src/pc/gpuvk/vkcmp.c`, this note | m7-vkbase1 | exact classes at 0; table and final numbers in this note; `make pc-vk-test` strict in a job |
+| V2 | Semi-transparency, the four modes (B/2+F/2, B+F, B-F, B+F/4), with the texture's bit 15 choosing per texel | `src/pc/gpu/vk/blend.c` (new), `shaders/prim.frag`, pipeline table in `gpu_vk.c` | V1 | modes are exact at N = 1 for flat primitives (integer maths: mode 0 and 3 need the destination in the shader, so the draw reads the copy image or uses a two-pass form; the task picks and measures) |
+| V3 | Mask bit: "check mask before draw" (GP0 E6h bit 1) | `shaders/prim.frag`, `gpu_vk.c` (state only) | V2 (shares the destination read) | the mask scenes of `pc_gpusoft` equal |
+| V4 | Dithering (the 4x4 table, Gouraud and modulated-texture polygons only; at N > 1 an option decides between the PS1 pattern per PS1 pixel and none) | `shaders/prim.frag`, `src/pc/gpu/vk/dither.h` (new) | V1 | dithered classes inside the tolerance at N = 1 |
+| V5 | Texture window (GP0 E2h) | `shaders/prim.frag`, `gpu_vk.c` (state only) | V1 | window scenes equal |
+| V6 | Lines (40h to 5Fh, polylines) and VRAM-to-VRAM copy (80h), GP0 C0h port read | `src/pc/gpu/vk/lines.c`, `src/pc/gpu/vk/copy.c` (new) | V1 | the harness has no "skipped" row |
+| V7 | Presenter: a Vulkan surface on the SDL window, swapchain, the display rectangle (GP1 05h to 08h) scaled into it with the modes of today's presenter (integer, aspect), window resize, device loss | `src/pc/gpu/vk/present.c` (new), `src/pc/sdl/video_vk.c` (new), a switch in `src/pc/sdl/video.c` | m7-vkbase1 | a game frame on screen through Vulkan with a developer switch; the software path untouched when the switch is off |
+| V8 | The sink switch: the game's stream goes to the chosen renderer; frame start and end; the software GPU keeps running beside it in a debug mode ("shadow") for live comparison | `src/pc/gpu/gpu_select.c` (new), `src/pc/features/renderer_opt.c` (new) | V7 | the game is playable on the Vulkan renderer at N = 1 |
+| V9 | Scale N > 1 in play: uploads and readbacks at scale, texture sampling between PS1 pixels (nearest for 2D, option for 3D), the 2D / 3D tag per primitive | `gpu_vk.c`, `shaders/prim.*` | V8 | N = 2, 4 in play; text and menus pixel-sharp (GPU-Q2) |
+| V10 | The frame's primitive list kept across the flip (item 4 above), no behaviour change | `src/pc/gpu/vk/framelist.c` (new), `gpu_vk.c` (batcher) | V8 | harness unchanged; the list of two frames can be replayed in a test |
+| V11 | Framebuffer effects: capture a stage, list every textured primitive whose page overlaps a display buffer (study R1 (c), "not checked"), make the cases work at N > 1 | `gpu_vk.c` (texture sync), a census script `tools/pc/vk_fbcensus.py` (new) | V9 | the census in this note; each case right at N = 2 |
+| V12 | Options in the game's menu: renderer, scale, fullscreen and resolution | `src/pc/features/renderer_opt.c`, the option table rows | V8, the options-menu task | options change between frames without a restart where possible |
+| V13 | Windows: MinGW compile and link with `MML_VK=1`, the notice in the Windows package, a run on the Windows PC by the orchestrator | `tools/pc/win/configure_win.py` (the M11 block), `tools/pc/win/win_check.sh`, `docs/pc-windows.md` | V7 | `make win` with the renderer; first frame on the Windows PC |
+| V14 | Speed and layouts: optimal image layouts instead of GENERAL, fewer copies between the two VRAM images, one submit per frame | `gpu_vk.c` | V8 | frame time at N = 4 on the user's machine on record |
+
+### R2: precise vertices and depth
+
+| Id | Task | Owns | Needs | Done when |
+|---|---|---|---|---|
+| P1 | The GTE record: a `PC_HOOK` in `src/pc/gte/gte.c` stores sub-pixel x, y and depth for every projected vertex, keyed by the address the screen word is stored to; the table lives outside `ps1ram` and is cleared per frame | `src/pc/features/precise/record.c` (new), the hook lines in `src/pc/gte/gte.c` | none (can start now) | a test proves the game's RAM hash is unchanged with the record on |
+| P2 | The lookup: the sink is told the address of each primitive (the ordering-table walk knows it); hits and misses are counted per primitive class | `src/pc/features/precise/lookup.c` (new), `src/pc/gpu/gpu_select.c` | P1, V8 | hit rate per stage on record |
+| P3 | Precise positions in the vertex shader (the reserved slot), integer fallback on a miss | `shaders/prim.vert`, `gpu_vk.c` (vertex fill) | P2, V9 | no wobble on a turning camera at N = 4; option off = integer positions, harness unchanged |
+| P4 | Depth attachment written from the record (no depth test for PS1 order; the buffer is for FSR and the flicker fix) | `gpu_vk.c` (render pass description), `src/pc/gpu/vk/depth.c` (new) | P3 | a depth picture of a stage that looks right |
+| P5 | The misses: the places that copy or compute screen words by hand (`Tile_split_quad` and the like) get their own record calls through `PC_HOOK` | `src/pc/features/precise/`, hook lines in the named game files | P2 | hit rate above the number P2 set as the goal |
+| P6 | Motion vectors from two frames of records; the velocity attachment | `src/pc/gpu/vk/velocity.c` (new), `framelist.c` | P4, V10 | a velocity picture of a moving camera that looks right |
+
+### Order and what can run in parallel
+
+1. **V1** first and alone (it may still move the shared files).
+2. Then three lanes at once: **V2 then V3** (blend and mask, the fragment shader's destination read); **V7 then V8**
+   (presenter and switch: own files); **P1** (GTE record: own files). **V4, V5 and V6** each touch `prim.frag` or new
+   files of their own: one coder takes them one after the other, after V3, so that `prim.frag` has one owner at a time.
+3. After V8: **V9**, **V10** and **V13** by different coders (V9 owns `gpu_vk.c` then; V10 only the batcher part, so
+   V10 starts when V9's upload work has merged); **P2** follows P1 and V8.
+4. Then **V11, V12, V14** and **P3 to P6** in their "Needs" order. The flicker fixes (study F1, F2) and the upscalers
+   (U2; GPU-Q1: the FSR 3.1 GPU run is the first job of that work) start when P4 and P6 are in.
+
+The shared files are `gpu_vk.c` and `shaders/prim.frag`: a task that needs one of them outside its row says so in its
+claim, and the orchestrator does not run two such tasks at once.
+
+## State of the first stage
+
+Written by m7-vkbase1; the task's report has the job numbers.
+
+- Build ground: done as described above.
+- Renderer and harness: written; what the jobs proved (compile, link, the table) is in the report. Anything the report
+  marks as not measured is V1's first duty.
