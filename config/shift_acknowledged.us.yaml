@@ -64,9 +64,9 @@ units:
   shl_05:
     src/ovl/shl_05/landing_shot.c.o: {abs-sym.bss: 8, abs-sym.data: 6}
   shl_06:
-    src/ovl/shl_06/text.c.o: {abs-sym.bss: 2}
+    src/ovl/shl_06/spread_shot.c.o: {abs-sym.bss: 2}
   shl_07:
-    src/ovl/shl_07/text.c.o: {abs-sym.bss: 2, abs-sym.data: 2}
+    src/ovl/shl_07/attract_effect.c.o: {abs-sym.bss: 2, abs-sym.data: 2}
   shl_08:
     src/ovl/shl_08/text.c.o: {abs-sym.bss: 4}
   shl_09:

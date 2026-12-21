@@ -1942,7 +1942,7 @@ Patch from working source.
      shot->f4C = 0;
 ```
 
-## shl_06/text / Shl06_initialize_spread_shots
+## shl_06/spread_shot / Shl06_initialize_spread_shots
 
 ### allocate-copy-launch
 
@@ -1951,8 +1951,8 @@ Factor the entire successful-allocation path and read the signed level through t
 Patch from working source.
 
 ```diff
---- src/ovl/shl_06/text.c
-+++ src/ovl/shl_06/text.c
+--- src/ovl/shl_06/spread_shot.c
++++ src/ovl/shl_06/spread_shot.c
 @@ -40,11 +40,19 @@
 
 -/* Aims the shot, then allocates two to six copies with random spread.
@@ -2049,8 +2049,8 @@ Put the masked draw and signed bias in a typed launch helper and test the child-
 Patch from working source.
 
 ```diff
---- src/ovl/shl_06/text.c
-+++ src/ovl/shl_06/text.c
+--- src/ovl/shl_06/spread_shot.c
++++ src/ovl/shl_06/spread_shot.c
 @@ -49,2 +49,8 @@
   * of before it, and the inline draw folds K into f64 (docs/hard/hard-m7-retry23a.md). */
 +static inline void launch_spread(StgRec *child, SVECTOR *rotation, StgRec *shot, s32 bias) {
@@ -2111,8 +2111,8 @@ Keep each signed player-level read after the corresponding callbacks, use a copy
 Patch from copy-and-draw.
 
 ```diff
---- src/ovl/shl_06/text.c
-+++ src/ovl/shl_06/text.c
+--- src/ovl/shl_06/spread_shot.c
++++ src/ovl/shl_06/spread_shot.c
 @@ -49,3 +49,5 @@
   * of before it, and the inline draw folds K into f64 (docs/hard/hard-m7-retry23a.md). */
 -static inline void launch_spread(StgRec *child, SVECTOR *rotation, StgRec *shot, s32 bias) {
@@ -2168,8 +2168,8 @@ Put the masked draw and signed bias in a typed launch helper and test the child-
 Patch from working source.
 
 ```diff
---- src/ovl/shl_06/text.c
-+++ src/ovl/shl_06/text.c
+--- src/ovl/shl_06/spread_shot.c
++++ src/ovl/shl_06/spread_shot.c
 @@ -49,2 +49,5 @@
   * of before it, and the inline draw folds K into f64 (docs/hard/hard-m7-retry23a.md). */
 +static inline void launch_spread(s32 sample, s32 bias, StgRec *shot, SVECTOR *rotation, StgRec *child) {
@@ -2227,8 +2227,8 @@ Put the masked draw and signed bias in a typed launch helper and test the child-
 Patch from sample-first.
 
 ```diff
---- src/ovl/shl_06/text.c
-+++ src/ovl/shl_06/text.c
+--- src/ovl/shl_06/spread_shot.c
++++ src/ovl/shl_06/spread_shot.c
 @@ -49,3 +49,3 @@
   * of before it, and the inline draw folds K into f64 (docs/hard/hard-m7-retry23a.md). */
 -static inline void launch_spread(s32 sample, s32 bias, StgRec *shot, SVECTOR *rotation, StgRec *child) {
@@ -2273,8 +2273,8 @@ Keep each signed player-level read after the corresponding callbacks, use a copy
 Patch from shot-first.
 
 ```diff
---- src/ovl/shl_06/text.c
-+++ src/ovl/shl_06/text.c
+--- src/ovl/shl_06/spread_shot.c
++++ src/ovl/shl_06/spread_shot.c
 @@ -49,3 +49,6 @@
   * of before it, and the inline draw folds K into f64 (docs/hard/hard-m7-retry23a.md). */
 -static inline void launch_spread(StgRec *child, SVECTOR *rotation, StgRec *shot, s32 bias, s32 sample) {
@@ -2343,8 +2343,8 @@ Keep each signed player-level read after the corresponding callbacks, use a copy
 Patch from tail-field.
 
 ```diff
---- src/ovl/shl_06/text.c
-+++ src/ovl/shl_06/text.c
+--- src/ovl/shl_06/spread_shot.c
++++ src/ovl/shl_06/spread_shot.c
 @@ -49,4 +49,9 @@
   * of before it, and the inline draw folds K into f64 (docs/hard/hard-m7-retry23a.md). */
 -static inline void Shl06_copy_and_launch(StgRec *child, const SVECTOR *rotation, StgRec *shot, s32 bias) {
@@ -2406,8 +2406,8 @@ Keep each signed player-level read after the corresponding callbacks, use a copy
 Patch from take-and-launch.
 
 ```diff
---- src/ovl/shl_06/text.c
-+++ src/ovl/shl_06/text.c
+--- src/ovl/shl_06/spread_shot.c
++++ src/ovl/shl_06/spread_shot.c
 @@ -52,6 +52,4 @@
 
 -static inline void Shl06_copy_and_launch(const SVECTOR *rotation, StgRec *shot, s32 bias) {
@@ -10461,10 +10461,10 @@ index ec39ee8025..e815eb5fb0 100644
 -INCLUDE_ASM("asm/us/ovl/shl_05/nonmatchings/landing_shot", Shl05_initialize_shot);
 -#endif
 
-diff --git a/src/ovl/shl_06/text.c b/src/ovl/shl_06/text.c
+diff --git a/src/ovl/shl_06/spread_shot.c b/src/ovl/shl_06/spread_shot.c
 index 8927df36c9..5ce7dc6518 100644
---- a/src/ovl/shl_06/text.c
-+++ b/src/ovl/shl_06/text.c
+--- a/src/ovl/shl_06/spread_shot.c
++++ b/src/ovl/shl_06/spread_shot.c
 @@ -40,11 +40,19 @@ void Shl06_launch_shot(StgRec *r, s32 ang, s32 spread);
 
 -/* Aims the shot, then allocates two to six copies with random spread.
@@ -10551,7 +10551,7 @@ index 8927df36c9..5ce7dc6518 100644
 @@ -105,5 +81,2 @@ void Shl06_initialize_spread_shots(StgHdlRec *header) {
  }
 -#else
--INCLUDE_ASM("asm/us/ovl/shl_06/nonmatchings/text", Shl06_initialize_spread_shots);
+-INCLUDE_ASM("asm/us/ovl/shl_06/nonmatchings/spread_shot", Shl06_initialize_spread_shots);
 -#endif
 
 diff --git a/src/ovl/shl_09/text.c b/src/ovl/shl_09/text.c

@@ -30,7 +30,7 @@ when a search produces no candidate.
 | st0c | `func_801084C8` | `src/ovl/st0c/text_80105868.c` | 456 | frame-pad two words with the starting D7 pointer | `mgaezip1` | 235 → 130 |
 | st10 | `func_801081EC` | `src/ovl/st10/text_8010558C.c` | 456 | frame-pad two words with the starting D7 pointer | `mgfzyllv` | 235 → 140 |
 | st1d | `func_80102B54` | `src/ovl/st1d/text.c` | 520 | carry-temp next state across case 2 flag store | `mglm5xs8` | 535 → 535 (no output) |
-| shl_06 | `func_800D8854` | `src/ovl/shl_06/text.c` | 536 | existing same-file sibling frame locals | `mgr4cpmf` | 370 → 310 |
+| shl_06 | `func_800D8854` | `src/ovl/shl_06/spread_shot.c` | 536 | existing same-file sibling frame locals | `mgr4cpmf` | 370 → 310 |
 | main | `func_80033F04` | `src/main/actor_anim.c` | 696 | frame-pad two words before matrix calculation | `mgwk267t` | 4560 → 4205 |
 | main | `func_80063C30` | `src/main/request_screen_fx.c` | 704 | frame-pad two words before request reads | `mh22n3tr` | 890 → 700 |
 

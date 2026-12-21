@@ -47,7 +47,7 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 
 ### m7-subrec167 r1: first sub-record survey
 
-Surveyed all tagged sites in `src/ovl/shl_06/text.c` against the existing
+Surveyed all tagged sites in `src/ovl/shl_06/spread_shot.c` against the existing
 file-local `Shl06Rec` (0x68), `Shl06ShotSize` (0x08), and shared views.
 No new types or fields were established; no existing names or bodies changed.
 
@@ -85,19 +85,19 @@ scope, layout or reader-evidence limits, without a codegen experiment.
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `Shl06Rec.f0C` | `contact_mask_selector` (was `f0C`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:28); sites: `src/ovl/shl_06/text.c` |
-| `Shl06Rec.f64` | `launch_yaw` (was `f64`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:28); sites: `src/ovl/shl_06/text.c` |
+| `Shl06Rec.f0C` | `contact_mask_selector` (was `f0C`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:28); sites: `src/ovl/shl_06/spread_shot.c` |
+| `Shl06Rec.f64` | `launch_yaw` (was `f64`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:28); sites: `src/ovl/shl_06/spread_shot.c` |
 
 ### m7-frenb4 r1 (row hFX)
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `StgFx.kind` | `flag` (was `kind`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/shl_06/text.c` |
-| `StgFx.f2` | `kind` (was `f2`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/shl_06/text.c` |
-| `StgFx.f38` | `pos` (was `f38`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/shl_06/text.c` |
+| `StgFx.kind` | `flag` (was `kind`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/shl_06/spread_shot.c` |
+| `StgFx.f2` | `kind` (was `f2`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/shl_06/spread_shot.c` |
+| `StgFx.f38` | `pos` (was `f38`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/shl_06/spread_shot.c` |
 
 ### m7-frenb4 r1 (row hSR)
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `SceneRec.f08` | `first_selector` (was `f08`) | field | `.team/m7-renameplan2-r1-report.md` row hSR (hdr4:282); sites: `include/scenerec.h`, `src/ovl/shl_06/text.c` |
+| `SceneRec.f08` | `first_selector` (was `f08`) | field | `.team/m7-renameplan2-r1-report.md` row hSR (hdr4:282); sites: `include/scenerec.h`, `src/ovl/shl_06/spread_shot.c` |

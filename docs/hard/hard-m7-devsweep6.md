@@ -26,7 +26,7 @@ Plain trials used the configured compiler, expected objects and normal linked ad
 | `src/main/memcard_save.c` `Card_screen_step` | D15 (2 sites) | skipped: live file claim | mml-m7-mainname33-r1 (running), /home/chris/MML1-decomp/docs/claims.md:2158 |
 | `src/ovl/shl_03/trail_shot.c` `Shl03_update_shot` | D5 | demoted to FUNCTIONAL | delete unused pad: 8 differing lines, score 202; target 496 B. |
 | `src/ovl/shl_04/follow_effect.c` `Shl04_update_follow` | D5 | demoted to FUNCTIONAL | delete unused pad: 12 differing lines, score 303; target 356 B. |
-| `src/ovl/shl_06/text.c` `Shl06_update_shot` | D5 | demoted to FUNCTIONAL | delete unused pad: 6 differing lines, score 138; target 448 B. |
+| `src/ovl/shl_06/spread_shot.c` `Shl06_update_shot` | D5 | demoted to FUNCTIONAL | delete unused pad: 6 differing lines, score 138; target 448 B. |
 | `src/ovl/st00/text_801010C4.c` `Title_step_cue_00_timed_actor_modes` | D5 | skipped: live file claim | mml-m7-mainname33-r1 (running), /home/chris/MML1-decomp/docs/claims.md:2158; mml-m7-stgapply74fix-r1 (parked), /home/chris/MML1-farmhits/docs/claims.md:2159 |
 | `src/ovl/st00/text_801010C4.c` `St00_setup_ruin_exit_scene` | D5 | skipped: live file claim | mml-m7-mainname33-r1 (running), /home/chris/MML1-decomp/docs/claims.md:2158; mml-m7-stgapply74fix-r1 (parked), /home/chris/MML1-farmhits/docs/claims.md:2159 |
 | `src/ovl/st00/text_801053B8.c` `Stg_step_bobbing_object` | D5 | skipped: live file claim | mml-m7-mainname33-r1 (running), /home/chris/MML1-decomp/docs/claims.md:2158; mml-m7-stgapply74fix-r1 (parked), /home/chris/MML1-farmhits/docs/claims.md:2159 |

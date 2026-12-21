@@ -45,9 +45,9 @@ ever given a stack slot, which the lever needs; **(c)** more than 8 untouched by
 | `src/ovl/shl_03/trail_shot.c:121` | Shl03_update_shot | 0x40 | 32 | aaaa........RRR. | c | 32 B untouched in 0x10+32[aR] |
 | `src/ovl/shl_04/follow_effect.c:60` | Shl04_update_follow | 0x68 | 64 | aaaa........&s........RRR. | c | 64 B untouched in 0x10+32[a&] 0x38+32[sR] |
 | `src/ovl/shl_04/follow_effect.c:163` | Shl04_update_follow_matrix | 0x90 | 56 | aaaa&ll.......&s&.......&SSSSSSSRRRR | c | 56 B untouched in 0x1C+28[l&] 0x44+28[&&] |
-| `src/ovl/shl_06/text.c:57` | Shl06_initialize_spread_shots | 0x60 | 60 | aaaa..S.............RRRR | c | 60 B untouched in 0x10+8[aS] 0x1C+52[SR] |
-| `src/ovl/shl_06/text.c:100` | Shl06_update_shot | 0x38 | 32 | aaaa........RR | c | 32 B untouched in 0x10+32[aR] |
-| `src/ovl/shl_07/text.c:24` | Shl07_initialize_attraction | 0x30 | 24 | aaaa......RR | c | 24 B untouched in 0x10+24[aR] |
+| `src/ovl/shl_06/spread_shot.c:57` | Shl06_initialize_spread_shots | 0x60 | 60 | aaaa..S.............RRRR | c | 60 B untouched in 0x10+8[aS] 0x1C+52[SR] |
+| `src/ovl/shl_06/spread_shot.c:100` | Shl06_update_shot | 0x38 | 32 | aaaa........RR | c | 32 B untouched in 0x10+32[aR] |
+| `src/ovl/shl_07/attract_effect.c:24` | Shl07_initialize_attraction | 0x30 | 24 | aaaa......RR | c | 24 B untouched in 0x10+24[aR] |
 | `src/ovl/shl_0a/text.c:118` | Shl_update_ballistic_shell | 0x38 | 32 | aaaa........RR | c | 32 B untouched in 0x10+32[aR] |
 | `src/ovl/st00/text_801010C4.c:245` | Title_step_cue_00_timed_actor_modes | 0x8 | 8 | .. | b | 8 B leaf frame, nothing stored: no call, so every pseudo gets a temporary register and none gets a slot |
 | `src/ovl/st00/text_801010C4.c:819` | St00_setup_ruin_exit_scene | 0x28 | 8 | aaaa..RRR. | a-edge | 8 B between the argument area and the saved registers; 3 saved regs, no spill slots: low pressure |

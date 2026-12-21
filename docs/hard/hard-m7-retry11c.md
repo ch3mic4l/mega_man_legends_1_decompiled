@@ -57,7 +57,7 @@ row is **unchanged FUNCTIONAL**; no rejected candidate is the committed form.
 | shl_0d/text | `func_800D8D08` | 45 / 443 | 768 / 776 | New independent-component orders lose; saved-register rotation, hazard nops and final-clear base remain. |
 | shl_05/landing_shot | `func_800D8928` | 15 / 270 | 608 / 616 | Cancelling flag operations remain refused; earlier independent flag/reset store orders skipped. |
 | shl_05/landing_shot | `func_800D935C` | 38 / 1605 | 220 / 244 | Nine-copy family still needs refused D2 position self-stores; no new ruling opens it. |
-| shl_06/text | `func_800D8854` | 50 / 2836 | 544 / 536 | Earlier word aim, split RNG and aggregate/frame-shaping attempts skipped; no new form for this body. |
+| shl_06/spread_shot | `func_800D8854` | 50 / 2836 | 544 / 536 | Earlier word aim, split RNG and aggregate/frame-shaping attempts skipped; no new form for this body. |
 | shl_04/follow_effect | `func_800D8AE4` | 37 / 793 | 352 / 352 | New cross-overlay frame probe matches, but sibling relationship awaits a ruling; source unchanged. |
 | main/stage_fx | `func_80045FE4` | 2 / 260 | 36 / 36 | Dead-result copy/return scheduling; known match uses refused redundant branch. |
 | main/stage_fx | `func_80046008` | 2 / 260 | 36 / 36 | Same 36 B family and refused branch boundary. |
