@@ -81,11 +81,11 @@ ever given a stack slot, which the lever needs; **(c)** more than 8 untouched by
 | `src/ovl/st13/text.c:1331` | Stg_step_launched_object_blink_out | 0x30 | 16 | aaaa....RRR. | c | 16 B untouched in 0x10+16[aR] |
 | `src/ovl/st13/objects_and_actors.c:2082` | Stg_door_open_on_flag_7B1_at_tile | 0x50 | 56 | aaaa..............RR | c | 56 B untouched in 0x10+56[aR] |
 | `src/ovl/st13/actor4e0.c:1437` | Stg_anim_palette_step | 0x30 | 24 | aaaa......R. | c | 24 B untouched in 0x10+24[aR] |
-| `src/ovl/st14/text_801011D4.c:1924` | Stg_door_open_on_flag_7B1_at_tile | 0x50 | 56 | aaaa..............RR | c | 56 B untouched in 0x10+56[aR] |
-| `src/ovl/st14/text_8010CB98.c:1918` | Stg_throwable_fly | 0x38 | 24 | aaaa......RRR. | c | 24 B untouched in 0x10+24[aR] |
-| `src/ovl/st14/text_8010CB98.c:2051` | Stg_step_launched_object_blink_out | 0x30 | 16 | aaaa....RRR. | c | 16 B untouched in 0x10+16[aR] |
-| `src/ovl/st14/text_8010CB98.c:2681` | Stg_hoverer_chase_player | 0x58 | 32 | aaaassSs........RRRRR. | c | 32 B untouched in 0x20+32[sR] |
-| `src/ovl/st14/text_8010CB98.c:3164` | Stg_anim_palette_step | 0x30 | 24 | aaaa......R. | c | 24 B untouched in 0x10+24[aR] |
+| `src/ovl/st14/stage_objects.c:1924` | Stg_door_open_on_flag_7B1_at_tile | 0x50 | 56 | aaaa..............RR | c | 56 B untouched in 0x10+56[aR] |
+| `src/ovl/st14/boss_and_lake_group.c:1918` | Stg_throwable_fly | 0x38 | 24 | aaaa......RRR. | c | 24 B untouched in 0x10+24[aR] |
+| `src/ovl/st14/boss_and_lake_group.c:2051` | Stg_step_launched_object_blink_out | 0x30 | 16 | aaaa....RRR. | c | 16 B untouched in 0x10+16[aR] |
+| `src/ovl/st14/boss_and_lake_group.c:2681` | Stg_hoverer_chase_player | 0x58 | 32 | aaaassSs........RRRRR. | c | 32 B untouched in 0x20+32[sR] |
+| `src/ovl/st14/boss_and_lake_group.c:3164` | Stg_anim_palette_step | 0x30 | 24 | aaaa......R. | c | 24 B untouched in 0x10+24[aR] |
 | `src/ovl/st15/text.c:1218` | Stg_anim_palette_step | 0x30 | 24 | aaaa......R. | c | 24 B untouched in 0x10+24[aR] |
 | `src/ovl/st16/text_80100F68.c:1228` | Stg_anim_palette_step | 0x30 | 24 | aaaa......R. | c | 24 B untouched in 0x10+24[aR] |
 | `src/ovl/st17/text_8010C36C.c:2127` | Stg_homing_shot_init | 0x68 | 48 | aaaa&S&ll.&...........RRRR | c | 48 B untouched in 0x24+4[l&] 0x2C+44[&R] |

@@ -29,7 +29,7 @@ Census after the four fixes (before the sweep's own changes): 639 findings (646 
 | `func_80112638` | st0a/text_8010F1F0 | D2 | c | family of func_800D935C (identical asm): same plain-form figures; the permuter run of the family's first member applies; later MATCHING (m7-selfstore2: STG_REWRITE_HALF, ruling 2026-11-08) |
 | `func_80111558` | st0b/text_8010A110 | D2 | c | family of func_800D935C (identical asm): same plain-form figures; the permuter run of the family's first member applies; later MATCHING (m7-selfstore1: STG_REWRITE_HALF, ruling 2026-11-08) |
 | `func_80102C7C` | st13/text | D2 | c | family of func_800D935C (identical asm): same plain-form figures; the permuter run of the family's first member applies; later MATCHING (m7-selfstore2: STG_REWRITE_HALF, ruling 2026-11-08) |
-| `func_801107AC` | st14/text_8010CB98 | D2 | c | family of func_800D935C (identical asm): same plain-form figures; the permuter run of the family's first member applies; later MATCHING (m7-selfstore1: STG_REWRITE_HALF, ruling 2026-11-08) |
+| `func_801107AC` | st14/boss_and_lake_group | D2 | c | family of func_800D935C (identical asm): same plain-form figures; the permuter run of the family's first member applies; later MATCHING (m7-selfstore1: STG_REWRITE_HALF, ruling 2026-11-08) |
 | `func_80110214` | st05/text_80110214 | D2 | c | `sub++; sub--;` (the permuter's own no-op pair); the plain form scores 835, the farm permuter's best is 10 (not a match) |
 | `func_8010B7A4` | st17/text_80109334 | D2 | c | `slot++; slot--;`; the plain form scores 225, the farm permuter's best is 80 (not a match) |
 | `func_8011CF8C` | st05/text_8011A194 | D4 | a | the constant inline, matches |
@@ -77,7 +77,7 @@ Census after the four fixes (before the sweep's own changes): 639 findings (646 
 | `func_801046A0` | st19/text | D8 | c | bytes of StgSub's halfwords (flags, f4, f6 high bytes): splitting the halfwords into byte fields is struct work for another commit |
 | `func_80104E94` | st19/text | D8 | c | bytes of StgSub's halfwords (flags, f4, f6 high bytes): splitting the halfwords into byte fields is struct work for another commit |
 | `Moji_work_reset` | main/game_800485E4 | D8 (file) | a | MojiSlot idx / w48 instead of the SlotHalf and SlotWord extern views; matches |
-| `func_80105898` | st14/text_801011D4 | D8 (file) | a | one `Stg5A64Row` for D_80115A64 (val, h2, h4) instead of the Stg5A64Col views; matches |
+| `func_80105898` | st14/stage_objects | D8 (file) | a | one `Stg5A64Row` for D_80115A64 (val, h2, h4) instead of the Stg5A64Col views; matches |
 | `func_8010C994, func_8010E514` | st17/text_8010C36C | D8 (file) | a | D_8011BE40[i].y/.z/.w of StgOfs instead of the D_8011BE42/44/46 views; matches |
 | `func_801DB43C` | support/text | D8 (file) | a | SupFlagRec.other of D_801DBE90 instead of D_801DBE94; matches |
 

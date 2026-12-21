@@ -31,7 +31,7 @@ the device is what the swarm's version needed to match.
 | `func_80106C5C` | st04/text_801061D8 | dz computed inside the dx test: 23 lines differ (score 1360) | dz formed before the first bounds test to schedule the z load |
 | `func_80104740` | st0a/text_80103168 | tgt->f56 read at the f56 store: 15 lines differ (score 895) | the target yaw read into a u16 local before the f110/f328/f32C stores |
 | `func_80114BC8` | st13/tile_scripts_boss_trio | table halfword read at the pos.x store: 14 lines differ, 300 vs 296 B | the halfword hoisted into a local above the pos.y = -1 store |
-| `func_8010CB98` | st14/text_8010CB98 | g->f6 & 0xF taken after the f44 store: 15 lines differ, 540 vs 536 B (inline per test: 18 lines) | the f6 & 0xF read held in a local before the f44 store |
+| `func_8010CB98` | st14/boss_and_lake_group | g->f6 & 0xF taken after the f44 store: 15 lines differ, 540 vs 536 B (inline per test: 18 lines) | the f6 & 0xF read held in a local before the f44 store |
 | `func_801022DC` | st1a/text | flat `D_8012F710[arg1 * 7 + (rand() & 7)]` (either operand order): 6-7 lines differ, 344 vs 348 B (base address formed before the index add) | the out-of-bounds 2-D index `[arg1][rand() & 7]` (column 7 reads the next row) |
 | `func_80100D84` | st1e/text | unused `StgPos pos` and its three stores removed: 10 lines differ, 204 vs 220 B | D5 write-only frame-pad local `StgPos pos` |
 | `func_80101CE8` | st18/text | `s32 sp10[4]` (the callee's real Word4): 6 lines differ, frame 0x28 vs 0x30 | D5 two padding words `sp10[6]` to size the frame |

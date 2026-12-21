@@ -197,7 +197,7 @@ is only honest when every handler of that kind uses the bytes that way: read the
 
 ## st14 title-controller region (m7-swpromo3fix r1)
 
-`StgTitleRec` in `src/ovl/st14/text_8010CB98.c` composes the shared region macros, replacing
+`StgTitleRec` in `src/ovl/st14/boss_and_lake_group.c` composes the shared region macros, replacing
 0x180..0x2C7 with 24 `SVECTOR` entries and opaque remainder, and 0x500 with `StgTabRec script`.
 The init writes entries 0..23 and sets entry 21's brightness bit; offset assertions cover the last
 brightness halfword (0x23E) and script (0x500), with total extent 0x514. The st14 scratchpad +0x5C

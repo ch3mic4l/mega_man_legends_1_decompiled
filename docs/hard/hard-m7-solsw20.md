@@ -44,11 +44,11 @@ Baseline figures include relocation differences as reported by the tool. A basel
 | `src/main/game.c` | `func_800133D8` | 9 differing lines, size 52 vs 64 bytes (score 345) | D1 absolute store boundary; compiler/file changes forbidden. | `hard-m7-mainfix1.md` |
 | `src/main/game.c` | `Title_toggle_stage` | 10 differing lines (score 505) | Promoted by duplicating only the sub-index clear in both arms (11-02 arm duplication). | `hard-m7-solsw20.md` |
 | `src/main/game.c` | `func_800137D4` | 13 differing lines (score 275) | OT argument registers; typed rows, index locals and pointer forms already tried. | `hard-m7-mainretry3.md` |
-| `src/ovl/st14/text_8010CB98.c` | `func_8010CDB0` | 4 differing lines (score 20) | MISS: two endpoint-factored interpolation forms; baseline retained. | `hard-m7-singlerule1.md` |
-| `src/ovl/st14/text_8010CB98.c` | `func_8010E03C` | MATCH | D7 +0x500 address passed once across calls; 11-03 permits loads only. | `hard-m7-retry7b.md` |
-| `src/ovl/st14/text_8010CB98.c` | `func_8010E0B0` | MATCH | D7 +0x500 pointer used once; no second field access or typed pass plus field. | `hard-m7-stagefam7.md` |
-| `src/ovl/st14/text_8010CB98.c` | `func_801107AC` | MATCH | D2 self-store/address device; no fresh permitted form. | `hard-m7-retry7b.md` |
-| `src/ovl/st14/text_8010CB98.c` | `func_801115E0` | 75 differing lines, size 728 vs 772 bytes (score 4176) | Frame gap / dead SVECTOR; no single original sibling covers the gap. | `hard-m7-stagebig1.md` |
+| `src/ovl/st14/boss_and_lake_group.c` | `func_8010CDB0` | 4 differing lines (score 20) | MISS: two endpoint-factored interpolation forms; baseline retained. | `hard-m7-singlerule1.md` |
+| `src/ovl/st14/boss_and_lake_group.c` | `func_8010E03C` | MATCH | D7 +0x500 address passed once across calls; 11-03 permits loads only. | `hard-m7-retry7b.md` |
+| `src/ovl/st14/boss_and_lake_group.c` | `func_8010E0B0` | MATCH | D7 +0x500 pointer used once; no second field access or typed pass plus field. | `hard-m7-stagefam7.md` |
+| `src/ovl/st14/boss_and_lake_group.c` | `func_801107AC` | MATCH | D2 self-store/address device; no fresh permitted form. | `hard-m7-retry7b.md` |
+| `src/ovl/st14/boss_and_lake_group.c` | `func_801115E0` | 75 differing lines, size 728 vs 772 bytes (score 4176) | Frame gap / dead SVECTOR; no single original sibling covers the gap. | `hard-m7-stagebig1.md` |
 | `src/main/game_8002C794.c` | `func_8002C794` | 64 differing lines, size 304 vs 312 bytes (score 2170) | Typed queue and packed-value forms already tried; register/alias scheduling remains. | `hard-m7-mainretry3.md` |
 | `src/main/game_8002C794.c` | `func_8002C8CC` | 47 differing lines, size 320 vs 324 bytes (score 1858) | Typed queue/cursor forms already tried; index and byte offset allocation remains. | `hard-m7-mainretry3.md` |
 | `src/main/game_8002C794.c` | `Shadow_draw_queued_quad` | 7 differing lines, size 984 vs 968 bytes (score 433) | Defined SVECTOR padding initialization is required; removing it reads uninitialized data. | `hard-m7-retry4a.md` |

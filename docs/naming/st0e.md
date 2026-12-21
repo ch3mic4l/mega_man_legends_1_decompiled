@@ -197,7 +197,7 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| st0e `func_80103588`/`func_801035EC`/`func_80103674`/`func_8010392C`/`func_8010397C`/`func_80103BB4`, st13 `func_8010D7A0`/`func_8010D804`/`func_8010D88C`/`func_8010DB44`/`func_8010DB94`/`func_8010DDCC`, st14 `func_80109EA4`/`func_80109F08`/`func_80109F90`/`func_8010A248`/`func_8010A298`/`func_8010A4D0` | the six names above, in that order (proposals, not renamed) | func | m7-stgname11 r1: the other copies of the six rows above, in files with open claims (st0e `text_8010148C.c`, st13 `walker.c` lane4 m7-stgsingle*, st14 `text_80108290.c`). st1d's second foe (`text_8010A570.c`: `func_8010E154` = look_start, `func_8010E494` = approach_start, the file of st1d's `Stg_chase_player_timed`) is held by farmhits m7-stgsingle1 and lane4 m7-stgsingle5 and needs distinct names (the unit holds the names above now). |
+| st0e `func_80103588`/`func_801035EC`/`func_80103674`/`func_8010392C`/`func_8010397C`/`func_80103BB4`, st13 `func_8010D7A0`/`func_8010D804`/`func_8010D88C`/`func_8010DB44`/`func_8010DB94`/`func_8010DDCC`, st14 `func_80109EA4`/`func_80109F08`/`func_80109F90`/`func_8010A248`/`func_8010A298`/`func_8010A4D0` | the six names above, in that order (proposals, not renamed) | func | m7-stgname11 r1: the other copies of the six rows above, in files with open claims (st0e `text_8010148C.c`, st13 `walker.c` lane4 m7-stgsingle*, st14 `interactive_and_patrol_actors.c`). st1d's second foe (`text_8010A570.c`: `func_8010E154` = look_start, `func_8010E494` = approach_start, the file of st1d's `Stg_chase_player_timed`) is held by farmhits m7-stgsingle1 and lane4 m7-stgsingle5 and needs distinct names (the unit holds the names above now). |
 
 ### m7-stgpair7 r1: proposals for stage families of 2 or 3 copies (ruling 21: no code change)
 
@@ -827,14 +827,14 @@ low half of +0xD0), owner and callee extents, `D_80098844` descriptor bytes, and
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `StgSelPair.f0` | `first_value` (was `f0`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R4a (F166); sites: `src/ovl/st0e/text.c`, `src/ovl/st14/text_8010CB98.c` |
-| `StgSelPair.f10` | `second_script` (was `f10`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R4a (F166); sites: `src/ovl/st0e/text.c`, `src/ovl/st14/text_8010CB98.c` |
-| `StgSelPair.f2` | `first_previous` (was `f2`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R4a (F166); sites: `src/ovl/st0e/text.c`, `src/ovl/st14/text_8010CB98.c` |
-| `StgSelPair.f4` | `first_index` (was `f4`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R4a (F166); sites: `src/ovl/st0e/text.c`, `src/ovl/st14/text_8010CB98.c` |
-| `StgSelPair.f6` | `second_value` (was `f6`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R4a (F166); sites: `src/ovl/st0e/text.c`, `src/ovl/st14/text_8010CB98.c` |
-| `StgSelPair.f8` | `second_previous` (was `f8`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R4a (F166); sites: `src/ovl/st0e/text.c`, `src/ovl/st14/text_8010CB98.c` |
-| `StgSelPair.fA` | `second_index` (was `fA`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R4a (F166); sites: `src/ovl/st0e/text.c`, `src/ovl/st14/text_8010CB98.c` |
-| `StgSelPair.fC` | `first_script` (was `fC`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R4a (F166); sites: `src/ovl/st0e/text.c`, `src/ovl/st14/text_8010CB98.c` |
+| `StgSelPair.f0` | `first_value` (was `f0`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R4a (F166); sites: `src/ovl/st0e/text.c`, `src/ovl/st14/boss_and_lake_group.c` |
+| `StgSelPair.f10` | `second_script` (was `f10`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R4a (F166); sites: `src/ovl/st0e/text.c`, `src/ovl/st14/boss_and_lake_group.c` |
+| `StgSelPair.f2` | `first_previous` (was `f2`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R4a (F166); sites: `src/ovl/st0e/text.c`, `src/ovl/st14/boss_and_lake_group.c` |
+| `StgSelPair.f4` | `first_index` (was `f4`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R4a (F166); sites: `src/ovl/st0e/text.c`, `src/ovl/st14/boss_and_lake_group.c` |
+| `StgSelPair.f6` | `second_value` (was `f6`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R4a (F166); sites: `src/ovl/st0e/text.c`, `src/ovl/st14/boss_and_lake_group.c` |
+| `StgSelPair.f8` | `second_previous` (was `f8`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R4a (F166); sites: `src/ovl/st0e/text.c`, `src/ovl/st14/boss_and_lake_group.c` |
+| `StgSelPair.fA` | `second_index` (was `fA`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R4a (F166); sites: `src/ovl/st0e/text.c`, `src/ovl/st14/boss_and_lake_group.c` |
+| `StgSelPair.fC` | `first_script` (was `fC`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R4a (F166); sites: `src/ovl/st0e/text.c`, `src/ovl/st14/boss_and_lake_group.c` |
 
 ### m7-frenb4 r1 (row hSTG)
 

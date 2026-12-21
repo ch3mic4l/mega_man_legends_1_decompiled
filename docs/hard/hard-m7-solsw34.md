@@ -81,11 +81,11 @@ All unchanged functions remain at base `dd2602acd7127e8f5c5a43c43ede1c70d640f485
 | Unit / function | Baseline lines / score; built:expected B | Result and remaining blocker / prior record | Minutes |
 |---|---|---|---|
 | st05/text_8010AECC `func_8010B438` | MATCH; 388:388 | Fresh attempt, unchanged; withheld exact byte-test question above. D7 and distinct-field ruling. | 8 |
-| st14/text_8010CB98 `func_8010CDB0` | 4 / 20; 1076:1076 | Fresh miss; ordinary defined weighted arithmetic. `hard-m7-singlerule1.md`, solsw20. | 2 |
-| st14/text_8010CB98 `func_8010E03C` | MATCH; 116:116 | Untried: +0x500 address passed once after opaque calls. D7 remains refused; 11-03 early-load rule covers loads only. `hard-m7-retry7b.md`, solsw20. | <1 |
-| st14/text_8010CB98 `func_8010E0B0` | MATCH; 252:252 | Untried: early +0x500 sub pointer has one pass and no distinct field use. `hard-m7-stagefam7.md`, solsw20. | <1 |
-| st14/text_8010CB98 `func_801107AC` | MATCH; 244:244 | Untried: position self-stores remain D2 devices. Independent-store ruling does not permit self-stores. `hard-m7-retry7b.md`, solsw20. | <1 |
-| st14/text_8010CB98 `func_801115E0` | 75 / 4176; 728:772 | Untried: dead-vector/frame-gap path has no one named original sibling covering the gap. `hard-m7-stagefam5.md`, solsw20. | <1 |
+| st14/boss_and_lake_group `func_8010CDB0` | 4 / 20; 1076:1076 | Fresh miss; ordinary defined weighted arithmetic. `hard-m7-singlerule1.md`, solsw20. | 2 |
+| st14/boss_and_lake_group `func_8010E03C` | MATCH; 116:116 | Untried: +0x500 address passed once after opaque calls. D7 remains refused; 11-03 early-load rule covers loads only. `hard-m7-retry7b.md`, solsw20. | <1 |
+| st14/boss_and_lake_group `func_8010E0B0` | MATCH; 252:252 | Untried: early +0x500 sub pointer has one pass and no distinct field use. `hard-m7-stagefam7.md`, solsw20. | <1 |
+| st14/boss_and_lake_group `func_801107AC` | MATCH; 244:244 | Untried: position self-stores remain D2 devices. Independent-store ruling does not permit self-stores. `hard-m7-retry7b.md`, solsw20. | <1 |
+| st14/boss_and_lake_group `func_801115E0` | 75 / 4176; 728:772 | Untried: dead-vector/frame-gap path has no one named original sibling covering the gap. `hard-m7-stagefam5.md`, solsw20. | <1 |
 | main/game_800155A4 `func_80015DB4` | 18 / 300; 308:308 | Untried: ordering-table argument/base scheduling; typed 4096-word row form already missed. `hard-m7-mainretry3.md`, solsw21. | <1 |
 | main/game_800155A4 `func_80016E90` | 74 / 3919; 328:324 | Untried: primitive/cursor/constants/store forms already logged; compiler/declaration experiments not repeated. `hard-m7-mainleast1.md`, solsw10/21. | <1 |
 | main/game_800155A4 `func_800175D8` | 6 / 600; 8:32 | Untried: architecture-specific stack save/switch cannot be a plain-C native no-op. `hard-m7-mainretry3.md`, solsw10/21. | <1 |

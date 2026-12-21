@@ -56,4 +56,4 @@ Total after r2: **7 MATCHING** (r1 reported 9): st17 `func_80109E5C`, `func_8010
 
 ## Not taken this round
 
-In a file on this task's skip list: st14 `func_8010F110` (`st14/text_8010CB98.c`, 2 passes). `st19` `func_80113548` and `func_8011327C` stay refused (2026-11-09).
+In a file on this task's skip list: st14 `func_8010F110` (`st14/boss_and_lake_group.c`, 2 passes). `st19` `func_80113548` and `func_8011327C` stay refused (2026-11-09).

@@ -75,7 +75,7 @@ Normal 1/5, 76/76 B.
  INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", St1a_actor_init_with_owner);
 ```
 
-## St14_step_walk_and_turn (st14/text_8010CB98)
+## St14_step_walk_and_turn (st14/boss_and_lake_group)
 
 ### heading-before-weight
 
@@ -84,8 +84,8 @@ Evaluate the end heading before the weight difference at both interpolation site
 Normal 6/40, 1076/1076 B.
 
 ```diff
---- src/ovl/st14/text_8010CB98.c
-+++ src/ovl/st14/text_8010CB98.c
+--- src/ovl/st14/boss_and_lake_group.c
++++ src/ovl/st14/boss_and_lake_group.c
 @@ -238,7 +238,7 @@
          break;
      case 1:
@@ -113,8 +113,8 @@ Separate the signed long product from its 32-bit consuming addition at the two i
 Normal 4/20, 1076/1076 B.
 
 ```diff
---- src/ovl/st14/text_8010CB98.c
-+++ src/ovl/st14/text_8010CB98.c
+--- src/ovl/st14/boss_and_lake_group.c
++++ src/ovl/st14/boss_and_lake_group.c
 @@ -238,7 +238,7 @@
          break;
      case 1:
@@ -4271,7 +4271,7 @@ Normal 23/210, 664/668 B.
  INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_init_random_drift_motion);
 ```
 
-## Stg_actor_init (st14/text_80108290)
+## Stg_actor_init (st14/interactive_and_patrol_actors)
 
 ### aligned-lane-aggregate
 
@@ -4280,8 +4280,8 @@ Both lane groups start at a multiple of four. Retain all three fields and copy a
 Normal 0/0, 300/300 B.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1899,12 +1899,33 @@
  /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st14_Stg_actor_init.c). The best plain form of this asm is 8 to 11 differing lines (docs/hard/hard-m7-families3.md): the four word stores at
   * +0x358 / +0x35C / +0x368 / +0x36C land late in cc1's order. Same asm as st1a's Stg_actor_init (they differ in the address stored at +0x78). */
@@ -4360,8 +4360,8 @@ Align the known four-byte lane groups and clear each complete member by its exac
 Normal 17/1810, 320/300 B.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1899,12 +1899,32 @@
  /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st14_Stg_actor_init.c). The best plain form of this asm is 8 to 11 differing lines (docs/hard/hard-m7-families3.md): the four word stores at
   * +0x358 / +0x35C / +0x368 / +0x36C land late in cc1's order. Same asm as st1a's Stg_actor_init (they differ in the address stored at +0x78). */
@@ -4439,8 +4439,8 @@ Group the two consecutive four-byte records into a two-element array and zero it
 Normal 15/1410, 304/300 B.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1899,12 +1899,32 @@
  /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st14_Stg_actor_init.c). The best plain form of this asm is 8 to 11 differing lines (docs/hard/hard-m7-families3.md): the four word stores at
   * +0x358 / +0x35C / +0x368 / +0x36C land late in cc1's order. Same asm as st1a's Stg_actor_init (they differ in the address stored at +0x78). */
@@ -4518,8 +4518,8 @@ Use the named constant stores on members of the owned header, separating each ty
 Normal 8/420, 300/300 B.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1899,12 +1899,32 @@
  /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st14_Stg_actor_init.c). The best plain form of this asm is 8 to 11 differing lines (docs/hard/hard-m7-families3.md): the four word stores at
   * +0x358 / +0x35C / +0x368 / +0x36C land late in cc1's order. Same asm as st1a's Stg_actor_init (they differ in the address stored at +0x78). */
@@ -4597,8 +4597,8 @@ The second lane group takes the same cleared value as the first. Copy between th
 Normal 5/215, 300/300 B.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1899,12 +1899,32 @@
  /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st14_Stg_actor_init.c). The best plain form of this asm is 8 to 11 differing lines (docs/hard/hard-m7-families3.md): the four word stores at
   * +0x358 / +0x35C / +0x368 / +0x36C land late in cc1's order. Same asm as st1a's Stg_actor_init (they differ in the address stored at +0x78). */
@@ -4676,8 +4676,8 @@ Reset two distinct declared halfword/byte/byte records through ordinary aggregat
 Normal 27/2352, 340/300 B.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1899,12 +1899,32 @@
  /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st14_Stg_actor_init.c). The best plain form of this asm is 8 to 11 differing lines (docs/hard/hard-m7-families3.md): the four word stores at
   * +0x358 / +0x35C / +0x368 / +0x36C land late in cc1's order. Same asm as st1a's Stg_actor_init (they differ in the address stored at +0x78). */
@@ -4754,8 +4754,8 @@ Place the second descriptor pointer fetch between the distinct hit and heading c
 Normal 5/125, 300/300 B.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1899,12 +1899,32 @@
  /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st14_Stg_actor_init.c). The best plain form of this asm is 8 to 11 differing lines (docs/hard/hard-m7-families3.md): the four word stores at
   * +0x358 / +0x35C / +0x368 / +0x36C land late in cc1's order. Same asm as st1a's Stg_actor_init (they differ in the address stored at +0x78). */
@@ -4833,8 +4833,8 @@ Capture both the second root and the kind before the four clears. Delay the inde
 Normal 11/640, 300/300 B.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1899,12 +1899,34 @@
  /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st14_Stg_actor_init.c). The best plain form of this asm is 8 to 11 differing lines (docs/hard/hard-m7-families3.md): the four word stores at
   * +0x358 / +0x35C / +0x368 / +0x36C land late in cc1's order. Same asm as st1a's Stg_actor_init (they differ in the address stored at +0x78). */
@@ -4916,8 +4916,8 @@ Bind one operand of the descriptor lookup independently at the two status clears
 Normal 8/420, 300/300 B.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1899,12 +1899,33 @@
  /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st14_Stg_actor_init.c). The best plain form of this asm is 8 to 11 differing lines (docs/hard/hard-m7-families3.md): the four word stores at
   * +0x358 / +0x35C / +0x368 / +0x36C land late in cc1's order. Same asm as st1a's Stg_actor_init (they differ in the address stored at +0x78). */
@@ -4997,8 +4997,8 @@ Bind one operand of the descriptor lookup independently at the two status clears
 Normal 8/420, 300/300 B.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1899,12 +1899,33 @@
  /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st14_Stg_actor_init.c). The best plain form of this asm is 8 to 11 differing lines (docs/hard/hard-m7-families3.md): the four word stores at
   * +0x358 / +0x35C / +0x368 / +0x36C land late in cc1's order. Same asm as st1a's Stg_actor_init (they differ in the address stored at +0x78). */
@@ -5078,8 +5078,8 @@ Bind one operand of the descriptor lookup independently at the two status clears
 Normal 12/835, 300/300 B.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1899,12 +1899,33 @@
  /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st14_Stg_actor_init.c). The best plain form of this asm is 8 to 11 differing lines (docs/hard/hard-m7-families3.md): the four word stores at
   * +0x358 / +0x35C / +0x368 / +0x36C land late in cc1's order. Same asm as st1a's Stg_actor_init (they differ in the address stored at +0x78). */
@@ -5159,8 +5159,8 @@ Bind one operand of the descriptor lookup independently at the two status clears
 Normal 11/640, 300/300 B.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1899,12 +1899,33 @@
  /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st14_Stg_actor_init.c). The best plain form of this asm is 8 to 11 differing lines (docs/hard/hard-m7-families3.md): the four word stores at
   * +0x358 / +0x35C / +0x368 / +0x36C land late in cc1's order. Same asm as st1a's Stg_actor_init (they differ in the address stored at +0x78). */
@@ -5240,8 +5240,8 @@ Read the kind before the two chase clears, but bind the root after writing curre
 Normal 11/640, 300/300 B.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1899,12 +1899,34 @@
  /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st14_Stg_actor_init.c). The best plain form of this asm is 8 to 11 differing lines (docs/hard/hard-m7-families3.md): the four word stores at
   * +0x358 / +0x35C / +0x368 / +0x36C land late in cc1's order. Same asm as st1a's Stg_actor_init (they differ in the address stored at +0x78). */
@@ -5323,8 +5323,8 @@ Capture the root before shifting life to HP, and use the second kind read after 
 Normal 20/1225, 288/300 B.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1899,12 +1899,34 @@
  /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st14_Stg_actor_init.c). The best plain form of this asm is 8 to 11 differing lines (docs/hard/hard-m7-families3.md): the four word stores at
   * +0x358 / +0x35C / +0x368 / +0x36C land late in cc1's order. Same asm as st1a's Stg_actor_init (they differ in the address stored at +0x78). */
@@ -5406,8 +5406,8 @@ Bind the second descriptor root after the byte clear, and its kind just before t
 Normal 11/640, 300/300 B.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1899,12 +1899,34 @@
  /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st14_Stg_actor_init.c). The best plain form of this asm is 8 to 11 differing lines (docs/hard/hard-m7-families3.md): the four word stores at
   * +0x358 / +0x35C / +0x368 / +0x36C land late in cc1's order. Same asm as st1a's Stg_actor_init (they differ in the address stored at +0x78). */
@@ -5489,8 +5489,8 @@ Zero each entire declared member by size. Its representation consists exclusivel
 Normal 17/1810, 320/300 B.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1899,12 +1899,32 @@
  /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st14_Stg_actor_init.c). The best plain form of this asm is 8 to 11 differing lines (docs/hard/hard-m7-families3.md): the four word stores at
   * +0x358 / +0x35C / +0x368 / +0x36C land late in cc1's order. Same asm as st1a's Stg_actor_init (they differ in the address stored at +0x78). */
@@ -10208,7 +10208,7 @@ Normal 79/2675, 1216/1216 B.
                      code += 2;
 ```
 
-## Stg_watch_update (st14/text_801011D4)
+## Stg_watch_update (st14/stage_objects)
 
 ### falling-bit-mask
 
@@ -10217,8 +10217,8 @@ Test previous-and-not-current directly in each handler. This removes a live XOR 
 Normal 87/3925, 1212/1216 B.
 
 ```diff
---- src/ovl/st14/text_801011D4.c
-+++ src/ovl/st14/text_801011D4.c
+--- src/ovl/st14/stage_objects.c
++++ src/ovl/st14/stage_objects.c
 @@ -143,7 +143,7 @@
                              switch (Pool_class_of_id(code[0])) {
                              case 0x20:
@@ -10273,8 +10273,8 @@ Shift the changed-and-previous word toward its high bit. This places the class m
 Normal 78/4835, 1212/1216 B.
 
 ```diff
---- src/ovl/st14/text_801011D4.c
-+++ src/ovl/st14/text_801011D4.c
+--- src/ovl/st14/stage_objects.c
++++ src/ovl/st14/stage_objects.c
 @@ -143,7 +143,7 @@
                              switch (Pool_class_of_id(code[0])) {
                              case 0x20:
@@ -10329,8 +10329,8 @@ Split only the equal-key notification path into a prior-bit gate followed by the
 Normal 79/2675, 1216/1216 B.
 
 ```diff
---- src/ovl/st14/text_801011D4.c
-+++ src/ovl/st14/text_801011D4.c
+--- src/ovl/st14/stage_objects.c
++++ src/ovl/st14/stage_objects.c
 @@ -216,7 +216,7 @@
                          code += 2;
                          goto next;
@@ -10532,7 +10532,7 @@ Normal 103/5603, 904/864 B.
              {
 ```
 
-## Stg_fx_sparks_update (st14/text_801011D4)
+## Stg_fx_sparks_update (st14/stage_objects)
 
 ### inline-height
 
@@ -10541,8 +10541,8 @@ Compute height directly into the stored Y coordinate after the yaw projections, 
 Normal 144/8319, 892/864 B.
 
 ```diff
---- src/ovl/st14/text_801011D4.c
-+++ src/ovl/st14/text_801011D4.c
+--- src/ovl/st14/stage_objects.c
++++ src/ovl/st14/stage_objects.c
 @@ -2488,21 +2488,19 @@
          if (ents[i].f2 == 0) {
              s32 angle = (s16)((u32)ents[i].f1 << 8);
@@ -10577,8 +10577,8 @@ Initialize the two endpoint pads and use fixed-width byte copies from the define
 Normal 92/4995, 848/864 B.
 
 ```diff
---- src/ovl/st14/text_801011D4.c
-+++ src/ovl/st14/text_801011D4.c
+--- src/ovl/st14/stage_objects.c
++++ src/ovl/st14/stage_objects.c
 @@ -2507,8 +2507,11 @@
              {
                  /* The target passes the unwritten SVECTOR pads as the z words' upper halves; the
@@ -10602,8 +10602,8 @@ The next two yaw projections take only the signed low half of radial. Define tha
 Normal 103/5771, 904/864 B.
 
 ```diff
---- src/ovl/st14/text_801011D4.c
-+++ src/ovl/st14/text_801011D4.c
+--- src/ovl/st14/stage_objects.c
++++ src/ovl/st14/stage_objects.c
 @@ -2488,20 +2488,21 @@
          if (ents[i].f2 == 0) {
              s32 angle = (s16)((u32)ents[i].f1 << 8);

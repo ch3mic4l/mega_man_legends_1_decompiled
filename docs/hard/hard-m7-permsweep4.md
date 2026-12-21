@@ -69,7 +69,7 @@ Sources: orchestrator-retained `~/.cache/mml-tmp/permsweep4-keep/summary.txt` an
 | F099 | `main/game_80064060:Fx_grid_draw` | 1040 | 261203-160109-c2bb7b | 1736 | remains FUNCTIONAL |
 | F060 | `main/game_80037534:Stage_idx_apply_choices` | 1068 | 261203-143421-fe8799 | 745 | remains FUNCTIONAL |
 | F049 | `main/game_800203A8:Model_draw_jointed_block` | 1072 | 261203-151939-486132 | 26535 | remains FUNCTIONAL |
-| F210 | `st14/text_8010CB98:St14_step_walk_and_turn` | 1076 | 261203-151957-49cdc9 | 0 | remains FUNCTIONAL; refused private prototype [M11]/[P5] |
+| F210 | `st14/boss_and_lake_group:St14_step_walk_and_turn` | 1076 | 261203-151957-49cdc9 | 0 | remains FUNCTIONAL; refused private prototype [M11]/[P5] |
 | F047 | `main/game_800203A8:Model_draw_block_bounded` | 1088 | 261203-152018-a93c57 | unavailable | remains FUNCTIONAL; unavailable score (lost or empty search) |
 | F111 | `main/game_8002D004:func_8002EA50` | 1088 | 261203-160315-335dec | 1203 | remains FUNCTIONAL |
 | F216 | `st17/text_8011552C:Stg_spawn_linked_records` | 1096 | 261203-161644-9898a6 | 226 | remains FUNCTIONAL |
@@ -81,7 +81,7 @@ Sources: orchestrator-retained `~/.cache/mml-tmp/permsweep4-keep/summary.txt` an
 | F129 | `st00/text_80111718:Stg_watch_update` | 1216 | 261203-163244-9dff99 | 2609 | remains FUNCTIONAL |
 | F172 | `st09/text_801178B4:Stg_watch_update` | 1216 | 261203-163439-4ca60b | 2234 | remains FUNCTIONAL |
 | F191 | `st0e/text_80109094:Stg_watch_update` | 1216 | 261203-163450-c987a5 | 1895 | remains FUNCTIONAL |
-| F206 | `st14/text_801011D4:Stg_watch_update` | 1216 | 261203-163647-25db01 | 2234 | remains FUNCTIONAL |
+| F206 | `st14/stage_objects:Stg_watch_update` | 1216 | 261203-163647-25db01 | 2234 | remains FUNCTIONAL |
 | F231 | `st1a/text_80124060:Stg_watch_update` | 1216 | 261203-163835-aab119 | 3025 | remains FUNCTIONAL |
 | F240 | `st1d/text_801108AC:Stg_watch_update` | 1216 | 261203-163846-308c94 | 2792 | remains FUNCTIONAL |
 | F002 | `main/game:Debug_draw_crash_screen` | 1228 | 261203-164043-9c0959 | 10707 | remains FUNCTIONAL |
@@ -120,7 +120,7 @@ Sources: orchestrator-retained `~/.cache/mml-tmp/permsweep4-keep/summary.txt` an
 
 ## Refused score-zero device
 
-F210 `st14/text_8010CB98:St14_step_walk_and_turn`, search `261203-151957-49cdc9`, scored 0. The candidate redeclares `func_8002FEA4` as `volatile int`, a private prototype. This is the same refused device as the two November 30 hits recorded in [permsweep2](hard-m7-permsweep2.md) (the paragraph after the seed table): those used `unsigned int` / `volatile unsigned int` in place of the void declaration. Refused under [M11]/[P5]; no promotion or body edit.
+F210 `st14/boss_and_lake_group:St14_step_walk_and_turn`, search `261203-151957-49cdc9`, scored 0. The candidate redeclares `func_8002FEA4` as `volatile int`, a private prototype. This is the same refused device as the two November 30 hits recorded in [permsweep2](hard-m7-permsweep2.md) (the paragraph after the seed table): those used `unsigned int` / `volatile unsigned int` in place of the void declaration. Refused under [M11]/[P5]; no promotion or body edit.
 
 ## Preparation failures
 

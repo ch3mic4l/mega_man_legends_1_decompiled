@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic record and instruction-derived values. */
-/* Equivalence test of the FUNCTIONAL st14 St14_spawn_crossing_fx (src/ovl/st14/text_8010CB98.c), the 0x70 body plus
+/* Equivalence test of the FUNCTIONAL st14 St14_spawn_crossing_fx (src/ovl/st14/boss_and_lake_group.c), the 0x70 body plus
  * the 0x38 tail St14_stop_at_crossing_fx_tail it runs on into. The asm, in order (s0 = rec, s1 = s2 = arg):
  *   fx = Pool_take_small_effect(); when fx is 0 skip to the tail's sound call; else byte 0 = 5, byte 2 = 0x17,
  *   byte 3 = 0, byte 0xC = arg, halfword 0x38 = (arg & 2) ? 0 : -0x400, halfword 0x3A = (lhu rec+0x16) - 0x80,

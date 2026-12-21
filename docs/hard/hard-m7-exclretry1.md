@@ -24,7 +24,7 @@ there is no branch named `lane1`; `~/MML1-farmhits` is lane1's worktree). farmhi
 | st0b `func_8010B118`, `func_8011602C` | `src/ovl/st0b/text_8010A110.c` | branch-changed: swfix |
 | st0d `func_8010BB48` | `src/ovl/st0d/text_80104C9C.c` | branch-changed: swfix |
 | st13 `func_80103C20` | `src/ovl/st13/text.c` | branch-changed: swfix |
-| st14 `func_8010A02C` | `src/ovl/st14/text_80108290.c` | branch-changed: swfix |
+| st14 `func_8010A02C` | `src/ovl/st14/interactive_and_patrol_actors.c` | branch-changed: swfix |
 | st1d `func_8010965C` | `src/ovl/st1d/text_80105FB0.c` | branch-changed: swfix |
 
 Free after the test (FUNCTIONAL on BASE, file changed by no branch): main `func_80031D5C`, support `func_801D8490`, st02

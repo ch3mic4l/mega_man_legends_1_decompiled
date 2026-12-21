@@ -10,7 +10,7 @@ Scan: every `INCLUDE_ASM` in `src/ovl/*/*.c` (711 of them, sizes from the `nonma
 |---|---|---|---|
 | `func_801177D0` | st06 `text_80117290` | 1,056 B | hard-logged (`docs/hard.md`); a C copy is on `sw29` |
 | `func_80108040` | st0d `text_80104C9C` | 1,064 B | hard-logged (`docs/hard/hard-m7-devsweep2.md`); copies in st08 and st17 (C), C on `sw29` |
-| `func_8010CDB0` | st14 `text_8010CB98` | 1,076 B | a C copy in st06 `text_8010C698`; logged in `docs/hard/hard-m7-ovlbig1.md` |
+| `func_8010CDB0` | st14 `boss_and_lake_group` | 1,076 B | a C copy in st06 `text_8010C698`; logged in `docs/hard/hard-m7-ovlbig1.md` |
 | `func_80115C24` | st17 `text_8011552C` | 1,096 B | hard-logged (`docs/hard.md`: 37 differing lines, score 1385) |
 | `func_80119320` | st1a `text_80117BCC` | 1,012 B | FUNCTIONAL; hard-logged (`hard-m7-devsweep1.md`, `hard-m7-swfix26.md`) |
 | `func_800D8854` | shl_02 | 1,016 B | FUNCTIONAL; hard-logged (`hard-m7-devsweep2.md`, `-devsweep3.md`: D10 store order) |

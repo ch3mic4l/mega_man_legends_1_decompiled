@@ -28,7 +28,7 @@ the alias-free form scores 60. Farm permuter (16 cores, 10 min): submitted, no r
 ### func_80123A64 (`src/ovl/st1a/text_8011C870.c`, 412 B)
 Plain C: score 590, 416 B against 412 B. Farm permuter: submitted, no result (farm saturated).
 
-### func_8010DB28 (`src/ovl/st14/text_8010CB98.c`, 420 B)
+### func_8010DB28 (`src/ovl/st14/boss_and_lake_group.c`, 420 B)
 Plain C: score 205, 416 B against 420 B; the next state is in `a2` where the target keeps it in `v0`. Farm permuter: submitted, no result (farm saturated).
 
 ### func_8010A54C (`src/ovl/st08/text_801077AC.c`, 420 B)

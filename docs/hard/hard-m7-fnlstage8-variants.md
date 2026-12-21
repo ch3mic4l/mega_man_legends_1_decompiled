@@ -3644,7 +3644,7 @@ Patch from working source.
          Nearobj_append_pair((u8 *)&end_pos, beam->width, (u8 *)&start_pos, beam->width, 0x200, 0x4000, rec->f01, (u8 *)rec + 0xCC + segment * 4, beam->color | 0x08000000, 0, 0x80); /* PS1-layout */
 ```
 
-## st14/text_80108290 / Stg_actor_init
+## st14/interactive_and_patrol_actors / Stg_actor_init
 
 ### aggregate-pairs
 
@@ -3653,8 +3653,8 @@ Group each adjacent pair of reset words and vary the lifetime of the second tabl
 Patch from working source.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1903,6 +1903,13 @@
      u32 type_flags;
 -
@@ -3702,8 +3702,8 @@ Clear the actual heading aggregate at +36c and keep all three member widths. Che
 Patch from aggregate-pairs.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1902,6 +1902,8 @@
  void Stg_actor_init(StgRec *actor) {
 +
@@ -3734,8 +3734,8 @@ Use the two actual chase/ground words and the hit-position/flag fields confirmed
 Patch from builtin-tail-clear.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1903,6 +1903,4 @@
 
 -    typedef struct { u16 f36C; u8 f36E, f36F; } HeadingState;
@@ -3760,8 +3760,8 @@ Use only the two chase-status words consumed by the update and walk handlers. Se
 Patch from chase-result-and-flags.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1898,2 +1898,10 @@
   * Runs bank/model setup and the animation helper, then enters state 1. */
 +/* The update stores the chase result at +0x358. The ground check updates flags
@@ -3811,8 +3811,8 @@ Use the computed-word assignment operation on the declared half/byte/byte member
 Patch from working source.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1902,7 +1902,14 @@
  void Stg_actor_init(StgRec *actor) {
 +
@@ -3863,8 +3863,8 @@ Use the computed-word assignment operation on the declared half/byte/byte member
 Patch from clear-word-both-chase-result-and-flags.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1903,4 +1903,2 @@
 
 -    typedef struct { s32 chase_result; u32 ground_flags; StgPos hit_position; u32 hit_flags; u16 f36C; u8 f36E, f36F; } ActorHit;
@@ -3886,8 +3886,8 @@ Use the computed-word assignment operation on the declared half/byte/byte member
 Patch from clear-word-both-parent-macros.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1933,3 +1933,3 @@
      STG_SET_HALF_BYTE_BYTE_WORD(actor->f368, actor->f36A, actor->f36B, 0);
 -    STG_SET_HALF_BYTE_BYTE_WORD(actor->f36C, actor->f36E, actor->f36F, 0);
@@ -3902,8 +3902,8 @@ Use the computed-word assignment operation on the declared half/byte/byte member
 Patch from clear-word-first-parent-macros.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1903,2 +1903,4 @@
 
 +    typedef struct { s32 chase_result; u32 ground_flags; StgPos hit_position; u32 hit_flags; u16 f36C; u8 f36E, f36F; } ActorHit;
@@ -3925,8 +3925,8 @@ Use the computed-word assignment operation on the declared half/byte/byte member
 Patch from clear-word-last-hit-flags-heading.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1903,4 +1903,2 @@
 
 -    typedef struct { s32 chase_result; u32 ground_flags; StgPos hit_position; u32 hit_flags; u16 f36C; u8 f36E, f36F; } ActorHit;
@@ -3948,8 +3948,8 @@ Use the computed-word assignment operation on the declared half/byte/byte member
 Patch from clear-word-last-parent-macros.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1903,2 +1903,4 @@
 
 +    typedef struct { s32 chase_result; u32 ground_flags; StgPos hit_position; u32 hit_flags; u16 f36C; u8 f36E, f36F; } ActorHit;
@@ -3975,8 +3975,8 @@ Sample the descriptor life before the header clear and separate the second kind/
 Patch from clear-word-last-typed-actor-tail.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1902,5 +1902,2 @@
  void Stg_actor_init(StgRec *actor) {
 -
@@ -4006,8 +4006,8 @@ Use the two actual chase/ground words and the hit-position/flag fields confirmed
 Patch from entry-before-resets.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1902,2 +1902,5 @@
  void Stg_actor_init(StgRec *actor) {
 +
@@ -4037,8 +4037,8 @@ Use the two actual chase/ground words and the hit-position/flag fields confirmed
 Patch from flat-actor-tail.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1903,4 +1903,4 @@
 
 -    typedef struct { u8 prefix[0x358]; s32 chase_result; u32 ground_flags; StgPos hit_position; u32 hit_flags; u16 f36C; u8 f36E, f36F; } ActorHit;
@@ -4061,8 +4061,8 @@ Use the two actual chase/ground words and the hit-position/flag fields confirmed
 Patch from heading-lane-copy.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1932,7 +1932,6 @@
      actor->fB2 = 0;
 -    hit->chase_result = 0;
@@ -4083,8 +4083,8 @@ Capture both inputs of the post-clear descriptor lookup at the target register l
 Patch from hit-flags-heading.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1903,5 +1903,5 @@
 
 -    typedef struct { s32 chase_result; u32 ground_flags; StgPos hit_position; u32 hit_flags; u16 f36C; u8 f36E, f36F; } ActorHit;
@@ -4118,8 +4118,8 @@ Sample the descriptor life before the header clear and separate the second kind/
 Patch from working source.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1903,6 +1903,11 @@
      u32 type_flags;
 -
@@ -4161,8 +4161,8 @@ Sample the descriptor life before the header clear and separate the second kind/
 Patch from kind-before-resets.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1904,3 +1904,2 @@
      u8 *descriptor;
 -    s32 kind;
@@ -4186,8 +4186,8 @@ Sample the descriptor life before the header clear and separate the second kind/
 Patch from life-flag-descriptors.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1924,6 +1924,6 @@
      descriptor = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02]);
 -    life = descriptor[8];
@@ -4207,8 +4207,8 @@ Capture both inputs of the post-clear descriptor lookup at the target register l
 Patch from life-header-helper.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1902,3 +1902,6 @@
  void Stg_actor_init(StgRec *actor) {
 +
@@ -4247,8 +4247,8 @@ Capture both inputs of the post-clear descriptor lookup at the target register l
 Patch from load-after-tail-clears.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1932,8 +1932,7 @@
      actor->f6E = life << 4;
 +    kind = actor->f02;
@@ -4271,8 +4271,8 @@ Capture both inputs of the post-clear descriptor lookup at the target register l
 Patch from memset-tail-pairs.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1934,4 +1934,6 @@
      actor->fB2 = 0;
 -    __builtin_memset((u8 *)actor + 0x358, 0, 8);
@@ -4291,8 +4291,8 @@ Clear the actual heading aggregate at +36c and keep all three member widths. Che
 Patch from memset-tail-words.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1903,5 +1903,7 @@
 
 +    typedef struct { u16 f36C; u8 f36E, f36F; } HeadingState;
@@ -4330,8 +4330,8 @@ Group each adjacent pair of reset words and vary the lifetime of the second tabl
 Patch from named-tail-initializer.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1902,8 +1902,6 @@
  void Stg_actor_init(StgRec *actor) {
 -
@@ -4364,8 +4364,8 @@ Replace the private word overlays with actual halfword and byte fields, and comp
 Patch from pair-members.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1902,6 +1902,4 @@
  void Stg_actor_init(StgRec *actor) {
 +
@@ -4394,8 +4394,8 @@ Capture both inputs of the post-clear descriptor lookup at the target register l
 Patch from parent-macros.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1904,2 +1904,4 @@
      u32 type_flags;
 +    u32 *kind_table;
@@ -4422,8 +4422,8 @@ Capture both inputs of the post-clear descriptor lookup at the target register l
 Patch from read-table-and-kind.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1932,3 +1932,3 @@
      actor->f6E = life << 4;
 -    kind = actor->f02;
@@ -4442,8 +4442,8 @@ Clear the actual heading aggregate at +36c and keep all three member widths. Che
 Patch from record-address-before-b2.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1903,5 +1903,7 @@
 
 +    typedef struct { u16 f36C; u8 f36E, f36F; } HeadingState;
@@ -4482,8 +4482,8 @@ Group each adjacent pair of reset words and vary the lifetime of the second tabl
 Patch from separate-tail-fields.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1902,8 +1902,7 @@
  void Stg_actor_init(StgRec *actor) {
 -
@@ -4523,8 +4523,8 @@ Clear the actual heading aggregate at +36c and keep all three member widths. Che
 Patch from slot-before-pairs.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1902,7 +1902,8 @@
  void Stg_actor_init(StgRec *actor) {
 +
@@ -4562,8 +4562,8 @@ Capture both inputs of the post-clear descriptor lookup at the target register l
 Patch from static-tail-initializer.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1903,7 +1903,5 @@
 
 -    typedef struct { u16 f36C; u8 f36E, f36F; } HeadingState;
@@ -4605,8 +4605,8 @@ Capture both inputs of the post-clear descriptor lookup at the target register l
 Patch from store-life-direct.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1927,6 +1927,7 @@
      descriptor = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02]);
 +    life = descriptor[8];
@@ -4627,8 +4627,8 @@ Use the two actual chase/ground words and the hit-position/flag fields confirmed
 Patch from table-after-gauge.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1903,7 +1903,9 @@
 
 +    typedef struct { s32 chase_result; u32 ground_flags; StgPos hit_position; u32 hit_flags; u16 f36C; u8 f36E, f36F; } ActorHit;
@@ -4669,8 +4669,8 @@ Group each adjacent pair of reset words and vary the lifetime of the second tabl
 Patch from table-and-kind-tail.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1902,10 +1902,9 @@
  void Stg_actor_init(StgRec *actor) {
 -
@@ -4714,8 +4714,8 @@ Replace the private word overlays with actual halfword and byte fields, and comp
 Patch from table-between-life-and-kind.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1902,7 +1902,7 @@
  void Stg_actor_init(StgRec *actor) {
 +    typedef struct { s16 z, w, f35C, f35E; } ChaseReset;
@@ -4760,8 +4760,8 @@ Replace the private word overlays with actual halfword and byte fields, and comp
 Patch from tail-direct-fields.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1933,12 +1933,6 @@
      actor->fB2 = 0;
 -    reset->chase.z = 0;
@@ -4788,8 +4788,8 @@ Replace the private word overlays with actual halfword and byte fields, and comp
 Patch from tail-macros.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1937,4 +1937,3 @@
      STG_SET_HALF_BYTE_BYTE(reset->motion.f36C, reset->motion.f36E, reset->motion.f36F, 0, 0, 0);
 -    descriptor = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02]);
@@ -4805,8 +4805,8 @@ Replace the private word overlays with actual halfword and byte fields, and comp
 Patch from tail-macros-kind-direct.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1928,6 +1928,5 @@
      descriptor = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02]);
 -    life = descriptor[8];
@@ -4831,8 +4831,8 @@ Replace the private word overlays with actual halfword and byte fields, and comp
 Patch from tail-macros-life-direct.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1905,3 +1905,4 @@
      typedef struct { ChaseReset chase; u8 gap[8]; MotionReset motion; } ActorReset;
 -    ActorReset *reset = (ActorReset *)((u8 *)actor + 0x358);
@@ -4866,8 +4866,8 @@ Use the two actual chase/ground words and the hit-position/flag fields confirmed
 Patch from two-tail-macros.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1902,7 +1902,5 @@
  void Stg_actor_init(StgRec *actor) {
 -    typedef struct { s16 z, w, f35C, f35E; } ChaseReset;
@@ -4899,8 +4899,8 @@ Group each adjacent pair of reset words and vary the lifetime of the second tabl
 Patch from typed-actor-tail.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1902,6 +1902,7 @@
  void Stg_actor_init(StgRec *actor) {
 -
@@ -4929,7 +4929,7 @@ Patch from typed-actor-tail.
      type_flags = descriptor[0xB] | 0x01000000;
 ```
 
-## st14/text_8010CB98 / St14_step_walk_and_turn
+## st14/boss_and_lake_group / St14_step_walk_and_turn
 
 ### blend-arguments
 
@@ -4938,8 +4938,8 @@ At 0x334 and 0x448 the second product should survive in t1 until addition. Split
 Patch from working source.
 
 ```diff
---- src/ovl/st14/text_8010CB98.c
-+++ src/ovl/st14/text_8010CB98.c
+--- src/ovl/st14/boss_and_lake_group.c
++++ src/ovl/st14/boss_and_lake_group.c
 @@ -206,2 +206,6 @@
  #ifdef NON_MATCHING
 +static inline s32 St14_blend_heading(s32 first, s32 ticks, s32 target, s32 duration) {
@@ -4966,8 +4966,8 @@ At 0x334 and 0x448 the second product should survive in t1 until addition. Split
 Patch from working source.
 
 ```diff
---- src/ovl/st14/text_8010CB98.c
-+++ src/ovl/st14/text_8010CB98.c
+--- src/ovl/st14/boss_and_lake_group.c
++++ src/ovl/st14/boss_and_lake_group.c
 @@ -239,4 +239,6 @@
      case 1:
 -        group->f8--;
@@ -4995,8 +4995,8 @@ At 0x334 and 0x448 the second product should survive in t1 until addition. Split
 Patch from working source.
 
 ```diff
---- src/ovl/st14/text_8010CB98.c
-+++ src/ovl/st14/text_8010CB98.c
+--- src/ovl/st14/boss_and_lake_group.c
++++ src/ovl/st14/boss_and_lake_group.c
 @@ -206,2 +206,3 @@
  #ifdef NON_MATCHING
 +typedef struct { s32 start; s32 end; } St14TurnTerms;
@@ -5030,8 +5030,8 @@ At 0x334 and 0x448 the second product should survive in t1 until addition. Split
 Patch from keypair.
 
 ```diff
---- src/ovl/st14/text_8010CB98.c
-+++ src/ovl/st14/text_8010CB98.c
+--- src/ovl/st14/boss_and_lake_group.c
++++ src/ovl/st14/boss_and_lake_group.c
 @@ -243,4 +243,4 @@
              St14TurnTerms terms;
 +            terms.end = (group->fA - (s16)group->f8) * group->f3A;

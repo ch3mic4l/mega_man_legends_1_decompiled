@@ -548,7 +548,7 @@ since m7-copies1 (03deb3d60), the 208 B copy with order `1,2,4,3,5,7,9,6,8`. Sti
 - func_8010FCD0 (`src/ovl/st08/text_8010B248.c`): `s16 i`
 - func_80111650 (`src/ovl/st09/text_80111650.c`): `s16 i`
 - func_80111B08 (`src/ovl/st08/text_801105AC.c`): `s16 i`
-- func_80112DCC (`src/ovl/st14/text_8010CB98.c`): `s8 i`
+- func_80112DCC (`src/ovl/st14/boss_and_lake_group.c`): `s8 i`
 - func_8011341C (`src/ovl/st13/actor4e0.c`): `s16 i`
 - func_80114748 (`src/ovl/st13/tile_scripts_boss_trio.c`): `s16 n`
 - func_80115E98 (`src/ovl/st05/text_80113E6C.c`): `s16 i`

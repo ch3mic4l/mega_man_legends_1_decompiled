@@ -415,7 +415,7 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st0a 0x80115938` | `St0a_woods_scene_actor_subtype_handlers` (was `D_80115938`) | data | `St0a_step_woods_scene_actor` at `src/ovl/st0a/text.c:1610`. The f03 selector dispatches to [0] St0a_set_woods_actor_anim_19_wait_scene_5, [1] St0a_set_woods_actor_anim_9_move_on_scene_5, [2] St0a_step_woods_scene_actor_mode, [3] St0a_step_woods_partner_mode. |
 | `st0a 0x8011600C` | Proposal only: `St0a_near_mode2_state_handlers` for `D_8011600C` | data | `Stg_near_mode2_run` at `src/ovl/st0a/text_80103168.c:1472`; selector `state`. The same identifier occurs in `src/ovl/st03/text.c`. |
 | `st0a 0x80116068` | Proposal only: `St0a_wander_state_handlers` for `D_80116068` | data | `Stg_wander_run` at `src/ovl/st0a/text_80103168.c:1685`; selector `state`. The same identifier occurs in `src/ovl/st13/objects_and_actors.c`. |
-| `st0a 0x80116108` | Proposal only: `St0a_near_mode7_step_handlers` for `D_80116108` | data | `Stg_near_mode7_run` at `src/ovl/st0a/text_80103168.c:2211`; selector `sub.cnt`. The same identifier occurs in `src/ovl/st14/text_8010CB98.c`. |
+| `st0a 0x80116108` | Proposal only: `St0a_near_mode7_step_handlers` for `D_80116108` | data | `Stg_near_mode7_run` at `src/ovl/st0a/text_80103168.c:2211`; selector `sub.cnt`. The same identifier occurs in `src/ovl/st14/boss_and_lake_group.c`. |
 
 ### m7-namepass15 r1
 

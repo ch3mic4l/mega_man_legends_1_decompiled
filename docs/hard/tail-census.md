@@ -74,7 +74,7 @@ Compare register lifetimes in *callers* under the true shared declaration. The [
 | ID | Unit | Function | B | Lines | Class | Decisive observation and previous evidence |
 |---|---|---|---:|---:|---|---|
 | F087 | `main/game_800485E4` | `Moji_cmd_call_selected` | 112 | 11 | CALL | Cursor store and load scheduling, +8 B. [None of 591 direct calls](hard-m7-calleetype1.md#L7) consumes a result. **done: PS1EXACT(M11/P5 incompatible-call, bound-overrun)** (`834c7b6ad9` (lane commit `5bfdfb13aa`)). |
-| F210 | `st14/text_8010CB98` | `St14_step_walk_and_turn` | 1076 | 4 | CALL | Two product/add pairs want t1 instead of v0. [Rounding residue at the exit](hard-m7-f210ret1.md#L9) fails the return-value test. done: PS1EXACT(M11/P5) at `a38d5dc288` (lane commit `03767ef0da`) |
+| F210 | `st14/boss_and_lake_group` | `St14_step_walk_and_turn` | 1076 | 4 | CALL | Two product/add pairs want t1 instead of v0. [Rounding residue at the exit](hard-m7-f210ret1.md#L9) fails the return-value test. done: PS1EXACT(M11/P5) at `a38d5dc288` (lane commit `03767ef0da`) |
 | F213 | `st17/text_80109334` | `St17_cursor_effect_start` | 280 | 2 | CALL | One extra outgoing store, another source changed. [Five arguments give zero but the sixth is read](hard-m7-fablepass13.md#L53), outside [M43]. done: PS1EXACT(M7/P5) at `aec2188abf` (lane commit `98026dfd0c`) |
 | F229 | `st1a/text_8011C870` | `Stg_colour_fade_step` | 436 | 8 | CALL | Four product/add pairs want t2 instead of v0. [Bitmap residue](hard-m7-calleetype1.md#L8) is unused. done: PS1EXACT(M11/P5) at `e6b8ac5d33` (lane commit `03b8234955`) |
 | F230 | `st1a/text_8011C870` | `Stg_colour_fade_step_alt` | 436 | 8 | CALL | Same four pairs. [Zero changed the fog setter's return and added a temporary](hard-m7-promo1hits1.md#L9). done: PS1EXACT(M11/P5) at `e6b8ac5d33` (lane commit `03b8234955`) |
@@ -121,7 +121,7 @@ Use one offset diagram per record kind, showing *complete* input and output widt
 | F192 | `st0e/text_80109094` | `Stg_init_entry_object` | 1084 | 0 | MAT | [Rotation-only MATRIX plus narrow copy and frame dependency](hard-m7-fnlstage11.md#L14) [P5/M31]. |
 | F200 | `st13/objects_and_actors` | `Stg_init_entry_object` | 1084 | 0 | MAT | [Same overlap and frame](hard-m7-fnlstage11.md#L15). Preserve the callee-visible pointer. |
 | F203 | `st13/objects_and_actors` | `Stg_actor_variant_step` | 2324 | 0 | MAT | [Matrices inside padding at +0x228 and +0x268](hard-m7-st13view1.md#L68). A local copy changes the passed address and casting the pad still fails [P5/D17]. |
-| F207 | `st14/text_801011D4` | `Stg_init_entry_object` | 1084 | 0 | MAT | [Third rotation-only view](hard-m7-fnlstage11.md#L16). Translation and typed gap trials leave the narrow-copy problem. |
+| F207 | `st14/stage_objects` | `Stg_init_entry_object` | 1084 | 0 | MAT | [Third rotation-only view](hard-m7-fnlstage11.md#L16). Translation and typed gap trials leave the narrow-copy problem. |
 
 ## Stage rectangle addressing (RECT)
 
@@ -182,7 +182,7 @@ All three are +40 B with 38 register and 21 stack differences each. Compare the 
 | ID | Unit | Function | B | Lines | Class | Decisive observation and previous evidence |
 |---|---|---|---:|---:|---|---|
 | F194 | `st0e/text_80109094` | `Stg_fx_sparks_update` | 864 | 103 | ARG | [Explicit pads cost seven lines](hard-m7-ovlpromo2.md#L93) even on the older close form. By-value residue fails D17. |
-| F208 | `st14/text_801011D4` | `Stg_fx_sparks_update` | 864 | 103 | ARG | [Same review reversal](hard-m7-ovlpromo2.md#L95). Packed seed still 53 at 856 B. |
+| F208 | `st14/stage_objects` | `Stg_fx_sparks_update` | 864 | 103 | ARG | [Same review reversal](hard-m7-ovlpromo2.md#L95). Packed seed still 53 at 856 B. |
 | F232 | `st1a/text_80127AE4` | `Stg_fx_sparks_update` | 864 | 103 | ARG | [Same 53-line floor in the three-way trial](hard-m7-astrapass10.md#L39). Preserve initialized arguments. |
 
 ## Constant placement and allocation priority (SET)

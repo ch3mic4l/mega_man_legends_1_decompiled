@@ -932,7 +932,7 @@ The `.team/swarm/needs-header-w14..w17.md` lists name 59 entries; 34 were plain 
   - `src/ovl/st13/objects_and_actors.c`: 354 E arr s8; 354 F arr s8
   - `src/ovl/st13/actor4e0.c`: 523 E arr s8; 523 F arr s8
   - `src/ovl/st13/tile_scripts_boss_trio.c`: 581 E arr s8; 581 F arr s8
-  - `src/ovl/st14/text_801011D4.c`: 306 E arr s8; 309 F arr s8
+  - `src/ovl/st14/stage_objects.c`: 306 E arr s8; 309 F arr s8
   - `src/ovl/st15/text.c`: 85 E arr s8; 86 F arr s8
   - `src/ovl/st16/text.c`: 67 E scalar s8; 67 F scalar s8
   - `src/ovl/st16/text_80100C84.c`: 23 E scalar s8; 23 F scalar s8

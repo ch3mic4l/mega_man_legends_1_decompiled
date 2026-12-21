@@ -197,7 +197,7 @@ Every end has HP 80, window 39, game mode 3 and message 0. Inputs approach the c
 press CIRCLE facing it, and use CROSS to advance item text. PC read-only flag probes
 show all three keys clear at 5100, the intended key set by 5200, and 0x606 set by
 5203. Redux's own-game flag probe confirms only that key is set at the end. Flags
-0x606/0x607/0x608 represent at least one/two/three keys (`st14/text_801011D4.c`,
+0x606/0x607/0x608 represent at least one/two/three keys (`st14/stage_objects.c`,
 `func_80103DA4`); each isolated pickup earns only 0x606 and leaves 0x607/0x608 clear.
 
 Each same-card, identical-input PC/Redux comparison is **SAME: 501 of 501 samples**,

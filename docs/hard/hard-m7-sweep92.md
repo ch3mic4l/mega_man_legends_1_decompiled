@@ -26,7 +26,7 @@ Only score-0 hits are listed; a hit that needs a scheduling device (a local hold
 
 ## Left as `INCLUDE_ASM`
 
-### func_8010D9F8 (`src/ovl/st14/text_8010CB98.c`, 56 B)
+### func_8010D9F8 (`src/ovl/st14/boss_and_lake_group.c`, 56 B)
 Not a function of its own (the st13 copy below is the same kind of tail): it begins by using `s0` / `s2` / `$v0` that nothing in them sets ("Read from unset register"), so they are the tails of a larger
 function that the splat split cut at a label. It needs the preceding function to be understood (and probably merged) first.
 

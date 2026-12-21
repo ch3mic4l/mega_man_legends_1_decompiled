@@ -7,7 +7,7 @@ Result: **MATCHING**, commit `40abdfb303`; naming pass `986b334058`. No permuter
 
 ## The form
 
-st14's matched body (`src/ovl/st14/text_801011D4.c`, m7-fableswarm1 `50cd123ca6` with `d1f8684e30`), copied with st0e's own symbols
+st14's matched body (`src/ovl/st14/stage_objects.c`, m7-fableswarm1 `50cd123ca6` with `d1f8684e30`), copied with st0e's own symbols
 (`docs/hard/hard-m7-fableswarm1.md`, "Next candidate": the same asm under masking of the relocations):
 
 - the typed `StgWatchArea` view of the record's +0x14 area (`/* PS1-layout */`; `addiu s7,fp,0x14`), three of its fields used;

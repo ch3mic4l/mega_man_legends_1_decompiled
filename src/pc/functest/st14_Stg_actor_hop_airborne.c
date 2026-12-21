@@ -1,6 +1,6 @@
 /* DATA-OK: synthetic records and expected values derived by hand from the asm. m7-stgfamsw2 r1: st14 Stg_actor_hop_airborne, state 1 of
  * the hop mode (the airborne step), tested for its formlint repair (the `(s16)` cast on the f56 store dropped, a NEEDED comment
- * on the f46 reread). The asm (text_80108290.s, 0x9C bytes), s0 = the record:
+ * on the f46 reread). The asm (interactive_and_patrol_actors.s, 0x9C bytes), s0 = the record:
  *   - Actor_move_by_heading(rec, lh +0x44, lh +0x46, 0);
  *   - v = lhu +0x46 + lhu +0x4E (both read after the call), sh v at +0x46; when (s16)v < 0 it returns;
  *   - when lbu +0x1DC == 2: r = Bearing_step_yaw(rec + 0x14, Player_work_pos, lh +0x56, 0x10), then sh (lhu +0x56 (read after the call) + r) & 0xFFF at +0x56;

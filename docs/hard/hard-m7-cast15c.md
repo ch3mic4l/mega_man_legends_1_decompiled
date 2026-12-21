@@ -229,10 +229,10 @@ Per overlay: st00 7, st01 1, st03 14, st04 8, st05 20, st06 25, st08 9, st09 7, 
 | st13 | Stg_near_actor_init | src/ovl/st13/objects_and_actors.c:2325 | 1 | no |
 | st13 | func_8010B9F0 | src/ovl/st13/objects_and_actors.c:3685 | 1 | no |
 | st13 | func_801119CC | src/ovl/st13/walker.c:788 | 1 | no |
-| st14 | func_80105FC4 | src/ovl/st14/text_801011D4.c:2565 | 1 | no |
-| st14 | func_801080F4 | src/ovl/st14/text_80106850.c:835 | 1 | no |
-| st14 | func_8010C70C | src/ovl/st14/text_80108290.c:2537 | 1 | no |
-| st14 | func_8010E800 | src/ovl/st14/text_8010CB98.c:1069 | 1 | no |
+| st14 | func_80105FC4 | src/ovl/st14/stage_objects.c:2565 | 1 | no |
+| st14 | func_801080F4 | src/ovl/st14/actor_attacks.c:835 | 1 | no |
+| st14 | func_8010C70C | src/ovl/st14/interactive_and_patrol_actors.c:2537 | 1 | no |
+| st14 | func_8010E800 | src/ovl/st14/boss_and_lake_group.c:1069 | 1 | no |
 | st17 | func_80100828 * | src/ovl/st17/text.c:177 | 1 | no |
 | st17 | func_80100978 | src/ovl/st17/text.c:207 | 1 | no |
 | st17 | func_80100BD0 | src/ovl/st17/text.c:273 | 1 | no |

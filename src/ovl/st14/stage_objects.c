@@ -2130,9 +2130,9 @@ void St14_dispatch_sprite_fx(ObjHdr *hdr) {
     PS1_FN(StgFn, St14_sprite_fx_handlers[obj->f08])(obj);
 }
 
-INCLUDE_RODATA("asm/us/ovl/st14/nonmatchings/text_801011D4", St14_sprite_fx_kind_3_sizes);
+INCLUDE_RODATA("asm/us/ovl/st14/nonmatchings/stage_objects", St14_sprite_fx_kind_3_sizes);
 
-INCLUDE_RODATA("asm/us/ovl/st14/nonmatchings/text_801011D4", St14_sprite_fx_kind_3_modes);
+INCLUDE_RODATA("asm/us/ovl/st14/nonmatchings/stage_objects", St14_sprite_fx_kind_3_modes);
 
 /* Sets up a stage 9 effect record by the kind in its byte +3 (`h` is the record, an StgFx; the caller is not traced; it calls nothing). Every kind first sets bit 1 of the flag
  * byte; kinds above 4 do no more. It stores the three words of the picture (+0x14, +0x18 and the halfwords +0x24 / +0x26), the size bytes +0x22 / +0x23 and the state bytes
@@ -2556,7 +2556,7 @@ void Stg_fx_sparks_update(StgRec *effect) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", Stg_fx_sparks_update);
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/stage_objects", Stg_fx_sparks_update);
 #endif
 
 /* Hands the record `rec` back to the 0x48-byte record pool at Pool_class80_records: one call of Pool_release_small_effect, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */

@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the former FUNCTIONAL, now MATCHING `Stg_actor_face_player_fade` (`func_8010AA10`) of the st14 overlay (src/ovl/st14/text_80108290.c; the C symbol of the PC build is st14__Stg_actor_face_player_fade): the turn of an actor record plus a colour-fade step.
+/* Equivalence test of the former FUNCTIONAL, now MATCHING `Stg_actor_face_player_fade` (`func_8010AA10`) of the st14 overlay (src/ovl/st14/interactive_and_patrol_actors.c; the C symbol of the PC build is st14__Stg_actor_face_player_fade): the turn of an actor record plus a colour-fade step.
  * The asm (func_8010AA10.s of the matching build's split, 236 bytes), in order, s0 = the record:
  *   - r = Bearing_step_yaw(rec + 0x14, Player_work_pos, lh +0x56, lh +0x382); halfword +0x56 = (lhu +0x56 read AFTER the call, + r) & 0xFFF;
  *   - when the signed byte at +0xA7 is -1: byte +0xA = 0;

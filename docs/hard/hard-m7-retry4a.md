@@ -77,7 +77,7 @@ All five assigned st05 conversion files and all four assigned main files
 already have only FUNCTIONAL `INCLUDE_ASM` sites at the starting master;
 there is no untouched ASM body to convert in that pool. The free st05
 FUNCTIONAL inventory contains 13 functions. Every st14 FUNCTIONAL file is
-busy; `text_80108290.c` and the 456 B family are additionally reserved by
+busy; `interactive_and_patrol_actors.c` and the 456 B family are additionally reserved by
 the brief. No protected function or foreign source file was changed.
 
 The following are **unchanged FUNCTIONAL**. Figures are this checkout's

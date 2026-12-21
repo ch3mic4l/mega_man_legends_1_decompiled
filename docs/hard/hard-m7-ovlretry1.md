@@ -440,11 +440,11 @@ doc, "Appendix: every direct StgRec `f0E` access" (m7-stmatch2 r1, classes corre
 | `src/ovl/st13/actor4e0.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
 | `src/ovl/st13/tile_scripts_boss_trio.c` | 1 | 0 | 0 | 1 | 4 | 0 | 0 | 0 | 0 |
 | `src/ovl/st14/text.c` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
-| `src/ovl/st14/text_80100D00.c` | 0 | 0 | 0 | 0 | 2 | 1 | 0 | 0 | 1 |
-| `src/ovl/st14/text_801011D4.c` | 2 | 8 | 0 | 0 | 18 | 0 | 0 | 0 | 0 |
-| `src/ovl/st14/text_80106850.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
-| `src/ovl/st14/text_80108290.c` | 2 | 1 | 0 | 3 | 5 | 0 | 0 | 0 | 0 |
-| `src/ovl/st14/text_8010CB98.c` | 0 | 2 | 0 | 8 | 9 | 2 | 1 | 0 | 0 |
+| `src/ovl/st14/lake_scene.c` | 0 | 0 | 0 | 0 | 2 | 1 | 0 | 0 | 1 |
+| `src/ovl/st14/stage_objects.c` | 2 | 8 | 0 | 0 | 18 | 0 | 0 | 0 | 0 |
+| `src/ovl/st14/actor_attacks.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
+| `src/ovl/st14/interactive_and_patrol_actors.c` | 2 | 1 | 0 | 3 | 5 | 0 | 0 | 0 | 0 |
+| `src/ovl/st14/boss_and_lake_group.c` | 0 | 2 | 0 | 8 | 9 | 2 | 1 | 0 | 0 |
 | `src/ovl/st15/text.c` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
 | `src/ovl/st16/text_80100F68.c` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | `src/ovl/st17/text_80102D3C.c` | 1 | 1 | 0 | 0 | 3 | 0 | 0 | 0 | 0 |
@@ -494,10 +494,10 @@ assignment:
 | --- | ---: | --- | --- |
 | StgRec itself through a byte or kind view | 6 | st13 `tile_scripts_boss_trio.c`:423 store 0, :427 read-u as index `[* 2]`; st03 `text_80111524.c`:1609 store 0, :1613 read-u as index (`record_bytes = (u8 *)rec`); st17 `text_80105A0C.c`:343 read-s as table index (`StgRec *groups`); st07 `text.c`:2595 an `s16` halfword read over `f0E`/`f0F` (a 2-byte field of this kind, not the byte) | yes (the first five agree with the table: index reads unsigned, st17's signed); st07's halfword is another field shape, ruled out |
 | Another record reached through a link, id lookup or pool allocator (kind not tied to StgRec in the headers) | 36 | id lookup `func_80036294`: st19 `text.c`:3528 store, st1d `text.c`:1168, 1209, 1217, 1223, 1280, 1285 rmw-u; links: st09 `text.c`:549 and st1d `text.c`:1565 read-s (`links->link_a`), st00 `text_80106B10.c`:2252, 2253 and st09 `text_80111650.c`:790, 791 rmw-u (`t->f34`/`f38`), st1a `text_80117BCC.c`:1511, 1514, 1933, 1981, 2080, 2083 store (`f68`/`f6C`), st05 `text_80113E6C.c`:729, 780, 977, 1042, 1097, 1165, 1268, 1338, 1359 rmw-u, 1562, 1606 read-s test `& 0x80`, 1567 store; st05 `text_80111F80.c`:878, 929 read-u mask test (`D_801380A0[]`); pool allocators: st0b `text_80116A88.c`:1107, 1116 and st19 `text_801106C4.c`:1196 store (`func_80031418`) | no: ruled out as of unknown kind (they agree with the table where they test or mask) |
-| Pool records written by byte helpers | 11 | `p[0xE] = a` after `func_80031618` (st0b `text_8010A110.c`:4827, st19 `text_8010B7F4.c`:2101, st00 `text_80111718.c`:3280, st03 `text_8010EC54.c`:841, st17 `text_801039E0.c`:1160, st0a `text_8010F1F0.c`:2443); st02 `text_80103D8C.c`:453 (`emitter`); `Pool_take_classE0_object` st0e `text_80109094.c`:396, st14 `text_801011D4.c`:454; `func_80031498` st14 `text_80100D00.c`:234; and st17 `text_801039E0.c`:1148 (a comment) | no: effect or small-object pools, other records |
-| Sub-records and halfword views (another record at +0xE) | 10 | st14 `text_8010CB98.c`:824, 825, 827 (`u16` at StgRec +0x336), st0a `text_80103168.c`:838 (+0x336), st05 `text_801060D4.c`:1223 (+0x356), st06 `text_80117290.c`:774 (+0x44E), st02 `text_80103D8C.c`:1279, 1294, 1306 (`ObjHdr` fx `s16`), st0b `text_80101270.c`:2614 (waypoint `s16`) | no: not StgRec +0x0E |
+| Pool records written by byte helpers | 11 | `p[0xE] = a` after `func_80031618` (st0b `text_8010A110.c`:4827, st19 `text_8010B7F4.c`:2101, st00 `text_80111718.c`:3280, st03 `text_8010EC54.c`:841, st17 `text_801039E0.c`:1160, st0a `text_8010F1F0.c`:2443); st02 `text_80103D8C.c`:453 (`emitter`); `Pool_take_classE0_object` st0e `text_80109094.c`:396, st14 `stage_objects.c`:454; `func_80031498` st14 `lake_scene.c`:234; and st17 `text_801039E0.c`:1148 (a comment) | no: effect or small-object pools, other records |
+| Sub-records and halfword views (another record at +0xE) | 10 | st14 `boss_and_lake_group.c`:824, 825, 827 (`u16` at StgRec +0x336), st0a `text_80103168.c`:838 (+0x336), st05 `text_801060D4.c`:1223 (+0x356), st06 `text_80117290.c`:774 (+0x44E), st02 `text_80103D8C.c`:1279, 1294, 1306 (`ObjHdr` fx `s16`), st0b `text_80101270.c`:2614 (waypoint `s16`) | no: not StgRec +0x0E |
 | Descriptor-table bytes | 3 | `D_8009884C[f02]` row byte 0xE: st1a `text_80117BCC.c`:1567, st0b `text_80101270.c`:2421, st0a `text_80108794.c`:2085 | no: the per-kind descriptor, not the record |
-| Declarations | 10 | pad and array bounds `[0xE]`: st09 `text_80103E80.c`:69, st1a `text_8010C530.c`:1240, st1a `text_80117BCC.c`:287, st0b `text_80101270.c`:2698, st09 `text_8010A13C.c`:2378, st1a `text_80113460.c`:297, st18 `text.c`:1125, 1154, st14 `text_80108290.c`:2520, st15 `text.c`:1117 | no: not accesses |
+| Declarations | 10 | pad and array bounds `[0xE]`: st09 `text_80103E80.c`:69, st1a `text_8010C530.c`:1240, st1a `text_80117BCC.c`:287, st0b `text_80101270.c`:2698, st09 `text_8010A13C.c`:2378, st1a `text_80113460.c`:297, st18 `text.c`:1125, 1154, st14 `interactive_and_patrol_actors.c`:2520, st15 `text.c`:1117 | no: not accesses |
 
 ### Item 3: type-blocked census rows
 
@@ -595,7 +595,7 @@ Method: the tree of the cited BASE `af1f5f9bdc` (git archive of `src/`, `include
 126 files, as above), then each failing unit compiled again with the same flags and every `error: 'StgRec' has no member named 'f0E'`
 kept with its **column**, so two uses on one line are two entries. **1,271 accesses, every one on type `StgRec`** (m7-stmatch2's first totals,
 1,276, also counted 5 mentions of `->f0E` inside comments, at st00 `text_80106B10.c`:1648, st09 `text_80111650.c`:212 and :1393,
-st0a `text_8010F1F0.c`:1989, st14 `text_8010CB98.c`:2414; dropped since m7-stmatch3 r1). The access was classified from the source text around that column:
+st0a `text_8010F1F0.c`:1989, st14 `boss_and_lake_group.c`:2414; dropped since m7-stmatch3 r1). The access was classified from the source text around that column:
 `-s` when the base expression is read through `(s8)` or `*(s8 *)&` (sign-extended, `lb`), else `-u` (the `u8` field, `lbu`);
 `r` read, `c` compare (`==` `!=` `<` `>` `<=` `>=` on either side), `st` plain `=` store (width-neutral), `m` read-modify-write
 (`|=` `&=` `+=` ... `++` `--`), `A-r:<MACRO>` / `A-st:<MACRO>` an argument of a named pair/quad read or store macro (the access is the
@@ -690,11 +690,11 @@ No compare reads `f0E` unsigned; the unsigned reads are the arithmetic and index
 - `src/ovl/st13/actor4e0.c`: 1532:10 st
 - `src/ovl/st13/tile_scripts_boss_trio.c`: 267:18 st, 284:14 st, 310:14 st, 310:25 r-u, 311:22 c-s, 320:18 st
 - `src/ovl/st14/text.c`: 274:56 A-st:STG_SET_BYTE_QUAD
-- `src/ovl/st14/text_80100D00.c`: 77:77 A-st:STG_SET_BYTE_QUAD, 174:16 st, 178:16 m-u, 201:14 st
-- `src/ovl/st14/text_801011D4.c`: 589:18 st, 630:22 st, 645:22 st, 748:40 r-s, 749:26 st, 775:38 st, 781:34 st, 789:30 st, 793:38 st, 820:52 r-s, 828:17 r-u, 876:32 r-s, 877:111 r-s, 888:48 r-s, 889:51 r-s, 906:52 r-s, 907:55 r-s, 991:14 st, 1178:10 st, 1437:16 st, 1779:28 st, 1798:27 st, 2472:10 st, 2718:29 r-u, 2882:22 st, 2884:22 st, 2890:22 st, 2892:22 st
-- `src/ovl/st14/text_80106850.c`: 603:18 st
-- `src/ovl/st14/text_80108290.c`: 156:64 r-s, 160:55 r-u, 166:33 c-s, 174:46 r-u, 399:58 c-s, 971:18 st, 993:17 c-s, 1039:14 st, 1042:14 st, 1773:16 st, 1778:16 st
-- `src/ovl/st14/text_8010CB98.c`: 1111:14 m-u, 1118:16 c-s, 1139:16 c-s, 1852:10 st, 1888:10 m-u, 2334:14 st, 2347:14 st, 2363:14 st, 2414:26 c-s, 2414:54 m-s, 2414:72 c-s, 2424:22 st, 2476:26 c-s, 2476:44 st, 2476:63 r-s, 2476:85 c-s, 2486:22 st, 2537:26 c-s, 2537:44 st, 2537:63 r-s, 2537:85 c-s, 2547:22 st
+- `src/ovl/st14/lake_scene.c`: 77:77 A-st:STG_SET_BYTE_QUAD, 174:16 st, 178:16 m-u, 201:14 st
+- `src/ovl/st14/stage_objects.c`: 589:18 st, 630:22 st, 645:22 st, 748:40 r-s, 749:26 st, 775:38 st, 781:34 st, 789:30 st, 793:38 st, 820:52 r-s, 828:17 r-u, 876:32 r-s, 877:111 r-s, 888:48 r-s, 889:51 r-s, 906:52 r-s, 907:55 r-s, 991:14 st, 1178:10 st, 1437:16 st, 1779:28 st, 1798:27 st, 2472:10 st, 2718:29 r-u, 2882:22 st, 2884:22 st, 2890:22 st, 2892:22 st
+- `src/ovl/st14/actor_attacks.c`: 603:18 st
+- `src/ovl/st14/interactive_and_patrol_actors.c`: 156:64 r-s, 160:55 r-u, 166:33 c-s, 174:46 r-u, 399:58 c-s, 971:18 st, 993:17 c-s, 1039:14 st, 1042:14 st, 1773:16 st, 1778:16 st
+- `src/ovl/st14/boss_and_lake_group.c`: 1111:14 m-u, 1118:16 c-s, 1139:16 c-s, 1852:10 st, 1888:10 m-u, 2334:14 st, 2347:14 st, 2363:14 st, 2414:26 c-s, 2414:54 m-s, 2414:72 c-s, 2424:22 st, 2476:26 c-s, 2476:44 st, 2476:63 r-s, 2476:85 c-s, 2486:22 st, 2537:26 c-s, 2537:44 st, 2537:63 r-s, 2537:85 c-s, 2547:22 st
 - `src/ovl/st15/text.c`: 1073:30 A-st:STG_SET_BYTE_PAIR
 - `src/ovl/st16/text_80100F68.c`: 131:80 A-r:STG_GET_BYTE_PAIR_HALF
 - `src/ovl/st17/text_80102D3C.c`: 67:16 st, 73:44 r-s, 74:29 r-u, 75:16 st, 78:24 st

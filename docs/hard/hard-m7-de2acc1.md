@@ -20,7 +20,7 @@ A split form was weighed and left: a PC arm that copies the four halfwords into 
 
 ## st13 `Stg_chase_player_timed` (0x8010D928, 268 B with its tail)
 
-- Body: st14's (`src/ovl/st14/text_80108290.c`), with `PLAYER_POS_SVECTOR()` at the two `func_80031BEC` calls. Marker
+- Body: st14's (`src/ovl/st14/interactive_and_patrol_actors.c`), with `PLAYER_POS_SVECTOR()` at the two `func_80031BEC` calls. Marker
   `FAKEMATCH(ps1-split, D7, edited body)` as in st14: the mode word through `PS1_GET_BYTE_QUAD_WORD`, the tail pointer formed at
   the top.
 - `PS1_ENTRY_ALIAS(func_8010D9F8, Stg_chase_player_timed, 208, 60, STOP)` replaces the tail's `INCLUDE_ASM` and its FUNCTIONAL
@@ -39,7 +39,7 @@ Sites at BASE (file:function, two `(SVECTOR *)D_800B51C4` each, one baseline ent
 | --- | --- | --- |
 | `src/ovl/st09/text_8010A13C.c` | `Stg_chase_player_timed` | `config/lint_baseline/devicelint.ovl.st09.yaml` |
 | `src/ovl/st0e/text_8010148C.c` | `Stg_chase_player_timed` | `config/lint_baseline/devicelint.ovl.st0e.yaml` |
-| `src/ovl/st14/text_80108290.c` | `Stg_chase_player_timed` | `config/lint_baseline/devicelint.ovl.st14.yaml` |
+| `src/ovl/st14/interactive_and_patrol_actors.c` | `Stg_chase_player_timed` | `config/lint_baseline/devicelint.ovl.st14.yaml` |
 | `src/ovl/st1d/text_80105FB0.c` | `Stg_chase_player_timed_b` | `config/lint_baseline/devicelint.ovl.st1d.yaml` |
 | `src/ovl/st1d/text_8010A570.c` | `Stg_chase_player_timed` | `config/lint_baseline/devicelint.ovl.st1d.yaml` |
 

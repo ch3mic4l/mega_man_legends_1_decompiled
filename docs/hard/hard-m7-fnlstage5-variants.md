@@ -6,7 +6,7 @@ Six st17 measurements used the [shared ring definitions](#shared-st17-ring-defin
 
 ## P122 · Stg_watch_update
 
-Source `src/ovl/st14/text_801011D4.c`.
+Source `src/ovl/st14/stage_objects.c`.
 
 ### P122-typed-entry
 
@@ -15,8 +15,8 @@ Name the translated current row alongside its original segment-preserving addres
 105 lines / 3746 score / 1216/1216 bytes. Private single-function link 105 lines / 3746 score / 1216/1216 bytes.
 
 ```diff
---- src/ovl/st14/text_801011D4.c
-+++ src/ovl/st14/text_801011D4.c
+--- src/ovl/st14/stage_objects.c
++++ src/ovl/st14/stage_objects.c
 @@ -128,0 +129 @@
 +    StgWatch *ent = PS1_P(StgWatch, entry_addr);
 @@ -131 +132 @@
@@ -47,7 +47,7 @@ Name the translated current row alongside its original segment-preserving addres
 
 ## P123 · Stg_init_entry_object
 
-Source `src/ovl/st14/text_801011D4.c`.
+Source `src/ovl/st14/stage_objects.c`.
 
 ### P123-rotation-pair
 
@@ -56,8 +56,8 @@ Retain the upper halves of the initialized words while clearing their lower rota
 47 lines / 1215 score / 1104/1084 bytes. Private single-function link 47 lines / 1215 score / 1104/1084 bytes.
 
 ```diff
---- src/ovl/st14/text_801011D4.c
-+++ src/ovl/st14/text_801011D4.c
+--- src/ovl/st14/stage_objects.c
++++ src/ovl/st14/stage_objects.c
 @@ -566,2 +566,2 @@
 -    *(s16 *)((u8 *)obj + 0x30) = 0; /* PS1-layout */
 -    *(s16 *)((u8 *)obj + 0x34) = 0; /* PS1-layout */
@@ -72,8 +72,8 @@ Use registered partial-word stores for the three rotation lanes and the register
 2 lines / 20 score / 1084/1084 bytes. Private single-function link 2 lines / 20 score / 1084/1084 bytes.
 
 ```diff
---- src/ovl/st14/text_801011D4.c
-+++ src/ovl/st14/text_801011D4.c
+--- src/ovl/st14/stage_objects.c
++++ src/ovl/st14/stage_objects.c
 @@ -566,2 +566,2 @@
 -    *(s16 *)((u8 *)obj + 0x30) = 0; /* PS1-layout */
 -    *(s16 *)((u8 *)obj + 0x34) = 0; /* PS1-layout */
@@ -99,8 +99,8 @@ Address the three-word translation subarray of the matrix passed to RotMatrixYXZ
 Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
---- src/ovl/st14/text_801011D4.c
-+++ src/ovl/st14/text_801011D4.c
+--- src/ovl/st14/stage_objects.c
++++ src/ovl/st14/stage_objects.c
 @@ -543 +543 @@
 -    u8 *p2c;
 +    s32 *translation;
@@ -142,8 +142,8 @@ Store the selected global height directly to its declared halfword and eliminate
 6 lines / 240 score / 1084/1084 bytes. Private single-function link 6 lines / 240 score / 1084/1084 bytes.
 
 ```diff
---- src/ovl/st14/text_801011D4.c
-+++ src/ovl/st14/text_801011D4.c
+--- src/ovl/st14/stage_objects.c
++++ src/ovl/st14/stage_objects.c
 @@ -543 +543 @@
 -    u8 *p2c;
 +    s32 *translation;
@@ -191,8 +191,8 @@ Use one local of the source and destination height type for the branch and the s
 6 lines / 620 score / 1084/1084 bytes. Private single-function link 6 lines / 620 score / 1084/1084 bytes.
 
 ```diff
---- src/ovl/st14/text_801011D4.c
-+++ src/ovl/st14/text_801011D4.c
+--- src/ovl/st14/stage_objects.c
++++ src/ovl/st14/stage_objects.c
 @@ -543 +543 @@
 -    u8 *p2c;
 +    s32 *translation;
@@ -243,8 +243,8 @@ Select each height in its own branch and test and store the loaded halfword, reu
 31 lines / 1307 score / 1100/1084 bytes. Private single-function link 31 lines / 1307 score / 1100/1084 bytes.
 
 ```diff
---- src/ovl/st14/text_801011D4.c
-+++ src/ovl/st14/text_801011D4.c
+--- src/ovl/st14/stage_objects.c
++++ src/ovl/st14/stage_objects.c
 @@ -543 +543 @@
 -    u8 *p2c;
 +    s32 *translation;
@@ -307,8 +307,8 @@ Choose the source halfword by address and load it once for the condition and sto
 35 lines / 1726 score / 1080/1084 bytes. Private single-function link 35 lines / 1726 score / 1080/1084 bytes.
 
 ```diff
---- src/ovl/st14/text_801011D4.c
-+++ src/ovl/st14/text_801011D4.c
+--- src/ovl/st14/stage_objects.c
++++ src/ovl/st14/stage_objects.c
 @@ -543 +543 @@
 -    u8 *p2c;
 +    s32 *translation;
@@ -362,8 +362,8 @@ Test the selected height at the signed width of the source and destination witho
 6 lines / 240 score / 1084/1084 bytes. Private single-function link 6 lines / 240 score / 1084/1084 bytes.
 
 ```diff
---- src/ovl/st14/text_801011D4.c
-+++ src/ovl/st14/text_801011D4.c
+--- src/ovl/st14/stage_objects.c
++++ src/ovl/st14/stage_objects.c
 @@ -543 +543 @@
 -    u8 *p2c;
 +    s32 *translation;
@@ -416,8 +416,8 @@ Use the existing height variable on both the default and selected-height paths.
 16 lines / 1025 score / 1088/1084 bytes. Private single-function link 16 lines / 1025 score / 1088/1084 bytes.
 
 ```diff
---- src/ovl/st14/text_801011D4.c
-+++ src/ovl/st14/text_801011D4.c
+--- src/ovl/st14/stage_objects.c
++++ src/ovl/st14/stage_objects.c
 @@ -543 +543 @@
 -    u8 *p2c;
 +    s32 *translation;
@@ -466,7 +466,7 @@ Use the existing height variable on both the default and selected-height paths.
 
 ## P124 · Stg_row_spawn_walk
 
-Source `src/ovl/st14/text_801011D4.c`.
+Source `src/ovl/st14/stage_objects.c`.
 
 ### P124-wide-boolean
 
@@ -475,8 +475,8 @@ Use an int latch for the boolean that lives only in s2.
 15 lines / 1585 score / 688/700 bytes. Private single-function link 15 lines / 1585 score / 688/700 bytes.
 
 ```diff
---- src/ovl/st14/text_801011D4.c
-+++ src/ovl/st14/text_801011D4.c
+--- src/ovl/st14/stage_objects.c
++++ src/ovl/st14/stage_objects.c
 @@ -1662 +1662 @@
 -    s8 skip = 0; /* a 0x20 row inherits it; other kinds clear it on entry, and a 0x60 row may set it again */
 +    s32 skip = 0; /* a 0x20 row inherits it; other kinds clear it on entry, and a 0x60 row may set it again */
@@ -489,8 +489,8 @@ Express the two-state row latch as a native enum and use equality with its skip 
 26 lines / 2530 score / 700/700 bytes. Private single-function link 26 lines / 2530 score / 700/700 bytes.
 
 ```diff
---- src/ovl/st14/text_801011D4.c
-+++ src/ovl/st14/text_801011D4.c
+--- src/ovl/st14/stage_objects.c
++++ src/ovl/st14/stage_objects.c
 @@ -1662 +1662 @@
 -    s8 skip = 0; /* a 0x20 row inherits it; other kinds clear it on entry, and a 0x60 row may set it again */
 +    enum { SPAWN, SKIP } skip = SPAWN; /* a 0x20 row inherits it; other kinds clear it on entry, and a 0x60 row may set it again */
@@ -519,8 +519,8 @@ Assign the normalized flag predicate directly in both selector branches and reta
 18 lines / 1980 score / 672/700 bytes. Private single-function link 18 lines / 1980 score / 672/700 bytes.
 
 ```diff
---- src/ovl/st14/text_801011D4.c
-+++ src/ovl/st14/text_801011D4.c
+--- src/ovl/st14/stage_objects.c
++++ src/ovl/st14/stage_objects.c
 @@ -1662 +1662 @@
 -    s8 skip = 0; /* a 0x20 row inherits it; other kinds clear it on entry, and a 0x60 row may set it again */
 +    int skip = 0; /* a 0x20 row inherits it; other kinds clear it on entry, and a 0x60 row may set it again */
@@ -538,8 +538,8 @@ Use one unsigned word state and conditionally set it in either flag branch.
 15 lines / 1585 score / 688/700 bytes. Private single-function link 15 lines / 1585 score / 688/700 bytes.
 
 ```diff
---- src/ovl/st14/text_801011D4.c
-+++ src/ovl/st14/text_801011D4.c
+--- src/ovl/st14/stage_objects.c
++++ src/ovl/st14/stage_objects.c
 @@ -1662 +1662 @@
 -    s8 skip = 0; /* a 0x20 row inherits it; other kinds clear it on entry, and a 0x60 row may set it again */
 +    unsigned int skip = 0; /* a 0x20 row inherits it; other kinds clear it on entry, and a 0x60 row may set it again */
@@ -550,7 +550,7 @@ Use one unsigned word state and conditionally set it in either flag branch.
 
 ## P126 · Stg_fx_sparks_update
 
-Source `src/ovl/st14/text_801011D4.c`.
+Source `src/ovl/st14/stage_objects.c`.
 
 ### P126-slot-cursor
 
@@ -559,8 +559,8 @@ Use the real advancing spark-slot pointer for every member and leave the index t
 132 lines / 7201 score / 888/864 bytes. Private single-function link 132 lines / 7201 score / 888/864 bytes.
 
 ```diff
---- src/ovl/st14/text_801011D4.c
-+++ src/ovl/st14/text_801011D4.c
+--- src/ovl/st14/stage_objects.c
++++ src/ovl/st14/stage_objects.c
 @@ -2498,4 +2498,4 @@
 -    for (i = 0; i < 4; i++) {
 -        if (ents[i].f2 == 0) {
@@ -616,8 +616,8 @@ Overlay each complete eight-byte coordinate with the by-value argument that cons
 69 lines / 3610 score / 808/864 bytes. Private single-function link 69 lines / 3610 score / 808/864 bytes.
 
 ```diff
---- src/ovl/st14/text_801011D4.c
-+++ src/ovl/st14/text_801011D4.c
+--- src/ovl/st14/stage_objects.c
++++ src/ovl/st14/stage_objects.c
 @@ -2503 +2503 @@
 -            SVECTOR p0, p1;
 +            union { SVECTOR coordinates; StgSparkPt argument; } p0, p1;
@@ -655,8 +655,8 @@ Compare the same two by-value coordinate records with both unused high halfwords
 70 lines / 3865 score / 816/864 bytes. Private single-function link 70 lines / 3865 score / 816/864 bytes.
 
 ```diff
---- src/ovl/st14/text_801011D4.c
-+++ src/ovl/st14/text_801011D4.c
+--- src/ovl/st14/stage_objects.c
++++ src/ovl/st14/stage_objects.c
 @@ -2503 +2503 @@
 -            SVECTOR p0, p1;
 +            union { SVECTOR coordinates; StgSparkPt argument; } p0, p1;
@@ -689,7 +689,7 @@ Compare the same two by-value coordinate records with both unused high halfwords
 
 ## P128 · Stg_actor_init
 
-Source `src/ovl/st14/text_80108290.c`.
+Source `src/ovl/st14/interactive_and_patrol_actors.c`.
 
 ### P128-split-scale-and-life
 
@@ -698,8 +698,8 @@ Apply the sibling initialization analysis from P154. Track the real descriptor l
 14 lines / 270 score / 300/300 bytes. Private single-function link 10 lines / 250 score / 300/300 bytes.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1910,4 +1910,7 @@
 -
 -    actor->f158 = 0x02000200;
@@ -737,8 +737,8 @@ Control for the already-registered word write in the st14 sibling when using the
 14 lines / 270 score / 300/300 bytes. Private single-function link 10 lines / 250 score / 300/300 bytes.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1910,4 +1910,7 @@
 -
 -    actor->f158 = 0x02000200;
@@ -771,7 +771,7 @@ Control for the already-registered word write in the st14 sibling when using the
 
 ## P129 · St14_step_walk_and_turn
 
-Source `src/ovl/st14/text_8010CB98.c`.
+Source `src/ovl/st14/boss_and_lake_group.c`.
 
 ### P129-reverse-products
 
@@ -780,8 +780,8 @@ Reverse the two interpolation terms to change which product remains live in LO.
 60 lines / 1330 score / 1084/1076 bytes. Private single-function link 60 lines / 1330 score / 1084/1076 bytes.
 
 ```diff
---- src/ovl/st14/text_8010CB98.c
-+++ src/ovl/st14/text_8010CB98.c
+--- src/ovl/st14/boss_and_lake_group.c
++++ src/ovl/st14/boss_and_lake_group.c
 @@ -241 +241 @@
 -        rec->f56 = ((s16)group->f8 * group->f38 + (group->fA - (s16)group->f8) * group->f3A) / group->fA;
 +        rec->f56 = ((group->fA - (s16)group->f8) * group->f3A + (s16)group->f8 * group->f38) / group->fA;
@@ -797,8 +797,8 @@ Give the weighted heading one accumulator and add the other endpoint product bef
 34 lines / 250 score / 1076/1076 bytes. Private single-function link 34 lines / 250 score / 1076/1076 bytes.
 
 ```diff
---- src/ovl/st14/text_8010CB98.c
-+++ src/ovl/st14/text_8010CB98.c
+--- src/ovl/st14/boss_and_lake_group.c
++++ src/ovl/st14/boss_and_lake_group.c
 @@ -241 +241,5 @@
 -        rec->f56 = ((s16)group->f8 * group->f38 + (group->fA - (s16)group->f8) * group->f3A) / group->fA;
 +        {
@@ -824,8 +824,8 @@ Compute the interpolated numerator in modulo-word arithmetic, then use the signe
 Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
---- src/ovl/st14/text_8010CB98.c
-+++ src/ovl/st14/text_8010CB98.c
+--- src/ovl/st14/boss_and_lake_group.c
++++ src/ovl/st14/boss_and_lake_group.c
 @@ -241 +241 @@
 -        rec->f56 = ((s16)group->f8 * group->f38 + (group->fA - (s16)group->f8) * group->f3A) / group->fA;
 +        rec->f56 = (s32)((u32)((s16)group->f8 * group->f38) + (u32)(group->fA - (s16)group->f8) * group->f3A) / group->fA;
@@ -846,8 +846,8 @@ Keep each endpoint contribution distinct from the remaining and elapsed frame co
 Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
---- src/ovl/st14/text_8010CB98.c
-+++ src/ovl/st14/text_8010CB98.c
+--- src/ovl/st14/boss_and_lake_group.c
++++ src/ovl/st14/boss_and_lake_group.c
 @@ -241 +241,7 @@
 -        rec->f56 = ((s16)group->f8 * group->f38 + (group->fA - (s16)group->f8) * group->f3A) / group->fA;
 +        {
@@ -878,8 +878,8 @@ Read the shared duration once for the elapsed multiplier and signed divisor. Rep
 60 lines / 1330 score / 1084/1076 bytes. Private single-function link 60 lines / 1330 score / 1084/1076 bytes.
 
 ```diff
---- src/ovl/st14/text_8010CB98.c
-+++ src/ovl/st14/text_8010CB98.c
+--- src/ovl/st14/boss_and_lake_group.c
++++ src/ovl/st14/boss_and_lake_group.c
 @@ -241 +241,6 @@
 -        rec->f56 = ((s16)group->f8 * group->f38 + (group->fA - (s16)group->f8) * group->f3A) / group->fA;
 +        {
@@ -903,7 +903,7 @@ Read the shared duration once for the elapsed multiplier and signed divisor. Rep
 
 ## P130 · St14_spawn_crossing_fx
 
-Source `src/ovl/st14/text_8010CB98.c`.
+Source `src/ovl/st14/boss_and_lake_group.c`.
 
 ### P130-saved-position
 
@@ -912,8 +912,8 @@ Retain the source position subobject across allocation for the coordinate loads 
 25 lines / 1849 score / 160/112 bytes. Private single-function link 25 lines / 1849 score / 160/112 bytes.
 
 ```diff
---- src/ovl/st14/text_8010CB98.c
-+++ src/ovl/st14/text_8010CB98.c
+--- src/ovl/st14/boss_and_lake_group.c
++++ src/ovl/st14/boss_and_lake_group.c
 @@ -602,0 +603 @@
 +    StgPos *position = &rec->pos;
 @@ -615,4 +616,4 @@
@@ -7690,7 +7690,7 @@ The st19 sanitizer fixture covers every pair of 12-bit headings and 15 target of
 
 ## P122 · Stg_watch_update
 
-Source `src/ovl/st14/text_801011D4.c`.
+Source `src/ovl/st14/stage_objects.c`.
 
 ### P122-signed-cell-distances
 
@@ -7701,8 +7701,8 @@ Keep the signed projected cell differences as native integers and convert at the
 Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
---- src/ovl/st14/text_801011D4.c
-+++ src/ovl/st14/text_801011D4.c
+--- src/ovl/st14/stage_objects.c
++++ src/ovl/st14/stage_objects.c
 @@ -134,4 +134,4 @@
 -                u32 dx = (D_800B51C4[0] >> 9) - PS1_P(StgWatch, entry_addr)->x;
 -                u32 dz = (D_800B51C8[0] >> 9) - PS1_P(StgWatch, entry_addr)->z;
@@ -7721,8 +7721,8 @@ Read both player coordinates before the entry corner and extents, matching the o
 87 lines / 3215 score / 1216/1216 bytes. Private single-function link 87 lines / 3215 score / 1216/1216 bytes.
 
 ```diff
---- src/ovl/st14/text_801011D4.c
-+++ src/ovl/st14/text_801011D4.c
+--- src/ovl/st14/stage_objects.c
++++ src/ovl/st14/stage_objects.c
 @@ -134,2 +134,4 @@
 -                u32 dx = (D_800B51C4[0] >> 9) - PS1_P(StgWatch, entry_addr)->x;
 -                u32 dz = (D_800B51C8[0] >> 9) - PS1_P(StgWatch, entry_addr)->z;
@@ -7739,8 +7739,8 @@ Derive the tagged console entry address from the original stored address and a t
 86 lines / 3470 score / 1216/1216 bytes. Private single-function link 86 lines / 3470 score / 1216/1216 bytes.
 
 ```diff
---- src/ovl/st14/text_801011D4.c
-+++ src/ovl/st14/text_801011D4.c
+--- src/ovl/st14/stage_objects.c
++++ src/ovl/st14/stage_objects.c
 @@ -128 +128,3 @@
 -    u32 entry_addr = watch_fields[0]; /* the entry's address as stored (KSEG0 or KSEG1): watch_fields[1] gets the same form */
 +    u32 first_entry = watch_fields[0];

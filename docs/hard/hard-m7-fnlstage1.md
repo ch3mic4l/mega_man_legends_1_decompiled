@@ -11,7 +11,7 @@ BASE comparisons below use `tools/diff.py FUNC --unit UNIT --nonmatching`. Promo
 | P061 | `Stg_actor_reaction_run` | `st09/text_8010A13C` | 1 line, score 5 | `PS1_SET_HALF_VIA` on the declared `f380` store. Linked MATCH, 184 B. FAKEMATCH(D7, ps1-split). |
 | P092 | `Stg_actor_reaction_run` | `st0e/text_8010148C` | MATCH, 184 B, through the old tail view | Replace the cast tail view with `PS1_SET_HALF_VIA`. Linked MATCH, 184 B. FAKEMATCH(D7, ps1-split). |
 | P117 | `Stg_actor_reaction_run` | `st13/objects_and_actors` | 10 lines, score 494, 176 vs 184 B | `PS1_SET_HALF_VIA`. Linked MATCH, 184 B. FAKEMATCH(D7, ps1-split). |
-| P127 | `Stg_actor_reaction_run` | `st14/text_80108290` | 10 lines, score 494, 176 vs 184 B | `PS1_SET_HALF_VIA`. Linked MATCH, 184 B. FAKEMATCH(D7, ps1-split). |
+| P127 | `Stg_actor_reaction_run` | `st14/interactive_and_patrol_actors` | 10 lines, score 494, 176 vs 184 B | `PS1_SET_HALF_VIA`. Linked MATCH, 184 B. FAKEMATCH(D7, ps1-split). |
 | P143 | `St18_play_four_frame_uv_anim_once` | `st18/text` | 6 lines, score 42, 172 B | Keep the four-word callee buffer and reserve two frame words after it. Linked MATCH, 172 B. FAKEMATCH(frame-pad). |
 | P179 | `Stg_actor_reaction_run` | `st1d/text_8010A570` | 10 lines, score 494, 176 vs 184 B | `PS1_SET_HALF_VIA`. Linked MATCH, 184 B. FAKEMATCH(D7, ps1-split). |
 | P182 | `Subcity_step_actor_choose_turn` | `st1d/text_8010F180` | 10 lines, score 494, 176 vs 184 B | Same halfword store with the existing `0x480000` distance limit. Linked MATCH, 184 B. FAKEMATCH(D7, ps1-split). |

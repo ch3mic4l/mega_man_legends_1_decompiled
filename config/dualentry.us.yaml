@@ -27,7 +27,7 @@ sites:
     pc: STOP
   - id: DE3
     unit: st14
-    file: src/ovl/st14/text_8010CB98.c
+    file: src/ovl/st14/boss_and_lake_group.c
     entry: St14_stop_at_crossing_fx_tail
     owner: St14_spawn_crossing_fx
     offset: 116

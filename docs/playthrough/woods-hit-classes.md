@@ -174,11 +174,11 @@ not evidence of an object available in the Woods arena.
 | `src/ovl/st13/text.c` | `func_80103580` | `rec->f0D \| 0x08000000` |
 | `src/ovl/st13/text.c` | `func_80104B68` | `0x68000010` |
 | `src/ovl/st13/text.c` | `func_80104C9C` | `0x68000010` |
-| `src/ovl/st14/text_8010CB98.c` | `func_8010FA90` | `0x08000000` |
-| `src/ovl/st14/text_8010CB98.c` | `func_80110C3C` | `rec->f0D \| 0x08000000` |
-| `src/ovl/st14/text_8010CB98.c` | `func_80110E98` | `rec->f0D \| 0x08000000` |
-| `src/ovl/st14/text_8010CB98.c` | `func_801110B0` | `rec->f0D \| 0x08000000` |
-| `src/ovl/st14/text_8010CB98.c` | `func_801123AC` | `0x08000020` |
+| `src/ovl/st14/boss_and_lake_group.c` | `func_8010FA90` | `0x08000000` |
+| `src/ovl/st14/boss_and_lake_group.c` | `func_80110C3C` | `rec->f0D \| 0x08000000` |
+| `src/ovl/st14/boss_and_lake_group.c` | `func_80110E98` | `rec->f0D \| 0x08000000` |
+| `src/ovl/st14/boss_and_lake_group.c` | `func_801110B0` | `rec->f0D \| 0x08000000` |
+| `src/ovl/st14/boss_and_lake_group.c` | `func_801123AC` | `0x08000020` |
 | `src/ovl/st17/text_8010C36C.c` | `func_80110774` | `*(s8 *)&obj->f0E \| 0x08000000` |
 | `src/ovl/st17/text_8010C36C.c` | `func_80110938` | `*(s8 *)&r->f0E \| 0x08000000` |
 | `src/ovl/st17/text_8010C36C.c` | `func_80110E58` | `D_8011C110[r->f0D] \| 0x49000000` |

@@ -221,7 +221,7 @@ Branch tips checked: `decomp:5d973f6687518a2f29df586534426e3ba2ef457b`, `lane3:b
 | `st0d:func_8010BB48` | 264 | `src/ovl/st0d/text_80104C9C.c` | [`hard-m7-matchsweep1.md:32`](hard-m7-matchsweep1.md#L32) | `swfix:aefa668798ec` |
 | `st13:func_80103B44` | 220 | `src/ovl/st13/text.c` | [`hard-m7-retry28b.md:41`](hard-m7-retry28b.md#L41) | `swfix:b98afa50f68d` |
 | `st13:func_80103C20` | 268 | `src/ovl/st13/text.c` | [`hard-m7-retry28b.md:41`](hard-m7-retry28b.md#L41) | `swfix:b98afa50f68d` |
-| `st14:func_8010A02C` | 268 | `src/ovl/st14/text_80108290.c` | [`hard-m7-matchsweep1.md:32`](hard-m7-matchsweep1.md#L32) | `swfix:6325ec133f67` |
+| `st14:func_8010A02C` | 268 | `src/ovl/st14/interactive_and_patrol_actors.c` | [`hard-m7-matchsweep1.md:32`](hard-m7-matchsweep1.md#L32) | `swfix:6325ec133f67` |
 | `st1d:Stg_chase_player_timed_b` | 268 | `src/ovl/st1d/text_80105FB0.c` | [`hard-m7-fakematch3.md:20`](hard-m7-fakematch3.md#L20) | `swfix:6325ec133f67` |
 
 ## m7-partstore1 r1

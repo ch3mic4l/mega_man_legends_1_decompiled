@@ -5,7 +5,7 @@ Each row: the best plain-C form (no scheduling device), its `tools/diff.py` figu
 
 | Function | Unit | Best plain form | What still differs |
 |---|---|---|---|
-| `func_8010DB28` | st14/text_8010CB98 | not matched in the 30 min box | breadth over depth: left in asm, no figures kept |
+| `func_8010DB28` | st14/boss_and_lake_group | not matched in the 30 min box | breadth over depth: left in asm, no figures kept |
 | `func_8010A54C` / `func_8011CFE8` | st08/text_801077AC (a family) | not matched in the 30 min box | breadth over depth: left in asm, no figures kept |
 | `func_80105F1C` | st08/text_80102498 | not matched in the 30 min box | breadth over depth: left in asm, no figures kept |
 | `func_80122A24` | st1a/text_8011C870 | not matched in the 30 min box | breadth over depth: left in asm, no figures kept |

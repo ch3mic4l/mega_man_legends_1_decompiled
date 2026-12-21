@@ -63,9 +63,9 @@ Historical exact forms remain useful ruling evidence even where a newer compatib
 | F200 | `st13/objects_and_actors:Stg_init_entry_object` | 1084 | D1 rotation | P5/D1/P13/M31 | Narrow copy, frame/layout dependency and overlapping rotation-only MATRIX output. | [hard-m7-fnlstage11.md:15](hard-m7-fnlstage11.md#L15) |
 | F203 | `st13/objects_and_actors:Stg_actor_variant_step` | 2324 | P5 call | P5/RB3/M11 | Private variant match requires complete bearing/pad layout and callee/caller contracts. | [hard-m7-fnlstage7.md:38](hard-m7-fnlstage7.md#L38) |
 | F205 | `st13/objects_and_actors:Stg_enemy_hit_step` | 384 | P5 call | P5/RB3/M11 | Private paired-vector match omits proof of the callee pad read. | [hard-m7-fnlstage11.md:18](hard-m7-fnlstage11.md#L18) |
-| F207 | `st14/text_801011D4:Stg_init_entry_object` | 1084 | D1 rotation | P5/D1/P13/M31 | Narrow copy, frame/layout dependency and overlapping rotation-only MATRIX output. | [hard-m7-fnlstage11.md:16](hard-m7-fnlstage11.md#L16) |
-| F208 | `st14/text_801011D4:Stg_fx_sparks_update` | 864 | D17 | P2/D17 | By-value SVECTOR pads are unwritten; PS1_RESIDUE member writes do not provide a whole dominating set (hand scratchpad cast also refused). | [hard-m7-ovlpromo2.md:88](hard-m7-ovlpromo2.md#L88) |
-| F209 | `st14/text_80108290:Stg_actor_init` | 300 | M34 | M34 (computed word with literal zero) | Earlier computed-word macro combines real computed fields with a literal zero; newer ordinary aligned aggregates await validation. | [hard-m7-fnlstage8.md:30](hard-m7-fnlstage8.md#L30) |
+| F207 | `st14/stage_objects:Stg_init_entry_object` | 1084 | D1 rotation | P5/D1/P13/M31 | Narrow copy, frame/layout dependency and overlapping rotation-only MATRIX output. | [hard-m7-fnlstage11.md:16](hard-m7-fnlstage11.md#L16) |
+| F208 | `st14/stage_objects:Stg_fx_sparks_update` | 864 | D17 | P2/D17 | By-value SVECTOR pads are unwritten; PS1_RESIDUE member writes do not provide a whole dominating set (hand scratchpad cast also refused). | [hard-m7-ovlpromo2.md:88](hard-m7-ovlpromo2.md#L88) |
+| F209 | `st14/interactive_and_patrol_actors:Stg_actor_init` | 300 | M34 | M34 (computed word with literal zero) | Earlier computed-word macro combines real computed fields with a literal zero; newer ordinary aligned aggregates await validation. | [hard-m7-fnlstage8.md:30](hard-m7-fnlstage8.md#L30) |
 | F214 | `st17/text_8010C36C:St17_init_random_drift_motion` | 668 | P13 | P13/P5; P-Q1 signed-copy coverage | Earlier exact signed copy uses hand width-changing stores; newer named-field exact form still needs source-extreme and negative tests. | [hard-m7-fnlstage11.md:77](hard-m7-fnlstage11.md#L77) |
 | F218 | `st19/text:St19_step_point_fx_then_flag` | 440 | M34 | M33/M34/M35 | Kind-owned byte selector view hides the high byte of an actual halfword rand store at +0x360. | [hard-m7-fnlstage11.md:81](hard-m7-fnlstage11.md#L81) |
 | F220 | `st1a/text_80103CB8:Stg_transition_step` | 532 | P5 | P5/RB3 | Slot-zero free assumes an authored non-null invariant not established by synthetic samples. | [hard-m7-fnlstage11.md:11](hard-m7-fnlstage11.md#L11) |
@@ -126,7 +126,7 @@ Claim snapshot: 2026-11-30, read-only `servbot ls`, task briefs, and `docs/claim
 | F158 | `st06/text_80117290:Stg_linked_slot_create` | 0 | 276 | [hard-m7-fnlstage6.md:17](hard-m7-fnlstage6.md#L17) | Ruling hold: P13/M27; fnlstage10fix1 parked (named review repair) |
 | F065 | `main/game_80043F34:Stage_effect_pickup_test` | 0 | 296 | [hard-m7-fnlmain8.md:28](hard-m7-fnlmain8.md#L28) (whole-link MATCH; local BASE 7/35) | Ruling hold: P5; fnlmain10 ready (pool reservation) |
 | F169 | `st09/text_8010A13C:Stg_actor_init` | 0 | 300 | [hard-m7-fnlstage7.md:43](hard-m7-fnlstage7.md#L43) | Ruling hold: M34/P5; No overlapping live claim found |
-| F209 | `st14/text_80108290:Stg_actor_init` | 0 | 300 | [hard-m7-fnlstage11.md:37](hard-m7-fnlstage11.md#L37) | Validation hold: new ordinary form needs alignment/fixtures or signed extremes; historical refused form is separate; No overlapping live claim found |
+| F209 | `st14/interactive_and_patrol_actors:Stg_actor_init` | 0 | 300 | [hard-m7-fnlstage11.md:37](hard-m7-fnlstage11.md#L37) | Validation hold: new ordinary form needs alignment/fixtures or signed extremes; historical refused form is separate; No overlapping live claim found |
 | F222 | `st1a/text_8010C530:Stg_actor_init` | 0 | 300 | [hard-m7-fnlstage11.md:39](hard-m7-fnlstage11.md#L39) | Validation hold: new ordinary form needs alignment/fixtures or signed extremes; historical refused form is separate; No overlapping live claim found |
 | F144 | `st05/text_80110214:Stg_run_turn_countdown` | 0 | 304 | [hard-m7-fnlstage6.md:12](hard-m7-fnlstage6.md#L12) | Ruling hold: M1; D2 (countdown ruling); No overlapping live claim found |
 | F114 | `main/game_80031618:Pool_flush_pending_frees` | 0 | 328 | [hard-m7-fnlmain8.md:51](hard-m7-fnlmain8.md#L51) | Ruling hold: fnlmain8 R1; M6/P5; fnlmain10 ready (pool reservation) |
@@ -151,7 +151,7 @@ Claim snapshot: 2026-11-30, read-only `servbot ls`, task briefs, and `docs/claim
 | F166 | `st09/text_801059D4:Stg_init_actor_with_children` | 0 | 968 | [hard-m7-fnlstage7.md:9](hard-m7-fnlstage7.md#L9) | Ruling hold: RB3/P5; packed-copy ruling; No overlapping live claim found |
 | F192 | `st0e/text_80109094:Stg_init_entry_object` | 0 | 1084 | [hard-m7-fnlstage11.md:14](hard-m7-fnlstage11.md#L14) | Ruling hold: P5/D1/P13/M31; No overlapping live claim found |
 | F200 | `st13/objects_and_actors:Stg_init_entry_object` | 0 | 1084 | [hard-m7-fnlstage11.md:15](hard-m7-fnlstage11.md#L15) | Ruling hold: P5/D1/P13/M31; No overlapping live claim found |
-| F207 | `st14/text_801011D4:Stg_init_entry_object` | 0 | 1084 | [hard-m7-fnlstage11.md:16](hard-m7-fnlstage11.md#L16) | Ruling hold: P5/D1/P13/M31; No overlapping live claim found |
+| F207 | `st14/stage_objects:Stg_init_entry_object` | 0 | 1084 | [hard-m7-fnlstage11.md:16](hard-m7-fnlstage11.md#L16) | Ruling hold: P5/D1/P13/M31; No overlapping live claim found |
 | F177 | `st0a/text_80108794:Stg_woods_boss_step_circle` | 0 | 1092 | [hard-m7-fnlstage7.md:22](hard-m7-fnlstage7.md#L22) | Ruling hold: RB2/P5; No overlapping live claim found |
 | F157 | `st06/text_8011146C:Stg_path_mover_step` | 0 | 1232 | [hard-m7-fnlstage6.md:16](hard-m7-fnlstage6.md#L16) | Ruling hold: D6/P5; No overlapping live claim found |
 | F059 | `main/game_80037534:Camera_scene_step` | 0 | 2616 | [hard-m7-fnlmain8.md:33](hard-m7-fnlmain8.md#L33) | Ruling hold: fnlmain8 R2; P5/P10; fnlmain10 ready (pool reservation); cdcharge1 running (PC_HOOK sites only) |
@@ -179,7 +179,7 @@ Claim snapshot: 2026-11-30, read-only `servbot ls`, task briefs, and `docs/claim
 | F160 | `st06/text_80117290:St06_step_damage_and_death_fx` | 4 | 760 | [hard-m7-fnlstage6.md:24](hard-m7-fnlstage6.md#L24) | Fresh compatible source and semantic validation required; No overlapping live claim found |
 | F246 | `shl_0d/text:Shl_append_beam_segments` | 4 | 776 | [hard-m7-fnlstage11.md:20](hard-m7-fnlstage11.md#L20) | Fresh compatible source and semantic validation required; No overlapping live claim found |
 | F148 | `st05/text_8011A194:Stg_landing_sequence_step` | 4 | 792 | [hard-m7-fnlstage6.md:31](hard-m7-fnlstage6.md#L31) | Fresh compatible source and semantic validation required; No overlapping live claim found |
-| F210 | `st14/text_8010CB98:St14_step_walk_and_turn` | 4 | 1076 | [hard-m7-fnlstage11.md:19](hard-m7-fnlstage11.md#L19) | Fresh compatible source and semantic validation required; No overlapping live claim found |
+| F210 | `st14/boss_and_lake_group:St14_step_walk_and_turn` | 4 | 1076 | [hard-m7-fnlstage11.md:19](hard-m7-fnlstage11.md#L19) | Fresh compatible source and semantic validation required; No overlapping live claim found |
 
 ## Near-miss summary
 
@@ -417,13 +417,13 @@ The alias audit added F124/F168/F221 via their historical func_ addresses (stage
 | F203 | `st13/objects_and_actors:Stg_actor_variant_step` | 2324 | R | 23 | [hard-m7-fnlstage11.md:35](hard-m7-fnlstage11.md#L35) |
 | F204 | `st13/objects_and_actors:Stg_chase_player_timed` | 208 | S | 21 | [hard-m7-fnlstage11.md:32](hard-m7-fnlstage11.md#L32) |
 | F205 | `st13/objects_and_actors:Stg_enemy_hit_step` | 384 | R; N | 4 | [hard-m7-fnlstage11.md:18](hard-m7-fnlstage11.md#L18) |
-| F206 | `st14/text_801011D4:Stg_watch_update` | 1216 | S | 78 | [hard-m7-fnlstage11.md:55](hard-m7-fnlstage11.md#L55) |
-| F207 | `st14/text_801011D4:Stg_init_entry_object` | 1084 | R; N | 0 | [hard-m7-fnlstage11.md:16](hard-m7-fnlstage11.md#L16) |
-| F208 | `st14/text_801011D4:Stg_fx_sparks_update` | 864 | R | 92 | [hard-m7-fnlstage11.md:58](hard-m7-fnlstage11.md#L58) |
-| F209 | `st14/text_80108290:Stg_actor_init` | 300 | R; N | 0 | [hard-m7-fnlstage11.md:37](hard-m7-fnlstage11.md#L37) |
-| F210 | `st14/text_8010CB98:St14_step_walk_and_turn` | 1076 | S; N | 4 | [hard-m7-fnlstage11.md:19](hard-m7-fnlstage11.md#L19) |
-| F211 | `st14/text_8010CB98:St14_spawn_crossing_fx` | 112 | S | 27 | [hard-m7-fnlstage11.md:40](hard-m7-fnlstage11.md#L40) |
-| F212 | `st14/text_8010CB98:St14_stop_at_crossing_fx_tail` | 56 | S | 12 | [hard-m7-fnlstage11.md:28](hard-m7-fnlstage11.md#L28) |
+| F206 | `st14/stage_objects:Stg_watch_update` | 1216 | S | 78 | [hard-m7-fnlstage11.md:55](hard-m7-fnlstage11.md#L55) |
+| F207 | `st14/stage_objects:Stg_init_entry_object` | 1084 | R; N | 0 | [hard-m7-fnlstage11.md:16](hard-m7-fnlstage11.md#L16) |
+| F208 | `st14/stage_objects:Stg_fx_sparks_update` | 864 | R | 92 | [hard-m7-fnlstage11.md:58](hard-m7-fnlstage11.md#L58) |
+| F209 | `st14/interactive_and_patrol_actors:Stg_actor_init` | 300 | R; N | 0 | [hard-m7-fnlstage11.md:37](hard-m7-fnlstage11.md#L37) |
+| F210 | `st14/boss_and_lake_group:St14_step_walk_and_turn` | 1076 | S; N | 4 | [hard-m7-fnlstage11.md:19](hard-m7-fnlstage11.md#L19) |
+| F211 | `st14/boss_and_lake_group:St14_spawn_crossing_fx` | 112 | S | 27 | [hard-m7-fnlstage11.md:40](hard-m7-fnlstage11.md#L40) |
+| F212 | `st14/boss_and_lake_group:St14_stop_at_crossing_fx_tail` | 56 | S | 12 | [hard-m7-fnlstage11.md:28](hard-m7-fnlstage11.md#L28) |
 | F213 | `st17/text_80109334:St17_cursor_effect_start` | 280 | S | 9 | [hard-m7-fnlstage11.md:26](hard-m7-fnlstage11.md#L26) |
 | F214 | `st17/text_8010C36C:St17_init_random_drift_motion` | 668 | R; N | 0 | [hard-m7-fnlstage11.md:36](hard-m7-fnlstage11.md#L36) |
 | F215 | `st17/text_8010C36C:St17_draw_sphere_quads` | 496 | S | 41 | [hard-m7-fnlstage11.md:52](hard-m7-fnlstage11.md#L52) |

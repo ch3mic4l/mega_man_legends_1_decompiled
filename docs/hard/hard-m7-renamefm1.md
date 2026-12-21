@@ -31,7 +31,7 @@ Expected result of `.venv/bin/python tools/fakematch.py --check --range 8b1d9cd4
 `fakematch --check: 26 finding(s)`: the 24 historical findings the pre-renamefm1 checker (`822ee41dc`) also gives, plus
 these two, each ending in the same diagnostic:
 
-- `src/ovl/st14/text_80108290.c: Stg_actor_variant_init`
+- `src/ovl/st14/interactive_and_patrol_actors.c: Stg_actor_variant_init`
 - `src/ovl/st1d/text_80105FB0.c: Stg_actor_variant_init`
 
 ```
@@ -45,7 +45,7 @@ The same two functions are findings under the pre-renamefm1 checker too (its mes
 
 Split proof (how the commit would have passed, rechecked with the whole-unit check in renamefm1fix6): on `8c28b5294^`,
 two commits. A prep commit touches only non-FAKEMATCH functions: st1d `func_80108808`'s decayed reads
-`*(s8 *)rec->pad386` become `rec->pad386[0]`, and st14's local `StgRec386.f386` (in `text_80108290.c`) is renamed `h386`, because
+`*(s8 *)rec->pad386` become `rec->pad386[0]`, and st14's local `StgRec386.f386` (in `interactive_and_patrol_actors.c`) is renamed `h386`, because
 the new name `f386` must be fresh in the unit. Then the rename commit holds only the header's 0x384 hunk and `pad384[0]`/`pad386[0]` ->
 `f384`/`f386` in both units. `--check --range HEAD~1` (and `HEAD~2`) gives `shared-header rename at <sha>: pad384[0] -> f384
 (include/ovl/stgrec.h), pad386[0] -> f386 (include/ovl/stgrec.h)` for both functions, and 24 findings (the historical ones).
