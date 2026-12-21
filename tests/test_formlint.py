@@ -711,10 +711,19 @@ REV = "d48e5653"
 REAL_EXPECTED = ROOT / "expected/us/ovl/st00/src/ovl/st00"
 
 
-def real_root(tmp_path, unit):
+def old_source(old, unit):
+    """`src/ovl/st00/{old}.c` at REV under its renamed stem `unit` (m7-filenames1: the expected object and the asm/ folder take the
+    new stem, the REV source the old one): its INCLUDE_ASM/RODATA folders `.../nonmatchings/{old}` read `.../nonmatchings/{unit}`."""
+    src = subprocess.run(["git", "show", f"{REV}:src/ovl/st00/{old}.c"], cwd=ROOT, capture_output=True, text=True).stdout
+    return src.replace(f'/nonmatchings/{old}"', f'/nonmatchings/{unit}"')
+
+
+def real_root(tmp_path, old, unit):
     root = tmp_path / "real"
     root.mkdir()
     subprocess.run(f"git archive {REV} include src/ovl/st00 | tar -x -C {root}", shell=True, cwd=ROOT, check=True)
+    (root / f"src/ovl/st00/{unit}.c").write_text(old_source(old, unit))
+    (root / f"src/ovl/st00/{old}.c").unlink()
     for n in ("bin", "tools", ".venv", "diff_settings.py", "asm", "expected"):
         (root / n).symlink_to(ROOT / n)
     tgt = f"expected/us/ovl/st00/src/ovl/st00/{unit}.c.o"
@@ -725,14 +734,14 @@ def real_root(tmp_path, unit):
     return root
 
 
-def needs_real(unit):
+def needs_real(old, unit):
     ok = ((REAL_EXPECTED / f"{unit}.c.o").is_file() and (ROOT / "asm").is_dir()
           and subprocess.run(["git", "cat-file", "-e", f"{REV}^{{commit}}"], cwd=ROOT, capture_output=True).returncode == 0)
     if not ok:
         return pytest.mark.skipif(True, reason=f"needs the expected objects, asm/ and git commit {REV}")
     # The old source splices asm/ files for the functions it had not converted yet. Once one of them is C, a fresh split
     # no longer writes its .s, and the old source cannot compile: the premise is gone, not formlint (m7-pyfix1).
-    src = subprocess.run(["git", "show", f"{REV}:src/ovl/st00/{unit}.c"], cwd=ROOT, capture_output=True, text=True).stdout
+    src = old_source(old, unit)
     gone = [f"{d}/{n}.s" for d, n in re.findall(r'INCLUDE_(?:ASM|RODATA)\("([^"]+)",\s*(\w+)\)', src)
             if not (ROOT / d / f"{n}.s").is_file()]
     return pytest.mark.skipif(bool(gone), reason=f"asm/ no longer holds what the {REV} source includes: {gone[:1]} "
@@ -740,18 +749,18 @@ def needs_real(unit):
 
 
 @needs_pipeline
-@needs_real("charging_actors")
+@needs_real("text_80102C9C", "charging_actors")
 def test_real_func_80104E64_s16_h_widens(tmp_path, capsys):
-    rc, out, _ = run(real_root(tmp_path, "charging_actors"), capsys, "func_80104E64")
+    rc, out, _ = run(real_root(tmp_path, "text_80102C9C", "charging_actors"), capsys, "func_80104E64")
     if "baseline" in out:
         pytest.skip("the expected object has moved on from the d48e5653 source: " + out.strip().splitlines()[0])
     assert rc == 1 and "PLAIN MATCHES" in out and "local `h`: s16 -> s32" in out        # r1a item 2
 
 
 @needs_pipeline
-@needs_real("leaping_actors")
+@needs_real("text_801053B8", "leaping_actors")
 def test_real_func_80106218_nx_widening_breaks(tmp_path, capsys):
-    rc, out, _ = run(real_root(tmp_path, "leaping_actors"), capsys, "func_80106218")
+    rc, out, _ = run(real_root(tmp_path, "text_801053B8", "leaping_actors"), capsys, "func_80106218")
     if "baseline" in out:
         pytest.skip("the expected object has moved on from the d48e5653 source: " + out.strip().splitlines()[0])
     assert rc == 1 and "NEEDED" in out and "local `nx`: s16 -> s32" in out and "8 differing lines" in out
