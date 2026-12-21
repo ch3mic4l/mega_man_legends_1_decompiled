@@ -63,10 +63,13 @@ def test_folder_is_outside_the_checkout(tmp_path):
     for inside in (ROOT / "bin" / "vk", ROOT / "build" / "vk", ROOT):
         with pytest.raises(vk_sdk.Problem, match="outside the checkout"):
             vk_sdk.sdk_dir(entries, env={"MML_VK_SDK": str(inside)})
+    # a link from outside into a tree's real folder does not hide it (own tree: a job clone's `bin` is itself a link out)
+    real = tmp_path / "real"
+    (real / "bin").mkdir(parents=True)
     link = tmp_path / "link"
-    link.symlink_to(ROOT / "bin")
+    link.symlink_to(real / "bin")
     with pytest.raises(vk_sdk.Problem, match="outside the checkout"):
-        vk_sdk.sdk_dir(entries, env={"MML_VK_SDK": str(link / "vk")})
+        vk_sdk.sdk_dir(entries, env={"MML_VK_SDK": str(link / "vk")}, root=real)
     with pytest.raises(vk_sdk.Problem, match="absolute"):
         vk_sdk.sdk_dir(entries, env={"MML_VK_SDK": "relative/vk"})
     # a tree whose `bin` is a link to a folder outside (an MJS job clone): `bin/vk` is still a path in the checkout
