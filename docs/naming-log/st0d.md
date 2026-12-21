@@ -151,8 +151,8 @@ except for the `/* PS1-layout */` tags extentlint asked for on the touched lines
 | `st14` | `func_801010A8` | `arg0` → `rec`, `temp_a0` → `obj` |
 
 Skipped: st0d `near_actors_and_awards.c`; the lane4 functions in st0d `text.c` (`func_80102168`, `func_80102B14`, `func_80103474`,
-`func_8010390C`; the comments of the first and last still mention `arg` names); st14 `text_80106850.c`, `text_80108290.c`,
-`text_8010CB98.c` (decomp); all of st0b (`lake_encounter.c` decomp; `text.c`, `scene_and_near_actors.c`, `effects_and_shots.c`,
+`func_8010390C`; the comments of the first and last still mention `arg` names); st14 `actor_attacks.c`, `interactive_and_patrol_actors.c`,
+`boss_and_lake_group.c` (decomp); all of st0b (`lake_encounter.c` decomp; `text.c`, `scene_and_near_actors.c`, `effects_and_shots.c`,
 `stage_start_step.c` lane4). Six extentlint hits on the touched st0d lines predate this task and need a code change (a typed view
 or a `PL_WORK *` local), so they are left for a code task: `func_80100DF0` and `func_80104184` (word views past `f0C` / `fBC`),
 and `D_800B51B0[0]` in `func_80100DF0`, `func_80101BE8`, `func_80101C64`, `func_80101D3C`.
@@ -197,9 +197,9 @@ BASE formlint finding); the `sp10` frame-slot arrays in st09 `slam_and_throwable
 | `func_80107EF8` | `st0d/near_actors_and_awards.c` | shortened | `t` to `words` | none |
 | `Stg_near_actor_init` | `st0d/near_actors_and_awards.c` | family's form (st10 copy) | none | none |
 | `func_801029D4` | `st0d/text.c` | kept (+0x4E2 as StgInitA f02) | none | none |
-| `func_8010E800` | `st14/text_8010CB98.c` | kept | `r` to `rec` | none |
+| `func_8010E800` | `st14/boss_and_lake_group.c` | kept | `r` to `rec` | none |
 | `func_80102104` | `st0e/ruins_actors.c` | kept | none | none |
-| `Stg_near_actor_init` | `st13/text_80104F90.c` | family's form (st10 copy) | none | none |
+| `Stg_near_actor_init` | `st13/objects_and_actors.c` | family's form (st10 copy) | none | none |
 
 ## m7-remb1f r1 st0d naming (2026-11-11)
 

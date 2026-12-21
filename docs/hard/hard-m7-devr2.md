@@ -79,7 +79,7 @@ D16=574 except lane3=534. Other rules have no findings. Every run returned 1
 both r1's narrow allowance and r2's corrections.
 
 The removed findings are lane3's st14 `Stg_obj_init_child`
-(`text_801011D4.c:1420`, use 1441), its st0e sibling
+(`stage_objects.c:1420`, use 1441), its st0e sibling
 (`switches_and_objects.c:1314`, use 1335), and swfix's st05 `func_801090AC`
 (`roamers_and_spawns.c:1802`, use 1822): exact member types and one call per path.
 
@@ -111,20 +111,20 @@ or completed semantic reviews. Counts: lane4 20, lane3 20, swfix 21, lane6 23;
 | lane4, lane3, swfix | `src/ovl/st0e/ruins_actors.c:1840` | `func_80104BDC` |
 | lane3 | `src/ovl/st0e/switches_and_objects.c:2473` | `func_8010DE44` |
 | lane4, swfix, lane6 | `src/ovl/st0e/switches_and_objects.c:2496` | `func_8010DE44` |
-| lane4, lane3, swfix, lane6 | `src/ovl/st13/text_80104F90.c:4318` | `func_8010CAD4` |
-| lane4, lane3, swfix, lane6 | `src/ovl/st13/text_80104F90.c:5479` | `func_8010EDF4` |
-| lane3 | `src/ovl/st14/text_801011D4.c:2369` | `func_80105898` |
-| lane4, swfix, lane6 | `src/ovl/st14/text_801011D4.c:2391` | `func_80105898` |
-| lane6 | `src/ovl/st14/text_80108290.c:1079` | `func_8010A02C` |
-| lane6 | `src/ovl/st14/text_80108290.c:1807` | `func_8010B4F8` |
-| lane4, lane3, swfix | `src/ovl/st14/text_80108290.c:1812` | `func_8010B4F8` |
-| lane6 | `src/ovl/st14/text_80108290.c:2649` | `func_8010CAAC` |
-| lane4, lane3, swfix | `src/ovl/st14/text_80108290.c:2654` | `func_8010CAAC` |
-| lane4, lane3, swfix, lane6 | `src/ovl/st14/text_8010CB98.c:920` | `func_8010E28C` |
-| lane4, lane3, swfix, lane6 | `src/ovl/st14/text_8010CB98.c:965` | `func_8010E3EC` |
-| lane6 | `src/ovl/st1d/text_80105FB0.c:1651` | `func_8010965C` |
-| lane4, lane3, swfix, lane6 | `src/ovl/st1d/text_8010A570.c:224` | `func_8010AB28` |
-| lane4, lane3, swfix, lane6 | `src/ovl/st1d/text_8010F180.c:228` | `func_8010F738` |
+| lane4, lane3, swfix, lane6 | `src/ovl/st13/objects_and_actors.c:4318` | `func_8010CAD4` |
+| lane4, lane3, swfix, lane6 | `src/ovl/st13/objects_and_actors.c:5479` | `func_8010EDF4` |
+| lane3 | `src/ovl/st14/stage_objects.c:2369` | `func_80105898` |
+| lane4, swfix, lane6 | `src/ovl/st14/stage_objects.c:2391` | `func_80105898` |
+| lane6 | `src/ovl/st14/interactive_and_patrol_actors.c:1079` | `func_8010A02C` |
+| lane6 | `src/ovl/st14/interactive_and_patrol_actors.c:1807` | `func_8010B4F8` |
+| lane4, lane3, swfix | `src/ovl/st14/interactive_and_patrol_actors.c:1812` | `func_8010B4F8` |
+| lane6 | `src/ovl/st14/interactive_and_patrol_actors.c:2649` | `func_8010CAAC` |
+| lane4, lane3, swfix | `src/ovl/st14/interactive_and_patrol_actors.c:2654` | `func_8010CAAC` |
+| lane4, lane3, swfix, lane6 | `src/ovl/st14/boss_and_lake_group.c:920` | `func_8010E28C` |
+| lane4, lane3, swfix, lane6 | `src/ovl/st14/boss_and_lake_group.c:965` | `func_8010E3EC` |
+| lane6 | `src/ovl/st1d/patrol_actors.c:1651` | `func_8010965C` |
+| lane4, lane3, swfix, lane6 | `src/ovl/st1d/gunner_and_patrol.c:224` | `func_8010AB28` |
+| lane4, lane3, swfix, lane6 | `src/ovl/st1d/enemy_shots.c:228` | `func_8010F738` |
 
 ### Annotated R2 sites requiring orchestrator triage
 
@@ -136,11 +136,11 @@ conservatively bounded by the tool, not claimed as exact runtime path counts.
 | Tree | File:line | Function | Calls before use / reason |
 | --- | --- | --- | --- |
 | lane3 | `src/ovl/st0e/switches_and_objects.c:1242` | `func_8010B6D0` | `Sce_flag_test`, `func_8001A050`, `func_8001DA8C`; up to three in an arm |
-| lane3 | `src/ovl/st14/text_801011D4.c:1349` | `func_80103810` | Same three calls as the st0e sibling |
+| lane3 | `src/ovl/st14/stage_objects.c:1349` | `func_80103810` | Same three calls as the st0e sibling |
 | swfix | `src/ovl/st09/ground_objects.c:2504` | `func_8010E94C` | `func_800302E4`, `func_8010F8E8`; also a goto/label prevents proving a one-call bound |
 | lane6 | `src/ovl/st03/text_8010A5D0.c:376` | `func_8010AA28` | `Sce_flag_test`, `func_8001DCD0`; switch conservatively counted |
 | lane6 | `src/ovl/st03/text_8010A5D0.c:436` | `func_8010AB8C` | `Sce_flag_test`, `func_8001DCD0`; switch conservatively counted |
-| lane6 | `src/ovl/st1a/text_8010C530.c:1364` | `func_8010EB74` | `func_800302E4`, `func_8010FB10` |
+| lane6 | `src/ovl/st1a/ground_actors.c:1364` | `func_8010EB74` | `func_800302E4`, `func_8010FB10` |
 
 Two further sites named in the r2 brief also retain multi-call R2 annotations,
 but **do not give D7 after the requested guard restoration**. The r1 report's
@@ -152,7 +152,7 @@ for the orchestrator's annotation triage, rather than falsely reported as hits.
 | Tree | File:line | Function | Result |
 | --- | --- | --- | --- |
 | lane3 | `src/ovl/st0e/switches_and_objects.c:1369` | `func_8010B9D0` | Multi-statement base; multi-call annotation remains for triage |
-| lane3 | `src/ovl/st14/text_801011D4.c:1477` | `func_80103B10` | Multi-statement base; multi-call annotation remains for triage |
+| lane3 | `src/ovl/st14/stage_objects.c:1477` | `func_80103B10` | Multi-statement base; multi-call annotation remains for triage |
 
 The other annotated sites were checked too: lane3's two `Stg_obj_init_child`
 sites and swfix st05 `func_801090AC` are clean through R2. swfix st11
@@ -206,15 +206,15 @@ Retain `typedef struct StgArea308 { ... } StgArea308;` and exactly one
 | --- | --- |
 | `st00/text_80106B10.c` | `func_80107060` |
 | `st0e/ruins_actors.c` | `func_801019DC` |
-| `st14/text_80108290.c` | `func_801087E0` |
-| `st1a/text_8010C530.c` | `func_8010D124` |
+| `st14/interactive_and_patrol_actors.c` | `func_801087E0` |
+| `st1a/ground_actors.c` | `func_8010D124` |
 
 At the second lane's merge, regardless of merge order:
 
 1. Drop the duplicate `StgHalves308` typedef and its `PS1_LAYOUT` assertion
    (swfix header lines 653..662); retain the `StgArea308` declaration above.
 2. In swfix's `src/ovl/st09/ground_objects.c`, `func_8010A68C`, and
-   `src/ovl/st1d/text_80113238.c`, `func_80113788`, rename the local's declared
+   `src/ovl/st1d/interactive_object.c`, `func_80113788`, rename the local's declared
    type and cast from `StgHalves308` to `StgArea308`. Update the removed
    header's view documentation to describe the retained type if that prose
    is kept. The local name `grp` can stay.

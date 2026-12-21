@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are stage ids, record offsets and call arguments derived by hand from the asm. */
-/* Equivalence test of the MATCHING (formerly FUNCTIONAL) `St19_setup_stage_entry` of the st19 overlay (src/ovl/st19/text_801141F4.c; the C symbol of the PC build is st19__St19_setup_stage_entry): the per-stage-id
+/* Equivalence test of the MATCHING (formerly FUNCTIONAL) `St19_setup_stage_entry` of the st19 overlay (src/ovl/st19/group_actors.c; the C symbol of the PC build is st19__St19_setup_stage_entry): the per-stage-id
  * dispatch that starts a sound slot and/or a sub-record setup.
  * The asm (St19_setup_stage_entry.s of the matching build's split, 0x164 bytes) writes no memory. It compares the word D_800C4C58 (a whole signed word) with the stage ids below and calls,
  * with rec = the argument and sub = rec + 0x4E0 (both passed as pointers):

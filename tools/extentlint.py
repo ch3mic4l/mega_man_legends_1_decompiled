@@ -2259,9 +2259,9 @@ SELFTEST_CASES = [
     ("r8 negative: `(x) & D_800C4C58` is a bitwise and",
      "extern s32 D_800C4C58;\nvoid f(Rec *arg0) { arg0->f10 = (arg0->f14) & D_800C4C58; }", 0, CHECK2),
     # r3 (m7-headers17 review): a byte cast over a cast (or a parenthesised cast) of the record is still a byte view of it; the r2 patterns took one optional parenthesis
-    ("r3 positive: `*(u32 *)((u8 *)((Rec *)h) + 0x44) = 0;` (nested cast inside the byte cast, st1a text_80124060.c)",
+    ("r3 positive: `*(u32 *)((u8 *)((Rec *)h) + 0x44) = 0;` (nested cast inside the byte cast, st1a quad_actors_shutters.c)",
      "void f(Rec *h) { *(u32 *)((u8 *)((Rec *)h) + 0x44) = 0; }", 1, "offsets a byte view of a record"),
-    ("r3 positive: the same on `arg0` inside `PS1_P(Rec, ...)->f03` (st1a text_80124060.c:430)",
+    ("r3 positive: the same on `arg0` inside `PS1_P(Rec, ...)->f03` (st1a quad_actors_shutters.c:430)",
      "void f(Rec *arg0) { if (PS1_P(Rec, *(u32 *)((u8 *)((Rec *)arg0) + 0x44))->f03 == 4) { arg0->f1C = 1; } }", 1, "offsets a byte view of a record"),
     ("r3 positive: `*(u32 *)((u8 *)((Rec *)h) + 0x360) = g(((Rec *)h)->f1C);` (st06 charge_and_path_actors.c:179)",
      "void f(Rec *h) { *(u32 *)((u8 *)((Rec *)h) + 0x360) = g(((Rec *)h)->f1C); }", 1, "offsets a byte view of a record"),

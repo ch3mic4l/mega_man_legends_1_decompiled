@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of `Stg_actor_hit_hop_launch` of the st1a overlay (src/ovl/st1a/text_8010C530.c, FAKEMATCH(F1); the same asm as st09 Stg_actor_hit_hop_launch, src/pc/functest/st09_Stg_actor_hit_hop_launch.c; the C symbol of the PC build is st1a__Stg_actor_hit_hop_launch). The asm (Stg_actor_hit_hop_launch.s of the matching
+/* Equivalence test of `Stg_actor_hit_hop_launch` of the st1a overlay (src/ovl/st1a/ground_actors.c, FAKEMATCH(F1); the same asm as st09 Stg_actor_hit_hop_launch, src/pc/functest/st09_Stg_actor_hit_hop_launch.c; the C symbol of the PC build is st1a__Stg_actor_hit_hop_launch). The asm (Stg_actor_hit_hop_launch.s of the matching
  * build's split, 128 bytes), in order, s0 = the record:
  *   - Stg_actor_hop_wall_stop(rec); v0 = lb 0x74(s0); if v0 != 0 skip to the last call;
  *   - halfword 0x44 = 0x40; halfword 0x46 = (lbu 9(s0) == 6) ? -0xE0 : -0xA0; halfword 0x4E = 0x20; byte 0xA = lbu 0xA(s0) + 1;

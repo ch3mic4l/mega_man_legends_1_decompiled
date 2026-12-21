@@ -19,7 +19,7 @@ sites:
     target: St03_step_face_near_object
   - id: DE2
     unit: st13
-    file: src/ovl/st13/text_80104F90.c
+    file: src/ovl/st13/objects_and_actors.c
     entry: func_8010D9F8
     owner: Stg_chase_player_timed
     offset: 208
@@ -27,7 +27,7 @@ sites:
     pc: STOP
   - id: DE3
     unit: st14
-    file: src/ovl/st14/text_8010CB98.c
+    file: src/ovl/st14/boss_and_lake_group.c
     entry: St14_stop_at_crossing_fx_tail
     owner: St14_spawn_crossing_fx
     offset: 116

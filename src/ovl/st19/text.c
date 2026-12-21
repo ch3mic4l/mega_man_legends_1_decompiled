@@ -3496,7 +3496,7 @@ extern u8 St19_marker_emitter_f0E;
 extern u8 St19_marker_emitter_f0F;
 extern s16 St19_marker_emitter_warmup_steps;
 extern u32 St19_marker_emitter_word_28;
-/* Stg_particle_emitter_spawn_warmed has six parameters (text_8010B7F4.c), but St19_apply_body_and_part_damage passes five: the sixth, `flag`, is the unwritten outgoing-argument word at the caller's sp+0x14, old stack content
+/* Stg_particle_emitter_spawn_warmed has six parameters (awards_and_effects.c), but St19_apply_body_and_part_damage passes five: the sixth, `flag`, is the unwritten outgoing-argument word at the caller's sp+0x14, old stack content
  * with no constant value. The PS1 build calls it through a five-parameter type to get that code; the PC build makes the typed six-argument call with flag 0 (PC_HOOK(marker_make),
  * the native residue policy: not a proven PS1 value). */
 typedef u8 *MakeMarkerFn5(u16 *, u8, u8, s16, u32);

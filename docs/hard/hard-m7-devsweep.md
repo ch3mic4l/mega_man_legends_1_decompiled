@@ -10,7 +10,7 @@ unused bytes.
 ## The three D5 sites of m7-extfam4 (and st04 Stg_step_thrown_object)
 
 Raised by the m7-extfam4 r1 review (three P2 lint) and m7-retrotool1 r1 (Question 1): devicelint D5 flags st04
-`func_801083E4` (`text_801061D8.c:1453`), st13 `func_8010BB8C` (`text_80104F90.c:3787`) and st18 `func_80101CE8`
+`func_801083E4` (`text_801061D8.c:1453`), st13 `func_8010BB8C` (`objects_and_actors.c:3787`) and st18 `func_80101CE8`
 (`text.c:1136`).
 
 - **Cause (measured):** nothing changed in devicelint or in the siblings. At extfam4's BASE (132d69510d), `devicelint --tree`

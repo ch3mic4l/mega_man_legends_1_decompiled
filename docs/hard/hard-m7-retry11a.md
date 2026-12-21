@@ -6,7 +6,7 @@ The other 91 measured functions retain their earlier FUNCTIONAL bodies; no score
 
 ## Ownership and family gate
 
-The decomp/lane3/lane6/swfix `master...branch` file sets were excluded and rechecked before each commit. The three main-file exceptions were inspected against lane4's actual diff; no lane4 function, include or extern was changed. The only source write is `game_800426F8.c`, which remains free. In the earlier retry5a pool, st03 `text_8010CD68.c`, st0f `text.c` and st14 `text_80108290.c` are now lane6-owned and were skipped. Protected functions/families and the task's explicit exclusions were untouched.
+The decomp/lane3/lane6/swfix `master...branch` file sets were excluded and rechecked before each commit. The three main-file exceptions were inspected against lane4's actual diff; no lane4 function, include or extern was changed. The only source write is `game_800426F8.c`, which remains free. In the earlier retry5a pool, st03 `text_8010CD68.c`, st0f `text.c` and st14 `interactive_and_patrol_actors.c` are now lane6-owned and were skipped. Protected functions/families and the task's explicit exclusions were untouched.
 
 `tools/families.py --json` found no identical-body copy of `func_800433FC` or `Dbg_menu_step_headgear`. Within the measured pool it found the 304 B pair `func_8005AB78` / `func_8005B85C`, both in the assigned free main unit; no new matching form was found for either. The frame evidence below is an original-frame sibling, not an identical-body claim.
 

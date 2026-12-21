@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic records, mode values, sound id and offsets read by hand from the asm. */
-/* Test of st1d `Stg_gunner_fire_shot` (src/ovl/st1d/text_8010A570.c, MATCHING; PC symbol st1d__Stg_gunner_fire_shot), written
+/* Test of st1d `Stg_gunner_fire_shot` (src/ovl/st1d/gunner_and_patrol.c, MATCHING; PC symbol st1d__Stg_gunner_fire_shot), written
  * for m7-mainname15fix r1: it drives the path of the shot's kind byte +0xF (local `v`, retyped s8 -> s32 in c6a119e433):
  *   - Pool_take_class60_actor (the double) gives no record: nothing is written, no sound;
  *   - else the record gets kind 3, +2 = 1, +4 = 0; mode mask 0x02 clear: Sound_queue_command_at(0x1BE, &rec->pos) (the gunner's own

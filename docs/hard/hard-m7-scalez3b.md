@@ -24,13 +24,13 @@ only change made here.
 
 | Function | File | Other forms left |
 |---|---|---|
-| `func_8010ADCC` | text_8010A570.c | MATRIX read at `obj + f03*32 + 0x208`, byte +8 of a per-kind record |
-| `func_8010B988` | text_8010A570.c | group pointer at +0x348, StgTmr at +0x1D8 taken up front, word stores at +0x350/+0x354, byte at +0x3B4 |
-| `func_8010CDE4` | text_8010A570.c | StgPos copy from `rec + i*8 + 0x188` (r2 attempt below) |
+| `func_8010ADCC` | gunner_and_patrol.c | MATRIX read at `obj + f03*32 + 0x208`, byte +8 of a per-kind record |
+| `func_8010B988` | gunner_and_patrol.c | group pointer at +0x348, StgTmr at +0x1D8 taken up front, word stores at +0x350/+0x354, byte at +0x3B4 |
+| `func_8010CDE4` | gunner_and_patrol.c | StgPos copy from `rec + i*8 + 0x188` (r2 attempt below) |
 | `Stg_obj_init_links` | text.c | word stores at +0x64/+0x44/+0x48/+0x32C/+0x330 |
 | `func_80100720` | text.c | byte at +0x73, halfword at +0x42E, signed byte store over f0E, per-kind byte reads |
-| `func_80105724` | text_801033E4.c | f64 as a word, StgGrp328 view at +0x328 with word stores at +4/+8 |
-| `func_8011309C` | text_80112BB0.c | StgPos store at +0x310, halfwords at +0x318/+0x31A, word at +0x30C |
+| `func_80105724` | linked_obj.c | f64 as a word, StgGrp328 view at +0x328 with word stores at +4/+8 |
+| `func_8011309C` | street_messages.c | StgPos store at +0x310, halfwords at +0x318/+0x31A, word at +0x30C |
 
 ## st0b scene_and_near_actors.c (5: 4 FUNCTIONAL with the macro, `Stg_near_actor_init` MATCHING since r2)
 

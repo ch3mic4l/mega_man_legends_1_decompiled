@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the MATCHING `Stg_timed_retreat_step` of the st10 overlay (src/ovl/st10/text_8010558C.c; the C symbol of the PC build is st10__Stg_timed_retreat_step) and of its
+/* Equivalence test of the MATCHING `Stg_timed_retreat_step` of the st10 overlay (src/ovl/st10/npcs_and_shooters.c; the C symbol of the PC build is st10__Stg_timed_retreat_step) and of its
  * identical-asm twins with C: `func_801072D0` of st0c (st0c__Stg_timed_retreat_step) and `func_80105C0C` of st11 (st11__Stg_timed_retreat_step) (m7-stageasm15 r1). 212 bytes of asm, s0 = rec:
  *   if the halfword +0x32E == 0: byte +9 = 1; byte +0x336 = 0; byte +0x33B = 0; return.
  *   else: t = (s8)byte +0x330. t == 0: Sound_queue_command_at(0xDB, &rec->pos (+0x14)), t = 0x30; else t -= 1. byte +0x330 = t (stored before Position_add_rotated_offset runs).

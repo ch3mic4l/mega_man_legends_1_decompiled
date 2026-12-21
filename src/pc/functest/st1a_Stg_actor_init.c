@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the MATCHING `Stg_actor_init` (FUNCTIONAL until m7-trynow1) of the st1a overlay (src/ovl/st1a/text_8010C530.c; the C symbol of the PC build is st1a__Stg_actor_init; the same asm is st09's Stg_actor_init and
+/* Equivalence test of the MATCHING `Stg_actor_init` (FUNCTIONAL until m7-trynow1) of the st1a overlay (src/ovl/st1a/ground_actors.c; the C symbol of the PC build is st1a__Stg_actor_init; the same asm is st09's Stg_actor_init and
  * st14's Stg_actor_init, which differ only in the address stored at +0x78): the set-up of an actor record. The asm (Stg_actor_init.s of the matching build's split, 300 bytes), in order, s0 = the record:
  *   - v1 = lbu 0(s0); halfwords 0x158, 0x15A, 0x15C = 0x200, 0x15E = 0x4210; halfwords 0x54, 0x58, 0x48, 0x46, 0x44, 0x50, 0x4E, 0x4C = 0; byte 0 = v1 | 2 (stored in the delay slot of the jal);
  *   - Table_lookup_entry_stage(rec, 0); Chase_init(rec + 0x348, 4, -0x60); word 0x78 = 0x80131E50 (St1a_actor_ground_probe_vector);

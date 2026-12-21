@@ -745,7 +745,7 @@ void St14_spawn_crossing_fx(StgRec *rec, s32 arg) {
 }
 
 /* Not a function: the tail of St14_spawn_crossing_fx from its f38.z store on, run on that function's s0/s2 and frame. Its only callers
- * are the 16 calls St14_stop_at_crossing_fx_tail(0, k, 1, &p) in St14_call_stale_tail_at_square_offsets (text_801011D4.c), a stale copy
+ * are the 16 calls St14_stop_at_crossing_fx_tail(0, k, 1, &p) in St14_call_stale_tail_at_square_offsets (stage_objects.c), a stale copy
  * of st0e code meant for st0e's spark ring at the same address. [M42] form (i): on PC it stops with the missing-function report
  * (include/entryalias.h STOP, pc_hook_stale_tail_entry). */
 void St14_stop_at_crossing_fx_tail(s32 zero, s32 kind, s32 count, void *pos);

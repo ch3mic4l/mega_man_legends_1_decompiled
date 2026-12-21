@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Stg_ground_obj_run` of the st13 overlay (src/ovl/st13/text_80104F90.c; the C symbol of the PC build is st13__Stg_ground_obj_run): the per-frame step
+/* Equivalence test of the FUNCTIONAL `Stg_ground_obj_run` of the st13 overlay (src/ovl/st13/objects_and_actors.c; the C symbol of the PC build is st13__Stg_ground_obj_run): the per-frame step
  * of a stage record. The asm (Stg_ground_obj_run.s of the matching build's split, 828 bytes), in order, s0 = the record, s1 = rec + 0x348:
  *   - byte 0xAD = lbu 0xAC; the motion block saved: 8 bytes +0x14 -> +0x2C, 16 bytes +0x1C -> +0x34, 8 bytes +0x54 -> +0x5C; v1 = lbu 0x74; halfword 0x15E = 0x4210;
  *     byte 0x75 = v1 (delay slot); rand(); idx = lbu 8 (after rand); halfword 0x34A = the low half of rand's result; the word St13_ground_obj_mode_handlers + 4 * idx, a code address, called with rec;

@@ -25,22 +25,22 @@ No farm run.
 Best plain C: score 30, 3 differing lines (the placement of one `move s0,v0`). It needs a shaping alias (`tgt = &r->f180[0].vx`), which is a scheduling device, so it is not a conversion;
 the alias-free form scores 60. Farm permuter (16 cores, 10 min): submitted, no result (cancelled at the 2400 s deadline, farm saturated).
 
-### func_80123A64 (`src/ovl/st1a/text_8011C870.c`, 412 B)
+### func_80123A64 (`src/ovl/st1a/boss_and_shots.c`, 412 B)
 Plain C: score 590, 416 B against 412 B. Farm permuter: submitted, no result (farm saturated).
 
-### func_8010DB28 (`src/ovl/st14/text_8010CB98.c`, 420 B)
+### func_8010DB28 (`src/ovl/st14/boss_and_lake_group.c`, 420 B)
 Plain C: score 205, 416 B against 420 B; the next state is in `a2` where the target keeps it in `v0`. Farm permuter: submitted, no result (farm saturated).
 
 ### func_8010A54C (`src/ovl/st08/walkers_and_painter.c`, 420 B)
 Plain C: score 2295, 428 B against 420 B. The target uses `s0`-`s3` only; the form here needs `s4` and a sign-extended copy. The sibling `func_8011CFE8` (st06, same routine with the table
 `D_8012B23C`) was skipped for the same reason. Farm permuter: submitted, no result (farm saturated).
 
-### func_80122A24 (`src/ovl/st1a/text_8011C870.c`, 420 B)
+### func_80122A24 (`src/ovl/st1a/boss_and_shots.c`, 420 B)
 Plain C: score 334, 23 differing lines. The frame is 0x38 against the target's 0x48 (an extra 0x10 of locals that nothing in the logic explains), and the tail `or` order and registers
 differ. It needs `extern s16 D_80133160[];` in `include/ovl/st1a_decls.h`. Farm permuter: submitted, no result (farm saturated).
 
 ## Not done, found on the way
 - `func_80100318` (st18, 432 B): soft-float double arithmetic.
-- `func_8010FCD4` (st19 `text_8010F628.c`, 436 B): a packet writer of the same pattern as the demoted FUNCTIONAL siblings in st0b, st17, st0d and st0a.
+- `func_8010FCD4` (st19 `sparks_and_particles.c`, 436 B): a packet writer of the same pattern as the demoted FUNCTIONAL siblings in st0b, st17, st0d and st0a.
 - `func_8010720C` (st19 `text.c`, 440 B): `lwl`/`lwr` unaligned struct copies, m2c gives `M2C_ERROR`.
 - Next in size order, untried: st05 `func_80117DFC` 456 B, st0a `func_80104740` 460 B, st08 `func_801082F0` 464 B, st02 `func_8010469C` 468 B, st1b `Stg_intro_step` 472 B, st13 `func_80110E1C` 472 B.

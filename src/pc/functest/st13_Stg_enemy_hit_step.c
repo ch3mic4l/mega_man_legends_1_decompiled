@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic descriptors, hit words and guarded actor records.
- * Model: st13/text_80104F90/Stg_enemy_hit_step.s. Low-24-bit step and high-mask
+ * Model: st13/objects_and_actors/Stg_enemy_hit_step.s. Low-24-bit step and high-mask
  * gates, signed halfword health floor, descriptor limit/equality, health zero,
  * both bearing-high-half branches, return values and every assembly store.
  * Turn/sound stubs mutate counter, health, flags, bearing and descriptor limit

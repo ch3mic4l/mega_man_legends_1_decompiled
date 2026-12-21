@@ -4,7 +4,7 @@ No device-free form found for either family. The FAKEMATCH bodies are unchanged.
 cc1's normalised assembly for the function against the marked body's (a changed line counts twice; assembler directives count too), so they do not compare with the
 `tools/diff.py` figures in older logs. Every form was compiled in st12 through the unit's cpp and cc1 flags, in MJS. Dumps: `cc1 -da`.
 
-## Stg_near_mode2_pick (st12 `text_801018E8.c`)
+## Stg_near_mode2_pick (st12 `near_actor_modes.c`)
 
 | Form | Device-free | Lines |
 |---|---|---:|
@@ -28,7 +28,7 @@ With the pointer defaulted after the first draw, the 6 lines are the place of it
 priority 1, and the tie goes to source order. The zero-line form only moves the first draw into the `switch`, so the default again comes
 first. It reads more naturally than the marked body but is the same refused device (2026-11-07, [M30]), so nothing was changed.
 
-## Stg_intro_step (st12 `text_80105994.c`)
+## Stg_intro_step (st12 `walker_route_actor.c`)
 
 | Form | Device-free | Lines |
 |---|---|---:|
@@ -48,7 +48,7 @@ first. It reads more naturally than the marked body but is the same refused devi
 **First pass that differs: `.rtl` (expand).** The marked body has `(set (reg/v:HI 74) (const_int 0))` in the first block and reads that
 register in state 1. The plain body has neither. The target adds the zero to `f56` and tests it as a halfword, so the zero has to be a
 variable set in another block; a constant visible in state 1's own block is folded away. Other functions do the same add and test with a real turn
-(st1b `text_801054DC.c`: `turn = func_80031BEC(...)`), so this zero may be what is left of such a call. That is a guess.
+(st1b `npcs_and_scene_anims.c`: `turn = func_80031BEC(...)`), so this zero may be what is left of such a call. That is a guess.
 
 ## Permuter
 

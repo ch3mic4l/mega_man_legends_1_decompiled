@@ -127,7 +127,7 @@ that the trigger scan reads.
 
 ## m7-gname12 r1
 
-Renamed all 9 code-referenced overlay-own `D_801` globals in `src/ovl/st1b/` (`include/ovl/st1b_decls.h`, `text_801022D4.c`, `text_80106F04.c`, `text_801079C0.c`, `text_80109988.c`, `text_8010A528.c`, and `src/pc/functest/st1b_Stg_near_actor_init.c`) via `tools/rename.py data`, reusing sibling overlay stems (`st03`, `st05`, `st0b`, `st0c`, `st0d`, `st10`, `st12`, `st13`, `st19`) for shared-family reach boxes, collision bounds and circle scale. Six comment-only `D_801` mentions (`D_8010C560`, `D_8010D12C`, `D_8010D150`, `D_8010D174`, `D_8010D198`, `D_8010D1BC`) were left untouched.
+Renamed all 9 code-referenced overlay-own `D_801` globals in `src/ovl/st1b/` (`include/ovl/st1b_decls.h`, `near_actor_modes.c`, `leash_obj.c`, `walker_talk_actor.c`, `route_actor.c`, `route_tiles_refill.c`, and `src/pc/functest/st1b_Stg_near_actor_init.c`) via `tools/rename.py data`, reusing sibling overlay stems (`st03`, `st05`, `st0b`, `st0c`, `st0d`, `st10`, `st12`, `st13`, `st19`) for shared-family reach boxes, collision bounds and circle scale. Six comment-only `D_801` mentions (`D_8010C560`, `D_8010D12C`, `D_8010D150`, `D_8010D174`, `D_8010D198`, `D_8010D1BC`) were left untouched.
 
 ## m7-frenb1 r1 (row P1)
 
@@ -135,7 +135,7 @@ Field rename batch 1, row P1 of the approved plans (`.team/m7-renameplan1fix1-r1
 
 ## m7-frenb1 r1 (row P2)
 
-Retype row P2 of `.team/m7-renameplan2-r1-report.md` (the StgTabRec split): `St1bFlutterTab` for src/ovl/st1b/text_801079C0.c:685, :697 (the flutter talk actor). StgTabRec stays the script-pair cursor view. Members keep their offset names; the St19Ent names for the script-pair view (+8) are not in this commit. No PS1 byte changes.
+Retype row P2 of `.team/m7-renameplan2-r1-report.md` (the StgTabRec split): `St1bFlutterTab` for src/ovl/st1b/walker_talk_actor.c:685, :697 (the flutter talk actor). StgTabRec stays the script-pair cursor view. Members keep their offset names; the St19Ent names for the script-pair view (+8) are not in this commit. No PS1 byte changes.
 
 ## m7-frenb2 r1 (row hFADE)
 
@@ -174,3 +174,17 @@ Field rename batch 4, row R2 of the approved plans (`.team/m7-renameplan1fix1-r1
 ## m7-frenb4 r1 (row hSR)
 
 Field rename batch 4, row hSR of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 5 member(s) of `SceneRec` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 292b2109b9; name rows in `docs/naming/st1b.md`). No PS1 byte changes.
+
+## m7-filenames3 r1 (file names, 1.0.1)
+
+Address-named source files of st1b renamed (user 2026-12-20, `docs/naming.md` "File names"; `tools/rename.py file`, path-only):
+
+| Old | New | Why |
+|---|---|---|
+| `src/ovl/st1b/text_801022D4.c` | `src/ovl/st1b/near_actor_modes.c` | the Flutter's ending departure and the near actor's behaviour modes |
+| `src/ovl/st1b/text_801054DC.c` | `src/ovl/st1b/npcs_and_scene_anims.c` | roaming/talking NPCs and the scene actor animations (Stg_start_animation_*) |
+| `src/ovl/st1b/text_80106810.c` | `src/ovl/st1b/facing_dialogue.c` | the facing dialogue actor (Flutter_step_facing_dialogue) and an animated actor model |
+| `src/ovl/st1b/text_80106F04.c` | `src/ovl/st1b/leash_obj.c` | the talk object, the leashed object (Stg_leash_obj_*) and the walker set-up |
+| `src/ovl/st1b/text_801079C0.c` | `src/ovl/st1b/walker_talk_actor.c` | the walker, the vertex scripts and the talk actor (Flutter_*talk_actor*) |
+| `src/ovl/st1b/text_80109988.c` | `src/ovl/st1b/route_actor.c` | an animation step and the route actor (Stg_route_actor_*) |
+| `src/ovl/st1b/text_8010A528.c` | `src/ovl/st1b/route_tiles_refill.c` | route points, the facing actor, tile cube, tile scripts, the five-tile animation and the life refill |

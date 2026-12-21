@@ -45,9 +45,9 @@ Spark family copies are all busy and were left untouched:
 
 | Primary | Busy copies (overlay/function/file) |
 |---|---|
-| `func_8010AB6C` | st0a `func_801091F0` / `woods_boss.c`; st0d `func_80109324` / `near_actors_and_awards.c`; st17 `func_801028D0` / `text_80101E74.c`, `func_80106848` / `text_80105A0C.c` |
-| `func_8010AC10` | st0a `func_80109294` / `woods_boss.c`; st0d `func_801093C8` / `near_actors_and_awards.c`; st17 `func_80102974` / `text_80101E74.c`, `func_801068EC` and `func_80106AA0` / `text_80105A0C.c` |
-| `func_8010ACE0` | st0a `func_80109364` / `woods_boss.c`; st0d `func_80109498` / `near_actors_and_awards.c`; st17 `func_80102A44` / `text_80101E74.c` |
+| `func_8010AB6C` | st0a `func_801091F0` / `woods_boss.c`; st0d `func_80109324` / `near_actors_and_awards.c`; st17 `func_801028D0` / `spark_groups.c`, `func_80106848` / `glow_sparks.c` |
+| `func_8010AC10` | st0a `func_80109294` / `woods_boss.c`; st0d `func_801093C8` / `near_actors_and_awards.c`; st17 `func_80102974` / `spark_groups.c`, `func_801068EC` and `func_80106AA0` / `glow_sparks.c` |
+| `func_8010ACE0` | st0a `func_80109364` / `woods_boss.c`; st0d `func_80109498` / `near_actors_and_awards.c`; st17 `func_80102A44` / `spark_groups.c` |
 
 No byte-identical family copy was found for `func_80113324`. For unchanged functions no unproven form was ported: F3B8 has free st06/st10 and busy st17/st19 copies; 102A4/10540 have free st0a and busy st17/st19 copies; 11558 has free st00/st05/st06/st09/st0a/st13/st14/shl05 copies; 11E90 has free st0d `text.c`; 15068 has free st0e `func_8010D9F8` in `switches_and_objects.c` (distinct from the prohibited st13/st14 symbols); 15780/15BCC have busy st0d copies. Family discovery did not authorize changes to those unchanged functions.
 

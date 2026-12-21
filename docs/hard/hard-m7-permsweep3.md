@@ -25,18 +25,18 @@ The score is the permuter’s best score. The seed column identifies the source 
 | F179 | `st0b/scene_and_near_actors:Stg_update_multi_part_actor` | 2076 | committed FUNCTIONAL | 261202-025132-0af610 | 50 | remains FUNCTIONAL |
 | F246 | `shl_0d/text:Shl_append_beam_segments` | 776 | committed FUNCTIONAL | 261202-025103-fa7722 | 136 | remains FUNCTIONAL |
 | F148 | `st05/stage_objects:Stg_landing_sequence_step` | 792 | committed FUNCTIONAL | 261202-025049-3223a3 | 235 | remains FUNCTIONAL |
-| F235 | `st1a/text_8012B97C:Stg_player_in_box` | 104 | committed FUNCTIONAL | 261202-035306-93004a | 150 | remains FUNCTIONAL |
+| F235 | `st1a/terminal_messages:Stg_player_in_box` | 104 | committed FUNCTIONAL | 261202-035306-93004a | 150 | remains FUNCTIONAL |
 | F115 | `main/game_80031618:func_80031D5C` | 112 | committed FUNCTIONAL | 261202-035300-1ddb13 | 30 | remains FUNCTIONAL |
 | F022 | `main/game_80017618:Cd_read_buffer_start` | 228 | committed FUNCTIONAL | 261202-035338-527dcf | 420 | remains FUNCTIONAL |
 | F098 | `main/game_8005ECE0:Start_pair_digits_draw` | 236 | committed FUNCTIONAL | 261202-035410-e0e7e5 | 1567 | remains FUNCTIONAL |
 | F097 | `main/game_8005ECE0:Start_strip_digits_draw` | 240 | committed FUNCTIONAL | 261202-045447-da96e4 | unavailable | timed out (exit 124), lowest logged score 1462, no result package |
 | F176 | `st0a/woods_boss:Stg_launch_from_third_point` | 260 | committed FUNCTIONAL | 261202-045456-568700 | 30 | remains FUNCTIONAL, no improvement |
 | F188 | `st0c/turning_and_leashed_actors:Stg_launch_from_third_point` | 260 | committed FUNCTIONAL | 261202-045546-a47efa | 35 | remains FUNCTIONAL, no improvement |
-| F196 | `st10/text_8010558C:Stg_launch_from_third_point` | 260 | committed FUNCTIONAL | 261202-045608-64e0b8 | 35 | remains FUNCTIONAL, no improvement |
-| F198 | `st11/text_801041A4:Stg_launch_from_third_point` | 260 | committed FUNCTIONAL | 261202-053606-8b7a66 | 30 | no improvement |
+| F196 | `st10/npcs_and_shooters:Stg_launch_from_third_point` | 260 | committed FUNCTIONAL | 261202-045608-64e0b8 | 35 | remains FUNCTIONAL, no improvement |
+| F198 | `st11/npcs_and_shooters:Stg_launch_from_third_point` | 260 | committed FUNCTIONAL | 261202-053606-8b7a66 | 30 | no improvement |
 | F016 | `main/game_80017618:Fade_draw_overlay` | 268 | committed FUNCTIONAL | 261202-053708-5b098c | 30 | remains FUNCTIONAL |
-| F213 | `st17/text_80109334:St17_cursor_effect_start` | 280 | committed FUNCTIONAL | 261202-053559-5841d9 | unavailable | worker killed during shutdown, exit 2, lowest logged score 119 |
-| F228 | `st1a/text_8011C870:St1a_step_spinning_fade` | 300 | committed FUNCTIONAL | 261202-053638-8f92a4 | 1257 | remains FUNCTIONAL |
+| F213 | `st17/orbit_actor:St17_cursor_effect_start` | 280 | committed FUNCTIONAL | 261202-053559-5841d9 | unavailable | worker killed during shutdown, exit 2, lowest logged score 119 |
+| F228 | `st1a/boss_and_shots:St1a_step_spinning_fade` | 300 | committed FUNCTIONAL | 261202-053638-8f92a4 | 1257 | remains FUNCTIONAL |
 
 ### First four submissions
 

@@ -20,13 +20,13 @@ Result: 11 MATCHING, 2 FUNCTIONAL with the macro, 0 skipped.
 | st17 | `func_80100828` | `st17/text.c:177` | MATCHING |
 | st17 | `func_80100978` | `st17/text.c:207` | MATCHING |
 | st17 | `func_80100BD0` | `st17/text.c:285` | MATCHING |
-| st17 | `func_80101130` | `st17/text_80101130.c:60` | MATCHING |
-| st17 | `func_8010130C` | `st17/text_80101130.c:112` | MATCHING. The `(u32)(u16)` / `(u32)(s32)` casts on the `pos << 16` copies stay: they are the UB guards that extentlint asks for (value casts, not stores) |
-| st17 | `func_80101534` | `st17/text_80101130.c:183` | MATCHING (`&rec->f03` passed to the callee) |
-| st17 | `func_80102D3C` | `st17/text_80102D3C.c:66, 102` | MATCHING (two macro sites) |
-| st17 | `func_80103014` | `st17/text_80102D3C.c:141` | MATCHING |
-| st17 | `func_801033E4` | `st17/text_80102D3C.c:311` | FUNCTIONAL: one more cast word store over f64/f66 (+0x64). The honest two-field form (`rec->f64 = 0; rec->f66 = 0;`) misses by 5 lines (320 vs 316 B). Its C keeps the macro and the old +0x64 store |
-| st17 | `func_80104F98` | `st17/text_801039E0.c:951` | MATCHING |
-| st17 | `func_801050C8` | `st17/text_801039E0.c:993` | MATCHING. formlint's two PLAIN MATCHES were applied: the f0C rereads are now cached in a new local `step`, which is s32 |
-| st17 | `func_80100F10` | `st17/text_80100F10.c:60` | MATCHING |
-| st17 | `func_80106B70` | `st17/text_80106B70.c:82` | FUNCTIONAL: the C matches with the macro, but the body stores scene byte +7 (`sc[7] = n`). That byte lies inside the typed state word `SceneRec.f04`. No honest typed form exists, since a byte view of f04 would need a union (refused), so it was not tried. It also reads scene +9 / +0x10 through byte offsets and takes the address of the +0x4E0 sub-record. Only the macro changed |
+| st17 | `func_80101130` | `st17/flyby_actors.c:60` | MATCHING |
+| st17 | `func_8010130C` | `st17/flyby_actors.c:112` | MATCHING. The `(u32)(u16)` / `(u32)(s32)` casts on the `pos << 16` copies stay: they are the UB guards that extentlint asks for (value casts, not stores) |
+| st17 | `func_80101534` | `st17/flyby_actors.c:183` | MATCHING (`&rec->f03` passed to the callee) |
+| st17 | `func_80102D3C` | `st17/air_battle_parts.c:66, 102` | MATCHING (two macro sites) |
+| st17 | `func_80103014` | `st17/air_battle_parts.c:141` | MATCHING |
+| st17 | `func_801033E4` | `st17/air_battle_parts.c:311` | FUNCTIONAL: one more cast word store over f64/f66 (+0x64). The honest two-field form (`rec->f64 = 0; rec->f66 = 0;`) misses by 5 lines (320 vs 316 B). Its C keeps the macro and the old +0x64 store |
+| st17 | `func_80104F98` | `st17/part_motion_particles.c:951` | MATCHING |
+| st17 | `func_801050C8` | `st17/part_motion_particles.c:993` | MATCHING. formlint's two PLAIN MATCHES were applied: the f0C rereads are now cached in a new local `step`, which is s32 |
+| st17 | `func_80100F10` | `st17/actor_roll.c:60` | MATCHING |
+| st17 | `func_80106B70` | `st17/group_06_scripts.c:82` | FUNCTIONAL: the C matches with the macro, but the body stores scene byte +7 (`sc[7] = n`). That byte lies inside the typed state word `SceneRec.f04`. No honest typed form exists, since a byte view of f04 would need a union (refused), so it was not tried. It also reads scene +9 / +0x10 through byte offsets and takes the address of the +0x4E0 sub-record. Only the macro changed |

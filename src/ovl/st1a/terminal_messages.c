@@ -19,7 +19,7 @@
 #include "ovl/stganim.h"
 #include "gte.h"
 #include "ovl/st1a_decls.h"
-extern u8 D_800B526D[]; /* an array here (one shared address register); text_80103CB8.c reads it as a byte */
+extern u8 D_800B526D[]; /* an array here (one shared address register); title_sequence.c reads it as a byte */
 
 /* Opens the south terminal menu. If the text sets flag 0x56,
  * runs the timed screen effect and signals the shutter to open. */
@@ -327,12 +327,12 @@ void Stg_take_top_classE0_slot_and_free(ObjHdr *object) {
     Pool_defer_classC0_free((u8 *)object);
 }
 
-INCLUDE_RODATA("asm/us/ovl/st1a/nonmatchings/text_8012B97C", St1a_flag_35_trigger_box);
+INCLUDE_RODATA("asm/us/ovl/st1a/nonmatchings/terminal_messages", St1a_flag_35_trigger_box);
 
-INCLUDE_RODATA("asm/us/ovl/st1a/nonmatchings/text_8012B97C", St1a_message_1B_box);
+INCLUDE_RODATA("asm/us/ovl/st1a/nonmatchings/terminal_messages", St1a_message_1B_box);
 
-INCLUDE_RODATA("asm/us/ovl/st1a/nonmatchings/text_8012B97C", St1a_box_message_06_box);
+INCLUDE_RODATA("asm/us/ovl/st1a/nonmatchings/terminal_messages", St1a_box_message_06_box);
 
-INCLUDE_RODATA("asm/us/ovl/st1a/nonmatchings/text_8012B97C", St1a_box_message_08_box);
+INCLUDE_RODATA("asm/us/ovl/st1a/nonmatchings/terminal_messages", St1a_box_message_08_box);
 
-INCLUDE_RODATA("asm/us/ovl/st1a/nonmatchings/text_8012B97C", St1a_box_message_07_box);
+INCLUDE_RODATA("asm/us/ovl/st1a/nonmatchings/terminal_messages", St1a_box_message_07_box);

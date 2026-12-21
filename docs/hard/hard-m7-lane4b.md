@@ -43,8 +43,8 @@ Forms tried (all `func_8002D464`, line counts against the 84 B target):
 ## r2: one signature per helper (review P2, the declarations)
 
 - `func_800303CC` is `s32 (StgPos *a, StgPos *b)` (named fields `x`, `z` instead of halfword indexing): the st0b declaration already said so. MATCH unchanged.
-- `func_8003786C` is `void (u16)`: `include/ovl/st0c_decls.h` and `st19/text_801106C4.c` declared `s32`; every call passes a constant.
-- Found by the same grep over the 17 functions of lane4a/4b (`src/` and `include/`, every declaration of each name): `func_8002D464` returns `u32 *` (`include/ovl/st0e_decls.h` and `st19/text_80107898.c` said `u8 *`; the one st0e call that assigned it to a `u8 *` got a cast) and
+- `func_8003786C` is `void (u16)`: `include/ovl/st0c_decls.h` and `st19/cutscene_cues.c` declared `s32`; every call passes a constant.
+- Found by the same grep over the 17 functions of lane4a/4b (`src/` and `include/`, every declaration of each name): `func_8002D464` returns `u32 *` (`include/ovl/st0e_decls.h` and `st19/proximity_actor_shots.c` said `u8 *`; the one st0e call that assigned it to a `u8 *` got a cast) and
   `func_8002D4B8` returns `u32 *` (`shl_08/text.c` said `void *`; its calls cast). All others agree: `func_8002DD1C`, `func_8002D2DC`, `func_8003B2D4`, `func_80048D08`, `func_80037C14`; `func_8002DDA0`, `func_8002DD68`, `func_8002F928`, `func_8002F998`,
   `func_80030604`, `func_8005A598`, `func_80056778` and `Stage_idx_set_node` (func_8003ACF4) have no declaration outside their own file.
 - extentlint (swarm copy, base `26fb9e51`): five hits in r1's functions fixed without a code change: `PS1-layout` tags on the byte-view lines of `func_8002F928`, `func_80056778`, `func_8005A598`, and `(u32)n << 3` in `func_80048D08` (MATCH unchanged).

@@ -757,7 +757,7 @@ void Chase_init(u8 *, u8, u32);
 extern u8 St13_actor4e0_ground_probe_vector[];
 s32 Map_probe_record_ceiling(u8 *);
 /* The actor slot's group at +0x4E0 as this setup writes it (PS1-layout). The halfwords are those the slot's handlers use
- * (text_80111B50.c: the countdown f04 and its reload f06, f08, the countdowns f0A, f34 and f36, f38 and its step f3A, the flag id f3C). */
+ * (actor4e0.c: the countdown f04 and its reload f06, f08, the countdowns f0A, f34 and f36, f38 and its step f3A, the flag id f3C). */
 typedef struct {
     u16 flags;      /* 0x00 */
     u8 pad02[0x2];

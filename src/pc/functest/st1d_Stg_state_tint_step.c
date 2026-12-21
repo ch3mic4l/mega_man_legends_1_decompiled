@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and values derived by hand from the asm. */
-/* Equivalence test of the MATCHING `Stg_state_tint_step` (was `func_8010E384`) of the st1d overlay (src/ovl/st1d/text_8010A570.c; the C symbol of the PC build is st1d__Stg_state_tint_step): the colour fade step of
+/* Equivalence test of the MATCHING `Stg_state_tint_step` (was `func_8010E384`) of the st1d overlay (src/ovl/st1d/gunner_and_patrol.c; the C symbol of the PC build is st1d__Stg_state_tint_step): the colour fade step of
  * a stage 29 actor. The asm (func_8010E384.s of the matching build's split, 272 bytes), step by step, R the record (a0):
  *   - the handler is the word at Subcity_alt_approach_states + 4 * lbu R[0xA], called with a0 = R (four test handlers of this test stand in the table: each counts its call, writes its number into R[0x3F0] and the bytes its
  *     scenario lists, nothing else);

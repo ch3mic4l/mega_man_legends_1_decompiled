@@ -21,5 +21,5 @@ Answered 2026-12-02 22:4x: OF3-Q1 (a) yes, limited (rule [M43]); applied in m7-o
 
 F223 (and the F1 FAKEMATCH `St1a_init_actor_owner_states` with it): may a shared prototype gain a parameter that the callee never
 reads, when the callers' asm keeps that register live but does not set it? [M7] rules only on fewer arguments, and [M11] needs the asm to show it.
-If allowed, the change is one commit: `include/ovl/st1a_decls.h`, the callee in `text_80113460.c`, F223 MATCHING, and
+If allowed, the change is one commit: `include/ovl/st1a_decls.h`, the callee in `actor_chaser.c`, F223 MATCHING, and
 `St1a_init_actor_owner_states` MATCHING without its F1 device. With all three edits in one build, `tools/diff.py --nonmatching` gives MATCH for the callee and both callers (measured 2026-12-02, fresh ELF).

@@ -2,7 +2,7 @@
 
 BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch is independent. Each measured form selected the C arm, compiled it in its original unit, and resolved relocations against the normal overlay link. Figures give differing lines/score and built/expected bytes.
 
-## St1a_actor_init_with_owner (st1a/text_80113460)
+## St1a_actor_init_with_owner (st1a/actor_chaser)
 
 ### phase-in-dispatch-argument
 
@@ -11,8 +11,8 @@ Sequence the phase store inside the first argument, where a0 must carry its base
 Normal 1/5, 76/76 B.
 
 ```diff
---- src/ovl/st1a/text_80113460.c
-+++ src/ovl/st1a/text_80113460.c
+--- src/ovl/st1a/actor_chaser.c
++++ src/ovl/st1a/actor_chaser.c
 @@ -2406,8 +2406,7 @@
      StgRec *rec = (StgRec *)record;
 
@@ -22,7 +22,7 @@ Normal 1/5, 76/76 B.
 +    MainGate_step_kind_13_scene_indexed_mode((rec->f08++, rec), owner);
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", St1a_actor_init_with_owner);
+ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/actor_chaser", St1a_actor_init_with_owner);
 ```
 
 ### phase-in-owner-argument
@@ -32,8 +32,8 @@ Sequence the owner argument after phase advancement to expose the record argumen
 Normal 1/5, 76/76 B.
 
 ```diff
---- src/ovl/st1a/text_80113460.c
-+++ src/ovl/st1a/text_80113460.c
+--- src/ovl/st1a/actor_chaser.c
++++ src/ovl/st1a/actor_chaser.c
 @@ -2406,8 +2406,7 @@
      StgRec *rec = (StgRec *)record;
 
@@ -43,7 +43,7 @@ Normal 1/5, 76/76 B.
 +    MainGate_step_kind_13_scene_indexed_mode(rec, (rec->f08++, owner));
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", St1a_actor_init_with_owner);
+ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/actor_chaser", St1a_actor_init_with_owner);
 ```
 
 ### phase-return-record
@@ -53,8 +53,8 @@ Return the record from the inline phase operation so its result supplies a0.
 Normal 1/5, 76/76 B.
 
 ```diff
---- src/ovl/st1a/text_80113460.c
-+++ src/ovl/st1a/text_80113460.c
+--- src/ovl/st1a/actor_chaser.c
++++ src/ovl/st1a/actor_chaser.c
 @@ -2402,12 +2402,15 @@
   * then passes the record and owner to MainGate_step_kind_13_scene_indexed_mode. Used as a two-argument
   * stage handler; the initializer may change f08 before the increment. */
@@ -72,10 +72,10 @@ Normal 1/5, 76/76 B.
 +    MainGate_step_kind_13_scene_indexed_mode(advance_phase(rec), owner);
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", St1a_actor_init_with_owner);
+ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/actor_chaser", St1a_actor_init_with_owner);
 ```
 
-## St14_step_walk_and_turn (st14/text_8010CB98)
+## St14_step_walk_and_turn (st14/boss_and_lake_group)
 
 ### heading-before-weight
 
@@ -84,8 +84,8 @@ Evaluate the end heading before the weight difference at both interpolation site
 Normal 6/40, 1076/1076 B.
 
 ```diff
---- src/ovl/st14/text_8010CB98.c
-+++ src/ovl/st14/text_8010CB98.c
+--- src/ovl/st14/boss_and_lake_group.c
++++ src/ovl/st14/boss_and_lake_group.c
 @@ -238,7 +238,7 @@
          break;
      case 1:
@@ -113,8 +113,8 @@ Separate the signed long product from its 32-bit consuming addition at the two i
 Normal 4/20, 1076/1076 B.
 
 ```diff
---- src/ovl/st14/text_8010CB98.c
-+++ src/ovl/st14/text_8010CB98.c
+--- src/ovl/st14/boss_and_lake_group.c
++++ src/ovl/st14/boss_and_lake_group.c
 @@ -238,7 +238,7 @@
          break;
      case 1:
@@ -342,7 +342,7 @@ Normal 29/750, 776/776 B.
          *(u32 *)((u8 *)rec + segment * 8 + 0xD0) = 0; /* PS1-layout */
 ```
 
-## Stg_spawn_pass_nodes (st1d/text_801108AC)
+## Stg_spawn_pass_nodes (st1d/key_door)
 
 ### indexed-odd-eligibility
 
@@ -351,8 +351,8 @@ Use the same initialized loop index to select the eligibility row and its body.
 Normal 8/870, 1248/1248 B.
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -742,8 +742,8 @@
                              }
                          }
@@ -373,8 +373,8 @@ Share the head-test result as both the eligibility condition and loop flag, assi
 Normal 35/1473, 1256/1248 B.
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -742,9 +742,11 @@
                              }
                          }
@@ -400,7 +400,7 @@ Normal 35/1473, 1256/1248 B.
              }
 ```
 
-## Stg_launch_from_third_point (st11/text_801041A4)
+## Stg_launch_from_third_point (st11/npcs_and_shooters)
 
 ### coordinate-halfword-sequence
 
@@ -409,8 +409,8 @@ Bind the real third vector after the copy. Emit the three coordinate loads and f
 Normal 6/50, 260/260 B.
 
 ```diff
---- src/ovl/st11/text_801041A4.c
-+++ src/ovl/st11/text_801041A4.c
+--- src/ovl/st11/npcs_and_shooters.c
++++ src/ovl/st11/npcs_and_shooters.c
 @@ -1551,6 +1551,8 @@
  void Stg_launch_from_third_point(StgRec *rec) {
      StgFx *fx = (StgFx *)func_80031618();
@@ -443,8 +443,8 @@ Pass the address of the actual leading flag byte to the byte-pointer velocity he
 Normal 6/30, 260/260 B.
 
 ```diff
---- src/ovl/st11/text_801041A4.c
-+++ src/ovl/st11/text_801041A4.c
+--- src/ovl/st11/npcs_and_shooters.c
++++ src/ovl/st11/npcs_and_shooters.c
 @@ -1569,7 +1569,7 @@
          rec->f1C = (u32)(s32)rec->f180[2].vx << 16;
          rec->f20 = (u32)(s32)rec->f180[2].vy << 16;
@@ -463,8 +463,8 @@ X/Z/Y coordinate stores from the distinct vector local, with the launch call rec
 Normal 6/50, 260/260 B.
 
 ```diff
---- src/ovl/st11/text_801041A4.c
-+++ src/ovl/st11/text_801041A4.c
+--- src/ovl/st11/npcs_and_shooters.c
++++ src/ovl/st11/npcs_and_shooters.c
 @@ -1551,6 +1551,8 @@
  void Stg_launch_from_third_point(StgRec *rec) {
      StgFx *fx = (StgFx *)func_80031618();
@@ -499,8 +499,8 @@ Retain the genuine source vector across both possible uses, including the option
 Normal 6/50, 260/260 B.
 
 ```diff
---- src/ovl/st11/text_801041A4.c
-+++ src/ovl/st11/text_801041A4.c
+--- src/ovl/st11/npcs_and_shooters.c
++++ src/ovl/st11/npcs_and_shooters.c
 @@ -1551,11 +1551,13 @@
  void Stg_launch_from_third_point(StgRec *rec) {
      StgFx *fx = (StgFx *)func_80031618();
@@ -533,7 +533,7 @@ Normal 6/50, 260/260 B.
          rec->f08 = 2;
 ```
 
-## Stg_launch_from_third_point (st10/text_8010558C)
+## Stg_launch_from_third_point (st10/npcs_and_shooters)
 
 ### coordinate-halfword-sequence
 
@@ -542,8 +542,8 @@ Bind the real third vector after the copy. Emit the three coordinate loads and f
 Normal 7/55, 260/260 B.
 
 ```diff
---- src/ovl/st10/text_8010558C.c
-+++ src/ovl/st10/text_8010558C.c
+--- src/ovl/st10/npcs_and_shooters.c
++++ src/ovl/st10/npcs_and_shooters.c
 @@ -1591,6 +1591,8 @@
  void Stg_launch_from_third_point(StgRec *rec) {
      StgFx *fx = (StgFx *)func_80031618();
@@ -576,8 +576,8 @@ Pass the address of the actual leading flag byte to the byte-pointer velocity he
 Normal 7/35, 260/260 B.
 
 ```diff
---- src/ovl/st10/text_8010558C.c
-+++ src/ovl/st10/text_8010558C.c
+--- src/ovl/st10/npcs_and_shooters.c
++++ src/ovl/st10/npcs_and_shooters.c
 @@ -1609,7 +1609,7 @@
          rec->f1C = (u32)(s32)rec->f180[2].vx << 16;
          rec->f20 = (u32)(s32)rec->f180[2].vy << 16;
@@ -596,8 +596,8 @@ X/Z/Y coordinate stores from the distinct vector local, with the launch call rec
 Normal 7/55, 260/260 B.
 
 ```diff
---- src/ovl/st10/text_8010558C.c
-+++ src/ovl/st10/text_8010558C.c
+--- src/ovl/st10/npcs_and_shooters.c
++++ src/ovl/st10/npcs_and_shooters.c
 @@ -1591,6 +1591,8 @@
  void Stg_launch_from_third_point(StgRec *rec) {
      StgFx *fx = (StgFx *)func_80031618();
@@ -632,8 +632,8 @@ Retain the genuine source vector across both possible uses, including the option
 Normal 7/55, 260/260 B.
 
 ```diff
---- src/ovl/st10/text_8010558C.c
-+++ src/ovl/st10/text_8010558C.c
+--- src/ovl/st10/npcs_and_shooters.c
++++ src/ovl/st10/npcs_and_shooters.c
 @@ -1591,11 +1591,13 @@
  void Stg_launch_from_third_point(StgRec *rec) {
      StgFx *fx = (StgFx *)func_80031618();
@@ -666,7 +666,7 @@ Normal 7/55, 260/260 B.
          rec->f08 = 2;
 ```
 
-## Stg_colour_fade_step (st1a/text_8011C870)
+## Stg_colour_fade_step (st1a/boss_and_shots)
 
 ### interleaved-channel-assignments-c89
 
@@ -675,8 +675,8 @@ Compute each argument by adding its old-colour contribution to an initialized de
 Normal 62/2129, 508/436 B.
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -3248,13 +3248,23 @@
      StgFade *fade = (StgFade *)rec; /* PS1-layout: the fade view of the record */
      s32 step = fade->step;
@@ -714,8 +714,8 @@ Compute into the four named members of a result aggregate to change the interfer
 Normal 42/1169, 460/436 B.
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -3248,13 +3248,15 @@
      StgFade *fade = (StgFade *)rec; /* PS1-layout: the fade view of the record */
      s32 step = fade->step;
@@ -745,8 +745,8 @@ Exchange the second product operands, leaving its endpoint outside the weight ex
 Normal 12/80, 436/436 B.
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -3251,10 +3251,10 @@
 
      if (fade->steps != 0) {
@@ -771,8 +771,8 @@ Express the second product as a signed full product and narrow it before the add
 Normal 8/40, 436/436 B.
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -3251,10 +3251,10 @@
 
      if (fade->steps != 0) {
@@ -790,7 +790,7 @@ Normal 8/40, 436/436 B.
              func_800318D8((u8 *)fade);
 ```
 
-## Stg_colour_fade_step_alt (st1a/text_8011C870)
+## Stg_colour_fade_step_alt (st1a/boss_and_shots)
 
 ### interleaved-channel-assignments-c89
 
@@ -799,8 +799,8 @@ Compute each argument by adding its old-colour contribution to an initialized de
 Normal 62/2129, 508/436 B.
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -3273,13 +3273,23 @@
      StgFade *fade = (StgFade *)rec; /* PS1-layout: the fade view of the record */
      s32 step = fade->step;
@@ -838,8 +838,8 @@ Compute into the four named members of a result aggregate to change the interfer
 Normal 42/1169, 460/436 B.
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -3273,13 +3273,15 @@
      StgFade *fade = (StgFade *)rec; /* PS1-layout: the fade view of the record */
      s32 step = fade->step;
@@ -869,8 +869,8 @@ Exchange the second product operands, leaving its endpoint outside the weight ex
 Normal 12/80, 436/436 B.
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -3276,10 +3276,10 @@
 
      if (fade->steps != 0) {
@@ -895,8 +895,8 @@ Express the second product as a signed full product and narrow it before the add
 Normal 8/40, 436/436 B.
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -3276,10 +3276,10 @@
 
      if (fade->steps != 0) {
@@ -914,7 +914,7 @@ Normal 8/40, 436/436 B.
              func_800318D8((u8 *)fade);
 ```
 
-## Stg_track_player_pitch (st10/text_8010558C)
+## Stg_track_player_pitch (st10/npcs_and_shooters)
 
 ### exclusive-angle-halves
 
@@ -923,8 +923,8 @@ Express the mutually exclusive angle halves as a single decision before the call
 Normal 76/3114, 400/456 B.
 
 ```diff
---- src/ovl/st10/text_8010558C.c
-+++ src/ovl/st10/text_8010558C.c
+--- src/ovl/st10/npcs_and_shooters.c
++++ src/ovl/st10/npcs_and_shooters.c
 @@ -1644,8 +1644,7 @@
                  } else {
                      Stg_step_angle_toward(r, first, second);
@@ -954,8 +954,8 @@ Test the half-turn bit separately from the 0xfff sentinel on all already-masked 
 Normal 61/4695, 508/456 B.
 
 ```diff
---- src/ovl/st10/text_8010558C.c
-+++ src/ovl/st10/text_8010558C.c
+--- src/ovl/st10/npcs_and_shooters.c
++++ src/ovl/st10/npcs_and_shooters.c
 @@ -1639,13 +1639,13 @@
              first = r->f368 & 0xfff;
              second = r->f328 & 0xfff;
@@ -997,8 +997,8 @@ Select the high angular interval by its unsigned distance from 0x800. The sentin
 Normal 19/120, 456/456 B.
 
 ```diff
---- src/ovl/st10/text_8010558C.c
-+++ src/ovl/st10/text_8010558C.c
+--- src/ovl/st10/npcs_and_shooters.c
++++ src/ovl/st10/npcs_and_shooters.c
 @@ -1639,13 +1639,13 @@
              first = r->f368 & 0xfff;
              second = r->f328 & 0xfff;
@@ -1033,7 +1033,7 @@ Normal 19/120, 456/456 B.
              } else {
 ```
 
-## Stg_player_in_box (st1a/text_8012B97C)
+## Stg_player_in_box (st1a/terminal_messages)
 
 ### byte-cell-and-delta
 
@@ -1042,8 +1042,8 @@ The signed 16-bit position divided by 512 has range -64..63. Narrow that cell, t
 Normal 15/320, 104/104 B.
 
 ```diff
---- src/ovl/st1a/text_8012B97C.c
-+++ src/ovl/st1a/text_8012B97C.c
+--- src/ovl/st1a/terminal_messages.c
++++ src/ovl/st1a/terminal_messages.c
 @@ -274,10 +274,15 @@
   * (b[0] for x, b[1] for z), taken as 16 bits, is below the extent (b[2] for x, b[3] for z). The z test runs only when the x test passes; returns 1 for inside, else 0; arg0 is not used. */
  #ifdef NON_MATCHING
@@ -1063,7 +1063,7 @@ Normal 15/320, 104/104 B.
 +    return inside;
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8012B97C", Stg_player_in_box);
+ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/terminal_messages", Stg_player_in_box);
 ```
 
 ### halfword-cell-and-delta
@@ -1073,8 +1073,8 @@ Model the cell itself as a halfword, then narrow the subtraction at the comparis
 Normal 24/770, 104/104 B.
 
 ```diff
---- src/ovl/st1a/text_8012B97C.c
-+++ src/ovl/st1a/text_8012B97C.c
+--- src/ovl/st1a/terminal_messages.c
++++ src/ovl/st1a/terminal_messages.c
 @@ -274,10 +274,15 @@
   * (b[0] for x, b[1] for z), taken as 16 bits, is below the extent (b[2] for x, b[3] for z). The z test runs only when the x test passes; returns 1 for inside, else 0; arg0 is not used. */
  #ifdef NON_MATCHING
@@ -1094,7 +1094,7 @@ Normal 24/770, 104/104 B.
 +    return inside;
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8012B97C", Stg_player_in_box);
+ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/terminal_messages", Stg_player_in_box);
 ```
 
 ### separate-cell-and-delta
@@ -1104,8 +1104,8 @@ Hold each cell in a signed scalar and narrow its displacement only on return fro
 Normal 16/320, 104/104 B.
 
 ```diff
---- src/ovl/st1a/text_8012B97C.c
-+++ src/ovl/st1a/text_8012B97C.c
+--- src/ovl/st1a/terminal_messages.c
++++ src/ovl/st1a/terminal_messages.c
 @@ -274,10 +274,15 @@
   * (b[0] for x, b[1] for z), taken as 16 bits, is below the extent (b[2] for x, b[3] for z). The z test runs only when the x test passes; returns 1 for inside, else 0; arg0 is not used. */
  #ifdef NON_MATCHING
@@ -1125,10 +1125,10 @@ Normal 16/320, 104/104 B.
 +    return inside;
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8012B97C", Stg_player_in_box);
+ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/terminal_messages", Stg_player_in_box);
 ```
 
-## St1a_step_spinning_fade (st1a/text_8011C870)
+## St1a_step_spinning_fade (st1a/boss_and_shots)
 
 ### phase-store-between-decay-and-cap
 
@@ -1137,8 +1137,8 @@ Write the independent animation phase between the size store and cap, to reprodu
 Normal 31/1458, 292/300 B.
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -2688,10 +2688,10 @@
      if (--rec->state == 0) {
          func_800318D8((u8 *)rec);
@@ -1161,8 +1161,8 @@ Bind the draw-record pointer after both cap tests, when the matrix is first assi
 Normal 28/1808, 292/300 B.
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -2681,7 +2681,7 @@
   * Shrinks and clamps the signed size, updates depth for mode zero, and scales.
   * Packs the size reloaded after the matrix calls into the draw color. */
@@ -1192,8 +1192,8 @@ Represent the signed shift as a signed local; convert to unsigned only when pack
 Normal 28/1808, 292/300 B.
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -2683,15 +2683,15 @@
  void St1a_step_spinning_fade(StgRec *rec) {
      St1aSpinDraw *draw = (St1aSpinDraw *)((u8 *)rec + 0x88); /* PS1-layout */
@@ -1220,10 +1220,10 @@ Normal 28/1808, 292/300 B.
 +    draw->color = 0x02000000 | shade | ((u32)shade << 8) | ((u32)shade << 16);
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", St1a_step_spinning_fade);
+ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/boss_and_shots", St1a_step_spinning_fade);
 ```
 
-## St17_init_random_drift_motion (st17/text_8010C36C)
+## St17_init_random_drift_motion (st17/point_actors_shots)
 
 ### bounded-ten-bit
 
@@ -1232,8 +1232,8 @@ Measure the separate mode-two random sample with s16 storage and the explicit so
 Normal 6/320, 664/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,6 +2987,7 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -1296,8 +1296,8 @@ The common translation modes need only four random bits. Give them a byte local 
 Normal 41/1580, 672/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,6 +2987,7 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -1336,8 +1336,8 @@ Name the four-bit displacement inside each mode so the entire random sample stay
 Normal 33/675, 664/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -3000,11 +3000,13 @@
      switch (rec->f03) {
      case 0:
@@ -1371,8 +1371,8 @@ Use the narrowed sample for the common translation modes only. Keep mode two on 
 Normal 4/25, 668/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,6 +2987,7 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -1411,8 +1411,8 @@ Retain the untruncated result for mode 0/1. Give mode two its own halfword sampl
 Normal 3/15, 668/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,6 +2987,7 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -1475,8 +1475,8 @@ Keep the actual signed return type at the boundary; use its unsigned low bits in
 Normal 0/0, 668/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,6 +2987,8 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -1568,7 +1568,7 @@ Normal 0/0, 668/668 B.
 +    ((StgEffectMotionRec *)rec)->effect_z = rec->pos.z;
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_init_random_drift_motion);
+ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/point_actors_shots", St17_init_random_drift_motion);
 ```
 
 ### mode-two-shifted-sample
@@ -1578,8 +1578,8 @@ Use a distinct high-bit stream for the vertical velocity and remaining slot disp
 Normal 21/490, 660/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -3014,7 +3014,8 @@
          *((u8 *)rec + 0x96) /* PS1-layout */ = D_8011C210[0];
          *((u8 *)rec + 0x97) /* PS1-layout */ = D_8011C211[0];
@@ -1622,8 +1622,8 @@ Form a positive speed magnitude from the base speed and random jitter before neg
 Normal 17/1445, 660/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,6 +2987,7 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -1712,7 +1712,7 @@ Normal 17/1445, 660/668 B.
 +    ((StgEffectMotionRec *)rec)->effect_z = rec->pos.z;
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_init_random_drift_motion);
+ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/point_actors_shots", St17_init_random_drift_motion);
 ```
 
 ### owned-full-sample
@@ -1722,8 +1722,8 @@ Give the size and motion words declared members adjacent to the existing sprite 
 Normal 86/2107, 684/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2983,10 +2983,22 @@
  #endif
 
@@ -1829,7 +1829,7 @@ Normal 86/2107, 684/668 B.
 +    drift->effect.effect_z = rec->pos.z;
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_init_random_drift_motion);
+ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/point_actors_shots", St17_init_random_drift_motion);
 ```
 
 ### owned-half-ten-bit
@@ -1839,8 +1839,8 @@ Give the size and motion words declared members adjacent to the existing sprite 
 Normal 83/1897, 684/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2983,10 +2983,22 @@
  #endif
 
@@ -1946,7 +1946,7 @@ Normal 83/1897, 684/668 B.
 +    drift->effect.effect_z = rec->pos.z;
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_init_random_drift_motion);
+ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/point_actors_shots", St17_init_random_drift_motion);
 ```
 
 ### owned-signed-half
@@ -1956,8 +1956,8 @@ Give the size and motion words declared members adjacent to the existing sprite 
 Normal 83/1607, 688/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2983,10 +2983,22 @@
  #endif
 
@@ -2063,7 +2063,7 @@ Normal 83/1607, 688/668 B.
 +    drift->effect.effect_z = rec->pos.z;
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_init_random_drift_motion);
+ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/point_actors_shots", St17_init_random_drift_motion);
 ```
 
 ### owned-ten-bit
@@ -2073,8 +2073,8 @@ Give the size and motion words declared members adjacent to the existing sprite 
 Normal 83/1897, 684/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2983,10 +2983,22 @@
  #endif
 
@@ -2180,7 +2180,7 @@ Normal 83/1897, 684/668 B.
 +    drift->effect.effect_z = rec->pos.z;
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_init_random_drift_motion);
+ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/point_actors_shots", St17_init_random_drift_motion);
 ```
 
 ### signed-half-speed-magnitude
@@ -2190,8 +2190,8 @@ Use a separate s16 speed magnitude at each negative assignment. Test whether the
 Normal 17/1445, 660/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,6 +2987,7 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -2286,7 +2286,7 @@ Normal 17/1445, 660/668 B.
 +    ((StgEffectMotionRec *)rec)->effect_z = rec->pos.z;
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_init_random_drift_motion);
+ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/point_actors_shots", St17_init_random_drift_motion);
 ```
 
 ### signed-half-unsigned-shifts
@@ -2296,8 +2296,8 @@ Keep the actual signed return type at the boundary; use its unsigned low bits in
 Normal 0/0, 668/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,6 +2987,7 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -2386,7 +2386,7 @@ Normal 0/0, 668/668 B.
 +    ((StgEffectMotionRec *)rec)->effect_z = rec->pos.z;
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_init_random_drift_motion);
+ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/point_actors_shots", St17_init_random_drift_motion);
 ```
 
 ### signed-halfword-for-mode-two
@@ -2396,8 +2396,8 @@ The original uses separate full and narrow samples in the two branches. Sign-ext
 Normal 0/0, 668/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,6 +2987,7 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -2460,8 +2460,8 @@ Use a signed displacement sample in the common modes and keep the unsigned bits 
 Normal 35/1315, 672/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,6 +2987,7 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -2500,8 +2500,8 @@ Read the mode sample as a signed speed in the masked expressions. The PRNG outpu
 Normal 0/0, 668/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,6 +2987,7 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -2590,7 +2590,7 @@ Normal 0/0, 668/668 B.
 +    ((StgEffectMotionRec *)rec)->effect_z = rec->pos.z;
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_init_random_drift_motion);
+ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/point_actors_shots", St17_init_random_drift_motion);
 ```
 
 ### signed-rand-and-mode-bits
@@ -2600,8 +2600,8 @@ Keep the actual signed return type at the boundary; use its unsigned low bits in
 Normal 35/765, 676/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,7 +2987,8 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -2701,7 +2701,7 @@ Normal 35/765, 676/668 B.
 +    ((StgEffectMotionRec *)rec)->effect_z = rec->pos.z;
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_init_random_drift_motion);
+ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/point_actors_shots", St17_init_random_drift_motion);
 ```
 
 ### signed-rand-and-two-samples
@@ -2711,8 +2711,8 @@ Keep the actual signed return type at the boundary; use its unsigned low bits in
 Normal 27/325, 676/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,6 +2987,8 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -2805,7 +2805,7 @@ Normal 27/325, 676/668 B.
 +    ((StgEffectMotionRec *)rec)->effect_z = rec->pos.z;
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_init_random_drift_motion);
+ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/point_actors_shots", St17_init_random_drift_motion);
 ```
 
 ### signed-return-unsigned-copy
@@ -2815,8 +2815,8 @@ Separate the signed return or velocity arithmetic from the unsigned bit shifts i
 Normal 38/780, 676/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,7 +2987,8 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -2916,7 +2916,7 @@ Normal 38/780, 676/668 B.
 +    ((StgEffectMotionRec *)rec)->effect_z = rec->pos.z;
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_init_random_drift_motion);
+ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/point_actors_shots", St17_init_random_drift_motion);
 ```
 
 ### signed-word-magnitude
@@ -2926,8 +2926,8 @@ Use a separate s32 speed magnitude at each negative assignment. Test whether the
 Normal 17/1445, 660/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,6 +2987,7 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -3022,7 +3022,7 @@ Normal 17/1445, 660/668 B.
 +    ((StgEffectMotionRec *)rec)->effect_z = rec->pos.z;
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_init_random_drift_motion);
+ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/point_actors_shots", St17_init_random_drift_motion);
 ```
 
 ### split-stores-masked-word
@@ -3032,8 +3032,8 @@ Use named partial-word and constant lane stores at +0x98, +0xBC, +0xC8 and the e
 Normal 3/600, 668/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,6 +2987,7 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -3122,7 +3122,7 @@ Normal 3/600, 668/668 B.
 +    ((StgEffectMotionRec *)rec)->effect_z = rec->pos.z;
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_init_random_drift_motion);
+ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/point_actors_shots", St17_init_random_drift_motion);
 ```
 
 ### split-stores-signed-sample
@@ -3132,8 +3132,8 @@ Use named partial-word and constant lane stores at +0x98, +0xBC, +0xC8 and the e
 Normal 0/0, 668/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,6 +2987,7 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -3222,7 +3222,7 @@ Normal 0/0, 668/668 B.
 +    ((StgEffectMotionRec *)rec)->effect_z = rec->pos.z;
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_init_random_drift_motion);
+ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/point_actors_shots", St17_init_random_drift_motion);
 ```
 
 ### split-stores-unsigned-sample
@@ -3232,8 +3232,8 @@ Use named partial-word and constant lane stores at +0x98, +0xBC, +0xC8 and the e
 Normal 3/15, 668/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,6 +2987,7 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -3322,7 +3322,7 @@ Normal 3/15, 668/668 B.
 +    ((StgEffectMotionRec *)rec)->effect_z = rec->pos.z;
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_init_random_drift_motion);
+ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/point_actors_shots", St17_init_random_drift_motion);
 ```
 
 ### split-stores-word-sample
@@ -3332,8 +3332,8 @@ Use named partial-word and constant lane stores at +0x98, +0xBC, +0xC8 and the e
 Normal 25/610, 664/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,6 +2987,7 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -3422,7 +3422,7 @@ Normal 25/610, 664/668 B.
 +    ((StgEffectMotionRec *)rec)->effect_z = rec->pos.z;
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_init_random_drift_motion);
+ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/point_actors_shots", St17_init_random_drift_motion);
 ```
 
 ### subtract-first-jitter
@@ -3432,8 +3432,8 @@ Subtract the signed bounded jitter from zero, then subtract the mode base speed.
 Normal 17/1445, 660/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,6 +2987,7 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -3522,7 +3522,7 @@ Normal 17/1445, 660/668 B.
 +    ((StgEffectMotionRec *)rec)->effect_z = rec->pos.z;
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_init_random_drift_motion);
+ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/point_actors_shots", St17_init_random_drift_motion);
 ```
 
 ### unpack-displacement-on-mode
@@ -3532,8 +3532,8 @@ Keep the packed random bits in their actual 16-bit unsigned domain for the commo
 Normal 6/30, 668/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,7 +2987,7 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -3552,8 +3552,8 @@ Measure the separate mode-two random sample with u16 storage and the explicit so
 Normal 4/215, 668/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,6 +2987,7 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -3616,8 +3616,8 @@ Compute negative velocities in unsigned word arithmetic, then assign the result 
 Normal 3/15, 668/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,6 +2987,7 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -3706,7 +3706,7 @@ Normal 3/15, 668/668 B.
 +    ((StgEffectMotionRec *)rec)->effect_z = rec->pos.z;
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_init_random_drift_motion);
+ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/point_actors_shots", St17_init_random_drift_motion);
 ```
 
 ### unsigned-word-magnitude
@@ -3716,8 +3716,8 @@ Use a separate u32 speed magnitude at each negative assignment. Test whether the
 Normal 17/1445, 660/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,6 +2987,7 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -3812,7 +3812,7 @@ Normal 17/1445, 660/668 B.
 +    ((StgEffectMotionRec *)rec)->effect_z = rec->pos.z;
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_init_random_drift_motion);
+ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/point_actors_shots", St17_init_random_drift_motion);
 ```
 
 ### wide-positive-sample
@@ -3822,8 +3822,8 @@ Measure the separate mode-two random sample with s32 storage and the explicit so
 Normal 3/600, 668/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,6 +2987,7 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -3886,8 +3886,8 @@ Measure the separate mode-two random sample with s32 storage and the explicit so
 Normal 25/610, 664/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,6 +2987,7 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -3950,8 +3950,8 @@ Measure the separate mode-two random sample with u32 storage and the explicit so
 Normal 6/320, 664/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,6 +2987,7 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -4014,8 +4014,8 @@ Measure the separate mode-two random sample with u32 storage and the explicit so
 Normal 23/210, 664/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,6 +2987,7 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -4078,8 +4078,8 @@ Separate the signed return or velocity arithmetic from the unsigned bit shifts i
 Normal 26/415, 664/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,6 +2987,7 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -4168,7 +4168,7 @@ Normal 26/415, 664/668 B.
 +    ((StgEffectMotionRec *)rec)->effect_z = rec->pos.z;
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_init_random_drift_motion);
+ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/point_actors_shots", St17_init_random_drift_motion);
 ```
 
 ### word-mode-two-unsigned-shifts
@@ -4178,8 +4178,8 @@ Separate the signed return or velocity arithmetic from the unsigned bit shifts i
 Normal 23/210, 664/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,6 +2987,7 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -4268,10 +4268,10 @@ Normal 23/210, 664/668 B.
 +    ((StgEffectMotionRec *)rec)->effect_z = rec->pos.z;
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_init_random_drift_motion);
+ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/point_actors_shots", St17_init_random_drift_motion);
 ```
 
-## Stg_actor_init (st14/text_80108290)
+## Stg_actor_init (st14/interactive_and_patrol_actors)
 
 ### aligned-lane-aggregate
 
@@ -4280,8 +4280,8 @@ Both lane groups start at a multiple of four. Retain all three fields and copy a
 Normal 0/0, 300/300 B.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1899,12 +1899,33 @@
  /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st14_Stg_actor_init.c). The best plain form of this asm is 8 to 11 differing lines (docs/hard/hard-m7-families3.md): the four word stores at
   * +0x358 / +0x35C / +0x368 / +0x36C land late in cc1's order. Same asm as st1a's Stg_actor_init (they differ in the address stored at +0x78). */
@@ -4360,8 +4360,8 @@ Align the known four-byte lane groups and clear each complete member by its exac
 Normal 17/1810, 320/300 B.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1899,12 +1899,32 @@
  /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st14_Stg_actor_init.c). The best plain form of this asm is 8 to 11 differing lines (docs/hard/hard-m7-families3.md): the four word stores at
   * +0x358 / +0x35C / +0x368 / +0x36C land late in cc1's order. Same asm as st1a's Stg_actor_init (they differ in the address stored at +0x78). */
@@ -4439,8 +4439,8 @@ Group the two consecutive four-byte records into a two-element array and zero it
 Normal 15/1410, 304/300 B.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1899,12 +1899,32 @@
  /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st14_Stg_actor_init.c). The best plain form of this asm is 8 to 11 differing lines (docs/hard/hard-m7-families3.md): the four word stores at
   * +0x358 / +0x35C / +0x368 / +0x36C land late in cc1's order. Same asm as st1a's Stg_actor_init (they differ in the address stored at +0x78). */
@@ -4518,8 +4518,8 @@ Use the named constant stores on members of the owned header, separating each ty
 Normal 8/420, 300/300 B.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1899,12 +1899,32 @@
  /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st14_Stg_actor_init.c). The best plain form of this asm is 8 to 11 differing lines (docs/hard/hard-m7-families3.md): the four word stores at
   * +0x358 / +0x35C / +0x368 / +0x36C land late in cc1's order. Same asm as st1a's Stg_actor_init (they differ in the address stored at +0x78). */
@@ -4597,8 +4597,8 @@ The second lane group takes the same cleared value as the first. Copy between th
 Normal 5/215, 300/300 B.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1899,12 +1899,32 @@
  /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st14_Stg_actor_init.c). The best plain form of this asm is 8 to 11 differing lines (docs/hard/hard-m7-families3.md): the four word stores at
   * +0x358 / +0x35C / +0x368 / +0x36C land late in cc1's order. Same asm as st1a's Stg_actor_init (they differ in the address stored at +0x78). */
@@ -4676,8 +4676,8 @@ Reset two distinct declared halfword/byte/byte records through ordinary aggregat
 Normal 27/2352, 340/300 B.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1899,12 +1899,32 @@
  /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st14_Stg_actor_init.c). The best plain form of this asm is 8 to 11 differing lines (docs/hard/hard-m7-families3.md): the four word stores at
   * +0x358 / +0x35C / +0x368 / +0x36C land late in cc1's order. Same asm as st1a's Stg_actor_init (they differ in the address stored at +0x78). */
@@ -4754,8 +4754,8 @@ Place the second descriptor pointer fetch between the distinct hit and heading c
 Normal 5/125, 300/300 B.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1899,12 +1899,32 @@
  /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st14_Stg_actor_init.c). The best plain form of this asm is 8 to 11 differing lines (docs/hard/hard-m7-families3.md): the four word stores at
   * +0x358 / +0x35C / +0x368 / +0x36C land late in cc1's order. Same asm as st1a's Stg_actor_init (they differ in the address stored at +0x78). */
@@ -4833,8 +4833,8 @@ Capture both the second root and the kind before the four clears. Delay the inde
 Normal 11/640, 300/300 B.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1899,12 +1899,34 @@
  /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st14_Stg_actor_init.c). The best plain form of this asm is 8 to 11 differing lines (docs/hard/hard-m7-families3.md): the four word stores at
   * +0x358 / +0x35C / +0x368 / +0x36C land late in cc1's order. Same asm as st1a's Stg_actor_init (they differ in the address stored at +0x78). */
@@ -4916,8 +4916,8 @@ Bind one operand of the descriptor lookup independently at the two status clears
 Normal 8/420, 300/300 B.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1899,12 +1899,33 @@
  /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st14_Stg_actor_init.c). The best plain form of this asm is 8 to 11 differing lines (docs/hard/hard-m7-families3.md): the four word stores at
   * +0x358 / +0x35C / +0x368 / +0x36C land late in cc1's order. Same asm as st1a's Stg_actor_init (they differ in the address stored at +0x78). */
@@ -4997,8 +4997,8 @@ Bind one operand of the descriptor lookup independently at the two status clears
 Normal 8/420, 300/300 B.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1899,12 +1899,33 @@
  /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st14_Stg_actor_init.c). The best plain form of this asm is 8 to 11 differing lines (docs/hard/hard-m7-families3.md): the four word stores at
   * +0x358 / +0x35C / +0x368 / +0x36C land late in cc1's order. Same asm as st1a's Stg_actor_init (they differ in the address stored at +0x78). */
@@ -5078,8 +5078,8 @@ Bind one operand of the descriptor lookup independently at the two status clears
 Normal 12/835, 300/300 B.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1899,12 +1899,33 @@
  /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st14_Stg_actor_init.c). The best plain form of this asm is 8 to 11 differing lines (docs/hard/hard-m7-families3.md): the four word stores at
   * +0x358 / +0x35C / +0x368 / +0x36C land late in cc1's order. Same asm as st1a's Stg_actor_init (they differ in the address stored at +0x78). */
@@ -5159,8 +5159,8 @@ Bind one operand of the descriptor lookup independently at the two status clears
 Normal 11/640, 300/300 B.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1899,12 +1899,33 @@
  /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st14_Stg_actor_init.c). The best plain form of this asm is 8 to 11 differing lines (docs/hard/hard-m7-families3.md): the four word stores at
   * +0x358 / +0x35C / +0x368 / +0x36C land late in cc1's order. Same asm as st1a's Stg_actor_init (they differ in the address stored at +0x78). */
@@ -5240,8 +5240,8 @@ Read the kind before the two chase clears, but bind the root after writing curre
 Normal 11/640, 300/300 B.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1899,12 +1899,34 @@
  /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st14_Stg_actor_init.c). The best plain form of this asm is 8 to 11 differing lines (docs/hard/hard-m7-families3.md): the four word stores at
   * +0x358 / +0x35C / +0x368 / +0x36C land late in cc1's order. Same asm as st1a's Stg_actor_init (they differ in the address stored at +0x78). */
@@ -5323,8 +5323,8 @@ Capture the root before shifting life to HP, and use the second kind read after 
 Normal 20/1225, 288/300 B.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1899,12 +1899,34 @@
  /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st14_Stg_actor_init.c). The best plain form of this asm is 8 to 11 differing lines (docs/hard/hard-m7-families3.md): the four word stores at
   * +0x358 / +0x35C / +0x368 / +0x36C land late in cc1's order. Same asm as st1a's Stg_actor_init (they differ in the address stored at +0x78). */
@@ -5406,8 +5406,8 @@ Bind the second descriptor root after the byte clear, and its kind just before t
 Normal 11/640, 300/300 B.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1899,12 +1899,34 @@
  /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st14_Stg_actor_init.c). The best plain form of this asm is 8 to 11 differing lines (docs/hard/hard-m7-families3.md): the four word stores at
   * +0x358 / +0x35C / +0x368 / +0x36C land late in cc1's order. Same asm as st1a's Stg_actor_init (they differ in the address stored at +0x78). */
@@ -5489,8 +5489,8 @@ Zero each entire declared member by size. Its representation consists exclusivel
 Normal 17/1810, 320/300 B.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1899,12 +1899,32 @@
  /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st14_Stg_actor_init.c). The best plain form of this asm is 8 to 11 differing lines (docs/hard/hard-m7-families3.md): the four word stores at
   * +0x358 / +0x35C / +0x368 / +0x36C land late in cc1's order. Same asm as st1a's Stg_actor_init (they differ in the address stored at +0x78). */
@@ -5561,7 +5561,7 @@ Normal 17/1810, 320/300 B.
      actor->f09 = 0;
 ```
 
-## Stg_spawn_linked_records (st17/text_8011552C)
+## Stg_spawn_linked_records (st17/air_battle_timeline)
 
 ### declare-both-pool-links
 
@@ -5570,8 +5570,8 @@ Declare separate parent fields for the two pool sizes and measure how the child-
 Normal 25/625, 1092/1096 B.
 
 ```diff
---- src/ovl/st17/text_8011552C.c
-+++ src/ovl/st17/text_8011552C.c
+--- src/ovl/st17/air_battle_timeline.c
++++ src/ovl/st17/air_battle_timeline.c
 @@ -375,6 +375,15 @@
   * D_800C1B6C stock raised or reset), then a camera record (owner f03 0) or a pod record with a HUD row (Hud_row_take), each
   * kept in D_80122B4C / D_80122B50. */
@@ -5615,8 +5615,8 @@ Sample the owner variant separately from its child store, near pool_rec->pos.x =
 Normal 25/625, 1092/1096 B.
 
 ```diff
---- src/ovl/st17/text_8011552C.c
-+++ src/ovl/st17/text_8011552C.c
+--- src/ovl/st17/air_battle_timeline.c
++++ src/ovl/st17/air_battle_timeline.c
 @@ -375,9 +375,19 @@
   * D_800C1B6C stock raised or reset), then a camera record (owner f03 0) or a pod record with a HUD row (Hud_row_take), each
   * kept in D_80122B4C / D_80122B50. */
@@ -5675,8 +5675,8 @@ Sample the owner variant separately from its child store, near pool_rec->f44 = 0
 Normal 30/1980, 1092/1096 B.
 
 ```diff
---- src/ovl/st17/text_8011552C.c
-+++ src/ovl/st17/text_8011552C.c
+--- src/ovl/st17/air_battle_timeline.c
++++ src/ovl/st17/air_battle_timeline.c
 @@ -375,9 +375,19 @@
   * D_800C1B6C stock raised or reset), then a camera record (owner f03 0) or a pod record with a HUD row (Hud_row_take), each
   * kept in D_80122B4C / D_80122B50. */
@@ -5741,8 +5741,8 @@ Sample the owner variant separately from its child store, near pool_rec->f00 = 1
 Normal 31/1285, 1092/1096 B.
 
 ```diff
---- src/ovl/st17/text_8011552C.c
-+++ src/ovl/st17/text_8011552C.c
+--- src/ovl/st17/air_battle_timeline.c
++++ src/ovl/st17/air_battle_timeline.c
 @@ -375,19 +375,30 @@
   * D_800C1B6C stock raised or reset), then a camera record (owner f03 0) or a pod record with a HUD row (Hud_row_take), each
   * kept in D_80122B4C / D_80122B50. */
@@ -5802,8 +5802,8 @@ Test the two header enables sharing a read, or capture the owner byte after init
 Normal 32/1630, 1092/1096 B.
 
 ```diff
---- src/ovl/st17/text_8011552C.c
-+++ src/ovl/st17/text_8011552C.c
+--- src/ovl/st17/air_battle_timeline.c
++++ src/ovl/st17/air_battle_timeline.c
 @@ -375,6 +375,15 @@
   * D_800C1B6C stock raised or reset), then a camera record (owner f03 0) or a pod record with a HUD row (Hud_row_take), each
   * kept in D_80122B4C / D_80122B50. */
@@ -5859,8 +5859,8 @@ Test the two header enables sharing a read, or capture the owner byte after init
 Normal 27/930, 1096/1096 B.
 
 ```diff
---- src/ovl/st17/text_8011552C.c
-+++ src/ovl/st17/text_8011552C.c
+--- src/ovl/st17/air_battle_timeline.c
++++ src/ovl/st17/air_battle_timeline.c
 @@ -375,6 +375,15 @@
   * D_800C1B6C stock raised or reset), then a camera record (owner f03 0) or a pod record with a HUD row (Hud_row_take), each
   * kept in D_80122B4C / D_80122B50. */
@@ -5906,7 +5906,7 @@ Normal 27/930, 1096/1096 B.
          }
 ```
 
-## Stg_actor_init (st1a/text_8010C530)
+## Stg_actor_init (st1a/ground_actors)
 
 ### aligned-lane-aggregate
 
@@ -5915,8 +5915,8 @@ Both lane groups start at a multiple of four. Retain all three fields and copy a
 Normal 0/0, 300/300 B.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -689,12 +689,33 @@
   * D_80098844 and the record's byte +2) times 16, 0xB2 = 0, the words +0x358 / +0x35C / +0x368 / +0x36C cleared, +0x37C = 0x100, +0x37E = 0x40, the word +0x378 = byte +0xB of the type record | 0x01000000
   * (read after the clears), func_800322A8 on the record, then the state f08 = 1, f09 = state = f0B = 0. */
@@ -5995,8 +5995,8 @@ Align the known four-byte lane groups and clear each complete member by its exac
 Normal 17/1810, 320/300 B.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -689,12 +689,32 @@
   * D_80098844 and the record's byte +2) times 16, 0xB2 = 0, the words +0x358 / +0x35C / +0x368 / +0x36C cleared, +0x37C = 0x100, +0x37E = 0x40, the word +0x378 = byte +0xB of the type record | 0x01000000
   * (read after the clears), func_800322A8 on the record, then the state f08 = 1, f09 = state = f0B = 0. */
@@ -6074,8 +6074,8 @@ Group the two consecutive four-byte records into a two-element array and zero it
 Normal 15/1410, 304/300 B.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -689,12 +689,32 @@
   * D_80098844 and the record's byte +2) times 16, 0xB2 = 0, the words +0x358 / +0x35C / +0x368 / +0x36C cleared, +0x37C = 0x100, +0x37E = 0x40, the word +0x378 = byte +0xB of the type record | 0x01000000
   * (read after the clears), func_800322A8 on the record, then the state f08 = 1, f09 = state = f0B = 0. */
@@ -6153,8 +6153,8 @@ Use the named constant stores on members of the owned header, separating each ty
 Normal 8/420, 300/300 B.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -689,12 +689,32 @@
   * D_80098844 and the record's byte +2) times 16, 0xB2 = 0, the words +0x358 / +0x35C / +0x368 / +0x36C cleared, +0x37C = 0x100, +0x37E = 0x40, the word +0x378 = byte +0xB of the type record | 0x01000000
   * (read after the clears), func_800322A8 on the record, then the state f08 = 1, f09 = state = f0B = 0. */
@@ -6232,8 +6232,8 @@ The second lane group takes the same cleared value as the first. Copy between th
 Normal 5/215, 300/300 B.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -689,12 +689,32 @@
   * D_80098844 and the record's byte +2) times 16, 0xB2 = 0, the words +0x358 / +0x35C / +0x368 / +0x36C cleared, +0x37C = 0x100, +0x37E = 0x40, the word +0x378 = byte +0xB of the type record | 0x01000000
   * (read after the clears), func_800322A8 on the record, then the state f08 = 1, f09 = state = f0B = 0. */
@@ -6311,8 +6311,8 @@ Reset two distinct declared halfword/byte/byte records through ordinary aggregat
 Normal 27/2352, 340/300 B.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -689,12 +689,32 @@
   * D_80098844 and the record's byte +2) times 16, 0xB2 = 0, the words +0x358 / +0x35C / +0x368 / +0x36C cleared, +0x37C = 0x100, +0x37E = 0x40, the word +0x378 = byte +0xB of the type record | 0x01000000
   * (read after the clears), func_800322A8 on the record, then the state f08 = 1, f09 = state = f0B = 0. */
@@ -6389,8 +6389,8 @@ Place the second descriptor pointer fetch between the distinct hit and heading c
 Normal 5/125, 300/300 B.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -689,12 +689,32 @@
   * D_80098844 and the record's byte +2) times 16, 0xB2 = 0, the words +0x358 / +0x35C / +0x368 / +0x36C cleared, +0x37C = 0x100, +0x37E = 0x40, the word +0x378 = byte +0xB of the type record | 0x01000000
   * (read after the clears), func_800322A8 on the record, then the state f08 = 1, f09 = state = f0B = 0. */
@@ -6468,8 +6468,8 @@ Capture both the second root and the kind before the four clears. Delay the inde
 Normal 11/640, 300/300 B.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -689,12 +689,34 @@
   * D_80098844 and the record's byte +2) times 16, 0xB2 = 0, the words +0x358 / +0x35C / +0x368 / +0x36C cleared, +0x37C = 0x100, +0x37E = 0x40, the word +0x378 = byte +0xB of the type record | 0x01000000
   * (read after the clears), func_800322A8 on the record, then the state f08 = 1, f09 = state = f0B = 0. */
@@ -6551,8 +6551,8 @@ Bind one operand of the descriptor lookup independently at the two status clears
 Normal 8/420, 300/300 B.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -689,12 +689,33 @@
   * D_80098844 and the record's byte +2) times 16, 0xB2 = 0, the words +0x358 / +0x35C / +0x368 / +0x36C cleared, +0x37C = 0x100, +0x37E = 0x40, the word +0x378 = byte +0xB of the type record | 0x01000000
   * (read after the clears), func_800322A8 on the record, then the state f08 = 1, f09 = state = f0B = 0. */
@@ -6632,8 +6632,8 @@ Bind one operand of the descriptor lookup independently at the two status clears
 Normal 8/420, 300/300 B.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -689,12 +689,33 @@
   * D_80098844 and the record's byte +2) times 16, 0xB2 = 0, the words +0x358 / +0x35C / +0x368 / +0x36C cleared, +0x37C = 0x100, +0x37E = 0x40, the word +0x378 = byte +0xB of the type record | 0x01000000
   * (read after the clears), func_800322A8 on the record, then the state f08 = 1, f09 = state = f0B = 0. */
@@ -6713,8 +6713,8 @@ Bind one operand of the descriptor lookup independently at the two status clears
 Normal 12/835, 300/300 B.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -689,12 +689,33 @@
   * D_80098844 and the record's byte +2) times 16, 0xB2 = 0, the words +0x358 / +0x35C / +0x368 / +0x36C cleared, +0x37C = 0x100, +0x37E = 0x40, the word +0x378 = byte +0xB of the type record | 0x01000000
   * (read after the clears), func_800322A8 on the record, then the state f08 = 1, f09 = state = f0B = 0. */
@@ -6794,8 +6794,8 @@ Bind one operand of the descriptor lookup independently at the two status clears
 Normal 11/640, 300/300 B.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -689,12 +689,33 @@
   * D_80098844 and the record's byte +2) times 16, 0xB2 = 0, the words +0x358 / +0x35C / +0x368 / +0x36C cleared, +0x37C = 0x100, +0x37E = 0x40, the word +0x378 = byte +0xB of the type record | 0x01000000
   * (read after the clears), func_800322A8 on the record, then the state f08 = 1, f09 = state = f0B = 0. */
@@ -6875,8 +6875,8 @@ Read the kind before the two chase clears, but bind the root after writing curre
 Normal 11/640, 300/300 B.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -689,12 +689,34 @@
   * D_80098844 and the record's byte +2) times 16, 0xB2 = 0, the words +0x358 / +0x35C / +0x368 / +0x36C cleared, +0x37C = 0x100, +0x37E = 0x40, the word +0x378 = byte +0xB of the type record | 0x01000000
   * (read after the clears), func_800322A8 on the record, then the state f08 = 1, f09 = state = f0B = 0. */
@@ -6958,8 +6958,8 @@ Capture the root before shifting life to HP, and use the second kind read after 
 Normal 20/1225, 288/300 B.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -689,12 +689,34 @@
   * D_80098844 and the record's byte +2) times 16, 0xB2 = 0, the words +0x358 / +0x35C / +0x368 / +0x36C cleared, +0x37C = 0x100, +0x37E = 0x40, the word +0x378 = byte +0xB of the type record | 0x01000000
   * (read after the clears), func_800322A8 on the record, then the state f08 = 1, f09 = state = f0B = 0. */
@@ -7041,8 +7041,8 @@ Bind the second descriptor root after the byte clear, and its kind just before t
 Normal 11/640, 300/300 B.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -689,12 +689,34 @@
   * D_80098844 and the record's byte +2) times 16, 0xB2 = 0, the words +0x358 / +0x35C / +0x368 / +0x36C cleared, +0x37C = 0x100, +0x37E = 0x40, the word +0x378 = byte +0xB of the type record | 0x01000000
   * (read after the clears), func_800322A8 on the record, then the state f08 = 1, f09 = state = f0B = 0. */
@@ -7124,8 +7124,8 @@ Zero each entire declared member by size. Its representation consists exclusivel
 Normal 17/1810, 320/300 B.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -689,12 +689,32 @@
   * D_80098844 and the record's byte +2) times 16, 0xB2 = 0, the words +0x358 / +0x35C / +0x368 / +0x36C cleared, +0x37C = 0x100, +0x37E = 0x40, the word +0x378 = byte +0xB of the type record | 0x01000000
   * (read after the clears), func_800322A8 on the record, then the state f08 = 1, f09 = state = f0B = 0. */
@@ -8833,7 +8833,7 @@ Normal 0/0, 440/440 B.
  }
 ```
 
-## Stg_track_player_pitch (st11/text_801041A4)
+## Stg_track_player_pitch (st11/npcs_and_shooters)
 
 ### exclusive-angle-halves
 
@@ -8842,8 +8842,8 @@ Express the mutually exclusive angle halves as a single decision before the call
 Normal 60/2806, 396/456 B.
 
 ```diff
---- src/ovl/st11/text_801041A4.c
-+++ src/ovl/st11/text_801041A4.c
+--- src/ovl/st11/npcs_and_shooters.c
++++ src/ovl/st11/npcs_and_shooters.c
 @@ -1602,8 +1602,7 @@
                  } else {
                      Stg_step_angle_toward(r, target, current);
@@ -8873,8 +8873,8 @@ Test the half-turn bit separately from the 0xfff sentinel on all already-masked 
 Normal 66/4810, 504/456 B.
 
 ```diff
---- src/ovl/st11/text_801041A4.c
-+++ src/ovl/st11/text_801041A4.c
+--- src/ovl/st11/npcs_and_shooters.c
++++ src/ovl/st11/npcs_and_shooters.c
 @@ -1597,13 +1597,13 @@
              target = r->f368 & 0xfff;
              current = r->f328 & 0xfff;
@@ -8916,8 +8916,8 @@ Select the high angular interval by its unsigned distance from 0x800. The sentin
 Normal 36/295, 452/456 B.
 
 ```diff
---- src/ovl/st11/text_801041A4.c
-+++ src/ovl/st11/text_801041A4.c
+--- src/ovl/st11/npcs_and_shooters.c
++++ src/ovl/st11/npcs_and_shooters.c
 @@ -1597,13 +1597,13 @@
              target = r->f368 & 0xfff;
              current = r->f328 & 0xfff;
@@ -8952,7 +8952,7 @@ Normal 36/295, 452/456 B.
              } else {
 ```
 
-## St1a_choose_next_state (st1a/text_80117BCC)
+## St1a_choose_next_state (st1a/foe_combat)
 
 ### count-repeats-first
 
@@ -8961,8 +8961,8 @@ Check the suppression count before evaluating the previous-state table lookup. T
 Normal 60/1375, 472/480 B.
 
 ```diff
---- src/ovl/st1a/text_80117BCC.c
-+++ src/ovl/st1a/text_80117BCC.c
+--- src/ovl/st1a/foe_combat.c
++++ src/ovl/st1a/foe_combat.c
 @@ -2252,7 +2252,7 @@
      }
      weightSum = 0;
@@ -8981,8 +8981,8 @@ Give the sampling pass its own signed halfword cursor, distinct from the mask-bu
 Normal 35/580, 480/480 B.
 
 ```diff
---- src/ovl/st1a/text_80117BCC.c
-+++ src/ovl/st1a/text_80117BCC.c
+--- src/ovl/st1a/foe_combat.c
++++ src/ovl/st1a/foe_combat.c
 @@ -2239,6 +2239,7 @@
      s16 weightSum;
      s16 prefixWeight;
@@ -9017,8 +9017,8 @@ Retain the table byte across the two consumers within the eligible branch.
 Normal 24/525, 480/480 B.
 
 ```diff
---- src/ovl/st1a/text_80117BCC.c
-+++ src/ovl/st1a/text_80117BCC.c
+--- src/ovl/st1a/foe_combat.c
++++ src/ovl/st1a/foe_combat.c
 @@ -2255,8 +2255,9 @@
          if (choice->previous == D_80132EDC[weightIndex] && choice->repeats >= 2) {
              D_80132ED4[weightIndex] = 0;
@@ -9033,7 +9033,7 @@ Normal 24/525, 480/480 B.
      prefixWeight = 0;
 ```
 
-## St1a_draw_packet_row (st1a/text_80127AE4)
+## St1a_draw_packet_row (st1a/effects)
 
 ### panel-offset-induction
 
@@ -9042,8 +9042,8 @@ Use a running signed X coordinate for the nine positions. Keep the independent b
 Normal 53/4588, 192/252 B.
 
 ```diff
---- src/ovl/st1a/text_80127AE4.c
-+++ src/ovl/st1a/text_80127AE4.c
+--- src/ovl/st1a/effects.c
++++ src/ovl/st1a/effects.c
 @@ -1042,10 +1042,11 @@
      StgFx *rec = record;
      u8 panelIndex; /* ASM andi at 80129758/801297D4 narrows the counter; u32: 54 lines, 188/252 B versus 44 lines, 204/252 B. */
@@ -9068,8 +9068,8 @@ Build each defined point word from explicit unsigned halfwords before allocating
 Normal 57/3620, 208/252 B.
 
 ```diff
---- src/ovl/st1a/text_80127AE4.c
-+++ src/ovl/st1a/text_80127AE4.c
+--- src/ovl/st1a/effects.c
++++ src/ovl/st1a/effects.c
 @@ -1044,11 +1044,10 @@
      u32 *packet;
 
@@ -9106,8 +9106,8 @@ Write the texture address and CLUT as their packed sixteen-bit halves, while pre
 Normal 42/3564, 220/252 B.
 
 ```diff
---- src/ovl/st1a/text_80127AE4.c
-+++ src/ovl/st1a/text_80127AE4.c
+--- src/ovl/st1a/effects.c
++++ src/ovl/st1a/effects.c
 @@ -1052,8 +1052,8 @@
          packet = Effect_take_sprite_primitive();
          /* Texture/color fields, then the captured point and panel coordinates. */
@@ -9121,7 +9121,7 @@ Normal 42/3564, 220/252 B.
          packet[2] = point.word[0];
 ```
 
-## Stg_init_scaled_motion (st1a/text_8011C870)
+## Stg_init_scaled_motion (st1a/boss_and_shots)
 
 ### sample-speed-table-offset
 
@@ -9130,8 +9130,8 @@ Share the mode displacement for the two post-call speed reads, after the initial
 Normal 56/2685, 672/684 B.
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -2575,6 +2575,7 @@
  void Stg_init_scaled_motion(StgRec *record) {
      StgMove *motion=(StgMove *)record;
@@ -9163,8 +9163,8 @@ Sample the signed scale after rotation and store its axes in Y/Z/X order, changi
 Normal 47/2333, 680/684 B.
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -2597,7 +2597,7 @@
          record->f09=rand()&15;
          record->f8C=0x200; record->f90=0; record->f94=0x200; record->f98=0; record->f9C=0x200;
@@ -9183,8 +9183,8 @@ The horizontal velocity inputs and the multiplier are each signed halfwords. Bot
 Normal 50/3620, 692/684 B.
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -2601,8 +2601,10 @@
          ScaleMatrix((MATRIX *)((u8 *)record+0x8C),&scale); /* PS1-layout */
          MainGate_queue_scaled_motion_near_object(record);
@@ -9649,7 +9649,7 @@ Normal 19/670, 528/520 B.
      case 3:
 ```
 
-## Stg_step_scaled_motion (st1a/text_8011C870)
+## Stg_step_scaled_motion (st1a/boss_and_shots)
 
 ### derive-saved-height-from-fixed
 
@@ -9658,8 +9658,8 @@ Derive the saved Y coordinate directly from the fixed accumulator too, preservin
 Normal 47/2301, 704/704 B.
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -2648,12 +2648,12 @@
      record->f46=(u16)record->f46+(u16)record->f4E;
      if(record->f03 == 0) { lower=record->f46; upper=limit=D_80133100[0]; }
@@ -9685,8 +9685,8 @@ Use an actual position record for the three effect coordinates. Its fourth lane 
 Normal 78/3283, 740/704 B.
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -2640,8 +2640,9 @@
          record->state=8; record->f08++;
          effect=(StgFx *)func_80031618();
@@ -9707,8 +9707,8 @@ Sample the signed scale after rotation and store its axes in Y/Z/X order, changi
 Normal 49/2314, 704/704 B.
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -2668,7 +2668,7 @@
      if(record->f6E>0x1000) record->f6E=0x1000;
      record->f8C=0x200; record->f90=0; record->f94=0x200; record->f98=0; record->f9C=0x200;
@@ -9720,7 +9720,7 @@ Normal 49/2314, 704/704 B.
  }
 ```
 
-## Stg_place_owner_orbit_sprite (st1a/text_80127AE4)
+## Stg_place_owner_orbit_sprite (st1a/effects)
 
 ### capture-geometry-index-at-final-trig
 
@@ -9729,8 +9729,8 @@ Reload the signed geometry index after the second trig call and use the same gam
 Normal 48/3920, 524/536 B.
 
 ```diff
---- src/ovl/st1a/text_80127AE4.c
-+++ src/ovl/st1a/text_80127AE4.c
+--- src/ovl/st1a/effects.c
++++ src/ovl/st1a/effects.c
 @@ -1265,6 +1265,7 @@
      StgRec *player;
      s32 angle;
@@ -9774,8 +9774,8 @@ Restore the reload between two scene-specific stores. Assemble the doubled shade
 Normal 54/3958, 532/536 B.
 
 ```diff
---- src/ovl/st1a/text_80127AE4.c
-+++ src/ovl/st1a/text_80127AE4.c
+--- src/ovl/st1a/effects.c
++++ src/ovl/st1a/effects.c
 @@ -1284,11 +1284,15 @@
      sprite->f23 = *PS1_P(u8, PS1_A(D_80138D6D) + sprite->f0F * 2);
      sprite->f24 = *PS1_P(s16, PS1_A(D_80138DE8) + (s8)sprite->f0E * 8);
@@ -9803,8 +9803,8 @@ Use the repeated-byte multiplier for the untruncated six-times intensity and mea
 Normal 58/3753, 532/536 B.
 
 ```diff
---- src/ovl/st1a/text_80127AE4.c
-+++ src/ovl/st1a/text_80127AE4.c
+--- src/ovl/st1a/effects.c
++++ src/ovl/st1a/effects.c
 @@ -1283,12 +1283,16 @@
      sprite->f22 = *PS1_P(u8, PS1_A(D_80138D6C) + sprite->f0F * 2);
      sprite->f23 = *PS1_P(u8, PS1_A(D_80138D6D) + sprite->f0F * 2);
@@ -9827,7 +9827,7 @@ Normal 58/3753, 532/536 B.
  }
 ```
 
-## St17_draw_sphere_quads (st17/text_8010C36C)
+## St17_draw_sphere_quads (st17/point_actors_shots)
 
 ### angle-pair-cursor-and-red
 
@@ -9836,8 +9836,8 @@ Use the current pair as an induction pointer. The elevation is consumed before t
 Normal 71/4392, 456/496 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -4151,6 +4151,7 @@
      StgPos pos;
      u32 i;
@@ -9894,8 +9894,8 @@ Separate signed size and scene-dependent primitive depth. Retain the call-visibl
 Normal 41/2315, 480/496 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -4151,7 +4151,8 @@
      StgPos pos;
      u32 i;
@@ -9949,8 +9949,8 @@ Keep the high shade lane across trig calls. Read the assembled coordinate pairs 
 Normal 65/4189, 464/496 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -4151,6 +4151,7 @@
      StgPos pos;
      u32 i;
@@ -9986,7 +9986,7 @@ Normal 65/4189, 464/496 B.
          default:
 ```
 
-## St19_sparks_step_draw (st19/text_8010F628)
+## St19_sparks_step_draw (st19/sparks_and_particles)
 
 ### indexed-counter-and-next
 
@@ -9995,8 +9995,8 @@ Retain the pre-update counter as a byte, derive the next counter into a second b
 Normal 75/4641, 376/436 B.
 
 ```diff
---- src/ovl/st19/text_8010F628.c
-+++ src/ovl/st19/text_8010F628.c
+--- src/ovl/st19/sparks_and_particles.c
++++ src/ovl/st19/sparks_and_particles.c
 @@ -559,12 +559,10 @@
          s32 shade, radius;
          s16 vertex_words[4];
@@ -10023,8 +10023,8 @@ Walk a counter pointer together with the bounded byte index. Keep the pointer li
 Normal 77/4467, 376/436 B.
 
 ```diff
---- src/ovl/st19/text_8010F628.c
-+++ src/ovl/st19/text_8010F628.c
+--- src/ovl/st19/sparks_and_particles.c
++++ src/ovl/st19/sparks_and_particles.c
 @@ -553,8 +553,8 @@
  u32 *Effect_take_sprite_primitive(void);
  void St19_sparks_step_draw(StgRec *rec) {
@@ -10045,8 +10045,8 @@ Keep vertex and shade calculations before the allocator. Bind the unsigned width
 Normal 78/4056, 384/436 B.
 
 ```diff
---- src/ovl/st19/text_8010F628.c
-+++ src/ovl/st19/text_8010F628.c
+--- src/ovl/st19/sparks_and_particles.c
++++ src/ovl/st19/sparks_and_particles.c
 @@ -559,6 +559,7 @@
          s32 shade, radius;
          s16 vertex_words[4];
@@ -10208,7 +10208,7 @@ Normal 79/2675, 1216/1216 B.
                      code += 2;
 ```
 
-## Stg_watch_update (st14/text_801011D4)
+## Stg_watch_update (st14/stage_objects)
 
 ### falling-bit-mask
 
@@ -10217,8 +10217,8 @@ Test previous-and-not-current directly in each handler. This removes a live XOR 
 Normal 87/3925, 1212/1216 B.
 
 ```diff
---- src/ovl/st14/text_801011D4.c
-+++ src/ovl/st14/text_801011D4.c
+--- src/ovl/st14/stage_objects.c
++++ src/ovl/st14/stage_objects.c
 @@ -143,7 +143,7 @@
                              switch (Pool_class_of_id(code[0])) {
                              case 0x20:
@@ -10273,8 +10273,8 @@ Shift the changed-and-previous word toward its high bit. This places the class m
 Normal 78/4835, 1212/1216 B.
 
 ```diff
---- src/ovl/st14/text_801011D4.c
-+++ src/ovl/st14/text_801011D4.c
+--- src/ovl/st14/stage_objects.c
++++ src/ovl/st14/stage_objects.c
 @@ -143,7 +143,7 @@
                              switch (Pool_class_of_id(code[0])) {
                              case 0x20:
@@ -10329,8 +10329,8 @@ Split only the equal-key notification path into a prior-bit gate followed by the
 Normal 79/2675, 1216/1216 B.
 
 ```diff
---- src/ovl/st14/text_801011D4.c
-+++ src/ovl/st14/text_801011D4.c
+--- src/ovl/st14/stage_objects.c
++++ src/ovl/st14/stage_objects.c
 @@ -216,7 +216,7 @@
                          code += 2;
                          goto next;
@@ -10437,7 +10437,7 @@ Normal 103/5603, 904/864 B.
              {
 ```
 
-## Stg_fx_sparks_update (st1a/text_80127AE4)
+## Stg_fx_sparks_update (st1a/effects)
 
 ### inline-height
 
@@ -10446,8 +10446,8 @@ Compute height directly into the stored Y coordinate after the yaw projections, 
 Normal 144/8167, 892/864 B.
 
 ```diff
---- src/ovl/st1a/text_80127AE4.c
-+++ src/ovl/st1a/text_80127AE4.c
+--- src/ovl/st1a/effects.c
++++ src/ovl/st1a/effects.c
 @@ -841,18 +841,16 @@
          if (ents[i].b2 == 0) {
              s32 angle = (s16)((u32)ents[i].b1 << 8);
@@ -10479,8 +10479,8 @@ Initialize the two endpoint pads and use fixed-width byte copies from the define
 Normal 92/4835, 848/864 B.
 
 ```diff
---- src/ovl/st1a/text_80127AE4.c
-+++ src/ovl/st1a/text_80127AE4.c
+--- src/ovl/st1a/effects.c
++++ src/ovl/st1a/effects.c
 @@ -857,8 +857,11 @@
              {
                  /* The target passes the unwritten SVECTOR pads as the z words' upper halves; the
@@ -10504,8 +10504,8 @@ The next two yaw projections take only the signed low half of radial. Define tha
 Normal 103/5603, 904/864 B.
 
 ```diff
---- src/ovl/st1a/text_80127AE4.c
-+++ src/ovl/st1a/text_80127AE4.c
+--- src/ovl/st1a/effects.c
++++ src/ovl/st1a/effects.c
 @@ -841,17 +841,18 @@
          if (ents[i].b2 == 0) {
              s32 angle = (s16)((u32)ents[i].b1 << 8);
@@ -10532,7 +10532,7 @@ Normal 103/5603, 904/864 B.
              {
 ```
 
-## Stg_fx_sparks_update (st14/text_801011D4)
+## Stg_fx_sparks_update (st14/stage_objects)
 
 ### inline-height
 
@@ -10541,8 +10541,8 @@ Compute height directly into the stored Y coordinate after the yaw projections, 
 Normal 144/8319, 892/864 B.
 
 ```diff
---- src/ovl/st14/text_801011D4.c
-+++ src/ovl/st14/text_801011D4.c
+--- src/ovl/st14/stage_objects.c
++++ src/ovl/st14/stage_objects.c
 @@ -2488,21 +2488,19 @@
          if (ents[i].f2 == 0) {
              s32 angle = (s16)((u32)ents[i].f1 << 8);
@@ -10577,8 +10577,8 @@ Initialize the two endpoint pads and use fixed-width byte copies from the define
 Normal 92/4995, 848/864 B.
 
 ```diff
---- src/ovl/st14/text_801011D4.c
-+++ src/ovl/st14/text_801011D4.c
+--- src/ovl/st14/stage_objects.c
++++ src/ovl/st14/stage_objects.c
 @@ -2507,8 +2507,11 @@
              {
                  /* The target passes the unwritten SVECTOR pads as the z words' upper halves; the
@@ -10602,8 +10602,8 @@ The next two yaw projections take only the signed low half of radial. Define tha
 Normal 103/5771, 904/864 B.
 
 ```diff
---- src/ovl/st14/text_801011D4.c
-+++ src/ovl/st14/text_801011D4.c
+--- src/ovl/st14/stage_objects.c
++++ src/ovl/st14/stage_objects.c
 @@ -2488,20 +2488,21 @@
          if (ents[i].f2 == 0) {
              s32 angle = (s16)((u32)ents[i].f1 << 8);
@@ -10633,7 +10633,7 @@ Normal 103/5771, 904/864 B.
              {
 ```
 
-## Stg_watch_update (st13/text_80104F90)
+## Stg_watch_update (st13/objects_and_actors)
 
 ### falling-bit-mask
 
@@ -10642,8 +10642,8 @@ Test previous-and-not-current directly in each handler. This removes a live XOR 
 Normal 110/4581, 1212/1216 B.
 
 ```diff
---- src/ovl/st13/text_80104F90.c
-+++ src/ovl/st13/text_80104F90.c
+--- src/ovl/st13/objects_and_actors.c
++++ src/ovl/st13/objects_and_actors.c
 @@ -194,7 +194,7 @@
                              switch (Pool_class_of_id(code[0])) {
                              case 0x20:
@@ -10698,8 +10698,8 @@ Shift the changed-and-previous word toward its high bit. This places the class m
 Normal 101/5516, 1212/1216 B.
 
 ```diff
---- src/ovl/st13/text_80104F90.c
-+++ src/ovl/st13/text_80104F90.c
+--- src/ovl/st13/objects_and_actors.c
++++ src/ovl/st13/objects_and_actors.c
 @@ -194,7 +194,7 @@
                              switch (Pool_class_of_id(code[0])) {
                              case 0x20:
@@ -10754,8 +10754,8 @@ Split only the equal-key notification path into a prior-bit gate followed by the
 Normal 102/3331, 1216/1216 B.
 
 ```diff
---- src/ovl/st13/text_80104F90.c
-+++ src/ovl/st13/text_80104F90.c
+--- src/ovl/st13/objects_and_actors.c
++++ src/ovl/st13/objects_and_actors.c
 @@ -267,7 +267,7 @@
                          code += 2;
                          goto next;
@@ -10767,7 +10767,7 @@ Normal 102/3331, 1216/1216 B.
                      code += 2;
 ```
 
-## Stg_watch_update (st1a/text_80124060)
+## Stg_watch_update (st1a/quad_actors_shutters)
 
 ### falling-bit-mask
 
@@ -10776,8 +10776,8 @@ Test previous-and-not-current directly in each handler. This removes a live XOR 
 Normal 110/4581, 1212/1216 B.
 
 ```diff
---- src/ovl/st1a/text_80124060.c
-+++ src/ovl/st1a/text_80124060.c
+--- src/ovl/st1a/quad_actors_shutters.c
++++ src/ovl/st1a/quad_actors_shutters.c
 @@ -112,7 +112,7 @@
                              switch (Pool_class_of_id(code[0])) {
                              case 0x20:
@@ -10832,8 +10832,8 @@ Shift the changed-and-previous word toward its high bit. This places the class m
 Normal 101/5516, 1212/1216 B.
 
 ```diff
---- src/ovl/st1a/text_80124060.c
-+++ src/ovl/st1a/text_80124060.c
+--- src/ovl/st1a/quad_actors_shutters.c
++++ src/ovl/st1a/quad_actors_shutters.c
 @@ -112,7 +112,7 @@
                              switch (Pool_class_of_id(code[0])) {
                              case 0x20:
@@ -10888,8 +10888,8 @@ Split only the equal-key notification path into a prior-bit gate followed by the
 Normal 102/3331, 1216/1216 B.
 
 ```diff
---- src/ovl/st1a/text_80124060.c
-+++ src/ovl/st1a/text_80124060.c
+--- src/ovl/st1a/quad_actors_shutters.c
++++ src/ovl/st1a/quad_actors_shutters.c
 @@ -185,7 +185,7 @@
                          code += 2;
                          goto next;
@@ -10901,7 +10901,7 @@ Normal 102/3331, 1216/1216 B.
                      code += 2;
 ```
 
-## Stg_watch_update (st1d/text_801108AC)
+## Stg_watch_update (st1d/key_door)
 
 ### falling-bit-mask
 
@@ -10910,8 +10910,8 @@ Test previous-and-not-current directly in each handler. This removes a live XOR 
 Normal 110/4581, 1212/1216 B.
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -103,7 +103,7 @@
                              switch (Pool_class_of_id(code[0])) {
                              case 0x20:
@@ -10966,8 +10966,8 @@ Shift the changed-and-previous word toward its high bit. This places the class m
 Normal 101/5516, 1212/1216 B.
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -103,7 +103,7 @@
                              switch (Pool_class_of_id(code[0])) {
                              case 0x20:
@@ -11022,8 +11022,8 @@ Split only the equal-key notification path into a prior-bit gate followed by the
 Normal 102/3331, 1216/1216 B.
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -176,7 +176,7 @@
                          code += 2;
                          goto next;
@@ -11035,7 +11035,7 @@ Normal 102/3331, 1216/1216 B.
                      code += 2;
 ```
 
-## Stg_draw_radial_bands (st1a/text_80117BCC)
+## Stg_draw_radial_bands (st1a/foe_combat)
 
 ### combat-block-origin
 
@@ -11044,8 +11044,8 @@ The prologue forms the +0x440 combat address and adds the byte slot before loadi
 Normal 108/4775, 632/680 B.
 
 ```diff
---- src/ovl/st1a/text_80117BCC.c
-+++ src/ovl/st1a/text_80117BCC.c
+--- src/ovl/st1a/foe_combat.c
++++ src/ovl/st1a/foe_combat.c
 @@ -2180,6 +2180,7 @@
   * The allocator is required to return the packet the original code dereferences. */
  void Stg_draw_radial_bands(StgRec *record, s32 index) {
@@ -11089,8 +11089,8 @@ Bind the combat member of the enclosing actor and keep the age access in game RA
 Normal 112/4620, 636/680 B.
 
 ```diff
---- src/ovl/st1a/text_80117BCC.c
-+++ src/ovl/st1a/text_80117BCC.c
+--- src/ovl/st1a/foe_combat.c
++++ src/ovl/st1a/foe_combat.c
 @@ -2169,6 +2169,13 @@
  }
 
@@ -11148,8 +11148,8 @@ Use a game-address row for the horizontal coordinate after sin, then reload it a
 Normal 114/4659, 628/680 B.
 
 ```diff
---- src/ovl/st1a/text_80117BCC.c
-+++ src/ovl/st1a/text_80117BCC.c
+--- src/ovl/st1a/foe_combat.c
++++ src/ovl/st1a/foe_combat.c
 @@ -2180,31 +2180,35 @@
   * The allocator is required to return the packet the original code dereferences. */
  void Stg_draw_radial_bands(StgRec *record, s32 index) {
@@ -11846,8 +11846,8 @@ These four patches have no linked figure and are excluded from measured-form cou
 Compute each argument by adding its old-colour contribution to an initialized destination weight before dividing it. The bundled cc1 rejected this initializer. No linked measurement.
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -3251,10 +3251,20 @@
 
      if (fade->steps != 0) {
@@ -11880,8 +11880,8 @@ Compute each argument by adding its old-colour contribution to an initialized de
 Compute into the four named members of a result aggregate to change the interference between the argument values and product. The bundled cc1 rejected this initializer. No linked measurement.
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -3251,10 +3251,12 @@
 
      if (fade->steps != 0) {
@@ -11906,8 +11906,8 @@ Compute into the four named members of a result aggregate to change the interfer
 Compute each argument by adding its old-colour contribution to an initialized destination weight before dividing it. The bundled cc1 rejected this initializer. No linked measurement.
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -3276,10 +3276,20 @@
 
      if (fade->steps != 0) {
@@ -11940,8 +11940,8 @@ Compute each argument by adding its old-colour contribution to an initialized de
 Compute into the four named members of a result aggregate to change the interference between the argument values and product. The bundled cc1 rejected this initializer. No linked measurement.
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -3276,10 +3276,12 @@
 
      if (fade->steps != 0) {

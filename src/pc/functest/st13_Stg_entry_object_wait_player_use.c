@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic interaction/player records and scene responses.
- * Model: st13/text_80104F90/Stg_entry_object_wait_player_use.s. Signed/open heading bounds,
+ * Model: st13/objects_and_actors/Stg_entry_object_wait_player_use.s. Signed/open heading bounds,
  * binding, state and scene gates, signed/low-byte messages, stage byte versus
  * halfword, probe results and both mode nibbles. Every call snapshots both
  * guarded records, including the saved player motion stores. Repeated flag

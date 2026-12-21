@@ -16,7 +16,7 @@ Task m7-incview1 r1 (lane decomp, BASE `1d05185fa`, the merge of master). The po
 | st19 | `func_801158C4` | 1,908 | **FAKEMATCH**(addr-across-call, edited body) | The same form as `func_801141F4`. Linked diff MATCH. The functest is kept (PASS 2,859 checks). |
 | st1d | `func_8010CDE4` | 404 | FUNCTIONAL, **question 5** | The copy reads `f180[child_index + 1]` (an `SVECTOR`) into the child's head `StgPos pos`. The two types differ and have the same layout. An honest copy needs a union or a kind layout of the head with an `SVECTOR` at 0x14, and neither is established. The `StgRec` head is shared by every kind. |
 | st02 | `func_80105AB8` | 368 | FUNCTIONAL | Matrix padding. Four `PS1_SET_HALF_PAIR` stores over the named members (m[0][0]..m[2][1]) plus `matrix.m[2][2] = 0x1000;` leave the pad unwritten: 6 lines, 372 vs 368 B. The original's fifth word store covers m[2][2] and the pad. The unused frame locals (D5) also remain. |
-| st17 | `func_8010F600` | 292 | FUNCTIONAL | It has the same five-word identity-matrix store over the pad as st02 (`text_8010C36C.c`), and the same named-member form leaves the pad unwritten. Not measured separately (time box). |
+| st17 | `func_8010F600` | 292 | FUNCTIONAL | It has the same five-word identity-matrix store over the pad as st02 (`point_actors_shots.c`), and the same named-member form leaves the pad unwritten. Not measured separately (time box). |
 | shl_09 | `func_800D8F50` | 732 | FUNCTIONAL, **not attempted** (time box) | The matrix store at +0x8C covers its padding (census, `docs/hard/hard-m7-macretry1.md:47`). The named-member form that leaves the padding unwritten was not tried in m7-incview1 (time box) or in its fix round (the fix brief records it as not attempted). No figure. |
 | st00 | `func_80112F70` | 160 | excluded: branch-changed | `src/ovl/st00/text_80111718.c` changed by lane3 (81d4e18dc) |
 | st00 | `func_801164A8` | 432 | excluded: branch-changed | the same file and branch |
@@ -24,7 +24,7 @@ Task m7-incview1 r1 (lane decomp, BASE `1d05185fa`, the merge of master). The po
 | st05 | `func_8011ADB4` | 492 | excluded: branch-changed | `src/ovl/st05/stage_objects.c` changed by swfix (d90e3f5fa, ee9c7102a) |
 | st05 | `func_8011CE1C` | 368 | excluded: branch-changed | the same file and branch |
 | st05 | `func_8011DE74` | 352 | excluded: branch-changed | the same file and branch |
-| st13 | `func_8010EFD4` | 828 | excluded: branch-changed | `src/ovl/st13/text_80104F90.c`: lane6 has c351641d9 and its revert fda3b528d, and `git diff master lane6` is non-empty |
+| st13 | `func_8010EFD4` | 828 | excluded: branch-changed | `src/ovl/st13/objects_and_actors.c`: lane6 has c351641d9 and its revert fda3b528d, and `git diff master lane6` is non-empty |
 
 ## Census question 5 (record types and unions, with the user)
 
@@ -45,6 +45,6 @@ Task m7-incview1 r1 (lane decomp, BASE `1d05185fa`, the merge of master). The po
 - `St05HomeRec.home` is a `StgPosArr` (m7-incview1fix r1).
 - st19 `St19ScriptCur` and `St19ScriptRec` (`include/ovl/st19_scriptcur.h`, new in m7-incview1fix r1): the 0x14-byte cursor record at
   +0x4E0 as a real member of the scene-script kind. The steps' `StgInit` view and the unit's local `StgScriptCur` are gone from
-  `text_801141F4.c`; the initialisers take `St19ScriptCur *`, the steppers `(StgRec *, St19ScriptCur *)` (the m7-incview1 `void *`
+  `group_actors.c`; the initialisers take `St19ScriptCur *`, the steppers `(StgRec *, St19ScriptCur *)` (the m7-incview1 `void *`
   parameters are gone). The functest doubles in `src/pc/functest/wraps.c` follow them. `StgInit` (shared) and st1a's own
   `StgScriptCur` are unchanged.

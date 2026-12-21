@@ -197,7 +197,7 @@ Every end has HP 80, window 39, game mode 3 and message 0. Inputs approach the c
 press CIRCLE facing it, and use CROSS to advance item text. PC read-only flag probes
 show all three keys clear at 5100, the intended key set by 5200, and 0x606 set by
 5203. Redux's own-game flag probe confirms only that key is set at the end. Flags
-0x606/0x607/0x608 represent at least one/two/three keys (`st14/text_801011D4.c`,
+0x606/0x607/0x608 represent at least one/two/three keys (`st14/stage_objects.c`,
 `func_80103DA4`); each isolated pickup earns only 0x606 and leaves 0x607/0x608 clear.
 
 Each same-card, identical-input PC/Redux comparison is **SAME: 501 of 501 samples**,
@@ -542,7 +542,7 @@ Both cards pass their save checksums. The Lake start has `27/41/50/529/54/55/2EB
 
 Same-card Redux was replayed through pass 34000 and **misses the launch bound**. The first cross-backend state difference is pass 11146 (same through 11145): `txt` PC 1390443 / Redux 1390448. The first difference outside text is pass 11155: player Y -1 / -51, with text also different. Of 34000 state pairs, 22781 differ. Redux ends at stage 0 / window 39, `(0,0,0)`, yaw 0, HP 0, game mode 9 (game over), actor mode 0, random calls 28262, errors=midpass=0. Its last watch at 33960 has chapter pair 0/0, `529` set, and `50/54/55/2EB` clear. It never reaches the launch. CD anchors after 30 are not reached. Keep this as a **PC-only launch recording**. The brief assigns this play-phase class, including the older PC-NPC/Redux-miss return, to swfix **m7-cardframe3**; it is cited here without investigating or changing timing.
 
-**7 → 8, the fight and its win condition.** `config/pc_play_seg_air_battle_win.press` contains 2208 CD-relative presses. In `src/ovl/st17/text.c`, area-3 controller `func_80100778:131` starts `34`, then starts `35/36/37` on `605/606/607`. The fight defends the Flutter through five small flyers, a multipart large ship, and a final large foe. In `text_8011552C.c`, `func_8011552C` / `func_801166C8` require all five low death-mask bits; `func_80115780` and `func_80115A24` wait for the large foe's `f0C==1`. Each phase also requires `func_80116900` (Flutter life `D_800C1B6C>0`). Killing only the attackers while losing the Flutter is not a win. `Stg_spawn_linked_records` (st17) creates the later large-pool foes with selectors `12` and `0F`. The multipart hit handling is in `text_8010C36C.c`; the final foe's initialization/hit/death sequence is in `text_80109334.c`. `func_8011A574:817–850` finishes scene `37`, restores the player, sets `2A`, increments, and transfers to stage 27 / area 8 at `(112,-1,216)`, yaw 3072.
+**7 → 8, the fight and its win condition.** `config/pc_play_seg_air_battle_win.press` contains 2208 CD-relative presses. In `src/ovl/st17/text.c`, area-3 controller `func_80100778:131` starts `34`, then starts `35/36/37` on `605/606/607`. The fight defends the Flutter through five small flyers, a multipart large ship, and a final large foe. In `air_battle_timeline.c`, `func_8011552C` / `func_801166C8` require all five low death-mask bits; `func_80115780` and `func_80115A24` wait for the large foe's `f0C==1`. Each phase also requires `func_80116900` (Flutter life `D_800C1B6C>0`). Killing only the attackers while losing the Flutter is not a win. `Stg_spawn_linked_records` (st17) creates the later large-pool foes with selectors `12` and `0F`. The multipart hit handling is in `point_actors_shots.c`; the final foe's initialization/hit/death sequence is in `orbit_actor.c`. `func_8011A574:817–850` finishes scene `37`, restores the player, sets `2A`, increments, and transfers to stage 27 / area 8 at `(112,-1,216)`, yaw 3072.
 
 The recording uses R2+SQUARE for the five flyers, then L1/R1 with SQUARE without R2 to aim at the multipart ship, then an R2+L1+TRIANGLE sweep for the last foe. CROSS advances messages. The live recording used six-pass decisions and `--jev-foe-sel 0x32,0x27,0x4f,0x12,0xf` for pool-16 tracking; that option tracks the small flyers, not the later large-pool records. The later passes used `--jev-foe` HUD tracking, whose observed maxima were 5184 and 2048. First PC live samples with `605/606` set were 10992/18374; transfer to stage 27 / area 8 first appeared at 23420. These are sample bounds, not exact instruction-write times.
 
@@ -571,7 +571,7 @@ Reproduce each PC bound with `tools/pc/jev_play.py replay FILE --backend pc --ca
 
 Lane3 now owns these milestone registrations while lane1 is paused. The segroute19 review notes were applied first: the Lake press header has the complete base-card recipe, the private decoder is explicitly uncommitted, and the air card is described as the same maingate loadout as Lake. No game C, PC runtime or timing change was needed.
 
-**P-S19.2 remains open.** The verified air-entry gate is in stage 22 (`st16/text_80100C84.c`, `func_80100C84`, case 10): chapter 7 and flag `21` request stage 23 / area 3, starting the `34` → `35` → `36` → `37` sequence described above. Otherwise it requests Flutter stage 27 / area 6. This is a stage-22 scene exit, not a demonstrated direct exit from the stage-24 takeoff. In Flutter, `st1b/text.c` starts scene `56` when `21` is set and `33` is clear, then sets `33`; its scene handler transfers to area 7, not the battle.
+**P-S19.2 remains open.** The verified air-entry gate is in stage 22 (`st16/flight_transition.c`, `func_80100C84`, case 10): chapter 7 and flag `21` request stage 23 / area 3, starting the `34` → `35` → `36` → `37` sequence described above. Otherwise it requests Flutter stage 27 / area 6. This is a stage-22 scene exit, not a demonstrated direct exit from the stage-24 takeoff. In Flutter, `st1b/text.c` starts scene `56` when `21` is set and `33` is clear, then sets `33`; its scene handler transfers to area 7, not the battle.
 
 A private takeoff replay with additionally forged flag `21` reached area 7 at `(193,-1,-257)`, yaw 0, HP 84 by pass 55000, without reaching stage 23. From the unchanged takeoff card, a private walk first entered area 8 at pass 35272, at `(80,-1,384)`, yaw 0, HP 84. Thus area 8 alone does not prove victory or entry to the battle. A further room walk stopped at `(479,-1,399)` without reaching the intended NPC. No continuous 6 → 8 route or new join recording is claimed. These diagnostic attempts remain ignored.
 
@@ -636,7 +636,7 @@ that adopts chapter 4 was demonstrated.
 finale, not the battle-entry trigger. In stage 23, `st17/text.c`,
 `func_80100778`, starts scene `34`, then waits successively for flags
 `605`, `606`, `607` to start `35`, `36`, `37`. The third battle phase sets
-`607` in `st17/text_8011552C.c`, `func_80115A24`; it is not a Flutter
+`607` in `st17/air_battle_timeline.c`, `func_80115A24`; it is not a Flutter
 area-entry flag. The verified earlier battle-entry condition remains stage
 22's `func_80100C84`, case 10: current chapter 7 **and flag `21`** request
 stage 23 / area 3; otherwise Flutter 27 / area 6.
@@ -644,7 +644,7 @@ stage 23 / area 3; otherwise Flutter 27 / area 6.
 The missing transition out of Flutter has a more precise condition now.
 Own-game `st1b`'s area-6 spawn list (`Flutter_entry_spawn_lists[6]`) contains a kind-C0,
 selector-1C record with variant `f03=1`. Scratch table `Flutter_pool_C0_handlers[0x1C]`
-selects `func_8010C3EC` (`text_8010A528.c`). In state 0 that record waits for
+selects `func_8010C3EC` (`route_tiles_refill.c`). In state 0 that record waits for
 `Flutter_stage16_exit_flags[1]`, flag **`604`**. Its other variant waits for `649`.
 After the message mask `D_80098A58 & 0x08000000` clears, then the unidentified globals
 `Fade_timer == 0 && D_80098788 == 0`, it requests stage 22 / area 0

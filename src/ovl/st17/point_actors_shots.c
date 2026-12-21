@@ -2997,9 +2997,9 @@ void St17_run_kind_07_drift_state(ObjHdr *h) {
     PS1_FN(StgFn2, St17_drift_actor_states[obj->f08])(obj, (s32 *)((u8 *)obj + 0xD0) /* PS1-layout */);
 }
 
-INCLUDE_RODATA("asm/us/ovl/st17/nonmatchings/text_8010C36C", D_801003B0);
+INCLUDE_RODATA("asm/us/ovl/st17/nonmatchings/point_actors_shots", D_801003B0);
 
-INCLUDE_RODATA("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_entry_actor_positions);
+INCLUDE_RODATA("asm/us/ovl/st17/nonmatchings/point_actors_shots", St17_entry_actor_positions);
 
 extern u8 St17_drift_frame_u[];
 extern u8 St17_drift_frame_v[];
@@ -4238,7 +4238,7 @@ void St17_draw_sphere_quads(StgFx *fx, s32 a1, s32 a2) {
     } while ((i & 0xFF) < 0xC);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_draw_sphere_quads);
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/point_actors_shots", St17_draw_sphere_quads);
 #endif
 
 /* The display buffer D_80098934 points at (PS1-layout, partial): its ordering table head at 0x74. */

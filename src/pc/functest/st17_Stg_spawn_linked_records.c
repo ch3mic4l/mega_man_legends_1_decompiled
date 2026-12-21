@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, pool and window addresses and the stored words read off the asm; the pool states and noise are made up. */
-/* Equivalence test of the FUNCTIONAL `Stg_spawn_linked_records` of the st17 overlay (src/ovl/st17/text_8011552C.c; the C symbol of the PC build is st17__Stg_spawn_linked_records).
+/* Equivalence test of the FUNCTIONAL `Stg_spawn_linked_records` of the st17 overlay (src/ovl/st17/air_battle_timeline.c; the C symbol of the PC build is st17__Stg_spawn_linked_records).
  * The model follows the asm and works on byte images of everything the function and its callees touch (the pool of 0x3C0-byte slots, the pool of 0x5A4-byte
  * records, the Hud rows 2..5, the in-use words, the count Hud_rows_taken, the globals D_800C1B6C/6E and St17_air_battle_pool_record_ptr/4C/50). The callees run for real in the PC
  * build, so the model also does their work: the two pool takers (the first slot whose bit 31 - n of the in-use word is clear: bit set, header words +0x10 +0x78

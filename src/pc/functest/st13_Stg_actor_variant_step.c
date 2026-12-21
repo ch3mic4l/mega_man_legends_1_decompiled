@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic fixtures and hand-read asm offsets/constants only.
- * Oracle: asm/us/ovl/st13/nonmatchings/text_80104F90/Stg_actor_variant_step.s,
+ * Oracle: asm/us/ovl/st13/nonmatchings/objects_and_actors/Stg_actor_variant_step.s,
  * 2324 B. Raw byte/halfword operations below track its blocks: hit probe and
  * counters; lethal/threshold/light hits; unsigned-distance AI selection; handler;
  * sound priority and ground gate; variant-2 hide; center and optional paired

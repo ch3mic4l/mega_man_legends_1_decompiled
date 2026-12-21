@@ -1,7 +1,7 @@
 # m7-f210ret1: does func_8002FEA4 honestly return a value? (W4 ruling, F210)
 
 Task: m7-f210ret1 r1 (2026-12-06, lane4). User ruling 2026-12-05 20:4x on the opusswarm2 W4 finding: F210
-`St14_step_walk_and_turn` (`src/ovl/st14/text_8010CB98.c`, FUNCTIONAL, 4 lines off) gets no exception; if
+`St14_step_walk_and_turn` (`src/ovl/st14/boss_and_lake_group.c`, FUNCTIONAL, 4 lines off) gets no exception; if
 `func_8002FEA4` honestly returns a value, retype it and retry F210, else F210 stays FUNCTIONAL.
 
 ## Result

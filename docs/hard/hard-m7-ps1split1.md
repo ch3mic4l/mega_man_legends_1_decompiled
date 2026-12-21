@@ -78,7 +78,7 @@ triage4 figure. New split macros (`include/ps1ops.h`, registered): `PS1_SET_HALF
 | `st17:func_80106B70` | 804 | FAKEMATCH(ps1-split) | MATCH; functest PASS 39,937 checks | PS1_SET_WORD_BYTE into SceneRec f04, SceneRec f09/f10 |
 | `st05:Stg_init_actor_companion` | 1152 | FAKEMATCH(ps1-split) | MATCH; functest PASS 45,505 checks | PS1_SET_BYTE_QUAD_WORD + PS1_GET_BYTE_QUAD_WORD, PS1_COPY_BYTES8_VIEW, pair/quad macros |
 | `main:func_8002DD1C` | 76 | FUNCTIONAL (kept) | MATCH (triage4) | the Bytes8 copy would split, but the match needs the two-local word copy (local-pair copy, refused 11-02) |
-| `st15:func_801003A0` | 256 | FUNCTIONAL (kept, question) | MATCH, measured (`--unit st15/text`) | cast-free; the blocker is the retry45o review's register-shaping finding (no split form involved) |
+| `st15:func_801003A0` | 256 | FUNCTIONAL (kept, question) | MATCH, measured (`--unit st15/epilogue`) | cast-free; the blocker is the retry45o review's register-shaping finding (no split form involved) |
 | `main:Stage_effect_pickup_test` | 296 | FUNCTIONAL (kept) | MATCH (triage4) | bound-overrun (R3): flat-table rows indexed by a signed mode |
 | `st1d:func_80111C1C` | 304 | FUNCTIONAL (kept) | MATCH (triage4) | bound-overrun (R3): u16 reads across the split column symbols D_80115258.. |
 | `st09:func_80105870` | 356 | FUNCTIONAL (kept) | 6 lines, measured | the signed (s8) f0D index into the split columns D_8011E948/9 (bound-overrun, R3) |

@@ -1,7 +1,7 @@
 # m7-solsw124 r1: st17 FUNCTIONAL-to-MATCHING retries
 
 Base: `960e701b6389819d53523704c39fe2bbc4871270`; branch `solsw124`.
-Pool: the 12 functions in `.team/m7-solsw124-pool.txt`, all in `src/ovl/st17/text_80109334.c`.
+Pool: the 12 functions in `.team/m7-solsw124-pool.txt`, all in `src/ovl/st17/orbit_actor.c`.
 Outcome: **0 promoted / 12 misses / 0 untried**; every production body and fixture is unchanged.
 
 All 12 baseline distances were measured first. Eleven original bodies scratch-match but retain
@@ -14,7 +14,7 @@ of a refused body is a promotion.
 
 - `make expected` completed before scoring. Configured st17 pipeline: gcc 2.7.2-psx, `-O2 -G0`,
   unsigned char, ASPSX 2.56; no compiler setting changed.
-- Exact command: `.venv/bin/python tools/diff.py FUNC --unit st17/text_80109334 --nonmatching`.
+- Exact command: `.venv/bin/python tools/diff.py FUNC --unit st17/orbit_actor --nonmatching`.
   Before each variant, `nice -n 10 ninja -j4 build/us/ovl/st17.elf` refreshed the normal linked
   ELF. Every reported distance resolves relocations by address (no `--by-name`). Sizes below
   are built/expected bytes. The small builds all exited 0.
@@ -23,7 +23,7 @@ of a refused body is a promotion.
   with `--unit`. One temporary index-reuse spelling needed its declaration moved before the
   assignment for C89; that failed compile is not a measurement.
 - Probes changed only the assigned function in the pool file; a finally block restored the
-  original file and rebuilt st17 after each batch. `git diff --exit-code -- src/ovl/st17/text_80109334.c`
+  original file and rebuilt st17 after each batch. `git diff --exit-code -- src/ovl/st17/orbit_actor.c`
   confirmed exact restoration. No source/config/header/test change survives.
 - `tools/families.py --json` found only the dispatcher family listed below among these pool
   functions. All of its other copies are outside the pool and were left alone.

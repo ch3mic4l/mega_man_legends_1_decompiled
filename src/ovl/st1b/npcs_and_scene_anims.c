@@ -434,7 +434,7 @@ void Stg_npc_rise_away_step(StgRec *r) {
 
 /* State-0 init, run by the object-loop handler Stg_init_and_run_object_b while f08 is 0: f00 |= 2, the model set-up
  * Table_lookup_entry_stage(rec, 0), scale 0x200 and colour 0x4210, animation 0 (Actor_anim_select_yaw_pose), then f08++. Same family as
- * Flutter_init_actor_model_anim_0_a (text_801022D4.c) (relocation-masked match); Flutter_init_actor_model_a/_b are this init without the animation. */
+ * Flutter_init_actor_model_anim_0_a (near_actor_modes.c) (relocation-masked match); Flutter_init_actor_model_a/_b are this init without the animation. */
 void Flutter_init_actor_model_anim_0_b(StgRec *obj) {
     obj->f00 |= 2;
     Table_lookup_entry_stage((u8 *)obj, 0);
@@ -489,7 +489,7 @@ void Stg_init_and_run_object_b(ObjHdr *header) {
 
 /* State-0 init, run by the object-loop handler St1b_step_scene_cue_actor while f08 is 0: f00 |= 2, the model set-up
  * Table_lookup_entry_stage(rec, 0), scale 0x200 (f158 = 0x02000200, scale z 0x200), colour 0x4210, then f08++.
- * Flutter_init_actor_model_b (text_80106810.c) is the same code. */
+ * Flutter_init_actor_model_b (facing_dialogue.c) is the same code. */
 void Flutter_init_actor_model_a(StgRec *obj) {
     obj->f00 |= 2;
     Table_lookup_entry_stage((u8 *)obj, 0);

@@ -57,15 +57,15 @@ a second store? The same form appears in st16 `func_80100A7C`, which still needs
 All 30 functions above stay FUNCTIONAL. `func_801082F0` waits on the ruling. The 54 pool entries in other lanes' files were not
 examined (st06 `license_scene.c`, `leashed_scene_actors.c`, `flyers_and_routes.c`; st08 `awards_and_trials.c`; st09 `slam_and_throwables.c`,
 `tile_triggers_and_shootables.c`; st0a `near_actors.c`, `woods_boss.c`, `shots_and_particles.c`; st15 `text.c`; st18 `text.c`; st19 `text.c`,
-`text_80107898.c`, `text_801106C4.c`, `text_80112D00.c`; st1e `text.c`, `text_80102AFC.c`; plus the never-touch files st06
+`proximity_actor_shots.c`, `cutscene_cues.c`, `script_actors.c`; st1e `text.c`, `sprite_scroll_textures.c`; plus the never-touch files st06
 `near_actors.c`, st08 `near_actors.c` (`func_8010386C`, `func_80105F1C`) and st09 `kind_actors.c` (`func_801088B0`,
 `func_80109C94`)).
 
 ## r1fix pool (2026-11-03): no plain ASM left, all FUNCTIONALs logged
 
-The r1fix pool (st14 `text_80108290.c`, st1d `text.c`, `text_8010A570.c`, st0a `text.c`, st08 `near_actors.c`, `text.c`, st1a
-`text_80103CB8.c`, `text_80105278.c`, `text_8012B97C.c`, st09 `leapers.c`, `kind_actors.c`, st0f `text.c`, st19
-`text_8010F628.c`, st06 `contribution_talkers.c`, `path_movers_and_talkers.c`, `cutscene_stage_step.c`, `intro_cue_steps.c`, st1c `text.c`, st16 `text.c`)
+The r1fix pool (st14 `interactive_and_patrol_actors.c`, st1d `text.c`, `gunner_and_patrol.c`, st0a `text.c`, st08 `near_actors.c`, `text.c`, st1a
+`title_sequence.c`, `finale_scene.c`, `terminal_messages.c`, st09 `leapers.c`, `kind_actors.c`, st0f `text.c`, st19
+`sparks_and_particles.c`, st06 `contribution_talkers.c`, `path_movers_and_talkers.c`, `cutscene_stage_step.c`, `intro_cue_steps.c`, st1c `text.c`, st16 `text.c`)
 holds **no plain `INCLUDE_ASM` function**: `tools/progress.py --units` shows asm 0 in every one of these files. Its 49
 `INCLUDE_ASM` lines are the `#else` of FUNCTIONAL bodies. No other lane changes these files (checked against `master...` farmhits,
 decomp, lane3, lane4, lane6). The functions r1 did not cover were measured with `tools/diff.py --nonmatching` (lines; generated:target

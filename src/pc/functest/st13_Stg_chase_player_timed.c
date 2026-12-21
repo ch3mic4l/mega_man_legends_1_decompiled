@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FAKEMATCH `Stg_chase_player_timed` of the st13 overlay (src/ovl/st13/text_80104F90.c; the C symbol of the PC build is st13__Stg_chase_player_timed): an actor record's turn and move step.
+/* Equivalence test of the FAKEMATCH `Stg_chase_player_timed` of the st13 overlay (src/ovl/st13/objects_and_actors.c; the C symbol of the PC build is st13__Stg_chase_player_timed): an actor record's turn and move step.
  * The split symbol func_8010D9F8 (its 60 B tail) is a PS1_ENTRY_ALIAS into this C ([M42]); the C holds the tail as the path every record takes except the fast one (state 2).
  * The asm model is d9_model() in st13_d928_model.h (its text describes it). Its two callees, Bearing_step_yaw and Actor_move_by_heading, are recording wraps.h hooks.
  *

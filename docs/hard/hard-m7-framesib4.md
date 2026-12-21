@@ -221,8 +221,8 @@ Branch tips checked: `decomp:5d973f6687518a2f29df586534426e3ba2ef457b`, `lane3:b
 | `st0d:func_8010BB48` | 264 | `src/ovl/st0d/near_actors_and_awards.c` | [`hard-m7-matchsweep1.md:32`](hard-m7-matchsweep1.md#L32) | `swfix:aefa668798ec` |
 | `st13:func_80103B44` | 220 | `src/ovl/st13/text.c` | [`hard-m7-retry28b.md:41`](hard-m7-retry28b.md#L41) | `swfix:b98afa50f68d` |
 | `st13:func_80103C20` | 268 | `src/ovl/st13/text.c` | [`hard-m7-retry28b.md:41`](hard-m7-retry28b.md#L41) | `swfix:b98afa50f68d` |
-| `st14:func_8010A02C` | 268 | `src/ovl/st14/text_80108290.c` | [`hard-m7-matchsweep1.md:32`](hard-m7-matchsweep1.md#L32) | `swfix:6325ec133f67` |
-| `st1d:Stg_chase_player_timed_b` | 268 | `src/ovl/st1d/text_80105FB0.c` | [`hard-m7-fakematch3.md:20`](hard-m7-fakematch3.md#L20) | `swfix:6325ec133f67` |
+| `st14:func_8010A02C` | 268 | `src/ovl/st14/interactive_and_patrol_actors.c` | [`hard-m7-matchsweep1.md:32`](hard-m7-matchsweep1.md#L32) | `swfix:6325ec133f67` |
+| `st1d:Stg_chase_player_timed_b` | 268 | `src/ovl/st1d/patrol_actors.c` | [`hard-m7-fakematch3.md:20`](hard-m7-fakematch3.md#L20) | `swfix:6325ec133f67` |
 
 ## m7-partstore1 r1
 
@@ -286,7 +286,7 @@ comparisons for each function.
 | `st05:func_8011ADB4` | 492 | FUNCTIONAL | [Question 5](hard-m7-exclretry2.md#question-5), mixed widths at +0x444. |
 | `st05:func_8011CE1C` | 368 | FUNCTIONAL | [Question 5](hard-m7-exclretry2.md#question-5), child coordinate store and readback schedule. |
 | `st05:func_8011DE74` | 352 | FAKEMATCH | Linked MATCH with real kind-9 fields and F1. [Typed tail and fixture](hard-m7-exclretry2.md#record-extent-and-fixture-paths) |
-| `st13:func_8010EFD4` | 828 | excluded | branch-changed, lane6 `29ede1717` in `src/ovl/st13/text_80104F90.c`. [Census source](hard-m7-fakematch3.md#L30) |
+| `st13:func_8010EFD4` | 828 | excluded | branch-changed, lane6 `29ede1717` in `src/ovl/st13/objects_and_actors.c`. [Census source](hard-m7-fakematch3.md#L30) |
 | `st09:func_80112E7C` | 628 | excluded | branch-changed, farmhits `c070e1a72` in `src/ovl/st09/slam_and_throwables.c`. [Census source](hard-m7-matchsweep1.md#L32) |
 | `st19:func_801039B8` | 388 | excluded | branch-changed, farmhits `44af96fec` in `src/ovl/st19/text.c`. [Census source](hard-m7-union1.md#L46) |
 | `st00:func_80112F70` | 160 | excluded | branch-changed, lane3 `81d4e18dc` in `src/ovl/st00/text_80111718.c`. [Census source](hard-m7-frc4.md#L9) |

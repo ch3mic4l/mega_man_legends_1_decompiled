@@ -1,4 +1,4 @@
-/* Test of the MATCHING st14 `Stg_actor_update` (src/ovl/st14/text_80108290.c; was func_8010B840).
+/* Test of the MATCHING st14 `Stg_actor_update` (src/ovl/st14/interactive_and_patrol_actors.c; was func_8010B840).
  * DATA-OK: synthetic record and handler table. Asm's mode-2 early exit,
  * unsigned dispatch, animation-change branch, and draw bit are covered.
  * Each stub checks the complete record and logs its position in the call order. */

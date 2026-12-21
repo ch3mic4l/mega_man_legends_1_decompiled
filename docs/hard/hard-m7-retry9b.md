@@ -2,7 +2,7 @@
 
 Base `8b26240a0`. Pool: (1) what `docs/hard/hard-m7-retry9a.md` and `docs/hard/hard-m7-lockmask1.md` left (mostly functions skipped
 there because their files were busy), (2) st06 `license_scene.c` / `leashed_scene_actors.c`, st09 `slam_and_throwables.c`, st1d
-`text_80105FB0.c`. Excluded by the brief: the `docs/hard/hard-m7-retry2a.md` list, st16 `func_80100A7C`, `Stg_entry_setup`,
+`patrol_actors.c`. Excluded by the brief: the `docs/hard/hard-m7-retry2a.md` list, st16 `func_80100A7C`, `Stg_entry_setup`,
 `func_8012114C`, `func_8011C890`, `func_80109DF4`, `func_80121314`, `func_8011CA58`, `func_80109FBC` and the never-touch list.
 Only the 2026-11-01..03 forms were used. Every file was checked free (`git diff --name-only master...<branch> -- src` for
 decomp, lane3, lane4, lane6, farmhits) before each commit.
@@ -28,9 +28,9 @@ decomp, lane3, lane4, lane6, farmhits) before each commit.
 | st09 | `func_80113878` | a field stored back to itself (D2); the plain form is 8-24 B short |
 | st1d | `Stg_actor_variant_init`, `func_8010965C` | address held in a pointer local across a call only to land in a saved register (D7) |
 | st1e | `func_80100D84` | write-only frame-pad local `StgPos pos` (D5); without it 204 / 220 B (sw29, stageasm53) |
-| st15 | `func_801003A0` | file busy (`st15/text.c`) |
-| st1a | `func_8011BC80` | file busy (`text_80117BCC.c`) |
-| st17 | `func_80118578`, `func_80113234`, `func_801136C4` | files busy (`text_8011552C.c`, `text_8010C36C.c` changed by another lane); `func_80113234` / `func_801136C4` are already MATCHING (stagesingle3) |
+| st15 | `func_801003A0` | file busy (`st15/epilogue.c`) |
+| st1a | `func_8011BC80` | file busy (`foe_combat.c`) |
+| st17 | `func_80118578`, `func_80113234`, `func_801136C4` | files busy (`air_battle_timeline.c`, `point_actors_shots.c` changed by another lane); `func_80113234` / `func_801136C4` are already MATCHING (stagesingle3) |
 
 The retry9a leftovers that `docs/hard/hard-m7-retry9a.md` logs with a recorded device (D7 pointer locals, frame-shaping arrays,
 the empty `do {} while` of st1a `func_801066A0`, the overlapping-store st06 functions) were not retried: no 11-01..03 ruling

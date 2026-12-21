@@ -88,13 +88,13 @@ excluding shared measurement/history-reading setup. A zero baseline is never its
 | `main/game_8001DDE4:func_8001E4C4` | 6 differing lines (score 38) | miss; unchanged FUNCTIONAL |
 | `main/game_8001DDE4:func_8001E550` | 63 differing lines, size 364 vs 368 bytes (score 2503) | untried; The original reads an unassigned fourth stack word; retain the deliberate defined zero (mainsecond4, functd7, prior solsw19). |
 | `main/game_8001DDE4:func_8001E968` | 26 differing lines (score 143) | miss; unchanged FUNCTIONAL |
-| `st14/text_8010CB98:func_8010E03C` | MATCH | untried; One +0x500 address held across calls for one typed pass remains D7; the early-load ruling covers memory loads, not address arithmetic (retry7b, farmhits25). |
-| `st14/text_8010CB98:func_8010E0B0` | MATCH | untried; One +0x500 address held across animation calls for one pass remains D7 (stagefam7, retry7b, prior solsw20). |
-| `st14/text_8010CB98:func_801107AC` | MATCH | untried; Zero still uses three position self-stores; plain forms are shorter. D2 is not reopened (stagefam4, retry7b). |
+| `st14/boss_and_lake_group:func_8010E03C` | MATCH | untried; One +0x500 address held across calls for one typed pass remains D7; the early-load ruling covers memory loads, not address arithmetic (retry7b, farmhits25). |
+| `st14/boss_and_lake_group:func_8010E0B0` | MATCH | untried; One +0x500 address held across animation calls for one pass remains D7 (stagefam7, retry7b, prior solsw20). |
+| `st14/boss_and_lake_group:func_801107AC` | MATCH | untried; Zero still uses three position self-stores; plain forms are shorter. D2 is not reopened (stagefam4, retry7b). |
 | `st08/text:func_80101604` | 3 differing lines (score 65) | untried; Final f12E reload precedes the mask store in generated code. Raw alias and empty do/while reload boundaries were refused; pointer/equality/else-if forms already tried (stageasm25/49, stagesingle1, retry2a). |
 | `st08/text:func_801018CC` | 140 differing lines (score 6696) | miss; unchanged FUNCTIONAL |
-| `st1d/text_80105FB0:Stg_actor_variant_init` | MATCH | untried; D7: one real tail store through the saved address. Current hard-m7-solsw16 supersedes its earlier unmerged success report: rerouted base-field accesses manufactured the second use and were reverted. The allowed descriptor-store reorder alone does not cure D7. |
-| `st1d/text_80105FB0:func_8010965C` | MATCH | untried; The saved +0x348 tail address reads only f382. Repeating that field is one distinct use; no extra use is manufactured (stagerule1 F298, solsw16). |
+| `st1d/patrol_actors:Stg_actor_variant_init` | MATCH | untried; D7: one real tail store through the saved address. Current hard-m7-solsw16 supersedes its earlier unmerged success report: rerouted base-field accesses manufactured the second use and were reverted. The allowed descriptor-store reorder alone does not cure D7. |
+| `st1d/patrol_actors:func_8010965C` | MATCH | untried; The saved +0x348 tail address reads only f382. Repeating that field is one distinct use; no extra use is manufactured (stagerule1 F298, solsw16). |
 | `st0d/text:func_801042D0` | 22 differing lines, size 364 vs 372 bytes (score 548) | untried; The original extra outgoing stack words do not authorize changing the real three-argument Stg_rowtab_create ABI; frame and effect-store differences remain (stagefam3, stageasm56, prior solsw20). |
 
 ## Family boundaries

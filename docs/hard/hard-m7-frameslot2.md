@@ -75,31 +75,31 @@ ever given a stack slot, which the lever needs; **(c)** more than 8 untouched by
 | `src/ovl/st0c/route_and_facing_actors.c:941` | Stg_turn_z_variant_update | 0x98 | 76 | aaaa&ss...&sssssss................RRRR | c | 76 B untouched in 0x1C+12[s&] 0x48+64[sR] |
 | `src/ovl/st0e/ruins_actors.c:3113` | Stg_hoverer_chase_player | 0x58 | 32 | aaaassSs........RRRRR. | c | 32 B untouched in 0x20+32[sR] |
 | `src/ovl/st0e/switches_and_objects.c:2130` | Stg_door_open_on_flag_7B1_at_tile | 0x50 | 56 | aaaa..............RR | c | 56 B untouched in 0x10+56[aR] |
-| `src/ovl/st10/text_80108C68.c:690` | Stg_homing_shot_init | 0x68 | 48 | aaaa&S&ll.&...........RRRR | c | 48 B untouched in 0x24+4[l&] 0x2C+44[&R] |
-| `src/ovl/st12/text_801018E8.c:124` | St12_step_actor_model_matrix | 0x60 | 20 | aaaa....&s&sssssss&.RRR. | c | 20 B untouched in 0x10+16[a&] 0x4C+4[&R] |
+| `src/ovl/st10/walker_and_shots.c:690` | Stg_homing_shot_init | 0x68 | 48 | aaaa&S&ll.&...........RRRR | c | 48 B untouched in 0x24+4[l&] 0x2C+44[&R] |
+| `src/ovl/st12/near_actor_modes.c:124` | St12_step_actor_model_matrix | 0x60 | 20 | aaaa....&s&sssssss&.RRR. | c | 20 B untouched in 0x10+16[a&] 0x4C+4[&R] |
 | `src/ovl/st13/text.c:1206` | Stg_throwable_fly | 0x38 | 24 | aaaa......RRR. | c | 24 B untouched in 0x10+24[aR] |
 | `src/ovl/st13/text.c:1331` | Stg_step_launched_object_blink_out | 0x30 | 16 | aaaa....RRR. | c | 16 B untouched in 0x10+16[aR] |
-| `src/ovl/st13/text_80104F90.c:2082` | Stg_door_open_on_flag_7B1_at_tile | 0x50 | 56 | aaaa..............RR | c | 56 B untouched in 0x10+56[aR] |
-| `src/ovl/st13/text_80111B50.c:1437` | Stg_anim_palette_step | 0x30 | 24 | aaaa......R. | c | 24 B untouched in 0x10+24[aR] |
-| `src/ovl/st14/text_801011D4.c:1924` | Stg_door_open_on_flag_7B1_at_tile | 0x50 | 56 | aaaa..............RR | c | 56 B untouched in 0x10+56[aR] |
-| `src/ovl/st14/text_8010CB98.c:1918` | Stg_throwable_fly | 0x38 | 24 | aaaa......RRR. | c | 24 B untouched in 0x10+24[aR] |
-| `src/ovl/st14/text_8010CB98.c:2051` | Stg_step_launched_object_blink_out | 0x30 | 16 | aaaa....RRR. | c | 16 B untouched in 0x10+16[aR] |
-| `src/ovl/st14/text_8010CB98.c:2681` | Stg_hoverer_chase_player | 0x58 | 32 | aaaassSs........RRRRR. | c | 32 B untouched in 0x20+32[sR] |
-| `src/ovl/st14/text_8010CB98.c:3164` | Stg_anim_palette_step | 0x30 | 24 | aaaa......R. | c | 24 B untouched in 0x10+24[aR] |
-| `src/ovl/st15/text.c:1218` | Stg_anim_palette_step | 0x30 | 24 | aaaa......R. | c | 24 B untouched in 0x10+24[aR] |
-| `src/ovl/st16/text_80100F68.c:1228` | Stg_anim_palette_step | 0x30 | 24 | aaaa......R. | c | 24 B untouched in 0x10+24[aR] |
-| `src/ovl/st17/text_8010C36C.c:2127` | Stg_homing_shot_init | 0x68 | 48 | aaaa&S&ll.&...........RRRR | c | 48 B untouched in 0x24+4[l&] 0x2C+44[&R] |
-| `src/ovl/st17/text_8010C36C.c:4286` | Stg_anim_palette_step | 0x30 | 24 | aaaa......R. | c | 24 B untouched in 0x10+24[aR] |
-| `src/ovl/st18/text.c:1123` | St18_play_four_frame_uv_anim_once | 0x30 | 16 | aaaa&.l...RR | c | 16 B untouched in 0x14+4[&l] 0x1C+12[lR] |
-| `src/ovl/st19/text_80107898.c:868` | Stg_homing_shot_init | 0x68 | 48 | aaaa&S&ll.&...........RRRR | c | 48 B untouched in 0x24+4[l&] 0x2C+44[&R] |
-| `src/ovl/st1a/text_8011C870.c:737` | Stg_boss_step_release_linked_object | 0x30 | 16 | aaaa....RRR. | c | 16 B untouched in 0x10+16[aR] |
-| `src/ovl/st1a/text_8011C870.c:2145` | Stg_hoverer_chase_player | 0x58 | 32 | aaaassSs........RRRRR. | c | 32 B untouched in 0x20+32[sR] |
-| `src/ovl/st1a/text_8011C870.c:2838` | St1a_init_carrier_attachment | 0x40 | 40 | aaaa..........RR | c | 40 B untouched in 0x10+40[aR] |
-| `src/ovl/st1a/text_8011C870.c:3118` | St1a_spawn_heading_effects_and_fade | 0x48 | 24 | aaaa......RRRRRRR. | c | 24 B untouched in 0x10+24[aR] |
-| `src/ovl/st1a/text_80124060.c:965` | Stg_door_open_on_flag_7B1_at_tile | 0x50 | 56 | aaaa..............RR | c | 56 B untouched in 0x10+56[aR] |
-| `src/ovl/st1a/text_80127AE4.c:1957` | Stg_anim_palette_step | 0x30 | 24 | aaaa......R. | c | 24 B untouched in 0x10+24[aR] |
-| `src/ovl/st1d/text_801108AC.c:1019` | Stg_anim_palette_step | 0x30 | 24 | aaaa......R. | c | 24 B untouched in 0x10+24[aR] |
-| `src/ovl/st1e/text_80102AFC.c:499` | Stg_anim_palette_step | 0x30 | 24 | aaaa......R. | c | 24 B untouched in 0x10+24[aR] |
+| `src/ovl/st13/objects_and_actors.c:2082` | Stg_door_open_on_flag_7B1_at_tile | 0x50 | 56 | aaaa..............RR | c | 56 B untouched in 0x10+56[aR] |
+| `src/ovl/st13/actor4e0.c:1437` | Stg_anim_palette_step | 0x30 | 24 | aaaa......R. | c | 24 B untouched in 0x10+24[aR] |
+| `src/ovl/st14/stage_objects.c:1924` | Stg_door_open_on_flag_7B1_at_tile | 0x50 | 56 | aaaa..............RR | c | 56 B untouched in 0x10+56[aR] |
+| `src/ovl/st14/boss_and_lake_group.c:1918` | Stg_throwable_fly | 0x38 | 24 | aaaa......RRR. | c | 24 B untouched in 0x10+24[aR] |
+| `src/ovl/st14/boss_and_lake_group.c:2051` | Stg_step_launched_object_blink_out | 0x30 | 16 | aaaa....RRR. | c | 16 B untouched in 0x10+16[aR] |
+| `src/ovl/st14/boss_and_lake_group.c:2681` | Stg_hoverer_chase_player | 0x58 | 32 | aaaassSs........RRRRR. | c | 32 B untouched in 0x20+32[sR] |
+| `src/ovl/st14/boss_and_lake_group.c:3164` | Stg_anim_palette_step | 0x30 | 24 | aaaa......R. | c | 24 B untouched in 0x10+24[aR] |
+| `src/ovl/st15/epilogue.c:1218` | Stg_anim_palette_step | 0x30 | 24 | aaaa......R. | c | 24 B untouched in 0x10+24[aR] |
+| `src/ovl/st16/flight_actors_fx.c:1228` | Stg_anim_palette_step | 0x30 | 24 | aaaa......R. | c | 24 B untouched in 0x10+24[aR] |
+| `src/ovl/st17/point_actors_shots.c:2127` | Stg_homing_shot_init | 0x68 | 48 | aaaa&S&ll.&...........RRRR | c | 48 B untouched in 0x24+4[l&] 0x2C+44[&R] |
+| `src/ovl/st17/point_actors_shots.c:4286` | Stg_anim_palette_step | 0x30 | 24 | aaaa......R. | c | 24 B untouched in 0x10+24[aR] |
+| `src/ovl/st18/takeoff.c:1123` | St18_play_four_frame_uv_anim_once | 0x30 | 16 | aaaa&.l...RR | c | 16 B untouched in 0x14+4[&l] 0x1C+12[lR] |
+| `src/ovl/st19/proximity_actor_shots.c:868` | Stg_homing_shot_init | 0x68 | 48 | aaaa&S&ll.&...........RRRR | c | 48 B untouched in 0x24+4[l&] 0x2C+44[&R] |
+| `src/ovl/st1a/boss_and_shots.c:737` | Stg_boss_step_release_linked_object | 0x30 | 16 | aaaa....RRR. | c | 16 B untouched in 0x10+16[aR] |
+| `src/ovl/st1a/boss_and_shots.c:2145` | Stg_hoverer_chase_player | 0x58 | 32 | aaaassSs........RRRRR. | c | 32 B untouched in 0x20+32[sR] |
+| `src/ovl/st1a/boss_and_shots.c:2838` | St1a_init_carrier_attachment | 0x40 | 40 | aaaa..........RR | c | 40 B untouched in 0x10+40[aR] |
+| `src/ovl/st1a/boss_and_shots.c:3118` | St1a_spawn_heading_effects_and_fade | 0x48 | 24 | aaaa......RRRRRRR. | c | 24 B untouched in 0x10+24[aR] |
+| `src/ovl/st1a/quad_actors_shutters.c:965` | Stg_door_open_on_flag_7B1_at_tile | 0x50 | 56 | aaaa..............RR | c | 56 B untouched in 0x10+56[aR] |
+| `src/ovl/st1a/effects.c:1957` | Stg_anim_palette_step | 0x30 | 24 | aaaa......R. | c | 24 B untouched in 0x10+24[aR] |
+| `src/ovl/st1d/key_door.c:1019` | Stg_anim_palette_step | 0x30 | 24 | aaaa......R. | c | 24 B untouched in 0x10+24[aR] |
+| `src/ovl/st1e/sprite_scroll_textures.c:499` | Stg_anim_palette_step | 0x30 | 24 | aaaa......R. | c | 24 B untouched in 0x10+24[aR] |
 
 Totals: (a) 0, (a-edge) 7, (b) 4, (c) 62, (d) 1 (74).
 

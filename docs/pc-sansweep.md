@@ -161,13 +161,13 @@ One cause (R14) is left as a proposed task. The other stops are K1 and K2 again.
 
 | id | kind | top frames | file:line (HEAD) | first |
 |---|---|---|---|---|
-| R1 | ASan SEGV, read at 0x1 | st17 `func_80117B08` ← `func_80116D94` ← `Scene_step_transition` | src/ovl/st17/text_8011552C.c:1532 | stage 23 area 3, 5,600 |
-| R2 | ASan SEGV, read at 0x2 | st18 `Stg_step_slot5_vertex_scripts` ← `func_801010FC` ← `Actor_step_pool_40` | src/ovl/st18/text.c:389 | stage 24 area 0, 5,000 |
-| R3 | UBSan load of null pointer (s16) | same as R2 | src/ovl/st18/text.c:389 | stage 24 area 0, 5,000 |
+| R1 | ASan SEGV, read at 0x1 | st17 `func_80117B08` ← `func_80116D94` ← `Scene_step_transition` | src/ovl/st17/air_battle_timeline.c:1532 | stage 23 area 3, 5,600 |
+| R2 | ASan SEGV, read at 0x2 | st18 `Stg_step_slot5_vertex_scripts` ← `func_801010FC` ← `Actor_step_pool_40` | src/ovl/st18/takeoff.c:389 | stage 24 area 0, 5,000 |
+| R3 | UBSan load of null pointer (s16) | same as R2 | src/ovl/st18/takeoff.c:389 | stage 24 area 0, 5,000 |
 | R4-R13 | UBSan load/store "with insufficient space for an object" (u32, s8, u8; 10 sites) | st1a `func_801024A8` ← `func_8010358C` ← `Scene_step_transition` | src/ovl/st1a/text.c:1272-1287 | stage 26 area 2, seed 2 |
 | R14 | ASan SEGV, read at the RAM image + 0x200000 | `Moji_draw_89_color` ← `Moji_run_windows` (the text command dispatch) ← `Game_run_frame_loop` | src/main/game_800485E4.c:5153 | stage 26 area 13, 6,800 |
 | R15 | ASan SEGV, wild read | `RotMatrixYXZ` ← `Actor_pose_build_yxz` ← `Actor_step_pool_20` | src/pc/psyq/libgte.c:211 | stage 2 areas 2 and 3, 5,000 |
-| R16 | UBSan member access within null `StgRec`, then ASan SEGV at 0x14 | `func_8001A050` ← st17 `func_80104900` ← `func_801036EC` | src/ovl/st17/text_801039E0.c:777 | stage 23 area 3 on master (behind R1 here) |
+| R16 | UBSan member access within null `StgRec`, then ASan SEGV at 0x14 | `func_8001A050` ← st17 `func_80104900` ← `func_801036EC` | src/ovl/st17/part_motion_particles.c:777 | stage 23 area 3 on master (behind R1 here) |
 
 ### Per report
 
@@ -285,7 +285,7 @@ In Main Gate areas 10 to 16 the play stays in states 3 and 4 (no fight, no door)
 
 ### S1: UBSan index 11 out of bounds for `SVECTOR [11]` (fixed)
 
-- **Where.** st1a `func_80123260` ← `func_80123154` ← `func_80017210`, `src/ovl/st1a/text_8011C870.c` 3281 and 3282 (`6c7e61a83`): the
+- **Where.** st1a `func_80123260` ← `func_80123154` ← `func_80017210`, `src/ovl/st1a/boss_and_shots.c` 3281 and 3282 (`6c7e61a83`): the
   x and z reads of `PS1_P(StgRec, part->fF0)->f180[part->f0D]`. Main Gate area 2 at chapter 8, both seeds; seed 3 between passes
   9,200 and 9,300, in a fight (health 16, lock-on fire). The chapter-0 card of the same area (sanplay1) never reached it.
 - **Cause.** The function steps one part of a multi-part object. The part's index f0D picks an 8-byte vector of the owner's table at

@@ -5,12 +5,12 @@ The D16 sweep tasks (m7-d16sweep5, 6, 7) replace hand-written cast stores over t
 a ruled macro exists for the class, but it changes the PS1 bytes, or `--classify` gives no allowed form. They keep the cast
 store until a ruling or a typed record gives them a form.
 
-## st14 `func_8010E594` (`src/ovl/st14/text_8010CB98.c`), carried (orchestrator 2026-11-23 21:41, m7-d16sweep6 review)
+## st14 `func_8010E594` (`src/ovl/st14/boss_and_lake_group.c`), carried (orchestrator 2026-11-23 21:41, m7-d16sweep6 review)
 
 The function resets a sub-record: four halfwords to 0, two halfwords to -1, two words from tables. m7-d16sweep6 converted the
 four zero halfwords to `STG_SET_BYTE_PAIR` (reviewed). The other three sites date from before m7-d16sweep6 (its BASE `bc334b2f20`)
 and are carried. At m7-d16sweep7's BASE (`7de1eb5e63`), the body is exactly `bc334b2f20`'s apart from the four reviewed
-conversions: `git diff bc334b2f20 7de1eb5e63 -- src/ovl/st14/text_8010CB98.c` shows only those four lines.
+conversions: `git diff bc334b2f20 7de1eb5e63 -- src/ovl/st14/boss_and_lake_group.c` shows only those four lines.
 
 | line | store | class | form tried | result |
 |---|---|---|---|---|
@@ -27,9 +27,9 @@ These sites are not retried by the sweep (orchestrator 2026-11-23 21:37).
 At m7-d16sweep7's BASE, `devicelint --classify --summary` counts 44 sites. Those with no allowed form (`--classify` macro column
 "by hand", 29 sites, and class B, 3 sites with no macro) are listed in `.venv/bin/python tools/devicelint.py --classify --tsv`.
 Per file (m7-d16sweep7 r1 review, P3): st00 `text_801010C4.c` 3 A1, st02 `text_80103D8C.c` 3 E, st06 `flyers_and_routes.c` 2 C-wide
-and 2 C-wide-computed, st14 `text_8010CB98.c` 1 A1, 1 A2 and 1 C-wide-computed, st10 `text.c` 1 A1 (the hopper clear), 1 C-wide (a `-= 1`
+and 2 C-wide-computed, st14 `boss_and_lake_group.c` 1 A1, 1 A2 and 1 C-wide-computed, st10 `text.c` 1 A1 (the hopper clear), 1 C-wide (a `-= 1`
 compound store) and 1 C-wide-computed (`func_80100C10`), st0c `text.c` 1 A1 (the hopper clear), and the B sites of st00 `text_80111718.c`,
-st11 `text.c` and st14 `text_80108290.c` (1 each): 20 sites in those rows, the other 24 in the remaining files (st00 `text_80111718.c`'s second site among them). The 29 "by hand" sites include the two st06
+st11 `text.c` and st14 `interactive_and_patrol_actors.c` (1 each): 20 sites in those rows, the other 24 in the remaining files (st00 `text_80111718.c`'s second site among them). The 29 "by hand" sites include the two st06
 computed stores, st10's two and st14's computed store.
 The two hopper clears (st10 `Stg_hopper_bounce_drop`, st0c `func_80102568`) have a macro but no observation point for a
 functest (m7-d16sweep6 report): f0B is rewritten before any call or read.
@@ -54,7 +54,7 @@ converted, because none is both ruled and free:
   applies stgapply16's saved D16 patch to exactly these sites before the five-copy renames.
 - st10 `text.c` `Stg_hopper_bounce_drop` and st0c `text.c` `func_80102568` (1 A1 each): the hopper clears, no observation point
   for a functest (m7-d16sweep6, above).
-- st14 `text_8010CB98.c` `func_8010E594` (A1, A2): carried, not retried (orchestrator 2026-11-23 21:37, above).
+- st14 `boss_and_lake_group.c` `func_8010E594` (A1, A2): carried, not retried (orchestrator 2026-11-23 21:37, above).
 - The other 32 sites: `--classify` gives "by hand" (C-prim 8, C-wide 4, C-wide-computed 9, E 8) or class B with no macro (3).
 
 ## m7-sceneuse1 r5 addendum (2026-11-24): the two st06 C-wide-computed stores
@@ -92,8 +92,8 @@ function fails its test.
 
 **Left (26 sites), each with no plain ruled form:**
 - st10 `text.c` `Stg_hopper_bounce_drop`, st0c `text.c` `func_80102568` (A1 each): the hopper clears, no observation point (above).
-- st14 `text_8010CB98.c` `func_8010E594` (A1, A2, C-wide-computed): carried (above).
-- B (3): st00 `text_80111718.c` `func_801161D4`, st11 `text.c` `func_801005F4`, st14 `text_80108290.c` `func_8010BC50`.
+- st14 `boss_and_lake_group.c` `func_8010E594` (A1, A2, C-wide-computed): carried (above).
+- B (3): st00 `text_80111718.c` `func_801161D4`, st11 `text.c` `func_801005F4`, st14 `interactive_and_patrol_actors.c` `func_8010BC50`.
 - C-wide compound `-= 1` over f0C..f0F (2): st04 `text.c` `func_80101C1C`, st10 `text.c` `func_80100C10`. No plain word-read macro
   over four bytes exists. `PS1_GET_BYTE_QUAD_WORD` is a ps1-split macro, so it would make these MATCHING functions FAKEMATCH.
 - C-wide-computed over f0C..f0F (6 more): st04 `func_80101C1C`, st10 `func_80100C10` (`(rand() & 0x1F) + 0x10`), st06 `text.c`
@@ -120,7 +120,7 @@ until it is ruled, these sites stay by hand, cast compound stores tagged `/* PS1
 | st07 `src/ovl/st07/attract_demo.c` | 2560 | `func_80104520` | `*(u16 *)&r->f0E += 0x14` over f0E, f0F | E, same |
 | st0b `src/ovl/st0b/lake_encounter.c` | 1394 | `func_80118580` | `*(s16 *)((u8 *)rec + 0x0C) += 0x11` over f0C, f0D | E, same |
 | st0c `src/ovl/st0c/route_and_facing_actors.c` | 922 | `func_8010B684` | `*(s16 *)((u8 *)rec + 0x0C) += 0x11` over f0C, f0D | E, same |
-| st16 `src/ovl/st16/text_80100F68.c` | 419, 428, 439, 457 | `func_80101804` | `*(s16 *)((u8 *)r + 0xC) -= 1` over f0C, f0D (states 3, 4, 5, 6) | E, same |
+| st16 `src/ovl/st16/flight_actors_fx.c` | 419, 428, 439, 457 | `func_80101804` | `*(s16 *)((u8 *)r + 0xC) -= 1` over f0C, f0D (states 3, 4, 5, 6) | E, same |
 
 The r1 measurement stands as evidence for the ruling: with the composed form all four functions were `tools/diff.py` MATCH and
 `make check` byte-identical (r1 commit `e0b0d2e741`), and st16's zero tests must stay signed halfword reads (r1 note above).

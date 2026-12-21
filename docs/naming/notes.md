@@ -695,7 +695,7 @@ About 69 overlay functions converted to C by m7-sweep86 (st00, st0e, st11, st13,
 
 
 ### The sweep87 conversions (m7-sweep87 r1, 2026-10-25): names kept
-The overlay functions converted by m7-sweep87 (st00 TitleCtl handlers and state steps, st05 `func_80125124`, st1a `func_8010C484`, `func_80113E04`, `func_801231A0` and the `text_80124060.c` partner/sub-record family) got a block comment and readable parameters and locals (`obj`, `fx`, `partner`, `sub`, `pos`). **None is renamed**: each is a per-frame step or init of a stage object reached through a handler table or a caller not yet read, so the comments say only what the body shows. Tables and globals keep `D_`.
+The overlay functions converted by m7-sweep87 (st00 TitleCtl handlers and state steps, st05 `func_80125124`, st1a `func_8010C484`, `func_80113E04`, `func_801231A0` and the `quad_actors_shutters.c` partner/sub-record family) got a block comment and readable parameters and locals (`obj`, `fx`, `partner`, `sub`, `pos`). **None is renamed**: each is a per-frame step or init of a stage object reached through a handler table or a caller not yet read, so the comments say only what the body shows. Tables and globals keep `D_`.
 
 
 ### The jointed model drawers (m7-lane6big12 r1, 2026-10-25)
@@ -999,7 +999,7 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 Ruling 21 (user 2026-11-22): `tools/namepreflight.py` reads two historical claim rows as covering `src/ovl/` (`match` m7-headers1 and `swfix` m7-swfix), so these stay proposals until the ruling is lifted. The rows' own scope is narrower: m7-headers1 claimed only the `src/ovl/*/text.c` renames that its new header names forced (`docs/claims.md:166`), and m7-swfix claimed `src/ovl/**` except `st00/` and `st05/` (`docs/claims.md:225`); the parser's broad reading is kept here as the conservative one, so every row stays a proposal (m7-stgpair6fix r1, review #2). Sizes are one copy; the asm of each family is identical (`tools/families.py`).
 
 
-stgfn2 leftovers kept (m7-stgpair6fix r1, review #1): st13 and st14 `func_8010D9F8` (60 B each) keep their address names. Neither is a function: each is the cut-off tail of a different parent (st13 `Stg_chase_player_timed`, `src/ovl/st13/text_80104F90.c:4811`; st14 `St14_spawn_crossing_fx`, `src/ovl/st14/text_8010CB98.c:623`), code that runs on the parent's s0/s1 and pops its frame. Their only callers are 16 stale copies of st0e code aimed at st0e's `Stg_fx_spawn_radial_burst` at the same address; a name of their own would describe neither the tail nor what the callers meant, and one shared name would join two unrelated fragments.
+stgfn2 leftovers kept (m7-stgpair6fix r1, review #1): st13 and st14 `func_8010D9F8` (60 B each) keep their address names. Neither is a function: each is the cut-off tail of a different parent (st13 `Stg_chase_player_timed`, `src/ovl/st13/objects_and_actors.c:4811`; st14 `St14_spawn_crossing_fx`, `src/ovl/st14/boss_and_lake_group.c:623`), code that runs on the parent's s0/s1 and pops its frame. Their only callers are 16 stale copies of st0e code aimed at st0e's `Stg_fx_spawn_radial_burst` at the same address; a name of their own would describe neither the tail nor what the callers meant, and one shared name would join two unrelated fragments.
 ### m7-stgname11 r1: stage families of 4 or more copies named
 
 ### m7-stgname12 r1: proposals for stage families of 4 or more copies (ruling 21: no file free)

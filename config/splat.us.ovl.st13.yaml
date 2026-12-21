@@ -50,15 +50,15 @@ segments:
     vram: 0x8010000c
     subsegments:
       - [0xc, .rodata, text]
-      - [0x20, .rodata, text_80104F90]
-      - [0x114, .rodata, text_80110A10]
-      - [0x1e0, .rodata, text_80111B50]
-      - [0x2b4, .rodata, text_8011417C]
+      - [0x20, .rodata, objects_and_actors]
+      - [0x114, .rodata, walker]
+      - [0x1e0, .rodata, actor4e0]
+      - [0x2b4, .rodata, tile_scripts_boss_trio]
       - [0x2e8, c, text]
-      - [0x4f90, c, text_80104F90]
-      - [0x10a10, c, text_80110A10]
-      - [0x11b50, c, text_80111B50]
-      - [0x1417c, c, text_8011417C]
+      - [0x4f90, c, objects_and_actors]
+      - [0x10a10, c, walker]
+      - [0x11b50, c, actor4e0]
+      - [0x1417c, c, tile_scripts_boss_trio]
   - name: st13_data
     type: code
     align: 4                # the default 16 would pad the file order (ld __romPos)

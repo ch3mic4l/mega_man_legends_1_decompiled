@@ -174,7 +174,7 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `st1b 0x8010887C`, `st1e 0x8010200C` | `Stg_step_slot5_vertex_scripts` (was `func_`; applied by m7-stgfam5plus1 r1, all ten copies) | func | m7-stgname15 r1 (family 90): behaviour: the same two-cursor step (dur == 0 nothing; dur < 0 cursor += dur * 4 and restart; dur > 0 count up, on counter == dur cursor += 4 and restart) with the restarts `Stg_apply_slot5_vertex_pair_10` and `Stg_apply_slot5_vertex_pair_12`, the st18 `func_80100878` proposal's name (same callees). Cursors st1b D_80113E94/D_80113E9C (counters D_80113E98/D_80113EA0), st1e D_801098E8/D_801098F0; run last by st1b `func_801089A4`, st1e `func_80102134`. Files: st1b `text_801079C0.c`, st1e `text.c`. |
+| `st1b 0x8010887C`, `st1e 0x8010200C` | `Stg_step_slot5_vertex_scripts` (was `func_`; applied by m7-stgfam5plus1 r1, all ten copies) | func | m7-stgname15 r1 (family 90): behaviour: the same two-cursor step (dur == 0 nothing; dur < 0 cursor += dur * 4 and restart; dur > 0 count up, on counter == dur cursor += 4 and restart) with the restarts `Stg_apply_slot5_vertex_pair_10` and `Stg_apply_slot5_vertex_pair_12`, the st18 `func_80100878` proposal's name (same callees). Cursors st1b D_80113E94/D_80113E9C (counters D_80113E98/D_80113EA0), st1e D_801098E8/D_801098F0; run last by st1b `func_801089A4`, st1e `func_80102134`. Files: st1b `walker_talk_actor.c`, st1e `text.c`. |
 | `st1b 0x801094D8`, `st1e 0x80102818` | `Stg_step_slot6_vertex_scripts` (was `func_`; applied by m7-stgfam5plus1 r1, all ten copies) | func | m7-stgname15 r1 (family 90): behaviour: as the row above with the restarts `Stg_apply_slot6_vertex_pair_10` and `Stg_apply_slot6_vertex_pair_12` (st18 `func_801013D4`'s proposal name). Cursors st1b D_80113EAC/D_80113EB4, st1e D_80109900/D_80109908; run last by st1b `func_80109600`, st1e `func_80102940`. Same files. |
 
 ### m7-stgsingle26 r1: more st10-st1f single-function proposals (ruling 21)
@@ -185,7 +185,7 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 
 ### m7-stgapply15 r1: new stage families of 2 or 3 copies, proposed and applied (ruling 23, live claims only)
 
-| `st1b 0x80106228`, `st1b 0x80106A54` | `Flutter_init_actor_model_a`, `Flutter_init_actor_model_b` | func | proposed and named by m7-stgapply15 r1 (92 B, 2 copies, one unit: `text_801054DC.c` and `text_80106810.c`; `_a`/`_b` in address order). Behaviour: the state-0 init that an object-loop handler runs while f08 is 0 (`_a` from `func_801065AC`, `_b` from `func_80106DBC`): f00 \|= 2, the model set-up `func_8002F9C4(rec, 0)`, scale 0x200 (f158 = 0x02000200, scale z 0x200), colour 0x4210, then f08++. The functests follow the rename (`st1b_Flutter_init_actor_model_a.c`, `_b.c`). |
+| `st1b 0x80106228`, `st1b 0x80106A54` | `Flutter_init_actor_model_a`, `Flutter_init_actor_model_b` | func | proposed and named by m7-stgapply15 r1 (92 B, 2 copies, one unit: `npcs_and_scene_anims.c` and `facing_dialogue.c`; `_a`/`_b` in address order). Behaviour: the state-0 init that an object-loop handler runs while f08 is 0 (`_a` from `func_801065AC`, `_b` from `func_80106DBC`): f00 \|= 2, the model set-up `func_8002F9C4(rec, 0)`, scale 0x200 (f158 = 0x02000200, scale z 0x200), colour 0x4210, then f08++. The functests follow the rename (`st1b_Flutter_init_actor_model_a.c`, `_b.c`). |
 
 ### m7-stgnamesw1 r1: st00-st0f single-copy proposals from the Opus naming swarm (opusswarm1, proposals only)
 
@@ -296,50 +296,50 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st1b 0x8010CDA0` | `Flutter_entry_environment_records` (was `D_8010CDA0`) | data | `Stg_entry_setup`, `src/ovl/st1b/text.c:318`, selects an eight-byte environment block and a forty-byte entry record for Scene_apply_environment. |
 | `st1b 0x8010D950` | `Flutter_area_scene_handlers` (was `D_8010D950`) | data | `Stg_run_area_scene_handler`, `src/ovl/st1b/text.c:334`, calls the indexed handler; linked slots [0] Flutter_check_uptown_return_scene, [1] Stg_flag_1FF_set_with_flags_7E2_7E8_slot_1. |
 | `st1b 0x8010D204` | `Flutter_area_handler_rows` (was `D_8010D204`) | data | `Stg_run_area_scene_handler`, `src/ovl/st1b/text.c:340`, selects a row with the scene byte and calls its area handler. |
-| `st1b 0x8010DF58` | `Flutter_near_actor_draw_parameters` (was `D_8010DF58`) | data | `Stg_near_actor_step`, `src/ovl/st1b/text_801022D4.c:196`, uses near actor draw parameters: shape = D_8010DF58 + actor->f02 * 3;. |
-| `st1b 0x8010E4E4` | `Flutter_idle_state_handlers` (was `D_8010E4E4`) | data | `Stg_idle_run`, `src/ovl/st1b/text_801022D4.c:238`, calls the indexed handler; linked slots [0] Stg_idle_wait_start, [1] Stg_idle_wait. |
-| `st1b 0x8010E4F4` | `Flutter_idle_wait_delays` (was `D_8010E4F4`) | data | `Stg_idle_wait_start`, `src/ovl/st1b/text_801022D4.c:245`, uses idle wait delays: u8 *row = D_8010E4F4[obj->f0E & 3];. |
-| `st1b 0x8010E534` | `Flutter_near_mode1_state_handlers` (was `D_8010E534`) | data | `Stg_near_mode1_run`, `src/ovl/st1b/text_801022D4.c:296`, calls the indexed handler; linked slots [0] Stg_near_mode1_begin, [1] Stg_near_mode1_pick. |
-| `st1b 0x8010E5A0` | `Flutter_near_mode1_delays` (was `D_8010E5A0`) | data | `Stg_near_mode1_pick`, `src/ovl/st1b/text_801022D4.c:321`, uses near mode1 delays: u8 *row = D_8010E5A0[0];. |
-| `st1b 0x8010E560` | `Flutter_near_mode1_action_choices` (was `D_8010E560`) | data | `Stg_near_mode1_pick`, `src/ovl/st1b/text_801022D4.c:322`, uses near mode1 action choices: u8 *idx = D_8010E560 + ((u8)obj->f0D & 0x30);. |
-| `st1b 0x8010E5C0` | `Flutter_near_mode1_turn_delays` (was `D_8010E5C0`) | data | `Stg_near_mode1_pick`, `src/ovl/st1b/text_801022D4.c:349`, uses near mode1 turn delays: row = D_8010E5C0;. |
-| `st1b 0x8010E5D0` | `Flutter_near_mode2_state_handlers` (was `D_8010E5D0`) | data | `Stg_near_mode2_run`, `src/ovl/st1b/text_801022D4.c:517`, calls the indexed handler; linked slots [0] Stg_near_mode2_begin, [1] Stg_near_mode2_pick. |
-| `st1b 0x8010E5FC` | `Flutter_near_mode2_delays` (was `D_8010E5FC`) | data | `Stg_near_mode2_pick`, `src/ovl/st1b/text_801022D4.c:558`, uses near mode2 delays: u8 *countdowns = D_8010E5FC[0];. |
-| `st1b 0x8010E5EC` | `Flutter_near_mode2_action_choices` (was `D_8010E5EC`) | data | `Stg_near_mode2_pick`, `src/ovl/st1b/text_801022D4.c:559`, uses near mode2 action choices: s32 action = D_8010E5EC[rand() & 0xF];. |
-| `st1b 0x8010E62C` | `Flutter_wander_state_handlers` (was `D_8010E62C`) | data | `Stg_wander_run`, `src/ovl/st1b/text_801022D4.c:728`, calls the indexed handler; linked slots [0] Stg_wander_init, [1] Stg_wander_pick. |
-| `st1b 0x8010E658` | `Flutter_wander_kind_2A_action_choices` (was `D_8010E658`) | data | `Stg_wander_pick`, `src/ovl/st1b/text_801022D4.c:772`, uses wander kind 2A action choices: row = D_8010E658;. |
-| `st1b 0x8010E678` | `Flutter_wander_kind_2A_fast_walk_choices` (was `D_8010E678`) | data | `Stg_wander_pick`, `src/ovl/st1b/text_801022D4.c:773`, uses wander kind 2A fast walk choices: away = D_8010E678;. |
-| `st1b 0x8010E688` | `Flutter_wander_delays` (was `D_8010E688`) | data | `Stg_wander_pick`, `src/ovl/st1b/text_801022D4.c:774`, uses wander delays: wait = D_8010E688; . |
-| `st1b 0x8010E648` | `Flutter_wander_action_choices` (was `D_8010E648`) | data | `Stg_wander_pick`, `src/ovl/st1b/text_801022D4.c:776`, uses wander action choices: row = D_8010E648;. |
-| `st1b 0x8010E668` | `Flutter_wander_fast_walk_choices` (was `D_8010E668`) | data | `Stg_wander_pick`, `src/ovl/st1b/text_801022D4.c:777`, uses wander fast walk choices: away = D_8010E668;. |
-| `st1b 0x8010E698` | `Flutter_near_mode4_step_handlers` (was `D_8010E698`) | data | `Stg_near_mode4_run`, `src/ovl/st1b/text_801022D4.c:961`, calls the indexed handler; linked slots [0] Stg_near_mode4_face_begin, [1] Stg_near_mode4_face_track. |
-| `st1b 0x8010E6A8` | `Flutter_near_mode5_step_handlers` (was `D_8010E6A8`) | data | `Stg_near_mode5_run`, `src/ovl/st1b/text_801022D4.c:1095`, calls the indexed handler; linked slots [0] Stg_near_mode5_face_begin, [1] Stg_near_mode5_face_track. |
-| `st1b 0x8010E6B4` | `Flutter_near_mode6_step_handlers` (was `D_8010E6B4`) | data | `Stg_near_mode6_run`, `src/ovl/st1b/text_801022D4.c:1174`, calls the indexed handler; linked slots [0] Stg_near_mode6_begin, [1] Stg_near_mode4_face_track. |
-| `st1b 0x8010E6CC` | `Flutter_near_mode7_step_handlers` (was `D_8010E6CC`) | data | `Stg_near_mode7_run`, `src/ovl/st1b/text_801022D4.c:1254`, calls the indexed handler; linked slots [0] Stg_near_mode7_camera_begin, [1] Stg_near_mode7_request_post. |
-| `st1b 0x8010E6E0` | `Flutter_near_mode8_step_handlers` (was `D_8010E6E0`) | data | `Stg_near_mode8_run`, `src/ovl/st1b/text_801022D4.c:1354`, calls the indexed handler; linked slots [0] Stg_near_mode8_face_begin, [1] Stg_near_mode8_face_track. |
-| `st1b 0x8010E438` | `Flutter_near_walk_speeds` (was `D_8010E438`) | data | `Stg_near_move_speed`, `src/ovl/st1b/text_801022D4.c:1490`, uses near walk speeds: return D_8010E438[obj->f02];. |
-| `st1b 0x8010E6EC` | `Flutter_group_actor_handlers` (was `D_8010E6EC`) | data | `Flutter_step_group_actor_animation`, `src/ovl/st1b/text_801022D4.c:1530`, calls the indexed handler; linked slots [0] Flutter_init_bobbing_actor, [1] Flutter_step_bobbing_actor. |
-| `st1b 0x8010E6F8` | `Flutter_group_actor_mode_handlers` (was `D_8010E6F8`) | data | `Stg_actor_run_step_and_animate_a`, `src/ovl/st1b/text_801022D4.c:1631`, calls the indexed handler; linked slots [0] Stg_step_sine_height, [1] Flutter_step_group_actor_vertical_drop. |
-| `st1b 0x8010E708` | `Flutter_npc_rise_away_handlers` (was `D_8010E708`) | data | `Stg_npc_rise_away_run`, `src/ovl/st1b/text_801054DC.c:390`, calls the indexed handler; linked slots [0] Stg_npc_rise_away_init, [1] Stg_npc_rise_away_step. |
-| `st1b 0x8010E71C` | `Flutter_linked_actor_animation_handlers` (was `D_8010E71C`) | data | `Stg_actor_run_step_and_animate_b`, `src/ovl/st1b/text_801054DC.c:477`, calls the indexed handler; linked slots [0] Stg_start_animation_1_a, [1] Flutter_step_linked_actor_anim_08. |
-| `st1b 0x8010E768` | `Flutter_scene_actor_cue_handlers` (was `D_8010E768`) | data | `Flutter_step_scene_actor_cue`, `src/ovl/st1b/text_801054DC.c:575`, calls the indexed handler; linked slots [0] Stg_scene_start_animation_15_a, [1] Stg_scene_start_animation_16_a. |
-| `st1b 0x8010E788` | `Flutter_facing_dialogue_actor_handlers` (was `D_8010E788`) | data | `Flutter_update_facing_dialogue_actor`, `src/ovl/st1b/text_801054DC.c:607`, calls the indexed handler; linked slots [0] Flutter_init_facing_dialogue_actor, [1] Flutter_step_facing_dialogue. |
-| `st1b 0x8010E794` | `Flutter_scene_animation_handlers` (was `D_8010E794`) | data | `Stg_actor_run_step_and_animate_c`, `src/ovl/st1b/text_80106810.c:186`, calls the indexed handler; linked slots [0] Stg_start_animation_14, [1] Stg_scene_start_animation_15_b. |
-| `st1b 0x8010E7C0` | `Flutter_leash_obj_handlers` (was `D_8010E7C0`) | data | `Stg_leash_obj_run`, `src/ovl/st1b/text_80106F04.c:124`, calls the indexed handler; linked slots [0] Stg_leash_obj_init, [1] Stg_leash_obj_wander. |
-| `st1b 0x8010E7E0` | `Flutter_walker_handlers` (was `D_8010E7E0`) | data | `Stg_walker_run`, `src/ovl/st1b/text_80106F04.c:277`, calls the indexed handler; linked slots [0] Stg_walker_init, [1] Stg_walker_step. |
-| `st1b 0x8010E8E0` | `Flutter_scheduled_animation_handlers` (was `D_8010E8E0`) | data | `Stg_step_scheduled_animation`, `src/ovl/st1b/text_801079C0.c:656`, calls the indexed handler; linked slots [0] Stg_start_animation_10, [1] Stg_start_animation_11. |
-| `st1b 0x8010E8FC` | `Flutter_talk_actor_handlers` (was `D_8010E8FC`) | data | `Flutter_update_talk_actor`, `src/ovl/st1b/text_801079C0.c:677`, calls the indexed handler; linked slots [0] Flutter_init_talk_actor, [1] Flutter_step_talk_actor. |
-| `st1b 0x8010E908` | `Flutter_talk_actor_mode_handlers` (was `D_8010E908`) | data | `Flutter_step_talk_actor`, `src/ovl/st1b/text_801079C0.c:726`, calls the indexed handler; linked slots [0] Stg_dispatch_state, [1] Flutter_run_talk_actor_state. |
-| `st1b 0x8010E910` | `Flutter_idle_timer_handlers` (was `D_8010E910`) | data | `Stg_dispatch_state`, `src/ovl/st1b/text_801079C0.c:749`, calls the indexed handler; linked slots [0] Flutter_set_actor_idle_timer, [1] Flutter_count_actor_idle_timer. |
-| `st1b 0x8010E92C` | `Flutter_talk_actor_state_handlers` (was `D_8010E92C`) | data | `Flutter_run_talk_actor_state`, `src/ovl/st1b/text_801079C0.c:807`, calls the indexed handler; linked slots [0] Flutter_begin_actor_talk_turn, [1] Flutter_step_talk_actor_turn. |
-| `st1b 0x8010EA40` | `Flutter_walk_animation_mode_handlers` (was `D_8010EA40`) | data | `Stg_step_scheduled_animation_b`, `src/ovl/st1b/text_80109988.c:72`, calls the indexed handler; linked slots [0] Stg_start_animation_1_b, [1] Flutter_step_actor_walk_anim_02. |
-| `st1b 0x8010EA5C` | `Flutter_route_and_facing_actor_kinds` (was `D_8010EA5C`) | data | `Stg_dispatch_subtype`, `src/ovl/st1b/text_80109988.c:101`, calls the indexed handler; linked slots [0] Stg_route_actor_run, [1] Stg_facing_actor_run. |
-| `st1b 0x8010EA64` | `Flutter_route_actor_handlers` (was `D_8010EA64`) | data | `Stg_route_actor_run`, `src/ovl/st1b/text_80109988.c:112`, calls the indexed handler; linked slots [0] Stg_route_actor_init, [1] Stg_route_actor_step. |
-| `st1b 0x8010EA74` | `Flutter_route_actor_mode_handlers` (was `D_8010EA74`) | data | `Stg_route_actor_step`, `src/ovl/st1b/text_80109988.c:175`, calls the indexed handler; linked slots [0] Stg_route_aim_point, [1] Stg_route_walk_to_point. |
-| `st1b 0x8010EA88` | `Flutter_facing_actor_handlers` (was `D_8010EA88`) | data | `Stg_facing_actor_run`, `src/ovl/st1b/text_8010A528.c:243`, calls the indexed handler; linked slots [0] Stg_facing_actor_init, [1] Stg_facing_check. |
-| `st1b 0x8010EB24` | `Flutter_tile_cube_handlers` (was `D_8010EB24`) | data | `Stg_dispatch_tile_cube_state`, `src/ovl/st1b/text_8010A528.c:436`, calls the indexed handler; linked slots [0] Stg_tile_cube_init, [1] Stg_tile_cube_wait_event_set. |
-| `st1b 0x80113E48` | `St1b_five_tile_animation_handlers` (was `D_80113E48`) | data | `St1b_dispatch_five_tile_animation`, `src/ovl/st1b/text_8010A528.c:793`, calls the indexed handler; linked slots [0] Stg_five_tile_anim_init, [1] Stg_five_tile_anim_step. |
-| `st1b 0x80113E50` | `St1b_life_refill_handlers` (was `D_80113E50`) | data | `St1b_dispatch_life_refill`, `src/ovl/st1b/text_8010A528.c:857`, calls the indexed handler; linked slots [0] Stg_set_mode_1, [1] Stg_life_refill_wait_flag. |
+| `st1b 0x8010DF58` | `Flutter_near_actor_draw_parameters` (was `D_8010DF58`) | data | `Stg_near_actor_step`, `src/ovl/st1b/near_actor_modes.c:196`, uses near actor draw parameters: shape = D_8010DF58 + actor->f02 * 3;. |
+| `st1b 0x8010E4E4` | `Flutter_idle_state_handlers` (was `D_8010E4E4`) | data | `Stg_idle_run`, `src/ovl/st1b/near_actor_modes.c:238`, calls the indexed handler; linked slots [0] Stg_idle_wait_start, [1] Stg_idle_wait. |
+| `st1b 0x8010E4F4` | `Flutter_idle_wait_delays` (was `D_8010E4F4`) | data | `Stg_idle_wait_start`, `src/ovl/st1b/near_actor_modes.c:245`, uses idle wait delays: u8 *row = D_8010E4F4[obj->f0E & 3];. |
+| `st1b 0x8010E534` | `Flutter_near_mode1_state_handlers` (was `D_8010E534`) | data | `Stg_near_mode1_run`, `src/ovl/st1b/near_actor_modes.c:296`, calls the indexed handler; linked slots [0] Stg_near_mode1_begin, [1] Stg_near_mode1_pick. |
+| `st1b 0x8010E5A0` | `Flutter_near_mode1_delays` (was `D_8010E5A0`) | data | `Stg_near_mode1_pick`, `src/ovl/st1b/near_actor_modes.c:321`, uses near mode1 delays: u8 *row = D_8010E5A0[0];. |
+| `st1b 0x8010E560` | `Flutter_near_mode1_action_choices` (was `D_8010E560`) | data | `Stg_near_mode1_pick`, `src/ovl/st1b/near_actor_modes.c:322`, uses near mode1 action choices: u8 *idx = D_8010E560 + ((u8)obj->f0D & 0x30);. |
+| `st1b 0x8010E5C0` | `Flutter_near_mode1_turn_delays` (was `D_8010E5C0`) | data | `Stg_near_mode1_pick`, `src/ovl/st1b/near_actor_modes.c:349`, uses near mode1 turn delays: row = D_8010E5C0;. |
+| `st1b 0x8010E5D0` | `Flutter_near_mode2_state_handlers` (was `D_8010E5D0`) | data | `Stg_near_mode2_run`, `src/ovl/st1b/near_actor_modes.c:517`, calls the indexed handler; linked slots [0] Stg_near_mode2_begin, [1] Stg_near_mode2_pick. |
+| `st1b 0x8010E5FC` | `Flutter_near_mode2_delays` (was `D_8010E5FC`) | data | `Stg_near_mode2_pick`, `src/ovl/st1b/near_actor_modes.c:558`, uses near mode2 delays: u8 *countdowns = D_8010E5FC[0];. |
+| `st1b 0x8010E5EC` | `Flutter_near_mode2_action_choices` (was `D_8010E5EC`) | data | `Stg_near_mode2_pick`, `src/ovl/st1b/near_actor_modes.c:559`, uses near mode2 action choices: s32 action = D_8010E5EC[rand() & 0xF];. |
+| `st1b 0x8010E62C` | `Flutter_wander_state_handlers` (was `D_8010E62C`) | data | `Stg_wander_run`, `src/ovl/st1b/near_actor_modes.c:728`, calls the indexed handler; linked slots [0] Stg_wander_init, [1] Stg_wander_pick. |
+| `st1b 0x8010E658` | `Flutter_wander_kind_2A_action_choices` (was `D_8010E658`) | data | `Stg_wander_pick`, `src/ovl/st1b/near_actor_modes.c:772`, uses wander kind 2A action choices: row = D_8010E658;. |
+| `st1b 0x8010E678` | `Flutter_wander_kind_2A_fast_walk_choices` (was `D_8010E678`) | data | `Stg_wander_pick`, `src/ovl/st1b/near_actor_modes.c:773`, uses wander kind 2A fast walk choices: away = D_8010E678;. |
+| `st1b 0x8010E688` | `Flutter_wander_delays` (was `D_8010E688`) | data | `Stg_wander_pick`, `src/ovl/st1b/near_actor_modes.c:774`, uses wander delays: wait = D_8010E688; . |
+| `st1b 0x8010E648` | `Flutter_wander_action_choices` (was `D_8010E648`) | data | `Stg_wander_pick`, `src/ovl/st1b/near_actor_modes.c:776`, uses wander action choices: row = D_8010E648;. |
+| `st1b 0x8010E668` | `Flutter_wander_fast_walk_choices` (was `D_8010E668`) | data | `Stg_wander_pick`, `src/ovl/st1b/near_actor_modes.c:777`, uses wander fast walk choices: away = D_8010E668;. |
+| `st1b 0x8010E698` | `Flutter_near_mode4_step_handlers` (was `D_8010E698`) | data | `Stg_near_mode4_run`, `src/ovl/st1b/near_actor_modes.c:961`, calls the indexed handler; linked slots [0] Stg_near_mode4_face_begin, [1] Stg_near_mode4_face_track. |
+| `st1b 0x8010E6A8` | `Flutter_near_mode5_step_handlers` (was `D_8010E6A8`) | data | `Stg_near_mode5_run`, `src/ovl/st1b/near_actor_modes.c:1095`, calls the indexed handler; linked slots [0] Stg_near_mode5_face_begin, [1] Stg_near_mode5_face_track. |
+| `st1b 0x8010E6B4` | `Flutter_near_mode6_step_handlers` (was `D_8010E6B4`) | data | `Stg_near_mode6_run`, `src/ovl/st1b/near_actor_modes.c:1174`, calls the indexed handler; linked slots [0] Stg_near_mode6_begin, [1] Stg_near_mode4_face_track. |
+| `st1b 0x8010E6CC` | `Flutter_near_mode7_step_handlers` (was `D_8010E6CC`) | data | `Stg_near_mode7_run`, `src/ovl/st1b/near_actor_modes.c:1254`, calls the indexed handler; linked slots [0] Stg_near_mode7_camera_begin, [1] Stg_near_mode7_request_post. |
+| `st1b 0x8010E6E0` | `Flutter_near_mode8_step_handlers` (was `D_8010E6E0`) | data | `Stg_near_mode8_run`, `src/ovl/st1b/near_actor_modes.c:1354`, calls the indexed handler; linked slots [0] Stg_near_mode8_face_begin, [1] Stg_near_mode8_face_track. |
+| `st1b 0x8010E438` | `Flutter_near_walk_speeds` (was `D_8010E438`) | data | `Stg_near_move_speed`, `src/ovl/st1b/near_actor_modes.c:1490`, uses near walk speeds: return D_8010E438[obj->f02];. |
+| `st1b 0x8010E6EC` | `Flutter_group_actor_handlers` (was `D_8010E6EC`) | data | `Flutter_step_group_actor_animation`, `src/ovl/st1b/near_actor_modes.c:1530`, calls the indexed handler; linked slots [0] Flutter_init_bobbing_actor, [1] Flutter_step_bobbing_actor. |
+| `st1b 0x8010E6F8` | `Flutter_group_actor_mode_handlers` (was `D_8010E6F8`) | data | `Stg_actor_run_step_and_animate_a`, `src/ovl/st1b/near_actor_modes.c:1631`, calls the indexed handler; linked slots [0] Stg_step_sine_height, [1] Flutter_step_group_actor_vertical_drop. |
+| `st1b 0x8010E708` | `Flutter_npc_rise_away_handlers` (was `D_8010E708`) | data | `Stg_npc_rise_away_run`, `src/ovl/st1b/npcs_and_scene_anims.c:390`, calls the indexed handler; linked slots [0] Stg_npc_rise_away_init, [1] Stg_npc_rise_away_step. |
+| `st1b 0x8010E71C` | `Flutter_linked_actor_animation_handlers` (was `D_8010E71C`) | data | `Stg_actor_run_step_and_animate_b`, `src/ovl/st1b/npcs_and_scene_anims.c:477`, calls the indexed handler; linked slots [0] Stg_start_animation_1_a, [1] Flutter_step_linked_actor_anim_08. |
+| `st1b 0x8010E768` | `Flutter_scene_actor_cue_handlers` (was `D_8010E768`) | data | `Flutter_step_scene_actor_cue`, `src/ovl/st1b/npcs_and_scene_anims.c:575`, calls the indexed handler; linked slots [0] Stg_scene_start_animation_15_a, [1] Stg_scene_start_animation_16_a. |
+| `st1b 0x8010E788` | `Flutter_facing_dialogue_actor_handlers` (was `D_8010E788`) | data | `Flutter_update_facing_dialogue_actor`, `src/ovl/st1b/npcs_and_scene_anims.c:607`, calls the indexed handler; linked slots [0] Flutter_init_facing_dialogue_actor, [1] Flutter_step_facing_dialogue. |
+| `st1b 0x8010E794` | `Flutter_scene_animation_handlers` (was `D_8010E794`) | data | `Stg_actor_run_step_and_animate_c`, `src/ovl/st1b/facing_dialogue.c:186`, calls the indexed handler; linked slots [0] Stg_start_animation_14, [1] Stg_scene_start_animation_15_b. |
+| `st1b 0x8010E7C0` | `Flutter_leash_obj_handlers` (was `D_8010E7C0`) | data | `Stg_leash_obj_run`, `src/ovl/st1b/leash_obj.c:124`, calls the indexed handler; linked slots [0] Stg_leash_obj_init, [1] Stg_leash_obj_wander. |
+| `st1b 0x8010E7E0` | `Flutter_walker_handlers` (was `D_8010E7E0`) | data | `Stg_walker_run`, `src/ovl/st1b/leash_obj.c:277`, calls the indexed handler; linked slots [0] Stg_walker_init, [1] Stg_walker_step. |
+| `st1b 0x8010E8E0` | `Flutter_scheduled_animation_handlers` (was `D_8010E8E0`) | data | `Stg_step_scheduled_animation`, `src/ovl/st1b/walker_talk_actor.c:656`, calls the indexed handler; linked slots [0] Stg_start_animation_10, [1] Stg_start_animation_11. |
+| `st1b 0x8010E8FC` | `Flutter_talk_actor_handlers` (was `D_8010E8FC`) | data | `Flutter_update_talk_actor`, `src/ovl/st1b/walker_talk_actor.c:677`, calls the indexed handler; linked slots [0] Flutter_init_talk_actor, [1] Flutter_step_talk_actor. |
+| `st1b 0x8010E908` | `Flutter_talk_actor_mode_handlers` (was `D_8010E908`) | data | `Flutter_step_talk_actor`, `src/ovl/st1b/walker_talk_actor.c:726`, calls the indexed handler; linked slots [0] Stg_dispatch_state, [1] Flutter_run_talk_actor_state. |
+| `st1b 0x8010E910` | `Flutter_idle_timer_handlers` (was `D_8010E910`) | data | `Stg_dispatch_state`, `src/ovl/st1b/walker_talk_actor.c:749`, calls the indexed handler; linked slots [0] Flutter_set_actor_idle_timer, [1] Flutter_count_actor_idle_timer. |
+| `st1b 0x8010E92C` | `Flutter_talk_actor_state_handlers` (was `D_8010E92C`) | data | `Flutter_run_talk_actor_state`, `src/ovl/st1b/walker_talk_actor.c:807`, calls the indexed handler; linked slots [0] Flutter_begin_actor_talk_turn, [1] Flutter_step_talk_actor_turn. |
+| `st1b 0x8010EA40` | `Flutter_walk_animation_mode_handlers` (was `D_8010EA40`) | data | `Stg_step_scheduled_animation_b`, `src/ovl/st1b/route_actor.c:72`, calls the indexed handler; linked slots [0] Stg_start_animation_1_b, [1] Flutter_step_actor_walk_anim_02. |
+| `st1b 0x8010EA5C` | `Flutter_route_and_facing_actor_kinds` (was `D_8010EA5C`) | data | `Stg_dispatch_subtype`, `src/ovl/st1b/route_actor.c:101`, calls the indexed handler; linked slots [0] Stg_route_actor_run, [1] Stg_facing_actor_run. |
+| `st1b 0x8010EA64` | `Flutter_route_actor_handlers` (was `D_8010EA64`) | data | `Stg_route_actor_run`, `src/ovl/st1b/route_actor.c:112`, calls the indexed handler; linked slots [0] Stg_route_actor_init, [1] Stg_route_actor_step. |
+| `st1b 0x8010EA74` | `Flutter_route_actor_mode_handlers` (was `D_8010EA74`) | data | `Stg_route_actor_step`, `src/ovl/st1b/route_actor.c:175`, calls the indexed handler; linked slots [0] Stg_route_aim_point, [1] Stg_route_walk_to_point. |
+| `st1b 0x8010EA88` | `Flutter_facing_actor_handlers` (was `D_8010EA88`) | data | `Stg_facing_actor_run`, `src/ovl/st1b/route_tiles_refill.c:243`, calls the indexed handler; linked slots [0] Stg_facing_actor_init, [1] Stg_facing_check. |
+| `st1b 0x8010EB24` | `Flutter_tile_cube_handlers` (was `D_8010EB24`) | data | `Stg_dispatch_tile_cube_state`, `src/ovl/st1b/route_tiles_refill.c:436`, calls the indexed handler; linked slots [0] Stg_tile_cube_init, [1] Stg_tile_cube_wait_event_set. |
+| `st1b 0x80113E48` | `St1b_five_tile_animation_handlers` (was `D_80113E48`) | data | `St1b_dispatch_five_tile_animation`, `src/ovl/st1b/route_tiles_refill.c:793`, calls the indexed handler; linked slots [0] Stg_five_tile_anim_init, [1] Stg_five_tile_anim_step. |
+| `st1b 0x80113E50` | `St1b_life_refill_handlers` (was `D_80113E50`) | data | `St1b_dispatch_life_refill`, `src/ovl/st1b/route_tiles_refill.c:857`, calls the indexed handler; linked slots [0] Stg_set_mode_1, [1] Stg_life_refill_wait_flag. |
 | `st1b 0x8010C580` | `Flutter_pool_20_kind_05_subhandlers` (was `D_8010C580`) | data | `Stg_install_object_tables`, `src/ovl/st1b/text.c:249`, installs the pool 20 table; row at kind 05, subkind 0, points to Stg_near_actor_run; Actor_step_pool_20 performs both lookups. |
 | `st1b 0x8010C584` | `Flutter_pool_20_kind_0A_subhandlers` (was `D_8010C584`) | data | `Stg_install_object_tables`, `src/ovl/st1b/text.c:249`, installs the pool 20 table; row at kind 0A, subkind 0, points to Stg_init_and_run_object; Actor_step_pool_20 performs both lookups. |
 | `st1b 0x8010C5A8` | `Flutter_pool_20_kind_10_subhandlers` (was `D_8010C5A8`) | data | `Stg_install_object_tables`, `src/ovl/st1b/text.c:249`, installs the pool 20 table; row at kind 10, subkind 0, points to Stg_actor_slot_run; Actor_step_pool_20 performs both lookups. |
@@ -383,56 +383,56 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st1b 0x8010DF28` | `Flutter_ending_departure_script` (was `D_8010DF28`) | data | `Flutter_begin_ending_departure`, `src/ovl/st1b/text.c:1274`, passes the first record to Scene_start_script. |
 | `st1b 0x8010DDC8` | `Flutter_ending_departure_stop_word` (was `D_8010DDC8`) | data | `Flutter_begin_ending_departure`, `src/ovl/st1b/text.c:1274`, passes the stop word to Scene_start_script. |
 | `st1b 0x8010DEB0` | `Flutter_ending_departure_spawn_records` (was `D_8010DEB0`) | data | `Flutter_begin_ending_departure`, `src/ovl/st1b/text.c:1275`, passes successive twenty-byte entries to Scene_spawn_record. |
-| `st1b 0x80113E64` | `Flutter_talk_camera_target` (was `D_80113E64`) | data | `Stg_talk_npc_wait_select`, `src/ovl/st1b/text_801054DC.c:332`, passes the actor-derived position to Camera_move_start_scene_hold. |
-| `st1b 0x8010E7B0` | `Flutter_talk_object_states` (was `D_8010E7B0`) | data | `Stg_state_dispatch_frame_update`, `src/ovl/st1b/text_80106810.c:207`, calls the state slot whose linked target is Stg_talk_object_step. |
-| `st1b 0x80113E74` | `Flutter_second_talk_camera_target` (was `D_80113E74`) | data | `Stg_talk_npc_wait_select_b`, `src/ovl/st1b/text_80106F04.c:109`, passes the second talk actor’s position to Camera_move_start_scene_hold. |
-| `st1b 0x80113E94` | `Flutter_slot5_pair_10_script_cursor` (was `D_80113E94`) | data | `Stg_step_slot5_vertex_scripts`, `src/ovl/st1b/text_801079C0.c:535`, reads the script duration through this cursor and advances it by four bytes per entry. |
-| `st1b 0x80113E98` | `Flutter_slot5_pair_10_elapsed_ticks` (was `D_80113E98`) | data | `Stg_step_slot5_vertex_scripts`, `src/ovl/st1b/text_801079C0.c:543`, increments elapsed ticks through this address until they reach the entry duration. |
-| `st1b 0x80113E9C` | `Flutter_slot5_pair_12_script_cursor` (was `D_80113E9C`) | data | `Stg_step_slot5_vertex_scripts`, `src/ovl/st1b/text_801079C0.c:553`, reads the script duration through this cursor and advances it by four bytes per entry. |
-| `st1b 0x80113EA0` | `Flutter_slot5_pair_12_elapsed_ticks` (was `D_80113EA0`) | data | `Stg_step_slot5_vertex_scripts`, `src/ovl/st1b/text_801079C0.c:561`, increments elapsed ticks through this address until they reach the entry duration. |
-| `st1b 0x8010E864` | `Flutter_slot5_pair_10_scripts` (was `D_8010E864`) | data | `Stg_trigger_slot5_vertex_scripts`, `src/ovl/st1b/text_801079C0.c:581`, the cue index selects the vertex script installed into the matching pair cursor. |
-| `st1b 0x8010E870` | `Flutter_slot5_pair_12_scripts` (was `D_8010E870`) | data | `Stg_trigger_slot5_vertex_scripts`, `src/ovl/st1b/text_801079C0.c:587`, the cue index selects the vertex script installed into the matching pair cursor. |
-| `st1b 0x80113EA8` | `Flutter_slot5_pair_12_cue_cursor` (was `D_80113EA8`) | data | `Stg_trigger_slot5_vertex_scripts`, `src/ovl/st1b/text_801079C0.c:589`, advances to the next six-byte cue after both scene keys match. |
-| `st1b 0x8010E87C` | `Flutter_slot5_pair_10_scene_48_cues` (was `D_8010E87C`) | data | `Flutter_init_actor_vertex_cues`, `src/ovl/st1b/text_801079C0.c:606`, initializes the cue cursor for this vertex pair. |
-| `st1b 0x8010E89C` | `Flutter_slot5_pair_12_scene_48_cues` (was `D_8010E89C`) | data | `Flutter_init_actor_vertex_cues`, `src/ovl/st1b/text_801079C0.c:607`, initializes the cue cursor for this vertex pair. |
-| `st1b 0x8010E8C0` | `Flutter_slot5_pair_10_default_cues` (was `D_8010E8C0`) | data | `Flutter_init_actor_vertex_cues`, `src/ovl/st1b/text_801079C0.c:609`, initializes the cue cursor for this vertex pair. |
-| `st1b 0x8010E8CC` | `Flutter_slot5_pair_12_default_cues` (was `D_8010E8CC`) | data | `Flutter_init_actor_vertex_cues`, `src/ovl/st1b/text_801079C0.c:610`, initializes the cue cursor for this vertex pair. |
-| `st1b 0x8010E91C` | `Flutter_talk_actor_idle_delays` (was `D_8010E91C`) | data | `Flutter_set_actor_idle_timer`, `src/ovl/st1b/text_801079C0.c:778`, loads the indexed delay into the talk actor idle timer. |
-| `st1b 0x80113EAC` | `Flutter_slot6_pair_10_script_cursor` (was `D_80113EAC`) | data | `Stg_step_slot6_vertex_scripts`, `src/ovl/st1b/text_801079C0.c:923`, reads the script duration through this cursor and advances it by four bytes per entry. |
-| `st1b 0x80113EB8` | `Flutter_slot6_pair_12_elapsed_ticks` (was `D_80113EB8`) | data | `Stg_step_slot6_vertex_scripts`, `src/ovl/st1b/text_801079C0.c:949`, increments elapsed ticks through this address until they reach the entry duration. |
-| `st1b 0x8010E990` | `Flutter_slot6_pair_10_scripts` (was `D_8010E990`) | data | `Stg_trigger_slot6_vertex_scripts`, `src/ovl/st1b/text_801079C0.c:969`, the cue index selects the vertex script installed into the matching pair cursor. |
-| `st1b 0x80113EBC` | `Flutter_slot6_pair_10_cue_cursor` (was `D_80113EBC`) | data | `Stg_trigger_slot6_vertex_scripts`, `src/ovl/st1b/text_801079C0.c:971`, advances to the next six-byte cue after both scene keys match. |
-| `st1b 0x8010E9A0` | `Flutter_slot6_pair_12_scripts` (was `D_8010E9A0`) | data | `Stg_trigger_slot6_vertex_scripts`, `src/ovl/st1b/text_801079C0.c:975`, the cue index selects the vertex script installed into the matching pair cursor. |
-| `st1b 0x80113EC0` | `Flutter_slot6_pair_12_cue_cursor` (was `D_80113EC0`) | data | `Stg_trigger_slot6_vertex_scripts`, `src/ovl/st1b/text_801079C0.c:977`, advances to the next six-byte cue after both scene keys match. |
-| `st1b 0x8010E9B0` | `Flutter_slot6_pair_10_scene_48_cues` (was `D_8010E9B0`) | data | `Flutter_init_scene_animation_tracks`, `src/ovl/st1b/text_801079C0.c:992`, initializes the cue cursor for this vertex pair. |
-| `st1b 0x8010E9D0` | `Flutter_slot6_pair_12_scene_48_cues` (was `D_8010E9D0`) | data | `Flutter_init_scene_animation_tracks`, `src/ovl/st1b/text_801079C0.c:993`, initializes the cue cursor for this vertex pair. |
-| `st1b 0x8010EA14` | `Flutter_slot6_pair_10_default_cues` (was `D_8010EA14`) | data | `Flutter_init_scene_animation_tracks`, `src/ovl/st1b/text_801079C0.c:995`, initializes the cue cursor for this vertex pair. |
-| `st1b 0x8010EA28` | `Flutter_slot6_pair_12_default_cues` (was `D_8010EA28`) | data | `Flutter_init_scene_animation_tracks`, `src/ovl/st1b/text_801079C0.c:996`, initializes the cue cursor for this vertex pair. |
-| `st1b 0x8010EA98` | `Flutter_route_points` (was `D_8010EA98`) | data | `Stg_route_aim_point`, `src/ovl/st1b/text_80109988.c:254`, measures distance and bearing between eight-byte route points. |
-| `st1b 0x8010EB40` | `Flutter_tile_vertex_0_v_offsets` (was `D_8010EB40`) | data | `Stg_tile_cube_flatten`, `src/ovl/st1b/text_8010A528.c:542`, subtracts the per-quad offset from this vertex V byte. |
-| `st1b 0x8010EB41` | `Flutter_tile_vertex_1_v_offsets` (was `D_8010EB41`) | data | `Stg_tile_cube_flatten`, `src/ovl/st1b/text_8010A528.c:544`, subtracts the per-quad offset from this vertex V byte. |
-| `st1b 0x8010EB42` | `Flutter_tile_vertex_2_v_offsets` (was `D_8010EB42`) | data | `Stg_tile_cube_flatten`, `src/ovl/st1b/text_8010A528.c:546`, subtracts the per-quad offset from this vertex V byte. |
-| `st1b 0x8010EB43` | `Flutter_tile_vertex_3_v_offsets` (was `D_8010EB43`) | data | `Stg_tile_cube_flatten`, `src/ovl/st1b/text_8010A528.c:547`, subtracts the per-quad offset from this vertex V byte. |
-| `st1b 0x80113CD0` | `Flutter_tile_variant_state_rows` (was `D_80113CD0`) | data | `Stg_variant_state_dispatch`, `src/ovl/st1b/text_8010A528.c:621`, selects a handler row by variant, then calls the state entry. |
-| `st1b 0x80113BF0` | `Flutter_tile_script_node_keys` (was `D_80113BF0`) | data | `Stg_tile_script_init`, `src/ovl/st1b/text_8010A528.c:630`, resolves the selected HED node key with func_8003AC24. |
-| `st1b 0x80113D01` | `Flutter_tile_strip_0_ticks` (was `D_80113D01`) | data | `Stg_five_tile_anim_init`, `src/ovl/st1b/text_8010A528.c:812`, seeds the strip countdown from the duration byte in its first frame record. |
-| `st1b 0x80113D3B` | `Flutter_tile_strip_1_ticks` (was `D_80113D3B`) | data | `Stg_five_tile_anim_init`, `src/ovl/st1b/text_8010A528.c:813`, seeds the strip countdown from the duration byte in its first frame record. |
-| `st1b 0x80113D75` | `Flutter_tile_strip_2_ticks` (was `D_80113D75`) | data | `Stg_five_tile_anim_init`, `src/ovl/st1b/text_8010A528.c:814`, seeds the strip countdown from the duration byte in its first frame record. |
-| `st1b 0x80113DAF` | `Flutter_tile_strip_3_ticks` (was `D_80113DAF`) | data | `Stg_five_tile_anim_init`, `src/ovl/st1b/text_8010A528.c:815`, seeds the strip countdown from the duration byte in its first frame record. |
-| `st1b 0x80113DE9` | `Flutter_tile_strip_4_ticks` (was `D_80113DE9`) | data | `Stg_five_tile_anim_init`, `src/ovl/st1b/text_8010A528.c:816`, seeds the strip countdown from the duration byte in its first frame record. |
-| `st1b 0x80113D00` | `Flutter_tile_strip_frames` (was `D_80113D00`) | data | `Stg_five_tile_anim_step`, `src/ovl/st1b/text_8010A528.c:838`, selects the frame by strip and animation index. |
-| `st1b 0x80113E40` | `Flutter_tile_strip_node_indices` (was `D_80113E40`) | data | `Stg_five_tile_anim_step`, `src/ovl/st1b/text_8010A528.c:842`, selects the node passed to Stage_node_pair_read. |
-| `st1b 0x80113E38` | `Flutter_tile_strip_rows` (was `D_80113E38`) | data | `Stg_five_tile_anim_step`, `src/ovl/st1b/text_8010A528.c:843`, selects the same UV row for reading and writing. |
-| `st1b 0x80113E24` | `Flutter_tile_strip_u_bases` (was `D_80113E24`) | data | `Stg_five_tile_anim_step`, `src/ovl/st1b/text_8010A528.c:844`, adds the selected frame offset to each vertex U byte. |
-| `st1b 0x80113E5C` | `Flutter_stage16_exit_flags` (was `D_80113E5C`) | data | `Stg_step_exit_to_stage16_on_scene_flag`, `src/ovl/st1b/text_8010A528.c:962`, tests the entry flag before requesting the stage 0x16 transition. |
-| `st1b 0x8010E724` | `Flutter_animated_scene_cues` (was `D_8010E724`) | data | `Flutter_step_scene_actor_cue`, `src/ovl/st1b/text_801054DC.c:581`, indexes a 32-frame cue row by cue selector and frame. |
-| `st1b 0x8010E764` | `Flutter_static_scene_cues` (was `D_8010E764`) | data | `Flutter_step_scene_actor_cue`, `src/ovl/st1b/text_801054DC.c:589`, selects the static cue value when cue animation is disabled. |
-| `st1b 0x8010E7D0` | `Flutter_ground_height_jitter` (was `D_8010E7D0`) | data | `Stg_leash_obj_hover`, `src/ovl/st1b/text_80106F04.c:242`, loads one of eight offsets for the ground-height adjustment. |
-| `st1b 0x8010EA90` | `Flutter_route_segment_origins` (was `D_8010EA90`) | data | `Stg_route_point_event`, `src/ovl/st1b/text_8010A528.c:128`, measures the distance from this selected point to the point two entries ahead. |
-| `st1b 0x8010EAA0` | `Flutter_route_segment_targets` (was `D_8010EAA0`) | data | `Stg_route_curve_to_point`, `src/ovl/st1b/text_8010A528.c:189`, measures distance from the actor position to the selected target point. |
-| `st1b 0x80113CAC` | `Flutter_tile_scripts` (was `D_80113CAC`) | data | `Stg_tile_script_step`, `src/ovl/st1b/text_8010A528.c:718`, selects a script of duration and tile index byte pairs. |
-| `st1b 0x80113CFC` | `Flutter_tile_script_pair_indices` (was `D_80113CFC`) | data | `Stg_tile_script_step`, `src/ovl/st1b/text_8010A528.c:720`, selects the node pair for the replacement UV row. |
-| `st1b 0x80113BFC` | `Flutter_tile_script_uv_rows` (was `D_80113BFC`) | data | `Stg_tile_script_step`, `src/ovl/st1b/text_8010A528.c:735`, copies the UV bytes indexed by the current tile into the node pair. |
+| `st1b 0x80113E64` | `Flutter_talk_camera_target` (was `D_80113E64`) | data | `Stg_talk_npc_wait_select`, `src/ovl/st1b/npcs_and_scene_anims.c:332`, passes the actor-derived position to Camera_move_start_scene_hold. |
+| `st1b 0x8010E7B0` | `Flutter_talk_object_states` (was `D_8010E7B0`) | data | `Stg_state_dispatch_frame_update`, `src/ovl/st1b/facing_dialogue.c:207`, calls the state slot whose linked target is Stg_talk_object_step. |
+| `st1b 0x80113E74` | `Flutter_second_talk_camera_target` (was `D_80113E74`) | data | `Stg_talk_npc_wait_select_b`, `src/ovl/st1b/leash_obj.c:109`, passes the second talk actor’s position to Camera_move_start_scene_hold. |
+| `st1b 0x80113E94` | `Flutter_slot5_pair_10_script_cursor` (was `D_80113E94`) | data | `Stg_step_slot5_vertex_scripts`, `src/ovl/st1b/walker_talk_actor.c:535`, reads the script duration through this cursor and advances it by four bytes per entry. |
+| `st1b 0x80113E98` | `Flutter_slot5_pair_10_elapsed_ticks` (was `D_80113E98`) | data | `Stg_step_slot5_vertex_scripts`, `src/ovl/st1b/walker_talk_actor.c:543`, increments elapsed ticks through this address until they reach the entry duration. |
+| `st1b 0x80113E9C` | `Flutter_slot5_pair_12_script_cursor` (was `D_80113E9C`) | data | `Stg_step_slot5_vertex_scripts`, `src/ovl/st1b/walker_talk_actor.c:553`, reads the script duration through this cursor and advances it by four bytes per entry. |
+| `st1b 0x80113EA0` | `Flutter_slot5_pair_12_elapsed_ticks` (was `D_80113EA0`) | data | `Stg_step_slot5_vertex_scripts`, `src/ovl/st1b/walker_talk_actor.c:561`, increments elapsed ticks through this address until they reach the entry duration. |
+| `st1b 0x8010E864` | `Flutter_slot5_pair_10_scripts` (was `D_8010E864`) | data | `Stg_trigger_slot5_vertex_scripts`, `src/ovl/st1b/walker_talk_actor.c:581`, the cue index selects the vertex script installed into the matching pair cursor. |
+| `st1b 0x8010E870` | `Flutter_slot5_pair_12_scripts` (was `D_8010E870`) | data | `Stg_trigger_slot5_vertex_scripts`, `src/ovl/st1b/walker_talk_actor.c:587`, the cue index selects the vertex script installed into the matching pair cursor. |
+| `st1b 0x80113EA8` | `Flutter_slot5_pair_12_cue_cursor` (was `D_80113EA8`) | data | `Stg_trigger_slot5_vertex_scripts`, `src/ovl/st1b/walker_talk_actor.c:589`, advances to the next six-byte cue after both scene keys match. |
+| `st1b 0x8010E87C` | `Flutter_slot5_pair_10_scene_48_cues` (was `D_8010E87C`) | data | `Flutter_init_actor_vertex_cues`, `src/ovl/st1b/walker_talk_actor.c:606`, initializes the cue cursor for this vertex pair. |
+| `st1b 0x8010E89C` | `Flutter_slot5_pair_12_scene_48_cues` (was `D_8010E89C`) | data | `Flutter_init_actor_vertex_cues`, `src/ovl/st1b/walker_talk_actor.c:607`, initializes the cue cursor for this vertex pair. |
+| `st1b 0x8010E8C0` | `Flutter_slot5_pair_10_default_cues` (was `D_8010E8C0`) | data | `Flutter_init_actor_vertex_cues`, `src/ovl/st1b/walker_talk_actor.c:609`, initializes the cue cursor for this vertex pair. |
+| `st1b 0x8010E8CC` | `Flutter_slot5_pair_12_default_cues` (was `D_8010E8CC`) | data | `Flutter_init_actor_vertex_cues`, `src/ovl/st1b/walker_talk_actor.c:610`, initializes the cue cursor for this vertex pair. |
+| `st1b 0x8010E91C` | `Flutter_talk_actor_idle_delays` (was `D_8010E91C`) | data | `Flutter_set_actor_idle_timer`, `src/ovl/st1b/walker_talk_actor.c:778`, loads the indexed delay into the talk actor idle timer. |
+| `st1b 0x80113EAC` | `Flutter_slot6_pair_10_script_cursor` (was `D_80113EAC`) | data | `Stg_step_slot6_vertex_scripts`, `src/ovl/st1b/walker_talk_actor.c:923`, reads the script duration through this cursor and advances it by four bytes per entry. |
+| `st1b 0x80113EB8` | `Flutter_slot6_pair_12_elapsed_ticks` (was `D_80113EB8`) | data | `Stg_step_slot6_vertex_scripts`, `src/ovl/st1b/walker_talk_actor.c:949`, increments elapsed ticks through this address until they reach the entry duration. |
+| `st1b 0x8010E990` | `Flutter_slot6_pair_10_scripts` (was `D_8010E990`) | data | `Stg_trigger_slot6_vertex_scripts`, `src/ovl/st1b/walker_talk_actor.c:969`, the cue index selects the vertex script installed into the matching pair cursor. |
+| `st1b 0x80113EBC` | `Flutter_slot6_pair_10_cue_cursor` (was `D_80113EBC`) | data | `Stg_trigger_slot6_vertex_scripts`, `src/ovl/st1b/walker_talk_actor.c:971`, advances to the next six-byte cue after both scene keys match. |
+| `st1b 0x8010E9A0` | `Flutter_slot6_pair_12_scripts` (was `D_8010E9A0`) | data | `Stg_trigger_slot6_vertex_scripts`, `src/ovl/st1b/walker_talk_actor.c:975`, the cue index selects the vertex script installed into the matching pair cursor. |
+| `st1b 0x80113EC0` | `Flutter_slot6_pair_12_cue_cursor` (was `D_80113EC0`) | data | `Stg_trigger_slot6_vertex_scripts`, `src/ovl/st1b/walker_talk_actor.c:977`, advances to the next six-byte cue after both scene keys match. |
+| `st1b 0x8010E9B0` | `Flutter_slot6_pair_10_scene_48_cues` (was `D_8010E9B0`) | data | `Flutter_init_scene_animation_tracks`, `src/ovl/st1b/walker_talk_actor.c:992`, initializes the cue cursor for this vertex pair. |
+| `st1b 0x8010E9D0` | `Flutter_slot6_pair_12_scene_48_cues` (was `D_8010E9D0`) | data | `Flutter_init_scene_animation_tracks`, `src/ovl/st1b/walker_talk_actor.c:993`, initializes the cue cursor for this vertex pair. |
+| `st1b 0x8010EA14` | `Flutter_slot6_pair_10_default_cues` (was `D_8010EA14`) | data | `Flutter_init_scene_animation_tracks`, `src/ovl/st1b/walker_talk_actor.c:995`, initializes the cue cursor for this vertex pair. |
+| `st1b 0x8010EA28` | `Flutter_slot6_pair_12_default_cues` (was `D_8010EA28`) | data | `Flutter_init_scene_animation_tracks`, `src/ovl/st1b/walker_talk_actor.c:996`, initializes the cue cursor for this vertex pair. |
+| `st1b 0x8010EA98` | `Flutter_route_points` (was `D_8010EA98`) | data | `Stg_route_aim_point`, `src/ovl/st1b/route_actor.c:254`, measures distance and bearing between eight-byte route points. |
+| `st1b 0x8010EB40` | `Flutter_tile_vertex_0_v_offsets` (was `D_8010EB40`) | data | `Stg_tile_cube_flatten`, `src/ovl/st1b/route_tiles_refill.c:542`, subtracts the per-quad offset from this vertex V byte. |
+| `st1b 0x8010EB41` | `Flutter_tile_vertex_1_v_offsets` (was `D_8010EB41`) | data | `Stg_tile_cube_flatten`, `src/ovl/st1b/route_tiles_refill.c:544`, subtracts the per-quad offset from this vertex V byte. |
+| `st1b 0x8010EB42` | `Flutter_tile_vertex_2_v_offsets` (was `D_8010EB42`) | data | `Stg_tile_cube_flatten`, `src/ovl/st1b/route_tiles_refill.c:546`, subtracts the per-quad offset from this vertex V byte. |
+| `st1b 0x8010EB43` | `Flutter_tile_vertex_3_v_offsets` (was `D_8010EB43`) | data | `Stg_tile_cube_flatten`, `src/ovl/st1b/route_tiles_refill.c:547`, subtracts the per-quad offset from this vertex V byte. |
+| `st1b 0x80113CD0` | `Flutter_tile_variant_state_rows` (was `D_80113CD0`) | data | `Stg_variant_state_dispatch`, `src/ovl/st1b/route_tiles_refill.c:621`, selects a handler row by variant, then calls the state entry. |
+| `st1b 0x80113BF0` | `Flutter_tile_script_node_keys` (was `D_80113BF0`) | data | `Stg_tile_script_init`, `src/ovl/st1b/route_tiles_refill.c:630`, resolves the selected HED node key with func_8003AC24. |
+| `st1b 0x80113D01` | `Flutter_tile_strip_0_ticks` (was `D_80113D01`) | data | `Stg_five_tile_anim_init`, `src/ovl/st1b/route_tiles_refill.c:812`, seeds the strip countdown from the duration byte in its first frame record. |
+| `st1b 0x80113D3B` | `Flutter_tile_strip_1_ticks` (was `D_80113D3B`) | data | `Stg_five_tile_anim_init`, `src/ovl/st1b/route_tiles_refill.c:813`, seeds the strip countdown from the duration byte in its first frame record. |
+| `st1b 0x80113D75` | `Flutter_tile_strip_2_ticks` (was `D_80113D75`) | data | `Stg_five_tile_anim_init`, `src/ovl/st1b/route_tiles_refill.c:814`, seeds the strip countdown from the duration byte in its first frame record. |
+| `st1b 0x80113DAF` | `Flutter_tile_strip_3_ticks` (was `D_80113DAF`) | data | `Stg_five_tile_anim_init`, `src/ovl/st1b/route_tiles_refill.c:815`, seeds the strip countdown from the duration byte in its first frame record. |
+| `st1b 0x80113DE9` | `Flutter_tile_strip_4_ticks` (was `D_80113DE9`) | data | `Stg_five_tile_anim_init`, `src/ovl/st1b/route_tiles_refill.c:816`, seeds the strip countdown from the duration byte in its first frame record. |
+| `st1b 0x80113D00` | `Flutter_tile_strip_frames` (was `D_80113D00`) | data | `Stg_five_tile_anim_step`, `src/ovl/st1b/route_tiles_refill.c:838`, selects the frame by strip and animation index. |
+| `st1b 0x80113E40` | `Flutter_tile_strip_node_indices` (was `D_80113E40`) | data | `Stg_five_tile_anim_step`, `src/ovl/st1b/route_tiles_refill.c:842`, selects the node passed to Stage_node_pair_read. |
+| `st1b 0x80113E38` | `Flutter_tile_strip_rows` (was `D_80113E38`) | data | `Stg_five_tile_anim_step`, `src/ovl/st1b/route_tiles_refill.c:843`, selects the same UV row for reading and writing. |
+| `st1b 0x80113E24` | `Flutter_tile_strip_u_bases` (was `D_80113E24`) | data | `Stg_five_tile_anim_step`, `src/ovl/st1b/route_tiles_refill.c:844`, adds the selected frame offset to each vertex U byte. |
+| `st1b 0x80113E5C` | `Flutter_stage16_exit_flags` (was `D_80113E5C`) | data | `Stg_step_exit_to_stage16_on_scene_flag`, `src/ovl/st1b/route_tiles_refill.c:962`, tests the entry flag before requesting the stage 0x16 transition. |
+| `st1b 0x8010E724` | `Flutter_animated_scene_cues` (was `D_8010E724`) | data | `Flutter_step_scene_actor_cue`, `src/ovl/st1b/npcs_and_scene_anims.c:581`, indexes a 32-frame cue row by cue selector and frame. |
+| `st1b 0x8010E764` | `Flutter_static_scene_cues` (was `D_8010E764`) | data | `Flutter_step_scene_actor_cue`, `src/ovl/st1b/npcs_and_scene_anims.c:589`, selects the static cue value when cue animation is disabled. |
+| `st1b 0x8010E7D0` | `Flutter_ground_height_jitter` (was `D_8010E7D0`) | data | `Stg_leash_obj_hover`, `src/ovl/st1b/leash_obj.c:242`, loads one of eight offsets for the ground-height adjustment. |
+| `st1b 0x8010EA90` | `Flutter_route_segment_origins` (was `D_8010EA90`) | data | `Stg_route_point_event`, `src/ovl/st1b/route_tiles_refill.c:128`, measures the distance from this selected point to the point two entries ahead. |
+| `st1b 0x8010EAA0` | `Flutter_route_segment_targets` (was `D_8010EAA0`) | data | `Stg_route_curve_to_point`, `src/ovl/st1b/route_tiles_refill.c:189`, measures distance from the actor position to the selected target point. |
+| `st1b 0x80113CAC` | `Flutter_tile_scripts` (was `D_80113CAC`) | data | `Stg_tile_script_step`, `src/ovl/st1b/route_tiles_refill.c:718`, selects a script of duration and tile index byte pairs. |
+| `st1b 0x80113CFC` | `Flutter_tile_script_pair_indices` (was `D_80113CFC`) | data | `Stg_tile_script_step`, `src/ovl/st1b/route_tiles_refill.c:720`, selects the node pair for the replacement UV row. |
+| `st1b 0x80113BFC` | `Flutter_tile_script_uv_rows` (was `D_80113BFC`) | data | `Stg_tile_script_step`, `src/ovl/st1b/route_tiles_refill.c:735`, copies the UV bytes indexed by the current tile into the node pair. |
 
 #### Proposals held in m7-namepass10 r1
 
@@ -440,13 +440,13 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 |---|---|---|
 | D_8010C7B8 | Flutter_pool_60_handlers | Stg_install_object_tables at src/ovl/st1b/text.c:251. same address spelling in st0c, st0d (cross-overlay proposal). |
 | D_8010C884 | Flutter_pool_E0_handlers | Stg_install_object_tables at src/ovl/st1b/text.c:254. same address spelling in st04 (cross-overlay proposal). |
-| D_8010E4B4 | Flutter_near_actor_handlers | Stg_near_actor_run at src/ovl/st1b/text_801022D4.c:118. same address spelling in st0d (cross-overlay proposal). |
-| D_8010E4C0 | Flutter_near_actor_mode_handlers | Stg_near_actor_step at src/ovl/st1b/text_801022D4.c:208. same address spelling in st0d (cross-overlay proposal). |
-| D_8010E700 | Flutter_actor_slot_handlers | Stg_actor_slot_run at src/ovl/st1b/text_801022D4.c:1667. same address spelling in st0d (cross-overlay proposal). |
-| D_80113EA4 | Flutter_slot5_pair_10_cue_cursor | Stg_trigger_slot5_vertex_scripts at src/ovl/st1b/text_801079C0.c:583. same address spelling in st10 (cross-overlay proposal). |
-| D_80113EB0 | Flutter_slot6_pair_10_elapsed_ticks | Stg_step_slot6_vertex_scripts at src/ovl/st1b/text_801079C0.c:931. same address spelling in st10 (cross-overlay proposal). |
-| D_80113EB4 | Flutter_slot6_pair_12_script_cursor | Stg_step_slot6_vertex_scripts at src/ovl/st1b/text_801079C0.c:941. same address spelling in st10 (cross-overlay proposal). |
-| D_80113E84 | St1b_selection_camera_hold_point | Stg_walker_wait_select at src/ovl/st1b/text_801079C0.c:421. Done in m7-gname4 as St1b_selection_camera_hold_point. |
+| D_8010E4B4 | Flutter_near_actor_handlers | Stg_near_actor_run at src/ovl/st1b/near_actor_modes.c:118. same address spelling in st0d (cross-overlay proposal). |
+| D_8010E4C0 | Flutter_near_actor_mode_handlers | Stg_near_actor_step at src/ovl/st1b/near_actor_modes.c:208. same address spelling in st0d (cross-overlay proposal). |
+| D_8010E700 | Flutter_actor_slot_handlers | Stg_actor_slot_run at src/ovl/st1b/near_actor_modes.c:1667. same address spelling in st0d (cross-overlay proposal). |
+| D_80113EA4 | Flutter_slot5_pair_10_cue_cursor | Stg_trigger_slot5_vertex_scripts at src/ovl/st1b/walker_talk_actor.c:583. same address spelling in st10 (cross-overlay proposal). |
+| D_80113EB0 | Flutter_slot6_pair_10_elapsed_ticks | Stg_step_slot6_vertex_scripts at src/ovl/st1b/walker_talk_actor.c:931. same address spelling in st10 (cross-overlay proposal). |
+| D_80113EB4 | Flutter_slot6_pair_12_script_cursor | Stg_step_slot6_vertex_scripts at src/ovl/st1b/walker_talk_actor.c:941. same address spelling in st10 (cross-overlay proposal). |
+| D_80113E84 | St1b_selection_camera_hold_point | Stg_walker_wait_select at src/ovl/st1b/walker_talk_actor.c:421. Done in m7-gname4 as St1b_selection_camera_hold_point. |
 | D_8010D8C0 | Flutter_scene_07_area_00_spawns | St1b_spawn_list_set_FF_D12C_0 at src/ovl/st1b/text.c:430. Done in m7-p3sweep1. |
 | D_8010D8E0 | Flutter_scene_07_area_01_spawns | St1b_spawn_list_set_FF_D12C_1 at src/ovl/st1b/text.c:438. Done in m7-p3sweep1. |
 | D_8010D8F0 | Flutter_scene_09_area_01_spawns | St1b_spawn_list_set_FF_D174_1 at src/ovl/st1b/text.c:516. Done in m7-p3sweep1. |
@@ -498,7 +498,7 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `st1b 0x8010E700` | `St1b_npc_variant_handlers` (was `D_8010E700`) | data | Dispatch: `Stg_actor_slot_run` (`src/ovl/st1b/text_801022D4.c:1667`) calls a slot of it through `PS1_FN`. Slots: [0] Stg_roaming_npc_step, [1] Stg_talk_npc_step. Indexed by the record's variant byte f03. |
+| `st1b 0x8010E700` | `St1b_npc_variant_handlers` (was `D_8010E700`) | data | Dispatch: `Stg_actor_slot_run` (`src/ovl/st1b/near_actor_modes.c:1667`) calls a slot of it through `PS1_FN`. Slots: [0] Stg_roaming_npc_step, [1] Stg_talk_npc_step. Indexed by the record's variant byte f03. |
 | `st1b 0x80113CBC` | `St1b_tile_script_plain_states` (was `D_80113CBC`) | data | Reached through `St1b_tile_variant_state_rows`[0x0], `St1b_tile_variant_state_rows`[0x2] (words of that row table equal to this address in the linked image). Slots: [0] Stg_tile_script_init, [1] Stg_tile_script_step. Same layout as st13 `St13_tile_script_plain_states`. |
 | `st1b 0x80113CC4` | `St1b_tile_script_flag_60D_states` (was `D_80113CC4`) | data | Reached through `St1b_tile_variant_state_rows`[0x1] (words of that row table equal to this address in the linked image). Slots: [0] Stg_tile_script_init, [1] Stg_tile_script_wait_flag_60D, [2] Stg_tile_script_event_run. Same layout as st13 `St13_tile_script_flag_60D_states`. |
 
@@ -506,14 +506,14 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `st1b 0x80113EB0` | `Flutter_slot6_pair_10_elapsed_ticks` (was `D_80113EB0`) | data | Family copy (st18 `St18_vertex6_script_10_ticks`; st1b's own `Flutter_slot6_pair_10_script_cursor` and `Flutter_slot6_pair_12_elapsed_ticks` are its siblings): tick counter compared with the entry's duration, cleared by Stg_apply_slot6_vertex_pair_10; reader `Stg_step_slot6_vertex_scripts` (`src/ovl/st1b/text_801079C0.c:931`); identifier-only. |
-| `st1b 0x80113EB4` | `Flutter_slot6_pair_12_script_cursor` (was `D_80113EB4`) | data | Family copy (st18 `St18_vertex6_script_12`): cursor into four-byte script entries that the step function advances; Stg_trigger_slot6_vertex_scripts loads it from `Flutter_slot6_pair_12_scripts`; reader `Stg_step_slot6_vertex_scripts` (`src/ovl/st1b/text_801079C0.c:941`); identifier-only. |
-| `st1b 0x80113EA4` | `Flutter_slot5_pair_10_cue_cursor` (was `D_80113EA4`) | data | Family copy (st1e `Ending_slot5_pair_10_cue_cursor`, st18 `St18_vertex5_schedule_10`; st1b's own `Flutter_slot5_pair_12_cue_cursor` is its twin): address of the next six-byte scene cue, moved on by 6 when the cue fires; reader `Stg_trigger_slot5_vertex_scripts` (`src/ovl/st1b/text_801079C0.c:579`); identifier-only. |
-| `st1b 0x8010EB08` | `St1b_route_actor_message_ids` (was `D_8010EB08`) | data | behaviour: `Stg_route_actor_step` (`src/ovl/st1b/text_80109988.c:192`) passes entry [f26 of the +0xCC sub-record] as the id of `func_80053A08(0, id)` (the message call `St0b_stage_exit_message_ids` feeds, m7-namepass28) when the player's f71 is negative; prefix as st1b's `St1b_route_actor_mode_handlers`; identifier-only. |
+| `st1b 0x80113EB0` | `Flutter_slot6_pair_10_elapsed_ticks` (was `D_80113EB0`) | data | Family copy (st18 `St18_vertex6_script_10_ticks`; st1b's own `Flutter_slot6_pair_10_script_cursor` and `Flutter_slot6_pair_12_elapsed_ticks` are its siblings): tick counter compared with the entry's duration, cleared by Stg_apply_slot6_vertex_pair_10; reader `Stg_step_slot6_vertex_scripts` (`src/ovl/st1b/walker_talk_actor.c:931`); identifier-only. |
+| `st1b 0x80113EB4` | `Flutter_slot6_pair_12_script_cursor` (was `D_80113EB4`) | data | Family copy (st18 `St18_vertex6_script_12`): cursor into four-byte script entries that the step function advances; Stg_trigger_slot6_vertex_scripts loads it from `Flutter_slot6_pair_12_scripts`; reader `Stg_step_slot6_vertex_scripts` (`src/ovl/st1b/walker_talk_actor.c:941`); identifier-only. |
+| `st1b 0x80113EA4` | `Flutter_slot5_pair_10_cue_cursor` (was `D_80113EA4`) | data | Family copy (st1e `Ending_slot5_pair_10_cue_cursor`, st18 `St18_vertex5_schedule_10`; st1b's own `Flutter_slot5_pair_12_cue_cursor` is its twin): address of the next six-byte scene cue, moved on by 6 when the cue fires; reader `Stg_trigger_slot5_vertex_scripts` (`src/ovl/st1b/walker_talk_actor.c:579`); identifier-only. |
+| `st1b 0x8010EB08` | `St1b_route_actor_message_ids` (was `D_8010EB08`) | data | behaviour: `Stg_route_actor_step` (`src/ovl/st1b/route_actor.c:192`) passes entry [f26 of the +0xCC sub-record] as the id of `func_80053A08(0, id)` (the message call `St0b_stage_exit_message_ids` feeds, m7-namepass28) when the player's f71 is negative; prefix as st1b's `St1b_route_actor_mode_handlers`; identifier-only. |
 
-## m7-subrec46 r1: st1b `text_8010A528.c` sub-record sites typed (2026-12-08)
+## m7-subrec46 r1: st1b `route_tiles_refill.c` sub-record sites typed (2026-12-08)
 
-`St1bRoute` (the route block at record + 0xCC) moves unchanged from `text_80109988.c` into the new overlay header
+`St1bRoute` (the route block at record + 0xCC) moves unchanged from `route_actor.c` into the new overlay header
 `include/ovl/st1b_route.h`, included by both st1b route files (the same move as m7-subrec41's `St12Route`; the two route types are
 identical in layout and names: a carry for a later unification, not done here). One new field; the rest reuse existing types.
 Opcodes from the MJS object dump at `1461086ab8` (job 261208-062843-9f9ff4).
@@ -540,7 +540,7 @@ matrices and vectors, +0x1C words, +3, `&f38`); the tile-cube vertex walk and th
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `text_8010A528.c`, vertex record at `St1bFade.f44` | `St1bTileVertex` | type | File-local 0xC-byte view. `Stg_tile_cube_flatten` and `Stg_tile_cube_restore` both read offsets 1, 3, 5 and 7 with `lbu` and write with `sb` (MJS opcode evidence 261209-123439-fa9a12). The original byte stride is retained; all other bytes remain padding. |
+| `route_tiles_refill.c`, vertex record at `St1bFade.f44` | `St1bTileVertex` | type | File-local 0xC-byte view. `Stg_tile_cube_flatten` and `Stg_tile_cube_restore` both read offsets 1, 3, 5 and 7 with `lbu` and write with `sb` (MJS opcode evidence 261209-123439-fa9a12). The original byte stride is retained; all other bytes remain padding. |
 | `St1bTileVertex` +1/+3/+5/+7 | `f01`, `f03`, `f05`, `f07` | field | Four `u8` fields, each read by both cube steps and updated by its existing offset table. Neutral offset names preserve the observed unsigned byte access without assigning further semantics. |
 
 The vertex typing above was attempted, then withdrawn in this attempt after MJS
@@ -560,9 +560,9 @@ No new types or fields landed; all 11 `PS1-layout` lines stay raw and tagged:
 - A file-local view of `D_800BC730` fails `tools/subreclint.py` `[M33]`: `Flutter_step_scene_dialogue` is the only reading function of `D_800BC730` in `src/ovl/st1b/text.c` (`Flutter_begin_scene_dialogue` only writes `D_800BC740..48` and `D_800BC770..78` via externs), and `camera` is a local pointer to global `D_800BC730` rather than an ABI parameter register (0 proven readers in-file).
 - Carry: a shared-header `CamObj` type for `D_800BC730` (`eye[3]` at `+0x10..+0x18`, plus `+0x40` if unified with `Camera_step_scene_script` and `Flutter_step_scene_dialogue`, respecting `u32` vs `s32` `cast-sign`).
 
-## m7-subrec183 r1: st1b `text_80106F04.c` first-pass subrec typing (2026-12-11)
+## m7-subrec183 r1: st1b `leash_obj.c` first-pass subrec typing (2026-12-11)
 
-Surveyed all 8 `PS1-layout` lines in `src/ovl/st1b/text_80106F04.c` (0 FAKEMATCH, 0 `#ifdef NON_MATCHING`, 0 `INCLUDE_ASM`, 0 `D_800B51C4`, 0 `D_8009884C`):
+Surveyed all 8 `PS1-layout` lines in `src/ovl/st1b/leash_obj.c` (0 FAKEMATCH, 0 `#ifdef NON_MATCHING`, 0 `INCLUDE_ASM`, 0 `D_800B51C4`, 0 `D_8009884C`):
 - Typed 4 `PS1-layout` lines using existing shared views from `include/ovl/stgrec.h` (no new file-local types or fields added):
   - `Stg_leash_obj_return_home`: replaced `(u8 *)obj + 0x364`, `(SVECTOR *)((u8 *)obj + 0x364)`, `STG_SET_HALF_PAIR_WORD(obj->f350, obj->f352, distance)`, and `*(s32 *)((u8 *)obj + 0x350)` with `((StgLeashRec *)obj)->home` (`StgPos` at `+0x364`) and `((StgLeashRec *)obj)->home_dist` (`s32` at `+0x350`).
   - `Stg_walker_run`: replaced `*(u32 *)((u8 *)t + 0xC) = 0` with `t->fC = 0` (`StgSubTail.fC`, `u32` at `+0x0C` of `+0x348`, matching `StgRec +0x354`).
@@ -571,11 +571,11 @@ Surveyed all 8 `PS1-layout` lines in `src/ovl/st1b/text_80106F04.c` (0 FAKEMATCH
   - `Stg_walker_run` line 291: `*(StgPos *)((u8 *)t + 0x14) = ((StgMove *)obj)->pos` — write-only `StgPos` copy at `obj + 0x35C` (`t + 0x14`); `StgSubTail` has individual `s16` fields `f14..f1A` (no shared `StgPos` member) and 0 readers in this file.
   - `Stg_walker_init` line 314: `*(u16 *)((u8 *)obj + 0x15A) = packed_value` — write-only `u16` store at `+0x15A`; `StgScale.y` is `s16` (signedness mismatch), 0 readers in this file, and part of a `matching form:` descending store block.
   - `Stg_walker_init` line 318: `*(StgPos *)((u8 *)obj + 0x36C) = obj->pos` — write-only `StgPos` copy at `+0x36C`; no shared `StgPos` member at `+0x36C` and 0 readers in this file.
-- Carry: shared-header `StgPos` views at `StgRec +0x35C` (walker `t + 0x14`) or `+0x36C` if another st1b file reads them; no remaining in-file subrec work in `src/ovl/st1b/text_80106F04.c`.
+- Carry: shared-header `StgPos` views at `StgRec +0x35C` (walker `t + 0x14`) or `+0x36C` if another st1b file reads them; no remaining in-file subrec work in `src/ovl/st1b/leash_obj.c`.
 
 ### m7-subrec133 r1
 
-First sub-record typing pass over `src/ovl/st1b/text_801079C0.c` (`PS1-layout` 30 -> 29 after the fix round m7-subrec133fix1 r1; 30 -> 28
+First sub-record typing pass over `src/ovl/st1b/walker_talk_actor.c` (`PS1-layout` 30 -> 29 after the fix round m7-subrec133fix1 r1; 30 -> 28
 before it). No new type or field: every typed site uses a
 shared type (`StgSteerSub` of `include/ovl/stgsteer.h`, `StgProbeRec` of `include/ovl/stgrec.h`) at the same offset, width
 and sign. No function or global is renamed. The 2 FAKEMATCH bodies and the 7 `D_800B51C4` lines are untouched.
@@ -608,9 +608,9 @@ No new types or fields landed; all 11 `PS1-layout` lines stay raw and tagged:
 - A file-local view of `D_800BC730` fails `tools/subreclint.py` `[M33]`: `Flutter_step_scene_dialogue` is the only reading function of `D_800BC730` in `src/ovl/st1b/text.c` (`Flutter_begin_scene_dialogue` only writes `D_800BC740..48` and `D_800BC770..78` via externs), and `camera` is a local pointer to global `D_800BC730` rather than an ABI parameter register (0 proven readers in-file).
 - Carry: a shared-header `CamObj` type for `D_800BC730` (`eye[3]` at `+0x10..+0x18`, plus `+0x40` if unified with `Camera_step_scene_script` and `Flutter_step_scene_dialogue`, respecting `u32` vs `s32` `cast-sign`).
 
-## m7-subrec183 r1: st1b `text_80106F04.c` first-pass subrec typing (2026-12-11)
+## m7-subrec183 r1: st1b `leash_obj.c` first-pass subrec typing (2026-12-11)
 
-Surveyed all 8 `PS1-layout` lines in `src/ovl/st1b/text_80106F04.c` (0 FAKEMATCH, 0 `#ifdef NON_MATCHING`, 0 `INCLUDE_ASM`, 0 `D_800B51C4`, 0 `D_8009884C`):
+Surveyed all 8 `PS1-layout` lines in `src/ovl/st1b/leash_obj.c` (0 FAKEMATCH, 0 `#ifdef NON_MATCHING`, 0 `INCLUDE_ASM`, 0 `D_800B51C4`, 0 `D_8009884C`):
 - Typed 4 `PS1-layout` lines using existing shared views from `include/ovl/stgrec.h` (no new file-local types or fields added):
   - `Stg_leash_obj_return_home`: replaced `(u8 *)obj + 0x364`, `(SVECTOR *)((u8 *)obj + 0x364)`, `STG_SET_HALF_PAIR_WORD(obj->f350, obj->f352, distance)`, and `*(s32 *)((u8 *)obj + 0x350)` with `((StgLeashRec *)obj)->home` (`StgPos` at `+0x364`) and `((StgLeashRec *)obj)->home_dist` (`s32` at `+0x350`).
   - `Stg_walker_run`: replaced `*(u32 *)((u8 *)t + 0xC) = 0` with `t->fC = 0` (`StgSubTail.fC`, `u32` at `+0x0C` of `+0x348`, matching `StgRec +0x354`).
@@ -619,11 +619,11 @@ Surveyed all 8 `PS1-layout` lines in `src/ovl/st1b/text_80106F04.c` (0 FAKEMATCH
   - `Stg_walker_run` line 291: `*(StgPos *)((u8 *)t + 0x14) = ((StgMove *)obj)->pos` — write-only `StgPos` copy at `obj + 0x35C` (`t + 0x14`); `StgSubTail` has individual `s16` fields `f14..f1A` (no shared `StgPos` member) and 0 readers in this file.
   - `Stg_walker_init` line 314: `*(u16 *)((u8 *)obj + 0x15A) = packed_value` — write-only `u16` store at `+0x15A`; `StgScale.y` is `s16` (signedness mismatch), 0 readers in this file, and part of a `matching form:` descending store block.
   - `Stg_walker_init` line 318: `*(StgPos *)((u8 *)obj + 0x36C) = obj->pos` — write-only `StgPos` copy at `+0x36C`; no shared `StgPos` member at `+0x36C` and 0 readers in this file.
-- Carry: shared-header `StgPos` views at `StgRec +0x35C` (walker `t + 0x14`) or `+0x36C` if another st1b file reads them; no remaining in-file subrec work in `src/ovl/st1b/text_80106F04.c`.
+- Carry: shared-header `StgPos` views at `StgRec +0x35C` (walker `t + 0x14`) or `+0x36C` if another st1b file reads them; no remaining in-file subrec work in `src/ovl/st1b/leash_obj.c`.
 
 ## m7-subrec156 r1: existing signed flag fields
 
-`text_801054DC.c` reuses the shared `StgRec.f107`, `fFF` and `f103` signed-byte
+`npcs_and_scene_anims.c` reuses the shared `StgRec.f107`, `fFF` and `f103` signed-byte
 fields in `Stg_set_slot2_flag` and `Stg_set_slot01_flags`. Their original `s8`
 stores (`sb`, survey MJS 261210-064142-06b89c) preserve offset, width and sign;
 no new type, field or name is introduced. The byte-identical record is
@@ -638,13 +638,13 @@ unchanged. No shared header or other st1b file is edited.
 
 ## Route point switch (m7-routesub1)
 
-In `text_8010A528.c`, `Stg_route_point_event` now switches on `sub->point`
+In `route_tiles_refill.c`, `Stg_route_point_event` now switches on `sub->point`
 through the existing `St1bRoute` pointer at owner +0xCC. The event and
 `Stg_route_curve_to_point` each read the unsigned byte at route +0x20
 with `lbu`. The distance words, countdown and cue flag still lack two
 reader functions in this file.
 
-## m7-subrec234 r1 — scene triggers and talk setup in `text_801079C0.c`
+## m7-subrec234 r1 — scene triggers and talk setup in `walker_talk_actor.c`
 
 `Stg_trigger_slot5_vertex_scripts` and `Stg_trigger_slot6_vertex_scripts`
 read the scene through the shared `SceneRec`. Both entry lists compare the
@@ -665,7 +665,7 @@ through the global cursors. No type or member was added.
 
 ## Route point switch (m7-routesub1)
 
-In `text_8010A528.c`, `Stg_route_point_event` now switches on `sub->point`
+In `route_tiles_refill.c`, `Stg_route_point_event` now switches on `sub->point`
 through the existing `St1bRoute` pointer at owner +0xCC. The event and
 `Stg_route_curve_to_point` each read the unsigned byte at route +0x20
 with `lbu`. The distance words, countdown and cue flag still lack two
@@ -675,8 +675,8 @@ reader functions in this file.
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `st1b 0x80113E84` | `St1b_selection_camera_hold_point` (was `D_80113E84`) | data | behaviour: Copies the selected record’s coordinates with Y reduced by 32 for Camera_move_start_scene_hold. (`src/ovl/st1b/text_801079C0.c:421`) |
-| `st1b 0x8010E818` | `St1b_scale_by_f0E` (was `D_8010E818`) | data | behaviour: Stg_walker_init uses signed f0E to select the halfword copied to all three scale components. (`src/ovl/st1b/text_80106F04.c:309`) |
+| `st1b 0x80113E84` | `St1b_selection_camera_hold_point` (was `D_80113E84`) | data | behaviour: Copies the selected record’s coordinates with Y reduced by 32 for Camera_move_start_scene_hold. (`src/ovl/st1b/walker_talk_actor.c:421`) |
+| `st1b 0x8010E818` | `St1b_scale_by_f0E` (was `D_8010E818`) | data | behaviour: Stg_walker_init uses signed f0E to select the halfword copied to all three scale components. (`src/ovl/st1b/leash_obj.c:309`) |
 
 ### m7-p3sweep1 r1
 
@@ -703,15 +703,15 @@ and row 9 selects 0x8010D174 (area 1).
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `st1b 0x801001D8` | `St1b_circle_scale` (was `D_801001D8`) | data | behaviour: `src/ovl/st1b/text_8010A528.c:383` `Stg_circle_around_start_point` copies this `VECTOR` into `scale` for `ScaleMatrix`; matches sibling stem `St12_circle_scale` / `St0d_circle_scale`. |
-| `st1b 0x8010E4A8` | `St1b_near_actor_reach_box` (was `D_8010E4A8`) | data | behaviour: `src/ovl/st1b/text_801022D4.c:166` `Stg_near_actor_init` stores its address in `actor->f10`; matches sibling stem `St0b_near_actor_reach_box` / `St05_near_actor_reach_box`. |
-| `st1b 0x8010E710` | `St1b_talk_npc_collision_bounds` (was `D_8010E710`) | data | behaviour: `src/ovl/st1b/text_801022D4.c:1689` `Stg_talk_npc_setup` stores its address in `obj->f78`; matches sibling stem `St0c_talk_npc_collision_bounds` / `St05_talk_npc_collision_bounds`. |
-| `st1b 0x8010E7B4` | `St1b_floor_actor_reach_box` (was `D_8010E7B4`) | data | behaviour: `src/ovl/st1b/text_80106F04.c:88` `Stg_actor_init_on_floor` stores its address in `obj->f10`; matches sibling stem `St03_floor_actor_reach_box`. |
-| `st1b 0x8010E800` | `St1b_walker_reach_box` (was `D_8010E800`) | data | behaviour: `src/ovl/st1b/text_80106F04.c:319` `Stg_walker_init` stores its address in `obj->f10`; matches sibling stem `St03_walker_reach_box` / `St13_walker_reach_box`. |
-| `st1b 0x8010E80C` | `St1b_walker_collision_bounds` (was `D_8010E80C`) | data | behaviour: `src/ovl/st1b/text_80106F04.c:312` `Stg_walker_init` stores its address in `obj->f78`; matches sibling stem `St03_walker_collision_bounds` / `St10_walker_collision_bounds`. |
-| `st1b 0x8010E8F0` | `St1b_flutter_talk_actor_reach_box` (was `D_8010E8F0`) | data | behaviour: `src/ovl/st1b/text_801079C0.c:686` `Flutter_init_talk_actor` stores its address in `actor->f10`. |
-| `st1b 0x8010EB0C` | `St1b_route_and_facing_collision_bounds` (was `D_8010EB0C`) | data | behaviour: `src/ovl/st1b/text_80109988.c:152` `Stg_route_actor_init` and `src/ovl/st1b/text_8010A528.c:275` `Stg_facing_actor_init` store its address in `obj->f78`; matches sibling stem `St05_route_and_facing_collision_bounds` / `St19_route_and_facing_collision_bounds`. |
-| `st1b 0x8010EB18` | `St1b_route_and_facing_reach_box` (was `D_8010EB18`) | data | behaviour: `src/ovl/st1b/text_80109988.c:153` `Stg_route_actor_init` and `src/ovl/st1b/text_8010A528.c:276` `Stg_facing_actor_init` store its address in `obj->f10`; matches sibling stem `St05_route_and_facing_reach_box` / `St19_route_and_facing_reach_box`. |
+| `st1b 0x801001D8` | `St1b_circle_scale` (was `D_801001D8`) | data | behaviour: `src/ovl/st1b/route_tiles_refill.c:383` `Stg_circle_around_start_point` copies this `VECTOR` into `scale` for `ScaleMatrix`; matches sibling stem `St12_circle_scale` / `St0d_circle_scale`. |
+| `st1b 0x8010E4A8` | `St1b_near_actor_reach_box` (was `D_8010E4A8`) | data | behaviour: `src/ovl/st1b/near_actor_modes.c:166` `Stg_near_actor_init` stores its address in `actor->f10`; matches sibling stem `St0b_near_actor_reach_box` / `St05_near_actor_reach_box`. |
+| `st1b 0x8010E710` | `St1b_talk_npc_collision_bounds` (was `D_8010E710`) | data | behaviour: `src/ovl/st1b/near_actor_modes.c:1689` `Stg_talk_npc_setup` stores its address in `obj->f78`; matches sibling stem `St0c_talk_npc_collision_bounds` / `St05_talk_npc_collision_bounds`. |
+| `st1b 0x8010E7B4` | `St1b_floor_actor_reach_box` (was `D_8010E7B4`) | data | behaviour: `src/ovl/st1b/leash_obj.c:88` `Stg_actor_init_on_floor` stores its address in `obj->f10`; matches sibling stem `St03_floor_actor_reach_box`. |
+| `st1b 0x8010E800` | `St1b_walker_reach_box` (was `D_8010E800`) | data | behaviour: `src/ovl/st1b/leash_obj.c:319` `Stg_walker_init` stores its address in `obj->f10`; matches sibling stem `St03_walker_reach_box` / `St13_walker_reach_box`. |
+| `st1b 0x8010E80C` | `St1b_walker_collision_bounds` (was `D_8010E80C`) | data | behaviour: `src/ovl/st1b/leash_obj.c:312` `Stg_walker_init` stores its address in `obj->f78`; matches sibling stem `St03_walker_collision_bounds` / `St10_walker_collision_bounds`. |
+| `st1b 0x8010E8F0` | `St1b_flutter_talk_actor_reach_box` (was `D_8010E8F0`) | data | behaviour: `src/ovl/st1b/walker_talk_actor.c:686` `Flutter_init_talk_actor` stores its address in `actor->f10`. |
+| `st1b 0x8010EB0C` | `St1b_route_and_facing_collision_bounds` (was `D_8010EB0C`) | data | behaviour: `src/ovl/st1b/route_actor.c:152` `Stg_route_actor_init` and `src/ovl/st1b/route_tiles_refill.c:275` `Stg_facing_actor_init` store its address in `obj->f78`; matches sibling stem `St05_route_and_facing_collision_bounds` / `St19_route_and_facing_collision_bounds`. |
+| `st1b 0x8010EB18` | `St1b_route_and_facing_reach_box` (was `D_8010EB18`) | data | behaviour: `src/ovl/st1b/route_actor.c:153` `Stg_route_actor_init` and `src/ovl/st1b/route_tiles_refill.c:276` `Stg_facing_actor_init` store its address in `obj->f10`; matches sibling stem `St05_route_and_facing_reach_box` / `St19_route_and_facing_reach_box`. |
 
 ### m7-frenb1 r1 (row P1)
 
@@ -723,77 +723,77 @@ and row 9 selects 0x8010D174 (area 1).
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `st1b` view of a 0x14-byte sub-record | `St1bFlutterTab` (was `StgTabRec`) | type | `.team/m7-renameplan2-r1-report.md` row P2 and its decision bullet (the StgTabRec split; hdr2:184-187): src/ovl/st1b/text_801079C0.c:685, :697 (the flutter talk actor) is a non-script user of StgTabRec, now its own view type in include/ovl/stgrec.h with the same placeholder members |
+| `st1b` view of a 0x14-byte sub-record | `St1bFlutterTab` (was `StgTabRec`) | type | `.team/m7-renameplan2-r1-report.md` row P2 and its decision bullet (the StgTabRec split; hdr2:184-187): src/ovl/st1b/walker_talk_actor.c:685, :697 (the flutter talk actor) is a non-script user of StgTabRec, now its own view type in include/ovl/stgrec.h with the same placeholder members |
 
 ### m7-frenb2 r1 (row hFADE)
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `St1bFade.f08` | `mode` (was `f08`) | field | `.team/m7-renameplan2-r1-report.md` row hFADE (hdr3:207–217); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/text_8010A528.c` |
-| `St1bFade.f0B` | `flatten_step` (was `f0B`) | field | `.team/m7-renameplan2-r1-report.md` row hFADE (hdr3:207–217); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/text_8010A528.c` |
-| `St1bFade.f0C` | `yaw_quarters` (was `f0C`) | field | `.team/m7-renameplan2-r1-report.md` row hFADE (hdr3:207–217); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/text_8010A528.c` |
-| `St1bRoute.f1A` | `turn_angle` (was `f1A`) | field | `.team/m7-renameplan2-r1-report.md` row hFADE (hdr5:34); sites: `include/ovl/st1b_route.h`, `src/ovl/st1b/text_80109988.c` |
-| `St1bRoute.f1C` | `half_turn_angle` (was `f1C`) | field | `.team/m7-renameplan2-r1-report.md` row hFADE (hdr5:34); sites: `include/ovl/st1b_route.h`, `src/ovl/st1b/text_80109988.c` |
-| `St1bFade.f44` | `uv_rows` (was `f44`) | field | `.team/m7-renameplan2-r1-report.md` row hFADE (hdr3:207–217); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/text_8010A528.c` |
+| `St1bFade.f08` | `mode` (was `f08`) | field | `.team/m7-renameplan2-r1-report.md` row hFADE (hdr3:207–217); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/route_tiles_refill.c` |
+| `St1bFade.f0B` | `flatten_step` (was `f0B`) | field | `.team/m7-renameplan2-r1-report.md` row hFADE (hdr3:207–217); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/route_tiles_refill.c` |
+| `St1bFade.f0C` | `yaw_quarters` (was `f0C`) | field | `.team/m7-renameplan2-r1-report.md` row hFADE (hdr3:207–217); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/route_tiles_refill.c` |
+| `St1bRoute.f1A` | `turn_angle` (was `f1A`) | field | `.team/m7-renameplan2-r1-report.md` row hFADE (hdr5:34); sites: `include/ovl/st1b_route.h`, `src/ovl/st1b/route_actor.c` |
+| `St1bRoute.f1C` | `half_turn_angle` (was `f1C`) | field | `.team/m7-renameplan2-r1-report.md` row hFADE (hdr5:34); sites: `include/ovl/st1b_route.h`, `src/ovl/st1b/route_actor.c` |
+| `St1bFade.f44` | `uv_rows` (was `f44`) | field | `.team/m7-renameplan2-r1-report.md` row hFADE (hdr3:207–217); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/route_tiles_refill.c` |
 
 ### m7-frenb4 r1 (row hSTG)
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `StgSteerSub.fC` | `state_flags` (was `fC`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr5:44); sites: `include/ovl/stgsteer.h`, `src/ovl/st1b/text_801079C0.c` |
+| `StgSteerSub.fC` | `state_flags` (was `fC`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr5:44); sites: `include/ovl/stgsteer.h`, `src/ovl/st1b/walker_talk_actor.c` |
 
 ### m7-frenb4 r1 (row hCC)
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `StgSubCC.f25` | `message_latched` (was `f25`) | field | `.team/m7-renameplan2-r1-report.md` row hCC (hdr3:69–90); sites: `include/ovl/stgrec.h`, `src/ovl/st1b/text_80109988.c` |
-| `StgSubCC.f26` | `message_index` (was `f26`) | field | `.team/m7-renameplan2-r1-report.md` row hCC (hdr3:69–90); sites: `include/ovl/stgrec.h`, `src/ovl/st1b/text_80109988.c` |
+| `StgSubCC.f25` | `message_latched` (was `f25`) | field | `.team/m7-renameplan2-r1-report.md` row hCC (hdr3:69–90); sites: `include/ovl/stgrec.h`, `src/ovl/st1b/route_actor.c` |
+| `StgSubCC.f26` | `message_index` (was `f26`) | field | `.team/m7-renameplan2-r1-report.md` row hCC (hdr3:69–90); sites: `include/ovl/stgrec.h`, `src/ovl/st1b/route_actor.c` |
 
 ### m7-frenb4 r1 (row hTAIL)
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `StgSubTail.f8` | `countdown` (was `f8`) | field | `.team/m7-renameplan2-r1-report.md` row hTAIL (hdr3:150–164; st17 uses checked); sites: `include/ovl/stgrec.h`, `src/ovl/st1b/text_801022D4.c` |
-| `StgSubTail.fA` | `home_heading` (was `fA`) | field | `.team/m7-renameplan2-r1-report.md` row hTAIL (hdr3:150–164; st17 uses checked); sites: `include/ovl/stgrec.h`, `src/ovl/st1b/text_801022D4.c` |
-| `StgTail348.f4` | `timer` (was `f4`) | field | `.team/m7-renameplan2-r1-report.md` row hTAIL (hdr3:136–149); sites: `include/ovl/stgrec.h`, `src/ovl/st1b/text_801079C0.c` |
+| `StgSubTail.f8` | `countdown` (was `f8`) | field | `.team/m7-renameplan2-r1-report.md` row hTAIL (hdr3:150–164; st17 uses checked); sites: `include/ovl/stgrec.h`, `src/ovl/st1b/near_actor_modes.c` |
+| `StgSubTail.fA` | `home_heading` (was `fA`) | field | `.team/m7-renameplan2-r1-report.md` row hTAIL (hdr3:150–164; st17 uses checked); sites: `include/ovl/stgrec.h`, `src/ovl/st1b/near_actor_modes.c` |
+| `StgTail348.f4` | `timer` (was `f4`) | field | `.team/m7-renameplan2-r1-report.md` row hTAIL (hdr3:136–149); sites: `include/ovl/stgrec.h`, `src/ovl/st1b/walker_talk_actor.c` |
 
 ### m7-frenb4 r1 (row R5)
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `SceneEnt.f0` | `scene_key` (was `f0`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R5 (F194); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/text_801079C0.c` |
-| `SceneEnt.f2` | `scene_word_key` (was `f2`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R5 (F194); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/text_801079C0.c` |
-| `SceneEnt.f4` | `script_index` (was `f4`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R5 (F194); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/text_801079C0.c` |
+| `SceneEnt.f0` | `scene_key` (was `f0`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R5 (F194); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/walker_talk_actor.c` |
+| `SceneEnt.f2` | `scene_word_key` (was `f2`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R5 (F194); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/walker_talk_actor.c` |
+| `SceneEnt.f4` | `script_index` (was `f4`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R5 (F194); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/walker_talk_actor.c` |
 
 ### m7-frenb4 r1 (row C)
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `St05Cube.f03` | `variant` (was `f03`) | field | `.team/m7-renameplan1fix1-r1-report.md` row C (hdr1:58); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/text_8010A528.c` |
-| `St05Cube.f08` | `mode` (was `f08`) | field | `.team/m7-renameplan1fix1-r1-report.md` row C (hdr1:59); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/text_8010A528.c` |
-| `St05Cube.f0C` | `yaw_quarters` (was `f0C`) | field | `.team/m7-renameplan1fix1-r1-report.md` row C (hdr1:60); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/text_8010A528.c` |
-| `St05Cube.f14` | `model` (was `f14`) | field | `.team/m7-renameplan1fix1-r1-report.md` row C (hdr1:61); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/text_8010A528.c` |
-| `St05Cube.f44` | `uv_rows` (was `f44`) | field | `.team/m7-renameplan1fix1-r1-report.md` row C (hdr1:63); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/text_8010A528.c` |
-| `St05Cube.f00` | `flag` (was `f00`) | field | `.team/m7-renameplan1fix1-r1-report.md` row C (hdr1:57); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/text_8010A528.c` |
+| `St05Cube.f03` | `variant` (was `f03`) | field | `.team/m7-renameplan1fix1-r1-report.md` row C (hdr1:58); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/route_tiles_refill.c` |
+| `St05Cube.f08` | `mode` (was `f08`) | field | `.team/m7-renameplan1fix1-r1-report.md` row C (hdr1:59); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/route_tiles_refill.c` |
+| `St05Cube.f0C` | `yaw_quarters` (was `f0C`) | field | `.team/m7-renameplan1fix1-r1-report.md` row C (hdr1:60); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/route_tiles_refill.c` |
+| `St05Cube.f14` | `model` (was `f14`) | field | `.team/m7-renameplan1fix1-r1-report.md` row C (hdr1:61); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/route_tiles_refill.c` |
+| `St05Cube.f44` | `uv_rows` (was `f44`) | field | `.team/m7-renameplan1fix1-r1-report.md` row C (hdr1:63); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/route_tiles_refill.c` |
+| `St05Cube.f00` | `flag` (was `f00`) | field | `.team/m7-renameplan1fix1-r1-report.md` row C (hdr1:57); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/route_tiles_refill.c` |
 
 ### m7-frenb4 r1 (row R2)
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `StgChoiceTail.f16` | `turn_phase` (was `f16`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (F+§1); sites: `src/ovl/st1b/text_801022D4.c` |
-| `StgSub348.fA` | `home_heading` (was `fA`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (F128–129); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/text_801022D4.c` |
-| `StgSub348.f20` | `near_range` (was `f20`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (F128–129); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/text_801022D4.c` |
-| `StgSubBox.f8` | `countdown` (was `f8`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (st03+§1); sites: `src/ovl/st1b/text_801022D4.c` |
-| `StgSubBox.f14` | `box_extent_x` (was `f14`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (st03+§1); sites: `src/ovl/st1b/text_801022D4.c` |
-| `StgSubBox.f16` | `box_extent_z` (was `f16`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (st03+§1); sites: `src/ovl/st1b/text_801022D4.c` |
-| `StgSubBox.f1E` | `state_after_turn` (was `f1E`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (st03+§1); sites: `src/ovl/st1b/text_801022D4.c` |
+| `StgChoiceTail.f16` | `turn_phase` (was `f16`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (F+§1); sites: `src/ovl/st1b/near_actor_modes.c` |
+| `StgSub348.fA` | `home_heading` (was `fA`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (F128–129); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/near_actor_modes.c` |
+| `StgSub348.f20` | `near_range` (was `f20`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (F128–129); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/near_actor_modes.c` |
+| `StgSubBox.f8` | `countdown` (was `f8`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (st03+§1); sites: `src/ovl/st1b/near_actor_modes.c` |
+| `StgSubBox.f14` | `box_extent_x` (was `f14`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (st03+§1); sites: `src/ovl/st1b/near_actor_modes.c` |
+| `StgSubBox.f16` | `box_extent_z` (was `f16`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (st03+§1); sites: `src/ovl/st1b/near_actor_modes.c` |
+| `StgSubBox.f1E` | `state_after_turn` (was `f1E`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (st03+§1); sites: `src/ovl/st1b/near_actor_modes.c` |
 
 ### m7-frenb4 r1 (row hSR)
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `SceneRec.f08` | `first_selector` (was `f08`) | field | `.team/m7-renameplan2-r1-report.md` row hSR (hdr4:282); sites: `include/scenerec.h`, `src/ovl/st1b/text.c`, `src/ovl/st1b/text_801079C0.c` |
-| `SceneRec.f09` | `second_selector` (was `f09`) | field | `.team/m7-renameplan2-r1-report.md` row hSR (hdr4:282); sites: `include/scenerec.h`, `src/ovl/st1b/text_801079C0.c` |
-| `SceneRec.f0C` | `countdown` (was `f0C`) | field | `.team/m7-renameplan2-r1-report.md` row hSR (hdr4:282); sites: `include/scenerec.h`, `src/ovl/st1b/text.c`, `src/ovl/st1b/text_801022D4.c` |
-| `SceneRec.f1C` | `script_second_selector_frames` (was `f1C`) | field | `.team/m7-renameplan2-r1-report.md` row hSR (hdr4:282); sites: `include/scenerec.h`, `src/ovl/st1b/text_801079C0.c` |
-| `SceneRec.fA4` | `script_record` (was `fA4`) | field | `.team/m7-renameplan2-r1-report.md` row hSR (hdr2:97–115); sites: `include/scenerec.h`, `src/ovl/st1b/text.c`, `src/ovl/st1b/text_801022D4.c` |
+| `SceneRec.f08` | `first_selector` (was `f08`) | field | `.team/m7-renameplan2-r1-report.md` row hSR (hdr4:282); sites: `include/scenerec.h`, `src/ovl/st1b/text.c`, `src/ovl/st1b/walker_talk_actor.c` |
+| `SceneRec.f09` | `second_selector` (was `f09`) | field | `.team/m7-renameplan2-r1-report.md` row hSR (hdr4:282); sites: `include/scenerec.h`, `src/ovl/st1b/walker_talk_actor.c` |
+| `SceneRec.f0C` | `countdown` (was `f0C`) | field | `.team/m7-renameplan2-r1-report.md` row hSR (hdr4:282); sites: `include/scenerec.h`, `src/ovl/st1b/text.c`, `src/ovl/st1b/near_actor_modes.c` |
+| `SceneRec.f1C` | `script_second_selector_frames` (was `f1C`) | field | `.team/m7-renameplan2-r1-report.md` row hSR (hdr4:282); sites: `include/scenerec.h`, `src/ovl/st1b/walker_talk_actor.c` |
+| `SceneRec.fA4` | `script_record` (was `fA4`) | field | `.team/m7-renameplan2-r1-report.md` row hSR (hdr2:97–115); sites: `include/scenerec.h`, `src/ovl/st1b/text.c`, `src/ovl/st1b/near_actor_modes.c` |

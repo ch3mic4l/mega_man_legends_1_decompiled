@@ -44,7 +44,7 @@ Both declaration-time and pre-switch pointer assignment matched in scratch. The 
 | st1b | `func_801031BC` | MATCHING, one-field pointer | MATCHING, three-field view |
 | st1c | `func_801010C0` | FUNCTIONAL | MATCHING |
 
-Busy copies skipped: st0d `func_801060A4` (`src/ovl/st0d/near_actors_and_awards.c`) and st13 `func_80109BEC` (`src/ovl/st13/text_80104F90.c`). The existing independently derived equivalence fixtures remain registered and unchanged. This is a byte-identical promotion, so no new FUNCTIONAL fixture or mutant was introduced.
+Busy copies skipped: st0d `func_801060A4` (`src/ovl/st0d/near_actors_and_awards.c`) and st13 `func_80109BEC` (`src/ovl/st13/objects_and_actors.c`). The existing independently derived equivalence fixtures remain registered and unchanged. This is a byte-identical promotion, so no new FUNCTIONAL fixture or mutant was introduced.
 
 ## Other scratch trials
 

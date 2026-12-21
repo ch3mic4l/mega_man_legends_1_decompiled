@@ -10,15 +10,15 @@ Scan: every `INCLUDE_ASM` in `src/ovl/*/*.c` (711 of them, sizes from the `nonma
 |---|---|---|---|
 | `func_801177D0` | st06 `flyers_and_routes` | 1,056 B | hard-logged (`docs/hard.md`); a C copy is on `sw29` |
 | `func_80108040` | st0d `near_actors_and_awards` | 1,064 B | hard-logged (`docs/hard/hard-m7-devsweep2.md`); copies in st08 and st17 (C), C on `sw29` |
-| `func_8010CDB0` | st14 `text_8010CB98` | 1,076 B | a C copy in st06 `roaming_npcs`; logged in `docs/hard/hard-m7-ovlbig1.md` |
-| `func_80115C24` | st17 `text_8011552C` | 1,096 B | hard-logged (`docs/hard.md`: 37 differing lines, score 1385) |
-| `func_80119320` | st1a `text_80117BCC` | 1,012 B | FUNCTIONAL; hard-logged (`hard-m7-devsweep1.md`, `hard-m7-swfix26.md`) |
+| `func_8010CDB0` | st14 `boss_and_lake_group` | 1,076 B | a C copy in st06 `roaming_npcs`; logged in `docs/hard/hard-m7-ovlbig1.md` |
+| `func_80115C24` | st17 `air_battle_timeline` | 1,096 B | hard-logged (`docs/hard.md`: 37 differing lines, score 1385) |
+| `func_80119320` | st1a `foe_combat` | 1,012 B | FUNCTIONAL; hard-logged (`hard-m7-devsweep1.md`, `hard-m7-swfix26.md`) |
 | `func_800D8854` | shl_02 | 1,016 B | FUNCTIONAL; hard-logged (`hard-m7-devsweep2.md`, `-devsweep3.md`: D10 store order) |
 | `func_801131C4` | st0a `shots_and_particles` | 1,032 B | FUNCTIONAL; hard-logged (`hard-m7-devsweep3.md`: D10) |
-| `func_801076F8` | st11 `text_801041A4` | 1,032 B | FUNCTIONAL; hard-logged (`hard-m7-devsweep2.md`) |
-| `func_801128C4` | st17 `text_8010C36C` | 1,032 B | FUNCTIONAL; hard-logged (`hard-m7-devsweep2.md`) |
+| `func_801076F8` | st11 `npcs_and_shooters` | 1,032 B | FUNCTIONAL; hard-logged (`hard-m7-devsweep2.md`) |
+| `func_801128C4` | st17 `point_actors_shots` | 1,032 B | FUNCTIONAL; hard-logged (`hard-m7-devsweep2.md`) |
 | `func_8010A13C` | st09 `ground_objects` | 1,080 B | FUNCTIONAL; hard-logged (`hard-m7-devsweep2.md`) |
-| `func_8010CBD4` | st1a `text_8010C530` | 1,080 B | FUNCTIONAL; hard-logged (`hard-m7-devsweep2.md`, `hard-m7-swfix7.md`) |
+| `func_8010CBD4` | st1a `ground_actors` | 1,080 B | FUNCTIONAL; hard-logged (`hard-m7-devsweep2.md`, `hard-m7-swfix7.md`) |
 | `func_8012AB24` | st05 `tossed_object` | 1,148 B | FUNCTIONAL; hard-logged (`hard-m7-devsweep2.md`) |
 | `func_801139EC` | st05 `companion_attackers` | 1,152 B | FUNCTIONAL; hard-logged (`hard-m7-devsweep2.md`) |
 

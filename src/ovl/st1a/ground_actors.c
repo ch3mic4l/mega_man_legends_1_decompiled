@@ -3132,7 +3132,7 @@ typedef struct {
 PS1_LAYOUT(StgScriptPair, 0xC);
 
 /* Starts script track 0 of the owner's track pair: position and wait 0, script = St1a_script_track_0_scripts_a[script]. The copy of
- * St1a_start_script_track_0_b (text_80113460.c) with its own table. */
+ * St1a_start_script_track_0_b (actor_chaser.c) with its own table. */
 void St1a_start_script_track_0_a(StgRec *owner, s32 script) {
     StgScriptPair *tracks = (StgScriptPair *)owner;
 
@@ -3142,7 +3142,7 @@ void St1a_start_script_track_0_a(StgRec *owner, s32 script) {
 }
 
 /* Starts script track 1 of the owner's track pair, as St1a_start_script_track_0_a does track 0: position and wait 0, script =
- * St1a_script_track_1_scripts_a[script]. The copy of St1a_start_script_track_1_b (text_80113460.c) with its own table. */
+ * St1a_script_track_1_scripts_a[script]. The copy of St1a_start_script_track_1_b (actor_chaser.c) with its own table. */
 void St1a_start_script_track_1_a(StgRec *owner, s32 script) {
     StgScriptPair *tracks = (StgScriptPair *)owner;
 

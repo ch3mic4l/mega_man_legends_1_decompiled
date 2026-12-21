@@ -2186,6 +2186,6 @@ void St11_dispatch_sprite_fx(ObjHdr *hdr) {
     PS1_FN(StgFn, St11_sprite_fx_handlers[obj->f08])(obj);
 }
 
-INCLUDE_RODATA("asm/us/ovl/st11/nonmatchings/text_801041A4", St11_sprite_fx_kind3_f24_values);
+INCLUDE_RODATA("asm/us/ovl/st11/nonmatchings/npcs_and_shooters", St11_sprite_fx_kind3_f24_values);
 
-INCLUDE_RODATA("asm/us/ovl/st11/nonmatchings/text_801041A4", St11_sprite_fx_kind3_f0c_values);
+INCLUDE_RODATA("asm/us/ovl/st11/nonmatchings/npcs_and_shooters", St11_sprite_fx_kind3_f0c_values);

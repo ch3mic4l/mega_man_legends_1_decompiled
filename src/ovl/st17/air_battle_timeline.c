@@ -2016,7 +2016,7 @@ void St17_cue_timeline_03_mask_80_and_request_0A(StgRec *obj) {
 /* Requests stage 0x17 at entry `entry`, placed at the player's saved pose: Stage_request_entry = entry,
  * D_800C356C[0] = -1, Stage_request_stage = 0x17, D_800C356D[0] = 0, D_800C3571[0] and D_800C3570[0] = 0xFF,
  * and D_800C3560, D_800C3562, D_800C3564, D_800C356A from PL_WORK savedPos x, y, z and savedRot y
- * (Player_work_saved_pos..EC, D_800B55F2). unused_0 is not used. _b in text_80119474.c is the same code. */
+ * (Player_work_saved_pos..EC, D_800B55F2). unused_0 is not used. _b in timeline_and_tint_scenes.c is the same code. */
 void St17_set_stage17_entry_request_saved_pose_a(u8 *unused_0, s32 entry) {
     Stage_request_entry = entry;
     D_800C356C[0] = -1;

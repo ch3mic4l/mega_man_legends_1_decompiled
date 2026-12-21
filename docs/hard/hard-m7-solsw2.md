@@ -77,25 +77,25 @@ A zero in this entry table can still be a refused device; it is not a promotion.
 | `st05/text` | `func_80101420` | func_80101420 (st05/text) (nonmatching): MATCH |
 | `st06/path_movers_and_talkers` | `func_80112C9C` | func_80112C9C (st06/path_movers_and_talkers) (nonmatching): MATCH |
 | `st06/path_movers_and_talkers` | `func_80112F34` | func_80112F34 (st06/path_movers_and_talkers) (nonmatching): MATCH |
-| `st1d/text_8010A570` | `Stg_actor_reaction_begin` | Stg_actor_reaction_begin (st1d/text_8010A570) (nonmatching): MATCH |
+| `st1d/gunner_and_patrol` | `Stg_actor_reaction_begin` | Stg_actor_reaction_begin (st1d/gunner_and_patrol) (nonmatching): MATCH |
 | `main/game_80037534` | `func_80037CD8` | func_80037CD8 (main/game_80037534) (nonmatching): MATCH |
 | `main/game_80037534` | `func_80038370` | func_80038370 (main/game_80037534) (nonmatching): 2 differing lines (score 10) |
 | `st11/text` | `func_80101218` | func_80101218 (st11/text) (nonmatching): 3 differing lines (score 15) |
 | `main/game_80037534` | `func_80039B80` | func_80039B80 (main/game_80037534) (nonmatching): 4 differing lines (score 20) |
-| `st1d/text_8010A570` | `func_8010E278` | func_8010E278 (st1d/text_8010A570) (nonmatching): 5 differing lines (score 25) |
+| `st1d/gunner_and_patrol` | `func_8010E278` | func_8010E278 (st1d/gunner_and_patrol) (nonmatching): 5 differing lines (score 25) |
 | `main/game_80037534` | `Camera_move_start_scene_hold` | Camera_move_start_scene_hold (main/game_80037534) (nonmatching): 6 differing lines (score 30) |
 | `main/game_80037534` | `Stage_choice_increment` | Stage_choice_increment (main/game_80037534) (nonmatching): 5 differing lines (score 30) |
-| `st1d/text_8010A570` | `func_8010D27C` | func_8010D27C (st1d/text_8010A570) (nonmatching): 9 differing lines (score 45) |
+| `st1d/gunner_and_patrol` | `func_8010D27C` | func_8010D27C (st1d/gunner_and_patrol) (nonmatching): 9 differing lines (score 45) |
 | `main/game_80037534` | `Stage_choice_set` | Stage_choice_set (main/game_80037534) (nonmatching): 10 differing lines (score 60) |
 | `main/game_80037534` | `Light_stage_models` | Light_stage_models (main/game_80037534) (nonmatching): 18 differing lines (score 90) |
 | `main/game_80031618` | `func_80031F84` | func_80031F84 (main/game_80031618) (nonmatching): 13 differing lines (score 96) |
 | `main/game_80031618` | `func_80031D5C` | func_80031D5C (main/game_80031618) (nonmatching): 9 differing lines (score 110) |
 | `st09/kind_actors` | `func_801088B0` | func_801088B0 (st09/kind_actors) (nonmatching): 6 differing lines (score 130) |
-| `st1d/text_8010A570` | `func_8010CF78` | func_8010CF78 (st1d/text_8010A570) (nonmatching): 9 differing lines, size 260 vs 268 bytes (score 247) |
+| `st1d/gunner_and_patrol` | `func_8010CF78` | func_8010CF78 (st1d/gunner_and_patrol) (nonmatching): 9 differing lines, size 260 vs 268 bytes (score 247) |
 | `main/game_80037534` | `Light_fixed_models` | Light_fixed_models (main/game_80037534) (nonmatching): 25 differing lines, size 464 vs 468 bytes (score 266) |
 | `main/game_80037534` | `func_8003AD14` | func_8003AD14 (main/game_80037534) (nonmatching): 51 differing lines (score 282) |
 | `st11/text` | `func_801007CC` | func_801007CC (st11/text) (nonmatching): 7 differing lines, size 640 vs 644 bytes (score 285) |
-| `st12/text_801018E8` | `func_801019EC` | func_801019EC (st12/text_801018E8) (nonmatching): 23 differing lines (score 313) |
+| `st12/near_actor_modes` | `func_801019EC` | func_801019EC (st12/near_actor_modes) (nonmatching): 23 differing lines (score 313) |
 | `main/game_8002C794` | `Shadow_draw_queued_quad` | Shadow_draw_queued_quad (main/game_8002C794) (nonmatching): 7 differing lines, size 984 vs 968 bytes (score 433) |
 | `st11/text` | `func_8010011C` | func_8010011C (st11/text) (nonmatching): 6 differing lines (score 460) |
 | `main/game_80037534` | `func_80039E50` | func_80039E50 (main/game_80037534) (nonmatching): 25 differing lines (score 505) |
@@ -104,7 +104,7 @@ A zero in this entry table can still be a refused device; it is not a promotion.
 | `main/game_80037534` | `func_8003A264` | func_8003A264 (main/game_80037534) (nonmatching): 28 differing lines (score 590) |
 | `main/game_80037534` | `func_80039630` | func_80039630 (main/game_80037534) (nonmatching): 38 differing lines (score 650) |
 | `st00/text_80106B10` | `func_80107060` | func_80107060 (st00/text_80106B10) (nonmatching): 21 differing lines, size 344 vs 352 bytes (score 693) |
-| `st12/text_801018E8` | `func_80102E44` | func_80102E44 (st12/text_801018E8) (nonmatching): 38 differing lines, size 540 vs 552 bytes (score 704) |
+| `st12/near_actor_modes` | `func_80102E44` | func_80102E44 (st12/near_actor_modes) (nonmatching): 38 differing lines, size 540 vs 552 bytes (score 704) |
 | `main/game_8003B5B4` | `Stage_choice_setup` | Stage_choice_setup (main/game_8003B5B4) (nonmatching): 13 differing lines (score 710) |
 | `st03/text_801048E0` | `func_80108EC0` | func_80108EC0 (st03/text_801048E0) (nonmatching): 42 differing lines, size 540 vs 552 bytes (score 739) |
 | `main/game_80031618` | `func_800316BC` | func_800316BC (main/game_80031618) (nonmatching): 26 differing lines, size 124 vs 120 bytes (score 1440) |
@@ -113,11 +113,11 @@ A zero in this entry table can still be a refused device; it is not a promotion.
 | `st0f/text` | `func_80103A74` | func_80103A74 (st0f/text) (nonmatching): 40 differing lines, size 452 vs 436 bytes (score 1623) |
 | `st05/trial_opening` | `func_8012B788` | func_8012B788 (st05/trial_opening) (nonmatching): 60 differing lines, size 368 vs 372 bytes (score 1810) |
 | `main/game_8002C794` | `func_8002C8CC` | func_8002C8CC (main/game_8002C794) (nonmatching): 47 differing lines, size 320 vs 324 bytes (score 1858) |
-| `st1b/text_80109988` | `func_8010A380` | func_8010A380 (st1b/text_80109988) (nonmatching): 44 differing lines, size 436 vs 424 bytes (score 1952) |
+| `st1b/route_actor` | `func_8010A380` | func_8010A380 (st1b/route_actor) (nonmatching): 44 differing lines, size 436 vs 424 bytes (score 1952) |
 | `main/game_8002C794` | `func_8002C794` | func_8002C794 (main/game_8002C794) (nonmatching): 64 differing lines, size 304 vs 312 bytes (score 2170) |
 | `main/game_80037534` | `func_80038894` | func_80038894 (main/game_80037534) (nonmatching): 209 differing lines, size 2628 vs 2616 bytes (score 2185) |
 | `st03/text_801048E0` | `func_8010641C` | func_8010641C (st03/text_801048E0) (nonmatching): 39 differing lines, size 276 vs 236 bytes (score 2545) |
-| `st1d/text_8010A570` | `func_8010B77C` | func_8010B77C (st1d/text_8010A570) (nonmatching): 44 differing lines, size 288 vs 340 bytes (score 3026) |
+| `st1d/gunner_and_patrol` | `func_8010B77C` | func_8010B77C (st1d/gunner_and_patrol) (nonmatching): 44 differing lines, size 288 vs 340 bytes (score 3026) |
 | `main/game_80037534` | `func_80038648` | func_80038648 (main/game_80037534) (nonmatching): 86 differing lines, size 628 vs 588 bytes (score 3778) |
 | `st03/text_80111524` | `func_801125F8` | func_801125F8 (st03/text_80111524) (nonmatching): 75 differing lines, size 728 vs 772 bytes (score 4176) |
 | `main/game_80037534` | `func_80039A60` | func_80039A60 (main/game_80037534) (nonmatching): 68 differing lines, size 256 vs 288 bytes (score 5615) |

@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Stg_route_turn_advance(rec)` of the st19 overlay (src/ovl/st19/text_80107898.c; the C symbol of the PC build is st19__Stg_route_turn_advance): a record's turn step.
+/* Equivalence test of the FUNCTIONAL `Stg_route_turn_advance(rec)` of the st19 overlay (src/ovl/st19/proximity_actor_shots.c; the C symbol of the PC build is st19__Stg_route_turn_advance): a record's turn step.
  * The asm (424 bytes), s0 = the record, s1 = rec + 0xCC:
  *   - f56 (halfword 0x56) is stepped by 0x14 toward the target halfword 0xE4 (signed compares, the step masked & 0xFFF): when |f56 - tgt| >= 0x800 (the long way round) the direction
  *     is reversed (f56 > tgt: + 0x14, else - 0x14); after the step it is "done" when the distance is < 0x800 again and f56 has reached tgt on the stepping side (f56 >= tgt when it stepped

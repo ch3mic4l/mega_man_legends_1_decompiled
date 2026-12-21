@@ -45,9 +45,9 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st1e 0x801022F0` | `Ending_step_actor_anim_10` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_80104E1C[0]`; `func_80102698` gates the actor position and animation updates on the f0D byte. |
 | `st1e 0x80101EC4` | `Ending_step_actor_pose` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_80103DAC` object loop; `D_80104A4C` state dispatch, `func_80030150` and animation steps in `src/main/actor_anim.c`. |
 | `st1e 0x80100664` | `Ending_cue_0E_set_actor_modes` | func (proposed) | Behaviour (m7-stgsingle2 r1). `st1e:D_8010496C[0x0E]` sets three modes and advances one actor later. `formlint` matched two cast removals. The naming pass leaves the body as written. |
-| `st1e 0x80102AFC` | `Ending_chain_actor_anim_01` | func | Behaviour (m7-stgsingle2 r1). Ending object animation table `st1e:D_801052D4[0]` and the three animation starts in `text_80102AFC.c`. |
+| `st1e 0x80102AFC` | `Ending_chain_actor_anim_01` | func | Behaviour (m7-stgsingle2 r1). Ending object animation table `st1e:D_801052D4[0]` and the three animation starts in `sprite_scroll_textures.c`. |
 | `st1e 0x80102ED8` | `Ending_queue_fixed_shadow` | func | Behaviour (m7-stgsingle2 r1). Ending object table at `st1e:0x8010418C`; `func_8002CA10` queues the position for `Shadow_draw_queued_quad` in `src/main/game_8002C794.c`. |
-| `st1e 0x80102E4C` | `Ending_init_shadow_position` | func | Behaviour (m7-stgsingle2 r1). One-time call from `Ending_queue_fixed_shadow`; selected D_801052EC triplet in `text_80102AFC.c`. |
+| `st1e 0x80102E4C` | `Ending_init_shadow_position` | func | Behaviour (m7-stgsingle2 r1). One-time call from `Ending_queue_fixed_shadow`; selected D_801052EC triplet in `sprite_scroll_textures.c`. |
 | `st1e 0x80102C04` | `Ending_step_actor_anim_04` | func | Behaviour (m7-stgsingle2 r1). Ending object animation table `st1e:D_801052D4[2]`; pose setup in `src/main/actor_anim.c:func_80032304`. |
 | `st1e 0x80100C9C` | `Ending_cue_19_toggle_actor_motion` | func | Behaviour (m7-stgsingle2 r1). Cue 0x19 of D_8010496C times motion flag f0D in the two linked actors and switches the f30 actor to mode 4. |
 | `st1e 0x8010238C` | `Ending_step_actor_anim_11` | func | Behaviour (m7-stgsingle2 r1). Slot 1 of D_80104E1C starts animation 0x11 and uses the animation byte to time motion gating and X movement. |
@@ -109,7 +109,7 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `st1e 0x80103760` (was `func_80103760`) | `Stg_texture_spawn_set` | func | Applied by m7-stgapply26 r1 (ruling 23; all three copies; the m7-stgpair7 r1 proposal, its review P3 #2 fixed on BASE by m7-stgpair8/9 r1; the copies are one family under the relocation mask, not identical bytes). Proposal text: m7-stgpair7 r1: as the st02 row (identical 248 B asm). Supersedes the st1e proposal `Stg_spawn_node_animators` (m7-solsw91, the `st1e 0x80103760` row above): one byte-identical body takes one name, and the earlier st02 proposal and the st02 copy's own comment (`src/ovl/st02/text_80103D8C.c`) already say texture spawn set; the family decision also supersedes the st1e copy's own comment, which proposes `Stg_spawn_node_animators` (`src/ovl/st1e/text_80102AFC.c`); m7-stgpair8 r1, stgpair7 review P3 #2; attribution corrected m7-stgpair9 r1, stgpair8 review P3 #1. |
+| `st1e 0x80103760` (was `func_80103760`) | `Stg_texture_spawn_set` | func | Applied by m7-stgapply26 r1 (ruling 23; all three copies; the m7-stgpair7 r1 proposal, its review P3 #2 fixed on BASE by m7-stgpair8/9 r1; the copies are one family under the relocation mask, not identical bytes). Proposal text: m7-stgpair7 r1: as the st02 row (identical 248 B asm). Supersedes the st1e proposal `Stg_spawn_node_animators` (m7-solsw91, the `st1e 0x80103760` row above): one byte-identical body takes one name, and the earlier st02 proposal and the st02 copy's own comment (`src/ovl/st02/text_80103D8C.c`) already say texture spawn set; the family decision also supersedes the st1e copy's own comment, which proposes `Stg_spawn_node_animators` (`src/ovl/st1e/sprite_scroll_textures.c`); m7-stgpair8 r1, stgpair7 review P3 #2; attribution corrected m7-stgpair9 r1, stgpair8 review P3 #1. |
 
 ### m7-stgpair10 r1: proposals for stage families of 2 or 3 copies (ruling 21: no code change)
 
@@ -166,15 +166,15 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st1e 0x80104A38` | `Ending_model_actor_mode_handlers` (was `D_80104A38`) | data | `Ending_refresh_model_and_step_actor`, `src/ovl/st1e/text.c:1190`, calls the indexed handler; linked slots [0] Ending_start_actor_anim_02_at_3B, [1] Stg_start_animation_1_a. |
 | `st1e 0x80104A4C` | `Ending_actor_pose_handlers` (was `D_80104A4C`) | data | `Ending_step_actor_pose`, `src/ovl/st1e/text.c:1204`, calls the indexed handler; linked slots [0] Ending_init_entry_mode_actor, [1] Ending_refresh_model_and_step_actor. |
 | `st1e 0x80104E1C` | `Ending_scheduled_animation_handlers` (was `D_80104E1C`) | data | `Stg_step_scheduled_animation`, `src/ovl/st1e/text.c:1474`, calls the indexed handler; linked slots [0] Ending_step_actor_anim_10, [1] Ending_step_actor_anim_11. |
-| `st1e 0x801052D4` | `Ending_chain_animation_handlers` (was `D_801052D4`) | data | `Stg_step_scheduled_animation_b`, `src/ovl/st1e/text_80102AFC.c:180`, calls the indexed handler; linked slots [0] Ending_chain_actor_anim_01, [1] Stg_start_animation_1_b. |
-| `st1e 0x801052EC` | `Ending_shadow_positions` (was `D_801052EC`) | data | `Ending_init_shadow_position`, `src/ovl/st1e/text_80102AFC.c:215`, copies the XYZ triple selected by f03 into the fixed shadow position. |
-| `st1e 0x801058DC` | `St1e_sprite_scroll_handlers` (was `D_801058DC`) | data | `St1e_dispatch_sprite_scroll`, `src/ovl/st1e/text_80102AFC.c:254`, calls the indexed handler; linked slots [0] Stg_init_sprite_scroll, [1] Stg_scroll_sprite_list. |
-| `st1e 0x80105BB0` | `Ending_anim_handlers` (was `D_80105BB0`) | data | `Stg_anim_run`, `src/ovl/st1e/text_80102AFC.c:451`, calls the indexed handler; linked slots [0] Stg_anim_start, [1] Stg_anim_update. |
-| `st1e 0x80105AA0` | `Ending_anim_scripts` (was `D_80105AA0`) | data | `Stg_anim_start`, `src/ovl/st1e/text_80102AFC.c:465`, selects anim scripts by script ID (same record indexing as st02). |
-| `st1e 0x80105B0C` | `Ending_anim_palette_bases` (was `D_80105B0C`) | data | `Stg_anim_palette_step`, `src/ovl/st1e/text_80102AFC.c:505`, selects anim palette bases by script ID (same record indexing as st02). |
-| `st1e 0x80105B10` | `Ending_anim_palette_fades` (was `D_80105B10`) | data | `Stg_anim_palette_step`, `src/ovl/st1e/text_80102AFC.c:506`, selects anim palette fades by script ID (same record indexing as st02). |
-| `st1e 0x80105B0E` | `Ending_anim_palette_counts` (was `D_80105B0E`) | data | `Stg_anim_palette_step`, `src/ovl/st1e/text_80102AFC.c:507`, selects anim palette counts by script ID (same record indexing as st02). |
-| `st1e 0x80105C34` | `Ending_texture_kind_handlers` (was `D_80105C34`) | data | `Stg_texture_update`, `src/ovl/st1e/text_80102AFC.c:768`, calls the indexed handler; linked slots [0] Stg_texture_cycle_pair4, [1] Stg_texture_sequence_pair4. |
+| `st1e 0x801052D4` | `Ending_chain_animation_handlers` (was `D_801052D4`) | data | `Stg_step_scheduled_animation_b`, `src/ovl/st1e/sprite_scroll_textures.c:180`, calls the indexed handler; linked slots [0] Ending_chain_actor_anim_01, [1] Stg_start_animation_1_b. |
+| `st1e 0x801052EC` | `Ending_shadow_positions` (was `D_801052EC`) | data | `Ending_init_shadow_position`, `src/ovl/st1e/sprite_scroll_textures.c:215`, copies the XYZ triple selected by f03 into the fixed shadow position. |
+| `st1e 0x801058DC` | `St1e_sprite_scroll_handlers` (was `D_801058DC`) | data | `St1e_dispatch_sprite_scroll`, `src/ovl/st1e/sprite_scroll_textures.c:254`, calls the indexed handler; linked slots [0] Stg_init_sprite_scroll, [1] Stg_scroll_sprite_list. |
+| `st1e 0x80105BB0` | `Ending_anim_handlers` (was `D_80105BB0`) | data | `Stg_anim_run`, `src/ovl/st1e/sprite_scroll_textures.c:451`, calls the indexed handler; linked slots [0] Stg_anim_start, [1] Stg_anim_update. |
+| `st1e 0x80105AA0` | `Ending_anim_scripts` (was `D_80105AA0`) | data | `Stg_anim_start`, `src/ovl/st1e/sprite_scroll_textures.c:465`, selects anim scripts by script ID (same record indexing as st02). |
+| `st1e 0x80105B0C` | `Ending_anim_palette_bases` (was `D_80105B0C`) | data | `Stg_anim_palette_step`, `src/ovl/st1e/sprite_scroll_textures.c:505`, selects anim palette bases by script ID (same record indexing as st02). |
+| `st1e 0x80105B10` | `Ending_anim_palette_fades` (was `D_80105B10`) | data | `Stg_anim_palette_step`, `src/ovl/st1e/sprite_scroll_textures.c:506`, selects anim palette fades by script ID (same record indexing as st02). |
+| `st1e 0x80105B0E` | `Ending_anim_palette_counts` (was `D_80105B0E`) | data | `Stg_anim_palette_step`, `src/ovl/st1e/sprite_scroll_textures.c:507`, selects anim palette counts by script ID (same record indexing as st02). |
+| `st1e 0x80105C34` | `Ending_texture_kind_handlers` (was `D_80105C34`) | data | `Stg_texture_update`, `src/ovl/st1e/sprite_scroll_textures.c:768`, calls the indexed handler; linked slots [0] Stg_texture_cycle_pair4, [1] Stg_texture_sequence_pair4. |
 | `st1e 0x80103D98` | `Ending_pool_20_kind_09_subhandlers` (was `D_80103D98`) | data | `Stg_install_object_tables`, `src/ovl/st1e/text.c:46`, installs the pool 20 table; row at kind 09, subkind 0, points to Ending_step_kind_09_effect; Actor_step_pool_20 performs both lookups. |
 | `st1e 0x80103D9C` | `Ending_pool_20_kind_0A_subhandlers` (was `D_80103D9C`) | data | `Stg_install_object_tables`, `src/ovl/st1e/text.c:46`, installs the pool 20 table; row at kind 0A, subkind 0, points to Stg_init_and_run_object; Actor_step_pool_20 performs both lookups. |
 | `st1e 0x80103DA0` | `Ending_pool_20_kind_13_subhandlers` (was `D_80103DA0`) | data | `Stg_install_object_tables`, `src/ovl/st1e/text.c:46`, installs the pool 20 table; row at kind 13, subkind 0, points to Ending_step_kind_13_effect; Actor_step_pool_20 performs both lookups. |
@@ -201,13 +201,13 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st1e 0x80109914` | `Ending_slot6_pair_12_cue_cursor` (was `D_80109914`) | data | `Stg_trigger_slot6_vertex_scripts`, `src/ovl/st1e/text.c:1575`, advances to the next six-byte cue after both scene keys match. |
 | `st1e 0x80105164` | `Ending_slot6_pair_10_cues` (was `D_80105164`) | data | `Stg_init_vertex_schedules_b`, `src/ovl/st1e/text.c:1593`, initializes the cue cursor for this vertex pair. |
 | `st1e 0x801051E8` | `Ending_slot6_pair_12_cues` (was `D_801051E8`) | data | `Stg_init_vertex_schedules_b`, `src/ovl/st1e/text.c:1594`, initializes the cue cursor for this vertex pair. |
-| `st1e 0x80105BB8` | `Ending_texture_node_keys` (was `D_80105BB8`) | data | `Stg_texture_spawn_set`, `src/ovl/st1e/text_80102AFC.c:582`, resolves a HED node for each spawned texture animator; opening flight uses the first five keys. |
-| `st1e 0x80105BE1` | `Ending_texture_pair4_durations` (was `D_80105BE1`) | data | `Stg_texture_sequence_pair4`, `src/ovl/st1e/text_80102AFC.c:632`, compares elapsed ticks against the selected frame duration. |
-| `st1e 0x80105BE0` | `Ending_texture_frame_cells` (was `D_80105BE0`) | data | `Stg_texture_sequence_pair4`, `src/ovl/st1e/text_80102AFC.c:639`, uses the selected frame cell to compute the texture coordinate offset. |
-| `st1e 0x80105BFD` | `Ending_texture_pair5_durations` (was `D_80105BFD`) | data | `Stg_texture_sequence_pair5`, `src/ovl/st1e/text_80102AFC.c:661`, compares elapsed ticks against the selected frame duration. |
-| `st1e 0x80105C09` | `Ending_texture_pair6_durations` (was `D_80105C09`) | data | `Stg_texture_sequence_pair6`, `src/ovl/st1e/text_80102AFC.c:691`, compares elapsed ticks against the selected frame duration. |
-| `st1e 0x80105C1D` | `Ending_texture_pair7_durations` (was `D_80105C1D`) | data | `Stg_texture_sequence_pair7`, `src/ovl/st1e/text_80102AFC.c:721`, compares elapsed ticks against the selected frame duration. |
-| `st1e 0x80105C1C` | `Ending_texture_pair7_cells` (was `D_80105C1C`) | data | `Stg_texture_sequence_pair7`, `src/ovl/st1e/text_80102AFC.c:728`, computes the column and row of the selected cell on the six-column sheet. |
+| `st1e 0x80105BB8` | `Ending_texture_node_keys` (was `D_80105BB8`) | data | `Stg_texture_spawn_set`, `src/ovl/st1e/sprite_scroll_textures.c:582`, resolves a HED node for each spawned texture animator; opening flight uses the first five keys. |
+| `st1e 0x80105BE1` | `Ending_texture_pair4_durations` (was `D_80105BE1`) | data | `Stg_texture_sequence_pair4`, `src/ovl/st1e/sprite_scroll_textures.c:632`, compares elapsed ticks against the selected frame duration. |
+| `st1e 0x80105BE0` | `Ending_texture_frame_cells` (was `D_80105BE0`) | data | `Stg_texture_sequence_pair4`, `src/ovl/st1e/sprite_scroll_textures.c:639`, uses the selected frame cell to compute the texture coordinate offset. |
+| `st1e 0x80105BFD` | `Ending_texture_pair5_durations` (was `D_80105BFD`) | data | `Stg_texture_sequence_pair5`, `src/ovl/st1e/sprite_scroll_textures.c:661`, compares elapsed ticks against the selected frame duration. |
+| `st1e 0x80105C09` | `Ending_texture_pair6_durations` (was `D_80105C09`) | data | `Stg_texture_sequence_pair6`, `src/ovl/st1e/sprite_scroll_textures.c:691`, compares elapsed ticks against the selected frame duration. |
+| `st1e 0x80105C1D` | `Ending_texture_pair7_durations` (was `D_80105C1D`) | data | `Stg_texture_sequence_pair7`, `src/ovl/st1e/sprite_scroll_textures.c:721`, compares elapsed ticks against the selected frame duration. |
+| `st1e 0x80105C1C` | `Ending_texture_pair7_cells` (was `D_80105C1C`) | data | `Stg_texture_sequence_pair7`, `src/ovl/st1e/sprite_scroll_textures.c:728`, computes the column and row of the selected cell on the six-column sheet. |
 
 #### Proposals held in m7-namepass10 r1
 
@@ -305,10 +305,10 @@ so neither field had two provable readers ([M33]; MJS 261209-124111-9880be, 2 fi
 | `StgFx.kind` | `flag` (was `kind`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/st1e/text.c` |
 | `StgFx.f2` | `kind` (was `f2`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/st1e/text.c` |
 | `StgFx.f06` | `mask` (was `f06`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/st1e/text.c` |
-| `StgFxNode.kind` | `flag` (was `kind`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr4:34–49); sites: `include/ovl/stgrec.h`, `src/ovl/st1e/text_80102AFC.c` |
-| `StgFxNode.f2` | `kind` (was `f2`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr4:34–49); sites: `include/ovl/stgrec.h`, `src/ovl/st1e/text_80102AFC.c` |
-| `StgFxNode.f06` | `mask` (was `f06`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr4:34–49); sites: `include/ovl/stgrec.h`, `src/ovl/st1e/text_80102AFC.c` |
-| `StgFxNode.f1C` | `hed_node` (was `f1C`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr4:34–49); sites: `include/ovl/stgrec.h`, `src/ovl/st1e/text_80102AFC.c` |
+| `StgFxNode.kind` | `flag` (was `kind`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr4:34–49); sites: `include/ovl/stgrec.h`, `src/ovl/st1e/sprite_scroll_textures.c` |
+| `StgFxNode.f2` | `kind` (was `f2`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr4:34–49); sites: `include/ovl/stgrec.h`, `src/ovl/st1e/sprite_scroll_textures.c` |
+| `StgFxNode.f06` | `mask` (was `f06`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr4:34–49); sites: `include/ovl/stgrec.h`, `src/ovl/st1e/sprite_scroll_textures.c` |
+| `StgFxNode.f1C` | `hed_node` (was `f1C`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr4:34–49); sites: `include/ovl/stgrec.h`, `src/ovl/st1e/sprite_scroll_textures.c` |
 
 ### m7-frenb4 r1 (row R5)
 

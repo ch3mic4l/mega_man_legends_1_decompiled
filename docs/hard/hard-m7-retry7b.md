@@ -5,7 +5,7 @@ Two free shot-initializer copies become MATCHING. The same defined arithmetic is
 
 ## Selection and scope
 
-The eleven retry7a pool files and their 69 remaining entries were screened against `hard-m7-retry7a.md` and its cited histories; those measured baselines and logged forms are not claimed as new retries. D7 pointers, self-stores, early reads/addresses, carry locals and unsupported frame gaps remain refused. In particular st02 `func_80100B6C` has only one mask use; the new reused-mask exception does not apply. The st1a mask candidates are in foreign `text_80105278.c`. Explicit brief exclusions remain untouched.
+The eleven retry7a pool files and their 69 remaining entries were screened against `hard-m7-retry7a.md` and its cited histories; those measured baselines and logged forms are not claimed as new retries. D7 pointers, self-stores, early reads/addresses, carry locals and unsupported frame gaps remain refused. In particular st02 `func_80100B6C` has only one mask use; the new reused-mask exception does not apply. The st1a mask candidates are in foreign `finale_scene.c`. Explicit brief exclusions remain untouched.
 
 The five secondary files actually contain 16 FUNCTIONAL entries (st11 seven, st12 two, st0a four plus one, st0b two), rather than the brief's parenthetical counts. All 16 were freshly compiled with `tools/diff.py FUNC --unit UNIT --nonmatching`; the table records measurements, not 16 new forms. Earlier forms/permuters were not replayed. No new permuter was justified for a previously searched near miss.
 
@@ -24,7 +24,7 @@ The st11 assembly-derived fixture is retained, with a third matrix-output vector
 | st0c | func_8010A5E0 | Existing MATCHING, foreign lane6 route_and_facing_actors.c, untouched |
 | st10 | func_8010AF9C | Existing MATCHING; same defined arithmetic ported and named Stg_shot_init, bytes retained |
 | st11 | func_801076F8 | Free: promoted and named Stg_shot_init |
-| st17 | func_801128C4 | Became foreign lane3 text_8010C36C.c at the first pre-commit ownership refresh; scratch port restored, no retained edits |
+| st17 | func_801128C4 | Became foreign lane3 point_actors_shots.c at the first pre-commit ownership refresh; scratch port restored, no retained edits |
 
 Ownership is re-read from `master...decomp`, `master...lane3`, `master...lane6`, `master...farmhits`, and `master...swfix` before every commit. The initial st17 port passed byte identity but is not part of this range. The four remaining free copies (two promotions and two existing matches) are the complete retained port.
 

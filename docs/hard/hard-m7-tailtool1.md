@@ -126,28 +126,28 @@ A positive gain flags a strict improvement. For tied alternatives prefer fewer c
 | st0e | `src/ovl/st0e/switches_and_objects.c` | `Stg_fx_sparks_update` | 864 | Pa/0u | 168 | Pa/0s | 168 | +0 | 904 / 904 |
 | st0e | `src/ovl/st0e/switches_and_objects.c` | `Stg_fx_spawn_radial_burst` | 520 | Pa/0u | 154 | Da/0u | 149 | +5 | 656 / 696 |
 | st0e | `src/ovl/st0e/switches_and_objects.c` | `Stg_init_entry_object` | 1084 | Pa/0u | 0 | Pa/0s | 0 | +0 | 1084 / 1084 |
-| st13 | `src/ovl/st13/text_80104F90.c` | `Stg_actor_variant_step` | 2324 | Pa/0u | 0 | Pa/0s | 0 | +0 | 2324 / 2324 |
-| st13 | `src/ovl/st13/text_80104F90.c` | `Stg_init_entry_object` | 1084 | Pa/0u | 0 | Pa/0s | 0 | +0 | 1084 / 1084 |
-| st14 | `src/ovl/st14/text_801011D4.c` | `Stg_fx_sparks_update` | 864 | Pa/0u | 168 | Pa/0s | 168 | +0 | 904 / 904 |
-| st14 | `src/ovl/st14/text_801011D4.c` | `Stg_init_entry_object` | 1084 | Pa/0u | 0 | Pa/0s | 0 | +0 | 1084 / 1084 |
-| st14 | `src/ovl/st14/text_8010CB98.c` | `St14_step_walk_and_turn` | 1076 | Pa/0u | 266 | Pa/0s | 266 | +0 | 1076 / 1076 |
-| st17 | `src/ovl/st17/text_80109334.c` | `St17_cursor_effect_start` | 280 | Pa/0u | 19 | Pa/0s | 19 | +0 | 284 / 284 |
-| st17 | `src/ovl/st17/text_8010C36C.c` | `St17_draw_sphere_quads` | 496 | Pa/0u | 122 | Pa/0s | 122 | +0 | 472 / 472 |
-| st17 | `src/ovl/st17/text_8011552C.c` | `Stg_spawn_linked_records` | 1096 | Pa/0u | 197 | Pa/0s | 197 | +0 | 1092 / 1092 |
+| st13 | `src/ovl/st13/objects_and_actors.c` | `Stg_actor_variant_step` | 2324 | Pa/0u | 0 | Pa/0s | 0 | +0 | 2324 / 2324 |
+| st13 | `src/ovl/st13/objects_and_actors.c` | `Stg_init_entry_object` | 1084 | Pa/0u | 0 | Pa/0s | 0 | +0 | 1084 / 1084 |
+| st14 | `src/ovl/st14/stage_objects.c` | `Stg_fx_sparks_update` | 864 | Pa/0u | 168 | Pa/0s | 168 | +0 | 904 / 904 |
+| st14 | `src/ovl/st14/stage_objects.c` | `Stg_init_entry_object` | 1084 | Pa/0u | 0 | Pa/0s | 0 | +0 | 1084 / 1084 |
+| st14 | `src/ovl/st14/boss_and_lake_group.c` | `St14_step_walk_and_turn` | 1076 | Pa/0u | 266 | Pa/0s | 266 | +0 | 1076 / 1076 |
+| st17 | `src/ovl/st17/orbit_actor.c` | `St17_cursor_effect_start` | 280 | Pa/0u | 19 | Pa/0s | 19 | +0 | 284 / 284 |
+| st17 | `src/ovl/st17/point_actors_shots.c` | `St17_draw_sphere_quads` | 496 | Pa/0u | 122 | Pa/0s | 122 | +0 | 472 / 472 |
+| st17 | `src/ovl/st17/air_battle_timeline.c` | `Stg_spawn_linked_records` | 1096 | Pa/0u | 197 | Pa/0s | 197 | +0 | 1092 / 1092 |
 | st19 | `src/ovl/st19/text.c` | `St19_step_aim_release_child` | 912 | Pa/0u | 222 | Da/0u | 219 | +3 | 888 / 896 |
 | st19 | `src/ovl/st19/text.c` | `St19_step_point_fx_then_flag` | 440 | Pa/0u | 107 | Pa/0s | 107 | +0 | 412 / 412 |
-| st1a | `src/ovl/st1a/text_80103CB8.c` | `Stg_transition_step` | 532 | Pa/0u | 132 | Pa/0s | 132 | +0 | 532 / 532 |
-| st1a | `src/ovl/st1a/text_8011C870.c` | `Stg_colour_fade_step` | 436 | Pa/0u | 8 | Pa/0s | 8 | +0 | 436 / 436 |
-| st1a | `src/ovl/st1a/text_8011C870.c` | `Stg_colour_fade_step_alt` | 436 | Pa/0u | 8 | Pa/0s | 8 | +0 | 436 / 436 |
-| st1a | `src/ovl/st1a/text_8011C870.c` | `Stg_init_scaled_motion` | 684 | Pa/0u | 91 | Pa/0s | 91 | +0 | 680 / 680 |
-| st1a | `src/ovl/st1a/text_8011C870.c` | `Stg_step_scaled_motion` | 704 | Pa/0u | 46 | Pa/0s | 46 | +0 | 704 / 704 |
-| st1a | `src/ovl/st1a/text_80127AE4.c` | `Stg_fx_sparks_update` | 864 | Pa/0u | 168 | Pa/0s | 168 | +0 | 904 / 904 |
-| st1a | `src/ovl/st1a/text_80127AE4.c` | `Stg_place_owner_orbit_sprite` | 536 | Pa/0u | 63 | Pa/0s | 63 | +0 | 500 / 500 |
+| st1a | `src/ovl/st1a/title_sequence.c` | `Stg_transition_step` | 532 | Pa/0u | 132 | Pa/0s | 132 | +0 | 532 / 532 |
+| st1a | `src/ovl/st1a/boss_and_shots.c` | `Stg_colour_fade_step` | 436 | Pa/0u | 8 | Pa/0s | 8 | +0 | 436 / 436 |
+| st1a | `src/ovl/st1a/boss_and_shots.c` | `Stg_colour_fade_step_alt` | 436 | Pa/0u | 8 | Pa/0s | 8 | +0 | 436 / 436 |
+| st1a | `src/ovl/st1a/boss_and_shots.c` | `Stg_init_scaled_motion` | 684 | Pa/0u | 91 | Pa/0s | 91 | +0 | 680 / 680 |
+| st1a | `src/ovl/st1a/boss_and_shots.c` | `Stg_step_scaled_motion` | 704 | Pa/0u | 46 | Pa/0s | 46 | +0 | 704 / 704 |
+| st1a | `src/ovl/st1a/effects.c` | `Stg_fx_sparks_update` | 864 | Pa/0u | 168 | Pa/0s | 168 | +0 | 904 / 904 |
+| st1a | `src/ovl/st1a/effects.c` | `Stg_place_owner_orbit_sprite` | 536 | Pa/0u | 63 | Pa/0s | 63 | +0 | 500 / 500 |
 | st1d | `src/ovl/st1d/text.c` | `St1d_step_burst_then_fade` | 520 | Pa/0u | 130 | Ca/0u | 129 | +1 | 512 / 476 |
 | st1d | `src/ovl/st1d/text.c` | `Stg_entry_setup` | 360 | Pa/0u | 0 | Pa/0s | 0 | +0 | 360 / 360 |
-| st1d | `src/ovl/st1d/text_8010A570.c` | `Stg_init_object_with_children` | 404 | Pa/0u | 0 | Pa/0s | 0 | +0 | 404 / 404 |
-| st1d | `src/ovl/st1d/text_801108AC.c` | `Stg_spawn_pass_nodes` | 1248 | Pa/0u | 113 | Pa/0s | 113 | +0 | 1252 / 1252 |
-| st1e | `src/ovl/st1e/text_80102AFC.c` | `Stg_scroll_sprite_list` | 512 | Pa/0u | 130 | Ca/0u | 125 | +5 | 524 / 512 |
+| st1d | `src/ovl/st1d/gunner_and_patrol.c` | `Stg_init_object_with_children` | 404 | Pa/0u | 0 | Pa/0s | 0 | +0 | 404 / 404 |
+| st1d | `src/ovl/st1d/key_door.c` | `Stg_spawn_pass_nodes` | 1248 | Pa/0u | 113 | Pa/0s | 113 | +0 | 1252 / 1252 |
+| st1e | `src/ovl/st1e/sprite_scroll_textures.c` | `Stg_scroll_sprite_list` | 512 | Pa/0u | 130 | Ca/0u | 125 | +5 | 524 / 512 |
 | support | `src/ovl/support/text.c` | `Support_draw_weapon_list` | 2920 | Pa/0u | 720 | Pa/0s | 720 | +0 | 2868 / 2868 |
 
 ## All cells
@@ -231,28 +231,28 @@ Each row follows grid order. NxK means K successive scores of N. E marks a compi
 | st0e/switches_and_objects | `Stg_fx_sparks_update` | 168x8 171x8 183x8 170x8 |
 | st0e/switches_and_objects | `Stg_fx_spawn_radial_burst` | 154x2 155x2 154x4 158x2 159x2 158x4 149x2 150x2 149x4 157x2 158x2 157x4 |
 | st0e/switches_and_objects | `Stg_init_entry_object` | 0x2 28x2 0x4 260x2 264x2 260x4 0x2 28x2 0x4 260x2 264x2 260x4 |
-| st13/text_80104F90 | `Stg_actor_variant_step` | 0x2 68x2 0x4 528x2 532x2 528x4 544x2 545x2 544x4 528x2 532x2 528x4 |
-| st13/text_80104F90 | `Stg_init_entry_object` | 0x2 28x2 0x4 260x2 264x2 260x4 0x2 28x2 0x4 260x2 264x2 260x4 |
-| st14/text_801011D4 | `Stg_fx_sparks_update` | 168x8 171x8 183x8 170x8 |
-| st14/text_801011D4 | `Stg_init_entry_object` | 0x2 28x2 0x4 260x2 264x2 260x4 0x2 28x2 0x4 260x2 264x2 260x4 |
-| st14/text_8010CB98 | `St14_step_walk_and_turn` | 266x8 267x8 270x8 266x8 |
-| st17/text_80109334 | `St17_cursor_effect_start` | 19x2 28x2 19x4 58x2 64x2 58x4 19x2 28x2 19x4 58x2 64x2 58x4 |
-| st17/text_8010C36C | `St17_draw_sphere_quads` | 122x8 124x8 122x8 124x8 |
-| st17/text_8011552C | `Stg_spawn_linked_records` | 197x2 199x2 197x4 273x8 197x2 199x2 197x4 274x8 |
+| st13/objects_and_actors | `Stg_actor_variant_step` | 0x2 68x2 0x4 528x2 532x2 528x4 544x2 545x2 544x4 528x2 532x2 528x4 |
+| st13/objects_and_actors | `Stg_init_entry_object` | 0x2 28x2 0x4 260x2 264x2 260x4 0x2 28x2 0x4 260x2 264x2 260x4 |
+| st14/stage_objects | `Stg_fx_sparks_update` | 168x8 171x8 183x8 170x8 |
+| st14/stage_objects | `Stg_init_entry_object` | 0x2 28x2 0x4 260x2 264x2 260x4 0x2 28x2 0x4 260x2 264x2 260x4 |
+| st14/boss_and_lake_group | `St14_step_walk_and_turn` | 266x8 267x8 270x8 266x8 |
+| st17/orbit_actor | `St17_cursor_effect_start` | 19x2 28x2 19x4 58x2 64x2 58x4 19x2 28x2 19x4 58x2 64x2 58x4 |
+| st17/point_actors_shots | `St17_draw_sphere_quads` | 122x8 124x8 122x8 124x8 |
+| st17/air_battle_timeline | `Stg_spawn_linked_records` | 197x2 199x2 197x4 273x8 197x2 199x2 197x4 274x8 |
 | st19/text | `St19_step_aim_release_child` | 222x16 219x2 220x2 219x4 222x8 |
 | st19/text | `St19_step_point_fx_then_flag` | 107x8 109x8 107x16 |
-| st1a/text_80103CB8 | `Stg_transition_step` | 132x8 133x8 132x8 133x8 |
-| st1a/text_8011C870 | `Stg_colour_fade_step` | 8x8 34x8 30x8 37x8 |
-| st1a/text_8011C870 | `Stg_colour_fade_step_alt` | 8x8 34x8 30x8 37x8 |
-| st1a/text_8011C870 | `Stg_init_scaled_motion` | 91x2 93x2 91x4 124x2 125x2 124x4 91x2 93x2 91x4 144x8 |
-| st1a/text_8011C870 | `Stg_step_scaled_motion` | 46x2 56x2 46x4 109x2 116x2 109x4 48x2 58x2 48x4 123x2 130x2 123x4 |
-| st1a/text_80127AE4 | `Stg_fx_sparks_update` | 168x8 171x8 183x8 170x8 |
-| st1a/text_80127AE4 | `Stg_place_owner_orbit_sprite` | 63x8 127x8 71x8 127x8 |
+| st1a/title_sequence | `Stg_transition_step` | 132x8 133x8 132x8 133x8 |
+| st1a/boss_and_shots | `Stg_colour_fade_step` | 8x8 34x8 30x8 37x8 |
+| st1a/boss_and_shots | `Stg_colour_fade_step_alt` | 8x8 34x8 30x8 37x8 |
+| st1a/boss_and_shots | `Stg_init_scaled_motion` | 91x2 93x2 91x4 124x2 125x2 124x4 91x2 93x2 91x4 144x8 |
+| st1a/boss_and_shots | `Stg_step_scaled_motion` | 46x2 56x2 46x4 109x2 116x2 109x4 48x2 58x2 48x4 123x2 130x2 123x4 |
+| st1a/effects | `Stg_fx_sparks_update` | 168x8 171x8 183x8 170x8 |
+| st1a/effects | `Stg_place_owner_orbit_sprite` | 63x8 127x8 71x8 127x8 |
 | st1d/text | `St1d_step_burst_then_fade` | 130x8 129x8 130x8 129x8 |
 | st1d/text | `Stg_entry_setup` | 0x2 75x2 0x4 80x8 0x2 75x2 0x4 82x8 |
-| st1d/text_8010A570 | `Stg_init_object_with_children` | 0x2 5x2 0x4 2x2 7x2 2x4 0x2 5x2 0x4 33x2 38x2 33x4 |
-| st1d/text_801108AC | `Stg_spawn_pass_nodes` | 113x2 236x2 113x4 308x2 309x2 308x4 121x2 238x2 121x4 308x2 309x2 308x4 |
-| st1e/text_80102AFC | `Stg_scroll_sprite_list` | 130x8 125x8 130x8 127x8 |
+| st1d/gunner_and_patrol | `Stg_init_object_with_children` | 0x2 5x2 0x4 2x2 7x2 2x4 0x2 5x2 0x4 33x2 38x2 33x4 |
+| st1d/key_door | `Stg_spawn_pass_nodes` | 113x2 236x2 113x4 308x2 309x2 308x4 121x2 238x2 121x4 308x2 309x2 308x4 |
+| st1e/sprite_scroll_textures | `Stg_scroll_sprite_list` | 130x8 125x8 130x8 127x8 |
 | support/text | `Support_draw_weapon_list` | 720x2 723x2 720x4 728x8 720x2 723x2 720x4 725x8 |
 
 ## Ranked promotion trials
@@ -266,7 +266,7 @@ For each file try the cell shared by the most improved functions at their minima
 5. `src/main/game_80064060.c` — try **Da/32u** on `Score_records_init` (96 left, down 1, 376/396 B).
 6. `src/main/game_80043F34.c` — try **Ea/32u** on `StgFx_step_effect` (112 left, down 14, 568/592 B).
 7. `src/ovl/st0b/effects_and_shots.c` — try **Ea/0u** on `Stg_fx_spawn_radial_burst` (116 left, down 8, 528/520 B).
-8. `src/ovl/st1e/text_80102AFC.c` — try **Ca/0u** on `Stg_scroll_sprite_list` (125 left, down 5, 512/512 B).
+8. `src/ovl/st1e/sprite_scroll_textures.c` — try **Ca/0u** on `Stg_scroll_sprite_list` (125 left, down 5, 512/512 B).
 9. `src/ovl/st1d/text.c` — try **Ca/0u** on `St1d_step_burst_then_fade` (129 left, down 1, 476/520 B).
 10. `src/ovl/st0e/switches_and_objects.c` — try **Da/0u** on `Stg_fx_spawn_radial_burst` (149 left, down 5, 696/520 B).
 11. `src/ovl/st19/text.c` — try **Da/0u** on `St19_step_aim_release_child` (219 left, down 3, 896/912 B).

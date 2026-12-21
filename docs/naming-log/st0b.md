@@ -172,16 +172,16 @@ Reverted local/parameter proposals (the entire function was restored; no body re
 ## m7-names47 r1
 
 Naming pass on st17, then st0b, lane4 from `bcb0c1569`, no master merge. Skipped per the brief: st0b
-lake_encounter.c; st17 text_80101E74.c, text_80105A0C.c, text_8010702C.c, text_80109334.c, `func_80102A44` and
+lake_encounter.c; st17 spark_groups.c, glow_sparks.c, scene_text_groups.c, orbit_actor.c, `func_80102A44` and
 `func_801069BC`; functions that already had a human comment kept it.
 
 - **Comments:** two functions lacked a human comment: st17 `func_80100828` (text.c) and `func_80110938`
-  (text_8010C36C.c) now have one. st0b `func_80118D40`'s comment now names its renamed parameter.
+  (point_actors_shots.c) now have one. st0b `func_80118D40`'s comment now names its renamed parameter.
 - **Names:** none applied; no symbol name was certain beyond those already given.
 - **Locals and parameters:**
-  - st17: `arg0` -> `hdr` / `rec`, `arg1` -> `blk`, `temp_a1` -> `cur` (text.c); `arg0` -> `rec` (text_80101130.c,
-    text_80102D3C.c, `func_80117264` in text_8011552C.c); `arg0` -> `parent`, `arg1` -> `unused` (text_801039E0.c);
-    `arg0` -> `rec`, `arg1` -> `work`, `h` -> `work_raw` (text_8010C36C.c).
+  - st17: `arg0` -> `hdr` / `rec`, `arg1` -> `blk`, `temp_a1` -> `cur` (text.c); `arg0` -> `rec` (flyby_actors.c,
+    air_battle_parts.c, `func_80117264` in air_battle_timeline.c); `arg0` -> `parent`, `arg1` -> `unused` (part_motion_particles.c);
+    `arg0` -> `rec`, `arg1` -> `work`, `h` -> `work_raw` (point_actors_shots.c).
   - st0b: `arg0` -> `rec` throughout effects_and_shots.c and scene_and_near_actors.c; in effects_and_shots.c `arg1` -> `row` /
     `value` / `blk` / `work` / `grp`, `arg2` -> `slot`, `temp_a2` -> `slot_off`, `temp_s0` -> `row_idx`,
     `temp_s2` -> `entry`, `temp_v1` -> `row_base`; in scene_and_near_actors.c `temp_s1` -> `sub`, `arg1` -> `blk` / `sub` /
@@ -198,7 +198,7 @@ lake_encounter.c; st17 text_80101E74.c, text_80105A0C.c, text_8010702C.c, text_8
 
 ## m7-names36 r1
 
-Naming-only pass in st0b and st14 from `11482e956a48278ba93d5200ec82252239e26fb3`, without merging master. Three functions that had no comment got a short one: st0b `scene_and_near_actors.c` `func_80101FB4`; st14 `text_80108290.c` `func_80108E68` and `text_8010CB98.c` `func_8010E454`. No function, global or field name was given; the code with comments stripped and renames normalized is identical to BASE in every changed file.
+Naming-only pass in st0b and st14 from `11482e956a48278ba93d5200ec82252239e26fb3`, without merging master. Three functions that had no comment got a short one: st0b `scene_and_near_actors.c` `func_80101FB4`; st14 `interactive_and_patrol_actors.c` `func_80108E68` and `boss_and_lake_group.c` `func_8010E454`. No function, global or field name was given; the code with comments stripped and renames normalized is identical to BASE in every changed file.
 
 ### st0b/text.c
 
@@ -299,7 +299,7 @@ Naming-only pass in st0b and st14 from `11482e956a48278ba93d5200ec82252239e26fb3
 | `func_80100A54` | `arg0` → `rec`, `temp_v1` → `step` |
 | `func_80100B88` | `arg0` → `rec` |
 
-### st14/text_80100D00.c
+### st14/lake_scene.c
 
 1 functions; 2 local/parameter identifiers.
 
@@ -307,7 +307,7 @@ Naming-only pass in st0b and st14 from `11482e956a48278ba93d5200ec82252239e26fb3
 | --- | --- |
 | `func_801010A8` | `arg0` → `rec`, `temp_a0` → `obj` |
 
-### st14/text_801011D4.c
+### st14/stage_objects.c
 
 2 functions; 3 local/parameter identifiers.
 
@@ -316,7 +316,7 @@ Naming-only pass in st0b and st14 from `11482e956a48278ba93d5200ec82252239e26fb3
 | `func_801035A8` | `arg0` → `rec`, `temp_v0` → `angle` |
 | `func_801061B4` | `arg0` → `rec` |
 
-### st14/text_80106850.c
+### st14/actor_attacks.c
 
 2 functions; 2 local/parameter identifiers.
 
@@ -325,7 +325,7 @@ Naming-only pass in st0b and st14 from `11482e956a48278ba93d5200ec82252239e26fb3
 | `func_80107108` | `arg0` → `rec` |
 | `func_801080F4` | `sp18` → `ofs` |
 
-### st14/text_80108290.c
+### st14/interactive_and_patrol_actors.c
 
 16 functions; 45 local/parameter identifiers. New comments: `func_80108E68`.
 
@@ -348,7 +348,7 @@ Naming-only pass in st0b and st14 from `11482e956a48278ba93d5200ec82252239e26fb3
 | `func_8010C830` | `arg0` → `rec`, `temp_v1` → `old_x`, `var_a1` → `cross` |
 | `func_8010CAAC` | `arg0` → `rec`, `temp_a0` → `hit`, `temp_v0` → `left`, `temp_v1_2` → `f32c`, `temp_s1` → `sub` |
 
-### st14/text_8010CB98.c
+### st14/boss_and_lake_group.c
 
 14 functions; 17 local/parameter identifiers. New comments: `func_8010E454`.
 
@@ -374,9 +374,9 @@ Naming-only pass in st0b and st14 from `11482e956a48278ba93d5200ec82252239e26fb3
 
 Renames that would add an extentlint finding on a changed line (untagged byte view, `D_800B51B0[0]` PL_WORK spelling or unprototyped declaration) were reverted; these functions keep their BASE names:
 
-- st14 `text_8010CB98.c`: `func_80111E10`, `func_801123AC`.
-- st14 `text_801011D4.c`: `func_8010178C`, `func_80105FC4`, `func_80106568`.
-- st14 `text_80106850.c`: `func_80107440`, `func_8010770C`, `func_801079B0`, `func_80107C2C`, `func_80107D64`.
+- st14 `boss_and_lake_group.c`: `func_80111E10`, `func_801123AC`.
+- st14 `stage_objects.c`: `func_8010178C`, `func_80105FC4`, `func_80106568`.
+- st14 `actor_attacks.c`: `func_80107440`, `func_8010770C`, `func_801079B0`, `func_80107C2C`, `func_80107D64`.
 - st0b `effects_and_shots.c`: `func_8010A558`, `func_8010B320`, `func_8010B8D4`, `func_8010CD90`, `func_8010CEE0`, `func_8010DC28`, `func_8010F1F4`, `func_80111970`, `func_80111D44`, `func_8011250C`, `func_80113410`, `func_8011352C`, `func_80114F54`, `func_80114360`, `func_8010CC94`, `func_8010E574`.
 - st0b `scene_and_near_actors.c`: `func_80102AA8`, `func_80102B30`, `func_80102BDC`, `func_80102CB4`, `func_80102F98`, `func_801030BC`, `func_80103724`, `func_80103BC8`, `func_80103D5C`, `func_80103DE0`, `func_80103E68`, `func_80103F3C`, `func_8010403C`, `func_801040E8`, `func_801041A8`, `func_80104254`, `func_80104404`, `func_801053B0`, `func_801078B0`, `func_80107C7C`, `func_8010920C`, `func_801095B0`.
 - st0b `lake_encounter.c`: `func_80117938`.
@@ -386,11 +386,11 @@ Partly renamed: the renames below were kept; the listed identifiers keep their B
 
 | Function | File | Renamed | Keeps BASE name |
 |---|---|---|---|
-| `func_80108D50` | st14 `text_80108290.c` | `arg0` → `rec` | `temp_v0` |
-| `func_80109B0C` | st14 `text_80108290.c` | `arg0` → `rec` | `temp_s1` |
-| `func_8010C148` | st14 `text_80108290.c` | `arg0` → `rec`, `var_a0` → `play`, `var_s1` → `advance`, `temp_v1` → `b_a4`, `temp_v2` → `st` | `temp_s2`, `temp_v0`, `temp_v3` |
-| `func_8010D8FC` | st14 `text_8010CB98.c` | `arg0` → `rec` | `temp_v0` |
-| `func_801080F4` | st14 `text_80106850.c` | `sp18` → `ofs` | `arg0` |
+| `func_80108D50` | st14 `interactive_and_patrol_actors.c` | `arg0` → `rec` | `temp_v0` |
+| `func_80109B0C` | st14 `interactive_and_patrol_actors.c` | `arg0` → `rec` | `temp_s1` |
+| `func_8010C148` | st14 `interactive_and_patrol_actors.c` | `arg0` → `rec`, `var_a0` → `play`, `var_s1` → `advance`, `temp_v1` → `b_a4`, `temp_v2` → `st` | `temp_s2`, `temp_v0`, `temp_v3` |
+| `func_8010D8FC` | st14 `boss_and_lake_group.c` | `arg0` → `rec` | `temp_v0` |
+| `func_801080F4` | st14 `actor_attacks.c` | `sp18` → `ofs` | `arg0` |
 | `func_8010C69C` | st0b `effects_and_shots.c` | `arg0` → `rec` | `arg1` |
 | `func_8010D494` | st0b `effects_and_shots.c` | `arg0` → `rec` | `arg1` |
 
@@ -434,11 +434,11 @@ No new names: each function's one-line behaviour is an init step or a store sequ
 | `func_80102F98` | `st0b/scene_and_near_actors.c` | kept | none | none |
 | `func_801030BC` | `st0b/scene_and_near_actors.c` | kept | none | none |
 | `func_80103DE0` | `st0b/scene_and_near_actors.c` | kept | none | none |
-| `func_80117AB4` | `st1a/text_80113460.c` | kept | none | none |
-| `func_80114A7C` | `st1a/text_80113460.c` | scale and colour corrected | none | none |
-| `func_80112134` | `st1a/text_8010C530.c` | scale and colour, `obj` for `rec` | none | none |
-| `func_8011277C` | `st1a/text_8010C530.c` | kept | none | none |
-| `func_8010C1C8` | `st1a/text_80107D68.c` | scale and colour corrected, f78 added | none | none |
+| `func_80117AB4` | `st1a/actor_chaser.c` | kept | none | none |
+| `func_80114A7C` | `st1a/actor_chaser.c` | scale and colour corrected | none | none |
+| `func_80112134` | `st1a/ground_actors.c` | scale and colour, `obj` for `rec` | none | none |
+| `func_8011277C` | `st1a/ground_actors.c` | kept | none | none |
+| `func_8010C1C8` | `st1a/near_actor_modes.c` | scale and colour corrected, f78 added | none | none |
 
 ## m7-retry23c r1
 
@@ -449,9 +449,9 @@ No new names: each function's one-line behaviour is an init step or a store sequ
 | `func_80103DE0` | `st0b/scene_and_near_actors.c` | the +0x15C word as scale z and colour | none | none |
 | `func_80103FC4` | `st0b/scene_and_near_actors.c` | the +0x15C word as scale z and colour | none | none |
 | `func_80107130` | `st0b/scene_and_near_actors.c` | the +0x15C word as scale z and colour | none | none |
-| `func_801119CC` | `st13/text_80110A10.c` | shortened (fields, not offsets) | none (`grp`, `life`, `height` kept) | file-local view `StgSlot4E0` |
-| `func_80112348` | `st13/text_80111B50.c` | shortened | `o` to `spawned` | `StgSub4E0` gains `f02`, `f08` |
-| `func_80112638` | `st13/text_80111B50.c` | shortened | none | `StgSub4E0` gains `f04`, `f3E` |
+| `func_801119CC` | `st13/walker.c` | shortened (fields, not offsets) | none (`grp`, `life`, `height` kept) | file-local view `StgSlot4E0` |
+| `func_80112348` | `st13/actor4e0.c` | shortened | `o` to `spawned` | `StgSub4E0` gains `f02`, `f08` |
+| `func_80112638` | `st13/actor4e0.c` | shortened | none | `StgSub4E0` gains `f04`, `f3E` |
 
 ## m7-retry25d r1
 
