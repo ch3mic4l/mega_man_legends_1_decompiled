@@ -918,7 +918,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-ovlnames1 r1: tools/gen_ovl_yaml.py, config/ovl_segment_names.yaml, tools/rename.py, tests/test_gen_ovl_yaml.py, tests/test_rename.py, tests/test_ovl_segment_names.py, docs/naming.md; local test: lane tip (orchestrator) | released |
 | lane4 | m7-ovlnames1fix1 r1: `docs/claims.md` (own row), tools/gen_ovl_yaml.py, tools/rename.py, tests/test_ovl_segment_names.py, tests/test_rename.py; local test: lane tip (orchestrator) | released |
 | lane4 | m7-ovlnames1fix2 r1: `docs/claims.md` (own row), tools/gen_ovl_yaml.py, tests/test_ovl_segment_names.py, tests/test_rename.py; local test: lane tip (orchestrator) | released |
-| lane8 | m7-skipcensus1 r1: tools/pc/scene_census.py tools/pc/scene_compare.py docs/design-2.0/scene-census.md tests/test_scene_census.py | live |
+| lane8 | m7-skipcensus1 r1: tools/pc/scene_census.py tools/pc/scene_compare.py docs/design-2.0/scene-census.md tests/test_scene_census.py; tools/pc/scene_probe.c | live |
 
 ## Coordination point: `game_80037534.c`
 
