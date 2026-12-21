@@ -26,7 +26,7 @@ All six stay FUNCTIONAL with their functests; no source file changed in this tas
   (score 445), shift-first 16 (960, 120 B), multiply-staged 10 (445), index-first 10 (445), or-mask 18 (745). The only match is the
   negated-index address add `(u32 *)row - -(rec >> 4)`, a device. The farm permuter run (`su89iwah`, 30 min) reached score 0 with
   exactly that device again (`((u32 *)row) - (-(rec >> 4))`), so it adds nothing device-free.
-- **`func_8001E4C4`** (140 B, game_8001DDE4.c, expected 140 B). Baseline do-while: 6 lines, score 38, 140 B. New forms: `for (;;)`
+- **`func_8001E4C4`** (140 B, scene_script.c, expected 140 B). Baseline do-while: 6 lines, score 38, 140 B. New forms: `for (;;)`
   with break 6 lines (38), `goto` loop 14 (604, 152 B), body in an `if` 8 (58), pointer first 10 (163). Only the register
   assignment differs: the original keeps the counter in `s1` and `arg1` in `s2`. The earlier permuter hits needed a
   self-assignment inside the call argument (a device).

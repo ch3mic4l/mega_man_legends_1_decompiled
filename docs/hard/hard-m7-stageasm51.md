@@ -138,7 +138,7 @@ The former F7BC and C5D4 D7 historical table rows describe superseded one-use po
 
 ### Deferred controller ABI
 
-st02 `func_80101CC0` declares/calls `Cd_enqueue_2` with two arguments. The real `src/main/game_80017618.c` function takes three and stores the third. The assembly sets a0/a1 but leaves a2 from earlier calls. A new fixture assuming zero failed 580 of 8,640 checks in its call log; that assumption is unsupported, so the uncommitted fixture and registrations were removed. No passing fixture was removed. The original production body is unchanged. Resolve the interprocedural a2 value / ABI before claiming equivalence or changing this controller; its existing signed arithmetic and D4 form remain outside this retry's proof.
+st02 `func_80101CC0` declares/calls `Cd_enqueue_2` with two arguments. The real `src/main/cd_loader.c` function takes three and stores the third. The assembly sets a0/a1 but leaves a2 from earlier calls. A new fixture assuming zero failed 580 of 8,640 checks in its call log; that assumption is unsupported, so the uncommitted fixture and registrations were removed. No passing fixture was removed. The original production body is unchanged. Resolve the interprocedural a2 value / ABI before claiming equivalence or changing this controller; its existing signed arithmetic and D4 form remain outside this retry's proof.
 
 ## Remaining ranking
 

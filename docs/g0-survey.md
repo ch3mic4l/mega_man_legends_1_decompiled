@@ -21,16 +21,16 @@ Order: units with no MATCHING break first (flippable), then by breaks. `F` = FUN
 | game_8002D004.c | 12 | 46 | 0 | 0 | 0 | 3 / 2 / 7 | green (flip tested) |
 | game_8003BE40.c | 9 | 90 | 0 | 0 | 0 | 2 / 0 / 7 | green (flip tested) |
 | game_8003450C.c | 3 | 0 | 0 | 0 | 0 | 1 / 2 / 0 | green (flip tested) |
-| game_80014AC0.c | 0 | 6 | 0 | 0 | 0 | 0 / 0 / 0 | green (flip tested) |
+| motion_script.c | 0 | 6 | 0 | 0 | 0 | 0 / 0 / 0 | green (flip tested) |
 | game_800358F0.c | 7 | 11 | 0 | 0 | 0 | 0 / 6 / 1 | green (flip tested) |
 | game_8003B8B0.c | 0 | 6 | 0 | 0 | 0 | 0 / 0 / 0 | green (flip tested) |
 | game_800426F8.c | 1 | 22 | 0 | 0 | 0 | 0 / 0 / 1 | green (flip tested) |
 | game_80047318.c | 0 | 16 | 0 | 0 | 0 | 0 / 0 / 0 | green (flip tested) |
 | game_envelope.c | 0 | 27 | 0 | 0 | 0 | 0 / 0 / 0 | green (flip tested) |
-| game_8001DD88.c | 0 | 1 | 0 | 0 | 1 | 0 / 0 / 0 | not run (breaks M) |
+| load_stream.c | 0 | 1 | 0 | 0 | 1 | 0 / 0 / 0 | not run (breaks M) |
 | actor_anim.c | 5 | 18 | 0 | 0 | 11 | 0 / 2 / 3 | not run (breaks M) |
 | game_8006259C.c | 2 | 13 | 0 | 0 | 12 | 1 / 1 / 0 | not run (breaks M) |
-| game_8001F23C.c | 1 | 21 | 0 | 0 | 14 | 0 / 0 / 1 | not run (breaks M) |
+| stage_sounds.c | 1 | 21 | 0 | 0 | 14 | 0 / 0 / 1 | not run (breaks M) |
 | game_800203A8.c | 31 | 25 | 0 | 0 | 20 | 2 / 10 / 19 | not run (breaks M) |
 | game.c | 11 | 30 | 0 | 0 | 23 | 3 / 4 / 4 | not run (breaks M) |
 | game_80043F34.c | 6 | 55 | 0 | 0 | 27 | 1 / 2 / 3 | not run (breaks M) |
@@ -43,16 +43,16 @@ Order: units with no MATCHING break first (flippable), then by breaks. `F` = FUN
 - **game_8002D004.c**: closer: `Table_lookup_entry` 679->674, `func_8002F420` 958->918, `Pool_reset_actor_pools` 15251->14451 (score); FUNCTIONAL whose NON_MATCHING body already matches at -G32 (not a -G matter; tier left as is): `Table_copy_row8`.
 - **game_8003BE40.c**: closer: `Actor_action_step` 3840->3830, `Actor_stage_reset` 1246->1161 (score).
 - **game_8003450C.c**: closer: `Nearobj_collide_pairs` 2893->2823 (score).
-- **game_80014AC0.c**: nothing to report (neutral).
+- **motion_script.c**: nothing to report (neutral).
 - **game_800358F0.c**: nothing to report (neutral).
 - **game_8003B8B0.c**: nothing to report (neutral).
 - **game_800426F8.c**: FUNCTIONAL whose NON_MATCHING body already matches at -G32 (not a -G matter; tier left as is): `func_800433FC`.
 - **game_80047318.c**: nothing to report (neutral).
 - **game_envelope.c**: nothing to report (neutral).
-- **game_8001DD88.c**: 1 MATCHING break: `Load_copy_halfword`.
+- **load_stream.c**: 1 MATCHING break: `Load_copy_halfword`.
 - **actor_anim.c**: FUNCTIONAL whose NON_MATCHING body already matches at -G32 (not a -G matter; tier left as is): `Actor_bone_pose_build`; breaks at -G0 though it matches at -G32: `Actor_bone_pose_build`; 11 MATCHING break: `Actor_pose_build_yxz`, `Actor_anim_step_pose`, `Actor_pose_stack_pop`, `Nearobj_state_clear`, `func_800322A8`, `func_80032304`, `Actor_joint_pose_build`, `Actor_pose_build`, ....
 - **game_8006259C.c**: closer: `Player_step_request` 1827->1527 (score); 12 MATCHING break: `func_80062A50`, `Screen_fx_stop`, `Player_clear_request`, `Island_map_reset`, `Player_post_request`, `Island_map_draw`, `Debug_menu_step`, `Screen_fx_start`, ....
-- **game_8001F23C.c**: FUNCTIONAL whose NON_MATCHING body already matches at -G32 (not a -G matter; tier left as is): `func_8001F3C8`; 14 MATCHING break: `Stage_set_downtown_entry_sound_id`, `Stage_set_attract_demo_sound_ids`, `Stage_set_uptown_entry_sound_id`, `Stage_set_city_hall_sound_ids`, `Stage_set_south_cardon_sound_bank`, `Stage_set_lake_jyun_sound_ids`, `Stage_set_city_hall_return_entry_sound_id`, `Stage_set_boat_shop_entry_sound_id`, ....
+- **stage_sounds.c**: FUNCTIONAL whose NON_MATCHING body already matches at -G32 (not a -G matter; tier left as is): `func_8001F3C8`; 14 MATCHING break: `Stage_set_downtown_entry_sound_id`, `Stage_set_attract_demo_sound_ids`, `Stage_set_uptown_entry_sound_id`, `Stage_set_city_hall_sound_ids`, `Stage_set_south_cardon_sound_bank`, `Stage_set_lake_jyun_sound_ids`, `Stage_set_city_hall_return_entry_sound_id`, `Stage_set_boat_shop_entry_sound_id`, ....
 - **game_800203A8.c**: closer: `Backdrop_draw_layers` 4705->4695, `Scene_view_draw` 3009->3004 (score); 20 MATCHING break: `Map_cell_cull`, `Model_draw_sections_mode3`, `Model_draw_sections_mode1`, `Model_draw_sections_mode0`, `Model_draw_placed`, `Stg_model_draw_colour_attributes`, `Actor_draw_pools_10C`, `Model_draw_jointed_st17`, ....
 - **game.c**: closer: `Boot_start_title_task` 345->35, `Title_toggle_stage` 505->365, `Title_update_scene_frame` 515->510 (score); 23 MATCHING break: `Title_message_step`, `Title_continue_step`, `func_80012E10`, `Thread_reload_current_program`, `Game_display_setup`, `func_80012E98`, `Title_advance_step_after_fade`, `Boot_init_task`, ....
 - **game_80043F34.c**: closer: `Stage_pickup_spray` 3447->3417 (score); FUNCTIONAL whose NON_MATCHING body already matches at -G32 (not a -G matter; tier left as is): `StgFx_init_effect`; 27 MATCHING break: `StgFx_step_scaled_sprite`, `StgFx_advance_shot_sprite`, `func_80045074`, `StgFx_init_sprite`, `Stage_pickup_take_rise`, `StgFx_begin_shot_sprite`, `StgFx_init_scaled_sprite`, `StgFx_finish_shot_sprite`, ....
@@ -62,10 +62,10 @@ Order: units with no MATCHING break first (flippable), then by breaks. `F` = FUN
 
 ## `make check` on the flips
 
-- Eight units at once (`game_80014AC0`, `game_8002D004`, `game_800358F0`, `game_8003B8B0`, `game_8003BE40`, `game_800426F8`, `game_80047318`, `game_envelope`): `make check` green (byte-identical rebuild, disc verify, -G tripwire, shift census).
+- Eight units at once (`motion_script`, `game_8002D004`, `game_800358F0`, `game_8003B8B0`, `game_8003BE40`, `game_800426F8`, `game_80047318`, `game_envelope`): `make check` green (byte-identical rebuild, disc verify, -G tripwire, shift census).
 - `game_8003450C.c` alone (all FUNCTIONAL, no MATCHING code): `make check` green.
 - Units with MATCHING breaks were not run through `make check`: they cannot be green without cutting the breaking functions into a -G32 block (see the earlier -G0 blocks in `docs/compiler.md`).
-- `game_8001DD88.c` stays at -G32 for the known reason: `Load_copy_halfword` uses `$gp` and breaks (6 lines).
+- `load_stream.c` stays at -G32 for the known reason: `Load_copy_halfword` uses `$gp` and breaks (6 lines).
 
 ## Reading the numbers
 

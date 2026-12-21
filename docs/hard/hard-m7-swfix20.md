@@ -36,7 +36,7 @@ loop counter is set early in the original (in `a1`), and the original stores `sl
 0x100 would also need a `include/memmap.h` name (C5). A 15-min farm permuter run from that form (75,089 iterations) got to permuter score
 400, with a `slot++; slot--;` device: not a source form. Left FUNCTIONAL; the variant is `build/swfix20-notes/2bc4-d.c` (local).
 
-### `func_8001A968` (`game_80017618.c`, 292 B): 33 -> 29 differing lines in place
+### `func_8001A968` (`cd_loader.c`, 292 B): 33 -> 29 differing lines in place
 
 With `u16 voice`, the voice and the count taken from `cmd[3]` before the tone (`voice = (u8)(cmd[3] & 0x1F); n = (cmd[3] & 0x60) >> 5;`)
 and the loop `for (; n >= 0; tone += 0x20, n--, voice++)` with `if (voice >= 0x18) break;`: **29 differing lines**, the size equal.
@@ -72,7 +72,7 @@ best 1340), `func_8004AC8C` (31 lines, 500 vs 508 B; 97,065 iterations, best 108
 
 ### Skipped in the pool
 
-- `func_80017734` (`game_80017618.c`, 152 B; 38 differing lines, 120 vs 152 B): the asm is hand-written (it uses `t` registers across the
+- `func_80017734` (`cd_loader.c`, 152 B; 38 differing lines, 120 vs 152 B): the asm is hand-written (it uses `t` registers across the
   body, an inlined copy loop, and saves `ra` with no call); not a cc1 output.
 - `func_800598C8` (47 lines, 624 vs 636 B): its note names the register numbering (the data word +0x44 in `s3`, the slot in `s0`) and two
   permuter runs of 30 minutes at 340 to 360; not tried again.

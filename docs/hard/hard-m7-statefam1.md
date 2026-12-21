@@ -18,7 +18,7 @@ become `$gp`-relative, which does not link and does not match. Declaring them `[
 | `func_800638D8` | not measured | 8 lines, score 40 (shifts only) | FUNCTIONAL |
 
 Question for the user (D1 gate): approve a `-G0` cut for this block of `game_8006259C.c` (precedents: `game_80031618.c` 2026-10-26,
-`func_80013FB8` 2026-10-27, `game_8001F23C.c` blocks). Three of four are then expected to be MATCHING from the same C (`Dbg_menu_step_headgear` stays FUNCTIONAL, see r3 below).
+`func_80013FB8` 2026-10-27, `stage_sounds.c` blocks). Three of four are then expected to be MATCHING from the same C (`Dbg_menu_step_headgear` stays FUNCTIONAL, see r3 below).
 
 Cross-file declaration conflicts that predate this task (xdeclcheck, each global declared two ways in other units, so no choice here satisfies
 all): `Debug_text_page` (scalar in `game_8001FE38.c` / `game_8002037C.c`, `s8[]` in `game_800485E4.c`), `D_800C1B64` (`u8[]` in `game.c` /

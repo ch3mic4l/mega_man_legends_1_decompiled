@@ -2,7 +2,7 @@
 
 Base: `dd2602acd7127e8f5c5a43c43ede1c70d640f485`. All 17 pool functions were scored with
 `tools/diff.py FUNC --unit UNIT --nonmatching`, after `make expected`. Compiler settings were unchanged:
-main `game_800155A4.c` is -G0, main `game_80063BA8.c` is -G32, overlays are -G0.
+main `game_states.c` is -G0, main `game_80063BA8.c` is -G32, overlays are -G0.
 The sandbox kills the original 32-bit cc1 with SIGSYS; authorized compiler measurements ran outside it.
 
 Outcome: **0 promoted / 2 fresh attempts left unchanged / 15 untried new forms**. The first attempt was
@@ -86,10 +86,10 @@ All unchanged functions remain at base `dd2602acd7127e8f5c5a43c43ede1c70d640f485
 | st14/text_8010CB98 `func_8010E0B0` | MATCH; 252:252 | Untried: early +0x500 sub pointer has one pass and no distinct field use. `hard-m7-stagefam7.md`, solsw20. | <1 |
 | st14/text_8010CB98 `func_801107AC` | MATCH; 244:244 | Untried: position self-stores remain D2 devices. Independent-store ruling does not permit self-stores. `hard-m7-retry7b.md`, solsw20. | <1 |
 | st14/text_8010CB98 `func_801115E0` | 75 / 4176; 728:772 | Untried: dead-vector/frame-gap path has no one named original sibling covering the gap. `hard-m7-stagefam5.md`, solsw20. | <1 |
-| main/game_800155A4 `func_80015DB4` | 18 / 300; 308:308 | Untried: ordering-table argument/base scheduling; typed 4096-word row form already missed. `hard-m7-mainretry3.md`, solsw21. | <1 |
-| main/game_800155A4 `func_80016E90` | 74 / 3919; 328:324 | Untried: primitive/cursor/constants/store forms already logged; compiler/declaration experiments not repeated. `hard-m7-mainleast1.md`, solsw10/21. | <1 |
-| main/game_800155A4 `func_800175D8` | 6 / 600; 8:32 | Untried: architecture-specific stack save/switch cannot be a plain-C native no-op. `hard-m7-mainretry3.md`, solsw10/21. | <1 |
-| main/game_800155A4 `func_800175FC` | 4 / 400; 8:24 | Untried: partner stack restore has the same machine-state blocker. `hard-m7-mainretry3.md`, solsw10/21. | <1 |
+| main/game_states `func_80015DB4` | 18 / 300; 308:308 | Untried: ordering-table argument/base scheduling; typed 4096-word row form already missed. `hard-m7-mainretry3.md`, solsw21. | <1 |
+| main/game_states `func_80016E90` | 74 / 3919; 328:324 | Untried: primitive/cursor/constants/store forms already logged; compiler/declaration experiments not repeated. `hard-m7-mainleast1.md`, solsw10/21. | <1 |
+| main/game_states `func_800175D8` | 6 / 600; 8:32 | Untried: architecture-specific stack save/switch cannot be a plain-C native no-op. `hard-m7-mainretry3.md`, solsw10/21. | <1 |
+| main/game_states `func_800175FC` | 4 / 400; 8:24 | Untried: partner stack restore has the same machine-state blocker. `hard-m7-mainretry3.md`, solsw10/21. | <1 |
 | st11/text `func_8010011C` | 6 / 460; 360:360 | Untried: F354 early table-address form is explicitly refused 11-03. `hard-m7-stagerule1.md`, solsw2/22. | <1 |
 | st11/text `func_801007CC` | 7 / 285; 640:644 | Untried: typed shadow pointers, signed/unsigned y temporaries, compound/cast subtraction and memcpy forms already missed. Shadow subtraction cannot precede the overlapping copy. `hard-m7-stagerule1.md`, solsw2/22. | 1 |
 | st11/text `func_80101218` | 3 / 15; 388:388 | Untried: same one-random-halfword D7 blocker as st05. No port of an unresolved form. `hard-m7-stagefam3.md`, solsw2/22. | <1 |

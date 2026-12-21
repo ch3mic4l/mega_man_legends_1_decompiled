@@ -4,13 +4,13 @@
 #include "common.h"
 #include "ps1ptr.h"
 
-/* Two main helpers that Game_over_state (src/main/game_800155A4.c), Game_run_frame_loop's neighbours (src/main/game.c) and the pc_functest wrappers (src/pc/functest/wraps.c)
+/* Two main helpers that Game_over_state (src/main/game_states.c), Game_run_frame_loop's neighbours (src/main/game.c) and the pc_functest wrappers (src/pc/functest/wraps.c)
  * call: one declaration each, included by the definition, the callers and the wrapping unit. */
 
-/* Starts a fade (src/main/game_80017618.c): the request number is unsigned (the definition's type; the overlay units include this header or declare it `u32` themselves) */
+/* Starts a fade (src/main/cd_loader.c): the request number is unsigned (the definition's type; the overlay units include this header or declare it `u32` themselves) */
 void Fade_start_task(u32 request);
 
-/* Zeroes the words from `first` up to and including `last` (src/main/game_80017618.c; docs/hard.md) */
+/* Zeroes the words from `first` up to and including `last` (src/main/cd_loader.c; docs/hard.md) */
 void Memory_range_zero(void *first, void *last);
 
 /* Clears the four 12-byte records at Screen_fx_slot (src/main/game_800485E4.c) */
@@ -24,7 +24,7 @@ void Player_set_invulnerability_timer(s16 ticks);
 void Player_set_camouflage_timer(s16 ticks);
 void Screen_fx_stop(s32 idx); /* stops the screen effect slot idx, or all four with a negative idx (src/main/game_8006259C.c, MATCHING) */
 
-/* Keys off the voice `voice` (SsUtKeyOffV; src/main/game_80017618.c; the pause and map screens key off the voices 0x10, 0x16 and 0x17 on entry). The parameter is an s16, the definition's type. */
+/* Keys off the voice `voice` (SsUtKeyOffV; src/main/cd_loader.c; the pause and map screens key off the voices 0x10, 0x16 and 0x17 on entry). The parameter is an s16, the definition's type. */
 void Sound_key_off_voice(s16 voice);
 
 /* Ends the running thread (src/main/game.c): frees its slot, closes it and switches to the main thread; the stage-load steps call it when they are done */
@@ -122,7 +122,7 @@ StateStepFn Start_down_menu_step; /* the START-DOWN step (src/main/game_8005ECE0
 /* The type of the stage-load step routines (the tables Fade_task_handlers and Load_screen_step_handlers, called through PS1_FN) */
 typedef void ModeFn(void);
 
-/* Three loading-screen steps (entries 4, 5 and 8 of Load_screen_step_handlers; src/main/game_80017618.c; Load_screen_close_ring FUNCTIONAL, Load_screen_bands_close FAKEMATCH, Load_screen_end_step MATCHING; their tests include this header and compare the types) */
+/* Three loading-screen steps (entries 4, 5 and 8 of Load_screen_step_handlers; src/main/cd_loader.c; Load_screen_close_ring FUNCTIONAL, Load_screen_bands_close FAKEMATCH, Load_screen_end_step MATCHING; their tests include this header and compare the types) */
 ModeFn Load_screen_close_ring;
 ModeFn Load_screen_bands_close;
 ModeFn Load_screen_end_step;
@@ -131,17 +131,17 @@ ModeFn Load_screen_end_step;
  * the camera focus (a pointer to four words, Support_view_focus_x there), the distance (Support_view_distance), the yaw (Support_view_yaw) and the pitch (Support_view_pitch); no result */
 void Scene_view_draw(s32 *focus, s32 dist, s32 yaw, s32 pitch);
 
-/* The subdividing tile draw's second half (src/main/game_8001F23C.c, FUNCTIONAL, handwritten original; its test is src/pc/functest/Tile_split_quad.c): draws the quad that Tile_draw_subdivided left in
+/* The subdividing tile draw's second half (src/main/stage_sounds.c, FUNCTIONAL, handwritten original; its test is src/pc/functest/Tile_split_quad.c): draws the quad that Tile_draw_subdivided left in
  * scratchpad as a 3 x 3 grid (four quads, up to four triangles) and returns the fourth quad's address (a PS1 address, as the write pointer held it) */
 u32 Tile_split_quad(void);
 
 /* Aims the scene camera at the vector vec (four words) from the distance a1 with the angles a2 (yaw) and a3 (pitch) (src/main/game_80037534.c; Scene_view_draw hands it its four arguments on) */
 void Camera_build_orbit_matrix(s32 *vec, s32 a1, s32 a2, s32 a3);
 
-/* Runs a model block of the form [header, n words, pairs...] (src/main/game_8001F23C.c; an entry of the ModelFn table Model_draw_mode_handlers, depth is unused): Scene_view_draw runs the one at SCENE_MODEL_BLOCK */
+/* Runs a model block of the form [header, n words, pairs...] (src/main/stage_sounds.c; an entry of the ModelFn table Model_draw_mode_handlers, depth is unused): Scene_view_draw runs the one at SCENE_MODEL_BLOCK */
 void Model_draw_block_mode1(u8 *data, s32 depth);
 
-/* Draws one jointed model record (src/main/game_8001F23C.c, FUNCTIONAL); the SUPPORT screen's Support_draw_models hands it each of its two command buffers */
+/* Draws one jointed model record (src/main/stage_sounds.c, FUNCTIONAL); the SUPPORT screen's Support_draw_models hands it each of its two command buffers */
 void Model_draw_jointed(u8 *obj);
 
 /* Four routines the SUPPORT screen's "Enhance Weapon" step Support_roll_enhance_weapon calls (the types are the ones its test wraps): Player_refill_selected_weapon (src/main/game_80037534.c, C, no arguments);
@@ -173,7 +173,7 @@ static inline s32 Zenny_spent_sub(s32 total, s32 cost) {
 void Player_change_life(s32 amount, s32 player_slot);
 /* The pick-up test of a stage effect record (src/main/game_80043F34.c, FUNCTIONAL; test src/pc/functest/Stage_effect_pickup_test.c): rec is the host pointer of the record. */
 void Stage_effect_pickup_test(u8 *rec);
-/* The model draw (game_8001F23C.c, FUNCTIONAL): draws the record at rec (the block at +0x14 of a SUPPORT work record) with the flag byte; and the 64-entry sine table (game.c fills it, step 0x40 of 0x1000). */
+/* The model draw (stage_sounds.c, FUNCTIONAL): draws the record at rec (the block at +0x14 of a SUPPORT work record) with the flag byte; and the 64-entry sine table (game.c fills it, step 0x40 of 0x1000). */
 void Model_draw_placed(u8 *rec, s32 flags);
 extern s16 D_800BBCF8[];
 

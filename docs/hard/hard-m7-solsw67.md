@@ -17,7 +17,7 @@ successful compiler measurements used execution outside the sandbox. Setup failu
 are not source-form measurements.
 
 The configured pipelines are unchanged: logo and overlays use -G0,
-`main/game_800155A4.c` has its existing -G0 cut, and `main/actor_anim.c` uses -G32.
+`main/game_states.c` has its existing -G0 cut, and `main/actor_anim.c` uses -G32.
 The brief's measure-first exceptions `func_80018534` and `func_8001246C` are outside
 this pool and were not measured or edited.
 

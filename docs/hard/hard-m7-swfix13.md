@@ -80,5 +80,5 @@ Tried, not matched (stays FUNCTIONAL):
   (`&D[(b << 12) + 0xFFF]`, `&(D + i)[0xFFF]`, an `s32` index local), a two-dimensional view (`u32 (*)[0x1000]`, 8 lines through a cast,
   29 as a local), casts on the inner sum (`(u32 *)`, `(s32 *)`, `(u8 *)` + 0x3FFC), a `u32 *` or `u8 *` local for the start (29),
   integer sums (31, 156 B). The permuter (30 minutes, `-j 6`, about 141,000 iterations) found nothing below its start. Its two main twins,
-  `func_800137D4` (`game.c`) and `func_80015DB4` (`game_800155A4.c`, at its end), are FUNCTIONAL with the same 8 lines: one form would fix all
+  `func_800137D4` (`game.c`) and `func_80015DB4` (`game_states.c`, at its end), are FUNCTIONAL with the same 8 lines: one form would fix all
   three (not this lane's files).

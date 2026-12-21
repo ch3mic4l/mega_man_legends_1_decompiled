@@ -10,18 +10,18 @@ Sources: orchestrator-retained `~/.cache/mml-tmp/permsweep4-keep/summary.txt` an
 |---|---|---:|---|---:|---|
 | F126 | `st00/text_8010A9C8:Stg_step_sprite_sequences` | 312 | 261203-111705-cfc25a | 1602 | remains FUNCTIONAL |
 | F127 | `st00/text_8010A9C8:Stg_step_sprite_sequences_alt` | 312 | 261203-111930-d2e55d | 1597 | remains FUNCTIONAL |
-| F006 | `main/game_800155A4:Screen_curtain_draw` | 324 | 261203-122205-1f42f8 | 2425 | remains FUNCTIONAL |
+| F006 | `main/game_states:Screen_curtain_draw` | 324 | 261203-122205-1f42f8 | 2425 | remains FUNCTIONAL |
 | F125 | `st00/text_8010A9C8:Stg_step_sequences_ab` | 360 | 261203-122213-aad121 | 1950 | remains FUNCTIONAL |
 | F134 | `st02/text:Stg_scene_phase_step` | 360 | 261203-122423-65503f | 300 | remains FUNCTIONAL |
 | F136 | `st02/text:Stg_step_sequences_ab` | 360 | 261203-122626-ff8cca | 1950 | remains FUNCTIONAL |
 | F137 | `st02/text:Stg_step_sequences_cd` | 360 | unavailable | unavailable | remains FUNCTIONAL; prep failed, no search |
-| F101 | `main/game_8001DDE4:Camera_build_eye` | 368 | 261203-122911-0780fb | 1073 | remains FUNCTIONAL |
+| F101 | `main/scene_script:Camera_build_eye` | 368 | 261203-122911-0780fb | 1073 | remains FUNCTIONAL |
 | F153 | `st05/text_8012B314:St05_test_gate_crossed` | 372 | 261203-152912-bc60fa | 560 | remains FUNCTIONAL |
 | F035 | `main/game_800203A8:Map_walk_models_mode01` | 416 | 261203-153337-e5f322 | 3046 | remains FUNCTIONAL |
 | F036 | `main/game_800203A8:Map_walk_models_mode23` | 416 | unavailable | unavailable | remains FUNCTIONAL; prep failed, no search |
 | F116 | `main/game_8003450C:Nearobj_collide_pairs` | 416 | 261203-153356-8168fa | 2148 | remains FUNCTIONAL |
 | F028 | `main/game_800203A8:Tile_draw_by_depth` | 424 | 261203-153919-a77080 | 6780 | remains FUNCTIONAL |
-| F020 | `main/game_80017618:Sound_init` | 436 | 261203-153928-b5f899 | 130 | remains FUNCTIONAL |
+| F020 | `main/cd_loader:Sound_init` | 436 | 261203-153928-b5f899 | 130 | remains FUNCTIONAL |
 | F045 | `main/game_800203A8:Mesh_draw_gouraud_tris` | 436 | 261203-153939-33e496 | unavailable | remains FUNCTIONAL; unavailable score (lost or empty search) |
 | F219 | `st19/text_8010F628:St19_sparks_step_draw` | 436 | 261203-154148-7cc390 | 3018 | remains FUNCTIONAL |
 | F078 | `main/game_800485E4:Map_clip_diamond` | 448 | 261203-154343-b126c5 | unavailable | remains FUNCTIONAL; unavailable score (lost or empty search) |
@@ -41,7 +41,7 @@ Sources: orchestrator-retained `~/.cache/mml-tmp/permsweep4-keep/summary.txt` an
 | F062 | `main/game_80043F34:StgFx_step_effect` | 592 | 261203-133105-a1f7a8 | 1138 | remains FUNCTIONAL |
 | F225 | `st1a/text_80117BCC:Stg_draw_radial_bands` | 680 | 261203-132741-952799 | 3283 | remains FUNCTIONAL |
 | F226 | `st1a/text_8011C870:Stg_init_scaled_motion` | 684 | 261203-133554-785519 | 1106 | remains FUNCTIONAL |
-| F023 | `main/game_80017618:Cd_state_read_range` | 688 | 261203-133929-abe88f | 601 | remains FUNCTIONAL |
+| F023 | `main/cd_loader:Cd_state_read_range` | 688 | 261203-133929-abe88f | 601 | remains FUNCTIONAL |
 | F056 | `main/actor_anim:Math_steer_direction` | 696 | 261203-133739-c6e5ea | 3633 | remains FUNCTIONAL |
 | F227 | `st1a/text_8011C870:Stg_step_scaled_motion` | 704 | 261203-134137-6eb7dc | unavailable | remains FUNCTIONAL; unavailable score (lost or empty search) |
 | F139 | `st03/text:St03_step_area_2_scene_select` | 724 | 261203-134331-c5f5f5 | 450 | remains FUNCTIONAL |
@@ -52,7 +52,7 @@ Sources: orchestrator-retained `~/.cache/mml-tmp/permsweep4-keep/summary.txt` an
 | F070 | `main/game_800485E4:Map_probe_ceiling` | 764 | 261203-135430-15b444 | 2224 | remains FUNCTIONAL |
 | F079 | `main/game_800485E4:Map_clip_octagon` | 764 | 261203-135754-52c437 | unavailable | remains FUNCTIONAL; unavailable score (lost or empty search) |
 | F135 | `st02/text:Stg_scene_step_start` | 792 | 261203-140136-95180e | 126 | remains FUNCTIONAL |
-| F017 | `main/game_80017618:Load_screen_spin_step` | 796 | 261203-135943-c2aeb1 | 3873 | remains FUNCTIONAL |
+| F017 | `main/cd_loader:Load_screen_spin_step` | 796 | 261203-135943-c2aeb1 | 3873 | remains FUNCTIONAL |
 | F066 | `main/game_80047318:Effect_scale_start` | 848 | 261203-140147-90a9cf | 2684 | remains FUNCTIONAL |
 | F033 | `main/game_800203A8:Scene_draw_step` | 852 | 261203-140353-68db95 | 10902 | remains FUNCTIONAL |
 | F067 | `main/game_800485E4:func_80048EA4` | 872 | 261203-140730-2fcbcd | 292 | remains FUNCTIONAL |
@@ -64,7 +64,7 @@ Sources: orchestrator-retained `~/.cache/mml-tmp/permsweep4-keep/summary.txt` an
 | F152 | `st05/text_8011A194:Stg_hit_spin_step` | 980 | 261203-141820-1a7c68 | 460 | remains FUNCTIONAL |
 | F109 | `main/game_8002D004:Model_block_draw` | 984 | 261203-142154-7663c9 | unavailable | remains FUNCTIONAL; unavailable score (lost or empty search) |
 | F052 | `main/game_800203A8:Mesh_draw_colour_attributes` | 996 | 261203-142418-592881 | 21080 | remains FUNCTIONAL |
-| F021 | `main/game_80017618:Sound_mixer_step` | 1024 | 261203-142428-203d44 | 110 | remains FUNCTIONAL |
+| F021 | `main/cd_loader:Sound_mixer_step` | 1024 | 261203-142428-203d44 | 110 | remains FUNCTIONAL |
 | F072 | `main/game_800485E4:func_80049C54` | 1036 | 261203-143209-fc09d5 | 1149 | remains FUNCTIONAL |
 | F099 | `main/game_80064060:Fx_grid_draw` | 1040 | 261203-160109-c2bb7b | 1736 | remains FUNCTIONAL |
 | F060 | `main/game_80037534:Stage_idx_apply_choices` | 1068 | 261203-143421-fe8799 | 745 | remains FUNCTIONAL |
@@ -98,7 +98,7 @@ Sources: orchestrator-retained `~/.cache/mml-tmp/permsweep4-keep/summary.txt` an
 | F117 | `main/game_8003450C:Nearobj_pick_screen_centre` | 1444 | 261203-170108-df5725 | 15420 | remains FUNCTIONAL |
 | F083 | `main/game_800485E4:Contact_test_object` | 1568 | 261203-170326-5440d7 | 77 | remains FUNCTIONAL |
 | F084 | `main/game_800485E4:Contact_push_out` | 1620 | 261203-170518-32300f | unavailable | remains FUNCTIONAL; unavailable score (lost or empty search) |
-| F018 | `main/game_80017618:Load_screen_close_ring` | 1624 | 261203-170713-d5232d | 1275 | remains FUNCTIONAL |
+| F018 | `main/cd_loader:Load_screen_close_ring` | 1624 | 261203-170713-d5232d | 1275 | remains FUNCTIONAL |
 | F027 | `main/game_800203A8:Map_draw_tiles` | 1700 | 261203-170731-306907 | 1287 | remains FUNCTIONAL |
 | F162 | `st08/text:Stg_update_score_scene` | 1720 | 261203-170937-a00a88 | 60 | remains FUNCTIONAL |
 | F029 | `main/game_800203A8:Tile_draw` | 1740 | 261203-171728-1490bd | unavailable | remains FUNCTIONAL; unavailable score (lost or empty search) |
@@ -115,7 +115,7 @@ Sources: orchestrator-retained `~/.cache/mml-tmp/permsweep4-keep/summary.txt` an
 | F081 | `main/game_800485E4:Stage_trigger_test` | 2256 | 261203-182905-3fee04 | 301 | remains FUNCTIONAL |
 | F040 | `main/game_800203A8:Model_draw_entry_mode2` | 2412 | 261203-183108-2293fc | 20053 | remains FUNCTIONAL |
 | F247 | `support/text:Support_draw_weapon_list` | 2920 | 261203-183119-68a4f7 | unavailable | remains FUNCTIONAL; unavailable score (lost or empty search) |
-| F024 | `main/game_80017618:Cd_state_read_chunks` | 3236 | 261203-183309-b20f26 | 1955 | remains FUNCTIONAL |
+| F024 | `main/cd_loader:Cd_state_read_chunks` | 3236 | 261203-183309-b20f26 | 1955 | remains FUNCTIONAL |
 | F075 | `main/game_800485E4:Map_part_collide` | 9532 | 261203-183452-545a7c | unavailable | remains FUNCTIONAL; unavailable score (lost or empty search) |
 
 ## Refused score-zero device
@@ -171,10 +171,10 @@ Lowest non-zero priority rows from the brief:
 | F195 | `st10/text_8010558C:Stg_track_player_pitch` | 60 |
 | F083 | `main/game_800485E4:Contact_test_object` | 77 |
 | F149 | `st05/text_8011A194:St05_step_dash_to_point_face_player` | 80 |
-| F021 | `main/game_80017618:Sound_mixer_step` | 110 |
+| F021 | `main/cd_loader:Sound_mixer_step` | 110 |
 | F224 | `st1a/text_80117BCC:St1a_choose_next_state` | 120 |
 | F135 | `st02/text:Stg_scene_step_start` | 126 |
-| F020 | `main/game_80017618:Sound_init` | 130 |
+| F020 | `main/cd_loader:Sound_init` | 130 |
 
 F064 `StgFx_spray` (46) was already promoted by opusform5: master `741b9f71c97c00df8d0ad7502aed7fca94938e34`, `src/main/game_80043F34.c`, has `FAKEMATCH(param-copy, edited body)` above its definition. Exclude it from new FUNCTIONAL retries.
 

@@ -1,5 +1,5 @@
 """The "hand-written assembly" tier (FM8-R R4, restored by TAIL-Q2 (a) + TAIL-Q2b, user 2026-12-15; m7-hasmtier1; the scratchpad
-pair of game_800155A4 joined by TAILPLAN-Q2c, user 2026-12-17; m7-hasmtier2):
+pair of game_states joined by TAILPLAN-Q2c, user 2026-12-17; m7-hasmtier2):
 tools/handasm.py's fixed list, tools/progress.py's `handasm` tier (counted apart, not credited, not FUNCTIONAL), and the
 tier order tools/demotecheck.py and tools/reportfill.py read."""
 import shutil
@@ -23,14 +23,14 @@ BLOCK = '''\
 #ifdef NON_MATCHING
 void Memory_range_zero(int *first, int *last) { while (first <= last) { *first++ = 0; } }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Memory_range_zero);
+INCLUDE_ASM("asm/us/main/nonmatchings/cd_loader", Memory_range_zero);
 #endif
 #ifdef NON_MATCHING
 void Fade_draw_overlay(void) {}
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Fade_draw_overlay);
+INCLUDE_ASM("asm/us/main/nonmatchings/cd_loader", Fade_draw_overlay);
 #endif
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Memory_range_clear);
+INCLUDE_ASM("asm/us/main/nonmatchings/cd_loader", Memory_range_clear);
 void Memory_clear_mask_bits(void) {}
 '''
 
@@ -39,27 +39,27 @@ BLOCK_NINE = {"Stack_switch_high", "Stack_restore_high", "Memory_copy_blocks16",
               "Cd_flush_marked_image_pages", "Memory_range_zero", "Memory_range_clear",
               "Memory_range_is_clear", "Memory_clear_mask_bits"}
 SCRATCHPAD_PAIR = {"Stack_switch_scratchpad", "Stack_restore_scratchpad"}
-BLOCK_SOURCE = "src/main/game_80017618.c"
-PAIR_SOURCE = "src/main/game_800155A4.c"
+BLOCK_SOURCE = "src/main/cd_loader.c"
+PAIR_SOURCE = "src/main/game_states.c"
 
 
 def test_the_list_is_the_nine_of_the_block_and_the_scratchpad_pair():
-    assert handasm.MEMBERS == {BLOCK_SOURCE: ("main/game_80017618", BLOCK_NINE),
-                               PAIR_SOURCE: ("main/game_800155A4", SCRATCHPAD_PAIR)}
+    assert handasm.MEMBERS == {BLOCK_SOURCE: ("main/cd_loader", BLOCK_NINE),
+                               PAIR_SOURCE: ("main/game_states", SCRATCHPAD_PAIR)}
     assert handasm.NAMES == BLOCK_NINE | SCRATCHPAD_PAIR
-    assert handasm.census_key("main/game_80017618:Memory_range_is_clear")
-    assert handasm.census_key("main/game_80017618:Memory_copy_blocks32")
-    assert handasm.census_key("main/game_80017618:func_800176DC")  # pinned census
-    assert not handasm.census_key("main/game_800155A4:func_800176DC")
-    assert not handasm.census_key("main/game_80017618:Fade_draw_overlay")      # the rest of the unit is open
+    assert handasm.census_key("main/cd_loader:Memory_range_is_clear")
+    assert handasm.census_key("main/cd_loader:Memory_copy_blocks32")
+    assert handasm.census_key("main/cd_loader:func_800176DC")  # pinned census
+    assert not handasm.census_key("main/game_states:func_800176DC")
+    assert not handasm.census_key("main/cd_loader:Fade_draw_overlay")      # the rest of the unit is open
     assert not handasm.census_key("main/game_80012345:Memory_range_zero")
-    assert handasm.census_key("main/game_800155A4:Stack_switch_scratchpad")
-    assert handasm.census_key("main/game_800155A4:Stack_restore_scratchpad")
-    assert not handasm.census_key("main/game_800155A4:Screen_curtain_draw")    # the rest of game_800155A4 is open
-    assert not handasm.census_key("main/game_80017618:Stack_switch_scratchpad")  # each name only in its own file
-    assert not handasm.census_key("main/game_800155A4:Stack_switch_high")
+    assert handasm.census_key("main/game_states:Stack_switch_scratchpad")
+    assert handasm.census_key("main/game_states:Stack_restore_scratchpad")
+    assert not handasm.census_key("main/game_states:Screen_curtain_draw")    # the rest of game_states is open
+    assert not handasm.census_key("main/cd_loader:Stack_switch_scratchpad")  # each name only in its own file
+    assert not handasm.census_key("main/game_states:Stack_switch_high")
     assert handasm.in_source(BLOCK_SOURCE, "Stack_switch_high")
-    assert handasm.in_source("/tmp/x/src/main/game_80017618.c", "Stack_switch_high")
+    assert handasm.in_source("/tmp/x/src/main/cd_loader.c", "Stack_switch_high")
     assert not handasm.in_source(BLOCK_SOURCE, "Sound_init")
     assert not handasm.in_source("src/main/game_8001.c", "Stack_switch_high")
     assert handasm.in_source(PAIR_SOURCE, "Stack_restore_scratchpad")

@@ -13,9 +13,9 @@ them had a new idea behind it. They stay as the earlier notes left them.
 
 ## Not attempted (hard notes stand)
 
-- `func_8001DD88` (`game_8001DD88.c`, `-G32` block): its stream-pointer load and store want two `%hi` computations; `docs/hard/hard-m7-swfix9.md`, `docs/compiler.md` (D1 amendment of 2026-10-21).
+- `func_8001DD88` (`load_stream.c`, `-G32` block): its stream-pointer load and store want two `%hi` computations; `docs/hard/hard-m7-swfix9.md`, `docs/compiler.md` (D1 amendment of 2026-10-21).
 - `func_80017668`: loads `$sp` from the word at 0x80098B68; C has no way to write the stack pointer; `docs/hard/hard-m7-swfix8.md`.
-- `func_800177F8` (`game_80017618.c`, `-G0`): best 5 differing lines; `docs/hard/hard-m7-swfix8.md`.
+- `func_800177F8` (`cd_loader.c`, `-G0`): best 5 differing lines; `docs/hard/hard-m7-swfix8.md`.
 - `func_8003354C` (`actor_anim.c`): matches with a typed record, but overlay prototypes declare it `void func_800335...` and the conversion is held; `docs/hard/hard-m7-swfix9.md`.
 
 ## Tool notes

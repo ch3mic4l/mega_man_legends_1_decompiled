@@ -31,7 +31,7 @@ The excluded `func_8001B89C` remeasures at 91 rather than 93 lines (676 / 688 B)
 | `func_80039630` | `main/game_80037534` | 89 | 89 | 440 / 440 | eligible; existing fixture |
 | `func_80067E6C` | `main/game_80064060` | 89 | 89 | 388 / 396 | eligible; existing fixture |
 | `func_800501E8` | `main/game_800485E4` | 92 | 92 | 532 / 536 | eligible; existing fixture |
-| `func_8001B89C` | `main/game_80017618` | 93 | 91 | 676 / 688 | excluded: D1 measure-first; explicitly excluded by this brief |
+| `func_8001B89C` | `main/cd_loader` | 93 | 91 | 676 / 688 | excluded: D1 measure-first; explicitly excluded by this brief |
 | `func_80061C50` | `main/game_8005ECE0` | 96 | 96 | 412 / 444 | eligible; existing fixture |
 | `func_8004EF90` | `main/game_800485E4` | 97 | 97 | 412 / 448 | eligible; existing fixture |
 | `func_8004AF28` | `main/game_800485E4` | 99 | 99 | 720 / 696 | eligible; existing fixture |

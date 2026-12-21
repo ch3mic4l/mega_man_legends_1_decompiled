@@ -3,7 +3,7 @@
 // Names: docs/naming.md (every name needs a source there). A function is named once it is plain C.
 Debug_move_memory_cursor = 0x80012988; // type:func
 Debug_mem_view_draw = 0x80012A5C; // type:func
-// CD loader (src/main/game_80017618.c), by address
+// CD loader (src/main/cd_loader.c), by address
 Cd_loader_init = 0x8001B3E4; // type:func
 Cd_state_read_buffer = 0x8001B4CC; // type:func
 Cd_state_dispatch = 0x8001B858; // type:func

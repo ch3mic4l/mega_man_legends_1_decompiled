@@ -27,36 +27,36 @@ Pool: 80 eligible; 134 excluded. The starting ranking originally included `func_
 | `func_800133D8` | `main/game` | 9 | 52 / 64 | `hard.md:555` | excluded: D1: boot-rung file boundary / device-only scheduling form (docs/hard.md:559-570) |
 | `Title_toggle_stage` | `main/game` | 10 | 100 / 100 | `hard-m7-mainsixteenth1.md:8` | excluded: D1: boot-rung file boundary / device-only scheduling form (docs/hard.md:559-570) |
 | `func_800137D4` | `main/game` | 28 | 184 / 188 | `hard-m7-mainninth1.md:10` | eligible |
-| `Title_menu_tabs_draw` | `main/game_80014394` | 25 | 1360 / 1364 | `hard-m7-maintwelfth1.md:13` | excluded: over 1,000 B |
-| `func_80015DB4` | `main/game_800155A4` | 37 | 312 / 308 | `hard-m7-mainninth1.md:12` | eligible |
-| `func_80016E90` | `main/game_800155A4` | 74 | 328 / 324 | `hard-m7-mainleast1.md:14` | excluded: recent retry: hard-m7-mainleast1.md:14 |
-| `func_800175D8` | `main/game_800155A4` | 6 | 8 / 32 | `hard.md:203` | excluded: machine-state stack-switch stubs: native no-op; matching requires register-pinning devices (docs/hard.md:143-157,203-217) |
-| `func_800175FC` | `main/game_800155A4` | 4 | 8 / 24 | `hard.md:143` | excluded: machine-state stack-switch stubs: native no-op; matching requires register-pinning devices (docs/hard.md:143-157,203-217) |
-| `func_800176A4` | `main/game_80017618` | 18 | 80 / 56 | `hard.md:225` | excluded: recent retry: hard-m7-mainretry2.md:13 |
-| `func_800176DC` | `main/game_80017618` | 28 | 116 / 88 | `hard.md:242` | eligible |
-| `func_80017734` | `main/game_80017618` | 38 | 120 / 152 | `hard-m7-mainretry2.md:14` | excluded: recent retry: hard-m7-mainretry2.md:14 |
-| `func_800177CC` | `main/game_80017618` | 4 | 28 / 20 | `hard.md:107` | eligible |
-| `func_800177E0` | `main/game_80017618` | 4 | 32 / 24 | `hard.md:476` | eligible |
-| `func_800177F8` | `main/game_80017618` | 4 | 40 / 40 | `hard-m7-mainbig4.md:12` | eligible |
-| `func_8001782C` | `main/game_80017618` | 8 | 52 / 52 | `hard-m7-mainnineteenth1.md:10` | eligible |
-| `func_80017B24` | `main/game_80017618` | 27 | 260 / 268 | `hard.md:615` | excluded: recent retry: hard-m7-mainretry1.md:8 |
-| `func_80018BB8` | `main/game_80017618` | 162 | 1620 / 1624 | `hard.md:619` | excluded: over 1,000 B |
-| `func_80019210` | `main/game_80017618` | 39 | 692 / 692 | `hard-m7-mainninth2.md:10` | excluded: device-bound: parked constant / tail scheduling local (docs/hard/hard-m7-mainninth2.md:10) |
-| `func_80019DE0` | `main/game_80017618` | 44 | 436 / 436 | `hard.md:616` | excluded: device-bound: parked constant (docs/hard/hard-m7-mainthird1.md:10) |
-| `func_8001A6DC` | `main/game_80017618` | 11 | 96 / 104 | `hard-m7-mainleast1.md:10` | excluded: recent retry: hard-m7-mainleast1.md:10 |
-| `func_8001A968` | `main/game_80017618` | 38 | 288 / 292 | `hard-m7-mainsecond4.md:9` | eligible |
-| `func_8001AA8C` | `main/game_80017618` | 25 | 436 / 460 | `hard-m7-mainbig4.md:29` | eligible |
-| `func_8001AEF0` | `main/game_80017618` | 52 | 1028 / 1024 | `hard-m7-mainfourteenth1.md:10` | excluded: over 1,000 B |
-| `func_8001B33C` | `main/game_80017618` | 9 | 168 / 168 | `hard-m7-functd7.md:32` | excluded: device-bound: empty do wrapper or parked -1 (docs/hard/hard-m7-mainsixteenth1.md:9) |
-| `func_8001B89C` | `main/game_80017618` | 93 | 676 / 688 | `hard.md:258` | eligible |
-| `func_8001BB4C` | `main/game_80017618` | 271 | 3232 / 3236 | `hard.md:386` | excluded: over 1,000 B |
-| `Cd_supervise` | `main/game_80017618` | 28 | 340 / 336 | `hard-m7-d1lane1.md:24` | excluded: D1: scalar request-state flag / forbidden scalar-array extern workaround (docs/hard/hard-m7-d1lane1.md:24-37) |
-| `Cd_enqueue_4_id` | `main/game_80017618` | 11 | 188 / 188 | `hard-m7-devsweep2.md:310` | excluded: recorded device: docs/hard/hard-m7-devsweep2.md:310 |
-| `func_8001DA8C` | `main/game_80017618` | 50 | 584 / 580 | `hard-m7-functd7.md:43` | eligible |
-| `func_8001DD88` | `main/game_8001DD88` | 15 | 56 / 56 | `hard-m7-mainbig4.md:10` | excluded: D1: absolute stream-word accesses versus small-data selection (docs/hard/hard-m7-mainbig4.md:10) |
-| `func_8001E4C4` | `main/game_8001DDE4` | 6 | 140 / 140 | `hard-m7-swfix21.md:62` | eligible |
-| `func_8001E550` | `main/game_8001DDE4` | 63 | 364 / 368 | `hard-m7-mainsecond4.md:13` | excluded: UB: never-assigned local read (docs/hard/hard-m7-mainsecond4.md:13; docs/hard/hard-m7-functd7.md:35) |
-| `func_8001E968` | `main/game_8001DDE4` | 26 | 384 / 384 | `hard-m7-mainninth1.md:14` | excluded: device-bound: nested empty do wrappers (docs/hard/hard-m7-mainninth1.md:14) |
+| `Title_menu_tabs_draw` | `main/title_menu_draw` | 25 | 1360 / 1364 | `hard-m7-maintwelfth1.md:13` | excluded: over 1,000 B |
+| `func_80015DB4` | `main/game_states` | 37 | 312 / 308 | `hard-m7-mainninth1.md:12` | eligible |
+| `func_80016E90` | `main/game_states` | 74 | 328 / 324 | `hard-m7-mainleast1.md:14` | excluded: recent retry: hard-m7-mainleast1.md:14 |
+| `func_800175D8` | `main/game_states` | 6 | 8 / 32 | `hard.md:203` | excluded: machine-state stack-switch stubs: native no-op; matching requires register-pinning devices (docs/hard.md:143-157,203-217) |
+| `func_800175FC` | `main/game_states` | 4 | 8 / 24 | `hard.md:143` | excluded: machine-state stack-switch stubs: native no-op; matching requires register-pinning devices (docs/hard.md:143-157,203-217) |
+| `func_800176A4` | `main/cd_loader` | 18 | 80 / 56 | `hard.md:225` | excluded: recent retry: hard-m7-mainretry2.md:13 |
+| `func_800176DC` | `main/cd_loader` | 28 | 116 / 88 | `hard.md:242` | eligible |
+| `func_80017734` | `main/cd_loader` | 38 | 120 / 152 | `hard-m7-mainretry2.md:14` | excluded: recent retry: hard-m7-mainretry2.md:14 |
+| `func_800177CC` | `main/cd_loader` | 4 | 28 / 20 | `hard.md:107` | eligible |
+| `func_800177E0` | `main/cd_loader` | 4 | 32 / 24 | `hard.md:476` | eligible |
+| `func_800177F8` | `main/cd_loader` | 4 | 40 / 40 | `hard-m7-mainbig4.md:12` | eligible |
+| `func_8001782C` | `main/cd_loader` | 8 | 52 / 52 | `hard-m7-mainnineteenth1.md:10` | eligible |
+| `func_80017B24` | `main/cd_loader` | 27 | 260 / 268 | `hard.md:615` | excluded: recent retry: hard-m7-mainretry1.md:8 |
+| `func_80018BB8` | `main/cd_loader` | 162 | 1620 / 1624 | `hard.md:619` | excluded: over 1,000 B |
+| `func_80019210` | `main/cd_loader` | 39 | 692 / 692 | `hard-m7-mainninth2.md:10` | excluded: device-bound: parked constant / tail scheduling local (docs/hard/hard-m7-mainninth2.md:10) |
+| `func_80019DE0` | `main/cd_loader` | 44 | 436 / 436 | `hard.md:616` | excluded: device-bound: parked constant (docs/hard/hard-m7-mainthird1.md:10) |
+| `func_8001A6DC` | `main/cd_loader` | 11 | 96 / 104 | `hard-m7-mainleast1.md:10` | excluded: recent retry: hard-m7-mainleast1.md:10 |
+| `func_8001A968` | `main/cd_loader` | 38 | 288 / 292 | `hard-m7-mainsecond4.md:9` | eligible |
+| `func_8001AA8C` | `main/cd_loader` | 25 | 436 / 460 | `hard-m7-mainbig4.md:29` | eligible |
+| `func_8001AEF0` | `main/cd_loader` | 52 | 1028 / 1024 | `hard-m7-mainfourteenth1.md:10` | excluded: over 1,000 B |
+| `func_8001B33C` | `main/cd_loader` | 9 | 168 / 168 | `hard-m7-functd7.md:32` | excluded: device-bound: empty do wrapper or parked -1 (docs/hard/hard-m7-mainsixteenth1.md:9) |
+| `func_8001B89C` | `main/cd_loader` | 93 | 676 / 688 | `hard.md:258` | eligible |
+| `func_8001BB4C` | `main/cd_loader` | 271 | 3232 / 3236 | `hard.md:386` | excluded: over 1,000 B |
+| `Cd_supervise` | `main/cd_loader` | 28 | 340 / 336 | `hard-m7-d1lane1.md:24` | excluded: D1: scalar request-state flag / forbidden scalar-array extern workaround (docs/hard/hard-m7-d1lane1.md:24-37) |
+| `Cd_enqueue_4_id` | `main/cd_loader` | 11 | 188 / 188 | `hard-m7-devsweep2.md:310` | excluded: recorded device: docs/hard/hard-m7-devsweep2.md:310 |
+| `func_8001DA8C` | `main/cd_loader` | 50 | 584 / 580 | `hard-m7-functd7.md:43` | eligible |
+| `func_8001DD88` | `main/load_stream` | 15 | 56 / 56 | `hard-m7-mainbig4.md:10` | excluded: D1: absolute stream-word accesses versus small-data selection (docs/hard/hard-m7-mainbig4.md:10) |
+| `func_8001E4C4` | `main/scene_script` | 6 | 140 / 140 | `hard-m7-swfix21.md:62` | eligible |
+| `func_8001E550` | `main/scene_script` | 63 | 364 / 368 | `hard-m7-mainsecond4.md:13` | excluded: UB: never-assigned local read (docs/hard/hard-m7-mainsecond4.md:13; docs/hard/hard-m7-functd7.md:35) |
+| `func_8001E968` | `main/scene_script` | 26 | 384 / 384 | `hard-m7-mainninth1.md:14` | excluded: device-bound: nested empty do wrappers (docs/hard/hard-m7-mainninth1.md:14) |
 | `func_8001FE38` | `main/game_8001FE38` | 73 | 1344 / 1348 | `hard-ptrorder.md:170` | excluded: over 1,000 B |
 | `Debug_draw_text` | `main/game_800203A8` | 131 | 1048 / 1104 | `hard-m7-mainsixth1.md:12` | excluded: over 1,000 B |
 | `Map_window_draw` | `main/game_800203A8` | 10 | 356 / 360 | `hard-m7-mainfourth1.md:9` | eligible |

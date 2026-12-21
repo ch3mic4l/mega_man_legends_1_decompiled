@@ -17,8 +17,8 @@ One row per FUNCTIONAL function at REV (default HEAD), read from git objects onl
 - Census ID and disposition: `docs/hard/hard-m7-fnlcensus1.md` "Full inventory coverage" at REV. A row with no census ID is
   counted as `uncensused` (FUNCTIONAL since the census), never dropped.
 - Excluded: disposition `R` (`R`, `R; N`: an exact refused form, FC-Q1) or a row of the hand-written assembly tier
-  (`tools/handasm.py`: the nine of `main/game_80017618`, R4, user 2026-11-30 FM8-R, restored by TAIL-Q2b 2026-12-15; the scratchpad
-  pair of `main/game_800155A4`, TAILPLAN-Q2c 2026-12-17; the rest of each unit is open).
+  (`tools/handasm.py`: the nine of `main/cd_loader`, R4, user 2026-11-30 FM8-R, restored by TAIL-Q2b 2026-12-15; the scratchpad
+  pair of `main/game_states`, TAILPLAN-Q2c 2026-12-17; the rest of each unit is open).
 - Newest form pass: the newest table row in `docs/hard/hard-m7-*.md` at REV (the census itself left out) naming the row, by F-id
   (any `F\\d{3}` in the row's first cell) or else by name (the function name as a word in the first two cells; a name that several
   rows share also needs the row's unit or file stem in those cells). Cells split on unescaped `|` only (`\\|` stays in the cell).

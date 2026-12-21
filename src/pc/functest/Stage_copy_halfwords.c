@@ -1,4 +1,4 @@
-/* Equivalence test of `Stage_copy_halfwords` (MATCHING since m7-swfix23) (src/main/game_8001F23C.c): copies a stage's list of halfwords from its source to its destination.
+/* Equivalence test of `Stage_copy_halfwords` (MATCHING since m7-swfix23) (src/main/stage_sounds.c): copies a stage's list of halfwords from its source to its destination.
  * The expectation comes from the original asm, read instruction by instruction (Stage_copy_halfwords.s of the matching build's split):
  *
  *   - the stage's entry is 12 bytes at Stage_halfword_copies + 12 * stage (the index times 3, times 4): {count (word), source address, destination address};

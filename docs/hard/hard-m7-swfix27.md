@@ -8,7 +8,7 @@ Figures are in-place measurements unless marked otherwise. In place means the `#
 - **`Stage_request_stage` / `Stage_request_entry` are `u8` scalars** (were `s8 []`; the orchestrator's go-ahead, swfix26 question b). Every read of
   them is an `lbu`, so the type is `u8`; the stores are `sb` either way. `include/stgreq_ids.h` and st05's own declarations became
   scalars, the `[0]` uses lost the subscript and the `(u8)` / `(u8 *)` views at the reads went. **Not every declaration can be a
-  scalar:** the three `-G32` main units that use the bytes (`game_8001F23C.c`, `game_80064060.c`, `game_envelope.c`) turn a scalar
+  scalar:** the three `-G32` main units that use the bytes (`stage_sounds.c`, `game_80064060.c`, `game_envelope.c`) turn a scalar
   extern `$gp`-relative, and the bytes lie outside the gp window: the link fails (`R_MIPS_GPREL16` truncated against `Stage_request_stage`).
   Those units no longer include the header and declare the bytes `u8 []` themselves, with the reason in a comment. `make check`
   byte-identical.
@@ -21,7 +21,7 @@ Figures are in-place measurements unless marked otherwise. In place means the `#
   three `u8` locals that stay (st19 `lo170` / `lo171`, st0b `stage`) are commented: a full-width local is 1 differing line, same size,
   score 200. (A first formlint run stopped on stale overlay ELFs in five functions and hid half of the findings; the second run, after a
   full `ninja`, found them.)
-- **`func_80019C20` MATCHING** (`game_80017618.c`, 248 B; was FUNCTIONAL, 12 lines with probe scalars in m7-swfix26). With the real
+- **`func_80019C20` MATCHING** (`cd_loader.c`, 248 B; was FUNCTIONAL, 12 lines with probe scalars in m7-swfix26). With the real
   scalars the `||` chain is 6 lines (an a1/a2 swap of `need` and `id`, which no declaration order or type moved: seven variants, all 6).
   The match is the table test as an if / else-if, `need = 1` in each:
   `if (table == 0 || (id = ...) == 0xFFFF) need = 1; else if (PS1_P_LOW(u16, table = Music_area_sequence_tables[Game_stage])[...] != id) need = 1;`.
@@ -41,7 +41,7 @@ Figures are in-place measurements unless marked otherwise. In place means the `#
   (an explicit `+0x14`); two 8-byte list-pair struct copies, 60 / 54 (the copies go through memory). The farm permuter from the indexed helper form
   (job `nkj3bk8i`, 30 min, 8 cores, big-box, 286,147 iterations) got from 1260 to 440 at best, and only by reading `tab` before it
   is assigned (UB), so nothing was applied.
-- `func_8001E968` (`game_8001DDE4.c`, 384 B), 20 lines in every honest form (the asm keeps `d` in s0 and the result in s1, here the
+- `func_8001E968` (`scene_script.c`, 384 B), 20 lines in every honest form (the asm keeps `d` in s0 and the result in s1, here the
   other way round). This task's forms, all 20 (score 108): a `static inline` helper for the live marking (shared by both branches), one
   for the fill from the spawn block, both; the locals declared in the other order; `act = 0` as a statement before the switch;
   `default: return 0`; the slot table stored from `p` (before or after `act = p`). The class 0xE0 copy folded into the shared fill is
@@ -52,7 +52,7 @@ Figures are in-place measurements unless marked otherwise. In place means the `#
   here. (1) is the `-G` question again (a scalar is `$gp`-relative at `-G32`), a decision gate, not this lane's. Tried this task: the
   shared answer tail as an inlined helper (duplicated, 700 / 724 B), the answers as `if / else if / else` with the screen-effect code
   goto-free (87 / 89 lines, the block order changes), the goto-free screen-effect code alone (36).
-- `func_8001B33C` (`game_80017618.c`, 168 B), 9 lines: the scheduler (the loop increments are duplicated into the call's delay slot
+- `func_8001B33C` (`cd_loader.c`, 168 B), 9 lines: the scheduler (the loop increments are duplicated into the call's delay slot
   in the original); the farm permuter's match needs a `do { } while (0)` (m7-farmperm4). Not retried beyond reading the asm.
 
 ## The pool, measured (`tools/diff.py --nonmatching`, 2026-10-25)

@@ -128,7 +128,7 @@ void pc_hook_cpu_threads(void) {
     rtpt_seen = rtpt;
 }
 
-/* libpcrt.a is linked by programs without the game; the hook is called only from game code, which defines Sound_queue_command (src/main/game_80017618.c), so the reference is weak:
+/* libpcrt.a is linked by programs without the game; the hook is called only from game code, which defines Sound_queue_command (src/main/cd_loader.c), so the reference is weak:
  * the programs that never call the hook link without it. Same signature as the definition (include/actorhelpers.h). */
 extern void Sound_queue_command(u16 id, s32 word_a, s32 word_b) __attribute__((weak));
 

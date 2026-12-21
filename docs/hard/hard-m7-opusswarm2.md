@@ -78,7 +78,7 @@ unfilled (356 B). **Rule:** [M39] (byte-offset cast read) and the time box.
 **Carried:** to land as FAKEMATCH(ps1-split) it needs a split macro for a word at a byte offset (PS1 arm the cast read, PC arm
 typed) or an [M39] exception; every other part of the typed form is proven (X2 at 99f80c0784, MJS 261205-174927-b741f6). The
 PC `pc_functest` segfaulted when the actor was read through `PS1_P(StgMove, ...)` or `PS1_P(s32, ...)` of
-`Scene_slot_actors[i]` (gdb: the `actor_words[7]` read, game_8001DDE4.c:348); BASE's `PS1_P(u8, ...)` form was not re-run;
+`Scene_slot_actors[i]` (gdb: the `actor_words[7]` read, scene_script.c:348); BASE's `PS1_P(u8, ...)` form was not re-run;
 not diagnosed. The three revert commits carry git's default message.
 MJS: 261205-155127-3b9e82, 261205-161723-c9a9b5, 261205-170447-8eda7d, 261205-172911-312740, 261205-174927-b741f6.
 

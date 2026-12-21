@@ -4,7 +4,7 @@
 /* The PC_HOOK(name) calls of the shared game code (include/version.h): VERSION_PC only. Each hook is a function of the PC runtime
  * (src/pc/runtime/hooks.c) that does nothing until the program installs a handler. */
 
-/* the entry of Cd_request_finish (src/main/game_80017618.c): the boot-rung RAM comparison's checkpoint */
+/* the entry of Cd_request_finish (src/main/cd_loader.c): the boot-rung RAM comparison's checkpoint */
 void pc_hook_checkpoint(void);
 
 /* the frame loop's wait for the VSync callback (Game_run_frame_loop, src/main/game.c): the loop spins on a counter only the callback changes, so
@@ -20,7 +20,7 @@ void pc_hook_frame(void);
 void pc_hook_pads_update(void);
 
 /* The CPU-time model (`pc_game --cd-timing cpu`, pc_game's default since 2026-11-11, src/pc/runtime/cpu_time.h; while it is off all five do nothing): one byte of Cd_state_read_chunks's
- * byte-copy loops (src/main/game_80017618.c, its three `*dst++ = *src++` loops), one whole sector its ring loop copies with Memory_copy_blocks32, one
+ * byte-copy loops (src/main/cd_loader.c, its three `*dst++ = *src++` loops), one whole sector its ring loop copies with Memory_copy_blocks32, one
  * sector of a sound bank's body it sends to the SPU (m7-inphase4), one word of Memory_range_zero's clear (the same file), and the game
  * threads' base work of one pass, right after the frame loop's Thread_slots_run (src/main/game.c). Each charges its measured cost to the virtual clock. */
 void pc_hook_cpu_copy_byte(void);

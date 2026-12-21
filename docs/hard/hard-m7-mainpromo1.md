@@ -41,7 +41,7 @@ lane4, lane6, swfix). At BASE decomp's open work changed `game_8002D004.c`, `gam
 
 ## Levers (for the orchestrator)
 
-- The `-G` of `game_80017618.c` (D1 gate): `Cd_state_read_range` goes from 22 to 10 lines (layout only) at `-G32`; `Load_screen_spin_step` from 156 to 140.
+- The `-G` of `cd_loader.c` (D1 gate): `Cd_state_read_range` goes from 22 to 10 lines (layout only) at `-G32`; `Load_screen_spin_step` from 156 to 140.
 - The 2026-11-04 ruling on a memmap literal for `Draw_timer_last` blocks `Model_draw_jointed_pools` (4 lines known) and `Scene_draw_step`.
 - `D_80098934` scalar in `include/support.h` (struct work) takes `Screen_curtain_draw` from 74 to 52.
 - A libgpu link macro with tag/mask operands would open `Mesh_draw_colour_attributes` (and is what `Effect_draw_radial_mesh` would need).

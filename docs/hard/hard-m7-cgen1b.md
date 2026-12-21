@@ -1,8 +1,8 @@
 # m7-cgen1b r1: codegen census retries (functriage1, blocker class codegen / codegen:ptrorder)
 
 Base: `286364391`, no master merge (the branch holds parked work). Rulings read up to the "User 2026-11-10" block on master. No other
-open branch (swfix, lane3, lane4, lane6) changes `game_80017618.c`, `game_80063BA8.c`, `game_80031618.c`, `game.c`, `game_80037534.c`,
-`game_8001DDE4.c`, `game_80064060.c`, `game_800203A8.c`, `game_8002D004.c` or `actor_anim.c`. Family check (`tools/families.py`): only
+open branch (swfix, lane3, lane4, lane6) changes `cd_loader.c`, `game_80063BA8.c`, `game_80031618.c`, `game.c`, `game_80037534.c`,
+`scene_script.c`, `game_80064060.c`, `game_800203A8.c`, `game_8002D004.c` or `actor_anim.c`. Family check (`tools/families.py`): only
 `func_80024BAC` has a family (its twin `func_800267AC`, FUNCTIONAL too); no MATCHING sibling to compare with.
 
 Result: 1 MATCHING (`func_80039A60`), 10 stay FUNCTIONAL with their functests. One of them (`func_80067E6C`) has a byte-identical form that

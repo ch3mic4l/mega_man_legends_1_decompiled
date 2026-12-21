@@ -509,7 +509,7 @@ TAGLEN_PC_ARM_PAIRS = [p._replace(b=pc_arm_helper("ps1_set_tag_word_") + p.b) if
                        for p in TAGLEN_PC_ARM_PAIRS]
 
 PAIRS = P_PAIRS + CLASSIC + MASK_SAME + SET_PAIRS
-LOADER = "src/main/game_80017618.c"
+LOADER = "src/main/cd_loader.c"
 
 
 def settings():

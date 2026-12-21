@@ -283,7 +283,7 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `StgRec +0x44` | `vel_x` (was `f44`) | field | main `Motion_step_object` (`src/main/game_80014AC0.c`): adds +0x4C to it, then adds it `<< 12` to the fixed position +0x1C, or passes (+0x44, +0x46, +0x48) to `func_8002FEA4`; the stage handlers do the same by hand (st05 `text_8011A194.c`: `fix.x += vel_x << 8`; st1a `text_80113460.c`: `func_8002FEA4(record, vel_x, vel_y, vel_z)`). |
+| `StgRec +0x44` | `vel_x` (was `f44`) | field | main `Motion_step_object` (`src/main/motion_script.c`): adds +0x4C to it, then adds it `<< 12` to the fixed position +0x1C, or passes (+0x44, +0x46, +0x48) to `func_8002FEA4`; the stage handlers do the same by hand (st05 `text_8011A194.c`: `fix.x += vel_x << 8`; st1a `text_80113460.c`: `func_8002FEA4(record, vel_x, vel_y, vel_z)`). |
 | `StgRec +0x46` | `vel_y` (was `f46`) | field | as `vel_x`: added to +0x20 by `Motion_step_object`, `func_8002FEA4`'s up argument; the stage handlers add `accel_y` to it (st13 `text_80111B50.c`, st19 `text_80107898.c`). Direction-neutral name. |
 | `StgRec +0x48` | `vel_z` (was `f48`) | field | as `vel_x`: added to +0x24 by `Motion_step_object`; st1a `text_8011C870.c` and st05 `text_80116F7C.c` add it to the fixed z (+0x24) by hand. |
 | `StgRec +0x4C` | `accel_x` (was `f4C`) | field | `Motion_step_object` adds +0x4C to +0x44 each frame; st0c `text_80105868.c`, st1a `text_8011C870.c`, st1b `text_8010A528.c`: `vel_x += accel_x`. |

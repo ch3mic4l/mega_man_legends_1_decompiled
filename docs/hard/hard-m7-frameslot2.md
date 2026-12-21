@@ -28,7 +28,7 @@ ever given a stack slot, which the lever needs; **(c)** more than 8 untouched by
 |---|---|---|---|---|---|---|
 | `src/main/actor_anim.c:258` | Actor_anim_step_secondary | 0x8 | 8 | .. | b | 8 B leaf frame, nothing stored: no call, so every pseudo gets a temporary register and none gets a slot |
 | `src/main/actor_anim.c:340` | Actor_anim_step_pose | 0x20 | 8 | aaaa..R. | a-edge | 8 B between the argument area and the saved registers; 1 saved regs, no spill slots: low pressure |
-| `src/main/game_80017618.c:3524` | Sce_flag_test | 0x8 | 8 | .. | b | 8 B leaf frame, nothing stored: no call, so every pseudo gets a temporary register and none gets a slot |
+| `src/main/cd_loader.c:3524` | Sce_flag_test | 0x8 | 8 | .. | b | 8 B leaf frame, nothing stored: no call, so every pseudo gets a temporary register and none gets a slot |
 | `src/main/game_800203A8.c:1867` | Model_draw_entry_mode0 | 0x70 | 20 | aaaa..&&&&&.S.SSS.RSSSRSRRRR | c | 20 B untouched in 0x10+8[a&] 0x2C+4[&S] 0x34+4[SS] 0x44+4[SR] |
 | `src/main/game_800203A8.c:2726` | Model_draw_entry_mode2 | 0x70 | 20 | aaaa..&&&&&.S.SSS.RSSSRSRRRR | c | 20 B untouched in 0x10+8[a&] 0x2C+4[&S] 0x34+4[SS] 0x44+4[SR] |
 | `src/main/game_800203A8.c:3290` | Model_draw_entry_mode3 | 0x70 | 20 | aaaa..&&&&&.S.SSS.RSSSRSRRRR | c | 20 B untouched in 0x10+8[a&] 0x2C+4[&S] 0x34+4[SS] 0x44+4[SR] |

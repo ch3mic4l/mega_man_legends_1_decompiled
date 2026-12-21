@@ -19,7 +19,7 @@
 #include "stgreq_ids.h"
 #include "ovl/titlectl.h"
 
-extern u8 D_800C4C48[]; /* the record Scene_start_transition sets up, 0x60+ bytes (PS1-layout); declared the same in game_80017618.c */
+extern u8 D_800C4C48[]; /* the record Scene_start_transition sets up, 0x60+ bytes (PS1-layout); declared the same in cd_loader.c */
 extern u8 Scene_mode[];
 extern u8 D_800C4C51, D_800C4C52, D_800C4C53;
 extern s32 D_800C4C54, D_800C4C58, Scene_script_total_frames, Scene_script_first_selector_frames, Scene_script_second_selector_frames, Scene_script_record_address;

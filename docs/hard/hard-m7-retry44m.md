@@ -8,14 +8,14 @@ linked `tools/diff.py` after a promotion. Forms tried by swapping the definition
 --time 25m`, one job at a time.
 
 Open-branch test (brief: `git diff master <b> -- FILE` non-empty and `git log --no-merges master..<b> -- FILE` lists a commit):
-`src/main/game.c` is changed by lane4 (`28cc1cc1a`, `caf37b04d`), `src/main/game_80017618.c` by swfix (`521f31c56`, `b06f6a476`). No
+`src/main/game.c` is changed by lane4 (`28cc1cc1a`, `caf37b04d`), `src/main/cd_loader.c` by swfix (`521f31c56`, `b06f6a476`). No
 other pool file is changed by farmhits, lane3, lane4, lane6 or swfix.
 
 ## Rows
 
 | Row | B | nm at base | Forms measured (this task) | Permuter | Result |
 | --- | --- | --- | --- | --- | --- |
-| `func_800177E0` | 24 | - | - | - | excluded: `game_80017618.c` changed by swfix |
+| `func_800177E0` | 24 | - | - | - | excluded: `cd_loader.c` changed by swfix |
 | `func_800137D4` | 188 | - | - | - | excluded: `game.c` changed by lane4 |
 | `func_8001E4C4` | 140 | 6 / 38 | `for` with the steps in the body 6 / 38; steps in the comma list 9 / 68; indexed 13 (136 B); `while` + break 12 (152 B); the three increments in five orders 6-9; post-increment reads 14 (144 B); `for` + break forms 8-10; one-statement F1 wraps: each statement alone 6-26, pairs and triples best 2 / 20 (`i++` and `tab_a++` wrapped; s1 / s2 only); the same with `i++` moved before `tab_b++` **MATCH** | not rerun: `ajoz4rne` (30 min) best 20, only through a two-statement `do { i++; tab_a++; } while (0)` (neither F1 nor the empty reload block) | **FAKEMATCH(F1, edited body)** (`5bee92f56`; back to FUNCTIONAL `73b878bf3` and promoted again with formlint's `a` as u32 `2e15f6b59`), linked MATCH |
 | `func_8001E968` | 384 | 26 / 143 | a one-statement `do { S; } while (0)` (F1) around each of 24 statements: 25-32 lines; every brace-balanced block of the switch and of both fills in a `do { } while (0)`: best 25 / 133; seven nested `do { } while (0)` forms around the `h4` read and the zero stores (swfix26's permuter hit, made on the older 20-line body): 25 / 133 | `nqlai141` (806 s, 101,823 iterations): **score 0** with two devices: case 0x20's call in two identical arms of `if (d)` (F2 / D12) and the fill wrapped as `do { if (p) {...} return act; } while (0)`. Isolated by hand: either device alone 25 / 133; both, with the `do` around the `if` alone (one statement, F1) 5 by name (`j` relocations only); the `h4` temp dropped by writing the +0x18 store where its load is (the stores are to distinct addresses, the read first in both orders) 5; the store at its old place without the temp 9 / 205 | **FAKEMATCH(F1, D12, edited body)** (`02258ba44`), linked MATCH |

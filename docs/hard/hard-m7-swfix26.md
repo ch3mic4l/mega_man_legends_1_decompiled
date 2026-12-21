@@ -11,7 +11,7 @@ The PLAIN MATCHES were applied (casts that change no value, full-width locals, `
 reread has a comment with its figures.
 
 MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING where one exists:
-- `Music_start_area_sequence` (`game_80017618.c`), 18 lines before. Two facts:
+- `Music_start_area_sequence` (`cd_loader.c`), 18 lines before. Two facts:
   - the asm passes the table's halfword to `func_8001A008` without extending it, so the callee takes its command number as a `u16`.
     That is its own `[sym]` commit, in every declaration (`include/actorhelpers.h`, the overlay decls headers, the per-file
     declarations, the PC wraps). With the old `s16` prototype the best form is 5 lines;
@@ -26,7 +26,7 @@ MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING where one 
 
 ## Still FUNCTIONAL (figures)
 
-- `func_80019C20` (`game_80017618.c`): FUNCTIONAL because of a `| PS1_KSEG0_BASE` that `PS1_P_LOW` can replace (36 lines with it;
+- `func_80019C20` (`cd_loader.c`): FUNCTIONAL because of a `| PS1_KSEG0_BASE` that `PS1_P_LOW` can replace (36 lines with it;
   34 with a `||` chain setting `need = 1`). The stage request bytes `Stage_request_stage` / `Stage_request_entry` are declared as arrays
   (`s8 Stage_request_stage[]` in `include/stgreq_ids.h` and st05 `text_801060D4.c`, read in about 45 overlay files), and cc1 keeps the address of
   an array in a saved register across the call (`s0`); a struct-field view does the same. With scalar probe declarations
@@ -34,7 +34,7 @@ MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING where one 
   != id`) it is 12 lines (score 60): the probe symbols' names plus an a1/a2 swap of `id` and `need` that no declaration order or type
   moved. The lead needs scalar declarations of `Stage_request_stage` / `Stage_request_entry`, which touch other lanes' files: a question for the
   orchestrator (the report's question b).
-- `func_8001E968` (`game_8001DDE4.c`, 384 B), 20 lines (score 108). The farm permuter (job `n9yf38ne`, from the 20-line form) reached
+- `func_8001E968` (`scene_script.c`, 384 B), 20 lines (score 108). The farm permuter (job `n9yf38ne`, from the 20-line form) reached
   score 0 after 89,893 iterations, but only with two nested `do { } while (0)` around the fill's first statements (the h4 read and the
   zero stores), a scheduling device under the 2026-10-23 ruling, so not applied. Honest forms tried, none better: `h4` as `u32`, 20;
   the halfword stored at +0x18 directly before the zero stores, 20; `h4` read before the +0x14 store, 29 (380 against 384 B);

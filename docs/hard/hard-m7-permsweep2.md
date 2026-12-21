@@ -79,14 +79,14 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F128 | st00/text_8010A9C8:Stg_jump_toward_player_step | 836 | position-owner-order | 1 | j2921 | 30 | 25 min; no zero |
 | F171 | st09/text_80111650:Stg_jump_toward_player_step | 836 | position-owner-order | 1 | j2921 | 30 | 25 min; no zero |
 | F168 | st09/text_8010A13C:Stg_interactive_object_state | 1080 | fp5fam1 file reservation |  |  |  | Excluded |
-| F012 | main/game_80017618:Memory_range_zero | 20 | FM8-R R4 |  |  |  | Excluded |
+| F012 | main/cd_loader:Memory_range_zero | 20 | FM8-R R4 |  |  |  | Excluded |
 | F138 | st02/text:Stg_init_sequence_actor_cd | 132 | P5/M11/M16 |  |  |  | Excluded |
 | F237 | st1d/text:St1d_step_damage_dispatch | 1304 | hard-m7-fnlstage11-variants.md ### byte-threshold-local (2 recorded lines) | 2 |  |  | Compiled, target verified, ready for MJS |
 | F179 | st0b/text_80101270:Stg_update_multi_part_actor | 2076 | hard-m7-nearpass1-variants.md ### held-brightness-reproduction (2 recorded lines) | 2 |  |  | Compiled, target verified, ready for MJS |
-| F014 | main/game_80017618:Memory_range_is_clear | 40 | FM8-R R4 |  |  |  | Excluded |
-| F005 | main/game_800155A4:Stack_restore_scratchpad | 24 | M29; scratchpad stack switch requires assembly (nearretry4) |  |  |  | Excluded |
-| F013 | main/game_80017618:Memory_range_clear | 24 | FM8-R R4 |  |  |  | Excluded |
-| F009 | main/game_80017618:Stack_restore_high | 24 | FM8-R R4 |  |  |  | Excluded |
+| F014 | main/cd_loader:Memory_range_is_clear | 40 | FM8-R R4 |  |  |  | Excluded |
+| F005 | main/game_states:Stack_restore_scratchpad | 24 | M29; scratchpad stack switch requires assembly (nearretry4) |  |  |  | Excluded |
+| F013 | main/cd_loader:Memory_range_clear | 24 | FM8-R R4 |  |  |  | Excluded |
+| F009 | main/cd_loader:Stack_restore_high | 24 | FM8-R R4 |  |  |  | Excluded |
 | F087 | main/game_800485E4:Moji_cmd_call_selected | 112 | permhits1 decision |  |  |  | Excluded |
 | F205 | st13/text_80104F90:Stg_enemy_hit_step | 384 | dualentry2 file reservation |  |  |  | Excluded |
 | F246 | shl_0d/text:Shl_append_beam_segments | 776 | hard-m7-fnlstage11-variants.md ### separate-loop-endpoints (4 recorded lines) | 4 |  |  | Compiled, target verified, ready for MJS |
@@ -95,13 +95,13 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F150 | st05/text_8011A194:Stg_spawn_player_orbit_shot | 368 | D10/M1 |  |  |  | Excluded |
 | F149 | st05/text_8011A194:St05_step_dash_to_point_face_player | 956 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F241 | st1d/text_801108AC:Stg_spawn_pass_nodes | 1248 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
-| F004 | main/game_800155A4:Stack_switch_scratchpad | 32 | M29; scratchpad stack switch requires assembly (nearretry4) |  |  |  | Excluded |
+| F004 | main/game_states:Stack_switch_scratchpad | 32 | M29; scratchpad stack switch requires assembly (nearretry4) |  |  |  | Excluded |
 | F131 | st00/text_80111718:Stg_scaling_object_init | 224 | M26/M33; named retention ruling |  |  |  | Excluded |
 | F176 | st0a/text_80108794:Stg_launch_from_third_point | 260 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F188 | st0c/text_80105868:Stg_launch_from_third_point | 260 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F198 | st11/text_801041A4:Stg_launch_from_third_point | 260 | hard-m7-fnlstage11-variants.md ### coordinate-halfword-sequence (6 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F108 | main/game_8002D004:Model_draw_jointed_unflagged | 1252 | hard-m7-fnlmain8-variants.md ### mdju1-literal-address (6 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
-| F015 | main/game_80017618:Memory_clear_mask_bits | 52 | FM8-R R4 |  |  |  | Excluded |
+| F015 | main/cd_loader:Memory_clear_mask_bits | 52 | FM8-R R4 |  |  |  | Excluded |
 | F196 | st10/text_8010558C:Stg_launch_from_third_point | 260 | hard-m7-fnlstage11-variants.md ### coordinate-halfword-sequence (7 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F115 | main/game_80031618:func_80031D5C | 112 | hard-m7-fnlmain10-variants.md ### negate-limit-in-place (8 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F229 | st1a/text_8011C870:Stg_colour_fade_step | 436 | permhits1 decision |  |  |  | Excluded |
@@ -126,19 +126,19 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F187 | st0c/text_80105868:Stg_track_player_pitch | 456 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F195 | st10/text_8010558C:Stg_track_player_pitch | 456 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F041 | main/game_800203A8:Model_split_quad_copy | 1344 | hard-m7-fnlmain11-variants.md ### live-first-row-u (17 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
-| F010 | main/game_80017618:Memory_copy_blocks16 | 56 | FM8-R R4 |  |  |  | Excluded |
-| F019 | main/game_80017618:Sound_stop_used_slots | 168 | P5; fnlmain8 R3 bounds |  |  |  | Excluded |
+| F010 | main/cd_loader:Memory_copy_blocks16 | 56 | FM8-R R4 |  |  |  | Excluded |
+| F019 | main/cd_loader:Sound_stop_used_slots | 168 | P5; fnlmain8 R3 bounds |  |  |  | Excluded |
 | F028 | main/game_800203A8:Tile_draw_by_depth | 424 | hard-m7-fnlmain6-variants.md ### depth-lwc-z (19 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
-| F007 | main/game_80017618:Stack_switch_high | 80 | FM8-R R4 |  |  |  | Excluded |
+| F007 | main/cd_loader:Stack_switch_high | 80 | FM8-R R4 |  |  |  | Excluded |
 | F035 | main/game_800203A8:Map_walk_models_mode01 | 416 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F036 | main/game_800203A8:Map_walk_models_mode23 | 416 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F095 | main/game_8005ECE0:Start_bar_draw | 548 | hard-m7-fnlmain7-variants.md ### texture-after-color (19 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F067 | main/game_800485E4:func_80048EA4 | 872 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F204 | st13/text_80104F90:Stg_chase_player_timed | 208 | dualentry2 file reservation |  |  |  | Excluded |
-| F016 | main/game_80017618:Fade_draw_overlay | 268 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
-| F022 | main/game_80017618:Cd_read_buffer_start | 228 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
+| F016 | main/cd_loader:Fade_draw_overlay | 268 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
+| F022 | main/cd_loader:Cd_read_buffer_start | 228 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F228 | st1a/text_8011C870:St1a_step_spinning_fade | 300 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
-| F025 | main/game_80017618:Cd_supervise | 336 | M6; compiler D1 ruling |  |  |  | Excluded |
+| F025 | main/cd_loader:Cd_supervise | 336 | M6; compiler D1 ruling |  |  |  | Excluded |
 | F189 | st0d/text:Stg_aim_state_start | 372 | M37 R2; 2026-11-29 retention ruling |  |  |  | Excluded |
 | F203 | st13/text_80104F90:Stg_actor_variant_step | 2324 | dualentry2 file reservation |  |  |  | Excluded |
 | F224 | st1a/text_80117BCC:St1a_choose_next_state | 480 | hard-m7-fnlstage11-variants.md ### hold-filtered-weight (24 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
@@ -147,7 +147,7 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F094 | main/game_800485E4:Hud_draw_weapon_gauge | 520 | hard-m7-fnlmain11-variants.md ### pass9-scoped-inner-x-copy (26 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F133 | st00/text_80118B1C:St00_palette_anim_step | 540 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F211 | st14/text_8010CB98:St14_spawn_crossing_fx | 112 | dualentry2 file reservation |  |  |  | Excluded |
-| F008 | main/game_80017618:func_800176DC | 88 | FM8-R R4 |  |  |  | Excluded |
+| F008 | main/cd_loader:func_800176DC | 88 | FM8-R R4 |  |  |  | Excluded |
 | F069 | main/game_800485E4:Map_ground_height | 572 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F046 | main/game_800203A8:Mesh_draw_gouraud_quads | 484 | hard-m7-fnlmain11-variants.md ### independent-record-cursors (31 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F043 | main/game_800203A8:Actor_draw_all | 500 | M27/RB3 |  |  |  | Excluded |
@@ -156,8 +156,8 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F127 | st00/text_8010A9C8:Stg_step_sprite_sequences_alt | 312 | hard-m7-opuspass4-variants.md ### F127 fix-round diagnostic (5 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F088 | main/game_800485E4:Moji_cmd_CE_name_entry | 1316 | hard-m7-opuspass4-variants.md ### F088 retained best (28 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F139 | st03/text:St03_step_area_2_scene_select | 724 | hard-m7-opuspass4-variants.md ### F139 fix-round diagnostic (13 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
-| F011 | main/game_80017618:Cd_flush_marked_image_pages | 152 | FM8-R R4 |  |  |  | Excluded |
-| F020 | main/game_80017618:Sound_init | 436 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
+| F011 | main/cd_loader:Cd_flush_marked_image_pages | 152 | FM8-R R4 |  |  |  | Excluded |
+| F020 | main/cd_loader:Sound_init | 436 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F125 | st00/text_8010A9C8:Stg_step_sequences_ab | 360 | hard-m7-opuspass4-variants.md ### F125 retained best (12 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F082 | main/game_800485E4:Map_trigger_lookup | 1140 | hard-m7-opuspass4-variants.md ### F082 retained best (34 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F215 | st17/text_8010C36C:St17_draw_sphere_quads | 496 | hard-m7-fnlstage11-variants.md ### signed-radius-and-mode-depth (41 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
@@ -173,7 +173,7 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F227 | st1a/text_8011C870:Stg_step_scaled_motion | 704 | hard-m7-fnlstage11-variants.md ### derive-saved-height-from-fixed (47 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F156 | st06/text_80103438:St06_step_intro | 728 | hard-m7-fnlstage3-variants.md ### packed countdown quad (47 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F234 | st1a/text_80127AE4:Stg_place_owner_orbit_sprite | 536 | hard-m7-fnlstage11-variants.md ### capture-geometry-index-at-final-trig (48 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
-| F021 | main/game_80017618:Sound_mixer_step | 1024 | hard-m7-fnlmain7-variants.md ### original-snapshot (13 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
+| F021 | main/cd_loader:Sound_mixer_step | 1024 | hard-m7-fnlmain7-variants.md ### original-snapshot (13 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F153 | st05/text_8012B314:St05_test_gate_crossed | 372 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F045 | main/game_800203A8:Mesh_draw_gouraud_tris | 436 | hard-m7-fnlmain11-variants.md ### preconsume-packet-record (39 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F116 | main/game_8003450C:Nearobj_collide_pairs | 416 | hard-m7-fnlmain10-variants.md ### initialize-with-memset (51 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
@@ -184,8 +184,8 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F120 | main/game_800358F0:Actor_pools_update_distances | 552 | hard-m7-fnlmain7-variants.md ### base-count (45 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F097 | main/game_8005ECE0:Start_strip_digits_draw | 240 | hard-m7-fnlmain7-variants.md ### guard-quotient (59 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F243 | st1e/text_80102AFC:Stg_scroll_sprite_list | 512 | RB3/P5 |  |  |  | Excluded |
-| F023 | main/game_80017618:Cd_state_read_range | 688 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
-| F101 | main/game_8001DDE4:Camera_build_eye | 368 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
+| F023 | main/cd_loader:Cd_state_read_range | 688 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
+| F101 | main/scene_script:Camera_build_eye | 368 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F111 | main/game_8002D004:func_8002EA50 | 1088 | hard-m7-fnlmain7-variants.md ### base (66 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F086 | main/game_800485E4:Moji_cmd_B8_answer_list_build | 928 | hard-m7-fnlmain6-variants.md ### b835-return-arm (69 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F084 | main/game_800485E4:Contact_push_out | 1620 | hard-m7-fnlmain11-variants.md ### snapshot-and-box-owner (63 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
@@ -195,7 +195,7 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F183 | st0b/text_8010A110:Stg_fx_spawn_radial_burst | 520 | D17 (ps1-split dominance) |  |  |  | Excluded |
 | F070 | main/game_800485E4:Map_probe_ceiling | 764 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F147 | st05/text_8011A194:Stg_route_choose_move_state | 928 | hard-m7-fnlstage3-variants.md ### named state byte clear (73 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
-| F006 | main/game_800155A4:Screen_curtain_draw | 324 | hard-m7-fnlmain10-variants.md ### volatile-height (68 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
+| F006 | main/game_states:Screen_curtain_draw | 324 | hard-m7-fnlmain10-variants.md ### volatile-height (68 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F152 | st05/text_8011A194:Stg_hit_spin_step | 980 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F191 | st0e/text_80109094:Stg_watch_update | 1216 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F206 | st14/text_801011D4:Stg_watch_update | 1216 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
@@ -233,14 +233,14 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F217 | st19/text:St19_step_aim_release_child | 912 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F202 | st13/text_80104F90:Stg_spawn_pass | 932 | dualentry2 file reservation |  |  |  | Excluded |
 | F049 | main/game_800203A8:Model_draw_jointed_block | 1072 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
-| F017 | main/game_80017618:Load_screen_spin_step | 796 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
+| F017 | main/cd_loader:Load_screen_spin_step | 796 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F052 | main/game_800203A8:Mesh_draw_colour_attributes | 996 | hard-m7-fnlmain9-variants.md ### owning-header-record (151 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F090 | main/game_800485E4:Moji_cmd_E9_number_entry | 1828 | hard-m7-fnlmain6-variants.md ### number-initial-flags (151 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F039 | main/game_800203A8:Model_draw_entry_mode1 | 2072 | hard-m7-fnlmain9-variants.md ### base-register-gte-loads (151 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F112 | main/game_8002D004:func_8002EE90 | 1304 | hard-m7-fnlmain7-variants.md ### shared (113 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F174 | st09/text_801178B4:Stg_spawn_pass_class21 | 924 | P5/M6 |  |  |  | Excluded |
 | F040 | main/game_800203A8:Model_draw_entry_mode2 | 2412 | hard-m7-fnlmain11-variants.md ### origin-halfword-span-and-wrapping-vertex-add (161 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
-| F018 | main/game_80017618:Load_screen_close_ring | 1624 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
+| F018 | main/cd_loader:Load_screen_close_ring | 1624 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F032 | main/game_800203A8:Backdrop_draw_layers | 1320 | hard-m7-fnlmain11-variants.md ### modular-camera-travel (165 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F117 | main/game_8003450C:Nearobj_pick_screen_centre | 1444 | hard-m7-fnlmain7-variants.md ### late (160 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F037 | main/game_800203A8:Model_draw_entry_mode0 | 1988 | hard-m7-fnlmain9-variants.md ### base-register-gte-loads (177 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
@@ -250,7 +250,7 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F081 | main/game_800485E4:Stage_trigger_test | 2256 | hard-m7-fnlmain6-variants.md ### trigger-gate-byte (190 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F050 | main/game_800203A8:Model_draw_billboard | 1344 | hard-m7-fnlmain6-variants.md ### bill39-combined (157 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F109 | main/game_8002D004:Model_block_draw | 984 | hard-m7-fnlmain7-variants.md ### table-triple (211 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
-| F024 | main/game_80017618:Cd_state_read_chunks | 3236 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
+| F024 | main/cd_loader:Cd_state_read_chunks | 3236 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F054 | main/game_800203A8:Mesh_draw_sequential_colours | 1744 | hard-m7-fnlmain9-variants.md ### owning-header-record (279 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F031 | main/game_800203A8:Tile_split_quad | 1344 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F068 | main/game_800485E4:Map_part_slope_height | 3116 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |

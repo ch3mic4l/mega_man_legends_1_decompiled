@@ -40,7 +40,7 @@ as marked-only classes. The 2026-11-29 RB1 ruling added `narrow-latch` for regis
 
 | # | function | file | class(es) | bytes | body | how | promoted in | task |
 |---:|---|---|---|---:|---|---|---|---|
-| 1 | `func_8001A6DC` | main/game_80017618.c | reload-block | 104 | changed | `do { } while (0)` added round the second lookup and the difference (the m7-farmperm3 form) | ab95814e4 | m7-retry33a |
+| 1 | `func_8001A6DC` | main/cd_loader.c | reload-block | 104 | changed | `do { } while (0)` added round the second lookup and the difference (the m7-farmperm3 form) | ab95814e4 | m7-retry33a |
 | 2 | `Player_draw_mesh_parts` | main/game_800203A8.c | frame-pad | 884 | changed | `s32 pad[4]` added | c150dee7c | m7-retry33b |
 | 3 | `func_80035C90` | main/game_800358F0.c | frame-pad | 988 | changed | `s32 pad[10]` and `SVECTOR pad2` added; the winner's position read through a new `won_pos` pointer, `best` formed again from the index (both arms) | 4015dabc8 | m7-retry33b |
 | 4 | `func_800433FC` | main/game_800426F8.c | frame-pad | 244 | changed | `s32 frame_gap[6]` added | 99fcba484 | m7-retry33a |
@@ -139,7 +139,7 @@ as marked-only classes. The 2026-11-29 RB1 ruling added `narrow-latch` for regis
 | `func_80101F2C` | st14/text_801011D4 | 1,084 | the same (lane4, 5a9b4af68) | `narrow-copy` | the same |
 | `Table_lookup_entry` | main/game_8002D004 | 444 | FUNCTIONAL, byte-identical as written | **two** refused forms, both to be admitted (or replaced by a byte-identical defined form): the **`MEMMAP_PTR` fixed game-variable address** store (refused 11-04 / 11-09) and **`table += 4` advanced before the call to `func_8002FE74`, the advanced address used after it** (refused 2026-11-09; the FUNCTIONAL note at `src/main/game_8002D004.c`) | m7-retry33a r1 report, Q3 |
 
-**Stays FUNCTIONAL (excluded form), not a candidate:** `Cd_enqueue_4_id` (main/game_80017618, 188 B; retry33a r1 report, Q3). Its
+**Stays FUNCTIONAL (excluded form), not a candidate:** `Cd_enqueue_4_id` (main/cd_loader, 188 B; retry33a r1 report, Q3). Its
 body casts the first `CdRequest` member to `u32 *` and stores through indices into the following members: a walk across a record's
 scalar members as an array, the excluded `bound-overrun` form (fmcensus1 review, finding 1). The row records retry33a Q3 only; it
 enters no plan unless a defined byte-identical form is found.

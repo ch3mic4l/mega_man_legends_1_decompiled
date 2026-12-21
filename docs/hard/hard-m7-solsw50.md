@@ -10,7 +10,7 @@ claims, foreign source files, farm jobs or local PC tests changed. No permuter r
 `make expected` supplied missing expected objects. Sandboxed legacy cc1 produced no assembly; successful
 measurements and make check used the approved execution path outside that sandbox, within this worktree.
 Every initial score used `tools/diff.py FUNC --nonmatching --unit UNIT` with configured settings:
-main/game_8003BE40 -G32, main/game_8001DDE4 -G0, all overlays -G0; all use the existing -O2.
+main/game_8003BE40 -G32, main/scene_script -G0, all overlays -G0; all use the existing -O2.
 Scratch forms used the same whole-unit NON_MATCHING context with --by-name while the ELF was stale.
 By-name aliases and changed local-function offsets are not source-form gains. The promotion was verified
 by the actual normal build, address-resolved diff and full byte-identity check.
@@ -85,9 +85,9 @@ excluding shared measurement/history-reading setup. A zero baseline is never its
 | `main/game_8003BE40:func_80040818` | 125 differing lines, size 760 vs 724 bytes (score 4169) | untried; Point/store scheduling and an extra saved register. Earlier complete snapshots, typed records, scalar displacement and independent point-store order were tried (mainretry4/5, lane6gap1, solsw32). |
 | `main/game_8003BE40:func_800414F0` | 39 differing lines, size 596 vs 604 bytes (score 1742) | miss; unchanged FUNCTIONAL |
 | `main/game_8003BE40:func_80042094` | 29 differing lines, size 184 vs 192 bytes (score 762) | untried; The correct else-path zero loses the saved held-input register and 0x28 frame. The historical one-line body stores the wrong held input (mainninth1, swfix24, solsw32). |
-| `main/game_8001DDE4:func_8001E4C4` | 6 differing lines (score 38) | miss; unchanged FUNCTIONAL |
-| `main/game_8001DDE4:func_8001E550` | 63 differing lines, size 364 vs 368 bytes (score 2503) | untried; The original reads an unassigned fourth stack word; retain the deliberate defined zero (mainsecond4, functd7, prior solsw19). |
-| `main/game_8001DDE4:func_8001E968` | 26 differing lines (score 143) | miss; unchanged FUNCTIONAL |
+| `main/scene_script:func_8001E4C4` | 6 differing lines (score 38) | miss; unchanged FUNCTIONAL |
+| `main/scene_script:func_8001E550` | 63 differing lines, size 364 vs 368 bytes (score 2503) | untried; The original reads an unassigned fourth stack word; retain the deliberate defined zero (mainsecond4, functd7, prior solsw19). |
+| `main/scene_script:func_8001E968` | 26 differing lines (score 143) | miss; unchanged FUNCTIONAL |
 | `st14/text_8010CB98:func_8010E03C` | MATCH | untried; One +0x500 address held across calls for one typed pass remains D7; the early-load ruling covers memory loads, not address arithmetic (retry7b, farmhits25). |
 | `st14/text_8010CB98:func_8010E0B0` | MATCH | untried; One +0x500 address held across animation calls for one pass remains D7 (stagefam7, retry7b, prior solsw20). |
 | `st14/text_8010CB98:func_801107AC` | MATCH | untried; Zero still uses three position self-stores; plain forms are shorter. D2 is not reopened (stagefam4, retry7b). |

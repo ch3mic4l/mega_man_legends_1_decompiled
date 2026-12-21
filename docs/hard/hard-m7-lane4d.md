@@ -17,7 +17,7 @@ Plain `INCLUDE_ASM` functions of main tried in `tools/next.py --segment main` or
 | `func_8002DE5C` | `game_8002D004.c` | 7 lines off (136 B against 144 B) | two backward sweeps over 0x560-byte records (4 ending at 0x800C4B00, 16 at 0x800A4708) calling `func_8002DEEC` when bit 1 of byte 0 is set; the loop and the decrement before the call match with `n--` at the top (`do { n--; if (rec[0] & 2) f(rec); rec -= 0x560; } while (n != 0)`). The target keeps `lui/ori` of the end address and a separate `addiu -0x560`; cc1 folds `END - 0x560` into the constant for every C form tried (one or two statements, typed record pointer, `--rec`). Needs two addresses in `include/memmap.h` (not added: the function is still asm) |
 | `Thread_load_slot_program` | `game.c` | 1 line off (`addu at,s0,at` against `addu at,at,s0`) | body is the twin of `Thread_reload_current_program` for slot `idx` (the first image read through `D_801F811C`, every other slot access through the absolute address `THREAD_SLOTS + 0x14` / `+ 0x1C`); array index, byte-offset, operand-swapped and `u8 *` forms of the symbol all give the same operand order; permuter (8 min) best score 30 |
 | `func_8006888C` | `game_envelope.c` | MATCHING (m7-farmhits10, `PC_HOOK st18_pool_slot_make`) | calls into an overlay: needed a `PC_HOOK` |
-| `func_80017618` | `game_80017618.c` | not tried | the stack-switch asm |
+| `func_80017618` | `cd_loader.c` | not tried | the stack-switch asm |
 | `func_80057A24` | `game_800485E4.c` | back to asm (lane4c review P2) | see `docs/hard/hard-m7-lane4c.md` |
 
 Forms that mattered for the matched ones (in the code comments): a three-way `if / else if / else` with one `func_800341BC` call per branch where one call with a computed argument is 52 bytes shorter

@@ -34,7 +34,7 @@ MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING:
 
 ## Improved, still FUNCTIONAL
 
-- `func_8001E968` (`game_8001DDE4.c`, 384 B), 48 -> 20 lines (score 2,283 -> 108), committed. The asm gives class 0xE0 its own copy of the
+- `func_8001E968` (`scene_script.c`, 384 B), 48 -> 20 lines (score 2,283 -> 108), committed. The asm gives class 0xE0 its own copy of the
   live marking (`c` is not kept past the switch, so the original never tested it again) and holds the result in s1 at 0 until an actor is
   filled. The 0xE0 case now allocates, fills and records its actor itself; both paths fill under `if (p != 0)` and return the result.
   Left: the asm keeps `d` in s0 and the result in s1, here the other way round. Figures: the same with `if (p == 0) return act;` before the

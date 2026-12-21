@@ -103,7 +103,7 @@ Results of every walk: `build/pc/walkfarm/last.json` (local, not committed).
 ## Findings
 
 1. **Three walks FAIL, one defect** (`ps1: ps1_to_host: address 0x001d8190 is not in PS1 RAM (KSEG0/KSEG1) or the scratchpad`, SIGABRT): stage 24 seed 22 (last input at pass 6557),
-   stage 28 seed 18 and stage 30 seed 18 (both at 55453; the same state). Backtrace (gdb, s24x22): `ps1_to_host` <- `func_8001AEF0` (`src/main/game_80017618.c:1902`,
+   stage 28 seed 18 and stage 30 seed 18 (both at 55453; the same state). Backtrace (gdb, s24x22): `ps1_to_host` <- `func_8001AEF0` (`src/main/cd_loader.c:1902`,
    `rev = PS1_P(u8, s->reverb);`, the sound set-up) <- `func_8001A110` <- `func_80011C90`. `0x001D8190` is a KUSEG address: on the PS1 the low 2 MB of KUSEG alias the RAM, so the real
    machine reads it; `ps1_to_host` accepts only KSEG0/KSEG1 and the scratchpad. Either `ps1_to_host` should accept the KUSEG alias or the reverb pointer is a stale value the
    game never reads on the PS1 (to be decided from the asm: `s->reverb`). Not converted or fixed here (a runtime contract, not a path stop). Replay:

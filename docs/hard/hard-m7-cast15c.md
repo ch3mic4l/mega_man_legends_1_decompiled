@@ -354,7 +354,7 @@ the bounded operand moves sites the old regex pinned on the wrong offset and add
 | 0x4C | 47 | 36 | 11 | 27 | ovl/st02/text.c:1319 func_80102080 (store); ovl/st02/text.c:1416 func_80102394 (store); ovl/st02/text.c:1445 func_801023F4 (store) |
 | 0x2C | 44 | 42 | 2 | 37 | ovl/st03/text_80111524.c:1253 func_801132F8 (store); ovl/st04/text_801094D8.c:273 func_801094D8 (store); ovl/st04/text_801094D8.c:335 func_8010967C (store) |
 | 0x74 | 44 | 44 | 0 | 44 | ovl/st00/text_8010A9C8.c:2955 func_80110244 (store); ovl/st03/text_8010B444.c:338 func_8010B6D0 (store); ovl/st03/text_8010EC54.c:1123 func_801105B8 (store) |
-| 0x8 | 42 | 35 | 7 | 38 | main/game_8001F23C.c:152 func_8001F3C8 (store); main/game_800485E4.c:225 func_80048A40 (store); ovl/st00/text.c:192 Stg_entry_setup (store) |
+| 0x8 | 42 | 35 | 7 | 38 | main/stage_sounds.c:152 func_8001F3C8 (store); main/game_800485E4.c:225 func_80048A40 (store); ovl/st00/text.c:192 Stg_entry_setup (store) |
 | 0x14 | 42 | 18 | 24 | 39 | ovl/st00/text_80102C9C.c:1099 func_80104864 (store); ovl/st00/text_801053B8.c:492 func_80105974 (read); ovl/st00/text_801053B8.c:727 func_801062EC (store) |
 | 0x4 | 41 | 39 | 2 | 41 | ovl/st00/text_801010C4.c:553 func_8010190C (read); ovl/st00/text_801010C4.c:818 func_80102018 (read); ovl/st00/text_80106B10.c:653 func_801074F0 (store) |
 | 0x368 | 33 | 11 | 22 | 22 | ovl/st09/text.c:535 Stg_obj_init_links (store); ovl/st09/text.c:537 Stg_obj_init_links (read); ovl/st09/text.c:940 func_80101EA8 (read) |

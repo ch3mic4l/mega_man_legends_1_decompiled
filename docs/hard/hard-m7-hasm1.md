@@ -1,4 +1,4 @@
-# m7-hasm1 r1: the game_80017618 block after the FM8-R R4 lift (TAIL-Q2)
+# m7-hasm1 r1: the cd_loader block after the FM8-R R4 lift (TAIL-Q2)
 
 Task m7-hasm1 r1 (lane decomp, 2026-12-15). TAIL-Q2 (user 2026-12-15) lifted FM8-R R4 for the block 0x80017618-0x8001785C
 and extended [M29] to `Stack_switch_high` and `Stack_restore_high` (a named PS1 macro for the `$sp` move only). This file

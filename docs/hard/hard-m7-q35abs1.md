@@ -17,7 +17,7 @@ with all three settings in place: all 251 files byte-identical, the -G tripwire 
 | Function | File | Setting | Before | With the setting | Neighbours | Permuter | Result |
 |---|---|---|---|---|---|---|---|
 | `Debug_draw_text` | game_800203A8.c | abs [`Debug_text_page_shown`, `Debug_text_queue_end`] | 131 / 3830, 1048 vs 1104 B | 104 / 2305, 1100 vs 1104 B (by name: 87 / 2220) | object identical | not run (farm gap) | reverted |
-| `func_8001DD88` | game_8001DD88.c | abs [`D_80098B60`] | 15 / 1275, 56 B | 16 / 1075, 64 vs 56 B | object identical; `func_8001DDC0` MATCH | not run (farm gap) | reverted |
+| `func_8001DD88` | load_stream.c | abs [`D_80098B60`] | 15 / 1275, 56 B | 16 / 1075, 64 vs 56 B | object identical; `func_8001DDC0` MATCH | not run (farm gap) | reverted |
 | `func_8005ACA8` | game_800485E4.c | abs [`D_80098934`], scalar extern in this file | 78 / 1635 | 64 / 785 (by name: 64 / 645) | object code and relocations identical | not run (farm gap) | reverted |
 | `func_800598C8` | game_800485E4.c | none (register-only residual, study item 3) | 28 / 532, 628 vs 636 B | unchanged by the D_80098934 setting (28 / 532) | n/a | farm job bnd35mv7 (big-box, 8 cores, 1,500 s, timed out): base 460 → best 175, no 0 | stays FUNCTIONAL |
 

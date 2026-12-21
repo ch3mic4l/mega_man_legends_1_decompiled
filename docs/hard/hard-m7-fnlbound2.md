@@ -164,7 +164,7 @@ bounding envelopes in the table include gaps between individual copies.
 
 To reproduce, take word 3 as `header.param` and words 4–6 as
 `header.unknown_fields[:3]`. In `Cd_state_read_chunks`
-(`src/main/game_80017618.c:2607–2860`), type 0 copies `header.size`
+(`src/main/cd_loader.c:2607–2860`), type 0 copies `header.size`
 at word 3, including the byte tail. Type 5 copies word 6 bytes to
 `VAB_AREA + word3 * 0x1820`, when enabled. Here `r = w + 7` and
 `r[-2]` is loaded from word 6. All 182 lengths were positive multiples of
@@ -180,7 +180,7 @@ starts at `0x800AD168 + 2*(x + 256*k)`. The copy length is
 `16 * max(1, 2*((word5 * word6) >> 4))` (the block routine copies at least
 one block). The other image paths copy to VRAM. Record state, VAB/sequence
 slot bookkeeping and the ring buffer use other addresses
-(`game_80017618.c:2596–2739`). These results exclude aliases from loaded
+(`cd_loader.c:2596–2739`). These results exclude aliases from loaded
 records in the extracted US DAT set. They cover the existing payloads and
 lengths, within the game's normal chunk-loader use.
 

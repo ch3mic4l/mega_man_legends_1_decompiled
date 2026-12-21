@@ -9,7 +9,7 @@ The new forms below were measured by hand; no permuter or farm job ran.
 
 All 18 entries were measured with `tools/diff.py FUNC --nonmatching`, with a current
 matching-build ELF and the configured per-file settings. The three files
-`game_800155A4.c`, `game_8001DDE4.c` and `game_8003545C.c` use `-G0`; the other
+`game_states.c`, `scene_script.c` and `game_8003545C.c` use `-G0`; the other
 three pool files use `-G32`. Lines/score include the tool's relocation normalization.
 An exact diff of a FUNCTIONAL body does not establish that its form is allowed.
 

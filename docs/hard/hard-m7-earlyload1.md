@@ -28,8 +28,8 @@ device.
 | st05 | `func_80115430`, `func_801157E4` | | unchanged | heading read before `func_80031BEC` is in the asm order already; 44 / 46 lines still differ for other reasons |
 | st0b | `func_8010295C` | `text_80101270.c` | unchanged | `sub_rec = rec->f4E0` is an array address (D7 / F354), plus a word view past `f158` |
 | st09, st1a | `Stg_ground_obj_init` | | already MATCHING | |
-| main | `Cd_enqueue_4_id` | `game_80017618.c` | unchanged | raw-word view of the request node; no call in the function |
-| main | `func_80019DE0` | `game_80017618.c` | unchanged | parked constants 0x7F / 0xF (mainthird1) |
+| main | `Cd_enqueue_4_id` | `cd_loader.c` | unchanged | raw-word view of the request node; no call in the function |
+| main | `func_80019DE0` | `cd_loader.c` | unchanged | parked constants 0x7F / 0xF (mainthird1) |
 | main | `Moji_cmd_DD_list_choice` | | already MATCHING (swfix21) | |
 
 Busy files, not tried: st08 `Stg_react_with_periodic_effect` (`text_8010B248.c`), st0b `func_8010B6D8` / `func_8010D118`

@@ -90,7 +90,7 @@ CENSUS_DOC = """\
 |---|---|---:|---|---:|---|
 | F001 | `main/game_80012345:Real_after_helper` | 64 | S | 9 | x |
 | F002 | `main/game_80012345:Flipped` | 64 | R; N | 2 | x |
-| F003 | `main/game_80017618:Memory_range_zero` | 32 | S | 4 | x |
+| F003 | `main/cd_loader:Memory_range_zero` | 32 | S | 4 | x |
 | F004 | `st0c/text_80105868:Stg_copy_like` | 32 | S \\| N | 4 | x |
 | F005 | `st10/text_8010558C:Stg_copy_like` | 32 | S | 4 | x |
 
@@ -200,12 +200,12 @@ HAND = """\
 #ifdef NON_MATCHING
 void Memory_range_zero(void) {}
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Memory_range_zero);
+INCLUDE_ASM("asm/us/main/nonmatchings/cd_loader", Memory_range_zero);
 #endif
 #ifdef NON_MATCHING
 void New_since_census(void) {}
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", New_since_census);
+INCLUDE_ASM("asm/us/main/nonmatchings/cd_loader", New_since_census);
 #endif
 """
 
@@ -225,7 +225,7 @@ def repo(tmp_path):
     r.mkdir()
     git(r, "init", "-q", "-b", "master")
     write(r, "src/main/game_80012345.c", SRC)
-    write(r, "src/main/game_80017618.c", HAND)
+    write(r, "src/main/cd_loader.c", HAND)
     write(r, "src/ovl/st0c/text_80105868.c", STAGE)
     write(r, "src/ovl/st10/text_8010558C.c", STAGE)
     write(r, "src/pc/ignored.c", SRC)
@@ -253,12 +253,12 @@ def test_synthetic_census_counts_and_passes(repo):
     sha, rows, helpers, notes = fnlcensus.census("master", root=repo)
     by = {r["key"]: r for r in rows}
     assert set(by) == {"main/game_80012345:Real_after_helper", "main/game_80012345:Flipped", "main/game_80012345:Two_a",
-                       "main/game_80012345:Two_b", "main/game_80017618:Memory_range_zero", "main/game_80017618:New_since_census",
+                       "main/game_80012345:Two_b", "main/cd_loader:Memory_range_zero", "main/cd_loader:New_since_census",
                        "st0c/text_80105868:Stg_copy_like", "st10/text_8010558C:Stg_copy_like"}
     assert by["main/game_80012345:Flipped"]["excluded"] == "R"
-    assert by["main/game_80017618:Memory_range_zero"]["excluded"] == "R4"
+    assert by["main/cd_loader:Memory_range_zero"]["excluded"] == "R4"
     # only the nine of tools/handasm.py: another function of the unit is not R4 (TAIL-Q2b, m7-hasmtier1)
-    assert by["main/game_80017618:New_since_census"]["excluded"] == "" and not by["main/game_80017618:New_since_census"]["r4"]
+    assert by["main/cd_loader:New_since_census"]["excluded"] == "" and not by["main/cd_loader:New_since_census"]["r4"]
     # newest pass: the ledger row with no figure is not a pass; the older doc's row stands
     assert by["main/game_80012345:Real_after_helper"]["newest"] == "hard-m7-old.md:3 30 -> 20"
     assert by["st10/text_8010558C:Stg_copy_like"]["newest"] == "hard-m7-new.md:4 7"
@@ -480,15 +480,15 @@ def test_file_cut_ambiguity_and_existing_keys():
     assert origins == {'main/new:Fa': 'main/old'} and not reasons
     for excluded in ('R; N', 'R'):
         assert fnlcensus.carry_census({'main/new:Fa': ()}, {'main/old:Fa': ('F001', excluded)})[0]['main/new:Fa'] == ('F001', excluded)
-    hand = 'main/game_80017618:Memory_range_zero'
-    assert fnlcensus.R4_UNITS == ('main/game_80017618', 'main/game_800155A4')
+    hand = 'main/cd_loader:Memory_range_zero'
+    assert fnlcensus.R4_UNITS == ('main/cd_loader', 'main/game_states')
     assert 'main/new:Memory_range_zero' not in fnlcensus.carry_census({'main/new:Memory_range_zero': ()}, {hand: ('F001', 'S')})[0]
     assert hand not in fnlcensus.carry_census({hand: ()}, {'main/old:Memory_range_zero': ('F001', 'S')})[0]
     # another function of the unit carries like any other (only the nine are R4; TAIL-Q2b, m7-hasmtier1)
     for unit in fnlcensus.R4_UNITS:
         assert fnlcensus.carry_census({unit + ':Fa': ()}, {'main/old:Fa': ('F001', 'S')})[0][unit + ':Fa'] == ('F001', 'S')
     # the scratchpad pair (TAILPLAN-Q2c, m7-hasmtier2) is a tier row in its own unit
-    pair = 'main/game_800155A4:Stack_switch_scratchpad'
+    pair = 'main/game_states:Stack_switch_scratchpad'
     assert pair not in fnlcensus.carry_census({pair: ()}, {'main/old:Stack_switch_scratchpad': ('F004', 'S')})[0]
 
 

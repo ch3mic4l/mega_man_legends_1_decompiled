@@ -1,4 +1,4 @@
-/* Equivalence test of `Camera_build_eye` (src/main/game_8001DDE4.c; FAKEMATCH(ps1-split, edited body) since m7-camhand2, kept as [P1] asks), modelled on its asm (Camera_build_eye.s, 0x170 B; obj is
+/* Equivalence test of `Camera_build_eye` (src/main/scene_script.c; FAKEMATCH(ps1-split, edited body) since m7-camhand2, kept as [P1] asks), modelled on its asm (Camera_build_eye.s, 0x170 B; obj is
  * the record Camera_eye_object, offsets below are from it):
  *
  *   - byte +3 == 0: a0 = (w+0x10 + w+0xA0) >> 16, a1 = (w+0x14 + w+0xA4) >> 16, z = w+0x18 + w+0xA8 (no store);

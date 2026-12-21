@@ -167,7 +167,7 @@ extern s16 D_800C3560[];
 extern s16 D_800C3562[];
 extern s16 D_800C3564[];
 extern s16 D_800C356A[];
-extern s8 D_800C356C; /* scalar as main's game_800155A4.c: [0] twice in one block shares the address and breaks the match */
+extern s8 D_800C356C; /* scalar as main's game_states.c: [0] twice in one block shares the address and breaks the match */
 extern s8 D_800C356D[];
 extern u8 D_800C3570[];
 extern u8 D_800C3571[];

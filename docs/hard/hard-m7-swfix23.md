@@ -20,10 +20,10 @@ MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING:
 - `func_80065AA8` (`game_80064060.c`): Game_work +0x64 / +0x66 / +0x67 reached as `D_800C1B10 + off` (58 lines with the symbols, 7 with the
   halfword also through D_800C1B10). `PS1_ORDER()` stops the host compiler from reordering two stores to the same bytes; the functest
   caught that.
-- `Stage_copy_halfwords` (was `func_8001F798`, `game_8001F23C.c`): every access written as `Stage_halfword_copies[stage].field`. cc1 then reloads the
+- `Stage_copy_halfwords` (was `func_8001F798`, `stage_sounds.c`): every access written as `Stage_halfword_copies[stage].field`. cc1 then reloads the
   source and destination words for every element, as the asm does. Through a `StageCopy *` it keeps the record's address in a register:
   24 lines. Named in its `[sym]` commit.
-- `func_8001F3C8` (`game_8001F23C.c`), 46 lines before. Four changes:
+- `func_8001F3C8` (`stage_sounds.c`), 46 lines before. Four changes:
   - Game_work's sound entry (+0x6A) through `D_800C1B10.sound_entry`, and its byte +0x7E through a `StepWork *w = &D_800C1B10` pointer (the
     asm keeps the address in s3 for that store).
   - The player's fields through `PL_WORK`, with +0x44E / +0x44F loaded signed (the asm's `lb`).
@@ -38,10 +38,10 @@ MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING:
   - `w` declared after `pl`: 19 lines.
 
   New fields: `StepWork.b7E` and `PL_WORK.f172` / `f173` / `f44F` (`[sym]` commits).
-- `Stage_set_cardon_forest_sound_ids` (`game_8001F23C.c`): a `switch` on the Game_work byte +0x52 (case 0, 1, 2..5, default), as its sibling `func_8001FA94`.
+- `Stage_set_cardon_forest_sound_ids` (`stage_sounds.c`): a `switch` on the Game_work byte +0x52 (case 0, 1, 2..5, default), as its sibling `func_8001FA94`.
   The if-chain laid the arms out in another order: 18 lines, 172 of 180 B. Both forms match: each arm writing its four stores, or one value
   local stored after the switch. The first, the sibling's form, is applied.
-- `func_800179FC` (`game_80017618.c`), 53 lines before. The run table `Fade_palette_runs` is typed as `PalRun {u16 x, y}` and read per field, so
+- `func_800179FC` (`cd_loader.c`), 53 lines before. The run table `Fade_palette_runs` is typed as `PalRun {u16 x, y}` and read per field, so
   cc1 rebuilds each entry's address per load: 14 lines (cc1 computed the `lvl < 0x41` test once before the loops). Then the destination
   pointer is declared inside the inner loop, not beside `base`: MATCH, wherever in the loop body it is declared. This was the farm permuter's
   find (job `mtp1px39`, 155k iterations).
@@ -52,7 +52,7 @@ Improved, still FUNCTIONAL:
   run (job `mt4g0s6h`, 188k iterations) reached permuter score 30, but only through two devices: a `do { } while (0)` and an if/else whose
   two arms are the same stores. That is not a source form. Narrower scopes (slot 4's record through a block-local pointer, the entry byte in
   a block, no entry-byte local) all stay at 11 lines.
-- `func_80019DE0` (`game_80017618.c`), 39 -> 25 lines. The slot loop counts the byte offset (`i += 8` up to 0x20). Left: the order of the
+- `func_80019DE0` (`cd_loader.c`), 39 -> 25 lines. The slot loop counts the byte offset (`i += 8` up to 0x20). Left: the order of the
   0x7F stores; chained or reordered stores don't change it. The 20-min farm permuter run (job `mu7o7dkm`, 168k iterations) reached
   score 130, but only through two devices: 0x7F parked in the loop counter `i`, and an empty `if (D_800821F8) { }`. Not applied.
 - `func_8002CB18` (`game_8002C794.c`), 35 -> 12 lines. The queue records are accessed as `Shadow_queue[i].f6 / .f8 / .fA`. Left: the original
@@ -125,6 +125,6 @@ The honest version needs two things:
 
 ## Note: `make nonmatching-check`
 
-`make nonmatching-check` fails in its shift fixup: "strictly inside the interval rodata #4 game_8001F23C.c.o(.rodata) ... whose length
+`make nonmatching-check` fails in its shift fixup: "strictly inside the interval rodata #4 stage_sounds.c.o(.rodata) ... whose length
 changed (its end moves by -0x4)". It fails the same way at the range base `cd05d0d1`, so it predates this task. It is not a required
 check; reported.

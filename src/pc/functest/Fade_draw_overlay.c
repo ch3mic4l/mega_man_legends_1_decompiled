@@ -1,4 +1,4 @@
-/* Equivalence test of `Fade_draw_overlay` (src/main/game_80017618.c): draws the fade overlay, i.e. sets the colour of the buffer's full-screen
+/* Equivalence test of `Fade_draw_overlay` (src/main/cd_loader.c): draws the fade overlay, i.e. sets the colour of the buffer's full-screen
  * TILE and links the TILE and its draw-mode packet into the buffer's ordering table. Boot rung of `build/pc/fncov/default.json` (a leaf: no call).
  * The expectation comes from the original asm, read instruction by instruction (Fade_draw_overlay.s of the matching build's split):
  *

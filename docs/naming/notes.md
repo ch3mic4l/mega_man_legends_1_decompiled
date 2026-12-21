@@ -160,7 +160,7 @@ the main program's (`PadState` and `GameDB` in `src/main/game.c`). Functions: al
 ## Names
 
 
-All the `Cd_*` rows above are in `src/main/game_80017618.c` (the CD loader, M4). Their addresses are the original ones; the unit's
+All the `Cd_*` rows above are in `src/main/cd_loader.c` (the CD loader, M4). Their addresses are the original ones; the unit's
 own `INCLUDE_ASM` functions (`func_8001B89C`, `Cd_state_read_chunks`, `func_8001C95C`, `func_8001CC7C`, `Cd_ring_read_start`)
 keep `func_` names: they are not C yet. Left unnamed on purpose, although they are C: `func_8001D648` (builds the argument of
 `Cd_enqueue_7` from a packed id; its name is kept), `func_8001B4C4` and
@@ -396,12 +396,12 @@ See [historical naming note 9](naming-log.md#historical-naming-note-9) in the na
 See [historical naming note 10](naming-log.md#historical-naming-note-10) in the naming log.
 
 
-`main:func_8001DDC0` (`game_8001DD88.c`, converted by m7-swfix9 after the eleventh D1 amendment) got its comment and the parameter name `arg0` stays (the caller is not read): it stores a byte pair in the gp-window halfword `D_80098198` (low byte) and the byte `D_80098199`
+`main:func_8001DDC0` (`load_stream.c`, converted by m7-swfix9 after the eleventh D1 amendment) got its comment and the parameter name `arg0` stays (the caller is not read): it stores a byte pair in the gp-window halfword `D_80098198` (low byte) and the byte `D_80098199`
 and returns the halfword. **Not renamed**: what the pair is (and the stream `func_8001DD88` reads it from through `D_80098B60`) is not known; the globals keep `D_`.
 
 See [historical naming note 11](naming-log.md#historical-naming-note-11) in the naming log.
 
-Three functions converted by m7-userpath61 (nothing is renamed; the names are proposals): `st00 0x80115CA4` (the countdown step after `func_80115C4C`: at 0 it calls `func_8001B2F0(0xF)` and `func_80031A4C` (the call the dying state also makes), at 0x10 it copies the word +0x2C into the IDX node of the record +0x44; propose `Stg_countdown_step` once the actor is identified), `main 0x8001FA94` and `0x8001FBC4` (per-stage table setters of `game_8001F23C.c` that pick halfwords of the stage's object table from the Game_work byte +0x52 and scene flags 0x630 / 0x1C / 0x1B; with `func_8001F828`, `func_8001FB24`, `func_8001FB54`.. propose `Stage_set_table_*` once the table is named). No Capcom name is attested for any of them.
+Three functions converted by m7-userpath61 (nothing is renamed; the names are proposals): `st00 0x80115CA4` (the countdown step after `func_80115C4C`: at 0 it calls `func_8001B2F0(0xF)` and `func_80031A4C` (the call the dying state also makes), at 0x10 it copies the word +0x2C into the IDX node of the record +0x44; propose `Stg_countdown_step` once the actor is identified), `main 0x8001FA94` and `0x8001FBC4` (per-stage table setters of `stage_sounds.c` that pick halfwords of the stage's object table from the Game_work byte +0x52 and scene flags 0x630 / 0x1C / 0x1B; with `func_8001F828`, `func_8001FB24`, `func_8001FB54`.. propose `Stage_set_table_*` once the table is named). No Capcom name is attested for any of them.
 
 ### The m7-swfix10 conversions (r1, 2026-10-21): names kept
 
@@ -555,7 +555,7 @@ functest file and harness names, docs mentions); `make check` stays byte-identic
 Six get a **proposed** name and keep `func_`, because `tools/rename.py --dry-run` reaches `src/ovl/` callers this task may not edit:
 
 
-Fields and locals (no type or order change; `make check` byte-identical): `StepWork` (`src/main/game_8001F23C.c`, Game_work's view there)
+Fields and locals (no type or order change; `make check` byte-identical): `StepWork` (`src/main/stage_sounds.c`, Game_work's view there)
 `b50` -> `mode` (the mode byte `Stage_main_step` tests against 5, 6 and 0xF), `s62` -> `frames` (counted up once per `Stage_main_step`), and
 the new fields `sound_bank` (+0x68) and `sound_entry` (+0x6A) of the conversion; `func_80042238` and `func_80048E6C` `arg0` -> `rec`. The other
 locals already read as what they hold (`dist`/`start`, `i`/`j`/`node`, `dx`/`dy`/`w`/`h`/`cx`/`cy`/`ox`/`oy`, `stage`/`entry`/`id`/`snd`/`last`/`mode`,
@@ -844,7 +844,7 @@ Four cursor-menu steps (FUNCTIONAL in r1; three MATCHING since the -G0 cut and r
 ### m7-maintenth1 (2026-10-28)
 
 ### The two-quad overlay (m7-cut80014394 r1, 2026-10-28)
-`func_80014394` became MATCHING in the -G0 file `game_80014394.c` (D1 amendment 2026-10-28, sixteenth). Its locals (`prim_ptr`, `p`, `db`) came
+`func_80014394` became MATCHING in the -G0 file `title_menu_draw.c` (D1 amendment 2026-10-28, sixteenth). Its locals (`prim_ptr`, `p`, `db`) came
 with the cut; its comment now says where it is called from.
 
 

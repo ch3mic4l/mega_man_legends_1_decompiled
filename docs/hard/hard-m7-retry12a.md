@@ -1,8 +1,8 @@
 # hard.md continued: m7-retry12a
 
-## m7-retry12a r1 (lane6, 2026-11-03): FUNCTIONAL retries in main `game_800203A8.c` / `game_80017618.c`, st13 and st0c
+## m7-retry12a r1 (lane6, 2026-11-03): FUNCTIONAL retries in main `game_800203A8.c` / `cd_loader.c`, st13 and st0c
 
-Pool: the FUNCTIONALs of main `game_800203A8.c` and `game_80017618.c`, of the st13 files and of the st0c files (no
+Pool: the FUNCTIONALs of main `game_800203A8.c` and `cd_loader.c`, of the st13 files and of the st0c files (no
 st0e file), closest first, free files only. Figures are `tools/diff.py --nonmatching` (lines, size, score) on a fresh
 ELF. One function was made MATCHING: st13 `func_80106E8C` (plain store order, the 11-01 ruling). The rest:
 
@@ -19,5 +19,5 @@ ELF. One function was made MATCHING: st13 `func_80106E8C` (plain store order, th
 | `func_8011043C` | st13/text_80104F90 | byte-identical only with several devices | an `ext` pointer kept across calls (D7), an assignment inside the short-circuit, a word-wide clear | none |
 | `func_8010F310` | st13/text_80104F90 | plain form 14 lines off (repromote2) | not reached in the time box | permuter on the plain form |
 | `func_80102280` | st13/text | historical (`hard-m7-stageasm49.md:182`): retained form 15 lines, 628 / 628 B; fresh forms without the frame pad and the early yaw address 77 lines (652 B, score 1819) and 69 lines (628 B, score 874) | not retried here. Still refused under the current rulings: the unused `frame_pad[6]` local (D5, one-function frame gap, no sibling named) and the `player_yaw` address held in `s0` across the `rsin` / `rcos` calls (D7; 11-03 "loads only"). The x/y/z halfword-copy order that `hard-m7-devsweep2.md:186` refused (r2) now reads as the 11-02 field-read reorder (each copy writes +0x90/+0x92/+0x94, none read by another) | retried separately in m7-soltest1 |
-| `func_8001782C` | main/game_80017618 | historical (`hard-m7-mainretry3.md:250`): 8 -> 7 lines, 52 / 52 B (reversed end comparison); the complement spelling also gives 7 lines but 44 B, score 625 | not retried here. The retained form holds no refused device: the gap is register allocation only (same instructions, other registers). The closest permuter output (score 55, `hard-m7-mainretry3.md:299`) was refused as a redundant algebraic scheduling form | none |
-| `Cd_enqueue_4_id` | main/game_80017618 | field forms 37-38 lines | only the fake raw-word view matches (mainsecond4, mainrule1) | none |
+| `func_8001782C` | main/cd_loader | historical (`hard-m7-mainretry3.md:250`): 8 -> 7 lines, 52 / 52 B (reversed end comparison); the complement spelling also gives 7 lines but 44 B, score 625 | not retried here. The retained form holds no refused device: the gap is register allocation only (same instructions, other registers). The closest permuter output (score 55, `hard-m7-mainretry3.md:299`) was refused as a redundant algebraic scheduling form | none |
+| `Cd_enqueue_4_id` | main/cd_loader | field forms 37-38 lines | only the fake raw-word view matches (mainsecond4, mainrule1) | none |

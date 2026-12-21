@@ -321,9 +321,9 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `st1d 0x801142A4` | `Subcity_pool_60_handlers` (was `D_801142A4`) | data | `Stg_install_object_tables`, `src/ovl/st1d/text.c:24`, installs the pool dispatch table in scratchpad slot 0x60; main indexes it in src/main/game_800155A4.c:1140. |
-| `st1d 0x801142CC` | `Subcity_stage_effect_kind_handlers` (was `D_801142CC`) | data | `Stg_install_object_tables`, `src/ovl/st1d/text.c:25`, installs the pool dispatch table in scratchpad slot 0x64; main indexes it in src/main/game_800155A4.c:1162. |
-| `st1d 0x8011430C` | `Subcity_pool_C0_handlers` (was `D_8011430C`) | data | `Stg_install_object_tables`, `src/ovl/st1d/text.c:26`, installs the pool dispatch table in scratchpad slot 0x68; main indexes it in src/main/game_800155A4.c:1193. |
+| `st1d 0x801142A4` | `Subcity_pool_60_handlers` (was `D_801142A4`) | data | `Stg_install_object_tables`, `src/ovl/st1d/text.c:24`, installs the pool dispatch table in scratchpad slot 0x60; main indexes it in src/main/game_states.c:1140. |
+| `st1d 0x801142CC` | `Subcity_stage_effect_kind_handlers` (was `D_801142CC`) | data | `Stg_install_object_tables`, `src/ovl/st1d/text.c:25`, installs the pool dispatch table in scratchpad slot 0x64; main indexes it in src/main/game_states.c:1162. |
+| `st1d 0x8011430C` | `Subcity_pool_C0_handlers` (was `D_8011430C`) | data | `Stg_install_object_tables`, `src/ovl/st1d/text.c:26`, installs the pool dispatch table in scratchpad slot 0x68; main indexes it in src/main/game_states.c:1193. |
 | `st1d 0x80114474` | `Subcity_entry_backdrop_layers` (was `D_80114474`) | data | `Stg_entry_setup`, `src/ovl/st1d/text.c:54`, passes the current entry’s layer list to Backdrop_load_layers. |
 | `st1d 0x80114798` | `Subcity_entry_spawn_lists` (was `D_80114798`) | data | `Stg_entry_setup`, `src/ovl/st1d/text.c:72`, passes the selected spawn list to func_8002EA50 (src/main/game_8002D004.c:947). |
 | `st1d 0x80114960` | `Subcity_environment_blocks` (was `D_80114960`) | data | `Stg_entry_setup`, `src/ovl/st1d/text.c:74`, selects an eight-byte environment block and a forty-byte entry record for Scene_apply_environment. |
@@ -478,9 +478,9 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st1d 0x80114858` | `St1d_entry_scratchpad50_words` (was `D_80114858`) | data | behaviour: `Stg_entry_setup` (`src/ovl/st1d/text.c:48`). Entry-indexed word copied to scratchpad 0x50; no stronger interpretation claimed. Existing pointer forms are retained. |
-| `st1d 0x801140A4` | `St1d_pool_20_handler_rows` (was `D_801140A4`) | data | behaviour: `Stg_install_object_tables` (`src/ovl/st1d/text.c:21`). Installed at scratchpad 0x58; read by `Actor_step_pool_20` (`src/main/game_800155A4.c:1078`) through scratchpad 0x58. |
-| `st1d 0x80114244` | `St1d_pool_40_handler_rows` (was `D_80114244`) | data | behaviour: `Stg_install_object_tables` (`src/ovl/st1d/text.c:21`). Installed at scratchpad 0x5C; read by `Actor_step_pool_40` (`src/main/game_800155A4.c:1092`) through scratchpad 0x5C. |
-| `st1d 0x80114394` | `St1d_pool_E0_handlers` (was `D_80114394`) | data | behaviour: `Stg_install_object_tables` (`src/ovl/st1d/text.c:21`). Installed at scratchpad 0x6C; read by `Actor_step_pool_E0` (`src/main/game_800155A4.c:1194`) through scratchpad 0x6C. |
+| `st1d 0x801140A4` | `St1d_pool_20_handler_rows` (was `D_801140A4`) | data | behaviour: `Stg_install_object_tables` (`src/ovl/st1d/text.c:21`). Installed at scratchpad 0x58; read by `Actor_step_pool_20` (`src/main/game_states.c:1078`) through scratchpad 0x58. |
+| `st1d 0x80114244` | `St1d_pool_40_handler_rows` (was `D_80114244`) | data | behaviour: `Stg_install_object_tables` (`src/ovl/st1d/text.c:21`). Installed at scratchpad 0x5C; read by `Actor_step_pool_40` (`src/main/game_states.c:1092`) through scratchpad 0x5C. |
+| `st1d 0x80114394` | `St1d_pool_E0_handlers` (was `D_80114394`) | data | behaviour: `Stg_install_object_tables` (`src/ovl/st1d/text.c:21`). Installed at scratchpad 0x6C; read by `Actor_step_pool_E0` (`src/main/game_states.c:1194`) through scratchpad 0x6C. |
 
 ### m7-namepass24 r1
 
@@ -516,7 +516,7 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st1d 0x801147E0` | `St1d_entry_1_trigger_records` (was `D_801147E0`) | data | Entry 1 selects this pointer in `St1d_entry_scratchpad50_words`. The entry setup stores it at scratchpad +0x50. `Stage_trigger_test` walks 24-byte records until the signed flags halfword is −1. (`src/ovl/st1d/text.c:71`, `src/main/game_800485E4.c:3301`) |
 | `st1d 0x80114810` | `St1d_entry_2_trigger_records` (was `D_80114810`) | data | Entry 2 selects this pointer in `St1d_entry_scratchpad50_words`. The entry setup stores it at scratchpad +0x50. `Stage_trigger_test` walks 24-byte records until the signed flags halfword is −1. (`src/ovl/st1d/text.c:71`, `src/main/game_800485E4.c:3301`) |
 | `st1d 0x80114840` | `St1d_entries_3_to_5_trigger_records` (was `D_80114840`) | data | Entries 3 through 5 share this pointer in `St1d_entry_scratchpad50_words`. The entry setup stores it at scratchpad +0x50. `Stage_trigger_test` walks 24-byte records until the signed flags halfword is −1. (`src/ovl/st1d/text.c:71`, `src/main/game_800485E4.c:3301`) |
-| `st1d 0x80114A10` | `St1d_idle_area_entry_handlers` (was `D_80114A10`) | data | Area slots 1 through 8 and 11 through 15 select this linked row. The dispatch uses the entry index to call one of its six pointers to `Scene_idle_handler`. (`src/ovl/st1d/text.c:92`, `src/main/game_8001DDE4.c:77`) |
+| `st1d 0x80114A10` | `St1d_idle_area_entry_handlers` (was `D_80114A10`) | data | Area slots 1 through 8 and 11 through 15 select this linked row. The dispatch uses the entry index to call one of its six pointers to `Scene_idle_handler`. (`src/ovl/st1d/text.c:92`, `src/main/scene_script.c:77`) |
 | `st1d 0x80114AB4` | `St1d_path_target_x_offsets` (was `D_80114AB4`) | data | The path loader adds the row’s halfword to the actor x coordinate and stores the target x. (`src/ovl/st1d/text.c:1418`) |
 | `st1d 0x80114AB6` | `St1d_path_target_z_offsets` (was `D_80114AB6`) | data | The path loader adds the row’s halfword to the actor z coordinate and stores the target z. (`src/ovl/st1d/text.c:1419`) |
 | `st1d 0x80114BEC` | `St1d_linked_object_ground_probe_vector` (was `D_80114BEC`) | data | The initializer installs this address at actor offset +0x78. Collision movement reads that field and passes the vector to Map_set_probe_vector. (`src/ovl/st1d/text.c:1545`, `src/main/game_800485E4.c:1421`, `src/main/game_800485E4.c:1425`) |

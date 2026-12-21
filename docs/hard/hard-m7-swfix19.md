@@ -14,7 +14,7 @@ rows, ordered by the gap measured in place. "In place" means a temporary edit of
 swapped when a variant is named), `ninja`, then `tools/diff.py FUNC`, then the source restored; none of the figures below comes from a
 committed form unless it says so.
 
-### `func_800175D8` / `func_800175FC` (`game_800155A4.c`, 32 B / 24 B): not C
+### `func_800175D8` / `func_800175FC` (`game_states.c`, 32 B / 24 B): not C
 
 The two stack switches: `func_800175D8` saves `$sp` in `Stack_scratchpad_saved_sp` and moves the stack to the scratchpad (`0x1F800400`),
 `func_800175FC` loads it back. Both are hand-written assembly (they write `$sp` directly, and the `lui`/`ori` pair of a full address
@@ -51,7 +51,7 @@ With only the `config/compilers.yaml` line (no C change), `make check` stays gre
 the C as it is and brings three more to 1 line. It is a decision gate (`-G` changes are the user's), so nothing was changed. The same
 measure on the other `-G32` main units whose expected object has no `$gp` relocation: `game_8002D004.c` (`func_8002FBF4` 19 -> 9 lines, but it is lane 6's
 (m7-lane6big2 matched it at `-G32` on its branch); `func_8002EE90` 141 -> 129, `func_8002F420` 83 -> 71; nothing else moves by more than one line), `game_8003BE40.c` (nothing
-changes by more than one line), `game_80014AC0.c` (its one block, `func_80014BCC`, no change); `game_80047318.c`, `game_800426F8.c`, `game_8003B8B0.c`,
+changes by more than one line), `motion_script.c` (its one block, `func_80014BCC`, no change); `game_80047318.c`, `game_800426F8.c`, `game_8003B8B0.c`,
 `game_envelope.c` have no `NON_MATCHING` block.
 
 ### `Moji_cmd_EC_swap_answers` (`game_800485E4.c`, 548 B): 3 differing lines (score 20), in place

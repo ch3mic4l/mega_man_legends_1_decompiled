@@ -10,7 +10,7 @@ No permuter, farm test or local PC test ran.
 
 The complete pool census requested `tools/diff.py FUNC --nonmatching` after
 `make expected`. Successful measurements use the current linked main ELF and
-configured per-file compiler settings. `actor_anim.c`, `game_8001DD88.c`,
+configured per-file compiler settings. `actor_anim.c`, `load_stream.c`,
 `game_8006259C.c` and `game_80063BA8.c` use -G32; the remaining assigned files
 have existing -G0 overrides. All use their configured -O2 pipeline.
 

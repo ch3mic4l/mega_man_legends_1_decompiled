@@ -13,7 +13,7 @@ superseded; that commit is preserved. Baseline measurements below remain valid.
 `make expected` completed before scoring every pool member with
 `.venv/bin/python tools/diff.py FUNC --nonmatching`. The file-specific compiler
 setting in `config/compilers.yaml` is `-G0` for
-`src/main/game_80017618.c`. The sandboxed first score failed because the legacy
+`src/main/cd_loader.c`. The sandboxed first score failed because the legacy
 compiler supplied no input to MASPSX (`FileNotFoundError: '-G0'`); all final
 measurements use the approved execution outside the sandbox, with settings
 unchanged. Every completed census comparison exited 1 for a measured mismatch;

@@ -29,7 +29,7 @@ exceptions:
       compare, which matches only as the scalar (the array form keeps the address in a register across the call: 304 vs 308 B, 9 differing lines)
   - globals: [Frame_skip_scene_draw]
     files:
-      - src/main/game_80017618.c
+      - src/main/cd_loader.c
       - src/main/game.c
       - src/main/game_8001FE38.c
       - src/main/game_800203A8.c
@@ -37,7 +37,7 @@ exceptions:
       - src/main/game_80064060.c
     reason: >-
       one word, declared `s32 Frame_skip_scene_draw[]` in main (absolute lui addressing at -G32; at -G0 the [] form builds its address once); the -G0 loader
-      file game_80017618.c needs the scalar, which reloads the address per access as its functions do (its comment at the declaration)
+      file cd_loader.c needs the scalar, which reloads the address per access as its functions do (its comment at the declaration)
   - globals: [Debug_text_page]
     files:
       - src/main/game_800485E4.c
@@ -53,12 +53,12 @@ exceptions:
   - globals: [Pad_state_port1_edge]
     files:
       - src/main/game_80037534.c
-      - src/main/game_800155A4.c
-      - src/main/game_8001DDE4.c
+      - src/main/game_states.c
+      - src/main/scene_script.c
     reason: >-
       the pad edge halfword, a halfword of the gp window: game_80037534.c is a -G32 unit, where Camera_step_behind_player needs the unsized-array form
       (startscr.h's) to reach it absolutely; the scalar there is $gp-relative (`lhu %gp_rel`): 19 differing lines, 460 vs 464 B (2026-11-03,
-      m7-lastasm1-r1fix); the -G0 units game_800155A4.c and game_8001DDE4.c reach it absolutely as the plain u16 scalar (D1 amendments
+      m7-lastasm1-r1fix); the -G0 units game_states.c and scene_script.c reach it absolutely as the plain u16 scalar (D1 amendments
       2026-10-02 and 2026-10-21)
   - globals: [D_800B526D]
     files:
@@ -82,11 +82,11 @@ exceptions:
       through an s16 view)
   - globals: [D_80098934]
     files:
-      - src/main/game_80013FB8.c
+      - src/main/title_backdrop.c
       - src/main/game.c
-      - src/main/game_80014394.c
-      - src/main/game_800155A4.c
-      - src/main/game_80017618.c
+      - src/main/title_menu_draw.c
+      - src/main/game_states.c
+      - src/main/cd_loader.c
       - src/main/game_800203A8.c
       - src/main/game_80064060.c
       - src/main/game_envelope.c
@@ -97,8 +97,8 @@ exceptions:
       the display-buffer pointer, still declared `u32 D_80098934[]` in several main units; game.c uses scalar u32 plus
       absolute_externs (D1 amendment Q-F1, user 2026-11-11 11:25), and so does game_800485E4.c (the twenty-eighth, user 2026-11-27
       mainq1 Q1: Moji_sub_0A_frame_flash loads it once for both reads of its last addPrim, which only a scalar gives; game_8005ECE0.c and
-      game_8006259C.c keep the [] form). The -G0 files game_80013FB8.c
-      (Title_draw_backdrop, D1 amendment 2026-10-27) and game_80014394.c (Title_draw_lower_quads, sixteenth, 2026-10-28) need the scalar, whose every read is its own lui/lw (at -G0 the [] form keeps the address
+      game_8006259C.c keep the [] form). The -G0 files title_backdrop.c
+      (Title_draw_backdrop, D1 amendment 2026-10-27) and title_menu_draw.c (Title_draw_lower_quads, sixteenth, 2026-10-28) need the scalar, whose every read is its own lui/lw (at -G0 the [] form keeps the address
       in a saved register: 36 lines differ)
   - globals: [D_80098934]
     files:
@@ -111,7 +111,7 @@ exceptions:
   - globals: [Player_headgear_setting, Player_start_setting_flags, D_800B5321]
     files:
       - src/main/game_80063058.c
-      - src/main/game_8001F23C.c
+      - src/main/stage_sounds.c
       - src/main/game_8005ECE0.c
       - src/main/game_80064060.c
       - src/main/game_800485E4.c
@@ -123,8 +123,8 @@ exceptions:
     files:
       - src/main/game_80063BA8.c
       - src/main/game.c
-      - src/main/game_800155A4.c
-      - src/main/game_8001F23C.c
+      - src/main/game_states.c
+      - src/main/stage_sounds.c
       - src/main/game_8003BE40.c
       - src/main/game_80064060.c
       - src/main/game_8003B5B4.c
@@ -135,11 +135,11 @@ exceptions:
       matched there; one shared view across the old units is a separate struct task
   - globals: [D_800C4C48]
     files:
-      - src/main/game_80017618.c
-      - src/main/game_800155A4.c
+      - src/main/cd_loader.c
+      - src/main/game_states.c
     reason: >-
-      Scene_work's first byte: the loader tail in game_80017618.c reaches it through the `u8 []` form its matching functions were written against,
-      game_800155A4.c tests it as the plain scalar; both declarations predate the loader cut and its undo (d1lane1 r2, 2026-10-28), which only moved
+      Scene_work's first byte: the loader tail in cd_loader.c reaches it through the `u8 []` form its matching functions were written against,
+      game_states.c tests it as the plain scalar; both declarations predate the loader cut and its undo (d1lane1 r2, 2026-10-28), which only moved
       the pair back into one file
   - globals: [D_800C3560, D_800C3562, D_800C3564, D_800C356A]
     files:
@@ -165,17 +165,17 @@ exceptions:
     files:
       - src/main/game_8005ECE0.c
       - src/main/game_80064060.c
-      - src/main/game_800155A4.c
+      - src/main/game_states.c
     reason: >-
       the frame counter (Game_work +0xC, 30 per second): the -G0 unit game_8005ECE0.c (Start_status_strip_draw) matches only with the u32 scalar, whose
       two reads after calls are each their own lui (the [] form keeps the address in s0 across the calls: 32 lines differ, 548 vs 540 B); the -G32
       unit game_80064060.c needs the unsized form for absolute addressing (the scalar is $gp-relative and the link fails on R_MIPS_GPREL16), and
-      the -G0 unit game_800155A4.c keeps its [] form (its MATCHING frame step was matched with it)
+      the -G0 unit game_states.c keeps its [] form (its MATCHING frame step was matched with it)
   - globals: [Frame_skip_draw_otag]
     files:
       - src/main/game.c
-      - src/main/game_800155A4.c
-      - src/main/game_80017618.c
+      - src/main/game_states.c
+      - src/main/cd_loader.c
     reason: >-
       one signed 4-byte word at 0x80098810 (next symbol 0x80098814); game.c at -G32 needs [] for absolute
       addressing, the two -G0 units use the scalar. Unifying to s32 scalar fails make check: Game_run_frame_loop
@@ -201,8 +201,8 @@ exceptions:
     files:
       - src/main/game_800203A8.c
       - src/main/game.c
-      - src/main/game_80013FB8.c
-      - src/main/game_800155A4.c
+      - src/main/title_backdrop.c
+      - src/main/game_states.c
     reason: >-
       the big ordering tables (0x800A4D40, two buffers of 0x1000 words): Player_draw_prepare (game_800203A8.c) builds byte-identical only
       with the two-dimensional `u32 Main_ordering_tables[][0x1000]` indexed [buffer][slot] (cc1 adds the two scaled offsets, then the base); with the

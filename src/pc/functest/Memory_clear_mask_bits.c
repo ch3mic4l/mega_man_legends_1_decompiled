@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `Memory_clear_mask_bits` (src/main/game_80017618.c): clears in `dst` (64 words) every bit set in `src`.
+/* Equivalence test of the FUNCTIONAL `Memory_clear_mask_bits` (src/main/cd_loader.c): clears in `dst` (64 words) every bit set in `src`.
  * The expectation comes from the original asm, read instruction by instruction (Memory_clear_mask_bits.s of the matching build's split):
  *
  *   - the end is src + 0x100 (a2) and the constant -1 sits in v0; the loop is a do-while over 64 words;

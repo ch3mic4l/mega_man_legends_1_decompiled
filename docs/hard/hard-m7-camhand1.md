@@ -1,4 +1,4 @@
-# m7-camhand1: Camera_build_eye (F101, main `game_8001DDE4.c`, 368 B), tailtriage2 batch B2
+# m7-camhand1: Camera_build_eye (F101, main `scene_script.c`, 368 B), tailtriage2 batch B2
 
 Lever (tailtriage2 B2): check the typed actor read on PC against BASE first (opusswarm2 w1 saw `pc_functest` fault on
 `actor_words[7]`), then seed a search from the 27-line typed view, varying the three actor words around the global stores.

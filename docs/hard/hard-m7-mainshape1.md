@@ -58,7 +58,7 @@ reductions beats the committed 22.
 Permuter run 2 (search `261216-172920-5471a8`, 30 min, seeded with run 1's output-80): best 80 again (`output-80-1`,
 `output-80-2`), nothing past run 1. The committed asg body (22 lines) stays.
 
-## Screen_curtain_draw (src/main/game_800155A4.c): 74 -> byte-identical form found; not landed (refused view [P5], tip gate red)
+## Screen_curtain_draw (src/main/game_states.c): 74 -> byte-identical form found; not landed (refused view [P5], tip gate red)
 
 | Form | Project | Ca/0u | Size |
 |---|---|---|---|
@@ -103,7 +103,7 @@ extentlint flagged `Game_over_draw`'s `&D_80098934` once the file's declaration 
 FUNCTIONAL in any case ([P5] hand cast view), the base body and the `[]` declaration came back (commit 612c3b3612); the x4
 form is kept here for a PS1-exact decision (see the task report's QUESTION). It would need, to land: the final store as
 `prim_addr + 0x50` on a kept `u32` (to check: same bytes), and an extentlint/xdecl exception for the scalar `D_80098934` in this
--G0 file (the -G0 files game_80013FB8.c and game_80014394.c have one in xdeclcheck already).
+-G0 file (the -G0 files title_backdrop.c and title_menu_draw.c have one in xdeclcheck already).
 
 x4, byte-identical under the project compiler (`tools/diff.py Screen_curtain_draw --nonmatching`: MATCH, MJS
 261216-181358-2c1d92), with the file's `extern u32 D_80098934;` scalar (and `D_80098934` for `D_80098934[0]` in its two other users):

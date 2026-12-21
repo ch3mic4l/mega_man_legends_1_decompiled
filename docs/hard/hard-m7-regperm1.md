@@ -5,7 +5,7 @@ From the settings study (setstudy1, "Batch plan" item 3). Base `a6ddb4985` (deco
 | function | file | before | after | result |
 | --- | --- | --- | --- | --- |
 | `func_8002F420` (now `Pool_free_or_shift`) | `game_8002D004.c` (G32) | 99 lines, score 973 (by name 71 / 813) | MATCH | MATCHING by C forms; no permuter run needed |
-| `func_80015DB4` | `game_800155A4.c` (G0) | 18 lines, score 300 | 18 lines, score 300 | stays FUNCTIONAL; permuter best uses refused devices only |
+| `func_80015DB4` | `game_states.c` (G0) | 18 lines, score 300 | 18 lines, score 300 | stays FUNCTIONAL; permuter best uses refused devices only |
 
 ## func_8002F420 (MATCHING)
 

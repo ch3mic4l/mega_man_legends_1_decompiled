@@ -22,7 +22,7 @@ commit, for `b` in decomp, lane1, lane4, lane6, swfix.
 | st05 `func_8012114C` | `src/ovl/st05/text_8011A194.c` | swfix |
 | st0c `func_801083C4` | `src/ovl/st0c/text_80105868.c` | lane6 |
 | st10 `func_801080E8` | `src/ovl/st10/text_8010558C.c` | lane6 |
-| main `func_8001E4C4` | `src/main/game_8001DDE4.c` | decomp |
+| main `func_8001E4C4` | `src/main/scene_script.c` | decomp |
 
 The nine other files printed no branch. All fifteen functions were FUNCTIONAL on BASE (`INCLUDE_ASM` in the `#else` of their
 `#ifdef NON_MATCHING` block).

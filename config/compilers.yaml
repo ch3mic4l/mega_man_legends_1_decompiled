@@ -80,12 +80,12 @@ units:
       # The loader file: 71 of its functions reach globals inside the small-data window by absolute %hi/%lo address,
       # which only -G0 produces; it cannot match at -G32. D1 amendment 2026-09-30, docs/compiler.md "-G for the main
       # EXE".
-      src/main/game_80017618.c: {g: 0}
-      # The rest of the loader file after the -G32 block game_8001DD88.c (Load_read_stream_halfword, Load_copy_halfword): the same -G0 file as before, D1 amendment 2026-10-21 (eleventh), docs/compiler.md.
-      src/main/game_8001DDE4.c: {g: 0}
+      src/main/cd_loader.c: {g: 0}
+      # The rest of the loader file after the -G32 block load_stream.c (Load_read_stream_halfword, Load_copy_halfword): the same -G0 file as before, D1 amendment 2026-10-21 (eleventh), docs/compiler.md.
+      src/main/scene_script.c: {g: 0}
       # Zone-absolute globals only (0 gp references), the same arrangement as the loader file: the 7 functions tried
       # match at -G0 with plain scalar externs and none at -G32. D1 amendment 2026-10-02, docs/compiler.md.
-      src/main/game_800155A4.c: {g: 0}
+      src/main/game_states.c: {g: 0}
       # The four pool allocators Pool_take_class20_actor..Pool_take_child_effect_slot reach their in-use word by lui/lw per access (a scalar extern is $gp-relative at -G32): D1 amendment 2026-10-11, docs/compiler.md.
       src/main/pool_alloc.c: {g: 0}
       # Nearobj_append_single and Nearobj_append_pair reach the near-object count Nearobj_count and the mask Nearobj_slot_mask by lui/lw per access: D1 amendment 2026-10-11 (fifth), docs/compiler.md.
@@ -105,11 +105,11 @@ units:
       # Pool_defer_class20_free, Pool_defer_class40_free, Pool_defer_classC0_free and Pool_defer_classE0_free (and 3 more of the unit) reach their globals by lui/lw per access, which only -G0 produces: D1 amendment 2026-10-26 (thirteenth, user), docs/compiler.md.
       src/main/game_80031618.c: {g: 0}
       # Title_draw_backdrop (the title backdrop) reads the display-buffer pointer D_80098934 by an absolute lui/lw before each of its five AddPrims, which at -G32 cc1 keeps in a saved register ([] extern) or reaches through $gp (scalar): D1 amendment 2026-10-27 (fourteenth, user), docs/compiler.md.
-      src/main/game_80013FB8.c: {g: 0}
+      src/main/title_backdrop.c: {g: 0}
       # The four cursor-menu steps of the debug menu (Dbg_menu_step_normal_weapon, Dbg_menu_step_headgear, Dbg_menu_step_pad_layout, Dbg_menu_step_size_choice) reach their scalar externs by lui per access: D1 amendment 2026-10-28 (fifteenth, user), docs/compiler.md.
       src/main/game_80063058.c: {g: 0}
       # Title_draw_lower_quads (the two-quad overlay) reads the display-buffer pointer D_80098934 by an absolute lui/lw before each of its two AddPrims, which at -G32 cc1 only reaches through $gp (scalar) or a saved register ([] extern); Title_menu_tabs_draw next to it is closer at -G0 too: D1 amendment 2026-10-28 (sixteenth, user), docs/compiler.md.
-      src/main/game_80014394.c: {g: 0}
+      src/main/title_menu_draw.c: {g: 0}
       # Boot_run_task (the task thread's state loop) clears its two-byte record Boot_task_state by lui/sb, which a sized extern only reaches through $gp: only that symbol is addressed absolutely (cc1 and the rest of game.c unchanged): D1 amendment 2026-11-04 (twenty-first, user approval 2026-11-03), docs/compiler.md.
       # Frame_vsync_cb (the VSync callback) adds 1 to the interrupt counter Frame_vsync_count (extern volatile s32) by lui/%lo: added to the same list (D1 amendment 2026-11-11, twenty-fourth, user approval 2026-11-11 small Q1), docs/compiler.md.
       # Game_run_frame_loop reads the scalar display-buffer address D_80098934 by lui/lw per access: D1 amendment 2026-11-11 (twenty-fifth, user 2026-11-11 11:25 Q-F1); every game.c neighbour remains byte-identical.
@@ -125,7 +125,7 @@ units:
       # Model_draw_jointed_pools_unflagged and Model_draw_jointed_unflagged load small constants by `ori r, $zero, n` and one byte table by `lui/ori $at`, which only an aspsx below 2.50 does; no other function of the game has either: D1 amendment 2026-12-03 (thirtieth, user TG1-Q1 (b)), docs/compiler.md.
       src/main/model_jointed_unflagged.c: {aspsx: "2.34"}
       # Load_read_stream_halfword loads and stores the stream address by lui/%lo (user approval 2026-11-10, Q35; see docs/compiler.md).
-      src/main/game_8001DD88.c: {absolute_externs: [Load_stream_cursor]}
+      src/main/load_stream.c: {absolute_externs: [Load_stream_cursor]}
       # Debug_draw_text accesses the debug cursor and queue end by lui/%lo (user Q35; see docs/compiler.md).
       # Tile_draw_by_depth (the tile queue appender) loads and stores the scalar queue count Map_tile_queue_count by its own lui/%lo per access, which a sized extern only reaches through $gp and the [] form shares one address register for: added to the same list (D1 amendment 2026-12-02, twenty-ninth, user 2026-12-02 FP8-Q2 (b)); Map_draw_tiles, Map_window_draw and Map_draw_queued_tiles use the scalar too, every neighbour byte-identical (make check), docs/compiler.md.
       src/main/game_800203A8.c: {absolute_externs: [Debug_text_page_shown, Debug_text_queue_end, Map_tile_queue_count]}

@@ -26,7 +26,7 @@ included rather than silently excluded on the assumption that their indices are 
 | `Support_roll_enhance_weapon`, `support/text.c:1668`, step 8 | byte at `D_800B56A4 + (D_801DC0C8[selection]<<3) + column` incremented | unsigned byte increment modulo 256, no local clamp. Targets are selection 4/column 2 and selection 8/column 0. **Open guard**, detailed below. |
 | `Moji_cmd_E4_answer_swap`, `game_800485E4.c:7714-7717` (INCLUDE_ASM twin comparison still required; see closure work) | exchange `Moji_scenario_list[(s8)slot->b71 + Moji_list_scroll]` with `Moji_scenario_short_list[answer byte 1]` | copied byte, locally 0..255 (signed consumers -128..127). Intended lists are 32 and 3 bytes. No local extent check; script/cursor bounds remain open. First target offsets from list4 are 0xCA/0xE8, from list0 0xCE/0xEC. These offsets are representable by the operands, not shown reachable. |
 | `Moji_cmd_EC_swap_answers`, `game_800485E4.c:8032-8038` | exchange `Moji_scenario_list[(s8)slot->b71 + Moji_list_scroll]` with `Moji_scenario_list[Moji_answer_marked_index]` | copied byte, locally 0..255. Marked index is a byte, with 0xFF sentinel. Offsets 0xCA/0xE8 are representable non-sentinels. **Open script/cursor bound**, not an actual bad-route demonstration. |
-| `Cd_state_read_chunks`, `game_80017618.c:2748,2804,2823,2846` | 0x40 blocks (0x800 bytes) to request/stream-record destinations `w[2]`, `r[-1]`, `w[4]`, `w[5]` | arbitrary copied file bytes if a destination interval covers a target. No target destination found in direct player references; a whole-program destination/length proof was not established. Shared destination-aliasing caveat for both bytes; not a target-specific verdict-moving writer proof. |
+| `Cd_state_read_chunks`, `cd_loader.c:2748,2804,2823,2846` | 0x40 blocks (0x800 bytes) to request/stream-record destinations `w[2]`, `r[-1]`, `w[4]`, `w[5]` | arbitrary copied file bytes if a destination interval covers a target. No target destination found in direct player references; a whole-program destination/length proof was not established. Shared destination-aliasing caveat for both bytes; not a target-specific verdict-moving writer proof. |
 
 `Save_image_build` (`game_80064060.c:699`) copies player +0x4F4..+0x5F3
 to image +0x22C..+0x32B. It writes the image, not Player_work. Both save offsets
@@ -83,7 +83,7 @@ Sce flag set/clear accesses the bitmap at 0x800BE378, above both targets, using
 unsigned flag>>3; these are not player weapon stores. Flag list maintenance
 uses bounded scans (32 entries at 0x800B5604, 3 at 0x800B5600). Their generic Moji
 list exchanges are accounted for separately above. Scene camera opcodes in
-`game_8001DDE4.c:549-669` write fixed camera/scene offsets; `Scene_step_script_record`
+`scene_script.c:549-669` write fixed camera/scene offsets; `Scene_step_script_record`
 updates selector counters and its script cursor, not player-tail data.
 
 Moji AC variable-set and AD toggle store through `Moji_variable_addresses`. Conservatively
@@ -109,7 +109,7 @@ work, scratchpad, save images or actor/effect subrecords. Pool resets enumerate
 their own extents; the only reset extent containing Player_work is listed above.
 General CD record destinations remain explicitly open rather than assumed safe.
 
-`Stage_copy_halfwords` (`game_8001F23C.c:267`) is another table-driven copy,
+`Stage_copy_halfwords` (`stage_sounds.c:267`) is another table-driven copy,
 not a weapon-level store for the extracted stage table: all 31 records at
 0x80089248 (`STAGE_COUNT = 0x1F`) have positive counts and zero target overlaps.
 Their destination starts lie in 0x800981A0..0x80098324 or at 0x80099B58;

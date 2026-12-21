@@ -2,7 +2,7 @@
 
 ## B3, F020
 
-The body in `src/main/game_80017618.c` starts at 0x80019DE0 and occupies 436 B.
+The body in `src/main/cd_loader.c` starts at 0x80019DE0 and occupies 436 B.
 The trials use the main unit at `-G0`, revision `a6e41df1ad33a0a6cd0cc19fcbb8a10df3d72093`.
 The prior [hardhand3 result](hard-m7-hardhand3.md#main-sound_init)
 (MJS `261214-213808-ae9fae`) fixed the slot loop. Its 12,949-form screen
@@ -50,7 +50,7 @@ measure 436/436 B.
 
 ## Permuter
 
-The three starts used `tools/permute_farm.py Sound_init --unit main/game_80017618 --time 1800s --cores 4 --mem 8G --search-mem 1G --deadline 10800 --detach --seed FILE`.
+The three starts used `tools/permute_farm.py Sound_init --unit main/cd_loader --time 1800s --cores 4 --mem 8G --search-mem 1G --deadline 10800 --detach --seed FILE`.
 Each seed was a self-contained C file. The two focused starts used
 `PERM_RANDOMIZE` from the end of `SsSetTickMode` through `SsSetSerialVol`.
 The `wide` seed allowed the permuter to vary the whole body. Preparation

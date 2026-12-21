@@ -1117,8 +1117,8 @@ Linked figure: linked MATCH 308/308 B (promoted as FAKEMATCH(narrow-latch), comm
 Linked figure: 7/625, 44/52 B.
 
 ```diff
---- BASE/src/main/game_80017618.c
-+++ mcm1/src/main/game_80017618.c
+--- BASE/src/main/cd_loader.c
++++ mcm1/src/main/cd_loader.c
 @@ -2,10 +2,6 @@
      s32 *end = src + 0x40;
 -    s32 ones = -1;
@@ -1139,8 +1139,8 @@ Linked figure: 7/625, 44/52 B.
 Linked figure: 11/1240, 52/52 B.
 
 ```diff
---- BASE/src/main/game_80017618.c
-+++ mcm2/src/main/game_80017618.c
+--- BASE/src/main/cd_loader.c
++++ mcm2/src/main/cd_loader.c
 @@ -1,13 +1,8 @@
  void Memory_clear_mask_bits(s32 *src, s32 *dst) {
 -    s32 *end = src + 0x40;
@@ -1170,8 +1170,8 @@ Linked figure: 11/1240, 52/52 B.
 Linked figure: 2/300, 24/20 B.
 
 ```diff
---- BASE/src/main/game_80017618.c
-+++ mrz1/src/main/game_80017618.c
+--- BASE/src/main/cd_loader.c
++++ mrz1/src/main/cd_loader.c
 @@ -4,5 +4,9 @@
 
 -    do {
@@ -1191,8 +1191,8 @@ Linked figure: 2/300, 24/20 B.
 Linked figure: 2/300, 24/20 B.
 
 ```diff
---- BASE/src/main/game_80017618.c
-+++ mrz2/src/main/game_80017618.c
+--- BASE/src/main/cd_loader.c
++++ mrz2/src/main/cd_loader.c
 @@ -7,2 +7,6 @@
          PC_HOOK(cpu_clear_word);
 -    } while (end != p++);
@@ -1208,8 +1208,8 @@ Linked figure: 2/300, 24/20 B.
 Linked figure: 2/300, 24/20 B.
 
 ```diff
---- BASE/src/main/game_80017618.c
-+++ mrz3/src/main/game_80017618.c
+--- BASE/src/main/cd_loader.c
++++ mrz3/src/main/cd_loader.c
 @@ -4,5 +4,8 @@
 
 -    do {
@@ -1230,8 +1230,8 @@ Linked figure: 2/300, 24/20 B.
 Linked figure: 2/300, 24/20 B.
 
 ```diff
---- BASE/src/main/game_80017618.c
-+++ mrz4/src/main/game_80017618.c
+--- BASE/src/main/cd_loader.c
++++ mrz4/src/main/cd_loader.c
 @@ -7,2 +7,2 @@
          PC_HOOK(cpu_clear_word);
 -    } while (end != p++);
@@ -1243,8 +1243,8 @@ Linked figure: 2/300, 24/20 B.
 Linked figure: 4/275, 28/20 B.
 
 ```diff
---- BASE/src/main/game_80017618.c
-+++ mrz5/src/main/game_80017618.c
+--- BASE/src/main/cd_loader.c
++++ mrz5/src/main/cd_loader.c
 @@ -1,8 +1,10 @@
  void Memory_range_zero(void *first, void *last) {
 -    u32 *p = first;
@@ -5264,8 +5264,8 @@ Nine forms. The first pass wrote "direct forms 24/1032 to 33/1564"; the direct f
 Linked figure: 19/771, 168/168 B.
 
 ```diff
---- BASE/src/main/game_80017618.c
-+++ sss-seq-view/src/main/game_80017618.c
+--- BASE/src/main/cd_loader.c
++++ sss-seq-view/src/main/cd_loader.c
 @@ -2224,3 +2224,3 @@
              } else {
 -                _SsSndPlay_8007013c(slots[i].acc, slots[i].seq);
@@ -5278,8 +5278,8 @@ Linked figure: 19/771, 168/168 B.
 Linked figure: 19/776, 168/168 B.
 
 ```diff
---- BASE/src/main/game_80017618.c
-+++ sss-mode-view/src/main/game_80017618.c
+--- BASE/src/main/cd_loader.c
++++ sss-mode-view/src/main/cd_loader.c
 @@ -2220,4 +2220,4 @@
      for (i = 0; i < 4; i++) {
 -        if (slots[i].acc != -1 && slots[i].mode != -1) {
@@ -5294,8 +5294,8 @@ Linked figure: 19/776, 168/168 B.
 Linked figure: 33/1235, 168/168 B.
 
 ```diff
---- BASE/src/main/game_80017618.c
-+++ sss-mode+seq-view/src/main/game_80017618.c
+--- BASE/src/main/cd_loader.c
++++ sss-mode+seq-view/src/main/cd_loader.c
 @@ -2220,7 +2220,7 @@
      for (i = 0; i < 4; i++) {
 -        if (slots[i].acc != -1 && slots[i].mode != -1) {
@@ -5314,8 +5314,8 @@ Linked figure: 33/1235, 168/168 B.
 Linked figure: 32/2022, 156/168 B.
 
 ```diff
---- BASE/src/main/game_80017618.c
-+++ sss-direct/src/main/game_80017618.c
+--- BASE/src/main/cd_loader.c
++++ sss-direct/src/main/cd_loader.c
 @@ -2216,3 +2216,2 @@
  void Sound_stop_used_slots(void) {
 -    SepSlot *slots = (SepSlot *)D_80098AF8; /* PS1-layout */
@@ -5339,8 +5339,8 @@ Linked figure: 32/2022, 156/168 B.
 Linked figure: 32/1384, 168/168 B.
 
 ```diff
---- BASE/src/main/game_80017618.c
-+++ sss-direct-mode-view/src/main/game_80017618.c
+--- BASE/src/main/cd_loader.c
++++ sss-direct-mode-view/src/main/cd_loader.c
 @@ -2216,3 +2216,2 @@
  void Sound_stop_used_slots(void) {
 -    SepSlot *slots = (SepSlot *)D_80098AF8; /* PS1-layout */
@@ -5364,8 +5364,8 @@ Linked figure: 32/1384, 168/168 B.
 Linked figure: 32/1384, 168/168 B.
 
 ```diff
---- BASE/src/main/game_80017618.c
-+++ sss-direct-both-views/src/main/game_80017618.c
+--- BASE/src/main/cd_loader.c
++++ sss-direct-both-views/src/main/cd_loader.c
 @@ -2216,3 +2216,2 @@
  void Sound_stop_used_slots(void) {
 -    SepSlot *slots = (SepSlot *)D_80098AF8; /* PS1-layout */
@@ -5389,8 +5389,8 @@ Linked figure: 32/1384, 168/168 B.
 Linked figure: 28/1055, 188/168 B.
 
 ```diff
---- BASE/src/main/game_80017618.c
-+++ sss-mode-raw-m2/src/main/game_80017618.c
+--- BASE/src/main/cd_loader.c
++++ sss-mode-raw-m2/src/main/cd_loader.c
 @@ -2220,7 +2220,7 @@
      for (i = 0; i < 4; i++) {
 -        if (slots[i].acc != -1 && slots[i].mode != -1) {
@@ -5409,8 +5409,8 @@ Linked figure: 28/1055, 188/168 B.
 Linked figure: 20/682, 152/168 B.
 
 ```diff
---- BASE/src/main/game_80017618.c
-+++ sss-slot-ptr/src/main/game_80017618.c
+--- BASE/src/main/cd_loader.c
++++ sss-slot-ptr/src/main/cd_loader.c
 @@ -2220,7 +2220,9 @@
      for (i = 0; i < 4; i++) {
 -        if (slots[i].acc != -1 && slots[i].mode != -1) {
@@ -5432,8 +5432,8 @@ Linked figure: 20/682, 152/168 B.
 Linked figure: 21/1500, 176/168 B.
 
 ```diff
---- BASE/src/main/game_80017618.c
-+++ sss-ptr-walk/src/main/game_80017618.c
+--- BASE/src/main/cd_loader.c
++++ sss-ptr-walk/src/main/cd_loader.c
 @@ -2217,10 +2217,10 @@
      SepSlot *slots = (SepSlot *)D_80098AF8; /* PS1-layout */
 -    s32 i;
@@ -6029,8 +6029,8 @@ Twelve forms. The first pass wrote a worst of 53/2805; the worst rebuilt here is
 Linked figure: 21/105, 268/268 B.
 
 ```diff
---- BASE/src/main/game_80017618.c
-+++ fdo-pad6-top/src/main/game_80017618.c
+--- BASE/src/main/cd_loader.c
++++ fdo-pad6-top/src/main/cd_loader.c
 @@ -362,2 +362,3 @@
  void Fade_draw_overlay(void) {
 +    s32 pad[6];
@@ -6042,8 +6042,8 @@ Linked figure: 21/105, 268/268 B.
 Linked figure: 21/105, 268/268 B.
 
 ```diff
---- BASE/src/main/game_80017618.c
-+++ fdo-pad5-top/src/main/game_80017618.c
+--- BASE/src/main/cd_loader.c
++++ fdo-pad5-top/src/main/cd_loader.c
 @@ -362,2 +362,3 @@
  void Fade_draw_overlay(void) {
 +    s32 pad[5];
@@ -6055,8 +6055,8 @@ Linked figure: 21/105, 268/268 B.
 Linked figure: 21/105, 268/268 B.
 
 ```diff
---- BASE/src/main/game_80017618.c
-+++ fdo-u8pad18-top/src/main/game_80017618.c
+--- BASE/src/main/cd_loader.c
++++ fdo-u8pad18-top/src/main/cd_loader.c
 @@ -362,2 +362,3 @@
  void Fade_draw_overlay(void) {
 +    u8 pad[0x18];
@@ -6068,8 +6068,8 @@ Linked figure: 21/105, 268/268 B.
 Linked figure: 23/115, 268/268 B.
 
 ```diff
---- BASE/src/main/game_80017618.c
-+++ fdo-pad4-top/src/main/game_80017618.c
+--- BASE/src/main/cd_loader.c
++++ fdo-pad4-top/src/main/cd_loader.c
 @@ -362,2 +362,3 @@
  void Fade_draw_overlay(void) {
 +    s32 pad[4];
@@ -6081,8 +6081,8 @@ Linked figure: 23/115, 268/268 B.
 Linked figure: 21/105, 268/268 B.
 
 ```diff
---- BASE/src/main/game_80017618.c
-+++ fdo-pad6-inner/src/main/game_80017618.c
+--- BASE/src/main/cd_loader.c
++++ fdo-pad6-inner/src/main/cd_loader.c
 @@ -365,2 +365,3 @@
          u8 buf;
 +        s32 pad[6];
@@ -6094,8 +6094,8 @@ Linked figure: 21/105, 268/268 B.
 Linked figure: 21/105, 268/268 B.
 
 ```diff
---- BASE/src/main/game_80017618.c
-+++ fdo-pad6+buf-u32/src/main/game_80017618.c
+--- BASE/src/main/cd_loader.c
++++ fdo-pad6+buf-u32/src/main/cd_loader.c
 @@ -362,5 +362,6 @@
  void Fade_draw_overlay(void) {
 +    s32 pad[6];
@@ -6111,8 +6111,8 @@ Linked figure: 21/105, 268/268 B.
 Linked figure: 21/105, 268/268 B.
 
 ```diff
---- BASE/src/main/game_80017618.c
-+++ fdo-pad6+buf-s32/src/main/game_80017618.c
+--- BASE/src/main/cd_loader.c
++++ fdo-pad6+buf-s32/src/main/cd_loader.c
 @@ -362,5 +362,6 @@
  void Fade_draw_overlay(void) {
 +    s32 pad[6];
@@ -6128,8 +6128,8 @@ Linked figure: 21/105, 268/268 B.
 Linked figure: 21/105, 268/268 B.
 
 ```diff
---- BASE/src/main/game_80017618.c
-+++ fdo-pad6+buf-first/src/main/game_80017618.c
+--- BASE/src/main/cd_loader.c
++++ fdo-pad6+buf-first/src/main/cd_loader.c
 @@ -362,5 +362,6 @@
  void Fade_draw_overlay(void) {
 +    s32 pad[6];
@@ -6145,8 +6145,8 @@ Linked figure: 21/105, 268/268 B.
 Linked figure: 51/1710, 244/268 B.
 
 ```diff
---- BASE/src/main/game_80017618.c
-+++ fdo-pad6+buf-read-first/src/main/game_80017618.c
+--- BASE/src/main/cd_loader.c
++++ fdo-pad6+buf-read-first/src/main/cd_loader.c
 @@ -362,10 +362,10 @@
  void Fade_draw_overlay(void) {
 +    s32 pad[6];
@@ -6171,8 +6171,8 @@ Linked figure: 51/1710, 244/268 B.
 Linked figure: 23/165, 268/268 B.
 
 ```diff
---- BASE/src/main/game_80017618.c
-+++ fdo-pad6+tile-ptr/src/main/game_80017618.c
+--- BASE/src/main/cd_loader.c
++++ fdo-pad6+tile-ptr/src/main/cd_loader.c
 @@ -362,2 +362,3 @@
  void Fade_draw_overlay(void) {
 +    s32 pad[6];
@@ -6194,8 +6194,8 @@ Linked figure: 23/165, 268/268 B.
 Linked figure: 21/105, 268/268 B.
 
 ```diff
---- BASE/src/main/game_80017618.c
-+++ fdo-pad6+ot-local/src/main/game_80017618.c
+--- BASE/src/main/cd_loader.c
++++ fdo-pad6+ot-local/src/main/cd_loader.c
 @@ -362,2 +362,3 @@
  void Fade_draw_overlay(void) {
 +    s32 pad[6];
@@ -6219,8 +6219,8 @@ Linked figure: 21/105, 268/268 B.
 Linked figure: 21/105, 268/268 B.
 
 ```diff
---- BASE/src/main/game_80017618.c
-+++ fdo-pad6+db-first/src/main/game_80017618.c
+--- BASE/src/main/cd_loader.c
++++ fdo-pad6+db-first/src/main/cd_loader.c
 @@ -362,2 +362,3 @@
  void Fade_draw_overlay(void) {
 +    s32 pad[6];
@@ -6725,8 +6725,8 @@ The first pass wrote 29/1298 (unchanged from BASE); this form measures 22/565, 2
 Linked figure: 22/565, 228/228 B.
 
 ```diff
---- BASE/src/main/game_80017618.c
-+++ crb-scalar-aliases/src/main/game_80017618.c
+--- BASE/src/main/cd_loader.c
++++ crb-scalar-aliases/src/main/cd_loader.c
 @@ -2276,2 +2276,4 @@
  void Cd_sync_cb(u8 intr, u8 *result);
 +extern u8 D_80098814_s __asm__("D_80098814");
@@ -6750,8 +6750,8 @@ Seven forms. They measure better than the first pass wrote (best 22/110 336/336 
 Linked figure: 35/765, 344/336 B.
 
 ```diff
---- BASE/src/main/game_80017618.c
-+++ cds-read/src/main/game_80017618.c
+--- BASE/src/main/cd_loader.c
++++ cds-read/src/main/cd_loader.c
 @@ -2960,2 +2960,3 @@
 
 +extern u8 Cd_result_r[] __asm__("Cd_result");
@@ -6770,8 +6770,8 @@ Linked figure: 35/765, 344/336 B.
 Linked figure: 31/305, 332/336 B.
 
 ```diff
---- BASE/src/main/game_80017618.c
-+++ cds-first-call/src/main/game_80017618.c
+--- BASE/src/main/cd_loader.c
++++ cds-first-call/src/main/cd_loader.c
 @@ -2960,2 +2960,3 @@
 
 +extern u8 Cd_result_r[] __asm__("Cd_result");
@@ -6788,8 +6788,8 @@ Linked figure: 31/305, 332/336 B.
 Linked figure: 34/565, 344/336 B.
 
 ```diff
---- BASE/src/main/game_80017618.c
-+++ cds-second-call/src/main/game_80017618.c
+--- BASE/src/main/cd_loader.c
++++ cds-second-call/src/main/cd_loader.c
 @@ -2960,2 +2960,3 @@
 
 +extern u8 Cd_result_s[] __asm__("Cd_result");
@@ -6806,8 +6806,8 @@ Linked figure: 34/565, 344/336 B.
 Linked figure: 22/110, 336/336 B.
 
 ```diff
---- BASE/src/main/game_80017618.c
-+++ cds-first+second-two-aliases/src/main/game_80017618.c
+--- BASE/src/main/cd_loader.c
++++ cds-first+second-two-aliases/src/main/cd_loader.c
 @@ -2960,2 +2960,4 @@
 
 +extern u8 Cd_result_r[] __asm__("Cd_result");
@@ -6829,8 +6829,8 @@ Linked figure: 22/110, 336/336 B.
 Linked figure: 22/110, 336/336 B.
 
 ```diff
---- BASE/src/main/game_80017618.c
-+++ cds-first+read/src/main/game_80017618.c
+--- BASE/src/main/cd_loader.c
++++ cds-first+read/src/main/cd_loader.c
 @@ -2960,2 +2960,4 @@
 
 +extern u8 Cd_result_r[] __asm__("Cd_result");
@@ -6852,8 +6852,8 @@ Linked figure: 22/110, 336/336 B.
 Linked figure: 22/110, 336/336 B.
 
 ```diff
---- BASE/src/main/game_80017618.c
-+++ cds-second+read/src/main/game_80017618.c
+--- BASE/src/main/cd_loader.c
++++ cds-second+read/src/main/cd_loader.c
 @@ -2960,2 +2960,4 @@
 
 +extern u8 Cd_result_r[] __asm__("Cd_result");
@@ -6875,8 +6875,8 @@ Linked figure: 22/110, 336/336 B.
 Linked figure: 37/875, 340/336 B.
 
 ```diff
---- BASE/src/main/game_80017618.c
-+++ cds-one-alias-all/src/main/game_80017618.c
+--- BASE/src/main/cd_loader.c
++++ cds-one-alias-all/src/main/cd_loader.c
 @@ -2960,2 +2960,3 @@
 
 +extern u8 Cd_result_r[] __asm__("Cd_result");
@@ -6903,8 +6903,8 @@ Eleven parked-constant forms (0x7F, 0xF, types, orders, placements), the chained
 Linked figure: 38/950, 436/436 B.
 
 ```diff
---- BASE/src/main/game_80017618.c
-+++ sin-park-s32-7f/src/main/game_80017618.c
+--- BASE/src/main/cd_loader.c
++++ sin-park-s32-7f/src/main/cd_loader.c
 @@ -1526,2 +1526,3 @@
      s32 i;
 +    s32 v7f = 0x7F;
@@ -6931,8 +6931,8 @@ Linked figure: 38/950, 436/436 B.
 Linked figure: 38/950, 436/436 B.
 
 ```diff
---- BASE/src/main/game_80017618.c
-+++ sin-park-u8-7f/src/main/game_80017618.c
+--- BASE/src/main/cd_loader.c
++++ sin-park-u8-7f/src/main/cd_loader.c
 @@ -1526,2 +1526,3 @@
      s32 i;
 +    u8 v7f = 0x7F;
@@ -6959,8 +6959,8 @@ Linked figure: 38/950, 436/436 B.
 Linked figure: 38/950, 436/436 B.
 
 ```diff
---- BASE/src/main/game_80017618.c
-+++ sin-park-u32-7f/src/main/game_80017618.c
+--- BASE/src/main/cd_loader.c
++++ sin-park-u32-7f/src/main/cd_loader.c
 @@ -1526,2 +1526,3 @@
      s32 i;
 +    u32 v7f = 0x7F;
@@ -6987,8 +6987,8 @@ Linked figure: 38/950, 436/436 B.
 Linked figure: 38/950, 436/436 B.
 
 ```diff
---- BASE/src/main/game_80017618.c
-+++ sin-park-s16-7f/src/main/game_80017618.c
+--- BASE/src/main/cd_loader.c
++++ sin-park-s16-7f/src/main/cd_loader.c
 @@ -1526,2 +1526,3 @@
      s32 i;
 +    s16 v7f = 0x7F;
@@ -7015,8 +7015,8 @@ Linked figure: 38/950, 436/436 B.
 Linked figure: 38/950, 436/436 B.
 
 ```diff
---- BASE/src/main/game_80017618.c
-+++ sin-park-s32-f/src/main/game_80017618.c
+--- BASE/src/main/cd_loader.c
++++ sin-park-s32-f/src/main/cd_loader.c
 @@ -1526,2 +1526,3 @@
      s32 i;
 +    s32 vf = 0xF;
@@ -7033,8 +7033,8 @@ Linked figure: 38/950, 436/436 B.
 Linked figure: 38/950, 436/436 B.
 
 ```diff
---- BASE/src/main/game_80017618.c
-+++ sin-park-s32-7f-f/src/main/game_80017618.c
+--- BASE/src/main/cd_loader.c
++++ sin-park-s32-7f-f/src/main/cd_loader.c
 @@ -1526,2 +1526,4 @@
      s32 i;
 +    s32 v7f = 0x7F;
@@ -7064,8 +7064,8 @@ Linked figure: 38/950, 436/436 B.
 Linked figure: 38/950, 436/436 B.
 
 ```diff
---- BASE/src/main/game_80017618.c
-+++ sin-park-s32-f-7f/src/main/game_80017618.c
+--- BASE/src/main/cd_loader.c
++++ sin-park-s32-f-7f/src/main/cd_loader.c
 @@ -1526,2 +1526,4 @@
      s32 i;
 +    s32 vf = 0xF;
@@ -7095,8 +7095,8 @@ Linked figure: 38/950, 436/436 B.
 Linked figure: 38/950, 436/436 B.
 
 ```diff
---- BASE/src/main/game_80017618.c
-+++ sin-park-u8-7f-f/src/main/game_80017618.c
+--- BASE/src/main/cd_loader.c
++++ sin-park-u8-7f-f/src/main/cd_loader.c
 @@ -1526,2 +1526,4 @@
      s32 i;
 +    u8 v7f = 0x7F;
@@ -7126,8 +7126,8 @@ Linked figure: 38/950, 436/436 B.
 Linked figure: 38/950, 436/436 B.
 
 ```diff
---- BASE/src/main/game_80017618.c
-+++ sin-park-u16-7f-f/src/main/game_80017618.c
+--- BASE/src/main/cd_loader.c
++++ sin-park-u16-7f-f/src/main/cd_loader.c
 @@ -1526,2 +1526,4 @@
      s32 i;
 +    u16 v7f = 0x7F;
@@ -7157,8 +7157,8 @@ Linked figure: 38/950, 436/436 B.
 Linked figure: 38/950, 436/436 B.
 
 ```diff
---- BASE/src/main/game_80017618.c
-+++ sin-park-s32-7f-f-after-tick/src/main/game_80017618.c
+--- BASE/src/main/cd_loader.c
++++ sin-park-s32-7f-f-after-tick/src/main/cd_loader.c
 @@ -1526,2 +1526,4 @@
      s32 i;
 +    s32 v7f;
@@ -7193,8 +7193,8 @@ Linked figure: 38/950, 436/436 B.
 Linked figure: 38/950, 436/436 B.
 
 ```diff
---- BASE/src/main/game_80017618.c
-+++ sin-park-s32-7f-f-before-7f/src/main/game_80017618.c
+--- BASE/src/main/cd_loader.c
++++ sin-park-s32-7f-f-before-7f/src/main/cd_loader.c
 @@ -1526,2 +1526,4 @@
      s32 i;
 +    s32 v7f;
@@ -7226,8 +7226,8 @@ Linked figure: 38/950, 436/436 B.
 Linked figure: 38/950, 436/436 B.
 
 ```diff
---- BASE/src/main/game_80017618.c
-+++ sin-chained-7f/src/main/game_80017618.c
+--- BASE/src/main/cd_loader.c
++++ sin-chained-7f/src/main/cd_loader.c
 @@ -1536,8 +1536,3 @@
      D_80098958 = 0;
 -    D_800AD144[0] = 0x7F;
@@ -7245,8 +7245,8 @@ Linked figure: 38/950, 436/436 B.
 Linked figure: 38/950, 436/436 B.
 
 ```diff
---- BASE/src/main/game_80017618.c
-+++ sin-loop2-do/src/main/game_80017618.c
+--- BASE/src/main/cd_loader.c
++++ sin-loop2-do/src/main/cd_loader.c
 @@ -1553,6 +1553,8 @@
      }
 -    for (i = 0; i < 0x20; i += 8) { /* i: the slot's byte offset */
@@ -7265,8 +7265,8 @@ Linked figure: 38/950, 436/436 B.
 Linked figure: 38/950, 436/436 B.
 
 ```diff
---- BASE/src/main/game_80017618.c
-+++ sin-loop2-while/src/main/game_80017618.c
+--- BASE/src/main/cd_loader.c
++++ sin-loop2-while/src/main/cd_loader.c
 @@ -1553,5 +1553,7 @@
      }
 -    for (i = 0; i < 0x20; i += 8) { /* i: the slot's byte offset */
@@ -7283,8 +7283,8 @@ Linked figure: 38/950, 436/436 B.
 Linked figure: 41/1320, 440/436 B.
 
 ```diff
---- BASE/src/main/game_80017618.c
-+++ sin-loop2-counter/src/main/game_80017618.c
+--- BASE/src/main/cd_loader.c
++++ sin-loop2-counter/src/main/cd_loader.c
 @@ -1526,2 +1526,3 @@
      s32 i;
 +    s32 k;

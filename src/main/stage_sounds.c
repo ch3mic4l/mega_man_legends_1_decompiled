@@ -321,7 +321,7 @@ void Stage_set_cardon_forest_sound_ids(void) {
     }
 }
 
-INCLUDE_RODATA("asm/us/main/nonmatchings/game_8001F23C", D_800102B0);
+INCLUDE_RODATA("asm/us/main/nonmatchings/stage_sounds", D_800102B0);
 
 extern s16 Stage_apple_market_bank_id, Stage_apple_market_entry_0_sound_id;
 

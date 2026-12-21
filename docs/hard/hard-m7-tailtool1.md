@@ -40,7 +40,7 @@ the score equals `compare_bytes(t, x, relocs)`'s count. When the lengths differ,
 after the first inserted or dropped instruction tends to count, so such a score saturates near
 the target's word count and a gain of a few words there is noise (tailtool1 review, finding 1).
 
-Only `game_80017618.c` had shared strict minima. Pd/8u and Pd/8s both reduced
+Only `cd_loader.c` had shared strict minima. Pd/8u and Pd/8s both reduced
 `Cd_read_buffer_start` from 56 to 55 and `Cd_state_read_chunks` from 804 to 798.
 The former has several ties. In that same file `Load_screen_close_ring` prefers
 Da/0u (233 to 158, exact length). The evidence for a single file override is weak.
@@ -53,27 +53,27 @@ A positive gain flags a strict improvement. For tied alternatives prefer fewer c
 |---|---|---|---:|---|---:|---|---:|---:|---:|
 | logo | `src/logo/main_80011A64.c` | `Logo_fade_setup` | 480 | Pa/0u | 107 | Pa/0s | 107 | +0 | 496 / 496 |
 | main | `src/main/game.c` | `Boot_start_title_task` | 64 | Pa/32u | 12 | Pa/0u | 0 | +12 | 52 / 64 |
-| main | `src/main/game_800155A4.c` | `Screen_curtain_draw` | 324 | Pa/0u | 82 | Ca/0u | 79 | +3 | 328 / 320 |
-| main | `src/main/game_800155A4.c` | `Stack_restore_scratchpad` | 24 | Pa/0u | 6 | Pa/8u | 6 | +0 | 8 / 8 |
-| main | `src/main/game_800155A4.c` | `Stack_switch_scratchpad` | 32 | Pa/0u | 8 | Pa/8u | 8 | +0 | 8 / 8 |
-| main | `src/main/game_80017618.c` | `Cd_flush_marked_image_pages` | 152 | Pa/0u | 38 | Pa/0s | 38 | +0 | 120 / 120 |
-| main | `src/main/game_80017618.c` | `Cd_read_buffer_start` | 228 | Pa/0u | 56 | Ea/0u | 55 | +1 | 232 / 220 |
-| main | `src/main/game_80017618.c` | `Cd_state_read_chunks` | 3236 | Pa/0u | 804 | Pd/8u | 798 | +6 | 3232 / 2992 |
-| main | `src/main/game_80017618.c` | `Cd_state_read_range` | 688 | Pa/0u | 71 | Pa/0s | 71 | +0 | 680 / 680 |
-| main | `src/main/game_80017618.c` | `Cd_supervise` | 336 | Pa/0u | 44 | Pa/0s | 44 | +0 | 340 / 340 |
-| main | `src/main/game_80017618.c` | `Load_screen_close_ring` | 1624 | Pa/0u | 233 | Da/0u | 158 | +75 | 1620 / 1624 |
-| main | `src/main/game_80017618.c` | `Load_screen_spin_step` | 796 | Pa/0u | 168 | Da/0u | 168 | +0 | 812 / 808 |
-| main | `src/main/game_80017618.c` | `Memory_clear_mask_bits` | 52 | Pa/0u | 7 | Pa/8u | 7 | +0 | 52 / 52 |
-| main | `src/main/game_80017618.c` | `Memory_copy_blocks16` | 56 | Pa/0u | 20 | Pa/8u | 20 | +0 | 80 / 80 |
-| main | `src/main/game_80017618.c` | `Memory_range_clear` | 24 | Pa/0u | 7 | Pa/8u | 7 | +0 | 28 / 28 |
-| main | `src/main/game_80017618.c` | `Memory_range_is_clear` | 40 | Pa/0u | 3 | Pa/8u | 3 | +0 | 40 / 40 |
-| main | `src/main/game_80017618.c` | `Memory_range_zero` | 20 | Pa/0u | 5 | Pa/8u | 5 | +0 | 24 / 24 |
-| main | `src/main/game_80017618.c` | `Sound_init` | 436 | Pa/0u | 30 | Pa/0s | 30 | +0 | 436 / 436 |
-| main | `src/main/game_80017618.c` | `Sound_mixer_step` | 1024 | Pa/0u | 27 | Pa/0s | 27 | +0 | 1028 / 1028 |
-| main | `src/main/game_80017618.c` | `Sound_stop_used_slots` | 168 | Pa/0u | 42 | Pa/8u | 42 | +0 | 152 / 152 |
-| main | `src/main/game_80017618.c` | `Stack_restore_high` | 24 | Pa/0u | 6 | Pa/8u | 6 | +0 | 8 / 8 |
-| main | `src/main/game_80017618.c` | `Stack_switch_high` | 80 | Pa/0u | 20 | Pa/8u | 20 | +0 | 8 / 8 |
-| main | `src/main/game_80017618.c` | `func_800176DC` | 88 | Pa/0u | 29 | Pa/8u | 29 | +0 | 116 / 116 |
+| main | `src/main/game_states.c` | `Screen_curtain_draw` | 324 | Pa/0u | 82 | Ca/0u | 79 | +3 | 328 / 320 |
+| main | `src/main/game_states.c` | `Stack_restore_scratchpad` | 24 | Pa/0u | 6 | Pa/8u | 6 | +0 | 8 / 8 |
+| main | `src/main/game_states.c` | `Stack_switch_scratchpad` | 32 | Pa/0u | 8 | Pa/8u | 8 | +0 | 8 / 8 |
+| main | `src/main/cd_loader.c` | `Cd_flush_marked_image_pages` | 152 | Pa/0u | 38 | Pa/0s | 38 | +0 | 120 / 120 |
+| main | `src/main/cd_loader.c` | `Cd_read_buffer_start` | 228 | Pa/0u | 56 | Ea/0u | 55 | +1 | 232 / 220 |
+| main | `src/main/cd_loader.c` | `Cd_state_read_chunks` | 3236 | Pa/0u | 804 | Pd/8u | 798 | +6 | 3232 / 2992 |
+| main | `src/main/cd_loader.c` | `Cd_state_read_range` | 688 | Pa/0u | 71 | Pa/0s | 71 | +0 | 680 / 680 |
+| main | `src/main/cd_loader.c` | `Cd_supervise` | 336 | Pa/0u | 44 | Pa/0s | 44 | +0 | 340 / 340 |
+| main | `src/main/cd_loader.c` | `Load_screen_close_ring` | 1624 | Pa/0u | 233 | Da/0u | 158 | +75 | 1620 / 1624 |
+| main | `src/main/cd_loader.c` | `Load_screen_spin_step` | 796 | Pa/0u | 168 | Da/0u | 168 | +0 | 812 / 808 |
+| main | `src/main/cd_loader.c` | `Memory_clear_mask_bits` | 52 | Pa/0u | 7 | Pa/8u | 7 | +0 | 52 / 52 |
+| main | `src/main/cd_loader.c` | `Memory_copy_blocks16` | 56 | Pa/0u | 20 | Pa/8u | 20 | +0 | 80 / 80 |
+| main | `src/main/cd_loader.c` | `Memory_range_clear` | 24 | Pa/0u | 7 | Pa/8u | 7 | +0 | 28 / 28 |
+| main | `src/main/cd_loader.c` | `Memory_range_is_clear` | 40 | Pa/0u | 3 | Pa/8u | 3 | +0 | 40 / 40 |
+| main | `src/main/cd_loader.c` | `Memory_range_zero` | 20 | Pa/0u | 5 | Pa/8u | 5 | +0 | 24 / 24 |
+| main | `src/main/cd_loader.c` | `Sound_init` | 436 | Pa/0u | 30 | Pa/0s | 30 | +0 | 436 / 436 |
+| main | `src/main/cd_loader.c` | `Sound_mixer_step` | 1024 | Pa/0u | 27 | Pa/0s | 27 | +0 | 1028 / 1028 |
+| main | `src/main/cd_loader.c` | `Sound_stop_used_slots` | 168 | Pa/0u | 42 | Pa/8u | 42 | +0 | 152 / 152 |
+| main | `src/main/cd_loader.c` | `Stack_restore_high` | 24 | Pa/0u | 6 | Pa/8u | 6 | +0 | 8 / 8 |
+| main | `src/main/cd_loader.c` | `Stack_switch_high` | 80 | Pa/0u | 20 | Pa/8u | 20 | +0 | 8 / 8 |
+| main | `src/main/cd_loader.c` | `func_800176DC` | 88 | Pa/0u | 29 | Pa/8u | 29 | +0 | 116 / 116 |
 | main | `src/main/game_800203A8.c` | `Backdrop_draw_layers` | 1320 | Pa/32u | 293 | Da/32u | 260 | +33 | 1316 / 1320 |
 | main | `src/main/game_800203A8.c` | `Map_walk_models_mode01` | 416 | Pa/32u | 5 | Pa/8u | 5 | +0 | 416 / 416 |
 | main | `src/main/game_800203A8.c` | `Map_walk_models_mode23` | 416 | Pa/32u | 5 | Pa/8u | 5 | +0 | 416 / 416 |
@@ -158,27 +158,27 @@ Each row follows grid order. NxK means K successive scores of N. E marks a compi
 |---|---|---|
 | logo/main_80011A64 | `Logo_fade_setup` | 107x2 111x2 107x4 121x8 107x2 111x2 107x4 120x8 |
 | main/game | `Boot_start_title_task` | 10x4 0x2 12x8 10x4 0x2 12x8 10x4 0x2 12x8 10x4 0x2 12x8 14x4 15x2 13x8 14x4 15x2 13x8 14x4 15x2 13x8 14x4 15x2 13x8 10x4 0x2 12x8 10x4 0x2 12x8 10x4 0x2 12x8 10x4 0x2 12x8 14x4 15x2 14x12 15x2 14x12 15x2 14x12 15x2 14x8 |
-| main/game_800155A4 | `Screen_curtain_draw` | 80x4 82x2 80x12 82x2 80x12 82x2 80x12 82x2 80x12 79x2 80x12 79x2 80x12 79x2 80x12 79x2 80x12 82x2 80x12 82x2 80x12 82x2 80x12 82x2 80x12 79x2 80x12 79x2 80x12 79x2 80x12 79x2 80x8 |
-| main/game_800155A4 | `Stack_restore_scratchpad` | 6x224 |
-| main/game_800155A4 | `Stack_switch_scratchpad` | 8x224 |
-| main/game_80017618 | `Cd_flush_marked_image_pages` | 38x224 |
-| main/game_80017618 | `Cd_read_buffer_start` | 55x4 56x2 55x8 56x14 55x4 56x2 55x12 56x2 55x8 56x56 55x4 56x2 55x8 56x14 55x4 56x2 55x12 56x2 55x8 56x4 55x2 56x12 55x2 56x12 55x2 56x12 55x2 56x8 |
-| main/game_80017618 | `Cd_state_read_chunks` | 800x4 804x10 800x4 804x10 800x4 804x10 798x2 800x2 804x2 805x6 801x2 805x2 801x2 805x2 807x6 805x4 801x2 805x2 807x6 805x4 801x2 805x2 807x6 805x2 804x2 801x2 805x2 807x8 801x2 799x2 803x8 805x2 801x2 799x2 803x8 805x2 801x2 799x2 803x8 805x2 801x2 799x2 803x2 804x6 803x2 805x2 801x2 805x2 807x6 805x4 801x2 805x2 807x6 805x4 801x2 805x2 807x6 805x2 804x2 801x2 805x2 807x8 |
-| main/game_80017618 | `Cd_state_read_range` | 168x2 166x2 71x2 168x10 166x2 81x2 168x10 166x2 71x2 168x10 166x2 71x2 168x10 166x2 162x2 168x12 162x2 168x10 166x2 162x2 168x10 166x2 162x2 168x8 169x2 167x2 74x2 169x10 167x2 84x2 169x10 167x2 74x2 169x10 167x2 74x2 169x10 166x2 162x2 169x10 168x2 162x2 169x10 166x2 162x2 169x10 166x2 162x2 169x8 |
-| main/game_80017618 | `Cd_supervise` | 81x2 82x2 44x2 80x8 81x2 82x2 44x2 80x8 81x2 82x2 44x2 80x8 81x2 82x2 44x2 82x10 80x2 71x2 82x10 80x2 71x2 82x10 80x2 71x2 82x10 80x2 71x2 82x8 81x2 82x2 44x2 80x8 81x2 82x2 44x2 80x8 81x2 82x2 44x2 80x8 81x2 82x2 44x2 82x8 81x2 80x2 69x2 82x8 81x2 80x2 69x2 82x8 81x2 80x2 69x2 82x8 81x2 80x2 69x2 83x8 |
-| main/game_80017618 | `Load_screen_close_ring` | 402x4 233x2 402x12 239x2 402x12 233x2 402x12 233x2 402x8 401x6 399x8 401x6 399x8 401x6 399x8 401x6 399x8 402x4 158x2 402x12 166x2 402x12 158x2 402x12 158x2 402x8 401x6 399x8 401x6 399x8 401x6 399x8 401x6 399x8 |
-| main/game_80017618 | `Load_screen_spin_step` | 182x4 168x2 182x8 183x4 168x2 183x8 182x4 168x2 182x12 168x2 182x8 177x4 197x2 178x8 179x4 197x2 179x8 177x4 197x2 178x8 177x4 197x2 178x8 187x4 168x2 187x12 168x2 187x12 168x2 187x12 168x2 187x8 175x4 197x2 176x8 177x4 198x2 178x8 175x4 197x2 176x8 175x4 197x2 176x8 |
-| main/game_80017618 | `Memory_clear_mask_bits` | 7x224 |
-| main/game_80017618 | `Memory_copy_blocks16` | 20x224 |
-| main/game_80017618 | `Memory_range_clear` | 7x224 |
-| main/game_80017618 | `Memory_range_is_clear` | 3x168 8x56 |
-| main/game_80017618 | `Memory_range_zero` | 5x224 |
-| main/game_80017618 | `Sound_init` | 89x4 30x2 89x8 92x4 38x2 92x8 89x4 30x2 89x12 30x2 89x8 95x4 91x2 95x8 99x4 94x2 99x8 95x4 91x2 95x12 91x2 95x8 89x4 30x2 89x8 92x4 38x2 92x8 89x4 30x2 89x12 30x2 89x8 96x4 91x2 96x8 100x4 94x2 100x8 96x4 91x2 96x12 91x2 96x8 |
-| main/game_80017618 | `Sound_mixer_step` | 242x4 27x2 242x12 31x2 242x12 27x2 242x12 27x2 242x8 244x4 247x2 244x12 247x2 244x12 247x2 244x12 247x2 244x8 241x4 247x2 241x12 247x2 241x12 247x2 241x12 247x2 241x8 244x4 245x2 244x12 245x2 244x12 245x2 244x12 245x2 244x8 |
-| main/game_80017618 | `Sound_stop_used_slots` | 42x224 |
-| main/game_80017618 | `Stack_restore_high` | 6x224 |
-| main/game_80017618 | `Stack_switch_high` | 20x224 |
-| main/game_80017618 | `func_800176DC` | 29x224 |
+| main/game_states | `Screen_curtain_draw` | 80x4 82x2 80x12 82x2 80x12 82x2 80x12 82x2 80x12 79x2 80x12 79x2 80x12 79x2 80x12 79x2 80x12 82x2 80x12 82x2 80x12 82x2 80x12 82x2 80x12 79x2 80x12 79x2 80x12 79x2 80x12 79x2 80x8 |
+| main/game_states | `Stack_restore_scratchpad` | 6x224 |
+| main/game_states | `Stack_switch_scratchpad` | 8x224 |
+| main/cd_loader | `Cd_flush_marked_image_pages` | 38x224 |
+| main/cd_loader | `Cd_read_buffer_start` | 55x4 56x2 55x8 56x14 55x4 56x2 55x12 56x2 55x8 56x56 55x4 56x2 55x8 56x14 55x4 56x2 55x12 56x2 55x8 56x4 55x2 56x12 55x2 56x12 55x2 56x12 55x2 56x8 |
+| main/cd_loader | `Cd_state_read_chunks` | 800x4 804x10 800x4 804x10 800x4 804x10 798x2 800x2 804x2 805x6 801x2 805x2 801x2 805x2 807x6 805x4 801x2 805x2 807x6 805x4 801x2 805x2 807x6 805x2 804x2 801x2 805x2 807x8 801x2 799x2 803x8 805x2 801x2 799x2 803x8 805x2 801x2 799x2 803x8 805x2 801x2 799x2 803x2 804x6 803x2 805x2 801x2 805x2 807x6 805x4 801x2 805x2 807x6 805x4 801x2 805x2 807x6 805x2 804x2 801x2 805x2 807x8 |
+| main/cd_loader | `Cd_state_read_range` | 168x2 166x2 71x2 168x10 166x2 81x2 168x10 166x2 71x2 168x10 166x2 71x2 168x10 166x2 162x2 168x12 162x2 168x10 166x2 162x2 168x10 166x2 162x2 168x8 169x2 167x2 74x2 169x10 167x2 84x2 169x10 167x2 74x2 169x10 167x2 74x2 169x10 166x2 162x2 169x10 168x2 162x2 169x10 166x2 162x2 169x10 166x2 162x2 169x8 |
+| main/cd_loader | `Cd_supervise` | 81x2 82x2 44x2 80x8 81x2 82x2 44x2 80x8 81x2 82x2 44x2 80x8 81x2 82x2 44x2 82x10 80x2 71x2 82x10 80x2 71x2 82x10 80x2 71x2 82x10 80x2 71x2 82x8 81x2 82x2 44x2 80x8 81x2 82x2 44x2 80x8 81x2 82x2 44x2 80x8 81x2 82x2 44x2 82x8 81x2 80x2 69x2 82x8 81x2 80x2 69x2 82x8 81x2 80x2 69x2 82x8 81x2 80x2 69x2 83x8 |
+| main/cd_loader | `Load_screen_close_ring` | 402x4 233x2 402x12 239x2 402x12 233x2 402x12 233x2 402x8 401x6 399x8 401x6 399x8 401x6 399x8 401x6 399x8 402x4 158x2 402x12 166x2 402x12 158x2 402x12 158x2 402x8 401x6 399x8 401x6 399x8 401x6 399x8 401x6 399x8 |
+| main/cd_loader | `Load_screen_spin_step` | 182x4 168x2 182x8 183x4 168x2 183x8 182x4 168x2 182x12 168x2 182x8 177x4 197x2 178x8 179x4 197x2 179x8 177x4 197x2 178x8 177x4 197x2 178x8 187x4 168x2 187x12 168x2 187x12 168x2 187x12 168x2 187x8 175x4 197x2 176x8 177x4 198x2 178x8 175x4 197x2 176x8 175x4 197x2 176x8 |
+| main/cd_loader | `Memory_clear_mask_bits` | 7x224 |
+| main/cd_loader | `Memory_copy_blocks16` | 20x224 |
+| main/cd_loader | `Memory_range_clear` | 7x224 |
+| main/cd_loader | `Memory_range_is_clear` | 3x168 8x56 |
+| main/cd_loader | `Memory_range_zero` | 5x224 |
+| main/cd_loader | `Sound_init` | 89x4 30x2 89x8 92x4 38x2 92x8 89x4 30x2 89x12 30x2 89x8 95x4 91x2 95x8 99x4 94x2 99x8 95x4 91x2 95x12 91x2 95x8 89x4 30x2 89x8 92x4 38x2 92x8 89x4 30x2 89x12 30x2 89x8 96x4 91x2 96x8 100x4 94x2 100x8 96x4 91x2 96x12 91x2 96x8 |
+| main/cd_loader | `Sound_mixer_step` | 242x4 27x2 242x12 31x2 242x12 27x2 242x12 27x2 242x8 244x4 247x2 244x12 247x2 244x12 247x2 244x12 247x2 244x8 241x4 247x2 241x12 247x2 241x12 247x2 241x12 247x2 241x8 244x4 245x2 244x12 245x2 244x12 245x2 244x12 245x2 244x8 |
+| main/cd_loader | `Sound_stop_used_slots` | 42x224 |
+| main/cd_loader | `Stack_restore_high` | 6x224 |
+| main/cd_loader | `Stack_switch_high` | 20x224 |
+| main/cd_loader | `func_800176DC` | 29x224 |
 | main/game_800203A8 | `Backdrop_draw_layers` | 293x14 294x14 293x28 299x14 300x14 299x28 260x14 261x14 260x28 310x14 311x14 310x28 |
 | main/game_800203A8 | `Map_walk_models_mode01` | 5x56 23x56 50x56 21x56 |
 | main/game_800203A8 | `Map_walk_models_mode23` | 5x56 23x56 50x56 21x56 |
@@ -260,9 +260,9 @@ Each row follows grid order. NxK means K successive scores of N. E marks a compi
 For each file try the cell shared by the most improved functions at their minima, then prefer lower residual and greater total gain. Rank trials by residual, shared count, size gap and gain. Check linked code and all siblings before considering a file override.
 
 1. `src/main/game.c` — `Boot_start_title_task`: **needs a D1 / `absolute_externs` ruling (user), not a promotion try.** Pa/0u leaves 0 (down 12, 64/64 B), but the -G0 zero is the absolute addressing of `D_80098AA8/AAC/AB0` (52 B with three gp stores at the pinned -G32, 64 B at -G0): [mainfresh1](hard-m7-mainfresh1.md#L72) measured that diagnostic -G0 build and found the zero needs absolute externs at AA8/AAC/AB0, an unapproved D1 change; [fnlmain8](hard-m7-fnlmain8.md#L32) and [fnlmain10](hard-m7-fnlmain10.md#L25) keep it at "D — await ruling".
-2. `src/main/game_80017618.c` — try **Pd/8u** on `Cd_read_buffer_start` (55 left, down 1, 200/228 B). Also best for `Cd_state_read_chunks`.
+2. `src/main/cd_loader.c` — try **Pd/8u** on `Cd_read_buffer_start` (55 left, down 1, 200/228 B). Also best for `Cd_state_read_chunks`.
 3. `src/main/game_8005ECE0.c` — try **Ca/0u** on `Start_pair_digits_draw` (60 left, down 1, 248/236 B).
-4. `src/main/game_800155A4.c` — try **Ca/0u** on `Screen_curtain_draw` (79 left, down 3, 320/324 B).
+4. `src/main/game_states.c` — try **Ca/0u** on `Screen_curtain_draw` (79 left, down 3, 320/324 B).
 5. `src/main/game_80064060.c` — try **Da/32u** on `Score_records_init` (96 left, down 1, 376/396 B).
 6. `src/main/game_80043F34.c` — try **Ea/32u** on `StgFx_step_effect` (112 left, down 14, 568/592 B).
 7. `src/ovl/st0b/text_8010A110.c` — try **Ea/0u** on `Stg_fx_spawn_radial_burst` (116 left, down 8, 528/520 B).

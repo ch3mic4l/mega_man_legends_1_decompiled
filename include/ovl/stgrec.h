@@ -1452,9 +1452,9 @@ typedef void StgFnRec2(StgRec *, StgRec *);
 /* A handler of a per-state table whose caller keeps the record in a0 and hands two more records on in a1 and a2 (st1a's D_80132200 and D_80132208: the dispatcher passes its own three arguments on). */
 typedef void StgFnRec3(StgRec *, StgRec *, StgRec *);
 
-/* Main's allocator of effect records (src/main/game_8001F23C.c defines it as returning u8 *): cast the result to StgFx *. */
+/* Main's allocator of effect records (src/main/stage_sounds.c defines it as returning u8 *): cast the result to StgFx *. */
 u8 *Pool_take_small_effect(void);
-/* The same allocator's other entry (takes the first free slot of a 16-slot pool of 0x24-byte records; src/main/game_8001F23C.c). */
+/* The same allocator's other entry (takes the first free slot of a 16-slot pool of 0x24-byte records; src/main/stage_sounds.c). */
 u8 *Pool_take_classC0_object(void);
 
 #endif /* OVL_STGREC_H */

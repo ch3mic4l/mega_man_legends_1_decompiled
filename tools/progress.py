@@ -13,7 +13,7 @@ Tiers, from how the function appears in the unit's C source:
               rolled out by ZERODIFF-Q1 (a), TAILPLAN-Q2b and ZERODIFF-Q1 (b) (a), 2026-12-16/17):
               byte-identical on the PS1 only; credited in the % like MATCHING, counted apart (column `ps1exact`)
   HANDASM     hand-written assembly (FM8-R R4; TAIL-Q2 (a) and TAIL-Q2b, user 2026-12-15): a FUNCTIONAL-form function of the
-              fixed list in tools/handasm.py (the nine of the game_80017618 block, and game_800155A4's scratchpad pair since
+              fixed list in tools/handasm.py (the nine of the cd_loader block, and game_states's scratchpad pair since
               TAILPLAN-Q2c, user 2026-12-17); the PS1 keeps the original instructions, the
               PC C and functest stay; not credited in the %, counted on its own line (column `handasm`), never as FUNCTIONAL
 

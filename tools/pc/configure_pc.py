@@ -167,15 +167,15 @@ DOUBLE_NOINLINE = ["-fno-inline", "-fno-ipa-ra", "-fno-ipa-cp", "-fno-ipa-sra", 
 # An optional third item is the name the unweakened original stays reachable under (`__real_<symbol>`, an objcopy alias of its function section), for a
 # double that forwards to the production function when no test replaces it (src/pc/functest/wraps.c).
 # Several entries may name the same source: its one functest-only copy has each of their symbols weakened (Debug_text_format_number in game_800203A8.c, Bearing_between_svec and Bearing_between_vec in game_8002E3D0.c).
-FUNCTEST_DOUBLES = [("src/main/game_800155A4.c", "Sound_wait_for_fade_and_key_off", "real"),("src/main/game_800155A4.c", "Player_place_at_spawn", "real"), ("src/main/game_800485E4.c", "Moji_write_number", "real"),
+FUNCTEST_DOUBLES = [("src/main/game_states.c", "Sound_wait_for_fade_and_key_off", "real"),("src/main/game_states.c", "Player_place_at_spawn", "real"), ("src/main/game_800485E4.c", "Moji_write_number", "real"),
     ("src/main/game.c", "Game_buf_reset", "real"),
     ("src/main/game_8003B8B0.c", "Stage_reset_tagged_counter", "real"),
     ("src/main/game_8003B8B0.c", "Stage_count_tagged_records", "real"),
     ("src/main/game_80064060.c", "Moji_format_clear_time", "real"),
     ("src/main/game_800485E4.c", "Moji_read_u16", "real"),
     ("src/main/game.c", "Thread_request_reopen", "real"),
-    ("src/main/game_80017618.c", "Cd_control_b_retry", "real"),
-    ("src/main/game_80017618.c", "Cd_enqueue_4_id", "real"),
+    ("src/main/cd_loader.c", "Cd_control_b_retry", "real"),
+    ("src/main/cd_loader.c", "Cd_enqueue_4_id", "real"),
     ("src/main/game_800426F8.c", "Weapon_kick_queue_contact", "real"),
 
     ("src/main/game_8003450C.c", "Nearobj_pick_screen_centre", "real"),
@@ -192,19 +192,19 @@ FUNCTEST_DOUBLES = [("src/main/game_800155A4.c", "Sound_wait_for_fade_and_key_of
     ("src/main/game_800203A8.c", "Tile_split_quad", "real"),
                     ("src/main/game_8002E3D0.c", "Pool_shift_dual_positions", "real"), ("src/main/game_8002E3D0.c", "Pool_shift_selected_position", "real"), ("src/main/game_8002E3D0.c", "Pool_shift_short_position", "real"),
                     # Sound-command fixture: observe both same-object callees, forward when inactive.
-                    ("src/main/game_80017618.c", "Sound_voice_can_start", "real"),
-                    ("src/main/game_80017618.c", "Sound_voice_start", "real"),
+                    ("src/main/cd_loader.c", "Sound_voice_can_start", "real"),
+                    ("src/main/cd_loader.c", "Sound_voice_start", "real"),
                     # Game-frame sequence: same-object calls need real-forwarding doubles.
-                    ("src/main/game_800155A4.c", "Stack_switch_scratchpad", "real"),
-                    ("src/main/game_800155A4.c", "Actor_step_pool_C0", "real"),
-                    ("src/main/game_800155A4.c", "Actor_step_pool_40", "real"),
-                    ("src/main/game_800155A4.c", "Actor_step_pool_20", "real"),
-                    ("src/main/game_800155A4.c", "Actor_step_pool_60", "real"),
-                    ("src/main/game_800155A4.c", "Effect_step_stage_pool", "real"),
-                    ("src/main/game_800155A4.c", "Actor_step_pool_E0", "real"),
-                    ("src/main/game_800155A4.c", "Actor_step_pool_10", "real"),
-                    ("src/main/game_800155A4.c", "Effect_step_main_pool", "real"),
-                    ("src/main/game_800155A4.c", "Stack_restore_scratchpad", "real"),
+                    ("src/main/game_states.c", "Stack_switch_scratchpad", "real"),
+                    ("src/main/game_states.c", "Actor_step_pool_C0", "real"),
+                    ("src/main/game_states.c", "Actor_step_pool_40", "real"),
+                    ("src/main/game_states.c", "Actor_step_pool_20", "real"),
+                    ("src/main/game_states.c", "Actor_step_pool_60", "real"),
+                    ("src/main/game_states.c", "Effect_step_stage_pool", "real"),
+                    ("src/main/game_states.c", "Actor_step_pool_E0", "real"),
+                    ("src/main/game_states.c", "Actor_step_pool_10", "real"),
+                    ("src/main/game_states.c", "Effect_step_main_pool", "real"),
+                    ("src/main/game_states.c", "Stack_restore_scratchpad", "real"),
                     ("src/main/game_8002C794.c", "Shadow_draw_queued_quad", "real"), ("src/main/game_80047318.c", "Effect_scale_spray_init", "real"), ("src/main/game_8005ECE0.c", "Start_pair_digits_draw", "real"), ("src/main/game_800203A8.c", "Debug_text_format_number"), ("src/main/game_800203A8.c", "Map_cell_cull", "real"), ("src/main/game_800203A8.c", "Map_scan_columns", "real"), ("src/main/game_800203A8.c", "Map_scan_rows", "real"), ("src/main/game_800203A8.c", "Map_draw_queued_tiles", "real"), ("src/main/game_800203A8.c", "Mesh_draw_indexed_colours", "real"), ("src/main/game_800203A8.c", "Mesh_draw_sequential_colours", "real"), ("src/main/game_800203A8.c", "Model_draw_jointed_block", "real"), ("src/main/game_8002E3D0.c", "Bearing_between_svec", "real"), ("src/main/game_8002E3D0.c", "Model_block_draw", "real"), ("src/main/game_8002E3D0.c", "Bearing_between_vec", "real"), ("src/main/model_jointed_unflagged.c", "Model_draw_jointed_unflagged", "real"),
                     ("src/main/actor_anim.c", "Math_steer_direction", "real"), ("src/main/game_8003545C.c", "Player_start_hit_effect", "real"), ("src/main/game_8003545C.c", "Nearobj_slot_take", "real"), ("src/main/game_80037534.c", "Stage_hed_find_node"), ("src/main/game_80037534.c", "Stage_idx_push_break_cell", "real"), ("src/main/game_80037534.c", "Stage_idx_break_record", "real"), ("src/main/game_80037534.c", "Stage_idx_debris", "real"), ("src/main/game_80037534.c", "Camera_set_shake_from_distance", "real"),
                     # the camera aim: Scene_view_draw (cross-object) and Camera_scene_step (its own unit; src/pc/functest/Camera_scene_step.c) replace it through ft_hook_Camera_build_orbit_matrix
@@ -234,8 +234,8 @@ FUNCTEST_DOUBLES = [("src/main/game_800155A4.c", "Sound_wait_for_fade_and_key_of
                     ("src/main/game_800203A8.c", "Model_split_quad", "real"),
                     # the loader's chunk dispatcher Cd_state_read_chunks (src/pc/functest/Cd_state_read_chunks.c) records its four CD routines and Sound_stop_used_slots, all C in its own unit
                     # (ft_hook_ldr, wraps.c; Sound_stop_used_slots's other caller, Game_over_state, reaches the generic hook through the same double)
-                    ("src/main/game_80017618.c", "Cd_pause_drive", "real"), ("src/main/game_80017618.c", "Cd_set_mode", "real"), ("src/main/game_80017618.c", "Cd_ring_read_start", "real"),
-                    ("src/main/game_80017618.c", "Cd_request_finish", "real"), ("src/main/game_80017618.c", "Sound_stop_used_slots", "real"),
+                    ("src/main/cd_loader.c", "Cd_pause_drive", "real"), ("src/main/cd_loader.c", "Cd_set_mode", "real"), ("src/main/cd_loader.c", "Cd_ring_read_start", "real"),
+                    ("src/main/cd_loader.c", "Cd_request_finish", "real"), ("src/main/cd_loader.c", "Sound_stop_used_slots", "real"),
                     # Model_draw_block_mode1 (the model block), called by Scene_view_draw in its own unit (its test records the call: wraps.c, FTG_24E94)
                     ("src/main/game_800203A8.c", "Model_draw_block_mode1", "real"),
                     # Start_strip_digits_draw (the number drawer, FUNCTIONAL, with its own test), called by Start_status_strip_draw in its own unit (that test replaces it by a recording double: wraps.c, ft_hook_Start_strip_digits_draw)
@@ -265,19 +265,19 @@ FUNCTEST_DOUBLES = [("src/main/game_800155A4.c", "Sound_wait_for_fade_and_key_of
     ("src/main/game_80031618.c", "Pool_take_classE0_object", "real"),
     ("src/main/game_800203A8.c", "Model_draw_jointed_st17", "real"),
     ("src/main/game_800203A8.c", "Model_draw_jointed", "real"),
-    ("src/main/game_80017618.c", "Cd_set_mix_volume", "real"),
+    ("src/main/cd_loader.c", "Cd_set_mix_volume", "real"),
     ("src/main/game.c", "Game_system_init", "real"),
     ("src/main/game.c", "Pads_update", "real"),
     ("src/main/game.c", "Debug_install_crash_handler", "real"),
     ("src/main/game.c", "Thread_slots_run", "real"),
     ("src/main/game.c", "Thread_open_slot", "real"),
-    ("src/main/game_80017618.c", "Cd_flush_marked_image_pages", "real"),
-    ("src/main/game_80017618.c", "Stage_image_upload", "real"),
-    ("src/main/game_80017618.c", "Fade_draw_overlay", "real"),
-    ("src/main/game_80017618.c", "Sound_frame_step", "real"),
+    ("src/main/cd_loader.c", "Cd_flush_marked_image_pages", "real"),
+    ("src/main/cd_loader.c", "Stage_image_upload", "real"),
+    ("src/main/cd_loader.c", "Fade_draw_overlay", "real"),
+    ("src/main/cd_loader.c", "Sound_frame_step", "real"),
     # Load_screen_spin_step's transform, called in its own unit: its test logs the call in order with the ten GetClut calls (src/pc/functest/Load_screen_spin_step.c)
-    ("src/main/game_80017618.c", "Load_screen_transform_points", "real"),
-    ("src/main/game_80017618.c", "Cd_supervise", "real"),
+    ("src/main/cd_loader.c", "Load_screen_transform_points", "real"),
+    ("src/main/cd_loader.c", "Cd_supervise", "real"),
     ("src/main/game_800203A8.c", "Debug_draw_text", "real"),
     ("src/main/game_800485E4.c", "Moji_run_windows", "real"),
     ("src/main/game_80064060.c", "Screen_fx_step", "real")]
@@ -293,7 +293,7 @@ FUNCTEST_FIXED_WRAPS = ["Table_lookup_entry_support", "SsInit", "SsSetTableSize"
                         "Buster_sort_parts_by_stat4", "Buster_sort_parts_by_stat1", "Buster_sort_parts_by_stat2", "Buster_sort_parts_by_stat3",
                         # st05's Stg_init_support_choice_actor: the position rounding (src/pc/functest/st05_Stg_init_support_choice_actor.c; ft_hook_Position_add_rotated_offset)
                         "Position_add_rotated_offset",
-                        # st00 Stg_anim_palette16_step's image copy (st00 calls game_80017618.c: cross-object; palette-copy hook; ft_hook_Memory_copy_blocks32)
+                        # st00 Stg_anim_palette16_step's image copy (st00 calls cd_loader.c: cross-object; palette-copy hook; ft_hook_Memory_copy_blocks32)
                         "Memory_copy_blocks32",
                         # Full-angle pose builder used by st06_Stg_step_saved_path_return.
                         "Actor_pose_build_yxz",
@@ -392,7 +392,7 @@ FUNCTEST_GEN_WRAPS = ["Actor_reset_24_joint_scales", "Memory_range_zero", "Hud_r
                       "Pool_take_small_effect", "rcos", "rsin",
                       # Moji_cmd_E4_answer_swap's test (src/pc/functest/Moji_cmd_E4_answer_swap.c): the argument-less routine it calls after the list swap (the other callees are above)
                       "Buster_levels_rebuild",
-                      # Camera_scene_step's test (src/pc/functest/Camera_scene_step.c): the camera's other step Camera_build_eye (game_8001DDE4.c; Camera_step_behind_player is C in its own unit since m7-lastasm1: a FUNCTEST_DOUBLES entry)
+                      # Camera_scene_step's test (src/pc/functest/Camera_scene_step.c): the camera's other step Camera_build_eye (scene_script.c; Camera_step_behind_player is C in its own unit since m7-lastasm1: a FUNCTEST_DOUBLES entry)
                       "Camera_build_eye",
                       # Stage_idx_apply_choices's test (src/pc/functest/Stage_idx_apply_choices.c): the stage 5 and 6 timers' set-up it calls first (game_8003B5B4.c, cross-object)
                       "Stage_choice_setup",
@@ -432,7 +432,7 @@ FUNCTEST_GEN_WRAPS = ["Actor_reset_24_joint_scales", "Memory_range_zero", "Hud_r
                       "__real_st14__St14_boss_enter_state_1",
                       "Hud_life_gauge_blink_clear"]
 # the callees of Contact_test_object that its test replaces by recording doubles (src/pc/functest/Contact_test_object.c; own hooks in wraps.c, NULL in every other test): the asm helpers of
-# game_800485E4.c except Contact_carry_position and Contact_push_out, which are C in Contact_test_object's own translation unit (since m7-card-t9n and m7-card-t9o: FUNCTEST_DOUBLES entries above; the others are cross-object references: the stubs are defined elsewhere), Math_rotate_point_about_pivot (game_8001F23C.c) and the library's RotMatrixYXZ
+# game_800485E4.c except Contact_carry_position and Contact_push_out, which are C in Contact_test_object's own translation unit (since m7-card-t9n and m7-card-t9o: FUNCTEST_DOUBLES entries above; the others are cross-object references: the stubs are defined elsewhere), Math_rotate_point_about_pivot (stage_sounds.c) and the library's RotMatrixYXZ
 FUNCTEST_HIT_WRAPS = ["MulMatrix2", "MulMatrix", "ApplyMatrix",
                       # st1a_Stg_draw_radial_bands.c: radial packet allocator.
                       "Effect_take_sprite_primitive",

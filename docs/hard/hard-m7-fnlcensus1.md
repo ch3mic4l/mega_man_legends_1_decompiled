@@ -14,8 +14,8 @@ Historical exact forms remain useful ruling evidence even where a newer compatib
 |---|---|---:|---|---|---|---|
 | F001 | `logo/main_80011A64:Logo_fade_setup` | 480 | M34 | M34/M27/P5 | Word stores across separately declared scene/step bytes; missing high-byte ownership. | [hard-m7-fnltriage1.md:67](hard-m7-fnltriage1.md#L67) |
 | F003 | `main/game:Boot_start_title_task` | 64 | D1 compiler | D1 (compiler gate) | Per-symbol absolute_extern compiler setting; full-image match does not admit a setting change. | [hard-m7-fnlmain5.md:30](hard-m7-fnlmain5.md#L30) |
-| F019 | `main/game_80017618:Sound_stop_used_slots` | 168 | P5 | P5; fnlmain8 R3 bounds | Empty do-while form walks the sequence pointer to +0x24 past its 32-byte table. | [hard-m7-promo4.md:32](hard-m7-promo4.md#L32) |
-| F025 | `main/game_80017618:Cd_supervise` | 336 | M6 | M6; compiler D1 ruling | Scalar extern in place of the real array extent. | [hard-m7-fnlmain4.md:72](hard-m7-fnlmain4.md#L72) |
+| F019 | `main/cd_loader:Sound_stop_used_slots` | 168 | P5 | P5; fnlmain8 R3 bounds | Empty do-while form walks the sequence pointer to +0x24 past its 32-byte table. | [hard-m7-promo4.md:32](hard-m7-promo4.md#L32) |
+| F025 | `main/cd_loader:Cd_supervise` | 336 | M6 | M6; compiler D1 ruling | Scalar extern in place of the real array extent. | [hard-m7-fnlmain4.md:72](hard-m7-fnlmain4.md#L72) |
 | F043 | `main/game_800203A8:Actor_draw_all` | 500 | M27 | M27/RB3 | Numeric timer address substituted for the symbolic extern. | [hard-m7-fnlmain3.md:14](hard-m7-fnlmain3.md#L14) |
 | F057 | `main/game_80037534:Camera_build_orbit_matrix` | 880 | R1 aliases | fnlmain8 R1; M6/P5 | Assembly-symbol alias views of three-halfword globals as complete vectors. | [hard-m7-fnlmain8.md:50](hard-m7-fnlmain8.md#L50) |
 | F059 | `main/game_80037534:Camera_scene_step` | 2616 | R2 residue | fnlmain8 R2; P5/P10 | PS1_RESIDUE on the fourth probe-input word plus a half-pair read; the real callee reads that word. | [hard-m7-fnlmain8.md:33](hard-m7-fnlmain8.md#L33) |
@@ -164,16 +164,16 @@ Claim snapshot: 2026-11-30, read-only `servbot ls`, task briefs, and `docs/claim
 | F077 | `main/game_800485E4:Map_wall_resolve_diagonal` | 1 | 724 | [hard-m7-fnlmain9.md:12](hard-m7-fnlmain9.md#L12) | Ruling hold: M1/P13; No overlapping live claim found |
 | F171 | `st09/text_80111650:Stg_jump_toward_player_step` | 1 | 836 | [hard-m7-fnlstage7.md:18](hard-m7-fnlstage7.md#L18) | Fresh compatible source and semantic validation required; No overlapping live claim found |
 | F168 | `st09/text_8010A13C:Stg_interactive_object_state` | 1 | 1080 | [hard-m7-fnlstage7.md:47](hard-m7-fnlstage7.md#L47) | Ruling hold: M1/D10 interactive-family devices; fresh compatible source and semantic validation required; No overlapping live claim found |
-| F012 | `main/game_80017618:Memory_range_zero` | 2 | 20 | [hard-m7-fnlmain8.md:19](hard-m7-fnlmain8.md#L19) | Fresh compatible source and semantic validation required; fnlmain10 ready (pool reservation); cdcharge1 running (PC_HOOK sites only) |
+| F012 | `main/cd_loader:Memory_range_zero` | 2 | 20 | [hard-m7-fnlmain8.md:19](hard-m7-fnlmain8.md#L19) | Fresh compatible source and semantic validation required; fnlmain10 ready (pool reservation); cdcharge1 running (PC_HOOK sites only) |
 | F138 | `st02/text:Stg_init_sequence_actor_cd` | 2 | 132 | [hard-m7-fnlstage6.md:20](hard-m7-fnlstage6.md#L20) | Ruling hold: P5/M11/M16; No overlapping live claim found |
 | F237 | `st1d/text:St1d_step_damage_dispatch` | 2 | 1304 | [hard-m7-fnlstage11.md:63](hard-m7-fnlstage11.md#L63) | Fresh compatible source and semantic validation required; No overlapping live claim found |
 | F179 | `st0b/text_80101270:Stg_update_multi_part_actor` | 2 | 2076 | [hard-m7-fnlstage7.md:25](hard-m7-fnlstage7.md#L25) | Fresh compatible source and semantic validation required; No overlapping live claim found |
-| F014 | `main/game_80017618:Memory_range_is_clear` | 3 | 40 | [hard-m7-fnlmain8.md:20](hard-m7-fnlmain8.md#L20) | Fresh compatible source and semantic validation required; fnlmain10 ready (pool reservation); cdcharge1 running (PC_HOOK sites only) |
+| F014 | `main/cd_loader:Memory_range_is_clear` | 3 | 40 | [hard-m7-fnlmain8.md:20](hard-m7-fnlmain8.md#L20) | Fresh compatible source and semantic validation required; fnlmain10 ready (pool reservation); cdcharge1 running (PC_HOOK sites only) |
 | F151 | `st05/text_8011A194:Stg_route_check_entry` | 3 | 456 | [hard-m7-fnlstage6.md:26](hard-m7-fnlstage6.md#L26) | Fresh compatible source and semantic validation required; No overlapping live claim found |
 | F159 | `st06/text_80117290:Stg_route_check_entry` | 3 | 456 | [hard-m7-fnlstage6.md:23](hard-m7-fnlstage6.md#L23) | Fresh compatible source and semantic validation required; No overlapping live claim found |
-| F005 | `main/game_800155A4:Stack_restore_scratchpad` | 4 | 24 | [hard-m7-fnlmain8.md:22](hard-m7-fnlmain8.md#L22) | Fresh compatible source and semantic validation required; fnlmain10 ready (pool reservation) |
-| F013 | `main/game_80017618:Memory_range_clear` | 4 | 24 | [hard-m7-fnlmain8.md:21](hard-m7-fnlmain8.md#L21) | Fresh compatible source and semantic validation required; fnlmain10 ready (pool reservation); cdcharge1 running (PC_HOOK sites only) |
-| F009 | `main/game_80017618:Stack_restore_high` | 4 | 24 | [hard-m7-fnlmain8.md:23](hard-m7-fnlmain8.md#L23) | Fresh compatible source and semantic validation required; fnlmain10 ready (pool reservation); cdcharge1 running (PC_HOOK sites only) |
+| F005 | `main/game_states:Stack_restore_scratchpad` | 4 | 24 | [hard-m7-fnlmain8.md:22](hard-m7-fnlmain8.md#L22) | Fresh compatible source and semantic validation required; fnlmain10 ready (pool reservation) |
+| F013 | `main/cd_loader:Memory_range_clear` | 4 | 24 | [hard-m7-fnlmain8.md:21](hard-m7-fnlmain8.md#L21) | Fresh compatible source and semantic validation required; fnlmain10 ready (pool reservation); cdcharge1 running (PC_HOOK sites only) |
+| F009 | `main/cd_loader:Stack_restore_high` | 4 | 24 | [hard-m7-fnlmain8.md:23](hard-m7-fnlmain8.md#L23) | Fresh compatible source and semantic validation required; fnlmain10 ready (pool reservation); cdcharge1 running (PC_HOOK sites only) |
 | F087 | `main/game_800485E4:Moji_cmd_call_selected` | 4 | 112 | [hard-m7-fnlmain9.md:10](hard-m7-fnlmain9.md#L10) | Ruling hold: P5/M11 incompatible callee; fresh compatible source and semantic validation required; No overlapping live claim found |
 | F205 | `st13/text_80104F90:Stg_enemy_hit_step` | 4 | 384 | [hard-m7-fnlstage11.md:18](hard-m7-fnlstage11.md#L18) | Ruling hold: P5/RB3/M11; No overlapping live claim found |
 | F160 | `st06/text_80117290:St06_step_damage_and_death_fx` | 4 | 760 | [hard-m7-fnlstage6.md:24](hard-m7-fnlstage6.md#L24) | Fresh compatible source and semantic validation required; No overlapping live claim found |
@@ -215,28 +215,28 @@ The alias audit added F124/F168/F221 via their historical func_ addresses (stage
 | F001 | `logo/main_80011A64:Logo_fade_setup` | 480 | R | 11 | [hard-m7-fnlstage11.md:27](hard-m7-fnlstage11.md#L27) |
 | F002 | `main/game:Debug_draw_crash_screen` | 1228 | S | 196 | [hard-m7-fnlmain8.md:79](hard-m7-fnlmain8.md#L79) |
 | F003 | `main/game:Boot_start_title_task` | 64 | R | 9 | [hard-m7-fnlmain8.md:32](hard-m7-fnlmain8.md#L32) |
-| F004 | `main/game_800155A4:Stack_switch_scratchpad` | 32 | S | 6 | [hard-m7-fnlmain8.md:26](hard-m7-fnlmain8.md#L26) |
-| F005 | `main/game_800155A4:Stack_restore_scratchpad` | 24 | S; N | 4 | [hard-m7-fnlmain8.md:22](hard-m7-fnlmain8.md#L22) |
-| F006 | `main/game_800155A4:Screen_curtain_draw` | 324 | S | 74 | [hard-m7-fnlmain8.md:67](hard-m7-fnlmain8.md#L67) |
-| F007 | `main/game_80017618:Stack_switch_high` | 80 | S | 20 | [hard-m7-fnlmain8.md:39](hard-m7-fnlmain8.md#L39) |
-| F008 | `main/game_80017618:func_800176DC` | 88 | S | 28 | [hard-m7-fnlmain8.md:44](hard-m7-fnlmain8.md#L44) |
-| F009 | `main/game_80017618:Stack_restore_high` | 24 | S; N | 4 | [hard-m7-fnlmain8.md:23](hard-m7-fnlmain8.md#L23) |
-| F010 | `main/game_80017618:Memory_copy_blocks16` | 56 | S | 18 | [hard-m7-fnlmain8.md:36](hard-m7-fnlmain8.md#L36) |
-| F011 | `main/game_80017618:Cd_flush_marked_image_pages` | 152 | S | 38 | [hard-m7-fnlmain8.md:49](hard-m7-fnlmain8.md#L49) |
-| F012 | `main/game_80017618:Memory_range_zero` | 20 | S; N | 2 | [hard-m7-fnlmain8.md:19](hard-m7-fnlmain8.md#L19) |
-| F013 | `main/game_80017618:Memory_range_clear` | 24 | S; N | 4 | [hard-m7-fnlmain8.md:21](hard-m7-fnlmain8.md#L21) |
-| F014 | `main/game_80017618:Memory_range_is_clear` | 40 | S; N | 3 | [hard-m7-fnlmain8.md:20](hard-m7-fnlmain8.md#L20) |
-| F015 | `main/game_80017618:Memory_clear_mask_bits` | 52 | S | 7 | [hard-m7-fnlmain8.md:29](hard-m7-fnlmain8.md#L29) |
-| F016 | `main/game_80017618:Fade_draw_overlay` | 268 | S | 21 | [hard-m7-fnlmain8.md:41](hard-m7-fnlmain8.md#L41) |
-| F017 | `main/game_80017618:Load_screen_spin_step` | 796 | S | 151 | [hard-m7-fnlmain8.md:75](hard-m7-fnlmain8.md#L75) |
-| F018 | `main/game_80017618:Load_screen_close_ring` | 1624 | S | 170 | [hard-m7-fnlmain8.md:77](hard-m7-fnlmain8.md#L77) |
-| F019 | `main/game_80017618:Sound_stop_used_slots` | 168 | R | 19 | [hard-m7-fnlmain8.md:37](hard-m7-fnlmain8.md#L37) |
-| F020 | `main/game_80017618:Sound_init` | 436 | S | 38 | [hard-m7-fnlmain8.md:48](hard-m7-fnlmain8.md#L48) |
-| F021 | `main/game_80017618:Sound_mixer_step` | 1024 | S | 48 | [hard-m7-fnlmain8.md:54](hard-m7-fnlmain8.md#L54) |
-| F022 | `main/game_80017618:Cd_read_buffer_start` | 228 | S | 22 | [hard-m7-fnlmain8.md:45](hard-m7-fnlmain8.md#L45) |
-| F023 | `main/game_80017618:Cd_state_read_range` | 688 | S | 62 | [hard-m7-fnlmain8.md:61](hard-m7-fnlmain8.md#L61) |
-| F024 | `main/game_80017618:Cd_state_read_chunks` | 3236 | S | 237 | [hard-m7-fnlmain8.md:81](hard-m7-fnlmain8.md#L81) |
-| F025 | `main/game_80017618:Cd_supervise` | 336 | R | 22 | [hard-m7-fnlmain8.md:47](hard-m7-fnlmain8.md#L47) |
+| F004 | `main/game_states:Stack_switch_scratchpad` | 32 | S | 6 | [hard-m7-fnlmain8.md:26](hard-m7-fnlmain8.md#L26) |
+| F005 | `main/game_states:Stack_restore_scratchpad` | 24 | S; N | 4 | [hard-m7-fnlmain8.md:22](hard-m7-fnlmain8.md#L22) |
+| F006 | `main/game_states:Screen_curtain_draw` | 324 | S | 74 | [hard-m7-fnlmain8.md:67](hard-m7-fnlmain8.md#L67) |
+| F007 | `main/cd_loader:Stack_switch_high` | 80 | S | 20 | [hard-m7-fnlmain8.md:39](hard-m7-fnlmain8.md#L39) |
+| F008 | `main/cd_loader:func_800176DC` | 88 | S | 28 | [hard-m7-fnlmain8.md:44](hard-m7-fnlmain8.md#L44) |
+| F009 | `main/cd_loader:Stack_restore_high` | 24 | S; N | 4 | [hard-m7-fnlmain8.md:23](hard-m7-fnlmain8.md#L23) |
+| F010 | `main/cd_loader:Memory_copy_blocks16` | 56 | S | 18 | [hard-m7-fnlmain8.md:36](hard-m7-fnlmain8.md#L36) |
+| F011 | `main/cd_loader:Cd_flush_marked_image_pages` | 152 | S | 38 | [hard-m7-fnlmain8.md:49](hard-m7-fnlmain8.md#L49) |
+| F012 | `main/cd_loader:Memory_range_zero` | 20 | S; N | 2 | [hard-m7-fnlmain8.md:19](hard-m7-fnlmain8.md#L19) |
+| F013 | `main/cd_loader:Memory_range_clear` | 24 | S; N | 4 | [hard-m7-fnlmain8.md:21](hard-m7-fnlmain8.md#L21) |
+| F014 | `main/cd_loader:Memory_range_is_clear` | 40 | S; N | 3 | [hard-m7-fnlmain8.md:20](hard-m7-fnlmain8.md#L20) |
+| F015 | `main/cd_loader:Memory_clear_mask_bits` | 52 | S | 7 | [hard-m7-fnlmain8.md:29](hard-m7-fnlmain8.md#L29) |
+| F016 | `main/cd_loader:Fade_draw_overlay` | 268 | S | 21 | [hard-m7-fnlmain8.md:41](hard-m7-fnlmain8.md#L41) |
+| F017 | `main/cd_loader:Load_screen_spin_step` | 796 | S | 151 | [hard-m7-fnlmain8.md:75](hard-m7-fnlmain8.md#L75) |
+| F018 | `main/cd_loader:Load_screen_close_ring` | 1624 | S | 170 | [hard-m7-fnlmain8.md:77](hard-m7-fnlmain8.md#L77) |
+| F019 | `main/cd_loader:Sound_stop_used_slots` | 168 | R | 19 | [hard-m7-fnlmain8.md:37](hard-m7-fnlmain8.md#L37) |
+| F020 | `main/cd_loader:Sound_init` | 436 | S | 38 | [hard-m7-fnlmain8.md:48](hard-m7-fnlmain8.md#L48) |
+| F021 | `main/cd_loader:Sound_mixer_step` | 1024 | S | 48 | [hard-m7-fnlmain8.md:54](hard-m7-fnlmain8.md#L54) |
+| F022 | `main/cd_loader:Cd_read_buffer_start` | 228 | S | 22 | [hard-m7-fnlmain8.md:45](hard-m7-fnlmain8.md#L45) |
+| F023 | `main/cd_loader:Cd_state_read_range` | 688 | S | 62 | [hard-m7-fnlmain8.md:61](hard-m7-fnlmain8.md#L61) |
+| F024 | `main/cd_loader:Cd_state_read_chunks` | 3236 | S | 237 | [hard-m7-fnlmain8.md:81](hard-m7-fnlmain8.md#L81) |
+| F025 | `main/cd_loader:Cd_supervise` | 336 | R | 22 | [hard-m7-fnlmain8.md:47](hard-m7-fnlmain8.md#L47) |
 | F026 | `main/game_800203A8:Map_draw_queued_tiles` | 380 | S; N | 1 | [hard-m7-fnlmain9.md:11](hard-m7-fnlmain9.md#L11) |
 | F027 | `main/game_800203A8:Map_draw_tiles` | 1700 | S | 106 | [hard-m7-fnlmain9.md:43](hard-m7-fnlmain9.md#L43) |
 | F028 | `main/game_800203A8:Tile_draw_by_depth` | 424 | S | 19 | [hard-m7-fnlmain9.md:18](hard-m7-fnlmain9.md#L18) |
@@ -312,7 +312,7 @@ The alias audit added F124/F168/F221 via their historical func_ addresses (stage
 | F098 | `main/game_8005ECE0:Start_pair_digits_draw` | 236 | S | 53 | [hard-m7-fnlmain8.md:57](hard-m7-fnlmain8.md#L57) |
 | F099 | `main/game_80064060:Fx_grid_draw` | 1040 | S | 120 | [hard-m7-fnlmain8.md:73](hard-m7-fnlmain8.md#L73) |
 | F100 | `main/game_80064060:Score_records_init` | 396 | R | 34 | [hard-m7-fnlmain8.md:69](hard-m7-fnlmain8.md#L69) |
-| F101 | `main/game_8001DDE4:Camera_build_eye` | 368 | S | 63 | [hard-m7-fnlmain8.md:62](hard-m7-fnlmain8.md#L62) |
+| F101 | `main/scene_script:Camera_build_eye` | 368 | S | 63 | [hard-m7-fnlmain8.md:62](hard-m7-fnlmain8.md#L62) |
 | F102 | `main/game_8002C794:Shadow_queue_actor_unclamped` | 312 | S | 51 | [hard-m7-fnlmain8.md:63](hard-m7-fnlmain8.md#L63) |
 | F103 | `main/game_8002C794:func_8002C8CC` | 324 | R | 42 | [hard-m7-fnlmain8.md:60](hard-m7-fnlmain8.md#L60) |
 | F104 | `main/game_8002D004:Effect_draw_queued_sprites` | 1172 | S | 44 | [hard-m7-fnlmain8.md:68](hard-m7-fnlmain8.md#L68) |

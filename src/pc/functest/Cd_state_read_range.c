@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic CD state, requests, file entries and drive responses.
- * Model: main/game_80017618/Cd_state_read_range.s. Every state/default and
+ * Model: main/cd_loader/Cd_state_read_range.s. Every state/default and
  * readiness/wait/skip/status/timeout gate, command order and parameter bytes,
  * all 127 volume calls, call-time global snapshots and final whole RAM. */
 #include "functest.h"

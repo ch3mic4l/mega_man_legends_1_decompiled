@@ -308,7 +308,7 @@ enum {
     FTG_B5B4,
     /* st1d_St1d_step_burst_then_fade.c (an effect-timer step): the HUD-row removal its state 1 calls (main, FAKEMATCH C in game_800485E4.c, --wrap) */
     FTG_5D6E8,
-    /* Camera_scene_step.c (the scene camera's step): the two steps it hands over to, Camera_build_eye (main, C in game_8001DDE4.c) and Camera_step_behind_player (C in its own unit: FTG_D, a FUNCTEST_DOUBLES double) */
+    /* Camera_scene_step.c (the scene camera's step): the two steps it hands over to, Camera_build_eye (main, C in scene_script.c) and Camera_step_behind_player (C in its own unit: FTG_D, a FUNCTEST_DOUBLES double) */
     FTG_1E550, FTG_392CC,
     /* st08_Stg_update_bouncing_actor.c (a stage record's move step): main's Actor_anim_unpack_pose (--wrap) and the overlay's func_80105B9C (C, FTG_D) */
     FTG_33A28, FTG_ST08_5B9C,
@@ -703,7 +703,7 @@ enum { FTT_B360 = 1, FTT_B540, FTT_B8B0, FTT_BA58 };
 typedef u32 FtNumDraw(u32 prim, u32 xy, s32 value, s32 flags);
 extern FtNumDraw *ft_hook_Start_strip_digits_draw;
 
-/* Sound_mixer_step.c (the sound mixer): its thirteen library calls (the stubs of src/pc/psyq/libsnd.c and libcd.c, other objects than its own game_80017618.c,
+/* Sound_mixer_step.c (the sound mixer): its thirteen library calls (the stubs of src/pc/psyq/libsnd.c and libcd.c, other objects than its own cd_loader.c,
  * so `ld --wrap` reaches them: FUNCTEST_FIXED_WRAPS), all through one recording hook, which replaces the stub while it is set; NULL outside that test.
  * The arguments as the callee receives them (16-bit ones sign-extended); CdMix gives its four bytes in a..d (the PS1 address of the record is ft_sndmix_atv). */
 typedef void FtSndMix(int kind, s32 a, s32 b, s32 c, s32 d);

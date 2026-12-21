@@ -888,7 +888,7 @@ still apply.
     - Allowed, for main `func_80017820` (`$sp` below a limit) and `func_80017860` (a `break` trap) only: a named PS1 asm macro in
       `include/ps1ops.h`, inline asm under `!VERSION_PC && !PERMUTER && !M2CTX` like `include/gte.h`, native C on PC. Both are
       architectural (a stack-pointer read, a trap); no C form exists. Inline asm stays forbidden everywhere else.
-  - User 2026-12-15 (TAIL-Q2, 20:12; m7-hasm1): FM8-R R4 (user 2026-11-30: the game_80017618 block 0x80017618-0x8001785C is
+  - User 2026-12-15 (TAIL-Q2, 20:12; m7-hasm1): FM8-R R4 (user 2026-11-30: the cd_loader block 0x80017618-0x8001785C is
     hand-written assembly, its nine functions FUNCTIONAL for good, outside every promotion pool) is lifted, so those nine may be
     tried for a match again. [M29] extends to `Stack_switch_high` and `Stack_restore_high`, which move `$sp`: an M29-style named
     macro for that one operation (PS1 inline asm under `!VERSION_PC && !PERMUTER && !M2CTX`, native C on PC), the rest of the body C.
@@ -897,7 +897,7 @@ still apply.
     every pool as their own "hand-written assembly" tier (TAIL-Q2 (a)): INCLUDE_ASM on the PS1, the PC C and functests kept, R4
     restored, the [M29] extension to `Stack_switch_high`/`Stack_restore_high` withdrawn.
   - User 2026-12-17 (TAILPLAN-Q2c, 00:43; m7-hasmtier2): main `Stack_switch_scratchpad` and `Stack_restore_scratchpad`
-    (game_800155A4, F004/F005) join the hand-written assembly tier as its tenth and eleventh functions; no attempt, and the
+    (game_states, F004/F005) join the hand-written assembly tier as its tenth and eleventh functions; no attempt, and the
     withdrawn inline-asm macro is not revived.
 
 ### M30: User 2026-11-07, retry16d (STG_SET_SCALEZ_COLOUR)
@@ -931,7 +931,7 @@ The user accepted the recommendation for the 35 functions held by m7-demrestore1
   including sites with two or more intervening calls. This does not make them plain MATCHING.
 - The four cast-wide functions (IDs 6, 7, 27, 30; 2,348 B) first try existing named pair/four-field macros under M32/M34 for MATCHING;
   otherwise a named split macro under P4 may yield FAKEMATCH(ps1-split, edited body). An unsupported form stays FUNCTIONAL.
-- Load_screen_bands_close (692 B, src/main/game_80017618.c) receives only the exact lint_accepted.yaml entry proposed in
+- Load_screen_bands_close (692 B, src/main/cd_loader.c) receives only the exact lint_accepted.yaml entry proposed in
   m7-demrestore1's report, with ruling: "user 2026-11-27 (Q1): accepts only this exact inline VERSION_PC to setTagLen conversion;
   no general macro proof relaxation". No other entry value changes.
 
@@ -1032,7 +1032,7 @@ functest and byte-identical rebuild; an excluded body or refused marker stays FU
         `MATRIX` padding stays refused.
       - `Stage_downtown_setup_request` and `Stage_city_hall_setup_request` are two `u8` objects (splat's separate bss labels), not a word array.
       - D1 (measure first, kept only on a MATCH with every neighbour): per-symbol `absolute_externs` for `game_800203A8.c`
-        [`Debug_text_page_shown`, `Debug_text_queue_end`], `game_8002D004.c` [the symbols of 8002E7A8/8002EE90/8002D50C], `game_8001DD88.c`
+        [`Debug_text_page_shown`, `Debug_text_queue_end`], `game_8002D004.c` [the symbols of 8002E7A8/8002EE90/8002D50C], `load_stream.c`
         [`Load_stream_cursor`] and `game_800485E4.c` [`D_80098934`].
 
 ### M37: User 2026-11-11 (D7 R1/R2, carry Q1/Q2, frame R1-R3, small Q1-Q5)

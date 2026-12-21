@@ -743,7 +743,7 @@ def test_real_logo_hard_functions_are_left_out_and_listed_with_all():
 
 def test_unit_g_is_the_files_own(tmp_path):
     """The -G-file blocking rule (docs/rodata.md) uses the C file's -G: main's loader file is -G0, the rest -G32."""
-    assert nxt.unit_g("main/game_80017618", "src/main/game_80017618.c") == 0
+    assert nxt.unit_g("main/cd_loader", "src/main/cd_loader.c") == 0
     assert nxt.unit_g("main/game", "src/main/game.c") == 32
     assert nxt.unit_g("st05/text", "src/ovl/st05/text.c") == 0
 

@@ -9,7 +9,7 @@ The edited-body FAKEMATCH tool support (lane1's m7-rulings1) is not on this bran
 recorded as "FAKEMATCH candidate, tool pending".
 
 Open-branch check (orchestrator test, 2026-11-19: `git diff master <b> -- FILE` non-empty and `git log --no-merges master..<b> -- FILE`
-lists a commit): none of the pool's files (`game.c`, `game_80017618.c`, `game_800203A8.c`, `game_8002D004.c`, `game_80031618.c`,
+lists a commit): none of the pool's files (`game.c`, `cd_loader.c`, `game_800203A8.c`, `game_8002D004.c`, `game_80031618.c`,
 `game_8003545C.c`, `game_80037534.c`, `game_8003BE40.c`, `game_80043F34.c`, `game_800485E4.c`) is changed by farmhits, lane3, lane4,
 lane6 or swfix. (A triple-dot `--name-only` listing had shown lane3 on three of them; that was the merge-base artifact.)
 

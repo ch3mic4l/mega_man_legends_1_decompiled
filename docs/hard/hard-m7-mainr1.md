@@ -6,7 +6,7 @@ candidates: `func_8003D6DC` (small Q3) went MATCHING; `Cd_enqueue_4_id` did not 
 
 | function | tried (each with real `CdRequest` fields for the word reads) | result | why not |
 | --- | --- | --- | --- |
-| `Cd_enqueue_4_id` (`game_80017618.c`, 188 B) | `node` as `CdRequest *`, `D_800989BC = CD_CUR()->arg8; D_800989C0 = CD_CUR()->argC; Cd_request_tail = ...` (the carry Q1 order) | 16 lines, score 730 | the field loads are struct references with a varying address, so cc1 may hoist them above the fixed global stores: both rise to the top of the tail and the `D_800989BC` store sinks |
+| `Cd_enqueue_4_id` (`cd_loader.c`, 188 B) | `node` as `CdRequest *`, `D_800989BC = CD_CUR()->arg8; D_800989C0 = CD_CUR()->argC; Cd_request_tail = ...` (the carry Q1 order) | 16 lines, score 730 | the field loads are struct references with a varying address, so cc1 may hoist them above the fixed global stores: both rise to the top of the tail and the `D_800989BC` store sinks |
 | | the same with the natural order (`D_800989BC`, `Cd_request_tail`, `D_800989C0`) | 16 lines, score 730 (same code) | as above |
 
 The original stores `D_800989BC` before it loads `+0xC`, so its read could not move above that store: either the reads were not

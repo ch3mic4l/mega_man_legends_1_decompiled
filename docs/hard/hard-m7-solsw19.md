@@ -11,7 +11,7 @@ The first measurement attempt lacked expected objects; `make expected` supplied 
 The sandbox blocks execution of the 32-bit cc1 (signal 31), so successful compiler measurements
 and byte-identity checks ran outside that sandbox. No compiler or host setting changed.
 Pool measurements used each explicit objdiff unit and its configured compiler settings:
-`main/game_8001DDE4` is the existing -G0 cut, the other two main units are -G32,
+`main/scene_script` is the existing -G0 cut, the other two main units are -G32,
 and overlays are -G0. The baseline ELF was fresh when the full pool was scored.
 Scratch variants used `--nonmatching --by-name`, because modifying a source makes its ELF stale.
 These by-name figures include alias-symbol spelling differences; they are not mixed with
@@ -84,9 +84,9 @@ actual new source variant was measured. No old logged form was repeated as a new
 | `st06/text_80107B94:func_80108F6C` | 3 differing lines (score 15) | untried: D7: saved +0x348 pointer accesses only one distinct halfword. | hard-m7-retry7b.md |
 | `st06/text_80107B94:func_8010A684` | 38 differing lines, size 540 vs 552 bytes (score 714) | untried: F18: saved pause-table address survives calls for one lookup; loads-only ruling does not cover it. | hard-m7-stagerule1.md |
 | `st06/text_80107B94:func_8010C0F4` | 2 differing lines (score 10) | untried: Overlapping word/halfword store order remains dependent, outside independent-store ruling. | hard-m7-stagefam6.md; hard-m7-retry7b.md |
-| `main/game_8001DDE4:func_8001E4C4` | 6 differing lines (score 38) | untried: Counter/pointer register swap; loop shapes, goto and cursor forms already logged. | hard-m7-maineighteenth1.md; hard-m7-mainsmall1.md |
-| `main/game_8001DDE4:func_8001E550` | 63 differing lines, size 364 vs 368 bytes (score 2503) | untried: Original reads an unassigned stack word; defined C cannot reproduce that input. | hard-m7-mainsecond4.md |
-| `main/game_8001DDE4:func_8001E968` | 26 differing lines (score 143) | untried: Register allocation; switch duplication tried, zero only with empty do/while device. | hard-m7-mainninth1.md; hard-m7-swfix27.md |
+| `main/scene_script:func_8001E4C4` | 6 differing lines (score 38) | untried: Counter/pointer register swap; loop shapes, goto and cursor forms already logged. | hard-m7-maineighteenth1.md; hard-m7-mainsmall1.md |
+| `main/scene_script:func_8001E550` | 63 differing lines, size 364 vs 368 bytes (score 2503) | untried: Original reads an unassigned stack word; defined C cannot reproduce that input. | hard-m7-mainsecond4.md |
+| `main/scene_script:func_8001E968` | 26 differing lines (score 143) | untried: Register allocation; switch duplication tried, zero only with empty do/while device. | hard-m7-mainninth1.md; hard-m7-swfix27.md |
 | `main/game_80047318:func_80047354` | 153 differing lines, size 768 vs 848 bytes (score 9548) | untried: Second-switch tail merging; arm duplication/typed forms already logged. | hard-m7-mainretry5.md; hard-m7-maintwentieth1.md |
 | `main/game_80047318:func_800477A0` | 88 differing lines (score 3270) | untried: Typed motion/matrix and per-case stores already logged; register/branch differences remain. | hard-m7-mainbig5.md; hard-m7-stageasm48.md |
 | `main/game_80047318:Effect_draw_radial_lines` | 79 differing lines, size 924 vs 928 bytes (score 3785) | untried: Typed radial record, trig/primitive registers and loop widths already logged. | hard-m7-mainretry5.md; hard-m7-maintwentieth1.md |

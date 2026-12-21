@@ -7,7 +7,7 @@ No compiler configuration, claims row, symbol name or test registration changed.
 farm suite or local pc-test was run. Conversion work stopped before the 22:25 cutoff.
 
 Pool entry measurements use `tools/diff.py FUNC --unit UNIT --nonmatching` at configured settings.
-Main `game_800155A4.c` and `game_8005ECE0.c` are -G0 cuts; `game_80063BA8.c` is -G32;
+Main `game_states.c` and `game_8005ECE0.c` are -G0 cuts; `game_80063BA8.c` is -G32;
 all overlays are -G0. Initial measurements required `make expected`; the sandbox rejects the
 32-bit cc1 with Bad system call, so successful compilations ran outside that restriction.
 
@@ -85,10 +85,10 @@ The four fresh misses are above; other rows were screened without replaying a lo
 | `src/main/game_8005ECE0.c` | `func_80062028` | 60 differing lines, size 252 vs 240 bytes (score 3495) | `hard-m7-mainold1.md`: Structured and goto loops plus constant-hoisting variants already logged. |
 | `src/main/game_8005ECE0.c` | `func_80062118` | 59 differing lines, size 340 vs 356 bytes (score 1295) | `hard-m7-mainretry3.md`: Typed sprite, split number calls and initial-cursor variants already logged; cursor folding remains. |
 | `src/main/game_8005ECE0.c` | `func_8006227C` | 53 differing lines, size 248 vs 236 bytes (score 4005) | `hard-m7-mainrule1.md`: Goto retry was tried; quotient and packet scheduling still differ. |
-| `src/main/game_800155A4.c` | `func_80015DB4` | 18 differing lines (score 300) | `hard-m7-mainretry3.md`: Fresh typed row-pointer miss; details below. |
-| `src/main/game_800155A4.c` | `func_80016E90` | 74 differing lines, size 328 vs 324 bytes (score 3919) | `hard-m7-mainleast1.md`: Fresh integer-cursor reuse and named-constant misses; details below. |
-| `src/main/game_800155A4.c` | `func_800175D8` | 6 differing lines, size 8 vs 32 bytes (score 600) | `hard-m7-mainretry3.md`: Machine-state stack switch; native no-op. Matching needs register-pinning devices. |
-| `src/main/game_800155A4.c` | `func_800175FC` | 4 differing lines, size 8 vs 24 bytes (score 400) | `hard-m7-mainretry3.md`: Machine-state stack restore; native no-op. Matching needs register-pinning devices. |
+| `src/main/game_states.c` | `func_80015DB4` | 18 differing lines (score 300) | `hard-m7-mainretry3.md`: Fresh typed row-pointer miss; details below. |
+| `src/main/game_states.c` | `func_80016E90` | 74 differing lines, size 328 vs 324 bytes (score 3919) | `hard-m7-mainleast1.md`: Fresh integer-cursor reuse and named-constant misses; details below. |
+| `src/main/game_states.c` | `func_800175D8` | 6 differing lines, size 8 vs 32 bytes (score 600) | `hard-m7-mainretry3.md`: Machine-state stack switch; native no-op. Matching needs register-pinning devices. |
+| `src/main/game_states.c` | `func_800175FC` | 4 differing lines, size 8 vs 24 bytes (score 400) | `hard-m7-mainretry3.md`: Machine-state stack restore; native no-op. Matching needs register-pinning devices. |
 | `src/ovl/st11/text_801041A4.c` | `func_80106558` | 27 differing lines, size 352 vs 316 bytes (score 2745) | `hard-m7-famport4.md`: Real flag-word copy retained; broad/named clears already tried, call scheduling remains. |
 | `src/ovl/st11/text_801041A4.c` | `func_80106964` | 142 differing lines, size 832 vs 716 bytes (score 9750) | `hard-m7-famport4.md`: Semantic scopes and vector-copy bridges already tried; no new call-setup form identified. |
 | `src/ovl/st11/text_801041A4.c` | `func_80106D00` | 16 differing lines, size 276 vs 260 bytes (score 1045) | `hard-m7-famport4.md`: Byte-reset loop versus two word clears; named-byte, memset and zero-image variants already tried. |

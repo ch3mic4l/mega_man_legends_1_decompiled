@@ -570,7 +570,7 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st0b 0x80114E3C` | `St0b_defer_record_48_free_4E3C` (was `func_80114E3C`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_80031988`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |
 | `st0b 0x80115048` | `St0b_defer_record_48_free_5048` (was `func_80115048`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_80031988`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |
 | `st0b 0x80115760` | `St0b_defer_record_48_free_5760` (was `func_80115760`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_80031988`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |
-| `st0b 0x801026E4` | `St0b_advance_scene_script_record_26E4` (was `func_801026E4`) | func | Applied by m7-stgfam5plus5 r1. New individual name, sole direct callee `func_8001F158`; no constant arguments. Verified behaviour in src/main/game_8001DDE4.c. |
+| `st0b 0x801026E4` | `St0b_advance_scene_script_record_26E4` (was `func_801026E4`) | func | Applied by m7-stgfam5plus5 r1. New individual name, sole direct callee `func_8001F158`; no constant arguments. Verified behaviour in src/main/scene_script.c. |
 | `st0b 0x801070B0` | `St0b_free_multi_part_actor_and_child_70B0` (was `func_801070B0`) | func | Applied by m7-stgfam5plus5 r1. New individual name, sole direct callee `St0b_free_multi_part_actor_and_child`; no constant arguments. Verified behaviour in the named direct callee and its definition. |
 | `st0b 0x8010F1B4` | `St0b_spawn_kind5_effect_at_pos_F1B4` (was `func_8010F1B4`) | func | Applied by m7-stgfam5plus5 r1. New individual name, sole direct callee `Stg_fx_spawn_kind5_at_pos`; no constant arguments. Verified behaviour in the named direct callee and its definition. |
 | `st0b 0x8010F1D4` | `St0b_spawn_kind5_effect_at_pos_F1D4` (was `func_8010F1D4`) | func | Applied by m7-stgfam5plus5 r1. New individual name, sole direct callee `Stg_fx_spawn_kind5_at_pos`; no constant arguments. Verified behaviour in the named direct callee and its definition. |
@@ -976,7 +976,7 @@ Kept raw (30 remaining `PS1-layout` lines):
 
 In step 1, `Stg_step_lake_entry_cd` sets `pl->kind` to 3 before clearing `pl->f09`.
 The store (`sb`) addresses the existing `u8 PL_WORK.kind` at +0x08, checked by
-`plwork_off_kind` in `include/plwork.h`. Two functions in `src/main/game_800155A4.c`
+`plwork_off_kind` in `include/plwork.h`. Two functions in `src/main/game_states.c`
 read that byte with `lbu`. `Game_play_state` tests for 1 and `Player_place_at_spawn`
 tests for 3 before saving the player's position, fixed-point coordinates and rotation.
 ## m7-subrec201 r1: remaining tagged groups in `text_80101270.c` (2026-12-11)

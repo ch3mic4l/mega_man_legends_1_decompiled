@@ -37,7 +37,7 @@ MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING:
     outside the `for`, the statements and declarations in other orders, `hdr >>= 8` before n2: all 3 lines. n1 / n2 as `u8`: 36 lines;
     n2 written out at each use (no local): 33; n2 computed before n1: 6; the copies' pointer set before `pa`: 9.
 
-- `func_80017B24` (`game_80017618.c`, 268 B), 61 -> 21 lines in place (score 2,915 -> 295; 18 by `diff.py --nonmatching`), committed
+- `func_80017B24` (`cd_loader.c`, 268 B), 61 -> 21 lines in place (score 2,915 -> 295; 18 by `diff.py --nonmatching`), committed
   (`957f48d9`). The scratchpad buffer byte is re-read for each of the three colour stores, as the asm does (each byte store may alias it),
   then read once into `buf` for the two `addPrim` links. The old comment's "12 lines" was stale. Left: the asm's 0x18-byte frame (this
   leaf needs none) and the swapped registers of `buf` and the 0xFF000000 mask (a2 / a3). An unused `s32 pad[2]` gives a frame and 11 lines

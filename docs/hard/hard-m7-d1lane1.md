@@ -7,12 +7,12 @@
 Kept: nothing. The seventeenth D1 amendment (`-G0` + `-fno-expensive-optimizations` for a one-function file
 `game_8001C95C.c`) was **measured, not adopted** (r2, 2026-10-28): its only gain, `func_8001C95C`, needed a scalar `extern u8
 Cd_result;` for an 8-byte array object (UB, refused by the 2026-10-28 ruling), and no device-free array form matches. The loader
-cut was undone in `398f65c05` (everything back in `game_80017618.c` at its previous settings).
+cut was undone in `398f65c05` (everything back in `cd_loader.c` at its previous settings).
 
-## -fno-expensive-optimizations over `game_80017618.c` (func_80018534, func_8001B89C and the loader's other candidates)
+## -fno-expensive-optimizations over `cd_loader.c` (func_80018534, func_8001B89C and the loader's other candidates)
 
 Two kinds of figures. The r1 columns (lines off) come from r1's scratch drafts, which were not kept, and use r1's convention. The r2
-columns were re-measured with `tools/diff.py --unit main/game_80017618` over the whole file at `-G0` (default flags, then with the
+columns were re-measured with `tools/diff.py --unit main/cd_loader` over the whole file at `-G0` (default flags, then with the
 flag), and count every differing line; a size is given as ours / expected, and the plain-build (INCLUDE_ASM) lines of a function after
 a size-shifted neighbour include relocation-offset artifacts. "no NM body" = the tree has no C body to compile, so only the ASM
 version's equal size is measurable.

@@ -547,9 +547,9 @@ earlier spelling back (identifier-only, `make check` byte-identical per commit).
 Identifier-only data names; types, access forms and codegen comments retained. Evidence: [name rows](../naming/st1d.md#m7-namepass21-r1).
 
 - `D_80114858` -> `St1d_entry_scratchpad50_words`: Entry-indexed word copied to scratchpad 0x50; no stronger interpretation claimed. Existing pointer forms are retained.
-- `D_801140A4` -> `St1d_pool_20_handler_rows`: Installed at scratchpad 0x58; main game_800155A4.c pool dispatch consumes this table.
-- `D_80114244` -> `St1d_pool_40_handler_rows`: Installed at scratchpad 0x5C; main game_800155A4.c pool dispatch consumes this table.
-- `D_80114394` -> `St1d_pool_E0_handlers`: Installed at scratchpad 0x6C; main game_800155A4.c pool dispatch consumes this table.
+- `D_801140A4` -> `St1d_pool_20_handler_rows`: Installed at scratchpad 0x58; main game_states.c pool dispatch consumes this table.
+- `D_80114244` -> `St1d_pool_40_handler_rows`: Installed at scratchpad 0x5C; main game_states.c pool dispatch consumes this table.
+- `D_80114394` -> `St1d_pool_E0_handlers`: Installed at scratchpad 0x6C; main game_states.c pool dispatch consumes this table.
 
 ## m7-namepass46 r1
 

@@ -37,13 +37,13 @@ COV = "build/pc-cov/"
 
 # The 22 final FUNCTIONAL rows (docs/hard/tail-final.md): (row, functest name, source, function)
 FINAL = [
-    ("F017", "Load_screen_spin_step", "src/main/game_80017618.c", "Load_screen_spin_step"),
-    ("F018", "Load_screen_close_ring", "src/main/game_80017618.c", "Load_screen_close_ring"),
-    ("F020", "Sound_init", "src/main/game_80017618.c", "Sound_init"),
-    ("F021", "Sound_mixer_step", "src/main/game_80017618.c", "Sound_mixer_step"),
-    ("F022", "Cd_read_buffer_start", "src/main/game_80017618.c", "Cd_read_buffer_start"),
-    ("F023", "Cd_state_read_range", "src/main/game_80017618.c", "Cd_state_read_range"),
-    ("F024", "Cd_state_read_chunks", "src/main/game_80017618.c", "Cd_state_read_chunks"),
+    ("F017", "Load_screen_spin_step", "src/main/cd_loader.c", "Load_screen_spin_step"),
+    ("F018", "Load_screen_close_ring", "src/main/cd_loader.c", "Load_screen_close_ring"),
+    ("F020", "Sound_init", "src/main/cd_loader.c", "Sound_init"),
+    ("F021", "Sound_mixer_step", "src/main/cd_loader.c", "Sound_mixer_step"),
+    ("F022", "Cd_read_buffer_start", "src/main/cd_loader.c", "Cd_read_buffer_start"),
+    ("F023", "Cd_state_read_range", "src/main/cd_loader.c", "Cd_state_read_range"),
+    ("F024", "Cd_state_read_chunks", "src/main/cd_loader.c", "Cd_state_read_chunks"),
     ("F032", "Backdrop_draw_layers", "src/main/game_800203A8.c", "Backdrop_draw_layers"),
     ("F062", "StgFx_step_effect", "src/main/game_80043F34.c", "StgFx_step_effect"),
     ("F075", "Map_part_collide", "src/main/game_800485E4.c", "Map_part_collide"),

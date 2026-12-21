@@ -1,4 +1,4 @@
-/* Equivalence test of `Fade_build_darkened_palettes` (MATCHING since m7-swfix23) (src/main/game_80017618.c): writes the darkened copy of two 128-colour runs of the palette image
+/* Equivalence test of `Fade_build_darkened_palettes` (MATCHING since m7-swfix23) (src/main/cd_loader.c): writes the darkened copy of two 128-colour runs of the palette image
  * Fade_palette_image. The expectation comes from the original asm, read instruction by instruction (Fade_build_darkened_palettes.s of the matching build's split):
  *
  *   - the fade level is a signed halfword (lh) at Game_fade_level; the two thresholds are unsigned compares (sltiu) against 0x41 and 0x21 of that

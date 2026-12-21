@@ -5,7 +5,7 @@ Main is built at -G32, provisionally: 32 is the smallest value consistent with t
 The value is settled by the first function or object whose compiled result differs between the two. This tool
 watches for it. Every C file of a unit that `config/compilers.yaml` marks `g_provisional` is compiled a second time
 at `-G64` (cc1 and maspsx both, through the unit's own pipeline: `configure.cc_stages`; ninja builds these
-objects into `build/<version>/gprobe/`, target `gprobe`) and compared against the normal object. A file with its own `-G` (`files:` under the unit: `game_80017618.c` at -G0)
+objects into `build/<version>/gprobe/`, target `gprobe`) and compared against the normal object. A file with its own `-G` (`files:` under the unit: `cd_loader.c` at -G0)
 is fixed, not provisional, and is not probed; the summary line names such files. A file with only its own `opt`
 (`files:`) is still probed, with that `opt` in both compiles.
 

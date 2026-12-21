@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets and record fields derived by hand from the asm. */
-/* Test of the MATCHING `Game_over_state` (src/main/game_800155A4.c), its step 2 (the CD restart that ends with the sound request 0x41), and of the steps that do nothing. The expectation is
+/* Test of the MATCHING `Game_over_state` (src/main/game_states.c), its step 2 (the CD restart that ends with the sound request 0x41), and of the steps that do nothing. The expectation is
  * read from the original's asm (Game_over_state.s of the matching build's split), not taken from the C:
  *
  *   - the step byte is read with `lb` and compared as unsigned with 7 (`sltiu`): 7 and above, and every negative byte, leave the function at once, nothing called, nothing stored;

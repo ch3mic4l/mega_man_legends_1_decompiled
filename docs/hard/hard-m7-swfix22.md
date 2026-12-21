@@ -21,7 +21,7 @@ The same form also matches **`Moji_draw_E3_scenario_text_request`** without its 
 MATCHING with the device today; it was measured here and not changed, because the do-while audit (mml-coder, m7-dwaudit2) owns that
 site.
 
-### `func_8001DA8C` (`game_80017618.c`, 580 B): matches only with the constant 0x80 in a local
+### `func_8001DA8C` (`cd_loader.c`, 580 B): matches only with the constant 0x80 in a local
 
 A 15-min farm permuter run (job `mn3uwybd`) from the form below reached score 0. Reduced by hand, the matching body needs one change
 against swfix21's 14-line form, measured in place:
@@ -65,7 +65,7 @@ cross-jump, it gets worse (scratch, against 11 lines / score 65 with the 4-line 
 - `goto start` replaced: 15 (515), 564 against 548 B.
 - Both replaced: 22 (855); with the store form as well: 23 (865).
 
-### `func_8001782C` (`game_80017618.c`, 52 B): 8 lines, register allocation only
+### `func_8001782C` (`cd_loader.c`, 52 B): 8 lines, register allocation only
 
 The original keeps the `-1` in `v0`, `a & b` in a register of its own (`a3`) and the two words in `t0` / `t1`, never using `v1`.
 - Without the `ones` local, cc1 folds `^ -1` into a `nor`: 44 against 52 B, for every form tried (`^ 0xFFFFFFFF`, `*dst ^= *src & *dst`,

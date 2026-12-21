@@ -1,4 +1,4 @@
-/* Cpu_break_1_6 (src/main/game_80017618.c) through PS1_BREAK (include/ps1ops.h): the asm is `break 1, 6`, a trap the game never
+/* Cpu_break_1_6 (src/main/cd_loader.c) through PS1_BREAK (include/ps1ops.h): the asm is `break 1, 6`, a trap the game never
  * comes back from. On the PC the trap stops the program through ps1_fatal (PC_HOOK(break_trap), src/pc/runtime/hooks.c): the test
  * catches the stop with the fatal hook, checks that it happened before the function returned and that the message names the code
  * `break 1, 6`. The negative control runs a function that returns through the same trap harness and must not be reported. */

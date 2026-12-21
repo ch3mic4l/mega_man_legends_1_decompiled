@@ -422,7 +422,7 @@ def test_plain_ninja_reruns_configure_when_the_disc_config_changes(tmp_path):
 
 # --- per-file -G and opt (compilers.yaml `files:`) in build.ninja -----------------------------------------
 
-LOADER = "src/main/game_80017618.c"
+LOADER = "src/main/cd_loader.c"
 
 
 def main_edges(monkeypatch, files=None):
@@ -438,8 +438,8 @@ def main_edges(monkeypatch, files=None):
     configure.write_compiler_rules(n, "main", comp)
     monkeypatch.setattr(Path, "read_text", lambda self, *a, **k: "")
     monkeypatch.setattr(configure, "parse_ld_objects", lambda text, build: [
-        ("build/us/main/src/main/game_80017618.c.o", LOADER),
-        ("build/us/main/src/main/game_80014AC0.c.o", "src/main/game_80014AC0.c")])
+        ("build/us/main/src/main/cd_loader.c.o", LOADER),
+        ("build/us/main/src/main/motion_script.c.o", "src/main/motion_script.c")])
     probes = []
     opts = {"build_path": "build/us/main"}
     configure.build_objects(n, "main", UNITS["main"], opts, Path("build/us/main/.splat-stamp"),
@@ -450,10 +450,10 @@ def main_edges(monkeypatch, files=None):
 def test_file_with_its_own_g_gets_its_own_rule_and_no_probe(monkeypatch):
     text, probes = main_edges(monkeypatch)
     lines = text.replace("$\n", "").splitlines()
-    assert "build build/us/main/src/main/game_80017618.c.o: cc_main_g0 " + LOADER in "\n".join(lines)
-    assert "build build/us/main/src/main/game_80014AC0.c.o: cc_main src/main/game_80014AC0.c" in "\n".join(lines)
-    assert probes == ["build/us/main/src/main/game_80014AC0.c.o"]                 # the -G64 twin only for the provisional file
-    assert "gprobe/main/src/main/game_80017618" not in text and "gprobe/main/src/main/game_80014AC0.c.o" in text
+    assert "build build/us/main/src/main/cd_loader.c.o: cc_main_g0 " + LOADER in "\n".join(lines)
+    assert "build build/us/main/src/main/motion_script.c.o: cc_main src/main/motion_script.c" in "\n".join(lines)
+    assert probes == ["build/us/main/src/main/motion_script.c.o"]                 # the -G64 twin only for the provisional file
+    assert "gprobe/main/src/main/cd_loader" not in text and "gprobe/main/src/main/motion_script.c.o" in text
 
 
 def test_rules_carry_the_right_g_and_hack(monkeypatch):
@@ -475,7 +475,7 @@ def test_rules_carry_the_right_g_and_hack(monkeypatch):
 def test_cc_rule_names():
     comp = configure.unit_compiler(COMPILERS, "main")
     assert configure.cc_rule("main", comp, LOADER) == "cc_main_g0"
-    assert configure.cc_rule("main", comp, "src/main/game_80014AC0.c") == "cc_main"
+    assert configure.cc_rule("main", comp, "src/main/motion_script.c") == "cc_main"
     assert configure.cc_rule("logo", configure.unit_compiler(COMPILERS, "logo"), "src/logo/main.c") == "cc_logo"
 
 
@@ -495,21 +495,21 @@ def rule_commands(text):
 def test_file_with_g_and_opt_gets_one_rule_named_after_both(monkeypatch):
     text, probes = main_edges(monkeypatch, {LOADER: {"g": 0, "opt": NOEXP}})
     rule = "cc_main_g0_o2_fno_expensive_optimizations"
-    assert f"build build/us/main/src/main/game_80017618.c.o: {rule} {LOADER}" in text.replace("$\n", "")
+    assert f"build build/us/main/src/main/cd_loader.c.o: {rule} {LOADER}" in text.replace("$\n", "")
     commands = rule_commands(text)
     assert "-fno-expensive-optimizations" in commands[rule] and "-G0" in commands[rule]
     assert "-fno-expensive-optimizations" not in commands["cc_main"] and "-G32" in commands["cc_main"]
-    assert probes == ["build/us/main/src/main/game_80014AC0.c.o"]                 # it has its own -G: no probe
+    assert probes == ["build/us/main/src/main/motion_script.c.o"]                 # it has its own -G: no probe
 
 
 def test_file_with_only_opt_keeps_the_unit_g_and_is_probed_with_that_opt(monkeypatch):
     text, probes = main_edges(monkeypatch, {LOADER: {"opt": NOEXP}})
     flat = text.replace("$\n", "")
-    assert f"build build/us/main/src/main/game_80017618.c.o: cc_main_o2_fno_expensive_optimizations {LOADER}" in flat
-    assert probes == ["build/us/main/src/main/game_80017618.c.o", "build/us/main/src/main/game_80014AC0.c.o"]
-    assert ("build build/us/gprobe/main/src/main/game_80017618.c.o: "
+    assert f"build build/us/main/src/main/cd_loader.c.o: cc_main_o2_fno_expensive_optimizations {LOADER}" in flat
+    assert probes == ["build/us/main/src/main/cd_loader.c.o", "build/us/main/src/main/motion_script.c.o"]
+    assert ("build build/us/gprobe/main/src/main/cd_loader.c.o: "
             f"cc_main_gprobe_o2_fno_expensive_optimizations {LOADER}") in flat
-    assert "build build/us/gprobe/main/src/main/game_80014AC0.c.o: cc_main_gprobe src/main/game_80014AC0.c" in flat
+    assert "build build/us/gprobe/main/src/main/motion_script.c.o: cc_main_gprobe src/main/motion_script.c" in flat
     commands = rule_commands(text)
     own, probe = commands["cc_main_o2_fno_expensive_optimizations"], commands["cc_main_gprobe_o2_fno_expensive_optimizations"]
     assert "-G32" in own and "-fno-expensive-optimizations" in own and configure.INCLUDE_ASM_HACK_DEFINE in own
@@ -521,17 +521,17 @@ def test_cc_rule_names_with_opt():
     comp = configure.unit_compiler({**COMPILERS, "units": {**COMPILERS["units"], "main": {
         **COMPILERS["units"]["main"], "files": {LOADER: {"g": 0, "opt": NOEXP}}}}}, "main")
     assert configure.cc_rule("main", comp, LOADER) == "cc_main_g0_o2_fno_expensive_optimizations"
-    assert configure.cc_rule("main", comp, "src/main/game_80014AC0.c") == "cc_main"
+    assert configure.cc_rule("main", comp, "src/main/motion_script.c") == "cc_main"
     assert configure.file_settings(comp, LOADER) == (0, ("-O2", "-fno-expensive-optimizations"))
-    assert configure.file_settings(comp, "src/main/game_80014AC0.c") == (32, ("-O2",))
+    assert configure.file_settings(comp, "src/main/motion_script.c") == (32, ("-O2",))
 
 
 def test_file_with_its_own_aspsx_gets_its_own_rules(monkeypatch):
     text, probes = main_edges(monkeypatch, {LOADER: {"aspsx": "2.34"}})
     flat = text.replace("$\n", "")
-    assert f"build build/us/main/src/main/game_80017618.c.o: cc_main_aspsx_2_34 {LOADER}" in flat
-    assert f"build build/us/gprobe/main/src/main/game_80017618.c.o: cc_main_gprobe_aspsx_2_34 {LOADER}" in flat
-    assert "build build/us/main/src/main/game_80014AC0.c.o: cc_main src/main/game_80014AC0.c" in flat
+    assert f"build build/us/main/src/main/cd_loader.c.o: cc_main_aspsx_2_34 {LOADER}" in flat
+    assert f"build build/us/gprobe/main/src/main/cd_loader.c.o: cc_main_gprobe_aspsx_2_34 {LOADER}" in flat
+    assert "build build/us/main/src/main/motion_script.c.o: cc_main src/main/motion_script.c" in flat
     commands = rule_commands(text)
     for rule, g in (("cc_main", "-G32"), ("cc_main_gprobe", "-G64")):
         assert "--aspsx-version=2.56" in commands[rule] and "--aspsx-version=2.34" not in commands[rule]
@@ -539,7 +539,7 @@ def test_file_with_its_own_aspsx_gets_its_own_rules(monkeypatch):
         assert "--aspsx-version=2.34" in own and "--aspsx-version=2.56" not in own and g in own
 
 
-GAME = "src/main/game_80014AC0.c"
+GAME = "src/main/motion_script.c"
 
 
 def rule_names(text):
@@ -554,8 +554,8 @@ def test_opts_differing_only_in_spacing_or_quoting_share_one_rule(monkeypatch):
     rule = "cc_main_o2_fno_expensive_optimizations"
     assert names.count(rule) == 1 and names.count("cc_main_gprobe_o2_fno_expensive_optimizations") == 1
     flat = text.replace("$\n", "")
-    assert f"build build/us/main/src/main/game_80017618.c.o: {rule} {LOADER}" in flat
-    assert f"build build/us/main/src/main/game_80014AC0.c.o: {rule} {GAME}" in flat
+    assert f"build build/us/main/src/main/cd_loader.c.o: {rule} {LOADER}" in flat
+    assert f"build build/us/main/src/main/motion_script.c.o: {rule} {GAME}" in flat
     comp = configure.unit_compiler({**COMPILERS, "units": {**COMPILERS["units"], "main": {
         **COMPILERS["units"]["main"], "files": files}}}, "main")
     assert configure.file_settings(comp, LOADER) == configure.file_settings(comp, GAME)
@@ -1263,10 +1263,10 @@ def test_a_non_matching_main_builds_each_c_file_twice_and_the_layout_edge_waits_
 def test_file_with_absolute_externs_gets_its_own_rule_wrapper_dep_and_probe(monkeypatch):
     text, probes = main_edges(monkeypatch, {GAME: {"absolute_externs": ["D_1"]}})
     flat = text.replace("$\n", "")
-    edge = next(l for l in flat.splitlines() if l.startswith("build build/us/main/src/main/game_80014AC0.c.o:"))
+    edge = next(l for l in flat.splitlines() if l.startswith("build build/us/main/src/main/motion_script.c.o:"))
     assert f": cc_main_abs_d_1 {GAME}" in edge and configure.EXTERN_ABSOLUTE in edge
-    assert "build/us/main/src/main/game_80014AC0.c.o" in probes             # no own -G: still probed, with the wrapper
-    assert f"build build/us/gprobe/main/src/main/game_80014AC0.c.o: cc_main_gprobe_abs_d_1 {GAME}" in flat
+    assert "build/us/main/src/main/motion_script.c.o" in probes             # no own -G: still probed, with the wrapper
+    assert f"build build/us/gprobe/main/src/main/motion_script.c.o: cc_main_gprobe_abs_d_1 {GAME}" in flat
     commands = rule_commands(text)
     assert f"{configure.EXTERN_ABSOLUTE} --symbol D_1 --" in commands["cc_main_abs_d_1"]
     assert "-G64" in commands["cc_main_gprobe_abs_d_1"] and configure.EXTERN_ABSOLUTE in commands["cc_main_gprobe_abs_d_1"]

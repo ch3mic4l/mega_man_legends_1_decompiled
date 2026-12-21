@@ -28,7 +28,7 @@
 void Stack_switch_high(void) {
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Stack_switch_high);
+INCLUDE_ASM("asm/us/main/nonmatchings/cd_loader", Stack_switch_high);
 #endif
 
 #ifdef NON_MATCHING
@@ -37,7 +37,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Stack_switch_high);
 void Stack_restore_high(void) {
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Stack_restore_high);
+INCLUDE_ASM("asm/us/main/nonmatchings/cd_loader", Stack_restore_high);
 #endif
 
 /* Copies `count` words from `src` to `dst` (a do-while: at least one). */
@@ -71,7 +71,7 @@ void Memory_copy_blocks16(void *src, void *dst, s32 count) {
     } while (--count != 0);
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Memory_copy_blocks16);
+INCLUDE_ASM("asm/us/main/nonmatchings/cd_loader", Memory_copy_blocks16);
 #endif
 
 #ifdef NON_MATCHING
@@ -106,7 +106,7 @@ void Memory_copy_blocks32(void *src, void *dst, s32 blocks) {
     } while (--blocks != 0);
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Memory_copy_blocks32);
+INCLUDE_ASM("asm/us/main/nonmatchings/cd_loader", Memory_copy_blocks32);
 #endif
 
 extern u32 Cd_image_marked_pages;
@@ -132,7 +132,7 @@ void Cd_flush_marked_image_pages(void) {
     Cd_image_marked_pages = 0;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Cd_flush_marked_image_pages);
+INCLUDE_ASM("asm/us/main/nonmatchings/cd_loader", Cd_flush_marked_image_pages);
 #endif
 
 #ifdef NON_MATCHING
@@ -149,7 +149,7 @@ void Memory_range_zero(void *first, void *last) {
     } while (end != p++);
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Memory_range_zero);
+INCLUDE_ASM("asm/us/main/nonmatchings/cd_loader", Memory_range_zero);
 #endif
 
 #ifdef NON_MATCHING
@@ -164,7 +164,7 @@ void Memory_range_clear(void *first, void *last) {
     } while (end != p++);
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Memory_range_clear);
+INCLUDE_ASM("asm/us/main/nonmatchings/cd_loader", Memory_range_clear);
 #endif
 
 /* Memory_range_is_clear: checks an inclusive word range for the cleared value -1.
@@ -186,7 +186,7 @@ s32 Memory_range_is_clear(s32 *first, s32 *last) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Memory_range_is_clear);
+INCLUDE_ASM("asm/us/main/nonmatchings/cd_loader", Memory_range_is_clear);
 #endif
 
 /* Test whether the PS1 stack address is below the unsigned limit.
@@ -215,7 +215,7 @@ void Memory_clear_mask_bits(s32 *src, s32 *dst) {
     } while (end != src);
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Memory_clear_mask_bits);
+INCLUDE_ASM("asm/us/main/nonmatchings/cd_loader", Memory_clear_mask_bits);
 #endif
 
 /* Raise the PS1 break exception with code parts 1 and 6.
@@ -820,7 +820,7 @@ void Load_screen_spin_step(void) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Load_screen_spin_step);
+INCLUDE_ASM("asm/us/main/nonmatchings/cd_loader", Load_screen_spin_step);
 #endif
 
 extern POLY_G4 Load_screen_ring_quads[][32]; /* per display buffer, the 32 quads of the ring */
@@ -1000,7 +1000,7 @@ void Load_screen_close_ring(void) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Load_screen_close_ring);
+INCLUDE_ASM("asm/us/main/nonmatchings/cd_loader", Load_screen_close_ring);
 #endif
 
 /* Loading task step 5 (Load_screen_step_handlers). Sets up two Gouraud bands and a draw mode per display buffer,
@@ -1559,7 +1559,7 @@ void Sound_init(void) {
     D_80098958 |= 1;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Sound_init);
+INCLUDE_ASM("asm/us/main/nonmatchings/cd_loader", Sound_init);
 #endif
 
 
@@ -2191,7 +2191,7 @@ void Sound_mixer_step(void) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Sound_mixer_step);
+INCLUDE_ASM("asm/us/main/nonmatchings/cd_loader", Sound_mixer_step);
 #endif
 
 /* Keys off the SPU voice `voice` (SsUtKeyOffV). */
@@ -2545,7 +2545,7 @@ c3:
     Cd_request_finish();
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Cd_state_read_range);
+INCLUDE_ASM("asm/us/main/nonmatchings/cd_loader", Cd_state_read_range);
 #endif
 
 #ifdef NON_MATCHING
@@ -2899,7 +2899,7 @@ void Cd_state_read_chunks(void) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Cd_state_read_chunks);
+INCLUDE_ASM("asm/us/main/nonmatchings/cd_loader", Cd_state_read_chunks);
 #endif
 
 
@@ -3129,7 +3129,7 @@ void Cd_read_buffer_start(s32 file, u8 *dest) {
     Cd_control_b_retry(6, NULL, Cd_result);
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Cd_read_buffer_start);
+INCLUDE_ASM("asm/us/main/nonmatchings/cd_loader", Cd_read_buffer_start);
 #endif
 
 
@@ -3571,7 +3571,7 @@ void Scene_step_transition(void) {
 /* FAKEMATCH(frame-pad): the unused pad[8] gives the original's 8 B leaf frame; its frame siblings are in other files (refused 2026-11-04, 2026-11-07: same-file sibling only) */
 s32 Sce_flag_test(u32 flag) {
     /* Unused 8 B frame slot also present in Actor_anim_step_secondary (actor_anim.c),
-     * Debug_move_memory_cursor (game.c), and Stage_copy_halfwords (game_8001F23C.c).
+     * Debug_move_memory_cursor (game.c), and Stage_copy_halfwords (stage_sounds.c).
      * These siblings are in other files; they do not satisfy the same-file D5 rule. */
     u8 pad[8]; /* unused: only reproduces the original's 8-byte stack frame */
     s32 bit = flag & 7;

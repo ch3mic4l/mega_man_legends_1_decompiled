@@ -208,14 +208,14 @@ Shifts, asm and compiler settings:
   `Stack_switch_high`/`Stack_restore_high` is withdrawn: TAIL-Q2b, user 2026-12-15). [M38] `PS1_BREAK(1, 0)` for
   `func_80011C90`'s `break 1,0`.
 - FM8-R R4, "hand-written assembly" tier (TAIL-Q2 (a) and TAIL-Q2b, user 2026-12-15; R4 of FM8-R, user 2026-11-30, restored):
-  the game_80017618 block (0x80017618-0x8001785C) is hand-written assembly. Its nine functions, Stack_switch_high,
+  the cd_loader block (0x80017618-0x8001785C) is hand-written assembly. Its nine functions, Stack_switch_high,
   Stack_restore_high, Memory_copy_blocks16, func_800176DC, Cd_flush_marked_image_pages, Memory_range_zero, Memory_range_clear,
   Memory_range_is_clear (its m7-hasm1 MATCH was refused by devicelint D4 and went back, so no MATCHING exception) and
   Memory_clear_mask_bits, form their own tier: the PS1 build keeps the original instructions (`INCLUDE_ASM` in the `#else`, as
   now), the PC C under `#ifdef NON_MATCHING` and the functests stay. Outside every promotion pool and trial (functriage,
   fnlcensus); `make progress` counts them on their own `handasm` line, not as FUNCTIONAL. The list is `tools/handasm.py`.
   TAILPLAN-Q2c (user 2026-12-17; m7-hasmtier2) adds main `Stack_switch_scratchpad` and `Stack_restore_scratchpad`
-  (game_800155A4, census F004/F005, class SP): they save and load `$sp` to and from a fixed address with no compiler frame, which no
+  (game_states, census F004/F005, class SP): they save and load `$sp` to and from a fixed address with no compiler frame, which no
   C compiler writes from a constant. Same tier and form, no attempt, no inline-asm macro: eleven functions in all.
 - [M8] [M13] [M19] [M36] [M37] [M38] Per-function or per-symbol compiler settings (gate D1: `-fno-schedule-insns`, no gcse,
   `absolute_externs`, `extern volatile`) only for the functions named there, measure first, kept only on an exact MATCH with `make

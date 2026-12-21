@@ -56,7 +56,7 @@ void Scene_door_dispatch(u8 *scene) {
 
 extern u32 Scene_door_start_camera_scripts[]; /* per transfer kind (the top six bits of the request's h10): a word for D_800BC7F0 */
 extern u32 Scene_door_handler_rows[]; /* the routine table the record's +0xA4 is set to */
-extern u8 Camera_eye_object[]; /* an object record (game_80017618.c); its word +0xC0 is the camera script pointer D_800BC7F0 (PS1-layout) */
+extern u8 Camera_eye_object[]; /* an object record (cd_loader.c); its word +0xC0 is the camera script pointer D_800BC7F0 (PS1-layout) */
 s32 Actor_end_check(u8 *rec);
 
 /* Starts the door transition and waits for the player to be ready.

@@ -5,9 +5,9 @@
 #include "ps1ptr.h"
 #include "scenerec.h"
 
-/* Main's scene control (src/main/game_80017618.c). Shared by the definitions and every caller, so that all see the one type. */
+/* Main's scene control (src/main/cd_loader.c). Shared by the definitions and every caller, so that all see the one type. */
 
-/* The stage's main step and its per-frame step (src/main/game_8001F23C.c); callers discard the results. */
+/* The stage's main step and its per-frame step (src/main/stage_sounds.c); callers discard the results. */
 s32 Stage_main_step(void);
 s32 Stage_enter_selected_area(void);
 

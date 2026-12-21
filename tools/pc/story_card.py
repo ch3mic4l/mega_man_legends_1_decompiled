@@ -11,7 +11,7 @@ then copies the pending +0x53 to current +0x52 (Game_entry_state). Sce_flag occu
 image +0x380..0x47f. Flag operations model Sce_flag_set / Sce_flag_clear, including
 inventory lists and dependent flags. --player-byte addresses only the explicitly
 saved selector bytes, by Player_work offset; their names/meanings are not guessed.
-These facts are from src/main/game_80064060.c and game_80017618.c, not an external
+These facts are from src/main/game_80064060.c and cd_loader.c, not an external
 save format. No stage, chapter, item or equipment combination is certified valid.
 
 --equipment PRESET forges a named loadout the way the game's own code sets it (docs/pc-ahead.md,

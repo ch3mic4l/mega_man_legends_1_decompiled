@@ -55,7 +55,7 @@ the pool. No other function body or shared type layout changed.
 
 `make expected` supplied initially absent expected objects. Every pool entry
 was measured with `tools/diff.py FUNC --nonmatching` and a current linked ELF.
-The configured -O2 pipelines are unchanged: game_800155A4.c and
+The configured -O2 pipelines are unchanged: game_states.c and
 game_80031618.c use their existing -G0 cuts; game_80037534.c uses -G32.
 Initial sandbox MASPSX `FileNotFoundError: '-G0'` failures supplied no scores;
 the authorized outside-sandbox compiler path produced the measurements.

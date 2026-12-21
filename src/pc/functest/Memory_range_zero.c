@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `Memory_range_zero` (src/main/game_80017618.c): zeroes the words from `first` up to and including `last`.
+/* Equivalence test of the FUNCTIONAL `Memory_range_zero` (src/main/cd_loader.c): zeroes the words from `first` up to and including `last`.
  * The expectation comes from the original asm, read instruction by instruction (Memory_range_zero.s of the matching build's split):
  *
  *   - the loop body is: store zero to the word at a0; then the branch tests a1 against a0 as it was *before* the increment (the increment sits

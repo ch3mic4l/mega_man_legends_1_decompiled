@@ -23,7 +23,7 @@ All MJS jobs at committed revisions (fresh linked evidence: each job rebuilt the
 | commit gate (code parts of make check), F243 commit | `750076fd80` | `261216-213930-214f5b` | 1/1 PASS |
 | commit gate, F019 commit | `a44dc4dd28` | `261216-214101-9bd0fc` | PASS (exit 0) |
 | `tools/diff.py --unit st1e/text_80102AFC Stg_scroll_sprite_list` | `a44dc4dd28` | `261216-214150-473ae7` | MATCH |
-| `tools/diff.py --unit main/game_80017618 Sound_stop_used_slots` | `a44dc4dd28` | `261216-214150-473ae7` | MATCH |
+| `tools/diff.py --unit main/cd_loader Sound_stop_used_slots` | `a44dc4dd28` | `261216-214150-473ae7` | MATCH |
 | `fakematch.py --check` (marker placement) | `a44dc4dd28` | `261216-214150-473ae7` | 0 findings (61 baseline skipped) |
 | `devicelint.py --range 33faf2fced` | `a44dc4dd28` | `261216-214150-473ae7` | 0 findings (the marked arms are PS1-exact, [P21]) |
 | `formlint.py --range 33faf2fced` | `a44dc4dd28` | `261216-214150-473ae7` | clean |

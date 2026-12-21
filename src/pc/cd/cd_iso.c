@@ -1,5 +1,5 @@
 /* The HLE read and the ISO 9660 walk (docs/pc-port.md, "CD layer"). The read pattern is the one of
- * src/main/game_80017618.c (Cd_ready_cb_ring and its callers); the directory structures are ECMA-119's (8.4 the
+ * src/main/cd_loader.c (Cd_ready_cb_ring and its callers); the directory structures are ECMA-119's (8.4 the
  * primary volume descriptor, 9.1 the directory record). */
 #include "cd_iso.h"
 

@@ -1222,7 +1222,7 @@ void Actor_step_pool_E0(void) {
 void Stack_switch_scratchpad(void) {
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", Stack_switch_scratchpad);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_states", Stack_switch_scratchpad);
 #endif
 
 #ifdef NON_MATCHING
@@ -1231,5 +1231,5 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", Stack_switch_scratchpad);
 void Stack_restore_scratchpad(void) {
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", Stack_restore_scratchpad);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_states", Stack_restore_scratchpad);
 #endif

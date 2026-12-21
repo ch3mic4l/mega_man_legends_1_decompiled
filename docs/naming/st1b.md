@@ -49,7 +49,7 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st1b 0x80109120` | `Flutter_run_talk_actor_state` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010E908[1]` dispatches the turn, facing and return states in `D_8010E92C` through `f4E0[3]`. |
 | `st1b 0x80101400` | `Flutter_check_entry_7_story` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010D950[7]`; flags 0x238/0x239 and 0x2A/0x249 select `D_8010D988` and `D_8010DA8C` respectively. |
 | `st1b 0x80100E64` | `Flutter_setup_area_6_scene` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010D12C`, `D_8010D150`, `D_8010D174` and `D_8010D198` slot 6, selected by `func_80100A6C` via `D_8010D204[7..10]`. |
-| `st1b 0x80100C68` | `Flutter_setup_story_area_2` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010D1BC[2]` in the chapter 4 and 11 table; list `D_8010D948` and tracked actor release `func_8001E20C` in `src/main/game_8001DDE4.c`. |
+| `st1b 0x80100C68` | `Flutter_setup_story_area_2` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010D1BC[2]` in the chapter 4 and 11 table; list `D_8010D948` and tracked actor release `func_8001E20C` in `src/main/scene_script.c`. |
 | `st1b 0x801014E4` | `Flutter_check_entry_8_story` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010D950[8]`; clears 0x22D or calls the actor-row selector `func_8010157C`, then sets flag 0x1FF. |
 | `st1b 0x80100CFC` | `Flutter_check_story_area_6_scene` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010D1BC[6]` in the chapter 4 and 11 table; the one-time gate is scene flag 0x33. |
 | `st1b 0x80100B84` | `Flutter_step_area_1_story` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010D1BC[1]`; chapter 4 and 11 area 1 table, with Roll and flag 0x4E traced for chapter 11 in `docs/playthrough/4-maingate-ending.md`, “Stage 27 in chapter 11”. |
@@ -60,7 +60,7 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st1b:func_80101CB0` | `Flutter_step_post_maingate_scene` | func | Behaviour (m7-stgsingle13 r1). `Flutter_step_area_1_story` starts scene 0x48. The main scene update calls `D_80089024[0x48]` at 0x80089144, which queues the CD cue, starts the script and restores player control and life. [Chapter 11 playthrough](playthrough/4-maingate-ending.md#main-gate-on-to-the-ending-and-the-front-half-begun-m7-segroute9-r1). |
 | `st1b:func_801022D4` (applied in m7-stgapply2 r1) | `Flutter_step_ending_departure` | func | Behaviour (m7-stgsingle2 r1). Scene 0x49 leads to the ending. This handler writes a word across the declared byte fields at +0x0C (D16). |
 | `st1b:func_80106810` (applied in m7-stgapply2 r1) | `Flutter_step_facing_dialogue` | func | Behaviour (m7-stgsingle2 r1). D_8010E788[1] steps the player-facing dialogue. m7-stgsingle15 r1 replaced the D16 store with the player byte-quad macro and typed the saved heading at +0x442. The camera hold still copies the fourth stack word through PS1_RESIDUE. |
-| `st1b 0x801004B4` | `Flutter_step_scene_dialogue` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010C574[1]`; message IDs and re-entry request in `text.c`, camera object in `src/main/game_8001DDE4.c`. |
+| `st1b 0x801004B4` | `Flutter_step_scene_dialogue` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010C574[1]`; message IDs and re-entry request in `text.c`, camera object in `src/main/scene_script.c`. |
 | `st1b 0x80100378` | `Flutter_begin_scene_dialogue` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010C574[0]`; player and camera stores in `text.c`, paired with `Flutter_step_scene_dialogue` at slot 1. |
 | `st1b 0x8010026C` | `Flutter_finish_uptown_departure` | func | Behaviour (m7-stgsingle2 r1). Destination stage `STAGE_UPTOWN` in `include/stage_id.h`; request fields and flag write in `st1b/text.c`, and `func_80101250` consumes flag 0x22D. |
 | `st1b 0x80101250` | `Flutter_check_uptown_return_scene` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010D950[0]`; scene 0x54 call and 0x22D gate shared with `Flutter_finish_uptown_departure`. |
@@ -285,10 +285,10 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st1b 0x8010C574` | `Flutter_scene_dialogue_handlers` (was `D_8010C574`) | data | `Stg_dispatch_f04`, `src/ovl/st1b/text.c:244`, calls the indexed handler; linked slots [0] Flutter_begin_scene_dialogue, [1] Flutter_step_scene_dialogue. |
-| `st1b 0x8010C608` | `Flutter_pool_20_handler_rows` (was `D_8010C608`) | data | `Stg_install_object_tables`, `src/ovl/st1b/text.c:249`, installs the pool dispatch table in scratchpad slot 0x58; main indexes it in src/main/game_800155A4.c:1091. |
-| `st1b 0x8010C79C` | `Flutter_pool_40_handler_rows` (was `D_8010C79C`) | data | `Stg_install_object_tables`, `src/ovl/st1b/text.c:250`, installs the pool dispatch table in scratchpad slot 0x5C; main indexes it in src/main/game_800155A4.c:1105. |
-| `st1b 0x8010C80C` | `Flutter_stage_effect_kind_handlers` (was `D_8010C80C`) | data | `Stg_install_object_tables`, `src/ovl/st1b/text.c:252`, installs the pool dispatch table in scratchpad slot 0x64; main indexes it in src/main/game_800155A4.c:1162. |
-| `st1b 0x8010C810` | `Flutter_pool_C0_handlers` (was `D_8010C810`) | data | `Stg_install_object_tables`, `src/ovl/st1b/text.c:253`, installs the pool dispatch table in scratchpad slot 0x68; main indexes it in src/main/game_800155A4.c:1193. |
+| `st1b 0x8010C608` | `Flutter_pool_20_handler_rows` (was `D_8010C608`) | data | `Stg_install_object_tables`, `src/ovl/st1b/text.c:249`, installs the pool dispatch table in scratchpad slot 0x58; main indexes it in src/main/game_states.c:1091. |
+| `st1b 0x8010C79C` | `Flutter_pool_40_handler_rows` (was `D_8010C79C`) | data | `Stg_install_object_tables`, `src/ovl/st1b/text.c:250`, installs the pool dispatch table in scratchpad slot 0x5C; main indexes it in src/main/game_states.c:1105. |
+| `st1b 0x8010C80C` | `Flutter_stage_effect_kind_handlers` (was `D_8010C80C`) | data | `Stg_install_object_tables`, `src/ovl/st1b/text.c:252`, installs the pool dispatch table in scratchpad slot 0x64; main indexes it in src/main/game_states.c:1162. |
+| `st1b 0x8010C810` | `Flutter_pool_C0_handlers` (was `D_8010C810`) | data | `Stg_install_object_tables`, `src/ovl/st1b/text.c:253`, installs the pool dispatch table in scratchpad slot 0x68; main indexes it in src/main/game_states.c:1193. |
 | `st1b 0x8010C8C4` | `Flutter_entry_backdrop_layers` (was `D_8010C8C4`) | data | `Stg_entry_setup`, `src/ovl/st1b/text.c:278`, passes the current entry’s layer list to Backdrop_load_layers. |
 | `st1b 0x8010CB18` | `Flutter_entry_spawn_lists` (was `D_8010CB18`) | data | `Stg_entry_setup`, `src/ovl/st1b/text.c:316`, passes the selected spawn list to func_8002EA50 (src/main/game_8002D004.c:947). |
 | `st1b 0x8010CF08` | `Flutter_environment_blocks` (was `D_8010CF08`) | data | `Stg_entry_setup`, `src/ovl/st1b/text.c:318`, selects an eight-byte environment block and a forty-byte entry record for Scene_apply_environment. |
@@ -357,8 +357,8 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st1b 0x8010C5F8` | `Flutter_pool_20_kind_62_subhandlers` (was `D_8010C5F8`) | data | `Stg_install_object_tables`, `src/ovl/st1b/text.c:249`, installs the pool 20 table; row at kind 62, subkind 0, points to Stg_walker_run; Actor_step_pool_20 performs both lookups. |
 | `st1b 0x8010C5FC` | `Flutter_pool_40_kind_05_subhandlers` (was `D_8010C5FC`) | data | `Stg_install_object_tables`, `src/ovl/st1b/text.c:250`, installs the pool 40 table; row at kind 05, subkind 0, points to St1b_step_vertex_cue_actor; Actor_step_pool_40 performs both lookups. |
 | `st1b 0x8010C600` | `Flutter_pool_40_kind_06_subhandlers` (was `D_8010C600`) | data | `Stg_install_object_tables`, `src/ovl/st1b/text.c:250`, installs the pool 40 table; row at kind 06, subkind 0, points to Stg_track_actor_frame_update; Actor_step_pool_40 performs both lookups. |
-| `st1b 0x8010DAA0` | `Flutter_area_lock_ids` (was `D_8010DAA0`) | data | `Stg_entry_finish_tracking_and_flags`, `src/ovl/st1b/text.c:326`, passes the ids to Scene_apply_area_lock_rows (src/main/game_8001DDE4.c:274). |
-| `st1b 0x8010DAA8` | `Flutter_area_lock_flag_rows` (was `D_8010DAA8`) | data | `Stg_entry_finish_tracking_and_flags`, `src/ovl/st1b/text.c:326`, passes the flag rows to Scene_apply_area_lock_rows (src/main/game_8001DDE4.c:274). |
+| `st1b 0x8010DAA0` | `Flutter_area_lock_ids` (was `D_8010DAA0`) | data | `Stg_entry_finish_tracking_and_flags`, `src/ovl/st1b/text.c:326`, passes the ids to Scene_apply_area_lock_rows (src/main/scene_script.c:274). |
+| `st1b 0x8010DAA8` | `Flutter_area_lock_flag_rows` (was `D_8010DAA8`) | data | `Stg_entry_finish_tracking_and_flags`, `src/ovl/st1b/text.c:326`, passes the flag rows to Scene_apply_area_lock_rows (src/main/scene_script.c:274). |
 | `st1b 0x8010D940` | `Flutter_story_area_1_spawns` (was `D_8010D940`) | data | `Flutter_step_area_1_story`, `src/ovl/st1b/text.c:364`, passes the list to Scene_spawn_list during area setup. |
 | `st1b 0x8010D948` | `Flutter_story_area_2_spawns` (was `D_8010D948`) | data | `Flutter_setup_story_area_2`, `src/ovl/st1b/text.c:385`, passes the list to Scene_spawn_list during area setup. |
 | `st1b 0x8010D900` | `Flutter_scene_07_area_02_spawns` (was `D_8010D900`) | data | `St1b_spawn_list_set_FF_D12C_2`, `src/ovl/st1b/text.c:446`, scene handler row 7, area slot 2, calls Scene_spawn_list with this list. |
@@ -491,8 +491,8 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st1b 0x8010CD7C` | `St1b_entry_scratchpad50_words` (was `D_8010CD7C`) | data | behaviour: `Stg_entry_setup` (`src/ovl/st1b/text.c:272`). Entry-indexed word copied to scratchpad 0x50; no stronger interpretation claimed. Existing pointer forms are retained. |
-| `st1b 0x8010C7B8` | `St1b_pool_60_handlers` (was `D_8010C7B8`) | data | behaviour: `Stg_install_object_tables` (`src/ovl/st1b/text.c:248`). Installed at scratchpad 0x60; read by `Actor_step_pool_60` (`src/main/game_800155A4.c:1127`) through scratchpad 0x60. |
-| `st1b 0x8010C884` | `St1b_pool_E0_handlers` (was `D_8010C884`) | data | behaviour: `Stg_install_object_tables` (`src/ovl/st1b/text.c:248`). Installed at scratchpad 0x6C; read by `Actor_step_pool_E0` (`src/main/game_800155A4.c:1194`) through scratchpad 0x6C. |
+| `st1b 0x8010C7B8` | `St1b_pool_60_handlers` (was `D_8010C7B8`) | data | behaviour: `Stg_install_object_tables` (`src/ovl/st1b/text.c:248`). Installed at scratchpad 0x60; read by `Actor_step_pool_60` (`src/main/game_states.c:1127`) through scratchpad 0x60. |
+| `st1b 0x8010C884` | `St1b_pool_E0_handlers` (was `D_8010C884`) | data | behaviour: `Stg_install_object_tables` (`src/ovl/st1b/text.c:248`). Installed at scratchpad 0x6C; read by `Actor_step_pool_E0` (`src/main/game_states.c:1194`) through scratchpad 0x6C. |
 
 ### m7-namepass24 r1
 

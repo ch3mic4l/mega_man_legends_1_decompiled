@@ -1,7 +1,7 @@
 /* The typed twins of Scene_idle_handler (docs/pc-port.md, "Typed twins"): the empty filler of 95 handler tables in 23 overlays, which the three
  * dispatch types call as void(StgRec *) (51 tables), void(TitleCtl *) (38) and void(s32 *) (6). The PS1 passes whatever a0 holds and nothing
  * is read, so one function serves all of them there; on the PC a call through a type other than the callee's is undefined, so each type has a
- * definition of its own: Scene_idle_handler (src/main/game_8001DDE4.c) is the TitleCtl one, the twins below the other two, and PS1_FN picks by the
+ * definition of its own: Scene_idle_handler (src/main/scene_script.c) is the TitleCtl one, the twins below the other two, and PS1_FN picks by the
  * call type (include/ps1ptr.h, PS1_FN_KIND). tools/tablecheck.py reads the PS1_FN_TWIN lines and the twins' parameter types from this file.
  * The twins of overlay functions (st11's Stg_spawn_clozer_entry_flag_records, st09's and st0e's Stg_actor_update_fade) are keyed by their prefixed symbols.
  * The definitions come first and use nothing of the PC: tablecheck parses them as plain C; the table is PC only. */

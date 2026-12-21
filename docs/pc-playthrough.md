@@ -594,7 +594,7 @@ for the current release criteria.
    0x13 and the chapter increment) on `card-attack-boss`'s route; separately, a New Game route to the uptown loadout (where the game sells or
    gives the buster parts) so the boss needs no forged card.
 19. **P19, resolved by m7-pcplay10 (m7-pcplay9): GAME OVER never ends without `--no-audio` (size S).** Main state 9's step 4 waits for START or for
-   `Sound_seq_slot_is_playing(0)` to answer 0 (`Game_over_state`, `src/main/game_800155A4.c`). For the stage 5 area 1 death (main state 9 at pass 99631),
+   `Sound_seq_slot_is_playing(0)` to answer 0 (`Game_over_state`, `src/main/game_states.c`). For the stage 5 area 1 death (main state 9 at pass 99631),
    a run without `--no-audio` (`game_run.py` without it, and every `jev_pcrun.py` run: the walker, `jev_play.py --backend pc`) stays at step 4
    (cd 362) to the end of the run (12,000 passes), while `--no-audio` steps on at 99964 and reaches the card prompt (`att0.log`, `att1.log`,
    `att4.log`, `att3/`). The runs are equal until then. Row 31's stage 9 death steps on with and without it. *Proposed task (S):* m7-sndgo1:
@@ -894,11 +894,11 @@ none of the eleven is set: byte 0x70 = 0xF8, 0x71 = 0xBC, 0xA5 = 0x20, 0xC0..0xC
 | 0x607 | st05 `func_80103B10` text.c:2030 (state 3: the callback record answers 9); again `func_801044F4` :2414 (step 5) | 7839 | same |
 | 0x608 | st05 `func_80104000` text.c:2235 (step 5: mask 0x08000000 clear); `func_801044F4` :2415 | 8091 | same |
 | 0x609 | st05 `func_80104250` text.c:2330 (step 6: mask 0x08000000 clear); `func_801044F4` :2416 | 8279 | same |
-| 0x38E | main `Scene_step_transition` game_80017618.c:3498 (Scene_work's transition of mode 0x0E has ended: flag 0x380 + mode) | 8733 (again 31089) | scene 14's end, the robots file's presses to 8730 |
+| 0x38E | main `Scene_step_transition` cd_loader.c:3498 (Scene_work's transition of mode 0x0E has ended: flag 0x380 + mode) | 8733 (again 31089) | scene 14's end, the robots file's presses to 8730 |
 | 0x605, 0x610 | st05 `func_80116380` text_80113E6C.c:1600, :1603 (an object's hit counter +0x35C used up, the companion's +0xE bit 7 clear; 0x610 only if not yet set), called from `func_801144D4` | 9528 | the robots file's CROSS at 9528 |
 | 0x611 | st05 `Stg_floater_collect` (was `func_80123094`) text_8011A194.c:5312 (the item's state 0, its touch) | 31018 | the walk onto the item at (48, 4096) |
 | 0x52D | st05 `Stg_step_attack_item_scene` text.c:1933 (state 3, after `Actor_work_clear(Player_work)`; with 0x620), reached through `func_80103A58` | 31089 | the item scene's end |
-| 0x386 | main `Scene_step_transition` game_80017618.c:3498 (Scene_work's mode 6 transition has ended) | **35076** | scene 6 (the item's scene) ends during the boss fight |
+| 0x386 | main `Scene_step_transition` cd_loader.c:3498 (Scene_work's mode 6 transition has ended) | **35076** | scene 6 (the item's scene) ends during the boss fight |
 
 So the census is complete for this route: ten of the eleven are set before the boss (31772); 0x386 is not (byte 0x70 still 0xF8 at
 31790): scene 6 ends at 35076, after the boss has started, where `route-attack_item` had ended it before 31790. The boss leg below needs
@@ -1440,7 +1440,7 @@ displayed zenny like the money word `Game_zenny` (P-S53). The mechanisms, all ga
   offered and owned (list 1 only from entry 0x20, with two excluded ranges). The price is `D_8008FD3C[i + 0x20 * list]`; the Life
   Gauge's is first rewritten to `D_8008FD3C[0x85 - (160 - max) / 16]`; a sale pays a quarter of the price
   (`Game_zenny_add(price >> 2)`).
-- **Offers.** `func_8001DA8C` (`src/main/game_80017618.c`, the item give) sets the offers: owning 0x500..0x51F (and 0x540..0x543,
+- **Offers.** `func_8001DA8C` (`src/main/cd_loader.c`, the item give) sets the offers: owning 0x500..0x51F (and 0x540..0x543,
   0x558..0x57F) sets that item's flag + 0x80; owning the Refractor 0x528 sets 0x582..0x587 (parts 0x502..0x507); owning 0x53A
   clears 0x5BA and sets 0x5BB, 0x53B moves it on to 0x5BC, 0x53C clears 0x5BC; story flag 0x51 (set at City Hall by st06
   `func_801153B0`) sets 0x5BA, 0x588 and 0x589. New Game offers 0x58A..0x58F, 0x5A3, 0x5A4 and 0x5C0.
@@ -2829,7 +2829,7 @@ with `--card1` = sub9west saved at pass 96794, stage12door 7,336) and added `con
 ## Story order (m7-segroute19-r1)
 
 The chapter is a story selector, not a stage number. `Game_advance_pending_chapter`
-(in `src/main/game_80017618.c`) increments **pending** chapter `Game_pending_chapter`
+(in `src/main/cd_loader.c`) increments **pending** chapter `Game_pending_chapter`
 (`Game_work+0x53`). The current chapter `D_800C1B62` (`+0x52`) is copied from it by
 `Game_entry_state` when a stage is installed. `func_80065AA8` restores both bytes
 on load/Continue, and `Title_run_task` zeroes both for New Game. A milestone
@@ -2883,7 +2883,7 @@ handlers in `src/main/game_800485E4.c` (scratch decoder:
 `build/pc/segroute17/route-roll.py` (private, uncommitted)).
 `Moji_variable_addresses[1D]` points to SUPPORT result byte `D_801DC2A8`.
 `func_801D8448` returns that byte through `D_801DC210`; `Support_screen_state`
-(`src/main/game_800155A4.c:549`) passes destination 2 to `func_80016434`, which
+(`src/main/game_states.c:549`) passes destination 2 to `func_80016434`, which
 requests stage 24 / area 0. The input route below follows Lake reward →
 return to Roll → takeoff scene `30`; the chapter-7 air battle is a separate
 recording with a disclosed entry/loadout card. The Clozer

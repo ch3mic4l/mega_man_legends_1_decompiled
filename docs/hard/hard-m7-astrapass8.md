@@ -46,15 +46,15 @@ Apply one block at a time to a clean copy of the BASE source with `git apply --u
 
 ### F101 Camera_build_eye
 
-Baseline: `diff: Camera_build_eye (main/game_8001DDE4) (nonmatching): 63 differing lines, size 364 vs 368 bytes (score 2503)`.
+Baseline: `diff: Camera_build_eye (main/scene_script) (nonmatching): 63 differing lines, size 364 vs 368 bytes (score 2503)`.
 
 Trial `wrapped-fields-explicit-call-z`: 6 differing lines, 372/368 B, score 125.
 
-`.venv/bin/python tools/diff.py Camera_build_eye --unit main/game_8001DDE4 --nonmatching`
+`.venv/bin/python tools/diff.py Camera_build_eye --unit main/scene_script --nonmatching`
 
 ```diff
---- a/src/main/game_8001DDE4.c
-+++ b/src/main/game_8001DDE4.c
+--- a/src/main/scene_script.c
++++ b/src/main/scene_script.c
 @@ -315,3 +315,2 @@
 -    /* The original leaves this fourth stack word uninitialised, so eye[3] reaches D_800A39A0 / Camera_orbit_vector[3] with whatever the stack held;
 -     * zero here is a deliberate value, and the boot RAM compare may see that word differ. */

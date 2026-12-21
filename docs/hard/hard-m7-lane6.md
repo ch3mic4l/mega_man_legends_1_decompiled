@@ -82,7 +82,7 @@ mutants killed). `func_80067174` (now `Card_slot_save_load`) was skipped: coder2
 
 Range base `d4183f60`; figures are `tools/diff.py FUNC --nonmatching` on a fully built tree. The score moves by about 10 with comment edits (offsets and
 relocations), so each figure was measured again after its comment was written. Picks: lane6big5's left-over `func_80067174`, then the largest scores among
-the main FUNCTIONALs no lane claims, skipping the files another lane edits today (`game_800203A8.c`: swfix; `game_8002D004.c`, `game_8001F23C.c`: swfix
+the main FUNCTIONALs no lane claims, skipping the files another lane edits today (`game_800203A8.c`: swfix; `game_8002D004.c`, `stage_sounds.c`: swfix
 commits in the last two days).
 
 | function | size | lines | state |
@@ -131,7 +131,7 @@ C6 lint). The PC guard on a chained first face (`head < 2`) costs one word (head
 Skipped: `func_80021B14` and `func_8002235C` (their C is a forwarder to the shared `Tile_faces`, so `--nonmatching` compares 32 B against 1,740 / 1,848: the
 score says nothing; a match needs the body written twice), `func_8002B644`, `func_8002C0C4`, `func_80029C18`, `Model_draw_placed`, `func_80022A94` (hand-written GTE
 asm: no C form gets near), `func_80038894`, `func_8001BB4C`, `Model_draw_jointed`, `func_80023144` (no functest; one per function would not fit the time left), `func_8001FE38` (swfix edits
-`game_8001F23C.c` today).
+`stage_sounds.c` today).
 
 ## m7-lane6big8 (r1)
 

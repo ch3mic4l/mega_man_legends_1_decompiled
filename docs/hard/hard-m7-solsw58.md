@@ -6,7 +6,7 @@ source and existing fixtures are restored unchanged. A baseline MATCH is not a
 promotion: the two zeroes retain refused position self-stores.
 
 Compiler settings are unchanged. The overlays use configured `-G0` / `-O2`;
-`src/main/game_80017618.c` has its existing `-G0` file cut. Neither named D1
+`src/main/cd_loader.c` has its existing `-G0` file cut. Neither named D1
 measure-first exception (`func_80018534`, `func_8001246C`) is in this pool, so
 neither setting was measured. No permuter, farm test or local pc-test ran.
 

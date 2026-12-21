@@ -1,4 +1,4 @@
-/* Stack_test_below_limit (src/main/game_80017618.c) through PS1_SP_BELOW (include/ps1ops.h): the asm is `sltu v0, sp, a0`, 1 when the stack
+/* Stack_test_below_limit (src/main/cd_loader.c) through PS1_SP_BELOW (include/ps1ops.h): the asm is `sltu v0, sp, a0`, 1 when the stack
  * pointer is below the limit. On the PC the game runs on the host's stack, which no PS1 address limits, so the native value is 0
  * ("not below") for every limit, the lowest and the highest included, and the call writes nothing. The negative control is the
  * PS1 rule itself on a stack pointer at the bottom of RAM: it says 1 for limits above it, which the check would reject. */

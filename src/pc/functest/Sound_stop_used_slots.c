@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `Sound_stop_used_slots` (src/main/game_80017618.c): starts the sounds of the four 8-byte slots at Sound_player_slots. The
+/* Equivalence test of the FUNCTIONAL `Sound_stop_used_slots` (src/main/cd_loader.c): starts the sounds of the four 8-byte slots at Sound_player_slots. The
  * production body runs (the wrapper of wraps.c has no hook set); its two library calls go to the recording hook ft_hook_sndmix (FUNCTEST_FIXED_WRAPS),
  * which logs each call in order with its arguments.
  * The expectation comes from the original asm (Sound_stop_used_slots.s of the matching build's split), read instruction by instruction: a loop that is

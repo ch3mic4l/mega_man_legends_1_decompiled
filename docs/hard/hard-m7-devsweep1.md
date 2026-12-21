@@ -47,7 +47,7 @@ Census after the four fixes (before the sweep's own changes): 639 findings (646 
 | `func_8011277C` | st1a/text_8010C530 | D4 | b | plain was 4 lines off; the permuter's hit is the two stores in ascending offset order (f158 then the word at +0x15C), no local |
 | `Logo_movie_upload` | logo/main | D4 | c | plain form 2 lines off; the farm permuter's score-0 form is the same device (a `new_var` holding the constant) |
 | `func_800131FC` | main/game | D4 | c | plain form 21 lines off; the farm permuter's score-0 form is the same device (a `new_var` holding the constant) |
-| `Cd_enqueue_7` | main/game_80017618 | D4 | c | plain form 9 lines off; the farm permuter's score-0 form is the same device (a `new_var` holding the constant) |
+| `Cd_enqueue_7` | main/cd_loader | D4 | c | plain form 9 lines off; the farm permuter's score-0 form is the same device (a `new_var` holding the constant) |
 | `func_80036C50` | main/game_800358F0 | D4 | c | plain form 2 lines off; the farm permuter's score-0 form is the same device (a `new_var` holding the constant) |
 | `func_80039B80` | main/game_80037534 | D4 | c | plain form 3 lines off; the farm permuter's score-0 form is the same device (a `new_var` holding the constant) |
 | `Camera_move_start_scene_hold` | main/game_80037534 | D4 | c | plain form 7 lines off; the farm permuter's score-0 form is the same device (a `new_var` holding the constant) |

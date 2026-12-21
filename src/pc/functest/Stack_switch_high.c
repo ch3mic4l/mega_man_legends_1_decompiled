@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL pair `Stack_switch_high` / `Stack_restore_high` (src/main/game_80017618.c): the stack switch to 0x80280800.
+/* Equivalence test of the FUNCTIONAL pair `Stack_switch_high` / `Stack_restore_high` (src/main/cd_loader.c): the stack switch to 0x80280800.
  * The original asm (Stack_switch_high.s, Stack_restore_high.s of the matching build's split):
  *
  *   - Stack_switch_high: `sw $sp, Stack_high_saved_sp`; when $sp is on the scratchpad (`$sp >> 16 == 0x1F80`), `$sp = 0x80280800` and a tail call
@@ -9,7 +9,7 @@
  *
  * No other code reads or writes Stack_high_saved_sp and no code calls either function (asm/us/main holds no other reference), so the saved word is
  * private to the pair and the copy only duplicates the caller's own stack. The native build keeps its own stack (C cannot move $sp; the
- * comment in game_80017618.c, an acknowledged deviation): what is left to prove is that both calls return, keep the caller's frame (a
+ * comment in cd_loader.c, an acknowledged deviation): what is left to prove is that both calls return, keep the caller's frame (a
  * canary in the caller's locals, also across a nested pair) and leave every byte of ps1ram and of the scratchpad as it was (no stray store,
  * in particular none into Stack_high_saved_sp, the copy target 0x80280000..0x80281000 (its 2 MB mirror 0x80080000..0x80081000) or the scratchpad).
  * Negative control: a perturbed snapshot must compare different. */

@@ -6,10 +6,10 @@
 
 /* Psy-Q LIBSPU: the SPU's own calls (voice keys, the environment). Written for this project from observed usage (docs/legal.md);
  * only what the C code calls is declared, with the types the call sites use. SpuSetEnv is declared in psyq/libsnd.h with the other
- * calls Sound_init makes. Not included by game C: src/main/game_80017618.c declares SpuSetKeyOnWithAttr itself, with its own
+ * calls Sound_init makes. Not included by game C: src/main/cd_loader.c declares SpuSetKeyOnWithAttr itself, with its own
  * record type (VoiceAttr), so widening this record changes no PS1 code. */
 
-/* The 0x40-byte voice attribute record as the game fills it (src/main/game_80017618.c, Sound_voice_start; psx-spx names no such
+/* The 0x40-byte voice attribute record as the game fills it (src/main/cd_loader.c, Sound_voice_start; psx-spx names no such
  * record): the voice bit mask, the mask of valid fields, and the fields the game writes. The gaps hold fields the game never sets
  * and the PC HLE never reads. The mask bit of each field: SPU_ATTR_* below. */
 typedef struct {

@@ -3,7 +3,7 @@
 ## Current settings (moved from CLAUDE.md, 2026-10-10)
 
 Same cc1, unsigned char and aspsx 2.56 in every unit (one file, `src/main/model_jointed_unflagged.c`, has aspsx 2.34: the thirtieth amendment, 2026-12-03). `-G`: main **32 (provisional; 64 not ruled out)**, except
-`src/main/game_80017618.c`, `src/main/game_800155A4.c`, `src/main/pool_alloc.c`, `src/main/nearobj_table.c`, `src/main/game_8003545C.c`, `src/main/game_8005ECE0.c` `src/main/game_8003B5B4.c`, `src/main/game_8002C794.c`, `src/main/game_8002037C.c`, `src/main/game_8001FE38.c`, `src/main/game_80031618.c`, `src/main/game_80013FB8.c`, `src/main/game_80063058.c`, `src/main/game_80014394.c` and `src/main/game_8001DDE4.c` (the loader file's tail after the `-G32` block `src/main/game_8001DD88.c`), per-file **`-G0`** overrides (`files:` in `config/compilers.yaml`,
+`src/main/cd_loader.c`, `src/main/game_states.c`, `src/main/pool_alloc.c`, `src/main/nearobj_table.c`, `src/main/game_8003545C.c`, `src/main/game_8005ECE0.c` `src/main/game_8003B5B4.c`, `src/main/game_8002C794.c`, `src/main/game_8002037C.c`, `src/main/game_8001FE38.c`, `src/main/game_80031618.c`, `src/main/title_backdrop.c`, `src/main/game_80063058.c`, `src/main/title_menu_draw.c` and `src/main/scene_script.c` (the loader file's tail after the `-G32` block `src/main/load_stream.c`), per-file **`-G0`** overrides (`files:` in `config/compilers.yaml`,
 D1 amendments 2026-09-30, 2026-10-02, 2026-10-11 (twice), 2026-10-12, 2026-10-14, 2026-10-18, 2026-10-19 (the tenth amendment), 2026-10-21 (the eleventh), 2026-10-25 (the twelfth), 2026-10-26 (the thirteenth), 2026-10-27 (the fourteenth) and 2026-10-28 (the fifteenth and the sixteenth; a seventeenth, an eighteenth and a nineteenth were measured, not adopted), 2026-11-02 (the twentieth), 2026-11-04 (the twenty-first) , 2026-11-10 (the twenty-second), 2026-11-11 (the twenty-third, twenty-fourth and twenty-fifth), 2026-11-18 (the twenty-sixth), 2026-11-19 (the twenty-seventh, user 2026-11-19), 2026-11-27 (the twenty-eighth, `game_800485E4.c`, user 2026-11-27 mainq1 Q1), 2026-12-02 (the twenty-ninth, `game_800203A8.c`, user 2026-12-02 FP8-Q2 (b)), 2026-12-04 (the thirty-first, `game_8002E3D0.c`, user OF6-Q1) and 2026-12-15 (`game.c`, BOOTG-Q1 (a)); resolve a file's settings with `configure.unit_compiler(compilers, unit, source)`, never the unit's `g`
 or `opt`; a `files:` entry may also set `opt`, cc1 flags replacing the unit's `-O2`);
 overlays and LOGO 0. One file sets `opt`: `src/logo/main_80011940.c` (LOGO's `func_80011940` alone) is built
@@ -26,7 +26,7 @@ the binaries) from the **interpretation** we draw from it.
 
 | Unit | cc1 | char | aspsx | -G |
 |---|---|---|---|---|
-| main (`ROCK_NEO.EXE`) | 2.7.2-psx | unsigned | 2.56; `src/main/model_jointed_unflagged.c` 2.34 | **32, provisional** (64 is not ruled out); `src/main/game_80017618.c`, `src/main/game_800155A4.c`, `src/main/pool_alloc.c`, `src/main/nearobj_table.c`, `src/main/game_8003545C.c`, `src/main/game_8005ECE0.c` `src/main/game_8003B5B4.c`, `src/main/game_8002C794.c`, `src/main/game_8002037C.c`, `src/main/game_8001FE38.c`, `src/main/game_80031618.c` and `src/main/game_8001DDE4.c` **0**; `src/main/game_8001DD88.c` (the 92-byte block cut out of the loader file) is **32**, the unit's value (amendments 2026-09-30, 2026-10-02, 2026-10-11 (twice), 2026-10-12, 2026-10-14, 2026-10-18 (twice), 2026-10-19, 2026-10-21, 2026-10-25 and 2026-10-26, "-G for the main EXE") |
+| main (`ROCK_NEO.EXE`) | 2.7.2-psx | unsigned | 2.56; `src/main/model_jointed_unflagged.c` 2.34 | **32, provisional** (64 is not ruled out); `src/main/cd_loader.c`, `src/main/game_states.c`, `src/main/pool_alloc.c`, `src/main/nearobj_table.c`, `src/main/game_8003545C.c`, `src/main/game_8005ECE0.c` `src/main/game_8003B5B4.c`, `src/main/game_8002C794.c`, `src/main/game_8002037C.c`, `src/main/game_8001FE38.c`, `src/main/game_80031618.c` and `src/main/scene_script.c` **0**; `src/main/load_stream.c` (the 92-byte block cut out of the loader file) is **32**, the unit's value (amendments 2026-09-30, 2026-10-02, 2026-10-11 (twice), 2026-10-12, 2026-10-14, 2026-10-18 (twice), 2026-10-19, 2026-10-21, 2026-10-25 and 2026-10-26, "-G for the main EXE") |
 | overlays (stage, SHL, SUPPORT) | 2.7.2-psx | unsigned | 2.56 | 0 |
 | logo (`SLUS_006.03`) | 2.7.2-psx | unsigned | 2.56 | 0; `src/logo/main_80011940.c` has `opt` `-O2 -fno-expensive-optimizations` (twentieth amendment, 2026-11-02) |
 
@@ -162,7 +162,7 @@ main, unsigned char) and vary one axis.
   bounded (a whole-object copy of known length, a typed API length, or a complete index walk) either
   in small data (then G >= its size) or outside it (then G < its size).
 - *How it will be settled, and the tool that watches.* The value stays at 32 (the smallest consistent one) until
-  decompiled code separates 32 from 64. `tools/gprobe.py` is the tripwire: every main C file (but `game_80017618.c`, which has its own `-G`) is compiled a second
+  decompiled code separates 32 from 64. `tools/gprobe.py` is the tripwire: every main C file (but `cd_loader.c`, which has its own `-G`) is compiled a second
   time at `-G64` (cc1 and maspsx, the unit's own pipeline; ninja target `gprobe`, objects in
   `build/us/gprobe/`) and compared with the `-G32` object, for each MATCHING function (code bytes, relocations)
   each data symbol the file defines (the section it lands in, its size: a 33-64-byte initialized object moves
@@ -183,7 +183,7 @@ main, unsigned char) and vary one axis.
   grows from 0 to 45 bytes. The viewer's format relocation and three other functions' jump-table address
   instructions change. This bounds the original `-G` for this unit below 45 and supports retaining `-G32`.
 
-- *D1 amendment, 2026-09-30: `src/main/game_80017618.c` is compiled at `-G0`, the rest of main stays `-G32`
+- *D1 amendment, 2026-09-30: `src/main/cd_loader.c` is compiled at `-G0`, the rest of main stays `-G32`
   (provisional).* Decided by the user. Evidence, all measured on the binary and the current C:
   - Of the file's 139 functions only 2 (`Load_read_stream_halfword`, `Load_copy_halfword`) use `$gp` at all; 71 of the other 137 reach
     globals inside the small-data window (0x80097864 up to about 0x80098B70, where `$gp`-relative accesses elsewhere
@@ -194,15 +194,15 @@ main, unsigned char) and vary one axis.
     `func_8001D440` (now `Cd_enqueue_6`) and `func_8001D854` (`tools/diff.py <func> -G 0`: MATCH with the C given there; at `-G32` and
     `-G64` the same C makes the scalar globals `$gp`-relative, and the incomplete-array workaround builds the
     address once where the original builds it per access). These four were later removed from `docs/hard.md`: they
-    are recovered at `-G0` (MATCHING), and their C is now in `src/main/game_80017618.c`.
+    are recovered at `-G0` (MATCHING), and their C is now in `src/main/cd_loader.c`.
   - The file's existing MATCHING C still matches at `-G0` (`tools/diff.py` for each function; `Memory_copy_words` shows
     one line of branch-target display, a local label against a relocation in the unlinked objects, and its linked
     bytes are identical: `make check`).
   - The CD request queue, the readers and the chunk dispatcher (`docs/boot-flow.md` sections 3 and 4) live in this
     file and are read-modify-write on those globals, which the incomplete-array extern trick cannot match at `-G32`.
     The M4 exit needs the loader MATCHING.
-  - Mechanism: `config/compilers.yaml`, `units.main.files: {src/main/game_80017618.c: {g: 0}}`. One resolver,
-    `configure.unit_compiler(compilers, unit, source)`, returns the file's settings (`g`, `opt`, `absolute_externs` and `aspsx` may be overridden; `aspsx` is used by `model_jointed_unflagged.c` since 2026-12-03, the thirtieth; `opt` is used by one LOGO file since 2026-11-02, see the twentieth amendment; `absolute_externs` by `game.c` since 2026-11-04, the twenty-first (two more symbols since 2026-11-11, the twenty-fourth and twenty-fifth, plus `Title_task_rec` since 2026-12-15 under BOOTG-Q1 (a)), `game_80043F34.c` since 2026-11-10, the twenty-second, `game_8002D004.c` since 2026-11-11, the twenty-third, `game_8001DD88.c` since 2026-11-18, the twenty-sixth, and `game_80063BA8.c` since 2026-11-19, the twenty-seventh, and `game_800203A8.c` since 2026-11-20 for `Debug_text_page_shown` and `Debug_text_queue_end` under Q35, `game_800485E4.c` since 2026-11-27 for `D_80098934`, the twenty-eighth, `game_800203A8.c` since 2026-12-02 also for `Map_tile_queue_count`, the twenty-ninth, and `game_8002E3D0.c` since 2026-12-04 for `Pool_player_in_use`, the thirty-first); the
+  - Mechanism: `config/compilers.yaml`, `units.main.files: {src/main/cd_loader.c: {g: 0}}`. One resolver,
+    `configure.unit_compiler(compilers, unit, source)`, returns the file's settings (`g`, `opt`, `absolute_externs` and `aspsx` may be overridden; `aspsx` is used by `model_jointed_unflagged.c` since 2026-12-03, the thirtieth; `opt` is used by one LOGO file since 2026-11-02, see the twentieth amendment; `absolute_externs` by `game.c` since 2026-11-04, the twenty-first (two more symbols since 2026-11-11, the twenty-fourth and twenty-fifth, plus `Title_task_rec` since 2026-12-15 under BOOTG-Q1 (a)), `game_80043F34.c` since 2026-11-10, the twenty-second, `game_8002D004.c` since 2026-11-11, the twenty-third, `load_stream.c` since 2026-11-18, the twenty-sixth, and `game_80063BA8.c` since 2026-11-19, the twenty-seventh, and `game_800203A8.c` since 2026-11-20 for `Debug_text_page_shown` and `Debug_text_queue_end` under Q35, `game_800485E4.c` since 2026-11-27 for `D_80098934`, the twenty-eighth, `game_800203A8.c` since 2026-12-02 also for `Map_tile_queue_count`, the twenty-ninth, and `game_8002E3D0.c` since 2026-12-04 for `Pool_player_in_use`, the thirty-first); the
     build rules (cc1 and maspsx both `-G0`, no `-DMASPSX_INCLUDE_ASM_HACK`), `tools/diff.py` (`-G N` still
     overrides), `tools/decompile.py`, `tools/m2ctx.py`, `tools/permute.py`, `tools/next.py`, `tools/progress.py` and
     `tools/gprobe.py` all take the file's `-G` from it. A file with its own `-G` is fixed, not provisional: the `-G`
@@ -214,7 +214,7 @@ main, unsigned char) and vary one axis.
     now; those functions stay `INCLUDE_ASM` (an explicit `%gp_rel` in assembler is fine at `-G0`). Revisit when the
     tail is decompiled.
 
-- *D1 amendment, 2026-10-02: `src/main/game_800155A4.c` is also compiled at `-G0`, the rest of main stays `-G32`
+- *D1 amendment, 2026-10-02: `src/main/game_states.c` is also compiled at `-G0`, the rest of main stays `-G32`
   (provisional).* Decided by the user ("adopt (a) only") after the `d1trial` measurement. Evidence, measured on the
   binary and the C:
   - The file has no `$gp` reference at all and 18 zone-absolute ones (globals inside the small-data window reached by
@@ -225,10 +225,10 @@ main, unsigned char) and vary one axis.
     global at every access, and the incomplete-array form builds the address once.
   - The file's two existing incomplete-array hacks (`Fade_timer[]` in `Game_advance_step_after_fade`/`Game_advance_stage_change_after_fade`) become plain
     scalar externs and still match.
-  - Mechanism: `units.main.files: {src/main/game_800155A4.c: {g: 0}}`, no code change (`configure.unit_compiler`); the
+  - Mechanism: `units.main.files: {src/main/game_states.c: {g: 0}}`, no code change (`configure.unit_compiler`); the
     `-G` tripwire names the file as "own -G, not probed" next to the loader file.
   - **Not adopted** (own `-G0` file only when someone is about to decompile there): the tails of
-    `game_8001F23C.c` (cut window 0x8002831c..0x80028de0) and `game.c` (0x80012fa4..0x800131fc), the Z runs of
+    `stage_sounds.c` (cut window 0x8002831c..0x80028de0) and `game.c` (0x80012fa4..0x800131fc), the Z runs of
     `game_800485E4.c` (cut 2026-10-14, see the seventh amendment). A per-file `-G0` for a file that contains `$gp` functions is not a candidate: the `$gp`
     functions fail at `-G0`.
   - Open: some "absolute" objects must be `-G`-independent (large or unsized in the source), so main-wide `-G` stays
@@ -242,13 +242,13 @@ main, unsigned char) and vary one axis.
     word before the loop and again by `lui`/`lw`, `lui at`/`sw` for the update, where a scalar `extern u32` of a `-G32` file is
     `$gp`-relative (`%gp_rel`); the incomplete-array form builds the address once. All four stopped at that spot at `-G32` (26
     differing lines for `Pool_take_child_effect_slot`, 24 at `-G0` with the old C), and match at `-G0` (`make check` byte-identical).
-  - The block is a clean cut: the four functions were the head of the tail of `src/main/game_8001F23C.c` (from 0x80031418 to the
+  - The block is a clean cut: the four functions were the head of the tail of `src/main/stage_sounds.c` (from 0x80031418 to the
     start of `actor_anim.c`); the cut is `pool_alloc.c` (0x80031418..0x80031618, `-G0`) and `game_80031618.c` (0x80031618..
     0x800320B8, `-G32` as before). The functions after the four have no `$gp` access at all (neither the original instructions of
     0x80031618..0x800320B8 nor the rebuilt object); the second file exists only to keep the approval's scope: the approved `-G0`
     covers the four allocators, the rest of the tail stays at the provisional `-G32` (it was not measured at `-G0`, and any wider
     `-G0` needs its own evidence and a decision). Two new files, not one, for that reason.
-    `config/splat.us.main.yaml` has the two segment starts (0x21c18, 0x21e18); no rodata or data moved (the tail has none), and `game_8001F23C.c` keeps everything before 0x80031418. The tail's `extern` lines the moved
+    `config/splat.us.main.yaml` has the two segment starts (0x21c18, 0x21e18); no rodata or data moved (the tail has none), and `stage_sounds.c` keeps everything before 0x80031418. The tail's `extern` lines the moved
     functions need were copied into `game_80031618.c` (the four allocators' into the new `-G0` file); the PC lint's one
     `0x80000000` site moved with its function (`config/pc_lint_acknowledged.yaml`).
   - Mechanism: `units.main.files: {src/main/pool_alloc.c: {g: 0}}`, no code change; the `-G` tripwire lists the file as
@@ -314,7 +314,7 @@ main, unsigned char) and vary one axis.
     register (`Shadow_queue_at_ground`, the committed T9zl spelling with `QueueRec` fields: 49 differing lines, 236 bytes against 264, score 3227, at `-G32` and at `-G0` alike; its field-array respelling with
     the scalar count: 15 lines, 252 bytes against 264, score 375 at `-G32`, MATCH at `-G0`). `Stage_reset_low_work` (which clears the count and a second word) matches at `-G32` only with the `[]` form.
     (PC note, `m7-pcalias1 r1` / `m7-pcbounds1fix r1`: on PC, storing to a complete-type `extern` such as scalar `extern s32 Shadow_queue_count` lets `gcc-12`/`gcc-13` `sched2` reorder the store across an overlapping `PS1-layout` pointer access; for pointer-vs-decl overlap, an unsized `[]` view such as `extern s32 Shadow_queue_count_view[] __asm__("Shadow_queue_count")` clears `DECL_SIZE` and preserves source order. For two distinct `extern` names overlapping one region (decl-vs-decl), `[]` does not fix it: use one declared object covering the region or `PS1_P`/`ps1ram`—see `docs/pc-port.md`.)
-  - Measured for every FUNCTIONAL function of `game_8001F23C.c` (`tools/diff.py FUNC -G N --nonmatching`, N = 0 and 32, 67 functions): the ones that change are the block's
+  - Measured for every FUNCTIONAL function of `stage_sounds.c` (`tools/diff.py FUNC -G N --nonmatching`, N = 0 and 32, 67 functions): the ones that change are the block's
     (`Shadow_queue_at_ground`: **only the field-array respelling with a plain scalar `Shadow_queue_count` matches at `-G0`; the committed T9zl `QueueRec` spelling is 49 lines at both settings**, see above;
     `Stage_reset_low_work`: MATCH at `-G0` with scalar externs) and four far from it (`Debug_clear_text_queue`, 0x8002037C, 44 bytes: MATCH in the real build at `-G0` (tenth amendment); `Pool_apply_flags` 141 to 129 lines, `func_8002F420` 83 to 71, `Pool_free_below_entry_area` 19 to 9: the figures of the T9zl sweep, taken in the `-G N` mode before a linked ELF was resolved, not re-measured;
     a re-run at the fix-round tip gives `Pool_apply_flags` 152 (`-G32`) / 148 (`-G0`), `func_8002F420` 94 / 99, `Pool_free_below_entry_area` 30 / 30 lines, so only `Debug_clear_text_queue` is a clear `-G0` gain, and
@@ -323,7 +323,7 @@ main, unsigned char) and vary one axis.
   - The boundaries: none of the six functions (nor any function of 0x8002B000..0x80031418) has a `$gp` reference (`grep` of the asm), so the cut costs nothing. The block is the smallest
     contiguous range that holds `Shadow_queue_at_ground` with its siblings `Shadow_queue_actor_unclamped`, `Shadow_queue_actor`, `Shadow_draw_queue` (the same queue) and `Stage_reset_low_work` (matches at `-G0` with a plain extern);
     `Shadow_draw_queued_quad`, the drawer of a record, sits between them.
-  - The cut is three files: `game_8001F23C.c` (up to 0x8002C794, `-G32`), `game_8002C794.c` (the block, `-G0`) and `game_8002D004.c` (0x8002D004..0x80031418, `-G32`, the rest of the original unit), named
+  - The cut is three files: `stage_sounds.c` (up to 0x8002C794, `-G32`), `game_8002C794.c` (the block, `-G0`) and `game_8002D004.c` (0x8002D004..0x80031418, `-G32`, the rest of the original unit), named
     by their first function. `config/splat.us.main.yaml` has the code starts 0x1cf94 and 0x1d804 (no `.rodata` moved: the block and the tail have no rodata of their own; the jump tables are all earlier),
     the shift-census entries follow the move (bss 125 + 20 + 16 = 161, lui 3 in the tail), `FUNCTEST_DOUBLES` names `game_8002D004.c` for `func_80031198` and `Bearing_between_vec`, the comments of the moved
     functions' tests and headers name the new files, and `Effect_sprite_queue_count` is declared in both new files.
@@ -350,52 +350,52 @@ main, unsigned char) and vary one axis.
     which compares the assembly arm with itself: the figures above are the `--nonmatching` ones, and the real proof is the build).
   - The block is the one function (the smallest contiguous range). Its neighbours: `Debug_text_append` before it (`$gp` references in the unit before, none in the block) and `Debug_draw_text` after it (no `$gp` reference, jump table
     `jtbl_80010A10`).
-  - The cut is four files with the ninth amendment's: `game_8001F23C.c` (0x8001F23C..0x8002037C, `-G32`), `game_8002037C.c` (the block, `-G0`), `game_800203A8.c` (0x800203A8..0x8002C794, `-G32`), then `game_8002C794.c` and
+  - The cut is four files with the ninth amendment's: `stage_sounds.c` (0x8001F23C..0x8002037C, `-G32`), `game_8002037C.c` (the block, `-G0`), `game_800203A8.c` (0x800203A8..0x8002C794, `-G32`), then `game_8002C794.c` and
     `game_8002D004.c` as before. `config/splat.us.main.yaml` has the code starts 0x10b7c and 0x10ba8 and one new `.rodata` start, 0x1210 (`jtbl_80010A10`, the table of `Debug_draw_text`, up to 0x80010A94; the tables
-    of `Stage_set_apple_market_sound_ids`, `Stage_set_downtown_entry_sound_id` and `Debug_text_append` and the blob `D_800102B0` stay in `game_8001F23C`'s `.rodata`); the shift-census entry was split by `tools/absrefs.py --update` (bss 85 + 40 = the old 125; the block has
+    of `Stage_set_apple_market_sound_ids`, `Stage_set_downtown_entry_sound_id` and `Debug_text_append` and the blob `D_800102B0` stay in `stage_sounds`'s `.rodata`); the shift-census entry was split by `tools/absrefs.py --update` (bss 85 + 40 = the old 125; the block has
     no site). `tests/test_expected.py` (28 main C files) and `tests/test_compilers_config.py` follow, `FUNCTEST_DOUBLES` names `game_800203A8.c` for `Debug_text_format_number`, `Mesh_draw_indexed_colours`, `Mesh_draw_sequential_colours`, `Model_split_quad` and
     `func_80024E94`, and the comments of the moved functions' tests name the new files.
   - Mechanism: `units.main.files: {src/main/game_8002037C.c: {g: 0}}`; the `-G` tripwire lists the file as "own -G, not probed". `Debug_clear_text_queue` is MATCHING with plain `s8` scalars for `Debug_text_page` / `Debug_text_page_shown` and the array
     `Debug_text_queue`.
 
-- *D1 amendment, 2026-10-21 (eleventh): `src/main/game_8001DD88.c` (`Load_read_stream_halfword` and `Load_copy_halfword`, 92 B, 0x8001DD88..0x8001DDE4) is compiled at the unit's `-G32`, cut out of the `-G0` loader file `game_80017618.c`
+- *D1 amendment, 2026-10-21 (eleventh): `src/main/load_stream.c` (`Load_read_stream_halfword` and `Load_copy_halfword`, 92 B, 0x8001DD88..0x8001DDE4) is compiled at the unit's `-G32`, cut out of the `-G0` loader file `cd_loader.c`
   (provisional with the main `-G`).* Approved by the user (2026-10-21, the second question of m7-swfix8), adopted in m7-swfix9. The block is the opposite of the earlier ones: a `-G32` island in a `-G0` file. Evidence, measured on the binary and the C:
   - The two functions read and write `Load_halfword_buf_lo` (a halfword) and `Load_halfword_buf_hi` (a byte) through `$gp` (`%gp_rel`), the only `$gp` references in the unit's code from 0x80017618 to 0x8001F23C. `Load_copy_halfword`'s C (`Load_halfword_buf_lo[0] = arg0[0]; Load_halfword_buf_hi = arg0[1]; return *(s16 *)Load_halfword_buf_lo;`, with `u8 Load_halfword_buf_lo[2]`)
     matches at `-G32` and `-G64` and not at `-G0` (lui/lh/sb against `$gp`-relative access); the globals are small data there.
   - The neighbours, `tools/diff.py FUNC -G N --nonmatching` at `-G0` against `-G32` (the INCLUDE_ASM ones compare the asm with itself and say nothing): `func_8001DCD0` before (FUNCTIONAL) 26 lines at both (180 B built against 184 B expected, both), no `$gp` reference, no gain; `Scene_start_transition` after (MATCHING, the transition starter) MATCH
     (160 B) at `-G0`, 24 lines and 112 B against 160 B at `-G32` (it needs `-G0`: the globals at 0x800C4C4x are outside the window and read by `lui`); `Scene_check_skip_request` MATCH at `-G0`, 7 lines at `-G32` (76 B against 88 B); `Scene_clear_spawned_actor_tracking` MATCH at `-G0`, 4 lines at `-G32` (40 B against 44 B). (The first draft of this entry gave other line counts; the review could not reproduce them, and these were re-measured on the final tree, 2026-10-21.) **The block stops at 0x8001DDE4** (the first function that needs `-G0`) **and starts at 0x8001DD88** (`func_8001DCD0` before it has nothing to gain).
-  - The cut is three files in place of one: `game_80017618.c` (0x80017618..0x8001DD88, `-G0`, as before), `game_8001DD88.c` (the block, `-G32`, so no `files:` entry), `game_8001DDE4.c` (0x8001DDE4..0x8001F23C, `-G0`). `config/splat.us.main.yaml` has the two new code starts, 0xE588 and 0xE5E4 (no `.rodata` moves: the four jump tables of the unit,
+  - The cut is three files in place of one: `cd_loader.c` (0x80017618..0x8001DD88, `-G0`, as before), `load_stream.c` (the block, `-G32`, so no `files:` entry), `scene_script.c` (0x8001DDE4..0x8001F23C, `-G0`). `config/splat.us.main.yaml` has the two new code starts, 0xE588 and 0xE5E4 (no `.rodata` moves: the four jump tables of the unit,
     0x800101E4..0x800102B0, all belong to functions before the block); the shift census entry was split by `tools/absrefs.py --update` (bss 382 + 2 + 30 = the old 414). `tests/test_expected.py` (30 main C files) and `tests/test_compilers_config.py` follow; the comments of the moved functions' tests name the new file.
   - Result: `Load_copy_halfword` is MATCHING in the block (m7-swfix9); `Load_read_stream_halfword` (6 lines, score 475) is not yet: its stream-pointer load and store want two `%hi` computations (`docs/hard/hard-m7-swfix9.md`).
-  - Mechanism: `units.main.files: {src/main/game_8001DDE4.c: {g: 0}}` (the block file takes the unit's `-G32`); the `-G` tripwire probes the block file and lists `game_8001DDE4.c` as "own -G, not probed".
+  - Mechanism: `units.main.files: {src/main/scene_script.c: {g: 0}}` (the block file takes the unit's `-G32`); the `-G` tripwire probes the block file and lists `scene_script.c` as "own -G, not probed".
 
-- *D1 amendment, 2026-10-25 (twelfth): `src/main/game_8001FE38.c` (`Debug_text_append` alone, the debug-text formatter, 1,348 B, 0x8001FE38..0x8002037C) is compiled at `-G0`, cut out of `game_8001F23C.c`
+- *D1 amendment, 2026-10-25 (twelfth): `src/main/game_8001FE38.c` (`Debug_text_append` alone, the debug-text formatter, 1,348 B, 0x8001FE38..0x8002037C) is compiled at `-G0`, cut out of `stage_sounds.c`
   (provisional with the main `-G`).* Approved by the user (2026-10-25, the question of m7-lane6big9/10), adopted in m7-lane6big11. Evidence, measured on the binary and the C:
   - The asm reaches the cursor `Debug_text_queue_end` (a word) and the two debug switches `Debug_text_page`/`Debug_text_page_shown` (bytes), scalars inside the small-data window, by `lui`/`%lo` per access (stores through `$at`); at `-G32` cc1
     reaches them through `$gp`. The block ends where the `-G0` block `game_8002037C.c` (tenth amendment) starts; `Stage_set_cardon_forest_flutter_sound_ids` before it uses `$gp`.
-  - Measured with `tools/diff.py func_8001FE38 --nonmatching` on the real build, the same FUNCTIONAL C: 172 differing lines, score 6,155, 1,180 B at `-G32` (in `game_8001F23C.c`); 132 lines, score 2,750, 1,308 B at `-G0`
+  - Measured with `tools/diff.py func_8001FE38 --nonmatching` on the real build, the same FUNCTIONAL C: 172 differing lines, score 6,155, 1,180 B at `-G32` (in `stage_sounds.c`); 132 lines, score 2,750, 1,308 B at `-G0`
     (in the block). Earlier measured on a -G0 compile with symbols compared by name: 5,798 -> 2,610.
-  - The cut is `game_8001F23C.c` (0x8001F23C..0x8001FE38, `-G32`), `game_8001FE38.c` (the block, `-G0`), then `game_8002037C.c` and `game_800203A8.c` as before. `config/splat.us.main.yaml` has the code start 0x10638
+  - The cut is `stage_sounds.c` (0x8001F23C..0x8001FE38, `-G32`), `game_8001FE38.c` (the block, `-G0`), then `game_8002037C.c` and `game_800203A8.c` as before. `config/splat.us.main.yaml` has the code start 0x10638
     and one new `.rodata` start, 0x1140 (`jtbl_80010940` and `jtbl_80010988`, the function's two tables, up to 0x80010A10; the tables of `Stage_set_apple_market_sound_ids`, `Stage_set_downtown_entry_sound_id` and the blob `D_800102B0` stay in
-    `game_8001F23C`'s `.rodata`). The shift census is unchanged (the block has no site). `tests/test_expected.py` (31 main C files) and `tests/test_compilers_config.py` follow.
+    `stage_sounds`'s `.rodata`). The shift census is unchanged (the block has no site). `tests/test_expected.py` (31 main C files) and `tests/test_compilers_config.py` follow.
   - Mechanism: `units.main.files: {src/main/game_8001FE38.c: {g: 0}}`; the `-G` tripwire lists the file as "own -G, not probed".
 
-- *D1 amendment, 2026-10-26 (thirteenth): `src/main/game_80031618.c` (0x80031618..0x800320B8, the rest of the original `game_8001F23C` unit after the pool allocators) is compiled at `-G0`
+- *D1 amendment, 2026-10-26 (thirteenth): `src/main/game_80031618.c` (0x80031618..0x800320B8, the rest of the original `stage_sounds` unit after the pool allocators) is compiled at `-G0`
   (provisional with the main `-G`).* Approved by the user (2026-10-26, the proposal of m7-mainfn1, `docs/hard/hard-m7-mainfn1.md`), adopted in m7-g0unit1. Evidence, measured on the binary and the C:
   - `Pool_defer_class20_free`, `Pool_defer_class40_free`, `Pool_defer_classC0_free` and `func_80031A4C` reach their globals by `lui`/`lw` per access (scalars of the gp window at -G32 go through `$gp`); with the same FUNCTIONAL C
     they MATCH at `-G0` and not at `-G32`. `Pool_take_classE0_object_at`, `Pool_defer_class60_free` and `Pool_defer_child_effect_free` fall to one differing line (figures: `docs/hard/hard-m7-swfix19.md`, "-G32 vs -G0").
   - No cut: the whole file moves to `-G0`; no extern of the unit changed its type (`make check` is green with the one config line).
   - Mechanism: `units.main.files: {src/main/game_80031618.c: {g: 0}}`; the `-G` tripwire lists the file as "own -G, not probed".
 
-- *D1 amendment, 2026-10-27 (fourteenth): `src/main/game_80013FB8.c` (`Title_draw_backdrop` alone, the title backdrop, 988 B, 0x80013FB8..0x80014394) is compiled at `-G0`, cut out of `game.c`
+- *D1 amendment, 2026-10-27 (fourteenth): `src/main/title_backdrop.c` (`Title_draw_backdrop` alone, the title backdrop, 988 B, 0x80013FB8..0x80014394) is compiled at `-G0`, cut out of `game.c`
   (provisional with the main `-G`).* Approved by the user (2026-10-27, the proposal of m7-lane6gap1, `docs/hard/hard-m7-lane6gap1.md`), adopted in m7-lane6cut1. Evidence, measured on the binary and the C:
   - The asm reads the display-buffer pointer `D_80098934` (one word, inside the small-data window) by an absolute `lui`/`lw` before each of its five `AddPrim`s. At `-G32` a scalar extern goes
     through `$gp` (13 differing lines) and a `[]` extern keeps its address in a saved register (36 lines, `docs/hard/hard-m7-lane6big16.md`); at `-G0` with a scalar extern it MATCHES (`tools/diff.py`).
-  - The cut is `game.c` (0x80011C90..0x80013FB8, `-G32`), `game_80013FB8.c` (the block, `-G0`) and `game_80014394.c` (0x80014394..0x80014AC0, the rest of the original unit, `-G32`;
+  - The cut is `game.c` (0x80011C90..0x80013FB8, `-G32`), `title_backdrop.c` (the block, `-G0`) and `title_menu_draw.c` (0x80014394..0x80014AC0, the rest of the original unit, `-G32`;
     its users of `D_80098934` keep the `[]` extern). `config/splat.us.main.yaml` has the code starts 0x47b8 and 0x4b94; no `.rodata` moves (the function has none). The shift census moves its
-    4 acknowledged `abs-sym.bss` sites from `game.c` to `game_80014394.c` (`config/shift_acknowledged.us.yaml`). `tests/test_expected.py` and `tests/test_compilers_config.py` follow. No other
+    4 acknowledged `abs-sym.bss` sites from `game.c` to `title_menu_draw.c` (`config/shift_acknowledged.us.yaml`). `tests/test_expected.py` and `tests/test_compilers_config.py` follow. No other
     function changes tier.
-  - Mechanism: `units.main.files: {src/main/game_80013FB8.c: {g: 0}}`; the `-G` tripwire lists the file as "own -G, not probed".
+  - Mechanism: `units.main.files: {src/main/title_backdrop.c: {g: 0}}`; the `-G` tripwire lists the file as "own -G, not probed".
 
 - *D1 amendment, 2026-10-28 (fifteenth): `src/main/game_80063058.c` (the four cursor-menu steps of the debug menu: `Dbg_menu_step_normal_weapon`, `Dbg_menu_step_headgear`, `Dbg_menu_step_pad_layout`, `Dbg_menu_step_size_choice`, 0x80063058..0x80063BA8, 2,904 B) is compiled at `-G0`, cut out of `game_8006259C.c`.* Approved by the user (2026-10-28), adopted in m7-statefam1-r2. Evidence, measured on the binary and the C
   (`docs/hard/hard-m7-statefam1.md`): the four functions read scalar externs (`Debug_text_page`, `Player_headgear_setting` (0x800B531A), `Player_start_setting_flags` (0x800B531B), `D_800B5321` and `D_800B5323`) by an absolute `lui` pair, which at the main unit's `-G32` becomes `$gp`-relative.
@@ -403,15 +403,15 @@ main, unsigned char) and vary one axis.
     the original unit, `-G32`). `config/splat.us.main.yaml` has the code starts 0x53858 and 0x543a8. The shift census gives each of the three objects its own acknowledged `abs-sym` counts
     (`config/shift_acknowledged.us.yaml`). `tests/test_expected.py` and `tests/test_compilers_config.py` follow. No MATCHING function moved into the -G0 file.
   - Mechanism: `units.main.files: {src/main/game_80063058.c: {g: 0}}`; the `-G` tripwire lists the file as "own -G, not probed".
-- *D1 amendment, 2026-10-28 (sixteenth): `src/main/game_80014394.c` (`Title_draw_lower_quads`, the two-quad overlay, 120 B asm, and `Title_menu_tabs_draw`, the title menu's tab strip, still FUNCTIONAL; 0x80014394..0x80014AC0) is compiled at `-G0`.*
+- *D1 amendment, 2026-10-28 (sixteenth): `src/main/title_menu_draw.c` (`Title_draw_lower_quads`, the two-quad overlay, 120 B asm, and `Title_menu_tabs_draw`, the title menu's tab strip, still FUNCTIONAL; 0x80014394..0x80014AC0) is compiled at `-G0`.*
   Approved by the user (2026-10-28), adopted in m7-cut80014394-r1. Evidence, measured on the binary and the C (`docs/hard/hard-m7-mainuntried3.md`, `docs/hard/hard-m7-devsweep2.md`):
   - `Title_draw_lower_quads` reads the display-buffer pointer `D_80098934` by an absolute `lui`/`lw` before each of its two `AddPrim`s. At `-G32` every device-free form is 27 lines off (a scalar goes through `$gp`, a `[]`
     extern keeps its address in a saved register); at `-G0` with a scalar extern it MATCHES (`tools/diff.py`).
   - `Title_menu_tabs_draw` (FUNCTIONAL) is closer at `-G0` too: 25 differing lines, score 1115, against 51 lines, score 2550 at `-G32`; so the whole file moves, no split (the rest of the original unit after the
-    fourteenth amendment's `game_80013FB8.c`). The shift census needs no change (the file's 4 `abs-sym.bss` sites stay as acknowledged). `tests/test_expected.py` and `tests/test_compilers_config.py` follow.
-  - Mechanism: `units.main.files: {src/main/game_80014394.c: {g: 0}}`; the `-G` tripwire lists the file as "own -G, not probed".
+    fourteenth amendment's `title_backdrop.c`). The shift census needs no change (the file's 4 `abs-sym.bss` sites stay as acknowledged). `tests/test_expected.py` and `tests/test_compilers_config.py` follow.
+  - Mechanism: `units.main.files: {src/main/title_menu_draw.c: {g: 0}}`; the `-G` tripwire lists the file as "own -G, not probed".
 
-- *D1 amendment, 2026-10-28 (seventeenth): measured, not adopted.* The user approved "measure first, keep only on a gain" for `-G0` + `-O2 -fno-expensive-optimizations` on `func_8001C95C` (the loader's CD supervisor, now `Cd_supervise`) in a file of its own (`game_8001C95C.c`, the rest of the tail in `game_8001CAAC.c`). m7-d1lane1-r1 adopted it; review r1 refused the scalar `extern u8 Cd_result;` the match needed (the object is an 8-byte array: a scalar extern for it is UB, ruling 2026-10-28), and r2 found no device-free array form: the best is 6 lines off in r1's convention (332 B against 336 B); the only score-0 permuter result parks a constant in a local (a device). So the cut gained nothing and was undone (`398f65c05`): `game_80017618.c` again holds the whole loader at its previous settings. Figures, the wider-range collateral with sizes and the other candidates: `docs/hard/hard-m7-d1lane1.md`.
+- *D1 amendment, 2026-10-28 (seventeenth): measured, not adopted.* The user approved "measure first, keep only on a gain" for `-G0` + `-O2 -fno-expensive-optimizations` on `func_8001C95C` (the loader's CD supervisor, now `Cd_supervise`) in a file of its own (`game_8001C95C.c`, the rest of the tail in `game_8001CAAC.c`). m7-d1lane1-r1 adopted it; review r1 refused the scalar `extern u8 Cd_result;` the match needed (the object is an 8-byte array: a scalar extern for it is UB, ruling 2026-10-28), and r2 found no device-free array form: the best is 6 lines off in r1's convention (332 B against 336 B); the only score-0 permuter result parks a constant in a local (a device). So the cut gained nothing and was undone (`398f65c05`): `cd_loader.c` again holds the whole loader at its previous settings. Figures, the wider-range collateral with sizes and the other candidates: `docs/hard/hard-m7-d1lane1.md`.
 
 - *D1 amendment, 2026-10-28 (eighteenth): measured, not adopted.* The user approved "measure first" for a `-G0` cut of `func_8002D4B8` (`game_8002D004.c`, the 0x20-byte primitive), with the honest array extern only. With `Effect_sprite_queue_count` as the array (`extern s32 Effect_sprite_queue_count[];`, `[0]`) the function has 6 differing lines (score 230) at both `-G0` and `-G32`: the compiler keeps one `lui/addiu` base in `a2` for the load and the store, the target has a `lui/lw` and a second `lui at; sw`. Sized `[1]`, `*Effect_sprite_queue_count`, `[0]++`, `u32` count, mixed deref/index and a store after the table store (12 lines) all give the same 6 lines. Only the scalar extern for the array object gives 1 line (score 5) at `-G0` (5 lines, 76 B at `-G32`), and that is UB (refused). Neighbours at `-G0` and `-G32` are identical (`Effect_take_sprite_primitive` 6 and 6 lines, `Effect_draw_queued_sprites` 75 and 75, `Model_rows_copy_with_delta` 44 and 44, `Math_pack_divmod_scaled` MATCH at both), so a cut would change none of them. No cut, no config change; `func_8002D4B8` stays FUNCTIONAL.
 - *D1 amendment, 2026-10-29 (nineteenth): measured, not adopted.* The user approved "measure first, keep only on a gain" for per-function settings on the three identical 248 B line-slot creators (st0e `func_8010E2D4`, st14 `func_80105D28`, st1a `func_801292AC`), whose target keeps `a0..a3` in their home slots (frame 0x20) where every C form spills them to `s` registers (264 B). Measured: `-O0`/`-O`/`-O1`/`-O2`/`-O3`, 17 single `-fno-*` flags, `-G0/8/32`, and cc1 2.6.3-psx, 2.7.2-cdk, 2.8.1-psx with `-O1`/`-O2`/`-fno-schedule-insns`: best 57 lines off (`-fno-schedule-insns`), never below 260 B against 248 B, the frame shape unchanged. No cut, no config change. Figures: `docs/hard/hard-m7-d1frame1.md`.
@@ -426,7 +426,7 @@ main, unsigned char) and vary one axis.
 
 - *D1 amendment, 2026-11-11 (twenty-fifth): a third symbol in `game.c`'s list, `D_80098934`.* The user approved (2026-11-11 11:25, Q-F1) the display-buffer address as scalar `extern u32 D_80098934` in `game.c` only; the other main units keep `[]` under the cross-declaration exception. The new list is `src/main/game.c: {absolute_externs: [Boot_task_state, Frame_vsync_count, D_80098934]}`. Measured (m7-rul1111c r1): `Game_run_frame_loop` improves from 45 to 15 differing lines (9 by name), but stays FUNCTIONAL because the final delay-slot form has no honest C (Q-F3). `Game_system_init`, `Debug_draw_crash_screen` and `Title_update_scene_frame` are byte-identical; `make check` is green.
 
-- *D1 amendment, 2026-11-18 (twenty-sixth): one extern addressed absolutely, `Load_stream_cursor` in `game_8001DD88.c`.* User Q35 (2026-11-10) approved measuring `absolute_externs: [Load_stream_cursor]` at the unit's provisional `-G32`. The setting restores the stream pointer's `lui`/`%lo` load and store in `Load_read_stream_halfword`. The byte-pair read and the F1 boundary on the high-byte store complete the match at 56 bytes. The form was kept as FAKEMATCH (carry-temp, F1) under ruling (a) on 2026-11-18. The other function in the file, `Load_copy_halfword`, remains byte-identical.
+- *D1 amendment, 2026-11-18 (twenty-sixth): one extern addressed absolutely, `Load_stream_cursor` in `load_stream.c`.* User Q35 (2026-11-10) approved measuring `absolute_externs: [Load_stream_cursor]` at the unit's provisional `-G32`. The setting restores the stream pointer's `lui`/`%lo` load and store in `Load_read_stream_halfword`. The byte-pair read and the F1 boundary on the high-byte store complete the match at 56 bytes. The form was kept as FAKEMATCH (carry-temp, F1) under ruling (a) on 2026-11-18. The other function in the file, `Load_copy_halfword`, remains byte-identical.
 - *D1 amendment, 2026-11-19 (twenty-seventh): one extern addressed absolutely, `D_800987B0` in `game_80063BA8.c`.* The user approved (user 2026-11-19, m7-ubfree1 question 1) `D_800987B0`, the 12-byte request record, as a sized one-record array `extern ReqRec D_800987B0[1]` (the `TaskStateRec Boot_task_state[1]` form; `include/reqrec.h`: `u8 active` at +0, `u8 flags` +1, `u8 phase` +2, `u8 f03` +3, `u8 arg_a`/`arg_b` +4/+5, `s16 f06` +6, `s32 value` +8; it was `s32 []` with the separate externs `D_800987B1`/`B2`/`B4`/`B8`) plus `src/main/game_80063BA8.c: {absolute_externs: [D_800987B0]}` (rule `cc_main_abs_d_800987b0`). The request post `Player_post_request` stores the active, flags and phase fields by their own `lui`/`%lo` each and the rest through the record's address held in `$t0`; with the `[]` extern the active-byte store went through that register (5 differing lines, score 125, 100 vs 104 B) and only an undefined `D_800987B1[-1]` matched. With the sized record and the amendment `Player_post_request` MATCHES (`tools/diff.py`) and `make check` is byte-identical: `Player_clear_request` (the three word clears, now `PS1_SET_BYTE_QUAD`, `PS1_SET_BYTE_BYTE_HALF` and `value`) still MATCHES; the phase halfword store of the post is `PS1_SET_BYTE_PAIR(phase, f03, ...)` (+3 is written only with +2, the 2026-11-10 Q26 named-byte ruling) and `Player_step_request` (704 B) is FUNCTIONAL: with the amendment its `#ifdef NON_MATCHING` body builds byte-identical (`tools/diff.py --nonmatching` MATCH; without it, 31 lines, score 823: its own `lui`+`lb` of the active byte needs the absolute `D_800987B0`), but it stays behind the guard because it indexes the 16-byte `Player_request_hold_bits` with an unchecked u8 (m7-ubfree2 r1 promoted it; m7-ubfree2fix r1 restored the guard, `docs/hard/hard-m7-ubfree2.md`). Its promotion depends on this amendment and on a proof of the index range.
 
 - *D1 amendment, 2026-11-20, Q35 (debug text): two externs addressed absolutely in `game_800203A8.c`.* The debug-text drawer accesses the cursor `Debug_text_page_shown` and the queue end `Debug_text_queue_end` by `lui` and `%lo`. Under the user's 2026-11-10 Q35 ruling, the file keeps its provisional `-G32` and sets `absolute_externs: [Debug_text_page_shown, Debug_text_queue_end]`. It matches at 1,104 bytes with the repeat-threshold branches and glyph setup written in plain C. The full disc comparison verifies unchanged neighbours.
@@ -443,7 +443,7 @@ main, unsigned char) and vary one axis.
 
 ### -fno-expensive-optimizations, observed and not adopted
 
-Observation for `src/main/game_80017618.c` (2026-09-30). **Not adopted**: the user decided (2026-09-30) to keep the
+Observation for `src/main/cd_loader.c` (2026-09-30). **Not adopted**: the user decided (2026-09-30) to keep the
 mechanism (below) and to enable the flag on no file; the loader file stays at the unit's `-O2`.
 
 - *Observed.* At the unit's `-O2` cc1 keeps the address of a global that a function uses several times in a saved
