@@ -626,13 +626,13 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 
 | file:line | function | text |
 |---|---|---|
-| src/ovl/st07/text.c:2495 | `Stg_step_swaying_transform` | `*(s16 *)((u8 *)r + 0xC)` |
-| src/ovl/st07/text.c:2496 | `Stg_step_swaying_transform` | `*(s16 *)((u8 *)r + 0xE)` |
-| src/ovl/st07/text.c:2536 | `func_80104520` | `*(u16 *)&r->f0C` |
-| src/ovl/st07/text.c:2537 | `func_80104520` | `*(u16 *)&r->f0E` |
-| src/ovl/st07/text.c:2560 | `func_8010453C` | `*(s16 *)((u8 *)r + 0xC)` |
-| src/ovl/st07/text.c:2561 | `func_8010453C` | `*(s16 *)((u8 *)r + 0xE)` |
-| src/ovl/st07/text.c:2569 | `func_8010453C` | `*(s32 *)((u8 *)r + 0x18)` |
+| src/ovl/st07/attract_demo.c:2495 | `Stg_step_swaying_transform` | `*(s16 *)((u8 *)r + 0xC)` |
+| src/ovl/st07/attract_demo.c:2496 | `Stg_step_swaying_transform` | `*(s16 *)((u8 *)r + 0xE)` |
+| src/ovl/st07/attract_demo.c:2536 | `func_80104520` | `*(u16 *)&r->f0C` |
+| src/ovl/st07/attract_demo.c:2537 | `func_80104520` | `*(u16 *)&r->f0E` |
+| src/ovl/st07/attract_demo.c:2560 | `func_8010453C` | `*(s16 *)((u8 *)r + 0xC)` |
+| src/ovl/st07/attract_demo.c:2561 | `func_8010453C` | `*(s16 *)((u8 *)r + 0xE)` |
+| src/ovl/st07/attract_demo.c:2569 | `func_8010453C` | `*(s32 *)((u8 *)r + 0x18)` |
 
 ## st08
 

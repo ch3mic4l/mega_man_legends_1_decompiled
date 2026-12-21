@@ -688,8 +688,8 @@ BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Figures give differing lines / 
 ### P052-961a0a95-scratch-half-first
 
 ```diff
---- src/ovl/st07/text.c
-+++ src/ovl/st07/text.c
+--- src/ovl/st07/attract_demo.c
++++ src/ovl/st07/attract_demo.c
 @@ -62,0 +63,5 @@
 +typedef struct { u8 x, y, xmax, ymax; u16 w, h; u32 descriptor, first, mode; } EntryViewport;
 +PS1_LAYOUT(EntryViewport, 20);
@@ -3829,8 +3829,8 @@ Model the contiguous scratchpad viewport as one typed destination. Compare row-m
 Prerequisites: `P052-961a0a95-scratch-half-first`
 
 ```diff
---- src/ovl/st07/text.c
-+++ src/ovl/st07/text.c
+--- src/ovl/st07/attract_demo.c
++++ src/ovl/st07/attract_demo.c
 @@ -79,2 +79 @@
 -    w = rect->w;
 -    h = rect->h;
@@ -3852,8 +3852,8 @@ Model the contiguous scratchpad viewport as one typed destination. Compare row-m
 Prerequisites: `P052-961a0a95-scratch-half-first`
 
 ```diff
---- src/ovl/st07/text.c
-+++ src/ovl/st07/text.c
+--- src/ovl/st07/attract_demo.c
++++ src/ovl/st07/attract_demo.c
 @@ -79,2 +79 @@
 -    w = rect->w;
 -    h = rect->h;
@@ -3884,8 +3884,8 @@ Model the contiguous scratchpad viewport as one typed destination. Compare row-m
 Prerequisites: `P052-961a0a95-scratch-half-first`
 
 ```diff
---- src/ovl/st07/text.c
-+++ src/ovl/st07/text.c
+--- src/ovl/st07/attract_demo.c
++++ src/ovl/st07/attract_demo.c
 @@ -79,0 +80 @@
 +    view->w = w;
 @@ -81 +81,0 @@

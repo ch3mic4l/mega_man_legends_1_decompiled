@@ -130,7 +130,7 @@ Use a single comparison of the declared rectangle columns, their real packed wid
 | ID | Unit | Function | B | Lines | Class | Decisive observation and previous evidence |
 |---|---|---|---:|---:|---|---|
 | F123 | `st00/text` | `Stg_entry_setup` | 524 | 0 | RECT | [Absolute STAGE_RECT accesses](hard-m7-heldmatch1.md#L17) remain refused even with a permitted scratchpad carry. |
-| F161 | `st07/text` | `Stg_entry_setup` | 348 | 9 | RECT | [Area seven reads element seven of seven](hard-m7-framesib2.md#L12) in the backdrop path [P5]. done: PS1EXACT(P5 bound-overrun/M5 F354/M27/M15) body at `f08ca59fd1` (lane commit `8256109004`) |
+| F161 | `st07/attract_demo` | `Stg_entry_setup` | 348 | 9 | RECT | [Area seven reads element seven of seven](hard-m7-framesib2.md#L12) in the backdrop path [P5]. done: PS1EXACT(P5 bound-overrun/M5 F354/M27/M15) body at `f08ca59fd1` (lane commit `8256109004`) |
 | F236 | `st1d/text` | `Stg_entry_setup` | 360 | 0 | RECT | [Absolute rectangle base and hand word load](hard-m7-fnlstage11.md#L9) [M27/P5]. |
 
 ## Refused access or store sequence (SEQ)

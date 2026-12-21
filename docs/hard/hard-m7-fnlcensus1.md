@@ -43,7 +43,7 @@ Historical exact forms remain useful ruling evidence even where a newer compatib
 | F155 | `st05/timed_trial:St05_step_message_35` | 432 | P5 | P5/M6 | Mid-record extern or indexing outside the 15-record C array. | [hard-m7-fnlstage6.md:15](hard-m7-fnlstage6.md#L15) |
 | F157 | `st06/path_movers_and_talkers:Stg_path_mover_step` | 1232 | D6 | D6/P5 | Write-only local plus an unchecked goal index. | [hard-m7-fnlstage6.md:16](hard-m7-fnlstage6.md#L16) |
 | F158 | `st06/flyers_and_routes:Stg_linked_slot_create` | 276 | P13 | P13/M27 | Narrowed entry parameters lack complete caller proof; old peer view also unresolved. | [hard-m7-fnlstage6.md:17](hard-m7-fnlstage6.md#L17) |
-| F161 | `st07/text:Stg_entry_setup` | 348 | P5 | P5 (bound-overrun) | Area seven reads word seven of a seven-word backdrop table. | [hard-m7-framesib2.md:12](hard-m7-framesib2.md#L12) |
+| F161 | `st07/attract_demo:Stg_entry_setup` | 348 | P5 | P5 (bound-overrun) | Area seven reads word seven of a seven-word backdrop table. | [hard-m7-framesib2.md:12](hard-m7-framesib2.md#L12) |
 | F165 | `st09/text_80103E80:St09_init_ground_offset_actor` | 356 | M34 | P5/M34 | Effect word aliases lack an owning allocation and signed-address range proof. | [hard-m7-fnlstage7.md:27](hard-m7-fnlstage7.md#L27) |
 | F166 | `st09/text_801059D4:Stg_init_actor_with_children` | 968 | M34 | RB3/P5; packed-copy ruling | Packed four-byte stores and negative-index allocation need honest ownership. | [hard-m7-fnlstage7.md:9](hard-m7-fnlstage7.md#L9) |
 | F167 | `st09/text_801059D4:Stg_slot_hit_reaction` | 576 | P5 call | RB3/P5/M11 | Old overlapping vector aliases do not establish complete callee inputs. | [hard-m7-fnlstage4.md:32](hard-m7-fnlstage4.md#L32) |
@@ -372,7 +372,7 @@ The alias audit added F124/F168/F221 via their historical func_ addresses (stage
 | F158 | `st06/flyers_and_routes:Stg_linked_slot_create` | 276 | R; N | 0 | [hard-m7-fnlstage6.md:17](hard-m7-fnlstage6.md#L17) |
 | F159 | `st06/flyers_and_routes:Stg_route_check_entry` | 456 | S; N | 3 | [hard-m7-fnlstage6.md:23](hard-m7-fnlstage6.md#L23) |
 | F160 | `st06/flyers_and_routes:St06_step_damage_and_death_fx` | 760 | S; N | 4 | [hard-m7-fnlstage6.md:24](hard-m7-fnlstage6.md#L24) |
-| F161 | `st07/text:Stg_entry_setup` | 348 | R | 9 | [hard-m7-fnlstage6.md:25](hard-m7-fnlstage6.md#L25) |
+| F161 | `st07/attract_demo:Stg_entry_setup` | 348 | R | 9 | [hard-m7-fnlstage6.md:25](hard-m7-fnlstage6.md#L25) |
 | F162 | `st08/text:Stg_update_score_scene` | 1720 | S | 112 | [hard-m7-fnlstage7.md:56](hard-m7-fnlstage7.md#L56) |
 | F163 | `st08/text_801077AC:Stg_route_check_entry` | 456 | S | 6 | [hard-m7-fnlstage7.md:26](hard-m7-fnlstage7.md#L26) |
 | F164 | `st08/text_801077AC:Stg_track_place_record` | 396 | S | 20 | [hard-m7-fnlstage7.md:40](hard-m7-fnlstage7.md#L40) |

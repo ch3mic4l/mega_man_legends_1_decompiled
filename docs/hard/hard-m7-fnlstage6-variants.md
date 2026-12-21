@@ -2614,7 +2614,7 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 
 ## P052 Stg_entry_setup
 
-`src/ovl/st07/text.c`, 348 expected bytes.
+`src/ovl/st07/attract_demo.c`, 348 expected bytes.
 
 | Variant | Unit | Lines / score / bytes | C changes |
 |---|---|---:|---|

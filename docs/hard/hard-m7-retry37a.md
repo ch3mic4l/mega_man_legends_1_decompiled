@@ -19,7 +19,7 @@ when a search produces no candidate.
 | st15 | `func_801003A0` | `src/ovl/st15/text.c` | 256 | D7 early f34 field with typed word read preserved | `mel930ty` | 1320 → 665 |
 | st01 | `Stg_entry_setup` | `src/ovl/st01/text.c` | 340 | carry-temp table value across scratchpad 0x4C and 0x48 stores | `meqtshc1` | 250 → 250 (tied seed) |
 | st02 | `Stg_entry_setup` | `src/ovl/st02/text.c` | 340 | carry-temp table value across scratchpad 0x4C and 0x48 stores | `mew84yk6` | 250 → 250 (no output) |
-| st07 | `Stg_entry_setup` | `src/ovl/st07/text.c` | 348 | carry-temp table value across scratchpad 0x4C and 0x48 stores | `mf1lx2m0` | 250 → 250 (tied seed) |
+| st07 | `Stg_entry_setup` | `src/ovl/st07/attract_demo.c` | 348 | carry-temp table value across scratchpad 0x4C and 0x48 stores | `mf1lx2m0` | 250 → 250 (tied seed) |
 | st02 | `func_8010348C` | `src/ovl/st02/text.c` | 360 | addr-across-call early addresses for the elapsed counters | `mf6zvbtk` | 5765 → 3085 |
 | st0a | `Stg_entry_setup` | `src/ovl/st0a/text.c` | 360 | carry-temp table value across scratchpad 0x4C and 0x48 stores | `mfcq67q5` | 240 → 60 |
 | st1d | `func_80102864` | `src/ovl/st1d/text.c` | 400 | carry-temp next substate across flag store | `mfi5c0eh`, `ml10k1hy` | 1020 → 20, follow-up 20 → 0 (isolated, FUNCTIONAL) |

@@ -18,7 +18,7 @@ Converted: see `git log 0dcb8d178..HEAD`. First items:
 
 | Function | Unit | Best plain form | What differs |
 |---|---|---|---|
-| func_8010453C | st07/text | 352 B vs 356 B, score 2036 | the target re-materialises the 0x1000 constant for the second matrix block (`li v0,0x1000` after `ScaleMatrix`); mine keeps it parked in a saved register across the call and puts the `RotMatrix` vector in another; farm permuter job `oot542lu` submitted |
+| func_8010453C | st07/attract_demo | 352 B vs 356 B, score 2036 | the target re-materialises the 0x1000 constant for the second matrix block (`li v0,0x1000` after `ScaleMatrix`); mine keeps it parked in a saved register across the call and puts the `RotMatrix` vector in another; farm permuter job `oot542lu` submitted |
 | func_801DB800 | support/text | 8 differing lines, score 315 | the original loads `D_800C1B61` into a0 once; mine puts it in a1 and hoists it (many index forms tried); farm permuter job `ooi5c9mn` submitted |
 | func_80100BD0 | st17/text | 22 differing lines, score 1510 | register allocation of the 3-entry stride-8 loop (counter in a2, constant 0x200 in a3, `i + 1` computed early); farm permuter job `oolznoit` submitted |
 | func_80100A40 | st0c/text | 11 differing lines, score 350 | the `D_801129A0` pointer load and the shared `-1` are scheduled at the top in the target but after four stores in mine; a local `r` already gives the right registers; farm permuter job `op4y2yi6` submitted |

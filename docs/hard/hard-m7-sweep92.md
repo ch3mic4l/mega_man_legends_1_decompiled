@@ -53,7 +53,7 @@ Locals of type `s8`, explicit shifts and a `u16` view do not stop the fold. Farm
 9 differing lines (score 53): the target keeps `owner` in `s0` and `rec` in `s1`, cc1 the other way round. Local views and the typed signature do not change it.
 The farm's score-0 form needs three devices (see the table).
 
-### func_80104E7C (`src/ovl/st07/text.c`, 120 B)
+### func_80104E7C (`src/ovl/st07/attract_demo.c`, 120 B)
 Spawns an effect from three halfwords and returns it or 0 (now declared `StgFx *`, it returned `void` before; the caller ignores the value). Best plain form
 (`if (fx != 0) { ...; return fx; } return 0;`): 124 B against 120 B, 19 differing lines (score 775): the target does the stores `f3`, `f06`, `f20` through `$v0` after a
 `move v0,a1`, cc1 keeps `a0`. Farm: the score-0 form hoists the third halfword read into a local (a scheduling device).

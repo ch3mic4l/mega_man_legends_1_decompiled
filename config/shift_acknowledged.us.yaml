@@ -121,7 +121,7 @@ units:
     src/ovl/st06/text.c.o: {abs-sym.bss: 4}
   st07:
     asm/us/ovl/st07/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 8}
-    src/ovl/st07/text.c.o: {abs-sym.bss: 114}
+    src/ovl/st07/attract_demo.c.o: {abs-sym.bss: 114}
   st08:
     asm/us/ovl/st08/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 14}
     src/ovl/st08/text.c.o: {abs-sym.bss: 34}

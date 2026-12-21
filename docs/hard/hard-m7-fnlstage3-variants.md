@@ -1817,15 +1817,15 @@ The private link used the BASE C body.
 
 ## P052 `Stg_entry_setup`
 
-`src/ovl/st07/text.c`
+`src/ovl/st07/attract_demo.c`
 
 ### typed rectangle row
 
 51 / 3355 / 320 → 348 B
 
 ```diff
---- a/src/ovl/st07/text.c
-+++ b/src/ovl/st07/text.c
+--- a/src/ovl/st07/attract_demo.c
++++ b/src/ovl/st07/attract_demo.c
 @@ -62,0 +63,6 @@
 +typedef struct {
 +    u8 x, y, w, h;

@@ -909,7 +909,7 @@ The `.team/swarm/needs-header-w14..w17.md` lists name 59 entries; 34 were plain 
   - `src/ovl/st06/scene_flyer.c`: 159 E scalar s8; 160 F scalar s8
   - `src/ovl/st06/flyers_and_routes.c`: 162 E scalar s8; 163 F scalar s8
   - `src/ovl/st06/route_and_puff_fx.c`: 160 E scalar s8; 161 F scalar s8
-  - `src/ovl/st07/text.c`: 507 E scalar s8; 507 F scalar s8
+  - `src/ovl/st07/attract_demo.c`: 507 E scalar s8; 507 F scalar s8
   - `src/ovl/st08/text.c`: 119 E scalar s8; 120 F scalar s8
   - `src/ovl/st08/text_80102498.c`: 58 E scalar s8; 59 F scalar s8
   - `src/ovl/st08/text_801077AC.c`: 61 E scalar s8; 62 F scalar s8
