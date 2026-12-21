@@ -47,7 +47,7 @@ Sources: orchestrator-retained `~/.cache/mml-tmp/permsweep4-keep/summary.txt` an
 | F139 | `st03/text:St03_step_area_2_scene_select` | 724 | 261203-134331-c5f5f5 | 450 | remains FUNCTIONAL |
 | F156 | `st06/text_80103438:St06_step_intro` | 728 | 261203-134530-d61b03 | 693 | remains FUNCTIONAL |
 | F105 | `main/model_tables:Effect_draw_queued_squares` | 740 | unavailable | unavailable | remains FUNCTIONAL; prep failed, no search |
-| F143 | `st04/text_801061D8:St04_step_face_player_message` | 744 | 261203-135059-eab96b | 1094 | remains FUNCTIONAL |
+| F143 | `st04/gate_tour_actors:St04_step_face_player_message` | 744 | 261203-135059-eab96b | 1094 | remains FUNCTIONAL |
 | F064 | `main/stage_fx:StgFx_spray` | 764 | 261203-134855-ecd94f | 46 | remains FUNCTIONAL |
 | F070 | `main/collide_moji_hud:Map_probe_ceiling` | 764 | 261203-135430-15b444 | 2224 | remains FUNCTIONAL |
 | F079 | `main/collide_moji_hud:Map_clip_octagon` | 764 | 261203-135754-52c437 | unavailable | remains FUNCTIONAL; unavailable score (lost or empty search) |

@@ -109,7 +109,7 @@ focused trial estimates above.
 
 | Function | Unit | Entry lines / score; bytes | Result and reason |
 |---|---|---:|---|
-| `func_80107264` | st04/text_801061D8 | 71 / 2559; 740 / 744 | Fresh miss above. |
+| `func_80107264` | st04/gate_tour_actors | 71 / 2559; 740 / 744 | Fresh miss above. |
 | `func_800441CC` | main/stage_fx | 65 / 2925; 572 / 592 | Untried: kind dispatch, shared draw tails, mask local and genuine player fields already measured; mainsecond2/mainretry4/5, prior solsw9/44. Reloads after the opaque callback must remain after it. |
 | `func_8004441C` | main/stage_fx | 115 / 1360; 1308 / 1296 | Untried: real velocity/acceleration pair and two honest field uses already measured; mainfifteenth1/mainbig5, prior solsw9/27. No new frame or allocation form. |
 | `StgFx_spray` | main/stage_fx | 25 / 151; 764 / 764 | Fresh miss above. |

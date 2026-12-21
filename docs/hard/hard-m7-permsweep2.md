@@ -189,7 +189,7 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F111 | main/model_tables:func_8002EA50 | 1088 | hard-m7-fnlmain7-variants.md ### base (66 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F086 | main/collide_moji_hud:Moji_cmd_B8_answer_list_build | 928 | hard-m7-fnlmain6-variants.md ### b835-return-arm (69 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F084 | main/collide_moji_hud:Contact_push_out | 1620 | hard-m7-fnlmain11-variants.md ### snapshot-and-box-owner (63 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
-| F143 | st04/text_801061D8:St04_step_face_player_message | 744 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
+| F143 | st04/gate_tour_actors:St04_step_face_player_message | 744 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F066 | main/effect_scale_radial:Effect_scale_start | 848 | hard-m7-fnlmain7-variants.md ### shared-snapshot (71 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F219 | st19/text_8010F628:St19_sparks_step_draw | 436 | hard-m7-fnlstage8-variants.md ### advance-at-z (65 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F183 | st0b/text_8010A110:Stg_fx_spawn_radial_burst | 520 | D17 (ps1-split dominance) |  |  |  | Excluded |

@@ -93,7 +93,7 @@ offset, so a "mixed" there is an upper bound); figures over all overlays (st*, s
     schedules the two `sh zero` stores at +0x384/+0x386 two slots later than the original (6 lines); with the declared-union
     header, `obj->u384.h.h384 = 0` / `h.h386 = 0` puts them where the original has them: MATCH. The MATCH is for that **combined
     variant**: the trial also changed this file's other `StgRec` accesses to their union paths and the `STG_SET_SCALEZ_COLOUR`
-    expansion the function also calls (`src/ovl/st04/text_801061D8.c:448`). That the two +0x384/+0x386 stores alone move the
+    expansion the function also calls (`src/ovl/st04/gate_tour_actors.c:448`). That the two +0x384/+0x386 stores alone move the
     schedule is a hypothesis, not measured (an st04-only halfword variant with the rest held fixed was not built). **Found work:** st04 keeps halfwords at 0x384/0x386 (the header's own
     comment), so a st04 kind view with two `u16` fields there (no union needed) may make this 368 B function MATCHING (that variant would also test the hypothesis); its other stores
     are the allowed pair macros.

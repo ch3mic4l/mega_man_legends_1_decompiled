@@ -11,7 +11,7 @@ in `58b0c5aa85`, taken back to FUNCTIONAL when the rules on parameter copies wer
 | Row | Function | Lines off before -> best | Minutes | Forms | Result |
 |---|---|---|---|---|---|
 | F064 | `main/stage_fx:StgFx_spray` | 12 (4 real: prologue order) -> 0 | ~80 | 18 | **FAKEMATCH(param-copy)** (OF5-Q1 (b)) |
-| F143 | `st04/text_801061D8:St04_step_face_player_message` | 70 (astra best 59) -> 0 | ~130 | 32 | **MATCHING** (`233e3cfefb`, its locals and casts removed afterwards; type move `2b67b2d9c3`; formlint follow-ups `572300ef87`; naming `dc140a0133`, `b863c68f94`) |
+| F143 | `st04/gate_tour_actors:St04_step_face_player_message` | 70 (astra best 59) -> 0 | ~130 | 32 | **MATCHING** (`233e3cfefb`, its locals and casts removed afterwards; type move `2b67b2d9c3`; formlint follow-ups `572300ef87`; naming `dc140a0133`, `b863c68f94`) |
 
 ## F064 `StgFx_spray`
 

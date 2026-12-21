@@ -354,7 +354,7 @@ The alias audit added F124/F168/F221 via their historical func_ addresses (stage
 | F140 | `st03/forest_dialog_lead:St03_step_idle` | 28 | S; N | 1 | [hard-m7-fnlstage6.md:18](hard-m7-fnlstage6.md#L18) |
 | F141 | `st03/forest_dialog_lead:Stg_face_near_obj_step` | 192 | S; N | 1 | [hard-m7-fnlstage6.md:30](hard-m7-fnlstage6.md#L30) |
 | F142 | `st04/text:St04_step_player_message_scene` | 548 | R; N | 0 | [hard-m7-fnlstage6.md:11](hard-m7-fnlstage6.md#L11) |
-| F143 | `st04/text_801061D8:St04_step_face_player_message` | 744 | S | 71 | [hard-m7-fnlstage6.md:49](hard-m7-fnlstage6.md#L49) |
+| F143 | `st04/gate_tour_actors:St04_step_face_player_message` | 744 | S | 71 | [hard-m7-fnlstage6.md:49](hard-m7-fnlstage6.md#L49) |
 | F144 | `st05/text_80110214:Stg_run_turn_countdown` | 304 | R; N | 0 | [hard-m7-fnlstage6.md:12](hard-m7-fnlstage6.md#L12) |
 | F145 | `st05/text_80113E6C:Stg_update_paired_actor` | 1388 | S | 114 | [hard-m7-fnlstage6.md:53](hard-m7-fnlstage6.md#L53) |
 | F146 | `st05/text_80113E6C:Stg_init_support_choice_actor` | 324 | R | 17 | [hard-m7-fnlstage6.md:37](hard-m7-fnlstage6.md#L37) |

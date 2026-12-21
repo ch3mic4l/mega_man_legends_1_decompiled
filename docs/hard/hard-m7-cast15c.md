@@ -100,9 +100,9 @@ Per overlay: st00 7, st01 1, st03 14, st04 8, st05 20, st06 25, st08 9, st09 7, 
 | st04 | func_801051EC | src/ovl/st04/text.c:2646 | 1 | no |
 | st04 | func_801054B0 | src/ovl/st04/text.c:2764 | 1 | no |
 | st04 | func_80106048 | src/ovl/st04/text.c:3130 | 1 | no |
-| st04 | func_80106568 | src/ovl/st04/text_801061D8.c:374 | 1 | no |
-| st04 | func_801067A8 | src/ovl/st04/text_801061D8.c:448 | 1 | no |
-| st04 | func_80107C24 | src/ovl/st04/text_801061D8.c:1170 | 1 | no |
+| st04 | func_80106568 | src/ovl/st04/gate_tour_actors.c:374 | 1 | no |
+| st04 | func_801067A8 | src/ovl/st04/gate_tour_actors.c:448 | 1 | no |
+| st04 | func_80107C24 | src/ovl/st04/gate_tour_actors.c:1170 | 1 | no |
 | st05 | func_80107FF0 | src/ovl/st05/text_801060D4.c:1251 | 1 | no |
 | st05 | func_8010A860 | src/ovl/st05/text_801060D4.c:2673 | 1 | no |
 | st05 | func_8010B8B0 | src/ovl/st05/text_8010AECC.c:594 | 1 | no |

@@ -100,7 +100,7 @@ Files other branches change (`git diff --name-only master...<branch>`, src only)
 - `st00/scene_actors.c`: farmhits, 1 sites
 - `st03/walkers.c`: farmhits, 9 sites
 - `st03/hoverers_tile_cubes.c`: swfix, 13 sites
-- `st04/text_801061D8.c`: swfix, 4 sites
+- `st04/gate_tour_actors.c`: swfix, 4 sites
 - `st05/text_8011A194.c`: lane4, 35 sites
 - `st06/text_80107B94.c`: farmhits, 1 sites
 - `st06/text_80117290.c`: swfix, 11 sites

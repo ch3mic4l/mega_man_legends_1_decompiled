@@ -26,7 +26,7 @@ What made the matches (the declaration change in its own commit before each func
   twin. The tablecheck "gate" the swarm hit is the seven handlers of main's scratchpad tables (0x58/0x60) typed `StgRec *`/`StgFx *` but
   called as `ObjCall`: the twin already reports them in the base, so the identity comparison shows no new finding.
 - **st04 `func_80107850`** is `s32 (StgRec *)` (reads `a0`, returns 1); the four st04 files declared `void (void)`. Its three callers in
-  `text_801061D8.c` pass the record (same bytes); they got their formlint plain forms in the same commit (casts dropped, an `s32` state
+  `gate_tour_actors.c` pass the record (same bytes); they got their formlint plain forms in the same commit (casts dropped, an `s32` state
   copy, codegen comments at the `s16` countdowns and the `f09` reread).
 - **st03 `func_8010E4D8`, `func_8010E950`, st05 `func_80116578`** (one family: the per-frame wrappers of one-entry object tables, called as
   `ObjCall`): the state tables they call as `StgFn` (`D_80117178`, `D_80117198`, `D_801317DC`) held `void (StgRec *, s32)` handlers with an

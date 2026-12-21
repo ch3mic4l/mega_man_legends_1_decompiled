@@ -50,15 +50,15 @@ segments:
     vram: 0x80100004
     subsegments:
       - [0x4, .rodata, text]
-      - [0xa0, .rodata, text_801061D8]
-      - [0x19c, .rodata, text_801094D8]
-      - [0x1b0, .rodata, text_8010A044]
-      - [0x1dc, .rodata, text_8010A32C]
+      - [0xa0, .rodata, gate_tour_actors]
+      - [0x19c, .rodata, awards]
+      - [0x1b0, .rodata, scene_child_messages]
+      - [0x1dc, .rodata, held_player_messages]
       - [0x200, c, text]
-      - [0x61d8, c, text_801061D8]
-      - [0x94d8, c, text_801094D8]
-      - [0xa044, c, text_8010A044]
-      - [0xa32c, c, text_8010A32C]
+      - [0x61d8, c, gate_tour_actors]
+      - [0x94d8, c, awards]
+      - [0xa044, c, scene_child_messages]
+      - [0xa32c, c, held_player_messages]
   - name: st04_data
     type: code
     align: 4                # the default 16 would pad the file order (ld __romPos)

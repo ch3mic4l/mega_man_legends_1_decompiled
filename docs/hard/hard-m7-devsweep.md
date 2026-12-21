@@ -10,7 +10,7 @@ unused bytes.
 ## The three D5 sites of m7-extfam4 (and st04 Stg_step_thrown_object)
 
 Raised by the m7-extfam4 r1 review (three P2 lint) and m7-retrotool1 r1 (Question 1): devicelint D5 flags st04
-`func_801083E4` (`text_801061D8.c:1453`), st13 `func_8010BB8C` (`text_80104F90.c:3787`) and st18 `func_80101CE8`
+`func_801083E4` (`gate_tour_actors.c:1453`), st13 `func_8010BB8C` (`text_80104F90.c:3787`) and st18 `func_80101CE8`
 (`text.c:1136`).
 
 - **Cause (measured):** nothing changed in devicelint or in the siblings. At extfam4's BASE (132d69510d), `devicelint --tree`
@@ -21,7 +21,7 @@ Raised by the m7-extfam4 r1 review (three P2 lint) and m7-retrotool1 r1 (Questio
   showed. The fourth case the brief names, st04 `Stg_step_thrown_object` (`:1525`, the brief's `:1523`), does not pass either:
   `--tree` flags it at extfam4's BASE and now, for the same reason. It shows in no range only because its text is unchanged.
 - **No comment fix exists:** no function of the same file has the same frame. st04 `func_801083E4` has a 56 B frame, saves at
-  sp+48/52 and unused sp+36..47. The other 56 B frames of `text_801061D8.c` are `Stg_award_a_update`, which saves at sp+48/52 but
+  sp+48/52 and unused sp+36..47. The other 56 B frames of `gate_tour_actors.c` are `Stg_award_a_update`, which saves at sp+48/52 but
   has a live local at sp+40, and `St04_step_kind_13`, which saves at sp+40/44/48. st13 `func_8010BB8C` has a 72 B frame, saves
   at sp+56..68 and unused sp+36..55. The other 72 B frames are `Stg_init_entry_object` and `func_80107640` (saves at sp+48..68)
   and `Stg_ground_obj_run` (saves at sp+28, sp+48..68). st18 `func_80101CE8` is the only 48 B frame in `text.c`, and its

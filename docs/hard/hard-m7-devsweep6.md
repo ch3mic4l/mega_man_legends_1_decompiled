@@ -45,10 +45,10 @@ Plain trials used the configured compiler, expected objects and normal linked ad
 | `src/ovl/st03/walkers.c` `func_8011006C` | D7 | skipped: live file claim | mml-m7-stgapply74fix-r1 (parked), /home/chris/MML1-farmhits/docs/claims.md:2158; mml-m7-stgapply74fix-r1 (parked), /home/chris/MML1-farmhits/docs/claims.md:2159 |
 | `src/ovl/st03/hoverers_tile_cubes.c` `Stg_anim_palette_step` | D5 | skipped: live file claim | mml-m7-stgapply74fix-r1 (parked), /home/chris/MML1-farmhits/docs/claims.md:2159 |
 | `src/ovl/st04/text.c` `func_80101C1C` | D16 (2 sites) | skipped: live file claim | mml-m7-stgapply74fix-r1 (parked), /home/chris/MML1-farmhits/docs/claims.md:2158; mml-m7-stgapply74fix-r1 (parked), /home/chris/MML1-farmhits/docs/claims.md:2159 |
-| `src/ovl/st04/text_801061D8.c` `func_801083E4` | D5 | skipped: live file claim | mml-m7-stgapply74fix-r1 (parked), /home/chris/MML1-farmhits/docs/claims.md:2159 |
-| `src/ovl/st04/text_801061D8.c` `Stg_step_thrown_object` | D5 | skipped: live file claim | mml-m7-stgapply74fix-r1 (parked), /home/chris/MML1-farmhits/docs/claims.md:2159 |
-| `src/ovl/st04/text_801061D8.c` `Stg_award_a_init` | D5 | skipped: live file claim | mml-m7-stgapply74fix-r1 (parked), /home/chris/MML1-farmhits/docs/claims.md:2159 |
-| `src/ovl/st04/text_801094D8.c` `Stg_award_b_init` | D5 | skipped: live file claim | mml-m7-stgapply74fix-r1 (parked), /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st04/gate_tour_actors.c` `func_801083E4` | D5 | skipped: live file claim | mml-m7-stgapply74fix-r1 (parked), /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st04/gate_tour_actors.c` `Stg_step_thrown_object` | D5 | skipped: live file claim | mml-m7-stgapply74fix-r1 (parked), /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st04/gate_tour_actors.c` `Stg_award_a_init` | D5 | skipped: live file claim | mml-m7-stgapply74fix-r1 (parked), /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st04/awards.c` `Stg_award_b_init` | D5 | skipped: live file claim | mml-m7-stgapply74fix-r1 (parked), /home/chris/MML1-farmhits/docs/claims.md:2159 |
 | `src/ovl/st05/text.c` `func_80101330` | D5 | skipped: live file claim | mml-m7-stgapply74fix-r1 (parked), /home/chris/MML1-farmhits/docs/claims.md:2158 |
 | `src/ovl/st05/text_801060D4.c` `Stg_turn_relative_to_player` | D7 | lint false positive for tools/devicelint.py | Existing D7 R2: real StgSub member pointer used once after one func_80031BEC on either path; switch has no calls, default returns. No source change. Same false positive as devsweep5. |
 | `src/ovl/st05/text_80116F7C.c` `St05_step_downtown_contact_actor` | D5 | skipped: live file claim | mml-m7-stgapply74fix-r1 (parked), /home/chris/MML1-farmhits/docs/claims.md:2159 |

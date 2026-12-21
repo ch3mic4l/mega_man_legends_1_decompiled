@@ -376,8 +376,8 @@ doc, "Appendix: every direct StgRec `f0E` access" (m7-stmatch2 r1, classes corre
 | `src/ovl/st03/walkers.c` | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | `src/ovl/st03/hoverers_tile_cubes.c` | 1 | 0 | 0 | 1 | 5 | 0 | 0 | 0 | 0 |
 | `src/ovl/st04/text.c` | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
-| `src/ovl/st04/text_801061D8.c` | 2 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
-| `src/ovl/st04/text_801094D8.c` | 2 | 2 | 0 | 4 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st04/gate_tour_actors.c` | 2 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st04/awards.c` | 2 | 2 | 0 | 4 | 0 | 0 | 0 | 0 | 0 |
 | `src/ovl/st05/text.c` | 2 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 5 |
 | `src/ovl/st05/text_801060D4.c` | 0 | 5 | 0 | 0 | 1 | 0 | 0 | 0 | 1 |
 | `src/ovl/st05/text_8010C8A0.c` | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -626,8 +626,8 @@ No compare reads `f0E` unsigned; the unsigned reads are the arithmetic and index
 - `src/ovl/st03/walkers.c`: 803:43 r-s
 - `src/ovl/st03/hoverers_tile_cubes.c`: 1422:10 st, 1464:18 st, 1481:14 st, 1505:14 st, 1505:25 r-u, 1506:22 c-s, 1515:18 st
 - `src/ovl/st04/text.c`: 936:56 A-st:STG_SET_BYTE_QUAD, 1232:31 r-u, 1294:34 r-u, 1512:18 r-u, 1716:22 r-u
-- `src/ovl/st04/text_801061D8.c`: 1997:64 r-s, 2000:55 r-u, 2005:37 c-s, 2006:46 r-u
-- `src/ovl/st04/text_801094D8.c`: 283:39 c-s, 284:65 r-s, 432:30 c-s, 562:69 r-s, 565:55 r-u, 570:37 c-s, 571:46 r-u, 616:26 c-s
+- `src/ovl/st04/gate_tour_actors.c`: 1997:64 r-s, 2000:55 r-u, 2005:37 c-s, 2006:46 r-u
+- `src/ovl/st04/awards.c`: 283:39 c-s, 284:65 r-s, 432:30 c-s, 562:69 r-s, 565:55 r-u, 570:37 c-s, 571:46 r-u, 616:26 c-s
 - `src/ovl/st05/text.c`: 192:34 st, 379:48 A-st:STG_SET_BYTE_QUAD, 515:21 st, 530:18 st, 644:48 A-st:STG_SET_BYTE_QUAD, 693:57 A-st:STG_SET_BYTE_QUAD, 772:56 A-st:STG_SET_BYTE_QUAD, 1183:16 st, 1183:29 r-u, 1279:20 st, 1279:37 r-u, 1367:56 A-st:STG_SET_BYTE_QUAD
 - `src/ovl/st05/text_801060D4.c`: 421:44 st, 458:48 A-st:STG_SET_BYTE_QUAD, 2466:130 r-s, 2485:52 r-s, 2488:61 r-s, 2490:82 r-s, 2492:71 r-s
 - `src/ovl/st05/text_8010C8A0.c`: 828:31 r-u, 889:34 r-u, 1107:18 r-u, 1297:22 r-u

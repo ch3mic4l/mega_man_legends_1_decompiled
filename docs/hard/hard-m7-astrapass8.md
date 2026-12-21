@@ -157,15 +157,15 @@ Trial `origin-record-copy-each`: 78 differing lines, 1620/1620 B, score 1126.
 
 ### F143 St04_step_face_player_message
 
-Baseline: `diff: St04_step_face_player_message (st04/text_801061D8) (nonmatching): 71 differing lines, size 740 vs 744 bytes (score 2559)`.
+Baseline: `diff: St04_step_face_player_message (st04/gate_tour_actors) (nonmatching): 71 differing lines, size 740 vs 744 bytes (score 2559)`.
 
 Trial `coord-fields-wrapped-assign`: 58 differing lines, 740/744 B, score 2090.
 
-`.venv/bin/python tools/diff.py St04_step_face_player_message --unit st04/text_801061D8 --nonmatching`
+`.venv/bin/python tools/diff.py St04_step_face_player_message --unit st04/gate_tour_actors --nonmatching`
 
 ```diff
---- a/src/ovl/st04/text_801061D8.c
-+++ b/src/ovl/st04/text_801061D8.c
+--- a/src/ovl/st04/gate_tour_actors.c
++++ b/src/ovl/st04/gate_tour_actors.c
 @@ -868,0 +869 @@
 +    StgSub64 *tail = (StgSub64 *)((u8 *)obj + 0x348); /* PS1-layout */
 @@ -870 +870,0 @@

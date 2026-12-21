@@ -477,7 +477,7 @@ void Stg_award_b_update(ObjHdr *h) {
 extern u8 St04_award_b_reach_box[];
 
 /* Starts the object: moves the halfword f38.w into the word at 0x44, marks f00 with 6, registers it, sets its matrix at 0x18 to an identity turned by f0F * 0x400 around Y, grey colour, the data at St04_award_b_reach_box and advances f08. */
-/* FAKEMATCH(frame-pad, edited body): the unused pad[4] gives the original's 40 B frame (registers saved at sp+32/36, unused local area sp+16..31); the functions with that frame, Stg_award_a_init among them, are in other files (text_801061D8.c), no function of this file has it (refused 2026-11-04, 2026-11-07: same-file sibling only) */
+/* FAKEMATCH(frame-pad, edited body): the unused pad[4] gives the original's 40 B frame (registers saved at sp+32/36, unused local area sp+16..31); the functions with that frame, Stg_award_a_init among them, are in other files (gate_tour_actors.c), no function of this file has it (refused 2026-11-04, 2026-11-07: same-file sibling only) */
 void Stg_award_b_init(StgRec *obj) {
     s32 saved;
     s32 pad[4]; /* unused: the original's frame is 16 bytes larger (0x28, not 0x18) */

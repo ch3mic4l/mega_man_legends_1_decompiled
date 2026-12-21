@@ -493,15 +493,15 @@ The private link used the BASE C body.
 
 ## P024 `St04_step_face_player_message`
 
-`src/ovl/st04/text_801061D8.c`
+`src/ovl/st04/gate_tour_actors.c`
 
 ### player position member v3
 
 89 / 3829 / 748 → 744 B
 
 ```diff
---- a/src/ovl/st04/text_801061D8.c
-+++ b/src/ovl/st04/text_801061D8.c
+--- a/src/ovl/st04/gate_tour_actors.c
++++ b/src/ovl/st04/gate_tour_actors.c
 @@ -869 +868,0 @@
 -    PL_WORK *player = (PL_WORK *)D_800B51B0;
 @@ -879 +878 @@

@@ -134,7 +134,7 @@ From `tools/devicelint.py --classify` at the trial's last commit. The remaining 
 | `st03/near_actors.c` | 1 | swfix |
 | `st03/leash_objects.c` | 1 | swfix |
 | `st03/walkers.c` | 6 | swfix |
-| `st04/text_801094D8.c` | 4 | swfix |
+| `st04/awards.c` | 4 | swfix |
 | `st05/text_801060D4.c` | 2 | farmhits |
 | `st05/text_8010C8A0.c` | 2 | swfix |
 | `st05/text_80110214.c` | 1 | decomp |

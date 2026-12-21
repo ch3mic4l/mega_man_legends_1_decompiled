@@ -33,10 +33,10 @@ Classification yields no permitted replacement macro at the three eligible D16 s
 | `src/ovl/st03/hoverers_tile_cubes.c:1340` `Stg_anim_palette_step` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
 | `src/ovl/st04/text.c:984` `func_80101C1C` | D16 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2158; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
 | `src/ovl/st04/text.c:998` `func_80101C1C` | D16 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2158; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
-| `src/ovl/st04/text_801061D8.c:1452` `func_801083E4` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
-| `src/ovl/st04/text_801061D8.c:1524` `Stg_step_thrown_object` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
-| `src/ovl/st04/text_801061D8.c:1867` `Stg_award_a_init` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
-| `src/ovl/st04/text_801094D8.c:491` `Stg_award_b_init` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st04/gate_tour_actors.c:1452` `func_801083E4` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st04/gate_tour_actors.c:1524` `Stg_step_thrown_object` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st04/gate_tour_actors.c:1867` `Stg_award_a_init` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st04/awards.c:491` `Stg_award_b_init` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
 | `src/ovl/st05/text.c:364` `func_80101330` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2158 |
 | `src/ovl/st05/text_801060D4.c:1821` `Stg_turn_relative_to_player` | D7 | lint false positive: existing R2 | Real StgSub member, one use after one call on either branch; expected asm confirms saved address. No source change. |
 | `src/ovl/st05/text_80116F7C.c:796` `St05_step_downtown_contact_actor` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |

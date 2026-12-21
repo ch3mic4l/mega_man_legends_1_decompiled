@@ -8083,7 +8083,7 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 
 ## P024 St04_step_face_player_message
 
-`src/ovl/st04/text_801061D8.c`, 744 expected bytes.
+`src/ovl/st04/gate_tour_actors.c`, 744 expected bytes.
 
 | Variant | Unit | Lines / score / bytes | C changes |
 |---|---|---:|---|

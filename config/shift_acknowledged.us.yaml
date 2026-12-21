@@ -98,8 +98,8 @@ units:
     src/ovl/st03/walkers.c.o: {abs-sym.bss: 2}
   st04:
     asm/us/ovl/st04/data/data.data.s.o: {word.bss: 1, word.text: 10}
+    src/ovl/st04/gate_tour_actors.c.o: {abs-sym.bss: 8}
     src/ovl/st04/text.c.o: {abs-sym.bss: 16}
-    src/ovl/st04/text_801061D8.c.o: {abs-sym.bss: 8}
   st05:
     asm/us/ovl/st05/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 39}
     src/ovl/st05/text.c.o: {abs-sym.bss: 68}

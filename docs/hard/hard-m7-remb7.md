@@ -51,7 +51,7 @@ NON_MATCHING scratch compile of the unchanged production source.
 | 102 | st06/text_80117290 | func_8011A59C | 22 | 572/572 | 340 | skipped |
 | 104 | st06/text_80117290 | func_8011CBE4 | 59 | 716/720 | 2175 | skipped |
 | 28 | st03/text | func_80100BF8 | 37 | 728/724 | 1132 | skipped |
-| 42 | st04/text_801061D8 | func_80107264 | 71 | 740/744 | 2559 | skipped |
+| 42 | st04/gate_tour_actors | func_80107264 | 71 | 740/744 | 2559 | skipped |
 | 53 | st05/text_80113E6C | func_80115430 | 38 | 944/948 | 900 | skipped |
 | 54 | st05/text_80113E6C | func_801157E4 | 38 | 944/948 | 900 | skipped |
 | 77 | st05/text_8012B314 | func_8012B788 | 49 | 372/372 | 1485 | skipped |
