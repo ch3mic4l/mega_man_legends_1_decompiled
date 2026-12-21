@@ -69,6 +69,13 @@ def test_folder_is_outside_the_checkout(tmp_path):
         vk_sdk.sdk_dir(entries, env={"MML_VK_SDK": str(link / "vk")})
     with pytest.raises(vk_sdk.Problem, match="absolute"):
         vk_sdk.sdk_dir(entries, env={"MML_VK_SDK": "relative/vk"})
+    # a tree whose `bin` is a link to a folder outside (an MJS job clone): `bin/vk` is still a path in the checkout
+    tree = tmp_path / "tree"
+    tree.mkdir()
+    (tmp_path / "shared-bin").mkdir()
+    (tree / "bin").symlink_to(tmp_path / "shared-bin")
+    with pytest.raises(vk_sdk.Problem, match="outside the checkout"):
+        vk_sdk.sdk_dir(entries, env={"MML_VK_SDK": str(tree / "bin" / "vk")}, root=tree)
     # a cache that itself lies in the tree is refused as well
     with pytest.raises(vk_sdk.Problem, match="outside the checkout"):
         vk_sdk.sdk_dir(entries, env={"XDG_CACHE_HOME": str(ROOT / "build")})

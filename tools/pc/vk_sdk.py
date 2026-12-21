@@ -97,8 +97,12 @@ def sdk_key(entries):
 
 
 def inside(path, root):
-    path, root = Path(path).resolve(), Path(root).resolve()
-    return path == root or root in path.parents
+    """True when `path` lies in the tree `root`, by its written form or resolved: a link out of the tree (a job clone's `bin`
+    is one) does not make `bin/vk` an outside folder, and a link into the tree does not hide one."""
+    for p, r in ((Path(os.path.abspath(path)), Path(os.path.abspath(root))), (Path(path).resolve(), Path(root).resolve())):
+        if p == r or r in p.parents:
+            return True
+    return False
 
 
 def sdk_dir(entries, env=None, root=ROOT):
