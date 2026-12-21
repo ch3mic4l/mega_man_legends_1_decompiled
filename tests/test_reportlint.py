@@ -355,6 +355,20 @@ def test_audit_item_rows_keeps_a_rename_with_another_body_change(tree):
     assert len(found) == 1 and "st05:func_A" in found[0][2]
 
 
+def test_audit_item_rows_reports_an_unreadable_rename_provenance(tree, monkeypatch):
+    # m7-filenames1fix1 (fail closed): a rename walk that raises ProvenanceError is an O12 finding, and the body keeps its row.
+    import lint_accepted
+    base, tip = _rename_fixture(tree)
+
+    def broken(*args):
+        raise lint_accepted.ProvenanceError("git name-status record with an unknown status 'Rbogus'")
+    monkeypatch.setattr(ra, "rename_only_headers", broken)
+    rows = audit_rows("| rec: Rec f10 -> count (include/rec.h) | make check | PASS |")
+    found = ra.item_rows(tree, base, tip, "one obligation table row per edited function", rows)
+    assert any(rule == "O12" and "rename provenance unreadable" in msg and "Rbogus" in msg for rule, _, msg in found), found
+    assert any("missing individual obligation row for `st05:func_A`" in msg for _, _, msg in found), found
+
+
 def variant_fixture(tree, *, prerequisite=False, count=1, figure=True, whitespace=False):
     source = "typedef unsigned char u8;\nextern u8 Pool[];\nint Actor_test(void) {\n    return Pool[0];\n}\n"
     base = audit_commit(tree, "src/main/a.c", source, "[tools] synthetic base")
