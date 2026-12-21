@@ -149,6 +149,72 @@ def test_no_new_operational_master_literals():
     assert findings == []
 
 
+# m7-switch20a: the 1.0 -> 2.0 switch found seven tools that spelled the integration branch. A string constant (docstrings and
+# comments are history) naming a code branch of the project is a finding, except the two statements about mml1-1.0 itself and
+# tools/orch/cutover.py, the record of the 2026-12-06 cutover.
+CODE_BRANCH = re.compile(r"mml1-\d+\.\d+")
+BRANCH_FACTS = ("the frozen mml1-1.0", "(mml1-1.0 and the old master are in its history)")
+
+
+def code_branch_literals(path, text):
+    for fact in BRANCH_FACTS:
+        text = text.replace(fact, "")
+    if path.endswith(".py"):
+        tree = ast.parse(text)
+        docs = {id(node.value) for node in ast.walk(tree) if isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant)}
+        return [(node.lineno, node.value) for node in ast.walk(tree) if isinstance(node, ast.Constant) and id(node) not in docs
+                and isinstance(node.value, str) and CODE_BRANCH.search(node.value)]
+    return [(n, line) for n, line in enumerate(text.splitlines(), 1)
+            if not line.lstrip().startswith("#") and CODE_BRANCH.search(line)]
+
+
+def test_no_tool_spells_a_code_branch():
+    files = subprocess.check_output(["git", "ls-files", "tools"], cwd=ROOT, text=True).splitlines()
+    findings = []
+    for path in files:
+        if path == "tools/orch/cutover.py" or not path.endswith((".py", ".sh")):
+            continue
+        findings.extend((path, n, value) for n, value in code_branch_literals(path, (ROOT / path).read_text()))
+    assert findings == []
+
+
+@pytest.mark.parametrize("path,text,found", [
+    ("x.py", 'git("rev-parse", "mml1-1.0")\n', True), ("x.py", 'm = f"merge mml1-2.0 {x}"\n', True),
+    ("x.sh", "git merge --no-edit mml1-2.0\n", True), ("x.py", '"""mml1-1.0 history"""\n# mml1-1.0\n', False),
+    ("x.sh", "# mml1-1.0\n", False), ("x.py", 't = "never touch the frozen mml1-1.0, master"\n', False)])
+def test_code_branch_lint_controls(path, text, found):
+    assert bool(code_branch_literals(path, text)) is found
+
+
+# m7-switch20a: every form of the `integration:` line the reader accepts, and every file state it refuses (exit 2, nothing printed on stdout).
+def run_helper(tmp_path, text):
+    import os
+    (tmp_path / "config").mkdir()
+    (tmp_path / "tools").mkdir()
+    (tmp_path / "tools/branches.py").write_text((ROOT / "tools/branches.py").read_text())
+    if text is not None:
+        (tmp_path / "config/branches.yaml").write_text(text)
+    env = {k: v for k, v in os.environ.items() if k != "MML_INTEGRATION_BRANCH"}
+    return subprocess.run([sys.executable, str(tmp_path / "tools/branches.py"), "integration"], env=env, capture_output=True, text=True)
+
+
+@pytest.mark.parametrize("text", [
+    "integration: some-int\n", "integration: some-int   # a comment\n", "integration:\tsome-int\n", "integration: some-int",
+    "# integration: other\nintegration: some-int\nrelease_1_0_tag: v1\nrelease_1_0_1_tags: v2 v3\n"])
+def test_setting_accepted_forms(tmp_path, text):
+    r = run_helper(tmp_path, text)
+    assert (r.returncode, r.stdout) == (0, "some-int\n")
+
+
+@pytest.mark.parametrize("text", [
+    None, "", "release_1_0_tag: v1\n", "integration:\n", "integration: a\nintegration: b\n", 'integration: "some-int"\n',
+    "integration: 'some-int'\n", "integration: [some-int]\n", "integration: &x some-int\n", "integration: |\n  some-int\n",
+    "  integration: some-int\n", "integration : some-int\n"])
+def test_setting_refused_states(tmp_path, text):
+    r = run_helper(tmp_path, text)
+    assert r.returncode == 2 and r.stdout == "" and r.stderr.startswith("branches: ")
+
+
 def test_literal_lint_negative_controls():
     assert literal_findings("tools/new.py", 'git("merge-base", "HEAD", "master")\n')
     assert literal_findings("tools/new.py", 'base = "origin/master..master"\n')

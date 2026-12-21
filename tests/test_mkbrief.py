@@ -90,7 +90,7 @@ def test_default_unchanged_byte_identical(tmp_path, lane, codex, equiv_coder):
 
 
 CODER_CASES = [
-    ("opus", "Claude Opus 5.5", "Codex"),
+    ("opus", "Claude Opus 5.6", "Codex"),
     ("sol", "Codex GPT-6.1 Sol medium", "Claude Opus"),
     ("astra", "Codex GPT-6.3 Astra medium", "Claude Opus"),
     ("neon", "agy Gemini 4 Neon medium", "Codex"),
@@ -253,3 +253,21 @@ def test_plain_brief_has_none_of_rows_c_to_e(tmp_path):
 def test_contract_matrix_header_names_the_row_f_retro(tmp_path):
     task, _review = matrix_briefs(tmp_path, body="Fix tools/a.py.")
     assert "## Contract matrix (tool task; retro 2026-12-17 #1, rows (c)-(e) retro 2026-12-18 #1, row (f) retro 2026-12-19 #3)" in task
+
+
+# ---- m7-switch20a: the integration branch comes from tools/branches.py
+
+def test_brief_names_the_configured_integration_branch(tmp_path, monkeypatch):
+    monkeypatch.setenv("MML_INTEGRATION_BRANCH", "some-int")
+    task, review = briefs(tmp_path)
+    assert "**Step 0:** `git merge --no-edit some-int`" in task and "**If some-int has `docs/naming/`" in task
+    assert '"$(git merge-base HEAD some-int)" some-int`' in task
+    assert "never touch some-int, the frozen mml1-1.0, master or" in task
+    assert task.count("mml1-1.0") == 1 and "mml1-1.0" not in review   # only the frozen branch's own mention
+
+
+def test_malformed_integration_setting_writes_no_brief(tmp_path, monkeypatch):
+    monkeypatch.setenv("MML_INTEGRATION_BRANCH", "bad..ref")
+    r, team = run_mkbrief(tmp_path, "brief('demo', None, 'T', 'Do.', 'pytest', 'Look.', True)\n")
+    assert r.returncode != 0 and "invalid integration branch" in r.stderr
+    assert not team.exists() or list(team.iterdir()) == []
