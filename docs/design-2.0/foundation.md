@@ -17,7 +17,8 @@ and F04 (record types per object kind). One section each.
 3. **F02.** "All off" should be one start-up switch that sets every option to its 1.0 value through one option table,
    not the option file's defaults (some defaults are already decided to be on). The check is the existing release
    replay with RAM hashes (`tools/pc/win/release_replay.py`), comparing the 2.0 build against the 1.0 build of the
-   merged-in commit instead of Windows against Linux. About 40 to 95 minutes of 8 cores in MJS, beside the merge check.
+   merged-in commit instead of Windows against Linux. It runs in MJS beside the merge check. The chain alone has taken
+   40 to 95 minutes of 8 cores; with the RAM capture it has not been measured, so the first capture sets the budget.
 4. **F04.** A large part of it has already happened under another name: the sub-record typing family (243 tasks,
    12-05 to 12-15) took the kind types from 85 to 147. Since the user's rule of 12-19 (strict renaming only; retypes
    need the user's go) it is stopped. Recommended: do not restart the sweep. Count what is left (one census task that
@@ -40,7 +41,7 @@ and F04 (record types per object kind). One section each.
 | 1.0 tags | `v1.0-linux` and `v1.0-windows` are both ancestors of `mml1-2.0` | `git rev-list` |
 | `docs/design-2.0/` on `mml1-1.0` | does not exist | `git ls-tree` |
 | Trial merge | clean; its tree differs from `mml1-1.0`'s only by the six added notes | `git merge-tree --write-tree` |
-| Changed on 1.0 since the base | 1,841 files, most under `src/pc` (727), `src/ovl` (191) and `docs/hard` (190) | `git diff --stat` |
+| Changed on 1.0 since the base | 1,835 files, most under `src/pc` (727), `src/ovl` (191) and `docs/hard` (190) | `git diff --stat` |
 
 Nothing was built or run for this note. The trial merge writes only git objects, no checkout.
 
@@ -65,7 +66,7 @@ Today's merge needs no conflict proof, because there is no conflict and no 2.0 c
 1. **Tree identity.** After the merge, `git diff --stat mml1-1.0 mml1-2.0` must list only `docs/design-2.0/`. Then
    every file a build or test reads is the 1.0 tip's file.
 2. **One tip gate at the merge commit** in MJS (`tools/mjs/gate.py --kind tip`: `make check`, hygiene, `make pc-check`,
-   the pytest set; limit 40 minutes). Golden rule 3 would exempt a documents-only difference, but this is the first gate
+   the pytest set; limit 90 minutes). Golden rule 3 would exempt a documents-only difference, but this is the first gate
    ever run on a current `mml1-2.0`, and hygiene's layout rules read the documents too.
 3. **A dry run of the push check** before the push: `tools/check_hygiene.py --pre-push` for
    `origin/mml1-2.0..<merge>`. The range is 5,532 commits that were pushed before under `mml1-1.0`, so it should pass;
@@ -88,7 +89,8 @@ One owner per path, so a conflict is settled by a rule and not by reading both s
 | `src/pc` as 1.0 has it, `tools/`, `tests/`, `config/` | 1.0 | take 1.0's; a 2.0 change to such a file is a small marked addition, re-applied |
 | 2.0's own code directory under `src/pc/` (named by the first code task; never `mml2`) | 2.0 | none possible: 1.0 never has the path |
 | `docs/design-2.0/` | 2.0 | none possible |
-| every other document (`docs/`, `CLAUDE.md`, the lane rules) | 1.0 | union, as the existing `tools/orch/docunion.py` does; 2.0's rules go in files of their own |
+| the naming documents (`docs/naming/`, `docs/naming-log/`) | 1.0 | union, as `tools/orch/mergetip.sh` already does, checked by `tools/orch/docunion.py` |
+| every other document (`docs/`, `CLAUDE.md`, the lane rules) | 1.0 | no tool resolves these: take 1.0's text and re-apply 2.0's addition, as a reviewed resolution; 2.0's rules go in files of their own, so this stays rare |
 | the integration line of `config/branches.yaml` and Servbot's `git.base` | each branch its own | 2.0 keeps `mml1-2.0` |
 
 Two guards make the table mechanical (one small tooling task, lands on `mml1-1.0`):
@@ -104,7 +106,8 @@ Two guards make the table mechanical (one small tooling task, lands on `mml1-1.0
 How often 1.0 is merged up, and by whom.
 
 - **R1. After every 1.0 gate.** Smallest steps, but 1.0's first-parent line gained 325 commits in 14 days (23 a day),
-  and each merge-up costs a merge check plus the 1.0 mode check, 40 to 95 minutes of 8 cores each time.
+  and each merge-up costs a merge check plus the 1.0 mode check: 40 to 95 minutes of 8 cores each time for the chain
+  alone, more with the RAM capture (not measured, see F02).
 - **R2. Once a day, by a job (recommended).** A timer job takes the pushed `origin/mml1-1.0` (pushed means
   gate-green: pushes follow gates), merges it into a scratch worktree of `mml1-2.0` and runs the 2.0 gate on that
   commit. Green: `mml1-2.0` fast-forwards. Also run on demand before a 2.0 release and when a 2.0 task needs a 1.0
@@ -112,8 +115,9 @@ How often 1.0 is merged up, and by whom.
 - **R3. Only when someone asks.** This is how the branch came to be 5,531 commits behind.
 
 A merge-up that conflicts stops and wakes the orchestrator, nothing merged. The existing resolvers run first
-(`tools/orch/renamemerge.py` for renames, `symmerge.py`, `docunion.py`, `msmerge.py` for the milestone list; whether
-they work with the sides this way round is for the tooling task to prove). What they leave becomes a coder task on a
+(`tools/orch/renamemerge.py` for renames, `symmerge.py` for the symbol files, the union of the naming documents with
+its `docunion.py` check, `msmerge.py` for the milestone list; whether they work with the sides this way round is for
+the tooling task to prove). What they leave becomes a coder task on a
 branch `mml1-2.0-mergeup-<date>`, resolved by the table above, reviewed by another provider like any diff, and merged
 as an ordinary 2.0 tip. Nobody resolves a code conflict by hand in the main checkout.
 
@@ -207,8 +211,12 @@ Without this step the first 2.0 hook would be blamed for differences it did not 
 
 ### Cost and where it runs
 
-- **One run:** the chain on the 2.0 side, 8 cores, 16 GB, about 40 to 95 minutes; request `-c 8 -m 16G -t 4h`, a
-  game-data job (`--game-data`). The reference side costs the same once a day at most.
+- **One run:** the chain on the 2.0 side, 8 cores, 16 GB, a game-data job (`--game-data`). The baseline is the chain
+  alone, 40 to 95 minutes in the recorded runs; none of those made the RAM capture. The capture writes its whole result
+  file again, flushed and synced, at every checkpoint (`src/pc/runtime/ramhash.c:777` to `:821`), so the job with it
+  is slower by an amount nobody has measured. The first capture (the proof run, task 2 below) measures it, and the
+  per-merge and daily cost is fixed only then; until then request `-c 8 -m 16G -t 4h` as a limit, not as an estimate.
+  The reference side costs the same once a day at most.
 - **Where:** in the merge gate of `mml1-2.0`, as a second MJS job on the same candidate commit, beside the usual merge
   check (`make check`, `make pc-check`, `make pc`, the selected tests; `tools/orch/mergetip.sh`). Both green: the
   branch fast-forwards. Running the two side by side keeps the wait at the longer of the two; the merge check's own
@@ -230,7 +238,8 @@ the two exemptions. Size, in tasks with a review each:
 
 1. Tool (lands on `mml1-1.0`, changes no game behaviour): the two-revision comparison, the end checkpoint, results
    kept in the MJS job folder.
-2. The different-build proof run on 1.0, and one fix task per difference found (count unknown; one is on record).
+2. The different-build proof run on 1.0, which also measures the chain's time with the RAM capture on, and one fix
+   task per difference found (count unknown; one is on record).
 3. The option table, the switch and its self-test: the first 2.0 code, with no option in it yet.
 4. The gate: the 2.0 main checkout, its queue and automerge unit, the second job, the rows in `docs/commands.md`.
 
@@ -362,11 +371,11 @@ or MJS job was run; every number is a git or text count, or is quoted from a pro
   types, `PS1-layout` lines by directory and overlay, and `PS1_SET_`/`PS1_GET_` calls; the sub-record task ids in
   `git log --since=2026-12-01` subjects; `tools/subreclint.py` and `tools/recviews.py` (headers);
   `docs/hard/subrec-shared-carries.md` (head); the "Deferred (not naming)" sections of the field-rename reports.
-- Not checked: how many object kinds exist and how the remaining sites split by kind (needs the census); whether the
-  merge resolvers and the automerge service run unchanged from a 2.0 checkout; whether the chain is green on today's
-  `mml1-1.0`; whether a card's bytes are the same from run to run of one program (the comparison of level L2 assumes
-  it); the rate of first reviews that asked for changes in the sub-record family (the 48 fix rounds are from commit
-  subjects only).
+- Not checked: how many object kinds exist and how the remaining sites split by kind (needs the census); how long the
+  chain takes with the RAM capture on; whether the merge resolvers and the automerge service run unchanged from a 2.0
+  checkout; whether the chain is green on today's `mml1-1.0`; whether a card's bytes are the same from run to run of
+  one program (the comparison of level L2 assumes it); the rate of first reviews that asked for changes in the
+  sub-record family (the 48 fix rounds are from commit subjects only).
 
 ## Questions for the user
 
