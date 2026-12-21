@@ -1235,12 +1235,12 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 
 | file:line | function | text |
 |---|---|---|
-| src/ovl/st15/text.c:404 | `func_801008BC` | `*(s32 *)((u8 *)r + 0xC)` |
-| src/ovl/st15/text.c:421 | `func_801008BC` | `*(s32 *)((u8 *)r + 0xC)` |
-| src/ovl/st15/text.c:445 | `func_801008BC` | `*(s32 *)((u8 *)r + 0xC)` |
-| src/ovl/st15/text.c:510 | `func_80100B34` | `*(s32 *)((u8 *)rec + 0xC)` |
-| src/ovl/st15/text.c:514 | `func_80100B34` | `*(s32 *)((u8 *)rec + 0xC)` |
-| src/ovl/st15/text.c:1164 | `Stg_anim_start` | `*(u32 *)&r->pos.z` |
+| src/ovl/st15/epilogue.c:404 | `func_801008BC` | `*(s32 *)((u8 *)r + 0xC)` |
+| src/ovl/st15/epilogue.c:421 | `func_801008BC` | `*(s32 *)((u8 *)r + 0xC)` |
+| src/ovl/st15/epilogue.c:445 | `func_801008BC` | `*(s32 *)((u8 *)r + 0xC)` |
+| src/ovl/st15/epilogue.c:510 | `func_80100B34` | `*(s32 *)((u8 *)rec + 0xC)` |
+| src/ovl/st15/epilogue.c:514 | `func_80100B34` | `*(s32 *)((u8 *)rec + 0xC)` |
+| src/ovl/st15/epilogue.c:1164 | `Stg_anim_start` | `*(u32 *)&r->pos.z` |
 
 ## st16
 

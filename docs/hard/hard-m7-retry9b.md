@@ -28,7 +28,7 @@ decomp, lane3, lane4, lane6, farmhits) before each commit.
 | st09 | `func_80113878` | a field stored back to itself (D2); the plain form is 8-24 B short |
 | st1d | `Stg_actor_variant_init`, `func_8010965C` | address held in a pointer local across a call only to land in a saved register (D7) |
 | st1e | `func_80100D84` | write-only frame-pad local `StgPos pos` (D5); without it 204 / 220 B (sw29, stageasm53) |
-| st15 | `func_801003A0` | file busy (`st15/text.c`) |
+| st15 | `func_801003A0` | file busy (`st15/epilogue.c`) |
 | st1a | `func_8011BC80` | file busy (`text_80117BCC.c`) |
 | st17 | `func_80118578`, `func_80113234`, `func_801136C4` | files busy (`text_8011552C.c`, `text_8010C36C.c` changed by another lane); `func_80113234` / `func_801136C4` are already MATCHING (stagesingle3) |
 

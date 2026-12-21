@@ -34,9 +34,9 @@ No r1 hit was a false positive: every one of the 248 sites and every one of the 
 | st07 | func_80103460 | st07/text.c:1834 | 1 | no | 2188cf812 |
 | st07 | func_8010384C | st07/text.c:1973 | 1 | no | 2188cf812 |
 | st07 | func_80103EDC | st07/text.c:2153 | 1 | no | 2188cf812 |
-| st15 | func_80101524 | st15/text.c:779 | 1 | no | 70c50ff90 |
-| st15 | func_80101B94 | st15/text.c:975 | 1 | no | 70c50ff90 |
-| st15 | func_80101DF8 | st15/text.c:1039 | 1 | no | 70c50ff90 |
+| st15 | func_80101524 | st15/epilogue.c:779 | 1 | no | 70c50ff90 |
+| st15 | func_80101B94 | st15/epilogue.c:975 | 1 | no | 70c50ff90 |
+| st15 | func_80101DF8 | st15/epilogue.c:1039 | 1 | no | 70c50ff90 |
 | st16 | func_801010D4 | st16/text_80100F68.c:115 | 1 | no | a03f7028f |
 | st16 | func_801012A0 | st16/text_80100F68.c:188 | 1 | no | a03f7028f |
 | st16 | func_80101B88 | st16/text_80100F68.c:478 | 1 | no | a03f7028f |
@@ -51,7 +51,7 @@ No r1 hit was a false positive: every one of the 248 sites and every one of the 
 | st1e | func_80101554 | st1e/text.c:890 | 1 | no | 548089235 |
 | st1e | func_801016EC | st1e/text.c:942 | 1 | no | 548089235 |
 | st1e | func_80101798 | st1e/text.c:961 | 1 | no | 548089235 |
-| st15 | func_80100FF0 | st15/text.c:637 | 1 | no | b059201b2 |
+| st15 | func_80100FF0 | st15/epilogue.c:637 | 1 | no | b059201b2 |
 | st18 | func_80101644 | st18/text.c:808 | 1 | no | b059201b2 |
 | st1e | func_8010227C | st1e/text.c:1318 | 1 | no | b059201b2 |
 | st1e | func_80102A88 | st1e/text.c:1578 | 1 | no | b059201b2 |
@@ -64,8 +64,8 @@ No r1 hit was a false positive: every one of the 248 sites and every one of the 
 | st1e | func_80101844 | st1e/text.c:984 | 1 | no | 548089235 |
 | st16 | func_8010163C | st16/text_80100F68.c:309 | 1 | no | a03f7028f |
 | st16 | func_8010211C | st16/text_80100F68.c:671 | 1 | no | a03f7028f |
-| st15 | func_801019D0 | st15/text.c:919 | 1 | no | 70c50ff90 |
-| st15 | func_80101C40 | st15/text.c:988 | 1 | no | 70c50ff90 |
+| st15 | func_801019D0 | st15/epilogue.c:919 | 1 | no | 70c50ff90 |
+| st15 | func_80101C40 | st15/epilogue.c:988 | 1 | no | 70c50ff90 |
 
 ## Remaining D14 work list (249 functions, 253 sites, all MATCHING today)
 

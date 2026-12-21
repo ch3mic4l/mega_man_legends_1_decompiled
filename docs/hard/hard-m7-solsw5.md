@@ -53,7 +53,7 @@ Distances are initial `tools/diff.py FUNC --unit UNIT --nonmatching` results, no
 | `src/ovl/st19/text_80112D00.c` | `func_80113460` | 12 | unchanged; untried | `a945233aa` | 0 | D7: early single pass still refused |
 | `src/ovl/st1a/text_8011C870.c` | `func_80122268` | 13 | unchanged; untried | `a945233aa` | 0 | D5: union of sibling slots expressly refused |
 | `src/ovl/st03/text_8010A5D0.c` | `func_8010AB8C` | 18 | unchanged; untried | `a945233aa` | 0 | D7: early single-use address still refused |
-| `src/ovl/st15/text.c` | `func_801003A0` | 20 | unchanged; miss (refused) | `a945233aa` | 3 | Matching `StgCompoundLinks` cast is the refused f38 union form (11-03); stays FUNCTIONAL |
+| `src/ovl/st15/epilogue.c` | `func_801003A0` | 20 | unchanged; miss (refused) | `a945233aa` | 3 | Matching `StgCompoundLinks` cast is the refused f38 union form (11-03); stays FUNCTIONAL |
 | `src/ovl/st1a/text_8011C870.c` | `func_80121ED4` | 22 | unchanged; miss | `a945233aa` | 1 | 11-01/02 independent counter order plus unsigned decrement: no match |
 | `src/ovl/st0b/text_80101270.c` | `func_80105DF4` | 23 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
 | `src/ovl/st0b/text_80101270.c` | `func_801058E4` | 27 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
