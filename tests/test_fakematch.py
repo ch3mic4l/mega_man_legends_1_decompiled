@@ -1397,7 +1397,7 @@ def test_body_check_catches_the_st13_case_restored_later(tmp_path):
     functional = (FIX / "fakematch1_st13_functional.c").read_text()
     promoted = (FIX / "fakematch1_st13_promoted.c").read_text()
     _promote(tmp_path, functional, promoted, unit="st13", name="func_80109BEC")
-    src = tmp_path / "src/ovl/st13/text.c"
+    src = tmp_path / "src/ovl/st13/stage_entry_and_ruins_foes.c"
     restored = promoted.replace("s32 sel", "u8 sel", 1)
     assert restored != promoted
     src.write_text(restored)

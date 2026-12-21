@@ -158,11 +158,11 @@ def test_row_fields_take_the_fixed_item_form_only(tmp_path):
 
 
 def test_scope_fields():
-    keys = ["main/game:Aa", "main/game:Bb", "main/game_80012345:Cc", "st10/text:Dd"]
+    keys = ["main/game:Aa", "main/game:Bb", "main/game_80012345:Cc", "st10/area_spawns_and_near_actors:Dd"]
     f = lambda scope: fnlcensus.scope_fields(scope, keys)
     assert f("m7-x r1 (mml-x-r1): `docs/claims.md` (own row), `src/main/game.c` (Aa, Bb), `src/main/game_80012345.c` (Cc body only)") \
         == {"main/game:Aa", "main/game:Bb", "main/game_80012345:Cc"}
-    assert f("m7-x r1 (mml-x-r1, branch `decomp`): `src/ovl/st10/text.c` `Dd`") == {"st10/text:Dd"}
+    assert f("m7-x r1 (mml-x-r1, branch `decomp`): `src/ovl/st10/area_spawns_and_near_actors.c` `Dd`") == {"st10/area_spawns_and_near_actors:Dd"}
     assert f("x: `src/main/game.c` (data identifiers outside Aa and Bb)") == set()
     assert f("x: everything except `src/main/game.c` (Aa), `src/main/game_80012345.c` (Cc)") == set()
 

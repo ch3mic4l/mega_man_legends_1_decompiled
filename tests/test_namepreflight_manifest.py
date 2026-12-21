@@ -735,7 +735,7 @@ def test_item4_an_ack_cannot_dispose_of_an_unresolved_result(tmp_path, monkeypat
 def overlay_fixture_setup(tmp_path, fixture_text, edit):
     """An overlay (st0c) rename where a fixture contains only prefixed symbols (no unprefixed mention anywhere)."""
     sym = "config/symbols.us.ovl.st0c.txt"
-    ovl_def = "src/ovl/st0c/text.c"
+    ovl_def = "src/ovl/st0c/subgate_scene_and_near_actors.c"
     fx = "src/pc/functest/famport1_angles.c"
     repo = tmp_path / "r"
     repo.mkdir()

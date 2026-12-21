@@ -9,7 +9,7 @@
   kind: "baseline"
   tool: "extentlint"
   rule: "LINT"
-  file: "src/ovl/st0d/text.c"
+  file: "src/ovl/st0d/boat_shop_scenes.c"
   function: "Stg_finish_boat_shop_repair"
   text: "Stg_finish_boat_shop_repair: `extern s8 D_800C356C;` is one scalar but its address is used: declare the real storage as an array (`extern u8 D_800C356C[];`, or the record type's array) and pass the array"
   body_sha256: "bf6abd6521d1a8d039bef1487b884519ef00708801601ec9ec0a1ca9887aac2f"

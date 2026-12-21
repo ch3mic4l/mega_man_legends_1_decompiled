@@ -142,44 +142,44 @@ units:
     asm/us/ovl/st0b/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 30}
     src/ovl/st0b/effects_and_shots.c.o: {abs-sym.bss: 10}
     src/ovl/st0b/lake_encounter.c.o: {abs-sym.bss: 2}
+    src/ovl/st0b/lake_entry_scenes.c.o: {abs-sym.bss: 4}
     src/ovl/st0b/scene_and_near_actors.c.o: {abs-sym.bss: 4}
-    src/ovl/st0b/text.c.o: {abs-sym.bss: 4}
   st0c:
     asm/us/ovl/st0c/data/data.data.s.o: {word.text: 31}
     src/ovl/st0c/route_and_facing_actors.c.o: {abs-sym.bss: 4}
-    src/ovl/st0c/text.c.o: {abs-sym.bss: 20}
+    src/ovl/st0c/subgate_scene_and_near_actors.c.o: {abs-sym.bss: 20}
     src/ovl/st0c/turning_and_leashed_actors.c.o: {abs-sym.bss: 22}
   st0d:
     asm/us/ovl/st0d/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 42}
+    src/ovl/st0d/boat_shop_scenes.c.o: {abs-sym.bss: 26}
     src/ovl/st0d/near_actors_and_awards.c.o: {abs-sym.bss: 8}
-    src/ovl/st0d/text.c.o: {abs-sym.bss: 26}
   st0e:
     asm/us/ovl/st0e/data/data.data.s.o: {word.text: 3}
     src/ovl/st0e/ruins_actors.c.o: {abs-sym.bss: 2, abs-sym.data: 2}
+    src/ovl/st0e/stage_entry_and_cutscene.c.o: {abs-sym.bss: 4}
     src/ovl/st0e/switches_and_objects.c.o: {abs-sym.bss: 42}
-    src/ovl/st0e/text.c.o: {abs-sym.bss: 4}
   st0f:
     asm/us/ovl/st0f/data/data.data.s.o: {word.text: 9}
-    src/ovl/st0f/text.c.o: {abs-sym.bss: 2}
+    src/ovl/st0f/area_spawns_and_near_actors.c.o: {abs-sym.bss: 2}
   st10:
     asm/us/ovl/st10/data/data.data.s.o: {word.text: 6}
+    src/ovl/st10/area_spawns_and_near_actors.c.o: {abs-sym.bss: 16}
     src/ovl/st10/award_events.c.o: {abs-sym.bss: 8, abs-sym.data: 16}
     src/ovl/st10/npcs_and_shooters.c.o: {abs-sym.bss: 22}
-    src/ovl/st10/text.c.o: {abs-sym.bss: 16}
     src/ovl/st10/walker_and_shots.c.o: {abs-sym.bss: 6}
   st11:
     asm/us/ovl/st11/data/data.data.s.o: {word.text: 1}
+    src/ovl/st11/area_spawns_and_near_actors.c.o: {abs-sym.bss: 2}
     src/ovl/st11/npcs_and_shooters.c.o: {abs-sym.bss: 26}
-    src/ovl/st11/text.c.o: {abs-sym.bss: 2}
   st12:
     asm/us/ovl/st12/data/data.data.s.o: {word.text: 1}
+    src/ovl/st12/gate_entry_scene_and_tile_cubes.c.o: {abs-sym.bss: 2}
     src/ovl/st12/route_facing_actor.c.o: {abs-sym.bss: 4}
-    src/ovl/st12/text.c.o: {abs-sym.bss: 2}
     src/ovl/st12/walker_route_actor.c.o: {abs-sym.bss: 2}
   st13:
     asm/us/ovl/st13/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 19}
     src/ovl/st13/objects_and_actors.c.o: {abs-sym.bss: 42, abs-sym.data: 2}
-    src/ovl/st13/text.c.o: {abs-sym.bss: 12}
+    src/ovl/st13/stage_entry_and_ruins_foes.c.o: {abs-sym.bss: 12}
     src/ovl/st13/tile_scripts_boss_trio.c.o: {abs-sym.bss: 16, abs-sym.data: 4}
     src/ovl/st13/walker.c.o: {abs-sym.bss: 2}
   st14:

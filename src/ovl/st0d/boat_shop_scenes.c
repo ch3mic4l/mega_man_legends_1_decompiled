@@ -2677,4 +2677,4 @@ void Stg_hover_bob_init(StgRec *rec, s32 *h) {
     rec->f08++;
 }
 
-INCLUDE_RODATA("asm/us/ovl/st0d/nonmatchings/text", St0d_shared_actor_scale);
+INCLUDE_RODATA("asm/us/ovl/st0d/nonmatchings/boat_shop_scenes", St0d_shared_actor_scale);

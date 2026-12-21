@@ -92,37 +92,46 @@ st0a:
   text_80113D90: sprite_fx
   text_80114268: boss_exit
 st0b:
+  text: lake_entry_scenes
   text_80101270: scene_and_near_actors
   text_8010A110: effects_and_shots
   text_80116A88: lake_encounter
   text_80118D40: stage_start_step
 st0c:
+  text: subgate_scene_and_near_actors
   text_80105868: turning_and_leashed_actors
   text_80109B1C: route_and_facing_actors
   text_8010BBD4: hold_marker
 st0d:
+  text: boat_shop_scenes
   text_80104C9C: near_actors_and_awards
 st0e:
+  text: stage_entry_and_cutscene
   text_8010148C: ruins_actors
   text_80109094: switches_and_objects
 st0f:
+  text: area_spawns_and_near_actors
   text_80103F60: talk_npcs
 st10:
+  text: area_spawns_and_near_actors
   text_8010558C: npcs_and_shooters
   text_80108C68: walker_and_shots
   text_8010C1E8: award_events
   text_8010DFB8: puff_fx
   text_8010EB64: sprite_fx
 st11:
+  text: area_spawns_and_near_actors
   text_801041A4: npcs_and_shooters
   text_80107EF8: sprite_fx_tile_cube
   text_80108DA4: vram_strip_scroll
 st12:
+  text: gate_entry_scene_and_tile_cubes
   text_801018E8: near_actor_modes
   text_801046B8: npcs_and_leash_obj
   text_80105994: walker_route_actor
   text_801070D0: route_facing_actor
 st13:
+  text: stage_entry_and_ruins_foes
   text_80104F90: objects_and_actors
   text_80110A10: walker
   text_80111B50: actor4e0
