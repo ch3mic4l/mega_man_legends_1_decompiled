@@ -1980,7 +1980,7 @@ def _write(tmp_path, files, symbols=None):
 def _callee_case(tmp_path, new_decl, new_body, symbols):
     """st1a's FAKEMATCH func_8010EB74 calls func_8010FB10; st09 already has a Stg_enemy_hit_step (another address) and st02 its own
     func_8010FB10 (the same address). A later [sym] commit renames st1a's callee: the result of --check --range over the history."""
-    st1a, st09, st02 = "src/ovl/st1a/text.c", "src/ovl/st09/stage_entry_and_linked_chaser.c", "src/ovl/st02/opening_flight_scene.c"
+    st1a, st09, st02 = "src/ovl/st1a/main_gate_scenes.c", "src/ovl/st09/stage_entry_and_linked_chaser.c", "src/ovl/st02/opening_flight_scene.c"
     decl, body = _hit("func_8010FB10")
     others = {st09: "s8 Stg_enemy_hit_step(void *rec) {\n    return 0;\n}\n",
               st02: "s8 func_8010FB10(void *rec) {\n    return 1;\n}\n"}

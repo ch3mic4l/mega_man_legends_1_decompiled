@@ -49,7 +49,7 @@ segments:
     start: 0x4
     vram: 0x80100004
     subsegments:
-      - [0x4, .rodata, text]
+      - [0x4, .rodata, stage_entry_and_health_hits]
       - [0x18, .rodata, actor_roll]
       - [0x2c, .rodata, flyby_actors]
       - [0x40, .rodata, spark_groups]
@@ -63,7 +63,7 @@ segments:
       - [0x2b8, .rodata, point_actors_shots]
       - [0x434, .rodata, air_battle_timeline]
       - [0x510, .rodata, timeline_and_tint_scenes]
-      - [0x52c, c, text]
+      - [0x52c, c, stage_entry_and_health_hits]
       - [0xf10, c, actor_roll]
       - [0x1130, c, flyby_actors]
       - [0x1e74, c, spark_groups]

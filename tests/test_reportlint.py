@@ -4680,17 +4680,17 @@ def subrec83_shape(ntree):
     base = git(ntree, "rev-parse", "HEAD")
     for d in ("src/ovl/st14", "src/ovl/st17", "docs/naming"):
         (ntree / d).mkdir(parents=True, exist_ok=True)
-    x1_commit(ntree, "[docs] m7-x: claim row", row="| farmhits | m7-x r1: `src/ovl/st17/text.c`, `docs/naming/st17.md` | live |")
-    x1_commit(ntree, "[docs] claims: reopen", row="| farmhits | m7-subrec75 r1: `src/ovl/st14/text.c`, `docs/naming/st17.md` "
+    x1_commit(ntree, "[docs] m7-x: claim row", row="| farmhits | m7-x r1: `src/ovl/st17/stage_entry_and_health_hits.c`, `docs/naming/st17.md` | live |")
+    x1_commit(ntree, "[docs] claims: reopen", row="| farmhits | m7-subrec75 r1: `src/ovl/st14/stage_entry_and_scene_25.c`, `docs/naming/st17.md` "
                                                  "| live: resumed red-check repair |")
-    x1_commit(ntree, "[st17] m7-x: type two ObjHdr accesses", "src/ovl/st17/text.c")
+    x1_commit(ntree, "[st17] m7-x: type two ObjHdr accesses", "src/ovl/st17/stage_entry_and_health_hits.c")
     return base
 
 
 def test_x1_interleaved_other_tasks_commit_is_attributed_not_a_finding(ntree):
     base = subrec83_shape(ntree)
-    sha = x1_commit(ntree, "[st14] subrec75: restore byte-identical timer stores", "src/ovl/st14/text.c")
-    tip = x1_commit(ntree, "[st17] m7-x: one more", "src/ovl/st17/text.c")
+    sha = x1_commit(ntree, "[st14] subrec75: restore byte-identical timer stores", "src/ovl/st14/stage_entry_and_scene_25.c")
+    tip = x1_commit(ntree, "[st17] m7-x: one more", "src/ovl/st17/stage_entry_and_health_hits.c")
     found, infos = x1c(ntree, base, tip)
     assert found == [], found
     info = [x for x in infos if x.startswith("[X1-info]") and "claim rows" in x]
@@ -4701,7 +4701,7 @@ def test_x1_interleaved_other_tasks_commit_is_attributed_not_a_finding(ntree):
 
 def test_x1_interleaved_commit_naming_two_tasks_stays_a_finding(ntree):
     base = subrec83_shape(ntree)
-    x1_commit(ntree, "[st14] subrec75: restore timer stores (m7-subrec84 carry)", "src/ovl/st14/text.c")
+    x1_commit(ntree, "[st14] subrec75: restore timer stores (m7-subrec84 carry)", "src/ovl/st14/stage_entry_and_scene_25.c")
     found, _infos = x1c(ntree, base, git(ntree, "rev-parse", "HEAD"))
     assert len(found) == 1 and "ambiguous attribution: its subject names m7-subrec75 r1 and also m7-subrec84" in found[0][2], found
 
@@ -4716,7 +4716,7 @@ def test_x1_interleaved_commit_touching_the_own_claim_stays_a_finding(ntree):
 
 def test_x1_unnamed_interleaved_commit_uses_unique_same_lane_claim(ntree):
     base = subrec83_shape(ntree)
-    tip = x1_commit(ntree, "[st14] text: restore timer stores", "src/ovl/st14/text.c")
+    tip = x1_commit(ntree, "[st14] text: restore timer stores", "src/ovl/st14/stage_entry_and_scene_25.c")
     found, infos = x1c(ntree, base, tip)
     assert found == [], found
     assert any(f"{tip[:10]}: other task (m7-subrec75 r1)" in info for info in infos), infos
@@ -4725,7 +4725,7 @@ def test_x1_unnamed_interleaved_commit_uses_unique_same_lane_claim(ntree):
 # m7-retrotool29fix1 (m7-retrotool29-r1-review.md #1): [X1] shares claimslint's path: the reporting task plus a second task fails closed
 def test_x1_own_prefix_subject_naming_a_second_task_fails_closed(ntree):
     base = subrec83_shape(ntree)
-    sha = x1_commit(ntree, "[st17] m7-x r1: repair with m7-subrec75 r1", "src/ovl/st17/text.c")
+    sha = x1_commit(ntree, "[st17] m7-x r1: repair with m7-subrec75 r1", "src/ovl/st17/stage_entry_and_health_hits.c")
     assert rp.commit_task(ntree, sha, "[st17] m7-x r1: repair with m7-subrec75 r1", "m7-x r1") == "m7-x r1"
     found, infos = x1c(ntree, base, sha)
     assert [x[0] for x in found] == ["X1"] and (f"{sha[:7]}" in found[0][2] and "ambiguous attribution: its subject names m7-x r1 "
@@ -4736,7 +4736,7 @@ def test_x1_own_prefix_subject_naming_a_second_task_fails_closed(ntree):
 
 def test_x1_own_attempt_mentioned_later_naming_a_second_task_fails_closed(ntree):
     base = subrec83_shape(ntree)
-    sha = x1_commit(ntree, "[st17] m7-subrec75 r1 fix, see m7-x r1", "src/ovl/st17/text.c")
+    sha = x1_commit(ntree, "[st17] m7-subrec75 r1 fix, see m7-x r1", "src/ovl/st17/stage_entry_and_health_hits.c")
     assert rp.commit_task(ntree, sha, "[st17] m7-subrec75 r1 fix, see m7-x r1", "m7-x r1") == "m7-x r1"
     found, infos = x1c(ntree, base, sha)
     assert [x[0] for x in found] == ["X1"] and "ambiguous attribution: its subject names m7-x r1 and also m7-subrec75" in found[0][2]
@@ -4748,14 +4748,14 @@ def test_x1_subject_naming_only_the_reporting_task_keeps_own_coverage(ntree):
     # neighbouring forms that keep today's result: only the reporting task (attempt, hyphen attempt, bare m7- name), or no task
     base = subrec83_shape(ntree)
     for subject in ("[st17] m7-x r1: one more", "[st17] m7-x-r1: one more", "[st17] m7-x: one more", "[st17] text: one more"):
-        tip = x1_commit(ntree, subject, "src/ovl/st17/text.c")
+        tip = x1_commit(ntree, subject, "src/ovl/st17/stage_entry_and_health_hits.c")
         found, infos = x1c(ntree, base, tip)
         assert found == [] and not any("ambiguous" in x or f"{tip[:10]}: other task" in x for x in infos), (subject, found, infos)
     # an unclaimed path under the own name stays the plain own-row finding
-    tip = x1_commit(ntree, "[st14] m7-x r1: st14 too", "src/ovl/st14/text.c")
+    tip = x1_commit(ntree, "[st14] m7-x r1: st14 too", "src/ovl/st14/stage_entry_and_scene_25.c")
     found = x1c(ntree, base, tip)[0]
     assert len(found) == 1 and found[0][2].split("; claim the path")[0].endswith(
-        ": src/ovl/st14/text.c: not in m7-x r1's LIVE row at the parent (extend the claim in a commit before the edit)"), found
+        ": src/ovl/st14/stage_entry_and_scene_25.c: not in m7-x r1's LIVE row at the parent (extend the claim in a commit before the edit)"), found
 
 
 # m7-retrotool29fix2 (m7-retrotool29fix1-r1-review.md #1): [X1]'s infrastructure cases. Each asserts the returned record AND its
@@ -4790,7 +4790,7 @@ def test_x1_unknown_own_task_in_a_report_is_an_unchecked_note_end_to_end(ntree):
 @pytest.mark.parametrize("rng", ["bogus", "tipless"])
 def test_x1_git_error_is_unchecked_not_a_pass(ntree, rng):
     base = subrec83_shape(ntree)
-    tip = x1_commit(ntree, "[st14] text: an unclaimed edit", "src/ovl/st14/text.c")
+    tip = x1_commit(ntree, "[st14] text: an unclaimed edit", "src/ovl/st14/stage_entry_and_scene_25.c")
     if rng == "bogus":                                   # BASE names no commit; the tip still has docs/claims.md
         base = "0123456789abcdef0123456789abcdef01234567"
     else:                                                # TIP names no commit; BASE has docs/claims.md
@@ -4820,11 +4820,11 @@ def test_x1_claims_unparseable_at_a_parent_fail_closed_as_a_finding(ntree):
     base = subrec83_shape(ntree)
     (ntree / "docs/claims.md").write_text("garbled: not a claims table\n")
     git(ntree, "commit", "-qam", "[docs] claims garbled")
-    tip = x1_commit(ntree, "[st17] m7-x: one more", "src/ovl/st17/text.c")
+    tip = x1_commit(ntree, "[st17] m7-x: one more", "src/ovl/st17/stage_entry_and_health_hits.c")
     found, notes = rp.claim_coverage(ntree, base, tip, 4, "m7-x r1", [])
     assert notes == [] and len(found) == 1, (found, notes)
     assert found[0][2].split("; claim the path")[0].endswith(
-        ": src/ovl/st17/text.c: no row of m7-x r1 in docs/claims.md at the parent (claim before the first edit)"), found
+        ": src/ovl/st17/stage_entry_and_health_hits.c: no row of m7-x r1 in docs/claims.md at the parent (claim before the first edit)"), found
 
 
 def test_x1_no_claims_file_at_either_end_is_info_only_not_a_pass(ntree):

@@ -62,23 +62,23 @@ exceptions:
       2026-10-02 and 2026-10-21)
   - globals: [D_800B526D]
     files:
-      - src/ovl/st1a/text.c
+      - src/ovl/st1a/main_gate_scenes.c
       - src/ovl/st1a/title_sequence.c
       - src/ovl/st1a/quad_actors_shutters.c
       - src/ovl/st1a/terminal_messages.c
     reason: >-
-      func_801031C8 (text.c) does `D_800B526D |= 0x10` after a run of other global stores and matches only as the scalar (lui/lbu, lui/sb); the
+      func_801031C8 (main_gate_scenes.c) does `D_800B526D |= 0x10` after a run of other global stores and matches only as the scalar (lui/lbu, lui/sb); the
       unsized-array form keeps the address in a0 across them (score 635, 16 differing lines) (m7-sweep89). The stage init MainGate_step_arena_entry_setup
       (title_sequence.c) also ORs a bit into it as a scalar byte (`lui v1; lbu` and a separate `lui at; sb`); the other two files match only with
       the unsized-array form (one address register shared by the load and the store)
   - globals: [D_800B55EA]
     files:
-      - src/ovl/st1a/text.c
+      - src/ovl/st1a/main_gate_scenes.c
       - src/ovl/st1a/title_sequence.c
       - src/ovl/st1a/finale_scene.c
     reason: >-
       title_sequence.c stores -1 into it (`li v0,-1`; the u16 form builds 0xffff with ori); MainGate_set_stage17_entry_request in finale_scene.c copies it to an s16 with
-      lhu, which matches only as u16 (the s16 form loads with lh); text.c keeps the u16 declaration st1a_decls.h gave it (func_801031C8 stores -1
+      lhu, which matches only as u16 (the s16 form loads with lh); main_gate_scenes.c keeps the u16 declaration st1a_decls.h gave it (func_801031C8 stores -1
       through an s16 view)
   - globals: [D_80098934]
     files:
