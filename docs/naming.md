@@ -78,7 +78,9 @@ A function is **finished** when it is MATCHING, or FUNCTIONAL with its equivalen
 ## File names (user decision 2026-10-12)
 A `src/**/game_XXXXXXXX.c` or `text_XXXXXXXX.c` file that holds **one understood subsystem** gets a descriptive name (`cd_loader.c`
 style: lower case, the subsystem's name); a file of mixed subsystems keeps its address name until it is understood well enough to
-name. A rename is its own commit, done between batches (no lane editing the file), and moves every consumer of the old path or stem:
+name. **Superseded for 1.0.1 (user 2026-12-20 23:2x: "make sure the files names are also renamed"):** every
+`game_XXXXXXXX.c`, `text_XXXXXXXX.c` and single-file overlay `text.c` gets a descriptive name; a mixed file is named for what it
+mostly holds or the place it serves (`st06/...`), honestly, never for a guess. A rename is its own commit, done between batches (no lane editing the file), and moves every consumer of the old path or stem:
 - the file itself (`git mv`), the splat C and `.rodata` segment names (`config/splat.us.*.yaml`), and the folder strings of its
   `INCLUDE_ASM` / `INCLUDE_RODATA` lines (the nonmatchings directory is named after the segment);
 - the per-file entries in `config/compilers.yaml`, `config/shift_acknowledged.us.yaml` and `config/pc_lint_acknowledged.yaml`
