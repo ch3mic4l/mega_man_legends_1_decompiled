@@ -1,10 +1,10 @@
-# m7-scrollshape1: `Stg_scroll_sprite_list` (st1e/text_80102AFC), shape trials
+# m7-scrollshape1: `Stg_scroll_sprite_list` (st1e/sprite_scroll_textures), shape trials
 
 Task m7-scrollshape1 r1 (lane6, BASE `222a27c1aa`). FUNCTIONAL, 512 B, -G 0. Seeded by tailtool1's ranked trial 8
 (`docs/hard/hard-m7-tailtool1.md`: project cell Pa/0u 130, Ca/0u 125 masked words, 524 / 512 B). Method of m7-clsring1.
 The project compiler stays (gate D1); the cells are only shapes. No new externs.
 
-Ruler: `tools/diff.py Stg_scroll_sprite_list --nonmatching --unit st1e/text_80102AFC --by-name` (differing lines), in MJS
+Ruler: `tools/diff.py Stg_scroll_sprite_list --nonmatching --unit st1e/sprite_scroll_textures --by-name` (differing lines), in MJS
 with a scratch harness that swaps the NON_MATCHING body and, for a cell, the cc1 path. Lines marked `i` (relocation names
 only: the target's `D_8010563C`..`D_8010563F` are `St1e_scroll_sprite_data + 0x30C`..`0x30F`) count but are the same bytes.
 

@@ -9618,7 +9618,7 @@ Patch from entry-state-pair.
          } while (ent->end != -1);
 ```
 
-## st1e/text_80102AFC / Stg_scroll_sprite_list
+## st1e/sprite_scroll_textures / Stg_scroll_sprite_list
 
 ### all-heights
 
@@ -9627,8 +9627,8 @@ Use the linked fourth-column symbol for translated predecessor access, separatin
 Patch from working source.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -308,2 +308,3 @@
  #ifdef NON_MATCHING
 +extern u8 D_8010563F[];
@@ -9658,8 +9658,8 @@ Test the final widened line counter with its predecessor stride used directly in
 Patch from working source.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -313,3 +313,2 @@
      u32 line_in_row = scroll->h;
 -    s32 row_stride;
@@ -9679,8 +9679,8 @@ Use the linked fourth-column symbol for translated predecessor access, separatin
 Patch from working source.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -308,2 +308,6 @@
  #ifdef NON_MATCHING
 +extern u8 D_8010563F[];
@@ -9709,8 +9709,8 @@ Use the linked fourth-column symbol for translated predecessor access, separatin
 Patch from working source.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -308,2 +308,3 @@
  #ifdef NON_MATCHING
 +extern u8 D_8010563F[];
@@ -9730,8 +9730,8 @@ Test the final widened line counter with its predecessor stride used directly in
 Patch from working source.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -313,3 +313,2 @@
      u32 line_in_row = scroll->h;
 -    s32 row_stride;
@@ -9751,8 +9751,8 @@ Address the predecessor byte in the enclosing RAM object. Test a saved row strid
 Patch from working source.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -308,2 +308,3 @@
  #ifdef NON_MATCHING
 +extern u8 D_8010563F[];
@@ -9776,8 +9776,8 @@ Address the predecessor byte in the enclosing RAM object. Test a saved row strid
 Patch from named-stride.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -313,3 +313,3 @@
      u16 line_in_row = scroll->h;
 -    s32 row_stride = sizeof(Stg_scroll_sprite_data.list[0]);
@@ -9796,8 +9796,8 @@ Use the linked fourth-column symbol for translated predecessor access, separatin
 Patch from working source.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -308,2 +308,3 @@
  #ifdef NON_MATCHING
 +extern u8 D_8010563F[];
@@ -9820,8 +9820,8 @@ Address the predecessor byte in the enclosing RAM object. Test a saved row strid
 Patch from working source.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -312,2 +312,3 @@
      u16 line_in_row = scroll->h;
 +    s32 row_stride = sizeof(Stg_scroll_sprite_data.list[0]);
@@ -9841,8 +9841,8 @@ Address the predecessor byte in the enclosing RAM object. Test a saved row strid
 Patch from prior-stride.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -317,2 +317,3 @@
          do {
 +            s32 previous_row = row - 1;
@@ -9863,8 +9863,8 @@ Address the predecessor byte in the enclosing RAM object. Test a saved row strid
 Patch from saved-stride.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -308,2 +308,3 @@
  #ifdef NON_MATCHING
 +typedef struct { u8 index[3]; u8 height; } St1eListRow;
@@ -9883,8 +9883,8 @@ Address the predecessor byte in the enclosing RAM object. Test a saved row strid
 Patch from working source.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -312,2 +312,3 @@
      u16 line_in_row = scroll->h;
 +    s32 row_stride = sizeof(Stg_scroll_sprite_data.list[0]);
@@ -9904,8 +9904,8 @@ Address the predecessor byte in the enclosing RAM object. Test a saved row strid
 Patch from stride.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -312,3 +312,3 @@
      u16 line_in_row = scroll->h;
 -    s32 row_stride = sizeof(Stg_scroll_sprite_data.list[0]);
@@ -9924,8 +9924,8 @@ Address the predecessor byte in the enclosing RAM object. Test a saved row strid
 Patch from working source.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -308,2 +308,3 @@
  #ifdef NON_MATCHING
 +typedef struct { u8 index[3]; u8 height; } St1eListRow;
@@ -9949,8 +9949,8 @@ Address the predecessor byte in the enclosing RAM object. Test a saved row strid
 Patch from working source.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -312,2 +312,3 @@
      u16 line_in_row = scroll->h;
 +    s32 row_stride = sizeof(Stg_scroll_sprite_data.list[0]);
@@ -10612,10 +10612,10 @@ index 69f70f4afe..2ff54f3513 100644
 -INCLUDE_ASM("asm/us/ovl/shl_09/nonmatchings/text", Shl09_update_attachment_matrix);
 -#endif
 
-diff --git a/src/ovl/st1e/text_80102AFC.c b/src/ovl/st1e/text_80102AFC.c
+diff --git a/src/ovl/st1e/sprite_scroll_textures.c b/src/ovl/st1e/sprite_scroll_textures.c
 index e631f6d735..b6735e25f2 100644
---- a/src/ovl/st1e/text_80102AFC.c
-+++ b/src/ovl/st1e/text_80102AFC.c
+--- a/src/ovl/st1e/sprite_scroll_textures.c
++++ b/src/ovl/st1e/sprite_scroll_textures.c
 @@ -305,9 +305,11 @@ STATIC_ASSERT(STG_OFF(St1eScroll, h) == 6, st1escroll_h);
   * sprites per row of Stg_scroll_sprite_data, advances a line every 18 frames and ends at row 0xA5.
 - * PC guards the asm's dead list[row - 1][3] read at row zero; the unguarded C is UB.
@@ -10646,7 +10646,7 @@ index e631f6d735..b6735e25f2 100644
 @@ -346,5 +348,3 @@ void Stg_scroll_sprite_list(StgRec *obj) {
  }
 -#else
--INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text_80102AFC", Stg_scroll_sprite_list);
+-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/sprite_scroll_textures", Stg_scroll_sprite_list);
 -#endif
 +
 

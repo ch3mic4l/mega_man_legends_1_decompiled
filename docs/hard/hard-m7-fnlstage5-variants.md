@@ -5640,7 +5640,7 @@ Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes defini
 
 ## P188 · Stg_scroll_sprite_list
 
-Source `src/ovl/st1e/text_80102AFC.c`.
+Source `src/ovl/st1e/sprite_scroll_textures.c`.
 
 ### P188-signed-line
 
@@ -5649,8 +5649,8 @@ Sign extend each row height on load and retain its signed word value across both
 57 lines / 1192 score / 516/512 bytes. Private single-function link 57 lines / 1192 score / 516/512 bytes.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -312 +312 @@
 -    u16 line_in_row = scroll->h;
 +    s32 line_in_row = (s16)scroll->h;
@@ -5669,8 +5669,8 @@ Read the object representation of the whole declared sprite-and-list aggregate. 
 51 lines / 778 score / 492/512 bytes. Private single-function link 51 lines / 778 score / 492/512 bytes.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -325,2 +325 @@
 -            if (row > 0)
 -                line_in_row = Stg_scroll_sprite_data.list[row - 1][3];
@@ -5684,8 +5684,8 @@ Address the preceding height byte in the shared RAM image from the named fourth 
 51 lines / 778 score / 492/512 bytes. Private single-function link 51 lines / 778 score / 492/512 bytes.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -325,2 +325 @@
 -            if (row > 0)
 -                line_in_row = Stg_scroll_sprite_data.list[row - 1][3];
@@ -5699,8 +5699,8 @@ Decrement the signed row once and use the resulting row for both the height look
 50 lines / 1083 score / 512/512 bytes. Private single-function link 50 lines / 1083 score / 512/512 bytes.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -325,2 +324,0 @@
 -            if (row > 0)
 -                line_in_row = Stg_scroll_sprite_data.list[row - 1][3];
@@ -5715,8 +5715,8 @@ Inspect the previously proposed 363-by-four byte view in a private union. The ro
 51 lines / 778 score / 492/512 bytes. Private single-function link 51 lines / 778 score / 492/512 bytes.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -284,3 +284,3 @@
 -typedef struct {
 -    St1eSprite sprites[195];
@@ -5759,8 +5759,8 @@ Use an index relative to the beginning of the union’s complete row array.
 3 lines / 15 score / 512/512 bytes. Private single-function link 3 lines / 15 score / 512/512 bytes.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -284,3 +284,3 @@
 -typedef struct {
 -    St1eSprite sprites[195];
@@ -5803,8 +5803,8 @@ Historical negative control only. Subscript minus one leaves the list subarray w
 0 lines / 0 score / 512/512 bytes. Private single-function link 0 lines / 0 score / 512/512 bytes.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -325,2 +325 @@
 -            if (row > 0)
 -                line_in_row = Stg_scroll_sprite_data.list[row - 1][3];
@@ -5818,8 +5818,8 @@ Name the byte belonging to the last sprite explicitly when the first list row is
 41 lines / 890 score / 532/512 bytes. Private single-function link 41 lines / 890 score / 532/512 bytes.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -325,2 +325 @@
 -            if (row > 0)
 -                line_in_row = Stg_scroll_sprite_data.list[row - 1][3];
@@ -5833,8 +5833,8 @@ Compute the signed displacement before adding the enclosing object’s list offs
 51 lines / 778 score / 492/512 bytes. Private single-function link 51 lines / 778 score / 492/512 bytes.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -325,2 +325 @@
 -            if (row > 0)
 -                line_in_row = Stg_scroll_sprite_data.list[row - 1][3];
@@ -5848,8 +5848,8 @@ Translate the previous row start in RAM and select its real fourth byte, includi
 51 lines / 778 score / 492/512 bytes. Private single-function link 51 lines / 778 score / 492/512 bytes.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -325,2 +325 @@
 -            if (row > 0)
 -                line_in_row = Stg_scroll_sprite_data.list[row - 1][3];
@@ -5863,8 +5863,8 @@ Add the row displacement to the console list address before selecting the fourth
 51 lines / 778 score / 492/512 bytes. Private single-function link 51 lines / 778 score / 492/512 bytes.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -325,2 +325 @@
 -            if (row > 0)
 -                line_in_row = Stg_scroll_sprite_data.list[row - 1][3];
@@ -5878,8 +5878,8 @@ Diagnostic four-byte sprite interpretation of the preceding row. Only the bounda
 51 lines / 778 score / 492/512 bytes. Private single-function link 51 lines / 778 score / 492/512 bytes.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -325,2 +325 @@
 -            if (row > 0)
 -                line_in_row = Stg_scroll_sprite_data.list[row - 1][3];
@@ -5893,8 +5893,8 @@ Use the fourth byte as a real member of the complete row and keep the list origi
 51 lines / 778 score / 492/512 bytes. Private single-function link 51 lines / 778 score / 492/512 bytes.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -284,3 +284,4 @@
 -typedef struct {
 -    St1eSprite sprites[195];
@@ -5938,8 +5938,8 @@ Form the element pointer in the complete row array before reading its fourth mem
 51 lines / 778 score / 492/512 bytes. Private single-function link 51 lines / 778 score / 492/512 bytes.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -284,3 +284,4 @@
 -typedef struct {
 -    St1eSprite sprites[195];
@@ -5983,8 +5983,8 @@ Draw and read the height from one pointer into the complete row array. The prece
 47 lines / 1613 score / 480/512 bytes. Private single-function link 47 lines / 1613 score / 480/512 bytes.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -284,3 +284,4 @@
 -typedef struct {
 -    St1eSprite sprites[195];
@@ -6030,8 +6030,8 @@ Treat the preceding index as the signed halfword also used by the outer loop. Th
 63 lines / 958 score / 504/512 bytes. Private single-function link 63 lines / 958 score / 504/512 bytes.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -284,3 +284,4 @@
 -typedef struct {
 -    St1eSprite sprites[195];
@@ -6075,8 +6075,8 @@ The declared tail includes sprite 194 and all 168 list rows. Read the preceding 
 51 lines / 778 score / 492/512 bytes. Private single-function link 51 lines / 778 score / 492/512 bytes.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -284,3 +284,3 @@
 -typedef struct {
 -    St1eSprite sprites[195];
@@ -6119,8 +6119,8 @@ The declared tail includes sprite 194 and all 168 list rows. Read the preceding 
 51 lines / 778 score / 492/512 bytes. Private single-function link 51 lines / 778 score / 492/512 bytes.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -284,3 +284,3 @@
 -typedef struct {
 -    St1eSprite sprites[195];

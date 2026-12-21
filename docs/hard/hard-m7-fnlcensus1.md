@@ -78,7 +78,7 @@ Historical exact forms remain useful ruling evidence even where a newer compatib
 | F238 | `st1d/text:St1d_step_burst_then_fade` | 520 | P5 | P5/RB3 | Native eleven-byte f180 array indexed by the unrestricted byte selector. | [hard-m7-fnlstage11.md:48](hard-m7-fnlstage11.md#L48) |
 | F239 | `st1d/gunner_and_patrol:Stg_init_object_with_children` | 404 | D7 | RB3/D7 | Raw record displacement; exact full-unit baseline does not admit it. | [hard-m7-fnlstage11.md:10](hard-m7-fnlstage11.md#L10) |
 | F242 | `st1d/interactive_object:Stg_interactive_object_state` | 1080 | M1 | M1/P13; cancelling-arithmetic ruling | Split multiply-by-ten then divide-by-ten exists solely to preserve the target schedule. | [hard-m7-stgfamsw4.md:30](hard-m7-stgfamsw4.md#L30) |
-| F243 | `st1e/text_80102AFC:Stg_scroll_sprite_list` | 512 | P5 | RB3/P5 | Unguarded stride-after list traversal permits a negative row-zero index. | [hard-m7-fnlstage11.md:51](hard-m7-fnlstage11.md#L51) |
+| F243 | `st1e/sprite_scroll_textures:Stg_scroll_sprite_list` | 512 | P5 | RB3/P5 | Unguarded stride-after list traversal permits a negative row-zero index. | [hard-m7-fnlstage11.md:51](hard-m7-fnlstage11.md#L51) |
 | F244 | `shl_05/text:Shl05_initialize_shot` | 616 | P5 | D3/D4/P5 | Signed equipment selector at +0x51E can exceed the seven-entry table; authored range remains unproved. | [hard-m7-fnlstage11.md:12](hard-m7-fnlstage11.md#L12) |
 | F245 | `shl_09/text:Shl09_update_attachment_matrix` | 732 | P5 | D3/D4/P5 | Signed equipment selector at +0x53C can exceed the seven-entry table; authored range remains unproved. | [hard-m7-fnlstage11.md:13](hard-m7-fnlstage11.md#L13) |
 
@@ -454,7 +454,7 @@ The alias audit added F124/F168/F221 via their historical func_ addresses (stage
 | F240 | `st1d/key_door:Stg_watch_update` | 1216 | S | 101 | [hard-m7-fnlstage11.md:61](hard-m7-fnlstage11.md#L61) |
 | F241 | `st1d/key_door:Stg_spawn_pass_nodes` | 1248 | S | 5 | [hard-m7-fnlstage11.md:21](hard-m7-fnlstage11.md#L21) |
 | F242 | `st1d/interactive_object:Stg_interactive_object_state` | 1080 | R | 41 | [hard-m7-fnlstage11.md:45](hard-m7-fnlstage11.md#L45) |
-| F243 | `st1e/text_80102AFC:Stg_scroll_sprite_list` | 512 | R | 62 | [hard-m7-fnlstage11.md:51](hard-m7-fnlstage11.md#L51) |
+| F243 | `st1e/sprite_scroll_textures:Stg_scroll_sprite_list` | 512 | R | 62 | [hard-m7-fnlstage11.md:51](hard-m7-fnlstage11.md#L51) |
 | F244 | `shl_05/text:Shl05_initialize_shot` | 616 | R; N | 0 | [hard-m7-fnlstage11.md:12](hard-m7-fnlstage11.md#L12) |
 | F245 | `shl_09/text:Shl09_update_attachment_matrix` | 732 | R; N | 0 | [hard-m7-fnlstage11.md:13](hard-m7-fnlstage11.md#L13) |
 | F246 | `shl_0d/text:Shl_append_beam_segments` | 776 | S; N | 4 | [hard-m7-fnlstage11.md:20](hard-m7-fnlstage11.md#L20) |

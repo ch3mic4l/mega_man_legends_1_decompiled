@@ -262,7 +262,7 @@ For descending cursors, establish the last *read* on the termination edge before
 
 | ID | Unit | Function | B | Lines | Class | Decisive observation and previous evidence |
 |---|---|---|---:|---:|---|---|
-| F243 | `st1e/text_80102AFC` | `Stg_scroll_sprite_list` | 512 | 24 | BOUNDS | At size, 20 register lines. [Exact trial reads row −1 after row 0](hard-m7-scrollshape1.md#L33) [P5]. [Pilot limit](hard-m7-scrollshape1.md#L65) still applies. |
+| F243 | `st1e/sprite_scroll_textures` | `Stg_scroll_sprite_list` | 512 | 24 | BOUNDS | At size, 20 register lines. [Exact trial reads row −1 after row 0](hard-m7-scrollshape1.md#L33) [P5]. [Pilot limit](hard-m7-scrollshape1.md#L65) still applies. |
 
 ## Perm-hard round 2 results (m7-tailreport1)
 

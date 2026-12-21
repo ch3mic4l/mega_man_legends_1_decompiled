@@ -57,7 +57,7 @@ a second store? The same form appears in st16 `func_80100A7C`, which still needs
 All 30 functions above stay FUNCTIONAL. `func_801082F0` waits on the ruling. The 54 pool entries in other lanes' files were not
 examined (st06 `text_80106618.c`, `text_801142A8.c`, `text_80117290.c`; st08 `text_8010B248.c`; st09 `text_80111650.c`,
 `text_801178B4.c`; st0a `text_80103168.c`, `text_80108794.c`, `text_8010F1F0.c`; st15 `text.c`; st18 `text.c`; st19 `text.c`,
-`proximity_actor_shots.c`, `cutscene_cues.c`, `script_actors.c`; st1e `text.c`, `text_80102AFC.c`; plus the never-touch files st06
+`proximity_actor_shots.c`, `cutscene_cues.c`, `script_actors.c`; st1e `text.c`, `sprite_scroll_textures.c`; plus the never-touch files st06
 `text_80107B94.c`, st08 `text_80102498.c` (`func_8010386C`, `func_80105F1C`) and st09 `text_801059D4.c` (`func_801088B0`,
 `func_80109C94`)).
 

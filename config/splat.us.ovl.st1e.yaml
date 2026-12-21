@@ -50,9 +50,9 @@ segments:
     vram: 0x80100004
     subsegments:
       - [0x4, .rodata, text]
-      - [0x98, .rodata, text_80102AFC]
+      - [0x98, .rodata, sprite_scroll_textures]
       - [0xac, c, text]
-      - [0x2afc, c, text_80102AFC]
+      - [0x2afc, c, sprite_scroll_textures]
   - name: st1e_data
     type: code
     align: 4                # the default 16 would pad the file order (ld __romPos)

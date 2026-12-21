@@ -59,7 +59,7 @@ Every unchanged body is the one at the base SHA above; no FUNCTIONAL fixture was
 
 | Unit | Function | Initial lines / score / unequal bytes | Result | Focused minutes | Disposition / prior evidence |
 | --- | --- | --- | --- | ---: | --- |
-| st1e/text_80102AFC | `func_80102FD8` | 62 / 847 / 524:512 | unchanged; miss | ~2 | Defined boundary and containing-view trials above; negative array index still refused. |
+| st1e/sprite_scroll_textures | `func_80102FD8` | 62 / 847 / 524:512 | unchanged; miss | ~2 | Defined boundary and containing-view trials above; negative array index still refused. |
 | st1a/actor_chaser | `func_80116C10` | 1 / 5 | unchanged; untried | 0 | One distinct field in held +0x4E0 pointer; stagefam1, stagerule1, solsw17. Repeated flags accesses do not satisfy D7. |
 | st1a/actor_chaser | `func_80117B0C` | 2 / 10 | unchanged; untried | 0 | Load-base register mismatch; stageasm24, stagesingle4, swfixst1a. Extra-argument/cast workaround remains refused. |
 | st08/text_80102498 | `func_80105F1C` | 4 / 310 / 416:420 | unchanged; miss | ~1 | Typed hit block plus complete bounce arms above; original baseline restored. |

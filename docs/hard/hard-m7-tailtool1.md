@@ -147,7 +147,7 @@ A positive gain flags a strict improvement. For tied alternatives prefer fewer c
 | st1d | `src/ovl/st1d/text.c` | `Stg_entry_setup` | 360 | Pa/0u | 0 | Pa/0s | 0 | +0 | 360 / 360 |
 | st1d | `src/ovl/st1d/gunner_and_patrol.c` | `Stg_init_object_with_children` | 404 | Pa/0u | 0 | Pa/0s | 0 | +0 | 404 / 404 |
 | st1d | `src/ovl/st1d/key_door.c` | `Stg_spawn_pass_nodes` | 1248 | Pa/0u | 113 | Pa/0s | 113 | +0 | 1252 / 1252 |
-| st1e | `src/ovl/st1e/text_80102AFC.c` | `Stg_scroll_sprite_list` | 512 | Pa/0u | 130 | Ca/0u | 125 | +5 | 524 / 512 |
+| st1e | `src/ovl/st1e/sprite_scroll_textures.c` | `Stg_scroll_sprite_list` | 512 | Pa/0u | 130 | Ca/0u | 125 | +5 | 524 / 512 |
 | support | `src/ovl/support/text.c` | `Support_draw_weapon_list` | 2920 | Pa/0u | 720 | Pa/0s | 720 | +0 | 2868 / 2868 |
 
 ## All cells
@@ -252,7 +252,7 @@ Each row follows grid order. NxK means K successive scores of N. E marks a compi
 | st1d/text | `Stg_entry_setup` | 0x2 75x2 0x4 80x8 0x2 75x2 0x4 82x8 |
 | st1d/gunner_and_patrol | `Stg_init_object_with_children` | 0x2 5x2 0x4 2x2 7x2 2x4 0x2 5x2 0x4 33x2 38x2 33x4 |
 | st1d/key_door | `Stg_spawn_pass_nodes` | 113x2 236x2 113x4 308x2 309x2 308x4 121x2 238x2 121x4 308x2 309x2 308x4 |
-| st1e/text_80102AFC | `Stg_scroll_sprite_list` | 130x8 125x8 130x8 127x8 |
+| st1e/sprite_scroll_textures | `Stg_scroll_sprite_list` | 130x8 125x8 130x8 127x8 |
 | support/text | `Support_draw_weapon_list` | 720x2 723x2 720x4 728x8 720x2 723x2 720x4 725x8 |
 
 ## Ranked promotion trials
@@ -266,7 +266,7 @@ For each file try the cell shared by the most improved functions at their minima
 5. `src/main/game_80064060.c` — try **Da/32u** on `Score_records_init` (96 left, down 1, 376/396 B).
 6. `src/main/game_80043F34.c` — try **Ea/32u** on `StgFx_step_effect` (112 left, down 14, 568/592 B).
 7. `src/ovl/st0b/text_8010A110.c` — try **Ea/0u** on `Stg_fx_spawn_radial_burst` (116 left, down 8, 528/520 B).
-8. `src/ovl/st1e/text_80102AFC.c` — try **Ca/0u** on `Stg_scroll_sprite_list` (125 left, down 5, 512/512 B).
+8. `src/ovl/st1e/sprite_scroll_textures.c` — try **Ca/0u** on `Stg_scroll_sprite_list` (125 left, down 5, 512/512 B).
 9. `src/ovl/st1d/text.c` — try **Ca/0u** on `St1d_step_burst_then_fade` (129 left, down 1, 476/520 B).
 10. `src/ovl/st0e/text_80109094.c` — try **Da/0u** on `Stg_fx_spawn_radial_burst` (149 left, down 5, 696/520 B).
 11. `src/ovl/st19/text.c` — try **Da/0u** on `St19_step_aim_release_child` (219 left, down 3, 896/912 B).

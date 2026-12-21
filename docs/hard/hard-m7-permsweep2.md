@@ -183,7 +183,7 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F076 | main/game_800485E4:Map_edge_move | 1136 | hard-m7-fnlmain11-variants.md ### component-delta-pointers (33 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F120 | main/game_800358F0:Actor_pools_update_distances | 552 | hard-m7-fnlmain7-variants.md ### base-count (45 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F097 | main/game_8005ECE0:Start_strip_digits_draw | 240 | hard-m7-fnlmain7-variants.md ### guard-quotient (59 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
-| F243 | st1e/text_80102AFC:Stg_scroll_sprite_list | 512 | RB3/P5 |  |  |  | Excluded |
+| F243 | st1e/sprite_scroll_textures:Stg_scroll_sprite_list | 512 | RB3/P5 |  |  |  | Excluded |
 | F023 | main/game_80017618:Cd_state_read_range | 688 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F101 | main/game_8001DDE4:Camera_build_eye | 368 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F111 | main/game_8002D004:func_8002EA50 | 1088 | hard-m7-fnlmain7-variants.md ### base (66 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |

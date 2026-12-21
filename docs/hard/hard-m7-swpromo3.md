@@ -79,7 +79,7 @@ A `(build failed)` or by-name figure is not a usable linked verdict. Original bo
 | st1d `Subcity_request_area_reentry` | branch-changed | MATCH -> MATCH (original retained) | File excluded before any edit: decomp 16bf7f0cfb,51123034e5. Scratch figure only; no linked retry. Source: `src/ovl/st1d/key_door.c`; 304 B. |
 | st1d `Stg_spawn_pass_nodes` | branch-changed | 5 lines -> 5 lines (original retained) | File excluded before any edit: decomp 16bf7f0cfb,51123034e5. Scratch figure only; no linked retry. Source: `src/ovl/st1d/key_door.c`; 1248 B. |
 | st1d `Stg_interactive_object_state` | kept FUNCTIONAL | 41 lines (build failed) -> 41 lines (build failed) (original retained) | Brief family skip: cancelling-arithmetic device; no retry. Source: `src/ovl/st1d/interactive_object.c`; 1080 B. |
-| st1e `Stg_scroll_sprite_list` | kept FUNCTIONAL | 62 lines (build failed) -> 62 lines (build failed) (original retained) | Outside <=60-line pool; kept FUNCTIONAL. Prior swpromo1/2 attempt also excludes another retry. Source: `src/ovl/st1e/text_80102AFC.c`; 512 B. |
+| st1e `Stg_scroll_sprite_list` | kept FUNCTIONAL | 62 lines (build failed) -> 62 lines (build failed) (original retained) | Outside <=60-line pool; kept FUNCTIONAL. Prior swpromo1/2 attempt also excludes another retry. Source: `src/ovl/st1e/sprite_scroll_textures.c`; 512 B. |
 
 ## Measured source trials
 

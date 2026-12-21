@@ -484,7 +484,7 @@ doc, "Appendix: every direct StgRec `f0E` access" (m7-stmatch2 r1, classes corre
 | `src/ovl/st1d/key_door.c` | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 0 |
 | `src/ovl/st1d/interactive_object.c` | 2 | 1 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | `src/ovl/st1e/text.c` | 2 | 0 | 0 | 1 | 1 | 0 | 0 | 0 | 0 |
-| `src/ovl/st1e/text_80102AFC.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
+| `src/ovl/st1e/sprite_scroll_textures.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
 | **all** | 234 | 200 | 0 | 166 | 519 | 81 | 21 | 2 | 48 |
 
 Raw-offset candidates: 76 lines in `src/ovl/**` match `+ 0xE)`, `[0xE]` or `+ 14)`. Each base was traced to its declaration and
@@ -734,4 +734,4 @@ No compare reads `f0E` unsigned; the unsigned reads are the arithmetic and index
 - `src/ovl/st1d/key_door.c`: 512:19 st, 514:19 st, 531:19 c-s, 559:23 r-u, 576:19 st
 - `src/ovl/st1d/interactive_object.c`: 91:64 r-s, 95:55 r-u, 99:33 c-s, 107:46 r-u, 324:58 c-s
 - `src/ovl/st1e/text.c`: 586:16 st, 1184:21 c-s, 1185:44 r-u, 1187:25 r-u
-- `src/ovl/st1e/text_80102AFC.c`: 265:10 st
+- `src/ovl/st1e/sprite_scroll_textures.c`: 265:10 st
