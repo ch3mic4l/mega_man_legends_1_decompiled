@@ -68,7 +68,7 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F192 | st0e/text_80109094:Stg_init_entry_object | 1084 | P5/D1/P13/M31 |  |  |  | Excluded |
 | F200 | st13/text_80104F90:Stg_init_entry_object | 1084 | dualentry2 file reservation |  |  |  | Excluded |
 | F207 | st14/text_801011D4:Stg_init_entry_object | 1084 | P5/D1/P13/M31 |  |  |  | Excluded |
-| F177 | st0a/text_80108794:Stg_woods_boss_step_circle | 1092 | RB2/P5 |  |  |  | Excluded |
+| F177 | st0a/woods_boss:Stg_woods_boss_step_circle | 1092 | RB2/P5 |  |  |  | Excluded |
 | F157 | st06/path_movers_and_talkers:Stg_path_mover_step | 1232 | D6/P5 |  |  |  | Excluded |
 | F140 | st03/text_8010CD68:St03_step_idle | 28 | dualentry2 file reservation |  |  |  | Excluded |
 | F223 | st1a/text_80113460:St1a_actor_init_with_owner | 76 | nearretry2 byte phase reload | 1 | j2921 | 5 | 25 min; no zero |
@@ -97,7 +97,7 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F241 | st1d/text_801108AC:Stg_spawn_pass_nodes | 1248 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F004 | main/game_800155A4:Stack_switch_scratchpad | 32 | M29; scratchpad stack switch requires assembly (nearretry4) |  |  |  | Excluded |
 | F131 | st00/text_80111718:Stg_scaling_object_init | 224 | M26/M33; named retention ruling |  |  |  | Excluded |
-| F176 | st0a/text_80108794:Stg_launch_from_third_point | 260 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
+| F176 | st0a/woods_boss:Stg_launch_from_third_point | 260 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F188 | st0c/text_80105868:Stg_launch_from_third_point | 260 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F198 | st11/text_801041A4:Stg_launch_from_third_point | 260 | hard-m7-fnlstage11-variants.md ### coordinate-halfword-sequence (6 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F108 | main/game_8002D004:Model_draw_jointed_unflagged | 1252 | hard-m7-fnlmain8-variants.md ### mdju1-literal-address (6 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
@@ -122,7 +122,7 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F038 | main/game_800203A8:Model_split_quad | 1344 | hard-m7-fnlmain11-variants.md ### live-first-row-u (15 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F146 | st05/leashed_route_actors:Stg_init_support_choice_actor | 324 | P5 (partial-overlap UB) |  |  |  | Excluded |
 | F119 | main/game_8003545C:Player_start_hit_effect | 452 | hard-m7-fnlmain10-variants.md ### retain-count (17 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
-| F175 | st0a/text_80108794:Stg_track_player_pitch | 456 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
+| F175 | st0a/woods_boss:Stg_track_player_pitch | 456 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F187 | st0c/text_80105868:Stg_track_player_pitch | 456 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F195 | st10/text_8010558C:Stg_track_player_pitch | 456 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F041 | main/game_800203A8:Model_split_quad_copy | 1344 | hard-m7-fnlmain11-variants.md ### live-first-row-u (17 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |

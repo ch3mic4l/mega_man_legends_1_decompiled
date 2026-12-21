@@ -25,7 +25,7 @@ Figures: `tools/diff.py FUNC --nonmatching --unit stXX/UNIT`.
 | st03 `func_8010B6D0` | text_8010B444 | 268 | the word at +0x74 covers `f74` (u8) and `pad75`: `STG_CLEAR_WORD` again (pairstudy1 counted it A1 with that macro) |
 | st05 `func_80111CEC` | talk_npcs | 368 | word stores over four-byte groups of the companion (child +0x8 over f08/f09/state/f0B, +0xC), a `St05P8` copy at +0x54 and the +0x328 view; no macro covers them |
 | st06 `func_80117160` | scene_flyer | 304 | word and halfword casts at +0x444..+0x4CC, where StgRec has no fields (struct work in stgrec.h) |
-| st0a `func_80104030` | text_80103168 | 292 | the pointer word at +0x368 over the u16 pair f368/f36A (no macro; unions refused) and pos copied to +0x35C as two aligned `lw`/`sw` (a 4-aligned position type) |
+| st0a `func_80104030` | near_actors | 292 | the pointer word at +0x368 over the u16 pair f368/f36A (no macro; unions refused) and pos copied to +0x35C as two aligned `lw`/`sw` (a 4-aligned position type) |
 | st09 `func_80107D28` | kind_actors | 300 | question below: with the pair macros and a file-local tail view at +0x348 (flags, f4..fA, f14..f1A, f34/f36/f38: 9 field uses) it MATCHES only while it copies the record's 16.16 position into a stack local it never reads; without that copy 36 lines, 268 vs 300 B. Measured and reverted |
 
 Not tried: st0a `func_80112638` (the `func_800D935C` self-store family belongs to m7-selfstore1/2).

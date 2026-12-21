@@ -7,7 +7,7 @@ Base `778b008706220ce5237a7bf43237431e4124bff8`. All eight rows remain FUNCTIONA
 | Function | Original bytes | Linked baseline | Sweep at hand-pass close | Remaining gap |
 | --- | ---: | --- | --- | --- |
 | `shl_0d:func_800D8D08` | 776 | `diff: func_800D8D08 (shl_0d/text) (nonmatching): 4 differing lines, size 768 vs 776 bytes (score 210)` | Both sweep seeds pending. | The current 4-line form is still closest. The remaining changes are two HI/LO hazard nops and the register chosen for the step OR. The earlier hoisted read across a call and constant branches were refused (D7 and the dead-code ruling). See [codegen3](hard-m7-codegen3.md#L19). |
-| `st0a:func_8010B444` | 260 | `diff: func_8010B444 (st0a/text_80108794) (nonmatching): 6 differing lines (score 30)` | Sweep jobs `p33d5otw` and `p37v1yii` both finished with score `none`. Neither work directory held an improved output. | The target uses s0 as the record base for six tail accesses, while the current C uses a0. The vector copies and named resets added differences. See [codegen3](hard-m7-codegen3.md#L14). |
+| `st0a:func_8010B444` | 260 | `diff: func_8010B444 (st0a/woods_boss) (nonmatching): 6 differing lines (score 30)` | Sweep jobs `p33d5otw` and `p37v1yii` both finished with score `none`. Neither work directory held an improved output. | The target uses s0 as the record base for six tail accesses, while the current C uses a0. The vector copies and named resets added differences. See [codegen3](hard-m7-codegen3.md#L14). |
 | `st1a:func_8011C080` | 480 | `diff: func_8011C080 (st1a/text_80117BCC) (nonmatching): 36 differing lines (score 445)` | Sweep jobs `p781nc1m` and `p78kh520` running. | Selecting a default bank and clearing the state with a named byte pair improved this tree from 36 to 29 lines. Codegen3 had a 23-line bank-selection form. The 17-line form parked a constant, which the 2026-11-01 ruling refused. See [codegen3](hard-m7-codegen3.md#L15). |
 | `st1a:func_80121968` | 684 | `diff: func_80121968 (st1a/text_8011C870) (nonmatching): 45 differing lines, size 680 vs 684 bytes (score 2325)` | Both sweep seeds pending. | Grouping signed halfword products in the alternate-kind arm improved this tree from 45 to 39 lines while preserving the logical right shift. Solsw28 previously measured 34 lines. The 2026-10-26 early-address ruling and D7 leave the fabricated +0x88 matrix prefix out. See [solsw28](hard-m7-solsw28.md#L27) and [codegen3](hard-m7-codegen3.md#L20). |
 | `st00:func_80112568` | 372 | `diff: func_80112568 (st00/text_80111718) (nonmatching): 26 differing lines, size 376 vs 372 bytes (score 1092)` | No row in the sweep. | Bounds checks, guest address fallback and vector representations cost more instructions. The 2026-10-22 and 2026-10-28 declaration rulings refuse the scalar view of the count array. The earlier close form also left stack residue unresolved. See [stagerule1](hard-m7-stagerule1.md#L232) and [codegen6](hard-m7-codegen6.md#L12). |
@@ -37,12 +37,12 @@ Sweep evidence comes from `/home/chris/MML1-swfix/.team/permsweep1-results.tsv`.
 
 | Change | Linked result |
 | --- | --- |
-| named reset and vector copy | `diff: func_8010B444 (st0a/text_80108794) (nonmatching): 23 differing lines, size 228 vs 260 bytes (score 2435)` |
-| nonzero kind arm first | `diff: func_8010B444 (st0a/text_80108794) (nonmatching): 28 differing lines, size 224 vs 260 bytes (score 2990)` |
-| guard return | `diff: func_8010B444 (st0a/text_80108794) (nonmatching): 28 differing lines, size 224 vs 260 bytes (score 2990)` |
-| copy vector components | `diff: func_8010B444 (st0a/text_80108794) (nonmatching): 52 differing lines, size 268 vs 260 bytes (score 4835)` |
-| scope effect record | `diff: func_8010B444 (st0a/text_80108794) (nonmatching): 52 differing lines, size 268 vs 260 bytes (score 4835)` |
-| shift copied coordinates | `diff: func_8010B444 (st0a/text_80108794) (nonmatching): 23 differing lines, size 228 vs 260 bytes (score 2450)` |
+| named reset and vector copy | `diff: func_8010B444 (st0a/woods_boss) (nonmatching): 23 differing lines, size 228 vs 260 bytes (score 2435)` |
+| nonzero kind arm first | `diff: func_8010B444 (st0a/woods_boss) (nonmatching): 28 differing lines, size 224 vs 260 bytes (score 2990)` |
+| guard return | `diff: func_8010B444 (st0a/woods_boss) (nonmatching): 28 differing lines, size 224 vs 260 bytes (score 2990)` |
+| copy vector components | `diff: func_8010B444 (st0a/woods_boss) (nonmatching): 52 differing lines, size 268 vs 260 bytes (score 4835)` |
+| scope effect record | `diff: func_8010B444 (st0a/woods_boss) (nonmatching): 52 differing lines, size 268 vs 260 bytes (score 4835)` |
+| shift copied coordinates | `diff: func_8010B444 (st0a/woods_boss) (nonmatching): 23 differing lines, size 228 vs 260 bytes (score 2450)` |
 
 ### st1a `func_8011C080`
 
@@ -101,8 +101,8 @@ Both completed st02 seeds scored 1940 in the sweep. Job `p4erubpn` wraps the fir
 
 | Function | Change | Linked result |
 | --- | --- | --- |
-| `st0a:func_8010B444` | Copy position pairs with the named split read and pair store | `diff: func_8010B444 (st0a/text_80108794) (nonmatching): 48 differing lines, size 228 vs 260 bytes (score 3835)` |
-| `st0a:func_8010B444` | Same pair copies, then use the copied destination coordinates | `diff: func_8010B444 (st0a/text_80108794) (nonmatching): 45 differing lines, size 228 vs 260 bytes (score 3815)` |
+| `st0a:func_8010B444` | Copy position pairs with the named split read and pair store | `diff: func_8010B444 (st0a/woods_boss) (nonmatching): 48 differing lines, size 228 vs 260 bytes (score 3835)` |
+| `st0a:func_8010B444` | Same pair copies, then use the copied destination coordinates | `diff: func_8010B444 (st0a/woods_boss) (nonmatching): 45 differing lines, size 228 vs 260 bytes (score 3815)` |
 | `st02:func_8010348C` | Compare elapsed and duration as unsigned halfwords, reading the next ID by guest address | `diff: func_8010348C (st02/text) (nonmatching): 52 differing lines, size 348 vs 360 bytes (score 4313)` |
 | `st02:func_8010348C` | Give each track its own elapsed, cursor, duration and entry declarations | `diff: func_8010348C (st02/text) (nonmatching): 52 differing lines, size 348 vs 360 bytes (score 4313)` |
 | `st02:func_8010348C` | Resolve each duration read from a guest cursor snapshot | `diff: func_8010348C (st02/text) (nonmatching): 53 differing lines, size 352 vs 360 bytes (score 4755)` |
@@ -138,8 +138,8 @@ Six sweep seeds failed before submitting to the farm. The two seeds each for `sh
 
 | Function | Change | Linked result |
 | --- | --- | --- |
-| `st0a:func_8010B444` | Initialize a typed position from each source vector and copy it to the destination | `diff: func_8010B444 (st0a/text_80108794) (nonmatching): 84 differing lines, size 412 vs 260 bytes (score 4264)` |
-| `st0a:func_8010B444` | Use that typed position to derive the fixed-point coordinates | `diff: func_8010B444 (st0a/text_80108794) (nonmatching): 79 differing lines, size 416 vs 260 bytes (score 5284)` |
+| `st0a:func_8010B444` | Initialize a typed position from each source vector and copy it to the destination | `diff: func_8010B444 (st0a/woods_boss) (nonmatching): 84 differing lines, size 412 vs 260 bytes (score 4264)` |
+| `st0a:func_8010B444` | Use that typed position to derive the fixed-point coordinates | `diff: func_8010B444 (st0a/woods_boss) (nonmatching): 79 differing lines, size 416 vs 260 bytes (score 5284)` |
 | `st1a:func_80121968` | Signed velocity products in the original C order with named lane stores | `diff: func_80121968 (st1a/text_8011C870) (nonmatching): 45 differing lines, size 680 vs 684 bytes (score 2325)` |
 | `st1a:func_80121968` | Also place the independent fixed-point z store before y | `diff: func_80121968 (st1a/text_8011C870) (nonmatching): 50 differing lines, size 680 vs 684 bytes (score 2485)` |
 | `shl_0d:func_800D8D08` | Read the declared width and color fields and clear both words with one byte copy | `diff: func_800D8D08 (shl_0d/text) (nonmatching): 50 differing lines, size 812 vs 776 bytes (score 3540)` |

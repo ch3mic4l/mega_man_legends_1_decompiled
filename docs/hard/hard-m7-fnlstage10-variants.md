@@ -570,8 +570,8 @@ BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Figures give differing lines / 
 ### P069-961a0a95-copied-point
 
 ```diff
---- src/ovl/st0a/text_80108794.c
-+++ src/ovl/st0a/text_80108794.c
+--- src/ovl/st0a/woods_boss.c
++++ src/ovl/st0a/woods_boss.c
 @@ -1640,0 +1641,3 @@
 +static __inline__ void Stg_copy_position(StgPos *dst, const SVECTOR *src) {
 +    __builtin_memcpy(dst, src, sizeof(*dst));
@@ -783,8 +783,8 @@ BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Figures give differing lines / 
 ### P070-961a0a95-reversed-samples
 
 ```diff
---- src/ovl/st0a/text_80108794.c
-+++ src/ovl/st0a/text_80108794.c
+--- src/ovl/st0a/woods_boss.c
++++ src/ovl/st0a/woods_boss.c
 @@ -1682 +1682 @@
 -    u8 *sub = (u8 *)r + 0x308; /* PS1-layout */
 +    s32 *cached = PS1_P(s32, PS1_A(r) + 0x348); /* PS1-layout */
@@ -2601,8 +2601,8 @@ Keep typed position copies and registered state clears. Bound the copy, fixed co
 Prerequisites: `P069-961a0a95-copied-point`
 
 ```diff
---- src/ovl/st0a/text_80108794.c
-+++ src/ovl/st0a/text_80108794.c
+--- src/ovl/st0a/woods_boss.c
++++ src/ovl/st0a/woods_boss.c
 @@ -1663 +1663 @@
 -        rec->f1C = (u32)(s32)rec->f180[2].vx << 0x10;
 +        do { rec->f1C = (u32)(s32)rec->f180[2].vx << 0x10; } while (0);
@@ -2615,8 +2615,8 @@ Keep typed position copies and registered state clears. Bound the copy, fixed co
 Prerequisites: `P069-961a0a95-copied-point`
 
 ```diff
---- src/ovl/st0a/text_80108794.c
-+++ src/ovl/st0a/text_80108794.c
+--- src/ovl/st0a/woods_boss.c
++++ src/ovl/st0a/woods_boss.c
 @@ -1662,2 +1662,2 @@
 -        do { Stg_copy_position(&rec->pos, &rec->f180[2]); } while (0); /* PS1-layout */
 -        rec->f1C = (u32)(s32)rec->f180[2].vx << 0x10;
@@ -2631,8 +2631,8 @@ Keep typed position copies and registered state clears. Bound the copy, fixed co
 Prerequisites: `P069-961a0a95-copied-point`
 
 ```diff
---- src/ovl/st0a/text_80108794.c
-+++ src/ovl/st0a/text_80108794.c
+--- src/ovl/st0a/woods_boss.c
++++ src/ovl/st0a/woods_boss.c
 @@ -1662 +1662 @@
 -        do { Stg_copy_position(&rec->pos, &rec->f180[2]); } while (0); /* PS1-layout */
 +        Stg_copy_position(&rec->pos, &rec->f180[2]); /* PS1-layout */
@@ -2648,8 +2648,8 @@ Keep typed position copies and registered state clears. Bound the copy, fixed co
 Prerequisites: `P069-961a0a95-copied-point`
 
 ```diff
---- src/ovl/st0a/text_80108794.c
-+++ src/ovl/st0a/text_80108794.c
+--- src/ovl/st0a/woods_boss.c
++++ src/ovl/st0a/woods_boss.c
 @@ -1662 +1662 @@
 -        do { Stg_copy_position(&rec->pos, &rec->f180[2]); } while (0); /* PS1-layout */
 +        Stg_copy_position(&rec->pos, &rec->f180[2]); /* PS1-layout */
@@ -2665,8 +2665,8 @@ Keep typed position copies and registered state clears. Bound the copy, fixed co
 Prerequisites: `P069-961a0a95-copied-point`
 
 ```diff
---- src/ovl/st0a/text_80108794.c
-+++ src/ovl/st0a/text_80108794.c
+--- src/ovl/st0a/woods_boss.c
++++ src/ovl/st0a/woods_boss.c
 @@ -1644,0 +1645 @@
 +    SVECTOR *points = rec->f180;
 @@ -1652 +1653 @@
@@ -2690,8 +2690,8 @@ Keep typed position copies and registered state clears. Bound the copy, fixed co
 Prerequisites: `P069-961a0a95-copied-point`
 
 ```diff
---- src/ovl/st0a/text_80108794.c
-+++ src/ovl/st0a/text_80108794.c
+--- src/ovl/st0a/woods_boss.c
++++ src/ovl/st0a/woods_boss.c
 @@ -1662 +1662 @@
 -        do { Stg_copy_position(&rec->pos, &rec->f180[2]); } while (0); /* PS1-layout */
 +        Stg_copy_position(&rec->pos, &rec->f180[2]); /* PS1-layout */
@@ -2707,8 +2707,8 @@ Keep typed position copies and registered state clears. Bound the copy, fixed co
 Prerequisites: `P069-961a0a95-copied-point`
 
 ```diff
---- src/ovl/st0a/text_80108794.c
-+++ src/ovl/st0a/text_80108794.c
+--- src/ovl/st0a/woods_boss.c
++++ src/ovl/st0a/woods_boss.c
 @@ -1655,0 +1656 @@
 +        const volatile SVECTOR *point = &rec->f180[2];
 @@ -1662,4 +1663,4 @@
@@ -4058,8 +4058,8 @@ Read the signed full-angle samples for equality, use their masked values at both
 Prerequisites: `P070-961a0a95-reversed-samples`
 
 ```diff
---- src/ovl/st0a/text_80108794.c
-+++ src/ovl/st0a/text_80108794.c
+--- src/ovl/st0a/woods_boss.c
++++ src/ovl/st0a/woods_boss.c
 @@ -1688,0 +1689 @@
 +    current = r->f328;
 @@ -1690 +1690,0 @@
@@ -4083,8 +4083,8 @@ Read the signed full-angle samples for equality, use their masked values at both
 Prerequisites: `P070-961a0a95-reversed-samples`
 
 ```diff
---- src/ovl/st0a/text_80108794.c
-+++ src/ovl/st0a/text_80108794.c
+--- src/ovl/st0a/woods_boss.c
++++ src/ovl/st0a/woods_boss.c
 @@ -1689,0 +1690 @@
 +        target = r->f368;
 @@ -1691 +1691,0 @@
@@ -4108,8 +4108,8 @@ Read the signed full-angle samples for equality, use their masked values at both
 Prerequisites: `P070-961a0a95-reversed-samples`
 
 ```diff
---- src/ovl/st0a/text_80108794.c
-+++ src/ovl/st0a/text_80108794.c
+--- src/ovl/st0a/woods_boss.c
++++ src/ovl/st0a/woods_boss.c
 @@ -1689,0 +1690 @@
 +        target = r->f368;
 @@ -1691 +1691,0 @@
@@ -4130,8 +4130,8 @@ Read the signed full-angle samples for equality, use their masked values at both
 Prerequisites: `P070-961a0a95-reversed-samples`
 
 ```diff
---- src/ovl/st0a/text_80108794.c
-+++ src/ovl/st0a/text_80108794.c
+--- src/ovl/st0a/woods_boss.c
++++ src/ovl/st0a/woods_boss.c
 @@ -1688,0 +1689 @@
 +    current = r->f328;
 @@ -1690 +1690,0 @@
@@ -4148,8 +4148,8 @@ Read the signed full-angle samples for equality, use their masked values at both
 Prerequisites: `P070-961a0a95-reversed-samples`
 
 ```diff
---- src/ovl/st0a/text_80108794.c
-+++ src/ovl/st0a/text_80108794.c
+--- src/ovl/st0a/woods_boss.c
++++ src/ovl/st0a/woods_boss.c
 @@ -1689,0 +1690 @@
 +        target = r->f368;
 @@ -1691 +1691,0 @@
@@ -4175,8 +4175,8 @@ Read the signed full-angle samples for equality, use their masked values at both
 Prerequisites: `P070-961a0a95-reversed-samples`
 
 ```diff
---- src/ovl/st0a/text_80108794.c
-+++ src/ovl/st0a/text_80108794.c
+--- src/ovl/st0a/woods_boss.c
++++ src/ovl/st0a/woods_boss.c
 @@ -1689,0 +1690 @@
 +        target = r->f368;
 @@ -1691 +1691,0 @@

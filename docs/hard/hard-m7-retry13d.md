@@ -11,8 +11,8 @@ Before trying anything, I read every earlier row in `docs/hard*.md`, so no logge
 | `func_800D935C` | shl_05/text (family of 9) | 38 (220 / 244 B) | devsweep1 (farm permuter best 605), stageasm44/45/49 | none new | The original stores the position halfwords back between the shifts of f1C..f24. A copy through locals is refused (11-02, local-pair copy). |
 | `func_800D8854` | shl_06/text | 50 (544 / 536 B) | stageasm26, stageasm46 | none new | Register allocation and RNG/allocation order differ. No ruling opens a new form for them. |
 | `func_8012B788` | st05/trial_opening | 60 (368 / 372 B) | farmhits24, smallasm2, stageasm3/21/33/49/53, stagesingle | none new | The original reserves a 16-byte frame and never stores to it. That frame gap has no sibling, so it stays under the frame-gap rule. |
-| `func_80110AC4` | st0a/text_8010F1F0 (family) | 172 (688 / 668 B) | stageasm44 and later rounds | none new | Register allocation, frame and packet-store scheduling differ across the whole family. |
-| `func_80110D60` | st0a/text_8010F1F0 (family) | 175 (712 / 764 B) | stageasm44 and later rounds | none new | Same as `func_80110AC4`. |
+| `func_80110AC4` | st0a/shots_and_particles (family) | 172 (688 / 668 B) | stageasm44 and later rounds | none new | Register allocation, frame and packet-store scheduling differ across the whole family. |
+| `func_80110D60` | st0a/shots_and_particles (family) | 175 (712 / 764 B) | stageasm44 and later rounds | none new | Same as `func_80110AC4`. |
 | `func_800D8AE4` | shl_04/text | 37 (352 / 352 B) | farmhits22, stageasm26/46 | none new | The matrix frame offsets differ (0x60 against 0x48). The frame pad has no sibling (D5). |
 
 No farm permuter run was spent on these: each one already had a farm permuter run in an earlier round with no hit, and those rows are cited above.

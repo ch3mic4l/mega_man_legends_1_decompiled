@@ -2,19 +2,19 @@
 
 Each patch is relative to the BASE C with the measured function selected, or to the earlier variant named beside it. Figures are linked differing lines, score, built bytes and expected bytes.
 
-## st0a/text_80108794 / Stg_woods_boss_step_circle / normal-control
+## st0a/woods_boss / Stg_woods_boss_step_circle / normal-control
 
 Parent: BASE. Stg_woods_boss_step_circle 4/420, 1092/1092 B, Stg_woods_boss_choose_attack 0/0, 592/592 B, St0a_woods_boss_pick_next_attack 0/0, 108/108 B.
 
 Identical C to the parent.
 
-## st0a/text_80108794 / Stg_woods_boss_step_circle / u32-all-calls
+## st0a/woods_boss / Stg_woods_boss_step_circle / u32-all-calls
 
 Parent: BASE. Stg_woods_boss_step_circle 0/0, 1092/1092 B, Stg_woods_boss_choose_attack 0/0, 592/592 B, St0a_woods_boss_pick_next_attack 0/0, 108/108 B.
 
 ~~~diff
---- src/ovl/st0a/text_80108794.c
-+++ src/ovl/st0a/text_80108794.c
+--- src/ovl/st0a/woods_boss.c
++++ src/ovl/st0a/woods_boss.c
 @@ -2451,5 +2451,5 @@
  PS1_LAYOUT(StgRecB440, 0x88);
 
@@ -460,13 +460,13 @@ Parent: BASE. Stg_chase_player_timed 15/1500, 268/208 B.
  }
 ~~~
 
-## st0a/text_80108794 / Stg_woods_boss_step_circle / whole-target
+## st0a/woods_boss / Stg_woods_boss_step_circle / whole-target
 
 Parent: u32-all-calls. Stg_woods_boss_step_circle 15/265, 1100/1092 B, Stg_woods_boss_choose_attack 2/10, 592/592 B, St0a_woods_boss_pick_next_attack 5/25, 108/108 B.
 
 ~~~diff
---- src/ovl/st0a/text_80108794.c
-+++ src/ovl/st0a/text_80108794.c
+--- src/ovl/st0a/woods_boss.c
++++ src/ovl/st0a/woods_boss.c
 @@ -3003,8 +3003,4 @@
      s32 turn;
      s32 ang;
@@ -514,13 +514,13 @@ Parent: u32-all-calls. Stg_woods_boss_step_circle 15/265, 1100/1092 B, Stg_woods
                  if ((s16)r->f40 != 0) {
 ~~~
 
-## st0a/text_80108794 / Stg_woods_boss_step_circle / whole-source
+## st0a/woods_boss / Stg_woods_boss_step_circle / whole-source
 
 Parent: whole-target. Stg_woods_boss_step_circle 15/265, 1100/1092 B, Stg_woods_boss_choose_attack 2/10, 592/592 B, St0a_woods_boss_pick_next_attack 5/25, 108/108 B.
 
 ~~~diff
---- src/ovl/st0a/text_80108794.c
-+++ src/ovl/st0a/text_80108794.c
+--- src/ovl/st0a/woods_boss.c
++++ src/ovl/st0a/woods_boss.c
 @@ -3040,10 +3040,10 @@
                  break;
              }
@@ -536,13 +536,13 @@ Parent: whole-target. Stg_woods_boss_step_circle 15/265, 1100/1092 B, Stg_woods_
                  if ((s16)r->f40 != 0) {
 ~~~
 
-## st0a/text_80108794 / Stg_woods_boss_step_circle / snapshot
+## st0a/woods_boss / Stg_woods_boss_step_circle / snapshot
 
 Parent: whole-source. Stg_woods_boss_step_circle 43/1339, 1132/1092 B, Stg_woods_boss_choose_attack 2/10, 592/592 B, St0a_woods_boss_pick_next_attack 5/25, 108/108 B.
 
 ~~~diff
---- src/ovl/st0a/text_80108794.c
-+++ src/ovl/st0a/text_80108794.c
+--- src/ovl/st0a/woods_boss.c
++++ src/ovl/st0a/woods_boss.c
 @@ -3006,4 +3006,5 @@
      s32 cnt;
      s16 *height;
@@ -572,13 +572,13 @@ Parent: whole-source. Stg_woods_boss_step_circle 43/1339, 1132/1092 B, Stg_woods
                  if ((s16)r->f40 != 0) {
 ~~~
 
-## st0a/text_80108794 / Stg_woods_boss_step_circle / scalar-direct
+## st0a/woods_boss / Stg_woods_boss_step_circle / scalar-direct
 
 Parent: snapshot. Stg_woods_boss_step_circle 25/1280, 1116/1092 B, Stg_woods_boss_choose_attack 2/10, 592/592 B, St0a_woods_boss_pick_next_attack 4/20, 108/108 B.
 
 ~~~diff
---- src/ovl/st0a/text_80108794.c
-+++ src/ovl/st0a/text_80108794.c
+--- src/ovl/st0a/woods_boss.c
++++ src/ovl/st0a/woods_boss.c
 @@ -3006,5 +3006,4 @@
      s32 cnt;
      s16 *height;
@@ -611,13 +611,13 @@ Parent: snapshot. Stg_woods_boss_step_circle 25/1280, 1116/1092 B, Stg_woods_bos
                  if ((s16)r->f40 != 0) {
 ~~~
 
-## st0a/text_80108794 / Stg_woods_boss_step_circle / typed-carry
+## st0a/woods_boss / Stg_woods_boss_step_circle / typed-carry
 
 Parent: scalar-direct. Stg_woods_boss_step_circle 0/0, 1092/1092 B, Stg_woods_boss_choose_attack 0/0, 592/592 B, St0a_woods_boss_pick_next_attack 0/0, 108/108 B.
 
 ~~~diff
---- src/ovl/st0a/text_80108794.c
-+++ src/ovl/st0a/text_80108794.c
+--- src/ovl/st0a/woods_boss.c
++++ src/ovl/st0a/woods_boss.c
 @@ -3003,4 +3003,8 @@
      s32 turn;
      s32 ang;
@@ -661,13 +661,13 @@ Parent: scalar-direct. Stg_woods_boss_step_circle 0/0, 1092/1092 B, Stg_woods_bo
                  if ((s16)r->f40 != 0) {
 ~~~
 
-## st0a/text_80108794 / Stg_woods_boss_step_circle / array-arguments
+## st0a/woods_boss / Stg_woods_boss_step_circle / array-arguments
 
 Parent: typed-carry. Stg_woods_boss_step_circle 0/0, 1092/1092 B, Stg_woods_boss_choose_attack 0/0, 592/592 B, St0a_woods_boss_pick_next_attack 0/0, 108/108 B.
 
 ~~~diff
---- src/ovl/st0a/text_80108794.c
-+++ src/ovl/st0a/text_80108794.c
+--- src/ovl/st0a/woods_boss.c
++++ src/ovl/st0a/woods_boss.c
 @@ -2600,4 +2600,22 @@
  PS1_LAYOUT(StgRecC440, 0xF4);
 
@@ -738,13 +738,13 @@ Parent: typed-carry. Stg_woods_boss_step_circle 0/0, 1092/1092 B, Stg_woods_boss
          ((StgMove *)rec)->fix.y = w1;
 ~~~
 
-## st0a/text_80108794 / Stg_woods_boss_step_circle / readonly-vector-arguments
+## st0a/woods_boss / Stg_woods_boss_step_circle / readonly-vector-arguments
 
 Parent: array-arguments. Stg_woods_boss_step_circle 0/0, 1092/1092 B, Stg_woods_boss_choose_attack 0/0, 592/592 B, St0a_woods_boss_pick_next_attack 0/0, 108/108 B.
 
 ~~~diff
---- src/ovl/st0a/text_80108794.c
-+++ src/ovl/st0a/text_80108794.c
+--- src/ovl/st0a/woods_boss.c
++++ src/ovl/st0a/woods_boss.c
 @@ -3043,10 +3043,10 @@
          r->fix70.point = ((StgMove *)rec)->fix; /* PS1-layout */
          Position_add_rotated_offset(r->pos68.values, r->fix70.values, (rec->f56 + r->f42) & 0xFFF, 0x800, 0, 0);
@@ -1094,13 +1094,13 @@ Parent: BASE. Stg_route_check_entry 18/760, 460/456 B.
              sub->f16 += (((turn_bit + ((sub->dir >> 1) & 1)) & 1) * 2) - 1;
 ~~~
 
-## st0a/text_80108794 / Stg_launch_from_third_point / destination-position
+## st0a/woods_boss / Stg_launch_from_third_point / destination-position
 
 Parent: BASE. Stg_launch_from_third_point 6/45, 260/260 B.
 
 ~~~diff
---- src/ovl/st0a/text_80108794.c
-+++ src/ovl/st0a/text_80108794.c
+--- src/ovl/st0a/woods_boss.c
++++ src/ovl/st0a/woods_boss.c
 @@ -1657,7 +1657,7 @@
          *(u32 *)((u8 *)rec + 0xC) = 0; /* PS1-layout */
          rec->pos = *(StgPos *)&rec->f180[2]; /* PS1-layout */
@@ -1114,13 +1114,13 @@ Parent: BASE. Stg_launch_from_third_point 6/45, 260/260 B.
      } else {
 ~~~
 
-## st0a/text_80108794 / Stg_launch_from_third_point / early-live-return
+## st0a/woods_boss / Stg_launch_from_third_point / early-live-return
 
 Parent: destination-position. Stg_launch_from_third_point 12/590, 256/260 B.
 
 ~~~diff
---- src/ovl/st0a/text_80108794.c
-+++ src/ovl/st0a/text_80108794.c
+--- src/ovl/st0a/woods_boss.c
++++ src/ovl/st0a/woods_boss.c
 @@ -1649,19 +1649,19 @@
          Stage_pickup_drop_first((u8 *)rec, &rec->f180);
      }
@@ -1156,13 +1156,13 @@ Parent: destination-position. Stg_launch_from_third_point 12/590, 256/260 B.
  }
 ~~~
 
-## st0a/text_80108794 / Stg_launch_from_third_point / destination-early-return
+## st0a/woods_boss / Stg_launch_from_third_point / destination-early-return
 
 Parent: early-live-return. Stg_launch_from_third_point 12/605, 256/260 B.
 
 ~~~diff
---- src/ovl/st0a/text_80108794.c
-+++ src/ovl/st0a/text_80108794.c
+--- src/ovl/st0a/woods_boss.c
++++ src/ovl/st0a/woods_boss.c
 @@ -1660,7 +1660,7 @@
      *(u32 *)((u8 *)rec + 0xC) = 0; /* PS1-layout */
      rec->pos = *(StgPos *)&rec->f180[2]; /* PS1-layout */
@@ -1523,13 +1523,13 @@ Parent: BASE. St09_init_ground_offset_actor 22/1260, 356/356 B.
      hit_points = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8];
 ~~~
 
-## st0a/text_80108794 / Stg_track_player_pitch / mask-current-before-target
+## st0a/woods_boss / Stg_track_player_pitch / mask-current-before-target
 
 Parent: BASE. Stg_track_player_pitch 27/195, 456/456 B.
 
 ~~~diff
---- src/ovl/st0a/text_80108794.c
-+++ src/ovl/st0a/text_80108794.c
+--- src/ovl/st0a/woods_boss.c
++++ src/ovl/st0a/woods_boss.c
 @@ -1687,6 +1687,6 @@
      if (*(s32 *)((u8 *)r + 0x348) == r->f80) { /* PS1-layout */
          if ((s16)r->f368 != (s16)r->f328) {
@@ -1540,13 +1540,13 @@ Parent: BASE. Stg_track_player_pitch 27/195, 456/456 B.
                  if (second >= 0x800 && second < 0xfff) {
 ~~~
 
-## st0a/text_80108794 / Stg_track_player_pitch / arm-local-angles
+## st0a/woods_boss / Stg_track_player_pitch / arm-local-angles
 
 Parent: BASE. Stg_track_player_pitch 28/595, 456/456 B.
 
 ~~~diff
---- src/ovl/st0a/text_80108794.c
-+++ src/ovl/st0a/text_80108794.c
+--- src/ovl/st0a/woods_boss.c
++++ src/ovl/st0a/woods_boss.c
 @@ -1682,8 +1682,9 @@
      /* first and second are the first and second angle arguments of the step calls: target then current in the
       * first arm, current then the new target in the second (each arm sets both before use) */
@@ -1566,13 +1566,13 @@ Parent: BASE. Stg_track_player_pitch 28/595, 456/456 B.
          pl->fC4 = pl->pos;
 ~~~
 
-## st0a/text_80108794 / Stg_track_player_pitch / arm-local-current-first
+## st0a/woods_boss / Stg_track_player_pitch / arm-local-current-first
 
 Parent: arm-local-angles. Stg_track_player_pitch 28/635, 456/456 B.
 
 ~~~diff
---- src/ovl/st0a/text_80108794.c
-+++ src/ovl/st0a/text_80108794.c
+--- src/ovl/st0a/woods_boss.c
++++ src/ovl/st0a/woods_boss.c
 @@ -1688,6 +1688,6 @@
          u16 first, second;
          if ((s16)r->f368 != (s16)r->f328) {
@@ -2078,13 +2078,13 @@ Parent: same-record-vectors. Stg_enemy_hit_step 0/0, 384/384 B.
      limit = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9]; /* PS1-layout: limit byte at descriptor +9 */
 ~~~
 
-## st0a/text_80108794 / Stg_woods_boss_step_circle / in-place-working-vector
+## st0a/woods_boss / Stg_woods_boss_step_circle / in-place-working-vector
 
 Parent: readonly-vector-arguments. Stg_woods_boss_step_circle 0/0, 1092/1092 B, Stg_woods_boss_choose_attack 0/0, 592/592 B, St0a_woods_boss_pick_next_attack 0/0, 108/108 B.
 
 ~~~diff
---- src/ovl/st0a/text_80108794.c
-+++ src/ovl/st0a/text_80108794.c
+--- src/ovl/st0a/woods_boss.c
++++ src/ovl/st0a/woods_boss.c
 @@ -2611,5 +2611,5 @@
      u16 f44;        /* 0x484 */
      u8 pad46[0x22];
@@ -2121,13 +2121,13 @@ Parent: readonly-vector-arguments. Stg_woods_boss_step_circle 0/0, 1092/1092 B, 
                          rec->f0D = 1;
 ~~~
 
-## st0a/text_80108794 / Stg_woods_boss_step_circle / in-place-both-vectors
+## st0a/woods_boss / Stg_woods_boss_step_circle / in-place-both-vectors
 
 Parent: in-place-working-vector. Stg_woods_boss_step_circle 38/581, 1104/1092 B, Stg_woods_boss_choose_attack 2/10, 592/592 B, St0a_woods_boss_pick_next_attack 5/25, 108/108 B.
 
 ~~~diff
---- src/ovl/st0a/text_80108794.c
-+++ src/ovl/st0a/text_80108794.c
+--- src/ovl/st0a/woods_boss.c
++++ src/ovl/st0a/woods_boss.c
 @@ -3018,4 +3018,6 @@
  void Stg_woods_boss_step_circle(StgRec *rec) {
      StgCircle440 *r = (StgCircle440 *)((u8 *)rec + 0x440); /* PS1-layout */
@@ -2164,13 +2164,13 @@ Parent: in-place-working-vector. Stg_woods_boss_step_circle 38/581, 1104/1092 B,
                          rec->f0D = 1;
 ~~~
 
-## st0a/text_80108794 / Stg_woods_boss_step_circle / in-place-global-and-record
+## st0a/woods_boss / Stg_woods_boss_step_circle / in-place-global-and-record
 
 Parent: in-place-both-vectors. Stg_woods_boss_step_circle 38/581, 1104/1092 B, Stg_woods_boss_choose_attack 2/10, 592/592 B, St0a_woods_boss_pick_next_attack 5/25, 108/108 B.
 
 ~~~diff
---- src/ovl/st0a/text_80108794.c
-+++ src/ovl/st0a/text_80108794.c
+--- src/ovl/st0a/woods_boss.c
++++ src/ovl/st0a/woods_boss.c
 @@ -2618,5 +2618,6 @@
  PS1_LAYOUT(StgCircle440, 0xF4);
 
@@ -5424,13 +5424,13 @@ Parent: combined-edge-parity. Stg_route_check_entry 63/3565, 428/456 B.
          at_corner = 1;
 ~~~
 
-## st0a/text_80108794 / Stg_launch_from_third_point / point-value-before-copy
+## st0a/woods_boss / Stg_launch_from_third_point / point-value-before-copy
 
 Parent: BASE. Stg_launch_from_third_point 29/1647, 292/260 B.
 
 ~~~diff
---- src/ovl/st0a/text_80108794.c
-+++ src/ovl/st0a/text_80108794.c
+--- src/ovl/st0a/woods_boss.c
++++ src/ovl/st0a/woods_boss.c
 @@ -1650,4 +1650,5 @@
      }
      if (rec->f03 == 0) {
@@ -5452,13 +5452,13 @@ Parent: BASE. Stg_launch_from_third_point 29/1647, 292/260 B.
      } else {
 ~~~
 
-## st0a/text_80108794 / Stg_launch_from_third_point / components-before-copy
+## st0a/woods_boss / Stg_launch_from_third_point / components-before-copy
 
 Parent: BASE. Stg_launch_from_third_point 24/895, 260/260 B.
 
 ~~~diff
---- src/ovl/st0a/text_80108794.c
-+++ src/ovl/st0a/text_80108794.c
+--- src/ovl/st0a/woods_boss.c
++++ src/ovl/st0a/woods_boss.c
 @@ -1650,4 +1650,7 @@
      }
      if (rec->f03 == 0) {
@@ -5480,13 +5480,13 @@ Parent: BASE. Stg_launch_from_third_point 24/895, 260/260 B.
      } else {
 ~~~
 
-## st0a/text_80108794 / Stg_launch_from_third_point / components-after-copy
+## st0a/woods_boss / Stg_launch_from_third_point / components-after-copy
 
 Parent: components-before-copy. Stg_launch_from_third_point 6/420, 260/260 B.
 
 ~~~diff
---- src/ovl/st0a/text_80108794.c
-+++ src/ovl/st0a/text_80108794.c
+--- src/ovl/st0a/woods_boss.c
++++ src/ovl/st0a/woods_boss.c
 @@ -1650,7 +1650,5 @@
      }
      if (rec->f03 == 0) {
@@ -6391,13 +6391,13 @@ Parent: inside-bound-first. Stg_update_bouncing_actor 26/2185, 408/420 B.
              rec->f44 = -0x50;
 ~~~
 
-## st0a/text_80108794 / Stg_track_player_pitch / persistent-angle-roles
+## st0a/woods_boss / Stg_track_player_pitch / persistent-angle-roles
 
 Parent: BASE. Stg_track_player_pitch 20/120, 456/456 B.
 
 ~~~diff
---- src/ovl/st0a/text_80108794.c
-+++ src/ovl/st0a/text_80108794.c
+--- src/ovl/st0a/woods_boss.c
++++ src/ovl/st0a/woods_boss.c
 @@ -1680,45 +1680,45 @@
  void Stg_track_player_pitch(StgRec *r) {
      u8 *sub = (u8 *)r + 0x308; /* PS1-layout */
@@ -6472,13 +6472,13 @@ Parent: BASE. Stg_track_player_pitch 20/120, 456/456 B.
          }
 ~~~
 
-## st0a/text_80108794 / Stg_track_player_pitch / wide-angle-roles
+## st0a/woods_boss / Stg_track_player_pitch / wide-angle-roles
 
 Parent: persistent-angle-roles. Stg_track_player_pitch 59/2211, 444/456 B.
 
 ~~~diff
---- src/ovl/st0a/text_80108794.c
-+++ src/ovl/st0a/text_80108794.c
+--- src/ovl/st0a/woods_boss.c
++++ src/ovl/st0a/woods_boss.c
 @@ -1682,5 +1682,5 @@
      /* goal and current are the goal and current angle arguments of the step calls: target then current in the
       * goal arm, current then the new target in the current (each arm sets both before use) */
@@ -6487,13 +6487,13 @@ Parent: persistent-angle-roles. Stg_track_player_pitch 59/2211, 444/456 B.
      PL_WORK *pl = (PL_WORK *)D_800B51B0;
 ~~~
 
-## st0a/text_80108794 / Stg_track_player_pitch / sample-raw-pair
+## st0a/woods_boss / Stg_track_player_pitch / sample-raw-pair
 
 Parent: wide-angle-roles. Stg_track_player_pitch 65/3487, 484/456 B.
 
 ~~~diff
---- src/ovl/st0a/text_80108794.c
-+++ src/ovl/st0a/text_80108794.c
+--- src/ovl/st0a/woods_boss.c
++++ src/ovl/st0a/woods_boss.c
 @@ -1682,11 +1682,13 @@
      /* goal and current are the goal and current angle arguments of the step calls: target then current in the
       * goal arm, current then the new target in the current (each arm sets both before use) */
@@ -9791,13 +9791,13 @@ Parent: inline-helper. Stg_camera_scene_step 0/0, 1064/1064 B.
          break;
 ~~~
 
-## st0a/text_80108794 / Stg_launch_from_third_point / launch-motion-record
+## st0a/woods_boss / Stg_launch_from_third_point / launch-motion-record
 
 Parent: destination-position. Stg_launch_from_third_point 6/30, 260/260 B.
 
 ~~~diff
---- src/ovl/st0a/text_80108794.c
-+++ src/ovl/st0a/text_80108794.c
+--- src/ovl/st0a/woods_boss.c
++++ src/ovl/st0a/woods_boss.c
 @@ -1646,18 +1646,19 @@
          fx->f2 = 0x80;
          fx->f3 = 0x40;
@@ -9827,13 +9827,13 @@ Parent: destination-position. Stg_launch_from_third_point 6/30, 260/260 B.
      } else {
 ~~~
 
-## st0a/text_80108794 / Stg_launch_from_third_point / launch-actor-argument
+## st0a/woods_boss / Stg_launch_from_third_point / launch-actor-argument
 
 Parent: launch-motion-record. Stg_launch_from_third_point 16/370, 272/260 B.
 
 ~~~diff
---- src/ovl/st0a/text_80108794.c
-+++ src/ovl/st0a/text_80108794.c
+--- src/ovl/st0a/woods_boss.c
++++ src/ovl/st0a/woods_boss.c
 @@ -1638,5 +1638,6 @@
   * pos, sets f1C, f20 and f24 to its three halfwords shifted left by 16 and calls func_8002FEA4(rec, -0x300, -0x400, 0); otherwise it sets f08 to 2. */
  /* FUNCTIONAL: device-free form is 260 B against 260 B and 7 lines off (the tail addresses the record through a0 instead of s0; no permuter run was spent on it); covered by functest st0a_Stg_launch_from_third_point. The PS1 build is INCLUDE_ASM. */
@@ -9865,13 +9865,13 @@ Parent: launch-motion-record. Stg_launch_from_third_point 16/370, 272/260 B.
          rec->f08 = 2;
 ~~~
 
-## st0a/text_80108794 / Stg_launch_from_third_point / launch-motion-and-actor
+## st0a/woods_boss / Stg_launch_from_third_point / launch-motion-and-actor
 
 Parent: launch-actor-argument. Stg_launch_from_third_point 16/370, 272/260 B.
 
 ~~~diff
---- src/ovl/st0a/text_80108794.c
-+++ src/ovl/st0a/text_80108794.c
+--- src/ovl/st0a/woods_boss.c
++++ src/ovl/st0a/woods_boss.c
 @@ -1651,4 +1651,5 @@
      }
      if (rec->f03 == 0) {
@@ -10205,13 +10205,13 @@ Parent: launch-motion-record. Stg_launch_from_third_point 16/370, 272/260 B.
          rec->f08 = 2;
 ~~~
 
-## st0a/text_80108794 / Stg_launch_from_third_point / launch-points-owner
+## st0a/woods_boss / Stg_launch_from_third_point / launch-points-owner
 
 Parent: launch-motion-record. Stg_launch_from_third_point 6/30, 260/260 B.
 
 ~~~diff
---- src/ovl/st0a/text_80108794.c
-+++ src/ovl/st0a/text_80108794.c
+--- src/ovl/st0a/woods_boss.c
++++ src/ovl/st0a/woods_boss.c
 @@ -1638,5 +1638,16 @@
   * pos, sets f1C, f20 and f24 to its three halfwords shifted left by 16 and calls func_8002FEA4(rec, -0x300, -0x400, 0); otherwise it sets f08 to 2. */
  /* FUNCTIONAL: device-free form is 260 B against 260 B and 7 lines off (the tail addresses the record through a0 instead of s0; no permuter run was spent on it); covered by functest st0a_Stg_launch_from_third_point. The PS1 build is INCLUDE_ASM. */
@@ -10258,13 +10258,13 @@ Parent: launch-motion-record. Stg_launch_from_third_point 6/30, 260/260 B.
      } else {
 ~~~
 
-## st0a/text_80108794 / Stg_launch_from_third_point / launch-points-head-address
+## st0a/woods_boss / Stg_launch_from_third_point / launch-points-head-address
 
 Parent: launch-points-owner. Stg_launch_from_third_point 6/30, 260/260 B.
 
 ~~~diff
---- src/ovl/st0a/text_80108794.c
-+++ src/ovl/st0a/text_80108794.c
+--- src/ovl/st0a/woods_boss.c
++++ src/ovl/st0a/woods_boss.c
 @@ -1672,5 +1672,5 @@
          rec->fix.y = (u32)(s32)rec->points[2].vy << 0x10;
          rec->fix.z = (u32)(s32)rec->points[2].vz << 0x10;
@@ -10274,13 +10274,13 @@ Parent: launch-points-owner. Stg_launch_from_third_point 6/30, 260/260 B.
          rec->f08 = 2;
 ~~~
 
-## st0a/text_80108794 / Stg_launch_from_third_point / launch-points-local-owner
+## st0a/woods_boss / Stg_launch_from_third_point / launch-points-local-owner
 
 Parent: launch-points-head-address. Stg_launch_from_third_point 16/370, 272/260 B.
 
 ~~~diff
---- src/ovl/st0a/text_80108794.c
-+++ src/ovl/st0a/text_80108794.c
+--- src/ovl/st0a/woods_boss.c
++++ src/ovl/st0a/woods_boss.c
 @@ -1649,5 +1649,6 @@
  } LaunchPointActor;
  PS1_LAYOUT(LaunchPointActor, 0x1D8);
@@ -12132,13 +12132,13 @@ Parent: ground-descriptor-fields. Stg_actor_init 21/1280, 288/300 B.
      actor->f37E = 0x40;
 ~~~
 
-## st0a/text_80108794 / Stg_launch_from_third_point / launch-copy-fix-helper
+## st0a/woods_boss / Stg_launch_from_third_point / launch-copy-fix-helper
 
 Parent: launch-points-owner. Stg_launch_from_third_point 6/30, 260/260 B.
 
 ~~~diff
---- src/ovl/st0a/text_80108794.c
-+++ src/ovl/st0a/text_80108794.c
+--- src/ovl/st0a/woods_boss.c
++++ src/ovl/st0a/woods_boss.c
 @@ -1649,4 +1649,9 @@
  } LaunchPointActor;
  PS1_LAYOUT(LaunchPointActor, 0x1D8);
@@ -12160,13 +12160,13 @@ Parent: launch-points-owner. Stg_launch_from_third_point 6/30, 260/260 B.
      } else {
 ~~~
 
-## st0a/text_80108794 / Stg_launch_from_third_point / launch-velocity-helper
+## st0a/woods_boss / Stg_launch_from_third_point / launch-velocity-helper
 
 Parent: launch-copy-fix-helper. Stg_launch_from_third_point 6/30, 260/260 B.
 
 ~~~diff
---- src/ovl/st0a/text_80108794.c
-+++ src/ovl/st0a/text_80108794.c
+--- src/ovl/st0a/woods_boss.c
++++ src/ovl/st0a/woods_boss.c
 @@ -1649,8 +1649,9 @@
  } LaunchPointActor;
  PS1_LAYOUT(LaunchPointActor, 0x1D8);
@@ -12188,13 +12188,13 @@ Parent: launch-copy-fix-helper. Stg_launch_from_third_point 6/30, 260/260 B.
          rec->f08 = 2;
 ~~~
 
-## st0a/text_80108794 / Stg_launch_from_third_point / launch-coordinate-source
+## st0a/woods_boss / Stg_launch_from_third_point / launch-coordinate-source
 
 Parent: launch-points-owner. Stg_launch_from_third_point 6/30, 260/260 B.
 
 ~~~diff
---- src/ovl/st0a/text_80108794.c
-+++ src/ovl/st0a/text_80108794.c
+--- src/ovl/st0a/woods_boss.c
++++ src/ovl/st0a/woods_boss.c
 @@ -1649,4 +1649,9 @@
  } LaunchPointActor;
  PS1_LAYOUT(LaunchPointActor, 0x1D8);

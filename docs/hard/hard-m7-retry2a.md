@@ -56,7 +56,7 @@ a second store? The same form appears in st16 `func_80100A7C`, which still needs
 
 All 30 functions above stay FUNCTIONAL. `func_801082F0` waits on the ruling. The 54 pool entries in other lanes' files were not
 examined (st06 `license_scene.c`, `leashed_scene_actors.c`, `flyers_and_routes.c`; st08 `awards_and_trials.c`; st09 `slam_and_throwables.c`,
-`tile_triggers_and_shootables.c`; st0a `text_80103168.c`, `text_80108794.c`, `text_8010F1F0.c`; st15 `text.c`; st18 `text.c`; st19 `text.c`,
+`tile_triggers_and_shootables.c`; st0a `near_actors.c`, `woods_boss.c`, `shots_and_particles.c`; st15 `text.c`; st18 `text.c`; st19 `text.c`,
 `text_80107898.c`, `text_801106C4.c`, `text_80112D00.c`; st1e `text.c`, `text_80102AFC.c`; plus the never-touch files st06
 `near_actors.c`, st08 `near_actors.c` (`func_8010386C`, `func_80105F1C`) and st09 `kind_actors.c` (`func_801088B0`,
 `func_80109C94`)).

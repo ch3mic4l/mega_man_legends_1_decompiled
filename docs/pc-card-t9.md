@@ -942,8 +942,8 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zi/` (not committed
 
 | Caller | Position arguments | Verdict |
 |---|---|---|
-| `st0a/text_80108794.c` `func_8010E164`, `func_8010E8A0` | `PS1_A(&rec->fix)`, `PS1_A(&pl->fix)`, `PS1_A(rec + 0x1C)`, `PS1_A(pl + 0x1C)` | **wrong (emulated addresses): fixed**, now `(VECTOR *)&rec->fix` etc. |
-| `st0a/text_80113D90.c`, `text_80114268.c`, `text_8010F1F0.c` | declaration only, no call | declaration removed |
+| `st0a/woods_boss.c` `func_8010E164`, `func_8010E8A0` | `PS1_A(&rec->fix)`, `PS1_A(&pl->fix)`, `PS1_A(rec + 0x1C)`, `PS1_A(pl + 0x1C)` | **wrong (emulated addresses): fixed**, now `(VECTOR *)&rec->fix` etc. |
+| `st0a/sprite_fx.c`, `boss_exit.c`, `shots_and_particles.c` | declaration only, no call | declaration removed |
 | `st05/companion_attackers.c:821` | `(u8 *)obj + 0x1C`; `PS1_P(u8, sub->f54) + 0x1C` (`sub->f54` is the player's record: `func_80112B58` stores `PS1_A(D_800B51B0)` there at `:747`, and the shot is in `sub->f50`; followed with `PS1_P`, C1) | host pointers |
 | `st09/text.c:1080`, `st1d/text_801033E4.c:338` | record `+0x1C`; `PS1_P(u8 / PL_WORK, g->f58)` (C1) | host pointers |
 | `st09/kind_actors.c`, `ground_objects.c` (2), `leapers.c`; `st0e/text_8010148C.c` (3), `st13/text.c` (2), `st13/text_80104F90.c:2610` (`func_8010DC5C`), `st14/text_80108290.c` (2), `st19/text.c:1830`, `st1a/text_80113460.c`, `text_8010C530.c`, `st1d/text_80105FB0.c`, `text_8010A570.c` | `(u8 *)rec + 0x1C`; `&pl->fix`, `&((PL_WORK *)pl)->fix`, `&((PL_WORK *)D_800B51B0)->fix`, `D_800B51CC` (a data symbol, host pointer) | host pointers (`D_800B51B0`, `D_800B51CC` are data symbols the PC link places inside the arena: `nm` of `pc_functest` gives `0x3fda21b0` and `0x3fda21cc`) |

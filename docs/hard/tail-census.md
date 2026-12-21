@@ -154,7 +154,7 @@ Compare the copy sites against siblings at the level of bytes read *before* any 
 |---|---|---|---:|---:|---|---|
 | F146 | `st05/leashed_route_actors` | `Stg_init_support_choice_actor` | 324 | 27 | COPY | [Fixture witnesses partial overlap](hard-m7-fnlstage6.md#L37) [P5]. [Four scalar loads first](hard-m7-nearretry2.md#L9) still give 16 at 336 B. **done: PS1EXACT(P5 overlap)** (`eaaf7974ca` (lane commit `fe2a0d56a7`)). |
 | F165 | `st09/ground_attacker` | `St09_init_ground_offset_actor` | 356 | 6 | COPY | [Word aliases recover ordering](hard-m7-fnlstage7.md#L27) around the hit clears. [Signed slot extents](hard-m7-stgpromo5.md#L43) and owning fields unproved [P5/M34]. done: PS1EXACT(P5/M34) at `76ddc9f1e1` (lane commit `56fe6f5be9`) |
-| F177 | `st0a/text_80108794` | `Stg_woods_boss_step_circle` | 1092 | 4 | COPY | [Coordinates carried into call argument](hard-m7-fnlstage7.md#L22). A private fourth-word layout lacks a shared contract [P5]. [F1 costs 20](hard-m7-stgpromo5.md#L40). done: PS1EXACT(P5/M15) at `f43d113ad1` (lane commit `0e6c037c57`) |
+| F177 | `st0a/woods_boss` | `Stg_woods_boss_step_circle` | 1092 | 4 | COPY | [Coordinates carried into call argument](hard-m7-fnlstage7.md#L22). A private fourth-word layout lacks a shared contract [P5]. [F1 costs 20](hard-m7-stgpromo5.md#L40). done: PS1EXACT(P5/M15) at `f43d113ad1` (lane commit `0e6c037c57`) |
 
 ## Masked row and full-width point index (ROW)
 

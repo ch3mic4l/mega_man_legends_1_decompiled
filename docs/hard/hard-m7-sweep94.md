@@ -10,7 +10,7 @@ Six-case jump-table switch on f06. Best plain C: score 420, 456 B against 452 B,
 `sh`, the `sll 16` and the `addiu -0x34`. `D_8011B5FC` is `s16` and signed in the MATCHING functions that use it, so it cannot be `u16`; a `u16`, `s16` or `s32` local gave the `andi`,
 the `sra` or an extra `move`. Five variants, none under 420. No farm run.
 
-### func_801114D0 (`src/ovl/st0a/text_8010F1F0.c`, 432 B)
+### func_801114D0 (`src/ovl/st0a/shots_and_particles.c`, 432 B)
 Best plain C: score 60, 2 differing lines. The target issues `lbu v0,0xb(s0)` right after `lhu v1,0x1e(s0)` and before `lhu a1,0x26(s0)`; the form that moves the load that way needs the
 chained position stores and an early `radius` local (an order nothing in the logic explains). Five variants (60, 60, 60, 768, 1040). No farm run.
 

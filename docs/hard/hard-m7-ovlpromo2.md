@@ -24,7 +24,7 @@ Pool: the 25 `st00`-`st0f` rows over 60 lines in place. Every one is in a file t
 | st0e `Stg_watch_update` | 82 | `src/ovl/st0e/text_80109094.c` | decomp |
 | st0d `Stg_draw_slot_pair_spread` | 90 | `src/ovl/st0d/text_80104C9C.c` | decomp, lane3 |
 | st0b `Stg_scroll_vram_strips` | 100 | `src/ovl/st0b/text_80116A88.c` | decomp |
-| st0a `Stg_ring_rows_emit_fade` | 103 | `src/ovl/st0a/text_8010F1F0.c` | decomp |
+| st0a `Stg_ring_rows_emit_fade` | 103 | `src/ovl/st0a/shots_and_particles.c` | decomp |
 | st0b `Stg_ring_rows_emit_fade` | 103 | `src/ovl/st0b/text_8010A110.c` | decomp, lane3 |
 | st0e `Stg_fx_sparks_update` | 103 | `src/ovl/st0e/text_80109094.c` | decomp (item 0, below) |
 | st00 `Stg_watch_update` | 105 | `src/ovl/st00/text_80111718.c` | decomp, swfix |
@@ -37,7 +37,7 @@ Pool: the 25 `st00`-`st0f` rows over 60 lines in place. Every one is in a file t
 | st09 `Stg_spawn_pass` | 145 | `src/ovl/st09/tile_triggers_and_shootables.c` | decomp |
 | st0b `Stg_draw_slot_pair_spiral` | 145 | `src/ovl/st0b/text_8010A110.c` | decomp, lane3 |
 | st0e `Stg_spawn_pass` | 145 | `src/ovl/st0e/text_80109094.c` | decomp |
-| st0a `Stg_ring_rows_emit_expand` | 164 | `src/ovl/st0a/text_8010F1F0.c` | decomp |
+| st0a `Stg_ring_rows_emit_expand` | 164 | `src/ovl/st0a/shots_and_particles.c` | decomp |
 | st0b `Stg_ring_rows_emit_expand` | 164 | `src/ovl/st0b/text_8010A110.c` | decomp, lane3 |
 | st09 `Stg_spawn_pass_class21` | 179 | `src/ovl/st09/tile_triggers_and_shootables.c` | decomp |
 | st0d `Stg_camera_scene_step` | 200 | `src/ovl/st0d/text_80104C9C.c` | decomp, lane3 |
@@ -46,7 +46,7 @@ The decomp commits on these files at BASE were `de2ab252f2`, `c8fa152d90` and `c
 callers). Master took them at about 09:59; the branch-change test rerun at 10:10 (master `9c8f1e6740`) marks these files still
 changed: st06 `flyers_and_routes.c`, st04 `text_801061D8.c`, st0b `text_8010A110.c`, st0d `text_80104C9C.c` (lane3), st00
 `text_80111718.c` (swfix), st08 `text.c` (farmhits). Free then: st05 `stage_objects.c`, st05 `leashed_route_actors.c`, st0e
-`text_80109094.c`, st0b `text_80116A88.c`, st0a `text_8010F1F0.c`, st09 `tile_triggers_and_shootables.c`. No live claim covers their pool rows
+`text_80109094.c`, st0b `text_80116A88.c`, st0a `shots_and_particles.c`, st09 `tile_triggers_and_shootables.c`. No live claim covers their pool rows
 (lane3's m7-stgunblock4 names other functions in st05 `stage_objects.c`, st0b `text_80116A88.c` and st0e `text_80109094.c`).
 
 ## The freed rows

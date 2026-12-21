@@ -98,17 +98,17 @@ Commit: none for this B3 row.
 
 branchclash: OK (59 file(s) in 23764bb2b..HEAD); no conflict in `src/ovl/st08/walkers_and_painter.c`.
 
-### ID152: `func_8010B444` — `st0a/text_80108794`
+### ID152: `func_8010B444` — `st0a/woods_boss`
 
 Ruling/condition: Prior farm exhausted; quad clears do not help. Defer rather than repeat the tail a0/s0 search.
 
-Fresh baseline: 7 differing lines, score 35; `diff: func_8010B444 (st0a/text_80108794) (nonmatching): 7 differing lines (score 35)`.
+Fresh baseline: 7 differing lines, score 35; `diff: func_8010B444 (st0a/woods_boss) (nonmatching): 7 differing lines (score 35)`.
 
 Result: **deferred**, unchanged FUNCTIONAL. No trial because the study excludes another exhausted search and there is no new legal hypothesis.
 
 Commit: none for this B3 row.
 
-branchclash: OK (59 file(s) in 23764bb2b..HEAD); no conflict in `src/ovl/st0a/text_80108794.c`.
+branchclash: OK (59 file(s) in 23764bb2b..HEAD); no conflict in `src/ovl/st0a/woods_boss.c`.
 
 ### ID184: `func_80117B14` — `st0b/text_80116A88`
 

@@ -32,7 +32,7 @@ All baseline bodies have the target size (212, 396, or 208 bytes).
 
 | Unit | Function | Baseline differing lines / score | Bytes | Result |
 |---|---|---|---|---|
-| st0a/text_80103168 | `func_80107700` | 0 / 0 | 212 / 212 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |
+| st0a/near_actors | `func_80107700` | 0 / 0 | 212 / 212 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |
 | st0c/text | `func_80105794` | 0 / 0 | 212 / 212 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |
 | st10/text | `func_801054B8` | 2 / 10 | 212 / 212 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |
 | st11/text | `func_801040D0` | 0 / 0 | 212 / 212 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |

@@ -39,13 +39,13 @@ Two new human comments describe the existing `Stg_step_angle_away` / `Stg_step_a
 | `st0b/text_80101270.c` | 69 | 96 |
 | `st0b/text_8010A110.c` | 70 | 104 |
 | `st0b/text_80116A88.c` | 12 | 16 |
-| `st0a/text_80108794.c` | 16 | 22 |
+| `st0a/woods_boss.c` | 16 | 22 |
 | `st0a/text.c` | 4 | 6 |
-| `st0a/text_80103168.c` | 15 | 22 |
-| `st0a/text_801077D4.c` | 4 | 5 |
-| `st0a/text_8010F1F0.c` | 10 | 14 |
-| `st0a/text_80113D90.c` | 2 | 3 |
-| `st0a/text_80114268.c` | 2 | 2 |
+| `st0a/near_actors.c` | 15 | 22 |
+| `st0a/roaming_npcs.c` | 4 | 5 |
+| `st0a/shots_and_particles.c` | 10 | 14 |
+| `st0a/sprite_fx.c` | 2 | 3 |
+| `st0a/boss_exit.c` | 2 | 2 |
 
 Family audit: the 168 B front-box family is already named `Stg_player_in_front_box` on master (st05, st0c, st12). All family files were clear in farmhits/lane4/lane3/decomp/swfix/lane6 at the census. A dry run of the two scoped copies reaches st0b callers `func_80107A14`, `func_80108804`, `func_801089CC`, `func_8010920C`, whose form findings require body changes; both names remain proposals. The 256 B shot-effect family has master name `Stg_shot_fx_spawn` (st05), but lane3 changes its st17 file, so the st0a copy stays a proposal. No foreign-overlay file was edited.
 
@@ -153,18 +153,18 @@ Reverted local/parameter proposals (the entire function was restored; no body re
 | `st0a/text.c:func_80101DA8` | `arg0` → `header` | inherited extent/prototype/layout finding |
 | `st0a/text.c:func_80102F58` | `arg2` → `unused`, `arg1` → `owner_bytes` | inherited extent/prototype/layout finding |
 | `st0a/text.c:func_80103098` | `arg2` → `counters`, `arg1` → `owner_bytes` | inherited extent/prototype/layout finding |
-| `st0a/text_80103168.c:func_80103384` | `arg2` → `counters`, `arg1` → `owner_bytes` | inherited extent/prototype/layout finding |
-| `st0a/text_80103168.c:func_80103530` | `arg2` → `counters`, `arg1` → `owner_bytes` | inherited extent/prototype/layout finding |
-| `st0a/text_80103168.c:func_80103C58` | `arg1` → `unused` | inherited form finding (plain form or uncommented required form) |
-| `st0a/text_80103168.c:func_80107330` | `arg1` → `mode` | inherited form finding (plain form or uncommented required form) |
-| `st0a/text_801077D4.c:func_80107ECC` | `arg0` → `record_bytes`, `arg1` → `enabled` | inherited extent/prototype/layout finding |
-| `st0a/text_801077D4.c:func_80107EEC` | `arg0` → `record_bytes`, `arg1` → `enabled` | inherited extent/prototype/layout finding |
-| `st0a/text_801077D4.c:func_801080B8` | `arg1` → `result` | inherited extent/prototype/layout finding |
-| `st0a/text_80108794.c:func_80109664` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
-| `st0a/text_80108794.c:func_8010A424` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
-| `st0a/text_80108794.c:func_8010E95C` | `arg1` → `unused` | inherited form finding (plain form or uncommented required form) |
-| `st0a/text_80108794.c:func_8010ED90` | `arg1` → `index` | formlint array-valued variant unavailable |
-| `st0a/text_8010F1F0.c:func_8011092C` | `arg1` → `rec`, `arg0` → `direction` | inherited form finding (plain form or uncommented required form) |
+| `st0a/near_actors.c:func_80103384` | `arg2` → `counters`, `arg1` → `owner_bytes` | inherited extent/prototype/layout finding |
+| `st0a/near_actors.c:func_80103530` | `arg2` → `counters`, `arg1` → `owner_bytes` | inherited extent/prototype/layout finding |
+| `st0a/near_actors.c:func_80103C58` | `arg1` → `unused` | inherited form finding (plain form or uncommented required form) |
+| `st0a/near_actors.c:func_80107330` | `arg1` → `mode` | inherited form finding (plain form or uncommented required form) |
+| `st0a/roaming_npcs.c:func_80107ECC` | `arg0` → `record_bytes`, `arg1` → `enabled` | inherited extent/prototype/layout finding |
+| `st0a/roaming_npcs.c:func_80107EEC` | `arg0` → `record_bytes`, `arg1` → `enabled` | inherited extent/prototype/layout finding |
+| `st0a/roaming_npcs.c:func_801080B8` | `arg1` → `result` | inherited extent/prototype/layout finding |
+| `st0a/woods_boss.c:func_80109664` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0a/woods_boss.c:func_8010A424` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0a/woods_boss.c:func_8010E95C` | `arg1` → `unused` | inherited form finding (plain form or uncommented required form) |
+| `st0a/woods_boss.c:func_8010ED90` | `arg1` → `index` | formlint array-valued variant unavailable |
+| `st0a/shots_and_particles.c:func_8011092C` | `arg1` → `rec`, `arg0` → `direction` | inherited form finding (plain form or uncommented required form) |
 | `st0b/text.c:func_80100A64` | `var_a0` → `request` | inherited form finding (plain form or uncommented required form) |
 | `st0b/text.c:func_80100AF8` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
 | `st0b/text.c:func_80100FDC` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |

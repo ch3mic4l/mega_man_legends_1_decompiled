@@ -14,7 +14,7 @@ Scan: every `INCLUDE_ASM` in `src/ovl/*/*.c` (711 of them, sizes from the `nonma
 | `func_80115C24` | st17 `text_8011552C` | 1,096 B | hard-logged (`docs/hard.md`: 37 differing lines, score 1385) |
 | `func_80119320` | st1a `text_80117BCC` | 1,012 B | FUNCTIONAL; hard-logged (`hard-m7-devsweep1.md`, `hard-m7-swfix26.md`) |
 | `func_800D8854` | shl_02 | 1,016 B | FUNCTIONAL; hard-logged (`hard-m7-devsweep2.md`, `-devsweep3.md`: D10 store order) |
-| `func_801131C4` | st0a `text_8010F1F0` | 1,032 B | FUNCTIONAL; hard-logged (`hard-m7-devsweep3.md`: D10) |
+| `func_801131C4` | st0a `shots_and_particles` | 1,032 B | FUNCTIONAL; hard-logged (`hard-m7-devsweep3.md`: D10) |
 | `func_801076F8` | st11 `text_801041A4` | 1,032 B | FUNCTIONAL; hard-logged (`hard-m7-devsweep2.md`) |
 | `func_801128C4` | st17 `text_8010C36C` | 1,032 B | FUNCTIONAL; hard-logged (`hard-m7-devsweep2.md`) |
 | `func_8010A13C` | st09 `ground_objects` | 1,080 B | FUNCTIONAL; hard-logged (`hard-m7-devsweep2.md`) |

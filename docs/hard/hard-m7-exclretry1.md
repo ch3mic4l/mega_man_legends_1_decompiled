@@ -20,7 +20,7 @@ there is no branch named `lane1`; `~/MML1-farmhits` is lane1's worktree). farmhi
 | st05 `func_8010B438` | `src/ovl/st05/hoppers_and_offset_actors.c` | branch-changed: swfix |
 | st05 `func_8011B534`, `func_8012A16C`, `func_8012114C` | `src/ovl/st05/stage_objects.c` | branch-changed: swfix |
 | st06 `func_8011A59C`, `func_8011EEBC` | `src/ovl/st06/flyers_and_routes.c` | branch-changed: swfix |
-| st0a `func_80111680` | `src/ovl/st0a/text_8010F1F0.c` | branch-changed: swfix |
+| st0a `func_80111680` | `src/ovl/st0a/shots_and_particles.c` | branch-changed: swfix |
 | st0b `func_8010B118`, `func_8011602C` | `src/ovl/st0b/text_8010A110.c` | branch-changed: swfix |
 | st0d `func_8010BB48` | `src/ovl/st0d/text_80104C9C.c` | branch-changed: swfix |
 | st13 `func_80103C20` | `src/ovl/st13/text.c` | branch-changed: swfix |

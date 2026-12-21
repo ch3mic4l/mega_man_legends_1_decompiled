@@ -687,7 +687,7 @@ for the current release criteria.
    presses (the P20 class). It compounds (rand_calls apart by 17,000) and Redux never finishes the raid (area 2, hp 19 at 38,500): the
    route replays on the PC only. Its cause is open (size M, the P20 trace method).
    *Chapter 1 -> 2 (not routed):* chapter 1's area table (`D_80122520`: area 1 `func_80100BA0`, area 4 `func_80100C44`) starts
-   the license scene 0x1A only when flag 0x10 is set. The only code that sets 0x10 is st0a (stage 10) `text_80114268.c` case 5,
+   the license scene 0x1A only when flag 0x10 is set. The only code that sets 0x10 is st0a (stage 10) `boss_exit.c` case 5,
    and st0a's area handler (`text.c`) runs scene 0x14 on flag 0x26, then scene 0x15 on 0x10: chapter 1 goes through stage 10
    before the license. Next: route from row 34's end to stage 10, find what sets 0x26, earn 0x10, return to City Hall area 1 or 4.
    *m7-pcplay19:* row 36 reaches stage 10's boss after flag 0x26; the boss takes damage only from special-weapon hits ("The road and
@@ -1116,7 +1116,7 @@ state, f0F, f440, the part words, the Servbot records of `D_8009F108`, the playe
 and camera mode `Camera_shot_pitch_enabled`; none committed). Evidence under `build/pc/p23/` (a1, r300/r400, sd0/sd1, v620..v780, w500..w700,
 x800..x900, f1/f2, t1/t2).
 
-**The loop, from the code** (st0a `text_80108794.c` boss frame, `text_80103168.c` Servbots, `StgFx_step_effect` effects):
+**The loop, from the code** (st0a `woods_boss.c` boss frame, `near_actors.c` Servbots, `StgFx_step_effect` effects):
 1. After the gauge breaks (handler 10) the boss cycles about every 350 passes: handler 6 (wait), 4 or 2 (attacks: the mortars,
    about 12..18 hp each), then handler 3 (parked, hatch open). In handler 3 state 4 one Servbot spawns (pool kind 0, f08 1,
    f09 2, group +0x328 = 0x2E: hit checks on (4), damage counts (8), bomb carried (0x20)), measured at 8144/8558/8906/9256...
@@ -1165,7 +1165,7 @@ the press, and a shot fired in the air flies level from y -216 (j2): the pitch i
 (j3). The carrier stands at y -740.
 
 **What a hit needs** (code and measurement):
-- The target. The Servbot's hit sphere is 0x28 above its feet with radius 0x28 (`text_80103168.c`, the `func_800341BC` call at the
+- The target. The Servbot's hit sphere is 0x28 above its feet with radius 0x28 (`near_actors.c`, the `func_800341BC` call at the
   end of its frame), so a shot must pass within about 40 of (stance, y -779), plus the shot's own radius.
 - Where and when. In handler 3 state 1 the boss turns by exactly +-512 over 16 passes: -512 on five cycles, +512 on one (ring 900,
   cycle 1). The carrier spawns 196 from the centre at the turned yaw + 0x800 (the hatch), 40..41 passes after handler 3 starts (E).
@@ -1212,7 +1212,7 @@ flags 0x604, 0x10, City Hall and scene 0x1A. Mine explosion reach and homing or 
 **The target words, PC and Redux.** The lock is the near-object table (`src/main/nearobj_table.c`, `game_8003545C.c`). A shot
 fired with a lock row takes a slot (`Player_start_hit_effect` -> `Nearobj_slot_take`): bit 31-k of `Nearobj_slot_mask`, the shot's PS1 address in
 `Nearobj_slot_records[k]`, the same bit in the target's mask word (the Servbot's +0x340, the word after its hit word +0x33C), byte +3 =
-0x80. Every frame the Servbot registers its hit sphere (`func_800341BC` at the end of `text_80103168.c`'s frame) and, for each
+0x80. Every frame the Servbot registers its hit sphere (`func_800341BC` at the end of `near_actors.c`'s frame) and, for each
 slot bit in its mask, copies that sphere's centre into the slot's shot at +0xBC (x, y) / +0xC0 (z). The shot's step
 (`func_80043A8C`) steers toward it while byte +0xB is below 9, and `Nearobj_project_and_clear_vertices` zeroes both words later in the frame.
 So the words are 0 at every pass boundary on both backends. Measured the same way on both, with no PC bug:

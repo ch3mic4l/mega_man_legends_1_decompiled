@@ -26,21 +26,21 @@ Census after the four fixes (before the sweep's own changes): 639 findings (646 
 | `func_80122764` | st05/stage_objects | D2 | c | family of func_800D935C (identical asm): same plain-form figures; the permuter run of the family's first member applies; later MATCHING (m7-selfstore2: STG_REWRITE_HALF, ruling 2026-11-08) |
 | `func_8011DEA8` | st06/flyers_and_routes | D2 | c | family of func_800D935C (identical asm): same plain-form figures; the permuter run of the family's first member applies; later MATCHING (m7-selfstore1: STG_REWRITE_HALF, ruling 2026-11-08) |
 | `func_80113878` | st09/slam_and_throwables | D2 | c | family of func_800D935C (identical asm): same plain-form figures; the permuter run of the family's first member applies; later MATCHING (m7-selfstore1: STG_REWRITE_HALF, ruling 2026-11-08) |
-| `func_80112638` | st0a/text_8010F1F0 | D2 | c | family of func_800D935C (identical asm): same plain-form figures; the permuter run of the family's first member applies; later MATCHING (m7-selfstore2: STG_REWRITE_HALF, ruling 2026-11-08) |
+| `func_80112638` | st0a/shots_and_particles | D2 | c | family of func_800D935C (identical asm): same plain-form figures; the permuter run of the family's first member applies; later MATCHING (m7-selfstore2: STG_REWRITE_HALF, ruling 2026-11-08) |
 | `func_80111558` | st0b/text_8010A110 | D2 | c | family of func_800D935C (identical asm): same plain-form figures; the permuter run of the family's first member applies; later MATCHING (m7-selfstore1: STG_REWRITE_HALF, ruling 2026-11-08) |
 | `func_80102C7C` | st13/text | D2 | c | family of func_800D935C (identical asm): same plain-form figures; the permuter run of the family's first member applies; later MATCHING (m7-selfstore2: STG_REWRITE_HALF, ruling 2026-11-08) |
 | `func_801107AC` | st14/text_8010CB98 | D2 | c | family of func_800D935C (identical asm): same plain-form figures; the permuter run of the family's first member applies; later MATCHING (m7-selfstore1: STG_REWRITE_HALF, ruling 2026-11-08) |
 | `func_80110214` | st05/vertical_scene_actors | D2 | c | `sub++; sub--;` (the permuter's own no-op pair); the plain form scores 835, the farm permuter's best is 10 (not a match) |
 | `func_8010B7A4` | st17/text_80109334 | D2 | c | `slot++; slot--;`; the plain form scores 225, the farm permuter's best is 80 (not a match) |
 | `func_8011CF8C` | st05/stage_objects | D4 | a | the constant inline, matches |
-| `func_80107C14` | st0a/text_801077D4 | D4 | a | the constant inline, matches |
-| `func_80108FE0` | st0a/text_80108794 | D4 | a | the constant inline, matches |
+| `func_80107C14` | st0a/roaming_npcs | D4 | a | the constant inline, matches |
+| `func_80108FE0` | st0a/woods_boss | D4 | a | the constant inline, matches |
 | `func_8010A95C` | st0b/text_8010A110 | D4 | a | the constant inline, matches |
 | `func_80109114` | st0d/text_80104C9C | D4 | a | the constant inline, matches |
 | `func_801026C0` | st17/text_80101E74 | D4 | a | the constant inline, matches |
 | `func_8011119C` | st19/text_801106C4 | D4 | a | the constant inline, matches |
 | `func_80100B84` | st1b/text | D4 | a | the constant inline, matches |
-| `func_80108C88` | st0a/text_80108794 | D4 | a | `fC - (8 + (r & 7))` with no constant local (plain `fC - 8 - (r & 7)` was 16 lines off, the grouped sum matches) |
+| `func_80108C88` | st0a/woods_boss | D4 | a | `fC - (8 + (r & 7))` with no constant local (plain `fC - 8 - (r & 7)` was 16 lines off, the grouped sum matches) |
 | `func_8010A604` | st0b/text_8010A110 | D4 | a | `fC - (8 + (r & 7))` with no constant local (plain `fC - 8 - (r & 7)` was 16 lines off, the grouped sum matches) |
 | `func_80108DBC` | st0d/text_80104C9C | D4 | a | `fC - (8 + (r & 7))` with no constant local (plain `fC - 8 - (r & 7)` was 16 lines off, the grouped sum matches) |
 | `func_80102368` | st17/text_80101E74 | D4 | a | `fC - (8 + (r & 7))` with no constant local (plain `fC - 8 - (r & 7)` was 16 lines off, the grouped sum matches) |
@@ -52,9 +52,9 @@ Census after the four fixes (before the sweep's own changes): 639 findings (646 
 | `func_80039B80` | main/game_80037534 | D4 | c | plain form 3 lines off; the farm permuter's score-0 form is the same device (a `new_var` holding the constant) |
 | `Camera_move_start_scene_hold` | main/game_80037534 | D4 | c | plain form 7 lines off; the farm permuter's score-0 form is the same device (a `new_var` holding the constant) |
 | `Contact_carry_position` | main/game_800485E4 | D4 | c | plain form 11 lines off; the farm permuter's score-0 form is the same device (a `new_var` holding the constant) |
-| `func_8010CB1C` | st0a/text_80108794 | D4 | c | plain form 2 lines off; the farm permuter's score-0 form is the same device (a `new_var` holding the constant) |
+| `func_8010CB1C` | st0a/woods_boss | D4 | c | plain form 2 lines off; the farm permuter's score-0 form is the same device (a `new_var` holding the constant) |
 | `func_80105118` | st0b/text_80101270 | D4 | c | the brightness-fill loop family: plain form 2 lines off (the constant is loaded after the counter); the farm permuter's score-0 form re-adds the local; m7-repromote1: do-while, `!= -1` and `--i >= 0` loop shapes also 2 lines off (11 lines for `!= -1`), the constant still loads after the counter; **MATCH in m7-stagesingle2 r4** (named constant local, user ruling 2026-11-01) |
-| `func_8010BECC` | st0a/text_80108794 | D4 | c | the brightness-fill loop family: plain form 4 lines off (the constant is loaded after the counter); same loop shape as func_80105118, whose permuter run applies; **MATCH in m7-stagesingle2 r4** (named constant local, user ruling 2026-11-01) |
+| `func_8010BECC` | st0a/woods_boss | D4 | c | the brightness-fill loop family: plain form 4 lines off (the constant is loaded after the counter); same loop shape as func_80105118, whose permuter run applies; **MATCH in m7-stagesingle2 r4** (named constant local, user ruling 2026-11-01) |
 | `func_801045F8` | st0b/text_80101270 | D4 | c | the brightness-fill loop family: plain form 2 lines off (the constant is loaded after the counter); same loop shape as func_80105118, whose permuter run applies; **MATCH in m7-stagesingle2 r4** (named constant local, user ruling 2026-11-01) |
 | `func_80101DF8` | st15/text | D4 | c | the brightness-fill loop family: plain form 2 lines off (the constant is loaded after the counter); same loop shape as func_80105118, whose permuter run applies |
 | `func_80119320` | st1a/text_80117BCC | D4 | c | the brightness-fill loop family: plain form 2 lines off (the constant is loaded after the counter); same loop shape as func_80105118, whose permuter run applies |

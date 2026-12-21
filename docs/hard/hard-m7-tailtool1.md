@@ -119,7 +119,7 @@ A positive gain flags a strict improvement. For tied alternatives prefer fewer c
 | st07 | `src/ovl/st07/attract_demo.c` | `Stg_entry_setup` | 348 | Pa/0u | 10 | Pa/0s | 10 | +0 | 348 / 348 |
 | st09 | `src/ovl/st09/ground_attacker.c` | `St09_init_ground_offset_actor` | 356 | Pa/0u | 4 | Pa/0s | 4 | +0 | 356 / 356 |
 | st09 | `src/ovl/st09/tile_triggers_and_shootables.c` | `Stg_spawn_pass_class21` | 924 | Pa/0u | 228 | Pb/0u | 228 | +0 | 880 / 884 |
-| st0a | `src/ovl/st0a/text_80108794.c` | `Stg_woods_boss_step_circle` | 1092 | Pa/0u | 4 | Pa/0s | 4 | +0 | 1092 / 1092 |
+| st0a | `src/ovl/st0a/woods_boss.c` | `Stg_woods_boss_step_circle` | 1092 | Pa/0u | 4 | Pa/0s | 4 | +0 | 1092 / 1092 |
 | st0b | `src/ovl/st0b/text_8010A110.c` | `Stg_aim_state_start` | 372 | Pa/0u | 27 | Pa/0s | 27 | +0 | 364 / 364 |
 | st0b | `src/ovl/st0b/text_8010A110.c` | `Stg_fx_spawn_radial_burst` | 520 | Pa/0u | 124 | Ea/0u | 116 | +8 | 540 / 528 |
 | st0d | `src/ovl/st0d/text.c` | `Stg_aim_state_start` | 372 | Pa/0u | 27 | Pa/0s | 27 | +0 | 364 / 364 |
@@ -224,7 +224,7 @@ Each row follows grid order. NxK means K successive scores of N. E marks a compi
 | st07/attract_demo | `Stg_entry_setup` | 10x2 69x2 10x4 79x8 10x2 69x2 10x4 81x8 |
 | st09/ground_attacker | `St09_init_ground_offset_actor` | 4x2 11x2 4x4 90x8 4x2 11x2 4x4 89x8 |
 | st09/tile_triggers_and_shootables | `Stg_spawn_pass_class21` | 228x8 229x2 230x2 229x6 228x2 229x4 228x2 229x2 228x4 |
-| st0a/text_80108794 | `Stg_woods_boss_step_circle` | 4x2 17x2 4x4 164x2 175x2 164x4 102x2 107x2 102x4 171x2 182x2 171x4 |
+| st0a/woods_boss | `Stg_woods_boss_step_circle` | 4x2 17x2 4x4 164x2 175x2 164x4 102x2 107x2 102x4 171x2 182x2 171x4 |
 | st0b/text_8010A110 | `Stg_aim_state_start` | 27x2 33x2 27x4 63x2 65x2 63x4 36x2 40x2 36x4 63x2 65x2 63x4 |
 | st0b/text_8010A110 | `Stg_fx_spawn_radial_burst` | 124x2 125x2 124x4 117x2 118x2 117x4 124x2 125x2 124x4 116x2 117x2 116x4 |
 | st0d/text | `Stg_aim_state_start` | 27x2 33x2 27x4 63x2 65x2 63x4 36x2 40x2 36x4 63x2 65x2 63x4 |

@@ -7,7 +7,7 @@ The inherited `card-woods-boss-604` remains a forge.
 
 ## Acceptance and direction of a hit word
 
-`src/ovl/st0a/text_80103168.c:func_8010490C` first requires a nonzero low
+`src/ovl/st0a/near_actors.c:func_8010490C` first requires a nonzero low
 24-bit amount. It then requires any bit in `0x38000000` and carrier
 `f328 & 8`. It adds the amount to `f332`; bit `0x20000000` returns the
 carrier immediately, otherwise the accumulated amount must reach descriptor
@@ -26,7 +26,7 @@ outgoing word. Passive queue captures identify
 This supplies both the accepted class and 32 damage, exceeding 30.
 
 The boss's ordinary damage reader is different:
-`src/ovl/st0a/text_80108794.c:func_8010EBE8` accepts `0x18000000` but
+`src/ovl/st0a/woods_boss.c:func_8010EBE8` accepts `0x18000000` but
 rejects `0x20000000`. Nonzero ordinary damage reduces life. A lethal hit
 requires `Player_disable_hits_if_alive()`; otherwise life is held at 1. State 8 starts the
 death sequence. `func_8010E254` state 3 sets `0x604` after its animation
@@ -146,14 +146,14 @@ not evidence of an object available in the Woods arena.
 | `src/ovl/st09/slam_and_throwables.c` | `func_8011417C` | `r->f0D \| 0x08000000` |
 | `src/ovl/st09/slam_and_throwables.c` | `func_801144E8` | `tail->f08 \| 0x09880000` |
 | `src/ovl/st09/leapers.c` | `func_80115A0C` | `((rec->f03 & 0x7F) * 2) \| 0x29000000` |
-| `src/ovl/st0a/text_8010F1F0.c` | `func_8010FD54` | `*(s8 *)&r->f0E \| 0x08000000` |
-| `src/ovl/st0a/text_8010F1F0.c` | `func_8010FF18` | `(s8)r->f0E \| 0x08000000` |
-| `src/ovl/st0a/text_8010F1F0.c` | `func_80110438` | `D_801163F8[r->f0D] \| 0x49000000` |
-| `src/ovl/st0a/text_8010F1F0.c` | `func_8011191C` | `0x08000000` |
-| `src/ovl/st0a/text_8010F1F0.c` | `func_80112AC8` | `rec->f0D \| 0x08000000` |
-| `src/ovl/st0a/text_8010F1F0.c` | `func_80112D24` | `r->f0D \| 0x08000000` |
-| `src/ovl/st0a/text_8010F1F0.c` | `func_80112F3C` | `r->f0D \| 0x08000000` |
-| `src/ovl/st0a/text_8010F1F0.c` | `Stg_near_obj_register` | `0x08000005`; `player_val \| 0x08000000` |
+| `src/ovl/st0a/shots_and_particles.c` | `func_8010FD54` | `*(s8 *)&r->f0E \| 0x08000000` |
+| `src/ovl/st0a/shots_and_particles.c` | `func_8010FF18` | `(s8)r->f0E \| 0x08000000` |
+| `src/ovl/st0a/shots_and_particles.c` | `func_80110438` | `D_801163F8[r->f0D] \| 0x49000000` |
+| `src/ovl/st0a/shots_and_particles.c` | `func_8011191C` | `0x08000000` |
+| `src/ovl/st0a/shots_and_particles.c` | `func_80112AC8` | `rec->f0D \| 0x08000000` |
+| `src/ovl/st0a/shots_and_particles.c` | `func_80112D24` | `r->f0D \| 0x08000000` |
+| `src/ovl/st0a/shots_and_particles.c` | `func_80112F3C` | `r->f0D \| 0x08000000` |
+| `src/ovl/st0a/shots_and_particles.c` | `Stg_near_obj_register` | `0x08000005`; `player_val \| 0x08000000` |
 | `src/ovl/st0b/text_8010A110.c` | `func_8010F534` | `*(s8 *)&rec->f0E \| 0x08000000` |
 | `src/ovl/st0b/text_8010A110.c` | `func_8010F6F8` | `(s8)rec->f0E \| 0x08000000` |
 | `src/ovl/st0b/text_8010A110.c` | `func_8010FC18` | `D_8011B640[obj->f0D] \| 0x49000000` |

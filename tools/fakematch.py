@@ -164,7 +164,7 @@ SCOPED = {"ps1-varargs": {"Debug_text_append"},  # user ruling 2026-11-19 covers
 # file (another overlay, main), or a check that names no file, is a finding. Paths are repository-relative.
 SCOPED_SITES = {"split-sign-extend": {("src/ovl/st05/trial_opening.c", "St05_test_gate_crossed")},
                 "self-assign": {(f"src/ovl/{f}", "Stg_launch_from_third_point")  # user ruling 2026-12-13 RULES-Q1 (a)
-                                for f in ("st0a/text_80108794.c", "st0c/text_80105868.c", "st10/text_8010558C.c",
+                                for f in ("st0a/woods_boss.c", "st0c/text_80105868.c", "st10/text_8010558C.c",
                                           "st11/text_801041A4.c")}}
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # A class a ruling grants for a set number of uses of one macro: {class: {function: (macro, uses)}}; the marked body must hold exactly
@@ -174,7 +174,7 @@ ONE_CALL = {"incompatible-call": {"Map_trigger_lookup": ("PS1_CALL_STALE_ARG", 1
 
 
 def repo_path(path):
-    """PATH as a repository-relative path (`src/ovl/st0a/text_80108794.c`), or None for no path."""
+    """PATH as a repository-relative path (`src/ovl/st0a/woods_boss.c`), or None for no path."""
     if not path:
         return None
     p = os.path.normpath(str(path))

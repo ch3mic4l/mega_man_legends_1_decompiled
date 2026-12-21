@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `St0a_step_homing_object_fall(rec)` of the st0a overlay (src/ovl/st0a/text_8010F1F0.c; the C symbol of the PC build is st0a__St0a_step_homing_object_fall): a projectile step.
+/* Equivalence test of the FUNCTIONAL `St0a_step_homing_object_fall(rec)` of the st0a overlay (src/ovl/st0a/shots_and_particles.c; the C symbol of the PC build is st0a__St0a_step_homing_object_fall): a projectile step.
  * The asm, in its order, on the record r (r+N = the byte offset N), h(N) = signed halfword r+N:
  *   - the words r+0x1C, r+0x20 and r+0x24 += h(0x44) << 8, h(0x46) << 8 and h(0x48) << 8;
  *   - the high halfwords of those words (r+0x1E, r+0x22, r+0x26) are stored to r+0x14, r+0x16, r+0x18 and to r+0xAC, r+0xAE, r+0xB0;

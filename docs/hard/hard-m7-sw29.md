@@ -18,7 +18,7 @@ the device is what the swarm's version needed to match.
 | `func_8010B77C` | st1d/text_8010A570 | address inlined at its use: 15 lines differ, 332 vs 340 B | D7 early-address pointer cntp = arg0 + 0x308 |
 | `func_80113788` | st1d/text_80113238 | address inlined at its use: 20 lines differ, 344 vs 352 B | D7 early-address pointer grp = arg0 + 0x308 |
 | `func_80100F88` | st02/text | 8 lines (score 190), plain f1C/f20/f24 field stores | raw word stores via an offset view to order stores |
-| `func_801091F0` | st0a/text_80108794 | 20 lines, 168 vs 164 B with p->fE read in place | a halfword read hoisted into a local to schedule ahead of the stores |
+| `func_801091F0` | st0a/woods_boss | 20 lines, 168 vs 164 B with p->fE read in place | a halfword read hoisted into a local to schedule ahead of the stores |
 | `func_80108040` | st0d/text_80104C9C | 32 lines with a plain entry pointer a[4] | the entry address re-read through a word view before each field, to keep the loads behind the stores |
 | `func_801006A8` | st16/text | 20 lines (score 1075) with the stores in plain address order | the constant 2 stored first, out of order, to hold it in a register |
 | `func_80107724` | st19/text | 28 lines, 360 vs 372 B with the sub348 pointer taken at its first use | the pointer taken before the first call, to land in a saved register |
@@ -29,7 +29,7 @@ the device is what the swarm's version needed to match.
 | `func_8010E8A0` | st0e/text_80109094 | dead `i = 0` removed: 17 lines differ, 368 vs 372 B | D1 dead write `i = 0` before the entry test |
 | `func_8010469C` | st02/text_80103D8C | ot read after the clut/tpage stores: 9 lines differ (score 870) | the ot address read before the clut/tpage stores to fix the schedule |
 | `func_80106C5C` | st04/text_801061D8 | dz computed inside the dx test: 23 lines differ (score 1360) | dz formed before the first bounds test to schedule the z load |
-| `func_80104740` | st0a/text_80103168 | tgt->f56 read at the f56 store: 15 lines differ (score 895) | the target yaw read into a u16 local before the f110/f328/f32C stores |
+| `func_80104740` | st0a/near_actors | tgt->f56 read at the f56 store: 15 lines differ (score 895) | the target yaw read into a u16 local before the f110/f328/f32C stores |
 | `func_80114BC8` | st13/text_8011417C | table halfword read at the pos.x store: 14 lines differ, 300 vs 296 B | the halfword hoisted into a local above the pos.y = -1 store |
 | `func_8010CB98` | st14/text_8010CB98 | g->f6 & 0xF taken after the f44 store: 15 lines differ, 540 vs 536 B (inline per test: 18 lines) | the f6 & 0xF read held in a local before the f44 store |
 | `func_801022DC` | st1a/text | flat `D_8012F710[arg1 * 7 + (rand() & 7)]` (either operand order): 6-7 lines differ, 344 vs 348 B (base address formed before the index add) | the out-of-bounds 2-D index `[arg1][rand() & 7]` (column 7 reads the next row) |

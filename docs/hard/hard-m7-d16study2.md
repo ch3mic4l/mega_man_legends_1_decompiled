@@ -111,7 +111,7 @@ Files other branches change (`git diff --name-only master...<branch>`, src only)
 - `st09/ground_objects.c`: lane6, 4 sites
 - `st09/slam_and_throwables.c`: swfix, 1 sites
 - `st09/leapers.c`: farmhits, 2 sites
-- `st0a/text_8010F1F0.c`: lane4, 3 sites
+- `st0a/shots_and_particles.c`: lane4, 3 sites
 - `st0b/text_8010A110.c`: swfix, 8 sites
 - `st10/text.c`: farmhits, 1 sites
 - `st11/text.c`: swfix, 1 sites

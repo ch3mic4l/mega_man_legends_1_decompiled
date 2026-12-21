@@ -1566,7 +1566,7 @@ def test_split_sign_extend_is_scoped_to_st05_gate():
     assert len(probs) == 1 and "covers only St05_test_gate_crossed, not Other" in probs[0][1], probs
 
 
-SELF_ASSIGN_FILES = ("src/ovl/st0a/text_80108794.c", "src/ovl/st0c/text_80105868.c", "src/ovl/st10/text_8010558C.c",
+SELF_ASSIGN_FILES = ("src/ovl/st0a/woods_boss.c", "src/ovl/st0c/text_80105868.c", "src/ovl/st10/text_8010558C.c",
                      "src/ovl/st11/text_801041A4.c")
 # The same function name in a file the ruling does not name: another overlay, main, a sibling file of an authorized overlay.
 SELF_ASSIGN_ELSEWHERE = ("src/ovl/st02/text_80108794.c", "src/ovl/st0b/text_80105868.c", "src/main/game_80020000.c",
@@ -1586,7 +1586,7 @@ def test_self_assign_is_scoped_to_stg_launch_from_third_point():
     assert fakematch.marked(mark + body) == {"Stg_launch_from_third_point": ["self-assign"]}
     for path in SELF_ASSIGN_ELSEWHERE + (None,):
         probs = fakematch.marker_problems(mark + body, path)
-        assert len(probs) == 1 and "covers Stg_launch_from_third_point only in src/ovl/st0a/text_80108794.c" in probs[0][1], probs
+        assert len(probs) == 1 and "covers Stg_launch_from_third_point only in src/ovl/st0a/woods_boss.c" in probs[0][1], probs
         assert (path or "a file the check does not name") in probs[0][1], probs
     for other in ("Stg_launch_from_second_point", "func_80108794"):
         probs = fakematch.marker_problems(mark + body.replace("Stg_launch_from_third_point", other), SELF_ASSIGN_FILES[0])

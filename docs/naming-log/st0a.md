@@ -22,7 +22,7 @@ Naming pass over st0a, st12 and st11 after merging master into swfix (`95d1b541b
 three overlays. One comment was added (st0a `func_80109664`); every other MATCHING and FUNCTIONAL function already had
 one. Locals and parameters were renamed in 17 functions; no function, global or field was renamed. Each file's
 comment-stripped, preprocessed tokens match BASE except for the renamed identifiers, and no renamed function changes
-its formlint or extentlint result. The only extentlint change is one fewer hit in st0a `text_80103168.c`: the
+its formlint or extentlint result. The only extentlint change is one fewer hit in st0a `near_actors.c`: the
 `/* PS1-layout */` tag that extentlint asked for on the `owner_bytes[7]` store.
 
 | Overlay | Function | Renames |
@@ -62,7 +62,7 @@ siblings; three locals renamed (the box test is `|pos - home| < size / 2`, so f1
 | Function | Unit | Comment | Locals/parameters renamed | Names given |
 | --- | --- | --- | --- | --- |
 | F552 ×6 (above) | st03 `text_801048E0`, st04 `text`, st05 `near_actors`, st06 `near_actors`, st08 `near_actors`, st12 `text_801018E8` | kept (3 lines: names st0a `func_80105D54`); `StgSubBox` comment: width / depth | `wait` → `pause_row`, `hx` → `box_w`, `hz` → `box_d` | none |
-| `func_8010BECC` | st0a `text_80108794` | kept (4 lines) | none (`blk`, `slot`, `i`, `shade`, `base_shade`, `bright`) | none |
+| `func_8010BECC` | st0a `woods_boss` | kept (4 lines) | none (`blk`, `slot`, `i`, `shade`, `base_shade`, `bright`) | none |
 
 ## m7-rul111a r1
 
@@ -185,11 +185,11 @@ Resolved the competing single-copy proposal rows using their bodies and dispatch
 - `Stg_near_mode8_run` uses `St0a_near_mode8_step_handlers`. The sub.cnt selector dispatches the actor. Named slots include [0] Stg_near_mode8_face_begin, [1] Stg_near_mode8_face_track, [2] Stg_near_mode8_face_end.
 - `Stg_actor_slot_run` uses `St0a_actor_slot_handlers`. The f03 selector dispatches the actor. Named slots include [0] Stg_roaming_npc_step, [1] Stg_talk_npc_step.
 - `Stg_run_state_clear_f35C` uses `St0a_hopper_handlers`. The f08 selector dispatches the actor. Named slots include [0] Stg_hopper_init, [1] Stg_actor_shadow_step, [2] Stg_actor_shadow_release.
-- `St0a_timed_scene_actor_subtype_handlers`: `St0a_update_timed_scene_actor` at `src/ovl/st0a/text_80108794.c:3635`. The f03 selector dispatches to [0] Stg_step_timed_scene_actor, [1] Stg_step_scene_actor_reply.
-- `St0a_homing_orb_handlers`: `St0a_dispatch_homing_orb` at `src/ovl/st0a/text_8010F1F0.c:836`. The f08 selector dispatches to [0] Stg_homing_orb_init, [1] Stg_homing_orb_grow, [2] Stg_homing_orb_fly, [3] Stg_homing_orb_fade.
-- `St0a_enemy_shot_handlers`: `St0a_dispatch_enemy_shot` at `src/ovl/st0a/text_8010F1F0.c:1870`. The f08 selector dispatches to [0] Stg_enemy_shot_init, [1] Stg_enemy_shot_fly_aimed, [2] Stg_enemy_shot_fly_kind1, [3] Stg_enemy_shot_fly_kind2.
-- `St0a_sprite_fx_handlers`: `St0a_dispatch_sprite_fx` at `src/ovl/st0a/text_8010F1F0.c:2475`. The f08 selector dispatches to [0] Stg_sprite_fx_init, [1] Stg_sprite_fx_fade_grow, [2] Stg_sprite_fx_brighten, [3] Stg_sprite_fx_fade_shrink.
-- `St0a_woods_partner_mode_handlers`: `St0a_step_woods_partner_mode` at `src/ovl/st0a/text_80103168.c:430`. The f08 selector dispatches to [0] Stg_step_woods_actor_turn_entry, [1] Stg_step_woods_partner_climb, [2] Stg_step_woods_partner_turn_away, [3] Stg_step_woods_partner_descent.
+- `St0a_timed_scene_actor_subtype_handlers`: `St0a_update_timed_scene_actor` at `src/ovl/st0a/woods_boss.c:3635`. The f03 selector dispatches to [0] Stg_step_timed_scene_actor, [1] Stg_step_scene_actor_reply.
+- `St0a_homing_orb_handlers`: `St0a_dispatch_homing_orb` at `src/ovl/st0a/shots_and_particles.c:836`. The f08 selector dispatches to [0] Stg_homing_orb_init, [1] Stg_homing_orb_grow, [2] Stg_homing_orb_fly, [3] Stg_homing_orb_fade.
+- `St0a_enemy_shot_handlers`: `St0a_dispatch_enemy_shot` at `src/ovl/st0a/shots_and_particles.c:1870`. The f08 selector dispatches to [0] Stg_enemy_shot_init, [1] Stg_enemy_shot_fly_aimed, [2] Stg_enemy_shot_fly_kind1, [3] Stg_enemy_shot_fly_kind2.
+- `St0a_sprite_fx_handlers`: `St0a_dispatch_sprite_fx` at `src/ovl/st0a/shots_and_particles.c:2475`. The f08 selector dispatches to [0] Stg_sprite_fx_init, [1] Stg_sprite_fx_fade_grow, [2] Stg_sprite_fx_brighten, [3] Stg_sprite_fx_fade_shrink.
+- `St0a_woods_partner_mode_handlers`: `St0a_step_woods_partner_mode` at `src/ovl/st0a/near_actors.c:430`. The f08 selector dispatches to [0] Stg_step_woods_actor_turn_entry, [1] Stg_step_woods_partner_climb, [2] Stg_step_woods_partner_turn_away, [3] Stg_step_woods_partner_descent.
 - `St0a_woods_scene_actor_subtype_handlers`: `St0a_step_woods_scene_actor` at `src/ovl/st0a/text.c:1610`. The f03 selector dispatches to [0] St0a_set_woods_actor_anim_19_wait_scene_5, [1] St0a_set_woods_actor_anim_9_move_on_scene_5, [2] St0a_step_woods_scene_actor_mode, [3] St0a_step_woods_partner_mode.
 
 ## m7-namepass12fix1 r1
@@ -297,3 +297,16 @@ Field rename batch 4, row R2 of the approved plans (`.team/m7-renameplan1fix1-r1
 ## m7-frenb4 r1 (row hSR)
 
 Field rename batch 4, row hSR of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 4 member(s) of `SceneRec` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 292b2109b9; name rows in `docs/naming/st0a.md`). No PS1 byte changes.
+
+## m7-filenames2 r1 (2026-12-20): file renames
+
+Every address-named source file of st0a gets a descriptive name (user 2026-12-20; docs/naming.md "File names"), with `tools/rename.py file`; renaming only ([P20c]).
+
+| Old | New | Why |
+|---|---|---|
+| `src/ovl/st0a/text_80103168.c` | `src/ovl/st0a/near_actors.c` | the near-mode actor states with the woods scene steps and wander states | <!-- rename:keep -->
+| `src/ovl/st0a/text_801077D4.c` | `src/ovl/st0a/roaming_npcs.c` | the roaming and talking NPCs, rise-away states and spark groups | <!-- rename:keep -->
+| `src/ovl/st0a/text_80108794.c` | `src/ovl/st0a/woods_boss.c` | the woods boss (19 functions), its turning actors, leashed objects and sparks | <!-- rename:keep -->
+| `src/ovl/st0a/text_8010F1F0.c` | `src/ovl/st0a/shots_and_particles.c` | enemy shots, homing orbs, sprite drops, particle emitters and the throwable object | <!-- rename:keep -->
+| `src/ovl/st0a/text_80113D90.c` | `src/ovl/st0a/sprite_fx.c` | the sprite effect's states (init, fade, grow, brighten) | <!-- rename:keep -->
+| `src/ovl/st0a/text_80114268.c` | `src/ovl/st0a/boss_exit.c` | the woods boss exit cue and the return to stage 7 | <!-- rename:keep -->

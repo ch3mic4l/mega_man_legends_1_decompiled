@@ -25,7 +25,7 @@ Sources: orchestrator-retained `~/.cache/mml-tmp/permsweep4-keep/summary.txt` an
 | F045 | `main/game_800203A8:Mesh_draw_gouraud_tris` | 436 | 261203-153939-33e496 | unavailable | remains FUNCTIONAL; unavailable score (lost or empty search) |
 | F219 | `st19/text_8010F628:St19_sparks_step_draw` | 436 | 261203-154148-7cc390 | 3018 | remains FUNCTIONAL |
 | F078 | `main/game_800485E4:Map_clip_diamond` | 448 | 261203-154343-b126c5 | unavailable | remains FUNCTIONAL; unavailable score (lost or empty search) |
-| F175 | `st0a/text_80108794:Stg_track_player_pitch` | 456 | 261203-154353-840297 | 55 | remains FUNCTIONAL |
+| F175 | `st0a/woods_boss:Stg_track_player_pitch` | 456 | 261203-154353-840297 | 55 | remains FUNCTIONAL |
 | F187 | `st0c/text_80105868:Stg_track_player_pitch` | 456 | 261203-154549-dca925 | 55 | remains FUNCTIONAL |
 | F195 | `st10/text_8010558C:Stg_track_player_pitch` | 456 | 261203-154600-46ac5c | 60 | remains FUNCTIONAL |
 | F224 | `st1a/text_80117BCC:St1a_choose_next_state` | 480 | 261203-154755-d00580 | 120 | remains FUNCTIONAL |
@@ -166,7 +166,7 @@ Lowest non-zero priority rows from the brief:
 
 | ID | Unit and function | Best score |
 |---|---|---:|
-| F175 | `st0a/text_80108794:Stg_track_player_pitch` | 55 |
+| F175 | `st0a/woods_boss:Stg_track_player_pitch` | 55 |
 | F187 | `st0c/text_80105868:Stg_track_player_pitch` | 55 |
 | F195 | `st10/text_8010558C:Stg_track_player_pitch` | 60 |
 | F083 | `main/game_800485E4:Contact_test_object` | 77 |
