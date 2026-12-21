@@ -42,8 +42,7 @@ release programs ask for your disc image on first start; nothing from the game s
 
 The rules for 2.0:
 
-- Every 2.0 feature is an option. With all of them off, 2.0 plays exactly like 1.0; every merge into `mml1-2.0` is
-  checked against a replay of the 1.0 release.
+- Every 2.0 feature is an option in the game's menus. For the unchanged game, 1.0.1 always stays available.
 - The PS1 rebuild stays byte-identical on every branch. 2.0 code lives only in the PC port.
 - The options live in the game's own menus. The launcher keeps only what must be set before the game starts.
 - 2.0 keeps its own save files. It can import a 1.0 save, and never changes the 1.0 save.
