@@ -13,7 +13,7 @@ st1a `func_80105DD8`.
 
 | Unit | Function | Figures | Form tried | Why it stays |
 | --- | --- | --- | --- | --- |
-| st1a/text_8010C530 | `func_80111E44` | codegen identical with the macros (`--nonmatching`: 1 line, a jump target at the same function offset) | `STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210)`; `STG_SET_HALF_PAIR` for the zero words at +0x44, +0x48, +0x64 (twice); committed in that form | the zero word at +0x74 covers the byte `f74` and `pad75[0..2]`: no pair of real fields, so neither pair macro nor the planned four-field macro applies until `StgRec` names those bytes (`include/ovl/stgrec.h`, lane6's; found work). The cast store stays (D16) and so does FUNCTIONAL, with its functest |
+| st1a/ground_actors | `func_80111E44` | codegen identical with the macros (`--nonmatching`: 1 line, a jump target at the same function offset) | `STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210)`; `STG_SET_HALF_PAIR` for the zero words at +0x44, +0x48, +0x64 (twice); committed in that form | the zero word at +0x74 covers the byte `f74` and `pad75[0..2]`: no pair of real fields, so neither pair macro nor the planned four-field macro applies until `StgRec` names those bytes (`include/ovl/stgrec.h`, lane6's; found work). The cast store stays (D16) and so does FUNCTIONAL, with its functest |
 
 ## Measured along the way
 

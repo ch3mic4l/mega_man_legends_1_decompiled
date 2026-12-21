@@ -25,7 +25,7 @@ The score is the permuter’s best score. The seed column identifies the source 
 | F179 | `st0b/text_80101270:Stg_update_multi_part_actor` | 2076 | committed FUNCTIONAL | 261202-025132-0af610 | 50 | remains FUNCTIONAL |
 | F246 | `shl_0d/text:Shl_append_beam_segments` | 776 | committed FUNCTIONAL | 261202-025103-fa7722 | 136 | remains FUNCTIONAL |
 | F148 | `st05/text_8011A194:Stg_landing_sequence_step` | 792 | committed FUNCTIONAL | 261202-025049-3223a3 | 235 | remains FUNCTIONAL |
-| F235 | `st1a/text_8012B97C:Stg_player_in_box` | 104 | committed FUNCTIONAL | 261202-035306-93004a | 150 | remains FUNCTIONAL |
+| F235 | `st1a/terminal_messages:Stg_player_in_box` | 104 | committed FUNCTIONAL | 261202-035306-93004a | 150 | remains FUNCTIONAL |
 | F115 | `main/game_80031618:func_80031D5C` | 112 | committed FUNCTIONAL | 261202-035300-1ddb13 | 30 | remains FUNCTIONAL |
 | F022 | `main/game_80017618:Cd_read_buffer_start` | 228 | committed FUNCTIONAL | 261202-035338-527dcf | 420 | remains FUNCTIONAL |
 | F098 | `main/game_8005ECE0:Start_pair_digits_draw` | 236 | committed FUNCTIONAL | 261202-035410-e0e7e5 | 1567 | remains FUNCTIONAL |
@@ -36,7 +36,7 @@ The score is the permuter’s best score. The seed column identifies the source 
 | F198 | `st11/npcs_and_shooters:Stg_launch_from_third_point` | 260 | committed FUNCTIONAL | 261202-053606-8b7a66 | 30 | no improvement |
 | F016 | `main/game_80017618:Fade_draw_overlay` | 268 | committed FUNCTIONAL | 261202-053708-5b098c | 30 | remains FUNCTIONAL |
 | F213 | `st17/orbit_actor:St17_cursor_effect_start` | 280 | committed FUNCTIONAL | 261202-053559-5841d9 | unavailable | worker killed during shutdown, exit 2, lowest logged score 119 |
-| F228 | `st1a/text_8011C870:St1a_step_spinning_fade` | 300 | committed FUNCTIONAL | 261202-053638-8f92a4 | 1257 | remains FUNCTIONAL |
+| F228 | `st1a/boss_and_shots:St1a_step_spinning_fade` | 300 | committed FUNCTIONAL | 261202-053638-8f92a4 | 1257 | remains FUNCTIONAL |
 
 ### First four submissions
 

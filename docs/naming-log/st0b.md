@@ -434,11 +434,11 @@ No new names: each function's one-line behaviour is an init step or a store sequ
 | `func_80102F98` | `st0b/text_80101270.c` | kept | none | none |
 | `func_801030BC` | `st0b/text_80101270.c` | kept | none | none |
 | `func_80103DE0` | `st0b/text_80101270.c` | kept | none | none |
-| `func_80117AB4` | `st1a/text_80113460.c` | kept | none | none |
-| `func_80114A7C` | `st1a/text_80113460.c` | scale and colour corrected | none | none |
-| `func_80112134` | `st1a/text_8010C530.c` | scale and colour, `obj` for `rec` | none | none |
-| `func_8011277C` | `st1a/text_8010C530.c` | kept | none | none |
-| `func_8010C1C8` | `st1a/text_80107D68.c` | scale and colour corrected, f78 added | none | none |
+| `func_80117AB4` | `st1a/actor_chaser.c` | kept | none | none |
+| `func_80114A7C` | `st1a/actor_chaser.c` | scale and colour corrected | none | none |
+| `func_80112134` | `st1a/ground_actors.c` | scale and colour, `obj` for `rec` | none | none |
+| `func_8011277C` | `st1a/ground_actors.c` | kept | none | none |
+| `func_8010C1C8` | `st1a/near_actor_modes.c` | scale and colour corrected, f78 added | none | none |
 
 ## m7-retry23c r1
 

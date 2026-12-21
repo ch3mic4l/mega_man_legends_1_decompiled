@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FAKEMATCH(narrow-latch) `Stg_player_in_box` of the st1a overlay (src/ovl/st1a/text_8012B97C.c; the C symbol of the PC build is st1a__Stg_player_in_box): a box test of the player's
+/* Equivalence test of the FAKEMATCH(narrow-latch) `Stg_player_in_box` of the st1a overlay (src/ovl/st1a/terminal_messages.c; the C symbol of the PC build is st1a__Stg_player_in_box): a box test of the player's
  * position against the four bytes of a blob (a1). The asm (Stg_player_in_box.s of the matching build's split), step by step:
  *   - v1 = lhu Player_work_pos [the player's x]; a0 = lbu 0(a1), then a0 = (a0 << 24) >> 24 arithmetic [signed byte b0]; v1 = (v1 << 16) >> 25 arithmetic [= the signed halfword >> 9];
  *     v1 = (v1 - a0) & 0xFFFF; a0 = lbu 2(a1) [b2]; v1 = v1 < a0 (unsigned); when v1 is 0 the result v0 is 0 and the function returns;

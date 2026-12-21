@@ -76,8 +76,8 @@ Compare register lifetimes in *callers* under the true shared declaration. The [
 | F087 | `main/game_800485E4` | `Moji_cmd_call_selected` | 112 | 11 | CALL | Cursor store and load scheduling, +8 B. [None of 591 direct calls](hard-m7-calleetype1.md#L7) consumes a result. **done: PS1EXACT(M11/P5 incompatible-call, bound-overrun)** (`834c7b6ad9` (lane commit `5bfdfb13aa`)). |
 | F210 | `st14/boss_and_lake_group` | `St14_step_walk_and_turn` | 1076 | 4 | CALL | Two product/add pairs want t1 instead of v0. [Rounding residue at the exit](hard-m7-f210ret1.md#L9) fails the return-value test. done: PS1EXACT(M11/P5) at `a38d5dc288` (lane commit `03767ef0da`) |
 | F213 | `st17/orbit_actor` | `St17_cursor_effect_start` | 280 | 2 | CALL | One extra outgoing store, another source changed. [Five arguments give zero but the sixth is read](hard-m7-fablepass13.md#L53), outside [M43]. done: PS1EXACT(M7/P5) at `aec2188abf` (lane commit `98026dfd0c`) |
-| F229 | `st1a/text_8011C870` | `Stg_colour_fade_step` | 436 | 8 | CALL | Four product/add pairs want t2 instead of v0. [Bitmap residue](hard-m7-calleetype1.md#L8) is unused. done: PS1EXACT(M11/P5) at `e6b8ac5d33` (lane commit `03b8234955`) |
-| F230 | `st1a/text_8011C870` | `Stg_colour_fade_step_alt` | 436 | 8 | CALL | Same four pairs. [Zero changed the fog setter's return and added a temporary](hard-m7-promo1hits1.md#L9). done: PS1EXACT(M11/P5) at `e6b8ac5d33` (lane commit `03b8234955`) |
+| F229 | `st1a/boss_and_shots` | `Stg_colour_fade_step` | 436 | 8 | CALL | Four product/add pairs want t2 instead of v0. [Bitmap residue](hard-m7-calleetype1.md#L8) is unused. done: PS1EXACT(M11/P5) at `e6b8ac5d33` (lane commit `03b8234955`) |
+| F230 | `st1a/boss_and_shots` | `Stg_colour_fade_step_alt` | 436 | 8 | CALL | Same four pairs. [Zero changed the fog setter's return and added a temporary](hard-m7-promo1hits1.md#L9). done: PS1EXACT(M11/P5) at `e6b8ac5d33` (lane commit `03b8234955`) |
 
 ## Refused redundant work (RED)
 
@@ -171,7 +171,7 @@ Trace all writers to the point of consumption. An observed in-range sample is in
 
 | ID | Unit | Function | B | Lines | Class | Decisive observation and previous evidence |
 |---|---|---|---:|---:|---|---|
-| F220 | `st1a/text_80103CB8` | `Stg_transition_step` | 532 | 0 | LIVE | [Deferred free requires a live slot zero](hard-m7-fnlstage11.md#L11) [P5/RB3]. Synthetic non-null examples cannot prove the invariant. |
+| F220 | `st1a/title_sequence` | `Stg_transition_step` | 532 | 0 | LIVE | [Deferred free requires a live slot zero](hard-m7-fnlstage11.md#L11) [P5/RB3]. Synthetic non-null examples cannot prove the invariant. |
 | F244 | `shl_05/text` | `Shl05_initialize_shot` | 616 | 0 | LIVE | [Signed +0x51E indexes eight rows](hard-m7-fnlbound2.md#L9) [P5]. [Plain named-field and pointer trials](hard-m7-fabletest1.md#L110) lost the repeated loads. |
 | F245 | `shl_09/text` | `Shl09_update_attachment_matrix` | 732 | 0 | LIVE | [Signed +0x53C has the same 0..7 obligation](hard-m7-fnlbound2.md#L10). [Registered scalar read](hard-m7-fabletest1.md#L112) only addresses code generation. |
 
@@ -183,7 +183,7 @@ All three are +40 B with 38 register and 21 stack differences each. Compare the 
 |---|---|---|---:|---:|---|---|
 | F194 | `st0e/text_80109094` | `Stg_fx_sparks_update` | 864 | 103 | ARG | [Explicit pads cost seven lines](hard-m7-ovlpromo2.md#L93) even on the older close form. By-value residue fails D17. |
 | F208 | `st14/stage_objects` | `Stg_fx_sparks_update` | 864 | 103 | ARG | [Same review reversal](hard-m7-ovlpromo2.md#L95). Packed seed still 53 at 856 B. |
-| F232 | `st1a/text_80127AE4` | `Stg_fx_sparks_update` | 864 | 103 | ARG | [Same 53-line floor in the three-way trial](hard-m7-astrapass10.md#L39). Preserve initialized arguments. |
+| F232 | `st1a/effects` | `Stg_fx_sparks_update` | 864 | 103 | ARG | [Same 53-line floor in the three-way trial](hard-m7-astrapass10.md#L39). Preserve initialized arguments. |
 
 ## Constant placement and allocation priority (SET)
 
@@ -211,7 +211,7 @@ Map each address to its real owner and trace its last use through the next call.
 | F062 | `main/game_80043F34` | `StgFx_step_effect` | 592 | 7 | ADDR | [First D_800B5338 base and one halving register](hard-m7-stgfxshape1.md#L13). Ea/32u worse. [Second alias refused](hard-m7-opusswarm2.md#L169). [One hand round](hard-m7-handround1.md) (2026-12-17): the by-symbol update needs a scalar declaration of the word (expand, `memory_address()`): a PS1-exact question; no new form. |
 | F094 | `main/game_800485E4` | `Hud_draw_weapon_gauge` | 520 | 38 | ADDR | −4 B. [Weapon_slot_stat_tables folded into the low half](hard-m7-fbmain2.md#L106), 0x7fff late. Actual loop hoists too much. Volatile lacks evidence. One hand round (m7-handround2, 18 new forms, `hard-m7-handround2.md` on lane7): no match, stays FUNCTIONAL; perm-hard 2: all 6 seeds done, best 412, no hit ([results](#perm-hard-round-2-results-m7-tailreport1)): final. |
 | F139 | `st03/text` | `St03_step_area_2_scene_select` | 724 | 37 | ADDR | +4 B. [Scene_work.f24 keeps s2 saved](hard-m7-fbxarg1.md#L40). Scoped extra argument and symbol view still miss. One-line scalar extern route fails [P5]. One hand round (m7-handround2, 22 new forms, `hard-m7-handround2.md` on lane7): no match, stays FUNCTIONAL; final. |
-| F234 | `st1a/text_80127AE4` | `Stg_place_owner_orbit_sprite` | 536 | 59 | ADDR | −36 B. [SceneIdView spans two separate scene bytes](hard-m7-opusform8.md#L122) [M34]. Legal paired-byte helper still 25. [One hand round](hard-m7-handround3.md) (2026-12-17): eight legal spellings (forms 2, 3, 5 to 10), best 16 lines at the exact size (form 2, score 655); two refused controls apart from them (forms 1 and 4, a `u16` member or index read over the two scene bytes, OF8-Q1 (c) class: 12 lines, score 60, names only). Only those give the in-struct MEM (expand): a PS1-exact question. done: PS1EXACT(M34 scene view) at `ec1767c06b` (lane commit `a23d553755`) |
+| F234 | `st1a/effects` | `Stg_place_owner_orbit_sprite` | 536 | 59 | ADDR | −36 B. [SceneIdView spans two separate scene bytes](hard-m7-opusform8.md#L122) [M34]. Legal paired-byte helper still 25. [One hand round](hard-m7-handround3.md) (2026-12-17): eight legal spellings (forms 2, 3, 5 to 10), best 16 lines at the exact size (form 2, score 655); two refused controls apart from them (forms 1 and 4, a `u16` member or index read over the two scene bytes, OF8-Q1 (c) class: 12 lines, score 60, names only). Only those give the in-struct MEM (expand): a PS1-exact question. done: PS1EXACT(M34 scene view) at `ec1767c06b` (lane commit `a23d553755`) |
 
 ## Incoming register state (ABI)
 
@@ -252,7 +252,7 @@ First account for real address-taken locals, saved registers, outgoing arguments
 
 | ID | Unit | Function | B | Lines | Class | Decisive observation and previous evidence |
 |---|---|---|---:|---:|---|---|
-| F227 | `st1a/text_8011C870` | `Stg_step_scaled_motion` | 704 | 47 | FRAME | Equal size, 0x30 vs 0x40 frame. [Even with the frame closed](hard-m7-hardhand5.md#L43) the draw pointer, X/Z reads and two pos.y stores differ. **MATCHING since m7-halfpair227** ([log](hard-m7-halfpair227.md)): halfword-pair reads of the fixed position, pos.y stored twice, per-arm s16 clamp bound (the frame). |
+| F227 | `st1a/boss_and_shots` | `Stg_step_scaled_motion` | 704 | 47 | FRAME | Equal size, 0x30 vs 0x40 frame. [Even with the frame closed](hard-m7-hardhand5.md#L43) the draw pointer, X/Z reads and two pos.y stores differ. **MATCHING since m7-halfpair227** ([log](hard-m7-halfpair227.md)): halfword-pair reads of the fixed position, pos.y stored twice, per-arm s16 clamp bound (the frame). |
 | F247 | `support/text` | `Support_draw_weapon_list` | 2920 | 580 | FRAME | −52 B. [0x98 vs 0x40 frame, 415 plain vs 229 refused](hard-m7-opusswarm2.md#L242). Current comparison has 131 s0/t5 substitutions. [M34] still applies. |
 | F075 | `main/game_800485E4` | `Map_part_collide` | 9532 | 1707 | FRAME | −468 B. [Type mask, saves, diagonal copies and cross-jump](hard-m7-partcoll1.md#L72). [654 depends on dead work](hard-m7-partcoll1.md#L57) and still misses size. |
 
@@ -287,7 +287,7 @@ job). The job is each seed's last search job, seeds 1 to 6 in order.
 | F215 | `st17/point_actors_shots` | `St17_draw_sphere_quads` | 2078 / 1923 / 1970 / 1713 / 1718 / 1888 | 1713 | 6 of 6 seeds done | 12 | `261217-124302-0b1038`, `261217-124348-6ab0de`, `261217-131444-9c1e05`, `261217-131951-75d3e6`, `261217-131806-ddb01a`, `261217-131914-093429` |
 | F216 | `st17/air_battle_timeline` | `Stg_spawn_linked_records` | 422 / 266 / 276 / 226 / 401 / 266 | 226 | 6 of 6 seeds done | 6 | `261217-064637-3bfc8c`, `261217-070721-4a63e5`, `261217-070850-8c0235`, `261217-070711-76a9bd`, `261217-071935-2b36bc`, `261217-073955-111b37` |
 | F217 | `st19/text` | `St19_step_aim_release_child` | 3803 / 3803 / 3813 / 3803 / 3803 / 3803 | 3803 | 6 of 6 seeds done | 6 | `261217-055840-595a35`, `261217-060111-ce59c0`, `261217-061127-2bad88`, `261217-063039-11beb2`, `261217-063539-cc6601`, `261217-063608-8f1925` |
-| F234 | `st1a/text_80127AE4` | `Stg_place_owner_orbit_sprite` | 2668 / 2478 / 2641 / 2680 / 2688 / 2688 | 2478 | 6 of 6 seeds done | 6 | `261217-025506-5d7750`, `261217-025736-9cf955`, `261217-033619-a9e074`, `261217-033201-a88db1`, `261217-032940-7d1835`, `261217-034715-fd4ecb` |
+| F234 | `st1a/effects` | `Stg_place_owner_orbit_sprite` | 2668 / 2478 / 2641 / 2680 / 2688 / 2688 | 2478 | 6 of 6 seeds done | 6 | `261217-025506-5d7750`, `261217-025736-9cf955`, `261217-033619-a9e074`, `261217-033201-a88db1`, `261217-032940-7d1835`, `261217-034715-fd4ecb` |
 | F241 | `st1d/text_801108AC` | `Stg_spawn_pass_nodes` | 300 / 300 / 300 / 300 / 300 / 300 | 300 | 6 of 6 seeds done | 6 | `261217-074151-bf8d95`, `261217-073951-51eb1d`, `261217-075642-0e703e`, `261217-081349-c2c1ba`, `261217-081553-07558a`, `261217-081630-870a9b` |
 
 F109 seed 6: its second job `261217-162306-3b0fb7` ended failed (exit 124, timeout) and the sweep asked again; read again at 18:0x

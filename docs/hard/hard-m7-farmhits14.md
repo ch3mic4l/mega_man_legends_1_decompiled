@@ -8,7 +8,7 @@ Each row: the best plain-C form (no scheduling device), its `tools/diff.py` figu
 | `func_8010DB28` | st14/boss_and_lake_group | not matched in the 30 min box | breadth over depth: left in asm, no figures kept |
 | `func_8010A54C` / `func_8011CFE8` | st08/text_801077AC (a family) | not matched in the 30 min box | breadth over depth: left in asm, no figures kept |
 | `func_80105F1C` | st08/text_80102498 | not matched in the 30 min box | breadth over depth: left in asm, no figures kept |
-| `func_80122A24` | st1a/text_8011C870 | not matched in the 30 min box | breadth over depth: left in asm, no figures kept |
+| `func_80122A24` | st1a/boss_and_shots | not matched in the 30 min box | breadth over depth: left in asm, no figures kept |
 | `func_80100BA4` | st0d/text | farm permuter best 470 after a 15 min run | register/schedule differences not reached by plain C |
 | `Stg_texture_sequence_pair7` (was `func_80103B84`) | st1e/text_80102AFC | 120 plain; farm permuter 55 (114,662 iterations, 8 cores, 900 s) | the permuter's best needs a scheduling device |
 | `func_801114D0` | st0a/text_8010F1F0 | 60 (one `lbu` position differs); farm permuter no gain in 600 s (76,548 iterations) | a single load position the plain forms do not move |

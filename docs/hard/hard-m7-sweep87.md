@@ -11,11 +11,11 @@ cannot be reached by `&= ~2` (sweep86 table).
 
 | Function | Unit | Best plain form | What differs |
 |---|---|---|---|
-| `func_80117B0C` | st1a text_80113460 | score 5 | the target reads `lbu 8(a0)` through `a0`; the farm permuter found nothing better |
+| `func_80117B0C` | st1a actor_chaser | score 5 | the target reads `lbu 8(a0)` through `a0`; the farm permuter found nothing better |
 | `func_8010A7E4` | st17 orbit_actor | 2 lines, score 60 | one scheduling slot of a `goto found` search loop; the only permuter hit parks `0xFFFFFF` in a `new_var` (device) |
 | `func_80118884` | st06 text_80117290 | score 1645 | target has `li v0,1` first and `lhu`; the farm permuter's best (640) needs three `new_var` temporaries (device) |
 | `func_80101A40` | st18 text | 2 lines, score 400 | `lh` (target) against `lhu` at +0x1E and +0x26; the permuter's score-0 hit routes the reads through `new_var` pointer/int temps (device); casts and the `StgFx` view (`f1E`, `f26`) did not change the load |
-| `func_801254E8` | st1a text_80124060 | score 2025 | the target holds the two constants `0x3D4860A0`, `0x2E60BF` in `a1`/`a0` before the position loads and keeps the packet in `a2`; no plain store order gives that (a parked-constant device) |
+| `func_801254E8` | st1a quad_actors_shutters | score 2025 | the target holds the two constants `0x3D4860A0`, `0x2E60BF` in `a1`/`a0` before the position loads and keeps the packet in `a2`; no plain store order gives that (a parked-constant device) |
 
 Skipped without a try (a device or a sub-record shape that needs one): `func_8011C790` (`&rec->f440` taken early), `func_8011BD08` (spawner with the 0x440 sub-record),
 `func_8010702C`.

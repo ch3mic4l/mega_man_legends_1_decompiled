@@ -20,7 +20,7 @@ these body forms unchanged.
 | 260 / `src/ovl/st13/objects_and_actors.c` / `func_80108840` | remove unused frame array | 6 | 234 | unchanged | FUNCTIONAL: original C retained |
 | 260 / `src/ovl/st0e/text_80109094.c` / `func_8010D118` | remove unused frame array | 6 | 234 | unchanged | FUNCTIONAL: original C retained |
 | 260 / `src/ovl/st14/stage_objects.c` / `func_80104808` | remove unused frame array | 6 | 234 | unchanged | FUNCTIONAL: original C retained |
-| 260 / `src/ovl/st1a/text_80124060.c` / `func_80125B50` | remove unused frame array | 6 | 234 | unchanged | FUNCTIONAL: original C retained |
+| 260 / `src/ovl/st1a/quad_actors_shutters.c` / `func_80125B50` | remove unused frame array | 6 | 234 | unchanged | FUNCTIONAL: original C retained |
 | 130 / `src/ovl/st0e/text.c` / `func_80100D88` | inline sub address at use | 12 | 539 | 120 -> 108 | experiment only; original source unchanged |
 | 130 / `src/ovl/st0e/text.c` / `func_80100EE8` | inline r address at use | 10 | 529 | 104 -> 92 | experiment only; original source unchanged |
 | 130 / `src/ovl/st14/boss_and_lake_group.c` / `func_8010E28C` | inline subrecord address at use | 12 | 539 | 120 -> 108 | experiment only; original source unchanged |

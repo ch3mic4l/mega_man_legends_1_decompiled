@@ -285,7 +285,7 @@ In Main Gate areas 10 to 16 the play stays in states 3 and 4 (no fight, no door)
 
 ### S1: UBSan index 11 out of bounds for `SVECTOR [11]` (fixed)
 
-- **Where.** st1a `func_80123260` ← `func_80123154` ← `func_80017210`, `src/ovl/st1a/text_8011C870.c` 3281 and 3282 (`6c7e61a83`): the
+- **Where.** st1a `func_80123260` ← `func_80123154` ← `func_80017210`, `src/ovl/st1a/boss_and_shots.c` 3281 and 3282 (`6c7e61a83`): the
   x and z reads of `PS1_P(StgRec, part->fF0)->f180[part->f0D]`. Main Gate area 2 at chapter 8, both seeds; seed 3 between passes
   9,200 and 9,300, in a fight (health 16, lock-on fire). The chapter-0 card of the same area (sanplay1) never reached it.
 - **Cause.** The function steps one part of a multi-part object. The part's index f0D picks an 8-byte vector of the owner's table at

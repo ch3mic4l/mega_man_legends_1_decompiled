@@ -58,7 +58,7 @@ no fix round of it is open (orchestrator 2026-11-22 03:08). The `stgsingle` nami
 | st13 80103B44 | lane3 stageasm18 closed; lane4 stgsingle3/5/15 (open) name other addresses; lane4 d16sweep3 released. | kept |
 | st00 8010F9F4 | decomp userpath23 and swfix fakematch3 closed; farmhits stgsingle14 (open) names other addresses. | kept |
 | st16 80100A7C | farmhits m7-stageasm20 by address, row still `in progress`: Servbot r1 and r3 done (r2 failed), master 9ff1c608fc names it, no fix round; its FUNCTIONAL body came to master in 5c80185038 and was renamed there by m7-stgfn1 (4d45f31faf): a stale row, released. lane4 stgsingle3/10/15 (open) name other addresses. | kept |
-| st1a 801066A0 | lane6 m7-matchsweep5 by address (done, master a20c8c0201, no fix round): released. lane4 m7-stgsingle2 (`st1a/text_80105278.c` single-copy Main Gate scene handlers, `in progress`): Servbot done, no master commit names it: unreleased, and the function is single-copy. | **reverted to FUNCTIONAL** (1ad9c158bd) |
+| st1a 801066A0 | lane6 m7-matchsweep5 by address (done, master a20c8c0201, no fix round): released. lane4 m7-stgsingle2 (`st1a/finale_scene.c` single-copy Main Gate scene handlers, `in progress`): Servbot done, no master commit names it: unreleased, and the function is single-copy. | **reverted to FUNCTIONAL** (1ad9c158bd) |
 
 ## Triage of every overlay FUNCTIONAL row at BASE
 
@@ -461,14 +461,14 @@ doc, "Appendix: every direct StgRec `f0E` access" (m7-stmatch2 r1, classes corre
 | `src/ovl/st19/cutscene_cues.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
 | `src/ovl/st19/script_actors.c` | 1 | 0 | 0 | 1 | 1 | 1 | 0 | 0 | 0 |
 | `src/ovl/st1a/text.c` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
-| `src/ovl/st1a/text_80105278.c` | 1 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 |
-| `src/ovl/st1a/text_80107D68.c` | 6 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 |
-| `src/ovl/st1a/text_8010C530.c` | 3 | 1 | 0 | 8 | 12 | 0 | 0 | 0 | 0 |
-| `src/ovl/st1a/text_80117BCC.c` | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 |
-| `src/ovl/st1a/text_8011C870.c` | 4 | 4 | 0 | 5 | 15 | 0 | 0 | 0 | 0 |
-| `src/ovl/st1a/text_80123C00.c` | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `src/ovl/st1a/text_80124060.c` | 5 | 1 | 0 | 11 | 6 | 3 | 0 | 0 | 0 |
-| `src/ovl/st1a/text_80127AE4.c` | 4 | 3 | 0 | 1 | 9 | 0 | 0 | 0 | 0 |
+| `src/ovl/st1a/finale_scene.c` | 1 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 |
+| `src/ovl/st1a/near_actor_modes.c` | 6 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 |
+| `src/ovl/st1a/ground_actors.c` | 3 | 1 | 0 | 8 | 12 | 0 | 0 | 0 | 0 |
+| `src/ovl/st1a/foe_combat.c` | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 |
+| `src/ovl/st1a/boss_and_shots.c` | 4 | 4 | 0 | 5 | 15 | 0 | 0 | 0 | 0 |
+| `src/ovl/st1a/foe_part_pose.c` | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st1a/quad_actors_shutters.c` | 5 | 1 | 0 | 11 | 6 | 3 | 0 | 0 | 0 |
+| `src/ovl/st1a/effects.c` | 4 | 3 | 0 | 1 | 9 | 0 | 0 | 0 | 0 |
 | `src/ovl/st1b/text.c` | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 |
 | `src/ovl/st1b/text_801022D4.c` | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | `src/ovl/st1b/text_801054DC.c` | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -493,11 +493,11 @@ assignment:
 | Group | Lines | Sites (file:line, access) | In the verdict? |
 | --- | ---: | --- | --- |
 | StgRec itself through a byte or kind view | 6 | st13 `tile_scripts_boss_trio.c`:423 store 0, :427 read-u as index `[* 2]`; st03 `text_80111524.c`:1609 store 0, :1613 read-u as index (`record_bytes = (u8 *)rec`); st17 `glow_sparks.c`:343 read-s as table index (`StgRec *groups`); st07 `text.c`:2595 an `s16` halfword read over `f0E`/`f0F` (a 2-byte field of this kind, not the byte) | yes (the first five agree with the table: index reads unsigned, st17's signed); st07's halfword is another field shape, ruled out |
-| Another record reached through a link, id lookup or pool allocator (kind not tied to StgRec in the headers) | 36 | id lookup `func_80036294`: st19 `text.c`:3528 store, st1d `text.c`:1168, 1209, 1217, 1223, 1280, 1285 rmw-u; links: st09 `text.c`:549 and st1d `text.c`:1565 read-s (`links->link_a`), st00 `text_80106B10.c`:2252, 2253 and st09 `text_80111650.c`:790, 791 rmw-u (`t->f34`/`f38`), st1a `text_80117BCC.c`:1511, 1514, 1933, 1981, 2080, 2083 store (`f68`/`f6C`), st05 `text_80113E6C.c`:729, 780, 977, 1042, 1097, 1165, 1268, 1338, 1359 rmw-u, 1562, 1606 read-s test `& 0x80`, 1567 store; st05 `text_80111F80.c`:878, 929 read-u mask test (`D_801380A0[]`); pool allocators: st0b `text_80116A88.c`:1107, 1116 and st19 `cutscene_cues.c`:1196 store (`func_80031418`) | no: ruled out as of unknown kind (they agree with the table where they test or mask) |
+| Another record reached through a link, id lookup or pool allocator (kind not tied to StgRec in the headers) | 36 | id lookup `func_80036294`: st19 `text.c`:3528 store, st1d `text.c`:1168, 1209, 1217, 1223, 1280, 1285 rmw-u; links: st09 `text.c`:549 and st1d `text.c`:1565 read-s (`links->link_a`), st00 `text_80106B10.c`:2252, 2253 and st09 `text_80111650.c`:790, 791 rmw-u (`t->f34`/`f38`), st1a `foe_combat.c`:1511, 1514, 1933, 1981, 2080, 2083 store (`f68`/`f6C`), st05 `text_80113E6C.c`:729, 780, 977, 1042, 1097, 1165, 1268, 1338, 1359 rmw-u, 1562, 1606 read-s test `& 0x80`, 1567 store; st05 `text_80111F80.c`:878, 929 read-u mask test (`D_801380A0[]`); pool allocators: st0b `text_80116A88.c`:1107, 1116 and st19 `cutscene_cues.c`:1196 store (`func_80031418`) | no: ruled out as of unknown kind (they agree with the table where they test or mask) |
 | Pool records written by byte helpers | 11 | `p[0xE] = a` after `func_80031618` (st0b `text_8010A110.c`:4827, st19 `awards_and_effects.c`:2101, st00 `text_80111718.c`:3280, st03 `text_8010EC54.c`:841, st17 `part_motion_particles.c`:1160, st0a `text_8010F1F0.c`:2443); st02 `text_80103D8C.c`:453 (`emitter`); `Pool_take_classE0_object` st0e `text_80109094.c`:396, st14 `stage_objects.c`:454; `func_80031498` st14 `lake_scene.c`:234; and st17 `part_motion_particles.c`:1148 (a comment) | no: effect or small-object pools, other records |
 | Sub-records and halfword views (another record at +0xE) | 10 | st14 `boss_and_lake_group.c`:824, 825, 827 (`u16` at StgRec +0x336), st0a `text_80103168.c`:838 (+0x336), st05 `text_801060D4.c`:1223 (+0x356), st06 `text_80117290.c`:774 (+0x44E), st02 `text_80103D8C.c`:1279, 1294, 1306 (`ObjHdr` fx `s16`), st0b `text_80101270.c`:2614 (waypoint `s16`) | no: not StgRec +0x0E |
-| Descriptor-table bytes | 3 | `D_8009884C[f02]` row byte 0xE: st1a `text_80117BCC.c`:1567, st0b `text_80101270.c`:2421, st0a `text_80108794.c`:2085 | no: the per-kind descriptor, not the record |
-| Declarations | 10 | pad and array bounds `[0xE]`: st09 `text_80103E80.c`:69, st1a `text_8010C530.c`:1240, st1a `text_80117BCC.c`:287, st0b `text_80101270.c`:2698, st09 `text_8010A13C.c`:2378, st1a `text_80113460.c`:297, st18 `text.c`:1125, 1154, st14 `interactive_and_patrol_actors.c`:2520, st15 `text.c`:1117 | no: not accesses |
+| Descriptor-table bytes | 3 | `D_8009884C[f02]` row byte 0xE: st1a `foe_combat.c`:1567, st0b `text_80101270.c`:2421, st0a `text_80108794.c`:2085 | no: the per-kind descriptor, not the record |
+| Declarations | 10 | pad and array bounds `[0xE]`: st09 `text_80103E80.c`:69, st1a `ground_actors.c`:1240, st1a `foe_combat.c`:287, st0b `text_80101270.c`:2698, st09 `text_8010A13C.c`:2378, st1a `actor_chaser.c`:297, st18 `text.c`:1125, 1154, st14 `interactive_and_patrol_actors.c`:2520, st15 `text.c`:1117 | no: not accesses |
 
 ### Item 3: type-blocked census rows
 
@@ -711,14 +711,14 @@ No compare reads `f0E` unsigned; the unsigned reads are the arithmetic and index
 - `src/ovl/st19/cutscene_cues.c`: 1222:18 st
 - `src/ovl/st19/script_actors.c`: 571:12 m-u, 833:14 st, 833:25 r-u, 836:19 c-s
 - `src/ovl/st1a/text.c`: 329:52 A-st:STG_SET_BYTE_QUAD
-- `src/ovl/st1a/text_80105278.c`: 1269:29 r-u, 1434:22 st, 1436:22 st, 1442:22 st, 1444:22 st
-- `src/ovl/st1a/text_80107D68.c`: 536:18 st, 881:34 r-u, 938:43 r-u, 1146:18 r-u, 1355:28 r-u, 2178:18 r-u, 2185:12 st, 2185:26 r-u
-- `src/ovl/st1a/text_8010C530.c`: 35:16 st, 169:20 st, 172:24 c-s, 180:20 st, 180:34 r-u, 320:64 r-s, 324:50 r-u, 328:33 c-s, 336:46 r-u, 551:58 c-s, 2382:26 st, 2384:30 c-s, 2393:30 st, 2404:30 c-s, 2409:30 st, 2412:37 c-s, 2425:30 st, 2444:30 c-s, 2450:30 st, 2454:37 c-s, 2491:30 st, 2520:14 st, 2550:14 st, 2579:14 st
-- `src/ovl/st1a/text_80117BCC.c`: 969:10 m-u, 1918:21 m-u, 1967:21 m-u, 1984:21 m-u
-- `src/ovl/st1a/text_8011C870.c`: 1472:17 st, 1539:21 st, 1541:21 st, 1545:17 st, 1556:35 r-s, 1623:139 r-s, 1701:10 st, 1735:21 r-u, 1736:14 st, 1805:14 st, 1818:14 st, 1834:14 st, 1900:23 r-u, 1903:21 st, 1915:25 st, 1961:26 c-s, 1961:44 st, 1961:63 r-s, 1961:85 c-s, 1971:22 st, 2017:26 c-s, 2017:44 st, 2017:63 r-s, 2017:85 c-s, 2027:22 st, 2374:25 c-s, 3330:44 r-u, 3335:44 r-u
-- `src/ovl/st1a/text_80123C00.c`: 81:39 r-u
-- `src/ovl/st1a/text_80124060.c`: 1440:38 c-s, 1443:46 r-u, 1444:30 st, 1494:38 c-s, 1497:46 r-u, 1498:30 st, 1548:38 c-s, 1551:46 r-u, 1552:30 st, 1578:25 c-s, 1581:17 m-u, 1582:25 c-s, 1598:25 c-s, 1601:17 m-u, 1602:25 c-s, 1608:21 c-s, 1652:38 c-s, 1655:46 r-u, 1656:30 st, 1677:10 st, 1677:21 r-u, 1679:18 c-s, 1698:24 m-u, 1699:36 c-s, 1717:25 r-s, 1743:13 st
-- `src/ovl/st1a/text_80127AE4.c`: 82:28 c-s, 85:28 r-u, 86:16 st, 153:20 st, 180:58 r-u, 181:10 st, 242:51 r-s, 258:13 st, 350:19 r-u, 353:14 st, 353:25 r-u, 379:12 st, 398:16 st, 422:20 st, 818:13 st, 1424:44 r-s, 1427:44 r-s
+- `src/ovl/st1a/finale_scene.c`: 1269:29 r-u, 1434:22 st, 1436:22 st, 1442:22 st, 1444:22 st
+- `src/ovl/st1a/near_actor_modes.c`: 536:18 st, 881:34 r-u, 938:43 r-u, 1146:18 r-u, 1355:28 r-u, 2178:18 r-u, 2185:12 st, 2185:26 r-u
+- `src/ovl/st1a/ground_actors.c`: 35:16 st, 169:20 st, 172:24 c-s, 180:20 st, 180:34 r-u, 320:64 r-s, 324:50 r-u, 328:33 c-s, 336:46 r-u, 551:58 c-s, 2382:26 st, 2384:30 c-s, 2393:30 st, 2404:30 c-s, 2409:30 st, 2412:37 c-s, 2425:30 st, 2444:30 c-s, 2450:30 st, 2454:37 c-s, 2491:30 st, 2520:14 st, 2550:14 st, 2579:14 st
+- `src/ovl/st1a/foe_combat.c`: 969:10 m-u, 1918:21 m-u, 1967:21 m-u, 1984:21 m-u
+- `src/ovl/st1a/boss_and_shots.c`: 1472:17 st, 1539:21 st, 1541:21 st, 1545:17 st, 1556:35 r-s, 1623:139 r-s, 1701:10 st, 1735:21 r-u, 1736:14 st, 1805:14 st, 1818:14 st, 1834:14 st, 1900:23 r-u, 1903:21 st, 1915:25 st, 1961:26 c-s, 1961:44 st, 1961:63 r-s, 1961:85 c-s, 1971:22 st, 2017:26 c-s, 2017:44 st, 2017:63 r-s, 2017:85 c-s, 2027:22 st, 2374:25 c-s, 3330:44 r-u, 3335:44 r-u
+- `src/ovl/st1a/foe_part_pose.c`: 81:39 r-u
+- `src/ovl/st1a/quad_actors_shutters.c`: 1440:38 c-s, 1443:46 r-u, 1444:30 st, 1494:38 c-s, 1497:46 r-u, 1498:30 st, 1548:38 c-s, 1551:46 r-u, 1552:30 st, 1578:25 c-s, 1581:17 m-u, 1582:25 c-s, 1598:25 c-s, 1601:17 m-u, 1602:25 c-s, 1608:21 c-s, 1652:38 c-s, 1655:46 r-u, 1656:30 st, 1677:10 st, 1677:21 r-u, 1679:18 c-s, 1698:24 m-u, 1699:36 c-s, 1717:25 r-s, 1743:13 st
+- `src/ovl/st1a/effects.c`: 82:28 c-s, 85:28 r-u, 86:16 st, 153:20 st, 180:58 r-u, 181:10 st, 242:51 r-s, 258:13 st, 350:19 r-u, 353:14 st, 353:25 r-u, 379:12 st, 398:16 st, 422:20 st, 818:13 st, 1424:44 r-s, 1427:44 r-s
 - `src/ovl/st1b/text.c`: 925:16 st, 1134:23 st, 1231:16 st
 - `src/ovl/st1b/text_801022D4.c`: 245:31 r-u, 304:34 r-u, 524:18 r-u, 738:22 r-u
 - `src/ovl/st1b/text_801054DC.c`: 578:58 r-s, 581:40 r-s

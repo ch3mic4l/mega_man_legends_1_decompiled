@@ -91,7 +91,7 @@ is a scripted or steering step of a stage object whose kind the code does not sh
 | `func_8010AB8C` | st03 `text_8010A5D0` | kept (4 lines; names `Sce_flag_test`) | none (`sub`, `turn`, `dx`, `dz`) | none |
 | `func_8010CE38` | st05 `text_8010C8A0` | shortened (4 lines) | none (`tail`, `frame`, `collision_flags`, `result`, `pl`) | proposed `Stg_steer_with_ground_limit` kept |
 | `func_801029CC`, `func_801028DC`, `func_80101F5C` | st0a `text`, st0c `text`, st10 `text` | new (3 lines, one text) | none (`tail`, `hit`, `height`, `pl`) | none |
-| `func_8010EB74` | st1a `text_8010C530` | kept (4 lines) | `res` -> `verdict` | none |
+| `func_8010EB74` | st1a `ground_actors` | kept (4 lines) | `res` -> `verdict` | none |
 
 ## m7-stgname2 r1
 - The near-actor module (`Stg_near_actor_init` / `Stg_near_actor_step`; the mode f09 = f0D & 7 picks one of nine mode handlers, each with

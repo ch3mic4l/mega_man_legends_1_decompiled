@@ -25,7 +25,7 @@ No farm run.
 Best plain C: score 30, 3 differing lines (the placement of one `move s0,v0`). It needs a shaping alias (`tgt = &r->f180[0].vx`), which is a scheduling device, so it is not a conversion;
 the alias-free form scores 60. Farm permuter (16 cores, 10 min): submitted, no result (cancelled at the 2400 s deadline, farm saturated).
 
-### func_80123A64 (`src/ovl/st1a/text_8011C870.c`, 412 B)
+### func_80123A64 (`src/ovl/st1a/boss_and_shots.c`, 412 B)
 Plain C: score 590, 416 B against 412 B. Farm permuter: submitted, no result (farm saturated).
 
 ### func_8010DB28 (`src/ovl/st14/boss_and_lake_group.c`, 420 B)
@@ -35,7 +35,7 @@ Plain C: score 205, 416 B against 420 B; the next state is in `a2` where the tar
 Plain C: score 2295, 428 B against 420 B. The target uses `s0`-`s3` only; the form here needs `s4` and a sign-extended copy. The sibling `func_8011CFE8` (st06, same routine with the table
 `D_8012B23C`) was skipped for the same reason. Farm permuter: submitted, no result (farm saturated).
 
-### func_80122A24 (`src/ovl/st1a/text_8011C870.c`, 420 B)
+### func_80122A24 (`src/ovl/st1a/boss_and_shots.c`, 420 B)
 Plain C: score 334, 23 differing lines. The frame is 0x38 against the target's 0x48 (an extra 0x10 of locals that nothing in the logic explains), and the tail `or` order and registers
 differ. It needs `extern s16 D_80133160[];` in `include/ovl/st1a_decls.h`. Farm permuter: submitted, no result (farm saturated).
 

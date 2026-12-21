@@ -29,7 +29,7 @@ decomp, lane3, lane4, lane6, farmhits) before each commit.
 | st1d | `Stg_actor_variant_init`, `func_8010965C` | address held in a pointer local across a call only to land in a saved register (D7) |
 | st1e | `func_80100D84` | write-only frame-pad local `StgPos pos` (D5); without it 204 / 220 B (sw29, stageasm53) |
 | st15 | `func_801003A0` | file busy (`st15/epilogue.c`) |
-| st1a | `func_8011BC80` | file busy (`text_80117BCC.c`) |
+| st1a | `func_8011BC80` | file busy (`foe_combat.c`) |
 | st17 | `func_80118578`, `func_80113234`, `func_801136C4` | files busy (`air_battle_timeline.c`, `point_actors_shots.c` changed by another lane); `func_80113234` / `func_801136C4` are already MATCHING (stagesingle3) |
 
 The retry9a leftovers that `docs/hard/hard-m7-retry9a.md` logs with a recorded device (D7 pointer locals, frame-shaping arrays,

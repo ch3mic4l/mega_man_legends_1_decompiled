@@ -133,7 +133,7 @@ Diffs ran against a stale linked ELF, the tool's "by name" mode, where some func
 | A1 | st06/text_8010FF90 | `func_80110AF0` | 180 | 1 | MATCH |
 | A1 | st17/air_battle_parts | `func_80103520` | 404 | 3 | MATCH |
 | A1 | st0e/text_8010148C | `func_80105B60` | 524 | 1 | MATCH |
-| A1 | st1a/text_80127AE4 | `func_801284E0` | 656 | 4 | MATCH |
+| A1 | st1a/effects | `func_801284E0` | 656 | 4 | MATCH |
 | A1 | st0c/text | `func_80102568` | 884 | 1 | MATCH |
 | A2 | st0e/text_80109094 | `func_80109C8C` | 116 | 3 | MATCH |
 | A2 | st03/text_80111524 | `func_801132F8` | 180 | 3 | MATCH |

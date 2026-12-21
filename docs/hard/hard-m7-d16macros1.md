@@ -176,10 +176,10 @@ From `tools/devicelint.py --classify` at the trial's last commit. The remaining 
 | `st19/proximity_actor_shots.c` | 9 | decomp |
 | `st19/awards_and_effects.c` | 5 | decomp |
 | `st1a/text.c` | 3 | swfix |
-| `st1a/text_8010C530.c` | 3 | swfix |
-| `st1a/text_8011C870.c` | 6 | swfix |
-| `st1a/text_80124060.c` | 2 | swfix |
-| `st1a/text_80127AE4.c` | 7 | swfix |
+| `st1a/ground_actors.c` | 3 | swfix |
+| `st1a/boss_and_shots.c` | 6 | swfix |
+| `st1a/quad_actors_shutters.c` | 2 | swfix |
+| `st1a/effects.c` | 7 | swfix |
 | `st1b/text_80106F04.c` | 1 | swfix |
 | `st1d/text_801108AC.c` | 1 | decomp |
 

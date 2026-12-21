@@ -695,7 +695,7 @@ About 69 overlay functions converted to C by m7-sweep86 (st00, st0e, st11, st13,
 
 
 ### The sweep87 conversions (m7-sweep87 r1, 2026-10-25): names kept
-The overlay functions converted by m7-sweep87 (st00 TitleCtl handlers and state steps, st05 `func_80125124`, st1a `func_8010C484`, `func_80113E04`, `func_801231A0` and the `text_80124060.c` partner/sub-record family) got a block comment and readable parameters and locals (`obj`, `fx`, `partner`, `sub`, `pos`). **None is renamed**: each is a per-frame step or init of a stage object reached through a handler table or a caller not yet read, so the comments say only what the body shows. Tables and globals keep `D_`.
+The overlay functions converted by m7-sweep87 (st00 TitleCtl handlers and state steps, st05 `func_80125124`, st1a `func_8010C484`, `func_80113E04`, `func_801231A0` and the `quad_actors_shutters.c` partner/sub-record family) got a block comment and readable parameters and locals (`obj`, `fx`, `partner`, `sub`, `pos`). **None is renamed**: each is a per-frame step or init of a stage object reached through a handler table or a caller not yet read, so the comments say only what the body shows. Tables and globals keep `D_`.
 
 
 ### The jointed model drawers (m7-lane6big12 r1, 2026-10-25)

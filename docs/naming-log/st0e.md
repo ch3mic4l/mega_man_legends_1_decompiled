@@ -53,7 +53,7 @@ per-frame step `func_80106F9C` uses it). A new view type `StgArea308` (`include/
 | Function | Unit | Comment | Locals/parameters renamed | Names given |
 | --- | --- | --- | --- | --- |
 | `func_801071D0` | st0b `text_80101270` | new (3 lines) | none (`rec`, `table_out`, `rowtab_args`, `table`, `i`) | none |
-| F164 `func_80107060`, `func_801019DC`, `func_801087E0`, `func_8010D124` | st00 `text_80106B10`, st0e `text_8010148C`, st14 `interactive_and_patrol_actors`, st1a `text_8010C530` | new (4 lines, one text) | st00 `arg` -> `obj` | none (view `StgArea308`) |
+| F164 `func_80107060`, `func_801019DC`, `func_801087E0`, `func_8010D124` | st00 `text_80106B10`, st0e `text_8010148C`, st14 `interactive_and_patrol_actors`, st1a `ground_actors` | new (4 lines, one text) | st00 `arg` -> `obj` | none (view `StgArea308`) |
 | F301 `func_80103710`, `func_8010A02C`, `func_8010965C` | st0e `text_8010148C`, st14 `interactive_and_patrol_actors`, st1d `text_80105FB0` | new (4 lines, one text; st14 had none) | none (`rec`, `tail`) | none |
 | F537 `func_80106898` | st0e `text_8010148C` | new (3 lines) | none (`actor`, `sub`, `turn`) | none |
 | F303 `func_80106E9C` | st0e `text_8010148C` | new (4 lines) | `h` -> `height` | none |
@@ -111,7 +111,7 @@ The symbol address stays `0x8010381C`. Splat regenerates the pointer at `0x80110
 
 - st0e `func_8010D944` shares the 148 B fade-step body with st0b `Stg_effect_fade_step`. Lane3 changes the st0b member’s file.
 - st1a `func_8010BEA8` shares the 168 B front-box test with st05 `Stg_player_in_front_box`. Lane3 changes the st0b member’s file.
-- st1a `func_80102438` / `func_80102470` and `func_801039DC` / `func_80103A14` share the selector shape with the named pair in `text_80105278.c`.
+- st1a `func_80102438` / `func_80102470` and `func_801039DC` / `func_80103A14` share the selector shape with the named pair in `finale_scene.c`.
   Each pair writes different cursor globals and reads different tables. The existing pair names do not identify the other pairs.
 - st1a `func_801130D0` remains a proposal for `Stg_text_advance_cursor`. It advances the scrolling-text cursor and updates the displayed byte.
   Formlint found that widening the existing `c` local matches, which would require a body edit.

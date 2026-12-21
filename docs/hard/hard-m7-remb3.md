@@ -19,7 +19,7 @@ Each candidate search stayed below 25 minutes; no permuter or farm job was run.
 
 ## Promotions
 
-R132 `func_801131DC`, st1a/text_8010C530, 644 B. Exact condition:
+R132 `func_801131DC`, st1a/ground_actors, 644 B. Exact condition:
 **“Replace the +15C/+15E whole-word scale store with the approved half-pair macro.
 Model cursor record fields honestly where two distinct fields are used; no
 address-only cursor.”** D14 typed pair allowance and 11-10 computed-word pair.
@@ -58,7 +58,7 @@ registrations are removed, followed by the independent naming pass.
 
 | Row / function / unit | Ruling and exact condition | Evidence and remaining blocker |
 | --- | --- | --- |
-| R124 `Stg_actor_init`, st1a/text_8010C530 | 11-10 computed-word pair and three-field macros: “Replace raw zero words +358/+35C with real half-pairs, +368/+36C with real half+byte+byte macros; +378 is a computed whole-word pair. Preserve call and lookup order.” No address-only +348/+358 pointer; fields retain own uses. | Baseline and real-field macros alone: 24 / 1700, 292/300 B. Honest StgScale halfword stores: 18 / 1070, 288/300 B. Q2 one-use table byte consumed by shift before the potentially aliasing byte store: 10 / 250, 300 B; zero-store scheduling still differs. Q1 load/store order: 13 / 470, 304/300 B. No zero-constant computed-word shortcut or operand-order byte offset retained. |
+| R124 `Stg_actor_init`, st1a/ground_actors | 11-10 computed-word pair and three-field macros: “Replace raw zero words +358/+35C with real half-pairs, +368/+36C with real half+byte+byte macros; +378 is a computed whole-word pair. Preserve call and lookup order.” No address-only +348/+358 pointer; fields retain own uses. | Baseline and real-field macros alone: 24 / 1700, 292/300 B. Honest StgScale halfword stores: 18 / 1070, 288/300 B. Q2 one-use table byte consumed by shift before the potentially aliasing byte store: 10 / 250, 300 B; zero-store scheduling still differs. Q1 load/store order: 13 / 470, 304/300 B. No zero-constant computed-word shortcut or operand-order byte offset retained. |
 | R065 `func_801115E0`, st14/boss_and_lake_group | 11-11 Frame R2: “Asm loads lh at actor+1E/+22/+26 and stores sh at sp+18/+1A/+1C. A named vector local may retain these live-value stores.” Three actual stores only, no invented frame gap. | Verified lh/sh pairs 80111738/44, 80111748/50, 80111754/5C after f56 update. Three s16 members copied from fixed-coordinate high halves: 58 / 3382, 752/772 B versus baseline 75 / 4176, 728/772 B. Unsigned members and s16 array give the same result. Frame still 0x38 versus expected 0x58; no fake 0x20-byte gap or fourth component added. |
 
 ## Unchanged prerequisite skips
@@ -72,8 +72,8 @@ header-dependent trials therefore do not start. f74 must remain u8.
 
 | Row / function / unit | Additional conditions before any future trial |
 | --- | --- |
-| R131 `func_80111E44`, st1a/text_8010C530 | Existing scale macro stays; real +70 bytes and +74 quad migrate consistently. |
-| R129 `func_8010FDE0`, st1a/text_8010C530 | Every raw site: real f64/f66 pair, +70/+74 quads, scale +15C/+15E pair. |
+| R131 `func_80111E44`, st1a/ground_actors | Existing scale macro stays; real +70 bytes and +74 quad migrate consistently. |
+| R129 `func_8010FDE0`, st1a/ground_actors | Every raw site: real f64/f66 pair, +70/+74 quads, scale +15C/+15E pair. |
 | R164 `func_80102E3C`, st1c/text | Real f64/f66, rot.z/w, rot2.z/w pairs and +74 quad; no position/padding overlay. |
 | R175 `func_8010ADCC`, st1d/text_8010A570 | Real +73 byte; matrix view needs full actual extent and multiple field uses; no MATRIX pad exemption. |
 | R096 `func_801039B8`, st19/text | Real saved/sub-record fields at +2C8/+2CC; no overlapping +70 word view; macros preserve actual word stores. |

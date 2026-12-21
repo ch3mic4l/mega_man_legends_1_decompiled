@@ -33,7 +33,7 @@ function that the splat split cut at a label. It needs the preceding function to
 ### func_8010D9F8 (`src/ovl/st13/objects_and_actors.c`, 60 B)
 The same kind of tail (`saved_reg_s0` and `$v0` read before they are set): the front half belongs to the function before it.
 
-### func_80117B0C (`src/ovl/st1a/text_80113460.c`, 76 B)
+### func_80117B0C (`src/ovl/st1a/actor_chaser.c`, 76 B)
 `func_80117AB4(arg0); arg0->f08++; func_80118138(arg0, arg1);` (the handler of the `StgFnSub` table `D_80132C18`: `void (void *, void *)`). 1 differing line (score 5):
 the target reads the increment through `a0` (`move a0,s0` first, then `lbu v0,8(a0)`), cc1 reads it through `s0`. Every spelling tried (local view,
 `+= 1`, `void *` with casts at the uses) gives the same line; the farm permuter found nothing better in 121,000 iterations.
@@ -48,7 +48,7 @@ A box test on two byte pairs: `(s8)pos.x - (s8)box[0]` and `(s8)pos.z - (s8)box[
 halfword with `lhu` and the byte with `lbu` and sign-extends both with `sll 24; sra 24`; cc1 folds the cast into `lb` (72 B against 100 B, score 1,950).
 Locals of type `s8`, explicit shifts and a `u16` view do not stop the fold. Farm: best 210, wrong shape.
 
-### func_80118270 (`src/ovl/st1a/text_80117BCC.c`, 108 B)
+### func_80118270 (`src/ovl/st1a/foe_combat.c`, 108 B)
 `StgFnSub` handler (`void (void *rec, void *owner)`): `func_80117AB4(rec); func_80117910(owner, 4); func_80117930(owner, 7); func_800322A8(rec, 0x16, 0); rec->f08++`.
 9 differing lines (score 53): the target keeps `owner` in `s0` and `rec` in `s1`, cc1 the other way round. Local views and the typed signature do not change it.
 The farm's score-0 form needs three devices (see the table).
@@ -64,12 +64,12 @@ State step: reset the animation, point `D_801078C4` / `D_801078C8` at two tables
 `0x17`, cc1 the other way round. Farm: the score-0 form parks the constant in a local. (The unprototyped `void func_80100AE8();` declaration and its caller
 `func_801012D8`, which passed no argument, need the typed prototype when this is converted: `func_80100AE8((StgRec *)h)`; the caller still matches.)
 
-### func_8011E9E8 (`src/ovl/st1a/text_8011C870.c`, 108 B)
+### func_8011E9E8 (`src/ovl/st1a/boss_and_shots.c`, 108 B)
 Octagon tests of a point (x, z - 0x400) with the limits 0x538 / 0x8E5 and 0x59C / 0x973 (the same code, different constants). Best plain form: 124 B against 108 B,
 27 differing lines (score 625): the target returns through `$v0` (a `move v0,zero` fills the first delay slot), cc1 keeps the result in `a1` and unfilled delay slots.
 `negx` as an `s16` adds a sign extension the target does not have (140 B).
 
-### func_8011EA54 (`src/ovl/st1a/text_8011C870.c`, 108 B)
+### func_8011EA54 (`src/ovl/st1a/boss_and_shots.c`, 108 B)
 The twin of `func_8011E9E8` above (the limits 0x59C and 0x973, the point read as `s16 *` at offsets 0 and 4): same result, same figures.
 
 ### func_80108CAC (`src/ovl/st19/proximity_actor_shots.c`, 108 B)

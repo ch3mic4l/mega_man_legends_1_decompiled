@@ -1651,7 +1651,7 @@ void MainGate_arena_cue_0D_release_actor_and_fade(StgRec *rec) {
 }
 
 extern u8 D_800B526D;
-extern u16 D_800B55EA; /* u16 as in text_80105278.c (st1a_decls.h no longer declares it); the -1 store below goes through an s16 view */
+extern u16 D_800B55EA; /* u16 as in finale_scene.c (st1a_decls.h no longer declares it); the -1 store below goes through an s16 view */
 
 /* A handler of the st1a scene-script table (rec->f10 is the step: 0 or 1; other values do nothing). Step 0 clears D_800BBB38, releases the six objects
  * whose addresses the record keeps at +0x28..+0x3C (Pool_defer_class20_free each), runs MainGate_set_stage1A_entry_request(0xF), then marks the object at +0x24 (flag bit 1 set, its

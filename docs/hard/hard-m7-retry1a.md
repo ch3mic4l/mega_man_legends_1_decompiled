@@ -36,7 +36,7 @@ Forms already logged in `hard-m7-stageasm42.md`, `hard-m7-stageasm52.md`,
 
 ## Skipped (file claimed by another lane)
 
-- `func_801226E4` (st1a/text_8011C870): the sw29 device (position tail in both
+- `func_801226E4` (st1a/boss_and_shots): the sw29 device (position tail in both
   arms) might now fall under 11-02, but farmhits (m7-farmhits12) has the file
   claimed. Worth a retry once that lane merges.
 

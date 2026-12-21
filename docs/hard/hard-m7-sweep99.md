@@ -23,7 +23,7 @@ Scan: every `INCLUDE_ASM` in `src/ovl/*/*.c` (711 of them, sizes from the `nonma
 | `func_8010918C` | st0e `text_80109094` | 1,216 B | FUNCTIONAL; same family |
 | `func_80105088` | st13 `objects_and_actors` | 1,216 B | FUNCTIONAL; same family |
 | `func_801012CC` | st14 `stage_objects` | 1,216 B | FUNCTIONAL; same family |
-| `func_80124158` | st1a `text_80124060` | 1,216 B | FUNCTIONAL; same family |
+| `func_80124158` | st1a `quad_actors_shutters` | 1,216 B | FUNCTIONAL; same family |
 | `func_801109A4` | st1d `text_801108AC` | 1,216 B | FUNCTIONAL; same family |
 | `func_80111D78` | st1d `text_801108AC` | 1,248 B | FUNCTIONAL; swfix near-miss (m7-swfix5) |
 | `func_8010CFF8` | st19 `awards_and_effects` | 1,408 B | FUNCTIONAL |

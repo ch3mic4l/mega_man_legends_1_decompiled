@@ -8,7 +8,7 @@ demoted them for devicelint D14. Their NON_MATCHING body still matches (or nearl
 |---|---|---|---|---|
 | `func_801035F4` (family 282, 496 B) | st09/text | MATCH (device) | asm read | The original writes f15C and f15E with one `sw` at +0x15C (0x200, then `sh` 0x4210 at +0x15E). Only a cast word store (refused 2026-11-04) or a u32/u16 union at +0x15C (refused 2026-11-04) gives that `sw`. |
 | `func_80105FC4` (family 282) | st14/stage_objects | 6 (device) | asm read | Same `sw` at +0x15C. |
-| `func_801074DC` (family 282) | st1a/text_80105278 | 5 (device) | asm read | Same `sw` at +0x15C. |
+| `func_801074DC` (family 282) | st1a/finale_scene | 5 (device) | asm read | Same `sw` at +0x15C. |
 | `func_80105724` (family 282) | st1d/text_801033E4 | MATCH (device) | asm read | Same `sw` at +0x15C. |
 | `func_80102410` (family 282) | st00/text_801010C4 | not measured | none: st00 is a recon-lane3-r2 file | Listed only. Same family asm, so the same `sw` at +0x15C. |
 | `func_80107C24` | st04/text_801061D8 | MATCH (device) | asm read | `sw` at +0x15C, refused cast word store. |

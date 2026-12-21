@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, constants and fixture addresses read from the asm. */
-/* Equivalence test of the FUNCTIONAL `Stg_colour_fade_step(rec)` and its identical twin `Stg_colour_fade_step_alt(rec)` of the st1a overlay (src/ovl/st1a/text_8011C870.c; the C symbols of the PC build are
+/* Equivalence test of the FUNCTIONAL `Stg_colour_fade_step(rec)` and its identical twin `Stg_colour_fade_step_alt(rec)` of the st1a overlay (src/ovl/st1a/boss_and_shots.c; the C symbols of the PC build are
  * st1a__Stg_colour_fade_step and st1a__Stg_colour_fade_step_alt), the colour fade of a record. With steps = byte +0x0B and step = byte +0x0A: when steps is 0 the record is freed by the real `Pool_defer_class60_free`;
  * otherwise each of the four halfword channels c is (to[c] * (steps - step) + from[c] * step) / steps (signed, truncating), from at +0x14..+0x1A and to at +0x2C..+0x32, the four values go
  * to the real `Fog_set_far_color_and_near` (which also writes the ps1ram copy of the colour and of the fog), then step = (u8)(step + 1) and the record is freed when steps < step (unsigned bytes). The

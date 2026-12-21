@@ -988,7 +988,7 @@ void MainGate_cue_22_advance_player_and_actor(StgRec *scene) {
     obj->f24 = (u32)obj->pos.z << 16;
 }
 
-extern u16 D_800B55EA; /* u16 here (lhu); the stage init in text_80103CB8.c stores -1 through an s16 view */
+extern u16 D_800B55EA; /* u16 here (lhu); the stage init in title_sequence.c stores -1 through an s16 view */
 
 /* Called by event handlers to request an entry in stage 0x17.
  * Stores event_index and fixed control bytes at D_800C356C..D_800C3571,

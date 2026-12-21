@@ -9,12 +9,12 @@ the device is what the swarm's version needed to match.
 | `func_80100E5C` | st17/text | constant inlined (author's measure): 12 lines differ, 172 vs 180 B | D4 constant 0x02000000 in a local, D9 s8 loop index (s32: 32 lines, 176 B) |
 | `func_8010B68C` | st17/orbit_actor | constant -8 inline: 2 lines differ (same size) | D4 constant -8 in a local; also a cursor view and an in-test increment |
 | `func_8012B948` | st05/text_8012B314 | pad removed: 4 lines differ (frame 8 B smaller) | D5 unused frame-pad local s32 pad[2] |
-| `func_80122268` | st1a/text_8011C870 | pad removed: 6 lines differ (frame 0x18 vs 0x40) | D5 unused frame-pad local s32 pad[10] |
-| `func_80122A24` | st1a/text_8011C870 | pad removed: 16 lines differ (frame 0x10 smaller) | D5 unused frame-pad local s32 pad[4] |
+| `func_80122268` | st1a/boss_and_shots | pad removed: 6 lines differ (frame 0x18 vs 0x40) | D5 unused frame-pad local s32 pad[10] |
+| `func_80122A24` | st1a/boss_and_shots | pad removed: 16 lines differ (frame 0x10 smaller) | D5 unused frame-pad local s32 pad[4] |
 | `func_80107060` | st00/text_80106B10 | address inlined at its use: 21 lines differ, 344 vs 352 B | D7 early-address pointer grp = obj + 0x308 formed before a call |
 | `func_80100ACC` | st17/text | address inlined at the call: 5 lines differ (store of f32E moves after the table load) | D7 early-address pointer sub = arg0 + 0x328 |
 | `func_8010720C` | st19/text | address inlined at its use: 20 lines differ, 424 vs 440 B | D7 early-address pointer sub = arg0 + 0x2E8 |
-| `func_8011C790` | st1a/text_80117BCC | address inlined at its use: 2 lines differ (lh 0x4dc(s1) instead of 0x9c(s1) through the saved pointer) | D7 early-address pointer tail = r + 0x440 |
+| `func_8011C790` | st1a/foe_combat | address inlined at its use: 2 lines differ (lh 0x4dc(s1) instead of 0x9c(s1) through the saved pointer) | D7 early-address pointer tail = r + 0x440 |
 | `func_8010B77C` | st1d/text_8010A570 | address inlined at its use: 15 lines differ, 332 vs 340 B | D7 early-address pointer cntp = arg0 + 0x308 |
 | `func_80113788` | st1d/text_80113238 | address inlined at its use: 20 lines differ, 344 vs 352 B | D7 early-address pointer grp = arg0 + 0x308 |
 | `func_80100F88` | st02/text | 8 lines (score 190), plain f1C/f20/f24 field stores | raw word stores via an offset view to order stores |
@@ -23,7 +23,7 @@ the device is what the swarm's version needed to match.
 | `func_801006A8` | st16/text | 20 lines (score 1075) with the stores in plain address order | the constant 2 stored first, out of order, to hold it in a register |
 | `func_80107724` | st19/text | 28 lines, 360 vs 372 B with the sub348 pointer taken at its first use | the pointer taken before the first call, to land in a saved register |
 | `func_80111458` | st19/cutscene_cues | 11 lines, 12 B short with a plain rec->f10 read | the f10 read through a word view at +0x10 to keep it behind the D_800BC7D4 store |
-| `func_801254E8` | st1a/text_80124060 | 20 lines (score 895) with the packet words stored in index order | the packet words stored in a fixed non-index order (2,4,7,9,3,5,6,8) to match the schedule |
+| `func_801254E8` | st1a/quad_actors_shutters | 20 lines (score 895) with the packet words stored in index order | the packet words stored in a fixed non-index order (2,4,7,9,3,5,6,8) to match the schedule |
 | `func_801082F0` | st08/text_801077AC | plain `&= ~2` clears: 3 lines differ (andi 0xFD instead of li -3 / and) | D4 constant ~2 parked in a non-const local `keep` |
 | `func_80100A7C` | st16/text | plain `&= ~2` clears: 11 lines differ (andi 0xFD, a0/a1 allocation) | D4 constant ~2 parked in a non-const local `mask` |
 | `func_8010E8A0` | st0e/text_80109094 | dead `i = 0` removed: 17 lines differ, 368 vs 372 B | D1 dead write `i = 0` before the entry test |
@@ -36,13 +36,13 @@ the device is what the swarm's version needed to match.
 | `func_80100D84` | st1e/text | unused `StgPos pos` and its three stores removed: 10 lines differ, 204 vs 220 B | D5 write-only frame-pad local `StgPos pos` |
 | `func_80101CE8` | st18/takeoff | `s32 sp10[4]` (the callee's real Word4): 6 lines differ, frame 0x28 vs 0x30 | D5 two padding words `sp10[6]` to size the frame |
 | `func_8010160C` | st1a/text | `&= ~2` literals: 5 lines differ (andi 0xFD instead of -3 in a register) | D4 constant `mask = ~2` parked in a local |
-| `func_8010441C` | st1a/text_80103CB8 | `&= ~2` literals: 7 lines differ (andi 0xFD instead of -3 in a register) | D4 constant `mask = ~2` parked in a local |
+| `func_8010441C` | st1a/title_sequence | `&= ~2` literals: 7 lines differ (andi 0xFD instead of -3 in a register) | D4 constant `mask = ~2` parked in a local |
 | `func_80100AE8` | st18/takeoff | `0x4210` literal in the loop store: 4 lines differ | D4 constant `bright = 0x4210` in a local |
-| `func_80125628` | st1a/text_80124060 | `else if (sub == 1 || sub == 2)` one body: 9 lines differ, 532 vs 536 B | identical arms for sub 1 and 2 kept apart to stop range folding |
-| `func_801226E4` | st1a/text_8011C870 | one `if (t < 0x3C)` with an inner `if (t < 0xA)` and a common position tail: 15 lines differ, 824 vs 832 B | the position-update tail written in both arms to keep `t` out of a saved register |
-| `func_8012A118` | st1a/text_80127AE4 | `if (t >= 7 || t < 4)` one body, no goto: 7 lines differ, 340 vs 344 B; with the table/f03 reads also moved to their uses: 28 lines, 336 vs 344 B | D8 goto into the second range test to stop folding; early reads of e46 and f03 held across the matrix init |
-| `func_8011BA74` | st1a/text_80117BCC | `(D_800BBCF8[s->f04] >> 8) + y`: 6 lines differ, 528 vs 524 B (lhu, sll, sra instead of lh, sra) | the cancelling `* 0x100 >> 16` to select lh |
-| `func_80103CB8` | st1a/text_80103CB8 | `arg0->f24` translated inside the successful-allocation arm: 5 lines differ | the source address translated before the allocator call and held across it |
+| `func_80125628` | st1a/quad_actors_shutters | `else if (sub == 1 || sub == 2)` one body: 9 lines differ, 532 vs 536 B | identical arms for sub 1 and 2 kept apart to stop range folding |
+| `func_801226E4` | st1a/boss_and_shots | one `if (t < 0x3C)` with an inner `if (t < 0xA)` and a common position tail: 15 lines differ, 824 vs 832 B | the position-update tail written in both arms to keep `t` out of a saved register |
+| `func_8012A118` | st1a/effects | `if (t >= 7 || t < 4)` one body, no goto: 7 lines differ, 340 vs 344 B; with the table/f03 reads also moved to their uses: 28 lines, 336 vs 344 B | D8 goto into the second range test to stop folding; early reads of e46 and f03 held across the matrix init |
+| `func_8011BA74` | st1a/foe_combat | `(D_800BBCF8[s->f04] >> 8) + y`: 6 lines differ, 528 vs 524 B (lhu, sll, sra instead of lh, sra) | the cancelling `* 0x100 >> 16` to select lh |
+| `func_80103CB8` | st1a/title_sequence | `arg0->f24` translated inside the successful-allocation arm: 5 lines differ | the source address translated before the allocator call and held across it |
 | `func_8010CF78` | st1d/text_8010A570 | plain locals: 9 lines differ, 260 vs 268 B (frame 0x18 vs 0x20, no spills; one or two locals alike) | local `StgRec *objs[2]` only to shape the stack frame and spills (review r1b P2 1) |
 | `func_80111B1C` | st19/cutscene_cues | direct consecutive stores, tab[arg0].w at the last store: 21 lines differ (score 975) | D3 do-while(0) wrappers against load hoisting, early address `w_ptr = &tab[arg0].w` |
 | `func_8010A7E4` | st17/orbit_actor | mask inlined (goto loop kept): 15 lines differ (score 720; loop counter and mask swap registers) | D4 constant parked in local `mask = (1u << 24) - 1` to keep it in a0 |

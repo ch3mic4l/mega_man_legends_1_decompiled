@@ -9,7 +9,7 @@ Part of `docs/naming-log.md` (split by tools/namingsplit.py, m7-namesplit1): the
 | st1a `0x80106FBC` (`func_80106FBC`) | `Stg_sequence_pair_select_first` | func, MATCHING | Selects D_801314EC[index] into the first SeqPair sequence address and clears its cursor and outputs. |
 | st1a `0x80106FF4` (`func_80106FF4`) | `Stg_sequence_pair_select_second` | func, MATCHING | Selects D_8013154C[index] into the second SeqPair sequence address and clears its cursor and outputs. |
 | st1a `0x8010702C` (`func_8010702C`) | `Stg_sequence_pair_step` | func, MATCHING | Steps both sequences using hold/restart markers and copies current bytes to the paired outputs and player bytes. All three symbol consumers, including declarations and PC doubles, follow the names. |
-| st1a (8 files) | other names unchanged | comments / locals | 89 short comments; locals or parameters named in 149 functions (242 mappings). Five site comments in `text_80105278.c` record measured form evidence, and PS1-layout tags in `text.c` cover the second sequence block. Unknown actor, event, table and field meanings keep their names; no code, layout or type change. |
+| st1a (8 files) | other names unchanged | comments / locals | 89 short comments; locals or parameters named in 149 functions (242 mappings). Five site comments in `finale_scene.c` record measured form evidence, and PS1-layout tags in `text.c` cover the second sequence block. Unknown actor, event, table and field meanings keep their names; no code, layout or type change. |
 | st1d (7 files) | other names unchanged | comments / locals | 16 short comments; locals or parameters named in 37 functions (90 mappings). Unknown meanings keep their names; no code, layout or type change. |
 | st0b (3 files) | other names unchanged | comments / locals | 16 short comments; locals or parameters named in 16 functions (29 mappings). Unknown meanings keep their names; no code, layout or type change. |
 | st14 (5 files) | other names unchanged | comments / locals | 10 short comments; locals or parameters named in 7 functions (11 mappings). Unknown meanings keep their names; no code, layout or type change. |
@@ -101,7 +101,7 @@ shared users are outside this pool. The existing equivalence fixture is retained
 
 Naming-only cleanup, largest remaining default-name units first. Existing comments, member spellings, types and executable forms are preserved. Local roles follow their declarations, stores and named calls; no function, global or field symbol is renamed. Families reaching other lanes remain deferred. Required checks and exact Tested SHA are in `.team/m7-names20-r1-report.md`.
 
-### text_8010C530.c
+### ground_actors.c
 
 | Function | Applied local/parameter names or proposal | Evidence / disposition |
 |---|---|---|
@@ -201,7 +201,7 @@ Naming-only cleanup, largest remaining default-name units first. Existing commen
 | `func_801131DC` | `arg0` → `obj`, `arg1` → `scene`, `arg2` → `cursors` | Applied; typed record, value flow and calls in this body establish these local roles. |
 | `func_80110E20` | `temp_v0` → `turn_delta` | Proposal only; existing gated device has a plain matching alternative: cast `(s16)` removed; existing gated device has a plain matching alternative: cast `(u8)` removed |
 
-### text_8011C870.c
+### boss_and_shots.c
 
 | Function | Applied local/parameter names or proposal | Evidence / disposition |
 |---|---|---|
@@ -259,7 +259,7 @@ Naming-only cleanup, largest remaining default-name units first. Existing commen
 | `func_80123A64` | `arg0` → `part` | Applied; typed record, value flow and calls in this body establish these local roles. |
 | `func_8011F208` | `temp_v0` → `effect` | Proposal only; existing gated device has a plain matching alternative: cast `(u16)` removed |
 
-### text_80117BCC.c
+### foe_combat.c
 
 | Function | Applied local/parameter names or proposal | Evidence / disposition |
 |---|---|---|
@@ -289,7 +289,7 @@ Naming-only cleanup, largest remaining default-name units first. Existing commen
 | `func_801190EC` | `arg0` → `unused`, `arg1` → `cursor`, `arg2` → `script_index` | Applied; typed record, value flow and calls in this body establish these local roles. |
 | `func_80118440` | Unchanged | Other-branch function: solsw136. |
 
-### text_80107D68.c
+### near_actor_modes.c
 
 | Function | Applied local/parameter names or proposal | Evidence / disposition |
 |---|---|---|
@@ -347,7 +347,7 @@ Naming-only cleanup, largest remaining default-name units first. Existing commen
 | `func_8010C2B0` | `arg0` → `record`, `temp_a1` → `animation` | Applied; typed record, value flow and calls in this body establish these local roles. |
 | `func_8010C3CC` | `arg0` → `record`, `arg1` → `sub` | Applied; typed record, value flow and calls in this body establish these local roles. |
 
-### text_80113460.c
+### actor_chaser.c
 
 | Function | Applied local/parameter names or proposal | Evidence / disposition |
 |---|---|---|
@@ -400,7 +400,7 @@ Naming-only cleanup, largest remaining default-name units first. Existing commen
 | `func_801169B0` | Unchanged | Other-branch function: solsw125. |
 | `func_80116EBC` | Unchanged | Other-branch function: solsw125. |
 
-### text_80127AE4.c
+### effects.c
 
 | Function | Applied local/parameter names or proposal | Evidence / disposition |
 |---|---|---|
@@ -445,7 +445,7 @@ Naming-only cleanup, largest remaining default-name units first. Existing commen
 | `func_8012B5D4` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
 | `Stg_anim_palette_step` | `arg0` → `record`, `sp10` → `unused_frame` | Proposal only; existing unused frame justified by sibling overlays, not a same-overlay sibling; no frame assumptions introduced |
 
-### text_80124060.c
+### quad_actors_shutters.c
 
 | Function | Applied local/parameter names or proposal | Evidence / disposition |
 |---|---|---|
@@ -491,7 +491,7 @@ Naming-only cleanup, largest remaining default-name units first. Existing commen
 | `func_80126328` | `arg1` → `scene_data`, `arg2` → `unused` | Applied; typed record, value flow and calls in this body establish these local roles. |
 | `func_801263A8` | `arg1` → `scene_data`, `arg2` → `unused` | Applied; typed record, value flow and calls in this body establish these local roles. |
 
-### text_80103CB8.c
+### title_sequence.c
 
 | Function | Applied local/parameter names or proposal | Evidence / disposition |
 |---|---|---|
@@ -505,7 +505,7 @@ Naming-only cleanup, largest remaining default-name units first. Existing commen
 | `func_80104A80` | `arg0` → `record`, `temp_s0` → `child_motion`, `sp18` → `tile_pos`, `temp_v1` → `left_tile`, `temp_v1_2` → `right_tile` | Applied; typed record, value flow and calls in this body establish these local roles. |
 | `func_80104BAC` | `arg0` → `controller` | Applied; typed record, value flow and calls in this body establish these local roles. |
 
-### text_8012B97C.c
+### terminal_messages.c
 
 | Function | Applied local/parameter names or proposal | Evidence / disposition |
 |---|---|---|
@@ -524,7 +524,7 @@ Naming-only cleanup, largest remaining default-name units first. Existing commen
 | `func_8012BEC4` | New short human comment | Body conditions, stores and calls only; all existing comments preserved. |
 | `func_8012C03C` | New short human comment | Body conditions, stores and calls only; all existing comments preserved. |
 
-### text_80123C00.c
+### foe_part_pose.c
 
 | Function | Applied local/parameter names or proposal | Evidence / disposition |
 |---|---|---|
@@ -537,7 +537,7 @@ Naming-only cleanup, largest remaining default-name units first. Existing commen
 | `func_801014A4` | `arg0` → `owner` | Applied; typed record, value flow and calls in this body establish these local roles. |
 | `func_80103448` | `arg0` → `controller` | Applied; typed record, value flow and calls in this body establish these local roles. |
 
-### text_80105278.c
+### finale_scene.c
 
 | Function | Applied local/parameter names or proposal | Evidence / disposition |
 |---|---|---|
@@ -551,15 +551,15 @@ touch st1a, so no function was skipped for another lane.
 
 - **Comments:** every MATCHING and FUNCTIONAL function already had a human comment, so step 1 added none.
 - **Names:** none given. No function, global or field role in st1a was certain enough beyond what master already names.
-- **Parameters (358 renames in 10 files, largest first):** `text_8010C530.c`, `text_8011C870.c`, `text_80117BCC.c`,
-  `text_80107D68.c`, `text_80113460.c`, `text_80127AE4.c`, `text_80124060.c`, `text_80103CB8.c`, `text_8012B97C.c`,
-  `text_80123C00.c`.
+- **Parameters (358 renames in 10 files, largest first):** `ground_actors.c`, `boss_and_shots.c`, `foe_combat.c`,
+  `near_actor_modes.c`, `actor_chaser.c`, `effects.c`, `quad_actors_shutters.c`, `title_sequence.c`, `terminal_messages.c`,
+  `foe_part_pose.c`.
   - A `StgRec *` first parameter `arg0` -> `rec` (260), a `StgFx *` one -> `fx` (18).
   - Scene handlers: the dispatchers pass the scene record (`+0x4E0`, the `+0x48` group, or `Scene_work`) and a block
     pointer, so `arg1` -> `scene`, `arg2` -> `block`. When the parameter is `void *` and cast into a local, the
     parameter is `scene_h` / `block_h` and the local `scene` / `block`.
   - A few role-certain others: `sub`, `idx`, `init`, `pair`.
-- **Left:** `temp_`/`var_`/`sp` locals in many functions (time box). `text.c` and `text_80105278.c` had no
+- **Left:** `temp_`/`var_`/`sp` locals in many functions (time box). `text.c` and `finale_scene.c` had no
   role-certain parameter names. In the `D_8013323C` handlers `func_80124BE4` .. `func_80125144` the parameter named
   `partner_h` / `partner` holds the `Scene_work` pointer; it was already readable and was left as it is.
 - **Lints:** extentlint, formlint (all 264 functions in the range, local names masked), xdeclcheck, tablecheck and
@@ -573,41 +573,41 @@ lane6 from `41a03dcfa` (no master merge). A naming pass on st1a, then st0e: read
 that already had a human comment (no function in scope lacked one), with comment wording updated to the new names where it
 named the old ones. Every change is a comment or a renamed local or parameter; the comment-stripped token streams of BASE and
 the tip differ only by these identifier swaps (checked per file), and `make check` is byte-identical. Skipped:
-`st1a/text_80107D68.c`, `st1a/text_8010C530.c`, `st0e/text_8010148C.c` (decomp lane) and `func_8010E2D4` (248 B frame family).
+`st1a/near_actor_modes.c`, `st1a/ground_actors.c`, `st0e/text_8010148C.c` (decomp lane) and `func_8010E2D4` (248 B frame family).
 
 ### st1a
 
 | Function | Comment | Local/parameter substitutions |
 | --- | --- | --- |
-| `func_801144C8` (`text_80113460.c`) | kept | `arg0` → `obj`; `arg1` → `sc` |
-| `func_80114B70` (`text_80113460.c`) | kept | `arg1` → `cur` |
-| `func_80115828` (`text_80113460.c`) | kept | `arg0` → `obj`; `arg1` → `sc` |
-| `func_801165FC` (`text_80113460.c`) | kept | `arg1` → `sc` |
-| `func_80116780` (`text_80113460.c`) | kept | `temp_v0` → `f6E_init` |
-| `func_801170E0` (`text_80113460.c`) | kept | `var_a0` → `is_match`; `temp_v0` → `kind` |
-| `func_801176FC` (`text_80113460.c`) | kept | `arg1` → `anim_id` |
-| `func_80117910` (`text_80113460.c`) | kept | `arg1` → `index` |
-| `func_80117930` (`text_80113460.c`) | kept | `arg0` → `record`; `arg1` → `index` |
-| `func_80117D98` (`text_80117BCC.c`) | kept | `arg1` → `other` |
-| `func_8011BD08` (`text_80117BCC.c`) | kept | `arg1` → `index` |
-| `func_8011CAB4` (`text_8011C870.c`) | kept | `temp_v0` → `obj`; `temp_v1` → `st` |
-| `func_8011F208` (`text_8011C870.c`) | kept | `temp_v0` → `obj` |
-| `func_8011FABC` (`text_8011C870.c`) | kept | `temp_a0` → `y`; `temp_a1` → `z`; `temp_v1` → `x` |
-| `func_801220D0` (`text_8011C870.c`) | kept | `temp_a0` → `z`; `temp_v0` → `x`; `temp_v1` → `y` |
-| `func_801272A4` (`text_80124060.c`) | kept | `arg0` → `rec`; `var_v0` → `f00_val`; `temp_v1` → `src` |
-| `func_80127EA4` (`text_80127AE4.c`) | kept | `arg0` → `rec`; `temp_v0` → `f0E_val`; `var_v0` → `f00_val` |
-| `func_8012806C` (`text_80127AE4.c`) | kept | `temp_v0` → `new_rec`; `temp_v1` → `z` |
-| `func_801280DC` (`text_80127AE4.c`) | kept | `temp_v0` → `new_rec`; `temp_v1` → `z` |
-| `func_801281F8` (`text_80127AE4.c`) | kept | `arg0` → `rec`; `sp10` → `scale` |
-| `func_801283CC` (`text_80127AE4.c`) | kept | `temp_v1` → `timer` |
-| `func_80129648` (`text_80127AE4.c`) | kept | `temp_v0` → `left` |
-| `func_80129670` (`text_80127AE4.c`) | kept | `arg0` → `fx`; `temp_v0` → `step` |
-| `func_8012A730` (`text_80127AE4.c`) | kept | `arg0` → `fx` |
-| `func_8012A984` (`text_80127AE4.c`) | kept | `arg0` → `fx` |
-| `func_8012B284` (`text_80127AE4.c`) | kept | `arg0` → `rec`; `temp_v1` → `kind` |
-| `func_8012B440` (`text_80127AE4.c`) | kept | `arg0` → `pos_x`; `arg1` → `pos_y`; `arg2` → `f0C_init`; `arg3` → `vertical_step`; `arg4` → `f2C_init`; `arg5` → `f30_init` |
-| `Stg_anim_palette_step` (`text_80127AE4.c`) | kept | `sp10` → `unused_frame` |
-| `func_8012C228` (`text_8012B97C.c`) | kept | `var_s1` → `result`; `temp_v1` → `cur_state` |
+| `func_801144C8` (`actor_chaser.c`) | kept | `arg0` → `obj`; `arg1` → `sc` |
+| `func_80114B70` (`actor_chaser.c`) | kept | `arg1` → `cur` |
+| `func_80115828` (`actor_chaser.c`) | kept | `arg0` → `obj`; `arg1` → `sc` |
+| `func_801165FC` (`actor_chaser.c`) | kept | `arg1` → `sc` |
+| `func_80116780` (`actor_chaser.c`) | kept | `temp_v0` → `f6E_init` |
+| `func_801170E0` (`actor_chaser.c`) | kept | `var_a0` → `is_match`; `temp_v0` → `kind` |
+| `func_801176FC` (`actor_chaser.c`) | kept | `arg1` → `anim_id` |
+| `func_80117910` (`actor_chaser.c`) | kept | `arg1` → `index` |
+| `func_80117930` (`actor_chaser.c`) | kept | `arg0` → `record`; `arg1` → `index` |
+| `func_80117D98` (`foe_combat.c`) | kept | `arg1` → `other` |
+| `func_8011BD08` (`foe_combat.c`) | kept | `arg1` → `index` |
+| `func_8011CAB4` (`boss_and_shots.c`) | kept | `temp_v0` → `obj`; `temp_v1` → `st` |
+| `func_8011F208` (`boss_and_shots.c`) | kept | `temp_v0` → `obj` |
+| `func_8011FABC` (`boss_and_shots.c`) | kept | `temp_a0` → `y`; `temp_a1` → `z`; `temp_v1` → `x` |
+| `func_801220D0` (`boss_and_shots.c`) | kept | `temp_a0` → `z`; `temp_v0` → `x`; `temp_v1` → `y` |
+| `func_801272A4` (`quad_actors_shutters.c`) | kept | `arg0` → `rec`; `var_v0` → `f00_val`; `temp_v1` → `src` |
+| `func_80127EA4` (`effects.c`) | kept | `arg0` → `rec`; `temp_v0` → `f0E_val`; `var_v0` → `f00_val` |
+| `func_8012806C` (`effects.c`) | kept | `temp_v0` → `new_rec`; `temp_v1` → `z` |
+| `func_801280DC` (`effects.c`) | kept | `temp_v0` → `new_rec`; `temp_v1` → `z` |
+| `func_801281F8` (`effects.c`) | kept | `arg0` → `rec`; `sp10` → `scale` |
+| `func_801283CC` (`effects.c`) | kept | `temp_v1` → `timer` |
+| `func_80129648` (`effects.c`) | kept | `temp_v0` → `left` |
+| `func_80129670` (`effects.c`) | kept | `arg0` → `fx`; `temp_v0` → `step` |
+| `func_8012A730` (`effects.c`) | kept | `arg0` → `fx` |
+| `func_8012A984` (`effects.c`) | kept | `arg0` → `fx` |
+| `func_8012B284` (`effects.c`) | kept | `arg0` → `rec`; `temp_v1` → `kind` |
+| `func_8012B440` (`effects.c`) | kept | `arg0` → `pos_x`; `arg1` → `pos_y`; `arg2` → `f0C_init`; `arg3` → `vertical_step`; `arg4` → `f2C_init`; `arg5` → `f30_init` |
+| `Stg_anim_palette_step` (`effects.c`) | kept | `sp10` → `unused_frame` |
+| `func_8012C228` (`terminal_messages.c`) | kept | `var_s1` → `result`; `temp_v1` → `cur_state` |
 
 ### st0e
 
@@ -656,8 +656,8 @@ None given: no function, global or field in these files had a role certain enoug
 
 | File | Commented | Functions with renamed locals/parameters | Names given |
 | --- | --- | --- | --- |
-| `src/ovl/st1a/text_80113460.c` | `func_80117910`, `func_80117930` (new), `func_80117AB4`, `func_80114DD8`, `func_80115A90` (shortened); `func_80113E04`, `func_80114A7C` (unchanged) (all now MATCHING) | `func_80117910` (`rec` to `owner`, `index` to `script`), `func_80117930` (`record` to `owner`, `index` to `script`) | none: the owner's object kind is not known, and the callers sit in another lane's file (`text_80117BCC.c`) |
-| `src/ovl/st1a/text_80107D68.c` | `func_8010C3CC` (shortened); `func_8010C1C8`, `Stg_near_actor_init` (unchanged) (all now MATCHING) | none (`rec`, `record`, `sub`, `actor`) | none: the object kinds are not known |
+| `src/ovl/st1a/actor_chaser.c` | `func_80117910`, `func_80117930` (new), `func_80117AB4`, `func_80114DD8`, `func_80115A90` (shortened); `func_80113E04`, `func_80114A7C` (unchanged) (all now MATCHING) | `func_80117910` (`rec` to `owner`, `index` to `script`), `func_80117930` (`record` to `owner`, `index` to `script`) | none: the owner's object kind is not known, and the callers sit in another lane's file (`foe_combat.c`) |
+| `src/ovl/st1a/near_actor_modes.c` | `func_8010C3CC` (shortened); `func_8010C1C8`, `Stg_near_actor_init` (unchanged) (all now MATCHING) | none (`rec`, `record`, `sub`, `actor`) | none: the object kinds are not known |
 | `src/ovl/st17/spark_groups.c` | `func_80102B28` (shortened; now MATCHING) | `func_80102B28` (`sc` to `scene`, `a` to `anim`) | none: the object kind is not known |
 
 ## m7-retry26d r1
@@ -667,10 +667,10 @@ None given: no function, global or field in these files had a role certain enoug
 | `func_8010C36C` | `st17/point_actors_shots.c` | shortened | `m` to `rot_matrix`, `v` to `rotated`, `obj` to `linked` | none (object kind unknown); view `St17SceneLink` (file-local) |
 | `func_8010C6DC` | `st17/point_actors_shots.c` | kept | `k` to `level` | none (object kind unknown) |
 | `func_8010C994` | `st17/point_actors_shots.c` | shortened | `h` to `block` | none (object kind unknown) |
-| `func_801115A0` | `st1a/text_8010C530.c` | shortened | none | none (object kind unknown) |
-| `func_80112DF0` | `st1a/text_8010C530.c` | shortened | none | none (object kind unknown) |
-| `func_80111F40` | `st1a/text_8010C530.c` | rewritten (sibling `func_80117910`'s) | `rec` to `owner`, `arg1` to `script` | none (siblings unnamed) |
-| `func_80111F60` | `st1a/text_8010C530.c` | rewritten (sibling `func_80117930`'s) | `rec` to `owner`, `arg1` to `script` | none (siblings unnamed) |
+| `func_801115A0` | `st1a/ground_actors.c` | shortened | none | none (object kind unknown) |
+| `func_80112DF0` | `st1a/ground_actors.c` | shortened | none | none (object kind unknown) |
+| `func_80111F40` | `st1a/ground_actors.c` | rewritten (sibling `func_80117910`'s) | `rec` to `owner`, `arg1` to `script` | none (siblings unnamed) |
+| `func_80111F60` | `st1a/ground_actors.c` | rewritten (sibling `func_80117930`'s) | `rec` to `owner`, `arg1` to `script` | none (siblings unnamed) |
 
 ## m7-retry27a r1
 
@@ -678,8 +678,8 @@ No new function names: the object kinds are not identified.
 
 | function | unit | comment | locals | new names |
 | --- | --- | --- | --- | --- |
-| `func_8011C620` | `st1a/text_80117BCC.c` | shortened to 4 lines | `s` to `sub` | the file-local view `St1aRecTail` (fields `sub`, `flags`, `row`) |
-| `func_8011F3E0` | `st1a/text_8011C870.c` | shortened to 3 lines | `h` to `header` | none |
+| `func_8011C620` | `st1a/foe_combat.c` | shortened to 4 lines | `s` to `sub` | the file-local view `St1aRecTail` (fields `sub`, `flags`, `row`) |
+| `func_8011F3E0` | `st1a/boss_and_shots.c` | shortened to 3 lines | `h` to `header` | none |
 
 ## m7-rul111g r1 st1a
 
@@ -693,7 +693,7 @@ Separate naming passes retain offset function names where object roles remain un
 
 | Function | Unit | Comment | Locals/parameters renamed | Names given |
 | --- | --- | --- | --- | --- |
-| `func_801131DC` | `st1a/text_8010C530` | short summary added; prior long comment kept | `r1` to `scene_record`, `v` to `scene_event` | offset name kept; unknown object and scene events |
+| `func_801131DC` | `st1a/ground_actors` | short summary added; prior long comment kept | `r1` to `scene_record`, `v` to `scene_event` | offset name kept; unknown object and scene events |
 | `Stg_reset_linked_records` (was `func_80100D84`) | `st1e/text` | prior FUNCTIONAL proposal replaced by three-line summary | existing `rec`, `child`, `child_address`, `translation` and x/y/z kept | adopts existing proposed function name; actor roles remain unknown |
 
 ## m7-formfix1 r1
@@ -991,7 +991,7 @@ master at BASE); 52 multi-copy rows (lane3/lane6), 16 rows of 8 addresses with t
 st19 `func_80114BDC` (stgsingle19 review: family deferral); range lint findings at BASE: 37 with devicelint D16 or formlint in
 the function itself, plus st17 `func_80104D78` `St17_run_part_velocity_script_1`, st17 `func_80104BBC` `St17_run_part_velocity_script_0` (formlint in their caller `func_80104498`) and st19 `func_80113548` `St19_step_actor_clip_07_script_cues` (FAKEMATCH, formlint);
 st19 `func_80113930` `St19_step_actor_clip_01_slide_z` (an existing fakematch finding); branchclash: st1a `func_80100DFC` `MainGate_setup_area_1_intro` (wraps.c with farmhits),
-st1d `func_8010D424` `Stg_actor_variant_step_alt` (wraps.c with lane3), st1a `func_8012748C` `MainGate_spawn_companion_kind_36` (st1a text_80124060.c with lane6).
+st1d `func_8010D424` `Stg_actor_variant_step_alt` (wraps.c with lane3), st1a `func_8012748C` `MainGate_spawn_companion_kind_36` (st1a quad_actors_shutters.c with lane6).
 
 ## m7-stgapply2fix r1
 
@@ -1006,8 +1006,8 @@ defining files and reapplied (rows below). The 159 renames that stay are marked 
 
 | Symbol | Name | Kind | Proposal (pass, row) |
 |---|---|---|---|
-| `st1a 0x80117950` | `MainGate_step_kind_13_script_pair` | func | m7-stgsingle26 r1 (docs/naming.md:8094 at BASE `4284f609b5`); defined in `src/ovl/st1a/text_80113460.c` |
-| `st1a 0x8011E9E8` | `St1a_pos_in_octagon_inner` | func | m7-stgsingle24 r1 (docs/naming.md:7419 at BASE `4284f609b5`); defined in `src/ovl/st1a/text_8011C870.c` |
+| `st1a 0x80117950` | `MainGate_step_kind_13_script_pair` | func | m7-stgsingle26 r1 (docs/naming.md:8094 at BASE `4284f609b5`); defined in `src/ovl/st1a/actor_chaser.c` |
+| `st1a 0x8011E9E8` | `St1a_pos_in_octagon_inner` | func | m7-stgsingle24 r1 (docs/naming.md:7419 at BASE `4284f609b5`); defined in `src/ovl/st1a/boss_and_shots.c` |
 
 ## m7-stgapply20 r1
 
@@ -1393,7 +1393,7 @@ Leftover `D_` data of st1a and st00, identifier-only, byte-identical; evidence p
   take-hit, watch, spawn-pass, interactive-object, actor4e0, launched-shape, sprite-fx, anim-palette, kind-handler and entry-setup tables.
 - Not named (st1a): `D_80131B84` (`Stg_near_actor_init` +0x10; unnamed in all 18 copies), `D_8013974C`/`50`/`54`/`58` (`Stg_watch_update`'s
   previous copies of four unnamed main words), `D_8012D624`/`D_8012D62C`/`D_8012D640` and `D_80122B88`/`D_80122B94` (named only in comments; no C
-  reader). Every `D_` used in `text_80117BCC.c`, `text_8011C870.c`, `text_80127AE4.c` was skipped (fablepass11/12 claim those files).
+  reader). Every `D_` used in `foe_combat.c`, `boss_and_shots.c`, `effects.c` was skipped (fablepass11/12 claim those files).
 - Not named (st00): the +0x78 words of `St00_matrix_actor_setup`, `Stg_two_child_actor_init`, `Stg_actor4e0_init`, `Stg_child_actor_init`
   (comments call one a state handler row; no family name), the ruin object's +0x10 words (class E0, the reach-box reader is proven for
   class 0x20 only), `Stg_dispatch_state*` tables, `Stg_child_actor_step` and `Stg_shootable_object_*` words, the
@@ -1405,7 +1405,7 @@ Leftover `D_` data of st1a and st00, identifier-only, byte-identical; evidence p
 
 ## m7-trynow1 r1
 
-`Stg_actor_init` (`text_8010C530.c`, slot 0 of `St1a_chase_actor_states`) is MATCHING. Its name stands (the st09/st14 twins share it). The
+`Stg_actor_init` (`ground_actors.c`, slot 0 of `St1a_chase_actor_states`) is MATCHING. Its name stands (the st09/st14 twins share it). The
 naming pass adds two file-local types. `StgHitLanes` is a halfword and two bytes on a word boundary: the hit lanes at 0x368
 (`f368`/`f36A`/`f36B`, read as one word by `Stg_take_hit_stun_threshold`) and the heading lanes at 0x36C (`f36C`/`f36E`/`f36F`).
 `StgActorInitView` is the function's view of the record to 0x370: `chase_result` at 0x358 (`StgChase348.hit`, stored by
@@ -1478,3 +1478,21 @@ Field rename batch 4, row R2 of the approved plans (`.team/m7-renameplan1fix1-r1
 ## m7-frenb4 r1 (row hSR)
 
 Field rename batch 4, row hSR of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 5 member(s) of `SceneRec` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 292b2109b9; name rows in `docs/naming/st1a.md`). No PS1 byte changes.
+
+## m7-filenames3 r1 (file names, 1.0.1)
+
+Address-named source files of st1a renamed (user 2026-12-20, `docs/naming.md` "File names"; `tools/rename.py file`, path-only):
+
+| Old | New | Why |
+|---|---|---|
+| `src/ovl/st1a/text_80103CB8.c` | `src/ovl/st1a/title_sequence.c` | the title sequence (MainGate_title_cue_*, MainGate_begin_title_sequence) |
+| `src/ovl/st1a/text_80105278.c` | `src/ovl/st1a/finale_scene.c` | the finale scene and its cues (MainGate_setup_finale_scene, MainGate_cue_*) |
+| `src/ovl/st1a/text_80107D68.c` | `src/ovl/st1a/near_actor_modes.c` | the actor attacks and the near actor's behaviour modes (Stg_near_mode*_*) |
+| `src/ovl/st1a/text_8010C530.c` | `src/ovl/st1a/ground_actors.c` | the kind 02-04 actors, the interactive object, the dashing actor and the ground object |
+| `src/ovl/st1a/text_80113460.c` | `src/ovl/st1a/actor_chaser.c` | timed scene actors and the actor chaser (Stg_actor_chaser_*) |
+| `src/ovl/st1a/text_80117BCC.c` | `src/ovl/st1a/foe_combat.c` | the kind 13 actor and the foe combat actor (Stg_foe_*) |
+| `src/ovl/st1a/text_8011C870.c` | `src/ovl/st1a/boss_and_shots.c` | the kind 16 boss steps (Stg_boss_*), sprite drop, spark emitter, enemy shot and hoverer |
+| `src/ovl/st1a/text_80123C00.c` | `src/ovl/st1a/foe_part_pose.c` | three functions: the foe part re-attach, the scaled actor pose, the watch dispatcher |
+| `src/ovl/st1a/text_80124060.c` | `src/ovl/st1a/quad_actors_shutters.c` | the watch, the quad actors, squash/regrow tiles, the kind 31/36 effects and the key shutters |
+| `src/ovl/st1a/text_80127AE4.c` | `src/ovl/st1a/effects.c` | sparks, the kind 37/3B actors, sprite effects, the wandering spark, offset sprite and panel effects |
+| `src/ovl/st1a/text_8012B97C.c` | `src/ovl/st1a/terminal_messages.c` | the south terminal and the box messages (MainGate_step_box_message_*) |

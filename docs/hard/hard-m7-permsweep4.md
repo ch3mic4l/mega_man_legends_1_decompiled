@@ -28,22 +28,22 @@ Sources: orchestrator-retained `~/.cache/mml-tmp/permsweep4-keep/summary.txt` an
 | F175 | `st0a/text_80108794:Stg_track_player_pitch` | 456 | 261203-154353-840297 | 55 | remains FUNCTIONAL |
 | F187 | `st0c/text_80105868:Stg_track_player_pitch` | 456 | 261203-154549-dca925 | 55 | remains FUNCTIONAL |
 | F195 | `st10/npcs_and_shooters:Stg_track_player_pitch` | 456 | 261203-154600-46ac5c | 60 | remains FUNCTIONAL |
-| F224 | `st1a/text_80117BCC:St1a_choose_next_state` | 480 | 261203-154755-d00580 | 120 | remains FUNCTIONAL |
+| F224 | `st1a/foe_combat:St1a_choose_next_state` | 480 | 261203-154755-d00580 | 120 | remains FUNCTIONAL |
 | F046 | `main/game_800203A8:Mesh_draw_gouraud_quads` | 484 | 261203-154805-c59c35 | unavailable | remains FUNCTIONAL; unavailable score (lost or empty search) |
 | F215 | `st17/point_actors_shots:St17_draw_sphere_quads` | 496 | 261203-155002-8a93c5 | 1832 | remains FUNCTIONAL |
 | F094 | `main/game_800485E4:Hud_draw_weapon_gauge` | 520 | 261203-155151-81a2a9 | 800 | remains FUNCTIONAL |
-| F234 | `st1a/text_80127AE4:Stg_place_owner_orbit_sprite` | 536 | 261203-132052-e79861 | 2636 | remains FUNCTIONAL |
+| F234 | `st1a/effects:Stg_place_owner_orbit_sprite` | 536 | 261203-132052-e79861 | 2636 | remains FUNCTIONAL |
 | F133 | `st00/text_80118B1C:St00_palette_anim_step` | 540 | 261203-132103-72aa26 | 296 | remains FUNCTIONAL |
 | F095 | `main/game_8005ECE0:Start_bar_draw` | 548 | 261203-155206-a11e9c | 210 | remains FUNCTIONAL |
 | F120 | `main/game_800358F0:Actor_pools_update_distances` | 552 | 261203-155418-dcab18 | 2520 | remains FUNCTIONAL |
 | F091 | `main/game_800485E4:Moji_build_window_prims` | 556 | 261203-160038-b70513 | 2471 | remains FUNCTIONAL |
 | F069 | `main/game_800485E4:Map_ground_height` | 572 | 261203-132731-40eafc | 1012 | remains FUNCTIONAL |
 | F062 | `main/game_80043F34:StgFx_step_effect` | 592 | 261203-133105-a1f7a8 | 1138 | remains FUNCTIONAL |
-| F225 | `st1a/text_80117BCC:Stg_draw_radial_bands` | 680 | 261203-132741-952799 | 3283 | remains FUNCTIONAL |
-| F226 | `st1a/text_8011C870:Stg_init_scaled_motion` | 684 | 261203-133554-785519 | 1106 | remains FUNCTIONAL |
+| F225 | `st1a/foe_combat:Stg_draw_radial_bands` | 680 | 261203-132741-952799 | 3283 | remains FUNCTIONAL |
+| F226 | `st1a/boss_and_shots:Stg_init_scaled_motion` | 684 | 261203-133554-785519 | 1106 | remains FUNCTIONAL |
 | F023 | `main/game_80017618:Cd_state_read_range` | 688 | 261203-133929-abe88f | 601 | remains FUNCTIONAL |
 | F056 | `main/actor_anim:Math_steer_direction` | 696 | 261203-133739-c6e5ea | 3633 | remains FUNCTIONAL |
-| F227 | `st1a/text_8011C870:Stg_step_scaled_motion` | 704 | 261203-134137-6eb7dc | unavailable | remains FUNCTIONAL; unavailable score (lost or empty search) |
+| F227 | `st1a/boss_and_shots:Stg_step_scaled_motion` | 704 | 261203-134137-6eb7dc | unavailable | remains FUNCTIONAL; unavailable score (lost or empty search) |
 | F139 | `st03/text:St03_step_area_2_scene_select` | 724 | 261203-134331-c5f5f5 | 450 | remains FUNCTIONAL |
 | F156 | `st06/text_80103438:St06_step_intro` | 728 | 261203-134530-d61b03 | 693 | remains FUNCTIONAL |
 | F105 | `main/game_8002D004:Effect_draw_queued_squares` | 740 | unavailable | unavailable | remains FUNCTIONAL; prep failed, no search |
@@ -82,7 +82,7 @@ Sources: orchestrator-retained `~/.cache/mml-tmp/permsweep4-keep/summary.txt` an
 | F172 | `st09/text_801178B4:Stg_watch_update` | 1216 | 261203-163439-4ca60b | 2234 | remains FUNCTIONAL |
 | F191 | `st0e/text_80109094:Stg_watch_update` | 1216 | 261203-163450-c987a5 | 1895 | remains FUNCTIONAL |
 | F206 | `st14/stage_objects:Stg_watch_update` | 1216 | 261203-163647-25db01 | 2234 | remains FUNCTIONAL |
-| F231 | `st1a/text_80124060:Stg_watch_update` | 1216 | 261203-163835-aab119 | 3025 | remains FUNCTIONAL |
+| F231 | `st1a/quad_actors_shutters:Stg_watch_update` | 1216 | 261203-163835-aab119 | 3025 | remains FUNCTIONAL |
 | F240 | `st1d/text_801108AC:Stg_watch_update` | 1216 | 261203-163846-308c94 | 2792 | remains FUNCTIONAL |
 | F002 | `main/game:Debug_draw_crash_screen` | 1228 | 261203-164043-9c0959 | 10707 | remains FUNCTIONAL |
 | F241 | `st1d/text_801108AC:Stg_spawn_pass_nodes` | 1248 | 261203-164239-e14de2 | unavailable | remains FUNCTIONAL; unavailable score (lost or empty search) |
@@ -172,7 +172,7 @@ Lowest non-zero priority rows from the brief:
 | F083 | `main/game_800485E4:Contact_test_object` | 77 |
 | F149 | `st05/text_8011A194:St05_step_dash_to_point_face_player` | 80 |
 | F021 | `main/game_80017618:Sound_mixer_step` | 110 |
-| F224 | `st1a/text_80117BCC:St1a_choose_next_state` | 120 |
+| F224 | `st1a/foe_combat:St1a_choose_next_state` | 120 |
 | F135 | `st02/text:Stg_scene_step_start` | 126 |
 | F020 | `main/game_80017618:Sound_init` | 130 |
 

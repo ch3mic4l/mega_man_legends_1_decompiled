@@ -678,7 +678,7 @@ def test_the_reviewers_probe_counts_on_the_real_history(tmp_path):
 
 # --- m7-harden2: carried row 5 (m7-linttool1fix3 review P2 #1) -------------------------------------------------------------------------
 HISTORY = {"src/ovl/st09/text_8010A13C.c": ("func_8010E94C", "st09"), "src/ovl/st13/objects_and_actors.c": ("func_8010F4A0", "st13"),
-           "src/ovl/st1a/text_8010C530.c": ("func_8010EB74", "st1a")}
+           "src/ovl/st1a/ground_actors.c": ("func_8010EB74", "st1a")}
 
 
 def history_at(clone, path, func, rev):

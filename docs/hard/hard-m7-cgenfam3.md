@@ -149,13 +149,13 @@ unwritten arg-slot reads (UB, `docs/hard/hard-m7-stagerule1.md` F428), so no hon
 | `func_8010918C` | st0e/text_80109094 | 1216 | 82 lines / score 3090 | FUNCTIONAL (1216 section) |
 | `func_80105088` | st13/objects_and_actors | 1216 | 105 lines / score 3746 | FUNCTIONAL (1216 section) |
 | `func_801012CC` | st14/stage_objects | 1216 | 82 lines / score 3090 | FUNCTIONAL (1216 section) |
-| `func_80124158` | st1a/text_80124060 | 1216 | 105 lines / score 3746 | FUNCTIONAL (1216 section) |
+| `func_80124158` | st1a/quad_actors_shutters | 1216 | 105 lines / score 3746 | FUNCTIONAL (1216 section) |
 | `func_801109A4` | st1d/text_801108AC | 1216 | 105 lines / score 3746 | FUNCTIONAL (1216 section) |
 | `func_8011A09C` | st09/text_801178B4 | 932 | 151 lines / score 6557 / 892:932 | FUNCTIONAL (932 section) |
 | `func_8010D448` | st0e/text_80109094 | 932 | 145 lines / score 6532 / 892:932 | FUNCTIONAL (932 section) |
 | `func_80108B70` | st13/objects_and_actors | 932 | 145 lines / score 6532 / 892:932 | FUNCTIONAL (932 section; R2 trial 142 / 4749) |
 | `func_80104B38` | st14/stage_objects | 932 | 145 lines / score 6532 / 892:932 | FUNCTIONAL (932 section) |
-| `func_80125E80` | st1a/text_80124060 | 932 | 145 lines / score 6532 / 892:932 | FUNCTIONAL (932 section) |
+| `func_80125E80` | st1a/quad_actors_shutters | 932 | 145 lines / score 6532 / 892:932 | FUNCTIONAL (932 section) |
 | `func_8011137C` | st03/text_8010EC54 | 424 | 24 lines / score 1208 / 428:424 | FUNCTIONAL (424 section; best 18 / 1365) |
 | `func_80123878` | st05/text_8011A194 | 424 | 45 lines / score 1957 / 436:424 | FUNCTIONAL (424 section) |
 | `func_8011FC94` | st06/text_80117290 | 424 | 30 lines / score 1493 / 420:424 | FUNCTIONAL (424 section) |
@@ -174,7 +174,7 @@ unwritten arg-slot reads (UB, `docs/hard/hard-m7-stagerule1.md` F428), so no hon
 | `func_8010A924` | st19/proximity_actor_shots | 668 | 94 lines / score 3249 / 676:668 | FUNCTIONAL (668 section) |
 | `func_8010DF54` | st0e/text_80109094 | 864 | 92 lines / score 2726 / 828:864 | FUNCTIONAL (864 section) |
 | `func_801059A8` | st14/stage_objects | 864 | 71 lines / score 2561 / 828:864 | FUNCTIONAL (864 section) |
-| `func_80128F2C` | st1a/text_80127AE4 | 864 | 92 lines / score 2726 / 828:864 | FUNCTIONAL (864 section) |
+| `func_80128F2C` | st1a/effects | 864 | 92 lines / score 2726 / 828:864 | FUNCTIONAL (864 section) |
 | `func_801214A0` | st05/text_8011A194 | 720 | 59 lines / score 2175 / 716:720 | FUNCTIONAL (720 section) |
 | `func_8011CBE4` | st06/text_80117290 | 720 | 59 lines / score 2175 / 716:720 | FUNCTIONAL (720 section) |
 | `func_8010A148` | st08/text_801077AC | 720 | 59 lines / score 2175 / 716:720 | FUNCTIONAL (720 section; best 103 / 1545) |

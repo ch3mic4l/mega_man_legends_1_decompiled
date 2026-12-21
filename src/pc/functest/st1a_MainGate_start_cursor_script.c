@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic stage-object records (seeded bytes) and a seeded script-table slot, no game data. */
-/* Behaviour test of the D16 split-macro site of m7-stgapply23 r1: st1a MainGate_start_cursor_script (src/ovl/st1a/text_8010C530.c), whose cast word
+/* Behaviour test of the D16 split-macro site of m7-stgapply23 r1: st1a MainGate_start_cursor_script (src/ovl/st1a/ground_actors.c), whose cast word
  * store over f04..f07 became PS1_SET_BYTE_QUAD_WORD (include/ps1ops.h, ps1-split R1). The real helper (__real_, past the st1a double
  * of wraps.c) runs on a seeded record with a seeded word in St1a_start_cursor_scripts[index]: state (+0x0A) and f08 must be 0, f09 0xFF, f04..f07
  * the word's four bytes in little-endian order, and every other byte unchanged. Negative control: the half-width model (only f04/f05

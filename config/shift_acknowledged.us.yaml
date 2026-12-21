@@ -213,14 +213,14 @@ units:
     src/ovl/st19/text.c.o: {abs-sym.bss: 6}
   st1a:
     asm/us/ovl/st1a/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 21}
+    src/ovl/st1a/boss_and_shots.c.o: {abs-sym.bss: 10}
+    src/ovl/st1a/finale_scene.c.o: {abs-sym.bss: 86}
+    src/ovl/st1a/foe_combat.c.o: {abs-sym.bss: 12}
+    src/ovl/st1a/ground_actors.c.o: {abs-sym.data: 2}
+    src/ovl/st1a/quad_actors_shutters.c.o: {abs-sym.bss: 6}
+    src/ovl/st1a/terminal_messages.c.o: {abs-sym.bss: 2}
     src/ovl/st1a/text.c.o: {abs-sym.bss: 78}
-    src/ovl/st1a/text_80103CB8.c.o: {abs-sym.bss: 74}
-    src/ovl/st1a/text_80105278.c.o: {abs-sym.bss: 86}
-    src/ovl/st1a/text_8010C530.c.o: {abs-sym.data: 2}
-    src/ovl/st1a/text_80117BCC.c.o: {abs-sym.bss: 12}
-    src/ovl/st1a/text_8011C870.c.o: {abs-sym.bss: 10}
-    src/ovl/st1a/text_80124060.c.o: {abs-sym.bss: 6}
-    src/ovl/st1a/text_8012B97C.c.o: {abs-sym.bss: 2}
+    src/ovl/st1a/title_sequence.c.o: {abs-sym.bss: 74}
   st1b:
     src/ovl/st1b/text.c.o: {abs-sym.bss: 2}
     src/ovl/st1b/text_801079C0.c.o: {abs-sym.bss: 2}

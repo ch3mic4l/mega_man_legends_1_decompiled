@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of symbols, record offsets and synthetic values. */
-/* Equivalence test of the FUNCTIONAL / FAKEMATCH `Stg_boss_step_release_linked_object` of the st1a overlay (src/ovl/st1a/text_8011C870.c; the C symbol of the
+/* Equivalence test of the FUNCTIONAL / FAKEMATCH `Stg_boss_step_release_linked_object` of the st1a overlay (src/ovl/st1a/boss_and_shots.c; the C symbol of the
  * PC build is st1a__Stg_boss_step_release_linked_object; m7-demfunc1). The expectation comes from the original asm (Stg_boss_step_release_linked_object.s of
  * the matching build's split, 0x1C4 bytes, jump table jtbl_801004B8), read instruction by instruction; s1 = record + 0x440 (the sub-record), state = byte +0xA:
  *

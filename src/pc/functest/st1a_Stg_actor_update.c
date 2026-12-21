@@ -1,4 +1,4 @@
-/* Test of the MATCHING st1a `Stg_actor_update` (src/ovl/st1a/text_8010C530.c; was func_8010D914).
+/* Test of the MATCHING st1a `Stg_actor_update` (src/ovl/st1a/ground_actors.c; was func_8010D914).
  * DATA-OK: synthetic actor, private nine-entry R4 dispatch and callee effects.
  * Asm D914 copies motion/rotation before DA60, tests mode after that call,
  * stores the probe result before dispatch, compares unsigned animation bytes,

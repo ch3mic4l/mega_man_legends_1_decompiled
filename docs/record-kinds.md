@@ -171,7 +171,7 @@ is only honest when every handler of that kind uses the bytes that way: read the
 
 ## st1a kind 0x11 and the st17 cursor effect group (m7-matchsweep5, lane6)
 
-- `St1aActorRec` (st1a, `src/ovl/st1a/text_80113460.c`; lane1's m7-foundwork1 trial, ported): the generic head through
+- `St1aActorRec` (st1a, `src/ovl/st1a/actor_chaser.c`; lane1's m7-foundwork1 trial, ported): the generic head through
   `STG_REC_36C_PREFIX`, then `Stg1aActorTail work` at 0x4E0 (`ground_flags` at +0x14). Entry `D_8012D7C0[0x11]` selects
   `D_8012D5FC[0]`, the dispatcher `func_80116744`, which reaches the ground-contact step `func_80116C10` through `func_80116874`;
   scratchpad +0x5C selects the pool with 0x5A4-byte slots, which covers the 0x51C-byte layout. `func_80116C10` is FAKEMATCH(D7):

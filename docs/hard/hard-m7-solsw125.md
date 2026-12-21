@@ -1,12 +1,12 @@
 # m7-solsw125 r1: bounded FUNCTIONAL-to-MATCHING retries
 
 Base: `960e701b6389819d53523704c39fe2bbc4871270`; pool: ten functions in
-`src/ovl/st1a/text_80113460.c`. Five typed-pointer replacements matched; five
+`src/ovl/st1a/actor_chaser.c`. Five typed-pointer replacements matched; five
 D14 initializers remain byte-for-byte unchanged and FUNCTIONAL. No compiler
 settings, shared headers, other source files, or fixtures were changed.
 
 Measurements used the configured overlays compiler (`-O2 -G0`), after
-`make expected`. Initial `tools/diff.py FUNC --unit st1a/text_80113460
+`make expected`. Initial `tools/diff.py FUNC --unit st1a/actor_chaser
 --nonmatching` results were MATCH for eight functions, 5 lines / score 25 for
 func_801169B0, and 14 lines / score 70 for func_80116EBC. The latter two scratch
 results included changed local-jump offsets and literal-versus-symbol address
@@ -31,7 +31,7 @@ bodies were restored between probes.
 | func_80117AB4 | MATCH | 1 line, score 200, 88 / 88 B | The z store is `sh` instead of `sw`; unchanged FUNCTIONAL. |
 
 Sizes above are built / expected. Retry command:
-`.venv/bin/python tools/diff.py FUNC --unit st1a/text_80113460 --nonmatching --by-name`.
+`.venv/bin/python tools/diff.py FUNC --unit st1a/actor_chaser --nonmatching --by-name`.
 These were scratch measurements, not promotion evidence. The first batched
 probe also shifted later symbols because func_80114A7C grew by 4 B; isolated
 measurements removed that noise. All temporary edits were restored. No cast

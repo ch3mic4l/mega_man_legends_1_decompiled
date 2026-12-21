@@ -60,10 +60,10 @@ Every unchanged body is the one at the base SHA above; no FUNCTIONAL fixture was
 | Unit | Function | Initial lines / score / unequal bytes | Result | Focused minutes | Disposition / prior evidence |
 | --- | --- | --- | --- | ---: | --- |
 | st1e/text_80102AFC | `func_80102FD8` | 62 / 847 / 524:512 | unchanged; miss | ~2 | Defined boundary and containing-view trials above; negative array index still refused. |
-| st1a/text_80113460 | `func_80116C10` | 1 / 5 | unchanged; untried | 0 | One distinct field in held +0x4E0 pointer; stagefam1, stagerule1, solsw17. Repeated flags accesses do not satisfy D7. |
-| st1a/text_80113460 | `func_80117B0C` | 2 / 10 | unchanged; untried | 0 | Load-base register mismatch; stageasm24, stagesingle4, swfixst1a. Extra-argument/cast workaround remains refused. |
+| st1a/actor_chaser | `func_80116C10` | 1 / 5 | unchanged; untried | 0 | One distinct field in held +0x4E0 pointer; stagefam1, stagerule1, solsw17. Repeated flags accesses do not satisfy D7. |
+| st1a/actor_chaser | `func_80117B0C` | 2 / 10 | unchanged; untried | 0 | Load-base register mismatch; stageasm24, stagesingle4, swfixst1a. Extra-argument/cast workaround remains refused. |
 | st08/text_80102498 | `func_80105F1C` | 4 / 310 / 416:420 | unchanged; miss | ~1 | Typed hit block plus complete bounce arms above; original baseline restored. |
-| st1a/text_80113460 | `func_80116874` | 21 / 1234 / 304:316 | unchanged; untried | 0 | Early +0x4E0 address; stagefam2, stagerule1, solsw4/17. Typed-pass exception would need an out-of-pool callee change. |
+| st1a/actor_chaser | `func_80116874` | 21 / 1234 / 304:316 | unchanged; untried | 0 | Early +0x4E0 address; stagefam2, stagerule1, solsw4/17. Typed-pass exception would need an out-of-pool callee change. |
 | main/game_8005ECE0 | `func_80060618` | 29 / 358 | unchanged; miss | ~1 | Dead-value reuse and choice-arm trials above; no empty-loop scheduling boundary. |
 | shl_04/text | `func_800D8AE4` | 37 / 793 | unchanged; untried | 0 | Original 0x90 versus C 0x78 frame; full +0x20..+0x37 gap lacks one covering sibling. devsweep2, leftover1, stageasm54, solsw14/17. |
 | st03/text | `func_80100BF8` | 37 / 1132 / 728:724 | unchanged; untried | 0 | Register/reload scheduling; stagesingle1, solsw22. No extra argument to the void callee or scalar-array alias workaround. |

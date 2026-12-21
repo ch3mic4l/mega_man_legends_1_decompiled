@@ -136,13 +136,13 @@ A positive gain flags a strict improvement. For tied alternatives prefer fewer c
 | st17 | `src/ovl/st17/air_battle_timeline.c` | `Stg_spawn_linked_records` | 1096 | Pa/0u | 197 | Pa/0s | 197 | +0 | 1092 / 1092 |
 | st19 | `src/ovl/st19/text.c` | `St19_step_aim_release_child` | 912 | Pa/0u | 222 | Da/0u | 219 | +3 | 888 / 896 |
 | st19 | `src/ovl/st19/text.c` | `St19_step_point_fx_then_flag` | 440 | Pa/0u | 107 | Pa/0s | 107 | +0 | 412 / 412 |
-| st1a | `src/ovl/st1a/text_80103CB8.c` | `Stg_transition_step` | 532 | Pa/0u | 132 | Pa/0s | 132 | +0 | 532 / 532 |
-| st1a | `src/ovl/st1a/text_8011C870.c` | `Stg_colour_fade_step` | 436 | Pa/0u | 8 | Pa/0s | 8 | +0 | 436 / 436 |
-| st1a | `src/ovl/st1a/text_8011C870.c` | `Stg_colour_fade_step_alt` | 436 | Pa/0u | 8 | Pa/0s | 8 | +0 | 436 / 436 |
-| st1a | `src/ovl/st1a/text_8011C870.c` | `Stg_init_scaled_motion` | 684 | Pa/0u | 91 | Pa/0s | 91 | +0 | 680 / 680 |
-| st1a | `src/ovl/st1a/text_8011C870.c` | `Stg_step_scaled_motion` | 704 | Pa/0u | 46 | Pa/0s | 46 | +0 | 704 / 704 |
-| st1a | `src/ovl/st1a/text_80127AE4.c` | `Stg_fx_sparks_update` | 864 | Pa/0u | 168 | Pa/0s | 168 | +0 | 904 / 904 |
-| st1a | `src/ovl/st1a/text_80127AE4.c` | `Stg_place_owner_orbit_sprite` | 536 | Pa/0u | 63 | Pa/0s | 63 | +0 | 500 / 500 |
+| st1a | `src/ovl/st1a/title_sequence.c` | `Stg_transition_step` | 532 | Pa/0u | 132 | Pa/0s | 132 | +0 | 532 / 532 |
+| st1a | `src/ovl/st1a/boss_and_shots.c` | `Stg_colour_fade_step` | 436 | Pa/0u | 8 | Pa/0s | 8 | +0 | 436 / 436 |
+| st1a | `src/ovl/st1a/boss_and_shots.c` | `Stg_colour_fade_step_alt` | 436 | Pa/0u | 8 | Pa/0s | 8 | +0 | 436 / 436 |
+| st1a | `src/ovl/st1a/boss_and_shots.c` | `Stg_init_scaled_motion` | 684 | Pa/0u | 91 | Pa/0s | 91 | +0 | 680 / 680 |
+| st1a | `src/ovl/st1a/boss_and_shots.c` | `Stg_step_scaled_motion` | 704 | Pa/0u | 46 | Pa/0s | 46 | +0 | 704 / 704 |
+| st1a | `src/ovl/st1a/effects.c` | `Stg_fx_sparks_update` | 864 | Pa/0u | 168 | Pa/0s | 168 | +0 | 904 / 904 |
+| st1a | `src/ovl/st1a/effects.c` | `Stg_place_owner_orbit_sprite` | 536 | Pa/0u | 63 | Pa/0s | 63 | +0 | 500 / 500 |
 | st1d | `src/ovl/st1d/text.c` | `St1d_step_burst_then_fade` | 520 | Pa/0u | 130 | Ca/0u | 129 | +1 | 512 / 476 |
 | st1d | `src/ovl/st1d/text.c` | `Stg_entry_setup` | 360 | Pa/0u | 0 | Pa/0s | 0 | +0 | 360 / 360 |
 | st1d | `src/ovl/st1d/text_8010A570.c` | `Stg_init_object_with_children` | 404 | Pa/0u | 0 | Pa/0s | 0 | +0 | 404 / 404 |
@@ -241,13 +241,13 @@ Each row follows grid order. NxK means K successive scores of N. E marks a compi
 | st17/air_battle_timeline | `Stg_spawn_linked_records` | 197x2 199x2 197x4 273x8 197x2 199x2 197x4 274x8 |
 | st19/text | `St19_step_aim_release_child` | 222x16 219x2 220x2 219x4 222x8 |
 | st19/text | `St19_step_point_fx_then_flag` | 107x8 109x8 107x16 |
-| st1a/text_80103CB8 | `Stg_transition_step` | 132x8 133x8 132x8 133x8 |
-| st1a/text_8011C870 | `Stg_colour_fade_step` | 8x8 34x8 30x8 37x8 |
-| st1a/text_8011C870 | `Stg_colour_fade_step_alt` | 8x8 34x8 30x8 37x8 |
-| st1a/text_8011C870 | `Stg_init_scaled_motion` | 91x2 93x2 91x4 124x2 125x2 124x4 91x2 93x2 91x4 144x8 |
-| st1a/text_8011C870 | `Stg_step_scaled_motion` | 46x2 56x2 46x4 109x2 116x2 109x4 48x2 58x2 48x4 123x2 130x2 123x4 |
-| st1a/text_80127AE4 | `Stg_fx_sparks_update` | 168x8 171x8 183x8 170x8 |
-| st1a/text_80127AE4 | `Stg_place_owner_orbit_sprite` | 63x8 127x8 71x8 127x8 |
+| st1a/title_sequence | `Stg_transition_step` | 132x8 133x8 132x8 133x8 |
+| st1a/boss_and_shots | `Stg_colour_fade_step` | 8x8 34x8 30x8 37x8 |
+| st1a/boss_and_shots | `Stg_colour_fade_step_alt` | 8x8 34x8 30x8 37x8 |
+| st1a/boss_and_shots | `Stg_init_scaled_motion` | 91x2 93x2 91x4 124x2 125x2 124x4 91x2 93x2 91x4 144x8 |
+| st1a/boss_and_shots | `Stg_step_scaled_motion` | 46x2 56x2 46x4 109x2 116x2 109x4 48x2 58x2 48x4 123x2 130x2 123x4 |
+| st1a/effects | `Stg_fx_sparks_update` | 168x8 171x8 183x8 170x8 |
+| st1a/effects | `Stg_place_owner_orbit_sprite` | 63x8 127x8 71x8 127x8 |
 | st1d/text | `St1d_step_burst_then_fade` | 130x8 129x8 130x8 129x8 |
 | st1d/text | `Stg_entry_setup` | 0x2 75x2 0x4 80x8 0x2 75x2 0x4 82x8 |
 | st1d/text_8010A570 | `Stg_init_object_with_children` | 0x2 5x2 0x4 2x2 7x2 2x4 0x2 5x2 0x4 33x2 38x2 33x4 |

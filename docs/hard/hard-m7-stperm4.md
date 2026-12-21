@@ -37,13 +37,13 @@ Both fade functions: all three score-zero outputs changed a real void callee to 
 - diff: St05_step_ground_wave (st05/text_8011A194) (nonmatching): 1 differing line (score 5)
 - diff: Stg_spawn_player_orbit_shot (st05/text_8011A194) (nonmatching): 14 differing lines (score 70)
 - diff: Stg_ground_obj_run (st13/objects_and_actors) (nonmatching): 5 differing lines (score 25)
-- diff: Stg_colour_fade_step (st1a/text_8011C870) (nonmatching): MATCH
-- diff: Stg_colour_fade_step_alt (st1a/text_8011C870) (nonmatching): MATCH
+- diff: Stg_colour_fade_step (st1a/boss_and_shots) (nonmatching): MATCH
+- diff: Stg_colour_fade_step_alt (st1a/boss_and_shots) (nonmatching): MATCH
 - diff: Stg_actor_reaction_run (st13/objects_and_actors) (nonmatching): 4 differing lines (score 30)
 - diff: Stg_route_check_entry (st05/text_8011A194) (nonmatching): 7 differing lines (score 85)
-- diff: St1a_init_carrier_attachment (st1a/text_8011C870) (nonmatching): 13 differing lines (score 205)
+- diff: St1a_init_carrier_attachment (st1a/boss_and_shots) (nonmatching): 13 differing lines (score 205)
 - diff: St05_step_tossed_bounce (st05/text_80116F7C) (nonmatching): 27 differing lines, size 788 vs 784 bytes (score 425)
-- diff: St1a_spawn_heading_effects_and_fade (st1a/text_8011C870) (nonmatching): 25 differing lines (score 279)
+- diff: St1a_spawn_heading_effects_and_fade (st1a/boss_and_shots) (nonmatching): 25 differing lines (score 279)
 - diff: Stg_landing_sequence_step (st05/text_8011A194) (nonmatching): 39 differing lines, size 788 vs 792 bytes (score 350)
 - diff: Stg_chase_player_timed (st13/objects_and_actors) (nonmatching): 16 differing lines, size 228 vs 208 bytes (score 995)
 - diff: Stg_route_turn_advance (st19/proximity_actor_shots) (nonmatching): 31 differing lines, size 420 vs 424 bytes (score 668)

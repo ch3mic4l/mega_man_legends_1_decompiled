@@ -65,12 +65,12 @@ Baseline figures include relocation differences as reported by the tool. A basel
 | `src/ovl/st08/text_80102498.c` | `func_80105F1C` | 4 differing lines, size 416 vs 420 bytes (score 310) | MISS: typed hit block plus three independent store orders; all worse, original retained. | `hard-m7-stagesingle1.md` |
 | `src/ovl/st10/text.c` | `Stg_actor_shadow_step` | 7 differing lines, size 640 vs 644 bytes (score 285) | Typed tail and real effect-word array already tried; shadow-y/call setup and missing nop persist. | `hard-m7-stagerule1.md` |
 | `src/ovl/st10/text.c` | `func_80101F5C` | 55 differing lines, size 408 vs 388 bytes (score 4819) | One-field sub-record D7; typed/byte-copy variants already tried. | `hard-m7-stagefam3.md` |
-| `src/ovl/st1a/text_80124060.c` | `func_80124158` | 105 differing lines (score 3746) | Stage-watch control flow/register allocation; prior field-order/local forms exhausted. | `hard-m7-stagefam1.md` |
-| `src/ovl/st1a/text_80124060.c` | `func_80125E80` | 145 differing lines, size 892 vs 932 bytes (score 6532) | Spawn-pass loops/allocation remain far off; no new ruling covers the residual. | `hard-m7-stagefam2.md` |
+| `src/ovl/st1a/quad_actors_shutters.c` | `func_80124158` | 105 differing lines (score 3746) | Stage-watch control flow/register allocation; prior field-order/local forms exhausted. | `hard-m7-stagefam1.md` |
+| `src/ovl/st1a/quad_actors_shutters.c` | `func_80125E80` | 145 differing lines, size 892 vs 932 bytes (score 6532) | Spawn-pass loops/allocation remain far off; no new ruling covers the residual. | `hard-m7-stagefam2.md` |
 | `src/ovl/st00/text_80106B10.c` | `func_80107060` | 21 differing lines, size 344 vs 352 bytes (score 693) | Early +0x308 pointer has one +0x30C store only; D7 remains. | `hard-m7-retry11b.md` |
 | `src/ovl/st05/text_80110214.c` | `func_80110214` | MATCH | Cancelling pointer steps remain D2; typed two-field tail and plain countdown already tried. | `hard-m7-stageasm49.md` |
 | `src/ovl/st0d/text.c` | `func_801042D0` | 22 differing lines, size 364 vs 372 bytes (score 548) | Outgoing extra words cannot justify conflicting three-argument allocator ABI. | `hard-m7-stagefam3.md` |
-| `src/ovl/st1a/text_8012B97C.c` | `func_8012C1C0` | 17 differing lines (score 405) | Cell/byte allocation; consumed-local reuse and operand/compare forms already tried. | `hard-m7-singlerule1.md` |
+| `src/ovl/st1a/terminal_messages.c` | `func_8012C1C0` | 17 differing lines (score 405) | Cell/byte allocation; consumed-local reuse and operand/compare forms already tried. | `hard-m7-singlerule1.md` |
 
 ## Exact families outside this pool
 

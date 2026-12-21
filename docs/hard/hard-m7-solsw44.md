@@ -134,13 +134,13 @@ not promotions. Every row retains the source revision 6b31b34032b59a3e7bab76ccc7
 | --- | --- | --- |
 | `src/ovl/st06/text_8010D2E8.c: func_8010DD70` | MATCH | untried; word/halfword overlap device; independent-store ruling does not cover it (stagefam6/retry2a, prior solsw22) |
 | `src/ovl/st06/text_8010D2E8.c: func_8010E234` | MATCH | untried; same refused overlap device as its family copy |
-| `src/ovl/st1a/text_80113460.c: func_80116C10` | 1 differing line (score 5) | untried; early +0x4E0 pointer reaches only one flags field (stagefam1/stagerule1, prior solsw4/solsw17) |
+| `src/ovl/st1a/actor_chaser.c: func_80116C10` | 1 differing line (score 5) | untried; early +0x4E0 pointer reaches only one flags field (stagefam1/stagerule1, prior solsw4/solsw17) |
 | `src/main/game_80043F34.c: func_80045FE4` | 2 differing lines (score 260) | untried; dead result copy/return delay slot; exact old form requires redundant branch (mainbig4/mainrule1/retry3a) |
 | `src/main/game_80043F34.c: func_80046008` | 2 differing lines (score 260) | untried; same refused redundant-branch form as its exact twin |
 | `src/ovl/st11/text.c: func_80101218` | 3 differing lines (score 15) | untried; F388 one masked halfword is one field; splitting it into byte tests explicitly refused (11-03 solsw34 ruling, stagefam3) |
 | `src/ovl/st11/text.c: func_8010011C` | 6 differing lines (score 460) | untried; F354 early table-address form explicitly refused 11-03 (stagerule1, prior solsw22) |
 | `src/ovl/st11/text.c: func_801007CC` | 7 differing lines, size 640 vs 644 bytes (score 285) | miss; real local snapshot probes above |
-| `src/ovl/st1a/text_80113460.c: func_80116874` | 21 differing lines, size 304 vs 316 bytes (score 1234) | miss; real chase/result view above, best 1 / 10 |
+| `src/ovl/st1a/actor_chaser.c: func_80116874` | 21 differing lines, size 304 vs 316 bytes (score 1234) | miss; real chase/result view above, best 1 / 10 |
 | `src/main/game_80043F34.c: Stage_effect_pickup_test` | 22 differing lines (score 810) | miss; native table indexing probes above |
 | `src/ovl/st1e/text.c: func_80100D84` | 23 differing lines, size 204 vs 220 bytes (score 512) | untried; original writes an unused local vector; neither 11-03 mask ruling nor a frame gap justifies those writes (stageasm21/retry10b, prior solsw17) |
 | `src/main/game_80043F34.c: StgFx_spray` | 25 differing lines (score 151) | miss; real declaration/success-arm probes above |

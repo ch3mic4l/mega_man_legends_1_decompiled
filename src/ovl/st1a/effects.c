@@ -448,7 +448,7 @@ void St1a_dispatch_sprite_fx(ObjHdr *hdr) {
     PS1_FN(StgFn, St1a_sprite_fx_handlers[obj->f08])(obj);
 }
 
-INCLUDE_RODATA("asm/us/ovl/st1a/nonmatchings/text_80127AE4", D_8010069C);
+INCLUDE_RODATA("asm/us/ovl/st1a/nonmatchings/effects", D_8010069C);
 
 /* kind |= 2, then switch on f3. Case 0: f14 = 0x3D48000E, f22 = 0x40, f23 = 0x20, f24 = 0x30, f08
  * = 1, f18 = 0x2E808080, f0B = 3. Case 1: f24 = 1, f14 = 0x3D48000E, f08 = 2, f09 = 1, f22 = 0x40,
@@ -887,7 +887,7 @@ void Stg_fx_sparks_update(StgRec *effect) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", Stg_fx_sparks_update);
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/effects", Stg_fx_sparks_update);
 #endif
 
 

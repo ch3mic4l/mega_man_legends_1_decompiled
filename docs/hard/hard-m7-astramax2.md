@@ -1,6 +1,6 @@
 # st1a spinning fade and scaled motion
 
-The three handlers share `src/ovl/st1a/text_8011C870.c`. The expected sizes are 300, 704 and 684 bytes. Each line count below comes from comparing against the normally linked st1a overlay. The compiler was the unit's configured GCC 2.7.2-psx at `-G0`. The code trials used committed revisions, built the expected objects and the ordinary overlay, and linked the selected C form into the overlay again. Permuter scores appear separately.
+The three handlers share `src/ovl/st1a/boss_and_shots.c`. The expected sizes are 300, 704 and 684 bytes. Each line count below comes from comparing against the normally linked st1a overlay. The compiler was the unit's configured GCC 2.7.2-psx at `-G0`. The code trials used committed revisions, built the expected objects and the ordinary overlay, and linked the selected C form into the overlay again. Permuter scores appear separately.
 
 ## F228 · `St1a_step_spinning_fade`
 

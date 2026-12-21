@@ -372,8 +372,8 @@ Build each xy word in its final argument as the coordinates become available. Th
 Build each xy word in its final argument as the coordinates become available. The low half holds x and the high half holds y. Each by-value argument has a defined pad. The private normal link measures 856 / 864 bytes and 53 differing lines.
 
 ```diff
---- a/src/ovl/st1a/text_80127AE4.c
-+++ b/src/ovl/st1a/text_80127AE4.c
+--- a/src/ovl/st1a/effects.c
++++ b/src/ovl/st1a/effects.c
 @@ -840,25 +840,27 @@
      for (i = 0; i < 4; i++) {
          if (ents[i].b2 == 0) {

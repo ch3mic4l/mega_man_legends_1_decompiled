@@ -140,7 +140,7 @@ conservatively bounded by the tool, not claimed as exact runtime path counts.
 | swfix | `src/ovl/st09/text_8010A13C.c:2504` | `func_8010E94C` | `func_800302E4`, `func_8010F8E8`; also a goto/label prevents proving a one-call bound |
 | lane6 | `src/ovl/st03/text_8010A5D0.c:376` | `func_8010AA28` | `Sce_flag_test`, `func_8001DCD0`; switch conservatively counted |
 | lane6 | `src/ovl/st03/text_8010A5D0.c:436` | `func_8010AB8C` | `Sce_flag_test`, `func_8001DCD0`; switch conservatively counted |
-| lane6 | `src/ovl/st1a/text_8010C530.c:1364` | `func_8010EB74` | `func_800302E4`, `func_8010FB10` |
+| lane6 | `src/ovl/st1a/ground_actors.c:1364` | `func_8010EB74` | `func_800302E4`, `func_8010FB10` |
 
 Two further sites named in the r2 brief also retain multi-call R2 annotations,
 but **do not give D7 after the requested guard restoration**. The r1 report's
@@ -207,7 +207,7 @@ Retain `typedef struct StgArea308 { ... } StgArea308;` and exactly one
 | `st00/text_80106B10.c` | `func_80107060` |
 | `st0e/text_8010148C.c` | `func_801019DC` |
 | `st14/interactive_and_patrol_actors.c` | `func_801087E0` |
-| `st1a/text_8010C530.c` | `func_8010D124` |
+| `st1a/ground_actors.c` | `func_8010D124` |
 
 At the second lane's merge, regardless of merge order:
 

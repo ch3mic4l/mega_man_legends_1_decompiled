@@ -3,7 +3,7 @@
 Range base: `00d9edb05`. Candidates: overlay `INCLUDE_ASM` functions of 600-800 B, smallest first, not hard-logged, no copy in another overlay. Scores are `tools/diff.py` figures
 (lower is closer); permuter scores are the permuter's own scale.
 
-### func_80121418 (`src/ovl/st1a/text_8011C870.c`, 760 B)
+### func_80121418 (`src/ovl/st1a/boss_and_shots.c`, 760 B)
 Size matches (760 B) and the frame (0x60), the `s32 d[3]` array (kept on the stack, as the original does), the `u8` loop counter and the tail block all match; 2 differing lines remain (score 10): in the
 loop the original computes `ori v0,s0,1; andi a2,v0,0xff` (the `| 1` temp in `v0`) where mine allocates `ori a2,s0,1; andi a2,a2,0xff`. Tried: `+` against `|`, declaration order of `i`/`lo`/`hi`,
 assignment order of `lo`/`hi`, `hi` as `s32` with an explicit mask (768 B), `hi` inlined at the three uses (30 differing lines). The farm permuter (10 min, 8 cores, 1,778 iterations) reached
