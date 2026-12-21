@@ -21,7 +21,7 @@ Lines off and size compare the device-free C candidate with the PS1 assembly via
 | `func_8010885C` | st03/text_801048E0 | 18, 352 / 364 | FUNCTIONAL with test; direct tail access. |
 | `func_80101C4C` | st0f/text | 18, 352 / 364 | FUNCTIONAL with test; same tail family. |
 | `func_801027E0` | st12/near_actor_modes | 18, 352 / 364 | FUNCTIONAL with test; same tail family. |
-| `func_801010C0` | st1c/text | 18, 352 / 364 | FUNCTIONAL with test; same tail family. |
+| `func_801010C0` | st1c/museum | 18, 352 / 364 | FUNCTIONAL with test; same tail family. |
 | `func_8010AB8C` | st03/text_8010A5D0 | 27, 384 / 368 | FUNCTIONAL with test; defined distance and turn wrapping, correct symbol and position copy. |
 | `func_80101F5C` | st10/text | 55, 408 / 388 | FUNCTIONAL with test; byte copy and position copies avoid incompatible views. |
 | `func_80103A74` | st0f/text | 37, 452 / 436 | FUNCTIONAL with test; direct fields, wrapping turn and position copies. |

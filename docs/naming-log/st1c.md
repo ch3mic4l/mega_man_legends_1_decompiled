@@ -12,7 +12,7 @@ Part of `docs/naming-log.md` (split by tools/namingsplit.py, m7-namesplit1): the
 
 ## m7-namepass10 r1
 
-41 overlay data names. [Addresses, readers and linked slots](../naming/st1c.md#m7-namepass10-r1). func_80102CB0 selects the standing animation. Its caller Stg_turn_step still has a removable & 0xFF at src/ovl/st1c/text.c:752 (one PLAIN MATCHES in six variants).
+41 overlay data names. [Addresses, readers and linked slots](../naming/st1c.md#m7-namepass10-r1). func_80102CB0 selects the standing animation. Its caller Stg_turn_step still has a removable & 0xFF at src/ovl/st1c/museum.c:752 (one PLAIN MATCHES in six variants).
 ## m7-namepass2 r1
 
 - st1c `func_80102CB0` (the standing-animation helper) kept its address name: renaming it would bring the existing form finding in its caller `Stg_turn_step` into range (carried from the m7-namepass7 r1 review, item 1).
@@ -52,3 +52,11 @@ Field rename batch 4, row hTAIL of the approved plans (`.team/m7-renameplan1fix1
 ## m7-frenb4 r1 (row R2)
 
 Field rename batch 4, row R2 of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 6 member(s) of `StgSub348`, `StgSubBox` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 292b2109b9; name rows in `docs/naming/st1c.md`). No PS1 byte changes.
+
+## m7-filenames3 r1 (file names, 1.0.1)
+
+Address-named source files of st1c renamed (user 2026-12-20, `docs/naming.md` "File names"; `tools/rename.py file`, path-only):
+
+| Old | New | Why |
+|---|---|---|
+| `src/ovl/st1c/text.c` | `src/ovl/st1c/museum.c` | the whole st1c overlay: the Kattelox Art Museum (stages.md: st1c = museum) |

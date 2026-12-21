@@ -311,8 +311,8 @@ Per overlay: st00 7, st01 1, st03 14, st04 8, st05 20, st06 25, st08 9, st09 7, 
 | st1b | func_80108AEC | src/ovl/st1b/walker_talk_actor.c:618 | 1 | no |
 | st1b | func_80108E2C | src/ovl/st1b/walker_talk_actor.c:698 | 1 | no |
 | st1b | func_80109748 | src/ovl/st1b/walker_talk_actor.c:966 | 1 | no |
-| st1c | Stg_near_actor_init | src/ovl/st1c/text.c:229 | 1 | no |
-| st1c | func_80102E3C | src/ovl/st1c/text.c:1578 | 1 | no |
+| st1c | Stg_near_actor_init | src/ovl/st1c/museum.c:229 | 1 | no |
+| st1c | func_80102E3C | src/ovl/st1c/museum.c:1578 | 1 | no |
 | st1d | func_80100720 | src/ovl/st1d/text.c:198 | 1 | no |
 | st1d | Stg_obj_init_links | src/ovl/st1d/text.c:1568 | 1 | no |
 | st1d | func_80105724 | src/ovl/st1d/text_801033E4.c:1185 | 1 | no |

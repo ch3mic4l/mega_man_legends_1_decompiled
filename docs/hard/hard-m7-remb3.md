@@ -74,7 +74,7 @@ header-dependent trials therefore do not start. f74 must remain u8.
 | --- | --- |
 | R131 `func_80111E44`, st1a/ground_actors | Existing scale macro stays; real +70 bytes and +74 quad migrate consistently. |
 | R129 `func_8010FDE0`, st1a/ground_actors | Every raw site: real f64/f66 pair, +70/+74 quads, scale +15C/+15E pair. |
-| R164 `func_80102E3C`, st1c/text | Real f64/f66, rot.z/w, rot2.z/w pairs and +74 quad; no position/padding overlay. |
+| R164 `func_80102E3C`, st1c/museum | Real f64/f66, rot.z/w, rot2.z/w pairs and +74 quad; no position/padding overlay. |
 | R175 `func_8010ADCC`, st1d/text_8010A570 | Real +73 byte; matrix view needs full actual extent and multiple field uses; no MATRIX pad exemption. |
 | R096 `func_801039B8`, st19/text | Real saved/sub-record fields at +2C8/+2CC; no overlapping +70 word view; macros preserve actual word stores. |
 | R098 `func_8010556C`, st19/text | Real f64/f66, f31C/f31E, +70/+74 quads, real SVECTOR vz/pad pair; full shot-work field and callee extent. |

@@ -226,7 +226,7 @@ units:
     src/ovl/st1b/text.c.o: {abs-sym.bss: 2}
     src/ovl/st1b/walker_talk_actor.c.o: {abs-sym.bss: 2}
   st1c:
-    src/ovl/st1c/text.c.o: {abs-sym.bss: 2}
+    src/ovl/st1c/museum.c.o: {abs-sym.bss: 2}
   st1d:
     asm/us/ovl/st1d/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 2}
     src/ovl/st1d/text.c.o: {abs-sym.bss: 2}
