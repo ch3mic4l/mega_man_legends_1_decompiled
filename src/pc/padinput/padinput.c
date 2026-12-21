@@ -22,6 +22,8 @@
  * and runs the pad core on the virtual clock at one vblank per 1/60 s: port 1's four bytes are printed whenever they change, with the
  * buttons they say are held, and shown in the window. It refuses to start unless stdin and stdout are a terminal. Exit 0 (ended by Escape,
  * the window or the timeout), 2 (usage, no terminal, SDL3 or the window could not start). */
+#include "padinput.h"
+
 #include "psyq/libapi.h"
 #include "psyq/libetc.h"
 
@@ -38,21 +40,24 @@
 
 static int n_checks, n_failed;
 
-static void check(int ok, const char *what, int line) {
+void padinput_check(int ok, const char *what, const char *file, int line) {
     n_checks++;
     if (!ok) {
         n_failed++;
-        fprintf(stderr, "padinput.c:%d: FAILED: %s\n", line, what);
+        fprintf(stderr, "%s:%d: FAILED: %s\n", file, line, what);
     }
 }
 
-#define CHECK(c) check((c) != 0, #c, __LINE__)
+static void check(int ok, const char *what, int line) {
+    padinput_check(ok, what, __FILE__, line);
+}
 
-static u8 port1[8], port2[8];
+u8 port1[8];
+static u8 port2[8];
 
 /* the clock moves to the next vblank (the pad refresh is at the boundary), pending events are handed to the input layer first, as the
  * frontend's loop does once per frame */
-static void frame(void) {
+void frame(void) {
     SDL_Event ev;
 
     SDL_UpdateGamepads();
@@ -74,7 +79,7 @@ static void expect_bytes(u8 b0, u8 b1, const char *what, int line) {
 
 #define EXPECT(b0, b1, what) expect_bytes((b0), (b1), (what), __LINE__)
 
-static void key(SDL_Scancode sc, int down) {
+void key(SDL_Scancode sc, int down) {
     SDL_Event e;
 
     memset(&e, 0, sizeof(e));
@@ -165,11 +170,6 @@ static void test_keyboard(void) {
 /* the virtual gamepads: type GAMEPAD with 6 axes and 15 buttons gets SDL's default gamepad mapping, button index = SDL_GamepadButton and axis
  * index = SDL_GamepadAxis (LEFTX, LEFTY, RIGHTX, RIGHTY, LEFT_TRIGGER, RIGHT_TRIGGER). `pa` is the main pad (admitted); `pb` a second
  * admitted one; `u1` and `u2` are not admitted: they stand for whatever else is plugged into the machine. */
-typedef struct {
-    SDL_Joystick *joy;
-    SDL_JoystickID id;
-} VPad;
-
 static VPad pa, pb, u1, u2;
 
 #define MAX_ADMITTED 4
@@ -188,11 +188,11 @@ static bool admit_ours(SDL_JoystickID id, void *user) {
     return false;
 }
 
-static void vbutton(VPad *p, SDL_GamepadButton b, int down) {
+void vbutton(VPad *p, SDL_GamepadButton b, int down) {
     CHECK(SDL_SetJoystickVirtualButton(p->joy, (int)b, down != 0));
 }
 
-static void vaxis(VPad *p, SDL_GamepadAxis a, int value) {
+void vaxis(VPad *p, SDL_GamepadAxis a, int value) {
     CHECK(SDL_SetJoystickVirtualAxis(p->joy, (int)a, (Sint16)value));
 }
 
@@ -637,6 +637,7 @@ int main(int argc, char **argv) {
         return 2;
     }
     test_gamepad();
+    test_base_pad(&pa);
     test_extra_device();
     test_multi_pad();
     test_unplug();

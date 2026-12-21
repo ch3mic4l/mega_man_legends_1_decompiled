@@ -1,0 +1,31 @@
+#ifndef PC_PADINPUT_H
+#define PC_PADINPUT_H
+
+#include "common.h"
+
+#include <SDL3/SDL.h>
+
+/* What the files of pc_padinput share (padinput.c has the program, its pads and its checks). */
+
+void padinput_check(int ok, const char *what, const char *file, int line);
+#define CHECK(c) padinput_check((c) != 0, #c, __FILE__, __LINE__)
+
+/* An attached virtual gamepad: button index = SDL_GamepadButton, axis index = SDL_GamepadAxis. */
+typedef struct {
+    SDL_Joystick *joy;
+    SDL_JoystickID id;
+} VPad;
+
+/* port 1's receive buffer: the bytes the game reads */
+extern u8 port1[8];
+
+/* The pending events go to the input layer, then the clock moves to the next vblank (which refreshes port1). */
+void frame(void);
+void key(SDL_Scancode sc, int down);
+void vbutton(VPad *p, SDL_GamepadButton b, int down);
+void vaxis(VPad *p, SDL_GamepadAxis a, int value);
+
+/* base_pad.c: random host input; the pad bytes must be those of the 1.0 input code. `pad` is the one gamepad open. */
+void test_base_pad(VPad *pad);
+
+#endif /* PC_PADINPUT_H */
