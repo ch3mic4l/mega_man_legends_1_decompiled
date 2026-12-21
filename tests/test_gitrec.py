@@ -134,7 +134,7 @@ def test_msmerge_chooses_no_order(repo, cannot_tell):
 
 def test_chronology_is_unchecked_and_never_settled_by_dates(repo, cannot_tell):
     old, new = git(repo, "rev-parse", "HEAD~1"), git(repo, "rev-parse", "HEAD")
-    found, notes = reportlint.chronology([f"{new} precedes {old}."], repo, [False])
+    found, notes = reportlint.chronology([f"{new} precedes {old}."], repo, lambda _i: False)
     assert found == []
     assert [rule for rule, _line, _text in notes] == ["U2"] and "exited 128" in notes[0][2] and "unchecked" in notes[0][2]
 
