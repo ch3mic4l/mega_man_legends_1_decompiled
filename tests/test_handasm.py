@@ -57,6 +57,12 @@ def test_the_list_is_the_nine_of_the_block_and_the_scratchpad_pair():
     assert handasm.census_key("main/game_states:Stack_restore_scratchpad")
     assert not handasm.census_key("main/game_states:Screen_curtain_draw")    # the rest of game_states is open
     assert not handasm.census_key("main/cd_loader:Stack_switch_scratchpad")  # each name only in its own file
+    # a census of a revision before m7-filenames1 keys them by the old file stems
+    assert handasm.census_key("main/game_80017618:Memory_range_zero")
+    assert handasm.census_key("main/game_80017618:func_800176DC")
+    assert handasm.census_key("main/game_800155A4:Stack_switch_scratchpad")
+    assert not handasm.census_key("main/game_800155A4:Memory_range_zero")
+    assert not handasm.census_key("main/game_80017618:Fade_draw_overlay")
     assert not handasm.census_key("main/game_states:Stack_switch_high")
     assert handasm.in_source(BLOCK_SOURCE, "Stack_switch_high")
     assert handasm.in_source("/tmp/x/src/main/cd_loader.c", "Stack_switch_high")

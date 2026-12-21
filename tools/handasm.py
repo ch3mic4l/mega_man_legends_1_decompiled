@@ -27,6 +27,9 @@ MEMBERS = {
 SOURCES = tuple(MEMBERS)
 UNITS = {unit: names for unit, names in MEMBERS.values()}
 NAMES = frozenset().union(*UNITS.values())
+# The census key prefixes of these files before m7-filenames1 (2026-12-21) renamed them: a census of an older revision (the pinned
+# fnlcensus counts) keys the same functions by the old file stem. Old prefix -> its current prefix in UNITS.
+FORMER_UNITS = {"main/game_80017618": "main/cd_loader", "main/game_800155A4": "main/game_states"}
 
 
 def _member_source(source):
@@ -56,7 +59,8 @@ def in_source(source, name):
 def census_key(key):
     """Whether a fnlcensus key `<scope>/<stem>:<function>` names a tier member."""
     # Pinned pre-namefin1 censuses use the old symbol in this unit only.
-    if key == "main/cd_loader:func_800176DC":
-        return True
     unit, _, name = key.partition(":")
+    unit = FORMER_UNITS.get(unit, unit)
+    if (unit, name) == ("main/cd_loader", "func_800176DC"):
+        return True
     return name in UNITS.get(unit, ())
