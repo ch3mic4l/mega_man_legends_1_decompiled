@@ -72,7 +72,7 @@ units:
   shl_09:
     src/ovl/shl_09/attached_effect.c.o: {abs-sym.bss: 12}
   shl_0a:
-    src/ovl/shl_0a/text.c.o: {abs-sym.bss: 6}
+    src/ovl/shl_0a/ballistic_shell.c.o: {abs-sym.bss: 6}
   shl_0c:
     src/ovl/shl_0c/text.c.o: {abs-sym.bss: 2}
   shl_0d:

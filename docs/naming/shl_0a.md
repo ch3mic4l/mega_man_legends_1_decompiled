@@ -27,7 +27,7 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `shl_0a 0x800D8F40` | `Shl0a_shell_frame_uv` (was `D_800D8F40`) | data | `Shl_update_ballistic_shell` at `src/ovl/shl_0a/text.c:167`. The low three frame-counter bits select a pair copied to display_pos.u and display_pos.v. |
+| `shl_0a 0x800D8F40` | `Shl0a_shell_frame_uv` (was `D_800D8F40`) | data | `Shl_update_ballistic_shell` at `src/ovl/shl_0a/ballistic_shell.c:167`. The low three frame-counter bits select a pair copied to display_pos.u and display_pos.v. |
 
 ### m7-shllogoname1 r1
 
@@ -73,20 +73,20 @@ Kept raw and tagged (15 `PS1-layout` lines, 15 at BASE):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `Shl0aShellRec.f44` | `vel_x` (was `f44`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:33); sites: `src/ovl/shl_0a/text.c` |
-| `Shl0aShellRec.f46` | `vel_y` (was `f46`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:33); sites: `src/ovl/shl_0a/text.c` |
-| `Shl0aShellRec.f4C` | `accel_x` (was `f4C`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:33); sites: `src/ovl/shl_0a/text.c` |
+| `Shl0aShellRec.f44` | `vel_x` (was `f44`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:33); sites: `src/ovl/shl_0a/ballistic_shell.c` |
+| `Shl0aShellRec.f46` | `vel_y` (was `f46`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:33); sites: `src/ovl/shl_0a/ballistic_shell.c` |
+| `Shl0aShellRec.f4C` | `accel_x` (was `f4C`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:33); sites: `src/ovl/shl_0a/ballistic_shell.c` |
 
 ### m7-frenb4 r1 (row hFX)
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `StgFx.kind` | `flag` (was `kind`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/shl_0a/text.c` |
-| `StgFx.f2` | `kind` (was `f2`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/shl_0a/text.c` |
-| `StgFx.f38` | `pos` (was `f38`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/shl_0a/text.c` |
+| `StgFx.kind` | `flag` (was `kind`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/shl_0a/ballistic_shell.c` |
+| `StgFx.f2` | `kind` (was `f2`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/shl_0a/ballistic_shell.c` |
+| `StgFx.f38` | `pos` (was `f38`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/shl_0a/ballistic_shell.c` |
 
 ### m7-frenb4 r1 (row hSR)
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `SceneRec.f08` | `first_selector` (was `f08`) | field | `.team/m7-renameplan2-r1-report.md` row hSR (hdr4:282); sites: `include/scenerec.h`, `src/ovl/shl_0a/text.c` |
+| `SceneRec.f08` | `first_selector` (was `f08`) | field | `.team/m7-renameplan2-r1-report.md` row hSR (hdr4:282); sites: `include/scenerec.h`, `src/ovl/shl_0a/ballistic_shell.c` |
