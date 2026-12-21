@@ -4,7 +4,7 @@ No device-free form found for either family. The FAKEMATCH bodies are unchanged.
 cc1's normalised assembly for the function against the marked body's (a changed line counts twice; assembler directives count too), so they do not compare with the
 `tools/diff.py` figures in older logs. Every form was compiled in st12 through the unit's cpp and cc1 flags, in MJS. Dumps: `cc1 -da`.
 
-## Stg_near_mode2_pick (st12 `text_801018E8.c`)
+## Stg_near_mode2_pick (st12 `near_actor_modes.c`)
 
 | Form | Device-free | Lines |
 |---|---|---:|
@@ -28,7 +28,7 @@ With the pointer defaulted after the first draw, the 6 lines are the place of it
 priority 1, and the tie goes to source order. The zero-line form only moves the first draw into the `switch`, so the default again comes
 first. It reads more naturally than the marked body but is the same refused device (2026-11-07, [M30]), so nothing was changed.
 
-## Stg_intro_step (st12 `text_80105994.c`)
+## Stg_intro_step (st12 `walker_route_actor.c`)
 
 | Form | Device-free | Lines |
 |---|---|---:|

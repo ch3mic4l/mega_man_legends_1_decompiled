@@ -161,9 +161,9 @@ From `tools/devicelint.py --classify` at the trial's last commit. The remaining 
 | `st0e/text_80109094.c` | 3 | swfix |
 | `st11/npcs_and_shooters.c` | 6 | decomp |
 | `st11/sprite_fx_tile_cube.c` | 2 | decomp |
-| `st12/text_801018E8.c` | 1 | swfix |
-| `st12/text_801046B8.c` | 1 | swfix |
-| `st12/text_80105994.c` | 5 | swfix |
+| `st12/near_actor_modes.c` | 1 | swfix |
+| `st12/npcs_and_leash_obj.c` | 1 | swfix |
+| `st12/walker_route_actor.c` | 5 | swfix |
 | `st13/text.c` | 2 | lane3 |
 | `st13/text_80104F90.c` | 1 | lane4 |
 | `st14/text_801011D4.c` | 1 | farmhits |

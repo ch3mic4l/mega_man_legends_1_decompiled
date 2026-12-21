@@ -1122,25 +1122,25 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 |---|---|---|
 | src/ovl/st12/text.c:748 | `func_80101618` | `*(u32 *)((u8 *)obj + 0x18)` |
 | src/ovl/st12/text.c:798 | `func_801017AC` | `*(u32 *)((u8 *)obj + 0x18)` |
-| src/ovl/st12/text_801018E8.c:59 | `func_801018E8` | `*(u16 *)((u8 *)obj + 0x0C)` |
-| src/ovl/st12/text_801018E8.c:64 | `func_801018E8` | `*(u16 *)((u8 *)obj + 0x0C)` |
-| src/ovl/st12/text_801046B8.c:617 | `func_80105460` | `*(s32 *)((u8 *)obj + 0x350)` |
-| src/ovl/st12/text_801046B8.c:775 | `func_801057F4` | `*(u32 *)&rec->f354.x` |
-| src/ovl/st12/text_801046B8.c:776 | `func_801057F4` | `*(u32 *)&rec->f354.z` |
-| src/ovl/st12/text_801046B8.c:777 | `func_801057F4` | `*(s32 *)((u8 *)rec + 0x350)` |
-| src/ovl/st12/text_80105994.c:280 | `func_80105CF0` | `*(u32 *)((u8 *)obj + 0x350)` |
-| src/ovl/st12/text_80105994.c:616 | `func_801065B8` | `*(s16 *)((u8 *)obj + 0x34A)` |
-| src/ovl/st12/text_80105994.c:660 | `func_80106628` | `*(s16 *)((u8 *)r + 0x34A)` |
-| src/ovl/st12/text_80105994.c:724 | `func_8010691C` | `*(u32 *)((u8 *)obj + 0x44)` |
-| src/ovl/st12/text_80105994.c:725 | `func_8010691C` | `*(u32 *)((u8 *)obj + 0x48)` |
-| src/ovl/st12/text_80105994.c:726 | `func_8010691C` | `*(u32 *)((u8 *)obj + 0x64)` |
-| src/ovl/st12/text_80105994.c:855 | `func_80106D50` | `*(s32 *)((u8 *)obj + 0xDC)` |
-| src/ovl/st12/text_80105994.c:892 | `func_80106DC8` | `*(s32 *)((u8 *)obj + 0xDC)` |
-| src/ovl/st12/text_801070D0.c:416 | `func_80107858` | `*(u32 *)((u8 *)obj + 0x44)` |
-| src/ovl/st12/text_801070D0.c:417 | `func_80107858` | `*(u32 *)((u8 *)obj + 0x48)` |
-| src/ovl/st12/text_801070D0.c:418 | `func_80107858` | `*(u32 *)((u8 *)obj + 0x64)` |
-| src/ovl/st12/text_801070D0.c:488 | `func_80107A68` | `*(u32 *)((u8 *)obj + 0x44)` |
-| src/ovl/st12/text_801070D0.c:489 | `func_80107A68` | `*(u32 *)((u8 *)obj + 0x48)` |
+| src/ovl/st12/near_actor_modes.c:59 | `func_801018E8` | `*(u16 *)((u8 *)obj + 0x0C)` |
+| src/ovl/st12/near_actor_modes.c:64 | `func_801018E8` | `*(u16 *)((u8 *)obj + 0x0C)` |
+| src/ovl/st12/npcs_and_leash_obj.c:617 | `func_80105460` | `*(s32 *)((u8 *)obj + 0x350)` |
+| src/ovl/st12/npcs_and_leash_obj.c:775 | `func_801057F4` | `*(u32 *)&rec->f354.x` |
+| src/ovl/st12/npcs_and_leash_obj.c:776 | `func_801057F4` | `*(u32 *)&rec->f354.z` |
+| src/ovl/st12/npcs_and_leash_obj.c:777 | `func_801057F4` | `*(s32 *)((u8 *)rec + 0x350)` |
+| src/ovl/st12/walker_route_actor.c:280 | `func_80105CF0` | `*(u32 *)((u8 *)obj + 0x350)` |
+| src/ovl/st12/walker_route_actor.c:616 | `func_801065B8` | `*(s16 *)((u8 *)obj + 0x34A)` |
+| src/ovl/st12/walker_route_actor.c:660 | `func_80106628` | `*(s16 *)((u8 *)r + 0x34A)` |
+| src/ovl/st12/walker_route_actor.c:724 | `func_8010691C` | `*(u32 *)((u8 *)obj + 0x44)` |
+| src/ovl/st12/walker_route_actor.c:725 | `func_8010691C` | `*(u32 *)((u8 *)obj + 0x48)` |
+| src/ovl/st12/walker_route_actor.c:726 | `func_8010691C` | `*(u32 *)((u8 *)obj + 0x64)` |
+| src/ovl/st12/walker_route_actor.c:855 | `func_80106D50` | `*(s32 *)((u8 *)obj + 0xDC)` |
+| src/ovl/st12/walker_route_actor.c:892 | `func_80106DC8` | `*(s32 *)((u8 *)obj + 0xDC)` |
+| src/ovl/st12/route_facing_actor.c:416 | `func_80107858` | `*(u32 *)((u8 *)obj + 0x44)` |
+| src/ovl/st12/route_facing_actor.c:417 | `func_80107858` | `*(u32 *)((u8 *)obj + 0x48)` |
+| src/ovl/st12/route_facing_actor.c:418 | `func_80107858` | `*(u32 *)((u8 *)obj + 0x64)` |
+| src/ovl/st12/route_facing_actor.c:488 | `func_80107A68` | `*(u32 *)((u8 *)obj + 0x44)` |
+| src/ovl/st12/route_facing_actor.c:489 | `func_80107A68` | `*(u32 *)((u8 *)obj + 0x48)` |
 
 ## st13
 

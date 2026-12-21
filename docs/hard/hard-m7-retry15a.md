@@ -36,7 +36,7 @@ All baseline bodies have the target size (212, 396, or 208 bytes).
 | st0c/text | `func_80105794` | 0 / 0 | 212 / 212 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |
 | st10/text | `func_801054B8` | 2 / 10 | 212 / 212 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |
 | st11/text | `func_801040D0` | 0 / 0 | 212 / 212 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |
-| st12/text_801018E8 | `func_801045E4` | 2 / 10 | 212 / 212 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |
+| st12/near_actor_modes | `func_801045E4` | 2 / 10 | 212 / 212 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |
 | st06/text_80107B94 | `func_8010C5C4` | 2 / 10 | 212 / 212 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |
 | st05/text_80110214 | `func_80110C64` | 0 / 0 | 212 / 212 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |
 | st1b/text_801022D4 | `func_80105408` | 0 / 0 | 212 / 212 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |

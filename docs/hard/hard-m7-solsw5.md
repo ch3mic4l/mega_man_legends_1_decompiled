@@ -63,9 +63,9 @@ Distances are initial `tools/diff.py FUNC --unit UNIT --nonmatching` results, no
 | `src/ovl/st03/text_8010A5D0.c` | `func_8010AA28` | 32 | unchanged; untried | `a945233aa` | 0 | D7: early single-use address still refused |
 | `src/ovl/st06/text_80107B94.c` | `func_8010A684` | 38 | unchanged; untried | `a945233aa` | 0 | D7: held wait-table address still refused |
 | `src/main/game_8003BE40.c` | `func_800414F0` | 39 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
-| `src/ovl/st12/text_80105994.c` | `func_80106F28` | 44 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
+| `src/ovl/st12/walker_route_actor.c` | `func_80106F28` | 44 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
 | `src/ovl/st06/text_80103438.c` | `func_80103438` | 47 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
-| `src/ovl/st12/text_80105994.c` | `func_80105DA0` | 50 | unchanged; untried | `a945233aa` | 0 | D4: arithmetic zero is outside named-constant allowance |
+| `src/ovl/st12/walker_route_actor.c` | `func_80105DA0` | 50 | unchanged; untried | `a945233aa` | 0 | D4: arithmetic zero is outside named-constant allowance |
 | `src/ovl/st1a/text_8011C870.c` | `func_80121968` | 52 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
 | `src/main/game_8003BE40.c` | `Actor_seek_target` | 56 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
 | `src/ovl/st1a/text_8011C870.c` | `func_80121C14` | 56 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |

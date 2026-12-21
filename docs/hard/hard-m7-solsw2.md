@@ -95,7 +95,7 @@ A zero in this entry table can still be a refused device; it is not a promotion.
 | `main/game_80037534` | `Light_fixed_models` | Light_fixed_models (main/game_80037534) (nonmatching): 25 differing lines, size 464 vs 468 bytes (score 266) |
 | `main/game_80037534` | `func_8003AD14` | func_8003AD14 (main/game_80037534) (nonmatching): 51 differing lines (score 282) |
 | `st11/text` | `func_801007CC` | func_801007CC (st11/text) (nonmatching): 7 differing lines, size 640 vs 644 bytes (score 285) |
-| `st12/text_801018E8` | `func_801019EC` | func_801019EC (st12/text_801018E8) (nonmatching): 23 differing lines (score 313) |
+| `st12/near_actor_modes` | `func_801019EC` | func_801019EC (st12/near_actor_modes) (nonmatching): 23 differing lines (score 313) |
 | `main/game_8002C794` | `Shadow_draw_queued_quad` | Shadow_draw_queued_quad (main/game_8002C794) (nonmatching): 7 differing lines, size 984 vs 968 bytes (score 433) |
 | `st11/text` | `func_8010011C` | func_8010011C (st11/text) (nonmatching): 6 differing lines (score 460) |
 | `main/game_80037534` | `func_80039E50` | func_80039E50 (main/game_80037534) (nonmatching): 25 differing lines (score 505) |
@@ -104,7 +104,7 @@ A zero in this entry table can still be a refused device; it is not a promotion.
 | `main/game_80037534` | `func_8003A264` | func_8003A264 (main/game_80037534) (nonmatching): 28 differing lines (score 590) |
 | `main/game_80037534` | `func_80039630` | func_80039630 (main/game_80037534) (nonmatching): 38 differing lines (score 650) |
 | `st00/text_80106B10` | `func_80107060` | func_80107060 (st00/text_80106B10) (nonmatching): 21 differing lines, size 344 vs 352 bytes (score 693) |
-| `st12/text_801018E8` | `func_80102E44` | func_80102E44 (st12/text_801018E8) (nonmatching): 38 differing lines, size 540 vs 552 bytes (score 704) |
+| `st12/near_actor_modes` | `func_80102E44` | func_80102E44 (st12/near_actor_modes) (nonmatching): 38 differing lines, size 540 vs 552 bytes (score 704) |
 | `main/game_8003B5B4` | `Stage_choice_setup` | Stage_choice_setup (main/game_8003B5B4) (nonmatching): 13 differing lines (score 710) |
 | `st03/text_801048E0` | `func_80108EC0` | func_80108EC0 (st03/text_801048E0) (nonmatching): 42 differing lines, size 540 vs 552 bytes (score 739) |
 | `main/game_80031618` | `func_800316BC` | func_800316BC (main/game_80031618) (nonmatching): 26 differing lines, size 124 vs 120 bytes (score 1440) |

@@ -6,7 +6,7 @@
 
 Range base: the merge of `master` into `lane3` (`3e8164a1f`; `make check` byte-identical). The merge had conflicts in `docs/claims.md`, `docs/naming.md`
 (both sides kept), `docs/commands.md` (the functest_farm row with the Servbot-tag sentence added), `tools/pc/functest_farm.py` (`Run` takes `tag`, keeps
-the class-level `run_prefix`/`key_prefix`/`job_name`, `job_key` uses `tagged_key`) and `src/ovl/st12/text_801018E8.c` (decomp's sweep85 version of the
+the class-level `run_prefix`/`key_prefix`/`job_name`, `job_key` uses `tagged_key`) and `src/ovl/st12/near_actor_modes.c` (decomp's sweep85 version of the
 formlint comments taken, the same findings).
 
 ### Done

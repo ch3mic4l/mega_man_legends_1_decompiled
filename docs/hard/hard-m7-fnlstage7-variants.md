@@ -297,13 +297,13 @@ Parent: BASE. Stg_route_turn_advance 0/0, 424/424 B.
          rec->f44 = rec->f44 - rec->f4C;
 ~~~
 
-## st12/text_80105994 / Stg_route_turn_advance / owning-sibling
+## st12/walker_route_actor / Stg_route_turn_advance / owning-sibling
 
 Parent: BASE. Stg_route_turn_advance 0/0, 424/424 B.
 
 ~~~diff
---- src/ovl/st12/text_80105994.c
-+++ src/ovl/st12/text_80105994.c
+--- src/ovl/st12/walker_route_actor.c
++++ src/ovl/st12/walker_route_actor.c
 @@ -919,36 +919,39 @@
  void Stg_route_turn_advance(StgRec *rec) {
      St12Route *route = (St12Route *)((u8 *)rec + 0xCC); /* PS1-layout */

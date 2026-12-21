@@ -23,7 +23,7 @@ when a search produces no candidate.
 | st02 | `func_8010348C` | `src/ovl/st02/text.c` | 360 | addr-across-call early addresses for the elapsed counters | `mf6zvbtk` | 5765 → 3085 |
 | st0a | `Stg_entry_setup` | `src/ovl/st0a/text.c` | 360 | carry-temp table value across scratchpad 0x4C and 0x48 stores | `mfcq67q5` | 240 → 60 |
 | st1d | `func_80102864` | `src/ovl/st1d/text.c` | 400 | carry-temp next substate across flag store | `mfi5c0eh`, `ml10k1hy` | 1020 → 20, follow-up 20 → 0 (isolated, FUNCTIONAL) |
-| st12 | `func_80106F28` | `src/ovl/st12/text_80105994.c` | 424 | frame-pad two words while retaining narrow heading locals | `mfo1d26p` | 1175 → 580 |
+| st12 | `func_80106F28` | `src/ovl/st12/walker_route_actor.c` | 424 | frame-pad two words while retaining narrow heading locals | `mfo1d26p` | 1175 → 580 |
 | st1b | `func_8010A380` | `src/ovl/st1b/text_80109988.c` | 424 | frame-pad two words while retaining narrow heading locals | `mfti2ocf` | 1175 → 580 |
 | st19 | `func_8010720C` | `src/ovl/st19/text.c` | 440 | D7 early countdown field address for post-call decrement | `mfz594mr` | 375 → 45 |
 | st0a | `func_8010B548` | `src/ovl/st0a/text_80108794.c` | 456 | frame-pad two words with the starting D7 pointer | `mg4p3deh` | 235 → 130 |

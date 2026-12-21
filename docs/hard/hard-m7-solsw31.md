@@ -68,8 +68,8 @@ Every unchanged body is the one at the base SHA above; no FUNCTIONAL fixture was
 | shl_04/text | `func_800D8AE4` | 37 / 793 | unchanged; untried | 0 | Original 0x90 versus C 0x78 frame; full +0x20..+0x37 gap lacks one covering sibling. devsweep2, leftover1, stageasm54, solsw14/17. |
 | st03/text | `func_80100BF8` | 37 / 1132 / 728:724 | unchanged; untried | 0 | Register/reload scheduling; stagesingle1, solsw22. No extra argument to the void callee or scalar-array alias workaround. |
 | st08/text_80102498 | `func_80103ED0` | 38 / 704 / 540:552 | unchanged; untried | 0 | One-use wait-table address across calls, D7/F354; stagesingle1, solsw20/22. Arm duplication does not authorize that address lifetime. |
-| st12/text_80105994 | `func_80106F28` | 44 / 1952 / 436:424 | unchanged; untried | 0 | Route-heading registers, shared tail and frame; stagefam5, stagerule1, solsw17/22. No fresh covered form selected. |
-| st12/text_80105994 | `func_80105DA0` | 50 / 1073 / 440:472 | unchanged; untried | 0 | Parked arithmetic zero remains a device; stagefam5, retry10b, solsw5/17. Named-mask ruling does not cover it. |
+| st12/walker_route_actor | `func_80106F28` | 44 / 1952 / 436:424 | unchanged; untried | 0 | Route-heading registers, shared tail and frame; stagefam5, stagerule1, solsw17/22. No fresh covered form selected. |
+| st12/walker_route_actor | `func_80105DA0` | 50 / 1073 / 440:472 | unchanged; untried | 0 | Parked arithmetic zero remains a device; stagefam5, retry10b, solsw5/17. Named-mask ruling does not cover it. |
 | main/game_8005ECE0 | `func_8006227C` | 53 / 4005 / 248:236 | unchanged; untried | 0 | Quotient and packet scheduling; mainrule1, solsw4/21. Goto retry already logged. |
 | main/game_8005ECE0 | `func_80062118` | 59 / 1295 / 340:356 | unchanged; untried | 0 | Sprite cursor folding; mainretry3, solsw4/21. Typed sprite, split number calls and cursor forms already logged. |
 | main/game_8005ECE0 | `func_80062028` | 60 / 3495 / 252:240 | unchanged; untried | 0 | Digit-loop constants and frame; mainold1, solsw4/21. Structured/goto and hoisting forms already logged. |

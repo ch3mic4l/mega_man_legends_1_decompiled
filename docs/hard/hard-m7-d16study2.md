@@ -115,7 +115,7 @@ Files other branches change (`git diff --name-only master...<branch>`, src only)
 - `st0b/text_8010A110.c`: swfix, 8 sites
 - `st10/text.c`: farmhits, 1 sites
 - `st11/text.c`: swfix, 1 sites
-- `st12/text_80105994.c`: swfix, 2 sites
+- `st12/walker_route_actor.c`: swfix, 2 sites
 - `st13/text_80104F90.c`: farmhits, 11 sites
 - `st14/text_801011D4.c`: lane4, 9 sites
 - `st14/text_8010CB98.c`: lane6, 4 sites

@@ -432,9 +432,9 @@ doc, "Appendix: every direct StgRec `f0E` access" (m7-stmatch2 r1, classes corre
 | `src/ovl/st10/award_events.c` | 5 | 2 | 0 | 9 | 7 | 5 | 0 | 0 | 0 |
 | `src/ovl/st11/text.c` | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | `src/ovl/st11/npcs_and_shooters.c` | 0 | 3 | 0 | 1 | 3 | 0 | 0 | 0 | 1 |
-| `src/ovl/st12/text_801018E8.c` | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `src/ovl/st12/text_801046B8.c` | 0 | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
-| `src/ovl/st12/text_801070D0.c` | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st12/near_actor_modes.c` | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st12/npcs_and_leash_obj.c` | 0 | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
+| `src/ovl/st12/route_facing_actor.c` | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | `src/ovl/st13/text.c` | 1 | 0 | 0 | 6 | 9 | 4 | 0 | 0 | 0 |
 | `src/ovl/st13/text_80104F90.c` | 7 | 10 | 0 | 3 | 19 | 0 | 0 | 0 | 0 |
 | `src/ovl/st13/text_80111B50.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
@@ -682,9 +682,9 @@ No compare reads `f0E` unsigned; the unsigned reads are the arithmetic and index
 - `src/ovl/st10/award_events.c`: 233:18 st, 244:18 st, 249:22 c-s, 251:18 st, 254:18 m-u, 258:22 c-s, 259:18 m-u, 376:18 st, 381:22 c-s, 383:18 st, 386:18 m-u, 390:22 c-s, 391:18 m-u, 461:16 st, 470:18 st, 475:22 c-s, 476:18 m-u, 778:64 r-s, 781:55 r-u, 785:37 c-s, 786:46 r-u, 847:26 r-u, 998:30 c-s, 1112:69 r-s, 1115:55 r-u, 1119:37 c-s, 1120:46 r-u, 1165:26 c-s
 - `src/ovl/st11/text.c`: 928:31 r-u, 992:34 r-u, 1221:18 r-u, 1438:22 r-u
 - `src/ovl/st11/npcs_and_shooters.c`: 906:47 r-s, 919:31 c-s, 1176:48 A-st:STG_SET_BYTE_QUAD, 1763:18 st, 1765:18 st, 1769:14 st, 1780:32 r-s, 1846:116 r-s
-- `src/ovl/st12/text_801018E8.c`: 330:31 r-u, 393:34 r-u, 612:18 r-u, 826:22 r-u
-- `src/ovl/st12/text_801046B8.c`: 756:36 r-s, 773:10 st
-- `src/ovl/st12/text_801070D0.c`: 554:41 r-s, 557:42 r-s
+- `src/ovl/st12/near_actor_modes.c`: 330:31 r-u, 393:34 r-u, 612:18 r-u, 826:22 r-u
+- `src/ovl/st12/npcs_and_leash_obj.c`: 756:36 r-s, 773:10 st
+- `src/ovl/st12/route_facing_actor.c`: 554:41 r-s, 557:42 r-s
 - `src/ovl/st13/text.c`: 1039:10 st, 1073:21 r-u, 1074:14 st, 1141:10 st, 1177:10 m-u, 1615:14 st, 1628:14 st, 1644:14 st, 1699:26 c-s, 1699:44 m-u, 1699:67 c-s, 1709:22 st, 1756:26 c-s, 1756:44 m-u, 1756:67 c-s, 1766:22 st, 1813:26 c-s, 1813:44 m-u, 1813:67 c-s, 1823:22 st
 - `src/ovl/st13/text_80104F90.c`: 544:18 st, 585:22 st, 600:22 st, 708:40 r-s, 709:26 st, 735:38 st, 741:34 st, 749:30 st, 753:38 st, 781:52 r-s, 789:17 r-u, 838:32 r-s, 839:111 r-s, 850:48 r-s, 851:51 r-s, 868:52 r-s, 869:55 r-s, 954:14 st, 1146:10 st, 1410:16 st, 1933:28 st, 1952:27 st, 2434:31 r-u, 2496:34 r-u, 2711:18 r-u, 2913:22 r-u, 3846:64 r-s, 3850:55 r-u, 3855:33 c-s, 3863:46 r-u, 4091:58 c-s, 4671:18 st, 4692:17 c-s, 4738:14 st, 4741:14 st, 5483:16 st, 5488:16 st, 6477:31 r-s, 6495:10 st
 - `src/ovl/st13/text_80111B50.c`: 1532:10 st
