@@ -33,12 +33,12 @@ void Moji_work_stop_all(void);
 s32 Moji_start_stage_message(s32, s32);
 extern s8 Game_work;
 
-void Pool_release_small_effect(u8 *arg0);
+void Pool_release_small_effect(u8 *rec);
 
-void Pool_defer_class20_free(u8 *arg0);
+void Pool_defer_class20_free(u8 *rec);
 
 void Fade_start_task(u32);
-s32 Sce_flag_test(u32 arg0);
+s32 Sce_flag_test(u32 flag);
 void Sce_flag_set(u32);
 void Scene_spawn_list(void *);
 void Sce_flag_select_in_group(u32);
@@ -182,7 +182,7 @@ void St0d_spawn_list_and_set_flags_7E1_7E3_C324(StgRec *rec) {
     }
 }
 
-void Sce_flag_clear(u32 arg0);
+void Sce_flag_clear(u32 id);
 void St0d_set_stage_entry_request(s8, s8);
 extern s32 St0d_flag_606_spawn_list;
 extern u32 D_80098A58;
@@ -476,7 +476,7 @@ extern s32 St0d_boat_repair_camera_script[0x13]; /* the script words */
 extern u32 St0d_boat_repair_cue_table[4]; /* the handler table */
 extern s8 Player_work_kind;
 extern u8 D_800B51B9;
-u8 *Scene_spawn_record(u8 *arg0);
+u8 *Scene_spawn_record(u8 *spawn_record);
 
 /* Switch on f05. Case 0 calls Camera_init_scene_motion(0, 0, 0), sets D_800BC7F0 to the address of St0d_boat_repair_camera_script
  * and fA4 to the address of St0d_boat_repair_cue_table, clears the word at +0x0C, calls Scene_spawn_record(St0d_boat_repair_spawn_pair)
@@ -835,7 +835,7 @@ extern s32 St0d_boat_shop_first_visit_cue_table[];
 extern s32 St0d_boat_shop_repeat_visit_intro_camera_script[];
 extern s32 St0d_boat_shop_repeat_visit_camera_script[];
 extern s32 St0d_boat_shop_repeat_visit_cue_table[];
-void St0d_load_boat_shop_stage_request(s8 arg0);
+void St0d_load_boat_shop_stage_request(s8 entry);
 
 /* Row 0 of St0d_boat_shop_opening_states: the Boat Shop's opening (docs/stages.md): branches on the first-visit flag 0x12, places the player and
  * loads the scene rows, then waits for their CD reads.
@@ -1185,7 +1185,7 @@ void St0d_animation_preview_setup(StgRec *ctl) {
     }
 }
 
-void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
+void Actor_anim_select_yaw_pose(u8 *rec, s32 anim_id, s32 entry_idx);
 void Actor_anim_tick_b(void *rec);
 void Stg_step_model_row_script_pair_7E(u8 *rec, void *cur);
 extern u32 St0d_scene_model_script_states[];
@@ -1218,10 +1218,10 @@ void Stg_step_scene_model_scripts_and_animation(ObjHdr *obj) {
     Actor_anim_tick_b(obj);
 }
 
-void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
+void Table_lookup_entry_stage(u8 *rec, u8 *key);
 
-void Stg_start_first_script_cursor(void *arg0, StgInitA *arg1, s32 arg2);
-void Stg_start_second_script_cursor(void *arg0, StgInitB *arg1, s32 arg2);
+void Stg_start_first_script_cursor(void *unused, StgInitA *init, s32 index);
+void Stg_start_second_script_cursor(void *unused, StgInitB *init, s32 index);
 
 /* Sets mask 0x02 in f00, calls Table_lookup_entry_stage(rec, 0), sets f158 to 0x02000200, the word over f15C
  * and f15E to 0x200, then f15E to 0x4210, fAC to 0x10, f78 to 0, fAD to 0xFF and arg2->f02 to 0;
@@ -1472,8 +1472,8 @@ typedef struct {
 } StgScriptCur;
 PS1_LAYOUT(StgScriptCur, 0x14);
 
-void Model_rows_copy_with_delta(u32 arg0, u32 arg1, s32 arg2);
-s32 Math_pack_divmod_scaled(u32 arg0, s32 arg1, s32 arg2, u32 arg3);
+void Model_rows_copy_with_delta(u32 model_addr, u32 keys, s32 delta);
+s32 Math_pack_divmod_scaled(u32 value, s32 remainder_scale, s32 quotient_scale, u32 divisor);
 
 /* Steps the two script cursors of cur (StgScriptCur). For the first, with the script at the word
  * f04 and the index in fE, it reads the byte at index + 1; when that byte is not 0x7E it sets fE
@@ -1550,8 +1550,8 @@ void St0d_dispatch_boat_shop_actor_state(StgRec *rec, s32 *unused, StgInitA *ini
     PS1_FN(StgFn3, St0d_boat_shop_actor_state_handlers[rec->f08])(rec, (s32 *)D_800C4C48, init);
 }
 
-void Stg_start_first_script_cursor_b(void *arg0, StgInitA *arg1, s32 arg2);
-void Stg_start_second_script_cursor_b(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_start_first_script_cursor_b(void *unused, StgInitA *init, s32 index);
+void Stg_start_second_script_cursor_b(void *unused, StgInitA *init, s32 index);
 
 /* The kind of St0d_init_boat_shop_script_actor (state table St0d_boat_shop_actor_state_handlers): its record from 0x180 holds 20 eight-byte vertices, whose pad halfword is a
  * brightness (St0d_init_boat_shop_script_actor sets slots 0..19). No handler of the kind (St0d_step_boat_shop_timed_actor_cues, St0d_step_boat_shop_actor_walk_cues) touches 0x180..0x2C7, so
@@ -2025,7 +2025,7 @@ void St0d_run_scene_animation_actor(ObjHdr *obj) {
     Actor_anim_tick_b(obj);
 }
 
-void Stg_start_first_script_cursor_c(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_start_first_script_cursor_c(void *unused, StgInitA *init, s32 index);
 
 /* Steps the object's animation script from the scene phase/tick, moving or turning it and selecting scripts as f08 advances. */
 void Stg_step_scene_animation(StgRec *rec, s32 scene, StgInitA *init) {
@@ -2308,7 +2308,7 @@ void Stg_bob_accelerate_step(StgRec *r, s32 *h) {
     Math_round_fixed_to_s16(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
 }
 
-void Stg_actor_queue_near_pair(StgRec *arg0, s32 *arg1);
+void Stg_actor_queue_near_pair(StgRec *rec, s32 *sub_words);
 extern u32 St0d_aim_state_handlers[];
 
 /* Saves pos, fix and rot into pos2, fix2 and rot2, calls the handler St0d_aim_state_handlers[f08](rec, the

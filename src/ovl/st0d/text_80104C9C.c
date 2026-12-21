@@ -29,10 +29,10 @@ s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 Moji_start_stage_message(s32, s32);
 extern s8 Game_work;
-void Pool_release_small_effect(u8 *arg0);
-void Pool_defer_class20_free(u8 *arg0);
+void Pool_release_small_effect(u8 *rec);
+void Pool_defer_class20_free(u8 *rec);
 void Fade_start_task(u32);
-s32 Sce_flag_test(u32 arg0);
+s32 Sce_flag_test(u32 flag);
 void Sce_flag_set(u32);
 void Sce_flag_select_in_group(u32);
 extern u8 St0d_pool_20_handler_rows[];
@@ -47,16 +47,16 @@ extern s8 D_800C1B61[];
 extern u32 St0d_area_handler_rows[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
-void Sce_flag_clear(u32 arg0);
+void Sce_flag_clear(u32 id);
 void Scene_spawn_list(void *);
 void Stg_configure_boat_shop_tile(s32);
 void St0d_set_stage_entry_request(s8, s8);
 extern s32 St0d_flag_606_spawn_list;
 extern u32 D_80098A58;
-void St0d_step_entry_flag_606_transition(StgRec *arg0);
-void St0d_step_first_visit_flag_11_transition(StgRec *arg0);
+void St0d_step_entry_flag_606_transition(StgRec *scene);
+void St0d_step_first_visit_flag_11_transition(StgRec *area);
 extern u32 St0d_flag_605_spawn_list[2]; /* a scene descriptor: the count word, the PS1 address word */
-void St0d_step_entry_flag_605_transition(StgRec *arg0);
+void St0d_step_entry_flag_605_transition(StgRec *area);
 extern s16 D_800C3560;
 extern s16 D_800C3562;
 extern s16 D_800C3564;
@@ -68,7 +68,7 @@ extern u8 Stage_request_entry;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 extern u32 St0d_boat_repair_state_handlers[];
-void Stg_dispatch_f04(StgRec *arg0);
+void Stg_dispatch_f04(StgRec *obj);
 void Cd_enqueue_4_id(u32);
 void Sound_request_mix_fade(u8);
 void Camera_init_scene_motion(s32, s32, s32);
@@ -81,8 +81,8 @@ extern s32 St0d_boat_repair_camera_script[0x13]; /* the script words */
 extern u32 St0d_boat_repair_cue_table[4]; /* the handler table */
 extern s8 Player_work_kind;
 extern u8 D_800B51B9;
-u8 *Scene_spawn_record(u8 *arg0);
-void St0d_step_boat_repair_scene_start(StgRec *arg0);
+u8 *Scene_spawn_record(u8 *spawn_record);
+void St0d_step_boat_repair_scene_start(StgRec *rec);
 void Cd_enqueue_2(s32, s32, s32);
 void Game_advance_pending_chapter(void);
 void Pool_apply_flags(s32 a, s32 b);
@@ -91,35 +91,35 @@ void Camera_reset_to_player(void);
 void Actor_work_clear(u8 *);
 extern s8 D_800A395C;
 void Stg_finish_boat_shop_repair(StgRec *scene);
-void St0d_step_boat_shop_entry_cue_00_idle(StgRec *arg0);
+void St0d_step_boat_shop_entry_cue_00_idle(StgRec *rec);
 void St0d_set_boat_shop_entry_request(s32, s32);
-void St0d_cue_place_pair_and_set_entry(StgRec *arg0);
-void St0d_step_boat_shop_entry_cue_02_idle(StgRec *arg0);
-void St0d_step_boat_shop_entry_cue_03_idle(StgRec *arg0);
+void St0d_cue_place_pair_and_set_entry(StgRec *rec);
+void St0d_step_boat_shop_entry_cue_02_idle(StgRec *rec);
+void St0d_step_boat_shop_entry_cue_03_idle(StgRec *rec);
 extern u8 St0d_boat_shop_actor_cue_0_spawn_record;
 extern u8 St0d_boat_shop_actor_cue_5A_spawn_record;
-void St0d_cue_place_boat_shop_actor(StgRec *arg0);
-void St0d_step_cue_free_actor(StgRec *arg0);
-void St0d_step_boat_shop_cue_fade(StgRec *arg0);
+void St0d_cue_place_boat_shop_actor(StgRec *rec);
+void St0d_step_cue_free_actor(StgRec *rec);
+void St0d_step_boat_shop_cue_fade(StgRec *rec);
 extern s16 Fade_timer;
 extern s32 St0d_boat_shop_spawn_cue_record;
-void St0d_step_boat_shop_spawn_cue(StgRec *arg0);
+void St0d_step_boat_shop_spawn_cue(StgRec *scene);
 void Pool_defer_class60_free(u8 *rec);
-void St0d_place_boat_shop_entry_actors(StgRec *arg0);
-void St0d_cue_clear_flag_2_and_turn_actor(StgRec *arg0);
-void St0d_cue_swap_actor_flag_2(StgRec *arg0);
-void St0d_cue_clear_flag_2_and_set_entry(StgRec *arg0);
+void St0d_place_boat_shop_entry_actors(StgRec *scene);
+void St0d_cue_clear_flag_2_and_turn_actor(StgRec *rec);
+void St0d_cue_swap_actor_flag_2(StgRec *rec);
+void St0d_cue_clear_flag_2_and_set_entry(StgRec *rec);
 extern u32 St0d_boat_shop_opening_states[];
-void Stg_dispatch_f04_b(StgRec *arg0);
-void St0d_step_boat_shop_first_visit_cue_00_idle(StgRec *arg0);
+void Stg_dispatch_f04_b(StgRec *obj);
+void St0d_step_boat_shop_first_visit_cue_00_idle(StgRec *rec);
 extern s32 St0d_boat_shop_load_3_spawn_record;
-void St0d_load_boat_shop_stage_request(s8 arg0);
-void St0d_cue_free_actors_and_load_3(StgRec *arg0);
+void St0d_load_boat_shop_stage_request(s8 entry);
+void St0d_cue_free_actors_and_load_3(StgRec *rec);
 void Pool_defer_class40_free(u8 *);
 extern u8 St0d_boat_shop_fade_tick_0_spawn_pair[];
 extern u8 St0d_boat_shop_fade_tick_5A_spawn_pair[];
-void St0d_step_boat_shop_entry_fade(StgRec *arg0);
-void St0d_step_boat_shop_entry_short_fade(StgRec *arg0);
+void St0d_step_boat_shop_entry_fade(StgRec *rec);
+void St0d_step_boat_shop_entry_short_fade(StgRec *rec);
 extern u8 D_800B526D;
 extern s32 Player_work_saved_fix;
 extern s32 D_800B55DC;
@@ -139,18 +139,18 @@ extern s32 Camera_motion_pos_z;
 extern s32 Camera_motion_angle_x;
 extern s32 Camera_motion_angle_y;
 extern s32 Camera_motion_angle_z;
-void St0d_animation_preview_setup(StgRec *arg0);
-void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
+void St0d_animation_preview_setup(StgRec *ctl);
+void Actor_anim_select_yaw_pose(u8 *rec, s32 anim_id, s32 entry_idx);
 void Actor_anim_tick_b(void *rec);
 void Stg_step_model_row_script_pair_7E(u8 *, void *);
 extern u32 St0d_scene_model_script_states[];
 extern u8 D_800C4C48[];
 typedef void StgFnInit(StgRec *, s32, StgInitA *);
 void Stg_step_scene_model_scripts_and_animation(ObjHdr *h);
-void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
-void Stg_start_first_script_cursor(void *arg0, StgInitA *arg1, s32 arg2);
-void Stg_start_second_script_cursor(void *arg0, StgInitB *arg1, s32 arg2);
-void St0d_init_boat_shop_actor_scripts(StgRec *arg0, s32 arg1, StgInitA *arg2);
+void Table_lookup_entry_stage(u8 *rec, u8 *key);
+void Stg_start_first_script_cursor(void *unused, StgInitA *init, s32 index);
+void Stg_start_second_script_cursor(void *unused, StgInitB *init, s32 index);
+void St0d_init_boat_shop_actor_scripts(StgRec *rec, s32 scene, StgInitA *init);
 extern u32 St0d_first_script_cursor_scripts[];
 extern u32 St0d_second_script_cursor_scripts[];
 void Stg_step_model_row_script_pair_3F(StgRec *, StgInitA *);
@@ -158,18 +158,18 @@ extern u32 St0d_boat_shop_actor_kind_handlers[];
 typedef void StgFn3(StgRec *, s32 *, StgInitA *);
 void St0d_run_boat_shop_script_actor(ObjHdr *h);
 extern u32 St0d_boat_shop_actor_state_handlers[];
-void St0d_dispatch_boat_shop_actor_state(StgRec *arg0, s32 *arg1, StgInitA *arg2);
+void St0d_dispatch_boat_shop_actor_state(StgRec *rec, s32 *unused, StgInitA *init);
 extern u32 St0d_first_script_cursor_scripts_b[];
-void Stg_start_first_script_cursor_b(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_start_first_script_cursor_b(void *unused, StgInitA *init, s32 index);
 extern u32 St0d_second_script_cursor_scripts_b[];
-void Stg_start_second_script_cursor_b(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_start_second_script_cursor_b(void *unused, StgInitA *init, s32 index);
 void Stg_step_scene_animation(StgRec *, s32, StgInitA *);
 void St0d_step_model_row_script_7E(StgRec *, StgInitA *);
 void St0d_run_scene_animation_actor(ObjHdr *h);
 extern u32 St0d_first_script_cursor_scripts_c[];
-void Stg_start_first_script_cursor_c(void *arg0, StgInitA *arg1, s32 arg2);
-void Model_rows_copy_with_delta(u32 arg0, u32 arg1, s32 arg2);
-s32 Math_pack_divmod_scaled(u32 arg0, s32 arg1, s32 arg2, u32 arg3);
+void Stg_start_first_script_cursor_c(void *unused, StgInitA *init, s32 index);
+void Model_rows_copy_with_delta(u32 model_addr, u32 keys, s32 delta);
+s32 Math_pack_divmod_scaled(u32 value, s32 remainder_scale, s32 quotient_scale, u32 divisor);
 extern u32 St0d_bob_variant_frame_updates[];
 void Stg_variant_dispatch(ObjHdr *h);
 typedef struct {
@@ -177,10 +177,10 @@ typedef struct {
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 extern VECTOR St0d_shared_actor_scale;
 extern u32 St0d_bob_accelerate_state_handlers[];
-void Stg_bob_accelerate_frame_update(StgRec *arg0, s32 *arg1);
-void Stg_actor_queue_near_pair(StgRec *arg0, s32 *arg1);
+void Stg_bob_accelerate_frame_update(StgRec *rec, s32 *sub);
+void Stg_actor_queue_near_pair(StgRec *rec, s32 *sub_words);
 extern u32 St0d_aim_state_handlers[];
-void Stg_aim_frame_update(StgRec *arg0, s32 *arg1);
+void Stg_aim_frame_update(StgRec *rec, s32 *unused);
 void Contact_clear_carry_links(s32);
 extern s32 St0d_stage_exit_message_ids[];
 extern s32 St0d_stage_exit_set_flags[];
@@ -499,7 +499,7 @@ void Stg_near_actor_init(StgRec *actor) {
 extern s32 St0d_near_actor_draw_parameters[];
 extern u32 St0d_near_actor_mode_handlers[];
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
-void Stg_near_selected_mode_set(StgRec *arg0);
+void Stg_near_selected_mode_set(StgRec *rec);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 
 /* An actor's per-frame step while the player is near (state 1 of the state table; Stg_near_actor_init runs it once at the end of its set-up): only when the player
@@ -1390,7 +1390,7 @@ u8 Stg_near_face_skip_turn_back(StgRec *rec) {
     } while (s);
 }
 
-u8 Stg_near_face_skip_turn_back(StgRec *arg0);
+u8 Stg_near_face_skip_turn_back(StgRec *rec);
 /*
  * State 3 of near-actor mode 4 (also of mode 6): turns back to the saved heading and hands the actor back to its mode f0D & 7.
  * Last sub-state (sub.cnt 3) of a stage object's "turn to face the player" routine (the mode 4 copy, also state 3 of mode 6; the mode 5 copy is identical code): turns the heading f56 back toward the heading saved in sub.f4 by at most sub.f6 per call (Bearing_step_toward_angle gives
@@ -1847,7 +1847,7 @@ u8 Stg_player_in_front_box(StgRec *obj, s32 ahead, s32 margin) {
     return 0;
 }
 
-void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
+void Actor_anim_select_yaw_pose(u8 *rec, s32 anim_id, s32 entry_idx);
 void Actor_anim_tick_b(void *rec);
 void Hit_queue_test(u8 *rec, s32 kind, s32 arg, u32 val);
 void St0d_init_camera_scene_actor(StgRec *, void *);
@@ -2224,7 +2224,7 @@ void Stg_spark_class_run(ObjHdr *h) {
 
 extern u16 D_800C1B6E;
 extern s16 D_800C1B6C;
-void Stg_spark_entry_step_and_draw(StgRec *arg0, s32 arg1, s32 arg2);
+void Stg_spark_entry_step_and_draw(StgRec *rec, s32 row, s32 col);
 /* m = (s16)D_800C1B6E, q = m / 4. count = 3 when q >= D_800C1B6C, else 2 when m / 2 >=
  * D_800C1B6C, else 1 or 0 as (q * 3 >= D_800C1B6C). For each i < count: n = (the byte at sub
  * + 4 + i) >> 3; calls Stg_spark_entry_step_and_draw(sub, i, j) for j < n; then increments that byte while it
@@ -2677,7 +2677,7 @@ void Stg_spark_write_aged_sprite_packet_early(StgPos *rec, s32 color) {
     }
 }
 
-void St0d_init_bobbing_mover_params(StgRec *arg0, s16 *arg1);
+void St0d_init_bobbing_mover_params(StgRec *rec, s16 *out);
 void Stg_step_oscillating_actor(StgRec *r, StgOscTab *h);
 /* Copies pos, fix and rot to pos2, fix2 and rot2. When f08 == 0: St0d_init_bobbing_mover_params(rec, rec +
  * 0x348), Actor_anim_select_yaw_pose(rec, 0, 0), f08++ and return. Otherwise Stg_step_oscillating_actor(rec, rec +
@@ -3087,9 +3087,9 @@ void Stg_award_a_state_run(StgRec *obj) {
 }
 
 #define W48(r) (*(s32 *)((u8 *)(r) + 0x48))
-s32 Stg_award_a_ready(StgRec *arg0);
-void Stg_award_a_part_spawn(StgRec *arg0);
-s32 Sound_queue_command_at(s32 arg0, StgPos *arg1);
+s32 Stg_award_a_ready(StgRec *rec);
+void Stg_award_a_part_spawn(StgRec *rec);
+s32 Sound_queue_command_at(s32 id, StgPos *at);
 s32 Sound_queue_command_at(s32, StgPos *);
 /* When D_800B5334 equals the record's address: f09 = 1, state = 0 and return. w = the word at
  * +0x48. When mask 0x20000000 of w is set: if (u8)Stg_award_a_ready(rec) != 0, f09 = 2 and return;
@@ -3295,7 +3295,7 @@ void Stg_award_a_part_pose(StgRec *rec) {
     RotMatrixY((u32)rec->f0B << 6, (MATRIX *)((St05Orb *)rec)->m);
 }
 
-void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
+void Table_lookup_entry_stage(u8 *rec, u8 *key);
 void Stg_award_a_burst_spawn(StgRec *);
 
 /* obj = the record at the address in the word f44. Switch on f09. Case 0 sets the word f4C =
@@ -3473,7 +3473,7 @@ void Stg_award_b_wait(StgRec *rec) {
     }
 }
 
-s32 Stg_award_b_ready(StgRec *arg0);
+s32 Stg_award_b_ready(StgRec *rec);
 /* Pickup collection step (st05's Stg_award_b_give): step 0 waits for Actor_end_check on the player, then puts the player in kind 3 (f448
  * 0x30, the word at 0xC cleared); step 1 opens the item message (Moji_start_row_message: a money amount when f0D has bit 7, else the item
  * byte f0E, else mode 2) and sets flag 0x400 + f0C, or posts f0E through Player_post_request when f0D is 0; step 2 waits for bit 27 of
