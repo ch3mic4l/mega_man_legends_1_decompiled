@@ -924,7 +924,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | decomp | m7-input20afix1 r1: m7-input20afix1 r1 (mml-m7-input20afix1-r1, 2026-12-21, BASE `1a541acff8`): `docs/claims.md` (own row), `src/pc/features/input/input.c`, `src/pc/features/input/input.h`, `src/pc/features/input/input_sdl.h`, `src/pc/sdl/pad_sdl.c`, `src/pc/sdl/pad_sdl.h`, `src/pc/padinput/actions.c`, `docs/pc-port.md`; local test: lane tip (orchestrator) | released |
 | swfix | m7-design2menu1 r1: docs/design-2.0/options-menu.md (new), docs/design-2.0/README.md (study list row); local test: lane tip (orchestrator) | live |
 | swfix | m7-design2menu1 r1: docs/design-2.0/options-menu.md (new), docs/design-2.0/README.md (study list row); local test: lane tip (orchestrator) | released |
-| decomp | m7-design2menu1fix1 r1: docs/design-2.0/options-menu.md, `docs/claims.md` (own row); local test: lane tip (orchestrator) | released |
+| decomp | m7-design2menu1fix1 r1: docs/design-2.0/options-menu.md, `docs/claims.md` (own row); local test: lane tip (orchestrator); docs/design-2.0/save-timer.md, docs/design-2.0/README.md | live |
 
 ## Coordination point: `game_80037534.c`
 
