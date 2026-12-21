@@ -38,12 +38,12 @@ The same kind of tail (`saved_reg_s0` and `$v0` read before they are set): the f
 the target reads the increment through `a0` (`move a0,s0` first, then `lbu v0,8(a0)`), cc1 reads it through `s0`. Every spelling tried (local view,
 `+= 1`, `void *` with casts at the uses) gives the same line; the farm permuter found nothing better in 121,000 iterations.
 
-### func_80118884 (`src/ovl/st06/text_80117290.c`, 96 B)
+### func_80118884 (`src/ovl/st06/flyers_and_routes.c`, 96 B)
 Is the position inside a window of D_801258C0..C6? Best plain form (`dx`, `dz` locals, `outside` first): 100 B against 96 B, 20 differing lines (score 310). The target
 returns through `$v0` directly (`li v0,1` in the first delay slot); cc1 keeps the result in `a2` and ends with a `move v0,a2`. Return expressions
 (`&&` chain, `?:`, two returns) are worse (score 405 to 600). Farm: best 220 with a dead `if`.
 
-### func_8010ECB0 (`src/ovl/st0e/text_80109094.c`, 100 B)
+### func_8010ECB0 (`src/ovl/st0e/switches_and_objects.c`, 100 B)
 A box test on two byte pairs: `(s8)pos.x - (s8)box[0]` and `(s8)pos.z - (s8)box[1]`, masked to 16 bits and compared with `box[2]` / `box[3]`. The target loads the
 halfword with `lhu` and the byte with `lbu` and sign-extends both with `sll 24; sra 24`; cc1 folds the cast into `lb` (72 B against 100 B, score 1,950).
 Locals of type `s8`, explicit shifts and a `u16` view do not stop the fold. Farm: best 210, wrong shape.
@@ -53,7 +53,7 @@ Locals of type `s8`, explicit shifts and a `u16` view do not stop the fold. Farm
 9 differing lines (score 53): the target keeps `owner` in `s0` and `rec` in `s1`, cc1 the other way round. Local views and the typed signature do not change it.
 The farm's score-0 form needs three devices (see the table).
 
-### func_80104E7C (`src/ovl/st07/text.c`, 120 B)
+### func_80104E7C (`src/ovl/st07/attract_demo.c`, 120 B)
 Spawns an effect from three halfwords and returns it or 0 (now declared `StgFx *`, it returned `void` before; the caller ignores the value). Best plain form
 (`if (fx != 0) { ...; return fx; } return 0;`): 124 B against 120 B, 19 differing lines (score 775): the target does the stores `f3`, `f06`, `f20` through `$v0` after a
 `move v0,a1`, cc1 keeps `a0`. Farm: the score-0 form hoists the third halfword read into a local (a scheduling device).

@@ -8,7 +8,7 @@
   kind: "baseline"
   tool: "fakematch"
   rule: "ps1-split"
-  file: "src/ovl/st05/text_80111F80.c"
+  file: "src/ovl/st05/companion_attackers.c"
   function: "Stg_init_actor_companion"
   text: "FAKEMATCH(ps1-split) pointer cast over a byte offset (C7 / P-Q2); use the typed member: `( St05Rec308 * ) ( ( u8 * ) obj + 0x308 )`"
   body_sha256: "46301331b5fd2e4057bc5b96e9b5e8340ade3871322c677fdc9b105cdd62ea55"

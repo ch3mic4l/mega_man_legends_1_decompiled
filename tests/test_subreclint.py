@@ -619,7 +619,7 @@ def run(repo, base, tip, table):
     return out
 
 
-# finding 1: st05 text_8011A194.c:2753 `((St05Kind9Rec *)rec)->linked_slot`: a file-local record built from header regions
+# finding 1: st05 stage_objects.c:2753 `((St05Kind9Rec *)rec)->linked_slot`: a file-local record built from header regions
 K9_HDR = ("#define HEAD \\\n    u8 kind; \\\n    u8 f1; \\\n    s16 cnt;\n"
           "typedef struct {\n    HEAD\n    s32 w4;\n} HRec;\nPS1_LAYOUT(HRec, 8);\n")
 K9_TYPE = ("typedef struct {\n    HEAD\n    u8 pad4[4];\n    u32 linked_slot;\n} K9;\nPS1_LAYOUT(K9, 0xC);\n"

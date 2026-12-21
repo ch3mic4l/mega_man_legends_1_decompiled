@@ -103,10 +103,10 @@ exceptions:
   - globals: [D_80098934]
     files:
       - src/ovl/st0b/text.c
-      - src/ovl/st0b/text_80101270.c
-      - src/ovl/st0b/text_80116A88.c
+      - src/ovl/st0b/scene_and_near_actors.c
+      - src/ovl/st0b/lake_encounter.c
     reason: >-
-      the display-buffer pointer: st0b's text.c and text_80101270.c keep `u32 D_80098934[]`; Stg_scroll_vram_strips in text_80116A88.c (FUNCTIONAL) needs the
+      the display-buffer pointer: st0b's text.c and scene_and_near_actors.c keep `u32 D_80098934[]`; Stg_scroll_vram_strips in lake_encounter.c (FUNCTIONAL) needs the
       scalar, as in the -G0 main files above (every read its own lui/lw; the [] form keeps the address in a saved register: 120 lines differ, the scalar 87)
   - globals: [Player_headgear_setting, Player_start_setting_flags, D_800B5321]
     files:

@@ -472,4 +472,4 @@ void St0a_update_scaled_model(ObjHdr *h) {
     }
 }
 
-INCLUDE_RODATA("asm/us/ovl/st0a/nonmatchings/text_80114268", St0a_model_matrix_scale);
+INCLUDE_RODATA("asm/us/ovl/st0a/nonmatchings/boss_exit", St0a_model_matrix_scale);

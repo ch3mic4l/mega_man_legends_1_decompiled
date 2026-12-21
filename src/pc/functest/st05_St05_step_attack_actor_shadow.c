@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of symbols, record offsets and synthetic values. */
-/* Equivalence test of the FUNCTIONAL / FAKEMATCH `St05_step_attack_actor_shadow` of the st05 overlay (src/ovl/st05/text_8011A194.c; the C symbol of the PC
+/* Equivalence test of the FUNCTIONAL / FAKEMATCH `St05_step_attack_actor_shadow` of the st05 overlay (src/ovl/st05/stage_objects.c; the C symbol of the PC
  * build is st05__St05_step_attack_actor_shadow; m7-demfunc1). The expectation comes from the original asm (St05_step_attack_actor_shadow.s of the matching
  * build's split, 0x3C8 bytes), read instruction by instruction; S = rec + 0x440, P = Player_work, W = St05_attack_cell_windows (bytes minx, minz, maxx, maxz):
  *

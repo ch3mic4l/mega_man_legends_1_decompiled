@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic records, positions, counters and offsets read by hand from the asm. */
-/* Test of st0b `St0b_step_timed_player_chase` (src/ovl/st0b/text_80101270.c, MATCHING; PC symbol st0b__St0b_step_timed_player_chase), written for
+/* Test of st0b `St0b_step_timed_player_chase` (src/ovl/st0b/scene_and_near_actors.c, MATCHING; PC symbol st0b__St0b_step_timed_player_chase), written for
  * m7-mainname15fix r1: it drives every path of the state switch (the local `st`, retyped u8 -> u32 in a920b4c977).
  *   - state 0: state = 1, fAC = 3, f44 = 0x80, f4C = 0x20, the word +0x3E4 = 0, mask 0x200 of the halfword +0x380 set, then state 1;
  *   - state 1: the horizontal squared distance to the player (dx * dx + dz * dz) at most 0x7FFFFF: f44 -= 0x20 when f44 is not 0;

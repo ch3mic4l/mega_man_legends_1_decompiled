@@ -1,4 +1,4 @@
-/* DATA-OK: invented RAM only. Literal expected st08 text_801105AC object,
+/* DATA-OK: invented RAM only. Literal expected st08 puff_and_tile_fx object,
  * Stg_step_timed_trial 0..4A4: LBU step dispatch, exact LW/SW/LH/SH,
  * unsigned threshold branches and callback reloads. Full RAM/scratch at
  * every call and exit, exact entry/hook restoration; far controls synthetic. */

@@ -12,7 +12,7 @@ its byte identity at commit `6011cbf0b` is the equivalence proof.
 | st03/text_8010CD68 | `func_8010D268` | same | same | same |
 | st03/text_8010CD68 | `func_8010DAE8` | same | same | same |
 | st13/text_80104F90 | `func_8010EFD4` | same | same | same |
-| st09/text_80115014 | `func_80115A0C` | cast halfword store of `rand()` at +0xCE over the upper half of `s32 fCC` | no halfword field exists (`fCC` is a shared word) | not tried: no field |
+| st09/leapers | `func_80115A0C` | cast halfword store of `rand()` at +0xCE over the upper half of `s32 fCC` | no halfword field exists (`fCC` is a shared word) | not tried: no field |
 
 No permuter run: the miss is the store width itself (one `sb` against the target's `sh`), not register or order noise.
 

@@ -130,16 +130,16 @@ Diffs ran against a stale linked ELF, the tool's "by name" mode, where some func
 
 | Class | Unit | Function | Size | Sites | Result |
 |---|---|---|---|---|---|
-| A1 | st06/text_8010FF90 | `func_80110AF0` | 180 | 1 | MATCH |
+| A1 | st06/charge_and_path_actors | `func_80110AF0` | 180 | 1 | MATCH |
 | A1 | st17/text_80102D3C | `func_80103520` | 404 | 3 | MATCH |
-| A1 | st0e/text_8010148C | `func_80105B60` | 524 | 1 | MATCH |
+| A1 | st0e/ruins_actors | `func_80105B60` | 524 | 1 | MATCH |
 | A1 | st1a/text_80127AE4 | `func_801284E0` | 656 | 4 | MATCH |
 | A1 | st0c/text | `func_80102568` | 884 | 1 | MATCH |
-| A2 | st0e/text_80109094 | `func_80109C8C` | 116 | 3 | MATCH |
+| A2 | st0e/switches_and_objects | `func_80109C8C` | 116 | 3 | MATCH |
 | A2 | st03/text_80111524 | `func_801132F8` | 180 | 3 | MATCH |
 | A2 | st19/text_8010B7F4 | `func_8010D804` | 208 | 1 | MATCH |
 | A2 | st12/text | `func_801017AC` | 292 | 1 | MATCH |
-| A2 | st0c/text_80105868 | `func_80108CDC` | 452 | 1 | MATCH |
+| A2 | st0c/turning_and_leashed_actors | `func_80108CDC` | 452 | 1 | MATCH |
 | A, main | main/game_80064060 | `Card_choose_card` | 312 | 1 | MATCH (with `#include "ovl/stgrec.h"` added) |
 | A, main | main/game_80064060 | `Card_format_step` | 564 | 3 | MATCH (same) |
 
@@ -236,7 +236,7 @@ For several lanes, split by file: the top 30 of the 135 files hold 712 of the 12
 
 From `tools/devicelint.py --classify --class A1` at `4d11b4619` on branch `decomp`, measured 2026-11-09. Nothing is swept yet. Branch overlaps are `git diff --name-only master...<branch>` for `farmhits`, `lane3`, `lane4`, `lane6` and `swfix`, with `master` at `ce4107340`.
 
-**The census.** `--classify` finds 421 A1 sites in 71 files. `decomp` and `master` differ in only one A1 file, `src/ovl/st0b/text_80101270.c`; re-run the classifier on the sweep's own base before starting, since line numbers and the odd site will move.
+**The census.** `--classify` finds 421 A1 sites in 71 files. `decomp` and `master` differ in only one A1 file, `src/ovl/st0b/scene_and_near_actors.c`; re-run the classifier on the sweep's own base before starting, since line numbers and the odd site will move.
 
 **Class totals, committed classifier against the study.** Total 1,290 against 1,262: the +28 are the sites the r2 union fix added (see above), none removed. One site changed class: st11 `func_801005F4` (`f35C`, `((StgRec *)hdr)->f35C`) is A2 here and was hand-placed in A1 in the study; the classifier now reads its cast base and sees the word reads of `+0x35C` in st11 `text.c`, so A2 by the study's own test.
 

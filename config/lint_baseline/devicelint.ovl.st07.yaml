@@ -8,7 +8,7 @@
   kind: "baseline"
   tool: "devicelint"
   rule: "D5 unused-local"
-  file: "src/ovl/st07/text.c"
+  file: "src/ovl/st07/attract_demo.c"
   function: "Stg_anim_palette_step"
   text: "pad array `pad` is a frame slot whose sibling comment names no sibling this source file defines (only this function's own name, in other files): a frame slot may cite only a sibling in the same file (user 2026-11-04, 2026-11-07)"
   body_sha256: "8d24fe3f1c5a07b3645acfb45184432b7d9a457ca715815b94d422f667373791"

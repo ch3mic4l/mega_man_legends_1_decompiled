@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic record images, synthetic count rows, limit words and globals, scripted callee effects, derived by hand from the asm; no game data. */
-/* Equivalence test of st05's St05_step_timed_trial (text_8012BD2C.c, FUNCTIONAL): the timed step of the st05 record. Modelled from the asm, in
+/* Equivalence test of st05's St05_step_timed_trial (timed_trial.c, FUNCTIONAL): the timed step of the st05 record. Modelled from the asm, in
  * its order: lbu +0xD as a signed byte; zero: lw/+1/sw +0x48; else when it is a multiple of 7 (signed), jal Sound_queue_command_at(0x169,
  * &Player_work_pos), then lbu +0xD again, -1, sb. jal St05_test_gate_crossed(rec), andi 0xFF. 1: lbu +9, sb 0 at +0xA, sb f09 + 1. 2: jal
  * Sound_queue_command_at(0x16A, &Player_work_pos), jal St05_insert_trial_time(rec), sb v0 to St05_trial_time_rank, lbu/+1/sb +9, lbu St05_trial_time_rank; lb +0xF, lw

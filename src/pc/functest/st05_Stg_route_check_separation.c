@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets read off the asm and ps1ram offsets of scratch buffers; every value is generated. */
-/* Equivalence test of the FUNCTIONAL `Stg_route_check_separation` of the st05 overlay (src/ovl/st05/text_8011A194.c; the C symbol of the PC build is st05__Stg_route_check_separation), and of its copies st06 Stg_route_check_separation (text_80117290.c) and st08 Stg_route_check_separation (text_8010B248.c), the same asm: functest_st06_Stg_route_check_separation / functest_st08_Stg_route_check_separation run the same cases. The expectation is a model written
+/* Equivalence test of the FUNCTIONAL `Stg_route_check_separation` of the st05 overlay (src/ovl/st05/stage_objects.c; the C symbol of the PC build is st05__Stg_route_check_separation), and of its copies st06 Stg_route_check_separation (flyers_and_routes.c) and st08 Stg_route_check_separation (awards_and_trials.c), the same asm: functest_st06_Stg_route_check_separation / functest_st08_Stg_route_check_separation run the same cases. The expectation is a model written
  * from the original asm, instruction by instruction. a and b are two stage records (a at REC, b at REC + 0x200), sub = record + 0xCC:
  *
  *   - m = a[0xD9] | a[0xD8] << 2 | b[0xD9] << 4 | b[0xD8] << 6 (whole bytes, no masking);

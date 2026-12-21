@@ -57,7 +57,7 @@ def test_self_assign_marker_accepts_d2_in_its_family_only():
         return sorted({h[2] for h in devicelint.lint_source(None, text, path=path)})
 
     assert rules(family) == ["D2"]
-    for path in ("src/ovl/st0a/text_80108794.c", "src/ovl/st0c/text_80105868.c", "src/ovl/st10/text_8010558C.c",
+    for path in ("src/ovl/st0a/woods_boss.c", "src/ovl/st0c/turning_and_leashed_actors.c", "src/ovl/st10/text_8010558C.c",
                  "src/ovl/st11/text_801041A4.c"):
         assert at(path, mark + family) == [], path
         assert at(path, mark + other) == ["D17", "D2"], path

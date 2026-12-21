@@ -80,7 +80,7 @@ All unchanged functions remain at base `dd2602acd7127e8f5c5a43c43ede1c70d640f485
 
 | Unit / function | Baseline lines / score; built:expected B | Result and remaining blocker / prior record | Minutes |
 |---|---|---|---|
-| st05/text_8010AECC `func_8010B438` | MATCH; 388:388 | Fresh attempt, unchanged; withheld exact byte-test question above. D7 and distinct-field ruling. | 8 |
+| st05/hoppers_and_offset_actors `func_8010B438` | MATCH; 388:388 | Fresh attempt, unchanged; withheld exact byte-test question above. D7 and distinct-field ruling. | 8 |
 | st14/text_8010CB98 `func_8010CDB0` | 4 / 20; 1076:1076 | Fresh miss; ordinary defined weighted arithmetic. `hard-m7-singlerule1.md`, solsw20. | 2 |
 | st14/text_8010CB98 `func_8010E03C` | MATCH; 116:116 | Untried: +0x500 address passed once after opaque calls. D7 remains refused; 11-03 early-load rule covers loads only. `hard-m7-retry7b.md`, solsw20. | <1 |
 | st14/text_8010CB98 `func_8010E0B0` | MATCH; 252:252 | Untried: early +0x500 sub pointer has one pass and no distinct field use. `hard-m7-stagefam7.md`, solsw20. | <1 |

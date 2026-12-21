@@ -49,7 +49,7 @@ Before this round the closest were: 200 B 15 lines (415), 236 B 12 lines (435), 
 `stagefam8_340` and the per-copy st13/st14/st1d tests (PASS).
 
 In st09 and st0e the 340 B copy keeps a `u8 *actor` parameter (the MATCHING 368 B callers pass
-`u8 *`). The st0e prototype now sits in `src/ovl/st0e/text_8010148C.c`, not in
+`u8 *`). The st0e prototype now sits in `src/ovl/st0e/ruins_actors.c`, not in
 `st0e_decls.h`, because st14 includes that header and its own copy takes `StgRec *`.
 
 ## Step 3: single-copy FUNCTIONALs

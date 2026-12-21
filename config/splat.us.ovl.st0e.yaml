@@ -50,11 +50,11 @@ segments:
     vram: 0x80100004
     subsegments:
       - [0x4, .rodata, text]
-      - [0x18, .rodata, text_8010148C]
-      - [0x94, .rodata, text_80109094]
+      - [0x18, .rodata, ruins_actors]
+      - [0x94, .rodata, switches_and_objects]
       - [0x10c, c, text]
-      - [0x148c, c, text_8010148C]
-      - [0x9094, c, text_80109094]
+      - [0x148c, c, ruins_actors]
+      - [0x9094, c, switches_and_objects]
   - name: st0e_data
     type: code
     align: 4                # the default 16 would pad the file order (ld __romPos)

@@ -73,10 +73,10 @@ A zero in this entry table can still be a refused device; it is not a promotion.
 
 | Unit | Function | Entry verdict |
 | --- | --- | --- |
-| `st09/text_801059D4` | `func_80109C94` | func_80109C94 (st09/text_801059D4) (nonmatching): MATCH |
+| `st09/kind_actors` | `func_80109C94` | func_80109C94 (st09/kind_actors) (nonmatching): MATCH |
 | `st05/text` | `func_80101420` | func_80101420 (st05/text) (nonmatching): MATCH |
-| `st06/text_8011146C` | `func_80112C9C` | func_80112C9C (st06/text_8011146C) (nonmatching): MATCH |
-| `st06/text_8011146C` | `func_80112F34` | func_80112F34 (st06/text_8011146C) (nonmatching): MATCH |
+| `st06/path_movers_and_talkers` | `func_80112C9C` | func_80112C9C (st06/path_movers_and_talkers) (nonmatching): MATCH |
+| `st06/path_movers_and_talkers` | `func_80112F34` | func_80112F34 (st06/path_movers_and_talkers) (nonmatching): MATCH |
 | `st1d/text_8010A570` | `Stg_actor_reaction_begin` | Stg_actor_reaction_begin (st1d/text_8010A570) (nonmatching): MATCH |
 | `main/game_80037534` | `func_80037CD8` | func_80037CD8 (main/game_80037534) (nonmatching): MATCH |
 | `main/game_80037534` | `func_80038370` | func_80038370 (main/game_80037534) (nonmatching): 2 differing lines (score 10) |
@@ -90,7 +90,7 @@ A zero in this entry table can still be a refused device; it is not a promotion.
 | `main/game_80037534` | `Light_stage_models` | Light_stage_models (main/game_80037534) (nonmatching): 18 differing lines (score 90) |
 | `main/game_80031618` | `func_80031F84` | func_80031F84 (main/game_80031618) (nonmatching): 13 differing lines (score 96) |
 | `main/game_80031618` | `func_80031D5C` | func_80031D5C (main/game_80031618) (nonmatching): 9 differing lines (score 110) |
-| `st09/text_801059D4` | `func_801088B0` | func_801088B0 (st09/text_801059D4) (nonmatching): 6 differing lines (score 130) |
+| `st09/kind_actors` | `func_801088B0` | func_801088B0 (st09/kind_actors) (nonmatching): 6 differing lines (score 130) |
 | `st1d/text_8010A570` | `func_8010CF78` | func_8010CF78 (st1d/text_8010A570) (nonmatching): 9 differing lines, size 260 vs 268 bytes (score 247) |
 | `main/game_80037534` | `Light_fixed_models` | Light_fixed_models (main/game_80037534) (nonmatching): 25 differing lines, size 464 vs 468 bytes (score 266) |
 | `main/game_80037534` | `func_8003AD14` | func_8003AD14 (main/game_80037534) (nonmatching): 51 differing lines (score 282) |
@@ -111,7 +111,7 @@ A zero in this entry table can still be a refused device; it is not a promotion.
 | `main/game_80031618` | `func_80031734` | func_80031734 (main/game_80031618) (nonmatching): 27 differing lines, size 124 vs 120 bytes (score 1445) |
 | `main/game_80031618` | `func_80031AA4` | func_80031AA4 (main/game_80031618) (nonmatching): 53 differing lines (score 1565) |
 | `st0f/text` | `func_80103A74` | func_80103A74 (st0f/text) (nonmatching): 40 differing lines, size 452 vs 436 bytes (score 1623) |
-| `st05/text_8012B314` | `func_8012B788` | func_8012B788 (st05/text_8012B314) (nonmatching): 60 differing lines, size 368 vs 372 bytes (score 1810) |
+| `st05/trial_opening` | `func_8012B788` | func_8012B788 (st05/trial_opening) (nonmatching): 60 differing lines, size 368 vs 372 bytes (score 1810) |
 | `main/game_8002C794` | `func_8002C8CC` | func_8002C8CC (main/game_8002C794) (nonmatching): 47 differing lines, size 320 vs 324 bytes (score 1858) |
 | `st1b/text_80109988` | `func_8010A380` | func_8010A380 (st1b/text_80109988) (nonmatching): 44 differing lines, size 436 vs 424 bytes (score 1952) |
 | `main/game_8002C794` | `func_8002C794` | func_8002C794 (main/game_8002C794) (nonmatching): 64 differing lines, size 304 vs 312 bytes (score 2170) |

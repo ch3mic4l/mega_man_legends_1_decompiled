@@ -88,7 +88,7 @@ Use existing compiler dumps as a cheap filter. Only try a form if a real, alread
 | F088 | `main/game_800485E4` | `Moji_cmd_CE_name_entry` | 1316 | 17 | RED | All 17 are immediates here. The [linked zero relied on a dummy position read](hard-m7-fableswarm1.md#L26), refused under [P13]. |
 | F097 | `main/game_8005ECE0` | `Start_strip_digits_draw` | 240 | 60 | RED | +12 B. [S14 by-name zero](hard-m7-loopthresh1.md#L64) repeats the invariant and uses a word tag. **done: PS1EXACT(M16)** (`1f30ff9087` (lane commit `4f1426c062`)). |
 | F098 | `main/game_8005ECE0` | `Start_pair_digits_draw` | 236 | 53 | RED | +12 B. [P14](hard-m7-loopthresh1.md#L64) needs the same forbidden count recomputation. **done: PS1EXACT(M16)** (`1f30ff9087` (lane commit `4f1426c062`)). |
-| F182 | `st0b/text_8010A110` | `Stg_aim_state_start` | 372 | 22 | RED | 0x20 versus 0x28 frame. [Two saves of one position address](hard-m7-fnlstage7.md#L36) fail [M37 R2]. done: PS1EXACT(M37 R2) at `72a271cc76` (lane commit `d00835993c`) |
+| F182 | `st0b/effects_and_shots` | `Stg_aim_state_start` | 372 | 22 | RED | 0x20 versus 0x28 frame. [Two saves of one position address](hard-m7-fnlstage7.md#L36) fail [M37 R2]. done: PS1EXACT(M37 R2) at `72a271cc76` (lane commit `d00835993c`) |
 | F189 | `st0d/text` | `Stg_aim_state_start` | 372 | 22 | RED | [Identical deficit and duplicate saves](hard-m7-fnlstage7.md#L37). A sibling frame cannot justify both live stores. done: PS1EXACT(M37 R2) at `72a271cc76` (lane commit `d00835993c`) |
 
 ## Global ownership and extent (EXT)
@@ -106,8 +106,8 @@ Build one map of actual defining objects, addresses, field types and extents fro
 | F100 | `main/game_80064060` | `Score_records_init` | 396 | 79 | EXT | [Flat word indices across Rec16 elements](hard-m7-fnlcensus1.md#L26) fail [M34]. [Typed assignment](hard-m7-fablepass3.md#L21) still costs 34. **done: PS1EXACT(M34)** (`50eb1425fd` (lane commit `e73032e546`)). |
 | F114 | `main/game_80031618` | `Pool_flush_pending_frees` | 328 | 42 | EXT | [Scalar aliases for array storage](hard-m7-fnlmain8.md#L51), even at equal size. **Done** in `90200ce59f` (lane commit `0c98ba6664`) (m7-ps1exact6, ZERODIFF-Q1 (b)). The PS1 arm uses scalar aliases of the two bank heads under `PS1EXACT(FM8-R R1/M6)`. |
 | F121 | `main/game_800358F0` | `Actor_test_pool_room` | 244 | 38 | EXT | [Typed pool plus four word views of byte counters](hard-m7-fnlmain8.md#L53) require the same refused alias device. **Done** in `c905b40eed` (lane commit `085cd0c2c7`) (m7-ps1exact6, ZERODIFF-Q1 (b)). The PS1 arm uses a typed pool alias and four word clears under `PS1EXACT(FM8-R R1)`. |
-| F155 | `st05/text_8012BD2C` | `St05_step_message_35` | 432 | 0 | EXT | [Mid-record extern or indexing outside 15 records](hard-m7-fnlstage6.md#L15) [M6/P5]. |
-| F174 | `st09/text_801178B4` | `Stg_spawn_pass_class21` | 924 | 179 | EXT | −44 B and a different frame. [Earlier turn-table zero](hard-m7-ovlpromo5.md#L94) permits negative kind indices relative to a two-object array [M6/P5]. done: PS1EXACT(M6/P5) at `b742601b84` (lane commit `6c258da9c9`) |
+| F155 | `st05/timed_trial` | `St05_step_message_35` | 432 | 0 | EXT | [Mid-record extern or indexing outside 15 records](hard-m7-fnlstage6.md#L15) [M6/P5]. |
+| F174 | `st09/tile_triggers_and_shootables` | `Stg_spawn_pass_class21` | 924 | 179 | EXT | −44 B and a different frame. [Earlier turn-table zero](hard-m7-ovlpromo5.md#L94) permits negative kind indices relative to a two-object array [M6/P5]. done: PS1EXACT(M6/P5) at `b742601b84` (lane commit `6c258da9c9`) |
 
 ## Matrix and dispatcher views (MAT)
 
@@ -118,7 +118,7 @@ Use one offset diagram per record kind, showing *complete* input and output widt
 | F063 | `main/game_80043F34` | `Stage_fade_step` | 1296 | 0 | MAT | [ObjFn takes a byte pointer](../lane-rules-promotion.md#L295). A typed handler breaks the call and a hand conversion fails D17 despite the [matrix work](hard-m7-fablepass7.md#L21). |
 | F066 | `main/game_80047318` | `Effect_scale_start` | 848 | 0 | MAT | [Other byte-offset casts survive both macros](hard-m7-f066fm1.md#L20) [P4/D17]. |
 | F132 | `st00/text_80111718` | `Stg_breakable_tip_over` | 432 | 0 | MAT | [Rotation-only view overlaps live translation storage](hard-m7-fnlstage6.md#L10) [P5]. |
-| F192 | `st0e/text_80109094` | `Stg_init_entry_object` | 1084 | 0 | MAT | [Rotation-only MATRIX plus narrow copy and frame dependency](hard-m7-fnlstage11.md#L14) [P5/M31]. |
+| F192 | `st0e/switches_and_objects` | `Stg_init_entry_object` | 1084 | 0 | MAT | [Rotation-only MATRIX plus narrow copy and frame dependency](hard-m7-fnlstage11.md#L14) [P5/M31]. |
 | F200 | `st13/text_80104F90` | `Stg_init_entry_object` | 1084 | 0 | MAT | [Same overlap and frame](hard-m7-fnlstage11.md#L15). Preserve the callee-visible pointer. |
 | F203 | `st13/text_80104F90` | `Stg_actor_variant_step` | 2324 | 0 | MAT | [Matrices inside padding at +0x228 and +0x268](hard-m7-st13view1.md#L68). A local copy changes the passed address and casting the pad still fails [P5/D17]. |
 | F207 | `st14/text_801011D4` | `Stg_init_entry_object` | 1084 | 0 | MAT | [Third rotation-only view](hard-m7-fnlstage11.md#L16). Translation and typed gap trials leave the narrow-copy problem. |
@@ -130,7 +130,7 @@ Use a single comparison of the declared rectangle columns, their real packed wid
 | ID | Unit | Function | B | Lines | Class | Decisive observation and previous evidence |
 |---|---|---|---:|---:|---|---|
 | F123 | `st00/text` | `Stg_entry_setup` | 524 | 0 | RECT | [Absolute STAGE_RECT accesses](hard-m7-heldmatch1.md#L17) remain refused even with a permitted scratchpad carry. |
-| F161 | `st07/text` | `Stg_entry_setup` | 348 | 9 | RECT | [Area seven reads element seven of seven](hard-m7-framesib2.md#L12) in the backdrop path [P5]. done: PS1EXACT(P5 bound-overrun/M5 F354/M27/M15) body at `f08ca59fd1` (lane commit `8256109004`) |
+| F161 | `st07/attract_demo` | `Stg_entry_setup` | 348 | 9 | RECT | [Area seven reads element seven of seven](hard-m7-framesib2.md#L12) in the backdrop path [P5]. done: PS1EXACT(P5 bound-overrun/M5 F354/M27/M15) body at `f08ca59fd1` (lane commit `8256109004`) |
 | F236 | `st1d/text` | `Stg_entry_setup` | 360 | 0 | RECT | [Absolute rectangle base and hand word load](hard-m7-fnlstage11.md#L9) [M27/P5]. |
 
 ## Refused access or store sequence (SEQ)
@@ -141,9 +141,9 @@ For each suspect local, identify its first real consumer and any intervening cal
 |---|---|---|---:|---:|---|---|
 | F104 | `main/game_8002D004` | `Effect_draw_queued_sprites` | 1172 | 75 | SEQ | [Three residue operations on unset locals](hard-m7-fablepass5.md#L32) in the reverted hit. FP5-Q5(c) closed it. **Done** in `d091ab334a` (lane commit `dd09cbca56`), layout tag in `6bbd5bf709` (lane commit `a51079b52d`) (m7-ps1exact6, ZERODIFF-Q1 (b)). The PS1 arm uses three PS1_RESIDUE components on the line path under `PS1EXACT(FP5-Q5 / P5 unset-local)`. |
 | F131 | `st00/text_80111718` | `Stg_scaling_object_init` | 224 | 4 | SEQ | [Advancing the f08 read across independent stores](hard-m7-nearretry1.md#L9) fails [M26]. Named retention ruling. **done: PS1EXACT(M26)** (`98acbbe291` (lane commit `52907e5759`)). |
-| F150 | `st05/text_8011A194` | `Stg_spawn_player_orbit_shot` | 368 | 0 | SEQ | [Transient unscaled vertex stores and readback](hard-m7-fnlstage6.md#L21) [D10/M1]. Typed alternative 24. |
-| F152 | `st05/text_8011A194` | `Stg_hit_spin_step` | 980 | 8 | SEQ | −16 B. [Zero updates](hard-m7-fableswarm2.md#L128) need cancelling arithmetic or a comma and parked zero [D2/P5]. Parked zero alone leaves two signed loads wrong. **done: PS1EXACT(M1 D2)** (`1db6aaab0f` (lane commit `91578c5a27`)). |
-| F157 | `st06/text_8011146C` | `Stg_path_mover_step` | 1232 | 0 | SEQ | [Write-only frame local](hard-m7-fnlstage6.md#L16) [D6] and unchecked goal index. Compatible inputs cost 73. |
+| F150 | `st05/stage_objects` | `Stg_spawn_player_orbit_shot` | 368 | 0 | SEQ | [Transient unscaled vertex stores and readback](hard-m7-fnlstage6.md#L21) [D10/M1]. Typed alternative 24. |
+| F152 | `st05/stage_objects` | `Stg_hit_spin_step` | 980 | 8 | SEQ | −16 B. [Zero updates](hard-m7-fableswarm2.md#L128) need cancelling arithmetic or a comma and parked zero [D2/P5]. Parked zero alone leaves two signed loads wrong. **done: PS1EXACT(M1 D2)** (`1db6aaab0f` (lane commit `91578c5a27`)). |
+| F157 | `st06/path_movers_and_talkers` | `Stg_path_mover_step` | 1232 | 0 | SEQ | [Write-only frame local](hard-m7-fnlstage6.md#L16) [D6] and unchecked goal index. Compatible inputs cost 73. |
 | F239 | `st1d/text_8010A570` | `Stg_init_object_with_children` | 404 | 0 | SEQ | [Raw displacement controls operand order](hard-m7-fnlstage11.md#L10) [D7/RB3]. [Permuter zero](hard-m7-stperm3.md#L17) did not repair it. |
 
 ## Transfer width and partial overlap (COPY)
@@ -152,9 +152,9 @@ Compare the copy sites against siblings at the level of bytes read *before* any 
 
 | ID | Unit | Function | B | Lines | Class | Decisive observation and previous evidence |
 |---|---|---|---:|---:|---|---|
-| F146 | `st05/text_80113E6C` | `Stg_init_support_choice_actor` | 324 | 27 | COPY | [Fixture witnesses partial overlap](hard-m7-fnlstage6.md#L37) [P5]. [Four scalar loads first](hard-m7-nearretry2.md#L9) still give 16 at 336 B. **done: PS1EXACT(P5 overlap)** (`eaaf7974ca` (lane commit `fe2a0d56a7`)). |
-| F165 | `st09/text_80103E80` | `St09_init_ground_offset_actor` | 356 | 6 | COPY | [Word aliases recover ordering](hard-m7-fnlstage7.md#L27) around the hit clears. [Signed slot extents](hard-m7-stgpromo5.md#L43) and owning fields unproved [P5/M34]. done: PS1EXACT(P5/M34) at `76ddc9f1e1` (lane commit `56fe6f5be9`) |
-| F177 | `st0a/text_80108794` | `Stg_woods_boss_step_circle` | 1092 | 4 | COPY | [Coordinates carried into call argument](hard-m7-fnlstage7.md#L22). A private fourth-word layout lacks a shared contract [P5]. [F1 costs 20](hard-m7-stgpromo5.md#L40). done: PS1EXACT(P5/M15) at `f43d113ad1` (lane commit `0e6c037c57`) |
+| F146 | `st05/leashed_route_actors` | `Stg_init_support_choice_actor` | 324 | 27 | COPY | [Fixture witnesses partial overlap](hard-m7-fnlstage6.md#L37) [P5]. [Four scalar loads first](hard-m7-nearretry2.md#L9) still give 16 at 336 B. **done: PS1EXACT(P5 overlap)** (`eaaf7974ca` (lane commit `fe2a0d56a7`)). |
+| F165 | `st09/ground_attacker` | `St09_init_ground_offset_actor` | 356 | 6 | COPY | [Word aliases recover ordering](hard-m7-fnlstage7.md#L27) around the hit clears. [Signed slot extents](hard-m7-stgpromo5.md#L43) and owning fields unproved [P5/M34]. done: PS1EXACT(P5/M34) at `76ddc9f1e1` (lane commit `56fe6f5be9`) |
+| F177 | `st0a/woods_boss` | `Stg_woods_boss_step_circle` | 1092 | 4 | COPY | [Coordinates carried into call argument](hard-m7-fnlstage7.md#L22). A private fourth-word layout lacks a shared contract [P5]. [F1 costs 20](hard-m7-stgpromo5.md#L40). done: PS1EXACT(P5/M15) at `f43d113ad1` (lane commit `0e6c037c57`) |
 
 ## Masked row and full-width point index (ROW)
 
@@ -181,7 +181,7 @@ All three are +40 B with 38 register and 21 stack differences each. Compare the 
 
 | ID | Unit | Function | B | Lines | Class | Decisive observation and previous evidence |
 |---|---|---|---:|---:|---|---|
-| F194 | `st0e/text_80109094` | `Stg_fx_sparks_update` | 864 | 103 | ARG | [Explicit pads cost seven lines](hard-m7-ovlpromo2.md#L93) even on the older close form. By-value residue fails D17. |
+| F194 | `st0e/switches_and_objects` | `Stg_fx_sparks_update` | 864 | 103 | ARG | [Explicit pads cost seven lines](hard-m7-ovlpromo2.md#L93) even on the older close form. By-value residue fails D17. |
 | F208 | `st14/text_801011D4` | `Stg_fx_sparks_update` | 864 | 103 | ARG | [Same review reversal](hard-m7-ovlpromo2.md#L95). Packed seed still 53 at 856 B. |
 | F232 | `st1a/text_80127AE4` | `Stg_fx_sparks_update` | 864 | 103 | ARG | [Same 53-line floor in the three-way trial](hard-m7-astrapass10.md#L39). Preserve initialized arguments. |
 
@@ -318,7 +318,7 @@ MJS `261216-182829-7d63a9` on the same revision indexed the logs with `functriag
 | F024 | Same buffer control | 13 / 40 | 11 / 22 | Local state path only. |
 | F146 | [St03_init_slow_walk_actor](../../src/ovl/st03/text_8010BB0C.c#L656), MATCHING | 97 / 59 | 93 / 56 | **Reject direct transplant.** The near-identical prefix says nothing about overlapping arguments. |
 
-Two attractive false leads deserve stopping rules. For F146 the st03 donor assigns 16 bytes directly. The [st05 site](../../src/ovl/st05/text_80113E6C.c#L1852) needs a complete source snapshot before any stores, then the later position read in order. [By-value helpers, returned aggregates and snapshot variants](hard-m7-fnlstage6-variants.md#L5671) already lost. For F210 and F229/F230, restricting MATCHING controls to a product immediately added with the required destination register leaves seven t1 sites and one t2 site. Extending each pair both ways by opcode gives **three words** at best for F210 (`Stg_ring_rows_emit_fade`) and **two** for either colour step (`St1a_register_motion_segments`). That is evidence the register is attainable, with almost no evidence for a shared source form. The [callee evidence](hard-m7-calleetype1.md#L7) still rules out changing the return type.
+Two attractive false leads deserve stopping rules. For F146 the st03 donor assigns 16 bytes directly. The [st05 site](../../src/ovl/st05/leashed_route_actors.c#L1852) needs a complete source snapshot before any stores, then the later position read in order. [By-value helpers, returned aggregates and snapshot variants](hard-m7-fnlstage6-variants.md#L5671) already lost. For F210 and F229/F230, restricting MATCHING controls to a product immediately added with the required destination register leaves seven t1 sites and one t2 site. Extending each pair both ways by opcode gives **three words** at best for F210 (`Stg_ring_rows_emit_fade`) and **two** for either colour step (`St1a_register_motion_segments`). That is evidence the register is attainable, with almost no evidence for a shared source form. The [callee evidence](hard-m7-calleetype1.md#L7) still rules out changing the return type.
 
 
 ## Five proposed tasks

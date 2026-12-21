@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the C and the asm. */
-/* Test of the two st0a callers of main's Bearing_in_opposed_windows_vec (src/ovl/st0a/text_80108794.c; the C symbols of the PC build are st0a__St0a_woods_boss_step_pick_side_anim and st0a__St0a_woods_boss_update_turn_from_player): they
+/* Test of the two st0a callers of main's Bearing_in_opposed_windows_vec (src/ovl/st0a/woods_boss.c; the C symbols of the PC build are st0a__St0a_woods_boss_step_pick_side_anim and st0a__St0a_woods_boss_update_turn_from_player): they
  * passed emulated addresses (PS1_A) where the native body of Bearing_in_opposed_windows_vec takes VECTOR * positions, which crashed Bearing_between_vec on the PC (m7-card-t9zi review r1); they now
  * pass host pointers. This test runs both on the PC build into the real Bearing_in_opposed_windows_vec and the real Bearing_between_vec, over synthetic records in ps1ram:
  *

@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and constants derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Stg_aim_state_start` of the st0b overlay (src/ovl/st0b/text_8010A110.c; the C symbol of the PC build is st0b__Stg_aim_state_start): the start of an aim record.
+/* Equivalence test of the FUNCTIONAL `Stg_aim_state_start` of the st0b overlay (src/ovl/st0b/effects_and_shots.c; the C symbol of the PC build is st0b__Stg_aim_state_start): the start of an aim record.
  * arg0 is the stage record, arg1 the aim record. The expectation comes from the original asm, read instruction by instruction (Stg_aim_state_start.s of the matching build's split, 0x174 bytes):
  *   - byte 0 |= 6 is stored in the delay slot of Table_lookup_entry_stage(rec, 0): that store is visible to the callee, the ones below are not;
  *   - then the halfword +0x44 = 0x100, the word +0xB4 = 0x808080, the word +0x10 = 0, the halfwords +0x46 and +0x48 = 0;

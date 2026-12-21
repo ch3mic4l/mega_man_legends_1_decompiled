@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and masks derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `St0b_step_fading_matrix_effect` of the st0b overlay (src/ovl/st0b/text_8010A110.c; the C symbol of the PC build is st0b__St0b_step_fading_matrix_effect): the per-frame step of an effect record
+/* Equivalence test of the FUNCTIONAL `St0b_step_fading_matrix_effect` of the st0b overlay (src/ovl/st0b/effects_and_shots.c; the C symbol of the PC build is st0b__St0b_step_fading_matrix_effect): the per-frame step of an effect record
  * of the 0x48-byte pool (Pool_class80_records). The expectation comes from the original asm, read instruction by instruction (St0b_step_fading_matrix_effect.s of the matching build's split, 272 bytes), with h[i] the
  * halfword at 0x2C + 2 i:
  *   - h0 += h1; h2 += h0 (the new h0); then byte 3 == 0: h3 += h4, h5 += h3 (the new h3); byte 3 != 0: b = byte 0xB, byte 0xB = b - 1 when b != 0, word 0x40 = (b << 18) | (b << 10) | 0x02000000 | (b << 2);

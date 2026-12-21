@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic records, flag words and event ids read by hand from the asm. */
-/* Test of st0b `Stg_lake_finish_spawn_waves` (src/ovl/st0b/text_80116A88.c, MATCHING; PC symbol st0b__Stg_lake_finish_spawn_waves), written for
+/* Test of st0b `Stg_lake_finish_spawn_waves` (src/ovl/st0b/lake_encounter.c, MATCHING; PC symbol st0b__Stg_lake_finish_spawn_waves), written for
  * m7-mainname15fix r1: it drives every state of the switch, whose `(u8)` casts on the state and fBD stores were dropped in
  * 5337884d39. Per state (pl the player):
  *   0: D_800C1B6C > 0 (st0b Stg_health_bar_lock_if_alive, real: it also stores 0xFFFF at D_800C1C84): fBD |= 0x40, Moji_start_stage_message(0, 2), f1C = 0,

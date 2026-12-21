@@ -71,7 +71,7 @@ def test_scan_rows_come_from_include_asm():
 
 
 def test_unit_key():
-    assert fnlcensus.unit_key("src/ovl/st09/text_801178B4.c") == "st09/text_801178B4"
+    assert fnlcensus.unit_key("src/ovl/st09/tile_triggers_and_shootables.c") == "st09/tile_triggers_and_shootables"
     assert fnlcensus.unit_key("src/main/game.c") == "main/game"
 
 
@@ -91,7 +91,7 @@ CENSUS_DOC = """\
 | F001 | `main/game_80012345:Real_after_helper` | 64 | S | 9 | x |
 | F002 | `main/game_80012345:Flipped` | 64 | R; N | 2 | x |
 | F003 | `main/game_80017618:Memory_range_zero` | 32 | S | 4 | x |
-| F004 | `st0c/text_80105868:Stg_copy_like` | 32 | S \\| N | 4 | x |
+| F004 | `st0c/turning_and_leashed_actors:Stg_copy_like` | 32 | S \\| N | 4 | x |
 | F005 | `st10/text_8010558C:Stg_copy_like` | 32 | S | 4 | x |
 
 ## Later section
@@ -102,12 +102,12 @@ CENSUS_DOC = """\
 def test_census_table():
     t = fnlcensus.census_table(CENSUS_DOC)
     assert t["main/game_80012345:Flipped"] == ("F002", "R; N")
-    assert t["st0c/text_80105868:Stg_copy_like"] == ("F004", "S | N")
+    assert t["st0c/turning_and_leashed_actors:Stg_copy_like"] == ("F004", "S | N")
     assert "main/game:Not_census" not in t
 
 
 def test_matcher_shared_names_need_unit():
-    keys = ["st0c/text_80105868:Stg_copy_like", "st10/text_8010558C:Stg_copy_like", "main/game_80012345:Flipped"]
+    keys = ["st0c/turning_and_leashed_actors:Stg_copy_like", "st10/text_8010558C:Stg_copy_like", "main/game_80012345:Flipped"]
     m = fnlcensus.Matcher(keys, {"main/game_80012345:Flipped": "F002"})
     assert m.keys_in("`Flipped`") == {"main/game_80012345:Flipped"}
     assert m.keys_in("F002 row") == {"main/game_80012345:Flipped"}
@@ -226,7 +226,7 @@ def repo(tmp_path):
     git(r, "init", "-q", "-b", "master")
     write(r, "src/main/game_80012345.c", SRC)
     write(r, "src/main/game_80017618.c", HAND)
-    write(r, "src/ovl/st0c/text_80105868.c", STAGE)
+    write(r, "src/ovl/st0c/turning_and_leashed_actors.c", STAGE)
     write(r, "src/ovl/st10/text_8010558C.c", STAGE)
     write(r, "src/pc/ignored.c", SRC)
     write(r, fnlcensus.CENSUS, CENSUS_DOC)
@@ -242,7 +242,7 @@ def repo(tmp_path):
     commit(r, "new pass", "2026-11-02T00:00:00")
     git(r, "branch", "laneB")
     git(r, "checkout", "-q", "laneB")
-    write(r, "src/ovl/st0c/text_80105868.c", "void Stg_copy_like(void) {}\n")     # promoted on the lane
+    write(r, "src/ovl/st0c/turning_and_leashed_actors.c", "void Stg_copy_like(void) {}\n")     # promoted on the lane
     write(r, "docs/claims.md", CLAIMS)
     commit(r, "lane work", "2026-11-03T00:00:00")
     git(r, "checkout", "-q", "master")
@@ -254,7 +254,7 @@ def test_synthetic_census_counts_and_passes(repo):
     by = {r["key"]: r for r in rows}
     assert set(by) == {"main/game_80012345:Real_after_helper", "main/game_80012345:Flipped", "main/game_80012345:Two_a",
                        "main/game_80012345:Two_b", "main/game_80017618:Memory_range_zero", "main/game_80017618:New_since_census",
-                       "st0c/text_80105868:Stg_copy_like", "st10/text_8010558C:Stg_copy_like"}
+                       "st0c/turning_and_leashed_actors:Stg_copy_like", "st10/text_8010558C:Stg_copy_like"}
     assert by["main/game_80012345:Flipped"]["excluded"] == "R"
     assert by["main/game_80017618:Memory_range_zero"]["excluded"] == "R4"
     # only the nine of tools/handasm.py: another function of the unit is not R4 (TAIL-Q2b, m7-hasmtier1)
@@ -297,7 +297,7 @@ def test_cli_summary_and_md(repo, monkeypatch, capsys):
     assert capsys.readouterr().out.count("\n") == 1
     assert fnlcensus.main(["master", "--md"]) == 0
     out = capsys.readouterr().out
-    assert "| F004 | `st0c/text_80105868:Stg_copy_like` | S \\| N | open |" in out and "Helpers skipped:" in out
+    assert "| F004 | `st0c/turning_and_leashed_actors:Stg_copy_like` | S \\| N | open |" in out and "Helpers skipped:" in out
     assert fnlcensus.main(["no-such-rev"]) == 2
 
 
@@ -394,8 +394,8 @@ def test_synthetic_effort_and_exhausted(repo):
 
 
 ASTRA9 = ROOT / "docs/hard/hard-m7-astrapass9.md"
-ASTRA9_KEYS = {"main/game_800203A8:Model_draw_jointed_pools": "F048", "st05/text_8011A194:Stg_route_choose_move_state": "F147",
-               "st05/text_8011A194:Stg_hit_spin_step": "F152"}
+ASTRA9_KEYS = {"main/game_800203A8:Model_draw_jointed_pools": "F048", "st05/stage_objects:Stg_route_choose_move_state": "F147",
+               "st05/stage_objects:Stg_hit_spin_step": "F152"}
 
 
 @pytest.mark.skipif(not ASTRA9.exists(), reason="needs docs/hard/hard-m7-astrapass9.md")
@@ -507,7 +507,7 @@ def test_promoted_identity_not_carried_to_same_name(repo, scope, retained):
 
 
 def test_file_cut_cannot_cross_overlay(repo):
-    (repo / 'src/ovl/st0c/text_80105868.c').rename(repo / 'src/ovl/st10/cut.c')
+    (repo / 'src/ovl/st0c/turning_and_leashed_actors.c').rename(repo / 'src/ovl/st10/cut.c')
     commit(repo, 'different overlay is not a file cut', '2026-11-05T00:00:00')
     _, rows, _, _ = fnlcensus.census('master', root=repo)
     copy = next(r for r in rows if r['key'] == 'st10/cut:Stg_copy_like')

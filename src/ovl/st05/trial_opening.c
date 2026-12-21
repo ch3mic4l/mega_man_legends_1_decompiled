@@ -1,6 +1,7 @@
 /* DATA-OK: code, not data. The hex literals are record field offsets, masks, limits and flag values; the unit passed the hygiene check's 1024-literal limit
  * as more of its functions became C (the swarm run and lane 3 together). */
 #include "common.h"
+#include "gamehelpers.h"
 #include "nearobj.h"
 #include "actoranim.h"
 #include "memmap.h"
@@ -17,6 +18,7 @@
 #include "playerpos.h"
 #include "bearing.h"
 #include "psyq/libc.h"
+#include "rec16.h"
 #include "psyq/libgpu.h"
 #include "scene.h"
 #include "actorhelpers.h"
@@ -819,327 +821,375 @@ void Stg_idle_route_group_3(StgRec *obj);
 extern u32 St05_hold_marker_handlers[];
 void Stg_run_state_clear_f48(ObjHdr *h);
 void St05_step_actor_flag_670_wait(StgRec *actor);
-void Stage_idx_damage_hit_mask(s32 a, s32 b);
-s32 St05_finish_scene_from_flags(void);
-u8 *Pool_take_small_effect(void);
-extern u8 Camera_eye_object[]; /* an object record (PS1-layout) */
-extern s16 St05_scene_670_tile_points[]; /* 8-byte entries */
-/* Three tables of 0x20 bytes of 8-byte entries (PS1-layout); the three halfwords of an entry are read through three symbols (St05_scene_670_camera_yaws/pitches/distances) as the original does: one array
- * indexed at +2 and +4 makes the compiler grow the frame by 16 bytes. */
-extern u8 St05_scene_670_camera_yaws[], St05_scene_670_camera_pitches[], St05_scene_670_camera_distances[];
-
-/* Per frame: a switch on f09 (cases 0 to 20), advancing f09 by 1 as each step finishes. Case 0
- * waits for Actor_end_check(player) nonzero and Camera_is_blending() == 0; case 1 stores the record's
- * f38 position and a table entry (St05_scene_670_camera_yaws/pitches/distances, indexed by f0E and f03) as 16.16 values into
- * the object at Camera_eye_object; case 4 gets a record from Pool_take_small_effect() and, when it is non-NULL, fills it as an effect;
- * the later cases wait on D_800987B0[0], player fA7 < 0 or D_80098A58 mask 0x08000000 and call
- * Player_post_request, St05_finish_scene_from_flags and Sce_flag_test(0x671 / 0x672) checks. Cases 7 and 15 call
- * Actor_work_clear(player), set mask 0x02 in the player's f00, then Pool_defer_classE0_free(rec) and
- * Sce_flag_clear(0x670), but only once Camera_is_blending() == 0; cases 8, 9 and 16 to 20 do nothing. */
-/* Step the scene from St05_hold_marker_handlers row 2. Position the linked object and start the effect.
- * Use the scene flags to select a branch and wait for its cue before restoring the player.
- * The scene's identity is still open. */
-void St05_step_scene_670(StgRec *record) {
-    u8 *obj = Camera_eye_object; /* PS1-layout */
+extern u32 St05_tossed_interaction_object_handlers[];
+void St05_dispatch_tossed_interaction_object(ObjHdr *hdr);
+void St05_wait_object_interaction_target(StgRec *obj);
+/* Switch on f09 (+9), pl = Player_work as PL_WORK. Case 0, when Actor_end_check(pl) is nonzero, pl
+ * kind = 3, pl f09 = 0, the word at pl+0xC = 0, state = 0, f09++. Case 1 sets pl f448 = 0x34,
+ * state = 0, f09++. Case 2 counts state up; once it is >= 0x11 (unsigned) it clears state and
+ * mask 0x02 of f00 and does f09++. Case 3, when pl's signed byte fA7 is negative, calls
+ * Player_post_request(&f38 (the position at +0x38), 2, 0, 0x45) and Sce_flag_set(0x546), then f09++. Case 4, when
+ * D_80098A58 & 0x08000000 is clear, calls Actor_work_clear(pl) and Pool_defer_classE0_free(rec). */
+void St05_step_player_request_45_then_free(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)Player_work;
-    StgFx *fx;
-    s32 a3_2;
-    s32 kind;
 
-    switch (record->f09) {
+    switch (obj->f09) {
     case 0:
-        if (Actor_end_check((u8 *)pl) != 0) {
-            if (Camera_is_blending() == 0) {
-                record->f09 = record->f09 + 1;
-            }
-        }
-        break;
-    case 1:
-        Camera_init_scene_motion(0, 0, 0);
-        *(s32 *)(obj + 0x10) = (u32)(s32)record->f38.x << 0x10; /* PS1-layout */
-        *(s32 *)(obj + 0x14) = (u32)(s32)record->f38.y << 0x10; /* PS1-layout */
-        *(s32 *)(obj + 0x18) = (u32)(s32)record->f38.z << 0x10; /* PS1-layout */
-        /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-        *(s32 *)(obj + 0x40) = (u32)(s32)*(s16 *)(St05_scene_670_camera_yaws + (s8)record->f0E * 8 + record->f03 * 0x20) << 0x10; /* PS1-layout */
-        /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-        *(s32 *)(obj + 0x44) = (u32)(s32)*(s16 *)(St05_scene_670_camera_pitches + (s8)record->f0E * 8 + record->f03 * 0x20) << 0x10; /* PS1-layout */
-        /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-        *(s32 *)(obj + 0x48) = (u32)(s32)*(s16 *)(St05_scene_670_camera_distances + (s8)record->f0E * 8 + record->f03 * 0x20) << 0x10; /* PS1-layout */
-        record->f09 = record->f09 + 1;
-        break;
-    case 2:
-        if (Camera_is_blending() == 0) {
-            record->f0C = 0x1E;
-            record->f09 = record->f09 + 1;
-        }
-        break;
-    case 3:
-        record->f0C = record->f0C - 1;
-        if (record->f0C == 0) {
-            record->f09 = record->f09 + 1;
-        }
-        break;
-    case 4:
-        fx = (StgFx *)Pool_take_small_effect();
-        if (fx != NULL) {
-            fx->flag = 5;
-            fx->kind = 0x80;
-            fx->f3 = 0x41;
-            fx->pos = record->f38;
-            fx->pos.y = record->f38.y - 0x32;
-            Sound_queue_command(0xA4, 0, 0);
-            if (record->f03 == 0) {
-                Stage_idx_damage_hit_mask(Map_cell_tile((s16 *)&record->f38) | 0xF0000, 0x2710);
-            } else if (record->f03 == 1) {
-                Stage_idx_damage_hit_mask(Map_cell_tile((s16 *)&record->f38) | 0xF0000, 0x2710);
-                Sce_flag_set(0x671);
-            } else if (record->f03 == 2) {
-                /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-                Stage_idx_damage_hit_mask(Map_cell_tile(St05_scene_670_tile_points + (s8)record->f0E * 4) | 0xF0000, 0x2710);
-                Sce_flag_set(0x672);
-            }
-            St05_finish_scene_from_flags();
-            STG_SET_HALF_PAIR_WORD(record->vel_x, record->vel_y, PS1_A(fx));
-            record->f00 &= 0xFD;
-            record->f09++;
-        }
-        break;
-    case 5:
-        fx = PS1_P(StgFx, ((StgRecWords *)record)->w44 /* PS1-layout */);
-        if (*(s8 *)&fx->flag == 0) {
-            Player_post_request((s32)PS1_A(&record->f38), 2, 0, record->f03 != 0 ? 0x41 : 0x3E);
-            record->f09 = record->f09 + 1;
-        }
-        break;
-    case 6:
-        if (D_800987B0[0] == 0) {
-            D_800A395C = 1;
-            Camera_reset_to_player();
-            record->f09 = record->f09 + 1;
-        }
-        break;
-    case 10:
         if (Actor_end_check((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
-            pl->f448 = 0x30;
             STG_SET_BYTE_QUAD(pl->f0C, pl->f0D, pl->f0E, pl->f0F, 0, 0, 0, 0);
-            record->f09 = record->f09 + 1;
+            obj->state = 0;
+            obj->f09 = obj->f09 + 1;
         }
         break;
-    case 11:
+    case 1:
         pl->f448 = 0x34;
-        record->f0C = 0x10;
-        record->f09 = record->f09 + 1;
+        obj->state = 0;
+        obj->f09 = obj->f09 + 1;
         break;
-    case 12:
-        if (record->f0C != 0) {
-            record->f0C = record->f0C - 1;
+    case 2:
+        if (obj->state >= 0x11U) {
+            /* NEEDED (formlint): local `next`: u8 -> u32: 4 differing lines. */
+            /* NEEDED (formlint): local `next`: u8 -> s32: 4 differing lines. */
+            u8 next = obj->f09 + 1; /* read first, stored last: the plain `f09 = f09 + 1` in any statement order swaps v0/v1 or the andi/addiu order */
+
+            obj->state = 0;
+            obj->f00 &= 0xFD;
+            obj->f09 = next;
         } else {
-            record->f00 = record->f00 & 0xFD;
+            obj->state = obj->state + 1;
         }
+        break;
+    case 3:
         if (pl->fA7 < 0) {
-            record->f09 = record->f09 + 1;
+            Player_post_request((s32)PS1_A(&obj->f38), 2, 0, 0x45);
+            Sce_flag_set(0x546);
+            obj->f09 = obj->f09 + 1;
         }
         break;
-    case 13:
-        if (Sce_flag_test(0x671) != 0 || Sce_flag_test(0x672) != 0) {
-            a3_2 = 0x40;
-        } else {
-            a3_2 = 0x3F;
-        }
-        Player_post_request((s32)PS1_A(&record->f38), 2, 0, a3_2);
-        record->f09 = record->f09 + 1;
-        break;
-    case 14:
+    case 4:
         if (!(D_80098A58 & 0x08000000)) {
-            kind = record->f03;
-            if (kind == 1) {
-                Sce_flag_set(0x671);
-            } else if (record->f03 == 2) {
-                Sce_flag_set(0x672);
-            }
-            St05_finish_scene_from_flags();
-            record->f09 = record->f09 + 1;
-        }
-        break;
-    case 7:
-    case 15:
-        if (Camera_is_blending() == 0) {
             Actor_work_clear((u8 *)pl);
-            pl->f00 = pl->f00 | 2;
-            Pool_defer_classE0_free((u8 *)record);
-            Sce_flag_clear(0x670);
+            Pool_defer_classE0_free((u8 *)obj);
         }
-        break;
-    case 8:
-    case 9:
-    case 16:
-    case 17:
-    case 18:
-    case 19:
-    case 20:
         break;
     }
 }
 
-void Sce_flag_select_in_group(u32 which);
-void Scene_add_fade_step(s32 which);
-extern s8 D_800C1B88;
+/* Sets the three 32-bit components of a local VECTOR to 0x200 (pad 0) and calls ScaleMatrix on
+ * the matrix at +0x18 of the record. */
+void St05_scale_model_matrix_0x200(StgRec *obj) {
+    VECTOR sc;
 
-/* End of a scene step of this stage: once both scene flags 0x671 and 0x672 are set it picks a scene (Scene_add_fade_step and Sce_flag_select_in_group: with the flags 0x575 and 0x576 both set scene 8
- * and 0x2E5, else scene 4 (one of them set) or 5 (neither) with flag 0x205 and 0x2E6), clears the flags 0x7E0 and 0x236, sets 0x206 and the byte D_800C1B88, and returns 1;
- * returns 0 while a flag of the pair is still clear. What the scene numbers mean on screen was not seen. */
-s32 St05_finish_scene_from_flags(void) {
-    if (Sce_flag_test(0x671) == 0) {
-        return 0;
-    }
-    if (Sce_flag_test(0x672) == 0) {
-        return 0;
-    }
-    if (Sce_flag_test(0x575) == 0 || Sce_flag_test(0x576) == 0) {
-        /* one call per arm (cc1 cross-jumps them): an argument local would live across the flag tests in s0 */
-        if (Sce_flag_test(0x575) == 0 && Sce_flag_test(0x576) == 0) {
-            Scene_add_fade_step(5);
+    sc.vz = 0x200;
+    sc.vy = 0x200;
+    sc.vx = 0x200;
+    sc.pad = 0;
+    ScaleMatrix((MATRIX *)((u8 *)obj + 0x18), &sc); /* PS1-layout */
+}
+
+u8 *Pool_take_class60_actor(void);
+
+/* Spawns a kind-0x1F object of the pool of Pool_take_class60_actor at (x, -1, z) with the sub-kind sub and the slot number slot, owned by the record owner (its
+ * +1 byte is copied to +0xE); the sub-kinds 0..3 start with the rotation 0x400 unless flat is set. No free record: nothing. */
+void St05_spawn_kind_1F(StgRec *owner, s16 x, s16 z, u8 sub, u8 flat, u8 slot) {
+    StgRec *obj;
+
+    obj = (StgRec *)Pool_take_class60_actor();
+    if (obj != NULL) {
+        obj->f00 = 1;
+        obj->f02 = 0x1F;
+        obj->pos.y = -1;
+        obj->f03 = sub;
+        obj->f0C = 0;
+        obj->pos.x = x;
+        obj->pos.z = z;
+        if (sub < 4 && flat == 0) {
+            obj->f56 = 0x400;
         } else {
-            Scene_add_fade_step(4);
+            obj->f56 = 0;
         }
-        Sce_flag_set(0x205);
-        Sce_flag_select_in_group(0x2E6);
-    } else {
-        Scene_add_fade_step(8);
-        Sce_flag_select_in_group(0x2E5);
+        obj->f0E = owner->f01;
+        obj->f0F = slot;
     }
-    Sce_flag_clear(0x7E0);
-    Sce_flag_clear(0x236);
-    Sce_flag_set(0x206);
-    D_800C1B88 = 1;
-    return 1;
 }
 
-extern u32 St05_tossed_interaction_object_handlers[];
-
-/* Runs the state handler of a stage record: calls the function that the table St05_tossed_interaction_object_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void St05_dispatch_tossed_interaction_object(ObjHdr *hdr) {
-    StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, St05_tossed_interaction_object_handlers[obj->f08])(obj);
-}
-
-void St05_scale_model_matrix_0x200(StgRec *obj);
-extern u32 St05_turned_model_object_reach_box[];
-
+/* A six-byte entry of the list that St05_timed_trial_courses points to (ends at x == 0): position, object kind and the flag St05_spawn_kind_1F takes as `flat`. */
 typedef struct {
-    STG_REC_HEAD_PREFIX
-    s32 f10;
-    s16 f14, f16;
-    MATRIX matrix;
-    StgPos position;
-    u32 colour;
-    s32 f44;
-    s16 f48, f4A, f4C, f4E;
-} St05TurnedModelRec;
-PS1_LAYOUT(St05TurnedModelRec, 0x50);
-STATIC_ASSERT(STG_OFF(St05TurnedModelRec, matrix) == 0x18, st05_turned_matrix);
-STATIC_ASSERT(STG_OFF(St05TurnedModelRec, colour) == 0x40, st05_turned_colour);
-STATIC_ASSERT(STG_OFF(St05TurnedModelRec, f48) == 0x48, st05_turned_tail);
+    s16 x;
+    s16 z;
+    u8 sub;
+    u8 flat;
+} Ent6;
+PS1_LAYOUT(Ent6, 6);
 
-/* Init step of the stage object St05_dispatch_tossed_interaction_object runs (sub-state 0 of its mode table St05_tossed_interaction_object_handlers): marks the record live and registered (bits 1 and 2 of the flag byte), looks its
- * entry up with Table_lookup_entry_stage (the address of byte +3 as the key), resets the matrix at +0x18 to the identity turned about Y by the signed byte f0F in 1/4 turns (f0F << 10)
- * and scaled by 0x200 on each axis (St05_scale_model_matrix_0x200), sets the colour word f40 to grey 0x808080 and the handler table f10 to St05_turned_model_object_reach_box, clears the halfwords f48..f4E and the
- * two state bytes, and moves the record to mode 1. */
-/* FAKEMATCH(ps1-split, frame-pad, edited body): named matrix/halfword split stores (11-19); unused frame slot of sibling Stg_step_aimed_signal refused for MATCHING (11-07). Per-kind view spans the real matrix, colour and tail fields of this 0x50-byte class-E0 record. */
-void St05_init_turned_model_object(StgRec *obj) {
-    MATRIX *m = &((St05TurnedModelRec *)obj)->matrix; /* PS1-layout */
-    /* Sibling Stg_step_aimed_signal in st05/text_80111F80 has the same
-     * 40-byte frame: saves at sp+32/36, local area sp+16..31 unused. */
-    s32 pad[4]; /* unused: the original's frame is 16 bytes larger than the C needs */
 
-    obj->f00 |= 6;
-    Table_lookup_entry_stage((u8 *)obj, &obj->f03);
-    /* Matching: halfword matrix-member stores, including clearing the alignment padding, change 12 listing lines and grow this function from 168 to 188 bytes. */
-    PS1_SET_HALF_PAIR_WORD(m->m[0][0], m->m[0][1], 0x1000); /* PS1-layout */
-    PS1_SET_HALF_PAIR_WORD(m->m[0][2], m->m[1][0], 0); /* PS1-layout */
-    PS1_SET_HALF_PAIR_WORD(m->m[1][1], m->m[1][2], 0x1000); /* PS1-layout */
-    PS1_SET_HALF_PAIR_WORD(m->m[2][0], m->m[2][1], 0); /* PS1-layout */
-    PS1_SET_MATRIX_PAD_WORD(*m, 0x1000); /* PS1-layout */
-    m->t[0] = 0;
-    m->t[1] = 0;
-    m->t[2] = 0;
-    RotMatrixY((u32)(s32)(s8)obj->f0F << 0xA, m); /* a signed byte: the original loads it with lb */
-    St05_scale_model_matrix_0x200(obj);
-    ((St05TurnedModelRec *)obj)->colour = 0x808080;
-    obj->f10 = (s32)PS1_A(St05_turned_model_object_reach_box);
-    STG_SET_HALF_PAIR(((St05TurnedModelRec *)obj)->f48, ((St05TurnedModelRec *)obj)->f4A, 0, 0);
-    STG_SET_HALF_PAIR(((St05TurnedModelRec *)obj)->f4C, ((St05TurnedModelRec *)obj)->f4E, 0, 0);
+/* Spawns kind 0x1F objects from the selected scene row. The first
+ * terminated list supplies full placements; the second supplies
+ * coordinate pairs for variant 4. */
+void St05_spawn_kind_1F_rows(StgRec *parent) {
+    Ent6 *e;
+    s16 *rec;
+    s32 i;
+    u16 x; /* the entry's x as the original keeps it, a halfword loaded unsigned: a u32/s32 local changes 29 lines and shrinks the function from 316 to 308 bytes */
+
+    e = PS1_P(Ent6, St05_timed_trial_courses[*(s8 *)&parent->f0F].list);
+    x = e->x;
+    i = 0;
+    if (e->x != 0) {
+        do {
+            /* the call is repeated in both arms: one call with a shared flat argument compiles differently (the original stores 0 or the flag at 0x10(sp) per arm, and the first arm passes the cached x) */
+            if (e->flat == 0) {
+                St05_spawn_kind_1F(parent, (s16)x, e->z, e->sub, 0, i & 0xFF);
+            } else {
+                St05_spawn_kind_1F(parent, e->x, e->z, e->sub, e->flat, i & 0xFF);
+            }
+            i++;
+            e++;
+            x = e->x;
+        } while (e->x != 0);
+    }
+    rec = PS1_P(s16, St05_timed_trial_courses[*(s8 *)&parent->f0F].pairs);
+    while (*rec != 0) {
+        St05_spawn_kind_1F(parent, (s16)(u16)*rec, rec[1], 4, 0, 0);
+        rec += 2;
+    }
+}
+
+/* Load the player start position and yaw from the selected timed-trial row.
+ * Store the position in integer and 16.16 form and select the trial player mode. */
+void St05_set_trial_player_start_pose(StgRec *trial) {
+    PL_WORK *player = (PL_WORK *)Player_work;
+
+    player->kind = 3;
+    player->f09 = 1;
+    player->fBD |= 0x10;
+    /* f0F is read again for each row field: caching it in a local changes 41 lines (formlint) */
+    player->savedPos.x = St05_timed_trial_courses[(s8)trial->f0F].posX;
+    player->savedPos.y = -1;
+    player->savedPos.z = St05_timed_trial_courses[(s8)trial->f0F].posZ;
+    player->savedFix.x = (u32)player->savedPos.x << 0x10;
+    player->savedFix.y = 0xFFFF0000;
+    player->savedFix.z = (u32)player->savedPos.z << 0x10;
+    player->savedRot.x = 0;
+    player->savedRot.y = St05_timed_trial_courses[(s8)trial->f0F].rotY;
+    player->savedRot.z = 0;
+    player->f448 = 0;
+}
+
+/* St05_step_timed_trial tests the player's step against the gates of course f0F. The midpoint of the step
+ * at Player_work must lie within the gate's band on one axis. On the other axis the step from pos2 to
+ * trial->pos must start on the line or cross it. Return 0 for no hit and 1 for a gate out of order.
+ * Hitting the expected gate advances f0C and returns 2 for the last gate or 3 if more follow.
+ * Only flat != 0 uses previousX for the X midpoint. When flat == 0, the midpoint uses Z and
+ * previousX is used only to compute the previous X distance from the gate. */
+/* FAKEMATCH(split-sign-extend): two shift statements on each s32 local sign-extend the wrapped 16-bit distances before multiplication. The in-loop s16 copy of player->pos2.x holds the signed previous X coordinate (HARDHAND1-Q1 (a), user 2026-12-14) */
+u8 St05_test_gate_crossed(StgRec *trial) {
+    /* The Ent6 entry as this function walks it: the original keeps a second cursor on the three members after x. */
+    typedef struct { s16 z; u8 sub, flat; } GateDetails;
+    typedef struct { s16 x; GateDetails details; } Gate;
+    PS1_LAYOUT(Gate, 6);
+    s16 previousX; /* The signed position sample also feeds the midpoint. Widening it changes 3 lines. */
+    s32 gateIndex = 0;
+    /* Keep the course index signed here. Dropping the s8 cast changes one line. */
+    Gate *gate = PS1_P(Gate, St05_timed_trial_courses[(s8)trial->f0F].list);
+    PL_WORK *player = (PL_WORK *)Player_work;
+    StgPos *pos = &trial->pos;
+    s16 gateX; /* A word changes 10 lines and shortens the function from 372 to 364 bytes. */
+    s32 bandUnits;
+    /* Each difference wraps independently. Widening to either word type changes 33 lines for the previous
+     * distance and 34 for the current one. */
+    u16 previousBits, currentBits;
+
+    for (; ; ++gateIndex, ++gate) {
+        const GateDetails *details = &gate->details;
+        gateX = gate->x;
+        if (gateX == 0)
+            return 0;
+        bandUnits = details->sub + 1;
+        if (details->flat == 0) {
+            s32 midpoint;
+            midpoint = (player->pos.z + player->pos2.z) >> 1;
+            if (details->z + bandUnits * 64 < midpoint || midpoint < details->z - bandUnits * 64)
+                continue;
+            previousX = player->pos2.x;
+            previousBits = gateX - (u16)previousX;
+            currentBits = gateX - (u16)pos->x;
+        } else {
+            s32 midpoint;
+            previousX = player->pos2.x;
+            midpoint = (player->pos.x + previousX) >> 1;
+            if (gateX + bandUnits * 64 < midpoint || midpoint < gateX - bandUnits * 64)
+                continue;
+            previousBits = (u16)details->z - (u16)player->pos2.z;
+            currentBits = (u16)details->z - (u16)pos->z;
+        }
+        {
+            /* The differences wrap at 16 bits. Sign-extend each before the product.
+             * NEEDED: direct s16 casts move the extensions apart at the join (5 lines differ). */
+            s32 previousDistance, currentDistance;
+            previousDistance = (u32)previousBits << 16;
+            previousDistance = previousDistance >> 16;
+            currentDistance = (u32)currentBits << 16;
+            currentDistance = currentDistance >> 16;
+            if (previousDistance * currentDistance < 0 || previousDistance == 0)
+                break;
+        }
+    }
+    if (gateIndex != trial->f0C)
+        return 1;
+    trial->f0C = trial->f0C + 1;
+    if (gate[1].x == 0)
+        return 2;
+    return 3;
+}
+
+
+/* The common end of the timed_trial.c message steps (St05_step_message_32 and five more), once the window and sound slot 0
+ * are done: plays sound 0x1D and resets the record to its next message. Calls Sound_queue_command(0x1D, 1, 0), then clears f09,
+ * state (+0xA) and f0B and sets f0E = f0F + 1. */
+void St05_end_message_step(StgRec *obj) {
+    Sound_queue_command(0x1D, 1, 0);
     obj->f09 = 0;
     obj->state = 0;
-    obj->f08++;
+    obj->f0B = 0;
+    obj->f0E = obj->f0F + 1;
 }
 
-s32 Map_ground_height(s16 *p);
+/* A 0x30-byte record of the table D_800C1BA0, indexed by the entry index f0F; only its first word (a count that stops at 3) is used here. */
+typedef struct {
+    u32 count;
+    u8 f04[0x2C];
+} StgCountRec;
+PS1_LAYOUT(StgCountRec, 0x30);
+extern StgCountRec D_800C1BA0[];
 
-/* St05_tossed_interaction_object_handlers[1] tosses and tumbles the object: it rises, then falls
- * (negative Y is up). On reaching the queried floor minus 0x14, it lands,
- * flattens the matrix and advances the mode; St05_scale_model_matrix_0x200 scales it.
- * Fixed-point height/speed words span f48/f4A and f4C/f4E (PS1-layout). */
-void St05_step_object_toss_tumble_and_land(StgRec *obj) {
-    MATRIX *m;
-    /* NEEDED (formlint): local `ground`: s16 -> s32: 19 differing lines, size 316 -> 304 B. */
-    s16 ground; /* narrow: the original keeps the ground height as a halfword (sll/sra before the compare); an s32 changes 19 lines and shrinks the function from 316 to 304 bytes */
-    /* NEEDED (formlint): local `height`: u16 -> u32: 11 differing lines, size 316 -> 308 B. */
-    /* NEEDED (formlint): local `height`: u16 -> s32: 11 differing lines, size 316 -> 308 B. */
-    u16 height;
+void Moji_set_price(s32 value);
 
-    /* Matching: the matrix is initialised word by word through obj (halfword matrix-member stores, including clearing the alignment padding, change 12 listing lines and grow this function from 316 to 336 bytes; a matrix pointer for the whole function is not used). */
-    STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
-    *(s32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout */
-    *(s32 *)((u8 *)obj + 0x20) = 0x1000; /* PS1-layout */
-    *(s32 *)((u8 *)obj + 0x24) = 0; /* PS1-layout */
-    *(s32 *)((u8 *)obj + 0x28) = 0x1000; /* PS1-layout */
-    *(s32 *)((u8 *)obj + 0x2C) = 0; /* PS1-layout */
-    *(s32 *)((u8 *)obj + 0x30) = 0; /* PS1-layout */
-    *(s32 *)((u8 *)obj + 0x34) = 0; /* PS1-layout */
+/* Sets the number a message prints (Moji_set_price -> Moji_current_price) for entry f0F: St05_timed_trial_courses[f0F].f18[count] with count =
+ * D_800C1BA0[f0F].count, or at count 3 f18[3] plus a squared term of the time left. Called by the message steps
+ * (St05_step_message_35 and its siblings) before they start their message.
+ * FUNCTIONAL: this C was MATCHING through the extern D_800C1BA0, which starts 8 bytes into a Row16 element of D_800C1B98 (D8, refused);
+ * the honest read Score_records[index * 3].zero matched but indexes past Rec16[15] for the bytes the asm accepts (UBSan, functest indices
+ * -128..127). PS1-exact ([P21], single-body form, TAIL-Q1b): one body for both builds (it was the PC body too); the functest
+ * st05_St05_set_message_value_by_count is the equivalence proof. */
+/* PS1EXACT(P5/M26/M31): the measured exact C: counts through the mid-record extern D_800C1BA0, the unused frame pad, unchecked index */
+void St05_set_message_value_by_count(StgRec *rec) {
+    /* NEEDED: original unused sp+0x10..0x17, shared in the original asm of
+     * sibling st03 Stg_step_forest_actor_bounce (0x20 frame, ra at 0x18). Without it: four frame
+     * instructions differ (204/204 B, score 26 before relocation display noise). */
+    s32 unused[2];
+    s32 index = (s8)rec->f0F; /* NEEDED: original signed byte index; removing the cast changes one instruction. */
+    /* device: mid-record extern view (D8), refused */
+    u32 count = D_800C1BA0[index].count;
+    u32 distance;
+    if (count == 3) {
+        distance = ((u32)St05_timed_trial_courses[index].limit[3] - (*(u32 *)((u8 *)rec + 0x48) /* PS1-layout */ & ~3)) / 15;
+        Moji_set_price(St05_timed_trial_courses[index].prices[3] + distance * distance);
+    } else {
+        Moji_set_price(St05_timed_trial_courses[index].prices[count]);
+    }
+}
+
+/* The same 15 sixteen-byte records as Rec16 (Score_records), seen from the halfwords at +4 (D_800C1B98 = Score_records + 4): the original keeps this second symbol in a register. */
+typedef struct {
+    u16 h[8];
+} Row16;
+PS1_LAYOUT(Row16, 16);
+extern Row16 D_800C1B98[];
+
+/* Inserts the completed time into the course's three sorted records.
+ * Returns its zero-based slot, or 3 when the time does not qualify. */
+s32 St05_insert_trial_time(StgRec *trial) {
+    s32 rank;
+    s32 field;
+    s32 slot;
+    s32 index;
+
+    for (rank = 0; rank < 3; rank++) {
+        /* trial->f48 is read at each use: caching it in a local changes 9 lines and grows the function from 296 to 316 bytes */
+        if (*(u32 *)((u8 *)trial + 0x48) /* PS1-layout */ <= Score_records[*(s8 *)&trial->f0F * 3 + rank].a) {
+            for (slot = 2; rank < slot; slot--) {
+                index = *(s8 *)&trial->f0F * 3 + slot;
+                Score_records[index].a = Score_records[index - 1].a;
+                for (field = 0; field < 4; field++) {
+                    /* the record index is rebuilt here (not kept in index): the halfword store makes the original reload the byte at 0xF each time; the Row16 subscripts keep (slot - 1) from folding into the base */
+                    D_800C1B98[*(s8 *)&trial->f0F * 3 + slot].h[field] = D_800C1B98[*(s8 *)&trial->f0F * 3 + slot - 1].h[field];
+                }
+            }
+            Score_records[*(s8 *)&trial->f0F * 3 + rank].a = *(u32 *)((u8 *)trial + 0x48) /* PS1-layout */;
+            return rank & 0xFF; /* the original masks the slot to a byte; without the mask 3 lines differ */
+        }
+    }
+    return 3;
+}
+
+extern u32 Pool_classE0_in_use;
+extern u8 Pool_classE0_records[]; /* the 0x50-byte pool, as bytes (PS1-layout: an ObjHdr at +0) */
+
+/* Frees every live record of the 0x50-byte pool Pool_classE0_records (in-use bits Pool_classE0_in_use) whose kind is 0xE, 0x18, 0x19 or 0x21: the record's
+ * address is handed to Contact_clear_carry_links, then the pool's release function runs on it. */
+void St05_free_pool_kinds_0E_18_19_21(void) {
+    u8 *rec = Pool_classE0_records;
+    u32 bits = Pool_classE0_in_use;
+    s32 i;
+    s32 kind;
+
+    for (i = 0; i < 0x20; i++, rec += 0x50) {
+        if ((s32)(bits << i) < 0) {
+            kind = ((ObjHdr *)rec)->kind;
+            if (kind < 0x1A) {
+                if (kind < 0x18 && kind != 0xE) {
+                    continue;
+                }
+            } else if (kind != 0x21) {
+                continue;
+            }
+            Contact_clear_carry_links(PS1_A(rec));
+            Pool_defer_classE0_free(rec);
+        }
+    }
+}
+
+void Sound_request_mix_fade(u8);
+void St05_free_pool_kinds_0E_18_19_21(void);
+extern u8 D_80098788;
+extern s16 Fade_timer;
+extern s16 D_800AD146;
+
+/* Switch on f09. Case 0 calls Sound_request_mix_fade(0x10), Sce_flag_set(0x7E0) and St05_free_pool_kinds_0E_18_19_21(),
+ * then f09++. Case 1 does f09++ once Actor_end_check(Player_work) is nonzero. Case 2, when
+ * Fade_timer and D_80098788 are both 0, sets D_800AD146 = 0x50, calls Sound_queue_command(0x1D, 1, 0)
+ * and Moji_start_stage_message(0, 0x2F), then f09++. Case 3, when D_80098A58 & 0x08000000 is clear, sets
+ * f0E = 0 and f09 = 0 and does f08++. */
+void St05_step_timed_trial_opening(StgRec *obj) {
     switch (obj->f09) {
     case 0:
-        STG_SET_HALF_PAIR(obj->accel_x, obj->accel_y, 0, 0x40); /* the fixed-point toss speed and height are words over the halfword pairs f4C/f4E and f48/f4A */
-        *(s32 *)((u8 *)obj + 0x48) = (u32)(s32)obj->f38.y << 0x10; /* PS1-layout */
-        obj->f09++;
-        /* fallthrough */
+        Sound_request_mix_fade(0x10);
+        Sce_flag_set(0x7E0);
+        St05_free_pool_kinds_0E_18_19_21();
+        obj->f09 = obj->f09 + 1;
+        return;
     case 1:
-        ground = Map_ground_height((s16 *)&obj->f38) - 0x14;
-        *(s32 *)((u8 *)obj + 0x48) -= *(s32 *)((u8 *)obj + 0x4C); /* PS1-layout */
-        *(s32 *)((u8 *)obj + 0x4C) += -0x40000; /* PS1-layout */
-        height = obj->f4A; /* the integer half of the fixed-point height f48, read once (u16: the original loads it with lhu and sign-extends it for the compare) */
-        obj->f38.y = height;
-        /* NEEDED (formlint): cast `(s16)` removed (expression): 11 differing lines, size 316 -> 308 B. */
-        if (ground < (s16)height) {
-            RotMatrixX(0x400, &((St05TurnedModelRec *)obj)->matrix);
-            obj->f38.y = ground;
-            obj->state = 0;
-            obj->f08++;
-        } else {
-            m = &((St05TurnedModelRec *)obj)->matrix;
-            RotMatrixX(obj->state * 0x10, m);
-            RotMatrixY(obj->state * 0x10, m);
-            obj->state += 0xD;
+        if (Actor_end_check(Player_work) != 0) {
+            obj->f09 = obj->f09 + 1;
         }
-        break;
+        return;
+    case 2:
+        if ((Fade_timer == 0) && (D_80098788 == 0)) {
+            D_800AD146 = 0x50;
+            Sound_queue_command(0x1D, 1, 0);
+            Moji_start_stage_message(0, 0x2F);
+            obj->f09 = obj->f09 + 1;
+        }
+        return;
+    case 3:
+        if (!(D_80098A58 & 0x08000000)) {
+            obj->f0E = 0;
+            obj->f09 = 0;
+            obj->f08 = obj->f08 + 1;
+        }
+        return;
     }
-    St05_scale_model_matrix_0x200(obj);
-}
-
-
-/* Mode 2 of St05_tossed_interaction_object_handlers: waits until the player's interaction target D_800B5334 is this record, then goes on to the next mode.
- * When D_800B5334 equals the record's own address: sets f09 = 0 and adds 1 to f08. In either
- * case, then calls Nearobj_append_single on the position at +0x38 and the word at +0x48 with fixed
- * arguments, and sets the word at +0x48 to 0. */
-void St05_wait_object_interaction_target(StgRec *obj) {
-    if (D_800B5334 == PS1_A(obj)) {
-        obj->f09 = 0;
-        obj->f08 = obj->f08 + 1;
-    }
-    /* PS1-layout: record views use the explicit byte offsets below. */
-    Nearobj_append_single((u8 *)obj + 0x38, 0x28, 0, 0x8000, (s32) *((u8 *)obj + 1), (u8 *)obj + 0x48, 0x04000000, 0, 0x80);
-    /* PS1-layout: record views use the explicit byte offsets below. */
-    STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
 }

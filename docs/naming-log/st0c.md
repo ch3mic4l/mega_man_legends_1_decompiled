@@ -110,7 +110,7 @@ The `Stg_throwable_run` purpose lines now name the `PS1_FN` table each copy call
 - `Stg_near_mode7_run` uses `St0c_near_mode7_step_handlers`. The sub.cnt selector dispatches the actor. Named slots include [0] Stg_near_mode7_camera_begin, [1] Stg_near_mode7_request_post, [2] Stg_near_mode7_face_track, [3] Stg_near_mode7_play_wait.
 - `Stg_near_mode8_run` uses `St0c_near_mode8_step_handlers`. The sub.cnt selector dispatches the actor. Named slots include [0] Stg_near_mode8_face_begin, [1] Stg_near_mode8_face_track, [2] Stg_near_mode8_face_end.
 - `Stg_actor_slot_run` uses `St0c_actor_slot_handlers`. The f03 selector dispatches the actor. Named slots include [0] Stg_roaming_npc_step, [1] Stg_talk_npc_step.
-- `St0c_sprite_fx_handlers`: `St0c_dispatch_sprite_fx` at `src/ovl/st0c/text_80109B1C.c:675`. The f08 selector dispatches to [0] Stg_sprite_fx_init, [1] Stg_sprite_fx_fade_grow, [2] Stg_sprite_fx_brighten, [3] Stg_sprite_fx_fade_shrink.
+- `St0c_sprite_fx_handlers`: `St0c_dispatch_sprite_fx` at `src/ovl/st0c/route_and_facing_actors.c:675`. The f08 selector dispatches to [0] Stg_sprite_fx_init, [1] Stg_sprite_fx_fade_grow, [2] Stg_sprite_fx_brighten, [3] Stg_sprite_fx_fade_shrink.
 
 ## m7-namepass12fix1 r1
 
@@ -189,3 +189,13 @@ Field rename batch 4, row R2 of the approved plans (`.team/m7-renameplan1fix1-r1
 ## m7-frenb4 r1 (row hSR)
 
 Field rename batch 4, row hSR of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 3 member(s) of `SceneRec` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 292b2109b9; name rows in `docs/naming/st0c.md`). No PS1 byte changes.
+
+## m7-filenames2 r1 (2026-12-20): file renames
+
+Every address-named source file of st0c gets a descriptive name (user 2026-12-20; docs/naming.md "File names"), with `tools/rename.py file`; renaming only ([P20c]).
+
+| Old | New | Why |
+|---|---|---|
+| `src/ovl/st0c/text_80105868.c` | `src/ovl/st0c/turning_and_leashed_actors.c` | the turning actors, leashed objects, sprite drops, route actors and shooters | <!-- rename:keep -->
+| `src/ovl/st0c/text_80109B1C.c` | `src/ovl/st0c/route_and_facing_actors.c` | the turn-z, facing and route actors with sprite effects and the hold marker | <!-- rename:keep -->
+| `src/ovl/st0c/text_8010BBD4.c` | `src/ovl/st0c/hold_marker.c` | the hold marker's two functions | <!-- rename:keep -->

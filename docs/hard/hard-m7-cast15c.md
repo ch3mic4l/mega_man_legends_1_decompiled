@@ -28,12 +28,12 @@ No r1 hit was a false positive: every one of the 248 sites and every one of the 
 | st02 | func_80102D54 | st02/text.c:1727 | 1 | no | 574b6115c |
 | st02 | func_80103704 | st02/text.c:2018 | 1 | no | 574b6115c |
 | st02 | func_80103F08 | st02/text_80103D8C.c:266 | 1 | no | 574b6115c |
-| st07 | func_8010212C | st07/text.c:1287 | 2 | no | 2188cf812 |
-| st07 | func_80102D84 | st07/text.c:1645 | 1 | no | 2188cf812 |
-| st07 | func_80102EA8 | st07/text.c:1675 | 1 | no | 2188cf812 |
-| st07 | func_80103460 | st07/text.c:1834 | 1 | no | 2188cf812 |
-| st07 | func_8010384C | st07/text.c:1973 | 1 | no | 2188cf812 |
-| st07 | func_80103EDC | st07/text.c:2153 | 1 | no | 2188cf812 |
+| st07 | func_8010212C | st07/attract_demo.c:1287 | 2 | no | 2188cf812 |
+| st07 | func_80102D84 | st07/attract_demo.c:1645 | 1 | no | 2188cf812 |
+| st07 | func_80102EA8 | st07/attract_demo.c:1675 | 1 | no | 2188cf812 |
+| st07 | func_80103460 | st07/attract_demo.c:1834 | 1 | no | 2188cf812 |
+| st07 | func_8010384C | st07/attract_demo.c:1973 | 1 | no | 2188cf812 |
+| st07 | func_80103EDC | st07/attract_demo.c:2153 | 1 | no | 2188cf812 |
 | st15 | func_80101524 | st15/text.c:779 | 1 | no | 70c50ff90 |
 | st15 | func_80101B94 | st15/text.c:975 | 1 | no | 70c50ff90 |
 | st15 | func_80101DF8 | st15/text.c:1039 | 1 | no | 70c50ff90 |
@@ -55,11 +55,11 @@ No r1 hit was a false positive: every one of the 248 sites and every one of the 
 | st18 | func_80101644 | st18/text.c:808 | 1 | no | b059201b2 |
 | st1e | func_8010227C | st1e/text.c:1318 | 1 | no | b059201b2 |
 | st1e | func_80102A88 | st1e/text.c:1578 | 1 | no | b059201b2 |
-| st07 | func_801026F8 | st07/text.c:1456 | 1 | no | 2188cf812 |
-| st07 | func_80102C18 | st07/text.c:1598 | 1 | no | 2188cf812 |
-| st07 | func_80102FCC | st07/text.c:1699 | 1 | no | 2188cf812 |
-| st06 | func_8010C408 | st06/text_80107B94.c:2331 | 1 | no | 40f61b308 |
-| st07 | func_80102B28 | st07/text.c:1579 | 1 | no | 40f61b308 |
+| st07 | func_801026F8 | st07/attract_demo.c:1456 | 1 | no | 2188cf812 |
+| st07 | func_80102C18 | st07/attract_demo.c:1598 | 1 | no | 2188cf812 |
+| st07 | func_80102FCC | st07/attract_demo.c:1699 | 1 | no | 2188cf812 |
+| st06 | func_8010C408 | st06/near_actors.c:2331 | 1 | no | 40f61b308 |
+| st07 | func_80102B28 | st07/attract_demo.c:1579 | 1 | no | 40f61b308 |
 | st1e | func_80101600 | st1e/text.c:913 | 1 | no | 548089235 |
 | st1e | func_80101844 | st1e/text.c:984 | 1 | no | 548089235 |
 | st16 | func_8010163C | st16/text_80100F68.c:309 | 1 | no | a03f7028f |
@@ -103,116 +103,116 @@ Per overlay: st00 7, st01 1, st03 14, st04 8, st05 20, st06 25, st08 9, st09 7, 
 | st04 | func_80106568 | src/ovl/st04/text_801061D8.c:374 | 1 | no |
 | st04 | func_801067A8 | src/ovl/st04/text_801061D8.c:448 | 1 | no |
 | st04 | func_80107C24 | src/ovl/st04/text_801061D8.c:1170 | 1 | no |
-| st05 | func_80107FF0 | src/ovl/st05/text_801060D4.c:1251 | 1 | no |
-| st05 | func_8010A860 | src/ovl/st05/text_801060D4.c:2673 | 1 | no |
-| st05 | func_8010B8B0 | src/ovl/st05/text_8010AECC.c:594 | 1 | no |
-| st05 | func_8010BBFC | src/ovl/st05/text_8010AECC.c:698 | 1 | no |
-| st05 | func_8010C1F4 | src/ovl/st05/text_8010AECC.c:895 | 1 | no |
-| st05 | Stg_near_actor_init | src/ovl/st05/text_8010C8A0.c:723 | 1 | no |
-| st05 | func_8010FE4C | src/ovl/st05/text_8010C8A0.c:2061 | 1 | yes |
-| st05 | func_8011049C | src/ovl/st05/text_80110214.c:509 | 1 | no |
-| st05 | func_80110C64 | src/ovl/st05/text_80110214.c:767 | 1 | no |
-| st05 | func_80111CEC | src/ovl/st05/text_80110D38.c:946 | 1 | no |
-| st05 | Stg_init_actor_companion | src/ovl/st05/text_80111F80.c:1240 | 1 | yes |
-| st05 | func_80116668 | src/ovl/st05/text_80113E6C.c:1677 | 1 | no |
-| st05 | func_80117130 | src/ovl/st05/text_80116F7C.c:517 | 1 | no |
-| st05 | func_80117380 | src/ovl/st05/text_80116F7C.c:601 | 1 | no |
-| st05 | func_801179D4 | src/ovl/st05/text_80116F7C.c:810 | 1 | no |
-| st05 | func_8011A87C | src/ovl/st05/text_8011A194.c:818 | 1 | no |
-| st05 | func_8011ADB4 | src/ovl/st05/text_8011A194.c:983 | 1 | no |
-| st05 | func_8011DE74 | src/ovl/st05/text_8011A194.c:2607 | 1 | no |
-| st05 | Stg_init_animation_block | src/ovl/st05/text_8011A194.c:3032 | 1 | yes |
-| st05 | func_8011F720 | src/ovl/st05/text_8011A194.c:3469 | 1 | no |
-| st06 | func_80108394 | src/ovl/st06/text_80107B94.c:305 | 1 | no |
-| st06 | Stg_near_actor_init | src/ovl/st06/text_80107B94.c:869 | 1 | no |
-| st06 | func_8010BE64 | src/ovl/st06/text_80107B94.c:2135 | 1 | no |
-| st06 | func_8010C5C4 | src/ovl/st06/text_80107B94.c:2380 | 1 | no |
-| st06 | func_8010D7E8 | src/ovl/st06/text_8010D2E8.c:232 | 1 | no |
-| st06 | func_8010DAE0 | src/ovl/st06/text_8010D2E8.c:308 | 1 | no |
-| st06 | func_8010EF94 | src/ovl/st06/text_8010EE38.c:74 | 1 | no |
-| st06 | func_8010F35C | src/ovl/st06/text_8010EE38.c:188 | 1 | no |
-| st06 | func_80110CFC | src/ovl/st06/text_8010FF90.c:467 | 1 | no |
-| st06 | func_80111EE4 | src/ovl/st06/text_8011146C.c:385 | 1 | no |
-| st06 | func_801129A4 | src/ovl/st06/text_8011146C.c:763 | 1 | no |
-| st06 | func_801134B8 | src/ovl/st06/text_8011335C.c:74 | 1 | no |
-| st06 | func_80113784 | src/ovl/st06/text_8011335C.c:158 | 1 | no |
-| st06 | func_80113A1C | src/ovl/st06/text_8011335C.c:243 | 1 | no |
-| st06 | func_80113DE4 | src/ovl/st06/text_8011335C.c:358 | 1 | no |
+| st05 | func_80107FF0 | src/ovl/st05/roamers_and_spawns.c:1251 | 1 | no |
+| st05 | func_8010A860 | src/ovl/st05/roamers_and_spawns.c:2673 | 1 | no |
+| st05 | func_8010B8B0 | src/ovl/st05/hoppers_and_offset_actors.c:594 | 1 | no |
+| st05 | func_8010BBFC | src/ovl/st05/hoppers_and_offset_actors.c:698 | 1 | no |
+| st05 | func_8010C1F4 | src/ovl/st05/hoppers_and_offset_actors.c:895 | 1 | no |
+| st05 | Stg_near_actor_init | src/ovl/st05/near_actors.c:723 | 1 | no |
+| st05 | func_8010FE4C | src/ovl/st05/near_actors.c:2061 | 1 | yes |
+| st05 | func_8011049C | src/ovl/st05/vertical_scene_actors.c:509 | 1 | no |
+| st05 | func_80110C64 | src/ovl/st05/vertical_scene_actors.c:767 | 1 | no |
+| st05 | func_80111CEC | src/ovl/st05/talk_npcs.c:946 | 1 | no |
+| st05 | Stg_init_actor_companion | src/ovl/st05/companion_attackers.c:1240 | 1 | yes |
+| st05 | func_80116668 | src/ovl/st05/leashed_route_actors.c:1677 | 1 | no |
+| st05 | func_80117130 | src/ovl/st05/paprika_and_talkers.c:517 | 1 | no |
+| st05 | func_80117380 | src/ovl/st05/paprika_and_talkers.c:601 | 1 | no |
+| st05 | func_801179D4 | src/ovl/st05/paprika_and_talkers.c:810 | 1 | no |
+| st05 | func_8011A87C | src/ovl/st05/stage_objects.c:818 | 1 | no |
+| st05 | func_8011ADB4 | src/ovl/st05/stage_objects.c:983 | 1 | no |
+| st05 | func_8011DE74 | src/ovl/st05/stage_objects.c:2607 | 1 | no |
+| st05 | Stg_init_animation_block | src/ovl/st05/stage_objects.c:3032 | 1 | yes |
+| st05 | func_8011F720 | src/ovl/st05/stage_objects.c:3469 | 1 | no |
+| st06 | func_80108394 | src/ovl/st06/near_actors.c:305 | 1 | no |
+| st06 | Stg_near_actor_init | src/ovl/st06/near_actors.c:869 | 1 | no |
+| st06 | func_8010BE64 | src/ovl/st06/near_actors.c:2135 | 1 | no |
+| st06 | func_8010C5C4 | src/ovl/st06/near_actors.c:2380 | 1 | no |
+| st06 | func_8010D7E8 | src/ovl/st06/contribution_talkers.c:232 | 1 | no |
+| st06 | func_8010DAE0 | src/ovl/st06/contribution_talkers.c:308 | 1 | no |
+| st06 | func_8010EF94 | src/ovl/st06/timed_motion_actors.c:74 | 1 | no |
+| st06 | func_8010F35C | src/ovl/st06/timed_motion_actors.c:188 | 1 | no |
+| st06 | func_80110CFC | src/ovl/st06/charge_and_path_actors.c:467 | 1 | no |
+| st06 | func_80111EE4 | src/ovl/st06/path_movers_and_talkers.c:385 | 1 | no |
+| st06 | func_801129A4 | src/ovl/st06/path_movers_and_talkers.c:763 | 1 | no |
+| st06 | func_801134B8 | src/ovl/st06/talk_npc_13.c:74 | 1 | no |
+| st06 | func_80113784 | src/ovl/st06/talk_npc_13.c:158 | 1 | no |
+| st06 | func_80113A1C | src/ovl/st06/talk_npc_13.c:243 | 1 | no |
+| st06 | func_80113DE4 | src/ovl/st06/talk_npc_13.c:358 | 1 | no |
 | st06 | func_801141EC | src/ovl/st06/text_80113EA0.c:137 | 1 | no |
-| st06 | func_801144DC | src/ovl/st06/text_801142A8.c:111 | 1 | no |
-| st06 | func_80115128 | src/ovl/st06/text_801142A8.c:465 | 1 | no |
-| st06 | func_80115524 | src/ovl/st06/text_801142A8.c:609 | 1 | no |
-| st06 | func_801157A0 | src/ovl/st06/text_801142A8.c:690 | 1 | no |
-| st06 | func_8011594C | src/ovl/st06/text_801142A8.c:731 | 1 | no |
-| st06 | func_80115BAC | src/ovl/st06/text_801142A8.c:818 | 1 | no |
-| st06 | func_80115FA8 | src/ovl/st06/text_801142A8.c:957 | 1 | no |
-| st06 | func_80116D28 | src/ovl/st06/text_801142A8.c:1341 | 1 | no |
-| st06 | func_80117160 | src/ovl/st06/text_80116DD4.c:134 | 1 | no |
-| st08 | Stg_near_actor_init | src/ovl/st08/text_80102498.c:421 | 1 | no |
-| st08 | func_801055A4 | src/ovl/st08/text_80102498.c:1747 | 2 | no |
-| st08 | func_80105C2C | src/ovl/st08/text_80102498.c:1928 | 1 | no |
-| st08 | Stg_init_inward_slide | src/ovl/st08/text_80102498.c:2121 | 1 | yes |
-| st08 | func_8010683C | src/ovl/st08/text_80102498.c:2273 | 1 | no |
-| st08 | func_80107620 | src/ovl/st08/text_80102498.c:2753 | 1 | no |
-| st08 | func_80107AE4 | src/ovl/st08/text_801077AC.c:375 | 1 | no |
-| st08 | func_80107C70 | src/ovl/st08/text_801077AC.c:437 | 1 | no |
-| st08 | Stg_init_animated_object | src/ovl/st08/text_801077AC.c:599 | 1 | yes |
+| st06 | func_801144DC | src/ovl/st06/leashed_scene_actors.c:111 | 1 | no |
+| st06 | func_80115128 | src/ovl/st06/leashed_scene_actors.c:465 | 1 | no |
+| st06 | func_80115524 | src/ovl/st06/leashed_scene_actors.c:609 | 1 | no |
+| st06 | func_801157A0 | src/ovl/st06/leashed_scene_actors.c:690 | 1 | no |
+| st06 | func_8011594C | src/ovl/st06/leashed_scene_actors.c:731 | 1 | no |
+| st06 | func_80115BAC | src/ovl/st06/leashed_scene_actors.c:818 | 1 | no |
+| st06 | func_80115FA8 | src/ovl/st06/leashed_scene_actors.c:957 | 1 | no |
+| st06 | func_80116D28 | src/ovl/st06/leashed_scene_actors.c:1341 | 1 | no |
+| st06 | func_80117160 | src/ovl/st06/scene_flyer.c:134 | 1 | no |
+| st08 | Stg_near_actor_init | src/ovl/st08/near_actors.c:421 | 1 | no |
+| st08 | func_801055A4 | src/ovl/st08/near_actors.c:1747 | 2 | no |
+| st08 | func_80105C2C | src/ovl/st08/near_actors.c:1928 | 1 | no |
+| st08 | Stg_init_inward_slide | src/ovl/st08/near_actors.c:2121 | 1 | yes |
+| st08 | func_8010683C | src/ovl/st08/near_actors.c:2273 | 1 | no |
+| st08 | func_80107620 | src/ovl/st08/near_actors.c:2753 | 1 | no |
+| st08 | func_80107AE4 | src/ovl/st08/walkers_and_painter.c:375 | 1 | no |
+| st08 | func_80107C70 | src/ovl/st08/walkers_and_painter.c:437 | 1 | no |
+| st08 | Stg_init_animated_object | src/ovl/st08/walkers_and_painter.c:599 | 1 | yes |
 | st09 | Stg_obj_init_links | src/ovl/st09/text.c:523 | 1 | no |
 | st09 | func_801035F4 | src/ovl/st09/text.c:1769 | 1 | no |
-| st09 | func_80105870 | src/ovl/st09/text_80103E80.c:986 | 1 | yes |
-| st09 | func_80107334 | src/ovl/st09/text_801059D4.c:873 | 1 | no |
-| st09 | func_80107D28 | src/ovl/st09/text_801059D4.c:1122 | 1 | no |
-| st09 | func_80109FA0 | src/ovl/st09/text_801059D4.c:2105 | 1 | no |
-| st09 | func_8010FD88 | src/ovl/st09/text_8010A13C.c:3286 | 1 | no |
+| st09 | func_80105870 | src/ovl/st09/ground_attacker.c:986 | 1 | yes |
+| st09 | func_80107334 | src/ovl/st09/kind_actors.c:873 | 1 | no |
+| st09 | func_80107D28 | src/ovl/st09/kind_actors.c:1122 | 1 | no |
+| st09 | func_80109FA0 | src/ovl/st09/kind_actors.c:2105 | 1 | no |
+| st09 | func_8010FD88 | src/ovl/st09/ground_objects.c:3286 | 1 | no |
 | st0a | func_80101DF4 | src/ovl/st0a/text.c:1105 | 1 | no |
 | st0a | func_80102E8C | src/ovl/st0a/text.c:1635 | 1 | no |
 | st0a | func_80102F58 | src/ovl/st0a/text.c:1660 | 1 | no |
 | st0a | func_80103098 | src/ovl/st0a/text.c:1698 | 1 | no |
-| st0a | func_801038EC | src/ovl/st0a/text_80103168.c:472 | 1 | no |
-| st0a | func_80104030 | src/ovl/st0a/text_80103168.c:767 | 1 | no |
-| st0a | Stg_near_actor_init | src/ovl/st0a/text_80103168.c:1106 | 1 | no |
-| st0a | func_80107428 | src/ovl/st0a/text_80103168.c:2458 | 1 | no |
-| st0a | func_80107700 | src/ovl/st0a/text_80103168.c:2529 | 1 | no |
-| st0a | func_801094F8 | src/ovl/st0a/text_80108794.c:712 | 1 | no |
-| st0a | func_8010B938 | src/ovl/st0a/text_80108794.c:1820 | 1 | no |
-| st0a | func_8010BCC0 | src/ovl/st0a/text_80108794.c:1953 | 1 | no |
-| st0a | func_8010BECC | src/ovl/st0a/text_80108794.c:2021 | 1 | yes |
-| st0a | func_8010F1F0 | src/ovl/st0a/text_8010F1F0.c:312 | 1 | no |
-| st0a | func_8010F774 | src/ovl/st0a/text_8010F1F0.c:471 | 1 | no |
-| st0b | func_80102F98 | src/ovl/st0b/text_80101270.c:1162 | 1 | no |
-| st0b | func_801030BC | src/ovl/st0b/text_80101270.c:1199 | 1 | no |
-| st0b | func_801035D0 | src/ovl/st0b/text_80101270.c:1366 | 1 | no |
-| st0b | func_80103DE0 | src/ovl/st0b/text_80101270.c:1627 | 1 | no |
-| st0b | func_80103FC4 | src/ovl/st0b/text_80101270.c:1686 | 1 | no |
-| st0b | func_801045F8 | src/ovl/st0b/text_80101270.c:1986 | 1 | no |
-| st0b | func_80107130 | src/ovl/st0b/text_80101270.c:3322 | 1 | no |
-| st0b | Stg_near_actor_init | src/ovl/st0b/text_80101270.c:3429 | 1 | no |
-| st0b | func_8010AE94 | src/ovl/st0b/text_8010A110.c:707 | 1 | no |
-| st0b | func_8010B118 | src/ovl/st0b/text_8010A110.c:775 | 2 | no |
-| st0b | func_8010B3F4 | src/ovl/st0b/text_8010A110.c:849 | 1 | no |
-| st0b | func_8010B6D8 | src/ovl/st0b/text_8010A110.c:970 | 1 | no |
-| st0b | func_8010CC94 | src/ovl/st0b/text_8010A110.c:1722 | 1 | no |
-| st0b | func_8010D118 | src/ovl/st0b/text_8010A110.c:1884 | 1 | no |
-| st0b | func_8010E574 | src/ovl/st0b/text_8010A110.c:2506 | 1 | no |
+| st0a | func_801038EC | src/ovl/st0a/near_actors.c:472 | 1 | no |
+| st0a | func_80104030 | src/ovl/st0a/near_actors.c:767 | 1 | no |
+| st0a | Stg_near_actor_init | src/ovl/st0a/near_actors.c:1106 | 1 | no |
+| st0a | func_80107428 | src/ovl/st0a/near_actors.c:2458 | 1 | no |
+| st0a | func_80107700 | src/ovl/st0a/near_actors.c:2529 | 1 | no |
+| st0a | func_801094F8 | src/ovl/st0a/woods_boss.c:712 | 1 | no |
+| st0a | func_8010B938 | src/ovl/st0a/woods_boss.c:1820 | 1 | no |
+| st0a | func_8010BCC0 | src/ovl/st0a/woods_boss.c:1953 | 1 | no |
+| st0a | func_8010BECC | src/ovl/st0a/woods_boss.c:2021 | 1 | yes |
+| st0a | func_8010F1F0 | src/ovl/st0a/shots_and_particles.c:312 | 1 | no |
+| st0a | func_8010F774 | src/ovl/st0a/shots_and_particles.c:471 | 1 | no |
+| st0b | func_80102F98 | src/ovl/st0b/scene_and_near_actors.c:1162 | 1 | no |
+| st0b | func_801030BC | src/ovl/st0b/scene_and_near_actors.c:1199 | 1 | no |
+| st0b | func_801035D0 | src/ovl/st0b/scene_and_near_actors.c:1366 | 1 | no |
+| st0b | func_80103DE0 | src/ovl/st0b/scene_and_near_actors.c:1627 | 1 | no |
+| st0b | func_80103FC4 | src/ovl/st0b/scene_and_near_actors.c:1686 | 1 | no |
+| st0b | func_801045F8 | src/ovl/st0b/scene_and_near_actors.c:1986 | 1 | no |
+| st0b | func_80107130 | src/ovl/st0b/scene_and_near_actors.c:3322 | 1 | no |
+| st0b | Stg_near_actor_init | src/ovl/st0b/scene_and_near_actors.c:3429 | 1 | no |
+| st0b | func_8010AE94 | src/ovl/st0b/effects_and_shots.c:707 | 1 | no |
+| st0b | func_8010B118 | src/ovl/st0b/effects_and_shots.c:775 | 2 | no |
+| st0b | func_8010B3F4 | src/ovl/st0b/effects_and_shots.c:849 | 1 | no |
+| st0b | func_8010B6D8 | src/ovl/st0b/effects_and_shots.c:970 | 1 | no |
+| st0b | func_8010CC94 | src/ovl/st0b/effects_and_shots.c:1722 | 1 | no |
+| st0b | func_8010D118 | src/ovl/st0b/effects_and_shots.c:1884 | 1 | no |
+| st0b | func_8010E574 | src/ovl/st0b/effects_and_shots.c:2506 | 1 | no |
 | st0c | func_80101D04 | src/ovl/st0c/text.c:948 | 1 | no |
 | st0c | Stg_near_actor_init | src/ovl/st0c/text.c:1492 | 1 | no |
 | st0c | func_80105794 | src/ovl/st0c/text.c:2759 | 1 | no |
-| st0c | func_80106478 | src/ovl/st0c/text_80105868.c:475 | 1 | no |
-| st0c | func_801088B8 | src/ovl/st0c/text_80105868.c:1599 | 1 | no |
+| st0c | func_80106478 | src/ovl/st0c/turning_and_leashed_actors.c:475 | 1 | no |
+| st0c | func_801088B8 | src/ovl/st0c/turning_and_leashed_actors.c:1599 | 1 | no |
 | st0d | func_80102168 | src/ovl/st0d/text.c:1243 | 1 | no |
 | st0d | func_80102B14 | src/ovl/st0d/text.c:1586 | 1 | no |
 | st0d | func_80103474 | src/ovl/st0d/text.c:1933 | 1 | no |
 | st0d | func_8010390C | src/ovl/st0d/text.c:2086 | 1 | no |
-| st0d | Stg_near_actor_init | src/ovl/st0d/text_80104C9C.c:473 | 1 | no |
-| st0d | func_80107EF8 | src/ovl/st0d/text_80104C9C.c:1854 | 1 | no |
-| st0d | func_8010964C | src/ovl/st0d/text_80104C9C.c:2635 | 1 | no |
-| st0d | func_80109834 * | src/ovl/st0d/text_80104C9C.c:2683 | 1 | no |
-| st0d | func_80109944 | src/ovl/st0d/text_80104C9C.c:2720 | 1 | no |
+| st0d | Stg_near_actor_init | src/ovl/st0d/near_actors_and_awards.c:473 | 1 | no |
+| st0d | func_80107EF8 | src/ovl/st0d/near_actors_and_awards.c:1854 | 1 | no |
+| st0d | func_8010964C | src/ovl/st0d/near_actors_and_awards.c:2635 | 1 | no |
+| st0d | func_80109834 * | src/ovl/st0d/near_actors_and_awards.c:2683 | 1 | no |
+| st0d | func_80109944 | src/ovl/st0d/near_actors_and_awards.c:2720 | 1 | no |
 | st0e | func_801012F0 | src/ovl/st0e/text.c:653 | 1 | no |
-| st0e | func_80102104 | src/ovl/st0e/text_8010148C.c:498 | 1 | yes |
+| st0e | func_80102104 | src/ovl/st0e/ruins_actors.c:498 | 1 | yes |
 | st0f | Stg_near_actor_init | src/ovl/st0f/text.c:644 | 1 | no |
 | st0f | func_80103C28 | src/ovl/st0f/text.c:2065 | 1 | no |
-| st0f | func_801043CC | src/ovl/st0f/text_80103F60.c:335 | 1 | no |
+| st0f | func_801043CC | src/ovl/st0f/talk_npcs.c:335 | 1 | no |
 | st10 | func_80101384 | src/ovl/st10/text.c:625 | 1 | no |
 | st10 | Stg_near_actor_init | src/ovl/st10/text.c:1212 | 1 | no |
 | st10 | func_80104D84 | src/ovl/st10/text.c:2588 | 1 | no |

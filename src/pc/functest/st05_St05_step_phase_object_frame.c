@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, flag masks and halfword values derived by hand from the asm. */
-/* Equivalence test of `St05_step_phase_object_frame` of the st05 overlay (src/ovl/st05/text_80116F7C.c, MATCHING since m7-swfix15; the C symbol of the PC build is st05__St05_step_phase_object_frame): the per-step driver of a stage object.
+/* Equivalence test of `St05_step_phase_object_frame` of the st05 overlay (src/ovl/st05/paprika_and_talkers.c, MATCHING since m7-swfix15; the C symbol of the PC build is st05__St05_step_phase_object_frame): the per-step driver of a stage object.
  * It saves the animation index +0xAC to +0xAD, copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour +0x15E (before the call of rand, in its delay slot) and the random
  * word +0x32A, calls the kind handler St05_phase_object_handlers[+8] (an overlay data table of code addresses) on the record and its sub-block at +0x328, steps the animation, calls Contact_move_actor, stores
  * the collision flags and a hit flag, and starts the effect Nearobj_append_single.

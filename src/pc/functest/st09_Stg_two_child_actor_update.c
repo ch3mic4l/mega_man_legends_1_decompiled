@@ -1,4 +1,4 @@
-/* Test of the MATCHING st09 `Stg_two_child_actor_update` (src/ovl/st09/text_8010A13C.c; was func_8010FBB8).
+/* Test of the MATCHING st09 `Stg_two_child_actor_update` (src/ovl/st09/ground_objects.c; was func_8010FBB8).
  * DATA-OK: synthetic actor images, handler addresses and scripted results.
  * Focus (review m7-stgpair5fix r1 #1): the restored halfword store at +0x15E. Each case seeds +0x15C..+0x15F
  * with distinct non-zero bytes and checks, at the mode handler's call and at the end, 0x4210 at +0x15E and

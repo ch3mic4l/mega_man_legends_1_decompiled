@@ -14,7 +14,7 @@ MATCHING form under the four conditions of [M43] (`docs/lane-rules-promotion.md`
 Rows whose logs name an argument the callee ignores; each needs its own check of the four conditions.
 
 - st06 `St06_test_heading_ray_hit` (`hard-m7-sweep100.md`): unprototyped because two callers pass an ignored second argument
-  (`src/ovl/st06/text_80117290.c`); a real prototype with an unused second parameter may now fit, if each caller passes a named value
+  (`src/ovl/st06/flyers_and_routes.c`); a real prototype with an unused second parameter may now fit, if each caller passes a named value
   its asm holds in a1.
 - st02 `Stg_init_sequence_actor_cd` (`hard-m7-retry25d.md`): matches only with a third argument (a2 = 0) to `func_8002F9C4`; a constant
   is not a caller's named value (condition 2), and the callee is shared main code, so [M43] most likely does not fit; listed for a look.

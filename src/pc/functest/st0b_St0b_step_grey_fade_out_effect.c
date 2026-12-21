@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and masks derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `St0b_step_grey_fade_out_effect` of the st0b overlay (src/ovl/st0b/text_8010A110.c; the C symbol of the PC build is st0b__St0b_step_grey_fade_out_effect): the per-frame step of an effect record
+/* Equivalence test of the FUNCTIONAL `St0b_step_grey_fade_out_effect` of the st0b overlay (src/ovl/st0b/effects_and_shots.c; the C symbol of the PC build is st0b__St0b_step_grey_fade_out_effect): the per-frame step of an effect record
  * of the 0x48-byte pool (Pool_class80_records). The expectation comes from the original asm, read instruction by instruction (St0b_step_grey_fade_out_effect.s of the matching build's split, 144 bytes):
  *   - byte 9 = lbu 9 + 1 (wraps at 0x100), a = (lbu 0xA - 1) & 0xFF, byte 0xA = the low byte of that;
  *   - a == 0: Pool_release_small_effect(rec) (the pool's free: the record's bit goes into the pending word of its bank, masked by the bank's in-use word, byte 0 = 0), and nothing else;

@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and values derived by hand from the asm. */
-/* Equivalence test (MATCHING since m7-stagerule1) of `Stg_timed_retreat_step(rec)` of the st0a overlay (src/ovl/st0a/text_80108794.c; the C symbol of the PC build is st0a__Stg_timed_retreat_step): a timed mover of a stage record.
+/* Equivalence test (MATCHING since m7-stagerule1) of `Stg_timed_retreat_step(rec)` of the st0a overlay (src/ovl/st0a/woods_boss.c; the C symbol of the PC build is st0a__Stg_timed_retreat_step): a timed mover of a stage record.
  * The asm, in its order, on the record r (r+N = the byte offset N), h(N) = signed halfword r+N:
  *   - h(0x32E) == 0: r+9 := 1, r+0x336 := 0, r+0x33B := 0, return;
  *   - t := signed byte r+0x330; t == 0: Sound_queue_command_at(0xDB, r+0x14) and r+0x330 := 0x30; else r+0x330 := t - 1;

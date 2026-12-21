@@ -1,4 +1,4 @@
-/* DATA-OK: invented RAM only. Expected st0b text_80116A88 object,
+/* DATA-OK: invented RAM only. Expected st0b lake_encounter object,
  * Stg_lake_step_spawn_waves 0..61C, literal 16-way LBU dispatch,
  * LW/unsigned thresholds, LH signed comparison and exact store widths.
  * Every call and exit compares whole RAM/scratch; exact entry and hook

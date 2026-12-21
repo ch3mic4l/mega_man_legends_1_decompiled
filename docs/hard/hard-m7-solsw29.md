@@ -105,22 +105,22 @@ NON_MATCHING body matches bytes; it is not a promotion.
 
 | Unit | Function | Initial lines / score; bytes | Disposition |
 |---|---|---|---|
-| st0b/text_80101270 | func_8010179C | MATCH; 200 / 200 | Untried: raw +0x24 link read pins scheduling across resets. Typed link and all child-store orders already logged in stagesingle2 r5; no new allowed angle. |
-| st0b/text_80101270 | func_8010295C | MATCH; 332 / 332 | Untried: +0x4E0 array-decay address has one pass after animation. A type cannot supply a second honest use; direct/complete-arm forms already logged. |
-| st0b/text_80101270 | func_80103858 | MATCH; 104 / 104 | Untried: single-use +0x4E0 pointer across animation remains D7. Direct-address and guard-return forms already logged. |
-| st0b/text_80101270 | func_80104364 | MATCH; 160 / 160 | Untried: same D7 pointer across two calls. No sub-record field use to apply the typed-pointer exception. |
-| st0b/text_80101270 | func_80105DF4 | 23 / 810; 752 / 748 | Miss: new forms above. |
-| st0b/text_80101270 | func_801071D0 | 11 / 271; 196 / 200 | Untried: 0x30 vs 0x20 frame and outgoing +0x10 store. Keep the real three-argument Stg_rowtab_create ABI; stageasm23/44/48/55 supersede the old extra-argument theory. |
+| st0b/scene_and_near_actors | func_8010179C | MATCH; 200 / 200 | Untried: raw +0x24 link read pins scheduling across resets. Typed link and all child-store orders already logged in stagesingle2 r5; no new allowed angle. |
+| st0b/scene_and_near_actors | func_8010295C | MATCH; 332 / 332 | Untried: +0x4E0 array-decay address has one pass after animation. A type cannot supply a second honest use; direct/complete-arm forms already logged. |
+| st0b/scene_and_near_actors | func_80103858 | MATCH; 104 / 104 | Untried: single-use +0x4E0 pointer across animation remains D7. Direct-address and guard-return forms already logged. |
+| st0b/scene_and_near_actors | func_80104364 | MATCH; 160 / 160 | Untried: same D7 pointer across two calls. No sub-record field use to apply the typed-pointer exception. |
+| st0b/scene_and_near_actors | func_80105DF4 | 23 / 810; 752 / 748 | Miss: new forms above. |
+| st0b/scene_and_near_actors | func_801071D0 | 11 / 271; 196 / 200 | Untried: 0x30 vs 0x20 frame and outgoing +0x10 store. Keep the real three-argument Stg_rowtab_create ABI; stageasm23/44/48/55 supersede the old extra-argument theory. |
 | main/game_8001DDE4 | func_8001E4C4 | 6 / 38; 140 / 140 | Miss: new forms above. |
 | main/game_8001DDE4 | func_8001E550 | 63 / 2503; 364 / 368 | Untried: original fourth vector word is uninitialized and consumed by the callee. Never-assigned-local UB remains refused; retain the defined zero in the FUNCTIONAL body. |
 | main/game_8001DDE4 | func_8001E968 | 26 / 143; 384 / 384 | Miss: new forms above. |
-| st06/text_801142A8 | func_80114988 | MATCH; 352 / 352 | Untried: private +0x18..0x27 gap. solsw5's original-sibling audit does not prove one sibling covers all 16 bytes. Do not combine siblings or count a C-only fourth word. |
-| st06/text_801142A8 | func_80115F34 | 11 / 634; 108 / 116 | Untried: only the earlier single-use sub-record address supplies the saved register. No second honest field access; direct address remains FUNCTIONAL. |
+| st06/leashed_scene_actors | func_80114988 | MATCH; 352 / 352 | Untried: private +0x18..0x27 gap. solsw5's original-sibling audit does not prove one sibling covers all 16 bytes. Do not combine siblings or count a C-only fourth word. |
+| st06/leashed_scene_actors | func_80115F34 | 11 / 634; 108 / 116 | Untried: only the earlier single-use sub-record address supplies the saved register. No second honest field access; direct address remains FUNCTIONAL. |
 | st05/text | func_80101420 | MATCH; 712 / 712 | Untried: interior player pointer plus PS1 stack residue. The typed-pass exception does not remove the residue or justify an interior record pointer; retain the existing fixture/body. |
-| st0b/text_80101270 | func_801048FC | 6 / 40; 2076 / 2076 | Untried: solsw5/19 already measured named brightness, complete toggle arms, dead-value reuse and independent stores. No distinct new form selected. |
-| st0b/text_80101270 | func_801058E4 | 27 / 630; 1252 / 1252 | Miss: new forms above. |
-| st09/text_801059D4 | func_801088B0 | 6 / 130; 476 / 476 | Untried: scalar extern for real D_80098844 array is explicitly refused; prior stagerule1 exhausted independent zero-store orders. |
-| st09/text_801059D4 | func_80109C94 | MATCH; 576 / 576 | Untried: &origin held from the prologue for one later call remains D7. Retain the asm's required rodata definition as well. |
+| st0b/scene_and_near_actors | func_801048FC | 6 / 40; 2076 / 2076 | Untried: solsw5/19 already measured named brightness, complete toggle arms, dead-value reuse and independent stores. No distinct new form selected. |
+| st0b/scene_and_near_actors | func_801058E4 | 27 / 630; 1252 / 1252 | Miss: new forms above. |
+| st09/kind_actors | func_801088B0 | 6 / 130; 476 / 476 | Untried: scalar extern for real D_80098844 array is explicitly refused; prior stagerule1 exhausted independent zero-store orders. |
+| st09/kind_actors | func_80109C94 | MATCH; 576 / 576 | Untried: &origin held from the prologue for one later call remains D7. Retain the asm's required rodata definition as well. |
 | main/game_80014394 | Title_menu_tabs_draw | 25 / 1115; 1360 / 1364 | Untried: maintwelfth1 and prior solsw4/22 already cover CLUT branch sense, signed arithmetic and independent packet stores; no new allowed form selected. |
 
 ## Families and scope

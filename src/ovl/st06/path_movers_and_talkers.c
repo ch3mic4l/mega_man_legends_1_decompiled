@@ -271,7 +271,7 @@ void St06_step_actor_height_in_band(StgRec *r) {
 
 /* Takes a free effect record (Pool_take_small_effect); when there is one, kind = 5, f2 = 0x80, f3 = 0x42 and
  * f38 = the x, y, z of the point it is given. Caller: St06_step_actor_effect_burst (the f180 points).
- * The same code as Stg_fx_spawn_kind5_at_point (text_8010FF90.c) and st14's copy. */
+ * The same code as Stg_fx_spawn_kind5_at_point (charge_and_path_actors.c) and st14's copy. */
 void Stg_fx_spawn_kind5_at_point_b(StgPos *point) {
     StgFx *fx;
 

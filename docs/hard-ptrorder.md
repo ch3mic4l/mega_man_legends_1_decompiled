@@ -806,7 +806,7 @@ ASM (`INCLUDE_ASM` kept). 748 B, the step of one part of a larger record (kind u
 Still ASM. The same C as the headers8 attempt (2 differing lines, score 15 from `diff.py`) after a second round: the `hit` boolean is still in v1 against the target's v0. New forms tried this round, none changed the register: `if (a && b)` direct (10 lines, the boolean never exists), `hit = f76 ? (b) : 0` and the if/else version (9-10 lines, +8 bytes), `hit == 1`, `hit != 0`, `(hit = ...) == 1`, `& ` instead of `&&` (12 lines), `!(f76 == 0 || x != y)`, `? 1 : 0`, the load as a local `t`, and `hit` merged with `r` (the `func_80031F84` result), `hi` or `id` (`id` and `nw` cost 8 lines, the others give the same 3). 25 more minutes of permuter (best 10, the headers8 result, the same register trade as before). The target's layout (`beqz f76; move v0,zero` in the delay slot, `bnez v0` on the join) says the boolean is not live across the `lw/xor` chain, which is the CFG ours has; why the allocator gives the boolean its own register in our build is not found.
 
 ### `st0c:func_801065E4` retry (m7-headers16)
-Still ASM. The st0c layout (the split files, m7-headers15/16: `include/ovl/st0c_decls.h` now holds the file's types and externs, `D_800C4C48` and `D_8010D680` as arrays, `func_8003648C(u8 *, u8 *)`) changes nothing for this function: the headers8 C (`StgBlk2E8`, `PL_WORK *pl`) builds to the same **3 differing lines, score 15** in `text_80105868.c` as it did in the old `text.c`; the code it needs was already typed, and the difference is the one register of the `hit` boolean (the target holds it in `v0` with `move v0,zero` in the `beqz` delay slot and `sltiu v0,v0,1`, ours in `v1`). A 30-minute permuter round (`-j 8`, base score 15) got to score 10 (the headers8 result) and no lower; the best variants' own changes were a `hi = pl->f76;` local before the test, `new_var2 = 16` for the shift, `new_var = D_800C4C48;` for the flag read and `new_var3 = arg0;` for the position copy (saved: `.team/swarm/headers16-attempts/st0c_801065E4_attempt.c` the C as tried, `st0c_801065E4_permuter_score10.c` the permuter's best file). Not converted; the register is the whole gap and no C form tried in three rounds moves it.
+Still ASM. The st0c layout (the split files, m7-headers15/16: `include/ovl/st0c_decls.h` now holds the file's types and externs, `D_800C4C48` and `D_8010D680` as arrays, `func_8003648C(u8 *, u8 *)`) changes nothing for this function: the headers8 C (`StgBlk2E8`, `PL_WORK *pl`) builds to the same **3 differing lines, score 15** in `turning_and_leashed_actors.c` as it did in the old `text.c`; the code it needs was already typed, and the difference is the one register of the `hit` boolean (the target holds it in `v0` with `move v0,zero` in the `beqz` delay slot and `sltiu v0,v0,1`, ours in `v1`). A 30-minute permuter round (`-j 8`, base score 15) got to score 10 (the headers8 result) and no lower; the best variants' own changes were a `hi = pl->f76;` local before the test, `new_var2 = 16` for the shift, `new_var = D_800C4C48;` for the flag read and `new_var3 = arg0;` for the position copy (saved: `.team/swarm/headers16-attempts/st0c_801065E4_attempt.c` the C as tried, `st0c_801065E4_permuter_score10.c` the permuter's best file). Not converted; the register is the whole gap and no C form tried in three rounds moves it.
 
 ### `st05:Stg_cell_select_next` (m7-headers10)
 ASM (`INCLUDE_ASM` kept). 420 B, takes the record (`StgRec *arg0`; the caller `func_80120E9C` passes it, the prototype and call are the header part and fit): a four-iteration pass that fills the stride-8 halfword table `D_80131CEC` (indexed by `f0C * 8`) from the sub-record at +0xCC and the halfword view at +0xE6. The best C (saved: `.team/swarm/headers10-attempts/st05_801218A4_attempt_file.c`, `..._a1.c`) has 23 differing lines, 412 B against 420 B: cc1 hoists the sign extension of the loop index `i` before the arm and keeps `j` and the limit in `a0`/`a1`, while the original computes the extension after the partial sum and shares it with the compare (`v1`/`v0`). Forms tried: `s16 i` do/while with `(j = i)` inside each arm's index expression (best), a `lim` variable without `j` (59 lines), a ternary compare (35 lines), the table as `s16 *` against a byte table with `* 8`. A 20-minute permuter run reached score 1050 from 1335 and no zero. The size also matters: the build with this C made the ST05 payload 0x3880C against the chunk's 0x38800.
@@ -818,7 +818,7 @@ ASM (`INCLUDE_ASM` kept). 912 B, the step of a body with two parts (turn about t
 ASM (`INCLUDE_ASM` kept). 480 B, the start-up of the stage-17 object (state `f06` 0 and 1): stores constants to the Player_work globals by symbol (`D_800B51B8`, `D_800B55E8..EC`, `D_800B55D8..E0`, `D_800B55F0..F8`, `D_800B5224/26`, `D_800B5270`, `D_800B5320`), a read-modify-write through `D_800B51B0` and `D_800B526D`, then ten `func_80031618` objects. The scalar externs (`u8`/`u16`/`u32` as the other st17 files declare them) are accepted by the lints (no `PL_WORK` form needed; the `PL_WORK` form is 43 lines off, the symbol form fits), and the halfwords `D_800B55EA/EC` need `*(s16 *)&D` (the file declares them `u16`). Best C (saved: `.team/swarm/headers10-attempts/st17_8011A030_attempt.c`): 35 differing lines, 484 B against 480 B. Remaining difference: the original's switch tree has the root at case 1 (`beq 1`, `slti 2`, `bnez`) where cc1 makes case 0 the root for the same two cases (tried: case order swapped, `default:`, an `if` chain: all worse), and the constant 1 sits in `s0` from the start of case 0 (stored to `D_800B51B9`, `D_800B5226` and the first object) while the `PL_WORK` pointer lands in `a1` instead of `a0`. A 25-minute permuter run (best score 920 of an internal scale, no zero; saved as `..._permuter_best.c`) did not close it.
 
 ### `st08:func_8010974C` (m7-headers11)
-ASM (`INCLUDE_ASM` kept; the header part is committed: `func_8004920C` now has main's prototype `s32(s16 *)` from `actorhit.h` in `text_801077AC.c`, the two `s16(void *)` copies are gone, the neighbour `func_801099DC` still MATCHes). 656 B, the spawn of a stage-08 object from a row of the 8-byte table `fD0` (tables `D_80113F40/6C/98` by `f0C`; row bytes 0/1 = x/z tile, 2 = height `<< 4` at +0xDC, 3 = facing bits `0x30`, 4 = `f03`), then `func_8004920C` (ground height), `func_8010A418`, `RotMatrix`/`ScaleMatrix` and `func_8002F9C4`. Best C (saved: `.team/swarm/headers11-attempts/st08_8010974C_attempt.c`): 24 differing lines, 656 B (the size matches). Remaining difference: the original stores `pos.y = 0` (`sh zero,0x16`) right after the row load and reloads it (`lh 0x16; sll 16; sw 0x20`), where cc1 folds `pos.y << 16` to a `sw zero,0x20`, and the pair of `sb` at +0xD9/+0xD8 sits before the four `lw` of the fixed vector in the original but after them in mine (the same-value chained store `0xD8 = 0xD9 = ang` and the separate stores both move it; a `volatile`-free fix was not found). Row-order experiments (x before y, f54 before f20, f00/fD4 swapped) walked the score 2175 → 1310 → 1870 without reaching the original order. A 25-minute permuter run (best score 110 of an internal scale, whose best output reads `pos.y` before it is written, so it is not an equivalent form) found nothing usable.
+ASM (`INCLUDE_ASM` kept; the header part is committed: `func_8004920C` now has main's prototype `s32(s16 *)` from `actorhit.h` in `walkers_and_painter.c`, the two `s16(void *)` copies are gone, the neighbour `func_801099DC` still MATCHes). 656 B, the spawn of a stage-08 object from a row of the 8-byte table `fD0` (tables `D_80113F40/6C/98` by `f0C`; row bytes 0/1 = x/z tile, 2 = height `<< 4` at +0xDC, 3 = facing bits `0x30`, 4 = `f03`), then `func_8004920C` (ground height), `func_8010A418`, `RotMatrix`/`ScaleMatrix` and `func_8002F9C4`. Best C (saved: `.team/swarm/headers11-attempts/st08_8010974C_attempt.c`): 24 differing lines, 656 B (the size matches). Remaining difference: the original stores `pos.y = 0` (`sh zero,0x16`) right after the row load and reloads it (`lh 0x16; sll 16; sw 0x20`), where cc1 folds `pos.y << 16` to a `sw zero,0x20`, and the pair of `sb` at +0xD9/+0xD8 sits before the four `lw` of the fixed vector in the original but after them in mine (the same-value chained store `0xD8 = 0xD9 = ang` and the separate stores both move it; a `volatile`-free fix was not found). Row-order experiments (x before y, f54 before f20, f00/fD4 swapped) walked the score 2175 → 1310 → 1870 without reaching the original order. A 25-minute permuter run (best score 110 of an internal scale, whose best output reads `pos.y` before it is written, so it is not an equivalent form) found nothing usable.
 
 ### `st1a:func_80125E80` (m7-headers11)
 ASM (`INCLUDE_ASM` kept, the file is unchanged). 932 B, the spawn pass of a stage: finds the stage/entry in the 8-byte map `D_80133458` (stage byte 0xFF ends it, entry byte `D_80133459`, row-list address `D_8013345C`, all by symbol plus a byte index kept beside the pointer), walks the tile grid of the scratchpad (x0/y0/x1/y1 bytes at 0x1F800040..43, width halfword 0x44, grid pointer 0x48), and for every tile cell > 0 walks the 16-byte rows of the list (head word, key word compared with the first word of the IDX node `D_8015C008 + 12 * cell`, dx/dy/dz halfwords, two kind bytes) and spawns one object per kind byte (`func_80031734`, state 5, class 0x2F, `func_8002F9C4`, halfwords 0x38/0x3A/0x3C from the IDX row `D_8015C000/02/04 + 12 * cell` plus the row offsets plus the pair table `D_80133598`, `RotMatrixY(kind << 10)`, key via `func_8003AC24`). The headers fit (`IdxRecord`, `STAGE_IDX`; the row and map structs are local to the draft); the code does not. Best C (saved: `.team/swarm/headers11-attempts/st1a_80124060_attempt.c`): 161 differing lines, 892 B against 932 B, with the field reads as `D_8015C002/04/08 + 12 * cell` byte arrays and `STAGE_IDX + off` inline. The original keeps nine values in stack slots (rows 0x50, count 0x40, key 0x48, the five scratchpad bytes 0x18..0x38, the constant 0x8015C000 at 0x58 stored in the loop preheader) and an 8-byte `StgPos` copy of the IDX row at 0x10(sp) that nothing reads (the outgoing area ends at 0x18, frame 0x88); a `StgPos pos = *row` local in the draft adds the copy but moves the frame to 0x98 and changes the first loop. The first loop also differs: the original loads `Game_stage` once into `a3`, tests `D_80133458 != 0xFF` before the loop and then advances a pointer and a byte index together; the draft's forms (for, do/while with `v` or without) all load `Game_stage` by symbol at each use. Not tried: the permuter (the draft is 160 lines off).
@@ -880,54 +880,54 @@ The `.team/swarm/needs-header-w14..w17.md` lists name 59 entries; 34 were plain 
   - `src/ovl/st02/text.c`: 91 E scalar s8; 92 F scalar s8
   - `src/ovl/st02/text_80103D8C.c`: 45 E scalar s8; 46 F scalar s8
   - `src/ovl/st05/text.c`: 987 E scalar s8; 988 F scalar s8
-  - `src/ovl/st05/text_801060D4.c`: 131 E scalar s8; 132 F scalar s8
-  - `src/ovl/st05/text_8010AECC.c`: 130 E scalar s8; 131 F scalar s8
-  - `src/ovl/st05/text_8010C8A0.c`: 130 E scalar s8; 131 F scalar s8
-  - `src/ovl/st05/text_80110214.c`: 130 E scalar s8; 131 F scalar s8
-  - `src/ovl/st05/text_80110D38.c`: 131 E scalar s8; 132 F scalar s8
-  - `src/ovl/st05/text_80111F80.c`: 131 E scalar s8; 132 F scalar s8
-  - `src/ovl/st05/text_80113E6C.c`: 130 E scalar s8; 131 F scalar s8
-  - `src/ovl/st05/text_80116F7C.c`: 131 E scalar s8; 132 F scalar s8
-  - `src/ovl/st05/text_8011A194.c`: 134 E scalar s8; 135 F scalar s8
-  - `src/ovl/st05/text_8012AB24.c`: 131 E scalar s8; 132 F scalar s8
-  - `src/ovl/st05/text_8012B314.c`: 131 E scalar s8; 132 F scalar s8
-  - `src/ovl/st05/text_8012BD2C.c`: 131 E scalar s8; 132 F scalar s8
+  - `src/ovl/st05/roamers_and_spawns.c`: 131 E scalar s8; 132 F scalar s8
+  - `src/ovl/st05/hoppers_and_offset_actors.c`: 130 E scalar s8; 131 F scalar s8
+  - `src/ovl/st05/near_actors.c`: 130 E scalar s8; 131 F scalar s8
+  - `src/ovl/st05/vertical_scene_actors.c`: 130 E scalar s8; 131 F scalar s8
+  - `src/ovl/st05/talk_npcs.c`: 131 E scalar s8; 132 F scalar s8
+  - `src/ovl/st05/companion_attackers.c`: 131 E scalar s8; 132 F scalar s8
+  - `src/ovl/st05/leashed_route_actors.c`: 130 E scalar s8; 131 F scalar s8
+  - `src/ovl/st05/paprika_and_talkers.c`: 131 E scalar s8; 132 F scalar s8
+  - `src/ovl/st05/stage_objects.c`: 134 E scalar s8; 135 F scalar s8
+  - `src/ovl/st05/tossed_object.c`: 131 E scalar s8; 132 F scalar s8
+  - `src/ovl/st05/trial_opening.c`: 131 E scalar s8; 132 F scalar s8
+  - `src/ovl/st05/timed_trial.c`: 131 E scalar s8; 132 F scalar s8
   - `src/ovl/st06/text.c`: 341 E scalar s8; 342 F scalar s8
-  - `src/ovl/st06/text_80103438.c`: 404 E scalar s8; 405 F scalar s8
-  - `src/ovl/st06/text_80105D20.c`: 157 E scalar s8; 158 F scalar s8
-  - `src/ovl/st06/text_80106618.c`: 157 E scalar s8; 158 F scalar s8
-  - `src/ovl/st06/text_80107B94.c`: 158 E scalar s8; 159 F scalar s8
-  - `src/ovl/st06/text_8010C698.c`: 157 E scalar s8; 158 F scalar s8
-  - `src/ovl/st06/text_8010D2E8.c`: 157 E scalar s8; 158 F scalar s8
-  - `src/ovl/st06/text_8010E4C4.c`: 157 E scalar s8; 158 F scalar s8
-  - `src/ovl/st06/text_8010EE38.c`: 158 E scalar s8; 159 F scalar s8
-  - `src/ovl/st06/text_8010FF90.c`: 159 E scalar s8; 160 F scalar s8
-  - `src/ovl/st06/text_8011146C.c`: 159 E scalar s8; 160 F scalar s8
-  - `src/ovl/st06/text_8011335C.c`: 157 E scalar s8; 158 F scalar s8
+  - `src/ovl/st06/intro_cue_steps.c`: 404 E scalar s8; 405 F scalar s8
+  - `src/ovl/st06/cutscene_stage_step.c`: 157 E scalar s8; 158 F scalar s8
+  - `src/ovl/st06/license_scene.c`: 157 E scalar s8; 158 F scalar s8
+  - `src/ovl/st06/near_actors.c`: 158 E scalar s8; 159 F scalar s8
+  - `src/ovl/st06/roaming_npcs.c`: 157 E scalar s8; 158 F scalar s8
+  - `src/ovl/st06/contribution_talkers.c`: 157 E scalar s8; 158 F scalar s8
+  - `src/ovl/st06/contribution_dialogue.c`: 157 E scalar s8; 158 F scalar s8
+  - `src/ovl/st06/timed_motion_actors.c`: 158 E scalar s8; 159 F scalar s8
+  - `src/ovl/st06/charge_and_path_actors.c`: 159 E scalar s8; 160 F scalar s8
+  - `src/ovl/st06/path_movers_and_talkers.c`: 159 E scalar s8; 160 F scalar s8
+  - `src/ovl/st06/talk_npc_13.c`: 157 E scalar s8; 158 F scalar s8
   - `src/ovl/st06/text_80113EA0.c`: 157 E scalar s8; 158 F scalar s8
-  - `src/ovl/st06/text_801142A8.c`: 160 E scalar s8; 161 F scalar s8
-  - `src/ovl/st06/text_80116DD4.c`: 159 E scalar s8; 160 F scalar s8
-  - `src/ovl/st06/text_80117290.c`: 162 E scalar s8; 163 F scalar s8
-  - `src/ovl/st06/text_8011FE3C.c`: 160 E scalar s8; 161 F scalar s8
-  - `src/ovl/st07/text.c`: 507 E scalar s8; 507 F scalar s8
+  - `src/ovl/st06/leashed_scene_actors.c`: 160 E scalar s8; 161 F scalar s8
+  - `src/ovl/st06/scene_flyer.c`: 159 E scalar s8; 160 F scalar s8
+  - `src/ovl/st06/flyers_and_routes.c`: 162 E scalar s8; 163 F scalar s8
+  - `src/ovl/st06/route_and_puff_fx.c`: 160 E scalar s8; 161 F scalar s8
+  - `src/ovl/st07/attract_demo.c`: 507 E scalar s8; 507 F scalar s8
   - `src/ovl/st08/text.c`: 119 E scalar s8; 120 F scalar s8
-  - `src/ovl/st08/text_80102498.c`: 58 E scalar s8; 59 F scalar s8
-  - `src/ovl/st08/text_801077AC.c`: 61 E scalar s8; 62 F scalar s8
-  - `src/ovl/st08/text_8010B248.c`: 61 E scalar s8; 62 F scalar s8
-  - `src/ovl/st08/text_801105AC.c`: 57 E scalar s8; 58 F scalar s8
-  - `src/ovl/st0a/text_80114268.c`: 341 E arr s8; 342 F arr s8
+  - `src/ovl/st08/near_actors.c`: 58 E scalar s8; 59 F scalar s8
+  - `src/ovl/st08/walkers_and_painter.c`: 61 E scalar s8; 62 F scalar s8
+  - `src/ovl/st08/awards_and_trials.c`: 61 E scalar s8; 62 F scalar s8
+  - `src/ovl/st08/puff_and_tile_fx.c`: 57 E scalar s8; 58 F scalar s8
+  - `src/ovl/st0a/boss_exit.c`: 341 E arr s8; 342 F arr s8
   - `src/ovl/st0b/text.c`: 407 E scalar s8; 408 F scalar s8
-  - `src/ovl/st0b/text_80101270.c`: 95 E scalar s8; 96 F scalar s8; 486 E scalar s8; 487 F scalar s8
-  - `src/ovl/st0b/text_8010A110.c`: 97 E scalar s8; 98 F scalar s8
-  - `src/ovl/st0b/text_80116A88.c`: 94 E scalar s8; 95 F scalar s8
-  - `src/ovl/st0b/text_80118D40.c`: 94 E scalar s8; 95 F scalar s8
+  - `src/ovl/st0b/scene_and_near_actors.c`: 95 E scalar s8; 96 F scalar s8; 486 E scalar s8; 487 F scalar s8
+  - `src/ovl/st0b/effects_and_shots.c`: 97 E scalar s8; 98 F scalar s8
+  - `src/ovl/st0b/lake_encounter.c`: 94 E scalar s8; 95 F scalar s8
+  - `src/ovl/st0b/stage_start_step.c`: 94 E scalar s8; 95 F scalar s8
   - `src/ovl/st0c/text.c`: 231 E scalar u8; 232 F scalar s8
-  - `src/ovl/st0c/text_80105868.c`: 74 E scalar u8; 75 F scalar s8
-  - `src/ovl/st0c/text_80109B1C.c`: 74 E scalar u8; 75 F scalar s8
-  - `src/ovl/st0c/text_8010BBD4.c`: 74 E scalar u8; 75 F scalar s8
+  - `src/ovl/st0c/turning_and_leashed_actors.c`: 74 E scalar u8; 75 F scalar s8
+  - `src/ovl/st0c/route_and_facing_actors.c`: 74 E scalar u8; 75 F scalar s8
+  - `src/ovl/st0c/hold_marker.c`: 74 E scalar u8; 75 F scalar s8
   - `src/ovl/st0d/text.c`: 270 E scalar s8; 271 F scalar s8
-  - `src/ovl/st0d/text_80104C9C.c`: 60 E scalar s8; 61 F scalar s8
-  - `src/ovl/st0e/text_80109094.c`: 441 E arr s8; 444 F arr s8
+  - `src/ovl/st0d/near_actors_and_awards.c`: 60 E scalar s8; 61 F scalar s8
+  - `src/ovl/st0e/switches_and_objects.c`: 441 E arr s8; 444 F arr s8
   - `src/ovl/st12/text.c`: 102 E arr s8; 103 F arr s8
   - `src/ovl/st13/text_80104F90.c`: 354 E arr s8; 354 F arr s8
   - `src/ovl/st13/text_80111B50.c`: 523 E arr s8; 523 F arr s8

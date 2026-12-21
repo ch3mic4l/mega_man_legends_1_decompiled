@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `St09_init_ground_offset_actor` of the st09 overlay (src/ovl/st09/text_80103E80.c; the C symbol of the PC build is st09__St09_init_ground_offset_actor): the set-up of a stage 9
+/* Equivalence test of the FUNCTIONAL `St09_init_ground_offset_actor` of the st09 overlay (src/ovl/st09/ground_attacker.c; the C symbol of the PC build is st09__St09_init_ground_offset_actor): the set-up of a stage 9
  * actor (a 0x390-byte record). The asm (St09_init_ground_offset_actor.s of the matching build's split, 356 bytes), in its order, R the record (a0):
  *   - f00 is read, then the halfwords +0x54, +0x58 and the word +0x64 are cleared, then f00 | 2 is stored; s = (s8)R[0xD]; the scratchpad byte at 0x1F800000 is stored at St09_ground_offset_group_last_ticks + 2 * s;
  *     R[0xD] is read AGAIN (lb) and the byte 0 stored at St09_ground_offset_group_timers + 2 * (that value);

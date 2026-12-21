@@ -615,7 +615,7 @@ void Stg_init_animated_object(StgRec *object) {
     ((StgMove *)object)->rot2 = ((StgMove *)object)->rot;
     ((StgMove *)object)->pos2 = ((StgMove *)object)->pos;
     animation_state->index = 0;
-    /* fix2 before fix, components x, z, y: the order of the st08 motion inits (text_8010B248.c); x, y, z changes six lines */
+    /* fix2 before fix, components x, z, y: the order of the st08 motion inits (awards_and_trials.c); x, y, z changes six lines */
     ((StgMove *)object)->fix.x = ((StgMove *)object)->fix2.x = (u32)(s32)object->pos.x << 16;
     ((StgMove *)object)->fix.z = ((StgMove *)object)->fix2.z = (u32)(s32)object->pos.z << 16;
     ((StgMove *)object)->fix.y = ((StgMove *)object)->fix2.y = (u32)(s32)object->pos.y << 16;

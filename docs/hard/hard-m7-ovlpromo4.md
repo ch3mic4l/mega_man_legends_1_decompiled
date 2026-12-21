@@ -64,7 +64,7 @@ one sum per statement gave 58 lines. formlint figures as comments (`u8 i` as `s3
 ## Matched, then reverted
 
 **st0d `Stg_camera_scene_step` (1,064 B): 200 lines -> MATCH in place (`a31be3635c`), reverted in `5af16e1f7e`.**
-`tools/branchclash.py` after the commit: CONFLICT in `src/ovl/st0d/text_80104C9C.c` with decomp, whose `Fade_start_task`
+`tools/branchclash.py` after the commit: CONFLICT in `src/ovl/st0d/near_actors_and_awards.c` with decomp, whose `Fade_start_task`
 rename (decomp `51123034e5`) edits two lines of the FUNCTIONAL body this rewrite replaces. The coder rule is revert and skip.
 The matching form, for a task after decomp merges (a local patch copy is in the lane's `.team/`, gitignored):
 - the five argument words as `u32 *words`; the PC-only memcpy helpers go;

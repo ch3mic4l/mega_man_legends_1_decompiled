@@ -87,22 +87,22 @@ FUNCTIONAL body is only an assembly measurement, not permission to promote a dev
 
 | Unit / function | Baseline lines / score; bytes | Disposition / next blocker |
 | --- | --- | --- |
-| st0b/text_80116A88 func_80117F30 | 100 / 3053; 1204/1228 | miss; graphics pointer reuse and independent store grouping above |
-| st06/text_80117290 func_8011C0CC | 8 / 50; 224/224 | miss; packet loop/value forms above |
-| st06/text_80117290 func_8011CEB4 | 21 / 780; 304/308 | untried; probe padding and height-result allocation; eight-byte copies already tried, six-byte probe insufficient (`hard-m7-stagefam2.md`) |
-| st06/text_80117290 func_8011DEA8 | MATCH; 244/244 | untried; explicit position self-stores remain D2; no newly allowed form (`hard-m7-stagerule1.md`, `hard-m7-retry7b.md`) |
-| st06/text_80117290 func_8011EEBC | 6 / 320; 756/760 | untried; signed random shift; parked 0xF lacks target-held-register evidence (`hard-m7-stagesingle1.md`, `hard-ptrorder.md:838`) |
-| st06/text_80117290 func_8011FC94 | 30 / 1493; 420/424 | untried; narrow headings, typed route and reload/shared-tail forms already tried (`hard-m7-stagefam5.md`) |
+| st0b/lake_encounter func_80117F30 | 100 / 3053; 1204/1228 | miss; graphics pointer reuse and independent store grouping above |
+| st06/flyers_and_routes func_8011C0CC | 8 / 50; 224/224 | miss; packet loop/value forms above |
+| st06/flyers_and_routes func_8011CEB4 | 21 / 780; 304/308 | untried; probe padding and height-result allocation; eight-byte copies already tried, six-byte probe insufficient (`hard-m7-stagefam2.md`) |
+| st06/flyers_and_routes func_8011DEA8 | MATCH; 244/244 | untried; explicit position self-stores remain D2; no newly allowed form (`hard-m7-stagerule1.md`, `hard-m7-retry7b.md`) |
+| st06/flyers_and_routes func_8011EEBC | 6 / 320; 756/760 | untried; signed random shift; parked 0xF lacks target-held-register evidence (`hard-m7-stagesingle1.md`, `hard-ptrorder.md:838`) |
+| st06/flyers_and_routes func_8011FC94 | 30 / 1493; 420/424 | untried; narrow headings, typed route and reload/shared-tail forms already tried (`hard-m7-stagefam5.md`) |
 | st11/text_801041A4 func_80106558 | 27 / 2745; 352/316 | untried; flag-word initialization/call scheduling; broad/named clears already tried (`hard-m7-stagefam3.md`, `hard-m7-famport4.md`) |
 | st11/text_801041A4 func_80106964 | 142 / 9750; 832/716 | untried; attack-vector copies and call setup; semantic scopes and vector-copy bridges already tried (same history) |
 | st11/text_801041A4 func_80106D00 | 16 / 1045; 276/260 | untried; reset loop and copy/call setup; named-byte, memset and zero-image probes already tried (same history) |
 | st11/text_801041A4 func_80106E04 | 101 / 4669; 492/456 | untried; pitch packing/call setup; distinct-field typed group already tried (`.team/prior/hard-m7-solsw21.md`) |
 | st03/text_8010CD68 func_8010D3E4 | 1 / 100; 32/28 | untried; overlapping entry owns the final delay-slot nop; no split/ABI change (`.team/prior/hard-m7-solsw4.md`) |
 | st03/text_8010CD68 func_8010D400 | 16 / 494; 176/192 | untried; overlapping-entry contract including entry at +4 (same history) |
-| st0b/text_80116A88 func_80117B14 | 7 / 255; 316/316 | miss; equivalent relational expressions above |
+| st0b/lake_encounter func_80117B14 | 7 / 255; 316/316 | miss; equivalent relational expressions above |
 | st10/text_80108C68 Stg_intro_step | 50 / 1073; 440/472 | untried; parked arithmetic zero and test are D4/D10, not the newly allowed reused clear mask (`hard-m7-retry10b.md`) |
 | st10/text_80108C68 func_8010A584 | 12 / 70; 224/224 | untried; same 224 B packet family as the fresh st06 miss; prior texture-cursor/dead-value forms miss (`.team/prior/hard-m7-solsw21.md`) |
-| st06/text_80106618 func_801067CC | 5 / 230; 180/176 | untried; callback loop delay-slot placement; typed cursor/goto/store-order probes already tried (`.team/prior/hard-m7-solsw19.md`, `.team/prior/hard-m7-solsw13.md`) |
+| st06/license_scene func_801067CC | 5 / 230; 180/176 | untried; callback loop delay-slot placement; typed cursor/goto/store-order probes already tried (`.team/prior/hard-m7-solsw19.md`, `.team/prior/hard-m7-solsw13.md`) |
 
 ## Family boundaries
 

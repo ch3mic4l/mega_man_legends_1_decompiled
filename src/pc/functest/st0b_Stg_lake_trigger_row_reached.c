@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, row offsets and kinds derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Stg_lake_trigger_row_reached` of the st0b overlay (src/ovl/st0b/text_80116A88.c; the C symbol of the PC build is st0b__Stg_lake_trigger_row_reached): the
+/* Equivalence test of the FUNCTIONAL `Stg_lake_trigger_row_reached` of the st0b overlay (src/ovl/st0b/lake_encounter.c; the C symbol of the PC build is st0b__Stg_lake_trigger_row_reached): the
  * trigger-row test. The expectation comes from the original asm (Stg_lake_trigger_row_reached.s of the matching build's split, 316 bytes), read instruction by instruction:
  *   - the row is 6 bytes at base + 6 * (signed byte 0xC of the record); base is St0b_lake_trigger_rows_0 (mode 0), St0b_lake_trigger_rows_1 (mode 1), St0b_lake_trigger_rows_2 (any other mode);
  *   - row byte 0 == 0xFF: result 0. Kind 1: the z test (below). Kind 0: x test (halfword +2 < the player's x, Player_work_pos); any other kind: x test the other way
