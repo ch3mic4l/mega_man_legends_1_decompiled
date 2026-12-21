@@ -268,15 +268,15 @@ Trial `packet-indexed`: 40 differing lines, 404/436 B, score 1849.
 
 ### F183 Stg_fx_spawn_radial_burst
 
-Baseline: `diff: Stg_fx_spawn_radial_burst (st0b/text_8010A110) (nonmatching): 72 differing lines, size 540 vs 520 bytes (score 2982)`.
+Baseline: `diff: Stg_fx_spawn_radial_burst (st0b/effects_and_shots) (nonmatching): 72 differing lines, size 540 vs 520 bytes (score 2982)`.
 
 Trial `selected-row-halfwords`: 50 differing lines, 564/520 B, score 1817.
 
-`.venv/bin/python tools/diff.py Stg_fx_spawn_radial_burst --unit st0b/text_8010A110 --nonmatching`
+`.venv/bin/python tools/diff.py Stg_fx_spawn_radial_burst --unit st0b/effects_and_shots --nonmatching`
 
 ```diff
---- a/src/ovl/st0b/text_8010A110.c
-+++ b/src/ovl/st0b/text_8010A110.c
+--- a/src/ovl/st0b/effects_and_shots.c
++++ b/src/ovl/st0b/effects_and_shots.c
 @@ -5798 +5797,0 @@
 -    s16 *origin = (s16 *)pos;
 @@ -5800 +5799 @@

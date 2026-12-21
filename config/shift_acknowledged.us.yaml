@@ -140,10 +140,10 @@ units:
     src/ovl/st0a/woods_boss.c.o: {abs-sym.bss: 26}
   st0b:
     asm/us/ovl/st0b/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 30}
+    src/ovl/st0b/effects_and_shots.c.o: {abs-sym.bss: 10}
+    src/ovl/st0b/lake_encounter.c.o: {abs-sym.bss: 2}
+    src/ovl/st0b/scene_and_near_actors.c.o: {abs-sym.bss: 4}
     src/ovl/st0b/text.c.o: {abs-sym.bss: 4}
-    src/ovl/st0b/text_80101270.c.o: {abs-sym.bss: 4}
-    src/ovl/st0b/text_8010A110.c.o: {abs-sym.bss: 10}
-    src/ovl/st0b/text_80116A88.c.o: {abs-sym.bss: 2}
   st0c:
     asm/us/ovl/st0c/data/data.data.s.o: {word.text: 31}
     src/ovl/st0c/text.c.o: {abs-sym.bss: 20}

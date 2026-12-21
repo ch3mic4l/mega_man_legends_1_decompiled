@@ -3882,21 +3882,21 @@ Result (exit 1): `diff: Stg_landing_sequence_step (st05/stage_objects): 4 differ
 
 Baseline (ordinary linked body):
 
-Command: `.venv/bin/python tools/diff.py Stg_update_multi_part_actor --unit st0b/text_80101270 --context 1`
+Command: `.venv/bin/python tools/diff.py Stg_update_multi_part_actor --unit st0b/scene_and_near_actors --context 1`
 
-Result (exit 1): `diff: Stg_update_multi_part_actor (st0b/text_80101270): 4 differing lines (score 30)`
+Result (exit 1): `diff: Stg_update_multi_part_actor (st0b/scene_and_near_actors): 4 differing lines (score 30)`
 
 ### held-brightness-reproduction
 
 Lines off / expected bytes: 2 / 2076.
 
-Command: `.venv/bin/python tools/diff.py Stg_update_multi_part_actor --unit st0b/text_80101270 --context 1`
+Command: `.venv/bin/python tools/diff.py Stg_update_multi_part_actor --unit st0b/scene_and_near_actors --context 1`
 
-Result (exit 1): `diff: Stg_update_multi_part_actor (st0b/text_80101270): 2 differing lines (score 10)`
+Result (exit 1): `diff: Stg_update_multi_part_actor (st0b/scene_and_near_actors): 2 differing lines (score 10)`
 
 ```diff
---- a/src/ovl/st0b/text_80101270.c
-+++ b/src/ovl/st0b/text_80101270.c
+--- a/src/ovl/st0b/scene_and_near_actors.c
++++ b/src/ovl/st0b/scene_and_near_actors.c
 @@ -2142,6 +2142,7 @@
      StgMultipartActor *companion;
      PL_WORK *player = (PL_WORK *)D_800B51B0;
@@ -3921,13 +3921,13 @@ Result (exit 1): `diff: Stg_update_multi_part_actor (st0b/text_80101270): 2 diff
 
 Lines off / expected bytes: 13 / 2076.
 
-Command: `.venv/bin/python tools/diff.py Stg_update_multi_part_actor --unit st0b/text_80101270 --context 1`
+Command: `.venv/bin/python tools/diff.py Stg_update_multi_part_actor --unit st0b/scene_and_near_actors --context 1`
 
-Result (exit 1): `diff: Stg_update_multi_part_actor (st0b/text_80101270): 13 differing lines (score 595)`
+Result (exit 1): `diff: Stg_update_multi_part_actor (st0b/scene_and_near_actors): 13 differing lines (score 595)`
 
 ```diff
---- a/src/ovl/st0b/text_80101270.c
-+++ b/src/ovl/st0b/text_80101270.c
+--- a/src/ovl/st0b/scene_and_near_actors.c
++++ b/src/ovl/st0b/scene_and_near_actors.c
 @@ -2142,6 +2142,7 @@
      StgMultipartActor *companion;
      PL_WORK *player = (PL_WORK *)D_800B51B0;
@@ -3951,13 +3951,13 @@ Result (exit 1): `diff: Stg_update_multi_part_actor (st0b/text_80101270): 13 dif
 
 Lines off / expected bytes: 2 / 2076.
 
-Command: `.venv/bin/python tools/diff.py Stg_update_multi_part_actor --unit st0b/text_80101270 --context 1`
+Command: `.venv/bin/python tools/diff.py Stg_update_multi_part_actor --unit st0b/scene_and_near_actors --context 1`
 
-Result (exit 1): `diff: Stg_update_multi_part_actor (st0b/text_80101270): 2 differing lines (score 10)`
+Result (exit 1): `diff: Stg_update_multi_part_actor (st0b/scene_and_near_actors): 2 differing lines (score 10)`
 
 ```diff
---- a/src/ovl/st0b/text_80101270.c
-+++ b/src/ovl/st0b/text_80101270.c
+--- a/src/ovl/st0b/scene_and_near_actors.c
++++ b/src/ovl/st0b/scene_and_near_actors.c
 @@ -2142,6 +2142,7 @@
      StgMultipartActor *companion;
      PL_WORK *player = (PL_WORK *)D_800B51B0;
@@ -3982,13 +3982,13 @@ Result (exit 1): `diff: Stg_update_multi_part_actor (st0b/text_80101270): 2 diff
 
 Lines off / expected bytes: 2 / 2076.
 
-Command: `.venv/bin/python tools/diff.py Stg_update_multi_part_actor --unit st0b/text_80101270 --context 1`
+Command: `.venv/bin/python tools/diff.py Stg_update_multi_part_actor --unit st0b/scene_and_near_actors --context 1`
 
-Result (exit 1): `diff: Stg_update_multi_part_actor (st0b/text_80101270): 2 differing lines (score 10)`
+Result (exit 1): `diff: Stg_update_multi_part_actor (st0b/scene_and_near_actors): 2 differing lines (score 10)`
 
 ```diff
---- a/src/ovl/st0b/text_80101270.c
-+++ b/src/ovl/st0b/text_80101270.c
+--- a/src/ovl/st0b/scene_and_near_actors.c
++++ b/src/ovl/st0b/scene_and_near_actors.c
 @@ -2142,6 +2142,7 @@
      StgMultipartActor *companion;
      PL_WORK *player = (PL_WORK *)D_800B51B0;
@@ -4022,13 +4022,13 @@ Result (exit 1): `diff: Stg_update_multi_part_actor (st0b/text_80101270): 2 diff
 
 Lines off / expected bytes: 17 / 2076.
 
-Command: `.venv/bin/python tools/diff.py Stg_update_multi_part_actor --unit st0b/text_80101270 --context 1`
+Command: `.venv/bin/python tools/diff.py Stg_update_multi_part_actor --unit st0b/scene_and_near_actors --context 1`
 
-Result (exit 1): `diff: Stg_update_multi_part_actor (st0b/text_80101270): 17 differing lines, size 2064 vs 2076 bytes (score 815)`
+Result (exit 1): `diff: Stg_update_multi_part_actor (st0b/scene_and_near_actors): 17 differing lines, size 2064 vs 2076 bytes (score 815)`
 
 ```diff
---- a/src/ovl/st0b/text_80101270.c
-+++ b/src/ovl/st0b/text_80101270.c
+--- a/src/ovl/st0b/scene_and_near_actors.c
++++ b/src/ovl/st0b/scene_and_near_actors.c
 @@ -2142,6 +2142,7 @@
      StgMultipartActor *companion;
      PL_WORK *player = (PL_WORK *)D_800B51B0;
@@ -4063,13 +4063,13 @@ Result (exit 1): `diff: Stg_update_multi_part_actor (st0b/text_80101270): 17 dif
 
 Lines off / expected bytes: 2 / 2076.
 
-Command: `.venv/bin/python tools/diff.py Stg_update_multi_part_actor --unit st0b/text_80101270 --context 1`
+Command: `.venv/bin/python tools/diff.py Stg_update_multi_part_actor --unit st0b/scene_and_near_actors --context 1`
 
-Result (exit 1): `diff: Stg_update_multi_part_actor (st0b/text_80101270): 2 differing lines (score 10)`
+Result (exit 1): `diff: Stg_update_multi_part_actor (st0b/scene_and_near_actors): 2 differing lines (score 10)`
 
 ```diff
---- a/src/ovl/st0b/text_80101270.c
-+++ b/src/ovl/st0b/text_80101270.c
+--- a/src/ovl/st0b/scene_and_near_actors.c
++++ b/src/ovl/st0b/scene_and_near_actors.c
 @@ -2142,6 +2142,7 @@
      StgMultipartActor *companion;
      PL_WORK *player = (PL_WORK *)D_800B51B0;

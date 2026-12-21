@@ -112,7 +112,7 @@ Files other branches change (`git diff --name-only master...<branch>`, src only)
 - `st09/slam_and_throwables.c`: swfix, 1 sites
 - `st09/leapers.c`: farmhits, 2 sites
 - `st0a/shots_and_particles.c`: lane4, 3 sites
-- `st0b/text_8010A110.c`: swfix, 8 sites
+- `st0b/effects_and_shots.c`: swfix, 8 sites
 - `st10/text.c`: farmhits, 1 sites
 - `st11/text.c`: swfix, 1 sites
 - `st12/text_80105994.c`: swfix, 2 sites

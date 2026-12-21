@@ -236,7 +236,7 @@ For several lanes, split by file: the top 30 of the 135 files hold 712 of the 12
 
 From `tools/devicelint.py --classify --class A1` at `4d11b4619` on branch `decomp`, measured 2026-11-09. Nothing is swept yet. Branch overlaps are `git diff --name-only master...<branch>` for `farmhits`, `lane3`, `lane4`, `lane6` and `swfix`, with `master` at `ce4107340`.
 
-**The census.** `--classify` finds 421 A1 sites in 71 files. `decomp` and `master` differ in only one A1 file, `src/ovl/st0b/text_80101270.c`; re-run the classifier on the sweep's own base before starting, since line numbers and the odd site will move.
+**The census.** `--classify` finds 421 A1 sites in 71 files. `decomp` and `master` differ in only one A1 file, `src/ovl/st0b/scene_and_near_actors.c`; re-run the classifier on the sweep's own base before starting, since line numbers and the odd site will move.
 
 **Class totals, committed classifier against the study.** Total 1,290 against 1,262: the +28 are the sites the r2 union fix added (see above), none removed. One site changed class: st11 `func_801005F4` (`f35C`, `((StgRec *)hdr)->f35C`) is A2 here and was hand-placed in A1 in the study; the classifier now reads its cast base and sees the word reads of `+0x35C` in st11 `text.c`, so A2 by the study's own test.
 

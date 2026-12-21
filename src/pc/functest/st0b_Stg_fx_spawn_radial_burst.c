@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and masks derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Stg_fx_spawn_radial_burst` of the st0b overlay (src/ovl/st0b/text_8010A110.c; the C symbol of the PC build is st0b__Stg_fx_spawn_radial_burst): the ring of sparks around a position,
+/* Equivalence test of the FUNCTIONAL `Stg_fx_spawn_radial_burst` of the st0b overlay (src/ovl/st0b/effects_and_shots.c; the C symbol of the PC build is st0b__Stg_fx_spawn_radial_burst): the ring of sparks around a position,
  * the same function as st0e's Stg_fx_spawn_radial_burst and as Stg_fx_spawn_arc_burst without the given angles. The expectation comes from the original asm, read instruction by instruction (Stg_fx_spawn_radial_burst.s of the matching
  * build's split, 520 bytes). Arguments: a0 kind (s7), a1 idx (s4), a2 count (s6), a3 pos (s5, three halfwords).
  *   - first s2 = rand() & 0xFFF (always drawn, also for count <= 0); then t0 = 0x1000 / count (signed division, kept in the frame; the asm traps when count is 0, which the test never calls); s3 = 0;

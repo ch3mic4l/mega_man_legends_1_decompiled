@@ -1112,7 +1112,7 @@ Proposed and applied by m7-stgapply29 r1 under ruling 23 (live claims only). Eac
 
 ### m7-stgapply26 r1: new names for 2- and 3-copy stage families (ruling 23, live claims only)
 
-Families with no proposal row before this pass, from the retry7d recheck (the families whose renames reach st0b `text_8010A110.c` or st04 `text_801061D8.c`; m7-stgapply22fix r1 review P3): each checked with the full-extent masked hash against every function symbol above 16 B in `build/us/ovl/*.elf` and `build/us/main.elf` (each family has exactly its listed members), every copy read. Copies that share an overlay cannot share a name, so the names follow the m7-stgapply4fix r1 / m7-stgname15 r1 area-step scheme: the list number, then the low half of the area table that holds the copy and the slot in it.
+Families with no proposal row before this pass, from the retry7d recheck (the families whose renames reach st0b `effects_and_shots.c` or st04 `text_801061D8.c`; m7-stgapply22fix r1 review P3): each checked with the full-extent masked hash against every function symbol above 16 B in `build/us/ovl/*.elf` and `build/us/main.elf` (each family has exactly its listed members), every copy read. Copies that share an overlay cannot share a name, so the names follow the m7-stgapply4fix r1 / m7-stgname15 r1 area-step scheme: the list number, then the low half of the area table that holds the copy and the slot in it.
 
 
 

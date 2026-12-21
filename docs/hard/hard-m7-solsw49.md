@@ -161,7 +161,7 @@ listed pool members belong to this task; no other source was changed.
 | 932 | st1a `func_80125E80` | st09 `func_8011A09C`; st0e `func_8010D448`; st13 `func_80108B70`; st14 `func_80104B38` |
 
 Follow-up outside this pool: the family's st0b dispatchers are currently plain C
-with the same refused one-use raw pointer. In `src/ovl/st0b/text_80101270.c`,
+with the same refused one-use raw pointer. In `src/ovl/st0b/scene_and_near_actors.c`,
 `func_801028E8` (line 937), `func_80102F24` (1148), and `func_8010355C` (1347)
 set `u8 *p` to record +0x4E0 before the handler call, then pass it once after
 opaque calls. Their MATCHING labels do not authorize the in-pool port. A future

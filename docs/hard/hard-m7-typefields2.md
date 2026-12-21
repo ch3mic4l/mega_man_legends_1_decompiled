@@ -48,7 +48,7 @@ FUNCTIONAL with their fixtures in m7-typefields2fix2.
 
 | Function | Unit | Bytes | Record and offsets | Hard row | Disposition |
 |---|---|---:|---|---|---|
-| `func_801048FC`, `func_801058E4`, `func_801045F8`, `func_80105DF4` | st0b/text_80101270 | 2076, 1252, 772, 748 | Stage/part record | `remb6:17,31`, `remb4f:31`, `retry23c:21` | Lane3 changed this unit. |
+| `func_801048FC`, `func_801058E4`, `func_801045F8`, `func_80105DF4` | st0b/scene_and_near_actors | 2076, 1252, 772, 748 | Stage/part record | `remb6:17,31`, `remb4f:31`, `retry23c:21` | Lane3 changed this unit. |
 | `func_80106B70` | st17/text_80106B70 | 804 | Scene control +0x07 | [cgen1g](hard-m7-cgen1g.md) | Inside the live s32 scene state at +0x04. Main's scene-control file is also in lane3/lane6. |
 | `func_8010702C` | st17/text_8010702C | 692 | Stage initializer +0x00 | [retry28b](hard-m7-retry28b.md) | Existing `StgInit.f00`. Lane3 changed this unit. |
 | `Shl05_initialize_shot` | shl_05/text | 616 | Shot record +0xC8..+0xCB | [rul28b](hard-m7-rul28b.md) | Reserved for the lane6 +0xC8 layout work, as recorded in the hard row. |

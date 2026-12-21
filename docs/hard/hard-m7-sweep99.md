@@ -9,8 +9,8 @@ Scan: every `INCLUDE_ASM` in `src/ovl/*/*.c` (711 of them, sizes from the `nonma
 
 | function | unit | size | why excluded |
 |---|---|---|---|
-| `func_80117F30` | st0b `text_80116A88` | 1,228 B | hard-logged (`docs/hard/hard-m7-swarm31.md`: 127 differing lines; the 0-line form needs a split read) |
-| `func_801058E4` | st0b `text_80101270` | 1,252 B | swarm near-miss in `docs/hard.md`, claimed by `swfix` (`docs/claims.md`, m7-swfix4) |
+| `func_80117F30` | st0b `lake_encounter` | 1,228 B | hard-logged (`docs/hard/hard-m7-swarm31.md`: 127 differing lines; the 0-line form needs a split read) |
+| `func_801058E4` | st0b `scene_and_near_actors` | 1,252 B | swarm near-miss in `docs/hard.md`, claimed by `swfix` (`docs/claims.md`, m7-swfix4) |
 | `func_80100920` | st1d `text` | 1,304 B | hard-logged (`docs/hard/hard-m7-swarm31.md`: 14 differing lines, 2 with a frame-pad local that devicelint D5 rejects) |
 | `func_801099DC` | st0a `woods_boss` | 1,328 B | the 1,328 B family (4 copies: st0a, st0c, st10, st11); `docs/hard/hard-m7-families4.md`, `-families5.md`, `-families7.md`; a C copy is on `sw29` |
 | `func_8010695C` | st0c `text_80105868` | 1,328 B | same family; `docs/hard/hard-m7-families14.md` (6 differing lines), claimed by `swfix` |

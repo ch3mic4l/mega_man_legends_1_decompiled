@@ -481,7 +481,7 @@ No new types or fields; no renames. Existing shared types reused, each at the of
 
 | Function | Site | Type and field | Access |
 |---|---|---|---|
-| `Stg_cue_player_idle`, `Stg_cue_player_walk_neg_z_30_ticks`, `Stg_cue_player_walk_pos_z`, `Stg_cue_player_clear_script_bytes` | player work +0x448, +0x430, +0x168, +0x169 | `PL_WORK.f448` (`u8`), `PL_WORK.savedFix.z` (`s32`), `PL_WORK.f168`/`f169` (`u8`) through `((PL_WORK *)rec)`, as the st0b copies (`text_80116A88.c`) | `sb`; `lw`/`sw` |
+| `Stg_cue_player_idle`, `Stg_cue_player_walk_neg_z_30_ticks`, `Stg_cue_player_walk_pos_z`, `Stg_cue_player_clear_script_bytes` | player work +0x448, +0x430, +0x168, +0x169 | `PL_WORK.f448` (`u8`), `PL_WORK.savedFix.z` (`s32`), `PL_WORK.f168`/`f169` (`u8`) through `((PL_WORK *)rec)`, as the st0b copies (`lake_encounter.c`) | `sb`; `lw`/`sw` |
 | `Stg_hopper_hop_back` | tail +0x08 | `StgTail348.f8` (`s16`; was `((StgSubTail *)sub)->f8`, the same `s16`) | `sh` |
 | `St0c_spawn_area_record_and_swap_tile_node` | spawned record +0x06 | `StgRec.f06` (`u8`; the spawned record cast once, as st1a and st04 cast `Scene_spawn_record`'s result) | `lbu`/`sb` |
 

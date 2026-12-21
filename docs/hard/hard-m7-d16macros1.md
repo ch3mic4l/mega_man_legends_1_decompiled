@@ -152,7 +152,7 @@ From `tools/devicelint.py --classify` at the trial's last commit. The remaining 
 | `st09/leapers.c` | 1 | farmhits |
 | `st0a/text.c` | 2 | swfix |
 | `st0a/shots_and_particles.c` | 9 | lane3, swfix |
-| `st0b/text_8010A110.c` | 12 | lane3, swfix |
+| `st0b/effects_and_shots.c` | 12 | lane3, swfix |
 | `st0c/text_80105868.c` | 5 | decomp |
 | `st0c/text_80109B1C.c` | 6 | decomp |
 | `st0d/text.c` | 2 | lane4 |

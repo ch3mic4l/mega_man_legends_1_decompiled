@@ -68,9 +68,9 @@ ever given a stack slot, which the lever needs; **(c)** more than 8 untouched by
 | `src/ovl/st06/flyers_and_routes.c:3017` | Stg_step_launched_object_blink_out | 0x30 | 16 | aaaa....RRR. | c | 16 B untouched in 0x10+16[aR] |
 | `src/ovl/st0a/shots_and_particles.c:1514` | Stg_throwable_fly | 0x38 | 24 | aaaa......RRR. | c | 24 B untouched in 0x10+24[aR] |
 | `src/ovl/st0a/shots_and_particles.c:1630` | Stg_step_launched_object_blink_out | 0x30 | 16 | aaaa....RRR. | c | 16 B untouched in 0x10+16[aR] |
-| `src/ovl/st0b/text_8010A110.c:3522` | Stg_throwable_fly | 0x38 | 24 | aaaa......RRR. | c | 24 B untouched in 0x10+24[aR] |
-| `src/ovl/st0b/text_8010A110.c:3641` | Stg_step_launched_object_blink_out | 0x30 | 16 | aaaa....RRR. | c | 16 B untouched in 0x10+16[aR] |
-| `src/ovl/st0b/text_80116A88.c:1422` | Stg_turn_z_variant_update | 0x98 | 76 | aaaa&ss...&sssssss................RRRR | c | 76 B untouched in 0x1C+12[s&] 0x48+64[sR] |
+| `src/ovl/st0b/effects_and_shots.c:3522` | Stg_throwable_fly | 0x38 | 24 | aaaa......RRR. | c | 24 B untouched in 0x10+24[aR] |
+| `src/ovl/st0b/effects_and_shots.c:3641` | Stg_step_launched_object_blink_out | 0x30 | 16 | aaaa....RRR. | c | 16 B untouched in 0x10+16[aR] |
+| `src/ovl/st0b/lake_encounter.c:1422` | Stg_turn_z_variant_update | 0x98 | 76 | aaaa&ss...&sssssss................RRRR | c | 76 B untouched in 0x1C+12[s&] 0x48+64[sR] |
 | `src/ovl/st0c/text.c:375` | Stg_entry_setup | 0x18 | 0 | aaaaRR | d | no untouched frame word: the unused local moves pseudo order, not the frame |
 | `src/ovl/st0c/text_80109B1C.c:941` | Stg_turn_z_variant_update | 0x98 | 76 | aaaa&ss...&sssssss................RRRR | c | 76 B untouched in 0x1C+12[s&] 0x48+64[sR] |
 | `src/ovl/st0e/text_8010148C.c:3113` | Stg_hoverer_chase_player | 0x58 | 32 | aaaassSs........RRRRR. | c | 32 B untouched in 0x20+32[sR] |

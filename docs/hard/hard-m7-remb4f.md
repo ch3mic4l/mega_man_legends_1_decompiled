@@ -28,7 +28,7 @@ Scratch scores are rejection evidence; they do not establish a normal linked MAT
 | 104 | `st06/flyers_and_routes` / `func_8011CBE4` | 59; 716/720; 2175 | 59; 716/720; 2175 | Miss; original FUNCTIONAL retained. |
 | 108 | `st06/flyers_and_routes` / `func_8011EEBC` | 6; 756/760; 320 | 40; 752/760; 1360 | Miss; original FUNCTIONAL retained. |
 | 109 | `st06/flyers_and_routes` / `func_8011FC94` | 30; 420/424; 1493 | 44; 420/424; 2788 | Miss; original FUNCTIONAL retained. |
-| 167 | `st0b/text_80101270` / `func_801058E4` | 27; 1252/1252; 630 | 27; 1252/1252; 760 | Miss; original FUNCTIONAL retained. |
+| 167 | `st0b/scene_and_near_actors` / `func_801058E4` | 27; 1252/1252; 630 | 27; 1252/1252; 760 | Miss; original FUNCTIONAL retained. |
 
 ## Hypotheses and legal conditions
 

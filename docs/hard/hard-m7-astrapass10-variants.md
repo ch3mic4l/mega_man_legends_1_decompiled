@@ -9,8 +9,8 @@ Each patch applies independently to the indicated source at BASE `6731f4c28f`.
 Both draws reuse dm for the consumed packet. The cursor advances by one typed DR_MOVE. This form measures 36 differing lines at the original size of 1,228 bytes.
 
 ```diff
---- a/src/ovl/st0b/text_80116A88.c
-+++ b/src/ovl/st0b/text_80116A88.c
+--- a/src/ovl/st0b/lake_encounter.c
++++ b/src/ovl/st0b/lake_encounter.c
 @@ -1207,104 +1207,120 @@
 
      {

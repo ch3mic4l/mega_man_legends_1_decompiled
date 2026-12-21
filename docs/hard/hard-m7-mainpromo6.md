@@ -13,7 +13,7 @@ measures FUNCTIONAL bodies only, so the two commits change no other row's figure
 The brief asks for this rename in the naming pass. A main rename must change every C reference at once (overlay C calls the main
 symbol by name; a partial rename does not link). Two references sit inside FUNCTIONAL bodies that lane1's live m7-stgpromo5 r1 claim
 (st08-st0f pool bodies) owns: st08 `Stg_update_bouncing_actor` (`src/ovl/st08/near_actors.c`) and st0b
-`Stg_update_multi_part_actor` (`src/ovl/st0b/text_80101270.c`). Ruling 23's section check refuses a rename hunk inside a function a live
+`Stg_update_multi_part_actor` (`src/ovl/st0b/scene_and_near_actors.c`). Ruling 23's section check refuses a rename hunk inside a function a live
 row claims, so the rename stays a proposal until m7-stgpromo5 is done (every other reference, including the eight files of swfix's
 parked m7-swpromo6 row, is outside a FUNCTIONAL body).
 

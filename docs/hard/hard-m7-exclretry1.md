@@ -21,7 +21,7 @@ there is no branch named `lane1`; `~/MML1-farmhits` is lane1's worktree). farmhi
 | st05 `func_8011B534`, `func_8012A16C`, `func_8012114C` | `src/ovl/st05/stage_objects.c` | branch-changed: swfix |
 | st06 `func_8011A59C`, `func_8011EEBC` | `src/ovl/st06/flyers_and_routes.c` | branch-changed: swfix |
 | st0a `func_80111680` | `src/ovl/st0a/shots_and_particles.c` | branch-changed: swfix |
-| st0b `func_8010B118`, `func_8011602C` | `src/ovl/st0b/text_8010A110.c` | branch-changed: swfix |
+| st0b `func_8010B118`, `func_8011602C` | `src/ovl/st0b/effects_and_shots.c` | branch-changed: swfix |
 | st0d `func_8010BB48` | `src/ovl/st0d/text_80104C9C.c` | branch-changed: swfix |
 | st13 `func_80103C20` | `src/ovl/st13/text.c` | branch-changed: swfix |
 | st14 `func_8010A02C` | `src/ovl/st14/text_80108290.c` | branch-changed: swfix |
@@ -60,7 +60,7 @@ not be committed; they were measured in scratch to settle the seed figures.
 ## Carried correction: st0b `func_80117B14` linked comparison
 
 The censusnear2 narrow-`hit` form (player operand first in the x test and the "above" z test, `s16 hit`) was put in place in
-`src/ovl/st0b/text_80116A88.c` with its wrapper removed: linked `tools/diff.py` **MATCH** (also with `s8 hit`), and `make check`
+`src/ovl/st0b/lake_encounter.c` with its wrapper removed: linked `tools/diff.py` **MATCH** (also with `s8 hit`), and `make check`
 with the `s16` form in place: `make check: all 251 files byte-identical (EXEs, payloads, archives)` and `verify: build/us/MML.bin
 matches SLUS-00603`. The file was restored afterwards; nothing committed (the width question stays with the user).
 

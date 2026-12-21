@@ -492,11 +492,11 @@ def test_the_real_list_parses_and_names_only_the_ruled_findings():
     fam253 = {   # function: (id stem, file, promotion commit, the later commits of its key)
         "St06_table_cue_actor_update": ("fm-st06-tablecue", "src/ovl/st06/leashed_scene_actors.c", "5c965805caa5",
                                         ["2f9d11ac8e45", "05d2b5c45efc"]),
-        "St0b_lake_cued_actor_update": ("fm-st0b-lakecued", "src/ovl/st0b/text_80101270.c", "77c1c1b58316",
+        "St0b_lake_cued_actor_update": ("fm-st0b-lakecued", "src/ovl/st0b/scene_and_near_actors.c", "77c1c1b58316",
                                         ["c6ad8c3266a6", "9fe781ec02fc", "2f9d11ac8e45", "05d2b5c45efc"]),
-        "St0b_script_actor_A570_update": ("fm-st0b-a570", "src/ovl/st0b/text_80101270.c", "77c1c1b58316",
+        "St0b_script_actor_A570_update": ("fm-st0b-a570", "src/ovl/st0b/scene_and_near_actors.c", "77c1c1b58316",
                                           ["c6ad8c3266a6", "9fe781ec02fc", "d738d6f69014", "2f9d11ac8e45"]),
-        "St0b_variant_script_actor_update": ("fm-st0b-variant", "src/ovl/st0b/text_80101270.c", "77c1c1b58316",
+        "St0b_variant_script_actor_update": ("fm-st0b-variant", "src/ovl/st0b/scene_and_near_actors.c", "77c1c1b58316",
                                              ["c6ad8c3266a6", "9fe781ec02fc", "d738d6f69014", "2f9d11ac8e45"]),
         "St17_timed_paired_script_actor_update": ("fm-st17-timedpair", "src/ovl/st17/text_8010702C.c", "77c1c1b58316",
                                                   ["fa44f5d8f076", "2f9d11ac8e45", "47b7c783a64b", "b9df3235002f"]),
@@ -554,7 +554,7 @@ def test_the_real_list_parses_and_names_only_the_ruled_findings():
     assert [e["id"] for e in multipart] == ["fm-st0b-multipart-ywiden"]
     for e in multipart:
         commits = e["commits"].split()
-        assert e["rule"] == "fakematch history" and e["file"] == "src/ovl/st0b/text_80101270.c", e["id"]
+        assert e["rule"] == "fakematch history" and e["file"] == "src/ovl/st0b/scene_and_near_actors.c", e["id"]
         assert commits[0].startswith("ccb96961e0a7") and len(commits) == 4 and all(len(c) == 40 for c in commits), e["id"]
         assert lint_accepted.cited(e["text"]) <= {c[:12] for c in commits}, e["id"]
         assert e["review"] == "/home/chris/MML1/.team/m7-opusform1-r1-review.md", e["id"]

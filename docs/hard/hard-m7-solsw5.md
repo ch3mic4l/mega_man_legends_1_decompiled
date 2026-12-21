@@ -27,10 +27,10 @@ Distances are initial `tools/diff.py FUNC --unit UNIT --nonmatching` results, no
 | Unit/file | Function | Initial lines | Result | Code commit | Active min | Ruling / disposition |
 |---|---|---:|---|---|---:|---|
 | `src/ovl/st1d/text_8010F180.c` | `Stg_actor_reaction_begin_alt` | 0 | unchanged; untried | `a945233aa` | 0 | D7: single-use reaction address remains refused |
-| `src/ovl/st0b/text_80101270.c` | `func_8010179C` | 0 | unchanged; untried | `a945233aa` | 0 | D10: overlapping link-load spelling remains refused |
-| `src/ovl/st0b/text_80101270.c` | `func_8010295C` | 0 | unchanged; untried | `a945233aa` | 0 | D7: one sub-record pass across calls |
-| `src/ovl/st0b/text_80101270.c` | `func_80103858` | 0 | unchanged; untried | `a945233aa` | 0 | D7: one sub-record pass across a call |
-| `src/ovl/st0b/text_80101270.c` | `func_80104364` | 0 | unchanged; untried | `a945233aa` | 0 | D7: one sub-record pass across calls |
+| `src/ovl/st0b/scene_and_near_actors.c` | `func_8010179C` | 0 | unchanged; untried | `a945233aa` | 0 | D10: overlapping link-load spelling remains refused |
+| `src/ovl/st0b/scene_and_near_actors.c` | `func_8010295C` | 0 | unchanged; untried | `a945233aa` | 0 | D7: one sub-record pass across calls |
+| `src/ovl/st0b/scene_and_near_actors.c` | `func_80103858` | 0 | unchanged; untried | `a945233aa` | 0 | D7: one sub-record pass across a call |
+| `src/ovl/st0b/scene_and_near_actors.c` | `func_80104364` | 0 | unchanged; untried | `a945233aa` | 0 | D7: one sub-record pass across calls |
 | `src/ovl/st05/roamers_and_spawns.c` | `func_801090AC` | 0 | unchanged; untried | `a945233aa` | 0 | D7: one distinct sub-record field |
 | `src/ovl/st05/hoppers_and_offset_actors.c` | `func_8010B438` | 0 | unchanged; untried | `a945233aa` | 0 | D7: one distinct sub-record field |
 | `src/ovl/st09/slam_and_throwables.c` | `func_80113878` | 0 | unchanged; untried | `a945233aa` | 0 | D2: position self-stores remain refused |
@@ -43,20 +43,20 @@ Distances are initial `tools/diff.py FUNC --unit UNIT --nonmatching` results, no
 | `src/main/game_8003BE40.c` | `Actor_stage_reset` | 5 | unchanged; untried | `a945233aa` | 0 | D5: historical zero needs dead copy |
 | `src/main/game_8006259C.c` | `func_80062CF0` | 5 | unchanged; untried | `a945233aa` | 0 | Carry-load across unrelated store remains refused |
 | `src/main/game_8003BE40.c` | `func_8003EEC0` | 6 | unchanged; miss | `a945233aa` | 1 | 11-02 named const local: aim_mode probe did not match |
-| `src/ovl/st0b/text_80101270.c` | `func_801048FC` | 6 | unchanged; miss | `a945233aa` | 1 | 11-01 named brightness constant: probe did not match |
+| `src/ovl/st0b/scene_and_near_actors.c` | `func_801048FC` | 6 | unchanged; miss | `a945233aa` | 1 | 11-01 named brightness constant: probe did not match |
 | `src/ovl/st05/roamers_and_spawns.c` | `func_8010A9EC` | 6 | unchanged; untried | `a945233aa` | 0 | Real typed shadow already tried; no new form |
 | `src/ovl/st06/near_actors.c` | `Stg_actor_shadow_step` | 7 | unchanged; untried | `a945233aa` | 0 | Real typed shadow already tried; no new form |
 | `src/ovl/st1a/text_8011C870.c` | `func_80122DEC` | 8 | unchanged; untried | `a945233aa` | 0 | Keep real callee ABI; prior zero uses devices |
 | `src/ovl/st1a/text_8011C870.c` | `func_80122FA0` | 8 | unchanged; untried | `a945233aa` | 0 | Keep real callee ABI; prior zero uses devices |
-| `src/ovl/st0b/text_80101270.c` | `func_801071D0` | 11 | unchanged; untried | `a945233aa` | 0 | Keep real three-argument row-creator ABI |
+| `src/ovl/st0b/scene_and_near_actors.c` | `func_801071D0` | 11 | unchanged; untried | `a945233aa` | 0 | Keep real three-argument row-creator ABI |
 | `src/ovl/st06/leashed_scene_actors.c` | `func_80115F34` | 11 | unchanged; untried | `a945233aa` | 0 | D7: early single pass still refused |
 | `src/ovl/st19/text_80112D00.c` | `func_80113460` | 12 | unchanged; untried | `a945233aa` | 0 | D7: early single pass still refused |
 | `src/ovl/st1a/text_8011C870.c` | `func_80122268` | 13 | unchanged; untried | `a945233aa` | 0 | D5: union of sibling slots expressly refused |
 | `src/ovl/st03/text_8010A5D0.c` | `func_8010AB8C` | 18 | unchanged; untried | `a945233aa` | 0 | D7: early single-use address still refused |
 | `src/ovl/st15/text.c` | `func_801003A0` | 20 | unchanged; miss (refused) | `a945233aa` | 3 | Matching `StgCompoundLinks` cast is the refused f38 union form (11-03); stays FUNCTIONAL |
 | `src/ovl/st1a/text_8011C870.c` | `func_80121ED4` | 22 | unchanged; miss | `a945233aa` | 1 | 11-01/02 independent counter order plus unsigned decrement: no match |
-| `src/ovl/st0b/text_80101270.c` | `func_80105DF4` | 23 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
-| `src/ovl/st0b/text_80101270.c` | `func_801058E4` | 27 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
+| `src/ovl/st0b/scene_and_near_actors.c` | `func_80105DF4` | 23 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
+| `src/ovl/st0b/scene_and_near_actors.c` | `func_801058E4` | 27 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
 | `src/ovl/st00/text_80118B1C.c` | `func_8011917C` | 27 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
 | `src/main/game_8003BE40.c` | `func_80042094` | 29 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
 | `src/ovl/st1a/text_8011C870.c` | `func_80122A24` | 31 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |

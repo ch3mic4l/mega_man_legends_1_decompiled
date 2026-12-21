@@ -67,7 +67,7 @@ history review and overlapping builds (st09 about 4 minutes; st06 about 8 minute
 | `st08/text` | `func_80101604` | 3 / 65; 404/404 B | untried | Final flag reload ordering; old zero form uses empty do/while. `hard-m7-retry2a.md` |
 | `main/game_80063058` | `Dbg_menu_step_headgear` | 4 / 275; 720/720 B | untried | Named hold-mode constant variants already tried in retry11a; still differ. `hard-m7-retry11b.md` |
 | `main/game_80063BA8` | `func_80063BC8` | 5 / 125; 100/104 B | untried | Independent absolute active-byte store; old exact negative array subscript is UB. `hard-m7-retry11b.md` |
-| `st0b/text_80116A88` | `func_80117B14` | 7 / 255; 316/316 B | miss | New explicit-coordinate-load form regressed; baseline kept. `hard-m7-retry7b.md` |
+| `st0b/lake_encounter` | `func_80117B14` | 7 / 255; 316/316 B | miss | New explicit-coordinate-load form regressed; baseline kept. `hard-m7-retry7b.md` |
 | `main/game_8002D004` | `func_8002D464` | 8 / 245; 84/84 B | untried | Never-false branch device; array/scalar declaration change would violate the shared object contract. `hard-m7-retry11b.md` |
 | `st00/text_8010A9C8` | `func_8011085C` | 13 / 260; 836/836 B | untried | Two position-pointer calculations and register order; old declaration/store/call variants exhausted. `hard-m7-retry7b.md` |
 | `st03/text_8010CD68` | `func_8010D400` | 16 / 494; 176/192 B | untried | Same overlapping-entry contract, including entry at +4; no split attempted. `hard-m7-retry7c.md` |
@@ -94,7 +94,7 @@ history review and overlapping builds (st09 about 4 minutes; st06 about 8 minute
 | `main/game_8005ECE0` | `func_80061E0C` | 90 / 3661; 552/540 B | untried | Tag/store registers and entry pointer allocation; prior variants exhausted. `hard-m7-retry11b.md` |
 | `main/game_8005ECE0` | `func_80061C50` | 96 / 5235; 412/444 B | untried | Register assignment/address folding; no new ruling angle. `hard-m7-retry11b.md` |
 | `main/game_8002D004` | `func_8002F420` | 99 / 973; 1124/1124 B | untried | Array extern address generation and CSE; scalar indexing is not defined storage. `hard-m7-retry11b.md` |
-| `st0b/text_80116A88` | `func_80117F30` | 100 / 3053; 1204/1228 B | untried | Graphics packet/OT scheduling; old search only yielded copy-local/device variants. `hard-m7-retry7b.md` |
+| `st0b/lake_encounter` | `func_80117F30` | 100 / 3053; 1204/1228 B | untried | Graphics packet/OT scheduling; old search only yielded copy-local/device variants. `hard-m7-retry7b.md` |
 | `st11/text_801041A4` | `func_80106E04` | 101 / 4669; 492/456 B | untried | Pitch packing and call setup; typed read/write sub-record already tried. `hard-m7-retry7b.md` |
 | `main/game_8005ECE0` | `func_80061A2C` | 111 / 7778; 528/548 B | untried | Packet bases/frame; previous plain forms already tried. `hard-m7-retry11b.md` |
 | `main/game_8002D004` | `func_8002E7A8` | 117 / 6820; 548/680 B | untried | Needs shared record-array representation work in eight files, outside the pool. `hard-m7-retry11b.md` |

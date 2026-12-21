@@ -12,7 +12,7 @@ comment edits), so five got one 45 min farm permuter run each (`tools/permute_fa
 | Function (unit) | State | Figure | Hard-log row |
 |---|---|---|---|
 | `func_8010B064` (st0c/text_80109B1C) | MATCHING | plain form was 11 differing lines; the permuter's hit is the `(char)` cast on the `f24` store with plain `Tri3` locals. r1 kept two store orders it explained only as "the original's" (case 1 `f14` last, case 2 `f18` mid-run); the r1fix review (P2) rejected that. r1fix (grid of orders, measured): case 1 matches with `f14` right after `f09`, before the size stores (the order of cases 0 and 3); case 2 matches with `f14` first (as cases 0 and 3) and the colour word `f18` followed by its `f26` (the pair of cases 1 and 3) after `f08`. Case 2 with `f14` and `f18` adjacent does not match (best 4 lines, score 80): `f18` has to follow `f08` or come later. No scheduling comment is left | `docs/hard/hard-m7-devsweep2.md` (old row) |
-| `func_80114E5C` (st0b/text_8010A110) | FUNCTIONAL | base 4 lines; the hit (score 0) has the swapped `packet[4]` / `packet[3]` store order of the existing FUNCTIONAL C plus two junk locals (`&r->f38`, `-0x3C`); a store order that nothing in the logic explains is a scheduling device, so it does not count | `docs/hard/hard-m7-devsweep2.md` |
+| `func_80114E5C` (st0b/effects_and_shots) | FUNCTIONAL | base 4 lines; the hit (score 0) has the swapped `packet[4]` / `packet[3]` store order of the existing FUNCTIONAL C plus two junk locals (`&r->f38`, `-0x3C`); a store order that nothing in the logic explains is a scheduling device, so it does not count | `docs/hard/hard-m7-devsweep2.md` |
 | `func_8011925C` (st1a/text_80117BCC) | FUNCTIONAL | base 12 lines, 188 vs 196 B, score 449; the hit (score 0) is the existing FUNCTIONAL C: `sub = (u8 *)h + 0x440` taken before the handler call and used after it only to land in a saved register (D7); the device-free form stays at 12 lines | `docs/hard/hard-m7-devsweep3.md` |
 | `func_80116A2C` (st05/leashed_route_actors) | FUNCTIONAL | base 1 line (score 200); best of the 45 min run 115, no hit | `docs/hard/hard-m7-devsweep2.md` |
 | `func_801D8490` (support/text) | FUNCTIONAL | base 8 lines (score 250); best of the 45 min run 115, no hit | `docs/hard/hard-m7-swfix15.md` |
@@ -41,10 +41,10 @@ is not MATCHING.
 |---|---|---|---|
 | `func_801003D8` (st16/text) | rjhhnnhs | 0 | `mask = -3` parked in a local |
 | `func_8010693C` (st1a/text_80105278) | rjhprfkl | 0 | `mask = -3` parked in a local |
-| `func_80104364` (st0b/text_80101270) | rmragiud | 0 | `p = (u8 *)rec + 0x4E0` pointer |
+| `func_80104364` (st0b/scene_and_near_actors) | rmragiud | 0 | `p = (u8 *)rec + 0x4E0` pointer |
 | `func_8011BC80` (st1a/text_80117BCC) | (r2) | 0 | local `one` |
-| `func_80106E4C` (st0b/text_80101270) | (r2) | 15 | `sub` pointer |
-| `func_80103858` (st0b/text_80101270) | (r2) | 0 | `p` pointer |
+| `func_80106E4C` (st0b/scene_and_near_actors) | (r2) | 15 | `sub` pointer |
+| `func_80103858` (st0b/scene_and_near_actors) | (r2) | 0 | `p` pointer |
 
 ### r2: no hit (plain base score -> best)
 

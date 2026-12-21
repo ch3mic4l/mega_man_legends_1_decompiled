@@ -7,8 +7,8 @@ BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Figures give differing lines / 
 ### P072-961a0a95-late-reset
 
 ```diff
---- src/ovl/st0b/text_80101270.c
-+++ src/ovl/st0b/text_80101270.c
+--- src/ovl/st0b/scene_and_near_actors.c
++++ src/ovl/st0b/scene_and_near_actors.c
 @@ -315,2 +315 @@
 -        D_800BC7D4 = 0;
 -        e = PS1_P(StgRec, *(u32 *)((u8 *)rec + 0x24)); /* PS1-layout: the plain rec->f24 lets the scheduler hoist this load above the two stores (14 lines differ, 196 B not 200 B) */
@@ -591,8 +591,8 @@ BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Figures give differing lines / 
 ### P073-a167accf-translated-tables
 
 ```diff
---- src/ovl/st0b/text_80101270.c
-+++ src/ovl/st0b/text_80101270.c
+--- src/ovl/st0b/scene_and_near_actors.c
++++ src/ovl/st0b/scene_and_near_actors.c
 @@ -2151 +2151,2 @@
 -        for (i = 8; i >= 0; --i) actor->parts[i].w = 0x4210;
 +        u32 brightness = 0x4210;
@@ -666,8 +666,8 @@ BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Figures give differing lines / 
 ### P080-961a0a95-z-only
 
 ```diff
---- src/ovl/st0b/text_80116A88.c
-+++ src/ovl/st0b/text_80116A88.c
+--- src/ovl/st0b/lake_encounter.c
++++ src/ovl/st0b/lake_encounter.c
 @@ -1026,0 +1027,2 @@
 +    s32 current;
 +    s32 edge;
@@ -833,8 +833,8 @@ BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Figures give differing lines / 
 ### P075-a167accf-shot-owner
 
 ```diff
---- src/ovl/st0b/text_80101270.c
-+++ src/ovl/st0b/text_80101270.c
+--- src/ovl/st0b/scene_and_near_actors.c
++++ src/ovl/st0b/scene_and_near_actors.c
 @@ -2749 +2749 @@
 -                aim = func_80031BEC(PS1_P(SVECTOR, PS1_A(rec->f180) + (8 - blk->index) * 8) /* PS1-layout */, (SVECTOR *)&pl->pos, (rec->f56 + entry->angle + 0x800) & 0xFFF, 0x800);
 +                aim = func_80031BEC(PS1_P(SVECTOR, PS1_A(rec->f180) + (8 - blk->index) * 8) /* PS1-layout */, PS1_STGPOS_VECTOR_ARG(pl->pos), (rec->f56 + entry->angle + 0x800) & 0xFFF, 0x800);
@@ -1011,8 +1011,8 @@ Access the child through a scene record owning the frame and enable byte; place 
 Prerequisites: `P072-961a0a95-late-reset`
 
 ```diff
---- src/ovl/st0b/text_80101270.c
-+++ src/ovl/st0b/text_80101270.c
+--- src/ovl/st0b/scene_and_near_actors.c
++++ src/ovl/st0b/scene_and_near_actors.c
 @@ -314 +313,0 @@
 -        rec->f06 = 0;
 @@ -318,0 +318 @@
@@ -1024,8 +1024,8 @@ Prerequisites: `P072-961a0a95-late-reset`
 Access the child through a scene record owning the frame and enable byte; place the independent global reset around the child initialization. Full 13/210/196.
 
 ```diff
---- src/ovl/st0b/text_80101270.c
-+++ src/ovl/st0b/text_80101270.c
+--- src/ovl/st0b/scene_and_near_actors.c
++++ src/ovl/st0b/scene_and_near_actors.c
 @@ -307,0 +308,10 @@
 +typedef struct {
 +    u8 prefix[6];
@@ -1067,8 +1067,8 @@ Access the child through a scene record owning the frame and enable byte; place 
 Prerequisites: `P072-961a0a95-late-reset`
 
 ```diff
---- src/ovl/st0b/text_80101270.c
-+++ src/ovl/st0b/text_80101270.c
+--- src/ovl/st0b/scene_and_near_actors.c
++++ src/ovl/st0b/scene_and_near_actors.c
 @@ -307,0 +308,10 @@
 +typedef struct {
 +    u8 prefix[6];
@@ -1110,8 +1110,8 @@ Access the child through a scene record owning the frame and enable byte; place 
 Prerequisites: `P072-961a0a95-late-reset`
 
 ```diff
---- src/ovl/st0b/text_80101270.c
-+++ src/ovl/st0b/text_80101270.c
+--- src/ovl/st0b/scene_and_near_actors.c
++++ src/ovl/st0b/scene_and_near_actors.c
 @@ -307,0 +308,10 @@
 +typedef struct {
 +    u8 prefix[6];
@@ -1163,8 +1163,8 @@ Access the child through a scene record owning the frame and enable byte; place 
 Prerequisites: `P072-961a0a95-late-reset`
 
 ```diff
---- src/ovl/st0b/text_80101270.c
-+++ src/ovl/st0b/text_80101270.c
+--- src/ovl/st0b/scene_and_near_actors.c
++++ src/ovl/st0b/scene_and_near_actors.c
 @@ -307,0 +308,10 @@
 +typedef struct {
 +    u8 prefix[6];
@@ -1203,8 +1203,8 @@ Prerequisites: `P072-961a0a95-late-reset`
 Access the child through a scene record owning the frame and enable byte; place the independent global reset around the child initialization. Full 15/330/196.
 
 ```diff
---- src/ovl/st0b/text_80101270.c
-+++ src/ovl/st0b/text_80101270.c
+--- src/ovl/st0b/scene_and_near_actors.c
++++ src/ovl/st0b/scene_and_near_actors.c
 @@ -307,0 +308,10 @@
 +typedef struct {
 +    u8 prefix[6];
@@ -1250,8 +1250,8 @@ Read the actual declared child address after resetting the jitter output; probe 
 Prerequisites: `P072-961a0a95-late-reset`
 
 ```diff
---- src/ovl/st0b/text_80101270.c
-+++ src/ovl/st0b/text_80101270.c
+--- src/ovl/st0b/scene_and_near_actors.c
++++ src/ovl/st0b/scene_and_near_actors.c
 @@ -310,0 +311 @@
 +    volatile s32 *jitter = &D_800BC7D4;
 @@ -314,0 +316 @@
@@ -1277,8 +1277,8 @@ Prerequisites: `P072-961a0a95-late-reset`
 Read the actual declared child address after resetting the jitter output; probe admitted volatile or single-statement reload classes without a word alias. Full 0/0/200.
 
 ```diff
---- src/ovl/st0b/text_80101270.c
-+++ src/ovl/st0b/text_80101270.c
+--- src/ovl/st0b/scene_and_near_actors.c
++++ src/ovl/st0b/scene_and_near_actors.c
 @@ -307,0 +308,10 @@
 +typedef struct {
 +    u8 prefix[6];
@@ -1318,8 +1318,8 @@ Read the actual declared child address after resetting the jitter output; probe 
 Read the actual declared child address after resetting the jitter output; probe admitted volatile or single-statement reload classes without a word alias. Full 8/195/200.
 
 ```diff
---- src/ovl/st0b/text_80101270.c
-+++ src/ovl/st0b/text_80101270.c
+--- src/ovl/st0b/scene_and_near_actors.c
++++ src/ovl/st0b/scene_and_near_actors.c
 @@ -307,0 +308,10 @@
 +typedef struct {
 +    u8 prefix[6];
@@ -1361,8 +1361,8 @@ Read the actual declared child address after resetting the jitter output; probe 
 Prerequisites: `P072-961a0a95-late-reset`
 
 ```diff
---- src/ovl/st0b/text_80101270.c
-+++ src/ovl/st0b/text_80101270.c
+--- src/ovl/st0b/scene_and_near_actors.c
++++ src/ovl/st0b/scene_and_near_actors.c
 @@ -307,0 +308,10 @@
 +typedef struct {
 +    u8 prefix[6];
@@ -1414,8 +1414,8 @@ Prerequisites: `P072-961a0a95-late-reset`
 Read the actual declared child address after resetting the jitter output; probe admitted volatile or single-statement reload classes without a word alias. Full 0/0/200.
 
 ```diff
---- src/ovl/st0b/text_80101270.c
-+++ src/ovl/st0b/text_80101270.c
+--- src/ovl/st0b/scene_and_near_actors.c
++++ src/ovl/st0b/scene_and_near_actors.c
 @@ -307,0 +308,10 @@
 +typedef struct {
 +    u8 prefix[6];
@@ -1456,8 +1456,8 @@ Read the actual declared child address after resetting the jitter output; probe 
 Read the actual declared child address after resetting the jitter output; probe admitted volatile or single-statement reload classes without a word alias. Full 2/120/200.
 
 ```diff
---- src/ovl/st0b/text_80101270.c
-+++ src/ovl/st0b/text_80101270.c
+--- src/ovl/st0b/scene_and_near_actors.c
++++ src/ovl/st0b/scene_and_near_actors.c
 @@ -307,0 +308,10 @@
 +typedef struct {
 +    u8 prefix[6];
@@ -1503,8 +1503,8 @@ Use the complete stage record and its word field, separating reset and lookup wi
 Prerequisites: `P072-961a0a95-late-reset`
 
 ```diff
---- src/ovl/st0b/text_80101270.c
-+++ src/ovl/st0b/text_80101270.c
+--- src/ovl/st0b/scene_and_near_actors.c
++++ src/ovl/st0b/scene_and_near_actors.c
 @@ -314 +314,2 @@
 -        rec->f06 = 0;
 +        do { rec->f06 = 0; } while (0);
@@ -1520,8 +1520,8 @@ Use the complete stage record and its word field, separating reset and lookup wi
 Prerequisites: `P072-961a0a95-late-reset`
 
 ```diff
---- src/ovl/st0b/text_80101270.c
-+++ src/ovl/st0b/text_80101270.c
+--- src/ovl/st0b/scene_and_near_actors.c
++++ src/ovl/st0b/scene_and_near_actors.c
 @@ -314,0 +315 @@
 +        do { D_800BC7D4 = 0; } while (0);
 @@ -319 +319,0 @@
@@ -1535,8 +1535,8 @@ Read the actual declared child address after resetting the jitter output; probe 
 Prerequisites: `P072-961a0a95-late-reset`
 
 ```diff
---- src/ovl/st0b/text_80101270.c
-+++ src/ovl/st0b/text_80101270.c
+--- src/ovl/st0b/scene_and_near_actors.c
++++ src/ovl/st0b/scene_and_near_actors.c
 @@ -310,0 +311 @@
 +    volatile u32 *child_slot;
 @@ -315 +316,3 @@
@@ -2733,8 +2733,8 @@ Use the actual companion coordinate arrays at the mutating offset call. Test sha
 Prerequisites: `P073-a167accf-translated-tables`
 
 ```diff
---- src/ovl/st0b/text_80101270.c
-+++ src/ovl/st0b/text_80101270.c
+--- src/ovl/st0b/scene_and_near_actors.c
++++ src/ovl/st0b/scene_and_near_actors.c
 @@ -2118,2 +2118,2 @@
 -    StgPos pos;
 -    StgPos32 fix;
@@ -2787,8 +2787,8 @@ Port the one farm source change onto the hand-written motion-array trial: captur
 Prerequisites: `P073-a167accf-translated-tables`
 
 ```diff
---- src/ovl/st0b/text_80101270.c
-+++ src/ovl/st0b/text_80101270.c
+--- src/ovl/st0b/scene_and_near_actors.c
++++ src/ovl/st0b/scene_and_near_actors.c
 @@ -2118,2 +2118,2 @@
 -    StgPos pos;
 -    StgPos32 fix;
@@ -2842,8 +2842,8 @@ Translate each complete handler/phase element address in PS1 space. Use a regist
 Prerequisites: `P073-a167accf-translated-tables`
 
 ```diff
---- src/ovl/st0b/text_80101270.c
-+++ src/ovl/st0b/text_80101270.c
+--- src/ovl/st0b/scene_and_near_actors.c
++++ src/ovl/st0b/scene_and_near_actors.c
 @@ -2182 +2182,2 @@
 -        if (actor->f09 == 0) actor->f09 = 2;
 +        u32 mode = actor->f09;
@@ -2859,8 +2859,8 @@ Use the actual companion coordinate arrays at the mutating offset call. Test sha
 Prerequisites: `P073-a167accf-translated-tables`
 
 ```diff
---- src/ovl/st0b/text_80101270.c
-+++ src/ovl/st0b/text_80101270.c
+--- src/ovl/st0b/scene_and_near_actors.c
++++ src/ovl/st0b/scene_and_near_actors.c
 @@ -2118,2 +2118,2 @@
 -    StgPos pos;
 -    StgPos32 fix;
@@ -2915,8 +2915,8 @@ Use the actual companion coordinate arrays at the mutating offset call. Test sha
 Prerequisites: `P073-a167accf-translated-tables`
 
 ```diff
---- src/ovl/st0b/text_80101270.c
-+++ src/ovl/st0b/text_80101270.c
+--- src/ovl/st0b/scene_and_near_actors.c
++++ src/ovl/st0b/scene_and_near_actors.c
 @@ -2118,2 +2118,2 @@
 -    StgPos pos;
 -    StgPos32 fix;
@@ -2971,8 +2971,8 @@ Use the actual companion coordinate arrays at the mutating offset call. Test sha
 Prerequisites: `P073-a167accf-translated-tables`
 
 ```diff
---- src/ovl/st0b/text_80101270.c
-+++ src/ovl/st0b/text_80101270.c
+--- src/ovl/st0b/scene_and_near_actors.c
++++ src/ovl/st0b/scene_and_near_actors.c
 @@ -2118,2 +2118,2 @@
 -    StgPos pos;
 -    StgPos32 fix;
@@ -3022,8 +3022,8 @@ Use the actual companion coordinate arrays at the mutating offset call. Test sha
 Prerequisites: `P073-a167accf-translated-tables`
 
 ```diff
---- src/ovl/st0b/text_80101270.c
-+++ src/ovl/st0b/text_80101270.c
+--- src/ovl/st0b/scene_and_near_actors.c
++++ src/ovl/st0b/scene_and_near_actors.c
 @@ -2118,2 +2118,2 @@
 -    StgPos pos;
 -    StgPos32 fix;
@@ -3079,8 +3079,8 @@ Use the actual companion coordinate arrays at the mutating offset call. Test sha
 Prerequisites: `P073-a167accf-translated-tables`
 
 ```diff
---- src/ovl/st0b/text_80101270.c
-+++ src/ovl/st0b/text_80101270.c
+--- src/ovl/st0b/scene_and_near_actors.c
++++ src/ovl/st0b/scene_and_near_actors.c
 @@ -2118,2 +2118,2 @@
 -    StgPos pos;
 -    StgPos32 fix;
@@ -3141,8 +3141,8 @@ Use the actual companion coordinate arrays at the mutating offset call. Test sha
 Prerequisites: `P073-a167accf-translated-tables`
 
 ```diff
---- src/ovl/st0b/text_80101270.c
-+++ src/ovl/st0b/text_80101270.c
+--- src/ovl/st0b/scene_and_near_actors.c
++++ src/ovl/st0b/scene_and_near_actors.c
 @@ -2118,2 +2118,2 @@
 -    StgPos pos;
 -    StgPos32 fix;
@@ -3204,8 +3204,8 @@ Translate each complete handler/phase element address in PS1 space. Use a regist
 Prerequisites: `P073-a167accf-translated-tables`
 
 ```diff
---- src/ovl/st0b/text_80101270.c
-+++ src/ovl/st0b/text_80101270.c
+--- src/ovl/st0b/scene_and_near_actors.c
++++ src/ovl/st0b/scene_and_near_actors.c
 @@ -2182 +2182 @@
 -        if (actor->f09 == 0) actor->f09 = 2;
 +        if (actor->f09 == 0) { do { actor->f09 = 2; } while (0); }
@@ -3228,8 +3228,8 @@ Translate each complete handler/phase element address in PS1 space. Use a regist
 Prerequisites: `P073-a167accf-translated-tables`
 
 ```diff
---- src/ovl/st0b/text_80101270.c
-+++ src/ovl/st0b/text_80101270.c
+--- src/ovl/st0b/scene_and_near_actors.c
++++ src/ovl/st0b/scene_and_near_actors.c
 @@ -2182 +2182,2 @@
 -        if (actor->f09 == 0) actor->f09 = 2;
 +        const volatile StgMultipartActor *current = actor;
@@ -3521,8 +3521,8 @@ Translate the whole selected six-byte row; separate both halfword loads as indep
 Prerequisites: `P080-961a0a95-z-only`
 
 ```diff
---- src/ovl/st0b/text_80116A88.c
-+++ src/ovl/st0b/text_80116A88.c
+--- src/ovl/st0b/lake_encounter.c
++++ src/ovl/st0b/lake_encounter.c
 @@ -1043 +1043,7 @@
 -    hit = row->kind == 0 ? *playerX > row->x : row->x > *playerX;
 +    if (row->kind == 0) {
@@ -3544,8 +3544,8 @@ Remove redundant row qualifiers and check the X and Z statement blocks independe
 Prerequisites: `P080-961a0a95-z-only`
 
 ```diff
---- src/ovl/st0b/text_80116A88.c
-+++ src/ovl/st0b/text_80116A88.c
+--- src/ovl/st0b/lake_encounter.c
++++ src/ovl/st0b/lake_encounter.c
 @@ -1023 +1023 @@
 -    StgTriggerRow *row;
 +    const StgTriggerRow *row;
@@ -3572,8 +3572,8 @@ Translate the whole selected six-byte row; separate both halfword loads as indep
 Prerequisites: `P080-961a0a95-z-only`
 
 ```diff
---- src/ovl/st0b/text_80116A88.c
-+++ src/ovl/st0b/text_80116A88.c
+--- src/ovl/st0b/lake_encounter.c
++++ src/ovl/st0b/lake_encounter.c
 @@ -1043 +1043,7 @@
 -    hit = row->kind == 0 ? *playerX > row->x : row->x > *playerX;
 +    if (row->kind == 0) {
@@ -3592,8 +3592,8 @@ Translate the whole selected six-byte row; separate both halfword loads as indep
 Prerequisites: `P080-961a0a95-z-only`
 
 ```diff
---- src/ovl/st0b/text_80116A88.c
-+++ src/ovl/st0b/text_80116A88.c
+--- src/ovl/st0b/lake_encounter.c
++++ src/ovl/st0b/lake_encounter.c
 @@ -1036 +1036 @@
 -    playerX = D_800B51C4;
 +    playerX = &((PL_WORK *)D_800B51B0)->pos.x;
@@ -3621,8 +3621,8 @@ Remove redundant row qualifiers and check the X and Z statement blocks independe
 Prerequisites: `P080-961a0a95-z-only`
 
 ```diff
---- src/ovl/st0b/text_80116A88.c
-+++ src/ovl/st0b/text_80116A88.c
+--- src/ovl/st0b/lake_encounter.c
++++ src/ovl/st0b/lake_encounter.c
 @@ -1023 +1023 @@
 -    StgTriggerRow *row;
 +    const StgTriggerRow *row;
@@ -3649,8 +3649,8 @@ Remove redundant row qualifiers and check the X and Z statement blocks independe
 Prerequisites: `P080-961a0a95-z-only`
 
 ```diff
---- src/ovl/st0b/text_80116A88.c
-+++ src/ovl/st0b/text_80116A88.c
+--- src/ovl/st0b/lake_encounter.c
++++ src/ovl/st0b/lake_encounter.c
 @@ -1023 +1023 @@
 -    StgTriggerRow *row;
 +    const StgTriggerRow *row;
@@ -3679,8 +3679,8 @@ Remove redundant row qualifiers and check the X and Z statement blocks independe
 Prerequisites: `P080-961a0a95-z-only`
 
 ```diff
---- src/ovl/st0b/text_80116A88.c
-+++ src/ovl/st0b/text_80116A88.c
+--- src/ovl/st0b/lake_encounter.c
++++ src/ovl/st0b/lake_encounter.c
 @@ -1023 +1023 @@
 -    StgTriggerRow *row;
 +    const StgTriggerRow *row;
@@ -3715,8 +3715,8 @@ Translate the whole selected six-byte row; separate both halfword loads as indep
 Prerequisites: `P080-961a0a95-z-only`
 
 ```diff
---- src/ovl/st0b/text_80116A88.c
-+++ src/ovl/st0b/text_80116A88.c
+--- src/ovl/st0b/lake_encounter.c
++++ src/ovl/st0b/lake_encounter.c
 @@ -1043 +1043,7 @@
 -    hit = row->kind == 0 ? *playerX > row->x : row->x > *playerX;
 +    if (row->kind == 0) {
@@ -3740,8 +3740,8 @@ Remove redundant row qualifiers and check the X and Z statement blocks independe
 Prerequisites: `P080-961a0a95-z-only`
 
 ```diff
---- src/ovl/st0b/text_80116A88.c
-+++ src/ovl/st0b/text_80116A88.c
+--- src/ovl/st0b/lake_encounter.c
++++ src/ovl/st0b/lake_encounter.c
 @@ -1023 +1023 @@
 -    StgTriggerRow *row;
 +    const StgTriggerRow *row;
@@ -3768,8 +3768,8 @@ Translate the whole selected six-byte row; separate both halfword loads as indep
 Prerequisites: `P080-961a0a95-z-only`
 
 ```diff
---- src/ovl/st0b/text_80116A88.c
-+++ src/ovl/st0b/text_80116A88.c
+--- src/ovl/st0b/lake_encounter.c
++++ src/ovl/st0b/lake_encounter.c
 @@ -1043 +1043,7 @@
 -    hit = row->kind == 0 ? *playerX > row->x : row->x > *playerX;
 +    if (row->kind == 0) {
@@ -3793,8 +3793,8 @@ Remove redundant row qualifiers and check the X and Z statement blocks independe
 Prerequisites: `P080-961a0a95-z-only`
 
 ```diff
---- src/ovl/st0b/text_80116A88.c
-+++ src/ovl/st0b/text_80116A88.c
+--- src/ovl/st0b/lake_encounter.c
++++ src/ovl/st0b/lake_encounter.c
 @@ -1023 +1023 @@
 -    StgTriggerRow *row;
 +    const StgTriggerRow *row;
@@ -4328,8 +4328,8 @@ Use declared coordinate arrays for the mutating projectile offset, give the bear
 Prerequisites: `P075-a167accf-shot-owner`
 
 ```diff
---- src/ovl/st0b/text_80101270.c
-+++ src/ovl/st0b/text_80101270.c
+--- src/ovl/st0b/scene_and_near_actors.c
++++ src/ovl/st0b/scene_and_near_actors.c
 @@ -2734,0 +2735 @@
 +    s16 heading;
 @@ -2749 +2750,2 @@
@@ -4347,8 +4347,8 @@ Use declared coordinate arrays for the mutating projectile offset, give the bear
 Prerequisites: `P075-a167accf-shot-owner`
 
 ```diff
---- src/ovl/st0b/text_80101270.c
-+++ src/ovl/st0b/text_80101270.c
+--- src/ovl/st0b/scene_and_near_actors.c
++++ src/ovl/st0b/scene_and_near_actors.c
 @@ -2734,0 +2735 @@
 +    s16 heading;
 @@ -2747,2 +2748,3 @@
@@ -4371,8 +4371,8 @@ Use declared coordinate arrays for the mutating projectile offset, give the bear
 Prerequisites: `P075-a167accf-shot-owner`
 
 ```diff
---- src/ovl/st0b/text_80101270.c
-+++ src/ovl/st0b/text_80101270.c
+--- src/ovl/st0b/scene_and_near_actors.c
++++ src/ovl/st0b/scene_and_near_actors.c
 @@ -2734,0 +2735 @@
 +    s32 heading;
 @@ -2747,2 +2748,3 @@
@@ -4400,8 +4400,8 @@ Use declared coordinate arrays for the mutating projectile offset, give the bear
 Prerequisites: `P075-a167accf-shot-owner`
 
 ```diff
---- src/ovl/st0b/text_80101270.c
-+++ src/ovl/st0b/text_80101270.c
+--- src/ovl/st0b/scene_and_near_actors.c
++++ src/ovl/st0b/scene_and_near_actors.c
 @@ -2734,0 +2735 @@
 +    s16 heading;
 @@ -2747,2 +2748,3 @@
@@ -4421,8 +4421,8 @@ Use declared coordinate arrays for the mutating projectile offset, give the bear
 Prerequisites: `P075-a167accf-shot-owner`
 
 ```diff
---- src/ovl/st0b/text_80101270.c
-+++ src/ovl/st0b/text_80101270.c
+--- src/ovl/st0b/scene_and_near_actors.c
++++ src/ovl/st0b/scene_and_near_actors.c
 @@ -2734,0 +2735 @@
 +    s16 heading;
 @@ -2747,2 +2748,3 @@
@@ -4801,8 +4801,8 @@ Compile BASE: `a167accfcf7ba3175d51eff393fb7f8238c88e47`
 Regroup the signed stage and point displacements, translate the next waypoint status in its own record, and translate component bytes before sentinel-based indexing. Full 53/1440/1232. Ordinary 53/1440/1232.
 
 ```diff
---- src/ovl/st0b/text_80101270.c
-+++ src/ovl/st0b/text_80101270.c
+--- src/ovl/st0b/scene_and_near_actors.c
++++ src/ovl/st0b/scene_and_near_actors.c
 @@ -2571,0 +2572 @@
 +    u32 origin;
 @@ -2577,0 +2579 @@
@@ -4831,8 +4831,8 @@ Compile BASE: `a167accfcf7ba3175d51eff393fb7f8238c88e47`
 Regroup the signed stage and point displacements, translate the next waypoint status in its own record, and translate component bytes before sentinel-based indexing. Full 32/660/1252. Ordinary 30/650/1252.
 
 ```diff
---- src/ovl/st0b/text_80101270.c
-+++ src/ovl/st0b/text_80101270.c
+--- src/ovl/st0b/scene_and_near_actors.c
++++ src/ovl/st0b/scene_and_near_actors.c
 @@ -2571,0 +2572 @@
 +    u32 origin;
 @@ -2609 +2610,2 @@
@@ -4859,8 +4859,8 @@ Compile BASE: `a167accfcf7ba3175d51eff393fb7f8238c88e47`
 Regroup the signed stage and point displacements, translate the next waypoint status in its own record, and translate component bytes before sentinel-based indexing. Full 28/640/1252. Ordinary 26/630/1252.
 
 ```diff
---- src/ovl/st0b/text_80101270.c
-+++ src/ovl/st0b/text_80101270.c
+--- src/ovl/st0b/scene_and_near_actors.c
++++ src/ovl/st0b/scene_and_near_actors.c
 @@ -2571,0 +2572 @@
 +    u32 origin;
 @@ -2609 +2610,2 @@
@@ -4885,8 +4885,8 @@ Compile BASE: `a167accfcf7ba3175d51eff393fb7f8238c88e47`
 Regroup the signed stage and point displacements, translate the next waypoint status in its own record, and translate component bytes before sentinel-based indexing. Full 27/630/1252. Ordinary 25/620/1252.
 
 ```diff
---- src/ovl/st0b/text_80101270.c
-+++ src/ovl/st0b/text_80101270.c
+--- src/ovl/st0b/scene_and_near_actors.c
++++ src/ovl/st0b/scene_and_near_actors.c
 @@ -2571,0 +2572 @@
 +    u32 origin;
 @@ -2609 +2610,2 @@
@@ -4911,8 +4911,8 @@ Compile BASE: `a167accfcf7ba3175d51eff393fb7f8238c88e47`
 Regroup the signed stage and point displacements, translate the next waypoint status in its own record, and translate component bytes before sentinel-based indexing. Full 29/1030/1252. Ordinary 27/1020/1252.
 
 ```diff
---- src/ovl/st0b/text_80101270.c
-+++ src/ovl/st0b/text_80101270.c
+--- src/ovl/st0b/scene_and_near_actors.c
++++ src/ovl/st0b/scene_and_near_actors.c
 @@ -2571,0 +2572 @@
 +    u32 origin;
 @@ -2609 +2610,2 @@
@@ -4928,8 +4928,8 @@ Compile BASE: `a167accfcf7ba3175d51eff393fb7f8238c88e47`
 Regroup the signed stage and point displacements, translate the next waypoint status in its own record, and translate component bytes before sentinel-based indexing. Full 27/630/1252. Ordinary 25/620/1252.
 
 ```diff
---- src/ovl/st0b/text_80101270.c
-+++ src/ovl/st0b/text_80101270.c
+--- src/ovl/st0b/scene_and_near_actors.c
++++ src/ovl/st0b/scene_and_near_actors.c
 @@ -2571,0 +2572 @@
 +    u32 origin;
 @@ -2609 +2610,2 @@
@@ -4945,8 +4945,8 @@ Compile BASE: `a167accfcf7ba3175d51eff393fb7f8238c88e47`
 Regroup the signed stage and point displacements, translate the next waypoint status in its own record, and translate component bytes before sentinel-based indexing. Full 27/630/1252. Ordinary 25/620/1252.
 
 ```diff
---- src/ovl/st0b/text_80101270.c
-+++ src/ovl/st0b/text_80101270.c
+--- src/ovl/st0b/scene_and_near_actors.c
++++ src/ovl/st0b/scene_and_near_actors.c
 @@ -2571,0 +2572 @@
 +    u32 origin;
 @@ -2609 +2610,2 @@

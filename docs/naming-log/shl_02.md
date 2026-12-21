@@ -15,7 +15,7 @@ overlay's symbols file (the family convention of `Stg_near_actor_init`; shl_02 `
 | `func_8011DEA8` | `st06/flyers_and_routes.c` | kept | none | `Stg_integrate_clamped_velocity` |
 | `func_80113878` | `st09/slam_and_throwables.c` | kept | none | `Stg_integrate_clamped_velocity` |
 | `func_80112638` | `st0a/shots_and_particles.c` | kept | none | `Stg_integrate_clamped_velocity` |
-| `func_80111558` | `st0b/text_8010A110.c` | kept | none | `Stg_integrate_clamped_velocity` |
+| `func_80111558` | `st0b/effects_and_shots.c` | kept | none | `Stg_integrate_clamped_velocity` |
 | `func_80102C7C` | `st13/text.c` | kept | none | `Stg_integrate_clamped_velocity` |
 | `func_801107AC` | `st14/text_8010CB98.c` | kept | none | `Stg_integrate_clamped_velocity` |
 

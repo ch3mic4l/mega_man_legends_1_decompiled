@@ -120,8 +120,8 @@ A positive gain flags a strict improvement. For tied alternatives prefer fewer c
 | st09 | `src/ovl/st09/ground_attacker.c` | `St09_init_ground_offset_actor` | 356 | Pa/0u | 4 | Pa/0s | 4 | +0 | 356 / 356 |
 | st09 | `src/ovl/st09/tile_triggers_and_shootables.c` | `Stg_spawn_pass_class21` | 924 | Pa/0u | 228 | Pb/0u | 228 | +0 | 880 / 884 |
 | st0a | `src/ovl/st0a/woods_boss.c` | `Stg_woods_boss_step_circle` | 1092 | Pa/0u | 4 | Pa/0s | 4 | +0 | 1092 / 1092 |
-| st0b | `src/ovl/st0b/text_8010A110.c` | `Stg_aim_state_start` | 372 | Pa/0u | 27 | Pa/0s | 27 | +0 | 364 / 364 |
-| st0b | `src/ovl/st0b/text_8010A110.c` | `Stg_fx_spawn_radial_burst` | 520 | Pa/0u | 124 | Ea/0u | 116 | +8 | 540 / 528 |
+| st0b | `src/ovl/st0b/effects_and_shots.c` | `Stg_aim_state_start` | 372 | Pa/0u | 27 | Pa/0s | 27 | +0 | 364 / 364 |
+| st0b | `src/ovl/st0b/effects_and_shots.c` | `Stg_fx_spawn_radial_burst` | 520 | Pa/0u | 124 | Ea/0u | 116 | +8 | 540 / 528 |
 | st0d | `src/ovl/st0d/text.c` | `Stg_aim_state_start` | 372 | Pa/0u | 27 | Pa/0s | 27 | +0 | 364 / 364 |
 | st0e | `src/ovl/st0e/text_80109094.c` | `Stg_fx_sparks_update` | 864 | Pa/0u | 168 | Pa/0s | 168 | +0 | 904 / 904 |
 | st0e | `src/ovl/st0e/text_80109094.c` | `Stg_fx_spawn_radial_burst` | 520 | Pa/0u | 154 | Da/0u | 149 | +5 | 656 / 696 |
@@ -225,8 +225,8 @@ Each row follows grid order. NxK means K successive scores of N. E marks a compi
 | st09/ground_attacker | `St09_init_ground_offset_actor` | 4x2 11x2 4x4 90x8 4x2 11x2 4x4 89x8 |
 | st09/tile_triggers_and_shootables | `Stg_spawn_pass_class21` | 228x8 229x2 230x2 229x6 228x2 229x4 228x2 229x2 228x4 |
 | st0a/woods_boss | `Stg_woods_boss_step_circle` | 4x2 17x2 4x4 164x2 175x2 164x4 102x2 107x2 102x4 171x2 182x2 171x4 |
-| st0b/text_8010A110 | `Stg_aim_state_start` | 27x2 33x2 27x4 63x2 65x2 63x4 36x2 40x2 36x4 63x2 65x2 63x4 |
-| st0b/text_8010A110 | `Stg_fx_spawn_radial_burst` | 124x2 125x2 124x4 117x2 118x2 117x4 124x2 125x2 124x4 116x2 117x2 116x4 |
+| st0b/effects_and_shots | `Stg_aim_state_start` | 27x2 33x2 27x4 63x2 65x2 63x4 36x2 40x2 36x4 63x2 65x2 63x4 |
+| st0b/effects_and_shots | `Stg_fx_spawn_radial_burst` | 124x2 125x2 124x4 117x2 118x2 117x4 124x2 125x2 124x4 116x2 117x2 116x4 |
 | st0d/text | `Stg_aim_state_start` | 27x2 33x2 27x4 63x2 65x2 63x4 36x2 40x2 36x4 63x2 65x2 63x4 |
 | st0e/text_80109094 | `Stg_fx_sparks_update` | 168x8 171x8 183x8 170x8 |
 | st0e/text_80109094 | `Stg_fx_spawn_radial_burst` | 154x2 155x2 154x4 158x2 159x2 158x4 149x2 150x2 149x4 157x2 158x2 157x4 |
@@ -265,7 +265,7 @@ For each file try the cell shared by the most improved functions at their minima
 4. `src/main/game_800155A4.c` — try **Ca/0u** on `Screen_curtain_draw` (79 left, down 3, 320/324 B).
 5. `src/main/game_80064060.c` — try **Da/32u** on `Score_records_init` (96 left, down 1, 376/396 B).
 6. `src/main/game_80043F34.c` — try **Ea/32u** on `StgFx_step_effect` (112 left, down 14, 568/592 B).
-7. `src/ovl/st0b/text_8010A110.c` — try **Ea/0u** on `Stg_fx_spawn_radial_burst` (116 left, down 8, 528/520 B).
+7. `src/ovl/st0b/effects_and_shots.c` — try **Ea/0u** on `Stg_fx_spawn_radial_burst` (116 left, down 8, 528/520 B).
 8. `src/ovl/st1e/text_80102AFC.c` — try **Ca/0u** on `Stg_scroll_sprite_list` (125 left, down 5, 512/512 B).
 9. `src/ovl/st1d/text.c` — try **Ca/0u** on `St1d_step_burst_then_fade` (129 left, down 1, 476/520 B).
 10. `src/ovl/st0e/text_80109094.c` — try **Da/0u** on `Stg_fx_spawn_radial_burst` (149 left, down 5, 696/520 B).

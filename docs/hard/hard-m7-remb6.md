@@ -14,11 +14,11 @@ Read the remstudy B3 conditions, remb1f/remb4f/remb5f/remh0/remh0b prior reports
 
 Every attempted row took under 10 seconds of compile/compare time after source inspection and stayed below its 25-minute bound. No permuter, farm run, service command, source restoration, fixture removal, or naming commit was needed. Production B3 source was never changed. Two scratch harness mistakes (typedef insertion after the return type, and matching a call instead of a definition) were corrected before measuring the affected rows; no setup failure is reported as a miss. Legacy compiler/merge simulations used authorized sandbox escalation; a preliminary sandbox formlint failed with the known MASPSX -G0 setup issue and passed when rerun after the build with the compiler path available.
 
-### ID166: `func_801048FC` — `st0b/text_80101270`
+### ID166: `func_801048FC` — `st0b/scene_and_near_actors`
 
 Ruling/condition: Complete actor extent. One bounded new legal hypothesis only; the six-line baseline is not promotion evidence. Do not repeat the previous reverse parts-loop plus toggle trial.
 
-Fresh baseline: 6 differing lines, score 40; `diff: func_801048FC (st0b/text_80101270) (nonmatching): 6 differing lines (score 40)`.
+Fresh baseline: 6 differing lines, score 40; `diff: func_801048FC (st0b/scene_and_near_actors) (nonmatching): 6 differing lines (score 40)`.
 
 One hypothesis: Use the unsigned literal directly in the real component loop; retain loop direction, toggle and complete actor extent.
 
@@ -26,13 +26,13 @@ Result: **miss**, 12 differing lines, 2076/2076 B, score 650, address-resolved. 
 
 Commit: none for this B3 row.
 
-branchclash: OK (59 file(s) in 23764bb2b..HEAD); no conflict in `src/ovl/st0b/text_80101270.c`.
+branchclash: OK (59 file(s) in 23764bb2b..HEAD); no conflict in `src/ovl/st0b/scene_and_near_actors.c`.
 
-### ID168: `func_80105DF4` — `st0b/text_80101270`
+### ID168: `func_80105DF4` — `st0b/scene_and_near_actors`
 
 Ruling/condition: Preserve the real component/index allocation domain; no pointer array outside declared extent. Check the baseline and domain before search.
 
-Fresh baseline: 23 differing lines, score 810; `diff: func_80105DF4 (st0b/text_80101270) (nonmatching): 23 differing lines, size 752 vs 748 bytes (score 810)`.
+Fresh baseline: 23 differing lines, score 810; `diff: func_80105DF4 (st0b/scene_and_near_actors) (nonmatching): 23 differing lines, size 752 vs 748 bytes (score 810)`.
 
 One hypothesis: Express states zero/one as an initialization guard and early return; preserve unbounded PS1_P indexing and fallthrough work.
 
@@ -40,7 +40,7 @@ Result: **miss**, 30 differing lines, 748/748 B, score 1615, address-resolved. R
 
 Commit: none for this B3 row.
 
-branchclash: OK (59 file(s) in 23764bb2b..HEAD); no conflict in `src/ovl/st0b/text_80101270.c`.
+branchclash: OK (59 file(s) in 23764bb2b..HEAD); no conflict in `src/ovl/st0b/scene_and_near_actors.c`.
 
 ### ID62: `func_8011B534` — `st05/stage_objects`
 
@@ -110,17 +110,17 @@ Commit: none for this B3 row.
 
 branchclash: OK (59 file(s) in 23764bb2b..HEAD); no conflict in `src/ovl/st0a/woods_boss.c`.
 
-### ID184: `func_80117B14` — `st0b/text_80116A88`
+### ID184: `func_80117B14` — `st0b/lake_encounter`
 
 Ruling/condition: Trigger comparison/load-order search exhausted; prior j422 yielded only devices. No automatic repeat.
 
-Fresh baseline: 7 differing lines, score 255; `diff: func_80117B14 (st0b/text_80116A88) (nonmatching): 7 differing lines (score 255)`.
+Fresh baseline: 7 differing lines, score 255; `diff: func_80117B14 (st0b/lake_encounter) (nonmatching): 7 differing lines (score 255)`.
 
 Result: **deferred**, unchanged FUNCTIONAL. No trial because the study excludes another exhausted search and there is no new legal hypothesis.
 
 Commit: none for this B3 row.
 
-branchclash: OK (59 file(s) in 23764bb2b..HEAD); no conflict in `src/ovl/st0b/text_80116A88.c`.
+branchclash: OK (59 file(s) in 23764bb2b..HEAD); no conflict in `src/ovl/st0b/lake_encounter.c`.
 
 ### ID139: `func_80114A18` — `st09/slam_and_throwables`
 

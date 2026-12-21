@@ -917,10 +917,10 @@ The `.team/swarm/needs-header-w14..w17.md` lists name 59 entries; 34 were plain 
   - `src/ovl/st08/puff_and_tile_fx.c`: 57 E scalar s8; 58 F scalar s8
   - `src/ovl/st0a/boss_exit.c`: 341 E arr s8; 342 F arr s8
   - `src/ovl/st0b/text.c`: 407 E scalar s8; 408 F scalar s8
-  - `src/ovl/st0b/text_80101270.c`: 95 E scalar s8; 96 F scalar s8; 486 E scalar s8; 487 F scalar s8
-  - `src/ovl/st0b/text_8010A110.c`: 97 E scalar s8; 98 F scalar s8
-  - `src/ovl/st0b/text_80116A88.c`: 94 E scalar s8; 95 F scalar s8
-  - `src/ovl/st0b/text_80118D40.c`: 94 E scalar s8; 95 F scalar s8
+  - `src/ovl/st0b/scene_and_near_actors.c`: 95 E scalar s8; 96 F scalar s8; 486 E scalar s8; 487 F scalar s8
+  - `src/ovl/st0b/effects_and_shots.c`: 97 E scalar s8; 98 F scalar s8
+  - `src/ovl/st0b/lake_encounter.c`: 94 E scalar s8; 95 F scalar s8
+  - `src/ovl/st0b/stage_start_step.c`: 94 E scalar s8; 95 F scalar s8
   - `src/ovl/st0c/text.c`: 231 E scalar u8; 232 F scalar s8
   - `src/ovl/st0c/text_80105868.c`: 74 E scalar u8; 75 F scalar s8
   - `src/ovl/st0c/text_80109B1C.c`: 74 E scalar u8; 75 F scalar s8

@@ -88,7 +88,7 @@ Use existing compiler dumps as a cheap filter. Only try a form if a real, alread
 | F088 | `main/game_800485E4` | `Moji_cmd_CE_name_entry` | 1316 | 17 | RED | All 17 are immediates here. The [linked zero relied on a dummy position read](hard-m7-fableswarm1.md#L26), refused under [P13]. |
 | F097 | `main/game_8005ECE0` | `Start_strip_digits_draw` | 240 | 60 | RED | +12 B. [S14 by-name zero](hard-m7-loopthresh1.md#L64) repeats the invariant and uses a word tag. **done: PS1EXACT(M16)** (`1f30ff9087` (lane commit `4f1426c062`)). |
 | F098 | `main/game_8005ECE0` | `Start_pair_digits_draw` | 236 | 53 | RED | +12 B. [P14](hard-m7-loopthresh1.md#L64) needs the same forbidden count recomputation. **done: PS1EXACT(M16)** (`1f30ff9087` (lane commit `4f1426c062`)). |
-| F182 | `st0b/text_8010A110` | `Stg_aim_state_start` | 372 | 22 | RED | 0x20 versus 0x28 frame. [Two saves of one position address](hard-m7-fnlstage7.md#L36) fail [M37 R2]. done: PS1EXACT(M37 R2) at `72a271cc76` (lane commit `d00835993c`) |
+| F182 | `st0b/effects_and_shots` | `Stg_aim_state_start` | 372 | 22 | RED | 0x20 versus 0x28 frame. [Two saves of one position address](hard-m7-fnlstage7.md#L36) fail [M37 R2]. done: PS1EXACT(M37 R2) at `72a271cc76` (lane commit `d00835993c`) |
 | F189 | `st0d/text` | `Stg_aim_state_start` | 372 | 22 | RED | [Identical deficit and duplicate saves](hard-m7-fnlstage7.md#L37). A sibling frame cannot justify both live stores. done: PS1EXACT(M37 R2) at `72a271cc76` (lane commit `d00835993c`) |
 
 ## Global ownership and extent (EXT)

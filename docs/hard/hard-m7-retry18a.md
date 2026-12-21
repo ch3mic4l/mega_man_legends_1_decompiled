@@ -45,7 +45,7 @@ in `4c4fc8279`). So any permuter match would be a device form.
 | `func_80116994` | 172 | 2 | 754 (160 B) | pass-only pointer (d7recall refused) |
 
 **Families.** `tools/families.py` puts none of the 13 in a family. `func_80116304` also has a
-namesake in st0b (`text_8010A110`), but it is a different function, not a copy.
+namesake in st0b (`effects_and_shots`), but it is a different function, not a copy.
 
 **Open question (report).** Should a typed sub-record pointer passed to two or more calls,
 with no field access, count like "two or more field accesses"? If so, eight of these could go

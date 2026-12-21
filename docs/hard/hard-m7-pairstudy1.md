@@ -81,7 +81,7 @@ store of zero over a field and what follows it; see "Sites that look dishonest".
 | C | st00 | `func_8010648C` | `text_801053B8.c` | 248 | 1 | MATCH | 14 cast stores on untyped locals |
 | C | st00 | `func_8010A844` | `text_80106B10.c` | 388 | 3 | 7 reloc | 15 cast stores on untyped locals |
 | C | st1d | `func_8010B988` | `text_8010A570.c` | 356 | 2 | 5 reloc | 5 casts (s8 +0x3B4 twice, untyped group +0x348 at +0x60/+0x64/+0x66), early `StgTmr` pointer; file changed on swfix |
-| C' | st0b | `func_801045F8` | `text_80101270.c` | 772 | 5 | MATCH | 3 s32 casts on `StgSub380` at +0xA4/+0xAC/+0xB4 kept so the table load is not scheduled above them |
+| C' | st0b | `func_801045F8` | `scene_and_near_actors.c` | 772 | 5 | MATCH | 3 s32 casts on `StgSub380` at +0xA4/+0xAC/+0xB4 kept so the table load is not scheduled above them |
 | D | st09 | `Stg_obj_init_links` | `text.c` | 328 | 6 | MATCH | pointer words over the u16 pairs at +0x368/+0x36C/+0x370 |
 | D | st1d | `Stg_obj_init_links` | `text.c` | 328 | 5 | 5 reloc | same pointer words; file changed on swfix |
 | E | st09 | `func_801088B0` | `kind_actors.c` | 476 | 5 | misses by 6 lines (nonreloc 2) | scheduling of the `sw zero` stores at +0x35C/+0x360 |

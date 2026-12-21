@@ -18,7 +18,7 @@ These by-name figures include alias-symbol spelling differences; they are not mi
 baseline address-resolved figures when assessing improvement. Baseline MATCH is never itself
 permission to remove a documented device. All scratch bodies were restored exactly.
 
-## func_801048FC (st0b/text_80101270): miss, about 3 minutes
+## func_801048FC (st0b/scene_and_near_actors): miss, about 3 minutes
 
 Prior forms: `hard.md` (toggle and table-array recipe), `hard-m7-stageasm55.md`,
 `hard-m7-stagesingle2.md`, `hard-m7-retry7b.md`.
@@ -54,7 +54,7 @@ Unlogged typed-byte cursor with the stride advance only on the goto-back edge: 8
 The real void prototype of `Camera_init_scene_motion` was preserved; no empty wrapper was introduced.
 Both scratch variants were restored.
 
-## func_801058E4 (st0b/text_80101270): miss, under 1 minute
+## func_801058E4 (st0b/scene_and_near_actors): miss, under 1 minute
 
 Prior forms: `hard.md`, `hard-m7-stageasm55.md`, `hard-m7-stagesingle2.md`.
 Fresh baseline: 27 lines / score 630, 1252/1252 B; comparable by-name baseline: 37 / 680.
@@ -72,14 +72,14 @@ actual new source variant was measured. No old logged form was repeated as a new
 
 | Unit / function | Baseline | Disposition and blocker | Prior log |
 | --- | --- | --- | --- |
-| `st0b/text_80101270:func_8010179C` | MATCH | untried: D7/F354: raw +0x24 load pins a read across reset stores; typed load/store orders already logged. | hard-m7-stagesingle2.md |
-| `st0b/text_80101270:func_8010295C` | MATCH | untried: D7: array-decay address used once after animation; no second field use. | hard-m7-stagesingle2.md |
-| `st0b/text_80101270:func_80103858` | MATCH | untried: D7: +0x4E0 address passed once after animation; typed pointer adds no second use. | hard-m7-stagesingle2.md |
-| `st0b/text_80101270:func_80104364` | MATCH | untried: D7: +0x4E0 address passed once after calls; direct/guard forms already logged. | hard-m7-stagesingle2.md |
-| `st0b/text_80101270:func_801048FC` | 6 differing lines (score 40) | miss: 11-01 named constant, 11-02 arm duplication/dead-value reuse, independent-store order; toggle register remains. | hard.md; hard-m7-stagesingle2.md |
-| `st0b/text_80101270:func_801058E4` | 27 differing lines (score 630) | miss: 11-02 dead-value reuse: consumed turn scratch reused for speed; regresses. | hard.md; hard-m7-stageasm55.md |
-| `st0b/text_80101270:func_80105DF4` | 23 differing lines, size 752 vs 748 bytes (score 810) | untried: Raw alias heading store was refused; typed turret/member and copy/store orders already logged. | hard-m7-swarm31.md; hard-m7-stagesingle2.md |
-| `st0b/text_80101270:func_801071D0` | 11 differing lines, size 196 vs 200 bytes (score 271) | untried: Keep real three-argument Stg_rowtab_create; typed marker/cursor forms already logged. | hard-m7-stageasm55.md; hard-m7-stagesingle2.md |
+| `st0b/scene_and_near_actors:func_8010179C` | MATCH | untried: D7/F354: raw +0x24 load pins a read across reset stores; typed load/store orders already logged. | hard-m7-stagesingle2.md |
+| `st0b/scene_and_near_actors:func_8010295C` | MATCH | untried: D7: array-decay address used once after animation; no second field use. | hard-m7-stagesingle2.md |
+| `st0b/scene_and_near_actors:func_80103858` | MATCH | untried: D7: +0x4E0 address passed once after animation; typed pointer adds no second use. | hard-m7-stagesingle2.md |
+| `st0b/scene_and_near_actors:func_80104364` | MATCH | untried: D7: +0x4E0 address passed once after calls; direct/guard forms already logged. | hard-m7-stagesingle2.md |
+| `st0b/scene_and_near_actors:func_801048FC` | 6 differing lines (score 40) | miss: 11-01 named constant, 11-02 arm duplication/dead-value reuse, independent-store order; toggle register remains. | hard.md; hard-m7-stagesingle2.md |
+| `st0b/scene_and_near_actors:func_801058E4` | 27 differing lines (score 630) | miss: 11-02 dead-value reuse: consumed turn scratch reused for speed; regresses. | hard.md; hard-m7-stageasm55.md |
+| `st0b/scene_and_near_actors:func_80105DF4` | 23 differing lines, size 752 vs 748 bytes (score 810) | untried: Raw alias heading store was refused; typed turret/member and copy/store orders already logged. | hard-m7-swarm31.md; hard-m7-stagesingle2.md |
+| `st0b/scene_and_near_actors:func_801071D0` | 11 differing lines, size 196 vs 200 bytes (score 271) | untried: Keep real three-argument Stg_rowtab_create; typed marker/cursor forms already logged. | hard-m7-stageasm55.md; hard-m7-stagesingle2.md |
 | `st06/near_actors:Stg_actor_shadow_step` | 7 differing lines, size 640 vs 644 bytes (score 285) | untried: F193: shadow copy precedes its overlapping y update; subtraction/cast variants already logged. | hard-m7-stagerule1.md |
 | `st06/near_actors:func_80108F6C` | 3 differing lines (score 15) | untried: D7: saved +0x348 pointer accesses only one distinct halfword. | hard-m7-retry7b.md |
 | `st06/near_actors:func_8010A684` | 38 differing lines, size 540 vs 552 bytes (score 714) | untried: F18: saved pause-table address survives calls for one lookup; loads-only ruling does not cover it. | hard-m7-stagerule1.md |

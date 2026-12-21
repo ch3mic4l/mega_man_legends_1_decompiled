@@ -59,6 +59,6 @@ Not retried, each with its blocking form already in `docs/hard*.md`:
 
 ## Follow-up outside the pool
 
-st0b `func_8010F3B8` (`src/ovl/st0b/text_8010A110.c`) has the same asm as
+st0b `func_8010F3B8` (`src/ovl/st0b/effects_and_shots.c`) has the same asm as
 st19 `func_80109A38` and should take the same form. st0a `func_80109364` and
 st0d `func_80109498` differ and need their own measure.

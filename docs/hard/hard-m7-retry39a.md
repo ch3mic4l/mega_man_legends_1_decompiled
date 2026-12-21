@@ -26,5 +26,5 @@ The BASE screen compared the source paths in `git diff --name-only master...<bra
 | `st03:func_80100BF8` | 724 | `src/ovl/st03/text.c` | lane3 |
 | `main:func_80027F78` | 932 | `src/main/game_800203A8.c` | lane3, decomp |
 | `st0d:func_80108040` | 1064 | `src/ovl/st0d/text_80104C9C.c` | lane6 |
-| `st0b:func_80117F30` | 1228 | `src/ovl/st0b/text_80116A88.c` | decomp |
+| `st0b:func_80117F30` | 1228 | `src/ovl/st0b/lake_encounter.c` | decomp |
 | `main:func_8002626C` | 1344 | `src/main/game_800203A8.c` | lane3, decomp |
