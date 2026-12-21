@@ -19,7 +19,7 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `shl_03 0x800D8E2C` | `Shl03_impact_variants` (was `D_800D8E2C`) | data | `Shl03_spawn_impact` at `src/ovl/shl_03/text.c:191`. The selected player level indexes the variant written to the spawned impact effect. |
+| `shl_03 0x800D8E2C` | `Shl03_impact_variants` (was `D_800D8E2C`) | data | `Shl03_spawn_impact` at `src/ovl/shl_03/trail_shot.c:191`. The selected player level indexes the variant written to the spawned impact effect. |
 
 ### m7-shllogoname1 r1
 
@@ -62,6 +62,6 @@ and the FAKEMATCH body `Shl03_update_shot`.
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `StgFx.kind` | `flag` (was `kind`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/shl_03/text.c` |
-| `StgFx.f2` | `kind` (was `f2`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/shl_03/text.c` |
-| `StgFx.f38` | `pos` (was `f38`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/shl_03/text.c` |
+| `StgFx.kind` | `flag` (was `kind`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/shl_03/trail_shot.c` |
+| `StgFx.f2` | `kind` (was `f2`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/shl_03/trail_shot.c` |
+| `StgFx.f38` | `pos` (was `f38`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/shl_03/trail_shot.c` |

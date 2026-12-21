@@ -105,7 +105,7 @@ How I read the forms:
   (`tools/devicelint.py:3613-3652`) looks for a dereferenced pointer cast over byte-offset arithmetic and skips a base whose own
   type is bytes, and this read is a subscript of a double cast over the `u8[]` symbol `D_800B51B0`. By its wording [M39] refuses a
   byte-offset cast read on a typed record, and D22's advice is "use the typed field/index, or move an admitted access into a
-  registered ps1-split accessor". MATCHING `Shl03_initialize_shot` (`src/ovl/shl_03/text.c:92`) has the same kind of read; not
+  registered ps1-split accessor". MATCHING `Shl03_initialize_shot` (`src/ovl/shl_03/trail_shot.c:92`) has the same kind of read; not
   touched here.
 - **The named field needs a device.** The plain field read does not match (T4): the original forms the byte's address once and
   loads the byte through it for each axis. `PS1_GET_S8_SCALAR` (`include/ps1ops.h:189`, a registered ps1-split macro) gives that

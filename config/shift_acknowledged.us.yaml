@@ -58,7 +58,7 @@ units:
   shl_02:
     src/ovl/shl_02/aimed_shot.c.o: {abs-sym.bss: 4}
   shl_03:
-    src/ovl/shl_03/text.c.o: {abs-sym.bss: 2}
+    src/ovl/shl_03/trail_shot.c.o: {abs-sym.bss: 2}
   shl_04:
     src/ovl/shl_04/text.c.o: {abs-sym.data: 2}
   shl_05:

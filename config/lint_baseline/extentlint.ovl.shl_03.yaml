@@ -9,7 +9,7 @@
   kind: "baseline"
   tool: "extentlint"
   rule: "LINT"
-  file: "src/ovl/shl_03/text.c"
+  file: "src/ovl/shl_03/trail_shot.c"
   function: "Shl03_spawn_impact"
   text: "line +10: `memcpy(&fx->pos, rec + 0x14, 8);` offsets a byte view of a record (`rec + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "c344332c6c65860afef9e0a3d1abf458f83e35fa1e333345396bf4bcac521b46"
