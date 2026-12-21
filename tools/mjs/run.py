@@ -16,6 +16,7 @@ import uuid
 
 sys.path.append(str(Path(__file__).resolve().parents[1]))
 import filenames
+import gitrec
 import portable
 from submit_lock import submit_lock
 import verdicts
@@ -109,9 +110,7 @@ def publish(source, target, sha, ref, audit=True):
 
 
 def submodules(source, rev, prefix):
-    for line in git('ls-tree', '-r', rev, cwd=source).splitlines():
-        metadata, path = line.split('\t', 1)
-        mode, kind, sha = metadata.split()
+    for mode, _kind, sha, path in gitrec.tree_entries(git('ls-tree', '-r', '-z', rev, cwd=source)):
         if mode != '160000':
             continue
         full = prefix / path

@@ -12,7 +12,11 @@ import shutil
 import stat
 import struct
 import subprocess
+import sys
 import tempfile
+
+sys.path.append(str(Path(__file__).resolve().parents[1]))
+import gitrec  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 SNAPSHOTS = Path('/mjs/runs/mml-codesnap')
@@ -119,10 +123,10 @@ def c_scan(text):
 
 def c_scan_listing(rev, root=ROOT):
     """One line per segment C file at REV: its path and `c_scan` sets (read from git objects, not the work tree)."""
-    entries = [line.split(b'\t', 1) for line in subprocess.check_output(
-        ['git', 'ls-tree', '-r', '--full-tree', rev, '--', *(d.rstrip('/') for d in SPLIT_C_DIRS)], cwd=root).splitlines()]
-    entries = [(meta.split()[2].decode(), path.decode()) for meta, path in entries
-               if meta.split()[1] == b'blob' and path.endswith(b'.c') and path.decode().startswith(SPLIT_C_DIRS)]
+    entries = gitrec.tree_entries(subprocess.check_output(
+        ['git', 'ls-tree', '-r', '-z', '--full-tree', rev, '--', *(d.rstrip('/') for d in SPLIT_C_DIRS)], cwd=root))
+    entries = [(e.oid, e.path) for e in entries
+               if e.kind == 'blob' and e.path.endswith('.c') and e.path.startswith(SPLIT_C_DIRS)]
     if not entries:
         return b''
     data = subprocess.run(['git', 'cat-file', '--batch'], cwd=root, check=True, capture_output=True,
@@ -145,7 +149,8 @@ def split_digest(rev, root=ROOT):
         raise ValueError('codesnap: expected a full revision')
     # ls-tree does not expand globs: list the tree and match here (a folder entry matches everything below it)
     lines = subprocess.check_output(['git', 'ls-tree', '-r', '--full-tree', rev], cwd=root).splitlines(keepends=True)
-    listing = b''.join(line for line in lines if split_input(line.split(b'\t', 1)[1].rstrip(b'\n').decode()))
+    # the digest hashes git's own lines, so it stays the one of the published snapshots
+    listing = b''.join(line for line in lines if split_input(gitrec.tree_entries(line, z=False)[0].path))
     if not listing:
         raise ValueError('codesnap: no split inputs at ' + rev)
     return sha256(b'mml-split-%d\n' % SPLIT_FORMAT + listing + b'c-scan\n' + c_scan_listing(rev, root))

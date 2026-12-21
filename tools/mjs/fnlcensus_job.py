@@ -19,6 +19,7 @@ ROOT = HERE.parents[1]
 sys.path[:0] = [str(HERE), str(ROOT / "tools")]
 
 from fnlcensus import DEFAULT_LANES  # noqa: E402
+import gitrec  # noqa: E402
 import mjs_priority  # noqa: E402
 import reportlint_job as shared  # noqa: E402
 from host import require_caller  # noqa: E402
@@ -89,10 +90,12 @@ def plan(tree, rev="HEAD", tasks_file=None):
     for name, sha in list(heads.items()):
         result = subprocess.run(["git", "merge-base", "--is-ancestor", sha, integration_tip],
                                 cwd=tree, capture_output=True, text=True)
-        if result.returncode == 0:
+        try:
+            merged = gitrec.ancestor(result.returncode, stderr=result.stderr)
+        except gitrec.GitRecordError as e:
+            raise shared.Refused(f"cannot determine whether lane {name} is merged: {e}") from e
+        if merged:
             excluded[name] = heads.pop(name)
-        elif result.returncode != 1:
-            raise shared.Refused(f"cannot determine whether lane {name} is merged: {result.stderr.strip()}")
     for i, t in enumerate(tasks):
         if i in fallback:
             t["run_lane"] = fallback[i]

@@ -72,6 +72,7 @@ from pathlib import Path
 
 import farm_gate
 import filenames
+import gitrec
 import pathroot
 
 HEADER = "# checksummary: record v1"
@@ -434,11 +435,7 @@ def mjs_foreign(tree, o, head):
 
 
 def is_ancestor(tree, older, newer):
-    try:
-        return subprocess.run(["git", "merge-base", "--is-ancestor", older, newer], cwd=tree, capture_output=True,
-                              timeout=60).returncode == 0
-    except (OSError, subprocess.TimeoutExpired):
-        return False
+    return gitrec.known_ancestor(tree, older, newer, "checksummary")
 
 
 def passed(o):
