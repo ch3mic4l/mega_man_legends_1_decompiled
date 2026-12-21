@@ -6,7 +6,6 @@ from pathlib import Path
 import re
 import subprocess
 import sys
-import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
 
@@ -29,7 +28,7 @@ def compare(left, right, pacing=False):
             return 'UNKNOWN missing endpoint'
         fields = statecmp.parse(rows[0])
         need = REQUIRED | ({f'page{i}' for i in range(512)} if pacing else set())
-        if not need.issubset(dict(fields)):
+        if not need.issubset(dict(fields)) or any(not k or not v for k, v in fields):
             return 'UNKNOWN incomplete evidence'
         tokens.append(fields)
     c = statecmp.compare(*tokens, allow=allow)

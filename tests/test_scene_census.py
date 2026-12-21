@@ -1,0 +1,60 @@
+"""Synthetic scene tables and replay endpoints only."""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
+from pc import scene_census as census, scene_compare as probe
+
+
+def test_dispatch_and_skip():
+    table = 'dlabel modes\n /* A 80000000 34121080 */ .word child\nenddlabel modes'
+    assert list(census.words(table)) == [('modes', 0x80000000, [0x80101234])]
+    text = """void scene(void) {
+    /* if (Scene_check_skip_request()) { fake(); } */
+    if (Scene_check_skip_request() && ready) {
+        if (n) { Sce_flag_set(42); }
+        h->f04 = 7;
+    }
+    Stage_request_entry = 5;
+}"""
+    (name, line, body), = census.functions(census.clean(text))
+    assert name == 'scene'
+    gate, = census.skips(body, line)
+    assert 'L3' in gate and 'ready' in gate and 'Sce_flag_set(42)' in gate
+    assert 'f04 = 7' in gate and 'entry' not in gate
+    assert 'Stage_request_entry = 5' in census.effects(body)
+
+
+def endpoint(frame=10):
+    return f'\nLOAD 1\nRESULT 1 0\nend pass={frame} ' + ' '.join(k + '=1' for k in sorted(probe.REQUIRED))
+
+
+def test_findings():
+    watch = endpoint()
+    assert probe.evaluate(watch, endpoint(9), 'a').startswith('PASS approved pass')
+    for field in ('flags', 'save', 'x', 'request', 'zenny_check'):
+        assert probe.compare(watch, watch.replace(field + '=1', field + '=2')).startswith('finding')
+    for missing in ('LOAD 1', 'items=1', 'end pass', 'RESULT 1'):
+        assert probe.evaluate(watch, watch.replace(missing, ''), 'a').startswith('UNKNOWN')
+    assert 'gate' in probe.evaluate(watch, watch.replace('RESULT 1', 'RESULT 0'), 'a')
+    assert 'held' in probe.evaluate(watch, watch, 'b')
+
+
+def test_pacing():
+    assert probe.compare(endpoint(), endpoint(), True).startswith('UNKNOWN')
+    full = endpoint() + ''.join(f' page{i}=0' for i in range(512))
+    assert probe.compare(full, full, True).startswith('PASS')
+    for k in ('page511', 'pass'):
+        assert probe.compare(full, full.replace(k + '=', k + '=2'), True).startswith('finding')
+
+
+def test_decisions():
+    assert 'not run' in census.disposition(None)
+    row = dict(choice=False, a='PASS approved pass', b='not run')
+    assert census.disposition(row).startswith("game's own path")
+    row['choice'] = True
+    assert census.disposition(row).startswith('UNKNOWN')
+    row.update(choice=False, a='finding flags', b='PASS approved pass')
+    assert census.disposition(row).startswith('UNKNOWN')
+    row['pacing'] = 'PASS approved -'
+    assert census.disposition(row).startswith('run fast')
