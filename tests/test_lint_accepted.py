@@ -1,6 +1,7 @@
 """tools/lint_accepted.py: the exact accepted-findings list of devicelint and fakematch (m7-linttool1fix2, orchestrator 2026-11-22 11:50)."""
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -711,17 +712,126 @@ def history_at(clone, path, func, rev, listed):
         os.chdir(old)
 
 
-def path_now(path, rev):
+RENAME_STATUS = re.compile(r"[RC]([0-9]{1,3})")
+
+
+class RenameRecordError(ValueError):
+    """A `git diff --name-status` rename output that path_now refuses (malformed record, no destination, two destinations)."""
+
+
+def rename_destination(moved, path):
+    """The one destination `git diff --name-status` output `moved` gives `path`. Fail closed (m7-filenames3fix1, review P2): every
+    line must be a whole rename or copy record, `R<score>` / `C<score>` (score 0-100, digits only) and exactly three tab fields;
+    any other line is an error, never skipped; no record for `path`, or more than one, is an error too."""
+    found = []
+    for line in moved.splitlines():
+        fields = line.split("\t")
+        status = RENAME_STATUS.fullmatch(fields[0])
+        if status is None or int(status.group(1)) > 100 or len(fields) != 3 or not fields[1] or not fields[2]:
+            raise RenameRecordError(f"not a git rename/copy record: {line!r}")
+        if fields[1] == path:
+            found.append(fields[2])
+    if len(found) != 1:
+        raise RenameRecordError(f"{path}: {'no' if not found else len(found)} rename record(s), need exactly one ({found})")
+    return found[0]
+
+
+def path_now(path, rev, root=ROOT):
     """`path` (as named at the pinned revision `rev`) under its name at HEAD: itself, or the one path git's rename detection maps it
-    to since `rev` (the 1.0.1 file renames: the list's entries name the new path, in `file` and in the finding text), else the test
-    fails (never another file's entry)."""
-    if subprocess.run(["git", "cat-file", "-e", f"HEAD:{path}"], cwd=ROOT, capture_output=True).returncode == 0:
+    to since `rev` (the 1.0.1 file renames: the list's entries name the new path, in `file` and in the finding text), else an error
+    (never another file's entry). A failing git child raises CalledProcessError."""
+    listed = subprocess.run(["git", "ls-tree", "--name-only", "HEAD", "--", path], cwd=root, check=True, capture_output=True,
+                            text=True).stdout.splitlines()
+    if listed == [path]:
         return path
     moved = subprocess.run(["git", "diff", "--name-status", "--find-renames", "-l0", "--diff-filter=R", rev, "HEAD", "--", "src/"],
-                           cwd=ROOT, check=True, capture_output=True, text=True).stdout
-    new = [f[2] for f in (ln.split("\t") for ln in moved.splitlines()) if len(f) == 3 and f[1] == path]
-    assert len(new) == 1, f"{path}: not at HEAD and not one rename since {rev} ({new})"
-    return new[0]
+                           cwd=root, check=True, capture_output=True, text=True).stdout
+    return rename_destination(moved, path)
+
+
+OLD, NEW = "src/ovl/st13/text_80104F90.c", "src/ovl/st13/objects_and_actors.c"
+
+
+@pytest.mark.parametrize("status", ["R100", "R0", "R086", "C100", "C075"])
+def test_rename_destination_accepts_whole_records(status):
+    moved = f"R100\tsrc/a.c\tsrc/b.c\n{status}\t{OLD}\t{NEW}\n"
+    assert rename_destination(moved, OLD) == NEW
+
+
+@pytest.mark.parametrize("line", [
+    f"Rbogus\t{OLD}\t{NEW}",                 # score not digits
+    f"R101\t{OLD}\t{NEW}",                   # score over 100
+    f"R\t{OLD}\t{NEW}",                      # no score
+    f"R-1\t{OLD}\t{NEW}",                    # sign
+    f"R1000\t{OLD}\t{NEW}",                  # four digits
+    f"r100\t{OLD}\t{NEW}",                   # lower case
+    f"M\t{OLD}",                             # unknown status, two fields
+    f"X100\t{OLD}\t{NEW}",                   # unknown status letter
+    f"D\t{OLD}\t{NEW}",                      # status without a score
+    f"R100\t{OLD}",                          # missing destination field
+    f"R100\t{OLD}\t{NEW}\textra",            # extra field
+    f"R100\t{OLD}\t",                        # empty destination
+    f"R100\t\t{NEW}",                        # empty source
+    "",                                      # blank line
+])
+def test_rename_destination_refuses_malformed_records(line):
+    """A bad record refuses the whole output, also when it names another file and a valid record for `path` follows."""
+    with pytest.raises(RenameRecordError, match="not a git rename/copy record"):
+        rename_destination(f"{line}\nR100\t{OLD}\t{NEW}\n", OLD)
+    with pytest.raises(RenameRecordError, match="not a git rename/copy record"):
+        rename_destination(f"R100\t{OLD}\t{NEW}\n{line.replace(OLD, 'src/other.c')}\n", OLD)
+
+
+def test_rename_destination_refuses_no_match():
+    with pytest.raises(RenameRecordError, match="no rename record"):
+        rename_destination("R100\tsrc/a.c\tsrc/b.c\n", OLD)
+    with pytest.raises(RenameRecordError, match="no rename record"):
+        rename_destination("", OLD)
+
+
+def test_rename_destination_refuses_two_matches():
+    with pytest.raises(RenameRecordError, match="2 rename record"):
+        rename_destination(f"R100\t{OLD}\t{NEW}\nC090\t{OLD}\tsrc/ovl/st13/copy.c\n", OLD)
+
+
+def _repo(tmp_path):
+    """A scratch repository: `src/a.c` and `src/keep.c`, then `src/a.c` renamed to `src/b.c`. Returns (repo, first commit)."""
+    repo = tmp_path / "repo"
+    (repo / "src").mkdir(parents=True)
+    git = lambda *a: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=repo, check=True,
+                                    capture_output=True, text=True).stdout.strip()
+    git("init", "-q")
+    (repo / "src" / "a.c").write_text("int a(void) { return 1; }\n" * 20)
+    (repo / "src" / "keep.c").write_text("int keep;\n")
+    git("add", "-A")
+    git("commit", "-qm", "one")
+    first = git("rev-parse", "HEAD")
+    git("mv", "src/a.c", "src/b.c")
+    git("commit", "-qm", "two")
+    return repo, first
+
+
+def test_path_now_follows_one_real_rename(tmp_path):
+    repo, first = _repo(tmp_path)
+    assert path_now("src/a.c", first, root=repo) == "src/b.c"
+    assert path_now("src/keep.c", first, root=repo) == "src/keep.c"
+
+
+def test_path_now_refuses_a_path_with_no_rename(tmp_path):
+    repo, first = _repo(tmp_path)
+    with pytest.raises(RenameRecordError, match="no rename record"):
+        path_now("src/gone.c", first, root=repo)
+
+
+def test_path_now_fails_when_git_fails(tmp_path, monkeypatch):
+    repo, _ = _repo(tmp_path)
+    with pytest.raises(subprocess.CalledProcessError):        # the diff child: an unknown revision
+        path_now("src/a.c", "0" * 40, root=repo)
+    plain = tmp_path / "plain"
+    plain.mkdir()
+    monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path))
+    with pytest.raises(subprocess.CalledProcessError):        # the ls-tree child: not a repository
+        path_now("src/a.c", "HEAD", root=plain)
 
 
 @pytest.mark.skipif(subprocess.run(["git", "cat-file", "-e", f"{LANE3_TIP}^{{commit}}"], cwd=ROOT).returncode != 0,
