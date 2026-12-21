@@ -923,6 +923,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane6 | m7-input20a r1: m7-input20a r1 (mml-m7-input20a-r1, 2026-12-21, BASE `9997f8d6fb`): `docs/claims.md` (own row), `src/pc/features/input/input.c`, `src/pc/features/input/input.h`, `src/pc/features/input/input_sdl.h`, `src/pc/sdl/pad_sdl.c`, `src/pc/sdl/pad_sdl.h`, `src/pc/sdl/video.c`, `src/pc/sdl/video.h`, `src/pc/game/user_config.c`, `src/pc/game/user_config.h`, `src/pc/game/pc_main.c`, `src/pc/padinput/padinput.c`, `src/pc/padinput/padinput.h`, `src/pc/padinput/base_pad.c`, `src/pc/padinput/actions.c`, `tools/pc/configure_pc.py`, `tests/test_configure_pc.py`, `tests/test_pc_user.py`, `docs/playing.md`, `docs/pc-port.md`, `docs/design-2.0/controls.md`; local test: lane tip (orchestrator) | released |
 | decomp | m7-input20afix1 r1: m7-input20afix1 r1 (mml-m7-input20afix1-r1, 2026-12-21, BASE `1a541acff8`): `docs/claims.md` (own row), `src/pc/features/input/input.c`, `src/pc/features/input/input.h`, `src/pc/features/input/input_sdl.h`, `src/pc/sdl/pad_sdl.c`, `src/pc/sdl/pad_sdl.h`, `src/pc/padinput/actions.c`, `docs/pc-port.md`; local test: lane tip (orchestrator) | released |
 | swfix | m7-design2menu1 r1: docs/design-2.0/options-menu.md (new), docs/design-2.0/README.md (study list row); local test: lane tip (orchestrator) | live |
+| swfix | m7-design2menu1 r1: docs/design-2.0/options-menu.md (new), docs/design-2.0/README.md (study list row); local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
