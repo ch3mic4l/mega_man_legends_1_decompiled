@@ -11,8 +11,8 @@ Use a complete eight-byte output and an aligned source-row snapshot, including t
 Linked comparison: 2/60, 76/76. Normal ELF: 13/19 words, 76/76 B, differs.
 
 ```diff
---- BASE/src/main/model_tables.c
-+++ aligned-source/src/main/model_tables.c
+--- BASE/src/main/game_8002D004.c
++++ aligned-source/src/main/game_8002D004.c
 @@ -1,11 +1,8 @@
  u8 *Table_copy_row8(u8 *dst, u32 table, s32 i) {
      Row8 *tbl = PS1_P(Row8, table);
@@ -38,8 +38,8 @@ Use a complete eight-byte output and an aligned source-row snapshot, including t
 Linked comparison: 5/265, 76/76. Normal ELF: 11/19 words, 76/76 B, differs.
 
 ```diff
---- BASE/src/main/model_tables.c
-+++ first-field/src/main/model_tables.c
+--- BASE/src/main/game_8002D004.c
++++ first-field/src/main/game_8002D004.c
 @@ -1,11 +1,10 @@
  u8 *Table_copy_row8(u8 *dst, u32 table, s32 i) {
      Row8 *tbl = PS1_P(Row8, table);
@@ -67,8 +67,8 @@ Snapshot the aligned source as one aggregate, then copy its eight-byte represent
 Linked comparison: 10/1005, 108/76. Normal ELF: 0/27 words, 108/76 B, differs.
 
 ```diff
---- BASE/src/main/model_tables.c
-+++ initialized-copy/src/main/model_tables.c
+--- BASE/src/main/game_8002D004.c
++++ initialized-copy/src/main/game_8002D004.c
 @@ -1,11 +1,6 @@
  u8 *Table_copy_row8(u8 *dst, u32 table, s32 i) {
 -    Row8 *tbl = PS1_P(Row8, table);
@@ -93,8 +93,8 @@ Keep both words in the actual row type and apply the registered unaligned copy a
 Linked comparison: 13/1170, 112/76. Normal ELF: 3/28 words, 112/76 B, differs.
 
 ```diff
---- BASE/src/main/model_tables.c
-+++ row-compound/src/main/model_tables.c
+--- BASE/src/main/game_8002D004.c
++++ row-compound/src/main/game_8002D004.c
 @@ -1,11 +1,7 @@
  u8 *Table_copy_row8(u8 *dst, u32 table, s32 i) {
      Row8 *tbl = PS1_P(Row8, table);
@@ -119,8 +119,8 @@ Snapshot the aligned source as one aggregate, then copy its eight-byte represent
 Linked comparison: 2/60, 76/76. Normal ELF: 13/19 words, 76/76 B, differs.
 
 ```diff
---- BASE/src/main/model_tables.c
-+++ row-copy/src/main/model_tables.c
+--- BASE/src/main/game_8002D004.c
++++ row-copy/src/main/game_8002D004.c
 @@ -1,11 +1,6 @@
  u8 *Table_copy_row8(u8 *dst, u32 table, s32 i) {
 -    Row8 *tbl = PS1_P(Row8, table);
@@ -145,8 +145,8 @@ Keep both words in the actual row type and apply the registered unaligned copy a
 Linked comparison: 13/1170, 112/76. Normal ELF: 3/28 words, 112/76 B, differs.
 
 ```diff
---- BASE/src/main/model_tables.c
-+++ row-words/src/main/model_tables.c
+--- BASE/src/main/game_8002D004.c
++++ row-words/src/main/game_8002D004.c
 @@ -1,11 +1,6 @@
  u8 *Table_copy_row8(u8 *dst, u32 table, s32 i) {
      Row8 *tbl = PS1_P(Row8, table);
@@ -170,8 +170,8 @@ Use a complete eight-byte output and an aligned source-row snapshot, including t
 Linked comparison: 7/278, 76/76. Normal ELF: 11/19 words, 76/76 B, differs.
 
 ```diff
---- BASE/src/main/model_tables.c
-+++ second-field/src/main/model_tables.c
+--- BASE/src/main/game_8002D004.c
++++ second-field/src/main/game_8002D004.c
 @@ -1,11 +1,10 @@
  u8 *Table_copy_row8(u8 *dst, u32 table, s32 i) {
      Row8 *tbl = PS1_P(Row8, table);
@@ -199,8 +199,8 @@ Snapshot the aligned source as one aggregate, then copy its eight-byte represent
 Linked comparison: 2/60, 76/76. Normal ELF: 13/19 words, 76/76 B, differs.
 
 ```diff
---- BASE/src/main/model_tables.c
-+++ union-member/src/main/model_tables.c
+--- BASE/src/main/game_8002D004.c
++++ union-member/src/main/game_8002D004.c
 @@ -1,11 +1,8 @@
  u8 *Table_copy_row8(u8 *dst, u32 table, s32 i) {
 -    Row8 *tbl = PS1_P(Row8, table);
@@ -227,8 +227,8 @@ Snapshot the aligned source as one aggregate, then copy its eight-byte represent
 Linked comparison: 2/60, 76/76. Normal ELF: 13/19 words, 76/76 B, differs.
 
 ```diff
---- BASE/src/main/model_tables.c
-+++ union-row-copy/src/main/model_tables.c
+--- BASE/src/main/game_8002D004.c
++++ union-row-copy/src/main/game_8002D004.c
 @@ -1,11 +1,7 @@
  u8 *Table_copy_row8(u8 *dst, u32 table, s32 i) {
 -    Row8 *tbl = PS1_P(Row8, table);
@@ -256,8 +256,8 @@ The second neighbor loop compares the node keys at +2 for c and rec after loadin
 Linked comparison: 0/0, 648/648. Normal ELF: 162/162 words, 648/648 B, whole MATCH.
 
 ```diff
---- BASE/src/main/camera.c
-+++ fields/src/main/camera.c
+--- BASE/src/main/game_80037534.c
++++ fields/src/main/game_80037534.c
 @@ -2,5 +2,4 @@
      u32 x, z, i, nx, nz;
      s32 c;
@@ -291,8 +291,8 @@ The second neighbor loop compares the node keys at +2 for c and rec after loadin
 Linked comparison: 4/26, 648/648. Normal ELF: 158/162 words, 648/648 B, differs.
 
 ```diff
---- BASE/src/main/camera.c
-+++ fields-key-plain/src/main/camera.c
+--- BASE/src/main/game_80037534.c
++++ fields-key-plain/src/main/game_80037534.c
 @@ -2,12 +2,10 @@
      u32 x, z, i, nx, nz;
      s32 c;
@@ -327,8 +327,8 @@ The second neighbor loop compares the node keys at +2 for c and rec after loadin
 Linked comparison: 4/26, 648/648. Normal ELF: 158/162 words, 648/648 B, differs.
 
 ```diff
---- BASE/src/main/camera.c
-+++ fields-plain/src/main/camera.c
+--- BASE/src/main/game_80037534.c
++++ fields-plain/src/main/game_80037534.c
 @@ -2,12 +2,10 @@
      u32 x, z, i, nx, nz;
      s32 c;
@@ -363,8 +363,8 @@ Read the high half of StgNode.key at +2 through its declared 32-bit field. Compa
 Linked comparison: 0/0, 648/648. Normal ELF: 162/162 words, 648/648 B, whole MATCH.
 
 ```diff
---- BASE/src/main/camera.c
-+++ macro-raw-frame/src/main/camera.c
+--- BASE/src/main/game_80037534.c
++++ macro-raw-frame/src/main/game_80037534.c
 @@ -2,5 +2,4 @@
      u32 x, z, i, nx, nz;
      s32 c;
@@ -398,8 +398,8 @@ Read the high half of StgNode.key at +2 through its declared 32-bit field. Compa
 Linked comparison: 40/1095, 636/648. Normal ELF: 24/162 words, 636/648 B, differs.
 
 ```diff
---- BASE/src/main/camera.c
-+++ macro-window-frame/src/main/camera.c
+--- BASE/src/main/game_80037534.c
++++ macro-window-frame/src/main/game_80037534.c
 @@ -1,6 +1,10 @@
  void Stage_idx_break_cell_step(u16 cell) {
 +    typedef struct {
@@ -452,8 +452,8 @@ Read the high half of StgNode.key at +2 through its declared 32-bit field. Compa
 Linked comparison: 44/1121, 636/648. Normal ELF: 22/162 words, 636/648 B, differs.
 
 ```diff
---- BASE/src/main/camera.c
-+++ macro-window-plain/src/main/camera.c
+--- BASE/src/main/game_80037534.c
++++ macro-window-plain/src/main/game_80037534.c
 @@ -1,18 +1,21 @@
  void Stage_idx_break_cell_step(u16 cell) {
 +    typedef struct {
@@ -506,8 +506,8 @@ The second neighbor loop compares the node keys at +2 for c and rec after loadin
 Linked comparison: 40/1100, 644/648. Normal ELF: 7/162 words, 644/648 B, differs.
 
 ```diff
---- BASE/src/main/camera.c
-+++ origin-record-key/src/main/camera.c
+--- BASE/src/main/game_80037534.c
++++ origin-record-key/src/main/game_80037534.c
 @@ -2,5 +2,5 @@
      u32 x, z, i, nx, nz;
      s32 c;
@@ -543,8 +543,8 @@ The second neighbor loop compares the node keys at +2 for c and rec after loadin
 Linked comparison: 44/1126, 644/648. Normal ELF: 6/162 words, 644/648 B, differs.
 
 ```diff
---- BASE/src/main/camera.c
-+++ origin-record-key-plain/src/main/camera.c
+--- BASE/src/main/game_80037534.c
++++ origin-record-key-plain/src/main/game_80037534.c
 @@ -2,12 +2,12 @@
      u32 x, z, i, nx, nz;
      s32 c;
@@ -581,8 +581,8 @@ Read the high half of StgNode.key at +2 through its declared 32-bit field. Compa
 Linked comparison: 0/0, 648/648. Normal ELF: 162/162 words, 648/648 B, whole MATCH.
 
 ```diff
---- BASE/src/main/camera.c
-+++ shift-raw-frame/src/main/camera.c
+--- BASE/src/main/game_80037534.c
++++ shift-raw-frame/src/main/game_80037534.c
 @@ -2,5 +2,4 @@
      u32 x, z, i, nx, nz;
      s32 c;
@@ -616,8 +616,8 @@ Read the high half of StgNode.key at +2 through its declared 32-bit field. Compa
 Linked comparison: 40/1095, 636/648. Normal ELF: 24/162 words, 636/648 B, differs.
 
 ```diff
---- BASE/src/main/camera.c
-+++ shift-window-frame/src/main/camera.c
+--- BASE/src/main/game_80037534.c
++++ shift-window-frame/src/main/game_80037534.c
 @@ -1,6 +1,10 @@
  void Stage_idx_break_cell_step(u16 cell) {
 +    typedef struct {
@@ -670,8 +670,8 @@ Read the high half of StgNode.key at +2 through its declared 32-bit field. Compa
 Linked comparison: 44/1121, 636/648. Normal ELF: 22/162 words, 636/648 B, differs.
 
 ```diff
---- BASE/src/main/camera.c
-+++ shift-window-plain/src/main/camera.c
+--- BASE/src/main/game_80037534.c
++++ shift-window-plain/src/main/game_80037534.c
 @@ -1,18 +1,21 @@
  void Stage_idx_break_cell_step(u16 cell) {
 +    typedef struct {
@@ -726,8 +726,8 @@ Separate the four linked words from the unchecked tail, or copy the selected wor
 Linked comparison: 50/2333, 768/704. Normal ELF: 60/192 words, 768/704 B, differs.
 
 ```diff
---- BASE/src/main/request_screen_fx.c
-+++ snapshot-word/src/main/request_screen_fx.c
+--- BASE/src/main/game_80063BA8.c
++++ snapshot-word/src/main/game_80063BA8.c
 @@ -2,4 +2,5 @@
      PL_WORK *pl = (PL_WORK *)D_800B51B0;
      ReqRec *req = D_800987B0;
@@ -759,8 +759,8 @@ Separate the four linked words from the unchecked tail, or copy the selected wor
 Linked comparison: 70/3673, 824/704. Normal ELF: 56/206 words, 824/704 B, differs.
 
 ```diff
---- BASE/src/main/request_screen_fx.c
-+++ table-snapshot/src/main/request_screen_fx.c
+--- BASE/src/main/game_80063BA8.c
++++ table-snapshot/src/main/game_80063BA8.c
 @@ -2,4 +2,5 @@
      PL_WORK *pl = (PL_WORK *)D_800B51B0;
      ReqRec *req = D_800987B0;
@@ -800,8 +800,8 @@ Separate the four linked words from the unchecked tail, or copy the selected wor
 Linked comparison: 12/80, 704/704. Normal ELF: 164/176 words, 704/704 B, differs.
 
 ```diff
---- BASE/src/main/request_screen_fx.c
-+++ table-tail/src/main/request_screen_fx.c
+--- BASE/src/main/game_80063BA8.c
++++ table-tail/src/main/game_80063BA8.c
 @@ -27,5 +27,5 @@
              Moji_work_stop_all();
          }
@@ -827,8 +827,8 @@ Use the already-tested manual-aim mask as the call input or preserve the record 
 Linked comparison: 1/200, 712/712. Normal ELF: 177/178 words, 712/712 B, differs.
 
 ```diff
---- BASE/src/main/actor_actions.c
-+++ init-fallthrough/src/main/actor_actions.c
+--- BASE/src/main/game_8003BE40.c
++++ init-fallthrough/src/main/game_8003BE40.c
 @@ -4,5 +4,7 @@
      s16 cur2, step;
 
@@ -853,8 +853,8 @@ Use the already-tested manual-aim mask as the call input or preserve the record 
 Linked comparison: 1/200, 712/712. Normal ELF: 177/178 words, 712/712 B, differs.
 
 ```diff
---- BASE/src/main/actor_actions.c
-+++ manual-mode-variable/src/main/actor_actions.c
+--- BASE/src/main/game_8003BE40.c
++++ manual-mode-variable/src/main/game_8003BE40.c
 @@ -1,3 +1,4 @@
  void Actor_action_aim_target(u8 *rec) {
 +    enum { manual_mode = 2 };
@@ -878,8 +878,8 @@ Use the already-tested manual-aim mask as the call input or preserve the record 
 Linked comparison: 28/395, 716/712. Normal ELF: 9/179 words, 716/712 B, differs.
 
 ```diff
---- BASE/src/main/actor_actions.c
-+++ record-on-both-calls/src/main/actor_actions.c
+--- BASE/src/main/game_8003BE40.c
++++ record-on-both-calls/src/main/game_8003BE40.c
 @@ -1,4 +1,5 @@
  void Actor_action_aim_target(u8 *rec) {
      u32 tgt;
@@ -904,8 +904,8 @@ Use the already-tested manual-aim mask as the call input or preserve the record 
 Linked comparison: 1/200, 712/712. Normal ELF: 177/178 words, 712/712 B, differs.
 
 ```diff
---- BASE/src/main/actor_actions.c
-+++ target-after-init/src/main/actor_actions.c
+--- BASE/src/main/game_8003BE40.c
++++ target-after-init/src/main/game_8003BE40.c
 @@ -13,6 +13,5 @@
          *(s16 *)(rec + 0x10E) = 0;
      }
@@ -923,8 +923,8 @@ Use the already-tested manual-aim mask as the call input or preserve the record 
 Linked comparison: 3/215, 712/712. Normal ELF: 175/178 words, 712/712 B, differs.
 
 ```diff
---- BASE/src/main/actor_actions.c
-+++ tested-mask/src/main/actor_actions.c
+--- BASE/src/main/game_8003BE40.c
++++ tested-mask/src/main/game_8003BE40.c
 @@ -1,4 +1,4 @@
  void Actor_action_aim_target(u8 *rec) {
 -    u32 tgt;
@@ -949,8 +949,8 @@ Advance the incoming parameter directly and keep the endpoint in the caller regi
 Linked comparison: 4/265, 28/20. Normal ELF: 1/7 words, 28/20 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ byte-parameter/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ byte-parameter/src/main/game_80017618.c
 @@ -1,9 +1,10 @@
  void Memory_range_zero(void *first, void *last) {
 -    u32 *p = first;
@@ -976,8 +976,8 @@ Tie the loop test to the destination of the completed store, with a postincremen
 Linked comparison: 4/370, 24/20. Normal ELF: 0/6 words, 24/20 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ cursor-result/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ cursor-result/src/main/game_80017618.c
 @@ -1,9 +1,9 @@
  void Memory_range_zero(void *first, void *last) {
 -    u32 *p = first;
@@ -1002,8 +1002,8 @@ Test the advanced cursor against the inclusive end. The ordered test assumes an 
 Linked comparison: 4/460, 28/20. Normal ELF: 2/7 words, 28/20 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ inclusive-order/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ inclusive-order/src/main/game_80017618.c
 @@ -2,8 +2,8 @@
      u32 *p = first;
      u32 *end = last;
@@ -1024,8 +1024,8 @@ Give the inclusive endpoint its own exit before incrementing, eliminating a live
 Linked comparison: 2/300, 24/20. Normal ELF: 0/6 words, 24/20 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ indexed-end/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ indexed-end/src/main/game_80017618.c
 @@ -1,9 +1,12 @@
  void Memory_range_zero(void *first, void *last) {
 -    u32 *p = first;
@@ -1053,8 +1053,8 @@ Test the advanced cursor against the inclusive end. The ordered test assumes an 
 Linked comparison: 4/270, 28/20. Normal ELF: 2/7 words, 28/20 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ next-address/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ next-address/src/main/game_80017618.c
 @@ -2,8 +2,8 @@
      u32 *p = first;
      u32 *end = last;
@@ -1075,8 +1075,8 @@ Test the advanced cursor against the inclusive end. The ordered test assumes an 
 Linked comparison: 3/260, 28/20. Normal ELF: 2/7 words, 28/20 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ simultaneous-end/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ simultaneous-end/src/main/game_80017618.c
 @@ -2,8 +2,8 @@
      u32 *p = first;
      u32 *end = last;
@@ -1099,8 +1099,8 @@ Bind the comparison constant to the result at the common exit. The target return
 Linked comparison: 12/1175, 52/40. Normal ELF: 0/13 words, 52/40 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ scan-assigned-comparison/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ scan-assigned-comparison/src/main/game_80017618.c
 @@ -1,11 +1,13 @@
  s32 Memory_range_is_clear(s32 *first, s32 *last) {
 -    for (;;) {
@@ -1131,8 +1131,8 @@ Bind the comparison constant to the result at the common exit. The target return
 Linked comparison: 5/315, 44/40. Normal ELF: 1/11 words, 44/40 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ scan-conditional-result/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ scan-conditional-result/src/main/game_80017618.c
 @@ -1,11 +1,10 @@
  s32 Memory_range_is_clear(s32 *first, s32 *last) {
 -    for (;;) {
@@ -1160,8 +1160,8 @@ Bind the comparison constant to the result at the common exit. The target return
 Linked comparison: 11/1180, 60/40. Normal ELF: 0/15 words, 60/40 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ scan-outer-sentinel/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ scan-outer-sentinel/src/main/game_80017618.c
 @@ -1,11 +1,11 @@
  s32 Memory_range_is_clear(s32 *first, s32 *last) {
 -    for (;;) {
@@ -1190,8 +1190,8 @@ Bind the comparison constant to the result at the common exit. The target return
 Linked comparison: 10/915, 52/40. Normal ELF: 0/13 words, 52/40 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ scan-shared-exit/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ scan-shared-exit/src/main/game_80017618.c
 @@ -1,11 +1,11 @@
  s32 Memory_range_is_clear(s32 *first, s32 *last) {
 -    for (;;) {
@@ -1221,8 +1221,8 @@ Use the cleared word as the failure return and govern iteration with the loaded 
 Linked comparison: 9/1040, 48/40. Normal ELF: 0/12 words, 48/40 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ scanned-result/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ scanned-result/src/main/game_80017618.c
 @@ -1,6 +1,8 @@
  s32 Memory_range_is_clear(s32 *first, s32 *last) {
 -    for (;;) {
@@ -1251,8 +1251,8 @@ Use the cleared word as the failure return and govern iteration with the loaded 
 Linked comparison: 6/325, 44/40. Normal ELF: 1/11 words, 44/40 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ value-exit/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ value-exit/src/main/game_80017618.c
 @@ -1,11 +1,9 @@
  s32 Memory_range_is_clear(s32 *first, s32 *last) {
 -    for (;;) {
@@ -1280,8 +1280,8 @@ Use the cleared word as the failure return and govern iteration with the loaded 
 Linked comparison: 13/1285, 64/40. Normal ELF: 1/16 words, 64/40 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ value-loop/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ value-loop/src/main/game_80017618.c
 @@ -1,11 +1,9 @@
  s32 Memory_range_is_clear(s32 *first, s32 *last) {
 -    for (;;) {
@@ -1309,8 +1309,8 @@ Advance the incoming parameter directly and keep the endpoint in the caller regi
 Linked comparison: 4/265, 32/24. Normal ELF: 2/8 words, 32/24 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ byte-parameter/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ byte-parameter/src/main/game_80017618.c
 @@ -1,8 +1,9 @@
  void Memory_range_clear(void *first, void *last) {
 -    s32 *p = first;
@@ -1335,8 +1335,8 @@ Tie the loop test to the destination of the completed store, with a postincremen
 Linked comparison: 5/375, 28/24. Normal ELF: 0/7 words, 28/24 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ cursor-result/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ cursor-result/src/main/game_80017618.c
 @@ -1,8 +1,8 @@
  void Memory_range_clear(void *first, void *last) {
 -    s32 *p = first;
@@ -1360,8 +1360,8 @@ Test the advanced cursor against the inclusive end. The ordered test assumes an 
 Linked comparison: 6/470, 32/24. Normal ELF: 1/8 words, 32/24 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ inclusive-order/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ inclusive-order/src/main/game_80017618.c
 @@ -2,7 +2,7 @@
      s32 *p = first;
      s32 *end = last;
@@ -1381,8 +1381,8 @@ Give the inclusive endpoint its own exit before incrementing, eliminating a live
 Linked comparison: 2/300, 28/24. Normal ELF: 1/7 words, 28/24 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ indexed-end/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ indexed-end/src/main/game_80017618.c
 @@ -1,8 +1,11 @@
  void Memory_range_clear(void *first, void *last) {
 -    s32 *p = first;
@@ -1409,8 +1409,8 @@ Test the advanced cursor against the inclusive end. The ordered test assumes an 
 Linked comparison: 6/280, 32/24. Normal ELF: 1/8 words, 32/24 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ next-address/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ next-address/src/main/game_80017618.c
 @@ -2,7 +2,7 @@
      s32 *p = first;
      s32 *end = last;
@@ -1430,8 +1430,8 @@ Test the advanced cursor against the inclusive end. The ordered test assumes an 
 Linked comparison: 3/260, 32/24. Normal ELF: 3/8 words, 32/24 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ simultaneous-end/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ simultaneous-end/src/main/game_80017618.c
 @@ -2,7 +2,7 @@
      s32 *p = first;
      s32 *end = last;
@@ -1453,8 +1453,8 @@ Change the first use and lifetime of the saved angle while preserving the s32 mo
 Linked comparison: 25/1475, 284/308. Normal ELF: 15/77 words, 284/308 B, differs.
 
 ```diff
---- BASE/src/main/pool_bearing.c
-+++ angle-delta-once/src/main/pool_bearing.c
+--- BASE/src/main/game_80031618.c
++++ angle-delta-once/src/main/game_80031618.c
 @@ -2,4 +2,5 @@
      s32 result = 0;
      s32 target_bearing;
@@ -1487,8 +1487,8 @@ Decode the actual low sixteen mode bits before the bearing call; preserve full-w
 Linked comparison: 0/0, 308/308. Normal ELF: 77/77 words, 308/308 B, whole MATCH.
 
 ```diff
---- BASE/src/main/pool_bearing.c
-+++ farm-mode/src/main/pool_bearing.c
+--- BASE/src/main/game_80031618.c
++++ farm-mode/src/main/game_80031618.c
 @@ -2,4 +2,6 @@
      s32 result = 0;
      s32 target_bearing;
@@ -1512,8 +1512,8 @@ Decode the actual low sixteen mode bits before the bearing call; preserve full-w
 Linked comparison: 0/0, 308/308. Normal ELF: 77/77 words, 308/308 B, whole MATCH.
 
 ```diff
---- BASE/src/main/pool_bearing.c
-+++ farm-mode-center/src/main/pool_bearing.c
+--- BASE/src/main/game_80031618.c
++++ farm-mode-center/src/main/game_80031618.c
 @@ -2,4 +2,6 @@
      s32 result = 0;
      s32 target_bearing;
@@ -1545,8 +1545,8 @@ Decode the actual low sixteen mode bits before the bearing call; preserve full-w
 Linked comparison: 5/600, 308/308. Normal ELF: 58/77 words, 308/308 B, differs.
 
 ```diff
---- BASE/src/main/pool_bearing.c
-+++ mask-mode/src/main/pool_bearing.c
+--- BASE/src/main/game_80031618.c
++++ mask-mode/src/main/game_80031618.c
 @@ -2,4 +2,6 @@
      s32 result = 0;
      s32 target_bearing;
@@ -1570,8 +1570,8 @@ Decode the actual low sixteen mode bits before the bearing call; preserve full-w
 Linked comparison: 12/643, 308/308. Normal ELF: 52/77 words, 308/308 B, differs.
 
 ```diff
---- BASE/src/main/pool_bearing.c
-+++ mask-parameter/src/main/pool_bearing.c
+--- BASE/src/main/game_80031618.c
++++ mask-parameter/src/main/game_80031618.c
 @@ -2,4 +2,6 @@
      s32 result = 0;
      s32 target_bearing;
@@ -1595,8 +1595,8 @@ Change the first use and lifetime of the saved angle while preserving the s32 mo
 Linked comparison: 5/25, 308/308. Normal ELF: 72/77 words, 308/308 B, differs.
 
 ```diff
---- BASE/src/main/pool_bearing.c
-+++ mode-after-bearing/src/main/pool_bearing.c
+--- BASE/src/main/game_80031618.c
++++ mode-after-bearing/src/main/game_80031618.c
 @@ -8,5 +8,5 @@
          target_bearing = Bearing_between_svec(to, (SVECTOR *)Bearing_default_target);
      }
@@ -1621,8 +1621,8 @@ Normalize the low-word input in its native word type or select bearing arguments
 Linked comparison: 12/643, 308/308. Normal ELF: 52/77 words, 308/308 B, differs.
 
 ```diff
---- BASE/src/main/pool_bearing.c
-+++ normalize/src/main/pool_bearing.c
+--- BASE/src/main/game_80031618.c
++++ normalize/src/main/game_80031618.c
 @@ -2,4 +2,6 @@
      s32 result = 0;
      s32 target_bearing;
@@ -1646,8 +1646,8 @@ Change the first use and lifetime of the saved angle while preserving the s32 mo
 Linked comparison: 22/930, 292/308. Normal ELF: 22/77 words, 292/308 B, differs.
 
 ```diff
---- BASE/src/main/pool_bearing.c
-+++ one-bearing/src/main/pool_bearing.c
+--- BASE/src/main/game_80031618.c
++++ one-bearing/src/main/game_80031618.c
 @@ -2,4 +2,5 @@
      s32 result = 0;
      s32 target_bearing;
@@ -1677,8 +1677,8 @@ Normalize the low-word input in its native word type or select bearing arguments
 Linked comparison: 5/25, 308/308. Normal ELF: 72/77 words, 308/308 B, differs.
 
 ```diff
---- BASE/src/main/pool_bearing.c
-+++ order-angle/src/main/pool_bearing.c
+--- BASE/src/main/game_80031618.c
++++ order-angle/src/main/game_80031618.c
 @@ -2,4 +2,6 @@
      s32 result = 0;
      s32 target_bearing;
@@ -1702,8 +1702,8 @@ Normalize the low-word input in its native word type or select bearing arguments
 Linked comparison: 6/61, 308/308. Normal ELF: 71/77 words, 308/308 B, differs.
 
 ```diff
---- BASE/src/main/pool_bearing.c
-+++ order-args/src/main/pool_bearing.c
+--- BASE/src/main/game_80031618.c
++++ order-args/src/main/game_80031618.c
 @@ -3,10 +3,10 @@
      s32 target_bearing;
 
@@ -1729,8 +1729,8 @@ Decode the actual low sixteen mode bits before the bearing call; preserve full-w
 Linked comparison: 12/730, 312/308. Normal ELF: 18/78 words, 312/308 B, differs.
 
 ```diff
---- BASE/src/main/pool_bearing.c
-+++ two-sectors/src/main/pool_bearing.c
+--- BASE/src/main/game_80031618.c
++++ two-sectors/src/main/game_80031618.c
 @@ -2,4 +2,6 @@
      s32 result = 0;
      s32 target_bearing;
@@ -1754,8 +1754,8 @@ Normalize the low-word input in its native word type or select bearing arguments
 Linked comparison: 5/600, 308/308. Normal ELF: 58/77 words, 308/308 B, differs.
 
 ```diff
---- BASE/src/main/pool_bearing.c
-+++ unsigned-value/src/main/pool_bearing.c
+--- BASE/src/main/game_80031618.c
++++ unsigned-value/src/main/game_80031618.c
 @@ -2,4 +2,6 @@
      s32 result = 0;
      s32 target_bearing;
@@ -1779,8 +1779,8 @@ Change the first use and lifetime of the saved angle while preserving the s32 mo
 Linked comparison: 5/25, 308/308. Normal ELF: 72/77 words, 308/308 B, differs.
 
 ```diff
---- BASE/src/main/pool_bearing.c
-+++ width-at-use/src/main/pool_bearing.c
+--- BASE/src/main/game_80031618.c
++++ width-at-use/src/main/game_80031618.c
 @@ -8,8 +8,9 @@
          target_bearing = Bearing_between_svec(to, (SVECTOR *)Bearing_default_target);
      }
@@ -1810,8 +1810,8 @@ Normalize the low-word input in its native word type or select bearing arguments
 Linked comparison: 5/600, 308/308. Normal ELF: 58/77 words, 308/308 B, differs.
 
 ```diff
---- BASE/src/main/pool_bearing.c
-+++ word-value/src/main/pool_bearing.c
+--- BASE/src/main/game_80031618.c
++++ word-value/src/main/game_80031618.c
 @@ -2,4 +2,6 @@
      s32 result = 0;
      s32 target_bearing;
@@ -1837,8 +1837,8 @@ At 101c–1028 the target materializes the fog table base separately from its by
 Linked comparison: 9/535, 1248/1252. Normal ELF: 52/313 words, 1248/1252 B, differs.
 
 ```diff
---- BASE/src/main/model_tables.c
-+++ depth/src/main/model_tables.c
+--- BASE/src/main/game_8002D004.c
++++ depth/src/main/game_8002D004.c
 @@ -5,4 +5,5 @@
      s32 i;
      s32 col;       /* the base colour (0: each joint has its own) */
@@ -1867,8 +1867,8 @@ At 101c–1028 the target materializes the fog table base separately from its by
 Linked comparison: 17/1345, 1232/1252. Normal ELF: 54/313 words, 1232/1252 B, differs.
 
 ```diff
---- BASE/src/main/model_tables.c
-+++ depth-unsigned/src/main/model_tables.c
+--- BASE/src/main/game_8002D004.c
++++ depth-unsigned/src/main/game_8002D004.c
 @@ -5,4 +5,5 @@
      s32 i;
      s32 col;       /* the base colour (0: each joint has its own) */
@@ -1897,8 +1897,8 @@ At 101c–1028 the target materializes the fog table base separately from its by
 Linked comparison: 7/430, 1252/1252. Normal ELF: 237/313 words, 1252/1252 B, differs.
 
 ```diff
---- BASE/src/main/model_tables.c
-+++ projection/src/main/model_tables.c
+--- BASE/src/main/game_8002D004.c
++++ projection/src/main/game_8002D004.c
 @@ -5,6 +5,8 @@
      s32 i;
      s32 col;       /* the base colour (0: each joint has its own) */
@@ -1926,8 +1926,8 @@ Form the PS1 byte address before translating each halfword. At 0x2ae4 and the am
 Linked comparison: 27/800, 300/296. Normal ELF: 3/75 words, 300/296 B, differs.
 
 ```diff
---- BASE/src/main/stage_fx.c
-+++ group-bytes/src/main/stage_fx.c
+--- BASE/src/main/game_80043F34.c
++++ group-bytes/src/main/game_80043F34.c
 @@ -1,10 +1,9 @@
  void Stage_effect_pickup_test(u8 *rec) {
 -    u16 *table = Pickup_reach;
@@ -1966,8 +1966,8 @@ Form the PS1 byte address before translating each halfword. At 0x2ae4 and the am
 Linked comparison: 33/1135, 300/296. Normal ELF: 10/75 words, 300/296 B, differs.
 
 ```diff
---- BASE/src/main/stage_fx.c
-+++ group-index/src/main/stage_fx.c
+--- BASE/src/main/game_80043F34.c
++++ group-index/src/main/game_80043F34.c
 @@ -1,10 +1,9 @@
  void Stage_effect_pickup_test(u8 *rec) {
 -    u16 *table = Pickup_reach;
@@ -2005,8 +2005,8 @@ Form the PS1 byte address before translating each halfword. At 0x2ae4 and the am
 Linked comparison: 4/230, 296/296. Normal ELF: 70/74 words, 296/296 B, differs.
 
 ```diff
---- BASE/src/main/stage_fx.c
-+++ row-bytes/src/main/stage_fx.c
+--- BASE/src/main/game_80043F34.c
++++ row-bytes/src/main/game_80043F34.c
 @@ -1,10 +1,10 @@
  void Stage_effect_pickup_test(u8 *rec) {
 -    u16 *table = Pickup_reach;
@@ -2046,8 +2046,8 @@ Form the PS1 byte address before translating each halfword. At 0x2ae4 and the am
 Linked comparison: 0/0, 296/296. Normal ELF: 74/74 words, 296/296 B, whole MATCH.
 
 ```diff
---- BASE/src/main/stage_fx.c
-+++ row-index/src/main/stage_fx.c
+--- BASE/src/main/game_80043F34.c
++++ row-index/src/main/game_80043F34.c
 @@ -1,10 +1,10 @@
  void Stage_effect_pickup_test(u8 *rec) {
 -    u16 *table = Pickup_reach;
@@ -2088,8 +2088,8 @@ Normal single-wrapper link identifies the seven apparent jumps/calls as placemen
 Linked comparison: 16/440, 440/444. Normal ELF: 6/111 words, 440/444 B, differs.
 
 ```diff
---- BASE/src/main/model_tables.c
-+++ cursor-after/src/main/model_tables.c
+--- BASE/src/main/game_8002D004.c
++++ cursor-after/src/main/game_8002D004.c
 @@ -5,5 +5,4 @@
      s32 i;
 
@@ -2112,8 +2112,8 @@ Normal single-wrapper link identifies the seven apparent jumps/calls as placemen
 Linked comparison: 19/616, 440/444. Normal ELF: 3/111 words, 440/444 B, differs.
 
 ```diff
---- BASE/src/main/model_tables.c
-+++ cursor-header/src/main/model_tables.c
+--- BASE/src/main/game_8002D004.c
++++ cursor-header/src/main/game_8002D004.c
 @@ -1,9 +1,9 @@
  s32 Table_lookup_entry(u8 *rec, u32 table, u8 *key) {
 -    s32 n = *PS1_P(u32, table);
@@ -2142,8 +2142,8 @@ Normal single-wrapper link identifies the seven apparent jumps/calls as placemen
 Linked comparison: 36/1242, 452/444. Normal ELF: 17/113 words, 452/444 B, differs.
 
 ```diff
---- BASE/src/main/model_tables.c
-+++ row-index/src/main/model_tables.c
+--- BASE/src/main/game_8002D004.c
++++ row-index/src/main/game_8002D004.c
 @@ -5,5 +5,4 @@
      s32 i;
 
@@ -2169,8 +2169,8 @@ Shorten the live source cursor across the read/modify/write and bind the final m
 Linked comparison: 7/245, 44/52. Normal ELF: 1/13 words, 44/52 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ masked-xor/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ masked-xor/src/main/game_80017618.c
 @@ -1,14 +1,8 @@
  void Memory_clear_mask_bits(s32 *src, s32 *dst) {
 -    s32 *end = src + 0x40;
@@ -2199,8 +2199,8 @@ Shorten the live source cursor across the read/modify/write and bind the final m
 Linked comparison: 7/625, 44/52. Normal ELF: 1/13 words, 44/52 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ read-before-advance/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ read-before-advance/src/main/game_80017618.c
 @@ -1,14 +1,9 @@
  void Memory_clear_mask_bits(s32 *src, s32 *dst) {
 -    s32 *end = src + 0x40;
@@ -2230,8 +2230,8 @@ Shorten the live source cursor across the read/modify/write and bind the final m
 Linked comparison: 8/635, 44/52. Normal ELF: 1/13 words, 44/52 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ update-destination/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ update-destination/src/main/game_80017618.c
 @@ -1,14 +1,9 @@
  void Memory_clear_mask_bits(s32 *src, s32 *dst) {
 -    s32 *end = src + 0x40;
@@ -2264,8 +2264,8 @@ Target 0x744 keeps the default in v1 while the reverse path still sign-extends a
 Linked comparison: 21/790, 108/112. Normal ELF: 0/28 words, 108/112 B, differs.
 
 ```diff
---- BASE/src/main/pool_bearing.c
-+++ backward-delta/src/main/pool_bearing.c
+--- BASE/src/main/game_80031618.c
++++ backward-delta/src/main/game_80031618.c
 @@ -1,23 +1,20 @@
  s32 func_80031D5C(s32 target, s32 current, s32 limit) {
 -    s32 step = limit;
@@ -2312,8 +2312,8 @@ Share the saved default step in both signed comparison arms and separate the wra
 Linked comparison: 8/105, 112/112. Normal ELF: 21/28 words, 112/112 B, differs.
 
 ```diff
---- BASE/src/main/pool_bearing.c
-+++ direction-step/src/main/pool_bearing.c
+--- BASE/src/main/game_80031618.c
++++ direction-step/src/main/game_80031618.c
 @@ -1,21 +1,21 @@
  s32 func_80031D5C(s32 target, s32 current, s32 limit) {
 -    s32 step = limit;
@@ -2352,8 +2352,8 @@ Share the saved default step in both signed comparison arms and separate the wra
 Linked comparison: 8/105, 112/112. Normal ELF: 21/28 words, 112/112 B, differs.
 
 ```diff
---- BASE/src/main/pool_bearing.c
-+++ limit-result/src/main/pool_bearing.c
+--- BASE/src/main/game_80031618.c
++++ limit-result/src/main/game_80031618.c
 @@ -1,23 +1,23 @@
  s32 func_80031D5C(s32 target, s32 current, s32 limit) {
 -    s32 step = limit;
@@ -2394,8 +2394,8 @@ Target 0x744 keeps the default in v1 while the reverse path still sign-extends a
 Linked comparison: 24/2365, 116/112. Normal ELF: 0/29 words, 116/112 B, differs.
 
 ```diff
---- BASE/src/main/pool_bearing.c
-+++ reverse-exit/src/main/pool_bearing.c
+--- BASE/src/main/game_80031618.c
++++ reverse-exit/src/main/game_80031618.c
 @@ -1,23 +1,19 @@
  s32 func_80031D5C(s32 target, s32 current, s32 limit) {
 -    s32 step = limit;
@@ -2441,8 +2441,8 @@ Target 0x744 keeps the default in v1 while the reverse path still sign-extends a
 Linked comparison: 22/1195, 108/112. Normal ELF: 0/28 words, 108/112 B, differs.
 
 ```diff
---- BASE/src/main/pool_bearing.c
-+++ sign-after-clamp/src/main/pool_bearing.c
+--- BASE/src/main/game_80031618.c
++++ sign-after-clamp/src/main/game_80031618.c
 @@ -1,23 +1,19 @@
  s32 func_80031D5C(s32 target, s32 current, s32 limit) {
 -    s32 step = limit;
@@ -2488,8 +2488,8 @@ Target 0x744 keeps the default in v1 while the reverse path still sign-extends a
 Linked comparison: 24/1880, 108/112. Normal ELF: 0/28 words, 108/112 B, differs.
 
 ```diff
---- BASE/src/main/pool_bearing.c
-+++ signed-distance/src/main/pool_bearing.c
+--- BASE/src/main/game_80031618.c
++++ signed-distance/src/main/game_80031618.c
 @@ -1,23 +1,19 @@
  s32 func_80031D5C(s32 target, s32 current, s32 limit) {
 -    s32 step = limit;
@@ -2535,8 +2535,8 @@ Share the saved default step in both signed comparison arms and separate the wra
 Linked comparison: 14/370, 108/112. Normal ELF: 0/28 words, 108/112 B, differs.
 
 ```diff
---- BASE/src/main/pool_bearing.c
-+++ wrapped-residual/src/main/pool_bearing.c
+--- BASE/src/main/game_80031618.c
++++ wrapped-residual/src/main/game_80031618.c
 @@ -1,9 +1,9 @@
  s32 func_80031D5C(s32 target, s32 current, s32 limit) {
 +    s32 residual = (u32)target - (u32)current;
@@ -2569,8 +2569,8 @@ The bgez and -4 cursor step at 0x12c4/0x12c8 count down. Form the start or eleme
 Linked comparison: 6/235, 588/588. Normal ELF: 124/147 words, 588/588 B, differs.
 
 ```diff
---- BASE/src/main/camera.c
-+++ ascending-address/src/main/camera.c
+--- BASE/src/main/game_80037534.c
++++ ascending-address/src/main/game_80037534.c
 @@ -58,6 +58,6 @@
      Camera_player_speed = 0;
      Camera_turn_rate = 0;
@@ -2589,8 +2589,8 @@ The bgez and -4 cursor step at 0x12c4/0x12c8 count down. Form the start or eleme
 Linked comparison: 9/250, 588/588. Normal ELF: 122/147 words, 588/588 B, differs.
 
 ```diff
---- BASE/src/main/camera.c
-+++ descending-address/src/main/camera.c
+--- BASE/src/main/game_80037534.c
++++ descending-address/src/main/game_80037534.c
 @@ -58,6 +58,6 @@
      Camera_player_speed = 0;
      Camera_turn_rate = 0;
@@ -2609,8 +2609,8 @@ The bgez and -4 cursor step at 0x12c4/0x12c8 count down. Form the start or eleme
 Linked comparison: 6/235, 588/588. Normal ELF: 124/147 words, 588/588 B, differs.
 
 ```diff
---- BASE/src/main/camera.c
-+++ reverse-clear/src/main/camera.c
+--- BASE/src/main/game_80037534.c
++++ reverse-clear/src/main/game_80037534.c
 @@ -58,6 +58,6 @@
      Camera_player_speed = 0;
      Camera_turn_rate = 0;
@@ -2629,8 +2629,8 @@ The bgez and -4 cursor step at 0x12c4/0x12c8 count down. Form the start or eleme
 Linked comparison: 6/235, 588/588. Normal ELF: 124/147 words, 588/588 B, differs.
 
 ```diff
---- BASE/src/main/camera.c
-+++ table-base/src/main/camera.c
+--- BASE/src/main/game_80037534.c
++++ table-base/src/main/game_80037534.c
 @@ -58,6 +58,7 @@
      Camera_player_speed = 0;
      Camera_turn_rate = 0;
@@ -2711,8 +2711,8 @@ Compare each published coordinate separately or pass an eight-byte snapshot to t
 Linked comparison: 92/1815, 2648/2616. Normal ELF: link failed (undefined D_800B51DE).
 
 ```diff
---- BASE/src/main/camera.c
-+++ scalar-position/src/main/camera.c
+--- BASE/src/main/game_80037534.c
++++ scalar-position/src/main/game_80037534.c
 @@ -24,5 +24,5 @@
          if (cam->ticks >= 0) {
              if (Scene_work.f00 == 0) {
@@ -2729,8 +2729,8 @@ Compare each published coordinate separately or pass an eight-byte snapshot to t
 Linked comparison: 114/3007, 2680/2616. Normal ELF: link failed (undefined D_800B51DE).
 
 ```diff
---- BASE/src/main/camera.c
-+++ scalar-snapshot/src/main/camera.c
+--- BASE/src/main/game_80037534.c
++++ scalar-snapshot/src/main/game_80037534.c
 @@ -24,5 +24,5 @@
          if (cam->ticks >= 0) {
              if (Scene_work.f00 == 0) {
@@ -2759,8 +2759,8 @@ Compare each published coordinate separately or pass an eight-byte snapshot to t
 Linked comparison: 76/1697, 2652/2616. Normal ELF: 264/663 words, 2652/2616 B, differs.
 
 ```diff
---- BASE/src/main/camera.c
-+++ snapshot/src/main/camera.c
+--- BASE/src/main/game_80037534.c
++++ snapshot/src/main/game_80037534.c
 @@ -96,8 +96,10 @@
                  }
                  if (D_800B55FD[0] == 1) {
@@ -2784,8 +2784,8 @@ At 0xe68-0xe74 the full end address is loaded before subtracting the stride. Mov
 Linked comparison: 46/3136, 232/144. Normal ELF: 1/58 words, 232/144 B, differs.
 
 ```diff
---- BASE/src/main/model_tables.c
-+++ address/src/main/model_tables.c
+--- BASE/src/main/game_8002D004.c
++++ address/src/main/game_8002D004.c
 @@ -2,20 +2,15 @@
      u8 *rec;
      s32 n;
@@ -2822,8 +2822,8 @@ At 0xe68-0xe74 the full end address is loaded before subtracting the stride. Mov
 Linked comparison: 1/5, 144/144. Normal ELF: 34/36 words, 144/144 B, differs.
 
 ```diff
---- BASE/src/main/model_tables.c
-+++ index/src/main/model_tables.c
+--- BASE/src/main/game_8002D004.c
++++ index/src/main/game_8002D004.c
 @@ -2,20 +2,15 @@
      u8 *rec;
      s32 n;
@@ -2860,8 +2860,8 @@ At 0xe68-0xe74 the full end address is loaded before subtracting the stride. Mov
 Linked comparison: 1/5, 144/144. Normal ELF: 34/36 words, 144/144 B, differs.
 
 ```diff
---- BASE/src/main/model_tables.c
-+++ predec/src/main/model_tables.c
+--- BASE/src/main/game_8002D004.c
++++ predec/src/main/game_8002D004.c
 @@ -2,20 +2,17 @@
      u8 *rec;
      s32 n;
@@ -2902,8 +2902,8 @@ The side arms join at the counter load at 0x3fc; cc1 instead merges both z store
 Linked comparison: 19/1070, 440/452. Normal ELF: 47/113 words, 440/452 B, differs.
 
 ```diff
---- BASE/src/main/nearobj_slots.c
-+++ counter-pointer/src/main/nearobj_slots.c
+--- BASE/src/main/game_8003545C.c
++++ counter-pointer/src/main/game_8003545C.c
 @@ -4,5 +4,5 @@
      s32 hit_count;
      s8 nearobj_slot;
@@ -2940,8 +2940,8 @@ The side arms join at the counter load at 0x3fc; cc1 instead merges both z store
 Linked comparison: 17/1000, 432/452. Normal ELF: 50/113 words, 432/452 B, differs.
 
 ```diff
---- BASE/src/main/nearobj_slots.c
-+++ side-load/src/main/nearobj_slots.c
+--- BASE/src/main/game_8003545C.c
++++ side-load/src/main/game_8003545C.c
 @@ -24,4 +24,5 @@
              *(u16 *)(fx + 0x18) = *(u16 *)(rec + 0x3CC);
              slot_base = rec + hit_slot * 8;
@@ -2965,8 +2965,8 @@ The side arms join at the counter load at 0x3fc; cc1 instead merges both z store
 Linked comparison: 24/1000, 432/452. Normal ELF: 48/113 words, 432/452 B, differs.
 
 ```diff
---- BASE/src/main/nearobj_slots.c
-+++ side-offset/src/main/nearobj_slots.c
+--- BASE/src/main/game_8003545C.c
++++ side-offset/src/main/game_8003545C.c
 @@ -4,5 +4,5 @@
      s32 hit_count;
      s8 nearobj_slot;
@@ -3003,8 +3003,8 @@ The side arms join at the counter load at 0x3fc; cc1 instead merges both z store
 Linked comparison: 30/1003, 436/452. Normal ELF: 42/113 words, 436/452 B, differs.
 
 ```diff
---- BASE/src/main/nearobj_slots.c
-+++ signed-counter/src/main/nearobj_slots.c
+--- BASE/src/main/game_8003545C.c
++++ signed-counter/src/main/game_8003545C.c
 @@ -2,5 +2,5 @@
      u8 *fx = Pool_take_child_effect_slot();
      s32 hit_slot;
@@ -3030,8 +3030,8 @@ Keep one read cursor and one write cursor across the block, preserving all reads
 Linked comparison: 18/930, 80/56. Normal ELF: 0/20 words, 80/56 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ block-fields/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ block-fields/src/main/game_80017618.c
 @@ -1,19 +1,20 @@
  void Memory_copy_blocks16(void *src, void *dst, s32 count) {
 -    u32 *s = src;
@@ -3074,8 +3074,8 @@ Keep one read cursor and one write cursor across the block, preserving all reads
 Linked comparison: 22/1280, 104/56. Normal ELF: 0/26 words, 104/56 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ block-snapshot/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ block-snapshot/src/main/game_80017618.c
 @@ -1,19 +1,9 @@
  void Memory_copy_blocks16(void *src, void *dst, s32 count) {
 -    u32 *s = src;
@@ -3110,8 +3110,8 @@ Keep one read cursor and one write cursor across the block, preserving all reads
 Linked comparison: 19/1165, 88/56. Normal ELF: 0/22 words, 88/56 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ word-cursors/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ word-cursors/src/main/game_80017618.c
 @@ -6,14 +6,12 @@
      do {
          /* a block is read whole before it is stored: the original does, and the ranges may overlap */
@@ -3146,8 +3146,8 @@ Walk access records and indexed sequence fields separately, limiting the address
 Linked comparison: 17/694, 168/168. Normal ELF: 25/42 words, 168/168 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ cursor-index/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ cursor-index/src/main/game_80017618.c
 @@ -1,12 +1,13 @@
  void Sound_stop_used_slots(void) {
      SepSlot *slots = (SepSlot *)D_80098AF8; /* PS1-layout */
@@ -3175,8 +3175,8 @@ Walk access records and indexed sequence fields separately, limiting the address
 Linked comparison: 25/1763, 168/168. Normal ELF: 10/42 words, 168/168 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ end-index/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ end-index/src/main/game_80017618.c
 @@ -1,12 +1,13 @@
  void Sound_stop_used_slots(void) {
      SepSlot *slots = (SepSlot *)D_80098AF8; /* PS1-layout */
@@ -3204,8 +3204,8 @@ Walk access records and indexed sequence fields separately, limiting the address
 Linked comparison: 24/1718, 176/168. Normal ELF: 3/44 words, 176/168 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ last-slot/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ last-slot/src/main/game_80017618.c
 @@ -1,14 +1,16 @@
  void Sound_stop_used_slots(void) {
      SepSlot *slots = (SepSlot *)D_80098AF8; /* PS1-layout */
@@ -3236,8 +3236,8 @@ Walk access records and indexed sequence fields separately, limiting the address
 Linked comparison: 31/1450, 176/168. Normal ELF: 2/44 words, 176/168 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ remaining/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ remaining/src/main/game_80017618.c
 @@ -1,12 +1,13 @@
  void Sound_stop_used_slots(void) {
      SepSlot *slots = (SepSlot *)D_80098AF8; /* PS1-layout */
@@ -3268,8 +3268,8 @@ Group the first packet texture fields with the tag and give the two packet colum
 Linked comparison: 38/695, 544/548. Normal ELF: 14/137 words, 544/548 B, differs.
 
 ```diff
---- BASE/src/main/start_menu.c
-+++ one-column-origin/src/main/start_menu.c
+--- BASE/src/main/game_8005ECE0.c
++++ one-column-origin/src/main/game_8005ECE0.c
 @@ -4,5 +4,5 @@
      s32 row = y + which * 2;
      u32 col = ((u32)which * 8u + 0x90u) << 8;
@@ -3286,8 +3286,8 @@ At 0x2db8 the second packet address takes the register used by the texture const
 Linked comparison: 72/3100, 532/548. Normal ELF: 14/137 words, 532/548 B, differs.
 
 ```diff
---- BASE/src/main/start_menu.c
-+++ packet-base/src/main/start_menu.c
+--- BASE/src/main/game_8005ECE0.c
++++ packet-base/src/main/game_8005ECE0.c
 @@ -1,5 +1,5 @@
  void Start_bar_draw(s32 x, s32 y, s32 width, s32 which) {
      Ft4H *prim = PS1_P(Ft4H, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
@@ -3342,8 +3342,8 @@ At 0x2db8 the second packet address takes the register used by the texture const
 Linked comparison: 73/3110, 532/548. Normal ELF: 14/137 words, 532/548 B, differs.
 
 ```diff
---- BASE/src/main/start_menu.c
-+++ packet-indices/src/main/start_menu.c
+--- BASE/src/main/game_8005ECE0.c
++++ packet-indices/src/main/game_8005ECE0.c
 @@ -1,5 +1,5 @@
  void Start_bar_draw(s32 x, s32 y, s32 width, s32 which) {
      Ft4H *prim = PS1_P(Ft4H, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
@@ -3411,8 +3411,8 @@ Group the first packet texture fields with the tag and give the two packet colum
 Linked comparison: 20/900, 548/548. Normal ELF: 120/137 words, 548/548 B, differs.
 
 ```diff
---- BASE/src/main/start_menu.c
-+++ reuse-width-edge/src/main/start_menu.c
+--- BASE/src/main/game_8005ECE0.c
++++ reuse-width-edge/src/main/game_8005ECE0.c
 @@ -5,4 +5,5 @@
      u32 col = ((u32)which * 8u + 0x90u) << 8;
      u32 col2 = ((u32)which * 8u + 0x95u) << 8;
@@ -3444,8 +3444,8 @@ Group the first packet texture fields with the tag and give the two packet colum
 Linked comparison: 19/650, 548/548. Normal ELF: 120/137 words, 548/548 B, differs.
 
 ```diff
---- BASE/src/main/start_menu.c
-+++ texture-after-color/src/main/start_menu.c
+--- BASE/src/main/game_8005ECE0.c
++++ texture-after-color/src/main/game_8005ECE0.c
 @@ -13,9 +13,9 @@
      prim->uv2 = col2 | 0x60;
      prim->rgb = 0x2C808080;
@@ -3467,8 +3467,8 @@ Group the first packet texture fields with the tag and give the two packet colum
 Linked comparison: 21/440, 548/548. Normal ELF: 118/137 words, 548/548 B, differs.
 
 ```diff
---- BASE/src/main/start_menu.c
-+++ texture-after-corners/src/main/start_menu.c
+--- BASE/src/main/game_8005ECE0.c
++++ texture-after-corners/src/main/game_8005ECE0.c
 @@ -9,4 +9,6 @@
      catPrimLen(prim, prim + 1, 9);
      prim->x0 = prim->x2 = x;
@@ -3492,8 +3492,8 @@ Group the first packet texture fields with the tag and give the two packet colum
 Linked comparison: 21/440, 548/548. Normal ELF: 118/137 words, 548/548 B, differs.
 
 ```diff
---- BASE/src/main/start_menu.c
-+++ texture-after-tag/src/main/start_menu.c
+--- BASE/src/main/game_8005ECE0.c
++++ texture-after-tag/src/main/game_8005ECE0.c
 @@ -8,4 +8,6 @@
 
      catPrimLen(prim, prim + 1, 9);
@@ -3517,8 +3517,8 @@ Group the first packet texture fields with the tag and give the two packet colum
 Linked comparison: 24/990, 548/548. Normal ELF: 115/137 words, 548/548 B, differs.
 
 ```diff
---- BASE/src/main/start_menu.c
-+++ texture-before-tag/src/main/start_menu.c
+--- BASE/src/main/game_8005ECE0.c
++++ texture-before-tag/src/main/game_8005ECE0.c
 @@ -7,4 +7,6 @@
      DispBuf *ot;
 
@@ -3542,8 +3542,8 @@ At 0x2db8 the second packet address takes the register used by the texture const
 Linked comparison: 101/4975, 516/548. Normal ELF: 1/137 words, 516/548 B, differs.
 
 ```diff
---- BASE/src/main/start_menu.c
-+++ texture-words/src/main/start_menu.c
+--- BASE/src/main/game_8005ECE0.c
++++ texture-words/src/main/game_8005ECE0.c
 @@ -1,5 +1,5 @@
  void Start_bar_draw(s32 x, s32 y, s32 width, s32 which) {
      Ft4H *prim = PS1_P(Ft4H, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
@@ -3620,8 +3620,8 @@ Make the live odds word distinct from the bounded count before the first call. T
 Linked comparison: 9/556, 764/764. Normal ELF: 182/191 words, 764/764 B, differs.
 
 ```diff
---- BASE/src/main/stage_fx.c
-+++ bounded-count-value/src/main/stage_fx.c
+--- BASE/src/main/game_80043F34.c
++++ bounded-count-value/src/main/game_80043F34.c
 @@ -9,14 +9,12 @@
      u32 type;
      u32 odds_v = odds;
@@ -3649,8 +3649,8 @@ At 1db8–1dcc only the order of saving count, odds and row is wrong in the clos
 Linked comparison: 34/1441, 764/764. Normal ELF: 149/191 words, 764/764 B, differs.
 
 ```diff
---- BASE/src/main/stage_fx.c
-+++ clamp-row-pointer/src/main/stage_fx.c
+--- BASE/src/main/game_80043F34.c
++++ clamp-row-pointer/src/main/game_80043F34.c
 @@ -9,4 +9,5 @@
      u32 type;
      u32 odds_v = odds;
@@ -3679,8 +3679,8 @@ Separate incoming argument lifetimes from the clamped values and start them in t
 Linked comparison: 4/46, 764/764. Normal ELF: 187/191 words, 764/764 B, differs.
 
 ```diff
---- BASE/src/main/stage_fx.c
-+++ count-row-odds/src/main/stage_fx.c
+--- BASE/src/main/game_80043F34.c
++++ count-row-odds/src/main/game_80043F34.c
 @@ -1,3 +1,3 @@
 -void StgFx_spray(void *pos, u32 count, u32 odds, u32 row) {
 +void StgFx_spray(void *pos, u32 amount, u32 weights, u32 selection) {
@@ -3707,8 +3707,8 @@ At 1db8–1dcc only the order of saving count, odds and row is wrong in the clos
 Linked comparison: 41/876, 772/764. Normal ELF: 15/193 words, 772/764 B, differs.
 
 ```diff
---- BASE/src/main/stage_fx.c
-+++ end-angle-steps/src/main/stage_fx.c
+--- BASE/src/main/game_80043F34.c
++++ end-angle-steps/src/main/game_80043F34.c
 @@ -13,8 +13,8 @@
          count = 0x10;
      }
@@ -3728,8 +3728,8 @@ Separate incoming argument lifetimes from the clamped values and start them in t
 Linked comparison: 6/101, 764/764. Normal ELF: 185/191 words, 764/764 B, differs.
 
 ```diff
---- BASE/src/main/stage_fx.c
-+++ odds-row-count/src/main/stage_fx.c
+--- BASE/src/main/game_80043F34.c
++++ odds-row-count/src/main/game_80043F34.c
 @@ -1,3 +1,3 @@
 -void StgFx_spray(void *pos, u32 count, u32 odds, u32 row) {
 +void StgFx_spray(void *pos, u32 amount, u32 weights, u32 selection) {
@@ -3756,8 +3756,8 @@ At 1db8–1dcc only the order of saving count, odds and row is wrong in the clos
 Linked comparison: 64/1710, 752/764. Normal ELF: 8/191 words, 752/764 B, differs.
 
 ```diff
---- BASE/src/main/stage_fx.c
-+++ os-countdown/src/main/stage_fx.c
+--- BASE/src/main/game_80043F34.c
++++ os-countdown/src/main/game_80043F34.c
 @@ -18,5 +18,5 @@
      step = StgFx_spray_angle_steps[count];
      angle = rand() & 0xFFF;
@@ -3774,8 +3774,8 @@ Separate incoming argument lifetimes from the clamped values and start them in t
 Linked comparison: 6/101, 764/764. Normal ELF: 185/191 words, 764/764 B, differs.
 
 ```diff
---- BASE/src/main/stage_fx.c
-+++ row-odds-count/src/main/stage_fx.c
+--- BASE/src/main/game_80043F34.c
++++ row-odds-count/src/main/game_80043F34.c
 @@ -1,3 +1,3 @@
 -void StgFx_spray(void *pos, u32 count, u32 odds, u32 row) {
 +void StgFx_spray(void *pos, u32 amount, u32 weights, u32 selection) {
@@ -3802,8 +3802,8 @@ At 1db8–1dcc only the order of saving count, odds and row is wrong in the clos
 Linked comparison: 74/2766, 752/764. Normal ELF: 0/191 words, 752/764 B, differs.
 
 ```diff
---- BASE/src/main/stage_fx.c
-+++ row-pointer-countdown/src/main/stage_fx.c
+--- BASE/src/main/game_80043F34.c
++++ row-pointer-countdown/src/main/game_80043F34.c
 @@ -9,4 +9,5 @@
      u32 type;
      u32 odds_v = odds;
@@ -3836,8 +3836,8 @@ Make the live odds word distinct from the bounded count before the first call. T
 Linked comparison: 32/975, 760/764. Normal ELF: 140/191 words, 760/764 B, differs.
 
 ```diff
---- BASE/src/main/stage_fx.c
-+++ separate-loop-index/src/main/stage_fx.c
+--- BASE/src/main/game_80043F34.c
++++ separate-loop-index/src/main/game_80043F34.c
 @@ -2,5 +2,5 @@
      u32 step;
      u32 angle;
@@ -3867,8 +3867,8 @@ Make the live odds word distinct from the bounded count before the first call. T
 Linked comparison: 6/101, 764/764. Normal ELF: 185/191 words, 764/764 B, differs.
 
 ```diff
---- BASE/src/main/stage_fx.c
-+++ upper-byte-extracted-last/src/main/stage_fx.c
+--- BASE/src/main/game_80043F34.c
++++ upper-byte-extracted-last/src/main/game_80043F34.c
 @@ -8,5 +8,5 @@
      u32 t;
      u32 type;
@@ -3905,8 +3905,8 @@ Make the live odds word distinct from the bounded count before the first call. T
 Linked comparison: 6/101, 764/764. Normal ELF: 185/191 words, 764/764 B, differs.
 
 ```diff
---- BASE/src/main/stage_fx.c
-+++ weights-argument/src/main/stage_fx.c
+--- BASE/src/main/game_80043F34.c
++++ weights-argument/src/main/game_80043F34.c
 @@ -8,11 +8,11 @@
      u32 t;
      u32 type;
@@ -3960,8 +3960,8 @@ Use the known 0x18 frame, then alter OT / second primitive address lifetime or i
 Linked comparison: 22/1195, 268/268. Normal ELF: 45/67 words, 268/268 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ frame-array/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ frame-array/src/main/game_80017618.c
 @@ -1,6 +1,8 @@
  void Fade_draw_overlay(void) {
      if (D_80098A70[0] != 0) {
@@ -3990,8 +3990,8 @@ Use the known 0x18 frame, then alter OT / second primitive address lifetime or i
 Linked comparison: 9/45, 268/268. Normal ELF: 58/67 words, 268/268 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ frame-early-exit/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ frame-early-exit/src/main/game_80017618.c
 @@ -1,4 +1,6 @@
  void Fade_draw_overlay(void) {
 -    if (D_80098A70[0] != 0) {
@@ -4009,8 +4009,8 @@ Use the known 0x18 frame, then alter OT / second primitive address lifetime or i
 Linked comparison: 9/45, 268/268. Normal ELF: 58/67 words, 268/268 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ frame-ot/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ frame-ot/src/main/game_80017618.c
 @@ -1,6 +1,8 @@
  void Fade_draw_overlay(void) {
      if (D_80098A70[0] != 0) {
@@ -4041,8 +4041,8 @@ Separate right and left cases to keep the held mask alive across the branch path
 Linked comparison: 34/1786, 216/192. Normal ELF: 4/54 words, 216/192 B, differs.
 
 ```diff
---- BASE/src/main/actor_actions.c
-+++ direction-sign/src/main/actor_actions.c
+--- BASE/src/main/game_8003BE40.c
++++ direction-sign/src/main/game_8003BE40.c
 @@ -5,5 +5,5 @@
      s32 result = 0;
 
@@ -4059,8 +4059,8 @@ Separate right and left cases to keep the held mask alive across the branch path
 Linked comparison: 31/2122, 208/192. Normal ELF: 4/52 words, 208/192 B, differs.
 
 ```diff
---- BASE/src/main/actor_actions.c
-+++ explicit-right-arm/src/main/actor_actions.c
+--- BASE/src/main/game_8003BE40.c
++++ explicit-right-arm/src/main/game_8003BE40.c
 @@ -5,10 +5,18 @@
      s32 result = 0;
 
@@ -4091,8 +4091,8 @@ Separate right and left cases to keep the held mask alive across the branch path
 Linked comparison: 35/2142, 208/192. Normal ELF: 2/52 words, 208/192 B, differs.
 
 ```diff
---- BASE/src/main/actor_actions.c
-+++ masked-held/src/main/actor_actions.c
+--- BASE/src/main/game_8003BE40.c
++++ masked-held/src/main/game_8003BE40.c
 @@ -5,5 +5,5 @@
      s32 result = 0;
 
@@ -4111,8 +4111,8 @@ The store-test-field form restores the choice move and the 1256-byte size, but c
 Linked comparison: 21/118, 1256/1256. Normal ELF: 231/314 words, 1256/1256 B, differs.
 
 ```diff
---- BASE/src/main/start_menu.c
-+++ choice-from-field/src/main/start_menu.c
+--- BASE/src/main/game_8005ECE0.c
++++ choice-from-field/src/main/game_8005ECE0.c
 @@ -80,9 +80,8 @@
      case 3:
          {
@@ -4134,8 +4134,8 @@ The target loads the choice into v1 at 0x1bf8 and stores a distinct live copy to
 Linked comparison: 52/953, 1260/1256. Normal ELF: 138/315 words, 1260/1256 B, differs.
 
 ```diff
---- BASE/src/main/start_menu.c
-+++ choice-in-each-arm/src/main/start_menu.c
+--- BASE/src/main/game_8005ECE0.c
++++ choice-in-each-arm/src/main/game_8005ECE0.c
 @@ -81,9 +81,10 @@
          {
              u8 choice = D_80098B2D;
@@ -4160,8 +4160,8 @@ The store-test-field form restores the choice move and the 1256-byte size, but c
 Linked comparison: 84/2224, 1288/1256. Normal ELF: 10/322 words, 1288/1256 B, differs.
 
 ```diff
---- BASE/src/main/start_menu.c
-+++ direct-player/src/main/start_menu.c
+--- BASE/src/main/game_8005ECE0.c
++++ direct-player/src/main/game_8005ECE0.c
 @@ -1,5 +1,4 @@
  s32 Start_down_menu_step(u32 *state_word) {
      u32 list_pos;
@@ -4237,8 +4237,8 @@ The store-test-field form restores the choice move and the 1256-byte size, but c
 Linked comparison: 21/118, 1256/1256. Normal ELF: 231/314 words, 1256/1256 B, differs.
 
 ```diff
---- BASE/src/main/start_menu.c
-+++ position-after-player/src/main/start_menu.c
+--- BASE/src/main/game_8005ECE0.c
++++ position-after-player/src/main/game_8005ECE0.c
 @@ -1,5 +1,5 @@
  s32 Start_down_menu_step(u32 *state_word) {
 +    PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -4267,8 +4267,8 @@ The target loads the choice into v1 at 0x1bf8 and stores a distinct live copy to
 Linked comparison: 50/363, 1252/1256. Normal ELF: 124/314 words, 1252/1256 B, differs.
 
 ```diff
---- BASE/src/main/start_menu.c
-+++ position-as-word/src/main/start_menu.c
+--- BASE/src/main/game_8005ECE0.c
++++ position-as-word/src/main/game_8005ECE0.c
 @@ -80,11 +80,8 @@
      case 3:
          {
@@ -4294,8 +4294,8 @@ The store-test-field form restores the choice move and the 1256-byte size, but c
 Linked comparison: 21/118, 1256/1256. Normal ELF: 231/314 words, 1256/1256 B, differs.
 
 ```diff
---- BASE/src/main/start_menu.c
-+++ s32/src/main/start_menu.c
+--- BASE/src/main/game_8005ECE0.c
++++ s32/src/main/game_8005ECE0.c
 @@ -80,9 +80,8 @@
      case 3:
          {
@@ -4317,8 +4317,8 @@ The store-test-field form restores the choice move and the 1256-byte size, but c
 Linked comparison: 21/118, 1256/1256. Normal ELF: 231/314 words, 1256/1256 B, differs.
 
 ```diff
---- BASE/src/main/start_menu.c
-+++ scope/src/main/start_menu.c
+--- BASE/src/main/game_8005ECE0.c
++++ scope/src/main/game_8005ECE0.c
 @@ -1,4 +1,3 @@
  s32 Start_down_menu_step(u32 *state_word) {
 -    u32 list_pos;
@@ -4355,8 +4355,8 @@ The store-test-field form restores the choice move and the 1256-byte size, but c
 Linked comparison: 67/746, 1264/1256. Normal ELF: 3/316 words, 1264/1256 B, differs.
 
 ```diff
---- BASE/src/main/start_menu.c
-+++ scope-position-byte/src/main/start_menu.c
+--- BASE/src/main/game_8005ECE0.c
++++ scope-position-byte/src/main/game_8005ECE0.c
 @@ -1,4 +1,3 @@
  s32 Start_down_menu_step(u32 *state_word) {
 -    u32 list_pos;
@@ -4393,8 +4393,8 @@ The store-test-field form restores the choice move and the 1256-byte size, but c
 Linked comparison: 21/118, 1256/1256. Normal ELF: 231/314 words, 1256/1256 B, differs.
 
 ```diff
---- BASE/src/main/start_menu.c
-+++ scope-position-int/src/main/start_menu.c
+--- BASE/src/main/game_8005ECE0.c
++++ scope-position-int/src/main/game_8005ECE0.c
 @@ -1,4 +1,3 @@
  s32 Start_down_menu_step(u32 *state_word) {
 -    u32 list_pos;
@@ -4431,8 +4431,8 @@ The store-test-field form restores the choice move and the 1256-byte size, but c
 Linked comparison: 48/353, 1252/1256. Normal ELF: 124/314 words, 1252/1256 B, differs.
 
 ```diff
---- BASE/src/main/start_menu.c
-+++ scope-u16/src/main/start_menu.c
+--- BASE/src/main/game_8005ECE0.c
++++ scope-u16/src/main/game_8005ECE0.c
 @@ -1,4 +1,3 @@
  s32 Start_down_menu_step(u32 *state_word) {
 -    u32 list_pos;
@@ -4469,8 +4469,8 @@ The store-test-field form restores the choice move and the 1256-byte size, but c
 Linked comparison: 28/240, 1252/1256. Normal ELF: 137/314 words, 1252/1256 B, differs.
 
 ```diff
---- BASE/src/main/start_menu.c
-+++ scope-u8/src/main/start_menu.c
+--- BASE/src/main/game_8005ECE0.c
++++ scope-u8/src/main/game_8005ECE0.c
 @@ -1,4 +1,3 @@
  s32 Start_down_menu_step(u32 *state_word) {
 -    u32 list_pos;
@@ -4506,8 +4506,8 @@ The target loads the choice into v1 at 0x1bf8 and stores a distinct live copy to
 Linked comparison: 21/118, 1256/1256. Normal ELF: 231/314 words, 1256/1256 B, differs.
 
 ```diff
---- BASE/src/main/start_menu.c
-+++ store-read-field/src/main/start_menu.c
+--- BASE/src/main/game_8005ECE0.c
++++ store-read-field/src/main/game_8005ECE0.c
 @@ -80,11 +80,8 @@
      case 3:
          {
@@ -4532,8 +4532,8 @@ The target loads the choice into v1 at 0x1bf8 and stores a distinct live copy to
 Linked comparison: 21/118, 1256/1256. Normal ELF: 231/314 words, 1256/1256 B, differs.
 
 ```diff
---- BASE/src/main/start_menu.c
-+++ store-test-field/src/main/start_menu.c
+--- BASE/src/main/game_8005ECE0.c
++++ store-test-field/src/main/game_8005ECE0.c
 @@ -80,11 +80,7 @@
      case 3:
          {
@@ -4557,8 +4557,8 @@ The store-test-field form restores the choice move and the 1256-byte size, but c
 Linked comparison: 48/353, 1252/1256. Normal ELF: 124/314 words, 1252/1256 B, differs.
 
 ```diff
---- BASE/src/main/start_menu.c
-+++ u16/src/main/start_menu.c
+--- BASE/src/main/game_8005ECE0.c
++++ u16/src/main/game_8005ECE0.c
 @@ -80,9 +80,8 @@
      case 3:
          {
@@ -4580,8 +4580,8 @@ The store-test-field form restores the choice move and the 1256-byte size, but c
 Linked comparison: 28/240, 1252/1256. Normal ELF: 137/314 words, 1252/1256 B, differs.
 
 ```diff
---- BASE/src/main/start_menu.c
-+++ u8/src/main/start_menu.c
+--- BASE/src/main/game_8005ECE0.c
++++ u8/src/main/game_8005ECE0.c
 @@ -83,6 +83,5 @@
 
              ST(4) = choice;
@@ -4601,8 +4601,8 @@ Keep one read cursor and one write cursor across the block, preserving all reads
 Linked comparison: 28/1150, 116/88. Normal ELF: 0/29 words, 116/88 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ block-fields/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ block-fields/src/main/game_80017618.c
 @@ -1,27 +1,28 @@
  void func_800176DC(void *src, void *dst, s32 blocks) {
 -    u32 *s = src;
@@ -4661,8 +4661,8 @@ Keep one read cursor and one write cursor across the block, preserving all reads
 Linked comparison: 39/2405, 168/88. Normal ELF: 0/42 words, 168/88 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ block-snapshot/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ block-snapshot/src/main/game_80017618.c
 @@ -1,27 +1,9 @@
  void func_800176DC(void *src, void *dst, s32 blocks) {
 -    u32 *s = src;
@@ -4705,8 +4705,8 @@ Keep one read cursor and one write cursor across the block, preserving all reads
 Linked comparison: 37/2330, 156/88. Normal ELF: 0/39 words, 156/88 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ word-cursors/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ word-cursors/src/main/game_80017618.c
 @@ -6,22 +6,20 @@
      do {
          /* a block is read whole before it is stored: the original does, and the ranges may overlap */
@@ -4757,8 +4757,8 @@ At 0x5668-0x5694 the target retains destination and file offset, but the normal 
 Linked comparison: 28/1288, 232/228. Normal ELF: 1/58 words, 232/228 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ destination-address/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ destination-address/src/main/game_80017618.c
 @@ -1,3 +1,4 @@
  void Cd_read_buffer_start(s32 file, u8 *dest) {
 +    u32 dest_addr = PS1_A(dest);
@@ -4780,8 +4780,8 @@ At 0x5668-88 the target saves dest and a table displacement, while the unit hold
 Linked comparison: 37/2409, 228/228. Normal ELF: 19/57 words, 228/228 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ entry/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ entry/src/main/game_80017618.c
 @@ -1,6 +1,7 @@
  void Cd_read_buffer_start(s32 file, u8 *dest) {
 +    CdFileEntry *entry = &Cd_file_table[file];
@@ -4807,8 +4807,8 @@ At 0x5668-88 the target saves dest and a table displacement, while the unit hold
 Linked comparison: 37/2409, 228/228. Normal ELF: 19/57 words, 228/228 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ entry-position-result/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ entry-position-result/src/main/game_80017618.c
 @@ -1,6 +1,9 @@
  void Cd_read_buffer_start(s32 file, u8 *dest) {
 +    u8 *position = D_80098814;
@@ -4844,8 +4844,8 @@ At 0x5668-88 the target saves dest and a table displacement, while the unit hold
 Linked comparison: 28/1288, 232/228. Normal ELF: 1/58 words, 232/228 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ position-first/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ position-first/src/main/game_80017618.c
 @@ -1,3 +1,4 @@
  void Cd_read_buffer_start(s32 file, u8 *dest) {
 +    u8 *position = D_80098814;
@@ -4867,8 +4867,8 @@ At 0x5668-0x5694 the target retains destination and file offset, but the normal 
 Linked comparison: 30/1403, 236/228. Normal ELF: 2/59 words, 236/228 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ size-after-callback/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ size-after-callback/src/main/game_80017618.c
 @@ -10,6 +10,7 @@
      D_80098A7C = lba;
      CdIntToPos(lba, D_80098814);
@@ -4889,8 +4889,8 @@ At 0x2c78 the zero count jumps over the shift and type-row address, while cc1 ho
 Linked comparison: 33/1405, 1036/1028. Normal ELF: 1/259 words, 1036/1028 B, differs.
 
 ```diff
---- BASE/src/main/stage_fx.c
-+++ both-guards/src/main/stage_fx.c
+--- BASE/src/main/game_80043F34.c
++++ both-guards/src/main/game_80043F34.c
 @@ -20,43 +20,45 @@
      step = D_80097EFA[count];
      angle = rand() & 0xFFF;
@@ -5052,8 +5052,8 @@ At 0x2c78 the zero count jumps over the shift and type-row address, while cc1 ho
 Linked comparison: 50/1725, 1032/1028. Normal ELF: 104/258 words, 1032/1028 B, differs.
 
 ```diff
---- BASE/src/main/stage_fx.c
-+++ do-while/src/main/stage_fx.c
+--- BASE/src/main/game_80043F34.c
++++ do-while/src/main/game_80043F34.c
 @@ -20,43 +20,46 @@
      step = D_80097EFA[count];
      angle = rand() & 0xFFF;
@@ -5219,8 +5219,8 @@ At 0x2c78 the zero count jumps over the shift and type-row address, while cc1 ho
 Linked comparison: 34/1310, 1032/1028. Normal ELF: 3/258 words, 1032/1028 B, differs.
 
 ```diff
---- BASE/src/main/stage_fx.c
-+++ first-guard/src/main/stage_fx.c
+--- BASE/src/main/game_80043F34.c
++++ first-guard/src/main/game_80043F34.c
 @@ -20,43 +20,45 @@
      step = D_80097EFA[count];
      angle = rand() & 0xFFF;
@@ -5314,8 +5314,8 @@ At 0x2c78 the zero count jumps over the shift and type-row address, while cc1 ho
 Linked comparison: 30/1110, 1040/1028. Normal ELF: 30/260 words, 1040/1028 B, differs.
 
 ```diff
---- BASE/src/main/stage_fx.c
-+++ guard-and-clamp/src/main/stage_fx.c
+--- BASE/src/main/game_80043F34.c
++++ guard-and-clamp/src/main/game_80043F34.c
 @@ -14,87 +14,93 @@
      u32 type;
 
@@ -5491,8 +5491,8 @@ At 0x2c78 the zero count jumps over the shift and type-row address, while cc1 ho
 Linked comparison: 27/1240, 1028/1028. Normal ELF: 101/257 words, 1028/1028 B, differs.
 
 ```diff
---- BASE/src/main/stage_fx.c
-+++ second-guard/src/main/stage_fx.c
+--- BASE/src/main/game_80043F34.c
++++ second-guard/src/main/game_80043F34.c
 @@ -66,35 +66,37 @@
      step = D_80097EFA[count];
      angle = (angle + 0x800) & 0xFFF;
@@ -5570,8 +5570,8 @@ At 0x2c78 the zero count jumps over the shift and type-row address, while cc1 ho
 Linked comparison: 14/645, 1028/1028. Normal ELF: 242/257 words, 1028/1028 B, differs.
 
 ```diff
---- BASE/src/main/stage_fx.c
-+++ separate-clamp/src/main/stage_fx.c
+--- BASE/src/main/game_80043F34.c
++++ separate-clamp/src/main/game_80043F34.c
 @@ -14,7 +14,8 @@
      u32 type;
 
@@ -5605,8 +5605,8 @@ The second command path at 0x53d4-0x53ec reloads the result address. Branch to c
 Linked comparison: 20/800, 340/336. Normal ELF: 30/85 words, 340/336 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ guard-state/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ guard-state/src/main/game_80017618.c
 @@ -11,5 +11,6 @@
          }
      }
@@ -5630,8 +5630,8 @@ The second command path at 0x53d4-0x53ec reloads the result address. Branch to c
 Linked comparison: 20/800, 340/336. Normal ELF: 30/85 words, 340/336 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ guard-status/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ guard-status/src/main/game_80017618.c
 @@ -14,5 +14,6 @@
          Cd_control_b_retry(1, NULL, Cd_result);
          D_80098AB8[0] = Cd_result[0];
@@ -5655,8 +5655,8 @@ The second command path at 0x53d4-0x53ec reloads the result address. Branch to c
 Linked comparison: 20/800, 340/336. Normal ELF: 30/85 words, 340/336 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ test-published/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ test-published/src/main/game_80017618.c
 @@ -14,5 +14,5 @@
          Cd_control_b_retry(1, NULL, Cd_result);
          D_80098AB8[0] = Cd_result[0];
@@ -5675,8 +5675,8 @@ At 0x28f4-0x2914 the second initialization loop clears two byte lanes eight byte
 Linked comparison: 23/825, 436/436. Normal ELF: 80/109 words, 436/436 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ index/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ index/src/main/game_80017618.c
 @@ -29,7 +29,7 @@
          D_800C1CC8[i].id = 0xFF;
      }
@@ -5697,8 +5697,8 @@ At 0x28f4-0x2914 the second initialization loop clears two byte lanes eight byte
 Linked comparison: 39/2145, 436/436. Normal ELF: 66/109 words, 436/436 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ players/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ players/src/main/game_80017618.c
 @@ -29,7 +29,13 @@
          D_800C1CC8[i].id = 0xFF;
      }
@@ -5725,8 +5725,8 @@ At 0x28f4-0x2914 the second initialization loop clears two byte lanes eight byte
 Linked comparison: 37/3050, 436/436. Normal ELF: 67/109 words, 436/436 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ seq-end/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ seq-end/src/main/game_80017618.c
 @@ -29,7 +29,13 @@
          D_800C1CC8[i].id = 0xFF;
      }
@@ -5755,8 +5755,8 @@ The page loop ends by comparing the advanced page against the source end at 0x19
 Linked comparison: 37/3680, 116/152. Normal ELF: 0/38 words, 116/152 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ byte-copy/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ byte-copy/src/main/game_80017618.c
 @@ -2,13 +2,16 @@
      u32 mask = D_80098868;
      u8 *page = D_800AD168;
@@ -5788,8 +5788,8 @@ The page loop ends by comparing the advanced page against the source end at 0x19
 Linked comparison: 39/1435, 148/152. Normal ELF: 0/38 words, 148/152 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ last-block/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ last-block/src/main/game_80017618.c
 @@ -2,13 +2,29 @@
      u32 mask = D_80098868;
      u8 *page = D_800AD168;
@@ -5834,8 +5834,8 @@ The page loop ends by comparing the advanced page against the source end at 0x19
 Linked comparison: 39/1440, 148/152. Normal ELF: 0/38 words, 148/152 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ registered/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ registered/src/main/game_80017618.c
 @@ -2,13 +2,30 @@
      u32 mask = D_80098868;
      u8 *page = D_800AD168;
@@ -5883,8 +5883,8 @@ At 0xce0-0xd0c the original copies the previous four-word camera vector in two l
 Linked comparison: 40/1050, 880/880. Normal ELF: 169/220 words, 880/880 B, differs.
 
 ```diff
---- BASE/src/main/camera.c
-+++ keep-memcpy/src/main/camera.c
+--- BASE/src/main/game_80037534.c
++++ keep-memcpy/src/main/game_80037534.c
 @@ -25,5 +25,5 @@
      p.vy = MUL12(cam_dist, rsin(pitch)) - (u32)vec[1];
      p.vz = MUL12(MUL12(cam_dist, rcos(yaw)), rcos(pitch)) - (u32)vec[2];
@@ -5901,8 +5901,8 @@ At 0xce0-0xd0c the original copies the previous four-word camera vector in two l
 Linked comparison: 74/2523, 892/880. Normal ELF: 96/223 words, 892/880 B, differs.
 
 ```diff
---- BASE/src/main/camera.c
-+++ keep-pairs/src/main/camera.c
+--- BASE/src/main/game_80037534.c
++++ keep-pairs/src/main/game_80037534.c
 @@ -25,5 +25,16 @@
      p.vy = MUL12(cam_dist, rsin(pitch)) - (u32)vec[1];
      p.vz = MUL12(MUL12(cam_dist, rcos(yaw)), rcos(pitch)) - (u32)vec[2];
@@ -5930,8 +5930,8 @@ At 0xce0-0xd0c the original copies the previous four-word camera vector in two l
 Linked comparison: 40/1050, 880/880. Normal ELF: 169/220 words, 880/880 B, differs.
 
 ```diff
---- BASE/src/main/camera.c
-+++ memcpy-memcpy/src/main/camera.c
+--- BASE/src/main/game_80037534.c
++++ memcpy-memcpy/src/main/game_80037534.c
 @@ -7,5 +7,5 @@
      s16 *neg = MEMMAP_PTR(SCRATCHPAD(0x28));
 
@@ -5955,8 +5955,8 @@ At 0xce0-0xd0c the original copies the previous four-word camera vector in two l
 Linked comparison: 74/2523, 892/880. Normal ELF: 96/223 words, 892/880 B, differs.
 
 ```diff
---- BASE/src/main/camera.c
-+++ memcpy-pairs/src/main/camera.c
+--- BASE/src/main/game_80037534.c
++++ memcpy-pairs/src/main/game_80037534.c
 @@ -7,5 +7,5 @@
      s16 *neg = MEMMAP_PTR(SCRATCHPAD(0x28));
 
@@ -5993,8 +5993,8 @@ At 0x4cc the target begins reading the in-use bank before clearing the pending b
 Linked comparison: 42/1510, 328/328. Normal ELF: 32/82 words, 328/328 B, differs.
 
 ```diff
---- BASE/src/main/pool_bearing.c
-+++ keep-masks/src/main/pool_bearing.c
+--- BASE/src/main/game_80031618.c
++++ keep-masks/src/main/game_80031618.c
 @@ -1,6 +1,11 @@
  void Pool_flush_pending_frees(void) {
 -    u32 pending_16x10c = D_80098A60, pending_3c0 = D_8009880C, pending_5a4 = D_80098B64, pending_32x10c = D_80098808;
@@ -6039,8 +6039,8 @@ At 0x4cc the target begins reading the in-use bank before clearing the pending b
 Linked comparison: 42/1510, 328/328. Normal ELF: 32/82 words, 328/328 B, differs.
 
 ```diff
---- BASE/src/main/pool_bearing.c
-+++ snapshot-used/src/main/pool_bearing.c
+--- BASE/src/main/game_80031618.c
++++ snapshot-used/src/main/game_80031618.c
 @@ -1,6 +1,11 @@
  void Pool_flush_pending_frees(void) {
 -    u32 pending_16x10c = D_80098A60, pending_3c0 = D_8009880C, pending_5a4 = D_80098B64, pending_32x10c = D_80098808;
@@ -6087,8 +6087,8 @@ At 350-3bc the three squared deltas use distinct result registers before the rad
 Linked comparison: 43/1335, 576/592. Normal ELF: 19/148 words, 576/592 B, differs.
 
 ```diff
---- BASE/src/main/stage_fx.c
-+++ bound-first/src/main/stage_fx.c
+--- BASE/src/main/game_80043F34.c
++++ bound-first/src/main/game_80043F34.c
 @@ -3,4 +3,5 @@
      s32 color_or_increment;
      s32 dx, dy, dz, radius;
@@ -6113,8 +6113,8 @@ At 350-3bc the three squared deltas use distinct result registers before the rad
 Linked comparison: 43/1335, 576/592. Normal ELF: 19/148 words, 576/592 B, differs.
 
 ```diff
---- BASE/src/main/stage_fx.c
-+++ distance-first/src/main/stage_fx.c
+--- BASE/src/main/game_80043F34.c
++++ distance-first/src/main/game_80043F34.c
 @@ -3,4 +3,5 @@
      s32 color_or_increment;
      s32 dx, dy, dz, radius;
@@ -6139,8 +6139,8 @@ At 350-3bc the three squared deltas use distinct result registers before the rad
 Linked comparison: 46/1560, 576/592. Normal ELF: 19/148 words, 576/592 B, differs.
 
 ```diff
---- BASE/src/main/stage_fx.c
-+++ running-sum/src/main/stage_fx.c
+--- BASE/src/main/game_80043F34.c
++++ running-sum/src/main/game_80043F34.c
 @@ -3,4 +3,5 @@
      s32 color_or_increment;
      s32 dx, dy, dz, radius;
@@ -6171,8 +6171,8 @@ Replace the sixteen iteration zero loop at 0x1b60 with four registered stores sp
 Linked comparison: 35/890, 256/244. Normal ELF: 6/64 words, 256/244 B, differs.
 
 ```diff
---- BASE/src/main/fog_chase.c
-+++ indexed/src/main/fog_chase.c
+--- BASE/src/main/game_800358F0.c
++++ indexed/src/main/game_800358F0.c
 @@ -4,13 +4,14 @@
      s32 limit_row;
      s32 mode;
@@ -6204,8 +6204,8 @@ Replace the sixteen iteration zero loop at 0x1b60 with four registered stores sp
 Linked comparison: 29/750, 260/244. Normal ELF: 4/65 words, 260/244 B, differs.
 
 ```diff
---- BASE/src/main/fog_chase.c
-+++ indexed-limit/src/main/fog_chase.c
+--- BASE/src/main/game_800358F0.c
++++ indexed-limit/src/main/game_800358F0.c
 @@ -4,13 +4,14 @@
      s32 limit_row;
      s32 mode;
@@ -6246,8 +6246,8 @@ Replace the sixteen iteration zero loop at 0x1b60 with four registered stores sp
 Linked comparison: 40/1600, 244/244. Normal ELF: 2/61 words, 244/244 B, differs.
 
 ```diff
---- BASE/src/main/fog_chase.c
-+++ quad/src/main/fog_chase.c
+--- BASE/src/main/game_800358F0.c
++++ quad/src/main/game_800358F0.c
 @@ -6,7 +6,8 @@
      u8 *slot = Pool_child_effect_records;
 
@@ -6271,8 +6271,8 @@ At 0x3cac the reference writes the original reverb address still in s0. Keep the
 Linked comparison: 78/1513, 1020/1024. Normal ELF: 64/256 words, 1020/1024 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ end-snapshot/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ end-snapshot/src/main/game_80017618.c
 @@ -4,4 +4,5 @@
      s32 i;
      u8 *rev;
@@ -6320,8 +6320,8 @@ At 0x3cac the reference writes the original reverb address still in s0. Keep the
 Linked comparison: 66/1923, 1000/1024. Normal ELF: 9/256 words, 1000/1024 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ indexed-snapshot/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ indexed-snapshot/src/main/game_80017618.c
 @@ -4,4 +4,5 @@
      s32 i;
      u8 *rev;
@@ -6370,8 +6370,8 @@ At 0x3cac the reference writes the original reverb address still in s0. Keep the
 Linked comparison: 13/110, 1024/1024. Normal ELF: 243/256 words, 1024/1024 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ original-snapshot/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ original-snapshot/src/main/game_80017618.c
 @@ -4,4 +4,5 @@
      s32 i;
      u8 *rev;
@@ -6406,8 +6406,8 @@ At 0x3cac the reference writes the original reverb address still in s0. Keep the
 Linked comparison: 55/528, 1024/1024. Normal ELF: 133/256 words, 1024/1024 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ record/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ record/src/main/game_80017618.c
 @@ -51,7 +51,7 @@
      sl = D_80098AF8;
      for (i = 0; i < 4; i++, sl++) {
@@ -6427,8 +6427,8 @@ At 0x3cac the reference writes the original reverb address still in s0. Keep the
 Linked comparison: 56/433, 1020/1024. Normal ELF: 101/256 words, 1020/1024 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ record-snapshot/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ record-snapshot/src/main/game_80017618.c
 @@ -4,4 +4,5 @@
      s32 i;
      u8 *rev;
@@ -6473,8 +6473,8 @@ At 0x3cac the reference writes the original reverb address still in s0. Keep the
 Linked comparison: 13/95, 1024/1024. Normal ELF: 243/256 words, 1024/1024 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ seq-index-snapshot/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ seq-index-snapshot/src/main/game_80017618.c
 @@ -4,4 +4,5 @@
      s32 i;
      u8 *rev;
@@ -6525,8 +6525,8 @@ At fc-114 the target compares the object IDs with a word XOR and high-byte mask.
 Linked comparison: 58/2489, 412/416. Normal ELF: 17/104 words, 412/416 B, differs.
 
 ```diff
---- BASE/src/main/nearobj_collide.c
-+++ pointer-pair/src/main/nearobj_collide.c
+--- BASE/src/main/game_8003450C.c
++++ pointer-pair/src/main/game_8003450C.c
 @@ -16,11 +16,13 @@
      for (i = 0; i < n - 1; i++) {
          for (j = i + 1; j < n; j++) {
@@ -6553,8 +6553,8 @@ At fc-114 the target compares the object IDs with a word XOR and high-byte mask.
 Linked comparison: 55/2924, 416/416. Normal ELF: 9/104 words, 416/416 B, differs.
 
 ```diff
---- BASE/src/main/nearobj_collide.c
-+++ record-fields/src/main/nearobj_collide.c
+--- BASE/src/main/game_8003450C.c
++++ record-fields/src/main/game_8003450C.c
 @@ -16,11 +16,11 @@
      for (i = 0; i < n - 1; i++) {
          for (j = i + 1; j < n; j++) {
@@ -6579,8 +6579,8 @@ At fc-114 the target compares the object IDs with a word XOR and high-byte mask.
 Linked comparison: 56/2239, 428/416. Normal ELF: 6/107 words, 428/416 B, differs.
 
 ```diff
---- BASE/src/main/nearobj_collide.c
-+++ record-xor/src/main/nearobj_collide.c
+--- BASE/src/main/game_8003450C.c
++++ record-xor/src/main/game_8003450C.c
 @@ -16,11 +16,11 @@
      for (i = 0; i < n - 1; i++) {
          for (j = i + 1; j < n; j++) {
@@ -6607,8 +6607,8 @@ Use the M36 request-byte load at 37e4 and the declared +6 member alongside node.
 Linked comparison: 42/237, 1068/1068. Normal ELF: 251/267 words, 1068/1068 B, differs.
 
 ```diff
---- BASE/src/main/camera.c
-+++ pair/src/main/camera.c
+--- BASE/src/main/game_80037534.c
++++ pair/src/main/game_80037534.c
 @@ -5,5 +5,5 @@
      s32 *base;
 
@@ -6625,8 +6625,8 @@ Use the M36 request-byte load at 37e4 and the declared +6 member alongside node.
 Linked comparison: 109/4012, 1048/1068. Normal ELF: 110/267 words, 1048/1068 B, differs.
 
 ```diff
---- BASE/src/main/camera.c
-+++ pair-cursor/src/main/camera.c
+--- BASE/src/main/game_80037534.c
++++ pair-cursor/src/main/game_80037534.c
 @@ -5,5 +5,5 @@
      s32 *base;
 
@@ -6689,8 +6689,8 @@ Use the M36 request-byte load at 37e4 and the declared +6 member alongside node.
 Linked comparison: 82/2402, 1084/1068. Normal ELF: 95/271 words, 1084/1068 B, differs.
 
 ```diff
---- BASE/src/main/camera.c
-+++ pair-typed/src/main/camera.c
+--- BASE/src/main/game_80037534.c
++++ pair-typed/src/main/game_80037534.c
 @@ -5,5 +5,5 @@
      s32 *base;
 
@@ -6725,8 +6725,8 @@ Use the M36 request-byte load at 37e4 and the declared +6 member alongside node.
 Linked comparison: 92/3172, 1104/1068. Normal ELF: 18/276 words, 1104/1068 B, differs.
 
 ```diff
---- BASE/src/main/camera.c
-+++ typed/src/main/camera.c
+--- BASE/src/main/game_80037534.c
++++ typed/src/main/game_80037534.c
 @@ -52,8 +52,8 @@
                  switch ((bits >> (j * 2)) & 3) {
                  case 0:
@@ -6756,8 +6756,8 @@ At the digit-loop entry (pair 0x359c-0x35d0, strip 0x3348-0x3388), the target br
 Linked comparison: 54/4010, 248/236. Normal ELF: 0/62 words, 248/236 B, differs.
 
 ```diff
---- BASE/src/main/start_menu.c
-+++ guard-do/src/main/start_menu.c
+--- BASE/src/main/game_8005ECE0.c
++++ guard-do/src/main/game_8005ECE0.c
 @@ -2,6 +2,9 @@
      s32 rightmost = (flags & 0xFF) - 1;
      s32 i;
@@ -6786,8 +6786,8 @@ At the digit-loop entry (pair 0x359c-0x35d0, strip 0x3348-0x3388), the target br
 Linked comparison: 58/5785, 260/236. Normal ELF: 0/65 words, 260/236 B, differs.
 
 ```diff
---- BASE/src/main/start_menu.c
-+++ guard-quotient/src/main/start_menu.c
+--- BASE/src/main/game_8005ECE0.c
++++ guard-quotient/src/main/game_8005ECE0.c
 @@ -2,7 +2,11 @@
      s32 rightmost = (flags & 0xFF) - 1;
      s32 i;
@@ -6821,8 +6821,8 @@ At the digit-loop entry (pair 0x359c-0x35d0, strip 0x3348-0x3388), the target br
 Linked comparison: 58/5980, 260/236. Normal ELF: 0/65 words, 260/236 B, differs.
 
 ```diff
---- BASE/src/main/start_menu.c
-+++ quotient/src/main/start_menu.c
+--- BASE/src/main/game_8005ECE0.c
++++ quotient/src/main/game_8005ECE0.c
 @@ -4,5 +4,6 @@
      u32 position = xy + (u32)rightmost * 7;
      for (i = rightmost; i >= 0; i--) {
@@ -6847,8 +6847,8 @@ At the digit-loop entry (pair 0x359c-0x35d0, strip 0x3348-0x3388), the target br
 Linked comparison: 54/4590, 248/236. Normal ELF: 1/62 words, 248/236 B, differs.
 
 ```diff
---- BASE/src/main/start_menu.c
-+++ visible/src/main/start_menu.c
+--- BASE/src/main/game_8005ECE0.c
++++ visible/src/main/game_8005ECE0.c
 @@ -5,5 +5,5 @@
      for (i = rightmost; i >= 0; i--) {
          s32 digit = value % 10;
@@ -6867,8 +6867,8 @@ At 784-78c the target retains the first pool address across players. At 7e8-7fc 
 Linked comparison: 45/1950, 524/552. Normal ELF: 3/138 words, 524/552 B, differs.
 
 ```diff
---- BASE/src/main/fog_chase.c
-+++ base-count/src/main/fog_chase.c
+--- BASE/src/main/game_800358F0.c
++++ base-count/src/main/game_800358F0.c
 @@ -7,11 +7,13 @@
      PS1_LAYOUT(Pool32, 0x10C);
      PL_WORK *players = (PL_WORK *)D_800B51B0;
@@ -6912,8 +6912,8 @@ At 784-78c the target retains the first pool address across players. At 7e8-7fc 
 Linked comparison: 46/2385, 520/552. Normal ELF: 1/138 words, 520/552 B, differs.
 
 ```diff
---- BASE/src/main/fog_chase.c
-+++ early-count/src/main/fog_chase.c
+--- BASE/src/main/game_800358F0.c
++++ early-count/src/main/game_800358F0.c
 @@ -12,6 +12,7 @@
          {
              Pool16 *next = (Pool16 *)D_8009F108;
@@ -6950,8 +6950,8 @@ At 784-78c the target retains the first pool address across players. At 7e8-7fc 
 Linked comparison: 57/2640, 524/552. Normal ELF: 3/138 words, 524/552 B, differs.
 
 ```diff
---- BASE/src/main/fog_chase.c
-+++ first-base/src/main/fog_chase.c
+--- BASE/src/main/game_800358F0.c
++++ first-base/src/main/game_800358F0.c
 @@ -7,9 +7,10 @@
      PS1_LAYOUT(Pool32, 0x10C);
      PL_WORK *players = (PL_WORK *)D_800B51B0;
@@ -6975,8 +6975,8 @@ At the digit-loop entry (pair 0x359c-0x35d0, strip 0x3348-0x3388), the target br
 Linked comparison: 61/3685, 252/240. Normal ELF: 0/63 words, 252/240 B, differs.
 
 ```diff
---- BASE/src/main/start_menu.c
-+++ guard-do/src/main/start_menu.c
+--- BASE/src/main/game_8005ECE0.c
++++ guard-do/src/main/game_8005ECE0.c
 @@ -4,5 +4,7 @@
      s32 i;
 
@@ -7002,8 +7002,8 @@ At the digit-loop entry (pair 0x359c-0x35d0, strip 0x3348-0x3388), the target br
 Linked comparison: 59/4810, 264/240. Normal ELF: 1/66 words, 264/240 B, differs.
 
 ```diff
---- BASE/src/main/start_menu.c
-+++ guard-quotient/src/main/start_menu.c
+--- BASE/src/main/game_8005ECE0.c
++++ guard-quotient/src/main/game_8005ECE0.c
 @@ -4,6 +4,9 @@
      s32 i;
 
@@ -7034,8 +7034,8 @@ At the digit-loop entry (pair 0x359c-0x35d0, strip 0x3348-0x3388), the target br
 Linked comparison: 59/5005, 264/240. Normal ELF: 1/66 words, 264/240 B, differs.
 
 ```diff
---- BASE/src/main/start_menu.c
-+++ quotient/src/main/start_menu.c
+--- BASE/src/main/game_8005ECE0.c
++++ quotient/src/main/game_8005ECE0.c
 @@ -5,5 +5,6 @@
 
      for (i = n; i >= 0; i--) {
@@ -7060,8 +7060,8 @@ At the digit-loop entry (pair 0x359c-0x35d0, strip 0x3348-0x3388), the target br
 Linked comparison: 60/3920, 252/240. Normal ELF: 1/63 words, 252/240 B, differs.
 
 ```diff
---- BASE/src/main/start_menu.c
-+++ visible/src/main/start_menu.c
+--- BASE/src/main/game_8005ECE0.c
++++ visible/src/main/game_8005ECE0.c
 @@ -7,5 +7,5 @@
          s32 digit = value % 10;
 
@@ -7080,8 +7080,8 @@ At 0x4418-4454 three control calls and a byte read disagree on the saved result 
 Linked comparison: 56/2200, 660/688. Normal ELF: 46/172 words, 660/688 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ file-record/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ file-record/src/main/game_80017618.c
 @@ -41,10 +41,11 @@
      if (D_80098B42 != 2) {
          CdRequest *req = CD_CUR();
@@ -7105,8 +7105,8 @@ At 0x4418-4454 three control calls and a byte read disagree on the saved result 
 Linked comparison: 35/1030, 680/688. Normal ELF: 77/172 words, 680/688 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ output-cursor/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ output-cursor/src/main/game_80017618.c
 @@ -41,4 +41,5 @@
      if (D_80098B42 != 2) {
          CdRequest *req = CD_CUR();
@@ -7137,8 +7137,8 @@ At 0x4418-4454 three control calls and a byte read disagree on the saved result 
 Linked comparison: 56/2200, 660/688. Normal ELF: 46/172 words, 660/688 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ record-output/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ record-output/src/main/game_80017618.c
 @@ -41,15 +41,18 @@
      if (D_80098B42 != 2) {
          CdRequest *req = CD_CUR();
@@ -7175,8 +7175,8 @@ Read the last actor halfword by representation copy before publishing the scalar
 Linked comparison: 62/2136, 328/324. Normal ELF: 2/82 words, 328/324 B, differs.
 
 ```diff
---- BASE/src/main/shadow.c
-+++ height-copy/src/main/shadow.c
+--- BASE/src/main/game_8002C794.c
++++ height-copy/src/main/game_8002C794.c
 @@ -1,4 +1,5 @@
  void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2) {
 -    u32 n = D_800987D8_view[0];
@@ -7207,8 +7207,8 @@ Read the last actor halfword by representation copy before publishing the scalar
 Linked comparison: 68/3495, 296/324. Normal ELF: 8/81 words, 296/324 B, differs.
 
 ```diff
---- BASE/src/main/shadow.c
-+++ slot-count-copy/src/main/shadow.c
+--- BASE/src/main/game_8002C794.c
++++ slot-count-copy/src/main/game_8002C794.c
 @@ -1,9 +1,11 @@
  void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2) {
 -    u32 n = D_800987D8_view[0];
@@ -7256,8 +7256,8 @@ Read the last actor halfword by representation copy before publishing the scalar
 Linked comparison: 69/3150, 288/324. Normal ELF: 8/81 words, 288/324 B, differs.
 
 ```diff
---- BASE/src/main/shadow.c
-+++ slot-height-copy/src/main/shadow.c
+--- BASE/src/main/game_8002C794.c
++++ slot-height-copy/src/main/game_8002C794.c
 @@ -1,9 +1,11 @@
  void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2) {
 -    u32 n = D_800987D8_view[0];
@@ -7306,8 +7306,8 @@ The fourth eye word has no original store; the registered residue macro retains 
 Linked comparison: 65/3519, 352/368. Normal ELF: 9/92 words, 352/368 B, differs.
 
 ```diff
---- BASE/src/main/scene_script.c
-+++ ordered-wrap/src/main/scene_script.c
+--- BASE/src/main/game_8001DDE4.c
++++ ordered-wrap/src/main/game_8001DDE4.c
 @@ -3,36 +3,46 @@
      s32 target[3];
      s32 eye_z_fixed, target_z_offset;
@@ -7382,8 +7382,8 @@ The fourth eye word has no original store; the registered residue macro retains 
 Linked comparison: 61/2373, 360/368. Normal ELF: 14/92 words, 360/368 B, differs.
 
 ```diff
---- BASE/src/main/scene_script.c
-+++ residue-control/src/main/scene_script.c
+--- BASE/src/main/game_8001DDE4.c
++++ residue-control/src/main/game_8001DDE4.c
 @@ -7,5 +7,5 @@
      /* The original leaves this fourth stack word uninitialised, so eye[3] reaches D_800A39A0 / D_80098678[3] with whatever the stack held;
       * zero here is a deliberate value, and the boot RAM compare may see that word differ. */
@@ -7400,8 +7400,8 @@ The fourth eye word has no original store; the registered residue macro retains 
 Linked comparison: 65/3519, 352/368. Normal ELF: 9/92 words, 352/368 B, differs.
 
 ```diff
---- BASE/src/main/scene_script.c
-+++ typed-residue/src/main/scene_script.c
+--- BASE/src/main/game_8001DDE4.c
++++ typed-residue/src/main/game_8001DDE4.c
 @@ -3,9 +3,22 @@
      s32 target[3];
      s32 eye_z_fixed, target_z_offset;
@@ -7472,8 +7472,8 @@ Read the last actor halfword by representation copy before publishing the scalar
 Linked comparison: 66/2146, 320/312. Normal ELF: 1/80 words, 320/312 B, differs.
 
 ```diff
---- BASE/src/main/shadow.c
-+++ height-copy/src/main/shadow.c
+--- BASE/src/main/game_8002C794.c
++++ height-copy/src/main/game_8002C794.c
 @@ -1,4 +1,5 @@
  void Shadow_queue_actor_unclamped(u8 *actor, s32 flags8, s32 div64, s32 top2) {
 -    u32 n = D_800987D8_view[0];
@@ -7504,8 +7504,8 @@ Read the last actor halfword by representation copy before publishing the scalar
 Linked comparison: 69/3505, 284/312. Normal ELF: 4/78 words, 284/312 B, differs.
 
 ```diff
---- BASE/src/main/shadow.c
-+++ slot-count-copy/src/main/shadow.c
+--- BASE/src/main/game_8002C794.c
++++ slot-count-copy/src/main/game_8002C794.c
 @@ -1,9 +1,11 @@
  void Shadow_queue_actor_unclamped(u8 *actor, s32 flags8, s32 div64, s32 top2) {
 -    u32 n = D_800987D8_view[0];
@@ -7556,8 +7556,8 @@ Read the last actor halfword by representation copy before publishing the scalar
 Linked comparison: 71/3170, 276/312. Normal ELF: 4/78 words, 276/312 B, differs.
 
 ```diff
---- BASE/src/main/shadow.c
-+++ slot-height-copy/src/main/shadow.c
+--- BASE/src/main/game_8002C794.c
++++ slot-height-copy/src/main/game_8002C794.c
 @@ -1,9 +1,11 @@
  void Shadow_queue_actor_unclamped(u8 *actor, s32 flags8, s32 div64, s32 top2) {
 -    u32 n = D_800987D8_view[0];
@@ -7609,8 +7609,8 @@ At 1b94-1ba8 the two builds bias the player pointer differently. Use player-rela
 Linked comparison: 66/2225, 1096/1088. Normal ELF: 56/274 words, 1096/1088 B, differs.
 
 ```diff
---- BASE/src/main/model_tables.c
-+++ base/src/main/model_tables.c
+--- BASE/src/main/game_8002D004.c
++++ base/src/main/game_8002D004.c
 @@ -14,20 +14,20 @@
                      pl -= 0x5F4;
                  }
@@ -7656,8 +7656,8 @@ At 1b94-1ba8 the two builds bias the player pointer differently. Use player-rela
 Linked comparison: 67/2440, 1096/1088. Normal ELF: 55/274 words, 1096/1088 B, differs.
 
 ```diff
---- BASE/src/main/model_tables.c
-+++ base-index/src/main/model_tables.c
+--- BASE/src/main/game_8002D004.c
++++ base-index/src/main/game_8002D004.c
 @@ -10,24 +10,21 @@
              if (place != 0) {
                  D_8009888C[0] |= (1u << 31) >> r->h2.b[1];
@@ -7708,8 +7708,8 @@ At 1b94-1ba8 the two builds bias the player pointer differently. Use player-rela
 Linked comparison: 67/2440, 1096/1088. Normal ELF: 55/274 words, 1096/1088 B, differs.
 
 ```diff
---- BASE/src/main/model_tables.c
-+++ index/src/main/model_tables.c
+--- BASE/src/main/game_8002D004.c
++++ index/src/main/game_8002D004.c
 @@ -10,8 +10,5 @@
              if (place != 0) {
                  D_8009888C[0] |= (1u << 31) >> r->h2.b[1];
@@ -7731,8 +7731,8 @@ Frame size at 0x3c is 48 rather than 40 bytes. Share the child position snapshot
 Linked comparison: 84/4353, 900/848. Normal ELF: 32/225 words, 900/848 B, differs.
 
 ```diff
---- BASE/src/main/effect_scale_radial.c
-+++ scalar-snapshots/src/main/effect_scale_radial.c
+--- BASE/src/main/game_80047318.c
++++ scalar-snapshots/src/main/game_80047318.c
 @@ -70,4 +70,5 @@
          func_8002F9C4(rec, (u8 *)&entry);
      } else if (rec[3] & 0x20) { /* PS1-layout: kind byte +3 */
@@ -7775,8 +7775,8 @@ Frame size at 0x3c is 48 rather than 40 bytes. Share the child position snapshot
 Linked comparison: 106/6448, 804/848. Normal ELF: 34/212 words, 804/848 B, differs.
 
 ```diff
---- BASE/src/main/effect_scale_radial.c
-+++ shared-colour/src/main/effect_scale_radial.c
+--- BASE/src/main/game_80047318.c
++++ shared-colour/src/main/game_80047318.c
 @@ -25,33 +25,28 @@
              vel[0] = 55;
              vel[1] = -5;
@@ -7839,8 +7839,8 @@ Frame size at 0x3c is 48 rather than 40 bytes. Share the child position snapshot
 Linked comparison: 71/3948, 868/848. Normal ELF: 33/217 words, 868/848 B, differs.
 
 ```diff
---- BASE/src/main/effect_scale_radial.c
-+++ shared-snapshot/src/main/effect_scale_radial.c
+--- BASE/src/main/game_80047318.c
++++ shared-snapshot/src/main/game_80047318.c
 @@ -70,4 +70,5 @@
          func_8002F9C4(rec, (u8 *)&entry);
      } else if (rec[3] & 0x20) { /* PS1-layout: kind byte +3 */
@@ -7870,8 +7870,8 @@ The paired loads and sum at 0x55c-578 exchange registers. Every mode updates spe
 Linked comparison: 122/9405, 876/1064. Normal ELF: 10/266 words, 876/1064 B, differs.
 
 ```diff
---- BASE/src/main/effect_scale_radial.c
-+++ shared-motion/src/main/effect_scale_radial.c
+--- BASE/src/main/game_80047318.c
++++ shared-motion/src/main/game_80047318.c
 @@ -7,4 +7,6 @@
      u32 *matrix;
 
@@ -7930,8 +7930,8 @@ The paired loads and sum at 0x55c-578 exchange registers. Every mode updates spe
 Linked comparison: 122/9405, 876/1064. Normal ELF: 10/266 words, 876/1064 B, differs.
 
 ```diff
---- BASE/src/main/effect_scale_radial.c
-+++ shared-signed-motion/src/main/effect_scale_radial.c
+--- BASE/src/main/game_80047318.c
++++ shared-signed-motion/src/main/game_80047318.c
 @@ -7,4 +7,6 @@
      u32 *matrix;
 
@@ -7990,8 +7990,8 @@ The paired loads and sum at 0x55c-578 exchange registers. Every mode updates spe
 Linked comparison: 72/3220, 1064/1064. Normal ELF: 10/266 words, 1064/1064 B, differs.
 
 ```diff
---- BASE/src/main/effect_scale_radial.c
-+++ signed-motion/src/main/effect_scale_radial.c
+--- BASE/src/main/game_80047318.c
++++ signed-motion/src/main/game_80047318.c
 @@ -12,6 +12,6 @@
      case 3:
          grey = 0x80;
@@ -8057,8 +8057,8 @@ At 1988 and 19fc the target advances a single packet cursor before each link cal
 Linked comparison: 69/3566, 332/324. Normal ELF: 1/83 words, 332/324 B, differs.
 
 ```diff
---- BASE/src/main/game_states.c
-+++ advance-before-link/src/main/game_states.c
+--- BASE/src/main/game_800155A4.c
++++ advance-before-link/src/main/game_800155A4.c
 @@ -17,6 +17,7 @@
      bar->y3 = 0x78 - D_800C1B18;
      disp_buf = PS1_P(BarDB, D_80098934[0]);
@@ -8086,8 +8086,8 @@ At 1988 and 19fc the target advances a single packet cursor before each link cal
 Linked comparison: 72/3801, 308/324. Normal ELF: 3/81 words, 308/324 B, differs.
 
 ```diff
---- BASE/src/main/game_states.c
-+++ advance-edge/src/main/game_states.c
+--- BASE/src/main/game_800155A4.c
++++ advance-edge/src/main/game_800155A4.c
 @@ -3,4 +3,5 @@
      POLY_F4 *bar = PS1_P(POLY_F4, prim_addr);
      BarDB *disp_buf;
@@ -8136,8 +8136,8 @@ At 1988 and 19fc the target advances a single packet cursor before each link cal
 Linked comparison: 72/4261, 304/324. Normal ELF: 3/81 words, 304/324 B, differs.
 
 ```diff
---- BASE/src/main/game_states.c
-+++ second-edge/src/main/game_states.c
+--- BASE/src/main/game_800155A4.c
++++ second-edge/src/main/game_800155A4.c
 @@ -3,4 +3,5 @@
      POLY_F4 *bar = PS1_P(POLY_F4, prim_addr);
      BarDB *disp_buf;
@@ -8176,8 +8176,8 @@ At 1988 and 19fc the target advances a single packet cursor before each link cal
 Linked comparison: 74/5408, 264/324. Normal ELF: 2/81 words, 264/324 B, differs.
 
 ```diff
---- BASE/src/main/game_states.c
-+++ two-packets/src/main/game_states.c
+--- BASE/src/main/game_800155A4.c
++++ two-packets/src/main/game_800155A4.c
 @@ -4,35 +4,26 @@
      BarDB *disp_buf;
 
@@ -8248,8 +8248,8 @@ At 0x508 the target frame is eight bytes larger. Give the two centre words consu
 Linked comparison: 55/871, 1192/1172. Normal ELF: 68/298 words, 1192/1172 B, differs.
 
 ```diff
---- BASE/src/main/model_tables.c
-+++ centre/src/main/model_tables.c
+--- BASE/src/main/game_8002D004.c
++++ centre/src/main/game_8002D004.c
 @@ -12,4 +12,5 @@
      s32 r, x, y, z;
      u32 xy, zw;
@@ -8278,8 +8278,8 @@ At 0x508 the target frame is eight bytes larger. Give the two centre words consu
 Linked comparison: 68/2017, 1180/1172. Normal ELF: 74/295 words, 1180/1172 B, differs.
 
 ```diff
---- BASE/src/main/model_tables.c
-+++ centre-cursor/src/main/model_tables.c
+--- BASE/src/main/game_8002D004.c
++++ centre-cursor/src/main/game_8002D004.c
 @@ -6,5 +6,5 @@
      u32 rgb;      /* the depth-cued colour */
      u32 n;
@@ -8322,8 +8322,8 @@ At 0x508 the target frame is eight bytes larger. Give the two centre words consu
 Linked comparison: 92/2421, 1168/1172. Normal ELF: 4/293 words, 1168/1172 B, differs.
 
 ```diff
---- BASE/src/main/model_tables.c
-+++ cursor/src/main/model_tables.c
+--- BASE/src/main/game_8002D004.c
++++ cursor/src/main/game_8002D004.c
 @@ -6,5 +6,5 @@
      u32 rgb;      /* the depth-cued colour */
      u32 n;
@@ -8351,8 +8351,8 @@ At 0x3e44-0x3e74 the target independently advances the word input, the interleav
 Linked comparison: 91/6215, 304/396. Normal ELF: 2/99 words, 304/396 B, differs.
 
 ```diff
---- BASE/src/main/memcard_save.c
-+++ input-record-cursors/src/main/memcard_save.c
+--- BASE/src/main/game_80064060.c
++++ input-record-cursors/src/main/game_80064060.c
 @@ -1,28 +1,37 @@
  void Score_records_init(s32 restore) {
 -    typedef struct {u32 b, c;} Pair;
@@ -8421,8 +8421,8 @@ At 0x3e44-0x3e74 the target independently advances the word input, the interleav
 Linked comparison: 91/6030, 348/396. Normal ELF: 2/99 words, 348/396 B, differs.
 
 ```diff
---- BASE/src/main/memcard_save.c
-+++ paired-input/src/main/memcard_save.c
+--- BASE/src/main/game_80064060.c
++++ paired-input/src/main/game_80064060.c
 @@ -1,28 +1,29 @@
  void Score_records_init(s32 restore) {
 -    typedef struct {u32 b, c;} Pair;
@@ -8483,8 +8483,8 @@ At 0x3e44-0x3e74 the target independently advances the word input, the interleav
 Linked comparison: 87/4995, 336/396. Normal ELF: 2/99 words, 336/396 B, differs.
 
 ```diff
---- BASE/src/main/memcard_save.c
-+++ record-cursors/src/main/memcard_save.c
+--- BASE/src/main/game_80064060.c
++++ record-cursors/src/main/game_80064060.c
 @@ -1,28 +1,29 @@
  void Score_records_init(s32 restore) {
 -    typedef struct {u32 b, c;} Pair;
@@ -8661,8 +8661,8 @@ At 508 the reference retains the +44 rate pointer in a0 and at 558 places the de
 Linked comparison: 99/1330, 1308/1296. Normal ELF: 127/327 words, 1308/1296 B, differs.
 
 ```diff
---- BASE/src/main/stage_fx.c
-+++ cursor/src/main/stage_fx.c
+--- BASE/src/main/game_80043F34.c
++++ cursor/src/main/game_80043F34.c
 @@ -1,5 +1,5 @@
  void Stage_fade_step(u8 *rec) {
      StgInitRec *fx = (StgInitRec *)rec;
@@ -8721,8 +8721,8 @@ At 508 the reference retains the +44 rate pointer in a0 and at 558 places the de
 Linked comparison: 61/1610, 1316/1296. Normal ELF: 149/329 words, 1316/1296 B, differs.
 
 ```diff
---- BASE/src/main/stage_fx.c
-+++ scope/src/main/stage_fx.c
+--- BASE/src/main/game_80043F34.c
++++ scope/src/main/game_80043F34.c
 @@ -2,9 +2,10 @@
      StgInitRec *fx = (StgInitRec *)rec;
      s16 *fade_rates = (s16 *)((u8 *)fx + 0x44); /* PS1-layout: f44, then f46 */
@@ -8792,8 +8792,8 @@ At 508 the reference retains the +44 rate pointer in a0 and at 558 places the de
 Linked comparison: 73/1670, 1316/1296. Normal ELF: 143/329 words, 1316/1296 B, differs.
 
 ```diff
---- BASE/src/main/stage_fx.c
-+++ scope-cursor/src/main/stage_fx.c
+--- BASE/src/main/game_80043F34.c
++++ scope-cursor/src/main/game_80043F34.c
 @@ -1,11 +1,12 @@
  void Stage_fade_step(u8 *rec) {
      StgInitRec *fx = (StgInitRec *)rec;
@@ -8878,8 +8878,8 @@ At 508 the reference retains the +44 rate pointer in a0 and at 558 places the de
 Linked comparison: 128/4705, 1224/1296. Normal ELF: 60/324 words, 1224/1296 B, differs.
 
 ```diff
---- BASE/src/main/stage_fx.c
-+++ shared-colour/src/main/stage_fx.c
+--- BASE/src/main/game_80043F34.c
++++ shared-colour/src/main/game_80043F34.c
 @@ -26,6 +26,5 @@
              level = 0;
          }
@@ -8932,8 +8932,8 @@ At 0x17b4 the target initializes the pool class before clearing player memory. A
 Linked comparison: 131/6415, 592/680. Normal ELF: 4/170 words, 592/680 B, differs.
 
 ```diff
---- BASE/src/main/model_tables.c
-+++ index-advance/src/main/model_tables.c
+--- BASE/src/main/game_8002D004.c
++++ index-advance/src/main/game_8002D004.c
 @@ -1,4 +1,5 @@
  void Pool_reset_actor_pools(s32 with_players) {
      u32 i;
@@ -9021,8 +9021,8 @@ At 0x17b4 the target initializes the pool class before clearing player memory. A
 Linked comparison: 84/3330, 648/680. Normal ELF: 3/170 words, 648/680 B, differs.
 
 ```diff
---- BASE/src/main/model_tables.c
-+++ offset-advance/src/main/model_tables.c
+--- BASE/src/main/game_8002D004.c
++++ offset-advance/src/main/game_8002D004.c
 @@ -1,4 +1,6 @@
  void Pool_reset_actor_pools(s32 with_players) {
      u32 i;
@@ -9111,8 +9111,8 @@ At 0x17b4 the target initializes the pool class before clearing player memory. A
 Linked comparison: 84/3330, 648/680. Normal ELF: 3/170 words, 648/680 B, differs.
 
 ```diff
---- BASE/src/main/model_tables.c
-+++ offset-assign/src/main/model_tables.c
+--- BASE/src/main/game_8002D004.c
++++ offset-assign/src/main/game_8002D004.c
 @@ -1,4 +1,6 @@
  void Pool_reset_actor_pools(s32 with_players) {
      u32 i;
@@ -9203,8 +9203,8 @@ At 2bc–2d8 the record is spilled during packet setup; use start as the first p
 Linked comparison: 140/4379, 1060/1040. Normal ELF: 1/265 words, 1060/1040 B, differs.
 
 ```diff
---- BASE/src/main/memcard_save.c
-+++ packet/src/main/memcard_save.c
+--- BASE/src/main/game_80064060.c
++++ packet/src/main/game_80064060.c
 @@ -6,11 +6,10 @@
      u32 n = 0; /* the count or byte a mode tests (kept from the entry before for a mode 9..12 that has none) */
 
@@ -9232,8 +9232,8 @@ At 2bc–2d8 the record is spilled during packet setup; use start as the first p
 Linked comparison: 183/5705, 1064/1040. Normal ELF: 7/266 words, 1064/1040 B, differs.
 
 ```diff
---- BASE/src/main/memcard_save.c
-+++ packet-sum/src/main/memcard_save.c
+--- BASE/src/main/game_80064060.c
++++ packet-sum/src/main/game_80064060.c
 @@ -6,11 +6,10 @@
      u32 n = 0; /* the count or byte a mode tests (kept from the entry before for a mode 9..12 that has none) */
 
@@ -9270,8 +9270,8 @@ At 2bc–2d8 the record is spilled during packet setup; use start as the first p
 Linked comparison: 180/4883, 1064/1040. Normal ELF: 7/266 words, 1064/1040 B, differs.
 
 ```diff
---- BASE/src/main/memcard_save.c
-+++ sum/src/main/memcard_save.c
+--- BASE/src/main/game_80064060.c
++++ sum/src/main/game_80064060.c
 @@ -24,5 +24,7 @@
          prim[4] = ent->size;
          first = Sce_flag_test(flag);
@@ -9294,8 +9294,8 @@ The BASE aggregate clear adds a .sdata constant not mapped by the normal linker 
 Linked comparison: 97/4407, 732/740. Normal ELF: 1/185 words, 732/740 B, differs.
 
 ```diff
---- BASE/src/main/model_tables.c
-+++ explicit-pad/src/main/model_tables.c
+--- BASE/src/main/game_8002D004.c
++++ explicit-pad/src/main/game_8002D004.c
 @@ -7,5 +7,9 @@
          u32 radius, sxy0, sxy1, fog;
          u32 *slot;
@@ -9316,8 +9316,8 @@ The BASE aggregate clear adds a .sdata constant not mapped by the normal linker 
 Linked comparison: 96/4393, 732/740. Normal ELF: 26/185 words, 732/740 B, differs.
 
 ```diff
---- BASE/src/main/model_tables.c
-+++ pad-at-use/src/main/model_tables.c
+--- BASE/src/main/game_8002D004.c
++++ pad-at-use/src/main/game_8002D004.c
 @@ -7,5 +7,7 @@
          u32 radius, sxy0, sxy1, fog;
          u32 *slot;
@@ -9352,8 +9352,8 @@ At 20d4, 20f8 and 2364 the reference reuses a saved index through separate passe
 Linked comparison: 129/3880, 1320/1304. Normal ELF: 85/330 words, 1320/1304 B, differs.
 
 ```diff
---- BASE/src/main/model_tables.c
-+++ bank/src/main/model_tables.c
+--- BASE/src/main/game_8002D004.c
++++ bank/src/main/game_8002D004.c
 @@ -42,8 +42,9 @@
      if (pool_mask & 0x20) {
          u8 *rec = Pool_class80_records;
@@ -9389,8 +9389,8 @@ At 20d4, 20f8 and 2364 the reference reuses a saved index through separate passe
 Linked comparison: 113/1158, 1304/1304. Normal ELF: 210/326 words, 1304/1304 B, differs.
 
 ```diff
---- BASE/src/main/model_tables.c
-+++ shared/src/main/model_tables.c
+--- BASE/src/main/game_8002D004.c
++++ shared/src/main/game_8002D004.c
 @@ -1,3 +1,4 @@
  void func_8002EE90(s32 pool_mask, s32 flags) {
 +    s32 i;
@@ -9433,8 +9433,8 @@ At 20d4, 20f8 and 2364 the reference reuses a saved index through separate passe
 Linked comparison: 128/3885, 1320/1304. Normal ELF: 79/330 words, 1320/1304 B, differs.
 
 ```diff
---- BASE/src/main/model_tables.c
-+++ shared-bank/src/main/model_tables.c
+--- BASE/src/main/game_8002D004.c
++++ shared-bank/src/main/game_8002D004.c
 @@ -1,3 +1,4 @@
  void func_8002EE90(s32 pool_mask, s32 flags) {
 +    s32 i;
@@ -9491,8 +9491,8 @@ At 0x1048 one word installs the computed colour and command. Use the registered 
 Linked comparison: 129/4485, 800/796. Normal ELF: 5/200 words, 800/796 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ buffer-corner/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ buffer-corner/src/main/game_80017618.c
 @@ -2,4 +2,5 @@
      POLY_FT4 *quad;
      s32 step;
@@ -9549,8 +9549,8 @@ At 0x1048 one word installs the computed colour and command. Use the registered 
 Linked comparison: 145/6228, 788/796. Normal ELF: 2/199 words, 788/796 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ buffer-first/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ buffer-first/src/main/game_80017618.c
 @@ -2,4 +2,5 @@
      POLY_FT4 *quad;
      s32 step;
@@ -9586,8 +9586,8 @@ At 0x1048 one word installs the computed colour and command. Use the registered 
 Linked comparison: 145/6228, 788/796. Normal ELF: 2/199 words, 788/796 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ colour-word/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ colour-word/src/main/game_80017618.c
 @@ -26,8 +26,5 @@
      for (i = 0; i < 10; i++, quad++) {
          setlen(quad, 9);
@@ -9607,8 +9607,8 @@ At 0x1048 one word installs the computed colour and command. Use the registered 
 Linked comparison: 129/4485, 800/796. Normal ELF: 5/200 words, 800/796 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ corner-cursor/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ corner-cursor/src/main/game_80017618.c
 @@ -24,20 +24,17 @@
          Load_screen_transform_points(0xA0, 0x78, step * 32, step * 200 + 0x100);
      }
@@ -9651,8 +9651,8 @@ At 0x1670 to 0x1694 the packet address stays live through five stores and the cu
 Linked comparison: 137/2735, 1624/1624. Normal ELF: 175/406 words, 1624/1624 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ counted-cursor/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ counted-cursor/src/main/game_80017618.c
 @@ -16,13 +16,12 @@
          }
          for (k = 0; k < 2; k++) {
@@ -9682,8 +9682,8 @@ At 0x1670 to 0x1694 the packet address stays live through five stores and the cu
 Linked comparison: 199/3893, 1648/1624. Normal ELF: 6/412 words, 1648/1624 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ packet-cursor/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ packet-cursor/src/main/game_80017618.c
 @@ -16,13 +16,12 @@
          }
          for (k = 0; k < 2; k++) {
@@ -9713,8 +9713,8 @@ At 0x1670 to 0x1694 the packet address stays live through five stores and the cu
 Linked comparison: 135/2270, 1620/1624. Normal ELF: 150/406 words, 1620/1624 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ typed-stores/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ typed-stores/src/main/game_80017618.c
 @@ -20,9 +20,9 @@
 
                  /* no link, 8 words; command 0x3A, inner colours 0, outer white */
@@ -9741,8 +9741,8 @@ At 9b0–9d4 a player index and a pointer survive projection. Address player fie
 Linked comparison: 160/7106, 1416/1444. Normal ELF: 35/361 words, 1416/1444 B, differs.
 
 ```diff
---- BASE/src/main/nearobj_collide.c
-+++ late/src/main/nearobj_collide.c
+--- BASE/src/main/game_8003450C.c
++++ late/src/main/game_8003450C.c
 @@ -1,5 +1,5 @@
  void Nearobj_pick_screen_centre(void) {
      u32 i = 0;
@@ -9765,8 +9765,8 @@ At 9b0–9d4 a player index and a pointer survive projection. Address player fie
 Linked comparison: 162/7020, 1384/1444. Normal ELF: 19/361 words, 1384/1444 B, differs.
 
 ```diff
---- BASE/src/main/nearobj_collide.c
-+++ late-walker/src/main/nearobj_collide.c
+--- BASE/src/main/game_8003450C.c
++++ late-walker/src/main/game_8003450C.c
 @@ -1,5 +1,5 @@
  void Nearobj_pick_screen_centre(void) {
 -    u32 i = 0;
@@ -9824,8 +9824,8 @@ At 9b0–9d4 a player index and a pointer survive projection. Address player fie
 Linked comparison: 170/7360, 1380/1444. Normal ELF: 7/361 words, 1380/1444 B, differs.
 
 ```diff
---- BASE/src/main/nearobj_collide.c
-+++ walker/src/main/nearobj_collide.c
+--- BASE/src/main/game_8003450C.c
++++ walker/src/main/game_8003450C.c
 @@ -1,4 +1,4 @@
  void Nearobj_pick_screen_centre(void) {
 -    u32 i = 0;
@@ -9990,8 +9990,8 @@ At 1590 the target already holds the ordering table base when it links a packet.
 Linked comparison: 213/14477, 988/984. Normal ELF: 10/247 words, 988/984 B, differs.
 
 ```diff
---- BASE/src/main/model_tables.c
-+++ table/src/main/model_tables.c
+--- BASE/src/main/game_8002D004.c
++++ table/src/main/game_8002D004.c
 @@ -15,4 +15,5 @@
      u32 next0, next1, next2, next3, next4, next5;
 
@@ -10027,8 +10027,8 @@ At 1590 the target already holds the ordering table base when it links a packet.
 Linked comparison: 211/14470, 972/984. Normal ELF: 19/246 words, 972/984 B, differs.
 
 ```diff
---- BASE/src/main/model_tables.c
-+++ table-triple/src/main/model_tables.c
+--- BASE/src/main/game_8002D004.c
++++ table-triple/src/main/game_8002D004.c
 @@ -15,4 +15,5 @@
      u32 next0, next1, next2, next3, next4, next5;
 
@@ -10071,8 +10071,8 @@ At 1590 the target already holds the ordering table base when it links a packet.
 Linked comparison: 212/14165, 976/984. Normal ELF: 14/246 words, 976/984 B, differs.
 
 ```diff
---- BASE/src/main/model_tables.c
-+++ triple/src/main/model_tables.c
+--- BASE/src/main/game_8002D004.c
++++ triple/src/main/game_8002D004.c
 @@ -24,5 +24,5 @@
          gte_lwc2(4, vtx_in, 16);
          gte_lwc2(5, vtx_in, 20);
@@ -10091,8 +10091,8 @@ At 0x46b4-46bc cc1 derives a saved parameter cursor from the bank base in the ou
 Linked comparison: 350/3520, 3208/3236. Normal ELF: 24/809 words, 3208/3236 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ both-indices/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ both-indices/src/main/game_80017618.c
 @@ -44,6 +44,6 @@
          while (Cd_ring_flags[D_800987A8] == 1) {
              w = Cd_chunk_work;
@@ -10239,8 +10239,8 @@ At 0x46b4-46bc cc1 derives a saved parameter cursor from the bank base in the ou
 Linked comparison: 330/3344, 3220/3236. Normal ELF: 14/809 words, 3220/3236 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ indexed-bank/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ indexed-bank/src/main/game_80017618.c
 @@ -45,5 +45,5 @@
              w = Cd_chunk_work;
              q = w + 2;
@@ -10290,8 +10290,8 @@ At 0x46b4-46bc cc1 derives a saved parameter cursor from the bank base in the ou
 Linked comparison: 330/3264, 3220/3236. Normal ELF: 14/809 words, 3220/3236 B, differs.
 
 ```diff
---- BASE/src/main/cd_loader.c
-+++ indexed-params/src/main/cd_loader.c
+--- BASE/src/main/game_80017618.c
++++ indexed-params/src/main/game_80017618.c
 @@ -44,5 +44,5 @@
          while (Cd_ring_flags[D_800987A8] == 1) {
              w = Cd_chunk_work;
@@ -10405,8 +10405,8 @@ At 1ac–1c8 cc1 materializes an unaligned aggregate copy before broad-phase rej
 Linked comparison: 372/23202, 2372/2060. Normal ELF: 7/593 words, 2372/2060 B, differs.
 
 ```diff
---- BASE/src/main/nearobj_collide.c
-+++ defer/src/main/nearobj_collide.c
+--- BASE/src/main/game_8003450C.c
++++ defer/src/main/game_8003450C.c
 @@ -5,5 +5,5 @@
      u8 *obj;
 
@@ -10432,8 +10432,8 @@ At 1ac–1c8 cc1 materializes an unaligned aggregate copy before broad-phase rej
 Linked comparison: 368/23119, 2368/2060. Normal ELF: 13/592 words, 2368/2060 B, differs.
 
 ```diff
---- BASE/src/main/nearobj_collide.c
-+++ lanes/src/main/nearobj_collide.c
+--- BASE/src/main/game_8003450C.c
++++ lanes/src/main/game_8003450C.c
 @@ -5,5 +5,8 @@
      u8 *obj;
 
@@ -10453,8 +10453,8 @@ At 1ac–1c8 cc1 materializes an unaligned aggregate copy before broad-phase rej
 Linked comparison: 439/32079, 2532/2060. Normal ELF: 16/633 words, 2532/2060 B, differs.
 
 ```diff
---- BASE/src/main/nearobj_collide.c
-+++ typed/src/main/nearobj_collide.c
+--- BASE/src/main/game_8003450C.c
++++ typed/src/main/game_8003450C.c
 @@ -7,6 +7,12 @@
      memcpy(&first_end, keep, sizeof(first_end));
      second_end.x = second_end.y = second_end.z = second_end.w = 0;
@@ -10479,8 +10479,8 @@ At 1ac–1c8 cc1 materializes an unaligned aggregate copy before broad-phase rej
 Linked comparison: 440/32296, 2532/2060. Normal ELF: 19/633 words, 2532/2060 B, differs.
 
 ```diff
---- BASE/src/main/nearobj_collide.c
-+++ typed-defer/src/main/nearobj_collide.c
+--- BASE/src/main/game_8003450C.c
++++ typed-defer/src/main/game_8003450C.c
 @@ -5,8 +5,14 @@
      u8 *obj;
 

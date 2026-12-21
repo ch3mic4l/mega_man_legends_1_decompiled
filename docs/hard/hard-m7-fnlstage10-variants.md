@@ -624,8 +624,8 @@ BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Figures give differing lines / 
 ### P010-961a0a95-key-after-x
 
 ```diff
---- src/ovl/st00/ruin_objects.c
-+++ src/ovl/st00/ruin_objects.c
+--- src/ovl/st00/text_80111718.c
++++ src/ovl/st00/text_80111718.c
 @@ -1059,0 +1060,2 @@
 +    u32 key;
 +    u8 state;
@@ -761,8 +761,8 @@ BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Figures give differing lines / 
 ### P007-961a0a95-delta-direct
 
 ```diff
---- src/ovl/st00/scene_actors.c
-+++ src/ovl/st00/scene_actors.c
+--- src/ovl/st00/text_8010A9C8.c
++++ src/ovl/st00/text_8010A9C8.c
 @@ -3138 +3138,2 @@
 -    SVECTOR *plpos;
 +    StgPos *plpos;
@@ -933,8 +933,8 @@ BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Figures give differing lines / 
 ### P009-961a0a95-typed-queue
 
 ```diff
---- src/ovl/st00/ruin_objects.c
-+++ src/ovl/st00/ruin_objects.c
+--- src/ovl/st00/text_80111718.c
++++ src/ovl/st00/text_80111718.c
 @@ -892 +892,2 @@
 -    s16 v[0x1C];
 +    struct { u8 prefix[0x44]; s32 tile; } *state;
@@ -3245,8 +3245,8 @@ Read the state during the final component load, or reuse the object key after th
 Prerequisites: `P010-961a0a95-key-after-x`
 
 ```diff
---- src/ovl/st00/ruin_objects.c
-+++ src/ovl/st00/ruin_objects.c
+--- src/ovl/st00/text_80111718.c
++++ src/ovl/st00/text_80111718.c
 @@ -1066,2 +1066,2 @@
 -    obj->f38.y = *PS1_P(s16, PS1_A(D_8011C940) + 6u * key + 2);
 -    obj->f38.z = *PS1_P(s16, PS1_A(D_8011C940) + 6u * key + 4);
@@ -3267,8 +3267,8 @@ Read the state during the final component load, or reuse the object key after th
 Prerequisites: `P010-961a0a95-key-after-x`
 
 ```diff
---- src/ovl/st00/ruin_objects.c
-+++ src/ovl/st00/ruin_objects.c
+--- src/ovl/st00/text_80111718.c
++++ src/ovl/st00/text_80111718.c
 @@ -1066,2 +1066,3 @@
 -    obj->f38.y = *PS1_P(s16, PS1_A(D_8011C940) + 6u * key + 2);
 -    obj->f38.z = *PS1_P(s16, PS1_A(D_8011C940) + 6u * key + 4);
@@ -3287,8 +3287,8 @@ Read the state during the final component load, or reuse the object key after th
 Prerequisites: `P010-961a0a95-key-after-x`
 
 ```diff
---- src/ovl/st00/ruin_objects.c
-+++ src/ovl/st00/ruin_objects.c
+--- src/ovl/st00/text_80111718.c
++++ src/ovl/st00/text_80111718.c
 @@ -1066,2 +1066,3 @@
 -    obj->f38.y = *PS1_P(s16, PS1_A(D_8011C940) + 6u * key + 2);
 -    obj->f38.z = *PS1_P(s16, PS1_A(D_8011C940) + 6u * key + 4);
@@ -4002,8 +4002,8 @@ Hold typed player and actor positions for both separated bearing calls; create e
 Prerequisites: `P007-961a0a95-delta-direct`
 
 ```diff
---- src/ovl/st00/scene_actors.c
-+++ src/ovl/st00/scene_actors.c
+--- src/ovl/st00/text_8010A9C8.c
++++ src/ovl/st00/text_8010A9C8.c
 @@ -3162,2 +3162,2 @@
 -        rec->f44 = (pl->pos.x - rec->pos.x) / 32;
 -        rec->f48 = (pl->pos.z - rec->pos.z) / 32;
@@ -4018,8 +4018,8 @@ Hold typed player and actor positions for both separated bearing calls; create e
 Prerequisites: `P007-961a0a95-delta-direct`
 
 ```diff
---- src/ovl/st00/scene_actors.c
-+++ src/ovl/st00/scene_actors.c
+--- src/ovl/st00/text_8010A9C8.c
++++ src/ovl/st00/text_8010A9C8.c
 @@ -3146,0 +3147 @@
 +        actorpos = &rec->pos;
 @@ -3151 +3151,0 @@
@@ -4038,8 +4038,8 @@ Hold typed player and actor positions for both separated bearing calls; create e
 Prerequisites: `P007-961a0a95-delta-direct`
 
 ```diff
---- src/ovl/st00/scene_actors.c
-+++ src/ovl/st00/scene_actors.c
+--- src/ovl/st00/text_8010A9C8.c
++++ src/ovl/st00/text_8010A9C8.c
 @@ -3162,3 +3162,3 @@
 -        rec->f44 = (pl->pos.x - rec->pos.x) / 32;
 -        rec->f48 = (pl->pos.z - rec->pos.z) / 32;
@@ -4683,8 +4683,8 @@ Use the actual four-halfword vertex, registered pair reads, a typed tile word an
 Prerequisites: `P009-961a0a95-typed-queue`
 
 ```diff
---- src/ovl/st00/ruin_objects.c
-+++ src/ovl/st00/ruin_objects.c
+--- src/ovl/st00/text_80111718.c
++++ src/ovl/st00/text_80111718.c
 @@ -920,4 +920,4 @@
 -        v.x = 0x4F80;
 -        v.y = -0x216;
@@ -4703,8 +4703,8 @@ Use the actual four-halfword vertex, registered pair reads, a typed tile word an
 Prerequisites: `P009-961a0a95-typed-queue`
 
 ```diff
---- src/ovl/st00/ruin_objects.c
-+++ src/ovl/st00/ruin_objects.c
+--- src/ovl/st00/text_80111718.c
++++ src/ovl/st00/text_80111718.c
 @@ -919 +918,0 @@
 -        p->w4 = x | 0x2E000000;
 @@ -923,0 +923 @@
@@ -4718,8 +4718,8 @@ Use the actual four-halfword vertex, registered pair reads, a typed tile word an
 Prerequisites: `P009-961a0a95-typed-queue`
 
 ```diff
---- src/ovl/st00/ruin_objects.c
-+++ src/ovl/st00/ruin_objects.c
+--- src/ovl/st00/text_80111718.c
++++ src/ovl/st00/text_80111718.c
 @@ -909,0 +910 @@
 +        u32 *queue_word = PS1_P(u32, PS1_A(D_800BE6D8) + (u32)n * sizeof(u32));
 @@ -912 +913 @@

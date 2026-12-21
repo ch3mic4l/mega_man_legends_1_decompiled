@@ -47,15 +47,15 @@ Figures are differing lines / score / candidate bytes → expected bytes. Diagno
 
 ## P002 `Stg_slot_hit_reaction`
 
-`src/ovl/st00/leaping_actors.c`
+`src/ovl/st00/text_801053B8.c`
 
 ### flag pair halfword
 
 0 / 0 / 576 → 576 B (MATCH)
 
 ```diff
---- a/src/ovl/st00/leaping_actors.c
-+++ b/src/ovl/st00/leaping_actors.c
+--- a/src/ovl/st00/text_801053B8.c
++++ b/src/ovl/st00/text_801053B8.c
 @@ -585 +585 @@
 -                    if (rec->f36A & 1) {
 +                    if (STG_GET_BYTE_PAIR_HALF(rec->f36A, rec->f36B) & 1) {
@@ -66,8 +66,8 @@ Figures are differing lines / score / candidate bytes → expected bytes. Diagno
 22 / 597 / 564 → 576 B
 
 ```diff
---- a/src/ovl/st00/leaping_actors.c
-+++ b/src/ovl/st00/leaping_actors.c
+--- a/src/ovl/st00/text_801053B8.c
++++ b/src/ovl/st00/text_801053B8.c
 @@ -565 +564,0 @@
 -    SVECTOR *to_origin = &origin; /* the pointer keeps &origin in a register (s2) from the start, as the original does; passing &origin directly rebuilds it at the call */
 @@ -585 +584 @@
@@ -83,8 +83,8 @@ Figures are differing lines / score / candidate bytes → expected bytes. Diagno
 0 / 0 / 576 → 576 B (MATCH)
 
 ```diff
---- a/src/ovl/st00/leaping_actors.c
-+++ b/src/ovl/st00/leaping_actors.c
+--- a/src/ovl/st00/text_801053B8.c
++++ b/src/ovl/st00/text_801053B8.c
 @@ -567,2 +567 @@
 -    u32 *hit_word = (u32 *)((u8 *)rec + 0x35C); /* PS1-layout: the word +0x35C, low 24 bits the damage, 0x38000000 the hit modes */
 -    s32 damage = *hit_word & 0xFFFFFF;
@@ -111,8 +111,8 @@ Figures are differing lines / score / candidate bytes → expected bytes. Diagno
 0 / 0 / 576 → 576 B (MATCH). no codegen change vs BASE
 
 ```diff
---- a/src/ovl/st00/leaping_actors.c
-+++ b/src/ovl/st00/leaping_actors.c
+--- a/src/ovl/st00/text_801053B8.c
++++ b/src/ovl/st00/text_801053B8.c
 @@ -567,2 +567 @@
 -    u32 *hit_word = (u32 *)((u8 *)rec + 0x35C); /* PS1-layout: the word +0x35C, low 24 bits the damage, 0x38000000 the hit modes */
 -    s32 damage = *hit_word & 0xFFFFFF;
@@ -136,15 +136,15 @@ Figures are differing lines / score / candidate bytes → expected bytes. Diagno
 
 ## P004 `Stg_step_sequences_ab`
 
-`src/ovl/st00/scene_actors.c`
+`src/ovl/st00/text_8010A9C8.c`
 
 ### signed elapsed local
 
 40 / 3943 / 356 → 360 B. no codegen change vs BASE
 
 ```diff
---- a/src/ovl/st00/scene_actors.c
-+++ b/src/ovl/st00/scene_actors.c
+--- a/src/ovl/st00/text_8010A9C8.c
++++ b/src/ovl/st00/text_8010A9C8.c
 @@ -1189 +1189 @@
 -    u16 n;
 +    s16 n;
@@ -158,15 +158,15 @@ Figures are differing lines / score / candidate bytes → expected bytes. Diagno
 
 ## P005 `Stg_step_sprite_sequences`
 
-`src/ovl/st00/scene_actors.c`
+`src/ovl/st00/text_8010A9C8.c`
 
 ### signed elapsed local
 
 35 / 2764 / 316 → 312 B. no codegen change vs BASE
 
 ```diff
---- a/src/ovl/st00/scene_actors.c
-+++ b/src/ovl/st00/scene_actors.c
+--- a/src/ovl/st00/text_8010A9C8.c
++++ b/src/ovl/st00/text_8010A9C8.c
 @@ -1753 +1753 @@
 -    u16 n;
 +    s16 n;
@@ -180,15 +180,15 @@ Figures are differing lines / score / candidate bytes → expected bytes. Diagno
 
 ## P006 `Stg_step_sprite_sequences_alt`
 
-`src/ovl/st00/scene_actors.c`
+`src/ovl/st00/text_8010A9C8.c`
 
 ### signed elapsed local
 
 35 / 2489 / 316 → 312 B. no codegen change vs BASE
 
 ```diff
---- a/src/ovl/st00/scene_actors.c
-+++ b/src/ovl/st00/scene_actors.c
+--- a/src/ovl/st00/text_8010A9C8.c
++++ b/src/ovl/st00/text_8010A9C8.c
 @@ -2156 +2156 @@
 -    u16 n;
 +    s16 n;
@@ -202,15 +202,15 @@ Figures are differing lines / score / candidate bytes → expected bytes. Diagno
 
 ## P007 `Stg_jump_toward_player_step`
 
-`src/ovl/st00/scene_actors.c`
+`src/ovl/st00/text_8010A9C8.c`
 
 ### player fix via address
 
 13 / 260 / 836 → 836 B. no codegen change vs BASE
 
 ```diff
---- a/src/ovl/st00/scene_actors.c
-+++ b/src/ovl/st00/scene_actors.c
+--- a/src/ovl/st00/text_8010A9C8.c
++++ b/src/ovl/st00/text_8010A9C8.c
 @@ -3137 +3137 @@
 -        D_801224CC = *PS1_P(StgPos32, PS1_A(D_800B51CC)); /* PS1-layout: Player_work + 0x1C */
 +        D_801224CC = *PS1_P(StgPos32, PS1_A(pl) + 0x1C); /* PS1-layout: Player_work + 0x1C */
@@ -218,15 +218,15 @@ Figures are differing lines / score / candidate bytes → expected bytes. Diagno
 
 ## P008 `Stg_watch_update`
 
-`src/ovl/st00/ruin_objects.c`
+`src/ovl/st00/text_80111718.c`
 
 ### word address from halves
 
 108 / 3916 / 1216 → 1216 B
 
 ```diff
---- a/src/ovl/st00/ruin_objects.c
-+++ b/src/ovl/st00/ruin_objects.c
+--- a/src/ovl/st00/text_80111718.c
++++ b/src/ovl/st00/text_80111718.c
 @@ -448 +448 @@
 -    u32 entry_addr = watch_fields[0]; /* the entry's address as stored (KSEG0 or KSEG1): watch_fields[1] gets the same form */
 +    u32 entry_addr = PS1_GET_HALF_PAIR_WORD(rec->pos.x, rec->pos.y); /* the entry's address as stored (KSEG0 or KSEG1): watch_fields[1] gets the same form */
@@ -237,15 +237,15 @@ Figures are differing lines / score / candidate bytes → expected bytes. Diagno
 
 ## P009 `Stg_tile_trigger_wait`
 
-`src/ovl/st00/ruin_objects.c`
+`src/ovl/st00/text_80111718.c`
 
 ### named tile half pair
 
 26 / 1092 / 376 → 372 B. no codegen change vs BASE
 
 ```diff
---- a/src/ovl/st00/ruin_objects.c
-+++ b/src/ovl/st00/ruin_objects.c
+--- a/src/ovl/st00/text_80111718.c
++++ b/src/ovl/st00/text_80111718.c
 @@ -898 +898 @@
 -        if (((s32 *)rec)[17] == tile && Sce_flag_test(rec->f0D + 0x7E0) == 0) {
 +        if ((s32)PS1_GET_HALF_PAIR_WORD(rec->f44, rec->f46) == tile && Sce_flag_test(rec->f0D + 0x7E0) == 0) {
@@ -253,15 +253,15 @@ Figures are differing lines / score / candidate bytes → expected bytes. Diagno
 
 ## P013 `St00_palette_anim_step`
 
-`src/ovl/st00/sprite_palette_anim.c`
+`src/ovl/st00/text_80118B1C.c`
 
 ### narrow wrap flag
 
 31 / 1168 / 532 → 540 B
 
 ```diff
---- a/src/ovl/st00/sprite_palette_anim.c
-+++ b/src/ovl/st00/sprite_palette_anim.c
+--- a/src/ovl/st00/text_80118B1C.c
++++ b/src/ovl/st00/text_80118B1C.c
 @@ -892 +892 @@
 -    s32 wrapped = 0;
 +    u8 wrapped = 0;
@@ -405,15 +405,15 @@ The private link used the BASE C body.
 
 ## P020 `St03_step_idle`
 
-`src/ovl/st03/forest_dialog_lead.c`
+`src/ovl/st03/text_8010CD68.c`
 
 ### direct state one
 
 2 / 300 / 32 → 28 B
 
 ```diff
---- a/src/ovl/st03/forest_dialog_lead.c
-+++ b/src/ovl/st03/forest_dialog_lead.c
+--- a/src/ovl/st03/text_8010CD68.c
++++ b/src/ovl/st03/text_8010CD68.c
 @@ -474 +474 @@
 -        rec->state++;
 +        rec->state = 1;
@@ -424,8 +424,8 @@ The private link used the BASE C body.
 1 / 100 / 32 → 28 B. no codegen change vs BASE
 
 ```diff
---- a/src/ovl/st03/forest_dialog_lead.c
-+++ b/src/ovl/st03/forest_dialog_lead.c
+--- a/src/ovl/st03/text_8010CD68.c
++++ b/src/ovl/st03/text_8010CD68.c
 @@ -473 +473,4 @@
 -    if (rec->state == 0) {
 +    if (rec->state != 0) {
@@ -439,8 +439,8 @@ The private link used the BASE C body.
 1 / 100 / 32 → 28 B. no codegen change vs BASE
 
 ```diff
---- a/src/ovl/st03/forest_dialog_lead.c
-+++ b/src/ovl/st03/forest_dialog_lead.c
+--- a/src/ovl/st03/text_8010CD68.c
++++ b/src/ovl/st03/text_8010CD68.c
 @@ -473,2 +473,2 @@
 -    if (rec->state == 0) {
 -        rec->state++;
@@ -450,15 +450,15 @@ The private link used the BASE C body.
 
 ## P021 `Stg_face_near_obj_step`
 
-`src/ovl/st03/forest_dialog_lead.c`
+`src/ovl/st03/text_8010CD68.c`
 
 ### early return state
 
 22 / 1094 / 168 → 192 B
 
 ```diff
---- a/src/ovl/st03/forest_dialog_lead.c
-+++ b/src/ovl/st03/forest_dialog_lead.c
+--- a/src/ovl/st03/text_8010CD68.c
++++ b/src/ovl/st03/text_8010CD68.c
 @@ -496,2 +496,4 @@
 -    switch (state) {
 -    case 0:
@@ -476,15 +476,15 @@ The private link used the BASE C body.
 
 ## P022 `Stg_route_turn_advance`
 
-`src/ovl/st03/walkers.c`
+`src/ovl/st03/text_8010EC54.c`
 
 ### two signed gap limits
 
 28 / 1668 / 420 → 424 B
 
 ```diff
---- a/src/ovl/st03/walkers.c
-+++ b/src/ovl/st03/walkers.c
+--- a/src/ovl/st03/text_8010EC54.c
++++ b/src/ovl/st03/text_8010EC54.c
 @@ -1583,2 +1583 @@
 -    gap = abs(gap);
 -    if (gap >= 0x800) {
@@ -493,15 +493,15 @@ The private link used the BASE C body.
 
 ## P024 `St04_step_face_player_message`
 
-`src/ovl/st04/gate_tour_actors.c`
+`src/ovl/st04/text_801061D8.c`
 
 ### player position member v3
 
 89 / 3829 / 748 → 744 B
 
 ```diff
---- a/src/ovl/st04/gate_tour_actors.c
-+++ b/src/ovl/st04/gate_tour_actors.c
+--- a/src/ovl/st04/text_801061D8.c
++++ b/src/ovl/st04/text_801061D8.c
 @@ -869 +868,0 @@
 -    PL_WORK *player = (PL_WORK *)D_800B51B0;
 @@ -879 +878 @@

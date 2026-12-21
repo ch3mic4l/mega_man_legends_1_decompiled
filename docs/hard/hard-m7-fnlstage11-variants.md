@@ -135,7 +135,7 @@ Normal 4/20, 1076/1076 B.
              rec->f44 = 0x200;
 ```
 
-## Shl_append_beam_segments (shl_0d/segmented_beam)
+## Shl_append_beam_segments (shl_0d/text)
 
 ### separate-loop-endpoints
 
@@ -144,8 +144,8 @@ Use loop-local byte projections and distinct tail byte projections, so the last 
 Normal 4/210, 768/776 B.
 
 ```diff
---- src/ovl/shl_0d/segmented_beam.c
-+++ src/ovl/shl_0d/segmented_beam.c
+--- src/ovl/shl_0d/text.c
++++ src/ovl/shl_0d/text.c
 @@ -232,15 +232,16 @@
      step.vz = rec->f48 * 256;
      beam = (Shl0dBeam *)((u8 *)rec + 0xBC); /* PS1-layout */
@@ -180,8 +180,8 @@ Hold the start X stride product in a loop-local word shared only with its own co
 Normal 55/1863, 764/776 B.
 
 ```diff
---- src/ovl/shl_0d/segmented_beam.c
-+++ src/ovl/shl_0d/segmented_beam.c
+--- src/ovl/shl_0d/text.c
++++ src/ovl/shl_0d/text.c
 @@ -224,6 +224,7 @@
      u8 end_step;
      u8 start_step;
@@ -225,8 +225,8 @@ Model the direction component as signed and the endpoint as nonnegative in a ful
 Normal 91/4845, 884/776 B.
 
 ```diff
---- src/ovl/shl_0d/segmented_beam.c
-+++ src/ovl/shl_0d/segmented_beam.c
+--- src/ovl/shl_0d/text.c
++++ src/ovl/shl_0d/text.c
 @@ -235,12 +235,12 @@
          segment_offset = segment * 8;
          end_step = segment_offset | 6;
@@ -274,8 +274,8 @@ Use a signed full product for start X on both paths. The input step is a signed 
 Normal 57/1840, 800/776 B.
 
 ```diff
---- src/ovl/shl_0d/segmented_beam.c
-+++ src/ovl/shl_0d/segmented_beam.c
+--- src/ovl/shl_0d/text.c
++++ src/ovl/shl_0d/text.c
 @@ -238,7 +238,7 @@
          end_pos.vx = (s32)((u32)((StgMove *)rec)->fix.x + (u32)step.vx * end_step) >> 16;
          end_pos.vy = (s32)((u32)((StgMove *)rec)->fix.y + (u32)step.vy * end_step) >> 16;
@@ -303,8 +303,8 @@ Keep the OR result as a full-width step and convert at the individual start mult
 Normal 29/750, 776/776 B.
 
 ```diff
---- src/ovl/shl_0d/segmented_beam.c
-+++ src/ovl/shl_0d/segmented_beam.c
+--- src/ovl/shl_0d/text.c
++++ src/ovl/shl_0d/text.c
 @@ -222,7 +222,7 @@
      u8 segment;
      s32 segment_offset;
@@ -11641,7 +11641,7 @@ Normal 25/1025, 1300/1304 B.
          }
 ```
 
-## Support_draw_weapon_gauge (support/support_screen)
+## Support_draw_weapon_gauge (support/text)
 
 ### precalculate-vertical-edges
 
@@ -11650,8 +11650,8 @@ Compute top and bottom row offsets once and use the same two coordinates in all 
 Normal 187/10754, 844/892 B.
 
 ```diff
---- src/ovl/support/support_screen.c
-+++ src/ovl/support/support_screen.c
+--- src/ovl/support/text.c
++++ src/ovl/support/text.c
 @@ -1424,6 +1424,9 @@
      s32 width, scale;
      u32 x, y, y2, tag_word, right, display_buffer;
@@ -11725,8 +11725,8 @@ Compute the bounded eight-bit texture coordinates once; both foreground packets 
 Normal 199/11936, 868/892 B.
 
 ```diff
---- src/ovl/support/support_screen.c
-+++ src/ovl/support/support_screen.c
+--- src/ovl/support/text.c
++++ src/ovl/support/text.c
 @@ -1424,6 +1424,9 @@
      s32 width, scale;
      u32 x, y, y2, tag_word, right, display_buffer;
@@ -11776,8 +11776,8 @@ Limit X, Y and tag lifetimes to a single packet; keep only width and the right e
 Normal 191/11725, 852/892 B.
 
 ```diff
---- src/ovl/support/support_screen.c
-+++ src/ovl/support/support_screen.c
+--- src/ovl/support/text.c
++++ src/ovl/support/text.c
 @@ -1422,11 +1422,13 @@
  void Support_draw_weapon_gauge(s32 length, s32 row_offset, s32 highlighted) {
      POLY_FT4 *primitive;
@@ -11834,7 +11834,7 @@ Normal 191/11725, 852/892 B.
 +    }
  }
  #else
- INCLUDE_ASM("asm/us/ovl/support/nonmatchings/support_screen", Support_draw_weapon_gauge);
+ INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", Support_draw_weapon_gauge);
 ```
 
 ## Forms rejected by cc1

@@ -63,7 +63,7 @@ Patch from scene-byte-pair.
      rect.x = 0;
 ```
 
-## shl_05/landing_shot / Shl05_initialize_shot
+## shl_05/text / Shl05_initialize_shot
 
 ### argument-helper
 
@@ -72,8 +72,8 @@ Preserve the signed selector and translate the displaced address; examine the GC
 Patch from working source.
 
 ```diff
---- src/ovl/shl_05/landing_shot.c
-+++ src/ovl/shl_05/landing_shot.c
+--- src/ovl/shl_05/text.c
++++ src/ovl/shl_05/text.c
 @@ -80,2 +80,5 @@
  PS1_LAYOUT(Shl05Motion, 0x44);
 +static inline s16 Shl05_shot_scale(s32 level) {
@@ -98,8 +98,8 @@ Read a translated tuning row via its declared stride. Vary the lifetime of the s
 Patch from working source.
 
 ```diff
---- src/ovl/shl_05/landing_shot.c
-+++ src/ovl/shl_05/landing_shot.c
+--- src/ovl/shl_05/text.c
++++ src/ovl/shl_05/text.c
 @@ -85,2 +85,3 @@
      VECTOR velocity;
 +    u32 row;
@@ -125,8 +125,8 @@ Read a translated tuning row via its declared stride. Vary the lifetime of the s
 Patch from working source.
 
 ```diff
---- src/ovl/shl_05/landing_shot.c
-+++ src/ovl/shl_05/landing_shot.c
+--- src/ovl/shl_05/text.c
++++ src/ovl/shl_05/text.c
 @@ -85,2 +85,3 @@
      VECTOR velocity;
 +    s32 row;
@@ -152,8 +152,8 @@ Read a translated tuning row via its declared stride. Vary the lifetime of the s
 Patch from working source.
 
 ```diff
---- src/ovl/shl_05/landing_shot.c
-+++ src/ovl/shl_05/landing_shot.c
+--- src/ovl/shl_05/text.c
++++ src/ovl/shl_05/text.c
 @@ -85,2 +85,3 @@
      VECTOR velocity;
 +    s32 row;
@@ -179,8 +179,8 @@ Address the full signed-selector window in RAM or change the lifetime of the sca
 Patch from working source.
 
 ```diff
---- src/ovl/shl_05/landing_shot.c
-+++ src/ovl/shl_05/landing_shot.c
+--- src/ovl/shl_05/text.c
++++ src/ovl/shl_05/text.c
 @@ -80,2 +80,4 @@
  PS1_LAYOUT(Shl05Motion, 0x44);
 +extern s8 D_800B56CE[];
@@ -204,8 +204,8 @@ Read a translated tuning row via its declared stride. Vary the lifetime of the s
 Patch from working source.
 
 ```diff
---- src/ovl/shl_05/landing_shot.c
-+++ src/ovl/shl_05/landing_shot.c
+--- src/ovl/shl_05/text.c
++++ src/ovl/shl_05/text.c
 @@ -109,5 +109,5 @@
      direction.vz = velocity.vz;
 -    shot->f44 = (direction.vx * PS1_P(Shl05Tuning, PS1_A(D_80089C6C) + D_800B56CE[0] * 8)->scale) >> 4; /* PS1-layout: signed player index */
@@ -224,8 +224,8 @@ Preserve the signed selector and translate the displaced address; examine the GC
 Patch from working source.
 
 ```diff
---- src/ovl/shl_05/landing_shot.c
-+++ src/ovl/shl_05/landing_shot.c
+--- src/ovl/shl_05/text.c
++++ src/ovl/shl_05/text.c
 @@ -108,5 +108,5 @@
      direction.vz = velocity.vz;
 -    shot->f44 = (direction.vx * D_80089C6C[((s8 *)(PL_WORK *)D_800B51B0)[0x51E]].scale) >> 4; /* PS1-layout: signed player index */
@@ -244,8 +244,8 @@ Preserve the signed selector and translate the displaced address; examine the GC
 Patch from working source.
 
 ```diff
---- src/ovl/shl_05/landing_shot.c
-+++ src/ovl/shl_05/landing_shot.c
+--- src/ovl/shl_05/text.c
++++ src/ovl/shl_05/text.c
 @@ -108,5 +108,5 @@
      direction.vz = velocity.vz;
 -    shot->f44 = (direction.vx * D_80089C6C[((s8 *)(PL_WORK *)D_800B51B0)[0x51E]].scale) >> 4; /* PS1-layout: signed player index */
@@ -264,8 +264,8 @@ Preserve the signed selector and translate the displaced address; examine the GC
 Patch from working source.
 
 ```diff
---- src/ovl/shl_05/landing_shot.c
-+++ src/ovl/shl_05/landing_shot.c
+--- src/ovl/shl_05/text.c
++++ src/ovl/shl_05/text.c
 @@ -80,2 +80,5 @@
  PS1_LAYOUT(Shl05Motion, 0x44);
 +static inline s16 Shl05_shot_scale(void) {
@@ -290,8 +290,8 @@ Address the full signed-selector window in RAM or change the lifetime of the sca
 Patch from working source.
 
 ```diff
---- src/ovl/shl_05/landing_shot.c
-+++ src/ovl/shl_05/landing_shot.c
+--- src/ovl/shl_05/text.c
++++ src/ovl/shl_05/text.c
 @@ -80,10 +80,8 @@
  PS1_LAYOUT(Shl05Motion, 0x44);
 +extern s8 D_800B56CE[];
@@ -348,8 +348,8 @@ Preserve the signed selector and translate the displaced address; examine the GC
 Patch from working source.
 
 ```diff
---- src/ovl/shl_05/landing_shot.c
-+++ src/ovl/shl_05/landing_shot.c
+--- src/ovl/shl_05/text.c
++++ src/ovl/shl_05/text.c
 @@ -80,2 +80,3 @@
  PS1_LAYOUT(Shl05Motion, 0x44);
 +extern s8 D_800B56CE[];
@@ -372,8 +372,8 @@ Preserve the signed selector and translate the displaced address; examine the GC
 Patch from named-player-byte.
 
 ```diff
---- src/ovl/shl_05/landing_shot.c
-+++ src/ovl/shl_05/landing_shot.c
+--- src/ovl/shl_05/text.c
++++ src/ovl/shl_05/text.c
 @@ -109,5 +109,5 @@
      direction.vz = velocity.vz;
 -    shot->f44 = (direction.vx * *PS1_P(s16, PS1_A(&D_80089C6C[0].scale) + D_800B56CE[0] * 8)) >> 4; /* PS1-layout: signed player index */
@@ -392,8 +392,8 @@ Read a translated tuning row via its declared stride. Vary the lifetime of the s
 Patch from working source.
 
 ```diff
---- src/ovl/shl_05/landing_shot.c
-+++ src/ovl/shl_05/landing_shot.c
+--- src/ovl/shl_05/text.c
++++ src/ovl/shl_05/text.c
 @@ -85,2 +85,3 @@
      VECTOR velocity;
 +    s32 row_offset;
@@ -417,8 +417,8 @@ Farm candidate in the full unit at the hand-edited input. Preprocessing expands 
 Patch from working source.
 
 ```diff
---- src/ovl/shl_05/landing_shot.c
-+++ src/ovl/shl_05/landing_shot.c
+--- src/ovl/shl_05/text.c
++++ src/ovl/shl_05/text.c
 @@ -81,63 +81,68 @@
  extern s8 D_800B56CE[];
 -void Shl05_initialize_shot(StgRec *shot) {
@@ -558,8 +558,8 @@ Farm candidate in the full unit at the hand-edited input. Preprocessing expands 
 Patch from output-120-1.
 
 ```diff
---- src/ovl/shl_05/landing_shot.c
-+++ src/ovl/shl_05/landing_shot.c
+--- src/ovl/shl_05/text.c
++++ src/ovl/shl_05/text.c
 @@ -84,6 +84,5 @@
    SVECTOR direction;
 -  SVECTOR rotation;
@@ -615,8 +615,8 @@ Farm candidate in the full unit at the hand-edited input. Preprocessing expands 
 Patch from output-122-1.
 
 ```diff
---- src/ovl/shl_05/landing_shot.c
-+++ src/ovl/shl_05/landing_shot.c
+--- src/ovl/shl_05/text.c
++++ src/ovl/shl_05/text.c
 @@ -83,6 +83,4 @@
  {
 -  SVECTOR direction;
@@ -671,8 +671,8 @@ Farm candidate in the full unit at the hand-edited input. Preprocessing expands 
 Patch from output-128-1.
 
 ```diff
---- src/ovl/shl_05/landing_shot.c
-+++ src/ovl/shl_05/landing_shot.c
+--- src/ovl/shl_05/text.c
++++ src/ovl/shl_05/text.c
 @@ -83,4 +83,6 @@
  {
 -  SVECTOR new_var[2];
@@ -728,8 +728,8 @@ Farm candidate in the full unit at the hand-edited input. Preprocessing expands 
 Patch from output-136-1.
 
 ```diff
---- src/ovl/shl_05/landing_shot.c
-+++ src/ovl/shl_05/landing_shot.c
+--- src/ovl/shl_05/text.c
++++ src/ovl/shl_05/text.c
 @@ -83,6 +83,8 @@
  {
 +  Shl05Motion *new_var;
@@ -797,8 +797,8 @@ Farm candidate in the full unit at the hand-edited input. Preprocessing expands 
 Patch from output-136-2.
 
 ```diff
---- src/ovl/shl_05/landing_shot.c
-+++ src/ovl/shl_05/landing_shot.c
+--- src/ovl/shl_05/text.c
++++ src/ovl/shl_05/text.c
 @@ -83,8 +83,7 @@
  {
 -  Shl05Motion *new_var;
@@ -851,8 +851,8 @@ Farm candidate in the full unit at the hand-edited input. Preprocessing expands 
 Patch from output-30-1.
 
 ```diff
---- src/ovl/shl_05/landing_shot.c
-+++ src/ovl/shl_05/landing_shot.c
+--- src/ovl/shl_05/text.c
++++ src/ovl/shl_05/text.c
 @@ -86,3 +86,3 @@
    VECTOR velocity;
 -  short new_var;
@@ -882,8 +882,8 @@ Farm candidate in the full unit at the hand-edited input. Preprocessing expands 
 Patch from output-35-1.
 
 ```diff
---- src/ovl/shl_05/landing_shot.c
-+++ src/ovl/shl_05/landing_shot.c
+--- src/ovl/shl_05/text.c
++++ src/ovl/shl_05/text.c
 @@ -85,4 +85,5 @@
    SVECTOR rotation;
 +  int new_var;
@@ -935,8 +935,8 @@ Farm candidate in the full unit at the hand-edited input. Preprocessing expands 
 Patch from output-40-1.
 
 ```diff
---- src/ovl/shl_05/landing_shot.c
-+++ src/ovl/shl_05/landing_shot.c
+--- src/ovl/shl_05/text.c
++++ src/ovl/shl_05/text.c
 @@ -83,8 +83,9 @@
  {
 +  VECTOR *new_var2;
@@ -1009,8 +1009,8 @@ Farm candidate in the full unit at the hand-edited input. Preprocessing expands 
 Patch from output-44-1.
 
 ```diff
---- src/ovl/shl_05/landing_shot.c
-+++ src/ovl/shl_05/landing_shot.c
+--- src/ovl/shl_05/text.c
++++ src/ovl/shl_05/text.c
 @@ -83,9 +83,7 @@
  {
 -  VECTOR *new_var2;
@@ -1075,8 +1075,8 @@ Farm candidate in the full unit at the hand-edited input. Preprocessing expands 
 Patch from output-45-1.
 
 ```diff
---- src/ovl/shl_05/landing_shot.c
-+++ src/ovl/shl_05/landing_shot.c
+--- src/ovl/shl_05/text.c
++++ src/ovl/shl_05/text.c
 @@ -83,4 +83,5 @@
  {
 +  SVECTOR direction;
@@ -1136,8 +1136,8 @@ Farm candidate in the full unit at the hand-edited input. Preprocessing expands 
 Patch from output-45-2.
 
 ```diff
---- src/ovl/shl_05/landing_shot.c
-+++ src/ovl/shl_05/landing_shot.c
+--- src/ovl/shl_05/text.c
++++ src/ovl/shl_05/text.c
 @@ -84,8 +84,7 @@
    SVECTOR direction;
 -  int new_var;
@@ -1190,8 +1190,8 @@ Farm candidate in the full unit at the hand-edited input. Preprocessing expands 
 Patch from output-60-1.
 
 ```diff
---- src/ovl/shl_05/landing_shot.c
-+++ src/ovl/shl_05/landing_shot.c
+--- src/ovl/shl_05/text.c
++++ src/ovl/shl_05/text.c
 @@ -85,6 +85,5 @@
    SVECTOR rotation;
 +  int new_var;
@@ -1241,8 +1241,8 @@ Farm candidate in the full unit at the hand-edited input. Preprocessing expands 
 Patch from output-88-1.
 
 ```diff
---- src/ovl/shl_05/landing_shot.c
-+++ src/ovl/shl_05/landing_shot.c
+--- src/ovl/shl_05/text.c
++++ src/ovl/shl_05/text.c
 @@ -85,5 +85,5 @@
    SVECTOR rotation;
 -  int new_var;
@@ -1280,8 +1280,8 @@ Farm candidate in the full unit at the hand-edited input. Preprocessing expands 
 Patch from output-90-1.
 
 ```diff
---- src/ovl/shl_05/landing_shot.c
-+++ src/ovl/shl_05/landing_shot.c
+--- src/ovl/shl_05/text.c
++++ src/ovl/shl_05/text.c
 @@ -83,2 +83,3 @@
  {
 +  StgDisp *new_var;
@@ -1338,8 +1338,8 @@ Farm candidate in the full unit at the hand-edited input. Preprocessing expands 
 Patch from output-92-1.
 
 ```diff
---- src/ovl/shl_05/landing_shot.c
-+++ src/ovl/shl_05/landing_shot.c
+--- src/ovl/shl_05/text.c
++++ src/ovl/shl_05/text.c
 @@ -83,7 +83,5 @@
  {
 -  StgDisp *new_var;
@@ -1401,8 +1401,8 @@ Farm candidate in the full unit at the hand-edited input. Preprocessing expands 
 Patch from output-93-1.
 
 ```diff
---- src/ovl/shl_05/landing_shot.c
-+++ src/ovl/shl_05/landing_shot.c
+--- src/ovl/shl_05/text.c
++++ src/ovl/shl_05/text.c
 @@ -83,2 +83,3 @@
  {
 +  SVECTOR direction;
@@ -1455,8 +1455,8 @@ Farm candidate in the full unit at the hand-edited input. Preprocessing expands 
 Patch from output-98-1.
 
 ```diff
---- src/ovl/shl_05/landing_shot.c
-+++ src/ovl/shl_05/landing_shot.c
+--- src/ovl/shl_05/text.c
++++ src/ovl/shl_05/text.c
 @@ -86,4 +86,6 @@
    VECTOR velocity;
 +  Shl05Fix *new_var2;
@@ -1516,8 +1516,8 @@ Farm candidate in the full unit at the hand-edited input. Preprocessing expands 
 Patch from output-98-2.
 
 ```diff
---- src/ovl/shl_05/landing_shot.c
-+++ src/ovl/shl_05/landing_shot.c
+--- src/ovl/shl_05/text.c
++++ src/ovl/shl_05/text.c
 @@ -85,7 +85,7 @@
    SVECTOR rotation;
 +  Shl05Motion *new_var;
@@ -1586,8 +1586,8 @@ Read a translated tuning row via its declared stride. Vary the lifetime of the s
 Patch from working source.
 
 ```diff
---- src/ovl/shl_05/landing_shot.c
-+++ src/ovl/shl_05/landing_shot.c
+--- src/ovl/shl_05/text.c
++++ src/ovl/shl_05/text.c
 @@ -85,2 +85,3 @@
      VECTOR velocity;
 +    s32 row_stride;
@@ -1611,8 +1611,8 @@ Read a translated tuning row via its declared stride. Vary the lifetime of the s
 Patch from working source.
 
 ```diff
---- src/ovl/shl_05/landing_shot.c
-+++ src/ovl/shl_05/landing_shot.c
+--- src/ovl/shl_05/text.c
++++ src/ovl/shl_05/text.c
 @@ -109,5 +109,5 @@
      direction.vz = velocity.vz;
 -    shot->f44 = (direction.vx * PS1_P(Shl05Tuning, PS1_A(D_80089C6C) + D_800B56CE[0] * 8)->scale) >> 4; /* PS1-layout: signed player index */
@@ -1631,8 +1631,8 @@ Preserve the signed selector and translate the displaced address; examine the GC
 Patch from working source.
 
 ```diff
---- src/ovl/shl_05/landing_shot.c
-+++ src/ovl/shl_05/landing_shot.c
+--- src/ovl/shl_05/text.c
++++ src/ovl/shl_05/text.c
 @@ -108,5 +108,5 @@
      direction.vz = velocity.vz;
 -    shot->f44 = (direction.vx * D_80089C6C[((s8 *)(PL_WORK *)D_800B51B0)[0x51E]].scale) >> 4; /* PS1-layout: signed player index */
@@ -1651,8 +1651,8 @@ Read a translated tuning row via its declared stride. Vary the lifetime of the s
 Patch from working source.
 
 ```diff
---- src/ovl/shl_05/landing_shot.c
-+++ src/ovl/shl_05/landing_shot.c
+--- src/ovl/shl_05/text.c
++++ src/ovl/shl_05/text.c
 @@ -85,2 +85,3 @@
      VECTOR velocity;
 +    Shl05Tuning *tuning;
@@ -1676,8 +1676,8 @@ Use the named table plus a signed row displacement in PS1 address space. This te
 Patch from working source.
 
 ```diff
---- src/ovl/shl_05/landing_shot.c
-+++ src/ovl/shl_05/landing_shot.c
+--- src/ovl/shl_05/text.c
++++ src/ovl/shl_05/text.c
 @@ -108,5 +108,5 @@
      direction.vz = velocity.vz;
 -    shot->f44 = (direction.vx * D_80089C6C[((s8 *)(PL_WORK *)D_800B51B0)[0x51E]].scale) >> 4; /* PS1-layout: signed player index */
@@ -1696,8 +1696,8 @@ Read a translated tuning row via its declared stride. Vary the lifetime of the s
 Patch from working source.
 
 ```diff
---- src/ovl/shl_05/landing_shot.c
-+++ src/ovl/shl_05/landing_shot.c
+--- src/ovl/shl_05/text.c
++++ src/ovl/shl_05/text.c
 @@ -81,2 +81,5 @@
  extern s8 D_800B56CE[];
 +static inline Shl05Tuning *Shl05_tuning_row(s32 level) {
@@ -1722,8 +1722,8 @@ Read a translated tuning row via its declared stride. Vary the lifetime of the s
 Patch from working source.
 
 ```diff
---- src/ovl/shl_05/landing_shot.c
-+++ src/ovl/shl_05/landing_shot.c
+--- src/ovl/shl_05/text.c
++++ src/ovl/shl_05/text.c
 @@ -85,2 +85,3 @@
      VECTOR velocity;
 +    s16 scale;
@@ -1747,8 +1747,8 @@ Use the named table plus a signed row displacement in PS1 address space. This te
 Patch from working source.
 
 ```diff
---- src/ovl/shl_05/landing_shot.c
-+++ src/ovl/shl_05/landing_shot.c
+--- src/ovl/shl_05/text.c
++++ src/ovl/shl_05/text.c
 @@ -108,5 +108,5 @@
      direction.vz = velocity.vz;
 -    shot->f44 = (direction.vx * D_80089C6C[((s8 *)(PL_WORK *)D_800B51B0)[0x51E]].scale) >> 4; /* PS1-layout: signed player index */
@@ -1767,8 +1767,8 @@ Address the full signed-selector window in RAM or change the lifetime of the sca
 Patch from working source.
 
 ```diff
---- src/ovl/shl_05/landing_shot.c
-+++ src/ovl/shl_05/landing_shot.c
+--- src/ovl/shl_05/text.c
++++ src/ovl/shl_05/text.c
 @@ -80,2 +80,3 @@
  PS1_LAYOUT(Shl05Motion, 0x44);
 +extern s8 D_800B56CE[];
@@ -1800,8 +1800,8 @@ Address the full signed-selector window in RAM or change the lifetime of the sca
 Patch from working source.
 
 ```diff
---- src/ovl/shl_05/landing_shot.c
-+++ src/ovl/shl_05/landing_shot.c
+--- src/ovl/shl_05/text.c
++++ src/ovl/shl_05/text.c
 @@ -80,2 +80,3 @@
  PS1_LAYOUT(Shl05Motion, 0x44);
 +extern s8 D_800B56CE[];
@@ -1824,8 +1824,8 @@ Address the full signed-selector window in RAM or change the lifetime of the sca
 Patch from working source.
 
 ```diff
---- src/ovl/shl_05/landing_shot.c
-+++ src/ovl/shl_05/landing_shot.c
+--- src/ovl/shl_05/text.c
++++ src/ovl/shl_05/text.c
 @@ -80,2 +80,4 @@
  PS1_LAYOUT(Shl05Motion, 0x44);
 +extern s8 D_800B56CE[];
@@ -1849,8 +1849,8 @@ Restore the macros and use the declared tuning-row size for all three signed add
 Patch from working source.
 
 ```diff
---- src/ovl/shl_05/landing_shot.c
-+++ src/ovl/shl_05/landing_shot.c
+--- src/ovl/shl_05/text.c
++++ src/ovl/shl_05/text.c
 @@ -85,2 +85,3 @@
      VECTOR velocity;
 +    s16 row_stride;
@@ -1874,8 +1874,8 @@ Restore the macros and use the declared tuning-row size for all three signed add
 Patch from stride-s16.
 
 ```diff
---- src/ovl/shl_05/landing_shot.c
-+++ src/ovl/shl_05/landing_shot.c
+--- src/ovl/shl_05/text.c
++++ src/ovl/shl_05/text.c
 @@ -85,3 +85,3 @@
      VECTOR velocity;
 -    s16 row_stride;
@@ -1890,8 +1890,8 @@ Restore the macros and use the declared tuning-row size for all three signed add
 Patch from stride-s32.
 
 ```diff
---- src/ovl/shl_05/landing_shot.c
-+++ src/ovl/shl_05/landing_shot.c
+--- src/ovl/shl_05/text.c
++++ src/ovl/shl_05/text.c
 @@ -85,3 +85,3 @@
      VECTOR velocity;
 -    s32 row_stride;
@@ -1906,8 +1906,8 @@ Restore the macros and use the declared tuning-row size for all three signed add
 Patch from stride-u16.
 
 ```diff
---- src/ovl/shl_05/landing_shot.c
-+++ src/ovl/shl_05/landing_shot.c
+--- src/ovl/shl_05/text.c
++++ src/ovl/shl_05/text.c
 @@ -85,3 +85,3 @@
      VECTOR velocity;
 -    u16 row_stride;
@@ -1922,8 +1922,8 @@ Address the full signed-selector window in RAM or change the lifetime of the sca
 Patch from working source.
 
 ```diff
---- src/ovl/shl_05/landing_shot.c
-+++ src/ovl/shl_05/landing_shot.c
+--- src/ovl/shl_05/text.c
++++ src/ovl/shl_05/text.c
 @@ -80,2 +80,6 @@
  PS1_LAYOUT(Shl05Motion, 0x44);
 +extern s8 D_800B56CE[];
@@ -1942,7 +1942,7 @@ Patch from working source.
      shot->f4C = 0;
 ```
 
-## shl_06/spread_shot / Shl06_initialize_spread_shots
+## shl_06/text / Shl06_initialize_spread_shots
 
 ### allocate-copy-launch
 
@@ -1951,8 +1951,8 @@ Factor the entire successful-allocation path and read the signed level through t
 Patch from working source.
 
 ```diff
---- src/ovl/shl_06/spread_shot.c
-+++ src/ovl/shl_06/spread_shot.c
+--- src/ovl/shl_06/text.c
++++ src/ovl/shl_06/text.c
 @@ -40,11 +40,19 @@
 
 -/* Aims the shot, then allocates two to six copies with random spread.
@@ -2049,8 +2049,8 @@ Put the masked draw and signed bias in a typed launch helper and test the child-
 Patch from working source.
 
 ```diff
---- src/ovl/shl_06/spread_shot.c
-+++ src/ovl/shl_06/spread_shot.c
+--- src/ovl/shl_06/text.c
++++ src/ovl/shl_06/text.c
 @@ -49,2 +49,8 @@
   * of before it, and the inline draw folds K into f64 (docs/hard/hard-m7-retry23a.md). */
 +static inline void launch_spread(StgRec *child, SVECTOR *rotation, StgRec *shot, s32 bias) {
@@ -2111,8 +2111,8 @@ Keep each signed player-level read after the corresponding callbacks, use a copy
 Patch from copy-and-draw.
 
 ```diff
---- src/ovl/shl_06/spread_shot.c
-+++ src/ovl/shl_06/spread_shot.c
+--- src/ovl/shl_06/text.c
++++ src/ovl/shl_06/text.c
 @@ -49,3 +49,5 @@
   * of before it, and the inline draw folds K into f64 (docs/hard/hard-m7-retry23a.md). */
 -static inline void launch_spread(StgRec *child, SVECTOR *rotation, StgRec *shot, s32 bias) {
@@ -2168,8 +2168,8 @@ Put the masked draw and signed bias in a typed launch helper and test the child-
 Patch from working source.
 
 ```diff
---- src/ovl/shl_06/spread_shot.c
-+++ src/ovl/shl_06/spread_shot.c
+--- src/ovl/shl_06/text.c
++++ src/ovl/shl_06/text.c
 @@ -49,2 +49,5 @@
   * of before it, and the inline draw folds K into f64 (docs/hard/hard-m7-retry23a.md). */
 +static inline void launch_spread(s32 sample, s32 bias, StgRec *shot, SVECTOR *rotation, StgRec *child) {
@@ -2227,8 +2227,8 @@ Put the masked draw and signed bias in a typed launch helper and test the child-
 Patch from sample-first.
 
 ```diff
---- src/ovl/shl_06/spread_shot.c
-+++ src/ovl/shl_06/spread_shot.c
+--- src/ovl/shl_06/text.c
++++ src/ovl/shl_06/text.c
 @@ -49,3 +49,3 @@
   * of before it, and the inline draw folds K into f64 (docs/hard/hard-m7-retry23a.md). */
 -static inline void launch_spread(s32 sample, s32 bias, StgRec *shot, SVECTOR *rotation, StgRec *child) {
@@ -2273,8 +2273,8 @@ Keep each signed player-level read after the corresponding callbacks, use a copy
 Patch from shot-first.
 
 ```diff
---- src/ovl/shl_06/spread_shot.c
-+++ src/ovl/shl_06/spread_shot.c
+--- src/ovl/shl_06/text.c
++++ src/ovl/shl_06/text.c
 @@ -49,3 +49,6 @@
   * of before it, and the inline draw folds K into f64 (docs/hard/hard-m7-retry23a.md). */
 -static inline void launch_spread(StgRec *child, SVECTOR *rotation, StgRec *shot, s32 bias, s32 sample) {
@@ -2343,8 +2343,8 @@ Keep each signed player-level read after the corresponding callbacks, use a copy
 Patch from tail-field.
 
 ```diff
---- src/ovl/shl_06/spread_shot.c
-+++ src/ovl/shl_06/spread_shot.c
+--- src/ovl/shl_06/text.c
++++ src/ovl/shl_06/text.c
 @@ -49,4 +49,9 @@
   * of before it, and the inline draw folds K into f64 (docs/hard/hard-m7-retry23a.md). */
 -static inline void Shl06_copy_and_launch(StgRec *child, const SVECTOR *rotation, StgRec *shot, s32 bias) {
@@ -2406,8 +2406,8 @@ Keep each signed player-level read after the corresponding callbacks, use a copy
 Patch from take-and-launch.
 
 ```diff
---- src/ovl/shl_06/spread_shot.c
-+++ src/ovl/shl_06/spread_shot.c
+--- src/ovl/shl_06/text.c
++++ src/ovl/shl_06/text.c
 @@ -52,6 +52,4 @@
 
 -static inline void Shl06_copy_and_launch(const SVECTOR *rotation, StgRec *shot, s32 bias) {
@@ -2457,7 +2457,7 @@ Patch from take-and-launch.
          }
 ```
 
-## shl_09/attached_effect / Shl09_update_attachment_matrix
+## shl_09/text / Shl09_update_attachment_matrix
 
 ### all-helpers
 
@@ -2466,8 +2466,8 @@ Name the selected offset and radius at their original sampling phases, after App
 Patch from working source.
 
 ```diff
---- src/ovl/shl_09/attached_effect.c
-+++ src/ovl/shl_09/attached_effect.c
+--- src/ovl/shl_09/text.c
++++ src/ovl/shl_09/text.c
 @@ -331,2 +331,6 @@
   * shl_09_Shl09_update_attachment_matrix. */
 +static inline s32 Shl09_table_value(s32 *table, s32 level) {
@@ -2510,8 +2510,8 @@ Preserve the signed RAM address for all three tables. Test full-row and separate
 Patch from working source.
 
 ```diff
---- src/ovl/shl_09/attached_effect.c
-+++ src/ovl/shl_09/attached_effect.c
+--- src/ovl/shl_09/text.c
++++ src/ovl/shl_09/text.c
 @@ -331,2 +331,3 @@
   * shl_09_Shl09_update_attachment_matrix. */
 +extern s32 D_800D979C[];
@@ -2546,8 +2546,8 @@ Preserve the signed RAM address for all three tables. Test full-row and separate
 Patch from column.
 
 ```diff
---- src/ovl/shl_09/attached_effect.c
-+++ src/ovl/shl_09/attached_effect.c
+--- src/ovl/shl_09/text.c
++++ src/ovl/shl_09/text.c
 @@ -332,2 +332,4 @@
  extern s32 D_800D979C[];
 +static inline s32 Shl09_scale_xz(s32 level) { return *PS1_P(s32, PS1_A(D_800D979C) + level * (s32)sizeof(ShlScaleRow)); }
@@ -2571,8 +2571,8 @@ Preserve the signed RAM address for all three tables. Test full-row and separate
 Patch from column-helper.
 
 ```diff
---- src/ovl/shl_09/attached_effect.c
-+++ src/ovl/shl_09/attached_effect.c
+--- src/ovl/shl_09/text.c
++++ src/ovl/shl_09/text.c
 @@ -332,4 +332,2 @@
  extern s32 D_800D979C[];
 -static inline s32 Shl09_scale_xz(s32 level) { return *PS1_P(s32, PS1_A(D_800D979C) + level * (s32)sizeof(ShlScaleRow)); }
@@ -2601,8 +2601,8 @@ Preserve the signed RAM address for all three tables. Test full-row and separate
 Patch from column-stride.
 
 ```diff
---- src/ovl/shl_09/attached_effect.c
-+++ src/ovl/shl_09/attached_effect.c
+--- src/ovl/shl_09/text.c
++++ src/ovl/shl_09/text.c
 @@ -373,5 +373,5 @@
      offset.vz = (vector.vz * 0x50) >> 4;
 -    vector.vx = (s32)((u32)attachment_pos.x << 16) + (s32)((u32)offset.vx << 8) * *PS1_P(s32, PS1_A(Shl09_attachment_offsets) + level * (s32)sizeof(s32));
@@ -2630,8 +2630,8 @@ Preserve the signed RAM address for all three tables. Test full-row and separate
 Patch from column-stride-wrap.
 
 ```diff
---- src/ovl/shl_09/attached_effect.c
-+++ src/ovl/shl_09/attached_effect.c
+--- src/ovl/shl_09/text.c
++++ src/ovl/shl_09/text.c
 @@ -339,3 +339,2 @@
      s32 level;
 -    s32 scale_stride;
@@ -2655,8 +2655,8 @@ Translate each selected table address through PS1 RAM. Keep the selector signed 
 Patch from working source.
 
 ```diff
---- src/ovl/shl_09/attached_effect.c
-+++ src/ovl/shl_09/attached_effect.c
+--- src/ovl/shl_09/text.c
++++ src/ovl/shl_09/text.c
 @@ -299,5 +299,5 @@
  /* Builds the record's matrix +0x8C: the identity scaled by 0x1000, times the player's matrix (Player_work +0x248); the vector (0, 0x1000, 0) turned by it,
 - * times 0x50 / 16, then (as 8.8) times Shl09_attachment_offsets[level] and added to the base position D_800B5578 as 16.16, gives the near-object position (its upper
@@ -2695,8 +2695,8 @@ Name the selected offset and radius at their original sampling phases, after App
 Patch from working source.
 
 ```diff
---- src/ovl/shl_09/attached_effect.c
-+++ src/ovl/shl_09/attached_effect.c
+--- src/ovl/shl_09/text.c
++++ src/ovl/shl_09/text.c
 @@ -337,3 +337,6 @@
      MATRIX *effect_matrix;
 +    s32 distance;
@@ -2737,8 +2737,8 @@ Name the selected offset and radius at their original sampling phases, after App
 Patch from offset-radius-values.
 
 ```diff
---- src/ovl/shl_09/attached_effect.c
-+++ src/ovl/shl_09/attached_effect.c
+--- src/ovl/shl_09/text.c
++++ src/ovl/shl_09/text.c
 @@ -338,3 +338,2 @@
      s32 distance;
 -    s32 radius;
@@ -2758,8 +2758,8 @@ Name the selected offset and radius at their original sampling phases, after App
 Patch from offset-value.
 
 ```diff
---- src/ovl/shl_09/attached_effect.c
-+++ src/ovl/shl_09/attached_effect.c
+--- src/ovl/shl_09/text.c
++++ src/ovl/shl_09/text.c
 @@ -337,3 +337,3 @@
      MATRIX *effect_matrix;
 -    s32 distance;
@@ -2790,8 +2790,8 @@ Preserve the signed RAM address for all three tables. Test full-row and separate
 Patch from working source.
 
 ```diff
---- src/ovl/shl_09/attached_effect.c
-+++ src/ovl/shl_09/attached_effect.c
+--- src/ovl/shl_09/text.c
++++ src/ovl/shl_09/text.c
 @@ -371,5 +371,5 @@
      offset.vz = (vector.vz * 0x50) >> 4;
 -    vector.vx = (s32)((u32)attachment_pos.x << 16) + (s32)((u32)offset.vx << 8) * Shl09_attachment_offsets[level];
@@ -2822,8 +2822,8 @@ Preserve the signed RAM address for all three tables. Test full-row and separate
 Patch from row.
 
 ```diff
---- src/ovl/shl_09/attached_effect.c
-+++ src/ovl/shl_09/attached_effect.c
+--- src/ovl/shl_09/text.c
++++ src/ovl/shl_09/text.c
 @@ -331,2 +331,4 @@
   * shl_09_Shl09_update_attachment_matrix. */
 +static inline s32 Shl09_scale_xz(s32 level) { return PS1_P(ShlScaleRow, PS1_A(Shl09_attachment_scales) + level * (s32)sizeof(ShlScaleRow))->xz; }
@@ -2847,8 +2847,8 @@ Preserve the signed RAM address for all three tables. Test full-row and separate
 Patch from row-helper.
 
 ```diff
---- src/ovl/shl_09/attached_effect.c
-+++ src/ovl/shl_09/attached_effect.c
+--- src/ovl/shl_09/text.c
++++ src/ovl/shl_09/text.c
 @@ -331,4 +331,2 @@
   * shl_09_Shl09_update_attachment_matrix. */
 -static inline s32 Shl09_scale_xz(s32 level) { return PS1_P(ShlScaleRow, PS1_A(Shl09_attachment_scales) + level * (s32)sizeof(ShlScaleRow))->xz; }
@@ -2877,8 +2877,8 @@ Preserve the signed RAM address for all three tables. Test full-row and separate
 Patch from row-stride.
 
 ```diff
---- src/ovl/shl_09/attached_effect.c
-+++ src/ovl/shl_09/attached_effect.c
+--- src/ovl/shl_09/text.c
++++ src/ovl/shl_09/text.c
 @@ -372,5 +372,5 @@
      offset.vz = (vector.vz * 0x50) >> 4;
 -    vector.vx = (s32)((u32)attachment_pos.x << 16) + (s32)((u32)offset.vx << 8) * *PS1_P(s32, PS1_A(Shl09_attachment_offsets) + level * (s32)sizeof(s32));
@@ -2906,8 +2906,8 @@ Translate each selected table address through PS1 RAM. Keep the selector signed 
 Patch from working source.
 
 ```diff
---- src/ovl/shl_09/attached_effect.c
-+++ src/ovl/shl_09/attached_effect.c
+--- src/ovl/shl_09/text.c
++++ src/ovl/shl_09/text.c
 @@ -299,5 +299,5 @@
  /* Builds the record's matrix +0x8C: the identity scaled by 0x1000, times the player's matrix (Player_work +0x248); the vector (0, 0x1000, 0) turned by it,
 - * times 0x50 / 16, then (as 8.8) times Shl09_attachment_offsets[level] and added to the base position D_800B5578 as 16.16, gives the near-object position (its upper
@@ -2946,8 +2946,8 @@ Name the selected offset and radius at their original sampling phases, after App
 Patch from working source.
 
 ```diff
---- src/ovl/shl_09/attached_effect.c
-+++ src/ovl/shl_09/attached_effect.c
+--- src/ovl/shl_09/text.c
++++ src/ovl/shl_09/text.c
 @@ -337,3 +337,5 @@
      MATRIX *effect_matrix;
 +    ShlScaleRow *scale;
@@ -2986,8 +2986,8 @@ Name the selected offset and radius at their original sampling phases, after App
 Patch from working source.
 
 ```diff
---- src/ovl/shl_09/attached_effect.c
-+++ src/ovl/shl_09/attached_effect.c
+--- src/ovl/shl_09/text.c
++++ src/ovl/shl_09/text.c
 @@ -331,2 +331,5 @@
   * shl_09_Shl09_update_attachment_matrix. */
 +static inline s32 Shl09_table_value(s32 *table, s32 level) {
@@ -3029,8 +3029,8 @@ Name the selected offset and radius at their original sampling phases, after App
 Patch from working source.
 
 ```diff
---- src/ovl/shl_09/attached_effect.c
-+++ src/ovl/shl_09/attached_effect.c
+--- src/ovl/shl_09/text.c
++++ src/ovl/shl_09/text.c
 @@ -337,3 +337,7 @@
      MATRIX *effect_matrix;
 +    s32 distance;
@@ -3073,8 +3073,8 @@ Preserve the signed RAM address for all three tables. Test full-row and separate
 Patch from working source.
 
 ```diff
---- src/ovl/shl_09/attached_effect.c
-+++ src/ovl/shl_09/attached_effect.c
+--- src/ovl/shl_09/text.c
++++ src/ovl/shl_09/text.c
 @@ -331,2 +331,4 @@
   * shl_09_Shl09_update_attachment_matrix. */
 +typedef s32 s32Window[256];
@@ -3103,7 +3103,7 @@ Patch from working source.
      STG_SET_HALF_PAIR(rec->fBC, rec->fBE, 0, 0);
 ```
 
-## shl_0d/segmented_beam / Shl_append_beam_segments
+## shl_0d/text / Shl_append_beam_segments
 
 ### axis-pair
 
@@ -3112,8 +3112,8 @@ At 0x5a0 the start-step computation uses v1 instead of v0. The full and tail pha
 Patch from working source.
 
 ```diff
---- src/ovl/shl_0d/segmented_beam.c
-+++ src/ovl/shl_0d/segmented_beam.c
+--- src/ovl/shl_0d/text.c
++++ src/ovl/shl_0d/text.c
 @@ -238,6 +238,6 @@
          end_pos.vx = (s32)((u32)((StgMove *)rec)->fix.x + (u32)step.vx * end_step) >> 16;
 +        start_pos.vx = (s32)((u32)((StgMove *)rec)->fix.x + (u32)step.vx * start_step) >> 16;
@@ -3141,8 +3141,8 @@ At 0x5a0 the start-step computation uses v1 instead of v0. The full and tail pha
 Patch from working source.
 
 ```diff
---- src/ovl/shl_0d/segmented_beam.c
-+++ src/ovl/shl_0d/segmented_beam.c
+--- src/ovl/shl_0d/text.c
++++ src/ovl/shl_0d/text.c
 @@ -216,2 +216,8 @@
   * nops (the 8 B) and one v0/v1 choice for start_step. The PS1 build retains the assembly. */
 +static inline void Shl0d_place_endpoint(SVECTOR *point, StgRec *rec, VECTOR *step, u8 scale) {
@@ -3183,8 +3183,8 @@ At 0x5a0 the start-step computation uses v1 instead of v0. The full and tail pha
 Patch from working source.
 
 ```diff
---- src/ovl/shl_0d/segmented_beam.c
-+++ src/ovl/shl_0d/segmented_beam.c
+--- src/ovl/shl_0d/text.c
++++ src/ovl/shl_0d/text.c
 @@ -236,3 +236,2 @@
          end_step = segment_offset | 6;
 -        start_step = segment_offset | 1;
@@ -3210,8 +3210,8 @@ Isolate the start-point product before the end-point stores to expose the multip
 Patch from working source.
 
 ```diff
---- src/ovl/shl_0d/segmented_beam.c
-+++ src/ovl/shl_0d/segmented_beam.c
+--- src/ovl/shl_0d/text.c
++++ src/ovl/shl_0d/text.c
 @@ -237,2 +237,3 @@
          start_step = segment_offset | 1;
 +        { u32 start_delta = (u32)step.vx * start_step;
@@ -3245,8 +3245,8 @@ Isolate the start-point product before the end-point stores to expose the multip
 Patch from working source.
 
 ```diff
---- src/ovl/shl_0d/segmented_beam.c
-+++ src/ovl/shl_0d/segmented_beam.c
+--- src/ovl/shl_0d/text.c
++++ src/ovl/shl_0d/text.c
 @@ -237,2 +237,3 @@
          start_step = segment_offset | 1;
 +        { u32 start_delta = (u32)step.vy * start_step;
@@ -3278,8 +3278,8 @@ Isolate the start-point product before the end-point stores to expose the multip
 Patch from working source.
 
 ```diff
---- src/ovl/shl_0d/segmented_beam.c
-+++ src/ovl/shl_0d/segmented_beam.c
+--- src/ovl/shl_0d/text.c
++++ src/ovl/shl_0d/text.c
 @@ -237,2 +237,3 @@
          start_step = segment_offset | 1;
 +        { u32 start_delta = (u32)step.vz * start_step;
@@ -3309,8 +3309,8 @@ Test whether the segment step representation or a fixed origin shared by its two
 Patch from products-z.
 
 ```diff
---- src/ovl/shl_0d/segmented_beam.c
-+++ src/ovl/shl_0d/segmented_beam.c
+--- src/ovl/shl_0d/text.c
++++ src/ovl/shl_0d/text.c
 @@ -218,2 +218,3 @@
      VECTOR step;
 +    StgMove *motion = (StgMove *)rec;
@@ -3354,8 +3354,8 @@ Test whether the segment step representation or a fixed origin shared by its two
 Patch from sample-axis-origin.
 
 ```diff
---- src/ovl/shl_0d/segmented_beam.c
-+++ src/ovl/shl_0d/segmented_beam.c
+--- src/ovl/shl_0d/text.c
++++ src/ovl/shl_0d/text.c
 @@ -240,8 +240,14 @@
          s32 origin_x = motion->fix.x;
 +        {
@@ -3403,8 +3403,8 @@ At 0x5a0 the start-step computation uses v1 instead of v0. The full and tail pha
 Patch from working source.
 
 ```diff
---- src/ovl/shl_0d/segmented_beam.c
-+++ src/ovl/shl_0d/segmented_beam.c
+--- src/ovl/shl_0d/text.c
++++ src/ovl/shl_0d/text.c
 @@ -237,2 +237,5 @@
          start_step = segment_offset | 1;
 +        start_pos.vx = (s32)((u32)((StgMove *)rec)->fix.x + (u32)step.vx * start_step) >> 16;
@@ -3438,8 +3438,8 @@ Test whether the segment step representation or a fixed origin shared by its two
 Patch from working source.
 
 ```diff
---- src/ovl/shl_0d/segmented_beam.c
-+++ src/ovl/shl_0d/segmented_beam.c
+--- src/ovl/shl_0d/text.c
++++ src/ovl/shl_0d/text.c
 @@ -223,4 +223,3 @@
      s32 segment_offset;
 -    u8 end_step;
@@ -3493,8 +3493,8 @@ Test whether the segment step representation or a fixed origin shared by its two
 Patch from working source.
 
 ```diff
---- src/ovl/shl_0d/segmented_beam.c
-+++ src/ovl/shl_0d/segmented_beam.c
+--- src/ovl/shl_0d/text.c
++++ src/ovl/shl_0d/text.c
 @@ -217,3 +217,3 @@
  void Shl_append_beam_segments(StgRec *rec) {
 -    VECTOR step;
@@ -3548,8 +3548,8 @@ Test whether the segment step representation or a fixed origin shared by its two
 Patch from working source.
 
 ```diff
---- src/ovl/shl_0d/segmented_beam.c
-+++ src/ovl/shl_0d/segmented_beam.c
+--- src/ovl/shl_0d/text.c
++++ src/ovl/shl_0d/text.c
 @@ -223,4 +223,3 @@
      s32 segment_offset;
 -    u8 end_step;
@@ -3605,8 +3605,8 @@ Test whether the segment step representation or a fixed origin shared by its two
 Patch from working source.
 
 ```diff
---- src/ovl/shl_0d/segmented_beam.c
-+++ src/ovl/shl_0d/segmented_beam.c
+--- src/ovl/shl_0d/text.c
++++ src/ovl/shl_0d/text.c
 @@ -217,3 +217,3 @@
  void Shl_append_beam_segments(StgRec *rec) {
 -    VECTOR step;
@@ -9963,7 +9963,7 @@ Patch from working source.
              row--;
 ```
 
-## support/support_screen / Support_draw_weapon_gauge
+## support/text / Support_draw_weapon_gauge
 
 ### cursor
 
@@ -9972,8 +9972,8 @@ Shorten the packet pointer lifetime and use the scratchpad pool cursor directly.
 Patch from working source.
 
 ```diff
---- src/ovl/support/support_screen.c
-+++ src/ovl/support/support_screen.c
+--- src/ovl/support/text.c
++++ src/ovl/support/text.c
 @@ -1422,2 +1422,3 @@
  void Support_draw_weapon_gauge(s32 length, s32 row_offset, s32 highlighted) {
 +    u32 *pool_cursor = SUP_POOL;
@@ -10017,8 +10017,8 @@ Shorten the packet pointer lifetime and use the scratchpad pool cursor directly.
 Patch from working source.
 
 ```diff
---- src/ovl/support/support_screen.c
-+++ src/ovl/support/support_screen.c
+--- src/ovl/support/text.c
++++ src/ovl/support/text.c
 @@ -1422,3 +1422,3 @@
  void Support_draw_weapon_gauge(s32 length, s32 row_offset, s32 highlighted) {
 -    POLY_FT4 *primitive;
@@ -10062,8 +10062,8 @@ Shorten the packet pointer lifetime and use the scratchpad pool cursor directly.
 Patch from working source.
 
 ```diff
---- src/ovl/support/support_screen.c
-+++ src/ovl/support/support_screen.c
+--- src/ovl/support/text.c
++++ src/ovl/support/text.c
 @@ -1428,3 +1428,8 @@
          if (sup_ld16s(&SUPSCR->f0A) == 0 && highlighted == 0) {
 -            primitive = sup_prim_new();
@@ -10096,7 +10096,7 @@ Patch from working source.
      sup_st32((u32 *)((u8 *)primitive + 4) /* PS1-layout: r0, g0, b0, code from the primitive */, 0x2C808080);
 ```
 
-## support/support_screen / Support_draw_weapon_list
+## support/text / Support_draw_weapon_list
 
 ### cursor
 
@@ -10105,8 +10105,8 @@ Shorten the packet pointer lifetime and use the scratchpad pool cursor directly.
 Patch from working source.
 
 ```diff
---- src/ovl/support/support_screen.c
-+++ src/ovl/support/support_screen.c
+--- src/ovl/support/text.c
++++ src/ovl/support/text.c
 @@ -1054,2 +1054,3 @@
  void Support_draw_weapon_list(void) {
 +    u32 *pool_cursor = SUP_POOL;
@@ -10180,8 +10180,8 @@ Shorten the packet pointer lifetime and use the scratchpad pool cursor directly.
 Patch from working source.
 
 ```diff
---- src/ovl/support/support_screen.c
-+++ src/ovl/support/support_screen.c
+--- src/ovl/support/text.c
++++ src/ovl/support/text.c
 @@ -1057,3 +1057,3 @@
      SupWorkRec *record;
 -    POLY_FT4 *primitive;
@@ -10254,8 +10254,8 @@ Shorten the packet pointer lifetime and use the scratchpad pool cursor directly.
 Patch from working source.
 
 ```diff
---- src/ovl/support/support_screen.c
-+++ src/ovl/support/support_screen.c
+--- src/ovl/support/text.c
++++ src/ovl/support/text.c
 @@ -1075,3 +1075,8 @@
 
 -        primitive = sup_prim_new();
@@ -10418,10 +10418,10 @@ Patch from working source.
 The patch below uses the task BASE for every file. It records the declarations, markers and comments at d0f8731413. Only the shl_06 frame-pad promotion survived review. The shl_05, shl_09 and P188 diffs are historical measurements. See [the ruling proposals](hard-m7-fnlstage8.md#for-the-users-ruling). The actor experiments above were withdrawn in 2e255d21cb.
 
 ```diff
-diff --git a/src/ovl/shl_05/landing_shot.c b/src/ovl/shl_05/landing_shot.c
+diff --git a/src/ovl/shl_05/text.c b/src/ovl/shl_05/text.c
 index ec39ee8025..e815eb5fb0 100644
---- a/src/ovl/shl_05/landing_shot.c
-+++ b/src/ovl/shl_05/landing_shot.c
+--- a/src/ovl/shl_05/text.c
++++ b/src/ovl/shl_05/text.c
 @@ -70,8 +70,2 @@ PS1_LAYOUT(StgDisp, 0x9A);
 
 -/* State 0 of a shot: velocity from the current aim times the player-selected scale,
@@ -10458,13 +10458,13 @@ index ec39ee8025..e815eb5fb0 100644
 @@ -141,5 +144,2 @@ void Shl05_initialize_shot(StgRec *shot) {
  }
 -#else
--INCLUDE_ASM("asm/us/ovl/shl_05/nonmatchings/landing_shot", Shl05_initialize_shot);
+-INCLUDE_ASM("asm/us/ovl/shl_05/nonmatchings/text", Shl05_initialize_shot);
 -#endif
 
-diff --git a/src/ovl/shl_06/spread_shot.c b/src/ovl/shl_06/spread_shot.c
+diff --git a/src/ovl/shl_06/text.c b/src/ovl/shl_06/text.c
 index 8927df36c9..5ce7dc6518 100644
---- a/src/ovl/shl_06/spread_shot.c
-+++ b/src/ovl/shl_06/spread_shot.c
+--- a/src/ovl/shl_06/text.c
++++ b/src/ovl/shl_06/text.c
 @@ -40,11 +40,19 @@ void Shl06_launch_shot(StgRec *r, s32 ang, s32 spread);
 
 -/* Aims the shot, then allocates two to six copies with random spread.
@@ -10551,13 +10551,13 @@ index 8927df36c9..5ce7dc6518 100644
 @@ -105,5 +81,2 @@ void Shl06_initialize_spread_shots(StgHdlRec *header) {
  }
 -#else
--INCLUDE_ASM("asm/us/ovl/shl_06/nonmatchings/spread_shot", Shl06_initialize_spread_shots);
+-INCLUDE_ASM("asm/us/ovl/shl_06/nonmatchings/text", Shl06_initialize_spread_shots);
 -#endif
 
-diff --git a/src/ovl/shl_09/attached_effect.c b/src/ovl/shl_09/attached_effect.c
+diff --git a/src/ovl/shl_09/text.c b/src/ovl/shl_09/text.c
 index 69f70f4afe..2ff54f3513 100644
---- a/src/ovl/shl_09/attached_effect.c
-+++ b/src/ovl/shl_09/attached_effect.c
+--- a/src/ovl/shl_09/text.c
++++ b/src/ovl/shl_09/text.c
 @@ -326,7 +326,3 @@ STATIC_ASSERT(STG_OFF(Shl09MatrixRec, fBC) == 0xBC, shl09_matrix_off_bc);
 
 -#ifdef NON_MATCHING
@@ -10609,7 +10609,7 @@ index 69f70f4afe..2ff54f3513 100644
 @@ -385,5 +390,2 @@ void Shl09_update_attachment_matrix(StgRec *rec) {
  }
 -#else
--INCLUDE_ASM("asm/us/ovl/shl_09/nonmatchings/attached_effect", Shl09_update_attachment_matrix);
+-INCLUDE_ASM("asm/us/ovl/shl_09/nonmatchings/text", Shl09_update_attachment_matrix);
 -#endif
 
 diff --git a/src/ovl/st1e/text_80102AFC.c b/src/ovl/st1e/text_80102AFC.c

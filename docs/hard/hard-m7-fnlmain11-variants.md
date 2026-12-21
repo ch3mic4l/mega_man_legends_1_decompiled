@@ -13,8 +13,8 @@ Linked result 2 / 15 / 380:380.
 Private native fixture. pc-functest: PASS (51 checks, 1 function(s))
 
 ```diff
---- a/src/main/world_draw.c
-+++ b/src/main/world_draw.c
+--- a/src/main/game_800203A8.c
++++ b/src/main/game_800203A8.c
 @@ -957,0 +958 @@
 +        u16 tile_word;
 @@ -962,2 +963,3 @@
@@ -37,8 +37,8 @@ Linked result 7 / 330 / 384:380.
 Private native fixture. pc-functest: PASS (51 checks, 1 function(s))
 
 ```diff
---- a/src/main/world_draw.c
-+++ b/src/main/world_draw.c
+--- a/src/main/game_800203A8.c
++++ b/src/main/game_800203A8.c
 @@ -957,0 +958 @@
 +        u16 tile_word;
 @@ -962,2 +963,3 @@
@@ -61,8 +61,8 @@ Linked result 22 / 517 / 388:380.
 Private native fixture. pc-functest: PASS (51 checks, 1 function(s))
 
 ```diff
---- a/src/main/world_draw.c
-+++ b/src/main/world_draw.c
+--- a/src/main/game_800203A8.c
++++ b/src/main/game_800203A8.c
 @@ -957,0 +958 @@
 +        u16 tile_word;
 @@ -962,2 +963,3 @@
@@ -87,8 +87,8 @@ Linked result 4 / 170 / 116:112.
 Private native fixture. pc-functest: PASS (28160 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -6768,0 +6769 @@
 +    u16 flag = Moji_call_index | 0x500;
 @@ -6772,2 +6773,2 @@
@@ -107,8 +107,8 @@ Linked result 4 / 170 / 116:112.
 Private native fixture. pc-functest: PASS (28160 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -6768,0 +6769 @@
 +    u16 flag = Moji_call_index | 0x500;
 @@ -6772,3 +6773,7 @@
@@ -133,8 +133,8 @@ Linked result 4 / 170 / 116:112.
 Private native fixture. pc-functest: PASS (28160 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -6768,0 +6769 @@
 +    u16 flag = Moji_call_index | 0x500;
 @@ -6772,2 +6773,2 @@
@@ -153,8 +153,8 @@ Linked result 4 / 170 / 116:112.
 Private native fixture. pc-functest: PASS (28160 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -6767,0 +6768,5 @@
 +static inline s32 Moji_select_script(MojiSlot *slot, s32 address) {
 +    slot->w6C = address;
@@ -180,8 +180,8 @@ Linked result 4 / 170 / 116:112.
 Private native fixture. pc-functest: PASS (28160 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -6767,0 +6768,5 @@
 +static inline s32 Moji_resolve_script(s32 *out, u8 selector) {
 +    *out = D_8008CBA4[selector];
@@ -207,8 +207,8 @@ Linked result 4 / 170 / 116:112.
 Private native fixture. pc-functest: PASS (28160 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -6768,0 +6769 @@
 +    u16 flag = Moji_call_index | 0x500;
 @@ -6772,3 +6773,5 @@
@@ -233,8 +233,8 @@ Linked result 2 / 20 / 724:724.
 Private native fixture. pc-functest: PASS (60086 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -2953 +2953,2 @@
 -    s32 dx, dz, t, den;
 +    s32 dx, dz, den;
@@ -263,8 +263,8 @@ Linked result 6 / 35 / 724:724.
 Private native fixture. pc-functest: PASS (60086 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -2947,0 +2948,4 @@
 +static inline s32 Map_diagonal_component(u32 cross, s32 axis, s32 norm) {
 +    return PS1_DIV((s32)(cross * (u32)axis), norm);
@@ -294,8 +294,8 @@ Linked result 3 / 30 / 724:724.
 Private native fixture. pc-functest: PASS (60086 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -2984,5 +2984,8 @@
 -    t = (u32)dx * (u32)dz;
 -    den = (u32)dx * (u32)dx;
@@ -321,8 +321,8 @@ Linked result 40 / 710 / 724:724.
 Private native fixture. pc-functest: PASS (60086 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -2953 +2953,2 @@
 -    s32 dx, dz, t, den;
 +    u32 cross, z_num;
@@ -350,8 +350,8 @@ Linked result 1 / 10 / 724:724.
 Private native fixture. pc-functest: PASS (60086 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -2984,5 +2984,13 @@
 -    t = (u32)dx * (u32)dz;
 -    den = (u32)dx * (u32)dx;
@@ -382,8 +382,8 @@ Linked result 42 / 431 / 732:724.
 Private native fixture. pc-functest: PASS (60086 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -2984,5 +2984,10 @@
 -    t = (u32)dx * (u32)dz;
 -    den = (u32)dx * (u32)dx;
@@ -411,8 +411,8 @@ Linked result 69 / 2345 / 804:724.
 Private native fixture. pc-functest: PASS (60086 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -2984,5 +2984,9 @@
 -    t = (u32)dx * (u32)dz;
 -    den = (u32)dx * (u32)dx;
@@ -439,8 +439,8 @@ Linked result 1 / 10 / 724:724.
 Private native fixture. pc-functest: PASS (60086 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -2947,0 +2948,4 @@
 +static inline s32 Map_diagonal_length_squared(u32 dx, u32 dz) {
 +    return dx * dx + dz * dz;
@@ -472,8 +472,8 @@ Linked result 91 / 2047 / 776:724.
 Private native fixture. pc-functest: PASS (60086 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -2953 +2953,3 @@
 -    s32 dx, dz, t, den;
 +    struct { u32 cross; s32 dx, dz; } slope;
@@ -526,8 +526,8 @@ Linked result 2 / 20 / 724:724.
 Private native fixture. pc-functest: PASS (60086 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -2984,5 +2984,8 @@
 -    t = (u32)dx * (u32)dz;
 -    den = (u32)dx * (u32)dx;
@@ -555,8 +555,8 @@ Linked result 15 / 200 / 1340:1344.
 Private native fixture. pc-functest: PASS (12105 checks, 1 function(s))
 
 ```diff
---- a/src/main/world_draw.c
-+++ b/src/main/world_draw.c
+--- a/src/main/game_800203A8.c
++++ b/src/main/game_800203A8.c
 @@ -1888,0 +1889 @@
 +    s32 mid_u;
 @@ -1953 +1954,2 @@
@@ -577,8 +577,8 @@ Linked result 15 / 200 / 1340:1344.
 Private native fixture. pc-functest: PASS (12105 checks, 1 function(s))
 
 ```diff
---- a/src/main/world_draw.c
-+++ b/src/main/world_draw.c
+--- a/src/main/game_800203A8.c
++++ b/src/main/game_800203A8.c
 @@ -1888,0 +1889 @@
 +    s32 mid_u, mid_v;
 @@ -1953,2 +1954,4 @@
@@ -602,8 +602,8 @@ Linked result 62 / 1600 / 1360:1344.
 Private native fixture. pc-functest: PASS (12105 checks, 1 function(s))
 
 ```diff
---- a/src/main/world_draw.c
-+++ b/src/main/world_draw.c
+--- a/src/main/game_800203A8.c
++++ b/src/main/game_800203A8.c
 @@ -1888,0 +1889,2 @@
 +    typedef struct { u8 u, v; } TexPoint;
 +    const TexPoint *corners = SPAD(0x188);
@@ -641,8 +641,8 @@ Linked result 17 / 305 / 1344:1344.
 Private native fixture. pc-functest: PASS (12105 checks, 1 function(s))
 
 ```diff
---- a/src/main/world_draw.c
-+++ b/src/main/world_draw.c
+--- a/src/main/game_800203A8.c
++++ b/src/main/game_800203A8.c
 @@ -2801,0 +2802 @@
 +    s32 mid_u;
 @@ -2866 +2867,2 @@
@@ -663,8 +663,8 @@ Linked result 17 / 305 / 1344:1344.
 Private native fixture. pc-functest: PASS (12105 checks, 1 function(s))
 
 ```diff
---- a/src/main/world_draw.c
-+++ b/src/main/world_draw.c
+--- a/src/main/game_800203A8.c
++++ b/src/main/game_800203A8.c
 @@ -2801,0 +2802 @@
 +    s32 mid_u, mid_v;
 @@ -2866,2 +2867,4 @@
@@ -688,8 +688,8 @@ Linked result 64 / 1705 / 1364:1344.
 Private native fixture. pc-functest: PASS (12105 checks, 1 function(s))
 
 ```diff
---- a/src/main/world_draw.c
-+++ b/src/main/world_draw.c
+--- a/src/main/game_800203A8.c
++++ b/src/main/game_800203A8.c
 @@ -2801,0 +2802,2 @@
 +    typedef struct { u8 u, v; } TexPoint;
 +    const TexPoint *corners = SPAD(0x188);
@@ -727,8 +727,8 @@ Linked result 88 / 6934 / 816:1032.
 Private native fixture. pc-functest: PASS (90100 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -3114,0 +3115,4 @@
 +    {
 +    struct { int x, z; } distance;
@@ -757,8 +757,8 @@ Linked result 43 / 2267 / 416:416.
 Private native fixture. pc-functest: PASS (411103 checks, 1 function(s))
 
 ```diff
---- a/src/main/world_draw.c
-+++ b/src/main/world_draw.c
+--- a/src/main/game_800203A8.c
++++ b/src/main/game_800203A8.c
 @@ -2038 +2038 @@
 -    Record *end = rec + 2048;
 +    u32 *bits_end = bits + 64;
@@ -776,8 +776,8 @@ Linked result 20 / 813 / 416:416.
 Private native fixture. pc-functest: PASS (411103 checks, 1 function(s))
 
 ```diff
---- a/src/main/world_draw.c
-+++ b/src/main/world_draw.c
+--- a/src/main/game_800203A8.c
++++ b/src/main/game_800203A8.c
 @@ -2055 +2055 @@
 -                    u32 packed;
 +                    u32 packed, target;
@@ -796,8 +796,8 @@ Linked result 18 / 1129 / 416:416.
 Private native fixture. pc-functest: PASS (411103 checks, 1 function(s))
 
 ```diff
---- a/src/main/world_draw.c
-+++ b/src/main/world_draw.c
+--- a/src/main/game_800203A8.c
++++ b/src/main/game_800203A8.c
 @@ -2039 +2039 @@
 -    u32 *fns = &D_80089890[mode * 4];
 +    u32 *fns;
@@ -814,8 +814,8 @@ Linked result 25 / 1114 / 408:416.
 Private native fixture. pc-functest: PASS (411103 checks, 1 function(s))
 
 ```diff
---- a/src/main/world_draw.c
-+++ b/src/main/world_draw.c
+--- a/src/main/game_800203A8.c
++++ b/src/main/game_800203A8.c
 @@ -2044,0 +2045 @@
 +        Record *group_end = rec + 32;
 @@ -2046 +2046,0 @@
@@ -839,8 +839,8 @@ Linked result 43 / 2267 / 416:416.
 Private native fixture. pc-functest: PASS (411103 checks, 1 function(s))
 
 ```diff
---- a/src/main/world_draw.c
-+++ b/src/main/world_draw.c
+--- a/src/main/game_800203A8.c
++++ b/src/main/game_800203A8.c
 @@ -2949,0 +2950,2 @@
 +    typedef void ModelFn(u8 *, s32);
 +    extern u32 D_80089890[];
@@ -861,8 +861,8 @@ Linked result 20 / 813 / 416:416.
 Private native fixture. pc-functest: PASS (411103 checks, 1 function(s))
 
 ```diff
---- a/src/main/world_draw.c
-+++ b/src/main/world_draw.c
+--- a/src/main/game_800203A8.c
++++ b/src/main/game_800203A8.c
 @@ -2949,0 +2950,2 @@
 +    extern u32 D_80089890[];
 +    typedef void ModelFn(u8 *data, s32 depth);
@@ -884,8 +884,8 @@ Linked result 18 / 1129 / 416:416.
 Private native fixture. pc-functest: PASS (411103 checks, 1 function(s))
 
 ```diff
---- a/src/main/world_draw.c
-+++ b/src/main/world_draw.c
+--- a/src/main/game_800203A8.c
++++ b/src/main/game_800203A8.c
 @@ -2949,0 +2950,2 @@
 +    extern u32 D_80089890[];
 +    typedef void ModelFn(u8 *data, s32 depth);
@@ -905,8 +905,8 @@ Linked result 25 / 1114 / 408:416.
 Private native fixture. pc-functest: PASS (411103 checks, 1 function(s))
 
 ```diff
---- a/src/main/world_draw.c
-+++ b/src/main/world_draw.c
+--- a/src/main/game_800203A8.c
++++ b/src/main/game_800203A8.c
 @@ -2949,0 +2950,2 @@
 +    typedef void ModelFn(u8 *, s32);
 +    extern u32 D_80089890[];
@@ -933,8 +933,8 @@ Linked result 21 / 995 / 412:424.
 Private native fixture. pc-functest: PASS (515 checks, 1 function(s))
 
 ```diff
---- a/src/main/world_draw.c
-+++ b/src/main/world_draw.c
+--- a/src/main/game_800203A8.c
++++ b/src/main/game_800203A8.c
 @@ -675 +675 @@
 -    v.pad = 0;
 +    PS1_RESIDUE(v.pad);
@@ -954,8 +954,8 @@ Linked result 25 / 1605 / 300:304.
 Private native fixture. pc-functest: PASS (3060 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -8375 +8375,2 @@
 -        u32 t, gp;
 +        u8 t;
@@ -973,8 +973,8 @@ Linked result 31 / 1360 / 464:484.
 Private native fixture. pc-functest: PASS (3135 checks, 1 function(s))
 
 ```diff
---- a/src/main/world_draw.c
-+++ b/src/main/world_draw.c
+--- a/src/main/game_800203A8.c
++++ b/src/main/game_800203A8.c
 @@ -3637,0 +3638 @@
 +            MeshQuadRec *packet_record = rec;
 @@ -3639 +3640 @@
@@ -993,8 +993,8 @@ Linked result 34 / 1755 / 464:484.
 Private native fixture. pc-functest: PASS (3135 checks, 1 function(s))
 
 ```diff
---- a/src/main/world_draw.c
-+++ b/src/main/world_draw.c
+--- a/src/main/game_800203A8.c
++++ b/src/main/game_800203A8.c
 @@ -3637,0 +3638,2 @@
 +            MeshQuadRec *packet_record = rec;
 +            u32 selected = buf;
@@ -1015,8 +1015,8 @@ Linked result 32 / 1105 / 520:500.
 Private native fixture. pc-functest: PASS (21701 checks, 1 function(s))
 
 ```diff
---- a/src/main/world_draw.c
-+++ b/src/main/world_draw.c
+--- a/src/main/game_800203A8.c
++++ b/src/main/game_800203A8.c
 @@ -3394,0 +3395 @@
 +    volatile s32 *last_tick;
 @@ -3414 +3415,2 @@
@@ -1057,8 +1057,8 @@ Linked result 2 / 205 / 500:500.
 Private native fixture. pc-functest: PASS (21701 checks, 1 function(s))
 
 ```diff
---- a/src/main/world_draw.c
-+++ b/src/main/world_draw.c
+--- a/src/main/game_800203A8.c
++++ b/src/main/game_800203A8.c
 @@ -3394,0 +3395 @@
 +    s32 *last_tick;
 @@ -3414 +3415,2 @@
@@ -1101,8 +1101,8 @@ Linked result 60 / 2210 / 632:636.
 Private native fixture. pc-functest: PASS (3074 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -7688,2 +7688 @@
 -    u8 a;
 -    u8 b;
@@ -1129,8 +1129,8 @@ Linked result 56 / 2701 / 1176:1140.
 Private native fixture. pc-functest: PASS (27006 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -3670,9 +3670,12 @@
 -    mw[1] = 0;
 -    mw[2] = 0x1000;
@@ -1166,8 +1166,8 @@ Linked result 35 / 1225 / 1316:1316.
 Private native fixture. pc-functest: PASS (6056 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -6997 +6997,3 @@
 -    if (!(slot->flags & 0x1000000)) {
 +    {
@@ -1191,8 +1191,8 @@ Linked result 49 / 1440 / 416:436.
 Private native fixture. pc-functest: PASS (3123 checks, 1 function(s))
 
 ```diff
---- a/src/main/world_draw.c
-+++ b/src/main/world_draw.c
+--- a/src/main/game_800203A8.c
++++ b/src/main/game_800203A8.c
 @@ -3569,0 +3570 @@
 +            MeshTriRec *packet_record = rec;
 @@ -3571 +3572 @@
@@ -1211,8 +1211,8 @@ Linked result 39 / 1605 / 416:436.
 Private native fixture. pc-functest: PASS (3123 checks, 1 function(s))
 
 ```diff
---- a/src/main/world_draw.c
-+++ b/src/main/world_draw.c
+--- a/src/main/game_800203A8.c
++++ b/src/main/game_800203A8.c
 @@ -3569,0 +3570,2 @@
 +            MeshTriRec *packet_record = rec;
 +            u32 selected = buf;
@@ -1235,8 +1235,8 @@ Linked result 87 / 3930 / 540:556.
 Private native fixture. pc-functest: PASS (943986 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -8562 +8562 @@
 -    for (i = 0; i < 4; i++) {
 +    for (i = 0; i < 4; i++, gradient++) {
@@ -1276,8 +1276,8 @@ Linked result 44 / 2915 / 552:556.
 Private native fixture. pc-functest: PASS (943986 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -8545,5 +8545,7 @@
 -    p = *MOJI_PRIM_PTR;
 -    *MOJI_PRIM_PTR = p + 0x18;
@@ -1302,8 +1302,8 @@ Linked result 62 / 4675 / 508:556.
 Private native fixture. pc-functest: PASS (943986 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -8542,0 +8543,4 @@
 +    typedef struct { u8 r, g, b; } RGB3;
 +    typedef struct { RGB3 flat[2]; } WindowColour;
@@ -1336,8 +1336,8 @@ Linked result 65 / 3023 / 792:696.
 Private native fixture. pc-functest: PASS (16237 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -1252,0 +1253,11 @@
 +typedef struct { u8 bytes[8]; } ProbePointSnapshot;
 +static inline ProbePointSnapshot Probe_read_point(const void *source) {
@@ -1370,8 +1370,8 @@ Linked result 37 / 1752 / 720:696.
 Private native fixture. pc-functest: PASS (16237 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -1265,4 +1265,9 @@
 -    Bytes8 point;
 -
@@ -1401,8 +1401,8 @@ Linked result 37 / 1012 / 728:696.
 Private native fixture. pc-functest: PASS (16237 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -1265,4 +1265,4 @@
 -    Bytes8 point;
 -
@@ -1427,8 +1427,8 @@ Linked result 56 / 2982 / 800:696.
 Private native fixture. pc-functest: PASS (16237 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -1265,4 +1265,10 @@
 -    Bytes8 point;
 -
@@ -1459,8 +1459,8 @@ Linked result 53 / 2836 / 792:696.
 Private native fixture. pc-functest: PASS (16237 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -1265,4 +1265,7 @@
 -    Bytes8 point;
 -
@@ -1488,8 +1488,8 @@ Linked result 21 / 890 / 728:696.
 Private native fixture. pc-functest: PASS (16237 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -1265,4 +1265,2 @@
 -    Bytes8 point;
 -
@@ -1514,8 +1514,8 @@ Linked result 33 / 768 / 1136:1136.
 Private native fixture. pc-functest: PASS (110113 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -2769 +2769 @@
 -            pos[0] += edge_delta[0];
 +            *pos = (u16)*pos + (u16)edge_delta[0];
@@ -1542,8 +1542,8 @@ Linked result 72 / 3903 / 656:572.
 Private native fixture. pc-functest: PASS (12262 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -517,0 +518,11 @@
 +typedef struct { u8 bytes[8]; } ProbePointSnapshot;
 +static inline ProbePointSnapshot Probe_read_point(const void *source) {
@@ -1578,8 +1578,8 @@ Linked result 73 / 2654 / 512:520.
 Private native fixture. pc-functest: PASS (101464 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -9117 +9117 @@
 -    s32 x, y, h, v, x2;
 +    s32 x, y, h, v;
@@ -1622,8 +1622,8 @@ Linked result 26 / 838 / 516:520.
 Private native fixture. pc-functest: PASS (101464 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -9117 +9117 @@
 -    s32 x, y, h, v, x2;
 +    s32 x, y, h, v;
@@ -1650,8 +1650,8 @@ Linked result 67 / 2173 / 480:520.
 Private native fixture. pc-functest: PASS (101464 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -9121 +9121 @@
 -    s32 top;
 +    s32 top, baseline;
@@ -1681,8 +1681,8 @@ Linked result 26 / 838 / 516:520.
 Private native fixture. pc-functest: PASS (101464 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -9117 +9117 @@
 -    s32 x, y, h, v, x2;
 +    s32 x, y, h, v;
@@ -1712,8 +1712,8 @@ Linked result 26 / 838 / 516:520.
 Private native fixture. pc-functest: PASS (101464 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -9117 +9117 @@
 -    s32 x, y, h, v, x2;
 +    s32 x, y, h, v;
@@ -1747,8 +1747,8 @@ Linked result 12 / 162 / 1568:1568.
 Private native fixture. pc-functest: PASS (3277576 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -4085 +4085,2 @@
 -    s32 new_height; /* the new height halfword of the release */
 +    u16 new_height; /* the new height halfword of the release */
@@ -1792,8 +1792,8 @@ Linked result 59 / 2073 / 1588:1568.
 Private native fixture. pc-functest: PASS (3277576 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -4085 +4085,2 @@
 -    s32 new_height; /* the new height halfword of the release */
 +    u16 new_height; /* the new height halfword of the release */
@@ -1839,8 +1839,8 @@ Linked result 11 / 152 / 1568:1568.
 Private native fixture. pc-functest: PASS (3277576 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -4085 +4085,2 @@
 -    s32 new_height; /* the new height halfword of the release */
 +    u16 new_height; /* the new height halfword of the release */
@@ -1880,8 +1880,8 @@ Linked result 11 / 152 / 1568:1568.
 Private native fixture. pc-functest: PASS (3277576 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -4085 +4085,2 @@
 -    s32 new_height; /* the new height halfword of the release */
 +    u16 new_height; /* the new height halfword of the release */
@@ -1925,8 +1925,8 @@ Linked result 34 / 1637 / 1548:1568.
 Private native fixture. pc-functest: PASS (3277576 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -4085 +4085,2 @@
 -    s32 new_height; /* the new height halfword of the release */
 +    u16 new_height; /* the new height halfword of the release */
@@ -1969,8 +1969,8 @@ Linked result 31 / 552 / 1572:1568.
 Private native fixture. pc-functest: PASS (3277576 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -4085 +4085,2 @@
 -    s32 new_height; /* the new height halfword of the release */
 +    u16 new_height; /* the new height halfword of the release */
@@ -2008,8 +2008,8 @@ Linked result 9 / 282 / 1568:1568.
 Private native fixture. pc-functest: PASS (3277576 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -4085 +4085,2 @@
 -    s32 new_height; /* the new height halfword of the release */
 +    u16 new_height; /* the new height halfword of the release */
@@ -2057,8 +2057,8 @@ Linked result 82 / 3373 / 968:872.
 Private native fixture. pc-functest: PASS (1434 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -412,0 +413,11 @@
 +typedef struct { u8 bytes[8]; } ProbePointSnapshot;
 +static inline ProbePointSnapshot Probe_read_point(const void *source) {
@@ -2094,8 +2094,8 @@ Linked result 126 / 6077 / 1908:1980.
 Private native fixture. pc-functest: PASS (5066 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -4854,0 +4855 @@
 +    u32 index;
 @@ -4861 +4862 @@
@@ -2122,8 +2122,8 @@ Linked result 75 / 3968 / 936:928.
 Private native fixture. pc-functest: PASS (3081 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -6390 +6390 @@
 -            if (((*PS1_P(u8, known + (i >> 3)) | ~*PS1_P(u8, seen + (i >> 3))) & (0x80 >> (i & 7))) != 0) { /* PS1-layout */
 +            if ((*PS1_P(u8, known + (i >> 3)) & (0x80 >> (i & 7))) != 0 || (*PS1_P(u8, seen + (i >> 3)) & (0x80 >> (i & 7))) == 0) { /* PS1-layout */
@@ -2140,8 +2140,8 @@ Linked result 63 / 1046 / 1620:1620.
 Private native fixture. pc-functest: PASS (314464 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -4416 +4416 @@
 -    *(Bytes8 *)org = *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
 +    __builtin_memcpy(org, MEMMAP_PTR(SCRATCHPAD(0xC0)), sizeof(org));
@@ -2158,8 +2158,8 @@ Linked result 18 / 765 / 432:432.
 Private native fixture. pc-functest: PASS (4960 checks, 1 function(s))
 
 ```diff
---- a/src/main/world_draw.c
-+++ b/src/main/world_draw.c
+--- a/src/main/game_800203A8.c
++++ b/src/main/game_800203A8.c
 @@ -3987 +3987,2 @@
 -    s32 i;
 +    s32 remaining;
@@ -2223,8 +2223,8 @@ Linked result 18 / 765 / 432:432.
 Private native fixture. pc-functest: PASS (4960 checks, 1 function(s))
 
 ```diff
---- a/src/main/world_draw.c
-+++ b/src/main/world_draw.c
+--- a/src/main/game_800203A8.c
++++ b/src/main/game_800203A8.c
 @@ -3987 +3987,3 @@
 -    s32 i;
 +    s32 remaining;
@@ -2289,8 +2289,8 @@ Linked result 4 / 520 / 432:432.
 Private native fixture. pc-functest: PASS (4960 checks, 1 function(s))
 
 ```diff
---- a/src/main/world_draw.c
-+++ b/src/main/world_draw.c
+--- a/src/main/game_800203A8.c
++++ b/src/main/game_800203A8.c
 @@ -3987 +3987,2 @@
 -    s32 i;
 +    s32 remaining;
@@ -2354,8 +2354,8 @@ Linked result 34 / 2205 / 440:432.
 Private native fixture. pc-functest: PASS (4960 checks, 1 function(s))
 
 ```diff
---- a/src/main/world_draw.c
-+++ b/src/main/world_draw.c
+--- a/src/main/game_800203A8.c
++++ b/src/main/game_800203A8.c
 @@ -3987 +3987,2 @@
 -    s32 i;
 +    u16 remaining;
@@ -2419,8 +2419,8 @@ Linked result 18 / 765 / 432:432.
 Private native fixture. pc-functest: PASS (4960 checks, 1 function(s))
 
 ```diff
---- a/src/main/world_draw.c
-+++ b/src/main/world_draw.c
+--- a/src/main/game_800203A8.c
++++ b/src/main/game_800203A8.c
 @@ -3987 +3987,2 @@
 -    s32 i;
 +    u32 remaining;
@@ -2486,8 +2486,8 @@ Linked result 118 / 6235 / 1236:1036.
 Private native fixture. pc-functest: PASS (4642 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -850,0 +851,11 @@
 +typedef struct { u8 bytes[8]; } ProbePointSnapshot;
 +static inline ProbePointSnapshot Probe_read_point(const void *source) {
@@ -2525,8 +2525,8 @@ Linked result 81 / 5585 / 460:448.
 Private native fixture. pc-functest: PASS (315931 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -2555,4 +2555,8 @@
 -    x0 = bounds->x0;
 -    x1 = bounds->x1;
@@ -2553,8 +2553,8 @@ Linked result 176 / 2633 / 1124:1128.
 Private native fixture. pc-functest: PASS (6237 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -8789,0 +8790,6 @@
 +static inline void Hud_tick_positive_count(s16 *count) {
 +    s32 remaining = *count;
@@ -2584,8 +2584,8 @@ Linked result 120 / 5553 / 832:764.
 Private native fixture. pc-functest: PASS (4566 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -606,0 +607,11 @@
 +typedef struct { u8 bytes[8]; } ProbePointSnapshot;
 +static inline ProbePointSnapshot Probe_read_point(const void *source) {
@@ -2620,8 +2620,8 @@ Linked result 103 / 4616 / 808:852.
 Private native fixture. pc-functest: PASS (1396 checks, 1 function(s))
 
 ```diff
---- a/src/main/world_draw.c
-+++ b/src/main/world_draw.c
+--- a/src/main/game_800203A8.c
++++ b/src/main/game_800203A8.c
 @@ -1433,0 +1434,2 @@
 +    typedef struct { u8 bytes[0x10C]; } EffectSlot;
 +    EffectSlot *entry;
@@ -2644,8 +2644,8 @@ Linked result 122 / 2247 / 1684:1700.
 Private native fixture. pc-functest: PASS (2108 checks, 1 function(s))
 
 ```diff
---- a/src/main/world_draw.c
-+++ b/src/main/world_draw.c
+--- a/src/main/game_800203A8.c
++++ b/src/main/game_800203A8.c
 @@ -343,4 +343,6 @@
 -    if ((SP_U8(0x78) & 4) && SP_U8(0x74) < 3) {
 -        k = D_80097C84[SP_U8(0x74)];
@@ -2670,8 +2670,8 @@ Linked result 112 / 4875 / 860:932.
 Private native fixture. pc-functest: PASS (4560 checks, 1 function(s))
 
 ```diff
---- a/src/main/world_draw.c
-+++ b/src/main/world_draw.c
+--- a/src/main/game_800203A8.c
++++ b/src/main/game_800203A8.c
 @@ -3703 +3703 @@
 -    u16 v[4];
 +    SVECTOR v;
@@ -2700,8 +2700,8 @@ Linked result 136 / 4224 / 1216:1112.
 Private native fixture. pc-functest: PASS (16737 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -727,0 +728,11 @@
 +typedef struct { u8 bytes[8]; } ProbePointSnapshot;
 +static inline ProbePointSnapshot Probe_read_point(const void *source) {
@@ -2736,8 +2736,8 @@ Linked result 125 / 2785 / 1820:1820.
 Private native fixture. The candidate entered its fixture and stopped with SIGSEGV in the cell walk.
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -1579 +1579 @@
 -        k = n - 1;
 +        k = n;
@@ -2755,8 +2755,8 @@ Linked result 129 / 3450 / 1812:1820.
 Private native fixture. pc-functest: PASS (21584 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -1579 +1579 @@
 -        k = n - 1;
 +        k = n;
@@ -2779,8 +2779,8 @@ Linked result 136 / 6558 / 1088:1088.
 Private native fixture. pc-functest: PASS (9254 checks, 1 function(s))
 
 ```diff
---- a/src/main/world_draw.c
-+++ b/src/main/world_draw.c
+--- a/src/main/game_800203A8.c
++++ b/src/main/game_800203A8.c
 @@ -3882,0 +3883,2 @@
 +    u32 *xy_out = screen_xy;
 +    u16 *z_out = depths;
@@ -2814,8 +2814,8 @@ Linked result 138 / 3819 / 1128:1152.
 Private native fixture. pc-functest: PASS (9164 checks, 1 function(s))
 
 ```diff
---- a/src/main/world_draw.c
-+++ b/src/main/world_draw.c
+--- a/src/main/game_800203A8.c
++++ b/src/main/game_800203A8.c
 @@ -4593,4 +4593,10 @@
 -    u32 n = mesh[0]; /* PS1-layout */
 -    u16 *uv = PS1_P(u16, *(u32 *)(mesh + 4)); /* PS1-layout */
@@ -2849,8 +2849,8 @@ Linked result 149 / 7545 / 740:764.
 Private native fixture. pc-functest: PASS (323876 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -2623,4 +2623,8 @@
 -    x0 = bounds->x0;
 -    x1 = bounds->x1;
@@ -2877,8 +2877,8 @@ Linked result 196 / 14351 / 1056:936.
 Private native fixture. pc-functest: PASS (8685 checks, 1 function(s))
 
 ```diff
---- a/src/main/world_draw.c
-+++ b/src/main/world_draw.c
+--- a/src/main/game_800203A8.c
++++ b/src/main/game_800203A8.c
 @@ -3303 +3303 @@
 -    s32 dir_x = 4096, dir_y = 0;
 +    struct Direction { s32 x, y; } direction = {4096, 0};
@@ -2944,8 +2944,8 @@ Linked result 151 / 4742 / 1064:1072.
 Private native fixture. pc-functest: PASS (9145 checks, 1 function(s))
 
 ```diff
---- a/src/main/world_draw.c
-+++ b/src/main/world_draw.c
+--- a/src/main/game_800203A8.c
++++ b/src/main/game_800203A8.c
 @@ -4131,0 +4132,2 @@
 +    u32 *xy_out = sxy;
 +    u16 *z_out = sz;
@@ -2979,8 +2979,8 @@ Linked result 152 / 3391 / 996:996.
 Private native fixture. pc-functest: PASS (4962 checks, 1 function(s))
 
 ```diff
---- a/src/main/world_draw.c
-+++ b/src/main/world_draw.c
+--- a/src/main/game_800203A8.c
++++ b/src/main/game_800203A8.c
 @@ -4791 +4791,6 @@
 -    u8 *head = PS1_P(u8, list);
 +    typedef struct {
@@ -3015,8 +3015,8 @@ Linked result 253 / 11358 / 1916:1828.
 Private native fixture. pc-functest: PASS (6051 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -7851 +7851 @@
 -#define DIGIT_CELL(k) PS1_P(u8, slot->w6C - ((s8)slot->b72 - (k)) * 3)
 +#define DIGIT_CELL(k) PS1_P(u8, (slot->w6C + (u32)((k) * 3)) - (u32)((s8)slot->b72 * 3))
@@ -3033,8 +3033,8 @@ Linked result 160 / 5380 / 2076:2072.
 Private native fixture. pc-functest: PASS (35 checks, 1 function(s))
 
 ```diff
---- a/src/main/world_draw.c
-+++ b/src/main/world_draw.c
+--- a/src/main/game_800203A8.c
++++ b/src/main/game_800203A8.c
 @@ -2184,0 +2185 @@
 +    const s16 *cell_origin = SPAD(0x140);
 @@ -2206,3 +2207,3 @@
@@ -3085,8 +3085,8 @@ Linked result 161 / 5335 / 2428:2412.
 Private native fixture. pc-functest: PASS (53 checks, 1 function(s))
 
 ```diff
---- a/src/main/world_draw.c
-+++ b/src/main/world_draw.c
+--- a/src/main/game_800203A8.c
++++ b/src/main/game_800203A8.c
 @@ -2521,0 +2522 @@
 +    const s16 *cell_origin = SPAD(0x140);
 @@ -2543,3 +2544,3 @@
@@ -3137,8 +3137,8 @@ Linked result 165 / 4225 / 1316:1320.
 Private native fixture. pc-functest: PASS (2416 checks, 1 function(s))
 
 ```diff
---- a/src/main/world_draw.c
-+++ b/src/main/world_draw.c
+--- a/src/main/game_800203A8.c
++++ b/src/main/game_800203A8.c
 @@ -1235,3 +1235,3 @@
 -    dx = D_800A39F0[0] - D_800A3A00[0];
 -    dz = D_800A39F0[2] - D_800A3A00[2];
@@ -3159,8 +3159,8 @@ Linked result 183 / 5231 / 1992:1988.
 Private native fixture. pc-functest: PASS (28707 checks, 1 function(s))
 
 ```diff
---- a/src/main/world_draw.c
-+++ b/src/main/world_draw.c
+--- a/src/main/game_800203A8.c
++++ b/src/main/game_800203A8.c
 @@ -1661,0 +1662 @@
 +    const s16 *cell_origin = SPAD(0x140);
 @@ -1683,3 +1684,3 @@
@@ -3211,8 +3211,8 @@ Linked result 198 / 7082 / 2000:1988.
 Private native fixture. pc-functest: PASS (28707 checks, 1 function(s))
 
 ```diff
---- a/src/main/world_draw.c
-+++ b/src/main/world_draw.c
+--- a/src/main/game_800203A8.c
++++ b/src/main/game_800203A8.c
 @@ -3077,0 +3078 @@
 +    const s16 *cell_origin = SPAD(0x140);
 @@ -3099,3 +3100,3 @@
@@ -3263,8 +3263,8 @@ Linked result 191 / 1620 / 2248:2256.
 Private native fixture. pc-functest: PASS (80919 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -3455 +3455 @@
 -        s32 hit_x, hit_z;
 +        s32 hit_x, hit_y, hit_z;
@@ -3286,8 +3286,8 @@ Linked result 206 / 15895 / 1252:1344.
 Private native fixture. pc-functest: PASS (8526 checks, 1 function(s))
 
 ```diff
---- a/src/main/world_draw.c
-+++ b/src/main/world_draw.c
+--- a/src/main/game_800203A8.c
++++ b/src/main/game_800203A8.c
 @@ -4330,0 +4331,15 @@
 +    gte_ctc2(0, ((u32 *)SPAD(8))[0]);
 +    gte_ctc2(1, ((u32 *)SPAD(8))[1]);
@@ -3349,8 +3349,8 @@ Linked result 282 / 8635 / 1656:1744.
 Private native fixture. pc-functest: PASS (9169 checks, 1 function(s))
 
 ```diff
---- a/src/main/world_draw.c
-+++ b/src/main/world_draw.c
+--- a/src/main/game_800203A8.c
++++ b/src/main/game_800203A8.c
 @@ -5172 +5172,6 @@
 -    u8 *head = PS1_P(u8, list);
 +    typedef struct {
@@ -3387,8 +3387,8 @@ Linked result 285 / 19997 / 1500:1344.
 Private native fixture. pc-functest: PASS (9234 checks, 1 function(s))
 
 ```diff
---- a/src/main/world_draw.c
-+++ b/src/main/world_draw.c
+--- a/src/main/game_800203A8.c
++++ b/src/main/game_800203A8.c
 @@ -1024,0 +1025,2 @@
 +    mid[1].vx = (corner[0].vx + corner[2].vx) >> 1; /* M02 */
 +    mid[2].vx = (corner[3].vx + corner[1].vx) >> 1; /* M13 */
@@ -3414,8 +3414,8 @@ Linked result 321 / 6355 / 3140:3116.
 Private native fixture. pc-functest: PASS (6088 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -1014 +1014,5 @@
 -        box[4 + ((part_type >> 4) & 1)] = height;
 +        if ((type & 0x10) != 0) {
@@ -3436,8 +3436,8 @@ Linked result 300 / 9230 / 1728:1796.
 Private native fixture. pc-functest: PASS (9169 checks, 1 function(s))
 
 ```diff
---- a/src/main/world_draw.c
-+++ b/src/main/world_draw.c
+--- a/src/main/game_800203A8.c
++++ b/src/main/game_800203A8.c
 @@ -4989 +4989,6 @@
 -    u8 *head = PS1_P(u8, list);
 +    typedef struct {
@@ -3474,8 +3474,8 @@ Linked result 415 / 38486 / 1344:1740.
 Private native fixture. pc-functest: PASS (17704 checks, 1 function(s))
 
 ```diff
---- a/src/main/world_draw.c
-+++ b/src/main/world_draw.c
+--- a/src/main/game_800203A8.c
++++ b/src/main/game_800203A8.c
 @@ -921,0 +922,2 @@
 +#define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 +#define SW(o) (*(u32 *)SPAD(o))
@@ -3680,8 +3680,8 @@ Linked result 427 / 43172 / 1472:1848.
 Private native fixture. pc-functest: PASS (17704 checks, 1 function(s))
 
 ```diff
---- a/src/main/world_draw.c
-+++ b/src/main/world_draw.c
+--- a/src/main/game_800203A8.c
++++ b/src/main/game_800203A8.c
 @@ -991,0 +992,2 @@
 +#define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 +#define SW(o) (*(u32 *)SPAD(o))
@@ -3886,8 +3886,8 @@ Linked result 1841 / 129848 / 9776:9532.
 Private native fixture. pc-functest: PASS (400075 checks, 1 function(s))
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -2070 +2070 @@
 -    s32 x0 = box[0], x1 = box[1], z0 = box[2], z1 = box[3], ya = box[4], yb = box[5];
 +    s16 x0 = box[0], x1 = box[1], z0 = box[2], z1 = box[3], ya = box[4], yb = box[5];
@@ -3902,8 +3902,8 @@ These private inputs failed before comparison. The mode23 experiments were repea
 Linker could not resolve `bcopy`.
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -1265,4 +1265,2 @@
 -    Bytes8 point;
 -
@@ -3922,8 +3922,8 @@ Linker could not resolve `bcopy`.
 Linker could not resolve `__builtin_bcopy`.
 
 ```diff
---- a/src/main/collide_moji_hud.c
-+++ b/src/main/collide_moji_hud.c
+--- a/src/main/game_800485E4.c
++++ b/src/main/game_800485E4.c
 @@ -1265,4 +1265 @@
 -    Bytes8 point;
 -
@@ -3941,8 +3941,8 @@ Linker could not resolve `__builtin_bcopy`.
 Compiler rejected a call through a pointer-to-pointer typedef.
 
 ```diff
---- a/src/main/world_draw.c
-+++ b/src/main/world_draw.c
+--- a/src/main/game_800203A8.c
++++ b/src/main/game_800203A8.c
 @@ -2949,0 +2950,2 @@
 +    typedef void (*ModelFn)(u8 *, s32);
 +    extern u32 D_80089890[];
@@ -3959,8 +3959,8 @@ Compiler rejected a call through a pointer-to-pointer typedef.
 Compiler rejected a call through a pointer-to-pointer typedef.
 
 ```diff
---- a/src/main/world_draw.c
-+++ b/src/main/world_draw.c
+--- a/src/main/game_800203A8.c
++++ b/src/main/game_800203A8.c
 @@ -2949,0 +2950,2 @@
 +    typedef void (*ModelFn)(u8 *, s32);
 +    extern u32 D_80089890[];
