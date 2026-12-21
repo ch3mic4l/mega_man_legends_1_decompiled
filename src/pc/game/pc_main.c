@@ -259,6 +259,7 @@ extern const Ps1OvlSet pc_r4_ovl;        /* build/pc/closure/r4_ovl.c: the overl
  * has no bss range, crt0's first loop zeroes this one */
 extern u8 pc_main_bss_start[], pc_main_bss_end[];
 extern s8 Game_stage;                    /* main's data symbol, placed in ps1ram by syms.ld */
+extern u8 Game_work[];                  /* Game_work: byte 0 the state, byte 1 the sub-state */
 extern s8 D_800C1B61[];                  /* the title-controller entry point, [0] */
 extern u8 D_800C4C48[];                  /* Scene_work, byte 0 is the active scene flag */
 
@@ -395,7 +396,6 @@ static int have_jev;
 /* --state-at: the game record's state and sub bytes (and the card screens' record) set at a moment, once; the run goes on */
 static PcStateAt state_at;
 static int have_state_at, state_at_done;
-extern u8 Game_work[];                  /* Game_work: byte 0 the state, byte 1 the sub-state */
 extern u8 Card_screen_work[];                  /* the card screens' record */
 
 /* --save-at: the game's save code, on the state of the moment. Up to PC_SAVE_MAX saves, each its own --save-at (the card then holds

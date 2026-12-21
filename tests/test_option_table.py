@@ -3,6 +3,7 @@
 tests/pc_option_table.c runs the real table, config parser and fast loading over stubbed timing switches, built twice: as shipped, and
 with every feature in the build. The last tests need `make pc`; the load one also the disc.
 """
+from concurrent.futures import ThreadPoolExecutor
 import os
 from pathlib import Path
 import re
@@ -214,9 +215,13 @@ def test_what_a_player_reads(run):
 def game(tmp_path):
     if not PROGRAM.is_file():
         pytest.skip("build pc_game first")
-    env = {**os.environ, "HOME": str(tmp_path / "home"), "XDG_CONFIG_HOME": str(tmp_path / "config"), "XDG_DATA_HOME": str(tmp_path / "data"),
-           "SDL_VIDEO_DRIVER": "dummy", "SDL_AUDIO_DRIVER": "dummy"}
-    return lambda *args: subprocess.run([str(PROGRAM), *map(str, args)], cwd=tmp_path, env=env, capture_output=True, text=True, timeout=300)
+
+    def run_game(*args, home=tmp_path):
+        env = {**os.environ, "HOME": str(home / "home"), "XDG_CONFIG_HOME": str(home / "config"), "XDG_DATA_HOME": str(home / "data"),
+               "SDL_VIDEO_DRIVER": "dummy", "SDL_AUDIO_DRIVER": "dummy"}
+        return subprocess.run([str(PROGRAM), *map(str, args)], cwd=home, env=env, capture_output=True, text=True, timeout=300)
+
+    return run_game
 
 
 def test_command_line_of_the_game(game, run):
@@ -237,26 +242,30 @@ def test_a_new_game_loads_as_with_cd_timing_off(game, tmp_path):
     if not CHD.is_file():
         pytest.skip("the user's read-only CHD needed")
 
-    def states(*args, player=False):
+    def states(name, *args, player=False, config=None):     # each run has its own home, so they can run side by side
+        home = tmp_path / name
+        home.mkdir()
+        if config is not None:
+            path = home / "config/mml-pc/config.ini"
+            path.parent.mkdir(parents=True)
+            path.write_text(f"[options]\ngame.fast_loading={config}\n")
         p = game(*(["--play", "--headless"] if player else []), "--chd", CHD, "--card1-scratch", "--trace-state", "--frames", 3000,
-                 "--press", "cd:9+400", "START", "--press", "cd:9+700", "START", *args)
+                 "--press", "cd:9+400", "START", "--press", "cd:9+700", "START", *args, home=home)
         assert p.returncode == 0, p.stderr
         return [line for line in p.stdout.splitlines() if re.match(r"pc_game: (state|main state|stage visit) ", line)], p.stdout
 
-    def configured(value):
-        path = tmp_path / "config/mml-pc/config.ini"
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(f"[options]\ngame.fast_loading={value}\n")
-
-    off, _ = states("--cd-timing", "off")
-    default, _ = states("--cd-timing", "cpu")
-    assert any(line.startswith("pc_game: main state 3 ") for line in default) and off != default
-    on, out = states("--option", "game.fast_loading=on")
-    assert on == off and out.count("fast loading: on") == 1
-    for args in ((), ("--option", "game.fast_loading=off")):
-        got, out = states(*args)
-        assert got == default and "fast loading" not in out
-    configured("on")
-    assert states(player=True)[0] == off
-    assert states("--option", "game.fast_loading=off", player=True)[0] == default
-    assert states("--cd-timing", "cpu", player=True)[0] == default
+    on, off = ("--option", "game.fast_loading=on"), ("--option", "game.fast_loading=off")
+    with ThreadPoolExecutor(4) as pool:
+        runs = {name: pool.submit(states, name, *args, **more) for name, args, more in (
+            ("switch_off", ("--cd-timing", "off"), {}), ("switch_cpu", ("--cd-timing", "cpu"), {}),
+            ("option_on", on, {}), ("no_option", (), {}), ("option_off", off, {}),
+            ("config_on", (), {"player": True, "config": "on"}),
+            ("config_on_option_off", off, {"player": True, "config": "on"}),
+            ("config_on_switch_cpu", ("--cd-timing", "cpu"), {"player": True, "config": "on"}))}
+        got = {name: run.result() for name, run in runs.items()}
+    fast, default = got["switch_off"][0], got["switch_cpu"][0]
+    assert any(line.startswith("pc_game: main state 3 ") for line in default) and fast != default
+    for name in ("option_on", "config_on"):
+        assert got[name][0] == fast and got[name][1].count("fast loading: on") == 1, name
+    for name in ("no_option", "option_off", "config_on_option_off", "config_on_switch_cpu"):
+        assert got[name][0] == default and "fast loading" not in got[name][1], name
