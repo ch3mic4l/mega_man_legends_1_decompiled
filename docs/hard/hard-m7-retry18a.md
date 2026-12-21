@@ -1,7 +1,7 @@
 # m7-retry18a: st06 sub-record-pass FUNCTIONALs retried
 
 Lane 4, task m7-retry18a r1, base `5dd42edc2`. The pool was 13 st06 functions in
-`src/ovl/st06/text_801142A8.c`, demoted in `4c4fc8279` and its d7recall siblings as
+`src/ovl/st06/leashed_scene_actors.c`, demoted in `4c4fc8279` and its d7recall siblings as
 "D7 early address held across calls refused". Scores are `tools/diff.py` scores
 against the expected symbol (0 = byte-identical).
 

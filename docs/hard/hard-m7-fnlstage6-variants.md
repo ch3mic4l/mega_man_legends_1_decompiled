@@ -897,7 +897,7 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 
 ## P047 Stg_path_mover_step
 
-`src/ovl/st06/text_8011146C.c`, 1232 expected bytes.
+`src/ovl/st06/path_movers_and_talkers.c`, 1232 expected bytes.
 
 | Variant | Unit | Lines / score / bytes | C changes |
 |---|---|---:|---|
@@ -1004,7 +1004,7 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 
 ## P048 Stg_linked_slot_create
 
-`src/ovl/st06/text_80117290.c`, 276 expected bytes.
+`src/ovl/st06/flyers_and_routes.c`, 276 expected bytes.
 
 | Variant | Unit | Lines / score / bytes | C changes |
 |---|---|---:|---|
@@ -1688,7 +1688,7 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 
 ## P049 Stg_route_check_entry
 
-`src/ovl/st06/text_80117290.c`, 456 expected bytes.
+`src/ovl/st06/flyers_and_routes.c`, 456 expected bytes.
 
 | Variant | Unit | Lines / score / bytes | C changes |
 |---|---|---:|---|
@@ -2220,7 +2220,7 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 
 ## P051 St06_step_damage_and_death_fx
 
-`src/ovl/st06/text_80117290.c`, 760 expected bytes.
+`src/ovl/st06/flyers_and_routes.c`, 760 expected bytes.
 
 | Variant | Unit | Lines / score / bytes | C changes |
 |---|---|---:|---|
@@ -6900,7 +6900,7 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 
 ## P045 St06_step_intro
 
-`src/ovl/st06/text_80103438.c`, 728 expected bytes.
+`src/ovl/st06/intro_cue_steps.c`, 728 expected bytes.
 
 | Variant | Unit | Lines / score / bytes | C changes |
 |---|---|---:|---|
@@ -7072,7 +7072,7 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 
 ## P050 Stg_track_place_record
 
-`src/ovl/st06/text_80117290.c`, 396 expected bytes.
+`src/ovl/st06/flyers_and_routes.c`, 396 expected bytes.
 
 | Variant | Unit | Lines / score / bytes | C changes |
 |---|---|---:|---|

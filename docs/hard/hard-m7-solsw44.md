@@ -132,8 +132,8 @@ not promotions. Every row retains the source revision 6b31b34032b59a3e7bab76ccc7
 
 | File / function | Whole-unit NM baseline | Result and reason |
 | --- | --- | --- |
-| `src/ovl/st06/text_8010D2E8.c: func_8010DD70` | MATCH | untried; word/halfword overlap device; independent-store ruling does not cover it (stagefam6/retry2a, prior solsw22) |
-| `src/ovl/st06/text_8010D2E8.c: func_8010E234` | MATCH | untried; same refused overlap device as its family copy |
+| `src/ovl/st06/contribution_talkers.c: func_8010DD70` | MATCH | untried; word/halfword overlap device; independent-store ruling does not cover it (stagefam6/retry2a, prior solsw22) |
+| `src/ovl/st06/contribution_talkers.c: func_8010E234` | MATCH | untried; same refused overlap device as its family copy |
 | `src/ovl/st1a/text_80113460.c: func_80116C10` | 1 differing line (score 5) | untried; early +0x4E0 pointer reaches only one flags field (stagefam1/stagerule1, prior solsw4/solsw17) |
 | `src/main/game_80043F34.c: func_80045FE4` | 2 differing lines (score 260) | untried; dead result copy/return delay slot; exact old form requires redundant branch (mainbig4/mainrule1/retry3a) |
 | `src/main/game_80043F34.c: func_80046008` | 2 differing lines (score 260) | untried; same refused redundant-branch form as its exact twin |

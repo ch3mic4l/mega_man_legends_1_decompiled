@@ -44,7 +44,7 @@ Tested at BASE (`git diff master <b> -- <file>` non-empty and `git log --no-merg
 - `main:Moji_build_window_prims` (556 B, `src/main/game_800485E4.c`: `decomp, swfix`)
 - `main:Map_edge_move` (1,136 B, `src/main/game_800485E4.c`: `decomp, swfix`)
 - `main:Map_ground_height` (572 B, `src/main/game_800485E4.c`: `decomp, swfix`)
-- `st06:St06_step_intro` (728 B, `src/ovl/st06/text_80103438.c`: `lane3`)
+- `st06:St06_step_intro` (728 B, `src/ovl/st06/intro_cue_steps.c`: `lane3`)
 
 ## Brief-skipped and previously examined (30 rows)
 

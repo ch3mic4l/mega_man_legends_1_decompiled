@@ -130,7 +130,7 @@ Diffs ran against a stale linked ELF, the tool's "by name" mode, where some func
 
 | Class | Unit | Function | Size | Sites | Result |
 |---|---|---|---|---|---|
-| A1 | st06/text_8010FF90 | `func_80110AF0` | 180 | 1 | MATCH |
+| A1 | st06/charge_and_path_actors | `func_80110AF0` | 180 | 1 | MATCH |
 | A1 | st17/text_80102D3C | `func_80103520` | 404 | 3 | MATCH |
 | A1 | st0e/text_8010148C | `func_80105B60` | 524 | 1 | MATCH |
 | A1 | st1a/text_80127AE4 | `func_801284E0` | 656 | 4 | MATCH |

@@ -44,10 +44,10 @@ Classification yields no permitted replacement macro at the three eligible D16 s
 | `src/ovl/st05/timed_trial.c:1620` `Stg_anim_palette_step` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2158; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
 | `src/ovl/st06/text.c:461` `func_801010E4` | D16 | demoted to FUNCTIONAL | C-wide-computed classifier: no allowed macro. Four byte stores: 11 differing lines, 244 -> 284 B. |
 | `src/ovl/st06/text.c:488` `func_801011D8` | D16 | demoted to FUNCTIONAL | C-wide-computed classifier: no allowed macro. Four byte stores: 11 differing lines, 188 -> 228 B. |
-| `src/ovl/st06/text_8010FF90.c:398` `func_80110AF0` | D7 | demoted to FUNCTIONAL | Cast view is not a real member for R2; direct f32C: 19 differing lines, 180 -> 164 B. |
-| `src/ovl/st06/text_8010FF90.c:437` `func_80110BA4` | D7 | demoted to FUNCTIONAL | Cast view is not a real member for R2; direct f32C: 14 differing lines, 344 -> 328 B. Formlint prev u8 -> u32 matches; applied before demotion; cur widening needs 2 differing lines. |
-| `src/ovl/st06/text_8011146C.c:361` `func_80111DF0` | D7 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
-| `src/ovl/st06/text_80117290.c:2045` `Stg_homing_shot_init` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2158; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st06/charge_and_path_actors.c:398` `func_80110AF0` | D7 | demoted to FUNCTIONAL | Cast view is not a real member for R2; direct f32C: 19 differing lines, 180 -> 164 B. |
+| `src/ovl/st06/charge_and_path_actors.c:437` `func_80110BA4` | D7 | demoted to FUNCTIONAL | Cast view is not a real member for R2; direct f32C: 14 differing lines, 344 -> 328 B. Formlint prev u8 -> u32 matches; applied before demotion; cur widening needs 2 differing lines. |
+| `src/ovl/st06/path_movers_and_talkers.c:361` `func_80111DF0` | D7 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st06/flyers_and_routes.c:2045` `Stg_homing_shot_init` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2158; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
 | `src/ovl/st07/text.c:2928` `Stg_anim_palette_step` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2158; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
 | `src/ovl/st08/text_801105AC.c:577` `St08_init_y_turned_model_object` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
 | `src/ovl/st08/text_801105AC.c:926` `Stg_anim_palette_step` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |

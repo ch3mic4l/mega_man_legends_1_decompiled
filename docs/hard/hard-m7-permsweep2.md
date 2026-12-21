@@ -40,7 +40,7 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 |---|---|---:|---|---:|---|---:|---|
 | F154 | st05/trial_opening:St05_set_message_value_by_count | 204 | P5/M31/M26 |  |  |  | Excluded |
 | F121 | main/game_800358F0:Actor_test_pool_room | 244 | fnlmain8 R1; P5/M6 |  |  |  | Excluded |
-| F158 | st06/text_80117290:Stg_linked_slot_create | 276 | P13/M27 |  |  |  | Excluded |
+| F158 | st06/flyers_and_routes:Stg_linked_slot_create | 276 | P13/M27 |  |  |  | Excluded |
 | F065 | main/game_80043F34:Stage_effect_pickup_test | 296 | P5 |  |  |  | Excluded |
 | F169 | st09/text_8010A13C:Stg_actor_init | 300 | M34/P5: private full-word overlay on halfword/byte fields ([F169](hard-m7-fnlstage7.md#L43)) |  |  |  | Excluded |
 | F209 | st14/text_80108290:Stg_actor_init | 300 | M34 (computed word with literal zero) |  |  |  | Excluded |
@@ -69,7 +69,7 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F200 | st13/text_80104F90:Stg_init_entry_object | 1084 | dualentry2 file reservation |  |  |  | Excluded |
 | F207 | st14/text_801011D4:Stg_init_entry_object | 1084 | P5/D1/P13/M31 |  |  |  | Excluded |
 | F177 | st0a/text_80108794:Stg_woods_boss_step_circle | 1092 | RB2/P5 |  |  |  | Excluded |
-| F157 | st06/text_8011146C:Stg_path_mover_step | 1232 | D6/P5 |  |  |  | Excluded |
+| F157 | st06/path_movers_and_talkers:Stg_path_mover_step | 1232 | D6/P5 |  |  |  | Excluded |
 | F140 | st03/text_8010CD68:St03_step_idle | 28 | dualentry2 file reservation |  |  |  | Excluded |
 | F223 | st1a/text_80113460:St1a_actor_init_with_owner | 76 | nearretry2 byte phase reload | 1 | j2921 | 5 | 25 min; no zero |
 | F141 | st03/text_8010CD68:Stg_face_near_obj_step | 192 | dualentry2 file reservation |  |  |  | Excluded |
@@ -171,7 +171,7 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F137 | st02/text:Stg_step_sequences_cd | 360 | hard-m7-opuspass4-variants.md ### F137 fix-round diagnostic (4 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F085 | main/game_800485E4:Moji_run_windows | 1980 | hard-m7-fnlmain6-variants.md ### windows-slot-mask (45 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F227 | st1a/text_8011C870:Stg_step_scaled_motion | 704 | hard-m7-fnlstage11-variants.md ### derive-saved-height-from-fixed (47 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
-| F156 | st06/text_80103438:St06_step_intro | 728 | hard-m7-fnlstage3-variants.md ### packed countdown quad (47 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
+| F156 | st06/intro_cue_steps:St06_step_intro | 728 | hard-m7-fnlstage3-variants.md ### packed countdown quad (47 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F234 | st1a/text_80127AE4:Stg_place_owner_orbit_sprite | 536 | hard-m7-fnlstage11-variants.md ### capture-geometry-index-at-final-trig (48 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F021 | main/game_80017618:Sound_mixer_step | 1024 | hard-m7-fnlmain7-variants.md ### original-snapshot (13 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F153 | st05/trial_opening:St05_test_gate_crossed | 372 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |

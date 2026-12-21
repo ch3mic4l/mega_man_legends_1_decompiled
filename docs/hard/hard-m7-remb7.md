@@ -48,8 +48,8 @@ NON_MATCHING scratch compile of the unchanged production source.
 | 71 | st05/stage_objects | func_80123878 | 45 | 436/424 | 1957 | skipped |
 | 74 | st05/stage_objects | func_80125880 | 72 | 960/980 | 1266 | skipped |
 | 76 | st05/stage_objects | func_8012A16C | 25 | 572/572 | 355 | skipped |
-| 102 | st06/text_80117290 | func_8011A59C | 22 | 572/572 | 340 | skipped |
-| 104 | st06/text_80117290 | func_8011CBE4 | 59 | 716/720 | 2175 | skipped |
+| 102 | st06/flyers_and_routes | func_8011A59C | 22 | 572/572 | 340 | skipped |
+| 104 | st06/flyers_and_routes | func_8011CBE4 | 59 | 716/720 | 2175 | skipped |
 | 28 | st03/text | func_80100BF8 | 37 | 728/724 | 1132 | skipped |
 | 42 | st04/text_801061D8 | func_80107264 | 71 | 740/744 | 2559 | skipped |
 | 53 | st05/leashed_route_actors | func_80115430 | 38 | 944/948 | 900 | skipped |

@@ -45,8 +45,8 @@ BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Figures give differing lines / 
 ### P048-961a0a95-peer-child
 
 ```diff
---- src/ovl/st06/text_80117290.c
-+++ src/ovl/st06/text_80117290.c
+--- src/ovl/st06/flyers_and_routes.c
++++ src/ovl/st06/flyers_and_routes.c
 @@ -1283 +1283 @@
 -        ((St06ObjectLink *)((u8 *)slot + 0x328))->peer = PS1_A(owner); /* PS1-layout */
 +        STG_SET_HALF_PAIR_WORD(slot->f328, slot->f32A, PS1_A(owner));
@@ -361,8 +361,8 @@ BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Figures give differing lines / 
 ### P047-961a0a95-pair-copy
 
 ```diff
---- src/ovl/st06/text_8011146C.c
-+++ src/ovl/st06/text_8011146C.c
+--- src/ovl/st06/path_movers_and_talkers.c
++++ src/ovl/st06/path_movers_and_talkers.c
 @@ -45,3 +45,2 @@
 -    /* device: write-only local (D6), refused */
 -    StgPos from; /* copied from the path like `to`, never read */
@@ -546,8 +546,8 @@ BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Figures give differing lines / 
 ### P049-45555e45-edge-before-step
 
 ```diff
---- src/ovl/st06/text_80117290.c
-+++ src/ovl/st06/text_80117290.c
+--- src/ovl/st06/flyers_and_routes.c
++++ src/ovl/st06/flyers_and_routes.c
 @@ -2507,0 +2508,2 @@
 +typedef struct { u8 x, z, flags, reserved[5]; } RouteWaypoint;
 +PS1_LAYOUT(RouteWaypoint, 8);
@@ -1622,8 +1622,8 @@ Publish the active mask after the child link, matching the observed store at 0x2
 Prerequisites: `P048-961a0a95-peer-child`
 
 ```diff
---- src/ovl/st06/text_80117290.c
-+++ src/ovl/st06/text_80117290.c
+--- src/ovl/st06/flyers_and_routes.c
++++ src/ovl/st06/flyers_and_routes.c
 @@ -1281,2 +1280,0 @@
 -        D_8012BAAC[index] = PS1_A(slot);
 -        D_8012BAA0 |= 1u << index;
@@ -1642,8 +1642,8 @@ Use the sole caller’s bounded slot as an actual array index and isolate the wi
 Prerequisites: `P048-961a0a95-peer-child`
 
 ```diff
---- src/ovl/st06/text_80117290.c
-+++ src/ovl/st06/text_80117290.c
+--- src/ovl/st06/flyers_and_routes.c
++++ src/ovl/st06/flyers_and_routes.c
 @@ -1274,2 +1274,3 @@
 -    s16 index; /* s32: 38 differing lines, 256 / 276 B. */
 -    u8 kind; /* u32 or s32: 4 differing lines, 276 / 276 B. */
@@ -1669,8 +1669,8 @@ Use the sole caller’s bounded slot as an actual array index and isolate the wi
 Prerequisites: `P048-961a0a95-peer-child`
 
 ```diff
---- src/ovl/st06/text_80117290.c
-+++ src/ovl/st06/text_80117290.c
+--- src/ovl/st06/flyers_and_routes.c
++++ src/ovl/st06/flyers_and_routes.c
 @@ -1274,2 +1274,3 @@
 -    s16 index; /* s32: 38 differing lines, 256 / 276 B. */
 -    u8 kind; /* u32 or s32: 4 differing lines, 276 / 276 B. */
@@ -1694,8 +1694,8 @@ Publish the active mask after the child link, matching the observed store at 0x2
 Prerequisites: `P048-961a0a95-peer-child`
 
 ```diff
---- src/ovl/st06/text_80117290.c
-+++ src/ovl/st06/text_80117290.c
+--- src/ovl/st06/flyers_and_routes.c
++++ src/ovl/st06/flyers_and_routes.c
 @@ -1281,2 +1281 @@
 -        D_8012BAAC[index] = PS1_A(slot);
 -        D_8012BAA0 |= 1u << index;
@@ -1712,8 +1712,8 @@ Prerequisites: `P048-961a0a95-peer-child`
 Publish the active mask after the child link, matching the observed store at 0x2944. Full 0/0/276. Ordinary 0/0/276.
 
 ```diff
---- src/ovl/st06/text_80117290.c
-+++ src/ovl/st06/text_80117290.c
+--- src/ovl/st06/flyers_and_routes.c
++++ src/ovl/st06/flyers_and_routes.c
 @@ -1281,3 +1281,6 @@
 -        D_8012BAAC[index] = PS1_A(slot);
 -        D_8012BAA0 |= 1u << index;
@@ -1736,8 +1736,8 @@ Preserve the pre-allocation conversions justified by the only C caller while rep
 Prerequisites: `P048-961a0a95-peer-child`
 
 ```diff
---- src/ovl/st06/text_80117290.c
-+++ src/ovl/st06/text_80117290.c
+--- src/ovl/st06/flyers_and_routes.c
++++ src/ovl/st06/flyers_and_routes.c
 @@ -1292 +1292 @@
 -        ((St06ObjectLink *)((u8 *)owner + 0x328))->peer = PS1_A(slot); /* PS1-layout */
 +        STG_SET_HALF_PAIR_WORD(owner->f328, owner->f32A, PS1_A(slot));
@@ -1750,8 +1750,8 @@ Preserve the pre-allocation conversions justified by the only C caller while rep
 Prerequisites: `P048-961a0a95-peer-child`
 
 ```diff
---- src/ovl/st06/text_80117290.c
-+++ src/ovl/st06/text_80117290.c
+--- src/ovl/st06/flyers_and_routes.c
++++ src/ovl/st06/flyers_and_routes.c
 @@ -1282 +1282 @@
 -        D_8012BAA0 |= 1u << index;
 +        D_8012BAA0 |= PS1_SLLV(1u, index);
@@ -1767,8 +1767,8 @@ Preserve the pre-allocation conversions justified by the only C caller while rep
 Prerequisites: `P048-961a0a95-peer-child`
 
 ```diff
---- src/ovl/st06/text_80117290.c
-+++ src/ovl/st06/text_80117290.c
+--- src/ovl/st06/flyers_and_routes.c
++++ src/ovl/st06/flyers_and_routes.c
 @@ -1281,2 +1281,2 @@
 -        D_8012BAAC[index] = PS1_A(slot);
 -        D_8012BAA0 |= 1u << index;
@@ -1792,8 +1792,8 @@ Publish the active mask after the child link, matching the observed store at 0x2
 Prerequisites: `P048-961a0a95-peer-child`
 
 ```diff
---- src/ovl/st06/text_80117290.c
-+++ src/ovl/st06/text_80117290.c
+--- src/ovl/st06/flyers_and_routes.c
++++ src/ovl/st06/flyers_and_routes.c
 @@ -1281,2 +1281,2 @@
 -        D_8012BAAC[index] = PS1_A(slot);
 -        D_8012BAA0 |= 1u << index;
@@ -1813,8 +1813,8 @@ Use the sole caller’s bounded slot as an actual array index and isolate the wi
 Prerequisites: `P048-961a0a95-peer-child`
 
 ```diff
---- src/ovl/st06/text_80117290.c
-+++ src/ovl/st06/text_80117290.c
+--- src/ovl/st06/flyers_and_routes.c
++++ src/ovl/st06/flyers_and_routes.c
 @@ -1274,5 +1274,4 @@
 -    s16 index; /* s32: 38 differing lines, 256 / 276 B. */
 -    u8 kind; /* u32 or s32: 4 differing lines, 276 / 276 B. */
@@ -1848,8 +1848,8 @@ Use the sole caller’s bounded slot as an actual array index and isolate the wi
 Prerequisites: `P048-961a0a95-peer-child`
 
 ```diff
---- src/ovl/st06/text_80117290.c
-+++ src/ovl/st06/text_80117290.c
+--- src/ovl/st06/flyers_and_routes.c
++++ src/ovl/st06/flyers_and_routes.c
 @@ -1274,2 +1274,2 @@
 -    s16 index; /* s32: 38 differing lines, 256 / 276 B. */
 -    u8 kind; /* u32 or s32: 4 differing lines, 276 / 276 B. */
@@ -1877,8 +1877,8 @@ Use the sole caller’s bounded slot as an actual array index and isolate the wi
 Prerequisites: `P048-961a0a95-peer-child`
 
 ```diff
---- src/ovl/st06/text_80117290.c
-+++ src/ovl/st06/text_80117290.c
+--- src/ovl/st06/flyers_and_routes.c
++++ src/ovl/st06/flyers_and_routes.c
 @@ -1274,4 +1274,5 @@
 -    s16 index; /* s32: 38 differing lines, 256 / 276 B. */
 -    u8 kind; /* u32 or s32: 4 differing lines, 276 / 276 B. */
@@ -2177,8 +2177,8 @@ Capture both actual endpoints in a single two-stop object and choose the destina
 Prerequisites: `P047-961a0a95-pair-copy`
 
 ```diff
---- src/ovl/st06/text_8011146C.c
-+++ src/ovl/st06/text_8011146C.c
+--- src/ovl/st06/path_movers_and_talkers.c
++++ src/ovl/st06/path_movers_and_talkers.c
 @@ -45 +45 @@
 -    struct Stops { StgPos end[2]; } path;
 +    StgPos end[2];
@@ -2202,8 +2202,8 @@ Capture both actual endpoints in a single two-stop object and choose the destina
 Prerequisites: `P047-961a0a95-pair-copy`
 
 ```diff
---- src/ovl/st06/text_8011146C.c
-+++ src/ovl/st06/text_8011146C.c
+--- src/ovl/st06/path_movers_and_talkers.c
++++ src/ovl/st06/path_movers_and_talkers.c
 @@ -45 +45 @@
 -    struct Stops { StgPos end[2]; } path;
 +    StgPos end[2];
@@ -2228,8 +2228,8 @@ Capture both actual endpoints in a single two-stop object and choose the destina
 Prerequisites: `P047-961a0a95-pair-copy`
 
 ```diff
---- src/ovl/st06/text_8011146C.c
-+++ src/ovl/st06/text_8011146C.c
+--- src/ovl/st06/path_movers_and_talkers.c
++++ src/ovl/st06/path_movers_and_talkers.c
 @@ -45 +45 @@
 -    struct Stops { StgPos end[2]; } path;
 +    StgPos end[2];
@@ -2396,8 +2396,8 @@ Compile BASE: `12cc2255694228435875dc4298331be7c51691fb`
 Capture the signed Z sample across the X direction test, or delay its halfword sum to the point store; test sign propagation before the four-bit mask. Full 6/625/760. Ordinary 6/625/760.
 
 ```diff
---- src/ovl/st06/text_80117290.c
-+++ src/ovl/st06/text_80117290.c
+--- src/ovl/st06/flyers_and_routes.c
++++ src/ovl/st06/flyers_and_routes.c
 @@ -3633,0 +3634 @@
 +    s32 sample_z;
 @@ -3673 +3674,2 @@
@@ -2413,8 +2413,8 @@ Compile BASE: `12cc2255694228435875dc4298331be7c51691fb`
 Capture the signed Z sample across the X direction test, or delay its halfword sum to the point store; test sign propagation before the four-bit mask. Full 14/910/760. Ordinary 14/910/760.
 
 ```diff
---- src/ovl/st06/text_80117290.c
-+++ src/ovl/st06/text_80117290.c
+--- src/ovl/st06/flyers_and_routes.c
++++ src/ovl/st06/flyers_and_routes.c
 @@ -3633,0 +3634 @@
 +    s32 sample_z;
 @@ -3667,0 +3669 @@
@@ -2431,8 +2431,8 @@ Compile BASE: `12cc2255694228435875dc4298331be7c51691fb`
 Capture the signed Z sample across the X direction test, or delay its halfword sum to the point store; test sign propagation before the four-bit mask. Full 19/1254/740. Ordinary 19/1254/740.
 
 ```diff
---- src/ovl/st06/text_80117290.c
-+++ src/ovl/st06/text_80117290.c
+--- src/ovl/st06/flyers_and_routes.c
++++ src/ovl/st06/flyers_and_routes.c
 @@ -3633,0 +3634 @@
 +    s32 sample_z;
 @@ -3673 +3674 @@
@@ -2450,8 +2450,8 @@ Compile BASE: `12cc2255694228435875dc4298331be7c51691fb`
 Capture the signed Z sample across the X direction test, or delay its halfword sum to the point store; test sign propagation before the four-bit mask. Full 10/820/784. Ordinary 10/820/784.
 
 ```diff
---- src/ovl/st06/text_80117290.c
-+++ src/ovl/st06/text_80117290.c
+--- src/ovl/st06/flyers_and_routes.c
++++ src/ovl/st06/flyers_and_routes.c
 @@ -3633,0 +3634 @@
 +    s32 sample_z;
 @@ -3673 +3674,3 @@
@@ -2468,8 +2468,8 @@ Compile BASE: `12cc2255694228435875dc4298331be7c51691fb`
 Capture the signed Z sample across the X direction test, or delay its halfword sum to the point store; test sign propagation before the four-bit mask. Full 16/1055/768. Ordinary 16/1055/768.
 
 ```diff
---- src/ovl/st06/text_80117290.c
-+++ src/ovl/st06/text_80117290.c
+--- src/ovl/st06/flyers_and_routes.c
++++ src/ovl/st06/flyers_and_routes.c
 @@ -3633,0 +3634 @@
 +    s32 sample_z;
 @@ -3668,0 +3670 @@
@@ -2492,8 +2492,8 @@ Use the typed eight-byte waypoint and construct the adjusted Z edge from its cel
 Prerequisites: `P049-45555e45-edge-before-step`
 
 ```diff
---- src/ovl/st06/text_80117290.c
-+++ src/ovl/st06/text_80117290.c
+--- src/ovl/st06/flyers_and_routes.c
++++ src/ovl/st06/flyers_and_routes.c
 @@ -2540 +2540,2 @@
 -        if (sub->dir < 2) {
 +        direction = sub->dir;
@@ -2524,8 +2524,8 @@ Use the typed eight-byte waypoint and construct the adjusted Z edge from its cel
 Prerequisites: `P049-45555e45-edge-before-step`
 
 ```diff
---- src/ovl/st06/text_80117290.c
-+++ src/ovl/st06/text_80117290.c
+--- src/ovl/st06/flyers_and_routes.c
++++ src/ovl/st06/flyers_and_routes.c
 @@ -2545 +2545,3 @@
 -        if (sub->dir & 1) {
 +        direction = sub->dir;
@@ -2555,8 +2555,8 @@ Use the typed eight-byte waypoint and construct the adjusted Z edge from its cel
 Prerequisites: `P049-45555e45-edge-before-step`
 
 ```diff
---- src/ovl/st06/text_80117290.c
-+++ src/ovl/st06/text_80117290.c
+--- src/ovl/st06/flyers_and_routes.c
++++ src/ovl/st06/flyers_and_routes.c
 @@ -2546 +2545,0 @@
 -            cell_z = cell_z - 65;
 @@ -2547,0 +2547 @@
@@ -2572,8 +2572,8 @@ Use the typed eight-byte waypoint and construct the adjusted Z edge from its cel
 Prerequisites: `P049-45555e45-edge-before-step`
 
 ```diff
---- src/ovl/st06/text_80117290.c
-+++ src/ovl/st06/text_80117290.c
+--- src/ovl/st06/flyers_and_routes.c
++++ src/ovl/st06/flyers_and_routes.c
 @@ -2514 +2514 @@
 -    u8 turn_bit;
 +    u32 turn_bit;

@@ -143,7 +143,7 @@ For each suspect local, identify its first real consumer and any intervening cal
 | F131 | `st00/text_80111718` | `Stg_scaling_object_init` | 224 | 4 | SEQ | [Advancing the f08 read across independent stores](hard-m7-nearretry1.md#L9) fails [M26]. Named retention ruling. **done: PS1EXACT(M26)** (`98acbbe291` (lane commit `52907e5759`)). |
 | F150 | `st05/stage_objects` | `Stg_spawn_player_orbit_shot` | 368 | 0 | SEQ | [Transient unscaled vertex stores and readback](hard-m7-fnlstage6.md#L21) [D10/M1]. Typed alternative 24. |
 | F152 | `st05/stage_objects` | `Stg_hit_spin_step` | 980 | 8 | SEQ | −16 B. [Zero updates](hard-m7-fableswarm2.md#L128) need cancelling arithmetic or a comma and parked zero [D2/P5]. Parked zero alone leaves two signed loads wrong. **done: PS1EXACT(M1 D2)** (`1db6aaab0f` (lane commit `91578c5a27`)). |
-| F157 | `st06/text_8011146C` | `Stg_path_mover_step` | 1232 | 0 | SEQ | [Write-only frame local](hard-m7-fnlstage6.md#L16) [D6] and unchecked goal index. Compatible inputs cost 73. |
+| F157 | `st06/path_movers_and_talkers` | `Stg_path_mover_step` | 1232 | 0 | SEQ | [Write-only frame local](hard-m7-fnlstage6.md#L16) [D6] and unchecked goal index. Compatible inputs cost 73. |
 | F239 | `st1d/text_8010A570` | `Stg_init_object_with_children` | 404 | 0 | SEQ | [Raw displacement controls operand order](hard-m7-fnlstage11.md#L10) [D7/RB3]. [Permuter zero](hard-m7-stperm3.md#L17) did not repair it. |
 
 ## Transfer width and partial overlap (COPY)

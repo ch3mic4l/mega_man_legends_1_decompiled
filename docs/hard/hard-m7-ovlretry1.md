@@ -390,18 +390,18 @@ doc, "Appendix: every direct StgRec `f0E` access" (m7-stmatch2 r1, classes corre
 | `src/ovl/st05/trial_opening.c` | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 |
 | `src/ovl/st05/timed_trial.c` | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | `src/ovl/st06/text.c` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 |
-| `src/ovl/st06/text_8010246C.c` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 |
-| `src/ovl/st06/text_80103438.c` | 0 | 0 | 0 | 0 | 35 | 0 | 0 | 0 | 1 |
-| `src/ovl/st06/text_80105D20.c` | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 |
-| `src/ovl/st06/text_80106618.c` | 0 | 0 | 0 | 1 | 9 | 1 | 0 | 0 | 1 |
-| `src/ovl/st06/text_80107B94.c` | 4 | 4 | 0 | 0 | 1 | 0 | 1 | 0 | 0 |
-| `src/ovl/st06/text_8010D2E8.c` | 0 | 6 | 0 | 0 | 1 | 0 | 0 | 0 | 1 |
-| `src/ovl/st06/text_8010E4C4.c` | 0 | 1 | 0 | 0 | 21 | 0 | 0 | 0 | 0 |
-| `src/ovl/st06/text_8010FF90.c` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
-| `src/ovl/st06/text_8011146C.c` | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `src/ovl/st06/text_8011335C.c` | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `src/ovl/st06/text_801142A8.c` | 0 | 2 | 0 | 3 | 3 | 1 | 0 | 0 | 1 |
-| `src/ovl/st06/text_80117290.c` | 0 | 0 | 0 | 0 | 2 | 1 | 0 | 0 | 0 |
+| `src/ovl/st06/intro_scene.c` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 |
+| `src/ovl/st06/intro_cue_steps.c` | 0 | 0 | 0 | 0 | 35 | 0 | 0 | 0 | 1 |
+| `src/ovl/st06/cutscene_stage_step.c` | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 |
+| `src/ovl/st06/license_scene.c` | 0 | 0 | 0 | 1 | 9 | 1 | 0 | 0 | 1 |
+| `src/ovl/st06/near_actors.c` | 4 | 4 | 0 | 0 | 1 | 0 | 1 | 0 | 0 |
+| `src/ovl/st06/contribution_talkers.c` | 0 | 6 | 0 | 0 | 1 | 0 | 0 | 0 | 1 |
+| `src/ovl/st06/contribution_dialogue.c` | 0 | 1 | 0 | 0 | 21 | 0 | 0 | 0 | 0 |
+| `src/ovl/st06/charge_and_path_actors.c` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
+| `src/ovl/st06/path_movers_and_talkers.c` | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st06/talk_npc_13.c` | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st06/leashed_scene_actors.c` | 0 | 2 | 0 | 3 | 3 | 1 | 0 | 0 | 1 |
+| `src/ovl/st06/flyers_and_routes.c` | 0 | 0 | 0 | 0 | 2 | 1 | 0 | 0 | 0 |
 | `src/ovl/st07/text.c` | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 2 |
 | `src/ovl/st08/text_80102498.c` | 4 | 4 | 0 | 2 | 11 | 2 | 0 | 0 | 0 |
 | `src/ovl/st08/text_801077AC.c` | 0 | 1 | 0 | 1 | 3 | 0 | 0 | 0 | 0 |
@@ -495,7 +495,7 @@ assignment:
 | StgRec itself through a byte or kind view | 6 | st13 `text_8011417C.c`:423 store 0, :427 read-u as index `[* 2]`; st03 `text_80111524.c`:1609 store 0, :1613 read-u as index (`record_bytes = (u8 *)rec`); st17 `text_80105A0C.c`:343 read-s as table index (`StgRec *groups`); st07 `text.c`:2595 an `s16` halfword read over `f0E`/`f0F` (a 2-byte field of this kind, not the byte) | yes (the first five agree with the table: index reads unsigned, st17's signed); st07's halfword is another field shape, ruled out |
 | Another record reached through a link, id lookup or pool allocator (kind not tied to StgRec in the headers) | 36 | id lookup `func_80036294`: st19 `text.c`:3528 store, st1d `text.c`:1168, 1209, 1217, 1223, 1280, 1285 rmw-u; links: st09 `text.c`:549 and st1d `text.c`:1565 read-s (`links->link_a`), st00 `text_80106B10.c`:2252, 2253 and st09 `text_80111650.c`:790, 791 rmw-u (`t->f34`/`f38`), st1a `text_80117BCC.c`:1511, 1514, 1933, 1981, 2080, 2083 store (`f68`/`f6C`), st05 `leashed_route_actors.c`:729, 780, 977, 1042, 1097, 1165, 1268, 1338, 1359 rmw-u, 1562, 1606 read-s test `& 0x80`, 1567 store; st05 `companion_attackers.c`:878, 929 read-u mask test (`D_801380A0[]`); pool allocators: st0b `text_80116A88.c`:1107, 1116 and st19 `text_801106C4.c`:1196 store (`func_80031418`) | no: ruled out as of unknown kind (they agree with the table where they test or mask) |
 | Pool records written by byte helpers | 11 | `p[0xE] = a` after `func_80031618` (st0b `text_8010A110.c`:4827, st19 `text_8010B7F4.c`:2101, st00 `text_80111718.c`:3280, st03 `text_8010EC54.c`:841, st17 `text_801039E0.c`:1160, st0a `text_8010F1F0.c`:2443); st02 `text_80103D8C.c`:453 (`emitter`); `Pool_take_classE0_object` st0e `text_80109094.c`:396, st14 `text_801011D4.c`:454; `func_80031498` st14 `text_80100D00.c`:234; and st17 `text_801039E0.c`:1148 (a comment) | no: effect or small-object pools, other records |
-| Sub-records and halfword views (another record at +0xE) | 10 | st14 `text_8010CB98.c`:824, 825, 827 (`u16` at StgRec +0x336), st0a `text_80103168.c`:838 (+0x336), st05 `roamers_and_spawns.c`:1223 (+0x356), st06 `text_80117290.c`:774 (+0x44E), st02 `text_80103D8C.c`:1279, 1294, 1306 (`ObjHdr` fx `s16`), st0b `text_80101270.c`:2614 (waypoint `s16`) | no: not StgRec +0x0E |
+| Sub-records and halfword views (another record at +0xE) | 10 | st14 `text_8010CB98.c`:824, 825, 827 (`u16` at StgRec +0x336), st0a `text_80103168.c`:838 (+0x336), st05 `roamers_and_spawns.c`:1223 (+0x356), st06 `flyers_and_routes.c`:774 (+0x44E), st02 `text_80103D8C.c`:1279, 1294, 1306 (`ObjHdr` fx `s16`), st0b `text_80101270.c`:2614 (waypoint `s16`) | no: not StgRec +0x0E |
 | Descriptor-table bytes | 3 | `D_8009884C[f02]` row byte 0xE: st1a `text_80117BCC.c`:1567, st0b `text_80101270.c`:2421, st0a `text_80108794.c`:2085 | no: the per-kind descriptor, not the record |
 | Declarations | 10 | pad and array bounds `[0xE]`: st09 `text_80103E80.c`:69, st1a `text_8010C530.c`:1240, st1a `text_80117BCC.c`:287, st0b `text_80101270.c`:2698, st09 `text_8010A13C.c`:2378, st1a `text_80113460.c`:297, st18 `text.c`:1125, 1154, st14 `text_80108290.c`:2520, st15 `text.c`:1117 | no: not accesses |
 
@@ -640,18 +640,18 @@ No compare reads `f0E` unsigned; the unsigned reads are the arithmetic and index
 - `src/ovl/st05/trial_opening.c`: 925:14 st, 1046:10 st, 1182:18 st
 - `src/ovl/st05/timed_trial.c`: 887:46 r-s, 896:32 r-s
 - `src/ovl/st06/text.c`: 123:58 A-st:STG_SET_BYTE_QUAD, 128:58 A-st:STG_SET_BYTE_QUAD, 539:73 A-st:STG_SET_BYTE_QUAD
-- `src/ovl/st06/text_8010246C.c`: 261:50 A-st:STG_SET_BYTE_QUAD, 316:54 A-st:STG_SET_BYTE_QUAD, 518:42 A-st:STG_SET_BYTE_QUAD
-- `src/ovl/st06/text_80103438.c`: 502:32 st, 517:44 st, 540:44 st, 553:46 st, 573:46 st, 634:32 st, 682:16 st, 703:44 st, 719:50 st, 732:50 st, 768:44 st, 771:44 st, 781:44 st, 796:44 st, 802:44 st, 816:44 st, 831:44 st, 846:44 st, 893:32 st, 908:44 st, 931:44 st, 970:46 st, 990:46 st, 1049:32 st, 1097:16 st, 1118:44 st, 1135:32 st, 1184:44 st, 1187:44 st, 1197:44 st, 1212:44 st, 1218:44 st, 1232:44 st, 1247:44 st, 1262:44 st, 1294:42 A-st:STG_SET_BYTE_QUAD
-- `src/ovl/st06/text_80105D20.c`: 236:38 st, 285:34 st
-- `src/ovl/st06/text_80106618.c`: 37:17 st, 41:17 m-u, 43:25 c-s, 285:25 st, 314:29 st, 338:25 st, 374:25 st, 446:25 st, 461:25 st, 595:75 st, 621:77 st, 679:42 A-st:STG_SET_BYTE_QUAD
-- `src/ovl/st06/text_80107B94.c`: 180:21 st, 186:31 m-s, 977:29 r-u, 1035:28 r-u, 1240:16 r-u, 1438:18 r-u, 2246:43 r-s, 2282:35 r-s, 2294:35 r-s, 2336:39 r-s
-- `src/ovl/st06/text_8010D2E8.c`: 164:58 A-st:STG_SET_BYTE_QUAD, 342:35 r-s, 377:35 r-s, 389:35 r-s, 430:39 r-s, 539:35 r-s, 580:39 r-s, 624:16 st
-- `src/ovl/st06/text_8010E4C4.c`: 52:24 st, 58:28 st, 63:28 st, 70:24 st, 102:20 st, 118:20 st, 133:20 st, 148:20 st, 163:20 st, 178:20 st, 193:20 st, 202:24 st, 208:24 st, 215:24 st, 226:24 st, 231:24 st, 236:24 st, 250:28 st, 255:28 st, 262:24 st, 272:20 st, 282:43 r-s
-- `src/ovl/st06/text_8010FF90.c`: 555:50 A-st:STG_SET_BYTE_QUAD
-- `src/ovl/st06/text_8011146C.c`: 870:39 r-s, 906:35 r-s, 917:35 r-s, 958:39 r-s
-- `src/ovl/st06/text_8011335C.c`: 187:35 r-s, 221:35 r-s, 232:35 r-s, 273:35 r-s
-- `src/ovl/st06/text_801142A8.c`: 119:12 st, 211:16 st, 211:33 c-s, 214:20 c-s, 441:24 m-u, 442:32 c-s, 443:28 st, 478:54 A-st:STG_SET_BYTE_QUAD, 751:35 r-s, 763:35 r-s
-- `src/ovl/st06/text_80117290.c`: 1284:15 st, 2821:8 st, 2860:8 m-u
+- `src/ovl/st06/intro_scene.c`: 261:50 A-st:STG_SET_BYTE_QUAD, 316:54 A-st:STG_SET_BYTE_QUAD, 518:42 A-st:STG_SET_BYTE_QUAD
+- `src/ovl/st06/intro_cue_steps.c`: 502:32 st, 517:44 st, 540:44 st, 553:46 st, 573:46 st, 634:32 st, 682:16 st, 703:44 st, 719:50 st, 732:50 st, 768:44 st, 771:44 st, 781:44 st, 796:44 st, 802:44 st, 816:44 st, 831:44 st, 846:44 st, 893:32 st, 908:44 st, 931:44 st, 970:46 st, 990:46 st, 1049:32 st, 1097:16 st, 1118:44 st, 1135:32 st, 1184:44 st, 1187:44 st, 1197:44 st, 1212:44 st, 1218:44 st, 1232:44 st, 1247:44 st, 1262:44 st, 1294:42 A-st:STG_SET_BYTE_QUAD
+- `src/ovl/st06/cutscene_stage_step.c`: 236:38 st, 285:34 st
+- `src/ovl/st06/license_scene.c`: 37:17 st, 41:17 m-u, 43:25 c-s, 285:25 st, 314:29 st, 338:25 st, 374:25 st, 446:25 st, 461:25 st, 595:75 st, 621:77 st, 679:42 A-st:STG_SET_BYTE_QUAD
+- `src/ovl/st06/near_actors.c`: 180:21 st, 186:31 m-s, 977:29 r-u, 1035:28 r-u, 1240:16 r-u, 1438:18 r-u, 2246:43 r-s, 2282:35 r-s, 2294:35 r-s, 2336:39 r-s
+- `src/ovl/st06/contribution_talkers.c`: 164:58 A-st:STG_SET_BYTE_QUAD, 342:35 r-s, 377:35 r-s, 389:35 r-s, 430:39 r-s, 539:35 r-s, 580:39 r-s, 624:16 st
+- `src/ovl/st06/contribution_dialogue.c`: 52:24 st, 58:28 st, 63:28 st, 70:24 st, 102:20 st, 118:20 st, 133:20 st, 148:20 st, 163:20 st, 178:20 st, 193:20 st, 202:24 st, 208:24 st, 215:24 st, 226:24 st, 231:24 st, 236:24 st, 250:28 st, 255:28 st, 262:24 st, 272:20 st, 282:43 r-s
+- `src/ovl/st06/charge_and_path_actors.c`: 555:50 A-st:STG_SET_BYTE_QUAD
+- `src/ovl/st06/path_movers_and_talkers.c`: 870:39 r-s, 906:35 r-s, 917:35 r-s, 958:39 r-s
+- `src/ovl/st06/talk_npc_13.c`: 187:35 r-s, 221:35 r-s, 232:35 r-s, 273:35 r-s
+- `src/ovl/st06/leashed_scene_actors.c`: 119:12 st, 211:16 st, 211:33 c-s, 214:20 c-s, 441:24 m-u, 442:32 c-s, 443:28 st, 478:54 A-st:STG_SET_BYTE_QUAD, 751:35 r-s, 763:35 r-s
+- `src/ovl/st06/flyers_and_routes.c`: 1284:15 st, 2821:8 st, 2860:8 m-u
 - `src/ovl/st07/text.c`: 1353:16 c-s, 2505:30 A-st:STG_SET_BYTE_PAIR, 2546:17 m-u, 2570:34 A-st:STG_SET_BYTE_PAIR
 - `src/ovl/st08/text_80102498.c`: 165:25 st, 180:25 st, 190:25 st, 217:25 st, 225:25 st, 234:25 st, 241:25 st, 252:25 st, 276:25 st, 522:29 r-u, 585:28 r-u, 800:16 r-u, 1004:18 r-u, 1875:24 st, 1880:20 m-u, 1881:60 r-s, 1882:71 r-s, 1885:28 c-s, 1894:24 st, 1899:20 m-u, 1900:60 r-s, 1901:71 r-s, 1904:28 c-s
 - `src/ovl/st08/text_801077AC.c`: 349:16 st, 747:17 c-s, 752:8 st, 837:36 r-s, 854:10 st

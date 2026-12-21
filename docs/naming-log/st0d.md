@@ -238,7 +238,7 @@ that list functions by file), proposed and applied in one pass. Each family's co
 (`dupes.mask_function` over every function symbol above 16 B): no extra copy anywhere. Copies in one unit take `_a`/`_b`/`_c` in
 address order, or the caller's message number (`St06_talk_npc_13/14_*`) or the table-slot suffix of their neighbours
 (`St03_spawn_actor_lists_13_25_4F7C_1` / `_4FA0_1`).
-- **Applied (18 families, 38 functions, 5,308 B; 5,260 B before the m7-stgapply19fix r1 correction):** st06 11 families (22 functions: the scene-cue pairs of `text_80103438.c`, whose
+- **Applied (18 families, 38 functions, 5,308 B; 5,260 B before the m7-stgapply19fix r1 correction):** st06 11 families (22 functions: the scene-cue pairs of `intro_cue_steps.c`, whose
   second copies no table or call refers to, `St06_start_scene_1A_or_spawn_pair_once_a/_b` and the talk-NPC helpers
   `St06_talk_npc_13/14_wait_select`, `_setup`, `_init_mode`); st08 `St08_spawn_area_list_then_clear_lock_4_a/_b/_c`; st0d
   `St0d_spawn_area_list_and_boat_shop_mode_0_once_a/_b`; st03 `St03_spawn_actor_lists_13_25_4F7C_1/_4FA0_1`; st00

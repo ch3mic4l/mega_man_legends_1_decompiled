@@ -6,7 +6,7 @@ All stay `INCLUDE_ASM`. Farm permuter runs: `tools/permute_farm.py --where nfs`,
 
 | func | unit | figures | reason |
 |---|---|---|---|
-| `func_8010A54C` / `func_8011CFE8` | st08/text_801077AC, st06/text_80117290 (twins) | 5 lines, score 50, 420 B equal; farm permuter oz3ovs2q best 30, no hit | only the `addu` operand order differs |
+| `func_8010A54C` / `func_8011CFE8` | st08/text_801077AC, st06/flyers_and_routes (twins) | 5 lines, score 50, 420 B equal; farm permuter oz3ovs2q best 30, no hit | only the `addu` operand order differs |
 | `func_8010162C` | st0a/text | 14 lines, score 100, 452 B equal; farm permuter p02664je PENDING (see report) | a `v0`/`v1` swap through the function; a goto-style form was dropped (device) |
 | `func_80105F1C` | st08/text_80102498 | 4 lines, score 310, 416 B (target 420 B); farm permuter ozc1lmwe best 100, no hit | register choice and a missing 4 B the plain forms do not give |
 | `func_8010973C` | st1a/text_80107D68 | 5 lines, score 230, 440 B (target 444 B); farm permuter ozgp2gzv (8 cores, 1500 s, 76,422 iterations) best 170, no hit | register/schedule differences not reached by plain C |

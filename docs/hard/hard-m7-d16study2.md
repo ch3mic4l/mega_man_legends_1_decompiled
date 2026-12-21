@@ -102,9 +102,9 @@ Files other branches change (`git diff --name-only master...<branch>`, src only)
 - `st03/text_80111524.c`: swfix, 13 sites
 - `st04/text_801061D8.c`: swfix, 4 sites
 - `st05/stage_objects.c`: lane4, 35 sites
-- `st06/text_80107B94.c`: farmhits, 1 sites
-- `st06/text_80117290.c`: swfix, 11 sites
-- `st06/text_8011FE3C.c`: swfix, 4 sites
+- `st06/near_actors.c`: farmhits, 1 sites
+- `st06/flyers_and_routes.c`: swfix, 11 sites
+- `st06/route_and_puff_fx.c`: swfix, 4 sites
 - `st08/text_80102498.c`: lane4, 2 sites
 - `st08/text_801077AC.c`: lane4, 7 sites
 - `st08/text_8010B248.c`: swfix, 26 sites

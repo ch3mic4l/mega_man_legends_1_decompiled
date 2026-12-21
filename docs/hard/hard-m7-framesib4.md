@@ -213,8 +213,8 @@ Branch tips checked: `decomp:5d973f6687518a2f29df586534426e3ba2ef457b`, `lane3:b
 | `st05:func_8011B534` | 956 | `src/ovl/st05/stage_objects.c` | [`hard-m7-cgenpat1.md:107`](hard-m7-cgenpat1.md#L107) | `swfix:a0ae9795a322` |
 | `st05:func_8012114C` | 456 | `src/ovl/st05/stage_objects.c` | [`hard-m7-retry43o.md:17`](hard-m7-retry43o.md#L17) | `swfix:a0ae9795a322` |
 | `st05:func_8012A16C` | 572 | `src/ovl/st05/stage_objects.c` | [`hard-m7-retry43o.md:19`](hard-m7-retry43o.md#L19) | `swfix:a0ae9795a322` |
-| `st06:func_8011A59C` | 572 | `src/ovl/st06/text_80117290.c` | [`hard-m7-retry43o.md:20`](hard-m7-retry43o.md#L20) | `swfix:b98afa50f68d` |
-| `st06:func_8011EEBC` | 760 | `src/ovl/st06/text_80117290.c` | [`hard-m7-retry43o.md:24`](hard-m7-retry43o.md#L24) | `swfix:b98afa50f68d` |
+| `st06:func_8011A59C` | 572 | `src/ovl/st06/flyers_and_routes.c` | [`hard-m7-retry43o.md:20`](hard-m7-retry43o.md#L20) | `swfix:b98afa50f68d` |
+| `st06:func_8011EEBC` | 760 | `src/ovl/st06/flyers_and_routes.c` | [`hard-m7-retry43o.md:24`](hard-m7-retry43o.md#L24) | `swfix:b98afa50f68d` |
 | `st0a:St0a_step_homing_object_fall` | 264 | `src/ovl/st0a/text_8010F1F0.c` | [`hard-m7-retry16d.md:18`](hard-m7-retry16d.md#L18) | `swfix:b98afa50f68d` |
 | `st0b:func_8010B118` | 368 | `src/ovl/st0b/text_8010A110.c` | [`hard-m7-fakematch2.md:42`](hard-m7-fakematch2.md#L42) | `swfix:b98afa50f68d` |
 | `st0b:func_8011602C` | 264 | `src/ovl/st0b/text_8010A110.c` | [`hard-m7-typefields2.md:58`](hard-m7-typefields2.md#L58) | `swfix:b98afa50f68d` |

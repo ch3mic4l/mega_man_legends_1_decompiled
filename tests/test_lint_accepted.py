@@ -490,7 +490,7 @@ def test_the_real_list_parses_and_names_only_the_ruled_findings():
     # family 253: six own rename/body pairs at 2f9d11ac8e45, PS1 bytes unchanged (orchestrator 2026-11-24 21:30, m7-stgfamsw1 r1 option (a));
     # the three st0b keys also hold m7-namepass40's identifier-only [sym] commits (orchestrator ruling NP40-FM, 2026-12-04)
     fam253 = {   # function: (id stem, file, promotion commit, the later commits of its key)
-        "St06_table_cue_actor_update": ("fm-st06-tablecue", "src/ovl/st06/text_801142A8.c", "5c965805caa5",
+        "St06_table_cue_actor_update": ("fm-st06-tablecue", "src/ovl/st06/leashed_scene_actors.c", "5c965805caa5",
                                         ["2f9d11ac8e45", "05d2b5c45efc"]),
         "St0b_lake_cued_actor_update": ("fm-st0b-lakecued", "src/ovl/st0b/text_80101270.c", "77c1c1b58316",
                                         ["c6ad8c3266a6", "9fe781ec02fc", "2f9d11ac8e45", "05d2b5c45efc"]),

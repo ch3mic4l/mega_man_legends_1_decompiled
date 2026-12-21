@@ -110,15 +110,15 @@ units:
     src/ovl/st05/trial_opening.c.o: {abs-sym.bss: 14}
   st06:
     asm/us/ovl/st06/data/data.data.s.o: {word.text: 34}
+    src/ovl/st06/charge_and_path_actors.c.o: {abs-sym.bss: 2}
+    src/ovl/st06/flyers_and_routes.c.o: {abs-sym.bss: 6}
+    src/ovl/st06/intro_cue_steps.c.o: {abs-sym.bss: 34}
+    src/ovl/st06/intro_scene.c.o: {abs-sym.bss: 16}
+    src/ovl/st06/leashed_scene_actors.c.o: {abs-sym.bss: 4}
+    src/ovl/st06/license_scene.c.o: {abs-sym.bss: 30}
+    src/ovl/st06/near_actors.c.o: {abs-sym.bss: 2}
+    src/ovl/st06/route_and_puff_fx.c.o: {abs-sym.bss: 4}
     src/ovl/st06/text.c.o: {abs-sym.bss: 4}
-    src/ovl/st06/text_8010246C.c.o: {abs-sym.bss: 16}
-    src/ovl/st06/text_80103438.c.o: {abs-sym.bss: 34}
-    src/ovl/st06/text_80106618.c.o: {abs-sym.bss: 30}
-    src/ovl/st06/text_80107B94.c.o: {abs-sym.bss: 2}
-    src/ovl/st06/text_8010FF90.c.o: {abs-sym.bss: 2}
-    src/ovl/st06/text_801142A8.c.o: {abs-sym.bss: 4}
-    src/ovl/st06/text_80117290.c.o: {abs-sym.bss: 6}
-    src/ovl/st06/text_8011FE3C.c.o: {abs-sym.bss: 4}
   st07:
     asm/us/ovl/st07/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 8}
     src/ovl/st07/text.c.o: {abs-sym.bss: 114}

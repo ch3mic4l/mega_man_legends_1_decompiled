@@ -75,8 +75,8 @@ A zero in this entry table can still be a refused device; it is not a promotion.
 | --- | --- | --- |
 | `st09/text_801059D4` | `func_80109C94` | func_80109C94 (st09/text_801059D4) (nonmatching): MATCH |
 | `st05/text` | `func_80101420` | func_80101420 (st05/text) (nonmatching): MATCH |
-| `st06/text_8011146C` | `func_80112C9C` | func_80112C9C (st06/text_8011146C) (nonmatching): MATCH |
-| `st06/text_8011146C` | `func_80112F34` | func_80112F34 (st06/text_8011146C) (nonmatching): MATCH |
+| `st06/path_movers_and_talkers` | `func_80112C9C` | func_80112C9C (st06/path_movers_and_talkers) (nonmatching): MATCH |
+| `st06/path_movers_and_talkers` | `func_80112F34` | func_80112F34 (st06/path_movers_and_talkers) (nonmatching): MATCH |
 | `st1d/text_8010A570` | `Stg_actor_reaction_begin` | Stg_actor_reaction_begin (st1d/text_8010A570) (nonmatching): MATCH |
 | `main/game_80037534` | `func_80037CD8` | func_80037CD8 (main/game_80037534) (nonmatching): MATCH |
 | `main/game_80037534` | `func_80038370` | func_80038370 (main/game_80037534) (nonmatching): 2 differing lines (score 10) |

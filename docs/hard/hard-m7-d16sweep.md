@@ -26,7 +26,7 @@ These sites are not retried by the sweep (orchestrator 2026-11-23 21:37).
 
 At m7-d16sweep7's BASE, `devicelint --classify --summary` counts 44 sites. Those with no allowed form (`--classify` macro column
 "by hand", 29 sites, and class B, 3 sites with no macro) are listed in `.venv/bin/python tools/devicelint.py --classify --tsv`.
-Per file (m7-d16sweep7 r1 review, P3): st00 `text_801010C4.c` 3 A1, st02 `text_80103D8C.c` 3 E, st06 `text_80117290.c` 2 C-wide
+Per file (m7-d16sweep7 r1 review, P3): st00 `text_801010C4.c` 3 A1, st02 `text_80103D8C.c` 3 E, st06 `flyers_and_routes.c` 2 C-wide
 and 2 C-wide-computed, st14 `text_8010CB98.c` 1 A1, 1 A2 and 1 C-wide-computed, st10 `text.c` 1 A1 (the hopper clear), 1 C-wide (a `-= 1`
 compound store) and 1 C-wide-computed (`func_80100C10`), st0c `text.c` 1 A1 (the hopper clear), and the B sites of st00 `text_80111718.c`,
 st11 `text.c` and st14 `text_80108290.c` (1 each): 20 sites in those rows, the other 24 in the remaining files (st00 `text_80111718.c`'s second site among them). The 29 "by hand" sites include the two st06
@@ -38,7 +38,7 @@ functest (m7-d16sweep6 report): f0B is rewritten before any call or read.
 
 Five of the sites above went to the ruled macros once their claims were no longer live (ruling 23: stgapply33 and stgapply34
 done, no queued or running task's row names the files): st02 `text_80103D8C.c` `func_80104AB8`, 3 E (`STG_SET_HALF_PAIR_WORD`
-over `f38.x/y` and `f38.z/w`, the word reads kept as they are, 11-10 rule), and st06 `text_80117290.c` `func_80119514` and
+over `f38.x/y` and `f38.z/w`, the word reads kept as they are, 11-10 rule), and st06 `flyers_and_routes.c` `func_80119514` and
 `func_801196E8`, 2 C-wide (`STG_SET_BYTE_QUAD` over `f08`/`f09`/`state`/`f0B`). `make check` byte-identical; new functests
 `st02_StgFx_step_particle_emitter` (the same 133-instruction asm as st00 `func_80117D80`, whose test it mirrors) and `st06_func_80119514`
 (both functions); a hand mutant storing only part of the field failed at each of the five sites. `devicelint --classify
@@ -59,7 +59,7 @@ converted, because none is both ruled and free:
 
 ## m7-sceneuse1 r5 addendum (2026-11-24): the two st06 C-wide-computed stores
 
-The sceneuse1 r3 review's two P2 sites (st06 `text_80117290.c` `func_80119514` and `func_801196E8`, the table word `e->f4` stored
+The sceneuse1 r3 review's two P2 sites (st06 `flyers_and_routes.c` `func_80119514` and `func_801196E8`, the table word `e->f4` stored
 over the byte fields f0C..f0F) now go through the ps1-split macro `PS1_SET_BYTE_QUAD_WORD` (wide-store, user 2026-11-19 R1; as st1a
 `MainGate_start_cursor_script`), so both functions are FAKEMATCH(ps1-split, edited body) with the functests kept (`src/pc/functest/st06_func_80119514.c`,
 split into the registry rows `st06_func_80119514` and `st06_func_801196E8`: fakematch needs a row per FAKEMATCH function). In the same bodies the `+0x328` words became `STG_SET_HALF_PAIR` / `STG_SET_HALF_PAIR_WORD` over `f328`/`f32A`, the
@@ -71,7 +71,7 @@ byte and halfword +0xC and the halfword +0x328 (299 + 157 checks), and four hand
 ## m7-d16sweep8 r1 (the D16 sweep from 34)
 
 `devicelint --classify --summary` at the pass's BASE (`6f6bd99bf5`): 34 sites in 20 functions, 16 files (the lanes' stgapply rounds
-took the st00 `text_801010C4.c`, st02 and st06 `text_80117290.c` sites). The classifier names a macro only for the two hopper clears and
+took the st00 `text_801010C4.c`, st02 and st06 `flyers_and_routes.c` sites). The classifier names a macro only for the two hopper clears and
 the carried st14 pair (above), so the pass looked again at its "by hand" rows.
 
 **Converted in r1, reverted by m7-d16sweep8fix r1 (below): the 8 E sites, compound halfword stores over two byte fields.** `--classify` says "by hand: a compound store reads the word

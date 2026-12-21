@@ -893,22 +893,22 @@ The `.team/swarm/needs-header-w14..w17.md` lists name 59 entries; 34 were plain 
   - `src/ovl/st05/trial_opening.c`: 131 E scalar s8; 132 F scalar s8
   - `src/ovl/st05/timed_trial.c`: 131 E scalar s8; 132 F scalar s8
   - `src/ovl/st06/text.c`: 341 E scalar s8; 342 F scalar s8
-  - `src/ovl/st06/text_80103438.c`: 404 E scalar s8; 405 F scalar s8
-  - `src/ovl/st06/text_80105D20.c`: 157 E scalar s8; 158 F scalar s8
-  - `src/ovl/st06/text_80106618.c`: 157 E scalar s8; 158 F scalar s8
-  - `src/ovl/st06/text_80107B94.c`: 158 E scalar s8; 159 F scalar s8
-  - `src/ovl/st06/text_8010C698.c`: 157 E scalar s8; 158 F scalar s8
-  - `src/ovl/st06/text_8010D2E8.c`: 157 E scalar s8; 158 F scalar s8
-  - `src/ovl/st06/text_8010E4C4.c`: 157 E scalar s8; 158 F scalar s8
-  - `src/ovl/st06/text_8010EE38.c`: 158 E scalar s8; 159 F scalar s8
-  - `src/ovl/st06/text_8010FF90.c`: 159 E scalar s8; 160 F scalar s8
-  - `src/ovl/st06/text_8011146C.c`: 159 E scalar s8; 160 F scalar s8
-  - `src/ovl/st06/text_8011335C.c`: 157 E scalar s8; 158 F scalar s8
+  - `src/ovl/st06/intro_cue_steps.c`: 404 E scalar s8; 405 F scalar s8
+  - `src/ovl/st06/cutscene_stage_step.c`: 157 E scalar s8; 158 F scalar s8
+  - `src/ovl/st06/license_scene.c`: 157 E scalar s8; 158 F scalar s8
+  - `src/ovl/st06/near_actors.c`: 158 E scalar s8; 159 F scalar s8
+  - `src/ovl/st06/roaming_npcs.c`: 157 E scalar s8; 158 F scalar s8
+  - `src/ovl/st06/contribution_talkers.c`: 157 E scalar s8; 158 F scalar s8
+  - `src/ovl/st06/contribution_dialogue.c`: 157 E scalar s8; 158 F scalar s8
+  - `src/ovl/st06/timed_motion_actors.c`: 158 E scalar s8; 159 F scalar s8
+  - `src/ovl/st06/charge_and_path_actors.c`: 159 E scalar s8; 160 F scalar s8
+  - `src/ovl/st06/path_movers_and_talkers.c`: 159 E scalar s8; 160 F scalar s8
+  - `src/ovl/st06/talk_npc_13.c`: 157 E scalar s8; 158 F scalar s8
   - `src/ovl/st06/text_80113EA0.c`: 157 E scalar s8; 158 F scalar s8
-  - `src/ovl/st06/text_801142A8.c`: 160 E scalar s8; 161 F scalar s8
-  - `src/ovl/st06/text_80116DD4.c`: 159 E scalar s8; 160 F scalar s8
-  - `src/ovl/st06/text_80117290.c`: 162 E scalar s8; 163 F scalar s8
-  - `src/ovl/st06/text_8011FE3C.c`: 160 E scalar s8; 161 F scalar s8
+  - `src/ovl/st06/leashed_scene_actors.c`: 160 E scalar s8; 161 F scalar s8
+  - `src/ovl/st06/scene_flyer.c`: 159 E scalar s8; 160 F scalar s8
+  - `src/ovl/st06/flyers_and_routes.c`: 162 E scalar s8; 163 F scalar s8
+  - `src/ovl/st06/route_and_puff_fx.c`: 160 E scalar s8; 161 F scalar s8
   - `src/ovl/st07/text.c`: 507 E scalar s8; 507 F scalar s8
   - `src/ovl/st08/text.c`: 119 E scalar s8; 120 F scalar s8
   - `src/ovl/st08/text_80102498.c`: 58 E scalar s8; 59 F scalar s8

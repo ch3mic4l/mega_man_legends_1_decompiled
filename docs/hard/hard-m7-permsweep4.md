@@ -45,7 +45,7 @@ Sources: orchestrator-retained `~/.cache/mml-tmp/permsweep4-keep/summary.txt` an
 | F056 | `main/actor_anim:Math_steer_direction` | 696 | 261203-133739-c6e5ea | 3633 | remains FUNCTIONAL |
 | F227 | `st1a/text_8011C870:Stg_step_scaled_motion` | 704 | 261203-134137-6eb7dc | unavailable | remains FUNCTIONAL; unavailable score (lost or empty search) |
 | F139 | `st03/text:St03_step_area_2_scene_select` | 724 | 261203-134331-c5f5f5 | 450 | remains FUNCTIONAL |
-| F156 | `st06/text_80103438:St06_step_intro` | 728 | 261203-134530-d61b03 | 693 | remains FUNCTIONAL |
+| F156 | `st06/intro_cue_steps:St06_step_intro` | 728 | 261203-134530-d61b03 | 693 | remains FUNCTIONAL |
 | F105 | `main/game_8002D004:Effect_draw_queued_squares` | 740 | unavailable | unavailable | remains FUNCTIONAL; prep failed, no search |
 | F143 | `st04/text_801061D8:St04_step_face_player_message` | 744 | 261203-135059-eab96b | 1094 | remains FUNCTIONAL |
 | F064 | `main/game_80043F34:StgFx_spray` | 764 | 261203-134855-ecd94f | 46 | remains FUNCTIONAL |

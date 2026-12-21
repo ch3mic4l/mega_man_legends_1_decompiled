@@ -7,7 +7,7 @@ Nothing on the list is in `.team/m7-farmhits24-list.txt` or changed on the farmh
 
 - `func_80110AF0` (st06): MATCHING (`87fa5666d`). The old row `docs/hard/hard-m7-sweep86.md:28` ("FUNCTIONAL only") is disproved: it takes the record, both callers pass it, same code.
 - `func_80118708` (st06): MATCHING (`63af6aaf8`). The old "unset registers" claim was a decompiler artifact; the declaration is unprototyped because two callers pass an ignored second argument.
-  r2 review finding P2-1 (the unprototyped `()` is called with 2 args at `src/ovl/st06/text_80117290.c:419,431`, UB on PC): giving it the second parameter changes the code. `(StgRec *rec, u8 *unused)` with `0` added at the
+  r2 review finding P2-1 (the unprototyped `()` is called with 2 args at `src/ovl/st06/flyers_and_routes.c:419,431`, UB on PC): giving it the second parameter changes the code. `(StgRec *rec, u8 *unused)` with `0` added at the
   one-argument callers matches the callee but grows `func_801177D0` 1056 -> 1060 B and leaves `func_8011837C` 20 lines off (the ST06 payload outgrows its chunk, 0x2c004 B, and the pack fails); `(StgRec *rec, ...)` changes the
   prologue (220 vs 204 B, 4 lines, score 400). No device added; left unprototyped, for the orchestrator.
 
@@ -22,7 +22,7 @@ the first branch (`f03 != 0`): the original keeps `a = f0B & 0xff` in `v1` and f
 m7-nearmiss2 r1: a full reconstruction (`a` as `u8`, `StgPos` copy for the spawn) is 700 B, 21 lines, score 540. One farm permuter run (45 min, 8 cores, job r0c6flaq, 133k iterations) reached 410 at best, and only by a device:
 an extra `r->f40 = 0x02000000;` store that the OR chain then reads back. No plain-C form scored lower. Stays assembly.
 
-### Stg_actor_shadow_step (`src/ovl/st06/text_80107B94.c`, 644 B)
+### Stg_actor_shadow_step (`src/ovl/st06/near_actors.c`, 644 B)
 Best plain C: 7 lines, 640 vs 644 B (score 285). The original leaves a `nop` in the load-delay slot after `lhu v0,0xe(s1)` and sets `a0=s1+0xC`, `a1=0x28`, `a3=0x8000` after the `sh v0,0xe(s1)`; mine hoists them.
 A typed `pos` view of the 8-byte position lost the frame size (636 B, 19 lines, score 653). Sibling `func_8010A9EC` (st05, `docs/hard/hard-m7-swfix15.md:31-37`) tried a P8 copy, an `s16` halfword, a `volatile u16 *`, `+= -0x28` and a
 permuter run; the permuter reached 240 only through a store reorder (a device). Twin `func_801007CC` (st11 `text.c`).

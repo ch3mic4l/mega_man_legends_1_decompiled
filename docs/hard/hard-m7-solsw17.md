@@ -90,8 +90,8 @@ FUNCTIONAL source is preserved even for the four baseline zeroes.
 | --- | --- | --- | --- |
 | st05/stage_objects | `func_80122764` | func_80122764 (st05/stage_objects) (nonmatching): MATCH | D2 position self-stores; stagefam4/retry7b. |
 | main/actor_anim | `Actor_bone_pose_build` | Actor_bone_pose_build (main/actor_anim) (nonmatching): MATCH | Unused 8-byte frame pad, no single covering sibling; mainsecond2/mainrule1. |
-| st06/text_8011146C | `func_80112C9C` | func_80112C9C (st06/text_8011146C) (nonmatching): MATCH | Dependent overlapping stores; devsweep2/retry2a/solsw2. |
-| st06/text_8011146C | `func_80112F34` | func_80112F34 (st06/text_8011146C) (nonmatching): MATCH | Dependent overlapping stores; stagefam6/retry2a/solsw2. |
+| st06/path_movers_and_talkers | `func_80112C9C` | func_80112C9C (st06/path_movers_and_talkers) (nonmatching): MATCH | Dependent overlapping stores; devsweep2/retry2a/solsw2. |
+| st06/path_movers_and_talkers | `func_80112F34` | func_80112F34 (st06/path_movers_and_talkers) (nonmatching): MATCH | Dependent overlapping stores; stagefam6/retry2a/solsw2. |
 | st05/stage_objects | `func_8011CC64` | func_8011CC64 (st05/stage_objects) (nonmatching): 1 differing line (score 5) | Fresh typed-tail trial above; unresolved copied residue. |
 | st1a/text_80113460 | `func_80116C10` | func_80116C10 (st1a/text_80113460) (nonmatching): 1 differing line (score 5) | One distinct field in saved sub-pointer; stagefam1/stagerule1. |
 | st1a/text_80113460 | `func_80117B0C` | func_80117B0C (st1a/text_80113460) (nonmatching): 2 differing lines (score 10) | ABI/load-base register mismatch; stageasm24/stagesingle4; prior searches exhausted. |
@@ -107,7 +107,7 @@ FUNCTIONAL source is preserved even for the four baseline zeroes.
 | st1e/text | `func_80100D84` | func_80100D84 (st1e/text) (nonmatching): 23 differing lines, size 204 vs 220 bytes (score 512) | Write-only vector/frame stores; stageasm21/stagesingle3/retry10b. |
 | st04/text | `func_80103498` | func_80103498 (st04/text) (nonmatching): 38 differing lines, size 540 vs 552 bytes (score 704) | One-use pause-table address across calls remains refused; stagerule1/retry7c ruling. |
 | shl_04/text | `func_800D8AE4` | func_800D8AE4 (shl_04/text) (nonmatching): 37 differing lines (score 793) | Frame gap sp+0x20..0x37 has no single covering sibling; stageasm54/leftover1. |
-| st06/text_80103438 | `func_80103438` | func_80103438 (st06/text_80103438) (nonmatching): 47 differing lines, size 708 vs 728 bytes (score 950) | Mixed player views needed by closer form; stagesingle1/retry2a. |
+| st06/intro_cue_steps | `func_80103438` | func_80103438 (st06/intro_cue_steps) (nonmatching): 47 differing lines, size 708 vs 728 bytes (score 950) | Mixed player views needed by closer form; stagesingle1/retry2a. |
 | st12/text_80105994 | `func_80105DA0` | func_80105DA0 (st12/text_80105994) (nonmatching): 50 differing lines, size 440 vs 472 bytes (score 1073) | Always-zero turn local; stagefam5/retry7b/retry10b. |
 | st13/text_80110A10 | `func_80110E1C` | func_80110E1C (st13/text_80110A10) (nonmatching): 50 differing lines, size 440 vs 472 bytes (score 1073) | Same always-zero turn-local family; stagefam5/retry10b. |
 | st1a/text_80113460 | `func_80116874` | func_80116874 (st1a/text_80113460) (nonmatching): 21 differing lines, size 304 vs 316 bytes (score 1234) | Early +0x4E0 pointer; typed pass would need a callee change outside the source pool; stagefam2/walkstops1. |

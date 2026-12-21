@@ -54,8 +54,8 @@ Plain trials used the configured compiler, expected objects and normal linked ad
 | `src/ovl/st05/paprika_and_talkers.c` `St05_step_downtown_contact_actor` | D5 | skipped: live file claim | mml-m7-stgapply74fix-r1 (parked), /home/chris/MML1-farmhits/docs/claims.md:2159 |
 | `src/ovl/st05/tossed_object.c` `St05_init_turned_model_object` | D5 | skipped: live file claim | mml-m7-stgapply74fix-r1 (parked), /home/chris/MML1-farmhits/docs/claims.md:2159 |
 | `src/ovl/st05/timed_trial.c` `Stg_anim_palette_step` | D5 | skipped: live file claim | mml-m7-stgapply74fix-r1 (parked), /home/chris/MML1-farmhits/docs/claims.md:2158; mml-m7-stgapply74fix-r1 (parked), /home/chris/MML1-farmhits/docs/claims.md:2159 |
-| `src/ovl/st06/text_8011146C.c` `func_80111DF0` | D7 | skipped: live file claim | mml-m7-stgapply74fix-r1 (parked), /home/chris/MML1-farmhits/docs/claims.md:2159 |
-| `src/ovl/st06/text_80117290.c` `Stg_homing_shot_init` | D5 | skipped: live file claim | mml-m7-stgapply74fix-r1 (parked), /home/chris/MML1-farmhits/docs/claims.md:2158; mml-m7-stgapply74fix-r1 (parked), /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st06/path_movers_and_talkers.c` `func_80111DF0` | D7 | skipped: live file claim | mml-m7-stgapply74fix-r1 (parked), /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st06/flyers_and_routes.c` `Stg_homing_shot_init` | D5 | skipped: live file claim | mml-m7-stgapply74fix-r1 (parked), /home/chris/MML1-farmhits/docs/claims.md:2158; mml-m7-stgapply74fix-r1 (parked), /home/chris/MML1-farmhits/docs/claims.md:2159 |
 | `src/ovl/st07/text.c` `Stg_anim_palette_step` | D5 | skipped: live file claim | mml-m7-stgapply74fix-r1 (parked), /home/chris/MML1-farmhits/docs/claims.md:2158; mml-m7-stgapply74fix-r1 (parked), /home/chris/MML1-farmhits/docs/claims.md:2159 |
 | `src/ovl/st08/text_801105AC.c` `St08_init_y_turned_model_object` | D5 | skipped: live file claim | mml-m7-stgapply74fix-r1 (parked), /home/chris/MML1-farmhits/docs/claims.md:2159 |
 | `src/ovl/st08/text_801105AC.c` `Stg_anim_palette_step` | D5 | skipped: live file claim | mml-m7-stgapply74fix-r1 (parked), /home/chris/MML1-farmhits/docs/claims.md:2159 |

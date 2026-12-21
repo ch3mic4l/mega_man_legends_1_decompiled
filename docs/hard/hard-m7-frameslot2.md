@@ -62,10 +62,10 @@ ever given a stack slot, which the lever needs; **(c)** more than 8 untouched by
 | `src/ovl/st05/stage_objects.c:4741` | Stg_throwable_fly | 0x38 | 24 | aaaa......RRR. | c | 24 B untouched in 0x10+24[aR] |
 | `src/ovl/st05/stage_objects.c:4876` | Stg_step_launched_object_blink_out | 0x30 | 16 | aaaa....RRR. | c | 16 B untouched in 0x10+16[aR] |
 | `src/ovl/st05/stage_objects.c:6122` | Stg_hoverer_chase_player | 0x58 | 32 | aaaassSs........RRRRR. | c | 32 B untouched in 0x20+32[sR] |
-| `src/ovl/st06/text_80105D20.c:50` | St06_cutscene_stage_step | 0x40 | 16 | aaaa....RRRRRRR. | c | 16 B untouched in 0x10+16[aR] |
-| `src/ovl/st06/text_801142A8.c:242` | Stg_init_contact_approach | 0x48 | 28 | aaaa&s....&...RRRR | c | 28 B untouched in 0x18+16[s&] 0x2C+12[&R] |
-| `src/ovl/st06/text_80117290.c:2904` | Stg_throwable_fly | 0x38 | 24 | aaaa......RRR. | c | 24 B untouched in 0x10+24[aR] |
-| `src/ovl/st06/text_80117290.c:3017` | Stg_step_launched_object_blink_out | 0x30 | 16 | aaaa....RRR. | c | 16 B untouched in 0x10+16[aR] |
+| `src/ovl/st06/cutscene_stage_step.c:50` | St06_cutscene_stage_step | 0x40 | 16 | aaaa....RRRRRRR. | c | 16 B untouched in 0x10+16[aR] |
+| `src/ovl/st06/leashed_scene_actors.c:242` | Stg_init_contact_approach | 0x48 | 28 | aaaa&s....&...RRRR | c | 28 B untouched in 0x18+16[s&] 0x2C+12[&R] |
+| `src/ovl/st06/flyers_and_routes.c:2904` | Stg_throwable_fly | 0x38 | 24 | aaaa......RRR. | c | 24 B untouched in 0x10+24[aR] |
+| `src/ovl/st06/flyers_and_routes.c:3017` | Stg_step_launched_object_blink_out | 0x30 | 16 | aaaa....RRR. | c | 16 B untouched in 0x10+16[aR] |
 | `src/ovl/st0a/text_8010F1F0.c:1514` | Stg_throwable_fly | 0x38 | 24 | aaaa......RRR. | c | 24 B untouched in 0x10+24[aR] |
 | `src/ovl/st0a/text_8010F1F0.c:1630` | Stg_step_launched_object_blink_out | 0x30 | 16 | aaaa....RRR. | c | 16 B untouched in 0x10+16[aR] |
 | `src/ovl/st0b/text_8010A110.c:3522` | Stg_throwable_fly | 0x38 | 24 | aaaa......RRR. | c | 24 B untouched in 0x10+24[aR] |

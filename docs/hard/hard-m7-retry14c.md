@@ -22,7 +22,7 @@ rulings opens a form that avoids it.
 | `func_80116104` | st09/text_80115014 | MATCH (device form) | logged D7 `rec + 0xCC` pointer local (one field) | none |
 | `func_80102C7C` | st13/text | MATCH (device form) | the target reads `pos.y`/`pos.z` (`lhu 0x16/0x18`) between the fix-word updates and writes them back unchanged (`sh 0x16/0x18`), and `pos.x` likewise (`lhu 0x14`, `sh 0x14` in the `jr` delay slot): only position self-stores give that load/store shape. D2, refused (`hard-m7-devsweep1.md`, `hard-m7-retry12a.md`); the plain form is 38 lines, 220 / 244 B (`hard-m7-stagefam4.md`) and the family permuter run is logged in devsweep1 | report question (any honest spelling of a position write-back?) |
 | `func_80113878` | st09/text_80111650 | MATCH (device form) | same asm as `func_80102C7C`: D2 | as above |
-| `func_8011DEA8` | st06/text_80117290 | MATCH (device form) | same asm as `func_80102C7C`: D2 | as above |
+| `func_8011DEA8` | st06/flyers_and_routes | MATCH (device form) | same asm as `func_80102C7C`: D2 | as above |
 
 Family copies not touched (busy files, listed only): st00 `func_80110070`, st05 `func_80122764`, st0b `func_80111558`,
 st14 `func_801107AC`; also st0a `func_80112638` and shl_05 `func_800D935C` (both FUNCTIONAL, plain form 38 lines).

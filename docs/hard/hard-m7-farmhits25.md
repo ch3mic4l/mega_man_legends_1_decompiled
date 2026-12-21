@@ -65,14 +65,14 @@ is not MATCHING.
 
 | Function (unit) | Job, node | Run | Result |
 |---|---|---|---|
-| `func_80104344` (st06/text_80103438) | rojxyt71, white-box | 2700 s, 185397 iterations | best 50, no hit |
+| `func_80104344` (st06/intro_cue_steps) | rojxyt71, white-box | 2700 s, 185397 iterations | best 50, no hit |
 | `func_80100B6C` (st02/text) | rolleo3s, white-box | 111 s, 2154 | score 0 with a junk `short new_var` |
 | `func_80101218` (st11/text) | rolyk8xr, big-box | 151 s, 7754 | score 0 with `StgSub *new_var` |
 | `func_80101F5C` (st10/text) | rom2vgc0, big-box | 53 s, 2662 | score 0 with `u8 *new_var` |
 | `func_801028DC` (st0c/text) | rombkjh5, dl360 | 22 s, 495 | score 0 with `StgSub *new_var` |
 | `func_801029CC` (st0a/text) | romooq1a, dl360 | 107 s, 2779 | score 0 with `u8 *new_var` |
 | `func_8010787C` (st17/text_8010702C) | romtbdtc, dl360 | 6 s, 71 | score 0 with `u8 *new_var = (u8 *)h + 0x4E0` |
-| `func_80108F6C` (st06/text_80107B94) | ron5k2bd, dl360 | 343 s, 7815 | score 0 with `u8 *new_var` and `if (1) { return; }` |
+| `func_80108F6C` (st06/near_actors) | ron5k2bd, dl360 | 343 s, 7815 | score 0 with `u8 *new_var` and `if (1) { return; }` |
 | `func_8010B438` (st05/hoppers_and_offset_actors) | rq8z50q9, big-box | 74 s, 2830 | score 0 with `StgSub *new_var = &rec->sub` |
 | `func_8010CE38` (st05/near_actors) | rq93xszq, big-box | 2700 s, 204629 | best 70, no hit |
 | `func_8010E03C` (st14/text_8010CB98) | rq98oq9w, big-box | 1 s, 19 | score 0 with `u8 *new_var = h + 0x500` |

@@ -24,10 +24,10 @@ Scratch scores are rejection evidence; they do not establish a normal linked MAT
 | 71 | `st05/stage_objects` / `func_80123878` | 45; 436/424; 1957 | 59; 436/424; 3112 | Miss; original FUNCTIONAL retained. |
 | 74 | `st05/stage_objects` / `func_80125880` | 72; 960/980; 1266 | 72; 960/980; 1266 | Miss; original FUNCTIONAL retained. |
 | 76 | `st05/stage_objects` / `func_8012A16C` | 25; 572/572; 355 | 49; 572/572; 480 | Miss; original FUNCTIONAL retained. |
-| 102 | `st06/text_80117290` / `func_8011A59C` | 22; 572/572; 340 | 46; 572/572; 465 | Miss; original FUNCTIONAL retained. |
-| 104 | `st06/text_80117290` / `func_8011CBE4` | 59; 716/720; 2175 | 59; 716/720; 2175 | Miss; original FUNCTIONAL retained. |
-| 108 | `st06/text_80117290` / `func_8011EEBC` | 6; 756/760; 320 | 40; 752/760; 1360 | Miss; original FUNCTIONAL retained. |
-| 109 | `st06/text_80117290` / `func_8011FC94` | 30; 420/424; 1493 | 44; 420/424; 2788 | Miss; original FUNCTIONAL retained. |
+| 102 | `st06/flyers_and_routes` / `func_8011A59C` | 22; 572/572; 340 | 46; 572/572; 465 | Miss; original FUNCTIONAL retained. |
+| 104 | `st06/flyers_and_routes` / `func_8011CBE4` | 59; 716/720; 2175 | 59; 716/720; 2175 | Miss; original FUNCTIONAL retained. |
+| 108 | `st06/flyers_and_routes` / `func_8011EEBC` | 6; 756/760; 320 | 40; 752/760; 1360 | Miss; original FUNCTIONAL retained. |
+| 109 | `st06/flyers_and_routes` / `func_8011FC94` | 30; 420/424; 1493 | 44; 420/424; 2788 | Miss; original FUNCTIONAL retained. |
 | 167 | `st0b/text_80101270` / `func_801058E4` | 27; 1252/1252; 630 | 27; 1252/1252; 760 | Miss; original FUNCTIONAL retained. |
 
 ## Hypotheses and legal conditions

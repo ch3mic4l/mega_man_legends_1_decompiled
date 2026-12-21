@@ -140,9 +140,9 @@ From `tools/devicelint.py --classify` at the trial's last commit. The remaining 
 | `st05/vertical_scene_actors.c` | 1 | decomp |
 | `st05/stage_objects.c` | 15 | lane3 |
 | `st05/tossed_object.c` | 2 | farmhits |
-| `st06/text_80101DAC.c` | 3 | decomp |
-| `st06/text_8011146C.c` | 1 | decomp |
-| `st06/text_80117290.c` | 10 | lane3 |
+| `st06/flag_steps_and_scene_slots.c` | 3 | decomp |
+| `st06/path_movers_and_talkers.c` | 1 | decomp |
+| `st06/flyers_and_routes.c` | 10 | lane3 |
 | `st08/text_80102498.c` | 2 | decomp |
 | `st08/text_801077AC.c` | 6 | decomp |
 | `st08/text_8010B248.c` | 6 | decomp |

@@ -8,8 +8,8 @@ macro; computed-pair macro, classes E and C-wide-computed; pair macros for class
 
 | Function | Unit | Size | Form |
 |---|---|---|---|
-| st06 `func_80115128` | text_801142A8 | 176 | `STG_SET_BYTE_QUAD` for the f08..f0B and f0C..f0F clears; `(u8)r->f0C` read |
-| st06 `func_80110CFC` | text_8010FF90 | 292 | `STG_SET_HALF_PAIR_WORD` for the +0x364 address over f364/f366; pair macros at +0x64, +0x330, +0x334, f354.x/y; `&r->f03` pass. The +0x36A/+0x36B/+0x36C byte stores keep the forms the MATCHING st0a/st0c/st10/st11 actors use |
+| st06 `func_80115128` | leashed_scene_actors | 176 | `STG_SET_BYTE_QUAD` for the f08..f0B and f0C..f0F clears; `(u8)r->f0C` read |
+| st06 `func_80110CFC` | charge_and_path_actors | 292 | `STG_SET_HALF_PAIR_WORD` for the +0x364 address over f364/f366; pair macros at +0x64, +0x330, +0x334, f354.x/y; `&r->f03` pass. The +0x36A/+0x36B/+0x36C byte stores keep the forms the MATCHING st0a/st0c/st10/st11 actors use |
 | st03 `func_8010A788`, `func_8010C7E8`, `func_8010D268`, `func_8010DAE8` | text_8010A5D0, text_8010BB0C, text_8010CD68 | | `STG_SET_BYTE_PAIR_HALF(sub.f2, sub.cnt, rand())` at +0x34A; `rec->sub` for the +0x348 view; `STG_SET_BYTE_PAIR` for state/f0B |
 
 ## Kept FUNCTIONAL or not tried

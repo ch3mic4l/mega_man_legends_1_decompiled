@@ -114,8 +114,8 @@ A positive gain flags a strict improvement. For tied alternatives prefer fewer c
 | st05 | `src/ovl/st05/stage_objects.c` | `Stg_spawn_player_orbit_shot` | 368 | Pa/0u | 0 | Pa/0s | 0 | +0 | 368 / 368 |
 | st05 | `src/ovl/st05/trial_opening.c` | `St05_set_message_value_by_count` | 204 | Pa/0u | 0 | Pa/0s | 0 | +0 | 204 / 204 |
 | st05 | `src/ovl/st05/timed_trial.c` | `St05_step_message_35` | 432 | Pa/0u | 0 | Pa/0s | 0 | +0 | 432 / 432 |
-| st06 | `src/ovl/st06/text_8011146C.c` | `Stg_path_mover_step` | 1232 | Pa/0u | 304 | Pa/0s | 304 | +0 | 1232 / 1232 |
-| st06 | `src/ovl/st06/text_80117290.c` | `Stg_linked_slot_create` | 276 | Pa/0u | 0 | Pa/0s | 0 | +0 | 276 / 276 |
+| st06 | `src/ovl/st06/path_movers_and_talkers.c` | `Stg_path_mover_step` | 1232 | Pa/0u | 304 | Pa/0s | 304 | +0 | 1232 / 1232 |
+| st06 | `src/ovl/st06/flyers_and_routes.c` | `Stg_linked_slot_create` | 276 | Pa/0u | 0 | Pa/0s | 0 | +0 | 276 / 276 |
 | st07 | `src/ovl/st07/text.c` | `Stg_entry_setup` | 348 | Pa/0u | 10 | Pa/0s | 10 | +0 | 348 / 348 |
 | st09 | `src/ovl/st09/text_80103E80.c` | `St09_init_ground_offset_actor` | 356 | Pa/0u | 4 | Pa/0s | 4 | +0 | 356 / 356 |
 | st09 | `src/ovl/st09/text_801178B4.c` | `Stg_spawn_pass_class21` | 924 | Pa/0u | 228 | Pb/0u | 228 | +0 | 880 / 884 |
@@ -219,8 +219,8 @@ Each row follows grid order. NxK means K successive scores of N. E marks a compi
 | st05/stage_objects | `Stg_spawn_player_orbit_shot` | 0x2 4x2 0x4 52x2 54x2 52x4 12x2 16x2 12x4 52x2 54x2 52x4 |
 | st05/trial_opening | `St05_set_message_value_by_count` | 0x2 1x2 0x4 49x8 19x2 20x2 19x4 44x8 |
 | st05/timed_trial | `St05_step_message_35` | 0x2 7x2 0x4 87x2 90x2 87x4 0x2 7x2 0x4 88x2 91x2 88x4 |
-| st06/text_8011146C | `Stg_path_mover_step` | 304x8 308x8 306x8 307x8 |
-| st06/text_80117290 | `Stg_linked_slot_create` | 0x2 4x2 0x4 58x8 0x2 4x2 0x4 57x8 |
+| st06/path_movers_and_talkers | `Stg_path_mover_step` | 304x8 308x8 306x8 307x8 |
+| st06/flyers_and_routes | `Stg_linked_slot_create` | 0x2 4x2 0x4 58x8 0x2 4x2 0x4 57x8 |
 | st07/text | `Stg_entry_setup` | 10x2 69x2 10x4 79x8 10x2 69x2 10x4 81x8 |
 | st09/text_80103E80 | `St09_init_ground_offset_actor` | 4x2 11x2 4x4 90x8 4x2 11x2 4x4 89x8 |
 | st09/text_801178B4 | `Stg_spawn_pass_class21` | 228x8 229x2 230x2 229x6 228x2 229x4 228x2 229x2 228x4 |

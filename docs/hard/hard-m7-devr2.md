@@ -95,9 +95,9 @@ or completed semantic reviews. Counts: lane4 20, lane3 20, swfix 21, lane6 23;
 | Tree(s) | File:line | Function |
 | --- | --- | --- |
 | lane4, lane3, swfix, lane6 | `src/ovl/st03/text_8010EC54.c:953` | `func_8011006C` |
-| lane4, lane3, swfix, lane6 | `src/ovl/st06/text_8010FF90.c:398` | `func_80110AF0` |
-| lane4, lane3, swfix, lane6 | `src/ovl/st06/text_8010FF90.c:437` | `func_80110BA4` |
-| lane4, lane3, swfix, lane6 | `src/ovl/st06/text_8011146C.c:359` | `func_80111DF0` |
+| lane4, lane3, swfix, lane6 | `src/ovl/st06/charge_and_path_actors.c:398` | `func_80110AF0` |
+| lane4, lane3, swfix, lane6 | `src/ovl/st06/charge_and_path_actors.c:437` | `func_80110BA4` |
+| lane4, lane3, swfix, lane6 | `src/ovl/st06/path_movers_and_talkers.c:359` | `func_80111DF0` |
 | swfix | `src/ovl/st09/text_8010A13C.c:1044` | `func_8010BED8` |
 | swfix | `src/ovl/st09/text_8010A13C.c:1738` | `func_8010D3A4` |
 | lane4, lane3, lane6 | `src/ovl/st09/text_8010A13C.c:1745` | `func_8010D3A4` |

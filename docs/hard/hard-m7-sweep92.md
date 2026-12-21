@@ -38,7 +38,7 @@ The same kind of tail (`saved_reg_s0` and `$v0` read before they are set): the f
 the target reads the increment through `a0` (`move a0,s0` first, then `lbu v0,8(a0)`), cc1 reads it through `s0`. Every spelling tried (local view,
 `+= 1`, `void *` with casts at the uses) gives the same line; the farm permuter found nothing better in 121,000 iterations.
 
-### func_80118884 (`src/ovl/st06/text_80117290.c`, 96 B)
+### func_80118884 (`src/ovl/st06/flyers_and_routes.c`, 96 B)
 Is the position inside a window of D_801258C0..C6? Best plain form (`dx`, `dz` locals, `outside` first): 100 B against 96 B, 20 differing lines (score 310). The target
 returns through `$v0` directly (`li v0,1` in the first delay slot); cc1 keeps the result in `a2` and ends with a `move v0,a2`. Return expressions
 (`&&` chain, `?:`, two returns) are worse (score 405 to 600). Farm: best 220 with a dead `if`.

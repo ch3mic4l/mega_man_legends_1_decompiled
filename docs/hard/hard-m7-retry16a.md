@@ -47,7 +47,7 @@ ruling after 2026-11-04 opens it. Not retried.
 Not retried, each with its blocking form already in `docs/hard*.md`:
 
 - 43 more score 5..480 only because the device-free form misses and the
-  device is refused: 19 f15C, 21 D7 (mostly the st06 `text_801142A8.c` and
+  device is refused: 19 f15C, 21 D7 (mostly the st06 `leashed_scene_actors.c` and
   st19 `text_80112D00.c` effect setters), 2 F354 (`Stg_entry_setup` in st02
   and st07), 1 carry temp (st19 `func_80111C08`). st06 `func_8011D4AC`
   (D12) is in the near-miss table.
