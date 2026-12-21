@@ -359,9 +359,6 @@ FRENB3_ROWS = (
     "bl-fakematch-ovl.st0d-Stg_step_scene_model_scripts_and_animation-1",
     "bl-fakematch-ovl.st0e-Stg_init_flagged_model_effect-1",
     "bl-fakematch-ovl.st0e-Stg_init_flagged_model_effect-2",
-    "bl-fakematch-ovl.st17-St17_group_09_step_scene_scripts-1",
-    "bl-fakematch-ovl.st17-St17_group_09_step_scene_scripts-2",
-    "bl-fakematch-ovl.st17-St17_group_09_step_scene_scripts-3",
     "bl-fakematch-ovl.st17-St17_group_0B_step_scene_scripts-1",
     "bl-fakematch-ovl.st18-St18_play_four_frame_uv_anim_once-1",
     "bl-fakematch-ovl.st18-St18_play_four_frame_uv_anim_once-2",
@@ -452,6 +449,22 @@ FRENB4_ROWS = (
     "bl-formlint-ovl.st1d-Stg_gunner_update-8",
     "bl-formlint-ovl.st0e-Stg_actor_knockback_step-1",
 )
+# m7-lintsweep1fix1 r1 ([P20b], review P2 #1 of m7-lintsweep1 r1): rows whose bodies only identifier renames changed after their
+# old base (the identifiers-only token scan of every step, MJS 261220-224414-2f42c5), re-keyed in place at lane4 1753f708c4: history
+# key, body hash and the text the history walk prints there. The St17_group_09 rows moved here from FRENB3_ROWS; St17_group_0B -2 is
+# the second text the same walk prints (own rename note).
+LINTSWEEP1FIX1_BASE = "1753f708c41f17dd33508217e6b2f3c86b75cd37"
+LINTSWEEP1FIX1_ROWS = (
+    "bl-fakematch-ovl.st0c-Stg_actor_shadow_step-1",
+    "bl-fakematch-ovl.st17-St17_group_0B_actor_update-1",
+    "bl-fakematch-ovl.st17-St17_group_0B_actor_update-2",
+    "bl-fakematch-ovl.st17-St17_group_09_step_scene_scripts-1",
+    "bl-fakematch-ovl.st17-St17_group_09_step_scene_scripts-2",
+    "bl-fakematch-ovl.st17-St17_group_09_step_scene_scripts-3",
+    "bl-devicelint-split-alias-ovl.st09-Stg_ground_check_flags-1",
+    "bl-devicelint-split-alias-ovl.st14-Stg_ground_check_flags-1",
+    "bl-devicelint-split-alias-ovl.st1a-Stg_ground_check_flags-1",
+)
 # Rows whose body was renamed after their census, each pinned by exact entry ID.
 PINNED_RENAME_BASES = {
     **FRENB1FIX2_RESTORED,
@@ -460,6 +473,7 @@ PINNED_RENAME_BASES = {
     **dict.fromkeys(FRENB2_ROWS, FRENB2_BASE),
     **dict.fromkeys(FRENB3_ROWS, FRENB3_BASE),
     **dict.fromkeys(FRENB4_ROWS, FRENB4_BASE),
+    **dict.fromkeys(LINTSWEEP1FIX1_ROWS, LINTSWEEP1FIX1_BASE),
     # m7-lane8carry2: 8f891d02b825 renamed this body's callee to Stg_near_stand_anim.
     ST06_PICK_BASELINE_ID: "8f891d02b8251e087b4de3fe3013a5fda3f382aa",
     # m7-gname11 (merged d4cfa7da24) renamed D_8011CB08 on the cast line; m7-gname11fix1 keyed the row to the promotion/split-cast
@@ -532,6 +546,15 @@ def test_frenb2_pins_only_the_renamed_bodies():
         row = rows[key]
         assert row["base"] == FRENB2_BASE, key
         source = show_pinned(FRENB2_BASE, row["file"])
+        assert lint_accepted.definition_sha(source, row["function"]) == row["body_sha256"], key
+
+
+def test_lintsweep1fix1_pins_only_the_renamed_bodies():
+    rows = {e["id"]: e for e in lint_accepted.Baseline(root=str(ROOT)).entries()}
+    for key in LINTSWEEP1FIX1_ROWS:
+        row = rows[key]
+        assert row["base"] == LINTSWEEP1FIX1_BASE, key
+        source = run(ROOT, "git", "show", f"{LINTSWEEP1FIX1_BASE}:{row['file']}").stdout
         assert lint_accepted.definition_sha(source, row["function"]) == row["body_sha256"], key
 
 

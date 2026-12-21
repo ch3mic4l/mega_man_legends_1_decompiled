@@ -295,7 +295,7 @@ void Motion_step_object(u8 *rec, u8 *sub) {
         rec[0x110] = sub[0x13];
     }
     if (rec[0xAD] != rec[0xAC]) {
-        Actor_anim_select_yaw_pose(rec, rec[0xAC], 0);
+        Actor_anim_select_yaw_pose(rec, rec[0xAC], 0); /* PS1-layout */
     } else {
         Actor_anim_tick_b(rec);
     }

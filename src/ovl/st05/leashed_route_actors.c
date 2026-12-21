@@ -2007,7 +2007,7 @@ void St05_step_support_choice_actor_face_player(StgRec *obj) {
         /* fallthrough */
     case 1:
         base = obj->f56 + *(s16 *)(sub + 0xA);
-        *(u16 *)(sub + 0xA) = (*(u16 *)(sub + 0xA) + Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, base & 0xFFF, obj->f64)) & 0xFFF;
+        *(u16 *)(sub + 0xA) = (*(u16 *)(sub + 0xA) + Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, base & 0xFFF, obj->f64)) & 0xFFF; /* PS1-layout */
         break;
     }
     if (obj->f0F & 2) {
