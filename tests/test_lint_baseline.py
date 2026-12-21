@@ -498,11 +498,23 @@ def test_a_second_st00_row_cannot_use_the_rename_revision(monkeypatch):
     a_second_row_cannot_use_the_rename_revision(monkeypatch, ST00_DIE_BASELINE_ID)
 
 
+def show_pinned(rev, path):
+    """`path` at the pinned revision `rev`; a file renamed since (m7-filenames1: the row's `file` names the new path) is read
+    under the one path git's rename detection maps it from, else the test fails (never another file's text)."""
+    r = run(ROOT, "git", "show", f"{rev}:{path}", ok=(0, 128))
+    if r.returncode == 0:
+        return r.stdout
+    moved = run(ROOT, "git", "diff", "--name-status", "--find-renames", "-l0", "--diff-filter=R", rev, "HEAD", "--", "src/").stdout
+    old = [f[1] for f in (ln.split("\t") for ln in moved.splitlines()) if len(f) == 3 and f[2] == path]
+    assert len(old) == 1, f"{path}: not at {rev} and not one rename since ({old})"
+    return run(ROOT, "git", "show", f"{rev}:{old[0]}").stdout
+
+
 def test_nameglob2_pins_only_the_renamed_bodies():
     rows = {e["id"]: e for e in lint_accepted.Baseline(root=str(ROOT)).entries()}
     for key in NAMEGLOB2_ROWS:
         row = rows[key]
-        source = run(ROOT, "git", "show", f"{NAMEGLOB2_BASE}:{row['file']}").stdout
+        source = show_pinned(NAMEGLOB2_BASE, row["file"])
         assert lint_accepted.definition_sha(source, row["function"]) == row["body_sha256"], key
 
 
@@ -510,7 +522,7 @@ def test_frenb1fix1_pins_only_the_renamed_bodies():
     rows = {e["id"]: e for e in lint_accepted.Baseline(root=str(ROOT)).entries()}
     for key in FRENB1FIX1_ROWS:
         row = rows[key]
-        source = run(ROOT, "git", "show", f"{FRENB1FIX1_BASE}:{row['file']}").stdout
+        source = show_pinned(FRENB1FIX1_BASE, row["file"])
         assert lint_accepted.definition_sha(source, row["function"]) == row["body_sha256"], key
 
 
@@ -519,7 +531,7 @@ def test_frenb2_pins_only_the_renamed_bodies():
     for key in FRENB2_ROWS:
         row = rows[key]
         assert row["base"] == FRENB2_BASE, key
-        source = run(ROOT, "git", "show", f"{FRENB2_BASE}:{row['file']}").stdout
+        source = show_pinned(FRENB2_BASE, row["file"])
         assert lint_accepted.definition_sha(source, row["function"]) == row["body_sha256"], key
 
 

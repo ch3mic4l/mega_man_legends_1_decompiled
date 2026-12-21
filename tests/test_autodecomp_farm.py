@@ -94,7 +94,7 @@ def test_nearmiss_refuses_what_the_feeder_would_reject(tmp_path):
     assert ad.write_nearmiss(tmp_path, draft_dict(unit="logo/text"), 1, "abc1234", "x").startswith("skipped: unit logo/text")
     assert ad.write_nearmiss(tmp_path, draft_dict(unit="main/game"), 1, "abc1234", "x").startswith("skipped: unit main/game")      # the feeder rejects a main patch
     assert ad.write_nearmiss(tmp_path, draft_dict(patch="+nothing\n"), 1, "abc1234", "x").startswith("skipped: the patch")
-    assert ad.write_nearmiss(tmp_path, draft_dict(unit="st0a/woods_boss"), 0, "abc1234", "x") == "written"      # a score 0 draft is a near-miss of 0 lines
+    assert ad.write_nearmiss(tmp_path, draft_dict(unit="st0a/text_80108794"), 0, "abc1234", "x") == "written"      # a score 0 draft is a near-miss of 0 lines
     assert not list(tmp_path.glob("logo*"))
 
 
@@ -492,7 +492,7 @@ def test_preprocess_runs_in_the_text_sources_tree_with_its_headers(tmp_path):
 
 
 def test_nearmiss_replaces_its_own_earlier_one_but_keeps_the_swarms(tmp_path):
-    d = draft_dict(unit="st0a/woods_boss")
+    d = draft_dict(unit="st0a/text_80108794")
     k = ad.nearmiss_key(d["unit"], d["func"])
     assert ad.write_nearmiss(tmp_path, d, 5, "abc1234", "x") == "written"
     assert ad.write_nearmiss(tmp_path, d, 9, "abc1234", "y") == "written"          # our own: replaced even by a worse (re-measured) one

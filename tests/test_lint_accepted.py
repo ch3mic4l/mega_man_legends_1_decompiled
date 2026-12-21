@@ -629,7 +629,7 @@ def test_the_real_list_parses_and_names_only_the_ruled_findings():
 # --- the reviewer's probe on the real history (m7-linttool1fix2 review P2) ------------------------------------------------------------------
 
 LANE3_TIP = "9815873fc5"      # lane3's tip the m7-stgpair4fix2 review cleared; on master since its merge
-ST09 = "src/ovl/st09/ground_objects.c"
+ST09 = "src/ovl/st09/text_8010A13C.c"
 
 
 def probe_commit(clone, old, new):
@@ -677,7 +677,7 @@ def test_the_reviewers_probe_counts_on_the_real_history(tmp_path):
 
 
 # --- m7-harden2: carried row 5 (m7-linttool1fix3 review P2 #1) -------------------------------------------------------------------------
-HISTORY = {"src/ovl/st09/ground_objects.c": ("func_8010E94C", "st09"), "src/ovl/st13/text_80104F90.c": ("func_8010F4A0", "st13"),
+HISTORY = {"src/ovl/st09/text_8010A13C.c": ("func_8010E94C", "st09"), "src/ovl/st13/text_80104F90.c": ("func_8010F4A0", "st13"),
            "src/ovl/st1a/text_8010C530.c": ("func_8010EB74", "st1a")}
 
 

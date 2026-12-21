@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """famapply.py ROOT REP COPY... [--dry]   apply the C of one function (REP) to identical-asm copies (COPY...).
 
-REP and COPY are `UNIT/FILE:FUNC` (st05/text:func_801224C8, st0b/effects_and_shots:func_801112BC). ROOT is a worktree (the swarm tree, the match
+REP and COPY are `UNIT/FILE:FUNC` (st05/text:func_801224C8, st0b/text_8010A110:func_801112BC). ROOT is a worktree (the swarm tree, the match
 tree). REP must be C in its file (MATCHING, not under NON_MATCHING). Each COPY must still be `INCLUDE_ASM` in its own file.
 
 For each copy: the symbol sequence of the copy's .s (every %hi/%lo operand, jal target and jtbl_ label, in order) is zipped against the

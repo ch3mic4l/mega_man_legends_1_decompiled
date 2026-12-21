@@ -58,7 +58,7 @@ Claude-Session: https://claude.ai/code/session_017P4y4csdPzCAAiwfqxQsBb" 2> "$S/
     say "OK $(git rev-parse --short HEAD) $key: $rep family, $nf functions in $(echo $files | wc -w) files"
     continue
   fi
-  unit=${key%%-*}; f=src/ovl/$unit/${key#*-}.c   # key = <overlay>-<file> (st0b-scene_and_near_actors)
+  unit=${key%%-*}; f=src/ovl/$unit/${key#*-}.c   # key = <overlay>-<file> (st0b-text_80101270)
   mv "$p" "$base.processing"; funcs=$(tr '\n' ' ' < "$base.funcs" | sed 's/ $//')
   reject() { git checkout -q -- "$f"; mv "$base.processing" "$S/rejected/$id.patch"; mv "$base.funcs" "$S/rejected/$id.funcs"
              echo "$1" > "$S/rejected/$id.reason"; say "REJECT $id ($funcs): $1"; }
