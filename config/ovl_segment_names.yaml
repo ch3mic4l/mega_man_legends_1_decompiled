@@ -2,6 +2,7 @@
 # unit id -> {generated segment name (`text`, `text_<vram>`) -> descriptive name}; render() applies each to the unit's `.rodata`
 # and `c` rows. tools/rename.py writes a row when it renames a generated unit's file; keep the canonical form it writes.
 st00:
+  text: stage_entry_and_intro_cues
   text_801010C4: scene_cues
   text_80102C9C: charging_actors
   text_801053B8: leaping_actors
@@ -12,8 +13,10 @@ st00:
 st01:
   text: title_screen
 st02:
+  text: opening_flight_scene
   text_80103D8C: flight_motion
 st03:
+  text: area_spawns_and_forest_scenes
   text_801048E0: near_actors
   text_8010A5D0: forest_script_dialog
   text_8010B444: forest_dialog_partner
@@ -24,11 +27,13 @@ st03:
   text_8010EC54: walkers
   text_80111524: hoverers_tile_cubes
 st04:
+  text: area_spawns_and_near_actors
   text_801061D8: gate_tour_actors
   text_801094D8: awards
   text_8010A044: scene_child_messages
   text_8010A32C: held_player_messages
 st05:
+  text: title_intro_raid_scenes
   text_801060D4: roamers_and_spawns
   text_8010AECC: hoppers_and_offset_actors
   text_8010C8A0: near_actors
@@ -42,6 +47,7 @@ st05:
   text_8012B314: trial_opening
   text_8012BD2C: timed_trial
 st06:
+  text: area_spawns_and_city_hall_scenes
   text_80101DAC: flag_steps_and_scene_slots
   text_8010246C: intro_scene
   text_80103438: intro_cue_steps
@@ -63,11 +69,13 @@ st06:
 st07:
   text: attract_demo
 st08:
+  text: area_spawns_and_score_scene
   text_80102498: near_actors
   text_801077AC: walkers_and_painter
   text_8010B248: awards_and_trials
   text_801105AC: puff_and_tile_fx
 st09:
+  text: stage_entry_and_linked_chaser
   text_80103E80: ground_attacker
   text_801059D4: kind_actors
   text_8010A13C: ground_objects
@@ -76,6 +84,7 @@ st09:
   text_80116C14: sprite_fx
   text_801178B4: tile_triggers_and_shootables
 st0a:
+  text: woods_scenes_and_hopper
   text_80103168: near_actors
   text_801077D4: roaming_npcs
   text_80108794: woods_boss

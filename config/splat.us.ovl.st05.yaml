@@ -49,7 +49,7 @@ segments:
     start: 0x4
     vram: 0x80100004
     subsegments:
-      - [0x4, .rodata, text]
+      - [0x4, .rodata, title_intro_raid_scenes]
       - [0x2a0, .rodata, roamers_and_spawns]
       - [0x38c, .rodata, hoppers_and_offset_actors]
       - [0x3b8, .rodata, near_actors]
@@ -62,7 +62,7 @@ segments:
       - [0x80c, .rodata, tossed_object]
       - [0x860, .rodata, trial_opening]
       - [0x874, .rodata, timed_trial]
-      - [0x88c, c, text]
+      - [0x88c, c, title_intro_raid_scenes]
       - [0x60d4, c, roamers_and_spawns]
       - [0xaecc, c, hoppers_and_offset_actors]
       - [0xc8a0, c, near_actors]

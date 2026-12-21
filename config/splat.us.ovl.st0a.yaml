@@ -49,14 +49,14 @@ segments:
     start: 0x4
     vram: 0x80100004
     subsegments:
-      - [0x4, .rodata, text]
+      - [0x4, .rodata, woods_scenes_and_hopper]
       - [0x48, .rodata, near_actors]
       - [0x124, .rodata, roaming_npcs]
       - [0x160, .rodata, woods_boss]
       - [0x24c, .rodata, shots_and_particles]
       - [0x2c0, .rodata, sprite_fx]
       - [0x2d4, .rodata, boss_exit]
-      - [0x314, c, text]
+      - [0x314, c, woods_scenes_and_hopper]
       - [0x3168, c, near_actors]
       - [0x77d4, c, roaming_npcs]
       - [0x8794, c, woods_boss]

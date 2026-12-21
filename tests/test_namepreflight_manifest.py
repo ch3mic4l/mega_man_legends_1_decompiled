@@ -883,21 +883,21 @@ def overlay_setup(tmp_path, base_files, tip_edits, extra_claim="", moves=()):
     git(repo, "config", "user.name", "t")
     write(repo, "config/symbols.us.ovl.st05.txt", "St05_init = 0x80110000; // type:func\n")
     write(repo, "config/symbols.us.ovl.st06.txt", "St06_init = 0x80110000; // type:func\n")
-    write(repo, "src/ovl/st05/text.c", "void func_80122C34(StgRec *obj) {\n    obj->x = 1;\n}\n")
-    write(repo, "src/ovl/st06/text.c", "void func_80122C34(StgRec *obj) {\n    obj->x = 2;\n}\n")
+    write(repo, "src/ovl/st05/title_intro_raid_scenes.c", "void func_80122C34(StgRec *obj) {\n    obj->x = 1;\n}\n")
+    write(repo, "src/ovl/st06/area_spawns_and_city_hall_scenes.c", "void func_80122C34(StgRec *obj) {\n    obj->x = 2;\n}\n")
     for path, text in base_files:
         write(repo, path, text)
     claims(repo)
     base = commit(repo, "base")
     git(repo, "checkout", "-q", "-b", "swfix")
-    own_claim(repo, "m7-mine r1: `src/ovl/st05/text.c`, `src/ovl/st06/text.c`, `config/symbols.us.ovl.st05.txt`, "
+    own_claim(repo, "m7-mine r1: `src/ovl/st05/title_intro_raid_scenes.c`, `src/ovl/st06/area_spawns_and_city_hall_scenes.c`, `config/symbols.us.ovl.st05.txt`, "
                     "`config/symbols.us.ovl.st06.txt`, `include/ovl/st05obj.h`, `src/pc/functest/wraps.c`, "
                     "`src/pc/functest/st05_defer.c`" + extra_claim)
     for old, new in moves:
         git(repo, "mv", old, new)
     sym = repo / "config/symbols.us.ovl.st05.txt"
     sym.write_text(sym.read_text() + "St05_defer_free = 0x80122C34; // type:func\n")
-    p = repo / "src/ovl/st05/text.c"
+    p = repo / "src/ovl/st05/title_intro_raid_scenes.c"
     p.write_text(p.read_text().replace("func_80122C34", "St05_defer_free"))
     for path, text in tip_edits.items():
         write(repo, path, text)
@@ -941,7 +941,7 @@ def test_l1_an_overlay_name_no_other_unit_owns_counts_in_a_shared_file(tmp_path,
     """Item 1: once st06 renamed its copy too (no other unit owns the old name), a shared-file line naming no unit counts."""
     files = [("src/pc/functest/wraps.c", "/* func_80122C34 */\n")]
     repo, base = overlay_setup(tmp_path, files, {})
-    p = repo / "src/ovl/st06/text.c"
+    p = repo / "src/ovl/st06/area_spawns_and_city_hall_scenes.c"
     p.write_text(p.read_text().replace("func_80122C34", "St06_defer_free"))
     s = repo / "config/symbols.us.ovl.st06.txt"
     s.write_text(s.read_text() + "St06_defer_free = 0x80122C34; // type:func\n")
@@ -1128,15 +1128,15 @@ def test_l1_another_overlays_file_and_test_data_placed_in_another_unit_are_not_c
     """Item 1 passing control (the m7-stgfam5plus5 r1 demo's false hits): st00's file that only declares its own
     `func_80122C34` (no definition there: overlays never name each other's functions) is not st05's leftover, and a test
     file whose lines place the name in st08 only (synthetic data) is an `attributed` note; a test line naming st05 counts."""
-    files = [("src/ovl/st00/text.c", "void func_80122C34(u8 *arg0);\n"),
-             ("tests/test_y.py", 'T = {"src/ovl/st08/text.c": "func_80122C34();"}\nC = "func_80122C34();"\n'),
-             ("tests/test_z.py", 'T = {"src/ovl/st05/text.c": "func_80122C34();"}\n')]
+    files = [("src/ovl/st00/stage_entry_and_intro_cues.c", "void func_80122C34(u8 *arg0);\n"),
+             ("tests/test_y.py", 'T = {"src/ovl/st08/area_spawns_and_score_scene.c": "func_80122C34();"}\nC = "func_80122C34();"\n'),
+             ("tests/test_z.py", 'T = {"src/ovl/st05/title_intro_raid_scenes.c": "func_80122C34();"}\n')]
     repo, base = overlay_setup(tmp_path, files, {})
     code, out = manifest(repo, base, monkeypatch=monkeypatch, capsys=capsys)
     got = [l for l in out.splitlines() if l.startswith("namepreflight: [L1]")]
     assert len(got) == 1 and "`tests/test_z.py:1`" in got[0], out
     assert any(l.startswith("- attributed: `tests/test_y.py:2`") and "places in st08 only" in l for l in out.splitlines()), out
-    assert "src/ovl/st00/text.c" not in out.split("## Leftover old names")[1] and code == 1, out
+    assert "src/ovl/st00/stage_entry_and_intro_cues.c" not in out.split("## Leftover old names")[1] and code == 1, out
 
 
 # m7-reportfill1 (user 2026-11-26 item 9.5): each printed finding says what to change; an ack still matches the message alone.
@@ -1165,8 +1165,8 @@ def test_a_printed_t1_ends_with_its_fix_hint_and_an_ack_still_matches(tmp_path, 
 # `unit/text:OLD` wrapper key of m7-stgfam5plus6 r1 review P2 #1 and the `unit_OLD` functest registry row of m7-retrotool6 r1 review
 # P2). The failing control is the same tree with those lines left at the old name (hand-made, no rename.py run). ---
 WSIGS = "config/wrapper_sigs.yaml"
-WSIGS_TEXT = ('"st05/text:func_80122C34": one\n"st06/text:func_80122C34": two\n'
-              '"st05/text:func_80122C340": three\n')          # st06's own key and a longer address are never st05's rename
+WSIGS_TEXT = ('"st05/title_intro_raid_scenes:func_80122C34": one\n"st06/area_spawns_and_city_hall_scenes:func_80122C34": two\n'
+              '"st05/title_intro_raid_scenes:func_80122C340": three\n')          # st06's own key and a longer address are never st05's rename
 
 
 def rename_flow_repo(tmp_path):
@@ -1179,28 +1179,28 @@ def rename_flow_repo(tmp_path):
     git(repo, "config", "user.name", "t")
     write(repo, "config/symbols.us.ovl.st05.txt", "St05_init = 0x80110000; // type:func\n")
     write(repo, "config/symbols.us.ovl.st06.txt", "St06_init = 0x80110000; // type:func\n")
-    write(repo, "src/ovl/st05/text.c", "void func_80122C34(StgRec *obj) {\n    obj->x = 1;\n}\n")
-    write(repo, "src/ovl/st06/text.c", "void func_80122C34(StgRec *obj) {\n    obj->x = 2;\n}\n")
+    write(repo, "src/ovl/st05/title_intro_raid_scenes.c", "void func_80122C34(StgRec *obj) {\n    obj->x = 1;\n}\n")
+    write(repo, "src/ovl/st06/area_spawns_and_city_hall_scenes.c", "void func_80122C34(StgRec *obj) {\n    obj->x = 2;\n}\n")
     for path, text in ((WSIGS, WSIGS_TEXT), (REG, REG_TEXT), (REG_HDR, HDR_TEXT), (FXOLD, FX_TEXT)):
         write(repo, path, text)
     claims(repo)
     base = commit(repo, "base")
     git(repo, "checkout", "-q", "-b", "swfix")
-    own_claim(repo, "m7-mine r1: `src/ovl/st05/text.c`, `config/symbols.us.ovl.st05.txt`" + f", `{WSIGS}`" + REG_CLAIM)
+    own_claim(repo, "m7-mine r1: `src/ovl/st05/title_intro_raid_scenes.c`, `config/symbols.us.ovl.st05.txt`" + f", `{WSIGS}`" + REG_CLAIM)
     return repo, base
 
 
 def test_rename_tool_then_preflight_leaves_no_wrapper_key_or_registry_name(tmp_path, monkeypatch, capsys):
     """Passing control (the production path): `rename.py func func_80122C34 St05_defer_free --unit st05` rewrites the st05 wrapper
     key, the registry row, its declaration and the fixture (content and file name), and leaves st06's; the preflight over the
-    rename commit then finds no L1/L2 and exits 0. Fails with rename.py before c070216996 (the `st05/text:` key stayed: L1)."""
+    rename commit then finds no L1/L2 and exits 0. Fails with rename.py before c070216996 (the `st05/title_intro_raid_scenes:` key stayed: L1)."""
     import io
     import rename
     repo, base = rename_flow_repo(tmp_path)
     out = io.StringIO()
     rc = rename.run(repo, ["func", "func_80122C34", "St05_defer_free", "--unit", "st05", "--address", "0x80122C34"], out)
     assert rc in (0, 3), out.getvalue()                  # 3: st06's own mentions listed for a check by hand, nothing refused
-    assert (repo / WSIGS).read_text() == WSIGS_TEXT.replace('"st05/text:func_80122C34"', '"st05/text:St05_defer_free"')
+    assert (repo / WSIGS).read_text() == WSIGS_TEXT.replace('"st05/title_intro_raid_scenes:func_80122C34"', '"st05/title_intro_raid_scenes:St05_defer_free"')
     reg = (repo / REG).read_text()
     assert '{"st05_St05_defer_free", functest_st05_St05_defer_free}' in reg and '"st06_func_80122C34"' in reg, reg
     assert not (repo / FXOLD).exists() and (repo / FXNEW).is_file(), out.getvalue()
@@ -1210,13 +1210,13 @@ def test_rename_tool_then_preflight_leaves_no_wrapper_key_or_registry_name(tmp_p
 
 
 def test_hand_rename_leaving_the_wrapper_key_and_registry_row_fails_the_preflight(tmp_path, monkeypatch, capsys):
-    """Failing control: the same rename by hand (symbols file and definition only): the preflight names the `st05/text:` key (L1),
+    """Failing control: the same rename by hand (symbols file and definition only): the preflight names the `st05/title_intro_raid_scenes:` key (L1),
     the registry row, its declaration and the fixture (L2) and the fixture file name, exits 1; st06's lines and the longer address
     are no hit. The L2 registry lines fail with namepreflight before d52da8f125 (it saw only `st05__OLD`)."""
     repo, base = rename_flow_repo(tmp_path)
     sym = repo / "config/symbols.us.ovl.st05.txt"
     sym.write_text(sym.read_text() + "St05_defer_free = 0x80122C34; // type:func\n")
-    p = repo / "src/ovl/st05/text.c"
+    p = repo / "src/ovl/st05/title_intro_raid_scenes.c"
     p.write_text(p.read_text().replace("func_80122C34", "St05_defer_free"))
     commit(repo, "[sym] st05 rename")
     code, text = manifest(repo, base, monkeypatch=monkeypatch, capsys=capsys)

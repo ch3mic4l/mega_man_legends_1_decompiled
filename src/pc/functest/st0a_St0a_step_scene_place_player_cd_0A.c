@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic records only. m7-d16sweep6 r1: the word clears of +0xC (f0C..f0F, STG_SET_BYTE_QUAD) in the step 0 of
- * two st0a scene handlers in text.c, each followed by the step 1 wait (Actor_end_check returns 0 here, so the player is
+ * two st0a scene handlers in woods_scenes_and_hopper.c, each followed by the step 1 wait (Actor_end_check returns 0 here, so the player is
  * not touched):
  * - St0a_step_scene_place_player_cd_0A, f05 0: Camera_init_scene_motion(0, 0, 0); D_800BC7F0[0] = &St0a_cd_0A_scene_camera_commands, the word +0xA4 = &St0a_cd_0A_scene_cues; the clear;
  *   Pool_apply_flags(0xA, 0x80); Scene_spawn_record(St0a_cd_0A_scene_spawn_records), Scene_spawn_record(St0a_cd_0A_scene_spawn_records + 0x14); f05++; step 1:

@@ -37,7 +37,7 @@ void pc_hook_cpu_light_skip(void);
 void pc_hook_cpu_light_prim(void);
 void pc_hook_cpu_mask_halfword(int set);
 
-/* A MATRIX (include/psyq/libgte.h) whose translation part the game's code never sets but copies on (src/ovl/st00/text.c, St00_step_slot0_offset_attachment: the
+/* A MATRIX (include/psyq/libgte.h) whose translation part the game's code never sets but copies on (src/ovl/st00/stage_entry_and_intro_cues.c, St00_step_slot0_offset_attachment: the
  * output of MulMatrix0, which leaves the translation of its result alone). On the PS1 the copy carries whatever the stack held; here the
  * three translation words are set to 0 so the copy is defined. The rotation part is not touched. `m` is a `MATRIX *`. */
 void pc_hook_matrix_trans_zero(void *m);

@@ -329,10 +329,10 @@ def _rename_fixture(tree, extra=""):
     git(tree, "add", "config")
     audit_commit(tree, "include/rec.h", "typedef struct Rec { int lead; int f10; } Rec;\n", "[docs] header")
     body = '#include "rec.h"\nint func_A(Rec *r) {\n    return r->%s%s;\n}\n'
-    base = audit_commit(tree, "src/ovl/st05/text.c", body % ("f10", ""), "[st05] func_A")
+    base = audit_commit(tree, "src/ovl/st05/title_intro_raid_scenes.c", body % ("f10", ""), "[st05] func_A")
     (tree / "include/rec.h").write_text("typedef struct Rec { int lead; int count; } Rec;\n")
     git(tree, "add", "include/rec.h")
-    tip = audit_commit(tree, "src/ovl/st05/text.c", body % ("count", extra), "[sym] rec: name Rec count")
+    tip = audit_commit(tree, "src/ovl/st05/title_intro_raid_scenes.c", body % ("count", extra), "[sym] rec: name Rec count")
     return base, tip
 
 
@@ -3424,14 +3424,14 @@ def test_retrotool9_o7_o8_demotion_authority_and_stated_tiers(tree, monkeypatch)
 
 def test_retrotool9_o9_fakematch_marker_citations(tree, monkeypatch):
     monkeypatch.setattr(rp, "tier_pairs", lambda *a: [])
-    base = _commit(tree, "src/ovl/st05/text.c", "void Title_step_glyph_cues(void) {\n}\n", "[st05] sibling")
+    base = _commit(tree, "src/ovl/st05/title_intro_raid_scenes.c", "void Title_step_glyph_cues(void) {\n}\n", "[st05] sibling")
     _commit(tree, "src/ovl/st00/ruin_objects.c", "void Stg_step_jittered_sprite(void) {\n}\n", "[st00] sibling")
     base = git(tree, "rev-parse", "HEAD")
     bad = ("/* FAKEMATCH(frame-pad): unused 8-byte slot; sibling Title_step_glyph_cues is in another st00 file. */\n"
            "void Title_step_cue(void) {\n}\n")
     tip = _commit(tree, "src/ovl/st00/scene_cues.c", bad, "[st00] marker")
     found, _ = o_found(tree, o_report(tree, [], base=base, tip=tip), None)
-    assert [r for r, _ in found] == ["O9"] and "it is defined in src/ovl/st05/text.c" in found[0][1]
+    assert [r for r, _ in found] == ["O9"] and "it is defined in src/ovl/st05/title_intro_raid_scenes.c" in found[0][1]
     git(tree, "reset", "-q", "--hard", base)
     good = ("/* FAKEMATCH(frame-pad): unused 8-byte slot; sibling Stg_step_jittered_sprite is in st00/ruin_objects.c. */\n"
             "void Title_step_cue(void) {\n}\n")
