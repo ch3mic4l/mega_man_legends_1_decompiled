@@ -114,6 +114,7 @@ SCANS = {
     "tests/test_branches_servbot.py": ("config/branches.yaml", "config/servbot.yaml"),   # git.base = integration (m7-cutprep1)
     "tests/test_farm_placement.py": ("tools/",),                # no farm-host selection option in any tools/ file
     "tests/test_gatecode.py": ("config/splat.us.",),           # every config/splat.us.*.yaml has the C scan codesnap keys (m7-codesnapkey1)
+    "tests/test_gitrec_guard.py": ("tools/", "tests/"),        # no hand-written tab split of git output (m7-toolfix20a)
     "tests/test_mergetests_range.py": ("tools/orch/pytest_hook/",),   # copies the real hook files into its lane fixture
     "tests/test_orch_mergetests.py": ("tests/",),               # its guard reads every tests/test_*.py (m7-mergesel1fix1)
     "tests/test_namingsplit.py": ("docs/naming.md", "docs/naming-log.md", "docs/naming/", "docs/naming-log/"),   # the split, sizes
@@ -935,13 +936,18 @@ def base_tree(base, root, dest):
         if src.exists() and not os.path.lexists(dst):
             dst.symlink_to(src.resolve())
             links.append(dst)
+    # imported here: fixture repos and the merge scratch trees run this script without the rest of tools/
+    sys.path.append(str(Path(__file__).resolve().parents[1]))
+    import gitrec
     def gitlinks(rev):
         out = subprocess.run(["git", "ls-tree", "-r", "-z", rev], cwd=root, text=True, capture_output=True, check=True).stdout
-        return {e.split("\t", 1)[1]: e.split()[2] for e in out.split("\0") if e.startswith("160000 ")}
+        return {e.path: e.oid for e in gitrec.tree_entries(out) if e.kind == "commit"}
     try:
         at_base, at_head = gitlinks(base), gitlinks("HEAD")
     except subprocess.CalledProcessError as e:
         raise RuntimeError(f"git ls-tree failed: {e.stderr.strip()[:200]}")
+    except gitrec.GitRecordError as e:
+        raise RuntimeError(str(e)) from e
     for path, sha in at_base.items():
         src, dst = Path(root, path), Path(dest, path)
         if at_head.get(path) == sha and src.is_dir() and any(src.iterdir()):
