@@ -116,7 +116,7 @@ def overlay_spans(data, base):
             try:
                 entries = offsets(data, i)
             except ValueError:
-                continue
+                entries = []
             spans.update(zip(entries, entries[1:]))
         if i % 4 == 0 and i + 8 <= len(data):
             a, b = struct.unpack_from("<II", data, i)
@@ -179,6 +179,26 @@ def matches(image, width, pattern):
 
 def survey():
     exe = (ROOT / "disc/ROCK_NEO.EXE").read_bytes()
+    # Cover both initialized stage lists and the source lists copied on entry.
+    def read(addr, fmt):
+        return struct.unpack_from("<" + fmt, exe, addr - 0x8000F800)
+
+    def check(addr, fmt):
+        values = read(addr, fmt)
+        print(hex(addr), fmt, "file 24 indices", [i for i, v in enumerate(values) if v == 24])
+
+    check(0x8009819C, "210h")
+    for i in range(31):
+        size, src, dst = read(0x80089248 + i * 12, "III")
+        if size:
+            print("stage", i, "destination", hex(dst))
+            if 0x8000F800 <= src and src + size * 2 <= 0x8000F800 + len(exe):
+                check(src, f"{size}h")
+            else:
+                print("unresolved stage source", hex(src))
+    for addr in read(0x80088F9C, "3I"):
+        if 0x80010000 <= addr < 0x80098000:
+            check(addr, "64I")
     lengths = dispatch(exe)
     overlays(lengths)
     folder = ROOT / "disc/CDDATA/DAT"
@@ -201,6 +221,7 @@ def survey():
             h = chunk.header
             if h.path.lower().endswith(".msg"):
                 banks.add(chunk.payload[:h.size])
+                counts["chunks"] += 1
             if h.type != 1:
                 continue
             words, height = h.unknown_fields[5:7]
@@ -211,6 +232,7 @@ def survey():
                     for xy in matches(image, words * 16 // depth, pattern):
                         print("match", path.name, i, depth, hex(op), xy)
                         counts["matches"] += 1
+    print("textures", counts)
     for bank in sorted(banks):
         entries = offsets(bank, 0) + [len(bank)]
         for a, b in zip(entries, entries[1:]):
