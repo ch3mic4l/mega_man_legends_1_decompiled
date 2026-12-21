@@ -95,9 +95,9 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 
 | file:line | function | text |
 |---|---|---|
-| src/ovl/shl_02/text.c:153 | `func_800D8C4C` | `*(u32 *)((u8 *)r + 0x38)` |
-| src/ovl/shl_02/text.c:154 | `func_800D8C4C` | `*(u32 *)((u8 *)r + 0x3C)` |
-| src/ovl/shl_02/text.c:165 | `func_800D8C4C` | `*(u16 *)((u8 *)r + 0xAC)` |
+| src/ovl/shl_02/aimed_shot.c:153 | `func_800D8C4C` | `*(u32 *)((u8 *)r + 0x38)` |
+| src/ovl/shl_02/aimed_shot.c:154 | `func_800D8C4C` | `*(u32 *)((u8 *)r + 0x3C)` |
+| src/ovl/shl_02/aimed_shot.c:165 | `func_800D8C4C` | `*(u16 *)((u8 *)r + 0xAC)` |
 
 ## shl_08
 

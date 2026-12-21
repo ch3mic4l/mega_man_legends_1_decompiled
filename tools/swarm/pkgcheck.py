@@ -10,7 +10,7 @@ local orchestration, not committed).
   pkgcheck.py name NAME          only the function name check
 
 What is allowed (anything else is refused, nothing is "filtered"):
-  * FUNC is an identifier  ^[A-Za-z_][A-Za-z0-9_]{0,63}$ ;  ITEM is an overlay file  st0b/text_80101270, shl_02/text, support/support_screen ...
+  * FUNC is an identifier  ^[A-Za-z_][A-Za-z0-9_]{0,63}$ ;  ITEM is an overlay file  st0b/text_80101270, shl_02/aimed_shot, support/support_screen ...
   * Every file is opened with O_NOFOLLOW|O_NONBLOCK relative to an opened, not-followed package directory, fstat'ed (regular file, ONE link), read
     at most MAXBYTES+1 bytes (4 MB): a swapped symlink, FIFO or hardlink is refused, nothing blocks or reads unbounded.
   * base.c: no control character except tab and newline, no byte >= 0x80, and none of  `/*`  `//`  `??`  or a raw-string prefix (`R"`, `u8R"`, `uR"`,

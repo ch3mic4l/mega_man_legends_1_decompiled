@@ -144,7 +144,7 @@ def test_descriptive_and_renamed_test_names_map_to_their_c_definitions(tmp_path)
     file that defines it; a name nothing defines (`st05_orb_shift`) maps to none, and a prefix never leaks into another stage."""
     srcs = {
         "src/ovl/support/support_screen.c": "void Support_open_step(StgRec *rec) {\n}\nstatic s32 Support_draw_frame(void) {\n}\n",
-        "src/ovl/shl_02/text.c": "void Shl_initialize_aimed_shot(StgRec *rec) {\n}\n",
+        "src/ovl/shl_02/aimed_shot.c": "void Shl_initialize_aimed_shot(StgRec *rec) {\n}\n",
         "src/ovl/st05/text_8010A000.c": "void St05_actor_shadow_step(StgRec *rec) {\n}\nvoid Stg_entry_setup(void) {\n}\n",
         "src/ovl/st06/text.c": "void Stg_entry_setup(void) {\n}\nvoid orb_shift_helper(void) {\n}\n",
         "src/main/game_80015000.c": "s32 Camera_reset_behind_player(void) {\n}\nvoid Moji_cmd_A5_aim_camera(void) {\n}\n",
@@ -160,7 +160,7 @@ def test_descriptive_and_renamed_test_names_map_to_their_c_definitions(tmp_path)
     assert got == {
         "support_Support_open_step": {"src/ovl/support/support_screen.c"},
         "support_Support_draw_frame": {"src/ovl/support/support_screen.c"},
-        "shl_02_Shl_initialize_aimed_shot": {"src/ovl/shl_02/text.c"},
+        "shl_02_Shl_initialize_aimed_shot": {"src/ovl/shl_02/aimed_shot.c"},
         "st05_func_8010A9EC": {"src/ovl/st05/text_8010A000.c"},          # renamed since: the st05 symbol list names it
         "st05_Stg_entry_setup_dbl": {"src/ovl/st05/text_8010A000.c"},    # not st06's copy of the same name
         "st06_Stg_entry_setup": {"src/ovl/st06/text.c"},

@@ -398,7 +398,7 @@ def test_bad_roadmap_is_refused(tmp_path, text, msg):
 
 UNITS = [{"name": "main/game", "category": "main"}, {"name": "main/game_envelope", "category": "main"},
          {"name": "logo/main", "category": "logo"}, {"name": "st05/text", "category": "ovl-stage"},
-         {"name": "st06/text", "category": "ovl-stage"}, {"name": "shl_02/text", "category": "ovl-shl"}]
+         {"name": "st06/text", "category": "ovl-stage"}, {"name": "shl_02/aimed_shot", "category": "ovl-shl"}]
 
 
 def names(segment):

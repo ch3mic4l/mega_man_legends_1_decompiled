@@ -1,6 +1,6 @@
 #!/bin/bash
 # Haiku swarm worker helper (local orchestration, not committed). ITEM is one unit file of an overlay (the overlay's text.c, or a
-# text_<VRAM>.c cut by tools/split_ovl_text.py): st0b/text_80101270, st05/text, shl_02/text, support/support_screen ... Usage:
+# text_<VRAM>.c cut by tools/split_ovl_text.py): st0b/text_80101270, st05/text, shl_02/aimed_shot, support/support_screen ... Usage:
 #   swarm.sh start ITEM            sync ITEM's file in this worker tree from the swarm tip (never waits; claims are taken by `next`)
 #   swarm.sh check ITEM FUNC       diff FUNC against the expected object (scratch compile, the build is not touched)
 #   swarm.sh finish ITEM FUNC...   verify the listed functions and queue the patch for integration
@@ -26,7 +26,7 @@ export SWARM_W=$W SWARM_SW=$SW SWARM_WORKDIR=$WD SWARM_S=$S OTHERS_REV=${OTHERS_
 vd() { if [ -n "${SWARM_VD:-}" ]; then $SWARM_VD "$1" "$item"; else $PY "$HERE/jtdiff.py" "$W" "$1" "$item"; fi; }   # SWARM_VD: tests only
 cmd=${1:-}; item=${2:-}
 [[ "$cmd" == fam-* ]] && exec bash "$S/fam.sh" "$@"       # family mode (wave 6): fam.sh
-[[ "$item" =~ ^(st[0-9a-f]{2}|shl_[0-9a-f]{2}|support)/(text(_[0-9A-F]{8})?)$ ]] || { echo "ERROR: bad item '$item' (an overlay file like st0b/text_80101270, st05/text, shl_02/text)"; exit 2; }
+[[ "$item" =~ ^(st[0-9a-f]{2}|shl_[0-9a-f]{2}|support)/(text(_[0-9A-F]{8})?)$ ]] || { echo "ERROR: bad item '$item' (an overlay file like st0b/text_80101270, st05/text, shl_02/aimed_shot)"; exit 2; }
 unit=${BASH_REMATCH[1]}; file=${BASH_REMATCH[2]}; key=$unit-$file; tree=$(basename "$W"); wk=$key@$tree   # wk: this worker tree's own state
 [ -n "${FAMBF:-}" ] && wk=$key      # family mode (fam.sh calls begin/check with FAMBF set and keeps the file's state in KEY.orig itself): the old per-file names
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)    # splice.py, permfarm.sh (new files) live next to this script

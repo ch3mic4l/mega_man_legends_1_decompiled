@@ -56,7 +56,7 @@ units:
     src/main/weapon_attacks.c.o: {abs-sym.bss: 14, abs-sym.data: 26}
     src/main/world_draw.c.o: {abs-sym.bss: 40}
   shl_02:
-    src/ovl/shl_02/text.c.o: {abs-sym.bss: 4}
+    src/ovl/shl_02/aimed_shot.c.o: {abs-sym.bss: 4}
   shl_03:
     src/ovl/shl_03/text.c.o: {abs-sym.bss: 2}
   shl_04:
