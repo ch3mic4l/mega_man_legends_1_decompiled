@@ -95,3 +95,4 @@ remaining technical feasibility questions by themselves.
 - **glyphs** (`glyphs.md`): button pictures in text boxes: the glyph census, the cell-swap and wide-picture options, key caps and the art set.
 - **foundation** (`foundation.md`): bringing `mml1-2.0` up to date with 1.0 and the standing merge rule, the 1.0 mode check, and record types per object kind as a retype project that needs the user's go.
 - **menu** (`options-menu.md`): the options menu inside the game (entry from the title and START menus, how the page is drawn), the option table every feature registers in, its config keys and command-line form, the three pages with every entry's text, and the build order.
+- **interpolation** (`interpolation.md`): the 60 FPS option (GPU-Q5b): which values are drawn in between two game passes and which never are, the three ways to do it compared, the delay and the mouse, the records it reads, and the work in tasks of at most a day.
