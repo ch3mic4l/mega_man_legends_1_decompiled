@@ -107,3 +107,4 @@ remaining technical feasibility questions by themselves.
 - **save** (`save-timer.md`): save anywhere, area-entrance loads, restrictions, separate 2.0 saves, 1.0 import and the persisted play timer.
 - **glyphs** (`glyphs.md`): button pictures in text boxes: the glyph census, the cell-swap and wide-picture options, key caps and the art set.
 - **foundation** (`foundation.md`): bringing `mml1-2.0` up to date with 1.0 and the standing merge rule, the 1.0 mode check (dropped, FOUND-Q4), and record types per object kind as a retype project that needs the user's go.
+- **menu** (`options-menu.md`): the options menu inside the game (entry from the title and START menus, how the page is drawn), the option table every feature registers in, its config keys and command-line form, the three pages with every entry's text, and the build order.
