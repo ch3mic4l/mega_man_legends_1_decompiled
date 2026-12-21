@@ -2457,7 +2457,7 @@ Patch from take-and-launch.
          }
 ```
 
-## shl_09/text / Shl09_update_attachment_matrix
+## shl_09/attached_effect / Shl09_update_attachment_matrix
 
 ### all-helpers
 
@@ -2466,8 +2466,8 @@ Name the selected offset and radius at their original sampling phases, after App
 Patch from working source.
 
 ```diff
---- src/ovl/shl_09/text.c
-+++ src/ovl/shl_09/text.c
+--- src/ovl/shl_09/attached_effect.c
++++ src/ovl/shl_09/attached_effect.c
 @@ -331,2 +331,6 @@
   * shl_09_Shl09_update_attachment_matrix. */
 +static inline s32 Shl09_table_value(s32 *table, s32 level) {
@@ -2510,8 +2510,8 @@ Preserve the signed RAM address for all three tables. Test full-row and separate
 Patch from working source.
 
 ```diff
---- src/ovl/shl_09/text.c
-+++ src/ovl/shl_09/text.c
+--- src/ovl/shl_09/attached_effect.c
++++ src/ovl/shl_09/attached_effect.c
 @@ -331,2 +331,3 @@
   * shl_09_Shl09_update_attachment_matrix. */
 +extern s32 D_800D979C[];
@@ -2546,8 +2546,8 @@ Preserve the signed RAM address for all three tables. Test full-row and separate
 Patch from column.
 
 ```diff
---- src/ovl/shl_09/text.c
-+++ src/ovl/shl_09/text.c
+--- src/ovl/shl_09/attached_effect.c
++++ src/ovl/shl_09/attached_effect.c
 @@ -332,2 +332,4 @@
  extern s32 D_800D979C[];
 +static inline s32 Shl09_scale_xz(s32 level) { return *PS1_P(s32, PS1_A(D_800D979C) + level * (s32)sizeof(ShlScaleRow)); }
@@ -2571,8 +2571,8 @@ Preserve the signed RAM address for all three tables. Test full-row and separate
 Patch from column-helper.
 
 ```diff
---- src/ovl/shl_09/text.c
-+++ src/ovl/shl_09/text.c
+--- src/ovl/shl_09/attached_effect.c
++++ src/ovl/shl_09/attached_effect.c
 @@ -332,4 +332,2 @@
  extern s32 D_800D979C[];
 -static inline s32 Shl09_scale_xz(s32 level) { return *PS1_P(s32, PS1_A(D_800D979C) + level * (s32)sizeof(ShlScaleRow)); }
@@ -2601,8 +2601,8 @@ Preserve the signed RAM address for all three tables. Test full-row and separate
 Patch from column-stride.
 
 ```diff
---- src/ovl/shl_09/text.c
-+++ src/ovl/shl_09/text.c
+--- src/ovl/shl_09/attached_effect.c
++++ src/ovl/shl_09/attached_effect.c
 @@ -373,5 +373,5 @@
      offset.vz = (vector.vz * 0x50) >> 4;
 -    vector.vx = (s32)((u32)attachment_pos.x << 16) + (s32)((u32)offset.vx << 8) * *PS1_P(s32, PS1_A(Shl09_attachment_offsets) + level * (s32)sizeof(s32));
@@ -2630,8 +2630,8 @@ Preserve the signed RAM address for all three tables. Test full-row and separate
 Patch from column-stride-wrap.
 
 ```diff
---- src/ovl/shl_09/text.c
-+++ src/ovl/shl_09/text.c
+--- src/ovl/shl_09/attached_effect.c
++++ src/ovl/shl_09/attached_effect.c
 @@ -339,3 +339,2 @@
      s32 level;
 -    s32 scale_stride;
@@ -2655,8 +2655,8 @@ Translate each selected table address through PS1 RAM. Keep the selector signed 
 Patch from working source.
 
 ```diff
---- src/ovl/shl_09/text.c
-+++ src/ovl/shl_09/text.c
+--- src/ovl/shl_09/attached_effect.c
++++ src/ovl/shl_09/attached_effect.c
 @@ -299,5 +299,5 @@
  /* Builds the record's matrix +0x8C: the identity scaled by 0x1000, times the player's matrix (Player_work +0x248); the vector (0, 0x1000, 0) turned by it,
 - * times 0x50 / 16, then (as 8.8) times Shl09_attachment_offsets[level] and added to the base position D_800B5578 as 16.16, gives the near-object position (its upper
@@ -2695,8 +2695,8 @@ Name the selected offset and radius at their original sampling phases, after App
 Patch from working source.
 
 ```diff
---- src/ovl/shl_09/text.c
-+++ src/ovl/shl_09/text.c
+--- src/ovl/shl_09/attached_effect.c
++++ src/ovl/shl_09/attached_effect.c
 @@ -337,3 +337,6 @@
      MATRIX *effect_matrix;
 +    s32 distance;
@@ -2737,8 +2737,8 @@ Name the selected offset and radius at their original sampling phases, after App
 Patch from offset-radius-values.
 
 ```diff
---- src/ovl/shl_09/text.c
-+++ src/ovl/shl_09/text.c
+--- src/ovl/shl_09/attached_effect.c
++++ src/ovl/shl_09/attached_effect.c
 @@ -338,3 +338,2 @@
      s32 distance;
 -    s32 radius;
@@ -2758,8 +2758,8 @@ Name the selected offset and radius at their original sampling phases, after App
 Patch from offset-value.
 
 ```diff
---- src/ovl/shl_09/text.c
-+++ src/ovl/shl_09/text.c
+--- src/ovl/shl_09/attached_effect.c
++++ src/ovl/shl_09/attached_effect.c
 @@ -337,3 +337,3 @@
      MATRIX *effect_matrix;
 -    s32 distance;
@@ -2790,8 +2790,8 @@ Preserve the signed RAM address for all three tables. Test full-row and separate
 Patch from working source.
 
 ```diff
---- src/ovl/shl_09/text.c
-+++ src/ovl/shl_09/text.c
+--- src/ovl/shl_09/attached_effect.c
++++ src/ovl/shl_09/attached_effect.c
 @@ -371,5 +371,5 @@
      offset.vz = (vector.vz * 0x50) >> 4;
 -    vector.vx = (s32)((u32)attachment_pos.x << 16) + (s32)((u32)offset.vx << 8) * Shl09_attachment_offsets[level];
@@ -2822,8 +2822,8 @@ Preserve the signed RAM address for all three tables. Test full-row and separate
 Patch from row.
 
 ```diff
---- src/ovl/shl_09/text.c
-+++ src/ovl/shl_09/text.c
+--- src/ovl/shl_09/attached_effect.c
++++ src/ovl/shl_09/attached_effect.c
 @@ -331,2 +331,4 @@
   * shl_09_Shl09_update_attachment_matrix. */
 +static inline s32 Shl09_scale_xz(s32 level) { return PS1_P(ShlScaleRow, PS1_A(Shl09_attachment_scales) + level * (s32)sizeof(ShlScaleRow))->xz; }
@@ -2847,8 +2847,8 @@ Preserve the signed RAM address for all three tables. Test full-row and separate
 Patch from row-helper.
 
 ```diff
---- src/ovl/shl_09/text.c
-+++ src/ovl/shl_09/text.c
+--- src/ovl/shl_09/attached_effect.c
++++ src/ovl/shl_09/attached_effect.c
 @@ -331,4 +331,2 @@
   * shl_09_Shl09_update_attachment_matrix. */
 -static inline s32 Shl09_scale_xz(s32 level) { return PS1_P(ShlScaleRow, PS1_A(Shl09_attachment_scales) + level * (s32)sizeof(ShlScaleRow))->xz; }
@@ -2877,8 +2877,8 @@ Preserve the signed RAM address for all three tables. Test full-row and separate
 Patch from row-stride.
 
 ```diff
---- src/ovl/shl_09/text.c
-+++ src/ovl/shl_09/text.c
+--- src/ovl/shl_09/attached_effect.c
++++ src/ovl/shl_09/attached_effect.c
 @@ -372,5 +372,5 @@
      offset.vz = (vector.vz * 0x50) >> 4;
 -    vector.vx = (s32)((u32)attachment_pos.x << 16) + (s32)((u32)offset.vx << 8) * *PS1_P(s32, PS1_A(Shl09_attachment_offsets) + level * (s32)sizeof(s32));
@@ -2906,8 +2906,8 @@ Translate each selected table address through PS1 RAM. Keep the selector signed 
 Patch from working source.
 
 ```diff
---- src/ovl/shl_09/text.c
-+++ src/ovl/shl_09/text.c
+--- src/ovl/shl_09/attached_effect.c
++++ src/ovl/shl_09/attached_effect.c
 @@ -299,5 +299,5 @@
  /* Builds the record's matrix +0x8C: the identity scaled by 0x1000, times the player's matrix (Player_work +0x248); the vector (0, 0x1000, 0) turned by it,
 - * times 0x50 / 16, then (as 8.8) times Shl09_attachment_offsets[level] and added to the base position D_800B5578 as 16.16, gives the near-object position (its upper
@@ -2946,8 +2946,8 @@ Name the selected offset and radius at their original sampling phases, after App
 Patch from working source.
 
 ```diff
---- src/ovl/shl_09/text.c
-+++ src/ovl/shl_09/text.c
+--- src/ovl/shl_09/attached_effect.c
++++ src/ovl/shl_09/attached_effect.c
 @@ -337,3 +337,5 @@
      MATRIX *effect_matrix;
 +    ShlScaleRow *scale;
@@ -2986,8 +2986,8 @@ Name the selected offset and radius at their original sampling phases, after App
 Patch from working source.
 
 ```diff
---- src/ovl/shl_09/text.c
-+++ src/ovl/shl_09/text.c
+--- src/ovl/shl_09/attached_effect.c
++++ src/ovl/shl_09/attached_effect.c
 @@ -331,2 +331,5 @@
   * shl_09_Shl09_update_attachment_matrix. */
 +static inline s32 Shl09_table_value(s32 *table, s32 level) {
@@ -3029,8 +3029,8 @@ Name the selected offset and radius at their original sampling phases, after App
 Patch from working source.
 
 ```diff
---- src/ovl/shl_09/text.c
-+++ src/ovl/shl_09/text.c
+--- src/ovl/shl_09/attached_effect.c
++++ src/ovl/shl_09/attached_effect.c
 @@ -337,3 +337,7 @@
      MATRIX *effect_matrix;
 +    s32 distance;
@@ -3073,8 +3073,8 @@ Preserve the signed RAM address for all three tables. Test full-row and separate
 Patch from working source.
 
 ```diff
---- src/ovl/shl_09/text.c
-+++ src/ovl/shl_09/text.c
+--- src/ovl/shl_09/attached_effect.c
++++ src/ovl/shl_09/attached_effect.c
 @@ -331,2 +331,4 @@
   * shl_09_Shl09_update_attachment_matrix. */
 +typedef s32 s32Window[256];
@@ -10554,10 +10554,10 @@ index 8927df36c9..5ce7dc6518 100644
 -INCLUDE_ASM("asm/us/ovl/shl_06/nonmatchings/spread_shot", Shl06_initialize_spread_shots);
 -#endif
 
-diff --git a/src/ovl/shl_09/text.c b/src/ovl/shl_09/text.c
+diff --git a/src/ovl/shl_09/attached_effect.c b/src/ovl/shl_09/attached_effect.c
 index 69f70f4afe..2ff54f3513 100644
---- a/src/ovl/shl_09/text.c
-+++ b/src/ovl/shl_09/text.c
+--- a/src/ovl/shl_09/attached_effect.c
++++ b/src/ovl/shl_09/attached_effect.c
 @@ -326,7 +326,3 @@ STATIC_ASSERT(STG_OFF(Shl09MatrixRec, fBC) == 0xBC, shl09_matrix_off_bc);
 
 -#ifdef NON_MATCHING
@@ -10609,7 +10609,7 @@ index 69f70f4afe..2ff54f3513 100644
 @@ -385,5 +390,2 @@ void Shl09_update_attachment_matrix(StgRec *rec) {
  }
 -#else
--INCLUDE_ASM("asm/us/ovl/shl_09/nonmatchings/text", Shl09_update_attachment_matrix);
+-INCLUDE_ASM("asm/us/ovl/shl_09/nonmatchings/attached_effect", Shl09_update_attachment_matrix);
 -#endif
 
 diff --git a/src/ovl/st1e/text_80102AFC.c b/src/ovl/st1e/text_80102AFC.c

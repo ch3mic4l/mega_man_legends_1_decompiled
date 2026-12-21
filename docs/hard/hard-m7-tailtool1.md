@@ -100,7 +100,7 @@ A positive gain flags a strict improvement. For tied alternatives prefer fewer c
 | main | `src/main/request_screen_fx.c` | `Player_step_request` | 704 | Pa/32u | 0 | Pa/16u | 0 | +0 | 704 / 704 |
 | main | `src/main/memcard_save.c` | `Score_records_init` | 396 | Pa/32u | 97 | Da/32u | 96 | +1 | 372 / 376 |
 | shl_05 | `src/ovl/shl_05/landing_shot.c` | `Shl05_initialize_shot` | 616 | Pa/0u | 0 | Pa/0s | 0 | +0 | 616 / 616 |
-| shl_09 | `src/ovl/shl_09/text.c` | `Shl09_update_attachment_matrix` | 732 | Pa/0u | 0 | Pa/0s | 0 | +0 | 732 / 732 |
+| shl_09 | `src/ovl/shl_09/attached_effect.c` | `Shl09_update_attachment_matrix` | 732 | Pa/0u | 0 | Pa/0s | 0 | +0 | 732 / 732 |
 | st00 | `src/ovl/st00/text.c` | `Stg_entry_setup` | 524 | Pa/0u | 130 | Pa/0s | 130 | +0 | 524 / 524 |
 | st00 | `src/ovl/st00/text_80111718.c` | `Stg_breakable_tip_over` | 432 | Pa/0u | 0 | Pa/0s | 0 | +0 | 432 / 432 |
 | st00 | `src/ovl/st00/text_80111718.c` | `Stg_scaling_object_init` | 224 | Pa/0u | 4 | Pa/0s | 4 | +0 | 224 / 224 |
@@ -205,7 +205,7 @@ Each row follows grid order. NxK means K successive scores of N. E marks a compi
 | main/request_screen_fx | `Player_step_request` | 11x6 0x8 16x6 6x8 11x6 0x8 11x6 0x8 170x6 168x8 170x6 168x8 170x6 168x8 170x6 168x8 11x6 0x8 16x6 6x8 11x6 0x8 11x6 0x8 170x6 168x8 170x6 168x8 170x6 168x8 170x6 168x8 |
 | main/memcard_save | `Score_records_init` | 97x112 96x56 99x56 |
 | shl_05/landing_shot | `Shl05_initialize_shot` | 0x2 5x2 0x4 134x8 11x2 16x2 11x4 144x8 |
-| shl_09/text | `Shl09_update_attachment_matrix` | 0x2 6x2 0x4 179x8 40x2 46x2 40x4 179x8 |
+| shl_09/attached_effect | `Shl09_update_attachment_matrix` | 0x2 6x2 0x4 179x8 40x2 46x2 40x4 179x8 |
 | st00/text | `Stg_entry_setup` | 130x2 134x2 130x14 134x2 130x12 |
 | st00/text_80111718 | `Stg_breakable_tip_over` | 0x2 7x2 0x4 12x2 18x2 12x4 59x2 62x2 59x4 15x2 21x2 15x4 |
 | st00/text_80111718 | `Stg_scaling_object_init` | 4x2 6x2 4x4 29x2 31x2 29x4 4x2 6x2 4x4 32x2 34x2 32x4 |

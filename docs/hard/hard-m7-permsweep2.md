@@ -62,7 +62,7 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F214 | st17/text_8010C36C:St17_init_random_drift_motion | 668 | P13/P5; P-Q1 signed-copy coverage |  |  |  | Excluded |
 | F073 | main/collide_moji_hud:Map_probe_trigger_part | 696 | RB3/P5; fnlmain9 proposal |  |  |  | Excluded |
 | F122 | main/request_screen_fx:Player_step_request | 704 | P5 (bound-overrun) |  |  |  | Excluded |
-| F245 | shl_09/text:Shl09_update_attachment_matrix | 732 | D3/D4/P5 |  |  |  | Excluded |
+| F245 | shl_09/attached_effect:Shl09_update_attachment_matrix | 732 | D3/D4/P5 |  |  |  | Excluded |
 | F057 | main/camera:Camera_build_orbit_matrix | 880 | fnlmain8 R1; M6/P5 |  |  |  | Excluded |
 | F166 | st09/text_801059D4:Stg_init_actor_with_children | 968 | RB3/P5; packed-copy ruling |  |  |  | Excluded |
 | F192 | st0e/text_80109094:Stg_init_entry_object | 1084 | P5/D1/P13/M31 |  |  |  | Excluded |

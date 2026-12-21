@@ -120,9 +120,9 @@ not evidence of an object available in the Woods arena.
 | `src/ovl/shl_05/landing_shot.c` | `Shl05_dispatch_and_register_shot` | `D_80089C6C[D_800B56CC].f0 \| 0x08000000` |
 | `src/ovl/shl_06/spread_shot.c` | `Shl06_register_collision` | `contact_value \| 0x88000000` |
 | `src/ovl/shl_08/homing_shot.c` | `func_800D8E38` | `contact_value \| 0x88000000` |
-| `src/ovl/shl_09/text.c` | `Shl09_update_attachment_matrix` | `contact_value \| 0x28000000` |
-| `src/ovl/shl_09/text.c` | `Shl09_register_forward_span` | `contact_value \| 0x28000000` |
-| `src/ovl/shl_09/text.c` | `Shl09_register_flying_collision` | `Shl09_flying_contact_values[(s8)level] \| 0x08000000` |
+| `src/ovl/shl_09/attached_effect.c` | `Shl09_update_attachment_matrix` | `contact_value \| 0x28000000` |
+| `src/ovl/shl_09/attached_effect.c` | `Shl09_register_forward_span` | `contact_value \| 0x28000000` |
+| `src/ovl/shl_09/attached_effect.c` | `Shl09_register_flying_collision` | `Shl09_flying_contact_values[(s8)level] \| 0x08000000` |
 | `src/ovl/shl_0a/text.c` | `func_800D8E48` | `damage \| 0x88000000` |
 | `src/ovl/shl_0b/text.c` | `Shl_update_effect_contact` | `rec->tail.ending \| 0x08000000` |
 | `src/ovl/shl_0c/text.c` | `func_800D8D74` | `0x28000001` |

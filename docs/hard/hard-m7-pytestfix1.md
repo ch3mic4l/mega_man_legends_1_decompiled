@@ -109,15 +109,15 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 
 | file:line | function | text |
 |---|---|---|
-| src/ovl/shl_09/text.c:55 | `func_800D8884` | `*(u32 *)&rec->fBC` |
-| src/ovl/shl_09/text.c:206 | `Shl09_update_flying_effect` | `*(u16 *)((u8 *)rec + 0xAC)` |
-| src/ovl/shl_09/text.c:329 | `func_800D8F50` | `*(u32 *)&effect_matrix->m[0][0]` |
-| src/ovl/shl_09/text.c:330 | `func_800D8F50` | `*(u32 *)&effect_matrix->m[0][2]` |
-| src/ovl/shl_09/text.c:331 | `func_800D8F50` | `*(u32 *)&effect_matrix->m[1][1]` |
-| src/ovl/shl_09/text.c:332 | `func_800D8F50` | `*(u32 *)&effect_matrix->m[2][0]` |
-| src/ovl/shl_09/text.c:333 | `func_800D8F50` | `*(u32 *)&effect_matrix->m[2][2]` |
-| src/ovl/shl_09/text.c:360 | `func_800D8F50` | `*(u32 *)((u8 *)rec + 0xBC)` |
-| src/ovl/shl_09/text.c:506 | `func_800D9570` | `*(u16 *)((u8 *)rec + 0xAC)` |
+| src/ovl/shl_09/attached_effect.c:55 | `func_800D8884` | `*(u32 *)&rec->fBC` |
+| src/ovl/shl_09/attached_effect.c:206 | `Shl09_update_flying_effect` | `*(u16 *)((u8 *)rec + 0xAC)` |
+| src/ovl/shl_09/attached_effect.c:329 | `func_800D8F50` | `*(u32 *)&effect_matrix->m[0][0]` |
+| src/ovl/shl_09/attached_effect.c:330 | `func_800D8F50` | `*(u32 *)&effect_matrix->m[0][2]` |
+| src/ovl/shl_09/attached_effect.c:331 | `func_800D8F50` | `*(u32 *)&effect_matrix->m[1][1]` |
+| src/ovl/shl_09/attached_effect.c:332 | `func_800D8F50` | `*(u32 *)&effect_matrix->m[2][0]` |
+| src/ovl/shl_09/attached_effect.c:333 | `func_800D8F50` | `*(u32 *)&effect_matrix->m[2][2]` |
+| src/ovl/shl_09/attached_effect.c:360 | `func_800D8F50` | `*(u32 *)((u8 *)rec + 0xBC)` |
+| src/ovl/shl_09/attached_effect.c:506 | `func_800D9570` | `*(u16 *)((u8 *)rec + 0xAC)` |
 
 ## shl_0b
 

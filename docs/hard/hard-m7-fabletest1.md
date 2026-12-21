@@ -110,7 +110,7 @@ How I read the forms:
 - **The named field needs a device.** The plain field read does not match (T4): the original forms the byte's address once and
   loads the byte through it for each axis. `PS1_GET_S8_SCALAR` (`include/ps1ops.h:189`, a registered ps1-split macro) gives that
   code, which makes the function `FAKEMATCH(ps1-split)` with its functest kept ([P4]). The twin `Shl09_update_attachment_matrix`
-  (`src/ovl/shl_09/text.c:329-346`) has this form already.
+  (`src/ovl/shl_09/attached_effect.c:329-346`) has this form already.
 - **A typed pointer local does not help.** [M14] allows a one-use pointer local set once from a global when the asm holds that
   address in its own register, with no call between set and use. The original does hold the byte's address in a register of its
   own, formed after the last call before the three reads. The build with such a local is 20 bytes shorter than the original (T5),
