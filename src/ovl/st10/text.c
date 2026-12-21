@@ -37,7 +37,7 @@ extern u8 St10_spawn_list_0084[];
 void Scene_spawn_list(void *);
 extern u8 St10_spawn_list_005C[];
 
-void Pool_release_small_effect(u8 *arg0);
+void Pool_release_small_effect(u8 *rec);
 
 s16 Stg_near_move_speed(StgRec *, s32);
 
@@ -46,9 +46,9 @@ s32 Moji_start_stage_message(s32, s32);
 extern s8 Game_work;
 
 
-void Stg_fx_spawn_kind5_at_pos(void *arg0);
+void Stg_fx_spawn_kind5_at_pos(void *obj);
 
-void Pool_defer_class20_free(u8 *arg0);
+void Pool_defer_class20_free(u8 *rec);
 
 extern u8 St10_pool_20_handler_rows[];
 extern u8 St10_pool_40_handler_rows[];
@@ -690,7 +690,7 @@ void Stg_hopper_init(u8 *hdr) {
 
 void Actor_anim_tick_b(void *);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
-s32 Stg_actor_shadow_take_hit(StgRec *arg0);
+s32 Stg_actor_shadow_take_hit(StgRec *obj);
 extern u32 St10_shadow_actor_mode_handlers[];
 /* Saves the actor transform before its state handler runs each frame.
  * Advances animation, timers and collision, then draws the enabled effect
@@ -2160,7 +2160,7 @@ u8 Stg_near_face_skip_turn_back(StgRec *obj) {
     } while (s);
 }
 
-u8 Stg_near_face_skip_turn_back(StgRec *arg0);
+u8 Stg_near_face_skip_turn_back(StgRec *obj);
 /*
  * State 3 of near-actor mode 4 (also of mode 6): turns back to the saved heading and hands the actor back to its mode f0D & 7.
  * Last sub-state (sub.cnt 3) of a stage object's "turn to face the player" routine (the mode 4 copy, also state 3 of mode 6; the mode 5 copy is identical code): turns the heading f56 back toward the heading saved in sub.f4 by at most sub.f6 per call (Bearing_step_toward_angle gives
@@ -2628,7 +2628,7 @@ void St10_dispatch_watcher(ObjHdr *hdr) {
 }
 
 extern u8 St10_watcher_reach_box[];
-void Stg_watcher_frame_update(StgRec *arg0);
+void Stg_watcher_frame_update(StgRec *obj);
 /* Set-up of the watcher kind (slot 0 of its kind table St10_watcher_handlers): mask 0x02 of f00, the model (Table_lookup_entry_stage), scale and colour
  * 0x4210, sub-record flags 2 and the home point at +0x354 set 0x100 ahead along f56 (Position_add_rotated_offset); f10 = St10_watcher_reach_box, mode 1, the
  * work fields cleared; then animation 0 and the first frame (Stg_watcher_frame_update, slot 1). Same family as st04's Stg_watcher_init
@@ -2667,7 +2667,7 @@ void Stg_watcher_init(StgRec *obj) {
     Stg_watcher_frame_update(obj);
 }
 
-s32 Stg_watcher_clear_player_selection(StgRec *arg0);
+s32 Stg_watcher_clear_player_selection(StgRec *record);
 extern u32 St10_watcher_mode_handlers[];
 
 /* Slot 1 of the watcher's kind table St10_watcher_handlers (after Stg_watcher_init), every frame: snapshots pos/fix/rot, sets colour 0x4210
