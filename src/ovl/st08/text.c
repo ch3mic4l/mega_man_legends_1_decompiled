@@ -24,7 +24,7 @@
 #include "padstate.h"
 extern s16 Player_work_pos[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 
-s32 Record_height_probe(u8 *arg0);
+s32 Record_height_probe(u8 *rec);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 
 extern u16 Game_stage;
@@ -38,11 +38,11 @@ s32 Moji_start_stage_message(s32, s32);
 extern s8 Game_work[];
 
 
-void Stg_update_score_scene(void *arg0);
+void Stg_update_score_scene(void *record);
 
-void Pool_defer_class60_free(u8 *arg0);
+void Pool_defer_class60_free(u8 *rec);
 
-void Pool_defer_class20_free(u8 *arg0);
+void Pool_defer_class20_free(u8 *rec);
 
 extern u8 St08_pool_20_handler_rows[];
 extern u8 St08_pool_40_handler_rows[];
@@ -125,7 +125,7 @@ void Sce_flag_clear(u32);
 void Scene_clear_spawned_actor_tracking(void);
 void Scene_update_paired_slot_flags(s32, s32, s32);
 void Scene_apply_area_lock_rows(u8 *, u8 *);
-s32 Sce_flag_test(u32 arg0);
+s32 Sce_flag_test(u32 flag);
 extern s32 D_800989FC;
 extern s32 St08_scene_lock_slot_ids;
 extern StgEnt8 St08_scene_lock_rows[];
@@ -323,7 +323,7 @@ void St08_spawn_list_set_FF_2FC8_5(StgRec *obj) {
     }
 }
 
-void Scene_release_spawned_actor(s32 arg0);
+void Scene_release_spawned_actor(s32 slot_index);
 extern u8 St08_slot_4_unlock_spawn_list[];
 
 /* State byte f04. 0: Scene_spawn_list(St08_slot_4_unlock_spawn_list); when scene flag 0x37 is set it calls Scene_release_spawned_actor(2) and Scene_release_spawned_actor(3); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls Scene_update_paired_slot_flags(4, 0, 0) and sets f04 = 0xFF. */
@@ -654,7 +654,7 @@ s32 Stg_flag_1FF_set(StgRec *r) {
 }
 
 s32 Stage_idx_swap_node(s32 slot, s32 key);
-s32 Map_cell_tile(s16 *arg0);
+s32 Map_cell_tile(s16 *point);
 extern StgPos D_80100004;
 
 /* Copies D_80100004 to a local StgPos and calls Stage_idx_swap_node(Map_cell_tile(&pos), PS1_STAGE_WINDOW). */
@@ -867,7 +867,7 @@ void St08_set_message_value_by_count(StgRec *controller) {
 
 void Camera_init_scene_motion(s32, s32, s32);
 void Camera_reset_to_player(void);
-void Actor_work_clear(u8 *arg0);
+void Actor_work_clear(u8 *actor);
 s32 Actor_end_check(u8 *);
 extern s16 Fade_timer;
 extern u8 D_800A395C;

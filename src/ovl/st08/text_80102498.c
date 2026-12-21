@@ -17,7 +17,7 @@
 #include "actorhelpers.h"
 #include "ovl/st08_subhit.h"
 extern s16 Player_work_pos[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
-s32 Record_height_probe(u8 *arg0);
+s32 Record_height_probe(u8 *rec);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u16 Game_stage;
 void Stg_leash_obj_hover(StgRec *);
@@ -25,9 +25,9 @@ s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 Moji_start_stage_message(s32, s32);
 extern s8 Game_work[];
-void Stg_update_score_scene(void *arg0);
-void Pool_defer_class60_free(u8 *arg0);
-void Pool_defer_class20_free(u8 *arg0);
+void Stg_update_score_scene(void *record);
+void Pool_defer_class60_free(u8 *rec);
+void Pool_defer_class20_free(u8 *rec);
 extern u8 St08_pool_20_handler_rows[];
 extern u8 St08_pool_40_handler_rows[];
 extern u8 St08_pool_60_handlers[];
@@ -39,7 +39,7 @@ void Sce_flag_clear(u32);
 void Scene_clear_spawned_actor_tracking(void);
 void Scene_update_paired_slot_flags(s32, s32, s32);
 void Scene_apply_area_lock_rows(u8 *, u8 *);
-s32 Sce_flag_test(u32 arg0);
+s32 Sce_flag_test(u32 flag);
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
 extern s32 St08_scene_lock_slot_ids;
@@ -50,8 +50,8 @@ extern u32 St08_area_handler_rows[];
 extern u32 St08_area_handlers_flag_1FF_clear[];
 typedef s32 StgFnR(StgRec *);
 void Stg_area_handler_run(void);
-void St08_unlock_museum_door_on_flag_225_or_37(StgRec *arg0);
-void Stg_area_step_mark_done(StgRec *arg0);
+void St08_unlock_museum_door_on_flag_225_or_37(StgRec *r);
+void Stg_area_step_mark_done(StgRec *r);
 extern s16 D_800C3560;
 extern s16 D_800C3562;
 extern s16 D_800C3564;
@@ -60,27 +60,27 @@ extern s8 D_800C356C;
 extern s8 D_800C356D;
 extern s8 D_800C3570;
 extern s8 D_800C3571;
-void St08_set_stage_entry_request(s8 arg0, s8 arg1, s16 arg2, s16 arg3, u16 arg4);
+void St08_set_stage_entry_request(s8 stage, s8 entry, s16 x, s16 y, u16 z);
 void Scene_spawn_list(void *);
 extern u8 St08_area_5_spawn_list[];
-void St08_spawn_list_set_FF_2FC8_5(StgRec *arg0);
+void St08_spawn_list_set_FF_2FC8_5(StgRec *obj);
 extern u8 St08_area_1_spawn_list[];
-void St08_spawn_list_set_FF_2FE0_1(StgRec *arg0);
-void St08_spawn_list_set_FF_2FF8_1(StgRec *arg0);
-void St08_spawn_list_set_FF_3010_1(StgRec *arg0);
-void St08_spawn_list_set_FF_3028_1(StgRec *arg0);
-s32 St08_flag_1FF_set_with_flag_22F(StgRec *arg0);
+void St08_spawn_list_set_FF_2FE0_1(StgRec *obj);
+void St08_spawn_list_set_FF_2FF8_1(StgRec *r);
+void St08_spawn_list_set_FF_3010_1(StgRec *r);
+void St08_spawn_list_set_FF_3028_1(StgRec *r);
+s32 St08_flag_1FF_set_with_flag_22F(StgRec *r);
 extern u8 St08_area_1_spawn_flags_22E_22F;
 extern u8 St08_area_1_spawn_flag_55;
 u8 *Scene_spawn_preserving_slot(u8 *);
-s32 St08_flag_1FF_set_with_flag_7E6(StgRec *arg0);
+s32 St08_flag_1FF_set_with_flag_7E6(StgRec *r);
 void Scene_add_fade_step(s32);
 extern u8 St08_area_5_spawn_flag_234_clear[];
 extern u8 St08_area_5_spawn_flag_234_set[];
 extern u8 St08_area_5_spawn_pair[];
-s32 St08_flag_1FF_set_with_flag_233_spawns(StgRec *arg0);
-s32 Stg_flag_1FF_set(StgRec *arg0);
-void St08_set_uptown_entry_request(s16 arg0, s16 arg1, s16 arg2, s16 arg3);
+s32 St08_flag_1FF_set_with_flag_233_spawns(StgRec *r);
+s32 Stg_flag_1FF_set(StgRec *r);
+void St08_set_uptown_entry_request(s16 x, s16 y, s16 z, s16 heading);
 typedef struct {
     u8 flag; /* 0x00 */
     u8 pad1;
@@ -92,18 +92,18 @@ u8 *Pool_take_class60_actor(void);
 u8 *Pool_take_classE0_object(void);
 void St08_place_player_at_saved_pose(s32, s32, s32, s32);
 void Stg_spawn_score_scene_objects(void);
-void St08_update_score_scene_1F84(void *arg0);
+void St08_update_score_scene_1F84(void *record);
 extern u32 St08_f04_handlers[];
-void Stg_dispatch_f04(StgRec *arg0);
+void Stg_dispatch_f04(StgRec *obj);
 s32 Scene_check_skip_request(void);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 void Fade_start_task(u32);
-void St08_step_scene_script_skippable(StgRec *arg0);
-void St08_idle_fade_cue(StgRec *arg0);
+void St08_step_scene_script_skippable(StgRec *r);
+void St08_idle_fade_cue(StgRec *r);
 void Scene_advance_script_record();
 extern s16 Fade_timer;
-void St08_fade_and_advance_scene_script(StgRec *arg0);
+void St08_fade_and_advance_scene_script(StgRec *r);
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
 extern s16 D_800B5206[];
@@ -119,7 +119,7 @@ extern u16 D_800B55F2;
 extern s16 D_800B55F4;
 extern s8 D_80118514;
 s32 Actor_end_check(u8 *);
-void Stg_setup_painter_scene(StgRec *arg0);
+void Stg_setup_painter_scene(StgRec *scene);
 void Camera_init_scene_motion(s32, s32, s32);
 void Camera_start_player(void);
 void Camera_move_start(s32 *, s32, s32, s32);
@@ -453,7 +453,7 @@ void Stg_near_actor_init(StgRec *actor) {
 extern u32 St08_near_actor_draw_parameters[];
 extern u32 St08_near_actor_mode_handlers[];
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
-void Stg_near_selected_mode_set(StgRec *arg0);
+void Stg_near_selected_mode_set(StgRec *r);
 void Hit_queue_test(u8 *, s32, s32, u32);
 
 /* An actor's per-frame step while the player is near (state 1 of the state table; Stg_near_actor_init runs it once at the end of its set-up): only when the player
@@ -1334,7 +1334,7 @@ u8 Stg_near_face_skip_turn_back(StgRec *r) {
     } while (s);
 }
 
-u8 Stg_near_face_skip_turn_back(StgRec *arg0);
+u8 Stg_near_face_skip_turn_back(StgRec *r);
 /*
  * State 3 of near-actor mode 4 (also of mode 6): turns back to the saved heading and hands the actor back to its mode f0D & 7.
  * Last sub-state (sub.cnt 3) of a stage object's "turn to face the player" routine (the mode 4 copy, also state 3 of mode 6; the mode 5 copy is identical code): turns the heading f56 back toward the heading saved in sub.f4 by at most sub.f6 per call (Bearing_step_toward_angle gives
@@ -2388,12 +2388,12 @@ void Stg_talk_npc_setup(StgRec *rec) {
     rec->f0C = 0;
 }
 
-void Stg_npc_pick_mode_by_distance(StgRec *arg0);
-void Stg_npc_turn_back_after_hits(StgRec *arg0, s32 arg1);
-s32 Stg_npc_move_or_free(StgRec *arg0, u32 *arg1);
-void Stg_npc_set_turn_rate(StgRec *arg0, s32 arg1);
-void Stg_set_slot2_flag(u8 *arg0, u8 arg1);
-void Stg_set_slot01_flags(u8 *arg0, u8 arg1);
+void Stg_npc_pick_mode_by_distance(StgRec *r);
+void Stg_npc_turn_back_after_hits(StgRec *rec, s32 on);
+s32 Stg_npc_move_or_free(StgRec *rec, u32 *out);
+void Stg_npc_set_turn_rate(StgRec *rec, s32 flags);
+void Stg_set_slot2_flag(u8 *p, u8 on);
+void Stg_set_slot01_flags(u8 *p, u8 on);
 
 /* The same body as st1b Stg_roaming_npc_step (an actor state handler: 0 setup, 1 turn and settle on the ground, 2 wait, 3 add Bearing_step_yaw(player pos, own pos, f56, f64) to f56, 4 and 5 play
  * animations 4 and 3, 6 hold 0x258 above the ground, 8 turn by Bearing_step_toward_angle). `probe` is the value the probe helper fills in and its consumer reads; its meaning
@@ -2536,7 +2536,7 @@ void Stg_roaming_npc_step(StgRec *actor, u32 unused) {
     *(u32 *)sub = 0;
 }
 
-void Stg_talk_npc_setup(StgRec *arg0);
+void Stg_talk_npc_setup(StgRec *rec);
 s32 Stg_talk_npc_wait_select(StgRec *);
 
 /* Per frame: a switch on f08 then Hit_queue_test(rec, 1, -1, 0). Case 0 calls Stg_talk_npc_setup and
