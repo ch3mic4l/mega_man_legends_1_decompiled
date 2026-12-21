@@ -919,7 +919,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-ovlnames1fix1 r1: `docs/claims.md` (own row), tools/gen_ovl_yaml.py, tools/rename.py, tests/test_ovl_segment_names.py, tests/test_rename.py; local test: lane tip (orchestrator) | released |
 | lane4 | m7-ovlnames1fix2 r1: `docs/claims.md` (own row), tools/gen_ovl_yaml.py, tests/test_ovl_segment_names.py, tests/test_rename.py; local test: lane tip (orchestrator) | released |
 | lane8 | m7-skipcensus1 r1: tools/pc/scene_census.py tools/pc/scene_compare.py docs/design-2.0/scene-census.md tests/test_scene_census.py; tools/pc/scene_probe.c | live |
-| lane8 | m7-card20a r1: src/pc/card/card_host.c src/pc/card/card_host.h src/pc/win/card_host_win.c src/pc/card/card_model.c src/pc/card/card_model.h src/pc/card/mcd.c src/pc/card/mcd.h src/pc/game/pc_main.c src/pc/cardtest/host_test.c src/pc/win/card_host_test_win.c tests/test_pc_user.py tests/test_pc_card_host.py docs/playing.md | live |
+| lane8 | m7-card20a r1: src/pc/card/card_host.c src/pc/card/card_host.h src/pc/win/card_host_win.c src/pc/card/card_model.c src/pc/card/card_model.h src/pc/card/mcd.c src/pc/card/mcd.h src/pc/game/pc_main.c src/pc/cardtest/host_test.c src/pc/win/card_host_test_win.c tests/test_pc_user.py tests/test_pc_card_host.py docs/playing.md; src/pc/card/card20.h | live |
 
 ## Coordination point: `game_80037534.c`
 
