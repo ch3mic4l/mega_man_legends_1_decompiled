@@ -2579,6 +2579,24 @@ shaded primitives and the sky background render; no garbage and no gap is visibl
 where `pc_game` stops (the Redux boot smoke's title is at its frame 1805, `make smoke`'s first-stage screenshots show the player in a dark room); the
 pixel comparison with Redux at one game frame is task 17, not this one.
 
+### Overlay layer
+
+2.0's layer over the finished picture (m7-overlay20a; `docs/design-2.0/renderer.md`, option O): text, filled boxes, ring segments and
+pictures at the window's own resolution, for the skip prompt, the play timer, the crosshair and the save messages. Nothing uses it yet, so
+nothing draws by default. No game hook: it reads and writes neither the game's memory nor the software VRAM, and the dumps never hold it.
+
+- **Interface** (`src/pc/features/overlay/overlay.h`, no SDL type): a feature fills a `PcOverlay`, a fixed-size list. An item hangs from a
+  corner (or the centre) of the shown picture; every length is a fraction of the picture's height, so nothing is stretched, also in the
+  `stretch` fit. `pc_overlay_item_draw` turns an item into an RGBA bitmap; a presenter only places and blends those bitmaps, so
+  another presenter needs its own version of `src/pc/sdl/overlay_sdl.c` and nothing else.
+- **SDL presenter:** `pc_video_set_overlay` names the list; `pc_video_present` draws it between the game's texture and
+  `SDL_RenderPresent`. Each item keeps a texture and is drawn again only when its look or the picture's height changes; moving it costs
+  nothing. An empty list makes no SDL call and no allocation. An item that fails is left out with one message; the game goes on.
+- **Font:** `overlay_font.c`, our own line drawing of printable ASCII, stored as strokes and sharp at any size. No font file, no licence
+  notice, none of the game's font data. All digits have one width, so a clock does not shift as it counts.
+- **Test card:** `pc_game --window --overlay-test-card`. `tests/test_pc_overlay.py` checks its pixels at two window sizes in each fit
+  mode, the work done by an empty layer, and equal RAM, VRAM and pictures over the first 700 vblanks of the boot with the card on and off.
+
 ## Boot-rung RAM comparison
 
 The equivalence test of the boot rung (D4', D-M7 in `docs/PLAN.md`; M7 study section H): the PC's 2 MiB of `ps1ram` at fixed moments

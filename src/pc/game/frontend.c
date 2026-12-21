@@ -531,6 +531,12 @@ PcFrontend *pc_frontend_start(const PcFrontendOptions *o, const char *root, cons
             free(f);
             return NULL;
         }
+        if (o->overlay_test_card) {
+            static PcOverlay card;
+
+            pc_overlay_test_card(&card);
+            pc_video_set_overlay(f->video, &card);
+        }
         start_loading_text();
     }
     gpu_soft_reset();

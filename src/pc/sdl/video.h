@@ -3,6 +3,7 @@
 
 #include "common.h"
 #include "ps1ptr.h"
+#include "../features/overlay/overlay.h"
 #include "../game/user_config.h"
 
 #include <stddef.h>
@@ -46,6 +47,10 @@ int pc_video_pump(PcVideo *v);
  * A size that differs from the last one makes a new texture.
  * 0, or -1 with a message. */
 int pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t err_size);
+
+/* The list every later present draws over the picture (overlay.h), read at each present and owned by the caller; NULL (the default) or an
+ * empty list draws nothing. pc_video_last stays the game's picture alone. */
+void pc_video_set_overlay(PcVideo *v, const PcOverlay *overlay);
 
 /* D9 S17's measured-run hook (pc_game --test-late): delays the next present by ns, then re-anchors the 60 Hz schedule
  * after it (counted in reanchors); the delay is not paid back. No effect when the window is not paced. */

@@ -2,6 +2,7 @@
 #include "video.h"
 
 #include "app_identity.h"
+#include "overlay_sdl.h"
 #include "pad_sdl.h"
 
 #include <SDL3/SDL.h>
@@ -40,6 +41,8 @@ struct PcVideo {
     u32 presented;
     int measure;
     PcVideoTiming timing;
+    const PcOverlay *overlay;  /* drawn over the picture; NULL or empty: nothing */
+    PcOverlaySdl overlay_sdl;
 };
 
 static void set_err(char *err, size_t n, const char *fmt, ...) __attribute__((format(printf, 3, 4)));
@@ -291,6 +294,7 @@ int pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t 
         set_err(err, err_size, "drawing the picture: %s", SDL_GetError());
         return -1;
     }
+    pc_overlay_sdl_draw(&v->overlay_sdl, v->renderer, v->overlay);
     if (v->pace) {
         Uint64 now = SDL_GetTicksNS();
         Uint64 due = v->next_ns;
@@ -339,6 +343,10 @@ int pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t 
     return 0;
 }
 
+void pc_video_set_overlay(PcVideo *v, const PcOverlay *overlay) {
+    v->overlay = overlay;
+}
+
 void pc_video_measure(PcVideo *v) {
     v->measure = 1;
     fprintf(stderr, "pc_game: perf video=%s renderer=%s vsync=0 target=60Hz\n",
@@ -373,6 +381,7 @@ void pc_video_close(PcVideo *v) {
     if (v->pad) {
         pc_pad_sdl_quit();
     }
+    pc_overlay_sdl_free(&v->overlay_sdl);
     if (v->texture != NULL) {
         SDL_DestroyTexture(v->texture);
     }
