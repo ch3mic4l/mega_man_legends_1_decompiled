@@ -1126,7 +1126,7 @@ void St05_step_paired_actor_frame(ObjHdr *h) {
     if ((obj->f00 & 1) && (sub->flags & 8)) {
         sub->pos = *(P8 *)((u8 *)obj + 0x180); /* PS1-layout */
         sub->pos.b -= 0x40;
-        Nearobj_append_single((u8 *)&sub->pos, 0xC8, 0, 0x8000, ((u8 *)obj)[1], (u8 *)sub + 0x14 /* PS1-layout */, sub->f8 | 0x4880000, 0x800000, 0);
+        Nearobj_append_single((u8 *)&sub->pos, 0xC8, 0, 0x8000, ((u8 *)obj)[1] /* PS1-layout */, (u8 *)sub + 0x14 /* PS1-layout */, sub->f8 | 0x4880000, 0x800000, 0);
     }
     sub->near_handle = 0;
 }

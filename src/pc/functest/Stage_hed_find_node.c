@@ -69,7 +69,7 @@ static u32 asm_model(u8 *m, u32 a0) {
     u32 v0, v1, a1;
 
     if (flaw == 6)
-        m[0x80] ^= 1; /* a stray store in the margin before the table */
+        m[0x80] ^= 1; /* PS1-layout */ /* a stray store in the margin before the table */
     v0 = get32(m, NODEOFF(0));
     if (flaw != 3 && v0 == 0)
         return 0;

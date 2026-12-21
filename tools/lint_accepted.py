@@ -1072,9 +1072,11 @@ def stale_line(e):
 
 # --- the generator (`--baseline REV`) ----------------------------------------------------------------------------------------------
 
+# The header names the revision it was generated at (`{base}`, the full sha `--baseline REV` resolved), never the branch: a
+# lane merge commit or an integration-branch revision reads the same (namerekey1 review P3, m7-lintsweep1).
 BASELINE_HEADER = (
     "# The lint baseline (user 2026-11-26 \"Baseline them\"; m7-lintbase1; tools/lint_accepted.py, \"the baseline\"): every finding {tool}\n"
-    "# reported on master at {base} that no hand entry of config/lint_accepted.yaml takes, one entry each, for the functions of\n"
+    "# reported at {base} that no hand entry of config/lint_accepted.yaml takes, one entry each, for the functions of\n"
     "# {scope}. A range check skips such a finding only on a body that is the one hashed here or a proven rename of it (a commit\n"
     "# that also builds byte-identical); a changed body or text counts again. Generated: do not edit by hand;\n"
     "# `.venv/bin/python tools/lint_accepted.py --baseline {base} --tool {tool} --write` rewrites it, `--check` compares it.\n")
@@ -1307,7 +1309,7 @@ def baseline_files(entries, rekey=False):
         tool, lines, seen = es[0]["tool"], [], {}
         header = BASELINE_HEADER.format(tool=tool, base=es[0]["base"], scope=scope.replace(".", " "))
         if split:
-            header = header.replace("reported on master at", "reported at").replace("A range check", "A range or whole-tree check")
+            header = header.replace("A range check", "A range or whole-tree check")
             header = header.replace("--tool fakematch --write", "--tool fakematch --split-casts --write")
         if rekey:
             how = f"--rekey-from {rekey}" if isinstance(rekey, str) else "--rekey"     # m7-exrekey1fix1: the census it was proved from

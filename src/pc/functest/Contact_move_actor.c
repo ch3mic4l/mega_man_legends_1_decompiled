@@ -138,7 +138,7 @@ typedef struct {
 /* the asm's code on the bytes of the record `rec` (in/out) with the callee's result r and the scratchpad `sc` it left */
 static void apply(Exp *e, s32 r) {
     u8 *rec = e->rec, *sc = e->sc;
-    s32 mode = (s8)rec[0x74];
+    s32 mode = (s8)rec[0x74]; /* PS1-layout */
 
     e->ret = r;
     if (r == 0) {
@@ -147,55 +147,55 @@ static void apply(Exp *e, s32 r) {
     }
     if (r > 0) {
         if (r & 0x300) {
-            wr16(rec, 0x14, rd16u(sc + 0xC0));
-            wr32(rec, 0x1C, (u32)rd16s(sc + 0xC0) << 16);
+            wr16(rec, 0x14, rd16u(sc + 0xC0)); /* PS1-layout */
+            wr32(rec, 0x1C, (u32)rd16s(sc + 0xC0) << 16); /* PS1-layout */
             e->pos_x++;
         }
         if (r & 0xC00) {
-            wr16(rec, 0x18, rd16u(sc + 0xC4));
-            wr32(rec, 0x24, (u32)rd16s(sc + 0xC4) << 16);
+            wr16(rec, 0x18, rd16u(sc + 0xC4)); /* PS1-layout */
+            wr32(rec, 0x24, (u32)rd16s(sc + 0xC4) << 16); /* PS1-layout */
             e->pos_z++;
         }
         if (r & 0x3000) {
-            wr16(rec, 0x16, rd16u(sc + 0xC2));
-            wr32(rec, 0x20, (u32)rd16s(sc + 0xC2) << 16);
+            wr16(rec, 0x16, rd16u(sc + 0xC2)); /* PS1-layout */
+            wr32(rec, 0x20, (u32)rd16s(sc + 0xC2) << 16); /* PS1-layout */
             e->pos_y++;
         }
         if (mode == 2) {
             e->keep74++;
         } else {
-            rec[0x74] = sc[0xF6];
+            rec[0x74] = sc[0xF6]; /* PS1-layout */
             e->set74++;
         }
         return;
     }
     e->reset++;
-    if (((rec[1] < 0x10) << 15) != 0) {
+    if (((rec[1] < 0x10) << 15) != 0) { /* PS1-layout */
         e->flag8000++;
         wr16(rec, 0x48, 0);
         wr16(rec, 0x44, 0);
-        wr16(rec, 0x14, rd16u(rec + 0x2C));
-        wr16(rec, 0x18, rd16u(rec + 0x30));
-        wr32(rec, 0x1C, rd32(rec + 0x34));
-        wr32(rec, 0x24, rd32(rec + 0x3C));
+        wr16(rec, 0x14, rd16u(rec + 0x2C)); /* PS1-layout */
+        wr16(rec, 0x18, rd16u(rec + 0x30)); /* PS1-layout */
+        wr32(rec, 0x1C, rd32(rec + 0x34)); /* PS1-layout */
+        wr32(rec, 0x24, rd32(rec + 0x3C)); /* PS1-layout */
         if (mode != 0) {
             e->reset74++;
-            rec[0x74] = 0;
+            rec[0x74] = 0; /* PS1-layout */
             wr16(rec, 0x46, 0);
-            wr16(rec, 0x16, rd16u(rec + 0x2E));
-            wr32(rec, 0x20, rd32(rec + 0x38));
+            wr16(rec, 0x16, rd16u(rec + 0x2E)); /* PS1-layout */
+            wr32(rec, 0x20, rd32(rec + 0x38)); /* PS1-layout */
         }
     } else {
         u8 t[16];
 
         e->flag0++;
         e->copy++;
-        memcpy(t, rec + 0x2C, 8);
-        memcpy(rec + 0x14, t, 8);
-        wr32(rec, 0x1C, rd32(rec + 0x34));
-        wr32(rec, 0x20, rd32(rec + 0x38));
-        wr32(rec, 0x24, rd32(rec + 0x3C));
-        wr32(rec, 0x28, rd32(rec + 0x40));
+        memcpy(t, rec + 0x2C, 8); /* PS1-layout */
+        memcpy(rec + 0x14, t, 8); /* PS1-layout */
+        wr32(rec, 0x1C, rd32(rec + 0x34)); /* PS1-layout */
+        wr32(rec, 0x20, rd32(rec + 0x38)); /* PS1-layout */
+        wr32(rec, 0x24, rd32(rec + 0x3C)); /* PS1-layout */
+        wr32(rec, 0x28, rd32(rec + 0x40)); /* PS1-layout */
     }
 }
 

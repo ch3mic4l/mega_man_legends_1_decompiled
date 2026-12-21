@@ -2330,8 +2330,8 @@ void Stg_actor_dash_until_blocked(StgRec *rec) {
     if (advance != 0) {
         rec->anim_id = 0;
         descriptor_byte = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xB];
-        *(s16 *)(tail + 0x38) = 0x30;
-        *(u32 *)(tail + 0x30) = descriptor_byte | 0x01000000;
+        *(s16 *)(tail + 0x38) = 0x30; /* PS1-layout */
+        *(u32 *)(tail + 0x30) = descriptor_byte | 0x01000000; /* PS1-layout */
         state = rec->state;
         rec->state = state + 1;
         return;
