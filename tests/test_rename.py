@@ -1234,3 +1234,103 @@ def test_field_test_script_naming_no_type_is_kept(fields):
     named.write_text('SRC = "A *a; a->f10"\n')
     rc, log = go(fields, "field", "A", "f10", "count")
     assert rc == 1 and "unresolved tests/test_named.py:1:" in log, log
+
+
+# ---- generated overlay yamls: the row of config/ovl_segment_names.yaml (m7-ovlnames1)
+
+GEN_ST06 = rename.gen_ovl_yaml.MARKER + "\nsegments:\n  - name: st06_text\n    subsegments:\n" \
+    "      - [0x4, .rodata, text]\n      - [0x8, .rodata, text_80100900]\n      - [0x88c, c, text]\n      - [0x900, c, text_80100900]\n"
+
+
+@pytest.fixture
+def gtree(tree):
+    """st06's splat yaml carries the generator's marker; a second C file `text_80100900`; an empty segment-name table."""
+    (tree / "config/splat.us.ovl.st06.yaml").write_text(GEN_ST06)
+    (tree / "src/ovl/st06/text_80100900.c").write_text('INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80100900", func_80100900);\n')
+    (tree / "config/overlays.us.yaml").write_text("units:\n  - {id: st05}\n  - {id: st06}\n")
+    (tree / rename.SEGMENT_NAMES).write_text(rename.gen_ovl_yaml.dump_segment_names({}, ["st05", "st06"]))
+    return tree
+
+
+def table(root):
+    return rename.gen_ovl_yaml.parse_segment_names(read(root, rename.SEGMENT_NAMES), ["st05", "st06"])
+
+
+def test_a_generated_units_file_rename_writes_its_segment_name_row_and_keeps_the_key(gtree):
+    rc, out = go(gtree, "file", "text_80100900", "late_part", "--unit", "st06")
+    assert rc == 0, out
+    assert table(gtree) == {"st06": {"text_80100900": "late_part"}}          # the key is the generated name, not swept
+    assert "[0x900, c, late_part]" in read(gtree, "config/splat.us.ovl.st06.yaml")
+    rc, out = go(gtree, "file", "late_part", "later_part", "--unit", "st06")   # a named file renamed again: the value moves
+    assert rc == 0, out
+    assert table(gtree) == {"st06": {"text_80100900": "later_part"}}
+    rc, out = go(gtree, "file", "later_part", "text_80100900", "--unit", "st06")   # back to the generated name: the row goes
+    assert rc == 0, out
+    assert table(gtree) == {} and read(gtree, rename.SEGMENT_NAMES).endswith("{}\n")
+
+
+def test_the_plain_text_default_gets_its_row_too(gtree):
+    rc, out = go(gtree, "file", "text", "core_part", "--unit", "st06")
+    assert rc in (0, 3), out                                                   # docs/layout.md mentions bare text.c: review
+    assert table(gtree) == {"st06": {"text": "core_part"}}
+
+
+def test_a_dry_run_lists_the_row_and_writes_nothing(gtree):
+    before = read(gtree, rename.SEGMENT_NAMES)
+    rc, out = go(gtree, "file", "text_80100900", "late_part", "--unit", "st06", "--dry-run")
+    assert rc == 0 and "st06: text_80100900: late_part" in out
+    assert read(gtree, rename.SEGMENT_NAMES) == before
+
+
+def test_a_unit_whose_yaml_is_not_generated_gets_no_row(gtree):
+    rc, out = go(gtree, "file", "text", "stage_core", "--unit", "st05")       # st05's yaml carries no marker
+    assert rc == 3, out
+    assert table(gtree) == {}
+
+
+@pytest.mark.parametrize("setup, new, msg", [
+    (lambda t: (t / rename.SEGMENT_NAMES).unlink(), "late_part", "is missing"),
+    (lambda t: (t / rename.SEGMENT_NAMES).write_text("st06:\n  text: a\n  text: b\n"), "late_part", "duplicate key"),
+    (lambda t: (t / "config/overlays.us.yaml").unlink(), "late_part", "cannot give the unit ids"),
+    (lambda t: None, "text_80100A00", "cannot name a generated segment"),        # another generated name
+    (lambda t: None, "Late_Part", "cannot name a generated segment"),            # not lower case
+    (lambda t: (t / rename.SEGMENT_NAMES).write_text("st06:\n  text: late_part\n"), "late_part", "already names text"),
+    (lambda t: (t / rename.SEGMENT_NAMES).write_text("st06:\n  text_80100900: x_part\n"), "late_part", "has the row `x_part`"),
+])
+def test_a_segment_name_row_that_cannot_be_written_refuses_the_rename(gtree, setup, new, msg):
+    setup(gtree)
+    before = {p: read(gtree, p) for p in ("config/splat.us.ovl.st06.yaml",)}
+    rc, out = go(gtree, "file", "text_80100900", new, "--unit", "st06")
+    assert rc == 2 and msg in out, out
+    assert {p: read(gtree, p) for p in before} == before and (gtree / "src/ovl/st06/text_80100900.c").exists()
+
+
+@pytest.mark.parametrize("text, msg", [
+    ("st06: {text: [late_part]}\n", "not a descriptive"),                             # collection as a name
+    ("st06: {[a]: b}\n", "a sequence as a key"),                                      # collection as a key
+])
+def test_a_table_with_a_collection_as_name_or_key_refuses_before_any_change(gtree, text, msg):
+    (gtree / rename.SEGMENT_NAMES).write_text(text)
+    files = lambda: {p: p.read_bytes() for p in gtree.rglob("*") if p.is_file() and ".git" not in p.parts}   # noqa: E731
+    before = files()
+    rc, out = go(gtree, "file", "text_80100900", "late_part", "--unit", "st06")
+    assert rc == 2 and msg in out and "Traceback" not in out, out
+    assert files() == before
+
+
+def test_a_stem_that_is_neither_generated_nor_in_the_table_refuses(gtree):
+    (gtree / "src/ovl/st06/odd.c").write_text("int odd;\n")
+    (gtree / "config/splat.us.ovl.st06.yaml").write_text(GEN_ST06 + "      - [0x980, c, odd]\n")
+    rc, out = go(gtree, "file", "odd", "odd_part", "--unit", "st06")
+    assert rc == 2 and "neither a generated segment name" in out
+
+
+@pytest.mark.parametrize("new", sorted(w for w in rename.gen_ovl_yaml.YAML11_NON_STRING if w.islower()))
+def test_a_new_stem_yaml_reads_as_null_or_bool_refuses_before_any_change(gtree, new):
+    # m7-ovlnames1fix1 (review P2 #1): written plain the row would read back as None/True/False and the next load would refuse it
+    paths = ("config/splat.us.ovl.st06.yaml", rename.SEGMENT_NAMES)
+    before = {p: read(gtree, p) for p in paths}
+    rc, out = go(gtree, "file", "text_80100900", new, "--unit", "st06")
+    assert rc == 2 and "reads as null or a boolean" in out, out
+    assert {p: read(gtree, p) for p in paths} == before
+    assert (gtree / "src/ovl/st06/text_80100900.c").exists() and not (gtree / f"src/ovl/st06/{new}.c").exists()
