@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets, pool addresses and strides derived by hand from the asm and from Nearobj_lookup_id. */
-/* Equivalence test of the FUNCTIONAL `Stg_object_with_children_step` of the st1d overlay (src/ovl/st1d/text_8010A570.c; the C symbol of the PC build is st1d__Stg_object_with_children_step): keeps the objects a record names
+/* Equivalence test of the FUNCTIONAL `Stg_object_with_children_step` of the st1d overlay (src/ovl/st1d/gunner_and_patrol.c; the C symbol of the PC build is st1d__Stg_object_with_children_step): keeps the objects a record names
  * in step with it. The asm (Stg_object_with_children_step.s of the matching build's split, 268 bytes), in order; R = a0, the record; "obj(i)" = Nearobj_lookup_id(i), the near-object entry an id names:
  *   - m = obj(lb R+0x0C); if (lh m+0x6E < 0) { sb R+0x08 = 2; return }  (nothing else is read or written, no call);
  *   - if (!(lbu m+0x0C & 1)) Actor_anim_tick_b(R) (the generic hook FTG_2488: once, with R);

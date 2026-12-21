@@ -13,7 +13,7 @@ Task m7-retry23d r1 (mml-coder5, branch `swfix`, BASE 5e99cb6a32ec2ec932156b4b29
 
 ## Found work (not tried: needs a shared type or another lane's file)
 
-- st1d `func_8011309C` (412 B, `text_80112BB0.c`): its +0x15C word is already the macro, but it also needs StgRec +0x310 as a point
+- st1d `func_8011309C` (412 B, `street_messages.c`): its +0x15C word is already the macro, but it also needs StgRec +0x310 as a point
   (x, y, z halfwords; `stgrec.h` has `s16 f310, f312; s32 f314`) and +0x318 as two halfwords (`s32 f318`). Its +0x30C word
   (0x08880000 over f30C/f30E) fits `STG_SET_HALF_PAIR`. `include/ovl/stgrec.h` is lane6's while m7-d16macros1 is open.
 - Twins of the promoted functions, outside this task's files: st06 `func_8010C3CC` (`text_80107B94.c`, copy of the st1a one);

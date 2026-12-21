@@ -57,7 +57,7 @@ FINAL = [
     ("F215", "st17_St17_draw_sphere_quads", "src/ovl/st17/point_actors_shots.c", "St17_draw_sphere_quads"),
     ("F217", "st19_St19_step_aim_release_child", "src/ovl/st19/text.c", "St19_step_aim_release_child"),
     ("F232", "st14_Stg_fx_sparks_update", "src/ovl/st1a/effects.c", "Stg_fx_sparks_update"),
-    ("F241", "st1d_Stg_spawn_pass_nodes", "src/ovl/st1d/text_801108AC.c", "Stg_spawn_pass_nodes"),
+    ("F241", "st1d_Stg_spawn_pass_nodes", "src/ovl/st1d/key_door.c", "Stg_spawn_pass_nodes"),
     ("F247", "support_Support_draw_weapon_list", "src/ovl/support/text.c", "Support_draw_weapon_list"),
 ]
 

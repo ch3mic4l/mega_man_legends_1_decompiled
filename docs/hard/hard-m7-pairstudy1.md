@@ -63,7 +63,7 @@ store of zero over a field and what follows it; see "Sites that look dishonest".
 | A1 | st08 | `func_8010683C` | `text_80102498.c` | 212 | 4 | 2 reloc | nothing |
 | A1 | st17 | `func_801033E4` | `air_battle_parts.c` | 316 | 1 | MATCH | nothing |
 | A1 | st1a | `func_801074DC` | `finale_scene.c` | 496 | 3 | 5 reloc | nothing (typed `StgGrp328` pointer, address passed) |
-| A1 | st1d | `func_80105724` | `text_801033E4.c` | 496 | 5 | MATCH | nothing (typed `StgGrp328` pointer); file changed on swfix |
+| A1 | st1d | `func_80105724` | `linked_obj.c` | 496 | 5 | MATCH | nothing (typed `StgGrp328` pointer); file changed on swfix |
 | A2 | st03 | `func_8010D130` | `text_8010CD68.c` | 312 | 4 | MATCH | `Bytes8` / `Quad4` copies only |
 | A2 | st03 | `func_8010D9A4` | `text_8010CD68.c` | 324 | 4 | 6 reloc | `Bytes8` / `Quad4` copies, typed `StgTail348` pointer |
 | A2 | st03 | `func_8010C6A8` | `text_8010BB0C.c` | 320 | 4 | MATCH | `Bytes8` / `Quad4` copies, typed `StgTail348` pointer |
@@ -80,7 +80,7 @@ store of zero over a field and what follows it; see "Sites that look dishonest".
 | C | st00 | `func_80102410` | `text_801010C4.c` | 496 | 3 | MATCH | 21 cast stores on untyped locals |
 | C | st00 | `func_8010648C` | `text_801053B8.c` | 248 | 1 | MATCH | 14 cast stores on untyped locals |
 | C | st00 | `func_8010A844` | `text_80106B10.c` | 388 | 3 | 7 reloc | 15 cast stores on untyped locals |
-| C | st1d | `func_8010B988` | `text_8010A570.c` | 356 | 2 | 5 reloc | 5 casts (s8 +0x3B4 twice, untyped group +0x348 at +0x60/+0x64/+0x66), early `StgTmr` pointer; file changed on swfix |
+| C | st1d | `func_8010B988` | `gunner_and_patrol.c` | 356 | 2 | 5 reloc | 5 casts (s8 +0x3B4 twice, untyped group +0x348 at +0x60/+0x64/+0x66), early `StgTmr` pointer; file changed on swfix |
 | C' | st0b | `func_801045F8` | `text_80101270.c` | 772 | 5 | MATCH | 3 s32 casts on `StgSub380` at +0xA4/+0xAC/+0xB4 kept so the table load is not scheduled above them |
 | D | st09 | `Stg_obj_init_links` | `text.c` | 328 | 6 | MATCH | pointer words over the u16 pairs at +0x368/+0x36C/+0x370 |
 | D | st1d | `Stg_obj_init_links` | `text.c` | 328 | 5 | 5 reloc | same pointer words; file changed on swfix |

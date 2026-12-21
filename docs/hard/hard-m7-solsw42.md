@@ -65,7 +65,7 @@ Dedicated minutes are approximate and exclude shared setup, history reads and fi
 
 | Unit / function | Initial comparison | Result | Minutes | Ruling / disposition; earlier logs |
 | --- | --- | --- | ---: | --- |
-| `st1d/text_8010F180:Stg_actor_reaction_begin_alt` | MATCH | untried | 0 | D7 one-use reaction address; prior solsw16 already measured the exact typed heading/hold tail on this same function. No replay of that logged form. Earlier: hard-m7-stagerule1.md F228; prior hard-m7-solsw16.md. |
+| `st1d/enemy_shots:Stg_actor_reaction_begin_alt` | MATCH | untried | 0 | D7 one-use reaction address; prior solsw16 already measured the exact typed heading/hold tail on this same function. No replay of that logged form. Earlier: hard-m7-stagerule1.md F228; prior hard-m7-solsw16.md. |
 | `st05/text_8011A194:func_8011B0B4` | 20 differing lines, size 788 vs 792 bytes (score 440) | miss | 2 | Fresh real-array motion view and disjoint pitch/segment reuse; no match. Existing parked state-5 value is not promoted. Earlier: hard-m7-stagesingle1.md; prior hard-m7-solsw17.md. |
 | `st05/text_8011A194:func_8011B534` | 27 differing lines (score 330) | miss | 2 | Fresh completed-contact/blend value reuse; no match. Direction-byte versus heading-load scheduling remains. Earlier: hard-m7-stagesingle1.md; hard-m7-stageasmfam1.md. |
 | `st05/text_8011A194:func_8011CC64` | 1 differing line (score 5) | untried | 0 | Previously matched two-field tail still copies the unwritten position.w halfword through PS1_RESIDUE. No current plain-C ruling resolves that; do not replay. Earlier: prior hard-m7-solsw3.md; prior hard-m7-solsw17.md. |

@@ -51,7 +51,7 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F236 | st1d/text:Stg_entry_setup | 360 | RB3/M27/P5 |  |  |  | Excluded |
 | F182 | st0b/text_8010A110:Stg_aim_state_start | 372 | M37 R2; 2026-11-29 retention ruling |  |  |  | Excluded |
 | F170 | st09/text_8010A13C:Stg_enemy_hit_step | 384 | BASE NON_MATCHING, 4 linked lines ([nearretry3](hard-m7-nearretry3.md#L7)); retain shared prototype and complete target vector |  |  |  | Deferred at orchestrator closeout |
-| F239 | st1d/text_8010A570:Stg_init_object_with_children | 404 | RB3/D7 |  |  |  | Excluded |
+| F239 | st1d/gunner_and_patrol:Stg_init_object_with_children | 404 | RB3/D7 |  |  |  | Excluded |
 | F132 | st00/text_80111718:Stg_breakable_tip_over | 432 | D1 (rotation-only MATRIX); P5 |  |  |  | Excluded |
 | F155 | st05/text_8012BD2C:St05_step_message_35 | 432 | P5/M6 |  |  |  | Excluded |
 | F218 | st19/text:St19_step_point_fx_then_flag | 440 | M33/M34/M35 |  |  |  | Excluded |
@@ -94,7 +94,7 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F210 | st14/boss_and_lake_group:St14_step_walk_and_turn | 1076 | BASE NON_MATCHING, 4 linked lines ([fnlstage11 P129](hard-m7-fnlstage11.md#L19)); retain shared void prototype |  |  |  | Deferred at orchestrator closeout |
 | F150 | st05/text_8011A194:Stg_spawn_player_orbit_shot | 368 | D10/M1 |  |  |  | Excluded |
 | F149 | st05/text_8011A194:St05_step_dash_to_point_face_player | 956 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
-| F241 | st1d/text_801108AC:Stg_spawn_pass_nodes | 1248 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
+| F241 | st1d/key_door:Stg_spawn_pass_nodes | 1248 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F004 | main/game_800155A4:Stack_switch_scratchpad | 32 | M29; scratchpad stack switch requires assembly (nearretry4) |  |  |  | Excluded |
 | F131 | st00/text_80111718:Stg_scaling_object_init | 224 | M26/M33; named retention ruling |  |  |  | Excluded |
 | F176 | st0a/text_80108794:Stg_launch_from_third_point | 260 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
@@ -163,7 +163,7 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F215 | st17/point_actors_shots:St17_draw_sphere_quads | 496 | hard-m7-fnlstage11-variants.md ### signed-radius-and-mode-depth (41 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F124 | st00/text_80106B10:Stg_interactive_object_state | 1080 | fp5fam1 under review |  |  |  | Excluded |
 | F221 | st1a/ground_actors:Stg_interactive_object_state | 1080 | fp5fam1 under review |  |  |  | Excluded |
-| F242 | st1d/text_80113238:Stg_interactive_object_state | 1080 | fp5fam1 under review |  |  |  | Excluded |
+| F242 | st1d/interactive_object:Stg_interactive_object_state | 1080 | fp5fam1 under review |  |  |  | Excluded |
 | F062 | main/game_80043F34:StgFx_step_effect | 592 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F104 | main/game_8002D004:Effect_draw_queued_sprites | 1172 | hard-m7-fnlmain8-variants.md ### eds-far-local (44 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F226 | st1a/boss_and_shots:Stg_init_scaled_motion | 684 | hard-m7-fnlstage8-variants.md ### declared-reset-fields (45 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
@@ -208,7 +208,7 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F056 | main/actor_anim:Math_steer_direction | 696 | hard-m7-fnlmain7-variants.md ### candidate-pointer (92 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F199 | st13/objects_and_actors:Stg_watch_update | 1216 | dualentry2 file reservation |  |  |  | Excluded |
 | F231 | st1a/quad_actors_shutters:Stg_watch_update | 1216 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
-| F240 | st1d/text_801108AC:Stg_watch_update | 1216 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
+| F240 | st1d/key_door:Stg_watch_update | 1216 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F093 | main/game_800485E4:Hud_step | 1128 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F129 | st00/text_80111718:Stg_watch_update | 1216 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F172 | st09/text_801178B4:Stg_watch_update | 1216 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |

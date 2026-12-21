@@ -59,8 +59,8 @@ Sorted by lines off, then size. "F<n>" is the family's index in `tools/families.
 | F534 (168 x3) | st09 Stg_leaper_turn_back_step | text_80115014 | FUNCTIONAL | 0 (device form) | devsweep2, d7conv1, functd7, farmhits23, stageasm35/39/47/49/53 | D7 sub pointer | st13:Stg_leaper_turn_back_step MATCHING (typed StgSubCC *sub, 2+ fields) | y (140k/210k, best 10) | IN(a): typed sub-record form (10-26) |
 | F228 (180 x6) | st09 Stg_actor_reaction_begin | text_8010A13C | FUNCTIONAL | 0 (device form) | devsweep2, functd7, stageasm18/37, farmhits23, stagefam1 | single-store +348 address held across call | - | y | OUT: D7 single-use pointer |
 | F228 (180 x6) | st0e Stg_actor_reaction_begin | text_8010148C | FUNCTIONAL | 0 (device form) | as st09 | D7 | - | y | OUT: D7 single-use pointer |
-| F228 (180 x6) | st1d Stg_actor_reaction_begin | text_8010A570 | FUNCTIONAL | 0 (device form) | as st09 | D7 | - | y | OUT: D7 single-use pointer |
-| F228 (180 x6) | st1d Stg_actor_reaction_begin_alt | text_8010F180 | FUNCTIONAL | 0 (device form) | as st09 | D7 | - | y | OUT: D7 single-use pointer |
+| F228 (180 x6) | st1d Stg_actor_reaction_begin | gunner_and_patrol | FUNCTIONAL | 0 (device form) | as st09 | D7 | - | y | OUT: D7 single-use pointer |
+| F228 (180 x6) | st1d Stg_actor_reaction_begin_alt | enemy_shots | FUNCTIONAL | 0 (device form) | as st09 | D7 | - | y | OUT: D7 single-use pointer |
 | F223 (208 x6) | st0b func_8010AC10 | text_8010A110 | FUNCTIONAL | 0 (device form) | as st0a | early read + order | as st0a | n | OUT: as st0a |
 | F510 (220 x3) | st09 Stg_start_hit_knockback | text_80115014 | FUNCTIONAL | 0 (device form) | devsweep2, functd7, farmhits23, families6/7, stageasm18/39/47/49/53, stagefam2 | D7 single use rec+0xCC | - | n | OUT: D7 single use |
 | F510 (220 x3) | st0e Stg_start_hit_knockback | text_8010148C | FUNCTIONAL | 0 (device form) | devsweep2, functd7, farmhits23, families6/7, stageasm18/39/47/49/53, stagefam2 | D7 single use rec+0xCC | - | n | OUT: D7 single use |
@@ -142,9 +142,9 @@ Sorted by lines off, then size. "F<n>" is the family's index in `tools/families.
 | F206 (388 x6) | st11 func_80101218 | text | FUNCTIONAL | 4 | devsweep2, farmhits25 | D7 | - | y | OUT: D7 |
 | F696 (628 x2) | st00 func_8010C35C | text_8010A9C8 | FUNCTIONAL | 4 | farmperm4, farmhits7/8, swfix14, stageasm47, hard.md:801 | swap / second D_8009884C use via local | st13 func_801134E4 MATCHING | y | IN(a): port sibling form; risk sibling's global-local may be a device |
 | F501 (232 x3) | st13 Stg_ground_obj_mode1_watch | objects_and_actors | FUNCTIONAL | 5 | as st09 | D7 | - | n | OUT: D7 |
-| F298 (268 x5) | st1d func_8010E278 | text_8010A570 | FUNCTIONAL | 5 | devsweep2, d7-study, functd7, farmhits23/25, stageasm42/49/52/53, stagefam1 | D7 single use; permuter 10 only via junk new_var | - | y | OUT: D7 single use; permuter exhausted |
+| F298 (268 x5) | st1d func_8010E278 | gunner_and_patrol | FUNCTIONAL | 5 | devsweep2, d7-study, functd7, farmhits23/25, stageasm42/49/52/53, stagefam1 | D7 single use; permuter 10 only via junk new_var | - | y | OUT: D7 single use; permuter exhausted |
 | F472 (332 x3) | st09 func_8010D6EC | text_8010A13C | FUNCTIONAL | 5 | devsweep2, functd7, d7conv1, farmhits23, stageasm33/45/55 | D7 sub used once (call or flags) | - (st1a 8010D914 MATCHING carries same device) | n | OUT: D7 single use |
-| F298 (268 x5) | st1d Stg_chase_player_timed_b | text_80105FB0 | FUNCTIONAL | 6 | devsweep2, d7-study, functd7, farmhits23/25, stageasm42/49/52/53, stagefam1 | D7 single use; permuter 10 only via junk new_var | - | y | OUT: D7 single use; permuter exhausted |
+| F298 (268 x5) | st1d Stg_chase_player_timed_b | patrol_actors | FUNCTIONAL | 6 | devsweep2, d7-study, functd7, farmhits23/25, stageasm42/49/52/53, stagefam1 | D7 single use; permuter 10 only via junk new_var | - | y | OUT: D7 single use; permuter exhausted |
 | F472 (332 x3) | st14 func_8010B840 | interactive_and_patrol_actors | FUNCTIONAL | 6 | farmhits23, stageasm45/51/55 | D7 byte ptr across mode-handler call | - (st1a sibling has same device) | n | OUT: D7 raw byte ptr |
 | F465 (400 x3) | st09 func_8010E7BC | text_8010A13C | FUNCTIONAL | 6 | devsweep2, repromote2, farmhits23, stageasm33/42/52, stagefam2 | early table load + store order | 11-01 store order; 11-02 unobservable field reorder | n | IN(b): if the early load reads nothing the stores write |
 | F465 (400 x3) | st13 func_8010F310 | objects_and_actors | FUNCTIONAL | 6 | devsweep2, repromote2, farmhits23, stageasm33/42/52, stagefam2 | early table load + store order | 11-01 store order; 11-02 unobservable field reorder | n | IN(b): if the early load reads nothing the stores write |
@@ -169,12 +169,12 @@ Sorted by lines off, then size. "F<n>" is the family's index in `tools/families.
 | F722 (512 x2) | st00 func_80114170 | text_80111718 | FUNCTIONAL | 9 | devsweep2, farmhits23/25, stageasm33-53, hard.md, stagefam4 | single-byte pointer hold | - | y | OUT: D7 |
 | F722 (512 x2) | st09 func_80118DC0 | text_801178B4 | FUNCTIONAL | 9 | as st00 | D7 | - | y | OUT: D7; st09 search failed review |
 | F285 (408 x5) | st13 Stg_actor_variant_init | objects_and_actors | FUNCTIONAL | 10 | same | D7 | - | n | OUT: D7 |
-| F285 (408 x5) | st1d Stg_actor_variant_init | text_80105FB0 | FUNCTIONAL | 10 | same | D7 | - | n | OUT: D7 |
+| F285 (408 x5) | st1d Stg_actor_variant_init | patrol_actors | FUNCTIONAL | 10 | same | D7 | - | n | OUT: D7 |
 | F68 (500 x16) | st0b Stg_anim_palette_step | text_8010A110 | FUNCTIONAL | 10 | devsweep2/3, stageasm44-55, swfix14, farmhits7, dwaudit | intermediate store | siblings MATCHING (one store + shared slot, 10-25) | n | IN(a): port sibling C |
 | F246 (116 x6) | st06 St06_table_cue_actor_update | text_801142A8 | FUNCTIONAL | 11 | families18, stageasm35/39/47 | early single-use +0x4E0 pointer (D7) | st0b x3, st17:St17_group_0B_actor_update MATCHING, but via same D7 ptr | n | OUT: siblings match only with the D7 device (devicelint gap) |
 | F68 (500 x16) | st05 func_8012D61C | text_8012BD2C | FUNCTIONAL | 11 | devsweep2/3, stageasm44-55, swfix14, farmhits7, dwaudit | intermediate store; a1/a2 swap | siblings MATCHING | y | IN(a): sibling C first; swap may persist |
 | F68 (500 x16) | st17 Stg_anim_palette_step | point_actors_shots | FUNCTIONAL | 11 | devsweep2/3, stageasm44-55, swfix14, farmhits7, dwaudit | intermediate store | siblings MATCHING (one store + shared slot, 10-25) | n | IN(a): port sibling C |
-| F68 (500 x16) | st1d Stg_anim_palette_step | text_801108AC | FUNCTIONAL | 11 | devsweep2/3, stageasm44-55, swfix14, farmhits7, dwaudit | intermediate store | siblings MATCHING (one store + shared slot, 10-25) | n | IN(a): port sibling C |
+| F68 (500 x16) | st1d Stg_anim_palette_step | key_door | FUNCTIONAL | 11 | devsweep2/3, stageasm44-55, swfix14, farmhits7, dwaudit | intermediate store | siblings MATCHING (one store + shared slot, 10-25) | n | IN(a): port sibling C |
 | F515 (208 x3) | st13 Stg_hit_switch_press | objects_and_actors | FUNCTIONAL | 12 | devsweep2, farmhits23/25, stageasm18/45/49/53/55, stagefam4 | D7 raw u32* f2C single use | - | y | OUT: D7 single use; permuter 195/205 |
 | F304 (224 x5) | st10 func_8010A584 | walker_and_shots | FUNCTIONAL | 12 | as st06 | s2/s3 alloc | - | y | OUT: regalloc |
 | F378 (212 x4) | st0a func_8010A350 | text_80108794 | FUNCTIONAL | 13 | functd7, famport3 | D7 single use rec+0x2E8 | Stg_timed_retreat_step st0c/st10/st11 (famport3, typed StgSub2E8 2+ fields) | n | IN(a): sibling's typed sub-record form; check st0a field offsets |
@@ -183,7 +183,7 @@ Sorted by lines off, then size. "F<n>" is the family's index in `tools/families.
 | F271 (776 x5) | st09 Stg_bounce_update | text_80103E80 | FUNCTIONAL | 14 | as st00 | cross-jump | - | y | OUT: no new angle |
 | F271 (776 x5) | st14 Stg_bounce_update | actor_attacks | FUNCTIONAL | 14 | as st00 | cross-jump | - | y | OUT: no new angle |
 | F271 (776 x5) | st1a Stg_bounce_update | near_actor_modes | FUNCTIONAL | 14 | as st00 | cross-jump | - | y | OUT: no new angle |
-| F271 (776 x5) | st1d Stg_bounce_update | text_80105FB0 | FUNCTIONAL | 14 | as st00 | cross-jump | - | y | OUT: no new angle |
+| F271 (776 x5) | st1d Stg_bounce_update | patrol_actors | FUNCTIONAL | 14 | as st00 | cross-jump | - | y | OUT: no new angle |
 | F189 (1032 x6) | st0a func_801131C4 | text_8010F1F0 | FUNCTIONAL | 14 | devsweep2/3, famport3, farmhits25, stageasm44/47/56, sweep98 | store order (D10) | st05:Stg_shot_init, st0c:Stg_shot_init, st10:func_8010AF9C MATCHING; 11-01 | n | IN(a): port sibling C |
 | F189 (1032 x6) | st11 func_801076F8 | npcs_and_shooters | FUNCTIONAL | 14 | devsweep2/3, famport3, farmhits25, stageasm44-56, sweep98 | store order | st05/st0c/st10 MATCHING; 11-01 store order | n | IN(a): port sibling C; functest exists |
 | F189 (1032 x6) | st17 func_801128C4 | point_actors_shots | FUNCTIONAL | 14 | devsweep2/3, famport3, farmhits25, stageasm44-56, sweep98 | regalloc local + store order | st05/st0c/st10 MATCHING; 11-01 | n | IN(a): drop the local, use sibling C |
@@ -205,7 +205,7 @@ Sorted by lines off, then size. "F<n>" is the family's index in `tools/families.
 | F478 (308 x3) | st06 func_8011CEB4 | text_80117290 | FUNCTIONAL | 21 | families3, smallasm2, stageasm6/21/25/49/53, stagefam2, walkstops1, sweep100 | 6-byte probe UB; defined 8-byte costs an insn | - | y | OUT: UB form needed |
 | F786 (316 x2) | st1a func_80116874 | actor_chaser | FUNCTIONAL | 21 | sweep82/83, stageasm18-53, farmhits24, walkstops1, stagefam2 | early held pointer (D7) | - | y (device) | OUT: D7 |
 | F164 (352 x7) | st00 func_80107060 | text_80106B10 | FUNCTIONAL | 21 | sw29, smallasm2, stageasm7/31/47/52, farmhits23, devsweep2, functd7 | D7 raw rec+0x308 single use | - | n | OUT: D7 raw byte ptr single use |
-| F164 (352 x7) | st1d func_80113788 | text_80113238 | FUNCTIONAL | 21 | sw29, smallasm2, stageasm7/31/47/52, farmhits23, devsweep2, functd7 | D7 raw rec+0x308 single use | - | n | OUT: D7 raw byte ptr single use |
+| F164 (352 x7) | st1d func_80113788 | interactive_object | FUNCTIONAL | 21 | sw29, smallasm2, stageasm7/31/47/52, farmhits23, devsweep2, functd7 | D7 raw rec+0x308 single use | - | n | OUT: D7 raw byte ptr single use |
 | F22 (364 x18) | st0f func_80101C4C | text | FUNCTIONAL | 22 | devsweep2, functd7, d7-study, stageasm26/44/45/49/53/56, famport3, leftover1 | D7 single-use tail ptr +0x348 | - (MATCHING st06/0c/1a/1b carry same device) | n | OUT: D7 single use still a device |
 | F22 (364 x18) | st12 func_801027E0 | near_actor_modes | FUNCTIONAL | 22 | devsweep2, functd7, d7-study, stageasm26/44/45/49/53/56, famport3, leftover1 | D7 single-use tail ptr +0x348 | - (MATCHING st06/0c/1a/1b carry same device) | n | OUT: D7 single use still a device |
 | F22 (364 x18) | st1c func_801010C0 | text | FUNCTIONAL | 22 | devsweep2, functd7, d7-study, stageasm26/44/45/49/53/56, famport3, leftover1 | D7 single-use tail ptr +0x348 | - (MATCHING st06/0c/1a/1b carry same device) | n | OUT: D7 single use still a device |
@@ -293,7 +293,7 @@ Sorted by lines off, then size. "F<n>" is the family's index in `tools/families.
 | F157 (1216 x7) | st13 func_80105088 | objects_and_actors | FUNCTIONAL | 129 | as st00 | same regalloc | - | y | OUT: regalloc, search exhausted |
 | F157 (1216 x7) | st14 func_801012CC | stage_objects | FUNCTIONAL | 129 | as st00 | same regalloc | - | y | OUT: regalloc, search exhausted |
 | F157 (1216 x7) | st1a func_80124158 | quad_actors_shutters | FUNCTIONAL | 129 | as st00 | same regalloc | - | y | OUT: regalloc, search exhausted |
-| F157 (1216 x7) | st1d func_801109A4 | text_801108AC | FUNCTIONAL | 129 | as st00 + hard.md swfix | same regalloc | - | y | OUT: regalloc, search exhausted |
+| F157 (1216 x7) | st1d func_801109A4 | key_door | FUNCTIONAL | 129 | as st00 + hard.md swfix | same regalloc | - | y | OUT: regalloc, search exhausted |
 | F428 (864 x3) | st1a func_80128F2C | effects | FUNCTIONAL | 134 | stageasm8-55, stagefam1, farmhits24, ptrorder | unwritten arg-slot reads, frame, regalloc | - | n | OUT: UB + frame |
 | F344 (716 x4) | st10 func_80107D4C | npcs_and_shooters | FUNCTIONAL | 142 | families5/7, stageasm12/15/16/34/44/56, famport3/4, stagefam3, farmhits17, sweep100 | defined vector copies change frame; reg alloc | - | y | OUT: exhaustively searched, frame/regalloc |
 | F344 (716 x4) | st11 func_80106964 | npcs_and_shooters | FUNCTIONAL | 142 | families5/7, stageasm12/15/16/34/44/56, famport3/4, stagefam3, farmhits17, sweep100 | defined vector copies change frame; reg alloc | - | y | OUT: exhaustively searched, frame/regalloc |

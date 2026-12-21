@@ -229,9 +229,9 @@ units:
     src/ovl/st1c/museum.c.o: {abs-sym.bss: 2}
   st1d:
     asm/us/ovl/st1d/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 2}
+    src/ovl/st1d/interactive_object.c.o: {abs-sym.data: 2}
+    src/ovl/st1d/key_door.c.o: {abs-sym.bss: 4}
     src/ovl/st1d/text.c.o: {abs-sym.bss: 2}
-    src/ovl/st1d/text_801108AC.c.o: {abs-sym.bss: 4}
-    src/ovl/st1d/text_80113238.c.o: {abs-sym.data: 2}
   st1e:
     asm/us/ovl/st1e/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 2}
     src/ovl/st1e/text.c.o: {abs-sym.bss: 2}

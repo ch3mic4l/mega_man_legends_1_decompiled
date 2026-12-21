@@ -181,7 +181,7 @@ From `tools/devicelint.py --classify` at the trial's last commit. The remaining 
 | `st1a/quad_actors_shutters.c` | 2 | swfix |
 | `st1a/effects.c` | 7 | swfix |
 | `st1b/leash_obj.c` | 1 | swfix |
-| `st1d/text_801108AC.c` | 1 | decomp |
+| `st1d/key_door.c` | 1 | decomp |
 
 How: take the group's rows from `devicelint.py --classify --tsv --files <overlay dirs>`, put each macro call in place of its store, keep the
 right-hand side's own text (and a `PS1-layout` tag only where it still has byte-offset arithmetic), full `nice ninja`, `tools/diff.py`, one

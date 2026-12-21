@@ -33,7 +33,7 @@ Deferred candidates; baseline code and comments retained:
 | `st1d func_801027AC` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
 | `st1d func_80102D5C` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
 
-### src/ovl/st1d/text_801033E4.c
+### src/ovl/st1d/linked_obj.c
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
@@ -62,7 +62,7 @@ Deferred candidates; baseline code and comments retained:
 | `st1d func_80105318` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
 | `st1d func_80105CC8` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
 
-### src/ovl/st1d/text_80105FB0.c
+### src/ovl/st1d/patrol_actors.c
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
@@ -104,7 +104,7 @@ Deferred candidates; baseline code and comments retained:
 | `st1d func_80108808` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
 | `st1d func_8010944C` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
 
-### src/ovl/st1d/text_8010A570.c
+### src/ovl/st1d/gunner_and_patrol.c
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
@@ -153,7 +153,7 @@ Deferred candidates; baseline code and comments retained:
 | `st1d func_8010E1DC` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
 | `st1d func_8010E710` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
 
-### src/ovl/st1d/text_8010F180.c
+### src/ovl/st1d/enemy_shots.c
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
@@ -177,7 +177,7 @@ Deferred candidates; baseline code and comments retained:
 |---|---|---|
 | `st1d func_8010FEF8` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
 
-### src/ovl/st1d/text_801108AC.c
+### src/ovl/st1d/key_door.c
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
@@ -196,14 +196,14 @@ Deferred candidates; baseline code and comments retained:
 |---|---|---|
 | `st1d func_80112294` | `arg0` to `fx` | Existing extentlint findings require a body or layout-annotation change. |
 
-### src/ovl/st1d/text_80112BB0.c
+### src/ovl/st1d/street_messages.c
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st1d 0x80112F64` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
 | `st1d 0x8011309C` | `sp18` to `offset_pos`, `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. func_80113C18 writes this position before it is copied to the +0x310 point. |
 
-### src/ovl/st1d/text_80113238.c
+### src/ovl/st1d/interactive_object.c
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
@@ -466,7 +466,7 @@ st1d `func_8010F02C` (f46 = -0x300, upward launch), st17 `func_8010FAA0` (y = -0
 
 Fix round of m7-stgapply6 r1 (ruling 23). The last three per-copy rows that m7-stgapply4fix r1 left (its rows 8028, 8029 and 8040; `docs/naming.md`, m7-stgname15 r1 section) were measured again at BASE 7ff32f2719 on a scratch trial branch (deleted after the trial; trial commits b6da3b1235, c178892765, ea25c5b9d8, 97c14dabf4):
 - **Row 8029, applied:** `Stg_actor_reaction_turn_hold_tint` (st09 `func_8010D2FC`, st0e `func_80104B34`, st13 `func_8010ED4C`, st14 `func_8010B450`, st1d `func_8010AA80`) and `Stg_actor_reaction_turn_hold_tint_alt` (st1d `func_8010F690`, the second foe), six copies in one commit (2b93e501d1). No live claim (namepreflight `--evidence`: 0 LIVE), `tools/branchclash.py` OK, formlint (6 functions clean), devicelint and extentlint 0 in the range.
-- **Row 8028, kept as a proposal:** `Stg_actor_reaction_turn_quarter` / `_alt`. Inherited formlint at BASE in four copies: st13 `objects_and_actors.c`, st14 `interactive_and_patrol_actors.c`, st1d `text_80105FB0.c` and st1d `_alt` in `text_8010A570.c` (each `5 variants, 1 PLAIN MATCHES, 2 NEEDED without a comment`). Owner: a formlint fix of the body, then a later apply round.
+- **Row 8028, kept as a proposal:** `Stg_actor_reaction_turn_quarter` / `_alt`. Inherited formlint at BASE in four copies: st13 `objects_and_actors.c`, st14 `interactive_and_patrol_actors.c`, st1d `patrol_actors.c` and st1d `_alt` in `gunner_and_patrol.c` (each `5 variants, 1 PLAIN MATCHES, 2 NEEDED without a comment`). Owner: a formlint fix of the body, then a later apply round.
 - **Row 8040, kept as a proposal:** the 50 per-copy spawn-list names (`St08_spawn_list_set_FF_2FC8_5` ...). Lints are clean, but `tools/branchclash.py` reports CONFLICT with the open branch farmhits in st08 `text_80102498.c`, `text_801077AC.c`, `text_8010B248.c` and `text_801105AC.c`. Those step tables name the st08 copies, and farmhits changed the same lines. The family is renamed as a whole, so all 50 stay. Owner: an apply round after farmhits merges.
 
 ## m7-stgapply74fix r1: demoted FAKEMATCH to FUNCTIONAL caller
@@ -553,7 +553,7 @@ Identifier-only data names; types, access forms and codegen comments retained. E
 
 ## m7-namepass46 r1
 
-The four words `Stg_watch_update` keeps as last frame's copies of the pool-class bit words (classes 0x20, 0x40, 0x60, 0xE0) for its `STG_EDGE` change test: `St1d_watch_previous_pool_{20,40,60,E0}_mask`, identifier-only. [Address rows](../naming/st1d.md#m7-namepass46-r1). The other st1d leftovers are in `text_80105FB0.c` (held by lane8carry3) or are main globals.
+The four words `Stg_watch_update` keeps as last frame's copies of the pool-class bit words (classes 0x20, 0x40, 0x60, 0xE0) for its `STG_EDGE` change test: `St1d_watch_previous_pool_{20,40,60,E0}_mask`, identifier-only. [Address rows](../naming/st1d.md#m7-namepass46-r1). The other st1d leftovers are in `patrol_actors.c` (held by lane8carry3) or are main globals.
 
 ## m7-frenb1 r1 (row D)
 
@@ -590,3 +590,17 @@ Field rename batch 4, row R5 of the approved plans (`.team/m7-renameplan1fix1-r1
 ## m7-frenb4 r1 (row T+)
 
 Field rename batch 4, row T+ of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 7 member(s) of `StgTail90` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 292b2109b9; name rows in `docs/naming/st1d.md`). No PS1 byte changes.
+
+## m7-filenames3 r1 (file names, 1.0.1)
+
+Address-named source files of st1d renamed (user 2026-12-20, `docs/naming.md` "File names"; `tools/rename.py file`, path-only):
+
+| Old | New | Why |
+|---|---|---|
+| `src/ovl/st1d/text_801033E4.c` | `src/ovl/st1d/linked_obj.c` | the linked object (Stg_obj_links_*) and the actor set-up |
+| `src/ovl/st1d/text_80105FB0.c` | `src/ovl/st1d/patrol_actors.c` | actor attacks, the actor with children and the patrol variant actor (Stg_actor_patrol_*) |
+| `src/ovl/st1d/text_8010A570.c` | `src/ovl/st1d/gunner_and_patrol.c` | the reaction steps, the linked part, the gunner (Stg_gunner_*), the object with children and the alternate patrol actor |
+| `src/ovl/st1d/text_8010F180.c` | `src/ovl/st1d/enemy_shots.c` | the alternate reaction steps, the sprite drop and the enemy shot (Stg_enemy_shot_*) |
+| `src/ovl/st1d/text_801108AC.c` | `src/ovl/st1d/key_door.c` | the watch, the key door (Subcity_*key_door*), sprite effects and the stage animation |
+| `src/ovl/st1d/text_80112BB0.c` | `src/ovl/st1d/street_messages.c` | the street messages and the key count (Subcity_step_street_messages, Subcity_step_key_count) |
+| `src/ovl/st1d/text_80113238.c` | `src/ovl/st1d/interactive_object.c` | the interactive object (Stg_interactive_object_*) |

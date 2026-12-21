@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic actor and player position. Model: st1d/text_80105FB0/Stg_chase_player_timed_b.s, the same asm as st1d Stg_chase_player_timed (268 B family; a copy of that one's test). Asm checks f03==2 and the
+/* DATA-OK: synthetic actor and player position. Model: st1d/patrol_actors/Stg_chase_player_timed_b.s, the same asm as st1d Stg_chase_player_timed (268 B family; a copy of that one's test). Asm checks f03==2 and the
  * masked mode word 0x60000, then unsigned counter <180. Calls turn before
  * movement; the counter increment follows movement and reloads a counter
  * optionally changed by that stub. All stores are checked. */

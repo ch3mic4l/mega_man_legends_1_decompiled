@@ -145,8 +145,8 @@ A positive gain flags a strict improvement. For tied alternatives prefer fewer c
 | st1a | `src/ovl/st1a/effects.c` | `Stg_place_owner_orbit_sprite` | 536 | Pa/0u | 63 | Pa/0s | 63 | +0 | 500 / 500 |
 | st1d | `src/ovl/st1d/text.c` | `St1d_step_burst_then_fade` | 520 | Pa/0u | 130 | Ca/0u | 129 | +1 | 512 / 476 |
 | st1d | `src/ovl/st1d/text.c` | `Stg_entry_setup` | 360 | Pa/0u | 0 | Pa/0s | 0 | +0 | 360 / 360 |
-| st1d | `src/ovl/st1d/text_8010A570.c` | `Stg_init_object_with_children` | 404 | Pa/0u | 0 | Pa/0s | 0 | +0 | 404 / 404 |
-| st1d | `src/ovl/st1d/text_801108AC.c` | `Stg_spawn_pass_nodes` | 1248 | Pa/0u | 113 | Pa/0s | 113 | +0 | 1252 / 1252 |
+| st1d | `src/ovl/st1d/gunner_and_patrol.c` | `Stg_init_object_with_children` | 404 | Pa/0u | 0 | Pa/0s | 0 | +0 | 404 / 404 |
+| st1d | `src/ovl/st1d/key_door.c` | `Stg_spawn_pass_nodes` | 1248 | Pa/0u | 113 | Pa/0s | 113 | +0 | 1252 / 1252 |
 | st1e | `src/ovl/st1e/text_80102AFC.c` | `Stg_scroll_sprite_list` | 512 | Pa/0u | 130 | Ca/0u | 125 | +5 | 524 / 512 |
 | support | `src/ovl/support/text.c` | `Support_draw_weapon_list` | 2920 | Pa/0u | 720 | Pa/0s | 720 | +0 | 2868 / 2868 |
 
@@ -250,8 +250,8 @@ Each row follows grid order. NxK means K successive scores of N. E marks a compi
 | st1a/effects | `Stg_place_owner_orbit_sprite` | 63x8 127x8 71x8 127x8 |
 | st1d/text | `St1d_step_burst_then_fade` | 130x8 129x8 130x8 129x8 |
 | st1d/text | `Stg_entry_setup` | 0x2 75x2 0x4 80x8 0x2 75x2 0x4 82x8 |
-| st1d/text_8010A570 | `Stg_init_object_with_children` | 0x2 5x2 0x4 2x2 7x2 2x4 0x2 5x2 0x4 33x2 38x2 33x4 |
-| st1d/text_801108AC | `Stg_spawn_pass_nodes` | 113x2 236x2 113x4 308x2 309x2 308x4 121x2 238x2 121x4 308x2 309x2 308x4 |
+| st1d/gunner_and_patrol | `Stg_init_object_with_children` | 0x2 5x2 0x4 2x2 7x2 2x4 0x2 5x2 0x4 33x2 38x2 33x4 |
+| st1d/key_door | `Stg_spawn_pass_nodes` | 113x2 236x2 113x4 308x2 309x2 308x4 121x2 238x2 121x4 308x2 309x2 308x4 |
 | st1e/text_80102AFC | `Stg_scroll_sprite_list` | 130x8 125x8 130x8 127x8 |
 | support/text | `Support_draw_weapon_list` | 720x2 723x2 720x4 728x8 720x2 723x2 720x4 725x8 |
 

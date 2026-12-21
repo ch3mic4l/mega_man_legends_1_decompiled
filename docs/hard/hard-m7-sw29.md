@@ -15,8 +15,8 @@ the device is what the swarm's version needed to match.
 | `func_80100ACC` | st17/text | address inlined at the call: 5 lines differ (store of f32E moves after the table load) | D7 early-address pointer sub = arg0 + 0x328 |
 | `func_8010720C` | st19/text | address inlined at its use: 20 lines differ, 424 vs 440 B | D7 early-address pointer sub = arg0 + 0x2E8 |
 | `func_8011C790` | st1a/foe_combat | address inlined at its use: 2 lines differ (lh 0x4dc(s1) instead of 0x9c(s1) through the saved pointer) | D7 early-address pointer tail = r + 0x440 |
-| `func_8010B77C` | st1d/text_8010A570 | address inlined at its use: 15 lines differ, 332 vs 340 B | D7 early-address pointer cntp = arg0 + 0x308 |
-| `func_80113788` | st1d/text_80113238 | address inlined at its use: 20 lines differ, 344 vs 352 B | D7 early-address pointer grp = arg0 + 0x308 |
+| `func_8010B77C` | st1d/gunner_and_patrol | address inlined at its use: 15 lines differ, 332 vs 340 B | D7 early-address pointer cntp = arg0 + 0x308 |
+| `func_80113788` | st1d/interactive_object | address inlined at its use: 20 lines differ, 344 vs 352 B | D7 early-address pointer grp = arg0 + 0x308 |
 | `func_80100F88` | st02/text | 8 lines (score 190), plain f1C/f20/f24 field stores | raw word stores via an offset view to order stores |
 | `func_801091F0` | st0a/text_80108794 | 20 lines, 168 vs 164 B with p->fE read in place | a halfword read hoisted into a local to schedule ahead of the stores |
 | `func_80108040` | st0d/text_80104C9C | 32 lines with a plain entry pointer a[4] | the entry address re-read through a word view before each field, to keep the loads behind the stores |
@@ -43,7 +43,7 @@ the device is what the swarm's version needed to match.
 | `func_8012A118` | st1a/effects | `if (t >= 7 || t < 4)` one body, no goto: 7 lines differ, 340 vs 344 B; with the table/f03 reads also moved to their uses: 28 lines, 336 vs 344 B | D8 goto into the second range test to stop folding; early reads of e46 and f03 held across the matrix init |
 | `func_8011BA74` | st1a/foe_combat | `(D_800BBCF8[s->f04] >> 8) + y`: 6 lines differ, 528 vs 524 B (lhu, sll, sra instead of lh, sra) | the cancelling `* 0x100 >> 16` to select lh |
 | `func_80103CB8` | st1a/title_sequence | `arg0->f24` translated inside the successful-allocation arm: 5 lines differ | the source address translated before the allocator call and held across it |
-| `func_8010CF78` | st1d/text_8010A570 | plain locals: 9 lines differ, 260 vs 268 B (frame 0x18 vs 0x20, no spills; one or two locals alike) | local `StgRec *objs[2]` only to shape the stack frame and spills (review r1b P2 1) |
+| `func_8010CF78` | st1d/gunner_and_patrol | plain locals: 9 lines differ, 260 vs 268 B (frame 0x18 vs 0x20, no spills; one or two locals alike) | local `StgRec *objs[2]` only to shape the stack frame and spills (review r1b P2 1) |
 | `func_80111B1C` | st19/cutscene_cues | direct consecutive stores, tab[arg0].w at the last store: 21 lines differ (score 975) | D3 do-while(0) wrappers against load hoisting, early address `w_ptr = &tab[arg0].w` |
 | `func_8010A7E4` | st17/orbit_actor | mask inlined (goto loop kept): 15 lines differ (score 720; loop counter and mask swap registers) | D4 constant parked in local `mask = (1u << 24) - 1` to keep it in a0 |
 | `func_8011696C` | st17/air_battle_timeline | literal 0x200 and D_800C1C86[0] direct: 25 lines differ, 244 vs 248 B (score 645) | D4 constant parked in local `lim = 0x200`, pointer local `dec` for address formation |

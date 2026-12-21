@@ -54,7 +54,7 @@ per-frame step `func_80106F9C` uses it). A new view type `StgArea308` (`include/
 | --- | --- | --- | --- | --- |
 | `func_801071D0` | st0b `text_80101270` | new (3 lines) | none (`rec`, `table_out`, `rowtab_args`, `table`, `i`) | none |
 | F164 `func_80107060`, `func_801019DC`, `func_801087E0`, `func_8010D124` | st00 `text_80106B10`, st0e `text_8010148C`, st14 `interactive_and_patrol_actors`, st1a `ground_actors` | new (4 lines, one text) | st00 `arg` -> `obj` | none (view `StgArea308`) |
-| F301 `func_80103710`, `func_8010A02C`, `func_8010965C` | st0e `text_8010148C`, st14 `interactive_and_patrol_actors`, st1d `text_80105FB0` | new (4 lines, one text; st14 had none) | none (`rec`, `tail`) | none |
+| F301 `func_80103710`, `func_8010A02C`, `func_8010965C` | st0e `text_8010148C`, st14 `interactive_and_patrol_actors`, st1d `patrol_actors` | new (4 lines, one text; st14 had none) | none (`rec`, `tail`) | none |
 | F537 `func_80106898` | st0e `text_8010148C` | new (3 lines) | none (`actor`, `sub`, `turn`) | none |
 | F303 `func_80106E9C` | st0e `text_8010148C` | new (4 lines) | `h` -> `height` | none |
 

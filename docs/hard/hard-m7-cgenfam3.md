@@ -150,7 +150,7 @@ unwritten arg-slot reads (UB, `docs/hard/hard-m7-stagerule1.md` F428), so no hon
 | `func_80105088` | st13/objects_and_actors | 1216 | 105 lines / score 3746 | FUNCTIONAL (1216 section) |
 | `func_801012CC` | st14/stage_objects | 1216 | 82 lines / score 3090 | FUNCTIONAL (1216 section) |
 | `func_80124158` | st1a/quad_actors_shutters | 1216 | 105 lines / score 3746 | FUNCTIONAL (1216 section) |
-| `func_801109A4` | st1d/text_801108AC | 1216 | 105 lines / score 3746 | FUNCTIONAL (1216 section) |
+| `func_801109A4` | st1d/key_door | 1216 | 105 lines / score 3746 | FUNCTIONAL (1216 section) |
 | `func_8011A09C` | st09/text_801178B4 | 932 | 151 lines / score 6557 / 892:932 | FUNCTIONAL (932 section) |
 | `func_8010D448` | st0e/text_80109094 | 932 | 145 lines / score 6532 / 892:932 | FUNCTIONAL (932 section) |
 | `func_80108B70` | st13/objects_and_actors | 932 | 145 lines / score 6532 / 892:932 | FUNCTIONAL (932 section; R2 trial 142 / 4749) |

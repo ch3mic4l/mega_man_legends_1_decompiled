@@ -63,7 +63,7 @@ examined (st06 `text_80106618.c`, `text_801142A8.c`, `text_80117290.c`; st08 `te
 
 ## r1fix pool (2026-11-03): no plain ASM left, all FUNCTIONALs logged
 
-The r1fix pool (st14 `interactive_and_patrol_actors.c`, st1d `text.c`, `text_8010A570.c`, st0a `text.c`, st08 `text_80102498.c`, `text.c`, st1a
+The r1fix pool (st14 `interactive_and_patrol_actors.c`, st1d `text.c`, `gunner_and_patrol.c`, st0a `text.c`, st08 `text_80102498.c`, `text.c`, st1a
 `title_sequence.c`, `finale_scene.c`, `terminal_messages.c`, st09 `text_80115014.c`, `text_801059D4.c`, st0f `text.c`, st19
 `sparks_and_particles.c`, st06 `text_8010D2E8.c`, `text_8011146C.c`, `text_80105D20.c`, `text_80103438.c`, st1c `text.c`, st16 `text.c`)
 holds **no plain `INCLUDE_ASM` function**: `tools/progress.py --units` shows asm 0 in every one of these files. Its 49

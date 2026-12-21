@@ -195,11 +195,11 @@ not evidence of an object available in the Woods arena.
 | `src/ovl/st1a/effects.c` | `func_801289F4` | `0x68000010` |
 | `src/ovl/st1a/effects.c` | `func_80128B28` | `0x68000010` |
 | `src/ovl/st1a/effects.c` | `func_8012A270` | `color \| 0x10000000` |
-| `src/ovl/st1d/text_8010F180.c` | `func_8010F9B4` | `*(s8 *)&rec->f0E \| 0x08000000` |
-| `src/ovl/st1d/text_8010F180.c` | `func_8010FB78` | `(s8)rec->f0E \| 0x08000000` |
-| `src/ovl/st1d/text_8010F180.c` | `func_801101C4` | `rec->f0D \| 0x08000000` |
-| `src/ovl/st1d/text_8010F180.c` | `func_80110420` | `rec->f0D \| 0x08000000` |
-| `src/ovl/st1d/text_8010F180.c` | `func_80110638` | `rec->f0D \| 0x08000000` |
+| `src/ovl/st1d/enemy_shots.c` | `func_8010F9B4` | `*(s8 *)&rec->f0E \| 0x08000000` |
+| `src/ovl/st1d/enemy_shots.c` | `func_8010FB78` | `(s8)rec->f0E \| 0x08000000` |
+| `src/ovl/st1d/enemy_shots.c` | `func_801101C4` | `rec->f0D \| 0x08000000` |
+| `src/ovl/st1d/enemy_shots.c` | `func_80110420` | `rec->f0D \| 0x08000000` |
+| `src/ovl/st1d/enemy_shots.c` | `func_80110638` | `rec->f0D \| 0x08000000` |
 
 ## Capture limits
 

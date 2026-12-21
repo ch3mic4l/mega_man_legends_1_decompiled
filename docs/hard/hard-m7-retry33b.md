@@ -22,7 +22,7 @@ FAKEMATCH (all with their functests kept):
 | function | unit | before (lines / score, size) | best (lines / score, size) | forms tried | why it misses |
 |---|---|---|---|---|---|
 | `func_80121314` (+ st08 `func_80109FBC`, st06 `func_8011CA58`) | st05/text_8011A194 | 23, 392 / 396 | 15, 392 / 396 | reload-block do/while after both stores; six variants (15-19 lines) | register allocation and scheduling inside the loop |
-| `func_80111D78` | st1d/text_801108AC | 5, 1252 / 1248 | 4, 1248 / 1248 | `for (i = 1; ...)` after match/off in block 2; farm permuter l260l56t (1,500 s, 48,032 iterations) | the permuter's best (315) needs `(i = list[1].key)` reused inside an expression |
+| `func_80111D78` | st1d/key_door | 5, 1252 / 1248 | 4, 1248 / 1248 | `for (i = 1; ...)` after match/off in block 2; farm permuter l260l56t (1,500 s, 48,032 iterations) | the permuter's best (315) needs `(i = list[1].key)` reused inside an expression |
 | `func_8010720C` | st19/text | 29, 440 | 13, 428 / 440 | a one-use `u8 *area` for f35E (D7), the honest `(u8)` read of f360 | the original computes `idx * 10` twice; five more forms equal or worse |
 | `func_801066A0` | st1a/finale_scene | 3 | 2 | `s32 lock_clear = ~2` (11-03 ruling); farm permuter l343erhs (1,500 s, 73,935 iterations, best 150) | the two `li` (0x80 / 2) are in the other order; the permuter's best needs `new_var` copies and a do/while device |
 | `func_80042094` | main/game_8003BE40 | 27, 184 / 192 | 27 | `&&`/`||` form (35), the held read last, a `u32` held with `!`, `^` (34) | the original keeps `held` in s1 across the calls (frame 0x28) though nothing reads it after the test; no C reason found |

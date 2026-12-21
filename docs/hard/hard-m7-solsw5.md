@@ -26,7 +26,7 @@ Distances are initial `tools/diff.py FUNC --unit UNIT --nonmatching` results, no
 
 | Unit/file | Function | Initial lines | Result | Code commit | Active min | Ruling / disposition |
 |---|---|---:|---|---|---:|---|
-| `src/ovl/st1d/text_8010F180.c` | `Stg_actor_reaction_begin_alt` | 0 | unchanged; untried | `a945233aa` | 0 | D7: single-use reaction address remains refused |
+| `src/ovl/st1d/enemy_shots.c` | `Stg_actor_reaction_begin_alt` | 0 | unchanged; untried | `a945233aa` | 0 | D7: single-use reaction address remains refused |
 | `src/ovl/st0b/text_80101270.c` | `func_8010179C` | 0 | unchanged; untried | `a945233aa` | 0 | D10: overlapping link-load spelling remains refused |
 | `src/ovl/st0b/text_80101270.c` | `func_8010295C` | 0 | unchanged; untried | `a945233aa` | 0 | D7: one sub-record pass across calls |
 | `src/ovl/st0b/text_80101270.c` | `func_80103858` | 0 | unchanged; untried | `a945233aa` | 0 | D7: one sub-record pass across a call |

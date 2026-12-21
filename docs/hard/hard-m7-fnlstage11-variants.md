@@ -342,7 +342,7 @@ Normal 29/750, 776/776 B.
          *(u32 *)((u8 *)rec + segment * 8 + 0xD0) = 0; /* PS1-layout */
 ```
 
-## Stg_spawn_pass_nodes (st1d/text_801108AC)
+## Stg_spawn_pass_nodes (st1d/key_door)
 
 ### indexed-odd-eligibility
 
@@ -351,8 +351,8 @@ Use the same initialized loop index to select the eligibility row and its body.
 Normal 8/870, 1248/1248 B.
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -742,8 +742,8 @@
                              }
                          }
@@ -373,8 +373,8 @@ Share the head-test result as both the eligibility condition and loop flag, assi
 Normal 35/1473, 1256/1248 B.
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -742,9 +742,11 @@
                              }
                          }
@@ -10901,7 +10901,7 @@ Normal 102/3331, 1216/1216 B.
                      code += 2;
 ```
 
-## Stg_watch_update (st1d/text_801108AC)
+## Stg_watch_update (st1d/key_door)
 
 ### falling-bit-mask
 
@@ -10910,8 +10910,8 @@ Test previous-and-not-current directly in each handler. This removes a live XOR 
 Normal 110/4581, 1212/1216 B.
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -103,7 +103,7 @@
                              switch (Pool_class_of_id(code[0])) {
                              case 0x20:
@@ -10966,8 +10966,8 @@ Shift the changed-and-previous word toward its high bit. This places the class m
 Normal 101/5516, 1212/1216 B.
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -103,7 +103,7 @@
                              switch (Pool_class_of_id(code[0])) {
                              case 0x20:
@@ -11022,8 +11022,8 @@ Split only the equal-key notification path into a prior-bit gate followed by the
 Normal 102/3331, 1216/1216 B.
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -176,7 +176,7 @@
                          code += 2;
                          goto next;

@@ -98,7 +98,7 @@ ever given a stack slot, which the lever needs; **(c)** more than 8 untouched by
 | `src/ovl/st1a/boss_and_shots.c:3118` | St1a_spawn_heading_effects_and_fade | 0x48 | 24 | aaaa......RRRRRRR. | c | 24 B untouched in 0x10+24[aR] |
 | `src/ovl/st1a/quad_actors_shutters.c:965` | Stg_door_open_on_flag_7B1_at_tile | 0x50 | 56 | aaaa..............RR | c | 56 B untouched in 0x10+56[aR] |
 | `src/ovl/st1a/effects.c:1957` | Stg_anim_palette_step | 0x30 | 24 | aaaa......R. | c | 24 B untouched in 0x10+24[aR] |
-| `src/ovl/st1d/text_801108AC.c:1019` | Stg_anim_palette_step | 0x30 | 24 | aaaa......R. | c | 24 B untouched in 0x10+24[aR] |
+| `src/ovl/st1d/key_door.c:1019` | Stg_anim_palette_step | 0x30 | 24 | aaaa......R. | c | 24 B untouched in 0x10+24[aR] |
 | `src/ovl/st1e/text_80102AFC.c:499` | Stg_anim_palette_step | 0x30 | 24 | aaaa......R. | c | 24 B untouched in 0x10+24[aR] |
 
 Totals: (a) 0, (a-edge) 7, (b) 4, (c) 62, (d) 1 (74).

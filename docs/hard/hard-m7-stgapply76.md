@@ -15,7 +15,7 @@ these body forms unchanged.
 | 325 / `src/ovl/st0e/text_8010148C.c` / `func_80104BDC` | inline tail address at use | 10 | 494 | 184 -> 176 | FUNCTIONAL: original C retained |
 | 325 / `src/ovl/st09/text_8010A13C.c` / `func_8010D3A4` | inline tail address at use | 10 | 494 | 184 -> 176 | FUNCTIONAL: original C retained |
 | 325 / `src/ovl/st14/interactive_and_patrol_actors.c` / `func_8010B4F8` | inline tail address at use | 10 | 494 | 184 -> 176 | FUNCTIONAL: original C retained |
-| 325 / `src/ovl/st1d/text_8010A570.c` / `func_8010AB28` | inline tail address at use | 10 | 494 | 184 -> 176 | FUNCTIONAL: original C retained |
+| 325 / `src/ovl/st1d/gunner_and_patrol.c` / `func_8010AB28` | inline tail address at use | 10 | 494 | 184 -> 176 | FUNCTIONAL: original C retained |
 | 257 / `src/ovl/st13/objects_and_actors.c` / `Stg_actor_variant_step` | inline g64 address at use | 23 | 247 | 2324 -> 2320 | FUNCTIONAL: original C retained |
 | 260 / `src/ovl/st13/objects_and_actors.c` / `func_80108840` | remove unused frame array | 6 | 234 | unchanged | FUNCTIONAL: original C retained |
 | 260 / `src/ovl/st0e/text_80109094.c` / `func_8010D118` | remove unused frame array | 6 | 234 | unchanged | FUNCTIONAL: original C retained |

@@ -83,9 +83,9 @@ Sources: orchestrator-retained `~/.cache/mml-tmp/permsweep4-keep/summary.txt` an
 | F191 | `st0e/text_80109094:Stg_watch_update` | 1216 | 261203-163450-c987a5 | 1895 | remains FUNCTIONAL |
 | F206 | `st14/stage_objects:Stg_watch_update` | 1216 | 261203-163647-25db01 | 2234 | remains FUNCTIONAL |
 | F231 | `st1a/quad_actors_shutters:Stg_watch_update` | 1216 | 261203-163835-aab119 | 3025 | remains FUNCTIONAL |
-| F240 | `st1d/text_801108AC:Stg_watch_update` | 1216 | 261203-163846-308c94 | 2792 | remains FUNCTIONAL |
+| F240 | `st1d/key_door:Stg_watch_update` | 1216 | 261203-163846-308c94 | 2792 | remains FUNCTIONAL |
 | F002 | `main/game:Debug_draw_crash_screen` | 1228 | 261203-164043-9c0959 | 10707 | remains FUNCTIONAL |
-| F241 | `st1d/text_801108AC:Stg_spawn_pass_nodes` | 1248 | 261203-164239-e14de2 | unavailable | remains FUNCTIONAL; unavailable score (lost or empty search) |
+| F241 | `st1d/key_door:Stg_spawn_pass_nodes` | 1248 | 261203-164239-e14de2 | unavailable | remains FUNCTIONAL; unavailable score (lost or empty search) |
 | F108 | `main/game_8002D004:Model_draw_jointed_unflagged` | 1252 | 261203-164252-32b216 | 28138 | remains FUNCTIONAL |
 | F063 | `main/game_80043F34:Stage_fade_step` | 1296 | unavailable | unavailable | remains FUNCTIONAL; prep failed, no search |
 | F112 | `main/game_8002D004:func_8002EE90` | 1304 | 261203-164734-cbab54 | 1001 | remains FUNCTIONAL |

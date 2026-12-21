@@ -14,7 +14,7 @@ Skipped as `branch-changed` (the brief's test: a non-empty `git diff master <b>`
 commit, for decomp, farmhits, lane3, lane4, swfix): every pool row in st00 `text_80111718.c`, st04 `text_801061D8.c`, st05
 `text_80113E6C.c` and `text_8011A194.c`, st06 `text_80117290.c`, st08 `text.c`, st09 `text_801178B4.c`, st0a `text_8010F1F0.c`,
 st0b `text_8010A110.c` and `text_80116A88.c`, st0d `text_80104C9C.c`, st13 `objects_and_actors.c`, st19 `sparks_and_particles.c`, st1a
-`quad_actors_shutters.c`, st1d `text_801108AC.c` (decomp; also farmhits for st05, lane3 for st13). st00 `Stg_scaling_object_init` is out
+`quad_actors_shutters.c`, st1d `key_door.c` (decomp; also farmhits for st05, lane3 for st13). st00 `Stg_scaling_object_init` is out
 by the brief (user: stays FUNCTIONAL). The three Stg_fx_spark_line files (st0e `text_80109094.c`, st14 `stage_objects.c`, st1a
 `effects.c`) were free when tested. Rename-only commits then reached them: lane3 `c88681b775` (07:01, st1a) and decomp
 `c8fa152d90` (07:18, all three). The promotion `1f1b7f4a63` (07:10) merges cleanly with both branches (`git merge-tree`;

@@ -122,9 +122,9 @@ or completed semantic reviews. Counts: lane4 20, lane3 20, swfix 21, lane6 23;
 | lane4, lane3, swfix | `src/ovl/st14/interactive_and_patrol_actors.c:2654` | `func_8010CAAC` |
 | lane4, lane3, swfix, lane6 | `src/ovl/st14/boss_and_lake_group.c:920` | `func_8010E28C` |
 | lane4, lane3, swfix, lane6 | `src/ovl/st14/boss_and_lake_group.c:965` | `func_8010E3EC` |
-| lane6 | `src/ovl/st1d/text_80105FB0.c:1651` | `func_8010965C` |
-| lane4, lane3, swfix, lane6 | `src/ovl/st1d/text_8010A570.c:224` | `func_8010AB28` |
-| lane4, lane3, swfix, lane6 | `src/ovl/st1d/text_8010F180.c:228` | `func_8010F738` |
+| lane6 | `src/ovl/st1d/patrol_actors.c:1651` | `func_8010965C` |
+| lane4, lane3, swfix, lane6 | `src/ovl/st1d/gunner_and_patrol.c:224` | `func_8010AB28` |
+| lane4, lane3, swfix, lane6 | `src/ovl/st1d/enemy_shots.c:228` | `func_8010F738` |
 
 ### Annotated R2 sites requiring orchestrator triage
 
@@ -214,7 +214,7 @@ At the second lane's merge, regardless of merge order:
 1. Drop the duplicate `StgHalves308` typedef and its `PS1_LAYOUT` assertion
    (swfix header lines 653..662); retain the `StgArea308` declaration above.
 2. In swfix's `src/ovl/st09/text_8010A13C.c`, `func_8010A68C`, and
-   `src/ovl/st1d/text_80113238.c`, `func_80113788`, rename the local's declared
+   `src/ovl/st1d/interactive_object.c`, `func_80113788`, rename the local's declared
    type and cast from `StgHalves308` to `StgArea308`. Update the removed
    header's view documentation to describe the retained type if that prose
    is kept. The local name `grp` can stay.

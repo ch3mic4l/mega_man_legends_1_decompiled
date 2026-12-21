@@ -507,10 +507,10 @@ since m7-copies1 (03deb3d60), the 208 B copy with order `1,2,4,3,5,7,9,6,8`. Sti
 - func_80106FCC (`src/ovl/st09/text_801059D4.c`): `s16 i`
 - func_801076F0 (`src/ovl/st04/text_801061D8.c`): `s16 i`
 - func_80107870 (`src/ovl/st09/text_801059D4.c`): `s16 i`
-- func_80107AF0 (`src/ovl/st1d/text_80105FB0.c`): `s16 i`
+- func_80107AF0 (`src/ovl/st1d/patrol_actors.c`): `s16 i`
 - func_80107CEC (`src/ovl/st05/text_801060D4.c`): `s8 i`
 - func_80107FF4 (`src/ovl/st04/text_801061D8.c`): `s16 i`
-- func_8010802C (`src/ovl/st1d/text_80105FB0.c`): `s16 i`
+- func_8010802C (`src/ovl/st1d/patrol_actors.c`): `s16 i`
 - func_801080B8 (`src/ovl/st09/text_801059D4.c`): `s16 i`
 - func_801085CC (`src/ovl/st05/text_801060D4.c`): `s16 i`
 - func_8010866C (`src/ovl/st0a/text_801077D4.c`): `u8 i`

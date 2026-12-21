@@ -9070,7 +9070,7 @@ Patch from working source.
      D_800B55FE[0] = 1;
 ```
 
-## st1d/text_8010A570 / St1d_step_countdown_point_fx
+## st1d/gunner_and_patrol / St1d_step_countdown_point_fx
 
 ### column-stride-local
 
@@ -9079,8 +9079,8 @@ The original computes separate ten-byte strides for the slot and position. Use t
 Patch from working source.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -590,4 +590,14 @@
  void St1d_step_countdown_point_fx(StgRec *rec) {
 -    u8 *record_bytes = (u8 *)rec;
@@ -9143,8 +9143,8 @@ The original computes separate ten-byte strides for the slot and position. Use t
 Patch from column-stride-local.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -601,3 +601,3 @@
      s32 selected;
 -    s32 position_stride;
@@ -9168,8 +9168,8 @@ The original computes separate ten-byte strides for the slot and position. Use t
 Patch from header-stride-local.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -601,3 +601,2 @@
      s32 selected;
 -    s32 slot_stride;
@@ -9191,8 +9191,8 @@ The original computes separate ten-byte strides for the slot and position. Use t
 Patch from position-index-after-slot.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -608,3 +608,3 @@
          slot = D_80114D70[selected].idx;
 -        PS1_COPY_BYTES8(work->offset, *PS1_P(StgPos, PS1_A(&D_80114D70[0].pos) + (work->selector & 7) * 10)); /* PS1-layout: an unaligned 8-byte copy from the table entry's +2 to +0x340 */
@@ -9200,7 +9200,7 @@ Patch from position-index-after-slot.
          fx = func_80031618();
 ```
 
-## st1d/text_8010A570 / Stg_init_object_with_children
+## st1d/gunner_and_patrol / Stg_init_object_with_children
 
 ### index-from-array-end
 
@@ -9209,8 +9209,8 @@ Take the SVECTOR within the owned array before allocation or at child initializa
 Patch from working source.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -1379,4 +1379,3 @@
              /* Copy the owned SVECTOR's bytes, including its fourth halfword. */
 -            memcpy(&child->pos, (const u8 *)parent + ((u32)(s32)child_index << 3) +
@@ -9226,8 +9226,8 @@ Take the SVECTOR within the owned array before allocation or at child initializa
 Patch from index-from-array-end.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -1347,2 +1347,3 @@
      StgRec *owner;
 +    const SVECTOR *point;
@@ -9250,8 +9250,8 @@ Take the SVECTOR within the owned array before allocation or at child initializa
 Patch from point-at-record.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -1361,2 +1361,3 @@
      for (child_index = 0; child_index < 2; child_index++) {
 +        point = &parent->f180[1 + child_index];
@@ -9269,8 +9269,8 @@ Take the SVECTOR within the owned array before allocation or at child initializa
 Patch from working source.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -1379,4 +1379,3 @@
              /* Copy the owned SVECTOR's bytes, including its fourth halfword. */
 -            memcpy(&child->pos, (const u8 *)parent + ((u32)(s32)child_index << 3) +
@@ -9279,7 +9279,7 @@ Patch from working source.
              child->f1C = (u32)(s32)child->pos.x << 16;
 ```
 
-## st1d/text_801108AC / Stg_spawn_pass_nodes
+## st1d/key_door / Stg_spawn_pass_nodes
 
 ### eligibility-value
 
@@ -9288,8 +9288,8 @@ Feed the odd-loop seed from the successful comparison itself to test delay-slot 
 Patch from working source.
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -747,4 +747,3 @@
                      }
 -                    if (done1 == 0 && (list[1].head == D_8011A758 || list[1].key == D_8011A758)) {
@@ -9305,8 +9305,8 @@ Represent the two odd rows as two iterations of a pair count, or use the initial
 Patch from working source.
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -747,3 +747,4 @@
                      }
 -                    if (done1 == 0 && (list[1].head == D_8011A758 || list[1].key == D_8011A758)) {
@@ -9322,8 +9322,8 @@ Feed the odd-loop seed from the successful comparison itself to test delay-slot 
 Patch from working source.
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -747,4 +747,3 @@
                      }
 -                    if (done1 == 0 && (list[1].head == D_8011A758 || list[1].key == D_8011A758)) {
@@ -9339,8 +9339,8 @@ Feed the odd-loop seed from the successful comparison itself to test delay-slot 
 Patch from head-or-key-selector.
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -747,3 +747,3 @@
                      }
 -                    if (done1 == 0 && (list[1].head == D_8011A758 ? (i = 1) : (i = list[1].key == D_8011A758))) {
@@ -9355,8 +9355,8 @@ Represent the two odd rows as two iterations of a pair count, or use the initial
 Patch from working source.
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -748,7 +748,6 @@
                      if (done1 == 0 && (list[1].head == D_8011A758 || list[1].key == D_8011A758)) {
 -                        i = 1;
@@ -9381,8 +9381,8 @@ Represent the two odd rows as two iterations of a pair count, or use the initial
 Patch from odd-row-kinds.
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -748,6 +748,7 @@
                      if (done1 == 0 && (list[1].head == D_8011A758 || list[1].key == D_8011A758)) {
 -                        row = &list[1];
@@ -9407,8 +9407,8 @@ Represent the two odd rows as two iterations of a pair count, or use the initial
 Patch from working source.
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -747,5 +747,5 @@
                      }
 -                    if (done1 == 0 && (list[1].head == D_8011A758 || list[1].key == D_8011A758)) {
@@ -9427,8 +9427,8 @@ Represent the two odd rows as two iterations of a pair count, or use the initial
 Patch from working source.
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -748,3 +748,3 @@
                      if (done1 == 0 && (list[1].head == D_8011A758 || list[1].key == D_8011A758)) {
 -                        i = 1;
@@ -9446,7 +9446,7 @@ Patch from working source.
                                      o->f03 = 0;
 ```
 
-## st1d/text_801108AC / Stg_watch_update
+## st1d/key_door / Stg_watch_update
 
 ### entry-state
 
@@ -9455,8 +9455,8 @@ The saved watch-field address and two slot cursors survive the dispatch at 0x104
 Patch from working source.
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -85,4 +85,5 @@
      /* PS1-layout: the words at 0x14 and 0x18 and the byte 0x1C of the record */
 -    u32 *watch_fields = (u32 *)((u8 *)rec + 0x14);
@@ -9489,8 +9489,8 @@ The saved watch-field address and two slot cursors survive the dispatch at 0x104
 Patch from entry-state.
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -89,3 +89,4 @@
      StgWatch *ent = PS1_P(StgWatch, entry_addr);
 -    u8 *code, *slot;
@@ -9607,8 +9607,8 @@ The saved watch-field address and two slot cursors survive the dispatch at 0x104
 Patch from entry-state-pair.
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -188,4 +188,4 @@
              }
 -            entry_addr += 0xC;

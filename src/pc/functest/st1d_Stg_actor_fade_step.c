@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the `Stg_actor_fade_step` of the st1d overlay (src/ovl/st1d/text_80105FB0.c; the C symbol of the PC build is st1d__Stg_actor_fade_step): starts the fade of the record's colour bytes.
+/* Equivalence test of the `Stg_actor_fade_step` of the st1d overlay (src/ovl/st1d/patrol_actors.c; the C symbol of the PC build is st1d__Stg_actor_fade_step): starts the fade of the record's colour bytes.
  * The asm (200 bytes), in order; a0 = the record `o`:
  *   - o[0xAC] = 5; Actor_anim_select_yaw_pose(o, 5, 0) (the generic hook, FTG_22A8: the C must call it exactly once, with o[0xAC] already 5 and o[0xA] not yet changed); o[0xA] = 6;
  *   - r = o[0x64], g = o[0x65], b = o[0x66] (b is read twice, once for the pack and once for the increment); o[0x15E] (halfword) = (r & 0x1F) | ((g & 0x1F) << 5) | ((b & 0x1F) << 10);

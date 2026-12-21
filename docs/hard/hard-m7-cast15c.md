@@ -315,12 +315,12 @@ Per overlay: st00 7, st01 1, st03 14, st04 8, st05 20, st06 25, st08 9, st09 7, 
 | st1c | func_80102E3C | src/ovl/st1c/museum.c:1578 | 1 | no |
 | st1d | func_80100720 | src/ovl/st1d/text.c:198 | 1 | no |
 | st1d | Stg_obj_init_links | src/ovl/st1d/text.c:1568 | 1 | no |
-| st1d | func_80105724 | src/ovl/st1d/text_801033E4.c:1185 | 1 | no |
-| st1d | func_80107AF0 | src/ovl/st1d/text_80105FB0.c:898 | 1 | no |
-| st1d | func_8010ADCC | src/ovl/st1d/text_8010A570.c:319 | 1 | no |
-| st1d | func_8010B988 | src/ovl/st1d/text_8010A570.c:670 | 1 | no |
-| st1d | func_8010CDE4 | src/ovl/st1d/text_8010A570.c:1353 | 1 | no |
-| st1d | func_8011309C | src/ovl/st1d/text_80112BB0.c:180 | 1 | no |
+| st1d | func_80105724 | src/ovl/st1d/linked_obj.c:1185 | 1 | no |
+| st1d | func_80107AF0 | src/ovl/st1d/patrol_actors.c:898 | 1 | no |
+| st1d | func_8010ADCC | src/ovl/st1d/gunner_and_patrol.c:319 | 1 | no |
+| st1d | func_8010B988 | src/ovl/st1d/gunner_and_patrol.c:670 | 1 | no |
+| st1d | func_8010CDE4 | src/ovl/st1d/gunner_and_patrol.c:1353 | 1 | no |
+| st1d | func_8011309C | src/ovl/st1d/street_messages.c:180 | 1 | no |
 | support | func_801D8704 * | src/ovl/support/text.c:273 | 1 | no |
 
 ## Cast word accesses at other offsets (report only: 133 offsets, 2584 sites: 1816 stores, 768 reads, 984 functions)

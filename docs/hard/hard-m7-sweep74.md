@@ -29,7 +29,7 @@ Every stop was the next INCLUDE_ASM function the stage reaches; each commit was 
 | `func_801118E0` | 528 | MATCHING | the stage object's idle tick; `f0E` is read as a signed byte (`s8`), the second read into the `cnt` local (formlint: `s8 -> s32` 17 lines) |
 | `func_80111AF0` | 184 | MATCHING | Superseded by the plain typed `IdxRecord` row in `docs/hard/hard-m7-stageasm42.md`; retained equivalence test. |
 
-Stage 29 after `func_80111AF0`: **20,000 frames reached**. The stage's stops were all in the one file `text_801108AC.c`.
+Stage 29 after `func_80111AF0`: **20,000 frames reached**. The stage's stops were all in the one file `key_door.c`.
 
 ## After the stage 29 work
 

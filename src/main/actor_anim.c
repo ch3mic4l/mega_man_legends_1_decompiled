@@ -846,7 +846,7 @@ void Actor_reset_13_joint_scales(u8 *actor) {
 }
 
 /* Builds the pose of a jointed record from its root matrix m (Actor_pose_build_yaw turns the record by its yaw, Actor_pose_build_yxz by its three angles; st1d's
- * objects in text_8010A570.c pass a joint matrix of another record). The record's byte +1 picks, through Pool_class_of_id, where the joint matrices go
+ * objects in gunner_and_patrol.c pass a joint matrix of another record). The record's byte +1 picks, through Pool_class_of_id, where the joint matrices go
  * (+0x240 for class 0x40, else +0x1E8, 0x20 bytes each); m is kept at +0x160 and joint 0's matrix is m times the rotation of the scratchpad vector
  * 0x128. The signed byte +0xF9 is the joint count; joint i's entry is the four bytes at +0xF8 + 4 * i (byte 1 the parent, -1 for none, which leaves
  * the joint untouched; byte 2 an index: 0 copies joint 0's matrix, else the matrix is the parent's times the rotation of the scratchpad vector 0x128 +

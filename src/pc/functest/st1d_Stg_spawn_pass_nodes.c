@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Stg_spawn_pass_nodes` of the st1d overlay (src/ovl/st1d/text_801108AC.c; the C symbol of the PC build is st1d__Stg_spawn_pass_nodes): the spawn pass of the stage
+/* Equivalence test of the FUNCTIONAL `Stg_spawn_pass_nodes` of the st1d overlay (src/ovl/st1d/key_door.c; the C symbol of the PC build is st1d__Stg_spawn_pass_nodes): the spawn pass of the stage
  * object Subcity_step_spawn_nodes_or_facing_tint (a variant of Stg_spawn_pass's, which stg_spawn_pass.c tests). The asm (Stg_spawn_pass_nodes.s of the matching build's split), step by step:
  *   - sp38 = sp40 = 0 (the done flags of the two groups), s5 = 0 and the found flag a2 = 0; the table T = Subcity_node_spawn_maps has 8-byte entries (stage byte, entry byte, a word at +4), ended by a first byte of
  *     0xFF: when lb Game_stage[0] == lbu entry[0] and lb Game_stage[1] == lbu entry[1], s5 = the word at +4 (the list of spawn rows) and a2 = 1; the first hit stops the walk;

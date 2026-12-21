@@ -38,7 +38,7 @@ All other rows are the starting FUNCTIONAL bodies. A zero does not remove a devi
 | `func_80113048` | st19/script_actors | 1 / 5; 236/236 | Untried. devsweep2/solsw5/solsw18: +0x4E0 address survives calls for one argument pass. Early-load ruling covers loads, not this arithmetic. |
 | `func_80113460` | st19/script_actors | 12 / 539; 120/132 | Untried. devsweep2/solsw5/solsw18: direct final-use address already removes D7; the matching early pointer would still have one pass. |
 | `func_801188C0` | st05/text_80116F7C | 24 / 1500; 788/784 | Miss; fresh typed-speed/count probes below. Earlier stageasm30/53, sweep97 and stagesingle1 forms read first. |
-| `func_80113238` | st1d/text_80113238 | 3 / 15; 1080/1080 | Untried. retry1a/solsw13: carry-temp device plus cancelling `n * 10 / 10`. The earlier two-field-group exact form still retains cancellation. No repeated candidate or renewed ruling request. |
+| `func_80113238` | st1d/interactive_object | 3 / 15; 1080/1080 | Untried. retry1a/solsw13: carry-temp device plus cancelling `n * 10 / 10`. The earlier two-field-group exact form still retains cancellation. No repeated candidate or renewed ruling request. |
 
 ## Fresh priority ASM probes
 

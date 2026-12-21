@@ -40,7 +40,7 @@ The duplicate arms are cross-jumped back into one store, so the 1 stays one CSE 
 allowed lever left (control-flow shapes: fablepass2; the observed kind that breaks the CSE: astramax1, not admitted; D12 duplicate
 arms: tried here). Stopped: stays FUNCTIONAL. A new lever would be one that ends the life of the header's 1 before the clamp.
 
-## st1d `Stg_spawn_pass_nodes` (`src/ovl/st1d/text_801108AC.c`, 1248 B)
+## st1d `Stg_spawn_pass_nodes` (`src/ovl/st1d/key_door.c`, 1248 B)
 
 Earlier logs: `hard-m7-fnlstage5.md`, `-fnlstage8.md`, `-fnlstage9.md`, `-fnlstage11.md` (about 40 forms between them), `hard-m7-promo2.md`,
 `hard-m7-nearretry3.md`, `hard-m7-opusform3.md` (the cause in reorg: `mark_target_live_regs` scans from the label after group 0's

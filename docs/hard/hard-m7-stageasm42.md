@@ -89,7 +89,7 @@ saved register. It is excluded here alongside the historical hard-doc exclusions
 | st1d `func_8010A9CC` | 0 | 180 / 180 | FUNCTIONAL | active family: st09, st13 |
 | st1d `func_8010B77C` | 44 | 288 / 340 | FUNCTIONAL | device: hard-m7-sw29 (held pointer, spills, or statement order) |
 | st1d `func_8010CF78` | 18 | 268 / 268 | FUNCTIONAL | device: hard-m7-sw29 (held pointer, spills, or statement order) |
-| st1d `func_8010D27C` | 9 | 424 / 424 | FUNCTIONAL | device: existing FUNCTIONAL D7 comment, text_8010A570.c; recorded below |
+| st1d `func_8010D27C` | 9 | 424 / 424 | FUNCTIONAL | device: existing FUNCTIONAL D7 comment, gunner_and_patrol.c; recorded below |
 | st1d `func_8010E278` | 6 | 268 / 268 | FUNCTIONAL | active family: st09 |
 | st1d `func_8010E384` | 14 | 268 / 272 | FUNCTIONAL | active family: st09, st13 |
 | st1d `func_8010EB88` | 15 | 200 / 200 | FUNCTIONAL | active family: st09, st13 |

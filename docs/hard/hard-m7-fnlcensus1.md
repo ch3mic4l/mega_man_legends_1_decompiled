@@ -76,8 +76,8 @@ Historical exact forms remain useful ruling evidence even where a newer compatib
 | F232 | `st1a/effects:Stg_fx_sparks_update` | 864 | D17 | P2/D17 | By-value SVECTOR pads are unwritten; PS1_RESIDUE member writes do not provide a whole dominating set (hand scratchpad cast also refused). | [hard-m7-ovlpromo2.md:88](hard-m7-ovlpromo2.md#L88) |
 | F236 | `st1d/text:Stg_entry_setup` | 360 | M27 | RB3/M27/P5 | Absolute rectangle table and hand word read. | [hard-m7-fnlstage11.md:9](hard-m7-fnlstage11.md#L9) |
 | F238 | `st1d/text:St1d_step_burst_then_fade` | 520 | P5 | P5/RB3 | Native eleven-byte f180 array indexed by the unrestricted byte selector. | [hard-m7-fnlstage11.md:48](hard-m7-fnlstage11.md#L48) |
-| F239 | `st1d/text_8010A570:Stg_init_object_with_children` | 404 | D7 | RB3/D7 | Raw record displacement; exact full-unit baseline does not admit it. | [hard-m7-fnlstage11.md:10](hard-m7-fnlstage11.md#L10) |
-| F242 | `st1d/text_80113238:Stg_interactive_object_state` | 1080 | M1 | M1/P13; cancelling-arithmetic ruling | Split multiply-by-ten then divide-by-ten exists solely to preserve the target schedule. | [hard-m7-stgfamsw4.md:30](hard-m7-stgfamsw4.md#L30) |
+| F239 | `st1d/gunner_and_patrol:Stg_init_object_with_children` | 404 | D7 | RB3/D7 | Raw record displacement; exact full-unit baseline does not admit it. | [hard-m7-fnlstage11.md:10](hard-m7-fnlstage11.md#L10) |
+| F242 | `st1d/interactive_object:Stg_interactive_object_state` | 1080 | M1 | M1/P13; cancelling-arithmetic ruling | Split multiply-by-ten then divide-by-ten exists solely to preserve the target schedule. | [hard-m7-stgfamsw4.md:30](hard-m7-stgfamsw4.md#L30) |
 | F243 | `st1e/text_80102AFC:Stg_scroll_sprite_list` | 512 | P5 | RB3/P5 | Unguarded stride-after list traversal permits a negative row-zero index. | [hard-m7-fnlstage11.md:51](hard-m7-fnlstage11.md#L51) |
 | F244 | `shl_05/text:Shl05_initialize_shot` | 616 | P5 | D3/D4/P5 | Signed equipment selector at +0x51E can exceed the seven-entry table; authored range remains unproved. | [hard-m7-fnlstage11.md:12](hard-m7-fnlstage11.md#L12) |
 | F245 | `shl_09/text:Shl09_update_attachment_matrix` | 732 | P5 | D3/D4/P5 | Signed equipment selector at +0x53C can exceed the seven-entry table; authored range remains unproved. | [hard-m7-fnlstage11.md:13](hard-m7-fnlstage11.md#L13) |
@@ -134,7 +134,7 @@ Claim snapshot: 2026-11-30, read-only `servbot ls`, task briefs, and `docs/claim
 | F236 | `st1d/text:Stg_entry_setup` | 0 | 360 | [hard-m7-fnlstage11.md:9](hard-m7-fnlstage11.md#L9) | Ruling hold: RB3/M27/P5; No overlapping live claim found |
 | F182 | `st0b/text_8010A110:Stg_aim_state_start` | 0 | 372 | [hard-m7-fnlstage7.md:36](hard-m7-fnlstage7.md#L36) | Ruling hold: M37 R2; 2026-11-29 retention ruling; No overlapping live claim found |
 | F170 | `st09/text_8010A13C:Stg_enemy_hit_step` | 0 | 384 | [hard-m7-fnlstage7.md:20](hard-m7-fnlstage7.md#L20) | Ruling hold: RB3/P5/M11; No overlapping live claim found |
-| F239 | `st1d/text_8010A570:Stg_init_object_with_children` | 0 | 404 | [hard-m7-fnlstage11.md:10](hard-m7-fnlstage11.md#L10) | Ruling hold: RB3/D7; No overlapping live claim found |
+| F239 | `st1d/gunner_and_patrol:Stg_init_object_with_children` | 0 | 404 | [hard-m7-fnlstage11.md:10](hard-m7-fnlstage11.md#L10) | Ruling hold: RB3/D7; No overlapping live claim found |
 | F132 | `st00/text_80111718:Stg_breakable_tip_over` | 0 | 432 | [hard-m7-fnlstage6.md:10](hard-m7-fnlstage6.md#L10) | Ruling hold: D1 (rotation-only MATRIX); P5; No overlapping live claim found |
 | F155 | `st05/text_8012BD2C:St05_step_message_35` | 0 | 432 | [hard-m7-fnlstage6.md:15](hard-m7-fnlstage6.md#L15) | Ruling hold: P5/M6; No overlapping live claim found |
 | F218 | `st19/text:St19_step_point_fx_then_flag` | 0 | 440 | [hard-m7-fnlstage11.md:41](hard-m7-fnlstage11.md#L41) | Ruling hold: M33/M34/M35; fnlstage11fix1 parked (P146 repair) |
@@ -450,10 +450,10 @@ The alias audit added F124/F168/F221 via their historical func_ addresses (stage
 | F236 | `st1d/text:Stg_entry_setup` | 360 | R; N | 0 | [hard-m7-fnlstage11.md:9](hard-m7-fnlstage11.md#L9) |
 | F237 | `st1d/text:St1d_step_damage_dispatch` | 1304 | S; N | 2 | [hard-m7-fnlstage11.md:63](hard-m7-fnlstage11.md#L63) |
 | F238 | `st1d/text:St1d_step_burst_then_fade` | 520 | R; N | 1 | [hard-m7-fnlstage11.md:48](hard-m7-fnlstage11.md#L48) |
-| F239 | `st1d/text_8010A570:Stg_init_object_with_children` | 404 | R; N | 0 | [hard-m7-fnlstage11.md:10](hard-m7-fnlstage11.md#L10) |
-| F240 | `st1d/text_801108AC:Stg_watch_update` | 1216 | S | 101 | [hard-m7-fnlstage11.md:61](hard-m7-fnlstage11.md#L61) |
-| F241 | `st1d/text_801108AC:Stg_spawn_pass_nodes` | 1248 | S | 5 | [hard-m7-fnlstage11.md:21](hard-m7-fnlstage11.md#L21) |
-| F242 | `st1d/text_80113238:Stg_interactive_object_state` | 1080 | R | 41 | [hard-m7-fnlstage11.md:45](hard-m7-fnlstage11.md#L45) |
+| F239 | `st1d/gunner_and_patrol:Stg_init_object_with_children` | 404 | R; N | 0 | [hard-m7-fnlstage11.md:10](hard-m7-fnlstage11.md#L10) |
+| F240 | `st1d/key_door:Stg_watch_update` | 1216 | S | 101 | [hard-m7-fnlstage11.md:61](hard-m7-fnlstage11.md#L61) |
+| F241 | `st1d/key_door:Stg_spawn_pass_nodes` | 1248 | S | 5 | [hard-m7-fnlstage11.md:21](hard-m7-fnlstage11.md#L21) |
+| F242 | `st1d/interactive_object:Stg_interactive_object_state` | 1080 | R | 41 | [hard-m7-fnlstage11.md:45](hard-m7-fnlstage11.md#L45) |
 | F243 | `st1e/text_80102AFC:Stg_scroll_sprite_list` | 512 | R | 62 | [hard-m7-fnlstage11.md:51](hard-m7-fnlstage11.md#L51) |
 | F244 | `shl_05/text:Shl05_initialize_shot` | 616 | R; N | 0 | [hard-m7-fnlstage11.md:12](hard-m7-fnlstage11.md#L12) |
 | F245 | `shl_09/text:Shl09_update_attachment_matrix` | 732 | R; N | 0 | [hard-m7-fnlstage11.md:13](hard-m7-fnlstage11.md#L13) |

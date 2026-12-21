@@ -27,7 +27,7 @@ Checked with `git diff --name-only master...<branch>` for `swfix decomp lane3 la
 | st09/text | `Stg_obj_init_links` | lane6 (m7-d16macros1 macro sweep) | its census note is StgRec +0x36E (11-10: two byte fields plus the computed-pair macro, lane6's `stgrec.h` work) |
 | st08/text_80102498 | `func_8010683C`, `Stg_init_inward_slide`, `func_80105C2C` | decomp (m7-retry25b, m7-decmerge3) | `func_80105C2C` is already MATCHING on decomp (`aa9cea180`): the census row is stale |
 | st08/text_801077AC | `func_80107C70`, `func_8010A418` | decomp (D16 A2 pair macros, formlint sweep) | |
-| st1d/text_8010A570 | `func_8010CDE4` | decomp (`57ef93771`, D16 A2 pair macros in `func_8010AD08`) | the scalez3b `child->pos = *(StgPos *)&rec->f180[i + 1];` try is left for when the file is free |
+| st1d/gunner_and_patrol | `func_8010CDE4` | decomp (`57ef93771`, D16 A2 pair macros in `func_8010AD08`) | the scalez3b `child->pos = *(StgPos *)&rec->f180[i + 1];` try is left for when the file is free |
 
 ## Found work
 

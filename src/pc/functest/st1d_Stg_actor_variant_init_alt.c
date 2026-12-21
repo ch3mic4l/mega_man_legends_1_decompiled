@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and constants read off the asm. */
-/* Equivalence test of the FUNCTIONAL `Stg_actor_variant_init_alt` of the st1d overlay (src/ovl/st1d/text_8010A570.c; the C symbol of the PC build is st1d__Stg_actor_variant_init_alt): the set-up of a stage 29
+/* Equivalence test of the FUNCTIONAL `Stg_actor_variant_init_alt` of the st1d overlay (src/ovl/st1d/gunner_and_patrol.c; the C symbol of the PC build is st1d__Stg_actor_variant_init_alt): the set-up of a stage 29
  * record. The asm (Stg_actor_variant_init_alt.s of the matching build's split), in order, R the record (a0), T the word D_80098844 (the table of entry addresses), E(k) = the word T[k]:
  *   1. Actor_reset_13_joint_scales(R);
  *   2. R[0x54], R[0x58] halfwords = 0; R[2] = 0x37; R[0] |= 2; Table_lookup_entry_stage(R, 0);

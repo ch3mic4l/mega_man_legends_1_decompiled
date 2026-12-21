@@ -808,7 +808,7 @@ void Stg_spawn_pass_nodes(void) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", Stg_spawn_pass_nodes);
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/key_door", Stg_spawn_pass_nodes);
 #endif
 
 /* Runs the state handler of a stage record: calls the function that the table St1d_sprite_fx_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
@@ -817,9 +817,9 @@ void St1d_dispatch_sprite_fx(ObjHdr *hdr) {
     PS1_FN(StgFn, St1d_sprite_fx_handlers[obj->f08])(obj);
 }
 
-INCLUDE_RODATA("asm/us/ovl/st1d/nonmatchings/text_801108AC", St1d_sprite_fx_kind_3_sizes);
+INCLUDE_RODATA("asm/us/ovl/st1d/nonmatchings/key_door", St1d_sprite_fx_kind_3_sizes);
 
-INCLUDE_RODATA("asm/us/ovl/st1d/nonmatchings/text_801108AC", St1d_sprite_fx_kind_3_modes);
+INCLUDE_RODATA("asm/us/ovl/st1d/nonmatchings/key_door", St1d_sprite_fx_kind_3_modes);
 
 /* Init of an effect record: kind |= 2, then a switch on f3. Every case sets f14, f22 and f23, and returns. 0: f14 = 0x3D48000E, f22 = 0x40, f23 = 0x20, f24 = 0x30, f08 = 1, f18 = 0x2E808080, f0B = 3. 1: f24 = 1, f14 = 0x3D48000E, f08 = 2, f09 = 1, f22 = 0x40, f23 = 0x20, the halfword over f0A and f0B = 0, then by the signed byte f0C (f18, f26) = 0: (0x2E000080, 8), 1: (0x2E008000, 0x800), 2: (0x2E008080, 0x808). 2: f14 = 0x3D48000E, f22 = 0x40, f23 = 0x20, f18 = 0x2E000080, f08 = 3, f26 = 0x10, the halfword over f0A and f0B = 0, f24 = 0x28, f09 = f3. 3: f14 = 0x3D48002E, f22 = 0xE0, f23 = 0x60, f08 = 4, f09 = 0xC, the halfword over f0A and f0B = 0, f18 = 0x2E808080, f26 = 0; copies three bytes of each of St1d_sprite_fx_kind_3_sizes and St1d_sprite_fx_kind_3_modes into the rows tab[0..7] and tab[8..15], f24 = tab[f0C] and f0C = tab[f0C + 8] (f0C a signed byte, read twice), kind |= 0x20. 4: f14 = 0x3D08000E, f22 = 0xE0, f23 = 0x20, f08 = 3, f18 = 0x2E000080, f09 = 0, the halfword over f0A and f0B = 0, f26 = 0, f24 = 0x28, kind |= 0x20.
  * Slot 0 of the sprite effect's state table (by f08) St1d_sprite_fx_handlers. */

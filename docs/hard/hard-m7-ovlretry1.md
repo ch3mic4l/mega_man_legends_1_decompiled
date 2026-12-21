@@ -477,12 +477,12 @@ doc, "Appendix: every direct StgRec `f0E` access" (m7-stmatch2 r1, classes corre
 | `src/ovl/st1b/route_tiles_refill.c` | 2 | 2 | 0 | 1 | 6 | 0 | 0 | 0 | 0 |
 | `src/ovl/st1c/museum.c` | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | `src/ovl/st1d/text.c` | 3 | 1 | 0 | 11 | 8 | 3 | 0 | 0 | 0 |
-| `src/ovl/st1d/text_801033E4.c` | 1 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 |
-| `src/ovl/st1d/text_80105FB0.c` | 0 | 0 | 0 | 1 | 5 | 0 | 0 | 0 | 0 |
-| `src/ovl/st1d/text_8010A570.c` | 10 | 1 | 0 | 3 | 19 | 1 | 0 | 0 | 0 |
-| `src/ovl/st1d/text_8010F180.c` | 1 | 5 | 0 | 5 | 14 | 0 | 0 | 0 | 0 |
-| `src/ovl/st1d/text_801108AC.c` | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 0 |
-| `src/ovl/st1d/text_80113238.c` | 2 | 1 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st1d/linked_obj.c` | 1 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 |
+| `src/ovl/st1d/patrol_actors.c` | 0 | 0 | 0 | 1 | 5 | 0 | 0 | 0 | 0 |
+| `src/ovl/st1d/gunner_and_patrol.c` | 10 | 1 | 0 | 3 | 19 | 1 | 0 | 0 | 0 |
+| `src/ovl/st1d/enemy_shots.c` | 1 | 5 | 0 | 5 | 14 | 0 | 0 | 0 | 0 |
+| `src/ovl/st1d/key_door.c` | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 0 |
+| `src/ovl/st1d/interactive_object.c` | 2 | 1 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | `src/ovl/st1e/text.c` | 2 | 0 | 0 | 1 | 1 | 0 | 0 | 0 | 0 |
 | `src/ovl/st1e/text_80102AFC.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
 | **all** | 234 | 200 | 0 | 166 | 519 | 81 | 21 | 2 | 48 |
@@ -727,11 +727,11 @@ No compare reads `f0E` unsigned; the unsigned reads are the arithmetic and index
 - `src/ovl/st1b/route_tiles_refill.c`: 395:41 r-s, 398:42 r-s, 641:10 st, 681:18 st, 698:14 st, 717:14 st, 717:25 r-u, 718:22 c-s, 727:18 st, 806:10 st, 810:42 r-u
 - `src/ovl/st1c/museum.c`: 335:29 r-u, 398:28 r-u, 617:16 r-u, 822:18 r-u
 - `src/ovl/st1d/text.c`: 210:16 st, 233:16 st, 427:28 c-s, 904:37 c-s, 911:22 c-s, 912:28 r-u, 913:54 r-s, 914:20 m-u, 916:20 m-u, 920:20 m-u, 948:26 c-s, 954:21 st, 954:35 r-u, 958:21 st, 958:36 r-u, 992:43 c-s, 1042:36 st, 1069:36 st, 1097:32 st, 1124:32 st, 1166:29 c-s, 1203:29 c-s, 1215:29 c-s, 1247:21 c-s, 1267:22 c-s, 1283:30 c-s
-- `src/ovl/st1d/text_801033E4.c`: 1260:29 r-u, 1421:22 st, 1423:22 st, 1429:22 st, 1431:22 st
-- `src/ovl/st1d/text_80105FB0.c`: 545:18 st, 869:14 st, 1558:18 st, 1577:17 c-s, 1621:14 st, 1624:14 st
-- `src/ovl/st1d/text_8010A570.c`: 176:16 st, 181:16 st, 330:10 m-u, 383:21 r-u, 405:40 st, 406:59 st, 453:25 r-u, 524:23 r-u, 530:23 r-u, 536:23 r-u, 542:23 r-u, 559:16 r-u, 911:26 st, 913:34 c-s, 923:30 st, 934:27 r-u, 940:30 st, 958:30 st, 975:27 r-u, 981:30 st, 1021:30 st, 1050:14 st, 1080:14 st, 1109:14 st, 1350:25 st, 1360:20 st, 1370:13 st, 1370:27 r-u, 1397:40 c-s, 1398:75 r-s, 1848:18 st, 1869:17 c-s, 1914:14 st, 1917:14 st
-- `src/ovl/st1d/text_8010F180.c`: 179:16 st, 184:16 st, 337:18 st, 339:18 st, 343:14 st, 354:32 r-s, 410:120 r-s, 507:14 st, 520:14 st, 536:14 st, 581:22 c-s, 581:40 st, 581:51 r-u, 581:80 r-s, 591:22 st, 630:22 c-s, 630:40 st, 630:55 r-s, 630:73 c-s, 640:22 st, 679:22 c-s, 679:40 st, 679:55 r-s, 679:73 c-s, 689:22 st
-- `src/ovl/st1d/text_801108AC.c`: 512:19 st, 514:19 st, 531:19 c-s, 559:23 r-u, 576:19 st
-- `src/ovl/st1d/text_80113238.c`: 91:64 r-s, 95:55 r-u, 99:33 c-s, 107:46 r-u, 324:58 c-s
+- `src/ovl/st1d/linked_obj.c`: 1260:29 r-u, 1421:22 st, 1423:22 st, 1429:22 st, 1431:22 st
+- `src/ovl/st1d/patrol_actors.c`: 545:18 st, 869:14 st, 1558:18 st, 1577:17 c-s, 1621:14 st, 1624:14 st
+- `src/ovl/st1d/gunner_and_patrol.c`: 176:16 st, 181:16 st, 330:10 m-u, 383:21 r-u, 405:40 st, 406:59 st, 453:25 r-u, 524:23 r-u, 530:23 r-u, 536:23 r-u, 542:23 r-u, 559:16 r-u, 911:26 st, 913:34 c-s, 923:30 st, 934:27 r-u, 940:30 st, 958:30 st, 975:27 r-u, 981:30 st, 1021:30 st, 1050:14 st, 1080:14 st, 1109:14 st, 1350:25 st, 1360:20 st, 1370:13 st, 1370:27 r-u, 1397:40 c-s, 1398:75 r-s, 1848:18 st, 1869:17 c-s, 1914:14 st, 1917:14 st
+- `src/ovl/st1d/enemy_shots.c`: 179:16 st, 184:16 st, 337:18 st, 339:18 st, 343:14 st, 354:32 r-s, 410:120 r-s, 507:14 st, 520:14 st, 536:14 st, 581:22 c-s, 581:40 st, 581:51 r-u, 581:80 r-s, 591:22 st, 630:22 c-s, 630:40 st, 630:55 r-s, 630:73 c-s, 640:22 st, 679:22 c-s, 679:40 st, 679:55 r-s, 679:73 c-s, 689:22 st
+- `src/ovl/st1d/key_door.c`: 512:19 st, 514:19 st, 531:19 c-s, 559:23 r-u, 576:19 st
+- `src/ovl/st1d/interactive_object.c`: 91:64 r-s, 95:55 r-u, 99:33 c-s, 107:46 r-u, 324:58 c-s
 - `src/ovl/st1e/text.c`: 586:16 st, 1184:21 c-s, 1185:44 r-u, 1187:25 r-u
 - `src/ovl/st1e/text_80102AFC.c`: 265:10 st

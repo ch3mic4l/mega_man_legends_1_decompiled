@@ -93,7 +93,7 @@ File-disjoint groups for (a′), by overlay:
 - Group 2: 136 sites: st08 (4 files, 37 sites), st19 (3 files, 27 sites), st06 (4 files, 19 sites), st0d (2 files, 14 sites), st0c (2 files, 12 sites), st11 (3 files, 10 sites), st1d (3 files, 7 sites), st17 (2 files, 6 sites), shl_09 (1 files, 2 sites), st18 (1 files, 2 sites)
 - Group 3: 136 sites: st0e (2 files, 28 sites), st1a (5 files, 28 sites), st03 (4 files, 25 sites), st04 (2 files, 16 sites), st12 (5 files, 11 sites), st02 (2 files, 10 sites), st1b (3 files, 8 sites), st07 (1 files, 5 sites), st0a (2 files, 4 sites), shl_0b (1 files, 1 sites)
 
-Files for (a): `st05/text_8011A194.c`, `st08/text_8010B248.c`, `st14/boss_and_lake_group.c`. Files for (b): `include/ovl/stgrec.h` (lane6's branch also changes it), plus the cast sites of `f370`: `st09/text.c` (1), `st0e/text_8010148C.c` (4, one of them with the `u8 *` base), `st1d/text.c` (1), `st1d/text_801033E4.c` (1).
+Files for (a): `st05/text_8011A194.c`, `st08/text_8010B248.c`, `st14/boss_and_lake_group.c`. Files for (b): `include/ovl/stgrec.h` (lane6's branch also changes it), plus the cast sites of `f370`: `st09/text.c` (1), `st0e/text_8010148C.c` (4, one of them with the `u8 *` base), `st1d/text.c` (1), `st1d/linked_obj.c` (1).
 
 Files other branches change (`git diff --name-only master...<branch>`, src only): farmhits 13, swfix 19, lane3 0, lane4 9, lane6 6. Of the A2 files, 28 (180 sites) are on one of them: swfix 13 files / 85 sites, lane4 6 / 57, farmhits 7 / 30, lane6 2 / 8. Sweep those files after those branches merge, or expect routine conflicts:
 

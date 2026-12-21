@@ -10,7 +10,7 @@ The order weighs the size of the experiment, the evidence for a particular compi
 |---|---|---|---|---|---|
 | 1 | F215 · B7 · `St17_draw_sphere_quads` | `src/ovl/st17/point_actors_shots.c` | Astra medium | Free | Give the command and middle colour byte their own short lifetime after allocation. |
 | 2 | F086 · B5 · `Moji_cmd_B8_answer_list_build` | `src/main/game_800485E4.c` | Astra max | Free, body only | Join at the first byte clear, leaving the two word assignments in each success path. |
-| 3 | F241 · `Stg_spawn_pass_nodes` | `src/ovl/st1d/text_801108AC.c` | Opus | Free, body only | Move the enclosing column advance to the point just after the cell read. |
+| 3 | F241 · `Stg_spawn_pass_nodes` | `src/ovl/st1d/key_door.c` | Opus | Free, body only | Move the enclosing column advance to the point just after the cell read. |
 | 4 | F075 · `Map_part_collide` | `src/main/game_800485E4.c` | Opus | Free, serialize with F086 | Narrow just the longer-lived diagonal edge input in one case pair and inspect spills. |
 | H1 | F226 · B4 · `Stg_init_scaled_motion` | `src/ovl/st1a/boss_and_shots.c` | Astra max | Held by lane4 `m7-scaledmo1 r1` | Reserve the alternate-arm Z coefficient lifetime test for the owner. No concurrent retry. |
 

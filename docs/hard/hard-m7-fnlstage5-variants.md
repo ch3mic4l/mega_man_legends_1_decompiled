@@ -4986,7 +4986,7 @@ Use a single typed row pointer for the point selector and position copy; target 
 
 ## P178 · Stg_init_actor_with_children
 
-Source `src/ovl/st1d/text_80105FB0.c`.
+Source `src/ovl/st1d/patrol_actors.c`.
 
 ### P178-in-array
 
@@ -4995,8 +4995,8 @@ Use the second slot as the array origin and add the signed index, including -1 o
 0 lines / 0 score / 968/968 bytes. Private single-function link 0 lines / 0 score / 968/968 bytes.
 
 ```diff
---- src/ovl/st1d/text_80105FB0.c
-+++ src/ovl/st1d/text_80105FB0.c
+--- src/ovl/st1d/patrol_actors.c
++++ src/ovl/st1d/patrol_actors.c
 @@ -869 +869 @@
 -            g->slots[i + 1] = PS1_A(o); /* PS1-layout */
 +            (i + &g->slots[1])[0] = PS1_A(o); /* PS1-layout */
@@ -5022,8 +5022,8 @@ Translate the signed descriptor displacement inside RAM before forming a host ro
 0 lines / 0 score / 968/968 bytes. Private single-function link 0 lines / 0 score / 968/968 bytes.
 
 ```diff
---- src/ovl/st1d/text_80105FB0.c
-+++ src/ovl/st1d/text_80105FB0.c
+--- src/ovl/st1d/patrol_actors.c
++++ src/ovl/st1d/patrol_actors.c
 @@ -869 +869 @@
 -            g->slots[i + 1] = PS1_A(o); /* PS1-layout */
 +            (&g->slots[1])[i] = PS1_A(o); /* PS1-layout */
@@ -5052,8 +5052,8 @@ Read the actual unsigned header members at 1 and 3, preserving descriptor transl
 0 lines / 0 score / 968/968 bytes. Private single-function link 0 lines / 0 score / 968/968 bytes.
 
 ```diff
---- src/ovl/st1d/text_80105FB0.c
-+++ src/ovl/st1d/text_80105FB0.c
+--- src/ovl/st1d/patrol_actors.c
++++ src/ovl/st1d/patrol_actors.c
 @@ -869 +869 @@
 -            g->slots[i + 1] = PS1_A(o); /* PS1-layout */
 +            (&g->slots[1])[i] = PS1_A(o); /* PS1-layout */
@@ -5085,8 +5085,8 @@ Write the four descriptor bytes to real fields in little-endian order.
 21 lines / 1440 score / 1016/968 bytes. Private single-function link 21 lines / 1440 score / 1016/968 bytes.
 
 ```diff
---- src/ovl/st1d/text_80105FB0.c
-+++ src/ovl/st1d/text_80105FB0.c
+--- src/ovl/st1d/patrol_actors.c
++++ src/ovl/st1d/patrol_actors.c
 @@ -869 +869 @@
 -            g->slots[i + 1] = PS1_A(o); /* PS1-layout */
 +            (&g->slots[1])[i] = PS1_A(o); /* PS1-layout */
@@ -5119,7 +5119,7 @@ Write the four descriptor bytes to real fields in little-endian order.
 
 ## P180 · St1d_step_countdown_point_fx
 
-Source `src/ovl/st1d/text_8010A570.c`.
+Source `src/ovl/st1d/gunner_and_patrol.c`.
 
 ### P180-signed-countdown
 
@@ -5128,8 +5128,8 @@ Hold the signed countdown from the entry read through both entry tests. Preserve
 44 lines / 2886 score / 288/340 bytes. Private single-function link 44 lines / 2886 score / 288/340 bytes.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -601,2 +601,3 @@
 -
 -    if ((s8)record_bytes[0x350] /* PS1-layout */ == 0) {
@@ -5150,8 +5150,8 @@ Copy the owned vector, including its pad halfword, from the unaligned table reco
 Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -607 +607 @@
 -        *(Bytes8U *)(record_bytes + 0x340) = *(Bytes8U *)&entry->pos; /* PS1-layout: an unaligned 8-byte copy from the table entry's +2 to +0x340 */
 +        memcpy(record_bytes + 0x340, &entry->pos, sizeof(entry->pos)); /* PS1-layout: an unaligned 8-byte copy from the table entry's +2 to +0x340 */
@@ -5166,8 +5166,8 @@ Preserve the stored vector across allocation. Read the unsigned lane contributio
 Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -607 +607 @@
 -        *(Bytes8U *)(record_bytes + 0x340) = *(Bytes8U *)&entry->pos; /* PS1-layout: an unaligned 8-byte copy from the table entry's +2 to +0x340 */
 +        memcpy(record_bytes + 0x340, &entry->pos, sizeof(entry->pos)); /* PS1-layout: an unaligned 8-byte copy from the table entry's +2 to +0x340 */
@@ -5182,7 +5182,7 @@ Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and
 
 ## P181 · Stg_init_object_with_children
 
-Source `src/ovl/st1d/text_8010A570.c`.
+Source `src/ovl/st1d/gunner_and_patrol.c`.
 
 ### P181-second-point-origin
 
@@ -5191,8 +5191,8 @@ Keep the byte copy including pad. Use the address of the second actual SVECTOR a
 2 lines / 15 score / 404/404 bytes. Private single-function link 1 lines / 10 score / 404/404 bytes.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -1386,2 +1386 @@
 -            memcpy(&child->pos, (const u8 *)parent + ((u32)(s32)child_index << 3) +
 -                   STG_OFF(StgRec, f180[1]), sizeof(child->pos)); /* PS1-layout */
@@ -5206,8 +5206,8 @@ As in P178, apply the element stride to the console address, then translate at t
 2 lines / 15 score / 404/404 bytes. Private single-function link 1 lines / 10 score / 404/404 bytes.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -1386,2 +1386 @@
 -            memcpy(&child->pos, (const u8 *)parent + ((u32)(s32)child_index << 3) +
 -                   STG_OFF(StgRec, f180[1]), sizeof(child->pos)); /* PS1-layout */
@@ -5221,8 +5221,8 @@ Copy from the indexed SVECTOR with memcpy so all four halfwords are retained. Te
 2 lines / 15 score / 404/404 bytes. Private single-function link 1 lines / 10 score / 404/404 bytes.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -1386,2 +1386 @@
 -            memcpy(&child->pos, (const u8 *)parent + ((u32)(s32)child_index << 3) +
 -                   STG_OFF(StgRec, f180[1]), sizeof(child->pos)); /* PS1-layout */
@@ -5236,8 +5236,8 @@ Keep the first child point as the origin of a typed pointer across both allocati
 12 lines / 358 score / 416/404 bytes. Private single-function link 12 lines / 358 score / 416/404 bytes.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -1353,0 +1354 @@
 +    SVECTOR *points;
 @@ -1365,0 +1367 @@
@@ -5255,8 +5255,8 @@ Index the owned vector array by child, then advance one vector because element z
 2 lines / 15 score / 404/404 bytes. Private single-function link 1 lines / 10 score / 404/404 bytes.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -1386,2 +1386 @@
 -            memcpy(&child->pos, (const u8 *)parent + ((u32)(s32)child_index << 3) +
 -                   STG_OFF(StgRec, f180[1]), sizeof(child->pos)); /* PS1-layout */
@@ -5265,7 +5265,7 @@ Index the owned vector array by child, then advance one vector because element z
 
 ## P183 · Stg_watch_update
 
-Source `src/ovl/st1d/text_801108AC.c`.
+Source `src/ovl/st1d/key_door.c`.
 
 ### P183-address-only
 
@@ -5276,8 +5276,8 @@ Use just the segment-preserving address as the entry loop state; translate it at
 Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -88 +88 @@
 -    StgWatch *ent = PS1_P(StgWatch, entry_addr);
 +
@@ -5310,7 +5310,7 @@ Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes defini
 
 ## P184 · Subcity_request_area_reentry
 
-Source `src/ovl/st1d/text_801108AC.c`.
+Source `src/ovl/st1d/key_door.c`.
 
 ### P184-byte-pair
 
@@ -5321,8 +5321,8 @@ Use the registered little-endian pair load at each aligned halfword site.
 Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -633,4 +633,4 @@
 -        D_800C3560[0] = *(u16 *)(D_80115258 + row_offset);
 -        D_800C3562[0] = *(u16 *)(D_8011525A + row_offset);
@@ -5343,8 +5343,8 @@ Translate each aligned halfword and the byte after doing signed displacement in 
 Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -633,5 +633,5 @@
 -        D_800C3560[0] = *(u16 *)(D_80115258 + row_offset);
 -        D_800C3562[0] = *(u16 *)(D_8011525A + row_offset);
@@ -5367,8 +5367,8 @@ Read the translated address as little-endian bytes on PC, lhu on PS1; the entire
 Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -633,5 +633,5 @@
 -        D_800C3560[0] = *(u16 *)(D_80115258 + row_offset);
 -        D_800C3562[0] = *(u16 *)(D_8011525A + row_offset);
@@ -5384,7 +5384,7 @@ Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and
 
 ## P185 · Stg_spawn_pass_nodes
 
-Source `src/ovl/st1d/text_801108AC.c`.
+Source `src/ovl/st1d/key_door.c`.
 
 ### P185-group-index
 
@@ -5393,8 +5393,8 @@ Initialize the group index at the guard that first uses it instead of at loop en
 8 lines / 870 score / 1248/1248 bytes. Private single-function link 8 lines / 870 score / 1248/1248 bytes.
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -748,2 +748,2 @@
 -                    if (done1 == 0 && (list[1].head == D_8011A758 || list[1].key == D_8011A758)) {
 -                        i = 1;
@@ -5411,8 +5411,8 @@ Finish the current tile immediately once group one is filled. Otherwise seed the
 Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -748,2 +748,3 @@
 -                    if (done1 == 0 && (list[1].head == D_8011A758 || list[1].key == D_8011A758)) {
 -                        i = 1;
@@ -5430,8 +5430,8 @@ Seed the odd cursor at the second real row. Advance only on the first iteration 
 Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -748,2 +748,3 @@
 -                    if (done1 == 0 && (list[1].head == D_8011A758 || list[1].key == D_8011A758)) {
 -                        i = 1;
@@ -5455,8 +5455,8 @@ Terminate after processing odd row three and advance the pointer only when a fur
 Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -748,2 +748,3 @@
 -                    if (done1 == 0 && (list[1].head == D_8011A758 || list[1].key == D_8011A758)) {
 -                        i = 1;
@@ -5483,8 +5483,8 @@ Advance the PS1 byte address by the row stride and translate only the two access
 Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -748,2 +748,4 @@
 -                    if (done1 == 0 && (list[1].head == D_8011A758 || list[1].key == D_8011A758)) {
 -                        i = 1;
@@ -5508,8 +5508,8 @@ Carry the head comparison through the guard to its use in the odd-row loop and s
 Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -748,3 +748,4 @@
 -                    if (done1 == 0 && (list[1].head == D_8011A758 || list[1].key == D_8011A758)) {
 -                        i = 1;
@@ -5529,8 +5529,8 @@ Use the start index in the odd-row eligibility test before its spawn loop. The t
 Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -748 +748 @@
 -                    if (done1 == 0 && (list[1].head == D_8011A758 || list[1].key == D_8011A758)) {
 +                    if (done1 == 0) {
@@ -5547,8 +5547,8 @@ Use the start index in the odd-row eligibility test before its spawn loop. The t
 Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -748,2 +748,2 @@
 -                    if (done1 == 0 && (list[1].head == D_8011A758 || list[1].key == D_8011A758)) {
 -                        i = 1;
@@ -5567,8 +5567,8 @@ Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and
 Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -748 +748 @@
 -                    if (done1 == 0 && (list[1].head == D_8011A758 || list[1].key == D_8011A758)) {
 +                    if (done1 == 0 && (list[1].head == D_8011A758 || (i = 1, list[i].key == D_8011A758))) {
@@ -5583,8 +5583,8 @@ Separate the head and key entrances so both select row one before the shared odd
 Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -748,2 +748,7 @@
 -                    if (done1 == 0 && (list[1].head == D_8011A758 || list[1].key == D_8011A758)) {
 -                        i = 1;
@@ -5606,8 +5606,8 @@ Select the first odd row explicitly and test both keys through the same descript
 Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -748 +748 @@
 -                    if (done1 == 0 && (list[1].head == D_8011A758 || list[1].key == D_8011A758)) {
 +                    if (done1 == 0) {
@@ -5627,8 +5627,8 @@ Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and
 Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -752 +752 @@
 -                        for (; i < 4; i += 2) {
 +                        do {
@@ -7627,8 +7627,8 @@ Each hunk below applies independently to the committed promotion, including its 
 49 lines / 3205 score / 912/968 bytes.
 
 ```diff
---- src/ovl/st1d/text_80105FB0.c
-+++ src/ovl/st1d/text_80105FB0.c
+--- src/ovl/st1d/patrol_actors.c
++++ src/ovl/st1d/patrol_actors.c
 @@ -858 +858 @@
 -    s16 i; /* s16: an s32 counter makes the loops 56 B smaller (formlint); asm: `sll v0,s1,16; sra s0,v0,16` narrows the counter (s1/s0) that an addiu steps */
 +    s32 i; /* s16: an s32 counter makes the loops 56 B smaller (formlint); asm: `sll v0,s1,16; sra s0,v0,16` narrows the counter (s1/s0) that an addiu steps */
@@ -8190,7 +8190,7 @@ Original full-unit source: `3d38276ce9` (the P175 header comment records the cur
 
 ## P180 · St1d_step_countdown_point_fx
 
-Source `src/ovl/st1d/text_8010A570.c`.
+Source `src/ovl/st1d/gunner_and_patrol.c`.
 
 ### P180-point-work-tail
 
@@ -8199,8 +8199,8 @@ Give the offset vector, selector and signed countdown one owned work-record view
 30 lines / 2030 score / 300/340 bytes. Private single-function link 30 lines / 2030 score / 300/340 bytes.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -595,0 +596,9 @@
 +typedef struct {
 +    u8 pad00[0x38];
@@ -8250,8 +8250,8 @@ Place the zero-count transition after the spawn path, retaining the shared post-
 24 lines / 1515 score / 300/340 bytes. Private single-function link 24 lines / 1515 score / 300/340 bytes.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -595,0 +596,9 @@
 +typedef struct {
 +    u8 pad00[0x38];
@@ -8304,8 +8304,8 @@ Index the two table fields directly from the masked selector, allowing the linke
 15 lines / 385 score / 328/340 bytes. Private single-function link 12 lines / 370 score / 328/340 bytes.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -595,0 +596,9 @@
 +typedef struct {
 +    u8 pad00[0x38];
@@ -8361,8 +8361,8 @@ Use the address of the first owned position field with the complete table stride
 15 lines / 385 score / 328/340 bytes. Private single-function link 12 lines / 370 score / 328/340 bytes.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -595,0 +596,9 @@
 +typedef struct {
 +    u8 pad00[0x38];
@@ -8418,8 +8418,8 @@ Retain a typed row position and address the selector as the header column of the
 25 lines / 459 score / 328/340 bytes. Private single-function link 22 lines / 444 score / 328/340 bytes.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -595,0 +596,9 @@
 +typedef struct {
 +    u8 pad00[0x38];
@@ -8475,8 +8475,8 @@ Copy the owned eight-byte position with its alignment and padding while keeping 
 15 lines / 385 score / 328/340 bytes. Private single-function link 12 lines / 370 score / 328/340 bytes.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -595,0 +596,9 @@
 +typedef struct {
 +    u8 pad00[0x38];
@@ -8532,8 +8532,8 @@ Interpret the position subscript as the signed low byte used by the countdown re
 14 lines / 95 score / 340/340 bytes. Private single-function link 8 lines / 65 score / 340/340 bytes.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -595,0 +596,9 @@
 +typedef struct {
 +    u8 pad00[0x38];
@@ -8589,8 +8589,8 @@ Compute the header address in units of a table row and the packed position addre
 15 lines / 385 score / 328/340 bytes. Private single-function link 12 lines / 370 score / 328/340 bytes.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -595,0 +596,9 @@
 +typedef struct {
 +    u8 pad00[0x38];
@@ -8646,8 +8646,8 @@ Resample the selector for the position after reading the header. The two reads h
 15 lines / 385 score / 328/340 bytes. Private single-function link 12 lines / 370 score / 328/340 bytes.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -595,0 +596,9 @@
 +typedef struct {
 +    u8 pad00[0x38];
@@ -8703,8 +8703,8 @@ Locate the position at the last eight bytes of the selected row using the legal 
 15 lines / 385 score / 328/340 bytes. Private single-function link 12 lines / 370 score / 328/340 bytes.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -595,0 +596,9 @@
 +typedef struct {
 +    u8 pad00[0x38];
@@ -8755,7 +8755,7 @@ Locate the position at the last eight bytes of the selected row using the legal 
 
 ## P181 · Stg_init_object_with_children
 
-Source `src/ovl/st1d/text_8010A570.c`.
+Source `src/ovl/st1d/gunner_and_patrol.c`.
 
 ### P181-array-object-bytes
 
@@ -8764,8 +8764,8 @@ Index the object representation of the complete owned point array. Add the one-p
 2 lines / 15 score / 404/404 bytes. Private single-function link 1 lines / 10 score / 404/404 bytes.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -1386,2 +1386 @@
 -            memcpy(&child->pos, (const u8 *)parent + ((u32)(s32)child_index << 3) +
 -                   STG_OFF(StgRec, f180[1]), sizeof(child->pos)); /* PS1-layout */
@@ -8779,8 +8779,8 @@ Select the indexed point before advancing to the following element. Both selecte
 2 lines / 15 score / 404/404 bytes. Private single-function link 1 lines / 10 score / 404/404 bytes.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -1386,2 +1386 @@
 -            memcpy(&child->pos, (const u8 *)parent + ((u32)(s32)child_index << 3) +
 -                   STG_OFF(StgRec, f180[1]), sizeof(child->pos)); /* PS1-layout */
@@ -8794,8 +8794,8 @@ Hold the displacement from the owned array in bytes, including the one-element s
 7 lines / 135 score / 408/404 bytes. Private single-function link 6 lines / 130 score / 408/404 bytes.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -1386,2 +1386,4 @@
 -            memcpy(&child->pos, (const u8 *)parent + ((u32)(s32)child_index << 3) +
 -                   STG_OFF(StgRec, f180[1]), sizeof(child->pos)); /* PS1-layout */
@@ -8812,8 +8812,8 @@ Name the selected element before the whole-object copy so the compiler can alloc
 6 lines / 125 score / 408/404 bytes. Private single-function link 5 lines / 120 score / 408/404 bytes.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -1386,2 +1386,4 @@
 -            memcpy(&child->pos, (const u8 *)parent + ((u32)(s32)child_index << 3) +
 -                   STG_OFF(StgRec, f180[1]), sizeof(child->pos)); /* PS1-layout */
@@ -8825,7 +8825,7 @@ Name the selected element before the whole-object copy so the compiler can alloc
 
 ## P183 · Stg_watch_update
 
-Source `src/ovl/st1d/text_801108AC.c`.
+Source `src/ovl/st1d/key_door.c`.
 
 ### P183-signed-cell-distances
 
@@ -8838,8 +8838,8 @@ Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and
 Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -94,4 +94,4 @@
 -                u32 dx = (D_800B51C4[0] >> 9) - ent->x;
 -                u32 dz = (D_800B51C8[0] >> 9) - ent->z;
@@ -8860,8 +8860,8 @@ Read both player coordinates before the entry corner and extents, matching the o
 Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -94,2 +94,4 @@
 -                u32 dx = (D_800B51C4[0] >> 9) - ent->x;
 -                u32 dz = (D_800B51C8[0] >> 9) - ent->z;
@@ -8880,8 +8880,8 @@ Derive the tagged console entry address from the original stored address and a t
 Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -87 +87,3 @@
 -    u32 entry_addr = watch_fields[0]; /* the entry's address as stored (KSEG0 or KSEG1): watch_fields[1] gets the same form */
 +    u32 first_entry = watch_fields[0];
@@ -10204,7 +10204,7 @@ Express the rising and falling velocity bounds within their respective branches.
 
 ## P185 · Stg_spawn_pass_nodes
 
-Source `src/ovl/st1d/text_801108AC.c`.
+Source `src/ovl/st1d/key_door.c`.
 
 ### P185-head-first-key-search
 
@@ -10215,8 +10215,8 @@ Compare the odd head once and only try its key on failure. The selected row supp
 Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -748 +748 @@
 -                    if (done1 == 0 && (list[1].head == D_8011A758 || list[1].key == D_8011A758)) {
 +                    if (done1 == 0) {
@@ -10235,8 +10235,8 @@ Initialize the odd row independently on both short-circuit paths, so the key fal
 Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -748,3 +748,8 @@
 -                    if (done1 == 0 && (list[1].head == D_8011A758 || list[1].key == D_8011A758)) {
 -                        i = 1;
@@ -10260,8 +10260,8 @@ Name the odd header that feeds both key tests and the optional stage index updat
 Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -748 +748,4 @@
 -                    if (done1 == 0 && (list[1].head == D_8011A758 || list[1].key == D_8011A758)) {
 +                    if (!done1) {
@@ -10281,8 +10281,8 @@ Address both odd rows from their first entry with a bounded index. The event kin
 Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -748,3 +748,4 @@
 -                    if (done1 == 0 && (list[1].head == D_8011A758 || list[1].key == D_8011A758)) {
 -                        i = 1;
@@ -10305,8 +10305,8 @@ Address both odd rows from their first entry with a bounded index. The event kin
 Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes definition).
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -748,3 +748,4 @@
 -                    if (done1 == 0 && (list[1].head == D_8011A758 || list[1].key == D_8011A758)) {
 -                        i = 1;

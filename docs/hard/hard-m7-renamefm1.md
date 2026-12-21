@@ -32,7 +32,7 @@ Expected result of `.venv/bin/python tools/fakematch.py --check --range 8b1d9cd4
 these two, each ending in the same diagnostic:
 
 - `src/ovl/st14/interactive_and_patrol_actors.c: Stg_actor_variant_init`
-- `src/ovl/st1d/text_80105FB0.c: Stg_actor_variant_init`
+- `src/ovl/st1d/patrol_actors.c: Stg_actor_variant_init`
 
 ```
 FAKEMATCH body differs from the body promoted in 6325ec133f67 (... at 6325ec133f67^): `; actor -> pad386 [ 0 ]` ->
