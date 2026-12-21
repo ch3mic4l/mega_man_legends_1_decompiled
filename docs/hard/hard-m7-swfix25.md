@@ -6,7 +6,7 @@ Figures are in-place measurements unless marked otherwise. In place means the `#
 ## Done this task (each in its commit, the figure at its definition)
 
 MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING:
-- `Actor_texture_apply_uv_offset` (`game_8002D004.c`, 348 B), 3 lines before (m7-swfix24). The header word `hdr`, dead once its two counts `n1` / `n2`
+- `Actor_texture_apply_uv_offset` (`model_tables.c`, 348 B), 3 lines before (m7-swfix24). The header word `hdr`, dead once its two counts `n1` / `n2`
   are taken, is the inner loop counter of both loops (`for (hdr = 0; hdr < 2; hdr++)`), so the header word and the counter share the asm's
   a2. Committed under the user's ruling of 2026-10-24 (a dead variable reused as a loop counter is MATCHING), with a NEEDED comment; no
   other device: `hdr` is not read after `n2` is taken, the masks are the values' own (formlint: two mask NEEDED entries, both commented).
@@ -44,7 +44,7 @@ MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING:
 
 ## Tried, still FUNCTIONAL (figures for the next attempt)
 
-- `func_8002CB18` (`game_8002C794.c`): rechecked for the ruling (Addendum 1: were any of m7-swfix24's permuter hits a dead variable
+- `func_8002CB18` (`shadow.c`): rechecked for the ruling (Addendum 1: were any of m7-swfix24's permuter hits a dead variable
   reused as a counter?). No: the best hit (score 320) needs the shift count 14 parked in a local (`new_var = 14`) and an unsequenced
   `(new_var2 = v)` inside the call's arguments (undefined behaviour), neither a reuse of a dead variable. The honest reuse forms, all 12
   lines (score 695): a `hi` local with `v &= 0xFFF`; `hi` with `w &= 0x3FFF`; both; `w &= 0x3FFF` alone.
@@ -63,7 +63,7 @@ MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING:
 Not tried, with the reason:
 - `Stage_effect_pickup_test`: its committed form holds a codegen local assigned inside a call argument (a device under the rulings); the honest
   typed forms are 39 to 43 lines (m7-swfix24). No new lead.
-- `game_80031618.c`'s functions: the file's `-G` question is a decision gate, not this lane's.
+- `pool_bearing.c`'s functions: the file's `-G` question is a decision gate, not this lane's.
 
 ## Permuter runs
 

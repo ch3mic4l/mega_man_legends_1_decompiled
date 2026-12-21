@@ -26,7 +26,7 @@ The score is the permuter’s best score. The seed column identifies the source 
 | F246 | `shl_0d/text:Shl_append_beam_segments` | 776 | committed FUNCTIONAL | 261202-025103-fa7722 | 136 | remains FUNCTIONAL |
 | F148 | `st05/text_8011A194:Stg_landing_sequence_step` | 792 | committed FUNCTIONAL | 261202-025049-3223a3 | 235 | remains FUNCTIONAL |
 | F235 | `st1a/text_8012B97C:Stg_player_in_box` | 104 | committed FUNCTIONAL | 261202-035306-93004a | 150 | remains FUNCTIONAL |
-| F115 | `main/game_80031618:func_80031D5C` | 112 | committed FUNCTIONAL | 261202-035300-1ddb13 | 30 | remains FUNCTIONAL |
+| F115 | `main/pool_bearing:func_80031D5C` | 112 | committed FUNCTIONAL | 261202-035300-1ddb13 | 30 | remains FUNCTIONAL |
 | F022 | `main/cd_loader:Cd_read_buffer_start` | 228 | committed FUNCTIONAL | 261202-035338-527dcf | 420 | remains FUNCTIONAL |
 | F098 | `main/game_8005ECE0:Start_pair_digits_draw` | 236 | committed FUNCTIONAL | 261202-035410-e0e7e5 | 1567 | remains FUNCTIONAL |
 | F097 | `main/game_8005ECE0:Start_strip_digits_draw` | 240 | committed FUNCTIONAL | 261202-045447-da96e4 | unavailable | timed out (exit 124), lowest logged score 1462, no result package |

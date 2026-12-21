@@ -920,7 +920,7 @@ still apply.
   - User 2026-11-07 (frame-sibling question; the orchestrator's recommendation, user-approved):
     - A frame gap may cite a sibling only when the sibling is in the same source file (11-01/11-02 rulings narrowed). Kept MATCHING:
       `Contact_move_target` (sibling `func_8004BDC8`, same file game_800485E4.c). Demoted to FUNCTIONAL: `func_800433FC`
-      (game_800426F8.c) and `func_80030D30` (game_8002D004.c), whose sibling `Actor_action_aim_target` is in game_8003BE40.c.
+      (game_800426F8.c) and `func_80030D30` (model_tables.c), whose sibling `Actor_action_aim_target` is in game_8003BE40.c.
 
 ### User 2026-11-27 Q1: demrestore1 held functions (no rule relaxation)
 
@@ -1031,8 +1031,8 @@ functest and byte-identical rebuild; an excluded body or refused marker stays FU
       - `SVECTOR.pad` is a real field for the pair macros (an `SVECTOR` member, not padding; `StgRec.f320.pad` holds data).
         `MATRIX` padding stays refused.
       - `Stage_downtown_setup_request` and `Stage_city_hall_setup_request` are two `u8` objects (splat's separate bss labels), not a word array.
-      - D1 (measure first, kept only on a MATCH with every neighbour): per-symbol `absolute_externs` for `game_800203A8.c`
-        [`Debug_text_page_shown`, `Debug_text_queue_end`], `game_8002D004.c` [the symbols of 8002E7A8/8002EE90/8002D50C], `load_stream.c`
+      - D1 (measure first, kept only on a MATCH with every neighbour): per-symbol `absolute_externs` for `world_draw.c`
+        [`Debug_text_page_shown`, `Debug_text_queue_end`], `model_tables.c` [the symbols of 8002E7A8/8002EE90/8002D50C], `load_stream.c`
         [`Load_stream_cursor`] and `game_800485E4.c` [`D_80098934`].
 
 ### M37: User 2026-11-11 (D7 R1/R2, carry Q1/Q2, frame R1-R3, small Q1-Q5)
@@ -1062,7 +1062,7 @@ functest and byte-identical rebuild; an excluded body or refused marker stays FU
     - Small Q1 (D1 amendment): `Frame_vsync_count` is `extern volatile s32` (a scalar: the vsync interrupt counter) and joins game.c's
       `absolute_externs` (with `Boot_task_state`); `Frame_vsync_cb` MATCHING.
     - Small Q2 (Q35 covers it, measure first, kept on a MATCH with every neighbour): `Effect_sprite_queue_count` as `extern s32` +
-      `game_8002D004.c` `absolute_externs: [Effect_sprite_queue_count]` (8002D4B8, 8002D464).
+      `model_tables.c` `absolute_externs: [Effect_sprite_queue_count]` (8002D4B8, 8002D464).
     - Small Q3, allowed narrowly: an if/else whose arms are the same statement when the asm keeps the test (a real branch with each
       arm's own code, main `func_8003D6DC`). D12 (11-02) still refuses arms cc1 could merge or a test it could drop.
     - Small Q4, refused: a cast store at a real field's own offset and type chosen for its alias class (st0b `func_801045F8`), as 11-04.

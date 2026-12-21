@@ -26,7 +26,7 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st1e 0x80100C64` | `Ending_cue_18_place_actor` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_8010496C[0x18]`; actor coordinate and mode stores in `text.c`. |
 | `st1e 0x80101B5C` | `Ending_move_actor_forward_slow` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_80104A24[1]`; speed argument to `func_8002FEA4` in `text.c`. |
 | `st1e 0x8010061C` | `Ending_cue_0D_advance_actor` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_8010496C[0x0D]`; actor state and flag stores in `text.c`. |
-| `st1e 0x80101BAC` | `Ending_turn_and_move_actor` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_80104A24[3]`; motion offsets in `StgMove`, and `func_8002FEA4` in `src/main/game_8002D004.c`. |
+| `st1e 0x80101BAC` | `Ending_turn_and_move_actor` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_80104A24[3]`; motion offsets in `StgMove`, and `func_8002FEA4` in `src/main/model_tables.c`. |
 | `st1e 0x801006E0` | `Ending_cue_0F_place_actor` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_8010496C[0x0F]`; actor position, heading and mode stores in `text.c`. |
 | `st1e 0x80101CB8` | `Ending_init_entry_mode_actor` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_80104A4C[0]`; scale and colour stores and call to `func_80101E3C`. |
 | `st1e 0x801004F8` | `Ending_cue_09_set_actor_modes` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_8010496C[0x09]`; two actor mode stores in `text.c`. |
@@ -39,14 +39,14 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st1e 0x80100A14` | `Ending_cue_15_reposition_actors` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_8010496C[0x15]`; coordinate, heading and mode stores in `text.c`. |
 | `st1e 0x80100E60` | `Ending_cue_1B_set_actor_pose` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_8010496C[0x1B]`; entry request and actor stores in `text.c`. |
 | `st1e:func_801005B0` (proposed) | `Ending_cue_0C_set_actor_modes` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_8010496C[0x0C]`; initial mode assignments and later state advance in `text.c`. Removing either of two existing `(u8)` casts is a PLAIN MATCH (formlint). |
-| `st1e:func_80101E3C` (proposed) | `Ending_run_actor_entry_mode` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_80104A4C[1]` and call from the initial state; `func_8002F9C4` uses `ENTRY_TABLE_STAGE` in `src/main/game_8002D004.c`. The existing call passes the address of the first byte where the callee expects the record (extentlint); the form needs a separate change. |
+| `st1e:func_80101E3C` (proposed) | `Ending_run_actor_entry_mode` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_80104A4C[1]` and call from the initial state; `func_8002F9C4` uses `ENTRY_TABLE_STAGE` in `src/main/model_tables.c`. The existing call passes the address of the first byte where the callee expects the record (extentlint); the form needs a separate change. |
 | `st1e 0x801008F0` | `Ending_cue_13_set_actor_flags` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_8010496C[0x13]`; six flag writes at frame zero in `text.c`. |
 | `st1e 0x801003A0` | `Ending_cue_07_place_actor` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_8010496C[0x07]`; entry request, fixed-point coordinate stores and actor flag writes in `text.c`. |
 | `st1e 0x801022F0` | `Ending_step_actor_anim_10` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_80104E1C[0]`; `func_80102698` gates the actor position and animation updates on the f0D byte. |
 | `st1e 0x80101EC4` | `Ending_step_actor_pose` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_80103DAC` object loop; `D_80104A4C` state dispatch, `func_80030150` and animation steps in `src/main/actor_anim.c`. |
 | `st1e 0x80100664` | `Ending_cue_0E_set_actor_modes` | func (proposed) | Behaviour (m7-stgsingle2 r1). `st1e:D_8010496C[0x0E]` sets three modes and advances one actor later. `formlint` matched two cast removals. The naming pass leaves the body as written. |
 | `st1e 0x80102AFC` | `Ending_chain_actor_anim_01` | func | Behaviour (m7-stgsingle2 r1). Ending object animation table `st1e:D_801052D4[0]` and the three animation starts in `text_80102AFC.c`. |
-| `st1e 0x80102ED8` | `Ending_queue_fixed_shadow` | func | Behaviour (m7-stgsingle2 r1). Ending object table at `st1e:0x8010418C`; `func_8002CA10` queues the position for `Shadow_draw_queued_quad` in `src/main/game_8002C794.c`. |
+| `st1e 0x80102ED8` | `Ending_queue_fixed_shadow` | func | Behaviour (m7-stgsingle2 r1). Ending object table at `st1e:0x8010418C`; `func_8002CA10` queues the position for `Shadow_draw_queued_quad` in `src/main/shadow.c`. |
 | `st1e 0x80102E4C` | `Ending_init_shadow_position` | func | Behaviour (m7-stgsingle2 r1). One-time call from `Ending_queue_fixed_shadow`; selected D_801052EC triplet in `text_80102AFC.c`. |
 | `st1e 0x80102C04` | `Ending_step_actor_anim_04` | func | Behaviour (m7-stgsingle2 r1). Ending object animation table `st1e:D_801052D4[2]`; pose setup in `src/main/actor_anim.c:func_80032304`. |
 | `st1e 0x80100C9C` | `Ending_cue_19_toggle_actor_motion` | func | Behaviour (m7-stgsingle2 r1). Cue 0x19 of D_8010496C times motion flag f0D in the two linked actors and switches the f30 actor to mode 4. |
@@ -141,7 +141,7 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `st1e 0x80101EA4` | `St1e_defer_record_3C0_free_1EA4` (was `func_80101EA4`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_80031824`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |
+| `st1e 0x80101EA4` | `St1e_defer_record_3C0_free_1EA4` (was `func_80101EA4`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_80031824`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/pool_bearing.c`. |
 
 ### m7-namepass2 r1
 
@@ -160,7 +160,7 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st1e 0x801040C8` | `Ending_pool_C0_handlers` (was `D_801040C8`) | data | `Stg_install_object_tables`, `src/ovl/st1e/text.c:50`, installs the pool dispatch table in scratchpad slot 0x68; main indexes it in src/main/game_states.c:1193. |
 | `st1e 0x801040E4` | `Ending_pool_E0_handlers` (was `D_801040E4`) | data | `Stg_install_object_tables`, `src/ovl/st1e/text.c:51`, installs the pool dispatch table in scratchpad slot 0x6C; main indexes it in src/main/game_states.c:1207. |
 | `st1e 0x80104190` | `Ending_entry_backdrop_layers` (was `D_80104190`) | data | `Stg_entry_setup`, `src/ovl/st1e/text.c:77`, passes the current entry’s layer list to Backdrop_load_layers. |
-| `st1e 0x80104238` | `Ending_entry_spawn_lists` (was `D_80104238`) | data | `Stg_entry_setup`, `src/ovl/st1e/text.c:95`, passes the selected spawn list to func_8002EA50 (src/main/game_8002D004.c:947). |
+| `st1e 0x80104238` | `Ending_entry_spawn_lists` (was `D_80104238`) | data | `Stg_entry_setup`, `src/ovl/st1e/text.c:95`, passes the selected spawn list to func_8002EA50 (src/main/model_tables.c:947). |
 | `st1e 0x801043B8` | `Ending_entry_environment_block_indices` (was `D_801043B8`) | data | `Stg_entry_setup`, `src/ovl/st1e/text.c:97`, selects an eight-byte environment block and a forty-byte entry record for Scene_apply_environment. |
 | `st1e 0x80104288` | `Ending_entry_environment_records` (was `D_80104288`) | data | `Stg_entry_setup`, `src/ovl/st1e/text.c:97`, selects an eight-byte environment block and a forty-byte entry record for Scene_apply_environment. |
 | `st1e 0x80104A38` | `Ending_model_actor_mode_handlers` (was `D_80104A38`) | data | `Ending_refresh_model_and_step_actor`, `src/ovl/st1e/text.c:1190`, calls the indexed handler; linked slots [0] Ending_start_actor_anim_02_at_3B, [1] Stg_start_animation_1_a. |

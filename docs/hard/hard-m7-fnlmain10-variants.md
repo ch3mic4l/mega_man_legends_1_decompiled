@@ -9,8 +9,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 7/278, 76/76 B. Test the registered adjacent-word copy on the two declared elements of one aligned row. Change which input is loaded before the first stack store.
 
 ```diff
---- a/src/main/game_8002D004.c
-+++ b/src/main/game_8002D004.c
+--- a/src/main/model_tables.c
++++ b/src/main/model_tables.c
 @@ -472,11 +472,10 @@
  u8 *Table_copy_row8(u8 *dst, u32 table, s32 i) {
      Row8 *tbl = PS1_P(Row8, table);
@@ -36,8 +36,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 0/0, 76/76 B. The target materializes both input words before the frame and copies eight bytes through an unaligned destination. Compare a byte-span copy against an aligned row snapshot.
 
 ```diff
---- a/src/main/game_8002D004.c
-+++ b/src/main/game_8002D004.c
+--- a/src/main/model_tables.c
++++ b/src/main/model_tables.c
 @@ -472,11 +472,9 @@
  u8 *Table_copy_row8(u8 *dst, u32 table, s32 i) {
      Row8 *tbl = PS1_P(Row8, table);
@@ -62,8 +62,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 4/18, 76/76 B. Test the registered adjacent-word copy on the two declared elements of one aligned row. Change which input is loaded before the first stack store.
 
 ```diff
---- a/src/main/game_8002D004.c
-+++ b/src/main/game_8002D004.c
+--- a/src/main/model_tables.c
++++ b/src/main/model_tables.c
 @@ -472,11 +472,11 @@
  u8 *Table_copy_row8(u8 *dst, u32 table, s32 i) {
      Row8 *tbl = PS1_P(Row8, table);
@@ -90,8 +90,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 0/0, 76/76 B. Test the registered adjacent-word copy on the two declared elements of one aligned row. Change which input is loaded before the first stack store.
 
 ```diff
---- a/src/main/game_8002D004.c
-+++ b/src/main/game_8002D004.c
+--- a/src/main/model_tables.c
++++ b/src/main/model_tables.c
 @@ -472,11 +472,11 @@
  u8 *Table_copy_row8(u8 *dst, u32 table, s32 i) {
      Row8 *tbl = PS1_P(Row8, table);
@@ -118,8 +118,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 4/18, 76/76 B. Use the project libc declaration to copy the aligned row into eight bytes of arbitrary destination alignment. Compare direct assignment and both member/store orders against the carried second word.
 
 ```diff
---- a/src/main/game_8002D004.c
-+++ b/src/main/game_8002D004.c
+--- a/src/main/model_tables.c
++++ b/src/main/model_tables.c
 @@ -1,2 +1,3 @@
 +#include "psyq/libc.h"
  #include "common.h"
@@ -150,8 +150,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 2/60, 76/76 B. Use the project libc declaration to copy the aligned row into eight bytes of arbitrary destination alignment. Compare direct assignment and both member/store orders against the carried second word.
 
 ```diff
---- a/src/main/game_8002D004.c
-+++ b/src/main/game_8002D004.c
+--- a/src/main/model_tables.c
++++ b/src/main/model_tables.c
 @@ -1,2 +1,3 @@
 +#include "psyq/libc.h"
  #include "common.h"
@@ -178,8 +178,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 5/265, 76/76 B. Use the project libc declaration to copy the aligned row into eight bytes of arbitrary destination alignment. Compare direct assignment and both member/store orders against the carried second word.
 
 ```diff
---- a/src/main/game_8002D004.c
-+++ b/src/main/game_8002D004.c
+--- a/src/main/model_tables.c
++++ b/src/main/model_tables.c
 @@ -1,2 +1,3 @@
 +#include "psyq/libc.h"
  #include "common.h"
@@ -209,8 +209,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 13/1170, 112/76 B. Test the registered adjacent-word copy on the two declared elements of one aligned row. Change which input is loaded before the first stack store.
 
 ```diff
---- a/src/main/game_8002D004.c
-+++ b/src/main/game_8002D004.c
+--- a/src/main/model_tables.c
++++ b/src/main/model_tables.c
 @@ -472,11 +472,8 @@
  u8 *Table_copy_row8(u8 *dst, u32 table, s32 i) {
      Row8 *tbl = PS1_P(Row8, table);
@@ -234,8 +234,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 7/278, 76/76 B. Use the project libc declaration to copy the aligned row into eight bytes of arbitrary destination alignment. Compare direct assignment and both member/store orders against the carried second word.
 
 ```diff
---- a/src/main/game_8002D004.c
-+++ b/src/main/game_8002D004.c
+--- a/src/main/model_tables.c
++++ b/src/main/model_tables.c
 @@ -1,2 +1,3 @@
 +#include "psyq/libc.h"
  #include "common.h"
@@ -265,8 +265,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 0/0, 76/76 B. Use the project libc declaration to copy the aligned row into eight bytes of arbitrary destination alignment. Compare direct assignment and both member/store orders against the carried second word.
 
 ```diff
---- a/src/main/game_8002D004.c
-+++ b/src/main/game_8002D004.c
+--- a/src/main/model_tables.c
++++ b/src/main/model_tables.c
 @@ -1,2 +1,3 @@
 +#include "psyq/libc.h"
  #include "common.h"
@@ -583,8 +583,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 16/765, 108/112 B. At 744 and 754 the target preserves the default limit independently of the wrapped difference. Change the backward clamp live range or the producing arm to separate the input and return pseudos.
 
 ```diff
---- a/src/main/game_80031618.c
-+++ b/src/main/game_80031618.c
+--- a/src/main/pool_bearing.c
++++ b/src/main/pool_bearing.c
 @@ -326,7 +326,7 @@
          s32 signed_limit = (s16)limit;
 
@@ -603,8 +603,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 27/1535, 112/112 B. At 744 and 754 the target preserves the default limit independently of the wrapped difference. Change the backward clamp live range or the producing arm to separate the input and return pseudos.
 
 ```diff
---- a/src/main/game_80031618.c
-+++ b/src/main/game_80031618.c
+--- a/src/main/pool_bearing.c
++++ b/src/main/pool_bearing.c
 @@ -328,5 +328,5 @@
          step = current - 0x1000;
          if (0x1000 - target >= signed_limit) {
@@ -619,8 +619,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 15/545, 116/112 B. At 744 and 754 the target preserves the default limit independently of the wrapped difference. Change the backward clamp live range or the producing arm to separate the input and return pseudos.
 
 ```diff
---- a/src/main/game_80031618.c
-+++ b/src/main/game_80031618.c
+--- a/src/main/pool_bearing.c
++++ b/src/main/pool_bearing.c
 @@ -320,7 +320,7 @@
      target = (s16)current;
      if (target < 0x800) {
@@ -639,8 +639,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 8/105, 112/112 B. At 744 and 754 the target preserves the default limit independently of the wrapped difference. Change the backward clamp live range or the producing arm to separate the input and return pseudos.
 
 ```diff
---- a/src/main/game_80031618.c
-+++ b/src/main/game_80031618.c
+--- a/src/main/pool_bearing.c
++++ b/src/main/pool_bearing.c
 @@ -328,5 +328,6 @@
          step = current - 0x1000;
          if (0x1000 - target >= signed_limit) {
@@ -656,8 +656,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 11/550, 108/112 B. At 744 and 754 the target preserves the default limit independently of the wrapped difference. Change the backward clamp live range or the producing arm to separate the input and return pseudos.
 
 ```diff
---- a/src/main/game_80031618.c
-+++ b/src/main/game_80031618.c
+--- a/src/main/pool_bearing.c
++++ b/src/main/pool_bearing.c
 @@ -328,5 +328,5 @@
          step = current - 0x1000;
          if (0x1000 - target >= signed_limit) {
@@ -672,8 +672,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 8/105, 112/112 B. At 744 and 754 the target preserves the default limit independently of the wrapped difference. Change the backward clamp live range or the producing arm to separate the input and return pseudos.
 
 ```diff
---- a/src/main/game_80031618.c
-+++ b/src/main/game_80031618.c
+--- a/src/main/pool_bearing.c
++++ b/src/main/pool_bearing.c
 @@ -311,5 +311,5 @@
   * from a halfword, which callers can store directly. */
  s32 func_80031D5C(s32 target, s32 current, s32 limit) {
@@ -4033,8 +4033,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 68/3813, 420/416 B. At fc–114 the target consumes the two link words together. Express the high-byte condition as a range of unsigned differences and compare two independent changes to the class-mask and keep initialization.
 
 ```diff
---- a/src/main/game_8003450C.c
-+++ b/src/main/game_8003450C.c
+--- a/src/main/nearobj_collide.c
++++ b/src/main/nearobj_collide.c
 @@ -53,5 +53,5 @@
              u32 cj = *(u16 *)(D_800A2F4E + j * 12) >> 13;
 
@@ -4049,8 +4049,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 51/3140, 416/416 B. At fc–114 the target consumes the two link words together. Express the high-byte condition as a range of unsigned differences and compare two independent changes to the class-mask and keep initialization.
 
 ```diff
---- a/src/main/game_8003450C.c
-+++ b/src/main/game_8003450C.c
+--- a/src/main/nearobj_collide.c
++++ b/src/main/nearobj_collide.c
 @@ -47,5 +47,5 @@
      }
      D_800D9BF4[0] = (VSync(1) - Draw_timer_last[0]) & 0xFFFF;
@@ -4065,8 +4065,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 58/2463, 428/416 B. At fc–114 the target consumes the two link words together. Express the high-byte condition as a range of unsigned differences and compare two independent changes to the class-mask and keep initialization.
 
 ```diff
---- a/src/main/game_8003450C.c
-+++ b/src/main/game_8003450C.c
+--- a/src/main/nearobj_collide.c
++++ b/src/main/nearobj_collide.c
 @@ -56,5 +56,5 @@
                  continue;
              }
@@ -4783,8 +4783,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 66/3007, 284/324 B. Give the first store an indexed owner. Materialize the full slot after the optional height probe for the remaining five fields, preserving late actor/count reloads.
 
 ```diff
---- a/src/main/game_8002C794.c
-+++ b/src/main/game_8002C794.c
+--- a/src/main/shadow.c
++++ b/src/main/shadow.c
 @@ -94,5 +94,6 @@
 
      if (n < 0x40) {
@@ -4820,8 +4820,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 61/2332, 312/324 B. Form the packed upper nibble entirely in unsigned arithmetic. Only input bits 6..9 survive the halfword store, including for a negative spread.
 
 ```diff
---- a/src/main/game_8002C794.c
-+++ b/src/main/game_8002C794.c
+--- a/src/main/shadow.c
++++ b/src/main/shadow.c
 @@ -111,5 +111,5 @@
          D_800ACE08[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 shifts like the asm's sll */
          cnt = D_800987D8_view[0];
@@ -4836,8 +4836,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 65/3316, 268/324 B. Keep the slot as the actual twelve-byte record across the probe; avoid the overlapping field externs and use a defined unsigned packed shift.
 
 ```diff
---- a/src/main/game_8002C794.c
-+++ b/src/main/game_8002C794.c
+--- a/src/main/shadow.c
++++ b/src/main/shadow.c
 @@ -94,5 +94,6 @@
 
      if (n < 0x40) {
@@ -4952,8 +4952,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 66/2935, 276/312 B. Give the first store an indexed owner. Materialize the full slot after the optional height probe for the remaining five fields, preserving late actor/count reloads.
 
 ```diff
---- a/src/main/game_8002C794.c
-+++ b/src/main/game_8002C794.c
+--- a/src/main/shadow.c
++++ b/src/main/shadow.c
 @@ -58,5 +58,6 @@
 
      if (n < 0x40) {
@@ -4992,8 +4992,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 64/2365, 304/312 B. Form the packed upper nibble entirely in unsigned arithmetic. Only input bits 6..9 survive the halfword store, including for a negative spread.
 
 ```diff
---- a/src/main/game_8002C794.c
-+++ b/src/main/game_8002C794.c
+--- a/src/main/shadow.c
++++ b/src/main/shadow.c
 @@ -72,5 +72,5 @@
          D_800ACE08[n * 6] = flags8 | ((u32)top2 << 14); /* unsigned: a negative top2 (the functest's random cases) shifts like the asm's sll */
          cnt = D_800987D8_view[0];
@@ -5008,8 +5008,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 67/3009, 256/312 B. Keep the slot as the actual twelve-byte record across the probe; avoid the overlapping field externs and use a defined unsigned packed shift.
 
 ```diff
---- a/src/main/game_8002C794.c
-+++ b/src/main/game_8002C794.c
+--- a/src/main/shadow.c
++++ b/src/main/shadow.c
 @@ -58,5 +58,6 @@
 
      if (n < 0x40) {
@@ -5049,8 +5049,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 69/2450, 1096/1088 B. At 1a50–1a74 the saved list and player bases exchange, and at 1b94 the player cursor has a different bias. Isolate the cursor scope, branch-select its base, or advance the original byte list.
 
 ```diff
---- a/src/main/game_8002D004.c
-+++ b/src/main/game_8002D004.c
+--- a/src/main/model_tables.c
++++ b/src/main/model_tables.c
 @@ -956,8 +956,5 @@
              if (place != 0) {
                  D_8009888C[0] |= (1u << 31) >> r->h2.b[1];
@@ -5068,8 +5068,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 68/2245, 1096/1088 B. At 1a50–1a74 the saved list and player bases exchange, and at 1b94 the player cursor has a different bias. Isolate the cursor scope, branch-select its base, or advance the original byte list.
 
 ```diff
---- a/src/main/game_8002D004.c
-+++ b/src/main/game_8002D004.c
+--- a/src/main/model_tables.c
++++ b/src/main/model_tables.c
 @@ -948,6 +948,4 @@
      SpawnRec *r = (SpawnRec *)list;
      u8 *s;
@@ -5090,8 +5090,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 115/3585, 1092/1088 B. At 1a50–1a74 the saved list and player bases exchange, and at 1b94 the player cursor has a different bias. Isolate the cursor scope, branch-select its base, or advance the original byte list.
 
 ```diff
---- a/src/main/game_8002D004.c
-+++ b/src/main/game_8002D004.c
+--- a/src/main/model_tables.c
++++ b/src/main/model_tables.c
 @@ -946,10 +946,10 @@
   * any other kind is skipped. A full pool skips the entry. */
  void func_8002EA50(u8 *list, s32 place) {
@@ -5967,8 +5967,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 72/4465, 724/740 B. At a4c–a54 the GTE reads XY and Z from stack. Change each load to address its owning vector, extend the corner array to function scope, or schedule the three equal depth assignments together.
 
 ```diff
---- a/src/main/game_8002D004.c
-+++ b/src/main/game_8002D004.c
+--- a/src/main/model_tables.c
++++ b/src/main/model_tables.c
 @@ -362,4 +362,5 @@
  void Effect_draw_queued_squares(void) {
      u32 count = (u32)D_800988FC, i;
@@ -5994,8 +5994,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 100/4325, 736/740 B. At a4c–a54 the GTE reads XY and Z from stack. Change each load to address its owning vector, extend the corner array to function scope, or schedule the three equal depth assignments together.
 
 ```diff
---- a/src/main/game_8002D004.c
-+++ b/src/main/game_8002D004.c
+--- a/src/main/model_tables.c
++++ b/src/main/model_tables.c
 @@ -368,5 +368,5 @@
          u32 radius, sxy0, sxy1, fog;
          u32 *slot;
@@ -6028,8 +6028,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 94/4959, 756/740 B. At a4c–a54 the GTE reads XY and Z from stack. Change each load to address its owning vector, extend the corner array to function scope, or schedule the three equal depth assignments together.
 
 ```diff
---- a/src/main/game_8002D004.c
-+++ b/src/main/game_8002D004.c
+--- a/src/main/model_tables.c
++++ b/src/main/model_tables.c
 @@ -368,5 +368,5 @@
          u32 radius, sxy0, sxy1, fog;
          u32 *slot;
@@ -6301,8 +6301,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 177/7095, 1376/1444 B. The extra saved register is occupied before the projector call at 9d0. Change the flag walker or form the candidate window only inside its tested branch, and compare the two signed distance formulations.
 
 ```diff
---- a/src/main/game_8003450C.c
-+++ b/src/main/game_8003450C.c
+--- a/src/main/nearobj_collide.c
++++ b/src/main/nearobj_collide.c
 @@ -245,4 +245,5 @@
      s32 zbase, zcur, bestA, bestB, idxA, idxB;
      u32 j, cls;
@@ -6326,8 +6326,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 172/8236, 1420/1444 B. The extra saved register is occupied before the projector call at 9d0. Change the flag walker or form the candidate window only inside its tested branch, and compare the two signed distance formulations.
 
 ```diff
---- a/src/main/game_8003450C.c
-+++ b/src/main/game_8003450C.c
+--- a/src/main/nearobj_collide.c
++++ b/src/main/nearobj_collide.c
 @@ -291,5 +291,5 @@
                              gte_swc2(14, sxy, 0);
                              if (zbase < zcur && zcur < 0x500 && (u32)((u16)sxy[0] - 0x83) < 0x3B && (u32)((u16)sxy[1] - 1) < 0xEF) {
@@ -6349,8 +6349,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 173/7415, 1408/1444 B. The extra saved register is occupied before the projector call at 9d0. Change the flag walker or form the candidate window only inside its tested branch, and compare the two signed distance formulations.
 
 ```diff
---- a/src/main/game_8003450C.c
-+++ b/src/main/game_8003450C.c
+--- a/src/main/nearobj_collide.c
++++ b/src/main/nearobj_collide.c
 @@ -311,15 +311,15 @@
              }
              if (idxA >= 0) {
@@ -6508,8 +6508,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 216/14407, 1000/984 B. At 1590 the original has retained the ordering table across the draw. Change the owning pointer or the address exposed to the GTE store. The index-ahead-vertex form deliberately omits the initial six-word lookahead and is a negative control.
 
 ```diff
---- a/src/main/game_8002D004.c
-+++ b/src/main/game_8002D004.c
+--- a/src/main/model_tables.c
++++ b/src/main/model_tables.c
 @@ -719,6 +719,6 @@
              next5 = vtx_in[5];
              gte_swc2(12, sxy, 0);
@@ -6526,8 +6526,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 216/14272, 992/984 B. At 1590 the original has retained the ordering table across the draw. Change the owning pointer or the address exposed to the GTE store. The index-ahead-vertex form deliberately omits the initial six-word lookahead and is a negative control. Rejected control. This changes which vertex is selected on the repeat path.
 
 ```diff
---- a/src/main/game_8002D004.c
-+++ b/src/main/game_8002D004.c
+--- a/src/main/model_tables.c
++++ b/src/main/model_tables.c
 @@ -711,5 +711,4 @@
          for (i = 0; i < nvert; i += 3) {
              gte_rtpt();
@@ -6547,8 +6547,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 215/14850, 980/984 B. At 1590 retain the original vertex cursor and fetch the next six coordinates with a positive displacement before advancing it. Unlike the negative control these read the next vertex.
 
 ```diff
---- a/src/main/game_8002D004.c
-+++ b/src/main/game_8002D004.c
+--- a/src/main/model_tables.c
++++ b/src/main/model_tables.c
 @@ -711,11 +711,11 @@
          for (i = 0; i < nvert; i += 3) {
              gte_rtpt();
@@ -6574,8 +6574,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 213/14477, 988/984 B. At 1590 the original has retained the ordering table across the draw. Change the owning pointer or the address exposed to the GTE store. The index-ahead-vertex form deliberately omits the initial six-word lookahead and is a negative control.
 
 ```diff
---- a/src/main/game_8002D004.c
-+++ b/src/main/game_8002D004.c
+--- a/src/main/model_tables.c
++++ b/src/main/model_tables.c
 @@ -693,5 +693,5 @@
      u32 i, nvert;
      u32 depth;
@@ -6834,8 +6834,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 368/23119, 2368/2060 B. At 1a0–1b8 index and endpoint copies enlarge the frame. Adjust the width, timing and lifetime of the keep loads and the order of the two flag reads.
 
 ```diff
---- a/src/main/game_8003450C.c
-+++ b/src/main/game_8003450C.c
+--- a/src/main/nearobj_collide.c
++++ b/src/main/nearobj_collide.c
 @@ -95,5 +95,8 @@
      u8 *obj;
 
@@ -6853,8 +6853,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 366/23411, 2356/2060 B. At 1a0–1b8 index and endpoint copies enlarge the frame. Adjust the width, timing and lifetime of the keep loads and the order of the two flag reads.
 
 ```diff
---- a/src/main/game_8003450C.c
-+++ b/src/main/game_8003450C.c
+--- a/src/main/nearobj_collide.c
++++ b/src/main/nearobj_collide.c
 @@ -98,6 +98,6 @@
      second_end.x = second_end.y = second_end.z = second_end.w = 0;
      first_start = *(NearPt *)&Nearobj_table[*pi];
@@ -6870,8 +6870,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 363/22672, 2360/2060 B. At 1a0–1b8 index and endpoint copies enlarge the frame. Adjust the width, timing and lifetime of the keep loads and the order of the two flag reads.
 
 ```diff
---- a/src/main/game_8003450C.c
-+++ b/src/main/game_8003450C.c
+--- a/src/main/nearobj_collide.c
++++ b/src/main/nearobj_collide.c
 @@ -95,5 +95,4 @@
      u8 *obj;
 

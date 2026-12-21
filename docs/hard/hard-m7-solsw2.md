@@ -2,7 +2,7 @@
 
 Two promotions (four claimed; two demoted in review, see below), six fresh misses, 41 measured/history-screened functions without a fresh retry (51 total).
 Only `src/main/game_80037534.c` changes production code. All other pool bodies remain FUNCTIONAL.
-Compiler settings remain fixed: overlays -G0; main `game_8002C794.c`, `game_80031618.c`, `game_8003B5B4.c` -G0;
+Compiler settings remain fixed: overlays -G0; main `shadow.c`, `pool_bearing.c`, `game_8003B5B4.c` -G0;
 `game_80037534.c` -G32 with its -G64 tripwire. No permuter, farm suite or local pc-test was run.
 
 ## Promoted
@@ -36,19 +36,19 @@ Typed shadow pointer and u16/u32 y temporaries: 7 lines, score 285, 640/644 B (u
 
 Prior: docs/hard/hard-m7-stagerule1.md (F193, r2/r3); docs/hard/hard-m7-retry2a.md.
 
-### main/game_80031618: func_80031D5C
+### main/pool_bearing: func_80031D5C
 
 Defined unsigned subtraction/addition/negation gives 8 lines, score 105, 112/112 B, versus baseline 9 / 110. An unsigned result is the same. Reusing the result local first as the backward limit, in either branch order, gives 18 / 300, 104/112 B. No MATCH; original FUNCTIONAL body retained.
 
 Prior: docs/hard-ptrorder.md (func_80031D5C); docs/hard/hard-m7-mainold1.md; docs/hard/hard-m7-mainsmall1.md.
 
-### main/game_80031618: func_800316BC
+### main/pool_bearing: func_800316BC
 
 Initial in-use-word snapshot with the existing byte cursor: 25 lines, score 740, 128/120 B, versus baseline 26 / 1440, 124/120 B. A complete 0x24-byte typed slot with a word/byte union also remains 128 B; named byte fields: 25 / 1390. The preliminary array-byte union run used a stale linked ELF, so its score is excluded. No MATCH; source retained.
 
 Prior: docs/hard/hard-m7-mainretry1.md; docs/hard/hard-m7-mainold1.md; docs/hard/hard-m7-retry11b.md.
 
-### main/game_80031618: func_80031734
+### main/pool_bearing: func_80031734
 
 Initial in-use-word snapshot with the existing byte cursor: 25 lines, score 740, 128/120 B, versus baseline 27 / 1445, 124/120 B. Complete 0x50-byte typed slot with a word/byte union: 128 B; named byte fields: 25 / 1390. Preliminary array-byte union score excluded because its linked ELF was stale. No MATCH; source retained.
 
@@ -88,15 +88,15 @@ A zero in this entry table can still be a refused device; it is not a promotion.
 | `st1d/text_8010A570` | `func_8010D27C` | func_8010D27C (st1d/text_8010A570) (nonmatching): 9 differing lines (score 45) |
 | `main/game_80037534` | `Stage_choice_set` | Stage_choice_set (main/game_80037534) (nonmatching): 10 differing lines (score 60) |
 | `main/game_80037534` | `Light_stage_models` | Light_stage_models (main/game_80037534) (nonmatching): 18 differing lines (score 90) |
-| `main/game_80031618` | `func_80031F84` | func_80031F84 (main/game_80031618) (nonmatching): 13 differing lines (score 96) |
-| `main/game_80031618` | `func_80031D5C` | func_80031D5C (main/game_80031618) (nonmatching): 9 differing lines (score 110) |
+| `main/pool_bearing` | `func_80031F84` | func_80031F84 (main/pool_bearing) (nonmatching): 13 differing lines (score 96) |
+| `main/pool_bearing` | `func_80031D5C` | func_80031D5C (main/pool_bearing) (nonmatching): 9 differing lines (score 110) |
 | `st09/text_801059D4` | `func_801088B0` | func_801088B0 (st09/text_801059D4) (nonmatching): 6 differing lines (score 130) |
 | `st1d/text_8010A570` | `func_8010CF78` | func_8010CF78 (st1d/text_8010A570) (nonmatching): 9 differing lines, size 260 vs 268 bytes (score 247) |
 | `main/game_80037534` | `Light_fixed_models` | Light_fixed_models (main/game_80037534) (nonmatching): 25 differing lines, size 464 vs 468 bytes (score 266) |
 | `main/game_80037534` | `func_8003AD14` | func_8003AD14 (main/game_80037534) (nonmatching): 51 differing lines (score 282) |
 | `st11/text` | `func_801007CC` | func_801007CC (st11/text) (nonmatching): 7 differing lines, size 640 vs 644 bytes (score 285) |
 | `st12/text_801018E8` | `func_801019EC` | func_801019EC (st12/text_801018E8) (nonmatching): 23 differing lines (score 313) |
-| `main/game_8002C794` | `Shadow_draw_queued_quad` | Shadow_draw_queued_quad (main/game_8002C794) (nonmatching): 7 differing lines, size 984 vs 968 bytes (score 433) |
+| `main/shadow` | `Shadow_draw_queued_quad` | Shadow_draw_queued_quad (main/shadow) (nonmatching): 7 differing lines, size 984 vs 968 bytes (score 433) |
 | `st11/text` | `func_8010011C` | func_8010011C (st11/text) (nonmatching): 6 differing lines (score 460) |
 | `main/game_80037534` | `func_80039E50` | func_80039E50 (main/game_80037534) (nonmatching): 25 differing lines (score 505) |
 | `st1e/text` | `func_80100D84` | func_80100D84 (st1e/text) (nonmatching): 23 differing lines, size 204 vs 220 bytes (score 512) |
@@ -107,14 +107,14 @@ A zero in this entry table can still be a refused device; it is not a promotion.
 | `st12/text_801018E8` | `func_80102E44` | func_80102E44 (st12/text_801018E8) (nonmatching): 38 differing lines, size 540 vs 552 bytes (score 704) |
 | `main/game_8003B5B4` | `Stage_choice_setup` | Stage_choice_setup (main/game_8003B5B4) (nonmatching): 13 differing lines (score 710) |
 | `st03/text_801048E0` | `func_80108EC0` | func_80108EC0 (st03/text_801048E0) (nonmatching): 42 differing lines, size 540 vs 552 bytes (score 739) |
-| `main/game_80031618` | `func_800316BC` | func_800316BC (main/game_80031618) (nonmatching): 26 differing lines, size 124 vs 120 bytes (score 1440) |
-| `main/game_80031618` | `func_80031734` | func_80031734 (main/game_80031618) (nonmatching): 27 differing lines, size 124 vs 120 bytes (score 1445) |
-| `main/game_80031618` | `func_80031AA4` | func_80031AA4 (main/game_80031618) (nonmatching): 53 differing lines (score 1565) |
+| `main/pool_bearing` | `func_800316BC` | func_800316BC (main/pool_bearing) (nonmatching): 26 differing lines, size 124 vs 120 bytes (score 1440) |
+| `main/pool_bearing` | `func_80031734` | func_80031734 (main/pool_bearing) (nonmatching): 27 differing lines, size 124 vs 120 bytes (score 1445) |
+| `main/pool_bearing` | `func_80031AA4` | func_80031AA4 (main/pool_bearing) (nonmatching): 53 differing lines (score 1565) |
 | `st0f/text` | `func_80103A74` | func_80103A74 (st0f/text) (nonmatching): 40 differing lines, size 452 vs 436 bytes (score 1623) |
 | `st05/text_8012B314` | `func_8012B788` | func_8012B788 (st05/text_8012B314) (nonmatching): 60 differing lines, size 368 vs 372 bytes (score 1810) |
-| `main/game_8002C794` | `func_8002C8CC` | func_8002C8CC (main/game_8002C794) (nonmatching): 47 differing lines, size 320 vs 324 bytes (score 1858) |
+| `main/shadow` | `func_8002C8CC` | func_8002C8CC (main/shadow) (nonmatching): 47 differing lines, size 320 vs 324 bytes (score 1858) |
 | `st1b/text_80109988` | `func_8010A380` | func_8010A380 (st1b/text_80109988) (nonmatching): 44 differing lines, size 436 vs 424 bytes (score 1952) |
-| `main/game_8002C794` | `func_8002C794` | func_8002C794 (main/game_8002C794) (nonmatching): 64 differing lines, size 304 vs 312 bytes (score 2170) |
+| `main/shadow` | `func_8002C794` | func_8002C794 (main/shadow) (nonmatching): 64 differing lines, size 304 vs 312 bytes (score 2170) |
 | `main/game_80037534` | `func_80038894` | func_80038894 (main/game_80037534) (nonmatching): 209 differing lines, size 2628 vs 2616 bytes (score 2185) |
 | `st03/text_801048E0` | `func_8010641C` | func_8010641C (st03/text_801048E0) (nonmatching): 39 differing lines, size 276 vs 236 bytes (score 2545) |
 | `st1d/text_8010A570` | `func_8010B77C` | func_8010B77C (st1d/text_8010A570) (nonmatching): 44 differing lines, size 288 vs 340 bytes (score 3026) |

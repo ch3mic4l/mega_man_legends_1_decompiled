@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived record offsets, screen words, depths and masks of the truth table. */
-/* Equivalence test of `Mesh_draw_gouraud_quads` (FAKEMATCH(ps1-split)) (src/main/game_800203A8.c): queues the Gouraud quads of one mesh into an ordering table; the sibling of
+/* Equivalence test of `Mesh_draw_gouraud_quads` (FAKEMATCH(ps1-split)) (src/main/world_draw.c): queues the Gouraud quads of one mesh into an ordering table; the sibling of
  * Mesh_draw_gouraud_tris (same header, vertex table and scratchpad words; see src/pc/functest/Mesh_draw_gouraud_tris.c and meshtest.h). Stage rung of `build/pc/fncov/default.json`,
  * the callee of `Player_draw_mesh_parts`.
  *

@@ -59,7 +59,7 @@ registers hit volumes unless `f08 == 2` or `f09 == 3`.
 `func_8010A884` copies eight transformed model points, indices
 `1,3,5,7,9,10,12,14`. Their radii are `184,184,184,184,184,216,216,216`.
 These are world-unit radii: `nearobj_table.c` stores the radius divided by
-four, and `game_8003450C.c` reconstructs it by multiplying by four. The
+four, and `nearobj_collide.c` reconstructs it by multiplying by four. The
 first point alone omits flag `0x80`; `Nearobj_pick_nearest` excludes points with
 that flag from target acquisition. This identifies a targetable point,
 not a damage multiplier. `St17_apply_first_hit` subtracts the first

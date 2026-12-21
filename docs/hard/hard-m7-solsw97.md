@@ -18,7 +18,7 @@ No permuter, farm test or local PC test ran. All production probes were restored
 ## Measurement method
 
 The initial `make expected` and configured `tools/diff.py FUNC --nonmatching`
-census covers all 22 names. game_8002C794.c uses its -G0 override; the other
+census covers all 22 names. shadow.c uses its -G0 override; the other
 two main files use -G32. No compiler setting changed. Successful compiler
 runs used the approved execution path after the sandbox emitted no assembly.
 The scratch trials compile complete translation units with only the selected
@@ -165,20 +165,20 @@ The eight functions above are fresh misses; all other rows are untried forms.
 
 | Function | Baseline verdict | Measurement min | Boundary / earlier record |
 |---|---|---:|---|
-| `func_8002C794` | func_8002C794 (main/game_8002C794) (nonmatching): 64 differing lines, size 304 vs 312 bytes (score 2170) | 0.10 | Packed queue fields/count alias schedule; complete-arm and typed-queue forms already logged (solsw51/69). |
-| `func_8002C8CC` | func_8002C8CC (main/game_8002C794) (nonmatching): 47 differing lines, size 320 vs 324 bytes (score 1858) | 0.10 | Queue/index alias schedule; typed cursor and duplicated tails already logged (solsw51/69). |
-| `Shadow_draw_queued_quad` | Shadow_draw_queued_quad (main/game_8002C794) (nonmatching): 7 differing lines, size 984 vs 968 bytes (score 433) | 0.10 | Defined GTE input requires initialized padding; unwritten halfword reads are not a permitted match (retry4a, solsw51/69). |
-| `func_8002D320` | func_8002D320 (main/game_8002D004) (nonmatching): 44 differing lines, size 232 vs 228 bytes (score 2025) | 0.11 | Record address order and helper frame; previous register forms logged (retry11b, solsw4). |
-| `func_8002D464` | func_8002D464 (main/game_8002D004) (nonmatching): 8 differing lines (score 245) | 0.10 | Never-false branch device; scalar-for-array replacement is refused (retry11b, solsw4). |
-| `func_8002D50C` | func_8002D50C (main/game_8002D004) (nonmatching): 78 differing lines, size 1176 vs 1172 bytes (score 1884) | 0.09 | Vector work-slot halves and setup; preserve defined output storage (retry11b, solsw4). |
-| `func_8002D9A0` | func_8002D9A0 (main/game_8002D004) (nonmatching): 125 differing lines, size 824 vs 740 bytes (score 7712) | 0.10 | GTE allocation/scheduling; sixteen earlier forms logged (retry11b, solsw4). |
-| `func_8002DD1C` | func_8002DD1C (main/game_8002D004) (nonmatching): MATCH | 0.09 | Measured MATCH retains the two-local pair-copy device explicitly refused on 2026-11-02 (mainrule1, retry14a). |
-| `func_8002E3D0` | func_8002E3D0 (main/game_8002D004) (nonmatching): 214 differing lines, size 992 vs 984 bytes (score 14197) | 0.09 | Hoisted constants and register schedule; three fresh forms missed this round (see above; retry11b, solsw4). |
-| `func_8002E7A8` | func_8002E7A8 (main/game_8002D004) (nonmatching): 117 differing lines, size 548 vs 680 bytes (score 6820) | 0.08 | Shared record-array representation work spans eight files; outside this pool (retry11b, solsw4). |
-| `Spawn_head` | func_8002EA50 (main/game_8002D004) (nonmatching): 67 differing lines, size 1096 vs 1088 bytes (score 2240) (containing function) | 0.03 | Static inline helper in func_8002EA50, six calls; containing-function score only (retry14a). |
-| `func_8002EE90` | func_8002EE90 (main/game_8002D004) (nonmatching): 157 differing lines (score 1433) | 0.08 | Absolute scalar/array addressing at fixed -G32; compiler changes barred by D1 (retry11b, solsw4). |
-| `func_8002F420` | func_8002F420 (main/game_8002D004) (nonmatching): 99 differing lines (score 973) | 0.07 | Array-extern address generation and allocation; scalar indexing is refused (retry11b, solsw4). |
-| `func_8002FA38` | func_8002FA38 (main/game_8002D004) (nonmatching): 16 differing lines, size 440 vs 444 bytes (score 435) | 0.07 | Save order/dead alias; no new alias device permitted (retry11b, solsw4). |
+| `func_8002C794` | func_8002C794 (main/shadow) (nonmatching): 64 differing lines, size 304 vs 312 bytes (score 2170) | 0.10 | Packed queue fields/count alias schedule; complete-arm and typed-queue forms already logged (solsw51/69). |
+| `func_8002C8CC` | func_8002C8CC (main/shadow) (nonmatching): 47 differing lines, size 320 vs 324 bytes (score 1858) | 0.10 | Queue/index alias schedule; typed cursor and duplicated tails already logged (solsw51/69). |
+| `Shadow_draw_queued_quad` | Shadow_draw_queued_quad (main/shadow) (nonmatching): 7 differing lines, size 984 vs 968 bytes (score 433) | 0.10 | Defined GTE input requires initialized padding; unwritten halfword reads are not a permitted match (retry4a, solsw51/69). |
+| `func_8002D320` | func_8002D320 (main/model_tables) (nonmatching): 44 differing lines, size 232 vs 228 bytes (score 2025) | 0.11 | Record address order and helper frame; previous register forms logged (retry11b, solsw4). |
+| `func_8002D464` | func_8002D464 (main/model_tables) (nonmatching): 8 differing lines (score 245) | 0.10 | Never-false branch device; scalar-for-array replacement is refused (retry11b, solsw4). |
+| `func_8002D50C` | func_8002D50C (main/model_tables) (nonmatching): 78 differing lines, size 1176 vs 1172 bytes (score 1884) | 0.09 | Vector work-slot halves and setup; preserve defined output storage (retry11b, solsw4). |
+| `func_8002D9A0` | func_8002D9A0 (main/model_tables) (nonmatching): 125 differing lines, size 824 vs 740 bytes (score 7712) | 0.10 | GTE allocation/scheduling; sixteen earlier forms logged (retry11b, solsw4). |
+| `func_8002DD1C` | func_8002DD1C (main/model_tables) (nonmatching): MATCH | 0.09 | Measured MATCH retains the two-local pair-copy device explicitly refused on 2026-11-02 (mainrule1, retry14a). |
+| `func_8002E3D0` | func_8002E3D0 (main/model_tables) (nonmatching): 214 differing lines, size 992 vs 984 bytes (score 14197) | 0.09 | Hoisted constants and register schedule; three fresh forms missed this round (see above; retry11b, solsw4). |
+| `func_8002E7A8` | func_8002E7A8 (main/model_tables) (nonmatching): 117 differing lines, size 548 vs 680 bytes (score 6820) | 0.08 | Shared record-array representation work spans eight files; outside this pool (retry11b, solsw4). |
+| `Spawn_head` | func_8002EA50 (main/model_tables) (nonmatching): 67 differing lines, size 1096 vs 1088 bytes (score 2240) (containing function) | 0.03 | Static inline helper in func_8002EA50, six calls; containing-function score only (retry14a). |
+| `func_8002EE90` | func_8002EE90 (main/model_tables) (nonmatching): 157 differing lines (score 1433) | 0.08 | Absolute scalar/array addressing at fixed -G32; compiler changes barred by D1 (retry11b, solsw4). |
+| `func_8002F420` | func_8002F420 (main/model_tables) (nonmatching): 99 differing lines (score 973) | 0.07 | Array-extern address generation and allocation; scalar indexing is refused (retry11b, solsw4). |
+| `func_8002FA38` | func_8002FA38 (main/model_tables) (nonmatching): 16 differing lines, size 440 vs 444 bytes (score 435) | 0.07 | Save order/dead alias; no new alias device permitted (retry11b, solsw4). |
 | `func_800441CC` | func_800441CC (main/game_80043F34) (nonmatching): 65 differing lines, size 572 vs 592 bytes (score 2925) | 0.07 | Kind dispatch and shared tails; preserve reloads after callback (solsw60, retry11c). |
 | `Stg_fx_matrix` | func_8004441C (main/game_80043F34) (nonmatching): 115 differing lines, size 1308 vs 1296 bytes (score 1360) (containing function) | 0.03 | Static inline helper in func_8004441C; containing-function score only. No separate target or promotion proof. |
 | `StgFx_spray` | StgFx_spray (main/game_80043F34) (nonmatching): 25 differing lines (score 151) | 0.09 | Prologue save order; independent-store orders and scoped step forms already logged (retry11c, solsw60). |

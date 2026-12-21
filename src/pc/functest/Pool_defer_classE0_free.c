@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are slot numbers, mask bits and expected masks derived by hand. */
-/* Equivalence test of the FUNCTIONAL `Pool_defer_classE0_free` (src/main/game_80031618.c): frees a slot of the 32-slot pool at Pool_classE0_records (0x50 bytes per slot): slot n =
+/* Equivalence test of the FUNCTIONAL `Pool_defer_classE0_free` (src/main/pool_bearing.c): frees a slot of the 32-slot pool at Pool_classE0_records (0x50 bytes per slot): slot n =
  * (arg - Pool_classE0_records) / 0x50; the word Pool_classE0_pending gets the bit 0x80000000 >> n, then is ANDed with the word Pool_classE0_in_use, and the slot's first byte is cleared (the asm,
  * Pool_defer_classE0_free.s of the matching build's split: the or-mask is loaded, then the and-mask, then the two stores). Two independent expectations: (1) the literal rows
  * `fixtures` (slot, the two words, the slot's first byte, the expected Pool_classE0_pending: written from the description above, not from the C); (2) `model()`, the asm's

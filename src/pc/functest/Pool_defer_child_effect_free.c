@@ -1,4 +1,4 @@
-/* Equivalence test of Pool_defer_child_effect_free (src/main/game_80031618.c).
+/* Equivalence test of Pool_defer_child_effect_free (src/main/pool_bearing.c).
  * Exercises slots of the 16-record pool at Pool_child_effect_records through the shared model in poolfree.h. */
 #include "poolfree.h"
 #include "actorhelpers.h"

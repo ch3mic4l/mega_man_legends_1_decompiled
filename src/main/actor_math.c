@@ -166,7 +166,7 @@ void Model_block_draw(ModelHead *blk) {
 
 #undef SPAD
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002E3D0", Model_block_draw);
+INCLUDE_ASM("asm/us/main/nonmatchings/actor_math", Model_block_draw);
 #endif
 
 extern u8 Pool_child_effect_records[], D_8009F108[], Pool_class40_records[], Pool_class60_records[], Pool_class80_records[], Pool_classC0_records[], Pool_classE0_records[], D_800BBA90[];

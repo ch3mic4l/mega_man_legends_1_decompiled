@@ -20,7 +20,7 @@ included rather than silently excluded on the assumption that their indices are 
 | Writer / address evidence | Store covering +0x51E / +0x53C | Value range and result |
 |---|---|---|
 | Main BSS, `asm/us/main/data/88958.bss.s` target labels | initial zero storage | 0; initialization only, not a cap on later stores |
-| `Pool_reset_actor_pools`, `game_8002D004.c:827` | with_players != 0: `Memory_range_zero(Player_work, Player_work+0xBE4)` clears both complete 0x5F4-byte records, inclusive last word | 0 for both. Slot-number stores afterward affect only +1. |
+| `Pool_reset_actor_pools`, `model_tables.c:827` | with_players != 0: `Memory_range_zero(Player_work, Player_work+0xBE4)` clears both complete 0x5F4-byte records, inclusive last word | 0 for both. Slot-number stores afterward affect only +1. |
 | `Player_reset_weapon_slots`, `game_80037534.c:35-47`, called by `Actor_stage_reset` on defaults | sixteen slots: byte 0 and byte 2 each assigned 0 (other leading bytes also zeroed) | 0 for both. The halfword charge initialization at slot+6 does not overlap. |
 | `Actor_stage_reset`, `game_8003BE40.c:158`, restore branch | `func_800176DC(save_image+0x22C, actor+0x4F4, 8)`; eight 32-byte blocks, through +0x5F3 | source save bytes +0x256 and +0x274 respectively, copied unchanged with no validation. Under the brief's game-written-save assumption, inherits all game writers' ranges, not an independent arbitrary-input counterexample. |
 | `Support_roll_enhance_weapon`, `support/text.c:1668`, step 8 | byte at `D_800B56A4 + (D_801DC0C8[selection]<<3) + column` incremented | unsigned byte increment modulo 256, no local clamp. Targets are selection 4/column 2 and selection 8/column 0. **Open guard**, detailed below. |

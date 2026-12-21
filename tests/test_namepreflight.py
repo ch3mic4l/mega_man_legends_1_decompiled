@@ -35,7 +35,7 @@ def make_repo(tmp_path, *rows):
     run(repo, "config", "user.name", "t")
     write(repo, "config/symbols.us.main.txt", "Boot_start = 0x800133D8; // type:func\n")
     write(repo, FILE, "void f(void) {\n    func_80031734();\n}\n")
-    write(repo, "src/main/game_80031618.c", "INCLUDE_ASM(\"x\", func_80031734);\nint g = 1;\n")
+    write(repo, "src/main/pool_bearing.c", "INCLUDE_ASM(\"x\", func_80031734);\nint g = 1;\n")
     write(repo, "src/pc/functest/func_80031734.c",
           "/* test of func_80031734 */\n" + "".join(f"static int case{i} = {i};\n" for i in range(12))
           + "void t(void) { func_80031734(); }\n")
@@ -52,7 +52,7 @@ def rename(repo, old="func_80031734", new="Pool_take_object", move_test=False, m
         sym.write_text(sym.read_text() + f"{new} = 0x80031734; // type:func\n")
     else:
         sym.write_text(sym.read_text().replace(f"{old} = 0x80031734;", f"{new} = 0x80031734;"))
-    for path in (FILE, "src/main/game_80031618.c", "src/pc/functest/func_80031734.c"):
+    for path in (FILE, "src/main/pool_bearing.c", "src/pc/functest/func_80031734.c"):
         p = repo / path
         if p.exists():
             p.write_text(p.read_text().replace(old, new))
@@ -95,7 +95,7 @@ def test_rename_into_a_file_claimed_in_progress(tmp_path, capsys):
     # Item 3: the symbols file that records the rename is in the inventory and the claim lookup, beside the caller.
     (sym,) = rows_for(table, "config/symbols.us.main.txt")
     assert "func_80031734 -> Pool_take_object" in sym and sym.endswith("| none |  | unclaimed |")
-    (caller,) = rows_for(table, "src/main/game_80031618.c")
+    (caller,) = rows_for(table, "src/main/pool_bearing.c")
     assert "func_80031734 -> Pool_take_object" in caller
 
 
@@ -307,7 +307,7 @@ def test_a_renamed_path_pairs_to_its_base_blob(tmp_path, capsys):
 
 def test_a_range_with_no_renames(tmp_path, capsys):
     repo, base = make_repo(tmp_path, ("farmhits", "m7-a1 r1: st05/text_80110D38.c", "in progress"))
-    (repo / "src/main/game_80031618.c").write_text("INCLUDE_ASM(\"x\", func_80031734);\nint g = 2;\n")
+    (repo / "src/main/pool_bearing.c").write_text("INCLUDE_ASM(\"x\", func_80031734);\nint g = 2;\n")
     run(repo, "commit", "-q", "-am", "[main] no rename")
     code, out, table = check(repo, base, capsys)
     assert code == 0 and table == []
@@ -344,7 +344,7 @@ def test_another_lanes_open_claim_on_master(tmp_path, capsys):
 def test_own_lane_rows_and_inherited_merges(tmp_path, capsys):
     repo, base = make_repo(tmp_path, ("swfix", "m7-fnname3 r1: st05/text_80110D38.c", "in progress"))
     run(repo, "checkout", "-q", "master")
-    p = repo / "src/main/game_80031618.c"
+    p = repo / "src/main/pool_bearing.c"
     p.write_text(p.read_text() + "extern void func_80031734(void);\n")
     run(repo, "commit", "-q", "-am", "[sym] other lane")
     run(repo, "checkout", "-q", "-b", "other")
@@ -367,7 +367,7 @@ def test_own_lane_rows_and_inherited_merges(tmp_path, capsys):
 def test_skipped_files_list_their_open_claims(tmp_path, capsys):
     repo, base = make_repo(tmp_path, ("farmhits", "m7-a1 r1: st05/text_80110D38.c", "in progress"))
     report = tmp_path / "report.md"
-    report.write_text("Renamed: `src/main/game_80031618.c` (func_80031734).\n"
+    report.write_text("Renamed: `src/main/pool_bearing.c` (func_80031734).\n"
                       "Deferred: st05 `text_80110D38.c` (farmhits).\n"
                       "Tested `src/pc/functest/func_80031734.c` too.\n")
     code, out, _table = check(repo, base, capsys, "--skipped", str(report))
@@ -380,11 +380,11 @@ def test_skipped_files_from_a_deferral_section(tmp_path, capsys):
     repo, base = make_repo(tmp_path)
     report = tmp_path / "report.md"
     report.write_text("## Renames\n\n- `src/ovl/st05/text_80110D38.c`\n\n## Deferrals\n\n"
-                      "- `src/main/game_80031618.c`: claimed\n\n## Checks\n\n- `src/pc/functest/func_80031734.c`\n")
+                      "- `src/main/pool_bearing.c`: claimed\n\n## Checks\n\n- `src/pc/functest/func_80031734.c`\n")
     code, out, _table = check(repo, base, capsys, "--skipped", str(report))
     assert code == 0
     skipped = out.split("Skipped files (from the report's deferrals):")[1].strip().split("\n\n")[0].splitlines()
-    assert skipped == ["- `src/main/game_80031618.c`: no open claim on master"]
+    assert skipped == ["- `src/main/pool_bearing.c`: no open claim on master"]
 
 
 def test_a_checks_line_starting_skipped_is_not_a_deferral(tmp_path, capsys):
@@ -392,11 +392,11 @@ def test_a_checks_line_starting_skipped_is_not_a_deferral(tmp_path, capsys):
     report = tmp_path / "report.md"
     report.write_text("## Checks\n\n- Skipped running tests for `src/ovl/st05/text_80110D38.c` (tooling only)\n"
                       "Skipped `src/pc/functest/func_80031734.c` as well\n\n## Notes\n\n"
-                      "| Skipped | `src/main/game_80031618.c` |\n")
+                      "| Skipped | `src/main/pool_bearing.c` |\n")
     code, out, _table = check(repo, base, capsys, "--skipped", str(report))
     assert code == 0
     skipped = out.split("Skipped files (from the report's deferrals):")[1].strip().split("\n\n")[0].splitlines()
-    assert skipped == ["- `src/main/game_80031618.c`: no open claim on master"]  # fix2 item 3: only the labelled row
+    assert skipped == ["- `src/main/pool_bearing.c`: no open claim on master"]  # fix2 item 3: only the labelled row
     assert namepreflight.deferral_lines("**Skipped:** `a.c`\n- Deferred: b.c\n| **Deferral** | c.c |\nSkipped x.c\n") == [
         "**Skipped:** `a.c`", "- Deferred: b.c", "| **Deferral** | c.c |"]
 

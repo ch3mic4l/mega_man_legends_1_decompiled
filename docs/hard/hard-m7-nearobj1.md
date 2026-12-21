@@ -1,6 +1,6 @@
-# m7-nearobj1 r1: F117 `Nearobj_pick_screen_centre` (`src/main/game_8003450C.c`, 1444 B)
+# m7-nearobj1 r1: F117 `Nearobj_pick_screen_centre` (`src/main/nearobj_collide.c`, 1444 B)
 
-Unit `src/main/game_8003450C.c` (gcc 2.7.2-psx, `-O2 -G32`), 2026-12-15, lane `lane4`, BASE `d4d0c9d39c` (`mml1-1.0` merge).
+Unit `src/main/nearobj_collide.c` (gcc 2.7.2-psx, `-O2 -G32`), 2026-12-15, lane `lane4`, BASE `d4d0c9d39c` (`mml1-1.0` merge).
 Time-boxed experiment from tailtriage2 B8 (recipe item 4): seeded searches from opusswarm2 w2 (`261205-170545-f17915`, 108 differing lines, 1416/1444 B).
 All figures are `tools/diff.py Nearobj_pick_screen_centre --nonmatching --by-name` differing lines (exact size 1444 B unless noted), measured in portable MJS jobs.
 

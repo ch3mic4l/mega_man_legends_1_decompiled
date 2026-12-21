@@ -10,7 +10,7 @@ not MATCHING C. A `do { } while (0)` inside a `#define` (statement macro) is fin
 |---|---|---|
 | `include/gte.h` | 6 | statement macros: fine |
 | `src/pc/**` (host code, test harnesses, functests) | 63 | statement macros / host code that no PS1 codegen sees: out of scope |
-| `src/main/stage_sounds.c:691`, `game_800203A8.c:2962`, `game_8002D004.c:709` | 3 | closing lines of statement macros (`DBG_PUT`, `MESH_RTPT3`, `POOL_STEP`): fine |
+| `src/main/stage_sounds.c:691`, `world_draw.c:2962`, `model_tables.c:709` | 3 | closing lines of statement macros (`DBG_PUT`, `MESH_RTPT3`, `POOL_STEP`): fine |
 | comments only: `game.c:735`, `cd_loader.c:1610`, `:1976` (the FUNCTIONAL functions whose device was taken out), `st05/text_80110214.c:535,569`, `st00/text_80111718.c:1085`, `game_800485E4.c:5863`, `st07/text.c:172` (the opening line of the `st07` device) | 8 | no code of their own |
 | **code sites in the overlays and main** | **69** | audited below |
 

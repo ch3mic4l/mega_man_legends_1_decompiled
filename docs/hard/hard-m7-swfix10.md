@@ -31,11 +31,11 @@ The ones that stay `INCLUDE_ASM`:
   (`PC_HOOK`s in `src/pc/runtime/hooks.c` exist for the SUPPORT entries only); not attempted, not this lane's (`src/pc/`).
 - **`func_8001F580`** (`stage_sounds.c`, 100 B): the asm passes its first argument (a halfword id) on to `Pool_free_below_entry_area`, which ignores it (`void Pool_free_below_entry_area(u8 *unused)`); matching it needs `(u8 *)id`, an
   integer-to-pointer cast the 64-bit PC build rejects. Not attempted.
-- **`func_80031E60`** (`game_80031618.c`, 144 B): the one-window twin of the FUNCTIONAL `func_80031DCC`/`func_80031EF0` (`docs/hard-ptrorder.md`): the same result-register blocker. One try in the plain form (28 differing lines,
+- **`func_80031E60`** (`pool_bearing.c`, 144 B): the one-window twin of the FUNCTIONAL `func_80031DCC`/`func_80031EF0` (`docs/hard-ptrorder.md`): the same result-register blocker. One try in the plain form (28 differing lines,
   size 148 against 144 B); not worked further, as the two siblings took a 30-minute permuter run each.
 - **`func_8001997C`** (`cd_loader.c`, 40 B), a new idea from this task: the flag test in a variable first, as for `func_80019AA4` (`val = (s8)D_800C1B63[0] == 1`: 5 lines, size 44 against 40 B), and the compare constant
   as the result variable (`s32 val = 1; if ((s8)D_800C1B63[0] == val) val = 0x29; else val = 0x108;`: 7 lines, score 45): both worse than the swfix8 form (3 lines, score 15, the value in `a0` where the original has `v0`).
-- Not attempted (other lanes' files or earlier notes): the functions of `game_8002D004.c`, `game_80037534.c`, `game_800485E4.c`, `game_800203A8.c` (card lane), `func_8003354C` (overlay prototypes), `func_80017668` (loads `$sp`), `func_80064BB4`
+- Not attempted (other lanes' files or earlier notes): the functions of `model_tables.c`, `game_80037534.c`, `game_800485E4.c`, `world_draw.c` (card lane), `func_8003354C` (overlay prototypes), `func_80017668` (loads `$sp`), `func_80064BB4`
   and `func_80064FF0` (dead, user decision), `func_80045FE4`/`func_80046008` and `func_8001DD88` (scored in swfix9).
 
 ## Lessons

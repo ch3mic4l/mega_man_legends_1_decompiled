@@ -29,11 +29,11 @@ ever given a stack slot, which the lever needs; **(c)** more than 8 untouched by
 | `src/main/actor_anim.c:258` | Actor_anim_step_secondary | 0x8 | 8 | .. | b | 8 B leaf frame, nothing stored: no call, so every pseudo gets a temporary register and none gets a slot |
 | `src/main/actor_anim.c:340` | Actor_anim_step_pose | 0x20 | 8 | aaaa..R. | a-edge | 8 B between the argument area and the saved registers; 1 saved regs, no spill slots: low pressure |
 | `src/main/cd_loader.c:3524` | Sce_flag_test | 0x8 | 8 | .. | b | 8 B leaf frame, nothing stored: no call, so every pseudo gets a temporary register and none gets a slot |
-| `src/main/game_800203A8.c:1867` | Model_draw_entry_mode0 | 0x70 | 20 | aaaa..&&&&&.S.SSS.RSSSRSRRRR | c | 20 B untouched in 0x10+8[a&] 0x2C+4[&S] 0x34+4[SS] 0x44+4[SR] |
-| `src/main/game_800203A8.c:2726` | Model_draw_entry_mode2 | 0x70 | 20 | aaaa..&&&&&.S.SSS.RSSSRSRRRR | c | 20 B untouched in 0x10+8[a&] 0x2C+4[&S] 0x34+4[SS] 0x44+4[SR] |
-| `src/main/game_800203A8.c:3290` | Model_draw_entry_mode3 | 0x70 | 20 | aaaa..&&&&&.S.SSS.RSSSRSRRRR | c | 20 B untouched in 0x10+8[a&] 0x2C+4[&S] 0x34+4[SS] 0x44+4[SR] |
-| `src/main/game_800203A8.c:3662` | Player_draw_mesh_parts | 0x68 | 32 | aaaa....&ll.S...RRRRRRRRRR | c | 32 B untouched in 0x10+16[a&] 0x2C+4[lS] 0x34+12[SR] |
-| `src/main/game_8002E3D0.c:1387` | Math_compute_launch_pitch | 0x40 | 12 | aaaasSs...RRRRRR | c | 12 B untouched in 0x1C+12[sR] |
+| `src/main/world_draw.c:1867` | Model_draw_entry_mode0 | 0x70 | 20 | aaaa..&&&&&.S.SSS.RSSSRSRRRR | c | 20 B untouched in 0x10+8[a&] 0x2C+4[&S] 0x34+4[SS] 0x44+4[SR] |
+| `src/main/world_draw.c:2726` | Model_draw_entry_mode2 | 0x70 | 20 | aaaa..&&&&&.S.SSS.RSSSRSRRRR | c | 20 B untouched in 0x10+8[a&] 0x2C+4[&S] 0x34+4[SS] 0x44+4[SR] |
+| `src/main/world_draw.c:3290` | Model_draw_entry_mode3 | 0x70 | 20 | aaaa..&&&&&.S.SSS.RSSSRSRRRR | c | 20 B untouched in 0x10+8[a&] 0x2C+4[&S] 0x34+4[SS] 0x44+4[SR] |
+| `src/main/world_draw.c:3662` | Player_draw_mesh_parts | 0x68 | 32 | aaaa....&ll.S...RRRRRRRRRR | c | 32 B untouched in 0x10+16[a&] 0x2C+4[lS] 0x34+12[SR] |
+| `src/main/actor_math.c:1387` | Math_compute_launch_pitch | 0x40 | 12 | aaaasSs...RRRRRR | c | 12 B untouched in 0x1C+12[sR] |
 | `src/main/game_8003545C.c:62` | Nearobj_project_and_clear_vertices | 0x10 | 12 | ..&. | b | leaf; one untouched word (sp+4) beside the GTE SXY2 store at sp+0 (the scan does not count swc2): no call, so no pseudo is ever spilled |
 | `src/main/game_800358F0.c:131` | Actor_select_forward_target | 0xA8 | 52 | aaaa..........SSSS..SS&SSSSS&SS.RRSSSSRRRR | c | 52 B untouched in 0x10+40[aS] 0x48+8[SS] 0x7C+4[SR] |
 | `src/main/game_80037534.c:313` | Stage_idx_break_cell_step | 0x20 | 8 | aaaa..R. | a-edge | 8 B between the argument area and the saved registers; 1 saved regs, no spill slots: low pressure |

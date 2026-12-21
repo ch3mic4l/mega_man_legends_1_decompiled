@@ -76,7 +76,7 @@ Measured in place, the `#ifdef` dropped and the C unchanged (`tools/diff.py FUNC
 | `Moji_draw_D6_text_request` | `game_800485E4.c` | 7 lines (55) |
 | `Actor_turn_by_buttons` | `game_8003BE40.c` | 7 lines, 184 vs 188 B |
 | `func_8001782C` | `cd_loader.c` | 8 lines (75) |
-| `func_80031D5C` | `game_80031618.c` | 8 lines (105) |
+| `func_80031D5C` | `pool_bearing.c` | 8 lines (105) |
 | `func_80039E50` | `game_80037534.c` | 8 lines (140) |
 | `Moji_cmd_A4_wait_frames` | `game_800485E4.c` | 7 lines (380) |
 

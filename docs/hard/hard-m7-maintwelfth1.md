@@ -6,10 +6,10 @@ Earlier rows: `docs/hard/hard-m7-mainsixth1.md` (the `func_80029608` / `func_800
 
 | Function (unit) | Size built / expected | Best figure | Why it stays as it is |
 |---|---|---|---|
-| `func_800272D0` (`game_800203A8.c`) | 888 / 936 B | 177 lines, score 11962 (frame 0x68 vs 0x58) | register assignment differs throughout and the nested u/v chain comes out 48 B short; no device-free form moved the frame. Stays `INCLUDE_ASM` |
+| `func_800272D0` (`world_draw.c`) | 888 / 936 B | 177 lines, score 11962 (frame 0x68 vs 0x58) | register assignment differs throughout and the nested u/v chain comes out 48 B short; no device-free form moved the frame. Stays `INCLUDE_ASM` |
 | `func_80035C90` (`game_800358F0.c`) | built size not recorded / 988 B | 80 lines, score 3462 (frame 0x78 vs 0xA8) | the 0x30 spare frame bytes are explained only by the older matched C's pad locals (`s32 unused0[10]`, `SVECTOR unused1`), which are devices; without them the frame stays short. Stays `INCLUDE_ASM` |
-| `func_8002AEE4` (`game_800203A8.c`) | 984 / 996 B | 126 lines, score 3100 device-free (tag/mask constants parked in locals, a device: 86 lines, score 1405; frame 0x18 vs 0x10) | the target hoists 0x06000000, 0x08000000 and 0xFFFFFF into saved registers and keeps `s0` = `&mac0`, then `&sv[3]`: the constant-hoisting wall of `func_8002A6E8`. Stays `INCLUDE_ASM` |
-| `func_800289A0` (`game_800203A8.c`) | 1,052 / 1,088 B | 147 lines, score 4813 (frame 0x38 vs 0x48) | draft from `func_80029608`; the target keeps 0xFFFFFF in `s1` from entry and the 0x07000000 / 0x09000000 tags in `s0` per loop, plus `s2`..`s4` for colour halves and addresses; only parked constants reproduce that (a device, and `func_80029608` stays at 126 lines even then). Stays `INCLUDE_ASM` |
+| `func_8002AEE4` (`world_draw.c`) | 984 / 996 B | 126 lines, score 3100 device-free (tag/mask constants parked in locals, a device: 86 lines, score 1405; frame 0x18 vs 0x10) | the target hoists 0x06000000, 0x08000000 and 0xFFFFFF into saved registers and keeps `s0` = `&mac0`, then `&sv[3]`: the constant-hoisting wall of `func_8002A6E8`. Stays `INCLUDE_ASM` |
+| `func_800289A0` (`world_draw.c`) | 1,052 / 1,088 B | 147 lines, score 4813 (frame 0x38 vs 0x48) | draft from `func_80029608`; the target keeps 0xFFFFFF in `s1` from entry and the 0x07000000 / 0x09000000 tags in `s0` per loop, plus `s2`..`s4` for colour halves and addresses; only parked constants reproduce that (a device, and `func_80029608` stays at 126 lines even then). Stays `INCLUDE_ASM` |
 | `Title_menu_tabs_draw` (`title_menu_draw.c`, -G0) | 1,360 / 1,364 B | 25 lines, score 1115 (FUNCTIONAL, functest kept) | see below |
 
 ## `Title_menu_tabs_draw`

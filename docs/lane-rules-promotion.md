@@ -331,7 +331,7 @@ Shifts, asm and compiler settings:
   D_800C1C30 reached as D_800C1C24[0].round (ruling FP7-Q1 2026-12-02) */` (`read as` when the function only reads it). The
   functest is kept. The class accepts no devicelint rule (D8 passes the admitted form, so a D8 finding in a marked function is
   another device) and never stands with an excluded form ([P5]). `tools/fakematch.py --check` holds each marker to (i)-(iv).
-  One exception to (iii), for the ruling's other function alone: main `Map_draw_tiles` (`game_800203A8.c`) reads the yaw
+  One exception to (iii), for the ruling's other function alone: main `Map_draw_tiles` (`world_draw.c`) reads the yaw
   `Camera_view_yaw` three times by its own symbol and once as `Camera_view_angles[1]`, because the original forms that address twice in one
   block and only two expressions for the one halfword give it (all four reads through the view grow the frame by 8 bytes). Its
   marker says so, `Camera_view_yaw read as Camera_view_angles[1] beside its own symbol`; on any other function the mix, or those words, is

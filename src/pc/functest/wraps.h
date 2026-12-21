@@ -138,7 +138,7 @@ typedef s32 FtLookup(s32 key);
 extern FtLookup *ft_hook_Stage_hed_find_node;
 s32 ft_real_Stage_hed_find_node(s32 key);
 
-/* FUNCTEST_DOUBLES keeps the production Bearing_between_svec from game_8002E3D0.c as __real_Bearing_between_svec in pc_functest.
+/* FUNCTEST_DOUBLES keeps the production Bearing_between_svec from actor_math.c as __real_Bearing_between_svec in pc_functest.
  * The strong definition in wraps.c calls the hook when set and the production body otherwise. */
 typedef s32 FtBearing(SVECTOR *a, SVECTOR *b);
 extern FtBearing *ft_hook_Bearing_between_svec;
@@ -159,7 +159,7 @@ extern void (*ft_hook_Effect_scale_spray_init)(u8 *rec);
 typedef void FtCamAim(s32 *vec, s32 a1, s32 a2, s32 a3);
 extern FtCamAim *ft_hook_Camera_build_orbit_matrix;
 
-/* The map walk Map_draw_tiles's and Map_window_draw's callees (game_800203A8.c, their own unit; FUNCTIONAL C, FUNCTEST_DOUBLES), as Map_window_draw's and Map_draw_tiles's tests replace them
+/* The map walk Map_draw_tiles's and Map_window_draw's callees (world_draw.c, their own unit; FUNCTIONAL C, FUNCTEST_DOUBLES), as Map_window_draw's and Map_draw_tiles's tests replace them
  * (src/pc/functest/Map_window_draw.c, Map_draw_tiles.c): recording hooks with the production types; NULL (every other test) calls the production function. */
 typedef void FtMapCull(s32 x, s32 y, s32 tile, SVECTOR *pos);
 typedef void FtMapQuad(s32 x0, s32 x1, s32 y0, s32 y1);
@@ -169,7 +169,7 @@ extern FtMapQuad *ft_hook_Map_scan_columns;
 extern FtMapQuad *ft_hook_Map_scan_rows;
 extern FtMapDrain *ft_hook_Map_draw_queued_tiles;
 
-/* Scene_view_draw (the scene set-up, game_800203A8.c, MATCHING, no test of its own) as the SUPPORT draw's test replaces it (src/pc/functest/support_Support_draw_frame.c): a
+/* Scene_view_draw (the scene set-up, world_draw.c, MATCHING, no test of its own) as the SUPPORT draw's test replaces it (src/pc/functest/support_Support_draw_frame.c): a
  * recording stand-in with the same four arguments; NULL (every other test) calls the production function. The caller is in the overlay's object, a different one. */
 typedef void FtSceneSetup(s32 *vec, s32 a1, s32 a2, s32 a3);
 extern FtSceneSetup *ft_hook_Scene_view_draw;
@@ -581,7 +581,7 @@ enum { FTA_D320 = 1, FTA_D404 };
 typedef void FtObjCall(u8 *obj);
 extern FtObjCall *ft_hook_st05_8011CF8C;
 
-/* Actor_probe_target_direction (main, C: the probe of the player against a stage record's box, src/main/game_8002E3D0.c) as st05's St05_step_dash_to_point_face_player calls it (st05_St05_step_dash_to_point_face_player.c): a recording hook that also gives the result;
+/* Actor_probe_target_direction (main, C: the probe of the player against a stage record's box, src/main/actor_math.c) as st05's St05_step_dash_to_point_face_player calls it (st05_St05_step_dash_to_point_face_player.c): a recording hook that also gives the result;
  * NULL (every other test) calls the production function. */
 typedef s32 FtPlProbe(u8 *obj, u8 *pl, s16 *a, s32 *b);
 extern FtPlProbe *ft_hook_Actor_probe_target_direction;
@@ -589,7 +589,7 @@ extern FtPlProbe *ft_hook_Actor_probe_target_direction;
 /* Sound_queue_command's production body, reached through `--wrap` (wraps.c compares it with the declaration in actorhelpers.h): a recording hook may forward to it */
 void __real_Sound_queue_command(u16, s32, s32);
 
-/* Offset_rotate_y (the turned offset vector; src/main/game_8002E3D0.c, FUNCTIONAL) as st03's Stg_player_in_front_box calls it (src/pc/functest/st03_Stg_player_in_front_box.c): its own recording hook with all five arguments
+/* Offset_rotate_y (the turned offset vector; src/main/actor_math.c, FUNCTIONAL) as st03's Stg_player_in_front_box calls it (src/pc/functest/st03_Stg_player_in_front_box.c): its own recording hook with all five arguments
  * (`out` the host pointer of the caller's vector); NULL (every other test) calls the production function. A call inside its own translation unit (Actor_move_by_heading, Position_add_rotated_offset) is not reached. */
 typedef s32 *FtTurnVec(s32 *out, s32 ang, s32 a2, s32 a3, s32 d);
 extern FtTurnVec *ft_hook_Offset_rotate_y;
@@ -601,7 +601,7 @@ typedef void FtTurnObsPost(void);
 extern FtTurnObsPre *ft_obs_pre_Offset_rotate_y;
 extern FtTurnObsPost *ft_obs_post_Offset_rotate_y;
 
-/* Model_split_quad (the 3 x 3 split of the model-block renderers, src/main/game_800203A8.c) lives in its callers' translation unit (a FUNCTEST_DOUBLES entry): the strong definition in wraps.c runs
+/* Model_split_quad (the 3 x 3 split of the model-block renderers, src/main/world_draw.c) lives in its callers' translation unit (a FUNCTEST_DOUBLES entry): the strong definition in wraps.c runs
  * the observers around the production body (`__real_Model_split_quad`); both pointers are NULL in every other test. It takes no argument: its inputs are the scratchpad, RAM and the GTE, which
  * `pre` (at the callee's entry) may log and change and `post` (after its return) may put back (src/pc/functest/Model_draw_entry_mode0.c). */
 u32 Model_split_quad(void);
@@ -622,7 +622,7 @@ typedef void FtSt0eAngleTarget(StgRec *rec);
 extern FtSt0eAngleTarget *ft_hook_st0e_Stg_leaper_pick_action;
 
 /* Contact_test_object (src/main/game_800485E4.c, include/actorhit.h): its callees that pc_functest replaces by recording doubles (src/pc/functest/Contact_test_object.c; each hook is NULL in every
- * other test, so the wrapper calls the production function): the three asm helpers, Math_rotate_point_about_pivot (game_8002E3D0.c) and the library's RotMatrixYXZ. Math_round_fixed_to_s16 goes through the
+ * other test, so the wrapper calls the production function): the three asm helpers, Math_rotate_point_about_pivot (actor_math.c) and the library's RotMatrixYXZ. Math_round_fixed_to_s16 goes through the
  * generic hook (FTG_30150); Contact_read_part_positions (C now), Map_set_probe_vector and Pool_class_of_id run for real (the test reads the scratchpad words the first one writes). */
 typedef s32 FtHitProbe(u32 target, u32 obj, s32 *vec, s32 flag, u32 mode);            /* Contact_probe_floor */
 typedef void FtHitPre(u32 obj, u32 target, s32 *v1, s32 *v2, s32 *cur, s32 *sav);     /* Contact_carry_position */

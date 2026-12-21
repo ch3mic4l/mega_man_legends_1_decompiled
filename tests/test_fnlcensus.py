@@ -131,11 +131,11 @@ def test_figure_columns():
 # --- brief Rows and claims scopes: fixed fields only (retro 2026-12-03 #2) -----------------------------------------------------
 
 ROWS = """\
-Read the cited hard-log line first (astrafar2 holds F040 in game_800203A8.c).
+Read the cited hard-log line first (astrafar2 holds F040 in world_draw.c).
 1. F248 `src/ovl/support/text.c` `Support_draw_weapon_gauge` (187 / 892 B; `hard-m7-fnlstage11.md:68`).
 2. F002 `src/main/game.c` `Debug_draw_crash_screen` (196 / 1,228 B; fablepass6 took F037 there).
 3. F101 taken by astrafar4
-Stretch: F031 `src/main/game_800203A8.c` `Tile_split_quad` (284 / 1,344 B).
+Stretch: F031 `src/main/world_draw.c` `Tile_split_quad` (284 / 1,344 B).
 Not yours: F217 (st19) and F202 (st13) wait for the decomp tip; F055 (actor_anim.c) waits for lane8's tip.
 """
 
@@ -143,7 +143,7 @@ Not yours: F217 (st19) and F202 (st13) wait for the decomp tip; F055 (actor_anim
 def test_row_fields_take_the_fixed_item_form_only(tmp_path):
     """m7-censustool1 review #1: the real `Not yours` line (m7-astrafar3-r1-task.md:37) and other owners' rows are no holds."""
     ids = {"support/text:Support_draw_weapon_gauge": "F248", "main/game:Debug_draw_crash_screen": "F002",
-           "main/game_800203A8:Tile_split_quad": "F031", "main/game_800203A8:Model_draw_entry_mode2": "F040",
+           "main/world_draw:Tile_split_quad": "F031", "main/world_draw:Model_draw_entry_mode2": "F040",
            "main/game:Other": "F037", "main/game:Camera_build_eye": "F101", "st19/text:St19_step_aim_release_child": "F217",
            "st13/text_80104F90:Stg_spawn_pass": "F202", "main/actor_anim:Actor_anim_decode_frames": "F055",
            "main/game:Untouched": "F060"}
@@ -310,7 +310,7 @@ def test_pinned_counts_at_ca63dca0a1():
         "fnlcensus: REV ca63dca0a1: 219 census rows / 69 excluded (R 58, R4 11) / 150 open; 0 uncensused; 33 helpers skipped; 0 open exhausted;")
     keys = {r["key"]: r["id"] for r in rows}
     # the 10 rows m7-backlogplan2's hand census lost behind a helper (first definition per block): all present
-    for key, fid in [("main/actor_anim:Actor_anim_decode_frames", "F055"), ("main/game_8002D004:func_8002EA50", "F111"),
+    for key, fid in [("main/actor_anim:Actor_anim_decode_frames", "F055"), ("main/model_tables:func_8002EA50", "F111"),
                      ("main/game_80043F34:Stage_fade_step", "F063"), ("main/game_800485E4:Map_part_collide", "F075"),
                      ("st0b/text_8010A110:Stg_draw_slot_pair_spiral", "F184"),
                      ("st0d/text_80104C9C:Stg_draw_slot_pair_spiral", "F190"),
@@ -394,7 +394,7 @@ def test_synthetic_effort_and_exhausted(repo):
 
 
 ASTRA9 = ROOT / "docs/hard/hard-m7-astrapass9.md"
-ASTRA9_KEYS = {"main/game_800203A8:Model_draw_jointed_pools": "F048", "st05/text_8011A194:Stg_route_choose_move_state": "F147",
+ASTRA9_KEYS = {"main/world_draw:Model_draw_jointed_pools": "F048", "st05/text_8011A194:Stg_route_choose_move_state": "F147",
                "st05/text_8011A194:Stg_hit_spin_step": "F152"}
 
 

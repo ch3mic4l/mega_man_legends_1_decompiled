@@ -7,7 +7,7 @@
  * a caller whose code sign-extends the halfword after the call writes (s16)Bearing_step_yaw(...), one whose code does not (st00) uses the value as it is. `lim` is an s32:
  * the definition narrows it itself ((s16)lim << 1) and a caller passes its limit as it has it, without the narrowing an s16 parameter would add. */
 s32 Bearing_step_yaw(SVECTOR *a, SVECTOR *b, s16 base, s32 lim);
-/* The same turn about the other axis (the pitch; src/main/game_80031618.c): from `a` toward `b`, from the angle `base`, limited to `lim`; the result is a halfword too. */
+/* The same turn about the other axis (the pitch; src/main/pool_bearing.c): from `a` toward `b`, from the angle `base`, limited to `lim`; the result is a halfword too. */
 s32 Bearing_step_pitch(SVECTOR *a, SVECTOR *b, s16 base, s16 lim);
 
 #endif

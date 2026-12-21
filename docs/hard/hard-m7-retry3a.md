@@ -4,7 +4,7 @@
 
 Part 1 fixed `func_8001FCE4` (value local as `s32`) and `func_8001A63C` (octave shifts as `PS1_SLLV`/`PS1_SRAV`).
 Part 2 went closest first over main's `#ifdef NON_MATCHING` blocks outside the farmhits, decomp, lane3, lane4 and
-swfix files (excluded files: `game_8002D004.c`, `game_80037534.c`, `game_8003BE40.c`, `game_800485E4.c`,
+swfix files (excluded files: `model_tables.c`, `game_80037534.c`, `game_8003BE40.c`, `game_800485E4.c`,
 `game_8006259C.c`). Figures are `tools/diff.py --nonmatching` (lines, score) on a fresh ELF; no permuter run was
 needed: each miss below is a form question or a known regalloc residual, not a near match.
 

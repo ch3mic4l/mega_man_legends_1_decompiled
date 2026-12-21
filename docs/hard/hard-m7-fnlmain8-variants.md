@@ -294,8 +294,8 @@ Prerequisite: `atp-pre-2d-slot` ([prerequisite edits](#prerequisite-edits-for-pa
 Linked figure: 14/185, 108/112 B.
 
 ```diff
---- BASE/src/main/game_80031618.c
-+++ d5c1/src/main/game_80031618.c
+--- BASE/src/main/pool_bearing.c
++++ d5c1/src/main/pool_bearing.c
 @@ -1,13 +1,14 @@
  s32 func_80031D5C(s32 target, s32 current, s32 limit) {
 -    s32 step = limit;
@@ -330,8 +330,8 @@ Linked figure: 14/185, 108/112 B.
 Linked figure: 22/1100, 104/112 B.
 
 ```diff
---- BASE/src/main/game_80031618.c
-+++ d5c2/src/main/game_80031618.c
+--- BASE/src/main/pool_bearing.c
++++ d5c2/src/main/pool_bearing.c
 @@ -13,9 +13,6 @@
          }
 +    } else if (0x1000 - target < (s16)limit) {
@@ -352,8 +352,8 @@ Linked figure: 22/1100, 104/112 B.
 Linked figure: 19/845, 116/112 B.
 
 ```diff
---- BASE/src/main/game_80031618.c
-+++ d5c3/src/main/game_80031618.c
+--- BASE/src/main/pool_bearing.c
++++ d5c3/src/main/pool_bearing.c
 @@ -13,10 +13,9 @@
          }
 -    } else {
@@ -378,8 +378,8 @@ Linked figure: 19/845, 116/112 B.
 Linked figure: 8/105, 112/112 B (unchanged).
 
 ```diff
---- BASE/src/main/game_80031618.c
-+++ d5c4/src/main/game_80031618.c
+--- BASE/src/main/pool_bearing.c
++++ d5c4/src/main/pool_bearing.c
 @@ -10,3 +10,3 @@
      if (target < 0x800) {
 -        if (target < (s16)limit) {
@@ -1097,8 +1097,8 @@ Prerequisite: `esf-pre-include` ([prerequisite edits](#prerequisite-edits-for-pa
 Linked figure: linked MATCH 308/308 B (promoted as FAKEMATCH(narrow-latch), commit 576ab5c8a0).
 
 ```diff
---- BASE/src/main/game_80031618.c
-+++ f31f84a/src/main/game_80031618.c
+--- BASE/src/main/pool_bearing.c
++++ f31f84a/src/main/pool_bearing.c
 @@ -3,2 +3,3 @@
      s32 target_bearing;
 +    u16 sectors = quadrants;
@@ -1271,8 +1271,8 @@ Linked figure: 107/5975, 580/680 B (pending words declared as incomplete arrays 
 Prerequisite: `pra-pre-arrays` ([prerequisite edits](#prerequisite-edits-for-part-1)), applied before the hunks below.
 
 ```diff
---- BASE/src/main/game_8002D004.c
-+++ pra-arrays/src/main/game_8002D004.c
+--- BASE/src/main/model_tables.c
++++ pra-arrays/src/main/model_tables.c
 @@ -12,3 +12,3 @@
      Pool_child_effect_in_use[0] = 0;
 -    D_80098A60 = 0;
@@ -1320,8 +1320,8 @@ Linked figure: 115/3969, 624/680 B (arrays declared above the function).
 Prerequisite: `pra-pre-arrays` ([prerequisite edits](#prerequisite-edits-for-part-1)), applied before the hunks below.
 
 ```diff
---- BASE/src/main/game_8002D004.c
-+++ pra-tag+arrays+glob/src/main/game_8002D004.c
+--- BASE/src/main/model_tables.c
++++ pra-tag+arrays+glob/src/main/model_tables.c
 @@ -2,4 +2,5 @@
      u32 i;
 +    u32 tag;
@@ -1410,8 +1410,8 @@ Linked figure: 115/3969, 624/680 B (arrays declared above the function).
 Prerequisite: `pra-pre-arrays` ([prerequisite edits](#prerequisite-edits-for-part-1)), applied before the hunks below.
 
 ```diff
---- BASE/src/main/game_8002D004.c
-+++ pra-tag+arrays/src/main/game_8002D004.c
+--- BASE/src/main/model_tables.c
++++ pra-tag+arrays/src/main/model_tables.c
 @@ -2,4 +2,6 @@
      u32 i;
 +    u32 tag;
@@ -1500,8 +1500,8 @@ Linked figure: 115/3969, 624/680 B (arrays declared above the function).
 Prerequisite: `pra-pre-arrays` ([prerequisite edits](#prerequisite-edits-for-part-1)), applied before the hunks below.
 
 ```diff
---- BASE/src/main/game_8002D004.c
-+++ pra-tag-s32+arrays/src/main/game_8002D004.c
+--- BASE/src/main/model_tables.c
++++ pra-tag-s32+arrays/src/main/model_tables.c
 @@ -2,4 +2,6 @@
      u32 i;
 +    s32 tag;
@@ -1588,8 +1588,8 @@ Prerequisite: `pra-pre-arrays` ([prerequisite edits](#prerequisite-edits-for-par
 Linked figure: 122/4824, 592/680 B.
 
 ```diff
---- BASE/src/main/game_8002D004.c
-+++ pra-tag/src/main/game_8002D004.c
+--- BASE/src/main/model_tables.c
++++ pra-tag/src/main/model_tables.c
 @@ -2,4 +2,6 @@
      u32 i;
 +    u32 tag;
@@ -3931,11 +3931,11 @@ is the one commit 95387a62ac committed.
  #include "psyq/libc.h"
 ```
 
-**`pra-pre-arrays`** (src/main/game_8002D004.c; used by pra-arrays, pra-tag+arrays+glob, pra-tag+arrays, pra-tag-s32+arrays):
+**`pra-pre-arrays`** (src/main/model_tables.c; used by pra-arrays, pra-tag+arrays+glob, pra-tag+arrays, pra-tag-s32+arrays):
 
 ```diff
---- BASE/src/main/game_8002D004.c
-+++ pra-pre-arrays/src/main/game_8002D004.c
+--- BASE/src/main/model_tables.c
++++ pra-pre-arrays/src/main/model_tables.c
 @@ -804,7 +804,7 @@
  /* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/Pool_reset_actor_pools.c (pc_functest); the boot-rung RAM compare (M7) is pending. Remains FUNCTIONAL after the mainretry5 inline pool reset retry. Empties the actor pools (the player pool only when with_players is nonzero) and numbers their slots:
   * each slot's byte at +1 holds the pool's kind in the high bits and its index in the low ones. Their allocation counters and pending bits
@@ -7384,8 +7384,8 @@ R1, never committed.
 Linked figure: linked MATCH 328/328 B.
 
 ```diff
---- BASE/src/main/game_80031618.c
-+++ pff-scalar-aliases/src/main/game_80031618.c
+--- BASE/src/main/pool_bearing.c
++++ pff-scalar-aliases/src/main/pool_bearing.c
 @@ -244,5 +244,7 @@
  /* Flushes the deferred frees during stage frame housekeeping by taking and clearing all eight pending words, then clearing the corresponding in-use bits. */
 +extern s32 D_800988C8_w __asm__("D_800988C8");
@@ -10010,8 +10010,8 @@ The slot pointer for the first two stores reproduces the first pass (47/2253, 31
 Linked figure: 47/2253, 316/324 B.
 
 ```diff
---- BASE/src/main/game_8002C794.c
-+++ c8cc-slotptr-two/src/main/game_8002C794.c
+--- BASE/src/main/shadow.c
++++ c8cc-slotptr-two/src/main/shadow.c
 @@ -93,5 +93,7 @@
      u32 w56, w16;
 +    QueueRec *q;
@@ -10033,8 +10033,8 @@ Linked figure: 47/2253, 316/324 B.
 Linked figure: 67/2631, 308/324 B.
 
 ```diff
---- BASE/src/main/game_8002C794.c
-+++ c8cc-index-n6-top/src/main/game_8002C794.c
+--- BASE/src/main/shadow.c
++++ c8cc-index-n6-top/src/main/shadow.c
 @@ -93,5 +93,6 @@
      u32 w56, w16;
 +    u32 idx = n * 6;
@@ -10067,8 +10067,8 @@ Linked figure: 67/2631, 308/324 B.
 Linked figure: 66/2525, 304/324 B.
 
 ```diff
---- BASE/src/main/game_8002C794.c
-+++ c8cc-index-n6-s32/src/main/game_8002C794.c
+--- BASE/src/main/shadow.c
++++ c8cc-index-n6-s32/src/main/shadow.c
 @@ -93,5 +93,7 @@
      u32 w56, w16;
 +    s32 idx;
@@ -10102,8 +10102,8 @@ Linked figure: 66/2525, 304/324 B.
 Linked figure: 61/2137, 312/324 B.
 
 ```diff
---- BASE/src/main/game_8002C794.c
-+++ c8cc-typed-all/src/main/game_8002C794.c
+--- BASE/src/main/shadow.c
++++ c8cc-typed-all/src/main/shadow.c
 @@ -95,3 +95,3 @@
      if (n < 0x40) {
 -        ((u16 *)D_800ACE00)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
@@ -10133,8 +10133,8 @@ Linked figure: 61/2137, 312/324 B.
 Linked figure: 65/3121, 268/324 B.
 
 ```diff
---- BASE/src/main/game_8002C794.c
-+++ c8cc-slotptr/src/main/game_8002C794.c
+--- BASE/src/main/shadow.c
++++ c8cc-slotptr/src/main/shadow.c
 @@ -93,5 +93,7 @@
      u32 w56, w16;
 +    QueueRec *q;
@@ -10168,8 +10168,8 @@ Linked figure: 65/3121, 268/324 B.
 Linked figure: 66/2525, 304/324 B.
 
 ```diff
---- BASE/src/main/game_8002C794.c
-+++ c8cc-index-n6/src/main/game_8002C794.c
+--- BASE/src/main/shadow.c
++++ c8cc-index-n6/src/main/shadow.c
 @@ -93,5 +93,7 @@
      u32 w56, w16;
 +    u32 idx;
@@ -10207,8 +10207,8 @@ The first pass wrote "index variable n*6 51/2206 316/312"; the three n*6 spellin
 Linked figure: 64/2625, 300/312 B.
 
 ```diff
---- BASE/src/main/game_8002C794.c
-+++ sqa-index-n6-top/src/main/game_8002C794.c
+--- BASE/src/main/shadow.c
++++ sqa-index-n6-top/src/main/shadow.c
 @@ -57,5 +57,6 @@
      u32 w56, w116, w16;
 +    u32 idx = n * 6;
@@ -10243,8 +10243,8 @@ Linked figure: 64/2625, 300/312 B.
 Linked figure: 65/2390, 296/312 B.
 
 ```diff
---- BASE/src/main/game_8002C794.c
-+++ sqa-index-n6-s32/src/main/game_8002C794.c
+--- BASE/src/main/shadow.c
++++ sqa-index-n6-s32/src/main/shadow.c
 @@ -57,5 +57,7 @@
      u32 w56, w116, w16;
 +    s32 idx;
@@ -10280,8 +10280,8 @@ Linked figure: 65/2390, 296/312 B.
 Linked figure: 64/2170, 304/312 B.
 
 ```diff
---- BASE/src/main/game_8002C794.c
-+++ sqa-typed-first/src/main/game_8002C794.c
+--- BASE/src/main/shadow.c
++++ sqa-typed-first/src/main/shadow.c
 @@ -59,3 +59,3 @@
      if (n < 0x40) {
 -        ((u16 *)D_800ACE00)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
@@ -10294,8 +10294,8 @@ Linked figure: 64/2170, 304/312 B.
 Linked figure: 64/2170, 304/312 B.
 
 ```diff
---- BASE/src/main/game_8002C794.c
-+++ sqa-typed-two/src/main/game_8002C794.c
+--- BASE/src/main/shadow.c
++++ sqa-typed-two/src/main/shadow.c
 @@ -59,3 +59,3 @@
      if (n < 0x40) {
 -        ((u16 *)D_800ACE00)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
@@ -10313,8 +10313,8 @@ Linked figure: 64/2170, 304/312 B.
 Linked figure: 64/2170, 304/312 B.
 
 ```diff
---- BASE/src/main/game_8002C794.c
-+++ sqa-typed-all/src/main/game_8002C794.c
+--- BASE/src/main/shadow.c
++++ sqa-typed-all/src/main/shadow.c
 @@ -59,3 +59,3 @@
      if (n < 0x40) {
 -        ((u16 *)D_800ACE00)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
@@ -10346,8 +10346,8 @@ Linked figure: 64/2170, 304/312 B.
 Linked figure: 51/2001, 308/312 B.
 
 ```diff
---- BASE/src/main/game_8002C794.c
-+++ sqa-slotptr-two/src/main/game_8002C794.c
+--- BASE/src/main/shadow.c
++++ sqa-slotptr-two/src/main/shadow.c
 @@ -57,5 +57,7 @@
      u32 w56, w116, w16;
 +    QueueRec *q;
@@ -10369,8 +10369,8 @@ Linked figure: 51/2001, 308/312 B.
 Linked figure: 65/2390, 296/312 B.
 
 ```diff
---- BASE/src/main/game_8002C794.c
-+++ sqa-index-n6/src/main/game_8002C794.c
+--- BASE/src/main/shadow.c
++++ sqa-index-n6/src/main/shadow.c
 @@ -57,5 +57,7 @@
      u32 w56, w116, w16;
 +    u32 idx;
@@ -10427,8 +10427,8 @@ The far-pointer local reproduces the first pass (44/1110). Its "projection-point
 Linked figure: 60/965, 1188/1172 B.
 
 ```diff
---- BASE/src/main/game_8002D004.c
-+++ eds-proj-first-test/src/main/game_8002D004.c
+--- BASE/src/main/model_tables.c
++++ eds-proj-first-test/src/main/model_tables.c
 @@ -237,2 +237,3 @@
      u32 xy, zw;
 +    s16 *proj;
@@ -10455,8 +10455,8 @@ Linked figure: 60/965, 1188/1172 B.
 Linked figure: 70/1641, 1188/1172 B.
 
 ```diff
---- BASE/src/main/game_8002D004.c
-+++ eds-far+proj-first-test/src/main/game_8002D004.c
+--- BASE/src/main/model_tables.c
++++ eds-far+proj-first-test/src/main/model_tables.c
 @@ -237,2 +237,4 @@
      u32 xy, zw;
 +    s16 *proj;
@@ -10495,8 +10495,8 @@ Linked figure: 70/1641, 1188/1172 B.
 Linked figure: 44/1110, 1184/1172 B.
 
 ```diff
---- BASE/src/main/game_8002D004.c
-+++ eds-far-local/src/main/game_8002D004.c
+--- BASE/src/main/model_tables.c
++++ eds-far-local/src/main/model_tables.c
 @@ -237,3 +237,5 @@
      u32 xy, zw;
 -
@@ -10521,8 +10521,8 @@ Linked figure: 44/1110, 1184/1172 B.
 Linked figure: 62/740, 1180/1172 B.
 
 ```diff
---- BASE/src/main/game_8002D004.c
-+++ eds-proj-local/src/main/game_8002D004.c
+--- BASE/src/main/model_tables.c
++++ eds-proj-local/src/main/model_tables.c
 @@ -237,2 +237,3 @@
      u32 xy, zw;
 +    s16 *proj;
@@ -10560,8 +10560,8 @@ Linked figure: 62/740, 1180/1172 B.
 Linked figure: 72/1260, 1180/1172 B.
 
 ```diff
---- BASE/src/main/game_8002D004.c
-+++ eds-far+proj/src/main/game_8002D004.c
+--- BASE/src/main/model_tables.c
++++ eds-far+proj/src/main/model_tables.c
 @@ -237,3 +237,6 @@
      u32 xy, zw;
 -
@@ -11819,8 +11819,8 @@ Linked figure: 52/2080, 396/396 B.
 Linked figure: 152/1408, 1304/1304 B.
 
 ```diff
---- BASE/src/main/game_8002D004.c
-+++ ee90-array-alias/src/main/game_8002D004.c
+--- BASE/src/main/model_tables.c
++++ ee90-array-alias/src/main/model_tables.c
 @@ -1073,6 +1073,7 @@
   * Pool_apply_hold_flags; the title records instead get their two flag bits cleared (bit 7) or toggled / set by flags bits 0, 2 and 1, 3. */
 +extern u32 D_8009888C_a[] __asm__("D_8009888C");
@@ -11840,8 +11840,8 @@ Linked figure: 152/1408, 1304/1304 B.
 Linked figure: 6/130, 1248/1252 B.
 
 ```diff
---- BASE/src/main/game_8002D004.c
-+++ mdju1-literal-address/src/main/game_8002D004.c
+--- BASE/src/main/model_tables.c
++++ mdju1-literal-address/src/main/model_tables.c
 @@ -621,3 +621,3 @@
      }
 -    *(u32 *)SPAD(0xE0) = Fog_depth_factors[(z / 128) & 0x1F] << 16;

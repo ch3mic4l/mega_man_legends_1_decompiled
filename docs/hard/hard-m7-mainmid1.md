@@ -11,7 +11,7 @@ Rule applied: skip when the blocker is not a pointer/struct shape that D7 or a r
 | Function | Unit | Figures | Blocker |
 |---|---|---|---|
 | `Load_screen_expand_ring` | cd_loader | 44 lines, 0 real | the C holds devices: an `s8` counter (`s32` gives 8 lines, 872 -> 864 B) and two extra pointer locals (`init`, `db2`) that only steer allocation; no sub-record pointer with 2+ fields (devsweep2 r2) |
-| `func_8002786C` | game_800203A8 | 38 lines, 0 real, score 476 | lane6 changed it (hard-m7-lane6); GTE inline sequences and scratchpad addresses held per use |
+| `func_8002786C` | world_draw | 38 lines, 0 real, score 476 | lane6 changed it (hard-m7-lane6); GTE inline sequences and scratchpad addresses held per use |
 | `func_80037CD8` | game_80037534 | 8 lines, 0 real, score 40 | the frame of 0x20 needs the unused `u8 pad[8]` local (frame-shaping device, `docs/hard.md`) and `12 * rec` in a local |
 | `Shadow_draw_queued_quad` | | 7 lines, 984 vs 968 B | lane6 MATCH |
 | `func_8003EEC0` | game_8003BE40 | 22 lines, 1 real, score 305 (200 in place) | one operand-order line (`func_8003F224` a1 = 2 before a0 = s0); permuter runs 161k iterations best 175 (hard-m7-nearmiss1) |

@@ -23,7 +23,7 @@ Converted (MATCHING, 12 functions): `func_8001F20C`, `func_80040B34`, the family
   file, so in it the function cannot match. It needs a cut-out file or block at -G32 (decision gate D1): a **question for the user**, not done.
 - **`func_80017668`** (24 B): loads `$sp` from the word at 0x80098B68 (`lw $sp,0($a0)`). Not attempted: m7-lane4m2 left it as the "sp load" and C has no way to write the stack pointer.
 - Not attempted (in files that are other lanes' this round): `func_8003ACF4`, `func_8003786C`, `func_80037C14` (`game_80037534.c`), `func_8002F998`,
-  `func_8002D4B8`, `func_8002DD68`, `func_8002D2DC` (`game_8002D004.c`), `func_8005753C`, `func_8005D844`, `func_80057DB8` (`game_800485E4.c`).
+  `func_8002D4B8`, `func_8002DD68`, `func_8002D2DC` (`model_tables.c`), `func_8005753C`, `func_8005D844`, `func_80057DB8` (`game_800485E4.c`).
 - Not attempted for lack of the 12-function cap: the `stage_sounds.c` ground-class halfword setters `func_8001FB54`, `func_8001FB8C`, `func_8001FCA4`
   (three-way `lb` range tests, `$gp` stores), the 84 B `func_8001FD3C` / `func_8001FD90` / `func_8001FDE4`, `func_80033500` / `func_8003354C` (m7-lane4m2: store order).
 

@@ -1,8 +1,8 @@
 # m7-cgen1b r1: codegen census retries (functriage1, blocker class codegen / codegen:ptrorder)
 
 Base: `286364391`, no master merge (the branch holds parked work). Rulings read up to the "User 2026-11-10" block on master. No other
-open branch (swfix, lane3, lane4, lane6) changes `cd_loader.c`, `game_80063BA8.c`, `game_80031618.c`, `game.c`, `game_80037534.c`,
-`scene_script.c`, `game_80064060.c`, `game_800203A8.c`, `game_8002D004.c` or `actor_anim.c`. Family check (`tools/families.py`): only
+open branch (swfix, lane3, lane4, lane6) changes `cd_loader.c`, `game_80063BA8.c`, `pool_bearing.c`, `game.c`, `game_80037534.c`,
+`scene_script.c`, `game_80064060.c`, `world_draw.c`, `model_tables.c` or `actor_anim.c`. Family check (`tools/families.py`): only
 `func_80024BAC` has a family (its twin `func_800267AC`, FUNCTIONAL too); no MATCHING sibling to compare with.
 
 Result: 1 MATCHING (`func_80039A60`), 10 stay FUNCTIONAL with their functests. One of them (`func_80067E6C`) has a byte-identical form that
@@ -36,7 +36,7 @@ no ruling covers (question below). Figures are `tools/diff.py --nonmatching` on 
 ## m7-cgen1b r2 (review fixes)
 
 Base `5da1faf77` (no master merge). No other open branch (farmhits, lane3, lane4, swfix, lane6) changes `game_80037534.c` or
-`game_8002D004.c`.
+`model_tables.c`.
 
 - **`func_80039A60`, typed externs (P1).** `Camera_work` and `Camera_saved_work` are now one `extern CameraWork Camera_work, Camera_saved_work;`
   (`CameraWork` and `Vec16` moved ahead of their first user). Sizes: `Camera_work` starts the 0xE4-byte camera block (splat cuts it into

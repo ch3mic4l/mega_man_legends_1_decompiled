@@ -32,7 +32,7 @@ Figures are in-place measurements unless marked otherwise. In place means the `#
 
 ## Still FUNCTIONAL (figures)
 
-- `func_8002D320` (`game_8002D004.c`, 228 B). **New lead: an inlined helper.** The original has a 0x10-byte frame and saves
+- `func_8002D320` (`model_tables.c`, 228 B). **New lead: an inlined helper.** The original has a 0x10-byte frame and saves
   nothing; the FUNCTIONAL C has no frame. One `static inline` helper for the two identical loops (`blend_list(out, in, n, add)`) brings
   the 0x10 frame back (cc1 2.x leaves the inlined function's frame), but not the order: the original loads the count word and computes
   both counts before the source record's address, the helper forms load the four list words first. Figures: the helper with pointer
@@ -60,7 +60,7 @@ Figures are in-place measurements unless marked otherwise. In place means the `#
 All 143 main FUNCTIONALs under 1,000 B were diffed. The closest by lines: `func_8005B5D8` 3 (permuter best 200, m7-swfix26),
 `func_800177CC` 4 and `func_800175FC` 4 / `func_800175D8` 6 (next to hand-written asm), `func_800317AC` 5, `Stage_choice_set` 6,
 `func_8001E4C4` 6, `Frame_vsync_cb` 7, `func_8001782C` 8, `func_80031824` / `func_8003187C` 8, `func_8001B33C` 9, `Moji_cmd_EC_swap_answers` 10;
-all of them have entries in the m7-swfix18..26, farmperm4 or lane4 hard docs with no open lead, and `game_80031618.c`'s functions wait
+all of them have entries in the m7-swfix18..26, farmperm4 or lane4 hard docs with no open lead, and `pool_bearing.c`'s functions wait
 on that file's `-G` question.
 
 A scan of the target frames against the FUNCTIONAL builds (an inlined helper leaves a frame larger than the saves need) lists, besides

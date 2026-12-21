@@ -1,8 +1,8 @@
 # m7-retry19c: main pool functions that stay FUNCTIONAL
 
 Lane decomp (mml-coder2), base `3d72e5190`, no master merge. Figures from `tools/diff.py FUNC --nonmatching` on the lane tree, 2026-11-08.
-Pool: `game_80037534.c` (80039B80, 8003B540, 8003B4BC, 80038370, 8003A264, 8003AD14), `game_8002D004.c` (8002EA50 left over after this round's three matches) and `game_800203A8.c` (80024BAC, 800267AC).
-Promoted in r1: `func_8002DDA0` (8bdb7d69a), `func_8002FA38` (2599fa641), `func_8002D320` (1ffabc7a5 + 722a29926), all `game_8002D004.c`. After the r1 review (r2) only `func_8002D320` stays MATCHING, its four list addresses now `u32` and translated only where a loop follows them; the other two are back to FUNCTIONAL (table below).
+Pool: `game_80037534.c` (80039B80, 8003B540, 8003B4BC, 80038370, 8003A264, 8003AD14), `model_tables.c` (8002EA50 left over after this round's three matches) and `world_draw.c` (80024BAC, 800267AC).
+Promoted in r1: `func_8002DDA0` (8bdb7d69a), `func_8002FA38` (2599fa641), `func_8002D320` (1ffabc7a5 + 722a29926), all `model_tables.c`. After the r1 review (r2) only `func_8002D320` stays MATCHING, its four list addresses now `u32` and translated only where a loop follows them; the other two are back to FUNCTIONAL (table below).
 
 ## Functions tried here
 

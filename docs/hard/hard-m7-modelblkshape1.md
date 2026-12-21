@@ -1,6 +1,6 @@
 # Model_block_draw compiler shape trials
 
-Target 984 bytes, main/game_8002E3D0. Compiler settings unchanged.
+Target 984 bytes, main/actor_math. Compiler settings unchanged.
 MJS 261216-095339-4e5a09 at 10767abf5b measured the current body with
 tailtool1's Pa/32u and Da/32u cells. The fixed-offset count favours Da
 (240 to 234 differences), but diff.py --nonmatching --by-name gives
@@ -15,7 +15,7 @@ the shorter schedule around the face loops and exit.
 ## Hand forms
 
 All counts below use the project compiler and tools/diff.py Model_block_draw
---nonmatching --unit main/game_8002E3D0 --by-name. The earlier F109
+--nonmatching --unit main/actor_math --by-name. The earlier F109
 result (hard-m7-astrafar3b.md, 159 lines but 1004 bytes) survives as a
 description. These trials reconstruct its grouping and cursor choices.
 

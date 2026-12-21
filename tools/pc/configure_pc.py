@@ -166,7 +166,7 @@ DOUBLE_NOINLINE = ["-fno-inline", "-fno-ipa-ra", "-fno-ipa-cp", "-fno-ipa-sra", 
 # links a second compilation of that source, with the symbol weakened, instead of the one in libgame.a
 # An optional third item is the name the unweakened original stays reachable under (`__real_<symbol>`, an objcopy alias of its function section), for a
 # double that forwards to the production function when no test replaces it (src/pc/functest/wraps.c).
-# Several entries may name the same source: its one functest-only copy has each of their symbols weakened (Debug_text_format_number in game_800203A8.c, Bearing_between_svec and Bearing_between_vec in game_8002E3D0.c).
+# Several entries may name the same source: its one functest-only copy has each of their symbols weakened (Debug_text_format_number in world_draw.c, Bearing_between_svec and Bearing_between_vec in actor_math.c).
 FUNCTEST_DOUBLES = [("src/main/game_states.c", "Sound_wait_for_fade_and_key_off", "real"),("src/main/game_states.c", "Player_place_at_spawn", "real"), ("src/main/game_800485E4.c", "Moji_write_number", "real"),
     ("src/main/game.c", "Game_buf_reset", "real"),
     ("src/main/game_8003B8B0.c", "Stage_reset_tagged_counter", "real"),
@@ -178,19 +178,19 @@ FUNCTEST_DOUBLES = [("src/main/game_states.c", "Sound_wait_for_fade_and_key_off"
     ("src/main/cd_loader.c", "Cd_enqueue_4_id", "real"),
     ("src/main/game_800426F8.c", "Weapon_kick_queue_contact", "real"),
 
-    ("src/main/game_8003450C.c", "Nearobj_pick_screen_centre", "real"),
-    ("src/main/game_8003450C.c", "Nearobj_pair_collide", "real"),
+    ("src/main/nearobj_collide.c", "Nearobj_pick_screen_centre", "real"),
+    ("src/main/nearobj_collide.c", "Nearobj_pair_collide", "real"),
                     # Player draw/timing sequence; same-object doubles forward outside its fixture.
-                    ("src/main/game_800203A8.c", "Tile_draw", "real"),
-                    ("src/main/game_800203A8.c", "Tile_draw_subdivided", "real"), # Map_draw_queued_tiles's callee: src/pc/functest/Map_draw_queued_tiles.c logs its calls
-                    ("src/main/game_800203A8.c", "Player_draw_prepare", "real"),
-                    ("src/main/game_800203A8.c", "Player_draw_mesh_parts", "real"),
-                    ("src/main/game_800203A8.c", "Actor_draw_pools_10C", "real"),
-                    ("src/main/game_800203A8.c", "Actor_draw_pool_48", "real"),
-                    ("src/main/game_800203A8.c", "Actor_draw_pool_50", "real"),
+                    ("src/main/world_draw.c", "Tile_draw", "real"),
+                    ("src/main/world_draw.c", "Tile_draw_subdivided", "real"), # Map_draw_queued_tiles's callee: src/pc/functest/Map_draw_queued_tiles.c logs its calls
+                    ("src/main/world_draw.c", "Player_draw_prepare", "real"),
+                    ("src/main/world_draw.c", "Player_draw_mesh_parts", "real"),
+                    ("src/main/world_draw.c", "Actor_draw_pools_10C", "real"),
+                    ("src/main/world_draw.c", "Actor_draw_pool_48", "real"),
+                    ("src/main/world_draw.c", "Actor_draw_pool_50", "real"),
 
-    ("src/main/game_800203A8.c", "Tile_split_quad", "real"),
-                    ("src/main/game_8002E3D0.c", "Pool_shift_dual_positions", "real"), ("src/main/game_8002E3D0.c", "Pool_shift_selected_position", "real"), ("src/main/game_8002E3D0.c", "Pool_shift_short_position", "real"),
+    ("src/main/world_draw.c", "Tile_split_quad", "real"),
+                    ("src/main/actor_math.c", "Pool_shift_dual_positions", "real"), ("src/main/actor_math.c", "Pool_shift_selected_position", "real"), ("src/main/actor_math.c", "Pool_shift_short_position", "real"),
                     # Sound-command fixture: observe both same-object callees, forward when inactive.
                     ("src/main/cd_loader.c", "Sound_voice_can_start", "real"),
                     ("src/main/cd_loader.c", "Sound_voice_start", "real"),
@@ -205,7 +205,7 @@ FUNCTEST_DOUBLES = [("src/main/game_states.c", "Sound_wait_for_fade_and_key_off"
                     ("src/main/game_states.c", "Actor_step_pool_10", "real"),
                     ("src/main/game_states.c", "Effect_step_main_pool", "real"),
                     ("src/main/game_states.c", "Stack_restore_scratchpad", "real"),
-                    ("src/main/game_8002C794.c", "Shadow_draw_queued_quad", "real"), ("src/main/game_80047318.c", "Effect_scale_spray_init", "real"), ("src/main/game_8005ECE0.c", "Start_pair_digits_draw", "real"), ("src/main/game_800203A8.c", "Debug_text_format_number"), ("src/main/game_800203A8.c", "Map_cell_cull", "real"), ("src/main/game_800203A8.c", "Map_scan_columns", "real"), ("src/main/game_800203A8.c", "Map_scan_rows", "real"), ("src/main/game_800203A8.c", "Map_draw_queued_tiles", "real"), ("src/main/game_800203A8.c", "Mesh_draw_indexed_colours", "real"), ("src/main/game_800203A8.c", "Mesh_draw_sequential_colours", "real"), ("src/main/game_800203A8.c", "Model_draw_jointed_block", "real"), ("src/main/game_8002E3D0.c", "Bearing_between_svec", "real"), ("src/main/game_8002E3D0.c", "Model_block_draw", "real"), ("src/main/game_8002E3D0.c", "Bearing_between_vec", "real"), ("src/main/model_jointed_unflagged.c", "Model_draw_jointed_unflagged", "real"),
+                    ("src/main/shadow.c", "Shadow_draw_queued_quad", "real"), ("src/main/game_80047318.c", "Effect_scale_spray_init", "real"), ("src/main/game_8005ECE0.c", "Start_pair_digits_draw", "real"), ("src/main/world_draw.c", "Debug_text_format_number"), ("src/main/world_draw.c", "Map_cell_cull", "real"), ("src/main/world_draw.c", "Map_scan_columns", "real"), ("src/main/world_draw.c", "Map_scan_rows", "real"), ("src/main/world_draw.c", "Map_draw_queued_tiles", "real"), ("src/main/world_draw.c", "Mesh_draw_indexed_colours", "real"), ("src/main/world_draw.c", "Mesh_draw_sequential_colours", "real"), ("src/main/world_draw.c", "Model_draw_jointed_block", "real"), ("src/main/actor_math.c", "Bearing_between_svec", "real"), ("src/main/actor_math.c", "Model_block_draw", "real"), ("src/main/actor_math.c", "Bearing_between_vec", "real"), ("src/main/model_jointed_unflagged.c", "Model_draw_jointed_unflagged", "real"),
                     ("src/main/actor_anim.c", "Math_steer_direction", "real"), ("src/main/game_8003545C.c", "Player_start_hit_effect", "real"), ("src/main/game_8003545C.c", "Nearobj_slot_take", "real"), ("src/main/game_80037534.c", "Stage_hed_find_node"), ("src/main/game_80037534.c", "Stage_idx_push_break_cell", "real"), ("src/main/game_80037534.c", "Stage_idx_break_record", "real"), ("src/main/game_80037534.c", "Stage_idx_debris", "real"), ("src/main/game_80037534.c", "Camera_set_shake_from_distance", "real"),
                     # the camera aim: Scene_view_draw (cross-object) and Camera_scene_step (its own unit; src/pc/functest/Camera_scene_step.c) replace it through ft_hook_Camera_build_orbit_matrix
                     ("src/main/game_80037534.c", "Camera_build_orbit_matrix", "real"),
@@ -231,13 +231,13 @@ FUNCTEST_DOUBLES = [("src/main/game_states.c", "Sound_wait_for_fade_and_key_off"
                     # Actor_manual_aim_requested (MATCHING) and Actor_turn_heading (MATCHING since m7-swfix21), callees of Actor_action_aim_target in its own unit (m7-userpath26; their hook is ft_hook_Actor_action_aim_target, wraps.c)
                     ("src/main/game_8003BE40.c", "Actor_manual_aim_requested", "real"), ("src/main/game_8003BE40.c", "Actor_turn_heading", "real"),
                     # the 3 x 3 split of the model-block renderers (Model_draw_entry_mode0's test observes its entry state in the test's two runs: wraps.c, ft_obs_pre_Model_split_quad)
-                    ("src/main/game_800203A8.c", "Model_split_quad", "real"),
+                    ("src/main/world_draw.c", "Model_split_quad", "real"),
                     # the loader's chunk dispatcher Cd_state_read_chunks (src/pc/functest/Cd_state_read_chunks.c) records its four CD routines and Sound_stop_used_slots, all C in its own unit
                     # (ft_hook_ldr, wraps.c; Sound_stop_used_slots's other caller, Game_over_state, reaches the generic hook through the same double)
                     ("src/main/cd_loader.c", "Cd_pause_drive", "real"), ("src/main/cd_loader.c", "Cd_set_mode", "real"), ("src/main/cd_loader.c", "Cd_ring_read_start", "real"),
                     ("src/main/cd_loader.c", "Cd_request_finish", "real"), ("src/main/cd_loader.c", "Sound_stop_used_slots", "real"),
                     # Model_draw_block_mode1 (the model block), called by Scene_view_draw in its own unit (its test records the call: wraps.c, FTG_24E94)
-                    ("src/main/game_800203A8.c", "Model_draw_block_mode1", "real"),
+                    ("src/main/world_draw.c", "Model_draw_block_mode1", "real"),
                     # Start_strip_digits_draw (the number drawer, FUNCTIONAL, with its own test), called by Start_status_strip_draw in its own unit (that test replaces it by a recording double: wraps.c, ft_hook_Start_strip_digits_draw)
                     ("src/main/game_8005ECE0.c", "Start_strip_digits_draw", "real"),
                     # Moji_start_slot_message (the text starter, FUNCTIONAL, test Moji_start_slot_message.c), called by Moji_draw_D6_text_request in its own unit (that test records the call: wraps.c, FTG_5382C) and by the SUPPORT
@@ -256,15 +256,15 @@ FUNCTEST_DOUBLES = [("src/main/game_states.c", "Sound_wait_for_fade_and_key_off"
                     ("src/main/game_800485E4.c", "Hud_draw_weapon_gauge", "real"), ("src/main/game_800485E4.c", "Hud_row_update", "real"), ("src/main/game_800485E4.c", "Hud_draw_object_bar", "real"),
                     ("src/main/game_800485E4.c", "Hud_draw_stage_health_bar", "real"),
     # mainretry5 fixture entries retained from lane4.
-    ('src/main/game_800203A8.c', 'Map_window_draw', 'real'),
-    ('src/main/game_800203A8.c', 'Map_draw_tiles', 'real'),
-    ('src/main/game_800203A8.c', 'Map_draw_visible_models', 'real'),
-    ('src/main/game_800203A8.c', 'Effect_draw_radial_mesh', 'real'),
+    ('src/main/world_draw.c', 'Map_window_draw', 'real'),
+    ('src/main/world_draw.c', 'Map_draw_tiles', 'real'),
+    ('src/main/world_draw.c', 'Map_draw_visible_models', 'real'),
+    ('src/main/world_draw.c', 'Effect_draw_radial_mesh', 'real'),
     ('src/main/game_800485E4.c', 'Contact_move_target', 'real'),
     ('src/main/game_800485E4.c', 'Contact_test_object', 'real'),
-    ("src/main/game_80031618.c", "Pool_take_classE0_object", "real"),
-    ("src/main/game_800203A8.c", "Model_draw_jointed_st17", "real"),
-    ("src/main/game_800203A8.c", "Model_draw_jointed", "real"),
+    ("src/main/pool_bearing.c", "Pool_take_classE0_object", "real"),
+    ("src/main/world_draw.c", "Model_draw_jointed_st17", "real"),
+    ("src/main/world_draw.c", "Model_draw_jointed", "real"),
     ("src/main/cd_loader.c", "Cd_set_mix_volume", "real"),
     ("src/main/game.c", "Game_system_init", "real"),
     ("src/main/game.c", "Pads_update", "real"),
@@ -278,7 +278,7 @@ FUNCTEST_DOUBLES = [("src/main/game_states.c", "Sound_wait_for_fade_and_key_off"
     # Load_screen_spin_step's transform, called in its own unit: its test logs the call in order with the ten GetClut calls (src/pc/functest/Load_screen_spin_step.c)
     ("src/main/cd_loader.c", "Load_screen_transform_points", "real"),
     ("src/main/cd_loader.c", "Cd_supervise", "real"),
-    ("src/main/game_800203A8.c", "Debug_draw_text", "real"),
+    ("src/main/world_draw.c", "Debug_draw_text", "real"),
     ("src/main/game_800485E4.c", "Moji_run_windows", "real"),
     ("src/main/game_80064060.c", "Screen_fx_step", "real")]
 # a double that forwards to the production function when no test sets a hook (src/pc/functest/wraps.c, Stage_hed_find_node): the weakened symbol keeps its
@@ -287,7 +287,7 @@ FUNCTEST_REAL_ALIAS = {"Stage_hed_find_node": "ft_real_Stage_hed_find_node"}
 # the callees pc_functest replaces by `ld --wrap` besides the three lists below (the rule of `linkfunctest` links them all; see the comment there for who uses which)
 FUNCTEST_FIXED_WRAPS = ["Table_lookup_entry_support", "SsInit", "SsSetTableSize", "SsSetTickMode", "SsSetSerialAttr", "SpuSetEnv", "SsStart", "CdSyncCallback", "CdReadyCallback", "CdReset", "CdPosToInt", "Nearobj_pick_nearest", "VSync", "Shadow_draw_queue", "Effect_draw_queued_sprites", "pc_gte_cmd", "Game_format_play_time", "Player_step_input", "Actor_pools_update_distances", "Hud_step", "Contact_run_queue", "Player_records_update", "Camera_scene_step", "Nearobj_collide_pairs", "Stage_idx_drain_break_cells", "Map_step_stage_marker", "Scene_draw_step", "Backdrop_draw_layers", "Actor_draw_all", "Title_step_scene_objects", "Camera_aim_at_target", "Model_draw_jointed_pools", "Map_tile_in_stage_rect", "Math_aim_at_target_with_lead", "StgFx_spray", "Map_ground_height", "Map_probe_move_blocked", "Actor_probe_player_direction", "Stage_pickup_drop_row", "Sce_flag_test", "Backdrop_load_layers", "Map_cell_tile", "Stage_idx_swap_node", "Stage_spawn_entry_list",
                         "Scene_apply_environment", "Map_overlay_select_stage_row", "Scene_apply_area_lock_rows", "Actor_move_by_heading", "Sound_queue_command_at", "Pool_take_class60_actor", "Pool_take_class20_actor", "Offset_rotate_y",
-                        # Shadow_queue_at_ground's height probe (game_8002C794.c calls game_800485E4.c: cross-object; src/pc/functest/Shadow_queue_at_ground.c)
+                        # Shadow_queue_at_ground's height probe (shadow.c calls game_800485E4.c: cross-object; src/pc/functest/Shadow_queue_at_ground.c)
                         "Map_probe_floor",
                         # Moji_cmd_97_choice_select's test: Buster_sort_parts_by_stat4 (C since m7-userpath58) and Buster_sort_parts_by_stat1, Buster_sort_parts_by_stat2, Buster_sort_parts_by_stat3 (C since m7-userpath59), all in game_8005ECE0.c (cross-object), were asm stubs; the stand-ins print the stub's line (ft_hook_Buster_sort_parts_by_stat4 ..)
                         "Buster_sort_parts_by_stat4", "Buster_sort_parts_by_stat1", "Buster_sort_parts_by_stat2", "Buster_sort_parts_by_stat3",
@@ -308,7 +308,7 @@ FUNCTEST_FIXED_WRAPS = ["Table_lookup_entry_support", "SsInit", "SsSetTableSize"
                         # the bearing turn of st13's Stg_start_hit_knockback (src/pc/functest/st13_Stg_start_hit_knockback.c; ft_hook_Bearing_turn_quadrant)
                         "Bearing_turn_quadrant",
                         # the five asm callees of Actor_action_aim_target (src/pc/functest/Actor_action_aim_target.c; one hook, ft_hook_Actor_action_aim_target; Actor_manual_aim_requested and Actor_turn_heading are C in its own unit: FUNCTEST_DOUBLES entries): two are asm in its own unit (the stubs are undefined there),
-                        # Math_bearing_between_positions and Math_pitch_between_positions are in game_8002E3D0.c, Camera_set_aim_pitch in game_80037534.c
+                        # Math_bearing_between_positions and Math_pitch_between_positions are in actor_math.c, Camera_set_aim_pitch in game_80037534.c
                         "Camera_set_aim_pitch", "Math_bearing_between_positions", "Math_pitch_between_positions",
                         # Scene_view_draw itself (its own test calls it; the SUPPORT draw's test replaces it by a stand-in: src/pc/functest/support_Support_draw_frame.c)
                         "Scene_view_draw",

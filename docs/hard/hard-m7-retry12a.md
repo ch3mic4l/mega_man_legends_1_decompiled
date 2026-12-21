@@ -1,8 +1,8 @@
 # hard.md continued: m7-retry12a
 
-## m7-retry12a r1 (lane6, 2026-11-03): FUNCTIONAL retries in main `game_800203A8.c` / `cd_loader.c`, st13 and st0c
+## m7-retry12a r1 (lane6, 2026-11-03): FUNCTIONAL retries in main `world_draw.c` / `cd_loader.c`, st13 and st0c
 
-Pool: the FUNCTIONALs of main `game_800203A8.c` and `cd_loader.c`, of the st13 files and of the st0c files (no
+Pool: the FUNCTIONALs of main `world_draw.c` and `cd_loader.c`, of the st13 files and of the st0c files (no
 st0e file), closest first, free files only. Figures are `tools/diff.py --nonmatching` (lines, size, score) on a fresh
 ELF. One function was made MATCHING: st13 `func_80106E8C` (plain store order, the 11-01 ruling). The rest:
 

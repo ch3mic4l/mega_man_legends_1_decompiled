@@ -64,7 +64,7 @@ The committed form carries two devices (`pad[8]` and `roff`); with both it is 8 
 What stays in the symbol form: frame 0x18 against the target's 0x20; the `rec*12` registers swapped (a0/v1); the target's later IDX accesses are
 unhoisted literal form where ours hoists `D_8015C008` into `t3`. Not MATCHING; stays FUNCTIONAL with its devices.
 
-## `func_8002FA38` (`src/main/game_8002D004.c`, 444 B)
+## `func_8002FA38` (`src/main/model_tables.c`, 444 B)
 | variant | result |
 |---|---|
 | committed form | 28 lines, 448 vs 444 B (score 679) |

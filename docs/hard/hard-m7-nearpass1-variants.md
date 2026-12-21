@@ -350,21 +350,21 @@ Result (exit 1): `diff: Stg_face_near_obj_step (st03/text_8010CD68): 2 differing
 
 Baseline (ordinary linked body):
 
-Command: `.venv/bin/python tools/diff.py Map_draw_queued_tiles --unit main/game_800203A8 --context 1`
+Command: `.venv/bin/python tools/diff.py Map_draw_queued_tiles --unit main/world_draw --context 1`
 
-Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 2 differing lines (score 210)`
+Result (exit 1): `diff: Map_draw_queued_tiles (main/world_draw): 2 differing lines (score 210)`
 
 ### narrow-input-reproduction
 
 Lines off / expected bytes: 1 / 380.
 
-Command: `.venv/bin/python tools/diff.py Map_draw_queued_tiles --unit main/game_800203A8 --context 1`
+Command: `.venv/bin/python tools/diff.py Map_draw_queued_tiles --unit main/world_draw --context 1`
 
-Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 1 differing line (score 10)`
+Result (exit 1): `diff: Map_draw_queued_tiles (main/world_draw): 1 differing line (score 10)`
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -955,12 +955,14 @@
          u32 p;
          s32 z;
@@ -388,13 +388,13 @@ Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 1 differing 
 
 Lines off / expected bytes: 22 / 380.
 
-Command: `.venv/bin/python tools/diff.py Map_draw_queued_tiles --unit main/game_800203A8 --context 1`
+Command: `.venv/bin/python tools/diff.py Map_draw_queued_tiles --unit main/world_draw --context 1`
 
-Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 22 differing lines, size 388 vs 380 bytes (score 517)`
+Result (exit 1): `diff: Map_draw_queued_tiles (main/world_draw): 22 differing lines, size 388 vs 380 bytes (score 517)`
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -955,18 +955,20 @@
          u32 p;
          s32 z;
@@ -425,13 +425,13 @@ Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 22 differing
 
 Lines off / expected bytes: 1 / 380.
 
-Command: `.venv/bin/python tools/diff.py Map_draw_queued_tiles --unit main/game_800203A8 --context 1`
+Command: `.venv/bin/python tools/diff.py Map_draw_queued_tiles --unit main/world_draw --context 1`
 
-Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 1 differing line (score 10)`
+Result (exit 1): `diff: Map_draw_queued_tiles (main/world_draw): 1 differing line (score 10)`
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -953,20 +953,24 @@
          s32 out[3];
          u8 *rec;
@@ -466,13 +466,13 @@ Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 1 differing 
 
 Lines off / expected bytes: 1 / 380.
 
-Command: `.venv/bin/python tools/diff.py Map_draw_queued_tiles --unit main/game_800203A8 --context 1`
+Command: `.venv/bin/python tools/diff.py Map_draw_queued_tiles --unit main/world_draw --context 1`
 
-Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 1 differing line (score 10)`
+Result (exit 1): `diff: Map_draw_queued_tiles (main/world_draw): 1 differing line (score 10)`
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -953,20 +953,24 @@
          s32 out[3];
          u8 *rec;
@@ -507,13 +507,13 @@ Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 1 differing 
 
 Lines off / expected bytes: 1 / 380.
 
-Command: `.venv/bin/python tools/diff.py Map_draw_queued_tiles --unit main/game_800203A8 --context 1`
+Command: `.venv/bin/python tools/diff.py Map_draw_queued_tiles --unit main/world_draw --context 1`
 
-Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 1 differing line (score 10)`
+Result (exit 1): `diff: Map_draw_queued_tiles (main/world_draw): 1 differing line (score 10)`
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -953,20 +953,24 @@
          s32 out[3];
          u8 *rec;
@@ -548,13 +548,13 @@ Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 1 differing 
 
 Lines off / expected bytes: 6 / 380.
 
-Command: `.venv/bin/python tools/diff.py Map_draw_queued_tiles --unit main/game_800203A8 --context 1`
+Command: `.venv/bin/python tools/diff.py Map_draw_queued_tiles --unit main/world_draw --context 1`
 
-Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 6 differing lines (score 475)`
+Result (exit 1): `diff: Map_draw_queued_tiles (main/world_draw): 6 differing lines (score 475)`
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -955,17 +955,19 @@
          u32 p;
          s32 z;
@@ -584,13 +584,13 @@ Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 6 differing 
 
 Lines off / expected bytes: 24 / 380.
 
-Command: `.venv/bin/python tools/diff.py Map_draw_queued_tiles --unit main/game_800203A8 --context 1`
+Command: `.venv/bin/python tools/diff.py Map_draw_queued_tiles --unit main/world_draw --context 1`
 
-Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 24 differing lines, size 388 vs 380 bytes (score 967)`
+Result (exit 1): `diff: Map_draw_queued_tiles (main/world_draw): 24 differing lines, size 388 vs 380 bytes (score 967)`
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -955,17 +955,19 @@
          u32 p;
          s32 z;
@@ -620,13 +620,13 @@ Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 24 differing
 
 Lines off / expected bytes: 6 / 380.
 
-Command: `.venv/bin/python tools/diff.py Map_draw_queued_tiles --unit main/game_800203A8 --context 1`
+Command: `.venv/bin/python tools/diff.py Map_draw_queued_tiles --unit main/world_draw --context 1`
 
-Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 6 differing lines, size 384 vs 380 bytes (score 380)`
+Result (exit 1): `diff: Map_draw_queued_tiles (main/world_draw): 6 differing lines, size 384 vs 380 bytes (score 380)`
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -955,17 +955,18 @@
          u32 p;
          s32 z;
@@ -663,13 +663,13 @@ Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 6 differing 
 
 Lines off / expected bytes: 2 / 380.
 
-Command: `.venv/bin/python tools/diff.py Map_draw_queued_tiles --unit main/game_800203A8 --context 1`
+Command: `.venv/bin/python tools/diff.py Map_draw_queued_tiles --unit main/world_draw --context 1`
 
-Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 2 differing lines (score 15)`
+Result (exit 1): `diff: Map_draw_queued_tiles (main/world_draw): 2 differing lines (score 15)`
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -955,18 +955,20 @@
          u32 p;
          s32 z;
@@ -700,13 +700,13 @@ Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 2 differing 
 
 Lines off / expected bytes: 2 / 380.
 
-Command: `.venv/bin/python tools/diff.py Map_draw_queued_tiles --unit main/game_800203A8 --context 1`
+Command: `.venv/bin/python tools/diff.py Map_draw_queued_tiles --unit main/world_draw --context 1`
 
-Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 2 differing lines (score 15)`
+Result (exit 1): `diff: Map_draw_queued_tiles (main/world_draw): 2 differing lines (score 15)`
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -955,18 +955,20 @@
          u32 p;
          s32 z;
@@ -737,13 +737,13 @@ Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 2 differing 
 
 Lines off / expected bytes: 9 / 380.
 
-Command: `.venv/bin/python tools/diff.py Map_draw_queued_tiles --unit main/game_800203A8 --context 1`
+Command: `.venv/bin/python tools/diff.py Map_draw_queued_tiles --unit main/world_draw --context 1`
 
-Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 9 differing lines, size 376 vs 380 bytes (score 580)`
+Result (exit 1): `diff: Map_draw_queued_tiles (main/world_draw): 9 differing lines, size 376 vs 380 bytes (score 580)`
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -955,20 +955,22 @@
          u32 p;
          s32 z;
@@ -778,13 +778,13 @@ Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 9 differing 
 
 Lines off / expected bytes: 1 / 380.
 
-Command: `.venv/bin/python tools/diff.py Map_draw_queued_tiles --unit main/game_800203A8 --context 1`
+Command: `.venv/bin/python tools/diff.py Map_draw_queued_tiles --unit main/world_draw --context 1`
 
-Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 1 differing line (score 10)`
+Result (exit 1): `diff: Map_draw_queued_tiles (main/world_draw): 1 differing line (score 10)`
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -947,7 +947,7 @@
      u32 *fog = MEMMAP_PTR(SCRATCHPAD(0x130));
      u32 *queue = D_800BBE50;
@@ -817,13 +817,13 @@ Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 1 differing 
 
 Lines off / expected bytes: 1 / 380.
 
-Command: `.venv/bin/python tools/diff.py Map_draw_queued_tiles --unit main/game_800203A8 --context 1`
+Command: `.venv/bin/python tools/diff.py Map_draw_queued_tiles --unit main/world_draw --context 1`
 
-Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 1 differing line (score 10)`
+Result (exit 1): `diff: Map_draw_queued_tiles (main/world_draw): 1 differing line (score 10)`
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -955,18 +955,20 @@
          u32 p;
          s32 z;
@@ -854,13 +854,13 @@ Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 1 differing 
 
 Lines off / expected bytes: 1 / 380.
 
-Command: `.venv/bin/python tools/diff.py Map_draw_queued_tiles --unit main/game_800203A8 --context 1`
+Command: `.venv/bin/python tools/diff.py Map_draw_queued_tiles --unit main/world_draw --context 1`
 
-Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 1 differing line (score 10)`
+Result (exit 1): `diff: Map_draw_queued_tiles (main/world_draw): 1 differing line (score 10)`
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -955,18 +955,20 @@
          u32 p;
          s32 z;
@@ -891,13 +891,13 @@ Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 1 differing 
 
 Lines off / expected bytes: 22 / 380.
 
-Command: `.venv/bin/python tools/diff.py Map_draw_queued_tiles --unit main/game_800203A8 --context 1`
+Command: `.venv/bin/python tools/diff.py Map_draw_queued_tiles --unit main/world_draw --context 1`
 
-Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 22 differing lines, size 388 vs 380 bytes (score 517)`
+Result (exit 1): `diff: Map_draw_queued_tiles (main/world_draw): 22 differing lines, size 388 vs 380 bytes (score 517)`
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -959,8 +959,8 @@
          v.vx = ((w >> 24) << 9) - 0x7F00;
          v.vz = (((w >> 16) & 0xFF) << 9) - 0x7F00;
@@ -915,13 +915,13 @@ Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 22 differing
 
 Lines off / expected bytes: 1 / 380.
 
-Command: `.venv/bin/python tools/diff.py Map_draw_queued_tiles --unit main/game_800203A8 --context 1`
+Command: `.venv/bin/python tools/diff.py Map_draw_queued_tiles --unit main/world_draw --context 1`
 
-Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 1 differing line (score 10)`
+Result (exit 1): `diff: Map_draw_queued_tiles (main/world_draw): 1 differing line (score 10)`
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -959,8 +959,8 @@
          v.vx = ((w >> 24) << 9) - 0x7F00;
          v.vz = (((w >> 16) & 0xFF) << 9) - 0x7F00;

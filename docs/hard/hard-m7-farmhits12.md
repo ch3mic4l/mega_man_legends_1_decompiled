@@ -5,8 +5,8 @@ Each row: the best plain-C form (no scheduling device), its `tools/diff.py` figu
 
 | Function | Unit | Best plain form | What still differs |
 |---|---|---|---|
-| `func_80031E60` | main/game_80031618 | score 255, 10 lines | register choice and delay-slot fill |
-| `func_80031F84` | main/game_80031618 | plain C 46; the farm score-0 hit reads a never-assigned local and duplicates a branch | device (UB read), so FUNCTIONAL only |
+| `func_80031E60` | main/pool_bearing | score 255, 10 lines | register choice and delay-slot fill |
+| `func_80031F84` | main/pool_bearing | plain C 46; the farm score-0 hit reads a never-assigned local and duplicates a branch | device (UB read), so FUNCTIONAL only |
 | `func_80045FE4`, `func_80046008` | main/game_80043F34 | score 260, 2 lines | also logged in `docs/hard/hard-m7-swfix9.md` and `docs/hard/hard-m7-swfix7.md` |
 | `func_801069CC` | st06 | 850, 292 B vs 304 B | frame and loop shape |
 | `func_8010D9F8` | st14 | not standalone | a tail fragment of the previous function |

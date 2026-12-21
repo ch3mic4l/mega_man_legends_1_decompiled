@@ -6,7 +6,7 @@ Figures are in-place measurements unless marked otherwise. In place means the `#
 ## Done this task (each in its commit, the figure at its definition)
 
 MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING:
-- `Map_draw_visible_models` (`game_800203A8.c`): the `switch` with the default (and `case 0:`) first, as the asm lays it out. cc1 then cross-jumps
+- `Map_draw_visible_models` (`world_draw.c`): the `switch` with the default (and `case 0:`) first, as the asm lays it out. cc1 then cross-jumps
   the default's second call into mode 1's, and mode 2's last call into mode 3's. Without `case 0:` the dispatch tree pivots on 2
   (19 lines); with the cases in value order the tails are not shared (35 lines).
 - `func_8003D6DC` (`game_8003BE40.c`): one `Actor_anim_request` call per animation arm, so cc1 cross-jumps the shared tail (one `pick` local and
@@ -55,7 +55,7 @@ Improved, still FUNCTIONAL:
 - `func_80019DE0` (`cd_loader.c`), 39 -> 25 lines. The slot loop counts the byte offset (`i += 8` up to 0x20). Left: the order of the
   0x7F stores; chained or reordered stores don't change it. The 20-min farm permuter run (job `mu7o7dkm`, 168k iterations) reached
   score 130, but only through two devices: 0x7F parked in the loop counter `i`, and an empty `if (D_800821F8) { }`. Not applied.
-- `func_8002CB18` (`game_8002C794.c`), 35 -> 12 lines. The queue records are accessed as `Shadow_queue[i].f6 / .f8 / .fA`. Left: the original
+- `func_8002CB18` (`shadow.c`), 35 -> 12 lines. The queue records are accessed as `Shadow_queue[i].f6 / .f8 / .fA`. Left: the original
   loads +6 before +8. The permuter can't import this file: it rejects the `__asm__` label view of `Shadow_queue_count` (base.c syntax error).
 - `Card_free_blocks` (`game_80064060.c`), 17 -> 10 lines (**RESOLVED, MATCHING since m7-swfix25**: the `.sdata` split per unit, docs/hard/hard-m7-swfix25.md). The pattern is copied with `memcpy(pat, D_8009808C, 7)` into a `u32 pat[6]`. With
   that, the 0x60 frame (the entry at 0x10, a 24-byte buffer at 0x38) and the lw/lh/lb block move are the asm's: the block move gcc expands
@@ -76,7 +76,7 @@ Improved, still FUNCTIONAL:
 - **The signedness of a byte load** (`lb` against `lbu`) shows in the asm. Write the signed read (`*(s8 *)&pl->f44E`, or an `s8` field)
   instead of a cast of the unsigned value.
 
-## The typed-pool lead: `func_8002E7A8` (680 B, `game_8002C794.c`)
+## The typed-pool lead: `func_8002E7A8` (680 B, `shadow.c`)
 
 Measured with probes (asm-label aliases, `extern R T[] __asm__("D_...")`). These are not honest source; they were used only to find what
 the form needs:
@@ -88,7 +88,7 @@ The honest version needs two things:
 1. **Struct work:** retype the pools `Pool_child_effect_records`, `D_8009F108`, `D_800C3580`, `D_8009CF88`, `Pool_class80_records`, `Pool_classC0_records` and `Pool_classE0_records`
    as record arrays across about 8 main files (about 280 uses).
 2. **A ruling:** declare the counters `Pool_child_effect_pending`, `Pool_class20_pending`, `Pool_class40_pending`, `Pool_class60_pending`, `Pool_class80_pending_high`, `Pool_classC0_pending`, `Pool_classE0_pending`
-   and `Pool_class80_in_use_high` as `[]`. `game_80031618.c` declares them as scalars, so this needs an extension of `config/xdecl_exceptions.yaml`.
+   and `Pool_class80_in_use_high` as `[]`. `pool_bearing.c` declares them as scalars, so this needs an extension of `config/xdecl_exceptions.yaml`.
 
 `func_80037440` walks the same pools and is the next candidate once they are typed. The file was restored.
 

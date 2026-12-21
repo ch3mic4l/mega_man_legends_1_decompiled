@@ -51,7 +51,7 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `st1c 0x8010343C` | `St1c_defer_record_3C0_free_343C` (was `func_8010343C`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_80031824`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |
+| `st1c 0x8010343C` | `St1c_defer_record_3C0_free_343C` (was `func_8010343C`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_80031824`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/pool_bearing.c`. |
 
 ### m7-namepass10 r1
 
@@ -63,7 +63,7 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st1c 0x801037A8` | `Museum_stage_effect_kind_handlers` (was `D_801037A8`) | data | `Stg_install_object_tables`, `src/ovl/st1c/text.c:41`, installs the pool dispatch table in scratchpad slot 0x64; main indexes it in src/main/game_states.c:1162. |
 | `st1c 0x801037E0` | `Museum_pool_C0_handlers` (was `D_801037E0`) | data | `Stg_install_object_tables`, `src/ovl/st1c/text.c:42`, installs the pool dispatch table in scratchpad slot 0x68; main indexes it in src/main/game_states.c:1193. |
 | `st1c 0x801037E4` | `Museum_pool_E0_handlers` (was `D_801037E4`) | data | `Stg_install_object_tables`, `src/ovl/st1c/text.c:43`, installs the pool dispatch table in scratchpad slot 0x6C; main indexes it in src/main/game_states.c:1207. |
-| `st1c 0x801038C0` | `Museum_entry_spawn_lists` (was `D_801038C0`) | data | `Stg_entry_setup`, `src/ovl/st1c/text.c:79`, passes the selected spawn list to func_8002EA50 (src/main/game_8002D004.c:947). |
+| `st1c 0x801038C0` | `Museum_entry_spawn_lists` (was `D_801038C0`) | data | `Stg_entry_setup`, `src/ovl/st1c/text.c:79`, passes the selected spawn list to func_8002EA50 (src/main/model_tables.c:947). |
 | `st1c 0x80103998` | `Museum_environment_blocks` (was `D_80103998`) | data | `Stg_entry_setup`, `src/ovl/st1c/text.c:81`, selects an eight-byte environment block and a forty-byte entry record for Scene_apply_environment. |
 | `st1c 0x80103A18` | `Museum_entry_environment_block_indices` (was `D_80103A18`) | data | `Stg_entry_setup`, `src/ovl/st1c/text.c:81`, selects an eight-byte environment block and a forty-byte entry record for Scene_apply_environment. |
 | `st1c 0x80103948` | `Museum_entry_environment_records` (was `D_80103948`) | data | `Stg_entry_setup`, `src/ovl/st1c/text.c:81`, selects an eight-byte environment block and a forty-byte entry record for Scene_apply_environment. |
@@ -97,7 +97,7 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st1c 0x80104488` | `Museum_relic_display_z` (was `D_80104488`) | data | `Museum_step_relic_display`, `src/ovl/st1c/text.c:1883`, uses relic display z: display->f38.z = D_80104488[display->f0C * 4];. |
 | `st1c 0x8010448A` | `Museum_relic_display_yaw` (was `D_8010448A`) | data | `Museum_step_relic_display`, `src/ovl/st1c/text.c:1890`, uses relic display yaw: rot.vy = D_8010448A[display->f0C * 4];. |
 | `st1c 0x80103644` | `Museum_pool_20_kind_4A_subhandlers` (was `D_80103644`) | data | `Stg_install_object_tables`, `src/ovl/st1c/text.c:38`, installs the pool 20 table; row at kind 4A, subkind 0, points to Stg_near_actor_run; Actor_step_pool_20 performs both lookups. |
-| `st1c 0x801044C4` | `Museum_relic_display_keys` (was `D_801044C4`) | data | `Museum_step_relic_display`, `src/ovl/st1c/text.c:1877`, passes the selected relic byte as the key for the stage object table lookup at src/main/game_8002D004.c:1393. |
+| `st1c 0x801044C4` | `Museum_relic_display_keys` (was `D_801044C4`) | data | `Museum_step_relic_display`, `src/ovl/st1c/text.c:1877`, passes the selected relic byte as the key for the stage object table lookup at src/main/model_tables.c:1393. |
 
 #### Proposals held in m7-namepass10 r1
 

@@ -241,7 +241,7 @@ void Nearobj_pair_collide(u32 *pi, u32 *pj, s16 *keep) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003450C", Nearobj_pair_collide);
+INCLUDE_ASM("asm/us/main/nonmatchings/nearobj_collide", Nearobj_pair_collide);
 #endif
 
 typedef struct { s16 zmax, xmin, xmax, ymin, ymax, pad; } NearobjWindow; /* per mode: depth limit, then x min / max and y min / max of the window */

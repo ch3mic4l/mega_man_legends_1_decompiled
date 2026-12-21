@@ -301,8 +301,8 @@ Full unit 22 / 999 / 392 of 380 B.
 Individual link 18 / 979 / 392 of 380 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -962,5 +962,5 @@
          tile = w & 0xFFFF;
          v.pad = 0;
@@ -320,8 +320,8 @@ Full unit 20 / 899 / 388 of 380 B.
 Individual link 18 / 889 / 388 of 380 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -962,6 +962,6 @@
          tile = w & 0xFFFF;
          v.pad = 0;
@@ -341,8 +341,8 @@ Full unit 20 / 799 / 392 of 380 B.
 Individual link 16 / 779 / 392 of 380 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -963,5 +963,5 @@
          v.pad = 0;
          gte_lwc2(0, &v, 0);
@@ -360,8 +360,8 @@ Full unit 37 / 1962 / 388 of 380 B.
 Individual link 36 / 1952 / 388 of 380 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -944,10 +944,9 @@
  void Map_draw_queued_tiles(void) {
      u32 n = D_8009886C[0];
@@ -385,8 +385,8 @@ Full unit 37 / 1832 / 380 of 380 B.
 Individual link 37 / 1827 / 380 of 380 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -944,10 +944,10 @@
  void Map_draw_queued_tiles(void) {
      u32 n = D_8009886C[0];
@@ -411,8 +411,8 @@ Full unit 32 / 990 / 392 of 380 B.
 Individual link 29 / 825 / 392 of 380 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -949,5 +949,5 @@
 
      for (i = 0; i < n; i++) {
@@ -430,8 +430,8 @@ Full unit 32 / 990 / 392 of 380 B.
 Individual link 29 / 825 / 392 of 380 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -945,10 +945,10 @@
      u32 n = D_8009886C[0];
      u32 i;
@@ -1660,8 +1660,8 @@ Full unit 15 / 200 / 1340 of 1344 B.
 Individual link 15 / 200 / 1340 of 1344 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -1947,6 +1947,6 @@
      u0 = *(u8 *)SPAD(0x188);
      v0 = *(u8 *)SPAD(0x189);
@@ -1680,8 +1680,8 @@ Full unit 44 / 925 / 1340 of 1344 B.
 Individual link 44 / 925 / 1340 of 1344 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -1947,10 +1947,10 @@
      u0 = *(u8 *)SPAD(0x188);
      v0 = *(u8 *)SPAD(0x189);
@@ -1705,8 +1705,8 @@ Full unit 44 / 925 / 1340 of 1344 B.
 Individual link 44 / 925 / 1340 of 1344 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -1951,6 +1951,6 @@
      u2 = *(u8 *)SPAD(0x18C);
      u3 = *(u8 *)SPAD(0x18E);
@@ -1725,8 +1725,8 @@ Full unit 15 / 200 / 1340 of 1344 B.
 Individual link 15 / 200 / 1340 of 1344 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -1961,6 +1961,6 @@
      *(u8 *)SPAD(0x198) = (u2 + u3) >> 1; /* the texture bytes of DC: over the low byte of A.x */
      *(u8 *)SPAD(0x199) = (v2 + v3) >> 1;
@@ -1746,8 +1746,8 @@ Full unit 15 / 200 / 1340 of 1344 B.
 Individual link 15 / 200 / 1340 of 1344 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -1999,8 +1999,7 @@
          gte_swc2(24, &mac0, 0);
          if (mac0 > 0) {
@@ -1769,8 +1769,8 @@ Full unit 54 / 2070 / 1340 of 1344 B.
 Individual link 54 / 2070 / 1340 of 1344 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -1957,10 +1957,12 @@
      v2 = *(u8 *)SPAD(0x18D);
      v3 = *(u8 *)SPAD(0x18F);
@@ -1797,8 +1797,8 @@ Full unit 40 / 1255 / 1344 of 1344 B.
 Individual link 40 / 1255 / 1344 of 1344 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -1945,5 +1945,5 @@
      gte_ld_wait();
      gte_rtpt();
@@ -1834,8 +1834,8 @@ Full unit 54 / 3085 / 1340 of 1344 B.
 Individual link 54 / 3085 / 1340 of 1344 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -1946,20 +1946,20 @@
      gte_rtpt();
      u0 = *(u8 *)SPAD(0x188);
@@ -1872,8 +1872,8 @@ Full unit 53 / 2055 / 1340 of 1344 B.
 Individual link 53 / 2055 / 1340 of 1344 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -1945,22 +1945,27 @@
      gte_ld_wait();
      gte_rtpt();
@@ -1930,8 +1930,8 @@ Full unit 51 / 1970 / 1340 of 1344 B.
 Individual link 51 / 1970 / 1340 of 1344 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -1945,22 +1945,22 @@
      gte_ld_wait();
      gte_rtpt();
@@ -1974,8 +1974,8 @@ Full unit 20 / 325 / 1344 of 1344 B.
 Individual link 20 / 325 / 1344 of 1344 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -2000,7 +2000,7 @@
          if (mac0 > 0) {
              prim = *(u32 *)SPAD(0x70);
@@ -1997,8 +1997,8 @@ Full unit 15 / 200 / 1340 of 1344 B.
 Individual link 15 / 200 / 1340 of 1344 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -1945,22 +1945,27 @@
      gte_ld_wait();
      gte_rtpt();
@@ -2055,8 +2055,8 @@ Full unit 20 / 325 / 1344 of 1344 B.
 Individual link 20 / 325 / 1344 of 1344 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -1999,8 +1999,7 @@
          gte_swc2(24, &mac0, 0);
          if (mac0 > 0) {
@@ -2078,8 +2078,8 @@ Full unit 47 / 1830 / 1340 of 1344 B.
 Individual link 47 / 1830 / 1340 of 1344 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -1945,22 +1945,28 @@
      gte_ld_wait();
      gte_rtpt();
@@ -2137,8 +2137,8 @@ Full unit 15 / 200 / 1340 of 1344 B.
 Individual link 15 / 200 / 1340 of 1344 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -1945,22 +1945,27 @@
      gte_ld_wait();
      gte_rtpt();
@@ -2195,8 +2195,8 @@ Full unit 47 / 1825 / 1340 of 1344 B.
 Individual link 47 / 1825 / 1340 of 1344 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -1945,22 +1945,28 @@
      gte_ld_wait();
      gte_rtpt();
@@ -2942,8 +2942,8 @@ Full unit 46 / 1030 / 1344 of 1344 B.
 Individual link 46 / 1030 / 1344 of 1344 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -2864,6 +2864,6 @@
      u2 = *(u8 *)SPAD(0x18C);
      u3 = *(u8 *)SPAD(0x18E);
@@ -2962,8 +2962,8 @@ Full unit 17 / 305 / 1344 of 1344 B.
 Individual link 17 / 305 / 1344 of 1344 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -2860,6 +2860,6 @@
      u0 = *(u8 *)SPAD(0x188);
      v0 = *(u8 *)SPAD(0x189);
@@ -2982,8 +2982,8 @@ Full unit 46 / 1030 / 1344 of 1344 B.
 Individual link 46 / 1030 / 1344 of 1344 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -2860,10 +2860,10 @@
      u0 = *(u8 *)SPAD(0x188);
      v0 = *(u8 *)SPAD(0x189);
@@ -3007,8 +3007,8 @@ Full unit 56 / 2175 / 1344 of 1344 B.
 Individual link 56 / 2175 / 1344 of 1344 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -2870,10 +2870,12 @@
      v2 = *(u8 *)SPAD(0x18D);
      v3 = *(u8 *)SPAD(0x18F);
@@ -3035,8 +3035,8 @@ Full unit 17 / 305 / 1344 of 1344 B.
 Individual link 17 / 305 / 1344 of 1344 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -2911,8 +2911,7 @@
          gte_swc2(24, &clip_area, 0);
          if (clip_area > 0) {
@@ -3058,8 +3058,8 @@ Full unit 17 / 305 / 1344 of 1344 B.
 Individual link 17 / 305 / 1344 of 1344 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -2874,6 +2874,6 @@
      *(u8 *)SPAD(0x198) = (u2 + u3) >> 1; /* the texture bytes of DC: over the low byte of A.x */
      *(u8 *)SPAD(0x199) = (v2 + v3) >> 1;
@@ -3079,8 +3079,8 @@ Full unit 42 / 1360 / 1348 of 1344 B.
 Individual link 42 / 1360 / 1348 of 1344 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -2800,5 +2800,5 @@
      s32 corner_ax, corner_ay, corner_az, corner_bx, corner_by, corner_bz, corner_cx, corner_cy, corner_cz, corner_dx, corner_dy, corner_dz;
      s32 left_x, left_y, left_z, right_x, right_y, right_z;
@@ -3123,8 +3123,8 @@ Full unit 55 / 2160 / 1344 of 1344 B.
 Individual link 55 / 2160 / 1344 of 1344 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -2858,22 +2858,27 @@
      gte_ld_wait();
      gte_rtpt();
@@ -3181,8 +3181,8 @@ Full unit 20 / 420 / 1348 of 1344 B.
 Individual link 20 / 420 / 1348 of 1344 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -2912,7 +2912,7 @@
          if (clip_area > 0) {
              prim_address = *(u32 *)SPAD(0x70);
@@ -3204,8 +3204,8 @@ Full unit 17 / 305 / 1344 of 1344 B.
 Individual link 17 / 305 / 1344 of 1344 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -2858,22 +2858,27 @@
      gte_ld_wait();
      gte_rtpt();
@@ -3262,8 +3262,8 @@ Full unit 20 / 420 / 1348 of 1344 B.
 Individual link 20 / 420 / 1348 of 1344 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -2911,8 +2911,7 @@
          gte_swc2(24, &clip_area, 0);
          if (clip_area > 0) {
@@ -3285,8 +3285,8 @@ Full unit 56 / 3190 / 1344 of 1344 B.
 Individual link 56 / 3190 / 1344 of 1344 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -2859,20 +2859,20 @@
      gte_rtpt();
      u0 = *(u8 *)SPAD(0x188);
@@ -3323,8 +3323,8 @@ Full unit 53 / 2075 / 1344 of 1344 B.
 Individual link 53 / 2075 / 1344 of 1344 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -2858,22 +2858,22 @@
      gte_ld_wait();
      gte_rtpt();
@@ -3367,8 +3367,8 @@ Full unit 49 / 1930 / 1344 of 1344 B.
 Individual link 49 / 1930 / 1344 of 1344 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -2858,22 +2858,28 @@
      gte_ld_wait();
      gte_rtpt();
@@ -3426,8 +3426,8 @@ Full unit 49 / 1935 / 1344 of 1344 B.
 Individual link 49 / 1935 / 1344 of 1344 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -2858,22 +2858,28 @@
      gte_ld_wait();
      gte_rtpt();
@@ -3485,8 +3485,8 @@ Full unit 17 / 305 / 1344 of 1344 B.
 Individual link 17 / 305 / 1344 of 1344 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -2858,22 +2858,27 @@
      gte_ld_wait();
      gte_rtpt();
@@ -4600,8 +4600,8 @@ Full unit 47 / 1970 / 428 of 416 B.
 Individual link 45 / 1960 / 428 of 416 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -2037,5 +2037,5 @@
      Record *rec = PS1_P(Record, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)));
      Record *end = rec + 2048;
@@ -4626,8 +4626,8 @@ Full unit 22 / 678 / 416 of 416 B.
 Individual link 20 / 668 / 416 of 416 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -2038,4 +2038,5 @@
      Record *end = rec + 2048;
      u32 *fns = &D_80089890[mode * 4];
@@ -4658,8 +4658,8 @@ Full unit 20 / 1139 / 416 of 416 B.
 Individual link 18 / 1129 / 416 of 416 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -2037,7 +2037,8 @@
      Record *rec = PS1_P(Record, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)));
      Record *end = rec + 2048;
@@ -4680,8 +4680,8 @@ Full unit 29 / 1235 / 424 of 416 B.
 Individual link 28 / 1090 / 424 of 416 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -2038,4 +2038,5 @@
      Record *end = rec + 2048;
      u32 *fns = &D_80089890[mode * 4];
@@ -4718,8 +4718,8 @@ Full unit 20 / 1139 / 416 of 416 B.
 Individual link 18 / 1129 / 416 of 416 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -2037,7 +2037,9 @@
      Record *rec = PS1_P(Record, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)));
      Record *end = rec + 2048;
@@ -4755,8 +4755,8 @@ Full unit 69 / 2245 / 428 of 416 B.
 Individual link 69 / 2105 / 428 of 416 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -2031,10 +2031,13 @@
      typedef struct {u32 v1, model;} Tail;
      typedef struct {u32 v0; Tail tail;} Record;
@@ -4819,8 +4819,8 @@ Full unit 17 / 1174 / 416 of 416 B.
 Individual link 15 / 1164 / 416 of 416 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -2036,4 +2036,5 @@
      u32 *bits = block;
      Record *rec = PS1_P(Record, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)));
@@ -4873,8 +4873,8 @@ Full unit 24 / 1059 / 416 of 416 B.
 Individual link 22 / 1049 / 416 of 416 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -2036,4 +2036,5 @@
      u32 *bits = block;
      Record *rec = PS1_P(Record, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)));
@@ -4926,8 +4926,8 @@ Full unit 24 / 1059 / 416 of 416 B.
 Individual link 22 / 1049 / 416 of 416 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -2036,4 +2036,5 @@
      u32 *bits = block;
      Record *rec = PS1_P(Record, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)));
@@ -4975,8 +4975,8 @@ Full unit 69 / 2245 / 428 of 416 B.
 Individual link 69 / 2105 / 428 of 416 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -2031,10 +2031,13 @@
      typedef struct {u32 v1, model;} Tail;
      typedef struct {u32 v0; Tail tail;} Record;
@@ -5035,8 +5035,8 @@ Full unit 34 / 1222 / 420 of 416 B.
 Individual link 34 / 1082 / 420 of 416 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -2036,19 +2036,21 @@
      u32 *bits = block;
      Record *rec = PS1_P(Record, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)));
@@ -5087,8 +5087,8 @@ Full unit 19 / 1879 / 416 of 416 B.
 Individual link 17 / 1869 / 416 of 416 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -2036,4 +2036,5 @@
      u32 *bits = block;
      Record *rec = PS1_P(Record, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)));
@@ -5141,8 +5141,8 @@ Full unit 17 / 1174 / 416 of 416 B.
 Individual link 15 / 1164 / 416 of 416 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -2036,4 +2036,5 @@
      u32 *bits = block;
      Record *rec = PS1_P(Record, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)));
@@ -5195,8 +5195,8 @@ Full unit 17 / 1174 / 416 of 416 B.
 Individual link 15 / 1164 / 416 of 416 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -2036,4 +2036,5 @@
      u32 *bits = block;
      Record *rec = PS1_P(Record, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)));
@@ -5244,8 +5244,8 @@ Full unit 47 / 1970 / 428 of 416 B.
 Individual link 45 / 1960 / 428 of 416 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -2956,5 +2956,5 @@
      Record *rec = PS1_P(Record, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)));
      Record *end = rec + 2048;
@@ -5270,8 +5270,8 @@ Full unit 22 / 678 / 416 of 416 B.
 Individual link 20 / 668 / 416 of 416 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -2957,4 +2957,5 @@
      Record *end = rec + 2048;
      u32 *fns = &D_80089890[mode * 4];
@@ -5302,8 +5302,8 @@ Full unit 20 / 1139 / 416 of 416 B.
 Individual link 18 / 1129 / 416 of 416 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -2956,7 +2956,8 @@
      Record *rec = PS1_P(Record, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)));
      Record *end = rec + 2048;
@@ -5324,8 +5324,8 @@ Full unit 29 / 1235 / 424 of 416 B.
 Individual link 28 / 1090 / 424 of 416 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -2957,4 +2957,5 @@
      Record *end = rec + 2048;
      u32 *fns = &D_80089890[mode * 4];
@@ -5362,8 +5362,8 @@ Full unit 20 / 1139 / 416 of 416 B.
 Individual link 18 / 1129 / 416 of 416 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -2956,7 +2956,9 @@
      Record *rec = PS1_P(Record, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)));
      Record *end = rec + 2048;
@@ -5399,8 +5399,8 @@ Full unit 69 / 2245 / 428 of 416 B.
 Individual link 69 / 2105 / 428 of 416 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -2950,10 +2950,13 @@
      typedef struct {u32 v1, model;} Tail;
      typedef struct {u32 v0; Tail tail;} Record;
@@ -5459,8 +5459,8 @@ Full unit 24 / 1059 / 416 of 416 B.
 Individual link 22 / 1049 / 416 of 416 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -2955,4 +2955,5 @@
      u32 *bits = block;
      Record *rec = PS1_P(Record, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)));
@@ -5508,8 +5508,8 @@ Full unit 24 / 1059 / 416 of 416 B.
 Individual link 22 / 1049 / 416 of 416 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -2955,4 +2955,5 @@
      u32 *bits = block;
      Record *rec = PS1_P(Record, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)));
@@ -5561,8 +5561,8 @@ Full unit 17 / 1174 / 416 of 416 B.
 Individual link 15 / 1164 / 416 of 416 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -2955,4 +2955,5 @@
      u32 *bits = block;
      Record *rec = PS1_P(Record, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)));
@@ -5615,8 +5615,8 @@ Full unit 69 / 2245 / 428 of 416 B.
 Individual link 69 / 2105 / 428 of 416 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -2950,10 +2950,13 @@
      typedef struct {u32 v1, model;} Tail;
      typedef struct {u32 v0; Tail tail;} Record;
@@ -5679,8 +5679,8 @@ Full unit 34 / 1222 / 420 of 416 B.
 Individual link 34 / 1082 / 420 of 416 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -2955,19 +2955,21 @@
      u32 *bits = block;
      Record *rec = PS1_P(Record, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)));
@@ -5731,8 +5731,8 @@ Full unit 17 / 1174 / 416 of 416 B.
 Individual link 15 / 1164 / 416 of 416 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -2955,4 +2955,5 @@
      u32 *bits = block;
      Record *rec = PS1_P(Record, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)));
@@ -5778,8 +5778,8 @@ Full unit 17 / 1174 / 416 of 416 B.
 Individual link 15 / 1164 / 416 of 416 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -2955,4 +2955,5 @@
      u32 *bits = block;
      Record *rec = PS1_P(Record, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)));
@@ -5832,8 +5832,8 @@ Full unit 19 / 1879 / 416 of 416 B.
 Individual link 17 / 1869 / 416 of 416 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -2955,4 +2955,5 @@
      u32 *bits = block;
      Record *rec = PS1_P(Record, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)));
@@ -5888,8 +5888,8 @@ Full unit 25 / 830 / 420 of 424 B.
 Individual link 19 / 795 / 420 of 424 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -675,5 +675,5 @@
      v.pad = 0;
      gte_lwc2(0, &v, 0);
@@ -5907,8 +5907,8 @@ Full unit 27 / 1140 / 420 of 424 B.
 Individual link 21 / 1105 / 420 of 424 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -674,5 +674,5 @@
      v.vy = -((u32)(tile & 0x1F00) >> 1);
      v.pad = 0;
@@ -5926,8 +5926,8 @@ Full unit 23 / 835 / 416 of 424 B.
 Individual link 24 / 975 / 416 of 424 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -674,6 +674,6 @@
      v.vy = -((u32)(tile & 0x1F00) >> 1);
      v.pad = 0;
@@ -5947,8 +5947,8 @@ Full unit 28 / 1280 / 420 of 424 B.
 Individual link 22 / 1245 / 420 of 424 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -678,5 +678,5 @@
      fog = MEMMAP_PTR(SCRATCHPAD(0x130)); /* the original's two instructions of load delay (no gte_ld_wait) */
      gte_mvmva(1, 0, 0, 0, 0);
@@ -5966,8 +5966,8 @@ Full unit 19 / 690 / 424 of 424 B.
 Individual link 14 / 525 / 424 of 424 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -669,4 +669,5 @@
      s32 depth;
      u32 *fog;
@@ -6008,8 +6008,8 @@ Full unit 28 / 1280 / 420 of 424 B.
 Individual link 22 / 1245 / 420 of 424 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -669,4 +669,5 @@
      s32 depth;
      u32 *fog;
@@ -6057,8 +6057,8 @@ Full unit 21 / 1140 / 424 of 424 B.
 Individual link 15 / 970 / 424 of 424 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -669,4 +669,5 @@
      s32 depth;
      u32 *fog;
@@ -6106,8 +6106,8 @@ Full unit 31 / 945 / 424 of 424 B.
 Individual link 26 / 780 / 424 of 424 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -669,4 +669,5 @@
      s32 depth;
      u32 *fog;
@@ -6142,8 +6142,8 @@ Full unit 24 / 820 / 420 of 424 B.
 Individual link 18 / 785 / 420 of 424 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -669,4 +669,5 @@
      s32 depth;
      u32 *fog;
@@ -6876,8 +6876,8 @@ Full unit 31 / 1360 / 464 of 484 B.
 Individual link 31 / 1360 / 464 of 484 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -3643,6 +3643,6 @@
                      SVECTOR *b_ = vt + ((w & 0xFF00) >> 8);
                      SVECTOR *c_ = vt + ((w >> 16) & 0xFF);
@@ -6897,8 +6897,8 @@ Full unit 31 / 1360 / 464 of 484 B.
 Individual link 31 / 1360 / 464 of 484 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -3617,7 +3617,7 @@
   * or'ed in (the quad code). */
  void Mesh_draw_gouraud_quads(MeshHdr *mesh, u32 *ot, u32 *verts) {
@@ -6919,8 +6919,8 @@ Full unit 39 / 2310 / 488 of 484 B.
 Individual link 39 / 2310 / 488 of 484 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -3626,4 +3626,8 @@
      u32 w;
      s32 t[2];
@@ -6972,8 +6972,8 @@ Full unit 31 / 875 / 480 of 484 B.
 Individual link 31 / 875 / 480 of 484 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -3626,4 +3626,5 @@
      u32 w;
      s32 t[2];
@@ -7005,8 +7005,8 @@ Full unit 36 / 2100 / 488 of 484 B.
 Individual link 36 / 2100 / 488 of 484 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -3626,4 +3626,8 @@
      u32 w;
      s32 t[2];
@@ -7053,8 +7053,8 @@ Full unit 34 / 1085 / 480 of 484 B.
 Individual link 34 / 1085 / 480 of 484 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -3626,4 +3626,5 @@
      u32 w;
      s32 t[2];
@@ -7769,8 +7769,8 @@ Full unit 49 / 1440 / 416 of 436 B.
 Individual link 49 / 1440 / 416 of 436 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -3547,7 +3547,7 @@
   * old entry's word in the tag, becomes the entry, and its first colour word is the colour word at scratchpad 0xE4. */
  void Mesh_draw_gouraud_tris(MeshHdr *mesh, u32 *ot, u32 *verts) {
@@ -7791,8 +7791,8 @@ Full unit 49 / 1440 / 416 of 436 B.
 Individual link 49 / 1440 / 416 of 436 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -3575,6 +3575,6 @@
                      SVECTOR *b_ = vt + ((w & 0xFF00) >> 8);
                      SVECTOR *c_ = vt + ((w & byte2_mask) >> 16);
@@ -7812,8 +7812,8 @@ Full unit 49 / 2225 / 456 of 436 B.
 Individual link 49 / 2225 / 456 of 436 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -3555,4 +3555,8 @@
      u32 w;
      s32 t[2];
@@ -7865,8 +7865,8 @@ Full unit 53 / 2425 / 464 of 436 B.
 Individual link 53 / 2425 / 464 of 436 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -3555,4 +3555,8 @@
      u32 w;
      s32 t[2];
@@ -7913,8 +7913,8 @@ Full unit 43 / 1415 / 440 of 436 B.
 Individual link 43 / 1415 / 440 of 436 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -3555,4 +3555,5 @@
      u32 w;
      s32 t[2];
@@ -7946,8 +7946,8 @@ Full unit 49 / 2175 / 448 of 436 B.
 Individual link 49 / 2175 / 448 of 436 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -3555,4 +3555,5 @@
      u32 w;
      s32 t[2];
@@ -9928,8 +9928,8 @@ Full unit 81 / 6842 / 384 of 432 B.
 Individual link 78 / 6547 / 384 of 432 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -3992,6 +3992,7 @@
      }
      Draw_timer_last[0] = VSync(1);
@@ -9960,8 +9960,8 @@ Full unit 66 / 6695 / 384 of 432 B.
 Individual link 62 / 6395 / 384 of 432 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -3985,5 +3985,4 @@
   * low 16 bits) go to Draw_elapsed_jointed_5A4 and Draw_elapsed_jointed_3C0, Draw_timer_last holds the last reading. */
  void Model_draw_jointed_pools(void) {
@@ -9998,8 +9998,8 @@ Full unit 50 / 2800 / 436 of 432 B.
 Individual link 34 / 2720 / 436 of 432 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -3994,10 +3994,10 @@
      for (i = 3; i >= 0; i--) {
          obj = D_800C3580 + i * 0x5A4;
@@ -10042,8 +10042,8 @@ Full unit 51 / 2050 / 436 of 432 B.
 Individual link 35 / 1970 / 436 of 432 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -3992,24 +3992,26 @@
      }
      Draw_timer_last[0] = VSync(1);
@@ -10093,8 +10093,8 @@ Full unit 47 / 2490 / 436 of 432 B.
 Individual link 31 / 2410 / 436 of 432 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -3985,5 +3985,5 @@
   * low 16 bits) go to Draw_elapsed_jointed_5A4 and Draw_elapsed_jointed_3C0, Draw_timer_last holds the last reading. */
  void Model_draw_jointed_pools(void) {
@@ -10350,8 +10350,8 @@ Full unit 110 / 4793 / 768 of 852 B.
 Individual link 102 / 4753 / 768 of 852 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -1462,7 +1462,7 @@
      for (i = 0; i < 0x20; i++, p += 0x10C) { /* PS1-layout */
          if (p[2] == 0x33 && (p[0] & 1) != 0 && p[3] == 0xFE) {
@@ -10375,8 +10375,8 @@ Full unit 132 / 3487 / 1688 of 1700 B.
 Individual link 127 / 3442 / 1688 of 1700 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -341,9 +341,5 @@
      D_8009886C[0] = 0;
      gte_ctc2_tv(MEMMAP_PTR(SCRATCHPAD(0x30)));
@@ -10400,8 +10400,8 @@ Full unit 110 / 4860 / 860 of 932 B.
 Individual link 106 / 4830 / 860 of 932 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -3724,5 +3724,5 @@
              if (r0 != 0) {
                  c = (D_800BBCF8[(*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 0x1F) * 2] >> 6) + 0xBF;
@@ -10419,8 +10419,8 @@ Full unit 118 / 5595 / 856 of 932 B.
 Individual link 114 / 5565 / 856 of 932 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -3740,6 +3740,6 @@
      }
      t0 = z - 0x100;
@@ -10493,8 +10493,8 @@ Full unit 136 / 6558 / 1088 of 1088 B.
 Individual link 136 / 6558 / 1088 of 1088 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -3881,4 +3881,6 @@
      u8 *face;
 
@@ -10537,8 +10537,8 @@ Full unit 137 / 3561 / 1128 of 1152 B.
 Individual link 137 / 3561 / 1128 of 1152 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -4594,5 +4594,5 @@
      u16 *uv = PS1_P(u16, *(u32 *)(mesh + 4)); /* PS1-layout */
      u32 w = *(u32 *)(mesh + 0xC); /* PS1-layout */
@@ -10707,8 +10707,8 @@ Full unit 140 / 6110 / 908 of 936 B.
 Individual link 137 / 6085 / 908 of 936 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -3311,5 +3311,5 @@
              u8 *packet = PS1_P(u8, address);
              u32 uv, offset;
@@ -10728,8 +10728,8 @@ Full unit 151 / 4742 / 1064 of 1072 B.
 Individual link 151 / 4742 / 1064 of 1072 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -4130,4 +4130,6 @@
      u8 *rec;
 
@@ -10772,8 +10772,8 @@ Full unit 151 / 3201 / 996 of 996 B.
 Individual link 151 / 3201 / 996 of 996 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -4796,5 +4796,6 @@
      u32 colour, address;
      s32 n;
@@ -10825,8 +10825,8 @@ Full unit 166 / 5510 / 2072 of 2072 B.
 Individual link 161 / 5345 / 2072 of 2072 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -2187,5 +2187,5 @@
      u32 colw = pair[0];
      u32 nfaces = facew >> 24;
@@ -10896,8 +10896,8 @@ Full unit 170 / 5500 / 2424 of 2412 B.
 Individual link 169 / 5495 / 2424 of 2412 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -2524,5 +2524,5 @@
      u32 colw = ((u32 *)pair)[0];
      u32 nfaces = facew >> 24;
@@ -10942,8 +10942,8 @@ Full unit 174 / 4310 / 1316 of 1320 B.
 Individual link 165 / 4225 / 1316 of 1320 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -1235,5 +1235,5 @@
      dx = D_800A39F0[0] - D_800A3A00[0];
      dz = D_800A39F0[2] - D_800A3A00[2];
@@ -10963,8 +10963,8 @@ Full unit 183 / 5351 / 1988 of 1988 B.
 Individual link 179 / 5331 / 1988 of 1988 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -1665,5 +1665,5 @@
      u32 colw = ((u32 *)pair)[0];
      u32 nfaces = facew >> 24;
@@ -11009,8 +11009,8 @@ Full unit 199 / 7207 / 1996 of 1988 B.
 Individual link 197 / 7197 / 1996 of 1988 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -3081,5 +3081,5 @@
      u32 uv_word = ((u32 *)pair)[0];
      u32 faces_left = face_word >> 24;
@@ -11081,8 +11081,8 @@ Full unit 176 / 9030 / 1320 of 1344 B.
 Individual link 170 / 9000 / 1320 of 1344 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -4330,12 +4330,6 @@
      shift = *(u8 *)SPAD(0x74);
      if (shift == 0) {
@@ -11123,8 +11123,8 @@ Full unit 169 / 8135 / 1300 of 1344 B.
 Individual link 163 / 8105 / 1300 of 1344 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -4330,12 +4330,6 @@
      shift = *(u8 *)SPAD(0x74);
      if (shift == 0) {
@@ -11174,8 +11174,8 @@ Full unit 173 / 9115 / 1324 of 1344 B.
 Individual link 167 / 9085 / 1324 of 1344 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -4328,14 +4328,7 @@
      u32 clut, w0;
 
@@ -11225,8 +11225,8 @@ Full unit 170 / 8790 / 1328 of 1344 B.
 Individual link 164 / 8760 / 1328 of 1344 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -4330,14 +4330,8 @@
      shift = *(u8 *)SPAD(0x74);
      if (shift == 0) {
@@ -11275,8 +11275,8 @@ Full unit 163 / 7995 / 1312 of 1344 B.
 Individual link 157 / 7965 / 1312 of 1344 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -4328,16 +4328,9 @@
      u32 clut, w0;
 
@@ -11343,8 +11343,8 @@ Full unit 279 / 7960 / 1656 of 1744 B.
 Individual link 279 / 7960 / 1656 of 1744 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -5172,5 +5172,5 @@
      u8 *head = PS1_P(u8, list);
      u32 *ctab = PS1_P(u32, colour_table);
@@ -11388,8 +11388,8 @@ Full unit 279 / 17621 / 1508 of 1344 B.
 Individual link 279 / 17621 / 1508 of 1344 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -1018,4 +1018,5 @@
      u32 *screen_xy = SPAD(0x150);
      u8 *idx;
@@ -11448,8 +11448,8 @@ Full unit 324 / 8743 / 1728 of 1796 B.
 Individual link 324 / 8743 / 1728 of 1796 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -4989,5 +4989,5 @@
      u8 *head = PS1_P(u8, list);
      u32 *ctab = PS1_P(u32, colour_table);
@@ -11493,8 +11493,8 @@ Full unit 429 / 39091 / 1420 of 1740 B.
 Individual link 429 / 39086 / 1420 of 1740 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -921,5 +921,187 @@
  /* Draws the tile at src at pos with Tile_faces, without the subdivision variant (Tile_draw_subdivided is the one with it). */
  void Tile_draw(u8 *src, SVECTOR *pos, u32 flags) {
@@ -11694,8 +11694,8 @@ Full unit 424 / 39270 / 1464 of 1740 B.
 Individual link 424 / 39265 / 1464 of 1740 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -921,5 +921,189 @@
  /* Draws the tile at src at pos with Tile_faces, without the subdivision variant (Tile_draw_subdivided is the one with it). */
  void Tile_draw(u8 *src, SVECTOR *pos, u32 flags) {
@@ -11899,8 +11899,8 @@ Full unit 433 / 43982 / 1524 of 1848 B.
 Individual link 433 / 43977 / 1524 of 1848 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -991,5 +991,187 @@
   * its primitives and moves the write pointer itself and returns the one that heads the chain. (Called from Map_draw_queued_tiles with the tile word as flags.) */
  void Tile_draw_subdivided(u8 *src, SVECTOR *pos, u32 flags) {
@@ -12100,8 +12100,8 @@ Full unit 445 / 44579 / 1600 of 1848 B.
 Individual link 445 / 44434 / 1600 of 1848 B.
 
 ```diff
---- a/src/main/game_800203A8.c
-+++ b/src/main/game_800203A8.c
+--- a/src/main/world_draw.c
++++ b/src/main/world_draw.c
 @@ -991,5 +991,189 @@
   * its primitives and moves the write pointer itself and returns the one that heads the chain. (Called from Map_draw_queued_tiles with the tile word as flags.) */
  void Tile_draw_subdivided(u8 *src, SVECTOR *pos, u32 flags) {

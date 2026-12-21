@@ -117,7 +117,7 @@ vram of their first function (the CLAUDE.md default style); rename one in a `[sy
 What it does to the rules that used to block functions:
 
 1. **Jump tables at 4 mod 8 now match** in their own file: the 33 functions that were blocked (36 tables) are in
-   `motion_script.c`, `cd_loader.c`, `game_800320B8.c` (now `actor_anim.c` and `game_8003450C.c`), `game_8003BE40.c`, `game_80043F34.c` and
+   `motion_script.c`, `cd_loader.c`, `game_800320B8.c` (now `actor_anim.c` and `nearobj_collide.c`), `game_8003BE40.c`, `game_80043F34.c` and
    `game_800485E4.c`, and all 58 functions with a jump table can become C. `next.py` reads the parity from each
    function's own `.s` relative to the file's `.rodata`, so it needed no change. A table in a wrong place shows up in
    `make check` as one 4 bytes off (measured before the split: `func_80040E9C` moved its table from 0x80010C54 to

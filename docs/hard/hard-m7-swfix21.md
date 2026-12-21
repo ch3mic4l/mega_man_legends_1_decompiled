@@ -45,7 +45,7 @@ m7-mainsecond3 (2026-10-28), no match: the whole return as one expression, `((b 
 register (`s2`) while `arg0` stays live in `s0` until the second call's delay slot, and copies `a1` into `s1` before the first call; cc1 puts
 `a` in `s0`'s place. No further forms worth trying; stays FUNCTIONAL.
 
-### `func_80025874` (`game_800203A8.c`): 13 differing lines, unchanged
+### `func_80025874` (`world_draw.c`): 13 differing lines, unchanged
 
 One variable for the head word and then the counter (`u32 i = *(u32 *)arg0; ... i = 0;`) gets the original's register sharing, but `i`
 and `entry` sit in `s0` / `s1` swapped (13 lines, score 575). With `arg0` reused as the entry pointer (forms g, j): 11 lines, 144 against
@@ -123,5 +123,5 @@ queued and not run.
 - `Moji_draw_E5_short_list_text_request`, `Actor_seek_target`, `Stage_effect_pickup_test`: register-allocation gaps that earlier tasks have already worked through with the permuter
   (their comments); nothing new to try.
 - `func_8005382C`: its 11-line form needs `Frame_skip_scene_draw` declared `[]`, which lane 4 is doing (m7-lane4f).
-- The `game_80031618.c` functions: the file's `-G0` question is not settled.
+- The `pool_bearing.c` functions: the file's `-G0` question is not settled.
 - `func_8002D464` / `func_8002D4B8`: lane 4's.

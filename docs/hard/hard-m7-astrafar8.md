@@ -40,8 +40,8 @@ In a disposable MJS checkout, run `make check` and `make expected` for the linke
 F118 candidate SHA-256 `52fece9bd3804f9761f0fd173fc33925c2918e253de5336ab4f858b22f9f192a`
 
 ```diff
---- a/src/main/game_8003450C.c
-+++ b/src/main/game_8003450C.c
+--- a/src/main/nearobj_collide.c
++++ b/src/main/nearobj_collide.c
 @@ -90,0 +91 @@
 +#include "ps1ops.h"
 @@ -95,6 +96,9 @@

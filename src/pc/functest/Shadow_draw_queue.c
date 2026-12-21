@@ -16,7 +16,7 @@
 #include <limits.h>
 #include <string.h>
 
-/* Same compatible record type and prototype as game_8002C794.c. */
+/* Same compatible record type and prototype as shadow.c. */
 typedef struct {
     u16 x;
     s16 ground_y;

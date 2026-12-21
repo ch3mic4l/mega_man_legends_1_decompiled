@@ -1,5 +1,5 @@
 /* DATA-OK: test file, not game data (offsets, flag bits, format strings of our own and synthetic values only). */
-/* Equivalence test of `Debug_text_append` (src/main/game_8001FE38.c; asm: asm/us/main/nonmatchings/game_8001FE38/Debug_text_append.s of the matching build's
+/* Equivalence test of `Debug_text_append` (src/main/debug_text_append.c; asm: asm/us/main/nonmatchings/debug_text_append/Debug_text_append.s of the matching build's
  * split, 1,348 bytes): the debug-text formatter, a variadic function that appends a record to the buffer at Debug_text_queue through the cursor Debug_text_queue_end (m7-card-t8h).
  * The expectation is the asm read instruction by instruction, written as `model()` below with its registers (v0, v1, a0..a3, s0 = the variadic walk, s1 = 0x10000000, the
  * stack slot 0x24(sp) = the format pointer) and its labels over a shadow image of the windows, in the asm's load/store order:

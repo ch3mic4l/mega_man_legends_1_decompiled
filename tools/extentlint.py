@@ -1581,7 +1581,7 @@ CALLEE_NEED = {
                       1: (12, "stage_sounds.c: fix[0..2] += off[0..2], then Math_round_fixed_to_s16 reads them (m7-swarm14 r1a 2, r1a 3)")},
     "Math_round_fixed_to_s16": {0: (12, "stage_sounds.c: reads arg0[0..2], three words (m7-swarm13 r1b 3)"),
                       1: (6, "stage_sounds.c: writes arg1[0..2], three halfwords (m7-swarm13 r1b 3)")},
-    "Bearing_turn_quadrant": {1: (8, "game_80031618: reads a halfword at its second argument + 6 (m7-swarm14 r1b 2)")},
+    "Bearing_turn_quadrant": {1: (8, "pool_bearing: reads a halfword at its second argument + 6 (m7-swarm14 r1b 2)")},
     "Nearobj_append_single": {0: (8, "nearobj_table.c: copies the 8 bytes at a (NearSrc8) into the table (read of the source)"),
                       5: (8, "nearobj_table.c: reads and writes the word at f + 4 (m7-swarm13 r1b 1)")},
     "Nearobj_append_pair": {0: (8, "nearobj_table.c: two-record variant, the 8 bytes at a"), 2: (8, "nearobj_table.c: the 8 bytes at a2"),

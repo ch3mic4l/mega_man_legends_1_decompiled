@@ -9,7 +9,7 @@ import namepreflight  # noqa: E402
 
 HEAD = "# Claims\n\n| lane | scope | state |\n|---|---|---|\n"
 CALLER = "src/ovl/st05/text_80110D38.c"
-DEF = "src/main/game_80031618.c"
+DEF = "src/main/pool_bearing.c"
 SYM = "config/symbols.us.main.txt"
 FIX_OLD = "src/pc/functest/func_80031734.c"
 CLEAN = "void func_80031734(void) {\n    D_800B0000 = 1;\n}\n"

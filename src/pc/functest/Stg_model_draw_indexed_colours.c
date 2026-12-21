@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, scratchpad offsets, thresholds and expected values derived by hand from the asm. */
-/* Equivalence test of `Stg_model_draw_indexed_colours` (src/main/game_800203A8.c, 892 bytes, the model draw step; FUNCTIONAL in m7-userpath42, MATCHING since m7-lane6big12, the test kept). The asm is Stg_model_draw_indexed_colours.s of the
+/* Equivalence test of `Stg_model_draw_indexed_colours` (src/main/world_draw.c, 892 bytes, the model draw step; FUNCTIONAL in m7-userpath42, MATCHING since m7-lane6big12, the test kept). The asm is Stg_model_draw_indexed_colours.s of the
  * matching build's split, in the order of its accesses (rec = the first argument, flags = the second, sp(n) = the scratchpad word or halfword at n):
  *
  *   - GTE control registers 0..7 = the eight words sp(8..0x24) (RT11..RT33, TRX..TRZ; control 4 keeps the sign-extended low half); data registers 0, 1 = the words at rec+0x24, rec+0x28 (V0);

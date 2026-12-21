@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived layout offsets, depths, slot numbers, colour words and tag lengths of the rows. */
-/* Equivalence test of `Mesh_draw_textured` (src/main/game_800203A8.c; MATCHING since m7-fableswarm1, test kept), pattern T of the ptrorder audit: draws a mesh (a head with a triangle list, a quad list and
+/* Equivalence test of `Mesh_draw_textured` (src/main/world_draw.c; MATCHING since m7-fableswarm1, test kept), pattern T of the ptrorder audit: draws a mesh (a head with a triangle list, a quad list and
  * a vertex table of 8-byte vertices) into the ordering table at scratchpad 0x3C from the write pointer at scratchpad 0x70: one 0x20-byte triangle (tag length 7) per
  * triangle record, one 0x28-byte quad (length 9) per quad record. Stage21 fixture rule (rendtest.h): complete images, literal rows, the asm model, random sweeps, controls.
  *

@@ -113,7 +113,7 @@ serially on eight cores, with automatic placement. Every collector returned 0 an
 | `src/main/game_800485E4.c` | decomp, lane3 |
 | `src/main/game_8003BE40.c` | decomp |
 | `src/main/game_80043F34.c` | decomp |
-| `src/main/game_800203A8.c` | decomp, lane3 |
+| `src/main/world_draw.c` | decomp, lane3 |
 | `src/main/cd_loader.c` | decomp, farmhits |
 | `src/main/actor_anim.c` | decomp |
 

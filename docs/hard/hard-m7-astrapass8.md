@@ -94,15 +94,15 @@ Trial `wrapped-fields-explicit-call-z`: 6 differing lines, 372/368 B, score 125.
 
 ### F111 func_8002EA50
 
-Baseline: `diff: func_8002EA50 (main/game_8002D004) (nonmatching): 68 differing lines, size 1096 vs 1088 bytes (score 2245)`.
+Baseline: `diff: func_8002EA50 (main/model_tables) (nonmatching): 68 differing lines, size 1096 vs 1088 bytes (score 2245)`.
 
 Trial `reverse-stage-byte`: 66 differing lines, 1096/1088 B, score 1795.
 
-`.venv/bin/python tools/diff.py func_8002EA50 --unit main/game_8002D004 --nonmatching`
+`.venv/bin/python tools/diff.py func_8002EA50 --unit main/model_tables --nonmatching`
 
 ```diff
---- a/src/main/game_8002D004.c
-+++ b/src/main/game_8002D004.c
+--- a/src/main/model_tables.c
++++ b/src/main/model_tables.c
 @@ -957,0 +958 @@
 +                *(u32 *)(q - 0x4C) = r->w8;
 @@ -959 +959,0 @@

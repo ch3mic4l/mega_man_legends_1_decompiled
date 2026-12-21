@@ -15,7 +15,7 @@ MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING:
   - The row as a cast of the symbol, `((HudRow *)Hud_work)[i + 2]`: 39 lines (cc1 holds the base in a register).
   - The word as `.row[i + 2].w10` (or `.row[2 + i]`): 25 lines, 184 against 200 B.
   - The rows through an asm-label alias of `Hud_work` (a probe only): the loop's registers matched, which pointed at the array type.
-- `Actor_texture_select_cells` (`game_8002D004.c`, 204 B), 30 lines before. Each value's quotient and remainder in locals (`row = x / 6; col = x % 6;`),
+- `Actor_texture_select_cells` (`model_tables.c`, 204 B), 30 lines before. Each value's quotient and remainder in locals (`row = x / 6; col = x % 6;`),
   scaled in their own statements (`row *= 0x33; col *= 0x2A;`) and joined as `row << 8 | col`. The old FUNCTIONAL comment blamed the
   a2 / a3 temporaries on extra call arguments; they are plain temporaries of the remainder and the multiply-high word. Figures:
   - `(x / 6) * 0x3300 | (x % 6) * 0x2A` (the old form): 30 lines; the operands of `|` swapped: 33 (score 688).
@@ -24,7 +24,7 @@ MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING:
 
 ## Improved, still FUNCTIONAL
 
-- `Actor_texture_apply_uv_offset` (`game_8002D004.c`, 348 B), 78 -> 3 lines (score 2,820 -> 15), committed (`d1b0eaf7`) (**RESOLVED, MATCHING since m7-swfix25**: the permuter's reuse of `hdr` below, under the user's ruling of 2026-10-24; docs/hard/hard-m7-swfix25.md). Both loops as plain
+- `Actor_texture_apply_uv_offset` (`model_tables.c`, 348 B), 78 -> 3 lines (score 2,820 -> 15), committed (`d1b0eaf7`) (**RESOLVED, MATCHING since m7-swfix25**: the permuter's reuse of `hdr` below, under the user's ruling of 2026-10-24; docs/hard/hard-m7-swfix25.md). Both loops as plain
   `for` loops over `i` and `j` with the word index written out at each access, `pa[i * 0x11 + j * 8 + 3] = sa[i * 0x11 + j * 8 + 3] + offset`
   (and `i * 0x15 + j * 0xA` for B), the copies' address computed before the loops, no `if (n != 0)` around them. cc1 then keeps the inner
   index in a register and shifts it per access, as the asm does. The committed form translates each array with `PS1_P` at the access
@@ -46,14 +46,14 @@ MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING:
 
 ## Tried, still FUNCTIONAL (figures for the next attempt)
 
-- `func_8002D320` (`game_8002D004.c`, 228 B), 44 -> 37 lines (score 2,025 -> 570). The loops as `for (i = 0; i < na; i += 3)` with
+- `func_8002D320` (`model_tables.c`, 228 B), 44 -> 37 lines (score 2,025 -> 570). The loops as `for (i = 0; i < na; i += 3)` with
   `oa[i] = ia[i] + arg2` give the asm's loop shape and its 0x10 frame. The best: `tab` as a `u32 *` and each word written as
   `tab[di * 5 + 5]`, `tab[si * 5 + 6]`, ... (`di` / `si` the two halves of arg1), which gives the asm's row addresses (`(idx * 0x14) + tab`).
   Left: the counts word's and the loop pointers' registers (the asm loops on the first output pointer itself, on a copy of the input).
   Figures: the loops over byte-offset rows: 40 lines (score 900); with `di` / `si` locals: 39 (score 610); `na *= 3` as statements: 34
   (score 1,130, 228 B) and with the word index 32 (score 810, 224 B); a `counts` local, `i + 0`, `s32 i`: 37; the indices written out
   without `di` / `si`: 38; the records typed (a 0x14 `Key` with the counts at +0x14, or a `Key` array from `tab + 1`): 40 to 42.
-- `func_8002C8CC` (`game_8002C794.c`, 324 B): 24 lines (score 1,003) with the count as the plain scalar `Shadow_queue_count` (the FUNCTIONAL body
+- `func_8002C8CC` (`shadow.c`, 324 B): 24 lines (score 1,003) with the count as the plain scalar `Shadow_queue_count` (the FUNCTIONAL body
   reads it through the asm-label view `Shadow_queue_count_view`, declared only inside the earlier `NON_MATCHING` block, so the body can't be built
   in place as it is). Left: the asm keeps `n` in s2 and `n * 12` in s1 across the probe call; here they are swapped. The queue records as
   `Shadow_queue[n].f0 / .f2 / ...`: 28 lines (score 1,023); the byte offset `off` dropped: 40; `off` as `u32` or declared first: 24.
@@ -73,14 +73,14 @@ MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING:
   `D_80098A58 = D_80098A58 | ...`: 22 lines; `Moji_work + slot`: 11; the declarations swapped: 11.
 - `func_80042094` (`game_8003BE40.c`): 27 lines in place (score 752), 184 against 192 B, frame 0x20 against 0x28. The asm keeps the held
   buttons (+0x11C) in s1 across the calls. Two `if`s: 40 lines; a `turn` local: 27.
-- `func_8002CB18` (`game_8002C794.c`): 12 lines (score 695), the +6 load and mask before the +8 load in the asm. No `w` local: 31 lines;
+- `func_8002CB18` (`shadow.c`): 12 lines (score 695), the +6 load and mask before the +8 load in the asm. No `w` local: 31 lines;
   hi / lo locals before `w`: 41; `s16 v`: 34; mask locals in several orders: 12.
 
 Not tried, with the reason:
 - `func_80039A60` (`game_80037534.c`): its jump table sits at 4 mod 8 of the file's `.rodata` (docs/rodata.md), so it can't match yet.
 - `func_8001B33C`, `func_80012BC4`, `Moji_cmd_EC_swap_answers`, `Moji_cmd_87_wait_color`, `func_8005B5D8`, `func_8001E4C4`, `Stage_choice_set`,
   `func_8001782C`, `func_80025874`: worked through in m7-swfix18..23 and farmperm3 / 4 (their hard docs); no new lead.
-- `game_80031618.c`'s functions: the file's `-G` question is a decision gate, not this lane's.
+- `pool_bearing.c`'s functions: the file's `-G` question is a decision gate, not this lane's.
 
 ## Permuter runs
 

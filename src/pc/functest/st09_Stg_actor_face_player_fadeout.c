@@ -12,7 +12,7 @@
  * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, Bearing_step_yaw as a recording double
  * (ft_hook_Bearing_step_yaw): one log record per call (arguments as RAM offsets and the two halfwords, a snapshot of the record), the
  * double returns the case's value and leaves the record alone. The C reads f56 for the sum in an order C leaves open (the PC build reads
- * it before the call, the asm after); the game's Bearing_step_yaw (src/main/game_80031618.c) writes nothing, so both orders agree and the
+ * it before the call, the asm after); the game's Bearing_step_yaw (src/main/pool_bearing.c) writes nothing, so both orders agree and the
  * double does not write +0x56. The C's call log and the whole of ps1ram must equal the model's, for every copy. (2) By construction: literal rows of the pack and the countdown. Model-only controls (each must differ from the asm model on at
  * least three cases): the shift 4 for b1, the shift 11 for b2, the mask 0x3F on b0, bit 15 never set, the +0x64 test unsigned, +0x65
  * not cleared, the +0x66 decrement unconditional, the +0x66 clamp unsigned, the step 3, the +3 test skipped, +0x56 not masked to 12

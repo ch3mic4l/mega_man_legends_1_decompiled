@@ -70,7 +70,7 @@ void Game_over_draw(void);
 
 /* Main's helpers that the actor-record code of main and of the SHL arm-weapon overlays calls from other units: one declaration here, included by the definitions and by
  * every caller. Definers: Camera_get_shot_pitch game_80037534.c; Hud_row1_reset_refill_counter, Player_get_camouflage_timer, Hud_life_gauge_blink_once game_800485E4.c; Nearobj_mask_clear game_8003545C.c;
- * Pool_defer_child_effect_free game_80031618.c; Math_test_horizontal_view game_8002E3D0.c; Sound_queue_command, Memory_copy_blocks32 (asm) cd_loader.c. */
+ * Pool_defer_child_effect_free pool_bearing.c; Math_test_horizontal_view actor_math.c; Sound_queue_command, Memory_copy_blocks32 (asm) cd_loader.c. */
 s32 Camera_get_shot_pitch(void);
 void Hud_row1_reset_refill_counter(void);
 void Nearobj_mask_clear(s8);
@@ -80,8 +80,8 @@ void Hud_life_gauge_blink_once(void);
 s32 Math_test_horizontal_view(SVECTOR *a, SVECTOR *b, SVECTOR *c, s16 d);
 void Sound_queue_command(u16 id, s32 word_a, s32 word_b);
 void Memory_copy_blocks32(void *src, void *dst, s32 blocks);
-s32 Math_bearing_between_positions(void *from, void *to); /* the bearing (0x1000 = a turn) of the position at `from` (halfwords x +0, z +4) to the one at `to`, +0x800 (game_8002E3D0.c) */
-s32 Math_pitch_between_positions(void *from, void *to); /* the elevation (0x1000 - ratan2(horizontal distance, dy), & 0xFFF; halfwords x +0, y +2, z +4) of the same two positions (game_8002E3D0.c) */
+s32 Math_bearing_between_positions(void *from, void *to); /* the bearing (0x1000 = a turn) of the position at `from` (halfwords x +0, z +4) to the one at `to`, +0x800 (actor_math.c) */
+s32 Math_pitch_between_positions(void *from, void *to); /* the elevation (0x1000 - ratan2(horizontal distance, dy), & 0xFFF; halfwords x +0, y +2, z +4) of the same two positions (actor_math.c) */
 void Camera_set_aim_pitch(s32 pitch, s32 unused);
 void Camera_reset_aim_view(void);
 void Camera_start_player(void); /* the camera's start on the player (game_80037534.c) */
@@ -103,14 +103,14 @@ s32 Actor_weapon_blocks_turn_movement(u8 *actor);
 
 /* Three helpers of main that the actor handlers, the stage-object handlers and the functests share (the one declaration is included by the definitions, the callers and the test
  * wrappers): Actor_action_flags_reset and Actor_action_set_flag0 (src/main/game_8003BE40.c) reset and set the animation flags of an actor record (+0x174, +0x175, +0x177 and the copies +0x100 / +0x104;
- * a PL_WORK for the player); Pool_defer_class20_free (src/main/game_80031618.c, FUNCTIONAL) returns the slot of the 0x3C0-byte pool that holds the record to the pool. */
+ * a PL_WORK for the player); Pool_defer_class20_free (src/main/pool_bearing.c, FUNCTIONAL) returns the slot of the 0x3C0-byte pool that holds the record to the pool. */
 void Actor_action_flags_reset(u8 *rec);
 void Actor_action_set_flag0(u8 *rec);
 void Pool_defer_class20_free(u8 *rec);
 
-/* Two functions of main that overlays call (the one declaration is included by the definitions, the callers and the tests): Shadow_queue_at_ground (src/main/game_8002C794.c)
+/* Two functions of main that overlays call (the one declaration is included by the definitions, the callers and the tests): Shadow_queue_at_ground (src/main/shadow.c)
  * queues a shadow-like record for the position at `pos` (8 bytes of halfwords: x, y, z and the next f6 value; callers pass a `StgPos`, a vector, a stack temporary or the address of a
- * record's field: a `void *`); Pool_free_below_entry_area (src/main/game_8002E3D0.c) is the pools' clean-up, whose asm takes no argument: the st05 overlay calls it with the player's record, so
+ * record's field: a `void *`); Pool_free_below_entry_area (src/main/actor_math.c) is the pools' clean-up, whose asm takes no argument: the st05 overlay calls it with the player's record, so
  * it is declared unprototyped (a call with the extra argument, or with none as main's Stage_queue_sound_entry does, is then well-typed). */
 void Shadow_queue_at_ground(void *pos, s32 radius, s32 spread, s32 angle);
 void Pool_free_below_entry_area();

@@ -53,7 +53,7 @@ FUNCTIONAL with their fixtures in m7-typefields2fix2.
 | `func_8010702C` | st17/text_8010702C | 692 | Stage initializer +0x00 | [retry28b](hard-m7-retry28b.md) | Existing `StgInit.f00`. Lane3 changed this unit. |
 | `Shl05_initialize_shot` | shl_05/text | 616 | Shot record +0xC8..+0xCB | [rul28b](hard-m7-rul28b.md) | Reserved for the lane6 +0xC8 layout work, as recorded in the hard row. |
 | `func_80011DA8` | logo/main_80011A64 | 480 | Scene/fade byte globals, 0x80059C50..0x80059C57 | [retry26f](hard-m7-retry26f.md), [retry33a](hard-m7-retry33a.md) | Two overlapping word stores reach separate globals and unread bytes. A private view would invent a record. |
-| `func_80027BE0` | main/game_800203A8 | 436 | Bias globals 0x80098550/0x80098554 | [retry26a](hard-m7-retry26a.md) | Lane3 changed this unit. The current C has no cast store. |
+| `func_80027BE0` | main/world_draw | 436 | Bias globals 0x80098550/0x80098554 | [retry26a](hard-m7-retry26a.md) | Lane3 changed this unit. The current C has no cast store. |
 | `func_8010BBFC`, `func_80117380` | st05/text_8010AECC, text_80116F7C | 272 each | Stage position at +0x374..+0x37B | [retry28b](hard-m7-retry28b.md) | Whole position overlaps declared live halfwords; other stage kinds use the parent slots at the same offsets. |
 | `func_8011602C`, `func_8010AE94` | st0b | 264, 260 | Stack value and stage +0x0F respectively | `retry16b:37`, `retry28a:15` | Lane3 changed both units. Both blockers concern already-declared objects. |
 | `func_8010E5C8` | st03/text_8010E198 | 256 | Sub-record +0x34C | [pairstudy1](hard-m7-pairstudy1.md) | A single halfword; the historical honest form was 18 lines away. No independent member accesses to support the sub-record view. |

@@ -4,20 +4,20 @@
 exceptions:
   - globals: [Pool_classE0_in_use, Pool_child_effect_in_use, Pool_class20_in_use, Pool_class40_in_use, Pool_class60_in_use, Pool_classC0_in_use, Pool_class80_in_use_high]
     files:
-      - src/main/game_8002E3D0.c
+      - src/main/actor_math.c
       - src/main/game_800485E4.c
-      - src/main/game_80031618.c
+      - src/main/pool_bearing.c
       - src/main/pool_alloc.c
     reason: >-
       the pools' in-use words: the -G0 unit (game_800485E4.c) matches only with the unsized-array form (absolute lui/lw addressing), the -G32
       units with scalar u32 ($gp-relative); docs/hard.md ("pool-free pair", func_8002FBF4) and docs/hard-ptrorder.md
   - globals: [Pool_child_effect_pending, Pool_class20_pending, Pool_class40_pending, Pool_class60_pending, Pool_class80_pending_high, Pool_classC0_pending, Pool_classE0_pending]
     files:
-      - src/main/game_8002E3D0.c
-      - src/main/game_80031618.c
+      - src/main/actor_math.c
+      - src/main/pool_bearing.c
       - src/main/pool_alloc.c
     reason: >-
-      the pools' pending and counter words (the companions of the in-use words above): Pool_reset_actor_pools in game_8002E3D0.c clears each by
+      the pools' pending and counter words (the companions of the in-use words above): Pool_reset_actor_pools in actor_math.c clears each by
       lui/sw and matches only with the unsized-array form (as scalars the eight clears go through $gp: 648 vs 680 B, m7-fablepass6); the other
       -G32 units read and write them through $gp as scalar u32
   - globals: [D_800C356C]
@@ -31,8 +31,8 @@ exceptions:
     files:
       - src/main/cd_loader.c
       - src/main/game.c
-      - src/main/game_8001FE38.c
-      - src/main/game_800203A8.c
+      - src/main/debug_text_append.c
+      - src/main/world_draw.c
       - src/main/game_800485E4.c
       - src/main/game_80064060.c
     reason: >-
@@ -41,14 +41,14 @@ exceptions:
   - globals: [Debug_text_page]
     files:
       - src/main/game_800485E4.c
-      - src/main/game_8001FE38.c
-      - src/main/game_8002037C.c
+      - src/main/debug_text_append.c
+      - src/main/debug_text_clear.c
       - src/main/game_80063058.c
       - src/main/game_8006259C.c
       - src/main/game.c
     reason: >-
       a byte of the gp window: the -G32 units game_800485E4.c and game_8006259C.c (Dbg_menu_step_special_weapon: the scalar gives 13 differing lines, 868 vs 872 B) need the unsized-array form to reach it absolutely (a scalar is $gp-relative there);
-      the -G0 blocks game_8002037C.c, game_8001FE38.c and game_80063058.c reach it absolutely as the plain s8 scalar (D1 amendments 2026-10-19, 2026-10-25 and 2026-10-28);
+      the -G0 blocks debug_text_clear.c, debug_text_append.c and game_80063058.c reach it absolutely as the plain s8 scalar (D1 amendments 2026-10-19, 2026-10-25 and 2026-10-28);
       the -G32 unit game.c declares it in the same unsized form for the memory viewer (m7-structural1)
   - globals: [Pad_state_port1_edge]
     files:
@@ -87,7 +87,7 @@ exceptions:
       - src/main/title_menu_draw.c
       - src/main/game_states.c
       - src/main/cd_loader.c
-      - src/main/game_800203A8.c
+      - src/main/world_draw.c
       - src/main/game_80064060.c
       - src/main/game_envelope.c
       - src/main/game_800485E4.c
@@ -188,7 +188,7 @@ exceptions:
   - globals: [Nearobj_count, Nearobj_slot_mask]
     files:
       - src/main/actor_anim.c
-      - src/main/game_8003450C.c
+      - src/main/nearobj_collide.c
       - src/main/game_800358F0.c
       - src/main/game_8003545C.c
       - src/main/nearobj_table.c
@@ -199,21 +199,21 @@ exceptions:
       addressing: Nearobj_state_clear (actor_anim.c) with the scalar differs in 4 lines (64 vs 72 B). Measured with tools/diff.py, m7-namepass18fix1 r1.
   - globals: [Main_ordering_tables]
     files:
-      - src/main/game_800203A8.c
+      - src/main/world_draw.c
       - src/main/game.c
       - src/main/title_backdrop.c
       - src/main/game_states.c
     reason: >-
-      the big ordering tables (0x800A4D40, two buffers of 0x1000 words): Player_draw_prepare (game_800203A8.c) builds byte-identical only
+      the big ordering tables (0x800A4D40, two buffers of 0x1000 words): Player_draw_prepare (world_draw.c) builds byte-identical only
       with the two-dimensional `u32 Main_ordering_tables[][0x1000]` indexed [buffer][slot] (cc1 adds the two scaled offsets, then the base); with the
       flat `u32 Main_ordering_tables[]` and the index (buffer << 12) + slot it differs in 29 lines (940 vs 932 B). The other three files do flat
       pointer arithmetic on the table in MATCHING functions (`Main_ordering_tables + (buffer << 12)`), which the two-dimensional type would change.
       Measured with tools/diff.py, m7-fablepass7 r1.
   - globals: [Pool_player_in_use]
     files:
-      - src/main/game_8002E3D0.c
+      - src/main/actor_math.c
       - src/main/game_8003BE40.c
       - src/main/game_800485E4.c
     reason: >-
-      the player membership word: game_8002E3D0.c needs the scalar (its load and its store are each their own lui/lw, lui/sw), with
+      the player membership word: actor_math.c needs the scalar (its load and its store are each their own lui/lw, lui/sw), with
       absolute_externs; the other files keep the [] form

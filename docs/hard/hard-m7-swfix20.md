@@ -4,12 +4,12 @@ Figures are in-place measurements unless marked otherwise: a temporary edit of t
 body swapped), `ninja`, `tools/diff.py FUNC`, then the source restored. The pool and its `--nonmatching` gaps: `build/swfix20-notes/gaps.txt`
 (local, not committed).
 
-### `Offset_rotate_y` (`game_8002D004.c`, 248 B): MATCH with `s16` offset parameters, not applied (one overlay line)
+### `Offset_rotate_y` (`model_tables.c`, 248 B): MATCH with `s16` offset parameters, not applied (one overlay line)
 
 swfix19 left it at 12 lines by hand and 1 line with a permuter form. The offsets are halfwords at the source level: with the prototype
 `s32 *Offset_rotate_y(s32 *out, s32 ang, s16 a2, s16 a3, s16 d)` and the arguments modified in place (`if (a2 < 0) { a2 = -a2; d = -d;
 ang += 0x800; }`, then the three shifts of the parameters) the function **matches**, and `make check` with the prototype changed in
-`include/stgmove.h` and `game_8002D004.c` is byte-identical for all 251 files (every caller already narrows its arguments; with the angle
+`include/stgmove.h` and `model_tables.c` is byte-identical for all 251 files (every caller already narrows its arguments; with the angle
 an `s16` too the score is 270: the angle is re-narrowed after `+= 0x800`). It needs one line outside this task's bounds:
 `src/ovl/st04/text.c:1866` repeats the prototype and would conflict. Left FUNCTIONAL; the patch is `build/swfix20-notes/30058-match.patch` (local), for the orchestrator.
 
@@ -51,7 +51,7 @@ because `Camera_follow_distance` is a scalar and the camera block a byte view (t
 fixed it). Here the array form (`Camera_follow_distance[1]`, read and written as `[0]`) is worse: **45 differing lines** (352 vs 348 B). A 15-min
 farm permuter run (121,042 iterations) got to 200 with a `new_var = 0x3C` temporary: not a source form.
 
-### `func_8002C8CC` (`game_8002C794.c`, `-G0`, 324 B): 24 differing lines with the scalar count
+### `func_8002C8CC` (`shadow.c`, `-G0`, 324 B): 24 differing lines with the scalar count
 
 With the count read as the scalar `Shadow_queue_count` (no `_view`), **24 differing lines** (320 vs 324 B): the original keeps `n` in `s2` and
 `n * 12` in `s1`, the C the reverse, and the C moves the `sll a0, n, 1` of the later stores above the join. The head stores written as
@@ -80,7 +80,7 @@ best 1340), `func_8004AC8C` (31 lines, 500 vs 508 B; 97,065 iterations, best 108
   tried; not tried again.
 - `Actor_try_weapon_request` (664 B, 29 lines at its best build): too large for the time left.
 - `Light_fixed_models` / `Light_stage_models`: tried at length before (`docs/hard/hard-m7-swfix19.md`).
-- `func_800317AC`, `func_80031824`, `func_8003187C`: the `-G` question of `game_80031618.c` (`docs/hard/hard-m7-swfix19.md`): not mine to
+- `func_800317AC`, `func_80031824`, `func_8003187C`: the `-G` question of `pool_bearing.c` (`docs/hard/hard-m7-swfix19.md`): not mine to
   change (a decision gate).
 - `Moji_cmd_EC_swap_answers`, `func_8001C95C`, `func_80019210`, `func_80015DB4`, `func_800175FC` / `func_800175D8`: as in `docs/hard/hard-m7-swfix19.md`.
 

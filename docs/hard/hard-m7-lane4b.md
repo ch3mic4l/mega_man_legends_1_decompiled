@@ -8,15 +8,15 @@ The four leaders with a hard note from earlier rounds (`func_8001DD88`, `func_80
 
 | Function | Unit | Form that matched |
 |---|---|---|
-| `func_800303CC`, `func_8002F928`, `func_80030604` | `game_8002D004.c` | plain typed C (a squared distance in a stack `VECTOR` as `func_80030374` has it; two halfword pairs picked by a flag bit; a call that adds the halfword at +0x56 as the fifth argument) |
-| `func_8002DDA0` | `game_8002D004.c` | `func_8002DD1C`'s form for three words: the middle word read first, a partial struct store, then the third word (a plain three-scalar order gave 7 differing lines) |
+| `func_800303CC`, `func_8002F928`, `func_80030604` | `model_tables.c` | plain typed C (a squared distance in a stack `VECTOR` as `func_80030374` has it; two halfword pairs picked by a flag bit; a call that adds the halfword at +0x56 as the fifth argument) |
+| `func_8002DDA0` | `model_tables.c` | `func_8002DD1C`'s form for three words: the middle word read first, a partial struct store, then the third word (a plain three-scalar order gave 7 differing lines) |
 | `func_8003B2D4` | `game_80037534.c` | `func_8003B360`'s switch without the object test |
 | `func_8005A598`, `func_80056778` | `game_800485E4.c` | `MojiSlot` command handlers; compound assignments (`|=`, `++`, `+=`) in `func_80056778` to get the original's load/store order |
 | `func_80048D08` | `game_800485E4.c` | the `STAGE_RECT_*` macros (`include/ovl/stgrect.h`: a constant table address gives `addu at,index,at`), and `if (dz < h) return map; else return 0;` for the shared-zero-return layout |
 
 ## Not matched (left `INCLUDE_ASM`)
 
-- **`func_8002DC84`** (`game_8002D004.c`): returns a 16-byte struct by hidden pointer (`Quad func(u32 **tbl, s32 i, s32 j)`, unpacks entry j of the record `tbl[6 + i]` into header, top byte,
+- **`func_8002DC84`** (`model_tables.c`): returns a 16-byte struct by hidden pointer (`Quad func(u32 **tbl, s32 i, s32 j)`, unpacks entry j of the record `tbl[6 + i]` into header, top byte,
   and two 24-bit addresses | 0x80000000; the overlay callers declare it `void f(s32 *, s32, s32, s32)`). Best **17 differing lines, score 125**, all of them register allocation: the original keeps the record
   pointer in `t0` and the 0xFFFFFF mask in `a0`, mine puts the pointer in `a0`. Forms tried: `off = j * 8 + 4` as a separate local (size 148 -> 152 B, the biggest gain), the entry pointer in two steps, the
   count in a reused local `w = hdr & 0xFF` (from the permuter, 320 -> 125), both entry words in locals (worse), the byte shift as `e[1] >> 24` through a local (the plain form loads the byte with `lbu`). 10 minutes of permuter (3,700
@@ -27,7 +27,7 @@ The four leaders with a hard note from earlier rounds (`func_8001DD88`, `func_80
 
 ## r2 (2026-10-23): `func_8002D464`, `func_8002D4B8` back to FUNCTIONAL (review P2, the dead test)
 
-The two effect-primitive allocators (`game_8002D004.c`; 84 B and 84 B, 11 lines when the dead `if (n >= 0)` is simply removed) matched only with a test that is always true (`(u32)n < 0x100` makes `n >= 0` certain)
+The two effect-primitive allocators (`model_tables.c`; 84 B and 84 B, 11 lines when the dead `if (n >= 0)` is simply removed) matched only with a test that is always true (`(u32)n < 0x100` makes `n >= 0` certain)
 and two identical arms: a scheduling device. No branch-free form matches, so the PS1 build is `INCLUDE_ASM` again and the plain C is the `#ifdef NON_MATCHING` body, with the native test `src/pc/functest/func_8002D464.c`
 (100 checks: counts 0..0x101, 0x7FFFFFFF, 1<<31, 0xFFFFFFFF for both functions; the count/queue/cursor/return contracts; the list outside the written slot untouched; mutants killed: `>` for `>=`, a signed compare, cursor step 0x28 in the 0x20 twin).
 Forms tried (all `func_8002D464`, line counts against the 84 B target):

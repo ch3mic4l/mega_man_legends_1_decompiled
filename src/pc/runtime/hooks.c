@@ -190,7 +190,7 @@ void pc_hook_hit_queue(void *rec, int kind, int arg) {
     Hit_queue_test((u8 *)rec, (s32)kind, (s32)arg, 0);
 }
 
-/* libpcrt.a is linked by programs without the game; the hook is called only from game code, which defines Table_lookup_entry_stage (src/main/game_8002E3D0.c), so the reference is weak. */
+/* libpcrt.a is linked by programs without the game; the hook is called only from game code, which defines Table_lookup_entry_stage (src/main/actor_math.c), so the reference is weak. */
 extern void Table_lookup_entry_stage(u8 *rec, u8 *key) __attribute__((weak));
 
 void pc_hook_stage_entry_register(void *rec) {

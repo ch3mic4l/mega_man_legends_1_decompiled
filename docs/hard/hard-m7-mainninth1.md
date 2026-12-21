@@ -12,7 +12,7 @@ No function reached MATCH without a device; no source changed in this task.
 | `func_80015DB4` | `game_states.c` | 308 B | 37 lines, 312 B | 18 lines (score 300) | the 2-D view with a `FrameBuf *db` local gives the right size; the same a0/a1 swap as `func_800137D4`, and the target loads `D_80098934` once into a2 where cc1 reloads it |
 | `func_80039E50` | `game_80037534.c` | 348 B | 23 lines | 23 lines (score 220) | cc1's scheduler hoists the `CAMW(0xC)` load (`D_800A3964`) above the `li 0x200` and its stores, which swaps v0/v1 for the rest of the function; five variants this task leave it hoisted |
 | `func_8001E968` | `scene_script.c` | 384 B | 26 lines | 20 lines (score 108) | every honest form ends at 20 lines; the only score-0 form wraps part of the body in a nested `do { } while (0)`, which is a device (not a real backward branch) |
-| `func_8002196C` | `game_800203A8.c` | 424 B | 24 lines, 420 B | 23 lines, 424 B (score 810) | GTE function; the vector's pad is read and never written (an unset-local read in the asm's form: FUNCTIONAL), `D_80139F04`'s negative numeric offset as in `func_800221E0`, and the queue count `D_8009886C` read and written by absolute `lui`/`lw` at each use where cc1 keeps the `[]` extern's address (the `-G32` extern gap) |
+| `func_8002196C` | `world_draw.c` | 424 B | 24 lines, 420 B | 23 lines, 424 B (score 810) | GTE function; the vector's pad is read and never written (an unset-local read in the asm's form: FUNCTIONAL), `D_80139F04`'s negative numeric offset as in `func_800221E0`, and the queue count `D_8009886C` read and written by absolute `lui`/`lw` at each use where cc1 keeps the `[]` extern's address (the `-G32` extern gap) |
 
 ## Notes
 

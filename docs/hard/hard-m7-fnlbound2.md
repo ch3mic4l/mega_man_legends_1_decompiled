@@ -187,7 +187,7 @@ lengths, within the game's normal chunk-loader use.
 ## Initialization and save induction
 
 `Pool_reset_actor_pools` clears both bytes when it resets player work
-(`src/main/game_8002D004.c:823–833`). The defaults branch of
+(`src/main/model_tables.c:823–833`). The defaults branch of
 `Actor_stage_reset` calls `Player_reset_weapon_slots`, which explicitly
 zeros each weapon slot's bytes 0 and 2
 (`src/main/game_8003BE40.c:127–142`, `src/main/game_80037534.c:35–47`).

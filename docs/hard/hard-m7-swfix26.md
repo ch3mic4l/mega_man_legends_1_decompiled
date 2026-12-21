@@ -18,7 +18,7 @@ MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING where one 
   - the test is computed as a value (`found = table != 0 && (id = ...) != 0xFFFF`), and `id = 0` comes after the hook call.
     Figures: the u16 prototype with the old form, 10; `id = 0` before the hook, 13 (id in s0); no `id = 0` at all, 13. The form
     `found = 0; if (table) { id = ...; found = id != 0xFFFF; }` also matches.
-- `func_8002DC84` (`game_8002D004.c`, 152 B), 18 lines before. `rec` walks from the sublist's head word to the pair
+- `func_8002DC84` (`model_tables.c`, 152 B), 18 lines before. `rec` walks from the sublist's head word to the pair
   (`&(rec + count)[pair * 2 + 1]`), and one temporary `w` holds the head word, then the pair's second word: one register each in the asm.
   Figures: a struct return (`Word4 func_8002DC84(...)`), 18; the index as `&tbl[...][pair * 2 + 1]` with separate locals, 18 (score
   515, the same instructions, registers only); the head word in a local `w0`, stored late, 16; one `w` with `tbl` and `rec` separate, 17;
@@ -39,7 +39,7 @@ MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING where one 
   zero stores), a scheduling device under the 2026-10-23 ruling, so not applied. Honest forms tried, none better: `h4` as `u32`, 20;
   the halfword stored at +0x18 directly before the zero stores, 20; `h4` read before the +0x14 store, 29 (380 against 384 B);
   the zero stores chained (`a = b = 0`), 20.
-- `func_8002D320` (`game_8002D004.c`, 228 B), 44 lines -> 29 (score 1,535, 232 against 228 B) with the loops as indexed `for` loops over
+- `func_8002D320` (`model_tables.c`, 228 B), 44 lines -> 29 (score 1,535, 232 against 228 B) with the loops as indexed `for` loops over
   the four list words (`PS1_P(s32, oaw)[i] = PS1_P(s32, iaw)[i] + arg2`, `i += 3`), not committed (still FUNCTIONAL). What is left: the
   order of the record address computations (the asm computes the target record and loads its count word before it shifts `arg1` for the
   source record). Computing `src` after the counts makes it worse (40 lines, 236 B).

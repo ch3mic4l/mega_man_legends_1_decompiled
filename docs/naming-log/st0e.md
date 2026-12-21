@@ -282,7 +282,7 @@ m7-stgunblock8 r1 behaviour proposal: All three 628 B copies are slot 1 of the f
 
 ## m7-stgfam5plus5 r1: more-st0e
 
-- `st0e:func_8010E880` -> `St0e_defer_record_24_free_E880`: New individual name, sole direct callee `func_800319F4`; no constant arguments. Verified behaviour in src/main/game_80031618.c; identifier-only rename and complete consumers.
+- `st0e:func_8010E880` -> `St0e_defer_record_24_free_E880`: New individual name, sole direct callee `func_800319F4`; no constant arguments. Verified behaviour in src/main/pool_bearing.c; identifier-only rename and complete consumers.
 
 ## m7-stgunblock9 r1 family 628
 

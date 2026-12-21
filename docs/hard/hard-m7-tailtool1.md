@@ -74,15 +74,15 @@ A positive gain flags a strict improvement. For tied alternatives prefer fewer c
 | main | `src/main/cd_loader.c` | `Stack_restore_high` | 24 | Pa/0u | 6 | Pa/8u | 6 | +0 | 8 / 8 |
 | main | `src/main/cd_loader.c` | `Stack_switch_high` | 80 | Pa/0u | 20 | Pa/8u | 20 | +0 | 8 / 8 |
 | main | `src/main/cd_loader.c` | `func_800176DC` | 88 | Pa/0u | 29 | Pa/8u | 29 | +0 | 116 / 116 |
-| main | `src/main/game_800203A8.c` | `Backdrop_draw_layers` | 1320 | Pa/32u | 293 | Da/32u | 260 | +33 | 1316 / 1320 |
-| main | `src/main/game_800203A8.c` | `Map_walk_models_mode01` | 416 | Pa/32u | 5 | Pa/8u | 5 | +0 | 416 / 416 |
-| main | `src/main/game_800203A8.c` | `Map_walk_models_mode23` | 416 | Pa/32u | 5 | Pa/8u | 5 | +0 | 416 / 416 |
-| main | `src/main/game_8002D004.c` | `Effect_draw_queued_sprites` | 1172 | Pa/32u | 260 | Pa/8u | 260 | +0 | 1180 / 1180 |
-| main | `src/main/game_8002E3D0.c` | `Model_block_draw` | 984 | Pa/32u | 240 | Da/32u | 234 | +6 | 992 / 984 |
-| main | `src/main/game_80031618.c` | `Pool_flush_pending_frees` | 328 | Pa/0u | 46 | Pa/0s | 46 | +0 | 328 / 328 |
-| main | `src/main/game_8003450C.c` | `Nearobj_collide_pairs` | 416 | Pa/32u | 76 | Pa/8u | 76 | +0 | 416 / 416 |
-| main | `src/main/game_8003450C.c` | `Nearobj_pair_collide` | 2060 | Pa/32u | 557 | Pa/8u | 557 | +0 | 2360 / 2360 |
-| main | `src/main/game_8003450C.c` | `Nearobj_pick_screen_centre` | 1444 | Pa/32u | 355 | Da/32u | 327 | +28 | 1420 / 1416 |
+| main | `src/main/world_draw.c` | `Backdrop_draw_layers` | 1320 | Pa/32u | 293 | Da/32u | 260 | +33 | 1316 / 1320 |
+| main | `src/main/world_draw.c` | `Map_walk_models_mode01` | 416 | Pa/32u | 5 | Pa/8u | 5 | +0 | 416 / 416 |
+| main | `src/main/world_draw.c` | `Map_walk_models_mode23` | 416 | Pa/32u | 5 | Pa/8u | 5 | +0 | 416 / 416 |
+| main | `src/main/model_tables.c` | `Effect_draw_queued_sprites` | 1172 | Pa/32u | 260 | Pa/8u | 260 | +0 | 1180 / 1180 |
+| main | `src/main/actor_math.c` | `Model_block_draw` | 984 | Pa/32u | 240 | Da/32u | 234 | +6 | 992 / 984 |
+| main | `src/main/pool_bearing.c` | `Pool_flush_pending_frees` | 328 | Pa/0u | 46 | Pa/0s | 46 | +0 | 328 / 328 |
+| main | `src/main/nearobj_collide.c` | `Nearobj_collide_pairs` | 416 | Pa/32u | 76 | Pa/8u | 76 | +0 | 416 / 416 |
+| main | `src/main/nearobj_collide.c` | `Nearobj_pair_collide` | 2060 | Pa/32u | 557 | Pa/8u | 557 | +0 | 2360 / 2360 |
+| main | `src/main/nearobj_collide.c` | `Nearobj_pick_screen_centre` | 1444 | Pa/32u | 355 | Da/32u | 327 | +28 | 1420 / 1416 |
 | main | `src/main/game_800358F0.c` | `Actor_test_pool_room` | 244 | Pa/32u | 39 | Pa/8u | 39 | +0 | 240 / 240 |
 | main | `src/main/game_80037534.c` | `Camera_build_orbit_matrix` | 880 | Pa/32u | 51 | Pa/8u | 51 | +0 | 880 / 880 |
 | main | `src/main/game_80037534.c` | `Stage_idx_apply_choices` | 1068 | Pa/32u | 245 | Pa/8u | 245 | +0 | 1088 / 1088 |
@@ -179,15 +179,15 @@ Each row follows grid order. NxK means K successive scores of N. E marks a compi
 | main/cd_loader | `Stack_restore_high` | 6x224 |
 | main/cd_loader | `Stack_switch_high` | 20x224 |
 | main/cd_loader | `func_800176DC` | 29x224 |
-| main/game_800203A8 | `Backdrop_draw_layers` | 293x14 294x14 293x28 299x14 300x14 299x28 260x14 261x14 260x28 310x14 311x14 310x28 |
-| main/game_800203A8 | `Map_walk_models_mode01` | 5x56 23x56 50x56 21x56 |
-| main/game_800203A8 | `Map_walk_models_mode23` | 5x56 23x56 50x56 21x56 |
-| main/game_8002D004 | `Effect_draw_queued_sprites` | 260x14 261x14 260x28 289x4 287x2 289x8 290x4 288x2 290x8 289x4 287x2 289x12 287x2 289x8 275x56 286x4 290x2 286x8 287x4 291x2 287x8 286x4 290x2 286x12 290x2 286x8 |
-| main/game_8002E3D0 | `Model_block_draw` | 240x112 234x56 239x56 |
-| main/game_80031618 | `Pool_flush_pending_frees` | 82x4 46x2 82x12 46x2 82x12 46x2 82x12 46x2 82x68 63x2 82x12 63x2 82x12 63x2 82x12 63x2 82x64 |
-| main/game_8003450C | `Nearobj_collide_pairs` | 76x4 92x2 76x8 78x4 94x2 78x8 76x4 92x2 76x12 92x2 76x8 99x4 102x2 99x8 100x4 103x2 100x8 99x4 102x2 99x12 102x2 99x8 76x4 92x2 76x8 78x4 94x2 78x8 76x4 92x2 76x12 92x2 76x8 98x4 101x2 98x8 99x4 102x2 99x8 98x4 101x2 98x12 101x2 98x8 |
-| main/game_8003450C | `Nearobj_pair_collide` | 557x56 583x56 579x56 584x56 |
-| main/game_8003450C | `Nearobj_pick_screen_centre` | 355x56 343x4 356x2 343x12 356x2 343x12 356x2 343x12 356x2 343x8 327x4 345x2 327x8 328x4 345x2 328x8 327x4 345x2 327x12 345x2 327x8 345x4 359x2 345x12 359x2 345x12 359x2 345x12 359x2 345x8 |
+| main/world_draw | `Backdrop_draw_layers` | 293x14 294x14 293x28 299x14 300x14 299x28 260x14 261x14 260x28 310x14 311x14 310x28 |
+| main/world_draw | `Map_walk_models_mode01` | 5x56 23x56 50x56 21x56 |
+| main/world_draw | `Map_walk_models_mode23` | 5x56 23x56 50x56 21x56 |
+| main/model_tables | `Effect_draw_queued_sprites` | 260x14 261x14 260x28 289x4 287x2 289x8 290x4 288x2 290x8 289x4 287x2 289x12 287x2 289x8 275x56 286x4 290x2 286x8 287x4 291x2 287x8 286x4 290x2 286x12 290x2 286x8 |
+| main/actor_math | `Model_block_draw` | 240x112 234x56 239x56 |
+| main/pool_bearing | `Pool_flush_pending_frees` | 82x4 46x2 82x12 46x2 82x12 46x2 82x12 46x2 82x68 63x2 82x12 63x2 82x12 63x2 82x12 63x2 82x64 |
+| main/nearobj_collide | `Nearobj_collide_pairs` | 76x4 92x2 76x8 78x4 94x2 78x8 76x4 92x2 76x12 92x2 76x8 99x4 102x2 99x8 100x4 103x2 100x8 99x4 102x2 99x12 102x2 99x8 76x4 92x2 76x8 78x4 94x2 78x8 76x4 92x2 76x12 92x2 76x8 98x4 101x2 98x8 99x4 102x2 99x8 98x4 101x2 98x12 101x2 98x8 |
+| main/nearobj_collide | `Nearobj_pair_collide` | 557x56 583x56 579x56 584x56 |
+| main/nearobj_collide | `Nearobj_pick_screen_centre` | 355x56 343x4 356x2 343x12 356x2 343x12 356x2 343x12 356x2 343x8 327x4 345x2 327x8 328x4 345x2 328x8 327x4 345x2 327x12 345x2 327x8 345x4 359x2 345x12 359x2 345x12 359x2 345x12 359x2 345x8 |
 | main/game_800358F0 | `Actor_test_pool_room` | 39x14 40x14 39x28 58x56 50x56 58x56 |
 | main/game_80037534 | `Camera_build_orbit_matrix` | 51x4 185x2 51x12 185x2 51x12 185x2 51x12 185x2 51x8 208x4 211x2 199x8 208x4 211x2 199x8 208x4 211x2 199x8 208x4 211x2 199x8 70x4 185x2 70x12 185x2 70x12 185x2 70x12 185x2 70x8 211x4 213x2 211x12 213x2 211x12 213x2 211x12 213x2 211x8 |
 | main/game_80037534 | `Stage_idx_apply_choices` | 245x14 257x14 245x28 253x56 245x14 257x14 245x28 251x14 255x14 251x28 |
@@ -270,6 +270,6 @@ For each file try the cell shared by the most improved functions at their minima
 9. `src/ovl/st1d/text.c` — try **Ca/0u** on `St1d_step_burst_then_fade` (129 left, down 1, 476/520 B).
 10. `src/ovl/st0e/text_80109094.c` — try **Da/0u** on `Stg_fx_spawn_radial_burst` (149 left, down 5, 696/520 B).
 11. `src/ovl/st19/text.c` — try **Da/0u** on `St19_step_aim_release_child` (219 left, down 3, 896/912 B).
-12. `src/main/game_8002E3D0.c` — try **Da/32u** on `Model_block_draw` (234 left, down 6, 984/984 B).
-13. `src/main/game_800203A8.c` — try **Da/32u** on `Backdrop_draw_layers` (260 left, down 33, 1320/1320 B).
-14. `src/main/game_8003450C.c` — try **Da/32u** on `Nearobj_pick_screen_centre` (327 left, down 28, 1416/1444 B).
+12. `src/main/actor_math.c` — try **Da/32u** on `Model_block_draw` (234 left, down 6, 984/984 B).
+13. `src/main/world_draw.c` — try **Da/32u** on `Backdrop_draw_layers` (260 left, down 33, 1320/1320 B).
+14. `src/main/nearobj_collide.c` — try **Da/32u** on `Nearobj_pick_screen_centre` (327 left, down 28, 1416/1444 B).

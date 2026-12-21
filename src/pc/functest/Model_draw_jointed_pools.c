@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic pool flags, stage values and timer responses.
- * Model: main/game_800203A8/Model_draw_jointed_pools.s. Word-wide early gate, both
+ * Model: main/world_draw/Model_draw_jointed_pools.s. Word-wide early gate, both
  * descending pools, both flag tests/routes per pool, loop ends and timer
  * differences. Every call and final result compare the entire RAM image. */
 #include "functest.h"

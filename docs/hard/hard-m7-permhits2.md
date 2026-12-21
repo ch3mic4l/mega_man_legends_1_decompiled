@@ -8,7 +8,7 @@ BASE: `386fe6d38e82bcef95aff9272c918610c66213ee` (lane3, master merged).
 
 Both output diffs replace both declarations of `func_8002FEA4`: seed 1
 uses `unsigned int`, seed 2 uses `volatile unsigned int`, replacing `void`.
-The real definition in `src/main/game_8002D004.c` returns no value. Seed 1
+The real definition in `src/main/model_tables.c` returns no value. Seed 1
 also assigns zero to `direction` before using it for the word clear at +0x48.
 Neither seed supplies an admissible promotion, regardless of its zero score.
 No candidate with the incompatible declaration was installed or compiled here.

@@ -68,7 +68,7 @@ The pool and sizes come from lane1's `functriage4.tsv`. The retry figures and re
 | `main:func_800137D4` | 188 | excluded | `src/main/game.c`, decomp `9fb77d837` and lane4 `28cc1cc1a` |
 | `st13:Stg_actor_reaction_begin` | 180 | FUNCTIONAL | [Reaction timer and tint](hard-m7-censusnear3.md) |
 | `support:Support_draw_frame` | 148 | excluded | `src/ovl/support/text.c`, lane4 `a32318fd0` |
-| `main:func_80031D5C` | 112 | excluded | `src/main/game_80031618.c`, decomp `4f5b3de8b` |
+| `main:func_80031D5C` | 112 | excluded | `src/main/pool_bearing.c`, decomp `4f5b3de8b` |
 | `st17:func_8010B68C` | 280 | FUNCTIONAL | [Cursor effect group](hard-m7-censusnear3.md) |
 | `st1a:func_80122DEC` | 436 | FUNCTIONAL | [Fade family](hard-m7-censusnear3.md) |
 | `st02:func_80100524` | 360 | excluded | `src/ovl/st02/text.c`, lane6 `f77317a18` and lane1 (`farmhits`) `b3a4eb23f` |

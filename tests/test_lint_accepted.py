@@ -564,7 +564,7 @@ def test_the_real_list_parses_and_names_only_the_ruled_findings():
     assert [e["id"] for e in prepare] == ["fm-main-player-draw-prepare-param"]
     for e in prepare:
         commits = e["commits"].split()
-        assert e["rule"] == "fakematch history" and e["file"] == "src/main/game_800203A8.c", e["id"]
+        assert e["rule"] == "fakematch history" and e["file"] == "src/main/world_draw.c", e["id"]
         assert [c[:12] for c in commits] == ["4576c99aac7c", "17bf2ad04ea9", "62647917e2bd"] and all(len(c) == 40 for c in commits), e["id"]
         assert lint_accepted.cited(e["text"]) <= {c[:12] for c in commits}, e["id"]
         assert e["review"] == "/home/chris/MML1/.team/m7-fp6split2-r1-review.md", e["id"]
@@ -573,7 +573,7 @@ def test_the_real_list_parses_and_names_only_the_ruled_findings():
     actor = [e for e in entries if e["tool"] == "fakematch" and e["function"] == "Actor_draw_all"]
     assert [e["id"] for e in actor] == ["fm-main-actor-draw-all-marker-body"]
     for e in actor:
-        assert e["rule"] == "fakematch marker-body" and e["file"] == "src/main/game_800203A8.c", e["id"]
+        assert e["rule"] == "fakematch marker-body" and e["file"] == "src/main/world_draw.c", e["id"]
         assert e["commit"] == "05a3f76d16cfac87d0ecb91684b806ac22474968" and e["text"].endswith("after promotion in 05a3f76d16cf"), e["id"]
         assert e["review"] == "/home/chris/MML1/.team/m7-fp6sa1-r1-review.md", e["id"]
         assert e["ruling"] == "orchestrator 2026-12-05 08:2x (fp6sa1 review P2)", e["id"]

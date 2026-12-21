@@ -37,7 +37,7 @@ The ones that stay `INCLUDE_ASM`:
   turns `new > 0x7FFFFFFF` into `bgez` whatever the form (`goto` version of the m2c output, `low`/`limit` locals, the test inside each arm). Permuter 7 min at `-j 6`: best score 760, the same shape. The limits 0x801FFF80 and
   0x1F800380 would also need names in `include/memmap.h` (C5) before it could be committed.
 - **Not attempted** (outside the 12): `func_80068388` (276 B, a state handler writing many halfwords and bytes at offsets up to at least +0x21E of a sub-record: needs a layout for that record first), `func_80062CF0` (a switch with table walks; the m2c output is 144 lines; not read further), `func_8006227C`, `Start_buster_bars_add_equipped`, `Start_buster_bars_add_preview` (`game_8005ECE0.c`), `Effect_8A_init_rows`, `Effect_8A_step_rows` (`game_80047318.c`), `func_80067B7C` (`game_80064060.c`, 404 B).
-- **Skipped by the brief** (files of other lanes): everything the `next.py` top 60 lists in `cd_loader.c`, `game_800485E4.c`, `game_8003BE40.c`, `game_8002D004.c`, `game_80037534.c`, and `func_8003354C`.
+- **Skipped by the brief** (files of other lanes): everything the `next.py` top 60 lists in `cd_loader.c`, `game_800485E4.c`, `game_8003BE40.c`, `model_tables.c`, `game_80037534.c`, and `func_8003354C`.
 
 Lessons (from the review, `.team/m7-swfix11-r1-review.md`, fixed in the `(review P2|P3; m7-swfix11)` commits):
 

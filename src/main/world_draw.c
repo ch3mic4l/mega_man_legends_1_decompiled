@@ -1553,7 +1553,7 @@ void Backdrop_draw_layers(void) {
 #undef REC_S16
 #undef CURSOR
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Backdrop_draw_layers);
+INCLUDE_ASM("asm/us/main/nonmatchings/world_draw", Backdrop_draw_layers);
 #endif
 
 /* Wrap each scroll word into [0, size << 21), using the width and height

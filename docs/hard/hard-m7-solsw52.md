@@ -9,7 +9,7 @@ ABI, claims row or non-pool source changed. No permuter, farm test or local pc-t
 
 Every pool entry was measured with `tools/diff.py FUNC --nonmatching` and its explicit
 unit where ambiguous. `main/game_states` and every overlay use the configured -G0;
-`main/game_8003450C` uses -G32. Missing expected objects were generated with
+`main/nearobj_collide` uses -G32. Missing expected objects were generated with
 `make expected`. Initial sandbox compiler failures supplied no scores; the same
 legacy compiler succeeded outside that restriction.
 

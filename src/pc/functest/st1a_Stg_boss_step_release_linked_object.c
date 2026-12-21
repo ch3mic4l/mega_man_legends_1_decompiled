@@ -16,7 +16,7 @@
  * The three callees are recording doubles through their own hooks (wraps.h: ft_hook_Bearing_step_yaw, ft_hook_Pool_take_class60_actor, ft_hook_Sound_queue_command_at), each call
  * logged with its arguments and a snapshot of the record and sub-record at the call; the turn double returns a scripted step and may rewrite +0x56 (so the
  * halfword must be loaded again after the call; only in state 1, where the C sequences the call first: state 2's `f56 = f56 + call` leaves the order to the
- * compiler, which is sound because the real Bearing_step_yaw (src/main/game_80031618.c) writes no memory); the allocation double returns a scripted object (or none), also one lying on s1+0xD8; the sound double may
+ * compiler, which is sound because the real Bearing_step_yaw (src/main/pool_bearing.c) writes no memory); the allocation double returns a scripted object (or none), also one lying on s1+0xD8; the sound double may
  * repoint s1+0xD8 (so the word must be loaded after it). Two independent expectations: literal rows (by hand) and `model()`, the asm in its order over an
  * image of ps1ram, for a seeded sweep over every state 0..255; model-only controls (`g_wrong` 1..14) must each be rejected. ps1ram and the scratchpad are
  * restored at the end and checked byte for byte. */

@@ -11,7 +11,7 @@ Improved and kept FUNCTIONAL: `func_8004F44C` (92 -> 57 lines), `func_80027F78` 
 |---|---|---|---|---|---|
 | `Title_draw_lower_quads` | title_menu_draw.c | 472 | MATCHING at `-G0` with a scalar extern (D1 amendment 2026-10-28, sixteenth); device-free at `-G32`: 27 lines | 0 | 0 |
 | `func_80037FB4` | game_80037534.c | 880 | scalar `Blk16` extern (does not link); linkable `CamBlk` form: 40 | 8 | 190 |
-| `func_80027F78` | game_800203A8.c | 932 | `gte_ctc2_rt` / `_tr`, `gte_ldv0`, `gte_mfc2_sz3q(&z)` (committed FUNCTIONAL) | 118 | 5205 |
+| `func_80027F78` | world_draw.c | 932 | `gte_ctc2_rt` / `_tr`, `gte_ldv0`, `gte_mfc2_sz3q(&z)` (committed FUNCTIONAL) | 118 | 5205 |
 | `func_80050400` | game_800485E4.c | 1032 | variant C | 21 | 495 |
 | `func_8004F44C` | game_800485E4.c | 1136 | committed FUNCTIONAL (b1 head) | 57 | 933 |
 | `func_80052B04` | game_800485E4.c | 1620 | committed FUNCTIONAL | 79 | 1126 |
@@ -30,7 +30,7 @@ The non-gp `CamBlk` form is 40 lines. A scalar `Blk16` form is 8 lines (score 19
 truncation: the extern sits outside the `$gp` window). The remaining 8 lines are a gp-relative `D_800A39F0.w[0]` store where the target has the
 absolute `lui at; sw`, and the placement of `negu v1`. A `-G0` cut or an address change in the linker script would unblock it; neither is mine to decide.
 
-## `func_80027F78` (`game_800203A8.c`, 932 B): 176 -> 118 lines, kept FUNCTIONAL
+## `func_80027F78` (`world_draw.c`, 932 B): 176 -> 118 lines, kept FUNCTIONAL
 
 The original's inline sequences are the fixed macros `gte_ctc2_rt(m)`, `gte_ctc2_tr(m)`, `gte_ldv0(v)`, `gte_ld_wait()` and
 `gte_mfc2_sz3q(&z)`; the eight single `gte_ctc2(n, m[n])` calls and the `gte_mfc2(19)` produced nop-padded code. With them the head matches

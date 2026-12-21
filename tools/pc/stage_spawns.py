@@ -34,7 +34,7 @@ ROOT = Path(__file__).resolve().parents[2]
 BASE = 0x80100000          # every stage overlay's window
 NSTAGES = 31               # stages 0..30, overlays st00..st1e
 ENT_SIZE = 0x18            # Stg_ent
-SPAWN_SIZE = 0x14          # a spawn-list entry (game_8002E3D0.c, Stage_spawn_entry_list)
+SPAWN_SIZE = 0x14          # a spawn-list entry (actor_math.c, Stage_spawn_entry_list)
 
 ENT_RE = (re.compile(r"SCRATCHPAD\(0x50\)\) = (D_[0-9A-F]{8})\["), re.compile(r"extra = &(D_[0-9A-F]{8})\["))
 SPAWN_RE = re.compile(r"Stage_spawn_entry_list\(PS1_P\(\w+, (D_[0-9A-F]{8})\[")

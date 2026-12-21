@@ -471,8 +471,8 @@ since m7-copies1 (03deb3d60), the 208 B copy with order `1,2,4,3,5,7,9,6,8`. Sti
 - Save_image_build (`src/main/game_80064060.c`): `s8 i`
 - Stg_tile_anim_step (`src/ovl/st08/text_801105AC.c`): `s16 i`
 - func_8001DF10 (`src/main/scene_script.c`): `s16 i`
-- func_800207F8 (`src/main/game_800203A8.c`): `s16 n`
-- func_800207F8 (`src/main/game_800203A8.c`): `s16 save`
+- func_800207F8 (`src/main/world_draw.c`): `s16 n`
+- func_800207F8 (`src/main/world_draw.c`): `s16 save`
 - func_800D91FC (`src/ovl/shl_0d/text.c`): `u8 i`
 - func_80100B20 (`src/ovl/st09/text.c`): `s16 i`
 - func_801014A4 (`src/ovl/st1a/text.c`): `s8 i`

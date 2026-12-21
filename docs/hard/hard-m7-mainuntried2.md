@@ -10,14 +10,14 @@ Improved and kept FUNCTIONAL: `Light_fixed_models` (34 -> 23 lines).
 | Function | Unit | Size | Best form | Lines | Score |
 |---|---|---|---|---|---|
 | `func_8005AB78` | game_800485E4.c | 304 | committed FUNCTIONAL | 46 | 1515 |
-| `func_80027678` | game_800203A8.c | 500 | OT expressions inlined, `Draw_timer_last` read at each use | 41 | 229 |
+| `func_80027678` | world_draw.c | 500 | OT expressions inlined, `Draw_timer_last` read at each use | 41 | 229 |
 | `func_8004AC8C` | game_800485E4.c | 508 | committed FUNCTIONAL | 31 | 1645 |
 | `Light_stage_models` | game_80037534.c | 524 | `+ 4 +` item address first (needs a literal address) | 21 | 240 |
 | `Light_fixed_models` | game_80037534.c | 468 | `+ 4 +` item address, declaration-initialised counter | 23 | 256 |
 | `func_8003A918` | game_80037534.c | 780 | two-bit flag test, fields re-read at each use | 120 | 7579 |
 | `func_800414F0` | game_8003BE40.c | 604 | `X, Z, Y` read order | 39 | 1536 |
 | `func_80051BE4` | game_800485E4.c | 804 | committed FUNCTIONAL | 145 | 12834 |
-| `func_800238B4` | game_800203A8.c | 852 | committed FUNCTIONAL | 125 | 7545 |
+| `func_800238B4` | world_draw.c | 852 | committed FUNCTIONAL | 125 | 7545 |
 
 ## `func_8005AB78` (`game_800485E4.c`, 304 B): 46 -> 24 lines in the best variant, not applied
 
@@ -26,7 +26,7 @@ it knows the store does not alias. Built 300 B in the committed form. Variants: 
 `switch` with `hB4 = hB6 = m` 26 (2030); `b7D += 2` after `w6C += 3` 24 (1635, the best, 4 bytes short); `w6C = w6C + 3`,
 `switch (arg0->b7D)`, `b7D = b7D + 2` and `arg0->b7D += 2`: 26 each. The earlier farm permuter best (705) read an uninitialised local (UB).
 
-## `func_80027678` (`game_800203A8.c`, 500 B): 59 -> 41 lines, not applied
+## `func_80027678` (`world_draw.c`, 500 B): 59 -> 41 lines, not applied
 
 The ordering-table expressions inlined with no locals: 43 lines (434); plus the timing counter written `*(s32 *)0x800D9BE4`
 at each use: 41 (229). What is left is the frame: the target has 0x28 (ra 0x24, s2 0x20, s1 0x1c, s0 0x18), the build 0x20 (the
@@ -75,7 +75,7 @@ copies for a shared compare register. The target is 8 bytes larger.
 its comment says the table is at 4 mod 8 of the file's `.rodata` (`docs/rodata.md`), so no body can match before that is resolved.
 `hard-m7-mainmid1.md` has it at 163 lines. Not a near miss; no variants tried.
 
-## `func_800238B4` (`game_800203A8.c`, 852 B): 125 lines, measured only
+## `func_800238B4` (`world_draw.c`, 852 B): 125 lines, measured only
 
 872 B built (score 7545). The target frame is 0x38 with ra / s1 / s0; ours 0x40 with s3..s0. The target's `LOAD_GTE_CTRL` loads word pairs
 (t4 / t5 / t6) before the `ctc2` stores without nops and forms the scratchpad base (`lui t0,0x1f80; ori 0x8`) later; ours loads one word

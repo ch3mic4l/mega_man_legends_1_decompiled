@@ -4,7 +4,7 @@ Task m7-q35abs1 r1 (lane3), on top of master `93be0061d` (lane3 fast-forwarded),
 `docs/lane-rules.md` "User 2026-11-10", evening): per-symbol `absolute_externs` in `config/compilers.yaml` (mechanism: `docs/compiler.md`,
 the twenty-first and twenty-second D1 amendments) for three main files, kept only on a MATCH of the target with every MATCHING function
 of the file unchanged. The figures come from `/home/chris/MML1/.team/orch/setstudy1-report.md` (rows 54, 55, 71) and were measured again
-here. `game_8002D004.c` is not part of this task (the `decomp` branch changes it).
+here. `model_tables.c` is not part of this task (the `decomp` branch changes it).
 
 Figures are `tools/diff.py FUNC --nonmatching` (differing lines / score; by address, the linked `main.elf` fresh) unless the row says
 "by name". "Neighbours" was checked on the built objects: with each setting in place the file's object has the same code and
@@ -16,7 +16,7 @@ with all three settings in place: all 251 files byte-identical, the -G tripwire 
 
 | Function | File | Setting | Before | With the setting | Neighbours | Permuter | Result |
 |---|---|---|---|---|---|---|---|
-| `Debug_draw_text` | game_800203A8.c | abs [`Debug_text_page_shown`, `Debug_text_queue_end`] | 131 / 3830, 1048 vs 1104 B | 104 / 2305, 1100 vs 1104 B (by name: 87 / 2220) | object identical | not run (farm gap) | reverted |
+| `Debug_draw_text` | world_draw.c | abs [`Debug_text_page_shown`, `Debug_text_queue_end`] | 131 / 3830, 1048 vs 1104 B | 104 / 2305, 1100 vs 1104 B (by name: 87 / 2220) | object identical | not run (farm gap) | reverted |
 | `func_8001DD88` | load_stream.c | abs [`D_80098B60`] | 15 / 1275, 56 B | 16 / 1075, 64 vs 56 B | object identical; `func_8001DDC0` MATCH | not run (farm gap) | reverted |
 | `func_8005ACA8` | game_800485E4.c | abs [`D_80098934`], scalar extern in this file | 78 / 1635 | 64 / 785 (by name: 64 / 645) | object code and relocations identical | not run (farm gap) | reverted |
 | `func_800598C8` | game_800485E4.c | none (register-only residual, study item 3) | 28 / 532, 628 vs 636 B | unchanged by the D_80098934 setting (28 / 532) | n/a | farm job bnd35mv7 (big-box, 8 cores, 1,500 s, timed out): base 460 → best 175, no 0 | stays FUNCTIONAL |

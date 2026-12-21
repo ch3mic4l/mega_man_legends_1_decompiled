@@ -8,8 +8,8 @@ them had a new idea behind it. They stay as the earlier notes left them.
 | Function | Unit | Form that matched |
 |---|---|---|
 | `func_8003ACF4` (now `Stage_idx_set_node`), `func_8003786C`, `func_80037C14` | `game_80037534.c` | the literal-address `((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[n].field` form of swfix16 (m7-lane4m2 had them as "lui/addu operand order" near misses); `func_80037C14` needs a positive `if (idx <= 0x7FFF)` with the trailing `return -1` for the delay-slot `li`, and the `& 0xFFFF` mask on the parameter |
-| `func_8002F998`, `func_8002D4B8`, `func_8002D2DC` | `game_8002D004.c` | plain typed C (swfix8 had listed them "not attempted") |
-| `func_8002DD68`, `func_8002DD1C` | `game_8002D004.c` | the unaligned copy: the word(s) read into scalars, stored to a stack struct, then copied as a byte-aligned struct (`lwl/lwr/swl/swr`); a `Row8 t = tbl[i]` struct assignment allocates the frame before the loads (score 60) |
+| `func_8002F998`, `func_8002D4B8`, `func_8002D2DC` | `model_tables.c` | plain typed C (swfix8 had listed them "not attempted") |
+| `func_8002DD68`, `func_8002DD1C` | `model_tables.c` | the unaligned copy: the word(s) read into scalars, stored to a stack struct, then copied as a byte-aligned struct (`lwl/lwr/swl/swr`); a `Row8 t = tbl[i]` struct assignment allocates the frame before the loads (score 60) |
 
 ## Not attempted (hard notes stand)
 

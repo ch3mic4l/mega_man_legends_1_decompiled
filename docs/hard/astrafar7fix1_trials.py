@@ -4,8 +4,8 @@ import re
 import subprocess
 from pathlib import Path
 
-SOURCE = Path("src/main/game_8002D004.c")
-UNIT = "main/game_8002D004"
+SOURCE = Path("src/main/model_tables.c")
+UNIT = "main/model_tables"
 FUNCTION = "func_8002EE90"
 MEMBERS = "D_8009888C[0]"
 BIT = "((1u << 31) >> i)"

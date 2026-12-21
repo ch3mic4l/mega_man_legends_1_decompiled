@@ -369,8 +369,8 @@ Five functions of `game_80037534.c` converted by m7-card-t9zr got their comments
 
 
 ### The T9zs conversions (m7-card-t9zs r1, 2026-10-21): names kept
-(The rows below: the three of `game_8002D004.c`, then `st05:func_8011B534` and `main:func_80037BB4`, each in its own naming-pass commit.)
-Three functions of `game_8002D004.c` converted by m7-card-t9zs got their comments and readable parameters and locals ("The naming pass" above): `func_80030934` (`obj`, `tgt`, `speed`, `cap`), `func_80030968` (`obj`, `tgt`, `speed`, `cap`, `lead`) and `func_800309E0` (`from`, `to`, `vel`, `steps`, `speed`, `cap`, `lead`; locals `d` the offset, `v` the velocity, `dist`, `flat`). The parameters are words in the prototypes (the overlays declare `s32`, xdeclcheck) and are narrowed to halfwords in the prologue, as the original does.
+(The rows below: the three of `model_tables.c`, then `st05:func_8011B534` and `main:func_80037BB4`, each in its own naming-pass commit.)
+Three functions of `model_tables.c` converted by m7-card-t9zs got their comments and readable parameters and locals ("The naming pass" above): `func_80030934` (`obj`, `tgt`, `speed`, `cap`), `func_80030968` (`obj`, `tgt`, `speed`, `cap`, `lead`) and `func_800309E0` (`from`, `to`, `vel`, `steps`, `speed`, `cap`, `lead`; locals `d` the offset, `v` the velocity, `dist`, `flat`). The parameters are words in the prototypes (the overlays declare `s32`, xdeclcheck) and are narrowed to halfwords in the prologue, as the original does.
 
 
 See [historical naming note 4](naming-log.md#historical-naming-note-4) in the naming log.
@@ -526,7 +526,7 @@ Locals and parameters (no type or order change; `make check` byte-identical): `C
 
 ### The m7-lane4a conversions (r1, 2026-10-23): one name, two proposed, five kept
 
-Eight main functions went from `INCLUDE_ASM` to MATCHING (`game_80037534.c`: three; `game_8002D004.c`: five), each with a header comment.
+Eight main functions went from `INCLUDE_ASM` to MATCHING (`game_80037534.c`: three; `model_tables.c`: five), each with a header comment.
 
 
 Kept `func_`: `func_8002F998` (adds a 2D offset to a pool record: which pool is not known), `func_8002D4B8` (the 0x20-byte twin of `func_8002D464`, whose own name is not settled), `func_8002DD68` and `func_8002DD1C` (byte-aligned row copies: a name would only restate the copy), `func_8002D2DC` (the packed-table lookup beside `func_8002D22C`, which is mml-coder5's).
