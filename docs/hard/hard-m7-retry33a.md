@@ -37,7 +37,7 @@ stay FUNCTIONAL.
 | `func_80011DA8` | logo/main_80011A64 | 59 lines: the match needs word stores over byte globals (D16, `docs/hard.md`) |
 | `func_80116C10` | st1a/actor_chaser | as written byte-identical, but its word stores go over `StgRec` pad bytes (D16) |
 | `func_8010F110` | st14/boss_and_lake_group | as written byte-identical, but it reads a word over `pad502` bytes (`cast-read`) |
-| `func_80108EDC` | st1b/text_801079C0 | as written byte-identical, but it reads a halfword over `f4E0` bytes (`cast-read`) |
+| `func_80108EDC` | st1b/walker_talk_actor | as written byte-identical, but it reads a halfword over `f4E0` bytes (`cast-read`) |
 | `func_8002FA38` | main/game_8002D004 | as written byte-identical, through a `MEMMAP_PTR` fixed game-variable address (refused 2026-11-04 / 11-09; no allowed class) |
 | `Cd_enqueue_4_id` | main/game_80017618 | as written byte-identical, with word accesses in place of `CdRequest` fields (a D10 comment; no allowed class) |
 | `func_80102864` | st1d/text | 12 lines in the real build (the census's 1 was relocation noise); not tried |

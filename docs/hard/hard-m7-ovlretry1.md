@@ -470,11 +470,11 @@ doc, "Appendix: every direct StgRec `f0E` access" (m7-stmatch2 r1, classes corre
 | `src/ovl/st1a/quad_actors_shutters.c` | 5 | 1 | 0 | 11 | 6 | 3 | 0 | 0 | 0 |
 | `src/ovl/st1a/effects.c` | 4 | 3 | 0 | 1 | 9 | 0 | 0 | 0 | 0 |
 | `src/ovl/st1b/text.c` | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 |
-| `src/ovl/st1b/text_801022D4.c` | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `src/ovl/st1b/text_801054DC.c` | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `src/ovl/st1b/text_80106810.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
-| `src/ovl/st1b/text_80106F04.c` | 0 | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
-| `src/ovl/st1b/text_8010A528.c` | 2 | 2 | 0 | 1 | 6 | 0 | 0 | 0 | 0 |
+| `src/ovl/st1b/near_actor_modes.c` | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st1b/npcs_and_scene_anims.c` | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st1b/facing_dialogue.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
+| `src/ovl/st1b/leash_obj.c` | 0 | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
+| `src/ovl/st1b/route_tiles_refill.c` | 2 | 2 | 0 | 1 | 6 | 0 | 0 | 0 | 0 |
 | `src/ovl/st1c/text.c` | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | `src/ovl/st1d/text.c` | 3 | 1 | 0 | 11 | 8 | 3 | 0 | 0 | 0 |
 | `src/ovl/st1d/text_801033E4.c` | 1 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 |
@@ -720,11 +720,11 @@ No compare reads `f0E` unsigned; the unsigned reads are the arithmetic and index
 - `src/ovl/st1a/quad_actors_shutters.c`: 1440:38 c-s, 1443:46 r-u, 1444:30 st, 1494:38 c-s, 1497:46 r-u, 1498:30 st, 1548:38 c-s, 1551:46 r-u, 1552:30 st, 1578:25 c-s, 1581:17 m-u, 1582:25 c-s, 1598:25 c-s, 1601:17 m-u, 1602:25 c-s, 1608:21 c-s, 1652:38 c-s, 1655:46 r-u, 1656:30 st, 1677:10 st, 1677:21 r-u, 1679:18 c-s, 1698:24 m-u, 1699:36 c-s, 1717:25 r-s, 1743:13 st
 - `src/ovl/st1a/effects.c`: 82:28 c-s, 85:28 r-u, 86:16 st, 153:20 st, 180:58 r-u, 181:10 st, 242:51 r-s, 258:13 st, 350:19 r-u, 353:14 st, 353:25 r-u, 379:12 st, 398:16 st, 422:20 st, 818:13 st, 1424:44 r-s, 1427:44 r-s
 - `src/ovl/st1b/text.c`: 925:16 st, 1134:23 st, 1231:16 st
-- `src/ovl/st1b/text_801022D4.c`: 245:31 r-u, 304:34 r-u, 524:18 r-u, 738:22 r-u
-- `src/ovl/st1b/text_801054DC.c`: 578:58 r-s, 581:40 r-s
-- `src/ovl/st1b/text_80106810.c`: 85:18 st
-- `src/ovl/st1b/text_80106F04.c`: 308:44 r-s, 326:10 st
-- `src/ovl/st1b/text_8010A528.c`: 395:41 r-s, 398:42 r-s, 641:10 st, 681:18 st, 698:14 st, 717:14 st, 717:25 r-u, 718:22 c-s, 727:18 st, 806:10 st, 810:42 r-u
+- `src/ovl/st1b/near_actor_modes.c`: 245:31 r-u, 304:34 r-u, 524:18 r-u, 738:22 r-u
+- `src/ovl/st1b/npcs_and_scene_anims.c`: 578:58 r-s, 581:40 r-s
+- `src/ovl/st1b/facing_dialogue.c`: 85:18 st
+- `src/ovl/st1b/leash_obj.c`: 308:44 r-s, 326:10 st
+- `src/ovl/st1b/route_tiles_refill.c`: 395:41 r-s, 398:42 r-s, 641:10 st, 681:18 st, 698:14 st, 717:14 st, 717:25 r-u, 718:22 c-s, 727:18 st, 806:10 st, 810:42 r-u
 - `src/ovl/st1c/text.c`: 335:29 r-u, 398:28 r-u, 617:16 r-u, 822:18 r-u
 - `src/ovl/st1d/text.c`: 210:16 st, 233:16 st, 427:28 c-s, 904:37 c-s, 911:22 c-s, 912:28 r-u, 913:54 r-s, 914:20 m-u, 916:20 m-u, 920:20 m-u, 948:26 c-s, 954:21 st, 954:35 r-u, 958:21 st, 958:36 r-u, 992:43 c-s, 1042:36 st, 1069:36 st, 1097:32 st, 1124:32 st, 1166:29 c-s, 1203:29 c-s, 1215:29 c-s, 1247:21 c-s, 1267:22 c-s, 1283:30 c-s
 - `src/ovl/st1d/text_801033E4.c`: 1260:29 r-u, 1421:22 st, 1423:22 st, 1429:22 st, 1431:22 st

@@ -111,7 +111,7 @@ The four fresh misses are above; other rows were screened without replaying a lo
 | `src/ovl/st00/text_80118B1C.c` | `func_8011917C` | 27 differing lines, size 528 vs 540 bytes (score 1240) | `hard-m7-stagesingle1.md`: Defined union word/byte packet retained; outer-loop/address scheduling already searched. |
 | `src/ovl/st05/text_80116F7C.c` | `func_801188C0` | 24 differing lines, size 788 vs 784 bytes (score 1500) | `hard-m7-stagesingle1.md`: Count arms and case-0 ordering already tried; table-load, shifts and scheduling remain. |
 | `src/ovl/st0e/text.c` | `func_80100BAC` | MATCH | `hard-m7-stagefam7.md`: Zero still holds rec+0x500 across two calls for one typed pass; D7 remains refused. |
-| `src/ovl/st1b/text_801079C0.c` | `Stg_intro_step` | 50 differing lines, size 440 vs 472 bytes (score 1073) | `hard-m7-retry10b.md`: Always-zero s16 turn local is arithmetic noise, explicitly outside named-constant ruling. |
+| `src/ovl/st1b/walker_talk_actor.c` | `Stg_intro_step` | 50 differing lines, size 440 vs 472 bytes (score 1073) | `hard-m7-retry10b.md`: Always-zero s16 turn local is arithmetic noise, explicitly outside named-constant ruling. |
 
 ## Questions
 

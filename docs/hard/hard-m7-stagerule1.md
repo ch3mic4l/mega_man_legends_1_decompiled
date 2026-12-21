@@ -247,12 +247,12 @@ Sorted by lines off, then size. "F<n>" is the family's index in `tools/families.
 | F129 (424 x8) | st05 func_80123878 | text_8011A194 | FUNCTIONAL | 44 | as st03; families3 permuter best 2005 | diff register, f44 order | - | y | OUT: regalloc, far from 8 lines |
 | F129 (424 x8) | st12 func_80106F28 | walker_route_actor | FUNCTIONAL | 44 | as st03 | diff register, f44 order | - | y | OUT: regalloc, far |
 | F129 (424 x8) | st19 func_8010B64C | proximity_actor_shots | FUNCTIONAL | 44 | as st03 | diff register, f44 order | - | y | OUT: regalloc, far |
-| F129 (424 x8) | st1b func_8010A380 | text_80109988 | FUNCTIONAL | 44 | as st03 | diff register, f44 order | - | y | OUT: regalloc, far |
+| F129 (424 x8) | st1b func_8010A380 | route_actor | FUNCTIONAL | 44 | as st03 | diff register, f44 order | - | y | OUT: regalloc, far |
 | F201 (472 x6) | st03 Stg_intro_step | text_8010EC54 | FUNCTIONAL | 50 | farmhits1, devsweep2, famport3, walkstops1, farmwalk1, sweep82, sw29 | only match is `s16 turn = 0` device | - | y | OUT: device-only zero; no new angle |
 | F201 (472 x6) | st10 Stg_intro_step | walker_and_shots | FUNCTIONAL | 50 | as st03 | as st03 | - | y | OUT: no new angle |
 | F201 (472 x6) | st12 func_80105DA0 | walker_route_actor | FUNCTIONAL | 50 | as st03 | as st03 | - | y | OUT: no new angle |
 | F201 (472 x6) | st13 func_80110E1C | walker | FUNCTIONAL | 50 | as st03 | as st03 | - | y | OUT: no new angle |
-| F201 (472 x6) | st1b Stg_intro_step | text_801079C0 | FUNCTIONAL | 50 | as st03 | as st03 | - | y | OUT: no new angle |
+| F201 (472 x6) | st1b Stg_intro_step | walker_talk_actor | FUNCTIONAL | 50 | as st03 | as st03 | - | y | OUT: no new angle |
 | F206 (388 x6) | st10 func_80101F5C | text | FUNCTIONAL | 55 | devsweep2, farmhits25 | D7 + shape | - | y | OUT: D7 |
 | F667 (948 x2) | st05 func_80115430 | text_80113E6C | FUNCTIONAL | 57 | families9/10, stageasm33, sweep100, stagefam2 | route/state fallthrough | - | n | OUT: far |
 | F667 (948 x2) | st05 func_801157E4 | text_80113E6C | FUNCTIONAL | 57 | as 80115430 | as 80115430 | - | n | OUT: far |
@@ -462,7 +462,7 @@ Individual entry ranking (all 58 measurements, current linked ELF; before retain
 | F129 | `func_80123878` / `st05/text_8011A194` | 44 / 1952 |
 | F129 | `func_80106F28` / `st12/walker_route_actor` | 44 / 1952 |
 | F129 | `func_8010B64C` / `st19/proximity_actor_shots` | 44 / 1952 |
-| F129 | `func_8010A380` / `st1b/text_80109988` | 44 / 1952 |
+| F129 | `func_8010A380` / `st1b/route_actor` | 44 / 1952 |
 | F667 | `func_80115430` / `st05/text_80113E6C` | 57 / 1663 |
 | F667 | `func_801157E4` / `st05/text_80113E6C` | 57 / 1663 |
 | F435 | `func_801214A0` / `st05/text_8011A194` | 59 / 2175 |

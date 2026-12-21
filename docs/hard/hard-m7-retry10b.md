@@ -2,8 +2,8 @@
 
 (`docs/hard-*.md` continue `docs/hard.md` to stay under the 512 KB cap of `tools/check_hygiene.py`.)
 
-m7-retry10b r1 (decomp lane) retried the free stage files: st15 `text.c`, st18 `text.c`, st1b `text_801079C0.c` and
-`text_80109988.c`, st1e `text.c` and `text_80102AFC.c`, st07 `text.c`, st02 `text_80103D8C.c`. Figures are
+m7-retry10b r1 (decomp lane) retried the free stage files: st15 `text.c`, st18 `text.c`, st1b `walker_talk_actor.c` and
+`route_actor.c`, st1e `text.c` and `text_80102AFC.c`, st07 `text.c`, st02 `text_80103D8C.c`. Figures are
 `tools/diff.py FUNC --nonmatching`. Two functions matched under the 11-01 named-constant ruling: st15 `func_80101DF8` and st18
 `func_80100AE8`. Both hold the 0x4210 brightness in a register of its own ahead of the fill loop, and both use a non-const local
 because `const` folds the value into the loop. The rest stay as they were.

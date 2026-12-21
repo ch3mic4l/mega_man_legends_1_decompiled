@@ -180,7 +180,7 @@ From `tools/devicelint.py --classify` at the trial's last commit. The remaining 
 | `st1a/boss_and_shots.c` | 6 | swfix |
 | `st1a/quad_actors_shutters.c` | 2 | swfix |
 | `st1a/effects.c` | 7 | swfix |
-| `st1b/text_80106F04.c` | 1 | swfix |
+| `st1b/leash_obj.c` | 1 | swfix |
 | `st1d/text_801108AC.c` | 1 | decomp |
 
 How: take the group's rows from `devicelint.py --classify --tsv --files <overlay dirs>`, put each macro call in place of its store, keep the

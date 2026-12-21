@@ -96,7 +96,7 @@ All unchanged functions remain at base `dd2602acd7127e8f5c5a43c43ede1c70d640f485
 | main/game_80063BA8 `func_80063BC8` | 5 / 125; 100:104 | Untried: only earlier exact store indexed before D_800987B1; UB remains refused. Defined request views/orders already tried. `hard-m7-mainseventh1.md`, solsw4/21. | <1 |
 | main/game_80063BA8 `func_80063C30` | 31 / 823; 704:704 | Untried: same negative-subscript active-byte load; defined record views/base-sharing already tried. `hard-m7-mainseventh1.md`, solsw4/21. | <1 |
 | st13/walker `func_80110E1C` | 50 / 1073; 440:472 | Untried: always-zero turn arithmetic and case-20 carry temp remain refused; named-constant ruling does not cover cancelling zero arithmetic. `hard-m7-stagefam5.md`, `hard-m7-retry10b.md`, solsw17. | <1 |
-| st1b/text_80109988 `func_8010A380` | 44 / 1952; 436:424 | Untried: typed route, narrow heading, shared-tail and store/register forms already tried. `hard-m7-stagefam5.md`, `hard-m7-retry10b.md`, solsw2/22. | <1 |
+| st1b/route_actor `func_8010A380` | 44 / 1952; 436:424 | Untried: typed route, narrow heading, shared-tail and store/register forms already tried. `hard-m7-stagefam5.md`, `hard-m7-retry10b.md`, solsw2/22. | <1 |
 
 ## Families and scope
 

@@ -124,7 +124,7 @@ Files other branches change (`git diff --name-only master...<branch>`, src only)
 - `st19/proximity_actor_shots.c`: swfix, 6 sites
 - `st1a/boss_and_shots.c`: swfix, 4 sites
 - `st1a/effects.c`: swfix, 1 sites
-- `st1b/text_8010A528.c`: swfix, 4 sites
+- `st1b/route_tiles_refill.c`: swfix, 4 sites
 
 ## Questions for the user
 

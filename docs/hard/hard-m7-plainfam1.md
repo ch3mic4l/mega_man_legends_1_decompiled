@@ -48,7 +48,7 @@ first. It reads more naturally than the marked body but is the same refused devi
 **First pass that differs: `.rtl` (expand).** The marked body has `(set (reg/v:HI 74) (const_int 0))` in the first block and reads that
 register in state 1. The plain body has neither. The target adds the zero to `f56` and tests it as a halfword, so the zero has to be a
 variable set in another block; a constant visible in state 1's own block is folded away. Other functions do the same add and test with a real turn
-(st1b `text_801054DC.c`: `turn = func_80031BEC(...)`), so this zero may be what is left of such a call. That is a guess.
+(st1b `npcs_and_scene_anims.c`: `turn = func_80031BEC(...)`), so this zero may be what is left of such a call. That is a guess.
 
 ## Permuter
 

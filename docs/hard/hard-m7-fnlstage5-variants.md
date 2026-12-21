@@ -4551,7 +4551,7 @@ Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and
 
 ## P174 · Stg_route_turn_advance
 
-Source `src/ovl/st1b/text_80109988.c`.
+Source `src/ovl/st1b/route_actor.c`.
 
 ### P174-gap-wide
 
@@ -4562,8 +4562,8 @@ Evaluate the difference in word precision while keeping the stored heading and f
 Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
---- src/ovl/st1b/text_80109988.c
-+++ src/ovl/st1b/text_80109988.c
+--- src/ovl/st1b/route_actor.c
++++ src/ovl/st1b/route_actor.c
 @@ -340 +340 @@
 -            gap = rec->f56 - heading;
 +            gap = (s32)rec->f56 - heading;
@@ -4579,8 +4579,8 @@ The target loads a signed heading once after each step. Share its sign-extended 
 42 lines / 1772 score / 404/424 bytes. Private single-function link 42 lines / 1772 score / 404/424 bytes.
 
 ```diff
---- src/ovl/st1b/text_80109988.c
-+++ src/ovl/st1b/text_80109988.c
+--- src/ovl/st1b/route_actor.c
++++ src/ovl/st1b/route_actor.c
 @@ -333 +333 @@
 -    s16 heading = route->heading;
 +    s32 heading = route->heading;
@@ -4593,8 +4593,8 @@ Represent both angles by their signed word values after load. Keep the masked ne
 41 lines / 1950 score / 404/424 bytes. Private single-function link 41 lines / 1950 score / 404/424 bytes.
 
 ```diff
---- src/ovl/st1b/text_80109988.c
-+++ src/ovl/st1b/text_80109988.c
+--- src/ovl/st1b/route_actor.c
++++ src/ovl/st1b/route_actor.c
 @@ -332,2 +332,2 @@
 -    s16 facing = rec->f56;
 -    s16 heading = route->heading;
@@ -4611,8 +4611,8 @@ Reload the updated facing once in the wraparound branches and reuse that value a
 Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
---- src/ovl/st1b/text_80109988.c
-+++ src/ovl/st1b/text_80109988.c
+--- src/ovl/st1b/route_actor.c
++++ src/ovl/st1b/route_actor.c
 @@ -338,0 +339 @@
 +            facing = rec->f56;
 @@ -340 +341 @@
@@ -4638,8 +4638,8 @@ Use the signed field comparisons and branch-local arrival calls of the st05 mask
 0 lines / 0 score / 424/424 bytes. Private single-function link 0 lines / 0 score / 424/424 bytes.
 
 ```diff
---- src/ovl/st1b/text_80109988.c
-+++ src/ovl/st1b/text_80109988.c
+--- src/ovl/st1b/route_actor.c
++++ src/ovl/st1b/route_actor.c
 @@ -331,12 +331,11 @@
 -    /* s16 as the asm's lh/sh show (signed compares, narrow stores back; the 10-23 narrow rule); this gives the original 0x48 frame. */
 -    s16 facing = rec->f56;
@@ -4714,8 +4714,8 @@ Share the real route arrival action, preserving the sibling’s gap and overshoo
 38 lines / 1877 score / 440/424 bytes. Private single-function link 38 lines / 1877 score / 440/424 bytes.
 
 ```diff
---- src/ovl/st1b/text_80109988.c
-+++ src/ovl/st1b/text_80109988.c
+--- src/ovl/st1b/route_actor.c
++++ src/ovl/st1b/route_actor.c
 @@ -331,12 +331,9 @@
 -    /* s16 as the asm's lh/sh show (signed compares, narrow stores back; the 10-23 narrow rule); this gives the original 0x48 frame. */
 -    s16 facing = rec->f56;
@@ -7607,8 +7607,8 @@ Each hunk below applies independently to the committed promotion, including its 
 7 lines / 185 score / 420/424 bytes.
 
 ```diff
---- src/ovl/st1b/text_80109988.c
-+++ src/ovl/st1b/text_80109988.c
+--- src/ovl/st1b/route_actor.c
++++ src/ovl/st1b/route_actor.c
 @@ -330 +330 @@
 -    s32 diff;
 +    s32 diff; __typeof__(rec->f4C) _fl6;

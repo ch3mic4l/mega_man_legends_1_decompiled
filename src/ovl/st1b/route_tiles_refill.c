@@ -657,7 +657,7 @@ void Stg_tile_script_wait_flag_60D(StgRec *obj) {
     }
 }
 
-INCLUDE_RODATA("asm/us/ovl/st1b/nonmatchings/text_8010A528", St1b_circle_scale);
+INCLUDE_RODATA("asm/us/ovl/st1b/nonmatchings/route_tiles_refill", St1b_circle_scale);
 
 void Actor_work_clear(u8 *);
 void Stg_tile_script_step(StgRec *rec);

@@ -192,7 +192,7 @@ followed NULL, crashed at pass 21889 until the `PS1_P_LOW` fix. After the scene 
 kind 6, at (-3339, 614), which by the pictures is Roll, three more people, and kinds 0x62, 0x4E and 0x0A) and waits for flag `4E` with bit 0x08000000 of `D_80098A58` clear (scene
 `49`). Talking to slot 0 (CIRCLE, facing it about 160 units away) asks a question; its first choice gives `4E`, its second
 leaves the game in stage 27 (the walker's default, sel 1, did; three other talks set nothing). Scene `49`'s script
-(`text_801022D4.c`) sends the player to stage 30, area 0, at the origin: the start the ending file's forged card uses. From
+(`near_actor_modes.c`) sends the player to stage 30, area 0, at the origin: the start the ending file's forged card uses. From
 there the ending plays with no input, as `config/pc_play_seg_maingate_ending.press` showed, to the title.
 
 **The front half (P-S4.3), begun.** A card forged at stage 26, area 0, at st09's door point (-5120, -1, 2304, 3072),

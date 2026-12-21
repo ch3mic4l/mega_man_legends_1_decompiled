@@ -286,7 +286,7 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `StgRec +0x44` | `vel_x` (was `f44`) | field | main `Motion_step_object` (`src/main/game_80014AC0.c`): adds +0x4C to it, then adds it `<< 12` to the fixed position +0x1C, or passes (+0x44, +0x46, +0x48) to `func_8002FEA4`; the stage handlers do the same by hand (st05 `text_8011A194.c`: `fix.x += vel_x << 8`; st1a `actor_chaser.c`: `func_8002FEA4(record, vel_x, vel_y, vel_z)`). |
 | `StgRec +0x46` | `vel_y` (was `f46`) | field | as `vel_x`: added to +0x20 by `Motion_step_object`, `func_8002FEA4`'s up argument; the stage handlers add `accel_y` to it (st13 `actor4e0.c`, st19 `proximity_actor_shots.c`). Direction-neutral name. |
 | `StgRec +0x48` | `vel_z` (was `f48`) | field | as `vel_x`: added to +0x24 by `Motion_step_object`; st1a `boss_and_shots.c` and st05 `text_80116F7C.c` add it to the fixed z (+0x24) by hand. |
-| `StgRec +0x4C` | `accel_x` (was `f4C`) | field | `Motion_step_object` adds +0x4C to +0x44 each frame; st0c `text_80105868.c`, st1a `boss_and_shots.c`, st1b `text_8010A528.c`: `vel_x += accel_x`. |
+| `StgRec +0x4C` | `accel_x` (was `f4C`) | field | `Motion_step_object` adds +0x4C to +0x44 each frame; st0c `text_80105868.c`, st1a `boss_and_shots.c`, st1b `route_tiles_refill.c`: `vel_x += accel_x`. |
 | `StgRec +0x4E` | `accel_y` (was `f4E`) | field | `Motion_step_object` adds +0x4E to +0x46; st05 `text_80116F7C.c`, st13 `actor4e0.c`: `vel_y += accel_y`. The z term (+0x50) keeps `f50`: st1a reads the word at +0x50 as an address. |
 | `StgRec +0x54` | `rot_x` (was `f54`) | field | main `Actor_pose_build_yxz` (`src/main/actor_anim.c`) hands +0x54..+0x59 to `RotMatrixYXZ`; `PL_WORK.rot` at the same offset; stage handlers step it by angle units (st05 `text_80116F7C.c`: `+= 0x20`). |
 | `StgRec +0x56` | `f56` kept (proposed `rot_y`) | field | held: the y angle of the same `RotMatrixYXZ` vector (main `Actor_pose_build_yaw` builds the matrix from +0x56 alone; `func_8002FEA4` turns its offset by it; the stage handlers mask it `& 0xFFF` and turn it with `func_80031BEC`, st12 `near_actor_modes.c`, st1c `text.c`). Applied, then reverted under the skip rule: `tools/branchclash.py` CONFLICT in `src/ovl/st0b/text_80101270.c` with swfix (its unmerged `St0b_step_turret_sweep_fire` edits, commits dd97bfa56a..3b45153dca, rewrite the two lines that read +0x56). Apply once that work is on master. |
@@ -323,7 +323,7 @@ Source for every row: the walker `Stg_row_spawn_walk` (st13 `objects_and_actors.
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `StgSteerSub +0x1C` (record +0x364) | `decel` (was `f1C`) | field | the walkers' move state (st03 `text_8010EC54.c`, st08 `text_801077AC.c`, st10 `walker_and_shots.c`, st12 `walker_route_actor.c`, st13 `walker.c`, st1b `text_801079C0.c`): st13 sets 0x18, then each frame `vel_x` loses it until `|vel_x| <= |decel|`, when both are cleared (the local is already called `decel`). `fC` (+0x354) is kept: a flag word, only bits 0x2000000 / 0x20000000 tested. |
+| `StgSteerSub +0x1C` (record +0x364) | `decel` (was `f1C`) | field | the walkers' move state (st03 `text_8010EC54.c`, st08 `text_801077AC.c`, st10 `walker_and_shots.c`, st12 `walker_route_actor.c`, st13 `walker.c`, st1b `walker_talk_actor.c`): st13 sets 0x18, then each frame `vel_x` loses it until `|vel_x| <= |decel|`, when both are cleared (the local is already called `decel`). `fC` (+0x354) is kept: a flag word, only bits 0x2000000 / 0x20000000 tested. |
 
 ### m7-namepass17 r1: StgActTail (include/ovl/stgacttail.h)
 

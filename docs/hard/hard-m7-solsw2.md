@@ -113,7 +113,7 @@ A zero in this entry table can still be a refused device; it is not a promotion.
 | `st0f/text` | `func_80103A74` | func_80103A74 (st0f/text) (nonmatching): 40 differing lines, size 452 vs 436 bytes (score 1623) |
 | `st05/text_8012B314` | `func_8012B788` | func_8012B788 (st05/text_8012B314) (nonmatching): 60 differing lines, size 368 vs 372 bytes (score 1810) |
 | `main/game_8002C794` | `func_8002C8CC` | func_8002C8CC (main/game_8002C794) (nonmatching): 47 differing lines, size 320 vs 324 bytes (score 1858) |
-| `st1b/text_80109988` | `func_8010A380` | func_8010A380 (st1b/text_80109988) (nonmatching): 44 differing lines, size 436 vs 424 bytes (score 1952) |
+| `st1b/route_actor` | `func_8010A380` | func_8010A380 (st1b/route_actor) (nonmatching): 44 differing lines, size 436 vs 424 bytes (score 1952) |
 | `main/game_8002C794` | `func_8002C794` | func_8002C794 (main/game_8002C794) (nonmatching): 64 differing lines, size 304 vs 312 bytes (score 2170) |
 | `main/game_80037534` | `func_80038894` | func_80038894 (main/game_80037534) (nonmatching): 209 differing lines, size 2628 vs 2616 bytes (score 2185) |
 | `st03/text_801048E0` | `func_8010641C` | func_8010641C (st03/text_801048E0) (nonmatching): 39 differing lines, size 276 vs 236 bytes (score 2545) |

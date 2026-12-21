@@ -21,9 +21,9 @@ matches retain refused forms and are not promotion evidence.
 | st19/group_actors | `func_80114CC0` | 0 / 0 | 236 / 236 | Untried: D7, prior forms exhausted |
 | st19/group_actors | `func_80114DAC` | 0 / 0 | 180 / 180 | Fresh miss; D7 also remains |
 | st19/group_actors | `func_801158C4` | 0 / 0 | 1908 / 1908 | Untried: existing direct-field miss |
-| st1b/text_801054DC | `func_8010603C` | 0 / 0 | 112 / 112 | Fresh miss |
-| st1b/text_801054DC | `func_80106228` | 0 / 0 | 92 / 92 | Untried: identical sibling already probed |
-| st1b/text_801054DC | `func_801066F4` | 0 / 0 | 284 / 284 | Fresh miss |
+| st1b/npcs_and_scene_anims | `func_8010603C` | 0 / 0 | 112 / 112 | Fresh miss |
+| st1b/npcs_and_scene_anims | `func_80106228` | 0 / 0 | 92 / 92 | Untried: identical sibling already probed |
+| st1b/npcs_and_scene_anims | `func_801066F4` | 0 / 0 | 284 / 284 | Fresh miss |
 
 Searched every assigned symbol in `docs/hard*.md` before choosing a form.
 `hard-m7-cast15c.md` inventories the eight cast-store functions.
@@ -101,8 +101,8 @@ belongs to this task; the other member was left untouched.
 |---|---|---|
 | st06 `func_8010EF94` | 144 | st06 `func_801134B8`, text_8011335C |
 | st19 `func_80114CC0` | 236 | st19 `func_80113048`, script_actors |
-| st1b `func_8010603C` | 112 | st1b `func_80105108`, text_801022D4 |
-| st1b `func_80106228` | 92 | st1b `func_80106A54`, text_80106810 |
+| st1b `func_8010603C` | 112 | st1b `func_80105108`, near_actor_modes |
+| st1b `func_80106228` | 92 | st1b `func_80106A54`, facing_dialogue |
 
 The other five pool functions have no family in this census. No source
 or fixture changed, so no fixture retirement or naming pass is due.

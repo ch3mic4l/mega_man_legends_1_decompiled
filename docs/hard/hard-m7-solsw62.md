@@ -86,7 +86,7 @@ Existing byte-matching device bodies remain guarded FUNCTIONAL.
 | `st19/script_actors: func_80113048` | 1 / 5 / 236:236 | Untried: D7: saved +0x4E0 address has one final pass. Its single relocation difference is not evidence of a device-free match. | docs/hard/hard-m7-stageasm41.md; prior solsw5/18/28 |
 | `st19/script_actors: func_80113460` | 12 / 539 / 120:132 | Untried: Direct final-use address is already device-free but misses 12 lines; the byte-matching early one-use address stays refused. Switch/condition alternatives already logged. | docs/hard/hard-m7-stageasm41.md; prior solsw5/18/28 |
 | `st05/text_801060D4: func_8010A9EC` | 6 / 280 / 640:644 | Miss: New dead-value reuse measurements below; preserve dependent shadow-copy/y-update order. | docs/hard/hard-m7-stagerule1.md; docs/hard-ptrorder.md; prior solsw2/11/23/38 |
-| `st1b/text_80109988: func_8010A380` | 44 / 1952 / 436:424 | Miss: New shared speed-store/local-reuse combinations below; no extra frame local or altered ABI. | docs/hard/hard-m7-stagefam5.md; docs/hard/hard-m7-retry10b.md; prior solsw22/31/34/35 |
+| `st1b/route_actor: func_8010A380` | 44 / 1952 / 436:424 | Miss: New shared speed-store/local-reuse combinations below; no extra frame local or altered ABI. | docs/hard/hard-m7-stagefam5.md; docs/hard/hard-m7-retry10b.md; prior solsw22/31/34/35 |
 
 ## Current exact families
 

@@ -644,7 +644,7 @@ stage 23 / area 3; otherwise Flutter 27 / area 6.
 The missing transition out of Flutter has a more precise condition now.
 Own-game `st1b`'s area-6 spawn list (`Flutter_entry_spawn_lists[6]`) contains a kind-C0,
 selector-1C record with variant `f03=1`. Scratch table `Flutter_pool_C0_handlers[0x1C]`
-selects `func_8010C3EC` (`text_8010A528.c`). In state 0 that record waits for
+selects `func_8010C3EC` (`route_tiles_refill.c`). In state 0 that record waits for
 `Flutter_stage16_exit_flags[1]`, flag **`604`**. Its other variant waits for `649`.
 After the message mask `D_80098A58 & 0x08000000` clears, then the unidentified globals
 `Fade_timer == 0 && D_80098788 == 0`, it requests stage 22 / area 0

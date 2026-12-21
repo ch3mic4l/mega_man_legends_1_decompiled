@@ -31,7 +31,7 @@ Measured tries (a form written and measured) first, then triage (read, not edite
 | st19 `Stg_route_turn_advance` (424 B) | FUNCTIONAL | in place 25 lines, not edited | Farm `smwgrqsu` best 575. |
 
 st1b `Stg_route_turn_advance` was measured (24 lines) in the first census pass, whose file lookup took a prototype's file; with the
-`INCLUDE_ASM` file (`src/ovl/st1b/text_80109988.c`) it is `branch-changed` (lane6) and is excluded (not edited).
+`INCLUDE_ASM` file (`src/ovl/st1b/route_actor.c`) it is `branch-changed` (lane6) and is excluded (not edited).
 
 ## Item 3 (lane4's names)
 
