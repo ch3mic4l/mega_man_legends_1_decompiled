@@ -159,15 +159,15 @@ below since the segroute7 review, 10 after its fixes).
 | st08 `func_801018CC` (`(u32)D_800C1C30 * 8`) | Unknown: Game_work +0x120 has no named C writer | Fixed: `D_800C1C30 * 8` (MATCH) | its other uses are `== 3`, `+ 9`, `+ 0x2D` |
 | st1a `func_8012A374` (`u32 t`, kept for matching) | t is never an index: `t = state += step; if (t <= 0x80) a = 0x80 - t;` | Safe | the same arithmetic on both machines |
 | main `camera.c:1155` (`(D_80097D6C + n) & 7`) | Masked to 0..7 | Safe | |
-| st19 `text.c:3037` (`work->direction * 4 + 2 + ...`) | `direction` is a `u8` | Safe | |
+| st19 `near_actors_and_gun_foes.c:3037` (`work->direction * 4 + 2 + ...`) | `direction` is a `u8` | Safe | |
 | main `shadow.c:55/92/129`, `nearobj_table.c:14/61` (`u32 n` = a count) | Counts set to 0 and increased; the three `shadow.c` functions test the count `< 0x40` unsigned before the index | Safe | `Shadow_queue_count`, `Nearobj_count` writers |
 | main `Map_cell_tile`, `Map_tile_in_stage_rect` (`u32 cell_z`, `dz` from a signed difference) | Yes, but an unsigned bounds test (`< width/height`) rejects it before the index | Safe | `collide_moji_hud.c:308`, `:337` |
 | main `collide_moji_hud.c:9781/9782` | The index is `(s32)(w * y + x) >> 3` | Safe | |
 | sup `text.c:745` (`D_801DC268 += ...`) | Wrapped to 0..12 by two `(s32)` tests before the index | Safe | |
 | main `Weapon_get_slot_hit_value`/`Weapon_get_slot_max_charge`/`func_80037634`/`func_80037664` (`(u32)slot_no << 3`, pointer arithmetic inside the outer `[]`) | Not proven: an asm scan of every `jal` finds a constant 1..0xD at all other call sites, but `Weapon_charge_selected_special` and `Start_choice_list_step` pass the signed byte `D_800B5322`/`f172`, `Start_weapon_charge_draw` its caller's byte, and `func_80042770`/`func_80042F78` a loop row | Fixed (segroute7 review): `(s32)((u32)slot_no << 3)`, a defined shift that stays a signed offset (4 MATCH) | the same bytes as the PS1 for any slot |
 | main `Stage_node_pair_read` (`[(u32)pair * 2 + 1]`) | Not traced: constants 2..6 at most C callers, a table byte in st1b, asm callers not scanned | Fixed (segroute7 review): `[pair * 2 + 1]` (MATCH) | as above |
-| st05 `text.c:249/250` (`(u32)(f10 - 1) << 1`) | No: inside `if ((u32)(ctl->f10 - 3) < 3)`, so f10 - 1 is 2..4 | Safe | the guard at `text.c:245` |
-| st19 `text.c:3037` (`((u32)hit & 0x10) >> 4`) | No: 0..1 | Safe | mask |
+| st05 `title_intro_raid_scenes.c:249/250` (`(u32)(f10 - 1) << 1`) | No: inside `if ((u32)(ctl->f10 - 3) < 3)`, so f10 - 1 is 2..4 | Safe | the guard at `title_intro_raid_scenes.c:245` |
+| st19 `near_actors_and_gun_foes.c:3037` (`((u32)hit & 0x10) >> 4`) | No: 0..1 | Safe | mask |
 | st05 `leashed_route_actors.c:1474` (`(u32)(... & 0xFFF) >> 0xA`) | No: 0..3 | Safe | mask |
 | main `world_draw.c:695` (`(((u32)tile << 1) & 0xF8) >> 2`) | No: 0..62 | Safe | mask |
 | st17 `point_actors_shots.c:3977`, st0a `woods_boss.c:606/630`, st0b `effects_and_shots.c:638/663` (`(s32)((u32)x << K) >> S`) | The index itself is `s32` (the cast is only the sign-extension idiom) | Safe: a signed index reads the same bytes on both | not the class |

@@ -11,7 +11,7 @@ Base `778b008706220ce5237a7bf43237431e4124bff8`. All eight rows remain FUNCTIONA
 | `st1a:func_8011C080` | 480 | `diff: func_8011C080 (st1a/foe_combat) (nonmatching): 36 differing lines (score 445)` | Sweep jobs `p781nc1m` and `p78kh520` running. | Selecting a default bank and clearing the state with a named byte pair improved this tree from 36 to 29 lines. Codegen3 had a 23-line bank-selection form. The 17-line form parked a constant, which the 2026-11-01 ruling refused. See [codegen3](hard-m7-codegen3.md#L15). |
 | `st1a:func_80121968` | 684 | `diff: func_80121968 (st1a/boss_and_shots) (nonmatching): 45 differing lines, size 680 vs 684 bytes (score 2325)` | Both sweep seeds pending. | Grouping signed halfword products in the alternate-kind arm improved this tree from 45 to 39 lines while preserving the logical right shift. Solsw28 previously measured 34 lines. The 2026-10-26 early-address ruling and D7 leave the fabricated +0x88 matrix prefix out. See [solsw28](hard-m7-solsw28.md#L27) and [codegen3](hard-m7-codegen3.md#L20). |
 | `st00:func_80112568` | 372 | `diff: func_80112568 (st00/ruin_objects) (nonmatching): 26 differing lines, size 376 vs 372 bytes (score 1092)` | No row in the sweep. | Bounds checks, guest address fallback and vector representations cost more instructions. The 2026-10-22 and 2026-10-28 declaration rulings refuse the scalar view of the count array. The earlier close form also left stack residue unresolved. See [stagerule1](hard-m7-stagerule1.md#L232) and [codegen6](hard-m7-codegen6.md#L12). |
-| `st02:func_8010348C` | 360 | `diff: func_8010348C (st02/text) (nonmatching): 46 differing lines, size 356 vs 360 bytes (score 3693)` | Sweep jobs `p4erubpn` and `p4jtcjhi` running. | Computing the next entry via the guest cursor preserved the linked result. The target keeps an early counter address under D7. Treating the separate cursor and counter globals as one object was also refused. See [cgen1d](hard-m7-cgen1d.md#L17). |
+| `st02:func_8010348C` | 360 | `diff: func_8010348C (st02/opening_flight_scene) (nonmatching): 46 differing lines, size 356 vs 360 bytes (score 3693)` | Sweep jobs `p4erubpn` and `p4jtcjhi` running. | Computing the next entry via the guest cursor preserved the linked result. The target keeps an early counter address under D7. Treating the separate cursor and counter globals as one object was also refused. See [cgen1d](hard-m7-cgen1d.md#L17). |
 | `st06:func_80103438` | 728 | `diff: func_80103438 (st06/intro_cue_steps) (nonmatching): 47 differing lines, size 708 vs 728 bytes (score 950)` | Both sweep seeds pending. | The target uses two absolute player field addresses alongside a record pointer. The typed player view in `plwork.h` and the 2026-11-04 fixed-address ruling rule out separate symbols or a memmap spelling for those fields. Named timer reset and a byte copy for the timer update left the player scheduling gap. See [codegen3](hard-m7-codegen3.md#L21). |
 | `st05:func_80125880` | 980 | `diff: func_80125880 (st05/stage_objects) (nonmatching): 75 differing lines, size 960 vs 980 bytes (score 1281)` | Both sweep seeds pending. | The bounded dispatch and word-read forms stayed off target. Localizing the phase variable yielded 52 lines with a larger linked score than the current form. The 59-line codegen6 form used a named phase-byte address. The frame-only extra locals in prior work had no justified live slot. See [codegen6](hard-m7-codegen6.md#L14) and [remb7](hard-m7-remb7.md#L92). |
 
@@ -73,10 +73,10 @@ Sweep evidence comes from `/home/chris/MML1-swfix/.team/permsweep1-results.tsv`.
 
 | Change | Linked result |
 | --- | --- |
-| next entry by cursor | `diff: func_8010348C (st02/text) (nonmatching): 46 differing lines, size 356 vs 360 bytes (score 3693)` |
-| exact zero duration | `diff: func_8010348C (st02/text) (nonmatching): 56 differing lines, size 372 vs 360 bytes (score 3508)` |
+| next entry by cursor | `diff: func_8010348C (st02/opening_flight_scene) (nonmatching): 46 differing lines, size 356 vs 360 bytes (score 3693)` |
+| exact zero duration | `diff: func_8010348C (st02/opening_flight_scene) (nonmatching): 56 differing lines, size 372 vs 360 bytes (score 3508)` |
 | trigger id local | Compiler rejected a declaration after statements. The C89 version below puts the declaration first and assigns it at the original read. |
-| trigger id local c89 | `diff: func_8010348C (st02/text) (nonmatching): 46 differing lines, size 356 vs 360 bytes (score 3693)` |
+| trigger id local c89 | `diff: func_8010348C (st02/opening_flight_scene) (nonmatching): 46 differing lines, size 356 vs 360 bytes (score 3693)` |
 
 ### st06 `func_80103438`
 
@@ -103,9 +103,9 @@ Both completed st02 seeds scored 1940 in the sweep. Job `p4erubpn` wraps the fir
 | --- | --- | --- |
 | `st0a:func_8010B444` | Copy position pairs with the named split read and pair store | `diff: func_8010B444 (st0a/woods_boss) (nonmatching): 48 differing lines, size 228 vs 260 bytes (score 3835)` |
 | `st0a:func_8010B444` | Same pair copies, then use the copied destination coordinates | `diff: func_8010B444 (st0a/woods_boss) (nonmatching): 45 differing lines, size 228 vs 260 bytes (score 3815)` |
-| `st02:func_8010348C` | Compare elapsed and duration as unsigned halfwords, reading the next ID by guest address | `diff: func_8010348C (st02/text) (nonmatching): 52 differing lines, size 348 vs 360 bytes (score 4313)` |
-| `st02:func_8010348C` | Give each track its own elapsed, cursor, duration and entry declarations | `diff: func_8010348C (st02/text) (nonmatching): 52 differing lines, size 348 vs 360 bytes (score 4313)` |
-| `st02:func_8010348C` | Resolve each duration read from a guest cursor snapshot | `diff: func_8010348C (st02/text) (nonmatching): 53 differing lines, size 352 vs 360 bytes (score 4755)` |
+| `st02:func_8010348C` | Compare elapsed and duration as unsigned halfwords, reading the next ID by guest address | `diff: func_8010348C (st02/opening_flight_scene) (nonmatching): 52 differing lines, size 348 vs 360 bytes (score 4313)` |
+| `st02:func_8010348C` | Give each track its own elapsed, cursor, duration and entry declarations | `diff: func_8010348C (st02/opening_flight_scene) (nonmatching): 52 differing lines, size 348 vs 360 bytes (score 4313)` |
+| `st02:func_8010348C` | Resolve each duration read from a guest cursor snapshot | `diff: func_8010348C (st02/opening_flight_scene) (nonmatching): 53 differing lines, size 352 vs 360 bytes (score 4755)` |
 | `st06:func_80103438` | Read the timer through the named split byte read and store its four named lanes | `diff: func_80103438 (st06/intro_cue_steps) (nonmatching): 56 differing lines, size 732 vs 728 bytes (score 1770)` |
 | `st06:func_80103438` | Same timer form, with one common state advance for the two successful case-4 paths | `diff: func_80103438 (st06/intro_cue_steps) (nonmatching): 73 differing lines, size 732 vs 728 bytes (score 2540)` |
 | `st1a:func_8011C080` | Guard a zero filtered sum or exhausted selection before reading the result table | `diff: func_8011C080 (st1a/foe_combat) (nonmatching): 71 differing lines, size 512 vs 480 bytes (score 2280)` |
@@ -144,8 +144,8 @@ Six sweep seeds failed before submitting to the farm. The two seeds each for `sh
 | `st1a:func_80121968` | Also place the independent fixed-point z store before y | `diff: func_80121968 (st1a/boss_and_shots) (nonmatching): 50 differing lines, size 680 vs 684 bytes (score 2485)` |
 | `shl_0d:func_800D8D08` | Read the declared width and color fields and clear both words with one byte copy | `diff: func_800D8D08 (shl_0d/segmented_beam) (nonmatching): 50 differing lines, size 812 vs 776 bytes (score 3540)` |
 | `shl_0d:func_800D8D08` | Scope the start and end step declarations to each segment arm | `diff: func_800D8D08 (shl_0d/segmented_beam) (nonmatching): 50 differing lines, size 812 vs 776 bytes (score 3540)` |
-| `st02:func_8010348C` | Keep the guest cursor local across each track's backstep and advance | `diff: func_8010348C (st02/text) (nonmatching): 47 differing lines, size 320 vs 360 bytes (score 3315)` |
-| `st02:func_8010348C` | Express the backstep as an unsigned distance subtracted from the cursor | `diff: func_8010348C (st02/text) (nonmatching): 47 differing lines, size 320 vs 360 bytes (score 3315)` |
+| `st02:func_8010348C` | Keep the guest cursor local across each track's backstep and advance | `diff: func_8010348C (st02/opening_flight_scene) (nonmatching): 47 differing lines, size 320 vs 360 bytes (score 3315)` |
+| `st02:func_8010348C` | Express the backstep as an unsigned distance subtracted from the cursor | `diff: func_8010348C (st02/opening_flight_scene) (nonmatching): 47 differing lines, size 320 vs 360 bytes (score 3315)` |
 | `st06:func_80103438` | Read and write the timer through named byte lanes | `diff: func_80103438 (st06/intro_cue_steps) (nonmatching): 56 differing lines, size 732 vs 728 bytes (score 1770)` |
 | `st06:func_80103438` | Also scope the typed player pointer to the cases using it | `diff: func_80103438 (st06/intro_cue_steps) (nonmatching): 85 differing lines, size 772 vs 728 bytes (score 3702)` |
 | `st00:func_80112568` | Compute the queue word's guest address for every index | `diff: func_80112568 (st00/ruin_objects) (nonmatching): 52 differing lines, size 356 vs 372 bytes (score 3002)` |

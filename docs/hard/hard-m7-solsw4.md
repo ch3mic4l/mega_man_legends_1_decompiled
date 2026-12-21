@@ -64,7 +64,7 @@ history review and overlapping builds (st09 about 4 minutes; st06 about 8 minute
 | `st19/sparks_and_particles` | `func_80110630` | 1 / 200; 148/148 B | untried | jalr argument delay slot; prior closer forms require UB/devices. `hard-m7-retry2a.md` |
 | `st1a/actor_chaser` | `func_80116C10` | 1 / 5; 248/248 B | untried | Only one distinct field of the held +0x4E0 pointer (D7). `hard-m7-stagerule1.md` |
 | `st1a/actor_chaser` | `func_80117B0C` | 2 / 10; 76/76 B | untried | Post-initializer reload base differs; must preserve opaque-call clobbers. `hard-m7-stagesingle4.md` |
-| `st08/text` | `func_80101604` | 3 / 65; 404/404 B | untried | Final flag reload ordering; old zero form uses empty do/while. `hard-m7-retry2a.md` |
+| `st08/area_spawns_and_score_scene` | `func_80101604` | 3 / 65; 404/404 B | untried | Final flag reload ordering; old zero form uses empty do/while. `hard-m7-retry2a.md` |
 | `main/debug_menu_items` | `Dbg_menu_step_headgear` | 4 / 275; 720/720 B | untried | Named hold-mode constant variants already tried in retry11a; still differ. `hard-m7-retry11b.md` |
 | `main/request_screen_fx` | `func_80063BC8` | 5 / 125; 100/104 B | untried | Independent absolute active-byte store; old exact negative array subscript is UB. `hard-m7-retry11b.md` |
 | `st0b/lake_encounter` | `func_80117B14` | 7 / 255; 316/316 B | miss | New explicit-coordinate-load form regressed; baseline kept. `hard-m7-retry7b.md` |
@@ -81,7 +81,7 @@ history review and overlapping builds (st09 about 4 minutes; st06 about 8 minute
 | `main/request_screen_fx` | `func_80063C30` | 31 / 823; 704/704 B | untried | Active-byte absolute load/base sharing; old negative subscript remains UB. `hard-m7-retry11b.md` |
 | `st00/scene_actors` | `func_8010D9A8` | 35 / 2764; 316/312 B | miss | New immutable counter pointers tie; baseline kept. `hard-m7-retry7b.md` |
 | `st00/scene_actors` | `func_8010E6E0` | 35 / 2489; 316/312 B | untried | Twin of the new immutable-counter miss; no matching form to port. `hard-m7-retry7b.md` |
-| `st03/text` | `func_80100BF8` | 37 / 1132; 728/724 B | untried | Register/base reload and delay slots; extra argument to no-argument callee expressly refused 11-02. `hard-m7-stagesingle1.md` |
+| `st03/area_spawns_and_forest_scenes` | `func_80100BF8` | 37 / 1132; 728/724 B | untried | Register/base reload and delay slots; extra argument to no-argument callee expressly refused 11-02. `hard-m7-stagesingle1.md` |
 | `st05/near_actors` | `func_8010E73C` | 38 / 704; 540/552 B | untried | One-use wait-table address survives opaque rand calls; explicitly refused 11-03. `hard-m7-retry4a.md` |
 | `st00/scene_actors` | `func_8010C6B8` | 40 / 3943; 356/360 B | untried | Old closest form also uses volatile cursor; no no-call-pointer-only match is established. `hard-m7-retry7b.md` |
 | `main/model_tables` | `func_8002D320` | 44 / 2025; 232/228 B | untried | Record address order/inlined-helper frame; prior register probes exhausted. `hard-m7-retry11b.md` |
@@ -99,7 +99,7 @@ history review and overlapping builds (st09 about 4 minutes; st06 about 8 minute
 | `main/start_menu` | `func_80061A2C` | 111 / 7778; 528/548 B | untried | Packet bases/frame; previous plain forms already tried. `hard-m7-retry11b.md` |
 | `main/model_tables` | `func_8002E7A8` | 117 / 6820; 548/680 B | untried | Needs shared record-array representation work in eight files, outside the pool. `hard-m7-retry11b.md` |
 | `main/model_tables` | `func_8002D9A0` | 125 / 7712; 824/740 B | untried | GTE register/scheduling differences; sixteen earlier forms logged. `hard-m7-retry11b.md` |
-| `st08/text` | `func_801018CC` | 140 / 6696; 1720/1720 B | untried | Control-flow/register schedule remains far from original; prior attempts logged. `hard-m7-retry2a.md` |
+| `st08/area_spawns_and_score_scene` | `func_801018CC` | 140 / 6696; 1720/1720 B | untried | Control-flow/register schedule remains far from original; prior attempts logged. `hard-m7-retry2a.md` |
 | `st11/npcs_and_shooters` | `func_80106964` | 142 / 9750; 832/716 B | untried | Attack-vector copies/call setup; semantic-scope/copy bridge forms already tried. `hard-m7-retry7b.md` |
 | `main/model_tables` | `func_8002EE90` | 157 / 1433; 1304/1304 B | untried | Absolute scalar versus array addressing at fixed -G32; no compiler-setting change authorized. `hard-m7-retry11b.md` |
 | `main/model_tables` | `func_8002E3D0` | 214 / 14197; 992/984 B | untried | Hoisted constants/register schedule; no new exact permitted form identified. `hard-m7-retry11b.md` |

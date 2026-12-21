@@ -237,17 +237,17 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 
 | file:line | function | text |
 |---|---|---|
-| src/ovl/st02/text.c:1333 | `func_80102080` | `*(u32 *)&r->f44` |
-| src/ovl/st02/text.c:1334 | `func_80102080` | `*(u32 *)&r->f48` |
-| src/ovl/st02/text.c:1335 | `func_80102080` | `*(u32 *)&r->f4C` |
-| src/ovl/st02/text.c:1441 | `func_80102394` | `*(u32 *)&rec->f48` |
-| src/ovl/st02/text.c:1442 | `func_80102394` | `*(u32 *)&rec->f4C` |
-| src/ovl/st02/text.c:1443 | `func_80102394` | `*(u32 *)&rec->f44` |
-| src/ovl/st02/text.c:1473 | `func_801023F4` | `*(s32 *)((u8 *)rec + 0x48)` |
-| src/ovl/st02/text.c:1474 | `func_801023F4` | `*(s32 *)((u8 *)rec + 0x4C)` |
-| src/ovl/st02/text.c:1503 | `func_80102514` | `*(u32 *)&rec->f44` |
-| src/ovl/st02/text.c:1504 | `func_80102514` | `*(u32 *)&rec->f48` |
-| src/ovl/st02/text.c:1505 | `func_80102514` | `*(u32 *)&rec->f4C` |
+| src/ovl/st02/opening_flight_scene.c:1333 | `func_80102080` | `*(u32 *)&r->f44` |
+| src/ovl/st02/opening_flight_scene.c:1334 | `func_80102080` | `*(u32 *)&r->f48` |
+| src/ovl/st02/opening_flight_scene.c:1335 | `func_80102080` | `*(u32 *)&r->f4C` |
+| src/ovl/st02/opening_flight_scene.c:1441 | `func_80102394` | `*(u32 *)&rec->f48` |
+| src/ovl/st02/opening_flight_scene.c:1442 | `func_80102394` | `*(u32 *)&rec->f4C` |
+| src/ovl/st02/opening_flight_scene.c:1443 | `func_80102394` | `*(u32 *)&rec->f44` |
+| src/ovl/st02/opening_flight_scene.c:1473 | `func_801023F4` | `*(s32 *)((u8 *)rec + 0x48)` |
+| src/ovl/st02/opening_flight_scene.c:1474 | `func_801023F4` | `*(s32 *)((u8 *)rec + 0x4C)` |
+| src/ovl/st02/opening_flight_scene.c:1503 | `func_80102514` | `*(u32 *)&rec->f44` |
+| src/ovl/st02/opening_flight_scene.c:1504 | `func_80102514` | `*(u32 *)&rec->f48` |
+| src/ovl/st02/opening_flight_scene.c:1505 | `func_80102514` | `*(u32 *)&rec->f4C` |
 | src/ovl/st02/flight_motion.c:362 | `func_80104184` | `*(s32 *)((u8 *)rec + 0x18)` |
 | src/ovl/st02/flight_motion.c:682 | `func_80104A4C` | `*(u32 *)((u8 *)fx + 0x3C)` |
 | src/ovl/st02/flight_motion.c:720 | `func_80104AB8` | `*(s32 *)((u8 *)fx + 0x38)` |
@@ -258,13 +258,13 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 
 | file:line | function | text |
 |---|---|---|
-| src/ovl/st03/text.c:985 | `func_80101D54` | `*(s16 *)((u8 *)r + 0xA)` |
-| src/ovl/st03/text.c:995 | `func_80101D54` | `*(s16 *)((u8 *)r + 0xA)` |
-| src/ovl/st03/text.c:998 | `func_80101D54` | `*(s16 *)((u8 *)r + 0xA)` |
-| src/ovl/st03/text.c:1008 | `func_80101D54` | `*(s16 *)((u8 *)r + 0xA)` |
-| src/ovl/st03/text.c:1011 | `func_80101D54` | `*(s16 *)((u8 *)r + 0xA)` |
-| src/ovl/st03/text.c:1020 | `func_80101D54` | `*(s16 *)((u8 *)r + 0xA)` |
-| src/ovl/st03/text.c:1772 | `func_80103578` | `*(s16 *)((u8 *)r0 + 0xA)` |
+| src/ovl/st03/area_spawns_and_forest_scenes.c:985 | `func_80101D54` | `*(s16 *)((u8 *)r + 0xA)` |
+| src/ovl/st03/area_spawns_and_forest_scenes.c:995 | `func_80101D54` | `*(s16 *)((u8 *)r + 0xA)` |
+| src/ovl/st03/area_spawns_and_forest_scenes.c:998 | `func_80101D54` | `*(s16 *)((u8 *)r + 0xA)` |
+| src/ovl/st03/area_spawns_and_forest_scenes.c:1008 | `func_80101D54` | `*(s16 *)((u8 *)r + 0xA)` |
+| src/ovl/st03/area_spawns_and_forest_scenes.c:1011 | `func_80101D54` | `*(s16 *)((u8 *)r + 0xA)` |
+| src/ovl/st03/area_spawns_and_forest_scenes.c:1020 | `func_80101D54` | `*(s16 *)((u8 *)r + 0xA)` |
+| src/ovl/st03/area_spawns_and_forest_scenes.c:1772 | `func_80103578` | `*(s16 *)((u8 *)r0 + 0xA)` |
 | src/ovl/st03/near_actors.c:437 | `func_80105178` | `*(u16 *)&rec->sub.f2` |
 | src/ovl/st03/near_actors.c:579 | `func_80105694` | `*(u16 *)((u8 *)rec + 0xA)` |
 | src/ovl/st03/near_actors.c:625 | `func_80105694` | `*(u16 *)((u8 *)rec + 0xA)` |
@@ -342,13 +342,13 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 
 | file:line | function | text |
 |---|---|---|
-| src/ovl/st04/text.c:913 | `func_80101C1C` | `*(s32 *)((u8 *)rec + 0xC)` |
-| src/ovl/st04/text.c:919 | `func_80101C1C` | `*(s32 *)((u8 *)rec + 0xC)` |
-| src/ovl/st04/text.c:933 | `func_80101C1C` | `*(s32 *)((u8 *)rec + 0xC)` |
-| src/ovl/st04/text.c:2517 | `func_80104CB8` | `*(u16 *)&obj->state` |
-| src/ovl/st04/text.c:2829 | `func_801055F0` | `*(u16 *)&obj->sub.f2` |
-| src/ovl/st04/text.c:2844 | `func_801055F0` | `*(u16 *)((u8 *)obj + 0xA)` |
-| src/ovl/st04/text.c:2963 | `func_80105A8C` | `*(u16 *)((u8 *)obj + 0xA)` |
+| src/ovl/st04/area_spawns_and_near_actors.c:913 | `func_80101C1C` | `*(s32 *)((u8 *)rec + 0xC)` |
+| src/ovl/st04/area_spawns_and_near_actors.c:919 | `func_80101C1C` | `*(s32 *)((u8 *)rec + 0xC)` |
+| src/ovl/st04/area_spawns_and_near_actors.c:933 | `func_80101C1C` | `*(s32 *)((u8 *)rec + 0xC)` |
+| src/ovl/st04/area_spawns_and_near_actors.c:2517 | `func_80104CB8` | `*(u16 *)&obj->state` |
+| src/ovl/st04/area_spawns_and_near_actors.c:2829 | `func_801055F0` | `*(u16 *)&obj->sub.f2` |
+| src/ovl/st04/area_spawns_and_near_actors.c:2844 | `func_801055F0` | `*(u16 *)((u8 *)obj + 0xA)` |
+| src/ovl/st04/area_spawns_and_near_actors.c:2963 | `func_80105A8C` | `*(u16 *)((u8 *)obj + 0xA)` |
 | src/ovl/st04/gate_tour_actors.c:531 | `func_80106918` | `*(u16 *)((u8 *)obj + 0xA)` |
 | src/ovl/st04/gate_tour_actors.c:536 | `func_80106918` | `*(u16 *)((u8 *)obj + 0xA)` |
 | src/ovl/st04/gate_tour_actors.c:540 | `func_80106918` | `*(u16 *)((u8 *)obj + 0xA)` |
@@ -381,49 +381,49 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 
 | file:line | function | text |
 |---|---|---|
-| src/ovl/st05/text.c:380 | `func_80101330` | `*(u32 *)((u8 *)obj + 0xC)` |
-| src/ovl/st05/text.c:588 | `func_801017C4` | `*(u16 *)&arg0->f06` |
-| src/ovl/st05/text.c:616 | `func_801017C4` | `*(u16 *)&arg0->f06` |
-| src/ovl/st05/text.c:659 | `func_801019DC` | `*(u32 *)((u8 *)rec + 0xC)` |
-| src/ovl/st05/text.c:679 | `func_80101A70` | `*(u32 *)((u8 *)loader + 0x14)` |
-| src/ovl/st05/text.c:709 | `func_80101A70` | `*(u32 *)((u8 *)loader + 0x0C)` |
-| src/ovl/st05/text.c:788 | `func_80101C24` | `*(s32 *)((u8 *)obj + 0xC)` |
-| src/ovl/st05/text.c:796 | `func_80101C24` | `*(s32 *)((u8 *)obj + 0x8)` |
-| src/ovl/st05/text.c:797 | `func_80101C24` | `*(s32 *)((u8 *)obj + 0x44)` |
-| src/ovl/st05/text.c:798 | `func_80101C24` | `*(s32 *)((u8 *)obj + 0x48)` |
-| src/ovl/st05/text.c:849 | `func_80101F1C` | `*(u16 *)((u8 *)a3 + 0xA)` |
-| src/ovl/st05/text.c:850 | `func_80101F1C` | `*(u16 *)((u8 *)a1 + 0xA)` |
-| src/ovl/st05/text.c:851 | `func_80101F1C` | `*(u16 *)((u8 *)a2 + 0xA)` |
-| src/ovl/st05/text.c:861 | `func_80101F1C` | `*(u16 *)((u8 *)a1 + 0xA)` |
-| src/ovl/st05/text.c:864 | `func_80101F1C` | `*(u16 *)((u8 *)a3 + 0xA)` |
-| src/ovl/st05/text.c:865 | `func_80101F1C` | `*(u16 *)((u8 *)a2 + 0xA)` |
-| src/ovl/st05/text.c:937 | `func_801020B4` | `*(s16 *)((u8 *)record_2C + 0xA)` |
-| src/ovl/st05/text.c:1157 | `func_8010249C` | `*(s16 *)((u8 *)(StgRec *)hdr + 0x6)` |
-| src/ovl/st05/text.c:1175 | `func_801024FC` | `*(s32 *)((u8 *)obj + 0x8)` |
-| src/ovl/st05/text.c:1176 | `func_801024FC` | `*(s16 *)((u8 *)obj + 0xC)` |
-| src/ovl/st05/text.c:1180 | `func_801024FC` | `*(s32 *)((u8 *)obj + 0x44)` |
-| src/ovl/st05/text.c:1181 | `func_801024FC` | `*(s32 *)((u8 *)obj + 0x48)` |
-| src/ovl/st05/text.c:1394 | `func_80102AA8` | `*(u32 *)((u8 *)obj + 0xA4)` |
-| src/ovl/st05/text.c:1395 | `func_80102AA8` | `*(u32 *)((u8 *)obj + 0xC)` |
-| src/ovl/st05/text.c:1464 | `func_80102BDC` | `*(u32 *)((u8 *)scene + 0xA4)` |
-| src/ovl/st05/text.c:2615 | `func_80104BD0` | `*(u16 *)((u8 *)s0 + 0xA)` |
-| src/ovl/st05/text.c:2624 | `func_80104BD0` | `*(u16 *)((u8 *)s0 + 0xA)` |
-| src/ovl/st05/text.c:2641 | `func_80104BD0` | `*(u16 *)((u8 *)s0 + 0xA)` |
-| src/ovl/st05/text.c:2650 | `func_80104BD0` | `*(u16 *)((u8 *)s0 + 0xA)` |
-| src/ovl/st05/text.c:2658 | `func_80104BD0` | `*(u16 *)((u8 *)s0 + 0xA)` |
-| src/ovl/st05/text.c:2669 | `func_80104BD0` | `*(u16 *)((u8 *)s0 + 0xA)` |
-| src/ovl/st05/text.c:2685 | `func_80104BD0` | `*(u16 *)((u8 *)s0 + 0xA)` |
-| src/ovl/st05/text.c:2713 | `func_80104E08` | `*(u16 *)((u8 *)cb + 0xA)` |
-| src/ovl/st05/text.c:2722 | `func_80104E08` | `*(u16 *)((u8 *)cb + 0xA)` |
-| src/ovl/st05/text.c:2730 | `func_80104E08` | `*(u16 *)((u8 *)cb + 0xA)` |
-| src/ovl/st05/text.c:2740 | `func_80104E08` | `*(u16 *)((u8 *)cb + 0xA)` |
-| src/ovl/st05/text.c:2751 | `func_80104E08` | `*(u16 *)((u8 *)cb + 0xA)` |
-| src/ovl/st05/text.c:2759 | `func_80104E08` | `*(u16 *)((u8 *)cb + 0xA)` |
-| src/ovl/st05/text.c:2770 | `func_80104E08` | `*(u16 *)((u8 *)cb + 0xA)` |
-| src/ovl/st05/text.c:3096 | `func_8010573C` | `*(s16 *)((u8 *)s0 + 0xA)` |
-| src/ovl/st05/text.c:3119 | `func_8010582C` | `*(u16 *)((u8 *)cb + 0xA)` |
-| src/ovl/st05/text.c:3127 | `func_8010582C` | `*(u16 *)((u8 *)cb + 0xA)` |
-| src/ovl/st05/text.c:3135 | `func_8010582C` | `*(u16 *)((u8 *)cb + 0xA)` |
+| src/ovl/st05/title_intro_raid_scenes.c:380 | `func_80101330` | `*(u32 *)((u8 *)obj + 0xC)` |
+| src/ovl/st05/title_intro_raid_scenes.c:588 | `func_801017C4` | `*(u16 *)&arg0->f06` |
+| src/ovl/st05/title_intro_raid_scenes.c:616 | `func_801017C4` | `*(u16 *)&arg0->f06` |
+| src/ovl/st05/title_intro_raid_scenes.c:659 | `func_801019DC` | `*(u32 *)((u8 *)rec + 0xC)` |
+| src/ovl/st05/title_intro_raid_scenes.c:679 | `func_80101A70` | `*(u32 *)((u8 *)loader + 0x14)` |
+| src/ovl/st05/title_intro_raid_scenes.c:709 | `func_80101A70` | `*(u32 *)((u8 *)loader + 0x0C)` |
+| src/ovl/st05/title_intro_raid_scenes.c:788 | `func_80101C24` | `*(s32 *)((u8 *)obj + 0xC)` |
+| src/ovl/st05/title_intro_raid_scenes.c:796 | `func_80101C24` | `*(s32 *)((u8 *)obj + 0x8)` |
+| src/ovl/st05/title_intro_raid_scenes.c:797 | `func_80101C24` | `*(s32 *)((u8 *)obj + 0x44)` |
+| src/ovl/st05/title_intro_raid_scenes.c:798 | `func_80101C24` | `*(s32 *)((u8 *)obj + 0x48)` |
+| src/ovl/st05/title_intro_raid_scenes.c:849 | `func_80101F1C` | `*(u16 *)((u8 *)a3 + 0xA)` |
+| src/ovl/st05/title_intro_raid_scenes.c:850 | `func_80101F1C` | `*(u16 *)((u8 *)a1 + 0xA)` |
+| src/ovl/st05/title_intro_raid_scenes.c:851 | `func_80101F1C` | `*(u16 *)((u8 *)a2 + 0xA)` |
+| src/ovl/st05/title_intro_raid_scenes.c:861 | `func_80101F1C` | `*(u16 *)((u8 *)a1 + 0xA)` |
+| src/ovl/st05/title_intro_raid_scenes.c:864 | `func_80101F1C` | `*(u16 *)((u8 *)a3 + 0xA)` |
+| src/ovl/st05/title_intro_raid_scenes.c:865 | `func_80101F1C` | `*(u16 *)((u8 *)a2 + 0xA)` |
+| src/ovl/st05/title_intro_raid_scenes.c:937 | `func_801020B4` | `*(s16 *)((u8 *)record_2C + 0xA)` |
+| src/ovl/st05/title_intro_raid_scenes.c:1157 | `func_8010249C` | `*(s16 *)((u8 *)(StgRec *)hdr + 0x6)` |
+| src/ovl/st05/title_intro_raid_scenes.c:1175 | `func_801024FC` | `*(s32 *)((u8 *)obj + 0x8)` |
+| src/ovl/st05/title_intro_raid_scenes.c:1176 | `func_801024FC` | `*(s16 *)((u8 *)obj + 0xC)` |
+| src/ovl/st05/title_intro_raid_scenes.c:1180 | `func_801024FC` | `*(s32 *)((u8 *)obj + 0x44)` |
+| src/ovl/st05/title_intro_raid_scenes.c:1181 | `func_801024FC` | `*(s32 *)((u8 *)obj + 0x48)` |
+| src/ovl/st05/title_intro_raid_scenes.c:1394 | `func_80102AA8` | `*(u32 *)((u8 *)obj + 0xA4)` |
+| src/ovl/st05/title_intro_raid_scenes.c:1395 | `func_80102AA8` | `*(u32 *)((u8 *)obj + 0xC)` |
+| src/ovl/st05/title_intro_raid_scenes.c:1464 | `func_80102BDC` | `*(u32 *)((u8 *)scene + 0xA4)` |
+| src/ovl/st05/title_intro_raid_scenes.c:2615 | `func_80104BD0` | `*(u16 *)((u8 *)s0 + 0xA)` |
+| src/ovl/st05/title_intro_raid_scenes.c:2624 | `func_80104BD0` | `*(u16 *)((u8 *)s0 + 0xA)` |
+| src/ovl/st05/title_intro_raid_scenes.c:2641 | `func_80104BD0` | `*(u16 *)((u8 *)s0 + 0xA)` |
+| src/ovl/st05/title_intro_raid_scenes.c:2650 | `func_80104BD0` | `*(u16 *)((u8 *)s0 + 0xA)` |
+| src/ovl/st05/title_intro_raid_scenes.c:2658 | `func_80104BD0` | `*(u16 *)((u8 *)s0 + 0xA)` |
+| src/ovl/st05/title_intro_raid_scenes.c:2669 | `func_80104BD0` | `*(u16 *)((u8 *)s0 + 0xA)` |
+| src/ovl/st05/title_intro_raid_scenes.c:2685 | `func_80104BD0` | `*(u16 *)((u8 *)s0 + 0xA)` |
+| src/ovl/st05/title_intro_raid_scenes.c:2713 | `func_80104E08` | `*(u16 *)((u8 *)cb + 0xA)` |
+| src/ovl/st05/title_intro_raid_scenes.c:2722 | `func_80104E08` | `*(u16 *)((u8 *)cb + 0xA)` |
+| src/ovl/st05/title_intro_raid_scenes.c:2730 | `func_80104E08` | `*(u16 *)((u8 *)cb + 0xA)` |
+| src/ovl/st05/title_intro_raid_scenes.c:2740 | `func_80104E08` | `*(u16 *)((u8 *)cb + 0xA)` |
+| src/ovl/st05/title_intro_raid_scenes.c:2751 | `func_80104E08` | `*(u16 *)((u8 *)cb + 0xA)` |
+| src/ovl/st05/title_intro_raid_scenes.c:2759 | `func_80104E08` | `*(u16 *)((u8 *)cb + 0xA)` |
+| src/ovl/st05/title_intro_raid_scenes.c:2770 | `func_80104E08` | `*(u16 *)((u8 *)cb + 0xA)` |
+| src/ovl/st05/title_intro_raid_scenes.c:3096 | `func_8010573C` | `*(s16 *)((u8 *)s0 + 0xA)` |
+| src/ovl/st05/title_intro_raid_scenes.c:3119 | `func_8010582C` | `*(u16 *)((u8 *)cb + 0xA)` |
+| src/ovl/st05/title_intro_raid_scenes.c:3127 | `func_8010582C` | `*(u16 *)((u8 *)cb + 0xA)` |
+| src/ovl/st05/title_intro_raid_scenes.c:3135 | `func_8010582C` | `*(u16 *)((u8 *)cb + 0xA)` |
 | src/ovl/st05/roamers_and_spawns.c:448 | `func_801068A4` | `*(u32 *)((u8 *)obj + 0xA4)` |
 | src/ovl/st05/roamers_and_spawns.c:454 | `func_801068A4` | `*(u32 *)((u8 *)obj + 0xC)` |
 | src/ovl/st05/roamers_and_spawns.c:1205 | `func_80107E08` | `*(u16 *)((u8 *)obj + 0x34A)` |
@@ -555,16 +555,16 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 
 | file:line | function | text |
 |---|---|---|
-| src/ovl/st06/text.c:118 | `func_80100804` | `*(u32 *)((u8 *)r + 0x8)` |
-| src/ovl/st06/text.c:119 | `func_80100804` | `*(u32 *)((u8 *)r + 0xC)` |
-| src/ovl/st06/text.c:123 | `func_80100804` | `*(u32 *)((u8 *)r + 0x8)` |
-| src/ovl/st06/text.c:124 | `func_80100804` | `*(u32 *)((u8 *)r + 0xC)` |
-| src/ovl/st06/text.c:414 | `func_801010E4` | `*(u32 *)((u8 *)d + 0x14)` |
-| src/ovl/st06/text.c:415 | `func_801010E4` | `*(u32 *)((u8 *)d + 0xC)` |
-| src/ovl/st06/text.c:442 | `func_801011D8` | `*(u32 *)&d->pos.x` |
-| src/ovl/st06/text.c:443 | `func_801011D8` | `*(u32 *)((u8 *)d + 0xC)` |
-| src/ovl/st06/text.c:482 | `func_8010130C` | `*(u32 *)((u8 *)r + 0xA4)` |
-| src/ovl/st06/text.c:489 | `func_8010130C` | `*(u32 *)((u8 *)r + 0xC)` |
+| src/ovl/st06/area_spawns_and_city_hall_scenes.c:118 | `func_80100804` | `*(u32 *)((u8 *)r + 0x8)` |
+| src/ovl/st06/area_spawns_and_city_hall_scenes.c:119 | `func_80100804` | `*(u32 *)((u8 *)r + 0xC)` |
+| src/ovl/st06/area_spawns_and_city_hall_scenes.c:123 | `func_80100804` | `*(u32 *)((u8 *)r + 0x8)` |
+| src/ovl/st06/area_spawns_and_city_hall_scenes.c:124 | `func_80100804` | `*(u32 *)((u8 *)r + 0xC)` |
+| src/ovl/st06/area_spawns_and_city_hall_scenes.c:414 | `func_801010E4` | `*(u32 *)((u8 *)d + 0x14)` |
+| src/ovl/st06/area_spawns_and_city_hall_scenes.c:415 | `func_801010E4` | `*(u32 *)((u8 *)d + 0xC)` |
+| src/ovl/st06/area_spawns_and_city_hall_scenes.c:442 | `func_801011D8` | `*(u32 *)&d->pos.x` |
+| src/ovl/st06/area_spawns_and_city_hall_scenes.c:443 | `func_801011D8` | `*(u32 *)((u8 *)d + 0xC)` |
+| src/ovl/st06/area_spawns_and_city_hall_scenes.c:482 | `func_8010130C` | `*(u32 *)((u8 *)r + 0xA4)` |
+| src/ovl/st06/area_spawns_and_city_hall_scenes.c:489 | `func_8010130C` | `*(u32 *)((u8 *)r + 0xC)` |
 | src/ovl/st06/flag_steps_and_scene_slots.c:46 | `func_80101DAC` | `*(u16 *)((u8 *)r + 0x8)` |
 | src/ovl/st06/flag_steps_and_scene_slots.c:52 | `func_80101DAC` | `*(u16 *)((u8 *)r + 0x8)` |
 | src/ovl/st06/flag_steps_and_scene_slots.c:55 | `func_80101DAC` | `*(u16 *)((u8 *)r + 0x8)` |
@@ -706,33 +706,33 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 
 | file:line | function | text |
 |---|---|---|
-| src/ovl/st09/text.c:270 | `func_80100788` | `*(u16 *)((u8 *)scene + 0xA)` |
-| src/ovl/st09/text.c:629 | `func_801012B4` | `*(u16 *)((u8 *)r + 0xA)` |
-| src/ovl/st09/text.c:688 | `func_80101580` | `*(u16 *)((u8 *)r + 0xA)` |
-| src/ovl/st09/text.c:770 | `func_801017F0` | `*(u32 *)((u8 *)r + 0x380)` |
-| src/ovl/st09/text.c:796 | `func_801017F0` | `*(u16 *)((u8 *)r + 0xA)` |
-| src/ovl/st09/text.c:805 | `func_801017F0` | `*(u16 *)((u8 *)r + 0xA)` |
-| src/ovl/st09/text.c:810 | `func_801017F0` | `*(u16 *)((u8 *)r + 0xA)` |
-| src/ovl/st09/text.c:815 | `func_801017F0` | `*(u16 *)((u8 *)r + 0xA)` |
-| src/ovl/st09/text.c:830 | `func_801017F0` | `*(u16 *)((u8 *)r + 0xA)` |
-| src/ovl/st09/text.c:871 | `func_80101C3C` | `*(u32 *)((u8 *)r + 0x380)` |
-| src/ovl/st09/text.c:895 | `func_80101C3C` | `*(u16 *)((u8 *)r + 0xA)` |
-| src/ovl/st09/text.c:902 | `func_80101C3C` | `*(u16 *)((u8 *)r + 0xA)` |
-| src/ovl/st09/text.c:907 | `func_80101C3C` | `*(u16 *)((u8 *)r + 0xA)` |
-| src/ovl/st09/text.c:936 | `func_80101EA8` | `*(u32 *)((u8 *)actor + 0x380)` |
-| src/ovl/st09/text.c:1226 | `func_801024C0` | `*(u16 *)((u8 *)r + 0xA)` |
-| src/ovl/st09/text.c:1276 | `func_8010265C` | `*(u16 *)((u8 *)r + 0xA)` |
-| src/ovl/st09/text.c:1313 | `func_8010265C` | `*(u16 *)((u8 *)r + 0xA)` |
-| src/ovl/st09/text.c:1341 | `func_80102844` | `*(u32 *)((u8 *)rec + 0x380)` |
-| src/ovl/st09/text.c:1457 | `func_80102B4C` | `*(u32 *)((u8 *)r + 0x380)` |
-| src/ovl/st09/text.c:1584 | `func_80102F30` | `*(u32 *)((u8 *)r + 0x380)` |
-| src/ovl/st09/text.c:1673 | `func_801031E8` | `*(u32 *)((u8 *)r + 0x374)` |
-| src/ovl/st09/text.c:1680 | `func_801031E8` | `*(u32 *)((u8 *)r + 0x374)` |
-| src/ovl/st09/text.c:1705 | `func_801031E8` | `*(u16 *)((u8 *)r + 0xA)` |
-| src/ovl/st09/text.c:1889 | `func_801037E4` | `*(u16 *)((u8 *)rec + 0xA)` |
-| src/ovl/st09/text.c:1969 | `func_80103A68` | `*(u16 *)((u8 *)r + 0x0A)` |
-| src/ovl/st09/text.c:2025 | `func_80103CC4` | `*(u16 *)((u8 *)rec + 0xA)` |
-| src/ovl/st09/text.c:2033 | `func_80103CC4` | `*(u16 *)((u8 *)rec + 0xA)` |
+| src/ovl/st09/stage_entry_and_linked_chaser.c:270 | `func_80100788` | `*(u16 *)((u8 *)scene + 0xA)` |
+| src/ovl/st09/stage_entry_and_linked_chaser.c:629 | `func_801012B4` | `*(u16 *)((u8 *)r + 0xA)` |
+| src/ovl/st09/stage_entry_and_linked_chaser.c:688 | `func_80101580` | `*(u16 *)((u8 *)r + 0xA)` |
+| src/ovl/st09/stage_entry_and_linked_chaser.c:770 | `func_801017F0` | `*(u32 *)((u8 *)r + 0x380)` |
+| src/ovl/st09/stage_entry_and_linked_chaser.c:796 | `func_801017F0` | `*(u16 *)((u8 *)r + 0xA)` |
+| src/ovl/st09/stage_entry_and_linked_chaser.c:805 | `func_801017F0` | `*(u16 *)((u8 *)r + 0xA)` |
+| src/ovl/st09/stage_entry_and_linked_chaser.c:810 | `func_801017F0` | `*(u16 *)((u8 *)r + 0xA)` |
+| src/ovl/st09/stage_entry_and_linked_chaser.c:815 | `func_801017F0` | `*(u16 *)((u8 *)r + 0xA)` |
+| src/ovl/st09/stage_entry_and_linked_chaser.c:830 | `func_801017F0` | `*(u16 *)((u8 *)r + 0xA)` |
+| src/ovl/st09/stage_entry_and_linked_chaser.c:871 | `func_80101C3C` | `*(u32 *)((u8 *)r + 0x380)` |
+| src/ovl/st09/stage_entry_and_linked_chaser.c:895 | `func_80101C3C` | `*(u16 *)((u8 *)r + 0xA)` |
+| src/ovl/st09/stage_entry_and_linked_chaser.c:902 | `func_80101C3C` | `*(u16 *)((u8 *)r + 0xA)` |
+| src/ovl/st09/stage_entry_and_linked_chaser.c:907 | `func_80101C3C` | `*(u16 *)((u8 *)r + 0xA)` |
+| src/ovl/st09/stage_entry_and_linked_chaser.c:936 | `func_80101EA8` | `*(u32 *)((u8 *)actor + 0x380)` |
+| src/ovl/st09/stage_entry_and_linked_chaser.c:1226 | `func_801024C0` | `*(u16 *)((u8 *)r + 0xA)` |
+| src/ovl/st09/stage_entry_and_linked_chaser.c:1276 | `func_8010265C` | `*(u16 *)((u8 *)r + 0xA)` |
+| src/ovl/st09/stage_entry_and_linked_chaser.c:1313 | `func_8010265C` | `*(u16 *)((u8 *)r + 0xA)` |
+| src/ovl/st09/stage_entry_and_linked_chaser.c:1341 | `func_80102844` | `*(u32 *)((u8 *)rec + 0x380)` |
+| src/ovl/st09/stage_entry_and_linked_chaser.c:1457 | `func_80102B4C` | `*(u32 *)((u8 *)r + 0x380)` |
+| src/ovl/st09/stage_entry_and_linked_chaser.c:1584 | `func_80102F30` | `*(u32 *)((u8 *)r + 0x380)` |
+| src/ovl/st09/stage_entry_and_linked_chaser.c:1673 | `func_801031E8` | `*(u32 *)((u8 *)r + 0x374)` |
+| src/ovl/st09/stage_entry_and_linked_chaser.c:1680 | `func_801031E8` | `*(u32 *)((u8 *)r + 0x374)` |
+| src/ovl/st09/stage_entry_and_linked_chaser.c:1705 | `func_801031E8` | `*(u16 *)((u8 *)r + 0xA)` |
+| src/ovl/st09/stage_entry_and_linked_chaser.c:1889 | `func_801037E4` | `*(u16 *)((u8 *)rec + 0xA)` |
+| src/ovl/st09/stage_entry_and_linked_chaser.c:1969 | `func_80103A68` | `*(u16 *)((u8 *)r + 0x0A)` |
+| src/ovl/st09/stage_entry_and_linked_chaser.c:2025 | `func_80103CC4` | `*(u16 *)((u8 *)rec + 0xA)` |
+| src/ovl/st09/stage_entry_and_linked_chaser.c:2033 | `func_80103CC4` | `*(u16 *)((u8 *)rec + 0xA)` |
 | src/ovl/st09/ground_attacker.c:151 | `func_80103E80` | `*(u16 *)((u8 *)r + 0xA)` |
 | src/ovl/st09/ground_attacker.c:167 | `func_80103E80` | `*(u16 *)((u8 *)r + 0xA)` |
 | src/ovl/st09/ground_attacker.c:616 | `func_80104D3C` | `*(u16 *)&r->state` |
@@ -816,12 +816,12 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 
 | file:line | function | text |
 |---|---|---|
-| src/ovl/st0a/text.c:273 | `func_80100860` | `*(u32 *)((u8 *)r + 0xC)` |
-| src/ovl/st0a/text.c:607 | `func_801011B4` | `*(u32 *)((u8 *)r + 0xC)` |
-| src/ovl/st0a/text.c:1083 | `func_80101DA8` | `*(u32 *)&r->f35C` |
-| src/ovl/st0a/text.c:1434 | `func_80102658` | `*(u16 *)((u8 *)r + 0xA)` |
-| src/ovl/st0a/text.c:1587 | `func_80102B50` | `*(u16 *)((u8 *)rec + 0xA)` |
-| src/ovl/st0a/text.c:1600 | `func_80102B50` | `*(u16 *)((u8 *)rec + 0xA)` |
+| src/ovl/st0a/woods_scenes_and_hopper.c:273 | `func_80100860` | `*(u32 *)((u8 *)r + 0xC)` |
+| src/ovl/st0a/woods_scenes_and_hopper.c:607 | `func_801011B4` | `*(u32 *)((u8 *)r + 0xC)` |
+| src/ovl/st0a/woods_scenes_and_hopper.c:1083 | `func_80101DA8` | `*(u32 *)&r->f35C` |
+| src/ovl/st0a/woods_scenes_and_hopper.c:1434 | `func_80102658` | `*(u16 *)((u8 *)r + 0xA)` |
+| src/ovl/st0a/woods_scenes_and_hopper.c:1587 | `func_80102B50` | `*(u16 *)((u8 *)rec + 0xA)` |
+| src/ovl/st0a/woods_scenes_and_hopper.c:1600 | `func_80102B50` | `*(u16 *)((u8 *)rec + 0xA)` |
 | src/ovl/st0a/woods_boss.c:1283 | `func_8010A5B0` | `*(u32 *)((u8 *)r + 0x8)` |
 | src/ovl/st0a/woods_boss.c:1284 | `func_8010A5B0` | `*(u32 *)((u8 *)r + 0xC)` |
 | src/ovl/st0a/woods_boss.c:1899 | `func_8010BA90` | `*(s32 *)((u8 *)r + 0x350)` |
@@ -852,7 +852,7 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 
 | file:line | function | text |
 |---|---|---|
-| src/ovl/st0b/text.c:259 | `func_80100844` | `*(u32 *)((u8 *)rec + 0x0C)` |
+| src/ovl/st0b/lake_entry_scenes.c:259 | `func_80100844` | `*(u32 *)((u8 *)rec + 0x0C)` |
 | src/ovl/st0b/scene_and_near_actors.c:138 | `func_80101270` | `*(u32 *)((u8 *)r + 0x0C)` |
 | src/ovl/st0b/scene_and_near_actors.c:752 | `func_80102270` | `*(u32 *)((u8 *)r + 0x0C)` |
 | src/ovl/st0b/scene_and_near_actors.c:2398 | `func_80105118` | `*(u16 *)((u8 *)rec + 0xA)` |
@@ -902,11 +902,11 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 
 | file:line | function | text |
 |---|---|---|
-| src/ovl/st0c/text.c:87 | `func_80100168` | `*(s32 *)((u8 *)rec + 0xC)` |
-| src/ovl/st0c/text.c:215 | `func_80100168` | `*(s32 *)((u8 *)rec + 0xC)` |
-| src/ovl/st0c/text.c:1283 | `func_80102568` | `*(u16 *)((u8 *)obj + 0xA)` |
-| src/ovl/st0c/text.c:1445 | `func_80102A60` | `*(u16 *)((u8 *)rec + 0xA)` |
-| src/ovl/st0c/text.c:1461 | `func_80102A60` | `*(u16 *)((u8 *)rec + 0xA)` |
+| src/ovl/st0c/subgate_scene_and_near_actors.c:87 | `func_80100168` | `*(s32 *)((u8 *)rec + 0xC)` |
+| src/ovl/st0c/subgate_scene_and_near_actors.c:215 | `func_80100168` | `*(s32 *)((u8 *)rec + 0xC)` |
+| src/ovl/st0c/subgate_scene_and_near_actors.c:1283 | `func_80102568` | `*(u16 *)((u8 *)obj + 0xA)` |
+| src/ovl/st0c/subgate_scene_and_near_actors.c:1445 | `func_80102A60` | `*(u16 *)((u8 *)rec + 0xA)` |
+| src/ovl/st0c/subgate_scene_and_near_actors.c:1461 | `func_80102A60` | `*(u16 *)((u8 *)rec + 0xA)` |
 | src/ovl/st0c/turning_and_leashed_actors.c:1039 | `func_80107530` | `*(u32 *)((u8 *)rec + 0x8)` |
 | src/ovl/st0c/turning_and_leashed_actors.c:1040 | `func_80107530` | `*(u32 *)((u8 *)rec + 0xC)` |
 | src/ovl/st0c/turning_and_leashed_actors.c:1663 | `func_80108A10` | `*(s32 *)((u8 *)rec + 0x350)` |
@@ -945,9 +945,9 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 
 | file:line | function | text |
 |---|---|---|
-| src/ovl/st0d/text.c:495 | `func_80100DF0` | `*(u32 *)&rec->f0C` |
-| src/ovl/st0d/text.c:909 | `func_80101644` | `*(u32 *)((u8 *)rec + 0xC)` |
-| src/ovl/st0d/text.c:2400 | `func_80104184` | `*(u32 *)&rec->fBC` |
+| src/ovl/st0d/boat_shop_scenes.c:495 | `func_80100DF0` | `*(u32 *)&rec->f0C` |
+| src/ovl/st0d/boat_shop_scenes.c:909 | `func_80101644` | `*(u32 *)((u8 *)rec + 0xC)` |
+| src/ovl/st0d/boat_shop_scenes.c:2400 | `func_80104184` | `*(u32 *)&rec->fBC` |
 | src/ovl/st0d/near_actors_and_awards.c:3026 | `func_8010A0C0` | `*(u32 *)((u8 *)rec + 0x48)` |
 | src/ovl/st0d/near_actors_and_awards.c:3168 | `func_8010A4CC` | `*(u32 *)&rec->pos.z` |
 | src/ovl/st0d/near_actors_and_awards.c:3199 | `func_8010A4CC` | `*(u32 *)((u8 *)rec + 0x48)` |
@@ -970,7 +970,7 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 
 | file:line | function | text |
 |---|---|---|
-| src/ovl/st0e/text.c:209 | `func_801005A0` | `*(u32 *)((u8 *)rec + 0x0C)` |
+| src/ovl/st0e/stage_entry_and_cutscene.c:209 | `func_801005A0` | `*(u32 *)((u8 *)rec + 0x0C)` |
 | src/ovl/st0e/ruins_actors.c:1936 | `func_80104DF8` | `*(u32 *)((u8 *)rec + 0x358)` |
 | src/ovl/st0e/ruins_actors.c:1937 | `func_80104DF8` | `*(u32 *)((u8 *)rec + 0x35C)` |
 | src/ovl/st0e/ruins_actors.c:1938 | `func_80104DF8` | `*(u32 *)((u8 *)rec + 0x368)` |
@@ -1018,17 +1018,17 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 
 | file:line | function | text |
 |---|---|---|
-| src/ovl/st10/text.c:359 | `func_80100C10` | `*(u32 *)((u8 *)rec + 0xA4)` |
-| src/ovl/st10/text.c:371 | `func_80100C10` | `*(s32 *)((u8 *)rec + 0xC)` |
-| src/ovl/st10/text.c:377 | `func_80100C10` | `*(s32 *)((u8 *)rec + 0xC)` |
-| src/ovl/st10/text.c:389 | `func_80100C10` | `*(s32 *)((u8 *)rec + 0xC)` |
-| src/ovl/st10/text.c:606 | `func_80101338` | `*(u32 *)((u8 *)obj + 0x35C)` |
-| src/ovl/st10/text.c:967 | `func_80101BE8` | `*(u16 *)((u8 *)obj + 0xA)` |
-| src/ovl/st10/text.c:1135 | `func_801020E0` | `*(u16 *)((u8 *)obj + 0xA)` |
-| src/ovl/st10/text.c:1153 | `func_801020E0` | `*(u16 *)((u8 *)obj + 0xA)` |
-| src/ovl/st10/text.c:2647 | `func_80104EC4` | `*(u16 *)&obj->sub.f2` |
-| src/ovl/st10/text.c:2660 | `func_80104EC4` | `*(u16 *)((u8 *)obj + 0xA)` |
-| src/ovl/st10/text.c:2778 | `func_80105360` | `*(u16 *)((u8 *)obj + 0xA)` |
+| src/ovl/st10/area_spawns_and_near_actors.c:359 | `func_80100C10` | `*(u32 *)((u8 *)rec + 0xA4)` |
+| src/ovl/st10/area_spawns_and_near_actors.c:371 | `func_80100C10` | `*(s32 *)((u8 *)rec + 0xC)` |
+| src/ovl/st10/area_spawns_and_near_actors.c:377 | `func_80100C10` | `*(s32 *)((u8 *)rec + 0xC)` |
+| src/ovl/st10/area_spawns_and_near_actors.c:389 | `func_80100C10` | `*(s32 *)((u8 *)rec + 0xC)` |
+| src/ovl/st10/area_spawns_and_near_actors.c:606 | `func_80101338` | `*(u32 *)((u8 *)obj + 0x35C)` |
+| src/ovl/st10/area_spawns_and_near_actors.c:967 | `func_80101BE8` | `*(u16 *)((u8 *)obj + 0xA)` |
+| src/ovl/st10/area_spawns_and_near_actors.c:1135 | `func_801020E0` | `*(u16 *)((u8 *)obj + 0xA)` |
+| src/ovl/st10/area_spawns_and_near_actors.c:1153 | `func_801020E0` | `*(u16 *)((u8 *)obj + 0xA)` |
+| src/ovl/st10/area_spawns_and_near_actors.c:2647 | `func_80104EC4` | `*(u16 *)&obj->sub.f2` |
+| src/ovl/st10/area_spawns_and_near_actors.c:2660 | `func_80104EC4` | `*(u16 *)((u8 *)obj + 0xA)` |
+| src/ovl/st10/area_spawns_and_near_actors.c:2778 | `func_80105360` | `*(u16 *)((u8 *)obj + 0xA)` |
 | src/ovl/st10/npcs_and_shooters.c:1196 | `func_80107254` | `*(u32 *)((u8 *)obj + 0x8)` |
 | src/ovl/st10/npcs_and_shooters.c:1197 | `func_80107254` | `*(u32 *)((u8 *)obj + 0xC)` |
 | src/ovl/st10/npcs_and_shooters.c:1801 | `func_80108734` | `*(s32 *)((u8 *)obj + 0x350)` |
@@ -1087,10 +1087,10 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 
 | file:line | function | text |
 |---|---|---|
-| src/ovl/st11/text.c:211 | `func_801005F4` | `*(u32 *)&((StgRec *)hdr)->f35C` |
-| src/ovl/st11/text.c:592 | `func_80100EA4` | `*(u16 *)((u8 *)obj + 0xA)` |
-| src/ovl/st11/text.c:760 | `func_8010139C` | `*(u16 *)((u8 *)obj + 0xA)` |
-| src/ovl/st11/text.c:779 | `func_8010139C` | `*(u16 *)((u8 *)obj + 0xA)` |
+| src/ovl/st11/area_spawns_and_near_actors.c:211 | `func_801005F4` | `*(u32 *)&((StgRec *)hdr)->f35C` |
+| src/ovl/st11/area_spawns_and_near_actors.c:592 | `func_80100EA4` | `*(u16 *)((u8 *)obj + 0xA)` |
+| src/ovl/st11/area_spawns_and_near_actors.c:760 | `func_8010139C` | `*(u16 *)((u8 *)obj + 0xA)` |
+| src/ovl/st11/area_spawns_and_near_actors.c:779 | `func_8010139C` | `*(u16 *)((u8 *)obj + 0xA)` |
 | src/ovl/st11/npcs_and_shooters.c:1167 | `func_80105E6C` | `*(u32 *)((u8 *)obj + 0x8)` |
 | src/ovl/st11/npcs_and_shooters.c:1168 | `func_80105E6C` | `*(u32 *)((u8 *)obj + 0xC)` |
 | src/ovl/st11/npcs_and_shooters.c:1763 | `func_801071A0` | `*(u32 *)((u8 *)obj + 0xBC)` |
@@ -1120,8 +1120,8 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 
 | file:line | function | text |
 |---|---|---|
-| src/ovl/st12/text.c:748 | `func_80101618` | `*(u32 *)((u8 *)obj + 0x18)` |
-| src/ovl/st12/text.c:798 | `func_801017AC` | `*(u32 *)((u8 *)obj + 0x18)` |
+| src/ovl/st12/gate_entry_scene_and_tile_cubes.c:748 | `func_80101618` | `*(u32 *)((u8 *)obj + 0x18)` |
+| src/ovl/st12/gate_entry_scene_and_tile_cubes.c:798 | `func_801017AC` | `*(u32 *)((u8 *)obj + 0x18)` |
 | src/ovl/st12/near_actor_modes.c:59 | `func_801018E8` | `*(u16 *)((u8 *)obj + 0x0C)` |
 | src/ovl/st12/near_actor_modes.c:64 | `func_801018E8` | `*(u16 *)((u8 *)obj + 0x0C)` |
 | src/ovl/st12/npcs_and_leash_obj.c:617 | `func_80105460` | `*(s32 *)((u8 *)obj + 0x350)` |
@@ -1146,14 +1146,14 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 
 | file:line | function | text |
 |---|---|---|
-| src/ovl/st13/text.c:1158 | `func_80102088` | `*(s32 *)((u8 *)rec + 0x38)` |
-| src/ovl/st13/text.c:1159 | `func_80102088` | `*(s32 *)((u8 *)rec + 0x3C)` |
-| src/ovl/st13/text.c:2426 | `func_80104654` | `*(u16 *)((u8 *)h + 0xA)` |
-| src/ovl/st13/text.c:2450 | `func_80104654` | `*(u16 *)((u8 *)h + 0xA)` |
-| src/ovl/st13/text.c:2460 | `func_80104654` | `*(u16 *)((u8 *)h + 0xA)` |
-| src/ovl/st13/text.c:2480 | `func_80104654` | `*(u16 *)((u8 *)h + 0xA)` |
-| src/ovl/st13/text.c:2496 | `func_801048E4` | `*(s32 *)((u8 *)rec + 0x18)` |
-| src/ovl/st13/text.c:2559 | `func_80104A80` | `*(s32 *)((u8 *)rec + 0x18)` |
+| src/ovl/st13/stage_entry_and_ruins_foes.c:1158 | `func_80102088` | `*(s32 *)((u8 *)rec + 0x38)` |
+| src/ovl/st13/stage_entry_and_ruins_foes.c:1159 | `func_80102088` | `*(s32 *)((u8 *)rec + 0x3C)` |
+| src/ovl/st13/stage_entry_and_ruins_foes.c:2426 | `func_80104654` | `*(u16 *)((u8 *)h + 0xA)` |
+| src/ovl/st13/stage_entry_and_ruins_foes.c:2450 | `func_80104654` | `*(u16 *)((u8 *)h + 0xA)` |
+| src/ovl/st13/stage_entry_and_ruins_foes.c:2460 | `func_80104654` | `*(u16 *)((u8 *)h + 0xA)` |
+| src/ovl/st13/stage_entry_and_ruins_foes.c:2480 | `func_80104654` | `*(u16 *)((u8 *)h + 0xA)` |
+| src/ovl/st13/stage_entry_and_ruins_foes.c:2496 | `func_801048E4` | `*(s32 *)((u8 *)rec + 0x18)` |
+| src/ovl/st13/stage_entry_and_ruins_foes.c:2559 | `func_80104A80` | `*(s32 *)((u8 *)rec + 0x18)` |
 | src/ovl/st13/objects_and_actors.c:126 | `func_80104F90` | `*(u32 *)((u8 *)rec + 0x18)` |
 | src/ovl/st13/objects_and_actors.c:127 | `func_80104F90` | `*(u32 *)((u8 *)rec + 0x14)` |
 | src/ovl/st13/objects_and_actors.c:505 | `func_80105A5C` | `*(u32 *)((u8 *)obj + 0x18)` |
@@ -1178,9 +1178,9 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 
 | file:line | function | text |
 |---|---|---|
-| src/ovl/st14/text.c:278 | `func_80100784` | `*(s32 *)((u8 *)rec + 0xC)` |
-| src/ovl/st14/text.c:280 | `func_80100784` | `*(u32 *)((u8 *)rec + 0xA4)` |
-| src/ovl/st14/text.c:307 | `func_80100784` | `*(u32 *)((u8 *)rec + 0xA4)` |
+| src/ovl/st14/stage_entry_and_scene_25.c:278 | `func_80100784` | `*(s32 *)((u8 *)rec + 0xC)` |
+| src/ovl/st14/stage_entry_and_scene_25.c:280 | `func_80100784` | `*(u32 *)((u8 *)rec + 0xA4)` |
+| src/ovl/st14/stage_entry_and_scene_25.c:307 | `func_80100784` | `*(u32 *)((u8 *)rec + 0xA4)` |
 | src/ovl/st14/lake_scene.c:86 | `func_80100D00` | `*(s32 *)((u8 *)rec + 0xC)` |
 | src/ovl/st14/lake_scene.c:88 | `func_80100D00` | `*(u32 *)((u8 *)rec + 0xA4)` |
 | src/ovl/st14/lake_scene.c:114 | `func_80100D00` | `*(u32 *)((u8 *)rec + 0xA4)` |
@@ -1309,13 +1309,13 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 
 | file:line | function | text |
 |---|---|---|
-| src/ovl/st19/text.c:2529 | `func_80105154` | `*(s32 *)((u8 *)(StgRec *)h + 0x38)` |
-| src/ovl/st19/text.c:2530 | `func_80105154` | `*(s32 *)((u8 *)(StgRec *)h + 0x3C)` |
-| src/ovl/st19/text.c:3148 | `func_801066C0` | `*(s32 *)((u8 *)r + 0x348)` |
-| src/ovl/st19/text.c:3468 | `func_80107090` | `*(u32 *)((u8 *)r + 0x31C)` |
-| src/ovl/st19/text.c:3470 | `func_80107090` | `*(u32 *)((u8 *)r + 0x32C)` |
-| src/ovl/st19/text.c:3571 | `func_801073CC` | `*(s32 *)((u8 *)(StgRec *)h + 0x38)` |
-| src/ovl/st19/text.c:3572 | `func_801073CC` | `*(s32 *)((u8 *)(StgRec *)h + 0x3C)` |
+| src/ovl/st19/near_actors_and_gun_foes.c:2529 | `func_80105154` | `*(s32 *)((u8 *)(StgRec *)h + 0x38)` |
+| src/ovl/st19/near_actors_and_gun_foes.c:2530 | `func_80105154` | `*(s32 *)((u8 *)(StgRec *)h + 0x3C)` |
+| src/ovl/st19/near_actors_and_gun_foes.c:3148 | `func_801066C0` | `*(s32 *)((u8 *)r + 0x348)` |
+| src/ovl/st19/near_actors_and_gun_foes.c:3468 | `func_80107090` | `*(u32 *)((u8 *)r + 0x31C)` |
+| src/ovl/st19/near_actors_and_gun_foes.c:3470 | `func_80107090` | `*(u32 *)((u8 *)r + 0x32C)` |
+| src/ovl/st19/near_actors_and_gun_foes.c:3571 | `func_801073CC` | `*(s32 *)((u8 *)(StgRec *)h + 0x38)` |
+| src/ovl/st19/near_actors_and_gun_foes.c:3572 | `func_801073CC` | `*(s32 *)((u8 *)(StgRec *)h + 0x3C)` |
 | src/ovl/st19/proximity_actor_shots.c:715 | `func_80108750` | `*(u32 *)((u8 *)r + 0x358)` |
 | src/ovl/st19/proximity_actor_shots.c:717 | `func_80108750` | `*(u32 *)((u8 *)r + 0x354)` |
 | src/ovl/st19/proximity_actor_shots.c:739 | `func_8010896C` | `*(u32 *)((u8 *)r + 0x358)` |
@@ -1370,11 +1370,11 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 
 | file:line | function | text |
 |---|---|---|
-| src/ovl/st1a/text.c:334 | `func_80100DFC` | `*(u32 *)((u8 *)rec + 0xC)` |
-| src/ovl/st1a/text.c:1615 | `func_80102F20` | `*(u32 *)((u8 *)spawned_record + 0x48)` |
-| src/ovl/st1a/text.c:1624 | `func_80102F20` | `*(u32 *)((u8 *)linked_record + 0x48)` |
-| src/ovl/st1a/text.c:1640 | `func_80102FEC` | `*(u32 *)((u8 *)spawned_record + 0x48)` |
-| src/ovl/st1a/text.c:1650 | `func_80102FEC` | `*(u32 *)((u8 *)linked_record + 0x48)` |
+| src/ovl/st1a/main_gate_scenes.c:334 | `func_80100DFC` | `*(u32 *)((u8 *)rec + 0xC)` |
+| src/ovl/st1a/main_gate_scenes.c:1615 | `func_80102F20` | `*(u32 *)((u8 *)spawned_record + 0x48)` |
+| src/ovl/st1a/main_gate_scenes.c:1624 | `func_80102F20` | `*(u32 *)((u8 *)linked_record + 0x48)` |
+| src/ovl/st1a/main_gate_scenes.c:1640 | `func_80102FEC` | `*(u32 *)((u8 *)spawned_record + 0x48)` |
+| src/ovl/st1a/main_gate_scenes.c:1650 | `func_80102FEC` | `*(u32 *)((u8 *)linked_record + 0x48)` |
 | src/ovl/st1a/finale_scene.c:1438 | `func_80107BAC` | `*(u16 *)((u8 *)rec + 0xA)` |
 | src/ovl/st1a/finale_scene.c:1446 | `func_80107BAC` | `*(u16 *)((u8 *)rec + 0xA)` |
 | src/ovl/st1a/near_actor_modes.c:650 | `func_80109144` | `*(u32 *)((u8 *)record + 0x374)` |
@@ -1441,8 +1441,8 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 
 | file:line | function | text |
 |---|---|---|
-| src/ovl/st1b/text.c:1028 | `func_80101CB0` | `*(s32 *)((u8 *)obj + 0xC)` |
-| src/ovl/st1b/text.c:1033 | `func_80101CB0` | `*(s32 *)((u8 *)obj + 0xC)` |
+| src/ovl/st1b/flutter_story_scenes.c:1028 | `func_80101CB0` | `*(s32 *)((u8 *)obj + 0xC)` |
+| src/ovl/st1b/flutter_story_scenes.c:1033 | `func_80101CB0` | `*(s32 *)((u8 *)obj + 0xC)` |
 | src/ovl/st1b/near_actor_modes.c:67 | `func_801022D4` | `*(s32 *)((u8 *)obj + 0xC)` |
 | src/ovl/st1b/near_actor_modes.c:73 | `func_801022D4` | `*(s32 *)((u8 *)obj + 0xC)` |
 | src/ovl/st1b/leash_obj.c:194 | `func_8010748C` | `*(s32 *)((u8 *)obj + 0x350)` |

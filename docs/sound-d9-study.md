@@ -301,7 +301,7 @@ The brief's `Sound_call` corresponds here to the still-address-named queue entry
 (S:1495). The queue spans `Sound_command_queue` to `Effect_sprite_queue`: **24 records**, with a full queue dropping a
 request. Title/menu code requests IDs such as 0x82 and 0x81 (`src/main/game.c:765`, `:967`), the text
 command `Moji_cmd_8E_sound_request` requests the following halfword (`src/main/collide_moji_hud.c:5213`),
-and stage actors use the positional entry, e.g. `src/ovl/st13/text.c:494`, `:499`.
+and stage actors use the positional entry, e.g. `src/ovl/st13/stage_entry_and_ruins_foes.c:494`, `:499`.
 
 The main loop `Game_run_frame_loop` calls `Sound_frame_step` after running the thread slots (`src/main/game.c:179–180`). That sound
 step updates settings/fades, polls four players, dispatches requests through `Sound_command_handlers` using the top

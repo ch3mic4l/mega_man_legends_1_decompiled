@@ -3,11 +3,11 @@
 Companion to `hard-m7-opusform1.md`. Each form is measured with `tools/diff.py FUNC --nonmatching --by-name` on the
 unit (the scratch object built with `-DNON_MATCHING`), unless a line says "linked" (the normal build with the body enabled).
 
-## F237 `st1d/text:St1d_step_damage_dispatch`
+## F237 `st1d/stage_entry_and_path_actor:St1d_step_damage_dispatch`
 
 ### byte-identical form (not committed)
 
-Linked: `tools/diff.py St1d_step_damage_dispatch` prints `diff: St1d_step_damage_dispatch (st1d/text): MATCH` with the
+Linked: `tools/diff.py St1d_step_damage_dispatch` prints `diff: St1d_step_damage_dispatch (st1d/stage_entry_and_path_actor): MATCH` with the
 diff below applied and the function's `#ifdef NON_MATCHING` read as `#if 1` (build at `1cc0e80acc`, tree restored afterwards).
 The scheduling gap of fnlstage11's `byte-threshold-local` form (2 lines, the `andi` and the load-delay `nop` swapped at
 +0x734/+0x73C) closes when `sound_id = 0xA0` is set in the else arm instead of before the test (permuter job
@@ -16,8 +16,8 @@ eight bytes at +0x54 (`rot_x`, `f56`, `rot_z`, `f5A`) still goes through the loc
 [P4]/[P5]); see question OF1-Q1 in the hard log.
 
 ```diff
---- a/src/ovl/st1d/text.c
-+++ b/src/ovl/st1d/text.c
+--- a/src/ovl/st1d/stage_entry_and_path_actor.c
++++ b/src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -250,17 +250,18 @@
      St1dFx3E0 *fx = &rec->st1dFx;
      s32 damage;

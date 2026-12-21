@@ -28,7 +28,7 @@ Census after the four fixes (before the sweep's own changes): 639 findings (646 
 | `func_80113878` | st09/slam_and_throwables | D2 | c | family of func_800D935C (identical asm): same plain-form figures; the permuter run of the family's first member applies; later MATCHING (m7-selfstore1: STG_REWRITE_HALF, ruling 2026-11-08) |
 | `func_80112638` | st0a/shots_and_particles | D2 | c | family of func_800D935C (identical asm): same plain-form figures; the permuter run of the family's first member applies; later MATCHING (m7-selfstore2: STG_REWRITE_HALF, ruling 2026-11-08) |
 | `func_80111558` | st0b/effects_and_shots | D2 | c | family of func_800D935C (identical asm): same plain-form figures; the permuter run of the family's first member applies; later MATCHING (m7-selfstore1: STG_REWRITE_HALF, ruling 2026-11-08) |
-| `func_80102C7C` | st13/text | D2 | c | family of func_800D935C (identical asm): same plain-form figures; the permuter run of the family's first member applies; later MATCHING (m7-selfstore2: STG_REWRITE_HALF, ruling 2026-11-08) |
+| `func_80102C7C` | st13/stage_entry_and_ruins_foes | D2 | c | family of func_800D935C (identical asm): same plain-form figures; the permuter run of the family's first member applies; later MATCHING (m7-selfstore2: STG_REWRITE_HALF, ruling 2026-11-08) |
 | `func_801107AC` | st14/boss_and_lake_group | D2 | c | family of func_800D935C (identical asm): same plain-form figures; the permuter run of the family's first member applies; later MATCHING (m7-selfstore1: STG_REWRITE_HALF, ruling 2026-11-08) |
 | `func_80110214` | st05/vertical_scene_actors | D2 | c | `sub++; sub--;` (the permuter's own no-op pair); the plain form scores 835, the farm permuter's best is 10 (not a match) |
 | `func_8010B7A4` | st17/orbit_actor | D2 | c | `slot++; slot--;`; the plain form scores 225, the farm permuter's best is 80 (not a match) |
@@ -39,7 +39,7 @@ Census after the four fixes (before the sweep's own changes): 639 findings (646 
 | `func_80109114` | st0d/near_actors_and_awards | D4 | a | the constant inline, matches |
 | `func_801026C0` | st17/spark_groups | D4 | a | the constant inline, matches |
 | `func_8011119C` | st19/cutscene_cues | D4 | a | the constant inline, matches |
-| `func_80100B84` | st1b/text | D4 | a | the constant inline, matches |
+| `func_80100B84` | st1b/flutter_story_scenes | D4 | a | the constant inline, matches |
 | `func_80108C88` | st0a/woods_boss | D4 | a | `fC - (8 + (r & 7))` with no constant local (plain `fC - 8 - (r & 7)` was 16 lines off, the grouped sum matches) |
 | `func_8010A604` | st0b/effects_and_shots | D4 | a | `fC - (8 + (r & 7))` with no constant local (plain `fC - 8 - (r & 7)` was 16 lines off, the grouped sum matches) |
 | `func_80108DBC` | st0d/near_actors_and_awards | D4 | a | `fC - (8 + (r & 7))` with no constant local (plain `fC - 8 - (r & 7)` was 16 lines off, the grouped sum matches) |
@@ -60,9 +60,9 @@ Census after the four fixes (before the sweep's own changes): 639 findings (646 
 | `func_80119320` | st1a/foe_combat | D4 | c | the brightness-fill loop family: plain form 2 lines off (the constant is loaded after the counter); same loop shape as func_80105118, whose permuter run applies |
 | `func_80119714` | st1a/foe_combat | D4 | c | the brightness-fill loop family: plain form 2 lines off (the constant is loaded after the counter); same loop shape as func_80105118, whose permuter run applies |
 | `func_80107418` | st06/license_scene | D6 | a | the dead `u8 *arg0 = (u8 *)h;` removed, matches |
-| `func_801004C4` | st1d/text | D6 | a | the dead `u8 *arg0 = (u8 *)h;` removed, matches |
-| `func_80100554` | st1d/text | D6 | a | the dead `u8 *arg0 = (u8 *)h;` removed, matches |
-| `func_801005E4` | st1d/text | D6 | a | the dead `u8 *arg0 = (u8 *)h;` removed, matches |
+| `func_801004C4` | st1d/stage_entry_and_path_actor | D6 | a | the dead `u8 *arg0 = (u8 *)h;` removed, matches |
+| `func_80100554` | st1d/stage_entry_and_path_actor | D6 | a | the dead `u8 *arg0 = (u8 *)h;` removed, matches |
+| `func_801005E4` | st1d/stage_entry_and_path_actor | D6 | a | the dead `u8 *arg0 = (u8 *)h;` removed, matches |
 | `func_8010FE4C` | st05/near_actors | D6 | d | the dead copy of the 16-byte position is the original's (removing it is 29 lines and 32 B off): an allowed unused read; its comment now says so |
 | `func_80113FEC` | st00/ruin_objects | D8 | a | the halfword at +2 of a word field as a typed index `((s16 *)&r->f1C)[1]` (the byte pointer + a cast), matches |
 | `func_80120268` | st05/stage_objects | D8 | a | the halfword at +2 of a word field as a typed index `((s16 *)&r->f1C)[1]` (the byte pointer + a cast), matches |
@@ -74,8 +74,8 @@ Census after the four fixes (before the sweep's own changes): 639 findings (646 
 | `func_800D8A6C` | shl_06/spread_shot | D8 | c | two byte stores at +0x96/+0x97 of the primitive at +0x90 (`p90->w` as bytes): the primitive's real layout (POLY-style, u/v/clut) needs a struct of its own, not started |
 | `func_800D8E44` | shl_06/spread_shot | D8 | c | two byte stores at +0x96/+0x97 of the primitive at +0x90 (`p90->w` as bytes): the primitive's real layout (POLY-style, u/v/clut) needs a struct of its own, not started |
 | `func_80112D10` | st0b/effects_and_shots | D8 | c | two byte stores at +0x96/+0x97 of the primitive at +0x90 (`p90->w` as bytes): the primitive's real layout (POLY-style, u/v/clut) needs a struct of its own, not started; **MATCH in m7-stagesingle2 r4** (typed `StgPosUV` view at +0x90, frame slot shared with sibling func_80113120, user ruling 2026-11-01) |
-| `func_801046A0` | st19/text | D8 | c | bytes of StgSub's halfwords (flags, f4, f6 high bytes): splitting the halfwords into byte fields is struct work for another commit |
-| `func_80104E94` | st19/text | D8 | c | bytes of StgSub's halfwords (flags, f4, f6 high bytes): splitting the halfwords into byte fields is struct work for another commit |
+| `func_801046A0` | st19/near_actors_and_gun_foes | D8 | c | bytes of StgSub's halfwords (flags, f4, f6 high bytes): splitting the halfwords into byte fields is struct work for another commit |
+| `func_80104E94` | st19/near_actors_and_gun_foes | D8 | c | bytes of StgSub's halfwords (flags, f4, f6 high bytes): splitting the halfwords into byte fields is struct work for another commit |
 | `Moji_work_reset` | main/collide_moji_hud | D8 (file) | a | MojiSlot idx / w48 instead of the SlotHalf and SlotWord extern views; matches |
 | `func_80105898` | st14/stage_objects | D8 (file) | a | one `Stg5A64Row` for D_80115A64 (val, h2, h4) instead of the Stg5A64Col views; matches |
 | `func_8010C994, func_8010E514` | st17/point_actors_shots | D8 (file) | a | D_8011BE40[i].y/.z/.w of StgOfs instead of the D_8011BE42/44/46 views; matches |
