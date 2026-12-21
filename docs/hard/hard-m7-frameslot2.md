@@ -87,7 +87,7 @@ ever given a stack slot, which the lever needs; **(c)** more than 8 untouched by
 | `src/ovl/st14/boss_and_lake_group.c:2681` | Stg_hoverer_chase_player | 0x58 | 32 | aaaassSs........RRRRR. | c | 32 B untouched in 0x20+32[sR] |
 | `src/ovl/st14/boss_and_lake_group.c:3164` | Stg_anim_palette_step | 0x30 | 24 | aaaa......R. | c | 24 B untouched in 0x10+24[aR] |
 | `src/ovl/st15/epilogue.c:1218` | Stg_anim_palette_step | 0x30 | 24 | aaaa......R. | c | 24 B untouched in 0x10+24[aR] |
-| `src/ovl/st16/text_80100F68.c:1228` | Stg_anim_palette_step | 0x30 | 24 | aaaa......R. | c | 24 B untouched in 0x10+24[aR] |
+| `src/ovl/st16/flight_actors_fx.c:1228` | Stg_anim_palette_step | 0x30 | 24 | aaaa......R. | c | 24 B untouched in 0x10+24[aR] |
 | `src/ovl/st17/text_8010C36C.c:2127` | Stg_homing_shot_init | 0x68 | 48 | aaaa&S&ll.&...........RRRR | c | 48 B untouched in 0x24+4[l&] 0x2C+44[&R] |
 | `src/ovl/st17/text_8010C36C.c:4286` | Stg_anim_palette_step | 0x30 | 24 | aaaa......R. | c | 24 B untouched in 0x10+24[aR] |
 | `src/ovl/st18/text.c:1123` | St18_play_four_frame_uv_anim_once | 0x30 | 16 | aaaa&.l...RR | c | 16 B untouched in 0x14+4[&l] 0x1C+12[lR] |

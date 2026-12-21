@@ -13,7 +13,7 @@ demoted them for devicelint D14. Their NON_MATCHING body still matches (or nearl
 | `func_80102410` (family 282) | st00/text_801010C4 | not measured | none: st00 is a recon-lane3-r2 file | Listed only. Same family asm, so the same `sw` at +0x15C. |
 | `func_80107C24` | st04/text_801061D8 | MATCH (device) | asm read | `sw` at +0x15C, refused cast word store. |
 | `func_80106048` | st04/text | 2 (device) | asm read | `sw` at +0x15C, refused cast word store. |
-| `func_8010211C` | st16/text_80100F68 | MATCH (device) | asm read | `sw` at +0x15C, refused cast word store (demoted in cast15c r1, a03f7028f). |
+| `func_8010211C` | st16/flight_actors_fx | MATCH (device) | asm read | `sw` at +0x15C, refused cast word store (demoted in cast15c r1, a03f7028f). |
 | `func_80106A54` | st1b/text_80106810 | MATCH (device); 8 lines, 96 / 92 B with `f15C = 0x200; f15E = 0x4210;` | the honest two-halfword form | cc1 emits two `sh` where the original has one `sw`. Two honest halfword stores can't give the word store. |
 | `func_8010E574` | st0b/text_8010A110 | MATCH (device) | asm read | `sw` at +0x15C, refused cast word store. |
 | `func_80115780` with helper `Stg115780_fill` | st0b/text_8010A110 | 145 (408 / 620 B) | none new | The original copies the never-written pad halfword at sp+0x16 into packet word 4. That is an unset-local read (UB), a FUNCTIONAL form under the 10-23/24 ruling. retry7d and stagefam3 already logged it. |

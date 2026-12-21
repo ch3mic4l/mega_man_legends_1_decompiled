@@ -935,8 +935,8 @@ The `.team/swarm/needs-header-w14..w17.md` lists name 59 entries; 34 were plain 
   - `src/ovl/st14/stage_objects.c`: 306 E arr s8; 309 F arr s8
   - `src/ovl/st15/epilogue.c`: 85 E arr s8; 86 F arr s8
   - `src/ovl/st16/text.c`: 67 E scalar s8; 67 F scalar s8
-  - `src/ovl/st16/text_80100C84.c`: 23 E scalar s8; 23 F scalar s8
-  - `src/ovl/st16/text_80100F68.c`: 28 E scalar s8; 28 F scalar s8
+  - `src/ovl/st16/flight_transition.c`: 23 E scalar s8; 23 F scalar s8
+  - `src/ovl/st16/flight_actors_fx.c`: 28 E scalar s8; 28 F scalar s8
   - `src/ovl/st17/text_8011552C.c`: 819 F arr s8; 821 E arr s8
   - `src/ovl/st17/text_80119474.c`: 283 E arr s8; 284 F arr s8
   - `src/ovl/st19/text_801106C4.c`: 748 E scalar s8; 749 F scalar s8

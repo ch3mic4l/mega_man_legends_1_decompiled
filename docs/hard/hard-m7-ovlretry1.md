@@ -446,7 +446,7 @@ doc, "Appendix: every direct StgRec `f0E` access" (m7-stmatch2 r1, classes corre
 | `src/ovl/st14/interactive_and_patrol_actors.c` | 2 | 1 | 0 | 3 | 5 | 0 | 0 | 0 | 0 |
 | `src/ovl/st14/boss_and_lake_group.c` | 0 | 2 | 0 | 8 | 9 | 2 | 1 | 0 | 0 |
 | `src/ovl/st15/epilogue.c` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
-| `src/ovl/st16/text_80100F68.c` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
+| `src/ovl/st16/flight_actors_fx.c` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | `src/ovl/st17/text_80102D3C.c` | 1 | 1 | 0 | 0 | 3 | 0 | 0 | 0 | 0 |
 | `src/ovl/st17/text_801039E0.c` | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | `src/ovl/st17/text_80105A0C.c` | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 1 |
@@ -696,7 +696,7 @@ No compare reads `f0E` unsigned; the unsigned reads are the arithmetic and index
 - `src/ovl/st14/interactive_and_patrol_actors.c`: 156:64 r-s, 160:55 r-u, 166:33 c-s, 174:46 r-u, 399:58 c-s, 971:18 st, 993:17 c-s, 1039:14 st, 1042:14 st, 1773:16 st, 1778:16 st
 - `src/ovl/st14/boss_and_lake_group.c`: 1111:14 m-u, 1118:16 c-s, 1139:16 c-s, 1852:10 st, 1888:10 m-u, 2334:14 st, 2347:14 st, 2363:14 st, 2414:26 c-s, 2414:54 m-s, 2414:72 c-s, 2424:22 st, 2476:26 c-s, 2476:44 st, 2476:63 r-s, 2476:85 c-s, 2486:22 st, 2537:26 c-s, 2537:44 st, 2537:63 r-s, 2537:85 c-s, 2547:22 st
 - `src/ovl/st15/epilogue.c`: 1073:30 A-st:STG_SET_BYTE_PAIR
-- `src/ovl/st16/text_80100F68.c`: 131:80 A-r:STG_GET_BYTE_PAIR_HALF
+- `src/ovl/st16/flight_actors_fx.c`: 131:80 A-r:STG_GET_BYTE_PAIR_HALF
 - `src/ovl/st17/text_80102D3C.c`: 67:16 st, 73:44 r-s, 74:29 r-u, 75:16 st, 78:24 st
 - `src/ovl/st17/text_801039E0.c`: 362:26 c-s, 1119:43 r-s
 - `src/ovl/st17/text_80105A0C.c`: 65:48 A-st:STG_SET_BYTE_QUAD, 73:14 st, 79:14 st, 84:14 st, 92:14 st

@@ -1246,18 +1246,18 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 
 | file:line | function | text |
 |---|---|---|
-| src/ovl/st16/text_80100F68.c:419 | `func_80101804` | `*(s16 *)((u8 *)r + 0xC)` |
-| src/ovl/st16/text_80100F68.c:423 | `func_80101804` | `*(s16 *)((u8 *)r + 0xC)` |
-| src/ovl/st16/text_80100F68.c:425 | `func_80101804` | `*(s16 *)((u8 *)r + 0xC)` |
-| src/ovl/st16/text_80100F68.c:432 | `func_80101804` | `*(s16 *)((u8 *)r + 0xC)` |
-| src/ovl/st16/text_80100F68.c:438 | `func_80101804` | `*(s16 *)((u8 *)r + 0xC)` |
-| src/ovl/st16/text_80100F68.c:443 | `func_80101804` | `*(s16 *)((u8 *)r + 0xC)` |
-| src/ovl/st16/text_80100F68.c:445 | `func_80101804` | `*(s16 *)((u8 *)r + 0xC)` |
-| src/ovl/st16/text_80100F68.c:461 | `func_80101804` | `*(s16 *)((u8 *)r + 0xC)` |
-| src/ovl/st16/text_80100F68.c:842 | `func_8010244C` | `*(u32 *)((u8 *)fx + 0x3C)` |
-| src/ovl/st16/text_80100F68.c:892 | `func_801024B8` | `*(s32 *)((u8 *)self + 0x38)` |
-| src/ovl/st16/text_80100F68.c:893 | `func_801024B8` | `*(s32 *)((u8 *)self + 0x3C)` |
-| src/ovl/st16/text_80100F68.c:920 | `func_801024B8` | `*(s32 *)((u8 *)fx + 0x38)` |
+| src/ovl/st16/flight_actors_fx.c:419 | `func_80101804` | `*(s16 *)((u8 *)r + 0xC)` |
+| src/ovl/st16/flight_actors_fx.c:423 | `func_80101804` | `*(s16 *)((u8 *)r + 0xC)` |
+| src/ovl/st16/flight_actors_fx.c:425 | `func_80101804` | `*(s16 *)((u8 *)r + 0xC)` |
+| src/ovl/st16/flight_actors_fx.c:432 | `func_80101804` | `*(s16 *)((u8 *)r + 0xC)` |
+| src/ovl/st16/flight_actors_fx.c:438 | `func_80101804` | `*(s16 *)((u8 *)r + 0xC)` |
+| src/ovl/st16/flight_actors_fx.c:443 | `func_80101804` | `*(s16 *)((u8 *)r + 0xC)` |
+| src/ovl/st16/flight_actors_fx.c:445 | `func_80101804` | `*(s16 *)((u8 *)r + 0xC)` |
+| src/ovl/st16/flight_actors_fx.c:461 | `func_80101804` | `*(s16 *)((u8 *)r + 0xC)` |
+| src/ovl/st16/flight_actors_fx.c:842 | `func_8010244C` | `*(u32 *)((u8 *)fx + 0x3C)` |
+| src/ovl/st16/flight_actors_fx.c:892 | `func_801024B8` | `*(s32 *)((u8 *)self + 0x38)` |
+| src/ovl/st16/flight_actors_fx.c:893 | `func_801024B8` | `*(s32 *)((u8 *)self + 0x3C)` |
+| src/ovl/st16/flight_actors_fx.c:920 | `func_801024B8` | `*(s32 *)((u8 *)fx + 0x38)` |
 
 ## st17
 

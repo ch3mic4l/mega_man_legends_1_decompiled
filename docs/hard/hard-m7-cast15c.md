@@ -37,10 +37,10 @@ No r1 hit was a false positive: every one of the 248 sites and every one of the 
 | st15 | func_80101524 | st15/epilogue.c:779 | 1 | no | 70c50ff90 |
 | st15 | func_80101B94 | st15/epilogue.c:975 | 1 | no | 70c50ff90 |
 | st15 | func_80101DF8 | st15/epilogue.c:1039 | 1 | no | 70c50ff90 |
-| st16 | func_801010D4 | st16/text_80100F68.c:115 | 1 | no | a03f7028f |
-| st16 | func_801012A0 | st16/text_80100F68.c:188 | 1 | no | a03f7028f |
-| st16 | func_80101B88 | st16/text_80100F68.c:478 | 1 | no | a03f7028f |
-| st16 | func_80101D24 | st16/text_80100F68.c:549 | 1 | no | a03f7028f |
+| st16 | func_801010D4 | st16/flight_actors_fx.c:115 | 1 | no | a03f7028f |
+| st16 | func_801012A0 | st16/flight_actors_fx.c:188 | 1 | no | a03f7028f |
+| st16 | func_80101B88 | st16/flight_actors_fx.c:478 | 1 | no | a03f7028f |
+| st16 | func_80101D24 | st16/flight_actors_fx.c:549 | 1 | no | a03f7028f |
 | st18 | func_80100AE8 | st18/text.c:430 | 1 | yes | 6e2a9fc2e |
 | st18 | func_801019CC | st18/text.c:902 | 1 | no | 6e2a9fc2e |
 | st1e | func_80101AF0 | st1e/text.c:1073 | 1 | no | 548089235 |
@@ -62,8 +62,8 @@ No r1 hit was a false positive: every one of the 248 sites and every one of the 
 | st07 | func_80102B28 | st07/text.c:1579 | 1 | no | 40f61b308 |
 | st1e | func_80101600 | st1e/text.c:913 | 1 | no | 548089235 |
 | st1e | func_80101844 | st1e/text.c:984 | 1 | no | 548089235 |
-| st16 | func_8010163C | st16/text_80100F68.c:309 | 1 | no | a03f7028f |
-| st16 | func_8010211C | st16/text_80100F68.c:671 | 1 | no | a03f7028f |
+| st16 | func_8010163C | st16/flight_actors_fx.c:309 | 1 | no | a03f7028f |
+| st16 | func_8010211C | st16/flight_actors_fx.c:671 | 1 | no | a03f7028f |
 | st15 | func_801019D0 | st15/epilogue.c:919 | 1 | no | 70c50ff90 |
 | st15 | func_80101C40 | st15/epilogue.c:988 | 1 | no | 70c50ff90 |
 

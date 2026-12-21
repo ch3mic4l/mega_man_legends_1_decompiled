@@ -120,7 +120,7 @@ until it is ruled, these sites stay by hand, cast compound stores tagged `/* PS1
 | st07 `src/ovl/st07/text.c` | 2560 | `func_80104520` | `*(u16 *)&r->f0E += 0x14` over f0E, f0F | E, same |
 | st0b `src/ovl/st0b/text_80116A88.c` | 1394 | `func_80118580` | `*(s16 *)((u8 *)rec + 0x0C) += 0x11` over f0C, f0D | E, same |
 | st0c `src/ovl/st0c/text_80109B1C.c` | 922 | `func_8010B684` | `*(s16 *)((u8 *)rec + 0x0C) += 0x11` over f0C, f0D | E, same |
-| st16 `src/ovl/st16/text_80100F68.c` | 419, 428, 439, 457 | `func_80101804` | `*(s16 *)((u8 *)r + 0xC) -= 1` over f0C, f0D (states 3, 4, 5, 6) | E, same |
+| st16 `src/ovl/st16/flight_actors_fx.c` | 419, 428, 439, 457 | `func_80101804` | `*(s16 *)((u8 *)r + 0xC) -= 1` over f0C, f0D (states 3, 4, 5, 6) | E, same |
 
 The r1 measurement stands as evidence for the ruling: with the composed form all four functions were `tools/diff.py` MATCH and
 `make check` byte-identical (r1 commit `e0b0d2e741`), and st16's zero tests must stay signed halfword reads (r1 note above).
