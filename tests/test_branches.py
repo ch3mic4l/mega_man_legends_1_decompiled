@@ -149,6 +149,43 @@ def test_no_new_operational_master_literals():
     assert findings == []
 
 
+# m7-switch20a: the 1.0 -> 2.0 switch found seven tools that spelled the integration branch. A string constant (docstrings and
+# comments are history) naming a code branch of the project is a finding, except the two statements about mml1-1.0 itself and
+# tools/orch/cutover.py, the record of the 2026-12-06 cutover.
+CODE_BRANCH = re.compile(r"mml1-\d+\.\d+")
+BRANCH_FACTS = ("the frozen mml1-1.0", "(mml1-1.0 and the old master are in its history)")
+
+
+def code_branch_literals(path, text):
+    for fact in BRANCH_FACTS:
+        text = text.replace(fact, "")
+    if path.endswith(".py"):
+        tree = ast.parse(text)
+        docs = {id(node.value) for node in ast.walk(tree) if isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant)}
+        return [(node.lineno, node.value) for node in ast.walk(tree) if isinstance(node, ast.Constant) and id(node) not in docs
+                and isinstance(node.value, str) and CODE_BRANCH.search(node.value)]
+    return [(n, line) for n, line in enumerate(text.splitlines(), 1)
+            if not line.lstrip().startswith("#") and CODE_BRANCH.search(line)]
+
+
+def test_no_tool_spells_a_code_branch():
+    files = subprocess.check_output(["git", "ls-files", "tools"], cwd=ROOT, text=True).splitlines()
+    findings = []
+    for path in files:
+        if path == "tools/orch/cutover.py" or not path.endswith((".py", ".sh")):
+            continue
+        findings.extend((path, n, value) for n, value in code_branch_literals(path, (ROOT / path).read_text()))
+    assert findings == []
+
+
+@pytest.mark.parametrize("path,text,found", [
+    ("x.py", 'git("rev-parse", "mml1-1.0")\n', True), ("x.py", 'm = f"merge mml1-2.0 {x}"\n', True),
+    ("x.sh", "git merge --no-edit mml1-2.0\n", True), ("x.py", '"""mml1-1.0 history"""\n# mml1-1.0\n', False),
+    ("x.sh", "# mml1-1.0\n", False), ("x.py", 't = "never touch the frozen mml1-1.0, master"\n', False)])
+def test_code_branch_lint_controls(path, text, found):
+    assert bool(code_branch_literals(path, text)) is found
+
+
 def test_literal_lint_negative_controls():
     assert literal_findings("tools/new.py", 'git("merge-base", "HEAD", "master")\n')
     assert literal_findings("tools/new.py", 'base = "origin/master..master"\n')

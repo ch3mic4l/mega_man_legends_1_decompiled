@@ -198,9 +198,13 @@ def test_automatic_retry_after_expiry(tree, monkeypatch):
     now = [int(time.time())]
     calls = []
     listing = rp.subprocess.check_output
+    parsed = []
+    monkeypatch.setenv("MML_INTEGRATION_BRANCH", "some-int")
 
     def output(cmd, **kwargs):
         if cmd[0] == "git":
+            if cmd[1] == "rev-parse":
+                parsed.append(cmd[2])
             if cmd[1] == "for-each-ref":
                 return TIP  # The abandoned prep is not the protected tip.
             return Path(rp.__file__).read_text() if cmd[1] == "show" else REV
@@ -215,6 +219,7 @@ def test_automatic_retry_after_expiry(tree, monkeypatch):
     monkeypatch.setattr(rp.subprocess, "run", lambda cmd, **kw: calls.append(cmd))
     rp.automatic()
     first, = calls
+    assert parsed == ["some-int"]   # the automatic run takes the configured integration branch (m7-switch20a)
     assert marker.stat().st_mtime_ns == before
     assert first[first.index("--priority") + 1] == "60"
     assert first[first.index("-c") + 1] == "1"
@@ -234,3 +239,27 @@ def test_automatic_retry_after_expiry(tree, monkeypatch):
     assert not old.exists() and marker.stat().st_mtime_ns > before
     rp.automatic()
     assert len(calls) == 2
+
+
+@pytest.mark.parametrize("value,error", [("bad..ref", ValueError), ("no-such-branch", rp.subprocess.CalledProcessError)])
+def test_automatic_without_a_usable_integration_branch_submits_nothing(tree, monkeypatch, value, error):
+    """m7-switch20a: a malformed setting and a failing `git rev-parse` both raise; no job is submitted."""
+    from types import SimpleNamespace
+
+    base, _, _, _ = tree
+    marker = base / ".runprune-enabled"
+    marker.touch()
+    age(marker)
+    calls = []
+    monkeypatch.setattr(rp, "PREP_BASE", base)
+    monkeypatch.setitem(sys.modules, "host", SimpleNamespace(require_caller=lambda _: None))
+    monkeypatch.setattr(rp.subprocess, "run", lambda cmd, **kw: calls.append(cmd))
+    monkeypatch.setenv("MML_INTEGRATION_BRANCH", value)
+
+    def output(cmd, **kwargs):
+        raise rp.subprocess.CalledProcessError(128, cmd)
+
+    monkeypatch.setattr(rp.subprocess, "check_output", output)
+    with pytest.raises(error):
+        rp.automatic()
+    assert calls == []

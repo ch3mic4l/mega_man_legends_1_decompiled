@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """m7-tippick1: build a tip by cherry-picking ONE task's commits onto the integration branch, with the claims and append-only rules.
 
-  tippick.py TASK --lane BRANCH [--range A..B] [--base mml1-1.0] [--omit SHA...] [--commits SHA... | --all-commits]
+  tippick.py TASK --lane BRANCH [--range A..B] [--base REV] [--omit SHA...] [--commits SHA... | --all-commits]
              [--chain] [--by-claims] [--allow-diff PATH...] --branch NAME [--worktree DIR] [--keep-worktree] [--repo DIR]
 
 Orchestrator only. Steps (each printed):
@@ -43,6 +43,7 @@ from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # tools/
+from branches import integration_branch  # noqa: E402
 import claimslint as cl  # noqa: E402
 
 CLAIMS = "docs/claims.md"
@@ -433,7 +434,7 @@ def main(argv=None):
     p.add_argument("task")
     p.add_argument("--lane", required=True, help="the lane branch (or its tip commit); the lane tip is B of --range when given")
     p.add_argument("--range", help="A..B, the review range (default merge-base(BASE, LANE)..LANE)")
-    p.add_argument("--base", default="mml1-1.0")
+    p.add_argument("--base", help="default: the integration branch (tools/branches.py)")
     p.add_argument("--omit", nargs="+", default=[], metavar="SHA")
     sel = p.add_mutually_exclusive_group()
     sel.add_argument("--commits", nargs="+", default=[], metavar="SHA", help="pick exactly these, in this order")
@@ -454,6 +455,11 @@ def main(argv=None):
     created = False
     try:
         name, attempt = task_key(args.task)
+        if args.base is None:
+            try:
+                args.base = integration_branch()
+            except (OSError, ValueError) as e:
+                raise Stop(2, f"no integration branch to use as --base: {e}")
         if run("check-ref-format", "--branch", args.branch, cwd=repo, check=False).returncode:
             raise Stop(2, f"--branch {args.branch!r} is not a branch name")
         base, tip, a, chosen, lines = select(repo, args, name, attempt)
