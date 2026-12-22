@@ -1,0 +1,71 @@
+#ifndef PC_GPU_VK_PRESENT_H
+#define PC_GPU_VK_PRESENT_H
+
+/* The Vulkan presenter (docs/design-2.0/renderer-plan.md, V7): shows one RGB picture on a window through a swapchain. It
+ * knows no window system and this header names no Vulkan type, so its caller (src/pc/sdl/video_vk.c) compiles the same in
+ * every build; without MML_VK vkpresent_open always fails with a message and the other calls do nothing. Not game-facing. */
+#include "common.h"
+
+#include <stddef.h>
+#include <stdint.h>
+
+typedef struct VkPresent VkPresent;
+
+/* Where the picture goes in the window: the same rules, to the pixel, as SDL's logical presentation (LETTERBOX,
+ * INTEGER_SCALE, STRETCH), which today's presenter uses. */
+typedef enum { VKPRESENT_FIT_ASPECT, VKPRESENT_FIT_INTEGER, VKPRESENT_FIT_STRETCH } VkPresentFit;
+
+typedef struct {
+    s32 x, y, w, h;
+} VkPresentRect;
+
+typedef struct {
+    const char *const *extensions;      /* the instance extensions the window system needs */
+    u32 extension_count;
+    /* makes the window's surface for `instance` (a VkInstance) and stores the VkSurfaceKHR; 1, or 0 on failure */
+    int (*make_surface)(void *user, void *instance, uint64_t *surface);
+    void *user;
+    VkPresentFit fit;
+    int smooth;                         /* 1: linear filter; 0: nearest */
+} VkPresentConfig;
+
+/* Starts Vulkan on the window (the device choice of vk_device.h, MML_VK_DEVICE included). NULL with a message; nothing is
+ * left open then. The swapchain is made by the first vkpresent_draw. */
+VkPresent *vkpresent_open(const VkPresentConfig *config, char *err, size_t err_size);
+
+/* Takes the picture rgb[w * h * 3] for the next vkpresent_show, for a window of window_w x window_h pixels: a changed window
+ * size (or a swapchain the window system called out of date) makes a new swapchain here. A window without area
+ * (minimised) is no error: nothing is shown. 0, or -1 when the presenter is lost (vkpresent_error): close it. */
+int vkpresent_draw(VkPresent *p, const u8 *rgb, u32 w, u32 h, u32 window_w, u32 window_h);
+
+/* Shows it. 1 shown, 0 left out (no area, or the window system has no free image: a covered window), -1 lost. */
+int vkpresent_show(VkPresent *p);
+
+void vkpresent_close(VkPresent *p);
+
+/* why draw or show returned -1 */
+const char *vkpresent_error(const VkPresent *p);
+const char *vkpresent_device_name(const VkPresent *p);
+
+void vkpresent_fit_rect(VkPresentFit fit, u32 w, u32 h, u32 window_w, u32 window_h, VkPresentRect *out);
+
+/* --- for tests (tests/pc_vkpresent.c) --- */
+
+/* Faults the next matching call meets, each once: the results a driver gives, without a driver that gives them. */
+#define VKPRESENT_FAULT_ACQUIRE_OLD 1u      /* the swapchain is out of date when an image is asked for */
+#define VKPRESENT_FAULT_PRESENT_OLD 2u      /* ... when the picture is handed over */
+#define VKPRESENT_FAULT_NO_IMAGE 4u         /* no image is free */
+#define VKPRESENT_FAULT_SURFACE_LOST 8u
+#define VKPRESENT_FAULT_DEVICE_LOST 16u
+#define VKPRESENT_FAULT_OPEN 32u            /* vkpresent_open fails */
+void vkpresent_test_faults(u32 faults);
+
+/* 1: presenters opened from now on also copy what they show back to memory. */
+void vkpresent_test_capture(int on);
+/* The window's pixels as last shown, RGBA; NULL before the first or without capture. Waits for the GPU. */
+const u8 *vkpresent_test_shown(VkPresent *p, u32 *w, u32 *h);
+/* the presenter opened last and not closed yet, and the swapchains it has made */
+VkPresent *vkpresent_test_current(void);
+u32 vkpresent_test_swapchains(const VkPresent *p);
+
+#endif /* PC_GPU_VK_PRESENT_H */
