@@ -30,7 +30,7 @@ after("tools/pc/configure_pc.py", "def game_cflags(unit_flags, pc_flags=PC_FLAGS
 after(main, "static void on_frames_reached(void) {", "    extern void p5_report(void); p5_report();")
 after(main, "    pc_hooks_set_frame_limit(frame_limit, on_frames_reached);",
       "    extern void p5_install(void); p5_install();")
-with open(main, "a") as out:
+with open(record, "a") as out:
     out.write("\n" + Path("tools/pc/precise_probe.c").read_text())
 after(record, "void pc_precise_clear(void) {",
       "    extern void probe_clear(void); probe_clear();")

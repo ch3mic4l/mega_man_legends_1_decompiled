@@ -1,6 +1,8 @@
-/* Test build only. Appended to pc_main by precise_probe.py. */
+/* Test build only. Appended to the recorder in libpcrt by precise_probe.py. */
 #include "runtime.h"
-#include "../features/precise/record.h"
+#include "gpu_soft.h"
+#include "hooks.h"
+#include <stdio.h>
 extern s8 Game_stage;
 typedef struct {
     uintptr_t site;

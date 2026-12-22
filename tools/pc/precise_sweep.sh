@@ -16,14 +16,16 @@ ninja -j4 -f build/pc/build.ninja "$game"
 # diagnostic, never accept a general failure as the negative control.
 ulimit -c 0
 P5_SWAP=1 bash tools/pc/ssweep.sh 0 12000 600
-grep -am1 '^P5 wrong ID' build/pc/rt/ssc0.log
+grep -am1 "^P5 wrong ID" build/pc/rt/ssc0.log || { tail -20 build/pc/rt/ssc0.log; exit 1; }
 P5_OFF=1 bash tools/pc/ssweep.sh 0 12000 600
 grep -a '^P5-end .* 0$' build/pc/rt/ss0.log > build/pc/off.txt
 cat build/pc/off.txt
+rm -f build/pc/rt/ss0.log
 seq 0 30 | xargs -P4 -n1 bash -ec '
     set -o pipefail
     bash tools/pc/ssweep.sh "$1" 12000 600
     log=build/pc/rt/ss$1.log
+    grep -a "^P5-end " "$log" >/dev/null || { grep -ah "^P5" build/pc/rt/ssc$1.log "$log" | tail -8; exit 1; }
     grep -a "^P5" "$log" | sed "s/^/route $1 /"
     grep -aq "^P5-end $1 12000 .* 1$" "$log"
     grep -aq "^P5 " "$log"
