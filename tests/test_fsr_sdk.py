@@ -84,6 +84,19 @@ def make_archives(arch, kit_files=None, doc=None, miniz=None):
             fsr_sdk.MINIZ: {"name": fsr_sdk.MINIZ, "optional": "fsr", "url": "https://example.invalid/miniz.tar.gz", "sha256": mz}}
 
 
+VK_PINS = {n: {"url": f"https://example.invalid/{n}", "sha256": "2" * 64} for n in (vk_sdk.HEADERS, vk_sdk.GLSLANG)}
+OWN = {"fsr_sdk.py": "3" * 64, "mml_ffx_shim.h": "4" * 64, "fsrtest.cpp": "5" * 64}
+
+
+def ident_of(entries, vk=None, own=None):
+    """The identity of a synthetic build: these archives, stand-in Vulkan pins and own files, the script's real settings."""
+    return fsr_sdk.identity(entries, VK_PINS if vk is None else vk, OWN if own is None else own)
+
+
+class Ground(tuple):
+    """(folder, vk folder, tmp folder) of the `ground` fixture, with the lock entries and the identity it was fetched as."""
+
+
 # ---------------------------------------------------------------------------------------------- a SPIR-V writer
 
 def ins(op, *words):
@@ -206,7 +219,8 @@ def ground(tmp_path, monkeypatch):
     arch = tmp_path / "archives"
     entries = make_archives(arch)
     dest = tmp_path / "fsr"
-    fsr_sdk.fetch(dest, entries, arch)
+    ident = ident_of(entries)
+    fsr_sdk.fetch(dest, entries, ident, arch)
     vk = tmp_path / "vk"
     (vk / "src/glslang").mkdir(parents=True)
     (vk / "src/glslang/CMakeLists.txt").write_text("project(x)\n")
@@ -234,7 +248,9 @@ def ground(tmp_path, monkeypatch):
     monkeypatch.setenv("FAKE_SPV_0", str(tmp_path / "spv0"))
     monkeypatch.setenv("FAKE_SPV_1", str(tmp_path / "spv1"))
     monkeypatch.setattr(fsr_sdk.ctypes.util, "find_library", lambda name: "libvulkan.so.1")
-    return dest, vk, tmp_path
+    out = Ground((dest, vk, tmp_path))
+    out.entries, out.ident, out.arch = entries, ident, arch
+    return out
 
 
 def log_of(tmp):
@@ -289,21 +305,24 @@ def key_inputs(tmp_path):
     (2, "fsr_sdk.py", None), (2, "mml_ffx_shim.h", None), (2, "fsrtest.cpp", None)])
 def test_key_changes_with_each_input(tmp_path, group, name, field):
     inputs = key_inputs(tmp_path)
-    before = fsr_sdk.sdk_key(*inputs)
-    assert before == fsr_sdk.sdk_key(*key_inputs(tmp_path)) and len(before) == 16
+    whole = fsr_sdk.identity(*inputs)
+    before = whole["key"]
+    assert whole == fsr_sdk.identity(*key_inputs(tmp_path)) and len(before) == 16
+    assert whole == json.loads(json.dumps(whole))  # a record gives it back as it was
     if field is None:
         inputs[group][name] = "9" * 64
     else:
         inputs[group][name][field] += "9"
-    assert fsr_sdk.sdk_key(*inputs) != before
+    changed = fsr_sdk.identity(*inputs)
+    assert changed["key"] != before and not fsr_sdk.same_identity({"identity": changed}, whole)
 
 
 def test_key_changes_with_a_new_or_renamed_own_file(tmp_path):
     entries, vk, own = key_inputs(tmp_path)
-    before = fsr_sdk.sdk_key(entries, vk, own)
-    assert fsr_sdk.sdk_key(entries, vk, {**own, "new.h": "6" * 64}) != before
+    before = fsr_sdk.identity(entries, vk, own)["key"]
+    assert fsr_sdk.identity(entries, vk, {**own, "new.h": "6" * 64})["key"] != before
     renamed = {("other.h" if k == "mml_ffx_shim.h" else k): v for k, v in own.items()}
-    assert fsr_sdk.sdk_key(entries, vk, renamed) != before
+    assert fsr_sdk.identity(entries, vk, renamed)["key"] != before
 
 
 def test_own_files_reads_the_script_and_every_shim(tmp_path):
@@ -329,16 +348,191 @@ def test_own_files_reads_the_script_and_every_shim(tmp_path):
         fsr_sdk.own_files(empty, script)
 
 
-def test_a_build_of_another_key_or_target_is_not_reused(ground):
+SETTINGS = [
+    ("SHADER_DEFINES", ("FFX_GPU=1", "FFX_HLSL=1", "FFX_HLSL_SM=60", "FFX_HALF=1")),
+    ("SHIFTS", {"texture": 0, "UAV": 100, "cbuffer": 200, "sampler": 321}),
+    ("GLSLANG_OPTIONS", dict(fsr_sdk.GLSLANG_OPTIONS, ENABLE_OPT="ON")),
+    ("VARIANTS", ("wave64", "16bit")),
+    ("UPSCALERS", fsr_sdk.UPSCALERS[:1]),
+    ("MAX_OPTIONS", 11),
+    ("KIT_PREFIXES", fsr_sdk.KIT_PREFIXES[:2]),
+    ("KIT_FILES", ()),
+    ("LIB_NAME", "libother.a"),
+    ("EDITS", fsr_sdk.EDITS[:2]),
+    ("EDITS", (fsr_sdk.EDITS[0], (*fsr_sdk.EDITS[1][:2], fsr_sdk.EDITS[1][2].replace("256", "512"), fsr_sdk.EDITS[1][3]), fsr_sdk.EDITS[2])),
+]
+
+
+@pytest.mark.parametrize("name,value", SETTINGS, ids=[f"{n}-{i}" for i, (n, _) in enumerate(SETTINGS)])
+def test_identity_changes_with_each_setting(tmp_path, monkeypatch, name, value):
+    before = fsr_sdk.identity(*key_inputs(tmp_path))
+    monkeypatch.setattr(fsr_sdk, name, value)
+    after = fsr_sdk.identity(*key_inputs(tmp_path))
+    assert after != before and after["key"] != before["key"] and after["settings"] != before["settings"]
+
+
+def test_identity_changes_with_the_shader_compiler_command_and_the_compile_flags(tmp_path, monkeypatch):
+    before = fsr_sdk.identity(*key_inputs(tmp_path))
+    real = fsr_sdk.glslang_command
+    monkeypatch.setattr(fsr_sdk, "glslang_command", lambda *a: [*real(*a), "--extra"])
+    assert fsr_sdk.identity(*key_inputs(tmp_path))["key"] != before["key"]
+    monkeypatch.setattr(fsr_sdk, "glslang_command", real)
+    flags = fsr_sdk.compile_flags
+    monkeypatch.setattr(fsr_sdk, "compile_flags", lambda d, v, t: (flags(d, v, t)[0], [*flags(d, v, t)[1], "-O3"] if t == "windows" else flags(d, v, t)[1]))
+    assert fsr_sdk.identity(*key_inputs(tmp_path))["key"] != before["key"]
+
+
+def test_identity_does_not_hold_where_the_checkout_or_the_folder_lies(tmp_path):
+    before = fsr_sdk.identity(*key_inputs(tmp_path))
+    assert str(ROOT) not in json.dumps(before) and str(tmp_path) not in json.dumps(before)
+
+
+def test_same_identity_is_exact():
+    ident = fsr_sdk.identity(*key_inputs(None))
+    assert fsr_sdk.same_identity({"identity": json.loads(json.dumps(ident))}, ident)
+    for record in (None, [], "x", {}, {"identity": None}, {"identity": ident["key"]}, {"identity": {"key": ident["key"]}},
+                   {"identity": {**ident, "extra": 1}}, {"identity": {k: v for k, v in ident.items() if k != "settings"}},
+                   {"key": ident["key"]}):
+        assert not fsr_sdk.same_identity(record, ident), record
+
+
+RECORDS = ["fetched.json", "compiler.json", "shaders.json", "built-linux.json"]
+
+
+def changed_identity(ground, monkeypatch, change):
+    """The identity after one change of the build's inputs; a change of a setting is also made in the script."""
+    entries, vk, own = ground.entries, VK_PINS, OWN
+    if change == "script":
+        own = {**OWN, "fsr_sdk.py": "9" * 64}
+    elif change == "shim":
+        own = {**OWN, "mml_ffx_shim.h": "9" * 64}
+    elif change == "new shim":
+        own = {**OWN, "mml_new.h": "9" * 64}
+    elif change == "vulkan headers pin":
+        vk = {**VK_PINS, vk_sdk.HEADERS: {**VK_PINS[vk_sdk.HEADERS], "sha256": "9" * 64}}
+    elif change == "shader compiler pin":
+        vk = {**VK_PINS, vk_sdk.GLSLANG: {**VK_PINS[vk_sdk.GLSLANG], "sha256": "9" * 64}}
+    elif change == "kit pin":
+        entries = {**entries, fsr_sdk.MINIZ: {**entries[fsr_sdk.MINIZ], "url": "https://other.invalid/miniz.tar.gz"}}
+    elif change == "shader setting":
+        monkeypatch.setattr(fsr_sdk, "SHADER_DEFINES", (*fsr_sdk.SHADER_DEFINES, "MML_NEW=1"))
+    elif change == "compiler setting":
+        monkeypatch.setattr(fsr_sdk, "GLSLANG_OPTIONS", dict(fsr_sdk.GLSLANG_OPTIONS, ENABLE_OPT="ON"))
+    elif change == "edit":
+        e = fsr_sdk.EDITS
+        monkeypatch.setattr(fsr_sdk, "EDITS", (e[0], (e[1][0], e[1][1], e[1][2].replace("256", "512"), e[1][3]), e[2]))
+    else:
+        raise AssertionError(change)
+    return entries, fsr_sdk.identity(entries, vk, own)
+
+
+CHANGES = ["script", "shim", "new shim", "vulkan headers pin", "shader compiler pin", "kit pin", "shader setting", "compiler setting", "edit"]
+
+
+@pytest.mark.parametrize("change", CHANGES)
+def test_nothing_of_a_fixed_folder_stands_for_a_changed_identity(ground, monkeypatch, change):
+    """The folder stays (MML_FSR_SDK) and only the script, a shim, a pin, a setting or an edit changes: every record is
+    another identity's, `fetch --keep` would fetch again and `build` refuses the old kit without writing a record."""
+    dest, vk, tmp = ground
+    fsr_sdk.build(dest, vk, ground.ident, "linux", 2)
+    fsr_sdk.build(dest, vk, ground.ident, "windows", 2)
+    assert fsr_sdk.missing(dest, ground.ident, "linux") == [] and fsr_sdk.missing(dest, ground.ident, "windows") == []
+    _, new = changed_identity(ground, monkeypatch, change)
+    assert new != ground.ident and new["key"] != ground.ident["key"]
+    for target in fsr_sdk.TARGETS:
+        names = [*RECORDS[:3], f"built-{target}.json"]
+        hints = ["fetch", "build", "build", "build"]
+        assert fsr_sdk.missing(dest, new, target) == [f"{n} (written by `{h}`; of another script, shim set, edit, pin or setting)"
+                                                      for n, h in zip(names, hints)]
+    assert not fsr_sdk.is_fetched(dest, new)
+    (tmp / "log").unlink()
+    with pytest.raises(fsr_sdk.Problem, match="holds no fetched kit of this script") as e:
+        fsr_sdk.build(dest, vk, new, "linux", 2)
+    assert e.value.code == 2 and not (dest / "built-linux.json").exists() and not (tmp / "log").exists()  # no child ran
+    assert json.loads((dest / "shaders.json").read_text())["identity"] == ground.ident  # the old record got no new identity
+
+
+@pytest.mark.parametrize("change", CHANGES)
+def test_a_changed_identity_under_a_fixed_folder_redoes_every_stage(ground, monkeypatch, change):
+    """After the fetch of the new identity the old shader compiler, the old shaders and the old library are all still in
+    the folder, whole, with their old records: none is taken. Each stage runs again and only then is the new record written."""
+    dest, vk, tmp = ground
+    fsr_sdk.build(dest, vk, ground.ident, "linux", 2)
+    fsr_sdk.build(dest, vk, ground.ident, "windows", 2)
+    entries, new = changed_identity(ground, monkeypatch, change)
+    # the fetch step alone is redone in place: the generated files and the compiler of the old identity stay where they were
+    record = json.loads((dest / "fetched.json").read_text())
+    record["identity"] = new
+    (dest / "fetched.json").write_text(json.dumps(record))
+    assert fsr_sdk.is_fetched(dest, new)
+    old = {n: (dest / n).read_text() for n in ("compiler.json", "shaders.json", "built-windows.json")}
+    assert (dest / "bin/glslang-hlsl").is_file() and (dest / "gen/mml_fsr2_blobs.S").is_file()
+    (tmp / "log").unlink()
+    fsr_sdk.build(dest, vk, new, "linux", 2)
+    phases = [ln.split()[0] for ln in log_of(tmp)]
+    assert phases.count("cmake-configure") == 1 and phases.count("cmake-build") == 1  # the shader compiler again
+    assert phases.count("glslang-compile") == 4  # every shader again
+    assert phases.count("cxx-compile") == 9 and phases.count("ar") == 1  # the library and the test program again
+    for name in RECORDS:
+        assert json.loads((dest / name).read_text())["identity"] == new, name
+    assert fsr_sdk.missing(dest, new, "linux") == []
+    assert len(fsr_sdk.missing(dest, ground.ident, "linux")) == 4  # and the folder is no longer the old identity's
+    # the other target's record is still the old identity's: it does not stand, and its own build makes it
+    assert (dest / "built-windows.json").read_text() == old["built-windows.json"]
+    assert fsr_sdk.missing(dest, new, "windows") == ["built-windows.json (written by `build`; of another script, shim set, edit, pin or setting)"]
+    (tmp / "log").unlink()
+    fsr_sdk.build(dest, vk, new, "windows", 2)
+    phases = [ln.split()[0] for ln in log_of(tmp)]
+    assert "cmake-build" not in phases and "glslang-compile" not in phases  # same identity: the second target reuses both
+    assert fsr_sdk.missing(dest, new, "windows") == []
+
+
+@pytest.mark.parametrize("stale", ["compiler.json", "shaders.json"])
+def test_an_old_intermediate_put_back_gets_no_new_record(ground, monkeypatch, stale):
+    """One intermediate record of the old identity (and its files) under otherwise new records: only that stage and the
+    ones after it are redone; the old record is replaced, never kept under a new success record."""
+    dest, vk, tmp = ground
+    fsr_sdk.build(dest, vk, ground.ident, "linux", 2)
+    old = (dest / stale).read_text()
+    _, new = changed_identity(ground, monkeypatch, "script")
+    for name in RECORDS[:3]:
+        record = json.loads((dest / name).read_text())
+        record["identity"] = new
+        (dest / name).write_text(json.dumps(record))
+    (dest / stale).write_text(old)
+    (tmp / "log").unlink()
+    fsr_sdk.build(dest, vk, new, "linux", 2)
+    phases = [ln.split()[0] for ln in log_of(tmp)]
+    assert phases.count("cmake-build") == (1 if stale == "compiler.json" else 0)
+    assert phases.count("glslang-compile") == 4  # a new compiler means new shaders too
+    assert json.loads((dest / stale).read_text())["identity"] == new and fsr_sdk.missing(dest, new, "linux") == []
+
+
+def test_a_build_of_another_identity_or_target_is_not_reused(ground, monkeypatch):
     dest, vk, _ = ground
-    fsr_sdk.build(dest, vk, "key-one", "linux", 2)
-    assert fsr_sdk.missing(dest, "key-one", "linux") == []
-    assert any("another pin, shim set or target" in m for m in fsr_sdk.missing(dest, "key-two", "linux"))
+    fsr_sdk.build(dest, vk, ground.ident, "linux", 2)
+    assert fsr_sdk.missing(dest, ground.ident, "linux") == []
+    _, two = changed_identity(ground, monkeypatch, "script")
+    assert any(m.startswith("built-linux.json") and "of another script, shim set, edit, pin or setting" in m
+               for m in fsr_sdk.missing(dest, two, "linux"))
     # the Windows target has its own record: the Linux one does not stand in for it
-    assert any("built-windows.json" in m for m in fsr_sdk.missing(dest, "key-one", "windows"))
-    record = json.loads((dest / "built-linux.json").read_text())
-    (dest / "built-windows.json").write_text(json.dumps(record))
-    assert any("another pin, shim set or target" in m for m in fsr_sdk.missing(dest, "key-one", "windows"))
+    assert fsr_sdk.missing(dest, ground.ident, "windows") == ["built-windows.json (written by `build`; missing or unreadable)"]
+    (dest / "built-windows.json").write_text((dest / "built-linux.json").read_text())
+    assert fsr_sdk.missing(dest, ground.ident, "windows") == ["built-windows.json (written by `build`; of another target)"]
+
+
+def test_a_record_lost_during_the_build_leaves_no_built_record(ground, monkeypatch):
+    dest, vk, _ = ground
+    real = fsr_sdk.build_test
+
+    def test_then_lose(*a):
+        out = real(*a)
+        (dest / "shaders.json").write_text("{}")
+        return out
+    monkeypatch.setattr(fsr_sdk, "build_test", test_then_lose)
+    with pytest.raises(fsr_sdk.Problem, match="the folder changed under the build, nothing is recorded"):
+        fsr_sdk.build(dest, vk, ground.ident, "linux", 2)
+    assert not (dest / "built-linux.json").exists()
 
 
 # ---------------------------------------------------------------------------------------------- lock (foreign syntax: JSON)
@@ -446,7 +640,7 @@ def test_fetch_refuses_a_file_that_is_not_on_the_mit_list(tmp_path):
     listed = sorted(set(KIT_FILES) - {f"{K}/backend/vk/ffx_vk.cpp"})
     dest, entries, arch = refetch(tmp_path, doc=license_md(listed))
     with pytest.raises(fsr_sdk.Problem, match="1 file.s. of the parts this build uses are not on the kit's MIT list") as e:
-        fsr_sdk.fetch(dest, entries, arch)
+        fsr_sdk.fetch(dest, entries, ident_of(entries), arch)
     assert "ffx_vk.cpp" in str(e.value) and e.value.code == 1
     assert not (dest / "src/kit").exists() and not (dest / "fetched.json").exists() and not (dest / "licenses").exists()
 
@@ -455,7 +649,7 @@ def test_fetch_refuses_an_archive_with_another_checksum(tmp_path):
     dest, entries, arch = refetch(tmp_path)
     entries[fsr_sdk.KIT]["sha256"] = "0" * 64
     with pytest.raises(fsr_sdk.Problem, match="no file in .* has sha256 0000"):
-        fsr_sdk.fetch(dest, entries, arch)
+        fsr_sdk.fetch(dest, entries, ident_of(entries), arch)
     assert not (dest / "fetched.json").exists()
 
 
@@ -463,7 +657,7 @@ def test_fetch_refuses_a_missing_archive(tmp_path):
     dest, entries, arch = refetch(tmp_path)
     (arch / "miniz.tar.gz").unlink()
     with pytest.raises(fsr_sdk.Problem, match="miniz-src: no file in"):
-        fsr_sdk.fetch(dest, entries, arch)
+        fsr_sdk.fetch(dest, entries, ident_of(entries), arch)
     assert not (dest / "fetched.json").exists()
 
 
@@ -474,11 +668,11 @@ def test_fetch_refuses_a_kit_without_its_licence_file_or_backend(tmp_path):
     sha = tar_gz(arch / "kit.tar.gz", "x", KIT_FILES)
     entries[fsr_sdk.KIT]["sha256"] = sha
     with pytest.raises(fsr_sdk.Problem, match="holds no docs/license.md"):
-        fsr_sdk.fetch(tmp_path / "d", entries, arch)
+        fsr_sdk.fetch(tmp_path / "d", entries, ident_of(entries), arch)
     files = {k: v for k, v in KIT_FILES.items() if not k.endswith("ffx_vk.cpp")}
     dest, entries, arch = refetch(tmp_path, kit_files=files)
     with pytest.raises(fsr_sdk.Problem, match="holds no Kits/FidelityFX/backend/vk/ffx_vk.cpp"):
-        fsr_sdk.fetch(dest, entries, arch)
+        fsr_sdk.fetch(dest, entries, ident_of(entries), arch)
     assert not (dest / "fetched.json").exists()
 
 
@@ -491,14 +685,14 @@ def test_fetch_refuses_a_kit_without_the_single_file_kept_from_outside(tmp_path)
     files = {k: v for k, v in KIT_FILES.items() if k != FI_RESOURCES}
     dest, entries, arch = refetch(tmp_path, kit_files=files)
     with pytest.raises(fsr_sdk.Problem, match="holds no .*ffx_frameinterpolation_resources.h"):
-        fsr_sdk.fetch(dest, entries, arch)
+        fsr_sdk.fetch(dest, entries, ident_of(entries), arch)
     assert not (dest / "fetched.json").exists()
 
 
 def test_fetch_refuses_the_single_file_from_outside_when_it_is_not_on_the_mit_list(tmp_path):
     dest, entries, arch = refetch(tmp_path, doc=license_md(sorted(set(KIT_FILES) - {FI_RESOURCES})))
     with pytest.raises(fsr_sdk.Problem, match="1 file.s. of the parts this build uses are not on the kit's MIT list") as e:
-        fsr_sdk.fetch(dest, entries, arch)
+        fsr_sdk.fetch(dest, entries, ident_of(entries), arch)
     assert "ffx_frameinterpolation_resources.h" in str(e.value)
     assert not (dest / "src/kit").exists() and not (dest / "fetched.json").exists()
 
@@ -515,7 +709,7 @@ def test_fetch_refuses_the_single_file_from_outside_when_it_is_not_on_the_mit_li
 def test_fetch_refuses_a_kit_whose_edit_anchor_is_not_there_once(tmp_path, path, text, match):
     dest, entries, arch = refetch(tmp_path, kit_files={**KIT_FILES, path: text})
     with pytest.raises(fsr_sdk.Problem, match=match):
-        fsr_sdk.fetch(dest, entries, arch)
+        fsr_sdk.fetch(dest, entries, ident_of(entries), arch)
     assert not (dest / "fetched.json").exists()
 
 
@@ -523,22 +717,22 @@ def test_fetch_refuses_a_kit_without_the_file_to_edit(tmp_path):
     files = {k: v for k, v in KIT_FILES.items() if not k.endswith("ffx_provider.h")}
     dest, entries, arch = refetch(tmp_path, kit_files=files)
     with pytest.raises(fsr_sdk.Problem, match="edit 1 .*cannot be read"):
-        fsr_sdk.fetch(dest, entries, arch)
+        fsr_sdk.fetch(dest, entries, ident_of(entries), arch)
 
 
 def test_fetch_refuses_miniz_without_its_licence(tmp_path):
     dest, entries, arch = refetch(tmp_path, miniz={k: v for k, v in MINIZ_FILES.items() if k != "LICENSE"})
     with pytest.raises(fsr_sdk.Problem, match="holds no miniz.c or no LICENSE"):
-        fsr_sdk.fetch(dest, entries, arch)
+        fsr_sdk.fetch(dest, entries, ident_of(entries), arch)
     assert not (dest / "fetched.json").exists()
 
 
 def test_a_second_fetch_drops_the_records_of_the_first_build(ground):
     dest, vk, tmp = ground
-    fsr_sdk.build(dest, vk, "k", "linux", 2)
-    assert fsr_sdk.missing(dest, "k", "linux") == []
-    fsr_sdk.fetch(dest, make_archives(tmp / "archives"), tmp / "archives")
-    lacks = fsr_sdk.missing(dest, "k", "linux")
+    fsr_sdk.build(dest, vk, ground.ident, "linux", 2)
+    assert fsr_sdk.missing(dest, ground.ident, "linux") == []
+    fsr_sdk.fetch(dest, ground.entries, ground.ident, ground.arch)
+    lacks = fsr_sdk.missing(dest, ground.ident, "linux")
     assert any("shaders.json" in m for m in lacks) and any("built-linux.json" in m for m in lacks)
     assert not (dest / "lib").exists() and not (dest / "gen").exists()
 
@@ -687,7 +881,7 @@ def test_used_options_follows_includes_and_counts_all_when_one_is_missing(tmp_pa
 
 def test_build_writes_tables_library_and_test_for_linux(ground):
     dest, vk, tmp = ground
-    fsr_sdk.build(dest, vk, "k", "linux", 2)
+    fsr_sdk.build(dest, vk, ground.ident, "linux", 2)
     log = log_of(tmp)
     phases = [ln.split()[0] for ln in log]
     # option B is not named by the pass: 2 compiles for 4 key values; fsr2: 2 compiles for 2
@@ -710,9 +904,9 @@ def test_build_writes_tables_library_and_test_for_linux(ground):
     link = [ln for ln in log if ln.startswith("cxx-link")][0]
     assert "-l:libvulkan.so.1" in link and "libmml_ffx_fsr_vk.a" in link
     assert (dest / "lib/linux/libmml_ffx_fsr_vk.a").read_text() == "archive of 13 objects\n"
-    assert fsr_sdk.missing(dest, "k", "linux") == []
+    assert fsr_sdk.missing(dest, ground.ident, "linux") == []
     # a second target reuses the shaders: no further shader compile
-    fsr_sdk.build(dest, vk, "k", "windows", 2)
+    fsr_sdk.build(dest, vk, ground.ident, "windows", 2)
     log = log_of(tmp)
     assert [ln.split()[0] for ln in log].count("glslang-compile") == 4
     deffile = (dest / "obj/windows/vulkan-1.def").read_text()
@@ -721,7 +915,7 @@ def test_build_writes_tables_library_and_test_for_linux(ground):
     assert "-static" in win_link and "libvulkan-1.a" in win_link and "fsrtest.exe" in win_link
     win_cxx = [ln for ln in log if ln.startswith("cxx-compile") and "ffx_vk.cpp" in ln][-1]
     assert "-D__declspec(x)=" not in win_cxx and "-DNOMINMAX" in win_cxx
-    assert fsr_sdk.missing(dest, "k", "windows") == [] and fsr_sdk.missing(dest, "k", "linux") == []
+    assert fsr_sdk.missing(dest, ground.ident, "windows") == [] and fsr_sdk.missing(dest, ground.ident, "linux") == []
 
 
 # ---------------------------------------------------------------------------------------------- (c) exit status, per child
@@ -735,25 +929,25 @@ WINDOWS_CHILDREN = ["cxx-compile", "cc-compile", "ar", "nm", "dlltool", "cxx-lin
 def test_a_failing_child_fails_the_build_and_leaves_no_record(ground, monkeypatch, target, child):
     dest, vk, tmp = ground
     if target == "windows":
-        fsr_sdk.build(dest, vk, "k", "linux", 2)  # the shader steps are proven by the linux cases
+        fsr_sdk.build(dest, vk, ground.ident, "linux", 2)  # the shader steps are proven by the linux cases
     monkeypatch.setenv("FAKE_FAIL", child)
     with pytest.raises(fsr_sdk.Problem, match="failed with 7") as e:
-        fsr_sdk.build(dest, vk, "k", target, 2)
+        fsr_sdk.build(dest, vk, ground.ident, target, 2)
     assert e.value.code == 1 and "told to fail at " + child in str(e.value)
     assert any(ln.split()[0] == child for ln in log_of(tmp))  # that child ran, and only its status made the difference
     assert not (dest / f"built-{target}.json").exists()
-    assert fsr_sdk.missing(dest, "k", target) != []
+    assert fsr_sdk.missing(dest, ground.ident, target) != []
     monkeypatch.delenv("FAKE_FAIL")
-    fsr_sdk.build(dest, vk, "k", target, 2)
-    assert fsr_sdk.missing(dest, "k", target) == []
+    fsr_sdk.build(dest, vk, ground.ident, target, 2)
+    assert fsr_sdk.missing(dest, ground.ident, target) == []
 
 
 def test_every_child_of_a_build_is_in_the_per_child_lists(ground):
     dest, vk, tmp = ground
-    fsr_sdk.build(dest, vk, "k", "linux", 2)
+    fsr_sdk.build(dest, vk, ground.ident, "linux", 2)
     assert {ln.split()[0] for ln in log_of(tmp)} == set(LINUX_CHILDREN)
     (tmp / "log").unlink()
-    fsr_sdk.build(dest, vk, "k", "windows", 2)
+    fsr_sdk.build(dest, vk, ground.ident, "windows", 2)
     assert {ln.split()[0] for ln in log_of(tmp)} == set(WINDOWS_CHILDREN)
 
 
@@ -761,7 +955,7 @@ def test_all_failing_files_are_reported_at_once(ground, monkeypatch):
     dest, vk, _ = ground
     monkeypatch.setenv("FAKE_FAIL", "cxx-compile")
     with pytest.raises(fsr_sdk.Problem, match="8 of 13 files did not compile for linux"):
-        fsr_sdk.build(dest, vk, "k", "linux", 2)
+        fsr_sdk.build(dest, vk, ground.ident, "linux", 2)
 
 
 def test_run_reports_status_missing_program_and_timeout(tmp_path, monkeypatch):
@@ -795,7 +989,7 @@ def test_a_child_that_exits_0_without_its_output_fails_the_build(ground, monkeyp
     dest, vk, _ = ground
     monkeypatch.setenv("FAKE_NO_OUTPUT", child)
     with pytest.raises(fsr_sdk.Problem, match=match):
-        fsr_sdk.build(dest, vk, "k", "linux", 2)
+        fsr_sdk.build(dest, vk, ground.ident, "linux", 2)
     assert not (dest / "built-linux.json").exists() and not (dest / "shaders.json").exists() or child == "cxx-link"
 
 
@@ -803,25 +997,25 @@ def test_a_shader_that_is_not_spirv_fails_the_build(ground, monkeypatch):
     dest, vk, tmp = ground
     (tmp / "spv1").write_bytes(b"this is an error message, not a module")
     with pytest.raises(fsr_sdk.Problem, match=r"shader ffx_\w+ \(ffx_\w+_1.spv\): not a SPIR-V module"):
-        fsr_sdk.build(dest, vk, "k", "linux", 2)
+        fsr_sdk.build(dest, vk, ground.ident, "linux", 2)
     assert not (dest / "shaders.json").exists() and not (dest / "built-linux.json").exists()
 
 
 def test_build_refuses_a_folder_that_was_not_fetched(tmp_path, ground):
     _, vk, _ = ground
     with pytest.raises(fsr_sdk.Problem, match="holds no fetched kit") as e:
-        fsr_sdk.build(tmp_path / "empty", vk, "k", "linux", 2)
+        fsr_sdk.build(tmp_path / "empty", vk, ground.ident, "linux", 2)
     assert e.value.code == 2
 
 
 def test_build_refuses_a_vk_folder_without_compiler_source_or_headers(ground, tmp_path):
     dest, vk, _ = ground
     with pytest.raises(fsr_sdk.Problem, match="no shader compiler source .*make pc-vk-sdk") as e:
-        fsr_sdk.build(dest, tmp_path / "no-vk", "k", "linux", 2)
+        fsr_sdk.build(dest, tmp_path / "no-vk", ground.ident, "linux", 2)
     assert e.value.code == 2
     (vk / "include/vulkan/vulkan.h").unlink()
     with pytest.raises(fsr_sdk.Problem, match="no Vulkan headers .*make pc-vk-sdk") as e:
-        fsr_sdk.build(dest, vk, "k", "linux", 2)
+        fsr_sdk.build(dest, vk, ground.ident, "linux", 2)
     assert e.value.code == 2 and not (dest / "built-linux.json").exists()
 
 
@@ -832,15 +1026,15 @@ def test_build_refuses_a_missing_compiler_loader_or_target(ground, monkeypatch, 
     assert e.value.code == 2
     monkeypatch.setenv("MML_MINGW", str(tmp_path / "no-mingw"))
     with pytest.raises(fsr_sdk.Problem, match="target windows: no .*x86_64-w64-mingw32-g\\+\\+") as e:
-        fsr_sdk.build(dest, vk, "k", "windows", 2)
+        fsr_sdk.build(dest, vk, ground.ident, "windows", 2)
     assert e.value.code == 2
     monkeypatch.setenv("CXX", str(tmp_path / "no-g++"))
     with pytest.raises(fsr_sdk.Problem, match="target linux: no .*no-g\\+\\+") as e:
-        fsr_sdk.build(dest, vk, "k", "linux", 2)
+        fsr_sdk.build(dest, vk, ground.ident, "linux", 2)
     monkeypatch.delenv("CXX")
     monkeypatch.setattr(fsr_sdk.ctypes.util, "find_library", lambda name: None)
     with pytest.raises(fsr_sdk.Problem, match="no Vulkan loader library") as e:
-        fsr_sdk.build(dest, vk, "k", "linux", 2)
+        fsr_sdk.build(dest, vk, ground.ident, "linux", 2)
     assert e.value.code == 2 and not (dest / "built-linux.json").exists()
 
 
@@ -848,7 +1042,7 @@ def test_windows_link_refuses_objects_that_call_no_vulkan_function(ground, monke
     dest, vk, _ = ground
     monkeypatch.setattr(fsr_sdk, "vulkan_symbols", lambda tc, objects: [])
     with pytest.raises(fsr_sdk.Problem, match="call no Vulkan function"):
-        fsr_sdk.build(dest, vk, "k", "windows", 2)
+        fsr_sdk.build(dest, vk, ground.ident, "windows", 2)
     assert not (dest / "built-windows.json").exists()
 
 
@@ -857,66 +1051,161 @@ def test_windows_link_refuses_objects_that_call_no_vulkan_function(ground, monke
 def test_check_finds_a_library_or_test_program_changed_after_the_build(ground):
     """The expected checksums are the ones the build recorded, not ones read back from the files under check."""
     dest, vk, _ = ground
-    fsr_sdk.build(dest, vk, "k", "linux", 2)
+    fsr_sdk.build(dest, vk, ground.ident, "linux", 2)
     lib, exe = dest / "lib/linux/libmml_ffx_fsr_vk.a", dest / "bin/linux/fsrtest"
     for path in (lib, exe):
         saved = path.read_bytes()
         path.write_bytes(saved + b"tampered")
-        lacks = fsr_sdk.missing(dest, "k", "linux")
-        assert lacks == [f"{path.relative_to(dest)} (not the file the build recorded)"]
+        lacks = fsr_sdk.missing(dest, ground.ident, "linux")
+        assert lacks == [f"{path.relative_to(dest)} (not the file `build` recorded)"]
         path.write_bytes(saved)
-        assert fsr_sdk.missing(dest, "k", "linux") == []
+        assert fsr_sdk.missing(dest, ground.ident, "linux") == []
         path.unlink()
-        assert fsr_sdk.missing(dest, "k", "linux") == [f"{path.relative_to(dest)} (missing)"]
+        assert fsr_sdk.missing(dest, ground.ident, "linux") == [f"{path.relative_to(dest)} (missing)"]
         path.write_bytes(saved)
 
 
 def test_states_absent_fetched_shaders_built(ground, tmp_path):
     dest, vk, _ = ground
-    assert fsr_sdk.STATES == ("absent", "fetched", "shaders", "built")
-    absent = fsr_sdk.missing(tmp_path / "nowhere", "k", "linux")
-    assert len(absent) == 6 and any("fetched.json" in m for m in absent)
-    fetched = fsr_sdk.missing(dest, "k", "linux")
-    assert len(fetched) == 2 and "shaders.json" in fetched[0] and "built-linux.json" in fetched[1]
-    fsr_sdk.build_shaders(dest, fsr_sdk.build_glslang(dest, vk, 2), 2)
-    shaders = fsr_sdk.missing(dest, "k", "linux")
+    assert fsr_sdk.STATES == ("absent", "fetched", "compiler", "shaders", "built")
+    absent = fsr_sdk.missing(tmp_path / "nowhere", ground.ident, "linux")
+    assert [m.split()[0] for m in absent] == RECORDS and all("missing or unreadable" in m for m in absent)
+    fetched = fsr_sdk.missing(dest, ground.ident, "linux")
+    assert [m.split()[0] for m in fetched] == RECORDS[1:]
+    glslang = fsr_sdk.build_glslang(dest, vk, ground.ident, 2)
+    assert [m.split()[0] for m in fsr_sdk.missing(dest, ground.ident, "linux")] == RECORDS[2:]
+    fsr_sdk.build_shaders(dest, glslang, ground.ident, 2)
+    shaders = fsr_sdk.missing(dest, ground.ident, "linux")
     assert len(shaders) == 1 and "built-linux.json" in shaders[0]
-    fsr_sdk.build(dest, vk, "k", "linux", 2)
-    assert fsr_sdk.missing(dest, "k", "linux") == []
+    fsr_sdk.build(dest, vk, ground.ident, "linux", 2)
+    assert fsr_sdk.missing(dest, ground.ident, "linux") == []
 
 
-@pytest.mark.parametrize("name", ["fetched.json", "shaders.json", "built-linux.json"])
+@pytest.mark.parametrize("name", RECORDS)
 @pytest.mark.parametrize("content", [None, "", '{"key": "k", "files": {', "[1, 2]", '"built"'])
 def test_a_missing_half_written_or_foreign_record_is_not_complete(ground, name, content):
     dest, vk, _ = ground
-    fsr_sdk.build(dest, vk, "k", "linux", 2)
+    fsr_sdk.build(dest, vk, ground.ident, "linux", 2)
     if content is None:
         (dest / name).unlink()
     else:
         (dest / name).write_text(content)
-    lacks = fsr_sdk.missing(dest, "k", "linux")
+    lacks = fsr_sdk.missing(dest, ground.ident, "linux")
     assert [m for m in lacks if m.startswith(name)] == [f"{name} (written by `{'fetch' if name == 'fetched.json' else 'build'}`; missing or unreadable)"]
 
 
-@pytest.mark.parametrize("record", [
-    {"key": "k", "target": "linux"},
-    {"key": "k", "target": "linux", "files": []},
-    {"key": "k", "target": "linux", "files": {"library": "abc", "test": None}},
-    {"key": "k", "target": "linux", "files": {"library": {"size": 3}, "test": {}}},
-])
-def test_a_record_without_checksums_is_not_complete(ground, record):
+def reuse_refused(ground, name, tmp):
+    """True when the step that would reuse the result behind the record `name` does it again instead (fetched.json: the
+    kit is not taken as fetched and no build starts from it; compiler.json: the shader compiler is built again;
+    shaders.json: every shader is compiled again). The built record is never reused: only `check` reads it."""
     dest, vk, _ = ground
-    fsr_sdk.build(dest, vk, "k", "linux", 2)
-    (dest / "built-linux.json").write_text(json.dumps(record))
-    lacks = fsr_sdk.missing(dest, "k", "linux")
-    assert len(lacks) == 2 and all("not the file the build recorded" in m for m in lacks)
+    if name.startswith("built-"):
+        return True
+    if name == "fetched.json":
+        if fsr_sdk.is_fetched(dest, ground.ident):
+            return False
+        with pytest.raises(fsr_sdk.Problem, match="holds no fetched kit of this script") as e:
+            fsr_sdk.build(dest, vk, ground.ident, "linux", 2)
+        with pytest.raises(fsr_sdk.Problem, match="holds no fetched kit of this script"):
+            fsr_sdk.build_shaders(dest, dest / "bin/glslang-hlsl", ground.ident, 2)
+        return e.value.code == 2 and not (dest / "built-linux.json").exists()
+    (tmp / "log").unlink(missing_ok=True)
+    fsr_sdk.build(dest, vk, ground.ident, "linux", 2)
+    phases = [ln.split()[0] for ln in log_of(tmp)]
+    again = phases.count("glslang-compile") == 4 and (name != "compiler.json" or phases.count("cmake-build") == 1)
+    return again and fsr_sdk.missing(dest, ground.ident, "linux") == []
+
+
+def record_cases(name, record, other):
+    """(case, record text, the fault expected) for one record: every way an object can fail to be this identity's record."""
+    hint = "fetch" if name == "fetched.json" else "build"
+
+    def no(field):
+        return f"{name} (written by `{hint}`; no usable `{field}` field: not a record of this tool)"
+    first = fsr_sdk.record_forms("linux")[name][2][0]  # a file the record must answer for
+    rest = {k: v for k, v in record["files"].items() if k != first}
+    another = f"{name} (written by `{hint}`; of another script, shim set, edit, pin or setting)"
+    no_sum = f"{name} (written by `{hint}`; `files` holds no checksum for {{!r}}: not a record of this tool)"
+    cases = [("empty object", {}, no("identity")),
+             ("unrelated object", {"name": "another-program", "version": 3, "dependencies": {"x": "1.0"}}, no("identity")),
+             ("unrelated object with the field names", {k: "x" for k in record}, no("identity")),
+             ("wrong identity", {**record, "identity": other}, another),
+             ("identity cut to its key", {**record, "identity": {"key": record["identity"]["key"]}}, another),
+             ("identity with one pin group changed", {**record, "identity": {**record["identity"], "vk": [{"name": "x"}]}}, another),
+             ("no file listed", {**record, "files": {}}, no("files")),
+             ("a required file not listed", {**record, "files": rest},
+              f"{name} (written by `{hint}`; `files` does not name {first})" if rest else no("files")),
+             ("a file without checksum", {**record, "files": {**record["files"], first: {"size": 3}}}, no_sum.format(first)),
+             ("a file entry that is no object", {**record, "files": {**record["files"], first: "abc"}}, no_sum.format(first)),
+             ("a file outside the folder", {**record, "files": {**record["files"], "../x": record["files"][first]}}, no_sum.format("../x"))]
+    for field in sorted(record):
+        cases.append((f"missing field {field}", {k: v for k, v in record.items() if k != field}, no(field)))
+        wrong = [] if isinstance(record[field], (dict, str, int)) else {}
+        cases.append((f"field {field} of another type", {**record, field: wrong}, no(field)))
+        if isinstance(record[field], int):
+            cases += [(f"field {field} zero", {**record, field: 0}, no(field)), (f"field {field} true", {**record, field: True}, no(field))]
+    if "target" in record:
+        cases.append(("another target", {**record, "target": "windows"}, f"{name} (written by `{hint}`; of another target)"))
+    return cases
+
+
+RECORD_FIELDS = {"fetched.json": {"identity", "files", "kit_files", "mit_listed", "tools"}, "compiler.json": {"identity", "files"},
+                 "shaders.json": {"identity", "files", "compiler", "defines", "shifts", "passes"},
+                 "built-linux.json": {"identity", "files", "target", "compiler", "objects"}}
+CASE_COUNT = {name: 11 + 2 * len(f) + 2 * len({"kit_files", "mit_listed", "objects"} & f) + ("target" in f) for name, f in RECORD_FIELDS.items()}
+
+
+@pytest.mark.parametrize("name,index", [(n, i) for n in RECORDS for i in range(CASE_COUNT[n])])
+def test_a_record_that_is_not_this_identitys_is_incomplete_and_never_reused(ground, monkeypatch, capsys, name, index):
+    """Per record and per case: {} , an unrelated object, a missing or mistyped field, a wrong identity, a file list that
+    proves nothing. `missing` names the record, the command `check` exits 3, and the step that would reuse it does it again."""
+    dest, vk, tmp = ground
+    fsr_sdk.build(dest, vk, ground.ident, "linux", 2)
+    good = json.loads((dest / name).read_text())
+    assert set(good) == RECORD_FIELDS[name]  # the cases below cover every field the tool writes
+    _, other = changed_identity(ground, monkeypatch, "script")
+    cases = record_cases(name, good, other)
+    assert len(cases) == CASE_COUNT[name]
+    case, record, fault = cases[index]
+    (dest / name).write_text(json.dumps(record))
+    assert [m for m in fsr_sdk.missing(dest, ground.ident, "linux") if m.startswith(name)] == [fault], case
+    monkeypatch.setenv("MML_FSR_SDK", str(dest))
+    monkeypatch.setattr(fsr_sdk, "identity", lambda *a: ground.ident)
+    assert fsr_sdk.main(["check"]) == 3, case
+    assert fault in capsys.readouterr().err
+    assert reuse_refused(ground, name, tmp), case
+
+
+@pytest.mark.parametrize("name", RECORDS)
+def test_a_file_a_record_answers_for_must_be_there_unchanged(ground, name):
+    """Each record's files (licence and edited files, the shader compiler, everything generated, the library and test)
+    are compared with the checksums the step recorded, in `check` and before a reuse."""
+    dest, vk, tmp = ground
+    fsr_sdk.build(dest, vk, ground.ident, "linux", 2)
+    hint = "fetch" if name == "fetched.json" else "build"
+    files = json.loads((dest / name).read_text())["files"]
+    assert files and all(set(v) == {"sha256", "size"} for v in files.values())
+    if name == "shaders.json":
+        assert set(files) == {p.relative_to(dest).as_posix() for p in (dest / "gen").rglob("*") if p.is_file()}
+    for rel in sorted(files)[:6]:
+        saved, mode = (dest / rel).read_bytes(), (dest / rel).stat().st_mode
+        (dest / rel).write_bytes(saved + b"tampered")
+        assert fsr_sdk.missing(dest, ground.ident, "linux")[0] == f"{rel} (not the file `{hint}` recorded)"
+        (dest / rel).unlink()
+        assert fsr_sdk.missing(dest, ground.ident, "linux")[0] == f"{rel} (missing)"
+        (dest / rel).write_bytes(saved)
+        os.chmod(dest / rel, mode)
+        assert fsr_sdk.missing(dest, ground.ident, "linux") == []
+    rel = sorted(files)[0]
+    (dest / rel).write_bytes((dest / rel).read_bytes() + b"tampered")
+    assert reuse_refused(ground, name, tmp)
 
 
 def test_a_missing_licence_file_is_not_complete(ground):
     dest, vk, _ = ground
-    fsr_sdk.build(dest, vk, "k", "linux", 2)
+    fsr_sdk.build(dest, vk, ground.ident, "linux", 2)
     (dest / "licenses/FidelityFX-SDK/MIT.txt").unlink()
-    assert fsr_sdk.missing(dest, "k", "linux") == ["licenses/FidelityFX-SDK/MIT.txt"]
+    assert fsr_sdk.missing(dest, ground.ident, "linux") == ["licenses/FidelityFX-SDK/MIT.txt (missing)"]
 
 
 # ---------------------------------------------------------------------------------------------- the command line
@@ -944,31 +1233,35 @@ def test_main_path_check_and_exit_codes(monkeypatch, tmp_path, capsys):
     assert e.value.code == 2
 
 
-def test_is_fetched_only_for_the_record_of_these_entries_with_its_files(tmp_path):
+def test_is_fetched_only_for_the_record_of_this_identity_with_its_files(tmp_path):
     entries = make_archives(tmp_path / "arch")
+    ident = ident_of(entries)
     dest = tmp_path / "dest"
-    assert not fsr_sdk.is_fetched(dest, entries)  # absent
-    fsr_sdk.fetch(dest, entries, tmp_path / "arch")
-    assert fsr_sdk.is_fetched(dest, entries)
+    assert not fsr_sdk.is_fetched(dest, ident)  # absent
+    fsr_sdk.fetch(dest, entries, ident, tmp_path / "arch")
+    assert fsr_sdk.is_fetched(dest, ident)
     for name in (fsr_sdk.KIT, fsr_sdk.MINIZ):  # another archive of either tool: not the same fetch
         other = {k: dict(v) for k, v in entries.items()}
         other[name]["sha256"] = "1" * 64
-        assert not fsr_sdk.is_fetched(dest, other)
-    for rel in fsr_sdk.FETCH_LEAVES:  # a file fetch leaves is gone
+        assert not fsr_sdk.is_fetched(dest, ident_of(other))
+    assert not fsr_sdk.is_fetched(dest, ident_of(entries, own={**OWN, "fsr_sdk.py": "9" * 64}))  # the same archives, another script
+    for rel in (*fsr_sdk.FETCH_LEAVES, *fsr_sdk.edited_files()):  # a file fetch leaves is gone, or is not as fetch left it
         saved = (dest / rel).read_bytes()
         (dest / rel).unlink()
-        assert not fsr_sdk.is_fetched(dest, entries), rel
+        assert not fsr_sdk.is_fetched(dest, ident), rel
+        (dest / rel).write_bytes(saved + b"\n")
+        assert not fsr_sdk.is_fetched(dest, ident), rel
         (dest / rel).write_bytes(saved)
-    assert fsr_sdk.is_fetched(dest, entries)
-    for content in ("", "{\"tools\": [", "[1]", "{}"):  # empty, half-written, another shape, no tool list
+    assert fsr_sdk.is_fetched(dest, ident)
+    for content in ("", "{\"tools\": [", "[1]", "{}"):  # empty, half-written, another shape, no field
         (dest / "fetched.json").write_text(content)
-        assert not fsr_sdk.is_fetched(dest, entries), content
+        assert not fsr_sdk.is_fetched(dest, ident), content
 
 
 def test_main_fetch_keep_reuses_only_a_fetched_folder(tmp_path, monkeypatch, capsys):
     entries = make_archives(tmp_path / "arch")
     dest = tmp_path / "dest"
-    fsr_sdk.fetch(dest, entries, tmp_path / "arch")
+    fsr_sdk.fetch(dest, entries, fsr_sdk.identity(entries, vk_sdk.lock_entries(), fsr_sdk.own_files()), tmp_path / "arch")
     monkeypatch.setenv("MML_FSR_SDK", str(dest))
     monkeypatch.setattr(fsr_sdk, "lock_entries", lambda: entries)
     calls = []
@@ -984,11 +1277,73 @@ def test_main_fetch_keep_reuses_only_a_fetched_folder(tmp_path, monkeypatch, cap
 def test_main_check_is_0_only_for_a_complete_folder(ground, monkeypatch, capsys):
     dest, vk, _ = ground
     monkeypatch.setenv("MML_FSR_SDK", str(dest))
-    key = fsr_sdk.sdk_key(fsr_sdk.lock_entries(), vk_sdk.lock_entries(), fsr_sdk.own_files())
-    fsr_sdk.build(dest, vk, key, "linux", 2)
+    monkeypatch.setattr(fsr_sdk, "lock_entries", lambda: ground.entries)
+    ident = fsr_sdk.identity(ground.entries, vk_sdk.lock_entries(), fsr_sdk.own_files())
+    assert fsr_sdk.main(["check"]) == 3  # fetched as another identity (the fixture's stand-in pins)
+    fsr_sdk.fetch(dest, ground.entries, ident, ground.arch)
+    fsr_sdk.build(dest, vk, ident, "linux", 2)
+    capsys.readouterr()
     assert fsr_sdk.main(["check"]) == 0
     assert "complete for linux" in capsys.readouterr().out
     assert fsr_sdk.main(["check", "--target", "windows"]) == 3
-    fsr_sdk.build(dest, vk, "another-key", "linux", 2)
+    fsr_sdk.fetch(dest, ground.entries, ground.ident, ground.arch)
+    fsr_sdk.build(dest, vk, ground.ident, "linux", 2)
+    capsys.readouterr()
     assert fsr_sdk.main(["check"]) == 3
-    assert "another pin, shim set or target" in capsys.readouterr().err
+    assert "of another script, shim set, edit, pin or setting" in capsys.readouterr().err
+
+
+CLI_CHANGES = ["script", "shim", "vulkan pin", "kit pin", "setting", "edit"]
+
+
+@pytest.mark.parametrize("change", CLI_CHANGES)
+def test_the_commands_redo_the_stages_under_a_fixed_folder_when_an_input_changes(ground, monkeypatch, capsys, change):
+    """The route of `make pc-fsr-sdk` (fetch --keep, build, check) with MML_FSR_SDK fixed: a second run with nothing
+    changed keeps everything; after a change of the script, a shim, a pin, a setting or an edit `check` fails, `build`
+    alone refuses, and the three commands fetch, build the shader compiler, compile every shader and build the library again."""
+    dest, vk, tmp = ground
+    state = {"entries": ground.entries, "vk": VK_PINS, "own": dict(OWN)}
+    monkeypatch.setenv("MML_FSR_SDK", str(dest))
+    monkeypatch.setattr(fsr_sdk, "lock_entries", lambda: state["entries"])
+    monkeypatch.setattr(vk_sdk, "lock_entries", lambda: state["vk"])
+    monkeypatch.setattr(vk_sdk, "sdk_dir", lambda entries: vk)
+    monkeypatch.setattr(fsr_sdk, "own_files", lambda: state["own"])
+    route = (["fetch", "--keep", "--archives", str(ground.arch)], ["build", "-j", "2"], ["check"])
+
+    def run_route():
+        (tmp / "log").unlink(missing_ok=True)
+        assert [fsr_sdk.main(a) for a in route] == [0, 0, 0]
+        return [ln.split()[0] for ln in log_of(tmp)], capsys.readouterr().out
+    phases, out = run_route()
+    assert "already holds the fetched kit (kept)" in out and phases.count("cmake-build") == 1 and phases.count("glslang-compile") == 4
+    phases, out = run_route()  # nothing changed: the fetch, the compiler and the shaders are kept
+    assert "already holds the fetched kit (kept)" in out and "cmake-build" not in phases and "glslang-compile" not in phases
+    if change == "script":
+        state["own"]["fsr_sdk.py"] = "9" * 64
+    elif change == "shim":
+        state["own"]["mml_ffx_shim.h"] = "9" * 64
+    elif change == "vulkan pin":
+        state["vk"] = {**VK_PINS, vk_sdk.GLSLANG: {**VK_PINS[vk_sdk.GLSLANG], "sha256": "9" * 64}}
+    elif change == "kit pin":
+        state["entries"] = {**ground.entries, fsr_sdk.MINIZ: {**ground.entries[fsr_sdk.MINIZ], "url": "https://other.invalid/miniz.tar.gz"}}
+    elif change == "setting":
+        monkeypatch.setattr(fsr_sdk, "SHADER_DEFINES", (*fsr_sdk.SHADER_DEFINES, "MML_NEW=1"))
+    else:
+        e = fsr_sdk.EDITS
+        monkeypatch.setattr(fsr_sdk, "EDITS", (e[0], (e[1][0], e[1][1], e[1][2].replace("256", "512"), e[1][3]), e[2]))
+    assert fsr_sdk.main(["check"]) == 3
+    assert "of another script, shim set, edit, pin or setting" in capsys.readouterr().err
+    assert fsr_sdk.main(["build", "-j", "2"]) == 2 and not (dest / "built-linux.json").exists()
+    assert "holds no fetched kit of this script" in capsys.readouterr().err
+    marker = dest / "gen" / "left-by-the-old-identity"
+    marker.write_text("old\n")
+    phases, out = run_route()
+    assert "(kept)" not in out and "kit files (all on the MIT list" in out  # fetched again
+    assert phases.count("cmake-configure") == 1 and phases.count("cmake-build") == 1 and phases.count("glslang-compile") == 4
+    assert phases.count("cxx-compile") == 9 and not marker.exists()  # gen/ is the new identity's alone
+    types = (dest / "src/kit" / K / "api/internal/ffx_internal_types.h").read_text()
+    assert ("(1024 * 512)" in types) == (change == "edit")
+    if change == "setting":
+        assert any("-DMML_NEW=1" in ln for ln in log_of(tmp) if ln.startswith("glslang-compile"))
+    new = fsr_sdk.identity(state["entries"], state["vk"], state["own"])
+    assert new != ground.ident and all(json.loads((dest / n).read_text())["identity"] == new for n in RECORDS)

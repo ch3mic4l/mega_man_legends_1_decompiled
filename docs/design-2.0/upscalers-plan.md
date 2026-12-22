@@ -25,15 +25,23 @@ builds on the Vulkan build ground (`make pc-vk-sdk`: the pinned Vulkan headers a
 1. **Pins.** `tools/tools.lock`, group `fsr`: `fidelityfx-sdk` (AMD FidelityFX SDK v2.4.0 by commit id
    `7539ae8b6568ad29ed78a753404351daf3b5cca7`, a 254 MB archive) and `miniz-src` (miniz 3.0.2, which the kit's Vulkan
    backend uses to unpack its shader blobs). Both by sha256. `tools/fetch.py` ignores the group.
-2. **Folder.** `$MML_FSR_SDK` or `~/.cache/mml1/fsr-sdk/<key>`, never inside the checkout (refused). `<key>` is a
-   checksum over the two pins, the two Vulkan pins, the script and every file of `tools/pc/fsr/`: a new pin or a
-   changed shim builds in a new folder. Of the kit only `Kits/FidelityFX/api`, `backend/vk` and `upscalers` are unpacked
+2. **Folder.** `$MML_FSR_SDK` or `~/.cache/mml1/fsr-sdk/<key>`, never inside the checkout (refused). A build's
+   **identity** is the two pins, the two Vulkan pins, the script, every file of `tools/pc/fsr/` and the script's
+   settings (the three edits, the kit parts kept, the shader compiler's options and command line, both targets' compile
+   flags); `<key>` is a checksum over it, so a new pin or a changed shim builds in a new folder. One function computes
+   it (`identity`), one compares it (`same_identity`). Each step's record (`fetched.json`, `compiler.json`,
+   `shaders.json`, `built-<target>.json`) holds the whole identity and the checksum of every file the step answers for
+   (the licence and edited files; the shader compiler; everything generated; the library and the test program). A step
+   whose result could be reused (`fetch --keep`, the shader compiler, the shaders, a second target) and `check` take a
+   record only when it is whole, of this identity and its files still have those checksums (`record_faults`): `{}`,
+   another program's object, a missing field, another identity or a changed file is an incomplete folder, and under a
+   fixed `$MML_FSR_SDK` a changed script, shim, edit, pin or setting redoes every step (m7-fsrkit20afix1). Of the kit only `Kits/FidelityFX/api`, `backend/vk` and `upscalers` are unpacked
    (frame generation, the DirectX backends, the samples and AMD's signed DLLs are not), plus one header the FSR 3
    upscaler's resource list includes by a relative path:
    `framegeneration/fsr3/include/gpu/frameinterpolation/ffx_frameinterpolation_resources.h` (a list of identifiers, on
    the MIT list; named exactly in the script as `KIT_FILES`; no frame generation code is built). `fetch --keep` (what
-   `make pc-fsr-sdk` runs) leaves a folder that already holds this fetch alone, so the second target reuses the
-   shaders and the first target's library stays.
+   `make pc-fsr-sdk` runs) leaves a folder that already holds the fetch of this identity alone, so the second target
+   reuses the shaders and the first target's library stays.
 3. **Shaders.** The kit ships HLSL and expects AMD's own shader tool, which is not in the public kit. Ours: glslang
    built with its HLSL front end compiles each pass for every value of its permutation key (`-D FFX_HLSL_SM=60`,
    `FFX_HALF=0`; register shifts texture 0, UAV 100, constant buffer 200, sampler 320, the last fixed by the kit's

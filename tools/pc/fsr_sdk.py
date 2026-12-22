@@ -11,26 +11,33 @@ holds only our own shims and scripts (tools/pc/fsr/).
                                                                  download (or take from DIR) and verify the pinned archives, unpack
                                                                  ONLY the kit's MIT-listed upscaler, API and Vulkan backend files,
                                                                  (and the one header of another part they include: KIT_FILES),
-                                                                 check each against the kit's licence list, apply our two edits;
-                                                                 --keep: nothing when the folder already holds this fetch (a
-                                                                 second target then reuses the shaders and the first target stays)
+                                                                 check each against the kit's licence list, apply our three edits;
+                                                                 --keep: nothing when the folder already holds the fetch of THIS
+                                                                 identity (a second target then reuses the shaders and the first
+                                                                 target stays); a fetch of another identity is done again
     .venv/bin/python tools/pc/fsr_sdk.py build [--target linux|windows] [-j N]
                                                                  the HLSL-capable shader compiler (from the glslang source vk_sdk
                                                                  fetched), both versions' shaders to SPIR-V with their tables, the
                                                                  static library and the test program for that target
-    .venv/bin/python tools/pc/fsr_sdk.py check [--target ...]    0 when the folder is complete for this lock and these shims and
-                                                                 the built files still have the recorded checksums, else 3
+    .venv/bin/python tools/pc/fsr_sdk.py check [--target ...]    0 when every record of the folder is whole, is of this identity
+                                                                 and its files still have the recorded checksums, else 3
     .venv/bin/python tools/pc/fsr_sdk.py test-path [--target ...]   print the test program's path (and nothing else)
 
-The folder: `$MML_FSR_SDK` when set, else `${XDG_CACHE_HOME:-~/.cache}/mml1/fsr-sdk/<key>`; <key> is the first 16 hex
-digits of the sha256 over the pinned `fsr` entries, the pinned `vk` entries (headers and shader compiler source) and the
-bytes of this script and of every file in tools/pc/fsr/ (a new pin or a changed shim is a new folder). A folder inside
-the checkout is refused. Layout:
+The folder: `$MML_FSR_SDK` when set, else `${XDG_CACHE_HOME:-~/.cache}/mml1/fsr-sdk/<key>`. The IDENTITY of a build
+(identity()) is everything that decides its result: the pinned `fsr` entries, the pinned `vk` entries (headers and shader
+compiler source), the bytes of this script and of every file in tools/pc/fsr/, and the settings (the three edits, the kit
+parts kept, the shader compiler's options and command line, the compile flags of both targets); <key> is the first 16 hex
+digits of the sha256 over it, so a new pin or a changed shim is a new folder. Every record below holds the whole identity
+it was made from, and every step that would reuse an earlier result (fetch --keep, the shader compiler, the shaders, a
+second target) and `check` compare it (record_faults(), same_identity()): under a fixed `$MML_FSR_SDK` a changed script,
+shim, edit, pin or setting makes each record another identity's, and each step is done again; an old result is never
+taken for a new one. A folder inside the checkout is refused. Layout:
 
-    src/kit/Kits/FidelityFX/{api,backend/vk,upscalers}/   the kit's files we use, unpacked; two of them edited by `fetch`:
-                                 api/internal/ffx_provider.h gains one #include of our stand-in for the driver-side provider
-                                 the public source names but does not define; api/internal/ffx_internal_types.h has its one
-                                 context size raised (wchar_t is 4 bytes on Linux and the kit's contexts hold wide names)
+    src/kit/Kits/FidelityFX/{api,backend/vk,upscalers}/   the kit's files we use, unpacked; three of them edited by `fetch`
+                                 (EDITS): api/internal/ffx_provider.h gains one #include of our stand-in for the driver-side
+                                 provider the public source names but does not define; api/internal/ffx_internal_types.h has
+                                 its one context size raised (wchar_t is 4 bytes on Linux and the kit's contexts hold wide
+                                 names); backend/vk/ffx_vk.cpp takes a visible memory type on a device that has no hidden one
     src/miniz/                   miniz (MIT), which the backend uses to unpack shader blobs
     licenses/FidelityFX-SDK/     license.md as shipped, and MIT.txt: the MIT text that covers the listed files (the release's
                                  third-party notice); licenses/miniz/LICENSE
@@ -39,7 +46,10 @@ the checkout is refused. Layout:
                                  write (that tool is not in the public kit: ours reads bindings and names out of the SPIR-V)
     lib/<target>/libmml_ffx_fsr_vk.a   the runtime: API, both providers, the Vulkan backend, miniz, the shader blobs
     bin/<target>/fsrtest[.exe]   the test program (tools/pc/fsr/fsrtest.cpp)
-    fetched.json, shaders.json, built-<target>.json   what each step did (each written last, so a broken step leaves none)
+    fetched.json, compiler.json, shaders.json, built-<target>.json   what each step did (each written last, so a broken
+                                 step leaves none): the identity, the step's own figures and `files`, the checksum and size
+                                 of each file the step answers for (the licence and edited files; the shader compiler; all
+                                 of gen/; the library and the test program)
 
 Only 32-bit-float shader variants are built: the kit's 16-bit and wave-64 variants need Microsoft's shader compiler, so
 their table names are aliases of the plain variant (the same results, possibly slower on some GPUs).
@@ -115,8 +125,15 @@ MEMORY_TYPE_INSERT = """
         }
     }
 """
+# our edits of the fetched kit: (file under the kit's root, the text that must be there once, what replaces it, name)
+EDITS = (
+    ("api/internal/ffx_provider.h", PROVIDER_ANCHOR, PROVIDER_INSERT + PROVIDER_ANCHOR, "edit 1 (provider stand-in)"),
+    ("api/internal/ffx_internal_types.h", CONTEXT_SIZE_OLD, CONTEXT_SIZE_NEW, "edit 2 (context size)"),
+    ("backend/vk/ffx_vk.cpp", MEMORY_TYPE_ANCHOR, MEMORY_TYPE_INSERT + MEMORY_TYPE_ANCHOR, "edit 3 (memory type)"),
+)
 
 GLSLANG_OPTIONS = dict(vk_sdk.GLSLANG_OPTIONS, ENABLE_HLSL="ON")
+COMPILER = "bin/glslang-hlsl"
 
 
 # ---------------------------------------------------------------------------------------------- identity and folder
@@ -143,14 +160,37 @@ def own_files(shims=SHIMS, script=Path(__file__)):
     return {p.name: vk_sdk.sha256_of(p) for p in files}
 
 
-def sdk_key(entries, vk_entries, own):
-    h = hashlib.sha256()
-    for group in (entries, vk_entries):
-        for name in sorted(group):
-            h.update(f"{name}\0{group[name]['url']}\0{group[name]['sha256']}\n".encode())
-    for name in sorted(own):
-        h.update(f"own\0{name}\0{own[name]}\n".encode())
-    return h.hexdigest()[:16]
+def pins(group):
+    """The pinned archives of one lock group as a list in name order: what a record keeps of them."""
+    return [{"name": n, "url": group[n]["url"], "sha256": group[n]["sha256"]} for n in sorted(group)]
+
+
+def settings():
+    """Every setting of this script that decides a result, in a form JSON keeps: the edits, the kit parts kept, the
+    shader compiler's build options and command line, the shader variants and both targets' compile flags (with
+    stand-in paths: where the checkout or the folder lies is no part of the result)."""
+    stand_in = Path("/dest"), Path("/vk")
+    flags = {t: [[str(f).replace(str(SHIMS), "/shims") for f in part] for part in compile_flags(*stand_in, t)] for t in TARGETS}
+    return {"edits": [list(e) for e in EDITS], "kit_prefixes": list(KIT_PREFIXES), "kit_files": list(KIT_FILES),
+            "upscalers": [list(u) for u in UPSCALERS], "variants": list(VARIANTS), "max_options": MAX_OPTIONS,
+            "shader_defines": list(SHADER_DEFINES), "shifts": dict(SHIFTS), "glslang_options": dict(GLSLANG_OPTIONS),
+            "glslang_command": [str(c) for c in glslang_command("glslang", "in", "out", [], [])], "compile_flags": flags,
+            "library": LIB_NAME, "mingw": MINGW_TRIPLE}
+
+
+def identity(entries, vk_entries, own):
+    """THE identity of a build: all that decides its result (the `fsr` pins, the `vk` pins, {name: sha256} of this script
+    and the shims, the settings), and `key`, the first 16 hex digits of the sha256 over the rest. The one place it is
+    computed; every record holds it whole and same_identity() is the one place it is compared."""
+    ident = {"fsr": pins(entries), "vk": pins(vk_entries), "own": dict(own), "settings": settings()}
+    ident = json.loads(json.dumps(ident, sort_keys=True))  # as a record gives it back
+    ident["key"] = hashlib.sha256(json.dumps(ident, sort_keys=True).encode()).hexdigest()[:16]
+    return ident
+
+
+def same_identity(record, ident):
+    """True only when `record` (a record as read, or anything else) holds exactly the identity `ident`."""
+    return isinstance(record, dict) and isinstance(record.get("identity"), dict) and record["identity"] == ident
 
 
 def sdk_dir(key, env=None, root=ROOT):
@@ -209,6 +249,69 @@ def read_json(path):
     return data if isinstance(data, dict) else None
 
 
+def file_entry(path):
+    return {"sha256": vk_sdk.sha256_of(path), "size": Path(path).stat().st_size}
+
+
+def edited_files():
+    return tuple(dict.fromkeys(f"src/kit/{KIT_ROOT}/{rel}" for rel, _, _, _ in EDITS))
+
+
+def built_files(dest, target):
+    return {"library": dest / "lib" / target / LIB_NAME, "test": dest / "bin" / target / ("fsrtest.exe" if target == "windows" else "fsrtest")}
+
+
+def built_names(target):
+    return tuple(p.relative_to("/").as_posix() for p in built_files(Path("/"), target).values())
+
+
+# The records: name -> (the action that writes it, {field: type} besides `identity` and `files`, the files it must
+# answer for). `files` is {path under the folder: {"sha256", "size"}}.
+def record_forms(target):
+    return {
+        "fetched.json": ("fetch", {"kit_files": int, "mit_listed": int, "tools": list}, (*FETCH_LEAVES, *edited_files())),
+        "compiler.json": ("build", {}, (COMPILER,)),
+        "shaders.json": ("build", {"compiler": str, "defines": list, "shifts": dict, "passes": dict},
+                         ("gen/mml_ffx_permutation.h", *(f"gen/mml_{prefix}_blobs.S" for prefix, _ in UPSCALERS))),
+        f"built-{target}.json": ("build", {"target": str, "compiler": str, "objects": int}, built_names(target)),
+    }
+
+
+def record_faults(dest, name, ident, target="linux"):
+    """What keeps the record `name` of `dest` from standing for a finished step of the identity `ident` (empty list: it
+    stands). The one check of a record, for `check` and for every step that would reuse the step's result. In order:
+    the record is missing or no JSON object; a field is missing, of another type or empty ({} and an object of another
+    program fail here); it is of another identity (same_identity) or target; a file it must answer for is not in its
+    `files`; a file is gone or no longer has the recorded checksum."""
+    hint, fields, required = record_forms(target)[name]
+    record = read_json(dest / name)
+    if record is None:
+        return [f"{name} (written by `{hint}`; missing or unreadable)"]
+    for field, kind in {"identity": dict, "files": dict, **fields}.items():
+        value = record.get(field)
+        if not isinstance(value, kind) or isinstance(value, bool) or (kind is not int and not value) or (kind is int and value <= 0):
+            return [f"{name} (written by `{hint}`; no usable `{field}` field: not a record of this tool)"]
+    if not same_identity(record, ident):
+        return [f"{name} (written by `{hint}`; of another script, shim set, edit, pin or setting)"]
+    if "target" in fields and record["target"] != target:
+        return [f"{name} (written by `{hint}`; of another target)"]
+    files = record["files"]
+    for rel, entry in files.items():
+        if (not isinstance(entry, dict) or not isinstance(entry.get("sha256"), str) or not re.fullmatch(r"[0-9a-f]{64}", entry["sha256"])
+                or ".." in Path(rel).parts or Path(rel).is_absolute()):
+            return [f"{name} (written by `{hint}`; `files` holds no checksum for {rel!r}: not a record of this tool)"]
+    unlisted = [rel for rel in required if rel not in files]
+    if unlisted:
+        return [f"{name} (written by `{hint}`; `files` does not name {unlisted[0]})"]
+    out = []
+    for rel in sorted(files):
+        if not (dest / rel).is_file():
+            out.append(f"{rel} (missing)")
+        elif vk_sdk.sha256_of(dest / rel) != files[rel]["sha256"]:
+            out.append(f"{rel} (not the file `{hint}` recorded)")
+    return out
+
+
 # ---------------------------------------------------------------------------------------------- fetch and licence
 
 def mit_list(text):
@@ -254,19 +357,14 @@ def edit_once(path, old, new, what):
     Path(path).write_text(text.replace(old, new))
 
 
-def fetched_tools(entries):
-    return [{k: entries[n][k] for k in ("name", "url", "sha256")} for n in sorted(entries)]
+def is_fetched(dest, ident):
+    """True when `dest` holds the kit as `fetch` of exactly this identity left it (its record is whole and of this
+    identity, the licence files and the edited files are there with the recorded checksums). Anything else (no record,
+    an unreadable one, one of another script, edit or pin, a file gone or changed) is False."""
+    return not record_faults(dest, "fetched.json", ident)
 
 
-def is_fetched(dest, entries):
-    """True when `dest` holds the kit fetched from exactly these lock entries (its record names the same archives and
-    the files fetch leaves are there). Anything else (no record, an unreadable or older one, a file gone) is False."""
-    record = read_json(dest / "fetched.json")
-    return (record is not None and record.get("tools") == fetched_tools(entries)
-            and all((dest / rel).is_file() for rel in FETCH_LEAVES))
-
-
-def fetch(dest, entries, archives=None):
+def fetch(dest, entries, ident, archives=None):
     dest.mkdir(parents=True, exist_ok=True)
     for stale in ("fetched.json", "shaders.json", *(f"built-{t}.json" for t in TARGETS)):
         (dest / stale).unlink(missing_ok=True)
@@ -300,13 +398,10 @@ def fetch(dest, entries, archives=None):
         raise Problem(f"{MINIZ}: the archive holds no miniz.c or no LICENSE")
     (dest / "licenses" / "miniz").mkdir(parents=True, exist_ok=True)
     shutil.copyfile(dest / "src/miniz/LICENSE", dest / "licenses/miniz/LICENSE")
-    internal = src / KIT_ROOT / "api" / "internal"
-    edit_once(internal / "ffx_provider.h", PROVIDER_ANCHOR, PROVIDER_INSERT + PROVIDER_ANCHOR, "edit 1 (provider stand-in)")
-    edit_once(internal / "ffx_internal_types.h", CONTEXT_SIZE_OLD, CONTEXT_SIZE_NEW, "edit 2 (context size)")
-    edit_once(src / KIT_ROOT / "backend/vk/ffx_vk.cpp", MEMORY_TYPE_ANCHOR, MEMORY_TYPE_INSERT + MEMORY_TYPE_ANCHOR,
-              "edit 3 (memory type)")
-    write_json(dest / "fetched.json", {"kit_files": len(used), "mit_listed": len(listed),
-                                       "tools": fetched_tools(entries)})
+    for rel, old, new, what in EDITS:
+        edit_once(src / KIT_ROOT / rel, old, new, what)
+    write_json(dest / "fetched.json", {"identity": ident, "kit_files": len(used), "mit_listed": len(listed), "tools": pins(entries),
+                                       "files": {rel: file_entry(dest / rel) for rel in (*FETCH_LEAVES, *edited_files())}})
     print(f"fsr_sdk: {len(used)} kit files (all on the MIT list of {len(listed)}) and miniz in {dest}")
 
 
@@ -584,14 +679,19 @@ def alias_header(name, variant):
             f"static const auto& g_{name}_{variant}_IndirectionTable = g_{name}_IndirectionTable;\n")
 
 
-def build_glslang(dest, vk_dest, njobs):
-    out = dest / "bin" / "glslang-hlsl"
+def build_glslang(dest, vk_dest, ident, njobs):
+    """The shader compiler of this identity: the one the folder holds when its record stands, else built from nothing."""
+    out = dest / COMPILER
     src = vk_dest / "src" / "glslang"
     if not (src / "CMakeLists.txt").is_file():
         raise Problem(f"no shader compiler source in {src}: run `make pc-vk-sdk` first", 2)
-    if out.is_file():
+    if not record_faults(dest, "compiler.json", ident):
         return out
+    for stale in ("compiler.json", "shaders.json"):  # shaders of another compiler are not this build's
+        (dest / stale).unlink(missing_ok=True)
+    out.unlink(missing_ok=True)
     tree = dest / "glslang-build"
+    shutil.rmtree(tree, ignore_errors=True)
     run(["nice", "-n", "19", "cmake", "-S", src, "-B", tree, "-G", "Ninja"] + [f"-D{k}={v}" for k, v in GLSLANG_OPTIONS.items()],
         "shader compiler: configure")
     run(["nice", "-n", "19", "cmake", "--build", tree, "-j", str(njobs), "--target", "glslang-standalone"], "shader compiler: build")
@@ -603,13 +703,20 @@ def build_glslang(dest, vk_dest, njobs):
     shutil.copyfile(built, part)
     os.chmod(part, 0o755)
     part.replace(out)
+    write_json(dest / "compiler.json", {"identity": ident, "files": {COMPILER: file_entry(out)}})
     return out
 
 
-def build_shaders(dest, glslang, njobs):
+def need_fetched(dest, ident):
+    faults = record_faults(dest, "fetched.json", ident)
+    if faults:
+        raise Problem(f"{dest} holds no fetched kit of this script, shim set and lock ({faults[0]}): "
+                      f"run `tools/pc/fsr_sdk.py fetch` first", 2)
+
+
+def build_shaders(dest, glslang, ident, njobs):
     """Compiles every pass of both upscalers for every value of its permutation key, writes gen/ and shaders.json."""
-    if read_json(dest / "fetched.json") is None:
-        raise Problem(f"{dest} holds no fetched kit: run `tools/pc/fsr_sdk.py fetch` first", 2)
+    need_fetched(dest, ident)
     (dest / "shaders.json").unlink(missing_ok=True)
     gen = dest / "gen"
     shutil.rmtree(gen, ignore_errors=True)
@@ -669,7 +776,9 @@ def build_shaders(dest, glslang, njobs):
         (gen / f"mml_{prefix}_blobs.S").write_text(
             "/* Generated by tools/pc/fsr_sdk.py: the SPIR-V blobs of one upscaler. Never in git. */\n"
             "#ifdef __ELF__\n    .section .note.GNU-stack,\"\",@progbits\n#endif\n    .section .rodata\n" + "".join(parts))
-    write_json(dest / "shaders.json", {"compiler": version, "defines": list(SHADER_DEFINES), "shifts": SHIFTS, "passes": summary})
+    write_json(dest / "shaders.json", {"identity": ident, "compiler": version, "defines": list(SHADER_DEFINES), "shifts": SHIFTS,
+                                       "passes": summary,
+                                       "files": {p.relative_to(dest).as_posix(): file_entry(p) for p in sorted(gen.rglob("*")) if p.is_file()}})
     total = sum(len(s["blobs"]) for s in summary.values())
     size = sum(b["size"] for s in summary.values() for b in s["blobs"])
     print(f"fsr_sdk: {len(summary)} passes, {len(work)} compiles, {total} distinct SPIR-V blobs, {size} bytes ({version})")
@@ -791,53 +900,42 @@ def build_test(dest, vk_dest, target, tc, lib):
     return exe
 
 
-def built_files(dest, target):
-    return {"library": dest / "lib" / target / LIB_NAME, "test": dest / "bin" / target / ("fsrtest.exe" if target == "windows" else "fsrtest")}
-
-
-def build(dest, vk_dest, key, target, njobs, env=None):
+def build(dest, vk_dest, ident, target, njobs, env=None):
+    """One target, from the fetched kit of this identity. The shader compiler and the shaders are taken from the folder
+    only when their records stand for this identity (record_faults); the library and the test program are always built."""
     (dest / f"built-{target}.json").unlink(missing_ok=True)
     tc = toolchain(target, env)
-    if read_json(dest / "fetched.json") is None:
-        raise Problem(f"{dest} holds no fetched kit: run `tools/pc/fsr_sdk.py fetch` first", 2)
-    if read_json(dest / "shaders.json") is None:
-        build_shaders(dest, build_glslang(dest, vk_dest, njobs), njobs)
+    need_fetched(dest, ident)
+    glslang = build_glslang(dest, vk_dest, ident, njobs)
+    if record_faults(dest, "shaders.json", ident):
+        build_shaders(dest, glslang, ident, njobs)
     lib, count = build_library(dest, vk_dest, target, tc, njobs)
     exe = build_test(dest, vk_dest, target, tc, lib)
     version = version_line([tc["cxx"], "--version"], f"compiler ({target})")
-    record = {"key": key, "target": target, "compiler": version, "objects": count,
-              "files": {k: {"sha256": vk_sdk.sha256_of(p), "size": p.stat().st_size} for k, p in built_files(dest, target).items()}}
+    # the steps above took their time: the record is written only if the earlier ones still stand for this identity
+    for name in ("fetched.json", "compiler.json", "shaders.json"):
+        faults = record_faults(dest, name, ident)
+        if faults:
+            raise Problem(f"build ({target}): {faults[0]}: the folder changed under the build, nothing is recorded")
+    record = {"identity": ident, "target": target, "compiler": version, "objects": count,
+              "files": {p.relative_to(dest).as_posix(): file_entry(p) for p in built_files(dest, target).values()}}
     write_json(dest / f"built-{target}.json", record)
-    print(f"fsr_sdk: {target}: {count} objects, {lib.name} {record['files']['library']['size']} bytes, "
-          f"{exe.name} {record['files']['test']['size']} bytes ({version})")
+    sizes = [record["files"][n]["size"] for n in built_names(target)]
+    print(f"fsr_sdk: {target}: {count} objects, {lib.name} {sizes[0]} bytes, {exe.name} {sizes[1]} bytes ({version})")
 
 
-STATES = ("absent", "fetched", "shaders", "built")
+STATES = ("absent", "fetched", "compiler", "shaders", "built")
 
 
-def missing(dest, key, target):
-    """What a complete folder for this key and target lacks (empty list = complete). The folder's states are closed:
-    absent, fetched (fetched.json), shaders (+ shaders.json), built (+ built-<target>.json of this key whose two files
-    exist with the recorded checksums). A record that is missing, unreadable, of another key or that disagrees with the
-    files is reported, never taken as complete."""
+def missing(dest, ident, target):
+    """What a complete folder for this identity and target lacks (empty list = complete). The folder's states are closed:
+    absent, fetched (fetched.json), compiler (+ compiler.json), shaders (+ shaders.json), built (+ built-<target>.json).
+    Each record must stand (record_faults: whole, of this identity, its files there with the recorded checksums); one
+    that is missing, unreadable, empty, of another program, short of a field, of another identity or that disagrees
+    with the files is reported, never taken as complete."""
     out = []
-    for name, hint in (("fetched.json", "fetch"), ("shaders.json", "build"), (f"built-{target}.json", "build")):
-        if read_json(dest / name) is None:
-            out.append(f"{name} (written by `{hint}`; missing or unreadable)")
-    for rel in ("licenses/FidelityFX-SDK/license.md", "licenses/FidelityFX-SDK/MIT.txt", "licenses/miniz/LICENSE"):
-        if not (dest / rel).is_file():
-            out.append(rel)
-    record = read_json(dest / f"built-{target}.json")
-    if record is not None:
-        if record.get("key") != key or record.get("target") != target:
-            out.append(f"built-{target}.json is of another pin, shim set or target")
-        files = record.get("files") if isinstance(record.get("files"), dict) else {}
-        for k, p in built_files(dest, target).items():
-            want = files.get(k, {}).get("sha256") if isinstance(files.get(k), dict) else None
-            if not p.is_file():
-                out.append(f"{p.relative_to(dest)} (missing)")
-            elif want is None or vk_sdk.sha256_of(p) != want:
-                out.append(f"{p.relative_to(dest)} (not the file the build recorded)")
+    for name in record_forms(target):
+        out += record_faults(dest, name, ident, target)
     return out
 
 
@@ -845,7 +943,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("action", choices=("path", "fetch", "build", "check", "test-path"))
     ap.add_argument("--archives", type=Path, help="fetch: a folder that already holds the pinned archives (no download)")
-    ap.add_argument("--keep", action="store_true", help="fetch: leave a folder alone that already holds the kit of this lock "
+    ap.add_argument("--keep", action="store_true", help="fetch: leave a folder alone that already holds the fetch of this identity "
                     "(a second target then reuses the shaders; without it fetch starts the folder again)")
     ap.add_argument("--target", choices=TARGETS, default="linux", help="build, check, test-path: the system to build for")
     ap.add_argument("-j", type=int, default=jobs.PC_JOBS, help=f"build: parallel jobs (at most {jobs.PC_JOBS})")
@@ -853,21 +951,21 @@ def main(argv=None):
     try:
         entries = lock_entries()
         vk_entries = vk_sdk.lock_entries()
-        key = sdk_key(entries, vk_entries, own_files())
-        dest = sdk_dir(key)
+        ident = identity(entries, vk_entries, own_files())
+        dest = sdk_dir(ident["key"])
         if a.action == "path":
             print(dest)
         elif a.action == "test-path":
             print(built_files(dest, a.target)["test"])
         elif a.action == "fetch":
-            if a.keep and is_fetched(dest, entries):
+            if a.keep and is_fetched(dest, ident):
                 print(f"fsr_sdk: {dest} already holds the fetched kit (kept)")
             else:
-                fetch(dest, entries, a.archives)
+                fetch(dest, entries, ident, a.archives)
         elif a.action == "build":
-            build(dest, vk_sdk.sdk_dir(vk_entries), key, a.target, max(1, min(a.j, jobs.PC_JOBS)))
+            build(dest, vk_sdk.sdk_dir(vk_entries), ident, a.target, max(1, min(a.j, jobs.PC_JOBS)))
         else:
-            lacks = missing(dest, key, a.target)
+            lacks = missing(dest, ident, a.target)
             if lacks:
                 print(f"fsr_sdk: {dest} is incomplete for {a.target}: " + "; ".join(lacks), file=sys.stderr)
                 print("fsr_sdk: run `make pc-fsr-sdk` (tools/pc/fsr_sdk.py fetch, then build)", file=sys.stderr)
