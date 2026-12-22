@@ -166,7 +166,7 @@ ABC = ('"a.c", "b.c",\n', '"a.c", "b.c", "m.c",\n', '"a.c", "b.c", "y.c",\n')
     (*ABC, '"a.c", "b.c", "m.c", "y.c", "y.c",\n'),
     (*ABC, '"a.c", "b.c", "m.c", "y.c"\n'),
     (*ABC, '# "a.c", "b.c", "m.c", "y.c",\n'),
-    (*ABC, '"a.c", "b.c", "m.c",\n"y.c",\n'),
+    (*ABC, '"a.c", "b.c",\n"m.c", "y.c",\n'),
     (*ABC, '"a.c", "b.c", "m.c", "y.c",\n"a.c", "b.c", "y.c",\n'),
     ('"a.c", "x.c",\n', '"a.c", "m.c",\n', '"a.c", "x.c", "y.c",\n', '"a.c", "m.c", "x.c", "y.c",\n'),
     ('"a.c", "b.c",\n', '"b.c", "a.c",\n', '"a.c", "b.c", "y.c",\n', '"b.c", "a.c", "y.c",\n'),

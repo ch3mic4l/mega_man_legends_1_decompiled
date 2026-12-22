@@ -354,7 +354,9 @@ def merge_losses(root, sha, parents):
             there = places(mine, path) - places(now, path)
             for w in was:
                 there &= places(mine, path) - places(w or none, path)
-            moved = Counter(k for (_place, k), c in there.items() for _ in range(c) if k not in lost and k not in listed)
+            # only as many as the result has where the parent has none: a copy the other parent took out stands nowhere
+            elsewhere = Counter(k for (_place, k), c in (places(now, path) - places(mine, path)).items() for _ in range(c))
+            moved = Counter(k for (_place, k), c in there.items() for _ in range(c) if k not in lost and k not in listed) & elsewhere
             if moved:
                 notes.append((f"{who} put {moved.total()} line(s) in another place (function or heading) than the result has them", moved))
             if back:
