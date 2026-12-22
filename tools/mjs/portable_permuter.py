@@ -16,6 +16,8 @@ import sys
 import tarfile
 import tempfile
 
+sys.path.append(str(Path(__file__).resolve().parents[1]))
+import filenames
 import mjs_priority
 import portable
 import portable_permuter_entry as entry
@@ -243,6 +245,7 @@ def submit(root, prepared, spec):
                                 '-c', str(spec['cores']), '-m', spec['search_mem'], '-t', str(spec['seconds'] + entry.JOB_SLACK),
                                 '-n', 'mml-permute-portable', '--key', f'mml-pm-{spec["rev"]}-{spec["token"]}-search'])
     from run import image_tag  # target.o comes from expected
+    filenames.check_inputs(['--input', str(staged), *layer])
     # m7-toollayers1: the tools-permuter layer is its own --input (MJS sends a name it already holds no more)
     reply = subprocess.run(['mjs', 'run', '--portable', "--game-data", "--image", image_tag(), *options, '--input', str(staged),
                             *layer, '--',

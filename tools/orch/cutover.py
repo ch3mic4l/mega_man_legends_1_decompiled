@@ -41,6 +41,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import gitrec  # noqa: E402
 from branches import integration_branch  # noqa: E402
 
 NEW = "mml1-1.0"
@@ -110,7 +111,7 @@ def all_refs(repo):
 def remote_heads(repo, remote):
     """{name: sha} of the remote's branches (git ls-remote: read-only)."""
     out = git(repo, "ls-remote", "--heads", remote)
-    return {r.removeprefix("refs/heads/"): s for s, r in (l.split("\t") for l in out.splitlines())}
+    return {r.removeprefix("refs/heads/"): s for s, r in gitrec.remote_refs(out)}
 
 
 class Cutover:

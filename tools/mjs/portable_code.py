@@ -49,6 +49,8 @@ import tarfile
 import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.append(str(Path(__file__).resolve().parents[1]))
+import gitrec  # noqa: E402
 import layers  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -103,9 +105,7 @@ def git(*args, cwd=ROOT, **kw):
 def pinned_submodules(root, rev, prefix=PurePosixPath()):
     """[(path, commit, tree, checkout)] of every pinned submodule at REV, nested ones too (initialized checkouts only)."""
     out = []
-    for line in git("ls-tree", "-r", rev, cwd=root, text=True).splitlines():
-        meta, path = line.split("\t", 1)
-        mode, _kind, sha = meta.split()
+    for mode, _kind, sha, path in gitrec.tree_entries(git("ls-tree", "-r", "-z", rev, cwd=root)):
         if mode != "160000":
             continue
         checkout = Path(root) / path
@@ -416,8 +416,8 @@ def stage(sha, command, snapshot, snap_digest, snap_kind, refs=(), root=ROOT, ca
     if any(not re.fullmatch(r"[0-9a-f]{40}", r) for r in refs):
         raise ValueError("portable code: --code-ref takes full SHAs")
     cache = cache_dir() if cache is None else Path(cache)
-    if base is not None and (not re.fullmatch(r"[0-9a-f]{40}", base) or base == sha or subprocess.run(
-            ["git", "merge-base", "--is-ancestor", base, sha], cwd=root, stderr=subprocess.DEVNULL).returncode):
+    if base is not None and (not re.fullmatch(r"[0-9a-f]{40}", base) or base == sha
+                             or not gitrec.known_ancestor(root, base, sha, "portable code")):
         raise ValueError(f"portable code: base {base} is not a strict ancestor of {sha}")
     cache.mkdir(parents=True, exist_ok=True)
     tool_layers = layers.code_layers(root, cache, [share] if share is not None else ())
