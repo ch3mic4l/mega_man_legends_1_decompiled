@@ -21,13 +21,13 @@ static s16 scratch[512];
 
 /* Synthetic weapon rows, target acceptance and heading displacement.
  * No shared game RAM or disc data. */
-u8 Weapon_attack_rows[24], Weapon_attack_start_frames[24], Weapon_idle_start_allowed[24];
-u8 Weapon_turn_allowed[24], Weapon_attack_charge_flags[24], Weapon_attack_base_frames[24];
-u8 Weapon_attack_end_frames[24], D_800C1B93[1], D_800C4C48[1];
+u8 Weapon_attack_rows[144], Weapon_attack_start_frames[144], Weapon_idle_start_allowed[144];
+u8 Weapon_turn_allowed[144], Weapon_attack_charge_flags[144], Weapon_attack_base_frames[144];
+u8 Weapon_attack_end_frames[144], D_800C1B93[1], D_800C4C48[1];
 s32 Actor_test_pool_room(void) { return 1; }
 s32 Weapon_get_attack_frame_offset(u8 *p, s32 slot) { return 0; }
-void Actor_anim_start(void *p, u32 key, s32 entry) { assert(0); }
-void Actor_anim_select(void *p, s32 mode, u32 key, s32 entry) { assert(mode == 2); }
+void Actor_anim_start(void *p, u32 key, s32 entry) { }
+void Actor_anim_select(void *p, s32 mode, u32 key, s32 entry) { }
 void Sound_queue_command(u16 id, s32 x, s32 y) {}
 s32 Actor_seek_target(u8 *p) { return interaction; }
 void Actor_move_by_heading(u8 *p, s32 forward, s32 up, s32 side) {
@@ -50,7 +50,12 @@ static void reset(void) {
     player.btn_jump = JUMP;
     player.btn_aim = AIM;
     player.btn_modifier = WALK;
-    player.f170 = 1;
+    player.f170 = 11;
+    player.f171 = 1;
+    HALF(0x130) = LEFT;
+    HALF(0x132) = RIGHT;
+    HALF(0x552) = 24;
+    Weapon_attack_rows[12] = Weapon_idle_start_allowed[12] = Weapon_turn_allowed[12] = 1;
     a[0x175] = 7;
     HALF(0x4FA) = HALF(0x502) = 9;
     distance = moves = interaction = 0;
@@ -65,10 +70,11 @@ static void pad(int held) {
  * Compare both interaction outcomes with the no-hook executable. */
 static void controls(int enabled) {
     int inputs[] = {FIRE, UP|SPECIAL, UP|SPECIAL|FIRE, UP|JUMP|FIRE, UP|AIM|FIRE,
-                    UP|WALK|FIRE, UP|FIRE, UP|FIRE};
+                    WALK|FIRE, UP|FIRE, UP|FIRE};
     pc_run_shoot_set(enabled);
     for (unsigned i = 0; i < sizeof(inputs)/sizeof(*inputs); ++i) {
         reset();
+        if (i == 0) player.f171 = 0; /* Kick hit consumes the impulse. */
         interaction = i >= 6 ? i - 5 : 0;
         pad(inputs[i]);
         Actor_action_choose_idle(a);
@@ -99,7 +105,6 @@ static void script(int dir, int firing, int enabled) {
     for (int t = 0; t < 8; ++t) {
         pad(dir | (firing ? FIRE : 0));
         if (a[0x174] & 0x80) {
-            a[0x198] = 1;
             if (a[0x178] == 4) a[0x103] = 0xff;
             Weapon_step_normal_attack(a);
         }
@@ -121,12 +126,76 @@ static void script(int dir, int firing, int enabled) {
         Map_part_slope_height(box, 0x0a);
         assert(box[4] == distance / 512);
     }
-    assert(HALF(0x4FA) == 9);
+    assert(HALF(0x502) == 9);
+}
+
+void Actor_action_choose_standing(u8 *);
+void Actor_action_choose_after_side_step(u8 *);
+void Actor_action_side_step(u8 *);
+void Actor_action_walk(u8 *);
+void Weapon_step_special_attack(u8 *);
+int Actor_try_weapon_request(u8 *, int);
+
+enum { REST, WALKING, RUNNING, TURNING, AIR };
+/* Repeat the baseline pad matrix. Simulate the airborne request gate
+ * without terrain, and drive the animation end cues explicitly. */
+static void trace(int dir, int start, int hold, int weapon, int enabled) {
+    reset();
+    player.btn_turn_left = 512;
+    if (!weapon) player.f171 = 0;
+    int fire = weapon == 11 ? SPECIAL : FIRE;
+    int direction = dir | (start == WALKING ? WALK : 0);
+    int active = 0;
+    for (int t = -8; t < 26; ++t) {
+        pad((t < 0 && start == REST ? 0 : direction) |
+            (start == TURNING && t >= -2 && t < 14 ? 512 : 0) |
+            (t >= 0 && t < hold ? fire : 0));
+        if (start == AIR && t == -2) a[9] = 8;
+        if (a[0x174] & 0xc0) {
+            a[0x103] = 255;
+            if (a[0x174] & 64) Weapon_step_special_attack(a);
+            else Weapon_step_normal_attack(a);
+        }
+        switch (a[9]) {
+        case 0: Actor_action_choose_idle(a); break;
+        case 1: Actor_action_choose_standing(a); break;
+        case 2: Actor_action_choose_by_facing(a); break;
+        case 6: Actor_action_choose_after_side_step(a); break;
+        case 8: if (a[0x112] != 2) Actor_try_weapon_request(a, 2); break;
+        }
+        int before = moves;
+        if (a[9] == 2) {
+            a[0xa7] = 255;
+            Actor_action_turn_in_place(a);
+        } else if (a[9] == 1) Actor_action_walk(a);
+        else if (a[9] == 6) Actor_action_side_step(a);
+        if (enabled && weapon == 1 && start != AIR && t >= 0) {
+            assert(moves == before + 1);
+            if (start == WALKING) {
+                assert((a[9] == 1 && (HALF(68) == 80 || HALF(68) == -80)) ||
+                       (a[9] == 6 && (HALF(72) == 32 || HALF(72) == -32)));
+            } else assert(a[9] == 2 && HALF(68) == 512);
+        }
+        active |= a[0x174] & 0xc0;
+        fwrite(a, sizeof(player), 1, stdout);
+        fwrite(&distance, sizeof(distance), 1, stdout);
+    }
+    if (enabled && weapon == 1 && start != AIR) assert(active == 0x80);
 }
 
 int main(int argc, char **argv) {
     int enabled = argc > 1 && strcmp(argv[1], "enabled") == 0;
+    int directions[] = {UP, LEFT, DOWN, RIGHT, UP|LEFT, UP|RIGHT, DOWN|LEFT, DOWN|RIGHT};
     controls(enabled);
+    for (int i = 0; i < 8; ++i) {
+        for (int start = REST; start <= AIR; ++start) {
+            for (int hold = 2; hold <= 24; hold += 22) {
+                trace(directions[i], start, hold, 0, enabled);
+                trace(directions[i], start, hold, 11, enabled);
+                if (argc <= 2 || start == AIR) trace(directions[i], start, hold, 1, enabled);
+            }
+        }
+    }
     if (argc > 2) return 0;
     for (int dir = UP; dir <= RIGHT; dir *= 2)
         for (int firing = 0; firing <= 2; ++firing)

@@ -22,8 +22,7 @@ def test_run_shoot(tmp_path):
             code = (ROOT / f"src/main/{unit}.c").read_text()
             if not hooks:
                 code = "".join(line for line in code.splitlines(True) if not
-                               line.strip().startswith(("PC_HOOK(run_", "PC_HOOK(fire_blocks_move,",
-                                                        "PC_HOOK(shot_moves,")))
+                               line.strip().startswith("PC_HOOK(run_"))
             source = tmp_path / f"{unit}.c"
             source.write_text(code)
             obj = source.with_suffix(".o")

@@ -271,7 +271,6 @@ void Actor_mode_step(void *rec) {
     }
     if (actor->secondary_anim != actor->secondary_anim_last) {
         Actor_anim_select(actor, actor->f174 & 3, actor->secondary_anim, actor->secondary_anim_phase);
-        PC_HOOK(run_pose, (u8 *)actor);
         actor->secondary_anim_last = actor->secondary_anim;
     } else {
         Actor_anim_step_secondary(actor, actor->f174 & 3, actor->secondary_anim);
@@ -572,6 +571,7 @@ void Actor_action_stand(u8 *rec) {
  * facing and requests a footstep sound on animation cue. */
 void Actor_action_walk(u8 *rec) {
     u32 walk_flags;
+    PC_HOOK(run_walk_begin, rec);
 
     if (((StgRec *)rec)->state == 0) {
         ((StgRec *)rec)->state = 1;
@@ -605,6 +605,7 @@ void Actor_action_walk(u8 *rec) {
         }
         Actor_move_local(rec, ((StgRec *)rec)->vel_x, 0, 0);
     }
+    PC_HOOK(run_walk_end, rec);
 }
 
 void Actor_turn_by_buttons(u8 *rec, s16 idx);
@@ -2183,6 +2184,7 @@ void Actor_action_choose_standing(u8 *rec) {
     u16 held = a->held; /* u16 like the field: u32 or s32 is 4 differing lines */
 
     if (Actor_seek_target(rec) == 0) {
+        PC_HOOK(run_start, rec);
         if ((held & (a->btn_jump | ((a->btn_forward | a->btn_back) | (a->btn_side_left | a->btn_side_right)) | (a->btn_normal_attack | a->btn_special_attack))) &&
             Actor_try_weapon_request(rec, 0) == 0) {
             if (Actor_try_jump(rec) == 0 && Actor_try_move_forward(rec) == 0 && Actor_try_move_back(rec, 0) == 0) {
@@ -2453,6 +2455,7 @@ void Actor_action_first_nop_5(void) {
 void Actor_action_choose_after_side_step(u8 *actor) {
     /* NEEDED: u16 stays an lhu. Widening to u32 or s32 differs by one instruction. */
     u16 held = *(u16 *)(actor + 0x11C); /* PS1-layout */
+    PC_HOOK(run_start, actor);
 
     if ((held & ((((PL_WORK *)actor)->btn_jump | ((((PL_WORK *)actor)->btn_forward | ((PL_WORK *)actor)->btn_back) | (((PL_WORK *)actor)->btn_side_left | ((PL_WORK *)actor)->btn_side_right))) |
                  (((PL_WORK *)actor)->btn_normal_attack | ((PL_WORK *)actor)->btn_special_attack) | (((ActButtons *)actor)->f130 | ((ActButtons *)actor)->f132))) != 0 &&
@@ -3000,7 +3003,6 @@ s32 Actor_try_weapon_request(u8 *rec, s32 request) {
  * of the weapon kind. A refused request 1 also clears the action and phase.
  * Other request values return success. The native fixture covers these paths. */
 s32 Weapon_dispatch_attack_request(u8 *rec, s32 selector, s16 request, s32 weapon_kind) {
-    PC_HOOK(run_weapon_kind, rec, selector, &weapon_kind);
     switch (request) {
     case 0:
         Weapon_apply_attack_selection(rec, selector + 1);
@@ -3097,7 +3099,6 @@ s32 Actor_test_held_weapon_request(u8 *actor) {
     /* NEEDED: u16 (as s32 or u32 the two tests reorder: 2 differing lines) */
     u16 held = *(u16 *)(actor + 0x11C); /* PS1-layout */
 
-    PC_HOOK(fire_blocks_move, actor);
     if (((held & *(u16 *)(actor + 0x13C)) && Weapon_attack_rows[*(s8 *)(actor + 0x170)].b0 == 0) || /* PS1-layout */
         ((held & *(u16 *)(actor + 0x13A)) && Weapon_attack_rows[*(s8 *)(actor + 0x171)].b0 == 0)) { /* PS1-layout */
         return 1;

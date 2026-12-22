@@ -3,6 +3,10 @@
 Detail rows moved verbatim from `docs/commands.md` on 2026-12-07 (m7-docsplit1); the index there has one line per command.
 Safety rules for all commands: [the index](../commands.md).
 
+## Buster movement
+
+`pc_game --run-shoot` enables movement while firing the equipped buster, including starts from rest, walks and backward runs. It works with the original pad controls. Omit the switch for the default movement rules. The kick and special weapons keep their original movement.
+
 ## PC check and build
 
 | Command | What it does |
