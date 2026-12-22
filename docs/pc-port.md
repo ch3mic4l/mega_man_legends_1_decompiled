@@ -953,8 +953,9 @@ buffer is `{00 41 b0 b1}`). No Sony header, library or reference text and no oth
 | `src/pc/cd/cd_drive.{h,c}` | `pc_cd_set_time_hook`: where the drive's own waits spend their time (below) |
 | `src/pc/sdl/pad_sdl.{h,c}` | SDL3 keyboard and gamepad into the mask: the one mapping table; its own archive `libpcsdl.a` (needs the SDL3 headers; `libpcrt.a` does not) |
 | `src/pc/features/input/input.{h,c}`, `input_sdl.h` | the 2.0 input layer ("The 2.0 actions" below): look, OK, mouse bindings; in `libpcsdl.a` |
+| `src/pc/features/aim/aim.{h,c}` | 2.0 mouse and right-stick aim ("2.0 aim" below): the handlers of the game's aim hooks; in `libpcsdl.a` |
 | `src/pc/padtest/padtest.c` | `pc_padtest`, `make pc-test` (no SDL3) |
-| `src/pc/padinput/{padinput,base_pad,actions}.c` | `pc_padinput`, M6 exit test 5, `make pc-test` (SDL3, dummy video driver, virtual gamepad) |
+| `src/pc/padinput/{padinput,base_pad,actions,aim}.c` | `pc_padinput`, M6 exit test 5, `make pc-test` (SDL3, dummy video driver, virtual gamepad) |
 | `src/pc/runtime/sound_clock.{h,c}` | the sound side of the clock (D9 S6, "Sound clock (D9 S6)" below): the 49/10 frame accumulator, the sink, the sequencer tick per vblank; in `libpcrt.a` |
 | `src/pc/cd/xa.{h,c}` (resampler) | `pc_xa_resample`, `pc_xa_to_sound`: XA at 37,800 / 18,900 Hz into the sound sink at 44,100 Hz (D9 S6) |
 | `src/pc/selftest/sound_clock_test.c`, `xa_resample_test.c` | their tests, in `pc_selftest` |
@@ -1011,8 +1012,8 @@ from 16384 of ±32768 away from the centre (a dead zone of half) [A]; up to four
 
 `src/pc/features/input/` adds three actions that are not PS1 buttons: look X, look Y and OK (`docs/design-2.0/controls.md`). `input.h` is what a feature includes (no SDL type);
 `input_sdl.h` is for `src/pc/sdl/`. `pad_sdl.c` hands every event on to it and ORs in the PS1 buttons the player bound to the mouse (none by default). `video.c` attaches the window.
-- **Use:** `pc_input_want(user, actions)` turns an action on, `pc_input_set_screen` says play, text or menu, and `pc_input_pass` once a pass latches the values the getters return. Nothing calls these yet, so
-  the mouse is never captured and the pad bytes are 1.0's.
+- **Use:** `pc_input_want(user, actions)` turns an action on, `pc_input_set_screen` says play, text or menu, and `pc_input_pass` once a pass latches the values the getters return. Only 2.0 aim calls these, and only while it is on
+  ("2.0 aim" below); otherwise the mouse is never captured and the pad bytes are 1.0's.
 - **Look** is in the game's angle units (4096 a turn), whole units with the fraction carried: one unit a mouse count, up to 72 (0x48) a pass from the right stick [A]; right and up are positive.
   The stick has a round dead zone of 8000 of 32767 and a squared curve [A]. Motion is summed between passes and used once.
 - **Relative mouse mode** is on only while look is wanted, the window has the focus and the screen is not a menu.
@@ -1020,9 +1021,48 @@ from 16384 of ±32768 away from the centre (a dead zone of half) [A]; up to four
   Presses come from the events of keys, gamepad buttons and mouse buttons, so one shorter than a vblank counts; a trigger bound to OK has no such event and is looked at once a vblank.
 - **Without the focus** look and OK are neutral on every pass, and nothing pressed or moved then arrives when the focus is back (a button still held is held, not pressed). The pad bytes do not follow this rule:
   they are 1.0's, a background gamepad included.
-- **Wheel:** a notch holds its button for three vblanks and lets go for three; at most four notches wait [A].
+- **Wheel:** a notch holds its button for three vblanks and lets go for three; at most four notches wait [A]. For OK the wheel is counted apart from the pad bytes: only what is turned with the focus,
+  from zero after each focus change, so a part of a notch turned in the background is never part of an OK.
+- **`pc_input_look_mouse()`** says whether the mouse (1) or the right stick (0) looked last; the crosshair asks it.
 
 `pc_padinput` tests it: `base_pad.c` drives random keys, gamepad and mouse input and compares port 1's bytes with a frozen copy of 1.0.1's input code; `actions.c` scripts the actions.
+
+### 2.0 aim
+
+`src/pc/features/aim/` is control scheme 2.0's aim (`docs/design-2.0/controls.md`, option B, hooks 1 to 3): the mouse or the right stick turns Mega Man and aims up and down, and shots go where he
+aims, standing or walking. **Off by default.** Until the option table holds its row it is turned on by the developer switch `pc_game --aim-2.0`; the one place that reads the option is `aim_on()` in
+`aim.c`. Off, `pc_game` installs no handler and no pass start: every hook below returns at once and a run is the same as before the hooks existed.
+- **The 2.0 pitch** is a value `aim.c` keeps (-0x200 .. 0x200, the game's manual limits; up is positive). The game's own pitch field (+0x108 of the player record) is zeroed by the game in several
+  places and is only its copy in the aim stance. It starts at 0 when the option is switched and when the player is placed at a spawn point.
+- **Once a pass:** `pc_game` calls `pc_aim_pass`, then `pc_input_pass`, at the top of each pass (`pc_hooks_set_pass_start`). The look taken there reaches Mega Man only through `PC_HOOK(player_input)`, and
+  a look that hook did not use is dropped at the next top: a scene, a menu or a text box, where the game does not read the pad for him, never sees mouse or stick, also not afterwards.
+  The fraction of a unit the input layer keeps from pass to pass is dropped with it (`pc_input_look_restart`, which is why `pc_aim_pass` comes first): after a scene the first pass that reads the pad
+  turns by its own look alone. Between two passes that both read the pad the fraction stays, so slow motion adds up.
+- **Order at the top of a pass** (`pc_hook_frame`, `src/pc/runtime/hooks.c`): a hook that sets what the features are (an option table that switches one on or off) runs before the pass start above; the
+  pass start runs before the input observer (the scripted pad) and the pass observer (the dumps), which see the pass as the features set it up; the frame bound is last.
+- **The hooks** (`include/pc_hooks.h`; dispatch in `src/pc/runtime/hooks.c`, handlers installed with `pc_hooks_set_aim`):
+
+| Hook | Site | What the handler does |
+|---|---|---|
+| `player_input` | `Player_step_input`, after the pad row is copied into player 0's record (not on the scripted or cleared branch) | heading +0x56 += look X (mod 0x1000), 2.0 pitch += look Y (clamped); the turn buttons (+0x128, +0x12A) are cleared from the four input words |
+| `aim_pitch` | `Actor_action_aim_target`, before each `Camera_set_aim_pitch` call | manual path: +0x108 = the 2.0 pitch, +0x10C = 0 (over what the stance's entry and pitch buttons wrote); lock-on path: the 2.0 pitch = +0x108 |
+| `shot_pitch` | entry of `Camera_get_shot_pitch` | the shot takes the 2.0 pitch, the aim camera up or not |
+| `manual_aim` | `Actor_manual_aim_requested`, after its test of the saved option Game_work +0x56 | manual unless the lock-on button, the game's +0x13E action (L2), is held |
+| `player_placed` | entry of `Player_place_at_spawn` | the 2.0 pitch = 0 |
+
+- **Lock-on** is the game's own and runs only while the lock-on button is held; the aim then carries on from where the lock left it.
+- **Crosshair:** `pc_aim_crosshair()` gives the rotation a shot fired now is launched with (his heading, the 2.0 pitch) and whether it is to be shown: the option is on, the mouse looked last and
+  the game read the pad for him in the last pass. The heading is read from his record when the crosshair is asked for, not kept from hook 1: the mode step that follows the hook in the same pass
+  turns him too (the lock-on turn of the aim stance, the quick turn), and a shot takes the heading of the moment it is spawned (`Player_start_hit_effect` copies +0x56 into the shot's +0x64,
+  `Projectile_init_homing` launches it with that yaw and `Camera_get_shot_pitch()`). Ask after the pass's update, as a draw does. Drawing it is the overlay layer's (m7-overlay20a): **not drawn yet**.
+- **Sensitivity and invert** are the input layer's (`[mouse]` and stick keys of the config file).
+- **Not measured at run time** (no play test was made): which way +0x108 tilts the aim camera (up is taken as positive, as the game's forward button raises it), the look of a turn that skips the
+  turning animation, and turns during modes the game itself never turns in (a ladder, a hit reaction): the hook turns him on every pass that reads the pad.
+
+Tests: `pc_padinput` (`src/pc/padinput/aim.c`: scripted motion and stick values on a record of its own: exact angles per pass, the sum over 300 passes, both pitch limits, the shot's pitch against the
+crosshair, scenes, menus, text boxes and focus loss, and the fraction of a unit across a scene and a text box) and the function tests `Pc_aim_hooks` (the hook sites in the game's C, with
+recording handlers) and `Pc_aim_lockon` (the handlers of `aim.c` itself under the game's aim-stance step, through a lock-on turn, then a shot spawned and launched by the game's code: its
+launch rotation is the crosshair's).
 
 ### Assumptions [A] (all in one place each: `clock.h`, `libetc.c`, `pad.h`, `pad_sdl.h`)
 

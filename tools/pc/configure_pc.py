@@ -114,6 +114,7 @@ FUNCTEST_DIR = "src/pc/functest/"
 CARDTEST_DIR = "src/pc/cardtest/"
 SDL_SRC_DIR = "src/pc/sdl/"
 INPUT_FEATURE_DIR = "src/pc/features/input/"     # the 2.0 input layer: pad_sdl.c calls it, so it is in libpcsdl.a too
+AIM_FEATURE_DIR = "src/pc/features/aim/"         # 2.0 mouse and stick aim: it reads the input layer, so it is in libpcsdl.a with it
 WIN_DIR = "src/pc/win/"       # the Windows build's stand-ins (tools/pc/win/configure_win.py, docs/pc-windows.md): never in a Linux tree
 RUNTIME_PREFIX = "src/pc/"
 SELFTEST_NAME = "pc_selftest"
@@ -834,7 +835,7 @@ def pc_sources(root):
               (CDTEST_DIR, cdtest), (CDCHECK_DIR, cdcheck), (XATEST_DIR, xatest), (XACHECK_DIR, xacheck),
               (XAPLAY_DIR, xaplay), (PADTEST_DIR, padtest), (PADINPUT_DIR, padinput), (DATATEST_DIR, datatest),
               (DATACHECK_DIR, datacheck), (SANTEST_DIR, santest), (THREADTEST_DIR, threadtest), (PCGAME_DIR, pcgame),
-              (LIBGTETEST_DIR, libgtetest), (SNDTEST_DIR, sndtest), (SPUTEST_DIR, sputest), (VIDEOTEST_DIR, videotest), (FUNCTEST_DIR, functest), (CARDTEST_DIR, cardtest), (SDL_SRC_DIR, sdl), (INPUT_FEATURE_DIR, sdl)]
+              (LIBGTETEST_DIR, libgtetest), (SNDTEST_DIR, sndtest), (SPUTEST_DIR, sputest), (VIDEOTEST_DIR, videotest), (FUNCTEST_DIR, functest), (CARDTEST_DIR, cardtest), (SDL_SRC_DIR, sdl), (INPUT_FEATURE_DIR, sdl), (AIM_FEATURE_DIR, sdl)]
     for rel in every:
         top = rel.split("/")[1]
         if top == "logo" or rel.startswith(CALLMAP_DIR) or rel.startswith(WIN_DIR) or rel.startswith(GPUVK_DIR):
