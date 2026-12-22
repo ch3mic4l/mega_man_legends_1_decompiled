@@ -118,7 +118,6 @@ SCANS = {
     "tests/test_mergetests_range.py": ("tools/orch/pytest_hook/",),   # copies the real hook files into its lane fixture
     "tests/test_orch_mergetests.py": ("tests/",),               # its guard reads every tests/test_*.py (m7-mergesel1fix1)
     "tests/test_namingsplit.py": ("docs/naming.md", "docs/naming-log.md", "docs/naming/", "docs/naming-log/"),   # the split, sizes
-    "tests/test_pc_skip.py": ("src/main/", "src/ovl/", "src/logo/"),   # every game function that reads the pad is in its table
     "tests/test_permute.py": ("src/",),                         # a real INCLUDE_ASM function of src/**.c is refused
     "tests/test_redux_gtemat.py": ("src/pc/psyq/",),            # no *_table.h of library results in src/pc/psyq/
     "tests/test_release_check.py": ("config/pc_play_",),        # every config/pc_play_seg_*.press file has a milestone
