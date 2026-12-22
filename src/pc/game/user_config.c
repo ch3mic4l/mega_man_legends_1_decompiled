@@ -1,6 +1,7 @@
 /* The player's INI file. The parser and writer share the same key and value rules. */
 #define _XOPEN_SOURCE 700
 #include "user_config.h"
+#include "../path.h"
 
 #include <ctype.h>
 #include <errno.h>
@@ -20,27 +21,28 @@ static const char *const buttons[PC_USER_BUTTONS] = {
 };
 
 typedef enum {
-    GAME, KEYBOARD, GAMEPAD, DISPLAY, AUDIO, CARDS, LAUNCHER, MOUSE, SECTION_COUNT,
+    GAME, KEYBOARD, GAMEPAD, DISPLAY, AUDIO, CARDS, LAUNCHER, MOUSE, OPTIONS, SECTION_COUNT,
     UNKNOWN_SECTION
 } Section;
 
 static const char *const sections[SECTION_COUNT] = {
-    "game", "keyboard", "gamepad", "display", "audio", "cards", "launcher", "mouse"
+    "game", "keyboard", "gamepad", "display", "audio", "cards", "launcher", "mouse", "options"
 };
 
 static const char *const section_comments[SECTION_COUNT] = {
     "Game startup", "Keyboard bindings", "Gamepad bindings", "Window and rendering",
-    "Speaker output", "Memory cards", "Launcher settings and recent discs", "Mouse bindings and look"
+    "Speaker output", "Memory cards", "Launcher settings and recent discs", "Mouse bindings and look",
+    "Options"
 };
 
-typedef enum { NUMBER, FULLSCREEN, DISC, BINDING, FILTER, FIT, RENDERER, PATH } ValueKind;
+typedef enum { NUMBER, FULLSCREEN, DISC, BINDING, FILTER, FIT, RENDERER, PATH, OPTION } ValueKind;
 
 typedef struct {
     Section section;
     const char *name;
     ValueKind kind;
     size_t offset;
-    int low, high, fallback;
+    int low, high, fallback; /* OPTION: `low` is the row of the option table */
 } Field;
 
 #define FIELD(section, name, kind) {section, #name, kind, offsetof(PcUserConfig, name), 0, 0, 0}
@@ -76,7 +78,8 @@ static const Field fields[] = {
 
 enum {
     FIXED_FIELDS = sizeof(fields) / sizeof(*fields),
-    FIELD_COUNT = FIXED_FIELDS + 3 * PC_USER_BUTTONS
+    OPTION_FIELDS = FIXED_FIELDS + 3 * PC_USER_BUTTONS,
+    FIELD_COUNT = OPTION_FIELDS + PC_OPT_COUNT
 };
 
 static const char *const filters[] = {"nearest", "linear"};
@@ -92,10 +95,17 @@ void pc_user_config_init(PcUserConfig *config) {
     config->volume = 100;
     config->mouse_sensitivity = config->stick_sensitivity = 100;
     strcpy(config->renderer, "auto");
+    for (int i = 0; i < PC_OPT_COUNT; i++) config->options[i] = pc_option_row((PcOptionId)i)->fallback;
 }
 
 static Field field_at(int index) {
     if (index < FIXED_FIELDS) return fields[index];
+    if (index >= OPTION_FIELDS) {
+        PcOptionId id = (PcOptionId)(index - OPTION_FIELDS);
+        /* a row whose value is kept elsewhere has no key here: no line's section is SECTION_COUNT */
+        return (Field){pc_option_in_config(id) ? OPTIONS : (Section)SECTION_COUNT, pc_option_row(id)->key, OPTION,
+                       offsetof(PcUserConfig, options) + (size_t)id * sizeof(int), id, 0, pc_option_row(id)->fallback};
+    }
 
     int button = (index - FIXED_FIELDS) % PC_USER_BUTTONS;
     int pad = index >= FIXED_FIELDS + PC_USER_BUTTONS;
@@ -172,6 +182,7 @@ static int parse_path(const char *path, const char *value, char *out, int quotes
         value = decoded;
     }
     if (*value == 0) return empty_ok;
+    if (PC_WINDOWS_PATHS && pc_path_drive_relative(value)) return -1;
     if (pc_user_disc_path(path, value, out, PC_USER_PATH_MAX) == 0) return 1;
     *out = 0;
     return 0;
@@ -215,6 +226,10 @@ static int apply_value(PcUserConfig *config, Field field, const char *path, cons
             i = *value != 0 && strlen(value) < PC_USER_BINDING_MAX;
             strcpy(out, i ? value : "");
             return i;
+        case OPTION:
+            i = pc_option_parse((PcOptionId)field.low, value);
+            *(int *)out = i < 0 ? field.fallback : i;
+            return i >= 0;
     }
     return 0;
 }
@@ -236,6 +251,7 @@ typedef struct {
 typedef struct {
     Section section;
     int quoted_disc;
+    const char *bad_drive_key;
 } ParseState;
 
 /* The writer records the effective assignment of each key and byte offsets around its value. Earlier duplicates
@@ -292,7 +308,12 @@ static void parse_line(PcUserConfig *config, ParseState *state, const char *path
             line->end = line->start + strlen(value);
         }
         if (line != NULL) line->quoted_disc = quoted_disc;
-        if (!apply_value(config, field, path, value, quoted_disc)) warning(diag, lineno, key);
+        int result = apply_value(config, field, path, value, quoted_disc);
+        if (result < 0 && field.section != LAUNCHER) {
+            state->bad_drive_key = field.name;
+        } else if (result <= 0) {
+            warning(diag, lineno, key);
+        }
         return;
     }
     warning(diag, lineno, key);
@@ -303,7 +324,7 @@ static int read_config(FILE *file, const char *path, PcUserConfig *config, Confi
     size_t capacity = 0;
     ssize_t len;
     ConfigLine **append = preserve != NULL ? &preserve->first : NULL;
-    ParseState state = {GAME, 0};
+    ParseState state = {.section = GAME};
     unsigned lineno = 0;
 
     while ((len = getline(&raw, &capacity, file)) >= 0) {
@@ -320,6 +341,12 @@ static int read_config(FILE *file, const char *path, PcUserConfig *config, Confi
             }
         }
         parse_line(config, &state, path, ++lineno, preserve == NULL, raw, (size_t)len, line);
+        if (state.bad_drive_key != NULL) {
+            fprintf(stderr, "pc_game: config %s:%u: %s needs a drive and a folder (for example D:/Games/)\n",
+                    path, lineno, state.bad_drive_key);
+            free(raw);
+            return -2;
+        }
         if (preserve != NULL) {
             if (line->section_anchor && state.section < SECTION_COUNT) preserve->sections[state.section] = line;
             if (line->key >= 0) preserve->keys[line->key] = line;
@@ -343,7 +370,8 @@ static const char config_template[] =
     "[cards]\n# card1=\n# card2=0\n# card2_path=\n\n"
     "[launcher]\n# skip=0\n# recent1=\n# recent2=\n# recent3=\n# recent4=\n"
     "# recent5=\n# recent6=\n# recent7=\n# recent8=\n\n"
-    "[mouse]\n# square=left\n# sensitivity=100\n# invert_y=0\n";
+    "[mouse]\n# square=left\n# sensitivity=100\n# invert_y=0\n\n"
+    "[options]\n# game.fast_loading=off\n";
 
 int pc_user_config_load(const char *path, PcUserConfig *config, int *created, char *err, size_t size) {
     FILE *file;
@@ -373,7 +401,10 @@ int pc_user_config_load(const char *path, PcUserConfig *config, int *created, ch
     }
     result = pc_user_config_parse(file, path, config);
     if (fclose(file) != 0 || result != 0) {
-        snprintf(err, size, "cannot read config %s", path);
+        if (result == -2)
+            snprintf(err, size, "Card or disc path needs a drive and a folder (for example D:/Games/) in %s", path);
+        else
+            snprintf(err, size, "cannot read config %s", path);
         return -1;
     }
     return 0;
@@ -447,6 +478,12 @@ static int value_text(const PcUserConfig *config, Field field, char out[INI_LINE
             if ((unsigned)n >= sizeof(fits) / sizeof(*fits)) return -1;
             strcpy(out, fits[n]);
             return 0;
+        case OPTION:
+            if (field.section != OPTIONS) {
+                *out = 0;
+                return 0;
+            }
+            return pc_option_name((PcOptionId)field.low, *(const int *)src, out, INI_LINE_MAX);
         case RENDERER:
             capacity = PC_USER_RENDERER_MAX;
             break;
@@ -539,7 +576,7 @@ static void write_config(const ConfigFile *source, ConfigWrite *out) {
 
 static int replace_config(const char *path, const ConfigFile *source, ConfigWrite *out, mode_t mode, int use_template) {
     char tmp[PC_USER_PATH_MAX];
-    const char *slash = strrchr(path, '/');
+    const char *slash = pc_path_last_separator(path, PC_WINDOWS_PATHS);
     int prefix = slash == NULL ? 0 : (int)(slash - path);
     if (slash != NULL) ++prefix;
     int n = snprintf(tmp, sizeof(tmp), "%.*s.mml-config.XXXXXX", prefix, path);

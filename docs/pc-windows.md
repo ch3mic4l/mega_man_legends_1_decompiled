@@ -22,7 +22,7 @@ make && make tools                                       # the PS1 build and the
 tools/pc/win/mingw_install.sh bin/mingw-w64              # once (no root)
 make win                                                 # configure_win.py + ninja: build/win/*.exe
 make win-check                                           # the same, then one verdict line (cross-compile only, no PC)
-make pc && make win-run WIN_DIR='C:\MML1\mml-<task>'     # copy to the PC, the six tests, pc_game's ramhash log vs Linux's
+make pc && make win-run WIN_DIR='C:\MML1\mml-<task>'     # copy to the PC, the native tests, pc_game's ramhash log vs Linux's
 ```
 
 `configure_win.py` uses `configure_pc.py`'s source lists and flags, with the differences its docstring lists: MinGW's tools, no
@@ -45,11 +45,11 @@ and nm). The two generators run on the Windows build's own COFF objects (depende
 | `pc_functest` | Linux-only | decided: Linux-only (user 2026-12-01); C equivalence does not depend on the host platform |
 | `pc_gputest.exe`, `pc_gpusoft.exe` | yes | **PASS (384 / 5133 checks)** |
 | `pc_xatest.exe`, `pc_xaplay.exe --dummy` | yes | **PASS (286 checks / 10 sectors, 80640 bytes)**; synthetic XA only |
-| `pc_padtest.exe`, `pc_padinput.exe` | yes | **PASS (211611 / 410 checks)**; dummy video, virtual pad |
+| `pc_padtest.exe`, `pc_padinput.exe` | yes | **PASS (211611 / 61911 checks)**; dummy video, virtual pad |
 | `pc_libgtetest.exe`, `pc_sndtest.exe` | yes | **PASS (29975 / 2936 checks)**; fatal and negative-access child controls run |
-| `pc_winpathstest.exe` | yes | **PASS (568 checks)**; included in `--tests` |
-| `pc_cdtest.exe`, `pc_videotest.exe` | yes | **FAIL**: filesystem/CUE cases; dependencies 26 and 27 below; assertions retained |
-| `pc_cardtest` | deferred | owned by the active wincard1 task (dependency 17); excluded here |
+| `pc_winpathstest.exe` | yes | **PASS (594 checks)**, the settings copy that never replaces a file among them (m7-testbuild20afix1); included in `--tests` |
+| `pc_cdtest.exe`, `pc_videotest.exe` | yes | **FAIL** (13 or 14 of 35370, 14 of 248): filesystem/CUE cases; dependencies 26 and 27 below; assertions retained |
+| `pc_cardtest.exe` | yes | **PASS (10193 checks)**, 162 of them the Windows card host's (`win-cardhost`); included in `--tests` since m7-win20a |
 | `pc_cdcheck.exe`, `pc_xacheck.exe`, `pc_datacheck.exe` | yes | input-driven diagnostic tools, outside `--tests`; no native correctness claim |
 | `pc_santest` | Linux sanitizer build | deliberate ASan/UBSan faults, excluded from the ordinary Windows build |
 
@@ -80,7 +80,7 @@ Each replay milestone reserves one CPU, including when several milestones run co
 | 16 | the medium code model's `.refptr` stubs break the overlay merge | `-mcmodel=small` | none |
 | 17 | memory card host (flock, signals) | `card_host_win.c`: `LockFileEx` sidecar, `FlushFileBuffers`, same-directory `MoveFileEx(REPLACE_EXISTING\|WRITE_THROUGH)`; native `pc_cardtest` | file-backed cards and save/Continue parity; see Windows memory cards below; output-alias confinement still depends on rows 8/10 |
 | 18 | the Jev link (FIFOs, `poll`) | `jev_link_win.c` refuses `--jev-live` | named pipes, or leave Linux-only (a developer tool) |
-| 19 | player paths from `HOME`/XDG | absolute XDG then HOME as before; with HOME absent, `SHGetKnownFolderPath(FOLDERID_RoamingAppData)` supplies `mml-pc/config.ini` and the data directory | native HOME-set and HOME-cleared runs recorded below (winpaths1) |
+| 19 | player paths from `HOME`/XDG | absolute XDG then HOME as before; with HOME absent, `SHGetKnownFolderPath(FOLDERID_RoamingAppData)` supplies `mml-pc/config-2.0.ini` (1.0: `config.ini`, copied once) and the data directory | native HOME-set and HOME-cleared runs recorded below (winpaths1) |
 | 20 | `PC_REPO_ROOT` is a compile-time absolute Linux path | Windows game data root is the executable directory, overridden by `--data-root DIR`; bundled `disks/us` takes priority over the saved disc default; Linux developer builds keep `PC_REPO_ROOT`. Release builds take none (RP-Q2 (b), m7-relpath1 / m7-relpath1fix1): `build/pc/release/pc_game` finds its folder with `SDL_GetBasePath`, `build/win/release/pc_game.exe` (`-DPC_RELEASE`, `--strip-debug`) through `pc_win_data_root`, a drive-letter root that `pc_out_confine_dir` accepts | native relocated and explicit-root title hashes compared with Linux (winpaths1); `pc_winpathstest` drive-letter root controls (574 checks) and the release exe's own-folder title run, ramhash and frame dump IDENTICAL to Linux (`run_remote.py --release`, relpath1fix1); `tools/pc/dist.py --check-exe` clean on the release exe |
 | 21 | the generators `gen_syms.py` and `closure.py` read ELF | **done (m7-wincfg1):** `gen_syms.py --nm` and `closure.py --binutils --libc mingw --rename` read the COFF objects through MinGW's nm/objdump; the Windows build configures and builds alone, its generated files byte-identical to Linux's | none |
 | 22 | `pc_functest`: objcopy `--weaken-symbol`, `--add-symbol` aliases, `ld --wrap` | not built | decided: Linux-only (user 2026-12-01); tests C equivalence against original behaviour, independent of the host platform |
@@ -159,7 +159,7 @@ when MinGW is installed. `tests/test_configure_win.py` checks the ninja file nee
 
 - **Make targets:** `make win` (`tools/pc/win/win_check.sh --build`), `make win-check` (then every program of `all` checked to be a
   PE x86-64 image, one `win-check: PASS|FAIL` line), `make win-run` (`run_remote.py --no-build --tests --game`). `WIN_DIR` is the
-  folder on the PC and also sets the programs' `PC_REPO_ROOT` (`C:\MML1\mml-x` → `/MML1/mml-x`). The default folder is
+  folder on the PC and also sets the programs' `PC_REPO_ROOT` (`C:\MML1\mml-x` → `C:/MML1/mml-x`, the drive kept: m7-win20a). The default folder is
   `C:\MML1\mml` (`run_remote.py`; winspike1's `C:\mml` moved there on 2026-12-01). Each task uses its own `C:\MML1\mml-<task>`.
 - **Native Windows tests and game comparison.** After building at the committed revision, run
   `.venv/bin/python tools/pc/win/run_remote.py --no-build --tests --game --dir 'C:\MML1\mml-<task>'`.
@@ -351,7 +351,9 @@ Eight threads each issue 128 writes at their own offsets through one descriptor;
 checked. `pwrite` uses a separate `ReOpenFile` handle with `FILE_FLAG_OVERLAPPED`, since an OVERLAPPED passed to a synchronous handle
 would still move its cursor ([Microsoft ReOpenFile documentation](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-reopenfile)).
 
-Paths retain the existing narrow CRT interface: names must fit `PATH_MAX` and be representable in the process ANSI code page. UNC,
+Paths retain the existing narrow CRT interface: names must fit `PATH_MAX` in UTF-8 bytes. The process code page is UTF-8
+(`src/pc/win/utf8.manifest` in `pc_game.rc`, Windows 10 1903 and later; m7-win20a), so any letters work; an older Windows ignores the
+manifest and takes only names in its own code page. UNC,
 device and alternate-stream output paths are refused. This is a fail-closed output policy, not a general Windows POSIX emulation;
 CRT mode bits and the remaining fork/locking/card limitations in the dependency table are unchanged.
 
@@ -376,7 +378,7 @@ ninja -f build/win/build.ninja
 .venv/bin/python tools/pc/win/run_remote.py --no-build --tests --dir 'C:\MML1\mml-wintests1'
 ```
 
-`--tests` runs seventeen programs, including the existing path controls, the dummy XA player and winpack1's `pc_backtracetest`. It clears inherited SDL video/audio
+`--tests` runs eighteen programs, including the memory cards' `pc_cardtest` (m7-win20a), the existing path controls, the dummy XA player and winpack1's `pc_backtracetest`. It clears inherited SDL video/audio
 choices so selftest can exercise its driver fallback; each SDL test selects its own dummy driver. It prints each program's own
 summary, so expected failures from sndtest's negative census controls cannot masquerade as the test verdict. The child runner uses
 an exact executable path, a bounded wait, a delete-on-close capture under `build/`, and explicit abort/access-violation status checks.
@@ -387,15 +389,15 @@ Two WAV SIGTERM cases are named skips (dependency 17's Windows card host has no 
 cases run. `pc_threadtest` has no skips. The following failures remain measured attempts, not passes:
 
 - Dependency 26: `pc_cdtest` rejects a drive-absolute CUE FILE (`cdtest.c:517`); EXE/RAM-hash cases require real symlink/hard-link
-  creation and link metadata (`exetest.c:661-693,761-767`), host-mode denial (`734-742`) and an output-open investigation (`718`).
+  creation and link metadata (`exetest.c:661-693,761-767`), host-mode denial (`736-742`) and an output-open investigation (`718`).
   The POSIX shim deliberately refuses link creation and does not implement POSIX directory permissions. Repeated runs may also
-  encounter a directory left by the permission control; the retained report lists the exact run's failure count.
-- Dependency 27: `pc_videotest` hard-link preservation/refusal (`408-410,607-621`) and symbolic-link controls (`420,594-600`)
-  still fail because POSIX link creation is unsupported. Frame-target publication checks (`566,359,412`) pass after winpaths1fix1;
+  encounter a directory left by the permission control (`734`: 13 failures in a fresh folder, 14 in a used one; m7-win20a).
+- Dependency 27: `pc_videotest` hard-link preservation/refusal (`444-446,643-657`) and symbolic-link controls (`456,630-636`)
+  still fail because POSIX link creation is unsupported (line numbers and count, 14 of 248, at m7-win20a). Frame-target publication checks (`566,359,412`) pass after winpaths1fix1;
   the measured correction is recorded above. Dummy SDL rendering and input checks execute in that run.
 
 `pc_functest` is an authorized Linux-only exclusion; `pc_santest` is the deliberate-fault Linux sanitizer control. The three diagnostic
-executables build but need explicit input-driven invocations; they are not automated test programs. `pc_cardtest` remains with wincard1.
+executables build but need explicit input-driven invocations; they are not automated test programs.
 
 ## A real window on the PC (m7-winwindow1, 2026-12-01)
 
@@ -477,3 +479,18 @@ old registration order. The after-install variant preserves lazy CRT registratio
 inside install: a scratch old-order binary on the native PC timed out after
 5000 ms with `exit=998 saved=0`; the fixed order exited `129 saved=1`. The fixed
 fixture passed 10180 checks (149 host checks), all on invented card images.
+
+## 2.0's cards, settings and input on the PC (m7-win20a, 2026-12-21)
+
+Run natively at `e0134dab17`, programs built for the task's own folders:
+
+- `run_remote.py --tests`: 16 of the 18 programs pass, the memory cards (`pc_cardtest`) and the input layer (`pc_padinput`) among them;
+  `pc_cdtest` and `pc_videotest` fail only in the cases of dependencies 26 and 27.
+- `run_remote.py --game`: the 3000-frame RAM hash log is identical to Linux's.
+- `player20_run.py`, with the developer and with the release program: 30 checks pass. A 2.0 card appears beside a 1.0 card, the 1.0 file's
+  hash stays the same, a second start does not import again, and a read-only, missing, busy or wrong-size 1.0 card behaves as
+  `docs/playing.md` says. Settings, both cards and the disc work in folders with a space and letters outside ASCII.
+
+Letters outside the PC's own code page failed before `utf8.manifest`. The runs above were made without the real 1.0.1 program. With it
+(`--old`, m7-testbuild20a, the release program of `d9ee8aa76b`), 34 checks pass: 1.0.1, 2.0 and 1.0.1 again start on one set of folders, neither
+changes the other's files, and 1.0.1 warns about nothing of 2.0's. Not covered: a pad in the hand, the launcher window, a CUE disc named by a `\` or drive path.

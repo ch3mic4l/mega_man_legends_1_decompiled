@@ -14,6 +14,10 @@ PcHookFn pc_hooks_set_checkpoint(PcHookFn fn);
 /* Installs the handler of PC_HOOK(pads_update) (entry of Pads_update); NULL removes it. Returns the previous one. */
 PcHookFn pc_hooks_set_pads_update(PcHookFn fn);
 
+/* Installs the handler called first at every top of the frame loop, for the 2.0 features (the option table's area loads); NULL removes it.
+ * Apart from the observers below, whose slots belong to the developer options. */
+void pc_hooks_set_features_pass(PcHookFn fn);
+
 /* PC_HOOK(idle) has no handler to install: it moves the virtual clock (src/pc/runtime/clock.c) to the next vertical blank, so one call is
  * exactly one vblank (the counter, the pad refresh, the VSyncCallback function, and the CD events due up to it), whatever the time of day
  * in the tick (a vblank already due and not yet handled is the one it handles). No wall-clock sleep, no window. */

@@ -6,13 +6,16 @@
  *             [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--trace-state] [--trace-sound]
  *             [--jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-live STATE_FIFO ACTION_FIFO [--jev-wait S]]]
  *             [--card1 PATH | --no-card1] [--card1-scratch] [--card2 PATH | --no-card2] [--card2-scratch]
+ *             [--play-timer]
  *             [--save-at MOMENT INDEX [--save-at ...] --save-card NAME [--save-card-from CARD] [--save-stage N ...] [--save-entry N ...] [--save-pos X,Y,Z,ANG ...]
  *              [--save-car STAGE,AREA ...]]
- *             [--state-at MOMENT STATE SUB]
+ *             [--state-at MOMENT STATE SUB] [--option KEY=VALUE]... | --list-options | --version
  *             [--support-at MOMENT] [--audio-wav FILE] [--no-audio]
  *
  * No arguments, or --play with other options, loads user settings and opens a window (docs/playing.md). --play --headless keeps
  * the player's disc and card paths for bounded checks. Existing flag-only invocations keep their developer defaults and do not read config.
+ * --option KEY=VALUE sets an option for this run, over the config file; --list-options prints them all (docs/playing.md, "Options").
+ * --version (alone) prints what this build is (config/pc_version.yaml and the commit); every run's first line says the same.
  * --perf-log FILE (under build/; docs/playing.md, "Performance") records one CSV row per vblank, up to 216,000 rows (~one hour).
  * Headless logging installs the software GPU and is unpaced. Reaching the limit closes the log and play continues.
  *
@@ -150,6 +153,7 @@
 #include "pc_card.h"
 #include "plwork.h"
 #include "clock.h"
+#include "../features/play_timer.h"
 #include "r4.h"
 
 #include "cd_drive.h"
@@ -177,7 +181,12 @@
 #include "../psyq/libsnd_seq.h"
 #include "wav_out.h"
 #include "user_config.h"
+#include "../features/settings/settings_import.h"
+#include "../features/version/version.h"
+#include "../features/fast_loading/fast_loading.h"
+#include "../features/fsr1/fsr1.h"
 #include "../features/input/input.h"
+#include "../features/options/option_table.h"
 #ifdef PC_GAME_LAUNCHER
 #include "../launcher/desktop_install.h"
 #include "../launcher/launcher.h"
@@ -257,6 +266,7 @@ extern const Ps1OvlSet pc_r4_ovl;        /* build/pc/closure/r4_ovl.c: the overl
  * has no bss range, crt0's first loop zeroes this one */
 extern u8 pc_main_bss_start[], pc_main_bss_end[];
 extern s8 Game_stage;                    /* main's data symbol, placed in ps1ram by syms.ld */
+extern u8 Game_work[];                  /* Game_work: byte 0 the state, byte 1 the sub-state */
 extern s8 D_800C1B61[];                  /* the title-controller entry point, [0] */
 extern u8 D_800C4C48[];                  /* Scene_work, byte 0 is the active scene flag */
 
@@ -291,11 +301,39 @@ static int usage(const char *why) {
                     "                [--jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-live STATE_FIFO ACTION_FIFO [--jev-wait S]]\n"
                     "                           [--jev-foe] [--jev-foe-sel SEL[,SEL...]] [--jev-recs] [--jev-ramdump LIST] [--jev-wrec G:R[,G:R...]] [--jev-record [--jev-synth \"PASS|BUTTON[+BUTTON]|HOLD;...\"]]]\n"
                     "                [--card1 PATH | --no-card1] [--card1-scratch] [--card2 PATH | --no-card2] [--card2-scratch]\n"
+                    "                [--play-timer]\n"
                     "                [--save-pos X,Y,Z,ANG ...] (with --save-at: the saved player point and angle)\n"
                     "                [--save-car STAGE,AREA ...] (with --save-at: where the saved support car is parked)\n"
                     "                [--save-at MOMENT INDEX [--save-at ...] --save-card NAME [--save-card-from CARD] [--save-stage N ...] [--save-entry N ...]] [--state-at MOMENT STATE SUB]\n"
-                    "                [--support-at MOMENT] [--audio-wav FILE] [--no-audio] [--spu-snaps LIST DIR] [--cd-timing off|cpu] [--stage-setup-charge | --no-stage-setup-charge]\n");
+                    "                [--support-at MOMENT] [--audio-wav FILE] [--no-audio] [--spu-snaps LIST DIR] [--cd-timing off|cpu] [--stage-setup-charge | --no-stage-setup-charge]\n"
+                    "                [--option KEY=VALUE]... | --list-options | --version\n");
     return 2;
+}
+
+static void on_options_pass(void) {
+    pc_option_pass(Game_work[0], Game_work[1]);
+}
+
+/* The option table comes into force: the config file's, and over them those of --option (given[row], already stored). */
+static void start_options(const PcUserConfig *config, const int given[PC_OPT_COUNT], int cd_timing_given) {
+    for (int i = 0; i < PC_OPT_COUNT; i++) {
+        if (config != NULL && !given[i] && pc_option_in_config((PcOptionId)i)) {
+            pc_option_set((PcOptionId)i, config->options[i]);
+        }
+    }
+    if (!cd_timing_given) { /* --cd-timing fixes the timing of its run */
+        pc_fast_loading_install();
+    }
+    pc_fsr1_install();
+    pc_option_start();
+    for (int i = 0; i < PC_OPT_COUNT; i++) {
+        const char *reason = given[i] ? pc_option_value_reason((PcOptionId)i, pc_option_stored((PcOptionId)i)) : NULL;
+
+        if (reason != NULL && pc_option((PcOptionId)i) != pc_option_stored((PcOptionId)i)) { /* given its off value, a greyed row obeys */
+            fprintf(stderr, "pc_game: --option %s has no effect: %s\n", pc_option_row((PcOptionId)i)->key, reason);
+        }
+    }
+    pc_hooks_set_features_pass(on_options_pass);
 }
 
 static int setup_error(const char *what, const char *why) {
@@ -367,7 +405,6 @@ static int have_jev;
 /* --state-at: the game record's state and sub bytes (and the card screens' record) set at a moment, once; the run goes on */
 static PcStateAt state_at;
 static int have_state_at, state_at_done;
-extern u8 Game_work[];                  /* Game_work: byte 0 the state, byte 1 the sub-state */
 extern u8 Card_screen_work[];                  /* the card screens' record */
 
 /* --save-at: the game's save code, on the state of the moment. Up to PC_SAVE_MAX saves, each its own --save-at (the card then holds
@@ -747,12 +784,31 @@ static int desktop_command(int install) {
 }
 #endif
 
+static uint64_t virtual_ms(void) {
+    return pc_clock_now() / 9; /* 9000 ticks per second */
+}
+
+static void report_timer(void) {
+    char text[32];
+    Card20Extra time = pc_timer_read();
+    pc_timer_format(text, sizeof(text), time);
+    fprintf(stderr, "pc_game: play time %s%s\n", text, time.flags & CARD20_IMPORTED ? " (imported)" : "");
+}
+
 int main(int argc, char **argv) {
 #ifdef PC_GAME_LAUNCHER
     if (argc == 2 && (strcmp(argv[1], "--install-desktop") == 0 || strcmp(argv[1], "--uninstall-desktop") == 0)) {
         return desktop_command(strcmp(argv[1], "--install-desktop") == 0);
     }
 #endif
+    int silent = 0; /* --list-options prints the table alone */
+    int version_only = 0; /* --version alone: the line below and nothing else */
+    for (int a = 1; a < argc; a++) {
+        silent |= strcmp(argv[a], "--list-options") == 0;
+        version_only |= argc == 2 && strcmp(argv[a], "--version") == 0;
+    }
+    if (!silent) printf("%s %s\n", PC_APP_TITLE, pc_version());
+    if (version_only) return 0;
 #ifdef _WIN32
     /* Resolve before defaults or any output option is processed. Explicit --data-root overrides
      * the portable layout (the directory containing this executable); cwd is irrelevant. */
@@ -793,7 +849,9 @@ int main(int argc, char **argv) {
     PcFrontendOptions fe_opts;
     PcUserPaths user_paths;
     PcUserConfig user_config;
+    int show_timer = 0;
     int player = argc == 1, headless = 0, config_created = 0;
+    int option_given[PC_OPT_COUNT] = {0}, cd_timing_given = 0;
 
 #ifdef PC_GAME_LAUNCHER
     PcLauncherRequest launcher_request = PC_LAUNCHER_AUTO;
@@ -851,6 +909,8 @@ int main(int argc, char **argv) {
             if (pc_hooks_parse_frames(argv[++i], &frame_limit) != 0) {
                 return usage("--frames is not a count of at least 1");
             }
+        } else if (strcmp(argv[i], "--play-timer") == 0) {
+            show_timer = 1;
         } else if (strcmp(argv[i], "--ramhash") == 0 && i + 1 < argc) {
             ramhash_file = argv[++i];
         } else if (strcmp(argv[i], "--ramlines") == 0 && i + 1 < argc) {
@@ -936,11 +996,22 @@ int main(int argc, char **argv) {
             } else {
                 return usage("--cd-timing is not off or cpu");
             }
+            cd_timing_given = 1;
             pc_cpu_time_enable(cpu);
             pc_cd_set_seek_bit(!cpu);
             if (!cpu) {
                 printf("pc_game: cd timing: off (no CPU-time charges, Seek bit shown; the pre-2026-11-11 default, m7-cdflip1)\n");
             }
+        } else if (strcmp(argv[i], "--option") == 0 && i + 1 < argc) {
+            int row = pc_option_command(argv[++i], err, sizeof(err));
+
+            if (row < 0) {
+                return usage(err);
+            }
+            option_given[row] = 1;
+        } else if (strcmp(argv[i], "--list-options") == 0) {
+            pc_option_list(stdout);
+            return 0;
         } else if (strcmp(argv[i], "--stage-setup-charge") == 0) {
             /* the default since 2026-12-01 (m7-cdcharge5; opt-in from m7-cdcharge1): kept so explicit callers and older scripts run */
             pc_cpu_setup_charge_enable(1);
@@ -1264,6 +1335,9 @@ int main(int argc, char **argv) {
             return usage("--gpu-lead needs --dump-gpu-at");
         }
     }
+    if (cd_timing_given && option_given[PC_OPT_FAST_LOADING]) {
+        return usage("give only one --cd-timing or --option game.fast_loading");
+    }
     if (headless && (!player || fe_opts.window)) {
         return usage("--headless needs --play and excludes --window");
     }
@@ -1277,9 +1351,17 @@ int main(int argc, char **argv) {
             create_config = NULL;
         }
 #endif
+        int imported = 0;
+
         if (pc_user_paths(&user_paths, err, sizeof(err)) != 0 ||
+            (imported = pc_settings_import(user_paths.config_1_0, user_paths.config, err, sizeof(err))) < 0 ||
             pc_user_config_load(user_paths.config, &user_config, create_config, err, sizeof(err)) != 0) {
             return setup_error("player settings", err);
+        }
+        if (imported == 2) {
+            printf("pc_game: %s\n", err);
+        } else if (imported) {
+            printf("pc_game: settings copied once from the 1.0 file %s to %s\n", user_paths.config_1_0, user_paths.config);
         }
 #ifdef _WIN32
         printf("pc_game: player config: %s\n", user_paths.config);
@@ -1363,6 +1445,7 @@ int main(int argc, char **argv) {
             return usage("--card2-scratch needs --card2 PATH or an enabled player card 2");
         }
     }
+    start_options(player ? &user_config : NULL, option_given, cd_timing_given);
     if (fe_opts.fullscreen && !fe_opts.window) {
         return usage("--fullscreen needs a window");
     }
@@ -1549,6 +1632,10 @@ int main(int argc, char **argv) {
     pc_frontend_audio(frontend, audio);
     pc_kernel_init();
     pc_clock_reset();
+    if (player || show_timer || pc_card_model()->slot[0].player_card || pc_card_model()->slot[1].player_card) {
+        pc_timer_init(fe_opts.window ? pc_video_ticks_ms : virtual_ms);
+    }
+    if (show_timer) atexit(report_timer);
     if (audio != NULL) {
         /* before the first vblank: the sound clock anchored now, so the frames put are floor(ticks x 49 / 10) of this run (sound_clock.h) */
         pc_sound_reset();

@@ -18,6 +18,7 @@
 
 static PcHookFn checkpoint_fn;
 static PcHookFn pads_update_fn;
+static PcHookFn features_pass_fn;
 static PcPassObserver pass_observer;
 static PcPassObserver input_observer;
 static u32 cd_finishes;                 /* entries of Cd_request_finish */
@@ -35,6 +36,10 @@ PcHookFn pc_hooks_set_pads_update(PcHookFn fn) {
 
     pads_update_fn = fn;
     return old;
+}
+
+void pc_hooks_set_features_pass(PcHookFn fn) {
+    features_pass_fn = fn;
 }
 
 void pc_hook_pads_update(void) {
@@ -297,6 +302,9 @@ u32 pc_hooks_frames_completed(void) {
 void pc_hook_frame(void) {
     frame_calls++;
     tops_since_finish++;
+    if (features_pass_fn != NULL) {
+        features_pass_fn();
+    }
     if (pass_observer != NULL || input_observer != NULL) {
         PcPassEvent ev;
 

@@ -2,6 +2,7 @@
 #define PC_USER_CONFIG_H
 
 #include "user_paths.h"
+#include "../features/options/option_table.h"
 #include <stdio.h>
 
 #ifdef __cplusplus
@@ -39,6 +40,7 @@ typedef struct {
     char card2_path[PC_USER_PATH_MAX];
     int skip;
     char recent[PC_USER_RECENT_MAX][PC_USER_PATH_MAX];
+    int options[PC_OPT_COUNT]; /* the values of the 2.0 option table, as stored ([options]) */
     /* The 2.0 input layer (../features/input/input.h). An empty binding keeps the default. */
     char mouse[PC_USER_BUTTONS][PC_USER_BINDING_MAX];
     char keyboard_ok[PC_USER_BINDING_MAX], gamepad_ok[PC_USER_BINDING_MAX], mouse_ok[PC_USER_BINDING_MAX];
@@ -49,7 +51,8 @@ typedef struct {
 /* Names in wire bit order, shared by the INI keys and SDL binding adapter. */
 const char *pc_user_button_name(int index);
 void pc_user_config_init(PcUserConfig *config);
-/* Bad entries warn once and use their default. No disc access or SDL initialization. Returns -1 on an I/O error. */
+/* Returns -2 for a drive-relative card or disc on Windows, -1 for I/O errors.
+ * Other bad entries warn and use defaults. No disc access or SDL initialization. */
 int pc_user_config_parse(FILE *file, const char *path, PcUserConfig *config);
 /* Loads existing settings. With a non-NULL created, create a missing template and set *created to 1, or 0 on load.
  * With NULL, a missing file uses defaults without creating anything. */

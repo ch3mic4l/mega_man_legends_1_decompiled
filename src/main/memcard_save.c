@@ -1176,7 +1176,9 @@ s32 Card_load_slots(ScreenWork *w) {
         n_missing = 0;
         for (i = 0; i < 5; i++) {
             rec = Save_slot_records + i * 0x180;
+            PC_HOOK(timer_file, 1);
             res = Card_file_read(Card_selected_port, PS1_P(char, Save_file_names[i]), rec, 0x180) + 1;
+            PC_HOOK(timer_file, 0);
             switch (res) {
             case 0:
                 rec[0x109] = 1;
@@ -1536,7 +1538,9 @@ s32 Card_slot_save_load(ScreenWork *w) {
     case 10:
         w->timer--;
         if (w->timer == 0) {
+            PC_HOOK(timer_file, 1);
             result = Card_file_read(Card_selected_port, PS1_P(char, Save_file_names[Save_selected_slot]), Cd_sector_ring.bytes, 0x1F00);
+            PC_HOOK(timer_file, 0);
             if (result == 0) {
                 result = Save_image_check();
             }

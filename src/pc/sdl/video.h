@@ -15,6 +15,8 @@
 
 typedef struct PcVideo PcVideo;
 
+uint64_t pc_video_ticks_ms(void);
+
 /* Opt-in measurements; present_ns is sampled immediately after SDL_RenderPresent; draw_ns excludes the pacing wait. */
 typedef struct {
     uint64_t present_ns, draw_ns, wait_ns;
