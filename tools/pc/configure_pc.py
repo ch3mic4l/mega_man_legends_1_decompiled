@@ -16,7 +16,7 @@ Host `gcc -m64` compiles
     (the address translation and arena, `src/pc/gpu/` the ordering-table walker and the software GPU, `src/pc/gte/`
     the GTE, `src/pc/cd/` the disc image reader and the CD drive model, `src/pc/runtime/` also the virtual clock and the
     pad core, `src/pc/psyq/` the Psy-Q HLE);
-  * the SDL3 input `src/pc/sdl/` (keyboard and gamepad into the pad core), with the SDL3 headers, into `libpcsdl.a`: a
+  * the SDL3 input `src/pc/sdl/` (keyboard and gamepad into the pad core) and `src/pc/features/input/` (2.0's look, OK and mouse), with the SDL3 headers, into `libpcsdl.a`: a
     separate archive, so that `libpcrt.a` and the programs without SDL3 never need the headers;
   * the self-test program `src/pc/selftest/`, linked with both archives, `syms.ld`, `arena.ld` and the static SDL3;
   * the GPU test program `src/pc/gputest/` (synthetic ordering tables), the software-GPU test program
@@ -113,6 +113,7 @@ PCGAME_DIR = "src/pc/game/"
 FUNCTEST_DIR = "src/pc/functest/"
 CARDTEST_DIR = "src/pc/cardtest/"
 SDL_SRC_DIR = "src/pc/sdl/"
+INPUT_FEATURE_DIR = "src/pc/features/input/"     # the 2.0 input layer: pad_sdl.c calls it, so it is in libpcsdl.a too
 WIN_DIR = "src/pc/win/"       # the Windows build's stand-ins (tools/pc/win/configure_win.py, docs/pc-windows.md): never in a Linux tree
 RUNTIME_PREFIX = "src/pc/"
 SELFTEST_NAME = "pc_selftest"
@@ -826,7 +827,7 @@ def pc_sources(root):
               (CDTEST_DIR, cdtest), (CDCHECK_DIR, cdcheck), (XATEST_DIR, xatest), (XACHECK_DIR, xacheck),
               (XAPLAY_DIR, xaplay), (PADTEST_DIR, padtest), (PADINPUT_DIR, padinput), (DATATEST_DIR, datatest),
               (DATACHECK_DIR, datacheck), (SANTEST_DIR, santest), (THREADTEST_DIR, threadtest), (PCGAME_DIR, pcgame),
-              (LIBGTETEST_DIR, libgtetest), (SNDTEST_DIR, sndtest), (SPUTEST_DIR, sputest), (VIDEOTEST_DIR, videotest), (FUNCTEST_DIR, functest), (CARDTEST_DIR, cardtest), (SDL_SRC_DIR, sdl)]
+              (LIBGTETEST_DIR, libgtetest), (SNDTEST_DIR, sndtest), (SPUTEST_DIR, sputest), (VIDEOTEST_DIR, videotest), (FUNCTEST_DIR, functest), (CARDTEST_DIR, cardtest), (SDL_SRC_DIR, sdl), (INPUT_FEATURE_DIR, sdl)]
     for rel in every:
         top = rel.split("/")[1]
         if top == "logo" or rel.startswith(CALLMAP_DIR) or rel.startswith(WIN_DIR):
