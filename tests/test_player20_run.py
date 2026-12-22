@@ -56,7 +56,7 @@ def test_the_1_0_1_program_comes_from_its_archive(tmp_path, monkeypatch):
 
 def test_without_a_disc_none_is_staged(tmp_path, monkeypatch):
     def step(label, wdir, lines, **kw):
-        assert lines[-1].endswith(r'-File bin\player20.ps1 -NoDisc')
+        assert lines[-1].endswith(r'-File bin\player20.ps1 -NoDisc') and not kw['home_only']
         assert sorted(kw['inputs']) == ['bin/pc_game.exe', 'bin/player20.ps1', 'cards/legacy.mcd', 'cards/other.mcd']
         return 0, ['player20: PASS (1 checks, 0 failed)']
     monkeypatch.setattr(p20.rr, 'ROOT', tmp_path)
