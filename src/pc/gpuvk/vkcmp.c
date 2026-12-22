@@ -1,6 +1,6 @@
 /* pc_gpuvkcmp: the comparison harness of the 2.0 Vulkan renderer (docs/design-2.0/renderer-plan.md, "Comparison harness").
  *
- *     pc_gpuvkcmp [--scale N] [--device NAME] [--strict] FILE
+ *     pc_gpuvkcmp [--scale N] [--device NAME] [--strict] [--wrong-pixel CODE] FILE
  *
  * FILE is a `GPUSCN02` scene file: a capture of the game's GPU input (`pc_game --dump-gpu-at`, src/pc/gpu/gpucap.h) or the
  * synthetic scenes of `pc_gpusoft --export-scenes`. Every word of it goes to both renderers, the software GPU (gpu_soft, the
@@ -18,6 +18,10 @@
  *                 differ (TOL_PERMILLE of the pixels the class touched), and a Gouraud colour by at most TOL_GOURAUD_STEP.
  * `--strict` makes the tolerance the exit status: 0 inside, 1 outside. Without it the table is a report and the status is 0.
  * 2: usage or a bad file; 3: Vulkan could not start (no loader, no device: the message says which).
+ *
+ * `--wrong-pixel CODE` is the negative control: after the first in-scope command of the exact class CODE (hexadecimal, `20`)
+ * that changes a pixel, one bit of one such pixel is flipped in the Vulkan VRAM, before the comparison reads it. A
+ * comparison that works then counts exactly one differing pixel more, and `--strict` ends with 1. No such command: 2.
  *
  * It prints counts only, never pixels; a capture's VRAM (game data) is read and never written anywhere. */
 #include "gpu_soft.h"
@@ -55,7 +59,13 @@ typedef struct {
 static Row rows[2][256];
 static u16 prev[VRAM_WORDS], cur[VRAM_WORDS], patch[VRAM_WORDS];
 
-static u32 le32(const u8 *p) {
+/* --wrong-pixel: the command code whose first picture gets one wrong pixel (NO_CODE: none), and whether it has it */
+#define NO_CODE 0x100u
+static u32 wrong_code = NO_CODE;
+static int wrong_done;
+
+/* the four bytes of a little-endian word of the scene file */
+static u32 le32(const u8 p[4]) {
     return (u32)p[0] | ((u32)p[1] << 8) | ((u32)p[2] << 16) | ((u32)p[3] << 24);
 }
 
@@ -109,6 +119,28 @@ static void class_name(u32 cmd, char *out, size_t n) {
     }
 }
 
+/* The negative control's wrong pixel: the lowest red bit of the first pixel the command just changed, on the Vulkan side only.
+ * 0 (also when the command changed no pixel: the next one of its code is tried), or -1 when the Vulkan side failed. */
+static int spoil_pixel(void) {
+    const u16 *soft = gpu_soft_vram();
+    size_t i;
+
+    for (i = 0; i < VRAM_WORDS && soft[i] == prev[i]; i++) {
+    }
+    if (i < VRAM_WORDS) {
+        u16 wrong = soft[i] ^ 1u;
+        u32 x = (u32)(i % VRAM_W), y = (u32)(i / VRAM_W);
+
+        if (!gpu_vk_write_vram(x, y, 1, 1, &wrong)) {
+            return -1;
+        }
+        printf("pc_gpuvkcmp: negative control: one wrong pixel at %u,%u after a %02Xh command\n", (unsigned)x, (unsigned)y,
+               (unsigned)wrong_code);
+        wrong_done = 1;
+    }
+    return 0;
+}
+
 /* Compares the two VRAMs after a command of code `cmd`, adds the result to its row and puts the Vulkan VRAM back in step.
  * 0, or -1 when the Vulkan side failed. */
 static int compare(u32 cmd, int scope) {
@@ -117,6 +149,9 @@ static int compare(u32 cmd, int scope) {
     u32 x, y, x0 = VRAM_W, y0 = VRAM_H, x1 = 0, y1 = 0;
     uint64_t differ = 0;
 
+    if (scope && cmd == wrong_code && !wrong_done && spoil_pixel() != 0) {
+        return -1;
+    }
     if (!gpu_vk_read_vram(0, 0, VRAM_W, VRAM_H, cur)) {
         return -1;
     }
@@ -240,8 +275,9 @@ static u8 *read_file(const char *path, size_t *size) {
     return data;
 }
 
-/* every scene of a GPUSCN02 image (the layout: src/pc/gpusoft/playscenes.c). 0, 2 (bad file) or 3 (Vulkan failed). */
-static int play_image(const u8 *data, size_t size, u32 *scenes) {
+/* every scene of a GPUSCN02 image, the file's bytes: "GPUSCN02", the scene count at 8, the scenes from 12 (the layout:
+ * src/pc/gpusoft/playscenes.c). 0, 2 (bad file) or 3 (Vulkan failed). */
+static int play_image(const u8 data[], size_t size, u32 *scenes) {
     size_t pos = 12;
     u32 count, s;
 
@@ -356,6 +392,12 @@ int main(int argc, char **argv) {
             scale = (u32)strtoul(argv[++i], NULL, 10);
         } else if (strcmp(argv[i], "--device") == 0 && i + 1 < argc) {
             device = argv[++i];
+        } else if (strcmp(argv[i], "--wrong-pixel") == 0 && i + 1 < argc) {
+            wrong_code = (u32)strtoul(argv[++i], NULL, 16);
+            if (wrong_code >= NO_CODE || !(is_draw(wrong_code) || wrong_code == 0xA0) || is_interpolated(wrong_code)) {
+                fprintf(stderr, "pc_gpuvkcmp: --wrong-pixel: %s is not the code of an exact class\n", argv[i]);
+                return 2;
+            }
         } else if (argv[i][0] != '-' && file == NULL) {
             file = argv[i];
         } else {
@@ -364,7 +406,7 @@ int main(int argc, char **argv) {
         }
     }
     if (file == NULL) {
-        fprintf(stderr, "usage: pc_gpuvkcmp [--scale N] [--device NAME] [--strict] FILE\n");
+        fprintf(stderr, "usage: pc_gpuvkcmp [--scale N] [--device NAME] [--strict] [--wrong-pixel CODE] FILE\n");
         return 2;
     }
     data = read_file(file, &size);
@@ -390,6 +432,10 @@ int main(int argc, char **argv) {
     gpu_vk_shutdown();
     if (r != 0) {
         return r;
+    }
+    if (wrong_code != NO_CODE && !wrong_done) {
+        fprintf(stderr, "pc_gpuvkcmp: --wrong-pixel: no in-scope %02Xh command changed a pixel\n", (unsigned)wrong_code);
+        return 2;
     }
     printf("pc_gpuvkcmp: %u scene(s) of %s\n", (unsigned)scenes, file);
     outside = print_rows(1);
