@@ -946,7 +946,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane9 | m7-glyphpre1 r1: docs/design-2.0/glyphs.md tools/glyph_census.py tests/test_glyph_census.py | released |
 | lane6 | m7-textnames1fix1 r1: m7-textnames1fix1 r1 (BASE `692ae753f1`, the unit inventory reader refuses malformed input): `docs/claims.md` (own row), `tools/pc/stage_spawns.py`, `tests/test_stage_spawns.py`; local test: lane tip (orchestrator) | released |
 | decomp | m7-textnames1fix2 r1: m7-textnames1fix2 r1 (BASE `c0e655281e`, the merge key `<<` refused at every depth): `docs/claims.md` (own row), `tools/gen_ovl_yaml.py` (the loader and its docstring), `tools/pc/stage_spawns.py`, `tests/test_stage_spawns.py`, `tests/test_ovl_segment_names.py`; local test: lane tip (orchestrator) | released |
-| lane4 | m7-testbuild20afix1 r1: m7-testbuild20afix1 r1: `docs/claims.md` (own row), `src/pc/features/settings/settings_import.c`, `src/pc/features/settings/settings_import.h`, `src/pc/game/pc_main.c` (the import call), `src/pc/win/paths_test_win.c`, `tests/test_beside10.py`, `docs/playing.md`, `docs/pc-windows.md` | live |
+| lane4 | m7-testbuild20afix1 r1: m7-testbuild20afix1 r1: `docs/claims.md` (own row), `src/pc/features/settings/settings_import.c`, `src/pc/features/settings/settings_import.h`, `src/pc/game/pc_main.c` (the import call), `src/pc/win/paths_test_win.c`, `tests/test_beside10.py`, `docs/playing.md`, `docs/pc-windows.md` | released |
 
 ## Coordination point: `game_80037534.c`
 
