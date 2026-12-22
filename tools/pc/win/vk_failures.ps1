@@ -30,6 +30,9 @@ New-Item -ItemType Directory -Path $root | Out-Null
 $env:SDL_VIDEO_DRIVER = 'offscreen'
 $env:SDL_AUDIO_DRIVER = 'dummy'
 $env:SDL_RENDER_DRIVER = 'software'
+# Off the "windows" video driver SDL's software renderer first tries a GPU renderer of its own behind the window, on Windows SDL's Vulkan
+# one too: that would run on the stand-in, which answers our presenter's calls only. The game's own window never takes that way.
+$env:SDL_FRAMEBUFFER_ACCELERATION = '0'
 $env:MML_VK_PRESENT = '1'
 $env:MML_VK_DEVICE = $null
 $rows = @([IO.File]::ReadAllLines((Join-Path $fakes 'vk_failures.txt')) | Where-Object { $_ -and -not $_.StartsWith('#') })

@@ -38,7 +38,8 @@ def program(tmp_path_factory):
 def run(program, case, **extra):
     env = {k: v for k, v in os.environ.items() if k not in ("DISPLAY", "WAYLAND_DISPLAY", "MML_VK_PRESENT", "MML_VK_DEVICE")}
     env.pop("SDL_VULKAN_LIBRARY", None)
-    env.update(SDL_VIDEO_DRIVER="offscreen", SDL_AUDIO_DRIVER="dummy", SDL_RENDER_DRIVER="software", **extra)
+    env.update(SDL_VIDEO_DRIVER="offscreen", SDL_AUDIO_DRIVER="dummy", SDL_RENDER_DRIVER="software",
+               SDL_FRAMEBUFFER_ACCELERATION="0", **extra)     # no GPU renderer of SDL's own behind the software one: it would use the stand-in
     p = subprocess.run([str(program), case], env=env, capture_output=True, text=True, timeout=300)
     assert p.returncode == 0 and "vkpresent: PASS" in p.stdout, p.stdout + p.stderr
     return p
