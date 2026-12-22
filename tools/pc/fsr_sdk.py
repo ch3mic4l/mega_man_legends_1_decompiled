@@ -7,9 +7,13 @@ in a folder OUTSIDE the checkout, as the Vulkan headers are (tools/pc/vk_sdk.py,
 holds only our own shims and scripts (tools/pc/fsr/).
 
     .venv/bin/python tools/pc/fsr_sdk.py path                    print the folder (and nothing else)
-    .venv/bin/python tools/pc/fsr_sdk.py fetch [--archives DIR]  download (or take from DIR) and verify the pinned archives, unpack
+    .venv/bin/python tools/pc/fsr_sdk.py fetch [--archives DIR] [--keep]
+                                                                 download (or take from DIR) and verify the pinned archives, unpack
                                                                  ONLY the kit's MIT-listed upscaler, API and Vulkan backend files,
-                                                                 check each against the kit's licence list, apply our two edits
+                                                                 (and the one header of another part they include: KIT_FILES),
+                                                                 check each against the kit's licence list, apply our two edits;
+                                                                 --keep: nothing when the folder already holds this fetch (a
+                                                                 second target then reuses the shaders and the first target stays)
     .venv/bin/python tools/pc/fsr_sdk.py build [--target linux|windows] [-j N]
                                                                  the HLSL-capable shader compiler (from the glslang source vk_sdk
                                                                  fetched), both versions' shaders to SPIR-V with their tables, the
@@ -72,7 +76,13 @@ SHIMS = ROOT / "tools/pc/fsr"
 KIT_ROOT = "Kits/FidelityFX"
 # the only parts of the kit this build may touch; each file in them must be on the kit's MIT list
 KIT_PREFIXES = (f"{KIT_ROOT}/api/", f"{KIT_ROOT}/backend/vk/", f"{KIT_ROOT}/upscalers/")
+# single files outside those parts that their code includes by a relative path (checked against the MIT list like the rest):
+# the FSR 3 upscaler's resource list includes the frame interpolation one (identifiers only; no frame generation code is built)
+KIT_FILES = (f"{KIT_ROOT}/framegeneration/fsr3/include/gpu/frameinterpolation/ffx_frameinterpolation_resources.h",)
 LICENSE_DOC = "docs/license.md"
+# files a finished fetch leaves (is_fetched and the completeness check look for them)
+FETCH_LEAVES = ("licenses/FidelityFX-SDK/license.md", "licenses/FidelityFX-SDK/MIT.txt", "licenses/miniz/LICENSE",
+               f"src/kit/{KIT_ROOT}/backend/vk/ffx_vk.cpp", "src/miniz/miniz.c")
 TARGETS = ("linux", "windows")
 MINGW_TRIPLE = "x86_64-w64-mingw32"
 LIB_NAME = "libmml_ffx_fsr_vk.a"
@@ -160,6 +170,14 @@ def run(cmd, what, cwd=None, capture=False):
     return r.stdout if capture else None
 
 
+def version_line(cmd, what):
+    """The first line a program prints for `--version`; no line at all is a Problem (not the program expected)."""
+    lines = run(cmd, f"{what}: version", capture=True).strip().splitlines()
+    if not lines or not lines[0].strip():
+        raise Problem(f"{what}: `--version` printed nothing")
+    return lines[0].strip()
+
+
 def write_json(path, data):
     tmp = Path(str(path) + ".part")
     tmp.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
@@ -220,6 +238,18 @@ def edit_once(path, old, new, what):
     Path(path).write_text(text.replace(old, new))
 
 
+def fetched_tools(entries):
+    return [{k: entries[n][k] for k in ("name", "url", "sha256")} for n in sorted(entries)]
+
+
+def is_fetched(dest, entries):
+    """True when `dest` holds the kit fetched from exactly these lock entries (its record names the same archives and
+    the files fetch leaves are there). Anything else (no record, an unreadable or older one, a file gone) is False."""
+    record = read_json(dest / "fetched.json")
+    return (record is not None and record.get("tools") == fetched_tools(entries)
+            and all((dest / rel).is_file() for rel in FETCH_LEAVES))
+
+
 def fetch(dest, entries, archives=None):
     dest.mkdir(parents=True, exist_ok=True)
     for stale in ("fetched.json", "shaders.json", *(f"built-{t}.json" for t in TARGETS)):
@@ -229,7 +259,7 @@ def fetch(dest, entries, archives=None):
     for sub in ("src", "licenses", "gen", "lib", "obj"):
         shutil.rmtree(dest / sub, ignore_errors=True)
     src = dest / "src" / "kit"
-    vk_sdk.unpack(kit, src, lambda rel: rel.startswith(KIT_PREFIXES) or rel == LICENSE_DOC)
+    vk_sdk.unpack(kit, src, lambda rel: rel.startswith(KIT_PREFIXES) or rel in KIT_FILES or rel == LICENSE_DOC)
     doc = src / LICENSE_DOC
     if not doc.is_file():
         raise Problem(f"{KIT}: the archive holds no {LICENSE_DOC}")
@@ -237,6 +267,9 @@ def fetch(dest, entries, archives=None):
     used = sorted(p.relative_to(src).as_posix() for p in (src / "Kits").rglob("*") if p.is_file())
     if not any(u.endswith("/ffx_vk.cpp") for u in used):
         raise Problem(f"{KIT}: the archive holds no {KIT_ROOT}/backend/vk/ffx_vk.cpp")
+    absent = [f for f in KIT_FILES if f not in used]
+    if absent:
+        raise Problem(f"{KIT}: the archive holds no {absent[0]}")
     unlisted = [u for u in used if u not in listed]
     if unlisted:
         shutil.rmtree(src, ignore_errors=True)
@@ -255,7 +288,7 @@ def fetch(dest, entries, archives=None):
     edit_once(internal / "ffx_provider.h", PROVIDER_ANCHOR, PROVIDER_INSERT + PROVIDER_ANCHOR, "edit 1 (provider stand-in)")
     edit_once(internal / "ffx_internal_types.h", CONTEXT_SIZE_OLD, CONTEXT_SIZE_NEW, "edit 2 (context size)")
     write_json(dest / "fetched.json", {"kit_files": len(used), "mit_listed": len(listed),
-                                       "tools": [{k: entries[n][k] for k in ("name", "url", "sha256")} for n in sorted(entries)]})
+                                       "tools": fetched_tools(entries)})
     print(f"fsr_sdk: {len(used)} kit files (all on the MIT list of {len(listed)}) and miniz in {dest}")
 
 
@@ -526,7 +559,7 @@ def build_shaders(dest, glslang, njobs):
     shutil.rmtree(gen, ignore_errors=True)
     (gen / "spv").mkdir(parents=True)
     dirs = include_dirs(dest)
-    version = run([glslang, "--version"], "shader compiler: version", capture=True).splitlines()[0].strip()
+    version = version_line([glslang, "--version"], "shader compiler")
     work, plan = [], {}
     for prefix, blob_file in UPSCALERS:
         passes, options = upscaler_passes(dest, blob_file)
@@ -715,7 +748,7 @@ def build(dest, vk_dest, key, target, njobs, env=None):
         build_shaders(dest, build_glslang(dest, vk_dest, njobs), njobs)
     lib, count = build_library(dest, vk_dest, target, tc, njobs)
     exe = build_test(dest, vk_dest, target, tc, lib)
-    version = run([tc["cxx"], "--version"], f"compiler version ({target})", capture=True).splitlines()[0].strip()
+    version = version_line([tc["cxx"], "--version"], f"compiler ({target})")
     record = {"key": key, "target": target, "compiler": version, "objects": count,
               "files": {k: {"sha256": vk_sdk.sha256_of(p), "size": p.stat().st_size} for k, p in built_files(dest, target).items()}}
     write_json(dest / f"built-{target}.json", record)
@@ -756,6 +789,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("action", choices=("path", "fetch", "build", "check", "test-path"))
     ap.add_argument("--archives", type=Path, help="fetch: a folder that already holds the pinned archives (no download)")
+    ap.add_argument("--keep", action="store_true", help="fetch: leave a folder alone that already holds the kit of this lock "
+                    "(a second target then reuses the shaders; without it fetch starts the folder again)")
     ap.add_argument("--target", choices=TARGETS, default="linux", help="build, check, test-path: the system to build for")
     ap.add_argument("-j", type=int, default=jobs.PC_JOBS, help=f"build: parallel jobs (at most {jobs.PC_JOBS})")
     a = ap.parse_args(argv)
@@ -769,7 +804,10 @@ def main(argv=None):
         elif a.action == "test-path":
             print(built_files(dest, a.target)["test"])
         elif a.action == "fetch":
-            fetch(dest, entries, a.archives)
+            if a.keep and is_fetched(dest, entries):
+                print(f"fsr_sdk: {dest} already holds the fetched kit (kept)")
+            else:
+                fetch(dest, entries, a.archives)
         elif a.action == "build":
             build(dest, vk_sdk.sdk_dir(vk_entries), key, a.target, max(1, min(a.j, jobs.PC_JOBS)))
         else:

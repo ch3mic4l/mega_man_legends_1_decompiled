@@ -362,7 +362,7 @@ endif
 .PHONY: pc-fsr-sdk pc-fsr-test pc-fsr-gpu
 FSR_TARGET ?= linux
 pc-fsr-sdk:
-	$(PYTHON) tools/pc/fsr_sdk.py fetch $(if $(FSR_ARCHIVES),--archives '$(FSR_ARCHIVES)')
+	$(PYTHON) tools/pc/fsr_sdk.py fetch --keep $(if $(FSR_ARCHIVES),--archives '$(FSR_ARCHIVES)')
 	$(PYTHON) tools/pc/fsr_sdk.py build --target $(FSR_TARGET) -j$(PC_JOBS)
 	$(PYTHON) tools/pc/fsr_sdk.py check --target $(FSR_TARGET)
 PC_FSR_ENV = $(if $(FSR_SWDRIVER),icd="$$($(PYTHON) tools/pc/vk_sdk.py swdriver)" && VK_ICD_FILENAMES="$$icd" VK_DRIVER_FILES="$$icd")

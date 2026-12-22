@@ -28,6 +28,8 @@ copies or substantial portions of the Software.
 """
 
 K = "Kits/FidelityFX"
+# the one file outside the three parts that the build keeps (fsr_sdk.KIT_FILES)
+FI_RESOURCES = f"{K}/framegeneration/fsr3/include/gpu/frameinterpolation/ffx_frameinterpolation_resources.h"
 KIT_FILES = {
     f"{K}/api/internal/ffx_provider.h": "#pragma once\nstruct InternalContextHeader\n{\n};\n",
     f"{K}/api/internal/ffx_internal_types.h": "#pragma once\n#define FFX_SDK_DEFAULT_CONTEXT_SIZE (1024 * 128)\n",
@@ -43,6 +45,7 @@ KIT_FILES = {
     f"{K}/upscalers/fsr3/internal/shaders/ffx_fsr3upscaler_one_pass.hlsl": '#include "common.h"\n// FFX_FSR3UPSCALER_OPTION_A\n',
     f"{K}/upscalers/fsr3/internal/shaders/ffx_fsr2_two_pass.hlsl": "// FFX_FSR2_OPTION_A\n",
     f"{K}/upscalers/fsr3/include/gpu/common.h": "// nothing\n",
+    FI_RESOURCES: "// identifiers\n",
 }
 OUTSIDE = {"Kits/FidelityFX/framegeneration/x.cpp": "int binary_only;\n", "README.md": "kit\n"}
 
@@ -144,7 +147,7 @@ import os, shutil, sys
 name, args = os.path.basename(sys.argv[0]).replace("x86_64-w64-mingw32-", ""), sys.argv[1:]
 if name == "cmake":
     phase = "cmake-build" if "--build" in args else "cmake-configure"
-elif name == "glslang":
+elif name in ("glslang", "glslang-hlsl"):  # the build keeps its compiler under the second name
     phase = "glslang-version" if "--version" in args else "glslang-compile"
 elif name in ("g++", "gcc"):
     kind = "cxx" if name == "g++" else "cc"
@@ -163,7 +166,8 @@ if phase == "cmake-build":
     if not skip:
         shutil.copyfile(os.environ["FAKE_GLSLANG"], os.path.join(tree, "StandAlone", "glslang"))
 elif phase in ("glslang-version", "cxx-version", "cc-version"):
-    print(name + " stand-in 1.0")
+    if not skip:
+        print(name + " stand-in 1.0")
 elif phase == "glslang-compile":
     if not skip:
         opt = [a for a in args if a.startswith("-DFFX_") and "_OPTION_A=" in a]
@@ -397,7 +401,7 @@ def test_fetch_keeps_only_the_listed_parts_and_applies_both_edits(ground):
     dest, _, _ = ground
     src = dest / "src/kit"
     kept = sorted(p.relative_to(src).as_posix() for p in src.rglob("*") if p.is_file())
-    assert kept == sorted([*KIT_FILES, "docs/license.md"])  # nothing of framegeneration/, no README
+    assert kept == sorted([*KIT_FILES, "docs/license.md"])  # of framegeneration/ only the one named file, no README
     provider = (src / K / "api/internal/ffx_provider.h").read_text()
     assert provider.count('#include "mml_ffx_provider_external.h"') == 1
     assert provider.index("mml_ffx_provider_external.h") < provider.index("struct InternalContextHeader")
@@ -456,6 +460,27 @@ def test_fetch_refuses_a_kit_without_its_licence_file_or_backend(tmp_path):
     with pytest.raises(fsr_sdk.Problem, match="holds no Kits/FidelityFX/backend/vk/ffx_vk.cpp"):
         fsr_sdk.fetch(dest, entries, arch)
     assert not (dest / "fetched.json").exists()
+
+
+def test_the_one_file_kept_from_outside_the_three_parts_is_named_exactly():
+    assert fsr_sdk.KIT_FILES == (FI_RESOURCES,)
+    assert not FI_RESOURCES.startswith(fsr_sdk.KIT_PREFIXES)
+
+
+def test_fetch_refuses_a_kit_without_the_single_file_kept_from_outside(tmp_path):
+    files = {k: v for k, v in KIT_FILES.items() if k != FI_RESOURCES}
+    dest, entries, arch = refetch(tmp_path, kit_files=files)
+    with pytest.raises(fsr_sdk.Problem, match="holds no .*ffx_frameinterpolation_resources.h"):
+        fsr_sdk.fetch(dest, entries, arch)
+    assert not (dest / "fetched.json").exists()
+
+
+def test_fetch_refuses_the_single_file_from_outside_when_it_is_not_on_the_mit_list(tmp_path):
+    dest, entries, arch = refetch(tmp_path, doc=license_md(sorted(set(KIT_FILES) - {FI_RESOURCES})))
+    with pytest.raises(fsr_sdk.Problem, match="1 file.s. of the parts this build uses are not on the kit's MIT list") as e:
+        fsr_sdk.fetch(dest, entries, arch)
+    assert "ffx_frameinterpolation_resources.h" in str(e.value)
+    assert not (dest / "src/kit").exists() and not (dest / "fetched.json").exists()
 
 
 @pytest.mark.parametrize("path,text,match", [
@@ -703,6 +728,7 @@ def test_run_reports_status_missing_program_and_timeout(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("child,match", [
     ("cmake-build", "the build left no StandAlone/glslang"),
+    ("glslang-version", "`--version` printed nothing"),
     ("glslang-compile", "the compiler wrote no "),
     ("cxx-link", "no fsrtest was written"),
 ])
@@ -857,6 +883,43 @@ def test_main_path_check_and_exit_codes(monkeypatch, tmp_path, capsys):
     with pytest.raises(SystemExit) as e:
         fsr_sdk.main(["build", "--target", "macos"])
     assert e.value.code == 2
+
+
+def test_is_fetched_only_for_the_record_of_these_entries_with_its_files(tmp_path):
+    entries = make_archives(tmp_path / "arch")
+    dest = tmp_path / "dest"
+    assert not fsr_sdk.is_fetched(dest, entries)  # absent
+    fsr_sdk.fetch(dest, entries, tmp_path / "arch")
+    assert fsr_sdk.is_fetched(dest, entries)
+    for name in (fsr_sdk.KIT, fsr_sdk.MINIZ):  # another archive of either tool: not the same fetch
+        other = {k: dict(v) for k, v in entries.items()}
+        other[name]["sha256"] = "1" * 64
+        assert not fsr_sdk.is_fetched(dest, other)
+    for rel in fsr_sdk.FETCH_LEAVES:  # a file fetch leaves is gone
+        saved = (dest / rel).read_bytes()
+        (dest / rel).unlink()
+        assert not fsr_sdk.is_fetched(dest, entries), rel
+        (dest / rel).write_bytes(saved)
+    assert fsr_sdk.is_fetched(dest, entries)
+    for content in ("", "{\"tools\": [", "[1]", "{}"):  # empty, half-written, another shape, no tool list
+        (dest / "fetched.json").write_text(content)
+        assert not fsr_sdk.is_fetched(dest, entries), content
+
+
+def test_main_fetch_keep_reuses_only_a_fetched_folder(tmp_path, monkeypatch, capsys):
+    entries = make_archives(tmp_path / "arch")
+    dest = tmp_path / "dest"
+    fsr_sdk.fetch(dest, entries, tmp_path / "arch")
+    monkeypatch.setenv("MML_FSR_SDK", str(dest))
+    monkeypatch.setattr(fsr_sdk, "lock_entries", lambda: entries)
+    calls = []
+    monkeypatch.setattr(fsr_sdk, "fetch", lambda *a: calls.append(a))
+    (dest / "shaders.json").write_text("{}")
+    assert fsr_sdk.main(["fetch", "--keep"]) == 0 and calls == []
+    assert "already holds the fetched kit (kept)" in capsys.readouterr().out and (dest / "shaders.json").is_file()
+    assert fsr_sdk.main(["fetch"]) == 0 and len(calls) == 1  # without --keep: always again
+    (dest / "licenses/miniz/LICENSE").unlink()
+    assert fsr_sdk.main(["fetch", "--keep"]) == 0 and len(calls) == 2  # an incomplete folder is fetched again
 
 
 def test_main_check_is_0_only_for_a_complete_folder(ground, monkeypatch, capsys):

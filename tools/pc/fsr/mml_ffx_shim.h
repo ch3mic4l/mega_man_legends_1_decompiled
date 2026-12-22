@@ -7,6 +7,7 @@
 #define MML_FFX_SHIM_H
 #ifdef __cplusplus
 
+#include <math.h> /* the kit calls floor() and log2() unqualified without including it (g++ 13 does not pull it in) */
 #include <cstdarg>
 #include <cstddef>
 #include <cstdint>
@@ -18,6 +19,12 @@
 /* The `ui64` integer suffix (`0x1ui64`): a literal operator. The standard reserves suffixes without `_`;
  * GCC accepts the declaration (-Wno-literal-suffix in the build). */
 constexpr unsigned long long operator""ui64(unsigned long long v) { return v; }
+
+/* The kit's own macro (api/internal/ffx_util.h, the same tokens), used by one file that does not include that header
+ * when it is built for neither Windows nor a console. */
+#ifndef FFX_UNUSED
+#define FFX_UNUSED(x) ((void)(x))
+#endif
 
 #ifndef _WIN32
 /* Everything below exists in MinGW's own headers; only a system without Microsoft's C library needs it. */
