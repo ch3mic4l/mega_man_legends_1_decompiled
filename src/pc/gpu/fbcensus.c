@@ -440,7 +440,7 @@ static void observe(int kind, const u32 *words, u32 count, void *user) {
     (void)user;
     switch (kind) {
     case GPU_SOFT_TAP_OT_PACKET:
-        c.in_packet = count;
+        c.in_packet = count;        /* 0 with no words: the packet's end (gpu_soft_sink), so a command sent directly after a cut packet is not its */
         c.packet_off = (const u8 *)words >= g_arena && (const u8 *)words < g_arena_end ? (u32)((const u8 *)words - g_arena) : 0xFFFFFFFEu;
         break;
     case GPU_SOFT_TAP_GP0_CMD:

@@ -95,6 +95,19 @@ def test_an_offscreen_drawing_area_counts_for_its_frame_and_the_next_only(driver
 
 
 @needs_gcc
+def test_an_upload_over_a_drawn_area_is_a_case(driver, tmp_path):
+    _, rows = play(driver, "more", tmp_path)
+    assert [brief(r) for r in rows if r["class"] == "UPLOAD"] == [
+        ("UPLOAD", 0xA0, "direct", (520, 260, 2, 1), None, 0, 0, "drawn", (512, 256, 64, 64), 1, 2, 102, 5, None)]
+
+
+@needs_gcc
+def test_a_direct_command_after_a_cut_packet_is_not_the_packets(driver, tmp_path):
+    _, rows = play(driver, "more", tmp_path)
+    assert [brief(r) for r in rows if r["class"] != "UPLOAD"] == [CASES["TEXPAGE"]]         # direct, no packet address
+
+
+@needs_gcc
 def test_the_hook_is_inert_until_it_is_started(driver, tmp_path):
     head, rows = play(driver, "off", tmp_path)
     assert rows == [] and head["frames"] == 0 and head["commands"] == 0
@@ -147,9 +160,9 @@ def world(tmp_path):
     return tmp_path
 
 
-def run(world, capsys, manifest="manifest.yaml", nm=("--nm", "nm.txt")):
+def run(world, capsys, manifest="manifest.yaml", nm=("--nm", "nm.txt"), symbols="sym", overlays="overlays.yaml", out="out.tsv"):
     args = ["merge", "--legs", str(world / "legs"), "--config", str(world / manifest), nm[0], str(world / nm[1]), "--out",
-            str(world / "out.tsv"), "--symbols", str(world / "sym"), "--overlays", str(world / "overlays.yaml")]
+            str(world / out), "--symbols", str(world / symbols), "--overlays", str(world / overlays)]
     rc = fb.main(args)
     out = capsys.readouterr()
     return rc, out.out, out.err
@@ -211,6 +224,25 @@ def test_identity_another_symbol_table_names_other_builders(world, capsys):
     (world / "nm.txt").write_text(NM.replace("Stage_image_load", "Movie_frame_show"))
     assert run(world, capsys)[0] == 0
     assert "Movie_frame_show (LoadImage)" in (world / "out.tsv").read_text()
+
+
+def test_identity_another_symbols_folder_names_other_packets(world, capsys):
+    (world / "sym2").mkdir()
+    (world / "sym2" / "symbols.us.main.txt").write_text("Menu_window_prims = 0x80098A00;\n")
+    (world / "sym2" / "symbols.us.ovl.st05.txt").write_text("St05_other = 0x80140010;\n")
+    assert run(world, capsys, symbols="sym2")[0] == 0
+    rows = {(r["leg"], r["class"]): r["builder"] for r in fb.read_table(world / "out.tsv")}
+    assert rows[("leg-a", "TEX")] == "Menu_window_prims" and rows[("leg-b", "COPY")] == "St05_other"
+
+
+def test_identity_another_overlay_table_changes_the_coverage_and_the_symbol_file(world, capsys):
+    (world / "ovl2.yaml").write_text("units:\n- id: st05\n  kind: stage\n- id: st06\n  kind: stage\n")
+    rc, out, _ = run(world, capsys, overlays="ovl2.yaml")
+    assert rc == 0 and "stages visited (2 of 2): 5,6" in out and "stages not visited: none" in out
+    (world / "ovl3.yaml").write_text("units:\n- id: st06\n  kind: stage\n")              # stage 5 is no stage of this table
+    rc, out, _ = run(world, capsys, overlays="ovl3.yaml")
+    assert rc == 1 and "GAP: leg-a: stage 5 is not in the overlay table" in out
+    assert {r["leg"]: r["builder"] for r in fb.read_table(world / "out.tsv")}["leg-b"] == "buffer@80140010"     # no st05 symbols asked
 
 
 # (b) fail closed, (f) input states: every state of a table outside what fbcensus.c writes is a GAP line and exit 1
@@ -300,6 +332,45 @@ def test_fail_closed_a_missing_legs_folder_is_a_setup_error(world, capsys):
     assert rc == 2 and "no such folder" in err
 
 
+@pytest.mark.parametrize("state", ["missing", "no-symbol", "a-folder"])
+def test_fail_closed_a_main_symbol_file_that_names_nothing_is_a_setup_error(world, capsys, state):
+    main = world / "sym" / "symbols.us.main.txt"
+    main.unlink()
+    if state == "no-symbol":
+        main.write_text("/* nothing */\nFade_overlay_tiles 0x80098A00\n")
+    elif state == "a-folder":
+        main.mkdir()
+    rc, _, err = run(world, capsys)
+    assert rc == 2 and "missing, unreadable or without a symbol" in err and not (world / "out.tsv").exists()
+
+
+@pytest.mark.parametrize("state", ["missing", "no-symbol"])
+def test_fail_closed_a_stage_symbol_file_that_names_nothing_is_a_gap(world, capsys, state):
+    ovl = world / "sym" / "symbols.us.ovl.st05.txt"
+    ovl.unlink()
+    if state == "no-symbol":
+        ovl.write_text("\n")
+    rc, out, _ = run(world, capsys)
+    assert rc == 1 and "GAP: stage 5: symbols.us.ovl.st05.txt is missing, unreadable or without a symbol" in out
+    assert "buffer@80140010" in (world / "out.tsv").read_text()
+
+
+def test_fail_closed_a_stage_outside_the_overlay_table_is_a_gap(world, capsys):
+    (world / "legs" / "leg-a.fbcensus.tsv").write_text(leg_text("leg-a").replace("stages=5,6", "stages=5,255"))
+    rc, out, _ = run(world, capsys)
+    assert rc == 1 and "GAP: leg-a: stage 255 is not in the overlay table" in out
+
+
+def test_fail_closed_an_output_that_cannot_be_written_is_a_setup_error(world, capsys):
+    rc, _, err = run(world, capsys, out="no-such-folder/out.tsv")
+    assert rc == 2 and "cannot be written" in err
+
+
+def test_fail_closed_a_missing_saved_symbol_table_is_a_setup_error(world, capsys):
+    rc, _, err = run(world, capsys, nm=("--nm", "none.txt"))
+    assert rc == 2 and "unreadable" in err
+
+
 def test_fail_closed_a_changed_merged_table_is_refused(world, capsys):
     assert run(world, capsys)[0] == 0
     text = (world / "out.tsv").read_text()
@@ -328,25 +399,36 @@ def test_exit_status_a_symbol_table_without_functions_is_a_setup_error(world, ca
     assert rc == 2 and "names no function" in err
 
 
-# (d) oracle: the end line's count is written by the hook from the rows it wrote, the head's from its table: a table whose rows were
-# changed after that no longer agrees with them (the "a row lost" and "end count wrong" states above), and the expected side of the
-# synthetic stream is the fixed table CASES. A corrupted figure in a row is found against that table:
+# (d) oracle: the tool's one verifier is the row count of a table: it counts the rows it read and compares them with two figures the
+# hook wrote apart from the rows (the head's `rows=`, from its table's fill; the end line's, counted while writing). Neither is
+# built from the rows the tool read, so a table that lost or gained a row after the hook wrote it is found. (The tests' own expected
+# side for the hook is the fixed table CASES, worked out by hand.)
 @needs_gcc
-def test_oracle_a_corrupted_row_differs_from_the_fixed_table(driver, tmp_path):
+@pytest.mark.parametrize("change", ["a row lost", "a row twice"])
+def test_oracle_a_table_whose_rows_changed_is_a_gap(driver, world, capsys, change):
     r = subprocess.run([str(driver), "cases"], capture_output=True, text=True)
     assert r.returncode == 0
-    (tmp_path / "x.tsv").write_text(r.stdout.replace("10,10,41,41", "10,10,41,40"))
-    rows = fb.read_leg(tmp_path / "x.tsv")[1]
-    assert [brief(x) for x in rows if x["class"] == "TEX"] != [CASES["TEX"]]
+    lines = r.stdout.replace("leg=cases", "leg=leg-a").split("\n")
+    at = next(i for i, x in enumerate(lines) if x.startswith("READ\t"))
+    good = world / "legs" / "leg-a.fbcensus.tsv"
+    good.write_text("\n".join(lines))
+    assert len(fb.read_leg(good)[1]) == len(CASES)                           # the hook's own table passes the check
+    good.write_text("\n".join(lines[:at] + ([] if change == "a row lost" else [lines[at]] * 2) + lines[at + 1:]))
+    rc, out, _ = run(world, capsys)
+    assert rc == 1 and "GAP: leg-a: " in out and "the head says 6" in out and "1 of 2 legs read" in out
 
 
-# (e) foreign syntax: the YAML manifest. Accepted: a block mapping whose `milestones` is a block sequence or a flow sequence of
-# mappings with a plain, single-quoted or double-quoted string `id`. Refused: everything else.
+# (e) foreign syntax: the YAML manifest and overlay table. The accepted and refused forms are listed in the tool's own text.
 @pytest.mark.parametrize("text", [
     "milestones:\n- id: leg-a\n- id: leg-b\n",                              # block sequence, plain scalars
     "milestones: [{id: leg-a}, {id: leg-b}]\n",                             # flow sequence of flow mappings
     "milestones:\n- id: 'leg-a'\n- id: \"leg-b\"\n",                        # quoted scalars
-], ids=["block", "flow", "quoted"])
+    "{milestones: [{id: leg-a}, {id: leg-b}]}\n",                           # a flow mapping at the top
+    "version: 1\nmilestones:\n- id: leg-a\n  frames: 3\n- frames: 4\n  id: leg-b\nother: x\n",     # other keys beside the ones read
+    "milestones:\n- id: !!str leg-a\n- id: leg-b\n",                         # an explicit !!str tag
+    "name: &n leg-a\nmilestones:\n- id: *n\n- id: leg-b\n",                  # an id through an alias
+    "milestones:\n- id: leg-a\n  presses: &p [1, 2]\n- id: leg-b\n  presses: *p\n",      # anchors and aliases beside the id
+], ids=["block", "flow", "quoted", "flow-top", "other-keys", "str-tag", "alias-id", "anchors"])
 def test_foreign_syntax_accepted_manifest_forms(tmp_path, text):
     (tmp_path / "m.yaml").write_text(text)
     assert fb.manifest_ids(tmp_path / "m.yaml") == ["leg-a", "leg-b"]
@@ -364,7 +446,15 @@ def test_foreign_syntax_accepted_manifest_forms(tmp_path, text):
     "milestones:\n- id: leg-a\n- id: leg-a\n",      # an id twice
     "milestones:\n- id: [unclosed\n",               # not YAML
     "milestones:\n- id: !!python/name:os.system x\n",   # a tag safe_load refuses
-], ids=["sequence", "scalar", "no-list", "empty", "mapping", "plain-entries", "int-id", "path-id", "repeat", "invalid", "tag"])
+    "milestones:\n- id: |\n    leg-a\n",         # a block scalar (its line end is part of the id)
+    "milestones:\n- id: >-\n    leg a\n",        # a folded scalar with a space
+    "milestones:\n- id: ''\n",                   # an empty id
+    "milestones:\n- id: ..\n",                   # an id that is no plain name
+    "milestones:\n- id: leg-a\n  id: leg-b\n",   # `id` twice in one entry
+    "milestones:\n- id: leg-a\nmilestones:\n- id: leg-b\n",     # `milestones` twice
+    "milestones:\n- id: !!int 7\n",              # an explicit tag that is no string
+], ids=["sequence", "scalar", "no-list", "empty", "mapping", "plain-entries", "int-id", "path-id", "repeat", "invalid", "tag",
+        "block-scalar", "folded", "empty-id", "dots", "id-twice", "list-twice", "int-tag"])
 def test_foreign_syntax_refused_manifest_forms(world, capsys, text):
     (world / "manifest.yaml").write_text(text)
     rc, _, err = run(world, capsys)
@@ -376,8 +466,20 @@ def test_foreign_syntax_a_missing_manifest_is_a_setup_error(world, capsys):
     assert rc == 2 and "unreadable manifest" in err
 
 
-@pytest.mark.parametrize("text", ["- id: st05\n", "units: []\n", "units:\n- id: shl_02\n  kind: shl\n", "units: [\n"],
-                         ids=["sequence", "empty", "no-stage", "invalid"])
+@pytest.mark.parametrize("text", [
+    "units:\n- id: st05\n  kind: stage\n- id: shl_02\n  kind: shl\n",                    # block
+    "{units: [{id: st05, kind: stage}, {kind: shl, id: shl_02}]}\n",                     # flow
+    "other: 1\nunits:\n- id: 'st05'\n  kind: \"stage\"\n  size: 4\n- just-a-name\n",       # quoted, other keys, an entry that is no mapping
+], ids=["block", "flow", "quoted"])
+def test_foreign_syntax_accepted_overlay_tables(tmp_path, text):
+    (tmp_path / "o.yaml").write_text(text)
+    assert fb.stage_ids(tmp_path / "o.yaml") == {5: "st05"}
+
+
+@pytest.mark.parametrize("text", ["- id: st05\n", "units: []\n", "units:\n- id: shl_02\n  kind: shl\n", "units: [\n",
+                                  "units:\n- id: st05\n  kind: stage\n  kind: shl\n", "units: []\nunits:\n- id: st05\n  kind: stage\n",
+                                  "units:\n- id: st5\n  kind: stage\n", "units:\n- id: ST05\n  kind: stage\n"],
+                         ids=["sequence", "empty", "no-stage", "invalid", "kind-twice", "units-twice", "short-id", "upper-id"])
 def test_foreign_syntax_refused_overlay_tables(world, capsys, text):
     (world / "overlays.yaml").write_text(text)
     rc, _, err = run(world, capsys)

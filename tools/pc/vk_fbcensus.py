@@ -11,13 +11,23 @@ This tool merges those tables over a replay manifest and names who built each ca
       overlay window), and writes one merged table. Prints the totals per class, the stages visited and not visited (the stage
       overlays of config/overlays.us.yaml), and a `GAP:` line for everything it could not read as clean: a manifest entry without a
       table, a table no entry names, a half-written table (`.tmp`), a table that fails a check, dropped rows, a packet outside the
-      arena, a direct command without a named game function.
+      arena, a direct command without a named game function, a stage number the overlay table does not hold, a stage whose symbol
+      file is missing or names nothing (its packets are then `buffer@ADDR`).
   vk_fbcensus.py report TABLE.tsv
       the merged table grouped into cases (class, command, areas, target, builder) with their counts, legs and stages: the list the
       design note's table is written from.
 
 Nothing is cached or reused: every run reads every table again. Exit status: 0 clean, 1 at least one GAP, 2 a setup error (a missing
-or unreadable input, a manifest of another shape, nm failed).
+or unreadable input, a manifest of another shape, nm failed, config/symbols.us.main.txt missing or without a symbol, an output that
+cannot be written).
+
+The YAML it reads (the manifest, the overlay table), by the terms of YAML 1.1 as PyYAML's safe loader reads it. Accepted: a block or
+flow mapping at the top, with other keys beside the one read; the list as a block or flow sequence of block or flow mappings, with
+other keys; an `id` that is a plain, single-quoted or double-quoted scalar, also under an explicit `!!str` tag or through an alias;
+anchors and aliases anywhere. Refused (setup error): a document that does not parse or needs a tag the safe loader does not know, a
+top that is no mapping, a key read (`milestones`, `units`, an entry's `id`) twice in its mapping, a list that is none, a manifest
+entry that is no mapping, an `id` that is no string or not a plain name (`[A-Za-z0-9][A-Za-z0-9._-]*`: so no block scalar's line end,
+no path), an id twice.
 """
 import argparse
 import bisect
@@ -51,6 +61,9 @@ OVERLAY_WINDOW = 0x80100000         # the stage overlays' load address (config/o
 SYMBOL_REACH = 0x4000               # a packet further than this past a symbol is not that symbol's (a primitive buffer)
 GAME_DIRS = ('src/main/', 'src/ovl/', 'src/logo/')
 LEG_SUFFIX = '.fbcensus.tsv'
+
+
+MAIN_SYMBOLS = 'symbols.us.main.txt'
 
 
 class SetupError(Exception):
@@ -150,20 +163,42 @@ def read_leg(path):
     return head, rows
 
 
+ID_NAME = re.compile(r'[A-Za-z0-9][A-Za-z0-9._-]*')
+
+
+def load_yaml(path, what, keys):
+    """safe_load of `path`, refusing a mapping (the top, or an entry of a sequence right under it) that holds one of `keys` twice:
+    PyYAML would keep the last and say nothing."""
+    try:
+        text = Path(path).read_text()
+        node = yaml.compose(text, Loader=yaml.SafeLoader)
+        doc = yaml.safe_load(text)
+    except (OSError, UnicodeDecodeError, yaml.YAMLError) as e:
+        raise SetupError(f'{path}: unreadable {what} ({e.__class__.__name__})')
+    maps = [node] if isinstance(node, yaml.MappingNode) else []
+    for m in list(maps):
+        for _, v in m.value:
+            if isinstance(v, yaml.SequenceNode):
+                maps += [x for x in v.value if isinstance(x, yaml.MappingNode)]
+    for m in maps:
+        seen = [k.value for k, _ in m.value if isinstance(k, yaml.ScalarNode)]
+        for k in keys:
+            if seen.count(k) > 1:
+                raise SetupError(f'{path}: key `{k}` twice in one mapping')
+    return doc
+
+
 def manifest_ids(path):
     """The ids of a replay manifest. Accepted: a YAML mapping whose `milestones` is a non-empty block or flow sequence of mappings,
-    each with a plain or quoted string scalar `id` (no '/', no repeat). Anything else is a setup error."""
-    try:
-        doc = yaml.safe_load(Path(path).read_text())
-    except (OSError, UnicodeDecodeError, yaml.YAMLError) as e:
-        raise SetupError(f'{path}: unreadable manifest ({e.__class__.__name__})')
+    each with a string `id` that is a plain name (ID_NAME), no repeat (the forms: the module's text). Anything else is a setup error."""
+    doc = load_yaml(path, 'manifest', ('milestones', 'id'))
     entries = doc.get('milestones') if isinstance(doc, dict) else None
     if not isinstance(entries, list) or not entries:
         raise SetupError(f'{path}: not a manifest (a mapping with a non-empty `milestones` list)')
     ids = []
     for e in entries:
-        if not isinstance(e, dict) or not isinstance(e.get('id'), str) or not e['id'] or '/' in e['id']:
-            raise SetupError(f'{path}: an entry without a string `id`')
+        if not isinstance(e, dict) or not isinstance(e.get('id'), str) or not ID_NAME.fullmatch(e['id']):
+            raise SetupError(f'{path}: an entry without a string `id` that is a plain name')
         if e['id'] in ids:
             raise SetupError(f"{path}: id {e['id']!r} twice")
         ids.append(e['id'])
@@ -172,10 +207,7 @@ def manifest_ids(path):
 
 def stage_ids(path):
     """{stage number: overlay id} of the stage overlays (`units:` entries `- id: stNN`, `kind: stage`; NN the stage number in hex)."""
-    try:
-        doc = yaml.safe_load(Path(path).read_text())
-    except (OSError, UnicodeDecodeError, yaml.YAMLError) as e:
-        raise SetupError(f'{path}: unreadable overlay table ({e.__class__.__name__})')
+    doc = load_yaml(path, 'overlay table', ('units', 'id', 'kind'))
     entries = doc.get('units') if isinstance(doc, dict) else None
     if not isinstance(entries, list):
         raise SetupError(f'{path}: not an overlay table')
@@ -189,12 +221,13 @@ def stage_ids(path):
 
 
 def load_symbols(path):
-    """Sorted [(address, name)] of a `name = 0xADDR;` symbol file; [] when the file does not exist."""
-    p = Path(path)
-    if not p.is_file():
+    """Sorted [(address, name)] of a symbol file: its `name = 0xADDR;` lines (other lines, comments and blank ones, are not symbols).
+    [] when the file does not exist, cannot be read or holds no such line: the caller turns that into a setup error or a GAP."""
+    try:
+        text = Path(path).read_text()
+    except (OSError, UnicodeDecodeError):
         return []
-    out = [(int(a, 16), n) for n, a in re.findall(r'^(\w+)\s*=\s*0x([0-9A-Fa-f]+);', p.read_text(), re.M)]
-    return sorted(out)
+    return sorted((int(a, 16), n) for n, a in re.findall(r'^(\w+)\s*=\s*0x([0-9A-Fa-f]+);', text, re.M))
 
 
 class Namer:
@@ -205,6 +238,9 @@ class Namer:
         self.dir = Path(symbols_dir)
         self.stages = stages
         self.files = {}
+        self.unnamed = set()        # the stages whose symbol file was asked for and gave no symbol
+        if not self.table(MAIN_SYMBOLS)[0]:
+            raise SetupError(f'{self.dir / MAIN_SYMBOLS}: missing, unreadable or without a symbol')
 
     def table(self, name):
         if name not in self.files:
@@ -217,10 +253,12 @@ class Namer:
         if off >= PS1_RAM_SIZE:
             return None
         addr = PS1_RAM + off
-        name = 'symbols.us.main.txt'
+        name = MAIN_SYMBOLS
         if addr >= OVERLAY_WINDOW and stage in self.stages:
             name = f'symbols.us.ovl.{self.stages[stage]}.txt'
         addrs, names = self.table(name)
+        if not addrs:
+            self.unnamed.add(stage)
         i = bisect.bisect_right(addrs, addr) - 1
         if i < 0 or addr - addrs[i] > SYMBOL_REACH:
             return f'buffer@{addr:08X}'
@@ -268,6 +306,9 @@ def merge(ids, legs_dir, namer):
         for k in total:
             total[k] += head[k]
         stages.update(head['stages'])
+        for n in head['stages']:
+            if n not in namer.stages:
+                gaps.append(f'{i}: stage {n} is not in the overlay table')
         displays.update(d[:4] for d in head['displays'])
         areas.update(d[:4] for d in head['areas'])
         if head['dropped']:
@@ -291,6 +332,9 @@ def merge(ids, legs_dir, namer):
                     sym = 'unparsed'
                 r['builder'] = sym
             rows.append(r)
+    for n in sorted(namer.unnamed):
+        gaps.append(f'stage {n}: symbols.us.ovl.{namer.stages[n]}.txt is missing, unreadable or without a symbol '
+                    '(its packets in the overlay window are named as buffers)')
     summary = {'legs': len(ids), 'read': read, 'stages': sorted(stages), 'displays': sorted(displays), 'areas': sorted(areas), **total}
     return rows, summary, gaps
 
@@ -383,7 +427,10 @@ def main(argv=None):
                 raise SetupError(f'nm failed on {a.program} (exit {p.returncode}): {p.stderr.strip()[:200]}')
             nm_text = p.stdout
         rows, s, gaps = merge(ids, a.legs, Namer(nm_text, a.symbols, stages))
-        write_table(rows, a.out)
+        try:
+            write_table(rows, a.out)
+        except OSError as e:
+            raise SetupError(f'{a.out}: cannot be written ({e.__class__.__name__})')
     except SetupError as e:
         print(f'vk_fbcensus: setup error: {e}', file=sys.stderr)
         return 2

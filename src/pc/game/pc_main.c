@@ -1607,18 +1607,19 @@ int main(int argc, char **argv) {
     {
         /* the framebuffer census (developer hook, src/pc/gpu/fbcensus.h; tools/pc/vk_fbcensus.py): only when the environment names a
          * folder. A headless run without a picture has no software GPU installed (the default sink drops the primitives), so the
-         * census installs it: the GPU is output only, the game's state does not depend on it. */
+         * census installs it: the GPU is output only, the game's state does not depend on it. Only once a census is live: the build
+         * without a writer (Windows) starts none and so draws nothing more than without the variable. */
         const char *fbdir = getenv("PC_FBCENSUS_DIR");
 
         if (fbdir != NULL && *fbdir != '\0') {
             static const FbCensusContext fbctx = {pc_hooks_frames_completed, fbcensus_stage};
 
-            if (frontend == NULL) {
-                gpu_soft_reset();
-                gpu_soft_install();
-            }
             if (fbcensus_begin_dir(fbdir, fbcensus_leg, &fbctx, err, sizeof(err)) != 0) {
                 return setup_error("PC_FBCENSUS_DIR", err);
+            }
+            if (frontend == NULL && fbcensus_active()) {
+                gpu_soft_reset();
+                gpu_soft_install();
             }
         }
     }

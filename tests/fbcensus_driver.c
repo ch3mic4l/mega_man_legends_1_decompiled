@@ -6,6 +6,9 @@
  *           (COPY), a VRAM read (READ), an upload into the display buffer (UPLOAD);
  *   empty   the same set-up with drawing, a texture, an upload and a fill that never touch the picture: no row;
  *   target  an off-screen drawing area used as a texture in the same frame, the next one and the one after (drawn, drawn-last, none);
+ *   more    an upload over an off-screen area drawn to in this frame (UPLOAD, target drawn), then an ordering-table packet cut short
+ *           (2 words of a 7-word polygon: an overrun, nothing drawn) followed by a directly sent textured rectangle, which must be a
+ *           direct row and not the cut packet's;
  *   off     the `cases` stream without the census started: no row, no frame.
  * The writer pc_game uses (fbcensus_begin_dir), which prints nothing on stdout:
  *   name unix|windows LEG       the table's name for the press file LEG by that system's path rules, or `refused: <message>` (exit 3);
@@ -130,6 +133,21 @@ static void target(void) {
     }
 }
 
+static void more(void) {
+    u32 *p = (u32 *)(void *)(ps1ram + 0x1000);
+
+    setup();
+    area(512, 256, 575, 319);                   /* an off-screen drawing area */
+    flat_triangle();
+    area(0, 0, 319, 239);
+    upload(520, 260);
+    p[0] = 0x24808080u;
+    p[1] = xy(1, 1);
+    gpu_soft_sink(p, 2, NULL);                  /* cut short: the GPU counts an overrun and draws nothing */
+    gp0(0xE1000104u);                           /* 15-bit page at (256,0), as in `cases` */
+    sprite(200, 0, 0, 8, 8);
+}
+
 int main(int argc, char **argv) {
     static const FbCensusContext ctx = {pass, stage};
     char err[512];
@@ -171,8 +189,10 @@ int main(int argc, char **argv) {
         empty();
     } else if (strcmp(mode, "target") == 0) {
         target();
+    } else if (strcmp(mode, "more") == 0) {
+        more();
     } else {
-        fprintf(stderr, "usage: fbcensus_driver cases|empty|target|off | name unix|windows LEG | dir DIR [LEG] | swap DIR LEG MOVED ALT\n");
+        fprintf(stderr, "usage: fbcensus_driver cases|empty|target|more|off | name unix|windows LEG | dir DIR [LEG] | swap DIR LEG MOVED ALT\n");
         return 2;
     }
     if (strcmp(mode, "off") != 0) {
