@@ -15,8 +15,8 @@ there on its own. This helper, run in the pane (it is the MJS client, not a job)
 3. stages the snapshot, the in-job entry (tools/mjs/namepreflight_entry.py) and the review reports the evidence reads (the
    `report` file of every finished review whose note holds a verdict: namepreflight.reviewed_tip), each through
    reportlint_job.guard (small `.team/` text only; a report that fails it is left out and counted in the output header);
-4. publishes master at the named sha, the lane refs, BASE, TIP and the tool revision to /mjs/repos/mml.git under the private ref
-   `refs/mjs/namepreflight-<key>` and submits ONE plain image job (no disc, no --home-only, no /opt/mml/entry.sh).
+4. publishes master at the named sha, the lane refs, BASE, TIP and the tool revision to /mjs/repos/mml.git as ONE ref,
+   `refs/mjs/namepreflight-<key>` (a bundle commit, at most one push: tools/mjs/mirrorpush.py), and submits ONE plain image job (no disc, no --home-only, no /opt/mml/entry.sh).
 In the job the entry builds a clone with those branches, points the snapshot's review reports at their staged copies, and runs
 namepreflight (as committed at --tool, default this helper's own HEAD) with `--evidence --servbot-state` over the range. The
 output starts with `namepreflight-job: master <sha>`, `lane refs: master <sha10>, lane3 <sha10>, ...` (the clone's branches as
@@ -29,7 +29,6 @@ MJS job. Staging, guard, publication lock, waiter and confirmed-end cleanup are 
 """
 import argparse
 import datetime
-import fcntl
 import hashlib
 import json
 import os
@@ -127,7 +126,8 @@ def plan(a, snapshot=None):
            "tool": shared.git(TOOL_REPO, "rev-parse", "--verify", (a.tool or "HEAD") + "^{commit}"),
            "argv": argv, "taken": taken, "snapshot_sha256": hashlib.sha256(blob).hexdigest(),
            "tips_in_snapshot": isinstance(state, dict), "files": [str(p)[1:] for p in reports],
-           "unstaged_reports": skipped, "report_map": mapping, "missing_reports": missing}
+           "unstaged_reports": skipped, "report_map": mapping, "missing_reports": missing,
+           "publish": shared.PUBLISH_FORMAT}
     # The key leaves out the snapshot's time: the same state, range and refs are the same job (MJS --key), not a second copy.
     digest = hashlib.sha256(json.dumps({k: v for k, v in job.items() if k != "taken"}, sort_keys=True).encode())
     digest.update(blob)
@@ -155,28 +155,25 @@ def stage(job, inputs, blob, key):
     return folder, fresh
 
 
-def publish(job):
-    """Push master (at the named sha), the lane refs, BASE, TIP and the tool revision under the job's private ref. Master,
-    the own branch, BASE, TIP and the tool must go; another lane the share's pre-push hook refuses is left out with a note
-    (the job's `lane refs:` line then lacks it). -> the image tag."""
-    target = mjsrun.SHARE / "mml.git"
-    ref = job["ref"]
-    specs = [(f"{sha}:{ref}/heads/{name}", name in (job["integration"], job["branch"])) for name, sha in job["heads"].items()]
-    specs += [(f"{job['base']}:{ref}/base", True), (f"{job['tip']}:{ref}/tip", True)]
-    mjsrun.SHARE.mkdir(parents=True, exist_ok=True)
-    with (mjsrun.SHARE / ".mml-submit.lock").open("a") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
-        if not target.exists():
-            subprocess.run(["git", "init", "--bare", "-q", str(target)], check=True)
-        for spec, must in specs + [(f"{job['tool']}:{ref}/tool", True)]:
-            source = TOOL_REPO if spec.endswith("/tool") else job["tree"]
-            r = subprocess.run(["git", "-C", str(source), "push", "-q", "--force", str(target), spec],
-                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            if r.returncode and must:
-                raise shared.Refused(f"the share refused {spec.split(':')[1]} (pre-push hook); nothing submitted")
-            if r.returncode:
-                print(f"namepreflight-job: note: {spec.split(':')[1]} not published (pre-push hook); the job has no such branch",
-                      file=sys.stderr)
+def publish(job, stats=None):
+    """Publish master (at the named sha), the lane refs, BASE, TIP and the tool revision under the job's ONE private ref,
+    with at most one push (tools/mjs/mirrorpush.py, m7-mirrorpush1). Master, the own branch, BASE, TIP and the tool must
+    go; another lane the share's pre-push hook refuses is left out with a note (the job's `lane refs:` line then lacks
+    it). -> the image tag."""
+    import mirrorpush
+    needed = (job["integration"], job["branch"])
+    must = {name: sha for name, sha in job["heads"].items() if name in needed}
+    must.update({"BASE": job["base"], "TIP": job["tip"], "the tool revision": job["tool"]})
+    optional = {name: sha for name, sha in job["heads"].items() if name not in needed}
+    try:
+        mirrorpush.bring(job["tree"], job["tool"], TOOL_REPO)
+        _bundle, left_out = mirrorpush.publish(job["tree"], mjsrun.SHARE, job["ref"], must, optional, mjsrun.submit_lock,
+                                               stats)
+    except mirrorpush.PublishError as error:
+        raise shared.Refused(f"{error}; nothing submitted") from error
+    for name in left_out:
+        print(f"namepreflight-job: note: {job['ref']}/heads/{name} not published (pre-push hook); the job has no such branch",
+              file=sys.stderr)
     return mjsrun.image_tag()
 
 
