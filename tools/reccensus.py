@@ -155,8 +155,9 @@ def scan(path, text, layouts, tables, ledger=None):
         if param:
             typ, var = param
             bases = {var}
-            for alias in re.finditer(r'\b(\w+) \*(\w+) = (?:\(\w+ \*\))?' + var + r';', block):
-                if not re.search(r'\b' + alias[2] + r'\s*=(?!=)', block[alias.end():]):
+            # Walk declarations in order: hdr -> byte view -> record view.
+            for alias in re.finditer(r'\b(\w+) \*(\w+) = (?:\(\w+ \*\))?(\w+);', block):
+                if alias[3] in bases and not re.search(r'\b' + alias[2] + r'\s*=(?!=)', block[alias.end():]):
                     bases.add(alias[2])
                     if alias[1] == 'StgRec':
                         param = ('StgRec', alias[2])

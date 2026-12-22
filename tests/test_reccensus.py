@@ -315,6 +315,19 @@ def test_multiline_view(view):
     assert scan(body)[3] == {('st00', 'act'): {'subtype'}}
 
 
+def test_chained_view():
+    body = """void act(ObjHdr *hdr) {
+    u8 *h = (u8 *)hdr;
+    StgRec *rec = (StgRec *)h;
+    StgRec *tmp = (StgRec *)h;
+    tmp = next;
+    PS1_FN(StgFn, states[rec->f08])((u8 *)rec);
+    PS1_FN(StgFn, spawned[tmp->f08])(tmp);
+}
+"""
+    assert scan(body)[3] == {('st00', 'act'): {'states'}}
+
+
 def test_condition_dispatch():
     body = """void act(StgRec *r) {
     if (PS1_FN(CheckFn, checks[i])(r) != 0 && flags[0]) {
