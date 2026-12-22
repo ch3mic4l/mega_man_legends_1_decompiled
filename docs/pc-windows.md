@@ -22,7 +22,7 @@ make && make tools                                       # the PS1 build and the
 tools/pc/win/mingw_install.sh bin/mingw-w64              # once (no root)
 make win                                                 # configure_win.py + ninja: build/win/*.exe
 make win-check                                           # the same, then one verdict line (cross-compile only, no PC)
-make pc && make win-run WIN_DIR='C:\MML1\mml-<task>'     # copy to the PC, the six tests, pc_game's ramhash log vs Linux's
+make pc && make win-run WIN_DIR='C:\MML1\mml-<task>'     # copy to the PC, the native tests, pc_game's ramhash log vs Linux's
 ```
 
 `configure_win.py` uses `configure_pc.py`'s source lists and flags, with the differences its docstring lists: MinGW's tools, no
@@ -376,7 +376,7 @@ ninja -f build/win/build.ninja
 .venv/bin/python tools/pc/win/run_remote.py --no-build --tests --dir 'C:\MML1\mml-wintests1'
 ```
 
-`--tests` runs seventeen programs, including the existing path controls, the dummy XA player and winpack1's `pc_backtracetest`. It clears inherited SDL video/audio
+`--tests` runs eighteen programs, including the memory cards' `pc_cardtest` (m7-win20a), the existing path controls, the dummy XA player and winpack1's `pc_backtracetest`. It clears inherited SDL video/audio
 choices so selftest can exercise its driver fallback; each SDL test selects its own dummy driver. It prints each program's own
 summary, so expected failures from sndtest's negative census controls cannot masquerade as the test verdict. The child runner uses
 an exact executable path, a bounded wait, a delete-on-close capture under `build/`, and explicit abort/access-violation status checks.
@@ -395,7 +395,7 @@ cases run. `pc_threadtest` has no skips. The following failures remain measured 
   the measured correction is recorded above. Dummy SDL rendering and input checks execute in that run.
 
 `pc_functest` is an authorized Linux-only exclusion; `pc_santest` is the deliberate-fault Linux sanitizer control. The three diagnostic
-executables build but need explicit input-driven invocations; they are not automated test programs. `pc_cardtest` remains with wincard1.
+executables build but need explicit input-driven invocations; they are not automated test programs.
 
 ## A real window on the PC (m7-winwindow1, 2026-12-01)
 
