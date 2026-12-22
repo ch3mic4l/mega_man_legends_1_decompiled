@@ -173,23 +173,6 @@ int pc_pad_sdl_default_source(int gamepad, u32 bit, int n) {
     return gamepad ? SDL_GAMEPAD_BUTTON_INVALID : SDL_SCANCODE_UNKNOWN;
 }
 
-const char *pc_pad_sdl_default_name(int gamepad, unsigned bit) {
-    const Mapping *map = gamepad ? k_buttons : k_keys;
-    size_t count = gamepad ? N_BUTTONS : N_KEYS, i;
-
-    for (i = 0; i < count; i++) {
-        int source = map[i].fallback;
-
-        if (map[i].bit != bit) continue;
-        /* The first row wins: START's keyboard default names its first key, Return. */
-        if (!gamepad) return source == SDL_SCANCODE_UNKNOWN ? "" : SDL_GetScancodeName((SDL_Scancode)source);
-        if (source == LEFT_TRIGGER) return "left_trigger";
-        if (source == RIGHT_TRIGGER) return "right_trigger";
-        return source == SDL_GAMEPAD_BUTTON_INVALID ? "" : SDL_GetGamepadStringForButton((SDL_GamepadButton)source);
-    }
-    return NULL;
-}
-
 void pc_pad_sdl_set_admit_filter(PcPadSdlAdmit admit, void *user) {
     admit_filter = admit;
     admit_user = user;

@@ -115,6 +115,10 @@ What is left to choose is how the two sets of settings share the screen.
 
 #### The bindings sub-page, for whoever draws it
 
+The launcher's Controls page is on the same model (`src/pc/features/options/bindings_launcher.h`, m7-bindings20afix1): the same table, swap
+and settings lines, without the question before a swap. A change in either place writes the lines of the cells it changes and no other,
+unless the file would then give something else than is shown.
+
 The logic exists (`src/pc/features/options/bindings.h`, m7-bindings20a); this is what the page shows and which call it makes. The row
 `Key bindings` stays `Not included in this build` until the page is there.
 

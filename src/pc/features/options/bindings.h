@@ -3,6 +3,7 @@
 
 #include "../../game/user_config.h"
 #include "../input/bind.h"
+#include "bindings_launcher.h"
 
 /* The "Key bindings" page of the Options screen without its drawing (docs/design-2.0/options-menu.md, "The bindings sub-page"): a row for each
  * PS1 button and each 2.0 action, three columns (PcBindColumn), and what a player can do to a cell. A change acts at once, and nothing held at
@@ -10,7 +11,10 @@
  *
  * What the cells say is what the input layer does: pressing an input does what each row showing it says, and nothing else. An input is in one
  * row of its column. OK alone may share: with any button in the mouse column (it counts in menus and text boxes, the button everywhere), and
- * with Cross on the keyboard and the gamepad, which it follows until it has an input of its own. */
+ * with Cross on the keyboard and the gamepad, which it follows until it has an input of its own.
+ *
+ * A change writes the lines of the cells it changes. Every other line of the settings file stays as it is, unless the file would then give
+ * something else than the page shows. */
 
 typedef enum {
     PC_BINDINGS_IDLE,
@@ -55,8 +59,6 @@ PcBindingsState pc_bindings_pass(void);
 void pc_bindings_answer(int swap);
 /* The page closes: gives up what is under way. */
 void pc_bindings_cancel(void);
-/* The line to show: why something was refused, or which row has the input; "" for nothing. */
-const char *pc_bindings_message(void);
 /* The seconds left to press something, rounded up. */
 int pc_bindings_seconds(void);
 

@@ -22,15 +22,19 @@ static Table table;
 static PcUserConfig *config;
 static const char *config_path;
 static int dirty;
+static int in_launcher;                 /* pc_bindings_open: the input layer is not touched */
 
 static PcBindingsState state;
 static char message[96];
-static int asked_row;
+static int asked_row, asked_other;      /* the row that is given an input, and the one that has it */
 static PcBindColumn asked_column;
 static Table answer;                    /* the table after a swap */
+static Table before;                    /* the table before the last change */
 
-/* The option's state, in one place. Scheme 2.0 fires with the left mouse button and locks on (the game's L2) with the right one. */
+/* The option's state, in one place. Scheme 2.0 fires with the left mouse button and locks on (the game's L2) with the right one. The
+ * launcher comes before the options are set: there it is the settings file's, as the game's start will take it. */
 static int scheme_2(void) {
+    if (in_launcher) return config->options[PC_OPT_SCHEME] > 0 && pc_option_value_reason(PC_OPT_SCHEME, config->options[PC_OPT_SCHEME]) == NULL;
     return pc_option(PC_OPT_SCHEME) != 0;
 }
 
@@ -162,9 +166,12 @@ static int menu_hand(const Table *t, int row) {
 
 /* --- the settings --- */
 
+static int silent;                       /* a second look at lines already warned about */
+
 static void warn(const char *format, ...) {
     va_list args;
 
+    if (silent) return;
     va_start(args, format);
     fprintf(stderr, "pc_game: config %s: ", config_path);
     vfprintf(stderr, format, args);
@@ -217,7 +224,8 @@ static int displace(Table *t, const Table *saved, int row, int column, int *end)
     return 0;
 }
 
-static void resolve(Table *saved) {
+/* What the file's inputs come to: `out`. An input of `saved` that cannot stay is taken out of it. */
+static void resolve(Table *saved, Table *out) {
     int column, row, r, end, again, rows = pc_bindings_rows();
 
     tidy(saved);
@@ -233,23 +241,23 @@ static void resolve(Table *saved) {
         }
     }
     do {
-        table = *saved;
+        *out = *saved;
         again = 0;
         for (column = 0; column < PC_BIND_COLUMNS && !again; column++) {
             for (row = 0; row < rows && !again; row++) {
-                if (saved->cell[row][column].own || is_ok(row) || displace(&table, saved, row, column, &end) == 0) continue;
+                if (saved->cell[row][column].own || is_ok(row) || displace(out, saved, row, column, &end) == 0) continue;
                 twice(saved, end, column);
                 again = 1;
             }
         }
         for (row = 0; row < rows && !again; row++) {
-            if (!must_stay(row) || menu_hand(&table, row)) continue;
+            if (!must_stay(row) || menu_hand(out, row)) continue;
             warn("%s has no key or mouse button of its own; using the default key", key_of(row));
             saved->cell[row][PC_BIND_KEYBOARD].own = 0;
             again = 1;
         }
     } while (again);
-    tidy(&table);
+    tidy(out);
 }
 
 /* The name a cell has in the settings file: "" for the default. */
@@ -274,7 +282,8 @@ static void put_into_force(void) {
     }
 }
 
-static void load(void) {
+/* The table the settings' lines give. */
+static void read_settings(Table *out) {
     static Table saved;
     int row, column, rows = pc_bindings_rows();
 
@@ -292,16 +301,25 @@ static void load(void) {
             saved.cell[row][column] = (Cell){1, input};
         }
     }
-    resolve(&saved);
+    resolve(&saved, out);
+}
+
+static void load(void) {
+    read_settings(&table);
     put_into_force();
 }
 
-void pc_bindings_start(PcUserConfig *settings, const char *path) {
+static void take_settings(PcUserConfig *settings, const char *path) {
     config = settings;
     config_path = path;
     dirty = 0;
     state = PC_BINDINGS_IDLE;
     message[0] = 0;
+}
+
+void pc_bindings_start(PcUserConfig *settings, const char *path) {
+    in_launcher = 0;
+    take_settings(settings, path);
     load();
 }
 
@@ -429,25 +447,74 @@ static int check(const Table *t) {
     return 0;
 }
 
-static void commit(const Table *next) {
+/* Writes the cell's line. 1 when that changes it. */
+static int write_line(int row, PcBindColumn column) {
+    const char *name = cell_name(&table, row, column);
+    char *kept = setting(row, column);
+
+    if (strcmp(kept, name) == 0) return 0;
+    snprintf(kept, PC_USER_BINDING_MAX, "%s", name);
+    dirty = 1;
+    return 1;
+}
+
+static int same_cell(const Table *a, const Table *b, int row, int column) {
+    const Cell *x = &a->cell[row][column], *y = &b->cell[row][column];
+
+    return x->own == y->own && (!x->own || x->input == y->input);
+}
+
+/* The lines the player did not touch stay as they are, a name this program would write differently and a bad one too, as long as the file
+ * gives the table all the same. Where it does not (a line was refused or swapped because of one that is now different), the cells in question
+ * get their line. Each round writes one line at least that no round writes again. */
+static void write_what_differs(void) {
+    static Table now;
+    int row, column, rows = pc_bindings_rows(), wrote, differs;
+
+    silent = 1;
+    do {
+        read_settings(&now);
+        wrote = differs = 0;
+        for (row = 0; row < rows; row++) {
+            for (column = 0; column < PC_BIND_COLUMNS; column++) {
+                if (same_cell(&now, &table, row, column)) continue;
+                differs = 1;
+                wrote |= write_line(row, (PcBindColumn)column);
+            }
+        }
+    } while (wrote);
+    for (row = 0; differs && row < rows; row++) {    /* they have their lines, and another one is in the way: every cell gets one */
+        for (column = 0; column < PC_BIND_COLUMNS; column++) write_line(row, (PcBindColumn)column);
+    }
+    silent = 0;
+}
+
+/* The lines of the cells the last change made different, and of those the player changed: this row (-1: every row) of the column (-1: every
+ * column). */
+static void write_change(int changed_row, int changed_column) {
     int row, column, rows = pc_bindings_rows();
 
-    table = *next;
-    put_into_force();
-    pc_bind_let_go();
-    state = PC_BINDINGS_IDLE;
-    message[0] = 0;
-    if (config == NULL) return;
     for (row = 0; row < rows; row++) {
         for (column = 0; column < PC_BIND_COLUMNS; column++) {
-            const char *name = cell_name(&table, row, (PcBindColumn)column);
-            char *kept = setting(row, (PcBindColumn)column);
+            int touched = (changed_row < 0 || changed_row == row) && (changed_column < 0 || changed_column == column);
 
-            if (strcmp(kept, name) == 0) continue;
-            snprintf(kept, PC_USER_BINDING_MAX, "%s", name);
-            dirty = 1;
+            if (touched || !same_cell(&before, &table, row, column)) write_line(row, (PcBindColumn)column);
         }
     }
+    write_what_differs();
+}
+
+/* Puts the table into force and into the settings; the row and the column as for write_change. */
+static void commit(const Table *next, int row, int column) {
+    before = table;
+    table = *next;
+    if (!in_launcher) {
+        put_into_force();
+        pc_bind_let_go();
+    }
+    state = PC_BINDINGS_IDLE;
+    message[0] = 0;
+    if (config != NULL) write_change(row, column);
 }
 
 /* Gives the cell the input, or its default (`reset`). An input of another row's is asked about first; the other row then gets what the cell had. */
@@ -457,6 +524,9 @@ static int give(int row, PcBindColumn column, int input, int reset) {
     char label[16];
     int other = holder(&table, column, input, row), had = input_at(&table, row, column, 0), n, left;
 
+    asked_row = row;
+    asked_other = other;
+    asked_column = column;
     *c = (Cell){1, input};
     if (other >= 0) {
         for (n = 0; had == PC_BIND_NONE && (left = input_at(&table, other, column, n)) != PC_BIND_NONE; n++) {
@@ -480,7 +550,7 @@ static int give(int row, PcBindColumn column, int input, int reset) {
     }
     if (check(&next) != 0) return -1;
     if (other < 0) {
-        commit(&next);
+        commit(&next, row, column);
         return 0;
     }
     refuse("Already used by %s.", label);
@@ -511,7 +581,7 @@ int pc_bindings_clear(int row, PcBindColumn column) {
     next.cell[row][column] = (Cell){1, PC_BIND_NONE};
     tidy(&next);
     if (check(&next) != 0) return -1;
-    commit(&next);
+    commit(&next, row, column);
     return 0;
 }
 
@@ -523,7 +593,7 @@ int pc_bindings_reset(int row, PcBindColumn column) {
 void pc_bindings_reset_all(void) {
     static const Table defaults;
 
-    if (!busy()) commit(&defaults);
+    if (!busy()) commit(&defaults, -1, -1);
 }
 
 PcBindingsState pc_bindings_pass(void) {
@@ -557,11 +627,84 @@ void pc_bindings_answer(int swap) {
     if (state != PC_BINDINGS_CONFLICT) return;
     state = PC_BINDINGS_IDLE;
     message[0] = 0;
-    if (swap) commit(&answer);
+    if (swap) commit(&answer, asked_row, asked_column);
 }
 
 void pc_bindings_cancel(void) {
     pc_capture_stop();
     state = PC_BINDINGS_IDLE;
     message[0] = 0;
+}
+
+/* --- the launcher (bindings_launcher.h) --- */
+
+void pc_bindings_open(PcUserConfig *settings) {
+    in_launcher = 1;
+    take_settings(settings, NULL);
+    silent = 1;    /* the game's start says it */
+    read_settings(&table);
+    silent = 0;
+}
+
+static int row_of_button(int button) {
+    return row_of(1u << button);
+}
+
+/* A cell's inputs by their names in the settings file. */
+static const char *names(int row, PcBindColumn column) {
+    static char text[2 * PC_USER_BINDING_MAX];
+    size_t used = 0;
+    int n, input;
+
+    snprintf(text, sizeof(text), "None");
+    for (n = 0; (input = input_at(&table, row, column, n)) != PC_BIND_NONE && used < sizeof(text); n++) {
+        used += (size_t)snprintf(text + used, sizeof(text) - used, "%s%s", n > 0 ? ", " : "", pc_bind_name(column, input));
+    }
+    return text;
+}
+
+const char *pc_bindings_shown(int button, int gamepad) {
+    return names(row_of_button(button), gamepad ? PC_BIND_GAMEPAD : PC_BIND_KEYBOARD);
+}
+
+/* The launcher does not ask: an input of another button's is swapped, and the message says so. */
+static int give_at_once(int row, PcBindColumn column, int input, int reset) {
+    char label[16];
+
+    if (give(row, column, input, reset) != 0) return -1;
+    if (state != PC_BINDINGS_CONFLICT) return 0;
+    pc_bindings_answer(1);
+    pc_bindings_label(asked_other, label, sizeof(label));
+    refuse("%s had this input and now has: %s.", label, names(asked_other, column));
+    return 0;
+}
+
+int pc_bindings_take(int button, int gamepad, int input) {
+    PcBindColumn column = gamepad ? PC_BIND_GAMEPAD : PC_BIND_KEYBOARD;
+    const char *why = pc_bind_refused(column, input);
+
+    if (busy()) return -1;
+    if (why != NULL) return refuse("%s", why);
+    return give_at_once(row_of_button(button), column, input, 0);
+}
+
+int pc_bindings_put_back(int button, int gamepad) {
+    PcBindColumn column = gamepad ? PC_BIND_GAMEPAD : PC_BIND_KEYBOARD;
+    int row = row_of_button(button);
+
+    if (busy()) return -1;
+    return give_at_once(row, column, normal(row, column, 0), 1);
+}
+
+void pc_bindings_put_back_all(void) {
+    static const PcBindColumn columns[] = {PC_BIND_KEYBOARD, PC_BIND_GAMEPAD};
+    Table next = table;
+    size_t i;
+    int row;
+
+    if (busy()) return;
+    for (i = 0; i < sizeof(columns) / sizeof(*columns); i++) {
+        for (row = 0; row < pc_bindings_rows(); row++) next.cell[row][columns[i]].own = 0;
+    }
+    for (i = 0; i < sizeof(columns) / sizeof(*columns); i++) commit(&next, -1, columns[i]);
 }

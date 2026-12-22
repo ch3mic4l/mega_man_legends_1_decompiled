@@ -5,7 +5,11 @@
  *
  * What a cell shows is read from its text alone, never from the model's table.
  *
- *     pc_bindings random SEED STEPS | cases | load | names | twin SEED PASSES [start]
+ *     pc_bindings random SEED STEPS | cases | load | names | twin SEED PASSES [start] | one-change |
+ *     press FILE... | edits SEED FILE...
+ *
+ * `press` tells for each settings file which inputs press each button, by pressing them all; the caller compares that with the launcher's
+ * window. `edits` changes each file in the launcher's way and in the page's, in turns, and checks what each leaves in the file.
  *
  * The settings file is the player's (pc_user_paths). Prints one line per failure; exit 0 / 1 (a check failed) / 2 (no SDL). */
 #include "bindings.h"
@@ -706,6 +710,255 @@ static void twin(uint32_t seed, int passes) {
     }
 }
 
+static void load_file(const char *path) {
+    char err[512];
+
+    if (pc_user_config_load(path, &config, NULL, err, sizeof(err)) != 0) {
+        printf("FAIL load %s: %s\n", path, err);
+        exit(1);
+    }
+    pc_option_set(PC_OPT_SCHEME, config.options[PC_OPT_SCHEME]);
+    pc_option_moment(PC_OPTION_ON_CLOSE);
+}
+
+static const char *settings_name(PcBindColumn column, int input) {
+    if (column == PC_BIND_KEYBOARD) return SDL_GetScancodeName((SDL_Scancode)input);
+    if (input > TRIGGER) return input == TRIGGER + 1 ? "left_trigger" : "right_trigger";
+    return SDL_GetGamepadStringForButton((SDL_GamepadButton)(input - 1));
+}
+
+typedef struct {
+    char text[2][PC_USER_BUTTONS][256];    /* keyboard, gamepad: the inputs that press the button */
+} Pressed;
+
+static void press_all(Pressed *pressed) {
+    static const PcBindColumn columns[] = {PC_BIND_KEYBOARD, PC_BIND_GAMEPAD};
+    int c, input, button;
+
+    memset(pressed, 0, sizeof(*pressed));
+    for (c = 0; c < 2; c++) {
+        for (input = 1; input <= input_count(columns[c]); input++) {
+            const char *name = settings_name(columns[c], input);
+
+            if (name == NULL || *name == 0 || (c == 0 && (input == SDL_SCANCODE_ESCAPE || input == SDL_SCANCODE_F11))) continue;
+            put(columns[c], input, 1);
+            frame();
+            for (button = 0; button < PC_USER_BUTTONS; button++) {
+                char *text = pressed->text[c][button];
+                size_t used = strlen(text);
+
+                if (mask & (1u << button)) snprintf(text + used, sizeof(pressed->text[c][button]) - used, "%s%s", used ? ", " : "", name);
+            }
+            put(columns[c], input, 0);
+            frame();
+            CHECK(mask == 0, "after %s: mask %04x", name, mask);
+        }
+        for (button = 0; button < PC_USER_BUTTONS; button++) {
+            if (pressed->text[c][button][0] == 0) strcpy(pressed->text[c][button], "None");
+        }
+    }
+}
+
+static void press(int count, char **files) {
+    static const char *const heads[] = {"keyboard", "gamepad"};
+    static Pressed pressed;
+    int i, c, button;
+
+    for (i = 0; i < count; i++) {
+        load_file(files[i]);
+        pc_bindings_start(&config, files[i]);
+        press_all(&pressed);
+        printf("FILE %s\n", files[i]);
+        for (c = 0; c < 2; c++) {
+            for (button = 0; button < PC_USER_BUTTONS; button++) printf("%s.%s=%s\n", heads[c], pc_user_button_name(button), pressed.text[c][button]);
+        }
+    }
+}
+
+/* The table by its texts, OK and the mouse too, with "the default" told from the same input chosen. */
+typedef struct {
+    Page page;
+    char is_default[PC_USER_BUTTONS + 1][PC_BIND_COLUMNS];
+} Shown;
+
+static void read_shown(Shown *shown) {
+    PcBindingCell cell;
+    int row, column;
+
+    memset(shown, 0, sizeof(*shown));
+    for (row = 0; row < pc_bindings_rows(); row++) {
+        for (column = 0; column < PC_BIND_COLUMNS; column++) {
+            pc_bindings_cell(row, column, &cell);
+            strcpy(shown->page.text[row][column], cell.text);
+            shown->is_default[row][column] = (char)cell.is_default;
+        }
+    }
+}
+
+static char *line_of(PcUserConfig *settings, int row, int column) {
+    u32 bit = pc_bindings_bit(row);
+    int button = 0;
+
+    if (bit == PC_INPUT_OK_BIT) return column == PC_BIND_KEYBOARD ? settings->keyboard_ok : column == PC_BIND_MOUSE ? settings->mouse_ok : settings->gamepad_ok;
+    while (bit != 1u << button) button++;
+    return column == PC_BIND_KEYBOARD ? settings->keyboard[button] : column == PC_BIND_MOUSE ? settings->mouse[button] : settings->gamepad[button];
+}
+
+static unsigned long kept_lines, needed_lines;
+
+/* Saving changes nothing the player did not touch: a line that differs belongs to a cell that was touched or shows something else now, unless
+ * the file without the other lines' changes would not give what the player sees. */
+static void check_lines(PcUserConfig *old, const Shown *before, const char touched[][PC_BIND_COLUMNS], const char *when) {
+    static PcUserConfig after, least;
+    static Shown now, then;
+    int row, column, others = 0;
+
+    after = config;
+    least = *old;
+    read_shown(&now);
+    for (row = 0; row < pc_bindings_rows(); row++) {
+        for (column = 0; column < PC_BIND_COLUMNS; column++) {
+            int same = strcmp(before->page.text[row][column], now.page.text[row][column]) == 0 && before->is_default[row][column] == now.is_default[row][column];
+
+            if (!same || touched[row][column]) strcpy(line_of(&least, row, column), line_of(&after, row, column));
+            else if (strcmp(line_of(old, row, column), line_of(&after, row, column)) != 0) others++;
+            else if (*line_of(old, row, column)) kept_lines++;
+        }
+    }
+    if (others == 0) return;
+    needed_lines += (unsigned long)others;
+    pc_bindings_open(&least);
+    read_shown(&then);
+    CHECK(memcmp(&now, &then, sizeof(now)) != 0, "%s: %d lines nobody touched changed without a need", when, others);
+}
+
+static void launcher_changes(char touched[][PC_BIND_COLUMNS], const char *when) {
+    int n = 1 + (int)rnd(4), row, button, gamepad;
+
+    while (n-- > 0) {
+        static PcUserConfig before;
+        int input, refused;
+        char had[256];
+
+        button = (int)rnd(PC_USER_BUTTONS);
+        gamepad = (int)rnd(2);
+        row = 0;
+        while (pc_bindings_bit(row) != 1u << button) row++;
+        before = config;
+        strcpy(had, pc_bindings_shown(button, gamepad));
+        switch (rnd(8)) {
+        case 0:
+            pc_bindings_put_back_all();
+            for (row = 0; row < pc_bindings_rows(); row++) touched[row][PC_BIND_KEYBOARD] = touched[row][PC_BIND_GAMEPAD] = 1;
+            for (row = 0; row < PC_USER_BUTTONS; row++) {
+                CHECK(config.keyboard[row][0] == 0 && config.gamepad[row][0] == 0, "%s: a line is left after Reset all", when);
+            }
+            break;
+        case 1:
+        case 2:
+            refused = pc_bindings_put_back(button, gamepad);
+            touched[row][gamepad ? PC_BIND_GAMEPAD : PC_BIND_KEYBOARD] |= !refused;
+            CHECK(!refused || (pc_bindings_message()[0] && memcmp(&before, &config, sizeof(config)) == 0), "%s: refused, and changed", when);
+            break;
+        default:
+            input = random_input(gamepad ? PC_BIND_GAMEPAD : PC_BIND_KEYBOARD);
+            refused = pc_bindings_take(button, gamepad, input);
+            touched[row][gamepad ? PC_BIND_GAMEPAD : PC_BIND_KEYBOARD] |= !refused;
+            if (refused) {
+                CHECK(pc_bindings_message()[0] && memcmp(&before, &config, sizeof(config)) == 0, "%s: refused, and changed", when);
+                CHECK(strcmp(had, pc_bindings_shown(button, gamepad)) == 0, "%s: refused, and shows another input", when);
+                refusals++;
+            } else {
+                const char *name = settings_name(gamepad ? PC_BIND_GAMEPAD : PC_BIND_KEYBOARD, input);
+
+                CHECK(shows(pc_bindings_shown(button, gamepad), name), "%s: given %s, shows %s", when, name, pc_bindings_shown(button, gamepad));
+                captures++;
+                swaps += pc_bindings_message()[0] != 0;
+            }
+            break;
+        }
+    }
+}
+
+static void page_changes(char touched[][PC_BIND_COLUMNS]) {
+    int n = 1 + (int)rnd(3);
+
+    while (n-- > 0) {
+        int row = (int)rnd((uint32_t)pc_bindings_rows()), done, input, left;
+        PcBindColumn column = rnd(PC_BIND_COLUMNS);
+
+        switch (rnd(4)) {
+        case 0:
+            done = pc_bindings_clear(row, column) == 0;
+            break;
+        case 1:
+            done = pc_bindings_reset(row, column) == 0;
+            if (pc_bindings_pass() == PC_BINDINGS_CONFLICT) pc_bindings_answer(1);
+            break;
+        default:
+            pc_bindings_change(row, column);
+            wait_state(PC_BINDINGS_LISTENING, 5);
+            input = random_input(column);
+            put(column, input, 1);
+            frame();
+            if (pc_bindings_pass() == PC_BINDINGS_CONFLICT) pc_bindings_answer(1);
+            put(column, input, 0);
+            for (left = release_frames(column, input) + 1; left > 0; left--) frame();
+            done = pc_bindings_message()[0] == 0;
+            break;
+        }
+        touched[row][column] |= (char)done;
+    }
+}
+
+/* Launcher, game, page, launcher: at each change of place the other one shows the same, and the inputs do it. */
+static void edits(uint32_t seed, int count, char **files) {
+    static Shown before, after;
+    static PcUserConfig old;
+    static Pressed pressed;
+    char err[512], when[512], touched[PC_USER_BUTTONS + 1][PC_BIND_COLUMNS];
+    int i, turn, button, c;
+
+    rng = seed * 2654435761u + 1;
+    for (i = 0; i < count; i++) {
+        for (turn = 0; turn < 3; turn++) {
+            snprintf(when, sizeof(when), "%s turn %d", files[i], turn);
+            memset(touched, 0, sizeof(touched));
+            load_file(files[i]);
+            old = config;
+            if (turn != 1) pc_bindings_open(&config);
+            else pc_bindings_start(&config, files[i]);
+            read_shown(&before);
+            if (turn == 2) CHECK(memcmp(&before, &after, sizeof(before)) == 0, "%s: the launcher shows something else than the page left", when);
+            if (turn != 1) launcher_changes(touched, when);
+            else page_changes(touched);
+            read_shown(&after);
+            CHECK((turn != 1 ? pc_user_config_save(files[i], &config, err, sizeof(err)) : pc_bindings_save(err, sizeof(err))) == 0, "%s: %s", when, err);
+            for (c = 0; c < 2; c++) {
+                for (button = 0; button < PC_USER_BUTTONS; button++) strcpy(pressed.text[c][button], pc_bindings_shown(button, c));
+            }
+            check_lines(&old, &before, touched, when);
+            load_file(files[i]);
+            pc_bindings_start(&config, files[i]);
+            read_shown(&before);
+            CHECK(memcmp(&before, &after, sizeof(before)) == 0, "%s: the saved file gives something else", when);
+            if (i % 10 == 0) {
+                static Pressed live;
+
+                press_all(&live);
+                for (c = 0; c < 2; c++) {
+                    for (button = 0; button < PC_USER_BUTTONS; button++) {
+                        CHECK(strcmp(live.text[c][button], pressed.text[c][button]) == 0, "%s: %s: shown %s, pressed by %s", when,
+                              pc_user_button_name(button), pressed.text[c][button], live.text[c][button]);
+                    }
+                }
+            }
+        }
+    }
+    CHECK(kept_lines > 0 && needed_lines > 0 && captures > 0 && swaps > 0 && refusals > 0, "a case never came up");
+    printf("lines kept=%lu needed=%lu\n", kept_lines, needed_lines);
+}
+
 int main(int argc, char **argv) {
     const char *mode = argc > 1 ? argv[1] : "";
     char err[512];
@@ -733,6 +986,13 @@ int main(int argc, char **argv) {
         cases();
     } else if (strcmp(mode, "names") == 0) {
         names();
+    } else if (strcmp(mode, "one-change") == 0) {
+        bind("cross", PC_BIND_KEYBOARD, SDL_SCANCODE_J);
+        CHECK(pc_bindings_save(err, sizeof(err)) == 0, "%s", err);
+    } else if (strcmp(mode, "press") == 0) {
+        press(argc - 2, argv + 2);
+    } else if (strcmp(mode, "edits") == 0) {
+        edits((uint32_t)atoi(argv[2]), argc - 3, argv + 3);
     } else if (strcmp(mode, "load") == 0) {
         static Page page;
         static const char *const heads[] = {"keyboard", "mouse", "gamepad"};
