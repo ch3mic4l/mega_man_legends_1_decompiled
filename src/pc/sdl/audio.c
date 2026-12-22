@@ -97,6 +97,10 @@ struct PcAudioOut {
     char fail_msg[160];
     uint64_t frames_in;         /* producer-owned: */
     uint64_t dropped;
+    uint64_t skipped;
+    int unpaced;
+    u32 hold_fill, saved, played_tail, fade_in;
+    s16 fade[2 * DRC_RAMP];
     uint64_t cd_in;             /* CD input frames offered to the SPU's CD FIFO (cd_dropped of them refused) */
     uint64_t cd_dropped;
     int failure_reported;
@@ -416,6 +420,21 @@ PcAudioOut *pc_audio_open_null(void) {
 }
 
 /* The producer side: what fits under the cap goes into the ring, the newest rest is dropped and counted. No lock, no SDL call. */
+void pc_audio_set_unpaced(PcAudioOut *out, int on) {
+    if (!out || !out->ring_on || out->unpaced == !!on) return;
+    out->unpaced = !!on;
+    if (on) {
+        uint64_t head = atomic_load_explicit(&out->ring.head, memory_order_relaxed);
+        u32 fill = (u32)(head - atomic_load_explicit(&out->ring.tail, memory_order_acquire));
+        u32 prefill = out->target + DRC_PREFILL_EXTRA;
+
+        out->hold_fill = fill < prefill ? fill : prefill;
+        out->saved = out->played_tail = 0;
+    } else {
+        out->fade_in = DRC_RAMP;
+    }
+}
+
 static void put_ring(PcAudioOut *out, const s16 *lr, u32 nframes) {
     AudioRing *ring = &out->ring;
     uint64_t head, used;
@@ -431,12 +450,34 @@ static void put_ring(PcAudioOut *out, const s16 *lr, u32 nframes) {
     }
     head = atomic_load_explicit(&ring->head, memory_order_relaxed);
     used = head - atomic_load_explicit(&ring->tail, memory_order_acquire);
+    if (out->unpaced) {
+        /* Keep the first 5.8 ms of the outgoing tail for a crossfade. Replace
+         * only frames the device actually consumed, never a virtual backlog. */
+        u32 take = DRC_RAMP - out->saved;
+        if (take > nframes) take = nframes;
+        memcpy(out->fade + 2 * out->saved, lr, 2 * take * sizeof(*lr));
+        out->saved += take;
+        room = used < out->hold_fill ? out->hold_fill - (u32)used : 0;
+        if (room > nframes) room = nframes;
+        out->skipped += nframes - room;
+        nframes = room;
+    }
     room = used >= out->cap ? 0u : out->cap - (u32)used;
     if (room > nframes) {
         room = nframes;
     }
     for (i = 0; i < room; i++) {
-        ring->frames[(head + i) & RING_MASK] = pack_frame(lr[2u * i], lr[2u * i + 1u]);
+        s16 l = lr[2u * i], r = lr[2u * i + 1u];
+        if (out->unpaced || out->fade_in) {
+            int gain = out->unpaced ? 0 : (int)(DRC_RAMP - out->fade_in--);
+            int old = (int)(DRC_RAMP - out->played_tail);
+            const s16 *tail = out->fade + 2 * out->played_tail;
+            if (out->played_tail == out->saved) old = 0;
+            l = (s16)((l * gain + (old ? tail[0] * old : 0)) / (int)DRC_RAMP);
+            r = (s16)((r * gain + (old ? tail[1] * old : 0)) / (int)DRC_RAMP);
+            if (old) out->played_tail++;
+        }
+        ring->frames[(head + i) & RING_MASK] = pack_frame(l, r);
     }
     atomic_store_explicit(&ring->head, head + room, memory_order_release);
     out->dropped += nframes - room;
@@ -529,6 +570,7 @@ PcAudioStats pc_audio_stats(const PcAudioOut *out) {
     s.frames_in = out->frames_in;
     s.frames_device = tail;
     s.dropped = out->dropped;
+    s.skipped = out->skipped;
     s.cd_in = out->cd_in;
     s.cd_dropped = out->cd_dropped;
     s.xa_sectors = out->xa.sectors;

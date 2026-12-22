@@ -66,6 +66,17 @@ void pc_hooks_set_pass_observer(PcPassObserver fn);
  * dump observers and the input never compete for one slot. NULL removes it. */
 void pc_hooks_set_input_observer(PcPassObserver fn);
 
+/* The flicker capture's view of the game's drawing (include/pc_hooks.h, pc_hook_draw_*; src/pc/features/flickcap/): `top` at every top of the
+ * frame loop, before the two observers above; `built` once the game's threads of the pass have run; the other two from the drawing code
+ * (`id`: a map cell, or the PS1 address of the object's record). NULL (the default) removes it. */
+typedef struct {
+    void (*top)(const PcPassEvent *ev);
+    void (*built)(void);
+    void (*source)(int kind, u32 id, int depth);
+    void (*reject)(int reason, int depth, u32 uv01, u32 uv23);
+} PcDrawObserver;
+void pc_hooks_set_draw_observer(const PcDrawObserver *o);
+
 /* A moment: "pass:P" is the P-th top (P >= 1); "cd:N+K" is the K-th top after the N-th Cd_request_finish entry (N >= 1, K >= 1). */
 typedef struct {
     int after_cd;    /* 0 = "pass:P", 1 = "cd:N+K" */
