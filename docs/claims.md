@@ -959,6 +959,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | swfix | m7-design2menu1 r1: docs/design-2.0/options-menu.md (new), docs/design-2.0/README.md (study list row); local test: lane tip (orchestrator) | released |
 | decomp | m7-design2menu1fix1 r1: docs/design-2.0/options-menu.md, `docs/claims.md` (own row); local test: lane tip (orchestrator); docs/design-2.0/save-timer.md, docs/design-2.0/README.md | released |
 | lane4 | m7-opttable1fix1 r1: m7-opttable1fix1 r1: `docs/claims.md` (own row), `src/pc/features/options/option_table.c`, `src/pc/features/options/option_table.h`, `tests/pc_option_table.c`, `tests/test_option_table.py`, `docs/pc-port.md` (Option table section only), `tools/extentlint.py`, `tests/test_extentlint.py`, `tests/test_xdeclcheck.py`, `docs/commands/lints.md` (extentlint row only); local test: lane tip (orchestrator) | released |
+| lane7 | m7-glyphswap20afix1 r1: src/pc/features/glyphs.c src/pc/features/glyphs.h src/pc/features/input/glyph_input.c src/pc/features/options/option_table.c (button pictures) src/pc/game/pc_main.c (glyph install) src/pc/gpu/gpu_soft.c src/pc/gpu/gpu_soft.h (watch) src/pc/sdl/pad_sdl.c src/pc/sdl/pad_sdl.h (device) tests/pc_glyphs.c tests/test_pc_glyphs.py tests/test_option_table.py docs/design-2.0/glyphs.md docs/commands/pc.md (glyphs) | live |
 
 ## Coordination point: `game_80037534.c`
 
