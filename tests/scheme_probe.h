@@ -1,6 +1,7 @@
 /* Included in pc_main.c in an isolated replay build only. Sample fresh
  * clicks without changing the route, then take over for the boss trials. */
 #include "cornerrec.h"
+#include "gamehelpers.h"
 #include "../src/pc/sdl/pad_sdl.h"
 
 static void probe_click(int button, int down) {
@@ -16,6 +17,18 @@ static void probe_pass(int pass) {
     if (!start) return;
     int first = atoi(start), msg = 0, ask = 0, wait = 0, name = 0, list = 0;
     PL_WORK *pl = (PL_WORK *)Player_work;
+    /* Stage 5's ranked trial result (St05_step_message_35, step 1).
+     * Inject the real message in a scripted pause on a separate replay.
+     * Keep the real window interpreter, controller and player flags. */
+    if (pass == 828 && getenv("SCHEME_NAME")) {
+        FILE *f = fopen("extract/us/arc/ST05_00C.BIN/chunk_0013.bin", "rb");
+        if (!f || !(pl->fBD & 0x40)) abort();
+        Moji_work_stop_all();
+        if (fread(PS1_P(u8, STAGE_MSG_DATA), 1, 16384, f) != 16384) abort();
+        fclose(f);
+        Moji_set_text_param(0);
+        if (!Moji_start_stage_message(0, 2)) abort();
+    }
     if (pass == 1) {
         SDL_Event focus = {0};
         focus.type = SDL_EVENT_WINDOW_FOCUS_GAINED;
@@ -29,10 +42,11 @@ static void probe_pass(int pass) {
         if (!slot->w6C) continue;
         int op = MOJI_SCRIPT_CMD(slot)->op;
         wait |= op == 0x9F;
-        name |= op == 0xCE;
-        list |= op == 0xE8 || op == 0xDD || op == 0xB7;
+        name |= op == 0xCE && (slot->flags & 0x1000000);
+        if (op == 0x97 || op == 0xEA || op == 0xE8 || op == 0xEC || op == 0xE4)
+            list = op;
     }
-    if (!first) {
+    if (!first || (pass >= 57000 && pass < first)) {
         int layout = Game_work[0x54], clicks[3];
         for (int mode = 0; mode < 3; mode++) {
             Game_work[0x54] = mode == 2;

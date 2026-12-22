@@ -68,12 +68,25 @@ def replay(work, label, script, end, card=None, first=0, layout=0, extra=()):
     args = [GAME, "--chd", DISC, "--no-audio", "--no-card2", "--frames", str(end),
             "--press-file", press, "--trace-state", *extra]
     args += ["--card1", card, "--card1-scratch"] if card else ["--no-card1"]
-    result = subprocess.run(args, env=dict(os.environ, SCHEME_START=str(first), SCHEME_LAYOUT=str(layout)),
+    env = dict(os.environ, SCHEME_START=str(first), SCHEME_LAYOUT=str(layout))
+    if label == "name":
+        env["SCHEME_NAME"] = "1"
+    result = subprocess.run(args, env=env,
                             stdout=subprocess.PIPE, text=True, check=True)
+    if label == "lake":
+        samples = parsed(result.stdout, "CLICK ", 57000, first)
+        radio = [r for r in samples if r[4] and not r[5] and not r[9] & 0x60]
+        if not radio or any(r[-3:] != (0, 32768, 32768) for r in radio):
+            raise ValueError(("radio click", radio[:1], radio[-1:]))
+        print("radio click", radio[0], radio[-1], len(radio))
     prefix = "HOLD " if first else "CLICK "
-    rows = [tuple(map(int, line.split()[1:])) for line in result.stdout.splitlines() if line.startswith(prefix)]
-    if [r[0] for r in rows] != list(range(first or 1, end+2)):
-        raise ValueError((label, len(rows), rows[:1], rows[-1:]))
+    return parsed(result.stdout, prefix, first or 1, end+2)
+
+
+def parsed(output, prefix, start, stop):
+    rows = [tuple(map(int, line.split()[1:])) for line in output.splitlines() if line.startswith(prefix)]
+    if not rows or [r[0] for r in rows] != list(range(start, stop)):
+        raise ValueError((prefix, len(rows), rows[:1], rows[-1:]))
     return rows
 
 
@@ -89,8 +102,8 @@ def holds(rows, stage, layout):
     positions = len({r[-2:] for r in active})
     print("boss", stage, layout, rows[0][0], rows[-1][0], "active", len(active),
           "look/fire/lock", counts, "positions", positions)
-    if not all(counts[:2]) or positions < 2:
-        raise ValueError("no look, shot or movement")
+    if not all(counts) or positions < 2:
+        raise ValueError("no look, shot, lock or movement")
 
 
 def run(work):
@@ -112,13 +125,18 @@ def run(work):
                      "shop": label == "shop" and 5200 < t < 8400 and ask and mode == 3}
             for key, hit in cases.items():
                 if hit and (key, on) not in seen:
-                    print(label, key, t, stage, mode, sub, msg, flags, off, on, alt)
+                    print(label, key, t, stage, mode, sub, msg, flags, off, on, alt, "list op", items)
                     seen.add((key, on))
                     if on != 16384:
                         failures.append((key, t, on))
         print(label, "first mode/step", states)
 
     clicks("barrier", Path("config/pc_play_area2_barrier.press").read_text(), 6802)
+    try:
+        clicks("name", Path("config/pc_play_area2_barrier.press").read_text(), 1100)
+    except subprocess.CalledProcessError as error:
+        print("name", error)
+        failures.append("name")
     for n in (0, 4):
         script = PREFIX + "pass:740 START,6\n" + "".join(f"pass:{1240+i*100} DOWN,6\n" for i in range(n))
         clicks(f"page{n}", script + "pass:1750 CROSS,6\n", 2450)
@@ -132,11 +150,14 @@ def run(work):
     lake = Path("config/pc_play_seg_lake_chained.press").read_text()
     woods = Path("config/release_inputs/charged/cdphase3-route-woods_boss_mines.press").read_text()
     for label, script, card, first, end, stage, layout in (
-            ("lake", lake, LAKE, 57000, 57218, 11, 1),
+            ("lake", lake, LAKE, 57210, 57390, 11, 1),
             ("woods", woods, ROAD, 7336, 7440, 10, 0),
             ("mines", woods.split("pass:7336 ")[0], ROAD, 7336, 7440, 10, 1)):
-        rows = replay(work, label, script, end, made[card], first, layout)
+        rows = []
         try:
+            rows = replay(work, label, script, end, made[card], first, layout)
+            print(label, "transitions", [r for i, r in enumerate(rows)
+                  if not i or r[2:6] != rows[i-1][2:6]])
             holds(rows, stage, layout)
         except ValueError as error:
             print(label, error, rows[:1], rows[-1:])
