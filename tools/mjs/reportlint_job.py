@@ -12,7 +12,8 @@
    never staged (m7-toolcarry8).
 3. The files are copied, under their absolute paths, into ONE folder `~/.cache/mml-tmp/reportmjs/<key>/reportlint-<key>/`
    (with job.json and the in-job entry, tools/mjs/reportlint_entry.py), the tree's branches and HEAD are published to
-   /mjs/repos/mml.git under the private ref `refs/mjs/reportlint-<key>`, and ONE job is submitted (`--input` = that folder; no
+   /mjs/repos/mml.git as ONE ref, `refs/mjs/reportlint-<key>`, with at most one push (a bundle commit whose parents are
+   those commits: tools/mjs/mirrorpush.py, m7-mirrorpush1), and ONE job is submitted (`--input` = that folder; no
    `--home-only`, no /opt/mml/entry.sh, no disc). In the job the entry rebuilds the main worktree and the lane worktree at their
    own paths, puts the staged files back where they were, and runs reportlint there with the same arguments.
 4. Without --wait: prints the job id; a detached waiter deletes the staging folder when the job ends. With --wait: waits with
@@ -54,6 +55,9 @@ MAX_FILE = 64 << 20
 MAX_TOTAL = 256 << 20
 FORBIDDEN = ("disks", "extract", "assets")
 SHARED_TEAM = Path.home() / "MML1/.team"
+# How the job's commits reach the mirror: 2 = one bundle commit under the job's one ref (tools/mjs/mirrorpush.py). It is in
+# job.json and so in the key: a submission in this form never reuses the ref or the job of an older one-ref-per-branch one.
+PUBLISH_FORMAT = 2
 
 
 class Refused(Exception):
@@ -163,6 +167,8 @@ def plan(a):
            "home": str(Path.home()), "cwd": os.getcwd(), "argv": argv, "heads": heads,
            "files": [str(p)[1:] for p in inputs] + list(aliases), "aliases": aliases,
            "unchecked_evidence": sorted(map(str, omitted))}
+    job["publish"] = PUBLISH_FORMAT
+    settle(job)         # before the key: the same key is the same publication record and the same bundle commit
     digest = hashlib.sha256(json.dumps(job, sort_keys=True).encode())
     for p in inputs:
         digest.update(p.read_bytes())
@@ -198,30 +204,60 @@ def stage(job, inputs, key):
     return folder, True
 
 
-def publish(job):
-    """Push the tree's branches, HEAD and the linter revision to the share under the job's private ref only."""
-    import fcntl
+def settle(job, required=None, must=None, also=None, stats=None):
+    """Decide, before the key and with no push, what the job's one ref is meant to hold, and record it as job["bundle"]
+    (tools/mjs/mirrorpush.py `decide`; m7-mirrorpush1fix1): every planned branch of job["heads"] as kept (name, sha) or
+    excluded (name, sha, the pre-push hook's reason), and the bundle's parents. The job's entry checks its fetched commit
+    against this record, so a branch missing by mistake is an MJS GAP there, never a branch quietly left out.
+    The defaults are a report lint's (and a census's): HEAD and the tree's own branch must be accepted (Refused
+    otherwise); the linter revision is a parent too, shown to the hook in publish_bundle (the tree may not hold it yet)."""
+    import mirrorpush
+    import run  # tools/mjs/run.py: the share, as every MML submit uses it
+    own = job.get("branch")
+    required = [own] if required is None and own else (required or [])
+    must = {"HEAD": job["head"]} if must is None else must
+    also = {"the linter revision": job["linter"]} if also is None else also
+    try:
+        job["bundle"] = mirrorpush.decide(job["tree"], run.SHARE, job["heads"], required, must, also, stats)
+    except mirrorpush.PublishError as error:
+        raise Refused(f"{error}; nothing submitted") from error
+    job["bundle"]["late"] = {label: sha for label, sha in also.items()
+                             if sha not in must.values() and sha not in job["heads"].values()}
+    return job["bundle"]
+
+
+def publish_bundle(job, stats=None, other=None):
+    """Publish what job["bundle"] (settle) says under the job's ONE private ref, with at most one push
+    (tools/mjs/mirrorpush.py: the hook's check ran locally in settle, outside the submit lock; no push at all when the
+    mirror holds the commits already). A parent the tree did not hold then (the linter revision, from the repository
+    OTHER, default the helper's own) is brought and shown to the hook now: Refused when it refuses. -> the names of the
+    branches the record excludes: the job sees no such branch and prints each one."""
+    import mirrorpush
     import run  # tools/mjs/run.py: the share and its lock, as every MML submit uses them
-    target = run.SHARE / "mml.git"
-    specs = [f"refs/heads/{name}:{job['ref']}/heads/{name}" for name in job["heads"]]
-    specs += [f"{job['head']}:{job['ref']}/head", f"{job['linter']}:{job['ref']}/linter"]
-    run.SHARE.mkdir(parents=True, exist_ok=True)
-    with (run.SHARE / ".mml-submit.lock").open("a") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
-        if not target.exists():
-            subprocess.run(["git", "init", "--bare", "-q", str(target)], check=True)
-        # The tree's own refs must go; another lane's branch the pre-push hook refuses (a tip that still tracks a file the
-        # layout rules now refuse) is left out with a note: reportlint reads it only as a lane name.
-        must = {specs[-2], specs[-1]} | {s for s in specs if job["branch"] and s.startswith(f"refs/heads/{job['branch']}:")}
-        for spec in specs:
-            source = ROOT if spec == specs[-1] else job["tree"]           # the linter is the helper's own revision
-            r = subprocess.run(["git", "-C", str(source), "push", "-q", "--force", str(target), spec], stdout=subprocess.DEVNULL,
-                               stderr=subprocess.DEVNULL)
-            if r.returncode and spec in must:
-                raise Refused(f"the share refused {spec.split(':')[0]} (pre-push hook); nothing submitted")
-            if r.returncode:
-                print(f"reportlint-job: note: {spec.split(':')[0]} not published (the share's pre-push hook refused it); "
-                      "the job sees no such branch", file=sys.stderr)
+    record = job.get("bundle")
+    if not isinstance(record, dict):
+        raise Refused("the job has no publication record (settle did not run); nothing submitted")
+    try:
+        for sha in record["late"].values():
+            mirrorpush.bring(job["tree"], sha, other or ROOT)       # the linter is the helper's own revision
+        mirrorpush.push(job["tree"], run.SHARE, job["ref"], record["parents"], run.submit_lock, stats, record["late"])
+    except mirrorpush.PublishError as error:
+        raise Refused(f"{error}; nothing submitted") from error
+    return sorted(record["excluded"])
+
+
+def excluded_notes(job, prefix):
+    """One stderr note per branch the record excludes, with the hook's reason (the job's output names it too)."""
+    for name, left in sorted(job["bundle"]["excluded"].items()):
+        print(f"{prefix}: note: refs/heads/{name} {left['sha']} not published (the share's pre-push hook refused it: "
+              f"{left['reason']}); the job sees no such branch and says so", file=sys.stderr)
+
+
+def publish(job):
+    """publish_bundle, with a note per branch left out. -> the image tag."""
+    import run
+    publish_bundle(job)
+    excluded_notes(job, "reportlint-job")
     return run.image_tag()
 
 
@@ -351,6 +387,7 @@ def main(argv=None):
         job, inputs, key = plan(a)
         if a.dry_run:
             print(f"reportlint-job: dry run key={key} tree={job['tree']} head={job['head']} linter={job['linter']}")
+            excluded_notes(job, "reportlint-job")
             for p in inputs:
                 print(f"reportlint-job: input {p}")
             return 0

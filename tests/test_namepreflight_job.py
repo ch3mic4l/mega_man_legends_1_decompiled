@@ -312,3 +312,12 @@ def test_a_mapped_report_without_its_copy_is_counted_not_dropped(lane, capfd):
     out = capfd.readouterr().out.splitlines()
     (snap,) = [x for x in out if x.startswith("servbot snapshot: ")]
     assert "not staged 1" in snap and any(x.startswith(f"  not staged: {link}: mapped to") for x in out), out
+
+
+def test_plan_key_follows_the_publish_form(lane, monkeypatch):
+    """m7-mirrorpush1: the publish form is in job.json and the key (no ref or job shared with the older form)."""
+    snap = lambda: {"tasks": json.loads(json.dumps(lane.tasks)), "tips": lane.tips}  # noqa: E731
+    job, _inputs, _blob, key = nj.plan(args(lane), snapshot=snap())
+    assert job["publish"] == nj.shared.PUBLISH_FORMAT and job["ref"].endswith(key)
+    monkeypatch.setattr(nj.shared, "PUBLISH_FORMAT", 3)
+    assert nj.plan(args(lane), snapshot=snap())[3] != key

@@ -256,7 +256,7 @@ Read `CLAUDE.md` and `docs/legal.md` first, then the brief. The brief gives the 
 - Lints: `.venv/bin/python tools/extentlint.py --range BASE HEAD`, `tools/xdeclcheck.py --base BASE --head HEAD`, `tools/devicelint.py --range BASE HEAD` and `git diff --check` over the range, plus `tools/tablecheck.py --range BASE HEAD`. A new `LINT`, `XDECL` or devicelint `[Dn ...]` line is a finding; xdeclcheck lines labeled `inherited` retain their BASE declaration shapes through namepreflight's rename mapping and do not fail ([C31]/[P20]).
 - Route and report lints (2026-11-15): `.venv/bin/python tools/routelint.py --range BASE HEAD` (MJS) and `.venv/bin/python tools/reportlint.py
   REPORT --brief BRIEF --tree TREE` (the coder's tree; in the pane, [C1a]); when your prompt names a report-lint job the dispatcher
-  submitted, read that job's result (`mjs logs ID | tail -60`) instead. Each line they print is a finding as it stands; do not spend reading on what they check (forge disclosure in press
+  submitted, read that job's result (`mjs logs ID | tail -60`) instead; where `mjs logs` fails in your sandbox (`Bad owner or permissions on /etc/ssh/...`), `.venv/bin/python tools/mjslog.py ID --tail 60` reads the same log from the share. Each line they print is a finding as it stands; do not spend reading on what they check (forge disclosure in press
   headers, a route's end check, presses past the frames, the tested revision, release evidence's recorded revision, checks without a
   result line). A `[D1]` line is a prompt: judge it against the brief.
 - **Fix-round report lint.** Run `tools/reportlint.py REPORT --brief BRIEF` (pane, [C1a]) only on the fix round's report, with the fix round's brief.
