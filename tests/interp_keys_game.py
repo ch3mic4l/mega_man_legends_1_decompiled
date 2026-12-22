@@ -208,9 +208,15 @@ def require_audit(output):
     expected = {}
     groups = defaultdict(Counter)
     examples = {}
+    serial = 0
     for line in output.decode().splitlines():
         if line.startswith("pair "):
-            _, kind, tick, slot, part, draw, *values = line.split()
+            _, kind, index, tick, slot, part, draw, previous, current, *values = line.split()
+            serial += 1
+            if int(index) != serial:
+                raise ValueError(("missing or repeated pair", line))
+            if int(previous) != int(current):
+                raise ValueError("wrong spawn join: " + line)
             step = movement(list(map(int, values)))
             groups[kind][step] += 1
             examples.setdefault((kind, step), line)

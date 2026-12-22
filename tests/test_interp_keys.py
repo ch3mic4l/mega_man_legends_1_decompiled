@@ -177,8 +177,21 @@ def test_movement():
     assert check["movement"](values) == (651, 651, True)
     assert check["p95"]({0: 18, 33: 1, 651: 1}) == 33
     summary = b"kind 40/05 2/2 pairs=1 changed=0\nN8 frames=2 samples=2 matches=1 failures=0\n"
-    line = b"pair 40/05 2 40 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n"
+    line = b"pair 40/05 1 2 40 0 0 7 7 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n"
     check["require_audit"](line + summary)
     for bad in (summary, line*2+summary, line, line+b"pair bad\n"+summary):
         with pytest.raises(ValueError):
             check["require_audit"](bad)
+
+
+def test_wrong_join():
+    import runpy
+    import pytest
+    check = runpy.run_path(str(ROOT / "tests/interp_keys_game.py"))
+    # Different spawns 40 and 41, with 786 units between the roots and
+    # between the normalized origins. Even a high kind speed cannot join them.
+    wrong = b"pair 40/05 1 15617 41 0 0 40 41 0 1 0 0 0 0 0 1572 0 0 0 0 0 786\n"
+    summary = b"kind 40/05 2/2 pairs=1 changed=0\nN8 frames=2 samples=2 matches=1 failures=0\n"
+    with pytest.raises(ValueError, match="wrong spawn join") as error:
+        check["require_audit"](wrong + summary)
+    print(error.value)
