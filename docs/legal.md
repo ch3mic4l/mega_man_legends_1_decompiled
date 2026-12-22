@@ -45,6 +45,7 @@ never copied into the repo.
 | Component | License and use | Release notice |
 | --- | --- | --- |
 | Dear ImGui v1.93.0 (`tools/imgui`, `c1aaac65e896a45f81f47a4d68f9959e0f86c859`) | MIT. Core and SDL3/SDL_Renderer3 backends for the PC launcher. | Ship `build/pc/LICENSE.imgui.txt` with `pc_game`. The build copies `tools/imgui/LICENSE.txt`, and `make release-check` checks the copy byte for byte.|
+| FidelityFX Super Resolution 1 (`https://github.com/GPUOpen-Effects/FidelityFX-FSR`, `a21ffb8f6c13233ba336352bdff293894c706575`) | MIT. `src/pc/features/fsr1/fsr1.c` is a C port of its two passes and keeps AMD's copyright and permission notice. | `tools/pc/notices.py` copies the notice from that file into `THIRD_PARTY_NOTICES.txt`. |
 
 No third-party PS1 SDK reimplementation (e.g. psyz, whose PC library compiles its own decompilation of Sony's Psy-Q
 libraries) is used: not as a submodule, not partially, not as reference material to read (user decision, 2026-10-01). Our

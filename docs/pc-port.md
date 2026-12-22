@@ -2324,6 +2324,27 @@ page all read that table; a feature asks `pc_option(PC_OPT_...)` and keeps no se
 fixes the timing of its run: the config file's `game.fast_loading` is then ignored, and giving both on the command line is a usage error.
 Tests: `tests/test_option_table.py`.
 
+## FSR 1
+
+`graphics.upscaler=fsr1` puts AMD's FidelityFX Super Resolution 1 over the finished picture, in place of `[display] filter`: EASU enlarges
+it along its edges, RCAS sharpens the result (0.25 stops under the full strength, AMD's sample's default). Off by default.
+
+* **Where it runs.** On the CPU, four pixels at a time, on up to 8 threads. An SDL GPU pass needs SDL's `gpu` renderer instead of the one
+  the player's system starts with, and shaders compiled for each graphics API by a compiler that the build does not have. The CPU gives the
+  same pixels on Linux and Windows and with every renderer. The high-resolution renderer will want it as a shader.
+* **Code.** `src/pc/features/fsr1/fsr1.c` is the filter, a port of `ffx-fsr/ffx_fsr1.h` at a pinned commit (named there with AMD's MIT licence;
+  `tools/pc/notices.py` copies that licence into the release's notices). `src/pc/sdl/fsr1_sdl.c` holds the threads and the texture. `pc_video_present`
+  calls it once, after clearing the window and before anything drawn over the picture; when it draws nothing, the plain picture is drawn.
+* **What it draws.** The texture has the size of the picture in the window (`[display] fit` decides it) and is drawn one pixel to one. A
+  picture that comes again, as each of the game's 30 a second does, is not filtered again. A window no larger than the picture shows it plain.
+* **When it cannot run.** Without the memory or a texture of that size, the plain picture is shown, the option's row says `Not possible at this
+  window size`, and the next change of size tries again.
+* **Text and menus** are filtered with the rest: only the finished picture exists here. Keeping them pixel-sharp (GPU-Q2) needs the
+  high-resolution renderer, which draws them apart.
+
+Tests: `tests/test_fsr1.py`. The filter is compared with AMD's own shader text compiled as C++ (`tests/fsr1_reference.py` writes
+`tests/data/fsr1_reference.txt`).
+
 ## pc_game start-up
 
 What the PS1's BIOS and crt0 do before the game's first function, done by C in `src/pc/game/pc_main.c` (M7 task 10). The program is

@@ -187,10 +187,11 @@ restart after edits.
 ### Options
 
 Each new feature of version 2.0 is an option, one `key=value` line under `[options]`. A config file from 1.0 has no such section
-and works unchanged. One option does something in this build:
+and works unchanged. Two options do something in this build:
 
 | Key | Values | Default | What it does |
 | --- | --- | --- | --- |
+| `graphics.upscaler` | `off` / `fsr1` | `off` | `fsr1` enlarges the picture with smooth, sharpened edges (AMD FSR 1), in place of `filter`. It softens text and menus too and uses more of the processor, most of all in a large window. |
 | `game.fast_loading` | `off` / `on` | `off` | Shorter loads: the game no longer waits as long for the disc as the console did. |
 
 ```ini
