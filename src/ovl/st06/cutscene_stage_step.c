@@ -215,8 +215,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
     case 13:
         mode = &D_800C356C;
         if (*mode == 2) {
-            /* START in phase 4 can precede the first spawn. The PS1 clears RAM at zero then. */
-            Pool_defer_class20_free(PS1_P_LOW(u8, rec->f24));
+            Pool_defer_class20_free(PS1_P(u8, rec->f24));
             Fog_first_setup();
             D_800A395C = 1;
             Camera_reset_to_player();
