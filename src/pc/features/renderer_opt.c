@@ -92,7 +92,7 @@ void pc_renderer_opt_args(int *argc, char **argv) {
     int in, out = 1, seen = 0;
 
     for (in = 1; in < *argc; in++) {
-        const char *value;
+        const char *value = "";         /* a string always: the argv string after an option, or "" when there is none */
         unsigned long number;
 
         if (strcmp(argv[in], "--frame-list") == 0) {
