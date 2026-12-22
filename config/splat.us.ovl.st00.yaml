@@ -49,7 +49,7 @@ segments:
     start: 0x4
     vram: 0x80100004
     subsegments:
-      - [0x4, .rodata, text]
+      - [0x4, .rodata, stage_entry_and_intro_cues]
       - [0x18, .rodata, scene_cues]
       - [0x74, .rodata, charging_actors]
       - [0xa0, .rodata, leaping_actors]
@@ -57,7 +57,7 @@ segments:
       - [0x1b0, .rodata, scene_actors]
       - [0x27c, .rodata, ruin_objects]
       - [0x310, .rodata, sprite_palette_anim]
-      - [0x324, c, text]
+      - [0x324, c, stage_entry_and_intro_cues]
       - [0x10c4, c, scene_cues]
       - [0x2c9c, c, charging_actors]
       - [0x53b8, c, leaping_actors]

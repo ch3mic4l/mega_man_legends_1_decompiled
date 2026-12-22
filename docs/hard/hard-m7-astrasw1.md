@@ -66,7 +66,7 @@ is not established, and no function was promoted.
 
 ## func_801028C8 — unchanged FUNCTIONAL
 
-Unit: `st02/text`; colour `0x4210`.
+Unit: `st02/opening_flight_scene`; colour `0x4210`.
 
 | Form | Differing lines | Score | Bytes built/expected |
 |---|---:|---:|---:|
@@ -81,7 +81,7 @@ shared setup and validation. No naming change or promotion.
 
 ## func_80102D54 — unchanged FUNCTIONAL
 
-Unit: `st02/text`; colour `0x4210`.
+Unit: `st02/opening_flight_scene`; colour `0x4210`.
 
 | Form | Differing lines | Score | Bytes built/expected |
 |---|---:|---:|---:|
@@ -96,7 +96,7 @@ shared setup and validation. No naming change or promotion.
 
 ## func_80101FD8 — unchanged FUNCTIONAL
 
-Unit: `st02/text`; colour `0x2108`.
+Unit: `st02/opening_flight_scene`; colour `0x2108`.
 
 | Form | Differing lines | Score | Bytes built/expected |
 |---|---:|---:|---:|
@@ -111,7 +111,7 @@ shared setup and validation. No naming change or promotion.
 
 ## func_80103704 — unchanged FUNCTIONAL
 
-Unit: `st02/text`; colour `0x4210`.
+Unit: `st02/opening_flight_scene`; colour `0x4210`.
 
 | Form | Differing lines | Score | Bytes built/expected |
 |---|---:|---:|---:|

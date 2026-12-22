@@ -295,7 +295,7 @@ def test_expected_paths_for_exes_and_overlays(tmp_path):
     assert permute.expected_paths(tmp_path, "main/game") == (
         tmp_path / "expected/split/main/asm/game.s", tmp_path / "expected/split/main/.splat-stamp",
         tmp_path / "expected/split/main/asm/data")
-    assert permute.expected_paths(tmp_path, "st05/text")[0] == tmp_path / "expected/split/st05/asm/text.s"
+    assert permute.expected_paths(tmp_path, "st05/title_intro_raid_scenes")[0] == tmp_path / "expected/split/st05/asm/title_intro_raid_scenes.s"
 
 
 def test_expected_asm_is_missing_or_stale_names_make_expected(tmp_path, monkeypatch):
@@ -384,14 +384,14 @@ def test_target_source_copies_an_overlays_jump_tables_from_its_data_s(tmp_path):
     text = FULL.split(".section .rodata")[0]
     data = ("nonmatching jtbl_80100000\n\ndlabel jtbl_80100000\n    /* 0 */ .word 1\nenddlabel jtbl_80100000\n\n"
             "nonmatching jtbl_80100004\n\ndlabel jtbl_80100004\n    /* 4 */ .word 0x80100484\nenddlabel jtbl_80100004\n")
-    asm = expected_tree(tmp_path, "st05/text", text, data)
+    asm = expected_tree(tmp_path, "st05/title_intro_raid_scenes", text, data)
     src = permute.target_source(asm, asm.parent / "data", "func_1")
     assert src.startswith(".section .rodata\n.align 3\ndlabel jtbl_80100004\n    /* 4 */ .word 0x80100484\n.section .text\n")
     assert "jtbl_80100000" not in src
 
 
 def test_target_source_missing_table_is_an_error(tmp_path):
-    asm = expected_tree(tmp_path, "st05/text", FULL.split(".section .rodata")[0])
+    asm = expected_tree(tmp_path, "st05/title_intro_raid_scenes", FULL.split(".section .rodata")[0])
     with pytest.raises(permute.PermuteError, match="jtbl_80100004"):
         permute.target_source(asm, asm.parent / "data", "func_1")
 

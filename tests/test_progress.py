@@ -214,7 +214,7 @@ def test_unit_cpp_flags_are_the_builds(tmp_path):
     assert progress.unit_cpp_flags("main/game", "src/main/game.c") == [*progress.configure.unit_compiler(
         progress.configure.load_yaml("config/compilers.yaml"), "main")["cpp"]["flags"], HACK]
     assert HACK not in progress.unit_cpp_flags("logo/main", "src/logo/main.c")
-    assert HACK not in progress.unit_cpp_flags("st05/text", "src/ovl/st05/text.c")
+    assert HACK not in progress.unit_cpp_flags("st05/title_intro_raid_scenes", "src/ovl/st05/title_intro_raid_scenes.c")
     with pytest.raises(progress.ScanError, match="no link unit"):
         progress.unit_cpp_flags("nope/x", "src/nope/x.c")
 

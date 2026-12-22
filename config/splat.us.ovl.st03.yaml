@@ -49,7 +49,7 @@ segments:
     start: 0x4
     vram: 0x80100004
     subsegments:
-      - [0x4, .rodata, text]
+      - [0x4, .rodata, area_spawns_and_forest_scenes]
       - [0x110, .rodata, near_actors]
       - [0x24c, .rodata, forest_script_dialog]
       - [0x2d8, .rodata, forest_dialog_partner]
@@ -59,7 +59,7 @@ segments:
       - [0x378, .rodata, leash_objects]
       - [0x38c, .rodata, walkers]
       - [0x458, .rodata, hoverers_tile_cubes]
-      - [0x4bc, c, text]
+      - [0x4bc, c, area_spawns_and_forest_scenes]
       - [0x48e0, c, near_actors]
       - [0xa5d0, c, forest_script_dialog]
       - [0xb444, c, forest_dialog_partner]

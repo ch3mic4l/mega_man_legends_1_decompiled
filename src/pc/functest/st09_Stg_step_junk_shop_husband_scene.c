@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic cutscene controller, scene record and handler table. */
-/* Behaviour test of st09 `Stg_step_junk_shop_husband_scene` (src/ovl/st09/text.c), the cutscene state machine, in its phase 1 (the countdown) only: the
+/* Behaviour test of st09 `Stg_step_junk_shop_husband_scene` (src/ovl/st09/stage_entry_and_linked_chaser.c), the cutscene state machine, in its phase 1 (the countdown) only: the
  * phase whose expiry clears the scene record's state and f0B bytes with STG_SET_BYTE_PAIR (review m7-mainname13 r1, P2 #1).
  * Cases, each over four seeds of the two bytes: (1) countdown 1, table code 0xFF: fC = 0x24, phase 2, scene f09 = 1, state = f0B = 0,
  * then one Scene_check_skip_request call; (2) countdown 2: fC = 1, phase stays 1, the scene record unchanged, one Scene_check_skip_request call; (3) countdown 1

@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the symbols, flag numbers, state numbers and masks derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `St03_step_area_2_scene_select` of the st03 overlay (src/ovl/st03/text.c; the C symbol of the PC build is st03__St03_step_area_2_scene_select; m7-card-t9zx): the state
+/* Equivalence test of the FUNCTIONAL `St03_step_area_2_scene_select` of the st03 overlay (src/ovl/st03/area_spawns_and_forest_scenes.c; the C symbol of the PC build is st03__St03_step_area_2_scene_select; m7-card-t9zx): the state
  * handler of stage 3's title-style controller (a switch on the state byte at +4: 0 picks the next screen from the scene-flag queries, 2 and 3 wait for a flag, 4 saves the
  * first slot of the actor table Scene_slot_actors across a scene change and 5 frees the record the slot names).
  *

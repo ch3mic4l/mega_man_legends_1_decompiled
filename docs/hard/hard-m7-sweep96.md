@@ -9,7 +9,7 @@ Plain C builds to 480 B against 496 B, 55 differing lines; the 0x48 frame matche
 0x18($sp) and stores the packet words in another order; only a local parked with the constant 0 would give that register, a scheduling device, and `pos.w` is read uninitialised (UB), so no
 MATCHING form. The farm permuter (10 min, 8 cores) ended at best score 2125 with no match. The function stays assembly.
 
-### func_8010601C (`src/ovl/st19/text.c`, 540 B)
+### func_8010601C (`src/ovl/st19/near_actors_and_gun_foes.c`, 540 B)
 Size matches (540 B); the plain form is 36 differing lines (score 408): the original has `pl` in s3 and the second record pointer in s4 (mine the other way round) and loads the effect pointer
 into a0 with `li v1,3` before `li v0,0xf`. The farm permuter (10 min, 8 cores, 86,630 iterations) ended at best score 130 with no match; that best needs an extra `u8 new_var` assigned
 from the `f3 = 3` store and reused for `kind`, a local only to shape the registers, so it is not MATCHING. The function stays assembly.

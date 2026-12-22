@@ -35,6 +35,6 @@ There are no additional in-pool copies to port. No outside copy or shared header
 
 ## Setup notes
 
-The sandbox initially prevented the configured compiler from executing, producing MASPSX `FileNotFoundError: '-G0'`; the authorized compiler pipeline ran successfully outside the sandbox with unchanged flags. `func_80102068` also needed its explicit `--unit st0d/text` because the name exists in another unit. These errors were excluded from scores. A temporary probe selector encountered `func_8010390C`'s forward declaration; its pre-write assertion stopped it, it was corrected to select a definition, and the remaining probes completed. No failed setup attempt is counted as a function result.
+The sandbox initially prevented the configured compiler from executing, producing MASPSX `FileNotFoundError: '-G0'`; the authorized compiler pipeline ran successfully outside the sandbox with unchanged flags. `func_80102068` also needed its explicit `--unit st0d/boat_shop_scenes` because the name exists in another unit. These errors were excluded from scores. A temporary probe selector encountered `func_8010390C`'s forward declaration; its pre-write assertion stopped it, it was corrected to select a definition, and the remaining probes completed. No failed setup attempt is counted as a function result.
 
 No permuter, farm test, local PC test, push, merge, reset, amend, rebase, claims edit, or non-pool function edit was performed.

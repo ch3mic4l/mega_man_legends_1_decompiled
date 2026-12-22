@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record and object field offsets, pool addresses and strides derived by hand from the asm and from Nearobj_lookup_id's pools. */
-/* Equivalence test of the FUNCTIONAL `St1d_path_start_link_wait` of the st1d overlay (src/ovl/st1d/text.c; the C symbol of the PC build is st1d__St1d_path_start_link_wait): the entry step of an st1d record that
+/* Equivalence test of the FUNCTIONAL `St1d_path_start_link_wait` of the st1d overlay (src/ovl/st1d/stage_entry_and_path_actor.c; the C symbol of the PC build is st1d__St1d_path_start_link_wait): the entry step of an st1d record that
  * waits for an object. The asm (St1d_path_start_link_wait.s of the matching build's split, 268 bytes), in order; R = a0, the record; "obj(i)" = Nearobj_lookup_id(i), the object an id names; "gen(R, b)" =
  * Actor_anim_select_yaw_pose(R, b, 0) (the generic hook FTG_22A8):
  *   - if ((s8)R+0x0D < 0 && (s8)R+0x0E < 0): R+0xAC = 5; R+0x43A = 0xFF (in the delay slot of the call); gen(R, lbu R+0xAC = 5).

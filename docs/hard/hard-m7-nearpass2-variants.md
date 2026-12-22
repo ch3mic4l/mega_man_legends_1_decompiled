@@ -636,8 +636,8 @@ Result: 2/120, 1304/1304 B; DIFFERENT, compiler/link exit 0.
 Reproduces fnlstage11 byte-threshold-local without claiming a new lever.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -250,17 +250,18 @@
      St1dFx3E0 *fx = &rec->st1dFx;
      s32 damage;
@@ -747,8 +747,8 @@ Command: `timeout 300 .venv/bin/python /home/chris/.cache/mml-tmp/nearpass2/prob
 Result: 2/120, 1304/1304 B; DIFFERENT, compiler/link exit 0.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -250,17 +250,18 @@
      St1dFx3E0 *fx = &rec->st1dFx;
      s32 damage;
@@ -859,8 +859,8 @@ Command: `timeout 300 .venv/bin/python /home/chris/.cache/mml-tmp/nearpass2/prob
 Result: 10/200, 1308/1304 B; DIFFERENT, compiler/link exit 0.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -250,17 +250,18 @@
      St1dFx3E0 *fx = &rec->st1dFx;
      s32 damage;
@@ -974,8 +974,8 @@ Command: `timeout 300 .venv/bin/python /home/chris/.cache/mml-tmp/nearpass2/prob
 Result: 2/120, 1304/1304 B; DIFFERENT, compiler/link exit 0.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -250,17 +250,18 @@
      St1dFx3E0 *fx = &rec->st1dFx;
      s32 damage;
@@ -1087,8 +1087,8 @@ Result: 25/1025, 1300/1304 B; DIFFERENT, compiler/link exit 0.
 WITHDRAWN: this experiment moves the threshold load above an independent store. M26 refuses that scheduling form. It is retained for the measurement record, excluded from admissible best results, and was never landed.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -250,17 +250,18 @@
      St1dFx3E0 *fx = &rec->st1dFx;
      s32 damage;
@@ -1201,8 +1201,8 @@ Command: `timeout 300 .venv/bin/python /home/chris/.cache/mml-tmp/nearpass2/prob
 Result: 2/120, 1304/1304 B; DIFFERENT, compiler/link exit 0.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -250,17 +250,18 @@
      St1dFx3E0 *fx = &rec->st1dFx;
      s32 damage;
@@ -1316,8 +1316,8 @@ Command: `timeout 300 .venv/bin/python /home/chris/.cache/mml-tmp/nearpass2/prob
 Result: 2/120, 1304/1304 B; DIFFERENT, compiler/link exit 0.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -250,17 +250,18 @@
      St1dFx3E0 *fx = &rec->st1dFx;
      s32 damage;
@@ -1430,8 +1430,8 @@ Command: `timeout 300 .venv/bin/python /home/chris/.cache/mml-tmp/nearpass2/prob
 Result: 3/130, 1304/1304 B; DIFFERENT, compiler/link exit 0.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -250,17 +250,18 @@
      St1dFx3E0 *fx = &rec->st1dFx;
      s32 damage;
@@ -1545,8 +1545,8 @@ Command: `timeout 300 .venv/bin/python /home/chris/.cache/mml-tmp/nearpass2/prob
 Result: 2/120, 1304/1304 B; DIFFERENT, compiler/link exit 0.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -250,17 +250,19 @@
      St1dFx3E0 *fx = &rec->st1dFx;
      s32 damage;
@@ -1698,7 +1698,7 @@ Both bodies enabled together: idle is 32 B and face is 188 B. Combined range is 
 
 ## Reproduction helper and drivers
 
-Save each fenced Python block under the task scratch path named before it. The damage driver needs `st1d-seed.c`: apply the complete prior-seed-control diff above to a scratch copy of BASE `src/ovl/st1d/text.c`. The helper uses existing build and expected objects prepared by `make check` and `make expected`.
+Save each fenced Python block under the task scratch path named before it. The damage driver needs `st1d-seed.c`: apply the complete prior-seed-control diff above to a scratch copy of BASE `src/ovl/st1d/stage_entry_and_path_actor.c`. The helper uses existing build and expected objects prepared by `make check` and `make expected`.
 
 `probe.py`:
 
@@ -1797,7 +1797,7 @@ for label,order in [('axis-pairs',(0,3,1,4,2,5)),('start-end-axis-pairs',(3,0,4,
 `row4.py`:
 
 ```python
-u='st1d/text'; f='St1d_step_damage_dispatch'
+u='st1d/stage_entry_and_path_actor'; f='St1d_step_damage_dispatch'
 seed=body((W/'st1d-seed.c').read_text(),f)[2]
 trial(u,f,'baseline',lambda s:s)
 trial(u,f,'prior-seed-control',lambda s:seed)

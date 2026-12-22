@@ -16,7 +16,7 @@ import fakematch  # noqa: E402
 TOOL = ROOT / "tools" / "fakematch.py"
 MARK = "/* FAKEMATCH(D7, edited body): a pointer held across a call (refused 2026-11-02) */\n"
 WRAP = '#ifdef NON_MATCHING\n/* FUNCTIONAL: a held pointer. */\n{body}#else\nINCLUDE_ASM("x", {name});\n#endif\n'
-UNIT = "src/ovl/st05/text.c"
+UNIT = "src/ovl/st05/title_intro_raid_scenes.c"
 REFUSED = "differs from the body promoted"
 HEADER = """typedef struct SVECTOR { short vx, vy, vz, pad; } SVECTOR;
 extern short D_800B51C4[], D_800B51C6[];

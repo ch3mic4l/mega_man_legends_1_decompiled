@@ -66,7 +66,7 @@ Every unchanged body is the one at the base SHA above; no FUNCTIONAL fixture was
 | st1a/actor_chaser | `func_80116874` | 21 / 1234 / 304:316 | unchanged; untried | 0 | Early +0x4E0 address; stagefam2, stagerule1, solsw4/17. Typed-pass exception would need an out-of-pool callee change. |
 | main/start_menu | `func_80060618` | 29 / 358 | unchanged; miss | ~1 | Dead-value reuse and choice-arm trials above; no empty-loop scheduling boundary. |
 | shl_04/follow_effect | `func_800D8AE4` | 37 / 793 | unchanged; untried | 0 | Original 0x90 versus C 0x78 frame; full +0x20..+0x37 gap lacks one covering sibling. devsweep2, leftover1, stageasm54, solsw14/17. |
-| st03/text | `func_80100BF8` | 37 / 1132 / 728:724 | unchanged; untried | 0 | Register/reload scheduling; stagesingle1, solsw22. No extra argument to the void callee or scalar-array alias workaround. |
+| st03/area_spawns_and_forest_scenes | `func_80100BF8` | 37 / 1132 / 728:724 | unchanged; untried | 0 | Register/reload scheduling; stagesingle1, solsw22. No extra argument to the void callee or scalar-array alias workaround. |
 | st08/near_actors | `func_80103ED0` | 38 / 704 / 540:552 | unchanged; untried | 0 | One-use wait-table address across calls, D7/F354; stagesingle1, solsw20/22. Arm duplication does not authorize that address lifetime. |
 | st12/walker_route_actor | `func_80106F28` | 44 / 1952 / 436:424 | unchanged; untried | 0 | Route-heading registers, shared tail and frame; stagefam5, stagerule1, solsw17/22. No fresh covered form selected. |
 | st12/walker_route_actor | `func_80105DA0` | 50 / 1073 / 440:472 | unchanged; untried | 0 | Parked arithmetic zero remains a device; stagefam5, retry10b, solsw5/17. Named-mask ruling does not cover it. |

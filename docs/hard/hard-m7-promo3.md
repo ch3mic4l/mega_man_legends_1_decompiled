@@ -38,7 +38,7 @@ st1b `Stg_route_turn_advance` was measured (24 lines) in the first census pass, 
 - st06 `func_80108170` -> `Stg_run_row_handler_e` applied (`3797fddf68`): the rename m7-promo2 r1 reverted (lane6 m7-stgapply64 r1, since
   merged). `git merge-tree` of the probe with every open branch: clean in game code (lane6: `config/symbols.us.ovl.st06.txt` and st00's only,
   not counted); `tools/branchclash.py` after the commit: OK.
-- st0c `func_80101968` -> `Stg_run_row_handler`: skipped. The probe conflicts with lane3 in `src/ovl/st0c/text.c` and `include/ovl/st0c_decls.h`.
+- st0c `func_80101968` -> `Stg_run_row_handler`: skipped. The probe conflicts with lane3 in `src/ovl/st0c/subgate_scene_and_near_actors.c` and `include/ovl/st0c_decls.h`.
 - main `func_800318D8` -> `Pool_defer_class60_free`: skipped. `tools/rename.py` probe (141 files): conflicts with lane6 in `src/ovl/st05/stage_objects.c`.
 - main `func_80032488` -> `Actor_anim_step_primary_b` (m7-promo1's proposal): skipped. The probe (166 files) conflicts with farmhits (st05 x10 and
   more), lane3 (st06 x3, st16, st19 x2), lane6 (st07, st1b x2, st1e x2) and swfix (st13 `text.c`, st1a `actor_chaser.c`).

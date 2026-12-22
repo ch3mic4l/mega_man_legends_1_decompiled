@@ -80,7 +80,7 @@ PLWORK = """/* ps1-split macros: PL_BASE_FROM_F09 (user 2026-11-20, st05 func_80
 """
 
 
-def case(id, kind, valid, src, shows=None, gap=None, extra=None, pp=None, header=HDR, func=FUNC, path="src/ovl/st05/text.c",
+def case(id, kind, valid, src, shows=None, gap=None, extra=None, pp=None, header=HDR, func=FUNC, path="src/ovl/st05/title_intro_raid_scenes.c",
          cc=True, broken=()):
     """One matrix row. `src`: the body (kind body/registry), else the whole file text; `shows`: the substring an invalid case's
     findings hold; `gap`: the carried review gap the case reproduces (expected to fail until its fix lands); `extra`: more files
@@ -471,9 +471,9 @@ def scoped(id, valid, text, shows=None, gap=None, path="src/ovl/st06/text.c", pp
 
 RULED = "void St05_finish_title_player_handoff(u8 *pl, u8 *b) {\n    g(PL_BASE_FROM_F09(pl, b));\n}\n"
 SCOPED = [
-    scoped("scope/ruled-function", True, RULED, path="src/ovl/st05/text.c"),
-    scoped("scope/ruled-name-wrong-overlay", False, RULED, "St05_finish_title_player_handoff: uses PL_BASE_FROM_F09", path="src/ovl/st02/text.c"),
-    scoped("scope/retired-name", False, RULED.replace("St05_finish_title_player_handoff", "func_80101420"), "func_80101420: uses PL_BASE_FROM_F09", path="src/ovl/st05/text.c"),
+    scoped("scope/ruled-function", True, RULED, path="src/ovl/st05/title_intro_raid_scenes.c"),
+    scoped("scope/ruled-name-wrong-overlay", False, RULED, "St05_finish_title_player_handoff: uses PL_BASE_FROM_F09", path="src/ovl/st02/opening_flight_scene.c"),
+    scoped("scope/retired-name", False, RULED.replace("St05_finish_title_player_handoff", "func_80101420"), "func_80101420: uses PL_BASE_FROM_F09", path="src/ovl/st05/title_intro_raid_scenes.c"),
     scoped("scope/other-function", False, "void other(u8 *pl, u8 *b) {\n    g(PL_BASE_FROM_F09(pl, b));\n}\n", "other: uses PL_BASE_FROM_F09"),
     scoped("scope/wrapper", False, "#define OTHER(p, q) PL_BASE_FROM_F09(p, q)\nvoid other(void) {\n    g(OTHER(0, 0));\n}\n",
            "macro OTHER's replacement list uses PL_BASE_FROM_F09"),                                 # ps1split2fix review 3
@@ -612,7 +612,7 @@ def _verdict(c, tmp_path):
 
 # --- the range cases (t173, ps1split2fix2 review 2): the scoped macro's home comes from the reviewed revision -----------------------
 def _range_repo(tmp_path, committed, worktree):
-    _write(tmp_path, {"include/split.h": HDR, "src/pc/functest/main.c": "} tests[] = {\n", "src/ovl/st05/text.c": RULED})
+    _write(tmp_path, {"include/split.h": HDR, "src/pc/functest/main.c": "} tests[] = {\n", "src/ovl/st05/title_intro_raid_scenes.c": RULED})
     _write(tmp_path, committed)
     _git(tmp_path, "init", "-q")
     _git(tmp_path, "add", ".")

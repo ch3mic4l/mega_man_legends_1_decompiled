@@ -376,13 +376,13 @@ Parent: BASE. Stg_route_turn_advance 0/0, 424/424 B.
          rec->f44 = rec->f44 - rec->f4C;
 ~~~
 
-## st0e/text / Stg_title_controller_init / owning-sibling
+## st0e/stage_entry_and_cutscene / Stg_title_controller_init / owning-sibling
 
 Parent: BASE. Stg_title_controller_init 0/0, 252/252 B.
 
 ~~~diff
---- src/ovl/st0e/text.c
-+++ src/ovl/st0e/text.c
+--- src/ovl/st0e/stage_entry_and_cutscene.c
++++ src/ovl/st0e/stage_entry_and_cutscene.c
 @@ -430,6 +430,15 @@
  /* Title-controller init: sets the flag bits and the facing (f56: 0xC00 or 0x800 by f03), loads the words at +0x158/+0x15C, writes the 0x4210 brightness halfword into each of the 0x18 entries from +0x186
   * (stride 8), sets bit 15 of the halfword at +0x22E, clears the bytes at +0x10B and +0x117, sets the four slot bytes to -1 (+0x143, +0x147, +0x14B, +0x14F) and steps to the next state. */
@@ -2631,13 +2631,13 @@ Parent: second-allocation-inputs. Stg_aim_state_start 18/553, 364/372 B.
      fx = (StgFx *)func_80031618();
 ~~~
 
-## st0d/text / Stg_aim_state_start / first-allocation-inputs
+## st0d/boat_shop_scenes / Stg_aim_state_start / first-allocation-inputs
 
 Parent: BASE. Stg_aim_state_start 18/553, 364/372 B.
 
 ~~~diff
---- src/ovl/st0d/text.c
-+++ src/ovl/st0d/text.c
+--- src/ovl/st0d/boat_shop_scenes.c
++++ src/ovl/st0d/boat_shop_scenes.c
 @@ -2416,7 +2416,11 @@
          fx->f2 = 0x15;
          fx->f3 = 0;
@@ -2655,13 +2655,13 @@ Parent: BASE. Stg_aim_state_start 18/553, 364/372 B.
      fx = (StgFx *)func_80031618();
 ~~~
 
-## st0d/text / Stg_aim_state_start / second-allocation-inputs
+## st0d/boat_shop_scenes / Stg_aim_state_start / second-allocation-inputs
 
 Parent: BASE. Stg_aim_state_start 22/548, 364/372 B.
 
 ~~~diff
---- src/ovl/st0d/text.c
-+++ src/ovl/st0d/text.c
+--- src/ovl/st0d/boat_shop_scenes.c
++++ src/ovl/st0d/boat_shop_scenes.c
 @@ -2422,9 +2422,11 @@
      fx = (StgFx *)func_80031618();
      if (fx != NULL) {
@@ -2677,13 +2677,13 @@ Parent: BASE. Stg_aim_state_start 22/548, 364/372 B.
      aim->f28 = PS1_A(Stg_rowtab_create(rec, 2, PS1_A(&rec->pos)));
 ~~~
 
-## st0d/text / Stg_aim_state_start / both-allocation-inputs
+## st0d/boat_shop_scenes / Stg_aim_state_start / both-allocation-inputs
 
 Parent: second-allocation-inputs. Stg_aim_state_start 18/553, 364/372 B.
 
 ~~~diff
---- src/ovl/st0d/text.c
-+++ src/ovl/st0d/text.c
+--- src/ovl/st0d/boat_shop_scenes.c
++++ src/ovl/st0d/boat_shop_scenes.c
 @@ -2416,7 +2416,11 @@
          fx->f2 = 0x15;
          fx->f3 = 0;
@@ -4371,13 +4371,13 @@ Parent: second-kind-before-tail. Stg_actor_init 11/640, 300/300 B.
      actor->f37E = 0x40;
 ~~~
 
-## st08/text / Stg_update_score_scene / reuse-player-at-calls
+## st08/area_spawns_and_score_scene / Stg_update_score_scene / reuse-player-at-calls
 
 Parent: BASE. Stg_update_score_scene 143/5961, 1688/1720 B.
 
 ~~~diff
---- src/ovl/st08/text.c
-+++ src/ovl/st08/text.c
+--- src/ovl/st08/area_spawns_and_score_scene.c
++++ src/ovl/st08/area_spawns_and_score_scene.c
 @@ -896,5 +896,5 @@
      switch (controller->f04) {
      case 0:
@@ -4408,13 +4408,13 @@ Parent: BASE. Stg_update_score_scene 143/5961, 1688/1720 B.
              controller->f00 = 0;
 ~~~
 
-## st08/text / Stg_update_score_scene / arm-player-lifetime
+## st08/area_spawns_and_score_scene / Stg_update_score_scene / arm-player-lifetime
 
 Parent: reuse-player-at-calls. Stg_update_score_scene 112/5460, 1720/1720 B.
 
 ~~~diff
---- src/ovl/st08/text.c
-+++ src/ovl/st08/text.c
+--- src/ovl/st08/area_spawns_and_score_scene.c
++++ src/ovl/st08/area_spawns_and_score_scene.c
 @@ -892,8 +892,9 @@
      StgRec *controller = (StgRec *)record;
      St08SceneMotion *motion = (St08SceneMotion *)D_800BC730;
@@ -4452,13 +4452,13 @@ Parent: reuse-player-at-calls. Stg_update_score_scene 112/5460, 1720/1720 B.
              Sound_request_mix_fade(0xA0); D_800C1B93 = 0; D_800C356C = (u8)D_800C356C + 1;
 ~~~
 
-## st08/text / Stg_update_score_scene / arm-player-after-state-load
+## st08/area_spawns_and_score_scene / Stg_update_score_scene / arm-player-after-state-load
 
 Parent: arm-player-lifetime. Stg_update_score_scene 112/5460, 1720/1720 B.
 
 ~~~diff
---- src/ovl/st08/text.c
-+++ src/ovl/st08/text.c
+--- src/ovl/st08/area_spawns_and_score_scene.c
++++ src/ovl/st08/area_spawns_and_score_scene.c
 @@ -891,8 +891,10 @@
  void Stg_update_score_scene(void *record) {
      StgRec *controller = (StgRec *)record;
@@ -12527,13 +12527,13 @@ Parent: rowtab-two-position-words. Stg_aim_state_start 9/339, 368/372 B.
      rec->f08++;
 ~~~
 
-## st0d/text / Stg_aim_state_start / rowtab-two-position-words
+## st0d/boat_shop_scenes / Stg_aim_state_start / rowtab-two-position-words
 
 Parent: both-allocation-inputs. Stg_aim_state_start 5/75, 372/372 B.
 
 ~~~diff
---- src/ovl/st0d/text.c
-+++ src/ovl/st0d/text.c
+--- src/ovl/st0d/boat_shop_scenes.c
++++ src/ovl/st0d/boat_shop_scenes.c
 @@ -2390,4 +2390,5 @@
      StgAimRec *aim = (StgAimRec *)sub; /* the table calls it with an s32 * */
      StgFx *fx;
@@ -12551,13 +12551,13 @@ Parent: both-allocation-inputs. Stg_aim_state_start 5/75, 372/372 B.
      rec->f08++;
 ~~~
 
-## st0d/text / Stg_aim_state_start / rowtab-first-then-second
+## st0d/boat_shop_scenes / Stg_aim_state_start / rowtab-first-then-second
 
 Parent: rowtab-two-position-words. Stg_aim_state_start 7/83, 372/372 B.
 
 ~~~diff
---- src/ovl/st0d/text.c
-+++ src/ovl/st0d/text.c
+--- src/ovl/st0d/boat_shop_scenes.c
++++ src/ovl/st0d/boat_shop_scenes.c
 @@ -2435,6 +2435,6 @@
          fx->f06 = flags | 0x20;
      }
@@ -12569,13 +12569,13 @@ Parent: rowtab-two-position-words. Stg_aim_state_start 7/83, 372/372 B.
      rec->f09 = 0;
 ~~~
 
-## st0d/text / Stg_aim_state_start / rowtab-second-only
+## st0d/boat_shop_scenes / Stg_aim_state_start / rowtab-second-only
 
 Parent: rowtab-two-position-words. Stg_aim_state_start 9/339, 368/372 B.
 
 ~~~diff
---- src/ovl/st0d/text.c
-+++ src/ovl/st0d/text.c
+--- src/ovl/st0d/boat_shop_scenes.c
++++ src/ovl/st0d/boat_shop_scenes.c
 @@ -2436,6 +2436,5 @@
      }
      row_pos[1] = PS1_A(&rec->pos);
@@ -12707,13 +12707,13 @@ Parent: second-effect-last-owner. Stg_aim_state_start 5/75, 372/372 B.
      row_pos[1] = PS1_A(&rec->pos);
 ~~~
 
-## st0d/text / Stg_aim_state_start / second-effect-enable-first
+## st0d/boat_shop_scenes / Stg_aim_state_start / second-effect-enable-first
 
 Parent: rowtab-two-position-words. Stg_aim_state_start 6/320, 376/372 B.
 
 ~~~diff
---- src/ovl/st0d/text.c
-+++ src/ovl/st0d/text.c
+--- src/ovl/st0d/boat_shop_scenes.c
++++ src/ovl/st0d/boat_shop_scenes.c
 @@ -2401,5 +2401,5 @@
      aim->f10 = rec->f44 * 0x10000;
      aim->f14 = rec->f48 * 0x10000;
@@ -12747,13 +12747,13 @@ Parent: rowtab-two-position-words. Stg_aim_state_start 6/320, 376/372 B.
      row_pos[1] = PS1_A(&rec->pos);
 ~~~
 
-## st0d/text / Stg_aim_state_start / second-effect-flags-first
+## st0d/boat_shop_scenes / Stg_aim_state_start / second-effect-flags-first
 
 Parent: second-effect-enable-first. Stg_aim_state_start 5/75, 372/372 B.
 
 ~~~diff
---- src/ovl/st0d/text.c
-+++ src/ovl/st0d/text.c
+--- src/ovl/st0d/boat_shop_scenes.c
++++ src/ovl/st0d/boat_shop_scenes.c
 @@ -2427,9 +2427,10 @@
      fx = (StgFx *)func_80031618();
      if (fx != NULL) {
@@ -12768,13 +12768,13 @@ Parent: second-effect-enable-first. Stg_aim_state_start 5/75, 372/372 B.
      row_pos[1] = PS1_A(&rec->pos);
 ~~~
 
-## st0d/text / Stg_aim_state_start / second-effect-last-owner
+## st0d/boat_shop_scenes / Stg_aim_state_start / second-effect-last-owner
 
 Parent: second-effect-enable-first. Stg_aim_state_start 6/320, 376/372 B.
 
 ~~~diff
---- src/ovl/st0d/text.c
-+++ src/ovl/st0d/text.c
+--- src/ovl/st0d/boat_shop_scenes.c
++++ src/ovl/st0d/boat_shop_scenes.c
 @@ -2427,8 +2427,9 @@
      fx = (StgFx *)func_80031618();
      if (fx != NULL) {
@@ -12788,13 +12788,13 @@ Parent: second-effect-enable-first. Stg_aim_state_start 6/320, 376/372 B.
      }
 ~~~
 
-## st0d/text / Stg_aim_state_start / second-effect-both-inputs
+## st0d/boat_shop_scenes / Stg_aim_state_start / second-effect-both-inputs
 
 Parent: second-effect-last-owner. Stg_aim_state_start 21/520, 372/372 B.
 
 ~~~diff
---- src/ovl/st0d/text.c
-+++ src/ovl/st0d/text.c
+--- src/ovl/st0d/boat_shop_scenes.c
++++ src/ovl/st0d/boat_shop_scenes.c
 @@ -2428,9 +2428,10 @@
      if (fx != NULL) {
          u32 flags = fx->f06;
@@ -12809,13 +12809,13 @@ Parent: second-effect-last-owner. Stg_aim_state_start 21/520, 372/372 B.
      row_pos[1] = PS1_A(&rec->pos);
 ~~~
 
-## st0d/text / Stg_aim_state_start / second-effect-kind-copy
+## st0d/boat_shop_scenes / Stg_aim_state_start / second-effect-kind-copy
 
 Parent: second-effect-last-owner. Stg_aim_state_start 5/75, 372/372 B.
 
 ~~~diff
---- src/ovl/st0d/text.c
-+++ src/ovl/st0d/text.c
+--- src/ovl/st0d/boat_shop_scenes.c
++++ src/ovl/st0d/boat_shop_scenes.c
 @@ -2430,7 +2430,7 @@
          fx->f2 = 0x15;
          fx->kind = 1;
@@ -12918,13 +12918,13 @@ Parent: sibling-second-fx. Stg_aim_state_start 6/290, 372/372 B.
          fx->f06 |= 0x20;
 ~~~
 
-## st0d/text / Stg_aim_state_start / sibling-fx-pair
+## st0d/boat_shop_scenes / Stg_aim_state_start / sibling-fx-pair
 
 Parent: second-effect-enable-first. Stg_aim_state_start 0/0, 372/372 B.
 
 ~~~diff
---- src/ovl/st0d/text.c
-+++ src/ovl/st0d/text.c
+--- src/ovl/st0d/boat_shop_scenes.c
++++ src/ovl/st0d/boat_shop_scenes.c
 @@ -2417,19 +2417,15 @@
          fx->f2 = 0x15;
          fx->f3 = 0;
@@ -12952,13 +12952,13 @@ Parent: second-effect-enable-first. Stg_aim_state_start 0/0, 372/372 B.
      row_pos[1] = PS1_A(&rec->pos);
 ~~~
 
-## st0d/text / Stg_aim_state_start / sibling-second-fx
+## st0d/boat_shop_scenes / Stg_aim_state_start / sibling-second-fx
 
 Parent: second-effect-enable-first. Stg_aim_state_start 0/0, 372/372 B.
 
 ~~~diff
---- src/ovl/st0d/text.c
-+++ src/ovl/st0d/text.c
+--- src/ovl/st0d/boat_shop_scenes.c
++++ src/ovl/st0d/boat_shop_scenes.c
 @@ -2427,9 +2427,9 @@
      fx = (StgFx *)func_80031618();
      if (fx != NULL) {
@@ -12973,13 +12973,13 @@ Parent: second-effect-enable-first. Stg_aim_state_start 0/0, 372/372 B.
      row_pos[1] = PS1_A(&rec->pos);
 ~~~
 
-## st0d/text / Stg_aim_state_start / second-flags-before-owner
+## st0d/boat_shop_scenes / Stg_aim_state_start / second-flags-before-owner
 
 Parent: sibling-second-fx. Stg_aim_state_start 24/645, 376/372 B.
 
 ~~~diff
---- src/ovl/st0d/text.c
-+++ src/ovl/st0d/text.c
+--- src/ovl/st0d/boat_shop_scenes.c
++++ src/ovl/st0d/boat_shop_scenes.c
 @@ -2430,6 +2430,6 @@
          fx->f2 = 0x15;
          fx->f3 = 1;
@@ -12990,13 +12990,13 @@ Parent: sibling-second-fx. Stg_aim_state_start 24/645, 376/372 B.
      row_pos[1] = PS1_A(&rec->pos);
 ~~~
 
-## st0d/text / Stg_aim_state_start / second-shared-kind
+## st0d/boat_shop_scenes / Stg_aim_state_start / second-shared-kind
 
 Parent: sibling-second-fx. Stg_aim_state_start 6/290, 372/372 B.
 
 ~~~diff
---- src/ovl/st0d/text.c
-+++ src/ovl/st0d/text.c
+--- src/ovl/st0d/boat_shop_scenes.c
++++ src/ovl/st0d/boat_shop_scenes.c
 @@ -2427,7 +2427,6 @@
      fx = (StgFx *)func_80031618();
      if (fx != NULL) {
@@ -13064,13 +13064,13 @@ Parent: plain-half-pair. Stg_aim_state_start 8/715, 384/372 B.
      if (fx != NULL) {
 ~~~
 
-## st0d/text / Stg_aim_state_start / plain-half-pair
+## st0d/boat_shop_scenes / Stg_aim_state_start / plain-half-pair
 
 Parent: sibling-fx-pair. Stg_aim_state_start 3/305, 376/372 B.
 
 ~~~diff
---- src/ovl/st0d/text.c
-+++ src/ovl/st0d/text.c
+--- src/ovl/st0d/boat_shop_scenes.c
++++ src/ovl/st0d/boat_shop_scenes.c
 @@ -2408,5 +2408,6 @@
      }
      Stg_aim_load_path_step(rec, aim);
@@ -13081,13 +13081,13 @@ Parent: sibling-fx-pair. Stg_aim_state_start 3/305, 376/372 B.
      rec->fC4 = 0;
 ~~~
 
-## st0d/text / Stg_aim_state_start / plain-half-bytes
+## st0d/boat_shop_scenes / Stg_aim_state_start / plain-half-bytes
 
 Parent: sibling-fx-pair. Stg_aim_state_start 4/405, 380/372 B.
 
 ~~~diff
---- src/ovl/st0d/text.c
-+++ src/ovl/st0d/text.c
+--- src/ovl/st0d/boat_shop_scenes.c
++++ src/ovl/st0d/boat_shop_scenes.c
 @@ -2411,5 +2411,7 @@
      rec->fC0 = 0;
      rec->fC4 = 0;
@@ -13099,13 +13099,13 @@ Parent: sibling-fx-pair. Stg_aim_state_start 4/405, 380/372 B.
      if (fx != NULL) {
 ~~~
 
-## st0d/text / Stg_aim_state_start / both-plain-clears
+## st0d/boat_shop_scenes / Stg_aim_state_start / both-plain-clears
 
 Parent: plain-half-pair. Stg_aim_state_start 8/715, 384/372 B.
 
 ~~~diff
---- src/ovl/st0d/text.c
-+++ src/ovl/st0d/text.c
+--- src/ovl/st0d/boat_shop_scenes.c
++++ src/ovl/st0d/boat_shop_scenes.c
 @@ -2408,9 +2408,8 @@
      }
      Stg_aim_load_path_step(rec, aim);

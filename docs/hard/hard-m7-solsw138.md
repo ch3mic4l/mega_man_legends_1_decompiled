@@ -27,15 +27,15 @@ restored from its original bytes immediately after measurement.
 
 | Unit | Function | Current lines / score | Fresh halfword lines / score | Fresh / expected size | Result |
 |---|---|---|---|---|---|
-| st0a/text | `func_80101DF4` | 0 / 0 | 1 / 200 | 396 / 396 B | required word store becomes halfword; unchanged FUNCTIONAL |
-| st17/text | `func_80100828` | 0 / 0 | 1 / 200 | 276 / 276 B | required word store becomes halfword; unchanged FUNCTIONAL |
-| st17/text | `func_80100978` | 0 / 0 | 13 / 1190 | 344 / 340 B | two halfword stores replace one word; unchanged FUNCTIONAL |
-| st17/text | `func_80100BD0` | 0 / 0 | 10 / 725 | 288 / 284 B | split constant changes stores and scheduling; unchanged FUNCTIONAL |
+| st0a/woods_scenes_and_hopper | `func_80101DF4` | 0 / 0 | 1 / 200 | 396 / 396 B | required word store becomes halfword; unchanged FUNCTIONAL |
+| st17/stage_entry_and_health_hits | `func_80100828` | 0 / 0 | 1 / 200 | 276 / 276 B | required word store becomes halfword; unchanged FUNCTIONAL |
+| st17/stage_entry_and_health_hits | `func_80100978` | 0 / 0 | 13 / 1190 | 344 / 340 B | two halfword stores replace one word; unchanged FUNCTIONAL |
+| st17/stage_entry_and_health_hits | `func_80100BD0` | 0 / 0 | 10 / 725 | 288 / 284 B | split constant changes stores and scheduling; unchanged FUNCTIONAL |
 | st1b/facing_dialogue | `func_80106A54` | 0 / 0 | not repeated | historical 96 / 92 B | retry15d already logged 8 differing lines for this halfword form; unchanged FUNCTIONAL |
 | st1b/leash_obj | `func_8010706C` | 0 / 0 | 1 / 200 | 168 / 168 B | required word store becomes halfword; unchanged FUNCTIONAL |
 | st1b/leash_obj | `func_80107334` | 0 / 0 | 1 / 200 | 256 / 256 B | required word store becomes halfword; unchanged FUNCTIONAL |
-| st0a/text | `func_80102E8C` | 1 / 5 | 2 / 205 | 204 / 204 B | D14 plus existing jump difference; unchanged FUNCTIONAL |
-| st0a/text | `func_80102F58` | 2 / 10 | 3 / 210 | 208 / 208 B | D14 plus existing jump differences; unchanged FUNCTIONAL |
+| st0a/woods_scenes_and_hopper | `func_80102E8C` | 1 / 5 | 2 / 205 | 204 / 204 B | D14 plus existing jump difference; unchanged FUNCTIONAL |
+| st0a/woods_scenes_and_hopper | `func_80102F58` | 2 / 10 | 3 / 210 | 208 / 208 B | D14 plus existing jump differences; unchanged FUNCTIONAL |
 
 Current scores are address-resolved nonmatching scratch results. Fresh probes
 use `--nonmatching --by-name` because changing a source makes its linked ELF

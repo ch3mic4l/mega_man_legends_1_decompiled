@@ -49,7 +49,7 @@ segments:
     start: 0x4
     vram: 0x80100004
     subsegments:
-      - [0x4, .rodata, text]
+      - [0x4, .rodata, stage_entry_and_path_actor]
       - [0x18, .rodata, linked_obj]
       - [0xdc, .rodata, patrol_actors]
       - [0x108, .rodata, gunner_and_patrol]
@@ -57,7 +57,7 @@ segments:
       - [0x130, .rodata, key_door]
       - [0x1f4, .rodata, street_messages]
       - [0x220, .rodata, interactive_object]
-      - [0x288, c, text]
+      - [0x288, c, stage_entry_and_path_actor]
       - [0x33e4, c, linked_obj]
       - [0x5fb0, c, patrol_actors]
       - [0xa570, c, gunner_and_patrol]

@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FAKEMATCH(narrow-latch) `St1d_step_burst_then_fade` of the st1d overlay (src/ovl/st1d/text.c; the C symbol of the PC build is st1d__St1d_step_burst_then_fade): a five-state handler of a stage
+/* Equivalence test of the FAKEMATCH(narrow-latch) `St1d_step_burst_then_fade` of the st1d overlay (src/ovl/st1d/stage_entry_and_path_actor.c; the C symbol of the PC build is st1d__St1d_step_burst_then_fade): a five-state handler of a stage
  * record `h` (a table-called state function). g = h + 0x3E0 is a sub-record; the asm (St1d_step_burst_then_fade.s of the matching build's split, 520 bytes), in order:
  *   - the switch is on the unsigned byte h[0x0A]; a state above 4 does nothing at all (no tail either);
  *   - state 0: v = signed halfword g[0x4C] (= h[0x42C]); when v == 0: h[0x0A] += 1. Else, when (v & 3) == 0:
