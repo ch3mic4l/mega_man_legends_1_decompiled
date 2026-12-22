@@ -2,11 +2,9 @@
 (`.note.dlopen`) lack libdecor-0.so.0, and tools/pc/build_sdl3.py refuses a desktop SDL3 build whose configure summary does
 not show libdecor enabled. Synthetic inputs only (a hand-built ELF image, made-up configure summaries); no build, no downloads.
 The 1.0 candidate e0caf90bed shipped without libdecor (no title bar on GNOME/Wayland): its summary read `(Wanted: ON): OFF`."""
-import io
 import json
 import struct
 import sys
-import tarfile
 from pathlib import Path
 
 import pytest
@@ -84,6 +82,9 @@ def test_no_section_and_a_plain_string_are_refused():
 
 
 def test_malformed_notes_are_refused():
+    whole = note(["libdecor-0.so.0"])
+    with pytest.raises(dist.Refusal, match="ends inside a note"):          # fewer bytes than a note's head (m7-winvk20afix1)
+        dist.dlopen_sonames(elf_image([whole, whole[:8]]))
     with pytest.raises(dist.Refusal, match="runs past"):
         dist.dlopen_sonames(elf_image([note(["libdecor-0.so.0"])], cut=8))
     bad_json = struct.pack("<III", 4, 4, FDO) + b"FDO\0" + b"[{x\0"
@@ -96,21 +97,18 @@ def test_malformed_notes_are_refused():
 
 
 def tarball(tmp_path, program):
-    top = "mml-pc-1.0-linux-x86_64"
-    path = tmp_path / f"{top}.tar.gz"
-    files = {dist.RELEASE_NAME: program, "THIRD_PARTY_NOTICES.txt": b"n\n", "LICENSE": b"MIT\n", "README-FIRST.txt": b"hi\n"}
-    with tarfile.open(path, "w:gz") as tar:
-        d = tarfile.TarInfo(top)
-        d.type = tarfile.DIRTYPE
-        tar.addfile(d)
-        for name, data in files.items():
-            ti = tarfile.TarInfo(f"{top}/{name}")
-            ti.size, ti.mode = len(data), 0o755 if name == dist.RELEASE_NAME else 0o644
-            tar.addfile(ti, io.BytesIO(data))
-    return path
+    import test_pc_dist as t                        # imported here: that module takes GOOD from this one
+    return t.write(tmp_path, t.good_files() | {dist.RELEASE_NAME: program})
 
 
-def test_archive_check_positive_and_negative_control(tmp_path):
+@pytest.fixture
+def notice_texts(monkeypatch):
+    """dist.py's table of licence texts, as test_pc_dist.py's archives need it."""
+    import test_pc_dist as t
+    t.invented_texts.__wrapped__(monkeypatch)
+
+
+def test_archive_check_positive_and_negative_control(tmp_path, notice_texts):
     """The archive gate (`--check`, and the last step of `make dist-linux`) runs the dlopen check on the Linux program."""
     (tmp_path / "a").mkdir(), (tmp_path / "b").mkdir()
     assert len(dist.check_archive(tarball(tmp_path / "a", GOOD))) == 4

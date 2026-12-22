@@ -160,6 +160,8 @@
 #include "../features/play_timer.h"
 #include "../features/timer_display.h"
 #include "r4.h"
+#include "../features/run_shoot.h"
+#include "../features/start_menu_save.h"
 
 #include "cd_drive.h"
 #include "cdring.h"
@@ -311,10 +313,12 @@ static int usage(const char *why) {
                     "                [--window [--scale N] [--fullscreen] [--audio-latency MS] [--test-late FIRST:COUNT:US]... [--overlay-test-card]] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...\n"
                     "                [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps] [--perf-log FILE] [--flicker-log FILE [--flicker-passes FIRST:LAST]]\n"
                     "                [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--pad-phase-trace FILE] [--trace-state] [--trace-sound] [--aim-2.0]\n"
+                    "                [--run-shoot]\n"
                     "                [--jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-live STATE_FIFO ACTION_FIFO [--jev-wait S]]\n"
                     "                           [--jev-foe] [--jev-foe-sel SEL[,SEL...]] [--jev-recs] [--jev-ramdump LIST] [--jev-wrec G:R[,G:R...]] [--jev-record [--jev-synth \"PASS|BUTTON[+BUTTON]|HOLD;...\"]]]\n"
                     "                [--mash-text] [--fast-loading] [--glyphs off|auto|YBAX|XABY|△○×□]\n"
                     "                [--card1 PATH | --no-card1] [--card1-scratch] [--card2 PATH | --no-card2] [--card2-scratch]\n"
+                    "                [--save-anywhere]\n"
                     "                [--play-timer]\n"
                     "                [--save-pos X,Y,Z,ANG ...] (with --save-at: the saved player point and angle)\n"
                     "                [--save-car STAGE,AREA ...] (with --save-at: where the saved support car is parked)\n"
@@ -1077,6 +1081,11 @@ int main(int argc, char **argv) {
                 return usage(err);
             }
             i += 1;
+        } else if (strcmp(argv[i], "--save-anywhere") == 0) {
+            pc_option_set(PC_OPT_SAVE_ANYWHERE, 1);
+            option_given[PC_OPT_SAVE_ANYWHERE] = 1;
+        } else if (strcmp(argv[i], "--run-shoot") == 0) {
+            pc_run_shoot_set(1);
         } else if (strcmp(argv[i], "--pad-phase-trace") == 0 && i + 1 < argc) {
             if (pad_phase_trace != NULL) {
                 return usage("--pad-phase-trace given twice");
@@ -1084,6 +1093,7 @@ int main(int argc, char **argv) {
             pad_phase_trace = argv[++i];
         } else if (strcmp(argv[i], "--trace-state") == 0) {
             trace_state = 1;
+            pc_save_anywhere_trace(1);
         } else if (strcmp(argv[i], "--trace-sound") == 0) {
             trace_sound = 1;
         } else if (strcmp(argv[i], "--spu-snaps") == 0 && i + 2 < argc) {

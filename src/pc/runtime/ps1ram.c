@@ -16,6 +16,7 @@ u8 ps1ram[PS1_RAM_SIZE] __attribute__((PC_NOBITS_SECTION(".ps1ram"), aligned(409
 u8 g_scratch[PS1_SCRATCH_SIZE] __attribute__((aligned(64)));
 
 static Ps1FatalHook fatal_hook;
+static u16 start_text[PC_START_TEXT_SIZE / 2];
 
 Ps1FatalHook ps1_set_fatal_hook(Ps1FatalHook hook) {
     Ps1FatalHook old = fatal_hook;
@@ -58,6 +59,9 @@ void *ps1_to_host(u32 addr) {
     if (addr - PS1_SCRATCH_BASE < PS1_SCRATCH_SIZE) {
         return g_scratch + (addr - PS1_SCRATCH_BASE);
     }
+    if (addr - PC_START_TEXT < sizeof(start_text)) {
+        return (u8 *)start_text + (addr - PC_START_TEXT);
+    }
     ps1_fatal("ps1_to_host: address 0x%08x is not in PS1 RAM (KSEG0/KSEG1, 8 MB with the mirrors) or the scratchpad", addr);
 }
 
@@ -85,6 +89,9 @@ u32 ps1_from_host(const void *p) {
         return PS1_SCRATCH_BASE + (u32)(a - (uintptr_t)g_scratch);
     }
     /* %#llx, not %p: the same `0x...` text on every C library (MinGW's %p prints no 0x; docs/pc-windows.md) */
+    if (a - (uintptr_t)start_text < sizeof(start_text)) {
+        return PC_START_TEXT + (u32)(a - (uintptr_t)start_text);
+    }
     ps1_fatal("ps1_from_host: host pointer %#llx is not inside ps1ram or g_scratch", (unsigned long long)a);
 }
 

@@ -1,5 +1,13 @@
 #ifndef PC_HOOKS_H
 #define PC_HOOKS_H
+void pc_hook_interp_camera(void);
+void pc_hook_interp_tile(const void *model, const void *face, const void *pos, unsigned flags, unsigned shift, unsigned first, unsigned line);
+void pc_hook_save_menu(unsigned text, const unsigned *scripts);
+void pc_hook_save_choice(int *flags);
+void pc_hook_save_pad(void *slot);
+void pc_hook_save_spawn(const void *request);
+void pc_hook_save_modal(void);
+void pc_hook_save_pack(unsigned char *image);
 
 void pc_mash_text_enable(int on);
 void pc_hook_mash_input(unsigned held, unsigned edge);
@@ -134,6 +142,18 @@ void pc_hook_stale_tail_entry(const char *file, const char *name) __attribute__(
  * on the PS1: SBSS-Q1 (a)); the PC uses them in ps1ram at the same addresses instead, so that vectors lying across two of them alias them as on the PS1.
  * Returns the host address of the window's first byte (the matrix, PS1 0x8009857C); the function places the objects at their PS1 offsets from it. */
 void *pc_hook_steer_scratch(void);
+
+/* Buster (normal row 1) only. Leave the kick and special weapon steps alone. */
+typedef struct {
+    unsigned short held, pressed;
+    unsigned char action, flags, allowed, request, queued, animation, frame;
+} PcBuster;
+PcBuster pc_run_begin(unsigned char *actor);
+void pc_run_end(unsigned char *actor, PcBuster shot);
+#define pc_hook_run_begin(a) PcBuster shot = pc_run_begin(a)
+#define pc_hook_run_end(a) pc_run_end(a, shot)
+int pc_run_can_interact(unsigned char *actor);
+#define pc_hook_run_interact(a) do { if (pc_run_can_interact(a)) return 1; } while (0)
 
 /* What the drawing code of main (src/main/world_draw.c, shadow.c, model_tables.c) is about to draw and what it leaves out, for the flicker capture
  * (src/pc/features/flickcap/). They only report: no game state is read back or changed, and without an observer they return at once.

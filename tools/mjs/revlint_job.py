@@ -50,6 +50,7 @@ ROOT = HERE.parents[1]
 sys.path[:0] = [str(ROOT / "tools"), str(HERE)]
 
 import mjs_priority  # noqa: E402
+import rangebase  # noqa: E402
 
 PY = ".venv/bin/python"
 # The batch: exactly the reviewer lints of docs/lane-rules.md "Lean reviews", over BASE..HEAD. (name, command template)
@@ -60,6 +61,7 @@ LINTS = (
     ("tablecheck", PY + " tools/tablecheck.py --range {base} {head}"),
     ("routelint", PY + " tools/routelint.py --range {base} {head}"),
     ("git diff --check", "git diff --check {base} {head}"),
+    ("mergeloss", PY + " tools/mergeloss.py --range {base}..{head}{integration}"),
 )
 # The code build tablecheck reads (its ELFs); only when the range changes code (a docs/tools range needs none). A code-only snapshot
 # installs build.ninja; the plain route's checkout has none until configure.py writes it (`make`'s own first step; live proof MJS
@@ -164,14 +166,25 @@ def needs_build(tree, base, head):
     return p.returncode != 0
 
 
-def job_body(base, head, build):
+def integration_side(tree, base, head):
+    """` --integration SHA` for mergeloss: the merges the integration branch brought into the range are not this task's. "" when the range
+    merged none in; "" with a note on stderr when git cannot tell: every merge is then read (m7-mergeguard20a)."""
+    try:
+        side = rangebase.integration_parent(tree, base, head)
+    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as e:
+        print(f"revlint-job: note: the integration side of {base[:10]}..{head[:10]} is unknown, every merge is read: {e}", file=sys.stderr)
+        side = None
+    return f" --integration {side}" if side else ""
+
+
+def job_body(base, head, build, integration=""):
     """The job's bash script: every lint runs (a failing one does not stop the rest); the job exits 0 once all have run."""
     lines = [f"echo 'revlint: plan base={base} head={head} build={'yes' if build else 'no'}'",
              f"git cat-file -e {base}^{{commit}} 2>/dev/null || git fetch -q --no-tags origin {base} || true"]
     if build:
         lines.append(f"echo 'revlint: >>> code build'; bash -o pipefail -c {shlex.quote(BUILD)}; echo \"revlint: <<< code build exit=$?\"")
     for name, cmd in LINTS:
-        c = cmd.format(base=base, head=head)
+        c = cmd.format(base=base, head=head, integration=integration)
         lines.append(f"echo {shlex.quote('revlint: >>> ' + name)}; {c} 2>&1; echo \"revlint: <<< {name} exit=$?\"")
     lines.append("echo 'revlint: end'; exit 0")
     return "\n".join(lines)
@@ -386,7 +399,7 @@ def main(argv=None):
         return gap(str(e))
     key = key_for(review, base, head)
     build = needs_build(tree, base, head)
-    body = job_body(base, head, build)
+    body = job_body(base, head, build, integration_side(tree, base, head))
     if a.dry_run:
         print(f"revlint-job: dry run range={base}..{head} key={key}\n{body}")
         return 0
