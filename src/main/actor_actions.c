@@ -522,8 +522,10 @@ void Actor_action_step(u8 *rec) {
         }
     }
     if (!(*(s8 *)(rec + 0xBD) & 0x80)) {
+        PC_HOOK(run_begin, rec);
         PS1_FN(RecFn, Actor_action_first_handlers[((StgRec *)rec)->f09])(rec);
         PS1_FN(RecFn, Actor_action_second_handlers[((StgRec *)rec)->f09])(rec);
+        PC_HOOK(run_end, rec);
     }
     /* PS1-layout: the record's raw byte offsets */
     result = Contact_move_actor(rec);
@@ -571,7 +573,6 @@ void Actor_action_stand(u8 *rec) {
  * facing and requests a footstep sound on animation cue. */
 void Actor_action_walk(u8 *rec) {
     u32 walk_flags;
-    PC_HOOK(run_walk_begin, rec);
 
     if (((StgRec *)rec)->state == 0) {
         ((StgRec *)rec)->state = 1;
@@ -605,7 +606,6 @@ void Actor_action_walk(u8 *rec) {
         }
         Actor_move_local(rec, ((StgRec *)rec)->vel_x, 0, 0);
     }
-    PC_HOOK(run_walk_end, rec);
 }
 
 void Actor_turn_by_buttons(u8 *rec, s16 idx);
@@ -2125,7 +2125,6 @@ void Actor_action_choose_idle(u8 *rec) {
                  (((PL_WORK *)rec)->btn_normal_attack | ((PL_WORK *)rec)->btn_special_attack) | (((PL_WORK *)rec)->btn_turn_left | ((PL_WORK *)rec)->btn_turn_right))) ||
         (rec[0x176] & 3) != 0) { /* PS1-layout: action request bits */
         ((ActReset *)rec)->modifier_hold_frames = 0;
-        PC_HOOK(run_start, rec);
         if (Actor_weapon_blocks_idle_starters(rec) == 0) {
             Actor_try_weapon_request(rec, 0);
             if (Actor_try_jump(rec) != 0) {
@@ -2184,7 +2183,6 @@ void Actor_action_choose_standing(u8 *rec) {
     u16 held = a->held; /* u16 like the field: u32 or s32 is 4 differing lines */
 
     if (Actor_seek_target(rec) == 0) {
-        PC_HOOK(run_start, rec);
         if ((held & (a->btn_jump | ((a->btn_forward | a->btn_back) | (a->btn_side_left | a->btn_side_right)) | (a->btn_normal_attack | a->btn_special_attack))) &&
             Actor_try_weapon_request(rec, 0) == 0) {
             if (Actor_try_jump(rec) == 0 && Actor_try_move_forward(rec) == 0 && Actor_try_move_back(rec, 0) == 0) {
@@ -2306,7 +2304,6 @@ void Actor_action_choose_by_facing(u8 *rec) {
         if ((held_buttons & (((PL_WORK *)rec)->btn_jump | ((((PL_WORK *)rec)->btn_forward | ((PL_WORK *)rec)->btn_back) | (((PL_WORK *)rec)->btn_side_left | ((PL_WORK *)rec)->btn_side_right)) | (((PL_WORK *)rec)->btn_normal_attack | ((PL_WORK *)rec)->btn_special_attack))) == 0) {
             break;
         }
-        PC_HOOK(run_back, rec, &pressed_buttons);
         if (pressed_buttons & (((PL_WORK *)rec)->btn_normal_attack | ((PL_WORK *)rec)->btn_special_attack)) {
             if (pressed_buttons & ((PL_WORK *)rec)->btn_normal_attack) {
                 rec[0x176] = 2; /* PS1-layout */
@@ -2413,7 +2410,6 @@ void Actor_action_check_steer_release(u8 *actor) {
  * otherwise (and when the first test fails) it sets the mode byte +9 and the halfword +0xA to 0. */
 void Actor_action_choose_followup(u8 *rec) {
     u32 held = ((ActButtons *)rec)->held;
-    PC_HOOK(run_start, rec);
 
     if (Actor_weapon_blocks_turn_movement(rec) == 0 && (held & (((((PL_WORK *)rec)->btn_jump | ((((PL_WORK *)rec)->btn_forward | ((PL_WORK *)rec)->btn_back) | (((PL_WORK *)rec)->btn_side_left | ((PL_WORK *)rec)->btn_side_right))) |
                                              (((PL_WORK *)rec)->btn_normal_attack | ((PL_WORK *)rec)->btn_special_attack)) |
@@ -2456,7 +2452,6 @@ void Actor_action_first_nop_5(void) {
 void Actor_action_choose_after_side_step(u8 *actor) {
     /* NEEDED: u16 stays an lhu. Widening to u32 or s32 differs by one instruction. */
     u16 held = *(u16 *)(actor + 0x11C); /* PS1-layout */
-    PC_HOOK(run_start, actor);
 
     if ((held & ((((PL_WORK *)actor)->btn_jump | ((((PL_WORK *)actor)->btn_forward | ((PL_WORK *)actor)->btn_back) | (((PL_WORK *)actor)->btn_side_left | ((PL_WORK *)actor)->btn_side_right))) |
                  (((PL_WORK *)actor)->btn_normal_attack | ((PL_WORK *)actor)->btn_special_attack) | (((ActButtons *)actor)->f130 | ((ActButtons *)actor)->f132))) != 0 &&
@@ -3816,7 +3811,6 @@ void Actor_work_clear(u8 *actor) {
 
 /* Resets the actor's action flags and saves its current animation and phase for later action checks. */
 void Actor_action_flags_reset(u8 *rec) {
-    PC_HOOK(run_keep_weapon, rec);
     ((ActReset *)rec)->f174 = 0;
     ((ActReset *)rec)->f177 = 0;
     ((ActReset *)rec)->f175 &= 0xFE;
