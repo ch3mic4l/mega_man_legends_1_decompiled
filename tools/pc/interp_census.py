@@ -1,4 +1,4 @@
-"""N7 camera census. Run in a disposable MJS game job after make pc.
+"""N7 camera census. Run in a disposable MJS game job after make and make pc.
 Use the N2 draw history and the charged release manifest (including its card
 dependencies). Instrument only the observer build. Never edit a lane checkout.
 """
@@ -75,6 +75,10 @@ void n7_motion(int x, int y) {
     sources[aim] = aim.read_text().splitlines(True)
     insert(sources[aim], 64, "pl->rot.y =", "        n7_consumed = pc_input_look_x();")
     sources[aim].insert(0, "int n7_consumed;\n")
+    actor = Path("src/main/actor_actions.c")
+    sources[actor] = actor.read_text().splitlines(True)
+    insert(sources[actor], 1026, "void Actor_action_snap_turn(", '    puts("N7TURN");')
+    sources[actor].insert(0, "#include <stdio.h>\n")
     originals = {p: p.read_bytes() for p in sources}
     try:
         for path, lines in sources.items():
@@ -93,7 +97,7 @@ void n7_motion(int x, int y) {
 def trace(text, end):
     rows = []
     for line in text.splitlines():
-        if not line.startswith("N7"):
+        if line == "N7TURN" or not line.startswith("N7"):
             continue
         tag, *fields = line.split()
         if tag != "N7" or len(fields) != 12 or any(not s.removeprefix("-").isascii() or
@@ -124,6 +128,24 @@ def pairs(rows):
         yield frame, reason, delta
 
 
+def ledger(runs, overlap, stream):
+    """Keep every shared triple, including stationary pairs and simultaneous calls."""
+    count = 0
+    for name, rows in runs.items():
+        for frame, reason, delta in pairs(rows):
+            if delta not in overlap:
+                continue
+            stage, area, scene, _, _, _, _, mask, _ = rows[frame-1]
+            sites = [f"{path}:{line}" for i, (path, line, _) in enumerate(SITES) if mask & (1 << i)]
+            why = ["area/stage"] if reason == "map" else []
+            why.extend(sites)
+            if not why:
+                why.append("scene motion" if scene else "play motion")
+            print(name, frame, stage, area, scene, *delta, "+".join(why), file=stream)
+            count += 1
+    return count
+
+
 def report(runs):
     groups = defaultdict(Counter)
     by_delta = defaultdict(set)
@@ -142,6 +164,12 @@ def report(runs):
                 if rows[frame-1][-1]:
                     print("flick", frame, reason or "smooth", delta)
     overlap = {d for d, classes in by_delta.items() if len(classes) == 2}
+    with Path("build/n2/overlap.txt").open("w") as output:
+        written = ledger(runs, overlap, output)
+    if written != sum(n for k, c in groups.items() if not k.startswith("mouse_")
+                      for d, n in c.items() if d in overlap):
+        raise ValueError("incomplete overlap ledger")
+    print("shared triples", len(overlap), "passes", written)
     print("coverage", len(runs), totals)
     for kind, counts in sorted(groups.items()):
         print("distribution", kind, counts.total(), "overlap", sum(n for d,n in counts.items() if d in overlap),
@@ -161,6 +189,12 @@ def report(runs):
         raise ValueError("missing overlap or capture class")
 
 
+def replay(release, binary):
+    rc = release.main(["--no-build", "--program", str(binary), "--jobs", "4"])
+    if rc != 0:
+        raise ValueError(f"release replay exit {rc}")
+
+
 def main():
     import release_check as release
     import interp_probe as probe
@@ -168,13 +202,18 @@ def main():
     runs = {}
     for name, args, end in [
             ("mouse", ["--aim-2.0", "--press-file", "config/pc_play_area2.press"], 1200),
-            ("quick", ["--press-file", "config/pc_play_area2.press", "--press", "pass:760", "R1,60",
-                       "--press", "pass:840", "L1,60"], 1200),
+            ("quick", ["--press-file", "config/pc_play_area2.press", "--press", "pass:756", "L2,8",
+                       "--press", "pass:1300", "L2,8", "--press", "pass:1540", "L2,8"], 1800),
             ("opening", [], 12000)]:
         if name == "mouse":
             os.environ["N7_MOUSE"] = "1"
         _, text = probe.run(binary, ["--no-card1", *args], end)
         os.environ.pop("N7_MOUSE", None)
+        if name == "quick":
+            turns = text.splitlines().count("N7TURN")
+            print("snap-turn handler passes", turns)
+            if not turns:
+                raise ValueError("no snap turn")
         runs[name] = trace(text, end)
         print(name, "look", Counter(r[-1] for r in runs[name]), flush=True)
     if not {2000, -2000} <= {r[-1] for r in runs["mouse"]}:
@@ -184,9 +223,7 @@ def main():
         raise ValueError(warnings)
     root = Path("build/pc/release-check")
     before = set(root.glob("run-*"))
-    rc = release.main(["--no-build", "--program", str(binary), "--jobs", "4"])
-    if rc:
-        raise ValueError(f"release replay exit {rc}")
+    replay(release, binary)
     work, = set(root.glob("run-*")) - before
     for entry in doc["milestones"]:
         name = entry["id"]

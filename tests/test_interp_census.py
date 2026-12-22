@@ -45,3 +45,75 @@ def test_site_moved():
     with pytest.raises(ValueError, match="missing observer site") as error:
         insert(lines, 1, "case 4:", "mark();")
     print(error.value)
+
+
+def test_overlap_keeps_both_labels_and_simultaneous_sites():
+    from io import StringIO
+    from tools.pc.interp_census import ledger
+
+    rows = trace(ROW+"\n"+NEXT, 2)
+    reset = trace(ROW+"\n"+NEXT.replace("0 -2000", "3 -2000"), 2)
+    out = StringIO()
+    assert ledger({"a": rows, "b": reset}, {(25, 2, 1)}, out) == 2
+    assert out.getvalue().splitlines() == [
+        "a 2 3 0 1 25 2 1 scene motion",
+        "b 2 3 0 1 25 2 1 main/camera.c:555+main/camera.c:1106",
+    ]
+    assert ledger({"a": rows}, {(25, 2, 2)}, out) == 0
+
+
+@pytest.mark.parametrize("status", [1, 2, 130, None])
+def test_release_failure(status):
+    from types import SimpleNamespace
+    from tools.pc.interp_census import replay
+
+    with pytest.raises(ValueError, match="release replay exit") as error:
+        replay(SimpleNamespace(main=lambda argv: status), "probe")
+    print(error.value)
+
+
+@pytest.mark.parametrize("fault", ["ninja", "timeout", "missing", "unreadable", "link"])
+def test_observer_failure(monkeypatch, fault):
+    import subprocess
+    import sys
+    from pathlib import Path
+    from types import SimpleNamespace
+    from tools.pc import interp_census as census, interp_probe
+
+    monkeypatch.setenv("MJS_JOB_ID", "synthetic")
+    monkeypatch.syspath_prepend(str(Path("tools/pc").resolve()))
+    monkeypatch.setitem(sys.modules, "interp_probe", interp_probe)
+    # Keep real source anchors, but never modify the checkout during this test.
+    read = Path.read_text
+
+    def source(path):
+        if path == Path("src/main/camera.c"):
+            if fault == "missing":
+                raise FileNotFoundError(path)
+            if fault == "unreadable":
+                raise PermissionError(path)
+        return read(path)
+
+    def build(cmd, *, check, timeout):
+        assert check and timeout > 0
+        if fault == "timeout":
+            raise subprocess.TimeoutExpired(cmd, timeout)
+        if fault == "ninja":
+            raise subprocess.CalledProcessError(7, cmd)
+
+    def link(*args):
+        raise subprocess.CalledProcessError(8, "link")
+
+    monkeypatch.setattr(Path, "read_text", source)
+    monkeypatch.setattr(Path, "write_text", lambda *args: None)
+    monkeypatch.setattr(Path, "write_bytes", lambda *args: None)
+    monkeypatch.setattr(Path, "mkdir", lambda *args, **kwargs: None)
+    monkeypatch.setattr(subprocess, "run", build)
+    monkeypatch.setitem(sys.modules, "test_pc_overlay", SimpleNamespace(build_game=link))
+    expected = {"missing": FileNotFoundError, "unreadable": PermissionError,
+                "timeout": subprocess.TimeoutExpired}.get(fault, subprocess.CalledProcessError)
+    with pytest.raises(expected) as error:
+        census.prepare()
+    print(fault, error.value)
+    if fault in ("ninja", "link"):
+        assert error.value.returncode == (7 if fault == "ninja" else 8)
