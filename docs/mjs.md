@@ -372,7 +372,7 @@ of same-priority jobs): commit gates ran 147-155 s, a tip gate's home half 923-1
 
 Name preflight (m7-scratchwork1fix2): an `--also` that runs `tools/namepreflight.py` is refused at submit (exit 2, nothing
 published or submitted): the gate job's clone has no integration branch, no lane refs and no Servbot, so it could only fail
-(`mml1-1.0: not a commit`, MJS 261213-072523-a76b87). Run `tools/mjs/namepreflight_job.py BASE..TIP` from the pane instead
+(`mml1-1.0: not a commit`, then the integration branch, MJS 261213-072523-a76b87). Run `tools/mjs/namepreflight_job.py BASE..TIP` from the pane instead
 ("Name preflight in MJS").
 
 Briefs (m7-retrotool29, retro 2026-12-09 #3): a job clone cannot read a host path, so an `--also` check's `--brief PATH` (e.g.
@@ -428,7 +428,7 @@ A check that is not on the code list (an `--also` command included) stays home: 
 snapshot, or when the check list names LOGO, the gate is one home job as before, with a `gate: route: home (...)` line saying why.
 The code half runs the gated revision's own `tools/mjs/code_entry.py`, so `gate.py` and `tip_test.py` also route home when
 that file is missing or does not accept the chosen snapshot's folder form (a revision from before m7-gatecode1 knows no split
-snapshot: `gate: route: home (<rev>'s code_entry.py predates split snapshots; merge mml1-1.0)`; m7-gateroute1).
+snapshot: `gate: route: home (<rev>'s code_entry.py predates split snapshots; merge <integration branch>)`; m7-gateroute1).
 
 **Commit gates (GATECODE-Q1 (b), user 2026-12-09; m7-gatecode1fix1).** A commit gate is one code-only job of `make check`'s
 code parts: `code build` (ninja), `code payloads` (the 45 entries of `config/check.us.sha1` for `ROCK_NEO.EXE` and the 44
