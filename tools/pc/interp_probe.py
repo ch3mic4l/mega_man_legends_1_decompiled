@@ -129,7 +129,28 @@ def twin(name, args, end, target):
     return summarize(text, target, end)
 
 
+def spawn_args(stage):
+    # These three overlays have named tables. The generic door census still
+    # expects anonymous D_ names. Only the player spawn in area zero is needed.
+    import re
+    sys.path.insert(0, str(Path("tools/pc").resolve()))
+    from stage_spawns import Overlay, elf_symbols
+
+    name = f"st{stage:02x}"
+    symbols = Path(f"config/symbols.us.ovl.{name}.txt").read_text()
+    table, = re.findall(rf"^St{stage:02x}_entry_spawn_lists = (0x[\da-fA-F]+);", symbols, re.M)
+    addr = int(table, 16)
+    base = Path("build/us/ovl") / name
+    syms = elf_symbols(base.with_suffix(".elf"))
+    if addr not in syms:
+        raise ValueError(f"{name} missing spawn symbol")
+    overlay = Overlay(stage, base.with_suffix(".bin").read_bytes(), syms, None, addr)
+    point, = [p for p in overlay.player_spawns() if p[0] == 0]
+    return ["--save-entry", "0", "--save-pos", ",".join(map(str, point[1:]))]
+
+
 def compare():
+    spawns = {stage: spawn_args(stage) for stage in (5, 3, 4)}
     args = ["--no-card1", "--press-file", "config/pc_play_area2.press"]
     times = {"off": [], "probe": []}
     for _ in range(5):
@@ -148,11 +169,9 @@ def compare():
     script.write_text(intro + presses(1500, 2592))
     cut |= twin("random", ["--no-card1", "--press-file", script], 2600, 0)
     script.write_text(presses(5300, 8492))
-    for stage in (5, 3, 4):
+    for stage, spawn in spawns.items():
         card = Path(f"build/pc/cards/n2-{stage}.mcd")
         card.parent.mkdir(parents=True, exist_ok=True)
-        spawn = subprocess.check_output([sys.executable, "tools/pc/stage_spawns.py", "args",
-                                         str(stage), "auto"], text=True).split()
         print("forged stage", stage, spawn, flush=True)
         _, text = run(GAME, [*NEW, "--save-at", "pass:8000", "0", "--save-card", card.name,
                              "--save-stage", str(stage), *spawn], 10000)
