@@ -1093,12 +1093,12 @@ FOLLOWUP_STATES = frozenset(("queued", "ready", "running", "parked", "done"))
 
 
 def _review_start(r):
-    """When a review task started; falls back to `finished` when `started` is absent, invalid, or after `finished`."""
+    """When a review task started, or None (unknown start) when `started` is absent, invalid, or after `finished`."""
     finished = r["finished"]
     started = r.get("started")
     if _finite(started) and started <= finished:
         return started
-    return finished
+    return None
 
 
 def _task_stem(tid):
@@ -1160,23 +1160,27 @@ def unhandled_reviews(tasks, tips, now, limit, max_age_hours, carried=frozenset(
     if not overdue:
         return []
 
-    oldest_start = min(_review_start(r) for r in overdue.values())
+    review_starts = {target: _review_start(r) for target, r in overdue.items()}
+    known_starts = [s for s in review_starts.values() if s is not None]
+    oldest_start = min(known_starts) if known_starts else None
     for t in tasks:
         if t.get("role") != "code" or t.get("state") not in FOLLOWUP_STATES:
             continue
         deps = set(t.get("deps") or [])
         raw_created = t.get("created")
         created = raw_created if _finite(raw_created) else None
-        # A review dependency identifies the follow-up even if queued before the verdict; a `<stem>fixN` code task created after
-        # the review started also identifies it (m7-flowfollow1: a fix queued just before the review closed).
+        # Explicit links (`--after` on the review or, after finish, on the reviewed task) clear a review even with an unknown start.
+        # Time-based matching (`<stem>fixN` or brief reference) requires a known review start (`started <= finished`); an unknown
+        # start never falls back to `finished` (m7-flowfollow1fix1).
         for target, r in list(overdue.items()):
+            r_start = review_starts[target]
             if (r["id"] in deps
                     or (created is not None and created > r["finished"] and target in deps)
-                    or (created is not None and created > _review_start(r) and _is_fix_id(t.get("id"), target))):
+                    or (r_start is not None and created is not None and created > r_start and _is_fix_id(t.get("id"), target))):
                 del overdue[target]
         if not overdue:
             break
-        if created is None or created <= oldest_start or not t.get("brief"):
+        if oldest_start is None or created is None or created <= oldest_start or not t.get("brief"):
             continue
         brief = Path(t["brief"])
         # The brief's filename or a literal reference within it may identify the review.
@@ -1188,7 +1192,8 @@ def unhandled_reviews(tasks, tips, now, limit, max_age_hours, carried=frozenset(
         if text:
             references.update(token.rsplit("/", 1)[-1].rstrip(".") for token in re.findall(r"[\w./-]+", text))
         for target, r in list(overdue.items()):
-            if created > _review_start(r) and r.get("report") and Path(r["report"]).name in references:
+            r_start = review_starts[target]
+            if r_start is not None and created > r_start and r.get("report") and Path(r["report"]).name in references:
                 del overdue[target]
     return list(overdue.values())
 
