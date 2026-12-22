@@ -21,6 +21,8 @@ import run_remote as rr
 
 HERE = Path(__file__).resolve().parent
 OUT = rr.ROOT / 'build/win/vkrun'
+# The title leaves for the demo 543 passes (18 s) after vk_run.ps1 sees it, and its two pictures and two F11 come before that
+MAX_SECONDS = 5
 POWERSHELL = r'powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File '
 # a program built without MML_VK=1 would "pass" the failure runs' fallback and waste the window run
 VK_MARK = b'no usable Vulkan device (%u found'
@@ -74,12 +76,12 @@ def main(argv=None):
     mode = ap.add_mutually_exclusive_group(required=True)
     mode.add_argument('--failures', action='store_true')
     mode.add_argument('--window', action='store_true')
-    ap.add_argument('--seconds', type=int, default=5, help='how long each picture stands (default 5, 1 to 20)')
+    ap.add_argument('--seconds', type=int, default=5, help='how long each picture stands (default 5, 1 to 5: the title itself stands only 18 s)')
     ap.add_argument('--build', type=Path, help='folder of the built programs (default build/win)')
     ap.add_argument('--rerun', action='store_true', help='submit a fresh Windows job')
     args = ap.parse_args(argv)
-    if not 1 <= args.seconds <= 20:
-        ap.error('--seconds must be 1 to 20')
+    if not 1 <= args.seconds <= MAX_SECONDS:
+        ap.error(f'--seconds must be 1 to {MAX_SECONDS}')
     try:
         wdir = rr.target(args)
         build = args.build or rr.BUILD

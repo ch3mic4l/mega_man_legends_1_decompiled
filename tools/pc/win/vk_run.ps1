@@ -149,6 +149,7 @@ function Run-Game([string]$name, [bool]$vulkan) {
         [Win]::Top($h)
 
         # No state line tells the title: the game's own picture of it does, 400 passes after the ninth load. The opening film comes first (about 115 s).
+        # The title stands 543 passes (18 s) from there, then the demo begins: vk_run.py keeps -Seconds at 5 or less.
         $title = Wait-Line $log 'dumped moment cd:9\+400 ' 240
         Check 'title reached' $title
         if (-not $title) { return }

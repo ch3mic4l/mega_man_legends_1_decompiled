@@ -118,7 +118,7 @@ def test_scheduler_and_folder_errors_are_setup_errors(built, monkeypatch, capsys
     assert vk_run.main(['--dir', r'C:\Users\me', '--failures']) == 2 and 'task folder' in capsys.readouterr().err
 
 
-@pytest.mark.parametrize('args', [[], ['--failures', '--window'], ['--window', '--seconds', '0'], ['--window', '--seconds', '21']])
+@pytest.mark.parametrize('args', [[], ['--failures', '--window'], ['--window', '--seconds', '0'], ['--window', '--seconds', '6']])
 def test_usage(args):
     with pytest.raises(SystemExit) as err:
         vk_run.main(['--dir', DIR, *args])
