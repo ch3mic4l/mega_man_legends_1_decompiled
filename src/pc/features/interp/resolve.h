@@ -10,7 +10,6 @@ typedef struct {
 
 typedef struct {
     PcInterpTransform view;
-    int32_t tile_tr[3];
     uint8_t shift, mode;
     uint16_t h;
     int32_t offset[2]; /* signed 16.16 OFX, OFY */
@@ -26,7 +25,7 @@ typedef struct {
     PcInterpScreen newest;
     int16_t model[3];
     PcInterpTransform current;
-    bool tile, keyed;
+    bool keyed;
     /* Lookup by key. Pass NULL on a miss and pc_interp_object's verdict
      * (including generation and teleport checks) on a hit. */
     const PcInterpTransform *previous;

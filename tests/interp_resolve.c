@@ -63,10 +63,7 @@ void edges(void) {
     assert(m.rule == PC_INTERP_WORLD && m.previous[2] == 202 && m.previous[0] == -6.5);
     a.shift = 255;
     still(&v, pc_interp_resolve(&v, true, &a, &b, PC_INTERP_OK), PC_OUT_OF_RANGE, PC_INTERP_OK);
-    v.tile = true;
-    a.tile_tr[0] = 42;
-    m = pc_interp_resolve(&v, true, &a, &b, PC_INTERP_OK);
-    assert(m.previous[0] == 38.75 && m.previous[2] == 101);
+    a.shift = 0;
     b.mode = 1;
     still(&v, pc_interp_resolve(&v, true, &a, &b, PC_INTERP_OK), PC_MODE_CHANGE, PC_INTERP_OK);
     b.mode = 0;
@@ -86,13 +83,14 @@ static PcInterpTransform unpack(const int *data) {
     return t;
 }
 
-/* Flat arrays keep the Python twin independent of C struct padding. */
+/* Flat arrays keep the Python twin independent of C struct padding.
+ * Slot 59 is -1 for a miss, 0 for scenery and 1 for a part. */
 void scene(const int *data, const double *record, double *result) {
     PcInterpCamera a = {.view = unpack(data), .shift = data[24], .h = data[26],
                         .offset = {data[28], data[29]}};
     PcInterpCamera b = {.view = unpack(data+12), .shift = data[25], .h = data[27],
                         .offset = {data[30], data[31]}};
-    PcInterpVertex v = {.current = unpack(data+44), .previous = NULL, .keyed = data[59],
+    PcInterpVertex v = {.current = unpack(data+44), .previous = NULL, .keyed = data[59] == 1,
                         .newest = {record[3], record[4], (uint32_t)record[5]}};
     PcInterpTransform prev = unpack(data+32);
     if (v.keyed) v.previous = &prev;
@@ -100,7 +98,7 @@ void scene(const int *data, const double *record, double *result) {
         v.model[i] = data[56+i];
         v.view[i] = record[i];
     }
-    PcInterpMotion m = pc_interp_resolve(&v, true, &a, &b, PC_INTERP_OK);
+    PcInterpMotion m = pc_interp_resolve(&v, data[59] >= 0, &a, &b, PC_INTERP_OK);
     equal(pc_interp_blend(&m, 1), v.newest);
     result[0] = m.rule;
     for (int i = 0; i < 3; i++) result[1+i] = m.previous[i];
