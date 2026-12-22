@@ -14,6 +14,8 @@ counts: a line is LOST when a parent has more copies of it than the merge base a
 moved inside the file, or into another file the resolution changed, is not lost; copies the other parent took out are not asked for.
 A lost line is still listed when the other parent has it in another form (both changed it). Not a finding, only counted:
   superseded  the other parent's own commits since the merge base had the very line and took it out again (a later version of it)
+  combined    both parents changed the line and the resolution wrote a new one (in neither parent) that holds all this parent put in and
+              nothing it took out; or that differs from this parent's line in plain numbers alone (a count made again)
   signs only  the line holds no letter or digit
 Also findings: a file, a file's deletion, a binary file, a submodule or a file mode a parent changed and the result does not have.
 docs/claims.md is left out (tools/claimslint.py owns it).
@@ -46,6 +48,9 @@ SETTINGS = ("-c", "merge.renames=true", "-c", "merge.directoryRenames=conflict",
 REASON_START = re.compile(r"merge-dropped\b", re.I)
 REASON = re.compile(r"Merge-dropped: (?:([0-9a-f]{7,64}) )?(\S(?:.*?\S)?): (.*\S)\s*")
 WORD = re.compile(rb"[0-9A-Za-z\x80-\xff]")
+TOKEN = re.compile(rb"[0-9A-Za-z_\x80-\xff]+|[^\s0-9A-Za-z_\x80-\xff]")     # a word, or one sign
+NUMBER = re.compile(rb"(?<![0-9A-Za-z_.\x80-\xff])[0-9]+(?![0-9A-Za-z_\x80-\xff])")
+WINDOW = 3              # a combined line may be wrapped anew: up to this many result lines in a row are read as one
 
 
 class Gap(Exception):
@@ -58,6 +63,7 @@ class Loss(NamedTuple):
     what: str               # "" for lines, else the finding in words
     lines: tuple            # the lost lines, as the parent has them
     superseded: int
+    combined: int
     signs: int
 
 
@@ -122,12 +128,14 @@ class File:
             self.data = git(root, "cat-file", "blob", entry.oid)[1]
         self.opaque = bool(entry) and (entry.kind != "blob" or b"\0" in self.data)     # a submodule or a binary file
         self.text = {}                                          # key: the line as written
+        self.order = []                                         # the keys, top to bottom
         self.count = Counter()
         if not self.opaque:
             for line in self.data.split(b"\n"):
                 key = b"".join(line.split())
                 if key:
                     self.count[key] += 1
+                    self.order.append(key)
                     self.text.setdefault(key, line.strip())
 
 
@@ -150,6 +158,46 @@ def taken_out(root, bases, other, path):
         elif body and line.startswith(b"-"):
             gone.add(b"".join(line[1:].split()))
     return gone
+
+
+def combined_lines(lost, mine, other, now, was):
+    """The keys of LOST the resolution combined with the other parent's change: a line of the result that is in neither parent nor a base
+    (so written by hand, never a side taken whole) holds everything MINE put into the line and nothing it took out."""
+    known = [mine.count, other.count, *((w or File(None, None)).count for w in was)]
+    new = [not any(k in c for c in known) for k in now.order]
+    if not any(new):
+        return set()
+    windows, figures = [], set()
+    for i, k in enumerate(now.order):
+        if new[i]:
+            figures.add(NUMBER.sub(b"0", now.text[k]))
+        run = []
+        for j in range(i, min(i + WINDOW, len(now.order))):
+            if now.order[j] in mine.count:
+                break
+            run += TOKEN.findall(now.text[now.order[j]])
+            if any(new[i:j + 1]):
+                windows.append(Counter(run))
+    before = [[Counter(TOKEN.findall(w.text[k])) for k in w.count if k not in mine.count] if w else [] for w in was]
+    got = set()
+    for key in lost:
+        line = Counter(TOKEN.findall(mine.text[key]))
+        size = line.total()
+        plain = NUMBER.sub(b"0", mine.text[key])
+        if plain != mine.text[key] and plain in figures:
+            got.add(key)
+            continue
+        for olds in before:                                     # every merge base must agree
+            old = max(olds, key=lambda o: (o & line).total(), default=Counter())
+            if 2 * (old & line).total() < size:
+                old = Counter()                                 # a line of its own, not a changed one
+            put, took = line - old, Counter({t: c for t, c in (old - line).items() if WORD.search(t)})
+            if not (put or took) or not any(put <= w and 2 * (w & line).total() >= size and all(w[t] <= line[t] for t in took)
+                                            and (old or 2 * size >= w.total()) for w in windows):
+                break
+        else:
+            got.add(key)
+    return got
 
 
 def merge_losses(root, sha, parents):
@@ -192,7 +240,7 @@ def merge_losses(root, sha, parents):
             if mine is None:
                 gone = any(was) and not any(path in names.values() for names in renamed[n])
                 if gone and path in result:
-                    out.append(Loss(path, n + 1, "deleted the file, the result has it", (), 0, 0))
+                    out.append(Loss(path, n + 1, "deleted the file, the result has it", (), 0, 0, 0))
                 continue
             changed = [w is None or (w.oid, w.mode) != (mine.oid, mine.mode) for w in was]
             if not any(changed):
@@ -200,14 +248,14 @@ def merge_losses(root, sha, parents):
             if now is None:
                 now = none
                 if mine.opaque or not mine.count:
-                    out.append(Loss(path, n + 1, "added or changed the file, the result does not have it", (), 0, 0))
+                    out.append(Loss(path, n + 1, "added or changed the file, the result does not have it", (), 0, 0, 0))
                     continue
             elif any(w is not None and w.mode != mine.mode for w in was) and now.mode != mine.mode:
-                out.append(Loss(path, n + 1, f"set mode {mine.mode}, the result has {now.mode}", (), 0, 0))
+                out.append(Loss(path, n + 1, f"set mode {mine.mode}, the result has {now.mode}", (), 0, 0, 0))
             if mine.opaque or now.opaque:
                 if now.oid != mine.oid and any(w is None or w.oid != mine.oid for w in was):
                     kind = "the submodule" if mine.entry.kind == "commit" else "a binary file"
-                    out.append(Loss(path, n + 1, f"changed {kind}, the result has another version", (), 0, 0))
+                    out.append(Loss(path, n + 1, f"changed {kind}, the result has another version", (), 0, 0, 0))
                 continue
             other = next((theirs[o] for o in [path, *olds] if o in theirs), none)
             lost = Counter()
@@ -227,8 +275,11 @@ def merge_losses(root, sha, parents):
             lost = Counter({k: c for k, c in lost.items() if WORD.search(k)})
             gone = taken_out(root, bases, parents[1 - n], path) if lost else set()
             superseded = sum(c for k, c in lost.items() if k in gone)
-            left = tuple(mine.text[k].decode("utf-8", "replace") for k, c in lost.items() if k not in gone for _ in range(c))
-            out.append(Loss(path, n + 1, "", left, superseded, signs))
+            lost = Counter({k: c for k, c in lost.items() if k not in gone})
+            joined = combined_lines(lost, mine, other, now, was) if lost else set()
+            combined = sum(lost[k] for k in joined)
+            left = tuple(mine.text[k].decode("utf-8", "replace") for k, c in lost.items() if k not in joined for _ in range(c))
+            out.append(Loss(path, n + 1, "", left, superseded, combined, signs))
     return out
 
 
@@ -314,7 +365,7 @@ def check(root, rows, table=False, out=print):
             text = f"{sha[:10]} {x.path}: parent {x.parent} " + (x.what or f"added {len(x.lines)} line(s) the result does not have")
             if table:
                 state = "explained" if real and reason else "LOST" if real else "counted"
-                out(f"| {sha[:10]} | {x.path} | {x.parent} | {x.what or len(x.lines)} | {x.superseded} | {x.signs} | {state} |")
+                out(f"| {sha[:10]} | {x.path} | {x.parent} | {x.what or len(x.lines)} | {x.superseded} | {x.combined} | {x.signs} | {state} |")
             if not real:
                 continue
             if reason:
@@ -338,10 +389,10 @@ def main(argv=None):
     what.add_argument("--range", metavar="BASE..TIP")
     what.add_argument("--commit", metavar="REV")
     ap.add_argument("--integration", metavar="SHA", help="leave out what this commit already holds (the integration side the range merged in)")
-    ap.add_argument("--table", action="store_true", help="one row per file and parent: merge, file, parent, lost, superseded, signs only, state")
+    ap.add_argument("--table", action="store_true", help="one row per file and parent: merge, file, parent, lost, superseded, combined, signs only, state")
     ap.add_argument("--root", default=".")
     a = ap.parse_args(argv)
-    if a.range and not re.fullmatch(r"[^.\s](?:(?!\.\.)\S)*\.\.(?:(?!\.\.)\S)*[^.\s]", a.range):
+    if a.range and not re.fullmatch(r"[^.\s](?:(?!\.\.)\S)*\.\.(?!\.)(?:(?!\.\.)\S)*[^.\s]", a.range):
         ap.error("--range wants BASE..TIP")
     if a.commit and a.integration:
         ap.error("--integration belongs to --range")
@@ -362,7 +413,7 @@ def main(argv=None):
                 print(f"mergeloss: {merges(rows) - merges(mine)} merge(s) came in with the integration branch at {side[:10]}: not read here")
                 rows = mine
         if a.table:
-            print("| merge | file | parent | lost | superseded | signs only | state |\n|---|---|---|---|---|---|---|")
+            print("| merge | file | parent | lost | superseded | combined | signs only | state |\n|---|---|---|---|---|---|---|---|")
         findings, gaps = check(a.root, rows, a.table)
     except (Gap, gitrec.GitRecordError) as e:
         print(f"mergeloss: GAP: {e}")

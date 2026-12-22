@@ -115,10 +115,42 @@ def test_a_same_line_that_another_file_always_had_hides_nothing(repo, capsys):
     assert code == 1 and "added 2 line(s)" in out
 
 
-def test_a_line_both_changed_is_listed_for_each_side(repo, capsys):
-    code, out = merged(repo, capsys, {"a.c": BODY}, {"a.c": edit("line 5\n", "count == 70\n")},
-                       {"a.c": edit("line 5\n", "count == 71\n")}, {"a.c": edit("line 5\n", "count == 72\n")})
-    assert code == 1 and "    count == 70\n" in out and "    count == 71\n" in out
+def both_changed(repo, capsys, old, one, two, result):
+    f = lambda new: {"a.c": edit("line 5\n", new)}  # noqa: E731
+    return merged(repo, capsys, f(old), f(one), f(two), f(result))
+
+
+def test_a_line_both_changed_with_one_side_taken_is_listed(repo, capsys):
+    code, out = both_changed(repo, capsys, "count == 69\n", "count == 70\n", "count == 71\n", "count == 71\n")
+    assert code == 1 and "parent 1 added 1 line(s)" in out and "    count == 70\n" in out and "parent 2" not in out
+    # also when the other side's own line happens to hold every word of it
+    code, out = both_changed(repo, capsys, "L = [a, b]\n", "L = [a, b, c]\n", "L = [a, b, d, c]\n", "L = [a, b, d, c]\n")
+    assert code == 1 and "    L = [a, b, c]\n" in out
+
+
+@pytest.mark.parametrize("old, one, two, result", [
+    ("L = [a, b]\n", "L = [a, b, c]\n", "L = [a, b, d]\n", "L = [a, b, c, d]\n"),
+    ("L = [a, b, x]\n", "L = [a, b]\n", "L = [a, b, x, d]\n", "L = [a, b, d]\n"),                     # one side took a word out
+    ("one two three four\n", "one two mine three four\n", "one two three four yours\n", "one two mine\nthree four yours\n"),  # wrapped anew
+    ("assert n == 25  # x\n", "assert n == 26  # x\n", "assert n == 27  # x\n", "assert n == 28  # x\n"),       # a count made again
+], ids=["list", "taken out", "wrapped", "count"])
+def test_a_line_the_resolution_combined_is_only_counted(repo, capsys, old, one, two, result):
+    code, out = both_changed(repo, capsys, old, one, two, result)
+    assert code == 0 and "0 finding(s)" in out, out
+
+
+@pytest.mark.parametrize("old, one, two, result, lost", [
+    ("L = [a, b]\n", "L = [a, b, c]\n", "L = [a, b, d]\n", "L = [a, b, d, e]\n", "L = [a, b, c]"),        # a new line without the word
+    ("L = [a, b, x]\n", "L = [a, b]\n", "L = [a, b, x, d]\n", "L = [a, b, x, d, e]\n", "L = [a, b]"),     # the word one side took out is back
+    ("if (a < b)\n", "if (a > b)\n", "if (a < b + 1)\n", "if (a < b + 2)\n", "if (a > b)"),              # a sign
+    ("f(a, b)\n", "f(b, a)\n", "f(a, b, c)\n", "f(a, b, c, d)\n", "f(b, a)"),                            # the order alone
+    ("k = 0x80\n", "k = 0x81\n", "k = 0x82\n", "k = 0x83\n", "k = 0x81"),                                # an address is no count
+    ("line 5\n", "line 5\nint c;\n", "line 5\nint d;\n", "line 5\nint e; /* a long comment that has c in it */\n", "int c;"),
+    ("line 5\n", "line 5\nset(c);\n", "line 5\nyours\n", "line 5\nq\nw\ne\nset(\nd,\nr,\nc);\n", "set(c);"),    # beyond the window
+], ids=["word", "taken out", "sign", "order", "address", "another line", "window"])
+def test_a_new_line_without_this_side_s_change_is_a_loss(repo, capsys, old, one, two, result, lost):
+    code, out = both_changed(repo, capsys, old, one, two, result)
+    assert code == 1 and f"    {lost}\n" in out, out
 
 
 def test_copies_are_counted(repo, capsys):
@@ -141,7 +173,7 @@ def test_a_line_the_other_side_had_and_replaced_is_superseded(repo, capsys):
     later = repo.commit({"a.c": TWO}, first)
     m = repo.commit({"a.c": TWO}, mine, later)
     code, out = run(repo, capsys, "--range", f"{b}..{m}", "--table")
-    assert code == 0 and "| a.c | 1 | 0 | 2 | 0 | counted |" in out
+    assert code == 0 and "| a.c | 1 | 0 | 2 | 0 | 0 | counted |" in out
 
 
 def test_a_diff_header_supersedes_nothing(repo, capsys):

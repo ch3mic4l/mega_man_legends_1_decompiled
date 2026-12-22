@@ -203,7 +203,7 @@ def test_item2_the_job_script_runs_exactly_the_lean_review_lints_and_every_one_r
     for frag in (f"tools/extentlint.py --range {base} {tip}", f"tools/xdeclcheck.py --base {base} --head {tip}",
                  f"tools/devicelint.py --range {base} {tip}", f"tools/tablecheck.py --range {base} {tip}",
                  f"tools/routelint.py --range {base} {tip}", f"git diff --check {base} {tip}",
-                 f"tools/mergeloss.py --range {base}..{tip};"):
+                 f"tools/mergeloss.py --range {base}..{tip} 2>&1;"):
         assert frag in body
     assert "set -e" not in body and body.rstrip().endswith("exit 0")
     # the script really runs: each lint between its markers, a failing one does not stop the next (stand-in commands)
@@ -220,7 +220,7 @@ def test_mergeloss_leaves_out_the_integration_side(tree, monkeypatch):
     assert rj.integration_side(t, base, tip) == ""                                      # the range merged nothing in
     monkeypatch.setattr(rj.rangebase, "integration_parent", lambda *a: "c" * 40 if a == (t, base, tip) else None)
     body = rj.job_body(base, tip, False, rj.integration_side(t, base, tip))
-    assert f"tools/mergeloss.py --range {base}..{tip} --integration {'c' * 40};" in body
+    assert f"tools/mergeloss.py --range {base}..{tip} --integration {'c' * 40} 2>&1;" in body
     for error in (OSError("x"), subprocess.CalledProcessError(128, "git"), RuntimeError("x")):
         def fail(*_a, e=error):
             raise e
@@ -375,7 +375,7 @@ def test_item4_a_lint_missing_from_the_log_or_without_a_verdict_is_its_own_gap(t
     rc, text = gap_case(tree, tmp_path, monkeypatch, FakeMJS(log=log))
     assert rc == 0                                   # collected: what the job gave is in the file, each missing lint named
     assert "MJS GAP: xdeclcheck: exit 2, no verdict" in text and "MJS GAP: devicelint: no result in the job log" in text
-    assert "MJS GAP: git diff --check: no result" in text and "extentlint: exit 0 (clean)" in text and "(5 lint gap(s))" in text
+    assert "MJS GAP: git diff --check: no result" in text and "extentlint: exit 0 (clean)" in text and "(6 lint gap(s))" in text
 
 
 def test_item4_a_report_without_a_range_is_an_mjs_gap(tree, tmp_path, monkeypatch):
