@@ -14,11 +14,13 @@
  *   GPU_SELECT_SOFT    (the default) every call is the software GPU's call of the same name and nothing else: gpu_soft_gp0,
  *                      gpu_soft_gp1, gpu_soft_gpuread, gpu_soft_install, gpu_soft_vram. The Vulkan renderer is not started.
  *   GPU_SELECT_VULKAN  the drawing goes to the Vulkan GPU (gpu_vk, scale 1) and the software GPU rasterizes nothing. The software
- *                      GPU still gets every GP1 word and every GP0(E1h..E6h) word: it stays the keeper of the display state
- *                      (gpu_soft_display), of the GP1(10h) latch and of the drawing environment, none of which costs a pixel.
- *                      A GP0(C0h) read is answered from the Vulkan VRAM, a GP0(80h) copy is done here on the Vulkan VRAM (read,
- *                      mask rules, write: the renderer itself skips it until plan row V6). The picture is a copy of the Vulkan
- *                      VRAM, read back when it is asked for (gpu_select_vram).
+ *                      GPU still gets every call of the three ports, whole, with its drawing off (gpu_soft_set_drawing): it is the
+ *                      one keeper of the GPU's state (the drawing environment and what a textured polygon does to it, a transfer
+ *                      half sent or half read, the latch, the status, the display state, its counters, its tap), none of which
+ *                      costs a pixel. A GP0(C0h) read is answered by the software GPU from pixels fetched from the Vulkan VRAM; a
+ *                      GP0(80h) copy and a GP0(A0h) upload are done here on the Vulkan VRAM (read, mask rules, write: the
+ *                      renderer itself skips the copy until plan row V6). The picture is a copy of the Vulkan VRAM, read back when
+ *                      it is asked for (gpu_select_vram); the input since then is kept (the journal).
  *   GPU_SELECT_SHADOW  for developers: the software GPU runs exactly as in GPU_SELECT_SOFT and stays what the game and the picture
  *                      see; the Vulkan GPU gets the same input beside it, and every `every`-th frame the two VRAMs are compared
  *                      after each call that draws. The first difference is printed with its primitive class, the totals per class
@@ -26,8 +28,14 @@
  *
  * A frame, here, ends at a GP1(05h) word (the display start: the game's PutDispEnv, once per drawn frame).
  *
- * If the Vulkan GPU reports a failure while it draws, the switch goes back to the software GPU with one line on stderr: the last
- * good picture is uploaded into the software VRAM and the game goes on (gpu_select_mode then says GPU_SELECT_SOFT). */
+ * A change of mode, by gpu_select_set_mode or by a failure, may fall on any word of the input: between two commands, inside an
+ * upload's data, between two GPUREAD reads. From there on the picture and the port reads are the uninterrupted original renderer's,
+ * but for the pixels the Vulkan GPU drew before (the tolerance of renderer-plan.md), because the state is never moved: it is the
+ * software GPU's all along, and only pixels cross.
+ *
+ * If the Vulkan GPU reports a failure while it draws, the switch goes back to the software GPU with one line on stderr: the
+ * software VRAM becomes the last picture that was read back, the software GPU draws the journal over it, and the game goes on
+ * (gpu_select_mode then says GPU_SELECT_SOFT). */
 
 typedef enum {
     GPU_SELECT_SOFT = 0,
@@ -35,9 +43,9 @@ typedef enum {
     GPU_SELECT_SHADOW = 2
 } GpuSelectMode;
 
-/* Changes the mode. Safe between two frames and when no GP0(A0h) upload is waiting for data (refused otherwise): going to
- * GPU_SELECT_VULKAN or GPU_SELECT_SHADOW starts the Vulkan GPU if needed and gives it the software GPU's VRAM and drawing
- * environment; going to GPU_SELECT_SOFT from GPU_SELECT_VULKAN uploads the Vulkan VRAM into the software GPU. `every` (shadow mode):
+/* Changes the mode, at any point of the input: going to GPU_SELECT_VULKAN or GPU_SELECT_SHADOW from GPU_SELECT_SOFT starts the
+ * Vulkan GPU if needed and gives it the software GPU's VRAM and drawing environment; leaving GPU_SELECT_VULKAN writes the Vulkan
+ * VRAM into the software GPU's. `every` (shadow mode):
  * compare each `every`-th frame, 0 = 30. Returns 0, or -1 with the reason in `why` and the mode unchanged (so a failure to start
  * Vulkan leaves the software GPU in charge). */
 int gpu_select_set_mode(GpuSelectMode mode, u32 every, char *why, size_t why_size);

@@ -73,6 +73,7 @@ void pc_renderer_opt_args(int *argc, char **argv) {
 
     for (in = 1; in < *argc; in++) {
         const char *value;
+        unsigned long number;
 
         if (strcmp(argv[in], "--renderer") != 0) {
             argv[out++] = argv[in];
@@ -88,9 +89,9 @@ void pc_renderer_opt_args(int *argc, char **argv) {
         } else if (strcmp(value, "shadow") == 0) {
             chosen = PC_RENDERER_ORIGINAL;
             shadow_every = 30;
-        } else if (strncmp(value, "shadow:", 7) == 0 && strtoul(value + 7, NULL, 10) >= 1 && strtoul(value + 7, NULL, 10) <= 100000) {
-            chosen = PC_RENDERER_ORIGINAL;
-            shadow_every = (u32)strtoul(value + 7, NULL, 10);
+        } else if (strncmp(value, "shadow:", 7) == 0 && (number = strtoul(strchr(value, ':') + 1, NULL, 10)) >= 1 && number <= 100000) {
+            chosen = PC_RENDERER_ORIGINAL;      /* the number: the text after the colon of an argv string (no record is offset) */
+            shadow_every = (u32)number;
         } else {
             fprintf(stderr, "pc_game: --renderer takes original, vulkan or shadow[:N] (N from 1 to 100000), not \"%s\"\n", value);
             exit(2);
