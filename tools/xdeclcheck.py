@@ -19,6 +19,8 @@ Run it as `.venv/bin/python tools/xdeclcheck.py ...` (PyYAML for the exception l
 import functools, re, subprocess, sys
 from pathlib import Path
 
+import gitrec
+
 QUAL = {"extern", "static", "register"}
 KW = {"return", "else", "if", "while", "for", "switch", "case", "do", "sizeof", "goto", "break", "continue", "typedef"}
 VAR = re.compile(r"^extern\s+([^;(){}=]*);", re.M)
@@ -314,12 +316,11 @@ def main_range(a, b, baseline=False):
         a = comparison_base(".", a, b)
         names = set()
         moved = {}
-        for row in git("diff", "--name-status", "-M", "--diff-filter=AMR", a, b, "--", "src", "include").splitlines():
-            f = row.split("\t")
-            if f[0].startswith("R"):
-                moved[f[-1]] = f[1]
-            if f[-1].startswith("src/") and f[-1].endswith(".c"):
-                names.add(f[-1])
+        for c in gitrec.name_status(git("diff", "--name-status", "-z", "-M", "--diff-filter=AMR", a, b, "--", "src", "include")):
+            if c.status == "R":
+                moved[c.new] = c.old
+            if c.new.startswith("src/") and c.new.endswith(".c"):
+                names.add(c.new)
 
         import filecut
         cuts = filecut.cut_texts(read, a, b)              # a file cut out of another: compared with what it was there

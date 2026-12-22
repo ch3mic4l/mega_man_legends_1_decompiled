@@ -25,6 +25,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.append(str(Path(__file__).resolve().parents[1]))
+import gitrec                                   # noqa: E402
 import functest_farm as ff                       # noqa: E402  (the farm plumbing: Remote, Signals, keys, the local window)
 import build_rev                                # noqa: E402  (the link step's build-revision sidecars: the packed snapshot's provenance)
 
@@ -297,16 +299,16 @@ def _gitlink_blobs(root, rev, sub, oid):
         if ls.returncode:
             return None
     want, links = {}, []
-    for ent in ls.stdout.split(b"\0"):
-        if not ent:
-            continue
-        meta, path = ent.split(b"\t", 1)
-        mode, oid2, _stage = meta.split()
-        name = f"{sub}/{path.decode('utf-8', 'surrogateescape')}"
-        if mode == b"160000":
-            links.append((name, oid2.decode()))
+    try:
+        entries = gitrec.stage_entries(ls.stdout)
+    except gitrec.GitRecordError:
+        return None
+    for mode, oid2, _stage, path in entries:
+        name = f"{sub}/{path}"
+        if mode == "160000":
+            links.append((name, oid2))
         elif not _vcs(name):
-            want[name] = (mode == b"120000", oid2.decode())
+            want[name] = (mode == "120000", oid2)
     return want, links
 
 
@@ -317,16 +319,15 @@ def expected_members(root, rev):
     if ls.returncode:
         return None
     want, links = {}, []
-    for ent in ls.stdout.split(b"\0"):
-        if not ent:
-            continue
-        meta, path = ent.split(b"\t", 1)
-        mode, kind, oid = meta.split()
-        name = path.decode("utf-8", "surrogateescape")
-        if kind == b"commit":
-            links.append((name, oid.decode()))
-        elif kind == b"blob" and not _vcs(name):
-            want[name] = (mode == b"120000", oid.decode())
+    try:
+        entries = gitrec.tree_entries(ls.stdout)
+    except gitrec.GitRecordError:
+        return None
+    for mode, kind, oid, name in entries:
+        if kind == "commit":
+            links.append((name, oid))
+        elif kind == "blob" and not _vcs(name):
+            want[name] = (mode == "120000", oid)
     subs = {}
     while links:
         sub, oid = links.pop()

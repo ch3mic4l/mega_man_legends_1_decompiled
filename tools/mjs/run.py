@@ -14,6 +14,9 @@ import tempfile
 import time
 import uuid
 
+sys.path.append(str(Path(__file__).resolve().parents[1]))
+import filenames
+import gitrec
 import portable
 from submit_lock import submit_lock
 import verdicts
@@ -107,9 +110,7 @@ def publish(source, target, sha, ref, audit=True):
 
 
 def submodules(source, rev, prefix):
-    for line in git('ls-tree', '-r', rev, cwd=source).splitlines():
-        metadata, path = line.split('\t', 1)
-        mode, kind, sha = metadata.split()
+    for mode, _kind, sha, path in gitrec.tree_entries(git('ls-tree', '-r', '-z', rev, cwd=source)):
         if mode != '160000':
             continue
         full = prefix / path
@@ -620,7 +621,7 @@ def submit_image(sha, options, command, *, mode='run', home_only=False, snap_env
     if tip_submit:
         submit_dir = Path('/')
     if mode != 'run':
-        return subprocess.run(args, cwd=submit_dir).returncode
+        return 2 if input_refused(args) else subprocess.run(args, cwd=submit_dir).returncode
     is_detached = detached(options)
     if not is_detached:
         print('mjs-submit: not detached (-d): no submission record written (tools/commitorder.py)', file=sys.stderr)
@@ -827,8 +828,21 @@ def winning_base(staged, digest, rec, content):
     return moved, moved_digest, [won if f == own else f for f in content]
 
 
+def input_refused(args):
+    """True, with the reason printed, when an --input of ARGS holds a name MJS cannot copy."""
+    try:
+        filenames.check_inputs(args)
+    except (OSError, ValueError) as error:
+        print(f'mjs-submit: {error}; nothing submitted', file=sys.stderr)
+        return True
+    return False
+
+
 def timed_submit(args, is_detached, *, cwd=None):
-    """Return exit code, stdout and whether we recovered an ID after the client timed out."""
+    """Return exit code, stdout and whether we recovered an ID after the client timed out. An input MJS could not copy
+    (filenames.check_inputs) is refused here, before anything is submitted."""
+    if input_refused(args):
+        return 2, '', False
     try:
         result = subprocess.run(args, cwd=cwd or ROOT, text=True, capture_output=True, timeout=300)
     except subprocess.TimeoutExpired as error:

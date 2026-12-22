@@ -42,6 +42,7 @@ s32 pc_input_look_y(void);
 
 /* OK: the key, pad button and mouse button bound to `ok`. By default those bound to Cross, and the left mouse button.
  * A mouse button bound to OK (the left one by default) counts only when it goes down while a text box or a menu is up: in play it fires.
+ * While the window has no focus every action, look too, is neutral, and what went down then is no press later; a button still held is held.
  * pressed: went down since the last pass, however short; held: pressed or still down. */
 int pc_input_ok_held(void);
 int pc_input_ok_pressed(void);

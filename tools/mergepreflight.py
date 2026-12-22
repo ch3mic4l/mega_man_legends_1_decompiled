@@ -48,6 +48,7 @@ from branches import integration_branch
 import argparse
 import contextlib
 import io
+import os
 import re
 import shutil
 import subprocess
@@ -56,6 +57,7 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import gitrec  # noqa: E402
 import reportlint  # noqa: E402
 import routelint  # noqa: E402
 
@@ -117,11 +119,12 @@ def materialize(tree, rev, d):
     if r.returncode:
         raise InputError(f"cannot list {rev[:9]} in {tree}: {r.stderr.decode(errors='replace').strip()}")
     blobs, skipped = [], {}
-    for rec in r.stdout.split(b"\0"):
-        if not rec:
-            continue
-        meta, _, path = rec.partition(b"\t")
-        mode, kind, sha = meta.decode().split()
+    try:
+        entries = gitrec.tree_entries(r.stdout)
+    except gitrec.GitRecordError as e:
+        raise InputError(f"cannot list {rev[:9]} in {tree}: {e}") from e
+    for mode, kind, sha, name in entries:
+        path = os.fsencode(name)
         if mode in REGULAR and kind == "blob":
             blobs.append((sha, path, mode))
         else:

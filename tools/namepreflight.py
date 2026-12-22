@@ -131,6 +131,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import branchclash  # noqa: E402
 import claimslint  # noqa: E402
+import gitrec  # noqa: E402
 
 CLAIMS = claimslint.CLAIMS
 # docs/claims.md holds the live rows; the rows that are over move to the archive (m7-claimsarch1). Every rule here reads the live
@@ -326,7 +327,7 @@ class Repo:
     def is_ancestor(self, a, b):
         key = (a, b)
         if key not in self._anc:
-            self._anc[key] = branchclash.git(self.path, "merge-base", "--is-ancestor", a, b, check=False).returncode == 0
+            self._anc[key] = gitrec.known_ancestor(self.path, a, b, "namepreflight")
         return self._anc[key]
 
     def release(self, lane, scope, at=None):
@@ -434,10 +435,9 @@ def commit_renames(repo, commit, known=()):
     sym = symbol_renames(git(repo, "diff", "-U0", parent, commit, "--", "config/"))
     diff = git(repo, "diff", "-U0", "-M", parent, commit)
     moved = {}
-    for line in git(repo, "diff", "-M", "--name-status", parent, commit).splitlines():
-        parts = line.split("\t")
-        if parts[0].startswith("R") and len(parts) == 3:
-            moved[parts[2]] = parts[1]
+    for change in gitrec.name_status(git(repo, "diff", "-M", "--name-status", "-z", parent, commit)):
+        if change.status == "R":
+            moved[change.new] = change.old
     sym_pairs = {p for pairs in sym.values() for p in pairs}
     sym_names = {o for o, _ in sym_pairs} | {n for _, n in sym_pairs}
     undo = {(n, o) for o, n in known}  # a later commit renaming back (a revert) pairs new -> old
@@ -855,17 +855,14 @@ class Evidence:
         non-merge commits in BASE..TIP: never the commits a merge brought in, which stay another task's work, fix2 P2 #2)."""
         if self._log is None:
             info = {}
-            for line in git(self.repo, "log", "--branches", self.master, "--format=%H%x09%P%x09%ct%x09%s").splitlines():
-                sha, par, ct, subj = (line.split("\t", 3) + ["", "", ""])[:4]
-                info[sha] = (par.split(), int(ct or 0), subj)
+            out = git(self.repo, "log", "-z", "--branches", self.master, "--format=%H%x00%P%x00%ct%x00%s")
+            for sha, par, ct, subj in gitrec.log_records(out, 4):
+                info[sha] = (par.split(), int(ct), subj)
             fp = git(self.repo, "rev-list", "--first-parent", "--reverse", self.master).split()
             on = set(git(self.repo, "rev-list", self.master).split())
             rev = {}
-            out = git(self.repo, "log", self.master, "--grep=This reverts commit", "--reverse", "--format=%H%x00%B%x01")
-            for chunk in out.split("\x01"):
-                if "\x00" not in chunk:
-                    continue
-                sha, body = chunk.strip().split("\x00", 1)
+            out = git(self.repo, "log", "-z", self.master, "--grep=This reverts commit", "--reverse", "--format=%H%x00%B")
+            for sha, body in gitrec.log_records(out, 2):
                 for x in REVERTS.findall(body):
                     full = git(self.repo, "rev-parse", "--verify", "--quiet", x + "^{commit}", check=False).strip()
                     if full:
@@ -927,8 +924,7 @@ class Evidence:
 
     def ancestor(self, a, b):
         if (a, b) not in self._anc:
-            self._anc[(a, b)] = branchclash.git(self.repo, "merge-base", "--is-ancestor", a, b,
-                                                check=False).returncode == 0
+            self._anc[(a, b)] = gitrec.known_ancestor(self.repo, a, b, "namepreflight")
         return self._anc[(a, b)]
 
     def task_rx(self, bare, fix=False):
@@ -1066,7 +1062,7 @@ class Evidence:
                           + (first[:10] if first else "none"))
         if not self.ancestor(rename_commit, parents[0]):
             return None, f"{s[:10]} does not come after the rename"
-        if not self.ancestor(land, parents[1]) or self.ancestor(land, parents[0]):
+        if not self.ancestor(land, parents[1]) or gitrec.is_ancestor(self.repo, land, parents[0]):     # raises: "no" accepts here
             return None, f"{s[:10]} does not bring the landing {land[:10]} in"
         p = branchclash.git(self.repo, "merge-tree", "--write-tree", "--name-only", "--no-messages", *parents,
                             check=False)
@@ -1894,17 +1890,16 @@ def manifest_files(repo, commits, entries, everything=False):
     fixed = {e["symfile"] for e in entries} | {e["fixture_old"] for e in entries} | {e["fixture_new"] for e in entries}
     edits, moves = {}, {}
     for c in commits:
-        status = git(repo, "diff", "-M", "--name-status", f"{c}^", c).splitlines()
+        status = gitrec.name_status(git(repo, "diff", "-M", "--name-status", "-z", f"{c}^", c))
         changed = []
-        for line in status:
-            parts = line.split("\t")
-            if parts[0].startswith("R") and len(parts) == 3:
-                moves.setdefault(c, {})[parts[2]] = parts[1]
-                changed += [parts[1], parts[2]]
-            elif len(parts) >= 2:
-                changed.append(parts[-1])
-        gone = {l.split("\t")[-1] for l in status if l.startswith("D")}
-        born = {l.split("\t")[-1] for l in status if l.startswith("A")}
+        for change in status:
+            if change.status == "R":
+                moves.setdefault(c, {})[change.new] = change.old
+                changed += [change.old, change.new]
+            else:
+                changed.append(change.new or change.old)
+        gone = {change.old for change in status if change.status == "D"}
+        born = {change.new for change in status if change.status == "A"}
         for e in entries:  # a fixture move git does not pair (a small file whose text the rename changes): old -> new
             if e["fixture_old"] in gone and e["fixture_new"] in born:
                 moves.setdefault(c, {})[e["fixture_new"]] = e["fixture_old"]
@@ -3095,7 +3090,7 @@ def main(argv=None, skipped_text=None):
         return 2
     try:
         return run(a)
-    except Error as e:
+    except (Error, gitrec.GitRecordError) as e:
         print(f"namepreflight: error: {e}")
         return 2
 

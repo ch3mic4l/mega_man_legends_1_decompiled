@@ -19,6 +19,7 @@ ROOT = HERE.parents[1]
 sys.path[:0] = [str(HERE), str(ROOT / "tools")]
 
 from fnlcensus import DEFAULT_LANES  # noqa: E402
+import gitrec  # noqa: E402
 import mjs_priority  # noqa: E402
 import reportlint_job as shared  # noqa: E402
 from host import require_caller  # noqa: E402
@@ -89,10 +90,12 @@ def plan(tree, rev="HEAD", tasks_file=None):
     for name, sha in list(heads.items()):
         result = subprocess.run(["git", "merge-base", "--is-ancestor", sha, integration_tip],
                                 cwd=tree, capture_output=True, text=True)
-        if result.returncode == 0:
+        try:
+            merged = gitrec.ancestor(result.returncode, stderr=result.stderr)
+        except gitrec.GitRecordError as e:
+            raise shared.Refused(f"cannot determine whether lane {name} is merged: {e}") from e
+        if merged:
             excluded[name] = heads.pop(name)
-        elif result.returncode != 1:
-            raise shared.Refused(f"cannot determine whether lane {name} is merged: {result.stderr.strip()}")
     for i, t in enumerate(tasks):
         if i in fallback:
             t["run_lane"] = fallback[i]
@@ -141,7 +144,10 @@ def publish(job):
     # shared.publish tolerates a refused side branch for reportlint. A census
     # needs all of them and their exact planned tips: fail rather than undercount.
     lines = subprocess.check_output(["git", "ls-remote", MIRROR, job["ref"] + "/heads/*"], text=True)
-    got = {ref: sha for sha, ref in (line.split() for line in lines.splitlines())}
+    try:
+        got = {ref: sha for sha, ref in gitrec.remote_refs(lines)}
+    except gitrec.GitRecordError as e:
+        raise shared.Refused(f"cannot read the published branches: {e}; nothing submitted") from e
     for name, sha in job["heads"].items():
         if got.get(job["ref"] + "/heads/" + name) != sha:
             raise shared.Refused(f"lane {name} was refused or moved during publication; nothing submitted")

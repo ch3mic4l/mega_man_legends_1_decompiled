@@ -233,6 +233,8 @@ import claimslint  # noqa: E402
 import pathroot  # noqa: E402
 from lint_accepted import SKIPPED_NOTE_RE  # noqa: E402
 import evidence  # noqa: E402
+import filenames  # noqa: E402
+import gitrec  # noqa: E402
 import namepreflight  # noqa: E402
 import protectlint  # noqa: E402
 import recipelint  # noqa: E402
@@ -2596,8 +2598,11 @@ def chronology(lines, tree, in_fence):
         if a == b:
             return None, None
         for x, y, r in ((a, b, "<"), (b, a, ">")):
-            if subprocess.run(["git", "merge-base", "--is-ancestor", x, y], cwd=tree, capture_output=True).returncode == 0:
-                return r, "ancestry"
+            try:
+                if gitrec.is_ancestor(tree, x, y):
+                    return r, "ancestry"
+            except gitrec.GitRecordError as e:          # no answer: never settled by the dates
+                return None, f"their order cannot be read ({e})"
         ta, tb = (git(tree, "log", "-1", "--format=%ct", c) for c in (a, b))
         if ta and tb and ta.isdigit() and tb.isdigit() and ta != tb:
             return ("<" if int(ta) < int(tb) else ">"), "commit date"
@@ -2646,8 +2651,8 @@ def chronology(lines, tree, in_fence):
                     found.append(("U2", i, f"`{clause.strip()[:100]}` puts {early[1]} before {late[1]}, but git's history has "
                                   f"{late[1]} first ({why}): correct the order"))
                 elif rel is None and early[2] != late[2]:
-                    notes.append(("U2", i, f"`{clause.strip()[:100]}`: {early[1]} and {late[1]} are on two lines of history with "
-                                  "the same commit date: unchecked; drop the order claim, or name a commit that is an ancestor of the other"))
+                    notes.append(("U2", i, f"`{clause.strip()[:100]}`: {early[1]} and {late[1]}: "
+                                  f"{how or 'on two lines of history with the same commit date'}: unchecked; drop the order claim, or name a commit that is an ancestor of the other"))
     return found, notes
 
 
@@ -2902,17 +2907,13 @@ def later_task_moves(tree, tip, head, own_task, report_path=None):
     r1: own-claimed paths are vetoed inside later report ranges and claim scopes too, not only in gaps)."""
     if not (tree and tip and head and tip != head):
         return None
-    if subprocess.run(["git", "merge-base", "--is-ancestor", tip, head], cwd=tree, capture_output=True).returncode != 0:
+    if not gitrec.known_ancestor(tree, tip, head, "reportlint"):
         return None
-    log = git(tree, "log", "--first-parent", "--format=%H%x00%P%x00%s", f"{tip}..{head}")
-    if not log:
+    try:
+        rows = [(sha, parents.split(), subj) for sha, parents, subj in
+                gitrec.log(tree, ("%H", "%P", "%s"), "--first-parent", f"{tip}..{head}")]
+    except gitrec.GitRecordError:
         return None
-    rows = []
-    for line in log.splitlines():
-        parts = line.split("\x00", 2)
-        if len(parts) != 3:
-            return None
-        rows.append((parts[0], parts[1].split(), parts[2]))
     if not rows or not rows[-1][1] or rows[-1][1][0] != tip or not own_task:
         return None
     rows.reverse()
@@ -3053,7 +3054,10 @@ def range_merges(tree, rbase, rtip, line, brief=None, infos=None):
     master's first-parent history. Merging another lane's branch, an own-task side branch, or anything under a `Merge branch
     'master'` subject whose parent is not master's needs an exact authorization of that parent in the task brief.
     The subject alone never counts. No `master` ref: a note."""
-    log = git(tree, "log", "--first-parent", "--merges", "--format=%H%x00%P%x00%s", f"{rbase}..{rtip}")
+    try:
+        log = gitrec.log(tree, ("%H", "%P", "%s"), "--first-parent", "--merges", f"{rbase}..{rtip}")
+    except gitrec.GitRecordError as e:
+        return [], [("G1", line, f"the merges of the review range cannot be read ({e}): unchecked, not a pass")]
     if not log:
         return [], []
     raw = git(tree, "rev-list", "--first-parent", integration_branch())
@@ -3062,8 +3066,7 @@ def range_merges(tree, rbase, rtip, line, brief=None, infos=None):
                      "master merge is unchecked, not a pass; run reportlint in a worktree that has the `master` branch")]
     fp, out = set(raw.splitlines()), []
     authorized = authorized_merges(brief, tree)
-    for row in log.splitlines():
-        sha, parents, subj = (row.split("\x00", 2) + ["", ""])[:3]
+    for sha, parents, subj in log:
         parents = parents.split()
         if len(parents) == 2 and parents[1] in fp:
             continue
@@ -3339,21 +3342,15 @@ def rename_outs(tree, rbase, rtip, line):
     `src/pc/functest/`) without the matching table update: docs/claims.md always (the claims table is that file); a config
     file whose old path a tracked file outside docs/ still names at TIP; a functest fixture whose test the registry under
     src/pc/functest/ still lists (`functest_<stem>` or `"<stem>"`)."""
-    raw = subprocess.run(["git", "diff", "-z", "-M", "--name-status", rbase, rtip], cwd=tree, capture_output=True)
-    if raw.returncode != 0:
+    try:
+        changes = gitrec.changes(tree, "-M", rbase, rtip)
+    except gitrec.GitRecordError:
         return [("G2", line, f"cannot list the renames of {rbase[:10]}..{rtip[:10]}: rename-outs are unchecked, which is no pass; "
                                     "name a review range whose ends are commits of this tree")]
-    parts = raw.stdout.decode("utf-8", errors="replace").split("\0")
-    out, k = [], 0
-    while k < len(parts) and parts[k]:
-        st = parts[k]
-        if st[:1] in "RC":
-            old, new, k = parts[k + 1], parts[k + 2], k + 3
-        else:
-            k += 2
-            continue
-        root = _g2_root(old)
-        if st[:1] != "R" or not root or _g2_root(new) == root and root not in G2_TABLES:
+    out = []
+    for st, _score, old, new in changes:
+        root = _g2_root(old) if st == "R" else None
+        if not root or _g2_root(new) == root and root not in G2_TABLES:
             continue
         if root in G2_TABLES:
             why = "the claims table is that file (claimslint and every lane read it there)"
@@ -3854,8 +3851,7 @@ O_DESC_REASON_RE = re.compile(
 
 
 def is_ancestor(tree, older, newer):
-    return bool(tree and subprocess.run(["git", "merge-base", "--is-ancestor", older, newer],
-                                       cwd=tree, capture_output=True).returncode == 0)
+    return bool(tree and gitrec.known_ancestor(tree, older, newer, "reportlint"))
 
 
 def farm_revision_matches(tree, rev, tip, lines):
@@ -4389,7 +4385,7 @@ def list_inputs(report_path, brief_path=None, tree=None, revisions=()):
     stem = task_stem_of(text, report_path)
     if tree and stem:
         found += checksummary.retained_files(tree, stem, text)
-        found.append(Path(tree) / ".team" / f"commitgate-{checksummary.task_stem(stem)}.txt")     # [H6]'s snapshot
+        found.append(Path(tree) / ".team" / filenames.cap(f"commitgate-{checksummary.task_stem(stem)}", ".txt"))     # [H6]'s snapshot
     own_task = own_task_id(text, report_path)
     if tree and own_task:
         dirs = []

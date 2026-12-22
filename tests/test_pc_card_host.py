@@ -78,9 +78,9 @@ def test_an_automated_run_creates_no_file(home):
 def test_the_default_card_is_created_in_the_data_directory(home):
     p = run(home, "--frames", "1")
     assert p.returncode == 0, p.stderr
-    card = home / "xdg" / "mml-port" / "cards" / "card1.mcd"
+    card = home / "xdg" / "mml-port" / "cards" / "card1-2.0.mcd"
     assert card.stat().st_size == 131072 and files(home) == [
-        "xdg", "xdg/mml-port", "xdg/mml-port/cards", "xdg/mml-port/cards/card1.mcd", "xdg/mml-port/cards/card1.mcd.lock"]
+        "xdg", "xdg/mml-port", "xdg/mml-port/cards", "xdg/mml-port/cards/card1-2.0.mcd", "xdg/mml-port/cards/card1-2.0.mcd.lock"]
 
 
 @needs_game
@@ -757,7 +757,8 @@ def test_the_save_screen_walk_writes_a_valid_save_and_the_cancelled_ones_write_n
     sys.path.insert(0, str(ROOT / "tools" / "pc"))
     import savesum_check
     walk = TEST_NAME + ".walk"
-    walk_names = [walk, walk + ".lock", walk + ".tmp"]
+    active = TEST_NAME + "-2.0.walk"
+    walk_names = [name + suffix for name in (walk, active) for suffix in ("", ".lock", ".tmp")]
     for n in walk_names:
         (CARDS / n).unlink(missing_ok=True)
     cont = ["--press", "cd:9+400", "START", "--press", "cd:9+700", "DOWN", "--press", "cd:9+800", "CROSS", "--press", "cd:9+1100", "CROSS",
@@ -769,13 +770,17 @@ def test_the_save_screen_walk_writes_a_valid_save_and_the_cancelled_ones_write_n
         base = (CARDS / TEST_NAME).read_bytes()
         assert savesum_check.check_card(base) == [("BASLUS-00603-DASH00", [])]
 
+        (CARDS / walk).write_bytes(base)
+
         def walked(presses):
-            (CARDS / walk).write_bytes(base)
+            # Start every walk from the same existing 2.0 card, excluding first-import changes.
+            (CARDS / active).write_bytes(base)
             q = run_wrapper("--card1", f"build/pc/cards/{walk}", "--frames", "11500", *cont, *presses)
             assert q.returncode == 0 and "presses: all" in q.stdout and "stopped" not in q.stdout, (q.stdout, q.stderr)
             log = (ROOT / "build" / "pc" / "pc_game.log").read_text()
             assert log.count("pc_game: state-at state 6 sub 0 (screen record zeroed) at pass=7000 ") == 1, log[-1500:]
-            return (CARDS / walk).read_bytes()
+            assert (CARDS / walk).read_bytes() == base
+            return (CARDS / active).read_bytes()
 
         # card 1, the empty second slot, Yes: DASH01 is new, DASH00 is as it was
         new = walked(["--press", "pass:9000", "CROSS", "--press", "pass:9250", "DOWN", "--press", "pass:9400", "CROSS", "--press", "pass:9900", "CROSS"])

@@ -91,6 +91,7 @@ import sys
 import time
 from pathlib import Path
 
+import gitrec
 from orch_gatelock import gate_running
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -403,11 +404,7 @@ class Shell:
 
     def is_ancestor(self, a, b):
         """True when commit a is in b's history (git merge-base --is-ancestor); False also when git cannot tell."""
-        try:
-            return subprocess.run(["git", "merge-base", "--is-ancestor", a, b], cwd=self.root, capture_output=True,
-                                  timeout=60).returncode == 0
-        except (OSError, subprocess.SubprocessError):
-            return False
+        return gitrec.known_ancestor(self.root, a, b, "orch_automerge")
 
     def merge_open(self):
         return (self.root / ".git/MERGE_HEAD").exists() or (self.root / ".team/orch/merge-conflict").exists()
