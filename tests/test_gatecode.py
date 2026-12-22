@@ -52,6 +52,18 @@ def test_ordinary_commit_takes_the_code_only_route():
     assert [h for h, _c in plain] == ["code"] and why.startswith("gate: route: code (")
 
 
+def test_the_tab_split_guard_joins_the_commit_code_job(monkeypatch):
+    """m7-toolfix20afix1: at a revision with the guard it is the code half's last check, never a home half of its own."""
+    monkeypatch.setattr(gate, "has_guard", lambda _rev: True)
+    got, _why = halves("commit", paths=["src/main/a.c"], headers=[])
+    home, code = (dict(c) for _h, c in got)
+    assert list(code)[-2:] == ["dualentry", "tab-split guard"] and list(home) == ["tools/routelint.py"]
+    alone, _why = halves("commit", paths=["src/main/a.c"], headers=[], also=())
+    assert [h for h, _c in alone] == ["code"]
+    full, _why = halves("commit", paths=["configure.py"], headers=[])
+    assert [n for n, _c in full[0][1]] == ["make check", "tab-split guard", "tools/routelint.py"]
+
+
 @pytest.mark.parametrize("path", ["tools/build_arc.py", "tools/mmlarc.py", "tools/disc/verify.py", "config/overlays.us.yaml",
                                   "config/disc.us.yaml", "src/logo/main.c", "config/check.us.sha1", "config/symbols.us.logo.txt",
                                   "tools/maspsx", "configure.py", "Makefile", "include/psyq/libcd.h"])
@@ -573,6 +585,16 @@ def test_code_commit_gate_argv_is_recognised_exactly():
     assert gate.code_commit_gate(other[:3] + [R] + other[4:]) is None                           # plan line of another SHA
     tip = gate.script([gate.CODE_BUILD, *gate.COMMIT_CODE], gateplan.header("e" * 12, "t", "tip", R, "code"))
     assert gate.code_commit_gate(code_gate_argv(body=tip)) is None                              # not a commit gate
+    head = gateplan.header("e" * 12, "m7-x-r1", "commit", R, "code")
+    guarded = gate.script([gate.CODE_BUILD, *gate.COMMIT_CODE, gate.GUARD_STEP], head)
+    assert gate.code_commit_gate(code_gate_argv(body=guarded)) == R                             # with the tab-split guard
+    assert gate.code_commit_gate(code_gate_argv(body=guarded.replace("sys.exit(bool(bad))", "sys.exit(0)", 1))) is None
+
+
+def test_home_commit_gate_with_the_guard_is_recognised(monkeypatch):
+    monkeypatch.setattr(gate, "has_guard", lambda _rev: True)
+    argv = home_gate_argv(also=["make pc-check"])
+    assert "tab-split guard" in argv[-1] and gate.home_commit_gate(argv) == R
 
 
 def gate_job(state, rc, jid="J9"):

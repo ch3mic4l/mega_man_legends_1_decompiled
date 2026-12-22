@@ -12,7 +12,8 @@ each check in order, keeps going after a failure and prints one `gate: <check>: 
 `gate: N/M passed` line; the job exits non-zero when any check failed.
 
 Kinds (quick checks first, the long suites last: the 2026-12-01 evidence rule):
-  commit  `make check` (configure, ninja, byte-compare; -c 4 -m 8G -t 15m), on the code-only route when it can (below).
+  commit  `make check` (configure, ninja, byte-compare; -c 4 -m 8G -t 15m), on the code-only route when it can (below), and
+          `tab-split guard` (the scan of tests/test_gitrec_guard.py, about a second) when REV has that file.
           Submit it and keep working: do not park on it.
   tip     commit + `make pc-check`, `make hygiene`, `git diff --check BASE REV`, `claimslint --range BASE..REV --task ID`,
           `branchclash` against the integration branch and the other open lane branches (their SHAs are published to the
@@ -46,7 +47,8 @@ Since m7-dualpath1 (user 2026-12-13) that split is OPTIONAL, not default: `--rou
 on the farm: the job's entry finds the disc and the tools on the home share or the farm's copy (docs/mjs.md, "Data paths").
 A COMMIT gate (GATECODE-Q1 (b), user 2026-12-09) is one code-only job of `make check`'s code parts (the 45 code payloads, gprobe,
 absrefs, functest_names, dataclash, dualentry; `--also` commands in a home half) unless the commit touches a packer input
-(`PACKER_INPUTS`, LOGO's headers) or no snapshot matches: then the full home `make check` as before.
+(`PACKER_INPUTS`, LOGO's headers) or no snapshot matches: then the full home `make check` as before. The tab-split guard runs in
+whichever job holds make check's parts.
 
 Plans (m7-gatecode1fix1): before submitting, the gate writes a plan (`.team/gate-plans/*.json`; tools/mjs/gateplan.py): task,
 kind, revision, plan id and each half's key, filled with each job ID as it is submitted, `complete` after the last. Every job
@@ -198,6 +200,15 @@ def pair(also):
 
 
 GITREC_GUARD = "tests/test_gitrec_guard.py"
+# m7-toolfix20afix1: the guard's scan of the whole tree without pytest (a commit gate has no BASE or file list, and pytest would
+# bring `make expected` along); it prints each finding and exits 1 on any
+GUARD_STEP = ("tab-split guard", f"{PY} -c 'import sys; sys.path.insert(0, \"tests\"); import test_gitrec_guard as g; "
+              "bad = g.findings(g.scan(g.ROOT), g.ALLOWED); print(*bad or [\"tab-split guard: clean\"], sep=\"\\n\"); sys.exit(bool(bad))'")
+
+
+def has_guard(rev):
+    """True when REV holds the guard (a lane that has not merged it yet has none to run)."""
+    return bool(git("ls-tree", "--name-only", rev, "--", GITREC_GUARD, check=False))
 
 
 def steps(kind, task, base, rev, files, tips, also, gone=(), side=None):
@@ -205,7 +216,7 @@ def steps(kind, task, base, rev, files, tips, also, gone=(), side=None):
     paths (deletions too); GONE: those deleted at REV (out of the pytest selection, still a mergetests trigger)."""
     out = [("make check", MAKE_CHECK)]
     if kind == "commit":
-        return out + [pair(c) for c in also]
+        return out + ([GUARD_STEP] if has_guard(rev) else []) + [pair(c) for c in also]
     # Recreate the comparison tree inside the job. A synthetic tree object
     # in the submitting repo is not part of the published commit history.
     whitespace = f"git diff --check {base} {rev}"
@@ -223,8 +234,7 @@ def steps(kind, task, base, rev, files, tips, also, gone=(), side=None):
                     f"--master {shas[0]} --branches {','.join(shas[1:]) or shas[0]}"))
     tests = {p for p in files if re.fullmatch(r"tests/test_[^/]+\.py", p) and p not in set(gone)}
     # m7-toolfix20a: a tools-only range runs no mergetests here, so the scan of tools/ for tab splits of git output is named
-    if any(p.startswith("tools/") and p.endswith(".py") for p in files) and git("ls-tree", "--name-only", rev, "--", GITREC_GUARD,
-                                                                               check=False):
+    if any(p.startswith("tools/") and p.endswith(".py") for p in files) and has_guard(rev):
         tests.add(GITREC_GUARD)
     tests = sorted(tests)
     if tests:
@@ -606,8 +616,8 @@ def code_commit_gate(argv):
     """SHA when ARGV is exactly the job command of a code-only commit gate at SHA, else None: the portable form
     (portable_code.job_argv(STAGED, DIGEST, TOOLS, SNAPSHOT, ["bash", "-c", BODY]); m7-gatefarm2) or the image form before it
     (code_entry.bootstrap(SHA, FOLDER, DIGEST, ["bash", "-c", BODY])), with BODY this module's commit code-half script for SHA
-    (every check runs, and the job exits non-zero when one fails). The allowlist commitorder and commitgate use
-    (GATECODE-Q1 (b))."""
+    (every check runs, and the job exits non-zero when one fails), with the tab-split guard or, as before m7-toolfix20afix1
+    and at a revision without the guard, without it. The allowlist commitorder and commitgate use (GATECODE-Q1 (b))."""
     import code_entry
     import portable_code
     if not isinstance(argv, list) or len(argv) != 9 or not all(isinstance(a, str) for a in argv):
@@ -631,7 +641,8 @@ def code_commit_gate(argv):
     except ValueError:
         return None
     m = HEADER_RE.fullmatch(first[1]) if len(first) == 2 and first[0] == "echo" else None
-    if not m or (sha is not None and m[3] != sha) or body != script([CODE_BUILD, *COMMIT_CODE], first[1]):
+    forms = [script([CODE_BUILD, *COMMIT_CODE, *guard], first[1]) for guard in ([GUARD_STEP], [])] if m else []
+    if not m or (sha is not None and m[3] != sha) or body not in forms:
         return None
     return m[3]
 
@@ -732,8 +743,9 @@ def plan(kind, checks, sha, route="auto", resolve=None, farm=None, paths=None, h
         if hit:
             return [(None, checks)], (f"gate: route: home (the commit touches a packer input, full make check: "
                                       f"{', '.join(hit[:5])}{' ...' if len(hit) > 5 else ''})")
-        home = [(n, c) for n, c in checks if n != "make check"]
-        code = [CODE_BUILD, *COMMIT_CODE]
+        guard = [c for c in checks if c == GUARD_STEP]
+        home = [c for c in checks if c[0] != "make check" and c not in guard]
+        code = [CODE_BUILD, *COMMIT_CODE, *guard]
     else:
         # m7-homeshrink1: a final gate's whole suites split as tip_test splits them (their home part joins the home half)
         rest = [c for c in checks if not (kind == "final" and c[0] in SUITES)]

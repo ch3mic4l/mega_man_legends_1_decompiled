@@ -50,6 +50,53 @@ def test_evidence_records_are_capped_and_found_again(tmp_path):
     assert path in list(checksummary.retained_files(tmp_path, "m7-x-r1", ""))
 
 
+LONG_TASK = "m7-" + "x" * 190 + "-r1"
+
+
+@pytest.mark.parametrize("label", [None, "tip"])
+@pytest.mark.parametrize("check", ["make check", TESTS])
+@pytest.mark.parametrize("task", [LONG_TASK, "mml-" + LONG_TASK, "m7-" + "é" * 100 + "-r1", "m7-" + "x" * 154 + "-r1", "m7-" + "x" * 155 + "-r1"])
+def test_a_long_task_finds_its_records_again(tmp_path, task, check, label):
+    (tmp_path / ".team").mkdir()
+    path = checksummary.record_path(tmp_path, task, check, label)
+    path.write_text("x\n")
+    assert filenames.size(path.name) <= 200
+    assert checksummary.retained_files(tmp_path, task) == [path]
+
+
+def test_long_tasks_with_one_beginning_stay_apart(tmp_path):
+    (tmp_path / ".team").mkdir()
+    tasks = [LONG_TASK, LONG_TASK[:-1] + "2", LONG_TASK + "-more", LONG_TASK[:150]]
+    paths = [checksummary.record_path(tmp_path, t, "make check") for t in tasks]
+    for p in paths:
+        p.write_text("x\n")
+    assert len(set(paths)) == 4
+    assert [checksummary.retained_files(tmp_path, t) for t in tasks] == [[p] for p in paths]
+
+
+def write_old(tmp_path, task, check, label=""):
+    """A record named as before task_key: only the whole name was capped."""
+    path = tmp_path / ".team" / filenames.cap(f"{task}-{check.replace(' ', '-')}", f"-{label}.txt" if label else ".txt")
+    path.write_text(f"{checksummary.HEADER}\n# check: {check}\n# label: {label}\n{checksummary.HEADER_END}\n")
+    return path
+
+
+@pytest.mark.parametrize("label", ["", "tip", "l" * 60])
+@pytest.mark.parametrize("task", ["m7-" + "x" * 165 + "-r1", LONG_TASK])
+def test_records_named_before_the_task_key_are_still_found(tmp_path, task, label):
+    (tmp_path / ".team").mkdir()
+    path = write_old(tmp_path, task, "make check", label)
+    write_old(tmp_path, task[:-1] + "2", "make check", label)       # another task's, the same up to the cut
+    assert checksummary.retained_files(tmp_path, task) == [path]
+
+
+def test_an_uncut_record_name_from_before_the_cap_is_still_found(tmp_path):
+    (tmp_path / ".team").mkdir()
+    path = tmp_path / ".team" / f"{LONG_TASK}-make-check-tip.txt"
+    path.write_text("x\n")
+    assert checksummary.retained_files(tmp_path, LONG_TASK) == [path]
+
+
 def test_the_commit_gate_snapshot_name_is_capped(tmp_path):
     assert commitgate.default_snapshot(tmp_path, "m7-x-r1").name == "commitgate-m7-x-r1.txt"
     assert filenames.size(commitgate.default_snapshot(tmp_path, "m7-" + "x" * 250).name) <= 200
