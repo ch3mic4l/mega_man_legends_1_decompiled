@@ -434,16 +434,6 @@ static void vk_copy(const u32 *w, const u32 *env) {
 
 /* ---- failure: back to the software GPU ------------------------------------------------------------------------------------- */
 
-static void env_to_soft(void) {
-    u32 i;
-
-    for (i = 0; i < 6; i++) {
-        if (s.env[i] != 0) {
-            gpu_soft_gp0(&s.env[i], 1);
-        }
-    }
-}
-
 /* the software GPU's VRAM becomes mirror.px (the whole of it), its drawing environment stays */
 static void mirror_to_soft(void) {
     static const u32 no_mask = 0xE6u << 24;
