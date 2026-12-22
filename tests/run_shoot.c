@@ -7,6 +7,10 @@
 
 void Actor_action_choose_idle(u8 *);
 void Actor_action_choose_by_facing(u8 *);
+void Actor_action_choose_followup(u8 *);
+void Actor_action_held_turn(u8 *);
+void Actor_action_check_aim_exit(u8 *);
+void Actor_action_aim_target(u8 *);
 void Actor_action_turn_in_place(u8 *);
 void Weapon_step_normal_attack(u8 *);
 s32 Map_clip_wall_left_bottom(s16 *, s32);
@@ -17,6 +21,13 @@ static PL_WORK player;
 static u8 *const a = (u8 *)&player;
 static int moves, distance, interaction;
 static s16 scratch[512];
+s32 Nearobj_target[1];
+u32 Hud_drawn_gauges[1];
+s8 Game_manual_aim_forced[1], Game_aim_pitch_button_select[1];
+void Camera_reset_aim_view(void) {}
+void Camera_set_aim_pitch(s32 pitch, s32 unused) {}
+s32 Math_bearing_between_positions(void *from, void *to) { return 0x200; }
+s32 Math_pitch_between_positions(void *from, void *to) { return 0xC40; }
 #define HALF(off) (*(s16 *)(a + (off)))
 
 /* Synthetic weapon rows, target acceptance and heading displacement.
@@ -136,7 +147,7 @@ void Actor_action_walk(u8 *);
 void Weapon_step_special_attack(u8 *);
 int Actor_try_weapon_request(u8 *, int);
 
-enum { REST, WALKING, RUNNING, TURNING, AIR };
+enum { REST, WALKING, RUNNING, TURNING, AIR, TURN_FROM_REST, LOCKED };
 /* Repeat the baseline pad matrix. Simulate the airborne request gate
  * without terrain, and drive the animation end cues explicitly. */
 static void trace(int dir, int start, int hold, int weapon, int enabled) {
@@ -144,10 +155,16 @@ static void trace(int dir, int start, int hold, int weapon, int enabled) {
     player.btn_turn_left = 512;
     if (!weapon) player.f171 = 0;
     int fire = weapon == 11 ? SPECIAL : FIRE;
+    int stance = start == TURN_FROM_REST ? player.btn_turn_left : start == LOCKED ? AIM : 0;
     int direction = dir | (start == WALKING ? WALK : 0);
+    /* Start turning or aiming with no direction. Fire before moving,
+     * including a released tap with the attack still active. */
+    int move_at = stance ? (hold == 2 ? 2 : 4) : start == REST ? 0 : -8;
+    Nearobj_target[0] = start == LOCKED ? SCRATCHPAD(0) : 0;
+    Hud_drawn_gauges[0] = 2;
     int active = 0;
     for (int t = -8; t < 26; ++t) {
-        pad((t < 0 && start == REST ? 0 : direction) |
+        pad(stance | (t < move_at ? 0 : direction) |
             (start == TURNING && t >= -2 && t < 14 ? 512 : 0) |
             (t >= 0 && t < hold ? fire : 0));
         if (start == AIR && t == -2) a[9] = 8;
@@ -156,22 +173,33 @@ static void trace(int dir, int start, int hold, int weapon, int enabled) {
             if (a[0x174] & 64) Weapon_step_special_attack(a);
             else Weapon_step_normal_attack(a);
         }
+        if (stance && (t == 0 || (t == move_at && weapon == 1))) {
+            assert(a[9] == (start == LOCKED ? 14 : 4));
+            if (t == move_at) assert(a[0x174] & 0x80);
+        }
         switch (a[9]) {
         case 0: Actor_action_choose_idle(a); break;
         case 1: Actor_action_choose_standing(a); break;
         case 2: Actor_action_choose_by_facing(a); break;
+        case 4: Actor_action_choose_followup(a); break;
         case 6: Actor_action_choose_after_side_step(a); break;
         case 8: if (a[0x112] != 2) Actor_try_weapon_request(a, 2); break;
+        case 14: Actor_action_check_aim_exit(a); break;
         }
         int before = moves;
         if (a[9] == 2) {
             a[0xa7] = 255;
             Actor_action_turn_in_place(a);
         } else if (a[9] == 1) Actor_action_walk(a);
+        else if (a[9] == 4) Actor_action_held_turn(a);
         else if (a[9] == 6) Actor_action_side_step(a);
-        if (enabled && weapon == 1 && start != AIR && t >= 0) {
+        else if (a[9] == 14) Actor_action_aim_target(a);
+        if (start == LOCKED) {
+            assert(a[9] == 14 && !distance && !HALF(68) && !HALF(72));
+            assert(HALF(0x10A) == 0x200);
+        } else if (enabled && weapon == 1 && start != AIR && t >= 0 && t >= move_at) {
             assert(moves == before + 1);
-            if (start == WALKING) {
+            if (direction & WALK) {
                 assert((a[9] == 1 && (HALF(68) == 80 || HALF(68) == -80)) ||
                        (a[9] == 6 && (HALF(72) == 32 || HALF(72) == -32)));
             } else assert(a[9] == 2 && HALF(68) == 512);
@@ -188,11 +216,15 @@ int main(int argc, char **argv) {
     int directions[] = {UP, LEFT, DOWN, RIGHT, UP|LEFT, UP|RIGHT, DOWN|LEFT, DOWN|RIGHT};
     controls(enabled);
     for (int i = 0; i < 8; ++i) {
-        for (int start = REST; start <= AIR; ++start) {
-            for (int hold = 2; hold <= 24; hold += 22) {
-                trace(directions[i], start, hold, 0, enabled);
-                trace(directions[i], start, hold, 11, enabled);
-                if (argc <= 2 || start == AIR) trace(directions[i], start, hold, 1, enabled);
+        for (int start = REST; start <= LOCKED; ++start) {
+            for (int walk = 0; walk <= (start >= TURN_FROM_REST); ++walk) {
+                int dir = directions[i] | (walk ? WALK : 0);
+                for (int hold = 2; hold <= 24; hold += 22) {
+                    trace(dir, start, hold, 0, enabled);
+                    trace(dir, start, hold, 11, enabled);
+                    if (argc <= 2 || start == AIR || start == LOCKED)
+                        trace(dir, start, hold, 1, enabled);
+                }
             }
         }
     }
