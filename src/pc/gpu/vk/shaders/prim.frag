@@ -169,7 +169,11 @@ void main() {
             int wd = max(0, wb + wc - area);
             ivec2 total = (area-wb-wc+wd)*v_uv01.xy + (wb-wd)*v_uv01.zw
                         + (wc-wd)*v_uv23.xy + wd*v_uv23.zw;
-            sampleUV = vec2(total) / float(area);
+            /* floor(total/area + 1/2). Flipped rectangles can cross zero.
+             * Divide only nonnegative integers, then restore the sign. */
+            ivec2 num = 2 * total + area;
+            ivec2 q = max(num, -1 - num) / (2 * area);
+            sampleUV = vec2(mix(q, -1 - q, lessThan(num, ivec2(0))));
         }
     }
     if (exact && (v_mode & (MODE_PAIRS | MODE_SPAN)) != 0u) {

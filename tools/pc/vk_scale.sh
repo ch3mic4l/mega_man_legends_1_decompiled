@@ -30,6 +30,20 @@ mutate copyright 's/quad && sprite_quad(v)/quad \&\& sprite_quad(v) \&\& (g.scal
 mutate scaled-copy '/vkCmdCopyImage(g.cmd, g.rt,/s/vkCmdCopyImage/if (g.scale == 1) vkCmdCopyImage/' 'scaled triangle mismatch N=3'
 mutate centre 's/if (!display && g.scale == 1)/if (!display)/' 'actual == coarse'
 mutate port 's/return vk_read_word(&g.port);/return vk_read_word(\&g.port) ^ 1;/' 'gpu_vk_gpuread() =='
+shader_fault() {
+    local rc=0
+    sed "$2" src/pc/gpu/vk/shaders/prim.frag >build/fault.frag
+    "$sdk/bin/glslang" -V --quiet --vn prim_frag_spv -o build/prim_frag.spv.h build/fault.frag
+    # Quoted includes pick up the mutant header beside this copy only.
+    cp src/pc/gpu/vk/gpu_vk.c build/vk-mutant.c
+    build_scale build/vk-mutant.c
+    build/pc/pc_vkscale >build/mutation.log 2>&1 || rc=$?
+    test "$rc" = 1
+    grep -F "scale 3: $3" build/mutation.log
+    echo "V9 mutation $1 caught"
+}
+shader_fault lone 's/lone = (v_mode/lone = nativePass \&\& (v_mode/' 'image[i] == native[k]'
+shader_fault palette '/^        uint t = lookup(uv);/a\        if (!nativePass && sprite && ((v_flags >> 4) & 3u) < 2u) discard;' 'image[i] == base[k]'
 build_scale
 make pc-vk-game
 capture() {
@@ -64,14 +78,24 @@ capture parts pass:2140 "${menu[@]}" --press pass:1980 DOWN,6 --press pass:2020 
 capture options pass:2140 "${menu[@]}" --press pass:1980 UP,6 --press pass:2020 UP,6 --press pass:2060 CROSS,6
 scenes=(build/pc/vkcmp/scenes.bin build/{title,stage,street,talk,items,parts,options,map,shop}.scn)
 build/pc/pc_vkscale "${scenes[@]}"
-# Destroy only the display after native equality was established.
-sed '/CHECK(gpu_vk_read_display(x\*n,y\*n,w\*n,h\*n,samples));/a\    if (n > 1) memset(samples,0,w*h*n*n*sizeof(*samples));' tests/vk_scale.c >build/capture-fault.c
-rc=0
-scale_source=build/capture-fault.c build_scale
-build/pc/pc_vkscale "${scenes[@]}" >build/capture-fault.log 2>&1 || rc=$?
-test "$rc" = 1
-grep -F "far*20 <= w*h" build/capture-fault.log
-echo "V9 mutation capture caught"
+if compgen -G '/dev/dri/renderD*' >/dev/null || [[ -e /dev/nvidia0 ]]; then
+    env -u VK_ICD_FILENAMES -u VK_DRIVER_FILES build/pc/pc_vkscale "${scenes[@]}"
+else
+    echo "V9 no GPU device exposed"
+fi
+# Damage only the enlarged display after native equality was established.
+capture_fault() {
+    local rc=0
+    sed '/CHECK(gpu_vk_read_display(x\*n,y\*n,w\*n,h\*n,samples));/a\    if (n == 2) '"$2" tests/vk_scale.c >build/capture-fault.c
+    scale_source=build/capture-fault.c build_scale
+    build/pc/pc_vkscale "${scenes[@]}" >build/capture-fault.log 2>&1 || rc=$?
+    test "$rc" = 1
+    grep -F "scale 2: $3" build/capture-fault.log
+    echo "V9 mutation $1 caught"
+}
+capture_fault hud 'if (!strcmp(names[index],"street")) for (u32 r=60*n;r<154*n;r++) memset(samples+r*w*n+8*n,0,36*n*sizeof(*samples));' 'n == 1 || menu'
+capture_fault text 'if (items) for (u32 r=34*n;r<44*n;r++) samples[r*w*n+114*n+1] ^= 1;' 'samples[(r*n+j)*w*n+c*n+i] == *p'
+capture_fault menu 'if (!strcmp(names[index],"parts")) samples[0] ^= 1;' 'n == 1 || menu'
 # Private copyback only. No capture data goes in the verdict or source tree.
 "$python" - "${MJS_INPUTS:?}/vkscale20afix1" <<'PY'
 import struct
