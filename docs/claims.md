@@ -987,7 +987,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane8 | m7-mergefix20a r1: src/pc/game/pc_main.c (aim only), src/pc/runtime/hooks.c, src/pc/runtime/hooks.h, tools/pc/configure_pc.py, tests/test_configure_pc.py (aim only), tests/test_aim_wiring.py (new) | released |
 | lane8 | m7-interpresolve20afix1 r1: src/pc/features/interp/resolve.c, src/pc/features/interp/resolve.h, tests/test_interp_resolve.py, tests/interp_resolve.c, docs/design-2.0/interpolation.md; local test: lane tip (orchestrator) | released |
 | lane8 | m7-evidname20a r1: tools/filenames.py, tools/checksummary.py, tools/commitgate.py, tools/reportlint.py, tools/mjs/gateplan.py, tools/mjs/reportlint_job.py, tools/mjs/verdicts.py, tools/mjs/run.py, tools/mjs/namepreflight_job.py, tools/mjs/fnlcensus_job.py, tools/mjs/portable_pytest.py, tools/renamescope.py, tests/test_filenames.py, tests/test_mjs_contract.py, tests/test_mjs_portable.py, local test: lane tip (orchestrator); tests/test_codesnap.py | released |
-| lane8 | m7-rowproof20a r1: tools/reportlint.py, tools/rowproof.py, tests/test_rowproof.py | live |
+| lane8 | m7-rowproof20a r1: tools/reportlint.py, tools/rowproof.py, tests/test_rowproof.py | released |
 
 ## Coordination point: `game_80037534.c`
 
