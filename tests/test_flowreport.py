@@ -312,6 +312,144 @@ def test_review_changes_later_attempt(id, state, handled):
                                 TH["review_changes_max_age_hours"]) == ([] if handled else [r])
 
 
+def test_review_changes_followup_queued_before_review_closed_real_case(tmp_path):
+    """m7-flowfollow1 (12-22 12:45): mml-m7-sinkmerge20afix1-r1 was queued 1.0 min before mml-m7-sinkmerge20a-r1-review closed
+    (7.3 min after it started). Both the brief reference and the `<stem>fixN` id must handle it when created after review start."""
+    rev_started = 1797969846.7210672
+    rev_finished = 1797970344.248557
+    fix_created = 1797970283.0894575
+    check_now = rev_finished + 25 * M
+    r, _ = review("mml-m7-sinkmerge20a-r1-review", "mml-m7-sinkmerge20a-r1", "changes", rev_finished,
+                  report="/home/chris/MML1/.team/m7-sinkmerge20a-r1-review.md")
+    r["started"] = rev_started
+    brief = tmp_path / "m7-sinkmerge20afix1-r1-task.md"
+    brief.write_text("Fix the findings in /home/chris/MML1/.team/m7-sinkmerge20a-r1-review.md.\n")
+    # 1. Exact real case (fixN id + brief naming review report, running, created between started and finished).
+    fix_real = dict(task("mml-m7-sinkmerge20afix1-r1", state="running"), created=fix_created, brief=str(brief))
+    assert fr.unhandled_reviews([r, fix_real], [], check_now, TH["review_changes_unhandled"],
+                                TH["review_changes_max_age_hours"]) == []
+    # 2. Brief reference alone (unrelated task id, still created between started and finished).
+    fix_by_brief = dict(task("mml-m7-other-r1", state="running"), created=fix_created, brief=str(brief))
+    assert fr.unhandled_reviews([r, fix_by_brief], [], check_now, TH["review_changes_unhandled"],
+                                TH["review_changes_max_age_hours"]) == []
+    # 3. `<stem>fixN` id alone (no brief, still created between started and finished).
+    fix_by_id = dict(task("mml-m7-sinkmerge20afix1-r1", state="running"), created=fix_created, brief=None)
+    assert fr.unhandled_reviews([r, fix_by_id], [], check_now, TH["review_changes_unhandled"],
+                                TH["review_changes_max_age_hours"]) == []
+
+
+@pytest.mark.parametrize("state,handled", [
+    ("queued", True), ("ready", True), ("running", True), ("parked", True), ("done", True),
+    ("cancelled", False), ("failed", False), ("unknown", False), (None, False), ("", False),
+])
+def test_review_changes_followup_states(state, handled, tmp_path):
+    """Contract (f): only closed FOLLOWUP_STATES handle a review; cancelled, failed and unknown states stay an alert."""
+    r, _ = review("mml-m7-x20a-r1-review", "mml-m7-x20a-r1", "changes", NOW - H,
+                  report="/repo/.team/m7-x20a-r1-review.md")
+    r["started"] = NOW - H - 10 * M
+    brief = tmp_path / "m7-x20afix1-r1-task.md"
+    brief.write_text("Fix /repo/.team/m7-x20a-r1-review.md.\n")
+    fix = dict(task("mml-m7-x20afix1-r1", state=state), created=NOW - H - 2 * M, brief=str(brief))
+    assert fr.unhandled_reviews([r, fix], [], NOW, TH["review_changes_unhandled"],
+                                TH["review_changes_max_age_hours"]) == ([] if handled else [r])
+
+
+@pytest.mark.parametrize("created_offset_s,handled", [
+    (-60, False), (0, False), (1, True),
+])
+def test_review_changes_followup_created_vs_review_started(created_offset_s, handled, tmp_path):
+    """A follow-up must be created strictly after the review started (both by brief reference and by `<stem>fixN` id)."""
+    r, _ = review("mml-m7-x20a-r1-review", "mml-m7-x20a-r1", "changes", NOW - H,
+                  report="/repo/.team/m7-x20a-r1-review.md")
+    r["started"] = NOW - H - 10 * M
+    created = r["started"] + created_offset_s
+    brief = tmp_path / "fix.md"
+    brief.write_text("Read /repo/.team/m7-x20a-r1-review.md.\n")
+    by_brief = dict(task("mml-m7-other-r1", state="queued"), created=created, brief=str(brief))
+    by_id = dict(task("mml-m7-x20afix1-r1", state="queued"), created=created, brief=None)
+    for cand in (by_brief, by_id):
+        assert fr.unhandled_reviews([r, cand], [], NOW, TH["review_changes_unhandled"],
+                                    TH["review_changes_max_age_hours"]) == ([] if handled else [r])
+
+
+def test_review_changes_brief_naming_only_coder_report_stays_alert(tmp_path):
+    """A brief that names only the coder's report (not the review's report) must stay an alert."""
+    r, _ = review("mml-m7-x20a-r1-review", "mml-m7-x20a-r1", "changes", NOW - H,
+                  report="/repo/.team/m7-x20a-r1-review.md")
+    r["started"] = NOW - H - 10 * M
+    brief = tmp_path / "other-task.md"
+    brief.write_text("Read /repo/.team/m7-x20a-r1-report.md for background.\n")
+    other = dict(task("mml-m7-other-r1", state="running"), created=NOW - H - 2 * M, brief=str(brief))
+    assert fr.unhandled_reviews([r, other], [], NOW, TH["review_changes_unhandled"],
+                                TH["review_changes_max_age_hours"]) == [r]
+
+
+@pytest.mark.parametrize("target_id,cand_id,handled", [
+    # Accepted `<stem>fixN` forms (with or without `-rM`).
+    ("mml-m7-x20a-r1", "mml-m7-x20afix1-r1", True),
+    ("mml-m7-x20a-r1", "mml-m7-x20afix12-r2", True),
+    ("mml-m7-x20a-r1", "mml-m7-x20afix1", True),
+    ("mml-m7-x20a", "mml-m7-x20afix1-r1", True),
+    # Similar stems and refused foreign forms: must stay an alert.
+    ("mml-m7-x20a-r1", "mml-m7-x20abfix1-r1", False),
+    ("mml-m7-x20ab-r1", "mml-m7-x20afix1-r1", False),
+    ("mml-m7-x20afix1-r1", "mml-m7-x20afix1-r1", False),
+    ("mml-m7-x20afix1-r1", "mml-m7-x20a-r1", False),
+    ("mml-m7-x20a-r1", "mml-m7-x20afix-r1", False),
+    ("mml-m7-x20a-r1", "mml-m7-x20afix0-r1", False),
+    ("mml-m7-x20a-r1", "mml-m7-x20afix01-r1", False),
+    ("mml-m7-x20a-r1", "mml-m7-x20afix1a-r1", False),
+    ("mml-m7-x20a-r1", "mml-m7-x20a-fix1-r1", False),
+    ("mml-m7-x20a-r1", "mml-m7-x20afix1-r1-review", False),
+])
+def test_review_changes_fix_id_matching_and_similar_stems(target_id, cand_id, handled):
+    """Contract (a)/(e): `<stem>fixN` matches only the target's exact stem plus fixN (N >= 1), never similar stems."""
+    r, _ = review(target_id + "-review", target_id, "changes", NOW - H,
+                  report=f"/repo/.team/{target_id}-review.md")
+    r["started"] = NOW - H - 10 * M
+    cand = dict(task(cand_id, state="running"), created=NOW - H - 2 * M, brief=None)
+    assert fr.unhandled_reviews([r, cand], [], NOW, TH["review_changes_unhandled"],
+                                TH["review_changes_max_age_hours"]) == ([] if handled else [r])
+
+
+def test_review_changes_followup_identity_and_fail_closed(tmp_path, monkeypatch):
+    """Contract (a)/(b)/(f): changing role, missing/unreadable brief, missing/invalid/out-of-order timestamps fail closed."""
+    r, _ = review("mml-m7-x20a-r1-review", "mml-m7-x20a-r1", "changes", NOW - H,
+                  report="/repo/.team/m7-x20a-r1-review.md")
+    r["started"] = NOW - H - 10 * M
+    # Non-code role never counts as follow-up.
+    non_code = dict(task("mml-m7-x20afix1-r1", role="review", state="done"), created=NOW - H - 2 * M)
+    assert fr.unhandled_reviews([r, non_code], [], NOW, TH["review_changes_unhandled"],
+                                TH["review_changes_max_age_hours"]) == [r]
+    # Missing or invalid `created` fails closed.
+    for bad_created in (None, "bad", True, float("nan")):
+        cand = dict(task("mml-m7-x20afix1-r1", state="running"), created=bad_created)
+        assert fr.unhandled_reviews([r, cand], [], NOW, TH["review_changes_unhandled"],
+                                    TH["review_changes_max_age_hours"]) == [r]
+    # Missing, invalid, or out-of-order `started` (> finished) falls back to `finished` (fail closed).
+    for bad_started in (None, "bad", True, float("nan"), NOW - H + 60):
+        r_bad = dict(r, started=bad_started)
+        cand = dict(task("mml-m7-x20afix1-r1", state="running"), created=NOW - H - 2 * M)
+        assert fr.unhandled_reviews([r_bad, cand], [], NOW, TH["review_changes_unhandled"],
+                                    TH["review_changes_max_age_hours"]) == [r_bad]
+    # Missing brief file fails closed.
+    missing = dict(task("mml-m7-other-r1", state="running"), created=NOW - H - 2 * M,
+                   brief=str(tmp_path / "does-not-exist.md"))
+    assert fr.unhandled_reviews([r, missing], [], NOW, TH["review_changes_unhandled"],
+                                TH["review_changes_max_age_hours"]) == [r]
+    # Unreadable brief file (OSError) fails closed.
+    brief = tmp_path / "unreadable.md"
+    brief.write_text("Read /repo/.team/m7-x20a-r1-review.md.\n")
+    monkeypatch.setattr(fr, "_read_text", lambda p: (_ for _ in ()).throw(OSError("denied")))
+    unreadable = dict(task("mml-m7-other-r1", state="running"), created=NOW - H - 2 * M, brief=str(brief))
+    assert fr.unhandled_reviews([r, unreadable], [], NOW, TH["review_changes_unhandled"],
+                                TH["review_changes_max_age_hours"]) == [r]
+    # Missing review report fails closed for brief-only match.
+    r_norep = dict(r, report=None)
+    assert fr.unhandled_reviews([r_norep, unreadable], [], NOW, TH["review_changes_unhandled"],
+                                TH["review_changes_max_age_hours"]) == [r_norep]
+
+
 # ---- threshold alerts -----------------------------------------------------------------------------------------------------------
 
 def open_tip(commit_age_h, status="waiting"):
