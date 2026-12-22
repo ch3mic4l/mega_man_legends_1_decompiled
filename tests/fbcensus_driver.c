@@ -6,7 +6,12 @@
  *           (COPY), a VRAM read (READ), an upload into the display buffer (UPLOAD);
  *   empty   the same set-up with drawing, a texture, an upload and a fill that never touch the picture: no row;
  *   target  an off-screen drawing area used as a texture in the same frame, the next one and the one after (drawn, drawn-last, none);
- *   off     the `cases` stream without the census started: no row, no frame. */
+ *   off     the `cases` stream without the census started: no row, no frame.
+ * The writer pc_game uses (fbcensus_begin_dir), which prints nothing on stdout:
+ *   name unix|windows LEG       the table's name for the press file LEG by that system's path rules, or `refused: <message>` (exit 3);
+ *   dir DIR [LEG]               the `cases` stream with the table left to the writer: DIR/<name>.fbcensus.tsv at exit (exit 2 with the
+ *                               message when the census does not start);
+ *   swap DIR LEG MOVED ALT      the same, and once the census has started DIR is renamed to MOVED and DIR becomes a link to ALT. */
 #include "common.h"
 #include "fbcensus.h"
 #include "gpu_soft.h"
@@ -14,6 +19,7 @@
 
 #include <stdio.h>
 #include <string.h>
+#include <unistd.h>
 
 static u32 frames;
 
@@ -126,9 +132,35 @@ static void target(void) {
 
 int main(int argc, char **argv) {
     static const FbCensusContext ctx = {pass, stage};
-    char err[128];
+    char err[512];
     const char *mode = argc == 2 ? argv[1] : "";
 
+/* FBCENSUS_NAME_MAX comes with fbcensus_leg_name: without it (the header before m7-fbpath20a, for the run that shows the tests fail
+ * there) this mode is left out and ends as a usage error */
+#ifdef FBCENSUS_NAME_MAX
+    if (argc == 4 && strcmp(argv[1], "name") == 0 && (strcmp(argv[2], "unix") == 0 || strcmp(argv[2], "windows") == 0)) {
+        char name[FBCENSUS_NAME_MAX + 1];
+
+        if (fbcensus_leg_name(argv[3], strcmp(argv[2], "windows") == 0, name, sizeof(name), err, sizeof(err)) != 0) {
+            printf("refused: %s\n", err);
+            return name[0] == '\0' ? 3 : 1;
+        }
+        printf("%s\n", name);
+        return 0;
+    }
+#endif
+    if (((argc == 3 || argc == 4) && strcmp(argv[1], "dir") == 0) || (argc == 6 && strcmp(argv[1], "swap") == 0)) {
+        if (fbcensus_begin_dir(argv[2], argc >= 4 ? argv[3] : NULL, &ctx, err, sizeof(err)) != 0) {
+            fprintf(stderr, "fbcensus_driver: %s\n", err);
+            return 2;
+        }
+        if (argc == 6 && (rename(argv[2], argv[4]) != 0 || symlink(argv[5], argv[2]) != 0)) {
+            fprintf(stderr, "fbcensus_driver: cannot swap the folder\n");
+            return 1;
+        }
+        cases();
+        return 0;       /* the census is live: the writer ends it and writes the table at exit */
+    }
     if (strcmp(mode, "off") != 0 && fbcensus_begin(&ctx, err, sizeof(err)) != 0) {
         fprintf(stderr, "fbcensus_driver: %s\n", err);
         return 2;
@@ -140,7 +172,7 @@ int main(int argc, char **argv) {
     } else if (strcmp(mode, "target") == 0) {
         target();
     } else {
-        fprintf(stderr, "usage: fbcensus_driver cases|empty|target|off\n");
+        fprintf(stderr, "usage: fbcensus_driver cases|empty|target|off | name unix|windows LEG | dir DIR [LEG] | swap DIR LEG MOVED ALT\n");
         return 2;
     }
     if (strcmp(mode, "off") != 0) {

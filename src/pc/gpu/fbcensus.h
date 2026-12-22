@@ -59,9 +59,20 @@ u32 fbcensus_dropped(void);
  * last). 0, or -1 when a write failed. */
 int fbcensus_write(FILE *f, const char *leg);
 
-/* What pc_game does with PC_FBCENSUS_DIR: fbcensus_begin, and at exit the table goes to DIR/<leg>.fbcensus.tsv (written under a
- * temporary name and renamed, so a file with the final name is whole). `leg` is a press file's path or NULL ("run"): its base
- * name without `.press`. -1 with a message on failure. */
+/* The table's name from a press file's path (NULL or empty: "run"): its bare file name without `.press`. The folders before it are
+ * dropped: what ends at the last `/`, and with `windows` also at the last `\`, or a drive prefix (`C:leg.press`). What is left must
+ * be a plain name: an empty one, `.`, `..`, one longer than FBCENSUS_NAME_MAX, one that still holds `/`, `\`, `:` or a control
+ * character (on either system) and, with `windows`, a device's name (NUL, COM1...) are refused: -1 with a message, `name` empty.
+ * pc_game passes its own system; the tests ask for both. */
+#define FBCENSUS_NAME_MAX 200
+int fbcensus_leg_name(const char *leg, int windows, char *name, size_t size, char *err, size_t err_size);
+
+/* What pc_game does with PC_FBCENSUS_DIR: fbcensus_begin, and at exit the table goes to DIR/<name>.fbcensus.tsv, <name> being
+ * fbcensus_leg_name's. It writes only inside DIR, which must exist and is opened here: at exit the table is written under the
+ * temporary name <name>.fbcensus.tsv.tmp, created there exclusively (an existing file or link of that name, another run's or a
+ * leftover, is not touched and no table is written), and renamed over the final name only when that is free or a plain file with a
+ * single link, so a file with the final name is whole. A table that cannot be written is one line on stderr at exit; the exit
+ * status does not change (tools/pc/vk_fbcensus.py reports the leg's missing table as a GAP). -1 with a message on failure. */
 int fbcensus_begin_dir(const char *dir, const char *leg, const FbCensusContext *ctx, char *err, size_t err_size);
 
 #endif /* PC_GPU_FBCENSUS_H */

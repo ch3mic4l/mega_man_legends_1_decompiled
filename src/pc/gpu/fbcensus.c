@@ -3,11 +3,19 @@
 
 #include "gpu_soft.h"
 #include "ps1ptr.h"
+#include "../path.h"
 
+#include <errno.h>
+#include <fcntl.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
+#ifdef _WIN32
+#include "outpath.h"
+#endif
 
 #if defined(__GLIBC__)
 #include <execinfo.h>
@@ -71,8 +79,16 @@ static struct {
     u32 commands, textured, uploads, copies, reads, fills;
     u8 stages[32];                      /* bit n: stage n was current at a GP1(05h) */
     int stage_unknown;
-    char path[1024], tmp[1040], leg[256];
 } c;
+
+/* Where fbcensus_begin_dir's table goes. Apart from `c`, which every fbcensus_begin clears. */
+static struct {
+    int armed;              /* a table is to be written at exit */
+    int dirfd;              /* the folder, opened when the census began: the table is made and renamed relative to it (-1 on Windows) */
+    char dir[1024];         /* the folder as it was given (Windows' paths; the messages) */
+    char leg[FBCENSUS_NAME_MAX + 1];
+    char file[FBCENSUS_NAME_MAX + 16], tmp[FBCENSUS_NAME_MAX + 24];       /* <leg>.fbcensus.tsv and <leg>.fbcensus.tsv.tmp */
+} out;
 
 static int overlap(Rect a, Rect b) {
     return a.w != 0 && b.w != 0 && a.x < (u32)b.x + b.w && b.x < (u32)a.x + a.w && a.y < (u32)b.y + b.h && b.y < (u32)a.y + a.h;
@@ -570,57 +586,227 @@ int fbcensus_write(FILE *f, const char *leg) {
     return ferror(f) || written != c.nrows ? -1 : 0;
 }
 
-static void write_at_exit(void) {
-    FILE *f;
-    int bad;
+/* 1 for a name Windows gives to a device whatever follows its first dot (NUL.txt is the device) */
+static int device_name(const char *name) {
+    static const char *const fixed[] = {"CON", "PRN", "AUX", "NUL"};
+    size_t stem = strcspn(name, "."), i, k;
 
-    if (c.path[0] == '\0') {
-        return;
+    while (stem != 0 && name[stem - 1] == ' ') {
+        stem--;
     }
-    fbcensus_end();
-    f = fopen(c.tmp, "w");
-    if (f == NULL) {
-        fprintf(stderr, "pc_game: fbcensus: cannot write %s\n", c.tmp);
-        return;
+    for (i = 0; i < sizeof(fixed) / sizeof(fixed[0]); i++) {
+        for (k = 0; k < 3 && (name[k] & ~0x20) == fixed[i][k]; k++) {
+        }
+        if (stem == 3 && k == 3) {
+            return 1;
+        }
     }
-    bad = fbcensus_write(f, c.leg);
-    bad = (fclose(f) != 0) || bad;
-    if (bad || rename(c.tmp, c.path) != 0) {
-        fprintf(stderr, "pc_game: fbcensus: write of %s failed; table removed\n", c.path);
-        remove(c.tmp);
-    }
+    return stem == 4 && name[3] >= '1' && name[3] <= '9' &&
+           (((name[0] & ~0x20) == 'C' && (name[1] & ~0x20) == 'O' && (name[2] & ~0x20) == 'M') ||
+            ((name[0] & ~0x20) == 'L' && (name[1] & ~0x20) == 'P' && (name[2] & ~0x20) == 'T'));
 }
 
-int fbcensus_begin_dir(const char *dir, const char *leg, const FbCensusContext *ctx, char *err, size_t err_size) {
-    static int registered;
-    char name[256];
-    const char *base = leg != NULL ? strrchr(leg, '/') : NULL;
+int fbcensus_leg_name(const char *leg, int windows, char *name, size_t size, char *err, size_t err_size) {
+    const char *base = "run", *why = NULL, *p;
     size_t len;
 
-    base = base != NULL ? base + 1 : leg != NULL && *leg != '\0' ? leg : "run";
-    snprintf(name, sizeof(name), "%s", base);
-    len = strlen(name);
-    if (len > 6 && strcmp(name + len - 6, ".press") == 0) {
-        name[len - 6] = '\0';
+    if (leg != NULL && *leg != '\0') {
+        const char *sep = pc_path_last_separator(leg, windows);
+
+        base = pc_path_basename(leg, sep);
+        if (windows && sep == NULL && pc_path_drive(base)) {
+            base += 2;          /* C:leg.press */
+        }
     }
-    if (dir == NULL || *dir == '\0' || strlen(dir) + strlen(name) + 32 > sizeof(c.path)) {
-        snprintf(err, err_size, "the framebuffer census needs a folder (a path of at most %u characters with the table's name)", (unsigned)sizeof(c.path) - 1u);
+    len = strlen(base);
+    if (len > 6 && strcmp(base + len - 6, ".press") == 0) {
+        len -= 6;
+    }
+    if (len == 0) {
+        why = "it has no file name";
+    } else if ((len == 1 && base[0] == '.') || (len == 2 && base[0] == '.' && base[1] == '.')) {
+        why = "its name is `.` or `..`";
+    } else if (len > FBCENSUS_NAME_MAX || len >= size) {
+        why = "its name is too long";
+    }
+    for (p = base; why == NULL && p < base + len; p++) {
+        if (*p == '/' || *p == '\\' || *p == ':' || (unsigned char)*p < 0x20 || *p == 0x7F) {
+            why = "its name holds path syntax (`/`, `\\`, `:`) or a control character";
+        }
+    }
+    if (why == NULL) {
+        memcpy(name, base, len);
+        name[len] = '\0';
+        if (!windows || !device_name(name)) {
+            return 0;
+        }
+        why = "its name is a device's";
+    }
+    if (size != 0) {
+        name[0] = '\0';
+    }
+    snprintf(err, err_size, "the framebuffer census cannot name its table after the press file: %s", why);
+    return -1;
+}
+
+/* The three steps of the writer, each on names inside the folder only. POSIX: relative to the folder's descriptor, so a folder
+ * renamed or replaced by a link after the start changes nothing. Windows has no such calls: the project's checked paths
+ * (pc_win_open refuses a reparse point; outpath.c's rules for a destination). */
+
+/* 0 when the table's final name is free or a plain file with a single link (the only thing the rename may replace) */
+static int final_plain(char *why, size_t size) {
+#ifdef _WIN32
+    char path[sizeof(out.dir) + sizeof(out.file) + 2];
+    PcOutState state;
+
+    if (pc_out_join(path, sizeof(path), out.dir, out.file) != 0) {
+        snprintf(why, size, "path too long");
+        return -1;
+    }
+    return pc_out_final_state(path, &state, why, size);
+#else
+    struct stat st;
+
+    if (fstatat(out.dirfd, out.file, &st, AT_SYMLINK_NOFOLLOW) != 0) {
+        if (errno == ENOENT) {
+            return 0;
+        }
+        snprintf(why, size, "cannot examine %s (%s)", out.file, strerror(errno));
+        return -1;
+    }
+    if (!S_ISREG(st.st_mode) || st.st_nlink != 1) {
+        snprintf(why, size, "%s exists and is not a plain file with a single link", out.file);
+        return -1;
+    }
+    return 0;
+#endif
+}
+
+/* The temporary file: created here or not at all (an existing name of any kind, a link included, is left as it is) */
+static int tmp_create(void) {
+#ifdef _WIN32
+    char path[sizeof(out.dir) + sizeof(out.tmp) + 2];
+
+    if (pc_out_join(path, sizeof(path), out.dir, out.tmp) != 0) {
+        errno = ENAMETOOLONG;
+        return -1;
+    }
+    return pc_win_open(path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0644);
+#else
+    return openat(out.dirfd, out.tmp, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0644);
+#endif
+}
+
+/* publish != 0: the temporary file takes the final name; else it is removed (only ever the file tmp_create made) */
+static int tmp_finish(int publish) {
+#ifdef _WIN32
+    char tmp[sizeof(out.dir) + sizeof(out.tmp) + 2], path[sizeof(out.dir) + sizeof(out.file) + 2];
+
+    if (pc_out_join(tmp, sizeof(tmp), out.dir, out.tmp) != 0 || pc_out_join(path, sizeof(path), out.dir, out.file) != 0) {
+        return -1;
+    }
+    return publish ? rename(tmp, path) : unlink(tmp);
+#else
+    return publish ? renameat(out.dirfd, out.tmp, out.dirfd, out.file) : unlinkat(out.dirfd, out.tmp, 0);
+#endif
+}
+
+static void write_at_exit(void) {
+    FILE *f;
+    int bad, fd;
+    char why[384];
+
+    if (!out.armed) {
+        return;
+    }
+    out.armed = 0;
+    fbcensus_end();
+    bad = final_plain(why, sizeof(why));
+    if (!bad) {
+        fd = tmp_create();
+        f = fd >= 0 ? fdopen(fd, "w") : NULL;
+        if (fd < 0) {
+            snprintf(why, sizeof(why), "cannot create the temporary file %s (%s); when it exists, another run is writing this table or "
+                     "left it: it is not touched", out.tmp, strerror(errno));
+        } else if (f == NULL) {
+            snprintf(why, sizeof(why), "cannot write %s (%s)", out.tmp, strerror(errno));
+            close(fd);
+        } else {
+            bad = fbcensus_write(f, out.leg);
+            bad = (fflush(f) != 0) || bad;
+            bad = (fclose(f) != 0) || bad;
+            if (bad) {
+                snprintf(why, sizeof(why), "the write of %s failed", out.tmp);
+            } else if (final_plain(why, sizeof(why)) == 0) {
+                if (tmp_finish(1) == 0) {
+                    return;
+                }
+                snprintf(why, sizeof(why), "cannot rename %s to %s (%s)", out.tmp, out.file, strerror(errno));
+            }
+        }
+        if (fd >= 0) {
+            tmp_finish(0);      /* ours: tmp_create made it just now */
+        }
+    }
+    fprintf(stderr, "pc_game: fbcensus: no table %s in %s: %s\n", out.file, out.dir, why);
+}
+
+/* fbcensus_begin_dir once the table has its name */
+static int begin_named(const char *dir, const char *name, const FbCensusContext *ctx, char *err, size_t err_size) {
+    static int registered;
+    struct stat st;
+    int dirfd = -1;
+
+    if (dir == NULL || *dir == '\0' || strlen(dir) >= sizeof(out.dir)) {
+        snprintf(err, err_size, "the framebuffer census needs a folder (a path of at most %u characters)", (unsigned)sizeof(out.dir) - 1u);
+        return -1;
+    }
+#ifndef _WIN32
+    dirfd = open(dir, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+    if (dirfd < 0 || fstat(dirfd, &st) != 0) {
+#else
+    if (stat(dir, &st) != 0 || !S_ISDIR(st.st_mode)) {
+#endif
+        snprintf(err, err_size, "the framebuffer census cannot open its folder (%s): %.200s", strerror(errno), dir);
+        if (dirfd >= 0) {
+            close(dirfd);
+        }
         return -1;
     }
     if (fbcensus_begin(ctx, err, err_size) != 0) {
+        if (dirfd >= 0) {
+            close(dirfd);
+        }
         return -1;
     }
-    snprintf(c.leg, sizeof(c.leg), "%s", name);
-    snprintf(c.path, sizeof(c.path), "%s/%s.fbcensus.tsv", dir, name);
-    snprintf(c.tmp, sizeof(c.tmp), "%s.tmp", c.path);
     if (!registered) {
         if (atexit(write_at_exit) != 0) {
             fbcensus_end();
-            c.path[0] = '\0';
+            if (dirfd >= 0) {
+                close(dirfd);
+            }
             snprintf(err, err_size, "the framebuffer census could not register its writer");
             return -1;
         }
         registered = 1;
     }
+    if (out.armed && out.dirfd >= 0) {
+        close(out.dirfd);       /* an earlier census that was ended by hand: this one's table replaces its plan */
+    }
+    out.dirfd = dirfd;
+    snprintf(out.dir, sizeof(out.dir), "%s", dir);
+    snprintf(out.leg, sizeof(out.leg), "%s", name);
+    snprintf(out.file, sizeof(out.file), "%s.fbcensus.tsv", name);
+    snprintf(out.tmp, sizeof(out.tmp), "%s.tmp", out.file);
+    out.armed = 1;
     return 0;
+}
+
+int fbcensus_begin_dir(const char *dir, const char *leg, const FbCensusContext *ctx, char *err, size_t err_size) {
+    char name[256];
+
+    if (fbcensus_leg_name(leg, PC_WINDOWS_PATHS, name, sizeof(name), err, err_size) != 0) {
+        return -1;
+    }
+    return begin_named(dir, name, ctx, err, err_size);
 }
