@@ -926,6 +926,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | decomp | m7-input20afix1 r1: m7-input20afix1 r1 (mml-m7-input20afix1-r1, 2026-12-21, BASE `1a541acff8`): `docs/claims.md` (own row), `src/pc/features/input/input.c`, `src/pc/features/input/input.h`, `src/pc/features/input/input_sdl.h`, `src/pc/sdl/pad_sdl.c`, `src/pc/sdl/pad_sdl.h`, `src/pc/padinput/actions.c`, `docs/pc-port.md`; local test: lane tip (orchestrator) | released |
 | lane7 | m7-glyphswap20a r1: docs/design-2.0/glyphs.md, docs/legal.md, src/pc/features/glyphs.c, src/pc/features/glyphs.h, src/pc/features/input/glyph_input.c, src/pc/features/input/input.c, src/pc/features/input/input_sdl.h, src/pc/sdl/pad_sdl.c, src/pc/sdl/pad_sdl.h, src/pc/game/pc_main.c, src/pc/gpu/gpu_soft.c, src/pc/gpu/gpu_soft.h, tests/test_pc_glyphs.py, tests/pc_glyphs.c, local test: lane tip (orchestrator) | released |
 | lane7 | m7-gterec20a r1: P1 src/pc/gte/gte.c, src/pc/features/precise/record.c, src/pc/features/precise/record.h, src/pc/gtetest/gtetest.c, docs/design-2.0/gte-record.md | live |
+| lane7 | m7-fastload20a r1: src/pc/features/fast_loading.c, src/pc/features/fast_loading.h, src/pc/game/pc_main.c, src/pc/game/frontend.c, tests/test_pc_fast_loading.py, tools/pc/fast_loading.py, docs/pc-port.md (Fast loading), local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
