@@ -62,3 +62,19 @@ after(model, "*(u32 *)(rec + 0x18) = ((u32)(s32)sxy1[1] << 16) | (u16)sxy[0];",
       "probe_copy(rec+16, rec+8); probe_copy(rec+24, rec+32);", 2)
 after(model, "rec->radius = ((u32)(s32)sxy1.vy << 16) | (u16)sxy0.vx;",
       "probe_copy(&rec->z, &rec->xy); probe_copy(&rec->radius, &rec->flags);")
+
+# The seeded mode exits before startup. Count real calls and completed
+# packets separately: a queue may be empty or every entry may be culled.
+after(main, "int main(int argc, char **argv) {",
+      '    extern int p5_test(const char *); if (getenv("P5_TEST")) return p5_test(getenv("P5_TEST"));')
+for file in (model, world):
+    patch(file, r"\A", "extern int p5_fault; extern unsigned p5_calls[3], p5_packets[3];\n")
+for i, signature in enumerate(("Effect_draw_queued_sprites(void)", "Effect_draw_queued_squares(void)",
+                               "Model_draw_billboard(u8 *rec, s32 flags)")):
+    after(world if i == 2 else model, f"void {signature} {{", f"    p5_calls[{i}]++;", 2 if i == 0 else 1)
+for i, store in enumerate(("probe_copy(rec+16, rec+8); probe_copy(rec+24, rec+32);",
+                           "probe_copy(&rec->z, &rec->xy); probe_copy(&rec->radius, &rec->flags);")):
+    patch(model, re.escape(store) + r"(\s+)PC_HOOK\(precise_splice, rec\);",
+          store + rf"\1p5_packets[{i}]++; if (p5_fault != {i}) PC_HOOK(precise_splice, rec);")
+patch(world, re.escape("PC_HOOK(precise_reflect, prim, &screen[2]);"),
+      "p5_packets[2]++; PC_HOOK(precise_reflect, prim, &screen[p5_fault == 2 ? 1 : 2]);")

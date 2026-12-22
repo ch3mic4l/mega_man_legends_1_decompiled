@@ -145,11 +145,16 @@ static void observe_p5(int kind, const u32 *w, u32 count, void *user) {
     }
 }
 
+int p5_fault = -1;
+unsigned p5_calls[3], p5_packets[3];
+
 void p5_report(void) {
     unsigned h = 2166136261u;
     for (size_t i = 0; i < sizeof ps1ram; i++) h = (h ^ ps1ram[i]) * 16777619u;
     fprintf(stderr, "\nP5-end %d %u %08x %08x %08x %d\n", Game_stage, pc_hooks_frames_completed(),
             h, digest, gpu_soft_vram_hash(), pc_precise_enabled);
+    fprintf(stderr, "P5-writers %u %u %u %u %u %u\n", p5_calls[0], p5_packets[0],
+            p5_calls[1], p5_packets[1], p5_calls[2], p5_packets[2]);
     for (int s = 0; s < 31; s++) {
         if (!corners[s]) continue;
         fprintf(stderr, "P5 %d %lu %lu %lu", s, corners[s], before[s], after[s]);
@@ -170,4 +175,112 @@ void p5_install(void) {
     swap_pair = getenv("P5_SWAP") != NULL;
     pc_precise_enable(!getenv("P5_OFF"));
     gpu_soft_set_tap(observe_p5, NULL);
+}
+
+#include "gte_state.h"
+#include <math.h>
+
+void Effect_draw_queued_sprites(void);
+void Effect_draw_queued_squares(void);
+void Model_draw_billboard(u8 *, s32);
+
+static unsigned seed = 0x51ce1234;
+static int sample(int range) {
+    seed = seed * 1664525u + 1013904223u;
+    return (seed >> 8) % range;
+}
+
+static int quantize(double v) {
+    return v < -1024 ? -1024 : v >= 1024 ? 1023 : (int)floor(v);
+}
+
+/* Each invocation owns a fresh process. The identity camera and power-of-two
+ * depths give exact binary ratios, independent of the GTE divider and FIFO.
+ * Rotate the two signed basis vectors directly for all four corners. */
+int p5_test(const char *mode) {
+    static const char *names[] = {"sprites", "squares", "billboard"};
+    static const u32 identity[8] = {4096, 0, 4096, 0, 4096, 0, 0, 0};
+    enum { REC = 0x120000, PRIM = 0x121000, OT = 0x130000, TRIALS = 512 };
+    for (int i = 0; i < 3; i++)
+        if (!strcmp(mode, names[i])) p5_fault = i;
+    if (p5_fault < 0 && strcmp(mode, "all")) return 2;
+    pc_precise_enable(1);
+    for (int writer = 0; writer < 3; writer++) {
+        int clipped = 0, different = 0, bill = writer == 2;
+        for (int t = 0; t < TRIALS; t++) {
+            int rotate = bill && (t & 1), scale = bill && (t & 2);
+            int factor = 1 << scale, z = 256 << sample(3);
+            int x = bill ? sample(6001) - 3000 : sample(501) - 250;
+            int y = bill ? sample(6001) - 3000 : sample(201) - 100;
+            int r = 1 + sample(2200), angle = sample(64);
+            int sine = sample(2) ? 2458 : -2458, cosine = 3277;
+            int a = rotate ? (int)floor(cosine * r * factor / 4096.0) : r * factor;
+            int b = rotate ? (int)floor(sine * r * factor / 4096.0) : 0;
+            double ratio = 256.0 / (z * factor);
+            double center[] = {x * factor * ratio + .5, y * factor * ratio + .25};
+            u32 *rec = (u32 *)(ps1ram + REC);
+            u8 *packet = ps1ram + (bill ? PRIM : REC);
+            memset(g_scratch, 0, sizeof g_scratch);
+            memcpy(g_scratch + 8, identity, sizeof identity);
+            memcpy(ps1ram + 0x97cd4, identity, sizeof identity);
+            *(u16 *)(g_scratch + 6) = 8191;
+            *(u32 *)(g_scratch + 0x3c) = PS1_KSEG0_BASE | OT;
+            *(u32 *)(g_scratch + 0x70) = PS1_KSEG0_BASE | PRIM;
+            g_scratch[0x74] = scale;
+            *(u32 *)(ps1ram + 0x988fc) = 1;
+            *(u32 *)(ps1ram + 0xbe6d8) = PS1_KSEG0_BASE | REC;
+            *(s16 *)(ps1ram + 0xbbcf8 + 2 * angle) = sine;
+            *(s16 *)(ps1ram + 0xbaeb0 + 2 * angle) = cosine;
+            memset(rec, 0, 40);
+            rec[1] = 0x2c000000;
+            rec[2] = (u16)x | ((u32)y << 16);
+            rec[3] = z;
+            rec[4] = bill ? r | (angle << 16) : z;
+            rec[6] = r;
+            rec[8] = 8;
+            pc_gte_reset();
+            pc_gte_ctc2(24, 32768);
+            pc_gte_ctc2(25, 16384);
+            pc_gte_ctc2(26, 256);
+            pc_precise_clear();
+            if (bill) Model_draw_billboard((u8 *)rec, 8 | (rotate ? 32 : 0));
+            else if (writer) Effect_draw_queued_squares();
+            else Effect_draw_queued_sprites();
+            for (int j = 0; j < 4; j++) {
+                int u = (j & 1) ? 1 : -1, v = (j & 2) ? 1 : -1;
+                int view[] = {x * factor + u * a - v * b, y * factor + u * b + v * a};
+                u32 *word = (u32 *)(packet + 8 + j * 8);
+                PcVertex vertex;
+                if (!pc_precise_lookup(word, *word, &vertex)) {
+                    fprintf(stderr, "P5 %s trial %d corner %d miss\n", names[writer], t, j);
+                    return 1;
+                }
+                for (int k = 0; k < 2; k++) {
+                    double exact = view[k] * ratio + (k ? .25 : .5);
+                    int actual = (s16)(*word >> (16 * k)), expected = quantize(exact);
+                    int reflected = bill && j >= 2;
+                    double loss = 0;
+                    if (reflected) {
+                        double c = center[k], end = 2 * c - exact;
+                        expected = 2 * quantize(c) - quantize(end);
+                        loss = 2 * (floor(c) - quantize(c)) - (floor(end) - quantize(end));
+                        different += !loss && floor(exact) != actual;
+                    }
+                    clipped += reflected ? loss != 0 : floor(exact) != expected;
+                    double residual = exact - actual - loss;
+                    if (vertex.view[k] != view[k] || vertex.view[2] != z * factor ||
+                        (k ? vertex.y : vertex.x) != exact || actual != expected ||
+                        (reflected && !(residual > -1 && residual < 2))) {
+                        fprintf(stderr, "P5 %s trial %d corner %d axis %d mismatch\n", names[writer], t, j, k);
+                        return 1;
+                    }
+                }
+            }
+        }
+        fprintf(stderr, "P5 %s packets %u clipped axes %d rounding differences %d\n",
+                names[writer], p5_packets[writer], clipped, different);
+        if (p5_calls[writer] != TRIALS || p5_packets[writer] != TRIALS || !clipped || (bill && !different))
+            return 1;
+    }
+    return 0;
 }
