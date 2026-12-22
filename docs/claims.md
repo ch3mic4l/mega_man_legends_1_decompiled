@@ -1040,7 +1040,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane8 | m7-interpresolve20afix1 r1: src/pc/features/interp/resolve.c, src/pc/features/interp/resolve.h, tests/test_interp_resolve.py, tests/interp_resolve.c, docs/design-2.0/interpolation.md; local test: lane tip (orchestrator) | released |
 | lane9 | m7-scenecrash1 r1: src/ovl/st06/cutscene_stage_step.c, src/pc/functest/st06_St06_cutscene_stage_step.c, local test: lane tip (orchestrator) | released |
 | lane4 | m7-oldpaths20afix1 r1: m7-oldpaths20afix1 r1 (BASE `4b1c6836e2`): `docs/claims.md` (own row), `src/pc/game/pc_main.c`, `tests/test_pc_user.py`, `docs/playing.md` | released |
-| lane6-tip-sink | m7-sinkmerge20a r1: src/pc/game/frontend.c, tests/test_sink_wiring.py, docs/design-2.0/renderer-plan.md, docs/claims.md (own row); docs/commands/pc.md | live |
+| lane6-tip-sink | m7-sinkmerge20a r1: src/pc/game/frontend.c, tests/test_sink_wiring.py, docs/design-2.0/renderer-plan.md, docs/claims.md (own row); docs/commands/pc.md | released |
 
 ## Coordination point: `game_80037534.c`
 
