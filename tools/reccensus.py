@@ -130,7 +130,9 @@ def indexed_calls(block, bases):
                 uses = list(re.finditer(r'\b' + assignment[1] + r'\s*\(', tail))
                 if len(uses) == 1:
                     tail = tail[uses[0].end()-1:]
-        arg = re.match(r'\(\s*(?:(\()?\(\w+\s*\*\)\s*)?(\w+)(?(1)\))\s*[,)]', tail)
+        # A byte view may wrap a parenthesized record view, or vice versa.
+        arg = re.match(r'\(\s*(?:\(\w+\s*\*\)\s*)*(\()?(?:\(\w+\s*\*\)\s*)*'
+                       r'(\w+)(?(1)\))\s*[,)]', tail)
         if not depth and expr.lstrip('( \t\n').startswith('PS1_P(') and not table and not re.search(r'\w+\s*\[', expr):
             yield start.start(), expr, 'computed'
         elif depth or not table or not arg or not bases:

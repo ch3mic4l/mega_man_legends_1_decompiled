@@ -297,7 +297,8 @@ def test_mixed():
     assert [s.group for s in scan(text)[0]] == ['UNKNOWN', 'pair', 'kind', 'UNKNOWN', 'scratch']
 
 
-@pytest.mark.parametrize('arg', ['h', '(StgRec *)h', '((StgRec *)h)', 'r'])
+@pytest.mark.parametrize('arg', ['h', '(StgRec *)h', '((StgRec *)h)', 'r',
+                                 '(u8 *)((StgRec *)h)', '(StgRec *)(u8 *)h'])
 def test_slot_spelling(arg):
     text = SOURCE.replace('states[r->f08])(r)', f'states[((StgRec *)h)->f08])({arg}, extra)')
     assert scan(text)[3] == {('st00', 'act'): {'states'}}
