@@ -217,7 +217,7 @@ such section and works unchanged. Two options do something in this build:
 | Key | Values | Default | What it does |
 | --- | --- | --- | --- |
 | `graphics.upscaler` | `off` / `fsr1` | `off` | `fsr1` enlarges the picture with smooth, sharpened edges (AMD FSR 1), in place of `filter`. It softens text and menus too and uses more of the processor, most of all in a large window. |
-| `game.fast_loading` | `off` / `on` | `off` | Shorter loads: the game no longer waits as long for the disc as the console did. |
+| `game.fast_loading` | `off` / `on` | `off` | Shortens disc waits. In a windowed test, New Game took 2.5 seconds instead of 4.7 and the first door took 1.1 seconds instead of 2.0. |
 | `game.play_timer` | `off` / `on` | `off` | Show elapsed time at bottom right, including time in START and excluding loads. The save and load lists show the highlighted save’s time. The ending shows the final time. “Imported” means timing began with the original save’s game clock. |
 
 ```ini
