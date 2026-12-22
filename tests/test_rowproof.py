@@ -233,7 +233,15 @@ def test_headerless(separator):
              "| Shop | works | fine |\n| Save | | |").splitlines()
     errors, gaps, proven = rowproof.check(lines, MATRIX, FILES.get, None, None, None)
     assert not errors and proven == 1
-    assert [n for n, _ in gaps] == list(range(5, len(lines) + 1))
+    assert [n for n, _ in gaps] == list(range(6, len(lines) + 1))
+
+
+def test_block_initial_delimiter_pair():
+    lines = [MATRIX, "| arbitrary | heading |", "| --- | --- |", "| Shop | works |"]
+    inventory = []
+    errors, gaps, proven = rowproof.check(lines, MATRIX, None, None, None, None, inventory=inventory)
+    assert inventory == [4]
+    assert not errors and not proven and [n for n, _ in gaps] == [4]
 
 
 def test_mid_table_delimiter():
@@ -262,7 +270,8 @@ def test_generated_tables():
                 lines.append("| Item | Result | Source |")
                 expected.append(len(lines))
             for i in range(rng.randint(2, 8)):
-                if i and rng.randrange(3) == 0:
+                # In a bare block a delimiter after just one line would make that line a header.
+                if i >= (2 if shape == "bare" else 1) and rng.randrange(3) == 0:
                     lines.append("| --- | --- | --- |")
                 value = rng.choice(["READ | a.c:1", "RUN | works", "works | fine", " | ", "PASS | shot.png"])
                 lines.append(f"| {i} | {value} |")
