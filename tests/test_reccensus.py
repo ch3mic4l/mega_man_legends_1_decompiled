@@ -365,7 +365,8 @@ def test_local_dispatch():
     expected = [('st00', 'act', 'child'), ('st00', 'act', 'parent')]
     digest = rc.hashlib.sha256(repr(expected).encode()).hexdigest()
     calls = rc.verify_calls(rows, ledger, tables, digest)
-    assert [c[-1] for c in calls] == ['follow', 'follow', 'other-object', 'computed']
+    assert [c[-1] for c in calls] == ['follow', 'follow', 'other-object', 'computed', 'follow']
+    assert calls[-1][1:] == (9, 'act', 'local:fn', 'follow')
     tables[key].remove('parent')
     ledger[key].pop(0)
     with pytest.raises(ValueError, match='state tables changed'):
@@ -455,3 +456,49 @@ def test_bad_elf(tmp_path):
             path.write_bytes(content)
         with pytest.raises((rc.tc.SetupError, rc.tc.struct.error, IndexError)):
             rc.tc.Elf(path)
+
+
+LOCAL_ADDRESS = """void act(StgRec *r) {
+    u32 fn;
+    if (r->f0D) {
+        fn = first[r->f03];
+    } else {
+        fn = second[r->f08];
+    }
+    PS1_FN(StgFn, fn)(r);
+}
+"""
+
+
+def test_address_branches():
+    ledger, tables = defaultdict(list), defaultdict(set)
+    rc.scan(Path('st00/x.c'), LOCAL_ADDRESS, set(), tables, ledger)
+    key = ('st00', 'act')
+    assert tables[key] == {'first', 'second'}
+    assert ledger[key] == [('st00/x.c', 8, 'first,second', 'follow')]
+
+
+@pytest.mark.parametrize('body', [
+    LOCAL_ADDRESS.replace('second[r->f08]', 'get_address(r)'),
+    'void act(StgRec *r, u32 fn) { PS1_FN(StgFn, fn)(r); }',
+    LOCAL_ADDRESS.replace('second[r->f08]', 'first[0] + second[1]'),
+])
+def test_unresolved_address(body):
+    ledger, tables = defaultdict(list), defaultdict(set)
+    rc.scan(Path('st00/x.c'), body, set(), tables, ledger)
+    with pytest.raises(ValueError, match='unparsed dispatch'):
+        rc.verify_calls({0: [('st00', 'act')]}, ledger, tables, '')
+
+
+def test_byte_pointer_and_repeated_tag():
+    body = """void act(StgRec *r) {
+    u8 *sub;
+    u16 *words;
+    use(*(s16 *)(sub + 0x3A)); /* PS1-layout */
+    use(sub[0x25]); /* PS1-layout */
+    use(words[1]); /* PS1-layout */
+    use((u8 *)r + 0x180); /* PS1-layout */ /* PS1-layout */
+}
+"""
+    assert [s.reason for s in scan(body)[0]] == [
+        'byte-local', 'byte-local', 'unresolved', 'multiple-tags']

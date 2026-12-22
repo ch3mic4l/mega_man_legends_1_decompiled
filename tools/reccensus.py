@@ -44,7 +44,7 @@ class Site:
     reason: str = ''
 
 
-def unknown_reason(code, param, local):
+def unknown_reason(code, param, local, byte_locals):
     if not code.strip():
         return 'prose'
     offsets = OFFSET.findall(code)
@@ -64,6 +64,9 @@ def unknown_reason(code, param, local):
         if var in local:
             return 'local-offset'
         return 'other-offset'
+    if any(m[1] in byte_locals for m in re.finditer(
+            r'\b(\w+)\s*(?:\+\s*|\[\s*)(?:0[xX][\da-fA-F]+|\d+)\b', code)):
+        return 'byte-local'
     bases = set(re.findall(r'(\w+)->', code))
     if len(bases) > 1:
         return 'mixed'
@@ -109,7 +112,19 @@ def classify(line, code, param, form):
     return 'UNKNOWN'
 
 
-def indexed_calls(block, bases):
+def local_tables(block, name):
+    """Accept only plain indexed loads on every arm, including initializers."""
+    writes = re.finditer(r'\b' + name + r'\s*([+\-*/%&|^]?=)(?!=)', block)
+    names = set()
+    for write in writes:
+        load = re.match(r'\s*(\w+)\s*\[(?:[^;\[\]]|\[[^;\[\]]+\])+\]\s*;', block[write.end():])
+        if write[1] != '=' or not load:
+            return ''
+        names.add(load[1])
+    return ','.join(sorted(names))
+
+
+def indexed_calls(block, bases, locals_called=None):
     """Account even for unsupported spellings. Defer gaps until we know ownership."""
     for start in re.finditer(r'\bPS1_FN\s*\(', block):
         depth = 1
@@ -118,27 +133,33 @@ def indexed_calls(block, bases):
             if not depth or block[end] == ';':
                 break
         expr = block[start.end():end].partition(',')[2].strip()
-        if '[' not in expr:
-            continue
         table = re.fullmatch(r'(\w+)\s*\[.+\]', expr, re.S)
         if not table:
             table = re.fullmatch(r'PS1_P\(u32, (\w+)\[\w+->f03\]\)\[\w+->f08\]', expr)
+        names = table[1] if table else ''
+        if re.fullmatch(r'[A-Za-z_]\w*', expr):
+            names = local_tables(block, expr)
         tail = block[end+1:].lstrip()
+        use = None
         if tail.startswith(';'):
             assignment = re.search(r'\b(\w+)\s*=\s*$', block[:start.start()])
             if assignment:
                 uses = list(re.finditer(r'\b' + assignment[1] + r'\s*\(', tail))
                 if len(uses) == 1:
+                    use = len(block) - len(tail) + uses[0].start()
                     tail = tail[uses[0].end()-1:]
         # A byte view may wrap a parenthesized record view, or vice versa.
         arg = re.match(r'\(\s*(?:\(\w+\s*\*\)\s*)*(\()?(?:\(\w+\s*\*\)\s*)*'
                        r'(\w+)(?(1)\))\s*[,)]', tail)
-        if not depth and expr.lstrip('( \t\n').startswith('PS1_P(') and not table and not re.search(r'\w+\s*\[', expr):
+        if not depth and expr.lstrip('( \t\n').startswith('PS1_P(') and not names and not re.search(r'\w+\s*\[', expr):
             yield start.start(), expr, 'computed'
-        elif depth or not table or not arg or not bases:
+        elif depth or not names or not arg or not bases:
             yield start.start(), expr, 'GAP'
         else:
-            yield start.start(), table[1], 'follow' if arg[2] in bases else 'other-object'
+            action = 'follow' if arg[2] in bases else 'other-object'
+            if use is not None and locals_called is not None:
+                locals_called[use] = ('local:' + assignment[1], action)
+            yield start.start(), names, action
 
 
 def scan(path, text, layouts, tables, ledger=None):
@@ -167,23 +188,33 @@ def scan(path, text, layouts, tables, ledger=None):
             casts = re.findall(r'\(\s*(\w+)\s*\*\s*\)\s*(\w+)\b', block)
             views[name].update(({typ} | {t for t, v in casts if v in bases}) & layouts)
         key = path.parent.name, name
-        for pos, table, action in indexed_calls(block, bases):
+        locals_called = {}
+        for pos, table, action in indexed_calls(block, bases, locals_called):
             if action == 'follow':
-                tables[key].add(table)
+                tables[key].update(table.split(','))
             if ledger is not None:
                 ledger[key].append((str(path), first+1+block.count('\n', 0, pos), table, action))
+        if ledger is not None:
+            for pos, (local_name, action) in locals_called.items():
+                ledger[key].append((str(path), first+1+block.count('\n', 0, pos), local_name, action))
         local = set(re.findall(r'^\s*\w+\s+\*(\w+)\s*[=;]', block.partition('{')[2], re.M)) - bases
+        byte_locals = set(re.findall(
+            r'^\s*(?:const\s+)?(?:[us]8|[us]?int8|(?:unsigned |signed )?char)\s*\*\s*(\w+)\s*[=;]',
+            block.partition('{')[2], re.M))
         for i in range(first, last+1):
-            owners[i] = name, param, local
+            owners[i] = name, param, local, byte_locals
     sites = []
     for i, (line, code) in enumerate(zip(raw, clean)):
-        owner, param, local = owners.get(i, ('-', None, set()))
+        owner, param, local, byte_locals = owners.get(i, ('-', None, set(), set()))
         tokens = [(m.start(), m[0].rstrip(' (')) for m in CALL.finditer(code)]
         if 'PS1-layout' in line:
             tokens.append((line.index('PS1-layout'), 'tag'))
         for pos, form in sorted(tokens):
             group = classify(line, code if form == 'tag' else code[pos:], param, form)
-            reason = unknown_reason(code, param, local) if group == 'UNKNOWN' else ''
+            reason = ''
+            if group == 'UNKNOWN':
+                reason = ('multiple-tags' if form == 'tag' and line.count('PS1-layout') > 1
+                          else unknown_reason(code, param, local, byte_locals))
             sites.append(Site(str(path), i+1, pos+1, owner, form, group, line.strip(), reason))
     return sites, views, {owner[0] for owner in owners.values()}
 
@@ -310,12 +341,15 @@ def verify_rows(rows, definitions, expected):
 def verify_calls(rows, ledger, tables, expected):
     handlers = set().union(*rows.values())
     calls = []
-    for key in sorted(handlers):
-        for path, line, table, action in ledger.get(key, ()):
-            if action == 'GAP' or (action == 'follow' and
-                                   (key[0] == 'main' or table not in tables.get(key, ()))):
+    for key, entries in sorted(ledger.items()):
+        for path, line, table, action in entries:
+            if key not in handlers:
+                action = 'outside'
+            if action == 'GAP' or (action == 'follow' and not table.startswith('local:') and
+                                   (key[0] == 'main' or not set(table.split(',')).issubset(tables.get(key, ())))):
                 raise ValueError(f'{path}:{line} unparsed dispatch {key} {table}')
-            calls.append((path, line, key[1], table, action))
+            if key[0] != 'main':
+                calls.append((path, line, key[1], ' '.join(table.split()), action))
     edges = sorted((u, fn, table) for u, fn in handlers for table in tables.get((u, fn), ()))
     digest = hashlib.sha256(repr(edges).encode()).hexdigest()
     if digest != expected:
