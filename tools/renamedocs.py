@@ -11,6 +11,7 @@ What counts as a reference: the longest run of letters, digits and `_ . / -` is 
 - the whole old path, also after a prefix that ends in `/` (`../src/main/x.c`);
 - a tail of it that names one file of BASE: `st05/text.c`, `text_80113E6C.c`, or without the extension `st05/text`;
 - an address stem (`game_800485E4`), alone or as a part of a longer path between `/` and `.` (`asm/us/main/nonmatchings/game_800485E4/x.s`).
+  Followed by another extension than DERIVED (`text_80105994.objdump`) it names the output of a past run and is left as written.
 A plain stem alone (`text`, `museum`) is an ordinary word and never a reference. A reference that fits several files of BASE (`text.c`)
 is left as written and printed as `review`.
 
@@ -45,6 +46,7 @@ KEEP_ROW = re.compile(r"^\s*\|.*<!--\s*rename:keep\s*-->\s*\|?\s*$")       # too
 WAS = re.compile(r"\b(?:was|formerly|renamed from)[\s`\"'(]*$", re.I)
 WORD = re.compile(r"[\w./-]+")
 ADDRESS = re.compile(r"\w+_[0-9A-Fa-f]{8}")
+DERIVED = ("c", "h", "inc", "s", "o", "dbl", "yaml")                       # NAME.<this>: a source, build or config file of today
 RANGE = re.compile(r"([^\s.-](?:[^\s.]|\.(?!\.))*)\.\.([^\s.-](?:[^\s.]|\.(?!\.))*)")
 
 
@@ -113,6 +115,8 @@ class Renames:
         pieces = re.split(r"([/.])", word)
         for at, piece in enumerate(pieces):
             files = self.by_stem.get(piece, set()) if ADDRESS.fullmatch(piece) else set()
+            if pieces[at + 1:at + 2] == ["."] and pieces[at + 2] not in DERIVED:
+                files = set()                                         # `x_80105994.objdump`: the output of a past run
             if files & self.new.keys():
                 if len(files) > 1:                                    # overlay addresses overlap: an earlier part names the folder
                     files = {p for p in files if os.path.basename(os.path.dirname(p)) in pieces[:at]} or files

@@ -80,6 +80,7 @@ def rewritten(tmp_path, text, **kw):
     ("asm/us/st0b/nonmatchings/text_80101270/f.s", "asm/us/st0b/nonmatchings/boss_shots/f.s"),
     ("build/us/src/main/game_800485E4.c.o", "build/us/src/main/collide_hud.c.o"),
     ("st0b/text_80101270.c", "st0b/boss_shots.c"),
+    ("game_800485E4.dbl.o game_800485E4.yaml", "collide_hud.dbl.o collide_hud.yaml"),
 ])
 def test_references_are_rewritten(tmp_path, old, new):
     text, code, out = rewritten(tmp_path, old + "\n")
@@ -92,6 +93,7 @@ def test_references_are_rewritten(tmp_path, old, new):
     "the text of the museum, and text",                                              # a plain stem is a word
     "st1a/text_80101270.c st1d/text.c",                                              # the files that kept their names
     "func_80113E6C D_80113E6C",
+    "game_800485E4.objdump out/game_800485E4.patch game_800485E4.tried",             # outputs of past runs
 ])
 def test_other_words_stay(tmp_path, text):
     got, code, out = rewritten(tmp_path, text + "\n")
