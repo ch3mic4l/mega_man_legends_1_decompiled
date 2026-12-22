@@ -1976,6 +1976,10 @@ static void test_player_import(void) {
 
     fresh_model();
     clean("import");
+    CHECK_EQ(pc_cardhost_plan_player(0, dst, 0, err, sizeof(err)), -1);
+    CHECK(HAS(err, dst));
+    CHECK_EQ(pc_cardhost_plan_player(0, "card-2.0", 0, err, sizeof(err)), -1);
+    CHECK(HAS(err, "card-2.0"));
     populated(original);
     CHECK_EQ(mcd_create(original, "BASLUS-00603-DASH04", 1, &first), MCD_OK);
     uint8_t *block = original + first * MCD_BLOCK;
