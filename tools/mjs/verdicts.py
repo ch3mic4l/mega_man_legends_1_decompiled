@@ -109,13 +109,6 @@ def publish(list_text, root='.', store=STORE, *, portable=False):
     return path, missing
 
 
-def check_review_names(rev, root):
-    """Reject overlong verdict paths before even the portable preparation job."""
-    p = subprocess.run(["git", "show", f"{rev}:{LIST}"], cwd=root, capture_output=True, text=True)
-    if p.returncode == 0:
-        named_reviews(p.stdout)
-
-
 def publish_rev(rev, root, *, portable_dir=None):
     """Publish for the list at a committed revision (none: no manifest)."""
     p = subprocess.run(['git', 'show', f'{rev}:{LIST}'], cwd=root, capture_output=True, text=True)
