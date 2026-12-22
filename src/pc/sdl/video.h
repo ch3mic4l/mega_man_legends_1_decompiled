@@ -28,6 +28,9 @@ PcVideoTiming pc_video_timing(const PcVideo *v);
  * scaling) and the pad input. `pace`: pc_video_present uses absolute 60 Hz deadlines (the PS1's frame rate:
  * a real-time window) and a 15 ms estimated completion gap. A present that completes over two fields after its
  * deadline re-anchors the schedule one field from completion (counted); 0 for unpaced tests.
+ * The developer switch MML_VK_PRESENT=1 (environment) shows the picture through Vulkan instead of SDL's renderer in a build made with
+ * MML_VK=1 (video_vk.h); when Vulkan cannot start or stops later, one line on stderr says why and SDL's renderer goes on
+ * (PcVideoTiming's present_ns is then sampled after the Vulkan present).
  * NULL with a message in err (SDL's own) when SDL, the window or the renderer cannot start. */
 PcVideo *pc_video_open(int scale, int pace, char *err, size_t err_size);
 PcVideo *pc_video_open_player(int scale, int pace, const PcUserConfig *config, int fullscreen, char *err, size_t err_size);
