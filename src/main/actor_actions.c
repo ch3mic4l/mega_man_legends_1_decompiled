@@ -523,8 +523,10 @@ void Actor_action_step(u8 *rec) {
         }
     }
     if (!(*(s8 *)(rec + 0xBD) & 0x80)) {
+        PC_HOOK(run_begin, rec);
         PS1_FN(RecFn, Actor_action_first_handlers[((StgRec *)rec)->f09])(rec);
         PS1_FN(RecFn, Actor_action_second_handlers[((StgRec *)rec)->f09])(rec);
+        PC_HOOK(run_end, rec);
     }
     /* PS1-layout: the record's raw byte offsets */
     result = Contact_move_actor(rec);

@@ -23,6 +23,8 @@
 #define PS1_RAM_MIRROR_SIZE (4 * PS1_RAM_SIZE)
 #define PS1_KUSEG_BASE 0x00000000
 #define PS1_KSEG0_BASE 0x80000000
+#define PC_START_TEXT 0x81000000u
+#define PC_START_TEXT_SIZE 1024
 #define PS1_KSEG1_BASE 0xA0000000
 
 /* A pointer from a KUSEG (physical) address: code that masks a stored address to its low bits (the ordering-table link mask, PSX_TAG_ADDR_MASK) reads

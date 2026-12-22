@@ -607,6 +607,34 @@ def test_opus_is_5_6_and_the_agy_lane_keeps_5_5(sb, tmp_path):
     assert tp.resolve(data["profiles"], "lean", "coders", "coder2")["model"] == "claude-opus-5-6"
 
 
+# m7-opuscfg20a: the models of the orchestrator's overlay of 2026-12-21 (`models:` block and the lean profiles) are tracked, so a missing
+# overlay already gives them. Expected values are this fixed table (the user's rulings), never read back from the files under test.
+NO_OVERLAY_MODELS = {"mml-coder2": "claude-opus-5-6", "mml-coder4": "claude-opus-5-6", "mml-reviewer": "claude-opus-5-6",
+                     "mml-reviewer2": "claude-opus-5-6", "mml-reviewer3": "claude-opus-5-6", "mml-reviewer4": "claude-opus-5-6",
+                     "mml-coder7": "gpt-6.3-astra", "mml-coder8": "gpt-6.3-astra"}
+
+
+def test_without_an_overlay_the_opus_panes_run_5_6_and_the_astra_lanes_6_3(sb, tmp_path):
+    import team_profile as tp
+    core, dispatch = sb
+    cfg = committed_config(core, tmp_path)
+    for name in ("claude-opus-5-6", "claude-opus-5-5", "gpt-6.3-astra"):
+        assert name in cfg["models"] and "alias_of" not in cfg["models"][name], name
+    assert cfg["models"]["opus"]["alias_of"] == "claude-opus-5-6"
+    panes = dispatch.load_panes(cfg)
+    assert {n: panes[n]["model"] for n in NO_OVERLAY_MODELS} == NO_OVERLAY_MODELS
+    data = tp.load(str(profiles_copy(tmp_path)))          # no overlay
+    assert data["active"] == "lean"
+    for pane, model in NO_OVERLAY_MODELS.items():
+        group = "reviewers" if "reviewer" in pane else "coders"
+        got = tp.resolve(data["profiles"], "lean", group, pane.removeprefix("mml-"))
+        assert got["model"] == model, pane
+    assert tp.resolve(data["profiles"], "lean", "coders", "coder7")["effort"] == "medium"
+    # a corrupted input fails: the Astra lane put back on Sol in the profile is seen
+    bad = profiles_copy(tmp_path / "bad", "profiles:\n  lean:\n    coders:\n      per_pane:\n        mml-coder7: lean.sol_medium\n")
+    assert tp.resolve(tp.load(str(bad))["profiles"], "lean", "coders", "coder7")["model"] != NO_OVERLAY_MODELS["mml-coder7"]
+
+
 def test_the_hand_started_reviewer2_override_matches(sb, tmp_path):
     core, dispatch = sb
     overlay = tmp_path / "reviewer2.yaml"

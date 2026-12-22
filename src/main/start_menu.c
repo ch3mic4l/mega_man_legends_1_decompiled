@@ -46,6 +46,7 @@ s32 Start_select_main_step(u32 *state_word) {
     s32 message_flags;
 
     Start_status_strip_draw();
+    PC_HOOK(save_choice, &D_80098A58);
     message_flags = D_80098A58;
     if (message_flags & 0x40000000) {
         switch (message_flags & 0xFF) {

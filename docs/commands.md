@@ -74,6 +74,7 @@ stays one line. The groups: [Build, check and setup](commands/build.md), [PC bui
 | `tools/pc/win/run_remote.py` | Use `--dir C:\MML1\mml-<task>`. | [release](commands/release.md#windows) |
 | `tools/pc/win/release_replay.py` | Build both games at the same clean revision. | [release](commands/release.md#windows) |
 | `tools/pc/win/win_window.py` | Use `--dir C:\MML1\mml-<task> [--no-build] [--frames N] [--dump V,V,...] [--launcher-seconds S] [--no-game] [--no-launcher]`. | [release](commands/release.md#windows) |
+| `tools/pc/win/vk_run.py` | Use `--dir 'C:\MML1\mml-<task>' --failures\|--window [--seconds N] [--build DIR] [--rerun]`. | [release](commands/release.md#windows) |
 | `tools/pc/windows_lint.py` | `.venv/bin/python tools/pc/windows_lint.py [--root DIR]`: part of `make pc-check`. | [release](commands/release.md#windows) |
 | Windows backtrace probe | `.venv/bin/python tools/pc/win/configure_win.py`, then `nice ninja -f build/win/build.ninja -j16 build/win/pc_backtracetest.exe`. | [release](commands/release.md#windows) |
 | `tools/local_window.py` | `.venv/bin/python tools/local_window.py [--now ISO]`: the local window is always open (user 2026-12-01: local runs allowed any time). | [release](commands/release.md#windows) |

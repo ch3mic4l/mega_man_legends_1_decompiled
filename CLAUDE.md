@@ -86,7 +86,7 @@ submodules · `redux/` PCSX-Redux Lua scripts · `tests/` · gitignored: `disks/
 
 ## Agent team (Herdr)
 Detail: **`docs/team.md`** ("Current setup" first). **mml-orchestrator** talks to the user
-and delegates. **One shared queue** (user 2026-11-26): a task names the coder type it needs (Opus, Codex Sol, Neon), not a lane, and any free
+and delegates. **One shared queue** (user 2026-11-26): a task names the coder type it needs (Opus 5.6, Codex Sol or Astra 6.3, Neon), not a lane, and any free
 coder of that type takes it; a "lane" only names a worktree and branch, and a task is bound to one only for a technical reason its brief
 states (unmerged commits there, or files only that worktree has). Coders: **mml-coder** (`~/MML1-farmhits`, branch `farmhits`), **mml-coder2** (`~/MML1-decomp`, `decomp`),
 **mml-coder3** (`~/MML1-lane3`, `lane3`), **mml-coder4** (`~/MML1-lane4`, `lane4`: Claude Opus 5.6 while Neon's daily allowance is used up, agy Gemini 4 Neon

@@ -57,7 +57,7 @@ def link():
                    shell=True, check=True)
 
 
-def trial(program, script, card, visit, arm, timeout, timing='cpu'):
+def trial(program, script, card, visit, arm, timeout, timing='cpu', phase=''):
     cmd = [str(program), *release.gr.disc_args(None, []), '--press-file', str(script),
            '--frames', str(visit[0] + 18002), '--no-card2', '--stage-setup-charge', '--cd-timing', 'cpu']
     if isinstance(card, tuple):
@@ -70,12 +70,16 @@ def trial(program, script, card, visit, arm, timeout, timing='cpu'):
     if arm in ('p', 'u'):
         cmd += ['--jev-record', '--jev-log', f'build/pc/scene-{arm}.jev']
     env = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy', MML_PC_MISSING='abort',
-               SCENE_TRIAL=arm + ':' + ':'.join(map(str, visit)))
+               SCENE_TRIAL=arm + ':' + ':'.join(map(str, visit)), SCENE_PHASE=phase)
     try:
         p = subprocess.run(cmd, env=env, capture_output=True, timeout=timeout, text=True)
     except subprocess.TimeoutExpired:
         return 'timeout'
     if p.returncode:
+        stop = re.search(r'^TIMEOUT (\d+) (-?\d+) (\d+) (\d+)$', p.stderr, re.M)
+        if p.returncode == 5 and stop:
+            return (f'scene timeout ({stop[1]} button passes, decimal mode {stop[2]}, '
+                    f'state {stop[3]}/{stop[4]})')
         if p.returncode == 2:
             print(p.stderr[:300], file=sys.stderr)
         return {3: 'prefix mismatch', 4: 'choice', 5: 'scene timeout'}.get(p.returncode, f'exit {p.returncode}')
@@ -87,11 +91,22 @@ def evaluate(watch, other, arm):
         result = re.search(r'^RESULT (\d+) (\d+)$', text, re.M)
         if not result:
             return 'UNKNOWN ' + label + ' ' + (text if '\n' not in text else 'no result')
-        if label == 'a' and int(result[1]) == 0:
-            return 'UNKNOWN native gate not reached'
+        if label == 'a':
+            request = re.search(r'^REQUEST (\d+)$', text, re.M)
+            if not request or not int(request[1]):
+                return 'UNKNOWN native gate not reached'
+            if int(result[1]) <= int(request[1]):
+                return 'UNKNOWN native skip had no effect'
         if label == 'b' and int(result[2]) == 0:
             return 'UNKNOWN no held input'
-    return compare(watch, other, arm == 'u')
+    verdict = compare(watch, other, arm == 'u')
+    if arm == 'a' and (verdict.startswith('PASS ') or verdict.startswith('UNKNOWN before next load')):
+        frames = [re.search(r'^end pass=(\d+) ', t, re.M) for t in (watch, other)]
+        if not all(frames):
+            return 'UNKNOWN incomplete timing'
+        if int(frames[1][1]) >= int(frames[0][1]):
+            return 'UNKNOWN native skip had no effect'
+    return verdict
 
 
 def run(args):
@@ -154,11 +169,23 @@ def run(args):
             # A generator loading card 2 must keep the same slot.
             card = ('slot2', card)
         visit = (frame, *(int(x, 16) for x in key.split('/')))
-        def one(arm):
+        def one(arm, phase=''):
             return trial(program, work / (name + '.press'), card, visit, arm, args.timeout,
-                         e.get('cd_timing', 'cpu'))
+                         e.get('cd_timing', 'cpu'), phase)
         watch = one('w')
-        answers = {arm: evaluate(watch, one(arm), arm) for arm in ('a', 'b')}
+        trace = re.search(r'^PHASE ((?:[0-9a-f]{4})+)$', watch, re.M)
+        if trace:
+            native = one('a', trace[1])
+            answers = dict(a=evaluate(watch, native, 'a'), b=evaluate(watch, one('b'), 'b'))
+            gates = re.search(r'^REQUEST (\d+)\nRESULT (\d+) ', native, re.M)
+            if gates:
+                answers['gate'] = list(map(int, gates.groups()))
+            result = re.search(r'^RESULT \d+ (\d+)$', watch, re.M)
+            if result:
+                answers['buttons'] = int(result[1])
+        else:
+            why = evaluate(watch, 'missing phase trace', 'a')
+            answers = dict(a=why, b=why)
         if args.pacing == key:
             answers['pacing'] = evaluate(one('p'), one('u'), 'u')
         return key, answers

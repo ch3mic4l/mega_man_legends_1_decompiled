@@ -69,6 +69,7 @@ def test_zip_exe_is_gated_and_checked(monkeypatch, tmp_path, capsys):
     # the archive passes dist.py's gate first
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import test_pc_dist as t
+    t.invented_texts.__wrapped__(monkeypatch)
     monkeypatch.setenv('HOME', str(tmp_path / 'builder-home'))
     files = t.windows_files()
     zip_path = t.windows_zip(tmp_path, files)

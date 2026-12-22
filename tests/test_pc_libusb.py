@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT / "tools/pc"))
 sys.path.insert(0, str(ROOT / "tests"))
 import build_sdl3  # noqa: E402
 import dist  # noqa: E402
-from test_pc_libdecor import DEV_SUMMARY, GOOD, elf_image, note, tarball  # noqa: E402
+from test_pc_libdecor import DEV_SUMMARY, GOOD, elf_image, note, notice_texts, tarball  # noqa: E402, F401
 
 # an image like the 1.0 release's: libdecor and the desktop libraries, no libusb
 NO_USB = elf_image([note(["libwayland-client.so.0"]), note(["libdecor-0.so.0"]), note(["libX11.so.6"])])
@@ -42,7 +42,7 @@ def test_libusb_in_another_owner_does_not_count():
         dist.check_dlopen("p", image)
 
 
-def test_archive_check_positive_and_negative_control(tmp_path):
+def test_archive_check_positive_and_negative_control(tmp_path, notice_texts):
     (tmp_path / "a").mkdir(), (tmp_path / "b").mkdir()
     assert len(dist.check_archive(tarball(tmp_path / "a", GOOD))) == 4
     with pytest.raises(dist.Refusal, match="Mega Man Legends: its SDL3 dlopen notes .* lack libusb-1.0.so.0"):

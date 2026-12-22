@@ -10,6 +10,8 @@ features:
   - text: Its own settings file. The first start copies your 1.0 settings; changing them here does not change 1.0.
   - option: game.fast_loading
     text: Fast loading, off unless you turn it on. The game waits less for the disc than the console did.
+  - option: game.save_anywhere
+    text: Turn on Save anywhere to save from the START menu outside boss fights and locked rooms. When you continue, you start at the entrance you used.
   - option: game.play_timer
     text: Show play time during the game, when saving or loading, and at the end. Loading time is excluded. The timer display is off by default.
   - option: graphics.upscaler

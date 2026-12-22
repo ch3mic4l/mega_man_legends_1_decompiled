@@ -1,0 +1,27 @@
+# The Vulkan start's failure paths, one a line, for tests/test_pc_vkpresent.py (Linux) and tools/pc/win/vk_failures.ps1 (the Windows PC).
+# loader | what fails in it | case of tests/pc_vkpresent.c | what must come of it | a part of the reason in the one line
+# loader: ok = the stand-in (tests/vk_fake_loader.c); missing = the library SDL is told to open is not there; broken = a file that is no
+#   library; no-entry = a library without vkGetInstanceProcAddr; ours-broken = SDL finds the stand-in, our own look-up a broken file.
+# outcome: start = "Vulkan cannot start: REASON; using the standard renderer"; stop = started, one restart, then "Vulkan stopped: REASON;
+#   using the standard renderer"; run = no line at all, Vulkan stays.
+missing | - | sdl | start | Failed to load
+broken | - | sdl | start | Failed to load
+no-entry | - | sdl | start | vkGetInstanceProcAddr
+ours-broken | - | sdl | start | no Vulkan loader on this system
+ok | no-surface-extension | sdl | start | VK_KHR_surface
+ok | no-create-instance | sdl | start | the Vulkan loader has no vkCreateInstance
+ok | no-driver | sdl | start | vkCreateInstance failed (-9)
+ok | no-function | sdl | start | the Vulkan loader has no vkCmdDraw
+ok | no-surface | sdl | start | the window has no Vulkan surface
+ok | devices-fail | sdl | start | vkEnumeratePhysicalDevices failed (-3)
+ok | no-device | sdl | start | no usable Vulkan device (0 found
+ok | no-graphics | sdl | start | no usable Vulkan device (1 found
+ok | no-present | sdl | start | no usable Vulkan device (1 found
+ok | no-swapchain | sdl | start | no usable Vulkan device (1 found
+ok | no-format | sdl | start | no usable Vulkan device (1 found
+ok | device-fails | sdl | start | vkCreateDevice failed (-3) on stand-in
+ok | no-window-format | sdl | start | finding a plain 8-bit format for the window
+ok | no-pipeline | sdl | start | vkCreateGraphicsPipelines
+ok | no-chain | stops | stop | vkCreateSwapchainKHR
+ok | surface-lost | stops | stop | the window's surface was lost
+ok | minimised | minimised | run | -
