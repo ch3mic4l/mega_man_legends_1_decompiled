@@ -55,6 +55,7 @@ int main(void) {
     music = 0;
     assert(pc_fast_loading_skip());
     ++stats.xa_to_sink;
+    assert(!pc_fast_loading_skip());
     pc_fast_loading_pass(2, 3);
     pc_fast_loading_pass(2, 3);
     assert(!pc_fast_loading_skip());

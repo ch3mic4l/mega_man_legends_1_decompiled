@@ -642,6 +642,8 @@ static void on_input_pass(const PcPassEvent *ev) {
     if (trace_state) {
         static int last_main = -1, last_step = -1, last_playing = -1;
         static int skipping;
+        static u32 last_xa;
+        PcCdStats drive;
         u32 window = *PS1_P(const u32, PS1_STAGE_WINDOW);
         int playing = pc_snd_seq_playing(0, 0);
         int area = (u8)D_800C1B61[0];
@@ -652,6 +654,11 @@ static void on_input_pass(const PcPassEvent *ev) {
                                     PC_PAD_CROSS | PC_PAD_CIRCLE | PC_PAD_SQUARE | PC_PAD_TRIANGLE |
                                     PC_PAD_L1 | PC_PAD_R1 | PC_PAD_L2 | PC_PAD_R2)) != 0;
 
+        pc_cd_get_stats(&drive);
+        if (drive.xa_to_sink != last_xa) {
+            if (!last_xa) print_state("first XA sector", ev);
+            last_xa = drive.xa_to_sink;
+        }
         if (skipping != pc_fast_loading_skip()) {
             skipping = !skipping;
             print_state(skipping ? "fast wait begin" : "fast wait end", ev);

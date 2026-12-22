@@ -12,7 +12,6 @@ extern s16 Fade_timer[];
 
 static int requested, loading, fast, saved_cpu, saved_seek;
 static u32 last_xa;
-static int streaming;
 
 void pc_fast_loading_set(int on) {
     requested = on != 0;
@@ -44,18 +43,17 @@ void pc_fast_loading_pass(int state, int stage) {
             if (saved_cpu) pc_cpu_time_enable(0);
             pc_cd_get_stats(&stats);
             last_xa = stats.xa_to_sink;
-            streaming = 0;
         }
-    }
-    if (fast) {
-        pc_cd_get_stats(&stats);
-        if (stats.xa_to_sink != last_xa) streaming = 1;
     }
 }
 
 /* Suppress only window presentation and its wall-clock wait. Keep the
  * callbacks, CD transfers, virtual clock, input and frame dumps running. */
 int pc_fast_loading_skip(void) {
-    return fast && !streaming && !D_80098788 && !Fade_timer[0] &&
+    PcCdStats stats;
+    if (!fast) return 0;
+    /* A sector may arrive between the pass observer and this vblank. */
+    pc_cd_get_stats(&stats);
+    return stats.xa_to_sink == last_xa && !D_80098788 && !Fade_timer[0] &&
            !pc_snd_seq_playing(0, 0) && Cd_is_busy();
 }
