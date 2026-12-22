@@ -16,14 +16,17 @@ A line a parent added (it has more copies than the merge base) is KEPT only when
       and the result's line has every element of both, unchanged and in each one's order, and is otherwise the same (`plain_list`).
 Every other one is LOST: a finding, whatever the result has instead (another number, sign, order or wrapping, a comment, another file).
 A line both parents added is asked for as often as git's own merge has it; within one conflict, as often as one parent has it there.
-Also findings: a file, a file's deletion, a binary file, a submodule or a file mode a parent changed and the result does not have.
+Also findings: a file, a file's deletion or new name, a binary file, a submodule or a file mode a parent changed and the result does not have.
 
 Notes (printed, no finding: rule (a) holds, and a reader decides):
   another place   the line is in the file, but in another function (C, Python) or under another heading (.md) than the parent put it
   its own lines   lines the resolution wrote that neither parent has: an `if (0)`, `#if 0` or `/*` around a kept line shows here
   taken out       lines a parent took out and the result has again
   one conflict    lines both parents added within one conflict that the result has less often than both together
+  both have it    lines (or a whole file) of the base that both parents still have and the result does not
 Left out: docs/claims.md (tools/claimslint.py owns it) and blank lines.
+Not seen, for the line is there: lines in another order within a function; a line with another indentation (Python: another block); a line
+under an `if` or `#if` a parent already has; another place in a file that is no C, Python or .md; two Python classes' methods of one name.
 
 A loss that is meant needs its reason in a commit message, at the line's start:
   in the merge's own message                   Merge-dropped: PATH: why
@@ -224,6 +227,19 @@ def in_order(some, all_):
     return all(x in rest for x in some)
 
 
+def in_comment(file, key, path):
+    """True when the line KEY stands in a block comment or a Python text block, as far as the marks before it tell."""
+    before = []
+    for k, line in file.rows:
+        if k == key:
+            break
+        before.append(line)
+    text = b"\n".join(before)
+    if path.endswith(".py"):
+        return any(text.count(q) % 2 for q in (b'"""', b"'''"))
+    return any(text.rfind(a) > text.rfind(b) for a, b in ((b"/*", b"*/"), (b"<!--", b"-->")))
+
+
 def kept_list(key, n, path, parts, mine, other, now, was):
     """True when rule (b) keeps KEY, a line parent N (0 or 1) added."""
     one = plain_list(key, path)
@@ -243,7 +259,8 @@ def kept_list(key, n, path, parts, mine, other, now, was):
                 # the result's line: there once, and no line that the base, or a parent in another place, has
                 if (got and copies == 1 and got[0] == one[0] and set(got[1]) == {*one[1], *two[1]} and in_order(one[1], got[1])
                         and in_order(two[1], got[1]) and not any(w and w.count[new] for w in was)
-                        and mine.count[new] == 0 and other.count[new] == now.count[theirs] == (new == theirs)):
+                        and mine.count[new] == 0 and other.count[new] == now.count[theirs] == (new == theirs)
+                        and not in_comment(now, new, path)):
                     return True
     return False
 
@@ -301,7 +318,7 @@ def merge_losses(root, sha, parents):
         git_has = Conflicts(before.get(path), *parents)
         if git_has.least is None:
             out.append(Loss(path, "both parents", "conflict here, and git's conflict marks cannot be told from the file's own lines"))
-        added, missing, own_shown = [], [], False
+        added, missing, own_shown, both_shown = [], [], False, False
         for n in (0, 1):
             who = f"parent {n + 1}"
             mine, theirs = side[n].get(path), side[1 - n]
@@ -317,23 +334,38 @@ def merge_losses(root, sha, parents):
                 gone = any(was) and not any(path in names.values() for names in renamed[n])
                 if gone and path in result:
                     out.append(Loss(path, who, "deleted the file, the result has it"))
+                new_name = next((new for names in renamed[n] for new, old in names.items() if old == path), None)
+                if new_name and path in result:
+                    out.append(Loss(path, who, f"renamed the file to {new_name}, the result has the old name"))
                 continue
+            other = next((theirs[o] for o in [path, *olds] if o in theirs), none)
+            if not both_shown and other.entry and all(was):
+                both_shown = True
+                if now is None:
+                    out.append(Loss(path, "both parents", "", notes=(("both parents have the file, the result does not", ()),)))
+                else:
+                    gone = mine.count & other.count
+                    for w in was:
+                        gone &= w.count
+                    gone -= now.count
+                    if gone and not now.opaque:
+                        out.append(Loss(path, "both parents", "", notes=(
+                            (f"the resolution took out {gone.total()} line(s) both parents have", shown(gone)),)))
             changed = [w is None or (w.oid, w.mode) != (mine.oid, mine.mode) for w in was]
             if not any(changed):
                 continue
             if now is None:
                 now = none
-                if mine.opaque or not mine.count:
+                if mine.opaque or not any(mine.count - (w or none).count for w in was):
                     out.append(Loss(path, who, "added or changed the file, the result does not have it"))
                     continue
-            elif any(w is not None and w.mode != mine.mode for w in was) and now.mode != mine.mode:
+            elif any((w.mode if w else "100644") != mine.mode for w in was) and now.mode != mine.mode:
                 out.append(Loss(path, who, f"set mode {mine.mode}, the result has {now.mode}"))
             if mine.opaque or now.opaque:
                 if now.oid != mine.oid and any(w is None or w.oid != mine.oid for w in was):
                     kind = "the submodule" if mine.entry.kind == "commit" else "a binary file"
                     out.append(Loss(path, who, f"changed {kind}, the result has another version"))
                 continue
-            other = next((theirs[o] for o in [path, *olds] if o in theirs), none)
             lost, new, back = Counter(), None, None
             for w in was:                                       # with several merge bases the one that asks for most decides
                 w = w or none

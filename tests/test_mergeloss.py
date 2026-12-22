@@ -191,6 +191,20 @@ def test_a_full_list_that_stood_elsewhere_keeps_nothing(repo, capsys):
     assert code == 1 and '    "a.c", "m.c",\n' in out
 
 
+@pytest.mark.parametrize("path, top, end", [("a.c", "/*\n", "*/\n"), ("a.py", '"""\n', '"""\n'), ("a.md", "<!--\n", "-->\n")])
+def test_a_list_in_a_block_comment_is_no_list(repo, capsys, path, top, end):
+    f = lambda new, a=top, b=end: {path: edit("line 5\n", a + new + b)}  # noqa: E731
+    lists = "a.c b.c\n", "a.c b.c m.c\n", "a.c b.c y.c\n", "a.c b.c m.c y.c\n"
+    code, out = merged(repo, capsys, *map(f, lists))
+    assert code == 1 and "    a.c b.c m.c\n" in out and "    a.c b.c y.c\n" in out
+    assert merged(repo, capsys, *(f(x, top + end, "") for x in lists))[0] == 0         # after a closed one it is a list
+
+
+def test_an_import_list_counts_in_python_only(repo, capsys):
+    code, out = both_changed(repo, capsys, "import a\n", "import a, m\n", "import a, y\n", "import a, m, y\n")
+    assert code == 1 and "    import a, m\n" in out
+
+
 def test_a_list_only_one_side_changed_is_no_merged_list(repo, capsys):
     code, out = both_changed(repo, capsys, '"a.c",\n', '"a.c", "m.c",\n', '"a.c",\nyours\n', '"a.c", "m.c", "z.c",\nyours\n')
     assert code == 1 and '    "a.c", "m.c",\n' in out
@@ -228,6 +242,24 @@ def test_a_line_a_parent_took_out_that_is_back_is_a_note(repo, capsys):
     code, out = both_changed(repo, capsys, "k\nold\n", "k\n", "k\nold\nyours\n", "k\nold\nyours\n")
     assert code == 0 and "parent 1 took out 1 line(s) the result has again\n    old\n" in out
     assert "note" not in both_changed(repo, capsys, "k\nold\n", "k\n", "k\nold\nyours\n", "k\nyours\n")[1]
+
+
+def test_a_line_both_parents_have_that_is_gone_is_a_note(repo, capsys):
+    result = edit("line 7\n", "", edit("line 5\n", "line 5\nmine a\nmine b\nyours\n"))
+    code, out = merged(repo, capsys, {"a.c": BODY}, {"a.c": ONE}, {"a.c": TWO}, {"a.c": result})
+    assert code == 0 and "the resolution took out 1 line(s) both parents have\n    line 7\n" in out
+    base = {"a.c": BODY, "b.c": "b\n"}                           # and a whole file no parent touched
+    code, out = merged(repo, capsys, base, {**base, "a.c": ONE}, base, {"a.c": ONE})
+    assert code == 0 and "b.c: both parents have the file, the result does not" in out
+
+
+def test_order_and_indentation_are_not_judged(repo, capsys):
+    """Known limits (the docstring's "Not seen"): rule (a) counts lines and leaves blanks aside."""
+    code, out = both_changed(repo, capsys, "init();\nstart();\n", "start();\ninit();\n", "init();\nstart();\nyours\n", "init();\nstart();\nyours\n")
+    assert code == 0 and "note" not in out
+    f = lambda new: {"a.py": edit("line 5\n", new)}  # noqa: E731
+    code, out = merged(repo, capsys, f("k\n"), f("k\nenable()\n"), f("k\nif x:\n    y()\n"), f("k\nif x:\n    y()\n    enable()\n"))
+    assert code == 0 and "note" not in out
 
 
 def test_a_line_both_sides_added(repo, capsys):
@@ -335,6 +367,13 @@ def test_a_changed_file_the_other_side_deleted(repo, capsys):
     assert code == 1 and "a.c: parent 2 deleted the file, the result has it" in out
 
 
+@pytest.mark.parametrize("mine", [edit("line 3\n", ""), ("100755", BODY)], ids=["a line taken out", "mode"])
+def test_a_file_changed_without_a_new_line_the_result_lacks(repo, capsys, mine):
+    base = {"a.c": BODY, "k": "k\n"}
+    code, out = merged(repo, capsys, base, {**base, "a.c": mine}, {**base, "k": "new\n"}, {"k": "new\n"})
+    assert code == 1 and "a.c: parent 1 added or changed the file, the result does not have it" in out
+
+
 def test_a_deletion_undone_without_a_conflict(repo, capsys):
     base = {"a.c": BODY, "k": "k\n"}
     code, out = merged(repo, capsys, base, {"k": "k\n"}, {**base, "k": "k2\n"}, {**base, "k": "k2\n"})
@@ -354,6 +393,23 @@ def test_renames(repo, capsys):
     # the side that renames also adds, and the result keeps the old name without the line
     code, out = merged(repo, capsys, {"old.c": LONG}, {"new.c": more}, {"old.c": LONG}, {"old.c": LONG})
     assert code == 1 and "    mine 1\n" in out
+
+
+def test_a_lost_rename(repo, capsys):
+    base, two = {"old.c": LONG, "k": "k\n"}, {"old.c": LONG, "k": "new\n"}
+    want = "old.c: parent 1 renamed the file to new.c, the result has the old name"
+    for result in (two, {**two, "new.c": LONG}):                # the old name alone, or both
+        code, out = merged(repo, capsys, base, {"new.c": LONG, "k": "k\n"}, two, result)
+        assert code == 1 and want in out
+    assert merged(repo, capsys, base, {"new.c": LONG, "k": "k\n"}, two, {"new.c": LONG, "k": "new\n"})[0] == 0
+
+
+def test_a_file_the_resolution_renamed_is_read_under_its_new_name(repo, capsys):
+    one, two = LONG + "mine 1\n", "yours 1\n" + LONG
+    args = ({"a.c": LONG}, {"a.c": one}, {"a.c": two})
+    assert merged(repo, capsys, *args, {"c.c": "yours 1\n" + one})[0] == 0
+    code, out = merged(repo, capsys, *args, {"c.c": two})
+    assert code == 1 and "    mine 1\n" in out and "yours 1" not in out.split("parent 1 added")[1]
 
 
 def test_renames_do_not_depend_on_the_configuration(repo, capsys):
@@ -379,6 +435,12 @@ def test_a_submodule_both_moved(repo, capsys):
 def test_a_file_mode_dropped(repo, capsys):
     base = {"run.sh": BODY, "k": "k\n"}
     code, out = merged(repo, capsys, base, {**base, "run.sh": ("100755", BODY)}, {**base, "k": "k2\n"}, {**base, "k": "k2\n"})
+    assert code == 1 and "run.sh: parent 1 set mode 100755, the result has 100644" in out
+
+
+def test_the_mode_of_a_new_file_dropped(repo, capsys):
+    base = {"k": "k\n"}
+    code, out = merged(repo, capsys, base, {**base, "run.sh": ("100755", BODY)}, {"k": "k2\n"}, {"k": "k2\n", "run.sh": BODY})
     assert code == 1 and "run.sh: parent 1 set mode 100755, the result has 100644" in out
 
 
