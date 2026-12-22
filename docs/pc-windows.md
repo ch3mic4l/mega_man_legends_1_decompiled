@@ -351,7 +351,9 @@ Eight threads each issue 128 writes at their own offsets through one descriptor;
 checked. `pwrite` uses a separate `ReOpenFile` handle with `FILE_FLAG_OVERLAPPED`, since an OVERLAPPED passed to a synchronous handle
 would still move its cursor ([Microsoft ReOpenFile documentation](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-reopenfile)).
 
-Paths retain the existing narrow CRT interface: names must fit `PATH_MAX` and be representable in the process ANSI code page. UNC,
+Paths retain the existing narrow CRT interface: names must fit `PATH_MAX` in UTF-8 bytes. The process code page is UTF-8
+(`src/pc/win/utf8.manifest` in `pc_game.rc`, Windows 10 1903 and later; m7-win20a), so any letters work; an older Windows ignores the
+manifest and takes only names in its own code page. UNC,
 device and alternate-stream output paths are refused. This is a fail-closed output policy, not a general Windows POSIX emulation;
 CRT mode bits and the remaining fork/locking/card limitations in the dependency table are unchanged.
 
