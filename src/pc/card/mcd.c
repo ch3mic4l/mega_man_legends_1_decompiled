@@ -403,6 +403,16 @@ static McdResult save_slot(const uint8_t *img, unsigned slot, McdEntry *entry) {
     return MCD_OK;
 }
 
+int card20_slot_time(const uint8_t *img, unsigned slot, Card20Extra *out) {
+    McdEntry entry;
+    if (!img || slot >= 5 || save_slot(img, slot, &entry) != MCD_OK) return 0;
+    const uint8_t *block = img + entry.block * MCD_BLOCK;
+    if (!card20_read(block, out)) {
+        *out = (Card20Extra){CARD20_IMPORTED, (uint64_t)rd32(block + 0x180) * 1000 / 30};
+    }
+    return 1;
+}
+
 int card20_save_block(const uint8_t *img, uint32_t block) {
     McdEntry e;
     for (unsigned i = 0; i < 5; i++)
@@ -438,18 +448,4 @@ McdResult card20_copy(const uint8_t *src, unsigned from, uint8_t *dst, unsigned 
     memcpy(block, src + a.block * MCD_BLOCK, MCD_BLOCK);
     imported(block);
     return MCD_OK;
-}
-
-int card20_path(const char *source, char *dest, size_t size) {
-    const char *dot = strrchr(source, '.');
-    const char *slash = strrchr(source, '/');
-    size_t n = strlen(source);
-    if (!n || n + sizeof("-2.0") > size || source[n - 1] == '/') return -1;
-    size_t stem = dot && dot > (slash ? slash + 1 : source) ? (size_t)(dot - source) : n;
-    if ((stem >= 4 && !memcmp(source + stem - 4, "-2.0", 4)) ||
-        (n >= 4 && !memcmp(source + n - 4, "-2.0", 4))) return -1;
-    memcpy(dest, source, stem);
-    memcpy(dest + stem, "-2.0", 4);
-    memcpy(dest + stem + 4, source + stem, n - stem + 1);
-    return 0;
 }

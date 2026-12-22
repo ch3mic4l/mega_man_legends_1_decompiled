@@ -20,6 +20,8 @@
 #include "gpu_vk.h"
 
 #include "vk_device.h"
+#include "dither.h"
+#include "prim.h"
 
 #include <stdint.h>
 #include <stdio.h>
@@ -58,7 +60,7 @@ typedef struct {
     u8 r, g, b, flags;
     u16 page_x, page_y, clut_x, clut_y;
     s16 tri[6];         /* the triangle's three positions (x, y each), the same on its three vertices */
-    u8 mode, unused[3];
+    u8 mode, window[3];
 } Vertex;
 
 /* x1 and y1 exclusive; empty when x0 >= x1 or y0 >= y1 */
@@ -83,6 +85,7 @@ static struct {
     char error[256];
     VkDev dev;
     u32 scale;
+    int scaled_pattern;
     VkImage rt, tex, stage;
     VkDeviceMemory rt_mem, tex_mem, stage_mem;
     VkImageView rt_view, tex_view;
@@ -115,6 +118,7 @@ static struct {
     int wr_active;
     u32 wr_x, wr_y, wr_w, wr_h, wr_idx;
     u16 *wr_buf;
+    VkReadPort port;
     GpuVkStats stats;
 } g;
 
@@ -177,6 +181,7 @@ static Rect draw_area(void) {
 }
 
 static void dirty_add(Rect r) {
+    g.port.valid = 0;
     r = rect_clip_vram(r);
     if (rect_empty(r)) {
         return;
@@ -430,12 +435,6 @@ static void write_region(u32 x, u32 y, u32 w, u32 h, const u16 *src, u32 stride)
 /* ---- primitives --------------------------------------------------------------------------------------------- */
 
 typedef struct {
-    s32 x, y;
-    u32 r, g, b;
-    u32 u, v;
-} Vtx;
-
-typedef struct {
     u32 flags;
     u32 mode;       /* MODE_* */
     u32 page_x, page_y, clut_x, clut_y;
@@ -502,7 +501,10 @@ static void put_vertex(const Vtx *v, const Vtx *const tri[3], const Tex *t) {
         o->tri[2 * i + 1] = (s16)tri[i]->y;
     }
     o->mode = (u8)t->mode;
-    memset(o->unused, 0, sizeof(o->unused));
+    /* E2 can change between primitives in one batch. Keep it with the vertex. */
+    for (i = 0; i < 3; i++) {
+        o->window[i] = (u8)(g.tex_window >> (8 * i));
+    }
 }
 
 static void put_triangle(const Vtx *a, const Vtx *b, const Vtx *c, const Tex *t) {
@@ -606,6 +608,7 @@ static void exec_polygon(const u32 *w) {
     u32 nv = quad ? 4u : 3u;
     u32 idx = 1, i, clut = 0, tpage = 0;
     int big;
+    int dither = vk_dither_enabled(g.draw_mode, g.scale, g.scaled_pattern);
     Vtx v[4];
     Tex t;
 
@@ -641,7 +644,7 @@ static void exec_polygon(const u32 *w) {
         v[i].y = sext11((u32)(v[i].y + g.off_y));
     }
     if (tex) {
-        int plain = (c & 1u) == 0 && ((g.draw_mode >> 9) & 1u) == 0;    /* modulated and not dithered (page bits 9-10 stay) */
+        int plain = (c & 1u) == 0 && !dither;    /* modulated and not dithered (page bits 9-10 stay) */
 
         g.draw_mode = (g.draw_mode & ~TPAGE_ATTR_MASK) | (tpage & TPAGE_ATTR_MASK);
         tex_setup(&t, clut, (int)(c & 1u));
@@ -649,6 +652,9 @@ static void exec_polygon(const u32 *w) {
         t.mode = (plain && gouraud ? MODE_PAIRS : 0u) | (plain && (c & 2u) != 0 ? MODE_SPAN : 0u);
     }
     t.mode |= mode_bits((int)((c >> 1) & 1u));
+    if (dither && (tex ? !(c & 1u) : gouraud)) {
+        t.mode |= MODE_DITHER;
+    }
     if (big) {
         g.stats.dropped_size++;
         return;
@@ -840,6 +846,66 @@ static u32 copy_h(u32 size_word) {
     return (((size_word >> 16) - 1u) & 0x1FFu) + 1u;
 }
 
+/* Reuse the ordinary blend, mask and scissor path for a covered line pixel.
+ * Both segment endpoints count, including a polyline joint drawn twice. */
+void vk_line_pixel(Vtx p, u32 mode) {
+    Vtx v[4] = {p, p, p, p};
+    Tex t = {0};
+
+    t.mode = mode;
+    v[1].x++;
+    v[2].y++;
+    v[3].x++;
+    v[3].y++;
+    put_primitive(v, 4, &t);
+}
+
+static void exec_line(const u32 *w, u32 count) {
+    u32 cmd = w[0] >> 24, mode = mode_bits(cmd & 2u);
+    u32 end = count - ((cmd >> 3) & 1u); /* omit the polyline terminator */
+    u32 i = 2;
+    Vtx prev = {0};
+
+    if (vk_dither_enabled(g.draw_mode, g.scale, g.scaled_pattern)) {
+        mode |= MODE_DITHER;
+    }
+    parse_rgb(w[0], &prev);
+    parse_xy(w[1], &prev);
+    while (i < end) {
+        Vtx next = prev;
+
+        if (cmd & 16u) {
+            parse_rgb(w[i++], &next);
+        }
+        parse_xy(w[i++], &next);
+        if (edge_too_big(&prev, &next)) {
+            g.stats.dropped_size++;
+        } else {
+            Vtx a = prev, b = next;
+
+            a.x = sext11((u32)(a.x + g.off_x));
+            a.y = sext11((u32)(a.y + g.off_y));
+            b.x = sext11((u32)(b.x + g.off_x));
+            b.y = sext11((u32)(b.y + g.off_y));
+            vk_line_segment(a, b, mode);
+        }
+        prev = next;
+    }
+}
+
+static void exec_copy(const u32 *w) {
+    u32 width = copy_w(w[3]), height = copy_h(w[3]);
+
+    if (gpu_vk_read_vram(0, 0, VRAM_W, VRAM_H, g.port.pixels)) {
+        vk_copy_words(g.port.pixels, g.wr_buf, w[1], w[2], width, height, g.mask_set, g.mask_check);
+        write_wrapped(w[2] & 1023u, (w[2] >> 16) & 511u, width, height, g.wr_buf);
+    }
+}
+
+u32 gpu_vk_gpuread(void) {
+    return vk_read_word(&g.port);
+}
+
 static u32 polyline_words(const u32 *w, u32 avail) {
     u32 step = ((w[0] >> 28) & 1u) ? 2u : 1u;
     u32 idx = step == 2 ? 4u : 3u;
@@ -956,9 +1022,11 @@ u32 gpu_vk_gp0(const u32 *words, u32 count) {
         case 3:
             exec_rect(words + i);
             break;
-        case 2:     /* lines: a later task */
-        case 4:     /* VRAM to VRAM: a later task (the game sends none) */
-            g.stats.skipped++;
+        case 2:
+            exec_line(words + i, need);
+            break;
+        case 4:
+            exec_copy(words + i);
             break;
         case 5:
             g.wr_x = words[i + 1] & 0x3FFu;
@@ -968,7 +1036,12 @@ u32 gpu_vk_gp0(const u32 *words, u32 count) {
             g.wr_idx = 0;
             g.wr_active = 1;
             break;
-        case 6:     /* the port read: gpu_vk_read_vram is the readback */
+        case 6:
+            g.port.x = words[i + 1] & 1023u;
+            g.port.y = (words[i + 1] >> 16) & 511u;
+            g.port.w = copy_w(words[i + 2]);
+            g.port.index = 0;
+            g.port.remaining = g.port.w * copy_h(words[i + 2]);
             break;
         default:
             if (cmd >= 0xE1 && cmd <= 0xE6) {
@@ -988,6 +1061,7 @@ static void env_reset(void) {
     g.off_x = g.off_y = 0;
     g.mask_set = g.mask_check = 0;
     g.wr_active = 0;
+    g.port.remaining = 0;
 }
 
 void gpu_vk_gp1(u32 word) {
@@ -1000,6 +1074,7 @@ void gpu_vk_gp1(u32 word) {
         break;
     case 0x01:
         g.wr_active = 0;
+        g.port.remaining = 0;
         break;
     default:
         break;
@@ -1019,6 +1094,7 @@ void gpu_vk_reset(void) {
         return;
     }
     env_reset();
+    g.port.latch = 0;
     exec_fill(clear);       /* a fill's height field holds at most 511 lines: the last row apart */
     exec_fill(last_row);
     tex_sync();
@@ -1081,6 +1157,10 @@ const char *gpu_vk_device_name(void) {
 
 int gpu_vk_device_is_cpu(void) {
     return g.ready && g.dev.props.deviceType == VK_PHYSICAL_DEVICE_TYPE_CPU;
+}
+
+void gpu_vk_scaled_dither(int enabled) {
+    g.scaled_pattern = enabled != 0;
 }
 
 u32 gpu_vk_scale(void) {

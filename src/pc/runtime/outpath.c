@@ -289,8 +289,10 @@ int pc_out_final_unchanged(const char *path, const PcOutState *s, char *err, siz
 
 #ifdef _WIN32
 #define path_compare _stricmp
+#define path_compare_n _strnicmp
 #else
 #define path_compare strcmp
+#define path_compare_n strncmp
 #endif
 
 int pc_out_name_same(const PcOutName *a, const PcOutName *b) {
@@ -306,4 +308,14 @@ int pc_out_name_listed(const char *path, const char *real, const PcOutName *list
         }
     }
     return 0;
+}
+
+static int numbered(const char *name, const char *stem, const char *suffix) {
+    size_t n = strlen(stem), digits = path_compare_n(name, stem, n) == 0 ? strspn(name + n, "0123456789") : 0;
+
+    return digits != 0 && path_compare(name + n + digits, suffix) == 0;
+}
+
+int pc_out_name_numbered(const PcOutName *name, const PcOutName *stem, const char *suffix) {
+    return numbered(name->path, stem->path, suffix) || numbered(name->real, stem->real, suffix);
 }

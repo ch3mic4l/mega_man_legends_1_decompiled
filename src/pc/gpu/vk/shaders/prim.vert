@@ -15,7 +15,7 @@ layout(location = 2) in uvec4 a_col;    /* r, g, b (8 bit), flags */
 layout(location = 3) in uvec4 a_tex;    /* texture page x, y and CLUT x, y in VRAM */
 layout(location = 4) in ivec4 a_tri01;  /* the triangle's first two vertices (x, y, x, y), the same on its three vertices */
 layout(location = 5) in ivec2 a_tri2;   /* its third */
-layout(location = 6) in uvec4 a_mode;   /* the second flag byte (prim.frag: MODE_*), three unused bytes */
+layout(location = 6) in uvec4 a_mode;   /* the second flag byte (prim.frag: MODE_*), three bytes of E2 */
 
 layout(location = 0) out vec3 v_col;
 layout(location = 1) out vec2 v_uv;
@@ -35,5 +35,5 @@ void main() {
     v_tex = a_tex;
     v_tri01 = a_tri01;
     v_tri2 = a_tri2;
-    v_mode = a_mode.x;
+    v_mode = a_mode.x | (a_mode.y << 8) | (a_mode.z << 16) | (a_mode.w << 24);
 }

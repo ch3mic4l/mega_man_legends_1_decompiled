@@ -34,9 +34,10 @@ int pc_launcher_shift_held(void);
 /* Edits the supplied settings, saving to config_path only on Start with a verified disc.
  * While a native picker is open, launcher controls and window close are deferred.
  * An SDL quit event still exits the launcher.
+ * cards: bit 0 and 1 for memory card 1 and 2 taken from the settings, not from the command line; Start needs a usable path only for those.
  * The standalone demo can pass NULL to suppress persistence.
  * Returns PC_LAUNCHER_START, PC_LAUNCHER_QUIT, or -1 with an error message. */
-int pc_launcher_run(PcUserConfig *config, const char *config_path, char *err, size_t size);
+int pc_launcher_run(PcUserConfig *config, const char *config_path, unsigned cards, char *err, size_t size);
 
 #ifdef __cplusplus
 }

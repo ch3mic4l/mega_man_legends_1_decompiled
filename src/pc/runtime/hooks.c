@@ -23,6 +23,7 @@ static const PcAimHooks *aim_hooks;
 static PcHookFn features_pass_fn;
 static PcPassObserver pass_observer;
 static PcPassObserver input_observer;
+static const PcDrawObserver *draw_observer;
 static u32 cd_finishes;                 /* entries of Cd_request_finish */
 static u32 tops_since_finish;           /* loop tops reached since the latest one */
 
@@ -38,6 +39,10 @@ PcHookFn pc_hooks_set_pads_update(PcHookFn fn) {
 
     pads_update_fn = fn;
     return old;
+}
+
+void pc_hooks_set_features_pass(PcHookFn fn) {
+    features_pass_fn = fn;
 }
 
 PcHookFn pc_hooks_set_pass_start(PcHookFn fn) {
@@ -69,10 +74,6 @@ int pc_hook_manual_aim(void *rec, int *manual) {
 
 void pc_hook_player_placed(void *rec) {
     if (aim_hooks != NULL) aim_hooks->player_placed(rec);
-}
-
-void pc_hooks_set_features_pass(PcHookFn fn) {
-    features_pass_fn = fn;
 }
 
 void pc_hook_pads_update(void) {
@@ -160,6 +161,10 @@ void pc_hook_cpu_mask_halfword(int set) {
 void pc_hook_cpu_threads(void) {
     static u32 rtpt_seen;
     u32 rtpt = pc_gte_rtpt_count();
+
+    if (draw_observer != NULL) {
+        draw_observer->built();
+    }
 
     pc_cpu_time_charge(PC_CPU_THREADS_PASS_DECICYCLES);
     pc_cpu_time_charge_n(rtpt - rtpt_seen, PC_CPU_RTPT_DECICYCLES);
@@ -263,6 +268,28 @@ void pc_hooks_set_input_observer(PcPassObserver fn) {
     input_observer = fn;
 }
 
+void pc_hooks_set_draw_observer(const PcDrawObserver *o) {
+    draw_observer = o;
+}
+
+void pc_hook_draw_tile(unsigned cell, int depth) {
+    if (draw_observer != NULL) {
+        draw_observer->source(PC_DRAW_TILE, cell, depth);
+    }
+}
+
+void pc_hook_draw_source(int kind, const void *obj, int depth) {
+    if (draw_observer != NULL) {
+        draw_observer->source(kind, PS1_A(obj), depth);
+    }
+}
+
+void pc_hook_draw_reject(int reason, int depth, unsigned uv01, unsigned uv23) {
+    if (draw_observer != NULL) {
+        draw_observer->reject(reason, depth, uv01, uv23);
+    }
+}
+
 /* digits only, 1 .. 2^31 - 1; *end is left after the number */
 static int parse_number(const char *s, const char **end, u32 *out) {
     uint64_t v = 0;
@@ -336,7 +363,7 @@ void pc_hook_frame(void) {
     frame_calls++;
     tops_since_finish++;
     /* The order at the top of a pass, for every hook that shares it:
-     *   1. what sets the features up (the option table's slot, pc_hooks_set_features_pass: it may switch a feature on or off for this pass);
+     *   1. the option table sets the features up for this pass;
      *   2. the pass start: the features take the pass's input (pc_game: 2.0 aim closes its last pass, then the input layer takes the look);
      *   3. the observers, which see the pass as 1 and 2 left it: the scripted pad input first, then the pass observer (dumps, traces);
      *   4. the frame bound. */
@@ -346,12 +373,15 @@ void pc_hook_frame(void) {
     if (pass_start_fn != NULL) {
         pass_start_fn();
     }
-    if (pass_observer != NULL || input_observer != NULL) {
+    if (pass_observer != NULL || input_observer != NULL || draw_observer != NULL) {
         PcPassEvent ev;
 
         ev.pass = frame_calls;
         ev.cd = cd_finishes;
         ev.since = cd_finishes == 0 ? 0 : tops_since_finish;
+        if (draw_observer != NULL) {
+            draw_observer->top(&ev);
+        }
         if (input_observer != NULL) {
             input_observer(&ev);
         }
