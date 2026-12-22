@@ -18,6 +18,7 @@ typedef struct {
 } Entry;
 
 int pc_precise_enabled;
+unsigned pc_precise_clears;
 static Slot fifo[3];
 static Entry *entries;
 static size_t capacity, used;
@@ -31,6 +32,7 @@ static uint16_t pass_counter(void) {
 }
 
 void pc_precise_clear(void) {
+    pc_precise_clears++;
     memset(fifo, 0, sizeof fifo);
     memset(heads, 0, sizeof heads);
     used = 0;
