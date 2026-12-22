@@ -26,8 +26,9 @@ downloads them who does not ask for the Vulkan build.
 
 **System packages: none needed** for the Linux build or for the test (the loader `libvulkan1` is already in the MJS job
 image and on every desktop with a GPU driver). **Windows (MinGW):** the same headers and the same generated shader
-headers; the generator passes the same flags. The job image has MinGW and `make win` runs there, but no job has yet
-compiled the renderer's own files with `MML_VK=1` from a fresh configure, and nothing has run on the Windows PC: task V13.
+headers; the generator passes the same flags. The job image has MinGW and `make win` runs there, and `MML_VK=1
+make win-check` compiles and links the presenter there (m7-winvk20a; `docs/pc-windows.md`, "The Vulkan presenter"). Nothing with Vulkan has run on the
+Windows PC yet: `tools/pc/win/vk_run.py`.
 
 ## What the renderer draws today
 
@@ -319,7 +320,7 @@ their owned files do not overlap. All renderer code stays under `src/pc/gpu/vk/`
 | V10 | The frame's primitive list kept across the flip (item 4 above), no behaviour change | `src/pc/gpu/vk/framelist.c` (new), `gpu_vk.c` (batcher) | V8 | harness unchanged; the list of two frames can be replayed in a test |
 | V11 | Framebuffer effects: capture a stage, list every textured primitive whose page overlaps a display buffer (study R1 (c), "not checked"), make the cases work at N > 1 | `gpu_vk.c` (texture sync), a census script `tools/pc/vk_fbcensus.py` (new) | V9 | the census in this note; each case right at N = 2 |
 | V12 | Options in the game's menu: renderer, scale, fullscreen and resolution | `src/pc/features/renderer_opt.c`, the option table rows | V8, the options-menu task | options change between frames without a restart where possible |
-| V13 | Windows: MinGW compile and link with `MML_VK=1`, the notice in the Windows package, a run on the Windows PC by the orchestrator | `tools/pc/win/configure_win.py` (the M11 block), `tools/pc/win/win_check.sh`, `docs/pc-windows.md` | V7 | `make win` with the renderer; first frame on the Windows PC |
+| V13 (built: m7-winvk20a; the run on the PC is open) | Windows: MinGW compile and link with `MML_VK=1`, the notice in the Windows package, a run on the Windows PC by the orchestrator | `tools/pc/win/configure_win.py` (the M11 block), `tools/pc/win/win_check.sh`, `tools/pc/win/vk_run.py` (new), `docs/pc-windows.md` | V7 | `make win` with the renderer; first frame on the Windows PC |
 | V14 | Speed and layouts: optimal image layouts instead of GENERAL, fewer copies between the two VRAM images, one submit per frame | `gpu_vk.c` | V8 | frame time at N = 4 on the user's machine on record |
 
 ### R2: precise vertices and depth
