@@ -194,13 +194,16 @@ void main() {
          * roundoff just below zero from wrapping to the opposite edge.
          * Rectangles, in contrast, can deliberately cross a page edge. */
         if (!exact) sampleUV = clamp(sampleUV, 0.0, 255.0);
-        ivec2 uv = ivec2(floor(sampleUV + (sprite ? 0.5 : pc.uv_round))) & 255;
+        /* Nearest uses the same texel centres at every scale. Only the
+         * four-tap filter needs the lower corner of the footprint. */
+        bool filtered = !exact && (v_flags & 64u) != 0u;
+        ivec2 uv = ivec2(floor(sampleUV + (filtered ? pc.uv_round : 0.5))) & 255;
         uint t = lookup(uv);
         if (t == 0u) {
             discard;    /* texel 0000h is fully transparent */
         }
         ivec3 t5 = channels(t);
-        if (!exact && (v_flags & 64u) != 0u) {
+        if (filtered) {
             vec2 f = fract(sampleUV);
             vec3 top = mix(vec3(t5), tap(uv + ivec2(1, 0), t), f.x);
             vec3 bottom = mix(tap(uv + ivec2(0, 1), t), tap(uv + ivec2(1, 1), t), f.x);

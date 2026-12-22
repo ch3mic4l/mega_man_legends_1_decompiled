@@ -39,5 +39,7 @@ void main() {
     v_tex = a_tex;
     v_tri01 = a_tri01;
     v_tri2 = a_tri2;
+    v_uv01 = a_uv01;
+    v_uv23 = a_uv23;
     v_mode = a_mode.x | (a_mode.y << 8) | (a_mode.z << 16) | (a_mode.w << 24);
 }
