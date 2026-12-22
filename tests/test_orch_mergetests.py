@@ -84,7 +84,7 @@ def test_directory_selection_rules():
     }
     assert mt.select(["config/lint_baseline/two.yaml"], tests) == {
         "tests/test_f.py": "names config/lint_baseline/ (holds config/lint_baseline/two.yaml)"}
-    assert mt.select(["src/ovl/st05/text.c"], tests) == {"tests/test_g.py": "names src/ovl/st05/ (holds src/ovl/st05/text.c)"}
+    assert mt.select(["src/ovl/st05/title_intro_raid_scenes.c"], tests) == {"tests/test_g.py": "names src/ovl/st05/ (holds src/ovl/st05/title_intro_raid_scenes.c)"}
     # a file the test names keeps rule (b)'s reason
     assert mt.select(["config/lint_baseline/one.yaml"], tests)["tests/test_h.py"] == "names config/lint_baseline/one.yaml"
     assert mt.dir_tokens('x = f"{d}/a/b" + "c/d/" + "e"\n') == {"c/d"}

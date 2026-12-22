@@ -25,8 +25,8 @@ st0d `func_801060A4` retains its address name: the code shows a random action ch
 
 ## m7-names27 r1
 
-Naming-only pass in st0d, then st04, from `d99b150742b2f8fe18462725b7b17d185cca7d36` (BASE: the farmhits tip after m7-names24 r2; no master merge). The per-function identifier substitutions below, reversed in code tokens, restore every file's comment-stripped token stream at BASE (checked per file with a token-level reverse-mapping compare; a scope check found no new name that is a file-scope or header-level identifier or already used in the same function; `make check` byte-identical at each commit). No symbol names were applied. New comments: `St0d_scene_set_latch` and `St0d_scene_turn` (st0d/text_80104C9C.c), `func_801058CC` (st04/text.c) and `func_8010A284` (st04/scene_child_messages.c); other header comments changed only where they named a renamed identifier. The tables list the completed names (59 functions, 96 identifiers); the deferred proposals follow under "Deferred proposals (r1)".
-Naming-only pass in st0d, then st04, from `d99b150742b2f8fe18462725b7b17d185cca7d36` (BASE: the farmhits tip after m7-names24 r2; no master merge). The per-function identifier substitutions below, reversed in code tokens, restore every file's comment-stripped token stream at BASE (checked per file with a token-level reverse-mapping compare; a scope check found no new name that is a file-scope or header-level identifier or already used in the same function; `make check` byte-identical at each commit). No symbol names were applied. New comments: `St0d_scene_set_latch` and `St0d_scene_turn` (st0d/near_actors_and_awards.c), `func_801058CC` (st04/text.c) and `func_8010A284` (st04/text_8010A044.c); other header comments changed only where they named a renamed identifier. The tables list the completed names (59 functions, 96 identifiers); the deferred proposals follow under "Deferred proposals (r1)".
+Naming-only pass in st0d, then st04, from `d99b150742b2f8fe18462725b7b17d185cca7d36` (BASE: the farmhits tip after m7-names24 r2; no master merge). The per-function identifier substitutions below, reversed in code tokens, restore every file's comment-stripped token stream at BASE (checked per file with a token-level reverse-mapping compare; a scope check found no new name that is a file-scope or header-level identifier or already used in the same function; `make check` byte-identical at each commit). No symbol names were applied. New comments: `St0d_scene_set_latch` and `St0d_scene_turn` (st0d/text_80104C9C.c), `func_801058CC` (st04/area_spawns_and_near_actors.c) and `func_8010A284` (st04/scene_child_messages.c); other header comments changed only where they named a renamed identifier. The tables list the completed names (59 functions, 96 identifiers); the deferred proposals follow under "Deferred proposals (r1)".
+Naming-only pass in st0d, then st04, from `d99b150742b2f8fe18462725b7b17d185cca7d36` (BASE: the farmhits tip after m7-names24 r2; no master merge). The per-function identifier substitutions below, reversed in code tokens, restore every file's comment-stripped token stream at BASE (checked per file with a token-level reverse-mapping compare; a scope check found no new name that is a file-scope or header-level identifier or already used in the same function; `make check` byte-identical at each commit). No symbol names were applied. New comments: `St0d_scene_set_latch` and `St0d_scene_turn` (st0d/near_actors_and_awards.c), `func_801058CC` (st04/area_spawns_and_near_actors.c) and `func_8010A284` (st04/text_8010A044.c); other header comments changed only where they named a renamed identifier. The tables list the completed names (59 functions, 96 identifiers); the deferred proposals follow under "Deferred proposals (r1)".
 
 ### st0d/near_actors_and_awards.c
 
@@ -60,7 +60,7 @@ Naming-only pass in st0d, then st04, from `d99b150742b2f8fe18462725b7b17d185cca7
 | `func_8010B6E8` | `arg1` → `angle`, `arg2` → `steps` |
 | `func_8010BB48` | `arg1` → `angle`, `arg2` → `steps` |
 
-### st0d/text.c
+### st0d/boat_shop_scenes.c
 
 30 functions; 56 local/parameter identifiers.
 
@@ -97,7 +97,7 @@ Naming-only pass in st0d, then st04, from `d99b150742b2f8fe18462725b7b17d185cca7
 | `func_8010494C` | `arg1` → `sub_words` |
 | `func_80104BE0` | `arg1` → `halves` |
 
-### st04/text.c
+### st04/area_spawns_and_near_actors.c
 
 2 functions; 2 local/parameter identifiers.
 
@@ -123,12 +123,12 @@ Each of these renames changed an extentlint result against BASE, so the function
 | --- | --- | --- | --- |
 | `st0d/near_actors_and_awards` | `func_8010A670` | `temp_v0` → `child` | extentlint (reverted in `b293bec7f`) |
 | `st0d/near_actors_and_awards` | `func_8010AB1C` | `arg0` → `rec` | extentlint (reverted in `b293bec7f`) |
-| `st0d/text` | `func_80101BE8` | `arg0` → `rec` | extentlint: the access reaches PL_WORK `f00` |
-| `st0d/text` | `func_80101C64` | `arg0` → `rec` | extentlint: the access reaches PL_WORK `f00` |
-| `st0d/text` | `func_80101D3C` | `arg0` → `rec` | extentlint: the access reaches PL_WORK `f00` |
-| `st0d/text` | `func_80104184` | locals | extentlint: untagged byte offsets |
+| `st0d/boat_shop_scenes` | `func_80101BE8` | `arg0` → `rec` | extentlint: the access reaches PL_WORK `f00` |
+| `st0d/boat_shop_scenes` | `func_80101C64` | `arg0` → `rec` | extentlint: the access reaches PL_WORK `f00` |
+| `st0d/boat_shop_scenes` | `func_80101D3C` | `arg0` → `rec` | extentlint: the access reaches PL_WORK `f00` |
+| `st0d/boat_shop_scenes` | `func_80104184` | locals | extentlint: untagged byte offsets |
 
-Skipped, with PLAIN or NEEDED formlint findings at BASE: st0d `func_80100DF0`, `func_8010288C`, `func_801036E0`; st04/text.c `func_8010276C`, `func_80102B38`, `func_801040C8`, `func_8010446C`, `func_80104CB8`; st04/gate_tour_actors.c `func_80106E84`. Also skipped: st0d `func_8010A010` (reads its parameter through a file-local `ORB` macro).
+Skipped, with PLAIN or NEEDED formlint findings at BASE: st0d `func_80100DF0`, `func_8010288C`, `func_801036E0`; st04/area_spawns_and_near_actors.c `func_8010276C`, `func_80102B38`, `func_801040C8`, `func_8010446C`, `func_80104CB8`; st04/gate_tour_actors.c `func_80106E84`. Also skipped: st0d `func_8010A010` (reads its parameter through a file-local `ORB` macro).
 
 ## m7-names52 r1
 
@@ -197,7 +197,7 @@ BASE formlint finding); the `sp10` frame-slot arrays in st09 `slam_and_throwable
 | `func_80109834` | `st0d/near_actors_and_awards.c` | kept | `fac` to `animation` | none |
 | `func_80107EF8` | `st0d/near_actors_and_awards.c` | shortened | `t` to `words` | none |
 | `Stg_near_actor_init` | `st0d/near_actors_and_awards.c` | family's form (st10 copy) | none | none |
-| `func_801029D4` | `st0d/text.c` | kept (+0x4E2 as StgInitA f02) | none | none |
+| `func_801029D4` | `st0d/boat_shop_scenes.c` | kept (+0x4E2 as StgInitA f02) | none | none |
 | `func_8010E800` | `st14/boss_and_lake_group.c` | kept | `r` to `rec` | none |
 | `func_80102104` | `st0e/ruins_actors.c` | kept | none | none |
 | `Stg_near_actor_init` | `st13/objects_and_actors.c` | family's form (st10 copy) | none | none |
@@ -254,7 +254,7 @@ address order, or the caller's message number (`St06_talk_npc_13/14_*`) or the t
 ## m7-stgapply24 r1
 
 BASE 79b62aac4b (Step 0 master merge). Stage families of 4+ copies under ruling 23 (live claims only); `tools/families.py --min-copies 4` lists 149 families with an unnamed stage copy. No rename stays at the tip.
-- **Renamed, then reverted (branchclash):** the three st0d Boat Shop families of the m7-stgname15 r1 proposals (`St0d_spawn_list_and_set_flags_7E1_7E3_*` x4, `St0d_spawn_list_and_tile_mode_3_*` x5, `St0d_spawn_list_once_*` x5; 14 functions in `src/ovl/st0d/text.c`). Each was byte-identical, but `tools/branchclash.py` then reported a CONFLICT in `src/ovl/st0d/text.c` with decomp: m7-mainname17 r1 (running) renames the main callee `func_8001DF10` to `Scene_spawn_list` inside these bodies. The three commits are reverted; the proposal rows are back as they were.
+- **Renamed, then reverted (branchclash):** the three st0d Boat Shop families of the m7-stgname15 r1 proposals (`St0d_spawn_list_and_set_flags_7E1_7E3_*` x4, `St0d_spawn_list_and_tile_mode_3_*` x5, `St0d_spawn_list_once_*` x5; 14 functions in `src/ovl/st0d/boat_shop_scenes.c`). Each was byte-identical, but `tools/branchclash.py` then reported a CONFLICT in `src/ovl/st0d/boat_shop_scenes.c` with decomp: m7-mainname17 r1 (running) renames the main callee `func_8001DF10` to `Scene_spawn_list` inside these bodies. The three commits are reverted; the proposal rows are back as they were.
 - **New proposal:** `Stg_run_state_clear_f48` (family 328, 76 B, st05/st08/st0c/st10/st11): the st0c copy's hand cast word store at +0x48 is an inherited finding, and every copy's file is under a live claim (m7-stgapply25 r1, m7-stgapply26 r1).
 - **Skipped (live claims):** the other 145 families. Their files are under m7-stgapply25 r1 (lane1, running), m7-stgapply26 r1 (lane3, running), m7-stmatch1 r1 (lane4, running), m7-mainname17 r1 (decomp, running), and the CHANGES-reviewed, unmerged m7-stgapply22 r1 (lane3), m7-stgapply23 r1 (lane4) and m7-d16sweep5 r1 / m7-d16sweep5fix r1 (swfix). 105 of them also have two or more copies in one overlay (a name per copy needed).
 - **Still proposals:** `Stg_throwable_fly` (st09, st13: the registry `src/pc/functest/main.c` is under d16sweep5); stgapply16's item 1 (`Stg_actor_wait_or_wake`, `Stg_actor_wander_walk`: st00 under m7-stgapply25, st09 `text.c` and the registry under m7-d16sweep5); row 8040's spawn-list setters (the family is renamed whole or not at all; its st0a and st1b symbol files are under m7-stgapply22, st08/st0c/st0f/st10/st13 under m7-stgapply26, st0b under m7-stgapply25; st19 has no live claim); the 96 B st03/st1b flag-set (m7-stgapply22); `Stg_interactive_object_state` (family 270: m7-d16sweep5, m7-stgapply26, m7-stmatch1).
@@ -394,3 +394,12 @@ Every address-named source file of st0d gets a descriptive name (user 2026-12-20
 | Old | New | Why |
 |---|---|---|
 | `src/ovl/st0d/text_80104C9C.c` | `src/ovl/st0d/near_actors_and_awards.c` | the near-mode actor states and the award objects with their sparks and emitters | <!-- rename:keep -->
+
+## m7-textnames1 r1 (file name, 2.0)
+
+The first source file of st0d renamed (`docs/naming.md` "File names"; `tools/rename.py file`, path-only). A bare `text.c` in an older row of this
+file or of `docs/naming/st0d.md` is this file:
+
+| Old | New | Why |
+|---|---|---|
+| `src/ovl/st0d/text.c` | `src/ovl/st0d/boat_shop_scenes.c` | the Boat Shop's repair, opening and departure scenes and their script actors |

@@ -49,14 +49,14 @@ segments:
     start: 0x4
     vram: 0x80100004
     subsegments:
-      - [0x4, .rodata, text]
+      - [0x4, .rodata, near_actors_and_gun_foes]
       - [0x18, .rodata, proximity_actor_shots]
       - [0x2dc, .rodata, awards_and_effects]
       - [0x428, .rodata, sparks_and_particles]
       - [0x43c, .rodata, cutscene_cues]
       - [0x480, .rodata, script_actors]
       - [0x4ac, .rodata, group_actors]
-      - [0x55c, c, text]
+      - [0x55c, c, near_actors_and_gun_foes]
       - [0x7898, c, proximity_actor_shots]
       - [0xb7f4, c, awards_and_effects]
       - [0xf628, c, sparks_and_particles]

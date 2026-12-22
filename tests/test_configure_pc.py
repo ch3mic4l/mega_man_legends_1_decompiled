@@ -18,7 +18,7 @@ import jobs  # noqa: E402
 
 
 def test_data_elfs_share_gensyms_inputs_and_exclude_logo(tmp_path):
-    game = ["src/main/game.c", "src/ovl/st02/text.c", "src/ovl/st01/title_screen.c", "src/ovl/st02/other.c"]
+    game = ["src/main/game.c", "src/ovl/st02/opening_flight_scene.c", "src/ovl/st01/title_screen.c", "src/ovl/st02/other.c"]
     assert configure_pc.data_elfs(tmp_path, "build/test/main.elf", game) == [
         "build/test/main.elf", "build/test/ovl/st01.elf", "build/test/ovl/st02.elf"]
     for rel in [*game, "src/logo/game.c", "src/pc/runtime/core.c"]:
@@ -142,7 +142,7 @@ def test_make_pc_jobs_from_the_environment_is_clamped_too(tmp_path, value, expec
     assert _make(tmp_path, env_jobs=value) == expected
 
 
-TREE = ["src/main/game.c", "src/main/motion_script.c", "src/ovl/st05/text.c", "src/logo/main.c",
+TREE = ["src/main/game.c", "src/main/motion_script.c", "src/ovl/st05/title_intro_raid_scenes.c", "src/logo/main.c",
         "src/pc/runtime/ps1ram.c", "src/pc/gpu/gpu_classic.c", "src/pc/gpu/gpu_soft.c", "src/pc/psyq/libgpu.c",
         "src/pc/selftest/selftest.c", "src/pc/gputest/gputest.c", "src/pc/gpusoft/gpusoft.c",
         "src/pc/gte/gte.c", "src/pc/gtetest/gtetest.c", "src/pc/gtetest/replay.c",
@@ -152,7 +152,7 @@ TREE = ["src/main/game.c", "src/main/motion_script.c", "src/ovl/st05/text.c", "s
         "src/pc/psyq/libapi.c", "src/pc/sdl/pad_sdl.c", "src/pc/features/input/input.c", "src/pc/padtest/padtest.c", "src/pc/padinput/padinput.c",
         "src/pc/data/chunk.c", "src/pc/data/datawalk.c", "src/pc/datatest/datatest.c", "src/pc/datacheck/datacheck.c",
         "src/pc/santest/santest.c", "src/pc/runtime/coro.c", "src/pc/psyq/libkernel.c", "src/pc/threadtest/threadtest.c",
-        "src/pc/runtime/r4.c", "src/pc/runtime/missing.c", "src/pc/game/pc_main.c", "src/pc/psyq/libgte.c", "src/pc/psyq/libsys.c",
+        "src/pc/runtime/r4.c", "src/pc/runtime/missing.c", "src/pc/features/version/version.c", "src/pc/game/pc_main.c", "src/pc/psyq/libgte.c", "src/pc/psyq/libsys.c",
         "src/pc/libgtetest/libgtetest.c", "src/pc/psyq/libsnd.c", "src/pc/psyq/libspu.c", "src/pc/sndtest/sndtest.c",
         "src/pc/sdl/video.c", "src/pc/game/frontend.c", "src/pc/videotest/videotest.c", "src/pc/gpu/display.c", "src/pc/gpu/png.c",
         "src/pc/gpu/framedump.c", "src/pc/functest/main.c", "src/pc/functest/Model_table_entry.c",
@@ -198,7 +198,7 @@ def edges(text):
 def test_sources_are_split_into_game_runtime_and_selftest(tmp_path):
     (game, runtime, sdl, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck, xatest, xacheck, xaplay, padtest,
      padinput, datatest, datacheck, santest, threadtest, pcgame, libgtetest, sndtest, sputest, videotest, functest, cardtest) = configure_pc.pc_sources(make_tree(tmp_path))
-    assert game == ["src/main/game.c", "src/main/motion_script.c", "src/ovl/st05/text.c"]     # LOGO's is out
+    assert game == ["src/main/game.c", "src/main/motion_script.c", "src/ovl/st05/title_intro_raid_scenes.c"]     # LOGO's is out
     assert runtime == ["src/pc/card/card_model.c", "src/pc/card/mcd.c", "src/pc/cd/cd_drive.c", "src/pc/cd/cd_image.c", "src/pc/cd/xa.c", "src/pc/data/chunk.c",
                        "src/pc/data/datawalk.c", "src/pc/gpu/display.c", "src/pc/gpu/framedump.c", "src/pc/gpu/gpu_classic.c", "src/pc/gpu/gpu_soft.c", "src/pc/gpu/png.c", "src/pc/gte/gte.c", "src/pc/psyq/libapi.c", "src/pc/psyq/libcard.c", "src/pc/psyq/libcd.c",
                        "src/pc/psyq/libetc.c", "src/pc/psyq/libgpu.c", "src/pc/psyq/libgte.c", "src/pc/psyq/libkernel.c", "src/pc/psyq/libsnd.c", "src/pc/psyq/libspu.c", "src/pc/psyq/libsys.c",
@@ -209,7 +209,7 @@ def test_sources_are_split_into_game_runtime_and_selftest(tmp_path):
     assert libgtetest == ["src/pc/libgtetest/libgtetest.c"] and "src/pc/libgtetest/libgtetest.c" not in runtime
     assert sndtest == ["src/pc/sndtest/sndtest.c"] and "src/pc/sndtest/sndtest.c" not in runtime
     assert sputest == ["src/pc/sputest/sputest.c"] and "src/pc/sputest/sputest.c" not in runtime
-    assert pcgame == ["src/pc/game/frontend.c", "src/pc/game/pc_main.c"] and "src/pc/game/pc_main.c" not in runtime
+    assert pcgame == ["src/pc/features/version/version.c", "src/pc/game/frontend.c", "src/pc/game/pc_main.c"] and "src/pc/game/pc_main.c" not in runtime
     assert functest == ["src/pc/functest/Model_table_entry.c", "src/pc/functest/main.c"] and "src/pc/functest/main.c" not in runtime
     assert cardtest == ["src/pc/cardtest/cardtest.c"] and "src/pc/cardtest/cardtest.c" not in runtime
     assert videotest == ["src/pc/videotest/videotest.c"] and "src/pc/videotest/videotest.c" not in runtime
@@ -261,7 +261,7 @@ def test_archives_hold_the_right_objects(tmp_path):
     ovl = e["build/pc/libpcovl.a"]
     assert ovl[0] == "ar" and ovl[1].split() == ["build/pc/ovl/st05.o"]
     ol = e["build/pc/ovl/st05.o"]
-    assert ol[0] == "ovlink" and ol[1].split(" |")[0] == "build/pc/obj/src/ovl/st05/text.o"
+    assert ol[0] == "ovlink" and ol[1].split(" |")[0] == "build/pc/obj/src/ovl/st05/title_intro_raid_scenes.o"
     assert ol[2] == {"id": "st05", "elf": "build/us/ovl/st05.elf"}
     assert "build/us/ovl/st05.elf" in ol[1] and "tools/pc/ovl_link.py" in ol[1]
     assert e["build/pc/libpcrt.a"][1].split() == [
@@ -312,7 +312,7 @@ def test_syms_come_from_the_matching_elf_and_the_objects_without_sdl(tmp_path):
     assert "--elf build/us/main.elf --aliases config/link_aliases.us.txt --out $out $ovl_elfs $in" in unwrap(text)
     assert "config/link_aliases.us.txt" in syms and "tools/ovl_symbols.py" in syms   # m7-sceneal1: the alias list and its reader
     assert edges(text)["build/pc/syms.ld"][2]["ovl_elfs"] == "--overlay-elf build/us/ovl/st05.elf" and "build/us/ovl/st05.elf" in syms
-    assert "obj/src/ovl/st05/text.o" not in syms                 # the overlays' C definitions are prefixed: main's objects only
+    assert "obj/src/ovl/st05/title_intro_raid_scenes.o" not in syms                 # the overlays' C definitions are prefixed: main's objects only
 
 
 def test_libs_target_is_free_of_sdl3_and_selftest_depends_on_it(tmp_path):
@@ -498,7 +498,8 @@ def test_closure_rule_stub_archive_and_the_game_program(tmp_path):
         fl = e[f"build/pc/closure/{obj}.o"][2]["cflags"].split()
         assert "-fno-builtin" in fl and "-foptimize-sibling-calls" in fl and "-Isrc/pc/runtime" in fl and "-Werror" in fl
     g = e["build/pc/pc_game"]
-    assert g[0] == "linkpcgame" and g[2]["objs"] == "build/pc/obj/src/pc/game/frontend.o build/pc/obj/src/pc/game/pc_main.o"
+    assert g[0] == "linkpcgame" and g[2]["objs"] == ("build/pc/obj/src/pc/features/version/version.o "
+                                                     "build/pc/obj/src/pc/game/frontend.o build/pc/obj/src/pc/game/pc_main.o")
     # libpcstubs.a last: the table and the stubs resolve what the game objects leave undefined; the group lets libgame.a and libpcrt.a
     # refer back and forth (libgame needs the HLE, the HLE needs the game's data)
     assert g[2]["libs"] == "build/pc/libpcsdl.a build/pc/libpcrt.a build/pc/libgame.a build/pc/libpcovl.a build/pc/libpcstubs.a" and g[2]["syms"] == "build/pc/syms.ld"
@@ -740,7 +741,7 @@ def sanitize_text(tmp_path):
 def test_sanitizer_tree_instruments_every_object_and_link(tmp_path):
     text, _ = sanitize_text(tmp_path)
     flat = text
-    for obj in ("src/main/game.o", "src/ovl/st05/text.o", "src/pc/runtime/ps1ram.o", "src/pc/gtetest/gtetest.o",
+    for obj in ("src/main/game.o", "src/ovl/st05/title_intro_raid_scenes.o", "src/pc/runtime/ps1ram.o", "src/pc/gtetest/gtetest.o",
                 "src/pc/padinput/padinput.o", "src/pc/santest/santest.o"):
         i = flat.index(f"build build/pc-san/obj/{obj}:")
         cflags = flat[i:].split("cflags = ", 1)[1].split("\n", 1)[0]
@@ -794,9 +795,14 @@ def test_sanitize_cli_defaults_to_its_own_tree(tmp_path, monkeypatch, capsys):
     root = make_tree(tmp_path)
     (root / "build" / "us").mkdir(parents=True)
     (root / "build" / "us" / "main.elf").write_text("")
+    (root / "config").mkdir(exist_ok=True)
+    (root / "config/pc_version.yaml").write_text("version: 2.0-x\nfeatures: [{text: A thing.}]\n")
+    monkeypatch.setenv("MML_BUILD_REV", "ab" * 20)
     monkeypatch.setattr(configure_pc, "ROOT", root)
     monkeypatch.setattr(configure_pc.pc_check, "gcc_flags", lambda r, rel: fake_flags(rel))
     assert configure_pc.main(["--sanitize"]) == 0
+    header = root / "build/pc-san/gen/pc_build_version.h"
+    assert '#define PC_BUILD_VERSION "2.0-x (abababababab)"' in header.read_text()
     assert (root / "build" / "pc-san" / "build.ninja").is_file() and not (root / "build" / "pc" / "build.ninja").exists()
     assert configure_pc.main([]) == 0
     assert (root / "build" / "pc" / "build.ninja").is_file()
@@ -836,7 +842,7 @@ def test_without_a_selftest_the_default_is_the_libraries(tmp_path):
                                                   and "xatest" not in f and "xacheck" not in f and "xaplay" not in f
                                                   and "padtest" not in f and "padinput" not in f and "datatest" not in f
                                                       and "datacheck" not in f and "santest" not in f and "threadtest" not in f and "sndtest" not in f and "sputest" not in f and "/sdl/" not in f
-                                                      and "pc_main" not in f and "frontend" not in f and "videotest" not in f and "functest" not in f and "cardtest" not in f])
+                                                      and "pc_main" not in f and "features/version/" not in f and "frontend" not in f and "videotest" not in f and "functest" not in f and "cardtest" not in f])
     assert "default libs" in text and "pc_selftest" not in text and "pc_gputest" not in text
     assert "pc_gpusoft" not in text and "pc_gtetest" not in text
 
@@ -879,8 +885,9 @@ def test_ninja_accepts_the_file_and_plans_every_object(tmp_path):
     (bd / "build.ninja").write_text(text.replace("  pool = console\n", ""))
     r = subprocess.run(["ninja", "-n", "-f", "build/pc/build.ninja"], cwd=tmp_path, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr + r.stdout
-    # 69 = 66 + the release pc_game's own 2 objects (m7-relpath1: obj-release/, -DPC_RELEASE) + the 2.0 input layer (m7-input20a)
-    assert r.stdout.count("CC ") == 69 and "OVL st05" in r.stdout and "CLOSURE" in r.stdout and "LINK build/pc/pc_game" in r.stdout and "LINK build/pc/release/pc_game" in r.stdout and "LINK build/pc/pc_selftest" in r.stdout and "SDL3" in r.stdout
+    # 71 = 66 + the release pc_game's own 2 objects (m7-relpath1: obj-release/, -DPC_RELEASE) + the 2.0 input layer (m7-input20a)
+    # + the version text in both programs (m7-testbuild20a)
+    assert r.stdout.count("CC ") == 71 and "OVL st05" in r.stdout and "CLOSURE" in r.stdout and "LINK build/pc/pc_game" in r.stdout and "LINK build/pc/release/pc_game" in r.stdout and "LINK build/pc/pc_selftest" in r.stdout and "SDL3" in r.stdout
     assert "LINK build/pc/pc_gputest" in r.stdout and "LINK build/pc/pc_gpusoft" in r.stdout
     assert "LINK build/pc/pc_gtetest" in r.stdout
 
@@ -1050,7 +1057,7 @@ def test_a_wrapped_overlay_function_that_is_c_and_called_in_its_overlay_fails_th
     """`ld --wrap` redirects an undefined reference only: ovl_link merges an overlay into one object, so a wrapped C function with a caller in the overlay
     (here in another file of it) runs for real in the functest. m7-swarm6c: st05's func_80105C18 became C and `make pc-test` aborted in ps1_to_host."""
     game = _wrap_tree(tmp_path, {
-        "src/ovl/st05/text.c": "void func_80105C18(s32 a) {\n    a = 1;\n}\n",
+        "src/ovl/st05/title_intro_raid_scenes.c": "void func_80105C18(s32 a) {\n    a = 1;\n}\n",
         "src/ovl/st05/text_8010.c": "void func_80105C18(s32);\nvoid caller(void) {\n    func_80105C18(3);\n}\n",
         "src/main/game_1.c": "void other(void) {\n}\n"})
     msgs = configure_pc.check_wrap_reach(tmp_path, game, wraps=["st05__func_80105C18"], doubles=set())
@@ -1061,7 +1068,7 @@ def test_a_wrapped_overlay_function_that_is_c_and_called_in_its_overlay_fails_th
 
 def test_a_wrapped_function_that_is_asm_or_has_no_caller_in_its_overlay_is_fine(tmp_path):
     game = _wrap_tree(tmp_path, {
-        "src/ovl/st05/text.c": 'INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80105D08);\nvoid func_80105D08(void);\nvoid caller(void) {\n    func_80105D08();\n}\n',
+        "src/ovl/st05/title_intro_raid_scenes.c": 'INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/title_intro_raid_scenes", func_80105D08);\nvoid func_80105D08(void);\nvoid caller(void) {\n    func_80105D08();\n}\n',
         "src/ovl/st05/text_8010.c": "void Stg_scene_slots_reset(void) {\n}\n"})
     assert configure_pc.check_wrap_reach(tmp_path, game, wraps=["st05__func_80105D08", "st05__Stg_scene_slots_reset"], doubles=set()) == []
 
@@ -1077,7 +1084,7 @@ def test_a_wrapped_function_that_is_asm_or_has_no_caller_in_its_overlay_is_fine(
 def test_the_wrap_guard_sees_calls_in_return_statements_and_one_line_bodies(tmp_path, caller):
     """A call is found by its tokens, not by a leading indent: `return func();` is no prototype and `int f(void) { return g(); }` has no indented line."""
     game = _wrap_tree(tmp_path, {
-        "src/ovl/st05/text.c": "void func_80105D08(void) {\n}\n",
+        "src/ovl/st05/title_intro_raid_scenes.c": "void func_80105D08(void) {\n}\n",
         "src/ovl/st05/text_8010.c": "void func_80105D08(void);\n" + caller})
     msgs = configure_pc.check_wrap_reach(tmp_path, game, wraps=["st05__func_80105D08"], doubles=set())
     assert len(msgs) == 1 and "st05__func_80105D08" in msgs[0]
@@ -1093,7 +1100,7 @@ def test_the_wrap_guard_sees_calls_in_return_statements_and_one_line_bodies(tmp_
 ])
 def test_the_wrap_guard_ignores_prototypes_and_comments(tmp_path, other):
     game = _wrap_tree(tmp_path, {
-        "src/ovl/st05/text.c": "void func_80105D08(void) {\n}\n",
+        "src/ovl/st05/title_intro_raid_scenes.c": "void func_80105D08(void) {\n}\n",
         "src/ovl/st05/text_8010.c": other})
     assert configure_pc.check_wrap_reach(tmp_path, game, wraps=["st05__func_80105D08"], doubles=set()) == []
 
@@ -1108,14 +1115,14 @@ def test_the_wrap_guard_ignores_prototypes_and_comments(tmp_path, other):
 def test_the_wrap_guard_ignores_string_and_character_literals(tmp_path, other):
     """Text in quotes is no call: a diagnostic or an example string must not block the configure."""
     game = _wrap_tree(tmp_path, {
-        "src/ovl/st05/text.c": "int func_80105D08(void) { return 1; }\n",
+        "src/ovl/st05/title_intro_raid_scenes.c": "int func_80105D08(void) { return 1; }\n",
         "src/ovl/st05/text_8010.c": other})
     assert configure_pc.check_wrap_reach(tmp_path, game, wraps=["st05__func_80105D08"], doubles=set()) == []
 
 
 def test_the_wrap_guard_still_sees_a_call_after_a_string_literal(tmp_path):
     game = _wrap_tree(tmp_path, {
-        "src/ovl/st05/text.c": "int func_80105D08(void) { return 1; }\n",
+        "src/ovl/st05/title_intro_raid_scenes.c": "int func_80105D08(void) { return 1; }\n",
         "src/ovl/st05/text_8010.c": 'void caller(void) { puts("a // b"); func_80105D08(); }\n'})
     assert len(configure_pc.check_wrap_reach(tmp_path, game, wraps=["st05__func_80105D08"], doubles=set())) == 1
 
@@ -1125,7 +1132,7 @@ def test_a_wrapped_main_function_is_flagged_only_when_every_caller_is_in_its_own
         "src/main/game_1.c": "void Actor_end_check(void) {\n}\nvoid user(void) {\n    Actor_end_check();\n}\n",
         "src/main/game_2.c": "void other(void) {\n}\n"})
     assert len(configure_pc.check_wrap_reach(tmp_path, game, wraps=["Actor_end_check"], doubles=set())) == 1
-    game2 = _wrap_tree(tmp_path, {"src/ovl/st05/text.c": "void Actor_end_check(void);\nvoid caller(void) {\n    Actor_end_check();\n}\n"})
+    game2 = _wrap_tree(tmp_path, {"src/ovl/st05/title_intro_raid_scenes.c": "void Actor_end_check(void);\nvoid caller(void) {\n    Actor_end_check();\n}\n"})
     assert configure_pc.check_wrap_reach(tmp_path, game + game2, wraps=["Actor_end_check"], doubles=set()) == []
 
 
@@ -1143,7 +1150,7 @@ def test_callmap_tree_only_instruments_main_and_links_the_hooks(tmp_path):
     assert not any("callmap" in k or "-finstrument-functions" in v[2].get("cflags", "") for k, v in normal.items())
     e = edges(generate(tmp_path / "c", files, build="build/pc-callmap", callmap=True)[0])
     assert "-finstrument-functions" in e["build/pc-callmap/obj/src/main/game.o"][2]["cflags"]
-    assert "-finstrument-functions" not in e["build/pc-callmap/obj/src/ovl/st05/text.o"][2]["cflags"]
+    assert "-finstrument-functions" not in e["build/pc-callmap/obj/src/ovl/st05/title_intro_raid_scenes.o"][2]["cflags"]
     assert "-finstrument-functions" not in e["build/pc-callmap/obj/src/pc/callmap/callmap.o"][2]["cflags"]
     assert "build/pc-callmap/obj/src/pc/callmap/callmap.o" in e["build/pc-callmap/pc_game"][2]["objs"]
 

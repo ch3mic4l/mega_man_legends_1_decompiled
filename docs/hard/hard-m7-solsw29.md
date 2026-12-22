@@ -116,7 +116,7 @@ NON_MATCHING body matches bytes; it is not a promotion.
 | main/scene_script | func_8001E968 | 26 / 143; 384 / 384 | Miss: new forms above. |
 | st06/leashed_scene_actors | func_80114988 | MATCH; 352 / 352 | Untried: private +0x18..0x27 gap. solsw5's original-sibling audit does not prove one sibling covers all 16 bytes. Do not combine siblings or count a C-only fourth word. |
 | st06/leashed_scene_actors | func_80115F34 | 11 / 634; 108 / 116 | Untried: only the earlier single-use sub-record address supplies the saved register. No second honest field access; direct address remains FUNCTIONAL. |
-| st05/text | func_80101420 | MATCH; 712 / 712 | Untried: interior player pointer plus PS1 stack residue. The typed-pass exception does not remove the residue or justify an interior record pointer; retain the existing fixture/body. |
+| st05/title_intro_raid_scenes | func_80101420 | MATCH; 712 / 712 | Untried: interior player pointer plus PS1 stack residue. The typed-pass exception does not remove the residue or justify an interior record pointer; retain the existing fixture/body. |
 | st0b/scene_and_near_actors | func_801048FC | 6 / 40; 2076 / 2076 | Untried: solsw5/19 already measured named brightness, complete toggle arms, dead-value reuse and independent stores. No distinct new form selected. |
 | st0b/scene_and_near_actors | func_801058E4 | 27 / 630; 1252 / 1252 | Miss: new forms above. |
 | st09/kind_actors | func_801088B0 | 6 / 130; 476 / 476 | Untried: scalar extern for real D_80098844 array is explicitly refused; prior stagerule1 exhausted independent zero-store orders. |

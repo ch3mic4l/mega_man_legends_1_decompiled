@@ -49,10 +49,10 @@ segments:
     start: 0x4
     vram: 0x80100004
     subsegments:
-      - [0x4, .rodata, text]
+      - [0x4, .rodata, flight_scene_cues]
       - [0x30, .rodata, flight_transition]
       - [0x5c, .rodata, flight_actors_fx]
-      - [0x9c, c, text]
+      - [0x9c, c, flight_scene_cues]
       - [0xc84, c, flight_transition]
       - [0xf68, c, flight_actors_fx]
   - name: st16_data

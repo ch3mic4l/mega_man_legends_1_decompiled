@@ -66,3 +66,12 @@ Address-named source files of st1e renamed (user 2026-12-20, `docs/naming.md` "F
 | Old | New | Why |
 |---|---|---|
 | `src/ovl/st1e/text_80102AFC.c` | `src/ovl/st1e/sprite_scroll_textures.c` | ending actor animations, the sprite scroll (Stg_*sprite_scroll*) and the texture cycles |
+
+## m7-textnames1 r1 (file name, 2.0)
+
+The first source file of st1e renamed (`docs/naming.md` "File names"; `tools/rename.py file`, path-only). A bare `text.c` in an older row of this
+file or of `docs/naming/st1e.md` is this file:
+
+| Old | New | Why |
+|---|---|---|
+| `src/ovl/st1e/text.c` | `src/ovl/st1e/ending_scene.c` | the ending's cues, actors and effects |

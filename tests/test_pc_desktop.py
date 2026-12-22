@@ -48,7 +48,7 @@ def test_app_id_is_reverse_dns_without_spaces():
 def test_generated_entry(tmp_path, exe, exec_value):
     subprocess.run([str(ENTRY_TOOL), str(tmp_path), exe], check=True, timeout=30)
     entry = keys(tmp_path / f"applications/{APP_ID}.desktop")
-    assert entry["Type"] == "Application" and entry["Name"] == "Mega Man Legends"
+    assert entry["Type"] == "Application" and entry["Name"] == "Mega Man Legends 2.0"
     assert entry["Icon"] == entry["StartupWMClass"] == APP_ID
     assert entry["Terminal"] == "false" and entry["Categories"] == "Game;"
     assert entry["Exec"] == exec_value
@@ -104,7 +104,7 @@ def test_game_installs_and_removes_its_entry(game, tmp_path):
                                                         f"desktop shortcut skipped: {tmp_path}/home/Desktop does not exist"])
     assert files_under(data) == sorted([*INSTALLED, "applications/other.desktop"])
     entry = keys(data / INSTALLED[0])
-    assert entry["Name"] == "Mega Man Legends" and entry["Icon"] == entry["StartupWMClass"] == APP_ID
+    assert entry["Name"] == "Mega Man Legends 2.0" and entry["Icon"] == entry["StartupWMClass"] == APP_ID
     assert entry["Exec"] == f'"{game[0]}" --launcher'
     for size, rel in zip(SIZES, INSTALLED[1:]):
         assert png_size(data / rel) == (size, size)
@@ -118,12 +118,12 @@ def test_game_installs_and_removes_its_entry(game, tmp_path):
 
 
 def test_game_puts_a_shortcut_on_the_desktop(game, tmp_path):
-    """m7-rel10name1: with a desktop folder ($HOME/Desktop here) the install also writes "Mega Man Legends.desktop" there: the app
+    """m7-rel10name1: with a desktop folder ($HOME/Desktop here) the install also writes "Mega Man Legends 2.0.desktop" there: the app
     menu entry's keys, executable; gio marks it trusted and gives the program file the 256-pixel icon; uninstall removes both."""
     program, _ = game
     desktop = tmp_path / "home/Desktop"
     desktop.mkdir(parents=True)
-    shortcut = desktop / "Mega Man Legends.desktop"
+    shortcut = desktop / "Mega Man Legends 2.0.desktop"
     p = run_game(game, "--install-desktop")
     assert p.returncode == 0 and not p.stderr, p
     assert f"wrote {shortcut}" in p.stdout.splitlines() and "skipped" not in p.stdout
@@ -151,7 +151,7 @@ def test_game_finds_the_desktop_folder_as_xdg_user_dir_does(game, tmp_path, dirs
     p = run_game(game, "--install-desktop")
     assert p.returncode == 0, p
     if where:
-        assert f"wrote {tmp_path / where}/Mega Man Legends.desktop" in p.stdout.splitlines()
+        assert f"wrote {tmp_path / where}/Mega Man Legends 2.0.desktop" in p.stdout.splitlines()
     else:
         assert "desktop shortcut skipped: no desktop folder" in p.stdout
     assert not any((tmp_path / "home/Desktop").iterdir())
@@ -164,7 +164,7 @@ def test_game_desktop_from_the_environment(game, tmp_path):
     (tmp_path / "config/user-dirs.dirs").write_text('XDG_DESKTOP_DIR="$HOME/Desktop"\n')
     (tmp_path / "env-desk").mkdir()
     p = run_game((program, env | {"XDG_DESKTOP_DIR": str(tmp_path / "env-desk")}), "--install-desktop")
-    assert p.returncode == 0 and (tmp_path / "env-desk/Mega Man Legends.desktop").is_file(), p
+    assert p.returncode == 0 and (tmp_path / "env-desk/Mega Man Legends 2.0.desktop").is_file(), p
 
 
 def test_game_install_without_cache_tools_or_xdg(game, tmp_path):

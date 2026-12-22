@@ -167,7 +167,7 @@ signed stock halfword explicit with a corresponding `u16 *` cast.
 The naming pass calls the two locals `header_flag_or_z` and `initial_y`.
 The registered fixture stays in place.
 
-## F139 · st03/text · St03_step_area_2_scene_select
+## F139 · st03/area_spawns_and_forest_scenes · St03_step_area_2_scene_select
 
 [Earlier view and call experiment](hard-m7-fbxarg1.md#L40). The target needs 724 B. State 4
 saves slot 0, calls `Scene_start_transition(0x60)` and puts the word back. Can a statement
@@ -300,7 +300,7 @@ import m2ctx
 
 rows = [
     ("st17/air_battle_timeline", "Stg_spawn_linked_records", 0),
-    ("st03/text", "St03_step_area_2_scene_select", 37),
+    ("st03/area_spawns_and_forest_scenes", "St03_step_area_2_scene_select", 37),
     ("main/collide_moji_hud", "Hud_draw_weapon_gauge", 38),
     ("main/cd_loader", "Sound_init", 40),
 ]

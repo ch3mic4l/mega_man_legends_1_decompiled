@@ -7196,7 +7196,7 @@ Normal 17/1810, 320/300 B.
      actor->f09 = 0;
 ```
 
-## St19_step_point_fx_then_flag (st19/text)
+## St19_step_point_fx_then_flag (st19/near_actors_and_gun_foes)
 
 ### cache-countdown-s16
 
@@ -7205,8 +7205,8 @@ Cache the two initial countdown reads after the sound call, using a s16 local. L
 Normal 0/0, 440/440 B.
 
 ```diff
---- src/ovl/st19/text.c
-+++ src/ovl/st19/text.c
+--- src/ovl/st19/near_actors_and_gun_foes.c
++++ src/ovl/st19/near_actors_and_gun_foes.c
 @@ -3676,10 +3676,34 @@
   * plays 0x52/0xA4 and bumps f09 if Player_disable_hits_if_alive() is set, else re-arms f35E = 0x78. */
  #ifdef NON_MATCHING
@@ -7310,8 +7310,8 @@ Cache the two initial countdown reads after the sound call, using a s32 local. L
 Normal 20/219, 436/440 B.
 
 ```diff
---- src/ovl/st19/text.c
-+++ src/ovl/st19/text.c
+--- src/ovl/st19/near_actors_and_gun_foes.c
++++ src/ovl/st19/near_actors_and_gun_foes.c
 @@ -3676,10 +3676,34 @@
   * plays 0x52/0xA4 and bumps f09 if Player_disable_hits_if_alive() is set, else re-arms f35E = 0x78. */
  #ifdef NON_MATCHING
@@ -7415,8 +7415,8 @@ Cache the two initial countdown reads after the sound call, using a u32 local. L
 Normal 20/219, 436/440 B.
 
 ```diff
---- src/ovl/st19/text.c
-+++ src/ovl/st19/text.c
+--- src/ovl/st19/near_actors_and_gun_foes.c
++++ src/ovl/st19/near_actors_and_gun_foes.c
 @@ -3676,10 +3676,34 @@
   * plays 0x52/0xA4 and bumps f09 if Player_disable_hits_if_alive() is set, else re-arms f35E = 0x78. */
  #ifdef NON_MATCHING
@@ -7520,8 +7520,8 @@ Promote the loaded byte slot at the coordinate uses, separately from the masked 
 Normal 0/0, 440/440 B.
 
 ```diff
---- src/ovl/st19/text.c
-+++ src/ovl/st19/text.c
+--- src/ovl/st19/near_actors_and_gun_foes.c
++++ src/ovl/st19/near_actors_and_gun_foes.c
 @@ -3678,7 +3678,22 @@
  typedef struct {
      u8 b[8];
@@ -7609,8 +7609,8 @@ Use a native position assignment on the embedded typed record.
 Normal 13/176, 444/440 B.
 
 ```diff
---- src/ovl/st19/text.c
-+++ src/ovl/st19/text.c
+--- src/ovl/st19/near_actors_and_gun_foes.c
++++ src/ovl/st19/near_actors_and_gun_foes.c
 @@ -3676,10 +3676,36 @@
   * plays 0x52/0xA4 and bumps f09 if Player_disable_hits_if_alive() is set, else re-arms f35E = 0x78. */
  #ifdef NON_MATCHING
@@ -7720,8 +7720,8 @@ Embed the multi-field effect state in its kind-specific owner at the address hel
 Normal 13/176, 444/440 B.
 
 ```diff
---- src/ovl/st19/text.c
-+++ src/ovl/st19/text.c
+--- src/ovl/st19/near_actors_and_gun_foes.c
++++ src/ovl/st19/near_actors_and_gun_foes.c
 @@ -3676,10 +3676,36 @@
   * plays 0x52/0xA4 and bumps f09 if Player_disable_hits_if_alive() is set, else re-arms f35E = 0x78. */
  #ifdef NON_MATCHING
@@ -7831,8 +7831,8 @@ Remove the byte projection alone from the embedded-subrecord form.
 Normal 20/501, 432/440 B.
 
 ```diff
---- src/ovl/st19/text.c
-+++ src/ovl/st19/text.c
+--- src/ovl/st19/near_actors_and_gun_foes.c
++++ src/ovl/st19/near_actors_and_gun_foes.c
 @@ -3676,10 +3676,36 @@
   * plays 0x52/0xA4 and bumps f09 if Player_disable_hits_if_alive() is set, else re-arms f35E = 0x78. */
  #ifdef NON_MATCHING
@@ -7942,8 +7942,8 @@ Keep the bounded selector but replace the registered unaligned-safe eight-byte t
 Normal 12/843, 432/440 B.
 
 ```diff
---- src/ovl/st19/text.c
-+++ src/ovl/st19/text.c
+--- src/ovl/st19/near_actors_and_gun_foes.c
++++ src/ovl/st19/near_actors_and_gun_foes.c
 @@ -3675,11 +3675,34 @@
   * and every 4th tick drops a spark effect at one of eight offsets of the table at D_80117B84; at 0 it
   * plays 0x52/0xA4 and bumps f09 if Player_disable_hits_if_alive() is set, else re-arms f35E = 0x78. */
@@ -8050,8 +8050,8 @@ Ablate just the register-only projection on the owning record. The result measur
 Normal 23/1208, 420/440 B.
 
 ```diff
---- src/ovl/st19/text.c
-+++ src/ovl/st19/text.c
+--- src/ovl/st19/near_actors_and_gun_foes.c
++++ src/ovl/st19/near_actors_and_gun_foes.c
 @@ -3675,11 +3675,34 @@
   * and every 4th tick drops a spark effect at one of eight offsets of the table at D_80117B84; at 0 it
   * plays 0x52/0xA4 and bumps f09 if Player_disable_hits_if_alive() is set, else re-arms f35E = 0x78. */
@@ -8158,8 +8158,8 @@ One kind-specific actor layout owns the byte selector at +0x360, sound latch at 
 Normal 12/843, 432/440 B.
 
 ```diff
---- src/ovl/st19/text.c
-+++ src/ovl/st19/text.c
+--- src/ovl/st19/near_actors_and_gun_foes.c
++++ src/ovl/st19/near_actors_and_gun_foes.c
 @@ -3675,11 +3675,34 @@
   * and every 4th tick drops a spark effect at one of eight offsets of the table at D_80117B84; at 0 it
   * plays 0x52/0xA4 and bumps f09 if Player_disable_hits_if_alive() is set, else re-arms f35E = 0x78. */
@@ -8266,8 +8266,8 @@ Use the ordinary StgPos assignment in the declared owner.
 Normal 0/0, 440/440 B.
 
 ```diff
---- src/ovl/st19/text.c
-+++ src/ovl/st19/text.c
+--- src/ovl/st19/near_actors_and_gun_foes.c
++++ src/ovl/st19/near_actors_and_gun_foes.c
 @@ -3676,10 +3676,34 @@
   * plays 0x52/0xA4 and bumps f09 if Player_disable_hits_if_alive() is set, else re-arms f35E = 0x78. */
  #ifdef NON_MATCHING
@@ -8369,8 +8369,8 @@ Use the existing common prefix for the actual owner and reference its declared e
 Normal 0/0, 440/440 B.
 
 ```diff
---- src/ovl/st19/text.c
-+++ src/ovl/st19/text.c
+--- src/ovl/st19/near_actors_and_gun_foes.c
++++ src/ovl/st19/near_actors_and_gun_foes.c
 @@ -3676,10 +3676,34 @@
   * plays 0x52/0xA4 and bumps f09 if Player_disable_hits_if_alive() is set, else re-arms f35E = 0x78. */
  #ifdef NON_MATCHING
@@ -8472,8 +8472,8 @@ Widen the second masked selector independently on the shared-prefix form.
 Normal 13/375, 428/440 B.
 
 ```diff
---- src/ovl/st19/text.c
-+++ src/ovl/st19/text.c
+--- src/ovl/st19/near_actors_and_gun_foes.c
++++ src/ovl/st19/near_actors_and_gun_foes.c
 @@ -3676,10 +3676,34 @@
   * plays 0x52/0xA4 and bumps f09 if Player_disable_hits_if_alive() is set, else re-arms f35E = 0x78. */
  #ifdef NON_MATCHING
@@ -8575,8 +8575,8 @@ Use a single typed 10-byte row for the slot and copied position with an independ
 Normal 0/0, 440/440 B.
 
 ```diff
---- src/ovl/st19/text.c
-+++ src/ovl/st19/text.c
+--- src/ovl/st19/near_actors_and_gun_foes.c
++++ src/ovl/st19/near_actors_and_gun_foes.c
 @@ -3678,7 +3678,22 @@
  typedef struct {
      u8 b[8];
@@ -8663,8 +8663,8 @@ Keep the loaded slot wide across allocation, then assign its point index at the 
 Normal 0/0, 440/440 B.
 
 ```diff
---- src/ovl/st19/text.c
-+++ src/ovl/st19/text.c
+--- src/ovl/st19/near_actors_and_gun_foes.c
++++ src/ovl/st19/near_actors_and_gun_foes.c
 @@ -3678,7 +3678,22 @@
  typedef struct {
      u8 b[8];
@@ -8752,8 +8752,8 @@ Expose the halfword addition as the unsigned offset lane consumed by the effect 
 Normal 0/0, 440/440 B.
 
 ```diff
---- src/ovl/st19/text.c
-+++ src/ovl/st19/text.c
+--- src/ovl/st19/near_actors_and_gun_foes.c
++++ src/ovl/st19/near_actors_and_gun_foes.c
 @@ -3678,7 +3678,22 @@
  typedef struct {
      u8 b[8];
@@ -9208,7 +9208,7 @@ Normal 50/3620, 692/684 B.
      }
 ```
 
-## St1d_step_burst_then_fade (st1d/text)
+## St1d_step_burst_then_fade (st1d/stage_entry_and_path_actor)
 
 ### coordinate-origin-vector
 
@@ -9217,8 +9217,8 @@ Start from the real position-vector member, translate its PS1 address, then add 
 Normal 1/10, 520/520 B.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -1370,28 +1370,27 @@
  #ifdef NON_MATCHING
  void St1d_step_burst_then_fade(StgRec *rec) {
@@ -9279,8 +9279,8 @@ Use the byte offset as the first operand of the full-domain PS1 address addition
 Normal 1/10, 520/520 B.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -1370,28 +1370,27 @@
  #ifdef NON_MATCHING
  void St1d_step_burst_then_fade(StgRec *rec) {
@@ -9341,8 +9341,8 @@ Read owned points through the real vector array when the unsigned selector is wi
 Normal 19/670, 528/520 B.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -1370,25 +1370,26 @@
  #ifdef NON_MATCHING
  void St1d_step_burst_then_fade(StgRec *rec) {
@@ -9399,8 +9399,8 @@ Carry a full translated vector address rather than the index across allocation.
 Normal 40/948, 516/520 B.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -1370,28 +1370,29 @@
  #ifdef NON_MATCHING
  void St1d_step_burst_then_fade(StgRec *rec) {
@@ -9463,8 +9463,8 @@ Compute byte displacement from the table slot before the allocator, independentl
 Normal 23/410, 516/520 B.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -1370,28 +1370,29 @@
  #ifdef NON_MATCHING
  void St1d_step_burst_then_fade(StgRec *rec) {
@@ -9527,8 +9527,8 @@ Select the translated path first for the out-of-range case, using the actual add
 Normal 19/670, 528/520 B.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -1370,25 +1370,26 @@
  #ifdef NON_MATCHING
  void St1d_step_burst_then_fade(StgRec *rec) {
@@ -9585,8 +9585,8 @@ Use separate, completely bounded native and translated reads of the three coordi
 Normal 19/670, 528/520 B.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -1370,28 +1370,36 @@
  #ifdef NON_MATCHING
  void St1d_step_burst_then_fade(StgRec *rec) {
@@ -11193,7 +11193,7 @@ Normal 114/4659, 628/680 B.
              packet[7] = 0x3F40;
 ```
 
-## St1d_step_damage_dispatch (st1d/text)
+## St1d_step_damage_dispatch (st1d/stage_entry_and_path_actor)
 
 ### borrow-threshold-test
 
@@ -11202,8 +11202,8 @@ Use the unsigned difference of the two bounded values to test whether the thresh
 Normal 12/370, 1312/1304 B.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -250,17 +250,18 @@
      St1dFx3E0 *fx = &rec->st1dFx;
      s32 damage;
@@ -11313,8 +11313,8 @@ Load the threshold into its own byte value between the halfword store and the co
 Normal 2/120, 1304/1304 B.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -250,17 +250,18 @@
      St1dFx3E0 *fx = &rec->st1dFx;
      s32 damage;
@@ -11424,8 +11424,8 @@ Place the threshold at the left of the unsigned comparison in its own variable.
 Normal 2/120, 1304/1304 B.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -250,17 +250,18 @@
      St1dFx3E0 *fx = &rec->st1dFx;
      s32 damage;
@@ -11535,8 +11535,8 @@ Combine the halfword commit with its comparison after reading the descriptor byt
 Normal 25/1025, 1300/1304 B.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -250,17 +250,18 @@
      St1dFx3E0 *fx = &rec->st1dFx;
      s32 damage;

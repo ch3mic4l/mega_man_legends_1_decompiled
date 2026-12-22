@@ -230,7 +230,7 @@ static void h_c(u8 *r, u8 *s) {
     handler(2, r, s);
 }
 
-/* the handlers' type as St05_step_phase_object_frame calls them (St05ObjFn of text.c); the typed constants make the compiler check it, the R4 table keeps the generic storage cast */
+/* the handlers' type as St05_step_phase_object_frame calls them (St05ObjFn of title_intro_raid_scenes.c); the typed constants make the compiler check it, the R4 table keeps the generic storage cast */
 typedef void HandlerFn(u8 *, u8 *);
 static HandlerFn *const h_a_fn = h_a;
 static HandlerFn *const h_b_fn = h_b;

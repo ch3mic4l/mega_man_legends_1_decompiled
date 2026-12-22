@@ -127,7 +127,7 @@ branch changed is no longer counted as claimed, and m7-stgapply23 r1 (in master,
   `Stg_turning_actor_update` (80109664), `Stg_shooter_run` (8010AAD8), `Stg_turning_actor_init` (801094F8), `Stg_shooter_init` (8010AC9C),
   `Stg_shooter_step` (8010ADD8), `Stg_shooter_wait_next_shot` (8010B374).
 - **Still blocked (136 families):** a live claim on a copy's file, its symbols list or a caller section; one task and path per family in
-  `.team/m7-stgapply27fix-r1-families.md`. `Stg_throwable_fly` waits whole: its st13 copy is in `src/ovl/st13/text.c` (m7-stgapply26 r1).
+  `.team/m7-stgapply27fix-r1-families.md`. `Stg_throwable_fly` waits whole: its st13 copy is in `src/ovl/st13/stage_entry_and_ruins_foes.c` (m7-stgapply26 r1).
   The st0d families (the 132 B one of the m7-stgname15 r1 row, 92 B, 84 B) wait for m7-mainname17 r1, whose `Scene_spawn_list` caller edits are
   inside their bodies.
 - **Ineligible (7):** families whose every unnamed copy is a mid-function piece (six groups) or the st14 `80108290` piece.
@@ -196,7 +196,7 @@ Resolved the competing single-copy proposal rows using their bodies and dispatch
 - `St0a_enemy_shot_handlers`: `St0a_dispatch_enemy_shot` at `src/ovl/st0a/shots_and_particles.c:1870`. The f08 selector dispatches to [0] Stg_enemy_shot_init, [1] Stg_enemy_shot_fly_aimed, [2] Stg_enemy_shot_fly_kind1, [3] Stg_enemy_shot_fly_kind2.
 - `St0a_sprite_fx_handlers`: `St0a_dispatch_sprite_fx` at `src/ovl/st0a/shots_and_particles.c:2475`. The f08 selector dispatches to [0] Stg_sprite_fx_init, [1] Stg_sprite_fx_fade_grow, [2] Stg_sprite_fx_brighten, [3] Stg_sprite_fx_fade_shrink.
 - `St0a_woods_partner_mode_handlers`: `St0a_step_woods_partner_mode` at `src/ovl/st0a/near_actors.c:430`. The f08 selector dispatches to [0] Stg_step_woods_actor_turn_entry, [1] Stg_step_woods_partner_climb, [2] Stg_step_woods_partner_turn_away, [3] Stg_step_woods_partner_descent.
-- `St0a_woods_scene_actor_subtype_handlers`: `St0a_step_woods_scene_actor` at `src/ovl/st0a/text.c:1610`. The f03 selector dispatches to [0] St0a_set_woods_actor_anim_19_wait_scene_5, [1] St0a_set_woods_actor_anim_9_move_on_scene_5, [2] St0a_step_woods_scene_actor_mode, [3] St0a_step_woods_partner_mode.
+- `St0a_woods_scene_actor_subtype_handlers`: `St0a_step_woods_scene_actor` at `src/ovl/st0a/woods_scenes_and_hopper.c:1610`. The f03 selector dispatches to [0] St0a_set_woods_actor_anim_19_wait_scene_5, [1] St0a_set_woods_actor_anim_9_move_on_scene_5, [2] St0a_step_woods_scene_actor_mode, [3] St0a_step_woods_partner_mode.
 
 ## m7-namepass12fix1 r1
 
@@ -316,3 +316,12 @@ Every address-named source file of st0a gets a descriptive name (user 2026-12-20
 | `src/ovl/st0a/text_8010F1F0.c` | `src/ovl/st0a/shots_and_particles.c` | enemy shots, homing orbs, sprite drops, particle emitters and the throwable object | <!-- rename:keep -->
 | `src/ovl/st0a/text_80113D90.c` | `src/ovl/st0a/sprite_fx.c` | the sprite effect's states (init, fade, grow, brighten) | <!-- rename:keep -->
 | `src/ovl/st0a/text_80114268.c` | `src/ovl/st0a/boss_exit.c` | the woods boss exit cue and the return to stage 7 | <!-- rename:keep -->
+
+## m7-textnames1 r1 (file name, 2.0)
+
+The first source file of st0a renamed (`docs/naming.md` "File names"; `tools/rename.py file`, path-only). A bare `text.c` in an older row of this
+file or of `docs/naming/st0a.md` is this file:
+
+| Old | New | Why |
+|---|---|---|
+| `src/ovl/st0a/text.c` | `src/ovl/st0a/woods_scenes_and_hopper.c` | the woods' entry scenes and fades, and the hopper |

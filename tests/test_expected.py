@@ -63,7 +63,7 @@ def test_asm_path_mirrors_the_c_file_below_src_path():
 
 def test_target_path_mirrors_the_build_object():
     assert expected.target_path("build/us/main/src/main/game.c.o") == "expected/us/main/src/main/game.c.o"
-    assert expected.target_path("build/us/ovl/st05/src/ovl/st05/text.c.o") == "expected/us/ovl/st05/src/ovl/st05/text.c.o"
+    assert expected.target_path("build/us/ovl/st05/src/ovl/st05/title_intro_raid_scenes.c.o") == "expected/us/ovl/st05/src/ovl/st05/title_intro_raid_scenes.c.o"
     with pytest.raises(ValueError):
         expected.target_path("asm/us/main/x.o")
 
@@ -91,10 +91,10 @@ def test_every_overlay_kind_has_a_category():
 def test_objdiff_config_has_one_unit_per_object_with_its_category():
     units = [{"name": "main/game", "source": "src/main/game.c", "base": "build/us/main/src/main/game.c.o",
               "target": "expected/us/main/src/main/game.c.o", "category": "main"},
-             {"name": "st00/text", "source": "src/ovl/st00/text.c", "base": "build/us/ovl/st00/src/ovl/st00/text.c.o",
-              "target": "expected/us/ovl/st00/src/ovl/st00/text.c.o", "category": "ovl-stage"}]
+             {"name": "st00/stage_entry_and_intro_cues", "source": "src/ovl/st00/stage_entry_and_intro_cues.c", "base": "build/us/ovl/st00/src/ovl/st00/stage_entry_and_intro_cues.c.o",
+              "target": "expected/us/ovl/st00/src/ovl/st00/stage_entry_and_intro_cues.c.o", "category": "ovl-stage"}]
     cfg = configure.objdiff_config(units)
-    assert [u["name"] for u in cfg["units"]] == ["main/game", "st00/text"]
+    assert [u["name"] for u in cfg["units"]] == ["main/game", "st00/stage_entry_and_intro_cues"]
     first = cfg["units"][0]
     assert first["target_path"] == units[0]["target"] and first["base_path"] == units[0]["base"]
     assert first["metadata"] == {"source_path": "src/main/game.c", "progress_categories": ["main"]}

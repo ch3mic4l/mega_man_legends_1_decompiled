@@ -1,5 +1,5 @@
 /* DATA-OK: test file, not game data (record offsets and synthetic values only). */
-/* Equivalence test of the FAKEMATCH(D7) `Stg_scene_link_flags_init` of the st02 overlay (src/ovl/st02/text.c; the C symbol of the PC build is st02__Stg_scene_link_flags_init): when the word at record +0x10
+/* Equivalence test of the FAKEMATCH(D7) `Stg_scene_link_flags_init` of the st02 overlay (src/ovl/st02/opening_flight_scene.c; the C symbol of the PC build is st02__Stg_scene_link_flags_init): when the word at record +0x10
  * is 0 it sets up a state and starts an effect. The expectation comes from the original asm (the st02 split function at 0x80100694), read instruction by instruction and
  * written as `model()` over an image of ps1ram, independent of the C:
  *   byte St02_color_overlay_on := 0; the byte at +0x0D of the record whose address is the word St02_start_scene_effect := 0; halfwords D_800BBC3A := 0x80 and D_800BBCE2 := 0x100;

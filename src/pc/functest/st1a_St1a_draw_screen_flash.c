@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets, packet words and constants read from the asm. */
-/* Equivalence test of `St1a_draw_screen_flash(arg0, arg1)` of the st1a overlay (src/ovl/st1a/text.c; the C symbol of the PC build is st1a__St1a_draw_screen_flash): a screen-wide flash. It
+/* Equivalence test of `St1a_draw_screen_flash(arg0, arg1)` of the st1a overlay (src/ovl/st1a/main_gate_scenes.c; the C symbol of the PC build is st1a__St1a_draw_screen_flash): a screen-wide flash. It
  * reads v = St1a_screen_flash_shade_rows[arg1 * 7 + (rand() & 7)] (rows of seven, a random column 0..7: the asm uses the PC's native rand, run for real; the model draws the same value from a second
  * seeding) and does nothing when v is 0. Otherwise it takes two packets from the scratchpad cursor (0x70): a TILE at the cursor (len 3, code 0x60 | 2, rgb = v & 0x7F, x0 = y0 = 0,
  * w = 0x140, h = 0xF0) and 0x28 bytes on a DR_MODE (SetDrawMode(dm, 0, 0, mode)) with mode = ((v >> 7) + 1) << 5 | 0xF, moves the cursor 0x50 on, and links the tile and then the

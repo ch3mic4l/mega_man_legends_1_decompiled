@@ -16,7 +16,7 @@ Six functions MATCHING (no FUNCTIONAL, no test needed; the cap of six is reached
 | stage | old stop (sweep63) | new stop |
 |---|---|---|
 | 1 | none | none |
-| 2 | `st02:func_80101CC0` (792 B) | same (mml-coder5's `st02/text.c`: recorded) |
+| 2 | `st02:func_80101CC0` (792 B) | same (mml-coder5's `st02/opening_flight_scene.c`: recorded) |
 | 3 | `st03:func_80102224` (1,048 B) | none in 20,000 frames |
 | 4 | `main:func_800198C0` | `st04:Stg_entry_setup` (484 B) |
 | 5 | none | none |

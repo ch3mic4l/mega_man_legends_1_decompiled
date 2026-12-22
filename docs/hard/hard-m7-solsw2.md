@@ -30,7 +30,7 @@ FUNCTIONAL body as plain C, leaving surrounding FUNCTIONALs as assembly; baselin
 This distinction avoids treating section-offset/relocation display differences in other FUNCTIONAL bodies as code gains.
 The prior logs listed below were read before selecting new forms; their refused forms were not repeated.
 
-### st11/text: func_801007CC
+### st11/area_spawns_and_near_actors: func_801007CC
 
 Typed shadow pointer and u16/u32 y temporaries: 7 lines, score 285, 640/644 B (unchanged). Signed-y temp: 8 / 700, 640/644 B. memcpy and builtin memcpy snapshot: 13 / 1485, 624/644 B. Snapshot still precedes y adjustment; refused duplicate arms/empty wrappers were not retried.
 
@@ -74,13 +74,13 @@ A zero in this entry table can still be a refused device; it is not a promotion.
 | Unit | Function | Entry verdict |
 | --- | --- | --- |
 | `st09/kind_actors` | `func_80109C94` | func_80109C94 (st09/kind_actors) (nonmatching): MATCH |
-| `st05/text` | `func_80101420` | func_80101420 (st05/text) (nonmatching): MATCH |
+| `st05/title_intro_raid_scenes` | `func_80101420` | func_80101420 (st05/title_intro_raid_scenes) (nonmatching): MATCH |
 | `st06/path_movers_and_talkers` | `func_80112C9C` | func_80112C9C (st06/path_movers_and_talkers) (nonmatching): MATCH |
 | `st06/path_movers_and_talkers` | `func_80112F34` | func_80112F34 (st06/path_movers_and_talkers) (nonmatching): MATCH |
 | `st1d/gunner_and_patrol` | `Stg_actor_reaction_begin` | Stg_actor_reaction_begin (st1d/gunner_and_patrol) (nonmatching): MATCH |
 | `main/camera` | `func_80037CD8` | func_80037CD8 (main/camera) (nonmatching): MATCH |
 | `main/camera` | `func_80038370` | func_80038370 (main/camera) (nonmatching): 2 differing lines (score 10) |
-| `st11/text` | `func_80101218` | func_80101218 (st11/text) (nonmatching): 3 differing lines (score 15) |
+| `st11/area_spawns_and_near_actors` | `func_80101218` | func_80101218 (st11/area_spawns_and_near_actors) (nonmatching): 3 differing lines (score 15) |
 | `main/camera` | `func_80039B80` | func_80039B80 (main/camera) (nonmatching): 4 differing lines (score 20) |
 | `st1d/gunner_and_patrol` | `func_8010E278` | func_8010E278 (st1d/gunner_and_patrol) (nonmatching): 5 differing lines (score 25) |
 | `main/camera` | `Camera_move_start_scene_hold` | Camera_move_start_scene_hold (main/camera) (nonmatching): 6 differing lines (score 30) |
@@ -94,12 +94,12 @@ A zero in this entry table can still be a refused device; it is not a promotion.
 | `st1d/gunner_and_patrol` | `func_8010CF78` | func_8010CF78 (st1d/gunner_and_patrol) (nonmatching): 9 differing lines, size 260 vs 268 bytes (score 247) |
 | `main/camera` | `Light_fixed_models` | Light_fixed_models (main/camera) (nonmatching): 25 differing lines, size 464 vs 468 bytes (score 266) |
 | `main/camera` | `func_8003AD14` | func_8003AD14 (main/camera) (nonmatching): 51 differing lines (score 282) |
-| `st11/text` | `func_801007CC` | func_801007CC (st11/text) (nonmatching): 7 differing lines, size 640 vs 644 bytes (score 285) |
+| `st11/area_spawns_and_near_actors` | `func_801007CC` | func_801007CC (st11/area_spawns_and_near_actors) (nonmatching): 7 differing lines, size 640 vs 644 bytes (score 285) |
 | `st12/near_actor_modes` | `func_801019EC` | func_801019EC (st12/near_actor_modes) (nonmatching): 23 differing lines (score 313) |
 | `main/shadow` | `Shadow_draw_queued_quad` | Shadow_draw_queued_quad (main/shadow) (nonmatching): 7 differing lines, size 984 vs 968 bytes (score 433) |
-| `st11/text` | `func_8010011C` | func_8010011C (st11/text) (nonmatching): 6 differing lines (score 460) |
+| `st11/area_spawns_and_near_actors` | `func_8010011C` | func_8010011C (st11/area_spawns_and_near_actors) (nonmatching): 6 differing lines (score 460) |
 | `main/camera` | `func_80039E50` | func_80039E50 (main/camera) (nonmatching): 25 differing lines (score 505) |
-| `st1e/text` | `func_80100D84` | func_80100D84 (st1e/text) (nonmatching): 23 differing lines, size 204 vs 220 bytes (score 512) |
+| `st1e/ending_scene` | `func_80100D84` | func_80100D84 (st1e/ending_scene) (nonmatching): 23 differing lines, size 204 vs 220 bytes (score 512) |
 | `st03/hoverers_tile_cubes` | `func_80113DB8` | func_80113DB8 (st03/hoverers_tile_cubes) (nonmatching): 19 differing lines, size 240 vs 236 bytes (score 550) |
 | `main/camera` | `func_8003A264` | func_8003A264 (main/camera) (nonmatching): 28 differing lines (score 590) |
 | `main/camera` | `func_80039630` | func_80039630 (main/camera) (nonmatching): 38 differing lines (score 650) |
@@ -110,7 +110,7 @@ A zero in this entry table can still be a refused device; it is not a promotion.
 | `main/pool_bearing` | `func_800316BC` | func_800316BC (main/pool_bearing) (nonmatching): 26 differing lines, size 124 vs 120 bytes (score 1440) |
 | `main/pool_bearing` | `func_80031734` | func_80031734 (main/pool_bearing) (nonmatching): 27 differing lines, size 124 vs 120 bytes (score 1445) |
 | `main/pool_bearing` | `func_80031AA4` | func_80031AA4 (main/pool_bearing) (nonmatching): 53 differing lines (score 1565) |
-| `st0f/text` | `func_80103A74` | func_80103A74 (st0f/text) (nonmatching): 40 differing lines, size 452 vs 436 bytes (score 1623) |
+| `st0f/area_spawns_and_near_actors` | `func_80103A74` | func_80103A74 (st0f/area_spawns_and_near_actors) (nonmatching): 40 differing lines, size 452 vs 436 bytes (score 1623) |
 | `st05/trial_opening` | `func_8012B788` | func_8012B788 (st05/trial_opening) (nonmatching): 60 differing lines, size 368 vs 372 bytes (score 1810) |
 | `main/shadow` | `func_8002C8CC` | func_8002C8CC (main/shadow) (nonmatching): 47 differing lines, size 320 vs 324 bytes (score 1858) |
 | `st1b/route_actor` | `func_8010A380` | func_8010A380 (st1b/route_actor) (nonmatching): 44 differing lines, size 436 vs 424 bytes (score 1952) |

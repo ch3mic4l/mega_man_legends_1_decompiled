@@ -158,7 +158,7 @@ def test_fakematch_skips_imported_body_but_checks_registry(lane):
     git(root, "checkout", "-q", "mml1-1.0")
     registry = "src/pc/functest/main.c"
     commit(root, "marked function", {
-        "src/ovl/st05/text.c": "/* FAKEMATCH(D7): a pointer held across a call (refused 2026-11-02) */\n"
+        "src/ovl/st05/title_intro_raid_scenes.c": "/* FAKEMATCH(D7): a pointer held across a call (refused 2026-11-02) */\n"
                               "void func_A(void) {}\n",
         registry: '} tests[] = {\n    {"st05_func_A", t},\n',
     })

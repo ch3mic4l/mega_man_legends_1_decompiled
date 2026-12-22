@@ -352,7 +352,7 @@ def check10_hits(src, path, name="St0e_step_cardon_scene_actor"):
 
 def test_check1_honours_the_same_ruled_site_only():
     assert extentlint.lint("", "void St0e_step_cardon_scene_actor();\n", path=RULED_PATH) == []
-    assert extentlint.lint("", "void St0e_step_cardon_scene_actor();\n", path="src/ovl/st0e/text.c")[0].startswith("St0e_step_cardon_scene_actor: declared without parameters")
+    assert extentlint.lint("", "void St0e_step_cardon_scene_actor();\n", path="src/ovl/st0e/stage_entry_and_cutscene.c")[0].startswith("St0e_step_cardon_scene_actor: declared without parameters")
     assert extentlint.lint("", "void func_80102104();\n", path=RULED_PATH)[0].startswith("func_80102104: declared without parameters")
 
 
@@ -362,7 +362,7 @@ def test_check10_ruled_site_passes():
     assert extentlint.ruled_empty_paren(RULED_PATH, "St0e_step_cardon_scene_actor", "void St0e_step_cardon_scene_actor();").startswith("user 2026-11-01")
 
 
-@pytest.mark.parametrize("path", [None, "src/ovl/st0e/text.c", "src/ovl/st13/text_8010148C.c", "src/ovl/st0e/xtext_8010148C.c"])
+@pytest.mark.parametrize("path", [None, "src/ovl/st0e/stage_entry_and_cutscene.c", "src/ovl/st13/text_8010148C.c", "src/ovl/st0e/xtext_8010148C.c"])
 def test_check10_same_declaration_elsewhere_still_fails(path):
     hits = check10_hits(RULED_SRC, path)
     assert hits and all(CHECK10 in h for h in hits)
@@ -624,3 +624,35 @@ def test_toolcarry6fix1_new_block_scope_prototype(repo):
     rc, out, err = run("--range", base, sha(), cwd=d)
     assert rc == 1, out + err
     assert any(line.startswith("LINT ") and "declared without parameters" in line for line in out.splitlines()), out
+
+
+FLOAT_PLANE = """void Picture(const u8 *rgb, float *plane, float *out, int stride) {
+    int x;
+    for (x = 0; x < 4; x++) {
+        const u8 *p = rgb + x * 3;
+        out[x] = (float)p[x];
+    }
+    for (x = 0; x < 4; x++) {
+        const float *p = plane + x;
+        out[x] = p[1] - p[-1] + p[stride];
+    }
+%s}
+"""
+
+
+def test_an_index_into_a_float_array_is_no_record_view():
+    """A `float *p` in one block and a `u8 *p` in another (src/pc/features/fsr1/fsr1.c, pc_fsr1_picture)."""
+    assert lint(FLOAT_PLANE % "") == []
+
+
+@pytest.mark.parametrize("line", [
+    "    { const u8 *p = rgb; out[0] = p[1]; }\n",                                                 # a byte pointer after the float's block
+    "    { float *p = plane; { const u8 *p = rgb; out[0] = p[1]; } }\n",                           # inside it
+    "    for (float *p = plane; p < out; p++) x++;\n    { const u8 *p = rgb; out[0] = p[1]; }\n",
+    "    { float *p = plane; out[0] = p[0]; }\n    { const u8 *q = rgb, *p = q; out[0] = p[1]; }\n",
+    "    { const u8 *p = rgb; float y = *p; out[0] = y + p[1]; }\n",                                  # `= *p` declares nothing
+    "    { float *p = plane; out[0] = ((u8 *)p)[4]; }\n",                                          # a byte view of the floats themselves
+])
+def test_a_byte_pointer_beside_a_float_one_of_its_name_is_still_a_view(line):
+    hits = lint(FLOAT_PLANE % line)
+    assert len(hits) == 1 and "offsets a byte view of a record" in hits[0], hits

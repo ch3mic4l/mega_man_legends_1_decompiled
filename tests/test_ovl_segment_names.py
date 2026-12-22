@@ -44,7 +44,7 @@ def committed_names():
 def test_the_committed_table_is_the_names_of_the_committed_marked_yamls():
     table = gen.load_segment_names(IDS)
     assert table == committed_names()
-    assert sum(len(r) for r in table.values()) == 165
+    assert sum(len(r) for r in table.values()) == 191
 
 
 def test_the_committed_table_is_in_canonical_form():
@@ -204,11 +204,15 @@ def test_refused_forms(text, msg):
     ("? {a: b}\n", "a mapping as a key"),                                             # unit level: explicit mapping key, no value
     ("st01: {[a]: b}\n", "a sequence as a key"),                                      # name level
     ("st01:\n  ? {a: b}\n  : c\n", "a mapping as a key"),
-    ("<<: {st01: {text: late_part}}\n", "`<<` is not a unit"),                        # merge key, unit level
-    ("<<: late_part\n", "`<<` is not a unit"),
-    ("st01:\n  <<: {text: late_part}\n", "`<<` is not a generated segment name"),    # merge key, name level
-    ("st01:\n  <<: [{text: late_part}]\n", "`<<` is not a generated segment name"),
-    ("st01:\n  <<: late_part\n", "`<<` is not a generated segment name"),
+    ("%YAML 1.1\n---\nst01: {text: late_part}\n", "a directive .%YAML"),
+    ("<<: {st01: {text: late_part}}\n", "the merge key `<<`"),                        # merge key, unit level
+    ("<<: late_part\n", "the merge key `<<`"),
+    ("'<<': {text: late_part}\n", "`<<` is not a unit"),                              # quoted: a string, refused by the name rules
+    ("st01:\n  <<: {text: late_part}\n", "the merge key `<<`"),                      # merge key, name level
+    ("st01:\n  <<: [{text: late_part}]\n", "the merge key `<<`"),
+    ("st01:\n  <<: late_part\n", "the merge key `<<`"),
+    ("st01:\n  text: {<<: {a: b}}\n", "the merge key `<<`"),                         # below the name level
+    ("st01:\n  \"<<\": late_part\n", "`<<` is not a generated segment name"),        # quoted
     ("st01:\n  =: late_part\n", "`=` is not a generated segment name"),              # YAML 1.1 value key
     ("st01:\n  text: 2026-13-45\n", "not a descriptive"),                            # timestamp form, no such date
     ("st01:\n  text: 0x_\n", "not a descriptive"),                                   # int form without digits

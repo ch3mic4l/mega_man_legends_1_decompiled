@@ -9,7 +9,7 @@
   kind: "baseline"
   tool: "extentlint"
   rule: "LINT"
-  file: "src/ovl/st11/text.c"
+  file: "src/ovl/st11/area_spawns_and_near_actors.c"
   function: "Stg_spawn_clozer_entry_flag_records"
   text: "Stg_spawn_clozer_entry_flag_records: `extern s32 D_800989FC;` is one scalar but its address is used: declare the real storage as an array (`extern u8 D_800989FC[];`, or the record type's array) and pass the array"
   body_sha256: "63f15212bbbaa250fd98686c119109c80c76c93df1bc6fcfea9b4316a2f61093"

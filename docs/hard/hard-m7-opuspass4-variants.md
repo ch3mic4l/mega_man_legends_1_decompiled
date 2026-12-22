@@ -197,7 +197,7 @@ Measured normal-unit linked 12 differing lines; scratch seed `F125-register/dire
 Measured normal-unit linked 12 differing lines; scratch seed `F136-register/direct-volatile.c`.
 
 ```diff
---- src/ovl/st02/text.c (BASE body)
+--- src/ovl/st02/opening_flight_scene.c (BASE body)
 +++ F136 near-match body
 @@ -1,34 +1,38 @@
  void Stg_step_sequences_ab(StgRec *rec) {
@@ -256,7 +256,7 @@ Measured normal-unit linked 12 differing lines; scratch seed `F136-register/dire
 Measured normal-unit linked 12 differing lines; scratch seed `F137-register/direct-volatile-local-type.c`.
 
 ```diff
---- src/ovl/st02/text.c (BASE body)
+--- src/ovl/st02/opening_flight_scene.c (BASE body)
 +++ F137 near-match body
 @@ -1,34 +1,39 @@
  void Stg_step_sequences_cd(StgRec *rec) {
@@ -365,7 +365,7 @@ Measured normal-unit linked 28 differing lines; scratch seed `F088-schedule/all-
 Measured normal-unit linked 36 differing lines; scratch seed `F139-schedule/store-f1.c`.
 
 ```diff
---- src/ovl/st03/text.c (BASE body)
+--- src/ovl/st03/area_spawns_and_forest_scenes.c (BASE body)
 +++ F139 near-match body
 @@ -68,7 +68,7 @@
      case 4:
@@ -645,7 +645,7 @@ Rejected: first counter clear moved into duration branch; raw pointer casts and 
 Diagnostic only: 4 differing lines, no size pair returned; no exact result or improved eligible best claimed. Volatile/F1 forms require FAKEMATCH and retained fixture gates on exact match.
 
 ```diff
---- src/ovl/st02/text.c
+--- src/ovl/st02/opening_flight_scene.c
 +++ F137 scratch candidate
 @@ -1997,36 +1997,41 @@
  /* The twin of Stg_step_sequences_ab over cursors D_8010A610 and D_8010A618 (id call 0x33, 0x37, 5), in its form. FUNCTIONAL: 39 lines, 356 B vs
@@ -707,7 +707,7 @@ Diagnostic only: 4 differing lines, no size pair returned; no exact result or im
 Rejected: introduced inline_fn call and raw expanded access; 13 differing lines without a size pair. No eligible gain claimed.
 
 ```diff
---- src/ovl/st03/text.c
+--- src/ovl/st03/area_spawns_and_forest_scenes.c
 +++ F139 scratch candidate
 @@ -296,93 +296,133 @@
  void func_8001DA8C(u32 arg0);
@@ -923,5 +923,5 @@ Rejected: introduced inline_fn call and raw expanded access; 13 differing lines 
 +
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", St03_step_area_2_scene_select);
+ INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/area_spawns_and_forest_scenes", St03_step_area_2_scene_select);
 ```

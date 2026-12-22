@@ -12,7 +12,7 @@ Codegen matches with the study's macro, but the word store names one field of a 
 | st03 `func_8010B6D0` | `st03/forest_dialog_partner.c` | word at +0x74 | `f74` is a u8 followed by `pad75[3]`: one side is a pad |
 | st03 `func_8010BA38` | `st03/forest_dialog_partner.c` | word at +0x348 | `sub.flags` (u16) + `sub.f2` + `sub.cnt` (u8 each): not a pair of two fields |
 | st08 `func_8010683C` | `st08/near_actors.c` | word at +0x348 | the same `sub.flags` word |
-| st19 `func_801039B8` | `st19/text.c` | word at +0x74 | the `f74` word; a byte cast at `sub.f4` and raw words at +0x2C8/+0x2CC also remain |
+| st19 `func_801039B8` | `st19/near_actors_and_gun_foes.c` | word at +0x74 | the `f74` word; a byte cast at `sub.f4` and raw words at +0x2C8/+0x2CC also remain |
 
 ## st19 pointer ruling (retry20a Q1)
 
@@ -27,7 +27,7 @@ Counted from the asm: the moves of the register that holds `rec + 0x4E0` into an
 
 | Function | File | Figures | Why it stays |
 |---|---|---|---|
-| st19 `func_80107724` | `st19/text.c` | relocation lines only with the macros (the 9 / 45 of retry20a is relocation names, so it was never a real miss) | the macros cover +0x15C, +0x360 and +0x37C; still cast stores at +0x358, +0x388, +0x38C, bytes +0x35C / +0x35D over the `s16` field, and a word read of `D_800C1B88`. No ruling covers them: a question in the report |
+| st19 `func_80107724` | `st19/near_actors_and_gun_foes.c` | relocation lines only with the macros (the 9 / 45 of retry20a is relocation names, so it was never a real miss) | the macros cover +0x15C, +0x360 and +0x37C; still cast stores at +0x358, +0x388, +0x38C, bytes +0x35C / +0x35D over the `s16` field, and a word read of `D_800C1B88`. No ruling covers them: a question in the report |
 
 ## Family copies not ported
 

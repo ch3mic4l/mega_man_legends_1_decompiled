@@ -49,9 +49,9 @@ segments:
     start: 0xc
     vram: 0x8010000c
     subsegments:
-      - [0xc, .rodata, text]
+      - [0xc, .rodata, boat_shop_scenes]
       - [0x100, .rodata, near_actors_and_awards]
-      - [0x184, c, text]
+      - [0x184, c, boat_shop_scenes]
       - [0x4c9c, c, near_actors_and_awards]
   - name: st0d_data
     type: code

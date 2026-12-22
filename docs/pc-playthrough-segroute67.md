@@ -26,7 +26,7 @@ entry, position, chapter, flag, equipment, car or health override. Checks at8000
 `src/ovl/st0e/switches_and_objects.c`: state1, confirmed answer0/scene0x60B shrinks the
 shrine and sets the flag before stage hook8. The parent Cardon console/refractor
 return already earned it. Yellow `0x528` is the event handled by st0e
-`func_80100870` in `src/ovl/st0e/text.c`; it too predates this new leg.
+`func_80100870` in `src/ovl/st0e/stage_entry_and_cutscene.c`; it too predates this new leg.
 
 `0x53D` is earned through Roll's Forest SUPPORT conversation, message entry9.
 The SUPPORT `MESS/STFF_FD.MSG` command0x9A at payload+0x6FD (archive+0x4AEFD,

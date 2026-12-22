@@ -9,8 +9,8 @@ committed body. Only the wrapper comment changed.
 
 Every figure is from an MJS job. The tries ran from a throwaway local branch `fbxarg1-try` (never merged). Its harness
 (`try-fbxarg1/run.sh` + `splice.py`) splices one form into the function's `NON_MATCHING` block and runs
-`tools/diff.py --unit st03/text --nonmatching --by-name`. For C and D it also splices the form into both arms and diffs the
-linked object (`ninja build/us/ovl/st03.elf`, then `tools/diff.py --unit st03/text`). Lines and score are the tool's own figures.
+`tools/diff.py --unit st03/area_spawns_and_forest_scenes --nonmatching --by-name`. For C and D it also splices the form into both arms and diffs the
+linked object (`ninja build/us/ovl/st03.elf`, then `tools/diff.py --unit st03/area_spawns_and_forest_scenes`). Lines and score are the tool's own figures.
 
 Jobs: 261208-120006-d12682 and 261208-120251-b5a2ff (harness set-up failures: no `build.ninja`, then no `expected/`; no
 figures), **261208-120455-e6f9c5** (all figures below).

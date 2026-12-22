@@ -2873,7 +2873,7 @@ void Stg_dispatch_subtype_b(ObjHdr *h) {
 
 extern s8 Player_work_kind;
 extern s8 D_800B55F8;
-/* The same code as St08_place_player_at_saved_pose (text.c): the player's kind byte = 3 and f09 = 1, the point
+/* The same code as St08_place_player_at_saved_pose (area_spawns_and_score_scene.c): the player's kind byte = 3 and f09 = 1, the point
  * x, y, z into the saved and the fixed position, the heading into D_800B55F2, Player_work_saved_rot/F4/F8 cleared and
  * mask 0x10 set in D_800B526D. Callers: Stg_step_trial_start and Stg_step_timed_trial (0, -1, 0x300, 0). */
 void St08_place_player_at_saved_pose_b(s32 x, s32 y, s32 z, s32 heading) {

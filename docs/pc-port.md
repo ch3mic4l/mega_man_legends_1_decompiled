@@ -2267,7 +2267,7 @@ a PC-side `if` in each; a per-overlay twin table in the overlay's R4 table canno
 SHL); a tablecheck exception without twins would leave the PC calling the title definition through the other types, which is the undefined call the tool exists to remove. The kinds are the call types of
 `StgRec` and `s32`; a function that needs a twin for another type adds an entry to `PS1_FN_KIND_LIST`, a definition and a line in `fntwins.c`.
 
-A twin can also be of an **overlay** function: `st11:Stg_spawn_clozer_entry_flag_records` (`src/ovl/st11/text.c`) returns `s32` (the matching body; as `void` it differs by 2 lines) and is reached through `D_80109944`, called as `StgFn`. `fntwins.c` declares its prefixed symbol `st11__Stg_spawn_clozer_entry_flag_records` (the name `ovl_link.py` gives it; the runtime is linked with every overlay), defines `func_80100578_stg(StgRec *)` that calls it and drops the result, and registers `PS1_FN_TWIN(st11__Stg_spawn_clozer_entry_flag_records, func_80100578_stg)`. `pc_ps1_fn_as` compares the entry with the function the R4 table of the loaded overlay answers with, so the twin is chosen only while st11 is loaded at that address. `tools/tablecheck.py` excuses a `PS1_FN` call of that type for an overlay function by the `<id>__` name of the unit it checks. Test: the `fntwins` functest.
+A twin can also be of an **overlay** function: `st11:Stg_spawn_clozer_entry_flag_records` (`src/ovl/st11/area_spawns_and_near_actors.c`) returns `s32` (the matching body; as `void` it differs by 2 lines) and is reached through `D_80109944`, called as `StgFn`. `fntwins.c` declares its prefixed symbol `st11__Stg_spawn_clozer_entry_flag_records` (the name `ovl_link.py` gives it; the runtime is linked with every overlay), defines `func_80100578_stg(StgRec *)` that calls it and drops the result, and registers `PS1_FN_TWIN(st11__Stg_spawn_clozer_entry_flag_records, func_80100578_stg)`. `pc_ps1_fn_as` compares the entry with the function the R4 table of the loaded overlay answers with, so the twin is chosen only while st11 is loaded at that address. `tools/tablecheck.py` excuses a `PS1_FN` call of that type for an overlay function by the `<id>__` name of the unit it checks. Test: the `fntwins` functest.
 
 ### Overlays
 
@@ -2318,6 +2318,55 @@ entries (402 C, 745 stubs, 104 HLE'd library functions) and 434 library names. T
 referenced by C code (st01: 20 functions, 14 C and 6 stubs; the 14 the title rung enters are all C). The title rung enters 14 st01 functions, all C; the stage rung 45 of st00
 (1 C, 44 stubs) and the same 14 of st01.
 
+## Option table
+
+Every setting of a 2.0 feature is one row of `src/pc/features/options/option_table.c`, in the order the options page will show them
+(design: `docs/design-2.0/options-menu.md`). `[options]` in the config file, `--option KEY=VALUE`, `--list-options` and later the options
+page all read that table; a feature asks `pc_option(PC_OPT_...)` and keeps no setting of its own.
+
+* **Default and off.** `fallback` is the row's default, `off` the 1.0 behaviour. They differ in one row: `graphics.fix_flicker` is on by
+  default (GPU-Q3).
+* **Greyed rows.** A row whose feature is not built (`built` 0), whose `needs` row is off, or whose `pc_option_set_check` refuses the value
+  has a reason (`pc_option_reason`, `pc_option_value_reason`) and reads as `off`; the stored value is kept. So Fix flicker is off with the
+  original renderer without a special case.
+* **When a change applies.** `now`, when the options page closes, at the next area load, or at a restart. `pc_option_set` stores;
+  `pc_option_moment` puts waiting values into force. `pc_option_pass`, called at every top of the frame loop through
+  `pc_hooks_set_features_pass`, finds the area load in the game's state and step bytes: states 0 to 2, and steps 3 to 6 of play (3).
+  `pc_option_on_change` tells a feature when what `pc_option()` reads changes, start-up included: nothing is told before `pc_option_start`,
+  which makes one call for each row that does not read as `off`, whether its value was stored before or after the handler was installed.
+* **Values kept elsewhere.** `setting` names an existing config key (Display, Scaling, Filter); `game_byte` is room for the game's own saved
+  settings in `Game_work`, which the same page will show. No row uses `game_byte` yet.
+* **Command line.** An unknown key or value is a usage error (exit 2); a greyed one is accepted with one warning line. Developer runs do not
+  read the config file and start from the defaults, with which every feature reads as off.
+
+`game.fast_loading` (`src/pc/features/fast_loading/`) sets what `--cd-timing off` sets ("The default since 2026-11-11"). `--cd-timing`
+fixes the timing of its run: the config file's `game.fast_loading` is then ignored, and giving both on the command line is a usage error.
+Tests: `tests/test_option_table.py`.
+
+## FSR 1
+
+`graphics.upscaler=fsr1` puts AMD's FidelityFX Super Resolution 1 over the finished picture, in place of `[display] filter`: EASU enlarges
+it along its edges, RCAS sharpens the result (0.25 stops under the full strength, AMD's sample's default). Off by default.
+
+* **Where it runs.** On the CPU, four pixels at a time, on up to 8 threads. An SDL GPU pass needs SDL's `gpu` renderer instead of the one
+  the player's system starts with, and shaders compiled for each graphics API by a compiler that the build does not have. The CPU gives the
+  same pixels on Linux and Windows and with every renderer. The high-resolution renderer will want it as a shader.
+* **Code.** `src/pc/features/fsr1/fsr1.c` is the filter, a port of `ffx-fsr/ffx_fsr1.h` at a pinned commit (named there with AMD's MIT licence;
+  `tools/pc/notices.py` copies that licence into the release's notices). `src/pc/sdl/fsr1_sdl.c` holds the threads and the texture. `pc_video_present`
+  calls it once, after clearing the window and before anything drawn over the picture; when it draws nothing, the plain picture is drawn.
+* **What it draws.** The texture has the size of the picture in the window (`[display] fit` decides it) and is drawn one pixel to one. A
+  picture that comes again, as each of the game's 30 a second does, is not filtered again. A window no larger than the picture shows it plain.
+* **Cost** of presenting one new picture with the software renderer, 8 threads on a shared EPYC 7702P server (MJS 261221-170250-c11e9b;
+  one present each, off / on): 1440x1080 1.4 / 20.8 ms, 2880x2160 5.4 / 55.2 ms. A new picture comes every 33 ms at best, so 4K is too slow
+  on such a processor.
+* **When it cannot run.** Without the memory or a texture of that size, the plain picture is shown, the option's row says `Not possible at this
+  window size`, and the next change of size tries again.
+* **Text and menus** are filtered with the rest: only the finished picture exists here. Keeping them pixel-sharp (GPU-Q2) needs the
+  high-resolution renderer, which draws them apart.
+
+Tests: `tests/test_fsr1.py`. The filter is compared with AMD's own shader text compiled as C++ (`tests/fsr1_reference.py` writes
+`tests/data/fsr1_reference.txt`).
+
 ## pc_game start-up
 
 What the PS1's BIOS and crt0 do before the game's first function, done by C in `src/pc/game/pc_main.c` (M7 task 10). The program is
@@ -2364,7 +2413,7 @@ by default), so any program linking `libgame.a` resolves it. `make check` is byt
 
 **`PC_HOOK(sound_request, cmd)`** (`Game_over_state` step 2, `src/main/game_states.c`): the sound request with the command alone. The original calls `func_8001A008` with the command in a0 and nothing else (a1/a2 are what `Cd_wait_idle`'s frames left), and a prototyped C call cannot be written. `PC_HOOK(...)` is empty on the PS1 and cannot stand in for the call, so the site is an `#ifdef VERSION_PC` / `#else` pair whose PC arm is only the hook; the PS1 arm is the call through an unprototyped function type, which keeps the original's instruction stream (`make check` and `diff.py` prove it). Chosen over a general `PC_HOOK_ELSE(name, ps1_stmt, ...)` form: there is one such site, and a statement-level macro that selects the PS1 statement would be a second, unrestricted way to write different game behavior per build (the objection to the earlier `PS1_OR_PC`, which is gone). `pc_hook_sound_request(cmd)` (`include/pc_hooks.h`, `src/pc/runtime/hooks.c`) makes the typed call `func_8001A008(cmd, 0, 0)`. `hooks.c` lives in `libpcrt.a`, which the programs without the game link too, so its reference to `func_8001A008` is weak (the hook is only called from game code, which defines it). Why 0 and 0, for this command: the consumer of command 0x41 (kind 1 in `Sound_command_records`, `Sound_command_start_sep`) reads the queued word +4 only for being nonzero (nonzero skips the shortcut for a slot already playing the command) and never the word +8, so the zeros take the ordinary path and nothing else is selected. Other callers do pass nonzero payloads for their own commands (`collide_moji_hud.c`: `(0x81, 1, 0)` at line 4646, `(0x84, 0, 0x64)` at line 4220); this is not a convention of the sound request. `src/pc/functest/Game_over_state.c` checks the queued record (byte 0 = 0, +2 = 0x41, words +4/+8 = 0) through the production `func_8001A008`.
 
-**`PC_HOOK(marker_make, ...)`** (st19 `func_80106CF4`, two sites, `src/ovl/st19/text.c`; acknowledged deviation, m7-headers10 r2): the PS1 code calls `Stg_particle_emitter_spawn_warmed` (`func_8010E99C`) (six parameters, `awards_and_effects.c`) with five arguments; the sixth, `flag` (bit 0x20 of the made object's byte +6 is set or cleared by it), is the callee's read of the caller's outgoing-argument word at sp+0x14, which `func_80106CF4` (frame 0x38, fifth argument at sp+0x10) never writes: old stack content, no constant value. Each site is an `#ifdef VERSION_PC` / `#else` pair like `sound_request`: the PS1 arm is the call through the five-parameter `MakeMarkerFn5` cast (the original's instruction stream), the PC arm is the hook alone. `pc_hook_marker_make(pos, a, b, n, w)` (`include/pc_hooks.h`, `src/pc/runtime/hooks.c`) makes the typed six-argument call through the R4 lookup (`PS1_FN`, address `ST19_MARKER_MAKE_FN` in `include/memmap.h`) with **flag 0**. The 0 is the project's native residue policy (`PS1_RESIDUE`), **not** a proven PS1 value: reproducing the PS1's stale byte would need runtime evidence or a modelled PS1 stack. Effect of the choice: the made marker object's bit 0x20 of byte +6 is cleared.
+**`PC_HOOK(marker_make, ...)`** (st19 `func_80106CF4`, two sites, `src/ovl/st19/near_actors_and_gun_foes.c`; acknowledged deviation, m7-headers10 r2): the PS1 code calls `Stg_particle_emitter_spawn_warmed` (`func_8010E99C`) (six parameters, `awards_and_effects.c`) with five arguments; the sixth, `flag` (bit 0x20 of the made object's byte +6 is set or cleared by it), is the callee's read of the caller's outgoing-argument word at sp+0x14, which `func_80106CF4` (frame 0x38, fifth argument at sp+0x10) never writes: old stack content, no constant value. Each site is an `#ifdef VERSION_PC` / `#else` pair like `sound_request`: the PS1 arm is the call through the five-parameter `MakeMarkerFn5` cast (the original's instruction stream), the PC arm is the hook alone. `pc_hook_marker_make(pos, a, b, n, w)` (`include/pc_hooks.h`, `src/pc/runtime/hooks.c`) makes the typed six-argument call through the R4 lookup (`PS1_FN`, address `ST19_MARKER_MAKE_FN` in `include/memmap.h`) with **flag 0**. The 0 is the project's native residue policy (`PS1_RESIDUE`), **not** a proven PS1 value: reproducing the PS1's stale byte would need runtime evidence or a modelled PS1 stack. Effect of the choice: the made marker object's bit 0x20 of byte +6 is cleared.
 
 **`PC_HOOK(model_chain_no_head, head)`** (`Model_draw_entry_mode0`, `Model_draw_entry_mode2`, `Model_draw_entry_mode3`, two sites each, `src/main/world_draw.c`; m7-fablepass9): a chained face (flag bit 28) links right after the last head primitive, whose address the loop keeps in a word that starts as 1. The PS1 code has no test for a chained face that comes before any head face: it would link through address 1, or hand slot 1 to `Model_split_quad` (an address error the game's data never causes). The hook returns nonzero for that start value and the PC build skips the face's link or its split; the functests' head-one cases pin the skip. The PS1 build has no code at the two sites.
 
@@ -2372,7 +2421,7 @@ by default), so any program linking `libgame.a` resolves it. `make check` is byt
 
 **`PC_HOOK(hit_queue, ...)`** (st03 `func_80111F98`, r2): `Hit_queue_test` takes four arguments, the PS1 caller passes three (`val` is a stale `a3`). PC arm: `pc_hook_hit_queue` passes val **0** (`PS1_RESIDUE` policy, not a PS1 value). Test `st03_func_80111F98.c`.
 
-**`matrix_trans_zero`: measured** (M7 stage 6, task `mulwatch`; a one-off probe, not a repo tool). `PC_HOOK(matrix_trans_zero, &mul)` in st00 `func_80112D14` (`src/ovl/st00/text.c`) zeroes the three
+**`matrix_trans_zero`: measured** (M7 stage 6, task `mulwatch`; a one-off probe, not a repo tool). `PC_HOOK(matrix_trans_zero, &mul)` in st00 `func_80112D14` (`src/ovl/st00/stage_entry_and_intro_cues.c`) zeroes the three
 translation words of the local `mul` that `MulMatrix0` leaves alone, so the copy to record+0x2C/0x30/0x34 stores a defined value on the PC (stack contents on the PS1). Question: does anything read those words?
 Method: the boot smoke (`redux/boot_smoke.lua`, title, New Game menu, first stage, then 16,000 live frames with no input: 18,368 vsyncs from boot) in PCSX-Redux (`-interpreter`, BIOS SCPH-7001
 (US), `Scph7001.bin`) with a passive Lua probe loaded through `MML_SMOKE_PROBE` (kept in the session scratchpad, not in the repository): an Exec breakpoint on `func_80112D14`'s entry (address from
@@ -2558,6 +2607,10 @@ width 256/320/512/640 from mode bits 0-1, 368 when bit 6 is set, height 240 (480
 hardware's counters do; GP1(03h) (display off) is a black picture. [A] The size comes from the mode bits only, not from the ranges GP1(06h)/(07h):
 the game's `PutDispEnv` sets both from one rectangle, so they agree for it; a game that narrows the range for overscan would show more than a TV
 does. Interlaced 480-line modes show the whole 480-row frame (VRAM is 512 rows), not one field.
+
+**Through Vulkan (developer switch).** `MML_VK_PRESENT=1` in a build made with `make pc-vk-game` replaces SDL's renderer by
+`src/pc/sdl/video_vk.c` and `src/pc/gpu/vk/present.c` for the same picture, fits and filters; off, and in every ordinary build, the path here is
+unchanged (`docs/design-2.0/renderer-plan.md`, "The presenter").
 
 **The hook.** The picture is taken from a vblank observer of the virtual clock (`pc_clock_set_vblank_observer`, `src/pc/runtime/clock.h`, step 4):
 called once for every counted vblank, in order, right after the counter and the pad refresh and before that vblank's VSyncCallback function. The
@@ -3393,13 +3446,13 @@ Exclusions (applied across all three passes):
 - Verified in-bounds 1-byte helpers: `PS1_SET_BYTE_PAIR` on `Load_halfword_buf_hi` (0-offset byte store on PC) and `&Cd_mode` passed to `CdControl*` / `Cd_control_b_retry` (1-byte mode argument).
 
 Results:
-- **Pass 1 — complete-type `extern`s reaching past declared size** (pointer arithmetic, indexing, deref, wider casts, struct field offsets, `memcpy`/`memset`/`bzero`, and call arguments passing `&scalar` or a pointer to a wider callee parameter): **45 sites** in the `m7-pcbounds1fix` census (44 MATCHING, 1 FUNCTIONAL, 0 FAKEMATCH, 0 PC); `m7-pcbounds2` keeps the 2 `src/ovl/st0f/text.c:114, 117` indirect calls passing `&D_800989F8` (`s32`, 4 B) to `StgArgFnR`/`StgArgFn` (`s32 *`) as `R3-low` (**47 sites** total) because the indirect target `St0f_spawn_list_early_set_FF_4D24_0` casts `s32 *` to `StgRec *` and reads `rec->f04`:
+- **Pass 1 — complete-type `extern`s reaching past declared size** (pointer arithmetic, indexing, deref, wider casts, struct field offsets, `memcpy`/`memset`/`bzero`, and call arguments passing `&scalar` or a pointer to a wider callee parameter): **45 sites** in the `m7-pcbounds1fix` census (44 MATCHING, 1 FUNCTIONAL, 0 FAKEMATCH, 0 PC); `m7-pcbounds2` keeps the 2 `src/ovl/st0f/area_spawns_and_near_actors.c:114, 117` indirect calls passing `&D_800989F8` (`s32`, 4 B) to `StgArgFnR`/`StgArgFn` (`s32 *`) as `R3-low` (**47 sites** total) because the indirect target `St0f_spawn_list_early_set_FF_4D24_0` casts `s32 *` to `StgRec *` and reads `rec->f04`:
   - **R1-high (3 sites — store + load/call through different names to one region in the same function):**
     - `src/main/camera.c:771` `Camera_scene_step` (FUNCTIONAL): writes `Camera_probe_origin`, `D_80098662`, `D_80098664` (`extern s16`, 2 B each), then calls `Map_probe_move_blocked((u8 *)&Camera_probe_origin, (u8 *)&Camera_probe_origin, ...)` (reads 8 B `Bytes8`).
     - `src/main/memcard_save.c:1026` `Card_screen_step` (MATCHING): writes `D_80098912[0]`, `D_80098918[0]`, `D_8009891A[0]` and reads `Card_screen_state`, then casts `(ScreenWork *)&Card_screen_work` (2 B → 20 B) for `ScreenFn`.
     - `src/ovl/st09/leapers.c:450` `St09_update_pacing_object` (MATCHING): writes `D_8011E9B8[0]`, `D_8011E9BC`, `D_8011E9C0`, then casts `(VECTOR *)D_8011E9B8` (12 B → 16 B) for `ScaleMatrix`.
   - **R2-medium (1 site — in-function dynamic pointer arithmetic past scalar extern):**
-    - `src/ovl/st0a/text.c:110` `St0a_setup_area_locks` (MATCHING): `((u8 *)&D_80114EF0) + D_800C1B62[0] * 8` (4 B → `8*area + 8` B) passed to `Scene_apply_area_lock_rows`.
+    - `src/ovl/st0a/woods_scenes_and_hopper.c:110` `St0a_setup_area_locks` (MATCHING): `((u8 *)&D_80114EF0) + D_800C1B62[0] * 8` (4 B → `8*area + 8` B) passed to `Scene_apply_area_lock_rows`.
   - **R3-low (41 sites — `&scalar` passed to multi-byte callees with no same-function aliasing stores):** all MATCHING (`Scene_apply_area_lock_rows` 8 B: 19 sites; `Map_cell_tile_attr` 6 B: 11 sites; `Scene_spawn_record`/`Scene_spawn_preserving_slot` 20 B: 8 sites; `Scene_spawn_list` 8 B: 3 sites).
 - **Pass 2 — incomplete-array `extern T D_xxx[]` accessed at negative offset (`< 0`):** **11 sites** (9 MATCHING, 2 FUNCTIONAL, 0 FAKEMATCH, 0 PC) across 8 functions in 6 `src/main` files (`Game_display_setup`, `Backdrop_draw_layers`, `Fog_restore_stage`, `Camera_scene_reset`, `Stage_choice_init`, `Stage_prepare_downtown_city_hall`, `Moji_cmd_E7_call_stock_choice`, `Map_visit_init`). `gcc-12`/`gcc-13` emit `-Wstringop-overflow` on `Camera_scene_reset` (`D_8009A598 - 15`, offset `-60`) and `Stage_choice_init` (`*choice_word--` from `D_800BE1B4`, offset `-3580`).
 - **Pass 3 — distinct `extern` names (`G1 != G2`) with overlapping byte ranges in the same function (`>= 1` store or non-`const` call arg):** per function, each outermost lvalue / `memcpy`/`memset`/`bzero` / call pointer argument is mapped to its PS1 byte range (`build/pc/syms.ld` `PROVIDE` offsets + `config/symbols.us.*.txt` + `D_80XXXXXX` fallback, plus constant offset and access width; dynamic indices on incomplete `[]` treated as unbounded):
@@ -3420,7 +3473,7 @@ Exact compile commands, per-function `objdump -dr` diffs, `Camera_scene_reset` f
 
 ### Lint rule (`extern-bounds`, applied in `m7-pcbounds2 r1`)
 The AST rule `extern-bounds` is active in `tools/pc/pc_check.py` (`make pc-check`), reusing each unit's `m2c_pycparser` AST and `UnitTypes` and acknowledged in `config/pc_lint_acknowledged.yaml` (key `G` for Pass 1/2, `G1+G2` for Pass 3a, with risk class `R1`/`R2`/`R3`/`P2` in the note). It flags, in `src/main` and `src/ovl` (excluding `PS1_A`/`ps1_from_host`/`ps1_to_host` while no LTO, `PS1_SET_BYTE_PAIR` 0-offset byte stores on PC, and 1-byte `CdControl*`/`Cd_control_b_retry` mode args):
-1. **Complete-type `extern` OOB (Pass 1):** any expression deriving a pointer from complete-type `extern` `G` (declared size `S`) that casts `(T *)&G` / `(T *)G` with `sizeof(T) > S`, forms an offset `< 0` or `> S` (or dereferences at `>= S`), indexes/steps a scalar `extern` dynamically, or passes `&G` (scalar) to a callee whose parameter pointee is larger than `S`, untyped `u8 *`/`void *`, or an indirect function-pointer call (`PS1_FN`, where the callee body is unknown). Baseline: **47 sites** (45 from `m7-pcbounds1fix` + 2 `R3-low` indirect calls in `src/ovl/st0f/text.c:114, 117` passing `&D_800989F8` to `StgArgFnR`/`StgArgFn`, whose handler `St0f_spawn_list_early_set_FF_4D24_0` casts `s32 *` to `StgRec *` and reads `rec->f04`).
+1. **Complete-type `extern` OOB (Pass 1):** any expression deriving a pointer from complete-type `extern` `G` (declared size `S`) that casts `(T *)&G` / `(T *)G` with `sizeof(T) > S`, forms an offset `< 0` or `> S` (or dereferences at `>= S`), indexes/steps a scalar `extern` dynamically, or passes `&G` (scalar) to a callee whose parameter pointee is larger than `S`, untyped `u8 *`/`void *`, or an indirect function-pointer call (`PS1_FN`, where the callee body is unknown). Baseline: **47 sites** (45 from `m7-pcbounds1fix` + 2 `R3-low` indirect calls in `src/ovl/st0f/area_spawns_and_near_actors.c:114, 117` passing `&D_800989F8` to `StgArgFnR`/`StgArgFn`, whose handler `St0f_spawn_list_early_set_FF_4D24_0` casts `s32 *` to `StgRec *` and reads `rec->f04`).
 2. **Incomplete-array negative offset (Pass 2):** any negative constant offset (`< 0`) or decrement-from-0 (`--`/`-=`) on an incomplete-array `extern T G[]`. Baseline: **11 sites**.
 3. **Decl-vs-decl overlapping ranges (Pass 3a):** any pair of distinct `extern` names (`G1 != G2`) accessed in the same function whose resolved PS1-address byte ranges (constant offset + access width, bounded fixed-array range, or call-arg reach) intersect and where at least one access is a store or non-`const` call argument. Baseline: **129 pairs** (Pass 3b `R3-unbounded` dynamic-index proximity pairs stay census-only to avoid noise from unrelated adjacent globals).
 - **Total acknowledged baseline:** **187 sites/pairs** (47 + 11 + 129, across 60 files; 0 new sites allowed without acknowledgement; runtime caller-pointer overlaps such as `func_8002C8CC` remain outside static detection and rely on the unsized `[]` view or `PS1_P` pattern and `gcc-12`/`gcc-13` testing).

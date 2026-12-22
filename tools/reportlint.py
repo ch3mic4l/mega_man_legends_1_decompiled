@@ -4228,7 +4228,7 @@ def o_tiers(tree, rbase, rtip, brief, rows, line):
         fs = sorted({f for f in O_FUNC_CELL_RE.findall(c0) if f in links})
         if len(fs) != 1:
             continue
-        # the row's unit (`st00:`Name``, `st00/text`): a stage name has a copy in many overlays, and only the range's are measured
+        # the row's unit (`st00:`Name``, `st00/stage_entry_and_intro_cues`): a stage name has a copy in many overlays, and only the range's are measured
         named = {u for u in re.findall(r"\b([a-z][a-z0-9_]*)\b", c0) if u in known}
         cand = named or links[fs[0]]
         if len(cand) != 1 or (next(iter(cand)), fs[0]) not in tip:

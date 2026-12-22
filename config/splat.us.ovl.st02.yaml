@@ -49,9 +49,9 @@ segments:
     start: 0x4
     vram: 0x80100004
     subsegments:
-      - [0x4, .rodata, text]
+      - [0x4, .rodata, opening_flight_scene]
       - [0x20, .rodata, flight_motion]
-      - [0x48, c, text]
+      - [0x48, c, opening_flight_scene]
       - [0x3d8c, c, flight_motion]
   - name: st02_data
     type: code

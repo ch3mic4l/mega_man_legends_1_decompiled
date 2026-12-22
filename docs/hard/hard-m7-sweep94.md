@@ -5,7 +5,7 @@ branch, not hard-logged, not in a claimed unit, no copy in another overlay (`too
 assembly: each got plain-C variants within the time box (scores are `tools/diff.py` figures, lower is closer). The farm was saturated during this session: the five permuter runs
 it was given produced no result (the 2400 s deadline cancelled them), so those figures are the plain-C ones.
 
-### func_8010162C (`src/ovl/st0a/text.c`, 452 B)
+### func_8010162C (`src/ovl/st0a/woods_scenes_and_hopper.c`, 452 B)
 Six-case jump-table switch on f06. Best plain C: score 420, 456 B against 452 B, 25 differing lines. The target uses the `lhu`-loaded `D_8011B5FC` directly (no `andi`/`sra`) for the
 `sh`, the `sll 16` and the `addiu -0x34`. `D_8011B5FC` is `s16` and signed in the MATCHING functions that use it, so it cannot be `u16`; a `u16`, `s16` or `s32` local gave the `andi`,
 the `sra` or an extra `move`. Five variants, none under 420. No farm run.
@@ -14,7 +14,7 @@ the `sra` or an extra `move`. Five variants, none under 420. No farm run.
 Best plain C: score 60, 2 differing lines. The target issues `lbu v0,0xb(s0)` right after `lhu v1,0x1e(s0)` and before `lhu a1,0x26(s0)`; the form that moves the load that way needs the
 chained position stores and an early `radius` local (an order nothing in the logic explains). Five variants (60, 60, 60, 768, 1040). No farm run.
 
-### func_80100BA4 (`src/ovl/st0d/text.c`, 432 B)
+### func_80100BA4 (`src/ovl/st0d/boat_shop_scenes.c`, 432 B)
 Plain C: score 1660, 404 B against 432 B. cc1 drops the empty `case 1:` from the switch tree, the f0D if/else constant lands in `s2`, and the store order differs. No farm run.
 
 ### func_80105F1C (`src/ovl/st08/near_actors.c`, 420 B)

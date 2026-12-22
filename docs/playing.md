@@ -85,7 +85,7 @@ disc if needed. Headless runs go directly to the game.
 ### Dock name and icon
 
 GNOME's dock, the app grid and other Wayland desktops name a window after an installed desktop
-entry that matches its app id (`org.mml1.MegaManLegends`); without one they show a generic gear
+entry that matches its app id (`org.mml1.MegaManLegends20`); without one they show a generic gear
 icon. To add one, run once:
 
 ```sh
@@ -94,11 +94,11 @@ icon. To add one, run once:
 
 (in the release archive the program is `"Mega Man Legends"`). It writes the entry and its icons into
 your own `$XDG_DATA_HOME` (default `~/.local/share`), without `sudo`; nothing is installed unless you
-ask. It also puts a **Mega Man Legends** shortcut with the desktop icon (white **MML1** on cyan) on your
+ask. It also puts a **Mega Man Legends 2.0** shortcut with the desktop icon (white **MML1** on cyan) on your
 desktop (your desktop folder as `xdg-user-dir DESKTOP` names it, usually `~/Desktop`; without one it
 says so and skips it). If GNOME shows the shortcut greyed out, right-click it and choose **Allow
 Launching** (the install already asks `gio` to mark it trusted, which GNOME usually accepts). After
-that, start the game from the app grid or the desktop (**Mega Man Legends**) or as before. The entry
+that, start the game from the app grid or the desktop (**Mega Man Legends 2.0**) or as before. The entry
 starts the program that wrote it: if you move that program, run `--install-desktop` again from its
 new place. `--uninstall-desktop` removes the entry, the icons and the desktop shortcut. GNOME may need
 the app restarted, and on some setups a log-out, to pick up a new icon. The running game's own window
@@ -119,7 +119,21 @@ In a source checkout `make install-desktop` (and `make uninstall-desktop`) does 
 
 ## Config and saves
 
-Config is `$XDG_CONFIG_HOME/mml-pc/config.ini`, falling back to `$HOME/.config/mml-pc/config.ini`.
+Config is `$XDG_CONFIG_HOME/mml-pc/config-2.0.ini`, falling back to `$HOME/.config/mml-pc/config-2.0.ini`
+(Windows with HOME unset: `%APPDATA%\mml-pc\config-2.0.ini`).
+
+### Beside an installed 1.0
+
+You can keep 1.0 and play either one: put each in its own folder. Version 2.0 has its own settings file, memory cards, app menu
+entry and desktop shortcut. On its first start it copies your 1.0 settings (`config.ini`, same folder) and your 1.0 memory cards
+once; after that the two do not share anything. What you change or save in one does not show up in the other, and 2.0 never
+writes a 1.0 file. To copy the 1.0 settings again, delete `config-2.0.ini`.
+On a file system that cannot add a file without the risk of replacing one, 2.0 leaves the settings uncopied, says so in its output
+and starts with its defaults.
+
+The game's and the launcher's window title say **Mega Man Legends 2.0 test build**; the launcher's also shows the version and the
+commit. `pc_game --version` prints the same line, and so does the start of every run's output.
+
 ### Where 2.0 saves
 
 Card 1 is `$XDG_DATA_HOME/mml-pc/card1-2.0.mcd`, falling back to
@@ -183,6 +197,7 @@ l2=left_trigger
 | `[mouse]` | `invert_y` | 0 (default) or 1 to swap up and down for mouse look. |
 | `[gamepad]` | `stick_sensitivity` | Integer 10–500, in percent; default 100. Right-stick look. No feature uses it yet. |
 | `[gamepad]` | `stick_invert_y` | 0 (default) or 1 to swap up and down for right-stick look. |
+| `[options]` | see below | The options below. |
 
 Keys and section names are case-sensitive. Blank lines and whole lines starting with `#` or `;`
 are ignored. Leading and trailing whitespace is trimmed from unquoted values. Spaces inside a path,
@@ -193,6 +208,26 @@ preceding line is `# mml-pc: quoted disc paths`, which enables the same double-q
 that assignment. Shell expansion and trailing comments are unsupported. Invalid entries warn on one
 line and use the default. Unknown keys or sections also warn. Settings are loaded at startup, so
 restart after edits.
+
+### Options
+
+Each new feature of version 2.0 is an option, one `key=value` line under `[options]`. A config file copied from 1.0 has no
+such section and works unchanged. Two options do something in this build:
+
+| Key | Values | Default | What it does |
+| --- | --- | --- | --- |
+| `graphics.upscaler` | `off` / `fsr1` | `off` | `fsr1` enlarges the picture with smooth, sharpened edges (AMD FSR 1), in place of `filter`. It softens text and menus too and uses more of the processor, most of all in a large window. |
+| `game.fast_loading` | `off` / `on` | `off` | Shorter loads: the game no longer waits as long for the disc as the console did. |
+
+```ini
+[options]
+game.fast_loading=on
+```
+
+`pc_game --list-options` prints every option with its values, its default and the reason it cannot be used yet. The
+options of features still to come are in that list with `Not included in this build`; you can set them, but they do
+nothing. For one run, `--option KEY=VALUE` (as often as needed) overrides the config file; a key or value that does not
+exist stops the program with a message.
 
 ## Controls
 
