@@ -11,6 +11,9 @@ extern ScreenWork Card_screen_work;
 extern MojiSlot Moji_work[];
 extern u8 Card_selected_port, Save_slot_records[], Game_work[];
 
+#define WINDOW_ACTIVE (1u << 31)
+#define WINDOW_LIST_READY (WINDOW_ACTIVE | (1u << 11))
+
 int pc_timer_visible(void) {
     return pc_option(PC_OPT_PLAY_TIMER);
 }
@@ -22,7 +25,7 @@ static int selected_time(Card20Extra *time) {
     const MojiSlot *list = &Moji_work[2];
     unsigned slot = (unsigned)list->b71;
     if ((screen->state != 1 && screen->state != 2) || screen->sub != 5 || screen->step != 1 ||
-        (list->flags & 0x80000800u) != 0x80000800u || Card_selected_port >= CARD_SLOTS ||
+        (list->flags & WINDOW_LIST_READY) != WINDOW_LIST_READY || Card_selected_port >= CARD_SLOTS ||
         slot >= 5 || Save_slot_records[slot * 0x180 + 0x109] != 0) return 0;
     return card20_slot_time(pc_card_model()->slot[Card_selected_port].img, slot, time);
 }
@@ -42,7 +45,7 @@ void pc_timer_display(PcOverlay *overlay) {
         } else if (Game_work[0] != 4) {
             /* Leave dialogue, choices and scripted text the full picture. */
             for (int i = 0; i < 5; ++i)
-                if (Moji_work[i].flags & 0x80000000u) return;
+                if (Moji_work[i].flags & WINDOW_ACTIVE) return;
         }
         time = pc_timer_read();
     }
