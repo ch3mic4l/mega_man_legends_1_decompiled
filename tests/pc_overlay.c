@@ -133,7 +133,7 @@ static void font_states(PcOverlayFont *font) {
     v = font->version;
     pc_overlay_font_read(font, &game);
     REQUIRE(font->version == v);
-    REQUIRE(fabsf(pc_overlay_text_width(font, 0.12f, "O v") - 0.21f) < 1e-6f); /* 9 + 4 + 8 of 12 */
+    REQUIRE(fabsf(pc_overlay_text_width(font, 0.12f, "O v") - 0.22f) < 1e-6f); /* steps 9 + 4 + 9 of 12: the last one passes its ink */
 }
 
 /* one present; prints the SDL calls it made */
