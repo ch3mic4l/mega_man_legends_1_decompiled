@@ -2,8 +2,8 @@
 #include "video.h"
 
 #include "app_identity.h"
-#include "overlay_sdl.h"
 #include "pad_sdl.h"
+#include "overlay_sdl.h"
 
 #include <SDL3/SDL.h>
 
@@ -33,6 +33,8 @@ struct PcVideo {
     u32 tex_w, tex_h;
     u8 *last;               /* the picture of the last present */
     u32 last_w, last_h;
+    const PcOverlay *overlay;  /* drawn over the picture; NULL or empty: nothing */
+    PcOverlaySdl overlay_sdl;
     int pace, quit, pad;
     Uint64 next_ns, last_ns;   /* absolute deadline and last completion */
     Uint64 present_cost_ns[PRESENT_HISTORY];
@@ -41,8 +43,6 @@ struct PcVideo {
     u32 presented;
     int measure;
     PcVideoTiming timing;
-    const PcOverlay *overlay;  /* drawn over the picture; NULL or empty: nothing */
-    PcOverlaySdl overlay_sdl;
 };
 
 static void set_err(char *err, size_t n, const char *fmt, ...) __attribute__((format(printf, 3, 4)));
@@ -381,10 +381,10 @@ void pc_video_close(PcVideo *v) {
     if (v->pad) {
         pc_pad_sdl_quit();
     }
-    pc_overlay_sdl_free(&v->overlay_sdl);
     if (v->texture != NULL) {
         SDL_DestroyTexture(v->texture);
     }
+    pc_overlay_sdl_free(&v->overlay_sdl);
     SDL_DestroyRenderer(v->renderer);
     SDL_DestroyWindow(v->window);
     SDL_Quit();
