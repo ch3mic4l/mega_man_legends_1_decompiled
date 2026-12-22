@@ -127,7 +127,7 @@ Config is `$XDG_CONFIG_HOME/mml-pc/config-2.0.ini`, falling back to `$HOME/.conf
 You can keep 1.0 and play either one: put each in its own folder. Version 2.0 has its own settings file, memory cards, app menu
 entry and desktop shortcut. On its first start it copies your 1.0 settings (`config.ini`, same folder) and your 1.0 memory cards
 once; after that the two do not share anything. What you change or save in one does not show up in the other, and 2.0 never
-writes a 1.0 file. To copy the 1.0 settings again, delete `config-2.0.ini`.
+writes a 1.0 file. To copy the 1.0 settings again, delete `config-2.0.ini`. It must not be a link to `config.ini`: the game then does not start.
 On a file system that cannot add a file without the risk of replacing one, 2.0 leaves the settings uncopied, says so in its output
 and starts with its defaults.
 On Windows, 1.0 and 1.0.1 wrote letters such as é differently. The copy keeps the cards and the disc 1.0 used. If the settings name

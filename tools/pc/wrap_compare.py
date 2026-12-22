@@ -91,7 +91,8 @@ def report(check, name, path):
     check(int(total['sent']) > 0, f'{name}: both GPUs were sent {total["sent"]} primitives')
     check(total['other'] == '0', f'{name}: {total["passes"]} passes, {total["differ"]} differ; changed pixels: torn {total["torn"]}, moved whole '
                                  f'{total["whole"]}, read from a changed picture {total["read"]}, no wrapped primitive {total["other"]}')
-    for row in rows(path, 'OTHER')[:20] + rows(path, 'PIXEL')[:20] + rows(path, 'COPY')[:20] + rows(path, 'NEW')[:20]:
+    check(total['new'] == '0', f'{name}: primitives that paint a pixel only with the fix: {total["new"]}')
+    for row in rows(path, 'OTHER')[:20] + rows(path, 'PIXEL')[:20] + rows(path, 'COPY')[:20] + rows(path, 'NEW'):
         print('  ' + row['text'])
     return Counter({k: int(v) for k, v in total.items() if k in ('passes', 'differ', 'torn', 'whole', 'read', 'other', 'new')})
 
@@ -140,7 +141,7 @@ def long(a, check):
         marked = {p['pass'] for p in log.passes if p['wrap_prims']}
         changed = {int(r['pass']) for r in rows(files[name, 'compare'], 'DIFF')}
         alone = sorted(n for n in changed if n not in marked and n - 1 not in marked)
-        check(bool(marked) and seen['differ'] > 0, f'{name}, capture with the option off: {sum(p["wrap_prims"] for p in log.passes)} wrapped primitives '
+        check(bool(marked) and seen['differ'] > 0 and not alone, f'{name}, capture with the option off: {sum(p["wrap_prims"] for p in log.passes)} wrapped primitives '
               f'in {len(marked)} passes; {len(changed)} passes differ, {len(alone)} of them with none in it or in the pass before: {alone[:10]}')
         log = flicker_report.read_log(WORK / f'{name}.tsv')
         wraps, px = sum(p['wrap_prims'] for p in log.passes), sum(p['flicker_px']['wrap'] for p in log.passes)
@@ -283,9 +284,10 @@ def judge(a, check):
         one, = rows(path, 'SUM')
         total.update({k: int(v) for k, v in one.items() if k in ('passes', 'differ', 'torn', 'whole', 'read', 'other', 'new')})
         touched += one['differ'] != '0'
-        for row in (rows(path, 'OTHER') + rows(path, 'NEW'))[:5]:
+        for row in rows(path, 'OTHER')[:5] + rows(path, 'NEW'):
             print(f'  {name}: {row["text"]}')
     check(total['other'] == 0, f'{len(off)} replays, {touched} with a difference: {dict(total)}')
+    check(total['new'] == 0, f'primitives that paint a pixel only with the fix: {total["new"]}')
     kinds(off.values())
 
 

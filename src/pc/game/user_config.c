@@ -772,7 +772,10 @@ int pc_user_config_save(const char *path, const PcUserConfig *config, char *err,
         PcOldPath was = source.keys[i] != NULL ? source.keys[i]->old : PC_OLD_PATH_SAME;
         /* An undecided path keeps its bytes. A decided one is written as marked UTF-8 even if nothing else changed. */
         if (slot >= 0 && *value && strcmp(value, config->card_unsure[slot]) == 0) continue;
-        if (strcmp(value, old) == 0 && (was == PC_OLD_PATH_SAME || unmarked(was))) continue;
+        /* A first choice is written also when it is the default of the moment: that default follows another option. */
+        int first = field.kind == OPTION && field.section == OPTIONS && before.options[field.low] == PC_OPTION_FOLLOWS &&
+                    config->options[field.low] != PC_OPTION_FOLLOWS;
+        if (!first && strcmp(value, old) == 0 && (was == PC_OLD_PATH_SAME || unmarked(was))) continue;
         out.utf8[i] = (field.kind == DISC || field.kind == PATH) && convert && !pc_path_ascii(value) && pc_path_utf8(value) &&
                       !undecided(&source, &before, value);
         out.values[i] = strdup(value);

@@ -183,7 +183,7 @@ static int left(s32 v) {
     return v < -1024 || v > 1023;
 }
 
-/* which corners of the command leave the 11 bits: 0 none, 1 some or in different ways (torn), 2 all in the same way. A line's ends count like
+/* which corners of the command leave the 11 bits: 0 none, 1 some (torn), 2 all. A line's ends count like
  * corners; of a rectangle only its own corner is added to the offset, and gpu_soft never wraps that */
 static int leaves(const u32 *w, u32 count, int *refused) {
     u32 cmd = w[0] >> 24, idx = 1, n = 0, i;

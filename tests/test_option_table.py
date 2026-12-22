@@ -137,6 +137,12 @@ def test_fix_flicker_in_the_config_file(run, tmp_path):
         assert f"graphics.fix_flicker={value}\n" in path.read_text() and run("import", path, "start", *get) == [want]
     run("save", path, "graphics.renderer=high")
     assert run("import", path, "start", *get) == ["0/0 -"]
+    for value, renderer, other, want in (("off", "original", "high", "0/0 -"), ("on", "high", "original", "1/1 -")):
+        path.write_text(f"[options]\ngraphics.renderer={renderer}\n")     # the first choice is what the option was already
+        run("import", path, "start", "save", path, f"graphics.fix_flicker={value}")
+        assert f"graphics.fix_flicker={value}\n" in path.read_text()
+        run("save", path, f"graphics.renderer={other}")
+        assert run("import", path, "start", *get) == [want]
 
 
 def test_changes_are_told_once_in_force(run):
