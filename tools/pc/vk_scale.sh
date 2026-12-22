@@ -11,7 +11,7 @@ sdk=$("$python" tools/pc/vk_sdk.py path)
 build_scale() {
     cc -std=gnu17 -O2 -DVERSION_PC -DNON_MATCHING -DMML_VK -funsigned-char -fno-strict-aliasing -fwrapv -fno-pie -no-pie \
         -Iinclude -Isrc/pc/runtime -Isrc/pc/gpu -Isrc/pc/gpu/vk -Ibuild/pc/vk -isystem "$sdk/include" \
-        tests/vk_scale.c "$@" build/pc/libpcrt.a -T src/pc/runtime/arena.ld -lm -o build/pc/pc_vkscale
+        "${scale_source:-tests/vk_scale.c}" "$@" build/pc/libpcrt.a -T src/pc/runtime/arena.ld -lm -o build/pc/pc_vkscale
 }
 mutate() {
     local rc=0
@@ -26,20 +26,54 @@ mutate() {
 build_scale
 build/pc/pc_vkscale
 mutate sprite 's/t.flags |= FLAG_SPRITE;/t.flags |= 0u;/' 'image[i] == native'
+mutate copyright 's/quad && sprite_quad(v)/quad \&\& sprite_quad(v) \&\& v[3].x-v[0].x != 256/' 'image[i] == base[flip]'
+mutate scaled-copy '/vkCmdCopyImage(g.cmd, g.rt,/s/vkCmdCopyImage/if (g.scale == 1) vkCmdCopyImage/' 'scaled triangle mismatch N=3'
 mutate centre 's/if (!display && g.scale == 1)/if (!display)/' 'actual == coarse'
 mutate port 's/return vk_read_word(&g.port);/return vk_read_word(\&g.port) ^ 1;/' 'gpu_vk_gpuread() =='
 build_scale
 make pc-vk-game
 capture() {
-    "$python" tools/pc/game_run.py --timeout 240 --log "build/$1.log" -- \
+    "$python" tools/pc/game_run.py --timeout 240 --log "build/$1.log" "${@:3}" -- \
         --dump-gpu-at "$2" "build/$1.scn" --gpu-lead 3 --dump-at "$2" "build/$1.png"
     build/pc/pc_gpuvkcmp --strict "build/$1.scn"
 }
 capture title cd:9+300
 capture stage cd:12+1100
-build/pc/pc_vkscale build/pc/vkcmp/scenes.bin build/title.scn build/stage.scn
+new=(--press cd:9+400 START,6 --press cd:9+700 CROSS,6)
+for stage in 4 5; do
+    entry=0 pos=0,-1,0,0
+    if [[ $stage == 4 ]]; then entry=1 pos=-52,-1,317,0; fi
+    "$python" tools/pc/game_run.py "${new[@]}" --frames 8100 --save-at pass:8000 0 \
+        --save-card "v9-$stage.mcd" --save-stage "$stage" --save-entry "$entry" --save-pos="$pos"
+    "$python" tools/pc/story_card.py "build/pc/cards/v9-$stage.mcd" "build/pc/cards/v9-story-$stage.mcd" \
+        --chapter 10 --equipment maingate
+done
+cont=(--press-file config/pc_play_seg_maingate_ending.press --card1-scratch)
+capture street pass:5480 "${cont[@]}" --card1 build/pc/cards/v9-story-5.mcd --press pass:5400 UP,100
+talk=("${cont[@]}" --card1 build/pc/cards/v9-story-4.mcd --press pass:5300 UP,28 \
+    --press pass:5350 CIRCLE,6 --press pass:5400 CIRCLE,6 --press pass:5450 CIRCLE,6)
+capture talk pass:5500 "${talk[@]}"
+for ((p=5550;p<6250;p+=65)); do talk+=(--press "pass:$p" CROSS,5); done
+capture shop pass:6250 "${talk[@]}"
+head -69 config/pc_play_area2.press >build/v9.press
+play=(--no-card1 --press-file build/v9.press)
+capture map pass:2010 "${play[@]}" --press pass:1900 SELECT,6
+menu=("${play[@]}" --press pass:1900 START,6)
+capture items pass:2140 "${menu[@]}" --press pass:1980 DOWN,6 --press pass:2060 CROSS,6
+capture parts pass:2140 "${menu[@]}" --press pass:1980 DOWN,6 --press pass:2020 DOWN,6 --press pass:2060 CROSS,6
+capture options pass:2140 "${menu[@]}" --press pass:1980 UP,6 --press pass:2020 UP,6 --press pass:2060 CROSS,6
+scenes=(build/pc/vkcmp/scenes.bin build/{title,stage,street,talk,items,parts,options,map,shop}.scn)
+build/pc/pc_vkscale "${scenes[@]}"
+# Destroy only the display after native equality was established.
+sed '/CHECK(gpu_vk_read_display(x\*n,y\*n,w\*n,h\*n,samples));/a\    if (n > 1) memset(samples,0,w*h*n*n*sizeof(*samples));' tests/vk_scale.c >build/capture-fault.c
+rc=0
+scale_source=build/capture-fault.c build_scale
+build/pc/pc_vkscale "${scenes[@]}" >build/capture-fault.log 2>&1 || rc=$?
+test "$rc" = 1
+grep -F "far*20 <= w*h" build/capture-fault.log
+echo "V9 mutation capture caught"
 # Private copyback only. No capture data goes in the verdict or source tree.
-"$python" - "${MJS_INPUTS:?}/vkscale20a" <<'PY'
+"$python" - "${MJS_INPUTS:?}/vkscale20afix1" <<'PY'
 import struct
 import sys
 import zlib
@@ -51,10 +85,18 @@ dest.mkdir(exist_ok=True)
 def chunk(tag, data):
     return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data))
 
-for scene in ("title", "stage"):
+for scene in ("title", "stage", "street", "talk", "items", "parts", "options", "map", "shop"):
     magic, shape, depth, rgb = Path(f"build/{scene}.ppm").read_bytes().split(b"\n", 3)
     w, h = map(int, shape.split())
     assert magic == b"P6" and depth == b"255" and len(rgb) == w*h*3
+    if scene == "stage":
+        # Same patch of sky on both sides, enlarged four more times below.
+        assert w == 2560 and h == 960
+        for y in range(128, 256):
+            row = b"".join(rgb[i:i+3]*4 for half in (0, w//2) for x in range(680, 1000)
+                           for i in [3*(y*w+half+x)])
+            rgb += row*4
+        h += 512
     scan = b"".join(b"\0" + rgb[i:i+w*3] for i in range(0, len(rgb), w*3))
     png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
     (dest / f"{scene}.png").write_bytes(png + chunk(b"IDAT", zlib.compress(scan)) + chunk(b"IEND", b""))
