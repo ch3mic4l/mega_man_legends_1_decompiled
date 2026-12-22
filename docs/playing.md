@@ -270,8 +270,9 @@ The launcher's Controls page does not show the mouse, `ok` or look settings; set
 Each configured button replaces its default binding (including both Enter keys for Start). In each
 section an input belongs to one button. If two lines name the same one, the button further down the list of
 bindings gets its default back, and the program says so. If a line names another button's default, the two are swapped:
-with `cross=X`, Circle is on Z. Only `ok` may share: with `cross`, and in `[mouse]` with any button.
-`cross` and `triangle` always keep a key or a mouse button, so that the menus can be used without a gamepad.
+with `cross=X`, Circle is on Z (the launcher still shows X for Circle). A button without a default (`l3`, `r3`)
+has none to give: `l3=Q` is refused, and the program says so. Only `ok` may share: with `cross`, and in `[mouse]` with any button.
+`cross`, `triangle`, `up` and `down` always keep a key or mouse button of their own, so that the menus can be used without a gamepad.
 Left-stick directions remain active alongside configured digital D-pad
 bindings. The bindings change host input only; the game's controls and menus are unchanged.
 

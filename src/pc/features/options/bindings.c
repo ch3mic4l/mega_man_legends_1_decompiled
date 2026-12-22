@@ -145,9 +145,19 @@ static int at_hand(const Table *t, int row) {
     return input_at(t, row, PC_BIND_KEYBOARD, 0) != PC_BIND_NONE || input_at(t, row, PC_BIND_MOUSE, 0) != PC_BIND_NONE;
 }
 
-/* The game's menus: Cross confirms, Triangle goes back. */
+/* The game's menus: Cross confirms, Triangle goes back, Up and Down reach the other lines (this page's "Reset all" too). */
 static int must_stay(int row) {
-    return is_cross(row) || pc_bind_row(row) == PC_PAD_TRIANGLE;
+    u32 bit = pc_bind_row(row);
+
+    return is_cross(row) || bit == PC_PAD_TRIANGLE || bit == PC_PAD_UP || bit == PC_PAD_DOWN;
+}
+
+/* The row works in a menu without a gamepad: a mouse button that is OK as well confirms there, whatever else it is. */
+static int menu_hand(const Table *t, int row) {
+    int mouse = input_at(t, row, PC_BIND_MOUSE, 0);
+
+    if (input_at(t, row, PC_BIND_KEYBOARD, 0) != PC_BIND_NONE) return 1;
+    return mouse != PC_BIND_NONE && (is_cross(row) || !has(t, row_of(PC_INPUT_OK_BIT), PC_BIND_MOUSE, mouse));
 }
 
 /* --- the settings --- */
@@ -233,8 +243,8 @@ static void resolve(Table *saved) {
             }
         }
         for (row = 0; row < rows && !again; row++) {
-            if (!must_stay(row) || at_hand(&table, row)) continue;
-            warn("%s has no key and no mouse button; using the default key", key_of(row));
+            if (!must_stay(row) || menu_hand(&table, row)) continue;
+            warn("%s has no key or mouse button of its own; using the default key", key_of(row));
             saved->cell[row][PC_BIND_KEYBOARD].own = 0;
             again = 1;
         }
@@ -406,15 +416,15 @@ static int refuse(const char *format, ...) {
     return -1;
 }
 
-/* 0 when the player can still confirm and go back in a menu. */
+/* 0 when the player can still use a menu. */
 static int check(const Table *t) {
     char label[16];
     int row, rows = pc_bindings_rows();
 
     for (row = 0; row < rows; row++) {
-        if (!must_stay(row) || at_hand(t, row)) continue;
+        if (!must_stay(row) || menu_hand(t, row)) continue;
         pc_bindings_label(row, label, sizeof(label));
-        return refuse("%s must keep a key or a mouse button.", label);
+        return refuse("%s must keep a key or mouse button of its own.", label);
     }
     return 0;
 }

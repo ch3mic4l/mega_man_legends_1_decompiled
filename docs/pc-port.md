@@ -1029,6 +1029,16 @@ from 16384 of ±32768 away from the centre (a dead zone of half) [A]; up to four
 
 `pc_padinput` tests it: `base_pad.c` drives random keys, gamepad and mouse input and compares port 1's bytes with a frozen copy of 1.0.1's input code; `actions.c` scripts the actions.
 
+### Changing the bindings
+
+`bindings.c` holds the table the player sees and puts it into the input layer through `bind.h`, at the start (`pc_bindings_start`, after the options) and
+at every change. Its rules are in `bindings.h`; the page that will draw it is in [options-menu.md](design-2.0/options-menu.md), "The bindings sub-page, for whoever draws it".
+- **The gate** (`pc_input_gate_event`, `pc_input_gate_pad`) sits in front of `pad_sdl.c`'s keys, mouse and polled gamepads. While a press is captured nothing passes. At its
+  end, and at every change, all that is held counts as let go until it really is (`pc_bind_let_go`), the rest of a flick of the wheel included. The pump asks `pc_input_owns_key` first, so a captured Escape or F11 does not act.
+- **A settings file that asks for the impossible:** a bad name, and an input a second row has too, take the default with one `using default` line. A default
+  that another row's saved input took is swapped with that row's default, without a line. Cross, Triangle, Up and Down without a key or mouse button of their own get their default key back.
+- **Tests:** `tests/test_pc_bindings.py` drives the real pump with SDL events: after random changes, pressing an input holds what the rows showing it say and nothing else.
+
 ### 2.0 aim
 
 `src/pc/features/aim/` is control scheme 2.0's aim (`docs/design-2.0/controls.md`, option B, hooks 1 to 3): the mouse or the right stick turns Mega Man and aims up and down, and shots go where he
@@ -1065,16 +1075,6 @@ Tests: `pc_padinput` (`src/pc/padinput/aim.c`: scripted motion and stick values 
 crosshair, scenes, menus, text boxes and focus loss, and the fraction of a unit across a scene and a text box) and the function tests `Pc_aim_hooks` (the hook sites in the game's C, with
 recording handlers) and `Pc_aim_lockon` (the handlers of `aim.c` itself under the game's aim-stance step, through a lock-on turn, then a shot spawned and launched by the game's code: its
 launch rotation is the crosshair's).
-
-### Changing the bindings
-
-`bindings.c` holds the table the player sees and puts it into the input layer through `bind.h`, at the start (`pc_bindings_start`, after the options) and
-at every change. Its rules are in `bindings.h`; the page that will draw it is in [options-menu.md](design-2.0/options-menu.md), "The bindings sub-page, for whoever draws it".
-- **The gate** (`pc_input_gate_event`, `pc_input_gate_pad`) sits in front of `pad_sdl.c`'s keys, mouse and polled gamepads. While a press is captured nothing passes. At its
-  end, and at every change, all that is held counts as let go until it really is (`pc_bind_let_go`). The pump asks `pc_input_owns_key` first, so a captured Escape or F11 does not act.
-- **A settings file that asks for the impossible:** a bad name, and an input a second row has too, take the default with one `using default` line. A default
-  that another row's saved input took is swapped with that row's default, without a line. Cross and Triangle without a key and a mouse button get their default key back.
-- **Tests:** `tests/test_pc_bindings.py` drives the real pump with SDL events: after random changes, pressing an input holds what the rows showing it say and nothing else.
 
 ### Assumptions [A] (all in one place each: `clock.h`, `libetc.c`, `pad.h`, `pad_sdl.h`)
 

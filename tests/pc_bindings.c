@@ -87,6 +87,11 @@ static void push_focus(int gained) {
     SDL_PushEvent(&e);
 }
 
+/* a wheel is let go when no notch has come for a while */
+static int release_frames(PcBindColumn column, int input) {
+    return column == PC_BIND_MOUSE && input >= WHEEL_UP ? PC_BIND_WHEEL_QUIET + 2 : 2;
+}
+
 static void put(PcBindColumn column, int input, int down) {
     SDL_Event e;
 
@@ -208,7 +213,7 @@ static void check_input(const Page *page, PcBindColumn column, int input, const 
     CHECK(mask == (u16)want, "%s: %s gives %04x, the page says %04x", when, text, mask, (u16)want);
     CHECK(!pc_input_ok_held() == !(want & PC_INPUT_OK_BIT), "%s: %s gives ok %d", when, text, pc_input_ok_held());
     put(column, input, 0);
-    for (i = 0; i < (input >= WHEEL_UP && column == PC_BIND_MOUSE ? 2 * PC_INPUT_WHEEL_VBLANKS + 1 : 1); i++) frame();
+    for (i = 0; i < (input >= WHEEL_UP && column == PC_BIND_MOUSE ? 2 * PC_INPUT_WHEEL_VBLANKS + PC_BIND_WHEEL_QUIET : 1); i++) frame();
     CHECK(mask == 0 && !pc_input_ok_held(), "%s: after %s: mask %04x", when, text, mask);
 }
 
@@ -236,10 +241,16 @@ static int row_named(const char *name) {
 
 /* confirm and back are at hand without a gamepad; no input is in two rows that may not share */
 static void check_rules(const Page *page, const char *when) {
-    int cross = row_named("cross"), triangle = row_named("triangle"), ok = row_named("ok"), a, b, column;
+    static const char *const kept[] = {"triangle", "up", "down"};
+    int cross = row_named("cross"), ok = row_named("ok"), a, b, column;
 
     CHECK(page->text[cross][PC_BIND_KEYBOARD][0] || page->text[cross][PC_BIND_MOUSE][0], "%s: nothing confirms", when);
-    CHECK(page->text[triangle][PC_BIND_KEYBOARD][0] || page->text[triangle][PC_BIND_MOUSE][0], "%s: nothing goes back", when);
+    for (a = 0; a < (int)SDL_arraysize(kept); a++) {    /* a mouse button that is OK too confirms in a menu */
+        const char *mouse = page->text[row_named(kept[a])][PC_BIND_MOUSE];
+
+        CHECK(page->text[row_named(kept[a])][PC_BIND_KEYBOARD][0] || (mouse[0] && !shows(page->text[ok][PC_BIND_MOUSE], mouse)), "%s: no %s in menus",
+              when, kept[a]);
+    }
     for (column = 0; column < PC_BIND_COLUMNS; column++) {
         for (a = 0; a < pc_bindings_rows(); a++) {
             for (b = 0; b < a; b++) {
@@ -361,7 +372,8 @@ static void random_change(int row, PcBindColumn column) {
     }
     if (event == 4) {                                     /* two inputs in one frame: the first one counts */
         second = random_input(other_column);
-        if (other_column == PC_BIND_GAMEPAD || second == input || column == PC_BIND_GAMEPAD) second = 0;
+        /* two of one gamepad have no order */
+        if ((other_column == PC_BIND_GAMEPAD && (column == PC_BIND_GAMEPAD || stick == NULL)) || (other_column == column && second == input)) second = 0;
         if (other_column == PC_BIND_KEYBOARD && second == SDL_SCANCODE_ESCAPE) second = 0;
     }
     strcpy(text, text_of(column, input));
@@ -375,7 +387,8 @@ static void random_change(int row, PcBindColumn column) {
     quiet(3, "the press is held");                        /* also with the change in force */
     put(column, input, 0);
     if (second) put(other_column, second, 0);
-    quiet(2, "the release");
+    quiet(release_frames(column, input), "the release");
+    if (second) quiet(release_frames(other_column, second), "the second release");
     if (now == PC_BINDINGS_CONFLICT) {
         int swap = (int)rnd(3), other, owner = -1;
         char label[16], expected[96];
@@ -490,7 +503,7 @@ static void bind(const char *row, PcBindColumn column, int input) {
     quiet(1, "bind");
     pc_bindings_pass();
     put(column, input, 0);
-    quiet(1, "bind");
+    quiet(release_frames(column, input), "bind");
 }
 
 static const char *cell_text(const char *row, PcBindColumn column) {
@@ -507,7 +520,7 @@ static void cases(void) {
     PcBindingCell cell;
     int i, quit;
 
-    CHECK(pc_bindings_rows() == PC_USER_BUTTONS + 1, "%d rows", pc_bindings_rows());
+    CHECK(pc_bindings_rows() == PC_USER_BUTTONS + 1 && pc_bind_row(PC_USER_BUTTONS + 1) == 0, "the model has no place for a new row");
     for (i = 0; i < pc_bindings_rows(); i++) {    /* every row has a place in both of the layer's tables */
         CHECK(pc_bind_apply(PC_BIND_GAMEPAD, pc_bindings_bit(i), "") == 0 && pc_bind_apply(PC_BIND_MOUSE, pc_bindings_bit(i), "") == 0, "row %d", i);
     }
@@ -579,9 +592,35 @@ static void cases(void) {
     bind("l3", PC_BIND_KEYBOARD, SDL_SCANCODE_Q);
     SAYS("Used by L1, which has no other. Change L1 first.");
     CHECK(pc_bindings_clear(row_named("cross"), PC_BIND_KEYBOARD) != 0, "cleared the only confirm");
-    SAYS("Cross must keep a key or a mouse button.");
+    SAYS("Cross must keep a key or mouse button of its own.");
     CHECK(pc_bindings_clear(row_named("triangle"), PC_BIND_KEYBOARD) != 0, "cleared the only back");
-    SAYS("Triangle must keep a key or a mouse button.");
+    SAYS("Triangle must keep a key or mouse button of its own.");
+    CHECK(pc_bindings_clear(row_named("down"), PC_BIND_KEYBOARD) != 0, "cleared the only way down");
+    SAYS("Down must keep a key or mouse button of its own.");
+    bind("triangle", PC_BIND_MOUSE, SDL_BUTTON_LEFT);
+    SHOWS("triangle", PC_BIND_MOUSE, "Left button");
+    CHECK(pc_bindings_clear(row_named("triangle"), PC_BIND_KEYBOARD) != 0, "back is left on OK's button alone");
+    bind("triangle", PC_BIND_MOUSE, SDL_BUTTON_X1);
+    CHECK(pc_bindings_clear(row_named("triangle"), PC_BIND_KEYBOARD) == 0, "%s", pc_bindings_message());
+    bind("ok", PC_BIND_MOUSE, SDL_BUTTON_X1);
+    SAYS("Triangle must keep a key or mouse button of its own.");
+    pc_bindings_reset_all();
+
+    /* the rest of a flick of the wheel is nobody's; after a rest the wheel is Cross */
+    pc_bindings_change(row_named("cross"), PC_BIND_MOUSE);
+    CHECK(wait_state(PC_BINDINGS_LISTENING, 5) == PC_BINDINGS_LISTENING, "does not listen");
+    for (i = 0; i < 6; i++) {
+        put(PC_BIND_MOUSE, WHEEL_UP, 1);
+        quiet(4, "a flick");
+        pc_bindings_pass();
+    }
+    SHOWS("cross", PC_BIND_MOUSE, "Wheel up");
+    quiet(PC_BIND_WHEEL_QUIET + 2, "the wheel rests");
+    put(PC_BIND_MOUSE, WHEEL_UP, 1);
+    frame();
+    CHECK(mask == PC_PAD_CROSS, "the wheel gives %04x", mask);
+    for (i = 0; i < PC_BIND_WHEEL_QUIET + 2 * PC_INPUT_WHEEL_VBLANKS; i++) frame();
+    pc_bindings_reset_all();
     bind("cross", PC_BIND_MOUSE, SDL_BUTTON_MIDDLE);
     SHOWS("ok", PC_BIND_MOUSE, "Left button, Middle button");
     CHECK(pc_bindings_clear(row_named("cross"), PC_BIND_KEYBOARD) == 0, "%s", pc_bindings_message());

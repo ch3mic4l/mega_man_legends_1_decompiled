@@ -396,6 +396,8 @@ SDL_COMPILE_TIME_ASSERT(pad_inputs_fit, PAD_INPUTS <= 64);
 static bool key_held[SDL_SCANCODE_COUNT];
 static bool key_dead[SDL_SCANCODE_COUNT];                 /* held since the last pc_bind_let_go: its repeats are nobody's */
 static u32 mouse_held;                                    /* as buttons_down, which a let-go clears */
+static int wheel_quiet = PC_BIND_WHEEL_QUIET;             /* vblanks since the last notch, up to this */
+static bool wheel_dead;                                   /* the wheel was turning at the last pc_bind_let_go and still is */
 static struct {
     SDL_JoystickID id;
     uint64_t dead;                                             /* by input: held since the last pc_bind_let_go */
@@ -488,7 +490,7 @@ static bool anything_held(void) {
 
         if (pad != NULL && pad_down(pad) != 0) return true;
     }
-    return mouse_held != 0;
+    return mouse_held != 0 || wheel_quiet < PC_BIND_WHEEL_QUIET;
 }
 
 void pc_bind_let_go(void) {
@@ -501,6 +503,7 @@ void pc_bind_let_go(void) {
         pad_gate[i].id = pad != NULL ? SDL_GetGamepadID(pad) : 0;
         pad_gate[i].dead = pad != NULL ? pad_down(pad) : 0;
     }
+    wheel_dead = wheel_quiet < PC_BIND_WHEEL_QUIET;
     pc_pad_sdl_release_keys();
     pc_input_reset();
 }
@@ -585,6 +588,8 @@ static void capture_poll(void) {
 }
 
 void pc_input_capture_vblank(void) {
+    if (wheel_quiet < PC_BIND_WHEEL_QUIET) wheel_quiet++;
+    else wheel_dead = false;
     capture_poll();
     if (!capture_waits()) return;
     if (capture.left-- <= 0 || (capture.column == PC_BIND_GAMEPAD && pc_pad_sdl_gamepad_count() == 0)) {
@@ -635,7 +640,8 @@ bool pc_input_gate_event(const SDL_Event *event) {
         if (button >= 1 && button <= MOUSE_BUTTONS) mouse_held &= ~(1u << (button - 1));
         return false;
     case SDL_EVENT_MOUSE_WHEEL:
-        if (capture.state != PC_CAPTURE_LISTENING) return on;
+        wheel_quiet = 0;
+        if (capture.state != PC_CAPTURE_LISTENING) return on || wheel_dead;
         y = event->wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? -event->wheel.y : event->wheel.y;
         capture.wheel = capture.wheel * y < 0.0f ? y : capture.wheel + y;
         if (fabsf(capture.wheel) >= 1.0f) capture_press(PC_BIND_MOUSE, capture.wheel > 0.0f ? WHEEL_UP : WHEEL_DOWN);
@@ -666,6 +672,8 @@ bool pc_input_gate_event(const SDL_Event *event) {
         memset(key_held, 0, sizeof(key_held));
         memset(key_dead, 0, sizeof(key_dead));
         mouse_held = 0;
+        wheel_quiet = PC_BIND_WHEEL_QUIET;
+        wheel_dead = false;
         if (capture_waits()) capture.state = PC_CAPTURE_GAVE_UP;
         return false;
     default:

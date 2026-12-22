@@ -111,7 +111,7 @@ What is left to choose is how the two sets of settings share the screen.
 - **Leaving.** As soon as the game's step leaves sub-step 2 the overlay stops drawing, the config file is written and
   the next visit starts at `General`.
 - **The bindings sub-page** is the one place that holds back every button (it must be able to read them all); it ends
-  by its own `Back` line or Escape.
+  by its own `Back` line or Triangle.
 
 #### The bindings sub-page, for whoever draws it
 
@@ -126,7 +126,8 @@ The logic exists (`src/pc/features/options/bindings.h`, m7-bindings20a); this is
 - **A cell that is not the default** (`is_default` 0) is in the colour of a changed value. `follows` is OK without an input of its own: its
   text is Cross's, shaded, and its `normal` is Cross's present input too.
 - **Buttons on a cell** (nothing reaches the game while the sub-page is open): Cross or OK `pc_bindings_change`, Square `pc_bindings_clear`,
-  Select `pc_bindings_reset`, Triangle or Escape leaves. The way out calls `pc_bindings_cancel` and `pc_bindings_save`. Call
+  Select `pc_bindings_reset`, Triangle leaves. The way out calls `pc_bindings_cancel` and `pc_bindings_save`; call the save after each
+  change too, for Escape still closes the game except while a press is waited for (it writes only when something changed). Call
   `pc_bindings_pass` once a pass.
 
 | State (`pc_bindings_pass`) | Shown in the help line | What the page does |
@@ -147,10 +148,10 @@ The logic exists (`src/pc/features/options/bindings.h`, m7-bindings20a); this is
 | `This key cannot be used.`, `This button cannot be used.` | it has no name the settings file could keep |
 | `No controller is connected.` | the Controller column without one |
 | `Used by L1, which has no other. Change L1 first.` | a swap would leave the other row with nothing |
-| `Cross must keep a key or a mouse button.`, the same for Triangle | the change would leave menus without a confirm or a way back. A controller does not count: it can be unplugged |
+| `Cross must keep a key or mouse button of its own.`, the same for Triangle, Up and Down | the change would leave menus without a confirm, a way back or a way to the other lines. A controller does not count: it can be unplugged; nor, but for Cross, a mouse button that is OK too |
 
 **Rules the page can rely on:** a change acts at once; what is held at that moment, the new input included, reaches nobody before it is let go and
-pressed again. An input is in one row of its column; only OK may share, with Cross, and on the mouse with any button (the left button is OK in
+pressed again (the wheel: until it has rested for a quarter of a second). An input is in one row of its column; only OK may share, with Cross, and on the mouse with any button (the left button is OK in
 menus and may fire in play). The mouse's defaults are none under control scheme 1.0; under 2.0 Square has the left button and L2 the
 right one (`pc_bindings_refresh` when the scheme changes).
 

@@ -24,7 +24,9 @@ const char *pc_bind_refused(PcBindColumn column, int input);
 /* Binds the row at once; "" gives back the default. 0, or -1 for a bad name or bit. */
 int pc_bind_apply(PcBindColumn column, u32 bit, const char *name);
 
-/* Whatever is held now counts as let go, for the pad and for OK, until it has really been let go. */
+/* Whatever is held now counts as let go, for the pad and for OK, until it has really been let go. A wheel is held while its notches come less
+ * than PC_BIND_WHEEL_QUIET vblanks apart: the rest of a flick is nobody's. */
+#define PC_BIND_WHEEL_QUIET 15
 void pc_bind_let_go(void);
 
 /* The capture: from its start to its stop no press reaches the pad or OK. It waits until everything held has been let go, then takes the

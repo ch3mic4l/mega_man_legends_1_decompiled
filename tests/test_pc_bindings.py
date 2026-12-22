@@ -113,9 +113,12 @@ def cells(p):
     ("[keyboard]\ncross=X\n", {"keyboard.Cross": "X", "keyboard.Circle": "Z"}, []),
     ("[keyboard]\nl3=Return\n", {"keyboard.L3": "Return", "keyboard.Start": "Keypad Enter"}, []),
     ("[keyboard]\nl3=Q\n", {"keyboard.L3": "", "keyboard.L1": "Q"}, ["keyboard.l3 has an input that another button needs; using default"]),
-    ("[keyboard]\ncross=none\n", {"keyboard.Cross": "Z"}, ["cross has no key and no mouse button; using the default key"]),
+    ("[keyboard]\ncross=none\n", {"keyboard.Cross": "Z"}, ["cross has no key or mouse button of its own; using the default key"]),
     ("[keyboard]\ntriangle=none\ncross=S\n", {"keyboard.Triangle": "Z", "keyboard.Cross": "S"},
-     ["triangle has no key and no mouse button; using the default key"]),
+     ["triangle has no key or mouse button of its own; using the default key"]),
+    ("[keyboard]\ntriangle=none\n[mouse]\ntriangle=left\n", {"keyboard.Triangle": "S", "mouse.Triangle": "Left button"},
+     ["triangle has no key or mouse button of its own; using the default key"]),
+    ("[keyboard]\nup=none\n", {"keyboard.Up": "Up"}, ["up has no key or mouse button of its own; using the default key"]),
     ("[keyboard]\ntriangle=none\n[mouse]\ntriangle=x1\n", {"keyboard.Triangle": "", "mouse.Triangle": "Side button 1"}, []),
     ("[gamepad]\ncross=south\nl2=left_trigger\ncircle=none\n", {"gamepad.Cross": "×", "gamepad.L2": "L2", "gamepad.Circle": ""}, []),
 ])
@@ -137,12 +140,14 @@ MODEL, INPUT, VIDEO = "src/pc/features/options/bindings.c", "src/pc/features/inp
     (INPUT, "capture.state == PC_CAPTURE_LET_GO && !anything_held()", "capture.state == PC_CAPTURE_LET_GO"),
     (INPUT, "if (capture.left-- <= 0 ||", "if ("),
     (INPUT, "    capture_poll();\n    if", "    if"),
+    (INPUT, "wheel_dead = wheel_quiet < PC_BIND_WHEEL_QUIET;", "wheel_dead = false;"),
+    (MODEL, "(is_cross(row) || !has(t, row_of(PC_INPUT_OK_BIT), PC_BIND_MOUSE, mouse))", "1"),
     (INPUT, "        if (capture_waits()) capture.state = PC_CAPTURE_GAVE_UP;\n        return false;", "        return false;"),
     (VIDEO, "if (pc_input_owns_key(&ev)) {", "if (0) {"),
-    (MODEL, "        if (!must_stay(row) || at_hand(t, row)) continue;", "        continue;"),
+    (MODEL, "        if (!must_stay(row) || menu_hand(t, row)) continue;", "        continue;"),
     (MODEL, "next.cell[other][column] = (Cell){1, had};", "(void)had;"),
     (MODEL, "            snprintf(kept, PC_USER_BINDING_MAX, \"%s\", name);\n            dirty = 1;", "            dirty = 1;"),
-], ids=["let-go", "gamepad-gate", "waits-for-release", "five-seconds", "guide-twice", "focus", "pump", "never-lose", "swap", "saving"])
+], ids=["let-go", "gamepad-gate", "waits-for-release", "five-seconds", "guide-twice", "wheel-flick", "shared-with-ok", "focus", "pump", "never-lose", "swap", "saving"])
 def test_a_broken_rule_is_found(tmp_path, source, old, new):
     program = build(tmp_path, 1, (source, old, new))
     runs = [run(program, tmp_path / str(i), *args) for i, args in enumerate([("cases",), ("random", 1, 300), ("random", 2, 300)])
