@@ -1,10 +1,10 @@
 # The 2.0 player start on Windows (tools/pc/win/player20_run.py): the settings and memory cards beside synthetic 1.0 ones (and, with -Old10, beside
 # the real 1.0.1 program), and paths with a space and
-# letters outside ASCII. ASCII source: such letters are written as [char]0x.. . The current folder is the task folder; everything is written
+# letters outside ASCII. -NoDisc: only part 7, which needs no disc image. ASCII source: such letters are written as [char]0x.. . The current folder is the task folder; everything is written
 # under its player20\ folder, which is made anew and removed at the end. XDG_CONFIG_HOME, XDG_DATA_HOME and HOME always point there, so the
 # user's own settings and saves are never opened. Prints one "player20: NAME: ok|FAIL" line per check and a last PASS/FAIL line.
 param([string]$Exe = 'bin\pc_game.exe', [string]$Disc = 'disks\MEGAMAN_LEGENDS.chd', [string]$Card = 'cards\legacy.mcd',
-      [string]$Other = 'cards\other.mcd', [string]$Old10 = '')
+      [string]$Other = 'cards\other.mcd', [string]$Old10 = '', [switch]$NoDisc)
 $ErrorActionPreference = 'Stop'
 $here = (Get-Location).Path
 $Exe = Join-Path $here $Exe
@@ -79,6 +79,7 @@ if (Exists $root) { Get-ChildItem -LiteralPath $root -Recurse -File | ForEach-Ob
 New-Item -ItemType Directory -Path $root | Out-Null
 $legacyHash = Hash $Card
 
+if (-not $NoDisc) {
 # 1. the default card with a 1.0 card there: imported once, the 1.0 file untouched
 $d = Case 'first'; $old = Join-Path $d 'data\mml-pc\card1.mcd'; $new = Join-Path $d 'data\mml-pc\card1-2.0.mcd'
 Copy-Item -LiteralPath $Card -Destination $old
@@ -188,6 +189,106 @@ if ($Old10) {      # not $Old: PowerShell's names have no case, and $old is a ca
     $quiet = -not ($script:log -match 'invalid section')
     Check 'beside 1.0.1: 1.0.1 starts again, no warning about 2.0 settings' ($rc -eq 0 -and $rc2 -eq 0 -and $quiet)
     Check 'beside 1.0.1: both sets of files are unchanged' ((Same $mine $before) -and (Same $theirs $after))
+}
+}  # -NoDisc
+
+# 7. paths in the settings of 1.0.1, which are in the PC's old code page (m7-oldpaths20a). Every start names a disc that is not there and ends
+# at it, after the cards' names were judged and before any card is made. Raw bytes are handled as Latin-1 text.
+$raw = [Text.Encoding]::GetEncoding(28591)
+$page = [Text.Encoding]::Default                 # the system's page: PowerShell itself has no UTF-8 manifest
+$letter = [string][char]0xE9
+$both = $raw.GetString([Text.Encoding]::UTF8.GetBytes($letter))         # good in both readings
+$own = $raw.GetString($page.GetBytes($letter))                          # good in the old page only
+$oldName = $page.GetString($raw.GetBytes($both))                        # the name 1.0.1 used for $both
+$oldText = $raw.GetString([Text.Encoding]::UTF8.GetBytes($oldName))
+$mark = "# mml-pc: UTF-8 path`n"
+Check "old paths: this PC has an old code page (page $($page.CodePage)) with the test's letters" `
+      ($page.CodePage -ne 65001 -and $own.Length -eq 1 -and $oldName -cne $letter -and $page.GetString($page.GetBytes($oldName)) -ceq $oldName)
+$used = @([IO.DriveInfo]::GetDrives() | ForEach-Object { $_.Name.Substring(0, 1) })
+$free = @('Z', 'Y', 'X', 'W', 'V', 'U') | Where-Object { $used -notcontains $_ } | Select-Object -First 1
+
+function Text([int]$slot, [string]$value, [string]$before = '', [string]$on = '1') {
+    $keys = @('card1', 'card2_path')
+    $mine = "$before$($keys[$slot - 1])=$value`n"
+    $plain = "$($keys[2 - $slot])=$script:saves/plain.mcd`n"
+    return "[game]`ndisc=$script:saves/none.chd`n[cards]`ncard2=$on`n$plain$mine"
+}
+function Raw([string]$name, [string]$text) {
+    $folder = Join-Path $script:d 'config\mml-pc'
+    New-Item -ItemType Directory -Force -Path $folder | Out-Null
+    [IO.File]::WriteAllBytes((Join-Path $folder $name), $raw.GetBytes($text))
+}
+function Now([string]$name) {
+    $path = Join-Path $script:d "config\mml-pc\$name"
+    if (-not (Exists $path)) { return '' }
+    return $raw.GetString([IO.File]::ReadAllBytes($path))
+}
+# every file under the case's folder but 2.0's settings, with its hash
+function Files { (@(Get-ChildItem -LiteralPath $script:d -Recurse -File | Where-Object { $_.Name -ne 'config-2.0.ini' } |
+    Sort-Object FullName | ForEach-Object { "$($_.FullName) $(Hash $_.FullName)" }) -join '|') }
+function Begin([string]$name, [string[]]$there) {
+    $script:d = Case $name
+    $folder = Join-Path $script:d 'saves'
+    New-Item -ItemType Directory -Force -Path $folder | Out-Null
+    $script:saves = $folder -replace '\\', '/'
+    foreach ($file in @('plain') + $there) { Copy-Item -LiteralPath $Card -Destination (Join-Path $folder "$file.mcd") }
+}
+# one start: exit 2 at the missing disc ($why empty) or at card $slot with $why, and nothing but 2.0's settings written
+function Judged([int]$slot, [string]$why, [string[]]$more = @()) {
+    $before = Files
+    $rc = Play $script:d $more $false
+    $refusals = @($script:log -match 'Card [12]: ')
+    $right = if ($why) { $refusals.Count -eq 1 -and $refusals[0] -match "Card ${slot}: .*$why" } else {
+        $refusals.Count -eq 0 -and @($script:log -match 'none\.chd').Count -gt 0 }
+    return $rc -eq 2 -and $right -and (Files) -ceq $before
+}
+foreach ($slot in 1, 2) {
+    $cases = @(@('old name there', @($oldName), $both, $oldText), @('UTF-8 name there', @($letter), $both, $both),
+               @('both names there', @($oldName, $letter), $both, $oldText), @('old page bytes', @($letter), $own, $both))
+    foreach ($case in $cases) {
+        $tag = "old paths, card ${slot}, $($case[0])"
+        Begin "old$slot $($case[0])" $case[1]
+        $text = Text $slot "$saves/$($case[2]).mcd"
+        Raw 'config.ini' $text
+        $ok = Judged $slot ''
+        $said = @($script:log -match 'two files fit').Count
+        $want = Text $slot "$saves/$($case[3]).mcd" $mark
+        Check "${tag}: the copy names the card 1.0.1 used, marked" ($ok -and (Now 'config-2.0.ini') -ceq $want)
+        Check "${tag}: the 1.0 settings keep their bytes; two names are told" ((Now 'config.ini') -ceq $text -and $said -eq [int]($case[1].Count -eq 2))
+        Remove-Item -LiteralPath (Join-Path $d 'config\mml-pc\config.ini')
+        Raw 'config-2.0.ini' $text
+        Check "${tag}: a copy made before the rule is read by it" ((Judged $slot '') -and (Now 'config-2.0.ini') -ceq $text)
+    }
+    Begin "old$slot none" @()
+    $tag = "old paths, card ${slot}, neither there"
+    $text = Text $slot "$saves/$both.mcd"
+    Raw 'config.ini' $text
+    $first = Judged $slot 'there is no memory card'
+    Check "${tag}: refused, and refused again" ($first -and (Judged $slot 'there is no memory card'))
+    Check "${tag}: copied unmarked" ((Now 'config-2.0.ini') -ceq $text -and (Now 'config.ini') -ceq $text)
+    $flag = "--card$slot"
+    Check "${tag}: a card given with $flag is taken" (Judged $slot '' @($flag, (Join-Path $d 'saves\plain two.mcd')))
+    if ($slot -eq 2) {
+        Raw 'config-2.0.ini' (Text 2 "$saves/$both.mcd" '' '0')
+        Check "${tag}: not asked while card 2 is off" (Judged 2 '')
+    }
+    Copy-Item -LiteralPath $Card -Destination (Join-Path $d "saves\$oldName.mcd")
+    Raw 'config-2.0.ini' $text
+    Check "${tag}: the 1.0 card put back is found" (Judged $slot '')
+    Raw 'config-2.0.ini' (Text $slot "$saves/$both.mcd" $mark)
+    Check "old paths, card ${slot}: a mark left over a path of 1.0.1 makes no card" (Judged $slot 'there is no memory card')
+    Begin "old$slot drive" @()
+    $text = Text $slot "${free}:/saves/$both.mcd"
+    Raw 'config.ini' $text
+    Check "old paths, card ${slot}, drive missing: refused, copied unmarked" `
+          ($free -and (Judged $slot 'cannot tell which file') -and (Now 'config-2.0.ini') -ceq $text -and (Now 'config.ini') -ceq $text)
+    Begin "old$slot nofolder" @()
+    $text = Text $slot 'C:card.mcd'
+    Raw 'config.ini' $text
+    $tag = "card ${slot}, a drive without a folder"
+    Check "${tag}: refused, copied as it is" `
+          ((Judged $slot 'needs a drive and a folder') -and (Now 'config-2.0.ini') -ceq $text -and (Now 'config.ini') -ceq $text)
+    Check "${tag}: a card given with --card$slot is taken" (Judged $slot '' @("--card$slot", (Join-Path $d 'saves\plain two.mcd')))
 }
 
 Get-ChildItem -LiteralPath $root -Recurse -File | ForEach-Object { if ($_.IsReadOnly) { $_.IsReadOnly = $false } }
