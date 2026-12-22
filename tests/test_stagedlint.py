@@ -337,6 +337,23 @@ def test_a_commit_of_documents_pays_one_git_call(repo, monkeypatch, capsys):
     assert calls.count("write-tree") == 0 and calls.count("diff") == 1
 
 
+def test_the_scratch_commit_is_no_older_than_its_parent(repo, monkeypatch, capsys):
+    """A tip older than its parent makes `git rev-list parent..tip` walk the whole history: 10 to 38 s a commit in this project."""
+    real, dates = stagedlint.git, []
+
+    def git(*args, **kwargs):
+        out = real(*args, **kwargs)
+        if args[0] == "commit-tree":
+            dates.append(int(real("show", "-s", "--format=%ct", out.decode().strip())))
+        return out
+    monkeypatch.setattr(stagedlint, "git", git)
+    monkeypatch.setenv("GIT_COMMITTER_DATE", "2000-01-01T00:00:00Z")          # the caller's own date does not count
+    head = int(repo.git("show", "-s", "--format=%ct", "HEAD"))
+    repo.stage(FILE, GOOD)
+    assert in_process(repo, monkeypatch, capsys) == (0, "")
+    assert dates and min(dates) >= head
+
+
 def test_nothing_is_left_in_the_repository(repo):
     before = repo.git("count-objects", "-v"), repo.git("for-each-ref")
     repo.stage(FILE, GOOD)

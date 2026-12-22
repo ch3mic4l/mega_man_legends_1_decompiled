@@ -39,6 +39,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -52,7 +53,7 @@ SWITCH = re.compile(r"(?<![\w-])--[A-Za-z0-9_]+(?:[-.][A-Za-z0-9_]+)*(?![\w-])")
 # message exists, so a proven rename inherits its findings here whatever the subject will be.
 SUBJECT = "[sym] staged"
 IDENTITY = {f"GIT_{who}_{what}": value for who in ("AUTHOR", "COMMITTER")
-            for what, value in (("NAME", "stagedlint"), ("EMAIL", "stagedlint@localhost"), ("DATE", "2000-01-01T00:00:00Z"))}
+            for what, value in (("NAME", "stagedlint"), ("EMAIL", "stagedlint@localhost"))}
 
 
 class Refused(Exception):
@@ -84,7 +85,9 @@ def scratch_objects():
     """New git objects go to a temporary folder while this is open; the repository's own are read through it."""
     real = os.path.abspath(git("rev-parse", "--git-path", "objects").decode().strip())
     before = os.environ.get("GIT_ALTERNATE_OBJECT_DIRECTORIES")
-    changed = {**IDENTITY, "GIT_ALTERNATE_OBJECT_DIRECTORIES": real + (os.pathsep + before if before else "")}
+    # Dated now: `git rev-list parent..tip` with a tip older than its parent walks the whole history (3 times, about 4.6 s each).
+    now = f"@{int(time.time())} +0000"
+    changed = {**IDENTITY, "GIT_AUTHOR_DATE": now, "GIT_COMMITTER_DATE": now, "GIT_ALTERNATE_OBJECT_DIRECTORIES": real + (os.pathsep + before if before else "")}
     tmp = tempfile.mkdtemp(prefix="stagedlint-")
     changed["GIT_OBJECT_DIRECTORY"] = tmp
     saved = {k: os.environ.get(k) for k in changed}
