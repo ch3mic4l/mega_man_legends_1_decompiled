@@ -265,8 +265,8 @@ def quick_inputs():
 def check_inputs(mouse, quick):
     if not quick.splitlines().count("N7TURN"):
         raise ValueError("no snap turn")
-    # Twenty alternating 400-count events at 500%, starting negative.
-    if [r[-1] for r in mouse if r[-1]] != [-2000, 2000] * 10:
+    # Twenty alternating 400-count events at 500%, starting positive (740 modulo 40 is 20).
+    if [r[-1] for r in mouse if r[-1]] != [2000, -2000] * 10:
         raise ValueError("incomplete or reordered flicks")
 
 

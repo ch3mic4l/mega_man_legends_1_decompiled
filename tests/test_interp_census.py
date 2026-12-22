@@ -166,7 +166,7 @@ def test_persistent_output(tmp_path):
 def test_input_witnesses():
     from tools.pc.interp_census import check_inputs
 
-    mouse = [(-2000,), (0,), (2000,)] * 10
+    mouse = [(2000,), (0,), (-2000,)] * 10
     check_inputs(mouse, "N7TURN")
     for rows, marker in [(mouse, ""), (mouse, "N7TURNx"), (mouse[:-1], "N7TURN"),
                          (mouse[::-1], "N7TURN"), (mouse + [(1,)], "N7TURN")]:
