@@ -123,3 +123,31 @@ def test_severity(monkeypatch):
     notes = []
     assert any(x[0] == "Z9" for x in lint.lint_text(text, MATRIX, None, notes=notes))
     assert any(x[0] == "Z9" for x in notes)
+
+
+def test_two_jobs():
+    second = "261222-010000-000000"
+    lines = ("## Situations before final gate" + HEADER +
+             f"| save | RUN | {JOB} `{ENTRY}` {second} `{EXIT}` |").splitlines()
+    def trial(records, logs):
+        return rowproof.check(lines, SITUATIONS, FILES.get, None, records.get, logs.get)
+    records = {JOB: RECORD, second: dict(RECORD, id=second)}
+    assert trial(records, {JOB: ENTRY, second: EXIT}) == ([], [], 1)
+    assert trial(records, {JOB: ENTRY, second: "wrong line"})[0]
+    assert trial(records, {JOB: ENTRY})[1]
+    assert trial({second: {}}, {})[0]
+
+
+def test_table_forms():
+    def run(body):
+        return rowproof.check((MATRIX + "\n" + body).splitlines(), MATRIX, FILES.get, None, None, None)
+    assert run("Row | Result | proof\n:---|---:|---\nitem | **PASS** | `t.py::test_exists`") == ([], [], 1)
+    assert run("Row|Result\nitem|PASS")[0]
+    assert run("Row|Result\n---|---\nitem")[0]
+    assert run("Row|Result\n---|---\nitem|READ a.c:1\n## Other\n" + HEADER + "a|PASS|") == ([], [], 1)
+
+
+def test_mixed():
+    assert check("READ a.c:1 and RUN | no route", SITUATIONS, "## Situations")[0]
+    assert check("NOT RUN here but RUN there | no proof", SITUATIONS, "## Situations")[0]
+    assert check("`PASS` | t.py::test_exists") == ([], [], 1)

@@ -43,6 +43,8 @@ def tables(lines, wanted):
     header = []
     for n, line in visible(lines):
         heading = re.match(r"^(?:#{1,6}\s+)?(Contract matrix|Situations?\b(?: table)?)\s*(?:$|[:(—-])", line, re.I)
+        if line.startswith("#"):
+            heading = re.match(r"^#{1,6}\s+\**(Contract matrix|Situations?)\b", line, re.I)
         if heading or line.startswith("#"):
             section = (MATRIX if heading[1].lower().startswith("contract") else SITUATIONS) if heading else None
             active = False
@@ -57,7 +59,7 @@ def tables(lines, wanted):
                 index = next((i for i, cell in enumerate(header) if cell.lower() in
                               ("result", "status", "verdict", "run / read")), None) if active else None
             elif active:
-                yield section, n, [x.strip(" *`") for x in cells], index
+                yield section, n, [x.strip() for x in cells], index
             else:
                 header = [x.strip(" *`") for x in cells]
             previous = n
@@ -84,18 +86,28 @@ def log_proof(row, situation, job, log):
             r"\b(enter\w*|open\w*|start\w*|in)\b.*\b(left|leav\w*|exit\w*|clos\w*|end\w*|out|return\w*)\b",
             quotes[0], re.I):
         return "show entry and exit in two quotes or one combined line", None
+    logs = []
+    unavailable = []
     for jid in dict.fromkeys(ids):
         record = job(jid)
         if record is None:
-            return None, f"{jid} status unavailable"
+            unavailable.append(f"{jid} status unavailable")
+            continue
         if (not isinstance(record, dict) or record.get("id") != jid or record.get("state") not in ("done", "failed")
                 or type(record.get("exit")) is not int):
             return f"{jid} missing or unfinished job record", None
         output = log(jid)
         if not output or not output.strip():
-            return None, f"{jid} unreadable, empty or pruned log"
-        if not all(any(q in line for line in output.splitlines()) for q in quotes):
+            unavailable.append(f"{jid} unreadable, empty or pruned log")
+        else:
+            logs.append((jid, output.splitlines()))
+    for jid, lines in logs:
+        if not any(q in line for q in quotes for line in lines):
             return f"{jid} quoted line absent from log", None
+    if unavailable:
+        return None, ", ".join(unavailable)
+    if not all(any(q in line for _, lines in logs for line in lines) for q in quotes):
+        return f"{', '.join(ids)} quoted line absent from log", None
     return None, None
 
 
@@ -110,11 +122,12 @@ def check(lines, brief, source, picture, job, log):
         row = " | ".join(cells)
         # Prefer a dedicated result cell over words in the description.
         status = " ".join(cells[1:]) if index is None else " ".join(cells[index:index+1])
-        match = re.search(r"\b(NOT RUN|PASS|RUN|READ)\b", status, re.I)
-        if not match:
+        # A READ or NOT RUN clause must never hide a positive claim later in the cell.
+        claims = re.findall(r"\b(NOT RUN|PASS|RUN|READ)\b", QUOTE.sub(lambda m: m[0][1:-1] if m[0].startswith("`") else "", status), re.I)
+        if not claims:
             issues.append((n, f"{kind}: missing or unknown result"))
             continue
-        result = match[1].upper()
+        result = min(map(str.upper, claims), key=("RUN", "PASS", "READ", "NOT RUN").index)
         if result == "NOT RUN":
             if not re.search(r"\w", re.sub(r"\bNOT RUN\b", "", " ".join(cells[1:]), flags=re.I)):
                 issues.append((n, "NOT RUN needs a reason"))
