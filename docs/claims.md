@@ -1007,6 +1007,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | farmhits | m7-mergeguard20afix1 r1: `docs/claims.md` (own row), `tools/mergeloss.py`, `tests/test_mergeloss.py`, `docs/lane-rules.md`, `docs/commands.md`, `docs/commands/lints.md`, `docs/mjs.md` | live |
 | farmhits | m7-mergeguard20afix1 r1: `docs/claims.md` (own row), `tools/mergeloss.py`, `tests/test_mergeloss.py`, `docs/lane-rules.md`, `docs/commands.md`, `docs/commands/lints.md`, `docs/mjs.md` | released |
 | farmhits | m7-winvk20afix1 r1: m7-winvk20afix1 r1 (BASE `c8ecac63e8`): `docs/claims.md` (own row), `tools/pc/dist.py`, `tools/pc/win/win_check.sh`, `tests/test_pc_dist.py`, `tests/test_win_check.py`, `tests/test_pc_libdecor.py`, `tests/test_pc_libusb.py`, `tests/test_release_replay.py`, `docs/commands.md` (the dist and win rows), `docs/commands/release.md` (the dist and win rows) | released |
+| farmhits | m7-mergeguard20afix2 r1: `docs/claims.md` (own row), `tools/mergeloss.py`, `tests/test_mergeloss.py`, `docs/commands/lints.md` | live |
 
 ## Coordination point: `game_80037534.c`
 
