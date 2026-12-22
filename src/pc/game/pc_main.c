@@ -968,7 +968,8 @@ int main(int argc, char **argv) {
             }
             i += 1;
         } else if (strcmp(argv[i], "--save-anywhere") == 0) {
-            pc_save_anywhere_set(1);
+            pc_option_set(PC_OPT_SAVE_ANYWHERE, 1);
+            option_given[PC_OPT_SAVE_ANYWHERE] = 1;
         } else if (strcmp(argv[i], "--run-shoot") == 0) {
             pc_run_shoot_set(1);
         } else if (strcmp(argv[i], "--pad-phase-trace") == 0 && i + 1 < argc) {

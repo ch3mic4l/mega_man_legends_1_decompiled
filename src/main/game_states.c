@@ -97,6 +97,7 @@ void Game_run_main_task(void) {
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
     PS1_SET_BYTE_QUAD(state->state, state->sub, state->cleared2, state->cleared3, 0, 0, 0, 0);
     while (1) {
+        PC_HOOK(save_modal);
         PS1_FN(StateCall, Game_main_state_handlers[state->state])(state);
         Pool_flush_pending_frees();
         Game_update_play_time();

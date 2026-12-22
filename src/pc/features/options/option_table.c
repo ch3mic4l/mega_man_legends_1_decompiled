@@ -85,7 +85,7 @@ static const PcOptionRow rows[PC_OPT_COUNT] = {
         .help = "Takes effect at the next load.",
         TOGGLE, .applies = PC_OPTION_NEXT_LOAD, .built = 1},
     [PC_OPT_SAVE_ANYWHERE] = {.key = "game.save_anywhere", .page = PC_OPTION_GAME, .label = "Save anywhere", .help = "",
-        TOGGLE, .applies = PC_OPTION_ON_CLOSE, .built = PC_OPTION_LATER},
+        TOGGLE, .applies = PC_OPTION_ON_CLOSE, .built = 1},
     [PC_OPT_PLAY_TIMER] = {.key = "game.play_timer", .page = PC_OPTION_GAME, .label = "Play timer", .help = "",
         TOGGLE, .built = PC_OPTION_LATER},
     [PC_OPT_SKIP_CUTSCENES] = {.key = "game.skip_cutscenes", .page = PC_OPTION_GAME, .label = "Skip cutscenes",

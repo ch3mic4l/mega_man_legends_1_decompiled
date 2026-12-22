@@ -4,6 +4,7 @@ void pc_hook_save_menu(unsigned text, const unsigned *scripts);
 void pc_hook_save_choice(int *flags);
 void pc_hook_save_pad(void *slot);
 void pc_hook_save_spawn(const void *request);
+void pc_hook_save_modal(void);
 void pc_hook_save_request(void);
 void pc_hook_save_pack(unsigned char *image);
 void pc_hook_save_end(void);

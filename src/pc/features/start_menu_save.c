@@ -1,4 +1,7 @@
 #include "start_menu_save.h"
+#include "options/option_table.h"
+#include "plwork.h"
+#include "stagedata.h"
 #include "memmap.h"
 #include "mojislot.h"
 #include "scene.h"
@@ -10,25 +13,21 @@
 /* Enemy gauges (rows 2..4) and the boat or flight encounter (row 5). */
 extern s32 Hud_rows_taken, Hud_row5_mode[];
 
-static int option;
 static int trace;
 static Stg_req entrance;
 static int placed, extended, refused;
 enum SaveOrigin { POINT, MENU_PENDING, MENU_SCREEN };
 static enum SaveOrigin origin;
+extern u32 Game_play_frames[];
+static u32 choice_time;
 
 void pc_save_anywhere_trace(int enabled) {
     trace = enabled;
 }
 
-void pc_save_anywhere_set(int enabled) {
-    option = enabled;
-    extended = 0;
-    origin = POINT;
-}
 
 static int enabled(void) {
-    return option;
+    return pc_option(PC_OPT_SAVE_ANYWHERE);
 }
 
 /* Remember the spawn even if the option is switched on later in this room.
@@ -81,6 +80,7 @@ static u8 *letters(u8 *out, const char *text) {
  * Fail closed if a different menu layout is supplied. */
 static int build(u16 *table, const u8 *menu, const u32 *help, const char *why) {
     enum { HEIGHT = 10, FIRST = 14, CLOSE = 98, HELP = 107, SELECT = 110, END = 122 };
+    /* PS1-layout: relative offsets in the writable menu script. */
     u8 *base = (u8 *)table, *p = base + 16;
     if (menu[HEIGHT] != 6 || menu[FIRST] != 0x96 || menu[CLOSE] != 0x96 ||
         menu[HELP] != 0xD6 || menu[SELECT] != 0x97)
@@ -103,6 +103,7 @@ static int build(u16 *table, const u8 *menu, const u32 *help, const char *why) {
         *p++ = 0x80;
     }
     *p++ = 0x86;
+    /* PS1-layout: reposition Close and its help command in the byte stream. */
     memcpy(p, menu + CLOSE, SELECT + 2 - CLOSE);
     p[1] = 0x66;
     p[2] = 0x50;
@@ -122,6 +123,7 @@ static int build(u16 *table, const u8 *menu, const u32 *help, const char *why) {
     }
     /* Reuse Close's window and alignment commands, and its closing
      * sequence after the twelve glyphs of the stock line. */
+    /* PS1-layout: split the help stream around the original glyphs. */
     const u8 *close = base + table[7];
     if (p - close < 33 || close[29] != 0x8A)
         return 0;
@@ -163,21 +165,12 @@ void pc_hook_save_choice(int *flags) {
     extended = 0;
     if ((u8)*flags == 6)
         *flags = (*flags & ~255) | 5;
-    else if ((u8)*flags == 5 && !refused)
+    else if ((u8)*flags == 5 && !refused) {
+        choice_time = Game_play_frames[0];
         origin = MENU_PENDING;
-}
-
-/* Only consume our pending choice at the play state's request dispatch.
- * A request made by the world during that pass takes precedence. */
-void pc_hook_save_request(void) {
-    if (origin == MENU_PENDING) {
-        origin = POINT;
-        if (enabled() && !reason()) {
-            Game_work[0x81] = 2; /* PS1-layout: save request */
-            origin = MENU_SCREEN;
-        }
     }
 }
+
 
 void pc_hook_save_pack(unsigned char *image) {
     if (origin == MENU_SCREEN) {
@@ -192,4 +185,85 @@ void pc_hook_save_pack(unsigned char *image) {
 
 void pc_hook_save_end(void) {
     origin = POINT;
+}
+
+extern u8 D_800C4C48;
+extern s16 Fade_timer[];
+extern u8 Stage_choice_words[];
+extern s32 Card_screen_state[];
+void Moji_work_stop_all(void);
+void Screen_fx_stop(s32 slot);
+s32 Card_screen_step(s32 mode);
+void Thread_yield_with_value(s16 value);
+
+/* START has released the player and stopped its own windows. Recheck
+ * Game_play_state's gate before the first frame back, including any
+ * request another task made while the menu was closing. */
+void pc_hook_save_request(void) {
+    PL_WORK *pl = (PL_WORK *)Player_work;
+    if (origin != MENU_PENDING)
+        return;
+    origin = POINT;
+    if (enabled() && !reason() && !D_800C4C48 && !Fade_timer[0] &&
+        !(D_80098A58 & 0x0F000000) && pl->life >= 0 && !pl->fBD && pl->kind == 1) {
+        Game_work[0x81] = 2; /* PS1-layout: save request */
+        origin = MENU_SCREEN;
+    }
+}
+
+/* Like SUPPORT's Data menu, run only the card handler. Yield directly to
+ * the frame loop for pad, text, audio and card I/O. The ordinary state 6
+ * would advance the world even on its last pass. */
+void pc_hook_save_modal(void) {
+    static u8 choices[0xE00];
+    u8 totals[16], counts[2];
+    PL_WORK *pl = (PL_WORK *)Player_work;
+    IdxRecord *idx;
+    u32 node, last = ~0u;
+
+    if (origin != MENU_PENDING || Game_work[0] == 4)
+        return;
+    if (Game_work[0] != 3 || Game_work[1] != 1) {
+        origin = POINT;
+        return;
+    }
+    pc_hook_save_request();
+    if (origin != MENU_SCREEN) {
+        if (trace)
+            fprintf(stderr, "pc_game: START dropped scene=%u fade=%d windows=%x life=%d flags=%u kind=%u\n",
+                    D_800C4C48, Fade_timer[0], (unsigned)D_80098A58, pl->life, pl->fBD, pl->kind);
+        return;
+    }
+
+    /* PS1-layout: Stage_idx_save_choices writes the choice bitmap, IDX
+     * sentinel and Downtown/City Hall counters while building the image. */
+    idx = MEMMAP_PTR(STAGE_IDX);
+    node = idx[0].node;
+    memcpy(choices, Stage_choice_words, sizeof choices);
+    memcpy(totals, Game_work + 0x28, sizeof totals);
+    memcpy(counts, Game_work + 0x66, sizeof counts);
+    Game_work[0x81] = 0;
+    Game_play_frames[0] = choice_time;
+    Game_work[0] = 6;
+    Game_work[1] = 0;
+    pl->fBD |= 0x40;
+    while (!Card_screen_step(1)) {
+        if (trace && last != (u32)Card_screen_state[0]) {
+            last = Card_screen_state[0];
+            fprintf(stderr, "pc_game: START card %u/%u/%u\n", last & 255, last >> 8 & 255, last >> 16 & 255);
+        }
+        Thread_yield_with_value(1);
+    }
+    Moji_work_stop_all();
+    Screen_fx_stop(-1);
+    pl->fBD &= ~0x40;
+    /* PS1-layout: restore the live stage bookkeeping after the last write. */
+    idx[0].node = node;
+    memcpy(Stage_choice_words, choices, sizeof choices);
+    memcpy(Game_work + 0x28, totals, sizeof totals);
+    memcpy(Game_work + 0x66, counts, sizeof counts);
+    Game_work[0] = 3;
+    Game_work[1] = 1;
+    pc_hook_save_end();
+    Thread_yield_with_value(1);
 }

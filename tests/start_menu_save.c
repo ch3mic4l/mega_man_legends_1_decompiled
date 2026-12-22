@@ -1,4 +1,6 @@
+#include "../src/pc/features/options/option_table.h"
 #include "cdring.h"
+#include "plwork.h"
 #include "memmap.h"
 #include "mojislot.h"
 #include "startscr.h"
@@ -12,6 +14,9 @@ extern u32 Start_menu_text[], Moji_script_table[];
 extern MojiSlot Moji_work[];
 extern u8 Player_work[], Sce_flag[];
 extern s32 Hud_rows_taken;
+extern u8 D_800C4C48;
+extern s16 Fade_timer[];
+static int interrupt;
 s32 Start_open_menu_screen(u32 *);
 s32 Start_select_main_step(u32 *);
 void Moji_draw_96_choice_cursor(MojiSlot *);
@@ -105,6 +110,16 @@ static int choose(int count, int cursor, int pad, int blocked) {
     Moji_cmd_97_choice_select(s);
     Start_select_main_step(&step);
     Game_work[0] = 3;
+    D_80098A58 = 0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
+    switch (interrupt) {
+    case 1: D_800C4C48 = 1; break;
+    case 2: Fade_timer[0] = 1; break;
+    case 3: D_80098A58 = 0x02000000; break;
+    case 4: pl->life = -1; break;
+    case 5: pl->fBD = 0x40; break;
+    case 6: pl->kind = 0; break;
+    }
     pc_hook_save_request();
     trace(step);
     return step;
@@ -156,7 +171,9 @@ int main(int argc, char **argv) {
     synthetic_menu();
     int count = argc == 1 ? 6 : 7;
     if (count == 7)
-        pc_save_anywhere_set(1);
+        pc_option_set(PC_OPT_SAVE_ANYWHERE, 1);
+    pc_option_start();
+    Player_work[8] = 1;
     enter(4, 0);
     for (int i = 0; i < count; ++i) {
         assert(choose(count, i, 0x4000, 0) == (i < 5 ? i+2 : 8));
@@ -168,6 +185,16 @@ int main(int argc, char **argv) {
     assert(choose(count, 0, 8, 0) == 8);
     assert(choose(count, 0, 1, 0) == 7);
     if (count == 7) {
+        for (interrupt = 1; interrupt <= 6; ++interrupt) {
+            PL_WORK *pl = (PL_WORK *)Player_work;
+            assert(choose(7, 5, 0x4000, 0) == 8 && !Game_work[0x81]);
+            D_800C4C48 = Fade_timer[0] = D_80098A58 = 0;
+            pl->life = pl->fBD = 0;
+            pl->kind = 1;
+            pc_hook_save_request();
+            assert(!Game_work[0x81]);
+        }
+        interrupt = 0;
         /* A pending Downtown or City Hall setup must not block the market. */
         Game_work[0x64] = Game_work[0x65] = 1;
         roundtrip(4, 0);
