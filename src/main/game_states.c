@@ -124,7 +124,7 @@ void Game_init_state(GameRec *game) {
     s32 entry_index;
 
     restore_mode = game->b82 & 1;
-    PC_HOOK(timer_start, game->b82);
+    PC_HOOK(timer_start, Game_work.b82);
     game->w4 = 0;
     game->w8 = 0;
     game->s68 = -1;
