@@ -4889,7 +4889,7 @@ HOW_TO_CLEAR = {
           "finding count it prints",
     "F1": "quote a passing, non-dirty farm/MJS run of the tip (or a commit with the tip's tree) on the `Tested:` line, or "
           "cite the brief's lane-tip delegation or waiver",
-    "G1": "merge only the integration branch at Step 0 (`git merge --no-edit mml1-1.0`); another merge needs the brief's "
+    "G1": f"merge only the integration branch at Step 0 (`git merge --no-edit {integration_branch()}`); another merge needs the brief's "
           "`Authorized merge: <sha> (<reason>)` line, so ask the orchestrator",
     "G2": "update the table the renamed file is listed in (docs/claims.md row, the config path still named outside docs/, "
           "or the functest registry) in a new commit",

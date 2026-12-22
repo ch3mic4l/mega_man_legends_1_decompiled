@@ -835,11 +835,12 @@ def routed(kind, found, entry):
 
 
 @pytest.mark.parametrize("kind", ["commit", "tip", "final"])
-def test_a_revision_whose_code_entry_predates_split_snapshots_goes_home(kind):
+def test_a_revision_whose_code_entry_predates_split_snapshots_goes_home(kind, monkeypatch):
     """MJS 261209-152534-ada8b1: a split snapshot at a revision without gatecode1 failed `invalid pinned snapshot` in 8 s."""
+    monkeypatch.setenv("MML_INTEGRATION_BRANCH", "some-int")   # the message names the configured branch
     got, why, seen = routed(kind, SNAP, ENTRY_OLD)
     assert [h for h, _c in got] == [None] and got[0][1] == checks(kind) and seen == [R]
-    assert why == f"gate: route: home ({R[:10]}'s code_entry.py predates split snapshots; merge mml1-1.0)"
+    assert why == f"gate: route: home ({R[:10]}'s code_entry.py predates split snapshots; merge some-int)"
 
 
 @pytest.mark.parametrize("kind", ["commit", "tip"])

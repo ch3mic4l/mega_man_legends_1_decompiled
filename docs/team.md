@@ -6,6 +6,9 @@ Orchestrator recipes and numbered lessons (hand merge, fix rounds, queue lessons
 handoff shape: [orch-handoff-template](orch-handoff-template.md); status digest: `tools/orch/status.py`.
 
 **The team as of 2026-11-27 (m7-teamdocs1; this block overrides the per-pane text below where they differ).**
+- **Branches (2026-12-21).** `mml1-2.0` is the integration branch, pushed after each green gate, never forced (user 2026-12-20, FOUND-Q2).
+  `mml1-1.0` is frozen since 1.0.1: only outside pull requests go in and are then merged into 2.0 on demand (FOUND-Q3); merges go 1.0 -> 2.0
+  only. Read "master" below, where it means the branch lanes merge, as `mml1-2.0`.
 - **One shared queue (user 2026-11-26 20:40, `.team/orch/speedup-2026-11-26.md` item 11).** A task names the **coder type** it needs (Opus,
   Codex Sol, Neon: `servbot add --model`), not a lane, and any free coder of that type takes the next one by priority. A "lane" only names a
   worktree and its branch; no lane has a task type (no "naming lane", "release lane", "PC-port lane" and the like). A task is bound to one lane
@@ -28,7 +31,9 @@ handoff shape: [orch-handoff-template](orch-handoff-template.md); status digest:
   The Servbot overlay allows only the top-level keys `panes`, `prompt_extra`, `tips` and `pre_review`; the latter three
   hold orchestrator overrides. Other top-level keys are rejected by the overlay rule's test.
   The Servbot overlay's pane `agent` key records overrides such as hand-started `mml-reviewer2` running Claude Opus 5.5 medium under `agy`.
-- **mml-coder4 alternates (user 2026-11-26, speedup item 3):** Claude Opus 5.5 (medium) while Gemini 4 Neon's daily allowance is used up, agy
+- **Opus agents run Claude Opus 5.6 (user 2026-12-21),** `claude-opus-5-6` behind the `opus` alias; only mml-coder3 under `agy` stays on
+  `claude-opus-5-5` (agy offers no 5.6 yet).
+- **mml-coder4 alternates (user 2026-11-26, speedup item 3):** Claude Opus 5.6 (medium) while Gemini 4 Neon's daily allowance is used up, agy
   Gemini 4 Neon (medium) otherwise. Only the orchestrator switches it, and only between tasks: `.team/orch/lane4-switch.sh opus|neon` (it
   refuses while a lane4 task runs or is parked; sets the pane model in the overlay `config/local/servbot.local.yaml` (`tools/cfgoverlay.py set-pane`), restarts `servbot-dispatch`, restarts the
   pane's agent). A team rebuild starts it as Claude; Neon comes back only through the script. The separate `mml-neon` pane is closed (11-25).
@@ -124,7 +129,7 @@ reviewer4/5) the tab is made for coder4 alone. Every lane-5 failure (the worktre
 up without lane 5. Work reaches these panes through the shared queue like every other pane (by coder type; reviews by any reviewer of the
 other provider); "Lane 5" under "Older overview" has the mechanism.
 **Lane 6 (user 2026-10-23) lives in a third tab**, `MML Lane 6`, built by `team.sh` after lane 5's in the same way:
-**mml-coder6** (Claude Opus 5.5, `-n "MML Coder 6"`; the git worktree `~/MML1-lane6` on branch `lane6`;
+**mml-coder6** (Claude Opus 5.6, `-n "MML Coder 6"`; the git worktree `~/MML1-lane6` on branch `lane6`;
 `MML_CODER6=0` / `MML_CODER6_DIR` / `MML_CODER6_MODEL`) on the left and **mml-reviewer6** (Codex, `/rename MML Reviewer 6`, `MML_REVIEWER6=0`) on
 the right, one split of `0.5`; a missing member leaves its partner alone in the tab; every lane-6 failure is a WARN that drops lane 6 alone (lane 5 and the
 main team come up regardless). Work for it goes through the work queue below.
@@ -161,7 +166,7 @@ a reviewer3 made by hand needs `/new`, `/rename MML Reviewer 3` and the "Reviewe
 The hook can't set the session name or `/rc` itself, which is why the orchestrator is launched by
 hand. As orchestrator: queue every coding task by coder type through Servbot (absolute report paths; a lane only for a technical reason) and
 every diff for a review by the other provider before merging — see `docs/team.md` for the roles and the review loop. Build tips by picks with
-`tools/orch/tippick.py` (m7-tippick1; `docs/commands/orch.md`): it picks one task's commits onto mml1-1.0, takes the base's `docs/claims.md`
+`tools/orch/tippick.py` (m7-tippick1; `docs/commands/orch.md`): it picks one task's commits onto the integration branch, takes the base's `docs/claims.md`
 with the task's rows at the lane tip's state, keeps both sides of an append-only conflict, checks the task's files against the lane tip, and
 leaves no branch when it stops; `servbot tip add` only after it exits 0 (it prints the line, never runs it). If your own pane is named
 `mml-coder`, `mml-coder2` to `mml-coder6`, `mml-neon`, `mml-reviewer`, `mml-reviewer2` to `mml-reviewer6` or `mml-automater`, or titled `MML Coder*`, `MML Reviewer*` or `MML Automater` (the authoritative check — a Herdr restart restores pane
