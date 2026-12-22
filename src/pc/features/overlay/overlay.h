@@ -1,0 +1,147 @@
+#ifndef PC_OVERLAY_H
+#define PC_OVERLAY_H
+
+#include "common.h"
+#include "ps1ptr.h"
+
+/* The overlay layer (docs/pc-port.md, "Overlay layer"): text, message windows, boxes, ring segments and pictures drawn over the finished
+ * game picture at the window's own resolution. It only reads the game's memory and the software VRAM (the font), and never writes them.
+ *
+ * A feature fills a PcOverlay (a plain list, no allocation); the presenter places each item with pc_overlay_item_rect, asks
+ * pc_overlay_item_draw for its pixels and blends them over the picture. No SDL type here: a presenter only has to blend RGBA bitmaps.
+ *
+ * Every length is a fraction of the height of the game's picture as shown in the window, so an item keeps its size relative to the
+ * picture at any window size and is never stretched. */
+
+typedef enum {
+    PC_OVERLAY_TOP_LEFT,
+    PC_OVERLAY_TOP_RIGHT,
+    PC_OVERLAY_BOTTOM_LEFT,
+    PC_OVERLAY_BOTTOM_RIGHT,
+    PC_OVERLAY_CENTRE
+} PcOverlayAnchor;
+
+/* The item's own corner lies x, y inwards from the same corner of the picture. For the centre: the item's centre, x right and y down. */
+typedef struct {
+    PcOverlayAnchor anchor;
+    float x, y;
+} PcOverlayPlace;
+NATIVE_ONLY(PcOverlayPlace);
+
+typedef struct {
+    u8 r, g, b, a; /* a 255 = opaque */
+} PcOverlayColor;
+NATIVE_ONLY(PcOverlayColor);
+
+/* RGBA bytes, row-major, alpha not premultiplied. The pixels must stay valid while the item is listed; change `version` when they change. */
+typedef struct {
+    const u8 *rgba;
+    u32 w, h, version;
+} PcOverlayPicture;
+NATIVE_ONLY(PcOverlayPicture);
+
+/* --- the game's font and window style --- */
+
+#define PC_OVERLAY_CELL 12          /* a letter's cell is 12 x 12 of the game's pixels */
+#define PC_OVERLAY_GAME_LINES 240   /* the picture's height in the game's pixels: text of size 12/240 is as large as the game's own */
+#define PC_OVERLAY_GAME_PIXEL (1.0f / PC_OVERLAY_GAME_LINES)
+#define PC_OVERLAY_GAME_TEXT (12.0f / PC_OVERLAY_GAME_LINES)
+#define PC_OVERLAY_CHARS 95         /* printable ASCII */
+#define PC_OVERLAY_PAGE_W 60        /* the letters' part of the font page: halfwords a row, texel rows */
+#define PC_OVERLAY_PAGE_H 84
+
+/* Where the game keeps them. The caller passes the places, so the layer names no game symbol and a test can pass its own. */
+typedef struct {
+    const u16 *vram;        /* 1024 x 512 */
+    const u8 *advances;     /* the pen's step, by text code */
+    const u16 *cluts;       /* the palette id, by text colour */
+    const u8 *window;       /* a message window's two flat colours: RGB added, RGB taken away */
+    const u8 *edges;        /* its frame: the grey of the four corners of the top, bottom, left and right edge */
+} PcOverlayGameFont;
+NATIVE_ONLY(PcOverlayGameFont);
+
+/* The letters as last read, held in memory only. A character the page lacks has a small drawing of our own. */
+typedef struct {
+    u32 version;            /* changes with every change of the letters or the style; 0: nothing read yet */
+    int from_game;          /* the game's page is there (it is not until the game has loaded it) */
+    u16 page[PC_OVERLAY_PAGE_H][PC_OVERLAY_PAGE_W];
+    u16 clut[4];            /* the first text colour's palette */
+    u8 cell[PC_OVERLAY_CHARS][PC_OVERLAY_CELL][PC_OVERLAY_CELL]; /* palette indices 0..3 */
+    u8 advance[PC_OVERLAY_CHARS], ink[PC_OVERLAY_CHARS];         /* the pen's step; the columns that hold ink, from the left */
+    u8 palette[4][4];       /* RGBA */
+    u8 window[6], edges[16];
+} PcOverlayFont;
+NATIVE_ONLY(PcOverlayFont);
+
+/* The text code of a character in the game's font, -1 if the font has none. */
+int pc_overlay_text_code(char c);
+
+/* Reads the font again if the game's differs from the one held; cheap when nothing changed. Call it before filling a list with text. */
+void pc_overlay_font_read(PcOverlayFont *font, const PcOverlayGameFont *game);
+
+#define PC_OVERLAY_MAX_ITEMS 32
+#define PC_OVERLAY_MAX_TEXT 64 /* with the terminator */
+#define PC_OVERLAY_MAX_W 4.0f  /* the widest item; the tallest is 1, the picture's height */
+
+typedef enum { PC_OVERLAY_TEXT, PC_OVERLAY_WINDOW, PC_OVERLAY_BOX, PC_OVERLAY_RING, PC_OVERLAY_PICTURE } PcOverlayKind;
+
+/* What an item looks like; two items with equal looks have equal pixels (compared as bytes, so unused fields are 0). */
+typedef struct {
+    PcOverlayKind kind;
+    PcOverlayColor color;
+    float w, h;
+    float radius;       /* box */
+    float thickness;    /* ring */
+    float start, sweep; /* ring, in turns clockwise from the top */
+    PcOverlayPicture picture;
+    const PcOverlayFont *font; /* text, window */
+    u32 font_version;
+    char text[PC_OVERLAY_MAX_TEXT];
+} PcOverlayLook;
+NATIVE_ONLY(PcOverlayLook);
+
+typedef struct {
+    PcOverlayPlace place;
+    PcOverlayLook look;
+} PcOverlayItem;
+NATIVE_ONLY(PcOverlayItem);
+
+/* Drawn in order, the last on top. */
+typedef struct {
+    const PcOverlayFont *font;
+    int count;
+    PcOverlayItem item[PC_OVERLAY_MAX_ITEMS];
+} PcOverlay;
+NATIVE_ONLY(PcOverlay);
+
+typedef struct {
+    int x, y, w, h;
+} PcOverlayRect;
+NATIVE_ONLY(PcOverlayRect);
+
+/* For features. Each call adds one item and returns 0, or adds nothing and returns -1: the list is full or a size is out of range. */
+/* An empty list whose text and windows will use `font`, which the caller owns and has read (pc_overlay_font_read). */
+void pc_overlay_clear(PcOverlay *o, const PcOverlayFont *font);
+/* One line of printable ASCII (anything else shows as '?') in the game's font; `size` is a cell's height (PC_OVERLAY_GAME_TEXT: as in the
+ * game). The colour multiplies the font's own, so white is the game's text. */
+int pc_overlay_text(PcOverlay *o, PcOverlayPlace place, float size, PcOverlayColor color, const char *text);
+/* A message window as the game draws it, the frame of one game pixel included in w x h. Text goes over it as an item of its own. */
+int pc_overlay_window(PcOverlay *o, PcOverlayPlace place, float w, float h);
+/* A filled box; radius rounds its corners (half the smaller side makes a pill or a disc). */
+int pc_overlay_box(PcOverlay *o, PcOverlayPlace place, float w, float h, float radius, PcOverlayColor color);
+/* `sweep` turns (0..1; 1 = the whole ring) clockwise from `start` turns past the top, inside a square of side `diameter`. */
+int pc_overlay_ring(PcOverlay *o, PcOverlayPlace place, float diameter, float thickness, float start, float sweep, PcOverlayColor color);
+/* The picture scaled to w x h; colour and alpha multiply it (white, 255 = as it is). */
+int pc_overlay_picture(PcOverlay *o, PcOverlayPlace place, float w, float h, const PcOverlayPicture *picture, PcOverlayColor color);
+/* The width a line of text of this size takes. */
+float pc_overlay_text_width(const PcOverlayFont *font, float size, const char *text);
+
+/* The developer test card (pc_game --overlay-test-card): every kind of item, one at each anchor. */
+void pc_overlay_test_card(PcOverlay *o, const PcOverlayFont *font);
+
+/* For presenters. `shown` is where the game's picture lies in the window, in pixels. */
+void pc_overlay_item_rect(const PcOverlayItem *item, const PcOverlayRect *shown, PcOverlayRect *out);
+/* Writes w * h RGBA pixels with premultiplied alpha; w and h are the size pc_overlay_item_rect gave, shown_h the picture's height. */
+void pc_overlay_item_draw(const PcOverlayLook *look, int shown_h, int w, int h, u8 *rgba);
+
+#endif /* PC_OVERLAY_H */

@@ -3,6 +3,8 @@
 
 #include "common.h"
 
+#include <stdint.h>
+
 /* The software GPU of the native port (docs/pc-port.md, "Software GPU"): a 1024x512 16-bit VRAM, the GP0 command
  * decoder, the GP1 state and a rasterizer. Not game-facing. Written from psx-spx (public hardware documentation)
  * only; where that is ambiguous the choice is a comment in gpu_soft.c and a line in docs/pc-port.md.
@@ -132,6 +134,15 @@ void gpu_soft_stats_reset(void);
 #define GPU_SOFT_TAP_OT_PACKET 5
 typedef void (*GpuSoftTap)(int kind, const u32 *words, u32 count, void *user);
 void gpu_soft_set_tap(GpuSoftTap tap, void *user);
+
+/* ---- the paint history (the flicker capture: src/pc/features/flickcap/) ---------------------------------------- */
+
+/* Which commands painted each pixel: with a buffer of 1024 x 512 words installed, every pixel a drawing command writes (fills, copies and uploads
+ * do not) shifts the current id into its word, so bits 0..15 are the last painter, 16..31 the one before it, up to four. The caller sets the
+ * id before each command (the tap's GP0_CMD call comes before the command runs) and clears the buffer when it likes. NULL (the default)
+ * records nothing; the picture is the same either way. */
+void gpu_soft_set_history(uint64_t *history);
+void gpu_soft_set_history_id(u16 id);
 
 /* ---- the sink ----------------------------------------------------------------------------------------------- */
 

@@ -2650,6 +2650,56 @@ shaded primitives and the sky background render; no garbage and no gap is visibl
 where `pc_game` stops (the Redux boot smoke's title is at its frame 1805, `make smoke`'s first-stage screenshots show the player in a dark room); the
 pixel comparison with Redux at one game frame is task 17, not this one.
 
+### Overlay layer
+
+2.0's layer over the finished picture (m7-overlay20a; `docs/design-2.0/renderer.md`, option O): text, message windows, filled boxes, ring
+segments and pictures at the window's own resolution, for the skip prompt, the play timer, the crosshair and the save messages. Nothing uses
+it yet, so nothing draws by default. No game hook: it reads the game's font from the software VRAM and four tables of the game, writes
+neither the game's memory nor the VRAM, and the dumps never hold it.
+
+- **Interface** (`src/pc/features/overlay/overlay.h`, no SDL type): a feature fills a `PcOverlay`, a fixed-size list. An item hangs from a
+  corner (or the centre) of the shown picture; every length is a fraction of the picture's height, so nothing is stretched, also in the
+  `stretch` fit. `pc_overlay_item_draw` turns an item into an RGBA bitmap; a presenter only places and blends those bitmaps, so
+  another presenter needs its own version of `src/pc/sdl/overlay_sdl.c` and nothing else.
+- **SDL presenter:** `pc_video_set_overlay` names the list; `pc_video_present` draws it between the game's texture and
+  `SDL_RenderPresent`. Each item keeps a texture and is drawn again only when its look or the picture's height changes; moving it costs
+  nothing. An empty list makes no SDL call and no allocation. An item that fails is left out with one message; the game goes on.
+- **Font and window style** are the game's (user 2026-12-21), so the layer matches the game's message boxes. `pc_overlay_font_read` takes the
+  letters from the font page at VRAM (960, 256) while the game runs, their steps from `Moji_glyph_advances`, the palette through
+  `Moji_colour_cluts[0]` and the window's colours from `Moji_window_colours` and `Moji_window_gradients`. Nothing of it is in git or in the
+  program: `overlay_font.c` holds only which text code shows which character. A feature calls it before it fills its list; it costs one
+  comparison while nothing changed. Size `PC_OVERLAY_GAME_TEXT` is the game's own text size; letters are enlarged without smoothing.
+  A window's inside is close, not exact: the game subtracts one colour and then averages with another, which a single blend with one alpha
+  cannot do per channel. Ours is exact over black and lets the mean share of a bright picture through (bright scenes look bluer).
+- **Our own letters:** a character the page lacks, and every character until the game has loaded its page (or while something else lies
+  there), gets a cell drawn from our own strokes in the same palette. No font file and no licence notice.
+- **Test card:** `pc_game --window --overlay-test-card`. `tests/test_pc_overlay.py` checks its pixels at two window sizes in each fit
+  mode, the work done by an empty layer, and equal RAM, VRAM and pictures over the first 700 vblanks of the boot with the card on and off.
+
+### Flicker capture
+
+A developer option, off by default (m7-flickcap1; `docs/design-2.0/renderer.md`, "F. Flicker"; results: `docs/design-2.0/flicker.md`):
+`pc_game --flicker-log FILE [--flicker-passes FIRST:LAST]`, FILE under `build/`. It says which patches of the picture changed and came back
+within 8 passes, and why. `tools/pc/flicker_report.py FILE` sums a log up. Not together with `--dump-gpu-at` (both use the GPU's one tap).
+
+- **What it watches** (`src/pc/features/flickcap/`): the GPU's input (tap and ordering-table sink), the last four painters of every pixel
+  (`gpu_soft_set_history`), and the drawing code's reports: `PC_HOOK(draw_tile)`, `draw_source` and `draw_reject` in `world_draw.c`, `shadow.c`
+  and `model_tables.c`, which name the object being drawn, its depth, and each face or object left out. It writes no game memory:
+  `tests/test_pc_flickcap.py` compares the RAM hash at 14 loads of a new game with the capture on and off.
+- **`P` line, one per pass:** moment, vblank, the buffer shown and the one drawn into, the table walked and the pass that built it, counts of
+  packets, primitives, `dropped_size`, clamped vertices, polygons torn by the drawing offset (`wrap_prims`), near rejects (objects, model
+  faces), faces culled with a corner too near to project, tile lists cut short, model faces rejected as off screen though their box is on it,
+  order changes, detail-level switches (and those that went back), pixels nothing painted, and flicker pixels by cause.
+- **`timing` column:** `D` the shown buffer is the one drawn into, `W` it is not the one of the last picture, `S` no change of buffer, `T` the
+  table walked is not the one the last pass built; `-` in step.
+- **`F` line, one per patch of 24 pixels or more** that came back: the passes, pixels, cause, box, what was there and what stood there instead
+  (`kind:id:command:texture box`; a tile's id is its cell, any other the record's PS1 address). The causes are listed in `flickcap.h`.
+- **Limits:** a packet is named after the last source reported before it, so what an overlay draws with its own code carries the id of a map model or
+  object before it. `moved` is motion, not flicker, and the report leaves it out, unless most of the picture is back after exactly one pass, pass after pass:
+  then two pictures take turns, and the report names the span (`alternating`). A cause is that of the change in the drawing, not a judgement
+  that it is a fault: blinking lights and an actor's invulnerability blink show up too (`shade`, `srcgone`). At most four layers a pixel are
+  known, so `cover` can hide an order swap deeper down.
+
 ## Boot-rung RAM comparison
 
 The equivalence test of the boot rung (D4', D-M7 in `docs/PLAN.md`; M7 study section H): the PC's 2 MiB of `ps1ram` at fixed moments

@@ -1,0 +1,180 @@
+"""The flicker capture (src/pc/features/flickcap/, pc_game --flicker-log, tools/pc/flicker_report.py; docs/pc-port.md, "Flicker capture").
+
+The scene tests play synthetic pictures (tests/pc_flickcap.c) in which one thing alternates, and check the reason the log gives. The game test
+plays the real start of the game into its first 3D scenes with the capture on and off. Needs `make pc`; the game test needs the disc.
+"""
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+BUILD = ROOT / "build/pc"
+GAME = BUILD / "pc_game"
+DISC = ROOT / "disks/us/MEGAMAN_LEGENDS.chd"
+sys.path.insert(0, str(ROOT / "tools/pc"))
+import flicker_report  # noqa: E402
+
+needs_build = pytest.mark.skipif(not (BUILD / "libpcrt.a").exists(), reason="make pc first")
+
+
+@pytest.fixture(scope="module")
+def program(tmp_path_factory):
+    out = tmp_path_factory.mktemp("flickcap") / "flickcap"
+    p = subprocess.run(["gcc", "-std=gnu17", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-funsigned-char", "-fno-strict-aliasing", "-no-pie",
+                        "-Iinclude", "-Isrc/pc/runtime", "-Isrc/pc/gpu", "tests/pc_flickcap.c", "build/pc/libpcrt.a",
+                        "-Wl,-T,src/pc/runtime/arena.ld", "-Wl,--gc-sections", "-Wl,--wrap=pc_hooks_set_draw_observer", "-lm", "-o", str(out)],
+                       cwd=ROOT, capture_output=True, text=True, timeout=300)
+    assert p.returncode == 0, p.stdout + p.stderr
+    return out
+
+
+def play(program, tmp_path, scene, *more):
+    log = tmp_path / f"{scene}.tsv"
+    p = subprocess.run([str(program), scene, str(log), *more], capture_output=True, text=True, timeout=60)
+    assert p.returncode == 0, p.stdout + p.stderr
+    return flicker_report.read_log(log)
+
+
+@needs_build
+@pytest.mark.parametrize("scene", ["order", "size", "facenear", "screen", "list", "objnear", "level", "split", "srcgone", "shade"])
+def test_each_cause(program, tmp_path, scene):
+    log = play(program, tmp_path, scene)
+    assert {f.cause for f in log.flicks} == {scene}
+    # the patch is the wall's 50 x 40 pixels (whole or in its halves), in every pass from the third picture (pass 4: a pass draws what the
+    # last one built) on
+    assert {f.back for f in log.flicks} == set(range(4, 13))
+    assert all(100 <= f.box[0] and f.box[2] <= 150 and f.box[1] >= (0 if scene == "size" else 100) and f.box[3] <= 140 for f in log.flicks)
+    late = [p for p in log.passes if p["pass"] >= 5]
+    assert all(p["flicker_px"][scene] >= 1900 and sum(p["flicker_px"].values()) == p["flicker_px"][scene] for p in late)
+    assert all((p["order_changes"] > 0) == (scene == "order") for p in late)
+    assert all(p["level_switches"] == p["level_bounces"] == (scene == "level") for p in late)
+    assert all(p["wrap_prims"] == 0 for p in late)
+    assert {p["dropped_size"] for p in late} == ({0, 1} if scene == "size" else {0})
+    for column, name in (("face_near", "facenear"), ("list_cull", "list"), ("obj_near", "objnear"), ("face_screen", "screen")):
+        assert {p[column] for p in late} == ({0, 1} if scene == name else {0}), column
+    assert all(p["timing"] == "-" and p["overflow"] == p["holes"] == p["camera_moved"] == 0 for p in late)
+
+
+@needs_build
+def test_a_wall_torn_by_the_drawing_offset(program, tmp_path):
+    """Nothing in the picture changes but the buffer: at y 760 to 780 the wall is below the screen, plus the lower buffer's 256 it wraps at 1024."""
+    log = play(program, tmp_path, "wrap")
+    assert {f.cause for f in log.flicks} == {"wrap"} and {f.back for f in log.flicks} == set(range(4, 13))
+    assert {f.box for f in log.flicks} == {(100, 0, 149, 239)}
+    late = [p for p in log.passes if p["pass"] >= 5]
+    assert all(p["wrap_prims"] == (p["area"] == "0,256") and p["dropped_size"] == p["order_changes"] == 0 for p in late)
+    assert all(p["flicker_px"]["wrap"] == 12000 and p["timing"] == "-" for p in late)
+
+
+@needs_build
+def test_motion_is_not_flicker(program, tmp_path):
+    log = play(program, tmp_path, "steady")
+    assert {f.cause for f in log.flicks} <= {"moved"}
+    assert flicker_report.summarise(log, 1, 99)["causes"] == {}
+
+
+@needs_build
+def test_a_far_object_is_no_near_reject(program, tmp_path):
+    log = play(program, tmp_path, "far")
+    assert {f.cause for f in log.flicks} == {"gone"} and all(p["obj_near"] == 0 for p in log.passes)
+
+
+@needs_build
+def test_counts_and_buffers(program, tmp_path):
+    log = play(program, tmp_path, "timing")
+    assert {p["timing"] for p in log.passes if p["pass"] not in (6, 7)} == {"-"}
+    by_pass = {p["pass"]: p for p in log.passes}
+    assert by_pass[6]["timing"] == "DWS" and by_pass[7]["timing"] == "S"     # the late flip shows pass 5's buffer again, and pass 7 repeats it
+    assert all(p["sat_vertices"] == 2 and p["sat_prims"] == 1 and p["prims"] == 2 for p in log.passes if p["pass"] > 1)
+    assert not log.flicks
+
+
+@needs_build
+def test_pass_range(program, tmp_path):
+    log = play(program, tmp_path, "order", "6:8")
+    assert [p["pass"] for p in log.passes] == [6, 7, 8] and {f.back for f in log.flicks} == {6, 7, 8}
+
+
+def test_report_names_the_runs(tmp_path, capsys):
+    row = "P\t{}\t12+{}\t9\t9\t0,0\t1\t0,256\t80000000\t1\t-" + "\t0" * 18 + "\t" + ",".join(["0"] * 15)
+    lines = [flicker_report.HEADER] + [row.format(p, p) for p in range(1, 21)]
+    lines += [f"F\t{p}\t{p - 1}\t500\tsize\tsize\tcover\t1,2-30,40\ttile:202:2c:0,0-63,63\tnothing" for p in (3, 4, 5, 15)]
+    log = tmp_path / "x.tsv"
+    log.write_text("\n".join(lines) + "\n")
+    assert flicker_report.main([str(log), "--gap", "5"]) == 0
+    out = capsys.readouterr().out
+    assert "3-5" in out and "15-15" in out and "size" in out
+    assert flicker_report.main([str(log), "--passes", "14:20", "--gap", "5"]) == 0
+    assert "3-5" not in capsys.readouterr().out
+
+
+def test_report_names_two_pictures_taking_turns(tmp_path, capsys):
+    row = "\t".join(["P", "{0}", "12+{0}", *["0"] * 7, "-", *["0"] * 18, ",".join(["0"] * 15)])
+    lines = [flicker_report.HEADER] + [row.format(p) for p in range(1, 41)]
+
+    def moved(back, out, px):
+        lines.append(f"F\t{back}\t{out}\t{px}\tmoved\tcover\tmoved\t0,0-9,9\tmodel:1:2c:0,0-1,1\tobject:2:2c:0,0-1,1")
+
+    for p in range(5, 13):          # two pictures by turns
+        moved(p, p - 1, 15000)
+        moved(p, p - 1, 9000)
+    for p in range(20, 28):         # too small a part of the picture
+        moved(p, p - 1, 300)
+    for p in range(30, 38):         # back after three passes: something passes by
+        moved(p, p - 3, 30000)
+    moved(39, 38, 30000)            # once only
+    log = tmp_path / "f.tsv"
+    log.write_text("\n".join(lines) + "\n")
+    assert flicker_report.main([str(log)]) == 0
+    out = capsys.readouterr().out
+    assert [x.split(",")[0] for x in out.splitlines() if x.startswith("alternating")] == ["alternating 5-12 (cd:12+5 to cd:12+12)"]
+    assert "24000 px a pass" in out and "model:1:2c:0,0-1,1 | object:2:2c:0,0-1,1" in out
+    assert flicker_report.main([str(log), "--swap-px", "24001"]) == 0
+    assert "alternating" not in capsys.readouterr().out
+
+
+@pytest.mark.skipif(not GAME.is_file(), reason="make pc first")
+@pytest.mark.parametrize("args,message", [
+    (["--flicker-passes", "1:5"], "--flicker-passes needs --flicker-log"),
+    (["--flicker-log", "build/pc/f.tsv", "--flicker-passes", "5:1"], "is not FIRST:LAST"),
+    (["--flicker-log", "build/pc/f.tsv", "--flicker-passes", "0:4"], "is not FIRST:LAST"),
+    (["--flicker-log", "build/pc/f.tsv", "--flicker-log", "build/pc/g.tsv"], "--flicker-log given twice"),
+    (["--flicker-log", "build/pc/f.tsv", "--dump-gpu-at", "pass:5", "build/pc/f.bin"], "use one of them"),
+])
+def test_refused_options(args, message):
+    p = subprocess.run([str(GAME), *args], cwd=ROOT, capture_output=True, text=True, timeout=30)
+    assert p.returncode == 2 and message in p.stderr
+
+
+@pytest.mark.skipif(not GAME.is_file() or not DISC.is_file(), reason="make pc and the disc first")
+def test_the_log_stays_under_build(tmp_path):
+    p = subprocess.run([str(GAME), "--chd", str(DISC), "--no-card1", "--flicker-log", str(tmp_path / "f.tsv")], cwd=ROOT, capture_output=True,
+                       text=True, timeout=60)
+    assert p.returncode == 2 and "--flicker-log" in p.stderr and not (tmp_path / "f.tsv").exists()
+
+
+@pytest.mark.skipif(not GAME.is_file() or not DISC.is_file(), reason="make pc and the disc first")
+def test_the_capture_changes_no_game_state():
+    """The whole RAM's hash at every load of the start of a new game, through the whole opening scene with the door, with the capture on and off."""
+    work = BUILD / "flickcap-test"
+    shutil.rmtree(work, ignore_errors=True)
+    work.mkdir(parents=True)
+    rel = work.relative_to(ROOT)
+    runs = {name: subprocess.Popen([str(GAME), "--chd", str(DISC), "--no-card1", "--press-file", "config/pc_frame_newgame.press",
+                                    "--ramhash", f"{rel}/{name}.json", "--checkpoints", "13", *more], cwd=ROOT,
+                                   stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            for name, more in (("off", []), ("on", ["--flicker-log", f"{rel}/on.tsv"]))}
+    for p in runs.values():
+        out, err = p.communicate(timeout=900)
+        assert p.returncode == 0, (p.returncode, out[-500:], err[-500:])
+    off, on = (json.loads((work / f"{name}.json").read_text()) for name in runs)
+    log = flicker_report.read_log(work / "on.tsv")
+    print(len(log.passes), "passes,", sum(p["prims"] for p in log.passes), "primitives")
+    assert len(off["checkpoints"]) >= 13 and off == on
+    door = [p for p in log.passes if p["moment"] in {f"12+{n}" for n in range(945, 1011)}]
+    assert len(door) == 66 and min(p["prims"] for p in door) > 0        # it did look at the door scene
+    shutil.rmtree(work)

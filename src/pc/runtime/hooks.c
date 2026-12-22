@@ -21,6 +21,7 @@ static PcHookFn pads_update_fn;
 static PcHookFn features_pass_fn;
 static PcPassObserver pass_observer;
 static PcPassObserver input_observer;
+static const PcDrawObserver *draw_observer;
 static u32 cd_finishes;                 /* entries of Cd_request_finish */
 static u32 tops_since_finish;           /* loop tops reached since the latest one */
 
@@ -128,6 +129,10 @@ void pc_hook_cpu_threads(void) {
     static u32 rtpt_seen;
     u32 rtpt = pc_gte_rtpt_count();
 
+    if (draw_observer != NULL) {
+        draw_observer->built();
+    }
+
     pc_cpu_time_charge(PC_CPU_THREADS_PASS_DECICYCLES);
     pc_cpu_time_charge_n(rtpt - rtpt_seen, PC_CPU_RTPT_DECICYCLES);
     rtpt_seen = rtpt;
@@ -230,6 +235,28 @@ void pc_hooks_set_input_observer(PcPassObserver fn) {
     input_observer = fn;
 }
 
+void pc_hooks_set_draw_observer(const PcDrawObserver *o) {
+    draw_observer = o;
+}
+
+void pc_hook_draw_tile(unsigned cell, int depth) {
+    if (draw_observer != NULL) {
+        draw_observer->source(PC_DRAW_TILE, cell, depth);
+    }
+}
+
+void pc_hook_draw_source(int kind, const void *obj, int depth) {
+    if (draw_observer != NULL) {
+        draw_observer->source(kind, PS1_A(obj), depth);
+    }
+}
+
+void pc_hook_draw_reject(int reason, int depth, unsigned uv01, unsigned uv23) {
+    if (draw_observer != NULL) {
+        draw_observer->reject(reason, depth, uv01, uv23);
+    }
+}
+
 /* digits only, 1 .. 2^31 - 1; *end is left after the number */
 static int parse_number(const char *s, const char **end, u32 *out) {
     uint64_t v = 0;
@@ -305,12 +332,15 @@ void pc_hook_frame(void) {
     if (features_pass_fn != NULL) {
         features_pass_fn();
     }
-    if (pass_observer != NULL || input_observer != NULL) {
+    if (pass_observer != NULL || input_observer != NULL || draw_observer != NULL) {
         PcPassEvent ev;
 
         ev.pass = frame_calls;
         ev.cd = cd_finishes;
         ev.since = cd_finishes == 0 ? 0 : tops_since_finish;
+        if (draw_observer != NULL) {
+            draw_observer->top(&ev);
+        }
         if (input_observer != NULL) {
             input_observer(&ev);
         }

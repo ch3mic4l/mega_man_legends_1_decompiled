@@ -78,6 +78,10 @@ static Gpu g;
 static GpuSoftTap tap_fn;
 static void *tap_user;
 
+/* the paint history (gpu_soft.h) */
+static uint64_t *history;
+static u16 history_id;
+
 /* ---- helpers ------------------------------------------------------------------------------------------------ */
 
 /* an 11-bit two's-complement field as a signed value (no shift of a negative: xor and subtract) */
@@ -173,7 +177,15 @@ static u16 *pixel_target(s32 x, s32 y) {
         watch_write(vram, GPU_WRITE, x, y, 1, 1);
     }
     dst = &vram[(u32)y * VRAM_W + (u32)x];
-    return g.mask_check && (*dst & 0x8000u) != 0 ? NULL : dst;
+    if (g.mask_check && (*dst & 0x8000u) != 0) {
+        return NULL;
+    }
+    if (history != NULL) {
+        uint64_t *h = &history[dst - vram];
+
+        *h = (*h << 16) | history_id;
+    }
+    return dst;     /* both callers write it */
 }
 
 static void write_pixel(s32 x, s32 y, u16 px, int semi) {
@@ -1279,6 +1291,14 @@ int gpu_soft_read_vram(u32 x, u32 y, u32 w, u32 h, u16 *out) {
         }
     }
     return 1;
+}
+
+void gpu_soft_set_history(uint64_t *h) {
+    history = h;
+}
+
+void gpu_soft_set_history_id(u16 id) {
+    history_id = id;
 }
 
 void gpu_soft_env(GpuSoftEnv *out) {

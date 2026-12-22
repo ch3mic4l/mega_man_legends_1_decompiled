@@ -13,6 +13,9 @@ Contract matrix (m7-retrotool33; retro 2026-12-17 #1): a tool brief gets a
 it, tool=False leaves it out, tool=None (the default) decides from the text: a
 brief whose title or body names a path under `tools/` is a tool brief. Any
 other tool= value is refused: an unknown answer is never read as "no matrix".
+
+scope="rename-only" (m7-renametool20a) writes the line `Scope: rename-only`, which tools/renamescope.py (pre-commit) enforces, and a
+review line. None (the default) writes neither; any other value is refused.
 """
 import argparse
 import re
@@ -66,6 +69,14 @@ MATRIX_REVIEW = ("**Contract matrix (tool task):** check the report's `Contract 
                  "exit status, a self-made oracle, an unlisted accepted form or an unlisted input state is class=code.\n")
 
 
+SCOPES = {"rename-only": (
+    "Scope: rename-only\n"
+    "Source paths, identifiers and their build or config consumers only; the pre-commit hook (`tools/renamescope.py`) refuses any other "
+    "change under src/ or tools/: it moves to a tools task. Documents wait for the one `tools/renamedocs.py` run after the last rename "
+    "set (`tools/rename.py file ... --no-docs`); claim rows and the naming documents are free.\n\n",
+    "**Scope: rename-only:** any change under src/, include/, config/ or tools/ beyond identifiers and paths is class=rule.\n")}
+
+
 def is_tool_brief(title, body, tool=None):
     """True when the brief gets the contract matrix: tool=True/False decides; None reads the title and body for a `tools/` path."""
     if tool is None:
@@ -75,11 +86,14 @@ def is_tool_brief(title, body, tool=None):
     raise ValueError(f"tool must be True, False or None, not {tool!r}")
 
 
-def brief(name,lane,title,body,checks,review_focus,codex,coder=None,tool=None):
+def brief(name,lane,title,body,checks,review_focus,codex,coder=None,tool=None,scope=None):
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", name):
         raise ValueError("name must be a single task slug")
     if coder is not None and coder not in CODERS:
         raise ValueError(f"unknown coder {coder!r}; expected one of {', '.join(CODERS)}")
+    if scope is not None and scope not in SCOPES:
+        raise ValueError(f"unknown scope {scope!r}; expected one of {', '.join(SCOPES)}")
+    scope_task, scope_review = SCOPES[scope] if scope else ("", "")
     matrix = is_tool_brief(title, body, tool)
     integ = integration_branch()   # raises before anything is written when the setting is missing or malformed
     task_path = Path(T) / f"m7-{name}-r1-task.md"
@@ -108,7 +122,7 @@ You are **{pane}** ({model}), fresh session, {where}. Never push, never touch {i
 **Step 0:** `git merge --no-edit {integ}` (finish and commit it before any other edit; {integ}'s side for code hunks, both sides in docs/claims.md and the naming files). **If {integ} has `docs/naming/` (the split, m7-namesplit1) and your branch still has the single `docs/naming.md`:** instead `git merge --no-ff --no-commit {integ}`, then `.venv/bin/python tools/namingsplit.py merge "$(git merge-base HEAD {integ})" {integ}`, then `git commit` (`docs/lane-rules.md`, "Start"); `make check` green; BASE = that merge. Commit a LIVE claim row (`docs/claims.md`, lane `{br or "your branch's name"}`) listing every file you will edit, as its own commit, before the first edit (other lanes' live rows win); a file not on it gets a row before you edit it; release the row in the last commit (three Sol reviews 2026-11-27 found rows committed already released). Your own claim row (and its release) is always allowed, even where a brief lists `docs/claims.md` among files not to edit (carrysweep3 review 2026-12-01).{farm}
 **Also first (carried):** none.
 
-{body}
+{scope_task}{body}
 {chr(10) + MATRIX if matrix else ""}
 Checks (ALL as MJS jobs on the committed tip, batched where you can; user 2026-12-02 16:5x): {checks}, `make mergetests-range BASE=<BASE>` whenever the range touches `config/` or `tests/` ([C7]; the lane-tip test does NOT run that selection; a rehearsal or script run is a job too: MJS or an `MJS GAP:` line), `git diff --check`, `make hygiene` (one `tools/mjs/gate.py --kind tip` job holds them all), `tools/reportlint.py` on this report (0, run last, in the pane).
 
@@ -118,7 +132,7 @@ Checks (ALL as MJS jobs on the committed tip, batched where you can; user 2026-1
     r=f"""# Review m7-{name} r1
 Reviewer rules: docs/lane-rules.md "Reviewer rules"; lean (no builds, no PC suites; a single `tests/` file the range changes may run only as an MJS job: user 2026-12-02 16:5x, every job through MJS). Report lint: `.venv/bin/python tools/reportlint.py REPORT --brief BRIEF --tree TREE` in the pane ([C1a], SESSLOG-Q1), or read the job your prompt names when the dispatcher submitted one (`mjs logs ID | tail -60`). Range lints: read the batch the dispatcher runs and collects in MJS, `{Path.home()}/.local/share/servbot/reviewlint/mml-m7-{name}-r1-review.rangelint.txt` (PENDING while its job runs; run a lint yourself only where it shows an `MJS GAP:` line: docs/lane-rules.md "Lean reviews"). Review `BASE..tip` named in `{rep}` in {revwhere} against `{T}m7-{name}-r1-task.md`. The coder is {model}: you are the cross-provider ({rv}) reviewer.
 Focus: {review_focus}
-{MATRIX_REVIEW if matrix else ""}**Docs-only findings (user 2026-11-26):** a review whose findings are ALL class `docs` is APPROVE, carried into the lane's next task; a figure or statement that changes a verdict, and class code/rule/lint, are not docs-only.
+{scope_review}{MATRIX_REVIEW if matrix else ""}**Docs-only findings (user 2026-11-26):** a review whose findings are ALL class `docs` is APPROVE, carried into the lane's next task; a figure or statement that changes a verdict, and class code/rule/lint, are not docs-only.
 Write `{T}m7-{name}-r1-review.md`: findings as `[P1]`/`[P2]`/`[P3]` with `class=` and file:line, ending with `VERDICT: APPROVE|CHANGES REQUESTED` then `REVIEW: DONE`.
 """
     Path(T).mkdir(parents=True, exist_ok=True)

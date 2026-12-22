@@ -1,8 +1,8 @@
 /* The PC game program's entry point (docs/pc-port.md, "Closure" and "pc_game start-up"; M7 tasks 8 and 10).
  *
  *     pc_game [--play [--headless]] [--launcher | --no-launcher] [--cue FILE | --chd FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--rammask FILE [--ramowned FILE]] [--checkpoints N] [--margin N]]
- *             [--window [--scale N] [--fullscreen] [--audio-latency MS] [--test-late FIRST:COUNT:US]...] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...
- *             [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps] [--perf-log FILE]
+ *             [--window [--scale N] [--fullscreen] [--audio-latency MS] [--test-late FIRST:COUNT:US]... [--overlay-test-card]] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...
+ *             [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps] [--perf-log FILE] [--flicker-log FILE [--flicker-passes FIRST:LAST]]
  *             [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--trace-state] [--trace-sound]
  *             [--jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-live STATE_FIFO ACTION_FIFO [--jev-wait S]]]
  *             [--mash-text] [--fast-loading] [--glyphs off|auto|YBAX|XABY|△○×□]
@@ -19,6 +19,8 @@
  * --version (alone) prints what this build is (config/pc_version.yaml and the commit); every run's first line says the same.
  * --perf-log FILE (under build/; docs/playing.md, "Performance") records one CSV row per vblank, up to 216,000 rows (~one hour).
  * Headless logging installs the software GPU and is unpaced. Reaching the limit closes the log and play continues.
+ * --flicker-log FILE (under build/; docs/pc-port.md, "Flicker capture") records what flickered in each pass and why, a developer option;
+ * --flicker-passes limits its lines to a range of passes. It draws with the software GPU and changes nothing of the game's state.
  *
  * What the PS1's boot does before the game's own code, done here by C: the disc image (--cue or --chd; developer default disks/us/MML.cue, else disks/us/MEGAMAN_LEGENDS.chd)
  * is opened read-only through the CD layer, ROCK_NEO.EXE is found through ISO 9660 and read through the libcd HLE (src/pc/cd/cd_exe.c,
@@ -143,6 +145,7 @@
  * instead of cutting it; with a device a second line `pc_game: audio: output: ...` gives its underruns, stalls, ratio and latency.
  * --audio-latency MS (with the device; 20..180) sets its trough target (default 4 vblanks, 66.7 ms). --test-late FIRST:COUNT:US (with
  * --window; up to 4) makes the window's vblanks FIRST..FIRST+COUNT-1 US microseconds late each: the measured runs' slow host.
+ * --overlay-test-card (with --window) draws the overlay layer's test card over the picture (docs/pc-port.md, "Overlay layer").
  *
  * Exit status: 0 the program ended (a --ramhash run that reached its stop rule); 2 it could not start (usage, no disc image or one
  * too short for its own directory and the EXE, another EXE than --exe-sha1, a malformed EXE, an unusable --ramhash path, checkpoint 0
@@ -163,6 +166,8 @@
 #include "cd_exe.h"
 #include "frontend.h"
 #include "framedump.h"
+#include "../features/flickcap/flickcap.h"
+#include "gpu_soft.h"
 #include "fntwins.h"
 #include "hooks.h"
 #include "jev_link.h"
@@ -299,8 +304,8 @@ static int usage(const char *why) {
 #endif
     fprintf(stderr, "usage: pc_game --install-desktop | --uninstall-desktop (alone: the Linux app menu entry)\n");
     fprintf(stderr, "usage: pc_game [--play [--headless]] [--launcher | --no-launcher] [--cue FILE | --chd FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--rammask FILE [--ramowned FILE]] [--checkpoints N] [--margin N]]\n"
-                    "                [--window [--scale N] [--fullscreen] [--audio-latency MS] [--test-late FIRST:COUNT:US]...] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...\n"
-                    "                [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps] [--perf-log FILE]\n"
+                    "                [--window [--scale N] [--fullscreen] [--audio-latency MS] [--test-late FIRST:COUNT:US]... [--overlay-test-card]] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...\n"
+                    "                [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps] [--perf-log FILE] [--flicker-log FILE [--flicker-passes FIRST:LAST]]\n"
                     "                [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--pad-phase-trace FILE] [--trace-state] [--trace-sound]\n"
                     "                [--jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-live STATE_FIFO ACTION_FIFO [--jev-wait S]]\n"
                     "                           [--jev-foe] [--jev-foe-sel SEL[,SEL...]] [--jev-recs] [--jev-ramdump LIST] [--jev-wrec G:R[,G:R...]] [--jev-record [--jev-synth \"PASS|BUTTON[+BUTTON]|HOLD;...\"]]]\n"
@@ -363,6 +368,14 @@ static void on_frames_reached(void) {
         failed = 1;
     }
     exit(failed ? 1 : 0);
+}
+
+extern u32 D_80098934;  /* the address of the display buffer being filled (src/main/game.c) */
+
+static void close_flicker_log(void) {
+    if (pc_flickcap_stop() != 0) {
+        fprintf(stderr, "pc_game: --flicker-log: the log could not be written whole\n");
+    }
 }
 
 static int parse_count(const char *s, int *out) {
@@ -770,6 +783,8 @@ static int plan_card(uint32_t slot, const CardOpt *o, int is_default, int player
     return pc_cardhost_plan_player(slot, path, o->scratch, err, err_size);
 }
 
+static int flicker_name = -1;     /* which of ram_names is the --flicker-log file */
+
 /* The cards' file names (as the cards' directories are now) joined to the run's own results in `avoid` (the RAM writer's, then the WAV's, its
  * last `nwav` names), and every output of the run checked against them: no output may be a file of a memory card, and the picture destinations
  * are checked together with them. Returns the count of names in `avoid`, or -1 after reporting a setup error. */
@@ -779,7 +794,7 @@ static int check_outputs(const PcFrontendOptions *fe_opts, const PcOutName *ram_
 
     for (k = 0; k < nram_names; k++) {
         if (pc_out_name_listed(ram_names[k].path, ram_names[k].real, avoid + nram_names, navoid - nram_names)) {
-            setup_error(k < nram_names - nwav ? "--ramhash/--ramlines" : "--audio-wav",
+            setup_error(k == flicker_name ? "--flicker-log" : k < nram_names - nwav ? "--ramhash/--ramlines" : "--audio-wav",
                         "an output of the run is a file of a memory card (its image, temporary file or lock)");
             return -1;
         }
@@ -863,8 +878,8 @@ int main(int argc, char **argv) {
     s16 save_pos_text[PC_SAVE_MAX][4];                       /* the --save-pos values, in order */
     int nsave_poses = 0;
     int save_car_text[PC_SAVE_MAX][2], nsave_cars = 0;       /* the --save-car values, in order */
-    PcOutName ram_names[PC_RAMHASH_NAMES + 1];                  /* the RAM writer's results, then the WAV's name */
-    PcOutName avoid[PC_RAMHASH_NAMES + 1 + PC_CARDHOST_NAMES];  /* those, then the cards' files: no output may be one */
+    PcOutName ram_names[PC_RAMHASH_NAMES + 2];                  /* the RAM writer's results, then the WAV's name, then the flicker log's */
+    PcOutName avoid[PC_RAMHASH_NAMES + 2 + PC_CARDHOST_NAMES];  /* those, then the cards' files: no output may be one */
     int nram_names = 0, navoid, nwav = 0;
     const char *audio_wav = NULL;   /* --audio-wav FILE */
     const char *pad_phase_trace = NULL; /* --pad-phase-trace FILE (opt-in Redux pad-sample boundary, off by default) */
@@ -873,6 +888,8 @@ int main(int argc, char **argv) {
     float audio_gain = 1.0f;
     PcExeLoad exe;
     PcFrontendOptions fe_opts;
+    const char *flicker_log = NULL, *flicker_passes = NULL;
+    u32 flicker_first = 1, flicker_last = 0;
     PcUserPaths user_paths;
     PcUserConfig user_config;
     int show_timer = 0;
@@ -964,6 +981,14 @@ int main(int argc, char **argv) {
         } else if (strcmp(argv[i], "--perf-log") == 0 && i + 1 < argc) {
             if (fe_opts.perf_file != NULL) return usage("--perf-log given twice");
             fe_opts.perf_file = argv[++i];
+        } else if (strcmp(argv[i], "--flicker-log") == 0 && i + 1 < argc) {
+            if (flicker_log != NULL) return usage("--flicker-log given twice");
+            flicker_log = argv[++i];
+        } else if (strcmp(argv[i], "--flicker-passes") == 0 && i + 1 < argc) {
+            flicker_passes = argv[++i];
+            if (pc_flickcap_parse_passes(flicker_passes, &flicker_first, &flicker_last) != 0) {
+                return usage("--flicker-passes is not FIRST:LAST (passes, 1 or more)");
+            }
         } else if (strcmp(argv[i], "--scale") == 0 && i + 1 < argc) {
             if (pc_frontend_set_scale(&fe_opts, argv[++i], err, sizeof(err)) != 0) {
                 return usage(err);
@@ -1065,6 +1090,8 @@ int main(int argc, char **argv) {
                 return usage("--audio-latency is not a count of ms in 20..180");
             }
             audio_target = (u32)(ms * 441u / 10u);
+        } else if (strcmp(argv[i], "--overlay-test-card") == 0) {
+            fe_opts.overlay_test_card = 1;
         } else if (strcmp(argv[i], "--test-late") == 0 && i + 1 < argc) {
             if (pc_frontend_add_late(&fe_opts, argv[++i], err, sizeof(err)) != 0) {
                 return usage(err);
@@ -1490,6 +1517,17 @@ int main(int argc, char **argv) {
     if (fe_opts.nlate > 0 && !fe_opts.window) {
         return usage("--test-late needs --window");
     }
+    if (fe_opts.overlay_test_card && !fe_opts.window) {
+        return usage("--overlay-test-card needs --window");
+    }
+    if (flicker_passes != NULL && flicker_log == NULL) {
+        return usage("--flicker-passes needs --flicker-log");
+    }
+    for (int k = 0; flicker_log != NULL && k < fe_opts.ndumps; k++) {
+        if (fe_opts.dump_gpu[k]) {
+            return usage("--flicker-log and --dump-gpu-at both record the GPU's input: use one of them");
+        }
+    }
     if (audio_target != 0 && (!fe_opts.window || no_audio)) {
         return usage("--audio-latency needs --window with its audio device");
     }
@@ -1561,6 +1599,17 @@ int main(int argc, char **argv) {
         nram_names++;
         nwav = 1;
     }
+    if (flicker_log != NULL) {
+        /* the WAV's rule for the name (wav_out.h): looked at here, created once every input is accepted */
+        if (pc_wav_resolve(PC_DATA_ROOT, flicker_log, &ram_names[nram_names], err, sizeof(err)) != 0) {
+            return setup_error("--flicker-log", err);
+        }
+        if (pc_out_name_listed(ram_names[nram_names].path, ram_names[nram_names].real, ram_names, nram_names)) {
+            return setup_error("--flicker-log", "the log is a file of --ramhash/--ramlines/--audio-wav");
+        }
+        flicker_name = nram_names++;
+        nwav++;
+    }
     pc_card_reset();
     if (nsaves != 0) {
         /* the generator's card: a new file named in build/pc/cards/, planned and later made relative to that directory's descriptor, which is
@@ -1618,6 +1667,22 @@ int main(int argc, char **argv) {
         if (frontend == NULL) {
             return setup_error("the picture", err);
         }
+    }
+    if (flicker_log != NULL) {
+        FILE *f = pc_out_open(ram_names[flicker_name].path, err, sizeof(err));
+
+        if (f == NULL) {
+            return setup_error("--flicker-log", err);
+        }
+        if (frontend == NULL) {
+            gpu_soft_reset();
+            gpu_soft_install();
+        }
+        if (pc_flickcap_start(f, &D_80098934, flicker_first, flicker_last, err, sizeof(err)) != 0) {
+            fclose(f);
+            return setup_error("--flicker-log", err);
+        }
+        atexit(close_flicker_log);
     }
     if (have_jev && pc_jev_start(&jev, PC_DATA_ROOT, err, sizeof(err)) != 0) {
         return setup_error("--jev-log", err);
