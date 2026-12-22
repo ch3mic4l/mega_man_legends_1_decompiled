@@ -46,7 +46,10 @@ sp, cp = os.path.join(state, "state.json"), os.path.join(state, "cfg.json")
 st = json.load(open(sp)) if os.path.exists(sp) else {{"jobs": [], "calls": [], "next": 1, "waits": 0, "cancels": []}}
 cfg = json.load(open(cp))
 def save():
-    json.dump(st, open(sp, "w"))
+    new = sp + ".%d" % os.getpid()       # renamed into place: a reader never sees half a file (m7-flaketest1)
+    with open(new, "w") as f:
+        json.dump(st, f)
+    os.replace(new, sp)
 def start(job):
     """The job leaves the queue: it runs at once (and is done), or, with cfg hold, stays running."""
     job.pop("pending", None)

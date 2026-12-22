@@ -40,11 +40,17 @@ with open(os.path.join(state, "ssh.log"), "a") as f:
 with open(os.path.join(state, "hosts.log"), "a") as f:
     f.write(host + "\n")
 cfg = json.load(open(os.path.join(state, "cfg.json")))
+def save_cfg():
+    # renamed into place, one temporary name per process: another call reading cfg.json never sees half a file (m7-flaketest1)
+    new = os.path.join(state, "cfg.json.%d" % os.getpid())
+    with open(new, "w") as f:
+        json.dump(cfg, f)
+    os.replace(new, os.path.join(state, "cfg.json"))
 down = cfg.get("down")                  # {"host", "times" (-1: always), "rc", "err"}: the next `times` calls to that host fail as ssh itself would
 if down and host == down["host"] and down["times"] != 0:
     if down["times"] > 0:
         down["times"] -= 1
-        json.dump(cfg, open(os.path.join(state, "cfg.json"), "w"))
+        save_cfg()
     sys.stderr.write(down["err"] + "\n")
     sys.exit(down["rc"])
 fail = cfg.get("fail_cmd")              # [host, text]: that command on that host fails without running
@@ -54,12 +60,12 @@ if fail and host == fail[0] and fail[1] in cmd:
 p = subprocess.run(["bash", "-c", cmd], stdin=sys.stdin, capture_output=True)
 if "farm map" in cmd and cfg.get("drop_map_reply", 0) > 0 and p.returncode == 0:
     cfg["drop_map_reply"] -= 1
-    json.dump(cfg, open(os.path.join(state, "cfg.json"), "w"))
+    save_cfg()
     sys.exit(255)                       # the jobs were submitted, the reply was lost
 lose = cfg.get("lose_reply")
 if lose and lose in cmd and p.returncode == 0 and not cfg.get("lost_once"):
     cfg["lost_once"] = True
-    json.dump(cfg, open(os.path.join(state, "cfg.json"), "w"))
+    save_cfg()
     sys.exit(255)                       # the command ran, the reply was lost
 sys.stdout.buffer.write(p.stdout)
 sys.stderr.buffer.write(p.stderr)

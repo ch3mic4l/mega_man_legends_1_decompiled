@@ -274,7 +274,8 @@ def test_the_real_tree_dry_run_works():
     """A smoke run on the repository itself: a rename that only lists edits."""
     stem = real_main_stem(ROOT)
     rc, out = go(ROOT, "file", stem, "zz_pool", "--unit", "main", "--dry-run")
-    assert rc == 0 and f"git mv src/main/{stem}.c src/main/zz_pool.c" in out and "config/splat.us.main.yaml" in out
+    assert rc == 0, out
+    assert f"git mv src/main/{stem}.c src/main/zz_pool.c" in out and "config/splat.us.main.yaml" in out, out
 
 
 def test_a_line_marked_rename_keep_is_neither_rewritten_nor_a_leftover(tree):

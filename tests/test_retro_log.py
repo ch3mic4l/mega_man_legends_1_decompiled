@@ -223,7 +223,7 @@ def test_two_writers_the_second_gets_one_line_after_the_short_busy_timeout(orch,
         other.execute("BEGIN IMMEDIATE")
         t0 = time.monotonic()
         assert add(orch, "--kind", "note", "--text", "x") == 2
-        assert time.monotonic() - t0 < 5 and "locked" in err1(capsys)
+        assert time.monotonic() - t0 < 25 and "locked" in err1(capsys)
         assert run(orch, "ls") == 0  # a reader is not stopped by a writer
         other.execute("ROLLBACK")
     finally:

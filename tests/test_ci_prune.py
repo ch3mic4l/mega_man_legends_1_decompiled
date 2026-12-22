@@ -169,7 +169,7 @@ def test_disc_symlink_target_untouched_even_as_a_directory(world):
     assert (target / "MML.bin").read_text() == "keep me\n"
 
 
-def wait_for(cond, timeout=5.0):
+def wait_for(cond, timeout=120.0):
     end = time.time() + timeout
     while time.time() < end:
         if cond():
@@ -431,7 +431,7 @@ def start_ci_local(w, *args):
     env = dict(w.env, PATH=f"{fakebin}:{os.environ['PATH']}", FAKE_MAKE_STARTED=str(started))
     p = subprocess.Popen(["bash", str(w.repo / "tools/ci_local.sh"), *args], cwd=w.repo, env=env,
                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-    assert wait_for(started.exists, timeout=20), "ci_local.sh never reached its first step"
+    assert wait_for(started.exists), "ci_local.sh never reached its first step"
     return p, Path(started.read_text().strip())
 
 

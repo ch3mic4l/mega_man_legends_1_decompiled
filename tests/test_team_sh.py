@@ -90,7 +90,10 @@ STUB = textwrap.dedent(
     st.setdefault("raw_calls", []).append(args)  # `calls` shows a prompt's target by the agent name registered there; this is what was typed
 
     def save():
-        json.dump(st, open(state_path, "w"))
+        new = state_path + ".%d" % os.getpid()  # renamed into place: a reader, or a kill in the middle, never finds half a file
+        with open(new, "w") as f:
+            json.dump(st, f)
+        os.replace(new, state_path)
 
     # raw `agent list` / `pane get` answers (PANE / TERM stand for the reviewer pane / its terminal)
     LIST_MODES = {
