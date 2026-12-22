@@ -651,7 +651,7 @@ def test_an_index_into_a_float_array_is_no_record_view():
     "    for (float *p = plane; p < out; p++) x++;\n    { const u8 *p = rgb; out[0] = p[1]; }\n",
     "    { float *p = plane; out[0] = p[0]; }\n    { const u8 *q = rgb, *p = q; out[0] = p[1]; }\n",
     "    { const u8 *p = rgb; float y = *p; out[0] = y + p[1]; }\n",                                  # `= *p` declares nothing
-    "    { float *p = plane; out[0] = ((const u8 *)p)[4]; }\n",                                    # a byte view of the floats themselves
+    "    { float *p = plane; out[0] = ((u8 *)p)[4]; }\n",                                          # a byte view of the floats themselves
 ])
 def test_a_byte_pointer_beside_a_float_one_of_its_name_is_still_a_view(line):
     hits = lint(FLOAT_PLANE % line)
