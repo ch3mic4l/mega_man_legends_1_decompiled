@@ -787,6 +787,9 @@ def cmd_record(a):
                       "give the revision it ran at with --rev SHA")
     if not head or not is_ancestor(tree, rev, head):
         return refuse(f"MJS job {jid} ran at {rev[:10]}, which is not HEAD {(head or '?')[:10]} or an ancestor of it")
+    kept = kept_newer_record(tree, record_path(tree, a.task, a.check, a.label), rev, jid)
+    if kept:
+        return refuse(kept)
     return write_record(tree, a.task, a.check, job, log, rev, rev_from, label=a.label, tail=a.tail)
 
 
@@ -850,6 +853,38 @@ def write_record(tree, task, check_arg, job, log, rev, rev_from, label=None, tai
 JOB_ID_RE = re.compile(r"^\d{6}-\d{6}")
 
 
+def job_stamp(jid):
+    """The submit-second prefix (`YYMMDD-HHMMSS`) of an MJS job ID, or None."""
+    m = JOB_ID_RE.match(str(jid or ""))
+    return m.group(0) if m else None
+
+
+def kept_newer_record(tree, path, rev, jid):
+    """Reason to keep an existing record at PATH instead of replacing it with REV/JID, or None to replace.
+    Fails closed (returns a GAP string) when the existing file cannot be read or ancestry cannot be decided."""
+    if not path.exists():
+        return None
+    try:
+        old = parse_output(path, path.read_text(errors="replace"), tree, None)
+    except OSError as e:
+        return f"GAP: kept `{rel(tree, path)}`: {e}"
+    orev = (resolve(tree, old["rev"]) or (old["rev"] if old["rev"] == rev else None)) if old.get("rev") else None
+    ojob = str(old.get("mjs_job") or "")
+    try:
+        newer = bool(orev and orev != rev and gitrec.is_ancestor(tree, rev, orev))
+    except gitrec.GitRecordError as e:              # never overwrite a record that may be the later one
+        return f"GAP: kept `{rel(tree, path)}`: {e}"
+    if newer:
+        return f"kept `{rel(tree, path)}`: it records {orev[:10]}, later than {rev[:10]}"
+    ostamp, nstamp = job_stamp(ojob), job_stamp(jid)
+    if orev == rev and ojob and ojob != str(jid) and ostamp and nstamp:
+        if ostamp > nstamp:
+            return f"kept `{rel(tree, path)}`: MJS job {ojob} at {rev[:10]} is later than {jid}"
+        if ostamp == nstamp and passed(old) is False:
+            return f"kept `{rel(tree, path)}`: MJS job {ojob} at {rev[:10]} shares submit second with {jid} and did not pass"
+    return None
+
+
 GATE_HEAD_RE = re.compile(r"^gate: plan .+$", re.M)
 
 
@@ -891,22 +926,10 @@ def record_gate(tree, task, job, log, rev, checks, label=None, header=None):
         closed = f"MJS job {jid} ended {state} exit {status} before this section's own result"
     for c in checks:
         path = record_path(tree, task, c, label)
-        if path.exists():
-            old = parse_output(path, path.read_text(errors="replace"), tree, None)
-            orev = resolve(tree, old["rev"]) if old.get("rev") else None
-            ojob = str(old.get("mjs_job") or "")
-            try:
-                newer = bool(orev and orev != rev and gitrec.is_ancestor(tree, rev, orev))
-            except gitrec.GitRecordError as e:              # never overwrite a record that may be the later one
-                out.append((c, None, f"GAP: kept `{rel(tree, path)}`: {e}"))
-                continue
-            if newer:
-                out.append((c, None, f"kept `{rel(tree, path)}`: it records {orev[:10]}, later than {rev[:10]}"))
-                continue
-            if orev == rev and ojob and ojob != str(jid) and JOB_ID_RE.match(ojob) and JOB_ID_RE.match(str(jid)) \
-                    and ojob > str(jid):
-                out.append((c, None, f"kept `{rel(tree, path)}`: MJS job {ojob} at {rev[:10]} is later than {jid}"))
-                continue
+        kept = kept_newer_record(tree, path, rev, jid)
+        if kept:
+            out.append((c, None, kept))
+            continue
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
             rc = write_record(tree, task, c, job, log or "", rev, rev_from, label=label, need_section=True, closed=closed or
@@ -952,9 +975,10 @@ def find_brief(tree, task):
 
 
 def latest_verdict(mine, wanted):
-    """Use retained write time, never filename order. Keep ties together so a
-    green cannot break a tie with a red. Old records lack an input field."""
-    latest = {}
+    """Order by MJS job ID when both records name MJS jobs, else retained write
+    time; never filename order. Keep ties together so a green cannot break a
+    tie with a red. Old records lack an input field."""
+    by_key = {}
     gap = False
     for o in mine:
         if o["label"] == "base":
@@ -964,13 +988,28 @@ def latest_verdict(mine, wanted):
             continue
         if o["rev"] != wanted:
             continue
-        key = o["kind"], o["input"]
-        stamp = o["mtime"]
-        if key not in latest or stamp > latest[key][0]:
-            latest[key] = stamp, []
-        if stamp == latest[key][0]:
-            latest[key][1].append(passed(o))
-    results = [v for _, group in latest.values() for v in group]
+        by_key.setdefault((o["kind"], o["input"]), []).append(o)
+    results = []
+    for recs in by_key.values():
+        mjs_recs = [o for o in recs if job_stamp(o.get("mjs_job"))]
+        other_recs = [o for o in recs if not job_stamp(o.get("mjs_job"))]
+        if mjs_recs:
+            best_job = max(job_stamp(o["mjs_job"]) for o in mjs_recs)
+            top_mjs = [o for o in mjs_recs if job_stamp(o["mjs_job"]) == best_job]
+        else:
+            top_mjs = []
+        if other_recs:
+            best_mtime = max(o["mtime"] for o in other_recs)
+            top_other = [o for o in other_recs if o["mtime"] == best_mtime]
+        else:
+            top_other = []
+        if top_mjs and top_other:
+            mjs_mtime = max(o["mtime"] for o in top_mjs)
+            other_mtime = top_other[0]["mtime"]
+            selected = top_mjs if mjs_mtime > other_mtime else top_other if other_mtime > mjs_mtime else top_mjs + top_other
+        else:
+            selected = top_mjs or top_other
+        results.extend(passed(o) for o in selected)
     if False in results:
         return False
     return True if results and None not in results and not gap else None

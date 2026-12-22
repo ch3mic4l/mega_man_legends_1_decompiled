@@ -471,3 +471,86 @@ def test_summary_missing_inputs(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(checksummary, "retained_files", lambda *_: [tmp_path / "vanished"])
     assert checksummary.main(args) == 1
     assert "GAP" in capsys.readouterr().err
+
+
+def _stub_record_env(monkeypatch, jobs, logs, rev=TIP):
+    monkeypatch.setattr(checksummary, "mjs_job", lambda jid: jobs.get(jid))
+    monkeypatch.setattr(checksummary, "mjs_out", lambda *args: logs.get(args[1]) if args[:1] == ("logs",) else None)
+    monkeypatch.setattr(checksummary, "git", lambda _, *args: rev if args[-1] in ("HEAD", f"{rev}^{{commit}}") else None)
+    monkeypatch.setattr(checksummary, "is_ancestor", lambda *_: True)
+
+
+def test_record_keeps_later_job_and_orders_by_job_id(tmp_path, monkeypatch, capsys):
+    jobs = {
+        "261222-120000-aaaaaa": {"id": "261222-120000-aaaaaa", "state": "failed", "exit": 1, "cmd": "formlint"},
+        "261222-110000-bbbbbb": {"id": "261222-110000-bbbbbb", "state": "done", "exit": 0, "cmd": "formlint"},
+        "261222-120000-cccccc": {"id": "261222-120000-cccccc", "state": "done", "exit": 0, "cmd": "formlint"},
+        "261222-130000-dddddd": {"id": "261222-130000-dddddd", "state": "done", "exit": 0, "cmd": "formlint"},
+    }
+    logs = {jid: f"mjs-entry: rev={TIP}\nformlint: 0 functions in the range: clean\n" for jid in jobs}
+    args = summary_args(tmp_path, monkeypatch, "formlint")
+    _stub_record_env(monkeypatch, jobs, logs)
+    # Probe 1a: same name, later red recorded first, then older green refused.
+    assert checksummary.main(["record", "--tree", str(tmp_path), "--task", "m7-x-r1", "--check", "formlint",
+                              "--mjs-job", "261222-120000-aaaaaa"]) == 1
+    assert checksummary.main(["record", "--tree", str(tmp_path), "--task", "m7-x-r1", "--check", "formlint",
+                              "--mjs-job", "261222-110000-bbbbbb"]) == 2
+    assert "is later than 261222-110000-bbbbbb" in capsys.readouterr().err
+    assert checksummary.main(args) == 1
+    assert "1 output(s) read; 1 failed" in capsys.readouterr().out
+    # Same-second tie where existing record failed is also kept.
+    assert checksummary.main(["record", "--tree", str(tmp_path), "--task", "m7-x-r1", "--check", "formlint",
+                              "--mjs-job", "261222-120000-cccccc"]) == 2
+    assert "shares submit second" in capsys.readouterr().err
+    # Strictly later job replaces the older red.
+    assert checksummary.main(["record", "--tree", str(tmp_path), "--task", "m7-x-r1", "--check", "formlint",
+                              "--mjs-job", "261222-130000-dddddd"]) == 0
+    assert checksummary.main(args) == 0
+    assert "1 output(s) read; 0 failed" in capsys.readouterr().out
+
+
+def test_latest_verdict_orders_mjs_jobs_over_mtime(tmp_path, monkeypatch, capsys):
+    jobs = {
+        "261222-120000-aaaaaa": {"id": "261222-120000-aaaaaa", "state": "failed", "exit": 1, "cmd": "formlint"},
+        "261222-110000-bbbbbb": {"id": "261222-110000-bbbbbb", "state": "done", "exit": 0, "cmd": "formlint"},
+        "261222-120000-cccccc": {"id": "261222-120000-cccccc", "state": "done", "exit": 0, "cmd": "formlint"},
+    }
+    logs = {jid: f"mjs-entry: rev={TIP}\nformlint: 0 functions in the range: clean\n" for jid in jobs}
+    args = summary_args(tmp_path, monkeypatch, "formlint")
+    _stub_record_env(monkeypatch, jobs, logs)
+    # Probe 1b: red with --label tip (older mtime), green unlabeled (newer mtime) -> later job ID wins (red).
+    assert checksummary.main(["record", "--tree", str(tmp_path), "--task", "m7-x-r1", "--check", "formlint",
+                              "--label", "tip", "--mjs-job", "261222-120000-aaaaaa"]) == 1
+    assert checksummary.main(["record", "--tree", str(tmp_path), "--task", "m7-x-r1", "--check", "formlint",
+                              "--mjs-job", "261222-110000-bbbbbb"]) == 0
+    tip_path = checksummary.record_path(tmp_path, "m7-x-r1", "formlint", "tip")
+    plain_path = checksummary.record_path(tmp_path, "m7-x-r1", "formlint")
+    os.utime(tip_path, (100, 100))
+    os.utime(plain_path, (200, 200))
+    assert checksummary.main(args) == 1
+    assert "2 output(s) read; 1 failed" in capsys.readouterr().out
+    # Same submit second in two files: tie keeps both so red still fails even with older mtime.
+    assert checksummary.main(["record", "--tree", str(tmp_path), "--task", "m7-x-r1", "--check", "formlint",
+                              "--mjs-job", "261222-120000-cccccc"]) == 0
+    os.utime(plain_path, (300, 300))
+    assert checksummary.main(args) == 1
+    assert "2 output(s) read; 1 failed" in capsys.readouterr().out
+
+
+def test_record_fails_closed_on_ancestry_error(tmp_path, monkeypatch, capsys):
+    import gitrec
+    other_rev = "b" * 40
+    jobs = {"261222-120000-aaaaaa": {"id": "261222-120000-aaaaaa", "state": "done", "exit": 0, "cmd": "formlint"}}
+    logs = {"261222-120000-aaaaaa": f"mjs-entry: rev={TIP}\nformlint: 0 functions in the range: clean\n"}
+    _stub_record_env(monkeypatch, jobs, logs)
+    monkeypatch.setattr(checksummary, "resolve", lambda _, r: r)
+    existing = checksummary.record_path(tmp_path, "m7-x-r1", "formlint")
+    existing.parent.mkdir(exist_ok=True)
+    existing.write_text(f"# checksummary: record v1\n# check: formlint\n# rev: {other_rev}\n# exit: 1\n# ---\nfail\n")
+    def boom(*_a, **_kw):
+        raise gitrec.GitRecordError("git failed")
+    monkeypatch.setattr(gitrec, "is_ancestor", boom)
+    assert checksummary.main(["record", "--tree", str(tmp_path), "--task", "m7-x-r1", "--check", "formlint",
+                              "--mjs-job", "261222-120000-aaaaaa"]) == 2
+    assert "GAP: kept" in capsys.readouterr().err
+    assert "# exit: 1" in existing.read_text()
