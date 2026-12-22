@@ -10,7 +10,7 @@ No permuter, farm test or local PC test ran.
 ## Measurement conditions
 
 All sixteen pool entries were scored with `tools/diff.py FUNC --nonmatching`, adding
-`--unit st11/text` and `--unit st06/cutscene_stage_step` for the ambiguous names. Missing
+`--unit st11/area_spawns_and_near_actors` and `--unit st06/cutscene_stage_step` for the ambiguous names. Missing
 expected objects were generated with `make expected`. The sandboxed legacy compiler
 emitted no assembly, leading to MASPSX's misleading missing `-G0`/`-G32` input errors;
 successful compiler measurements used execution outside the sandbox. Setup failures

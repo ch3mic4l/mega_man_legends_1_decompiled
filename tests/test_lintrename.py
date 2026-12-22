@@ -22,7 +22,7 @@ TOOLS = ROOT / "tools"
 BODY = ("    u8 *g = (u8 *)a + 0x348;\n    if (a->f03 == 2) {\n        func_8002F9C4(a);\n        return;\n    }\n"
         "    a->f56 = g[0];\n    func_8002F9C4(a);\n}\n")
 SRC = "/* st05 */\nvoid func_8002F9C4(StgRec *a);\n\nvoid func_80101000(StgRec *a) {\n" + BODY
-UNIT = "src/ovl/st05/text.c"
+UNIT = "src/ovl/st05/title_intro_raid_scenes.c"
 SYMS = "func_8002F9C4 = 0x8002F9C4;\n"
 NAMED_SYMS = SYMS + "Stg_test_hold = 0x80101000;\n"
 
@@ -72,7 +72,7 @@ def test_devicelint_inherits_a_base_finding_over_a_proved_rename(repo):
     head = commit(repo, named(), "[sym] st05: name it")
     r = py(repo, "devicelint.py", "--range", base, head)
     assert r.returncode == 0, r.stdout + r.stderr
-    assert tag(base) + ": src/ovl/st05/text.c:" in r.stdout and ": Stg_test_hold: [D7 early-address]" in r.stdout
+    assert tag(base) + ": src/ovl/st05/title_intro_raid_scenes.c:" in r.stdout and ": Stg_test_hold: [D7 early-address]" in r.stdout
     assert ("devicelint --range: 0 finding(s), 1 baseline finding(s) skipped (1 of them inherited from the range base)"
             in r.stderr), r.stderr
 
@@ -118,7 +118,7 @@ def test_extentlint_inherits_a_base_hit_over_a_proved_rename(repo):
     head = commit(repo, {UNIT: EX_SRC.replace("void func_80101000", "/* a comment */\nvoid Stg_test_hold").replace("arg0", "rec"),
                          "config/symbols.us.ovl.st05.txt": NAMED_SYMS}, "[sym] st05: name it")
     r = py(repo, "extentlint.py", "--range", base, head)
-    assert r.returncode == 0 and tag(base) + ": LINT src/ovl/st05/text.c: line " in r.stdout, r.stdout + r.stderr
+    assert r.returncode == 0 and tag(base) + ": LINT src/ovl/st05/title_intro_raid_scenes.c: line " in r.stdout, r.stdout + r.stderr
     assert "extentlint --range: 0 hit(s), 2 baseline finding(s) skipped (2 of them inherited from the range base)" in r.stderr
     edit = commit(repo, {UNIT: (repo / UNIT).read_text().replace("== 2", "== 5")}, "edit")
     r = py(repo, "extentlint.py", "--range", base, edit)
@@ -133,7 +133,7 @@ def test_extentlint_counts_a_hit_the_base_did_not_have(repo):
                   "[sym] st05: name the parameter")
     r = py(repo, "extentlint.py", "--range", base, head)
     assert r.returncode == 1 and "BASELINE" not in r.stdout, r.stdout + r.stderr
-    assert any(l.startswith("LINT src/ovl/st05/text.c: line ") and "0xEC" in l for l in r.stdout.splitlines()), r.stdout
+    assert any(l.startswith("LINT src/ovl/st05/title_intro_raid_scenes.c: line ") and "0xEC" in l for l in r.stdout.splitlines()), r.stdout
 
 
 LONG = "    func_8002F9C4((u8 *)arg0 + 0x14, 0x28, 0, 0x8000, arg0->f03, (u8 *)arg0 + 0x48, 0x04000000, 0, 0x80);\n"
@@ -251,7 +251,7 @@ def test_fakematch_inherits_a_history_finding_over_a_proved_rename(tmp_path):
     p, promoted = history_repo(tmp_path)
     commit(tmp_path, {UNIT: promoted.replace("arg0", "rec")}, "[sym] st05: name the parameter")
     r = py(tmp_path, "fakematch.py", "--check", "--range", p, "src")
-    assert r.returncode == 0 and tag(p) + ": src/ovl/st05/text.c: func_80101000: " in r.stdout, r.stdout + r.stderr
+    assert r.returncode == 0 and tag(p) + ": src/ovl/st05/title_intro_raid_scenes.c: func_80101000: " in r.stdout, r.stdout + r.stderr
     assert "(1 of them inherited from the range base)" in r.stderr
     # --all-bodies re-judges every body on purpose: no range-base carry
     r = py(tmp_path, "fakematch.py", "--check", "--range", p, "--all-bodies", "src")
@@ -284,7 +284,7 @@ def test_fakematch_inherits_when_a_proved_rename_also_renames_the_marker_note(tm
     p = commit(tmp_path, {UNIT: promoted}, "promote")
     commit(tmp_path, {UNIT: promoted.replace("arg0", "rec")}, "[sym] st05: name the parameter")
     r = py(tmp_path, "fakematch.py", "--check", "--range", p, "src")
-    assert r.returncode == 0 and tag(p) + ": src/ovl/st05/text.c: func_80101000: " in r.stdout, r.stdout + r.stderr
+    assert r.returncode == 0 and tag(p) + ": src/ovl/st05/title_intro_raid_scenes.c: func_80101000: " in r.stdout, r.stdout + r.stderr
     assert "marker and body edited together" not in r.stdout + r.stderr
 
 
@@ -371,7 +371,7 @@ def test_fakematch_marker_body_event_dropped_under_a_proved_shared_header_rename
            "[sym] st05: name the field")
     r = py(tmp_path, "fakematch.py", "--check", "--range", p, "src")
     assert "marker and body edited together" not in r.stdout + r.stderr, r.stdout + r.stderr
-    assert r.returncode == 0 and tag(p) + ": src/ovl/st05/text.c: func_80101000: " in r.stdout, r.stdout + r.stderr
+    assert r.returncode == 0 and tag(p) + ": src/ovl/st05/title_intro_raid_scenes.c: func_80101000: " in r.stdout, r.stdout + r.stderr
 
 
 def test_fakematch_marker_body_event_kept_when_the_header_renames_another_member(tmp_path):
@@ -429,7 +429,7 @@ def test_fakematch_inherits_over_a_proved_callee_rename_that_adds_a_hint(tmp_pat
     r = py(tmp_path, "fakematch.py", "--check", "--range", p, "--all-bodies", "src")
     assert r.returncode == 1 and f"no shared-header rename proof at {s[:12]}" in r.stdout + r.stderr, r.stdout + r.stderr
     r = py(tmp_path, "fakematch.py", "--check", "--range", p, "src")
-    assert r.returncode == 0 and tag(p) + ": src/ovl/st05/text.c: func_80101000: " in r.stdout, r.stdout + r.stderr
+    assert r.returncode == 0 and tag(p) + ": src/ovl/st05/title_intro_raid_scenes.c: func_80101000: " in r.stdout, r.stdout + r.stderr
     # the same callee rename with no symbol row is no proved step: its finding counts
     run(tmp_path, "git", "reset", "-q", "--hard", p)
     commit(tmp_path, renamed, "[sym] main: name the tick")
@@ -510,7 +510,7 @@ def test_rangebase_each_accepted_form_passes_the_syntax_check(repo, form):
     ("@{upstream}", "reflog selector"),
     ("HEAD^{commit}", "explicit peeling"), ("HEAD^{}", "explicit peeling"), ("HEAD^{tree}", "explicit peeling"),
     ("HEAD^{/name}", "explicit peeling"), ("HEAD^{commit}^{commit}", "explicit peeling"),
-    ("HEAD:src/ovl/st05/text.c", "path or message search"), (":/name it", "path or message search"),
+    ("HEAD:src/ovl/st05/title_intro_raid_scenes.c", "path or message search"), (":/name it", "path or message search"),
     ("HEAD~1..HEAD", "range or exclusion"), ("^HEAD", "range or exclusion"),
     ("", "empty revision"), ("@", "unsupported revision syntax"), ("-HEAD", "unsupported revision syntax"),
     ("refs//heads", "unsupported revision syntax"), ("x.lock", "unsupported revision syntax"),
@@ -621,7 +621,7 @@ def test_rangebase_a_lint_that_raises_on_the_base_is_a_load_error(repo, monkeypa
     def boom(*a, **k):
         raise ValueError("cannot parse")
     monkeypatch.setattr(devicelint, "lint_source", boom)
-    with pytest.raises(lint_accepted.LoadError, match="devicelint on src/ovl/st05/text.c: ValueError: cannot parse"):
+    with pytest.raises(lint_accepted.LoadError, match="devicelint on src/ovl/st05/title_intro_raid_scenes.c: ValueError: cannot parse"):
         lint_accepted.RangeBase(str(repo), base).findings("devicelint", UNIT, "func_80101000")
 
 
@@ -765,7 +765,7 @@ def test_devicelint_inherits_over_a_range_that_merges_integration(repo, monkeypa
     repo, base = repo
     head = merged_range(repo, base, monkeypatch, named())
     r = py(repo, "devicelint.py", "--range", base, head)
-    assert r.returncode == 0 and tag(base) + ": src/ovl/st05/text.c:" in r.stdout, r.stdout + r.stderr
+    assert r.returncode == 0 and tag(base) + ": src/ovl/st05/title_intro_raid_scenes.c:" in r.stdout, r.stdout + r.stderr
 
 
 def test_devicelint_counts_an_edit_in_a_range_that_merges_integration(repo, monkeypatch):
@@ -782,4 +782,4 @@ def test_extentlint_inherits_over_a_range_that_merges_integration(repo, monkeypa
                         {UNIT: EX_SRC.replace("void func_80101000", "/* a comment */\nvoid Stg_test_hold").replace("arg0", "rec"),
                          "config/symbols.us.ovl.st05.txt": NAMED_SYMS})
     r = py(repo, "extentlint.py", "--range", base, head)
-    assert r.returncode == 0 and tag(base) + ": LINT src/ovl/st05/text.c: line " in r.stdout, r.stdout + r.stderr
+    assert r.returncode == 0 and tag(base) + ": LINT src/ovl/st05/title_intro_raid_scenes.c: line " in r.stdout, r.stdout + r.stderr

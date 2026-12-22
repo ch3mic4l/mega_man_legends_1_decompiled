@@ -694,7 +694,7 @@ Separate naming passes retain offset function names where object roles remain un
 | Function | Unit | Comment | Locals/parameters renamed | Names given |
 | --- | --- | --- | --- | --- |
 | `func_801131DC` | `st1a/ground_actors` | short summary added; prior long comment kept | `r1` to `scene_record`, `v` to `scene_event` | offset name kept; unknown object and scene events |
-| `Stg_reset_linked_records` (was `func_80100D84`) | `st1e/text` | prior FUNCTIONAL proposal replaced by three-line summary | existing `rec`, `child`, `child_address`, `translation` and x/y/z kept | adopts existing proposed function name; actor roles remain unknown |
+| `Stg_reset_linked_records` (was `func_80100D84`) | `st1e/ending_scene` | prior FUNCTIONAL proposal replaced by three-line summary | existing `rec`, `child`, `child_address`, `translation` and x/y/z kept | adopts existing proposed function name; actor roles remain unknown |
 
 ## m7-formfix1 r1
 
@@ -1497,3 +1497,12 @@ Address-named source files of st1a renamed (user 2026-12-20, `docs/naming.md` "F
 | `src/ovl/st1a/text_80124060.c` | `src/ovl/st1a/quad_actors_shutters.c` | the watch, the quad actors, squash/regrow tiles, the kind 31/36 effects and the key shutters |
 | `src/ovl/st1a/text_80127AE4.c` | `src/ovl/st1a/effects.c` | sparks, the kind 37/3B actors, sprite effects, the wandering spark, offset sprite and panel effects |
 | `src/ovl/st1a/text_8012B97C.c` | `src/ovl/st1a/terminal_messages.c` | the south terminal and the box messages (MainGate_step_box_message_*) |
+
+## m7-textnames1 r1 (file name, 2.0)
+
+The first source file of st1a renamed (`docs/naming.md` "File names"; `tools/rename.py file`, path-only). A bare `text.c` in an older row of this
+file or of `docs/naming/st1a.md` is this file:
+
+| Old | New | Why |
+|---|---|---|
+| `src/ovl/st1a/text.c` | `src/ovl/st1a/main_gate_scenes.c` | the Main Gate's opening and arena cues |

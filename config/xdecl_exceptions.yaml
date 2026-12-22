@@ -22,10 +22,10 @@ exceptions:
       -G32 units read and write them through $gp as scalar u32
   - globals: [D_800C356C]
     files:
-      - src/ovl/st12/text.c
+      - src/ovl/st12/gate_entry_scene_and_tile_cubes.c
       - src/ovl/st12/walker_route_actor.c
     reason: >-
-      text.c only stores to it (the unsized-array form matches those stores); in walker_route_actor.c Stg_route_actor_request_stage_change (func_80106C1C) does `D_800C356C += 1` after a
+      gate_entry_scene_and_tile_cubes.c only stores to it (the unsized-array form matches those stores); in walker_route_actor.c Stg_route_actor_request_stage_change (func_80106C1C) does `D_800C356C += 1` after a
       compare, which matches only as the scalar (the array form keeps the address in a register across the call: 304 vs 308 B, 9 differing lines)
   - globals: [Frame_skip_scene_draw]
     files:
@@ -62,23 +62,23 @@ exceptions:
       2026-10-02 and 2026-10-21)
   - globals: [D_800B526D]
     files:
-      - src/ovl/st1a/text.c
+      - src/ovl/st1a/main_gate_scenes.c
       - src/ovl/st1a/title_sequence.c
       - src/ovl/st1a/quad_actors_shutters.c
       - src/ovl/st1a/terminal_messages.c
     reason: >-
-      func_801031C8 (text.c) does `D_800B526D |= 0x10` after a run of other global stores and matches only as the scalar (lui/lbu, lui/sb); the
+      func_801031C8 (main_gate_scenes.c) does `D_800B526D |= 0x10` after a run of other global stores and matches only as the scalar (lui/lbu, lui/sb); the
       unsized-array form keeps the address in a0 across them (score 635, 16 differing lines) (m7-sweep89). The stage init MainGate_step_arena_entry_setup
       (title_sequence.c) also ORs a bit into it as a scalar byte (`lui v1; lbu` and a separate `lui at; sb`); the other two files match only with
       the unsized-array form (one address register shared by the load and the store)
   - globals: [D_800B55EA]
     files:
-      - src/ovl/st1a/text.c
+      - src/ovl/st1a/main_gate_scenes.c
       - src/ovl/st1a/title_sequence.c
       - src/ovl/st1a/finale_scene.c
     reason: >-
       title_sequence.c stores -1 into it (`li v0,-1`; the u16 form builds 0xffff with ori); MainGate_set_stage17_entry_request in finale_scene.c copies it to an s16 with
-      lhu, which matches only as u16 (the s16 form loads with lh); text.c keeps the u16 declaration st1a_decls.h gave it (func_801031C8 stores -1
+      lhu, which matches only as u16 (the s16 form loads with lh); main_gate_scenes.c keeps the u16 declaration st1a_decls.h gave it (func_801031C8 stores -1
       through an s16 view)
   - globals: [D_80098934]
     files:
@@ -102,11 +102,11 @@ exceptions:
       in a saved register: 36 lines differ)
   - globals: [D_80098934]
     files:
-      - src/ovl/st0b/text.c
+      - src/ovl/st0b/lake_entry_scenes.c
       - src/ovl/st0b/scene_and_near_actors.c
       - src/ovl/st0b/lake_encounter.c
     reason: >-
-      the display-buffer pointer: st0b's text.c and scene_and_near_actors.c keep `u32 D_80098934[]`; Stg_scroll_vram_strips in lake_encounter.c (FUNCTIONAL) needs the
+      the display-buffer pointer: st0b's lake_entry_scenes.c and scene_and_near_actors.c keep `u32 D_80098934[]`; Stg_scroll_vram_strips in lake_encounter.c (FUNCTIONAL) needs the
       scalar, as in the -G0 main files above (every read its own lui/lw; the [] form keeps the address in a saved register: 120 lines differ, the scalar 87)
   - globals: [Player_headgear_setting, Player_start_setting_flags, D_800B5321]
     files:

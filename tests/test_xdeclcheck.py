@@ -509,7 +509,7 @@ def test_real_exception_file_parses_and_lists_the_pool_words():
 def _single_file_pair(tmp_path, ovl):
     d = tmp_path / "src" / "ovl" / ovl
     d.mkdir(parents=True)
-    (d / "text.c").write_text("extern s8 D_800C356C[];\n")
+    (d / "gate_entry_scene_and_tile_cubes.c").write_text("extern s8 D_800C356C[];\n")
     (d / "walker_route_actor.c").write_text("extern s8 D_800C356C;\n")
     (tmp_path / "o.c").write_text("")
     return d
@@ -590,12 +590,12 @@ def _all_tree(tmp_path, st02_extra=""):
     (tmp_path / "src/main/a.c").write_text(
         '#include "h.h"\nvoid func_80010000(u32 x) { (void)x; }\ns32 func_80010010(s16 v) { return v; }\n'
         "void Hdr_fn(u8 *p) { (void)p; }\n")
-    (tmp_path / "src/ovl/st02/text.c").write_text(
+    (tmp_path / "src/ovl/st02/opening_flight_scene.c").write_text(
         '#include "common.h"\nvoid func_80100000(s32 a) { (void)a; }\n'
         "void caller(void) {\n    s32 func_80010010(s16);\n    func_80010010(1);\n}\n" + st02_extra)
     (tmp_path / "src/ovl/st02/b.c").write_text(
         '#include "h.h"\nvoid func_80100000(s32);\nvoid func_80010000();\nvoid Hdr_fn(u8 *);\n')
-    (tmp_path / "src/ovl/st03/text.c").write_text(       # st03's own func_80100000: another function than st02's
+    (tmp_path / "src/ovl/st03/area_spawns_and_forest_scenes.c").write_text(       # st03's own func_80100000: another function than st02's
         '#include "common.h"\nvoid func_80100000(u8 *p);\nvoid user(void) { func_80100000(0); }\n')
 
 

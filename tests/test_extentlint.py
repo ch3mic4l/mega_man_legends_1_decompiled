@@ -352,7 +352,7 @@ def check10_hits(src, path, name="St0e_step_cardon_scene_actor"):
 
 def test_check1_honours_the_same_ruled_site_only():
     assert extentlint.lint("", "void St0e_step_cardon_scene_actor();\n", path=RULED_PATH) == []
-    assert extentlint.lint("", "void St0e_step_cardon_scene_actor();\n", path="src/ovl/st0e/text.c")[0].startswith("St0e_step_cardon_scene_actor: declared without parameters")
+    assert extentlint.lint("", "void St0e_step_cardon_scene_actor();\n", path="src/ovl/st0e/stage_entry_and_cutscene.c")[0].startswith("St0e_step_cardon_scene_actor: declared without parameters")
     assert extentlint.lint("", "void func_80102104();\n", path=RULED_PATH)[0].startswith("func_80102104: declared without parameters")
 
 
@@ -362,7 +362,7 @@ def test_check10_ruled_site_passes():
     assert extentlint.ruled_empty_paren(RULED_PATH, "St0e_step_cardon_scene_actor", "void St0e_step_cardon_scene_actor();").startswith("user 2026-11-01")
 
 
-@pytest.mark.parametrize("path", [None, "src/ovl/st0e/text.c", "src/ovl/st13/text_8010148C.c", "src/ovl/st0e/xtext_8010148C.c"])
+@pytest.mark.parametrize("path", [None, "src/ovl/st0e/stage_entry_and_cutscene.c", "src/ovl/st13/text_8010148C.c", "src/ovl/st0e/xtext_8010148C.c"])
 def test_check10_same_declaration_elsewhere_still_fails(path):
     hits = check10_hits(RULED_SRC, path)
     assert hits and all(CHECK10 in h for h in hits)

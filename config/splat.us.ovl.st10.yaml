@@ -49,13 +49,13 @@ segments:
     start: 0x4
     vram: 0x80100004
     subsegments:
-      - [0x4, .rodata, text]
+      - [0x4, .rodata, area_spawns_and_near_actors]
       - [0x88, .rodata, npcs_and_shooters]
       - [0xc4, .rodata, walker_and_shots]
       - [0x190, .rodata, award_events]
       - [0x2a4, .rodata, puff_fx]
       - [0x2d8, .rodata, sprite_fx]
-      - [0x2ec, c, text]
+      - [0x2ec, c, area_spawns_and_near_actors]
       - [0x558c, c, npcs_and_shooters]
       - [0x8c68, c, walker_and_shots]
       - [0xc1e8, c, award_events]

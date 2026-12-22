@@ -9,7 +9,7 @@
   kind: "baseline"
   tool: "extentlint"
   rule: "LINT"
-  file: "src/ovl/st03/text.c"
+  file: "src/ovl/st03/area_spawns_and_forest_scenes.c"
   function: "Stg_area_handler_run"
   text: "Stg_area_handler_run: `extern TitleCtl D_800989F8;` is one scalar but its address is used: declare the real storage as an array (`extern u8 D_800989F8[];`, or the record type's array) and pass the array"
   body_sha256: "c0f50c676c187290d5cd34482bc68faa19977a2a12b55f0cde53177e8aad8af9"

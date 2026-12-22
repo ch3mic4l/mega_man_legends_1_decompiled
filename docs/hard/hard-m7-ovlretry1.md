@@ -368,17 +368,17 @@ doc, "Appendix: every direct StgRec `f0E` access" (m7-stmatch2 r1, classes corre
 | `src/ovl/st00/scene_actors.c` | 5 | 0 | 0 | 0 | 6 | 8 | 0 | 0 | 0 |
 | `src/ovl/st00/ruin_objects.c` | 2 | 13 | 0 | 1 | 2 | 0 | 1 | 0 | 1 |
 | `src/ovl/st02/flight_motion.c` | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `src/ovl/st03/text.c` | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 |
+| `src/ovl/st03/area_spawns_and_forest_scenes.c` | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 |
 | `src/ovl/st03/near_actors.c` | 4 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | `src/ovl/st03/forest_dialog_partner.c` | 0 | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
 | `src/ovl/st03/talk_npcs.c` | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | `src/ovl/st03/leash_objects.c` | 0 | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
 | `src/ovl/st03/walkers.c` | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | `src/ovl/st03/hoverers_tile_cubes.c` | 1 | 0 | 0 | 1 | 5 | 0 | 0 | 0 | 0 |
-| `src/ovl/st04/text.c` | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
+| `src/ovl/st04/area_spawns_and_near_actors.c` | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
 | `src/ovl/st04/gate_tour_actors.c` | 2 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | `src/ovl/st04/awards.c` | 2 | 2 | 0 | 4 | 0 | 0 | 0 | 0 | 0 |
-| `src/ovl/st05/text.c` | 2 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 5 |
+| `src/ovl/st05/title_intro_raid_scenes.c` | 2 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 5 |
 | `src/ovl/st05/roamers_and_spawns.c` | 0 | 5 | 0 | 0 | 1 | 0 | 0 | 0 | 1 |
 | `src/ovl/st05/near_actors.c` | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | `src/ovl/st05/talk_npcs.c` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
@@ -389,7 +389,7 @@ doc, "Appendix: every direct StgRec `f0E` access" (m7-stmatch2 r1, classes corre
 | `src/ovl/st05/tossed_object.c` | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | `src/ovl/st05/trial_opening.c` | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 |
 | `src/ovl/st05/timed_trial.c` | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `src/ovl/st06/text.c` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 |
+| `src/ovl/st06/area_spawns_and_city_hall_scenes.c` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 |
 | `src/ovl/st06/intro_scene.c` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 |
 | `src/ovl/st06/intro_cue_steps.c` | 0 | 0 | 0 | 0 | 35 | 0 | 0 | 0 | 1 |
 | `src/ovl/st06/cutscene_stage_step.c` | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 |
@@ -406,7 +406,7 @@ doc, "Appendix: every direct StgRec `f0E` access" (m7-stmatch2 r1, classes corre
 | `src/ovl/st08/near_actors.c` | 4 | 4 | 0 | 2 | 11 | 2 | 0 | 0 | 0 |
 | `src/ovl/st08/walkers_and_painter.c` | 0 | 1 | 0 | 1 | 3 | 0 | 0 | 0 | 0 |
 | `src/ovl/st08/awards_and_trials.c` | 4 | 5 | 0 | 10 | 17 | 3 | 0 | 0 | 0 |
-| `src/ovl/st09/text.c` | 1 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 |
+| `src/ovl/st09/stage_entry_and_linked_chaser.c` | 1 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 |
 | `src/ovl/st09/ground_attacker.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
 | `src/ovl/st09/kind_actors.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
 | `src/ovl/st09/ground_objects.c` | 2 | 1 | 0 | 3 | 8 | 0 | 0 | 0 | 0 |
@@ -415,31 +415,31 @@ doc, "Appendix: every direct StgRec `f0E` access" (m7-stmatch2 r1, classes corre
 | `src/ovl/st0a/near_actors.c` | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | `src/ovl/st0a/woods_boss.c` | 0 | 1 | 0 | 1 | 1 | 0 | 0 | 0 | 1 |
 | `src/ovl/st0a/shots_and_particles.c` | 0 | 5 | 0 | 2 | 13 | 1 | 1 | 0 | 0 |
-| `src/ovl/st0b/text.c` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
+| `src/ovl/st0b/lake_entry_scenes.c` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
 | `src/ovl/st0b/scene_and_near_actors.c` | 4 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 2 |
 | `src/ovl/st0b/effects_and_shots.c` | 3 | 10 | 0 | 1 | 10 | 1 | 0 | 0 | 0 |
 | `src/ovl/st0b/lake_encounter.c` | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 0 |
-| `src/ovl/st0c/text.c` | 5 | 0 | 0 | 1 | 5 | 0 | 0 | 0 | 2 |
+| `src/ovl/st0c/subgate_scene_and_near_actors.c` | 5 | 0 | 0 | 1 | 5 | 0 | 0 | 0 | 2 |
 | `src/ovl/st0c/turning_and_leashed_actors.c` | 0 | 3 | 0 | 1 | 3 | 0 | 0 | 0 | 2 |
-| `src/ovl/st0d/text.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 2 |
+| `src/ovl/st0d/boat_shop_scenes.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 2 |
 | `src/ovl/st0d/near_actors_and_awards.c` | 8 | 7 | 0 | 6 | 3 | 0 | 0 | 0 | 0 |
 | `src/ovl/st0e/ruins_actors.c` | 2 | 1 | 0 | 3 | 6 | 0 | 0 | 0 | 0 |
 | `src/ovl/st0e/switches_and_objects.c` | 1 | 8 | 0 | 0 | 14 | 0 | 0 | 0 | 0 |
-| `src/ovl/st0f/text.c` | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `src/ovl/st10/text.c` | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
+| `src/ovl/st0f/area_spawns_and_near_actors.c` | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st10/area_spawns_and_near_actors.c` | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
 | `src/ovl/st10/npcs_and_shooters.c` | 0 | 2 | 0 | 1 | 1 | 0 | 0 | 0 | 2 |
 | `src/ovl/st10/walker_and_shots.c` | 0 | 2 | 0 | 0 | 3 | 0 | 0 | 0 | 0 |
 | `src/ovl/st10/award_events.c` | 5 | 2 | 0 | 9 | 7 | 5 | 0 | 0 | 0 |
-| `src/ovl/st11/text.c` | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st11/area_spawns_and_near_actors.c` | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | `src/ovl/st11/npcs_and_shooters.c` | 0 | 3 | 0 | 1 | 3 | 0 | 0 | 0 | 1 |
 | `src/ovl/st12/near_actor_modes.c` | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | `src/ovl/st12/npcs_and_leash_obj.c` | 0 | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
 | `src/ovl/st12/route_facing_actor.c` | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `src/ovl/st13/text.c` | 1 | 0 | 0 | 6 | 9 | 4 | 0 | 0 | 0 |
+| `src/ovl/st13/stage_entry_and_ruins_foes.c` | 1 | 0 | 0 | 6 | 9 | 4 | 0 | 0 | 0 |
 | `src/ovl/st13/objects_and_actors.c` | 7 | 10 | 0 | 3 | 19 | 0 | 0 | 0 | 0 |
 | `src/ovl/st13/actor4e0.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
 | `src/ovl/st13/tile_scripts_boss_trio.c` | 1 | 0 | 0 | 1 | 4 | 0 | 0 | 0 | 0 |
-| `src/ovl/st14/text.c` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
+| `src/ovl/st14/stage_entry_and_scene_25.c` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
 | `src/ovl/st14/lake_scene.c` | 0 | 0 | 0 | 0 | 2 | 1 | 0 | 0 | 1 |
 | `src/ovl/st14/stage_objects.c` | 2 | 8 | 0 | 0 | 18 | 0 | 0 | 0 | 0 |
 | `src/ovl/st14/actor_attacks.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
@@ -454,13 +454,13 @@ doc, "Appendix: every direct StgRec `f0E` access" (m7-stmatch2 r1, classes corre
 | `src/ovl/st17/air_battle_timeline.c` | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 3 |
 | `src/ovl/st17/timeline_and_tint_scenes.c` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
 | `src/ovl/st18/takeoff.c` | 4 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 1 |
-| `src/ovl/st19/text.c` | 4 | 0 | 0 | 1 | 2 | 0 | 0 | 0 | 0 |
+| `src/ovl/st19/near_actors_and_gun_foes.c` | 4 | 0 | 0 | 1 | 2 | 0 | 0 | 0 | 0 |
 | `src/ovl/st19/proximity_actor_shots.c` | 0 | 2 | 0 | 0 | 4 | 0 | 0 | 0 | 0 |
 | `src/ovl/st19/awards_and_effects.c` | 4 | 12 | 0 | 10 | 11 | 0 | 0 | 0 | 0 |
 | `src/ovl/st19/sparks_and_particles.c` | 3 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 1 |
 | `src/ovl/st19/cutscene_cues.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
 | `src/ovl/st19/script_actors.c` | 1 | 0 | 0 | 1 | 1 | 1 | 0 | 0 | 0 |
-| `src/ovl/st1a/text.c` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
+| `src/ovl/st1a/main_gate_scenes.c` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
 | `src/ovl/st1a/finale_scene.c` | 1 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 |
 | `src/ovl/st1a/near_actor_modes.c` | 6 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 |
 | `src/ovl/st1a/ground_actors.c` | 3 | 1 | 0 | 8 | 12 | 0 | 0 | 0 | 0 |
@@ -469,21 +469,21 @@ doc, "Appendix: every direct StgRec `f0E` access" (m7-stmatch2 r1, classes corre
 | `src/ovl/st1a/foe_part_pose.c` | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | `src/ovl/st1a/quad_actors_shutters.c` | 5 | 1 | 0 | 11 | 6 | 3 | 0 | 0 | 0 |
 | `src/ovl/st1a/effects.c` | 4 | 3 | 0 | 1 | 9 | 0 | 0 | 0 | 0 |
-| `src/ovl/st1b/text.c` | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 |
+| `src/ovl/st1b/flutter_story_scenes.c` | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 |
 | `src/ovl/st1b/near_actor_modes.c` | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | `src/ovl/st1b/npcs_and_scene_anims.c` | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | `src/ovl/st1b/facing_dialogue.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
 | `src/ovl/st1b/leash_obj.c` | 0 | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
 | `src/ovl/st1b/route_tiles_refill.c` | 2 | 2 | 0 | 1 | 6 | 0 | 0 | 0 | 0 |
 | `src/ovl/st1c/museum.c` | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `src/ovl/st1d/text.c` | 3 | 1 | 0 | 11 | 8 | 3 | 0 | 0 | 0 |
+| `src/ovl/st1d/stage_entry_and_path_actor.c` | 3 | 1 | 0 | 11 | 8 | 3 | 0 | 0 | 0 |
 | `src/ovl/st1d/linked_obj.c` | 1 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 |
 | `src/ovl/st1d/patrol_actors.c` | 0 | 0 | 0 | 1 | 5 | 0 | 0 | 0 | 0 |
 | `src/ovl/st1d/gunner_and_patrol.c` | 10 | 1 | 0 | 3 | 19 | 1 | 0 | 0 | 0 |
 | `src/ovl/st1d/enemy_shots.c` | 1 | 5 | 0 | 5 | 14 | 0 | 0 | 0 | 0 |
 | `src/ovl/st1d/key_door.c` | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 0 |
 | `src/ovl/st1d/interactive_object.c` | 2 | 1 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| `src/ovl/st1e/text.c` | 2 | 0 | 0 | 1 | 1 | 0 | 0 | 0 | 0 |
+| `src/ovl/st1e/ending_scene.c` | 2 | 0 | 0 | 1 | 1 | 0 | 0 | 0 | 0 |
 | `src/ovl/st1e/sprite_scroll_textures.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
 | **all** | 234 | 200 | 0 | 166 | 519 | 81 | 21 | 2 | 48 |
 
@@ -618,17 +618,17 @@ No compare reads `f0E` unsigned; the unsigned reads are the arithmetic and index
 - `src/ovl/st00/scene_actors.c`: 1272:10 st, 1300:10 st, 1332:14 st, 1901:14 st, 2551:10 st, 2587:10 m-u, 2960:16 r-u, 3023:14 r-u, 3024:14 m-u, 3127:18 r-u, 3165:14 m-u, 3213:14 m-u, 3312:14 m-u, 3359:22 m-u, 3374:18 m-u, 3380:18 m-u, 3384:20 r-u, 3441:18 st, 3441:30 r-u
 - `src/ovl/st00/ruin_objects.c`: 1389:15 r-u, 1412:48 A-st:STG_SET_BYTE_QUAD, 1623:10 st, 1636:50 r-s, 1637:50 r-s, 1638:42 r-s, 1639:42 r-s, 1640:42 r-s, 1641:42 r-s, 1643:50 r-s, 1644:50 r-s, 1645:42 r-s, 1646:42 r-s, 1647:42 r-s, 1648:42 r-s, 1649:23 m-s, 1650:27 c-s, 3242:43 r-s, 4146:17 r-u, 4147:10 st
 - `src/ovl/st02/flight_motion.c`: 414:51 r-s
-- `src/ovl/st03/text.c`: 2001:20 st, 2040:38 st, 2066:42 st, 2086:34 st, 2232:34 st, 2257:38 st
+- `src/ovl/st03/area_spawns_and_forest_scenes.c`: 2001:20 st, 2040:38 st, 2066:42 st, 2086:34 st, 2232:34 st, 2257:38 st
 - `src/ovl/st03/near_actors.c`: 1668:118 r-s, 1686:49 r-s, 1688:58 r-s, 1689:79 r-s, 1690:72 r-s, 2001:31 r-u, 2064:34 r-u, 2282:18 r-u, 2496:22 r-u
 - `src/ovl/st03/forest_dialog_partner.c`: 288:14 st, 389:47 r-s
 - `src/ovl/st03/talk_npcs.c`: 832:60 r-s, 846:64 r-s
 - `src/ovl/st03/leash_objects.c`: 568:31 r-s, 586:10 st
 - `src/ovl/st03/walkers.c`: 803:43 r-s
 - `src/ovl/st03/hoverers_tile_cubes.c`: 1422:10 st, 1464:18 st, 1481:14 st, 1505:14 st, 1505:25 r-u, 1506:22 c-s, 1515:18 st
-- `src/ovl/st04/text.c`: 936:56 A-st:STG_SET_BYTE_QUAD, 1232:31 r-u, 1294:34 r-u, 1512:18 r-u, 1716:22 r-u
+- `src/ovl/st04/area_spawns_and_near_actors.c`: 936:56 A-st:STG_SET_BYTE_QUAD, 1232:31 r-u, 1294:34 r-u, 1512:18 r-u, 1716:22 r-u
 - `src/ovl/st04/gate_tour_actors.c`: 1997:64 r-s, 2000:55 r-u, 2005:37 c-s, 2006:46 r-u
 - `src/ovl/st04/awards.c`: 283:39 c-s, 284:65 r-s, 432:30 c-s, 562:69 r-s, 565:55 r-u, 570:37 c-s, 571:46 r-u, 616:26 c-s
-- `src/ovl/st05/text.c`: 192:34 st, 379:48 A-st:STG_SET_BYTE_QUAD, 515:21 st, 530:18 st, 644:48 A-st:STG_SET_BYTE_QUAD, 693:57 A-st:STG_SET_BYTE_QUAD, 772:56 A-st:STG_SET_BYTE_QUAD, 1183:16 st, 1183:29 r-u, 1279:20 st, 1279:37 r-u, 1367:56 A-st:STG_SET_BYTE_QUAD
+- `src/ovl/st05/title_intro_raid_scenes.c`: 192:34 st, 379:48 A-st:STG_SET_BYTE_QUAD, 515:21 st, 530:18 st, 644:48 A-st:STG_SET_BYTE_QUAD, 693:57 A-st:STG_SET_BYTE_QUAD, 772:56 A-st:STG_SET_BYTE_QUAD, 1183:16 st, 1183:29 r-u, 1279:20 st, 1279:37 r-u, 1367:56 A-st:STG_SET_BYTE_QUAD
 - `src/ovl/st05/roamers_and_spawns.c`: 421:44 st, 458:48 A-st:STG_SET_BYTE_QUAD, 2466:130 r-s, 2485:52 r-s, 2488:61 r-s, 2490:82 r-s, 2492:71 r-s
 - `src/ovl/st05/near_actors.c`: 828:31 r-u, 889:34 r-u, 1107:18 r-u, 1297:22 r-u
 - `src/ovl/st05/talk_npcs.c`: 1008:58 A-st:STG_SET_BYTE_QUAD
@@ -639,7 +639,7 @@ No compare reads `f0E` unsigned; the unsigned reads are the arithmetic and index
 - `src/ovl/st05/tossed_object.c`: 875:76 r-s, 877:76 r-s, 879:76 r-s, 910:70 r-s
 - `src/ovl/st05/trial_opening.c`: 925:14 st, 1046:10 st, 1182:18 st
 - `src/ovl/st05/timed_trial.c`: 887:46 r-s, 896:32 r-s
-- `src/ovl/st06/text.c`: 123:58 A-st:STG_SET_BYTE_QUAD, 128:58 A-st:STG_SET_BYTE_QUAD, 539:73 A-st:STG_SET_BYTE_QUAD
+- `src/ovl/st06/area_spawns_and_city_hall_scenes.c`: 123:58 A-st:STG_SET_BYTE_QUAD, 128:58 A-st:STG_SET_BYTE_QUAD, 539:73 A-st:STG_SET_BYTE_QUAD
 - `src/ovl/st06/intro_scene.c`: 261:50 A-st:STG_SET_BYTE_QUAD, 316:54 A-st:STG_SET_BYTE_QUAD, 518:42 A-st:STG_SET_BYTE_QUAD
 - `src/ovl/st06/intro_cue_steps.c`: 502:32 st, 517:44 st, 540:44 st, 553:46 st, 573:46 st, 634:32 st, 682:16 st, 703:44 st, 719:50 st, 732:50 st, 768:44 st, 771:44 st, 781:44 st, 796:44 st, 802:44 st, 816:44 st, 831:44 st, 846:44 st, 893:32 st, 908:44 st, 931:44 st, 970:46 st, 990:46 st, 1049:32 st, 1097:16 st, 1118:44 st, 1135:32 st, 1184:44 st, 1187:44 st, 1197:44 st, 1212:44 st, 1218:44 st, 1232:44 st, 1247:44 st, 1262:44 st, 1294:42 A-st:STG_SET_BYTE_QUAD
 - `src/ovl/st06/cutscene_stage_step.c`: 236:38 st, 285:34 st
@@ -656,7 +656,7 @@ No compare reads `f0E` unsigned; the unsigned reads are the arithmetic and index
 - `src/ovl/st08/near_actors.c`: 165:25 st, 180:25 st, 190:25 st, 217:25 st, 225:25 st, 234:25 st, 241:25 st, 252:25 st, 276:25 st, 522:29 r-u, 585:28 r-u, 800:16 r-u, 1004:18 r-u, 1875:24 st, 1880:20 m-u, 1881:60 r-s, 1882:71 r-s, 1885:28 c-s, 1894:24 st, 1899:20 m-u, 1900:60 r-s, 1901:71 r-s, 1904:28 c-s
 - `src/ovl/st08/walkers_and_painter.c`: 349:16 st, 747:17 c-s, 752:8 st, 837:36 r-s, 854:10 st
 - `src/ovl/st08/awards_and_trials.c`: 874:16 st, 934:21 c-s, 938:21 st, 948:17 st, 953:17 st, 971:17 st, 981:17 st, 991:17 st, 1436:16 st, 1447:16 st, 1452:24 c-s, 1454:16 st, 1457:16 st, 1457:33 r-s, 1461:24 c-s, 1462:16 st, 1462:33 r-s, 1558:16 st, 1563:20 c-s, 1565:16 st, 1568:16 m-u, 1572:20 c-s, 1573:16 m-u, 1643:16 st, 1652:16 st, 1657:20 c-s, 1658:16 m-u, 1926:60 r-s, 1929:53 r-u, 1933:35 c-s, 1934:44 r-u, 2000:28 r-s, 2142:28 c-s, 2256:65 r-s, 2259:53 r-u, 2263:35 c-s, 2264:44 r-u, 2309:24 c-s, 2884:20 st
-- `src/ovl/st09/text.c`: 1894:29 r-u, 2056:22 st, 2058:22 st, 2064:22 st, 2066:22 st
+- `src/ovl/st09/stage_entry_and_linked_chaser.c`: 1894:29 r-u, 2056:22 st, 2058:22 st, 2064:22 st, 2066:22 st
 - `src/ovl/st09/ground_attacker.c`: 615:18 st
 - `src/ovl/st09/kind_actors.c`: 841:16 st
 - `src/ovl/st09/ground_objects.c`: 161:64 r-s, 165:50 r-u, 169:33 c-s, 177:46 r-u, 402:58 c-s, 945:16 st, 964:17 c-s, 1008:12 st, 1011:12 st, 1707:16 st, 1712:16 st, 3277:37 st, 3292:41 st, 3294:41 st
@@ -665,31 +665,31 @@ No compare reads `f0E` unsigned; the unsigned reads are the arithmetic and index
 - `src/ovl/st0a/near_actors.c`: 1199:29 r-u, 1262:28 r-u, 1480:16 r-u, 1695:18 r-u
 - `src/ovl/st0a/woods_boss.c`: 1001:47 r-s, 1014:31 c-s, 1273:42 A-st:STG_SET_BYTE_QUAD, 3431:15 st
 - `src/ovl/st0a/shots_and_particles.c`: 689:16 st, 691:16 st, 695:12 st, 706:30 r-s, 780:148 r-s, 861:8 st, 1454:8 st, 1490:8 m-u, 1909:12 st, 1922:12 st, 1938:12 st, 1989:26 c-s, 1989:54 m-s, 1989:72 c-s, 1999:22 st, 2043:26 r-s, 2044:52 st, 2054:20 st, 2097:26 r-s, 2098:52 st, 2108:20 st, 2407:43 r-s
-- `src/ovl/st0b/text.c`: 261:52 A-st:STG_SET_BYTE_QUAD
+- `src/ovl/st0b/lake_entry_scenes.c`: 261:52 A-st:STG_SET_BYTE_QUAD
 - `src/ovl/st0b/scene_and_near_actors.c`: 137:46 A-st:STG_SET_BYTE_QUAD, 741:46 A-st:STG_SET_BYTE_QUAD, 2013:16 st, 3483:31 r-u, 3546:34 r-u, 3764:18 r-u, 3979:22 r-u
 - `src/ovl/st0b/effects_and_shots.c`: 715:10 st, 725:32 r-s, 954:14 r-u, 956:21 r-u, 960:18 r-u, 1880:43 r-s, 2467:54 r-s, 2475:50 r-s, 2935:18 st, 2937:18 st, 2941:14 st, 2952:32 r-s, 3022:63 r-s, 3107:10 st, 3463:10 st, 3499:10 m-u, 4360:10 st, 4425:22 st, 4438:18 st, 4458:26 c-s, 4483:14 st, 4788:43 r-s, 4917:60 r-s, 4920:56 r-s, 4925:56 r-s
 - `src/ovl/st0b/lake_encounter.c`: 854:40 st, 1485:14 st, 1489:14 st, 1489:31 r-u, 1491:23 c-s
-- `src/ovl/st0c/text.c`: 91:73 A-st:STG_SET_BYTE_QUAD, 107:25 st, 123:36 st, 148:36 st, 219:77 A-st:STG_SET_BYTE_QUAD, 617:14 st, 622:14 st, 622:25 r-u, 624:23 c-s, 1575:31 r-u, 1632:34 r-u, 1837:18 r-u, 2037:22 r-u
+- `src/ovl/st0c/subgate_scene_and_near_actors.c`: 91:73 A-st:STG_SET_BYTE_QUAD, 107:25 st, 123:36 st, 148:36 st, 219:77 A-st:STG_SET_BYTE_QUAD, 617:14 st, 622:14 st, 622:25 r-u, 624:23 c-s, 1575:31 r-u, 1632:34 r-u, 1837:18 r-u, 2037:22 r-u
 - `src/ovl/st0c/turning_and_leashed_actors.c`: 780:47 r-s, 793:31 c-s, 1052:48 A-st:STG_SET_BYTE_QUAD, 1450:52 A-st:PS1_SET_BYTE_QUAD, 1787:18 st, 1789:18 st, 1793:14 st, 1804:32 r-s, 1865:116 r-s
-- `src/ovl/st0d/text.c`: 495:52 A-st:STG_SET_BYTE_QUAD, 910:52 A-st:STG_SET_BYTE_QUAD, 2625:10 st
+- `src/ovl/st0d/boat_shop_scenes.c`: 495:52 A-st:STG_SET_BYTE_QUAD, 910:52 A-st:STG_SET_BYTE_QUAD, 2625:10 st
 - `src/ovl/st0d/near_actors_and_awards.c`: 236:26 st, 246:26 st, 268:22 c-s, 292:18 st, 372:41 r-s, 375:42 r-s, 565:31 r-u, 627:34 r-u, 842:18 r-u, 1055:22 r-u, 1994:26 r-s, 2692:23 r-s, 3127:64 r-s, 3130:55 r-u, 3134:37 c-s, 3135:46 r-u, 3207:30 c-s, 3208:73 r-s, 3367:30 c-s, 3484:69 r-s, 3487:55 r-u, 3491:37 c-s, 3492:46 r-u, 3538:26 c-s
 - `src/ovl/st0e/ruins_actors.c`: 116:64 r-s, 120:58 r-u, 125:33 c-s, 133:46 r-u, 350:58 c-s, 1042:18 st, 1059:19 c-s, 1104:14 st, 1107:14 st, 1802:16 st, 1807:16 st, 3630:10 st
 - `src/ovl/st0e/switches_and_objects.c`: 528:18 st, 569:22 st, 584:22 st, 682:40 r-s, 683:26 st, 709:38 st, 715:34 st, 723:30 st, 727:38 st, 753:52 r-s, 761:17 r-u, 805:32 r-s, 806:111 r-s, 817:48 r-s, 818:51 r-s, 835:52 r-s, 836:55 r-s, 905:14 st, 1079:10 st, 1332:16 st, 1953:28 st, 1972:27 st, 2575:10 st
-- `src/ovl/st0f/text.c`: 753:29 r-u, 817:28 r-u, 1038:16 r-u, 1242:18 r-u
-- `src/ovl/st10/text.c`: 374:56 A-st:STG_SET_BYTE_QUAD, 1311:31 r-u, 1374:34 r-u, 1595:18 r-u, 1808:22 r-u
+- `src/ovl/st0f/area_spawns_and_near_actors.c`: 753:29 r-u, 817:28 r-u, 1038:16 r-u, 1242:18 r-u
+- `src/ovl/st10/area_spawns_and_near_actors.c`: 374:56 A-st:STG_SET_BYTE_QUAD, 1311:31 r-u, 1374:34 r-u, 1595:18 r-u, 1808:22 r-u
 - `src/ovl/st10/npcs_and_shooters.c`: 937:47 r-s, 950:31 c-s, 1209:48 A-st:STG_SET_BYTE_QUAD, 1605:52 A-st:PS1_SET_BYTE_QUAD, 1961:37 r-s, 1981:10 st
 - `src/ovl/st10/walker_and_shots.c`: 1005:18 st, 1007:18 st, 1011:14 st, 1022:32 r-s, 1082:142 r-s
 - `src/ovl/st10/award_events.c`: 233:18 st, 244:18 st, 249:22 c-s, 251:18 st, 254:18 m-u, 258:22 c-s, 259:18 m-u, 376:18 st, 381:22 c-s, 383:18 st, 386:18 m-u, 390:22 c-s, 391:18 m-u, 461:16 st, 470:18 st, 475:22 c-s, 476:18 m-u, 778:64 r-s, 781:55 r-u, 785:37 c-s, 786:46 r-u, 847:26 r-u, 998:30 c-s, 1112:69 r-s, 1115:55 r-u, 1119:37 c-s, 1120:46 r-u, 1165:26 c-s
-- `src/ovl/st11/text.c`: 928:31 r-u, 992:34 r-u, 1221:18 r-u, 1438:22 r-u
+- `src/ovl/st11/area_spawns_and_near_actors.c`: 928:31 r-u, 992:34 r-u, 1221:18 r-u, 1438:22 r-u
 - `src/ovl/st11/npcs_and_shooters.c`: 906:47 r-s, 919:31 c-s, 1176:48 A-st:STG_SET_BYTE_QUAD, 1763:18 st, 1765:18 st, 1769:14 st, 1780:32 r-s, 1846:116 r-s
 - `src/ovl/st12/near_actor_modes.c`: 330:31 r-u, 393:34 r-u, 612:18 r-u, 826:22 r-u
 - `src/ovl/st12/npcs_and_leash_obj.c`: 756:36 r-s, 773:10 st
 - `src/ovl/st12/route_facing_actor.c`: 554:41 r-s, 557:42 r-s
-- `src/ovl/st13/text.c`: 1039:10 st, 1073:21 r-u, 1074:14 st, 1141:10 st, 1177:10 m-u, 1615:14 st, 1628:14 st, 1644:14 st, 1699:26 c-s, 1699:44 m-u, 1699:67 c-s, 1709:22 st, 1756:26 c-s, 1756:44 m-u, 1756:67 c-s, 1766:22 st, 1813:26 c-s, 1813:44 m-u, 1813:67 c-s, 1823:22 st
+- `src/ovl/st13/stage_entry_and_ruins_foes.c`: 1039:10 st, 1073:21 r-u, 1074:14 st, 1141:10 st, 1177:10 m-u, 1615:14 st, 1628:14 st, 1644:14 st, 1699:26 c-s, 1699:44 m-u, 1699:67 c-s, 1709:22 st, 1756:26 c-s, 1756:44 m-u, 1756:67 c-s, 1766:22 st, 1813:26 c-s, 1813:44 m-u, 1813:67 c-s, 1823:22 st
 - `src/ovl/st13/objects_and_actors.c`: 544:18 st, 585:22 st, 600:22 st, 708:40 r-s, 709:26 st, 735:38 st, 741:34 st, 749:30 st, 753:38 st, 781:52 r-s, 789:17 r-u, 838:32 r-s, 839:111 r-s, 850:48 r-s, 851:51 r-s, 868:52 r-s, 869:55 r-s, 954:14 st, 1146:10 st, 1410:16 st, 1933:28 st, 1952:27 st, 2434:31 r-u, 2496:34 r-u, 2711:18 r-u, 2913:22 r-u, 3846:64 r-s, 3850:55 r-u, 3855:33 c-s, 3863:46 r-u, 4091:58 c-s, 4671:18 st, 4692:17 c-s, 4738:14 st, 4741:14 st, 5483:16 st, 5488:16 st, 6477:31 r-s, 6495:10 st
 - `src/ovl/st13/actor4e0.c`: 1532:10 st
 - `src/ovl/st13/tile_scripts_boss_trio.c`: 267:18 st, 284:14 st, 310:14 st, 310:25 r-u, 311:22 c-s, 320:18 st
-- `src/ovl/st14/text.c`: 274:56 A-st:STG_SET_BYTE_QUAD
+- `src/ovl/st14/stage_entry_and_scene_25.c`: 274:56 A-st:STG_SET_BYTE_QUAD
 - `src/ovl/st14/lake_scene.c`: 77:77 A-st:STG_SET_BYTE_QUAD, 174:16 st, 178:16 m-u, 201:14 st
 - `src/ovl/st14/stage_objects.c`: 589:18 st, 630:22 st, 645:22 st, 748:40 r-s, 749:26 st, 775:38 st, 781:34 st, 789:30 st, 793:38 st, 820:52 r-s, 828:17 r-u, 876:32 r-s, 877:111 r-s, 888:48 r-s, 889:51 r-s, 906:52 r-s, 907:55 r-s, 991:14 st, 1178:10 st, 1437:16 st, 1779:28 st, 1798:27 st, 2472:10 st, 2718:29 r-u, 2882:22 st, 2884:22 st, 2890:22 st, 2892:22 st
 - `src/ovl/st14/actor_attacks.c`: 603:18 st
@@ -704,13 +704,13 @@ No compare reads `f0E` unsigned; the unsigned reads are the arithmetic and index
 - `src/ovl/st17/air_battle_timeline.c`: 154:21 st, 521:21 st, 593:16 st, 643:20 st, 772:50 st, 789:50 st, 806:46 st, 949:52 A-st:STG_SET_BYTE_QUAD, 1593:58 A-st:STG_SET_BYTE_QUAD, 2172:58 A-st:STG_SET_BYTE_QUAD
 - `src/ovl/st17/timeline_and_tint_scenes.c`: 734:52 A-st:STG_SET_BYTE_QUAD
 - `src/ovl/st18/takeoff.c`: 492:26 A-st:STG_SET_BYTE_PAIR, 760:31 r-u, 761:18 st, 766:27 r-u, 767:18 st, 772:44 r-u, 1095:45 r-u
-- `src/ovl/st19/text.c`: 528:29 r-u, 591:28 r-u, 806:16 r-u, 1019:18 r-u, 1821:20 c-s, 1831:8 st, 2770:16 st
+- `src/ovl/st19/near_actors_and_gun_foes.c`: 528:29 r-u, 591:28 r-u, 806:16 r-u, 1019:18 r-u, 1821:20 c-s, 1831:8 st, 2770:16 st
 - `src/ovl/st19/proximity_actor_shots.c`: 1192:16 st, 1194:16 st, 1198:12 st, 1209:30 r-s, 1276:32 r-s, 1364:8 st
 - `src/ovl/st19/awards_and_effects.c`: 1083:16 st, 1094:16 st, 1100:24 c-s, 1102:16 st, 1105:16 st, 1105:33 r-s, 1109:24 c-s, 1110:16 st, 1110:33 r-s, 1219:16 st, 1224:24 c-s, 1226:16 st, 1229:16 st, 1229:33 r-s, 1233:24 c-s, 1234:16 st, 1234:33 r-s, 1318:16 st, 1323:24 c-s, 1324:16 st, 1324:33 r-s, 1604:60 r-s, 1607:53 r-u, 1611:35 c-s, 1612:44 r-u, 1676:39 c-s, 1677:65 r-s, 1823:28 c-s, 1938:65 r-s, 1941:53 r-u, 1945:35 c-s, 1946:44 r-u, 1992:24 c-s, 2063:43 r-s, 2186:43 r-s, 2189:39 r-s, 2194:39 r-s
 - `src/ovl/st19/sparks_and_particles.c`: 529:12 st, 529:21 r-u, 542:14 st, 542:26 r-u, 569:31 r-u, 630:10 st, 816:46 A-st:STG_SET_BYTE_QUAD
 - `src/ovl/st19/cutscene_cues.c`: 1222:18 st
 - `src/ovl/st19/script_actors.c`: 571:12 m-u, 833:14 st, 833:25 r-u, 836:19 c-s
-- `src/ovl/st1a/text.c`: 329:52 A-st:STG_SET_BYTE_QUAD
+- `src/ovl/st1a/main_gate_scenes.c`: 329:52 A-st:STG_SET_BYTE_QUAD
 - `src/ovl/st1a/finale_scene.c`: 1269:29 r-u, 1434:22 st, 1436:22 st, 1442:22 st, 1444:22 st
 - `src/ovl/st1a/near_actor_modes.c`: 536:18 st, 881:34 r-u, 938:43 r-u, 1146:18 r-u, 1355:28 r-u, 2178:18 r-u, 2185:12 st, 2185:26 r-u
 - `src/ovl/st1a/ground_actors.c`: 35:16 st, 169:20 st, 172:24 c-s, 180:20 st, 180:34 r-u, 320:64 r-s, 324:50 r-u, 328:33 c-s, 336:46 r-u, 551:58 c-s, 2382:26 st, 2384:30 c-s, 2393:30 st, 2404:30 c-s, 2409:30 st, 2412:37 c-s, 2425:30 st, 2444:30 c-s, 2450:30 st, 2454:37 c-s, 2491:30 st, 2520:14 st, 2550:14 st, 2579:14 st
@@ -719,19 +719,19 @@ No compare reads `f0E` unsigned; the unsigned reads are the arithmetic and index
 - `src/ovl/st1a/foe_part_pose.c`: 81:39 r-u
 - `src/ovl/st1a/quad_actors_shutters.c`: 1440:38 c-s, 1443:46 r-u, 1444:30 st, 1494:38 c-s, 1497:46 r-u, 1498:30 st, 1548:38 c-s, 1551:46 r-u, 1552:30 st, 1578:25 c-s, 1581:17 m-u, 1582:25 c-s, 1598:25 c-s, 1601:17 m-u, 1602:25 c-s, 1608:21 c-s, 1652:38 c-s, 1655:46 r-u, 1656:30 st, 1677:10 st, 1677:21 r-u, 1679:18 c-s, 1698:24 m-u, 1699:36 c-s, 1717:25 r-s, 1743:13 st
 - `src/ovl/st1a/effects.c`: 82:28 c-s, 85:28 r-u, 86:16 st, 153:20 st, 180:58 r-u, 181:10 st, 242:51 r-s, 258:13 st, 350:19 r-u, 353:14 st, 353:25 r-u, 379:12 st, 398:16 st, 422:20 st, 818:13 st, 1424:44 r-s, 1427:44 r-s
-- `src/ovl/st1b/text.c`: 925:16 st, 1134:23 st, 1231:16 st
+- `src/ovl/st1b/flutter_story_scenes.c`: 925:16 st, 1134:23 st, 1231:16 st
 - `src/ovl/st1b/near_actor_modes.c`: 245:31 r-u, 304:34 r-u, 524:18 r-u, 738:22 r-u
 - `src/ovl/st1b/npcs_and_scene_anims.c`: 578:58 r-s, 581:40 r-s
 - `src/ovl/st1b/facing_dialogue.c`: 85:18 st
 - `src/ovl/st1b/leash_obj.c`: 308:44 r-s, 326:10 st
 - `src/ovl/st1b/route_tiles_refill.c`: 395:41 r-s, 398:42 r-s, 641:10 st, 681:18 st, 698:14 st, 717:14 st, 717:25 r-u, 718:22 c-s, 727:18 st, 806:10 st, 810:42 r-u
 - `src/ovl/st1c/museum.c`: 335:29 r-u, 398:28 r-u, 617:16 r-u, 822:18 r-u
-- `src/ovl/st1d/text.c`: 210:16 st, 233:16 st, 427:28 c-s, 904:37 c-s, 911:22 c-s, 912:28 r-u, 913:54 r-s, 914:20 m-u, 916:20 m-u, 920:20 m-u, 948:26 c-s, 954:21 st, 954:35 r-u, 958:21 st, 958:36 r-u, 992:43 c-s, 1042:36 st, 1069:36 st, 1097:32 st, 1124:32 st, 1166:29 c-s, 1203:29 c-s, 1215:29 c-s, 1247:21 c-s, 1267:22 c-s, 1283:30 c-s
+- `src/ovl/st1d/stage_entry_and_path_actor.c`: 210:16 st, 233:16 st, 427:28 c-s, 904:37 c-s, 911:22 c-s, 912:28 r-u, 913:54 r-s, 914:20 m-u, 916:20 m-u, 920:20 m-u, 948:26 c-s, 954:21 st, 954:35 r-u, 958:21 st, 958:36 r-u, 992:43 c-s, 1042:36 st, 1069:36 st, 1097:32 st, 1124:32 st, 1166:29 c-s, 1203:29 c-s, 1215:29 c-s, 1247:21 c-s, 1267:22 c-s, 1283:30 c-s
 - `src/ovl/st1d/linked_obj.c`: 1260:29 r-u, 1421:22 st, 1423:22 st, 1429:22 st, 1431:22 st
 - `src/ovl/st1d/patrol_actors.c`: 545:18 st, 869:14 st, 1558:18 st, 1577:17 c-s, 1621:14 st, 1624:14 st
 - `src/ovl/st1d/gunner_and_patrol.c`: 176:16 st, 181:16 st, 330:10 m-u, 383:21 r-u, 405:40 st, 406:59 st, 453:25 r-u, 524:23 r-u, 530:23 r-u, 536:23 r-u, 542:23 r-u, 559:16 r-u, 911:26 st, 913:34 c-s, 923:30 st, 934:27 r-u, 940:30 st, 958:30 st, 975:27 r-u, 981:30 st, 1021:30 st, 1050:14 st, 1080:14 st, 1109:14 st, 1350:25 st, 1360:20 st, 1370:13 st, 1370:27 r-u, 1397:40 c-s, 1398:75 r-s, 1848:18 st, 1869:17 c-s, 1914:14 st, 1917:14 st
 - `src/ovl/st1d/enemy_shots.c`: 179:16 st, 184:16 st, 337:18 st, 339:18 st, 343:14 st, 354:32 r-s, 410:120 r-s, 507:14 st, 520:14 st, 536:14 st, 581:22 c-s, 581:40 st, 581:51 r-u, 581:80 r-s, 591:22 st, 630:22 c-s, 630:40 st, 630:55 r-s, 630:73 c-s, 640:22 st, 679:22 c-s, 679:40 st, 679:55 r-s, 679:73 c-s, 689:22 st
 - `src/ovl/st1d/key_door.c`: 512:19 st, 514:19 st, 531:19 c-s, 559:23 r-u, 576:19 st
 - `src/ovl/st1d/interactive_object.c`: 91:64 r-s, 95:55 r-u, 99:33 c-s, 107:46 r-u, 324:58 c-s
-- `src/ovl/st1e/text.c`: 586:16 st, 1184:21 c-s, 1185:44 r-u, 1187:25 r-u
+- `src/ovl/st1e/ending_scene.c`: 586:16 st, 1184:21 c-s, 1185:44 r-u, 1187:25 r-u
 - `src/ovl/st1e/sprite_scroll_textures.c`: 265:10 st

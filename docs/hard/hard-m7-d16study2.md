@@ -93,7 +93,7 @@ File-disjoint groups for (a′), by overlay:
 - Group 2: 136 sites: st08 (4 files, 37 sites), st19 (3 files, 27 sites), st06 (4 files, 19 sites), st0d (2 files, 14 sites), st0c (2 files, 12 sites), st11 (3 files, 10 sites), st1d (3 files, 7 sites), st17 (2 files, 6 sites), shl_09 (1 files, 2 sites), st18 (1 files, 2 sites)
 - Group 3: 136 sites: st0e (2 files, 28 sites), st1a (5 files, 28 sites), st03 (4 files, 25 sites), st04 (2 files, 16 sites), st12 (5 files, 11 sites), st02 (2 files, 10 sites), st1b (3 files, 8 sites), st07 (1 files, 5 sites), st0a (2 files, 4 sites), shl_0b (1 files, 1 sites)
 
-Files for (a): `st05/stage_objects.c`, `st08/awards_and_trials.c`, `st14/boss_and_lake_group.c`. Files for (b): `include/ovl/stgrec.h` (lane6's branch also changes it), plus the cast sites of `f370`: `st09/text.c` (1), `st0e/ruins_actors.c` (4, one of them with the `u8 *` base), `st1d/text.c` (1), `st1d/linked_obj.c` (1).
+Files for (a): `st05/stage_objects.c`, `st08/awards_and_trials.c`, `st14/boss_and_lake_group.c`. Files for (b): `include/ovl/stgrec.h` (lane6's branch also changes it), plus the cast sites of `f370`: `st09/stage_entry_and_linked_chaser.c` (1), `st0e/ruins_actors.c` (4, one of them with the `u8 *` base), `st1d/stage_entry_and_path_actor.c` (1), `st1d/linked_obj.c` (1).
 
 Files other branches change (`git diff --name-only master...<branch>`, src only): farmhits 13, swfix 19, lane3 0, lane4 9, lane6 6. Of the A2 files, 28 (180 sites) are on one of them: swfix 13 files / 85 sites, lane4 6 / 57, farmhits 7 / 30, lane6 2 / 8. Sweep those files after those branches merge, or expect routine conflicts:
 
@@ -113,14 +113,14 @@ Files other branches change (`git diff --name-only master...<branch>`, src only)
 - `st09/leapers.c`: farmhits, 2 sites
 - `st0a/shots_and_particles.c`: lane4, 3 sites
 - `st0b/effects_and_shots.c`: swfix, 8 sites
-- `st10/text.c`: farmhits, 1 sites
-- `st11/text.c`: swfix, 1 sites
+- `st10/area_spawns_and_near_actors.c`: farmhits, 1 sites
+- `st11/area_spawns_and_near_actors.c`: swfix, 1 sites
 - `st12/walker_route_actor.c`: swfix, 2 sites
 - `st13/objects_and_actors.c`: farmhits, 11 sites
 - `st14/stage_objects.c`: lane4, 9 sites
 - `st14/boss_and_lake_group.c`: lane6, 4 sites
 - `st17/point_actors_shots.c`: farmhits, 5 sites
-- `st19/text.c`: lane4, 1 sites
+- `st19/near_actors_and_gun_foes.c`: lane4, 1 sites
 - `st19/proximity_actor_shots.c`: swfix, 6 sites
 - `st1a/boss_and_shots.c`: swfix, 4 sites
 - `st1a/effects.c`: swfix, 1 sites

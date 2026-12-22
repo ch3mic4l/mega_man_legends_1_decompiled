@@ -9,7 +9,7 @@
   kind: "baseline"
   tool: "extentlint"
   rule: "LINT"
-  file: "src/ovl/st12/text.c"
+  file: "src/ovl/st12/gate_entry_scene_and_tile_cubes.c"
   function: "Stg_tile_cube_init"
   text: "line +4: `Table_lookup_entry_stage((u8 *)o, (u8 *)o + 3);` offsets a byte view of a record (`(u8 *)NAME + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "0547d198a165a92fc31f74b1ed82defd3a0f780689f5ca4af49dfc0368dd8a24"

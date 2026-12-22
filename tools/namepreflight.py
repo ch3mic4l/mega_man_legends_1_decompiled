@@ -2560,7 +2560,7 @@ def leftover_names(repo, tip, entries, cache):
             rest = [n for n, us in named.items() if not us]
             if ovl and others and not mine:
                 # a shared file whose lines place the name only in other units (test data such as
-                # `"src/ovl/st05/text.c": ... func_80105D08`): its unplaced lines are theirs too
+                # `"src/ovl/st05/title_intro_raid_scenes.c": ... func_80105D08`): its unplaced lines are theirs too
                 notes.append(f"- attributed: `{path}:{','.join(map(str, rest)) or '-'}` name `{old}`, which the file "
                              f"places in {', '.join(others)} only (not {u}): not counted for {u} {e['addr']} -> `{e['new']}`")
             elif not own_v:

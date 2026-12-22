@@ -37,7 +37,7 @@ void pc_hook_cpu_light_skip(void);
 void pc_hook_cpu_light_prim(void);
 void pc_hook_cpu_mask_halfword(int set);
 
-/* A MATRIX (include/psyq/libgte.h) whose translation part the game's code never sets but copies on (src/ovl/st00/text.c, St00_step_slot0_offset_attachment: the
+/* A MATRIX (include/psyq/libgte.h) whose translation part the game's code never sets but copies on (src/ovl/st00/stage_entry_and_intro_cues.c, St00_step_slot0_offset_attachment: the
  * output of MulMatrix0, which leaves the translation of its result alone). On the PS1 the copy carries whatever the stack held; here the
  * three translation words are set to 0 so the copy is defined. The rotation part is not touched. `m` is a `MATRIX *`. */
 void pc_hook_matrix_trans_zero(void *m);
@@ -56,7 +56,7 @@ void pc_hook_sound_request(int cmd);
 void pc_hook_support_init(void);
 int pc_hook_support_frame(void);
 
-/* The marker object of the stage-19 overlay (Stg_particle_emitter_spawn_warmed, func_8010E99C, src/ovl/st19/text.c, St19_apply_body_and_part_damage and its second caller): the original passes five of the function's six
+/* The marker object of the stage-19 overlay (Stg_particle_emitter_spawn_warmed, func_8010E99C, src/ovl/st19/near_actors_and_gun_foes.c, St19_apply_body_and_part_damage and its second caller): the original passes five of the function's six
  * arguments, and the sixth (`flag`: bit 0x20 of the object's byte +6 is set or cleared by it) is whatever the caller's stack held at sp+0x14, a value that cannot be recovered.
  * The PC side makes the typed six-argument call with flag 0: the project's native residue policy (src/pc/runtime/hooks.c), not a proven PS1 value. `pos` is a `u16 *` (three
  * halfwords); the result is the host pointer of the object (0 when the pool is full), which the caller stores with PS1_A. */

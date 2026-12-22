@@ -169,7 +169,20 @@ def generate(root, b, mingw, flags_of, elf, out, repo_root=DEFAULT_REPO_ROOT):
     target_root = str(repo_root).replace("\\", "\\\\").replace('"', '\\"')
     root_define = shlex.quote('-DPC_REPO_ROOT="%s"' % target_root).replace("$", "$$")
     sdl_inc = f"-I{sdl_install}/include"
-    rt_objs = objects(src["runtime"], lambda rel: rt_flags)
+    # m7-vkbase1 (shared M11 block): the 2.0 Vulkan renderer's sources, as tools/pc/configure_pc.py builds them. With MML_VK=1 they
+    # compile against the pinned headers (the same plain C headers; `vulkan-1.dll` is opened at run time) and the SPIR-V headers the
+    # host's pinned compiler makes; without it they are empty translation units. The comparison harness is not built for Windows yet.
+    vk = cp.vk_build(root)
+    vk_flags, vk_headers = [], []
+    if vk:
+        n.rule("glsl", command=f"{vk['glslang']} -V --quiet --vn $vn -o $out $in", description="GLSL $in")
+        for shader in cp.VK_SHADERS:
+            stem = shader.replace(".", "_")
+            vk_headers.append(edge(f"{b}/vk/{stem}.spv.h", "glsl", f"{cp.VK_SRC_DIR}shaders/{shader}", variables={"vn": f"{stem}_spv"}))
+        vk_flags = ["-DMML_VK", "-isystem", f"{vk['sdk']}/include", f"-I{b}/vk"]
+    rt_objs = objects([r for r in src["runtime"] if not r.startswith(cp.VK_SRC_DIR)], lambda rel: rt_flags)
+    rt_objs += objects([r for r in src["runtime"] if r.startswith(cp.VK_SRC_DIR)], lambda rel: rt_flags + vk_flags,
+                       order_only=vk_headers or None)
     sdl_objs = objects(src["sdl"], lambda rel: rt_flags + [sdl_inc], order_only=sdl_stamp[1])
     libgame = edge(f"{b}/libgame.a", "ar", game_objs)
     libpcovl = edge(f"{b}/libpcovl.a", "ar", ovl_objs)

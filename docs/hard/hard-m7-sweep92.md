@@ -76,7 +76,7 @@ The twin of `func_8011E9E8` above (the limits 0x59C and 0x973, the point read as
 Two `StgPos` by value and two `s32`: `((w + (a.x - b.x)) & 0xFFFF) < ((s32)(w << 16) >> 15)`, then the same for z. 17 differing lines (score 527): the argument spills are
 stored in another order and the result again goes through `a1` instead of `v0`.
 
-### func_80100A7C (`src/ovl/st16/text.c`, 168 B)
+### func_80100A7C (`src/ovl/st16/flight_scene_cues.c`, 168 B)
 The title-controller step like `func_80100A08`, but the target computes `&D_800B51B0` into `s1` before the first test (a saved register for an address used only after the
 call): a local `pl = (PL_WORK *)D_800B51B0` at the top gets 9 differing lines (score 60), the plain form 22 lines (164 B against 168 B, score 794). The early address is a
 scheduling device, so it stays assembly.

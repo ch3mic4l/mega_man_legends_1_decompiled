@@ -254,7 +254,7 @@ def test_overlay_link_uses_main_symbols_not_just_symbols(monkeypatch):
         opts))
     monkeypatch.setattr(Path, "read_text", lambda self, *a, **k: "")
     monkeypatch.setattr(configure, "parse_ld_objects", lambda text, build: [
-        ("build/us/ovl/st05/src/ovl/st05/text.c.o", "src/ovl/st05/text.c"),
+        ("build/us/ovl/st05/src/ovl/st05/title_intro_raid_scenes.c.o", "src/ovl/st05/title_intro_raid_scenes.c"),
         ("build/us/ovl/st05/asm/us/ovl/st05/data/head.data.s.o", "asm/us/ovl/st05/data/head.data.s")])
     out = configure.build_overlay(n, "st05", OVERLAYS["st05"], "us", configure.unit_compiler(COMPILERS, "overlays"))
     text = buf.getvalue()
@@ -264,7 +264,7 @@ def test_overlay_link_uses_main_symbols_not_just_symbols(monkeypatch):
     assert "build build/us/ovl/st05.undefined.ld: filter_undefined" in text
     assert "baseline = config/symbols.us.main.psyq.txt --baseline config/symbols.us.main.txt" in text
     assert "build build/us/ovl/st05.bin: objcopy build/us/ovl/st05.elf" in text
-    assert "build build/us/ovl/st05/src/ovl/st05/text.c.o: cc_overlays src/ovl/st05/text.c" in text
+    assert "build build/us/ovl/st05/src/ovl/st05/title_intro_raid_scenes.c.o: cc_overlays src/ovl/st05/title_intro_raid_scenes.c" in text
 
 
 def test_makefile_caps_ninja_jobs():

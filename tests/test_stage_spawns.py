@@ -1,6 +1,7 @@
 """tools/pc/stage_spawns.py on synthetic overlays (no game bytes): the two per-area tables bounded by the next symbol, the spawn lists' player-0
 entries, the door entries of every overlay that lead into the stage (local doors with an all-zero destination left out), the order and the
 duplicates, the fallback, the `auto` pick, the C table names, and the verdict on --jev-log lines (m7-stagecard1)."""
+import re
 import struct
 import sys
 from pathlib import Path
@@ -178,3 +179,149 @@ def test_the_overlay_source_is_text_c_or_the_only_c_file(tmp_path, monkeypatch, 
     else:
         ss.Overlay.load(tmp_path, 1)
         assert seen and seen[0] == f"/* {picked} */\n"
+
+
+INVENTORY = "units:\n- {id: st01}\n- {id: st02}\n"
+
+
+def segment_tree(tmp_path, files, table, inventory=INVENTORY):
+    (tmp_path / "src/ovl/st01").mkdir(parents=True)
+    (tmp_path / "config").mkdir()
+    for f in files:
+        (tmp_path / "src/ovl/st01" / f).write_text("")
+    if table is not None:
+        (tmp_path / "config/ovl_segment_names.yaml").write_text(table)
+    if inventory is not None:
+        (tmp_path / "config/overlays.us.yaml").write_text(inventory)
+    return tmp_path
+
+
+@pytest.mark.parametrize("files, table, picked", [
+    (("entry_scene.c", "b.c"), "st01:\n  text: entry_scene\n  text_80101000: b\n", "entry_scene.c"),    # a split overlay renamed whole (m7-textnames1)
+    (("text.c", "b.c"), "st01:\n  text_80101000: b\n", "text.c"),                                        # its first file not renamed: no `text` row
+    (("text.c", "b.c"), "st02:\n  text: other\n", "text.c"),                                             # another overlay's row says nothing here
+    (("text.c", "b.c"), "st01:\n  text: gone\n", "gone.c"),                                              # the row wins: load() then finds no file
+    (("text.c", "b.c"), None, "text.c"),                                                                  # no table in the tree
+])
+def test_the_first_source_is_the_one_the_segment_table_names(tmp_path, files, table, picked):
+    assert ss.first_source(segment_tree(tmp_path, files, table), "st01") == tmp_path / "src/ovl/st01" / picked
+
+
+@pytest.mark.parametrize("table, inventory", [
+    ("st01: [", INVENTORY),                              # no YAML
+    ("st01:\n  text: Bad-Name\n", INVENTORY),            # refused by the table's own parser
+    ("st09:\n  text: other\n", INVENTORY),               # a unit the inventory does not have
+    ("st01:\n  text: entry_scene\n", None),              # the inventory is missing
+    ("st01:\n  text: entry_scene\n", "units: 3\n"),      # the inventory has no unit list
+    ("st01:\n  text: entry_scene\n", "other: []\n"),
+])
+def test_an_unusable_segment_table_is_a_setup_error(tmp_path, table, inventory):
+    root = segment_tree(tmp_path, ("text.c",), table, inventory)       # text.c is there, and is not guessed
+    with pytest.raises(ss.SetupError, match="segment names cannot be read"):
+        ss.first_source(root, "st01")
+
+
+ENTRY_ROW = "st01:\n  text: entry_scene\n"
+FULL_UNIT = ("expected:\n  total: 1\nactual:\n  total: 1\nunits:\n- id: st01\n  kind: stage\n  name: STAGE_TITLE\n  vram: '0x80100000'\n  size: 8192\n"
+             "  sha1: '00'\n  entry_table: pointer_table\n  archives:\n  - archive: ST01.BIN\n    chunk: 0\n")
+
+
+@pytest.mark.parametrize("inventory, ids", [
+    (FULL_UNIT, ["st01"]),                                                     # every key tools/inventory.py writes, block collections
+    ("units:\n- id: st01\n- id: shl_0a\n- id: support\n", ["st01", "shl_0a", "support"]),     # the three id forms, in file order
+    ("{units: [{id: st01}, {id: st1e}]}\n", ["st01", "st1e"]),                 # flow collections
+    ("units: [{id: support}, {id: st02}, {id: st01}]\n", ["support", "st02", "st01"]),           # any order: no unit's place says anything
+    ("units:\n- id: 'st01'\n", ["st01"]),                                      # a single-quoted scalar
+    ('"units":\n- "id": "st01"\n', ["st01"]),                                  # double-quoted scalars, a key too
+    ('expected: {"<<": 1}\nactual: {\'<<\': 1}\nunits: [{id: st01}]\n', ["st01"]),            # quoted, `<<` is a string, no merge key
+    ("? units\n: - ? id\n    : st01\n", ["st01"]),                            # explicit scalar keys
+    ("expected:\nactual: {}\nunits: [{id: st01, name: }]\n", ["st01"]),       # an empty value where this tool reads none
+    ("\ufeffunits: [{id: st01}]\n", ["st01"]),                                 # a byte order mark
+    ("# a comment\n---\nunits:\n- id: st01  # another\n...\n", ["st01"]),     # comments, explicit document markers
+])
+def test_the_accepted_inventory_forms(tmp_path, inventory, ids):
+    root = segment_tree(tmp_path, ("entry_scene.c",), ENTRY_ROW, inventory)
+    assert ss.inventory_ids(root / "config/overlays.us.yaml") == ids
+    assert ss.first_source(root, "st01").name == "entry_scene.c"
+
+
+@pytest.mark.parametrize("inventory, why", [
+    ("units: [{id: st99, id: st01}]\n", "duplicate key `id`"),                 # the review's first example: the last id won
+    ("units: [{id: st02}]\nunits: [{id: st01}]\n", "duplicate key `units`"),   # its second: the last list won
+    ("units: [{id: st01, archives: [{chunk: 0, chunk: 1}]}]\n", "duplicate key `chunk`"),        # below the keys this tool reads
+    ("expected: {stage: 1, stage: 2}\nunits: [{id: st01}]\n", "duplicate key `stage`"),
+    ("units: [{id: st01}, {id: st02}, {id: st01}]\n", "the id `st01` is there twice"),
+    ("units: [{id: st01}, {id: ST02}]\n", "`ST02` is not a unit id"),
+    ("units: [{id: st01}, {id: st1}]\n", "`st1` is not a unit id"),
+    ("units: [{id: st01}, {id: \"st02\\n\"}]\n", "is not a unit id"),          # a trailing newline
+    ("units: [{id: st01}, {id: 7}]\n", "`7` is not a unit id"),
+    ("units: [{id: st01}, {id: }]\n", "`` is not a unit id"),
+    ("units: [{id: st01}, {id: [st02]}]\n", "is not a unit id"),
+    ("units: [{id: st01}, {kind: stage}]\n", "`None` is not a unit id"),       # no id
+    ("units: [{id: st01}, st02]\n", "unit #1 is not a mapping"),
+    ("units: [{id: st01, extra: 1}]\n", "unit #0 is not a mapping of"),        # a key the inventory does not have
+    ("units: [{id: st01, <<: {kind: stage}}]\n", "merge key `<<`"),            # the merge key: in a unit,
+    ("<<: {expected: 1}\nunits: [{id: st01}]\n", "merge key `<<`"),            # in the document's mapping,
+    ("expected: {<<: {total: 1}}\nunits: [{id: st01}]\n", "merge key `<<`"),   # and below the keys this tool reads (the review's two examples)
+    ("actual: {<<: {total: 1}}\nunits: [{id: st01}]\n", "merge key `<<`"),
+    ("units: [{id: st01, archives: [{<<: {chunk: 0}}]}]\n", "merge key `<<`"),
+    ("expected:\n  stage:\n    <<: 1\nunits: [{id: st01}]\n", "merge key `<<`"),                # block style, one level deeper
+    ("actual:\n  ? <<\n  : {total: 1}\nunits: [{id: st01}]\n", "merge key `<<`"),               # an explicit key
+    ("units: [{id: st01, archives: [[{a: {<<: [{b: 1}]}}]]}]\n", "merge key `<<`"),             # through sequences
+    ("units: []\n", "non-empty list `units`"),
+    ("units: {id: st01}\n", "non-empty list `units`"),
+    ("units:\n", "non-empty list `units`"),
+    ("other: 1\nunits: [{id: st01}]\n", "expected a mapping of"),
+    ("- {id: st01}\n", "expected a mapping of"),
+    ("st01\n", "expected a mapping of"),
+    ("units: [{id: st02}]\n", "no unit `st01`"),                              # a whole inventory without the overlay asked for
+    ("", "0 YAML documents"),
+    ("# nothing\n", "0 YAML documents"),
+    ("units: [{id: st01}]\n---\nunits: [{id: st01}]\n", "2 YAML documents"),
+    ("units: [{id: st01}\n", "not valid YAML"),                               # a half-written file
+    ("%YAML 1.1\n---\nunits: [{id: st01}]\n", "a directive (%YAML)"),
+    ("%TAG ! tag:x,2000:\n---\nunits: [{id: st01}]\n", "a directive (%TAG)"),
+    ("%OTHER a\n---\nunits: [{id: st01}]\n", "a directive (%OTHER)"),        # one PyYAML skips without a word
+    ("units: [&a {id: st01}]\n", "an anchor"),
+    ("units: [{id: st01, name: *a}]\n", "an alias"),
+    ("units: [{id: !!str st01}]\n", "an explicit tag"),
+    ("units:\n- id: |-\n    st01\n", "literal block scalar"),
+    ("units:\n- id: >-\n    st01\n", "folded block scalar"),
+    ("units: [{id: st01, [a]: 1}]\n", "as a key is not allowed"),
+    ("units: " + "[" * 5000 + "]" * 5000 + "\n", "RecursionError"),
+])
+def test_a_refused_inventory_is_a_setup_error(tmp_path, inventory, why):
+    root = segment_tree(tmp_path, ("text.c", "entry_scene.c"), ENTRY_ROW, inventory)       # both files are there, neither is guessed
+    with pytest.raises(ss.SetupError, match="segment names cannot be read") as e:
+        ss.first_source(root, "st01")
+    assert why in str(e.value)
+
+
+@pytest.mark.parametrize("unreadable", ["not utf-8", "a folder"])
+def test_an_unreadable_inventory_is_a_setup_error(tmp_path, unreadable):
+    root = segment_tree(tmp_path, ("text.c", "entry_scene.c"), ENTRY_ROW, None)
+    path = root / "config/overlays.us.yaml"
+    path.write_bytes(b"units: [{id: st01}] # \xff\n") if unreadable == "not utf-8" else path.mkdir()
+    with pytest.raises(ss.SetupError, match="segment names cannot be read"):
+        ss.first_source(root, "st01")
+
+
+def test_the_inventory_of_this_tree_is_accepted():
+    ids = ss.inventory_ids(ROOT / "config/overlays.us.yaml")
+    assert len(ids) == 44 and ids[:ss.NSTAGES] == [f"st{n:02x}" for n in range(ss.NSTAGES)] and ids[-1] == "support"
+
+
+def test_a_named_first_source_that_is_missing_is_a_setup_error(tmp_path):
+    root = segment_tree(tmp_path, ("text.c", "b.c"), "st01:\n  text: gone\n")
+    (root / "build/us/ovl").mkdir(parents=True)
+    (root / "build/us/ovl/st01.bin").write_bytes(b"\0" * 8)
+    (root / "build/us/ovl/st01.elf").write_bytes(b"")
+    with pytest.raises(ss.SetupError, match="src/ovl/st01/gone.c not found"):
+        ss.Overlay.load(root, 1)
+
+
+def test_every_stage_overlay_of_this_tree_has_its_entry_setup_in_the_first_source():
+    """On the repository itself: the file first_source picks defines Stg_entry_setup, for each of the 31 stage overlays."""
+    for n in range(ss.NSTAGES):
+        src = ss.first_source(ROOT, f"st{n:02x}")
+        assert src.is_file() and re.search(r"^\w[^;\n]*\bStg_entry_setup\([^;{]*\)\s*\{", src.read_text(), re.M), src

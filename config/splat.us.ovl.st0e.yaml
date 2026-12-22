@@ -49,10 +49,10 @@ segments:
     start: 0x4
     vram: 0x80100004
     subsegments:
-      - [0x4, .rodata, text]
+      - [0x4, .rodata, stage_entry_and_cutscene]
       - [0x18, .rodata, ruins_actors]
       - [0x94, .rodata, switches_and_objects]
-      - [0x10c, c, text]
+      - [0x10c, c, stage_entry_and_cutscene]
       - [0x148c, c, ruins_actors]
       - [0x9094, c, switches_and_objects]
   - name: st0e_data

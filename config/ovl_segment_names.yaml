@@ -2,6 +2,7 @@
 # unit id -> {generated segment name (`text`, `text_<vram>`) -> descriptive name}; render() applies each to the unit's `.rodata`
 # and `c` rows. tools/rename.py writes a row when it renames a generated unit's file; keep the canonical form it writes.
 st00:
+  text: stage_entry_and_intro_cues
   text_801010C4: scene_cues
   text_80102C9C: charging_actors
   text_801053B8: leaping_actors
@@ -12,8 +13,10 @@ st00:
 st01:
   text: title_screen
 st02:
+  text: opening_flight_scene
   text_80103D8C: flight_motion
 st03:
+  text: area_spawns_and_forest_scenes
   text_801048E0: near_actors
   text_8010A5D0: forest_script_dialog
   text_8010B444: forest_dialog_partner
@@ -24,11 +27,13 @@ st03:
   text_8010EC54: walkers
   text_80111524: hoverers_tile_cubes
 st04:
+  text: area_spawns_and_near_actors
   text_801061D8: gate_tour_actors
   text_801094D8: awards
   text_8010A044: scene_child_messages
   text_8010A32C: held_player_messages
 st05:
+  text: title_intro_raid_scenes
   text_801060D4: roamers_and_spawns
   text_8010AECC: hoppers_and_offset_actors
   text_8010C8A0: near_actors
@@ -42,6 +47,7 @@ st05:
   text_8012B314: trial_opening
   text_8012BD2C: timed_trial
 st06:
+  text: area_spawns_and_city_hall_scenes
   text_80101DAC: flag_steps_and_scene_slots
   text_8010246C: intro_scene
   text_80103438: intro_cue_steps
@@ -63,11 +69,13 @@ st06:
 st07:
   text: attract_demo
 st08:
+  text: area_spawns_and_score_scene
   text_80102498: near_actors
   text_801077AC: walkers_and_painter
   text_8010B248: awards_and_trials
   text_801105AC: puff_and_tile_fx
 st09:
+  text: stage_entry_and_linked_chaser
   text_80103E80: ground_attacker
   text_801059D4: kind_actors
   text_8010A13C: ground_objects
@@ -76,6 +84,7 @@ st09:
   text_80116C14: sprite_fx
   text_801178B4: tile_triggers_and_shootables
 st0a:
+  text: woods_scenes_and_hopper
   text_80103168: near_actors
   text_801077D4: roaming_npcs
   text_80108794: woods_boss
@@ -83,42 +92,52 @@ st0a:
   text_80113D90: sprite_fx
   text_80114268: boss_exit
 st0b:
+  text: lake_entry_scenes
   text_80101270: scene_and_near_actors
   text_8010A110: effects_and_shots
   text_80116A88: lake_encounter
   text_80118D40: stage_start_step
 st0c:
+  text: subgate_scene_and_near_actors
   text_80105868: turning_and_leashed_actors
   text_80109B1C: route_and_facing_actors
   text_8010BBD4: hold_marker
 st0d:
+  text: boat_shop_scenes
   text_80104C9C: near_actors_and_awards
 st0e:
+  text: stage_entry_and_cutscene
   text_8010148C: ruins_actors
   text_80109094: switches_and_objects
 st0f:
+  text: area_spawns_and_near_actors
   text_80103F60: talk_npcs
 st10:
+  text: area_spawns_and_near_actors
   text_8010558C: npcs_and_shooters
   text_80108C68: walker_and_shots
   text_8010C1E8: award_events
   text_8010DFB8: puff_fx
   text_8010EB64: sprite_fx
 st11:
+  text: area_spawns_and_near_actors
   text_801041A4: npcs_and_shooters
   text_80107EF8: sprite_fx_tile_cube
   text_80108DA4: vram_strip_scroll
 st12:
+  text: gate_entry_scene_and_tile_cubes
   text_801018E8: near_actor_modes
   text_801046B8: npcs_and_leash_obj
   text_80105994: walker_route_actor
   text_801070D0: route_facing_actor
 st13:
+  text: stage_entry_and_ruins_foes
   text_80104F90: objects_and_actors
   text_80110A10: walker
   text_80111B50: actor4e0
   text_8011417C: tile_scripts_boss_trio
 st14:
+  text: stage_entry_and_scene_25
   text_80100D00: lake_scene
   text_801011D4: stage_objects
   text_80106850: actor_attacks
@@ -127,9 +146,11 @@ st14:
 st15:
   text: epilogue
 st16:
+  text: flight_scene_cues
   text_80100C84: flight_transition
   text_80100F68: flight_actors_fx
 st17:
+  text: stage_entry_and_health_hits
   text_80100F10: actor_roll
   text_80101130: flyby_actors
   text_80101E74: spark_groups
@@ -146,6 +167,7 @@ st17:
 st18:
   text: takeoff
 st19:
+  text: near_actors_and_gun_foes
   text_80107898: proximity_actor_shots
   text_8010B7F4: awards_and_effects
   text_8010F628: sparks_and_particles
@@ -153,6 +175,7 @@ st19:
   text_80112D00: script_actors
   text_801141F4: group_actors
 st1a:
+  text: main_gate_scenes
   text_80103CB8: title_sequence
   text_80105278: finale_scene
   text_80107D68: near_actor_modes
@@ -165,6 +188,7 @@ st1a:
   text_80127AE4: effects
   text_8012B97C: terminal_messages
 st1b:
+  text: flutter_story_scenes
   text_801022D4: near_actor_modes
   text_801054DC: npcs_and_scene_anims
   text_80106810: facing_dialogue
@@ -175,6 +199,7 @@ st1b:
 st1c:
   text: museum
 st1d:
+  text: stage_entry_and_path_actor
   text_801033E4: linked_obj
   text_80105FB0: patrol_actors
   text_8010A570: gunner_and_patrol
@@ -183,6 +208,7 @@ st1d:
   text_80112BB0: street_messages
   text_80113238: interactive_object
 st1e:
+  text: ending_scene
   text_80102AFC: sprite_scroll_textures
 shl_02:
   text: aimed_shot

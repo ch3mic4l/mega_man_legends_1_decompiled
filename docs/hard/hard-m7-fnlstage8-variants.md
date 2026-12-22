@@ -5418,7 +5418,7 @@ Patch from working source.
          D_80122B48 = PS1_A(pool_rec);
 ```
 
-## st19/text / St19_step_aim_release_child
+## st19/near_actors_and_gun_foes / St19_step_aim_release_child
 
 ### joint-and-pitch
 
@@ -5427,8 +5427,8 @@ The angle work keeps the actor and side across matrix and bearing calls at +3bcc
 Patch from working source.
 
 ```diff
---- src/ovl/st19/text.c
-+++ src/ovl/st19/text.c
+--- src/ovl/st19/near_actors_and_gun_foes.c
++++ src/ovl/st19/near_actors_and_gun_foes.c
 @@ -2077,2 +2077,3 @@
      SVECTOR *joint;
 +    s16 *pitch;
@@ -5471,8 +5471,8 @@ The angle work keeps the actor and side across matrix and bearing calls at +3bcc
 Patch from joint-and-pitch.
 
 ```diff
---- src/ovl/st19/text.c
-+++ src/ovl/st19/text.c
+--- src/ovl/st19/near_actors_and_gun_foes.c
++++ src/ovl/st19/near_actors_and_gun_foes.c
 @@ -2077,3 +2077,2 @@
      SVECTOR *joint;
 -    s16 *pitch;
@@ -5496,8 +5496,8 @@ The angle work keeps the actor and side across matrix and bearing calls at +3bcc
 Patch from joint-before-transform.
 
 ```diff
---- src/ovl/st19/text.c
-+++ src/ovl/st19/text.c
+--- src/ovl/st19/near_actors_and_gun_foes.c
++++ src/ovl/st19/near_actors_and_gun_foes.c
 @@ -2074,5 +2074,6 @@
      StgRec *child;
 -    u8 side;
@@ -5531,8 +5531,8 @@ The angle work keeps the actor and side across matrix and bearing calls at +3bcc
 Patch from working source.
 
 ```diff
---- src/ovl/st19/text.c
-+++ src/ovl/st19/text.c
+--- src/ovl/st19/near_actors_and_gun_foes.c
++++ src/ovl/st19/near_actors_and_gun_foes.c
 @@ -2077,2 +2077,3 @@
      SVECTOR *joint;
 +    s16 *pitch;
@@ -5549,7 +5549,7 @@ Patch from working source.
          child = PS1_P(StgRec, work->child);
 ```
 
-## st19/text / St19_step_point_fx_then_flag
+## st19/near_actors_and_gun_foes / St19_step_point_fx_then_flag
 
 ### column-stride-local
 
@@ -5558,8 +5558,8 @@ The original computes separate ten-byte strides for the slot and position. Use t
 Patch from working source.
 
 ```diff
---- src/ovl/st19/text.c
-+++ src/ovl/st19/text.c
+--- src/ovl/st19/near_actors_and_gun_foes.c
++++ src/ovl/st19/near_actors_and_gun_foes.c
 @@ -3685,2 +3685,13 @@
  void St19_step_point_fx_then_flag(StgRec *r) {
 +    typedef struct {
@@ -5623,8 +5623,8 @@ The original computes separate ten-byte strides for the slot and position. Use t
 Patch from column-stride-local.
 
 ```diff
---- src/ovl/st19/text.c
-+++ src/ovl/st19/text.c
+--- src/ovl/st19/near_actors_and_gun_foes.c
++++ src/ovl/st19/near_actors_and_gun_foes.c
 @@ -3707,5 +3707,5 @@
                  u32 row_index = (work->selector & 7);
 -                s32 position_stride = 10;
@@ -5643,8 +5643,8 @@ The original computes separate ten-byte strides for the slot and position. Use t
 Patch from header-stride-local.
 
 ```diff
---- src/ovl/st19/text.c
-+++ src/ovl/st19/text.c
+--- src/ovl/st19/near_actors_and_gun_foes.c
++++ src/ovl/st19/near_actors_and_gun_foes.c
 @@ -3707,5 +3707,4 @@
                  u32 row_index = (work->selector & 7);
 -                s32 slot_stride = 10;
@@ -5662,8 +5662,8 @@ The original computes separate ten-byte strides for the slot and position. Use t
 Patch from position-index-after-slot.
 
 ```diff
---- src/ovl/st19/text.c
-+++ src/ovl/st19/text.c
+--- src/ovl/st19/near_actors_and_gun_foes.c
++++ src/ovl/st19/near_actors_and_gun_foes.c
 @@ -3708,3 +3708,3 @@
                  slot = D_80117B84[row_index * 10];
 -                PS1_COPY_BYTES8(work->point, *PS1_P(StgPos, PS1_A(D_80117B86) + (work->selector & 7) * 10));
@@ -8699,7 +8699,7 @@ Patch from working source.
  }
 ```
 
-## st1d/text / St1d_step_burst_then_fade
+## st1d/stage_entry_and_path_actor / St1d_step_burst_then_fade
 
 ### joint-origin-before-allocation
 
@@ -8708,8 +8708,8 @@ Vary when the burst samples the offset and forms the joint pointer around effect
 Patch from working source.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -1384,2 +1384,3 @@
                  sub->f38 = D_80114B50[row_index].pos;
 +                point = PS1_P(SVECTOR, PS1_A(rec) + 0x180u + (u32)point_index * 8u); /* PS1-layout: point_index is a full unsigned byte (lbu). */
@@ -8728,8 +8728,8 @@ Vary when the burst samples the offset and forms the joint pointer around effect
 Patch from working source.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -1383,3 +1383,6 @@
                  point_index = D_80114B50[row_index].idx;
 -                sub->f38 = D_80114B50[row_index].pos;
@@ -8747,8 +8747,8 @@ Vary when the burst samples the offset and forms the joint pointer around effect
 Patch from working source.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -1382,4 +1382,4 @@
                  row_index = sub->f52 & 7;
 +                sub->f38 = D_80114B50[row_index].pos;
@@ -8764,8 +8764,8 @@ Vary when the burst samples the offset and forms the joint pointer around effect
 Patch from working source.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -1383,3 +1383,3 @@
                  point_index = D_80114B50[row_index].idx;
 -                sub->f38 = D_80114B50[row_index].pos;
@@ -8773,7 +8773,7 @@ Patch from working source.
                  fx = (StgFx *)func_80031618();
 ```
 
-## st1d/text / St1d_step_damage_dispatch
+## st1d/stage_entry_and_path_actor / St1d_step_damage_dispatch
 
 ### anchor-vector
 
@@ -8782,8 +8782,8 @@ At +698 the temporary range snapshots grow the frame. Use per-component lifetime
 Patch from working source.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -256,3 +256,3 @@
      u8 *linked;
 -    s16 anchor[3];
@@ -8831,8 +8831,8 @@ At +698 the temporary range snapshots grow the frame. Use per-component lifetime
 Patch from anchor-vector.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -258,3 +258,3 @@
      s8 effect_flags;
 -    u8 copy[8];
@@ -8858,8 +8858,8 @@ At +698 the temporary range snapshots grow the frame. Use per-component lifetime
 Patch from working source.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -248,2 +248,7 @@
  /* Applies damage and dispatches the state handler, then updates the linked object and effects. */
 +static inline void St1d_copy_pose_component(u8 *dest, StgRec *rec, s32 offset) {
@@ -8891,8 +8891,8 @@ At +698 the temporary range snapshots grow the frame. Use per-component lifetime
 Patch from working source.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -258,3 +258,3 @@
      s8 effect_flags;
 -    u8 copy[8];
@@ -8911,7 +8911,7 @@ Patch from working source.
          fx->pos[0] = rec->f180[0].vx;
 ```
 
-## st1d/text / Stg_entry_setup
+## st1d/stage_entry_and_path_actor / Stg_entry_setup
 
 ### column-entry-helper
 
@@ -8920,8 +8920,8 @@ Translate the signed selector before taking rectangle members, or pass the unsca
 Patch from working source.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -47,3 +47,8 @@
  #ifdef NON_MATCHING
 +static inline u8 *St1d_entry_column(u8 *base, s32 entry) {
@@ -8962,8 +8962,8 @@ Translate the signed selector before taking rectangle members, or pass the unsca
 Patch from working source.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -48,2 +48,4 @@
  void Stg_entry_setup(void) {
 +    extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[], D_80164008[];
@@ -9001,8 +9001,8 @@ Translate the signed selector before taking rectangle members, or pass the unsca
 Patch from working source.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -48,2 +48,4 @@
  void Stg_entry_setup(void) {
 +    extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[], D_80164008[];
@@ -9037,8 +9037,8 @@ Translate the signed selector before taking rectangle members, or pass the unsca
 Patch from working source.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -48,2 +48,6 @@
  void Stg_entry_setup(void) {
 +    extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[], D_80164008[];

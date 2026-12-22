@@ -49,11 +49,11 @@ segments:
     start: 0x4
     vram: 0x80100004
     subsegments:
-      - [0x4, .rodata, text]
+      - [0x4, .rodata, subgate_scene_and_near_actors]
       - [0x78, .rodata, turning_and_leashed_actors]
       - [0xb4, .rodata, route_and_facing_actors]
       - [0x100, .rodata, hold_marker]
-      - [0x12c, c, text]
+      - [0x12c, c, subgate_scene_and_near_actors]
       - [0x5868, c, turning_and_leashed_actors]
       - [0x9b1c, c, route_and_facing_actors]
       - [0xbbd4, c, hold_marker]

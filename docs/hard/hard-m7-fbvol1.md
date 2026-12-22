@@ -29,7 +29,7 @@ original's other cursor accesses are symbol-direct, which a plain declaration gi
 needs volatile. No view spelling gives a symbol-direct volatile access: the array-of-one and one-member record views keep the
 `addiu` + `lw 0(reg)` pair too (trial 4, `261208-234134-ef06c3`).
 
-## Tries (each one MJS job at `b43c4b9aa8`; `tools/diff.py FUNC --nonmatching --by-name --unit st02/text`)
+## Tries (each one MJS job at `b43c4b9aa8`; `tools/diff.py FUNC --nonmatching --by-name --unit st02/opening_flight_scene`)
 
 Setters (all four give the same figure; `S*` rows have the four cursor declarations plain):
 

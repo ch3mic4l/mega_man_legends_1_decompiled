@@ -78,7 +78,7 @@ def test_cli_edits_without_staging_or_releasing_other_lane(tmp_path):
 
 
 @pytest.mark.parametrize('row_scope, new', [
-    ('`src/ovl/st02/text.c`', '`text.c`'),
+    ('`src/ovl/st02/opening_flight_scene.c`', '`opening_flight_scene.c`'),
     ('text.c', 'xt.c'),
     ('foo.c (Func_a only)', 'foo.c'),
     ('`a.py`; foo.c (Func_a only)', 'foo.c'),
