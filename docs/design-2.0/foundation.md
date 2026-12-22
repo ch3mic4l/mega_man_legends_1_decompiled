@@ -5,6 +5,12 @@ Study only: options and a recommendation, no code. Read at `mml1-2.0` `b3b1c228b
 12-06. Three items of the 2.0 plan had no design: F01 (bring `mml1-2.0` up to date with 1.0), F02 (the 1.0 mode check)
 and F04 (record types per object kind). One section each.
 
+**Decided 2026-12-20; this block overrides the text below where they differ** (the answers: [README](README.md), "Answers to the
+foundation questions"). F01: one merge after 1.0.1, done 2026-12-21; no daily merge-up (R2 not taken): `mml1-1.0` is frozen, only outside
+pull requests go in and are merged up on demand. **F02 is dropped** (user, FOUND-Q4): no all-off replay on merges, no switch, no "Set
+everything to 1.0" entry; its four tasks are not queued, and proof steps below that rest on it (F01's third proof, F04's step 5) fall away
+with it. F04: K2, and every "lands on `mml1-1.0`" below now means `mml1-2.0`.
+
 ## Summary
 
 1. **F01.** `mml1-2.0` is 5,531 commits behind `mml1-1.0` and its 19 own commits hold only the six notes in
@@ -14,7 +20,7 @@ and F04 (record types per object kind). One section each.
 2. **The standing rule.** Each path has one owner, so "which side wins" is never a judgement: shared game source is
    1.0's, 2.0 code lives in its own directory, and the only 2.0 lines in shared files are the `PC_HOOK()` lines. 1.0 is
    merged up once a day by a job, never by hand in the main checkout, and passes the same gate as any 2.0 tip.
-3. **F02.** "All off" should be one start-up switch that sets every option to its 1.0 value through one option table,
+3. **F02 (dropped 2026-12-20, FOUND-Q4).** "All off" should be one start-up switch that sets every option to its 1.0 value through one option table,
    not the option file's defaults (some defaults are already decided to be on). The check is the existing release
    replay with RAM hashes (`tools/pc/win/release_replay.py`), comparing the 2.0 build against the 1.0 build of the
    merged-in commit instead of Windows against Linux. It runs in MJS beside the merge check. The chain alone has taken
@@ -130,7 +136,9 @@ M1 now, proved by steps 1 to 4; the ownership table and the two guards; R2 from 
 tag before any 2.0 code starts. Size: the merge itself is an orchestrator step with two MJS jobs; the guards are one
 tooling task; the merge-up job is one tooling task (it is `mergetip.sh` with `mml1-1.0` as the "lane").
 
-## F02: the 1.0 mode check
+## F02: the 1.0 mode check (dropped by the user, 2026-12-20)
+
+**Dropped (FOUND-Q4: "lets drop 1.0 mode then").** Kept as the record of the study; nothing in this section is to be built.
 
 The plan's rule: every 2.0 feature is an option, and with all of them off `mml1-2.0` replays the 1.0 release chain (373
 milestones) with the same state, checked on every merge to it.
@@ -231,7 +239,7 @@ Without this step the first 2.0 hook would be blamed for differences it did not 
   proved by the task, and until it is, the orchestrator merges 2.0 tips by the hand-merge recipe with the same two
   jobs. The push follows the 2.0 full gate, as on 1.0.
 
-### Recommendation for F02
+### Recommendation for F02 (not taken)
 
 Option C for "all off", level L3 against the merged-in 1.0 commit, in the `mml1-2.0` merge gate as a second job, with
 the two exemptions. Size, in tasks with a review each:
@@ -377,7 +385,7 @@ or MJS job was run; every number is a git or text count, or is quoted from a pro
   one program (the comparison of level L2 assumes it); the rate of first reviews that asked for changes in the
   sub-record family (the 48 fix rounds are from commit subjects only).
 
-## Questions for the user
+## Questions for the user (all answered 2026-12-20: README, "Answers to the foundation questions")
 
 1. **FOUND-Q1 (F01): merge 1.0 into `mml1-2.0` now, in one merge, and again at the 1.0.1 tag?** Recommended: yes. The
    merge is clean and the result is 1.0's tree plus the six notes.

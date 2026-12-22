@@ -45,10 +45,11 @@ def test_split_route_on_a_clean_head_with_a_snapshot():
 
 
 @pytest.mark.parametrize("text,why", [("if folder != '/mjs/runs/mml-codesnap/' + rev:\n    raise ValueError('x')\n",
-                                       "'s code_entry.py predates split snapshots; merge mml1-1.0"),
+                                       "'s code_entry.py predates split snapshots; merge some-int"),
                                       (None, " has no readable tools/mjs/code_entry.py")])
-def test_home_route_when_the_revisions_code_entry_cannot_run_the_split_snapshot(text, why):
+def test_home_route_when_the_revisions_code_entry_cannot_run_the_split_snapshot(text, why, monkeypatch):
     """m7-gateroute1: the code half runs REV's own code_entry.py; one from before m7-gatecode1 refuses a split folder."""
+    monkeypatch.setenv("MML_INTEGRATION_BRANCH", "some-int")   # the message names the configured branch
     seen = []
     got, line = tip.route(R, R, False, lambda _r: SNAP, lambda r: seen.append(r) or text)
     assert got is None and line == "mjstest: route: home (" + R[:10] + why + ")" and seen == [R]
