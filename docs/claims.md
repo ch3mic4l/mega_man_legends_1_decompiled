@@ -927,6 +927,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane9 | m7-glyphpre1 r1: docs/design-2.0/glyphs.md tools/glyph_census.py tests/test_glyph_census.py | released |
 | swfix | m7-vkbase1 r1: 2.0 Vulkan renderer first stage: `tools/tools.lock`, `tools/pc/vk_sdk.py`, `tools/pc/configure_pc.py`, `tools/pc/win/configure_win.py` (shared M11), `tools/pc/notices.py`, `Makefile`, `src/pc/gpu/vk/`, `src/pc/gpuvk/`, `tests/test_vk_sdk.py`, `docs/design-2.0/renderer-plan.md`, `docs/design-2.0/README.md`, `docs/legal.md`, `docs/commands/build.md`, `docs/command-card.md`, `docs/pc-port.md`; local test: lane tip (orchestrator); `docs/commands.md`, `docs/commands/pc.md`; src/pc/win/vk_loader_win.c | released |
 | swfix | m7-design2interp1 r1: docs/design-2.0/interpolation.md (new), docs/design-2.0/README.md (study list row); local test: lane tip (orchestrator) | released |
+| decomp | m7-vkbase1fix1 r1: m7-vkbase1fix1 r1 (mml-m7-vkbase1fix1-r1, 2026-12-21, BASE `06cdbd6d0e`): `docs/claims.md` (own row), `Makefile`, `src/pc/gpuvk/vkcmp.c`, `src/pc/gpu/vk/gpu_vk.c`, `src/pc/gpu/vk/vk_device.c`, `docs/design-2.0/renderer-plan.md`, `docs/commands.md`, `docs/commands/pc.md`; local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
