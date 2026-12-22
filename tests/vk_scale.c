@@ -154,6 +154,46 @@ static void panels(void) {
     printf("V9 N=%u title 256x24 all flips and stretched strip exact\n",n);
 }
 
+/* Two indexed rectangles and a 2Eh map cell. Subtraction of a fractional
+ * green value makes the last pixel of an odd span distinguishable. */
+static void indexed(void) {
+    static u16 base[12*10];
+    u16 clut[256] = {0}, packed[] = {0x4321,0x8765,0xcba9,0x1211,0x1413,0x1615,0x1817,0x1a19,0x1c1b};
+    u16 cell[2*5];
+    u32 draw[] = {0xe1000008,0x65000000,0,0x00300000,XY(12,1),
+                  0xe1000088,0x65000000,XY(0,1),0x00300006,XY(12,1),
+                  0x60808080,XY(0,2),XY(12,8),
+                  0x2e404040,XY(0,2),0x00300100,XY(12,2),0x00480106,
+                  XY(0,10),0x0500,XY(12,10),0x0506};
+    start();
+    for (u32 i = 1; i < 256; i++) clut[i] = 0x8060 | (i & 31);
+    for (u32 i = 0; i < 10; i++) cell[i] = 0x1111;
+    CHECK(gpu_vk_write_vram(768,0,256,1,clut));
+    CHECK(gpu_vk_write_vram(512,0,9,1,packed));
+    CHECK(gpu_vk_write_vram(512,1,2,5,cell));
+    SEND(draw);
+    CHECK(gpu_vk_read_vram(0,0,12,10,native));
+    for (u32 i = 0; i < 12; i++) {
+        CHECK(native[i] == clut[i+1]);
+        CHECK(native[12+i] == clut[i+17]);
+    }
+    u32 lone = 0;
+    for (u32 i = 24; i < 120; i++) {
+        CHECK(native[i] == 0xc1f0 || native[i] == 0xc1d0);
+        lone += native[i] == 0xc1d0;
+    }
+    CHECK(lone && lone < 96);
+    if (n == 1) memcpy(base,native,sizeof(base));
+    CHECK(!memcmp(base,native,sizeof(base)));
+    CHECK(gpu_vk_read_display(0,0,12*n,10*n,image));
+    for (u32 i = 0; i < 120*n*n; i++) {
+        u32 k = i/(12*n*n)*12+i%(12*n)/n;
+        if (k < 24) CHECK(image[i] == base[k]); /* palette */
+        else CHECK(image[i] == native[k]); /* 2Eh */
+    }
+    printf("V9 N=%u 4-bit, 8-bit and stretched 2Eh exact\n",n);
+}
+
 /* Fixed-seed twins. A direct texture ramp changes at most one step
  * per texel on either axis. Additive blending exercises the RT snapshot. */
 static void shaded(void) {
@@ -243,12 +283,20 @@ static void picture(int index, u32 origin, u32 mode) {
     u16 *samples = malloc(w*h*n*n*sizeof(u16));
     char path[80];
     CHECK(samples && !(mode&16));
+    int items = !strcmp(names[index],"items");
+    int menu = items || !strcmp(names[index],"parts") || !strcmp(names[index],"options");
+    CHECK(w == 320 && h == 240);
     CHECK(gpu_vk_read_display(x*n,y*n,w*n,h*n,samples));
     u32 far = 0, changed = 0;
     for (u32 r = 0; r < h; r++) {
         for (u32 c = 0; c < w; c++) {
             u16 got = samples[r*w*n*n+c*n];
             const u16 *p = reference[index]+(y+r)*1024+x+c;
+            /* Interior of the Special Items heading, excluding its bevel. */
+            if (items && r >= 30 && r < 48 && c >= 108 && c < 208)
+                for (u32 j = 0; j < n; j++)
+                    for (u32 i = 0; i < n; i++)
+                        CHECK(samples[(r*n+j)*w*n+c*n+i] == *p);
             if (got == *p) continue;
             changed++;
             int near = 0;
@@ -259,7 +307,7 @@ static void picture(int index, u32 origin, u32 mode) {
         }
     }
     printf("V9 N=%u %s display changed=%u far=%u/%u\n",n,names[index],changed,far,w*h);
-    CHECK(n == 1 ? changed == 0 : far*20 <= w*h);
+    CHECK(n == 1 || menu ? changed == 0 : far <= 64);
     if (n != 4) {
         free(samples);
         return;
@@ -376,6 +424,7 @@ int main(int argc, char **argv) {
         seams();
         sprites();
         panels();
+        indexed();
         filtering();
         streams();
         if (argc > 1) {
