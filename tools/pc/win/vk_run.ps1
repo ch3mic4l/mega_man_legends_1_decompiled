@@ -134,7 +134,7 @@ function Run-Game([string]$name, [bool]$vulkan) {
     $script:run = $name
     $env:MML_VK_PRESENT = if ($vulkan) { '1' } else { $null }
     $log = Join-Path $out "$name-out.txt"; $err = Join-Path $out "$name-err.txt"
-    $arguments = "--play --no-launcher --window --scale 2 --no-card1 --no-card2 --no-audio --trace-state --chd `"$Disc`""
+    $arguments = "--play --no-launcher --window --scale 2 --no-card1 --no-card2 --no-audio --trace-state --chd `"$Disc`" --dump-at cd:9+400 `"$(Join-Path $out "$name-title.ppm")`""
     $script:game = Start-Process -PassThru -WorkingDirectory $play -FilePath (Join-Path $play 'pc_game.exe') -ArgumentList $arguments `
         -RedirectStandardOutput $log -RedirectStandardError $err
     $null = $script:game.Handle         # without it ExitCode stays empty
@@ -148,17 +148,21 @@ function Run-Game([string]$name, [bool]$vulkan) {
         Check 'renderer' ($renderer.Count -ge 1 -and $renderer[0] -match $want) (Ascii "$renderer")
         [Win]::Top($h)
 
-        $title = Wait-Line $log ' cd=9 ' 120
+        # No state line tells the title: the game's own picture of it does, 400 passes after the ninth load. The opening film comes first (about 115 s).
+        $title = Wait-Line $log 'dumped moment cd:9\+400 ' 240
         Check 'title reached' $title
         if (-not $title) { return }
-        Start-Sleep -Seconds 6          # its fade in
         Check-Both $h 'title'
         [Win]::Key($h, 0x0D, 0x1C)      # Return is START
+        $menu = Wait-Line $log 'stage visit .* stage=0 win=20 ' 30
+        Check 'menu reached' $menu
+        if (-not $menu) { [void](Shoot $h 'stuck'); return }
         Check-Both $h 'menu'
         [Win]::Key($h, 0x0D, 0x1C)      # New Game
         # the opening scenes; START goes on from each
         $script:next = (Get-Date).AddSeconds(15)
         $room = Wait-Line $log 'stage visit .* play=1 ' 300 { if ((Get-Date) -gt $script:next) { [Win]::Key($h, 0x0D, 0x1C); $script:next = (Get-Date).AddSeconds(8) } }
+        $room = $room -and (Wait-Line $log 'stage visit .* area=1 play=1 ' 60)
         Check 'first room reached' $room
         if (-not $room) { [void](Shoot $h 'stuck'); return }
         Check-Both $h 'room'

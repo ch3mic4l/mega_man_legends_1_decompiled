@@ -147,6 +147,19 @@ def test_the_failure_script_handles_every_loader_and_outcome():
         assert f"'{word}' {{" in text, word
 
 
+def test_the_window_script_waits_for_lines_the_game_prints():
+    text = (WIN / 'vk_run.ps1').read_text()
+    waits = re.findall(r"Wait-Line \$log '([^']+)'", text)
+    said = ['pc_game: dumped moment cd:9+400 (320x240) to x.ppm: pass=3817 cd=9 since=400',
+            'pc_game: stage visit pass=3818 stage=0 win=20 area=0 play=0 input=0',
+            'pc_game: stage visit pass=7337 stage=0 win=19 area=0 play=1 input=0',
+            'pc_game: stage visit pass=7400 stage=0 win=19 area=1 play=1 input=0']
+    assert len(waits) == len(said) and all(re.search(w, line) for w, line in zip(waits, said))
+    assert '--dump-at cd:9+400 ' in text
+    source = (ROOT / 'src/pc/game/pc_main.c').read_text() + (ROOT / 'src/pc/game/frontend.c').read_text()
+    assert 'pc_game: dumped moment %s (' in source and 'pc_game: stage visit pass=%u stage=%d win=%u area=%d play=%d input=%d' in source
+
+
 def test_the_window_script_keeps_to_its_own_folders():
     text = (WIN / 'vk_run.ps1').read_text()
     for name in ('XDG_CONFIG_HOME', 'XDG_DATA_HOME', 'HOME'):
