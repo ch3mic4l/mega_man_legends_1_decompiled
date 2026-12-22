@@ -6,13 +6,20 @@
 The task is the one Servbot runs in this pane (`servbot current`), its brief the file `servbot show --json` names. When the brief has
 the line `Scope: rename-only` (tools/orch/mkbrief.py scope=), a staged change under src/ or tools/ may differ from HEAD only in
 identifiers and paths; anything else refuses the commit: "move to a tools task". Other paths (claim rows, naming documents, config/,
-tests/) are free. Compared token by token, a renamed file with its old text:
-- C (.c .h .inc): comments and white space are no tokens. An identifier may become another, never a keyword or a basic type.
-- Python: comments and line breaks inside a statement are no tokens. An identifier may become another, never a keyword or a builtin.
-- a string literal, and the whole text of any other file: its words. A word may become another when the commit makes the same change to
-  an identifier or a renamed file's name, or when both hold a `_` (symbol and address names). A renamed file's whole path counts as one.
+tests/) are free. Compared token by token, a renamed file with its old text. The commit proves two kinds of rename:
+- a renamed file's path, or its name without the extension;
+- an identifier that becomes the same new one at every place in all the changed files, and no other name becomes or was that new one.
+  Never a keyword, a basic type or a Python builtin. A name that changes in one function or file only is not proven.
+What may differ, by these renames only:
+- C (.c .h .inc): identifiers and the words of strings. Comments and layout are free in code. A preprocessor line stays one line with the
+  same directive, tokens and gaps between them (backslash-continued lines are joined, a comment is a gap); in #pragma, #error and the
+  like nothing changes. Character literals never change. A form this file does not read (a stray quote, a trigraph, `%:`, a backslash
+  followed by spaces at a line's end) refuses.
+- Python: identifiers and the words of strings; comments and line breaks inside a statement are free.
+- any other file: the words of its whole text.
+- In strings and other files an identifier of one or two letters is never proven (`"r"`, `"%s"`), and an escape (`\\n`) is no word.
 - A file added, deleted, changed in type or mode only, or that cannot be read as such text is more than a rename.
-The check sees tokens, not meaning: `x + y` made `x + x` passes here (make check and the reviewer see it).
+When it is not sure it refuses. It sees tokens, not meaning: `memcpy` made `memmove` everywhere passes (make check and the reviewer see it).
 
 No verdict, so the commit is allowed and stderr says `renamescope: the check did not run (why)`: no Servbot, no running task, no brief,
 or a Scope line that only resembles the one above. Silent: nothing staged under src/ or tools/, a merge in progress, another task.
@@ -28,7 +35,9 @@ import re
 import subprocess
 import sys
 import tokenize
-from itertools import zip_longest
+from bisect import bisect_right
+from collections import defaultdict
+from itertools import accumulate, zip_longest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -45,10 +54,19 @@ C_RESERVED = frozenset("""auto break case char const continue default do double 
     s8 u8 s16 u16 s32 u32 s64 u64 sint8 uint8 sint16 uint16 sint32 uint32 sint64 uint64
     int8_t uint8_t int16_t uint16_t int32_t uint32_t int64_t uint64_t size_t intptr_t uintptr_t""".split())
 PY_RESERVED = frozenset(keyword.kwlist) | frozenset(dir(builtins))
-C_TOKEN = re.compile(r"""(?P<skip>\s+|\\\n|/\*.*?\*/|//[^\n]*)|(?P<str>"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|(?<=include\ )<[^>\n]*>)
-    |(?P<id>[^\W\d]\w*)|(?P<op>\.?\d(?:[eEpP][+-]|[\w.])*|.)""", re.S | re.X)
-WORDS = re.compile(r"\w+|\s+|[^\w\s]")
-NAME = re.compile(r"[^\W\d]\w*")
+C_TOKEN = re.compile(r"""(?P<nl>\n)|(?P<gap>(?:[^\S\n]|/\*.*?\*/|//[^\n]*)+)
+    |(?P<str>(?:u8|[LuU])?"(?:\\.|[^"\\\n])*")|(?P<chr>(?:u8|[LuU])?'(?:\\.|[^'\\\n])*')
+    |(?P<id>[^\W\d]\w*)|(?P<num>\.?\d(?:[eEpP][+-]|[\w.])*)
+    |(?P<op><<=|>>=|\.\.\.|->|\+\+|--|<<|>>|&&|\|\||\#\#|[-+*/%&|^=!<>]=|%:|/\*|.)""", re.S | re.X)
+C_HEADER = re.compile(r"(?P<str><[^>\n]*>)")            # the file name of `#include <...>`
+C_UNREAD = re.compile(r"\\[^\S\n]+\n|\?\?/")
+INCLUDES = ("include", "include_next", "import")
+NAMED_DIRECTIVES = frozenset(("define", "undef", "if", "ifdef", "ifndef", "elif", *INCLUDES))     # their lines may hold renamed names
+WORDS = re.compile(r"\\(?:x[0-9a-fA-F]+|[0-7]{1,3}|u[0-9a-fA-F]{4}|U[0-9a-fA-F]{8}|.)|\w+|\s+|[^\w\s]", re.S)
+
+
+class Unread(ValueError):
+    """A C form this check does not read: the change is refused."""
 
 
 class NoVerdict(Exception):
@@ -56,11 +74,36 @@ class NoVerdict(Exception):
 
 
 def c_tokens(text):
-    line = 1
-    for m in C_TOKEN.finditer(text):
-        if m.lastgroup != "skip":
-            yield m.lastgroup, m[0], line
-        line += m[0].count("\n")
+    if C_UNREAD.search(text):
+        raise Unread("a trigraph, or a backslash and spaces at a line's end")
+    parts = text.split("\\\n")
+    text, joints = "".join(parts), list(accumulate(map(len, parts)))[:-1]
+    line, pos, fresh, gap = 1, 0, True, False           # fresh: nothing but gaps on this line so far
+    directive = None                                    # None in code, "" after the `#`, then the directive's name
+    while pos < len(text):
+        m = (directive in INCLUDES and C_HEADER.match(text, pos)) or C_TOKEN.match(text, pos)
+        kind, tok, at = m.lastgroup, m[0], line + bisect_right(joints, pos)
+        line, pos = line + tok.count("\n"), m.end()
+        if kind == "gap":
+            gap = True
+        elif kind == "nl":
+            if directive is not None:
+                yield "op", "(end of line)", at
+            directive, fresh, gap = None, True, False
+        elif kind == "op" and tok in ('"', "'", "\\", "/*", "%:"):
+            raise Unread(f"line {at}: a stray {tok}")
+        elif fresh and tok == "#":
+            directive, fresh, gap = "", False, False
+        elif directive == "":
+            directive, gap = tok, False
+            yield "op", "#" + tok, at
+        else:
+            if directive is not None and gap:
+                yield "op", " ", at
+            yield kind if directive is None or directive in NAMED_DIRECTIVES else "op", tok, at
+            fresh = gap = False
+    if directive is not None:
+        yield "op", "(end of line)", line + len(joints)
 
 
 def py_tokens(text):
@@ -84,19 +127,25 @@ def tokens(path, text):
 
 
 def words_differ(old, new, moved, renamed):
-    """True when the texts OLD and NEW differ in more than names: MOVED {old path: new path}, RENAMED {(old name, new name)}."""
-    for a, b in moved.items():
-        old = re.sub(rf"(?<![\w.-]){re.escape(a)}(?![\w-])", lambda _m, b=b: b, old)
-    for a, b in zip_longest(WORDS.findall(old), WORDS.findall(new)):
-        if a != b and not (a and b and NAME.fullmatch(a) and NAME.fullmatch(b) and ((a, b) in renamed or "_" in a and "_" in b)):
-            return True
-    return False
+    """True when the texts OLD and NEW differ in more than MOVED {old path: new path} and RENAMED {(old word, new word)}."""
+    if moved:
+        paths = "|".join(re.escape(a) for a in sorted(moved, key=len, reverse=True))
+        old = re.sub(rf"(?<![\w.-])(?:{paths})(?![\w-])", lambda m: moved[m[0]], old)
+    return any(a != b and (a, b) not in renamed for a, b in zip_longest(WORDS.findall(old), WORDS.findall(new)))
+
+
+def proven(pairs, reserved):
+    """{(old, new)} of the identifiers renamed one to one among PAIRS, every identifier's (old, new) at its place, unchanged ones too."""
+    news, olds = defaultdict(set), defaultdict(set)
+    for a, b in pairs:
+        news[a].add(b)
+        olds[b].add(a)
+    return {(a, b) for a, b in pairs if a != b and len(news[a]) == len(olds[b]) == 1 and b not in news and not {a, b} & reserved}
 
 
 def compare(files, moved):
-    """The first difference beyond names of each file: [(path, line, old, new)]. FILES: [(path, old text, new text)]."""
-    renamed = {(os.path.splitext(os.path.basename(a))[0], os.path.splitext(os.path.basename(b))[0]) for a, b in moved.items()}
-    pairs, bad = [], []
+    """The first difference beyond proven renames of each file: [(path, line, old, new)]. FILES: [(path, old text, new text)]."""
+    texts, bad, ids = [], [], []
     for path, old, new in files:
         if old == new:
             continue
@@ -105,16 +154,21 @@ def compare(files, moved):
         except (tokenize.TokenError, SyntaxError) as e:
             bad.append((path, 1, "", f"not readable as Python: {e}"))
             continue
-        pairs.append((path, reserved, was, now))
-        renamed |= {(a[1], b[1]) for a, b in zip(was, now) if a[0] == b[0] == "id" and a[1] != b[1] and not {a[1], b[1]} & reserved}
-    for path, reserved, was, now in pairs:
+        except Unread as e:
+            bad.append((path, 1, "", f"not readable as C: {e}"))
+            continue
+        texts.append((path, was, now))
+        ids += [(a[1], b[1], reserved) for a, b in zip(was, now) if a[0] == b[0] == "id"]
+    names = proven([(a, b) for a, b, _r in ids], frozenset().union(*({a, b} & r for a, b, r in ids)))
+    stems = {(os.path.splitext(os.path.basename(a))[0], os.path.splitext(os.path.basename(b))[0]) for a, b in moved.items()}
+    words = stems | {(a, b) for a, b in names if min(len(a), len(b)) > 2}
+    for path, was, now in texts:
         for a, b in zip_longest(was, now, fillvalue=("end", "(end of file)", 0)):
             if a[:2] == b[:2]:
                 continue
-            same = a[0] == b[0]
-            if same and a[0] == "id" and not {a[1], b[1]} & reserved:
+            if a[0] == b[0] == "id" and (a[1], b[1]) in names:
                 continue
-            if same and a[0] == "str" and not words_differ(a[1], b[1], moved, renamed):
+            if a[0] == b[0] == "str" and not words_differ(a[1], b[1], moved, words):
                 continue
             bad.append((path, b[2] or a[2], a[1], b[1]))
             break

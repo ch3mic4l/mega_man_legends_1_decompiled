@@ -91,8 +91,8 @@ def test_a_file_rename_with_its_consumers_passes(lane):
 def test_identifiers_comments_and_layout_pass(lane):
     lane.edit("src/main/game_80010400.c", "func_80010500(s32 a, s32 b)", "Sum_pair(s32 left,\n    s32 right)")
     lane.edit("src/main/game_80010400.c", "a + b * 2; // sum", "left + right * 2; /* the sum */")
-    lane.edit("tools/t.py", "def first(a, mode", "def opened(\n        path, mode")
-    lane.edit("tools/t.py", "open(a, mode), len(a)   # opens", "open(path, mode), len(path)")
+    lane.edit("tools/t.py", "def first(a, mode", "def opened(\n        left, mode")
+    lane.edit("tools/t.py", "open(a, mode), len(a)   # opens", "open(left, mode), len(left)")
     assert lane.gate() == (0, None)
 
 
@@ -113,6 +113,132 @@ def test_identifiers_comments_and_layout_pass(lane):
 def test_anything_else_is_refused(lane, rel, old, new, shown):
     lane.edit(rel, old, new)
     lane.refused(rel, shown, TASK)
+
+
+# --- a string changes only by a rename the commit proves (m7-renametool20afix1, review finding 1) ---------------------------------
+
+@pytest.mark.parametrize("old, new, shown", [
+    ('"read_only"', '"read_write"', '`"read_only"` -> `"read_write"`'),
+    ('"D_80010000"', '"D_80010004"', "D_80010004"),
+    ('"r"', '"w"', '`"r"` -> `"w"`'),
+])
+def test_a_changed_string_value_alone_is_refused(lane, old, new, shown):
+    lane.put({"tools/m.py": 'MODE = "read_only"\nADDR = "D_80010000"\nHOW = "r"\n'})
+    git(lane.tree, "commit", "-qm", "values")
+    lane.edit("tools/m.py", old, new)
+    lane.refused("tools/m.py", shown)
+
+
+def test_strings_and_lists_follow_a_proven_identifier_and_no_other(lane):
+    lane.put({"tools/n.py": 'def old_sum(r):\n    return r\n\n\nCALL = {"old_sum": old_sum, "how": "r\\n"}\n',
+              "tools/names.txt": "old_sum 1\nother_sum 2\n"})
+    git(lane.tree, "commit", "-qm", "names")
+    lane.edit("tools/n.py", "old_sum", "new_sum")
+    lane.edit("tools/names.txt", "old_sum", "new_sum")
+    assert lane.gate() == (0, None)
+    lane.edit("tools/names.txt", "other_sum", "third_sum")
+    lane.refused("tools/names.txt:2")
+    lane.edit("tools/names.txt", "third_sum", "other_sum")
+    lane.edit("tools/n.py", "(r):\n    return r\n", "(w):\n    return w\n")
+    assert lane.gate() == (0, None)
+    lane.edit("tools/n.py", '"r\\n"', '"w\\n"')         # a one-letter name proves nothing about a string
+    lane.refused("tools/n.py:5")
+
+
+@pytest.mark.parametrize("old, new", [
+    ("return left + right", "return left + left"),      # two names become one
+    ("return left + right", "return right + left"),     # swapped at one place
+    ("(s32 left, s32 right) { return left + right; }", "(s32 right, s32 left) { return right + left; }"),   # swapped at every place
+    ("return left + right", "return left + other"),     # another name at one place only
+])
+def test_an_identifier_that_is_not_renamed_one_to_one_is_refused(lane, old, new):
+    lane.put({"src/s.c": "s32 sum(s32 left, s32 right) { return left + right; }\n"})
+    git(lane.tree, "commit", "-qm", "sum")
+    lane.edit("src/s.c", old, new)
+    lane.refused("src/s.c:1")
+
+
+def test_one_name_renamed_two_ways_in_two_files_is_refused(lane):
+    lane.put({"src/s.c": "extern s32 func_80010500(s32, s32);\n"})
+    git(lane.tree, "commit", "-qm", "caller")
+    lane.edit("src/s.c", "func_80010500", "Sum_two")
+    lane.edit("src/main/game_80010400.c", "func_80010500", "Sum_pair")
+    lane.refused("Sum_two", "Sum_pair")
+    lane.edit("src/s.c", "Sum_two", "Sum_pair")
+    assert lane.gate() == (0, None)
+
+
+# --- C preprocessor lines, line by line (review finding 2) ------------------------------------------------------------------------
+
+MACROS = """#include <stdio.h>
+#define VALUE 1
+int f(void) { return VALUE; }
+#define CALL(old_arg) \\
+    g(old_arg, 'x') /* two
+    lines */ + 1
+#pragma pack(1)
+#if defined(OLD_FLAG) && VALUE
+int g(int n, char c) { return n - -c; }
+#endif
+"""
+
+
+@pytest.mark.parametrize("old, new", [
+    ("VALUE 1\nint", "VALUE 1 int"),                    # the review's case: f() goes into the macro
+    ("VALUE 1\nint", "VALUE 1 \\\nint"),
+    ("VALUE 1\nint", "VALUE 1 /*\n*/ int"),
+    ("VALUE 1\n", "VALUE\n1\n"),
+    ("VALUE 1\n", "VALUE // 1\n"),
+    ("CALL(old_arg)", "CALL (old_arg)"),                # now a macro without arguments
+    ("(old_arg) \\\n", "(old_arg)\n"),
+    ("(old_arg) \\\n", "(old_arg) \\ \n"),
+    ("'x'", "'y'"),
+    ("pack(1)", "peck(1)"),
+    ("#if ", "#elif "),
+    ("#endif\n", "/* #endif */\n"),
+    ("#endif\n", "#endif\n#\n"),
+    ("<stdio.h>", '"stdio.h"'),
+    ("<stdio.h>", "<stdlib.h>"),
+    ("- -c", "--c"),
+    ("return VALUE", "return VALUE '"),
+    ("#endif", "%:endif"),
+])
+def test_a_changed_preprocessor_line_or_character_is_refused(lane, old, new):
+    lane.put({"src/m.c": MACROS})
+    git(lane.tree, "commit", "-qm", "macros")
+    lane.edit("src/m.c", old, new)
+    lane.refused("src/m.c")
+
+
+def test_layout_and_names_around_preprocessor_lines_pass(lane):
+    lane.put({"src/m.c": MACROS})
+    git(lane.tree, "commit", "-qm", "macros")
+    lane.edit("src/m.c", "int f(void) { return VALUE; }", "int\nf(void)\n{\n    return VALUE; // one\n}\n")
+    lane.edit("src/m.c", "(old_arg) \\\n    g(old_arg, 'x') /* two\n    lines */ + 1", "(value) g(value,   \\\n  'x') + 1   // one line")
+    lane.edit("src/m.c", "OLD_FLAG", "NEW_FLAG")
+    lane.edit("src/m.c", "#endif", "  #endif /* NEW_FLAG */")
+    assert lane.gate() == (0, None)
+
+
+# --- a real rename: the three commits of merge b656a008ea (its second parent is 3cbf9c8e41) that rename 26 overlay files ----------
+
+RENAMES = ("86bf53490d9bc9bbe3fdfef47bca192c8584ab8c", "2f6198f3cd589fe9132cf7f427dfaf4c05d6b320",
+           "818638f0cf832ed34e4815e02a3e3fa70007da4c", "50524224e991e4f8a81b8bea76a937a52c9aeb1b")
+
+
+@pytest.mark.parametrize("base, tip, count", [*zip(RENAMES, RENAMES[1:], (9, 9, 8)), (RENAMES[0], RENAMES[3], 26)])
+def test_the_26_file_renames_of_this_repository_pass(lane, base, tip, count):
+    changes = gitrec.changes(ROOT, "-M20%", "-l0", base, tip, "--", *rs.SCOPED)
+    assert sum(c.status == "R" for c in changes) == count and {c.status for c in changes} == {"M", "R"}
+    lane.put({c.old: gitrec.git(ROOT, "cat-file", "blob", f"{base}:{c.old}") for c in changes})
+    git(lane.tree, "commit", "-qm", "before")
+    for c in changes:
+        (lane.tree / c.old).unlink()
+    lane.put({c.new: gitrec.git(ROOT, "cat-file", "blob", f"{tip}:{c.new}") for c in changes})
+    assert lane.gate() == (0, None)
+    moved = next(c.new for c in changes if c.status == "R")
+    lane.put({moved: (lane.tree / moved).read_text() + "#define EXTRA\n"})
+    lane.refused(moved, "#define")
 
 
 def test_new_deleted_mode_and_binary_changes_are_refused(lane):
