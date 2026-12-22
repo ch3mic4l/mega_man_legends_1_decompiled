@@ -179,6 +179,7 @@
 #include "wav_out.h"
 #include "user_config.h"
 #include "../features/fast_loading/fast_loading.h"
+#include "../features/fsr1/fsr1.h"
 #include "../features/options/option_table.h"
 #ifdef PC_GAME_LAUNCHER
 #include "../launcher/desktop_install.h"
@@ -316,6 +317,7 @@ static void start_options(const PcUserConfig *config, const int given[PC_OPT_COU
     if (!cd_timing_given) { /* --cd-timing fixes the timing of its run */
         pc_fast_loading_install();
     }
+    pc_fsr1_install();
     pc_option_start();
     for (int i = 0; i < PC_OPT_COUNT; i++) {
         const char *reason = given[i] ? pc_option_value_reason((PcOptionId)i, pc_option_stored((PcOptionId)i)) : NULL;

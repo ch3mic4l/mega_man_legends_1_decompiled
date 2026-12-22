@@ -32,7 +32,8 @@ static const PcOptionValue renderers[] = {{.name = "original", .text = "Original
 static const PcOptionValue resolutions[] = { /* the sizes in between come with the renderer, which knows the display */
     {.name = "original", .text = "Original (320x240)"}, {.name = "display", .text = "Display"}};
 static const PcOptionValue upscalers[] = {
-    {.name = "off", .text = "Off"}, {.name = "fsr1", .text = "FSR 1"},
+    {.name = "off", .text = "Off"},
+    {.name = "fsr1", .text = "FSR 1", .help = "Enlarges the picture with smooth, sharpened edges instead of the Filter."},
     {.name = "fsr2.3", .text = "FSR 2.3", .needs = NEEDS_RENDERER}, {.name = "fsr3.1", .text = "FSR 3.1", .needs = NEEDS_RENDERER}};
 static const PcOptionValue qualities[] = {
     {.name = "native", .text = "Native"}, {.name = "quality", .text = "Quality"}, {.name = "balanced", .text = "Balanced"},
@@ -64,7 +65,7 @@ static const PcOptionRow rows[PC_OPT_COUNT] = {
     [PC_OPT_RESOLUTION] = {.key = "graphics.resolution", .page = PC_OPTION_GRAPHICS, .label = "Resolution", .help = "",
         CHOICE(resolutions), .needs = NEEDS_RENDERER, .built = PC_OPTION_LATER},
     [PC_OPT_UPSCALER] = {.key = "graphics.upscaler", .page = PC_OPTION_GRAPHICS, .label = "Upscaler", .help = "",
-        CHOICE(upscalers), .built = PC_OPTION_LATER},
+        CHOICE(upscalers), .built = 1},
     [PC_OPT_UPSCALER_QUALITY] = {.key = "graphics.upscaler_quality", .page = PC_OPTION_GRAPHICS, .label = "Upscaler quality", .help = "",
         CHOICE(qualities), .needs = NEEDS_UPSCALER, .built = PC_OPTION_LATER},
     [PC_OPT_FRAME_RATE] = {.key = "graphics.frame_rate", .page = PC_OPTION_GRAPHICS, .label = "Frame rate",
