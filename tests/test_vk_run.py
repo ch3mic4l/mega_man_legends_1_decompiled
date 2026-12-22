@@ -58,6 +58,16 @@ def test_failures_step(built, monkeypatch):
     assert not any(vk_run.rr.DISC == path for path in kw['inputs'].values())
 
 
+def test_the_programs_of_a_build_job(built, tmp_path, monkeypatch):
+    other = tmp_path / 'job/win'
+    other.mkdir(parents=True)
+    seen = fake_step(monkeypatch, 0, GOOD['vkrun'])
+    args = ['--dir', DIR, '--window', '--build', str(other)]
+    assert vk_run.main(args) == 2 and seen == []        # never the programs of build/win instead
+    (other / 'pc_game.exe').write_bytes(b'MZ job' + vk_run.VK_MARK)
+    assert vk_run.main(args) == 0 and seen[0][3]['inputs']['bin/pc_game.exe'] == other / 'pc_game.exe'
+
+
 def test_window_step(built, monkeypatch, capsys):
     old = built / 'vkrun/old.png'
     old.parent.mkdir()

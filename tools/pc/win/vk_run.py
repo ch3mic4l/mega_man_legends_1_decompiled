@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """The Vulkan presenter on the Windows PC (m7-winvk20a; docs/pc-windows.md, "The Vulkan presenter").
 
-  .venv/bin/python tools/pc/win/vk_run.py --dir 'C:\\MML1\\mml-<task>' --failures [--rerun]
-  .venv/bin/python tools/pc/win/vk_run.py --dir 'C:\\MML1\\mml-<task>' --window [--seconds 5] [--rerun]
+  .venv/bin/python tools/pc/win/vk_run.py --dir 'C:\\MML1\\mml-<task>' --failures [--build DIR] [--rerun]
+  .venv/bin/python tools/pc/win/vk_run.py --dir 'C:\\MML1\\mml-<task>' --window [--seconds 5] [--build DIR] [--rerun]
 
 Build first: `make pc-vk-sdk`, then `MML_VK=1 make win WIN_DIR=...` and, for --failures, `ninja -f build/win/build.ninja vktest`.
 --failures: every failure of the Vulkan start (tests/vk_failures.txt) with a stand-in loader, no screen needed (vk_failures.ps1).
 --window: the game on the PC's own screen, once without and once with the presenter (vk_run.ps1): it opens windows on the logged-on desktop
 for about ten minutes. Its pictures and logs land in build/win/vkrun/ (game pictures: never committed or published).
-Exit 0 pass, 1 a failed check, 2 a setup error.
+--build: a folder with a build job's programs instead of build/win. Exit 0 pass, 1 a failed check, 2 a setup error.
 """
 import argparse
 import re
@@ -40,17 +40,17 @@ def passed(log, tag):
     return len(verdicts) == 1 and verdicts[0].startswith(f'{tag}: PASS (') and not any(re.match(rf'{tag}: .*: FAIL', line) for line in log)
 
 
-def failures(wdir, rerun):
-    inputs = {'bin/pc_vkpresenttest.exe': with_vulkan(rr.BUILD / 'pc_vkpresenttest.exe'), 'bin/vk_failures.ps1': HERE / 'vk_failures.ps1',
+def failures(wdir, build, rerun):
+    inputs = {'bin/pc_vkpresenttest.exe': with_vulkan(build / 'pc_vkpresenttest.exe'), 'bin/vk_failures.ps1': HERE / 'vk_failures.ps1',
               'vk/vk_failures.txt': rr.ROOT / 'tests/vk_failures.txt'}
-    inputs.update({f'vk/{name}.dll': rr.BUILD / f'vktest/{name}.dll' for name in ('fakevk', 'fakevk_noentry')})
+    inputs.update({f'vk/{name}.dll': build / f'vktest/{name}.dll' for name in ('fakevk', 'fakevk_noentry')})
     rc, log = rr.win.step('vkfail', wdir, [POWERSHELL + r'bin\vk_failures.ps1'], inputs=inputs, limit='45m', rerun=rerun)
     print('\n'.join(log))
     return int(bool(rc) or not passed(log, 'vkfail'))
 
 
-def window(wdir, seconds, rerun):
-    inputs = {'bin/pc_game.exe': with_vulkan(rr.BUILD / 'pc_game.exe'), 'bin/vk_run.ps1': HERE / 'vk_run.ps1', f'disks/{rr.DISC.name}': rr.DISC}
+def window(wdir, build, seconds, rerun):
+    inputs = {'bin/pc_game.exe': with_vulkan(build / 'pc_game.exe'), 'bin/vk_run.ps1': HERE / 'vk_run.ps1', f'disks/{rr.DISC.name}': rr.DISC}
     shutil.rmtree(OUT, ignore_errors=True)
     OUT.mkdir(parents=True)
     # The step's files come back only from a job that ended with 0, and the pictures matter most when a check failed: the script's own
@@ -75,13 +75,15 @@ def main(argv=None):
     mode.add_argument('--failures', action='store_true')
     mode.add_argument('--window', action='store_true')
     ap.add_argument('--seconds', type=int, default=5, help='how long each picture stands (default 5, 1 to 20)')
+    ap.add_argument('--build', type=Path, help='folder of the built programs (default build/win)')
     ap.add_argument('--rerun', action='store_true', help='submit a fresh Windows job')
     args = ap.parse_args(argv)
     if not 1 <= args.seconds <= 20:
         ap.error('--seconds must be 1 to 20')
     try:
         wdir = rr.target(args)
-        failed = failures(wdir, args.rerun) if args.failures else window(wdir, args.seconds, args.rerun)
+        build = args.build or rr.BUILD
+        failed = failures(wdir, build, args.rerun) if args.failures else window(wdir, build, args.seconds, args.rerun)
     except (OSError, ValueError, zipfile.BadZipFile, rr.win.SetupError) as exc:
         print(f'vk_run: {exc}', file=sys.stderr)
         return 2
