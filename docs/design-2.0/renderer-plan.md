@@ -77,7 +77,8 @@ Vulkan. It is a developer switch: no option, no menu row. Off (unset, empty or `
   `pc_game: Vulkan cannot start: <why>; using the standard renderer`, then today's start.
 
 **How the other layers attach here.** Neither is attached yet: with the switch on, both are absent from the picture until
-these steps are done.
+these steps are done. In `pc_video_present` the SDL renderer is NULL while Vulkan shows the picture (`v->vk != NULL`), so a call that
+draws with it after the picture needs that test.
 
 - **m7-overlay20a's overlay** draws its items with `pc_overlay_sdl_draw` after the picture. `pc_overlay_item_rect` and
   `pc_overlay_item_draw` (`src/pc/features/overlay/`) name no presenter and give a premultiplied RGBA bitmap per item.

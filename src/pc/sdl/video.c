@@ -3,8 +3,8 @@
 
 #include "app_identity.h"
 #include "pad_sdl.h"
-#include "video_vk.h"
 #include "../features/input/input_sdl.h"
+#include "video_vk.h"
 
 #include <SDL3/SDL.h>
 
@@ -29,6 +29,8 @@ struct PcVideo {
     SDL_Window *window;
     SDL_Renderer *renderer;
     SDL_Texture *texture;
+    PcVideoVk *vk;             /* the Vulkan presenter in place of renderer and texture; NULL: the SDL renderer */
+    bool vk_window;            /* create_window makes only the window, hidden, for the Vulkan presenter */
     SDL_ScaleMode filter;
     SDL_RendererLogicalPresentation fit;
     u32 tex_w, tex_h;
@@ -42,7 +44,6 @@ struct PcVideo {
     u32 presented;
     int measure;
     PcVideoTiming timing;
-    PcVideoVk *vk;             /* the Vulkan presenter in place of renderer and texture; NULL: the SDL renderer */
 };
 
 static void set_err(char *err, size_t n, const char *fmt, ...) __attribute__((format(printf, 3, 4)));
@@ -65,8 +66,7 @@ int pc_user_renderer_available(const char *name) {
     return 0;
 }
 
-/* `vulkan`: only the window, hidden, for the Vulkan presenter. */
-static bool create_window(PcVideo *v, int scale, int monitor, SDL_DisplayID *display, bool *warned, bool vulkan) {
+static bool create_window(PcVideo *v, int scale, int monitor, SDL_DisplayID *display, bool *warned) {
     const char *title = "Mega Man Legends (PC port)";
     int w = WINDOW_W * scale, h = WINDOW_H * scale;
     *display = 0;
@@ -81,7 +81,7 @@ static bool create_window(PcVideo *v, int scale, int monitor, SDL_DisplayID *dis
             *warned = true;
         }
     }
-    if (!*display && !vulkan) {
+    if (!*display && !v->vk_window) {
         return SDL_CreateWindowAndRenderer(title, w, h, SDL_WINDOW_RESIZABLE, &v->window, &v->renderer);
     }
 
@@ -95,12 +95,12 @@ static bool create_window(PcVideo *v, int scale, int monitor, SDL_DisplayID *dis
         SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_Y_NUMBER, position) &&
         SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_RESIZABLE_BOOLEAN, true) &&
         SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_HIDDEN_BOOLEAN, true) &&
-        (!vulkan || SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_VULKAN_BOOLEAN, true))) {
+        (!v->vk_window || SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_VULKAN_BOOLEAN, true))) {
         v->window = SDL_CreateWindowWithProperties(props);
     }
     SDL_DestroyProperties(props);
     if (!v->window) return false;
-    if (vulkan) return true;
+    if (v->vk_window) return true;
     v->renderer = SDL_CreateRenderer(v->window, NULL);
     if (!v->renderer) return false;
     SDL_ShowWindow(v->window);
@@ -112,11 +112,13 @@ static bool create_window(PcVideo *v, int scale, int monitor, SDL_DisplayID *dis
 static void open_vulkan(PcVideo *v, int scale, int monitor, SDL_DisplayID *display, bool *warned) {
     char why[512];
 
-    if (create_window(v, scale, monitor, display, warned, true)) {
+    v->vk_window = true;
+    if (create_window(v, scale, monitor, display, warned)) {
         v->vk = pc_video_vk_open(v->window, v->filter, v->fit, why, sizeof(why));
     } else {
         snprintf(why, sizeof(why), "%s", SDL_GetError());
     }
+    v->vk_window = false;
     if (v->vk != NULL) {
         SDL_ShowWindow(v->window);
         SDL_SyncWindow(v->window);
@@ -214,7 +216,7 @@ PcVideo *pc_video_open_player(int scale, int pace, const PcUserConfig *config, i
             if (attempt == 2) SDL_SetHintWithPriority(SDL_HINT_RENDER_DRIVER, "software", SDL_HINT_OVERRIDE);
             if (!SDL_InitSubSystem(SDL_INIT_VIDEO)) continue;
         }
-        if (create_window(v, scale, config != NULL ? config->monitor : 0, &display, &warned, false)) {
+        if (create_window(v, scale, config != NULL ? config->monitor : 0, &display, &warned)) {
             fprintf(stderr, "pc_game: video=%s renderer=%s startup=%s\n", SDL_GetCurrentVideoDriver(),
                     SDL_GetRendererName(v->renderer), attempt == 0 && !probe_failed ? "default" : attempt < 2 ? "EGL" : "software/EGL");
             break;
@@ -304,10 +306,12 @@ int pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t 
         set_err(err, err_size, "an empty picture");
         return -1;
     }
-    if (v->vk != NULL && pc_video_vk_draw(v->vk, rgb, w, h, why, sizeof(why)) != 0 && leave_vulkan(v, why, err, err_size) != 0) {
-        return -1;
-    }
-    if (v->vk == NULL && (v->texture == NULL || v->tex_w != w || v->tex_h != h)) {
+    if (v->texture == NULL || v->tex_w != w || v->tex_h != h) {
+        /* Vulkan has no texture, so each of its pictures comes here; when it gives up, this picture gets the SDL renderer's. */
+        if (v->vk != NULL) {
+            if (pc_video_vk_draw(v->vk, rgb, w, h, why, sizeof(why)) == 0) goto drawn;
+            if (leave_vulkan(v, why, err, err_size) != 0) return -1;
+        }
         if (v->texture != NULL) {
             SDL_DestroyTexture(v->texture);
         }
@@ -321,6 +325,7 @@ int pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t 
         v->tex_w = w;
         v->tex_h = h;
     }
+drawn:
     {
         u8 *copy = realloc(v->last, bytes);
 
@@ -333,8 +338,9 @@ int pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t 
         v->last_w = w;
         v->last_h = h;
     }
-    if (v->vk == NULL && (!SDL_UpdateTexture(v->texture, NULL, rgb, (int)(w * 3)) || !SDL_RenderClear(v->renderer) ||
-        !SDL_RenderTexture(v->renderer, v->texture, NULL, NULL))) {
+    if (v->vk == NULL)          /* a line of its own: other 2.0 lanes edit the lines below */
+    if (!SDL_UpdateTexture(v->texture, NULL, rgb, (int)(w * 3)) || !SDL_RenderClear(v->renderer) ||
+        !SDL_RenderTexture(v->renderer, v->texture, NULL, NULL)) {
         set_err(err, err_size, "drawing the picture: %s", SDL_GetError());
         return -1;
     }
@@ -429,8 +435,8 @@ void pc_video_close(PcVideo *v) {
     if (v->texture != NULL) {
         SDL_DestroyTexture(v->texture);
     }
-    pc_video_vk_close(v->vk);
     SDL_DestroyRenderer(v->renderer);
+    pc_video_vk_close(v->vk);
     SDL_DestroyWindow(v->window);
     SDL_Quit();
     free(v->last);
