@@ -159,7 +159,7 @@ when MinGW is installed. `tests/test_configure_win.py` checks the ninja file nee
 
 - **Make targets:** `make win` (`tools/pc/win/win_check.sh --build`), `make win-check` (then every program of `all` checked to be a
   PE x86-64 image, one `win-check: PASS|FAIL` line), `make win-run` (`run_remote.py --no-build --tests --game`). `WIN_DIR` is the
-  folder on the PC and also sets the programs' `PC_REPO_ROOT` (`C:\MML1\mml-x` → `/MML1/mml-x`). The default folder is
+  folder on the PC and also sets the programs' `PC_REPO_ROOT` (`C:\MML1\mml-x` → `C:/MML1/mml-x`, the drive kept: m7-win20a). The default folder is
   `C:\MML1\mml` (`run_remote.py`; winspike1's `C:\mml` moved there on 2026-12-01). Each task uses its own `C:\MML1\mml-<task>`.
 - **Native Windows tests and game comparison.** After building at the committed revision, run
   `.venv/bin/python tools/pc/win/run_remote.py --no-build --tests --game --dir 'C:\MML1\mml-<task>'`.
