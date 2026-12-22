@@ -1179,6 +1179,7 @@ static void seeded(Case *c) {
 /* Synthetic scripts, real command handlers. Intercept sound, drive, list
  * effects and branch requests. Use the model's RAM and scratch save. */
 s32 Moji_cmd_84_wait_stop(MojiSlot *);
+s32 Moji_cmd_87_wait_color(MojiSlot *);
 s32 Moji_cmd_9F_wait_button(MojiSlot *);
 s32 Moji_cmd_A4_wait_frames(MojiSlot *);
 s32 Moji_cmd_C8_add_price_zenny(MojiSlot *);
@@ -1203,11 +1204,12 @@ static const Ps1FnEntry mash_entries[] = {
     E_(8, Moji_draw_skip2), E_(9, Moji_cmd_CE_name_entry),
     E_(10, Moji_cmd_E9_number_entry), E_(11, Moji_cmd_86_newline),
     E_(12, Moji_cmd_8A_speed), E_(13, Moji_cmd_A1_set_bit29),
-    E_(14, Moji_cmd_DC_list_choice_answer), E_(15, Moji_cmd_E2_answer_branch)
+    E_(14, Moji_cmd_DC_list_choice_answer), E_(15, Moji_cmd_E2_answer_branch),
+    E_(16, Moji_cmd_87_wait_color)
 };
 static const char *const mash_names[] = {"stop", "button", "delay", "price", "flag", "choice", "one", "three",
-                                         "two", "name", "number", "newline", "speed", "silent", "list", "branch"};
-static const Ps1FnTable mash_table = {mash_entries, mash_names, 16, NULL, 0};
+                                         "two", "name", "number", "newline", "speed", "silent", "list", "branch", "page"};
+static const Ps1FnTable mash_table = {mash_entries, mash_names, 17, NULL, 0};
 static unsigned cuts;
 
 static long long mash_call(int kind, long long a, long long b, long long c) {
@@ -1225,8 +1227,8 @@ static long long mash_call(int kind, long long a, long long b, long long c) {
 }
 
 static MojiSlot *mash_box(const u8 *script, unsigned size, u32 flags) {
-    static const u8 ops[] = {0x84, 0x9f, 0xa4, 0xc8, 0x9a, 0x97, 0xce, 0xe9, 0x86, 0x8a, 0xa1, 0xdc, 0xe2};
-    static const u8 draws[] = {7, 6, 7, 6, 7, 7, 8, 8, 6, 7, 6, 6, 8};
+    static const u8 ops[] = {0x84, 0x9f, 0xa4, 0xc8, 0x9a, 0x97, 0xce, 0xe9, 0x86, 0x8a, 0xa1, 0xdc, 0xe2, 0x87};
+    static const u8 draws[] = {7, 6, 7, 6, 7, 7, 8, 8, 6, 7, 6, 6, 8, 7};
     Case c;
     in_base(&c);
     c.cdst = 0x20;
@@ -1351,7 +1353,8 @@ static void mash_tests(void) {
     static const u8 choice[] = {1, 2, 0x97, 0};
     static const u8 line[] = {1, 0x86, 0x8a, 6, 0, 0x9a, 3, 0, 1, 2, 0x9f};
     static const u8 starts[] = {1, 2, 5};
-    static const u8 inline_ops[] = {0x90, 0x91, 0x9c, 0xa0, 0xc1, 0xd0, 0xda};
+    static const u8 pages[] = {1, 0x87, 0, 0, 2, 3, 0x9f};
+    static const u8 inline_ops[] = {0x90, 0x91, 0x9c, 0xa0, 0xba, 0xc1, 0xd0, 0xda};
     static const u8 holds[] = {0x84, 0x87, 0x8b, 0x9d, 0x9f, 0xa4, 0x8d, 0x8f, 0xa5, 0xa8,
                                0xb2, 0xb3, 0x97, 0xe8, 0xea, 0xd9, 0xdc, 0xce, 0xe9, 0xad, 0xb7};
     static const u8 voice[] = {1, 0x9a, 3, 0, 2, 0x84, 12, 0};
@@ -1362,6 +1365,14 @@ static void mash_tests(void) {
     FT_CHECK(mash_list(0xdc));
     FT_CHECK(mash_list(0xe2));
     pc_mash_text_enable(1);
+    r = mash_box(pages, sizeof(pages), 0);
+    r->w6C++;
+    mash_frame(0, 0);
+    FT_CHECK((u32)r->w48 == K + TEXT + 4 && r->w6C == r->w48 && r->cnt == 5);
+    mash_frame(0, 0);
+    FT_CHECK(r->w6C == r->w48 && r->cnt == 4);
+    mash_frame(0x4000, 0x4000);
+    FT_CHECK((u32)r->w6C == K + TEXT + 6 && r->cnt == 9);
     for (unsigned key = 0x1000; key <= 0x8000; key <<= 1) {
         r = mash_box(talk, sizeof(talk), 0);
         r->w6C++;
@@ -1401,6 +1412,7 @@ static void mash_tests(void) {
     for (unsigned i = 0; i < sizeof(inline_ops); i++) {
         u8 script[] = {1, inline_ops[i]};
         r = mash_box(script, sizeof(script), 0);
+        r->cnt = 0; /* freshly restarted description */
         r->pad.h.hBA = 0x4000;
         FT_CHECK(!pc_mash_begin(r).printing);
         r->w6C++;
