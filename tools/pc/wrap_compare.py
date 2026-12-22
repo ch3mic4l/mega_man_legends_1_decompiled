@@ -3,13 +3,13 @@
 private copy, which draws every word the game sends a second time with the fix and compares the two VRAMs after each pass.
 
     .venv/bin/python tools/pc/wrap_compare.py long [--base REV] [--jobs N]    the three long captures of flicker.md
-    .venv/bin/python tools/pc/wrap_compare.py arm off|on FOLDER [--jobs N]    every replay of the release check, one half
-    .venv/bin/python tools/pc/wrap_compare.py judge OFF ON                    the two halves' folders compared
+    .venv/bin/python tools/pc/wrap_compare.py arm off|on FOLDER [--part K/N]  every replay of the release check, one half
+    .venv/bin/python tools/pc/wrap_compare.py judge OFF ON                    the two halves' folders compared (parts: subfolders)
     .venv/bin/python tools/pc/wrap_compare.py sheet REPLAY FIRST:LAST FILE    a picture sheet: two passes in a row, option off and on
 
 long: off, on and (--base) at REV: the RAM and the VRAM hashed after every pass; the capture's `wrap` counts with the option on; the pixels
 that differ. arm: the same with one hash per replay, and the release check's facts; the halves need nothing of each other, so they run at the
-same time. A primitive that paints a pixel only
+same time, and so do the parts of one (whole chains of replays that continue from each other's cards, shared out by length). A primitive that paints a pixel only
 with the fix is listed (NEW), and so is a changed pixel no wrapped primitive touched (OTHER). `sheet` takes the pass of the span with the most
 changed pixels. Needs the disc; heavy: an MJS job. --base needs a clean tree and puts it back. Exit 1 when a check fails."""
 import argparse
@@ -151,6 +151,19 @@ def long(a, check):
             same(check, f'{name}, option off as at {a.base[:10]}', base[name], files[name, 'off'], ['ram', 'vram'])
 
 
+def part(entries, number, parts):
+    """The entries of one part: a chain of replays stays together, and the longest chains are given out first."""
+    chain, frames = {}, Counter()
+    for e in entries:           # a card comes before the replays that start from it
+        chain[e['id']] = chain.get(e.get('start'), e['id'])
+        frames[chain[e['id']]] += e['frames']
+    load, home = [0] * parts, {}
+    for first, n in frames.most_common():
+        home[first] = load.index(min(load))
+        load[home[first]] += n
+    return [e for e in entries if home[chain[e['id']]] == number - 1]
+
+
 def arm(a, check):
     """One half of `all`: the whole release check with the probe as its program, the reports into the folder."""
     link()
@@ -161,7 +174,18 @@ def arm(a, check):
         program.chmod(0o755)
     folder = Path(a.folder).absolute()
     folder.mkdir(parents=True)          # a new one: reports of another run must not be counted
-    p = subprocess.run([sys.executable, 'tools/pc/release_check.py', '--no-build', '--program', str(program), '--jobs', str(a.jobs),
+    number, parts = map(int, a.part.split('/'))
+    if not 1 <= number <= parts:
+        raise ValueError(f'--part {a.part}')
+    config = ROOT / release.CONFIG
+    if parts > 1:
+        doc = release.yaml.safe_load(config.read_text())
+        total = len(doc['milestones'])
+        doc['milestones'] = part(doc['milestones'], number, parts)
+        print(f'wrap_compare: part {a.part}: {len(doc["milestones"])} of {total} replays', flush=True)
+        config = WORK / 'part.yaml'
+        config.write_text(release.yaml.safe_dump(doc, sort_keys=False))
+    p = subprocess.run([sys.executable, 'tools/pc/release_check.py', '--config', str(config), '--no-build', '--program', str(program), '--jobs', str(a.jobs),
                         '--timeout', '7200'], cwd=ROOT, env={**os.environ, 'WRAP_OUT': str(folder / '%.txt'), 'WRAP_SHADOW': shadow},
                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     print('\n'.join(x for x in p.stdout.splitlines() if not x.startswith('release-check: PASS ') or 'milestones;' in x), flush=True)
@@ -171,7 +195,7 @@ def arm(a, check):
 def reports(folder):
     """replay -> its report"""
     found = {}
-    for path in Path(folder).glob('*.txt'):
+    for path in Path(folder).rglob('*.txt'):
         with open(path, encoding='utf-8') as f:
             name = re.search(r'--press-file \S*/(\S+)\.press', f.readline())[1]
         if name in found:
@@ -254,6 +278,7 @@ def main(argv=None):
     p = sub.add_parser('arm')
     p.add_argument('arm', choices=('off', 'on'))
     p.add_argument('folder', help='a new one')
+    p.add_argument('--part', default='1/1', metavar='K/N')
     p.add_argument('--jobs', type=int, default=8)
     p = sub.add_parser('judge')
     p.add_argument('off')
