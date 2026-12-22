@@ -954,6 +954,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | decomp | m7-pasteland1 r1: m7-pasteland1 r1 (mml-m7-pasteland1-r1, 2026-12-21, BASE `30a78d40d8`; the work itself is in the Servbot repository, branch `pasteland1`): `docs/claims.md` (own row) | live |
 | lane6 | m7-mirrorpush1 r1: m7-mirrorpush1 r1 (task): tools/mjs/mirrorpush.py, tools/mjs/reportlint_job.py, tools/mjs/reportlint_entry.py, tools/mjs/namepreflight_job.py, tools/mjs/namepreflight_entry.py, tools/mjs/fnlcensus_job.py, tools/mjs/gate.py, tools/mjslog.py, tests/test_mirrorpush.py, tests/test_reportlint_inputs.py, tests/test_namepreflight_job.py, tests/test_fnlcensus_job.py, tests/test_mjs_gate.py, tests/test_mjslog.py, docs/mjs.md, docs/commands.md, docs/commands/mjs.md, docs/lane-rules.md; docs/commands/reports.md; tests/test_gitrec.py | released |
 | lane6 | m7-mirrorpush1fix1 r1: m7-mirrorpush1fix1 r1 (task): docs/claims.md (own row), tools/mjs/mirrorpush.py, tools/mjs/reportlint_job.py, tools/mjs/reportlint_entry.py, tools/mjs/namepreflight_job.py, tools/mjs/namepreflight_entry.py, tools/mjs/fnlcensus_job.py, tests/test_mirrorpush.py, tests/test_reportlint_inputs.py, tests/test_namepreflight_job.py, tests/test_fnlcensus_job.py, tests/test_gitrec.py, docs/mjs.md | released |
+| lane9 | m7-scenecrash1 r1: src/ovl/st06/cutscene_stage_step.c, src/pc/functest/st06_St06_cutscene_stage_step.c, local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
