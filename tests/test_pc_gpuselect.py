@@ -93,7 +93,7 @@ SWITCH_MUTANTS = {
     # finding 2: the button pictures were written into the software GPU's VRAM alone
     "pictures-not-on-vulkan": ("        (void)vkback_write(x, y, w, h, in);\n        s.mirror_fresh = 0;", "        s.mirror_fresh = 0;"),
     "pictures-not-on-the-shadow-copy": ("    for (i = 0; i < s.n_pend; i++) {\n        const Box *b = &s.pend[i];",
-                                        "    for (i = 0; i < 0; i++) {\n        const Box *b = &s.pend[i];"),
+                                        "    for (i = s.n_pend; i < s.n_pend; i++) {\n        const Box *b = &s.pend[i];"),
     "pictures-not-in-the-journal": ("    if (s.j_big) {\n        return;\n    }\n    if (n + 1u > JOURNAL_WORDS - s.j_used) {",
                                     "    if (n != 0) {\n        return;\n    }\n    if (n + 1u > JOURNAL_WORDS - s.j_used) {"),
     "vulkan-writes-not-reported": ("    if (s.watch == NULL || s.mode != GPU_SELECT_VULKAN) {\n        return;",
@@ -347,7 +347,8 @@ def test_button_pictures_in_every_mode_across_layout_renderer_and_failure(progra
 
 @vulkan
 @pytest.mark.parametrize("name,line", [
-    ("pictures-not-on-vulkan", "FAIL the font with the first layout's pictures"),
+    # shadow mode is played first and is whole under this mutant; its visit to the Vulkan renderer, where the layout changes, is not
+    ("pictures-not-on-vulkan", "FAIL the first layout again: pixel "),
     ("pictures-not-on-the-shadow-copy", "FAIL"),
     ("pictures-not-in-the-journal", "FAIL the software GPU after the failure"),
     ("vulkan-writes-not-reported", "FAIL after a fill over the cells"),

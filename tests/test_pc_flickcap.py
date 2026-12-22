@@ -97,14 +97,16 @@ def test_each_cause(program, tmp_path, scene):
 @vulkan
 @pytest.mark.parametrize("scene", ["order", "size", "wrap", "shade"])
 def test_in_shadow_mode_the_capture_records_the_same_and_leaves_the_comparisons_as_they_are(program, tmp_path, scene):
-    play(program, tmp_path, scene)
+    drawn = [p for p in play(program, tmp_path, scene).passes if p["packets"] > 0]
     log, with_capture, without = shadow_runs(program, tmp_path, scene)
     assert log == (tmp_path / f"{scene}.tsv").read_text()       # the log of the original renderer alone, to the byte
     assert with_capture == without, "\n".join(with_capture + ["--"] + without)
     summary = [ln for ln in with_capture if ln.startswith("gpu_select: shadow: frames compared=")]
     assert len(summary) == 1, with_capture
     frames, calls = (int(v) for v in re.search(r"frames compared=(\d+) \(every 1\), calls compared=(\d+);", summary[0]).groups())
-    assert frames == 12 and calls >= 24, summary      # every pass, and in each the packets of its ordering table
+    # every pass compared, and a call judged in each pass whose ordering table held a packet (the recorder's own log says which:
+    # all but the first, which walks an empty table)
+    assert frames == 12 and len(drawn) >= 11 and calls >= len(drawn), (summary, len(drawn))
 
 
 @needs_build
