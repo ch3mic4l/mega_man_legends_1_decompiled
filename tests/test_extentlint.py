@@ -795,3 +795,64 @@ def test_every_known_write_of_text_keeps_the_exemption(line):
 ], ids=["reads", "character", "first-character", "last-argument", "first-argument", "compare", "index-step", "asm-in-a-name"])
 def test_a_read_argument_vector_stays_a_text_source(line):
     assert lint("void f(int n, char **argv, REC *r) {\n    const char *p;\n    %s\n    p = argv[n];\n    use(p[4]);\n}" % line) == []
+# --- plain bytes are no record (m7-hooklint20a) ---------------------------------------------------------------------------------
+
+BYTES = "%s\nvoid f(%s) {\n%s\n}\n"
+
+
+@pytest.mark.parametrize("top,params,body", [
+    ("", "int n", "    char name[16];\n    name[3] = 0; g(name + 4);"),
+    ("", "int n", "    u8 buf[16], *p = buf;\n    p[3] = 0; g(p + 4);"),
+    ("static const u8 ink[16] = {0};", "int n", "    const u8 *p = ink + n;\n    g(p[3]);"),
+    ("static u8 pixels[64];", "int n", "    u8 *p = pixels, *q = p;\n    q[3] = 0;"),
+    ("", "const char *text", "    g(text[1], text + 2);"),
+    ("", "char const *text", "    g(text[1]);"),
+    # src/pc/gpu/fbcensus.c, fbcensus_begin_dir and the name rule after it
+    ("", "const char *leg", '    const char *base = "run", *why = NULL, *p;\n    base = pc_path_basename(leg, sep);\n    base += 2;\n'
+                              "    if (base[0] == '.' && base[1] == '.') g(base + 1);\n    for (p = base; p < base + 9; p++) g(p[1]);"),
+    ("", "const char *leg", "    const char *base = strrchr(leg, '/');\n    base = base != NULL ? base + 1 : leg;\n    g(base[1]);"),
+    ("", "Row *row", "    const char *name = row->name;\n    g(name[1]);"),
+    ("", "const char *s", "    const u8 *p = (const u8 *)s;\n    g(p[1]);"),
+    # src/pc/features/overlay/overlay.c, flat_color and pc_overlay_inside_mix
+    ("/* one colour\n * byte buffer is below */\n/* byte buffer c: three colour bytes of the font */", "const u8 *c", "    g(c[0] >> 3, c[1], c[2]);"),
+    ("", "const Inside *in, u8 *rgba /* byte buffer rgba: picture bytes */, size_t count", "    rgba[3] = 255;"),
+    ("", "int n", "    u8 *a = get(), *b = get(); /* byte buffer a, b: rows of a picture */\n    a[1] = b[1];"),
+])
+def test_plain_bytes_are_accepted_by_their_declaration_or_mark(top, params, body):
+    assert lint(BYTES % (top, params, body)) == []
+
+
+@pytest.mark.parametrize("top,params,body", [
+    ("", "u8 *rec", "    rec[3] = 0;"),
+    ("", "const u8 *rec", "    g(rec[3]);"),
+    ("", "char *rec", "    rec[3] = 0;"),
+    ("", "StgRec *r", "    const char *p = (const char *)r;\n    g(p[3]);"),
+    ("", "StgRec *r", "    const char *p;\n    p = n ? \"x\" : (const char *)r;\n    g(p[3]);"),
+    ("", "StgRec *r", "    const char *q = (const char *)r, *p = q + 1;\n    g(p[3]);"),
+    ("", "u32 a", "    const char *p = PS1_P(char, a);\n    g(p[3]);"),
+    ("", "void *rec", "    const char *p = rec;\n    g(p[3]);"),
+    ("", "char *rec", "    const char *p = strchr(rec, 'x');\n    g(p[3]);"),
+    ("", "const char *p, u8 *r", "    { u8 *p = r; p[3] = 0; }"),                                        # another p of the function is no text
+    ("extern u8 Game_table[64];", "int n", "    u8 *p = Game_table;\n    p[3] = 0;"),                    # an extern array may be a record
+    ("static u8 pixels[64];", "u8 *pixels", "    u8 *p = pixels;\n    p[3] = 0;"),                       # the parameter hides the array
+    ("/* byte buffer a: bytes */", "u8 *a, u8 *b", "    b[3] = 0;"),                                      # the mark names the other one
+    ("/* byte buffer a: bytes */\nint x;", "u8 *a", "    a[3] = 0;"),                                     # not right above
+])
+def test_a_pointer_that_could_be_a_record_stays_reported(top, params, body):
+    hits = lint(BYTES % (top, params, body))
+    assert any("offsets a byte view of a record" in h for h in hits), hits
+
+
+@pytest.mark.parametrize("mark,why", [
+    ("byte buffer rec:", "needs names and a reason"), ("byte buffer: it is one", "needs names and a reason"),
+    ("byte buffer rec", "needs names and a reason"), ("byte buffer row: bytes", "does not declare as a byte pointer"),
+])
+def test_a_mark_that_records_nothing_is_reported(mark, why):
+    hits = lint(BYTES % ("", "u8 *rec, Row *row", f"    rec[3] = 0; /* {mark} */"))
+    assert any(why in h for h in hits), hits
+    assert any("offsets a byte view of a record" in h for h in hits), hits
+
+
+def test_a_mark_cannot_cover_ps1_memory():
+    hits = lint(BYTES % ("", "u32 a", "    u8 *p = PS1_P(u8, a); /* byte buffer p: bytes */"))
+    assert any("that is PS1 memory" in h for h in hits), hits

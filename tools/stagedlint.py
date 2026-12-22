@@ -1,0 +1,385 @@
+#!/usr/bin/env python3
+"""Pre-commit gate: the source lints on the staged C, and a new switch's documentation row (m7-hooklint20a, retro 2026-12-22 #3).
+
+    python3 tools/stagedlint.py --staged          (.githooks/pre-commit)
+
+It refuses a commit that ADDS a line one of these reports. Everything is read from the index (the temporary one of
+`git commit FILE...` included), never from the working tree.
+
+1. `tools/extentlint.py --range` and `tools/xdeclcheck.py --base`, called as they are on the staged `src/**/*.c`: the index is
+   written as a commit into a temporary object folder (the repository gets no object, no ref moves), so the lints' own range
+   logic decides what is inherited: an unchanged or proven-renamed function, a moved file, config/lint_baseline/.
+2. The same rules on the staged headers (`src/**/*.h`, `include/**/*.h`), which the two range lints do not read as changed files
+   (`header_conflicts` names what a header is compared with).
+3. A `--switch` that is new in the strings of src/pc/game/pc_main.c (usage text and parser) needs a table row in
+   docs/commands/pc.md that names it in the same index.
+
+A line counts when it is new at its place, as in extentlint: a changed line, a copy, a line moved to another place (a function
+moved whole and unchanged is inherited). The range lints also repeat the old findings of a function some OTHER line of which
+changed; those are dropped here (`added`), since the commit does not add them.
+
+A merge commit is compared with each parent: only a file that differs from all of them is read, and only a finding that is new
+against every one of them counts, so nothing a parent already had is reported. (A `git merge` without conflicts makes its commit
+without the pre-commit hook; it has no line of its own.)
+
+A lint that fails, warns that it skipped a check, or cannot read a staged file refuses the commit with its text. A finding that is
+wrong is settled in the source: `/* PS1-layout */` on a record view, `/* byte buffer NAME: REASON */` in its function for a
+byte pointer into no record (extentlint check 8), config/xdecl_exceptions.yaml (xdeclcheck). There is no switch to skip the hook.
+No build, no network, no MJS. A commit without a path under src/ or include/ costs one git call.
+Exit 0 allowed, 1 refused, 2 usage. Tests: tests/test_stagedlint.py.
+"""
+import collections
+import contextlib
+import io
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import gitrec  # noqa: E402
+
+PC_MAIN = "src/pc/game/pc_main.c"
+PC_DOC = "docs/commands/pc.md"
+SAFE_PATH = re.compile(r"[\w.+/-]+", re.A)          # the range lints split git's path list at blanks
+SWITCH = re.compile(r"(?<![\w-])--[A-Za-z0-9]+(?:[-.][A-Za-z0-9]+)*(?![\w-])")
+IDENTITY = {f"GIT_{who}_{what}": value for who in ("AUTHOR", "COMMITTER")
+            for what, value in (("NAME", "stagedlint"), ("EMAIL", "stagedlint@localhost"), ("DATE", "2000-01-01T00:00:00Z"))}
+
+
+class Refused(Exception):
+    """The check cannot be done: the commit is refused with this text."""
+
+
+def git(*args, ok=(0,)):
+    r = subprocess.run(["git", *args], capture_output=True)
+    if r.returncode not in ok:
+        raise Refused(f"git {' '.join(args[:4])}: {r.stderr.decode(errors='replace').strip() or 'exit ' + str(r.returncode)}")
+    return r.stdout
+
+
+def text_at(rev, path):
+    """The text of PATH at REV, '' when it is not there."""
+    listed = gitrec.tree_entries(git("ls-tree", "-z", rev, "--", path))
+    if not listed:
+        return ""
+    if listed[0].kind != "blob" or listed[0].mode not in ("100644", "100755"):
+        raise Refused(f"{path}: not a plain file (mode {listed[0].mode}): the lints cannot read it")
+    try:
+        return git("cat-file", "blob", listed[0].oid).decode("utf-8")
+    except UnicodeDecodeError as e:
+        raise Refused(f"{path}: not UTF-8 ({e.reason} at byte {e.start}): the lints cannot read it") from None
+
+
+@contextlib.contextmanager
+def scratch_objects():
+    """New git objects go to a temporary folder while this is open; the repository's own are read through it."""
+    real = os.path.abspath(git("rev-parse", "--git-path", "objects").decode().strip())
+    before = os.environ.get("GIT_ALTERNATE_OBJECT_DIRECTORIES")
+    changed = {**IDENTITY, "GIT_ALTERNATE_OBJECT_DIRECTORIES": real + (os.pathsep + before if before else "")}
+    tmp = tempfile.mkdtemp(prefix="stagedlint-")
+    changed["GIT_OBJECT_DIRECTORY"] = tmp
+    saved = {k: os.environ.get(k) for k in changed}
+    os.environ.update(changed)
+    try:
+        yield
+    finally:
+        for k, v in saved.items():
+            os.environ.pop(k, None)
+            if v is not None:
+                os.environ[k] = v
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def parents():
+    """The commits the new one will stand on: HEAD and, in a merge, every MERGE_HEAD; [] for a first commit."""
+    head = git("rev-parse", "--verify", "--quiet", "HEAD^{commit}", ok=(0, 1)).decode().split()
+    merge = Path(git("rev-parse", "--git-path", "MERGE_HEAD").decode().strip())
+    return head + (merge.read_text().split() if merge.exists() else [])
+
+
+def sources(changes):
+    """{staged path under src/ or include/: its path before} of name-status records; '' for a new file."""
+    out = {}
+    for c in changes:
+        if c.new and c.new.startswith(("src/", "include/")):
+            out[c.new] = c.old if c.status in "RMT" else ""
+    return out
+
+
+def staged(against):
+    return sources(gitrec.name_status(git("diff", "--cached", "--name-status", "-z", "-M", "--no-ext-diff", against)))
+
+
+# --- one parent ------------------------------------------------------------------------------------------------------------
+
+def squeeze(text):
+    return re.sub(r"\s+", "", text)
+
+
+def without_lines(hit):
+    """A hit's text without the line numbers in it: the same finding before and after an edit above it."""
+    return re.sub(r" \(lines [\d, ]+\)", "", re.sub(r"^line \d+: ", "", hit))
+
+
+class Side:
+    """The staged tree against one parent: the files' texts before and after, and the lints' findings the commit adds."""
+
+    def __init__(self, parent, tip, before):
+        self.parent, self.tip, self.before = parent, tip, before
+        self._includes, self._counts = {}, {}
+        self.census = tempfile.mkdtemp(prefix="stagedlint-census-")          # config/lint_baseline/ as it is staged
+        if git("ls-tree", tip, "config/lint_baseline"):
+            subprocess.run(["tar", "-x", "-C", self.census], input=git("archive", tip, "config/lint_baseline"), check=True)
+        self.steps = None
+
+    def old(self, path):
+        """PATH's text at the parent, under its name there, with the identifiers the commit provably renames already renamed."""
+        import xdeclcheck
+        if self.steps is None:
+            self.steps = xdeclcheck.rename_steps(self.parent, self.tip)[0]
+        source = self.before.get(path, path)
+        return xdeclcheck.renamed(text_at(self.parent, source), self.steps.get(path, [])) if source else ""
+
+    @contextlib.contextmanager
+    def headers(self, rev):
+        import extentlint
+        if rev not in self._includes:
+            tmp = tempfile.mkdtemp(prefix="stagedlint-inc-")
+            self._includes[rev] = tmp
+            if git("ls-tree", rev, "include"):
+                subprocess.run(["tar", "-x", "-C", tmp], input=git("archive", rev, "include"), check=True)
+            else:
+                os.mkdir(os.path.join(tmp, "include"))
+        with extentlint.at_root(self._includes[rev]):
+            yield
+
+    def close(self):
+        for tmp in [self.census, *self._includes.values()]:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def counts(self, rev, path, text):
+        """How often extentlint gives each finding on the whole of TEXT (repeats kept)."""
+        import extentlint
+        key = (rev, path)
+        if key not in self._counts:
+            with self.headers(rev):
+                hits = extentlint.lint("", text, overlay=is_overlay(path), path=path, repeats=True) if text else []
+            self._counts[key] = collections.Counter(map(without_lines, hits))
+        return self._counts[key]
+
+    def added(self, path, hit):
+        """True when the commit adds the line of extentlint's HIT on PATH. A hit with a line number is new when a line diff adds that
+        line. Any other hit is new when the parent's text gives it less often, or when a changed line has the code it quotes while
+        the parent lost such a line (the line was moved or rewritten in place)."""
+        import extentlint
+        old, new = self.old(path), text_at(self.tip, path)
+        lines = new.splitlines()
+        fresh = extentlint.added_indices(old, new)
+        at = re.match(r"line (\d+): ", hit)
+        if at:
+            return int(at[1]) - 1 in fresh
+        key = without_lines(hit)
+        if self.counts(self.tip, path, new)[key] > self.counts(self.parent, path, old)[key]:
+            return True
+        quoted = re.search(r"`([^`]+)`", hit)
+        code = squeeze(quoted[1]) if quoted else ""
+        if not code:
+            return False
+        olds = old.splitlines()
+        gone = extentlint.added_indices(new, old) if new else set(range(len(olds)))
+        return any(code in squeeze(lines[i]) for i in fresh) and any(code in squeeze(olds[i]) for i in gone)
+
+    # the range lints --------------------------------------------------------------------------------------------------------
+
+    def range_findings(self, paths):
+        """The findings of the two range lints on PATHS that the commit adds."""
+        import extentlint
+        import xdeclcheck
+        out = set()
+        for line in captured("extentlint", lambda: extentlint.lint_range(
+                [self.parent, self.tip], only=paths, baseline_dir=os.path.join(self.census, "config/lint_baseline"))):
+            m = re.match(r"LINT (\S+): (.*)", line, re.S)
+            if m and self.added(m[1], m[2]):
+                out.add(f"{m[1]}: {m[2]}")
+            elif not m and not line.startswith(("inherited: ", "BASELINE (")):
+                raise Refused(f"extentlint printed a line this hook does not know: {line}")
+        for line in captured("xdeclcheck", lambda: xdeclcheck.main_range(self.parent, self.tip, baseline=True, only=paths)):
+            m = re.match(r"LINT (\S+): (.*)", line, re.S)
+            conflict = re.match(r"(\S+): (XDECL(-OK)?) .*", line, re.S)
+            if m:
+                if self.added(m[1], m[2]):
+                    out.add(f"{m[1]}: {m[2]}")
+            elif conflict:
+                if not conflict[3]:
+                    out.add(line)
+            elif not line.startswith(("inherited: ", "xdeclcheck --base: ")):
+                raise Refused(f"xdeclcheck printed a line this hook does not know: {line}")
+        return out
+
+    # headers ----------------------------------------------------------------------------------------------------------------
+
+    def header_findings(self, path):
+        import extentlint
+        old, new = self.old(path), text_at(self.tip, path)
+
+        def run():
+            with self.headers(self.tip):
+                for hit in extentlint.lint(old, new, overlay=is_overlay(path), path=path):
+                    print(hit)
+            return 0
+        out = {f"{path}: {hit}" for hit in captured("extentlint", run) if self.added(path, hit)}
+        return out | {f"{path}: {line}" for line in self.header_conflicts(path, old, new)}
+
+    def header_conflicts(self, path, old, new):
+        """xdeclcheck's rule for a header, whose declarations every includer sees. The functions main defines: against src/main/*.c and
+        the shared headers (`global_sources`), and, from a shared header, against the overlays' own declarations of them. All other
+        names: a header of src/ against the .c and .h files of its folder, one of include/ovl/ against the files that include it."""
+        import xdeclcheck as x
+        fresh = {name for name, _ in x.decls(new) - x.decls(old)}
+        if not fresh:
+            return []
+
+        def read(paths):
+            return [(p, text_at(self.tip, p)) for p in paths if p != path]
+
+        def grep(options, *where):
+            found = git("grep", "-l", "-z", *options, self.tip, "--", *where, ok=(0, 1)).decode()
+            return [f.split(":", 1)[1] for f in found.split("\0") if f]
+        exceptions = x.load_exceptions(text_at(self.tip, x.CONFIG))
+        records = []
+        if path.startswith("include/"):
+            shared, names = x.global_sources(self.tip, "src/ovl/", lambda *a: git(*a).decode("utf-8"))
+            judged = fresh & names
+            peers = [(p, t) for p, t in shared if p != path]
+            if judged and not is_overlay(path):
+                peers += read(grep(["-w", "-F", *(a for n in sorted(judged) for a in ("-e", n))], "src/ovl"))
+            if judged:
+                records += x.conflict_records(old, new, peers, funcs_only=True, names=judged, here=path, exceptions=exceptions)
+        if is_overlay(path):
+            name = path.split("/", 1)[1]
+            files = grep(["-F", "-e", f'"{name}"', "-e", f'"{name.rsplit("/", 1)[-1]}"'], "src/ovl")
+            records += x.conflict_records(old, new, read(files), here=path, exceptions=exceptions)
+        elif path.startswith("src/"):
+            folder = path.rsplit("/", 1)[0] + "/"
+            files = [e.path for e in gitrec.tree_entries(git("ls-tree", "-z", self.tip, folder)) if e.path.endswith((".c", ".h"))]
+            records += x.conflict_records(old, new, read(files), here=path, exceptions=exceptions)
+        return [x.conflict_line(r) for r in records if not r[4]]
+
+
+def is_overlay(path):
+    return path.startswith(("src/ovl/", "include/ovl/"))
+
+
+def captured(name, call):
+    """The output lines of a lint's CALL (exit 0 or 1). Anything else, a warning on stderr included, refuses the commit."""
+    out, err = io.StringIO(), io.StringIO()
+    try:
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = call()
+    except Refused:
+        raise
+    except Exception as e:
+        raise Refused(f"{name} failed: {type(e).__name__}: {e}") from e
+    said = err.getvalue().strip()
+    if code not in (0, 1):
+        raise Refused(f"{name} failed (exit {code}): {said or out.getvalue().strip()}")
+    warned = [line for line in said.splitlines() if not re.match(r"extentlint --range: \d+ hit\(s\)", line)]
+    if warned:
+        raise Refused(f"{name} did not check everything: " + "; ".join(warned))
+    return out.getvalue().splitlines()
+
+
+# --- the switches of pc_game -------------------------------------------------------------------------------------------------
+
+def switches(text):
+    """The `--switch` names in the string literals of pc_main.c, and those of a family parsed by its tail: with
+    `strncmp(argv[i], "--jev-", 6)`, each `strcmp(name, "log")` is `--jev-log`."""
+    code = re.sub(r'("(?:\\.|[^"\\\n])*")|\'(?:\\.|[^\'\\\n])*\'|/\*.*?\*/|//[^\n]*', lambda m: m[1] or " ", text, flags=re.S)
+    strings = re.findall(r'"((?:\\.|[^"\\\n])*)"', code)
+    found = {name for s in strings for name in SWITCH.findall(re.sub(r"\\.", " ", s))}
+    for family in re.findall(r'strncmp\(\s*argv\[\w+\]\s*,\s*"(--[\w-]+-)"', code):
+        found |= {family + tail for tail in re.findall(r'strcmp\(\s*name\s*,\s*"([\w.-]+)"', code)}
+    return found
+
+
+def documented(doc):
+    """The switches named in a table row of docs/commands/pc.md."""
+    return {name for line in doc.splitlines() if line.startswith("|") for name in SWITCH.findall(line)}
+
+
+def switch_findings(parent, tip):
+    text = text_at(tip, PC_MAIN)
+    if not text:
+        if text_at(parent, PC_MAIN):
+            raise Refused(f"{PC_MAIN} is gone from the index: the switch check reads it (PC_MAIN in tools/stagedlint.py names the file)")
+        return set()
+    new = switches(text) - switches(text_at(parent, PC_MAIN)) - documented(text_at(tip, PC_DOC))
+    return {f"{PC_MAIN}: the new switch `{name}` has no row in {PC_DOC}: add a table row that names it, in this commit" for name in new}
+
+
+# --- the commit --------------------------------------------------------------------------------------------------------------
+
+def findings():
+    """The sorted findings of the staged tree that are new against every parent."""
+    stands_on = parents()
+    if stands_on and not staged(stands_on[0]):
+        return []                               # a commit of documents or tools (in a merge: nothing the lints read changes for HEAD)
+    with scratch_objects():
+        tree = git("write-tree").decode().strip()
+        if not stands_on:
+            nothing = git("hash-object", "-t", "tree", "-w", "/dev/null").decode().strip()
+            stands_on = [git("commit-tree", nothing, "-m", "nothing").decode().strip()]
+        before = [staged(p) for p in stands_on]
+        paths = set.intersection(*map(set, before))         # a file equal to one parent's adds nothing
+        odd = sorted(p for p in paths if not SAFE_PATH.fullmatch(p))
+        if odd:
+            raise Refused(f"a path the lints cannot read (a blank or a special character): {odd[0]!r}")
+        code = sorted(p for p in paths if p.endswith(".c") and p.startswith("src/"))
+        heads = sorted(p for p in paths if p.endswith(".h"))
+        gone = any(p != PC_MAIN and old == PC_MAIN for b in before for p, old in b.items())
+        found = None
+        for parent, was in zip(stands_on, before):
+            tip = git("commit-tree", tree, "-p", parent, "-m", "staged").decode().strip()
+            side, new = Side(parent, tip, was), set()
+            try:
+                for p in code + heads:
+                    text_at(tip, p)                          # a file the lints would leave out unread is refused here
+                if code:
+                    new |= side.range_findings(code)
+                for p in heads:
+                    new |= side.header_findings(p)
+                if PC_MAIN in paths or gone:
+                    new |= switch_findings(parent, tip)
+            finally:
+                side.close()
+            found = new if found is None else found & new
+            if not found:
+                break
+        return sorted(found or ())
+
+
+def main(argv):
+    if argv != ["--staged"]:
+        print("usage: stagedlint.py --staged", file=sys.stderr)
+        return 2
+    os.chdir(git("rev-parse", "--show-toplevel").decode().strip())
+    try:
+        found = findings()
+    except (Refused, gitrec.GitRecordError, OSError, subprocess.CalledProcessError, RuntimeError) as e:
+        print(f"stagedlint: refusing, the source lints could not check the staged files: {e}", file=sys.stderr)
+        return 1
+    if not found:
+        return 0
+    print("stagedlint: refusing, the commit adds lines the source lints report:", file=sys.stderr)
+    for line in found:
+        print(f"  {line}", file=sys.stderr)
+    print("Fix the line, or settle a finding that is wrong as tools/stagedlint.py says (its first lines); never --no-verify.", file=sys.stderr)
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

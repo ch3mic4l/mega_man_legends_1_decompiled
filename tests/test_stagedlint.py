@@ -1,0 +1,363 @@
+"""tools/stagedlint.py, the pre-commit source lints on staged C (m7-hooklint20a). Throwaway repositories in pytest's tmp dirs only; the
+hook itself (.githooks/pre-commit, the lines of this check alone) runs in `test_the_hook_line_*`."""
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+import stagedlint  # noqa: E402
+
+FILE = "src/pc/unit.c"
+GOOD = "void first(u8 *rec) {\n    rec[0] = 1; /* PS1-layout */\n}\n"
+VIEW = "    rec[4] = 2;\n"
+OTHER = "void other(u8 *rec) {\n    int n = 0;\n%s    n++;\n}\n"
+MAIN = 'int usage(void) {\n    puts("usage: pc_game [--play] [--jev-log FILE]\\n"%s);\n    return 2;\n}\nint main(int argc, char **argv) {\n%s    return 0;\n}\n'
+DOC = "# Commands\n\n| Command | What it does |\n|---|---|\n| `pc_game --play` | plays |\n%s"
+
+
+class Repo:
+    def __init__(self, path):
+        self.path = path
+        self.env = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
+        path.mkdir()
+        self.git("init", "-q", "-b", "work")
+        self.git("config", "user.name", "t")
+        self.git("config", "user.email", "t@t")
+        self.write("include/types.h", "typedef unsigned char u8;\n")
+        self.write(FILE, GOOD + OTHER % VIEW)               # an old bad line
+        self.commit("start")
+
+    def git(self, *args, check=True):
+        r = subprocess.run(["git", *args], cwd=self.path, env=self.env, capture_output=True, text=True)
+        assert not check or r.returncode == 0, r.stderr
+        return r.stdout.strip()
+
+    def write(self, path, text):
+        p = self.path / path
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(text) if isinstance(text, bytes) else p.write_text(text)
+
+    def stage(self, path, text):
+        self.write(path, text)
+        self.git("add", path)
+
+    def commit(self, message):
+        self.git("add", "-A")
+        self.git("commit", "-qm", message)
+
+    def lint(self, **env):
+        r = subprocess.run([sys.executable, str(ROOT / "tools/stagedlint.py"), "--staged"], cwd=self.path, env={**self.env, **env},
+                           capture_output=True, text=True)
+        assert not r.stdout
+        return r.returncode, r.stderr
+
+    def clean(self, **env):
+        assert self.lint(**env) == (0, "")
+
+    def refused(self, *texts, **env):
+        code, err = self.lint(**env)
+        assert code == 1, err
+        for t in texts:
+            assert t in err, err
+        return err
+
+
+@pytest.fixture
+def repo(tmp_path):
+    return Repo(tmp_path / "repo")
+
+
+# --- which lines count ------------------------------------------------------------------------------------------------------
+
+def test_a_new_bad_line_is_refused(repo):
+    repo.stage(FILE, GOOD.replace("}\n", VIEW + "}\n") + OTHER % VIEW)
+    err = repo.refused("commit adds lines", f"{FILE}: line 3: `rec[4] = 2;`")
+    assert err.count("offsets a byte view") == 1            # the old one is not listed
+
+
+def test_an_old_bad_line_is_left_alone_when_its_function_changes(repo):
+    repo.stage(FILE, "/* moved down */\n" + GOOD + (OTHER % VIEW).replace("n = 0", "n = 1"))
+    repo.clean()
+
+
+def test_an_old_finding_without_a_line_number_is_left_alone(repo):
+    shift = "void shift(s32 v) {\n    int n = 0;\n    n = v << 4;\n}\n"
+    repo.write(FILE, shift)
+    repo.commit("old shift")
+    repo.stage(FILE, shift.replace("n = 0", "n = 1"))
+    repo.clean()
+    repo.stage(FILE, shift.replace("}\n", "    n = v << 4;\n}\n"))            # a second one with the same text
+    repo.refused("shifts a s32")
+
+
+def test_a_line_moved_within_its_function_counts_and_a_moved_function_does_not(repo):
+    repo.stage(FILE, GOOD + "void other(u8 *rec) {\n" + VIEW + "    int n = 0;\n    n++;\n}\n")
+    repo.refused("rec[4] = 2;")
+    repo.stage(FILE, OTHER % VIEW + GOOD)
+    code, err = repo.lint()
+    assert code == 0, err
+
+
+def test_the_index_counts_and_not_the_working_tree(repo):
+    bad = GOOD.replace("}\n", VIEW + "}\n") + OTHER % VIEW
+    repo.stage(FILE, bad)
+    repo.write(FILE, GOOD)                                  # fixed on disk only
+    repo.refused("line 3")
+    repo.stage(FILE, GOOD)
+    repo.write(FILE, bad)                                   # bad on disk only
+    repo.clean()
+
+
+def test_a_partial_stage_reads_the_staged_part(repo):
+    both = GOOD + "\n" * 9 + OTHER % VIEW + "\n" * 9 + "void last(u8 *rec) {\n    rec[8] = 1;\n}\n"
+    good_part = GOOD.replace("= 1", "= 3") + "\n" * 9 + OTHER % VIEW
+    oid = subprocess.run(["git", "hash-object", "-w", "--stdin"], cwd=repo.path, input=good_part, capture_output=True, text=True).stdout.strip()
+    repo.write(FILE, both)
+    repo.git("update-index", "--cacheinfo", f"100644,{oid},{FILE}")
+    repo.clean()
+    repo.git("add", FILE)
+    repo.refused("rec[8] = 1;")
+
+
+def test_git_commit_with_a_path_checks_what_it_commits(repo):
+    """`git commit FILE` commits from a temporary index, which the hook gets in GIT_INDEX_FILE."""
+    hooks = repo.path / "hooks"
+    hooks.mkdir()
+    (hooks / "pre-commit").write_text(f'#!/bin/sh\nexec "{sys.executable}" "{ROOT}/tools/stagedlint.py" --staged\n')
+    (hooks / "pre-commit").chmod(0o755)
+    repo.git("config", "core.hooksPath", str(hooks))
+    repo.write(FILE, GOOD.replace("}\n", VIEW + "}\n"))
+    r = subprocess.run(["git", "commit", "-qm", "x", FILE], cwd=repo.path, env=repo.env, capture_output=True, text=True)
+    assert r.returncode == 1 and "line 3" in r.stderr, r.stderr
+    repo.write(FILE, GOOD)
+    repo.git("commit", "-qm", "x", FILE)
+
+
+def test_a_renamed_file_brings_no_finding_but_its_new_line_does(repo):
+    repo.git("mv", FILE, "src/pc/renamed.c")
+    repo.clean()
+    repo.stage("src/pc/renamed.c", GOOD + OTHER % (VIEW + "    rec[9] = 1;\n"))
+    err = repo.refused("src/pc/renamed.c: line 7: `rec[9] = 1;`")
+    assert "rec[4]" not in err
+
+
+def test_a_new_file_and_a_first_commit(repo, tmp_path):
+    repo.stage("src/pc/new.c", OTHER % VIEW)
+    repo.refused("src/pc/new.c")
+    repo.git("checkout", "-q", "--orphan", "fresh")
+    repo.refused("src/pc/new.c", FILE)
+
+
+def test_a_deleted_file_adds_nothing(repo):
+    repo.git("rm", "-q", FILE)
+    repo.clean()
+
+
+# --- merges -----------------------------------------------------------------------------------------------------------------
+
+def merge(repo, theirs, ours, result):
+    repo.git("checkout", "-qb", "side")
+    repo.write(FILE, theirs)
+    repo.commit("theirs")
+    repo.git("checkout", "-q", "work")
+    repo.write(FILE, ours)
+    repo.commit("ours")
+    repo.git("merge", "--no-ff", "--no-commit", "side", check=False)
+    assert (repo.path / ".git/MERGE_HEAD").exists()
+    repo.stage(FILE, result)
+
+
+def test_a_merge_answers_only_for_its_own_lines(repo):
+    theirs = GOOD + OTHER % VIEW + "void theirs(u8 *rec) {\n    rec[5] = 1;\n}\n"
+    ours = "void ours(u8 *rec) {\n    rec[6] = 1;\n}\n" + GOOD + OTHER % VIEW
+    both = "void ours(u8 *rec) {\n    rec[6] = 1;\n}\n" + theirs
+    merge(repo, theirs, ours, both)
+    repo.clean()
+    repo.stage(FILE, both.replace("void theirs(u8 *rec) {\n", "void theirs(u8 *rec) {\n    rec[7] = 1;\n"))
+    err = repo.refused("rec[7] = 1;")
+    assert "rec[5]" not in err and "rec[6]" not in err
+
+
+def test_a_merge_with_nothing_new_for_head_is_quick(repo):
+    repo.git("checkout", "-qb", "side")
+    repo.write("docs/a.md", "a\n")
+    repo.commit("docs")
+    repo.git("checkout", "-q", "work")
+    repo.git("merge", "--no-ff", "--no-commit", "side")
+    repo.clean()
+
+
+# --- headers and declarations -------------------------------------------------------------------------------------------------
+
+def test_a_header_line_is_checked(repo):
+    repo.stage("src/pc/unit.h", "int late();\n")
+    repo.refused("src/pc/unit.h: late: declared without parameters")
+    repo.stage("src/pc/unit.h", "#define REC16(rec, off) (*(s16 *)((u8 *)(rec) + (off)))\n")
+    repo.refused("src/pc/unit.h", "PS1-layout")
+
+
+def test_a_conflicting_declaration_is_refused(repo):
+    repo.write("src/ovl/st99/a.c", "extern s32 Shared_count;\n")
+    repo.commit("a")
+    repo.stage("src/ovl/st99/b.c", "extern s16 Shared_count;\n")
+    repo.refused("src/ovl/st99/b.c: XDECL Shared_count")
+    repo.git("rm", "-qf", "src/ovl/st99/b.c")
+    repo.stage("include/ovl/st99_decls.h", "extern s16 Shared_count;\n")
+    repo.clean()                                            # nobody includes it
+    repo.write("src/ovl/st99/a.c", '#include "ovl/st99_decls.h"\nextern s32 Shared_count;\n')
+    repo.git("add", "-A")
+    repo.refused("include/ovl/st99_decls.h: XDECL Shared_count")
+
+
+def test_a_shared_header_against_main(repo):
+    repo.write("src/main/actor.c", "void Actor_step(u8 *rec) {\n}\n")
+    repo.commit("main")
+    repo.stage("include/actor.h", "void Actor_step(s32 rec);\n")
+    repo.refused("include/actor.h: XDECL Actor_step")
+    repo.stage("include/actor.h", "void Actor_step(u8 *rec);\n")
+    repo.clean()
+
+
+# --- a lint that does not finish ----------------------------------------------------------------------------------------------
+
+def in_process(repo, monkeypatch, capsys):
+    monkeypatch.chdir(repo.path)
+    code = stagedlint.main(["--staged"])
+    return code, capsys.readouterr().err
+
+
+@pytest.mark.parametrize("name", ["extentlint", "xdeclcheck"])
+def test_a_lint_that_raises_refuses(repo, monkeypatch, capsys, name):
+    import importlib
+    module = importlib.import_module(name)
+    repo.stage(FILE, GOOD)
+
+    def broken(*args, **kwargs):
+        raise ValueError("lint broke here")
+    monkeypatch.setattr(module, {"extentlint": "lint_range", "xdeclcheck": "main_range"}[name], broken)
+    code, err = in_process(repo, monkeypatch, capsys)
+    assert code == 1 and "could not check" in err and "lint broke here" in err
+
+
+def test_a_lint_that_warns_or_exits_2_or_prints_something_unknown_refuses(repo, monkeypatch, capsys):
+    import extentlint
+    repo.stage(FILE, GOOD)
+    for call, text in ((lambda *a, **k: print("WARN f: check 3c skipped", file=sys.stderr) or 0, "check 3c skipped"),
+                       (lambda *a, **k: 2, "exit 2"), (lambda *a, **k: print("odd line") or 0, "odd line")):
+        monkeypatch.setattr(extentlint, "lint_range", call)
+        code, err = in_process(repo, monkeypatch, capsys)
+        assert code == 1 and text in err, err
+
+
+def test_a_broken_census_refuses_and_only_the_staged_one_counts(repo):
+    repo.write("config/lint_baseline/extentlint.pc.unit.yaml", "not a census\n")
+    repo.git("add", "-A")
+    repo.stage(FILE, GOOD.replace("}\n", VIEW + "}\n"))
+    repo.refused("could not check")
+    repo.git("rm", "-q", "--cached", "config/lint_baseline/extentlint.pc.unit.yaml")
+    repo.refused("commit adds lines")
+
+
+@pytest.mark.parametrize("path,content,text", [
+    ("src/pc/a b.c", "int x;\n", "a path the lints cannot read"),
+    ("src/pc/latin.c", b"/* \xe9 */\nint x;\n", "not UTF-8"),
+])
+def test_a_file_the_lints_would_leave_out_refuses(repo, path, content, text):
+    repo.stage(path, content)
+    repo.refused("could not check", text)
+
+
+def test_a_symlink_refuses(repo):
+    (repo.path / "src/pc/link.c").symlink_to("unit.c")
+    repo.git("add", "-A")
+    repo.refused("not a plain file")
+
+
+# --- switches -----------------------------------------------------------------------------------------------------------------
+
+def test_a_new_switch_needs_its_row(repo):
+    repo.write(stagedlint.PC_MAIN, MAIN % ("", ""))
+    repo.write(stagedlint.PC_DOC, DOC % "")
+    repo.commit("game")
+    parser = '    if (strcmp(argv[1], "--aim-2.0") == 0) return 1;\n'
+    repo.stage(stagedlint.PC_MAIN, MAIN % ("", parser))
+    repo.refused("the new switch `--aim-2.0` has no row in docs/commands/pc.md")
+    repo.write(stagedlint.PC_DOC, DOC % "| `pc_game --aim-2.0` | aims |\n")
+    repo.refused("--aim-2.0")                               # the row is not staged
+    repo.git("add", "-A")
+    repo.clean()
+    repo.stage(stagedlint.PC_DOC, DOC % "\nProse about --aim-2.0, and | `--aim-2.0x` |\n| `--aim` |\n")
+    repo.refused("--aim-2.0")                               # prose, or another switch's row, is no row
+    repo.commit("the row was there already")
+    repo.stage(stagedlint.PC_MAIN, MAIN % (' "[--scale N]"', parser))
+    err = repo.refused("`--scale`")
+    assert "aim" not in err                                 # an old switch without a row is left alone
+
+
+def test_a_family_tail_is_a_switch_and_a_comment_is_none(repo):
+    text = MAIN % ("", '    if (strncmp(argv[1], "--jev-", 6) == 0 && strcmp(name, "foe") == 0) return 1; /* "--old" */\n')
+    assert stagedlint.switches(text) == {"--play", "--jev-log", "--jev-foe"}
+
+
+def test_a_renamed_pc_main_refuses(repo):
+    repo.write(stagedlint.PC_MAIN, MAIN % ("", ""))
+    repo.commit("game")
+    repo.git("mv", stagedlint.PC_MAIN, "src/pc/game/start.c")
+    repo.refused("is gone from the index")
+
+
+# --- cost and leftovers -----------------------------------------------------------------------------------------------------------
+
+def test_a_commit_of_documents_pays_one_git_call(repo, monkeypatch, capsys):
+    calls = []
+    real = stagedlint.git
+    monkeypatch.setattr(stagedlint, "git", lambda *a, **k: calls.append(a[0]) or real(*a, **k))
+    monkeypatch.setattr(stagedlint, "Side", None)
+    repo.stage("docs/a.md", "--new-switch\n")
+    assert in_process(repo, monkeypatch, capsys) == (0, "")
+    assert calls.count("write-tree") == 0 and calls.count("diff") == 1
+
+
+def test_nothing_is_left_in_the_repository(repo):
+    before = repo.git("count-objects", "-v"), repo.git("for-each-ref")
+    repo.stage(FILE, GOOD)
+    staged = repo.git("count-objects", "-v"), repo.git("status", "--porcelain")
+    repo.clean()
+    assert (repo.git("count-objects", "-v"), repo.git("status", "--porcelain")) == staged
+    assert repo.git("for-each-ref") == before[1]
+
+
+def test_the_hook_line_runs_this_check():
+    hook = (ROOT / ".githooks/pre-commit").read_text()
+    assert '"$py" "$top/tools/stagedlint.py" --staged || exit 1' in hook
+    assert hook.index("stagedlint.py\" --staged") < hook.index("exec python3")
+
+
+@pytest.mark.skipif(not (ROOT / ".git").exists(), reason="needs the project's own history")
+def test_the_time_of_a_usual_commit(capsys):
+    """One game file, the largest PC file and a header, staged on the project's own tree through a temporary index."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        env = {**os.environ, "GIT_INDEX_FILE": f"{tmp}/index", "GIT_OBJECT_DIRECTORY": f"{tmp}/objects",
+               "GIT_ALTERNATE_OBJECT_DIRECTORIES": subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-path", "objects"], cwd=ROOT,
+                                                                  capture_output=True, text=True).stdout.strip()}
+        os.mkdir(f"{tmp}/objects")
+
+        def git(*args, data=None):
+            return subprocess.run(["git", *args], cwd=ROOT, env=env, input=data, capture_output=True, check=True).stdout
+        git("read-tree", "HEAD")
+        for path in (stagedlint.PC_MAIN, "src/main/camera.c", "src/pc/runtime/hooks.h"):
+            oid = git("hash-object", "-w", "--stdin", data=git("show", f"HEAD:{path}") + b"\n/* one more line */\n").decode().strip()
+            git("update-index", "--cacheinfo", f"100644,{oid},{path}")
+        start = time.monotonic()
+        r = subprocess.run([sys.executable, "tools/stagedlint.py", "--staged"], cwd=ROOT, env=env, capture_output=True, text=True)
+        spent = time.monotonic() - start
+    with capsys.disabled():
+        print(f"\nstagedlint: three changed files in {spent:.1f} s")
+    assert r.returncode == 0, r.stderr
+    assert spent < 20                                       # the budget is 5 s on an idle machine; a shared job host is slower

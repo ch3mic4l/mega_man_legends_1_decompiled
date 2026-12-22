@@ -28,6 +28,10 @@ function and exact declaration line, each citing its ruling; m7-mainname34 r1).
 8 / 8b (run 10) a byte-offset view of a record without the `/* PS1-layout */` tag: `*(T *)((u8 *)x + 0xN)`, `(u8 *)x + 0xN` (an argument), `((u8 *)x)[0xN]`, and `P[0xN]` / `P + 0xN` for a `u8 *` / `s8 *` local or parameter that is not a table, string or buffer alias; the tag covers a line with one view, several views of a call each need a tag right after them; a `/* PS1-layout: ... */` comment line covers the run of statements below it; the added lines come from a line diff. (r6) `*p + 8`, `*(u8 *)p + 8` add to a LOADED value, not to the pointer (`*(p + 8)` and `*(u8 *)(p + 8)` do); a pointer set to a
 string, `D_x`, `D_x + i`, `&D_x[i]`, a local array (`buf + 4`, `&buf[i]`), another such alias, bare or through a cast, is a table alias, also for a non-byte pointer when `D_x` is a table
 declared in the file, and a cast back to `u8 *` of it stays exempt.
+Plain bytes are no record (m7-hooklint20a): `char name[N]` or `u8 buf[N]` in the function, a byte array the file defines and a pointer into it, and a `const char *`
+whose values are text (no pointer cast, no PS1_P, no copy of a pointer that is not text). Any other `u8 *` / `char *` (a parameter, a loaded pointer) could be a game record
+and stays reported; where it is bytes, `/* byte buffer NAME[, NAME]: REASON */` in its function (or right above it) records that. A mark without a name, a reason or
+such a pointer is reported itself.
 
 The declaration reader (`read_decl`, used by `decl_info`) takes `T a, *b = 0, (c), d[3];` with `*`, any number of qualifiers after a `*` and redundant parentheses as
 declarator boundaries, and the alias scan of check 4b finds one alias per declarator. Check 3c (m7-swarm8-fix r5) is a small expression walker, not a C parser: it keeps
@@ -901,6 +905,63 @@ def close_paren(text, i):
     return -1
 
 
+# The record of a byte pointer that points into plain bytes, not into a record, where its declaration cannot show it:
+# `/* byte buffer NAME[, NAME]: REASON */` in the function or in the comment lines right above it (m7-hooklint20a).
+BUFFER_MARK = re.compile(r"/\*\s*byte buffer\b([^:*]*)(:?)((?:(?!\*/).)*)\*/", re.S)
+
+
+def buffer_marks(raw):
+    """[(offset, names, reason)] of the byte buffer marks in RAW; no names or an empty reason: a mark that records nothing."""
+    out = []
+    for m in BUFFER_MARK.finditer(raw):
+        names = [n.strip() for n in m.group(1).split(",")]
+        good = m.group(2) and all(re.fullmatch(r"[A-Za-z_]\w*", n) for n in names)
+        out.append((m.start(), names if good else [], m.group(3).strip()))
+    return out
+
+
+def function_texts(text):
+    """[(start, end, code)] of TEXT's functions: `start` is that of the comment lines right above, `code` has no comments."""
+    import filecut
+    stripped = strip_comments(text)
+    if len(stripped) != len(text):
+        raise ValueError("strip_comments moved the text")
+    out = []
+    for m in BODY.finditer(stripped):
+        above = filecut.COMMENTS_ABOVE.search(text[:m.start()])
+        out.append((above.start() if above else m.start(), m.end(), m.group(0)))
+    return out
+
+
+def marked_buffers(text):
+    """{end of a function in TEXT: the names its marks record}."""
+    if not BUFFER_MARK.search(text):
+        return {}
+    return {end: {n for _, names, why in buffer_marks(text[start:end]) if why for n in names} for start, end, _ in function_texts(text)}
+
+
+def buffer_mark_hits(new, added_idx):
+    """(line number, problem) of every added mark that records nothing: no name, no reason, no such byte pointer, or a pointer
+    PS1_P gives (always PS1 memory)."""
+    out, marks = [], buffer_marks(new)
+    functions = function_texts(new) if marks else []
+    for at, names, why in marks:
+        line = new.count("\n", 0, at)
+        if line not in added_idx:
+            continue
+        code = next((c for start, end, c in functions if start <= at < end), None)
+        if not names or not why:
+            out.append((line + 1, "a byte buffer mark needs names and a reason: `/* byte buffer NAME[, NAME]: REASON */`"))
+        elif code is None:
+            out.append((line + 1, "a byte buffer mark outside a function (or not right above one) records nothing"))
+        for n in names if why and code is not None else ():
+            if not re.search(r"\b" + BYTE_T + r"\b[^;(){}]*\*\s*(?:(?:const|volatile)\s+)*" + n + r"\b", code):
+                out.append((line + 1, f"the byte buffer mark names `{n}`, which this function does not declare as a byte pointer"))
+            elif re.search(r"(?<![\w.>])" + n + r"\s*=[^=;][^;]*\bPS1_P\b", code):
+                out.append((line + 1, f"the byte buffer mark names `{n}`, which PS1_P sets: that is PS1 memory, tag the view `/* PS1-layout */`"))
+    return out
+
+
 ALIAS_RE = re.compile(r"(?:&\s*)?(\w+)\s*(?:\[.*\]|[-+](?![-+=>]).*)?", re.S)
 
 
@@ -1047,13 +1108,14 @@ def text_pointers(head, body, args, charptrs, string_cursor):
         texts -= bad
 
 
-def byte_pointer_info(func_text, file_arrays=()):
+def byte_pointer_info(func_text, file_arrays=(), buffers=(), marked=()):
     """(pointers, arrays) of a function: the names declared `u8 *` / `s8 *` (parameters and locals, every comma declarator) that are not an alias of a table
     or a string, and the names declared as arrays (any type) plus the pointers that are such an alias. An alias is a pointer set (by its declaration or a later
     assignment) to a string, a global table `D_x` or a local array, bare or indexed (`D_x`, `D_x + i * 4`, `&D_x[i]`, `buf + 4`, `&buf[i]`), through a cast or parentheses:
     its storage is a byte table, whatever the pointer's own type (a `D_x` that is not a `u8 *` / `s8 *` alias must be a table declared in the file: a `PL_WORK *pl = (PL_WORK *)Player_work`
     is a record view). Char pointers returned by strchr/strrchr/strstr/strpbrk over a string (a char pointer or array, plus or minus an offset, or
-    another such search) are string cursors; their aliases remain strings (m7-toolcarry5). `text_pointers` are text."""
+    another such search) are string cursors; their aliases remain strings (m7-toolcarry5). `text_pointers` are text.
+    Plain bytes by declaration (m7-hooklint20a): a pointer into one of `buffers` (the byte arrays the file itself defines), and the names in `marked`."""
     text = blank_noncode(func_text)
     brace = text.find("{")
     head = text[:brace] if brace >= 0 else text
@@ -1159,6 +1221,9 @@ def byte_pointer_info(func_text, file_arrays=()):
             if am and ((re.fullmatch(r"D_\w+", am.group(1)) and (n in ptrs or am.group(1) in file_arrays)) or am.group(1) in arrays):
                 return True
         return False
+
+    arrays |= {n for n in marked if n in ptrs}
+    arrays |= {b for b in buffers if b not in anyptr}           # a pointer of the function that hides the file's array is judged itself
     while True:                                                 # `u8 *q = p;` of an alias `p` is one too
         more = {n for n in anyptr if n not in arrays and is_alias(n)}
         if not more:
@@ -1238,16 +1303,20 @@ def float_pointer(text, name, use):
 def view_hits(new, added_idx):
     """(line number, text, what) of every added line that makes a byte-offset view of a record without the layout tag: `(u8 *)NAME + CONST`, `((u8 *)NAME)[CONST]`,
     and `P[CONST]` / `P + CONST` where P is a local or parameter declared `u8 *` / `s8 *` that is not a table or string alias. Arrays (a file-level table, a buffer local)
-    are fine; so are non-byte pointers (`packet[4]` of a `u32 *packet`), also where another block of the function has a byte pointer of the same name
+    are fine, and so is text or a buffer by its declaration or its mark (`byte_pointer_info`); so are non-byte pointers (`packet[4]` of a `u32 *packet`), also where another block of the function has a byte pointer of the same name
     and this one is a `float *` (`float_pointer`). The tag covers a line with ONE view wherever it stands on the line; on a line with several views
     (a call's arguments) each view needs its own tag right after it; or the line is covered by the comment line(s) above (`layout_covered`)."""
     nl = new.splitlines()
     stripped = strip_comments(new)
     code = stripped.splitlines()
     file_arrays = set(re.findall(r"^(?:extern\s+)?(?:const\s+)?\w+(?:\s+\w+)?\s+\**\s*(\w+)\s*\[", stripped, re.M))
+    # the byte arrays this file itself defines, whatever their qualifiers: an `extern` one may be a game record
+    buffers = set(re.findall(r"^(?:(?:static|const|volatile)\s+)*" + BYTE_T + r"\s+(?:const\s+)?(\w+)\s*\[", stripped, re.M))
+    file_arrays |= buffers
+    marked = marked_buffers(new)
     spans = []              # (first line, last line, text, byte pointers, arrays) of every function
     for m in BODY.finditer(stripped):
-        ptrs, arrays = byte_pointer_info(m.group(0), file_arrays)
+        ptrs, arrays = byte_pointer_info(m.group(0), file_arrays, buffers, marked.get(m.end(), ()))
         spans.append((new.count("\n", 0, m.start()), new.count("\n", 0, m.end()), ptrs, arrays, m.start(), blank_noncode(m.group(0))))
     starts = [0]            # the index in `stripped` at which each line begins
     for l in stripped.splitlines(keepends=True):
@@ -2141,8 +2210,9 @@ def ruled_empty_paren(path, name, decl):
     return None
 
 
-def lint(orig, new, funcs=None, overlay=True, path=None, *, declarations_only=False):
-    """The list of problem strings for the functions `funcs` (None: all) of `new`; lines of `orig` are not new."""
+def lint(orig, new, funcs=None, overlay=True, path=None, *, declarations_only=False, repeats=False):
+    """The list of problem strings for the functions `funcs` (None: all) of `new`; lines of `orig` are not new. A problem found
+    twice is listed once, with `repeats` as often as it is found."""
     import xdeclcheck
     # Keep the branch locations before xdeclcheck's declaration-only pass masks the directives and bodies.
     old_pairs, new_pairs = xdeclcheck.split_prototypes(orig), xdeclcheck.split_prototypes(new)
@@ -2354,8 +2424,10 @@ def lint(orig, new, funcs=None, overlay=True, path=None, *, declarations_only=Fa
     for ln, txt, what in view_hits(new, added_idx):
         where = ("the tag on this line does not follow this view: a tag covers the view it comes right after (or every view of the line's last argument), so put `/* PS1-layout */` after this one"
                  if "PS1-layout" in txt else "add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements)")
-        hits.append(f"line {ln}: `{txt[:90]}` offsets a byte view of a record (`{what}`) without the `/* PS1-layout */` tag: {where}, unless the pointer is a table, a string or a buffer")
-    return list(dict.fromkeys(hits))
+        hits.append(f"line {ln}: `{txt[:90]}` offsets a byte view of a record (`{what}`) without the `/* PS1-layout */` tag: {where}, unless the pointer is a table, a string or a buffer: one whose declaration does not show it is recorded with `/* byte buffer NAME: REASON */` in its function")
+    for ln, why in buffer_mark_hits(new, added_idx):
+        hits.append(f"line {ln}: {why}")
+    return hits if repeats else list(dict.fromkeys(hits))
 
 
 SELFTEST_PRELUDE = """
@@ -2504,8 +2576,9 @@ def hit_function(text, hit):
     return None
 
 
-def lint_range(args):
-    """`--range A B`: the functions B's .c files under src/ changed against A; exit 0 clean, 1 hits, 2 error."""
+def lint_range(args, only=None, baseline_dir=None):
+    """`--range A B`: the functions B's .c files under src/ changed against A; exit 0 clean, 1 hits, 2 error.
+    `only` limits the files, `baseline_dir` holds the census to read instead of the working tree's (tools/stagedlint.py)."""
     global ROOT_OVERRIDE
     import shutil, subprocess, tempfile
     if len(args) != 2:
@@ -2531,7 +2604,7 @@ def lint_range(args):
             return 2
         ROOT_OVERRIDE = tmp
         import filecut, lint_accepted
-        total, baseline = 0, lint_accepted.Baseline()
+        total, baseline = 0, lint_accepted.Baseline(directory=baseline_dir or lint_accepted.BASELINE_DIR)
         try:
             # m7-lintrename1: a hit the comparison base already had on the same body, or on one the range only renamed (the
             # shared rename proof), is inherited: lint_accepted.RangeBase
@@ -2544,7 +2617,7 @@ def lint_range(args):
         cuts = filecut.cut_texts(lambda *c: git_out(*c).stdout, a, b)       # a file cut out of another: its moved functions are not new
         head_sha = git_out("rev-parse", "--verify", b + "^{commit}").stdout.strip()
         for p in names:
-            if not p.endswith(".c"):
+            if not p.endswith(".c") or only is not None and p not in only:
                 continue
             new = git_out("show", f"{b}:{p}", check=False)
             if new.returncode:

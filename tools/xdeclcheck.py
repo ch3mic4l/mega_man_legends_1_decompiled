@@ -307,7 +307,8 @@ def declaration_lints(old, new, path):
     return extentlint.lint(old, new, funcs=(), overlay=path.startswith("src/ovl/"), path=path, declarations_only=True)
 
 
-def main_range(a, b, baseline=False):
+def main_range(a, b, baseline=False, only=None):
+    """The range rule; `only` limits the judged files (tools/stagedlint.py)."""
     try:
         a, b = (git("rev-parse", "--verify", "--quiet", c + "^{commit}").strip() for c in (a, b))
         read = functools.lru_cache(maxsize=None)(git)       # immutable blobs/trees: read each sibling once
@@ -346,7 +347,7 @@ def main_range(a, b, baseline=False):
             exceptions = load_exceptions(read("show", f"{b}:{CONFIG}"))
         except RuntimeError:
             exceptions = []                                   # no list at B: nothing is excused
-        for p in sorted(names):
+        for p in sorted(names if only is None else names & set(only)):
             d = p.rsplit("/", 1)[0]
             old = old_text(p)
             sibs = [s for s in read("ls-tree", "--name-only", b, d + "/").split() if s.endswith(".c") and s != p]
