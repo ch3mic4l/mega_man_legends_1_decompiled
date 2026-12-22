@@ -61,3 +61,100 @@ def test_missing_evidence(tmp_path):
     for bad in (b"", summary * 2, summary.replace(b"failures=0", b"failures=1")):
         with pytest.raises(ValueError):
             check["require_audit"](bad)
+
+
+# Account for every occupancy reference, including the two spellings of bank
+# zero. Unknown reads fail too, so a new pointer escape needs review.
+WORD = r"Pool_\w+_in_use\w*"
+REF = WORD + r"(?:\[(?:0|i|bank_index)\])?"
+READS = [
+    rf"extern [su]32 (?:\w+(?:\[\])?, )*{WORD}(?:\[\])?(?:, \w+(?:\[\])?)*;",
+    r'extern s32 Pool_class80_in_use_word __asm__\("Pool_class80_in_use"\);',
+    rf"(?:u32 )?\w+ (?:&?=) {REF};",
+    rf"work_b = \({REF} \^ \w+\) & \w+;",
+    r"if \(\(s32\)\(Pool_classE0_in_use << slot_index\) >= 0\) \{",
+    re.escape("*pending = pending_bits & *(s32 *)((u8 *)Pool_class80_in_use + bank_offset);"),
+]
+
+
+def writes(source):
+    name = None
+    for line in re.sub(r"/\*.*?\*/|//[^\n]*", " ", source.replace("\\\n", ""), flags=re.S).splitlines():
+        if m := re.match(r"^\w+ \*?(\w+)\([^;]*\) \{", line):
+            name = m[1]
+        if line.startswith("}"):
+            name = None
+        line = line.strip()
+        if not re.search(WORD, line):
+            continue
+        if any(re.fullmatch(rule, line) for rule in READS):
+            continue
+        if line.startswith("if (") and not re.search(WORD, re.sub(REF + r" [!=]= 0", "0", line)):
+            continue
+        yield name, line
+
+
+def test_occupancy():
+    from collections import Counter
+    expected = Counter()
+    pools = ["class20", "class40", "class60", "child_effect", "class80", "classC0", "classE0"]
+    for i, pool in enumerate(pools):
+        word = f"Pool_{pool}_in_use"
+        suffix = ["class20_actor", "class40_actor", "class60_actor", "child_effect_slot",
+                  "small_effect", "classC0_object", "classE0_object"][i]
+        path = "main/pool_alloc.c" if i < 4 else "main/pool_bearing.c"
+        lhs = word + ("[bank_index]" if i == 4 else "")
+        for variant in (["", "_at"] if i == 6 else [""]):
+            expected[path, "Pool_take_"+suffix+variant, lhs+" |= (1u << 31) >> slot_index;"] += 1
+        expected["main/actor_math.c", "Pool_reset_actor_pools", word+"[0] = 0;"] += 1
+        pending = ["3c0", "5a4", "32x10c", "16x10c", "48_bank0", "24", "50"][i]
+        for bank in (["[0]", "_word"] if i == 4 else ["", ""]):
+            expected["main/pool_bearing.c", "Pool_flush_pending_frees",
+                     word+bank+" &= ~pending_"+pending+";"] += 1
+    expected["main/pool_bearing.c", "Pool_flush_pending_frees",
+             "Pool_class80_in_use_high &= ~pending_48_bank1;"] = 2
+    expected["main/actor_math.c", "Pool_reset_actor_pools", "Pool_class80_in_use_high[0] = 0;"] = 1
+    expected["main/actor_math.c", "Stage_spawn_entry_list",
+             "Pool_player_in_use |= (1u << 31) >> entry->h2.b[1];"] = 1
+    expected["main/actor_math.c", "Pool_apply_flags", "Pool_player_in_use &= ~((1u << 31) >> i);"] = 1
+    expected["main/actor_actions.c", "Actor_stage_reset", "Pool_player_in_use[0] = 1u << 31;"] = 1
+    intro = "ovl/st00/stage_entry_and_intro_cues.c"
+    expected[intro, "Stg_entry_setup", "Pool_player_in_use = 1u << 31;"] = 1
+    actual = Counter()
+    calls = Counter()
+    for folder in ("main", "ovl"):
+        for file in (ROOT/"src"/folder).rglob("*.c"):
+            source = file.read_text()
+            path = file.relative_to(ROOT/"src").as_posix()
+            if "_in_use" in source or "\\\n" in source:
+                actual.update((path, name, statement) for name, statement in writes(source))
+            calls.update(re.findall(r"\b(?:Actor|Player)_stage_reset\s*\(", source))
+    assert actual == expected, (actual-expected, expected-actual)
+    # The player flag in Actor_stage_reset is covered by Game_init_state's
+    # full reset. Reject additional callers as well as missing hooks.
+    assert calls == {"Actor_stage_reset(": 3, "Player_stage_reset(": 3}
+    game = (ROOT/"src/main/game_states.c").read_text()
+    assert re.search(r"Pool_reset_actor_pools\(1\);[\s\S]*?Player_stage_reset\(restore_mode\);", game)
+    actor = (ROOT/"src/main/actor_math.c").read_text()
+    for hook in ("key_reset, with_players, Player_work", "key_take, player, 0", "key_free, player"):
+        assert actor.count("PC_HOOK("+hook+");") == 1
+    assert "PC_HOOK(key_take, pl, 0);" in (ROOT/"src"/intro).read_text()
+    assert (ROOT/"src/main/pool_bearing.c").read_text().count("PC_HOOK(key_free,") == 7
+
+
+def test_unlisted_writes():
+    for expr in ("Pool_class20_in_use = 1;", "Pool_class80_in_use[1]++;",
+                 "++Pool_class60_in_use;", "f(&Pool_player_in_use);",
+                 "Pool_player_in_use /* hidden */\n |= 1;"):
+        assert list(writes("void unexpected(void) {\n"+expr+"\n}"))
+
+
+def test_control():
+    import runpy
+    import pytest
+    control = runpy.run_path(str(ROOT / "tests/interp_keys_game.py"))["control"]
+    other = b"PC_HOOK(other);\n"
+    assert control(other+b"  PC_HOOK(key_cut);\n") == other
+    for bad in (other, b"if (x) PC_HOOK(key_cut);\n", b"PC_HOOK(key_cut); f();"):
+        with pytest.raises(ValueError):
+            control(bad)
