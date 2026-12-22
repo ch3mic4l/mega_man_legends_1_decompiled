@@ -7,7 +7,7 @@
 #    exits 2. The PS1 build's outputs (`make`: build/us/main.elf, objdiff.json) and the SDL3 source (`make tools`) must be there too;
 # 2. tools/pc/win/configure_win.py writes build/win/build.ninja (rewritten only when its text changes; $MML_WIN_REPO_ROOT passes
 #    --repo-root, the folder the programs run in on the PC as a drive-less path, default /MML1/mml = C:\MML1\mml; without it,
-#    $MML_WIN_DIR (`make win WIN_DIR=C:\MML1\mml-x`, the folder `make win-run` copies to) gives it: C:\MML1\mml-x -> /MML1/mml-x);
+#    $MML_WIN_DIR (`make win WIN_DIR=C:\MML1\mml-x`, the folder `make win-run` copies to) gives it: C:\MML1\mml-x -> C:/MML1/mml-x);
 # 3. ninja -f build/win/build.ninja: the cross-built libchdr and SDL3, the archives, the generators (syms.ld, the closure: no Linux PC
 #    build needed) and every Windows program; ninja skips whatever is up to date. Nice 19, at most $PC_JOBS (default 16) jobs.
 # Without --build (`make win-check`) it then checks that every program of the build's `all` target is a PE x86-64 image (MinGW's
@@ -38,8 +38,7 @@ done
 [[ -f bin/.sdl3-src.sha256 ]] || { echo "$tag: FAIL (no SDL3 source: run \`make tools\` first)"; exit 2; }
 if [[ -z ${MML_WIN_REPO_ROOT:-} && -n ${MML_WIN_DIR:-} ]]; then
   [[ $MML_WIN_DIR =~ ^[A-Za-z]:\\[A-Za-z0-9_\\.-]*$ ]] || { echo "$tag: FAIL (WIN_DIR must be a plain drive path such as C:\\MML1\\mml, got $MML_WIN_DIR)"; exit 2; }
-  d=${MML_WIN_DIR:2}
-  MML_WIN_REPO_ROOT=${d//\\//}
+  MML_WIN_REPO_ROOT=${MML_WIN_DIR//\\//}
 fi
 "$py" tools/pc/win/configure_win.py --mingw "$mingw" ${MML_WIN_REPO_ROOT:+--repo-root "$MML_WIN_REPO_ROOT"} \
   || { echo "$tag: FAIL (configure_win.py)"; exit 1; }

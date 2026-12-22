@@ -2358,6 +2358,55 @@ entries (402 C, 745 stubs, 104 HLE'd library functions) and 434 library names. T
 referenced by C code (st01: 20 functions, 14 C and 6 stubs; the 14 the title rung enters are all C). The title rung enters 14 st01 functions, all C; the stage rung 45 of st00
 (1 C, 44 stubs) and the same 14 of st01.
 
+## Option table
+
+Every setting of a 2.0 feature is one row of `src/pc/features/options/option_table.c`, in the order the options page will show them
+(design: `docs/design-2.0/options-menu.md`). `[options]` in the config file, `--option KEY=VALUE`, `--list-options` and later the options
+page all read that table; a feature asks `pc_option(PC_OPT_...)` and keeps no setting of its own.
+
+* **Default and off.** `fallback` is the row's default, `off` the 1.0 behaviour. They differ in one row: `graphics.fix_flicker` is on by
+  default (GPU-Q3).
+* **Greyed rows.** A row whose feature is not built (`built` 0), whose `needs` row is off, or whose `pc_option_set_check` refuses the value
+  has a reason (`pc_option_reason`, `pc_option_value_reason`) and reads as `off`; the stored value is kept. So Fix flicker is off with the
+  original renderer without a special case.
+* **When a change applies.** `now`, when the options page closes, at the next area load, or at a restart. `pc_option_set` stores;
+  `pc_option_moment` puts waiting values into force. `pc_option_pass`, called at every top of the frame loop through
+  `pc_hooks_set_features_pass`, finds the area load in the game's state and step bytes: states 0 to 2, and steps 3 to 6 of play (3).
+  `pc_option_on_change` tells a feature when what `pc_option()` reads changes, start-up included: nothing is told before `pc_option_start`,
+  which makes one call for each row that does not read as `off`, whether its value was stored before or after the handler was installed.
+* **Values kept elsewhere.** `setting` names an existing config key (Display, Scaling, Filter); `game_byte` is room for the game's own saved
+  settings in `Game_work`, which the same page will show. No row uses `game_byte` yet.
+* **Command line.** An unknown key or value is a usage error (exit 2); a greyed one is accepted with one warning line. Developer runs do not
+  read the config file and start from the defaults, with which every feature reads as off.
+
+`game.fast_loading` (`src/pc/features/fast_loading/`) sets what `--cd-timing off` sets ("The default since 2026-11-11"). `--cd-timing`
+fixes the timing of its run: the config file's `game.fast_loading` is then ignored, and giving both on the command line is a usage error.
+Tests: `tests/test_option_table.py`.
+
+## FSR 1
+
+`graphics.upscaler=fsr1` puts AMD's FidelityFX Super Resolution 1 over the finished picture, in place of `[display] filter`: EASU enlarges
+it along its edges, RCAS sharpens the result (0.25 stops under the full strength, AMD's sample's default). Off by default.
+
+* **Where it runs.** On the CPU, four pixels at a time, on up to 8 threads. An SDL GPU pass needs SDL's `gpu` renderer instead of the one
+  the player's system starts with, and shaders compiled for each graphics API by a compiler that the build does not have. The CPU gives the
+  same pixels on Linux and Windows and with every renderer. The high-resolution renderer will want it as a shader.
+* **Code.** `src/pc/features/fsr1/fsr1.c` is the filter, a port of `ffx-fsr/ffx_fsr1.h` at a pinned commit (named there with AMD's MIT licence;
+  `tools/pc/notices.py` copies that licence into the release's notices). `src/pc/sdl/fsr1_sdl.c` holds the threads and the texture. `pc_video_present`
+  calls it once, after clearing the window and before anything drawn over the picture; when it draws nothing, the plain picture is drawn.
+* **What it draws.** The texture has the size of the picture in the window (`[display] fit` decides it) and is drawn one pixel to one. A
+  picture that comes again, as each of the game's 30 a second does, is not filtered again. A window no larger than the picture shows it plain.
+* **Cost** of presenting one new picture with the software renderer, 8 threads on a shared EPYC 7702P server (MJS 261221-170250-c11e9b;
+  one present each, off / on): 1440x1080 1.4 / 20.8 ms, 2880x2160 5.4 / 55.2 ms. A new picture comes every 33 ms at best, so 4K is too slow
+  on such a processor.
+* **When it cannot run.** Without the memory or a texture of that size, the plain picture is shown, the option's row says `Not possible at this
+  window size`, and the next change of size tries again.
+* **Text and menus** are filtered with the rest: only the finished picture exists here. Keeping them pixel-sharp (GPU-Q2) needs the
+  high-resolution renderer, which draws them apart.
+
+Tests: `tests/test_fsr1.py`. The filter is compared with AMD's own shader text compiled as C++ (`tests/fsr1_reference.py` writes
+`tests/data/fsr1_reference.txt`).
+
 ## pc_game start-up
 
 What the PS1's BIOS and crt0 do before the game's first function, done by C in `src/pc/game/pc_main.c` (M7 task 10). The program is
@@ -2598,6 +2647,10 @@ width 256/320/512/640 from mode bits 0-1, 368 when bit 6 is set, height 240 (480
 hardware's counters do; GP1(03h) (display off) is a black picture. [A] The size comes from the mode bits only, not from the ranges GP1(06h)/(07h):
 the game's `PutDispEnv` sets both from one rectangle, so they agree for it; a game that narrows the range for overscan would show more than a TV
 does. Interlaced 480-line modes show the whole 480-row frame (VRAM is 512 rows), not one field.
+
+**Through Vulkan (developer switch).** `MML_VK_PRESENT=1` in a build made with `make pc-vk-game` replaces SDL's renderer by
+`src/pc/sdl/video_vk.c` and `src/pc/gpu/vk/present.c` for the same picture, fits and filters; off, and in every ordinary build, the path here is
+unchanged (`docs/design-2.0/renderer-plan.md`, "The presenter").
 
 **The hook.** The picture is taken from a vblank observer of the virtual clock (`pc_clock_set_vblank_observer`, `src/pc/runtime/clock.h`, step 4):
 called once for every counted vblank, in order, right after the counter and the pad refresh and before that vblank's VSyncCallback function. The

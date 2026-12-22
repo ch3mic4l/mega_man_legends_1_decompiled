@@ -31,6 +31,10 @@ typedef struct {
 } PcAimHooks;
 void pc_hooks_set_aim(const PcAimHooks *hooks);
 
+/* Installs the handler called first at every top of the frame loop (before the pass start above), for the 2.0 features (the option table's area loads); NULL removes it.
+ * Apart from the observers below, whose slots belong to the developer options. */
+void pc_hooks_set_features_pass(PcHookFn fn);
+
 /* PC_HOOK(idle) has no handler to install: it moves the virtual clock (src/pc/runtime/clock.c) to the next vertical blank, so one call is
  * exactly one vblank (the counter, the pad refresh, the VSyncCallback function, and the CD events due up to it), whatever the time of day
  * in the tick (a vblank already due and not yet handled is the one it handles). No wall-clock sleep, no window. */

@@ -101,11 +101,14 @@ def plan(tree, rev="HEAD", tasks_file=None):
             t["run_lane"] = fallback[i]
         t.pop("worktree", None)
     branch = shared.git(tree, "branch", "--show-current") or None
-    job = {"tree": str(tree), "head": head, "linter": tool, "branch": branch,
+    job = {"tree": str(tree), "head": head, "linter": tool, "branch": branch, "publish": shared.PUBLISH_FORMAT,
            "heads": {**heads, integration: integration_tip},
            "integration_tip": integration_tip, "excluded": excluded,
            "tasks": tasks, "files": [str(p)[1:] for p in inputs],
            "input_hashes": {str(p)[1:]: hashlib.sha256(p.read_bytes()).hexdigest() for p in inputs}}
+    # Before the key (m7-mirrorpush1fix1): the publication record. A census needs every planned lane at its exact tip, so
+    # each one is required: a lane the pre-push hook refuses is refused here, by name, and nothing is submitted.
+    shared.settle(job, required=sorted(job["heads"]))
     digest = hashlib.sha256(json.dumps(job, sort_keys=True).encode())
     for p in inputs:
         digest.update(p.read_bytes())
@@ -140,18 +143,14 @@ def stage(job, inputs, key):
 
 
 def publish(job):
-    image = shared.publish(job)
-    # shared.publish tolerates a refused side branch for reportlint. A census
-    # needs all of them and their exact planned tips: fail rather than undercount.
-    lines = subprocess.check_output(["git", "ls-remote", MIRROR, job["ref"] + "/heads/*"], text=True)
-    try:
-        got = {ref: sha for sha, ref in gitrec.remote_refs(lines)}
-    except gitrec.GitRecordError as e:
-        raise shared.Refused(f"cannot read the published branches: {e}; nothing submitted") from e
-    for name, sha in job["heads"].items():
-        if got.get(job["ref"] + "/heads/" + name) != sha:
-            raise shared.Refused(f"lane {name} was refused or moved during publication; nothing submitted")
-    return image
+    """One ref, at most one push (shared.publish_bundle, tools/mjs/mirrorpush.py). A report lint tolerates a refused side
+    branch; a census needs all of them at their exact planned tips: fail rather than undercount. The bundle's parents are
+    the shas of the plan, so a branch that moves during publication no longer changes what the job reads."""
+    import run as mjsrun  # tools/mjs/run.py
+    left_out = shared.publish_bundle(job)
+    if left_out:
+        raise shared.Refused(f"lane {left_out[0]} was refused during publication; nothing submitted")
+    return mjsrun.image_tag()
 
 
 def submit(folder, key, image):
@@ -173,8 +172,61 @@ def entry(folder):
     if tree.exists():
         shutil.rmtree(tree)  # owned job output; retries must work too
     subprocess.run(["git", "init", "-q", str(tree)], check=True)
-    subprocess.run(["git", "-C", str(tree), "-c", "safe.directory=*", "fetch", "-q", "--no-tags", MIRROR,
-                    f"+{job['ref']}/*:refs/mjs/census/*"], check=True)
+    def bundle_heads(repo, job, mirror, env=None):
+        """Fetch the job's one ref (a bundle commit, tools/mjs/mirrorpush.py) and check it against what JOB (job.json) says was
+        meant, before anything is linted (m7-mirrorpush1fix1). -> ({name: sha} of the kept branches, {name: {"sha", "reason"}}
+        of the branches the submitting host's pre-push hook refused, for the caller to print). Checked, each an MJS GAP that
+        ends the job with no verdict: job.json holds the record (`ref`, `heads`, `bundle` with `parents`, `kept`, `excluded`);
+        every planned branch of `heads` is kept at its planned sha or excluded at it with the hook's reason, and nothing else
+        is; each kept sha is a planned parent; the fetched commit has the empty tree and the bundle's fixed identity; its
+        parents are exactly the planned ones. A branch missing by mistake is thus an error, never a branch left out."""
+        import subprocess
+
+        def gap(why):
+            raise SystemExit(f"bundle-heads: MJS GAP: {why}; no lint verdict")
+        ref, heads, plan = job.get("ref"), job.get("heads"), job.get("bundle")
+        if not (isinstance(ref, str) and isinstance(heads, dict) and isinstance(plan, dict)):
+            gap("job.json holds no publication record (ref, heads, bundle)")
+        kept, excluded, parents = plan.get("kept"), plan.get("excluded"), plan.get("parents")
+        if not (isinstance(kept, dict) and isinstance(excluded, dict) and isinstance(parents, list) and parents):
+            gap("job.json's bundle record lacks parents, kept or excluded")
+        for name, sha in sorted(heads.items()):
+            left = excluded.get(name)
+            if name in kept and name in excluded:
+                gap(f"planned branch {name} is both kept and excluded")
+            if name in kept:
+                if kept[name] != sha:
+                    gap(f"planned branch {name} is {sha}, the record kept {kept[name]}")
+                if sha not in parents:
+                    gap(f"kept branch {name} {sha} is not a planned parent of the bundle")
+            elif not (isinstance(left, dict) and left.get("sha") == sha and left.get("reason")):
+                gap(f"planned branch {name} {sha} is neither kept nor excluded at that commit with the hook's reason")
+        stray = sorted((set(kept) | set(excluded)) - set(heads))
+        if stray:
+            gap(f"the record names branches that were not planned: {', '.join(stray)}")
+        git = ["git", "-C", str(repo), "-c", "safe.directory=*"]
+        subprocess.run([*git, "fetch", "-q", "--no-tags", mirror, f"+{ref}:refs/mjs/bundle"], check=True,
+                       stdin=subprocess.DEVNULL, env=env)
+        empty = subprocess.run([*git, "hash-object", "-t", "tree", "--stdin"], check=True, capture_output=True, text=True,
+                               input="", env=env).stdout.strip()
+        shown = subprocess.run([*git, "show", "-s", "--date=raw", "--format=%T%n%an <%ae> %ad%n%cn <%ce> %cd%n%P",
+                                "refs/mjs/bundle"], check=True, capture_output=True, text=True, stdin=subprocess.DEVNULL,
+                               env=env).stdout.split("\n")
+        tree, author, committer, line = (shown + [""] * 4)[:4]
+        who = "mjs-bundle <mjs-bundle@localhost> 1700000000 +0000"
+        if tree != empty or author != who or committer != who:
+            gap(f"{ref} is not a bundle commit (an ordinary commit: its tree is not empty or its identity is not the bundle's)")
+        if not line.split() or sorted(line.split()) != sorted(set(parents)):
+            gap(f"{ref} is not the planned bundle: its parents are not exactly the {len(set(parents))} planned commits")
+        return {name: sha for name, sha in heads.items() if name in kept}, excluded
+
+    # One ref holds everything (m7-mirrorpush1), checked against job.json's record first (m7-mirrorpush1fix1); every
+    # planned lane must be kept (plan refused the submit otherwise): a census with a lane left out is no census.
+    have, left = bundle_heads(tree, job, MIRROR)
+    if have != job["heads"] or left:
+        raise SystemExit(f"fnlcensus-job: MJS GAP: the bundle lacks {sorted(set(job['heads']) - set(have))}; no census")
+    for name, sha in have.items():
+        subprocess.run(["git", "-C", str(tree), "update-ref", f"refs/mjs/census/heads/{name}", sha], check=True)
     subprocess.run(["git", "-C", str(tree), "checkout", "-q", "--detach", job["linter"]], check=True)
     tasks = job["tasks"]
     for t in tasks:

@@ -18,7 +18,7 @@ LOCAL_CONFIG = ROOT / 'config/local/win.local.yaml'
 DEFAULT_DIR = r'C:\MML1\mml'
 TESTS = ['pc_selftest', 'pc_threadtest', 'pc_gtetest', 'pc_datatest', 'pc_sputest', 'pc_backtracetest',
          'pc_gputest', 'pc_gpusoft', 'pc_cdtest', 'pc_xatest', 'pc_padtest', 'pc_libgtetest', 'pc_sndtest',
-         'pc_padinput', 'pc_videotest', 'pc_xaplay', 'pc_winpathstest']
+         'pc_padinput', 'pc_videotest', 'pc_xaplay', 'pc_winpathstest', 'pc_cardtest']
 DUMMY = ['set SDL_VIDEO_DRIVER=dummy', 'set SDL_AUDIO_DRIVER=dummy']
 
 

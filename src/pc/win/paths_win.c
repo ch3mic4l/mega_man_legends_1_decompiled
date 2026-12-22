@@ -16,8 +16,10 @@ static int wide(const char *path, wchar_t out[PATH_MAX]) {
 }
 
 static int narrow(const wchar_t *path, char *out, size_t size) {
-    BOOL lost = FALSE;
-    if (!WideCharToMultiByte(CP_ACP, WC_NO_BEST_FIT_CHARS, path, -1, out, (int)size, NULL, &lost) || lost) {
+    /* pc_game's manifest makes the code page UTF-8, for which Windows refuses the best-fit flag and the lost-character result */
+    UINT page = GetACP();
+    BOOL lost = FALSE, utf8 = page == CP_UTF8;
+    if (!WideCharToMultiByte(page, utf8 ? WC_ERR_INVALID_CHARS : WC_NO_BEST_FIT_CHARS, path, -1, out, (int)size, NULL, utf8 ? NULL : &lost) || lost) {
         errno = ENAMETOOLONG;
         return -1;
     }

@@ -333,7 +333,9 @@ pc:
 # exit status 1 and exactly 1 differing pixel in the exact classes, or the target fails. Then the three negative controls of the steep
 # textured polygons (m7-vkcore20afix1; vkcmp.c, --wrong-steep): a far colour on a pixel of the first steep polygon, a wrong pixel beside
 # it, a wrong mask bit on it; each must end with exit status 1 and exactly 1 far pixel.
-.PHONY: pc-vk-sdk pc-vk pc-vk-test
+# pc-vk-game (m7-vkpresent20a): the game with the Vulkan presenter compiled in; MML_VK_PRESENT=1 in its environment turns it on.
+# pc-vk-present-test: that presenter on SDL's offscreen video driver (no display; VK_SWDRIVER=1 as above).
+.PHONY: pc-vk-sdk pc-vk pc-vk-test pc-vk-game pc-vk-present-test
 pc-vk-sdk:
 	$(PYTHON) tools/pc/vk_sdk.py fetch $(if $(VK_ARCHIVES),--archives '$(VK_ARCHIVES)')
 	$(PYTHON) tools/pc/vk_sdk.py build -j$(PC_JOBS)
@@ -342,6 +344,15 @@ pc-vk:
 	$(PYTHON) tools/pc/functest_mjs.py --prepare-checkout
 	MML_VK=1 $(PYTHON) tools/pc/configure_pc.py
 	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS) build/pc/pc_gpuvkcmp build/pc/pc_gpusoft
+pc-vk-game:
+	$(PYTHON) tools/pc/functest_mjs.py --prepare-checkout
+	MML_VK=1 $(PYTHON) tools/pc/configure_pc.py
+	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS) build/pc/pc_game
+pc-vk-present-test:
+	$(PYTHON) tools/pc/functest_mjs.py --prepare-checkout
+	MML_VK=1 $(PYTHON) tools/pc/configure_pc.py
+	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS) build/pc/libpcsdl.a build/pc/libpcrt.a
+	$(PC_VK_ENV) MML_VK_TEST=1 $(PYTHON) -m pytest -q -rs tests/test_pc_vkpresent.py
 PC_VK_ENV = $(if $(VK_SWDRIVER),icd="$$($(PYTHON) tools/pc/vk_sdk.py swdriver)" && VK_ICD_FILENAMES="$$icd" VK_DRIVER_FILES="$$icd")
 pc-vk-test: pc-vk
 	mkdir -p build/pc/vkcmp
@@ -397,7 +408,7 @@ pc-launcher-test: pc-launcher-demo
 # The release archive (docs/release-audit-1.0.md, "Release procedure"): build/dist/mml-pc-<version>-linux-x86_64.tar.gz with
 # pc_game (the release program build/pc/release/pc_game: no PC_REPO_ROOT, no debug sections; dist.py refuses it, or any member,
 # holding the checkout's root or the builder's home directory; m7-relpath1), THIRD_PARTY_NOTICES.txt (tools/pc/notices.py, from the link map), LICENSE and README-FIRST.txt, nothing else;
-# DIST_VERSION=1.0 overrides the version (default: the v*-linux tag on HEAD, else dev-<sha>). Needs `make tools` (the pinned licence texts).
+# DIST_VERSION: the version of config/pc_version.yaml (default: the v*-linux tag on HEAD, else that version with -<sha>). Needs `make tools` (the pinned licence texts).
 .PHONY: dist-linux
 dist-linux: pc
 	$(PYTHON) tools/pc/dist.py $(if $(DIST_VERSION),--version $(DIST_VERSION))

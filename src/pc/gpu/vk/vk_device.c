@@ -17,6 +17,7 @@ void (*pc_win_vk_loader_entry(void))(void); /* src/pc/win/vk_loader_win.c: windo
 
 #define VKDEV_DEFINE(name) PFN_##name name;
 VKDEV_FUNCS(VKDEV_DEFINE)
+VKDEV_SURFACE_FUNCS(VKDEV_DEFINE)
 #undef VKDEV_DEFINE
 
 static PFN_vkGetInstanceProcAddr get_proc;
@@ -58,7 +59,7 @@ static PFN_vkGetInstanceProcAddr open_loader(void) {
 #endif
 }
 
-static int load_instance_functions(VkInstance instance, char *err, size_t err_size) {
+static int load_instance_functions(VkInstance instance, int surface, char *err, size_t err_size) {
 #define VKDEV_LOAD(name)                                                                                                  \
     name = (PFN_##name)get_proc(instance, #name);                                                                         \
     if (name == NULL) {                                                                                                   \
@@ -66,6 +67,9 @@ static int load_instance_functions(VkInstance instance, char *err, size_t err_si
         return -1;                                                                                                        \
     }
     VKDEV_FUNCS(VKDEV_LOAD)
+    if (surface) {
+        VKDEV_SURFACE_FUNCS(VKDEV_LOAD)
+    }
 #undef VKDEV_LOAD
     return 0;
 }
@@ -86,17 +90,48 @@ static int kind_rank(VkPhysicalDeviceType t) {
     }
 }
 
-static int graphics_family(VkPhysicalDevice pd) {
+/* the first graphics queue family (with a surface: that can also present to it), or -1 */
+static int graphics_family(VkPhysicalDevice pd, VkSurfaceKHR surface) {
     VkQueueFamilyProperties fam[32];
     u32 n = 32, i;
 
     vkGetPhysicalDeviceQueueFamilyProperties(pd, &n, fam);
     for (i = 0; i < n; i++) {
-        if (fam[i].queueCount > 0 && (fam[i].queueFlags & VK_QUEUE_GRAPHICS_BIT) != 0) {
+        VkBool32 shows = VK_TRUE;
+
+        if (fam[i].queueCount == 0 || (fam[i].queueFlags & VK_QUEUE_GRAPHICS_BIT) == 0) {
+            continue;
+        }
+        if (surface != VK_NULL_HANDLE && vkGetPhysicalDeviceSurfaceSupportKHR(pd, i, surface, &shows) != VK_SUCCESS) {
+            continue;
+        }
+        if (shows) {
             return (int)i;
         }
     }
     return -1;
+}
+
+/* 1 when the device offers VK_KHR_swapchain */
+static int has_swapchain(VkPhysicalDevice pd) {
+    VkExtensionProperties *ext;
+    u32 n = 0, i;
+    int found = 0;
+
+    if (vkEnumerateDeviceExtensionProperties(pd, NULL, &n, NULL) != VK_SUCCESS || n == 0) {
+        return 0;
+    }
+    ext = malloc(n * sizeof(*ext));
+    if (ext == NULL) {
+        return 0;
+    }
+    if (vkEnumerateDeviceExtensionProperties(pd, NULL, &n, ext) >= 0) {     /* VK_INCOMPLETE is a usable list too */
+        for (i = 0; i < n && !found; i++) {
+            found = strcmp(ext[i].extensionName, VK_KHR_SWAPCHAIN_EXTENSION_NAME) == 0;
+        }
+    }
+    free(ext);
+    return found;
 }
 
 static int format_ok(VkPhysicalDevice pd, VkFormat format) {
@@ -134,6 +169,11 @@ static int all_digits(const char *s) {
 }
 
 int vkdev_open(VkDev *dev, VkFormat format, const char *want, char *err, size_t err_size) {
+    return vkdev_open_surface(dev, format, want, NULL, err, err_size);
+}
+
+int vkdev_open_surface(VkDev *dev, VkFormat format, const char *want, const VkDevWindow *window, char *err, size_t err_size) {
+    static const char *const swapchain[1] = {VK_KHR_SWAPCHAIN_EXTENSION_NAME};
     VkApplicationInfo app;
     VkInstanceCreateInfo ici;
     VkPhysicalDevice found[MAX_DEVICES], cand[MAX_DEVICES];
@@ -166,15 +206,25 @@ int vkdev_open(VkDev *dev, VkFormat format, const char *want, char *err, size_t 
     memset(&ici, 0, sizeof(ici));
     ici.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
     ici.pApplicationInfo = &app;
+    if (window != NULL) {
+        ici.enabledExtensionCount = window->extension_count;
+        ici.ppEnabledExtensionNames = window->extensions;
+    }
     r = create_instance(&ici, NULL, &dev->instance);
     if (r != VK_SUCCESS) {
         dev->instance = VK_NULL_HANDLE;
         set_err(err, err_size, "vkCreateInstance failed (%d): no Vulkan driver installed?", (int)r);
         return -1;
     }
-    if (load_instance_functions(dev->instance, err, err_size) != 0) {
+    if (load_instance_functions(dev->instance, window != NULL, err, err_size) != 0) {
         /* vkDestroyInstance may be the missing one: the instance is leaked rather than called through NULL */
         dev->instance = VK_NULL_HANDLE;
+        return -1;
+    }
+    if (window != NULL && !window->make_surface(window->user, dev->instance, &dev->surface)) {
+        dev->surface = VK_NULL_HANDLE;
+        set_err(err, err_size, "the window has no Vulkan surface");
+        vkdev_close(dev);
         return -1;
     }
     r = vkEnumeratePhysicalDevices(dev->instance, &nfound, found);
@@ -184,14 +234,15 @@ int vkdev_open(VkDev *dev, VkFormat format, const char *want, char *err, size_t 
         return -1;
     }
     for (i = 0; i < nfound; i++) {
-        if (graphics_family(found[i]) >= 0 && format_ok(found[i], format)) {
+        if (graphics_family(found[i], dev->surface) >= 0 && format_ok(found[i], format) && (window == NULL || has_swapchain(found[i]))) {
             cand[ncand] = found[i];
             vkGetPhysicalDeviceProperties(found[i], &cprops[ncand]);
             ncand++;
         }
     }
     if (ncand == 0) {
-        set_err(err, err_size, "no usable Vulkan device (%u found, none with a graphics queue and the VRAM format)", (unsigned)nfound);
+        set_err(err, err_size, "no usable Vulkan device (%u found, none with a graphics queue and the VRAM format%s)", (unsigned)nfound,
+                window != NULL ? " that can show pictures on this window" : "");
         vkdev_close(dev);
         return -1;
     }
@@ -232,7 +283,7 @@ int vkdev_open(VkDev *dev, VkFormat format, const char *want, char *err, size_t 
     }
     dev->physical = cand[pick];
     dev->props = cprops[pick];
-    dev->queue_family = (u32)graphics_family(dev->physical);
+    dev->queue_family = (u32)graphics_family(dev->physical, dev->surface);
     vkGetPhysicalDeviceMemoryProperties(dev->physical, &dev->memory);
     memset(&qci, 0, sizeof(qci));
     qci.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO;
@@ -243,6 +294,10 @@ int vkdev_open(VkDev *dev, VkFormat format, const char *want, char *err, size_t 
     dci.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
     dci.queueCreateInfoCount = 1;
     dci.pQueueCreateInfos = &qci;
+    if (window != NULL) {
+        dci.enabledExtensionCount = 1;
+        dci.ppEnabledExtensionNames = swapchain;
+    }
     r = vkCreateDevice(dev->physical, &dci, NULL, &dev->device);
     if (r != VK_SUCCESS) {
         dev->device = VK_NULL_HANDLE;
@@ -258,6 +313,9 @@ void vkdev_close(VkDev *dev) {
     if (dev->device != VK_NULL_HANDLE) {
         vkDeviceWaitIdle(dev->device);
         vkDestroyDevice(dev->device, NULL);
+    }
+    if (dev->surface != VK_NULL_HANDLE) {
+        vkDestroySurfaceKHR(dev->instance, dev->surface, NULL);
     }
     if (dev->instance != VK_NULL_HANDLE) {
         vkDestroyInstance(dev->instance, NULL);

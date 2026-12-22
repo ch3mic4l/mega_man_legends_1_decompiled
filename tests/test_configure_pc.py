@@ -152,7 +152,7 @@ TREE = ["src/main/game.c", "src/main/motion_script.c", "src/ovl/st05/title_intro
         "src/pc/psyq/libapi.c", "src/pc/sdl/pad_sdl.c", "src/pc/features/input/input.c", "src/pc/features/aim/aim.c", "src/pc/padtest/padtest.c", "src/pc/padinput/padinput.c",
         "src/pc/data/chunk.c", "src/pc/data/datawalk.c", "src/pc/datatest/datatest.c", "src/pc/datacheck/datacheck.c",
         "src/pc/santest/santest.c", "src/pc/runtime/coro.c", "src/pc/psyq/libkernel.c", "src/pc/threadtest/threadtest.c",
-        "src/pc/runtime/r4.c", "src/pc/runtime/missing.c", "src/pc/game/pc_main.c", "src/pc/psyq/libgte.c", "src/pc/psyq/libsys.c",
+        "src/pc/runtime/r4.c", "src/pc/runtime/missing.c", "src/pc/features/version/version.c", "src/pc/game/pc_main.c", "src/pc/psyq/libgte.c", "src/pc/psyq/libsys.c",
         "src/pc/libgtetest/libgtetest.c", "src/pc/psyq/libsnd.c", "src/pc/psyq/libspu.c", "src/pc/sndtest/sndtest.c",
         "src/pc/sdl/video.c", "src/pc/game/frontend.c", "src/pc/videotest/videotest.c", "src/pc/gpu/display.c", "src/pc/gpu/png.c",
         "src/pc/gpu/framedump.c", "src/pc/functest/main.c", "src/pc/functest/Model_table_entry.c",
@@ -209,7 +209,7 @@ def test_sources_are_split_into_game_runtime_and_selftest(tmp_path):
     assert libgtetest == ["src/pc/libgtetest/libgtetest.c"] and "src/pc/libgtetest/libgtetest.c" not in runtime
     assert sndtest == ["src/pc/sndtest/sndtest.c"] and "src/pc/sndtest/sndtest.c" not in runtime
     assert sputest == ["src/pc/sputest/sputest.c"] and "src/pc/sputest/sputest.c" not in runtime
-    assert pcgame == ["src/pc/game/frontend.c", "src/pc/game/pc_main.c"] and "src/pc/game/pc_main.c" not in runtime
+    assert pcgame == ["src/pc/features/version/version.c", "src/pc/game/frontend.c", "src/pc/game/pc_main.c"] and "src/pc/game/pc_main.c" not in runtime
     assert functest == ["src/pc/functest/Model_table_entry.c", "src/pc/functest/main.c"] and "src/pc/functest/main.c" not in runtime
     assert cardtest == ["src/pc/cardtest/cardtest.c"] and "src/pc/cardtest/cardtest.c" not in runtime
     assert videotest == ["src/pc/videotest/videotest.c"] and "src/pc/videotest/videotest.c" not in runtime
@@ -498,7 +498,8 @@ def test_closure_rule_stub_archive_and_the_game_program(tmp_path):
         fl = e[f"build/pc/closure/{obj}.o"][2]["cflags"].split()
         assert "-fno-builtin" in fl and "-foptimize-sibling-calls" in fl and "-Isrc/pc/runtime" in fl and "-Werror" in fl
     g = e["build/pc/pc_game"]
-    assert g[0] == "linkpcgame" and g[2]["objs"] == "build/pc/obj/src/pc/game/frontend.o build/pc/obj/src/pc/game/pc_main.o"
+    assert g[0] == "linkpcgame" and g[2]["objs"] == ("build/pc/obj/src/pc/features/version/version.o "
+                                                     "build/pc/obj/src/pc/game/frontend.o build/pc/obj/src/pc/game/pc_main.o")
     # libpcstubs.a last: the table and the stubs resolve what the game objects leave undefined; the group lets libgame.a and libpcrt.a
     # refer back and forth (libgame needs the HLE, the HLE needs the game's data)
     assert g[2]["libs"] == "build/pc/libpcsdl.a build/pc/libpcrt.a build/pc/libgame.a build/pc/libpcovl.a build/pc/libpcstubs.a" and g[2]["syms"] == "build/pc/syms.ld"
@@ -794,9 +795,14 @@ def test_sanitize_cli_defaults_to_its_own_tree(tmp_path, monkeypatch, capsys):
     root = make_tree(tmp_path)
     (root / "build" / "us").mkdir(parents=True)
     (root / "build" / "us" / "main.elf").write_text("")
+    (root / "config").mkdir(exist_ok=True)
+    (root / "config/pc_version.yaml").write_text("version: 2.0-x\nfeatures: [{text: A thing.}]\n")
+    monkeypatch.setenv("MML_BUILD_REV", "ab" * 20)
     monkeypatch.setattr(configure_pc, "ROOT", root)
     monkeypatch.setattr(configure_pc.pc_check, "gcc_flags", lambda r, rel: fake_flags(rel))
     assert configure_pc.main(["--sanitize"]) == 0
+    header = root / "build/pc-san/gen/pc_build_version.h"
+    assert '#define PC_BUILD_VERSION "2.0-x (abababababab)"' in header.read_text()
     assert (root / "build" / "pc-san" / "build.ninja").is_file() and not (root / "build" / "pc" / "build.ninja").exists()
     assert configure_pc.main([]) == 0
     assert (root / "build" / "pc" / "build.ninja").is_file()
@@ -836,7 +842,7 @@ def test_without_a_selftest_the_default_is_the_libraries(tmp_path):
                                                   and "xatest" not in f and "xacheck" not in f and "xaplay" not in f
                                                   and "padtest" not in f and "padinput" not in f and "datatest" not in f
                                                       and "datacheck" not in f and "santest" not in f and "threadtest" not in f and "sndtest" not in f and "sputest" not in f and "/sdl/" not in f
-                                                      and "pc_main" not in f and "frontend" not in f and "videotest" not in f and "functest" not in f and "cardtest" not in f])
+                                                      and "pc_main" not in f and "features/version/" not in f and "frontend" not in f and "videotest" not in f and "functest" not in f and "cardtest" not in f])
     assert "default libs" in text and "pc_selftest" not in text and "pc_gputest" not in text
     assert "pc_gpusoft" not in text and "pc_gtetest" not in text
 
@@ -879,8 +885,9 @@ def test_ninja_accepts_the_file_and_plans_every_object(tmp_path):
     (bd / "build.ninja").write_text(text.replace("  pool = console\n", ""))
     r = subprocess.run(["ninja", "-n", "-f", "build/pc/build.ninja"], cwd=tmp_path, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr + r.stdout
-    # 70 = 66 + the release pc_game's own 2 objects (m7-relpath1: obj-release/, -DPC_RELEASE) + the 2.0 input layer (m7-input20a) + the 2.0 aim feature (m7-aim20a)
-    assert r.stdout.count("CC ") == 70 and "OVL st05" in r.stdout and "CLOSURE" in r.stdout and "LINK build/pc/pc_game" in r.stdout and "LINK build/pc/release/pc_game" in r.stdout and "LINK build/pc/pc_selftest" in r.stdout and "SDL3" in r.stdout
+    # 72 = 66 + the release pc_game's own 2 objects (m7-relpath1: obj-release/, -DPC_RELEASE) + the 2.0 input layer (m7-input20a) + the 2.0 aim feature (m7-aim20a)
+    # + the version text in both programs (m7-testbuild20a)
+    assert r.stdout.count("CC ") == 72 and "OVL st05" in r.stdout and "CLOSURE" in r.stdout and "LINK build/pc/pc_game" in r.stdout and "LINK build/pc/release/pc_game" in r.stdout and "LINK build/pc/pc_selftest" in r.stdout and "SDL3" in r.stdout
     assert "LINK build/pc/pc_gputest" in r.stdout and "LINK build/pc/pc_gpusoft" in r.stdout
     assert "LINK build/pc/pc_gtetest" in r.stdout
 

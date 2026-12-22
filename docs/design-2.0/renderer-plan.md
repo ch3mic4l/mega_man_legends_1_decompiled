@@ -14,7 +14,7 @@ stays an option, off by default, and the software renderer stays the default unt
 | Shader compiler | pinned in `tools/tools.lock` (`glslang-src`, the same tag), built from source with CMake and Ninja | a build tool: runs on the build host, is never linked or shipped; BSD-style licences |
 | Loader | none linked. `vk_device.c` opens the system's `libvulkan.so.1` (Linux) or, through `src/pc/win/vk_loader_win.c`, `vulkan-1.dll` (Windows) at run time and resolves every entry point itself (`VK_NO_PROTOTYPES`) | a machine without Vulkan still starts the game: the renderer reports that it cannot start and the software renderer goes on |
 | Folder | `tools/pc/vk_sdk.py` puts everything in `$MML_VK_SDK`, else `${XDG_CACHE_HOME:-~/.cache}/mml1/vk-sdk/<key of the pins>` | outside the checkout by rule: a folder inside it (also through a symbolic link) is refused. No root, no system package |
-| Build switch | `MML_VK=1` for `tools/pc/configure_pc.py` and `tools/pc/win/configure_win.py` (`make pc-vk`) | without it `src/pc/gpu/vk/*.c` are empty translation units: `make pc`, `make win`, `make pc-check` and the release builds need no Vulkan file and are unchanged. With it and no complete folder the configure step stops and names `make pc-vk-sdk` |
+| Build switch | `MML_VK=1` for `tools/pc/configure_pc.py` and `tools/pc/win/configure_win.py` (`make pc-vk`) | without it `src/pc/gpu/vk/*.c` are empty translation units (`present.c`: only the answer "not in this build"): `make pc`, `make win`, `make pc-check` and the release builds need no Vulkan file and are unchanged. With it and no complete folder the configure step stops and names `make pc-vk-sdk` |
 | Shaders | `src/pc/gpu/vk/shaders/*.vert|.frag` (ours), compiled by the pinned compiler to C headers under `build/<dir>/vk/` | no SPIR-V in git |
 | Notices | `tools/pc/notices.py`: a link that holds `gpu_vk.o` or `vk_device.o` gets the Vulkan-Headers notice from the folder's licence files, or the run fails | the headers are the only third-party text compiled into the program |
 | Test driver | `tools/tools.lock` `mesa-vulkan-drivers-deb` (`"optional": "vk-test"`): Mesa's CPU driver from the pinned Ubuntu 24.04 package, unpacked without root by `vk_sdk.py swdriver` | a test tool for a machine or job image that has the loader but no driver; never linked, never shipped; MIT |
@@ -69,6 +69,61 @@ The fragment shader works in the PS1's integers: the texel is fetched with `texe
 its PS1 coordinate, the palette lookup and the modulation `(texel5 << 3) * colour8 >> 7` are computed as on the PS1, so
 a flat or raw primitive can be exact and only interpolated values (Gouraud colours, texture coordinates across a
 polygon) depend on the GPU's interpolation.
+
+## The presenter (V7, built in m7-vkpresent20a)
+
+`MML_VK_PRESENT=1` in the environment of a build made with `MML_VK=1` (`make pc-vk-game`) shows the game's picture through
+Vulkan. It is a developer switch: no option, no menu row. Off (unset, empty or `0`), `video.c` makes the calls it made before.
+
+| File | What it does |
+|---|---|
+| `src/pc/gpu/vk/present.{c,h}` | surface, swapchain, one quad per picture. Knows no window system; its header has no Vulkan type |
+| `src/pc/sdl/video_vk.{c,h}` | the SDL side: the switch, the surface, the window's size in pixels, one restart after a loss |
+| `src/pc/sdl/video.c` | the branch: Vulkan first when asked for, today's start after a failure |
+| `src/pc/gpu/vk/vk_device.c` | `vkdev_open_surface`: a device that can present to a surface. `vkdev_open` (offscreen) is unchanged |
+
+- **Input today:** the RGB picture `video.c` gets from the software GPU, the display rectangle (GP1 05h to 08h) already cut
+  out. So V7 shows every picture the game has now, films included, before the Vulkan renderer can draw them.
+- **Place and filter:** `vkpresent_fit_rect` follows SDL's logical presentation (4:3 fit, integer, stretch), black around it.
+  The sharp filter computes the source pixel in integers in `present.frag`; the smooth one is the GPU's linear sampler.
+- **Speed:** `video.c` keeps its own 60 Hz pacing. Present mode MAILBOX, else IMMEDIATE, else FIFO. One picture in flight.
+- **Resize and full screen:** a new swapchain when the window's size in pixels changed or the driver calls the old one out of
+  date. A minimised window, or a covered one that gets no free image, leaves pictures out and the game goes on.
+- **Loss:** a lost device or surface, or a GPU that does not answer for 2 s, is opened again once on the same window (one line on
+  stderr; one picture is left out). Lost again within 120 pictures, or not to be opened: SDL's renderer takes over the
+  same window, with one line.
+- **Cannot start** (no loader, no driver, no device for this window, a build without Vulkan): one line,
+  `pc_game: Vulkan cannot start: <why>; using the standard renderer`, then today's start.
+
+**How the other layers attach here.** Neither is attached yet: with the switch on, both are absent from the picture until
+these steps are done. In `pc_video_present` the SDL renderer is NULL while Vulkan shows the picture (`v->vk != NULL`), so a call that
+draws with it after the picture needs that test.
+
+- **m7-overlay20a's overlay** draws its items with `pc_overlay_sdl_draw` after the picture. `pc_overlay_item_rect` and
+  `pc_overlay_item_draw` (`src/pc/features/overlay/`) name no presenter and give a premultiplied RGBA bitmap per item.
+  Here: one image per item slot, filled when its look changes; then, in `record()` after the picture's quad and in the same
+  render pass, one quad per item with a second pipeline (blend ONE, ONE_MINUS_SRC_ALPHA). It is drawn in window pixels, after
+  any upscaler, so text stays sharp.
+- **m7-fsr1a's filter** replaces `SDL_RenderTexture` for the picture. Here: its two passes run in `record()` between the
+  picture's upload and the render pass, into an image of the size `vkpresent_fit_rect` gives, made again with the swapchain;
+  the quad then shows that image one to one. The filter's own maths is shared, only the pass code is new.
+- **V8** gives the presenter the Vulkan renderer's output: `gpu_vk.c` and `present.c` share one `VkDev` (opened with the
+  surface), and the picture image is filled by a copy from the scaled VRAM instead of the upload in `record()`. A 24-bit
+  picture (films) keeps the upload.
+
+**Tested without a screen** (`make pc-vk-present-test VK_SWDRIVER=1`): SDL's offscreen video driver gives a headless surface, so
+the swapchain is real and the driver is the pinned CPU one. Every pixel shown is read back: 4 picture sizes, 6 window
+sizes, 3 fits, 2 filters, each placed by SDL's own rectangle, and equal to SDL's own drawing where the factor is whole. Resize,
+full screen, no area, and injected faults (out of date, no free image, lost device, lost surface, restart refused).
+
+**Needs a real screen** (for the user; `make pc-vk-game`, then the game with `--window` and `MML_VK_PRESENT=1`):
+
+1. The start line on stderr says `renderer=vulkan (<the graphics card>)`; the picture has the colours and place of a run without the switch.
+2. Drag the window's edge, maximise, F11 to full screen and back: no stretched or frozen picture stays.
+3. Minimise for some seconds, cover the window, bring it back: sound and game speed go on, the picture returns.
+4. The same on X11 and on Wayland (`SDL_VIDEO_DRIVER=x11` / `wayland`), and on a screen with a scale factor.
+5. Suspend and wake the computer with the game open: the picture returns, or one line says that the standard renderer took over.
+6. Windows: part of V13.
 
 ## The comparison harness
 
@@ -242,7 +297,7 @@ their owned files do not overlap. All renderer code stays under `src/pc/gpu/vk/`
 | V4 | Dithering (the 4x4 table, Gouraud and modulated-texture polygons only; at N > 1 an option decides between the PS1 pattern per PS1 pixel and none) | `shaders/prim.frag`, `src/pc/gpu/vk/dither.h` (new) | V1 | dithered classes inside the tolerance at N = 1 |
 | V5 | Texture window (GP0 E2h) | `shaders/prim.frag`, `gpu_vk.c` (state only) | V1 | window scenes equal |
 | V6 | Lines (40h to 5Fh, polylines) and VRAM-to-VRAM copy (80h), GP0 C0h port read | `src/pc/gpu/vk/lines.c`, `src/pc/gpu/vk/copy.c` (new) | V1 | the harness has no "skipped" row |
-| V7 | Presenter: a Vulkan surface on the SDL window, swapchain, the display rectangle (GP1 05h to 08h) scaled into it with the modes of today's presenter (integer, aspect), window resize, device loss | `src/pc/gpu/vk/present.c` (new), `src/pc/sdl/video_vk.c` (new), a switch in `src/pc/sdl/video.c` | m7-vkbase1 | a game frame on screen through Vulkan with a developer switch; the software path untouched when the switch is off |
+| V7 (built: m7-vkpresent20a; "The presenter" above) | Presenter: a Vulkan surface on the SDL window, swapchain, the display rectangle (GP1 05h to 08h) scaled into it with the modes of today's presenter (integer, aspect), window resize, device loss | `src/pc/gpu/vk/present.c` (new), `src/pc/sdl/video_vk.c` (new), a switch in `src/pc/sdl/video.c` | m7-vkbase1 | a game frame on screen through Vulkan with a developer switch; the software path untouched when the switch is off |
 | V8 | The sink switch: the game's stream goes to the chosen renderer; frame start and end; the software GPU keeps running beside it in a debug mode ("shadow") for live comparison | `src/pc/gpu/gpu_select.c` (new), `src/pc/features/renderer_opt.c` (new) | V7 | the game is playable on the Vulkan renderer at N = 1 |
 | V9 | Scale N > 1 in play: uploads and readbacks at scale, texture sampling between PS1 pixels (nearest for 2D, option for 3D), the 2D / 3D tag per primitive | `gpu_vk.c`, `shaders/prim.*` | V8 | N = 2, 4 in play; text and menus pixel-sharp (GPU-Q2) |
 | V10 | The frame's primitive list kept across the flip (item 4 above), no behaviour change | `src/pc/gpu/vk/framelist.c` (new), `gpu_vk.c` (batcher) | V8 | harness unchanged; the list of two frames can be replayed in a test |
