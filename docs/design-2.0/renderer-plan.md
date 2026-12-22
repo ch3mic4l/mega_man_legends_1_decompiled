@@ -134,14 +134,14 @@ full screen, no area, and injected faults (out of date, no free image, lost devi
 `pc_gpusoft --export-scenes DIR` writes) through `gpu_soft` and `gpu_vk` side by side. After every command that draws
 (02h, 20h to 9Fh, the end of an A0h upload) it reads both VRAMs back and counts the pixels that differ, then copies the
 software result over the differing rectangle of the Vulkan VRAM, so one difference is charged to the primitive that
-made it and not to everything drawn after it. The original capture tool retains its V1 to V3 scope split for
-historical comparisons. The strict target also runs the full synthetic table below. Both report GP0 opcodes, primitives, pixels
+made it and not to everything drawn after it. The same table scores all V1 to V6 draws in captures and synthetic scenes,
+including dither, texture windows, lines and VRAM copies. It reports GP0 opcodes, primitives, pixels
 touched, pixels differing, the largest channel difference in 5-bit steps, and the pixels whose mask bit differs, that
-are far, that are on steep polygons and that got no verdict (below). Every differing pixel of an in-scope command gets a
+are far, that are on steep polygons and that got no verdict (below). Every differing pixel of a drawing command gets a
 verdict; the count of those that got none is printed as "not tested", and its tolerance is 0.
 
 It needs no GPU: any Vulkan driver will do, and `make pc-vk-test VK_SWDRIVER=1` brings its own CPU driver. A capture
-of the game holds game graphics, so a capture run is a home job and its capture never leaves home; the synthetic scenes
+of the game holds game graphics, so MJS runs it with `--game-data` and the capture stays inside the job; the synthetic scenes
 are ours and run anywhere.
 
 ### Tolerance
@@ -151,7 +151,7 @@ Every row of the table (one GP0 code) is judged by itself.
 
 | Class | Tolerance | Reason |
 |---|---|---|
-| Exact: fills, uploads, flat untextured polygons, every rectangle; opaque, semi-transparent or under the mask test | 0 pixels | No interpolation is involved: coverage follows the same top-left rule at pixel centres, and colours, texels and the four blends are computed in integers. A difference here is a bug |
+| Exact: fills, uploads, lines, VRAM copies, flat untextured polygons, every rectangle; opaque, semi-transparent or under the mask test | 0 pixels | Lines use integer arithmetic and copies preserve words subject to mask settings. For other exact draws, coverage follows the same top-left rule at pixel centres, and colours, texels and the four blends are computed in integers. A difference here is a bug |
 | Gouraud polygons without a texture | every differing pixel near: the mask bit equal, each 5-bit channel at most 1 step away; at most 15 permille of the row's touched pixels, plus 8 pixels | `gpu_soft` interpolates in fixed point with the rounding fitted to PCSX-Redux (its rules R9, R10); a GPU interpolates in floating point with barycentric weights. The two agree except where a value falls on a rounding boundary, and there by one step. Measured: at most 6.67 permille (a game capture), 2.01 in the synthetic scenes |
 | Textured polygons, one colour | every differing pixel near: equal to the pixel the software renderer draws when every texture coordinate of the command is moved by -1, 0 or +1 (the texel-distance test: the command is drawn again eight times; a coordinate at 0 or 255 stays there); at most 30 permille, plus 8 pixels | the texture coordinate falls on the other side of a texel boundary: the pixel takes the neighbour texel, whose colour may be anything (step 31 is normal here, and so is a different mask bit). Measured: at most 13.63 permille |
 | Textured Gouraud polygons | the same test, the colour within 1 step of such a pixel; at most 30 permille, plus 8 pixels | both effects together. Measured: at most 7.53 permille |
@@ -169,7 +169,9 @@ rounding band that moves by a pixel on another driver.
 Why a tolerance at all, and not byte equality: the software renderer stays the reference and the default; the GPU
 renderer exists to draw at N > 1, where no byte equality can exist anyway. At N = 1 the comparison proves the rules
 (coverage, texture addressing, palette, modulation, blending, mask) are the same; the tolerance covers only interpolation
-rounding. `--strict` makes the exit status 1 when an in-scope row is outside it.
+rounding. `--strict` makes the exit status 1 when any row is outside it. It names every opcode with a nonzero mask column.
+The positive control substitutes the adjacent texel at one pixel of a raw textured triangle. Its colour
+matches but its mask bit differs. The full neighbouring value must pass and count as one mask difference.
 
 ### Why textured Gouraud polygons differed (V1)
 
@@ -251,8 +253,8 @@ not occur in the two frames.
 ### V4 to V6 synthetic results
 
 At `ff6e1c538d` (m7-vkprim20a, MJS 261221-233417-5add2a, lavapipe), `tests/vk_prim.c` replayed all 107
-exported scenes at N = 1 with the same verdicts and per-command repair as the capture tool. This is the
-`pc_vkprim` table in strict `make pc-vk-test`. All draws were in scope, with zero unsupported commands.
+exported scenes at N = 1 with the same verdicts and per-command repair as the capture tool. The table now comes from
+`pc_gpuvkcmp`. Strict `make pc-vk-test` also runs `pc_vkprim` for the extra checks. All draws were in scope, with zero unsupported commands.
 
 | Sweep | Result |
 |---|---|

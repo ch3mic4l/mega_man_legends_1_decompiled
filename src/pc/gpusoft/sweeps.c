@@ -1934,7 +1934,8 @@ static void sc_window_wrap(void) {
 }
 
 static void sc_line_copy_read(void) {
-    env(E1_DITHER | E1_ABR(1));
+    /* Keep the copy and readback probe independent of line dither (Redux R7). */
+    env(E1_ABR(1));
     GP0(CMD(0x5A, RGB(175, 5, 47)), XY(9, 2), RGB(1, 89, 251), XY(0, 2),
         RGB(240, 50, 8), XY(0, 8), TERM);
     GP0(E6(1));
