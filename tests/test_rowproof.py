@@ -29,6 +29,9 @@ def test_trigger():
     assert check("PASS", "mentions Contract matrix")[0] == []
     assert check("PASS", MATRIX + "\nThe contract matrix does not apply.")[0] == []
     assert check("PASS", SITUATIONS + "\nThe situations table does not apply.")[0] == []
+    replaced = SITUATIONS + "\nThe situations table is replaced by item 5."
+    assert check("PASS", replaced, "Situations (item 5 replaces visible feature table)") == ([], [], 0)
+    assert check("PASS", replaced + "\n" + MATRIX)[0]
     assert check("PASS", SITUATIONS + "\nWhere the brief above says the situations table does not apply or is replaced, that holds.",
                  "## Situations")[0]
     assert check("PASS", "```\n" + MATRIX + "\n```")[0] == []
