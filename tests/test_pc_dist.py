@@ -45,14 +45,43 @@ def test_sdl_notice_sources_for_native_object_suffixes(tmp_path, monkeypatch, su
 LIN, WIN = dist.RELEASE_EXE["linux"], dist.RELEASE_EXE["windows"]
 
 
-def notice(platform="linux", more=(), without=()):
-    """A notices file with the title and source line of every component a program always holds, and of `more`."""
-    titles = [t for t in (*dist.NOTICES_ALWAYS, *dist.NOTICES_PLATFORM[platform], *more) if t not in without]
-    return "".join(f"===\n{t}, a licence\nSource: somewhere\n===\n\ntext\n" for t in titles).encode()
+REAL_TEXTS, REAL_PLATFORM_TEXTS = dist.NOTICE_TEXTS, dist.NOTICE_TEXTS_PLATFORM
+
+
+def licence(title):
+    """An invented licence text of three paragraphs, another one for every title."""
+    return f"Copyright of {title}\n\nPermission is granted for {title}.\n\nNo warranty for {title}."
+
+
+@pytest.fixture(autouse=True)
+def invented_texts(monkeypatch):
+    """dist.py's table with the invented texts' hashes; the real table is compared with the pinned sources further down."""
+    monkeypatch.setattr(dist, "NOTICE_TEXTS", {title: (platforms, (hashlib.sha256(licence(title).encode()).hexdigest(),))
+                                               for title, (platforms, _) in REAL_TEXTS.items()})
+    monkeypatch.setattr(dist, "NOTICE_TEXTS_PLATFORM", {})
+
+
+def always(platform):
+    return [title for title, (platforms, _) in REAL_TEXTS.items() if platform in platforms and title not in dist.NOTICES_BY_MARK]
+
+
+def notice(platform="linux", more=(), without=(), bodies=None):
+    """A notices file, as tools/pc/notices.py writes it, of the components a program always holds and of `more`; `bodies` replaces texts."""
+    text = notices.HEADER.format(platform=platform.capitalize(), comps="x") + "\n" + "\n".join(
+        notices.section(t, "somewhere", (bodies or {}).get(t, licence(t))) for t in (*always(platform), *more) if t not in without)
+    return (text.rstrip() + "\n").encode()
+
+
+LICENSE = (ROOT / "LICENSE").read_bytes()
+
+
+def readme(platform="linux", version="1.0"):
+    text = dist.README_WINDOWS if platform == "windows" else dist.README
+    return text.format(version=version, revision="x", glibc="2.43", glibc_example="", features="").encode()
 
 
 def good_files():
-    return {LIN: ELF, "THIRD_PARTY_NOTICES.txt": notice(), "LICENSE": b"MIT\n", "README-FIRST.txt": b"hi\n"}
+    return {LIN: ELF, "THIRD_PARTY_NOTICES.txt": notice(), "LICENSE": LICENSE, "README-FIRST.txt": readme()}
 
 
 def write(tmp_path, files, top="mml-pc-1.0-linux-x86_64", extra=None, mode=None):
@@ -173,17 +202,20 @@ def test_foreign_notices_skip_sdl_own_header(tmp_path):
 
 
 # Invented PE32+ header; no executable or game bytes.
-PE = bytearray(128)
+PE = bytearray(160)
 PE[:2] = b"MZ"
 PE[0x3c:0x40] = (64).to_bytes(4, "little")
 PE[64:70] = b"PE\0\0\x64\x86"
+PE[70:72] = (1).to_bytes(2, "little")                  # one section
+PE[84:86] = (8).to_bytes(2, "little")                  # its header follows 8 bytes of optional header
 PE[88:90] = b"\x0b\x02"
+PE[112:120] = (16).to_bytes(4, "little") + (144).to_bytes(4, "little")      # 16 bytes at 144
 
 
 def windows_files():
     files = good_files()
     del files[LIN]
-    return dict(files, **{WIN: bytes(PE), "THIRD_PARTY_NOTICES.txt": notice("windows")})
+    return dict(files, **{WIN: bytes(PE), "THIRD_PARTY_NOTICES.txt": notice("windows"), "README-FIRST.txt": readme("windows")})
 
 
 def windows_zip(tmp_path, files):
@@ -231,7 +263,7 @@ def test_windows_zip_refuses_links_duplicates_and_oversize(tmp_path, monkeypatch
     path = windows_zip(tmp_path, windows_files())
     with zipfile.ZipFile(path, "a") as z:
         with pytest.warns(UserWarning, match="Duplicate name"):
-            z.writestr("mml-pc-1.0-windows-x86_64/LICENSE", b"MIT")
+            z.writestr("mml-pc-1.0-windows-x86_64/LICENSE", LICENSE)
     with pytest.raises(dist.Refusal, match="twice"):
         dist.check_archive(path)
     path = windows_zip(tmp_path, windows_files())
@@ -440,6 +472,12 @@ def test_build_paths_read_at_run_time(monkeypatch, tmp_path):
     assert "" not in paths and "/" not in paths and all(not p.endswith("/") for p in paths)
 
 
+def plant(files, member, data):
+    """`data` in a member that is still whole: behind a program, in a readme's body, in a notice's Source line."""
+    at = {"README-FIRST.txt": b"\n\n", "THIRD_PARTY_NOTICES.txt": b"\nSource: "}.get(member)
+    files[member] = files[member].replace(at, at + data + (b"\n\n" if at == b"\n\n" else b" "), 1) if at else files[member] + data
+
+
 @pytest.mark.parametrize("member, where", [(LIN, "root"), (LIN, "home"), ("README-FIRST.txt", "home"),
                                            ("THIRD_PARTY_NOTICES.txt", "root")])
 def test_check_refuses_a_build_path(tmp_path, monkeypatch, member, where):
@@ -447,7 +485,7 @@ def test_check_refuses_a_build_path(tmp_path, monkeypatch, member, where):
     monkeypatch.setenv("HOME", str(home))
     files = good_files()
     path = str(dist.ROOT) if where == "root" else str(home)
-    files[member] += f"/* {path}/disks/us/MML.cue */".encode()
+    plant(files, member, f"/* {path}/disks/us/MML.cue */".encode())
     with pytest.raises(dist.Refusal, match="holds the build path"):
         dist.check_archive(write(tmp_path, files))
     # the same archive passes a check told about other paths only
@@ -475,7 +513,7 @@ def test_windows_zip_refuses_a_build_path(tmp_path, monkeypatch, member, where, 
     monkeypatch.setenv("HOME", str(home))
     files = windows_files()
     path = (str(dist.ROOT) if where == "root" else str(home)) + "/disks/us"
-    files[member] += path.encode("utf-16-le") if wide else path.encode()
+    plant(files, member, path.encode("utf-16-le") if wide else path.encode())
     with pytest.raises(dist.Refusal, match="holds the build path"):
         dist.check_archive(windows_zip(tmp_path, files))
     dist.check_archive(windows_zip(tmp_path, files), forbidden=["/nowhere/else"])
@@ -492,8 +530,10 @@ def test_windows_zip_ships_the_release_exe(tmp_path, monkeypatch):
 
 
 def pe_blob(body=b""):
-    """A synthetic PE-like image: MZ, e_lfanew at 0x3C pointing at `PE\\0\\0` with machine 0x8664 (x86-64), then `body`."""
+    """A synthetic PE-like image: MZ, e_lfanew at 0x3C pointing at `PE\\0\\0` with machine 0x8664 (x86-64) and one empty section, then
+    `body`."""
     head = bytearray(0x80)
+    head[0x46] = 1
     head[:2] = b"MZ"
     head[0x3C:0x40] = (0x40).to_bytes(4, "little")
     head[0x40:0x46] = b"PE\0\0\x64\x86"
@@ -520,8 +560,13 @@ def test_check_exe_on_a_pe_like_blob(tmp_path):
         with pytest.raises(dist.Refusal, match="not an x86-64 ELF or PE"):
             dist.check_exe(blob, forbidden)
     elf = tmp_path / "elf"
-    elf.write_bytes(b"\x7fELF\x02" + bytes(13) + b"\x3e\x00" + bytes(8))
+    elf.write_bytes(ELF)
     assert dist.check_exe(elf, forbidden)[0] == "ELF"
+    elf.write_bytes(ELF[:-1])                       # what is cut off cannot be searched (m7-winvk20afix1)
+    with pytest.raises(dist.Refusal, match="cut short"):
+        dist.check_exe(elf, forbidden)
+    with pytest.raises(dist.Refusal, match="no build path to look for"):
+        dist.check_exe(clean, [])
 
 
 def test_check_exe_cli(tmp_path, capsys):
@@ -701,7 +746,12 @@ def test_glibc_old_layout_refuses_an_unpinned_url(glibc_sources):
         notices.toolchain_sections({}, "linux", None)
 
 
-# --- the notices an archive must hold (m7-winvk20a) -------------------------------------------------------------------
+# --- the notices an archive must hold (m7-winvk20a), each with its whole licence text (m7-winvk20afix1) ----------------
+
+BY_MARK = dist.NOTICES_BY_MARK
+FSR, VULKAN = BY_MARK
+SECTIONS = [(platform, title) for title, (platforms, _) in REAL_TEXTS.items() for platform in platforms]
+
 
 def archive_with(tmp_path, platform, marks, text):
     files = good_files() if platform == "linux" else windows_files()
@@ -710,46 +760,213 @@ def archive_with(tmp_path, platform, marks, text):
     return (write if platform == "linux" else windows_zip)(tmp_path, files)
 
 
-BY_MARK = dict(dist.NOTICES_BY_MARK)
+def refuses(tmp_path, platform, marks, text, message):
+    with pytest.raises(dist.Refusal, match=re.escape(message)):
+        dist.check_archive(archive_with(tmp_path, platform, marks, text))
+
+
+@pytest.mark.parametrize("platform, title", SECTIONS)
+def test_check_refuses_a_missing_or_damaged_notice(tmp_path, platform, title):
+    """Every section of the table, on every platform that has it: gone, twice, and with its text gone, cut, changed or another's."""
+    marks, more = ([BY_MARK[title]], [title]) if title in BY_MARK else ([], [])
+    dist.check_archive(archive_with(tmp_path, platform, marks, notice(platform, more)))
+    refuses(tmp_path, platform, marks, notice(platform, more, without=[title]), f"no notice for {title}, which")
+    refuses(tmp_path, platform, marks, notice(platform, [*more, title]), f"{title}: twice")
+    text = licence(title)
+    refuses(tmp_path, platform, marks, notice(platform, more, bodies={title: ""}), f"{title}: no licence text")
+    for body in (text[:len(text) // 2], text.replace("No warranty", "A warranty"), text.replace("\n\n", "\n", 1), text + "\nand more"):
+        refuses(tmp_path, platform, marks, notice(platform, more, bodies={title: body}), f"{title}: not the licence text")
 
 
 @pytest.mark.parametrize("platform", ["linux", "windows"])
-@pytest.mark.parametrize("title", [*dist.NOTICES_ALWAYS, None])
-def test_check_refuses_a_missing_notice(tmp_path, platform, title):
-    title = title or dist.NOTICES_PLATFORM[platform][0]
-    with pytest.raises(dist.Refusal, match=f"no notice for {re.escape(title)}, which"):
-        dist.check_archive(archive_with(tmp_path, platform, [], notice(platform, without=[title])))
+def test_check_refuses_two_swapped_texts(tmp_path, platform):
+    titles = always(platform)
+    for one, other in zip(titles, titles[1:]):
+        text = notice(platform, bodies={one: licence(other), other: licence(one)})
+        refuses(tmp_path, platform, [], text, f"{one}: not the licence text")
+        refuses(tmp_path, platform, [], text, f"{other}: not the licence text")
 
 
 @pytest.mark.parametrize("platform", ["linux", "windows"])
 @pytest.mark.parametrize("title", list(BY_MARK))
-def test_check_wants_the_notice_of_what_the_program_holds(tmp_path, platform, title):
-    """FSR 1 and the Vulkan headers: refused without their notice when the program holds them, not asked for when it does not."""
-    with pytest.raises(dist.Refusal, match=f"no notice for {re.escape(title)}, which"):
-        dist.check_archive(archive_with(tmp_path, platform, [BY_MARK[title]], notice(platform)))
-    dist.check_archive(archive_with(tmp_path, platform, [BY_MARK[title]], notice(platform, [title])))
+def test_the_notice_and_the_program_s_text_go_together(tmp_path, platform, title):
+    """FSR 1 and the Vulkan headers: neither without the other, so a text that changed in the source does not end the check."""
+    refuses(tmp_path, platform, [BY_MARK[title]], notice(platform), f"no notice for {title}, which")
+    refuses(tmp_path, platform, [], notice(platform, [title]), f"a notice for {title}, which the program does not seem to hold")
     dist.check_archive(archive_with(tmp_path, platform, [], notice(platform)))      # a 1.0 program
 
 
 def test_a_name_in_the_text_is_no_notice(tmp_path):
-    """Only a section's title line counts: not a mention, not a longer name."""
-    for text in (b"components linked: Vulkan-Headers.\n", b"Vulkan-Headersish\nSource: x\n", b"Vulkan-Headers\n"):
-        with pytest.raises(dist.Refusal, match="no notice for Vulkan-Headers"):
-            dist.check_archive(archive_with(tmp_path, "windows", [BY_MARK["Vulkan-Headers"]], notice("windows") + text))
+    """Only a whole section counts: not a mention, a longer title, or a title without its rules or its Source line."""
+    whole = notices.section(VULKAN, "x", licence(VULKAN))
+    for text in ("components linked: Vulkan-Headers.\n", whole.replace(VULKAN, VULKAN + "ish", 1), f"{VULKAN}\nSource: x\n",
+                 whole.replace("Source: x\n", ""), whole.replace("Source: x", "Source: ")):
+        refuses(tmp_path, "windows", [BY_MARK[VULKAN]], notice("windows") + b"\n" + text.encode(), f"no notice for {VULKAN}")
+
+
+def test_check_refuses_an_unknown_section_and_another_header(tmp_path):
+    text = notice("windows")
+    refuses(tmp_path, "windows", [], text + b"\n" + notices.section("New library", "x", "text").encode(), "New library: no text to compare it with")
+    refuses(tmp_path, "windows", [], notice("windows", without=["libchdr, BSD-3-Clause"]) + b"\n" +
+            notices.section("GNU C Library start files and libc_nonshared.a, LGPL-2.1+ with the link exception", "x", "text").encode(),
+            "a notice for GNU C Library")
+    for bad in (text[text.index(b"====="):], text.replace(b"(Windows", b"(Linux", 1), b"stray\n" + text, b""):
+        refuses(tmp_path, "windows", [], bad, "the header is not that of")
 
 
 def test_the_check_exits_1_and_names_the_notice(tmp_path, capsys):
     path = archive_with(tmp_path, "windows", list(BY_MARK.values()), notice("windows"))
     assert dist.main(["--check", str(path)]) == 1
-    assert "no notice for FidelityFX Super Resolution 1, Vulkan-Headers" in capsys.readouterr().err
+    assert f"no notice for {FSR}, {VULKAN}" in capsys.readouterr().err
 
 
-def test_marks_and_titles_are_those_of_the_sources():
-    source = (dist.ROOT / "tools/pc/notices.py").read_text()
-    for title in (*dist.NOTICES_ALWAYS, *sum(dist.NOTICES_PLATFORM.values(), ()), *BY_MARK):
-        assert re.search(r'section\(\s*f?"' + re.escape(title) + r"(?![A-Za-z0-9])", source), title
-    for title, name in (("FidelityFX Super Resolution 1", "features/options/option_table.c"), ("Vulkan-Headers", "gpu/vk/vk_device.c")):
-        assert BY_MARK[title].decode() in (dist.ROOT / "src/pc" / name).read_text()
+def pinned_texts(tmp_path, monkeypatch):
+    """{title: [texts]} of every section whose pinned source is on this machine, cut by tools/pc/notices.py from the sources themselves."""
+    import vk_sdk
+    comps = {c: {} for c in ("libchdr", "lzma", "miniz", "zstd", "gccrt")} | {"project": {"libpcrt.a": {"fsr1.o", "vk_device.o"}}}
+    monkeypatch.setattr(notices, "sdl_sources", lambda *_: [])          # "Other notices" needs SDL's build: only a package shows it
+    mingw = ROOT / "bin/mingw-w64"
+    makers = [lambda: [notices.sdl_section([], tmp_path)[0]], notices.imgui_sections, lambda: notices.fsr1_sections(comps),
+              lambda: notices.vk_sections(comps), lambda: notices.toolchain_sections(comps, "windows", mingw)]
+    makers += [lambda c=c: notices.chdr_sections({c: {}}) for c in ("libchdr", "lzma", "miniz", "zstd")]
+    makers += [lambda: notices.toolchain_sections(comps, "linux", None)]
+    found = {}
+    for make in makers:
+        try:
+            text = "\n".join(make())
+        except (notices.Refusal, vk_sdk.Problem) as e:
+            print("not here:", e)
+            continue
+        _, *parts = dist.SECTION_RE.split(text)
+        for title, body in zip(parts[::2], parts[1::2]):
+            found.setdefault(title, []).append(body.rstrip("\n"))
+    return found
+
+
+def test_the_table_holds_the_pinned_sources_texts(tmp_path, monkeypatch):
+    """The real table against the licence files themselves. The submodules and our own FSR 1 file are always there; a text whose source
+    is not on this machine is named in the skip, never passed over."""
+    found = pinned_texts(tmp_path, monkeypatch)
+    other = "Other notices in the SDL 3 sources linked into this binary"
+    found.pop(other, None)
+    for title, texts in found.items():
+        for text in texts:
+            assert hashlib.sha256(text.encode()).hexdigest() in REAL_TEXTS[title][1], title
+    here = [t for t in REAL_TEXTS if t.startswith(("libchdr", "dr_flac", "LZMA", "miniz", "Dear", "imstb", "Proggy", "Fidelity"))]
+    assert len(here) == 10 and set(here) <= set(found)
+    missing = [t for t in REAL_TEXTS if t not in found and t != other]
+    if missing:
+        pytest.skip(f"compared {len(found)} texts; no source here for: {'; '.join(missing)}")
+
+
+def test_the_table_is_complete():
+    """Every section title of notices.py has a row with a hash for each platform, and each mark is in the source it stands for."""
+    source = (ROOT / "tools/pc/notices.py").read_text()
+    titles = [t.replace('\\"', '"') for t in re.findall(r'section\(\s*f?"((?:[^"\\]|\\.)+)"', source)]
+    stb = [f"imstb_{x}.h" for x in ("rectpack", "textedit", "truetype")]
+    titles = [t.replace("{h}", h) for t in titles for h in (stb if "{h}" in t else [""])]
+    assert sorted(titles) == sorted(REAL_TEXTS) and len(titles) == 20
+    for platform, title in SECTIONS:
+        hashes = (*REAL_TEXTS[title][1], *REAL_PLATFORM_TEXTS.get((platform, title), ()))
+        assert hashes and all(re.fullmatch("[0-9a-f]{64}", h) and h != hashlib.sha256(b"").hexdigest() for h in hashes), title
+    assert set(BY_MARK) <= set(REAL_TEXTS)
+    for title, name in ((FSR, "features/options/option_table.c"), (VULKAN, "gpu/vk/vk_device.c")):
+        assert BY_MARK[title].decode() in (ROOT / "src/pc" / name).read_text()
+
+
+# --- the other checks: what they cannot see is refused (m7-winvk20afix1) -----------------------------------------------
+
+@pytest.mark.parametrize("platform", ["linux", "windows"])
+def test_check_reads_the_whole_archive(tmp_path, platform):
+    path = archive_with(tmp_path, platform, [], notice(platform))
+    raw = path.read_bytes()
+    dist.check_archive(path)
+    flipped = bytearray(raw)
+    flipped[len(raw) // 2] ^= 0xFF
+    for bad in (b"", raw[:10], raw[:len(raw) // 2], raw[:-1], raw[:-8], raw[:-22], raw + b"tail", b"head" + raw, bytes(flipped)):
+        path.write_bytes(bad)
+        with pytest.raises(dist.Refusal):
+            dist.check_archive(path)
+        assert dist.main(["--check", str(path)]) == 1
+    path.unlink()
+    assert dist.main(["--check", str(path)]) == 1
+
+
+def test_a_tar_that_stops_early_or_hides_a_member_is_refused(tmp_path):
+    import gzip
+    path = write(tmp_path, good_files())
+    tar = gzip.decompress(path.read_bytes())
+    end = len(tar.rstrip(b"\0"))
+    end += -end % 512
+    with tarfile.open(path) as t:
+        last = t.getmembers()[-1]
+    broken = tar[:end] + b"x" * 512 + bytes(1024)                       # a header tarfile cannot read: it stops there without a word
+    for bad in (tar[:end], tar[:end + 512], broken, tar[:end + 1024] + b"hidden".ljust(1024, b"\0"), tar[:last.offset_data + 100]):
+        path.write_bytes(gzip.compress(bad))
+        with pytest.raises(dist.Refusal, match="tar does not end|cannot be read to its end"):
+            dist.check_archive(path)
+
+
+def test_a_zip_with_bytes_of_no_member_is_refused(tmp_path):
+    import zipfile
+    path = windows_zip(tmp_path, windows_files())
+    with zipfile.ZipFile(path, "a") as z:
+        z.writestr("mml-pc-1.0-windows-x86_64/asm.s", b"hidden")
+        del z.filelist[-1]                                              # its bytes stay, the directory does not list it
+    with pytest.raises(dist.Refusal, match="bytes of no member"):
+        dist.check_archive(path)
+    path = windows_zip(tmp_path, windows_files())
+    with zipfile.ZipFile(path, "a") as z:
+        z.comment = b"note"
+    with pytest.raises(dist.Refusal, match="bytes of no member"):
+        dist.check_archive(path)
+
+
+@pytest.mark.parametrize("platform", ["linux", "windows"])
+def test_a_program_cut_short_is_refused(tmp_path, platform):
+    files = good_files() if platform == "linux" else windows_files()
+    name, make = (LIN, write) if platform == "linux" else (WIN, windows_zip)
+    whole = bytes(files[name])
+    for size in range(0, len(whole), 7):
+        files[name] = whole[:size]
+        with pytest.raises(dist.Refusal, match="cut short|not an x86-64"):
+            dist.check_archive(make(tmp_path, files))
+
+
+def test_cut_short_reads_every_table():
+    pe = bytes(PE)
+    assert dist.cut_short(pe, "PE") is None and dist.cut_short(ELF, "ELF") is None
+    assert "159 bytes long and needs 160" in dist.cut_short(pe[:-1], "PE")
+    assert "no section table" in dist.cut_short(pe[:70] + b"\0\0" + pe[72:], "PE")
+    assert "no section table" in dist.cut_short(ELF[:0x3C] + b"\0\0" + ELF[0x3E:], "ELF")
+    symbols = pe[:76] + (160).to_bytes(4, "little") + (2).to_bytes(4, "little") + pe[84:] + bytes(36) + (10).to_bytes(4, "little") + bytes(6)
+    assert dist.cut_short(symbols, "PE") is None                        # two symbols, then a string table of 10 bytes
+    assert "205 bytes long and needs 206" in dist.cut_short(symbols[:-1], "PE")
+    assert "outside the file" in dist.cut_short(symbols[:-8], "PE")
+
+
+@pytest.mark.parametrize("platform", ["linux", "windows"])
+@pytest.mark.parametrize("name, change, message", [
+    ("LICENSE", lambda b: b"", "LICENSE: not the project's"),
+    ("LICENSE", lambda b: b[:len(b) // 2], "LICENSE: not the project's"),
+    ("LICENSE", lambda b: b.replace(b"WITHOUT", b"WITH"), "LICENSE: not the project's"),
+    ("README-FIRST.txt", lambda b: b"", "README-FIRST.txt: its first line"),
+    ("README-FIRST.txt", lambda b: b[:len(b) // 2], "README-FIRST.txt: its last line"),
+    ("README-FIRST.txt", lambda b: b[:-1], "README-FIRST.txt: its last line"),
+    ("README-FIRST.txt", lambda b: b.replace(b"PC 1.0 (", b"PC 1.1 (", 1), "README-FIRST.txt: its first line"),
+    ("THIRD_PARTY_NOTICES.txt", lambda b: b"", "the header is not that of"),
+])
+def test_an_empty_cut_or_changed_text_is_refused(tmp_path, platform, name, change, message):
+    files = good_files() if platform == "linux" else windows_files()
+    assert change(files[name]) != files[name]
+    files[name] = change(files[name])
+    with pytest.raises(dist.Refusal, match=re.escape(message)):
+        dist.check_archive((write if platform == "linux" else windows_zip)(tmp_path, files))
+
+
+def test_no_build_path_to_look_for_is_refused(tmp_path):
+    with pytest.raises(dist.Refusal, match="no build path to look for"):
+        dist.check_archive(write(tmp_path, good_files()), forbidden=[])
 
 
 def test_generated_notices_hold_the_vulkan_headers(tmp_path, monkeypatch):
