@@ -769,7 +769,9 @@ def test_one_write_not_understood_ends_the_text_exemption(line):
 @pytest.mark.parametrize("line", [
     "argv = (char **)r;", "argv[1] = (char *)r;", "*argv = (char *)r;", "set(&argv, r);", "n = 0, argv = r->list;", "*(argv + 1) = (char *)r;",
     "set(&argv[1], r);", "argv[n]++;", "(argv[1]) = (char *)r;", "char **v = argv; v[1] = (char *)r;", "use((n, argv)[1] = (char *)r);",
-], ids=["set", "element", "first-element", "address", "comma", "offset", "element-address", "element-step", "element-parens", "alias", "comma-value"])
+    "LVALUE(argv) = (char **)r;",
+], ids=["set", "element", "first-element", "address", "comma", "offset", "element-address", "element-step", "element-parens", "alias", "comma-value",
+        "macro"])
 def test_a_written_argument_vector_is_no_text_source(line):
     # `argv[1]` itself is a hit outside `main` (an older rule), so the source reads `argv[n]`
     source = "void f(int n, char **argv, REC *r) {\n    const char *p;\n    %s\n    p = argv[n];\n    use(p[4]);\n}"
