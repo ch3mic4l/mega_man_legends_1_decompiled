@@ -122,11 +122,14 @@ static void filtering(void) {
     for (int i = 0; i < 2; i++) {
         gpu_vk_filter_3d(i);
         SEND(draw);
-        CHECK(gpu_vk_read_display(4*n,0,1,1,pair+i));
+        /* At u=1/2 both channels land on a rounding tie. Use u=3/4
+         * so a sub-ulp change in interpolation cannot change the result. */
+        CHECK(gpu_vk_read_display(6*n,0,1,1,pair+i));
     }
     gpu_vk_filter_3d(0);
-    if (n > 1) CHECK(pair[0] == 31 && pair[1] == (16+16*32));
-    CHECK(gpu_vk_read_vram(4,0,1,1,native) && native[0] == 992);
+    if (n > 1) CHECK(pair[0] == 31 && pair[1] == (8+23*32));
+    else CHECK(pair[0] == 992 && pair[1] == 992);
+    CHECK(gpu_vk_read_vram(6,0,1,1,native) && native[0] == 992);
 }
 
 static void streams(void) {
