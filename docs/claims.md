@@ -1017,6 +1017,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane8 | m7-mergefix20a r1: src/pc/game/pc_main.c (aim only), src/pc/runtime/hooks.c, src/pc/runtime/hooks.h, tools/pc/configure_pc.py, tests/test_configure_pc.py (aim only), tests/test_aim_wiring.py (new) | released |
 | lane8 | m7-interpresolve20afix1 r1: src/pc/features/interp/resolve.c, src/pc/features/interp/resolve.h, tests/test_interp_resolve.py, tests/interp_resolve.c, docs/design-2.0/interpolation.md; local test: lane tip (orchestrator) | released |
 | lane9 | m7-scenecrash1 r1: src/ovl/st06/cutscene_stage_step.c, src/pc/functest/st06_St06_cutscene_stage_step.c, local test: lane tip (orchestrator) | released |
+| lane7 | m7-interprec20a r1: docs/design-2.0/interpolation.md, docs/playing.md, docs/design-2.0/gte-record.md, src/pc/features/precise/record.c, src/pc/features/precise/record.h, src/pc/features/interp/history.c, src/pc/features/interp/history.h, src/pc/gte/gte.c, src/main/world_draw.c, include/pc_hooks.h, src/pc/game/pc_main.c, tools/pc/interp_probe.py, tests/test_interp_history.py, tests/pc_interp_history.c | live |
 
 ## Coordination point: `game_80037534.c`
 
