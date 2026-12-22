@@ -788,11 +788,13 @@ int main(int argc, char **argv) {
     }
 #endif
     int silent = 0; /* --list-options prints the table alone */
-    for (int a = 1; a < argc; a++) silent |= strcmp(argv[a], "--list-options") == 0;
-    if (!silent) printf("%s %s\n", PC_APP_TITLE, pc_version());
-    if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        return 0;
+    int version_only = 0; /* --version alone: the line below and nothing else */
+    for (int a = 1; a < argc; a++) {
+        silent |= strcmp(argv[a], "--list-options") == 0;
+        version_only |= argc == 2 && strcmp(argv[a], "--version") == 0;
     }
+    if (!silent) printf("%s %s\n", PC_APP_TITLE, pc_version());
+    if (version_only) return 0;
 #ifdef _WIN32
     /* Resolve before defaults or any output option is processed. Explicit --data-root overrides
      * the portable layout (the directory containing this executable); cwd is irrelevant. */
