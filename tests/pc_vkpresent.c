@@ -1,5 +1,6 @@
 /* The Vulkan presenter through the game's own window code (video.h), on SDL's offscreen video driver: a real swapchain on a
- * headless surface, no display and no GPU needed. One case per run: tests/test_pc_vkpresent.py. Our own pictures only. */
+ * headless surface, no display and no GPU needed. One case per run: tests/test_pc_vkpresent.py, and on the Windows PC with the
+ * stand-in loader (vk_fake_loader.c) tools/pc/win/vk_failures.ps1. Our own pictures only. */
 #include "video.h"
 #include "../src/pc/gpu/vk/present.h"
 
@@ -252,6 +253,40 @@ static void case_lost(u32 first, u32 second) {
     pc_video_close(v);
 }
 
+/* A window that says it has no area while it is minimised (the stand-in loader's "minimised": 5 times): the pictures are left
+ * out and no swapchain is asked for; then it has one again and gets its swapchain. */
+static void case_minimised(void) {
+    PcVideo *v = open_window(PC_USER_FIT_4_3, PC_USER_FILTER_NEAREST);
+    VkPresent *p = vkpresent_test_current();
+    u32 i;
+
+    CHECK(p != NULL, "not on Vulkan");
+    fill(320, 240, 5);
+    for (i = 0; i < 5; i++) {
+        present(v, 320, 240);
+        CHECK(vkpresent_test_swapchains(p) == 0, "a swapchain without area (picture %u)", i);
+    }
+    for (i = 0; i < 5; i++) {
+        present(v, 320, 240);
+        CHECK(vkpresent_test_swapchains(p) == 1, "%u swapchains", vkpresent_test_swapchains(p));
+    }
+    CHECK(vkpresent_test_current() == p && SDL_GetRenderer(window()) == NULL, "restarted or given up");
+    pc_video_close(v);
+}
+
+/* Vulkan starts, but the first picture cannot be shown: SDL's renderer goes on in the same window */
+static void case_stops(void) {
+    PcVideo *v = open_window(PC_USER_FIT_4_3, PC_USER_FILTER_NEAREST);
+    SDL_Window *win = window();
+    u32 i;
+
+    CHECK(vkpresent_test_current() != NULL && SDL_GetRenderer(win) == NULL, "not on Vulkan");
+    fill(320, 240, 9);
+    for (i = 0; i < 3; i++) present(v, 320, 240);
+    CHECK(vkpresent_test_current() == NULL && SDL_GetRenderer(win) != NULL && window() == win, "still on Vulkan");
+    pc_video_close(v);
+}
+
 #endif /* WITH_VULKAN */
 
 /* the SDL renderer shows the picture: the switch is off, or Vulkan did not start */
@@ -276,6 +311,8 @@ int main(int argc, char **argv) {
 #ifdef WITH_VULKAN     /* the presenter's test hooks exist in a build with Vulkan only */
     else if (strcmp(name, "picture") == 0) case_picture();
     else if (strcmp(name, "resize") == 0) case_resize();
+    else if (strcmp(name, "minimised") == 0) case_minimised();
+    else if (strcmp(name, "stops") == 0) case_stops();
     else if (strcmp(name, "device-lost") == 0) case_lost(VKPRESENT_FAULT_DEVICE_LOST, 0);
     else if (strcmp(name, "surface-lost") == 0) case_lost(VKPRESENT_FAULT_SURFACE_LOST, 0);
     else if (strcmp(name, "lost-twice") == 0) case_lost(VKPRESENT_FAULT_DEVICE_LOST, VKPRESENT_FAULT_DEVICE_LOST);
