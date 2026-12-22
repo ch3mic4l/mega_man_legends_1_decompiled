@@ -49,12 +49,12 @@ segments:
     start: 0x4
     vram: 0x80100004
     subsegments:
-      - [0x4, .rodata, text]
+      - [0x4, .rodata, lake_entry_scenes]
       - [0x18, .rodata, scene_and_near_actors]
       - [0x234, .rodata, effects_and_shots]
       - [0x2c8, .rodata, lake_encounter]
       - [0x364, .rodata, stage_start_step]
-      - [0x37c, c, text]
+      - [0x37c, c, lake_entry_scenes]
       - [0x1270, c, scene_and_near_actors]
       - [0xa110, c, effects_and_shots]
       - [0x16a88, c, lake_encounter]

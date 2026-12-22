@@ -134,11 +134,11 @@ Diffs ran against a stale linked ELF, the tool's "by name" mode, where some func
 | A1 | st17/air_battle_parts | `func_80103520` | 404 | 3 | MATCH |
 | A1 | st0e/ruins_actors | `func_80105B60` | 524 | 1 | MATCH |
 | A1 | st1a/effects | `func_801284E0` | 656 | 4 | MATCH |
-| A1 | st0c/text | `func_80102568` | 884 | 1 | MATCH |
+| A1 | st0c/subgate_scene_and_near_actors | `func_80102568` | 884 | 1 | MATCH |
 | A2 | st0e/switches_and_objects | `func_80109C8C` | 116 | 3 | MATCH |
 | A2 | st03/hoverers_tile_cubes | `func_801132F8` | 180 | 3 | MATCH |
 | A2 | st19/awards_and_effects | `func_8010D804` | 208 | 1 | MATCH |
-| A2 | st12/text | `func_801017AC` | 292 | 1 | MATCH |
+| A2 | st12/gate_entry_scene_and_tile_cubes | `func_801017AC` | 292 | 1 | MATCH |
 | A2 | st0c/turning_and_leashed_actors | `func_80108CDC` | 452 | 1 | MATCH |
 | A, main | main/memcard_save | `Card_choose_card` | 312 | 1 | MATCH (with `#include "ovl/stgrec.h"` added) |
 | A, main | main/memcard_save | `Card_format_step` | 564 | 3 | MATCH (same) |

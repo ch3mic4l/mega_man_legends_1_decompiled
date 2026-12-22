@@ -33,21 +33,21 @@ All baseline bodies have the target size (212, 396, or 208 bytes).
 | Unit | Function | Baseline differing lines / score | Bytes | Result |
 |---|---|---|---|---|
 | st0a/near_actors | `func_80107700` | 0 / 0 | 212 / 212 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |
-| st0c/text | `func_80105794` | 0 / 0 | 212 / 212 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |
-| st10/text | `func_801054B8` | 2 / 10 | 212 / 212 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |
-| st11/text | `func_801040D0` | 0 / 0 | 212 / 212 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |
+| st0c/subgate_scene_and_near_actors | `func_80105794` | 0 / 0 | 212 / 212 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |
+| st10/area_spawns_and_near_actors | `func_801054B8` | 2 / 10 | 212 / 212 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |
+| st11/area_spawns_and_near_actors | `func_801040D0` | 0 / 0 | 212 / 212 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |
 | st12/near_actor_modes | `func_801045E4` | 2 / 10 | 212 / 212 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |
 | st06/near_actors | `func_8010C5C4` | 2 / 10 | 212 / 212 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |
 | st05/vertical_scene_actors | `func_80110C64` | 0 / 0 | 212 / 212 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |
 | st1b/near_actor_modes | `func_80105408` | 0 / 0 | 212 / 212 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |
 | st03/forest_dialog_partner | `func_8010BA38` | 0 / 0 | 212 / 212 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |
 | st06/near_actors | `func_80108394` | 0 / 0 | 396 / 396 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |
-| st0a/text | `func_80101DF4` | 0 / 0 | 396 / 396 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |
-| st0c/text | `func_80101D04` | 0 / 0 | 396 / 396 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |
-| st10/text | `func_80101384` | 0 / 0 | 396 / 396 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |
-| st11/text | `func_80100640` | 0 / 0 | 396 / 396 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |
+| st0a/woods_scenes_and_hopper | `func_80101DF4` | 0 / 0 | 396 / 396 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |
+| st0c/subgate_scene_and_near_actors | `func_80101D04` | 0 / 0 | 396 / 396 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |
+| st10/area_spawns_and_near_actors | `func_80101384` | 0 / 0 | 396 / 396 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |
+| st11/area_spawns_and_near_actors | `func_80100640` | 0 / 0 | 396 / 396 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |
 | st05/roamers_and_spawns | `func_8010A860` | 0 / 0 | 396 / 396 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |
-| st0a/text | `func_80103098` | 2 / 10 | 208 / 208 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |
+| st0a/woods_scenes_and_hopper | `func_80103098` | 2 / 10 | 208 / 208 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |
 
 Four 2-line baseline differences are not gains or regressions: st10
 `func_801054B8`, st12 `func_801045E4` and st06 `func_8010C5C4` differ in the

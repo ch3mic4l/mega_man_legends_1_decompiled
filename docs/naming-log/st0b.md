@@ -35,12 +35,12 @@ Two new human comments describe the existing `Stg_step_angle_away` / `Stg_step_a
 
 | File | Functions with locals/parameters renamed | Identifiers |
 | --- | ---: | ---: |
-| `st0b/text.c` | 13 | 16 |
+| `st0b/lake_entry_scenes.c` | 13 | 16 |
 | `st0b/scene_and_near_actors.c` | 69 | 96 |
 | `st0b/effects_and_shots.c` | 70 | 104 |
 | `st0b/lake_encounter.c` | 12 | 16 |
 | `st0a/woods_boss.c` | 16 | 22 |
-| `st0a/text.c` | 4 | 6 |
+| `st0a/woods_scenes_and_hopper.c` | 4 | 6 |
 | `st0a/near_actors.c` | 15 | 22 |
 | `st0a/roaming_npcs.c` | 4 | 5 |
 | `st0a/shots_and_particles.c` | 10 | 14 |
@@ -150,9 +150,9 @@ Reverted local/parameter proposals (the entire function was restored; no body re
 | `st0b/lake_encounter.c:func_80118824` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
 | `st0b/lake_encounter.c:func_801186E8` | `arg0` → `entry` | inherited D15 carry across store |
 | `st0b/stage_start_step.c:func_80118D40` | `arg0` → `handler` | inherited D15 carry across store |
-| `st0a/text.c:func_80101DA8` | `arg0` → `header` | inherited extent/prototype/layout finding |
-| `st0a/text.c:func_80102F58` | `arg2` → `unused`, `arg1` → `owner_bytes` | inherited extent/prototype/layout finding |
-| `st0a/text.c:func_80103098` | `arg2` → `counters`, `arg1` → `owner_bytes` | inherited extent/prototype/layout finding |
+| `st0a/woods_scenes_and_hopper.c:func_80101DA8` | `arg0` → `header` | inherited extent/prototype/layout finding |
+| `st0a/woods_scenes_and_hopper.c:func_80102F58` | `arg2` → `unused`, `arg1` → `owner_bytes` | inherited extent/prototype/layout finding |
+| `st0a/woods_scenes_and_hopper.c:func_80103098` | `arg2` → `counters`, `arg1` → `owner_bytes` | inherited extent/prototype/layout finding |
 | `st0a/near_actors.c:func_80103384` | `arg2` → `counters`, `arg1` → `owner_bytes` | inherited extent/prototype/layout finding |
 | `st0a/near_actors.c:func_80103530` | `arg2` → `counters`, `arg1` → `owner_bytes` | inherited extent/prototype/layout finding |
 | `st0a/near_actors.c:func_80103C58` | `arg1` → `unused` | inherited form finding (plain form or uncommented required form) |
@@ -165,9 +165,9 @@ Reverted local/parameter proposals (the entire function was restored; no body re
 | `st0a/woods_boss.c:func_8010E95C` | `arg1` → `unused` | inherited form finding (plain form or uncommented required form) |
 | `st0a/woods_boss.c:func_8010ED90` | `arg1` → `index` | formlint array-valued variant unavailable |
 | `st0a/shots_and_particles.c:func_8011092C` | `arg1` → `rec`, `arg0` → `direction` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text.c:func_80100A64` | `var_a0` → `request` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text.c:func_80100AF8` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text.c:func_80100FDC` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/lake_entry_scenes.c:func_80100A64` | `var_a0` → `request` | inherited form finding (plain form or uncommented required form) |
+| `st0b/lake_entry_scenes.c:func_80100AF8` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/lake_entry_scenes.c:func_80100FDC` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
 
 ## m7-names47 r1
 
@@ -200,7 +200,7 @@ lake_encounter.c; st17 spark_groups.c, glow_sparks.c, scene_text_groups.c, orbit
 
 Naming-only pass in st0b and st14 from `11482e956a48278ba93d5200ec82252239e26fb3`, without merging master. Three functions that had no comment got a short one: st0b `scene_and_near_actors.c` `func_80101FB4`; st14 `interactive_and_patrol_actors.c` `func_80108E68` and `boss_and_lake_group.c` `func_8010E454`. No function, global or field name was given; the code with comments stripped and renames normalized is identical to BASE in every changed file.
 
-### st0b/text.c
+### st0b/lake_entry_scenes.c
 
 2 functions; 2 local/parameter identifiers.
 
@@ -290,7 +290,7 @@ Naming-only pass in st0b and st14 from `11482e956a48278ba93d5200ec82252239e26fb3
 | --- | --- |
 | `func_80118D40` | `arg0` → `rec` |
 
-### st14/text.c
+### st14/stage_entry_and_scene_25.c
 
 2 functions; 3 local/parameter identifiers.
 
@@ -427,7 +427,7 @@ No new names: each function's one-line behaviour is an init step or a store sequ
 
 | function | unit | comment | locals | new names |
 | --- | --- | --- | --- | --- |
-| `func_80101350` | `st0c/text.c` | kept | none | none |
+| `func_80101350` | `st0c/subgate_scene_and_near_actors.c` | kept | none | none |
 | `func_80113C30` | `st00/ruin_objects.c` | kept | `e` to `fx` | none |
 | `func_80107130` | `st0b/text_80101270.c` | kept | none | none |
 | `func_80103FC4` | `st0b/text_80101270.c` | kept | none | none |
@@ -466,9 +466,9 @@ No new names: each function's one-line behaviour is an init step or a store sequ
 | `func_8010B3F4` | `st0b/effects_and_shots.c` | shortened (scale, colour, steps) | none | none (object kind unknown) |
 | `func_8010E574` | `st0b/effects_and_shots.c` | shortened | none | none (object kind unknown) |
 | `func_8010CC94` | `st0b/effects_and_shots.c` | shortened | none | none (object kind unknown) |
-| `func_80102D54` | `st02/text.c` | shortened | none | none (object kind unknown) |
+| `func_80102D54` | `st02/opening_flight_scene.c` | shortened | none | none (object kind unknown) |
 | `func_8010FE4C` | `st05/near_actors.c` | shortened | `pos` to `unused_fix` | none (object kind unknown); view `St05Sub368` (file-local) |
-| `func_80101DF4` | `st0a/text.c` | shortened | none (`h`/`obj`/`sub` kept) | none (family F205 unnamed) |
+| `func_80101DF4` | `st0a/woods_scenes_and_hopper.c` | shortened | none (`h`/`obj`/`sub` kept) | none (family F205 unnamed) |
 
 ## m7-rul111h r1
 
@@ -788,3 +788,12 @@ Every address-named source file of st0b gets a descriptive name (user 2026-12-20
 | `src/ovl/st0b/text_8010A110.c` | `src/ovl/st0b/effects_and_shots.c` | the lake's effects and shots: homing shots, sprite drops and fx, sparks, emitters, puffs | <!-- rename:keep -->
 | `src/ovl/st0b/text_80116A88.c` | `src/ovl/st0b/lake_encounter.c` | the lake encounter: trigger rows, player cues, turning actors and its finish | <!-- rename:keep -->
 | `src/ovl/st0b/text_80118D40.c` | `src/ovl/st0b/stage_start_step.c` | its one function, the stage start step | <!-- rename:keep -->
+
+## m7-textnames1 r1 (file name, 2.0)
+
+The first source file of st0b renamed (`docs/naming.md` "File names"; `tools/rename.py file`, path-only). A bare `text.c` in an older row of this
+file or of `docs/naming/st0b.md` is this file:
+
+| Old | New | Why |
+|---|---|---|
+| `src/ovl/st0b/text.c` | `src/ovl/st0b/lake_entry_scenes.c` | the lake's entry and battle set-up with their cues |

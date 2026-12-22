@@ -2160,7 +2160,7 @@ void St19_step_aim_release_child(u8 *raw) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", St19_step_aim_release_child);
+INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/near_actors_and_gun_foes", St19_step_aim_release_child);
 #endif
 
 /* The halfword at +0x330: when > 0x800 it becomes (v + 0x20) & 0xFFF, else it is cleared and mask

@@ -1803,7 +1803,7 @@ Use each new actor’s motion subrecord for both fixed-position initialization a
 
 ## P144 · St19_step_aim_release_child
 
-Source `src/ovl/st19/text.c`.
+Source `src/ovl/st19/near_actors_and_gun_foes.c`.
 
 ### P144-side-at-use
 
@@ -1812,8 +1812,8 @@ Keep the joint selector as a native index across the allocation and transform ca
 141 lines / 4931 score / 880/912 bytes. Private single-function link 141 lines / 4931 score / 880/912 bytes.
 
 ```diff
---- src/ovl/st19/text.c
-+++ src/ovl/st19/text.c
+--- src/ovl/st19/near_actors_and_gun_foes.c
++++ src/ovl/st19/near_actors_and_gun_foes.c
 @@ -2075 +2075 @@
 -    u8 side;
 +    s32 side;
@@ -1825,7 +1825,7 @@ Keep the joint selector as a native index across the allocation and transform ca
 
 ## P146 · St19_step_point_fx_then_flag
 
-Source `src/ovl/st19/text.c`.
+Source `src/ovl/st19/near_actors_and_gun_foes.c`.
 
 ### P146-row-offset
 
@@ -1834,8 +1834,8 @@ Share the 10-byte row displacement for the slot and coordinates, using the mask 
 31 lines / 1353 score / 412/440 bytes. Private single-function link 30 lines / 1348 score / 412/440 bytes.
 
 ```diff
---- src/ovl/st19/text.c
-+++ src/ovl/st19/text.c
+--- src/ovl/st19/near_actors_and_gun_foes.c
++++ src/ovl/st19/near_actors_and_gun_foes.c
 @@ -3687,0 +3688 @@
 +    u32 offset;
 @@ -3696,2 +3697,3 @@
@@ -1853,8 +1853,8 @@ Use the declared flag byte, mask the named selector, and translate the entire un
 39 lines / 1653 score / 416/440 bytes. Private single-function link 38 lines / 1648 score / 416/440 bytes.
 
 ```diff
---- src/ovl/st19/text.c
-+++ src/ovl/st19/text.c
+--- src/ovl/st19/near_actors_and_gun_foes.c
++++ src/ovl/st19/near_actors_and_gun_foes.c
 @@ -3687,0 +3688 @@
 +    SVECTOR *point;
 @@ -3690 +3691 @@
@@ -4777,7 +4777,7 @@ Share the real route arrival action, preserving the sibling’s gap and overshoo
 
 ## P175 · Stg_entry_setup
 
-Source `src/ovl/st1d/text.c`.
+Source `src/ovl/st1d/stage_entry_and_path_actor.c`.
 
 ### P175-typed-rectangle
 
@@ -4786,8 +4786,8 @@ Replace the game-address macro and cast word read with a typed eight-byte extern
 49 lines / 2845 score / 364/360 bytes. Private single-function link 49 lines / 2845 score / 364/360 bytes.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -49 +49 @@
 -    s32 off;
 +    struct Rect { u8 x,y,w,h; u32 word; }; extern struct Rect D_80164004[]; s32 off;
@@ -4817,8 +4817,8 @@ Use named linker byte-column symbols already used in other overlay units. Read t
 41 lines / 2710 score / 360/360 bytes. Private single-function link 41 lines / 2710 score / 360/360 bytes.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -48,0 +49 @@
 +    extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[]; extern u32 D_80164008[];
 @@ -56 +57 @@
@@ -4847,8 +4847,8 @@ Keep all five extern declarations byte-wide and assemble the aligned word using 
 Original full-unit source: `3d38276ce9` (the P175 header comment records the current refusal).
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -48,0 +49,2 @@
 +    extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[], D_80164008[];
 +    u8 *word;
@@ -4879,8 +4879,8 @@ The five address adds commute their register operands. Write the runtime displac
 Original full-unit source: `3d38276ce9` (the P175 header comment records the current refusal).
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -48,0 +49,2 @@
 +    extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[], D_80164008[];
 +    u8 *word;
@@ -4911,8 +4911,8 @@ Use a single named owner for the rectangle and derive its five column addresses 
 Original full-unit source: `3d38276ce9` (the P175 header comment records the current refusal).
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -48,0 +49,2 @@
 +    extern u8 D_80164004[];
 +    u8 *word;
@@ -4936,7 +4936,7 @@ Original full-unit source: `3d38276ce9` (the P175 header comment records the cur
 
 ## P176 · St1d_step_damage_dispatch
 
-Source `src/ovl/st1d/text.c`.
+Source `src/ovl/st1d/stage_entry_and_path_actor.c`.
 
 ### P176-overlap-copy
 
@@ -4945,8 +4945,8 @@ Express each eight-byte transfer as a single overlap-safe move, eliminating the 
 123 lines / 9301 score / 1384/1304 bytes.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -259 +259 @@
 -    u8 copy[8];
 +
@@ -4961,7 +4961,7 @@ Express each eight-byte transfer as a single overlap-safe move, eliminating the 
 
 ## P177 · St1d_step_burst_then_fade
 
-Source `src/ovl/st1d/text.c`.
+Source `src/ovl/st1d/stage_entry_and_path_actor.c`.
 
 ### P177-row-pointer
 
@@ -4970,8 +4970,8 @@ Use a single typed row pointer for the point selector and position copy; target 
 52 lines / 1780 score / 484/520 bytes. Private single-function link 51 lines / 1775 score / 484/520 bytes.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -1373 +1373 @@
 -    u32 row_index;
 +    St1dFxRow *row;
@@ -8054,7 +8054,7 @@ Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and
 
 ## P177 · St1d_step_burst_then_fade
 
-Source `src/ovl/st1d/text.c`.
+Source `src/ovl/st1d/stage_entry_and_path_actor.c`.
 
 ### P177-joint-origin-last
 
@@ -8065,8 +8065,8 @@ Form the shared dynamic joint displacement first and add the owned point-array o
 Original full-unit source: `3d38276ce9` (the P175 header comment records the current refusal).
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -1391 +1391 @@
 -                    point = PS1_P(SVECTOR, PS1_A(rec) + 0x180u + (u32)point_index * 8u); /* PS1-layout: point_index is a full unsigned byte (lbu). */
 +                    point = PS1_P(SVECTOR, PS1_A(rec) + (u32)point_index * sizeof(SVECTOR) + STG_OFF(StgRec, f180)); /* PS1-layout: point_index is a full unsigned byte (lbu). */
@@ -8083,8 +8083,8 @@ Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and
 Original full-unit source: `3d38276ce9` (the P175 header comment records the current refusal).
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -1373 +1373 @@
 -    u32 row_index;
 +    s32 row_index;
@@ -8102,8 +8102,8 @@ Snapshot the two complete unaligned position words in the row’s declared StgPo
 Original full-unit source: `3d38276ce9` (the P175 header comment records the current refusal).
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -1384 +1384,4 @@
 -                sub->f38 = D_80114B50[row_index].pos;
 +                {
@@ -8121,8 +8121,8 @@ Read the byte index from its named column in translated address space while reta
 Original full-unit source: `3d38276ce9` (the P175 header comment records the current refusal).
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -1383 +1383 @@
 -                point_index = D_80114B50[row_index].idx;
 +                point_index = *PS1_P(u8, PS1_A(&D_80114B50[0].idx) + row_index * sizeof(St1dFxRow));
@@ -8140,8 +8140,8 @@ Keep the selector in the typed row and address the unaligned position as a compl
 Original full-unit source: `3d38276ce9` (the P175 header comment records the current refusal).
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -1384 +1384 @@
 -                sub->f38 = D_80114B50[row_index].pos;
 +                sub->f38 = *PS1_P(StgPos, PS1_A(&D_80114B50[0].pos) + row_index * sizeof(St1dFxRow));
@@ -8159,8 +8159,8 @@ Give the header lookup its own selector and retain the existing masked index for
 Original full-unit source: `3d38276ce9` (the P175 header comment records the current refusal).
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -1383 +1383 @@
 -                point_index = D_80114B50[row_index].idx;
 +                point_index = D_80114B50[sub->f52 & 7].idx;
@@ -8178,8 +8178,8 @@ Read the position as the final eight bytes of a ten-byte row. The final row ends
 Original full-unit source: `3d38276ce9` (the P175 header comment records the current refusal).
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -1384 +1384 @@
 -                sub->f38 = D_80114B50[row_index].pos;
 +                sub->f38 = *(const StgPos *)((const u8 *)(D_80114B50 + (row_index + 1)) - sizeof(StgPos));
@@ -9233,7 +9233,7 @@ Original full-unit source: `8c9d5d50d6` (the two ring functions use their promot
 
 ## P146 · St19_step_point_fx_then_flag
 
-Source `src/ovl/st19/text.c`.
+Source `src/ovl/st19/near_actors_and_gun_foes.c`.
 
 ### P146-countdown-work
 
@@ -9242,8 +9242,8 @@ The actor state preceding this step starts the same countdown. Model its work fr
 17 lines / 395 score / 428/440 bytes. Private single-function link 13 lines / 375 score / 428/440 bytes.
 
 ```diff
---- src/ovl/st19/text.c
-+++ src/ovl/st19/text.c
+--- src/ovl/st19/near_actors_and_gun_foes.c
++++ src/ovl/st19/near_actors_and_gun_foes.c
 @@ -3685,0 +3686,11 @@
 +    typedef struct {
 +        u8 head[0x24];
@@ -9290,8 +9290,8 @@ Use the point in the same work record for both the full eight-byte copy and its 
 17 lines / 395 score / 428/440 bytes. Private single-function link 13 lines / 375 score / 428/440 bytes.
 
 ```diff
---- src/ovl/st19/text.c
-+++ src/ovl/st19/text.c
+--- src/ovl/st19/near_actors_and_gun_foes.c
++++ src/ovl/st19/near_actors_and_gun_foes.c
 @@ -3685,0 +3686,11 @@
 +    typedef struct {
 +        u8 head[0x24];
@@ -9344,8 +9344,8 @@ Read the selector once. Use its bounded index for the slot column and a signed b
 17 lines / 395 score / 428/440 bytes. Private single-function link 13 lines / 375 score / 428/440 bytes.
 
 ```diff
---- src/ovl/st19/text.c
-+++ src/ovl/st19/text.c
+--- src/ovl/st19/near_actors_and_gun_foes.c
++++ src/ovl/st19/near_actors_and_gun_foes.c
 @@ -3685,0 +3686,11 @@
 +    typedef struct {
 +        u8 head[0x24];
@@ -9399,8 +9399,8 @@ Test whether the signed-byte position-column index that recovered the st1d strid
 14 lines / 95 score / 440/440 bytes. Private single-function link 8 lines / 65 score / 440/440 bytes.
 
 ```diff
---- src/ovl/st19/text.c
-+++ src/ovl/st19/text.c
+--- src/ovl/st19/near_actors_and_gun_foes.c
++++ src/ovl/st19/near_actors_and_gun_foes.c
 @@ -3685,0 +3686,11 @@
 +    typedef struct {
 +        u8 head[0x24];
@@ -9454,8 +9454,8 @@ Apply the same signed-column hypothesis to the slot load and compare the use ord
 14 lines / 95 score / 440/440 bytes. Private single-function link 8 lines / 65 score / 440/440 bytes.
 
 ```diff
---- src/ovl/st19/text.c
-+++ src/ovl/st19/text.c
+--- src/ovl/st19/near_actors_and_gun_foes.c
++++ src/ovl/st19/near_actors_and_gun_foes.c
 @@ -3685,0 +3686,11 @@
 +    typedef struct {
 +        u8 head[0x24];
@@ -9509,8 +9509,8 @@ Express the ten-byte row as a two-byte header and an eight-byte payload, using t
 17 lines / 395 score / 428/440 bytes. Private single-function link 13 lines / 375 score / 428/440 bytes.
 
 ```diff
---- src/ovl/st19/text.c
-+++ src/ovl/st19/text.c
+--- src/ovl/st19/near_actors_and_gun_foes.c
++++ src/ovl/st19/near_actors_and_gun_foes.c
 @@ -3685,0 +3686,11 @@
 +    typedef struct {
 +        u8 head[0x24];

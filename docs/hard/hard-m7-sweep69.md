@@ -16,7 +16,7 @@ Item 3: `st04:Stg_near_actor_init`'s formlint finding applied (`f02` cached in a
 the 25 copies differ in their entry-specific parts, and the family is the skeleton (`docs/naming.md`, row of the family), so the rename follows that rule.
 Its two PC tests moved with the name (`src/pc/functest/st05_Stg_entry_setup.c`, `_dbl.c`).
 
-Left alone on purpose: mentions of the old name in `src/ovl/st03/text.c:77` (a comment), `src/pc/functest/st03_func_80100524.c:3` (a comment) and
+Left alone on purpose: mentions of the old name in `src/ovl/st03/area_spawns_and_forest_scenes.c:77` (a comment), `src/pc/functest/st03_func_80100524.c:3` (a comment) and
 `tools/pc/configure_pc.py:508` (a comment) name `st05's func_801008F4`; those files are not this lane's, `rename.py` had rewritten them and the changes
 were reverted. The next session on those files should update the three comments.
 

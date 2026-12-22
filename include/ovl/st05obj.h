@@ -24,7 +24,7 @@ void St05_update_support_choice_actor(StgRec *obj);
 s32 St05_paired_actor_take_hit(StgRec *obj);
 /* The paired actors' hit reaction with a damage counter at +0x35C (src/ovl/st05/leashed_route_actors.c, called by Stg_step_paired_actor_state_b): it returns 1 and the caller ignores it. */
 s32 St05_paired_actor_take_counted_hit(StgRec *obj);
-/* The st05 object run loop (src/ovl/st05/text.c): runs the pending objects named by the bit mask St05_pending_slot_mask once (class 0x20 / 0x60 by the tables in the scratchpad words 0x58 / 0x60). */
+/* The st05 object run loop (src/ovl/st05/title_intro_raid_scenes.c): runs the pending objects named by the bit mask St05_pending_slot_mask once (class 0x20 / 0x60 by the tables in the scratchpad words 0x58 / 0x60). */
 /* Entry 2 of the sub-handler table D_80132184 (src/ovl/st05/stage_objects.c, called by Stg_eighth_scale_actor_frame_update): returns the object to its pool; StgFn, as the table's dispatch calls it. */
 void St05_defer_record_10C_free_2C34(StgRec *obj);
 /* Entry 3 of the sub-state table St05_chase_substate_handlers (src/ovl/st05/companion_attackers.c, selected by the byte f09 = 3): the turn-and-shoot sub-state; StgFn, as the table's dispatch calls it. */
@@ -53,9 +53,9 @@ void St05_actor_shadow_step(StgRec *obj);
 /* The sub-record routine St05_actor_shadow_step runs when the flags +0x348 have bits 2 and 8 set (src/ovl/st05/hoppers_and_offset_actors.c, C); it takes the object, and always returns 1. */
 s32 Stg_actor_shadow_take_hit(StgRec *obj);
 void Stg_run_queued_obj_handlers(void);
-/* One slot of the same loop (src/ovl/st05/text.c): runs the pending call of slot n (a signed byte, 0..31) if its bit is set in St05_pending_slot_mask; the stage-start code calls it for slots 3, 4 and 5. */
+/* One slot of the same loop (src/ovl/st05/title_intro_raid_scenes.c): runs the pending call of slot n (a signed byte, 0..31) if its bit is set in St05_pending_slot_mask; the stage-start code calls it for slots 3, 4 and 5. */
 void Stg_run_queued_obj_slot_b(s8 slot);
-/* Its byte-identical twin just before it (src/ovl/st05/text.c), called by the stage scripts of roamers_and_spawns.c and by text.c. */
+/* Its byte-identical twin just before it (src/ovl/st05/title_intro_raid_scenes.c), called by the stage scripts of roamers_and_spawns.c and by title_intro_raid_scenes.c. */
 void Stg_run_queued_obj_slot_a(s8 slot);
 /* The per-frame wrapper of the stage objects with the sub-record at +0x348 (src/ovl/st05/roamers_and_spawns.c): an entry of the dispatch table St05_pool_20_kind_00_subhandlers, so ObjCall (it views the slot as an StgRec inside;
  * src/pc/functest/wraps.c asserts this declaration against ObjCall). */

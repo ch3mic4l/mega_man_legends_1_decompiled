@@ -39,7 +39,7 @@ is not MATCHING.
 
 | Function (unit) | Job | Score | What the hit re-adds |
 |---|---|---|---|
-| `func_801003D8` (st16/text) | rjhhnnhs | 0 | `mask = -3` parked in a local |
+| `func_801003D8` (st16/flight_scene_cues) | rjhhnnhs | 0 | `mask = -3` parked in a local |
 | `func_8010693C` (st1a/finale_scene) | rjhprfkl | 0 | `mask = -3` parked in a local |
 | `func_80104364` (st0b/scene_and_near_actors) | rmragiud | 0 | `p = (u8 *)rec + 0x4E0` pointer |
 | `func_8011BC80` (st1a/foe_combat) | (r2) | 0 | local `one` |
@@ -66,17 +66,17 @@ is not MATCHING.
 | Function (unit) | Job, node | Run | Result |
 |---|---|---|---|
 | `func_80104344` (st06/intro_cue_steps) | rojxyt71, white-box | 2700 s, 185397 iterations | best 50, no hit |
-| `func_80100B6C` (st02/text) | rolleo3s, white-box | 111 s, 2154 | score 0 with a junk `short new_var` |
-| `func_80101218` (st11/text) | rolyk8xr, big-box | 151 s, 7754 | score 0 with `StgSub *new_var` |
-| `func_80101F5C` (st10/text) | rom2vgc0, big-box | 53 s, 2662 | score 0 with `u8 *new_var` |
-| `func_801028DC` (st0c/text) | rombkjh5, dl360 | 22 s, 495 | score 0 with `StgSub *new_var` |
-| `func_801029CC` (st0a/text) | romooq1a, dl360 | 107 s, 2779 | score 0 with `u8 *new_var` |
+| `func_80100B6C` (st02/opening_flight_scene) | rolleo3s, white-box | 111 s, 2154 | score 0 with a junk `short new_var` |
+| `func_80101218` (st11/area_spawns_and_near_actors) | rolyk8xr, big-box | 151 s, 7754 | score 0 with `StgSub *new_var` |
+| `func_80101F5C` (st10/area_spawns_and_near_actors) | rom2vgc0, big-box | 53 s, 2662 | score 0 with `u8 *new_var` |
+| `func_801028DC` (st0c/subgate_scene_and_near_actors) | rombkjh5, dl360 | 22 s, 495 | score 0 with `StgSub *new_var` |
+| `func_801029CC` (st0a/woods_scenes_and_hopper) | romooq1a, dl360 | 107 s, 2779 | score 0 with `u8 *new_var` |
 | `func_8010787C` (st17/scene_text_groups) | romtbdtc, dl360 | 6 s, 71 | score 0 with `u8 *new_var = (u8 *)h + 0x4E0` |
 | `func_80108F6C` (st06/near_actors) | ron5k2bd, dl360 | 343 s, 7815 | score 0 with `u8 *new_var` and `if (1) { return; }` |
 | `func_8010B438` (st05/hoppers_and_offset_actors) | rq8z50q9, big-box | 74 s, 2830 | score 0 with `StgSub *new_var = &rec->sub` |
 | `func_8010CE38` (st05/near_actors) | rq93xszq, big-box | 2700 s, 204629 | best 70, no hit |
 | `func_8010E03C` (st14/boss_and_lake_group) | rq98oq9w, big-box | 1 s, 19 | score 0 with `u8 *new_var = h + 0x500` |
-| `func_80100694` (st02/text) | rq9dcyx0, big-box | 38 s, 1053 | score 0 with `unsigned int new_var = 3` |
+| `func_80100694` (st02/opening_flight_scene) | rq9dcyx0, big-box | 38 s, 1053 | score 0 with `unsigned int new_var = 3` |
 | `func_80113460` (st19/script_actors) | rq9ong4j, big-box | 1 s, 3 | score 0 with `St19Rec14 *new_var` |
 | `func_80105DD8` (st1a/finale_scene) | rq9tjh7q, big-box | 8 s, 195 | score 0 with `new_var`, `new_var2`, `new_var3 = -3` and `2 ^ 0` |
 | `func_800D8D14` (shl_0b/timed_effect) | rq9y2tp4, white-box | 2700 s, 194163 | best 215, no hit |

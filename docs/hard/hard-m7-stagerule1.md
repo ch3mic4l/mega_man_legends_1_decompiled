@@ -445,7 +445,7 @@ Individual entry ranking (all 58 measurements, current linked ELF; before retain
 
 | Family | Member / unit | Lines / score at retry entry |
 | --- | --- | --- |
-| F757 | `func_801042D0` / `st0d/text` | 22 / 548 |
+| F757 | `func_801042D0` / `st0d/boat_shop_scenes` | 22 / 548 |
 | F360 | `func_80107C1C` / `st0c/turning_and_leashed_actors` | 24 / 2730 |
 | F757 | `func_80111E90` / `st0b/effects_and_shots` | 25 / 563 |
 | F360 | `func_80107940` / `st10/npcs_and_shooters` | 27 / 2745 |

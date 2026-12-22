@@ -131,7 +131,7 @@ def excused(name, here, there, exceptions):
 
 
 def repo_ident(path):
-    """The repo-relative identity of a file ('src/ovl/st12/text.c'): the path from its last `src` directory on, else None (a scratch file)."""
+    """The repo-relative identity of a file ('src/ovl/st12/gate_entry_scene_and_tile_cubes.c'): the path from its last `src` directory on, else None (a scratch file)."""
     parts = Path(path).resolve().parts
     if "src" not in parts:
         return None

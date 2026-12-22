@@ -1,5 +1,5 @@
 /* DATA-OK: test file, not game data (record offsets and synthetic values only). */
-/* Equivalence test of the FUNCTIONAL `Stg_scene_phase_step` of the st02 overlay (src/ovl/st02/text.c; the C symbol of the PC build is st02__Stg_scene_phase_step): a stage object's state handler.
+/* Equivalence test of the FUNCTIONAL `Stg_scene_phase_step` of the st02 overlay (src/ovl/st02/opening_flight_scene.c; the C symbol of the PC build is st02__Stg_scene_phase_step): a stage object's state handler.
  * The expectation comes from the original asm (Stg_scene_phase_step.s of the matching build's split), read instruction by instruction and written as `model()` over ps1ram, independent of the C:
  *   if the word +0x10 of the object h is 0: D_800BBA90 and D_800BBAC8 := 3 (bytes), D_800BBB00 := 0 (byte), D_800BBA98 and D_800BBAD0 := 0x00F00000, then r := the record at the word h+0x30 and
  *   D_8010A5D8 := 0x00500000, St02_start_scene_effect_f1E_accum := 0xFF060000, byte r+9 := 6, words r+0x1C, +0x20, +0x24 := 0, byte r+0xA := 0, halfword r+0x15E := 0x4210; then (St02_start_scene_effect loaded after those stores)

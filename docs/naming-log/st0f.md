@@ -106,3 +106,12 @@ Every address-named source file of st0f gets a descriptive name (user 2026-12-20
 | Old | New | Why |
 |---|---|---|
 | `src/ovl/st0f/text_80103F60.c` | `src/ovl/st0f/talk_npcs.c` | the talking NPCs of the City Hall return room and their dialogue choices | <!-- rename:keep -->
+
+## m7-textnames1 r1 (file name, 2.0)
+
+The first source file of st0f renamed (`docs/naming.md` "File names"; `tools/rename.py file`, path-only). A bare `text.c` in an older row of this
+file or of `docs/naming/st0f.md` is this file:
+
+| Old | New | Why |
+|---|---|---|
+| `src/ovl/st0f/text.c` | `src/ovl/st0f/area_spawns_and_near_actors.c` | the area spawn lists, the near actors and the turn sequence |

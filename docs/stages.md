@@ -162,7 +162,7 @@ and its notes remain unchanged immediately below this section.
 
 **Names in the code** (m7-stageenum1): these labels give each unit a name, `enum StageId` in `include/stage_id.h`
 (`STAGE_BOAT_SHOP = 0x0D`, ...); code compares `Game_stage` with those names, `config/overlays.us.yaml` lists each stage unit's
-`name:`, and each stage overlay's `text.c` opens with a line naming it and its save label. The units keep their `stNN` ids. A label
+`name:`, and each stage overlay's first source file opens with a line naming it and its save label. The units keep their `stNN` ids. A label
 two units share gets a distinct name from the user mark or the identified scene (st03/st1b, st0a/st11, st12/st1a, st06/st0f,
 st08/st1c; `docs/naming.md`, "Where names live").
 
@@ -193,7 +193,7 @@ flight before the air battle**, **st17: air battle** (including playable area 3)
 **st18: Flutter takeoff**, and **st1e: ending**. The last five still have only
 `STAGE15`/`16`/`17`/`18`/`1E` save labels; the story descriptions come from the
 replayed routes, not translated placeholder text. The transition handlers also
-support this reading: st16 `text.c:125,141` starts scenes `31`/`32`, st18
+support this reading: st16 `flight_scene_cues.c:125,141` starts scenes `31`/`32`, st18
 `text.c:144` starts `30`, and main `game_envelope.c:688` finishes the takeoff by
 transferring to stage 27 / area 6 and raising the chapter. See the
 [story-order table](pc-playthrough.md#story-order-m7-segroute19-r1) and the linked

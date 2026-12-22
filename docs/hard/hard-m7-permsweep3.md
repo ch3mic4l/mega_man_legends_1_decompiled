@@ -8,7 +8,7 @@ The linked figures come from each retained seed’s `linked.txt`. Each SHA-256 i
 
 | ID | Unit and function | Bytes | Seed | Linked lines / score | Seed SHA-256 |
 |---|---|---:|---|---:|---|
-| F237 | `st1d/text:St1d_step_damage_dispatch` | 1304 | hard-m7-fnlstage11-variants.md ### byte-threshold-local (2 recorded lines) | 2 / 120 | `2da6097b9a0d22a7192c4591abebfa844bcddd63a87100a0293a2d64a5d1371c` |
+| F237 | `st1d/stage_entry_and_path_actor:St1d_step_damage_dispatch` | 1304 | hard-m7-fnlstage11-variants.md ### byte-threshold-local (2 recorded lines) | 2 / 120 | `2da6097b9a0d22a7192c4591abebfa844bcddd63a87100a0293a2d64a5d1371c` |
 | F179 | `st0b/scene_and_near_actors:Stg_update_multi_part_actor` | 2076 | hard-m7-nearpass1-variants.md ### held-brightness-reproduction (2 recorded lines) | 2 / 10 | `97cf9a5520483e8a89ae1f3f715717dfab85234c6797d58bd5fe4cd1756e2f91` |
 | F246 | `shl_0d/segmented_beam:Shl_append_beam_segments` | 776 | hard-m7-fnlstage11-variants.md ### separate-loop-endpoints (4 recorded lines) | 4 / 210 | `d475aae28fbc614777ad6aae069681598379e1c6640af9abc76521ec9e96d97f` |
 | F148 | `st05/stage_objects:Stg_landing_sequence_step` | 792 | nearpass1 shared-height-helper | 4 / 70 | `1f81bbf9ca0541b138a1ec424c83965c7e2f17fb1dbd80c67ffffca962e0024d` |
@@ -21,7 +21,7 @@ The score is the permuter’s best score. The seed column identifies the source 
 
 | ID | Unit and function | Bytes | Seed | MJS job | Best score | Result |
 |---|---|---:|---|---|---:|---|
-| F237 | `st1d/text:St1d_step_damage_dispatch` | 1304 | committed FUNCTIONAL | 261202-025201-dbeafd | 4030 | remains FUNCTIONAL |
+| F237 | `st1d/stage_entry_and_path_actor:St1d_step_damage_dispatch` | 1304 | committed FUNCTIONAL | 261202-025201-dbeafd | 4030 | remains FUNCTIONAL |
 | F179 | `st0b/scene_and_near_actors:Stg_update_multi_part_actor` | 2076 | committed FUNCTIONAL | 261202-025132-0af610 | 50 | remains FUNCTIONAL |
 | F246 | `shl_0d/segmented_beam:Shl_append_beam_segments` | 776 | committed FUNCTIONAL | 261202-025103-fa7722 | 136 | remains FUNCTIONAL |
 | F148 | `st05/stage_objects:Stg_landing_sequence_step` | 792 | committed FUNCTIONAL | 261202-025049-3223a3 | 235 | remains FUNCTIONAL |

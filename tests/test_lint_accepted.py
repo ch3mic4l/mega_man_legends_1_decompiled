@@ -449,7 +449,7 @@ def test_the_real_list_parses_and_names_only_the_ruled_findings():
         + ["Stg_near_mode2_walk", "Stg_route_actor_check_links"] + ["Stg_spark_emitter_spawn_step"] * 3)
     assert len([e for e in entries if e["rule"] == "D22 byte-offset-read"]) == 8
     # st13's four restored D22 reads (orchestrator 2026-12-06 10:3x, SR8F-Q1 (a); m7-subrec12fix1 r1): exact text, current body hash
-    st13 = {e["id"]: e for e in entries if e["rule"] == "D22 byte-offset-read" and e["file"] == "src/ovl/st13/text.c"}
+    st13 = {e["id"]: e for e in entries if e["rule"] == "D22 byte-offset-read" and e["file"] == "src/ovl/st13/stage_entry_and_ruins_foes.c"}
     assert sorted(st13) == ["d22-st13-queue-hit-test-510", "d22-st13-spark-spawn-188", "d22-st13-spark-spawn-18a", "d22-st13-spark-spawn-18c"]
     for e in st13.values():
         assert e["text"].startswith("M39 byte-offset cast read on typed object: "), e["id"]
@@ -544,7 +544,7 @@ def test_the_real_list_parses_and_names_only_the_ruled_findings():
     assert [e["id"] for e in shadow] == ["fm-st0c-shadow-giveback"]
     for e in shadow:
         commits = e["commits"].split()
-        assert e["rule"] == "fakematch history" and e["file"] == "src/ovl/st0c/text.c", e["id"]
+        assert e["rule"] == "fakematch history" and e["file"] == "src/ovl/st0c/subgate_scene_and_near_actors.c", e["id"]
         assert commits[0].startswith("e117fb084425") and "7136146937da6ea17e69ccbee75e03f480f477ae" in commits, e["id"]
         assert len(commits) == 7 and all(len(c) == 40 for c in commits), e["id"]
         assert lint_accepted.cited(e["text"]) <= {c[:12] for c in commits}, e["id"]

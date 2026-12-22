@@ -37,9 +37,9 @@ Figures below are the unmodified base's `--nonmatching --context 0` display afte
 | `st00/sprite_palette_anim` | `func_8011917C` | 27 differing lines, size 528 vs 540 bytes (score 1240) | Unchanged FUNCTIONAL. Earlier defined union word/byte buffer retained; address/add scheduling and register allocation remain. |
 | `st00/sprite_palette_anim` | `func_80119580` | 5 differing lines (score 25) | MATCHING via one original sibling covering all sp+0x10..0x17. |
 | `st00/interactive_objects` | `func_80107060` | 21 differing lines, size 344 vs 352 bytes (score 693) | Unchanged FUNCTIONAL. D7: early single-use +0x308 pointer; no new distinct-field use. |
-| `st00/text` | `func_8010038C` | MATCH | Unchanged FUNCTIONAL. Early table-word read carried over scratchpad +0x4C store remains; field-read reorder alone does not permit it. |
+| `st00/stage_entry_and_intro_cues` | `func_8010038C` | MATCH | Unchanged FUNCTIONAL. Early table-word read carried over scratchpad +0x4C store remains; field-read reorder alone does not permit it. |
 | `st01/title_screen` | `Stg_entry_setup` | 9 differing lines (score 480) | Unchanged FUNCTIONAL. Early address/table-read device; 340 B st01/st02 family, not the protected 360 B F354 family. |
-| `st0f/text` | `func_80103A74` | 40 differing lines, size 452 vs 436 bytes (score 1623) | Unchanged FUNCTIONAL. One-use typed pointer remains D7; inline form already logged as worse. |
+| `st0f/area_spawns_and_near_actors` | `func_80103A74` | 40 differing lines, size 452 vs 436 bytes (score 1623) | Unchanged FUNCTIONAL. One-use typed pointer remains D7; inline form already logged as worse. |
 | `main/start_menu` | `func_80060618` | 29 differing lines (score 358) | Unchanged FUNCTIONAL. Register swap / do-while device; no newly opened form. |
 | `main/start_menu` | `func_80061A2C` | 111 differing lines, size 528 vs 548 bytes (score 7778) | Unchanged FUNCTIONAL. Packet-address folding / register allocation; no newly opened form. |
 | `main/start_menu` | `func_80061C50` | 96 differing lines, size 412 vs 444 bytes (score 5235) | Unchanged FUNCTIONAL. Register allocation / address folding; no newly opened form. |

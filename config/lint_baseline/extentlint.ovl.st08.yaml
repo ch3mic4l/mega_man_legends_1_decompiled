@@ -9,7 +9,7 @@
   kind: "baseline"
   tool: "extentlint"
   rule: "LINT"
-  file: "src/ovl/st08/text.c"
+  file: "src/ovl/st08/area_spawns_and_score_scene.c"
   function: "Stg_finish_uptown_reload_scene"
   text: "Stg_finish_uptown_reload_scene: `extern s8 D_800C3571;` is one scalar but its address is used: declare the real storage as an array (`extern u8 D_800C3571[];`, or the record type's array) and pass the array"
   body_sha256: "d443111a179611a7f7564ebfc59c7bb1757b4079718762d214e9334bf0ee59d0"

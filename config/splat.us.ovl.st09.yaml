@@ -49,7 +49,7 @@ segments:
     start: 0x4
     vram: 0x80100004
     subsegments:
-      - [0x4, .rodata, text]
+      - [0x4, .rodata, stage_entry_and_linked_chaser]
       - [0xc8, .rodata, ground_attacker]
       - [0xf4, .rodata, kind_actors]
       - [0x188, .rodata, ground_objects]
@@ -57,7 +57,7 @@ segments:
       - [0x278, .rodata, leapers]
       - [0x2a4, .rodata, sprite_fx]
       - [0x2b8, .rodata, tile_triggers_and_shootables]
-      - [0x330, c, text]
+      - [0x330, c, stage_entry_and_linked_chaser]
       - [0x3e80, c, ground_attacker]
       - [0x59d4, c, kind_actors]
       - [0xa13c, c, ground_objects]

@@ -103,9 +103,9 @@ or completed semantic reviews. Counts: lane4 20, lane3 20, swfix 21, lane6 23;
 | lane4, lane3, lane6 | `src/ovl/st09/ground_objects.c:1745` | `func_8010D3A4` |
 | lane4, swfix | `src/ovl/st0d/near_actors_and_awards.c:3569` | `func_8010B08C` |
 | lane3, lane6 | `src/ovl/st0d/near_actors_and_awards.c:3576` | `func_8010B08C` |
-| lane4, lane3, swfix, lane6 | `src/ovl/st0e/text.c:396` | `func_80100B38` |
-| lane4, lane3, swfix, lane6 | `src/ovl/st0e/text.c:466` | `func_80100D88` |
-| lane4, lane3, swfix, lane6 | `src/ovl/st0e/text.c:509` | `func_80100EE8` |
+| lane4, lane3, swfix, lane6 | `src/ovl/st0e/stage_entry_and_cutscene.c:396` | `func_80100B38` |
+| lane4, lane3, swfix, lane6 | `src/ovl/st0e/stage_entry_and_cutscene.c:466` | `func_80100D88` |
+| lane4, lane3, swfix, lane6 | `src/ovl/st0e/stage_entry_and_cutscene.c:509` | `func_80100EE8` |
 | lane6 | `src/ovl/st0e/ruins_actors.c:1137` | `func_80103710` |
 | lane6 | `src/ovl/st0e/ruins_actors.c:1832` | `func_80104BDC` |
 | lane4, lane3, swfix | `src/ovl/st0e/ruins_actors.c:1840` | `func_80104BDC` |

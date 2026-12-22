@@ -30,7 +30,12 @@ import struct
 import sys
 from pathlib import Path
 
+import yaml
+
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+import gen_ovl_yaml  # noqa: E402  (the overlays' segment-name table)
+
 BASE = 0x80100000          # every stage overlay's window
 NSTAGES = 31               # stages 0..30, overlays st00..st1e
 ENT_SIZE = 0x18            # Stg_ent
@@ -48,6 +53,27 @@ class SetupError(Exception):
     pass
 
 
+def first_source(root, name):
+    """The C file of overlay NAME's first code segment, which holds its Stg_entry_setup: the descriptive name config/ovl_segment_names.yaml
+    gives the generated segment `text` (m7-textnames1), else text.c, else the overlay's only C file (m7-filenames1). An unusable table or
+    inventory is a SetupError; a tree without the table has no descriptive names of split overlays."""
+    folder, table, inventory = root / "src/ovl" / name, root / "config/ovl_segment_names.yaml", root / "config/overlays.us.yaml"
+    if table.exists():
+        try:
+            ids = [u["id"] for u in yaml.safe_load(inventory.read_text(encoding="utf-8"))["units"]]
+            rows = gen_ovl_yaml.load_segment_names(ids, table).get(name, {})
+        except (OSError, UnicodeDecodeError, yaml.YAMLError, TypeError, KeyError, gen_ovl_yaml.SegmentNamesError) as e:
+            raise SetupError(f"{name}: the overlay segment names cannot be read: {e!r}") from None
+        if "text" in rows:
+            return folder / f"{rows['text']}.c"
+    src = folder / "text.c"
+    if not src.is_file():
+        only = sorted(folder.glob("*.c"))
+        if len(only) == 1:
+            src = only[0]
+    return src
+
+
 class Overlay:
     """One stage overlay of the matching build: its bytes, its symbol addresses, its two per-area tables."""
 
@@ -56,14 +82,9 @@ class Overlay:
 
     @classmethod
     def load(cls, root, n):
-        """stage n's overlay of the matching build (build/us/ovl/stNN.bin, .elf) and its two tables, named in its first source:
-        text.c, or the overlay's only C file when a single-file overlay carries a descriptive name (m7-filenames1)"""
+        """stage n's overlay of the matching build (build/us/ovl/stNN.bin, .elf) and its two tables, named in its first source (first_source)"""
         name = f"st{n:02x}"
-        binf, elf, src = root / "build/us/ovl" / f"{name}.bin", root / "build/us/ovl" / f"{name}.elf", root / "src/ovl" / name / "text.c"
-        if not src.is_file():
-            only = sorted((root / "src/ovl" / name).glob("*.c"))
-            if len(only) == 1:
-                src = only[0]
+        binf, elf, src = root / "build/us/ovl" / f"{name}.bin", root / "build/us/ovl" / f"{name}.elf", first_source(root, name)
         for f in (binf, elf, src):
             if not f.is_file():
                 raise SetupError(f"{f.relative_to(root)} not found (run `make` for the matching build's overlays)")

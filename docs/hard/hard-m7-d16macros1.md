@@ -129,7 +129,7 @@ From `tools/devicelint.py --classify` at the trial's last commit. The remaining 
 |---|---|---|
 | `st00/scene_actors.c` | 2 | lane3 |
 | `st00/ruin_objects.c` | 13 | lane3 |
-| `st02/text.c` | 2 | swfix |
+| `st02/opening_flight_scene.c` | 2 | swfix |
 | `st02/flight_motion.c` | 4 | swfix |
 | `st03/near_actors.c` | 1 | swfix |
 | `st03/leash_objects.c` | 1 | swfix |
@@ -150,12 +150,12 @@ From `tools/devicelint.py --classify` at the trial's last commit. The remaining 
 | `st09/ground_objects.c` | 5 | farmhits |
 | `st09/slam_and_throwables.c` | 2 | lane3 |
 | `st09/leapers.c` | 1 | farmhits |
-| `st0a/text.c` | 2 | swfix |
+| `st0a/woods_scenes_and_hopper.c` | 2 | swfix |
 | `st0a/shots_and_particles.c` | 9 | lane3, swfix |
 | `st0b/effects_and_shots.c` | 12 | lane3, swfix |
 | `st0c/turning_and_leashed_actors.c` | 5 | decomp |
 | `st0c/route_and_facing_actors.c` | 6 | decomp |
-| `st0d/text.c` | 2 | lane4 |
+| `st0d/boat_shop_scenes.c` | 2 | lane4 |
 | `st0d/near_actors_and_awards.c` | 4 | lane4 |
 | `st0e/ruins_actors.c` | 1 | lane4 |
 | `st0e/switches_and_objects.c` | 3 | swfix |
@@ -164,7 +164,7 @@ From `tools/devicelint.py --classify` at the trial's last commit. The remaining 
 | `st12/near_actor_modes.c` | 1 | swfix |
 | `st12/npcs_and_leash_obj.c` | 1 | swfix |
 | `st12/walker_route_actor.c` | 5 | swfix |
-| `st13/text.c` | 2 | lane3 |
+| `st13/stage_entry_and_ruins_foes.c` | 2 | lane3 |
 | `st13/objects_and_actors.c` | 1 | lane4 |
 | `st14/stage_objects.c` | 1 | farmhits |
 | `st14/boss_and_lake_group.c` | 4 | lane3, lane4 |
@@ -172,10 +172,10 @@ From `tools/devicelint.py --classify` at the trial's last commit. The remaining 
 | `st17/part_motion_particles.c` | 2 | decomp |
 | `st17/glow_sparks.c` | 1 | decomp |
 | `st17/point_actors_shots.c` | 8 | swfix |
-| `st19/text.c` | 4 | decomp |
+| `st19/near_actors_and_gun_foes.c` | 4 | decomp |
 | `st19/proximity_actor_shots.c` | 9 | decomp |
 | `st19/awards_and_effects.c` | 5 | decomp |
-| `st1a/text.c` | 3 | swfix |
+| `st1a/main_gate_scenes.c` | 3 | swfix |
 | `st1a/ground_actors.c` | 3 | swfix |
 | `st1a/boss_and_shots.c` | 6 | swfix |
 | `st1a/quad_actors_shutters.c` | 2 | swfix |

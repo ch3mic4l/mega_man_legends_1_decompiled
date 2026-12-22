@@ -2423,7 +2423,7 @@ FT_IDLE_SPEED(st0c__Stg_near_move_speed) FT_IDLE_KIND(FTG_IDLE_WALK, st0c__Stg_n
 FT_IDLE_SPEED(st1a__Stg_near_move_speed) FT_IDLE_KIND(FTG_IDLE_WALK, st1a__Stg_near_walk_anim, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st1a__Stg_near_stand_anim, s32)
 FT_IDLE_SPEED(st1b__Stg_near_move_speed) FT_IDLE_KIND(FTG_IDLE_WALK, st1b__Stg_near_walk_anim, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st1b__Stg_near_stand_anim, s32)
 
-/* stagefix1 row tail: signatures from st11/text.c; inactive outside its fixture. */
+/* stagefix1 row tail: signatures from st11/area_spawns_and_near_actors.c; inactive outside its fixture. */
 FtGenHook *ft_hook_stagefix1;
 s16 __real_st11__Stg_near_move_speed(StgRec *, s32);
 s16 st11__Stg_near_move_speed(StgRec *r, s32 mode) {

@@ -23,7 +23,7 @@ The BASE screen compared the source paths in `git diff --name-only master...<bra
 | `st0e:func_801081AC` | 300 | `src/ovl/st0e/ruins_actors.c` | lane6 |
 | `st08:func_80105F1C` | 420 | `src/ovl/st08/near_actors.c` | lane3 |
 | `st13:Stg_row_spawn_walk` | 700 | `src/ovl/st13/objects_and_actors.c` | lane6 |
-| `st03:func_80100BF8` | 724 | `src/ovl/st03/text.c` | lane3 |
+| `st03:func_80100BF8` | 724 | `src/ovl/st03/area_spawns_and_forest_scenes.c` | lane3 |
 | `main:func_80027F78` | 932 | `src/main/world_draw.c` | lane3, decomp |
 | `st0d:func_80108040` | 1064 | `src/ovl/st0d/near_actors_and_awards.c` | lane6 |
 | `st0b:func_80117F30` | 1228 | `src/ovl/st0b/lake_encounter.c` | decomp |

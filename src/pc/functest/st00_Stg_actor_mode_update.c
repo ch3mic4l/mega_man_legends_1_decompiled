@@ -1,5 +1,5 @@
 /* DATA-OK: test file, not game data (record offsets and synthetic values only). */
-/* Test of the st00 overlay function `Stg_actor_mode_update` (src/ovl/st00/text.c; the C symbol of the PC build is st00__Stg_actor_mode_update), the per-frame wrapper of an actor slot, for its
+/* Test of the st00 overlay function `Stg_actor_mode_update` (src/ovl/st00/stage_entry_and_intro_cues.c; the C symbol of the PC build is st00__Stg_actor_mode_update), the per-frame wrapper of an actor slot, for its
  * PS1-layout word: the word at record +0x368 (group +0x40) holds the PS1 address of the effect record `Pool_take_small_effect` returned, and four bytes follow it (+0x36C..+0x36F). A
  * pointer-sized store there would write 8 bytes on the PC, a host address into a 4-byte field (the review of m7-userpath17 r1, finding 1). The branch under test: record flag
  * bit 5 of +3 set (Chase_step_toward_player is not called; group flag 0x10 is cleared), group flags 1 and 2 clear (no state change, no Stg_actor_take_hit), group flag 0x40 set, the handler (a

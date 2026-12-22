@@ -67,7 +67,7 @@ Every unpromoted row is unchanged FUNCTIONAL; its previous forms are not retried
 |---|---|---|---|
 | `main/model_tables` | `func_8002DD1C` | 0 lines, score 0, 76/76 B | Unchanged FUNCTIONAL: frame addiu sp placement; t0/t1 two-local form scores 0; excluded: local-pair copy device (devsweep2), no ruling covers it. |
 | `main/collide_moji_hud` | `Contact_carry_position` | 0 lines, score 0, 464/464 B | Unchanged FUNCTIONAL: new named-constant probes above do not match; earlier device forms remain refused. |
-| `st00/text` | `func_8010038C` | 0 lines, score 0, 524/524 B | Unchanged FUNCTIONAL. Early table-word read carried over scratchpad +0x4C store remains; field-read reorder alone does not permit it. |
+| `st00/stage_entry_and_intro_cues` | `func_8010038C` | 0 lines, score 0, 524/524 B | Unchanged FUNCTIONAL. Early table-word read carried over scratchpad +0x4C store remains; field-read reorder alone does not permit it. |
 | `main/debug_menu_items` | `Dbg_menu_step_headgear` | 4 lines, score 275, 720/720 B | Unchanged FUNCTIONAL: new named-constant probes above do not match; earlier device forms remain refused. |
 | `main/request_screen_fx` | `func_80063BC8` | 5 lines, score 125, 100/104 B | Unchanged FUNCTIONAL: negative subscript D_800987B1[-1] before array object; excluded: UB OOB indexing. |
 | `main/collide_moji_hud` | `Contact_move_target` | 5 lines, score 25, 404/404 B | MATCHING, 404 B normal-link MATCH; single original sibling covers both full gaps. |
