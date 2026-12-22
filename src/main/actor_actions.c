@@ -271,6 +271,7 @@ void Actor_mode_step(void *rec) {
     }
     if (actor->secondary_anim != actor->secondary_anim_last) {
         Actor_anim_select(actor, actor->f174 & 3, actor->secondary_anim, actor->secondary_anim_phase);
+        PC_HOOK(run_pose, (u8 *)actor);
         actor->secondary_anim_last = actor->secondary_anim;
     } else {
         Actor_anim_step_secondary(actor, actor->f174 & 3, actor->secondary_anim);
@@ -2123,6 +2124,7 @@ void Actor_action_choose_idle(u8 *rec) {
                  (((PL_WORK *)rec)->btn_normal_attack | ((PL_WORK *)rec)->btn_special_attack) | (((PL_WORK *)rec)->btn_turn_left | ((PL_WORK *)rec)->btn_turn_right))) ||
         (rec[0x176] & 3) != 0) { /* PS1-layout: action request bits */
         ((ActReset *)rec)->modifier_hold_frames = 0;
+        PC_HOOK(run_start, rec);
         if (Actor_weapon_blocks_idle_starters(rec) == 0) {
             Actor_try_weapon_request(rec, 0);
             if (Actor_try_jump(rec) != 0) {
@@ -2302,6 +2304,7 @@ void Actor_action_choose_by_facing(u8 *rec) {
         if ((held_buttons & (((PL_WORK *)rec)->btn_jump | ((((PL_WORK *)rec)->btn_forward | ((PL_WORK *)rec)->btn_back) | (((PL_WORK *)rec)->btn_side_left | ((PL_WORK *)rec)->btn_side_right)) | (((PL_WORK *)rec)->btn_normal_attack | ((PL_WORK *)rec)->btn_special_attack))) == 0) {
             break;
         }
+        PC_HOOK(run_back, rec, &pressed_buttons);
         if (pressed_buttons & (((PL_WORK *)rec)->btn_normal_attack | ((PL_WORK *)rec)->btn_special_attack)) {
             if (pressed_buttons & ((PL_WORK *)rec)->btn_normal_attack) {
                 rec[0x176] = 2; /* PS1-layout */
@@ -2997,6 +3000,7 @@ s32 Actor_try_weapon_request(u8 *rec, s32 request) {
  * of the weapon kind. A refused request 1 also clears the action and phase.
  * Other request values return success. The native fixture covers these paths. */
 s32 Weapon_dispatch_attack_request(u8 *rec, s32 selector, s16 request, s32 weapon_kind) {
+    PC_HOOK(run_weapon_kind, rec, selector, &weapon_kind);
     switch (request) {
     case 0:
         Weapon_apply_attack_selection(rec, selector + 1);
@@ -3093,6 +3097,7 @@ s32 Actor_test_held_weapon_request(u8 *actor) {
     /* NEEDED: u16 (as s32 or u32 the two tests reorder: 2 differing lines) */
     u16 held = *(u16 *)(actor + 0x11C); /* PS1-layout */
 
+    PC_HOOK(fire_blocks_move, actor);
     if (((held & *(u16 *)(actor + 0x13C)) && Weapon_attack_rows[*(s8 *)(actor + 0x170)].b0 == 0) || /* PS1-layout */
         ((held & *(u16 *)(actor + 0x13A)) && Weapon_attack_rows[*(s8 *)(actor + 0x171)].b0 == 0)) { /* PS1-layout */
         return 1;
@@ -3809,6 +3814,7 @@ void Actor_work_clear(u8 *actor) {
 
 /* Resets the actor's action flags and saves its current animation and phase for later action checks. */
 void Actor_action_flags_reset(u8 *rec) {
+    PC_HOOK(run_keep_weapon, rec);
     ((ActReset *)rec)->f174 = 0;
     ((ActReset *)rec)->f177 = 0;
     ((ActReset *)rec)->f175 &= 0xFE;

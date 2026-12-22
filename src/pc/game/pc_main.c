@@ -145,6 +145,7 @@
  * not writable: one `pc_game: setup error: ...` line on stderr); a runtime fatal (`ps1: ...`, a closure stub, a later checkpoint that
  * cannot be written) is an abort. Exit 1: the frame bound ended the run before a requested dump or the --support-at moment was reached. */
 #include "audio.h"
+#include "../features/run_shoot.h"
 #include "card_host.h"
 #include "kernel.h"
 #include "pc_card.h"
@@ -287,6 +288,7 @@ static int usage(const char *why) {
                     "                [--window [--scale N] [--fullscreen] [--audio-latency MS] [--test-late FIRST:COUNT:US]...] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...\n"
                     "                [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps] [--perf-log FILE]\n"
                     "                [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--pad-phase-trace FILE] [--trace-state] [--trace-sound]\n"
+                    "                [--run-shoot]\n"
                     "                [--jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-live STATE_FIFO ACTION_FIFO [--jev-wait S]]\n"
                     "                           [--jev-foe] [--jev-foe-sel SEL[,SEL...]] [--jev-recs] [--jev-ramdump LIST] [--jev-wrec G:R[,G:R...]] [--jev-record [--jev-synth \"PASS|BUTTON[+BUTTON]|HOLD;...\"]]]\n"
                     "                [--card1 PATH | --no-card1] [--card1-scratch] [--card2 PATH | --no-card2] [--card2-scratch]\n"
@@ -899,6 +901,8 @@ int main(int argc, char **argv) {
                 return usage(err);
             }
             i += 1;
+        } else if (strcmp(argv[i], "--run-shoot") == 0) {
+            pc_run_shoot_set(1);
         } else if (strcmp(argv[i], "--pad-phase-trace") == 0 && i + 1 < argc) {
             if (pad_phase_trace != NULL) {
                 return usage("--pad-phase-trace given twice");

@@ -341,11 +341,13 @@ case3:
             if (weapon_row != 0) {
                 return;
             }
+            PC_HOOK(shot_moves, actor);
             *(s16 *)(actor + 0x44) = 0; /* PS1-layout */
         }
         break;
     }
     if (weapon_row == 0) {
+        PC_HOOK(shot_moves, actor);
         if (D_800C1B93[0] == 0) {
             if (*(s32 *)(actor + 0x198) != 0) { /* PS1-layout */
                 *(s32 *)(actor + 0x198) = 0; /* PS1-layout */
