@@ -1003,7 +1003,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-oldpaths20afix1 r1: m7-oldpaths20afix1 r1 (BASE `4b1c6836e2`): `docs/claims.md` (own row), `src/pc/game/pc_main.c`, `tests/test_pc_user.py`, `docs/playing.md` | released |
 | lane3 | m7-opuscfg20a r1: m7-opuscfg20a r1 (mml-m7-opuscfg20a-r1, 2026-12-22, BASE `14ae132063`): `docs/claims.md` (own row), `config/servbot.yaml` (lane 7/8 default model gpt-6.3-astra), `config/team-profiles.yaml` (lean.astra63_medium; Opus profiles on 5.6), `tests/test_servbot_config.py` (no-overlay model test), `tests/test_team_profile.py` (if it pins a model), `docs/team.md`, `CLAUDE.md` (Agent team), `docs/commands.md`, `docs/commands/orch.md` (model wording); local test: lane tip (orchestrator) | released |
 | lane8 | m7-evidname20a r1: tools/filenames.py, tools/checksummary.py, tools/commitgate.py, tools/reportlint.py, tools/mjs/gateplan.py, tools/mjs/reportlint_job.py, tools/mjs/verdicts.py, tools/mjs/run.py, tools/mjs/namepreflight_job.py, tools/mjs/fnlcensus_job.py, tools/mjs/portable_pytest.py, tools/renamescope.py, tests/test_filenames.py, tests/test_mjs_contract.py, tests/test_mjs_portable.py, local test: lane tip (orchestrator); tests/test_codesnap.py | released |
-| lane8 | m7-rowproof20a r1: tools/reportlint.py, tools/rowproof.py, tests/test_rowproof.py | live |
+| lane8 | m7-rowproof20a r1: tools/reportlint.py, tools/rowproof.py, tests/test_rowproof.py | released |
 
 ## Coordination point: `game_80037534.c`
 
