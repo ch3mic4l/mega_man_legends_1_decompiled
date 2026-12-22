@@ -3,11 +3,13 @@
 private copy, which draws every word the game sends a second time with the fix and compares the two VRAMs after each pass.
 
     .venv/bin/python tools/pc/wrap_compare.py long [--base REV] [--jobs N]    the three long captures of flicker.md
-    .venv/bin/python tools/pc/wrap_compare.py all [--jobs N]                  every replay of the release check
+    .venv/bin/python tools/pc/wrap_compare.py arm off|on FOLDER [--jobs N]    every replay of the release check, one half
+    .venv/bin/python tools/pc/wrap_compare.py judge OFF ON                    the two halves' folders compared
     .venv/bin/python tools/pc/wrap_compare.py sheet REPLAY FIRST:LAST FILE    a picture sheet: two passes in a row, option off and on
 
 long: off, on and (--base) at REV: the RAM and the VRAM hashed after every pass; the capture's `wrap` counts with the option on; the pixels
-that differ. all: the same with one hash per replay, and the release check's facts with the option on. A primitive that paints a pixel only
+that differ. arm: the same with one hash per replay, and the release check's facts; the halves need nothing of each other, so they run at the
+same time. A primitive that paints a pixel only
 with the fix is listed (NEW), and so is a changed pixel no wrapped primitive touched (OTHER). `sheet` takes the pass of the span with the most
 changed pixels. Needs the disc; heavy: an MJS job. --base needs a clean tree and puts it back. Exit 1 when a check fails."""
 import argparse
@@ -16,7 +18,6 @@ from concurrent.futures import ThreadPoolExecutor
 import os
 from pathlib import Path
 import re
-import shutil
 import struct
 import subprocess
 import sys
@@ -150,25 +151,40 @@ def long(a, check):
             same(check, f'{name}, option off as at {a.base[:10]}', base[name], files[name, 'off'], ['ram', 'vram'])
 
 
-def everything(a, check):
+def arm(a, check):
+    """One half of `all`: the whole release check with the probe as its program, the reports into the folder."""
     link()
-    fixed = ROOT / 'build/pc/wrap_probe_on'
-    fixed.write_text(f'#!/bin/sh\nexec {PROBE} "$@" {" ".join(ON)}\n')
-    fixed.chmod(0o755)
-    arms = {}
-    for arm, program, shadow in (('off', PROBE, 'on'), ('on', fixed, 'none')):
-        folder = WORK / arm
-        shutil.rmtree(folder, ignore_errors=True)
-        folder.mkdir(parents=True)
-        p = subprocess.run([sys.executable, 'tools/pc/release_check.py', '--no-build', '--program', str(program), '--jobs', str(a.jobs),
-                            '--timeout', '7200'], cwd=ROOT, env={**os.environ, 'WRAP_OUT': str(folder / '%.txt'), 'WRAP_SHADOW': shadow},
-                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-        print('\n'.join(x for x in p.stdout.splitlines() if ' PASS ' not in x or '(' in x and 'milestones;' in x), flush=True)
-        check(p.returncode == 0, f'the release check, option {arm}')
-        arms[arm] = {re.search(r'--press-file \S*/(\S+)\.press', path.read_text().split('\n', 1)[0])[1]: path for path in folder.glob('*.txt')}
-    off, on = arms['off'], arms['on']
-    differ = [name for name in off if name not in on or (end(off[name])['passes'], end(off[name])['ram']) != (end(on[name])['passes'], end(on[name])['ram'])]
-    check(not differ and off.keys() == on.keys(), f'{len(off)} replays: the RAM after every pass is the same with the option on; not: {differ}')
+    program, shadow = PROBE, 'on'
+    if a.arm == 'on':
+        program, shadow = ROOT / 'build/pc/wrap_probe_on', 'none'
+        program.write_text(f'#!/bin/sh\nexec {PROBE} "$@" {" ".join(ON)}\n')
+        program.chmod(0o755)
+    folder = Path(a.folder).absolute()
+    folder.mkdir(parents=True)          # a new one: reports of another run must not be counted
+    p = subprocess.run([sys.executable, 'tools/pc/release_check.py', '--no-build', '--program', str(program), '--jobs', str(a.jobs),
+                        '--timeout', '7200'], cwd=ROOT, env={**os.environ, 'WRAP_OUT': str(folder / '%.txt'), 'WRAP_SHADOW': shadow},
+                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    print('\n'.join(x for x in p.stdout.splitlines() if not x.startswith('release-check: PASS ') or 'milestones;' in x), flush=True)
+    check(p.returncode == 0, f'the release check, option {a.arm}')
+
+
+def reports(folder):
+    """replay -> its report"""
+    found = {}
+    for path in Path(folder).glob('*.txt'):
+        with open(path, encoding='utf-8') as f:
+            name = re.search(r'--press-file \S*/(\S+)\.press', f.readline())[1]
+        if name in found:
+            raise ValueError(f'{folder}: two reports of {name}')
+        found[name] = path
+    return found
+
+
+def judge(a, check):
+    off, on = reports(a.off), reports(a.on)
+    ends = {name: tuple(end(path)[k] for k in ('passes', 'ram')) for name, path in off.items()}
+    differ = sorted(name for name in off if name not in on or ends[name] != tuple(end(on[name])[k] for k in ('passes', 'ram')))
+    check(off and not differ and off.keys() == on.keys(), f'{len(off)} replays: the RAM after every pass is the same with the option on; not: {differ}')
     total, touched = Counter(), 0
     for name, path in sorted(off.items()):
         one, = rows(path, 'SUM')
@@ -232,11 +248,16 @@ def sheet(a, check):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest='mode', required=True)
-    for mode in ('long', 'all'):
-        p = sub.add_parser(mode)
-        p.add_argument('--jobs', type=int, default=8)
-        if mode == 'long':
-            p.add_argument('--base', metavar='REV', help='also: the pictures and the RAM with the option off are those of REV')
+    p = sub.add_parser('long')
+    p.add_argument('--base', metavar='REV', help='also: the pictures and the RAM with the option off are those of REV')
+    p.add_argument('--jobs', type=int, default=8)
+    p = sub.add_parser('arm')
+    p.add_argument('arm', choices=('off', 'on'))
+    p.add_argument('folder', help='a new one')
+    p.add_argument('--jobs', type=int, default=8)
+    p = sub.add_parser('judge')
+    p.add_argument('off')
+    p.add_argument('on')
     p = sub.add_parser('sheet')
     p.add_argument('replay', choices=LONG)
     p.add_argument('span', metavar='FIRST:LAST')
@@ -245,7 +266,7 @@ def main(argv=None):
     WORK.mkdir(parents=True, exist_ok=True)
     check = Checks()
     try:
-        {'long': long, 'all': everything, 'sheet': sheet}[a.mode](a, check)
+        {'long': long, 'arm': arm, 'judge': judge, 'sheet': sheet}[a.mode](a, check)
     except (ValueError, OSError, subprocess.CalledProcessError) as exc:
         print(f'wrap_compare: {exc}', file=sys.stderr)
         return 2
