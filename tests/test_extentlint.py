@@ -983,6 +983,19 @@ def test_every_definition_of_a_type_counts_and_a_header_that_was_not_seen_settle
         assert any("the byte buffer mark names `p`" in h for h in lint(member % top)), top
 
 
+def test_the_headers_are_kept_per_tree_they_were_read_from(tmp_path):
+    """One process asks for several revisions, each unpacked under a root of its own: the same C text gets the answer of the root it is asked under."""
+    text = BYTES % ("", "int n", "    Cell cell;\n    u8 *p = (u8 *)&cell;\n" + MARKED)
+    for name, cell in (("word", "typedef u16 Cell;"), ("record", "typedef struct { u16 a; } Cell;")):
+        (tmp_path / name / "include" / "ovl").mkdir(parents=True)
+        (tmp_path / name / "include" / "cell.h").write_text(cell + "\n")
+    refused = []
+    for name in ("word", "record", "word"):
+        with extentlint.at_root(str(tmp_path / name)):
+            refused.append(any("`Cell` is not proven" in h for h in lint(text)))
+    assert refused == [False, True, False]
+
+
 @pytest.mark.parametrize("chunk,name,shown", [
     ("void Fn(u8 *)", "Fn", "?"), ("s32 Fn(u8 *obj, u8 *pl)", "Fn", "?"), ("u16 *Fn(u8 *)", "Fn", "?"), ("void (*Fn)(u8 *)", "Fn", "?"),
     ("u8 (x)", "x", "u8"), ("unsigned int (x)", "x", "unsigned int"), ("const Rec (x)", "x", "Rec"), ("struct Rec (x)", "x", "struct Rec"),
