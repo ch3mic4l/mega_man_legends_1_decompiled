@@ -353,6 +353,26 @@ ifndef VK_REPORT
 		else echo "pc-vk-test: negative control FAIL (exit status $$rc, expected 1 and 1 differing pixel)"; exit 1; fi
 endif
 
+# The 2.0 upscalers' kit (m7-fsrkit20a; docs/design-2.0/upscalers-plan.md): opt-in, never part of make, make check, make pc or make pc-test.
+# pc-fsr-sdk: AMD's FSR 3.1 and 2.3 from the pinned source kit into a folder outside the checkout (tools/pc/fsr_sdk.py: download, verify, keep
+# only the MIT-listed folders, compile the shaders, build the library and the test program; needs make pc-vk-sdk; FSR_TARGET=windows builds
+# with the project's MinGW instead). pc-fsr-test: the test program on four synthetic frames (both versions, 2x: must beat bilinear moving and
+# standing, a cut with the reset flag, wrong motion vectors as the negative control; FSR_SWDRIVER=1 uses the pinned Mesa CPU driver, for a
+# machine or job image without any driver). pc-fsr-gpu: the same on the first real GPU (fails when there is none), with more frames.
+.PHONY: pc-fsr-sdk pc-fsr-test pc-fsr-gpu
+FSR_TARGET ?= linux
+pc-fsr-sdk:
+	$(PYTHON) tools/pc/fsr_sdk.py fetch $(if $(FSR_ARCHIVES),--archives '$(FSR_ARCHIVES)')
+	$(PYTHON) tools/pc/fsr_sdk.py build --target $(FSR_TARGET) -j$(PC_JOBS)
+	$(PYTHON) tools/pc/fsr_sdk.py check --target $(FSR_TARGET)
+PC_FSR_ENV = $(if $(FSR_SWDRIVER),icd="$$($(PYTHON) tools/pc/vk_sdk.py swdriver)" && VK_ICD_FILENAMES="$$icd" VK_DRIVER_FILES="$$icd")
+pc-fsr-test:
+	$(PYTHON) tools/pc/fsr_sdk.py check
+	t="$$($(PYTHON) tools/pc/fsr_sdk.py test-path)" && $(PC_FSR_ENV) "$$t" --device $(if $(FSR_SWDRIVER),cpu,any) $(FSR_ARGS)
+pc-fsr-gpu:
+	$(PYTHON) tools/pc/fsr_sdk.py check
+	t="$$($(PYTHON) tools/pc/fsr_sdk.py test-path)" && "$$t" --device gpu --frames 16 --size 960x720 $(FSR_ARGS)
+
 # The Windows build from Linux (m7-wincfg1; docs/pc-windows.md, "Building"): MinGW-w64, standalone (no `make pc` needed; `make` and
 # `make tools` are). WIN_DIR: the folder on the Windows PC (default C:\MML1\mml): `make win` builds for it (PC_REPO_ROOT),
 # `make win-run` copies to it. `make win-check` cross-compiles only (no PC); `make win-run` needs the PC and `make pc` (the Linux log).

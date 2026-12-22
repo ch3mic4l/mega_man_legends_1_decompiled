@@ -1,0 +1,787 @@
+#!/usr/bin/env python3
+"""The build ground of the 2.0 temporal upscalers (docs/design-2.0/upscalers-plan.md): AMD's FidelityFX upscaler kit
+(FSR 3.1 and FSR 2.3, MIT) built from AMD's published source with its Vulkan backend, for Linux with g++ and for Windows
+with the project's MinGW. The kit and miniz are pinned in tools/tools.lock (the entries with `"optional": "fsr"`) and kept
+in a folder OUTSIDE the checkout, as the Vulkan headers are (tools/pc/vk_sdk.py, which this tool builds on: run
+`make pc-vk-sdk` first). Nothing of AMD's is ever in git or in a gitignored folder of the tree (docs/legal.md); the tree
+holds only our own shims and scripts (tools/pc/fsr/).
+
+    .venv/bin/python tools/pc/fsr_sdk.py path                    print the folder (and nothing else)
+    .venv/bin/python tools/pc/fsr_sdk.py fetch [--archives DIR]  download (or take from DIR) and verify the pinned archives, unpack
+                                                                 ONLY the kit's MIT-listed upscaler, API and Vulkan backend files,
+                                                                 check each against the kit's licence list, apply our two edits
+    .venv/bin/python tools/pc/fsr_sdk.py build [--target linux|windows] [-j N]
+                                                                 the HLSL-capable shader compiler (from the glslang source vk_sdk
+                                                                 fetched), both versions' shaders to SPIR-V with their tables, the
+                                                                 static library and the test program for that target
+    .venv/bin/python tools/pc/fsr_sdk.py check [--target ...]    0 when the folder is complete for this lock and these shims and
+                                                                 the built files still have the recorded checksums, else 3
+    .venv/bin/python tools/pc/fsr_sdk.py test-path [--target ...]   print the test program's path (and nothing else)
+
+The folder: `$MML_FSR_SDK` when set, else `${XDG_CACHE_HOME:-~/.cache}/mml1/fsr-sdk/<key>`; <key> is the first 16 hex
+digits of the sha256 over the pinned `fsr` entries, the pinned `vk` entries (headers and shader compiler source) and the
+bytes of this script and of every file in tools/pc/fsr/ (a new pin or a changed shim is a new folder). A folder inside
+the checkout is refused. Layout:
+
+    src/kit/Kits/FidelityFX/{api,backend/vk,upscalers}/   the kit's files we use, unpacked; two of them edited by `fetch`:
+                                 api/internal/ffx_provider.h gains one #include of our stand-in for the driver-side provider
+                                 the public source names but does not define; api/internal/ffx_internal_types.h has its one
+                                 context size raised (wchar_t is 4 bytes on Linux and the kit's contexts hold wide names)
+    src/miniz/                   miniz (MIT), which the backend uses to unpack shader blobs
+    licenses/FidelityFX-SDK/     license.md as shipped, and MIT.txt: the MIT text that covers the listed files (the release's
+                                 third-party notice); licenses/miniz/LICENSE
+    bin/glslang-hlsl             the shader compiler with its HLSL front end (a build tool, never shipped)
+    gen/                         SPIR-V per pass and permutation, and the `*_permutations.h` tables AMD's own shader tool would
+                                 write (that tool is not in the public kit: ours reads bindings and names out of the SPIR-V)
+    lib/<target>/libmml_ffx_fsr_vk.a   the runtime: API, both providers, the Vulkan backend, miniz, the shader blobs
+    bin/<target>/fsrtest[.exe]   the test program (tools/pc/fsr/fsrtest.cpp)
+    fetched.json, shaders.json, built-<target>.json   what each step did (each written last, so a broken step leaves none)
+
+Only 32-bit-float shader variants are built: the kit's 16-bit and wave-64 variants need Microsoft's shader compiler, so
+their table names are aliases of the plain variant (the same results, possibly slower on some GPUs).
+
+Exit 0; 2 on a usage or environment problem (no compiler, a folder inside the checkout, vk_sdk not run); 3 when `check`
+finds the folder incomplete; every failed download, checksum, licence check, edit, child process or unreadable file
+prints the reason and exits 1.
+"""
+import argparse
+import ctypes.util
+import hashlib
+import json
+import os
+import re
+import shutil
+import struct
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import jobs  # noqa: E402  (the one job cap, tools/pc/jobs.py)
+import vk_sdk  # noqa: E402
+from vk_sdk import Problem  # noqa: E402
+
+LOCK = ROOT / "tools/tools.lock"
+GROUP = "fsr"
+KIT = "fidelityfx-sdk"
+MINIZ = "miniz-src"
+ENV = "MML_FSR_SDK"
+SHIMS = ROOT / "tools/pc/fsr"
+KIT_ROOT = "Kits/FidelityFX"
+# the only parts of the kit this build may touch; each file in them must be on the kit's MIT list
+KIT_PREFIXES = (f"{KIT_ROOT}/api/", f"{KIT_ROOT}/backend/vk/", f"{KIT_ROOT}/upscalers/")
+LICENSE_DOC = "docs/license.md"
+TARGETS = ("linux", "windows")
+MINGW_TRIPLE = "x86_64-w64-mingw32"
+LIB_NAME = "libmml_ffx_fsr_vk.a"
+CHILD_TIMEOUT = 3600
+
+# the two upscalers of the kit: (table prefix, shader blob file, macro prefix of its permutation options)
+UPSCALERS = (("fsr3upscaler", "ffx_fsr3upscaler_shaderblobs.cpp"), ("fsr2", "ffx_fsr2_shaderblobs.cpp"))
+VARIANTS = ("wave64", "16bit", "wave64_16bit")
+# HLSL registers t, u, b, s to Vulkan bindings; the sampler shift is fixed by the kit's backend (ffx_vk.cpp, SAMPLER_BINDING_SHIFT)
+SHIFTS = {"texture": 0, "UAV": 100, "cbuffer": 200, "sampler": 320}
+SHADER_DEFINES = ("FFX_GPU=1", "FFX_HLSL=1", "FFX_HLSL_SM=60", "FFX_HALF=0")
+MAX_OPTIONS = 12
+CONTEXT_SIZE_OLD = "#define FFX_SDK_DEFAULT_CONTEXT_SIZE (1024 * 128)"
+CONTEXT_SIZE_NEW = "#define FFX_SDK_DEFAULT_CONTEXT_SIZE (1024 * 256) /* mml: was (1024 * 128); wchar_t is 4 bytes on Linux */"
+PROVIDER_ANCHOR = "struct InternalContextHeader\n"
+PROVIDER_INSERT = '#include "mml_ffx_provider_external.h" /* mml: the driver-side provider slot, always empty */\n'
+
+GLSLANG_OPTIONS = dict(vk_sdk.GLSLANG_OPTIONS, ENABLE_HLSL="ON")
+
+
+# ---------------------------------------------------------------------------------------------- identity and folder
+
+def lock_entries(lock=LOCK):
+    """The `fsr` entries of tools/tools.lock by name; both must be there and pinned."""
+    try:
+        tools = {t["name"]: t for t in json.loads(Path(lock).read_text())["tools"] if t.get("optional") == GROUP}
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        raise Problem(f"tools/tools.lock cannot be read: {e}", 2)
+    for name in (KIT, MINIZ):
+        if name not in tools:
+            raise Problem(f"tools/tools.lock has no {name!r} entry with \"optional\": \"{GROUP}\"", 2)
+        if not re.fullmatch(r"[0-9a-f]{64}", tools[name].get("sha256", "")):
+            raise Problem(f"tools/tools.lock: {name} is not pinned by sha256", 2)
+    return tools
+
+
+def own_files(shims=SHIMS, script=Path(__file__)):
+    """{name: sha256} of this script and of every file in tools/pc/fsr/: our side of what decides the build."""
+    files = [Path(script)] + sorted(p for p in Path(shims).iterdir() if p.is_file())
+    if len(files) < 2:
+        raise Problem(f"no shim files in {shims}", 2)
+    return {p.name: vk_sdk.sha256_of(p) for p in files}
+
+
+def sdk_key(entries, vk_entries, own):
+    h = hashlib.sha256()
+    for group in (entries, vk_entries):
+        for name in sorted(group):
+            h.update(f"{name}\0{group[name]['url']}\0{group[name]['sha256']}\n".encode())
+    for name in sorted(own):
+        h.update(f"own\0{name}\0{own[name]}\n".encode())
+    return h.hexdigest()[:16]
+
+
+def sdk_dir(key, env=None, root=ROOT):
+    """The folder, never inside the checkout `root`."""
+    env = os.environ if env is None else env
+    if env.get(ENV):
+        dest = Path(env[ENV]).expanduser()
+        if not dest.is_absolute():
+            raise Problem(f"{ENV} must be an absolute path: {env[ENV]}", 2)
+    else:
+        cache = Path(env.get("XDG_CACHE_HOME") or Path(env.get("HOME", "~")).expanduser() / ".cache")
+        dest = cache / "mml1" / "fsr-sdk" / key
+    if vk_sdk.inside(dest, root):
+        raise Problem(f"the FSR build folder must be outside the checkout ({root}): {dest}\n"
+                      f"vendor kits never sit in the tree, tracked or ignored (docs/legal.md); set {ENV} elsewhere", 2)
+    return dest
+
+
+def run(cmd, what, cwd=None, capture=False):
+    """Runs one child process; a status other than 0, a missing program or a timeout is a Problem naming `what`."""
+    try:
+        r = subprocess.run([str(c) for c in cmd], cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                           errors="replace", timeout=CHILD_TIMEOUT)
+    except FileNotFoundError:
+        raise Problem(f"{what}: {cmd[0]} not found", 2)
+    except OSError as e:
+        raise Problem(f"{what}: {cmd[0]} could not start ({e})")
+    except subprocess.TimeoutExpired:
+        raise Problem(f"{what}: {cmd[0]} timed out after {CHILD_TIMEOUT} s")
+    if r.returncode != 0:
+        tail = "\n".join(r.stdout.splitlines()[-25:])
+        raise Problem(f"{what}: {Path(str(cmd[0])).name} failed with {r.returncode}\n{tail}")
+    return r.stdout if capture else None
+
+
+def write_json(path, data):
+    tmp = Path(str(path) + ".part")
+    tmp.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
+    tmp.replace(path)
+
+
+def read_json(path):
+    """The record, or None when it is missing or not a JSON object (a half-written or foreign file is not a record)."""
+    try:
+        data = json.loads(Path(path).read_text())
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+# ---------------------------------------------------------------------------------------------- fetch and licence
+
+def mit_list(text):
+    """(set of the kit's MIT-listed files as posix paths, the MIT licence text) out of the kit's docs/license.md. The
+    accepted form is the one of the pinned kit: a line `These source files`, then list items "- `path`" (Windows
+    separators) and blank lines only, then `are subject to the following license:` and the licence. Anything else between
+    the two marker lines, a missing marker or a licence text that is not MIT is refused."""
+    lines = text.splitlines()
+    try:
+        start = next(i for i, ln in enumerate(lines) if ln.strip() == "These source files")
+        end = next(i for i, ln in enumerate(lines) if i > start and ln.strip() == "are subject to the following license:")
+    except StopIteration:
+        raise Problem(f"{KIT}: {LICENSE_DOC} has no `These source files` ... `are subject to the following license:` list")
+    files = set()
+    for n, ln in enumerate(lines[start + 1:end], start + 2):
+        if not ln.strip():
+            continue
+        m = re.fullmatch(r"- `([^`]+)`", ln.strip())
+        if m is None or "/" in m.group(1) or ".." in m.group(1).split("\\"):
+            raise Problem(f"{KIT}: {LICENSE_DOC}:{n}: not a list item of the form \"- `path`\": {ln.strip()[:80]!r}")
+        files.add(m.group(1).replace("\\", "/"))
+    notice = "\n".join(lines[end + 1:]).strip() + "\n"
+    flat = " ".join(notice.split())
+    for needle in ("Permission is hereby granted, free of charge", "to deal in the Software without restriction",
+                   "The above copyright notice and this permission notice shall be included"):
+        if needle not in flat:
+            raise Problem(f"{KIT}: the licence after the file list in {LICENSE_DOC} is not the MIT text (no {needle!r})")
+    if "No reverse engineering" in flat or "binary form only" in flat:
+        raise Problem(f"{KIT}: the licence after the file list in {LICENSE_DOC} carries a binary-only clause")
+    if not files:
+        raise Problem(f"{KIT}: {LICENSE_DOC} lists no file under the MIT licence")
+    return files, notice
+
+
+def edit_once(path, old, new, what):
+    """Replaces the one occurrence of `old` in `path`; none or several is a Problem (the kit changed: look again)."""
+    try:
+        text = Path(path).read_text()
+    except (OSError, UnicodeDecodeError) as e:
+        raise Problem(f"{what}: {path} cannot be read ({e})")
+    if text.count(old) != 1:
+        raise Problem(f"{what}: {Path(path).name} holds the expected text {text.count(old)} times, not once: {old.strip()[:70]!r}")
+    Path(path).write_text(text.replace(old, new))
+
+
+def fetch(dest, entries, archives=None):
+    dest.mkdir(parents=True, exist_ok=True)
+    for stale in ("fetched.json", "shaders.json", *(f"built-{t}.json" for t in TARGETS)):
+        (dest / stale).unlink(missing_ok=True)
+    kit = vk_sdk.obtain(entries[KIT], dest, archives)
+    miniz = vk_sdk.obtain(entries[MINIZ], dest, archives)
+    for sub in ("src", "licenses", "gen", "lib", "obj"):
+        shutil.rmtree(dest / sub, ignore_errors=True)
+    src = dest / "src" / "kit"
+    vk_sdk.unpack(kit, src, lambda rel: rel.startswith(KIT_PREFIXES) or rel == LICENSE_DOC)
+    doc = src / LICENSE_DOC
+    if not doc.is_file():
+        raise Problem(f"{KIT}: the archive holds no {LICENSE_DOC}")
+    listed, notice = mit_list(doc.read_text(encoding="utf-8", errors="replace"))
+    used = sorted(p.relative_to(src).as_posix() for p in (src / "Kits").rglob("*") if p.is_file())
+    if not any(u.endswith("/ffx_vk.cpp") for u in used):
+        raise Problem(f"{KIT}: the archive holds no {KIT_ROOT}/backend/vk/ffx_vk.cpp")
+    unlisted = [u for u in used if u not in listed]
+    if unlisted:
+        shutil.rmtree(src, ignore_errors=True)
+        raise Problem(f"{KIT}: {len(unlisted)} file(s) of the parts this build uses are not on the kit's MIT list "
+                      f"(they fall under its binary-only licence; nothing was kept): " + ", ".join(unlisted[:5]))
+    lic = dest / "licenses" / "FidelityFX-SDK"
+    lic.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(doc, lic / "license.md")
+    (lic / "MIT.txt").write_text(notice)
+    vk_sdk.unpack(miniz, dest / "src" / "miniz", lambda rel: "/" not in rel and (rel.endswith((".c", ".h")) or rel == "LICENSE"))
+    if not (dest / "src/miniz/miniz.c").is_file() or not (dest / "src/miniz/LICENSE").is_file():
+        raise Problem(f"{MINIZ}: the archive holds no miniz.c or no LICENSE")
+    (dest / "licenses" / "miniz").mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(dest / "src/miniz/LICENSE", dest / "licenses/miniz/LICENSE")
+    internal = src / KIT_ROOT / "api" / "internal"
+    edit_once(internal / "ffx_provider.h", PROVIDER_ANCHOR, PROVIDER_INSERT + PROVIDER_ANCHOR, "edit 1 (provider stand-in)")
+    edit_once(internal / "ffx_internal_types.h", CONTEXT_SIZE_OLD, CONTEXT_SIZE_NEW, "edit 2 (context size)")
+    write_json(dest / "fetched.json", {"kit_files": len(used), "mit_listed": len(listed),
+                                       "tools": [{k: entries[n][k] for k in ("name", "url", "sha256")} for n in sorted(entries)]})
+    print(f"fsr_sdk: {len(used)} kit files (all on the MIT list of {len(listed)}) and miniz in {dest}")
+
+
+# ---------------------------------------------------------------------------------------------- SPIR-V reflection
+
+SPV_MAGIC = 0x07230203
+(OP_NAME, OP_ENTRY, OP_TYPE_IMAGE, OP_TYPE_SAMPLER, OP_TYPE_SAMPLED_IMAGE, OP_TYPE_ARRAY, OP_TYPE_RUNTIME_ARRAY, OP_TYPE_STRUCT,
+ OP_TYPE_POINTER, OP_CONSTANT, OP_VARIABLE, OP_DECORATE) = (5, 15, 25, 26, 27, 28, 29, 30, 32, 43, 59, 71)
+DEC_BLOCK, DEC_BUFFER_BLOCK, DEC_BINDING, DEC_SET = 2, 3, 33, 34
+SC_UNIFORM_CONSTANT, SC_UNIFORM, SC_STORAGE_BUFFER = 0, 2, 12
+KINDS = ("cb", "srv", "uav", "sampler")
+
+
+def spv_string(words):
+    raw = b"".join(struct.pack("<I", w) for w in words)
+    return raw.split(b"\0", 1)[0].decode("utf-8", "replace")
+
+
+def reflect(spv, what="SPIR-V"):
+    """The resources of one compute shader: {"entry": name, "cb"|"srv"|"uav"|"sampler": [(name, binding, count, set)]},
+    each list in binding order. Accepted: a little-endian SPIR-V module (magic 0x07230203) whose resource variables are
+    constant buffers (a Block struct in Uniform storage), sampled or storage images and samplers, alone or in a sized
+    array, each with a name and a Binding. Every other form (another byte order or magic, a cut module, a buffer or
+    combined image-sampler resource, a resource without name or binding) is refused."""
+    if len(spv) < 20 or len(spv) % 4:
+        raise Problem(f"{what}: not a SPIR-V module ({len(spv)} bytes)")
+    words = struct.unpack(f"<{len(spv) // 4}I", spv)
+    if words[0] != SPV_MAGIC:
+        raise Problem(f"{what}: not a little-endian SPIR-V module (magic {words[0]:#010x})")
+    names, types, consts, deco, variables, entries = {}, {}, {}, {}, [], []
+    i = 5
+    while i < len(words):
+        count, op = words[i] >> 16, words[i] & 0xFFFF
+        if count == 0 or i + count > len(words):
+            raise Problem(f"{what}: instruction at word {i} is cut or has no length")
+        a = words[i + 1:i + count]
+        if op == OP_NAME:
+            names[a[0]] = spv_string(a[1:])
+        elif op == OP_ENTRY:
+            entries.append(spv_string(a[2:]))
+        elif op == OP_DECORATE:
+            deco.setdefault(a[0], {})[a[1]] = a[2] if len(a) > 2 else True
+        elif op == OP_TYPE_IMAGE:
+            types[a[0]] = ("image", a[2], a[6])  # dimension, sampled (1 = with a sampler, 2 = storage)
+        elif op == OP_TYPE_SAMPLER:
+            types[a[0]] = ("sampler",)
+        elif op == OP_TYPE_SAMPLED_IMAGE:
+            types[a[0]] = ("sampled_image",)
+        elif op == OP_TYPE_ARRAY:
+            types[a[0]] = ("array", a[1], a[2])
+        elif op == OP_TYPE_RUNTIME_ARRAY:
+            types[a[0]] = ("runtime_array", a[1])
+        elif op == OP_TYPE_STRUCT:
+            types[a[0]] = ("struct",)
+        elif op == OP_TYPE_POINTER:
+            types[a[0]] = ("pointer", a[1], a[2])
+        elif op == OP_CONSTANT:
+            consts[a[1]] = a[2]
+        elif op == OP_VARIABLE:
+            variables.append((a[1], a[0], a[2]))
+        i += count
+    if len(entries) != 1:
+        raise Problem(f"{what}: {len(entries)} entry points, expected 1")
+    out = {"entry": entries[0], **{k: [] for k in KINDS}}
+    for var, ptr, storage in variables:
+        if storage not in (SC_UNIFORM_CONSTANT, SC_UNIFORM, SC_STORAGE_BUFFER):
+            continue
+        t = types.get(ptr)
+        if t is None or t[0] != "pointer":
+            raise Problem(f"{what}: variable {var} has no pointer type")
+        tid, count = t[2], 1
+        if types.get(tid, ("?",))[0] == "array":
+            if types[tid][2] not in consts:
+                raise Problem(f"{what}: variable {var}: array length is not a plain constant")
+            tid, count = types[tid][1], consts[types[tid][2]]
+        base = types.get(tid, ("?",))
+        name = names.get(var) or names.get(tid) or ""
+        if storage == SC_UNIFORM and base[0] == "struct" and DEC_BLOCK in deco.get(tid, {}):
+            kind = "cb"
+        elif storage == SC_UNIFORM_CONSTANT and base[0] == "image" and base[1] != 5 and base[2] == 1:
+            kind = "srv"
+        elif storage == SC_UNIFORM_CONSTANT and base[0] == "image" and base[1] != 5 and base[2] == 2:
+            kind = "uav"
+        elif storage == SC_UNIFORM_CONSTANT and base[0] == "sampler":
+            kind = "sampler"
+        else:
+            raise Problem(f"{what}: resource {name or var!r} is of a kind this build does not handle "
+                          f"({base[0]}, storage class {storage})")
+        d = deco.get(var, {})
+        if not name or DEC_BINDING not in d:
+            raise Problem(f"{what}: resource {name or var!r} has no name or no binding")
+        out[kind].append((name, d[DEC_BINDING], count, d.get(DEC_SET, 0)))
+    for k in KINDS:
+        out[k].sort(key=lambda r: (r[3], r[1]))
+        if len({(r[3], r[1]) for r in out[k]}) != len(out[k]):
+            raise Problem(f"{what}: two {k} resources share a binding")
+    return out
+
+
+# ---------------------------------------------------------------------------------------------- shaders
+
+def kit_dir(dest):
+    return dest / "src" / "kit" / KIT_ROOT
+
+
+def upscaler_passes(dest, blob_file):
+    """(base pass names, option macro names in key order) of one upscaler, read from its shader blob file: the tables it
+    includes and the options its key macro sets. A pass without all three variant tables, or no option, is refused."""
+    path = kit_dir(dest) / "upscalers/fsr3/internal" / blob_file
+    try:
+        text = path.read_text()
+    except (OSError, UnicodeDecodeError) as e:
+        raise Problem(f"{blob_file} cannot be read ({e}); run `tools/pc/fsr_sdk.py fetch` first", 2)
+    included = re.findall(r"^#include <(ffx_\w+)_permutations\.h>", text, re.M)
+    base = [n for n in included if not n.endswith(tuple("_" + v for v in VARIANTS))]
+    for n in base:
+        missing = [v for v in VARIANTS if f"{n}_{v}" not in included]
+        if missing:
+            raise Problem(f"{blob_file}: pass {n} has no {'/'.join(missing)} table include (the kit's layout changed)")
+    if len(base) * (len(VARIANTS) + 1) != len(included) or len(set(included)) != len(included):
+        raise Problem(f"{blob_file}: {len(included)} table includes do not form {len(base)} passes of {len(VARIANTS) + 1}")
+    options = list(dict.fromkeys(re.findall(r"\bkey\.(FFX_\w+_OPTION_\w+)\s*=", text)))
+    if not base or not options or len(options) > MAX_OPTIONS:
+        raise Problem(f"{blob_file}: {len(base)} passes and {len(options)} permutation options (expected some, at most {MAX_OPTIONS})")
+    return base, options
+
+
+def include_dirs(dest):
+    k = kit_dir(dest)
+    return [k / "api/internal/gpu", k / "upscalers/fsr3/include/gpu"]
+
+
+def used_options(source, options, dirs):
+    """The options whose name occurs in `source` or in a file it includes (by text, so never fewer than the compiler
+    sees). An include that cannot be found makes every option count."""
+    seen, todo, text = set(), [Path(source)], []
+    complete = True
+    while todo:
+        p = todo.pop()
+        if p in seen:
+            continue
+        seen.add(p)
+        try:
+            t = p.read_text(errors="replace")
+        except OSError:
+            complete = False
+            continue
+        text.append(t)
+        for inc in re.findall(r'^\s*#\s*include\s*"([^"]+)"', t, re.M):
+            hit = next((d / inc for d in [p.parent, *dirs] if (d / inc).is_file()), None)
+            if hit is None:
+                complete = False
+            else:
+                todo.append(hit.resolve())
+    joined = "\n".join(text)
+    return [o for o in options if not complete or re.search(rf"\b{re.escape(o)}\b", joined)]
+
+
+def glslang_command(glslang, source, out, defines, dirs):
+    cmd = [glslang, "-D", "-V", "-S", "comp", "-e", "CS", "--target-env", "vulkan1.2", "--hlsl-iomap"]
+    for what, shift in SHIFTS.items():
+        cmd += [f"--shift-{what}-binding", str(shift)]
+    cmd += [f"-D{d}" for d in defines] + [f"-I{d}" for d in dirs] + ["-o", out, source]
+    return cmd
+
+
+def c_ident(text):
+    return re.sub(r"[^0-9A-Za-z_]", "_", text)
+
+
+def c_string(text):
+    if not re.fullmatch(r"[\x20-\x7e]*", text) or '"' in text or "\\" in text:
+        raise Problem(f"a resource name cannot go into a C string: {text!r}")
+    return f'"{text}"'
+
+
+def table_header(name, options, blobs, indirection):
+    """The text of <name>_permutations.h: the key union, the blob externs, the reflection arrays and the two tables."""
+    out = [f"// Generated by tools/pc/fsr_sdk.py from {name}.hlsl (AMD FidelityFX SDK, MIT) compiled with glslang: our stand-in",
+           "// for the table AMD's own shader tool writes. Never in git.", "#pragma once", '#include "mml_ffx_permutation.h"', "",
+           f"typedef union {name}_PermutationKey {{", "    struct {"]
+    out += [f"        uint32_t {o} : 1;" for o in options]
+    out += ["    };", "    uint32_t index;", f"}} {name}_PermutationKey;", "", 'extern "C" {']
+    out += [f"extern const uint8_t g_{name}_blob_{i}[];" for i in range(len(blobs))]
+    out += ["}", ""]
+    rows = []
+    for i, b in enumerate(blobs):
+        r = b["reflection"]
+        cells = [f"g_{name}_blob_{i}", str(b["size"]), c_string(r["entry"]), str(len(r["cb"])), str(len(r["srv"])), str(len(r["uav"])),
+                 "0", "0", str(len(r["sampler"])), "0"]
+        arrays = {}
+        for kind in KINDS:
+            res = r[kind]
+            for col, (ctype, values) in enumerate((("const char*", [c_string(x[0]) for x in res]), ("const uint32_t", [str(x[1]) for x in res]),
+                                                   ("const uint32_t", [str(x[2]) for x in res]), ("const uint32_t", [str(x[3]) for x in res]))):
+                if res:
+                    sym = f"g_{name}_{i}_{kind}_{col}"
+                    out.append(f"static {ctype} {sym}[] = {{ {', '.join(values)} }};")
+                    arrays[(kind, col)] = sym
+                else:
+                    arrays[(kind, col)] = "nullptr"
+        for kind in ("cb", "srv", "uav"):
+            cells += [arrays[(kind, c)] for c in range(4)]
+        cells += ["nullptr"] * 8  # buffers as SRV and UAV: none in these passes (reflect() refuses them)
+        cells += [arrays[("sampler", c)] for c in range(4)]
+        cells += ["nullptr"] * 4  # ray tracing structures: none
+        rows.append("    { " + ", ".join(cells) + " },")
+    out += ["", f"static const MmlFfxPermutationInfo g_{name}_PermutationInfo[] = {{", *rows, "};", "",
+            f"static const uint32_t g_{name}_IndirectionTable[] = {{ {', '.join(map(str, indirection))} }};", ""]
+    return "\n".join(out)
+
+
+COMMON_HEADER = """// Generated by tools/pc/fsr_sdk.py: the row type of our permutation tables (the field names are the ones the kit's
+// POPULATE_SHADER_BLOB_FFX macro reads). Never in git.
+#pragma once
+#include <stdint.h>
+typedef struct MmlFfxPermutationInfo {
+    const uint8_t* blobData; uint32_t blobSize; const char* entryName;
+    uint32_t numConstantBuffers, numSRVTextures, numUAVTextures, numSRVBuffers, numUAVBuffers, numSamplers, numRTAccelerationStructures;
+    const char** constantBufferNames; const uint32_t* constantBufferBindings; const uint32_t* constantBufferCounts; const uint32_t* constantBufferSpaces;
+    const char** srvTextureNames; const uint32_t* srvTextureBindings; const uint32_t* srvTextureCounts; const uint32_t* srvTextureSpaces;
+    const char** uavTextureNames; const uint32_t* uavTextureBindings; const uint32_t* uavTextureCounts; const uint32_t* uavTextureSpaces;
+    const char** srvBufferNames; const uint32_t* srvBufferBindings; const uint32_t* srvBufferCounts; const uint32_t* srvBufferSpaces;
+    const char** uavBufferNames; const uint32_t* uavBufferBindings; const uint32_t* uavBufferCounts; const uint32_t* uavBufferSpaces;
+    const char** samplerNames; const uint32_t* samplerBindings; const uint32_t* samplerCounts; const uint32_t* samplerSpaces;
+    const char** rtAccelerationStructureNames; const uint32_t* rtAccelerationStructureBindings;
+    const uint32_t* rtAccelerationStructureCounts; const uint32_t* rtAccelerationStructureSpaces;
+} MmlFfxPermutationInfo;
+"""
+
+
+def alias_header(name, variant):
+    return (f"// Generated by tools/pc/fsr_sdk.py: the {variant} variant of {name} is the plain one in this build (the 16-bit and\n"
+            f"// wave-64 shader variants need Microsoft's shader compiler). Never in git.\n#pragma once\n"
+            f"#include \"{name}_permutations.h\"\n"
+            f"static const auto& g_{name}_{variant}_PermutationInfo = g_{name}_PermutationInfo;\n"
+            f"static const auto& g_{name}_{variant}_IndirectionTable = g_{name}_IndirectionTable;\n")
+
+
+def build_glslang(dest, vk_dest, njobs):
+    out = dest / "bin" / "glslang-hlsl"
+    src = vk_dest / "src" / "glslang"
+    if not (src / "CMakeLists.txt").is_file():
+        raise Problem(f"no shader compiler source in {src}: run `make pc-vk-sdk` first", 2)
+    if out.is_file():
+        return out
+    tree = dest / "glslang-build"
+    run(["nice", "-n", "19", "cmake", "-S", src, "-B", tree, "-G", "Ninja"] + [f"-D{k}={v}" for k, v in GLSLANG_OPTIONS.items()],
+        "shader compiler: configure")
+    run(["nice", "-n", "19", "cmake", "--build", tree, "-j", str(njobs), "--target", "glslang-standalone"], "shader compiler: build")
+    built = next((p for p in (tree / "StandAlone" / "glslang", tree / "StandAlone" / "glslangValidator") if p.is_file()), None)
+    if built is None:
+        raise Problem(f"shader compiler: the build left no StandAlone/glslang in {tree}")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    part = out.with_name(out.name + ".part")
+    shutil.copyfile(built, part)
+    os.chmod(part, 0o755)
+    part.replace(out)
+    return out
+
+
+def build_shaders(dest, glslang, njobs):
+    """Compiles every pass of both upscalers for every value of its permutation key, writes gen/ and shaders.json."""
+    if read_json(dest / "fetched.json") is None:
+        raise Problem(f"{dest} holds no fetched kit: run `tools/pc/fsr_sdk.py fetch` first", 2)
+    (dest / "shaders.json").unlink(missing_ok=True)
+    gen = dest / "gen"
+    shutil.rmtree(gen, ignore_errors=True)
+    (gen / "spv").mkdir(parents=True)
+    dirs = include_dirs(dest)
+    version = run([glslang, "--version"], "shader compiler: version", capture=True).splitlines()[0].strip()
+    work, plan = [], {}
+    for prefix, blob_file in UPSCALERS:
+        passes, options = upscaler_passes(dest, blob_file)
+        for name in passes:
+            source = kit_dir(dest) / "upscalers/fsr3/internal/shaders" / f"{name}.hlsl"
+            if not source.is_file():
+                raise Problem(f"{blob_file} names pass {name} but the kit has no shaders/{name}.hlsl")
+            used = used_options(source, options, dirs)
+            combos = {}
+            for index in range(1 << len(options)):
+                bits = {o: (index >> n) & 1 for n, o in enumerate(options)}
+                sig = tuple(bits[o] for o in used)
+                if sig not in combos:
+                    out = gen / "spv" / f"{name}_{len(combos)}.spv"
+                    combos[sig] = out
+                    work.append((name, out, glslang_command(glslang, source, out, [*SHADER_DEFINES, *(f"{o}={v}" for o, v in bits.items())], dirs)))
+            plan[name] = (prefix, options, used, combos)
+
+    def compile_one(item):
+        name, out, cmd = item
+        run(cmd, f"shader {name} ({out.name})")
+        if not out.is_file():
+            raise Problem(f"shader {name}: the compiler wrote no {out.name}")
+
+    with ThreadPoolExecutor(max_workers=njobs) as pool:
+        list(pool.map(compile_one, work))
+    (gen / "mml_ffx_permutation.h").write_text(COMMON_HEADER)
+    (gen / "git_hash_branch.h").write_text("/* fsr_sdk.py: the kit's own build writes its git revision here; ours has none */\n")
+    (gen / "miniz_export.h").write_text("/* fsr_sdk.py: miniz's CMake build writes this; a static build exports nothing */\n#define MINIZ_EXPORT\n")
+    summary, asm = {}, {prefix: [] for prefix, _ in UPSCALERS}
+    for name, (prefix, options, used, combos) in plan.items():
+        blobs, by_hash, slot = [], {}, {}
+        for sig, path in combos.items():
+            data = path.read_bytes()
+            digest = hashlib.sha256(data).hexdigest()
+            if digest not in by_hash:
+                by_hash[digest] = len(blobs)
+                blobs.append({"path": path, "size": len(data), "sha256": digest, "reflection": reflect(data, f"shader {name} ({path.name})")})
+            slot[sig] = by_hash[digest]
+        indirection = []
+        for index in range(1 << len(options)):
+            bits = {o: (index >> n) & 1 for n, o in enumerate(options)}
+            indirection.append(slot[tuple(bits[o] for o in used)])
+        (gen / f"{name}_permutations.h").write_text(table_header(name, options, blobs, indirection))
+        for v in VARIANTS:
+            (gen / f"{name}_{v}_permutations.h").write_text(alias_header(name, v))
+        for i, b in enumerate(blobs):
+            asm[prefix] += [f"    .balign 4\n    .globl g_{name}_blob_{i}\ng_{name}_blob_{i}:\n    .incbin \"{b['path']}\"\n"]
+        summary[name] = {"options_used": used, "compiled": len(combos), "blobs": [{"sha256": b["sha256"], "size": b["size"]} for b in blobs]}
+    for prefix, parts in asm.items():
+        (gen / f"mml_{prefix}_blobs.S").write_text(
+            "/* Generated by tools/pc/fsr_sdk.py: the SPIR-V blobs of one upscaler. Never in git. */\n"
+            "#ifdef __ELF__\n    .section .note.GNU-stack,\"\",@progbits\n#endif\n    .section .rodata\n" + "".join(parts))
+    write_json(dest / "shaders.json", {"compiler": version, "defines": list(SHADER_DEFINES), "shifts": SHIFTS, "passes": summary})
+    total = sum(len(s["blobs"]) for s in summary.values())
+    size = sum(b["size"] for s in summary.values() for b in s["blobs"])
+    print(f"fsr_sdk: {len(summary)} passes, {len(work)} compiles, {total} distinct SPIR-V blobs, {size} bytes ({version})")
+
+
+# ---------------------------------------------------------------------------------------------- library and test program
+
+def toolchain(target, env=None, root=ROOT):
+    """The programs of one target: {"cxx", "cc", "ar", "nm", "dlltool"} (dlltool for Windows only)."""
+    env = os.environ if env is None else env
+    if target == "linux":
+        tc = {"cxx": env.get("CXX", "g++"), "cc": env.get("CC", "gcc"), "ar": "ar", "nm": "nm"}
+    elif target == "windows":
+        mingw = Path(env.get("MML_MINGW") or root / "bin" / "mingw-w64")
+        prefix = mingw / "usr" / "bin" / f"{MINGW_TRIPLE}-"
+        tc = {k: f"{prefix}{v}" for k, v in (("cxx", "g++"), ("cc", "gcc"), ("ar", "ar"), ("nm", "nm"), ("dlltool", "dlltool"))}
+    else:
+        raise Problem(f"unknown target {target!r} (one of: {', '.join(TARGETS)})", 2)
+    for k in ("cxx", "cc", "ar", "nm"):
+        if shutil.which(tc[k]) is None:
+            raise Problem(f"target {target}: no {tc[k]} (the {k} program)", 2)
+    return tc
+
+
+def library_sources(dest):
+    k = kit_dir(dest)
+    cxx = sorted([*(k / "api/internal").glob("*.cpp"), *(k / "backend/vk").glob("*.cpp"), *(k / "upscalers/fsr3/internal").glob("*.cpp")])
+    cxx.append(SHIMS / "mml_ffx_providers.cpp")
+    c = [dest / "src/miniz" / n for n in ("miniz.c", "miniz_tdef.c", "miniz_tinfl.c")]
+    asm = sorted((dest / "gen").glob("mml_*_blobs.S"))
+    for p in [*cxx, *c]:
+        if not p.is_file():
+            raise Problem(f"source file missing: {p}")
+    if len(cxx) < 8 or len(asm) != len(UPSCALERS):
+        raise Problem(f"{len(cxx)} C++ files and {len(asm)} blob files: the kit is not fetched or its shaders are not built", 2)
+    return cxx, c, asm
+
+
+def compile_flags(dest, vk_dest, target):
+    k = kit_dir(dest)
+    inc = [k / "api/include", k / "api/internal", k / "backend/vk", k / "upscalers/include", k / "upscalers/fsr3/include",
+           k / "upscalers/fsr3/internal", dest / "gen", dest / "src/miniz", SHIMS, vk_dest / "include"]
+    common = ["-O2", "-w", "-DFFX_BACKEND_VK", "-DFFX_UPSCALER", "-DFFX_GCC", *(f"-I{i}" for i in inc)]
+    if target == "linux":
+        common += ["-fPIC", "-D__declspec(x)="]
+    else:
+        common += ["-DNOMINMAX", "-DWIN32_LEAN_AND_MEAN"]
+    cxx = ["-std=c++20", "-Wno-literal-suffix", "-include", SHIMS / "mml_ffx_shim.h", *common]
+    return cxx, common
+
+
+def build_library(dest, vk_dest, target, tc, njobs):
+    cxx_src, c_src, asm_src = library_sources(dest)
+    if not (vk_dest / "include/vulkan/vulkan.h").is_file():
+        raise Problem(f"no Vulkan headers in {vk_dest}: run `make pc-vk-sdk` first", 2)
+    cxx_flags, c_flags = compile_flags(dest, vk_dest, target)
+    obj = dest / "obj" / target
+    shutil.rmtree(obj, ignore_errors=True)
+    obj.mkdir(parents=True)
+    work = [(src, obj / f"{n:02d}_{src.stem}.o", [tc["cxx"], *cxx_flags, "-c", src]) for n, src in enumerate(cxx_src)]
+    work += [(src, obj / f"c_{src.stem}.o", [tc["cc"], *c_flags, "-c", src]) for src in c_src]
+    work += [(src, obj / f"s_{src.stem}.o", [tc["cc"], "-c", src]) for src in asm_src]
+    failures = []
+
+    def compile_one(item):
+        src, out, cmd = item
+        try:
+            run([*cmd, "-o", out], f"compile {src.name} ({target})")
+        except Problem as e:
+            failures.append(str(e))
+
+    with ThreadPoolExecutor(max_workers=njobs) as pool:
+        list(pool.map(compile_one, work))
+    if failures:  # every file is tried, so one run shows all that is wrong
+        raise Problem(f"{len(failures)} of {len(work)} files did not compile for {target}:\n" + "\n".join(failures))
+    lib = dest / "lib" / target / LIB_NAME
+    lib.parent.mkdir(parents=True, exist_ok=True)
+    lib.unlink(missing_ok=True)
+    run([tc["ar"], "rcs", lib, *(o for _, o, _ in work)], f"archive ({target})")
+    return lib, len(work)
+
+
+def vulkan_symbols(tc, objects):
+    """The Vulkan functions the given objects call directly (undefined `vk*` symbols), sorted."""
+    out = run([tc["nm"], "-u", *objects], "list undefined symbols", capture=True)
+    return sorted({m.group(1) for m in re.finditer(r"\bU\s+_?(vk[A-Z]\w+)\s*$", out, re.M)})
+
+
+def build_test(dest, vk_dest, target, tc, lib):
+    """Compiles and links tools/pc/fsr/fsrtest.cpp against the library. Linux links the system's Vulkan loader by its
+    run-time name; Windows links an import library made here from the list of Vulkan functions actually called (no
+    file of the Vulkan SDK or of Windows is needed to build)."""
+    k = kit_dir(dest)
+    exe = dest / "bin" / target / ("fsrtest.exe" if target == "windows" else "fsrtest")
+    exe.parent.mkdir(parents=True, exist_ok=True)
+    exe.unlink(missing_ok=True)
+    obj = dest / "obj" / target / "fsrtest.o"
+    flags = ["-std=c++20", "-O2", "-Wall", "-Wno-literal-suffix", f"-I{k / 'api/include'}", f"-I{k / 'upscalers/include'}", f"-I{vk_dest / 'include'}"]
+    flags += ["-D__declspec(x)="] if target == "linux" else ["-DNOMINMAX", "-DWIN32_LEAN_AND_MEAN"]
+    run([tc["cxx"], *flags, "-c", SHIMS / "fsrtest.cpp", "-o", obj], f"compile fsrtest.cpp ({target})")
+    if target == "linux":
+        loader = ctypes.util.find_library("vulkan")
+        if not loader:
+            raise Problem("no Vulkan loader library (libvulkan.so.1) on this system to link the test program against", 2)
+        run([tc["cxx"], obj, lib, f"-l:{loader}", "-lpthread", "-lm", "-o", exe], "link fsrtest (linux)")
+    else:
+        if shutil.which(tc["dlltool"]) is None:
+            raise Problem(f"target windows: no {tc['dlltool']}", 2)
+        symbols = vulkan_symbols(tc, [obj, lib])
+        if not symbols:
+            raise Problem("link fsrtest (windows): the objects call no Vulkan function (unexpected)")
+        deffile = dest / "obj" / target / "vulkan-1.def"
+        deffile.write_text("LIBRARY vulkan-1.dll\nEXPORTS\n" + "".join(f"    {s}\n" for s in symbols))
+        implib = dest / "obj" / target / "libvulkan-1.a"
+        run([tc["dlltool"], "-d", deffile, "-l", implib, "-D", "vulkan-1.dll"], "import library (windows)")
+        run([tc["cxx"], "-static", obj, lib, implib, "-o", exe], "link fsrtest (windows)")
+    if not exe.is_file():
+        raise Problem(f"link fsrtest ({target}): no {exe.name} was written")
+    return exe
+
+
+def built_files(dest, target):
+    return {"library": dest / "lib" / target / LIB_NAME, "test": dest / "bin" / target / ("fsrtest.exe" if target == "windows" else "fsrtest")}
+
+
+def build(dest, vk_dest, key, target, njobs, env=None):
+    (dest / f"built-{target}.json").unlink(missing_ok=True)
+    tc = toolchain(target, env)
+    if read_json(dest / "shaders.json") is None:
+        build_shaders(dest, build_glslang(dest, vk_dest, njobs), njobs)
+    lib, count = build_library(dest, vk_dest, target, tc, njobs)
+    exe = build_test(dest, vk_dest, target, tc, lib)
+    version = run([tc["cxx"], "--version"], f"compiler version ({target})", capture=True).splitlines()[0].strip()
+    record = {"key": key, "target": target, "compiler": version, "objects": count,
+              "files": {k: {"sha256": vk_sdk.sha256_of(p), "size": p.stat().st_size} for k, p in built_files(dest, target).items()}}
+    write_json(dest / f"built-{target}.json", record)
+    print(f"fsr_sdk: {target}: {count} objects, {lib.name} {record['files']['library']['size']} bytes, "
+          f"{exe.name} {record['files']['test']['size']} bytes ({version})")
+
+
+STATES = ("absent", "fetched", "shaders", "built")
+
+
+def missing(dest, key, target):
+    """What a complete folder for this key and target lacks (empty list = complete). The folder's states are closed:
+    absent, fetched (fetched.json), shaders (+ shaders.json), built (+ built-<target>.json of this key whose two files
+    exist with the recorded checksums). A record that is missing, unreadable, of another key or that disagrees with the
+    files is reported, never taken as complete."""
+    out = []
+    for name, hint in (("fetched.json", "fetch"), ("shaders.json", "build"), (f"built-{target}.json", "build")):
+        if read_json(dest / name) is None:
+            out.append(f"{name} (written by `{hint}`; missing or unreadable)")
+    for rel in ("licenses/FidelityFX-SDK/license.md", "licenses/FidelityFX-SDK/MIT.txt", "licenses/miniz/LICENSE"):
+        if not (dest / rel).is_file():
+            out.append(rel)
+    record = read_json(dest / f"built-{target}.json")
+    if record is not None:
+        if record.get("key") != key or record.get("target") != target:
+            out.append(f"built-{target}.json is of another pin, shim set or target")
+        files = record.get("files") if isinstance(record.get("files"), dict) else {}
+        for k, p in built_files(dest, target).items():
+            want = files.get(k, {}).get("sha256") if isinstance(files.get(k), dict) else None
+            if not p.is_file():
+                out.append(f"{p.relative_to(dest)} (missing)")
+            elif want is None or vk_sdk.sha256_of(p) != want:
+                out.append(f"{p.relative_to(dest)} (not the file the build recorded)")
+    return out
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("action", choices=("path", "fetch", "build", "check", "test-path"))
+    ap.add_argument("--archives", type=Path, help="fetch: a folder that already holds the pinned archives (no download)")
+    ap.add_argument("--target", choices=TARGETS, default="linux", help="build, check, test-path: the system to build for")
+    ap.add_argument("-j", type=int, default=jobs.PC_JOBS, help=f"build: parallel jobs (at most {jobs.PC_JOBS})")
+    a = ap.parse_args(argv)
+    try:
+        entries = lock_entries()
+        vk_entries = vk_sdk.lock_entries()
+        key = sdk_key(entries, vk_entries, own_files())
+        dest = sdk_dir(key)
+        if a.action == "path":
+            print(dest)
+        elif a.action == "test-path":
+            print(built_files(dest, a.target)["test"])
+        elif a.action == "fetch":
+            fetch(dest, entries, a.archives)
+        elif a.action == "build":
+            build(dest, vk_sdk.sdk_dir(vk_entries), key, a.target, max(1, min(a.j, jobs.PC_JOBS)))
+        else:
+            lacks = missing(dest, key, a.target)
+            if lacks:
+                print(f"fsr_sdk: {dest} is incomplete for {a.target}: " + "; ".join(lacks), file=sys.stderr)
+                print("fsr_sdk: run `make pc-fsr-sdk` (tools/pc/fsr_sdk.py fetch, then build)", file=sys.stderr)
+                return 3
+            print(f"fsr_sdk: {dest} complete for {a.target}")
+    except Problem as e:
+        print(f"fsr_sdk: error: {e}", file=sys.stderr)
+        return e.code
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
