@@ -857,7 +857,7 @@ int main(int argc, char **argv) {
     PcLauncherRequest launcher_request = PC_LAUNCHER_AUTO;
 #endif
     CardOpt card[2] = {{NULL, 0, 0}, {NULL, 0, 0}};
-    int blank[2];                       /* a card the settings or --cardN name that this start makes new */
+    int blank[2];                       /* a card with no 1.0 card and no 2.0 card yet: this start makes it, and says so */
 
 #if defined(PC_RELEASE) && !defined(_WIN32)
     if (dev_root_init(err, sizeof(err)) != 0) {
@@ -1570,8 +1570,7 @@ int main(int argc, char **argv) {
         return 2;
     }
     for (i = 0; i < 2; i++) {
-        blank[i] = player && card[i].path != NULL && card[i].path != user_paths.card1 && card[i].path != user_paths.card2 &&
-                   pc_cardhost_blank((uint32_t)i);
+        blank[i] = player && card[i].path != NULL && pc_cardhost_blank((uint32_t)i);
     }
     if (pc_cardhost_commit(err, sizeof(err)) != 0) {
         return setup_error("the memory cards", err);

@@ -151,7 +151,7 @@ Back up these files while the game is closed.
 Keep your existing card settings. The launcher, config and `--card1` or `--card2` take the
 original name, such as `my.mcd` (an already suffixed name is refused). Version 2.0 saves beside it in `my-2.0.mcd`, even with all
 options off. On first use it copies the whole original card, marking imported saves, or starts
-blank if the original is missing (and says so for a path of your own). It leaves the original unchanged. If import fails, close
+blank if the original is missing (and says so in its text output). It leaves the original unchanged. If import fails, close
 other instances and check the original file and available space before retrying.
 Scratch mode never saves changes. Developer defaults remain under `mml-port/cards/`.
 

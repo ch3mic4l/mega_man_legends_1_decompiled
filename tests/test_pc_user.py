@@ -741,6 +741,29 @@ def test_player_config_cards_use_host_paths_and_cli_overrides(disc, player_env, 
     assert (Path(player_env["XDG_DATA_HOME"]) / "mml-pc/card2-2.0.mcd").stat().st_size == 131072
 
 
+def test_a_missing_default_card_is_named_and_the_others_are_silent(disc, player_env, tmp_path):
+    settings(player_env, f"disc={disc}\n[cards]\ncard2=1\n")
+    data = Path(player_env["XDG_DATA_HOME"]) / "mml-pc"
+    old, new = [data / f"card{n}.mcd" for n in (1, 2)], [data / f"card{n}-2.0.mcd" for n in (1, 2)]
+    line = "pc_game: card {}: there is no 1.0 card {}: made a new, empty 2.0 card beside that name\n"
+
+    def said(*args):
+        p = run([PROGRAM, "--play", "--headless", "--frames", "1", *args], cwd=tmp_path, env=player_env)
+        assert p.returncode == 0, p.stderr
+        found = [n for n in (1, 2) if line.format(n, old[n - 1]) in p.stdout]
+        assert p.stdout.count("there is no 1.0 card") == len(found), p.stdout
+        return found
+
+    assert said("--card1-scratch", "--card2-scratch") == [] and not data.exists()
+    assert said("--no-card2") == [1] and new[0].is_file() and not new[1].exists()
+    assert said() == [2] and new[1].is_file()       # card 1 has its 2.0 card now
+    assert said() == []
+    for before, after in zip(old, new):             # a 1.0 card there: its copy is the first 2.0 card
+        after.unlink()
+        before.write_bytes(bytes(131072))
+    assert said() == [] and all(card.is_file() for card in new)
+
+
 @pytest.mark.parametrize("headless", [True, False], ids=["headless", "dummy-audio-device"])
 def test_player_volume_and_mute_preserve_ramhash_and_wav(disc, player_env, tmp_path, headless):
     cmd = [PROGRAM, "--play", "--no-launcher", "--frames", "60", "--card1-scratch"]
@@ -833,6 +856,19 @@ int main(void) {
     assert(pc_old_path_pick(old, 932, 0, NO, WHO) == PC_OLD_PATH_UNSURE);
     assert(pc_old_path_pick(old, 932, 0, YES, WHO) == PC_OLD_PATH_OLD);
     assert(pc_path_utf8("\xF0\x9F\x98\x80") && !pc_path_utf8("\xC0\xAF") && !pc_path_utf8("\xED\xA0\x80") && !pc_path_utf8("\xE3\x81"));
+    /* fixed bytes from the UTF-8 definition (RFC 3629): the first and last code point of each length and both sides of the surrogates */
+    static const char *const good[] = {
+        "", "\x01", "\x7F", "\xC2\x80", "\xC3\xA9", "\xDF\xBF", "\xE0\xA0\x80", "\xE6\x97\xA5", "\xED\x9F\xBF", "\xEE\x80\x80",
+        "\xEF\xBF\xBF", "\xF0\x90\x80\x80", "\xF0\x9F\x98\x80", "\xF4\x8F\xBF\xBF", "a\xC3\xA9/\xE6\x97\xA5\xF0\x9F\x98\x80.mcd"};
+    static const char *const bad[] = {
+        "\x80", "\xBF",                                                         /* a continuation byte alone */
+        "\xC0\x80", "\xC1\xBF", "\xE0\x80\x80", "\xE0\x9F\xBF", "\xF0\x80\x80\x80", "\xF0\x8F\xBF\xBF", /* overlong */
+        "\xED\xA0\x80", "\xED\xAF\xBF", "\xED\xB0\x80", "\xED\xBF\xBF",      /* surrogates */
+        "\xF4\x90\x80\x80", "\xF5\x80\x80\x80", "\xFF",                       /* past U+10FFFF, and no lead byte */
+        "\xC3", "\xE6", "\xE6\x97", "\xF0", "\xF0\x9F", "\xF0\x9F\x98",         /* cut at the end */
+        "\xC3/", "\xE6\x97/", "\xF0\x9F\x98/", "\xC3\xC3\xA9"};               /* cut by another character */
+    for (unsigned i = 0; i < sizeof(good) / sizeof(good[0]); i++) if (!pc_path_utf8(good[i])) return 10 + (int)i;
+    for (unsigned i = 0; i < sizeof(bad) / sizeof(bad[0]); i++) if (pc_path_utf8(bad[i])) return 100 + (int)i;
     return 0;
 }
 ''')
