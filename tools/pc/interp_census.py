@@ -249,6 +249,19 @@ def replay(release, binary):
         raise ValueError(f"release replay exit {rc}")
 
 
+def quick_inputs():
+    # Same New Game presses as pc_play_area2, then stay clear of the tutorial.
+    # Actor_try_move_back enters action 2. Actor_action_choose_by_facing
+    # (facing 2, phase <5) switches to action 5 when the modifier joins Down.
+    args = ["--press", "pass:235", "START,6", "--press", "pass:374", "CROSS,4",
+            "--press", "pass:395", "CROSS,4", "--press", "pass:611", "CROSS,4",
+            "--press", "pass:626", "START,5"]
+    for frame in range(750, 1700, 80):
+        args.extend(["--press", f"pass:{frame}", "DOWN,2",
+                     "--press", f"pass:{frame+2}", "DOWN+CIRCLE,8"])
+    return args
+
+
 def main():
     import release_check as release
     import interp_probe as probe
@@ -256,8 +269,7 @@ def main():
     runs = {}
     for name, args, end in [
             ("mouse", ["--aim-2.0", "--press-file", "config/pc_play_area2.press"], 1200),
-            ("quick", ["--press-file", "config/pc_play_area2.press", "--press", "pass:756", "L2,8",
-                       "--press", "pass:1300", "L2,8", "--press", "pass:1540", "L2,8"], 1800),
+            ("quick", quick_inputs(), 1800),
             ("opening", [], 12000)]:
         if name == "mouse":
             os.environ["N7_MOUSE"] = "1"
