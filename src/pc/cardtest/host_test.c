@@ -2111,6 +2111,11 @@ static void test_player_import(void) {
     elapsed += 4000;
     pc_hook_timer_quit();
     CHECK(pc_timer_read().milliseconds == 2200);
+    pc_hook_timer_start(0x80);
+    elapsed += 1000;
+    CHECK(pc_timer_read().milliseconds == 2200 && pc_timer_read().flags == CARD20_IMPORTED);
+    pc_hook_timer_quit();
+    CHECK(pc_timer_read().milliseconds == 2200 && pc_timer_read().flags == CARD20_IMPORTED);
     fd = cm_open(m, "bu00:BASLUS-00603-DASH04", 1);
     CHECK_EQ(cm_read(m, fd, data, CARD20_IMAGE), CARD20_IMAGE);
     CHECK_EQ(cm_close(m, fd), fd);

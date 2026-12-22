@@ -50,8 +50,9 @@ void pc_timer_stage(const uint8_t *image, const uint8_t *block) {
 }
 
 void pc_hook_timer_start(int restore) {
-    if (!timer.now) return;
-    timer.current = timer.saved = restore ? timer.pending : (Card20Extra){0};
+    /* The full restore byte marks the title intro and attract demo with bit 7. */
+    if (!timer.now || (restore & 0x80)) return;
+    timer.current = timer.saved = (restore & 1) ? timer.pending : (Card20Extra){0};
     timer.pending = (Card20Extra){0};
     timer.last = timer.now();
     timer.playing = 1;
