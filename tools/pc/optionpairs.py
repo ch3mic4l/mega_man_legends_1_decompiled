@@ -110,7 +110,7 @@ def load_routes(path=ROUTES, root=ROOT):
     doc = load_yaml(path, ["card", "routes", "waits"])
     routes = {}
     for name, e in doc["routes"].items():
-        if not set(e) <= {"what", "from", "press", "frames", "marks", "unequal", "card", "after", "card_files"}:
+        if not set(e) <= {"what", "press", "frames", "marks", "unequal", "after", "card_files"}:
             raise SetupError(f"{path}: {name}: an unknown field")
         presses = pressscript.parse_script((root / e["press"]).read_text(), min_hold=1)
         moments = [p["spec"] for p in presses]
@@ -544,16 +544,17 @@ def named_tests(tests):
 # --- the command ----------------------------------------------------------------------------------------------------------------------------------
 
 def make_card(program, recipe, disc, work):
-    """The memory card the routes start with, made by the game from a new game: its file in the run folder."""
+    """The memory card the routes start with, made by the game itself on the way from a new game: its file in the run folder."""
     name = f"optionpairs-{work.name}.mcd"
     made = ROOT / "build/pc/cards" / name
     made.parent.mkdir(parents=True, exist_ok=True)
     env = {**os.environ, "OPTIONPAIRS_LOG": str(work / "card.rec"), "SDL_VIDEO_DRIVER": "dummy", "SDL_AUDIO_DRIVER": "dummy",
            "ASAN_OPTIONS": "detect_leaks=0"}
-    p = subprocess.run([str(program), "--chd", str(disc), "--no-audio", "--no-card2", "--press-file", str(ROOT / recipe["press"]), "--save-at",
-                        recipe["at"], "0", "--save-card", name, *shlex.split(recipe["place"]), "--frames", "60000"], cwd=ROOT, env=env,
+    p = subprocess.run([str(program), "--chd", str(disc), "--no-audio", "--no-card2", "--press-file", str(ROOT / recipe["press"]), "--save-card",
+                        name, *shlex.split(recipe["saves"]), "--frames", "60000"], cwd=ROOT, env=env,
                        capture_output=True, text=True, timeout=1800)
-    if p.returncode or not re.search(r"^pc_game: saved .* result 0", p.stdout, re.M) or card_files(made) != 1:
+    saved = re.findall(r"^pc_game: saved .* result (-?\d+)$", p.stdout, re.M)
+    if p.returncode or saved != ["0"] * recipe["files"] or card_files(made) != recipe["files"]:
         raise SetupError(f"making the card: exit {p.returncode}: {(p.stdout + p.stderr).strip()[-500:]}")
     return Path(shutil.move(made, work / "start.mcd"))
 

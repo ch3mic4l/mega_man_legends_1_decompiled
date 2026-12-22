@@ -1,8 +1,14 @@
 version: 1
-card: {press: config/pc_frame_newgame.press, at: "pass:3000", place: "--save-stage 3 --save-entry 1 --save-pos -3306,-1,1664,1024 --save-car 3,1"}
+# saves 1 and 3 of the card, made on the way from a new game: beside the support car (as config/release_milestones.yaml's support-card), and before
+# door 1 of stage 3's area 1 (docs/pc-playthrough.md, the walk to the city gate)
+card:
+  press: config/pc_play_citygate.press
+  saves: --save-at pass:26716 0 --save-at pass:26717 2 --save-entry 1 --save-pos -3306,-1,1664,1024 --save-pos 1450,-1,7400,2048 --save-car 3,1
+  files: 2
 waits: {pass: x}
 routes:
-  start: {what: x, press: config/pc_options_start.press, frames: 6000, marks: ["cd:9+380"]}
-  ruin: {what: x, press: config/pc_options_ruin.press, frames: 4000, marks: ["cd:9+20"]}
-  save: {what: x, press: config/pc_options_save.press, frames: 12500, marks: ["cd:9+380"], card_files: 2}
-  load: {what: x, press: config/pc_options_load.press, frames: 15000, marks: ["cd:9+380"], after: save, card_files: 3}
+  start: {what: x, press: config/pc_options_start.press, frames: 6800, marks: ["cd:9+380"]}
+  ruin: {what: x, press: config/pc_options_ruin.press, frames: 8000, marks: ["cd:9+20"]}
+  door: {what: x, press: config/pc_options_door.press, frames: 6500, marks: ["cd:9+380"]}
+  save: {what: x, press: config/pc_options_save.press, frames: 12500, marks: ["cd:9+380"], card_files: 3}
+  load: {what: x, press: config/pc_options_load.press, frames: 15000, marks: ["cd:9+380"], after: save, card_files: 4}
