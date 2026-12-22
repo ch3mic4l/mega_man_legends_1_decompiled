@@ -4,6 +4,7 @@ import hashlib
 import io
 import json
 import re
+import struct
 import sys
 import tarfile
 from pathlib import Path
@@ -964,6 +965,65 @@ def test_a_program_cut_short_is_refused(tmp_path, platform):
             dist.check_archive(make(tmp_path, files))
 
 
+def pe_without_payload():
+    """PE's headers with a last section that has no bytes in the file (as .bss): the file ends with the section table, at 136."""
+    return bytes(PE[:112]) + bytes(8) + bytes(PE[120:136])
+
+
+def elf_of(segments, sections, tail=b"", segsize=56):
+    """An x86-64 ELF: the header, `segments` program headers [(offset, size)] at 64, then `sections` empty section headers, `tail`."""
+    table = 64 + segsize * len(segments)
+    head = (b"\x7fELF\2\1\1" + bytes(9) + struct.pack("<HHIQQQIHHHHHH", 2, 0x3E, 1, 0, 64 if segments else 0, table, 0, 64,
+                                                       segsize if segments else 0, len(segments), 64, sections, 0))
+    loads = b"".join(struct.pack("<IIQQQQQQ", 1, 4, offset, 0, 0, size, size, 1).ljust(segsize, b"\0") for offset, size in segments)
+    return head + loads + bytes(64 * sections) + tail
+
+
+def elf_tables_first():
+    """The section table before the program headers, which end the file: the reverse of `elf_of`."""
+    head = bytearray(elf_of([(0, 64)], 1))
+    head[0x20:0x30] = struct.pack("<QQ", 128, 64)
+    return bytes(head[:64]) + bytes(64) + bytes(head[64:120])
+
+
+@pytest.mark.parametrize("kind, image, size", [
+    ("PE", pe_without_payload(), 136),                                  # the brief's case: the section table ends the file
+    ("PE", bytes(PE), 160),                                             # a payload ends it
+    ("ELF", elf_of([], 1), 128),                                        # the section table ends it, no program headers
+    ("ELF", elf_of([(0, 64)], 1), 184),
+    ("ELF", elf_tables_first(), 184),                                   # the program headers end it
+    ("ELF", elf_of([(0, 64), (240, 9)], 1, bytes(9)), 249),             # a segment no section covers ends it
+    ("ELF", ELF, len(ELF)),
+], ids=["pe-table", "pe-payload", "elf-sections", "elf-both", "elf-segment-table", "elf-segment", "elf-notes"])
+def test_a_program_cut_at_any_byte_is_refused(tmp_path, kind, image, size):
+    """`size` is written down here, not taken from cut_short: each length below it is refused, that one passes."""
+    assert len(image) == size and dist.exe_kind(image) == kind
+    path = tmp_path / "program"
+    for length in range(size):
+        path.write_bytes(image[:length])
+        assert dist.exe_kind(image[:length]) is None or dist.cut_short(image[:length], kind), length
+        assert dist.main(["--check-whole", str(path)]) == 1, length
+    path.write_bytes(image)
+    assert dist.cut_short(image, kind) is None and dist.main(["--check-whole", str(path)]) == 0
+
+
+def test_an_archive_with_a_program_cut_in_its_section_table_is_refused(tmp_path):
+    files = windows_files()
+    files[WIN] = pe_without_payload()
+    dist.check_archive(windows_zip(tmp_path, files))
+    for size in range(136):
+        files[WIN] = pe_without_payload()[:size]
+        with pytest.raises(dist.Refusal, match="cut short|not an x86-64"):
+            dist.check_archive(windows_zip(tmp_path, files))
+
+
+def test_program_headers_of_an_unknown_size_are_refused():
+    image = bytearray(elf_of([(0, 64)], 1))
+    image[0x36:0x38] = (55).to_bytes(2, "little")
+    assert "program headers cannot be read" in dist.cut_short(bytes(image), "ELF")
+    assert dist.cut_short(elf_of([(0, 64)], 1, segsize=64), "ELF") is None                       # larger ones are read by their size
+
+
 def test_cut_short_reads_every_table():
     pe = bytes(PE)
     assert dist.cut_short(pe, "PE") is None and dist.cut_short(ELF, "ELF") is None
@@ -997,6 +1057,44 @@ def test_an_empty_cut_or_changed_text_is_refused(tmp_path, platform, name, chang
     files[name] = change(files[name])
     with pytest.raises(dist.Refusal, match=re.escape(message)):
         dist.check_archive((write if platform == "linux" else windows_zip)(tmp_path, files))
+
+
+REVISION = "0123456789abcdef0123456789abcdef01234567"
+
+
+@pytest.mark.parametrize("platform, old, new, message", [
+    # the text that stands in for an unread value, word for word: the comparison alone finds no difference
+    ("windows", REVISION, "<40 hex digits>", "its source revision cannot be read"),
+    ("linux", REVISION, "<40 hex digits>", "its source revision cannot be read"),
+    ("linux", "glibc 2.43 or newer, e.g. Ubuntu 26.04 or newer", "glibc <version> or newer", "its glibc version cannot be read"),
+    # the nearest forms that are no revision and no version
+    ("windows", REVISION, REVISION[:-1], "its source revision cannot be read"),
+    ("windows", REVISION, REVISION.upper(), "its source revision cannot be read"),
+    ("windows", REVISION, "", "its source revision cannot be read"),
+    ("linux", "glibc 2.43 or", "glibc 2 or", "its glibc version cannot be read"),
+    ("linux", "glibc 2.43 or", "glibc  or", "its glibc version cannot be read"),
+])
+def test_a_readme_whose_revision_or_glibc_cannot_be_read_is_refused(tmp_path, platform, old, new, message):
+    files = good_files() if platform == "linux" else windows_files()
+    text = files["README-FIRST.txt"].decode()
+    assert text.count(old) == 1
+    files["README-FIRST.txt"] = text.replace(old, new).encode()
+    with pytest.raises(dist.Refusal, match=message):
+        dist.check_archive((write if platform == "linux" else windows_zip)(tmp_path, files))
+
+
+def test_a_readme_of_a_changed_tree_or_another_glibc_passes(tmp_path):
+    files = good_files()
+    for revision, glibc in ((REVISION + " (with uncommitted changes)", "2.43"), (REVISION, "2.39")):
+        files["README-FIRST.txt"] = dist.readme_text("linux", "1.0", revision, glibc).encode()
+        dist.check_archive(write(tmp_path, files))
+
+
+@pytest.mark.parametrize("version", ["<version>", "1.0 x", "-1.0", ".."])
+def test_a_name_whose_version_no_build_writes_is_refused(tmp_path, version):
+    files = dict(good_files(), **{"README-FIRST.txt": readme(version=version)})
+    with pytest.raises(dist.Refusal, match="not a mml-pc"):
+        dist.check_archive(write(tmp_path, files, top=f"mml-pc-{version}-linux-x86_64"))
 
 
 def test_no_build_path_to_look_for_is_refused(tmp_path):

@@ -64,6 +64,7 @@ import version20  # noqa: E402
 
 PLATFORM = "linux"
 ARCH = "x86_64"
+VERSION_RE = r"[A-Za-z0-9][A-Za-z0-9._+-]*"     # the version in an archive's name, when it is written and when it is checked
 # the program's name in the archives (user 2026-12-04, m7-rel10name1); the build outputs keep pc_game / pc_game.exe
 RELEASE_NAME = "Mega Man Legends"
 RELEASE_EXE = {"linux": RELEASE_NAME, "windows": RELEASE_NAME + ".exe"}
@@ -317,23 +318,29 @@ def exe_kind(data):
 
 
 def cut_short(data, kind):
-    """Why an x86-64 image of `kind` ('ELF' or 'PE') is not whole, or None: every section, an ELF's section table and a PE's symbol
-    and string tables must lie inside the file. A program cut short has a good header, and what is gone cannot be searched."""
+    """Why an x86-64 image of `kind` ('ELF' or 'PE') is not whole, or None: its headers to their last byte (an ELF's program and
+    section tables, a PE's section table), every section and segment, and a PE's symbol and string tables must lie inside the file. A
+    program cut short has a good header, and what is gone cannot be searched. The headers count for themselves (m7-winvk20afix2): the
+    last section need not have any bytes in the file."""
     try:
         if kind == "ELF":
-            table, = struct.unpack_from("<Q", data, 0x28)
-            size, count = struct.unpack_from("<HH", data, 0x3A)
+            segments, table = struct.unpack_from("<QQ", data, 0x20)
+            segsize, nsegments, size, count = struct.unpack_from("<HHHH", data, 0x36)
             if not count or size < 64:
                 return "it has no section table"
+            if nsegments and segsize < 56:
+                return "its program headers cannot be read"
             headers = [struct.unpack_from("<IIQQQQ", data, table + i * size) for i in range(count)]
-            ends = [table + count * size, *(h[4] + h[5] for h in headers if h[1] != 8)]          # 8: SHT_NOBITS, nothing in the file
+            loads = [struct.unpack_from("<QQQQ", data, segments + i * segsize + 8) for i in range(nsegments)]
+            ends = [table + count * size, *(h[4] + h[5] for h in headers if h[1] != 8),      # 8: SHT_NOBITS, nothing in the file
+                    *([segments + nsegments * segsize] if nsegments else []), *(offset + size for offset, _, _, size in loads)]
         else:
             pe = int.from_bytes(data[0x3C:0x40], "little")
             count, _, symbols, nsymbols, optional = struct.unpack_from("<HIIIH", data, pe + 6)
             if not count:
                 return "it has no section table"
             headers = [struct.unpack_from("<II", data, pe + 24 + optional + i * 40 + 16) for i in range(count)]
-            ends = [offset + size for size, offset in headers]
+            ends = [pe + 24 + optional + count * 40, *(offset + size for size, offset in headers)]
             if symbols:
                 strings = symbols + 18 * nsymbols
                 ends.append(strings + max(4, struct.unpack_from("<I", data, strings)[0]))
@@ -470,7 +477,7 @@ def version_info(explicit, platform=PLATFORM):
     if dirty:
         version += "-dirty"
         warnings.append("the tracked tree has uncommitted changes")
-    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._+-]*", version):
+    if not re.fullmatch(VERSION_RE, version):
         raise Refusal(f"version {version!r}: letters, digits and . _ + - only")
     revision = sha + (" (with uncommitted changes)" if dirty else "")
     return version, revision, warnings
@@ -653,13 +660,18 @@ def readme_text(platform, version, revision, glibc=""):
 
 def text_problems(platform, version, texts):
     """What is wrong with LICENSE and README-FIRST.txt: each must be ours, whole. The readme is written again for the archive's version
-    and compared line by line; only its revision and glibc version are taken from the text itself, and must look like one."""
+    and compared line by line; only its revision and, on Linux, its glibc version are taken from the text itself. One that cannot be
+    read there is a finding of its own: what stands in for it below only serves the message (m7-winvk20afix2)."""
     found = []
     if texts["LICENSE"] != (ROOT / "LICENSE").read_bytes():
         found.append("LICENSE: not the project's LICENSE file")
     text = texts["README-FIRST.txt"].decode("utf-8")
     revision = re.search(r"^Source revision: ([0-9a-f]{40}(?: \(with uncommitted changes\))?)", text, re.M)
     glibc = re.search(r"with glibc (\d+(?:\.\d+)+) or newer", text)
+    if not revision:
+        found.append("README-FIRST.txt: its source revision cannot be read")
+    if platform == "linux" and not glibc:
+        found.append("README-FIRST.txt: its glibc version cannot be read")
     lines = text.split("\n")
     want = readme_text(platform, version, revision[1] if revision else "<40 hex digits>", glibc[1] if glibc else "<version>").split("\n")
     if lines != want:
@@ -677,7 +689,7 @@ def check_archive(path, forbidden=None):
     platform, suffix = ("windows", ".zip") if windows else ("linux", ".tar.gz")
     if not forbidden:
         raise Refusal(f"{path.name}: no build path to look for")
-    named = re.fullmatch(rf"mml-pc-(.+)-{platform}-{ARCH}{re.escape(suffix)}", path.name)
+    named = re.fullmatch(rf"mml-pc-({VERSION_RE})-{platform}-{ARCH}{re.escape(suffix)}", path.name)
     if not named:
         raise Refusal(f"{path.name}: not a mml-pc-<version>-{platform}-{ARCH}{suffix} name")
     top = path.name[:-len(suffix)]
