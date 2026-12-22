@@ -1,5 +1,6 @@
 /* The WAV writer of the sound output (D9 S7): see wav_out.h. SDL-free. */
 #include "wav_out.h"
+#include "../path.h"
 
 #include "finalizer.h"
 
@@ -99,7 +100,7 @@ void pc_wav_header(u8 out[PC_WAV_HEADER_BYTES], u32 data_bytes) {
 /* ramhash's rule (resolve_output there): a file name, not a temporary file's, in a directory confined under <root>/build. */
 int pc_wav_resolve(const char *root, const char *file, PcOutName *name, char *err, size_t err_size) {
     char dir[PATH_MAX], normal[PATH_MAX], real_dir[PATH_MAX];
-    const char *slash = strrchr(file, '/');
+    const char *slash = pc_path_last_separator(file, PC_WINDOWS_PATHS);
     const char *base = file + (slash != NULL ? (size_t)(slash - file) + 1u : 0u);
     PcOutState state;
 
@@ -118,6 +119,8 @@ int pc_wav_resolve(const char *root, const char *file, PcOutName *name, char *er
     }
     if (slash == NULL) {
         snprintf(dir, sizeof(dir), ".");
+    } else if (PC_WINDOWS_PATHS && pc_path_drive(file) && slash == file + 2) {
+        snprintf(dir, sizeof(dir), "%.3s", file);
     } else if (slash == file) {
         snprintf(dir, sizeof(dir), "/");
     } else if ((size_t)(slash - file) >= sizeof(dir)) {
