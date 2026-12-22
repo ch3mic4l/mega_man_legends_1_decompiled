@@ -2,8 +2,8 @@
 
 #include <math.h>
 
-static int shift(const PcInterpCamera *camera, bool tile) {
-    return tile ? 0 : camera->shift & 31;
+static int shift(const PcInterpCamera *camera) {
+    return camera->shift & 31;
 }
 
 static bool same_transform(const PcInterpTransform *a, const PcInterpTransform *b) {
@@ -29,9 +29,9 @@ static void object_position(const PcInterpVertex *v, double out[3]) {
 static bool world_position(const PcInterpVertex *v, const PcInterpCamera *old,
                            const PcInterpCamera *now, double out[3]) {
     const int16_t (*r)[3] = now->view.r;
-    const int32_t *a = v->tile ? old->tile_tr : old->view.tr;
-    const int32_t *b = v->tile ? now->tile_tr : now->view.tr;
-    int delta = shift(old, v->tile) - shift(now, v->tile);
+    const int32_t *a = old->view.tr;
+    const int32_t *b = now->view.tr;
+    int delta = shift(old) - shift(now);
     double cof[3][3], det = 0;
     bool same = delta == 0;
     for (int i = 0; i < 3; i++) {
@@ -142,8 +142,8 @@ PcInterpMotion pc_interp_resolve(const PcInterpVertex *v, bool recorded,
     m.why = PC_RESOLVED;
     for (int i = 0; i < 3; i++) m.previous[i] = p[i];
     if (!stationary) m.from = project(old, p);
-    m.depth_from = ldexp(p[2], -shift(old, v->tile));
-    m.depth_to = ldexp(v->view[2], -shift(now, v->tile));
+    m.depth_from = ldexp(p[2], -shift(old));
+    m.depth_to = ldexp(v->view[2], -shift(now));
     return m;
 }
 
