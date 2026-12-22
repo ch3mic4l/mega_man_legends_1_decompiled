@@ -317,10 +317,19 @@ def test_every_job(brief, title):
 
 
 def test_job_spelling():
-    for suffix in ("FFFFFF", "12345", "abcdefg", "abc_def", ""):
-        errors, _, proven = check("PASS | t.py::test_exists MJS 261222-999999-" + suffix)
-        assert not proven and "malformed job ID" in errors[0][1]
+    bad = [
+        "261222-999999-FFFFFF", "261222-999999-12345", "261222-999999-abcdefg",
+        "261222-999999-abc_def", "261222-999999-",
+        "261222-99999-ffffff", "26122-999999-ffffff", "261222-9999999-ffffff",
+        "261222-999999", "261222-999999ffffff", "261222_999999_ffffff",
+        "261222\u2011999999\u2011ffffff",
+    ]
+    for token in bad:
+        errors, _, proven = check("PASS | t.py::test_exists MJS " + token)
+        assert not proven and "malformed job ID" in errors[0][1], (token, errors)
         print(errors)
+    for ok in ("2026-12-01..2026-12-22", "2026-2027", "20261201-20261222", "1000-2000", "10000-20000"):
+        assert check("PASS | t.py::test_exists " + ok) == ([], [], 1), ok
     decorated = ROW.replace(JOB, f"MJS`{JOB}`")
     assert check(decorated) == ([], [], 1)
     errors = check(decorated, output="unrelated")[0]

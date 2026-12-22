@@ -5,7 +5,13 @@ import re
 MATRIX = "Contract matrix"
 SITUATIONS = "Situations"
 JOB = re.compile(r"(?<![\w-])\d{6}-\d{6}-[0-9a-f]{6}(?![\w-])")
-JOB_LIKE = re.compile(r"\d{6}-\d{6}-[\w-]*")
+SEP = r"[-_\u2010-\u2014\u2212]"
+JOB_LIKE = re.compile(
+    rf"(?<![\w\u2010-\u2014\u2212-])(?:"
+    rf"\d{{4,8}}{SEP}\d{{4,8}}{SEP}[\w\u2010-\u2014\u2212-]*"
+    rf"|\d{{6}}{SEP}\d{{6}}(?:[0-9a-fA-F]{{6}}|[a-zA-Z_]\w*)?"
+    rf")(?![\w\u2010-\u2014\u2212-])"
+)
 QUOTE = re.compile(r'"([^"]+)"|“([^”]+)”')
 CODE = re.compile(r"`[^`]*`")
 UNKNOWN_JOB = object()
@@ -114,7 +120,7 @@ def test_exists(source, node):
 def job_status(row, records):
     """Validate every citation before considering the row's result or other evidence."""
     for match in JOB_LIKE.finditer(row):
-        if not JOB.match(row, match.start()):
+        if not JOB.fullmatch(match[0]):
             return f"{match[0]} malformed job ID", None
     if records is None:
         return None, NO_CLIENT
