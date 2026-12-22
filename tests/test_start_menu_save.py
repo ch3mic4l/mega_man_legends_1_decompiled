@@ -230,9 +230,15 @@ def ruin_walk(quick=False):
     from operator import xor
     from struct import unpack_from
 
-    def play(*args):
+    import os
+    import threading
+    sys.path.insert(0, str(ROOT / "tools/pc"))
+    import jev_run
+    import savesum_check
+
+    def play(*args, extra=()):
         result = subprocess.run([sys.executable, "tools/pc/game_run.py", "--timeout", "180",
-                                 "--trace-state", *args, "--", "--save-anywhere"],
+                                 "--trace-state", *args, "--", "--save-anywhere", *extra],
                                 cwd=ROOT, timeout=210, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         log = (ROOT / "build/pc/pc_game.log").read_text()
         events = [line for line in log.splitlines() if "pc_game: START " in line and "cursor" not in line]
@@ -283,18 +289,27 @@ def ruin_walk(quick=False):
         assert unpack_from("<hhh2xH", card, 0x21C0) == entry[2:]
         assert unpack_from("<h", card, 0x21CC)[0] == int(choice["life"])
         assert unpack_from("<i", card, 0x2184)[0] == int(choice["zenny"])
-        log = play(*mount, "--press", "cd:9+400", "START", "--press", "cd:9+700", "DOWN",
-                   "--press", "cd:9+800", "CROSS", "--press", "cd:9+1100", "CROSS",
-                   "--press", "cd:9+1300", "CROSS", "--press", "cd:9+1500", "CROSS", "--frames", "7000")
-        assert "main state 3 step 2" in log
-        loaded = worlds(log, "spawn")[0]
-        # Boot also visits 3/0 before Continue has read the card. Check
-        # the first placement after the loader supplies its stage request.
-        placed = worlds(log.split("START world spawn ", 1)[1], "placed")[0]
-        assert placed["entry"] == choice["entry"]
-        assert placed["pose"] == ",".join(map(str, entry[2:])), placed
-        for key in ("entry", "flags", "items", "zenny", "life"):
-            assert loaded[key] == choice[key], (key, loaded[key], choice[key])
+
+        def continue_slot(choice, slot):
+            name = f"BASLUS-00603-DASH0{slot}"
+            assert savesum_check.check_card(active.read_bytes(), name) == [(name, [])]
+            moves = [arg for i in range(slot) for arg in ("--press", f"cd:9+{1250+i*50}", "DOWN")]
+            entry = tuple(map(int, choice["entry"].split(",")))
+            log = play(*mount, "--press", "cd:9+400", "START", "--press", "cd:9+700", "DOWN",
+                       "--press", "cd:9+800", "CROSS", "--press", "cd:9+1100", "CROSS",
+                       *moves, "--press", "cd:9+1550", "CROSS", "--press", "cd:9+1750", "CROSS", "--frames", "7000")
+            assert "main state 3 step 2" in log
+            loaded = worlds(log, "spawn")[0]
+            # Boot also visits 3/0 before Continue has read the card. Check
+            # the first placement after the loader supplies its stage request.
+            placed = worlds(log.split("START world spawn ", 1)[1], "placed")[0]
+            assert placed["entry"] == choice["entry"]
+            assert placed["pose"] == ",".join(map(str, entry[2:])), placed
+            for key in ("entry", "flags", "items", "zenny", "life"):
+                assert loaded[key] == choice[key], (key, loaded[key], choice[key])
+            print("Checksum and Continue passed", name, flush=True)
+
+        continue_slot(choice, 0)
         print("Door save, second save and Continue passed", flush=True)
 
         for name, actions, expected in [
@@ -322,19 +337,74 @@ def ruin_walk(quick=False):
         log, _ = visit(["CROSS", "CROSS"] + CANCEL)
         assert "START card 1/3/1" in log and active.read_bytes() == full
         print("Full passed", flush=True)
-        active.write_bytes(card)
+        buttons = "CROSS TRIANGLE START SELECT LEFT RIGHT UP DOWN CIRCLE SQUARE L1 L2 R1 R2".split()
+        seen, pressed = set(), set()
+        writes = cancels = 0
         for n in range(20):
+            active.write_bytes(seed)
             rng = random.Random(20261222+n)
             start = rng.randrange(3452, 3502)
-            # Walk the three card choices, then deliberately select Cancel.
-            keys = rng.choices(["L1", "R1", "L2", "R2", "SQUARE", "CIRCLE"], k=rng.randrange(4, 13))
-            for at in sorted(rng.sample(range(len(keys)), rng.randrange(1, 4)), reverse=True):
-                keys[at:at] = ["DOWN", "UP"]
-            keys += CANCEL
-            print("Random visit", n, start, keys, flush=True)
-            visit(keys, start)
-            assert active.read_bytes() == card
-        print("20 random visits passed", flush=True)
+            # Weight confirm so some walks get past all three menus.
+            keys = rng.choices(buttons, weights=[9]+[1]*13, k=12)
+            ending = (["TRIANGLE"]*3 + ["CROSS"]*4 + CANCEL) * 3
+            sent = []
+            reopened = 0
+
+            def decide(state):
+                nonlocal reopened
+                if state["gmode"] == 6:
+                    if state["pass"] >= start+1300+400*len(sent):
+                        key = (keys + ending)[len(sent)]
+                        sent.append(key)
+                        return f"A {key} 6"
+                elif sent and state["gmode"] == 3 and not reopened:
+                    reopened = state["pass"]
+                    return "A START 6"
+                if reopened and state["pass"] >= reopened+500:
+                    return "Q reopened"
+                return "A - 1"
+
+            with tempfile.TemporaryDirectory(dir=temp) as folder:
+                pipes = [Path(folder)/p for p in ("states", "actions")]
+                for path in pipes:
+                    os.mkfifo(path)
+                fds = [os.open(path, os.O_RDWR) for path in pipes]
+                stop = threading.Event()
+                service = jev_run.PipeService(*fds, decide, stop)
+                service.start()
+                try:
+                    log = play(*mount, "--press-file", str(route), *presses(start, ["START"]),
+                               *presses(start+400, ["DOWN"]*5 + ["CROSS"], 100),
+                               "--frames", str(start+1800+400*(len(keys)+len(ending))),
+                               extra=("--jev-log", str(Path(folder)/"pad"), "--jev-from", str(start+1300),
+                                      "--jev-step", "16", "--jev-live", *map(str, pipes), "--jev-wait", "20"))
+                finally:
+                    stop.set()
+                    service.join()
+                    for fd in fds:
+                        os.close(fd)
+                    if service.error:
+                        raise service.error
+            states = re.findall(r"START card (\d+/\d+/\d+)", log)
+            print("Random visit", n, start, sent, states, flush=True)
+            assert reopened and sent and old.read_bytes() == seed
+            pressed.update(sent[:len(keys)])
+            seen.update(states)
+            choice = compare_visit(log)
+            slots = re.findall(r"START packing entrance .* slot=(\d+)", log)
+            assert len(slots) == states.count("1/5/4") == log.count("START packing entrance")
+            if slots:
+                assert active.read_bytes() != seed
+                for slot in sorted(set(slots)):
+                    continue_slot(choice, int(slot))
+                writes += 1
+            else:
+                assert active.read_bytes() == seed
+                cancels += 1
+        assert set(buttons) == pressed, pressed
+        assert {"1/1/1", "1/5/1", "1/5/2", "1/5/3", "1/5/4", "3/0/1"} <= seen, seen
+        assert writes and cancels
+        print("20 random visits passed", writes, "saved", cancels, "cancelled", flush=True)
 
 
 if __name__ == "__main__":

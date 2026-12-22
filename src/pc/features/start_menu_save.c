@@ -66,7 +66,6 @@ void pc_save_anywhere_trace(int enabled) {
     trace = enabled;
 }
 
-
 static int enabled(void) {
     return pc_option(PC_OPT_SAVE_ANYWHERE);
 }
@@ -220,18 +219,17 @@ void pc_hook_save_choice(int *flags) {
     }
 }
 
-
+extern u8 Save_selected_slot;
 void pc_hook_save_pack(unsigned char *image) {
     if (origin == MENU_SCREEN) {
         if (trace)
-            fprintf(stderr, "pc_game: START packing entrance for stage=%u area=%u\n",
-                    entrance.b16, entrance.b17);
+            fprintf(stderr, "pc_game: START packing entrance for stage=%u area=%u slot=%u\n",
+                    entrance.b16, entrance.b17, Save_selected_slot);
         /* PS1-layout: the position vector and yaw before Save_image_seal. */
         memcpy(image + 0x1C0, entrance.dst, sizeof(entrance.dst));
         memcpy(image + 0x1C8, &entrance.ang, sizeof(entrance.ang));
     }
 }
-
 
 extern u8 D_800C4C48;
 extern s32 Card_screen_state[];
