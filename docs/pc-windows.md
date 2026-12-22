@@ -47,7 +47,7 @@ and nm). The two generators run on the Windows build's own COFF objects (depende
 | `pc_xatest.exe`, `pc_xaplay.exe --dummy` | yes | **PASS (286 checks / 10 sectors, 80640 bytes)**; synthetic XA only |
 | `pc_padtest.exe`, `pc_padinput.exe` | yes | **PASS (211611 / 61911 checks)**; dummy video, virtual pad |
 | `pc_libgtetest.exe`, `pc_sndtest.exe` | yes | **PASS (29975 / 2936 checks)**; fatal and negative-access child controls run |
-| `pc_winpathstest.exe` | yes | **PASS (583 checks)**; included in `--tests` |
+| `pc_winpathstest.exe` | yes | **PASS (594 checks)**, the settings copy that never replaces a file among them (m7-testbuild20afix1); included in `--tests` |
 | `pc_cdtest.exe`, `pc_videotest.exe` | yes | **FAIL** (13 or 14 of 35370, 14 of 248): filesystem/CUE cases; dependencies 26 and 27 below; assertions retained |
 | `pc_cardtest.exe` | yes | **PASS (10193 checks)**, 162 of them the Windows card host's (`win-cardhost`); included in `--tests` since m7-win20a |
 | `pc_cdcheck.exe`, `pc_xacheck.exe`, `pc_datacheck.exe` | yes | input-driven diagnostic tools, outside `--tests`; no native correctness claim |
