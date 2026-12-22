@@ -600,6 +600,7 @@ static const struct {
     {"main_Nearobj_project_and_clear_vertices", functest_main_Nearobj_project_and_clear_vertices},
     {"main_Camera_get_shot_pitch", functest_main_Camera_get_shot_pitch},
     {"Pc_aim_hooks", functest_Pc_aim_hooks},
+    {"Pc_aim_lockon", functest_Pc_aim_lockon},
     {"Screen_curtain_draw", functest_Screen_curtain_draw},
     {"Nearobj_mask_clear", functest_Nearobj_mask_clear},
     {"Contact_reflect_speed", functest_Contact_reflect_speed},

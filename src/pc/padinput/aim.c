@@ -272,6 +272,54 @@ static void test_ignored(void) {
     CHECK(aim_is(0x0801, 0));
 }
 
+/* A fraction of a unit never crosses a pass that did not read the pad (the m7-aim20a review's finding 1); between passes that read it, it
+ * stays. At 50 % a count is half a unit. `text`: a text box is up during the ignored pass; else a scene, on the play screen. */
+static void fraction_case(int text) {
+    int heading = rec.rot.y, pitch = (int)pc_aim_pitch(), i;
+
+    game_pass(PLAY, 0);
+    /* half a unit in a pass that reads the pad is kept, and makes one unit with the next pass's half */
+    motion(1, -1);
+    game_pass(PLAY, 0);
+    CHECK(aim_is(heading, pitch));
+    motion(1, -1);
+    game_pass(PLAY, 0);
+    CHECK(aim_is(heading + 1, pitch + 1));
+    /* half a unit arrives in a pass that does not read the pad; the first pass that reads it again brings half a unit of its own:
+     * no turn, the old half is gone (kept, the two would be a unit); its own half stays for the pass after it */
+    if (text) pc_input_set_screen(PC_INPUT_TEXT);
+    motion(1, -1);
+    game_pass(SCENE, 0);
+    if (text) pc_input_set_screen(PC_INPUT_PLAY);
+    motion(1, -1);
+    game_pass(PLAY, 0);
+    CHECK(aim_is(heading + 1, pitch + 1));
+    motion(1, -1);
+    game_pass(PLAY, 0);
+    CHECK(aim_is(heading + 2, pitch + 2));
+    /* a half left by the last pass that read the pad does not cross the ignored passes either */
+    motion(1, -1);
+    game_pass(PLAY, 0);
+    CHECK(aim_is(heading + 2, pitch + 2));
+    if (text) pc_input_set_screen(PC_INPUT_TEXT);
+    for (i = 0; i < 2; i++) game_pass(SCENE, 0);
+    if (text) pc_input_set_screen(PC_INPUT_PLAY);
+    motion(1, -1);
+    game_pass(PLAY, 0);
+    CHECK(aim_is(heading + 2, pitch + 2));
+    /* back to where he was: that pass's half and five counts the other way are two whole units */
+    motion(-5, 5);
+    game_pass(PLAY, 0);
+    CHECK(aim_is(heading, pitch));
+}
+
+static void test_fraction(void) {
+    settings(50, 0, 100, 0);
+    fraction_case(0);
+    fraction_case(1);
+    settings(100, 0, 100, 0);
+}
+
 static void test_stick(VPad *pad) {
     int i;
 
@@ -337,6 +385,7 @@ void test_aim(VPad *pad) {
     test_mouse();
     test_stance_and_lock();
     test_ignored();
+    test_fraction();
     test_stick(pad);
 
     pc_aim_set(0);
