@@ -7,6 +7,7 @@
  * WRAP_HASH=1        one line per pass: the hash of the RAM image and of the VRAM; every run ends with both, chained over all passes, and the
  *                    second GPU's (`second`; the game's own when it is left out)
  * WRAP_ONLY=ID,ID    only these replays (their press file's name) are looked at; another one runs as pc_game would, without a report
+ * WRAP_RAM=N         the RAM image after pass N, into FILE.ram (game data: it stays in the job's folder)
  * WRAP_SHOTS=N,N..   the picture the game's GPU drew in each of these passes, 320 x 240 halfwords, into FILE.N.raw
  *
  * `read` counts the changed pixels a primitive painted with a texture that is the picture itself: a 15-bit page over the display buffers, read
@@ -77,7 +78,7 @@ static FILE *out;
 static char out_name[4096];
 static const char *shots;
 static int hashing, idle;
-static u32 pass;
+static u32 pass, ram_pass;
 static uint64_t ram_chain, vram_chain, second_chain;
 
 static uint64_t mix(const void *data, size_t bytes) {
@@ -402,6 +403,14 @@ static void end_of_pass(void) {
         fprintf(out, "HASH pass=%u ram=%016llx vram=%016llx\n", (unsigned)pass, (unsigned long long)ram, (unsigned long long)picture);
     }
     if (shots != NULL) shot();
+    if (ram_pass != 0 && ram_pass == pass) {
+        char name[4200];
+        FILE *f;
+
+        snprintf(name, sizeof(name), "%s.ram", out_name);
+        f = fopen(name, "wb");
+        if (f == NULL || fwrite(g_arena, 1, 0x200000, f) != 0x200000 || fclose(f) != 0) abort();
+    }
 }
 
 static void finish(void) {
@@ -439,6 +448,7 @@ static void begin(void) {
     fputc('\n', out);
     shots = getenv("WRAP_SHOTS");
     hashing = getenv("WRAP_HASH") != NULL;
+    if (getenv("WRAP_RAM") != NULL) ram_pass = (u32)strtoul(getenv("WRAP_RAM"), NULL, 10);
 }
 
 /* 1 when this run is to be looked at (WRAP_ONLY) */

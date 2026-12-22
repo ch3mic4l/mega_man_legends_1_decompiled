@@ -4,6 +4,7 @@ private copy, which draws every word the game sends a second time with the fix a
 
     .venv/bin/python tools/pc/wrap_compare.py long [--base REV] [--jobs N]    the three long captures of flicker.md
     .venv/bin/python tools/pc/wrap_compare.py arm off|on FOLDER [--part K/N | --only ID,ID]  every replay of the release check, one half
+    .venv/bin/python tools/pc/wrap_compare.py ram REPLAY FOLDER               is it the option that changes a replay's RAM? the words that differ
     .venv/bin/python tools/pc/wrap_compare.py judge OFF ON                    the two halves' folders compared (parts: subfolders)
     .venv/bin/python tools/pc/wrap_compare.py sheet REPLAY FIRST:LAST FILE    a picture sheet: two passes in a row, option off and on
 
@@ -191,12 +192,14 @@ def named(entries, ids):
 
 def arm(a, check):
     """One half of `all`: the whole release check with the probe as its program, the reports into the folder."""
-    link()
+    if not a.no_link:
+        link()
     program, shadow = PROBE, 'on'
     if a.arm == 'on':
         program, shadow = ROOT / 'build/pc/wrap_probe_on', 'none'
         program.write_text(f'#!/bin/sh\nexec {PROBE} "$@" {" ".join(ON)}\n')
         program.chmod(0o755)
+    shadow = a.shadow or shadow
     folder = Path(a.folder).absolute()
     folder.mkdir(parents=True)          # a new one: reports of another run must not be counted
     number, parts = map(int, a.part.split('/'))
@@ -208,7 +211,7 @@ def arm(a, check):
         total = len(doc['milestones'])
         doc['milestones'] = named(doc['milestones'], a.only.split(',')) if a.only else part(doc['milestones'], number, parts)
         print(f'wrap_compare: part {a.only or a.part}: {len(doc["milestones"])} of {total} replays', flush=True)
-        config = WORK / 'part.yaml'
+        config = WORK / f'part-{os.getpid()}.yaml'
         config.write_text(release.yaml.safe_dump(doc, sort_keys=False))
     env = {**os.environ, 'WRAP_OUT': str(folder / '%.txt'), 'WRAP_SHADOW': shadow}
     if a.only:
@@ -231,6 +234,38 @@ def reports(folder):
             raise ValueError(f'{folder}: two reports of {name}')
         found[name] = path
     return found
+
+
+def ram(a, check):
+    """Is it the option that changes the RAM of a replay, or is the replay not the same twice? Four runs, and where the first two differ."""
+    runs = {'off': ('off', 'none'), 'again': ('off', 'none'), 'shadowed': ('off', 'on'), 'on': ('on', 'none')}
+    folder = Path(a.folder).absolute()
+
+    def go(round_, env):
+        """One arm at a time links the probe; the plays run side by side."""
+        jobs = [(name, subprocess.Popen([sys.executable, __file__, 'arm', half, str(folder / round_ / name), '--only', a.replay, '--shadow', shadow,
+                                         '--jobs', '1', '--no-link'], cwd=ROOT, env={**os.environ, **env}, stdout=subprocess.PIPE, text=True))
+                for name, (half, shadow) in runs.items()]
+        for name, p in jobs:
+            out = p.communicate()[0]
+            if p.returncode:
+                raise ValueError(f'{round_} {name}: exit {p.returncode}: {out[-600:]}')
+        return {name: reports(folder / round_ / name)[a.replay] for name in runs}
+    link()
+    files = go('hash', {'WRAP_HASH': '1'})
+    first = {}
+    for name in ('again', 'shadowed', 'on'):
+        pairs = zip(rows(files['off'], 'HASH'), rows(files[name], 'HASH'))
+        first[name] = next((int(x['pass']) for x, y in pairs if x['ram'] != y['ram']), None)
+        check(first[name] is None, f'{a.replay}, {name} as off: the RAM after every pass; first difference at pass {first[name]}')
+    if any(first.values()):
+        at = min(n for n in first.values() if n)
+        files = go('dump', {'WRAP_RAM': str(at)})
+        images = {name: Path(f'{path}.ram').read_bytes() for name, path in files.items()}
+        for name in ('again', 'shadowed', 'on'):
+            words = [n for n in range(0, len(images['off']), 4) if images['off'][n:n + 4] != images[name][n:n + 4]]
+            print(f'  pass {at}, {name}: {len(words)} words differ from off: '
+                  + ', '.join(f'{0x80000000 + n:08x} {images["off"][n:n + 4][::-1].hex()}/{images[name][n:n + 4][::-1].hex()}' for n in words[:16]))
 
 
 def judge(a, check):
@@ -317,8 +352,13 @@ def main(argv=None):
     p.add_argument('folder', help='a new one')
     p.add_argument('--part', default='1/1', metavar='K/N')
     p.add_argument('--only', metavar='ID,ID', help='these replays, not a part')
+    p.add_argument('--shadow', choices=('on', 'none'), help='with or without the second GPU (default: on for off, none for on)')
     p.add_argument('--timeout', type=int, default=7200, metavar='SECONDS', help='for one replay (long-play with the option off needs more)')
     p.add_argument('--jobs', type=int, default=8)
+    p.add_argument('--no-link', action='store_true', help='the probe is built already')
+    p = sub.add_parser('ram')
+    p.add_argument('replay')
+    p.add_argument('folder', help='a new one; it will hold RAM images: game data')
     p = sub.add_parser('judge')
     p.add_argument('off')
     p.add_argument('on')
@@ -330,7 +370,7 @@ def main(argv=None):
     WORK.mkdir(parents=True, exist_ok=True)
     check = Checks()
     try:
-        {'long': long, 'arm': arm, 'judge': judge, 'sheet': sheet}[a.mode](a, check)
+        {'long': long, 'arm': arm, 'ram': ram, 'judge': judge, 'sheet': sheet}[a.mode](a, check)
     except (ValueError, OSError, subprocess.CalledProcessError) as exc:
         print(f'wrap_compare: {exc}', file=sys.stderr)
         return 2
