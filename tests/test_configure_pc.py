@@ -498,7 +498,8 @@ def test_closure_rule_stub_archive_and_the_game_program(tmp_path):
         fl = e[f"build/pc/closure/{obj}.o"][2]["cflags"].split()
         assert "-fno-builtin" in fl and "-foptimize-sibling-calls" in fl and "-Isrc/pc/runtime" in fl and "-Werror" in fl
     g = e["build/pc/pc_game"]
-    assert g[0] == "linkpcgame" and g[2]["objs"] == "build/pc/obj/src/pc/game/frontend.o build/pc/obj/src/pc/game/pc_main.o"
+    assert g[0] == "linkpcgame" and g[2]["objs"] == ("build/pc/obj/src/pc/features/version/version.o "
+                                                     "build/pc/obj/src/pc/game/frontend.o build/pc/obj/src/pc/game/pc_main.o")
     # libpcstubs.a last: the table and the stubs resolve what the game objects leave undefined; the group lets libgame.a and libpcrt.a
     # refer back and forth (libgame needs the HLE, the HLE needs the game's data)
     assert g[2]["libs"] == "build/pc/libpcsdl.a build/pc/libpcrt.a build/pc/libgame.a build/pc/libpcovl.a build/pc/libpcstubs.a" and g[2]["syms"] == "build/pc/syms.ld"
@@ -841,7 +842,7 @@ def test_without_a_selftest_the_default_is_the_libraries(tmp_path):
                                                   and "xatest" not in f and "xacheck" not in f and "xaplay" not in f
                                                   and "padtest" not in f and "padinput" not in f and "datatest" not in f
                                                       and "datacheck" not in f and "santest" not in f and "threadtest" not in f and "sndtest" not in f and "sputest" not in f and "/sdl/" not in f
-                                                      and "pc_main" not in f and "frontend" not in f and "videotest" not in f and "functest" not in f and "cardtest" not in f])
+                                                      and "pc_main" not in f and "features/version/" not in f and "frontend" not in f and "videotest" not in f and "functest" not in f and "cardtest" not in f])
     assert "default libs" in text and "pc_selftest" not in text and "pc_gputest" not in text
     assert "pc_gpusoft" not in text and "pc_gtetest" not in text
 

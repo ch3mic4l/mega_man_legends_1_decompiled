@@ -1050,7 +1050,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     tht_objs = objects(threadtest, lambda rel: rt_flags)
     launcher = "src/pc/launcher"
     with_launcher = not callmap and (root / launcher / "launcher.cpp").is_file()
-    pcg_objs = objects(pcgame, lambda rel: rt_flags + [root_define] + version_include(b, rel) +
+    pcg_objs = objects(pcgame, lambda rel: rt_flags + (version_include(b, rel) or [root_define]) +
                        (["-DPC_GAME_LAUNCHER"] if with_launcher else []))
     release_objs = []
     if pcgame and not sanitize and not callmap:
