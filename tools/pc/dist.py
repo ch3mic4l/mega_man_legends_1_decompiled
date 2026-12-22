@@ -157,7 +157,7 @@ The default data root is the folder containing the program, independent of
 where it is started. Keep that folder writable: build holds output files.
 --data-root DIR selects another existing data root with its own disks/us.
 With HOME unset, settings and cards use %APPDATA%/mml-pc (config.ini,
-card1.mcd, card2.mcd). An absolute HOME uses .config/mml-pc and
+card1-2.0.mcd, card2-2.0.mcd). An absolute HOME uses .config/mml-pc and
 .local/share/mml-pc under HOME; absolute XDG_CONFIG_HOME / XDG_DATA_HOME
 override those roots. Back up your cards.
 
