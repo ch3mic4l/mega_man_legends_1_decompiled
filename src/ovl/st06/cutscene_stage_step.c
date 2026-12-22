@@ -215,7 +215,8 @@ void St06_cutscene_stage_step(StgRec *rec) {
     case 13:
         mode = &D_800C356C;
         if (*mode == 2) {
-            Pool_defer_class20_free(PS1_P(u8, rec->f24));
+            /* START in phase 4 can precede the first spawn. The PS1 clears RAM at zero then. */
+            Pool_defer_class20_free(PS1_P_LOW(u8, rec->f24));
             Fog_first_setup();
             D_800A395C = 1;
             Camera_reset_to_player();
@@ -261,10 +262,11 @@ void St06_cutscene_stage_step(StgRec *rec) {
             PS1_P(StgRec, rec->f24)->f08 = PS1_P(StgRec, rec->f30)->f08 = 0;
             PS1_P(StgRec, rec->f24)->f0C = 0x46;
             PS1_P(StgRec, rec->f30)->f0C = 0x47;
-            PS1_P(StgRec, rec->f28)->f56 = 0;
-            PS1_P(StgRec, rec->f28)->vel_x = 0;
-            PS1_P(StgRec, rec->f2C)->f56 = 0;
-            PS1_P(StgRec, rec->f2C)->vel_x = 0;
+            /* This phase spawns slots 0, 4, 5 and 3. An early skip can leave 1 and 2 empty. */
+            PS1_P_LOW(StgRec, rec->f28)->f56 = 0;
+            PS1_P_LOW(StgRec, rec->f28)->vel_x = 0;
+            PS1_P_LOW(StgRec, rec->f2C)->f56 = 0;
+            PS1_P_LOW(StgRec, rec->f2C)->vel_x = 0;
             PS1_P(StgRec, rec->f30)->f56 = 0x800;
             PS1_P(StgRec, rec->f30)->vel_x = 0;
             Fade_start_task(1);
