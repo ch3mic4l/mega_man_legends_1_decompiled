@@ -624,3 +624,23 @@ def test_toolcarry6fix1_new_block_scope_prototype(repo):
     rc, out, err = run("--range", base, sha(), cwd=d)
     assert rc == 1, out + err
     assert any(line.startswith("LINT ") and "declared without parameters" in line for line in out.splitlines()), out
+
+
+@pytest.mark.parametrize("decl", ["char **argv", "char *argv[]", "char * /* vector */ * argv"])
+def test_main_argv(decl):
+    assert not lint(f'int main(int argc, {decl}) {{\n    return strcmp(argv[1], "--version");\n}}')
+
+
+@pytest.mark.parametrize("head, local", [
+    ("int helper(int argc, char **argv)", ""),
+    ("int main(int argc, char *argv)", ""),
+    ("int main(int argc, u8 **argv)", ""),
+    ("int main(char **argv, int argc)", ""),
+    ("int main(char **argv)", ""),
+    ("int main(int argc, char **argv, int extra)", ""),
+    ("int main(void)", "char *argv;"),
+    ("int main(int argc, char **argv)", "char *argv;"),
+])
+def test_record_named_argv(head, local):
+    source = f"{head} {{\n    {{ {local}\n        use(argv[1]);\n    }}\n}}"
+    assert any("argv[CONST]" in h for h in lint(source))
