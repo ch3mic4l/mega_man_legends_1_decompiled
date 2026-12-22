@@ -146,7 +146,6 @@
  * not writable: one `pc_game: setup error: ...` line on stderr); a runtime fatal (`ps1: ...`, a closure stub, a later checkpoint that
  * cannot be written) is an abort. Exit 1: the frame bound ended the run before a requested dump or the --support-at moment was reached. */
 #include "audio.h"
-#include "pc_hooks.h"
 #include "card_host.h"
 #include "kernel.h"
 #include "pc_card.h"
@@ -167,6 +166,7 @@
 #include "pad.h"
 #include "pad_phase.h"
 #include "pad_script.h"
+#include "pc_hooks.h"
 #include "ramhash.h"
 #include "runtime.h"
 #include "scene.h"
