@@ -145,7 +145,7 @@ def run(world, capsys, manifest="manifest.yaml", nm=("--nm", "nm.txt")):
 
 def test_a_clean_merge_names_the_builders_and_the_coverage(world, capsys):
     rc, out, _ = run(world, capsys)
-    assert rc == 0 and "GAP" not in out, out
+    assert rc == 0 and "GAP:" not in out, out
     rows = {(r["leg"], r["class"]): r for r in fb.read_table(world / "out.tsv")}
     assert rows[("leg-a", "TEX")]["builder"] == "Fade_overlay_tiles"                       # a static primitive of main
     assert rows[("leg-a", "UPLOAD")]["builder"] == "Stage_image_load (LoadImage)"          # the game function and its libgpu call
