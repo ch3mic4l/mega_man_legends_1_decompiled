@@ -1,5 +1,6 @@
 /* Keyboard and gamepad input for the pad core (pad_sdl.h; docs/pc-port.md, "Clock and pad"). */
 #include "pad_sdl.h"
+#include "../features/input/input_sdl.h"
 
 #include <stddef.h>
 #include <string.h>
@@ -9,7 +10,7 @@
 
 typedef struct {
     int source;    /* an SDL_Scancode or an SDL_GamepadButton */
-    u16 bit;       /* the PC_PAD_ bit it presses */
+    u32 bit;       /* the PC_PAD_ bit it presses, or PC_INPUT_OK_BIT */
     int fallback;  /* the default source, kept when a binding replaces source */
 } Mapping;
 
@@ -34,6 +35,7 @@ static Mapping k_keys[] = {
     MAP(SDL_SCANCODE_RSHIFT, PC_PAD_SELECT),
     MAP(SDL_SCANCODE_UNKNOWN, PC_PAD_L3),
     MAP(SDL_SCANCODE_UNKNOWN, PC_PAD_R3),
+    MAP(SDL_SCANCODE_UNKNOWN, PC_INPUT_OK_BIT),
 };
 
 /* Sources after SDL's button range name its two trigger axes. */
@@ -57,6 +59,7 @@ static Mapping k_buttons[] = {
     MAP(SDL_GAMEPAD_BUTTON_RIGHT_STICK, PC_PAD_R3),
     MAP(LEFT_TRIGGER, PC_PAD_L2),
     MAP(RIGHT_TRIGGER, PC_PAD_R2),
+    MAP(SDL_GAMEPAD_BUTTON_INVALID, PC_INPUT_OK_BIT),
 };
 
 #define N_KEYS (sizeof(k_keys) / sizeof(k_keys[0]))
@@ -65,10 +68,12 @@ static Mapping k_buttons[] = {
 static bool key_down[N_KEYS];
 static SDL_Gamepad *gamepads[PC_PAD_SDL_MAX_GAMEPADS];
 
+static u32 ok_bit[2] = {PC_PAD_CROSS, PC_PAD_CROSS};    /* keyboard, gamepad: OK is Cross until it is bound by itself */
+
 static PcPadSdlAdmit admit_filter;
 static void *admit_user;
 
-int pc_pad_sdl_bind(int gamepad, u16 bit, const char *name) {
+int pc_pad_sdl_bind(int gamepad, u32 bit, const char *name) {
     Mapping *map = gamepad ? k_buttons : k_keys;
     size_t count = gamepad ? N_BUTTONS : N_KEYS, i;
     int source, found = 0;
@@ -95,6 +100,7 @@ int pc_pad_sdl_bind(int gamepad, u16 bit, const char *name) {
             found = 1;
         }
     }
+    if (bit == PC_INPUT_OK_BIT) ok_bit[gamepad != 0] = bit;
     return found ? 0 : -1;
 }
 
@@ -154,6 +160,14 @@ static void close_gamepad(SDL_JoystickID id) {
     }
 }
 
+/* the pad core's source, asked at each vblank */
+static u16 vblank_mask(void) {
+    u16 m = pc_pad_sdl_mask();
+
+    pc_input_vblank();
+    return m;
+}
+
 int pc_pad_sdl_init(void) {
     int count = 0;
     SDL_JoystickID *ids;
@@ -165,6 +179,7 @@ int pc_pad_sdl_init(void) {
     for (i = 0; i < (int)N_KEYS; i++) {
         key_down[i] = false;
     }
+    pc_input_reset();
 #ifdef _WIN32
     {   /* the Windows first-look log (m7-winwindow1): every joystick SDL sees (XInput, DirectInput, ...) and whether it is a gamepad */
         int njs = 0;
@@ -185,7 +200,7 @@ int pc_pad_sdl_init(void) {
         }
         SDL_free(ids);
     }
-    pc_pad_set_source(pc_pad_sdl_mask);
+    pc_pad_set_source(vblank_mask);
     return 0;
 }
 
@@ -202,16 +217,19 @@ void pc_pad_sdl_quit(void) {
     for (i = 0; i < (int)N_KEYS; i++) {
         key_down[i] = false;
     }
+    pc_input_reset();
 }
 
 void pc_pad_sdl_handle_event(const SDL_Event *event) {
     size_t i;
 
+    pc_input_handle_event(event);
     switch (event->type) {
     case SDL_EVENT_KEY_DOWN:
     case SDL_EVENT_KEY_UP:
         for (i = 0; i < N_KEYS; i++) {
             if (k_keys[i].source != SDL_SCANCODE_UNKNOWN && (int)event->key.scancode == k_keys[i].source) {
+                if (event->key.down && !key_down[i] && k_keys[i].bit == ok_bit[0]) pc_input_ok_press();
                 key_down[i] = event->key.down;
             }
         }
@@ -232,8 +250,9 @@ void pc_pad_sdl_handle_event(const SDL_Event *event) {
     }
 }
 
-static u16 gamepad_mask(SDL_Gamepad *pad) {
-    u16 m = 0;
+/* the PC_PAD_ bits a gamepad holds, and PC_INPUT_OK_BIT */
+static u32 gamepad_mask(SDL_Gamepad *pad) {
+    u32 m = 0;
     size_t i;
     int x = SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFTX);
     int y = SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFTY);    /* SDL: up is negative */
@@ -262,8 +281,8 @@ static u16 gamepad_mask(SDL_Gamepad *pad) {
     return m;
 }
 
-u16 pc_pad_sdl_mask(void) {
-    u16 m = 0;
+static u32 keyboard_mask(void) {
+    u32 m = 0;
     size_t i;
 
     for (i = 0; i < N_KEYS; i++) {
@@ -271,12 +290,46 @@ u16 pc_pad_sdl_mask(void) {
             m |= k_keys[i].bit;
         }
     }
+    return m;
+}
+
+static u32 gamepads_mask(void) {
+    u32 m = 0;
+    int i;
+
     for (i = 0; i < PC_PAD_SDL_MAX_GAMEPADS; i++) {
         if (gamepads[i] != NULL) {
             m |= gamepad_mask(gamepads[i]);
         }
     }
     return m;
+}
+
+u16 pc_pad_sdl_mask(void) {
+    return (u16)(keyboard_mask() | gamepads_mask() | pc_input_mouse_mask());
+}
+
+int pc_pad_sdl_ok(int gamepad) {
+    return ((gamepad ? gamepads_mask() : keyboard_mask()) & ok_bit[gamepad != 0]) != 0;
+}
+
+void pc_pad_sdl_right_stick(int *x, int *y) {
+    int i;
+
+    *x = *y = 0;
+    for (i = 0; i < PC_PAD_SDL_MAX_GAMEPADS; i++) {
+        int px, py;
+
+        if (gamepads[i] == NULL) {
+            continue;
+        }
+        px = SDL_GetGamepadAxis(gamepads[i], SDL_GAMEPAD_AXIS_RIGHTX);
+        py = SDL_GetGamepadAxis(gamepads[i], SDL_GAMEPAD_AXIS_RIGHTY);
+        if ((float)px * px + (float)py * py > (float)*x * *x + (float)*y * *y) {
+            *x = px;
+            *y = py;
+        }
+    }
 }
 
 int pc_pad_sdl_gamepad_count(void) {
