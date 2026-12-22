@@ -4675,6 +4675,7 @@ void Moji_run_windows(void) {
     if ((D_80098A58 & 0x400000) != 0 || Frame_skip_scene_draw[0] != 0) {
         return;
     }
+    PC_HOOK(mash_input, Pad_state_port1_now[0], Pad_state_port1_edge[0]);
     r = Moji_work;
     D_80098A58 &= 0x3043FFFF;
     Moji_window_answers = 0;

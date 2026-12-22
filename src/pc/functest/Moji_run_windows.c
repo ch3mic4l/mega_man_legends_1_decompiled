@@ -1183,7 +1183,10 @@ s32 Moji_cmd_9F_wait_button(MojiSlot *);
 s32 Moji_cmd_A4_wait_frames(MojiSlot *);
 s32 Moji_cmd_C8_add_price_zenny(MojiSlot *);
 s32 Moji_cmd_9A_sce_flag_set(MojiSlot *);
+s32 Moji_cmd_86_newline(MojiSlot *);
+s32 Moji_cmd_8A_speed(MojiSlot *);
 void Moji_draw_skip1(MojiSlot *);
+void Moji_draw_skip2(MojiSlot *);
 void Moji_draw_skip3(MojiSlot *);
 void __real_Sce_flag_set(u32);
 s32 __real_Game_zenny_add(s32, s32, s32);
@@ -1192,10 +1195,14 @@ static const Ps1FnEntry mash_entries[] = {
     E_(0, Moji_cmd_84_wait_stop), E_(1, Moji_cmd_9F_wait_button),
     E_(2, Moji_cmd_A4_wait_frames), E_(3, Moji_cmd_C8_add_price_zenny),
     E_(4, Moji_cmd_9A_sce_flag_set), E_(5, Moji_cmd_97_choice_select),
-    E_(6, Moji_draw_skip1), E_(7, Moji_draw_skip3)
+    E_(6, Moji_draw_skip1), E_(7, Moji_draw_skip3),
+    E_(8, Moji_draw_skip2), E_(9, Moji_cmd_CE_name_entry),
+    E_(10, Moji_cmd_E9_number_entry), E_(11, Moji_cmd_86_newline),
+    E_(12, Moji_cmd_8A_speed)
 };
-static const char *const mash_names[] = {"stop", "button", "delay", "price", "flag", "choice", "one", "three"};
-static const Ps1FnTable mash_table = {mash_entries, mash_names, 8, NULL, 0};
+static const char *const mash_names[] = {"stop", "button", "delay", "price", "flag", "choice", "one", "three",
+                                         "two", "name", "number", "newline", "speed"};
+static const Ps1FnTable mash_table = {mash_entries, mash_names, 13, NULL, 0};
 static unsigned cuts;
 
 static long long mash_call(int kind, long long a, long long b, long long c) {
@@ -1207,13 +1214,14 @@ static long long mash_call(int kind, long long a, long long b, long long c) {
         FT_CHECK(a == 0 && b == 1 && c == 0);
         cuts++;
     } else {
-        FT_CHECK(kind == FTG_A008);
+        FT_CHECK(kind == FTG_A008 || kind == FTG_4327C);
     }
     return 0;
 }
 
 static MojiSlot *mash_box(const u8 *script, unsigned size, u32 flags) {
-    static const u8 ops[] = {0x84, 0x9f, 0xa4, 0xc8, 0x9a, 0x97};
+    static const u8 ops[] = {0x84, 0x9f, 0xa4, 0xc8, 0x9a, 0x97, 0xce, 0xe9, 0x86, 0x8a};
+    static const u8 draws[] = {7, 6, 7, 6, 7, 7, 8, 8, 6, 7};
     Case c;
     in_base(&c);
     c.cdst = 0x20;
@@ -1224,8 +1232,8 @@ static MojiSlot *mash_box(const u8 *script, unsigned size, u32 flags) {
     memcpy(c.s[0].text, script, size);
     setup(&c);
     for (unsigned i = 0; i < sizeof(ops); i++) {
-        wr32(TCMD + 4 * ops[i], FA(i));
-        wr32(TDRW + 4 * ops[i], FA(i == 1 || i == 3 ? 6 : 7));
+        wr32(TCMD + 4 * ops[i], FA(i < 6 ? i : i + 3));
+        wr32(TDRW + 4 * ops[i], FA(draws[i]));
     }
     wr32(0x98af4, 15); /* current price */
     wr32(0xc1b2c, 40); /* zenny */
@@ -1241,10 +1249,60 @@ static void mash_frame(u16 held, u16 edge) {
     Moji_run_windows();
 }
 
+static void mash_prompt(u8 op, int move) {
+    /* Six three-byte cells before the command. The choice falls through
+     * via its single FF entry. All three answers lead to a button wait. */
+    u8 script[22] = {1};
+    script[18] = op;
+    script[19] = op == 0xce ? 1 : op == 0xe9 ? 6 : 0;
+    script[20] = op == 0x97 ? 0xff : 0x9f;
+    script[21] = 0x9f;
+    MojiSlot *r = mash_box(script, sizeof(script), 0);
+    r->w74 = K + TEXT + 64;
+    r->b72 = 1;
+    wr8(0x989d4, 0);
+    for (int i = 0; i < 10; i++)
+        wr8(0x8d028 + i, 1 + i);
+    wr8(0x8d0ac, 1);
+    wr8(0x8d0ad, 2);
+    mash_frame(0x4000, 0x4000);
+    FT_CHECK((u32)r->w6C == K + TEXT + 18 && (r->flags & 0x1000000));
+    r->w48 = r->w6C; /* omit the editable cells from the synthetic draw list */
+    if (op == 0xe9)
+        r->h86 = 1; /* a nonzero digit that CROSS can accept */
+    for (int i = 1; i <= 24; i++) {
+        u16 key = i % 4 ? 0 : 0x4000;
+        mash_frame(key, key);
+        FT_CHECK((u32)r->w6C == K + TEXT + 18 && !(r->pad.h.hBA & 0xf000));
+    }
+    for (int i = 0; i < 16; i++)
+        mash_frame(0x4000, 0);
+    mash_frame(0, 0);
+    mash_frame(0x4000, 0x4000);
+    FT_CHECK((u32)r->w6C == K + TEXT + 18);
+    if (move) {
+        mash_frame(0x10, 0x10);
+        FT_CHECK(r->pad.h.hBA == 0x10);
+    } else {
+        for (int i = 0; i < 14; i++)
+            mash_frame(0, 0);
+        mash_frame(0x4000, 0x4000);
+        FT_CHECK((u32)r->w6C == K + TEXT + 18);
+        for (int i = 0; i < 15; i++)
+            mash_frame(0, 0);
+    }
+    mash_frame(0x4000, 0x4000);
+    FT_CHECK((u32)r->w6C == K + TEXT + (op == 0x97 ? 21 : 20) && r->cnt == 9);
+}
+
 static void mash_tests(void) {
     static const u8 talk[] = {1, 2, 3, 0x9f, 4};
     static const u8 shop[] = {1, 0xc8, 2, 0x9f, 4};
     static const u8 choice[] = {1, 2, 0x97, 0};
+    static const u8 line[] = {0x86, 0x8a, 6, 0, 0x9a, 3, 0, 1, 2, 0x9f};
+    static const u8 starts[] = {0, 1, 4};
+    static const u8 holds[] = {0x84, 0x87, 0x8b, 0x9d, 0x9f, 0xa4, 0x8d, 0x8f, 0xa5, 0xa8,
+                               0xb2, 0xb3, 0x97, 0xe8, 0xea, 0xd9, 0xdc, 0xce, 0xe9, 0xad, 0xb7};
     static const u8 voice[] = {1, 0x9a, 3, 0, 2, 0x84, 12, 0};
     static const u8 delay[] = {0xa4, 10, 0, 1, 0x9f};
     MojiSlot *r;
@@ -1271,6 +1329,25 @@ static void mash_tests(void) {
     for (int i = 0; i < 8; i++)
         mash_frame(0, 0);
     FT_CHECK((u32)r->w6C == K + TEXT + 2 && (r->flags & 0x1000000));
+    for (int move = 0; move <= 1; move++) {
+        mash_prompt(0x97, move);
+        mash_prompt(0xce, move);
+        mash_prompt(0xe9, move);
+    }
+    for (unsigned i = 0; i < sizeof(starts); i++) {
+        unsigned start = starts[i];
+        r = mash_box(line + start, sizeof(line) - start, 0);
+        mash_frame(0x4000, 0x4000);
+        FT_CHECK((u32)r->w6C == K + TEXT + 9 - start && r->cnt == 9);
+        FT_CHECK(r->speed == (start == 4 ? 3 : 6) && rd8(0xbe378) == 0x10);
+    }
+    for (unsigned i = 0; i < sizeof(holds); i++) {
+        r = mash_box(holds + i, 1, 0);
+        r->pad.h.hBA = 0xf020;
+        PcMashPass pass = pc_mash_begin(r);
+        FT_CHECK(!pass.printing && pass.remaining == ~0u);
+        FT_CHECK(!pc_mash_step(&pass, r) && r->pad.h.hBA == 0x20);
+    }
 
     r = mash_box(talk, sizeof(talk), 0x08000000);
     mash_frame(0x4000, 0x4000);

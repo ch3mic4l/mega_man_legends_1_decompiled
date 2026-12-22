@@ -2,6 +2,7 @@
 #define PC_HOOKS_H
 
 void pc_mash_text_enable(int on);
+void pc_hook_mash_input(unsigned held, unsigned edge);
 typedef struct { unsigned remaining; int printing; } PcMashPass;
 PcMashPass pc_mash_begin(void *window);
 int pc_mash_step(PcMashPass *pass, void *window);
