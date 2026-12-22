@@ -1,5 +1,7 @@
 #ifndef PC_HOOKS_H
 #define PC_HOOKS_H
+void pc_hook_interp_camera(void);
+void pc_hook_interp_tile(const void *model, const void *face, const void *pos, unsigned flags, unsigned shift, unsigned first, unsigned line);
 void pc_hook_save_menu(unsigned text, const unsigned *scripts);
 void pc_hook_save_choice(int *flags);
 void pc_hook_save_pad(void *slot);
