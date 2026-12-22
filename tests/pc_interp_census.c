@@ -6,6 +6,7 @@
 extern unsigned long long n7_events;
 extern int n7_consumed;
 void n7_motion(int x, int y);
+void n7_turn(void) { puts("N7TURN"); }
 
 static void n7_observe(unsigned frame, const PcHistory *h, int scene) {
     const PcInterpPass *p = &h->pass;
