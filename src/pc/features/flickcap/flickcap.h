@@ -19,7 +19,7 @@
  *   level   P's map cell or map model changed its detail level
  *   split   P's face was cut into smaller ones, or put together again
  *   srcgone P's object was not drawn at all; gone: its object was, P not, and no report says why
- *   moved   P is still drawn, but no longer here
+ *   moved   P is still drawn, but no longer here (also when it then came back over Q: an arm that swings)
  *   shade   P is still on top with another colour (camera still) */
 enum {
     PC_FLICK_NONE, PC_FLICK_ORDER, PC_FLICK_COVER, PC_FLICK_SIZE, PC_FLICK_OBJNEAR, PC_FLICK_FACENEAR, PC_FLICK_CULL, PC_FLICK_LIST, PC_FLICK_SCREEN,

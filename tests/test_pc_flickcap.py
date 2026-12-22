@@ -44,8 +44,9 @@ def play(program, tmp_path, scene, *more):
 def test_each_cause(program, tmp_path, scene):
     log = play(program, tmp_path, scene)
     assert {f.cause for f in log.flicks} == {scene}
-    # the patch is the wall's 50 x 40 pixels (whole or in its halves), in every pass once two pictures of the same kind were seen
-    assert {f.back for f in log.flicks} == set(range(5, 13))
+    # the patch is the wall's 50 x 40 pixels (whole or in its halves), in every pass from the third picture (pass 4: a pass draws what the
+    # last one built) on
+    assert {f.back for f in log.flicks} == set(range(4, 13))
     assert all(100 <= f.box[0] and f.box[2] <= 150 and f.box[1] >= (0 if scene == "size" else 100) and f.box[3] <= 140 for f in log.flicks)
     late = [p for p in log.passes if p["pass"] >= 5]
     assert all(p["flicker_px"][scene] >= 1900 and sum(p["flicker_px"].values()) == p["flicker_px"][scene] for p in late)
@@ -75,7 +76,7 @@ def test_counts_and_buffers(program, tmp_path):
     log = play(program, tmp_path, "timing")
     assert {p["timing"] for p in log.passes if p["pass"] not in (6, 7)} == {"-"}
     by_pass = {p["pass"]: p for p in log.passes}
-    assert by_pass[6]["timing"] == "DW" and by_pass[7]["timing"] == "S"
+    assert by_pass[6]["timing"] == "DWS" and by_pass[7]["timing"] == "S"     # the late flip shows pass 5's buffer again, and pass 7 repeats it
     assert all(p["sat_vertices"] == 2 and p["sat_prims"] == 1 and p["prims"] == 2 for p in log.passes if p["pass"] > 1)
     assert not log.flicks
 
@@ -92,10 +93,10 @@ def test_report_names_the_runs(tmp_path, capsys):
     lines += [f"F\t{p}\t{p - 1}\t500\tsize\tsize\tcover\t1,2-30,40\ttile:202:2c:0,0-63,63\tnothing" for p in (3, 4, 5, 15)]
     log = tmp_path / "x.tsv"
     log.write_text("\n".join(lines) + "\n")
-    assert flicker_report.main([str(log)]) == 0
+    assert flicker_report.main([str(log), "--gap", "5"]) == 0
     out = capsys.readouterr().out
     assert "3-5" in out and "15-15" in out and "size" in out
-    assert flicker_report.main([str(log), "--passes", "14:20"]) == 0
+    assert flicker_report.main([str(log), "--passes", "14:20", "--gap", "5"]) == 0
     assert "3-5" not in capsys.readouterr().out
 
 
@@ -121,13 +122,13 @@ def test_the_log_stays_under_build(tmp_path):
 
 @pytest.mark.skipif(not GAME.is_file() or not DISC.is_file(), reason="make pc and the disc first")
 def test_the_capture_changes_no_game_state():
-    """The whole RAM's hash at every load of the start of a new game, through the opening scene with the door, with the capture on and off."""
+    """The whole RAM's hash at every load of the start of a new game, through the whole opening scene with the door, with the capture on and off."""
     work = BUILD / "flickcap-test"
     shutil.rmtree(work, ignore_errors=True)
     work.mkdir(parents=True)
     rel = work.relative_to(ROOT)
-    runs = {name: subprocess.Popen([str(GAME), "--chd", str(DISC), "--no-card1", "--press-file", "config/pc_play_kattelox.press",
-                                    "--ramhash", f"{rel}/{name}.json", "--checkpoints", "14", *more], cwd=ROOT,
+    runs = {name: subprocess.Popen([str(GAME), "--chd", str(DISC), "--no-card1", "--press-file", "config/pc_frame_newgame.press",
+                                    "--ramhash", f"{rel}/{name}.json", "--checkpoints", "13", *more], cwd=ROOT,
                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
             for name, more in (("off", []), ("on", ["--flicker-log", f"{rel}/on.tsv"]))}
     for p in runs.values():
@@ -136,6 +137,7 @@ def test_the_capture_changes_no_game_state():
     off, on = (json.loads((work / f"{name}.json").read_text()) for name in runs)
     log = flicker_report.read_log(work / "on.tsv")
     print(len(log.passes), "passes,", sum(p["prims"] for p in log.passes), "primitives")
-    assert len(off["checkpoints"]) >= 14 and off == on
-    assert max(p["prims"] for p in log.passes) > 100        # it did look at 3D pictures
+    assert len(off["checkpoints"]) >= 13 and off == on
+    door = [p for p in log.passes if p["moment"] in {f"12+{n}" for n in range(945, 1011)}]
+    assert len(door) == 66 and min(p["prims"] for p in door) > 0        # it did look at the door scene
     shutil.rmtree(work)

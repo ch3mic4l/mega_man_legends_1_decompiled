@@ -336,6 +336,8 @@ static void add_prim(const u32 *w, u32 count) {
         key = mix(key, tpage);
     } else if (cmd >= 0x60u && tex && count > 2) {
         key = mix(key, w[2]);
+        q->u0 = q->u1 = (u8)w[2];
+        q->v0 = q->v1 = (u8)(w[2] >> 8);
     }
     q->key = key != 0 ? key : 1;
     c.sat_vertices += n_sat;
@@ -532,8 +534,11 @@ static void add_event(const Pixel *o, u8 back, u32 q, u32 x, u32 y) {
     e->y0 = e->y1 = (u16)y;
 }
 
-/* the change that explains a flicker: when P only got covered or moved off, the reason Q left again */
+/* the change that explains a flicker: when P only got covered or moved off, the reason Q left again. P moved off and came back over Q: motion */
 static u8 main_cause(u8 out, u8 back) {
+    if (out == PC_FLICK_MOVED && back == PC_FLICK_COVER) {
+        return PC_FLICK_MOVED;
+    }
     return out == PC_FLICK_COVER || out == PC_FLICK_MOVED ? back : out;
 }
 
