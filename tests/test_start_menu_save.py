@@ -486,7 +486,7 @@ void pc_hook_save_modal(void) {
                     subprocess.run([sys.executable, "tools/pc/game_run.py", "--trace-state",
                                     "--press-file", route, *presses(3452, ["START"]),
                                     *presses(3852, ["DOWN"]*5 + ["CROSS"], 100),
-                                    *presses(4752, end), "--frames", "6000", "--", "--save-anywhere"],
+                                    *presses(4752, end), "--frames", "6000", "--", "--save-anywhere", "--no-audio"],
                                    cwd=ROOT, env=env, check=True)
                     log = (ROOT/"build/pc/pc_game.log").read_text()
                     def samples(event):
