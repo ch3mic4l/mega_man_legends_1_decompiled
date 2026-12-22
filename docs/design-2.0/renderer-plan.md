@@ -151,7 +151,9 @@ renderer" and the switch needs no build flag.
 - **Uploads** (GP0 A0h, the game's twelve `LoadImage` call sites): the software GPU takes them word for word, the data in
   as many calls as the library sends it. In Vulkan mode the switch keeps the data words and, when the upload is
   complete, writes the rectangle into the Vulkan VRAM under the two mask settings (read, rule, write; no read when "check"
-  is off). In shadow mode the Vulkan GPU also runs the upload itself, which is what is compared.
+  is off). In shadow mode the Vulkan GPU also runs the upload itself, which is what is compared. An upload that GP1(00h)
+  or GP1(01h) ends in the middle keeps the pixels that arrived, as the software GPU's VRAM does (it writes each pixel as it
+  comes): the switch writes them before it passes the word on ("What waits" below; m7-vksink20afix2).
 - **Readbacks.** The game's code calls `StoreImage` and `MoveImage` nowhere (no call in the disassembly of the main
   program or of any overlay; `LoadImage` 12 times, `ClearImage` never), so no game state is read out of VRAM through the
   library. A GP0(C0h) read is still answered in every mode, always by the software GPU (the read's place, the GP1(10h)
@@ -160,7 +162,9 @@ renderer" and the switch needs no build flag.
 - **VRAM-to-VRAM copies** (GP0 80h) do occur: the stage's scrolling textures send `DR_MOVE` packets through the ordering
   table (`src/ovl/st09/sprite_fx.c` and its family). `gpu_vk` skips the command until V6, so in Vulkan and shadow mode the
   switch does the copy itself on the Vulkan VRAM (read, the two mask settings, write): exact at scale 1, slow, and to be
-  removed when V6's copy lands.
+  removed when V6's copy lands. A copy whose two rectangles meet (the VRAM's edges wrap) is done as `gpu_soft.c` does it,
+  forward and pixel by pixel in a read of the whole VRAM, so a pixel the copy has already written is read again (the
+  smear); V6's copy must keep that (case `overlap`).
 - **Save states: none exist** in the PC port (a save is the game's own memory card). **Films: none exist** in the game
   (no call of the MDEC library in its code; the opening is drawn in real time). The display's 24-bit mode keeps working in
   every mode, because the picture is always converted from 16-bit VRAM words.
@@ -210,9 +214,36 @@ GPU's state is set back to the journal's start, it draws the journal with its li
 forward again: uploads, copies and primitives since the last picture are not lost, and they are the original renderer's
 own pixels.
 
+**What waits (m7-vksink20afix2).** The rule: after every single word the game can send (GP0, GP1, a read), a change of
+renderer at that point, by choice or by a failure, leaves the VRAM, GPUREAD and the drawing state as if the software GPU
+had taken every word alone (drawn pixels within the tolerance, uploads, fills and copies exactly). So everything that is
+received and not yet in a VRAM needs an owner at every event:
+
+| What waits, and where | What ends the wait | GP1(00h), GP1(01h) | Another GP1 word | A change by choice | A failure |
+|---|---|---|---|---|---|
+| an upload's data words (`gpu_select.c` `up_words`, from the first word received in this mode) | the upload's last word: written to the Vulkan VRAM under the mask setting | `up_cancel`: the pixels received are written to the Vulkan VRAM at the upload's place, under the mask setting in force before the word (GP1(00h) clears it afterwards); then dropped | stays | to the original: written into the picture read back (`gpu_select_vram`); to or from shadow mode: stays, the upload ends through `up_words` | the journal holds the words; the pixels sent before the journal's start are in its starting picture |
+| the Vulkan GPU's own copy of an upload (shadow mode only: `gpu_vk.c` `wr_buf`, counted by `xfer_left`) | the last word: written by `gpu_vk.c`, then compared | dropped by `gpu_vk_gp1` (the pixels come from `up_words`, row above) | stays | to Vulkan: ended with GP1(01h) to the Vulkan GPU alone, `up_words` goes on; to the original: dropped with the device | dropped with the device (the software GPU drew every pixel itself) |
+| vertices not yet drawn, an open render pass and command buffer (`gpu_vk.c`: the batch) | a change of the drawing area or environment (`batch_emit`), every read of the Vulkan VRAM (`submit_wait`) | GP1(00h): emitted under the old area (`env_reset`); GP1(01h): stays | stays | the change reads the VRAM, so drawn first | lost with the device: the journal draws those commands |
+| the journal (`gpu_select.c`: every GP0 call and GP1 word since the last picture read back, Vulkan mode only) | the next picture read back (once per shown vblank, or when it is full) | added like any word | added | to the original: the picture is read, the journal emptied; to shadow mode: the same | drawn by the software GPU over the last picture; `gpu_select_vram` meets a failure also when its picture is fresh, so no call can go on past one |
+| a read half done (GP0(C0h): the software GPU's place and count; no pixels wait) | its last GPUREAD | ended by the software GPU | stays | nothing to move: in Vulkan mode each GPUREAD fetches its two pixels from the Vulkan VRAM then | the fallback comes first, then the software GPU answers from its own VRAM |
+| a copy (GP0 80h) | nothing waits: done at once on the Vulkan VRAM by the switch | - | - | - | in the journal |
+| half a primitive, a polyline without its end | nothing waits: a command that does not end in its call is an overrun and the rest of the call is skipped, by both decoders | - | - | - | - |
+| the kept frame lists (`framelist.c`, where m7-framelist20a is present) | the flip after next | a cancelled upload's received pixels stay an entry | GP1(05h): the flip | begun again (towards the original: dropped) | dropped |
+
+GP1 words 40h to FFh are the words 00h to 3Fh again: the switch, the software GPU and `gpu_vk_gp1` all take the low six
+bits.
+
 Proof: `make pc-vk-select-test`, cases `carry` and `streams` (1,200 random streams cut at two random words, each changed
 by choice and by a forced failure and compared with its uninterrupted original run; a mutant that does not carry a
-textured polygon's page fails both). Cost in Vulkan mode: the software GPU's decoder per command (no pixel), one copy of
+textured polygon's page fails both), and since m7-vksink20afix2 `cancel`, `overlap` and `cuts` (20 short streams of the
+commands both renderers draw to the bit, the renderer changed after every word, before every GP1 word and before every
+read, each cut run four ways, every pixel compared and none taken from another run: 1,516 cuts, 23 of them right before
+and 23 right after a word that cancels an upload in the middle). The `streams` case compares the whole VRAM before
+every change and every read in Vulkan mode, and only then takes a differing pixel from the original run, and only inside
+the box of a command the Vulkan GPU draws within its tolerance or with a known gap; each such pixel is counted and
+printed, and one anywhere else fails. Its streams cancel uploads in the middle (1,298 times in the 1,200 streams, 83 to
+134 per run of 100), copy over a copy's own source and mirror GP1 words. A mutant of `gpu_select.c` that drops a
+cancelled upload fails `cancel`, `cuts` and `streams`. Cost in Vulkan mode: the software GPU's decoder per command (no pixel), one copy of
 the call into the journal, and uploads through the switch instead of the Vulkan GPU's own GP0(A0h).
 
 ### Shadow mode
