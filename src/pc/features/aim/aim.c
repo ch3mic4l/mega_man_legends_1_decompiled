@@ -14,22 +14,22 @@ enum {
     REC_INPUT = 0x11C             /* four halfwords: held, pressed and the two Player_step_input copies after them */
 };
 
-static bool option_on;            /* until the option table (m7-opttable1) holds the row: pc_game --aim-2.0 */
+static int option_on;            /* until the option table (m7-opttable1) holds the row: pc_game --aim-2.0 */
 static s32 aim_pitch;
 static s32 pending_x, pending_y;  /* the pass's look, until the game reads the pad for him */
-static bool pending;
-static bool used, in_play;        /* the game read the pad for him in this pass, in the last pass */
+static int pending;
+static int used, in_play;        /* the game read the pad for him in this pass, in the last pass */
 static s32 shot_yaw;              /* his heading after that pass's turn */
 
 /* The one place that says whether the scheme is on. */
-static bool aim_on(void) {
+static int aim_on(void) {
     return option_on;
 }
 
 void pc_aim_set(int on) {
     option_on = on != 0;
     aim_pitch = 0;
-    pending = used = in_play = false;
+    pending = used = in_play = 0;
     pc_input_want(PC_INPUT_AIM, option_on ? PC_INPUT_LOOK : 0);
 }
 
@@ -41,10 +41,10 @@ void pc_aim_pass(void) {
     if (!aim_on()) return;
     /* a look the last pass did not use is dropped here: a scene never sees what the mouse did during it */
     in_play = used;
-    used = false;
+    used = 0;
     pending_x = pc_input_look_x();
     pending_y = pc_input_look_y();
-    pending = true;
+    pending = 1;
 }
 
 void pc_aim_player_input(void *rec) {
@@ -53,13 +53,13 @@ void pc_aim_player_input(void *rec) {
     int i;
 
     if (!aim_on()) return;
-    used = true;
+    used = 1;
     /* the game's own turn (a speed that ramps while a button is held) would fight the look */
     turn = pl->btn_turn_left | pl->btn_turn_right;
     for (i = 0; i < 4; i++) REC16(rec, REC_INPUT + 2 * i) &= (s16)~turn;
     if (pending) {
         /* once a pass: the hook can only use the look pc_aim_pass took for this pass */
-        pending = false;
+        pending = 0;
         pl->rot.y = (s16)((u32)(pl->rot.y + pending_x) & 0xFFF);
         aim_pitch = aim_pitch + pending_y;
         if (aim_pitch > PITCH_MAX) aim_pitch = PITCH_MAX;
