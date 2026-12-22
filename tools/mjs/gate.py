@@ -696,7 +696,8 @@ def entry_refusal(sha, form, entry=None):
         return f"{sha[:10]} has no readable {ENTRY}"
     if ENTRY_FORMS[form] not in text:
         if form == "split":
-            return f"{sha[:10]}'s code_entry.py predates split snapshots; merge mml1-1.0"
+            from branches import integration_branch
+            return f"{sha[:10]}'s code_entry.py predates split snapshots; merge {integration_branch()}"
         return f"{sha[:10]}'s code_entry.py does not accept its revision snapshot"
     return None
 

@@ -3,8 +3,9 @@
 Read on demand, not at every start-up (m7-slorch1, sesslog 2026-12-07 item 4: these were copied into every `HANDOFF.md`,
 which grew to 53-85 KB). The handoff keeps only state, next actions and open questions
 ([template](orch-handoff-template.md)). Exact command forms: [command card](command-card.md); options: [commands](commands.md).
-The integration branch is `mml1-1.0` (cutover 2026-12-06): read "master" in older notes as `mml1-1.0`; local `master` is the
-docs-only orphan, never merged either way. Push = `git push origin mml1-1.0`.
+The integration branch is `mml1-2.0` (since 1.0.1, 2026-12-21): read "master" and `mml1-1.0` in older notes as `mml1-2.0`; local `master`
+is the docs-only orphan, never merged either way. Push = `git push origin mml1-2.0` after each green gate, never forced (user 2026-12-20,
+FOUND-Q2). `mml1-1.0` is frozen: only outside pull requests go in, then `mml1-1.0` is merged into `mml1-2.0` on demand, never back (FOUND-Q3).
 
 ## After a cycle (start-up)
 1. `herdr agent get mml-orchestrator` must resolve, else `herdr agent rename wC:p1 mml-orchestrator` (wakes need the name).
@@ -30,8 +31,6 @@ docs-only orphan, never merged either way. Push = `git push origin mml1-1.0`.
 ## Queue lessons (numbered as in the handoffs; gaps are retired lessons)
 1. A tip that carries a fix round: `--task` names only the fix task, plus `--fixes ORIGINAL`.
 2. A note to a pane: `herdr agent prompt NAME "$MSG"`, then read the pane to see it landed.
-3. 2.0 study merges go into `mml1-2.0`: fast-forward with `git fetch . BR:mml1-2.0` when possible, else `--no-ff` in a scratch
-   worktree; `routelint --range BASE TIP` in a `mml1-2.0` worktree.
 4. Dependencies on merged work: `servbot after ID --add-merged TASK`.
 5. A failed automerge retries only after `.team/orch/checkfailed.json` loses the tip's key (or its rev changes); it polls every 120 s.
 6. `lane4-switch.sh opus` also needs `mml-coder4: lean.opus_medium` in `config/local/team-profiles.local.yaml`.
@@ -52,11 +51,11 @@ docs-only orphan, never merged either way. Push = `git push origin mml1-1.0`.
 20. While a lane-bound task is failed, the dispatcher gives that lane's coder unbound rows: `servbot retry ID --orchestrator` the
     bound task before adding rows; a misplaced unbound row: `servbot fail ID --reason ..`, then `servbot retry ID --orchestrator --unbind`.
 
-Retired: 7 (orchestrator ran a coder's `make check` locally) and 8 (local hand merge): every job goes through MJS (user
+Retired: 3 (2.0 study merges beside the 1.0 integration branch: 2.0 tips now go through the queue like any tip), 7 (orchestrator ran a coder's `make check` locally) and 8 (local hand merge): every job goes through MJS (user
 2026-12-02 16:5x); the hand merge is the MJS recipe below.
 
 ## Hand merge via MJS
-1. `git worktree add --detach ~/.cache/mml-tmp/tNNNmerge/wt mml1-1.0`; there `git merge --no-ff --no-edit -m "Merge LANE at FULLSHA: TITLE"`
+1. `git worktree add --detach ~/.cache/mml-tmp/tNNNmerge/wt mml1-2.0`; there `git merge --no-ff --no-edit -m "Merge LANE at FULLSHA: TITLE"`
    (plus trailers). Resolve by line numbers: `docs/commands.md` holds a literal `<<<<<<<` string, so check
    `grep -c '^<<<<<<<\|^>>>>>>>'` is 0 before the commit.
 2. One MJS job at the merge SHA, from `~/MML1` (scratch worktrees lack submodules):
@@ -67,7 +66,7 @@ Retired: 7 (orchestrator ran a coder's `make check` locally) and 8 (local hand m
    demotecheck only when `src/` changes, and `--against HEAD^1` (not `--base HEAD^1`, which flags the integration branch's own
    promotions); `--force-splat` when `config/symbols*` or a splat yaml changed; add the release pytest files when release config changed.
 3. Wait: `python3 ~/.claude/skills/mjs/scripts/mjswake.py --detach --wake mml-orchestrator ID`.
-4. Green: `flock .team/orch/gate.lock git merge --ff-only MERGESHA` on `~/MML1`'s `mml1-1.0` (only if it is still `HEAD^1` of the
+4. Green: `flock .team/orch/gate.lock git merge --ff-only MERGESHA` on `~/MML1`'s `mml1-2.0` (only if it is still `HEAD^1` of the
    merge, else redo), a `merge.log` line, `servbot tip merged tN --as SHA`, push, `git worktree remove`.
 
 ## Tip tests by hand (automerge off)

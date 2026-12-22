@@ -35,7 +35,8 @@ def commit(repo, msg, files):
 
 
 @pytest.fixture
-def repo(tmp_path):
+def repo(tmp_path, monkeypatch):
+    monkeypatch.setenv("MML_INTEGRATION_BRANCH", "mml1-1.0")   # --base defaults to the integration branch: this repository's
     r = tmp_path / "repo"
     r.mkdir()
     git(r, "init", "-q", "-b", "mml1-1.0")
@@ -406,3 +407,28 @@ def test_attempt_suffixed_other_task_not_picked(repo, tmp_path, capsys):
     assert any(x.startswith("  skip (subject does not name m7-foo r1): ") and "m7-foo-r1-bar r1" in x for x in out.splitlines()), out
     assert subprocess.run(["git", "cat-file", "-e", "tip-foo:tools/foor1bar.py"], cwd=repo).returncode != 0
     assert show(repo, "tip-foo", "src/a.c") == "short a;\n"
+
+
+# ---- m7-switch20a: --base defaults to the integration branch of tools/branches.py, never to a literal name
+
+def test_default_base_is_the_configured_integration_branch(repo, tmp_path, capsys, monkeypatch):
+    """Only the setting changes: the same pick starts at the other branch's tip, and --base wins over the setting."""
+    lane_task(repo)
+    git(repo, "branch", "next", "mml1-1.0")
+    git(repo, "checkout", "-q", "next")
+    tip = commit(repo, "next only", {"n.txt": "n\n"})
+    old = git(repo, "rev-parse", "mml1-1.0")
+    git(repo, "checkout", "-q", "mml1-1.0")
+    assert pick(repo, tmp_path, capsys, branch="tip-old")[0] == 0
+    monkeypatch.setenv("MML_INTEGRATION_BRANCH", "next")
+    assert pick(repo, tmp_path, capsys, branch="tip-next")[0] == 0
+    assert pick(repo, tmp_path, capsys, "--base", "mml1-1.0", branch="tip-arg")[0] == 0
+    assert [git(repo, "merge-base", b, "next") for b in ("tip-old", "tip-next", "tip-arg")] == [old, tip, old]
+
+
+@pytest.mark.parametrize("value", ["bad..ref", "no-such-branch"])
+def test_an_unusable_integration_setting_stops_with_2_and_leaves_nothing(repo, tmp_path, capsys, monkeypatch, value):
+    lane_task(repo)
+    monkeypatch.setenv("MML_INTEGRATION_BRANCH", value)
+    code, _out, wt = pick(repo, tmp_path, capsys)
+    assert code == 2 and not wt.exists() and not branch_exists(repo, "tip-foo")

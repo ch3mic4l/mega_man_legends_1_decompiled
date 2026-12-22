@@ -17,25 +17,28 @@ other tool= value is refused: an unknown answer is never read as "no matrix".
 import argparse
 import re
 import runpy
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+from branches import integration_branch  # noqa: E402
 T = str(ROOT / ".team") + "/"
 OBL = None
 LANES={
- "lane1":("mml-coder","Claude Opus 5.5","~/MML1-farmhits","farmhits"),
- "decomp":("mml-coder2","Claude Opus 5.5","~/MML1-decomp","decomp"),
- "lane4":("mml-coder4","Claude Opus 5.5","~/MML1-lane4","lane4"),
+ "lane1":("mml-coder","Claude Opus 5.6","~/MML1-farmhits","farmhits"),
+ "decomp":("mml-coder2","Claude Opus 5.6","~/MML1-decomp","decomp"),
+ "lane4":("mml-coder4","Claude Opus 5.6","~/MML1-lane4","lane4"),
  "lane3":("mml-coder3","Codex GPT-6.1 Sol medium","~/MML1-lane3","lane3"),
- "lane6":("mml-coder6","Claude Opus 5.5","~/MML1-lane6","lane6"),
+ "lane6":("mml-coder6","Claude Opus 5.6","~/MML1-lane6","lane6"),
  "swfix":("mml-coder5","Claude Fable 5.2 medium","~/MML1-swfix","swfix"),   # user 11-30 20:3x: coder5 Fable, 10 batches
  "lane7":("mml-coder7","Codex GPT-6.2 Astra medium","~/MML1-lane7","lane7"),
  "lane8":("mml-coder8","Codex GPT-6.3 Astra medium","~/MML1-lane8","lane8"),
  "lane9":("mml-coder9","Codex GPT-6.3 Astra medium","~/MML1-lane9","lane9"),
- None:("the coder the queue gave this task to","Claude Opus 5.5",None,None),   # unbound (user 2026-11-26 item 11): any free Opus pane
+ None:("the coder the queue gave this task to","Claude Opus 5.6",None,None),   # unbound (user 2026-11-26 item 11): any free Opus pane
 }
 CODERS={
- "opus":("Claude Opus 5.5","Codex"),
+ "opus":("Claude Opus 5.6","Codex"),
  "sol":("Codex GPT-6.1 Sol medium","Claude Opus"),
  "astra":("Codex GPT-6.3 Astra medium","Claude Opus"),
  "neon":("agy Gemini 4 Neon medium","Codex"),
@@ -78,6 +81,7 @@ def brief(name,lane,title,body,checks,review_focus,codex,coder=None,tool=None):
     if coder is not None and coder not in CODERS:
         raise ValueError(f"unknown coder {coder!r}; expected one of {', '.join(CODERS)}")
     matrix = is_tool_brief(title, body, tool)
+    integ = integration_branch()   # raises before anything is written when the setting is missing or malformed
     task_path = Path(T) / f"m7-{name}-r1-task.md"
     review_path = Path(T) / f"m7-{name}-r1-review-task.md"
     if task_path.exists() or review_path.exists():
@@ -100,8 +104,8 @@ def brief(name,lane,title,body,checks,review_focus,codex,coder=None,tool=None):
 
 Report path: `{rep}` (last line exactly `STATUS: DONE` or `STATUS: BLOCKED`; a reason goes on the line above). Write `STATUS:` only when everything is committed and the report names the real tip.
 
-You are **{pane}** ({model}), fresh session, {where}. Never push, never touch mml1-1.0, master or `~/MML1`'s tree. New commits only (no reset, amend or rebase). Lean. Rules: `docs/lane-rules.md` (Coder rules). Background commands get `< /dev/null` and a `timeout`; stop only PIDs your own commands started (never pkill/killall by pattern). Scratch under `~/.cache/mml-tmp/{name}`, deleted when done. **No subagents** (user 2026-11-23). **Jobs:** EVERY job, however light (make check, make pc-check, ninja, tools/diff.py, single test files, short lints, make hygiene, suites, permuter runs), runs in MJS on a committed revision, never as a local process and never via `servbot job launch --kind local` except as the mjswake.py waiter (user 2026-12-02 16:5x; recipe in your dispatch prompt: commit, then check in MJS at that revision before anything uses it; batch quick checks into one job). git (with its hooks), file reads/edits, servbot/herdr/mjs commands are not jobs; the only pane exceptions ([C1a]; SESSLOG-Q1, CLAIMEDIT-Q1) are `tools/reportlint.py` and `tools/claimslint.py --add`/`--release`. Gates: `tools/mjs/gate.py --task ID --kind commit` after each code commit (submit it and keep working: never park on it), `--kind tip --base BASE` at the tip (`docs/mjs.md`, "Gate jobs"); other jobs sized honestly (checks `-c 4`, lints `-c 1`/`-c 2`, `-c 8` only for long suites). A job MJS cannot run is reported, not run locally.
-**Step 0:** `git merge --no-edit mml1-1.0` (finish and commit it before any other edit; mml1-1.0's side for code hunks, both sides in docs/claims.md and the naming files). **If mml1-1.0 has `docs/naming/` (the split, m7-namesplit1) and your branch still has the single `docs/naming.md`:** instead `git merge --no-ff --no-commit mml1-1.0`, then `.venv/bin/python tools/namingsplit.py merge "$(git merge-base HEAD mml1-1.0)" mml1-1.0`, then `git commit` (`docs/lane-rules.md`, "Start"); `make check` green; BASE = that merge. Commit a LIVE claim row (`docs/claims.md`, lane `{br or "your branch's name"}`) listing every file you will edit, as its own commit, before the first edit (other lanes' live rows win); a file not on it gets a row before you edit it; release the row in the last commit (three Sol reviews 2026-11-27 found rows committed already released). Your own claim row (and its release) is always allowed, even where a brief lists `docs/claims.md` among files not to edit (carrysweep3 review 2026-12-01).{farm}
+You are **{pane}** ({model}), fresh session, {where}. Never push, never touch {integ}, the frozen mml1-1.0, master or `~/MML1`'s tree. New commits only (no reset, amend or rebase). Lean. Rules: `docs/lane-rules.md` (Coder rules). Background commands get `< /dev/null` and a `timeout`; stop only PIDs your own commands started (never pkill/killall by pattern). Scratch under `~/.cache/mml-tmp/{name}`, deleted when done. **No subagents** (user 2026-11-23). **Jobs:** EVERY job, however light (make check, make pc-check, ninja, tools/diff.py, single test files, short lints, make hygiene, suites, permuter runs), runs in MJS on a committed revision, never as a local process and never via `servbot job launch --kind local` except as the mjswake.py waiter (user 2026-12-02 16:5x; recipe in your dispatch prompt: commit, then check in MJS at that revision before anything uses it; batch quick checks into one job). git (with its hooks), file reads/edits, servbot/herdr/mjs commands are not jobs; the only pane exceptions ([C1a]; SESSLOG-Q1, CLAIMEDIT-Q1) are `tools/reportlint.py` and `tools/claimslint.py --add`/`--release`. Gates: `tools/mjs/gate.py --task ID --kind commit` after each code commit (submit it and keep working: never park on it), `--kind tip --base BASE` at the tip (`docs/mjs.md`, "Gate jobs"); other jobs sized honestly (checks `-c 4`, lints `-c 1`/`-c 2`, `-c 8` only for long suites). A job MJS cannot run is reported, not run locally.
+**Step 0:** `git merge --no-edit {integ}` (finish and commit it before any other edit; {integ}'s side for code hunks, both sides in docs/claims.md and the naming files). **If {integ} has `docs/naming/` (the split, m7-namesplit1) and your branch still has the single `docs/naming.md`:** instead `git merge --no-ff --no-commit {integ}`, then `.venv/bin/python tools/namingsplit.py merge "$(git merge-base HEAD {integ})" {integ}`, then `git commit` (`docs/lane-rules.md`, "Start"); `make check` green; BASE = that merge. Commit a LIVE claim row (`docs/claims.md`, lane `{br or "your branch's name"}`) listing every file you will edit, as its own commit, before the first edit (other lanes' live rows win); a file not on it gets a row before you edit it; release the row in the last commit (three Sol reviews 2026-11-27 found rows committed already released). Your own claim row (and its release) is always allowed, even where a brief lists `docs/claims.md` among files not to edit (carrysweep3 review 2026-12-01).{farm}
 **Also first (carried):** none.
 
 {body}
