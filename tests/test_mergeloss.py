@@ -138,7 +138,7 @@ def test_a_line_both_changed_with_one_side_taken_is_listed(repo, capsys):
     ("# 66 = all the objects of the plan\n", "# 67 = all the objects of the plan + aim\n", "# 68 = all the objects of the plan + input\n",
      "# 69 = all the objects of the plan + aim + input\n"),
     ("* 1. a slot of the table sets the features up\n", "* 1. a slot of the option table sets the features up first\n", "yours\n",
-     "* 1. the slot of the option table sets the features up first\n"),
+     "* 1. a slot of the option table sets the features up\nyours\n"),    # a word less: the comment rule alone accepts it
 ], ids=["list", "taken out", "wrapped", "count", "list wrapped anew", "in a longer line", "comment and count", "comment"])
 def test_a_line_the_resolution_combined_is_only_counted(repo, capsys, old, one, two, result):
     code, out = both_changed(repo, capsys, old, one, two, result)
