@@ -1,0 +1,149 @@
+"""Game-data job only. Install in the disposable clone, rebuild pc_game, then run.
+
+The input probe replaces only the window capture condition for headless
+motion. Game routes retain scripted input until the named boss takeover.
+"""
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+import yaml
+from scheme_game import DISC, PREFIX, ROAD
+
+LAKE = "card-cardon-chapter4"
+CITY = "card-cityhall-unforged-heal"
+GAME = "build/pc/pc_game"
+
+
+def splice(path, old, new):
+    p = Path(path)
+    source = p.read_text()
+    if source.count(old) != 1:
+        raise ValueError(old)
+    p.write_text(source.replace(old, new))
+
+
+def install():
+    if not os.environ.get("MJS_JOB_ID"):
+        raise RuntimeError("requires disposable job clone")
+    main = "src/pc/game/pc_main.c"
+    hook = "static void on_input_pass(const PcPassEvent *ev) {"
+    splice(main, hook, '#include "../../../tests/scheme_probe.h"\n' + hook)
+    where = "    if (trace_state) {\n        static int last_main"
+    splice(main, where, "    probe_pass(ev->pass);\n" + where)
+    splice("src/pc/features/input/input.c", "if (captured) {", "if (captured || focused) {")
+
+
+def cards(work):
+    rows = yaml.safe_load(Path("config/release_milestones.yaml").read_text())["milestones"]
+    by_id = {r["id"]: r for r in rows}
+    chain = []
+    name = LAKE
+    while name != "new_game":
+        chain.append(by_id[name])
+        name = by_id[name].get("start", "new_game")
+    config = work / "chain.yaml"
+    config.write_text(yaml.safe_dump(dict(version=1, milestones=chain[::-1])))
+    folder = Path("build/pc/cards")
+    old = set(folder.glob("release-*.mcd"))
+    subprocess.run([sys.executable, "tools/pc/release_check.py", "--no-build", "--jobs", "1",
+                    "--chd", DISC, "--config", config], check=True)
+    made = set(folder.glob("release-*.mcd")) - old
+    result = {}
+    for key in (CITY, ROAD, LAKE):
+        result[key], = [p for p in made if p.name.endswith("-" + key + ".mcd")]
+    return result
+
+
+def replay(work, label, script, end, card=None, first=0, layout=0, extra=()):
+    press = work / (label + ".press")
+    press.write_text(script)
+    args = [GAME, "--chd", DISC, "--no-audio", "--no-card2", "--frames", str(end),
+            "--press-file", press, "--trace-state", *extra]
+    args += ["--card1", card, "--card1-scratch"] if card else ["--no-card1"]
+    result = subprocess.run(args, env=dict(os.environ, SCHEME_START=str(first), SCHEME_LAYOUT=str(layout)),
+                            stdout=subprocess.PIPE, text=True, check=True)
+    prefix = "HOLD " if first else "CLICK "
+    rows = [tuple(map(int, line.split()[1:])) for line in result.stdout.splitlines() if line.startswith(prefix)]
+    if [r[0] for r in rows] != list(range(first or 1, end+2)):
+        raise ValueError((label, len(rows), rows[:1], rows[-1:]))
+    return rows
+
+
+def holds(rows, stage, layout):
+    side = 1024 if layout else 128
+    for tick, actual, msg, ask, flags, pad, look, fire, lock, bit, x, z in rows:
+        if actual != stage or ask or flags & 0x60 or pad != (0x8300 | side) or bit != side:
+            raise ValueError(("hold", tick, actual, msg, ask, flags, pad, bit))
+    active = [r for r in rows if r[2]] if stage == 11 else rows
+    if not active or (stage == 11 and (rows[0][2] or rows[-1][2])):
+        raise ValueError("missing radio boundary")
+    counts = [sum(bool(r[i]) for r in active) for i in (6, 7, 8)]
+    positions = len({r[-2:] for r in active})
+    print("boss", stage, layout, rows[0][0], rows[-1][0], "active", len(active),
+          "look/fire/lock", counts, "positions", positions)
+    if not all(counts[:2]) or positions < 2:
+        raise ValueError("no look, shot or movement")
+
+
+def run(work):
+    failures = []
+    seen = set()
+
+    def clicks(label, script, end, card=None, extra=()):
+        rows = replay(work, label, script, end, card, extra=extra)
+        states = {}
+        for t, stage, mode, sub, msg, ask, wait, name, items, flags, off, on, alt in rows:
+            if off or on != alt or on not in (16384, 32768):
+                raise ValueError(("click", label, t, off, on, alt))
+            if (mode != 3 or ask) and on != 16384:
+                raise ValueError(("menu", label, t, on))
+            states.setdefault((mode, sub), t)
+            cases = {"question": ask, "wait": wait and mode == 3 and not ask,
+                     "list": items and msg > 1, "name": name, "map": mode in (7, 8),
+                     "START": mode == 4, "save": mode == 6,
+                     "shop": label == "shop" and 5200 < t < 8400 and ask and mode == 3}
+            for key, hit in cases.items():
+                if hit and (key, on) not in seen:
+                    print(label, key, t, stage, mode, sub, msg, flags, off, on, alt)
+                    seen.add((key, on))
+                    if on != 16384:
+                        failures.append((key, t, on))
+        print(label, "first mode/step", states)
+
+    clicks("barrier", Path("config/pc_play_area2_barrier.press").read_text(), 6802)
+    for n in (0, 4):
+        script = PREFIX + "pass:740 START,6\n" + "".join(f"pass:{1240+i*100} DOWN,6\n" for i in range(n))
+        clicks(f"page{n}", script + "pass:1750 CROSS,6\n", 2450)
+    made = cards(work)
+    shop = Path("config/pc_play_road_stage10_shop.press").read_text()
+    load = "".join(s for s in shop.splitlines(True) if s.startswith("cd:"))
+    clicks("shop", shop, 11000, made[CITY])
+    clicks("map", load + "pass:7000 SELECT,6\n", 8100, made[CITY])
+    save = load + "pass:7000 START,6\n" + "".join(f"pass:{7500+i*100} DOWN,6\n" for i in range(5))
+    clicks("save", save + "pass:8200 CROSS,6\n", 10400, made[CITY], ("--save-anywhere",))
+    lake = Path("config/pc_play_seg_lake_chained.press").read_text()
+    woods = Path("config/release_inputs/charged/cdphase3-route-woods_boss_mines.press").read_text()
+    for label, script, card, first, end, stage, layout in (
+            ("lake", lake, LAKE, 57000, 57218, 11, 1),
+            ("woods", woods, ROAD, 7336, 7440, 10, 0),
+            ("mines", woods.split("pass:7336 ")[0], ROAD, 7336, 7440, 10, 1)):
+        rows = replay(work, label, script, end, made[card], first, layout)
+        try:
+            holds(rows, stage, layout)
+        except ValueError as error:
+            print(label, error, rows[:1], rows[-1:])
+            failures.append(label)
+    missing = set("question wait list name map START save shop".split()) - {k for k, v in seen}
+    if failures or missing:
+        raise ValueError((failures, missing))
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--install"]:
+        install()
+    else:
+        with tempfile.TemporaryDirectory(dir="build") as directory:
+            run(Path(directory))
