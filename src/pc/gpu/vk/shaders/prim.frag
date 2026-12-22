@@ -132,6 +132,11 @@ void main() {
         uint depth = (v_flags >> 4) & 3u;
         uint t;
 
+        /* E2 replaces selected bits of each byte before page addressing and CLUT packing. */
+        int window = int(v_mode >> 8);
+        ivec2 bits = (ivec2(window, window >> 5) & 31) << 3;
+        ivec2 offset = ivec2(window >> 10, window >> 15) << 3;
+        uv = (uv & ~bits) | (offset & bits);
         if (depth == 0u) {
             uint hw = vram16(page + ivec2(uv.x >> 2, uv.y));
 

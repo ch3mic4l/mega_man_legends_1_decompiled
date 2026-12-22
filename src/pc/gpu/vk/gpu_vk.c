@@ -59,7 +59,7 @@ typedef struct {
     u8 r, g, b, flags;
     u16 page_x, page_y, clut_x, clut_y;
     s16 tri[6];         /* the triangle's three positions (x, y each), the same on its three vertices */
-    u8 mode, unused[3];
+    u8 mode, window[3];
 } Vertex;
 
 /* x1 and y1 exclusive; empty when x0 >= x1 or y0 >= y1 */
@@ -504,7 +504,10 @@ static void put_vertex(const Vtx *v, const Vtx *const tri[3], const Tex *t) {
         o->tri[2 * i + 1] = (s16)tri[i]->y;
     }
     o->mode = (u8)t->mode;
-    memset(o->unused, 0, sizeof(o->unused));
+    /* E2 can change between primitives in one batch. Keep it with the vertex. */
+    for (i = 0; i < 3; i++) {
+        o->window[i] = (u8)(g.tex_window >> (8 * i));
+    }
 }
 
 static void put_triangle(const Vtx *a, const Vtx *b, const Vtx *c, const Tex *t) {

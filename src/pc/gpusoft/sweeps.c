@@ -1923,7 +1923,18 @@ static void sc_dither_phase(void) {
     GP0(CMD(0x30, RGB(7, 8, 10)), XY(0, 0), RGB(7, 8, 10), XY(24, 0), RGB(7, 8, 10), XY(0, 24));
 }
 
+static void sc_window_wrap(void) {
+    load_all_tex();
+    env_tex(PAGE(12, 0, 0, 2));
+    /* Noncontiguous masks, both axes wrap. Clear E2 for the neighbouring control. */
+    GP0(0xE2000000u | 21u | (10u << 5) | (19u << 10) | (27u << 15));
+    GP0(CMD(0x65, 0), XY(8, 8), UV(248, 248, 0), WH(32, 32));
+    GP0(0xE2000000u);
+    GP0(CMD(0x65, 0), XY(40, 8), UV(248, 248, 0), WH(32, 32));
+}
+
 static const Sweep sweeps[] = {
+    {"window-wrap", sc_window_wrap, NO_CELLS},
     {"dither-phase", sc_dither_phase, NO_CELLS},
     {"fill-basic", sc_fill_basic, NO_CELLS},
     {"fill-state", sc_fill_state, NO_CELLS},
