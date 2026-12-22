@@ -45,6 +45,9 @@ def test_the_renderer_switch_is_built_and_every_gpu_call_of_the_game_goes_throug
 def test_the_switch_hands_lines_dither_and_windows_to_the_vulkan_gpu_and_copies_to_itself():
     select = text("src/pc/gpu/gpu_select.c")
     assert "vk_copy(words + i, env);" in select and select.count("vkback_gp0(words + i, n);") >= 2
+    # a GP1 word first ends an upload that is under way (the cancelled upload keeps its pixels), then goes to the GPUs
+    gp1 = body(select, "void gpu_select_gp1(u32 word) {")
+    assert gp1.index("up_cancel(word);") < gp1.index("gpu_soft_gp1(word)")
     backend = text("src/pc/gpu/vk/vk_backend.c")
     for name in ("gpu_vk_gp0(", "gpu_vk_gp1(", "gpu_vk_read_vram(", "gpu_vk_write_vram("):
         assert name in backend, name
@@ -58,8 +61,10 @@ def test_the_software_gpu_keeps_the_draw_off_test_and_the_write_watch():
     for head in ("static void exec_fill(const u32 *w) {", "static void exec_vram_copy(const u32 *w) {"):
         fn = body(soft, head)
         assert "if (draw_off) {\n        return;" in fn and "if (watch_write) watch_write(vram, GPU_WRITE, " in fn
-        # nothing is reported as written when the Vulkan GPU draws and this one only keeps the state
+        # a fill or a copy is not reported as written when the Vulkan GPU draws and this one only keeps the state
         assert fn.index("if (draw_off) {") < fn.index("watch_write(")
+    # every site of either side: lane7's six write-watch calls, the switch's eight uses of the draw-off flag
+    assert soft.count("watch_write(vram,") == 6 and soft.count("draw_off") == 8
 
 
 def test_the_presenter_is_built_and_the_window_reaches_it():
@@ -116,6 +121,12 @@ def test_the_renderer_option_row_and_its_developer_switch():
     assert '"--renderer"' in opt
     # 2.0's option table is installed as before
     assert "pc_hooks_set_features_pass(on_options_pass);" in text("src/pc/game/pc_main.c")
+    # as it stands: the table's own Renderer row is not built yet (greyed), so --renderer is the one way to the switch;
+    # this fails, to be rewritten, when the row is joined to pc_renderer_option()
+    table = text("src/pc/features/options/option_table.c")
+    row = table[table.index('[PC_OPT_RENDERER] = {.key = "graphics.renderer"'):]
+    assert ".built = PC_OPTION_LATER" in row[:row.index("},\n")]
+    assert "return chosen;" in body(opt, "PcRenderer pc_renderer_option(void) {")
 
 
 def test_the_make_targets_of_the_package_and_of_2_0_are_all_there():

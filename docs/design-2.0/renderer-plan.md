@@ -425,6 +425,21 @@ switch does an 80h copy itself on the CPU (`vk_copy`) and answers a C0h read its
 `gpu_vk_gpuread` are reached by `pc_gpuvkcmp` only, never from the game; and the census hook (`PC_FBCENSUS_DIR`) and the flicker
 recorder (`--flicker-log`) listen to the software GPU, which draws nothing under `--renderer vulkan`.
 
+More of the same kind, found by reading the merged tree (not run; none is changed by the merge, each is a task of its own):
+
+- **Button pictures** (`src/pc/features/glyphs.c`, 2.0's): the feature watches the software GPU's writes and patches the software
+  GPU's VRAM. Under `--renderer vulkan` that VRAM is not drawn to, so the font page is never recognised and no button picture is
+  shown; after a change of mode a patch stays in the software VRAM only.
+- **The recorders give no error with `--renderer vulkan`**: `PC_FBCENSUS_DIR`, `--flicker-log` and `--dump-gpu-at` record the
+  software GPU's (then empty) VRAM and end with exit 0. In a headless run both start-up blocks of `pc_main.c` also install the
+  software GPU directly after the switch was set to Vulkan. Use them with `original` or `shadow` only, until `pc_game` refuses
+  the combination.
+- **The Renderer option reaches nothing yet**: the option table's row `graphics.renderer` is greyed (`PC_OPTION_LATER`), and
+  `pc_renderer_option()` returns what `--renderer` chose; `renderer_opt.c`'s own row of the same key is read by the test
+  program only. `--renderer` is the one way to the switch.
+- **Shadow mode cannot fail on lines, texture windows or dither** while `scope_of` files them as known gaps: with a replay that
+  holds such commands, `pc-vk-shadow` would still pass whatever the Vulkan GPU drew for them.
+
 ## What R1 must keep open
 
 For FSR 2.3 / 3.1 (study U2) and for 60 FPS drawing by interpolation (GPU-Q5b: the game's logic stays at 30):
