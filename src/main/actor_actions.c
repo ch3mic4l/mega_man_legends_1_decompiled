@@ -188,6 +188,7 @@ void Player_step_input(void) {
         if (!(input_flags & 0x40)) {
             if (!(input_flags & 0x20)) {
                 SET_INPUT(0, Pad_state_port1_now);
+                PC_HOOK(player_input, &PL(0));
             } else {
                 SET_INPUT(0, D_800C0F96);
                 if (input_flags & 0x10) {
@@ -1879,6 +1880,7 @@ void Actor_action_aim_target(u8 *rec) {
     tgt = Nearobj_target[0];
     if (tgt == 0 || !(Hud_drawn_gauges[0] & 2) || Actor_manual_aim_requested(rec) != 0) {
         Actor_aim_pitch_from_input(rec, 2, 0x40);
+        PC_HOOK(aim_pitch, rec, 0);
         Camera_set_aim_pitch(*(s16 *)(rec + 0x108), 0x15E); /* PS1-layout: actor aim pitch */
         *(s16 *)(rec + 0x10E) = 0;
         if (!(*(s8 *)(rec + 0x174) & 0xC0)) {
@@ -1943,6 +1945,7 @@ void Actor_action_aim_target(u8 *rec) {
                 *(s16 *)(rec + 0x108) = -0x1C0;
             }
         }
+        PC_HOOK(aim_pitch, rec, 1);
         Camera_set_aim_pitch(*(s16 *)(rec + 0x108), 0x15E); /* PS1-layout: actor aim pitch */
     }
 }
@@ -1985,6 +1988,11 @@ s32 Actor_manual_aim_requested(u8 *actor) {
     s32 lock_mode;
 
     if (Game_manual_aim_forced[0] == 0) {
+#ifdef VERSION_PC
+        if (PC_HOOK(manual_aim, actor, &lock_mode)) { /* 2.0 aim: manual unless the lock-on button is held (include/pc_hooks.h) */
+            return lock_mode;
+        }
+#endif
         lock_mode = D_800C1B93[0];
         if (lock_mode != 0 || (held_buttons & *(u16 *)(actor + 0x13E)) == 0) { /* PS1-layout */
             if (lock_mode != 1 || (held_buttons & *(u16 *)(actor + 0x140)) != 0) { /* PS1-layout */
