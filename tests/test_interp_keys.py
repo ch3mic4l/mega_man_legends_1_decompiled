@@ -57,3 +57,7 @@ def test_missing_evidence(tmp_path):
         check["instrument"](path, [("missing", "", 1)])
     with pytest.raises(ValueError):
         check["route"]([b"stage=0 area=3 flag606=0"])
+    summary = b"N8 frames=26659 failures=0\n"
+    for bad in (b"", summary * 2, summary.replace(b"failures=0", b"failures=1")):
+        with pytest.raises(ValueError):
+            check["require_audit"](bad)

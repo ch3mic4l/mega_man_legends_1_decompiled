@@ -75,10 +75,17 @@ def build(name):
 def binaries():
     if sys.flags.optimize or Path("build/audit").exists():
         raise RuntimeError("requires assertions and fresh MJS build")
+    # Other tasks can land above N8 while its gate runs. Keep their changes
+    # identical in both twins and remove only the N8 game hooks for the control.
     paths = [Path(p) for p in subprocess.check_output(
-        ["git", "diff", "--name-only", BASE, "HEAD", "--", "src/main", "src/ovl"],
+        ["git", "grep", "-l", "-F", "PC_HOOK(key_", "--", "src/main", "src/ovl"],
         text=True).splitlines()]
     assert len(paths) == 8
+    for p in paths:
+        original = subprocess.check_output(["git", "show", f"{BASE}:{p}"])
+        if original != b"".join(line for line in p.read_bytes().splitlines(True)
+                                if b"PC_HOOK(key_" not in line):
+            raise ValueError(("unexpected non-key change", p))
     saved = {p: p.read_bytes() for p in [*paths, KEYS]}
     try:
         build("off")
@@ -151,11 +158,15 @@ def run():
         for name in order:
             path = Path(f"build/{name}-{seed}.jev")
             start = time.monotonic()
-            subprocess.run(["build/" + name, "--chd", "disks/us/MEGAMAN_LEGENDS.chd",
+            result = subprocess.run(["build/" + name, "--chd", "disks/us/MEGAMAN_LEGENDS.chd",
                             "--no-card1", "--no-audio", "--frames", str(end+1),
                             "--press-file", press, "--jev-log", path, "--jev-step", "1",
-                            "--jev-from", "1", "--jev-end-pass", str(end)], check=True)
+                            "--jev-from", "1", "--jev-end-pass", str(end)], check=True,
+                            stdout=subprocess.PIPE if name == "audit" else None)
             elapsed = time.monotonic() - start
+            if name == "audit":
+                sys.stdout.buffer.write(result.stdout)
+                require_audit(result.stdout)
             if seed:
                 times[name].append(round(elapsed, 4))
             traces[name] = states(path, end)
@@ -168,6 +179,12 @@ def run():
                                 f"build/base-{seed}.jev", f"build/{name}-{seed}.jev"], check=True)
     for name, runs in times.items():
         print(name, runs, "median", statistics.median(runs))
+
+
+def require_audit(output):
+    summaries = [line for line in output.splitlines() if line.startswith(b"N8 frames=")]
+    if len(summaries) != 1 or not summaries[0].endswith(b" failures=0"):
+        raise ValueError(("missing or invalid audit", summaries))
 
 
 if __name__ == "__main__":

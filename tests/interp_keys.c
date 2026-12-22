@@ -88,7 +88,8 @@ int main(void) {
     pc_hook_key_frame(0);
     pc_hook_key_take(actor, 0);
     for (unsigned i = 0; i < 2048; ++i) (void)draw(i);
-    pc_hook_key_draw(4, actor + 0x88, 0, 2, 0, mat);
+    assert(!pc_interp_key_counts().full);
+    pc_hook_key_draw(PC_KEY_JOINT, actor, 0, 2048, 0, mat);
     assert(!pc_interp_key_current());
     PcInterpKeyCounts c = pc_interp_key_counts();
     assert(c.full == 1 && c.unknown_owner == 1 && c.unsupported == 1 && c.draws == c.keyed + 3);
