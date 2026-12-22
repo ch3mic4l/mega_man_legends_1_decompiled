@@ -73,6 +73,17 @@ int main(int argc, char **argv) {
             pc_option_pass(state, atoi(argv[++i]));
         } else if (strcmp(step, "set") == 0) {
             if (pc_option_command(argv[++i], text, sizeof(text)) < 0) printf("error: %s\n", text);
+        } else if (strcmp(step, "import") == 0) { /* the config file's values, stored as pc_main.c does at start-up */
+            PcUserConfig config;
+            int created;
+
+            if (pc_user_config_load(argv[++i], &config, &created, text, sizeof(text)) != 0) {
+                fprintf(stderr, "%s\n", text);
+                return 2;
+            }
+            for (int r = 0; r < PC_OPT_COUNT; r++) {
+                if (pc_option_in_config((PcOptionId)r)) pc_option_set((PcOptionId)r, config.options[r]);
+            }
         } else if (strcmp(step, "force") == 0) {
             PcOptionId id = row(argv[++i]);
             printf("set=%d\n", pc_option_set(id, atoi(argv[++i])));

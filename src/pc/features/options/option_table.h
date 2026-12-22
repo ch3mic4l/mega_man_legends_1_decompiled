@@ -119,7 +119,9 @@ const char *pc_option_value_reason(PcOptionId id, int value);
 /* A feature's own test of what this system can run, asked for each value (NULL answer: it can). */
 typedef const char *(*PcOptionCheck)(int value);
 void pc_option_set_check(PcOptionId id, PcOptionCheck check);
-/* Called whenever what pc_option() reads changes, from start-up (when `off` is taken as in force) on. */
+/* Called whenever what pc_option() reads changes, from pc_option_start() on, which calls it once if the row then reads anything but `off`.
+ * It does not matter whether the value was stored before or after the handler was installed. Installed after the start, the handler is
+ * called at once if the row reads anything else than the last handler heard (`off`, if there was none). One handler per row. */
 typedef void (*PcOptionChanged)(int before, int now);
 void pc_option_on_change(PcOptionId id, PcOptionChanged changed);
 

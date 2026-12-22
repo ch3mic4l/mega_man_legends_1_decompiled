@@ -97,9 +97,10 @@ static const PcOptionRow rows[PC_OPT_COUNT] = {
 
 static struct {
     int ready;
+    int started; /* pc_option_start has run: changes are told from then on */
     int stored[PC_OPT_COUNT];
     int in_force[PC_OPT_COUNT];
-    int told[PC_OPT_COUNT]; /* what the row's `changed` last heard */
+    int told[PC_OPT_COUNT]; /* what the row's `changed` last heard, `off` before it heard anything */
     PcOptionCheck check[PC_OPT_COUNT];
     PcOptionChanged changed[PC_OPT_COUNT];
 } table;
@@ -116,12 +117,13 @@ static void ready(void) {
 
 /* One change can switch other rows too (the renderer and all that needs it), so every row is looked at. */
 static void tell_changes(void) {
+    if (!table.started) return; /* values stored while the game sets itself up: pc_option_start tells the outcome */
     for (int i = 0; i < PC_OPT_COUNT; i++) {
         int before = table.told[i], now = pc_option((PcOptionId)i);
 
-        if (now == before) continue;
+        if (now == before || table.changed[i] == NULL) continue;
         table.told[i] = now;
-        if (table.changed[i] != NULL) table.changed[i](before, now);
+        table.changed[i](before, now);
     }
 }
 
@@ -187,6 +189,7 @@ int pc_option_set(PcOptionId id, int value) {
 void pc_option_start(void) {
     ready();
     memcpy(table.in_force, table.stored, sizeof(table.in_force));
+    table.started = 1;
     tell_changes();
 }
 
@@ -209,7 +212,9 @@ void pc_option_set_check(PcOptionId id, PcOptionCheck check) {
 }
 
 void pc_option_on_change(PcOptionId id, PcOptionChanged changed) {
+    ready();
     table.changed[id] = changed;
+    tell_changes();
 }
 
 int pc_option_parse(PcOptionId id, const char *text) {

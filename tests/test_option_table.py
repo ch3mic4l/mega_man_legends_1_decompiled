@@ -124,6 +124,35 @@ def test_changes_are_told_once_in_force(run):
     assert run("watch", "game.play_timer", "start", "set", "game.play_timer=on", "set", "game.play_timer=on") == ["changed 0 1"]
 
 
+@pytest.mark.parametrize("key,value,now", [("graphics.upscaler", "fsr1", 1), ("game.play_timer", "on", 1),       # in force at once
+                                           ("game.run_and_shoot", "on", 1), ("game.fast_loading", "on", 1),       # on close, at the next load
+                                           ("graphics.renderer", "high", 1), ("controls.mouse_sensitivity", "9", 9)])
+def test_start_tells_a_value_stored_at_any_time_before_it_once(run, tmp_path, key, value, now):
+    """By the command line or the config file, before or after the feature installs its handler, or with the handler installed twice."""
+    path = tmp_path / "config.ini"
+    needs, before = (["controls.scheme=2.0"], 5) if key == "controls.mouse_sensitivity" else ([], 0)
+    settings = [*needs, f"{key}={value}"]
+    path.write_text("\n".join(["[options]", *settings, ""]))
+    watch = ("watch", key)
+    for store in ([step for setting in settings for step in ("set", setting)], ["import", path]):
+        for steps in ((*store, *watch), (*watch, *store), (*store, *watch, *watch), (*watch, *store, *watch), (*store, *store, *watch)):
+            assert run(*steps) == [], steps                                                     # nothing before the start
+            assert run(*steps, "start", "start", "close", "pass", 1, 0) == [f"changed {before} {now}"], steps
+
+
+@pytest.mark.parametrize("key", ["graphics.upscaler", "game.play_timer", "game.run_and_shoot", "game.fast_loading"])
+def test_a_value_set_and_set_back_before_the_start_is_not_told(run, key):
+    on, off = ("set", f"{key}={names(key)[1]}"), ("set", f"{key}={names(key)[0]}")
+    for steps in ((*on, *off, "watch", key), ("watch", key, *on, *off), (*on, "watch", key, *off)):
+        assert run(*steps, "start", "close", "pass", 1, 0) == [], steps
+
+
+def test_a_handler_installed_after_the_start_is_told_at_once(run):
+    watch = ("watch", "game.play_timer")
+    assert run("set", "game.play_timer=on", "start", *watch, *watch, "set", "game.play_timer=off") == ["changed 0 1", "changed 1 0"]
+    assert run("start", *watch, "set", "game.play_timer=on") == ["changed 0 1"]
+
+
 @pytest.mark.parametrize("state,step,loads", [
     (3, 0, False), (3, 2, False), (3, 7, False), (4, 0, False), (6, 3, False),
     (0, 0, True), (1, 1, True), (2, 0, True), (3, 3, True), (3, 6, True)])

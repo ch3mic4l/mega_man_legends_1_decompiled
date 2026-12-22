@@ -2332,7 +2332,8 @@ page all read that table; a feature asks `pc_option(PC_OPT_...)` and keeps no se
 * **When a change applies.** `now`, when the options page closes, at the next area load, or at a restart. `pc_option_set` stores;
   `pc_option_moment` puts waiting values into force. `pc_option_pass`, called at every top of the frame loop through
   `pc_hooks_set_features_pass`, finds the area load in the game's state and step bytes: states 0 to 2, and steps 3 to 6 of play (3).
-  `pc_option_on_change` tells a feature when what `pc_option()` reads changes, start-up included.
+  `pc_option_on_change` tells a feature when what `pc_option()` reads changes, start-up included: nothing is told before `pc_option_start`,
+  which makes one call for each row that does not read as `off`, whether its value was stored before or after the handler was installed.
 * **Values kept elsewhere.** `setting` names an existing config key (Display, Scaling, Filter); `game_byte` is room for the game's own saved
   settings in `Game_work`, which the same page will show. No row uses `game_byte` yet.
 * **Command line.** An unknown key or value is a usage error (exit 2); a greyed one is accepted with one warning line. Developer runs do not
