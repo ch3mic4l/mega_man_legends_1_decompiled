@@ -61,3 +61,11 @@ def test_differing_pixels():
     a = bytes([1, 2, 3, 10, 20, 30, 7, 7, 7])
     assert vs.differing_pixels(a, a) == (0, 0)
     assert vs.differing_pixels(a, bytes([1, 2, 3, 10, 28, 30, 7, 7, 0])) == (2, 8)
+
+
+def test_last_pass_of_a_log():
+    text = ("pc_game: dumped moment cd:3+5 (320x240) to a.png: pass=412 cd=3 since=5 vblank=830 stage=0 window=0x00000000\n"
+            "pc_game: press 1 pass:9 START down at pass=9 cd=1 since=2\n"
+            "pc_game: dumped moment pass:90 (320x240, 24-bit) to b.png: pass=90 cd=1 since=40 vblank=181 stage=0 window=0x00000000\n")
+    assert vs.last_pass(text) == 412
+    assert vs.last_pass("pc_game: dumps done\n") is None

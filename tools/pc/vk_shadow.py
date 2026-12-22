@@ -7,7 +7,9 @@ docs/design-2.0/renderer-plan.md, "The sink switch"; task m7-vksink20a).
 
 Needs a pc_game built with the Vulkan renderer (`make pc-vk-game`), the disc image and a Vulkan driver (the pinned CPU one will
 do: `make pc-vk-shadow VK_SWDRIVER=1`). For every group of moments (the ones without a card in one run from power-on, each card's
-in a run of its own after Continue, as `make pc-frame` runs them) pc_game runs three times with the same scripted input:
+in a run of its own after Continue, as `make pc-frame` runs them) pc_game first runs once without the switch up to the last moment
+(`--exit-after-dumps`), which gives the pass of the frame loop the group ends at, and then three times with the same scripted input and
+that frame bound (`--frames`: pc_game does not take `--exit-after-dumps` together with `--ramhash`):
 
     off      no switch: the original renderer, as every other run of the game
     vulkan   --renderer vulkan
@@ -50,6 +52,9 @@ ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_OUT = "build/pc/vkshadow"
 DEFAULT_MOMENTS = ("intro-start", "title-logo", "menu-new-game", "door-pre", "boss-dark-left", "tree-green")
 MODES = ("off", "vulkan", "shadow")
+DUMPED_PASS_RE = re.compile(r"^pc_game: dumped moment .*: pass=(\d+) cd=", re.M)
+FRAME_MARGIN = 2    # passes of the frame loop run past the last moment's
+MAX_CHECKPOINTS = 1000  # --checkpoints: under pc_game's limit (1024), so the frame bound ends the run, not the hash file's stop rule
 SWITCH_RE = re.compile(r"^(?:gpu_select: |pc_game: (?:Vulkan|renderer=)).*$", re.M)
 
 
@@ -116,11 +121,41 @@ def judge_switch(mode, lines):
     return problems
 
 
+def last_pass(text):
+    """The largest pass of the frame loop a `dumped moment` line of a log names, or None without such a line."""
+    passes = [int(p) for p in DUMPED_PASS_RE.findall(text)]
+    return max(passes) if passes else None
+
+
+def probe(a, program, out, label, moments, presses, card_opts):
+    """The run without the switch up to the group's last moment; returns (pass of the last moment or None, one-line result)."""
+    folder = out / "probe"
+    folder.mkdir(parents=True, exist_ok=True)
+    log = rf.checked_destination(out / f"pc_game-{label}-probe.log", "the program log")
+    extra = []
+    for m in moments:
+        extra += ["--dump-at", m["spec"], str(rf.checked_destination(folder / f"{m['name']}.png", "a picture"))]
+    extra += ["--exit-after-dumps", *game_run.disc_args(a.cue, []), *card_opts]
+    with tempfile.TemporaryDirectory(prefix="vkshadow-input-", dir=out) as work:
+        script = Path(work) / "run.press"
+        script.write_text(pressscript.format_script(presses, min_hold=1))
+        ok, msg = game_run.run(program, a.timeout, log, extra + ["--press-file", str(script)])
+    msg = msg.removeprefix("pc-game: ")
+    if not (ok and "dumps done" in msg):
+        return None, f"{msg}; log {log}"
+    return last_pass(log.read_text(errors="replace")), msg
+
+
 def run_group(a, program, out, card, moments, presses, card_opts):
-    """The three runs of one group; returns (problems, report lines)."""
+    """The probe and the three runs of one group; returns (problems, report lines)."""
     label = card or "power-on"
     problems, report = [], []
     chains, pictures = {}, {}
+    end, msg = probe(a, program, out, label, moments, presses, card_opts)
+    if end is None:
+        return [f"{label}: the run without the switch did not reach its moments ({msg})"], report
+    frames = end + FRAME_MARGIN
+    report.append(f"probe   {label}: last moment at pass {end}; the three runs end at pass {frames}")
     for mode in MODES:
         folder = out / mode
         folder.mkdir(parents=True, exist_ok=True)
@@ -132,8 +167,8 @@ def run_group(a, program, out, card, moments, presses, card_opts):
             png = rf.checked_destination(folder / f"{m['name']}.png", "a picture")
             png.unlink(missing_ok=True)
             extra += ["--dump-at", m["spec"], str(png)]
-        extra += ["--exit-after-dumps", "--ramhash", str(ramhash), "--checkpoints", "200", *game_run.disc_args(a.cue, []), *card_opts,
-                  *mode_args(mode, a.every)]
+        extra += ["--frames", str(frames), "--ramhash", str(ramhash), "--checkpoints", str(MAX_CHECKPOINTS),
+                  *game_run.disc_args(a.cue, []), *card_opts, *mode_args(mode, a.every)]
         with tempfile.TemporaryDirectory(prefix="vkshadow-input-", dir=out) as work:
             script = Path(work) / "run.press"
             script.write_text(pressscript.format_script(presses, min_hold=1))
@@ -142,8 +177,8 @@ def run_group(a, program, out, card, moments, presses, card_opts):
         lines = switch_lines(text)
         report.append(f"run     {label} {mode}: {msg.removeprefix('pc-game: ')}")
         report += [f"        {ln}" for ln in lines]
-        if not (ok and "dumps done" in msg):
-            problems.append(f"{label} {mode}: the run did not end after its dumps ({msg.removeprefix('pc-game: ')}; log {log})")
+        if not (ok and f"frames {frames} reached" in msg):
+            problems.append(f"{label} {mode}: the run did not end at its frame bound ({msg.removeprefix('pc-game: ')}; log {log})")
             continue
         problems += [f"{label} {mode}: {p}" for p in judge_switch(mode, lines)]
         try:
@@ -234,7 +269,7 @@ def main(argv=None):
         print(f"pictures copied to {dest}")
     for p in problems:
         print(f"FAIL    {p}")
-    summary = f"{len(moments)} moments in {len(plan)} groups, 3 runs each, shadow every {a.every}"
+    summary = f"{len(moments)} moments in {len(plan)} groups, a probe and 3 runs each, shadow every {a.every}"
     if problems:
         print(f"pc-vk-shadow: FAIL {summary}: {len(problems)} problems")
         return 1
