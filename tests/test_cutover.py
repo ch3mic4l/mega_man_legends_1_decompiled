@@ -11,6 +11,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
+import gitrec  # noqa: E402
 spec = importlib.util.spec_from_file_location("cutover", ROOT / "tools/orch/cutover.py")
 cutover = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(cutover)
@@ -187,7 +188,7 @@ def test_whole_run(world, capsys):
     assert subprocess.run(["git", "-C", str(repo), "merge-base", "master", "mml1-1.0"], capture_output=True).returncode == 1
     assert rec["local"]["lanes"][0]["branch"] == "lane6" and rec["local"]["lanes"][0]["merge_base"] == old_master
     # remote: the three branches, master = the docs commit, default back on master, no force needed.
-    heads = dict(reversed(l.split("\t")) for l in git(repo, "ls-remote", "--heads", str(origin)).splitlines())
+    heads = {ref: oid for oid, ref in gitrec.remote_refs(git(repo, "ls-remote", "--heads", str(origin)) + "\n")}
     assert heads == {"refs/heads/master": docs, "refs/heads/mml1-1.0": git(repo, "rev-parse", "mml1-1.0"),
                      "refs/heads/mml1-2.0": git(repo, "rev-parse", "mml1-2.0")}
     assert git(origin, "symbolic-ref", "--short", "HEAD") == "master"

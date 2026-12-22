@@ -10,6 +10,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
+import gitrec  # noqa: E402
 import lint_accepted  # noqa: E402
 
 DEVICELINT = ROOT / "tools" / "devicelint.py"
@@ -712,25 +713,22 @@ def history_at(clone, path, func, rev, listed):
         os.chdir(old)
 
 
-RENAME_STATUS = re.compile(r"[RC]([0-9]{1,3})")
 
 
 class RenameRecordError(ValueError):
-    """A `git diff --name-status` rename output that path_now refuses (malformed record, no destination, two destinations)."""
+    """A rename list that path_now refuses (no destination, two destinations, a record that is no rename or copy)."""
 
 
 def rename_destination(moved, path):
-    """The one destination `git diff --name-status` output `moved` gives `path`. Fail closed (m7-filenames3fix1, review P2): every
-    line must be a whole rename or copy record, `R<score>` / `C<score>` (score 0-100, digits only) and exactly three tab fields;
-    any other line is an error, never skipped; no record for `path`, or more than one, is an error too."""
-    found = []
-    for line in moved.splitlines():
-        fields = line.split("\t")
-        status = RENAME_STATUS.fullmatch(fields[0])
-        if status is None or int(status.group(1)) > 100 or len(fields) != 3 or not fields[1] or not fields[2]:
-            raise RenameRecordError(f"not a git rename/copy record: {line!r}")
-        if fields[1] == path:
-            found.append(fields[2])
+    """The one destination `git diff --name-status -z` output `moved` gives `path`. Fail closed (m7-filenames3fix1, review P2): a
+    record tools/gitrec.py does not accept is an error, so are one that is no rename or copy, none for `path`, and more than one."""
+    try:
+        records = gitrec.name_status(moved)
+    except gitrec.GitRecordError as e:
+        raise RenameRecordError(f"not a git rename/copy record: {e}") from e
+    if any(c.status not in "RC" for c in records):
+        raise RenameRecordError(f"not a git rename/copy record: {records}")
+    found = [c.new for c in records if c.old == path]
     if len(found) != 1:
         raise RenameRecordError(f"{path}: {'no' if not found else len(found)} rename record(s), need exactly one ({found})")
     return found[0]
@@ -744,7 +742,7 @@ def path_now(path, rev, root=ROOT):
                             text=True).stdout.splitlines()
     if listed == [path]:
         return path
-    moved = subprocess.run(["git", "diff", "--name-status", "--find-renames", "-l0", "--diff-filter=R", rev, "HEAD", "--", "src/"],
+    moved = subprocess.run(["git", "diff", "--name-status", "-z", "--find-renames", "-l0", "--diff-filter=R", rev, "HEAD", "--", "src/"],
                            cwd=root, check=True, capture_output=True, text=True).stdout
     return rename_destination(moved, path)
 
@@ -752,46 +750,47 @@ def path_now(path, rev, root=ROOT):
 OLD, NEW = "src/ovl/st13/text_80104F90.c", "src/ovl/st13/objects_and_actors.c"
 
 
-@pytest.mark.parametrize("status", ["R100", "R0", "R086", "C100", "C075"])
+@pytest.mark.parametrize("status", ["R100", "R000", "R086", "C100", "C075"])
 def test_rename_destination_accepts_whole_records(status):
-    moved = f"R100\tsrc/a.c\tsrc/b.c\n{status}\t{OLD}\t{NEW}\n"
+    moved = f"R100\0src/a.c\0src/b.c\0{status}\0{OLD}\0{NEW}\0"
     assert rename_destination(moved, OLD) == NEW
 
 
 @pytest.mark.parametrize("line", [
-    f"Rbogus\t{OLD}\t{NEW}",                 # score not digits
-    f"R101\t{OLD}\t{NEW}",                   # score over 100
-    f"R\t{OLD}\t{NEW}",                      # no score
-    f"R-1\t{OLD}\t{NEW}",                    # sign
-    f"R1000\t{OLD}\t{NEW}",                  # four digits
-    f"r100\t{OLD}\t{NEW}",                   # lower case
-    f"M\t{OLD}",                             # unknown status, two fields
-    f"X100\t{OLD}\t{NEW}",                   # unknown status letter
-    f"D\t{OLD}\t{NEW}",                      # status without a score
-    f"R100\t{OLD}",                          # missing destination field
-    f"R100\t{OLD}\t{NEW}\textra",            # extra field
-    f"R100\t{OLD}\t",                        # empty destination
-    f"R100\t\t{NEW}",                        # empty source
+    f"Rbogus\0{OLD}\0{NEW}",                 # score not digits
+    f"R101\0{OLD}\0{NEW}",                   # score over 100
+    f"R\0{OLD}\0{NEW}",                      # no score
+    f"R-1\0{OLD}\0{NEW}",                    # sign
+    f"R0\0{OLD}\0{NEW}",                     # not git's three digits
+    f"R1000\0{OLD}\0{NEW}",                  # four digits
+    f"r100\0{OLD}\0{NEW}",                   # lower case
+    f"M\0{OLD}",                             # unknown status, two fields
+    f"X100\0{OLD}\0{NEW}",                   # unknown status letter
+    f"D\0{OLD}\0{NEW}",                      # status without a score
+    f"R100\0{OLD}",                          # missing destination field
+    f"R100\0{OLD}\0{NEW}\0extra",            # extra field
+    f"R100\0{OLD}\0",                        # empty destination
+    f"R100\0\0{NEW}",                        # empty source
     "",                                      # blank line
 ])
 def test_rename_destination_refuses_malformed_records(line):
     """A bad record refuses the whole output, also when it names another file and a valid record for `path` follows."""
     with pytest.raises(RenameRecordError, match="not a git rename/copy record"):
-        rename_destination(f"{line}\nR100\t{OLD}\t{NEW}\n", OLD)
+        rename_destination(f"{line}\0R100\0{OLD}\0{NEW}\0", OLD)
     with pytest.raises(RenameRecordError, match="not a git rename/copy record"):
-        rename_destination(f"R100\t{OLD}\t{NEW}\n{line.replace(OLD, 'src/other.c')}\n", OLD)
+        rename_destination(f"R100\0{OLD}\0{NEW}\0{line.replace(OLD, 'src/other.c')}\0", OLD)
 
 
 def test_rename_destination_refuses_no_match():
     with pytest.raises(RenameRecordError, match="no rename record"):
-        rename_destination("R100\tsrc/a.c\tsrc/b.c\n", OLD)
+        rename_destination("R100\0src/a.c\0src/b.c\0", OLD)
     with pytest.raises(RenameRecordError, match="no rename record"):
         rename_destination("", OLD)
 
 
 def test_rename_destination_refuses_two_matches():
     with pytest.raises(RenameRecordError, match="2 rename record"):
-        rename_destination(f"R100\t{OLD}\t{NEW}\nC090\t{OLD}\tsrc/ovl/st13/copy.c\n", OLD)
+        rename_destination(f"R100\0{OLD}\0{NEW}\0C090\0{OLD}\0src/ovl/st13/copy.c\0", OLD)
 
 
 def _repo(tmp_path):

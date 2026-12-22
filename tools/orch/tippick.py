@@ -45,6 +45,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # tools/
 from branches import integration_branch  # noqa: E402
 import claimslint as cl  # noqa: E402
+import gitrec  # noqa: E402
 
 CLAIMS = "docs/claims.md"
 MARK_O = re.compile(r"^<{7}(?: |\r?\n|$)")
@@ -307,8 +308,9 @@ def ident_env(cwd):
 
 
 def entry(cwd, revision, path):
-    r = run("ls-tree", revision, "--", path, cwd=cwd, check=False)
-    return r.stdout.split("\t")[0] if r.stdout.strip() else None
+    """`mode type oid` of PATH at REVISION, None when its tree does not hold it; GitRecordError when git cannot tell."""
+    entries = gitrec.tree_entries(gitrec.git(cwd, "ls-tree", "-z", revision, "--", path))
+    return " ".join(entries[0][:3]) if entries else None
 
 
 def show(cwd, revision, path):

@@ -30,6 +30,7 @@ import subprocess
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import gitrec
 from branches import integration_branch
 
 import yaml
@@ -220,16 +221,19 @@ def show(root, rev, path):
 
 
 def press_changes(root, base, rev):
-    out = git(root, "diff", "--name-status", "--no-renames", base, rev, "--", "*.press").stdout
-    added = [ln.split("\t", 1)[1] for ln in out.splitlines() if ln.startswith("A\t")]
-    deleted = [ln.split("\t", 1)[1] for ln in out.splitlines() if ln.startswith("D\t")]
+    changes = gitrec.name_status(git(root, "diff", "--name-status", "-z", "--no-renames", base, rev, "--", "*.press").stdout)
+    added = [c.new for c in changes if c.status == "A"]
+    deleted = [c.old for c in changes if c.status == "D"]
     return added, deleted
 
 
 def default_order(root, ours, theirs):
     def in_master(r):
-        return git(root, "merge-base", "--is-ancestor", r, integration_branch(), check=False).returncode == 0
-    return "theirs" if in_master(theirs) and not in_master(ours) else "ours"
+        return gitrec.is_ancestor(root, r, integration_branch())
+    try:
+        return "theirs" if in_master(theirs) and not in_master(ours) else "ours"
+    except gitrec.GitRecordError as e:
+        raise MergeError(f"cannot choose the entry order ({e}): give --order") from e
 
 
 def main(argv=None, root=None):

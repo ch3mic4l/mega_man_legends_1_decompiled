@@ -344,7 +344,7 @@ check, keeps going after a failure and prints `gate: <check>: PASS|FAIL (exit N)
 
 | kind | checks | size |
 |---|---|---|
-| `commit` | `make check` (configure, ninja, byte-compare): the code-only commit gate unless the commit touches a packer input ("Gate routing"). Submit it and keep working; never park on it ([C1]). | `-c 4 -m 8G -t 15m` |
+| `commit` | `make check` (configure, ninja, byte-compare) and the tab-split guard: the code-only commit gate unless the commit touches a packer input ("Gate routing"). Submit it and keep working; never park on it ([C1]). | `-c 4 -m 8G -t 15m` |
 | `tip` | `make check`, `make pc-check`, `make hygiene`, `git diff --check BASE REV`, `claimslint --range BASE..REV --task ID`, `branchclash` (the integration branch's and the other open lanes' SHAs are published to the mirror and fetched in the job first: a clone holds only REV), the range's changed `tests/test_*.py`, `make mergetests-range BASE=` when the range touches `config/` or `tests/`, then each `--also` | `-c 4 -m 12G -t 90m` (farm hosts are slower than home; code half `-t 45m`) |
 | `final` | `tip`, then `make pc-test` and `make pc-san-test` (on the split route as their parts, "Gate routing"; m7-homeshrink1) | `-c 8 -m 16G -t 4h` as one home job; split: home `-c 4 -m 12G -t 2h`, suite `-c 8 -m 16G -t 3h` |
 
@@ -433,7 +433,7 @@ snapshot: `gate: route: home (<rev>'s code_entry.py predates split snapshots; me
 **Commit gates (GATECODE-Q1 (b), user 2026-12-09; m7-gatecode1fix1).** A commit gate is one code-only job of `make check`'s
 code parts: `code build` (ninja), `code payloads` (the 45 entries of `config/check.us.sha1` for `ROCK_NEO.EXE` and the 44
 overlay BINs, `sha1sum -c`, at least 45 lines), `gprobe` (the -G tripwire), `absrefs` (the shift census), `functest_names`,
-`dataclash` and `dualentry`; the brief's `--also` commands go in a home half. The rest of `make check` (LOGO's SLUS_006.03,
+`dataclash` and `dualentry`, then the tab-split guard (below); the brief's `--also` commands go in a home half. The rest of `make check` (LOGO's SLUS_006.03,
 the 205 rebuilt archives, the disc verify) can change only when a **packer input** changes, so a commit that touches one runs
 the full home `make check` as before, and so does a revision without a matching snapshot. The packer inputs are ONE list,
 `gate.py` `PACKER_INPUTS`: `tools/build_arc.py`, `tools/mmlarc.py`, `tools/disc/`, `tools/extract_ovl.py`,
@@ -455,7 +455,9 @@ hook) and `tools/commitgate.py` (reportlint [H6]) accept a code-only commit gate
 line. Both commit-gate forms count (m7-homegate1): the home commit gate gate.py submits for a packer-input commit,
 without a snapshot or with `--route home` (`home_commit_gate()`: exactly `make check` first, then `--also` commands, none moving
 the tree; with the plan line of that plan at the SHA, or without one, the form before m7-gatecode1) counts at any commit by the same
-summary line, red when `gate: k/N passed` has k < N.
+summary line, red when `gate: k/N passed` has k < N. Every commit gate, on any route, also runs `tab-split guard`
+(m7-toolfix20afix1) when the revision has `tests/test_gitrec_guard.py`: that file's scan of all of `tools/` and `tests/`, about a second, no BASE and no
+pytest. A new tab split of git output fails the gate. A code-only gate without this step (submitted before it) still counts.
 
 **Plans and the combined verdict (m7-gatecode1fix1; review of m7-gatecode1 r1, finding 1).** Before it submits anything,
 `gate.py` writes the gate's plan to `.team/gate-plans/<task>-<kind>-<sha12>-<plan>.json` (`tools/mjs/gateplan.py`): task,

@@ -120,12 +120,19 @@ In a source checkout `make install-desktop` (and `make uninstall-desktop`) does 
 ## Config and saves
 
 Config is `$XDG_CONFIG_HOME/mml-pc/config.ini`, falling back to `$HOME/.config/mml-pc/config.ini`.
-Player card 1 is `$XDG_DATA_HOME/mml-pc/card1.mcd`, falling back to
-`$HOME/.local/share/mml-pc/card1.mcd`. Empty or relative XDG directory values use the HOME fallback.
-Config directories are created when you first save from the launcher or start directly; data directories and a blank card are created when the
-persistent card is first opened. Back up the card while the game is closed. Card 2 is absent by default;
-explicit `--card1 PATH` / `--card2 PATH`, scratch and disabled-card options still work (see
-[Memory cards](pc-card.md#memory-card)). Developer card defaults remain under `mml-port/cards/`.
+### Where 2.0 saves
+
+Card 1 is `$XDG_DATA_HOME/mml-pc/card1-2.0.mcd`, falling back to
+`$HOME/.local/share/mml-pc/card1-2.0.mcd`. Windows also falls back to
+`%APPDATA%\mml-pc` when HOME is unset. Card 2, if enabled, uses `card2-2.0.mcd`.
+Back up these files while the game is closed.
+
+Keep your existing card settings. The launcher, config and `--card1` or `--card2` take the
+original name, such as `my.mcd`. Version 2.0 saves beside it in `my-2.0.mcd`, even with all
+options off. On first use it copies the whole original card, marking imported saves, or starts
+blank if the original is missing. It leaves the original unchanged. If import fails, close
+other instances and check the original file and available space before retrying.
+Scratch mode never saves changes. Developer defaults remain under `mml-port/cards/`.
 
 For example:
 

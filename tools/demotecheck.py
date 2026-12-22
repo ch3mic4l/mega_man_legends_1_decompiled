@@ -57,6 +57,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import progress  # noqa: E402  (also puts the project root on the path for configure)
 import configure  # noqa: E402
+import gitrec  # noqa: E402
 
 YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 VERSION = "us"
@@ -206,17 +207,8 @@ class Units:
 def changed_files(base, tip, cwd=ROOT):
     """[(status, base path or None, tip path or None)] under src/ (not src/pc/) and include/ between two revisions, renames followed."""
     out = []
-    for line in git("diff", "--name-status", "-M", base, tip, "--", "src", "include", cwd=cwd).stdout.splitlines():
-        parts = line.split("\t")
-        st = parts[0][0]
-        if st == "R" or st == "C":
-            a, b = parts[1], parts[2]
-        elif st == "A":
-            a, b = None, parts[1]
-        elif st == "D":
-            a, b = parts[1], None
-        else:
-            a = b = parts[1]
+    diff = git("diff", "--name-status", "-z", "-M", base, tip, "--", "src", "include", cwd=cwd).stdout
+    for st, _score, a, b in gitrec.name_status(diff):
         if any(p and p.startswith("src/pc/") for p in (a, b)):
             continue
         out.append((st, a if st != "C" else None, b))
