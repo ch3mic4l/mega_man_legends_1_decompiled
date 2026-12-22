@@ -14,6 +14,7 @@ A line a parent added (it has more copies than the merge base) is KEPT only when
   (a) the result's same file, or the file it was renamed to, has the same line as often (spaces at the ends and runs of spaces aside), or
   (b) both parents changed the same line of the base, that line is a plain list of file names or of imported names, both only added to it,
       and the result's line has every element of both, unchanged and in each one's order, and is otherwise the same (`plain_list`).
+      All four lines stand outside a comment or text block, each in its own version of the file; one that cannot be told counts as inside.
 Every other one is LOST: a finding, whatever the result has instead (another number, sign, order or wrapping, a comment, another file).
 A line both parents added is asked for as often as git's own merge has it; within one conflict, as often as one parent has it there.
 Also findings: a file, a file's deletion or new name, a binary file, a submodule or a file mode a parent changed and the result does not have.
@@ -41,9 +42,11 @@ lost line instead of the first few.
 """
 import argparse
 from collections import Counter
+import io
 import re
 import subprocess
 import sys
+import tokenize
 from pathlib import Path
 from typing import NamedTuple
 
@@ -67,6 +70,7 @@ LISTS = ((re.compile(rb"([\[{]? ?)(" + QUOTED + rb"(?: ?, ?" + QUOTED + rb")*)( 
          (re.compile(rb"(\| ?)(" + CELL + rb"(?: ?\| ?" + CELL + rb")*)( ?\|)"), re.compile(rb" ?\| ?")))
 IMPORTS = (re.compile(rb"((?:from [\w.]+ )?import )([\w.]+(?: ?, ?[\w.]+)*)()"), re.compile(rb" ?, ?"))
 C_FILES = (".c", ".h", ".cpp", ".hpp", ".inc", ".vert", ".frag", ".comp", ".glsl")
+MARKED = (*C_FILES, ".md", ".s", ".ld", ".mk", ".txt", ".tsv", ".csv", ".json")     # with Makefile: in_comment knows their comment marks
 
 
 class Gap(Exception):
@@ -227,17 +231,36 @@ def in_order(some, all_):
     return all(x in rest for x in some)
 
 
-def in_comment(file, key, path):
-    """True when the line KEY stands in a block comment or a Python text block, as far as the marks before it tell."""
-    before = []
-    for k, line in file.rows:
-        if k == key:
-            break
-        before.append(line)
-    text = b"\n".join(before)
+def in_comment(file, key):
+    """True when a line KEY of FILE stands in a comment or a text block, or when that cannot be told: no such line, a kind of file whose
+    marks are not known here, Python that cannot be read."""
+    path = file.entry.path if file.entry else ""
+    lines = file.data.split(b"\n")
+    at = [i for i, line in enumerate(lines) if b" ".join(line.split()) == key]
+    if not at:
+        return True
     if path.endswith(".py"):
-        return any(text.count(q) % 2 for q in (b'"""', b"'''"))
-    return any(text.rfind(a) > text.rfind(b) for a, b in ((b"/*", b"*/"), (b"<!--", b"-->")))
+        text = set()                                            # the lines that begin within a string
+        try:
+            for t in tokenize.tokenize(io.BytesIO(file.data).readline):
+                if t.type == tokenize.STRING or tokenize.tok_name[t.type].endswith("STRING_MIDDLE"):
+                    text.update(range(t.start[0], t.end[0]))
+        except (tokenize.TokenError, SyntaxError, ValueError):
+            return True
+        return any(i in text for i in at)
+    if not path.endswith(MARKED) and path.rsplit("/", 1)[-1] != "Makefile":
+        return True
+    for i in at:
+        before = b"\n".join(lines[:i])
+        if any(a in re.sub(re.escape(a) + b".*?" + re.escape(b), b"", before, flags=re.S) for a, b in ((b"/*", b"*/"), (b"<!--", b"-->"))):
+            return True
+        if path.endswith(C_FILES) and re.search(rb'R"[^ ()\\]*\(', before):     # a raw string: its end is not looked for
+            return True
+        while i and lines[i - 1].rstrip().endswith(b"\\"):       # a line comment runs on after a backslash
+            i -= 1
+            if (b"//" if path.endswith(C_FILES) else b"#") in lines[i]:
+                return True
+    return False
 
 
 def kept_list(key, n, path, parts, mine, other, now, was):
@@ -254,13 +277,16 @@ def kept_list(key, n, path, parts, mine, other, now, was):
                 continue
             if not (in_order(base[1], one[1]) and in_order(base[1], two[1])):
                 continue                                        # a side took an element out or moved one
+            bases = [w for w in was if w and w.count[old]]
+            if not bases or any(in_comment(w, old) for w in bases) or in_comment(mine, key) or in_comment(other, theirs):
+                continue
             for new, copies in now.count.items():
                 got = plain_list(new, path)
                 # the result's line: there once, and no line that the base, or a parent in another place, has
                 if (got and copies == 1 and got[0] == one[0] and set(got[1]) == {*one[1], *two[1]} and in_order(one[1], got[1])
                         and in_order(two[1], got[1]) and not any(w and w.count[new] for w in was)
                         and mine.count[new] == 0 and other.count[new] == now.count[theirs] == (new == theirs)
-                        and not in_comment(now, new, path)):
+                        and not in_comment(now, new)):
                     return True
     return False
 

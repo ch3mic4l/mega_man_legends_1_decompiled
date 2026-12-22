@@ -200,6 +200,45 @@ def test_a_list_in_a_block_comment_is_no_list(repo, capsys, path, top, end):
     assert merged(repo, capsys, *(f(x, top + end, "") for x in lists))[0] == 0         # after a closed one it is a list
 
 
+ROWS = "| a.c |\n", "| a.c | m.h |\n", "| a.c | y.h |\n", "| a.c | m.h | y.h |\n"
+BLOCK = {"a.md": "<!--\n{}-->\n", "a.c": "/*\n{}*/\n", "a.py": 'T = """\n{}"""\n'}
+
+
+def rows(repo, capsys, path, inside, block=None):
+    """The visible list rows of the four versions (base, parent 1, parent 2, result), those of INSIDE put in a block."""
+    block = block or BLOCK[path]
+    return merged(repo, capsys, *({path: edit("line 5\n", block.format(row) if i in inside else row)} for i, row in enumerate(ROWS)))
+
+
+@pytest.mark.parametrize("path", BLOCK)
+@pytest.mark.parametrize("inside", [(0, 1, 2), (0,), (1,), (2,), (3,)], ids=["base and parents", "base", "parent 1", "parent 2", "result"])
+def test_a_list_that_was_a_comment_in_any_version_is_no_list(repo, capsys, path, inside):
+    code, out = rows(repo, capsys, path, inside)
+    assert code == 1 and "    | a.c | m.h |\n" in out and "    | a.c | y.h |\n" in out, out
+
+
+@pytest.mark.parametrize("path", BLOCK)
+def test_the_same_list_visible_in_every_version_is_kept(repo, capsys, path):
+    assert rows(repo, capsys, path, ())[0] == 0
+
+
+@pytest.mark.parametrize("path, block", [
+    ("a.py", '# """\nT = """\n{}"""\n'),
+    ("a.py", "T = 'x \\\n{}'\n"),
+    ("a.py", 'T = f"""\n{}"""\n'),
+    ("a.py", "T = (\n{}"),
+    ("a.c", "/*/\n{}*/\n"),
+    ("a.c", "// x \\\n{}"),
+    ("a.cpp", 'T = R"(\n{})";\n'),
+    ("Makefile", "# x \\\n{}"),
+    ("a.lua", "{}"),
+], ids=["quotes in a comment", "a string run on", "f-string", "Python cut off", "a mark that only opens", "line comment run on", "raw string",
+        "make comment run on", "a kind not known"])
+def test_a_comment_state_that_is_hidden_or_cannot_be_told_counts_as_inside(repo, capsys, path, block):
+    code, out = rows(repo, capsys, path, (0, 1, 2), block)
+    assert code == 1 and "    | a.c | m.h |\n" in out and "    | a.c | y.h |\n" in out, out
+
+
 def test_an_import_list_counts_in_python_only(repo, capsys):
     code, out = both_changed(repo, capsys, "import a\n", "import a, m\n", "import a, y\n", "import a, m, y\n")
     assert code == 1 and "    import a, m\n" in out
