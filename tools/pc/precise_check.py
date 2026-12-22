@@ -19,7 +19,8 @@ twin    THE DEFINITION: with the lookup on, every GP0 word that reaches either r
         pass is printed with both lines), the trace's closing line, the `--ramhash` checkpoint chains, the pictures of three
         passes byte for byte, and the renderer switch's own lines (which in shadow mode hold the comparison's counts, and with
         --frame-list the check of every N-th kept list). The pass a word arrives in is part of the line, so a run whose timing
-        moved differs too.
+        moved differs too. In a Vulkan mode EACH run by itself must also have stayed on the renderer that was asked for: equal
+        twins that both lost it prove nothing about it (RENDERER below).
 stages  one Continue run of --frames passes per stage with `--precise count`; the share of corners with an exact place, per stage,
         beside the table of P1's first sample (parsed from docs/design-2.0/gte-record.md, "First sample"). A row is the stage of
         its own route, as in P1's table. A row whose two numbers are not P1's is DIFFERENT and the run fails (--report-different:
@@ -33,7 +34,11 @@ A CHECK THAT CANNOT JUDGE FAILS. Each of these is a FAIL line, never a skipped r
 with passes out of order, without a RAM hash, or whose GPU heard nothing (a run without a picture has no GPU: every run here asks
 for pictures); twins with different numbers of lines; a run with the lookup on that looked up no polygon, or whose report is not
 there or does not parse; a run with the lookup off that printed a count or whose table line (all 0) is not there; a missing or empty checkpoint chain; a missing picture;
-a table that overflowed, was not allocated, or refused an id; in `stages` a stage without its line where P1 has one, or P1's table
+a table that overflowed, was not allocated, or refused an id; RENDERER, in a Vulkan mode, for each of the two runs: no startup line
+`pc_game: renderer=...`, more than one, or one that names another mode than the one asked for (`vulkan`; `original, shadowed by
+vulkan` for shadow); any line that says the Vulkan GPU was lost (`Vulkan stopped`, `Vulkan cannot start`, `using the original
+renderer`), also when both twins have the same one; no closing line `gpu_select: renderer=... fallbacks=N`, more than one, one that
+names another renderer than the one asked for, or one with N not 0; in `stages` a stage without its line where P1 has one, or P1's table
 not found in the document or not 31 rows long; in `cost` a difference that cannot be told from the spread of the runs is printed
 as such, with the spread. tests/test_precise_check.py has a test per line of this paragraph."""
 import argparse
@@ -60,6 +65,12 @@ TABLE_RE = re.compile(r"^precise: table: ids=(\d+) frames=(\d+) largest frame=(\
 SOME_RE = re.compile(r"^precise: some exact: code ([0-9A-F]{2})h, corners ([01]{4}) \(corner 0 first\): (\d+)$", re.M)
 CODE_RE = re.compile(r"^precise: stage (\d+|other) code ([0-9A-F]{2})h: all=(\d+) some=(\d+) none=(\d+) no address=(\d+)$", re.M)
 SWITCH_RE = re.compile(r"^(?:gpu_select: |pc_game: (?:Vulkan|renderer=)).*$", re.M)
+# The renderer a run was on, from the three kinds of line the game prints about it (src/pc/features/renderer_opt.c: the startup
+# line and `Vulkan cannot start`; src/pc/gpu/gpu_select.c: `Vulkan stopped` and the closing line of gpu_select_report).
+STARTUP_RE = re.compile(r"^pc_game: renderer=(.*?) \((.*)\)$")
+STARTUP_NAME = {"vulkan": "vulkan", "shadow": "original, shadowed by vulkan"}
+LOST_RE = re.compile(r"Vulkan stopped|Vulkan cannot start|using the original renderer")
+CLOSING_RE = re.compile(r"^gpu_select: renderer=(\w+)(?: \(.*\))? frames=(\d+) commands=(\d+) fallbacks=(\d+)$")
 P1_ROW_RE = re.compile(r"^\| (\d+) \| (\d+|—) \| (\d+) \| ([^|]*) \|$", re.M)
 NEW_GAME = ["--press", "cd:9+400", "START", "--press", "cd:9+700", "CROSS"]
 CONTINUE = ["--press", "cd:9+400", "START", "--press", "cd:9+700", "DOWN", "--press", "cd:9+800", "CROSS", "--press", "cd:9+1100", "CROSS",
@@ -113,6 +124,40 @@ def compare_traces(off, on):
     if len(off) != len(on):
         return f"{len(off)} trace lines off, {len(on)} on"
     return None
+
+
+def judge_renderer(mode, lines):
+    """Problems of ONE run's renderer lines (SWITCH_RE's) in the Vulkan mode `mode`: the run must have started on the renderer that
+    was asked for, never lost it, and ended on it. Judged per run, never by comparing the twins: two runs that fall back alike
+    have equal lines. A line this cannot read is a problem, not a pass."""
+    if mode not in STARTUP_NAME:
+        raise Fail(f"judge_renderer: {mode} is not a Vulkan mode")
+    problems = []
+    starts = [ln for ln in lines if ln.startswith("pc_game: renderer=")]
+    if len(starts) != 1:
+        problems.append(f"{len(starts)} startup lines `pc_game: renderer=...` (1 wanted): the run was not on the {mode} renderer")
+    else:
+        m = STARTUP_RE.match(starts[0])
+        if m is None:
+            problems.append(f"the startup line does not parse: {starts[0][:120]!r}")
+        elif m[1] != STARTUP_NAME[mode]:
+            problems.append(f"the run started as renderer={m[1]}, not as the {mode} renderer that was asked for (renderer={STARTUP_NAME[mode]})")
+    for ln in lines:
+        if LOST_RE.search(ln):
+            problems.append(f"the Vulkan GPU was lost during the run: `{ln[:160]}`")
+    ends = [ln for ln in lines if ln.startswith("gpu_select: renderer=")]
+    if len(ends) != 1:
+        problems.append(f"{len(ends)} closing lines `gpu_select: renderer=...` (1 wanted): nothing says which renderer the run ended on")
+    else:
+        m = CLOSING_RE.match(ends[0])
+        if m is None:
+            problems.append(f"the closing line does not parse: {ends[0][:120]!r}")
+        else:
+            if m[1] != mode:
+                problems.append(f"the run ended on renderer={m[1]}, not on {mode}")
+            if int(m[4]) != 0:
+                problems.append(f"the switch counted fallbacks={m[4]}")
+    return problems
 
 
 def counts(text):
@@ -372,8 +417,10 @@ def twin_pair(a, route, seed, mode, cards):
     sw = [SWITCH_RE.findall(texts[s]) for s in ("off", "on")]
     if sw[0] != sw[1]:
         problems.append(f"{name}: the renderer switch's lines differ: off {sw[0]}, on {sw[1]}")
-    if mode != "off" and not any("renderer=" in ln for ln in sw[0]):
-        problems.append(f"{name}: the run was not on the {mode} renderer ({sw[0]})")
+    if mode != "off":
+        # each run by itself: equal lines in both twins say nothing about the renderer they ran on
+        for side, lines in zip(("off", "on"), sw):
+            problems += [f"{name} {side}: {p}" for p in judge_renderer(mode, lines)]
     if mode != "off" and a.frame_list and not any("frame list" in ln and "differing=0" in ln for ln in sw[1]):
         problems.append(f"{name}: no line of the frame lists' check with differing=0 ({sw[1]})")
     last = rows["on"][-1]
