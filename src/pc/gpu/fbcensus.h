@@ -62,7 +62,8 @@ int fbcensus_write(FILE *f, const char *leg);
 /* The table's name from a press file's path (NULL or empty: "run"): its bare file name without `.press`. The folders before it are
  * dropped: what ends at the last `/`, and with `windows` also at the last `\`, or a drive prefix (`C:leg.press`). What is left must
  * be a plain name: an empty one, `.`, `..`, one longer than FBCENSUS_NAME_MAX, one that still holds `/`, `\`, `:` or a control
- * character (on either system) and, with `windows`, a device's name (NUL, COM1...) are refused: -1 with a message, `name` empty.
+ * character (on either system) are refused: -1 with a message, `name` empty. (No rule for Windows' device names: the Windows
+ * build has no writer, see fbcensus_begin_dir.)
  * pc_game passes its own system; the tests ask for both. */
 #define FBCENSUS_NAME_MAX 200
 int fbcensus_leg_name(const char *leg, int windows, char *name, size_t size, char *err, size_t err_size);
@@ -72,7 +73,11 @@ int fbcensus_leg_name(const char *leg, int windows, char *name, size_t size, cha
  * temporary name <name>.fbcensus.tsv.tmp, created there exclusively (an existing file or link of that name, another run's or a
  * leftover, is not touched and no table is written), and renamed over the final name only when that is free or a plain file with a
  * single link, so a file with the final name is whole. A table that cannot be written is one line on stderr at exit; the exit
- * status does not change (tools/pc/vk_fbcensus.py reports the leg's missing table as a GAP). -1 with a message on failure. */
+ * status does not change (tools/pc/vk_fbcensus.py reports the leg's missing table as a GAP). -1 with a message on failure.
+ *
+ * The Windows build has no writer (FBCENSUS_NO_WRITER in fbcensus.c: the census is a developer's measuring tool that runs on Linux
+ * only): there this prints one line on stderr, `pc_game: fbcensus: the framebuffer census is not in the Windows build`, starts no
+ * census, touches no file and returns 0, so the program goes on. */
 int fbcensus_begin_dir(const char *dir, const char *leg, const FbCensusContext *ctx, char *err, size_t err_size);
 
 #endif /* PC_GPU_FBCENSUS_H */

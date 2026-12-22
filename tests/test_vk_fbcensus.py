@@ -2,6 +2,7 @@
 compiled and linked straight from the sources with the host gcc, as tests/test_pc_gpusoft.py does) and the merge tool
 tools/pc/vk_fbcensus.py on tables written here. No game, no build tree."""
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -19,10 +20,8 @@ SOURCES = [PC / "runtime" / "ps1ram.c", PC / "runtime" / "finalizer.c", PC / "gp
 needs_gcc = pytest.mark.skipif(shutil.which("gcc") is None, reason="needs the host gcc")
 
 
-@pytest.fixture(scope="module")
-def driver(tmp_path_factory):
-    tmp = tmp_path_factory.mktemp("fbcensus")
-    flags = ["-m64", "-O2", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-funsigned-char", "-fno-strict-aliasing", "-fno-pie",
+def build_driver(tmp, *defines):
+    flags = [*defines, "-m64", "-O2", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-funsigned-char", "-fno-strict-aliasing", "-fno-pie",
              "-fcommon", f'-DPC_REPO_ROOT="{ROOT}"', f"-I{ROOT / 'include'}", f"-I{PC / 'runtime'}", f"-I{PC / 'gpu'}"]
     objs = []
     for i, src in enumerate(SOURCES):
@@ -32,6 +31,17 @@ def driver(tmp_path_factory):
     exe = tmp / "fbcensus_driver"
     subprocess.run(["gcc", "-m64", "-no-pie", "-o", str(exe), *objs, "-T", str(PC / "runtime" / "arena.ld")], check=True)
     return exe
+
+
+@pytest.fixture(scope="module")
+def driver(tmp_path_factory):
+    return build_driver(tmp_path_factory.mktemp("fbcensus"))
+
+
+@pytest.fixture(scope="module")
+def driver_no_writer(tmp_path_factory):
+    """The driver as the Windows build compiles the census: without the writer (FBCENSUS_NO_WRITER, there from `_WIN32`)."""
+    return build_driver(tmp_path_factory.mktemp("fbcensus_no_writer"), "-DFBCENSUS_NO_WRITER")
 
 
 def play(driver, mode, tmp_path):
@@ -418,13 +428,6 @@ LEG_NAMES = [
     ("...", "...", "..."),
     ("a\tb.press", None, None),
     ("a\nb", None, None),
-    ("NUL.press", "NUL", None),                         # Windows' device names, whatever follows the first dot
-    ("dir/nul.txt.press", "nul.txt", None),
-    ("com1", "com1", None),
-    ("LPT9.x", "LPT9.x", None),
-    ("aux .press", "aux ", None),
-    ("COM0", "COM0", "COM0"),
-    ("NULL.press", "NULL", "NULL"),
     (LONG + ".press", LONG, LONG),
     (LONG + "n.press", None, None),
     ("dir/" + LONG + "n", None, None),
@@ -594,3 +597,61 @@ def test_writer_two_runs_at_once_leave_one_whole_table(driver, tmp_path):
         assert sum(1 for (_, se), _ in ends if se == "") >= 1
         assert sorted(tree(out)) == ["leg.fbcensus.tsv"] and whole(out / "leg.fbcensus.tsv", "leg")
     assert wrote >= 6
+
+
+# ---- the Windows build has no writer (m7-fbpath20afix1): one line, no census, no file ----
+
+NO_WRITER_LINE = "pc_game: fbcensus: the framebuffer census is not in the Windows build\n"
+FILE_CALLS = re.compile(r"open|creat|rename|unlink|remove|stat|MoveFile|DeleteFile|CreateFile|mkdir|rmdir|link", re.I)
+
+
+@needs_gcc
+@pytest.mark.parametrize("leg", [None, "leg.press", "..\\leg.press", "NUL.press"])
+def test_no_writer_build_says_so_in_one_line_and_goes_on(driver_no_writer, tmp_path, leg):
+    out = tmp_path / "out"
+    out.mkdir()
+    (out / "kept").write_text("kept")
+    r = write_dir(driver_no_writer, out, leg, cwd=tmp_path)
+    # the driver plays its stream to the end (exit 0): the program went on
+    assert (r.returncode, r.stdout, r.stderr) == (0, "", NO_WRITER_LINE)
+    assert tree(tmp_path) == {"out": ("dir",), "out/kept": ("file", b"kept")}
+
+
+@needs_gcc
+def test_no_writer_build_needs_no_folder(driver_no_writer, tmp_path):
+    r = write_dir(driver_no_writer, tmp_path / "missing", "leg.press", cwd=tmp_path)
+    assert (r.returncode, r.stdout, r.stderr) == (0, "", NO_WRITER_LINE) and tree(tmp_path) == {}
+
+
+@needs_gcc
+def test_no_writer_build_keeps_the_census_itself(driver, driver_no_writer, tmp_path):
+    def table(text):
+        # without the call chains (the last column): return addresses, which differ between two programs
+        return [line if line.startswith("#") else line.rsplit("\t", 1)[0] for line in text.splitlines()]
+
+    for mode in ("cases", "empty", "target", "off"):
+        a, b = (subprocess.run([str(d), mode], capture_output=True, text=True) for d in (driver, driver_no_writer))
+        assert (a.returncode, a.stderr) == (0, "") and a.stdout.startswith("# fbcensus 1 "), mode
+        assert (b.returncode, table(b.stdout), b.stderr) == (0, table(a.stdout), ""), mode
+
+
+def undefined(obj):
+    """The names an object imports (nm -u); nm failing or printing nothing fails the test, an object with no imports is not believed."""
+    r = subprocess.run(["nm", "-u", str(obj)], capture_output=True, text=True)
+    names = [line.split()[-1] for line in r.stdout.splitlines() if line.split()]
+    assert r.returncode == 0 and r.stderr == "" and names, (r.returncode, r.stderr)
+    return names
+
+
+@needs_gcc
+def test_no_writer_object_imports_no_file_call(tmp_path):
+    flags = ["-m64", "-O2", "-DVERSION_PC", "-funsigned-char", "-fno-strict-aliasing", "-fcommon", f'-DPC_REPO_ROOT="{ROOT}"',
+             f"-I{ROOT / 'include'}", f"-I{PC / 'runtime'}", f"-I{PC / 'gpu'}"]
+    found = {}
+    for name, defines in (("with", []), ("without", ["-DFBCENSUS_NO_WRITER"])):
+        obj = tmp_path / f"{name}.o"
+        subprocess.run(["gcc", *flags, *defines, "-c", str(PC / "gpu" / "fbcensus.c"), "-o", str(obj)], check=True)
+        found[name] = [n for n in undefined(obj) if FILE_CALLS.search(n)]
+    # the rule sees the writer's calls where the writer is (else an empty list below would prove nothing)
+    assert all(any(call in n for n in found["with"]) for call in ("openat", "renameat", "unlinkat")), found["with"]
+    assert found["without"] == []

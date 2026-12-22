@@ -5,16 +5,23 @@
 #include "ps1ptr.h"
 #include "../path.h"
 
-#include <errno.h>
-#include <fcntl.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+
+/* FBCENSUS_NO_WRITER: the build has the census without the writer of fbcensus_begin_dir, so this file opens, renames and removes
+ * nothing. The Windows build is one (the census is a developer's measuring tool that only ever runs on Linux: orchestrator
+ * 2026-12-22, m7-fbpath20afix1); one constant from `_WIN32`, as PC_WINDOWS_PATHS in ../path.h. The tests build it on Linux with
+ * -DFBCENSUS_NO_WRITER to see the line it prints. */
+#if defined(_WIN32) && !defined(FBCENSUS_NO_WRITER)
+#define FBCENSUS_NO_WRITER 1
+#endif
+#ifndef FBCENSUS_NO_WRITER
+#include <errno.h>
+#include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
-#ifdef _WIN32
-#include "outpath.h"
 #endif
 
 #if defined(__GLIBC__)
@@ -81,14 +88,16 @@ static struct {
     int stage_unknown;
 } c;
 
+#ifndef FBCENSUS_NO_WRITER
 /* Where fbcensus_begin_dir's table goes. Apart from `c`, which every fbcensus_begin clears. */
 static struct {
     int armed;              /* a table is to be written at exit */
-    int dirfd;              /* the folder, opened when the census began: the table is made and renamed relative to it (-1 on Windows) */
-    char dir[1024];         /* the folder as it was given (Windows' paths; the messages) */
+    int dirfd;              /* the folder, opened when the census began: the table is made and renamed relative to it */
+    char dir[1024];         /* the folder as it was given (the messages) */
     char leg[FBCENSUS_NAME_MAX + 1];
     char file[FBCENSUS_NAME_MAX + 16], tmp[FBCENSUS_NAME_MAX + 24];       /* <leg>.fbcensus.tsv and <leg>.fbcensus.tsv.tmp */
 } out;
+#endif
 
 static int overlap(Rect a, Rect b) {
     return a.w != 0 && b.w != 0 && a.x < (u32)b.x + b.w && b.x < (u32)a.x + a.w && a.y < (u32)b.y + b.h && b.y < (u32)a.y + a.h;
@@ -586,26 +595,6 @@ int fbcensus_write(FILE *f, const char *leg) {
     return ferror(f) || written != c.nrows ? -1 : 0;
 }
 
-/* 1 for a name Windows gives to a device whatever follows its first dot (NUL.txt is the device) */
-static int device_name(const char *name) {
-    static const char *const fixed[] = {"CON", "PRN", "AUX", "NUL"};
-    size_t stem = strcspn(name, "."), i, k;
-
-    while (stem != 0 && name[stem - 1] == ' ') {
-        stem--;
-    }
-    for (i = 0; i < sizeof(fixed) / sizeof(fixed[0]); i++) {
-        for (k = 0; k < 3 && (name[k] & ~0x20) == fixed[i][k]; k++) {
-        }
-        if (stem == 3 && k == 3) {
-            return 1;
-        }
-    }
-    return stem == 4 && name[3] >= '1' && name[3] <= '9' &&
-           (((name[0] & ~0x20) == 'C' && (name[1] & ~0x20) == 'O' && (name[2] & ~0x20) == 'M') ||
-            ((name[0] & ~0x20) == 'L' && (name[1] & ~0x20) == 'P' && (name[2] & ~0x20) == 'T'));
-}
-
 int fbcensus_leg_name(const char *leg, int windows, char *name, size_t size, char *err, size_t err_size) {
     const char *base = "run", *why = NULL, *p;
     size_t len;
@@ -637,34 +626,33 @@ int fbcensus_leg_name(const char *leg, int windows, char *name, size_t size, cha
     if (why == NULL) {
         memcpy(name, base, len);
         name[len] = '\0';
-        if (!windows || !device_name(name)) {
-            return 0;
-        }
-        why = "its name is a device's";
+        return 0;
     }
-    if (size != 0) {
-        name[0] = '\0';
-    }
+    snprintf(name, size, "%s", "");     /* refused: an empty name */
     snprintf(err, err_size, "the framebuffer census cannot name its table after the press file: %s", why);
     return -1;
 }
 
-/* The three steps of the writer, each on names inside the folder only. POSIX: relative to the folder's descriptor, so a folder
- * renamed or replaced by a link after the start changes nothing. Windows has no such calls: the project's checked paths
- * (pc_win_open refuses a reparse point; outpath.c's rules for a destination). */
+#ifdef FBCENSUS_NO_WRITER
+
+/* No writer in this build: one line, nothing started (no observer, no table), and the program goes on. */
+int fbcensus_begin_dir(const char *dir, const char *leg, const FbCensusContext *ctx, char *err, size_t err_size) {
+    (void)dir;
+    (void)leg;
+    (void)ctx;
+    (void)err;
+    (void)err_size;
+    fprintf(stderr, "pc_game: fbcensus: the framebuffer census is not in the Windows build\n");
+    return 0;
+}
+
+#else
+
+/* The three steps of the writer, each on names inside the folder only, relative to the folder's descriptor, so a folder renamed or
+ * replaced by a link after the start changes nothing. */
 
 /* 0 when the table's final name is free or a plain file with a single link (the only thing the rename may replace) */
 static int final_plain(char *why, size_t size) {
-#ifdef _WIN32
-    char path[sizeof(out.dir) + sizeof(out.file) + 2];
-    PcOutState state;
-
-    if (pc_out_join(path, sizeof(path), out.dir, out.file) != 0) {
-        snprintf(why, size, "path too long");
-        return -1;
-    }
-    return pc_out_final_state(path, &state, why, size);
-#else
     struct stat st;
 
     if (fstatat(out.dirfd, out.file, &st, AT_SYMLINK_NOFOLLOW) != 0) {
@@ -679,36 +667,16 @@ static int final_plain(char *why, size_t size) {
         return -1;
     }
     return 0;
-#endif
 }
 
 /* The temporary file: created here or not at all (an existing name of any kind, a link included, is left as it is) */
 static int tmp_create(void) {
-#ifdef _WIN32
-    char path[sizeof(out.dir) + sizeof(out.tmp) + 2];
-
-    if (pc_out_join(path, sizeof(path), out.dir, out.tmp) != 0) {
-        errno = ENAMETOOLONG;
-        return -1;
-    }
-    return pc_win_open(path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0644);
-#else
     return openat(out.dirfd, out.tmp, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0644);
-#endif
 }
 
 /* publish != 0: the temporary file takes the final name; else it is removed (only ever the file tmp_create made) */
 static int tmp_finish(int publish) {
-#ifdef _WIN32
-    char tmp[sizeof(out.dir) + sizeof(out.tmp) + 2], path[sizeof(out.dir) + sizeof(out.file) + 2];
-
-    if (pc_out_join(tmp, sizeof(tmp), out.dir, out.tmp) != 0 || pc_out_join(path, sizeof(path), out.dir, out.file) != 0) {
-        return -1;
-    }
-    return publish ? rename(tmp, path) : unlink(tmp);
-#else
     return publish ? renameat(out.dirfd, out.tmp, out.dirfd, out.file) : unlinkat(out.dirfd, out.tmp, 0);
-#endif
 }
 
 static void write_at_exit(void) {
@@ -755,18 +723,14 @@ static void write_at_exit(void) {
 static int begin_named(const char *dir, const char *name, const FbCensusContext *ctx, char *err, size_t err_size) {
     static int registered;
     struct stat st;
-    int dirfd = -1;
+    int dirfd;
 
     if (dir == NULL || *dir == '\0' || strlen(dir) >= sizeof(out.dir)) {
         snprintf(err, err_size, "the framebuffer census needs a folder (a path of at most %u characters)", (unsigned)sizeof(out.dir) - 1u);
         return -1;
     }
-#ifndef _WIN32
     dirfd = open(dir, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
     if (dirfd < 0 || fstat(dirfd, &st) != 0) {
-#else
-    if (stat(dir, &st) != 0 || !S_ISDIR(st.st_mode)) {
-#endif
         snprintf(err, err_size, "the framebuffer census cannot open its folder (%s): %.200s", strerror(errno), dir);
         if (dirfd >= 0) {
             close(dirfd);
@@ -810,3 +774,5 @@ int fbcensus_begin_dir(const char *dir, const char *leg, const FbCensusContext *
     }
     return begin_named(dir, name, ctx, err, err_size);
 }
+
+#endif /* FBCENSUS_NO_WRITER */
