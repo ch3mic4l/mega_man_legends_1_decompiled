@@ -365,6 +365,15 @@ static void on_pass_gpu(PcFrontend *f, int i, const PcPassEvent *ev) {
     }
 }
 
+static void pump_window(PcFrontend *f) {
+    if (pc_video_pump(f->video)) {
+        printf("pc_game: window closed\n");
+        fflush(stdout);
+        /* atexit closes audio before video: SDL_Quit would destroy its live stream here. */
+        exit(0);
+    }
+}
+
 /* once per top of the game's frame loop, from the hooks: the dumps at a game moment. The display area is read as it is now: the loop top
  * is after the previous pass's DrawSync(0), so the draw that pass started has finished, and before this pass's wait. */
 static void on_pass(const PcPassEvent *ev) {
@@ -419,11 +428,12 @@ static void on_vblank(u32 vblank) {
             exit_if_dumps_done(f);
         }
     }
-    if (f->video != NULL) {
+    if (f->video != NULL && pc_fast_loading_skip()) {
+        pump_window(f);
+    } else if (f->video != NULL) {
         static u8 rgb[PC_DISPLAY_RGB_MAX];
         uint64_t begin = f->perf ? stamp(CLOCK_MONOTONIC) : 0;
-        int skip = pc_fast_loading_skip();
-        size_t n = skip ? 0 : pc_display_rgb(gpu_soft_vram(), &area, rgb, sizeof(rgb));
+        size_t n = pc_display_rgb(gpu_soft_vram(), &area, rgb, sizeof(rgb));
 
         if (f->o.nlate > 0) {
             uint64_t late = 0;
@@ -435,17 +445,8 @@ static void on_vblank(u32 vblank) {
             }
             pc_video_set_late(f->video, late);
         }
-        if (pc_video_pump(f->video)) {
-            printf("pc_game: window closed\n");
-            fflush(stdout);
-            /* atexit closes audio before video: SDL_Quit would destroy its live stream here. */
-            exit(0);
-        }
+        pump_window(f);
         u32 w = area.w, h = area.h;
-        if (skip) {
-            if (f->perf) perf_row(f, vblank, cpu, 0);
-            return;
-        }
 
         if (n != 0) {
             (void)pc_loading_draw(rgb, &w, &h, vblank);
