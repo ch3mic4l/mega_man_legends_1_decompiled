@@ -113,6 +113,47 @@ What is left to choose is how the two sets of settings share the screen.
 - **The bindings sub-page** is the one place that holds back every button (it must be able to read them all); it ends
   by its own `Back` line or Escape.
 
+#### The bindings sub-page, for whoever draws it
+
+The logic exists (`src/pc/features/options/bindings.h`, m7-bindings20a); this is what the page shows and which call it makes. The row
+`Key bindings` stays `Not included in this build` until the page is there.
+
+- **Rows:** `pc_bindings_rows()`, 17 today: the sixteen buttons of the input layer's table in its order, then `OK`. Text:
+  `pc_bindings_label`. Then two lines of the page's own, `Reset all` and `Back`. 19 lines do not fit one window: show 8 and
+  scroll with the cursor, `Reset all` and `Back` always in sight below them.
+- **Columns:** `Keyboard`, `Mouse`, `Controller`. The text of a cell is `pc_bindings_cell(row, column).text`; empty shows as `-`. The longest
+  default is `Return, Keypad Enter`: cut it off at the column, and show the whole text of the cursor's cell in the help line.
+- **A cell that is not the default** (`is_default` 0) is in the colour of a changed value. `follows` is OK without an input of its own: its
+  text is Cross's, shaded, and its `normal` is Cross's present input too.
+- **Buttons on a cell** (nothing reaches the game while the sub-page is open): Cross or OK `pc_bindings_change`, Square `pc_bindings_clear`,
+  Select `pc_bindings_reset`, Triangle or Escape leaves. The way out calls `pc_bindings_cancel` and `pc_bindings_save`. Call
+  `pc_bindings_pass` once a pass.
+
+| State (`pc_bindings_pass`) | Shown in the help line | What the page does |
+|---|---|---|
+| `IDLE`, no message | `Cross: change   Square: clear   Select: reset`, and `Default: ` with the cell's `normal` | moves the cursor |
+| `IDLE`, a message | `pc_bindings_message()` until the cursor moves | moves the cursor |
+| `LET_GO` | `Let go of everything.` | nothing; no input reaches it |
+| `LISTENING` | `Press the new key.` / `Press the new mouse button.` / `Press the new controller button.`, then `Esc: cancel` and `pc_bindings_seconds()` | nothing; no input reaches it |
+| `CONFLICT` | `Already used by Circle.` (the message), then `Swap the two?` with `Yes` and `No`, the cursor on `No` | `pc_bindings_answer(1)` or `(0)` |
+
+**The other messages** (all from `pc_bindings_message`):
+
+| Text | When |
+|---|---|
+| `Nothing changed.` | Escape, 5 seconds without a press, the window lost the focus, the controller was unplugged |
+| `This key closes the game.` | Escape as a key (the wait already ends on it, so only a caller that asks for it by itself sees this) |
+| `This key turns full screen on and off.` | F11 |
+| `This key cannot be used.`, `This button cannot be used.` | it has no name the settings file could keep |
+| `No controller is connected.` | the Controller column without one |
+| `Used by L1, which has no other. Change L1 first.` | a swap would leave the other row with nothing |
+| `Cross must keep a key or a mouse button.`, the same for Triangle | the change would leave menus without a confirm or a way back. A controller does not count: it can be unplugged |
+
+**Rules the page can rely on:** a change acts at once; what is held at that moment, the new input included, reaches nobody before it is let go and
+pressed again. An input is in one row of its column; only OK may share, with Cross, and on the mouse with any button (the left button is OK in
+menus and may fire in play). The mouse's defaults are none under control scheme 1.0; under 2.0 Square has the left button and L2 the
+right one (`pc_bindings_refresh` when the scheme changes).
+
 ### How the pages are drawn
 
 The user settled the look on 2026-12-21: "Use the games own font and window style so it all matches in game". That

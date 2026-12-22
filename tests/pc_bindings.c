@@ -1,0 +1,715 @@
+/* The key bindings' test program (tests/test_pc_bindings.py): the page's model over the real input layer, window pump and settings writer, driven
+ * by SDL events and a virtual gamepad on SDL's dummy video driver. The definition it checks, after every step of a random sequence:
+ *
+ *     Pressing an input holds exactly the buttons whose cells show it, and OK when OK's cell shows it.
+ *
+ * What a cell shows is read from its text alone, never from the model's table.
+ *
+ *     pc_bindings random SEED STEPS | cases | load | names | twin SEED PASSES [start]
+ *
+ * The settings file is the player's (pc_user_paths). Prints one line per failure; exit 0 / 1 (a check failed) / 2 (no SDL). */
+#include "bindings.h"
+#include "../src/pc/features/input/input_sdl.h"
+#include "pad.h"
+#include "pad_sdl.h"
+#include "user_config.h"
+#include "video.h"
+
+#include <SDL3/SDL.h>
+#include <stdarg.h>
+#include <stdlib.h>
+#include <string.h>
+
+enum { TRIGGER = SDL_GAMEPAD_BUTTON_COUNT, PAD_INPUTS = TRIGGER + 2, MOUSE_INPUTS = 34, WHEEL_UP = 33 };
+
+static PcPadSource pad_source;
+PcPadSource pc_pad_set_source(PcPadSource source) {
+    PcPadSource old = pad_source;
+    pad_source = source;
+    return old;
+}
+
+static PcUserConfig config;
+static PcUserPaths paths;
+static PcVideo *video;
+static SDL_Joystick *stick;
+static SDL_JoystickID stick_id;
+static unsigned long checks, pressed_inputs, captures, conflicts, swaps, refusals;
+static int failures;
+
+#define CHECK(c, ...) (checks++, (c) ? (void)0 : failed(__LINE__, #c, __VA_ARGS__))
+static void failed(int line, const char *what, const char *format, ...) {
+    va_list args;
+
+    if (++failures > 20) return;
+    va_start(args, format);
+    printf("FAIL line %d: %s: ", line, what);
+    vprintf(format, args);
+    printf("\n");
+    va_end(args);
+}
+
+static uint32_t rng;
+static uint32_t rnd(uint32_t n) {
+    rng ^= rng << 13;
+    rng ^= rng >> 17;
+    rng ^= rng << 5;
+    return rng % n;
+}
+
+/* --- the host's side --- */
+
+static u16 mask;
+
+static void frame(void) {
+    pc_video_pump(video);
+    mask = pad_source();
+    pc_input_pass();
+}
+
+static void push_key(SDL_Scancode key, int down, int repeat) {
+    SDL_Event e;
+
+    memset(&e, 0, sizeof(e));
+    e.type = down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
+    e.key.scancode = key;
+    e.key.key = SDL_GetKeyFromScancode(key, SDL_KMOD_NONE, false);
+    e.key.down = down;
+    e.key.repeat = repeat;
+    SDL_PushEvent(&e);
+}
+
+static void push_focus(int gained) {
+    SDL_Event e;
+
+    memset(&e, 0, sizeof(e));
+    e.type = gained ? SDL_EVENT_WINDOW_FOCUS_GAINED : SDL_EVENT_WINDOW_FOCUS_LOST;
+    SDL_PushEvent(&e);
+}
+
+static void put(PcBindColumn column, int input, int down) {
+    SDL_Event e;
+
+    memset(&e, 0, sizeof(e));
+    if (column == PC_BIND_KEYBOARD) {
+        push_key((SDL_Scancode)input, down, 0);
+    } else if (column == PC_BIND_GAMEPAD) {
+        int button = input - 1;
+
+        if (stick == NULL) return;
+        if (button < TRIGGER) SDL_SetJoystickVirtualButton(stick, button, down);
+        else SDL_SetJoystickVirtualAxis(stick, button == TRIGGER ? SDL_GAMEPAD_AXIS_LEFT_TRIGGER : SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, down ? 32767 : -32768);
+    } else if (input >= WHEEL_UP) {
+        if (!down) return;
+        e.type = SDL_EVENT_MOUSE_WHEEL;
+        e.wheel.y = input == WHEEL_UP ? 1.0f : -1.0f;
+        SDL_PushEvent(&e);
+    } else {
+        e.type = down ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP;
+        e.button.button = (Uint8)input;
+        e.button.down = down;
+        SDL_PushEvent(&e);
+    }
+}
+
+static void plug(int in) {
+    if (in && stick == NULL) {
+        SDL_VirtualJoystickDesc desc;
+
+        SDL_INIT_INTERFACE(&desc);
+        desc.type = SDL_JOYSTICK_TYPE_GAMEPAD;
+        desc.naxes = SDL_GAMEPAD_AXIS_COUNT;
+        desc.nbuttons = SDL_GAMEPAD_BUTTON_COUNT;
+        desc.name = "test pad";
+        stick_id = SDL_AttachVirtualJoystick(&desc);
+        stick = SDL_OpenJoystick(stick_id);
+        if (stick == NULL) {
+            fprintf(stderr, "no virtual gamepad: %s\n", SDL_GetError());
+            exit(2);
+        }
+        put(PC_BIND_GAMEPAD, TRIGGER + 1, 0);
+        put(PC_BIND_GAMEPAD, TRIGGER + 2, 0);
+    } else if (!in && stick != NULL) {
+        SDL_CloseJoystick(stick);
+        SDL_DetachVirtualJoystick(stick_id);
+        stick = NULL;
+    }
+    frame();
+    frame();
+}
+
+static bool only_mine(SDL_JoystickID id, void *user) {
+    (void)user;
+    return SDL_IsJoystickVirtual(id);
+}
+
+/* --- the page's side --- */
+
+static bool shows(const char *text, const char *input) {
+    size_t t = strlen(text), n = strlen(input);
+
+    if (n == 0) return false;
+    if (strcmp(text, input) == 0) return true;
+    if (t < n + 2) return false;
+    return (strncmp(text, input, n) == 0 && strncmp(text + n, ", ", 2) == 0) ||
+           (strcmp(text + t - n, input) == 0 && strncmp(text + t - n - 2, ", ", 2) == 0);
+}
+
+typedef struct {
+    char text[PC_USER_BUTTONS + 1][PC_BIND_COLUMNS][48];
+} Page;
+
+static void read_page(Page *page) {
+    PcBindingCell cell;
+    int row, column;
+
+    memset(page, 0, sizeof(*page));
+    for (row = 0; row < pc_bindings_rows(); row++) {
+        for (column = 0; column < PC_BIND_COLUMNS; column++) {
+            pc_bindings_cell(row, column, &cell);
+            strcpy(page->text[row][column], cell.text);
+        }
+    }
+}
+
+static const char *text_of(PcBindColumn column, int input) {
+    static char text[48];
+
+    pc_bindings_input_text(column, input, text, sizeof(text));
+    return text;
+}
+
+static int input_count(PcBindColumn column) {
+    return column == PC_BIND_KEYBOARD ? SDL_SCANCODE_COUNT - 1 : column == PC_BIND_MOUSE ? MOUSE_INPUTS : PAD_INPUTS;
+}
+
+/* an input the pump keeps to itself, or one SDL has no name for */
+static bool testable(PcBindColumn column, int input) {
+    if (column == PC_BIND_KEYBOARD && (input == SDL_SCANCODE_ESCAPE || input == SDL_SCANCODE_F11)) return false;
+    if (column == PC_BIND_GAMEPAD && stick == NULL) return false;
+    return pc_bind_name(column, input)[0] != 0;
+}
+
+static void check_input(const Page *page, PcBindColumn column, int input, const char *when) {
+    const char *text = text_of(column, input);
+    /* SDL calls two keys "Return": the name means the first, and the other one, which cannot be bound, does nothing */
+    bool own = pc_bind_input(column, pc_bind_name(column, input)) == input;
+    u32 want = 0;
+    int row, i;
+
+    if (!testable(column, input)) return;
+    for (row = 0; row < pc_bindings_rows(); row++) {
+        if (own && shows(page->text[row][column], text)) want |= pc_bindings_bit(row);
+    }
+    pressed_inputs++;
+    CHECK(mask == 0 && !pc_input_ok_held(), "%s: before %s: mask %04x ok %d", when, text, mask, pc_input_ok_held());
+    put(column, input, 1);
+    frame();
+    CHECK(mask == (u16)want, "%s: %s gives %04x, the page says %04x", when, text, mask, (u16)want);
+    CHECK(!pc_input_ok_held() == !(want & PC_INPUT_OK_BIT), "%s: %s gives ok %d", when, text, pc_input_ok_held());
+    put(column, input, 0);
+    for (i = 0; i < (input >= WHEEL_UP && column == PC_BIND_MOUSE ? 2 * PC_INPUT_WHEEL_VBLANKS + 1 : 1); i++) frame();
+    CHECK(mask == 0 && !pc_input_ok_held(), "%s: after %s: mask %04x", when, text, mask);
+}
+
+static void check_all(const char *when) {
+    Page page;
+    int column, input;
+
+    read_page(&page);
+    for (column = 0; column < PC_BIND_COLUMNS; column++) {
+        for (input = 1; input <= input_count(column); input++) check_input(&page, column, input, when);
+    }
+}
+
+static int row_named(const char *name) {
+    char label[16];
+    int row;
+
+    for (row = 0; row < pc_bindings_rows(); row++) {
+        pc_bindings_label(row, label, sizeof(label));
+        if (SDL_strcasecmp(label, name) == 0) return row;
+    }
+    printf("FAIL no row %s\n", name);
+    exit(1);
+}
+
+/* confirm and back are at hand without a gamepad; no input is in two rows that may not share */
+static void check_rules(const Page *page, const char *when) {
+    int cross = row_named("cross"), triangle = row_named("triangle"), ok = row_named("ok"), a, b, column;
+
+    CHECK(page->text[cross][PC_BIND_KEYBOARD][0] || page->text[cross][PC_BIND_MOUSE][0], "%s: nothing confirms", when);
+    CHECK(page->text[triangle][PC_BIND_KEYBOARD][0] || page->text[triangle][PC_BIND_MOUSE][0], "%s: nothing goes back", when);
+    for (column = 0; column < PC_BIND_COLUMNS; column++) {
+        for (a = 0; a < pc_bindings_rows(); a++) {
+            for (b = 0; b < a; b++) {
+                if (a == ok && (column == PC_BIND_MOUSE || b == cross)) continue;
+                CHECK(!page->text[a][column][0] || strcmp(page->text[a][column], page->text[b][column]) != 0, "%s: %s twice", when,
+                      page->text[a][column]);
+            }
+        }
+    }
+}
+
+static void load(void) {
+    char err[512];
+
+    if (pc_user_config_load(paths.config, &config, NULL, err, sizeof(err)) != 0) {
+        printf("FAIL load: %s\n", err);
+        exit(1);
+    }
+    pc_bindings_start(&config, paths.config);
+}
+
+static void check_reload(const char *when) {
+    static Page before, after;
+    char err[512];
+    int row, column;
+
+    read_page(&before);
+    CHECK(pc_bindings_save(err, sizeof(err)) == 0, "%s: %s", when, err);
+    load();
+    read_page(&after);
+    for (row = 0; row < pc_bindings_rows(); row++) {
+        for (column = 0; column < PC_BIND_COLUMNS; column++) {
+            CHECK(strcmp(before.text[row][column], after.text[row][column]) == 0, "%s: row %d column %d: \"%s\" came back as \"%s\"", when, row,
+                  column, before.text[row][column], after.text[row][column]);
+        }
+    }
+}
+
+/* nothing reaches the game or OK */
+static void quiet(int frames, const char *when) {
+    while (frames-- > 0) {
+        frame();
+        CHECK(mask == 0 && !pc_input_ok_held() && !pc_input_ok_pressed(), "%s: mask %04x ok %d reaches the game", when, mask, pc_input_ok_held());
+    }
+}
+
+static PcBindingsState wait_state(PcBindingsState wanted, int frames) {
+    PcBindingsState now = pc_bindings_pass();
+
+    while (now != wanted && frames-- > 0) {
+        quiet(1, "waiting");
+        now = pc_bindings_pass();
+    }
+    return now;
+}
+
+static bool same_page(const Page *a, const Page *b) {
+    return memcmp(a, b, sizeof(*a)) == 0;
+}
+
+static int random_input(PcBindColumn column) {
+    static const SDL_Scancode keys[] = {SDL_SCANCODE_Z, SDL_SCANCODE_X, SDL_SCANCODE_A, SDL_SCANCODE_S, SDL_SCANCODE_RETURN, SDL_SCANCODE_KP_ENTER,
+                                        SDL_SCANCODE_SPACE, SDL_SCANCODE_K, SDL_SCANCODE_F11, SDL_SCANCODE_ESCAPE, SDL_SCANCODE_COMMA};
+
+    if (column == PC_BIND_KEYBOARD && rnd(4)) return keys[rnd(SDL_arraysize(keys))];
+    if (column == PC_BIND_MOUSE && rnd(3)) return 1 + (int)rnd(5);
+    return 1 + (int)rnd((uint32_t)input_count(column));
+}
+
+static void random_change(int row, PcBindColumn column) {
+    static Page before, after;
+    PcBindColumn held_column = rnd(PC_BIND_COLUMNS), other_column = rnd(PC_BIND_COLUMNS);
+    int held = rnd(3) ? 0 : random_input(held_column), input = random_input(column), event = (int)rnd(12), second = 0;
+    char text[48], had[48];
+    PcBindingsState now;
+
+    if (held_column == PC_BIND_KEYBOARD && (held == SDL_SCANCODE_F11 || held == SDL_SCANCODE_ESCAPE)) held = 0;
+    if (held_column == PC_BIND_MOUSE && held >= WHEEL_UP) held = 0;
+    if (held) {
+        put(held_column, held, 1);
+        frame();
+    }
+    read_page(&before);
+    if (pc_bindings_change(row, column) != 0) {
+        CHECK(column == PC_BIND_GAMEPAD && stick == NULL, "change refused: %s", pc_bindings_message());
+        refusals++;
+        put(held_column, held, 0);
+        frame();
+        return;
+    }
+    captures++;
+    if (held && !(held_column == PC_BIND_GAMEPAD && stick == NULL)) {
+        CHECK(wait_state(PC_BINDINGS_LISTENING, 5) == PC_BINDINGS_LET_GO, "listens with an input held");
+        put(held_column, held, 0);
+    }
+    CHECK(wait_state(PC_BINDINGS_LISTENING, 5) == PC_BINDINGS_LISTENING, "does not listen: %s", pc_bindings_message());
+    if (event == 0) {                                     /* the wait ends */
+        CHECK(wait_state(PC_BINDINGS_IDLE, PC_CAPTURE_VBLANKS - 10) == PC_BINDINGS_LISTENING, "gave up too early");
+        CHECK(wait_state(PC_BINDINGS_IDLE, 20) == PC_BINDINGS_IDLE, "still waits");
+    } else if (event == 1) {                              /* the focus goes, with a key down that comes up elsewhere */
+        push_focus(0);
+        quiet(2, "no focus");
+        CHECK(pc_bindings_pass() == PC_BINDINGS_IDLE, "waits without the focus");
+        push_focus(1);
+        quiet(1, "focus back");
+    } else if (event == 2 && column == PC_BIND_GAMEPAD) { /* unplugged */
+        plug(0);
+        quiet(2, "unplugged");
+        CHECK(pc_bindings_pass() == PC_BINDINGS_IDLE, "waits for a gamepad that is gone");
+        plug(1);
+    } else if (event == 3) {
+        pc_bindings_cancel();
+        quiet(1, "cancelled");
+    }
+    if (event <= 1 || event == 3 || (event == 2 && column == PC_BIND_GAMEPAD)) {
+        read_page(&after);
+        CHECK(same_page(&before, &after), "a change given up changed the page");
+        return;
+    }
+    if (event == 4) {                                     /* two inputs in one frame: the first one counts */
+        second = random_input(other_column);
+        if (other_column == PC_BIND_GAMEPAD || second == input || column == PC_BIND_GAMEPAD) second = 0;
+        if (other_column == PC_BIND_KEYBOARD && second == SDL_SCANCODE_ESCAPE) second = 0;
+    }
+    strcpy(text, text_of(column, input));
+    strcpy(had, before.text[row][column]);
+    put(column, input, 1);
+    if (second) put(other_column, second, 1);
+    quiet(1, "the press");
+    now = pc_bindings_pass();
+    CHECK(now == PC_BINDINGS_IDLE || now == PC_BINDINGS_CONFLICT, "%s not taken: state %d", text, now);
+    if (column == PC_BIND_KEYBOARD && input != SDL_SCANCODE_ESCAPE) push_key(input, 1, 1);
+    quiet(3, "the press is held");                        /* also with the change in force */
+    put(column, input, 0);
+    if (second) put(other_column, second, 0);
+    quiet(2, "the release");
+    if (now == PC_BINDINGS_CONFLICT) {
+        int swap = (int)rnd(3), other, owner = -1;
+        char label[16], expected[96];
+
+        conflicts++;
+        read_page(&after);
+        CHECK(same_page(&before, &after), "changed before the answer");
+        for (other = 0; other < pc_bindings_rows(); other++) {
+            if (other == row || !shows(before.text[other][column], text)) continue;
+            pc_bindings_label(other, label, sizeof(label));
+            snprintf(expected, sizeof(expected), "Already used by %s.", label);
+            if (strcmp(expected, pc_bindings_message()) == 0) owner = other;
+        }
+        CHECK(owner >= 0, "%s: \"%s\" names no row that shows it", text, pc_bindings_message());
+        pc_bindings_answer(swap);
+        read_page(&after);
+        if (!swap) {
+            CHECK(same_page(&before, &after), "changed after a no");
+        } else if (owner >= 0) {
+            swaps++;
+            CHECK(shows(after.text[row][column], text), "%s swapped in, the cell shows %s", text, after.text[row][column]);
+            CHECK(!shows(after.text[owner][column], text), "%s is still in the other row", text);
+            CHECK(had[0] == 0 || strstr(had, ", ") != NULL || strcmp(after.text[owner][column], had) == 0, "the other row shows %s, not %s",
+                  after.text[owner][column], had);
+        }
+    } else {
+        read_page(&after);
+        if (pc_bindings_message()[0]) {
+            refusals++;
+            CHECK(same_page(&before, &after), "refused and changed: %s", pc_bindings_message());
+        } else {
+            CHECK(shows(after.text[row][column], text), "%s taken, the cell shows \"%s\"", text, after.text[row][column]);
+        }
+    }
+}
+
+static void random_run(uint32_t seed, int steps) {
+    char when[64];
+    int step;
+
+    rng = seed * 2654435761u + 1;
+    for (step = 0; step < steps; step++) {
+        static Page page, after;
+        int row = (int)rnd((uint32_t)pc_bindings_rows()), n;
+        PcBindColumn column = rnd(PC_BIND_COLUMNS);
+        PcBindingCell cell;
+
+        snprintf(when, sizeof(when), "seed %u step %d", seed, step);
+        switch (rnd(12)) {
+        case 0:
+        case 1:
+            if (pc_bindings_clear(row, column) == 0) {
+                pc_bindings_cell(row, column, &cell);
+                CHECK(cell.text[0] == 0 || cell.follows, "%s: cleared, shows %s", when, cell.text);
+            } else {
+                refusals++;
+                CHECK(pc_bindings_message()[0] != 0, "%s: refused without a word", when);
+            }
+            break;
+        case 2:
+        case 3:
+            if (pc_bindings_reset(row, column) == 0) {
+                if (pc_bindings_pass() == PC_BINDINGS_CONFLICT) pc_bindings_answer(1);
+                pc_bindings_cell(row, column, &cell);
+                CHECK(shows(cell.normal, cell.text) || strcmp(cell.normal, cell.text) == 0 || (column == PC_BIND_MOUSE && cell.is_default),
+                      "%s: reset, shows %s, default %s", when, cell.text, cell.normal);
+            } else {
+                refusals++;
+                CHECK(pc_bindings_message()[0] != 0, "%s: refused without a word", when);
+            }
+            break;
+        case 4:
+            if (rnd(4) == 0) pc_bindings_reset_all();
+            break;
+        case 5:
+            plug(stick == NULL);
+            break;
+        case 6:    /* the control scheme changes: the mouse's defaults with it */
+            pc_option_set(PC_OPT_SCHEME, (int)rnd(2));
+            pc_bindings_refresh();
+            break;
+        case 7:
+            check_reload(when);
+            break;
+        default:
+            random_change(row, column);
+            break;
+        }
+        frame();
+        read_page(&page);
+        check_rules(&page, when);
+        for (n = 0; n < 12; n++) {
+            PcBindColumn c = rnd(PC_BIND_COLUMNS);
+            check_input(&page, c, random_input(c), when);
+        }
+        if (step % 25 == 24) check_all(when);
+        read_page(&after);
+        CHECK(same_page(&page, &after), "%s: pressing changed the page", when);
+    }
+    check_all("the end");
+    check_reload("the end");
+    CHECK(captures > (unsigned long)steps / 5 && conflicts > 0 && swaps > 0 && refusals > 0, "captures %lu conflicts %lu swaps %lu refusals %lu",
+          captures, conflicts, swaps, refusals);
+}
+
+/* --- chosen cases --- */
+
+static void bind(const char *row, PcBindColumn column, int input) {
+    pc_bindings_change(row_named(row), column);
+    wait_state(PC_BINDINGS_LISTENING, 5);
+    put(column, input, 1);
+    quiet(1, "bind");
+    pc_bindings_pass();
+    put(column, input, 0);
+    quiet(1, "bind");
+}
+
+static const char *cell_text(const char *row, PcBindColumn column) {
+    static PcBindingCell cell;
+
+    pc_bindings_cell(row_named(row), column, &cell);
+    return cell.text;
+}
+
+#define SAYS(text) CHECK(strcmp(pc_bindings_message(), text) == 0, "says \"%s\"", pc_bindings_message())
+#define SHOWS(row, column, text) CHECK(strcmp(cell_text(row, column), text) == 0, "shows \"%s\"", cell_text(row, column))
+
+static void cases(void) {
+    PcBindingCell cell;
+    int i, quit;
+
+    CHECK(pc_bindings_rows() == PC_USER_BUTTONS + 1, "%d rows", pc_bindings_rows());
+    for (i = 0; i < pc_bindings_rows(); i++) {    /* every row has a place in both of the layer's tables */
+        CHECK(pc_bind_apply(PC_BIND_GAMEPAD, pc_bindings_bit(i), "") == 0 && pc_bind_apply(PC_BIND_MOUSE, pc_bindings_bit(i), "") == 0, "row %d", i);
+    }
+    SHOWS("start", PC_BIND_KEYBOARD, "Return, Keypad Enter");
+    SHOWS("ok", PC_BIND_KEYBOARD, "Z");
+    SHOWS("ok", PC_BIND_MOUSE, "Left button");
+    SHOWS("square", PC_BIND_MOUSE, "");
+    check_all("defaults");
+
+    pc_option_set(PC_OPT_SCHEME, 1);    /* the row is not in this build unless compiled with every feature */
+    pc_bindings_refresh();
+    if (pc_option(PC_OPT_SCHEME)) {
+        SHOWS("square", PC_BIND_MOUSE, "Left button");
+        SHOWS("l2", PC_BIND_MOUSE, "Right button");
+        SHOWS("ok", PC_BIND_MOUSE, "Left button");
+        check_all("scheme 2.0");
+    }
+    pc_option_set(PC_OPT_SCHEME, 0);
+    pc_bindings_refresh();
+    SHOWS("l2", PC_BIND_MOUSE, "");
+
+    /* the program's own keys: refused, and they do not act */
+    bind("cross", PC_BIND_KEYBOARD, SDL_SCANCODE_F11);
+    SAYS("This key turns full screen on and off.");
+    bind("cross", PC_BIND_KEYBOARD, SDL_SCANCODE_ESCAPE);
+    SAYS("Nothing changed.");
+    CHECK(pc_video_pump(video) == 0, "Escape closed the game");
+    SHOWS("cross", PC_BIND_KEYBOARD, "Z");
+
+    /* Escape held on after giving up: its repeats do not close the game either */
+    pc_bindings_change(row_named("cross"), PC_BIND_KEYBOARD);
+    push_key(SDL_SCANCODE_ESCAPE, 1, 0);
+    quiet(1, "Escape");
+    pc_bindings_pass();
+    push_key(SDL_SCANCODE_ESCAPE, 1, 1);
+    CHECK(pc_video_pump(video) == 0, "Escape's repeat closed the game");
+    push_key(SDL_SCANCODE_ESCAPE, 0, 0);
+    quiet(1, "Escape");
+
+    /* a swap */
+    bind("cross", PC_BIND_KEYBOARD, SDL_SCANCODE_X);
+    SAYS("Already used by Circle.");
+    pc_bindings_answer(1);
+    SHOWS("cross", PC_BIND_KEYBOARD, "X");
+    SHOWS("circle", PC_BIND_KEYBOARD, "Z");
+    SHOWS("ok", PC_BIND_KEYBOARD, "X");
+    pc_bindings_reset_all();
+
+    /* a Guide button pressed twice within SDL's quarter second is taken all the same */
+    put(PC_BIND_GAMEPAD, SDL_GAMEPAD_BUTTON_GUIDE + 1, 1);
+    frame();
+    put(PC_BIND_GAMEPAD, SDL_GAMEPAD_BUTTON_GUIDE + 1, 0);
+    frame();
+    bind("cross", PC_BIND_GAMEPAD, SDL_GAMEPAD_BUTTON_GUIDE + 1);
+    SHOWS("cross", PC_BIND_GAMEPAD, "Guide");
+    SHOWS("ok", PC_BIND_GAMEPAD, "Guide");
+    pc_bindings_cell(row_named("ok"), PC_BIND_GAMEPAD, &cell);
+    CHECK(strcmp(cell.normal, "Guide") == 0, "OK's default shows %s", cell.normal);
+    pc_bindings_reset_all();
+
+    /* one of START's two keys goes, the other stays */
+    bind("l3", PC_BIND_KEYBOARD, SDL_SCANCODE_RETURN);
+    SAYS("Already used by Start.");
+    pc_bindings_answer(1);
+    SHOWS("start", PC_BIND_KEYBOARD, "Keypad Enter");
+    pc_bindings_reset_all();
+
+    /* a row that would be left with nothing */
+    bind("l3", PC_BIND_KEYBOARD, SDL_SCANCODE_Q);
+    SAYS("Used by L1, which has no other. Change L1 first.");
+    CHECK(pc_bindings_clear(row_named("cross"), PC_BIND_KEYBOARD) != 0, "cleared the only confirm");
+    SAYS("Cross must keep a key or a mouse button.");
+    CHECK(pc_bindings_clear(row_named("triangle"), PC_BIND_KEYBOARD) != 0, "cleared the only back");
+    SAYS("Triangle must keep a key or a mouse button.");
+    bind("cross", PC_BIND_MOUSE, SDL_BUTTON_MIDDLE);
+    SHOWS("ok", PC_BIND_MOUSE, "Left button, Middle button");
+    CHECK(pc_bindings_clear(row_named("cross"), PC_BIND_KEYBOARD) == 0, "%s", pc_bindings_message());
+    CHECK(pc_bindings_clear(row_named("cross"), PC_BIND_MOUSE) != 0, "cleared the last confirm");
+    check_all("cross on the mouse");
+    check_reload("cross on the mouse");
+    pc_bindings_reset_all();
+
+    /* a held button of another device does not reach the game, and is let go at the change */
+    put(PC_BIND_GAMEPAD, SDL_GAMEPAD_BUTTON_SOUTH + 1, 1);
+    frame();
+    CHECK(mask == PC_PAD_CROSS, "mask %04x", mask);
+    CHECK(pc_bindings_clear(row_named("l1"), PC_BIND_GAMEPAD) == 0, "%s", pc_bindings_message());
+    quiet(3, "held across a change");
+    put(PC_BIND_GAMEPAD, SDL_GAMEPAD_BUTTON_SOUTH + 1, 0);
+    quiet(1, "let go");
+    put(PC_BIND_GAMEPAD, SDL_GAMEPAD_BUTTON_SOUTH + 1, 1);
+    frame();
+    CHECK(mask == PC_PAD_CROSS, "pressed anew: mask %04x", mask);
+    put(PC_BIND_GAMEPAD, SDL_GAMEPAD_BUTTON_SOUTH + 1, 0);
+    frame();
+    plug(0);
+    CHECK(pc_bindings_change(0, PC_BIND_GAMEPAD) != 0, "waits for no gamepad");
+    SAYS("No controller is connected.");
+
+    /* a quit still quits */
+    push_key(SDL_SCANCODE_ESCAPE, 1, 0);
+    quit = pc_video_pump(video);
+    CHECK(quit == 1, "Escape no longer closes the game");
+}
+
+/* Every input that can be bound comes back from the file as itself, by the names the launcher writes. */
+static void names(void) {
+    int column, input, n[PC_BIND_COLUMNS] = {0};
+    char err[512];
+
+    for (column = 0; column < PC_BIND_COLUMNS; column++) {
+        for (input = 1; input <= input_count(column); input++) {
+            const char *name = pc_bind_name(column, input), *launcher;
+            char *kept = column == PC_BIND_KEYBOARD ? config.keyboard[9] : column == PC_BIND_MOUSE ? config.mouse[9] : config.gamepad[9];
+
+            if (pc_bind_refused(column, input) != NULL) continue;
+            n[column]++;
+            launcher = column == PC_BIND_KEYBOARD ? SDL_GetScancodeName(input) : column == PC_BIND_MOUSE ? name :
+                       input == TRIGGER + 1 ? "left_trigger" : input == TRIGGER + 2 ? "right_trigger" : SDL_GetGamepadStringForButton(input - 1);
+            CHECK(strcmp(name, launcher) == 0, "%s, the launcher writes %s", name, launcher);
+            strcpy(kept, launcher);
+            CHECK(pc_user_config_save(paths.config, &config, err, sizeof(err)) == 0, "%s", err);
+            CHECK(pc_user_config_load(paths.config, &config, NULL, err, sizeof(err)) == 0, "%s", err);
+            CHECK(strcmp(kept, launcher) == 0 && pc_bind_input(column, kept) == input, "%s came back as %s", launcher, kept);
+        }
+        config.keyboard[9][0] = config.gamepad[9][0] = config.mouse[9][0] = 0;
+    }
+    printf("names keyboard %d mouse %d gamepad %d\n", n[0], n[1], n[2]);
+}
+
+/* The bytes of a run without a change: the caller compares two of these. */
+static void twin(uint32_t seed, int passes) {
+    int held[PC_BIND_COLUMNS][4] = {{0}}, i;
+
+    rng = seed * 2654435761u + 1;
+    for (i = 0; i < passes; i++) {
+        PcBindColumn column = rnd(PC_BIND_COLUMNS);
+        int *slot = &held[column][rnd(4)];
+
+        if (rnd(200) == 0) {
+            push_focus(0);
+            memset(held[PC_BIND_KEYBOARD], 0, sizeof(held[0]));
+            memset(held[PC_BIND_MOUSE], 0, sizeof(held[0]));
+            frame();
+            push_focus(1);
+        } else if (*slot) {
+            put(column, *slot, 0);
+            *slot = 0;
+        } else {
+            *slot = random_input(column);
+            if (column == PC_BIND_KEYBOARD && (*slot == SDL_SCANCODE_ESCAPE || *slot == SDL_SCANCODE_F11)) *slot = SDL_SCANCODE_A;
+            put(column, *slot, 1);
+        }
+        if (rnd(50) == 0) pc_input_set_screen(rnd(3));
+        frame();
+        printf("pass %d %04x %d %d\n", i, mask, pc_input_ok_held(), pc_input_ok_pressed());
+    }
+}
+
+int main(int argc, char **argv) {
+    const char *mode = argc > 1 ? argv[1] : "";
+    char err[512];
+    int i, column;
+
+    setvbuf(stdout, NULL, _IOLBF, 0);
+    pc_pad_sdl_set_admit_filter(only_mine, NULL);
+    if (pc_user_paths(&paths, err, sizeof(err)) != 0 || (video = pc_video_open(1, 0, err, sizeof(err))) == NULL) {
+        fprintf(stderr, "%s\n", err);
+        return 2;
+    }
+    pc_input_want(PC_INPUT_SKIP, PC_INPUT_OK);
+    pc_input_set_screen(PC_INPUT_MENU);
+    push_focus(1);
+    plug(1);
+    if (strcmp(mode, "twin") == 0) {
+        if (argc > 4) load();
+        twin((uint32_t)atoi(argv[2]), atoi(argv[3]));
+        return 0;
+    }
+    load();
+    if (strcmp(mode, "random") == 0) {
+        random_run((uint32_t)atoi(argv[2]), atoi(argv[3]));
+    } else if (strcmp(mode, "cases") == 0) {
+        cases();
+    } else if (strcmp(mode, "names") == 0) {
+        names();
+    } else if (strcmp(mode, "load") == 0) {
+        static Page page;
+        static const char *const heads[] = {"keyboard", "mouse", "gamepad"};
+        char label[16];
+
+        read_page(&page);
+        check_rules(&page, "loaded");
+        check_all("loaded");
+        for (i = 0; i < pc_bindings_rows(); i++) {
+            pc_bindings_label(i, label, sizeof(label));
+            for (column = 0; column < PC_BIND_COLUMNS; column++) printf("%s.%s=%s\n", heads[column], label, page.text[i][column]);
+        }
+    } else {
+        return 2;
+    }
+    printf("checks=%lu pressed=%lu captures=%lu conflicts=%lu swaps=%lu refusals=%lu failures=%d\n", checks, pressed_inputs, captures, conflicts,
+           swaps, refusals, failures);
+    return failures != 0;
+}

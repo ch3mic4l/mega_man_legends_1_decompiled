@@ -954,6 +954,8 @@ buffer is `{00 41 b0 b1}`). No Sony header, library or reference text and no oth
 | `src/pc/sdl/pad_sdl.{h,c}` | SDL3 keyboard and gamepad into the mask: the one mapping table; its own archive `libpcsdl.a` (needs the SDL3 headers; `libpcrt.a` does not) |
 | `src/pc/features/input/input.{h,c}`, `input_sdl.h` | the 2.0 input layer ("The 2.0 actions" below): look, OK, mouse bindings; in `libpcsdl.a` |
 | `src/pc/features/aim/aim.{h,c}` | 2.0 mouse and right-stick aim ("2.0 aim" below): the handlers of the game's aim hooks; in `libpcsdl.a` |
+| `src/pc/features/input/bind.h` | what can be bound and by which input, and the capture of the next press ("Changing the bindings" below); in `input.c` and `pad_sdl.c` |
+| `src/pc/features/options/bindings.{c,h}` | the bindings page's model: rules, messages, settings file; in `libpcrt.a` |
 | `src/pc/padtest/padtest.c` | `pc_padtest`, `make pc-test` (no SDL3) |
 | `src/pc/padinput/{padinput,base_pad,actions,aim}.c` | `pc_padinput`, M6 exit test 5, `make pc-test` (SDL3, dummy video driver, virtual gamepad) |
 | `src/pc/runtime/sound_clock.{h,c}` | the sound side of the clock (D9 S6, "Sound clock (D9 S6)" below): the 49/10 frame accumulator, the sink, the sequencer tick per vblank; in `libpcrt.a` |
@@ -1063,6 +1065,16 @@ Tests: `pc_padinput` (`src/pc/padinput/aim.c`: scripted motion and stick values 
 crosshair, scenes, menus, text boxes and focus loss, and the fraction of a unit across a scene and a text box) and the function tests `Pc_aim_hooks` (the hook sites in the game's C, with
 recording handlers) and `Pc_aim_lockon` (the handlers of `aim.c` itself under the game's aim-stance step, through a lock-on turn, then a shot spawned and launched by the game's code: its
 launch rotation is the crosshair's).
+
+### Changing the bindings
+
+`bindings.c` holds the table the player sees and puts it into the input layer through `bind.h`, at the start (`pc_bindings_start`, after the options) and
+at every change. Its rules are in `bindings.h`; the page that will draw it is in [options-menu.md](design-2.0/options-menu.md), "The bindings sub-page, for whoever draws it".
+- **The gate** (`pc_input_gate_event`, `pc_input_gate_pad`) sits in front of `pad_sdl.c`'s keys, mouse and polled gamepads. While a press is captured nothing passes. At its
+  end, and at every change, all that is held counts as let go until it really is (`pc_bind_let_go`). The pump asks `pc_input_owns_key` first, so a captured Escape or F11 does not act.
+- **A settings file that asks for the impossible:** a bad name, and an input a second row has too, take the default with one `using default` line. A default
+  that another row's saved input took is swapped with that row's default, without a line. Cross and Triangle without a key and a mouse button get their default key back.
+- **Tests:** `tests/test_pc_bindings.py` drives the real pump with SDL events: after random changes, pressing an input holds what the rows showing it say and nothing else.
 
 ### Assumptions [A] (all in one place each: `clock.h`, `libetc.c`, `pad.h`, `pad_sdl.h`)
 
