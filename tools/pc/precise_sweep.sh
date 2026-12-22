@@ -17,10 +17,12 @@ ninja -j4 -f build/pc/build.ninja "$game"
 ulimit -c 0
 P5_SWAP=1 bash tools/pc/ssweep.sh 0 12000 600
 grep -am1 "^P5 wrong ID" build/pc/rt/ssc0.log || { tail -20 build/pc/rt/ssc0.log; exit 1; }
+rm -f build/pc/rt/ss{,c}0.log
 P5_OFF=1 bash tools/pc/ssweep.sh 0 12000 600
 grep -a '^P5-end .* 0$' build/pc/rt/ss0.log > build/pc/off.txt
 cat build/pc/off.txt
 rm -f build/pc/rt/ss0.log
+trap 'grep -ah "^P5 wrong ID" build/pc/rt/ss*.log | cut -d" " -f7 | sort -u | xargs -r addr2line -aife "$game" || true' EXIT
 seq 0 30 | xargs -P4 -n1 bash -ec '
     set -o pipefail
     bash tools/pc/ssweep.sh "$1" 12000 600

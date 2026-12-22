@@ -6,7 +6,7 @@
 extern s8 Game_stage;
 typedef struct {
     uintptr_t site;
-    unsigned expected, epoch, word, direct;
+    unsigned expected, generation, epoch, word, direct;
 } Trace;
 static Trace ram_trace[PS1_RAM_SIZE / 4], scratch_trace[PS1_SCRATCH_SIZE / 4];
 static unsigned ids[3], serial, epoch = 1;
@@ -36,6 +36,9 @@ static void written(uintptr_t p, size_t n, uintptr_t site) {
         }
     }
 }
+
+/* GCC also emits this before noreturn calls. No ASan stack shadow here. */
+void __asan_handle_no_return(void) {}
 
 #define HERE ((uintptr_t)__builtin_return_address(0) - 1)
 #define CALLBACK(n) void __asan_store##n##_noabort(void *p) { written((uintptr_t)p, n, HERE); }
@@ -71,6 +74,7 @@ void probe_store(unsigned reg, void *p, unsigned word, uintptr_t site) {
     if (!t) return;
     t->site = site;
     t->epoch = epoch;
+    t->generation = epoch;
     t->word = word;
     t->direct = t->expected = reg >= 12 && reg <= 15 ? ids[reg == 15 ? 2 : reg - 12] : 0;
 }
@@ -80,7 +84,8 @@ void probe_store(unsigned reg, void *p, unsigned word, uintptr_t site) {
 void probe_copy(const void *dst, const void *src) {
     Trace *t = trace_at((uintptr_t)dst), *s = trace_at((uintptr_t)src);
     if (!t || !s) abort();
-    t->expected = s->expected;
+    t->expected = s->generation == epoch ? s->expected : 0;
+    t->generation = epoch;
 }
 
 void probe_face(const void *packet, const unsigned *table, unsigned face, int n) {
@@ -117,9 +122,10 @@ static void observe_p5(int kind, const u32 *w, u32 count, void *user) {
             fprintf(stderr, "P5 missing last writer stage %d group %u\n", stage, group);
             abort();
         }
-        if (pc_precise_enabled && (hit[j] ? v[j].id : 0) != t->expected) {
+        unsigned expected = t->generation == epoch ? t->expected : 0;
+        if (pc_precise_enabled && (hit[j] ? v[j].id : 0) != expected) {
             fprintf(stderr, "P5 wrong ID stage %d site %lx expected %u got %u\n",
-                    stage, (unsigned long)t->site, t->expected, hit[j] ? v[j].id : 0);
+                    stage, (unsigned long)t->site, expected, hit[j] ? v[j].id : 0);
             abort();
         }
         corners[stage]++;
