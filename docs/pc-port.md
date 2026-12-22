@@ -1225,7 +1225,9 @@ is in the header) and `src/pc/runtime/wav_out.{h,c}` (the WAV writer, SDL-free).
 - `--audio-wav FILE`: the frames go to a WAV. FILE follows `--ramhash`'s path rule (`outpath.h`): under `<root>/build` (a
   relative name is relative to the root), no symbolic link in its directory, not a temporary file's name, an existing file a
   plain file with one link; it is checked together with the run's other outputs (never a card's file or a `--ramhash`/
-  `--ramlines` result). A refused or uncreatable FILE is `pc_game: setup error: --audio-wav: ...`, exit 2, before the game starts.
+  `--ramlines` result). All outputs of a run (RAM hash, WAV, flicker log, Jev log and its RAM dumps, `--spu-snaps`' files, pictures,
+  `--perf-log`, cards, the player's settings) are compared in one place, `check_outputs` in `pc_main.c`, before any is opened: two that
+  would be one file are a setup error, exit 2, and the file keeps its contents. A new output option is added there. A refused or uncreatable FILE is `pc_game: setup error: --audio-wav: ...`, exit 2, before the game starts.
 - `--spu-snaps LIST DIR` (D9 S20): at the sequencer tick of each listed vblank (`A,B-C`, at most 512) the reverb work area goes
   to `DIR/spuram-V.bin` and one line (buffer address, the unit's frame, `vLOUT`/`vROUT`, EON, SPUCNT, mBASE) to `DIR/snaps.txt`;
   DIR must exist under `build/`. Read only (sound, clock and game unchanged); needs a sink (a WAV or the device), else a setup
@@ -2725,7 +2727,7 @@ within 8 passes, and why. `tools/pc/flicker_report.py FILE` sums a log up. Not t
 - **What it watches** (`src/pc/features/flickcap/`): the GPU's input (tap and ordering-table sink), the last four painters of every pixel
   (`gpu_soft_set_history`), and the drawing code's reports: `PC_HOOK(draw_tile)`, `draw_source` and `draw_reject` in `world_draw.c`, `shadow.c`
   and `model_tables.c`, which name the object being drawn, its depth, and each face or object left out. It writes no game memory:
-  `tests/test_pc_flickcap.py` compares the RAM hash at 14 loads of a new game with the capture on and off.
+  `tests/test_pc_flickcap.py` compares the RAM hash at 13 checkpoints of a new game with the capture on and off.
 - **`P` line, one per pass:** moment, vblank, the buffer shown and the one drawn into, the table walked and the pass that built it, counts of
   packets, primitives, `dropped_size`, clamped vertices, polygons torn by the drawing offset (`wrap_prims`), near rejects (objects, model
   faces), faces culled with a corner too near to project, tile lists cut short, model faces rejected as off screen though their box is on it,

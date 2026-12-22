@@ -159,7 +159,7 @@ def test_the_log_stays_under_build(tmp_path):
     assert p.returncode == 2 and "--flicker-log" in p.stderr and not (tmp_path / "f.tsv").exists()
 
 
-PAIRS = BUILD / "pairs-test"
+PAIRS = BUILD / f"pairs-test-{os.getpid()}"      # one for each pytest worker
 # every output of pc_game: the options that make it write the file F (%s), and the file names it can write when not any
 OUTPUTS = {
     "ramhash": (["--ramhash", "%s"], None),
@@ -175,8 +175,8 @@ OUTPUTS = {
     "snap": (["--spu-snaps", "9", str(PAIRS)], "spuram-9.bin"),
     "settings": (["--play", "--headless"], "mml-pc/config.ini"),
 }
-# not two files of one run: one option twice, or two fixed names
-NO_PAIR = {("ramhash", "ramlines"), ("jev", "ramdump")}
+# one option twice; and a settings file is no card image, which the card's own check refuses
+NO_PAIR = {("ramhash", "ramlines"), ("jev", "ramdump"), ("card", "settings")}
 
 
 @pytest.mark.skipif(not GAME.is_file() or not DISC.is_file(), reason="make pc and the disc first")
