@@ -21,7 +21,7 @@ EFFECT = re.compile(
     r'|(?:\b(?:D_800C35[567]\w|Stage_request\w*|Game_zenny|Game_pending_chapter|Player_work|'
     r'\w+->(?:pos|savedFix|savedRot|savedPos|rot))[^;{}\n=]*?|\w+->(?:f04|f05|f06|state|countdown|active)|'
     r'(?:scene|rec)\[[0456]\])'
-    r'\s*(?:\+\+|--|[|&+\-]?=(?!=)[^;{}\n]+)')
+    r'\s*(?:\+\+|--|(?<![!<>=])[|&+\-]?=(?!=)[^;{}\n]+)')
 
 
 def clean(s):
@@ -162,18 +162,18 @@ def candidates(units, mode, addr):
     return likely or matches
 
 
-def disposition(record):
+def disposition(record, paced=False):
     if not record:
         return 'UNKNOWN · not run'
     a, b = record['a'], record['b']
     if a.startswith('PASS ') and not record['choice']:
-        return "game's own path · " + a
-    if not record["choice"] and b.startswith('PASS ') and record.get('pacing', '').startswith('PASS '):
+        return "game's own path · A " + a + ' · B ' + b
+    if not record["choice"] and b.startswith('PASS ') and paced:
         return 'run fast · A ' + a + ' · B ' + b
     return 'UNKNOWN · A ' + a + ' · B ' + b
 
 
-def render(data):
+def render(data, control=None):
     units = {k: Unit(k) for k in ['main'] + [f'st{i:02x}' for i in range(31)]}
     main = units['main']
     slots = main.tables[main.symbols['Scene_mode_handlers']]
@@ -200,8 +200,24 @@ Before a load the comparison is diagnostic only. State comparisons use tools/sta
 The probe hashes the packed save excluding play time and header, flags, items and stage request.
 Comparison 1 also requires every pc_ramhash_ram page. Choice means a visible question in a sampled visit.
 A sample is the earliest loop-top visit among passing charged release entries for that stage/mode.
+Decisions apply to the sampled entry and step only. A gate hit with no timing difference does
+not prove a speedup. Load detection uses a stage or area change or departure from play state 3
+followed by return to idle play. No-load endpoints cannot approve either path.
+UNKNOWN choices include unobserved branches, number input and name entry.
 """)
     print(data.get('summary', 'Replay coverage UNKNOWN.'))
+    scenes = data.get('scenes', {})
+    if control:
+        print(f"\nIndependent comparison 1 (`--pacing-only`, first-fights 00/01 at pass {control['frame']}) "
+              + control['result'])
+    paced = (control['result'].startswith('PASS ') if control else
+             any(r.get('pacing', '').startswith('PASS ') for r in scenes.values()))
+    counts = defaultdict(int)
+    for key, rec in scenes.items():
+        if not key.endswith('/ff'):
+            counts[disposition(rec, paced).split(' · ')[0]] += 1
+    print('\nSampled stage/mode decisions excluding the FF sentinel — ' +
+          ', '.join(f'{k} {v}' for k, v in sorted(counts.items())))
     print('\nEmpty modes (hex) ' + ', '.join(f'{i:02x}' for i, v in enumerate(slots) if not v))
     print('\n| Mode | Stage and start | Handler, gate → block · scene effects | Choice and replay | Implementation |')
     print('|---|---|---|---|---|')
@@ -227,15 +243,21 @@ A sample is the earliest loop-top visit among passing charged release entries fo
             if rec:
                 replay = ', '.join(rec['entries']) + f" (sample {rec['sample'][1]} @ {rec['sample'][0]})"
                 choice = 'yes' if rec['choice'] else 'none observed'
-            result = disposition(rec)
+            result = disposition(rec, paced)
             if rec and 'pacing' in rec:
                 result += ' · pacing ' + rec['pacing']
             row = [f'{mode:02x}', stage + ' ' + origin, detail, choice + ' · ' + replay, result]
             print('| ' + ' | '.join(x.replace('|', '&#124;') for x in row) + ' |')
+    print('\nMode FF bypasses dispatch (main/cd_loader.c:3562). Excluded observations follow.\n')
+    for key, rec in scenes.items():
+        if key.endswith('/ff'):
+            print(f"- {key} — " + ', '.join(rec['entries']))
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('visits', type=Path, nargs='?')
+    parser.add_argument("--control", type=Path, help="independent --pacing-only result")
     args = parser.parse_args()
-    render(json.loads(args.visits.read_text()) if args.visits else {})
+    render(json.loads(args.visits.read_text()) if args.visits else {},
+           json.loads(args.control.read_text()) if args.control else None)

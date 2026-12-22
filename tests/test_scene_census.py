@@ -23,6 +23,7 @@ def test_dispatch_and_skip():
     assert 'L3' in gate and 'ready' in gate and 'Sce_flag_set(42)' in gate
     assert 'f04 = 7' in gate and 'entry' not in gate
     assert 'Stage_request_entry = 5' in census.effects(body)
+    assert census.effects('if (Game_zenny != 0) {}') == 'UNKNOWN'
 
 
 def endpoint(frame=10):
@@ -56,5 +57,4 @@ def test_decisions():
     assert census.disposition(row).startswith('UNKNOWN')
     row.update(choice=False, a='finding flags', b='PASS approved pass')
     assert census.disposition(row).startswith('UNKNOWN')
-    row['pacing'] = 'PASS approved -'
-    assert census.disposition(row).startswith('run fast')
+    assert census.disposition(row, paced=True).startswith('run fast')
