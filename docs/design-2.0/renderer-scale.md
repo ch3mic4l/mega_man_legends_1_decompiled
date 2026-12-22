@@ -36,6 +36,7 @@ interpolated classes in [the renderer plan](renderer-plan.md).
   destination sample, which can vary over a 3D background.
 * Other polygons use display-resolution edges. Shared vertices use identical
   coordinates and the rasterizer's top-left rule assigns a shared edge once.
+  Nearest sampling rounds to the nearest texel centre at every scale.
   `gpu_vk_filter_3d(1)` enables developer filtering for this target alone.
   Four taps go through the texture window and palette. The base texel decides
   coverage and bit 15. Transparent neighbours contribute the base colour.
@@ -96,8 +97,8 @@ For the same command stream at every N, native words must match 1x.
 For display reduction take (Nx, Ny). Flat random triangles allow zero
 wrong samples including edges. The seeded textured and Gouraud twins
 allow one step per 5-bit channel and no mask difference. The texture
-ramp changes by one step per axis, so flooring instead of rounding can
-move either channel by at most one. The gradient has no dither or pair
+ramp changes by one step per axis, so landing on the opposite side of
+a rounding tie moves either channel by at most one. The gradient has no dither or pair
 rule and only a rounding boundary can change its quantized value.
 
 For captures require exact display equality at 1x. At larger scales at
@@ -120,3 +121,13 @@ also caps N at 8. Allocation can still fail below the dimension ceiling.
 The private PNGs in the job's vkscale20afix1 output show N = 1 enlarged
 fourfold on the left and N = 4 on the right. The stage sheet enlarges
 the sky again below the pair. Keep these files out of version control.
+
+The thin dark strokes in the stage sky come from overlapping translucent
+geometry in the command stream. At native row 50, three narrow 26h
+triangles overlap 2Eh quads near columns 18, 161 and 217. Removing those
+triangles from a diagnostic replay lightened the strokes at both scales.
+The native grid hits these strips intermittently. The denser grid covers
+more of their length, making the same double blend more visible. Suppressing
+the second blend would also suppress intentional transparent layers.
+Recheck the edges with projected positions in P3, after P2 can identify
+the source corners.
