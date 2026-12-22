@@ -1,4 +1,4 @@
-"""tools/filenames.py: generated names stay within 200 bytes, an input MJS could not copy is refused at submit (m7-toolfix20a)."""
+"""tools/filenames.py: generated names stay within 180 bytes, an input MJS could not copy is refused at submit (m7-toolfix20a)."""
 import subprocess
 import sys
 from pathlib import Path
@@ -19,20 +19,20 @@ TESTS = "pytest " + " ".join(f"tests/test_module_number_{i}.py" for i in range(2
 
 
 def test_a_short_name_is_unchanged_up_to_the_cap():
-    assert filenames.cap("a" * 196, ".txt") == "a" * 196 + ".txt"
-    assert filenames.cap("a" * 197, ".txt") != "a" * 197 + ".txt"
+    assert filenames.cap("a" * 176, ".txt") == "a" * 176 + ".txt"
+    assert filenames.cap("a" * 177, ".txt") != "a" * 177 + ".txt"
 
 
 def test_a_capped_name_is_stable_distinct_and_keeps_its_ends():
     one, two = filenames.cap("task-" + "x" * 300 + "1", "-tip.txt"), filenames.cap("task-" + "x" * 300 + "2", "-tip.txt")
-    assert filenames.size(one) == 200
+    assert filenames.size(one) == 180
     assert one == filenames.cap("task-" + "x" * 300 + "1", "-tip.txt") and one != two
     assert one.startswith("task-x") and one.endswith("-tip.txt")
 
 
 def test_the_cap_counts_bytes_and_cuts_no_character():
     name = filenames.cap("é" * 150, ".txt")
-    assert filenames.size(name) <= 200 and name.encode().decode() == name and name.startswith("é")
+    assert filenames.size(name) <= 180 and name.encode().decode() == name and name.startswith("é")
 
 
 def test_a_tail_that_leaves_no_room_is_an_error():
@@ -43,7 +43,7 @@ def test_a_tail_that_leaves_no_room_is_an_error():
 def test_evidence_records_are_capped_and_found_again(tmp_path):
     (tmp_path / ".team").mkdir()
     path = checksummary.record_path(tmp_path, "m7-x-r1", TESTS)
-    assert path.name == checksummary.output_name("m7-x-r1", checksummary.check_name(TESTS)) and filenames.size(path.name) <= 200
+    assert path.name == checksummary.output_name("m7-x-r1", TESTS) and filenames.size(path.name) <= 180
     assert path != checksummary.record_path(tmp_path, "m7-x-r1", TESTS + " tests/test_other.py")
     assert path != checksummary.record_path(tmp_path, "m7-x-r1", TESTS, "base")
     path.write_text("x\n")
@@ -60,7 +60,7 @@ def test_a_long_task_finds_its_records_again(tmp_path, task, check, label):
     (tmp_path / ".team").mkdir()
     path = checksummary.record_path(tmp_path, task, check, label)
     path.write_text("x\n")
-    assert filenames.size(path.name) <= 200
+    assert filenames.size(path.name) <= 180
     assert checksummary.retained_files(tmp_path, task) == [path]
 
 
@@ -76,7 +76,7 @@ def test_long_tasks_with_one_beginning_stay_apart(tmp_path):
 
 def write_old(tmp_path, task, check, label=""):
     """A record named as before task_key: only the whole name was capped."""
-    path = tmp_path / ".team" / filenames.cap(f"{task}-{check.replace(' ', '-')}", f"-{label}.txt" if label else ".txt")
+    path = tmp_path / ".team" / filenames.cap(f"{task}-{check.replace(' ', '-')}", f"-{label}.txt" if label else ".txt", limit=200)
     path.write_text(f"{checksummary.HEADER}\n# check: {check}\n# label: {label}\n{checksummary.HEADER_END}\n")
     return path
 
@@ -99,14 +99,14 @@ def test_an_uncut_record_name_from_before_the_cap_is_still_found(tmp_path):
 
 def test_the_commit_gate_snapshot_name_is_capped(tmp_path):
     assert commitgate.default_snapshot(tmp_path, "m7-x-r1").name == "commitgate-m7-x-r1.txt"
-    assert filenames.size(commitgate.default_snapshot(tmp_path, "m7-" + "x" * 250).name) <= 200
+    assert filenames.size(commitgate.default_snapshot(tmp_path, "m7-" + "x" * 250).name) <= 180
 
 
 # --- refusal at submit ------------------------------------------------------------------------------------------------------
 
 def test_the_limit_leaves_room_for_the_temporary_name():
-    filenames.check("/x/" + "n" * 245)
-    with pytest.raises(filenames.NameTooLong, match="input name of 246 bytes, over the 245 MJS can copy"):
+    filenames.check("/x/" + "n" * 180)
+    with pytest.raises(filenames.NameTooLong, match="input name of 246 bytes, over the 180 byte limit"):
         filenames.check("/x/" + LONG + "/y")
 
 
@@ -162,3 +162,102 @@ def test_a_windows_step_refuses_a_long_input(monkeypatch, no_child, tmp_path):
     source.write_text("")
     with pytest.raises(mjs_win.SetupError, match="246 bytes"):
         mjs_win.step("x", r"C:\MML1\mml-x", ["ver"], inputs={"in.txt": source})
+
+
+@pytest.mark.parametrize("n", [180, 181, 255, 256])
+@pytest.mark.parametrize("prefix", ["x", "é"])
+def test_byte_boundary_before_submit(n, prefix, no_child, capsys, monkeypatch):
+    name = prefix + "x" * (n - len(prefix.encode()) - 4) + ".txt"
+    original = name[:-4]
+    capped = filenames.cap(original, ".txt")
+    assert len(capped.encode()) <= 180 and (capped == name) == (n == 180)
+    if n == 180:
+        filenames.check(name)
+        return
+    assert mjs_run.timed_submit(["mjs", "run", "--input", name], True) == (2, "", False)
+    assert name in capsys.readouterr().err
+    with pytest.raises(reportlint_job.Refused) as exc:
+        reportlint_job.stage({"aliases": {name: "short.txt"}}, [], "key")
+    assert name in str(exc.value)
+    with pytest.raises(filenames.NameTooLong) as exc:
+        mjs_run.verdicts.named_reviews(f'- review: "{name}"')
+    assert name in str(exc.value)
+
+
+@pytest.mark.parametrize("ending", list("=/'()!<>-"))
+def test_trigraph_before_tokenization(ending):
+    import renamescope
+    with pytest.raises(renamescope.Unread, match="trigraph"):
+        list(renamescope.c_tokens("/* ??" + ending + " */ int value;"))
+    assert list(renamescope.c_tokens("/* ??x */ int value;"))
+
+
+def test_original_label_survives_lossy_display(tmp_path):
+    labels = ["a_b", "a-b", "a.b", "é", "中", "pytest a/test_x.py", "pytest b/test_x.py",
+              "pytest " + "a" * 255 + ".py", "pytest " + "a" * 255 + "b.py"]
+    paths = set()
+    for label in labels:
+        path = checksummary.record_path(tmp_path, LONG_TASK, label, "base")
+        assert path == checksummary.record_path(tmp_path, LONG_TASK, label, "base")
+        assert len(path.name.encode()) <= 180 and path not in paths
+        paths.add(path)
+        assert checksummary.write_record(tmp_path, LONG_TASK, label, {"state": "done", "exit": 0, "id": "j"},
+                                         "ok", "a" * 40, "job", label="base") == 0
+        assert checksummary.read_header(path.read_text())[0]["input"] == label
+    assert set(checksummary.retained_files(tmp_path, LONG_TASK)) == paths
+
+
+def test_previous_key_and_snapshot_remain_readable(tmp_path):
+    team = tmp_path / ".team"
+    team.mkdir()
+    key = filenames.cap(LONG_TASK, limit=160)
+    old = team / filenames.cap(key + "-" + "x" * 120, ".txt", limit=200)
+    old.write_text("old")
+    assert checksummary.retained_files(tmp_path, LONG_TASK) == [old]
+    legacy = team / filenames.cap("commitgate-" + LONG_TASK, ".txt", limit=200)
+    legacy.write_text("legacy")
+    assert commitgate.default_snapshot(tmp_path, LONG_TASK) == legacy
+    current = commitgate.default_snapshot(tmp_path, LONG_TASK, writing=True)
+    assert len(current.name.encode()) <= 180
+    current.write_text("current")
+    assert commitgate.default_snapshot(tmp_path, LONG_TASK) == current and legacy.read_text() == "legacy"
+
+
+def test_plan_reserves_temporary_suffix(tmp_path):
+    import gateplan
+    rec = gateplan.new(LONG_TASK, "tip", "1" * 40, "plain", [], "a" * 12)
+    path = gateplan.path_for(rec, tmp_path)
+    assert len((path.name + ".tmp").encode()) <= 180
+    assert path != gateplan.path_for(dict(rec, task=LONG_TASK + "2"), tmp_path)
+    gateplan.save(rec, path)
+    assert LONG_TASK in path.read_text()
+
+
+@pytest.mark.parametrize("client", ["reportlint_job", "namepreflight_job", "fnlcensus_job", "portable_pytest"])
+def test_nested_input_never_reaches_client(client, tmp_path, no_child):
+    import importlib
+    target = tmp_path / ("z" * 181)
+    target.touch()
+    submit = importlib.import_module(client).submit
+    if client == "portable_pytest":
+        assert submit(["mjs", "run", "--input", str(tmp_path)], tmp_path, "k") == 2
+    else:
+        with pytest.raises(filenames.NameTooLong) as exc:
+            submit(tmp_path, "k", "image", *([] if client == "fnlcensus_job" else ["job"]))
+        assert str(target) in str(exc.value)
+
+
+@pytest.mark.parametrize("check", ["", " ", "x\n# exit: 0", "x\0y", "x\n"])
+def test_no_header_injection(check):
+    with pytest.raises(ValueError):
+        checksummary.output_name("m7-x-r1", check)
+
+
+def test_verdict_before_portable_preparation(monkeypatch):
+    path = "x" * 181
+    def git_only(args, **kw):
+        assert args[:2] == ["git", "show"]
+        return subprocess.CompletedProcess(args, 0, stdout=f'- review: "{path}"')
+    monkeypatch.setattr(subprocess, "run", git_only)
+    with pytest.raises(filenames.NameTooLong, match=path):
+        mjs_run.code_portable_prepare("a" * 40, [], ["true"], [])

@@ -609,6 +609,8 @@ def submit_image(sha, options, command, *, mode='run', home_only=False, snap_env
             print('mjs-submit: verdict file missing locally, not published: ' + review, file=sys.stderr)
         if manifest:
             env = ['-e', f'MML_VERDICTS={manifest}']
+    except filenames.NameTooLong:
+        raise
     except (OSError, ValueError, verdicts.VerdictError) as error:
         print(f'mjs-submit: verdict files not published: {error}', file=sys.stderr)
     # Explicit entry is needed because MJS starts its own shell wrapper.
@@ -707,6 +709,7 @@ def code_portable_submit(rev, options, command, refs, dry_run):
 
 def code_portable_prepare(sha, opts, command, refs):
     """Return a prep job or a plain submit for the host-side gate finisher. Never wait here."""
+    verdicts.check_review_names(sha, ROOT)
     opts = portable_code.options(mjs_priority.with_default(opts))     # gate.py calls this directly (m7-mjsdefprio1)
     command = pipeline_command(command)  # Also called directly by gate.py. Hash the worker argv.
     if codesnap.needs_home(' '.join(command)):
@@ -777,6 +780,8 @@ def code_portable_finish(pending):
             # (m7-lintverdict1; older REVs' entries keep it relative).
             relative = Path('../..') / manifest.relative_to(staged.parent)
             extra = ['--input', str(manifest.parent.parent), '-e', f'MML_VERDICTS={relative}']
+    except filenames.NameTooLong:
+        raise
     except (OSError, ValueError, verdicts.VerdictError) as error:
         print(f'mjs-submit: verdict files not published: {error}', file=sys.stderr)
     # m7-toollayers1: one --input per content-addressed tool layer (MJS sends a name it already holds no more), beside the

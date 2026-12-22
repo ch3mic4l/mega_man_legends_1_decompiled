@@ -126,7 +126,7 @@ def task_stem(task):
     return task[4:] if task.startswith("mml-") else task
 
 
-TASK_CAP = 160          # bytes of the task part of a record's name: the cap of the whole name (filenames.CAP) never cuts into it
+TASK_CAP = 136          # leave a readable check, digest and -base.txt
 
 
 def task_key(task):
@@ -135,8 +135,21 @@ def task_key(task):
     return filenames.cap(task_stem(task), limit=TASK_CAP)
 
 
-def _output_name(key, check, label):
-    return filenames.cap(f"{key}-{re.sub(r'[^A-Za-z0-9]+', '-', check).strip('-')}", f"-{label}.txt" if label else ".txt")
+def _output_name(key, check, label, *, legacy=False):
+    slug = re.sub(r"[^A-Za-z0-9]+", "-", check).strip("-")
+    tail = f"-{label}.txt" if label else ".txt"
+    if legacy:
+        return filenames.cap(f"{key}-{slug}", tail, limit=filenames.LEGACY_CAP)
+    if not check.strip() or len(check.splitlines()) != 1 or check != check.strip() or "\0" in check:
+        raise ValueError("expected a nonempty, single-line check name without surrounding whitespace")
+    if label not in (None, "", "base", "tip"):
+        raise ValueError("expected a base or tip label")
+    # Preserve simple check names. A lossy slug must include the ORIGINAL
+    # spelling, even when short (a_b, a.b and a-b have the same slug).
+    stem = f"{key}-{slug or 'check'}"
+    if check.isascii() and (check.isalnum() or check in ("git diff --check", "make hygiene") or check in {kind for kind, _, _ in SUMMARY_PATTERNS}):
+        return filenames.cap(stem, tail)
+    return filenames.cap(stem, tail, identity="\0".join((key, check, label or "")))
 
 
 def output_name(task, check, label=None):
@@ -150,7 +163,7 @@ def cut_stem_record(path, stem):
     if not re.search(r"-[0-9a-f]{12}(?:-[^/]*)?\.txt$", path.name):
         return False
     fields, _body = read_header(path.read_text(errors="replace"))
-    return bool(fields.get("check")) and path.name == _output_name(stem, fields["check"], fields.get("label"))
+    return bool(fields.get("check")) and path.name == _output_name(stem, fields["check"], fields.get("label"), legacy=True)
 
 
 def farm_command(text):
@@ -497,12 +510,13 @@ def retained_files(tree, task, report_text=None):
     """The task's retained outputs: `.team/<task>-*.txt|log|out` in the tree (not its brief, report or review; a long task by its
     task_key, and by the two names its records had before it) and every `.team/` file the report names."""
     stem, key = task_stem(task), task_key(task)
+    old_key = filenames.cap(stem, limit=160)
     team = Path(tree) / ".team"
     out = []
     if team.is_dir():
         for p in sorted(team.iterdir()):
             if p.suffix in (".txt", ".log", ".out") and p.is_file() and (
-                    p.name.startswith((key + "-", stem + "-")) or key != stem and cut_stem_record(p, stem)):
+                    p.name.startswith((key + "-", old_key + "-", stem + "-")) or key != stem and cut_stem_record(p, stem)):
                 out.append(p)
     for m in re.finditer(r"(?<![\w/.-])((?:~|/)?[\w./~-]*\.team/[\w./-]+\.(?:txt|log|out))", report_text or ""):
         p = m.group(1).rstrip(".")
@@ -610,9 +624,9 @@ def cmd_run(a):
         except OSError as e:
             output, status = f"checksummary: cannot run {words[0]}: {e}\n", 127
     secs = time.time() - t0
-    out = tree / ".team" / output_name(a.task, check, a.label)
+    out = tree / ".team" / output_name(a.task, a.check or check, a.label)
     out.parent.mkdir(exist_ok=True)
-    head_lines = [HEADER, f"# check: {check}", f"# label: {a.label or ''}", f"# command: {shlex.join(words)}", f"# cwd: {tree}",
+    head_lines = [HEADER, f"# check: {check}", f"# input: {a.check or check}", f"# task: {a.task}", f"# label: {a.label or ''}", f"# command: {shlex.join(words)}", f"# cwd: {tree}",
                   f"# head: {head or ''}", f"# rev: {rev or ''}", f"# range: {'..'.join(span) if span else ''}",
                   f"# lane refs: {refs}", f"# dirty: {dirty}", f"# exit: {status}", f"# seconds: {secs:.1f}", *cap_lines,
                   *([f"# failed closed: {closed}"] if closed else []), HEADER_END]
@@ -742,8 +756,8 @@ def cmd_record(a):
 
 
 def record_path(tree, task, check, label=None):
-    """The record file of CHECK (canonical name) for TASK: `.team/<stem>-<check>[-<label>].txt` in TREE."""
-    return Path(tree) / ".team" / output_name(task, check_name(check), label)
+    """The record file of CHECK (original spelling) for TASK: `.team/<stem>-<check>[-<label>].txt` in TREE."""
+    return Path(tree) / ".team" / output_name(task, check, label)
 
 
 def write_record(tree, task, check_arg, job, log, rev, rev_from, label=None, tail=400, closed=None, need_section=False):
@@ -774,9 +788,9 @@ def write_record(tree, task, check_arg, job, log, rev, rev_from, label=None, tai
         isinstance(job.get("started"), (int, float)) else None
     cmd = job.get("cmd") or (shlex.join(map(str, job["argv"])) if isinstance(job.get("argv"), list) else "")
     one = lambda v: " ".join(str(v).split())
-    out = record_path(tree, task, check, label)
+    out = record_path(tree, task, check_arg, label)
     out.parent.mkdir(exist_ok=True)
-    head_lines = [HEADER, f"# check: {check}", f"# label: {label or ''}", f"# command: {one(cmd)}",
+    head_lines = [HEADER, f"# check: {check}", f"# input: {check_arg}", f"# task: {task}", f"# label: {label or ''}", f"# command: {one(cmd)}",
                   f"# cwd: {one(job.get('cwd') or '')}", f"# head: {head}", f"# rev: {rev}", "# range: ",
                   f"# lane refs: {lane_refs_now(tree)}", "# dirty: 0", f"# exit: {status}",
                   f"# seconds: {'' if secs is None else f'{secs:.1f}'}", f"# mjs job: {jid}", f"# mjs state: {state}",

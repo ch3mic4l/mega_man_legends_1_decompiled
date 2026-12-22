@@ -181,7 +181,7 @@ def stage(job, inputs, key):
     """(the staging folder (one --input), fresh) filled: entry.py, job.json, files/<absolute path>. FRESH is False when an
     earlier submission's complete folder is reused: a job of that submission may still need it (m7-reportmjs1fix1)."""
     try:
-        for name in (*job.get("files", ()), *inputs):
+        for name in (*job.get("files", ()), *inputs, *job.get("aliases", {}), *job.get("aliases", {}).values()):
             filenames.check(name)
     except filenames.NameTooLong as e:
         raise Refused(f"{e}; nothing submitted") from e
@@ -269,6 +269,7 @@ def submit(folder, key, image, name):
     args = ["mjs", "run", "-d", "-c", "1", "-m", "2G", "-t", "45m", "--priority", str(mjs_priority.REPORT_LINT),
             "--image", image, "-n", name,
             "--key", "mml-reportlint-" + key, "--input", str(folder), "--", "bash", "-c", command]
+    filenames.check_inputs(args)
     out = subprocess.run(args, capture_output=True, text=True)
     if out.returncode != 0:
         raise Refused("mjs run failed: " + (out.stderr or out.stdout).strip())

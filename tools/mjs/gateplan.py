@@ -23,10 +23,13 @@ running or unreadable is NO VERDICT (exit 2). Never PASS on part of a plan.
 """
 import hashlib
 import json
+import sys
 import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+import filenames  # noqa: E402
 PLANS = ROOT / ".team" / "gate-plans"
 VERSION = 1
 HALVES = ("single", "home", "code", "suite", "functest", "functest-san")   # suite: a final gate's suites (m7-homeshrink1)
@@ -60,7 +63,7 @@ def new(task, kind, rev, route, halves, plan):
 
 def path_for(rec, root=None):
     base = (Path(root) / ".team" / "gate-plans") if root else PLANS
-    return base / f"{rec['task']}-{rec['kind']}-{rec['rev'][:12]}-{rec['plan']}.json"
+    return base / filenames.cap(f"{rec['task']}-{rec['kind']}-{rec['rev'][:12]}-{rec['plan']}", ".json", limit=filenames.CAP - len(".tmp"))
 
 
 def save(rec, path):
