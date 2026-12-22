@@ -182,7 +182,16 @@ def worlds(log, event):
 def compare_visit(log, visits=1):
     before, after = worlds(log, "choice"), worlds(log, "exit")
     assert len(before) == len(after) == visits, (before, after)
-    for a, b in zip(before, after):
+    opened, ready = worlds(log, "open"), worlds(log, "ready")
+    assert len(opened) == visits + 1 and len(ready) == visits, (opened, ready)
+    for original, a, held, b in zip(opened, before, ready, after):
+        assert held == b, {k: (v, b[k]) for k, v in held.items() if v != b[k]}
+        # START toggles bit 0 of occupied slots' byte 6 (Pool_apply_hold_flags).
+        # Check every byte against the records before START applied the effect.
+        for key in ("actors", "players"):
+            assert original[key] == b[key], (key, original[key], b[key])
+            a.pop(key)
+            b.pop(key)
         # START's own windows and menu state give way to ordinary play.
         assert b.pop("windows") == "0", "active card window"
         assert b.pop("state") == "3/1"
@@ -233,7 +242,9 @@ def ruin_walk(quick=False):
                 args += presses(start, ["START"])
                 args += presses(start+400, ["DOWN"]*5 + ["CROSS"], 100)
                 args += presses(start+1300, keys)
-                start += 1300 + len(keys)*400
+                # Reopen promptly. Leave 32 passes for the last edge and return
+                # to play, before the nearby enemies can kill the player.
+                start += 1300 + (len(keys)-1)*400 + 32
             log = play(*mount, "--press-file", str(route), *args, *presses(start, ["START"]),
                        "--frames", str(start+500))
             assert old.read_bytes() == seed
@@ -259,6 +270,7 @@ def ruin_walk(quick=False):
                    "--press", "cd:9+1300", "CROSS", "--press", "cd:9+1500", "CROSS", "--frames", "7000")
         assert "main state 3 step 2" in log
         loaded = worlds(log, "spawn")[0]
+        assert worlds(log, "placed")[0]["pose"] == ",".join(map(str, entry[2:]))
         for key in ("entry", "flags", "items", "zenny", "life"):
             assert loaded[key] == choice[key], (key, loaded[key], choice[key])
         print("Door save, second save and Continue passed", flush=True)
@@ -291,9 +303,11 @@ def ruin_walk(quick=False):
             rng = random.Random(20261222+n)
             start = rng.randrange(3452, 3502)
             # Walk the three card choices, then deliberately select Cancel.
-            keys = rng.choices(["UP", "DOWN", "LEFT", "RIGHT", "L1", "R2", "SQUARE"], k=rng.randrange(4, 13))
-            cursor = (keys.count("DOWN") - keys.count("UP")) % 3
-            keys += ["DOWN"] * (2-cursor) + ["CROSS"]
+            keys = rng.choices(["L1", "R1", "L2", "R2", "SQUARE", "CIRCLE"], k=rng.randrange(4, 13))
+            for _ in range(rng.randrange(1, 4)):
+                at = rng.randrange(len(keys))
+                keys[at:at] = ["DOWN", "UP"]
+            keys += CANCEL
             print("Random visit", n, start, keys, flush=True)
             visit(keys, start)
             assert active.read_bytes() == card

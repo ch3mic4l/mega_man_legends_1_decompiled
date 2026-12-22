@@ -180,6 +180,9 @@ void pc_hook_save_menu(unsigned text, const unsigned *scripts) {
     if (!enabled())
         return;
     const char *why = reason();
+    /* Before Screen_fx_start toggles the occupied slots' hold bits. */
+    if (trace)
+        trace_world("open");
     if (trace)
         fprintf(stderr, "pc_game: START save stage=%u area=%u %s\n",
                 (u8)Game_work[0x50], (u8)Game_work[0x51], why ? why : "available");
@@ -263,6 +266,8 @@ void pc_hook_save_modal(void) {
     IdxRecord *idx;
     u32 node, last = ~0u;
 
+    if (trace && Game_work[0] == 3 && !Game_work[1] && enabled())
+        trace_world("placed");
     if (origin != MENU_PENDING || Game_work[0] == 4)
         return;
     if (Game_work[0] != 3 || Game_work[1] != 1) {
@@ -286,6 +291,8 @@ void pc_hook_save_modal(void) {
     memcpy(counts, Game_work + 0x66, sizeof counts);
     Game_work[0x81] = 0;
     Game_play_frames[0] = choice_time;
+    if (trace)
+        trace_world("ready");
     Game_work[0] = 6;
     Game_work[1] = 0;
     pl->fBD |= 0x40;
