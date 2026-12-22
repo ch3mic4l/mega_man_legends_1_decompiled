@@ -1,0 +1,75 @@
+#ifndef PC_GPU_VK_H
+#define PC_GPU_VK_H
+
+/* The Vulkan GPU of the 2.0 renderer, first stage (docs/design-2.0/renderer-plan.md, R1): a second consumer of the word
+ * stream the software GPU takes (gpu_soft.h), drawing into a VRAM image `scale` times larger (1024 N x 512 N). It runs
+ * offscreen: nothing presents it and no player option selects it yet; gpu_soft stays the game's renderer and the
+ * default. Built only with MML_VK (vk_device.h). Not game-facing.
+ *
+ * What it draws today: GP0(02h) fills, GP0(A0h) uploads, and opaque polygons (20h..3Fh) and rectangles (60h..7Fh),
+ * flat, Gouraud and textured (4-bit, 8-bit and 15-bit, raw or modulated), with the draw area, the drawing offset, the
+ * hardware's size limit, the rectangle flips and "set mask while drawing". Decoded and counted but not yet drawn as the
+ * PS1 does: the semi-transparency modes (a semi-transparent primitive is drawn opaque), "check mask before draw",
+ * dithering, the texture window, lines (40h..5Fh, skipped), VRAM-to-VRAM copies (80h, skipped) and the
+ * GP0(C0h) port read (gpu_vk_read_vram is the readback). The comparison harness (src/pc/gpuvk/) measures each class
+ * against gpu_soft. */
+#ifdef MML_VK
+
+#include "common.h"
+
+#include <stddef.h>
+
+#define GPU_VK_MAX_SCALE 8u
+
+/* Starts the renderer with a VRAM image at `scale` (1..GPU_VK_MAX_SCALE): opens Vulkan, chooses the device (`device`:
+ * vk_device.h's `want`; NULL = the environment's MML_VK_DEVICE, else the best kind), makes the images and the pipeline
+ * and clears VRAM. 0, or -1 with a message; after a failure nothing is left open. One renderer per program. */
+int gpu_vk_init(u32 scale, const char *device, char *err, size_t err_size);
+
+void gpu_vk_shutdown(void);
+
+/* the chosen device's name ("" before gpu_vk_init), and 1 when it is a CPU (software) driver */
+const char *gpu_vk_device_name(void);
+int gpu_vk_device_is_cpu(void);
+
+u32 gpu_vk_scale(void);
+
+/* GP1(00h)'s drawing state (the six GP0(E1h..E6h) words zero) and an all-zero VRAM, as gpu_soft_reset. */
+void gpu_vk_reset(void);
+
+/* GP0, as gpu_soft_gp0: the commands in words[0..count), a GP0(A0h)'s data possibly continuing in later calls.
+ * Returns the number of commands executed. */
+u32 gpu_vk_gp0(const u32 *words, u32 count);
+
+/* GP1: 00h resets the drawing state, 01h cancels a pending upload; the display words belong to the presenter (a later
+ * task) and are ignored here. */
+void gpu_vk_gp1(u32 word);
+
+/* A GpuPrimSink (gpu_classic.h): the same sink signature as gpu_soft_sink. */
+void gpu_vk_sink(const u32 *words, u32 count, void *user);
+
+/* Reads the w x h rectangle at (x, y) of VRAM at PS1 resolution into out[w * h] as 16-bit words (bit 15 the mask bit):
+ * at scale N the centre sample of each N x N block. x + w <= 1024, y + h <= 512 (no wrap). Everything drawn so far is
+ * finished first. 1, or 0 on a bad rectangle or a Vulkan failure (gpu_vk_error). */
+int gpu_vk_read_vram(u32 x, u32 y, u32 w, u32 h, u16 *out);
+
+/* Writes 16-bit words straight into VRAM (every sample of each pixel's block), ignoring the mask settings: for a
+ * caller that puts the two renderers back into the same state. The same bounds as gpu_vk_read_vram. 1 or 0. */
+int gpu_vk_write_vram(u32 x, u32 y, u32 w, u32 h, const u16 *in);
+
+/* NULL while every Vulkan call has succeeded; else the first failure (the renderer then ignores what it is given). */
+const char *gpu_vk_error(void);
+
+typedef struct {
+    u32 commands;
+    u32 drawn;          /* polygons and rectangles that reached the pipeline */
+    u32 dropped_size;   /* beyond the hardware's size limit, as gpu_soft counts them */
+    u32 skipped;        /* lines and VRAM-to-VRAM copies: decoded, not drawn yet */
+    u32 submits;        /* command buffers sent to the device */
+    u32 tex_syncs;      /* copies of drawn pixels into the texture copy of VRAM */
+} GpuVkStats;
+
+void gpu_vk_stats(GpuVkStats *out);
+
+#endif /* MML_VK */
+#endif /* PC_GPU_VK_H */
