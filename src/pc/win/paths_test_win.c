@@ -145,6 +145,17 @@ static void old_paths(const char *root) {
     /* plain letters: the file keeps its bytes */
     settings("one/plain.mcd", "two/plain.mcd", "disc/plain.chd");
     CHECK(contents(before, sizeof(before)) > 0 && load() == 0 && save() == 0 && contents(after, sizeof(after)) > 0 && strcmp(before, after) == 0);
+    /* a drive without a folder: read, shown as it is, refused as a card, and its line kept by a save */
+    settings("C:one.mcd", "\"c:two.mcd\"", "C:disc.chd");
+    CHECK(load() == 0 && strcmp(config.card1, "C:one.mcd") == 0 && strcmp(config.card2_path, "c:two.mcd") == 0);
+    CHECK(pc_user_path_no_folder(config.disc) && strcmp(config.disc, "C:disc.chd") == 0);
+    CHECK(pc_user_card_unsure(&config, 0, err, sizeof(err)) && strstr(err, PC_USER_NO_FOLDER) != NULL);
+    CHECK(pc_user_card_unsure(&config, 1, err, sizeof(err)) && strstr(err, PC_USER_NO_FOLDER) != NULL);
+    config.volume = 7;
+    CHECK(save() == 0 && contents(after, sizeof(after)) > 0 && strstr(after, "card1=C:one.mcd\r\n") != NULL &&
+          strstr(after, "card2_path=\"c:two.mcd\"\r\n") != NULL && strstr(after, "disc=C:disc.chd\r\n") != NULL && strstr(after, mark) == NULL);
+    strcpy(config.card1, "C:/saves/one.mcd");
+    CHECK(save() == 0 && load() == 0 && strcmp(config.card1, "C:/saves/one.mcd") == 0 && !pc_user_card_unsure(&config, 0, err, sizeof(err)));
     /* a drive that is not there: refused, and its line stays as it was, unmarked */
     char drive = 'Z';
     while (drive > 'C' && (GetLogicalDrives() & (1u << (drive - 'A')))) drive--;

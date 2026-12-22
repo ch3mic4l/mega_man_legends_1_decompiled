@@ -152,9 +152,9 @@ def test_drive_relative_config(tmp_path_factory, player_env, parser):
                                 ("game", "disc", "D:disc.cue"), ("cards", "card1", "D:")]:
         settings(player_env, f"[{section}]\n{key}={value}\n")
         p = run([windows], env=player_env)
-        assert p.returncode == 2 and f"{key} needs a drive and a folder" in p.stderr
+        assert p.returncode == 0 and f"{key} needs a drive and a folder" in p.stderr    # the launcher can open
         assert "using default" not in p.stderr
-        assert "needs a drive and a folder" in p.stderr.splitlines()[-1]
+        assert dict(line.split("=", 1) for line in p.stdout.splitlines())[key] == value.strip('"')    # shown for repair
         assert parsed(parser, player_env)[0][key].endswith("/" + value.strip('"'))
     settings(player_env, "[cards]\ncard1=D:/Games/one.mcd\n")
     assert parsed(windows, player_env)[0]["card1"].endswith("D:/Games/one.mcd")

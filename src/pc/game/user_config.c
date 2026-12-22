@@ -210,6 +210,9 @@ static PcOldPath old_path(const char *config, const char *value, int card, char 
     return pick;
 }
 
+int pc_user_path_no_folder(const char *path) { return PC_WINDOWS_PATHS && pc_path_drive_relative(path); }
+
+/* 1 good, 0 bad (`out` is empty), -1 a drive without a folder (`out` keeps the text, for the player to repair). */
 static int parse_path(const char *path, const char *value, char *out, int quotes, int empty_ok, int card, PcOldPath *pick) {
     char decoded[PC_USER_PATH_MAX];
 
@@ -219,7 +222,11 @@ static int parse_path(const char *path, const char *value, char *out, int quotes
         value = decoded;
     }
     if (*value == 0) return empty_ok;
-    if (PC_WINDOWS_PATHS && pc_path_drive_relative(value)) return -1;
+    if (pc_user_path_no_folder(value)) {
+        if (strlen(value) >= PC_USER_PATH_MAX) return 0;
+        strcpy(out, value);
+        return -1;
+    }
     /* a marked path that is not UTF-8 was changed by 1.0.1 or an old editor */
     if (*pick != PC_OLD_PATH_UTF8 || !pc_path_utf8(value)) *pick = old_path(path, value, card, out);
     if (*pick == PC_OLD_PATH_OLD || *pick == PC_OLD_PATH_BOTH) return 1;
@@ -272,7 +279,10 @@ static int apply_value(PcUserConfig *config, Field field, const char *path, cons
         case PATH:
             slot = card_slot(field);
             i = parse_path(path, value, out, 1, 1, slot >= 0, pick);
-            if (slot >= 0) {
+            if (i < 0) {
+                if (slot >= 0) *config->card_unsure[slot] = *config->card_absent[slot] = 0;
+                else i = *(char *)out = 0; /* a recent disc is only a shortcut */
+            } else if (slot >= 0) {
                 strcpy(config->card_unsure[slot], *pick == PC_OLD_PATH_UNSURE ? (const char *)out : "");
                 strcpy(config->card_absent[slot], *pick != PC_OLD_PATH_UNSURE && card_absent(out) ? (const char *)out : "");
             }
@@ -311,7 +321,6 @@ typedef struct {
 typedef struct {
     Section section;
     int quoted_disc, utf8_path;
-    const char *bad_drive_key;
 } ParseState;
 
 /* The writer records the effective assignment of each key and byte offsets around its value. Earlier duplicates
@@ -377,11 +386,8 @@ static void parse_line(PcUserConfig *config, ParseState *state, const char *path
         if (line != NULL) line->quoted_disc = quoted_disc;
         PcOldPath pick = utf8_path ? PC_OLD_PATH_UTF8 : PC_OLD_PATH_SAME;
         int result = apply_value(config, field, path, value, quoted_disc, &pick);
-        if (result < 0 && field.section != LAUNCHER) {
-            state->bad_drive_key = field.name;
-        } else if (result <= 0) {
-            warning(diag, lineno, key);
-        }
+        if (result == 0) warning(diag, lineno, key);
+        if (result < 0 && diag != NULL) fprintf(stderr, "pc_game: config %s:%u: %s " PC_USER_NO_FOLDER "\n", path, lineno, key);
         if (line != NULL) line->old = utf8_path && pick == PC_OLD_PATH_UTF8 ? PC_OLD_PATH_SAME : pick;
         if (diag != NULL && pick == PC_OLD_PATH_BOTH) {
             fprintf(stderr, "pc_game: config %s:%u: two files fit this %s: using \"%s\" as version 1.0.1 did, not \"%s\"\n",
@@ -414,12 +420,6 @@ static int read_config(FILE *file, const char *path, PcUserConfig *config, Confi
             }
         }
         parse_line(config, &state, path, ++lineno, preserve == NULL, raw, (size_t)len, line);
-        if (state.bad_drive_key != NULL) {
-            fprintf(stderr, "pc_game: config %s:%u: %s needs a drive and a folder (for example D:/Games/)\n",
-                    path, lineno, state.bad_drive_key);
-            free(raw);
-            return -2;
-        }
         if (preserve != NULL) {
             if (line->section_anchor && state.section < SECTION_COUNT) preserve->sections[state.section] = line;
             if (line->key >= 0) preserve->keys[line->key] = line;
@@ -474,10 +474,7 @@ int pc_user_config_load(const char *path, PcUserConfig *config, int *created, ch
     }
     result = pc_user_config_parse(file, path, config);
     if (fclose(file) != 0 || result != 0) {
-        if (result == -2)
-            snprintf(err, size, "Card or disc path needs a drive and a folder (for example D:/Games/) in %s", path);
-        else
-            snprintf(err, size, "cannot read config %s", path);
+        snprintf(err, size, "cannot read config %s", path);
         return -1;
     }
     return 0;
@@ -714,6 +711,10 @@ static int undecided(const ConfigFile *source, const PcUserConfig *before, const
 int pc_user_card_unsure(const PcUserConfig *config, int slot, char *err, size_t size) {
     const char *path = slot == 0 ? config->card1 : config->card2_path;
     if (*path == 0) return 0;
+    if (pc_user_path_no_folder(path)) {
+        snprintf(err, size, "Card %d: \"%s\" " PC_USER_NO_FOLDER ". No card was made or changed.", slot + 1, path);
+        return 1;
+    }
     if (strcmp(path, config->card_absent[slot]) == 0) {
         snprintf(err, size, "Card %d: there is no memory card \"%s\", from version 1.0 or 2.0. Put the card back, or choose another path. "
                             "To start a new card with this name, give it with --card%d. No card was made or changed.", slot + 1, path, slot + 1);

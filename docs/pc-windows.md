@@ -361,7 +361,9 @@ saved path gets the line `# mml-pc: UTF-8 path` above it and is not decided agai
 2.0 decides when it first copies `config.ini` (`settings_import.c`, m7-oldpaths20a), so `config-2.0.ini` starts with marked paths; a copy
 made before that is decided at each read. A path that is good in both readings and has no file under either stays unmarked. A card path
 with other than plain letters, marked or not, needs its 1.0 card or its 2.0 card there: otherwise the start is refused and no card is
-made. UNC,
+made.
+A disc or card path with a drive and no folder keeps its text (`pc_user_path_no_folder`), so the launcher can show it for repair; it is
+never opened. UNC,
 device and alternate-stream output paths are refused. This is a fail-closed output policy, not a general Windows POSIX emulation;
 CRT mode bits and the remaining fork/locking/card limitations in the dependency table are unchanged.
 

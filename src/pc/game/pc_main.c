@@ -1381,7 +1381,9 @@ int main(int argc, char **argv) {
 #ifndef _WIN32
             pc_desktop_file_icon(); /* the desktop icon on this program file in Files: silent, best effort */
 #endif
-            result = pc_launcher_run(&user_config, user_paths.config, err, sizeof(err));
+            result = pc_launcher_run(&user_config, user_paths.config,
+                                     (nsaves == 0 && !card[0].none && card[0].path == NULL ? 1u : 0u) |
+                                     (!card[1].none && card[1].path == NULL ? 2u : 0u), err, sizeof(err));
             if (result < 0) {
                 return setup_error("launcher", err);
             }
@@ -1433,6 +1435,10 @@ int main(int argc, char **argv) {
                         config_created ? "created player settings" : "no disc is set in", user_paths.config,
                         PLAYING_GUIDE); /* the root is an argument: a % in a clone's name is not a conversion */
                 return 2;
+            }
+            if (pc_user_path_no_folder(user_config.disc)) {
+                snprintf(err, sizeof(err), "\"%.200s\" " PC_USER_NO_FOLDER, user_config.disc);
+                return setup_error("the disc image", err);
             }
             cue = user_config.disc;
         }

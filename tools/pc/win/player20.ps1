@@ -282,6 +282,13 @@ foreach ($slot in 1, 2) {
     Raw 'config.ini' $text
     Check "old paths, card ${slot}, drive missing: refused, copied unmarked" `
           ($free -and (Judged $slot 'cannot tell which file') -and (Now 'config-2.0.ini') -ceq $text -and (Now 'config.ini') -ceq $text)
+    Begin "old$slot nofolder" @()
+    $text = Text $slot 'C:card.mcd'
+    Raw 'config.ini' $text
+    $tag = "card ${slot}, a drive without a folder"
+    Check "${tag}: refused, copied as it is" `
+          ((Judged $slot 'needs a drive and a folder') -and (Now 'config-2.0.ini') -ceq $text -and (Now 'config.ini') -ceq $text)
+    Check "${tag}: a card given with --card$slot is taken" (Judged $slot '' @("--card$slot", (Join-Path $d 'saves\plain two.mcd')))
 }
 
 Get-ChildItem -LiteralPath $root -Recurse -File | ForEach-Object { if ($_.IsReadOnly) { $_.IsReadOnly = $false } }

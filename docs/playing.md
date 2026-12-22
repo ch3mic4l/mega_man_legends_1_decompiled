@@ -134,6 +134,9 @@ On Windows, 1.0 and 1.0.1 wrote letters such as é differently. The copy keeps t
 a card with such letters and neither its 1.0 nor its 2.0 card is there, or its drive is missing, 2.0 says so and makes no card: connect
 the drive, put the card back, choose another path in the launcher, or start a new card of that name with `--card1 PATH`
 (`--card2 PATH`).
+On Windows a card or disc path needs a drive and a folder (`D:/Games/card.mcd`, not `D:card.mcd`). If the settings hold one without a
+folder, the launcher opens and says so at that field, and Start stays off until a path this start needs is repaired; without the
+launcher the start is refused. No card is made in its place.
 
 The game's and the launcher's window title say **Mega Man Legends 2.0 test build**; the launcher's also shows the version and the
 commit. `pc_game --version` prints the same line, and so does the start of every run's output.

@@ -350,6 +350,8 @@ int run_smoke(const fs::path &directory)
         bool fallback = false;
         const char *banner = "";    // "" the embedded banner, else "png" or "corrupt"
         const char *heading = "banner";    // the heading drawn: a banner (any size) or the text
+        const char *card1 = nullptr;    // a drive without a folder, as Windows settings can hold
+        unsigned used = 3;    // the cards taken from the settings
     };
     const Case cases[] = {
         {"all-pages", PC_LAUNCHER_START, true}, {"browse-start", PC_LAUNCHER_START},
@@ -358,6 +360,9 @@ int run_smoke(const fs::path &directory)
         {"escape", PC_LAUNCHER_QUIT}, {"pending-dialog", PC_LAUNCHER_QUIT},
         {"pending-dialog-quit", PC_LAUNCHER_QUIT},
         {"quit", PC_LAUNCHER_QUIT, false, "png", "banner 16x4"}, {"quit", PC_LAUNCHER_QUIT, false, "corrupt", "text"},
+        // Start stays off until the card is repaired; a card the run does not use blocks nothing.
+        {"repair-card", PC_LAUNCHER_START, false, "", "banner", "D:my.mcd"},
+        {"start", PC_LAUNCHER_START, false, "", "banner", "D:my.mcd", 2},
     };
     for (const auto &test : cases) {
         const std::string mode = test.script;
@@ -373,6 +378,7 @@ int run_smoke(const fs::path &directory)
             !set_environment("MML_LAUNCHER_TEST_DISC", disc.c_str()) ||
             !set_environment("MML_LAUNCHER_TEST_EXPECT_BAD", invalid_disc ? "1" : "") ||
             !set_environment("MML_LAUNCHER_TEST_SAW_BAD", "") ||
+            !set_environment("MML_LAUNCHER_TEST_WINDOWS", test.card1 ? "1" : "") ||
             !set_environment("MML_LAUNCHER_TEST_DIALOG_RELEASED", "") ||
             !set_environment("MML_LAUNCHER_TEST_HEADING", "") ||
             !set_environment("MML_LAUNCHER_TEST_OVERFLOW", "") ||
@@ -383,10 +389,13 @@ int run_smoke(const fs::path &directory)
         PcUserConfig config;
         if (pc_user_config_load(config_path.c_str(), &config, nullptr, err, sizeof(err)) != 0 || config.scale != 2)
             return 1;
-        const int result = pc_launcher_run(&config, config_path.c_str(), err, sizeof(err));
+        if (test.card1)
+            std::strcpy(config.card1, test.card1);
+        const int result = pc_launcher_run(&config, config_path.c_str(), test.used, err, sizeof(err));
         if (result != test.result ||
             (result == PC_LAUNCHER_QUIT && contents(config_path) != initial) ||
-            (invalid_disc && std::strcmp(SDL_getenv("MML_LAUNCHER_TEST_SAW_BAD"), "1")) ||
+            (test.card1 && config.card1 != (mode == "repair-card" ? (directory / "first.mcd").string() : test.card1)) ||
+            ((invalid_disc || mode == "repair-card") && std::strcmp(SDL_getenv("MML_LAUNCHER_TEST_SAW_BAD"), "1")) ||
             (mode == "pending-dialog" && std::strcmp(SDL_getenv("MML_LAUNCHER_TEST_DIALOG_RELEASED"), "1"))) {
             std::fprintf(stderr, "pc-launcher-demo: %s result=%d: %s\n", test.script, result, err);
             return 1;
@@ -427,7 +436,7 @@ int run_smoke(const fs::path &directory)
             }
         }
     }
-    std::puts("pc-launcher-demo: PASS (pages, config, disc gating, picker, entry, capture, binding labels, icon, desktop icon, file icon, app name, banner, keyboard, gamepad and Quit)");
+    std::puts("pc-launcher-demo: PASS (pages, config, disc and card gating, picker, entry, capture, binding labels, icon, desktop icon, file icon, app name, banner, keyboard, gamepad and Quit)");
     return 0;
 }
 
@@ -477,7 +486,7 @@ int main(int argc, char **argv)
     PcUserConfig config;
     pc_user_config_init(&config);
     char err[256];
-    const int result = pc_launcher_run(&config, nullptr, err, sizeof(err));
+    const int result = pc_launcher_run(&config, nullptr, 3, err, sizeof(err));
     if (result < 0) {
         std::fprintf(stderr, "pc-launcher-demo: %s\n", err);
         return 1;
