@@ -2,7 +2,8 @@
 
 For each settings file the launcher's Controls page (pc_launcher_demo --bindings) says which key each button has. Those keys are pressed in the
 running game's window as SDL key events: the title's Start and New Game, a walk, START and back. The pads the game was shown must be the buttons
-the keys stand for, and a second run without a window, given the same pads by a press script, must have the same state and position on every pass.
+the keys stand for, and a second run, its window given no keys and its pads by a press script, must have the same state and position on every
+pass. (The twin has a window too: a run without one enters the game some 30 passes earlier, whatever the keys.)
 
 Needs build/pc/pc_game, build/pc/pc_launcher_demo, the disc and gdb, which sends the events and reads the state (this file is its script too).
 """
@@ -80,7 +81,7 @@ def compare(work, name, settings, keys):
     shown = held(pads)
     press = work / (name + ".press")
     press.write_text("".join(f"pass:{at} {'+'.join(b for b in BITS if mask & BITS[b])},{n}\n" for at, mask, n in shown))
-    twin_pads, twin = game(work, name + "-twin", settings, ["--headless", "--press-file", str(press)], [])
+    twin_pads, twin = game(work, name + "-twin", settings, ["--no-launcher", "--window", "--press-file", str(press)], [])
     faults = []
     masks = [sum(BITS[b] for b in buttons) for _, buttons, _ in wanted]
     if [mask for _, mask, _ in shown] != masks:
