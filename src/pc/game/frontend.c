@@ -1,6 +1,7 @@
 /* The window and the frame dumps of pc_game (frontend.h). */
 #include "frontend.h"
 #include "../features/fast_loading.h"
+#include "../features/timer_display.h"
 
 #include "cd_drive.h"
 #include "clock.h"
@@ -412,14 +413,19 @@ static void on_pass(const PcPassEvent *ev) {
     }
 }
 
-/* the overlay layer's test card, listed again for each picture: the game's font arrives some time after the start */
-static void show_test_card(PcFrontend *f) {
+/* The game loads the font after startup. Refresh it before laying out text. */
+static void show_overlay(PcFrontend *f) {
     static PcOverlayFont font;
     static PcOverlay card;
     const PcOverlayGameFont game = {gpu_soft_vram(), Moji_glyph_advances, Moji_colour_cluts, Moji_window_colours, Moji_window_gradients};
 
     pc_overlay_font_read(&font, &game);
-    pc_overlay_test_card(&card, &font);
+    if (f->o.overlay_test_card) {
+        pc_overlay_test_card(&card, &font);
+    } else {
+        pc_overlay_clear(&card, &font);
+        pc_timer_display(&card);
+    }
     pc_video_set_overlay(f->video, &card);
 }
 
@@ -466,8 +472,10 @@ static void on_vblank(u32 vblank) {
         if (n != 0) {
             (void)pc_loading_draw(rgb, &w, &h, vblank);
         }
-        if (f->o.overlay_test_card) {
-            show_test_card(f);
+        if (f->o.overlay_test_card || pc_timer_visible()) {
+            show_overlay(f);
+        } else {
+            pc_video_set_overlay(f->video, NULL);
         }
         draw_begin = f->perf ? stamp(CLOCK_MONOTONIC) - begin : 0;
         if (n == 0 || pc_video_present(f->video, rgb, w, h, err, sizeof(err)) != 0) {

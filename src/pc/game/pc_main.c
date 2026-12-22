@@ -158,6 +158,7 @@
 #include "plwork.h"
 #include "clock.h"
 #include "../features/play_timer.h"
+#include "../features/timer_display.h"
 #include "r4.h"
 
 #include "cd_drive.h"
@@ -1734,7 +1735,7 @@ int main(int argc, char **argv) {
     pc_frontend_audio(frontend, audio);
     pc_kernel_init();
     pc_clock_reset();
-    if (player || show_timer || pc_card_model()->slot[0].player_card || pc_card_model()->slot[1].player_card) {
+    if (player || show_timer || pc_timer_visible() || pc_card_model()->slot[0].player_card || pc_card_model()->slot[1].player_card) {
         pc_timer_init(fe_opts.window ? pc_video_ticks_ms : virtual_ms);
     }
     if (show_timer) atexit(report_timer);

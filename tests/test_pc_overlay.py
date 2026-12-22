@@ -242,7 +242,7 @@ int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, 
 '''
 
 
-def test_the_card_changes_no_game_state(tmp_path):
+def link_probe(tmp_path, code, wraps):
     if not (BUILD / "pc_game").is_file() or not DISC.is_file():
         pytest.skip("make pc and the disc first")
     commands = subprocess.run(["ninja", "-f", "build/pc/build.ninja", "-t", "commands", "build/pc/pc_game"], cwd=ROOT,
@@ -251,18 +251,23 @@ def test_the_card_changes_no_game_state(tmp_path):
     lines = commands.stdout.splitlines()
     front = "build/pc/obj/src/pc/game/frontend.o"
     source, obj, game = tmp_path / "probe.c", tmp_path / "probe.o", tmp_path / "probe"
-    source.write_text(PROBE)
+    source.write_text(code)
     cc = shlex.split(next(line for line in lines if f"-o {front}" in line))
     cc[cc.index("src/pc/game/frontend.c")] = str(source)
     cc[cc.index("-o") + 1] = str(obj)
     cc[cc.index("-MF") + 1] = str(tmp_path / "probe.d")
-    build(cc)
+    build([*cc, "-Isrc/pc/game", f"-I{SDL}/include"])
     pkg = "$(PKG_CONFIG_PATH=build/pc/sdl3/install/lib/pkgconfig pkg-config --static --libs sdl3)"
     assert pkg in lines[-1]
     link = shlex.split(lines[-1].replace(pkg, sdl_libs()))
     link[link.index("-o") + 1] = str(game)
     link.insert(link.index(front), str(obj))
-    build([*link, "-Wl,--wrap=pc_video_present", "-Wl,--wrap=pc_overlay_item_draw", "-Wl,--wrap=pc_overlay_test_card"])
+    build([*link, *[f"-Wl,--wrap={name}" for name in wraps]])
+    return game
+
+
+def test_the_card_changes_no_game_state(tmp_path):
+    game = link_probe(tmp_path, PROBE, ["pc_video_present", "pc_overlay_item_draw", "pc_overlay_test_card"])
     # both at once: each is paced to 60 pictures a second
     runs = [subprocess.Popen([str(game), "--chd", str(DISC), "--window", "--no-card1", "--no-audio", *card], cwd=ROOT, env=DUMMY,
                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) for card in ([], ["--overlay-test-card"])]
@@ -284,3 +289,101 @@ def test_the_card_needs_the_window():
         pytest.skip("make pc first")
     p = subprocess.run([str(BUILD / "pc_game"), "--overlay-test-card"], cwd=ROOT, capture_output=True, text=True, timeout=30)
     assert p.returncode == 2 and "--overlay-test-card needs --window" in p.stderr
+
+
+def test_timer_display(tmp_path):
+    binary = tmp_path / "timer"
+    build(["gcc", "-std=gnu17", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-DNON_MATCHING", "-funsigned-char",
+           "-Iinclude", "-Isrc/pc", "-Isrc/pc/runtime", "tests/pc_timer_display.c",
+           "src/pc/features/timer_display.c", "src/pc/features/play_timer.c", "src/pc/card/mcd.c",
+           "src/pc/features/overlay/overlay.c", "-lm", "-o", str(binary)])
+    subprocess.run([binary], check=True)
+
+
+# Keep the scripted pad and virtual clock. Open the actual window in the frontend
+# and present sampled passes without waiting for wall time between samples.
+TIMER_PROBE = r'''
+#include "frontend.h"
+#include "hooks.h"
+#include "png.h"
+#include "video.h"
+#include "cardwork.h"
+#include "mojislot.h"
+#include <SDL3/SDL.h>
+#include <string.h>
+#include <stdlib.h>
+extern ScreenWork Card_screen_work;
+extern MojiSlot Moji_work[];
+extern u8 Game_work[];
+static const PcOverlay *layer;
+
+int __wrap_pc_frontend_wanted(const PcFrontendOptions *o) { (void)o; return 1; }
+PcFrontend *__real_pc_frontend_start(const PcFrontendOptions *, const char *, const PcOutName *, int, char *, size_t);
+PcFrontend *__wrap_pc_frontend_start(const PcFrontendOptions *o, const char *root, const PcOutName *a, int count, char *err, size_t n) {
+    PcFrontendOptions copy = *o;
+    copy.window = 1;
+    return __real_pc_frontend_start(&copy, root, a, count, err, n);
+}
+int __wrap_pc_pad_sdl_init(void) { return 0; }
+void __real_pc_video_set_overlay(PcVideo *, const PcOverlay *);
+void __wrap_pc_video_set_overlay(PcVideo *v, const PcOverlay *o) {
+    layer = o;
+    __real_pc_video_set_overlay(v, o);
+}
+int __real_pc_video_present(PcVideo *, const u8 *, u32, u32, char *, size_t);
+int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t n) {
+    static u32 last;
+    u32 p = pc_hooks_frames_completed();
+    const char *samples = getenv("MML_TIMER_PASSES");
+    const char *label = layer && layer->count == 2 ? layer->item[1].look.text : "-";
+    if (last == p) return 0;
+    last = p;
+    if (p % 100 == 0 || (Card_screen_work.active && *label != '-'))
+        printf("timer %u %u.%u stage=%u card=%u.%d.%d.%d cursor=%d font=%d %s\n", p, Game_work[0], Game_work[1], Game_work[0x50],
+               Card_screen_work.active, Card_screen_work.state, Card_screen_work.sub, Card_screen_work.step,
+               Moji_work[2].b71, layer && layer->font->from_game, label);
+    if (samples) {
+        char token[32];
+        snprintf(token, sizeof(token), ",%u,", p);
+        if (strstr(samples, token)) return __real_pc_video_present(v, rgb, w, h, err, n);
+    }
+    return 0;
+}
+bool __real_SDL_RenderPresent(SDL_Renderer *);
+bool __wrap_SDL_RenderPresent(SDL_Renderer *r) {
+    const char *dir = getenv("MML_TIMER_SHOTS");
+    if (dir) {
+        char path[4096];
+        snprintf(path, sizeof(path), "%s/%05u.png", dir, pc_hooks_frames_completed());
+        SDL_Surface *raw = SDL_RenderReadPixels(r, NULL);
+        SDL_Surface *rgb = raw ? SDL_ConvertSurface(raw, SDL_PIXELFORMAT_RGB24) : NULL;
+        FILE *f = fopen(path, "wb");
+        if (!rgb || rgb->pitch != rgb->w * 3 || !f || pc_png_write_rgb(f, rgb->pixels, rgb->w, rgb->h) || fclose(f)) abort();
+        SDL_DestroySurface(rgb);
+        SDL_DestroySurface(raw);
+    }
+    return __real_SDL_RenderPresent(r);
+}
+'''
+
+
+def link_timer_probe(tmp_path):
+    return link_probe(tmp_path, TIMER_PROBE, ["pc_frontend_wanted", "pc_frontend_start", "pc_pad_sdl_init",
+                                             "pc_video_set_overlay", "pc_video_present", "SDL_RenderPresent"])
+
+
+def test_new_game_timer(tmp_path):
+    game = link_timer_probe(tmp_path)
+    traces = []
+    for value in ("off", "on"):
+        run = subprocess.run([game, "--chd", DISC, "--no-audio", "--no-card1", "--frames", "5200", "--trace-state",
+                              "--option", f"game.play_timer={value}", "--press", "cd:9+400", "START,6",
+                              "--press", "cd:9+700", "CROSS,6"], cwd=ROOT, text=True, capture_output=True, timeout=240,
+                             env={**DUMMY, "MML_TIMER_PASSES": ",4500,5000,"})
+        assert run.returncode == 0, run.stderr
+        lines = run.stdout.splitlines()
+        samples = [line for line in lines if line.startswith("timer ")]
+        assert samples and samples[0].endswith(" -")
+        assert any(re.search(r"font=1 \d+:\d\d:\d\d$", line) for line in samples) == (value == "on"), samples[-5:]
+        traces.append([line for line in lines if line.startswith("pc_game: state ")])
+    assert traces[0] and traces[0] == traces[1]
