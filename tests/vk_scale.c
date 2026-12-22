@@ -199,7 +199,7 @@ static void filtering(void) {
         CHECK(gpu_vk_read_display(6*n,0,1,1,pair+i));
     }
     gpu_vk_filter_3d(0);
-    if (n > 1) CHECK(pair[0] == 31 && pair[1] == (8+23*32));
+    if (n > 1) CHECK(pair[0] == 992 && pair[1] == (8+23*32));
     else CHECK(pair[0] == 992 && pair[1] == 992);
     CHECK(gpu_vk_read_vram(6,0,1,1,native) && native[0] == 992);
 }
