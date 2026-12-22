@@ -3,6 +3,7 @@
 
 #include "app_identity.h"
 #include "pad_sdl.h"
+#include "../features/input/input_sdl.h"
 
 #include <SDL3/SDL.h>
 
@@ -201,6 +202,7 @@ PcVideo *pc_video_open_player(int scale, int pace, const PcUserConfig *config, i
         return NULL;
     }
     v->pad = 1;
+    pc_input_attach(v->window);
     v->next_ns = SDL_GetTicksNS();
     if (fullscreen) {
         char why[256];
@@ -229,7 +231,7 @@ int pc_video_set_fullscreen(PcVideo *v, int fullscreen, char *err, size_t err_si
     return 0;
 }
 
-int pc_video_bind(int gamepad, u16 bit, const char *name) {
+int pc_video_bind(int gamepad, u32 bit, const char *name) {
     return pc_pad_sdl_bind(gamepad, bit, name);
 }
 
@@ -375,6 +377,7 @@ void pc_video_close(PcVideo *v) {
         return;
     }
     if (v->pad) {
+        pc_input_attach(NULL);
         pc_pad_sdl_quit();
     }
     if (v->texture != NULL) {

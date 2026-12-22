@@ -35,8 +35,8 @@ PcVideo *pc_video_open(int scale, int pace, char *err, size_t err_size);
 PcVideo *pc_video_open_player(int scale, int pace, const PcUserConfig *config, int fullscreen, char *err, size_t err_size);
 /* Desktop fullscreen; 0, or -1 with SDL's error. F11 toggles this at run time. */
 int pc_video_set_fullscreen(PcVideo *v, int fullscreen, char *err, size_t err_size);
-/* SDL-free binding interface for the game launcher; bit is a PC_PAD_* mask. Before opening the window. */
-int pc_video_bind(int gamepad, u16 bit, const char *name);
+/* SDL-free binding interface for the game launcher; bit is a PC_PAD_* mask or PC_INPUT_OK_BIT. Before opening the window. */
+int pc_video_bind(int gamepad, u32 bit, const char *name);
 
 /* Handles the pending events: keyboard and gamepad to the pad core, a click on the window's close button, SDL_EVENT_QUIT or the Escape
  * key to the quit flag. Returns 1 once a quit was asked for (and from then on), else 0. */
