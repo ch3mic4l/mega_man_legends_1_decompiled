@@ -80,7 +80,8 @@ software result over the differing rectangle of the Vulkan VRAM, so one differen
 made it and not to everything drawn after it. The table has one row per GP0 opcode, split into primitives the renderer
 claims to draw ("in scope") and ones it does not yet (dithered, texture window, lines, copies), with primitives, pixels
 touched, pixels differing, the largest channel difference in 5-bit steps, and the pixels whose mask bit differs, that
-are far and that are steep (below).
+are far, that are on steep polygons and that got no verdict (below). Every differing pixel of an in-scope command gets a
+verdict; the count of those that got none is printed as "not tested", and its tolerance is 0.
 
 It needs no GPU: any Vulkan driver will do, and `make pc-vk-test VK_SWDRIVER=1` brings its own CPU driver. A capture
 of the game holds game graphics, so a capture run is a home job and its capture never leaves home; the synthetic scenes
@@ -97,10 +98,14 @@ Every row of the table (one GP0 code) is judged by itself.
 | Gouraud polygons without a texture | every differing pixel near: the mask bit equal, each 5-bit channel at most 1 step away; at most 15 permille of the row's touched pixels, plus 8 pixels | `gpu_soft` interpolates in fixed point with the rounding fitted to PCSX-Redux (its rules R9, R10); a GPU interpolates in floating point with barycentric weights. The two agree except where a value falls on a rounding boundary, and there by one step. Measured: at most 6.67 permille (a game capture), 2.01 in the synthetic scenes |
 | Textured polygons, one colour | every differing pixel near: equal to the pixel the software renderer draws when every texture coordinate of the command is moved by -1, 0 or +1 (the texel-distance test: the command is drawn again eight times; a coordinate at 0 or 255 stays there); at most 30 permille, plus 8 pixels | the texture coordinate falls on the other side of a texel boundary: the pixel takes the neighbour texel, whose colour may be anything (step 31 is normal here, and so is a different mask bit). Measured: at most 13.63 permille |
 | Textured Gouraud polygons | the same test, the colour within 1 step of such a pixel; at most 30 permille, plus 8 pixels | both effects together. Measured: at most 7.53 permille |
-| Steep textured polygons | counted in their own column, not asked to be near; they count in the row's share | a polygon whose texture runs faster than 64 texels per pixel (in x or y, u or v, from its vertices): the smallest difference of position there is more than one texel, so "one texel away" cannot hold. Only synthetic scenes have them (41 pixels); no polygon of the two game captures is steep |
+| Steep textured polygons | judged like the others, with a larger move (m7-vkcore20afix1): the texel-distance test moves u by up to S_u and v by up to S_v whole texels, where S is 1 while that coordinate runs at most 64 texels per pixel (in x and in y, from the polygon's vertices), one more texel per further 64 texels per pixel, and never more than 64 (a quarter of a coordinate's range). Their differing pixels also have their own column, as information, and count in the row's share | one rule for every polygon: the two renderers may take their sample 1/64 of a pixel apart, and at least one texel is allowed. Where the texture runs faster than 64 texels per pixel that difference of position is more than one texel, so the step follows the polygon's own rate. Only synthetic scenes have such polygons (41 differing pixels, 0 far): thin triangles whose texture runs 700 to 4,400 texels per pixel; with a ceiling of 4 texels 12 of those pixels were far, with 64 none. No polygon of the two game captures is steep |
+| Outside the primitive, mask bit | a differing pixel the polygon does not cover is far in every interpolated class, whatever its colour (the coverage test: the software renderer draws the polygon's outline twice more, flat and opaque, in black and in white, without the mask test; the pixels the two pictures differ in are the covered ones). A wrong mask bit is far unless a texel within the step has that bit | neither is interpolation rounding |
 | Coverage of polygon edges | 0 pixels for edges on integer vertices | Vulkan's rasterisation rule with 8 sub-pixel bits is exact for PS1 coordinates (integers up to 1023) |
 
-A pixel that is not near is **far**; no row may hold one. The share limits are about twice the largest measured share of
+A pixel that is not near is **far**; no row may hold one, steep polygon or not. `make pc-vk-test` proves the rule on the
+first steep polygon of the synthetic scenes with three negative controls (`--wrong-steep far|beside|mask`: a colour 16
+steps away on a pixel it drew, one bit of the pixel just left of its first covered pixel, the mask bit of a pixel it
+drew): each must count exactly 1 far pixel and end `--strict` with 1. The share limits are about twice the largest measured share of
 their kind: they catch a rule that goes wrong (the first stage's textured Gouraud rows stood at 250 permille), not a
 rounding band that moves by a pixel on another driver.
 
@@ -148,6 +153,12 @@ and "steep" as above. All three runs ended "inside the tolerance" under `--stric
 Exact classes: 12450 commands, 0 differing pixels. Interpolated classes: 1832 commands, 6523 of 1618968 touched pixels
 differ, 4.03 permille; 0 far pixels, 41 on steep polygons; largest Gouraud step 1; no row outside. The mask bit differs
 on 2 pixels (25h: a neighbour texel with another bit 15, inside the texel-distance test).
+
+Fix round m7-vkcore20afix1, revision `0559a0302d`, MJS 261221-231359-5d64e2 (the same driver): with the steep polygons
+judged, the coverage test and the count of pixels without a verdict, the three runs gave the same tables (synthetic
+scenes: 6523 differing pixels, 41 on steep polygons, 0 far; title 1296, stage 1742, no steep polygon, 0 far), 0 pixels
+not tested in each, all "inside the tolerance" under `--strict`; the three steep controls each counted 1 far pixel
+(scene 84, a 25h command with texture rates 29 and 80 texels per pixel in u and v, so steps 1 and 2) and ended with 1.
 
 **Title screen** (one frame of the game, captured in the job with `pc_game --dump-gpu-at`; the capture stayed in the job):
 
