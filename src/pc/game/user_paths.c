@@ -1,6 +1,7 @@
 /* Player paths and directory creation. Keep platform-specific filesystem calls here. */
 #define _XOPEN_SOURCE 700
 #include "user_paths.h"
+#include "../path.h"
 
 #include <errno.h>
 #include <stdio.h>
@@ -105,20 +106,8 @@ int pc_user_ensure_parent(const char *file, char *err, size_t size) {
 }
 
 int pc_user_disc_path(const char *config, const char value[], char *out, size_t size) {
-    const char *slash = strrchr(config, '/');
-    int n;
-
-    if (value[0] == 0) {
-        return -1;
-    }
-    if (absolute(value)) {
-        n = snprintf(out, size, "%s", value);
-    } else if (slash != NULL) {
-        n = snprintf(out, size, "%.*s/%s", (int)(slash - config), config, value);
-    } else {
-        return -1;
-    }
-    return n < 0 || (size_t)n >= size ? -1 : 0;
+    if (!*value || (!absolute(value) && !pc_path_last_separator(config, PC_WINDOWS_PATHS))) return -1;
+    return pc_path_beside(config, value, PC_WINDOWS_PATHS, out, size) == PC_PATH_OK ? 0 : -1;
 }
 
 int pc_user_resolve_path(const char *path, char out[PC_USER_PATH_MAX]) {

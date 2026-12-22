@@ -353,7 +353,11 @@ would still move its cursor ([Microsoft ReOpenFile documentation](https://learn.
 
 Paths retain the existing narrow CRT interface: names must fit `PATH_MAX` in UTF-8 bytes. The process code page is UTF-8
 (`src/pc/win/utf8.manifest` in `pc_game.rc`, Windows 10 1903 and later; m7-win20a), so any letters work; an older Windows ignores the
-manifest and takes only names in its own code page. UNC,
+manifest and takes only names in its own code page.
+Settings files of 1.0 and 1.0.1 hold paths in the PC's old code page (m7-rel102fix1; `src/pc/game/old_path.h`). A path with other than
+plain letters is read in that page first: if the file exists, it is the one 1.0.1 used. Otherwise valid UTF-8 stays, and other bytes take
+the old page's name. If neither can be told (the drive is missing), the game does not start with that card and leaves its line alone. A
+saved path gets the line `# mml-pc: UTF-8 path` above it and is not decided again; a file with only plain letters keeps its bytes. UNC,
 device and alternate-stream output paths are refused. This is a fail-closed output policy, not a general Windows POSIX emulation;
 CRT mode bits and the remaining fork/locking/card limitations in the dependency table are unchanged.
 

@@ -725,3 +725,137 @@ def test_player_volume_and_mute_preserve_ramhash_and_wav(disc, player_env, tmp_p
             outputs.append((ram.read_bytes(), wav.read_bytes()))
         assert outputs[0] == outputs[1]
         assert len(outputs[0][1]) > 44
+
+
+OLD_PATH_STUB = r'''
+#include "old_path.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+/* Latin-1 stands for the old page; a path under /unplugged/ cannot be looked up */
+unsigned pc_old_page(void) { return (unsigned)atoi(getenv("OLD_PAGE")); }
+int pc_old_name(unsigned page, const char *s, char *out, size_t size) {
+    size_t n = 0;
+    (void)page;
+    for (; *s; s++) {
+        unsigned char c = (unsigned char)*s;
+        if (n + 3 > size) return -1;
+        if (c < 0x80) out[n++] = (char)c;
+        else { out[n++] = (char)(0xC0 | c >> 6); out[n++] = (char)(0x80 | (c & 63)); }
+    }
+    out[n] = 0;
+    return 1;
+}
+PcPathThere pc_path_there(const char *path) {
+    if (strncmp(path, "/unplugged/", 11) == 0) return PC_PATH_UNKNOWN;
+    return access(path, F_OK) == 0 ? PC_PATH_THERE : PC_PATH_MISSING;
+}
+'''
+
+
+@pytest.fixture(scope="module")
+def old_parser(parser, tmp_path_factory):
+    work = tmp_path_factory.mktemp("old-paths")
+    (work / "stub.c").write_text(OLD_PATH_STUB)
+    p = run(["gcc", "-std=gnu17", "-Wall", "-Wextra", "-Werror", "-DPC_OLD_PATH_TEST", "-Isrc/pc/game", parser.with_name("probe.c"),
+             work / "stub.c", "src/pc/game/user_config.c", "src/pc/game/user_paths.c", "-o", work / "probe"], cwd=ROOT)
+    assert p.returncode == 0, p.stderr
+    return work / "probe"
+
+
+def raw_settings(env, data):
+    path = settings(env, "")
+    path.write_bytes(data)
+    return path
+
+
+def raw_run(program, env, page, *args):
+    p = subprocess.run([str(program), *args], capture_output=True, timeout=30, env={**env, "OLD_PAGE": str(page)})
+    assert p.returncode == 0, p.stderr
+    return dict(line.split(b"=", 1) for line in p.stdout.split(b"\n") if b"=" in line), p.stderr
+
+
+def test_old_path_choice(tmp_path):
+    """m7-rel102fix1: (bytes, code page, decodable, old name there, UTF-8 name there) -> the choice."""
+    source = tmp_path / "pick.c"
+    source.write_text(r'''
+#include "old_path.h"
+#include <assert.h>
+int main(void) {
+    const PcPathThere NO = PC_PATH_MISSING, YES = PC_PATH_THERE, WHO = PC_PATH_UNKNOWN;
+    const char *both = "\xC3\xA9", *old = "\xE9";
+    assert(pc_old_path_pick("plain", 1252, 1, YES, YES) == PC_OLD_PATH_SAME);
+    assert(pc_old_path_pick(both, PC_PAGE_NONE, 1, YES, YES) == PC_OLD_PATH_SAME);
+    assert(pc_old_path_pick(old, PC_PAGE_UTF8, 1, YES, NO) == PC_OLD_PATH_SAME);
+    assert(pc_old_path_pick(both, 1252, 1, YES, NO) == PC_OLD_PATH_OLD);
+    assert(pc_old_path_pick(both, 1252, 1, YES, YES) == PC_OLD_PATH_BOTH);
+    assert(pc_old_path_pick(both, 1252, 1, NO, YES) == PC_OLD_PATH_UTF8);
+    assert(pc_old_path_pick(both, 1252, 1, NO, NO) == PC_OLD_PATH_UTF8);
+    assert(pc_old_path_pick(both, 1252, 1, WHO, YES) == PC_OLD_PATH_UNSURE);
+    assert(pc_old_path_pick(both, 1252, 1, WHO, WHO) == PC_OLD_PATH_UNSURE);
+    assert(pc_old_path_pick(old, 1252, 1, NO, WHO) == PC_OLD_PATH_OLD);
+    assert(pc_old_path_pick(old, 1252, 1, WHO, WHO) == PC_OLD_PATH_OLD);
+    assert(pc_old_path_pick(old, 932, 0, NO, WHO) == PC_OLD_PATH_UNSURE);
+    assert(pc_old_path_pick(old, 932, 0, YES, WHO) == PC_OLD_PATH_OLD);
+    assert(pc_path_utf8("\xF0\x9F\x98\x80") && !pc_path_utf8("\xC0\xAF") && !pc_path_utf8("\xED\xA0\x80") && !pc_path_utf8("\xE3\x81"));
+    return 0;
+}
+''')
+    program = tmp_path / "pick"
+    p = run(["gcc", "-std=c17", "-Wall", "-Wextra", "-Werror", "-Isrc/pc/game", source, "-o", program], cwd=ROOT)
+    assert p.returncode == 0, p.stderr
+    assert run([program]).returncode == 0
+
+
+def test_old_card_paths_are_kept_and_marked(old_parser, player_env, tmp_path):
+    saves = os.fsencode(tmp_path)
+    old_name, new_name = "\u00c3\u00a9".encode(), "\u00e9".encode()
+    (tmp_path / "\u00c3\u00a9.mcd").touch()
+    source = b"[game]\n# mml-pc: quoted disc paths\ndisc=\"" + saves + b"/\xe9 \"\n[cards]\ncard1=" + saves + b"/\xe9.mcd\ncard1=" + \
+        saves + b"/" + new_name + b".mcd\ncard2_path=" + saves + b"/\xe9.mcd\n"
+    path = raw_settings(player_env, source)
+    got, warnings = raw_run(old_parser, player_env, 1252)
+    assert path.read_bytes() == source and not warnings
+    assert got[b"card1"] == saves + b"/" + old_name + b".mcd" and got[b"card2_path"] == saves + b"/" + new_name + b".mcd"
+    raw_run(old_parser, player_env, 1252, "save")
+    mark = b"# mml-pc: UTF-8 path\n"
+    saved = b"[game]\n" + mark + b"# mml-pc: quoted disc paths\ndisc=\"" + saves + b"/" + new_name + b" \"\n[cards]\ncard1=" + saves + \
+        b"/\xe9.mcd\n" + mark + b"card1=" + saves + b"/" + old_name + b".mcd\n" + mark + b"card2_path=" + saves + b"/" + new_name + b".mcd\n"
+    assert path.read_bytes() == saved
+    (tmp_path / "\u00e9.mcd").touch()
+    again, warnings = raw_run(old_parser, player_env, 1252, "save")
+    assert path.read_bytes() == saved and not warnings and again[b"card1"] == got[b"card1"]
+    # a rewritten value takes its mark along only when it needs one
+    raw_run(old_parser, player_env, 1252, "edit", "/plain.mcd", "/\u00e8.mcd", "/plain.chd")
+    text = path.read_bytes()
+    assert b"[game]\n# mml-pc: quoted disc paths\ndisc=\"/plain.chd\"\n" in text and b"\xe9.mcd\ncard1=/plain.mcd\n" in text
+    assert text.count(mark) == 1 and mark + "card2_path=/\u00e8.mcd\n".encode() in text
+
+
+def test_both_names_there_says_so(old_parser, player_env, tmp_path):
+    for name in ("\u00c3\u00a9.mcd", "\u00e9.mcd"):
+        (tmp_path / name).touch()
+    raw_settings(player_env, b"[cards]\ncard1=" + os.fsencode(tmp_path) + b"/\xc3\xa9.mcd\n")
+    got, warnings = raw_run(old_parser, player_env, 1252)
+    assert got[b"card1"].endswith("/\u00c3\u00a9.mcd".encode())
+    assert warnings.count(b"\n") == 1 and "/\u00c3\u00a9.mcd".encode() in warnings and "/\u00e9.mcd".encode() in warnings
+
+
+def test_undecided_paths_keep_their_bytes_unmarked(old_parser, player_env):
+    source = b"[cards]\ncard1=/unplugged/\xc3\xa9.mcd\n[launcher]\nrecent1=/unplugged/\xc3\xa9.chd\n"
+    path = raw_settings(player_env, source)
+    raw_run(old_parser, player_env, 1252, "save")
+    assert path.read_bytes() == source
+    raw_run(old_parser, player_env, 1252, "recent", "/plain.chd")
+    assert path.read_bytes() == source.replace(b"recent1=", b"recent1=/plain.chd\nrecent2=")
+
+
+@pytest.mark.parametrize("page", [0, 65001])
+def test_paths_that_need_no_conversion_are_never_marked(old_parser, player_env, page):
+    source = b"[cards]\ncard1=/s/\xe9.mcd\ncard2_path=/s/\xc3\xa9.mcd\n"
+    path = raw_settings(player_env, source)
+    got, _ = raw_run(old_parser, player_env, page, "save")
+    assert path.read_bytes() == source and got[b"card1"] == b"/s/\xe9.mcd"
+    raw_run(old_parser, player_env, page, "edit", "/\u00e8.mcd", "", "/\u00e8.chd")
+    assert b"UTF-8 path" not in path.read_bytes()

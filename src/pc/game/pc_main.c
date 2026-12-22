@@ -1419,9 +1419,15 @@ int main(int argc, char **argv) {
             cue = user_config.disc;
         }
         if (nsaves == 0 && !card[0].none && card[0].path == NULL) {
+            if (pc_user_card_unsure(&user_config, 0, err, sizeof(err))) {
+                return setup_error("memory card", err);
+            }
             card[0].path = user_config.card1[0] != 0 ? user_config.card1 : user_paths.card1;
         }
         if (user_config.card2 && !card[1].none && card[1].path == NULL) {
+            if (pc_user_card_unsure(&user_config, 1, err, sizeof(err))) {
+                return setup_error("memory card", err);
+            }
             card[1].path = user_config.card2_path[0] != 0 ? user_config.card2_path : user_paths.card2;
         }
         if (card[1].scratch && card[1].path == NULL) {
