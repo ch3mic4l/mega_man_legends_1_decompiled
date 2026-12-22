@@ -15,6 +15,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
+import ready_clock  # noqa: E402
 import smoke  # noqa: E402
 
 LUA = ROOT / "redux" / "boot_smoke.lua"
@@ -284,18 +285,22 @@ def py(code, tmp_path):
     return [sys.executable, str(p)]
 
 
-def test_timeout_kills_a_child_that_ignores_sigint_and_its_grandchild(tmp_path):
+def test_timeout_kills_a_child_that_ignores_sigint_and_its_grandchild(tmp_path, monkeypatch):
     pidfile = tmp_path / "pids"
     cmd = py(f"""
         import os, signal, subprocess, sys, time
         signal.signal(signal.SIGINT, signal.SIG_IGN)
         g = subprocess.Popen([sys.executable, "-c", "import signal,time; signal.signal(signal.SIGINT, signal.SIG_IGN); time.sleep(600)"])
-        open({str(pidfile)!r}, "w").write(f"{{os.getpid()}} {{g.pid}}")
+        open({str(pidfile)!r} + ".new", "w").write(f"{{os.getpid()}} {{g.pid}}")
+        os.rename({str(pidfile)!r} + ".new", {str(pidfile)!r})
         print("started", flush=True)
         time.sleep(600)
     """, tmp_path)
+    log = tmp_path / "log"
+    pids, word = ready_clock.published(pidfile, 2), ready_clock.published(log)     # the timeout begins when both are there
+    ready_clock.install(monkeypatch, smoke, lambda: pids() and word())
     t0 = time.monotonic()
-    run = smoke.run_group(cmd, tmp_path, os.environ, timeout=5.0, grace=0.5)  # 5 s: the child must have started both
+    run = smoke.run_group(cmd, tmp_path, os.environ, timeout=0.5, grace=0.5, log=log)
     assert run.timed_out and run.exception is None
     assert time.monotonic() - t0 < 300  # the child sleeps 600 s
     child, grandchild = map(int, pidfile.read_text().split())
@@ -320,7 +325,7 @@ def test_an_exception_line_stops_the_run_after_a_short_wait(tmp_path):
 def test_a_child_that_exits_is_left_alone(tmp_path):
     cmd = py("print('hello')", tmp_path)
     log = tmp_path / "log.txt"
-    run = smoke.run_group(cmd, tmp_path, os.environ, timeout=30, log=log)
+    run = smoke.run_group(cmd, tmp_path, os.environ, timeout=120, log=log)
     assert run.returncode == 0 and not run.timed_out and run.exception is None
     assert log.read_text() == "hello\n"
 
@@ -332,7 +337,7 @@ def test_a_leftover_group_member_is_killed_after_the_leader_exits(tmp_path):
         g = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(600)"])
         open({str(pidfile)!r}, "w").write(str(g.pid))
     """, tmp_path)
-    smoke.run_group(cmd, tmp_path, os.environ, timeout=30, grace=1.0)
+    smoke.run_group(cmd, tmp_path, os.environ, timeout=120, grace=1.0)
     assert wait_dead(int(pidfile.read_text()))
 
 
@@ -403,30 +408,41 @@ def test_smoke_fail_end_to_end(tmp_path, fake_env):
     assert "FAIL" in line and "MENU pc=Zz_func+0x4 ra=Zz_next+0x4 frame=77 (deadline of 1500 frames missed)" in line
 
 
-def test_smoke_wall_timeout_end_to_end(tmp_path, fake_env):
+def says_ready(path):
+    """The fake's statement that it is up and has written its result: a file made by rename."""
+    return f"open({str(path)!r} + '.new', 'w').write('up'); os.rename({str(path)!r} + '.new', {str(path)!r})"
+
+
+def test_smoke_wall_timeout_end_to_end(tmp_path, fake_env, monkeypatch):
     cue, elfp = fake_env
+    ready = tmp_path / "ready"
     redux = fake_redux(tmp_path, """
         import os, signal, time
         signal.signal(signal.SIGINT, signal.SIG_IGN)
         open(os.environ["MML_SMOKE_RESULT"], "w").write("RUNNING TITLE frame=60 pc=0x80010000 ra=0x80010040\\n")
+        READY
         time.sleep(600)
-    """)
+    """.replace("READY", says_ready(ready)))
+    ready_clock.install(monkeypatch, smoke, ready_clock.published(ready))
     t0 = time.monotonic()
-    status, line = smoke.smoke(cue, elfp, 5.0, redux=redux, grace=0.5)  # 5 s: the fake must have written its result
+    status, line = smoke.smoke(cue, elfp, 0.5, redux=redux, grace=0.5)
     assert status == 1 and time.monotonic() - t0 < 300  # the child sleeps 600 s
-    assert "TITLE pc=Zz_func ra=Zz_next frame=60 (wall-clock timeout of 5 s)" in line
+    assert "TITLE pc=Zz_func ra=Zz_next frame=60 (wall-clock timeout of 0.5 s)" in line
 
 
-def test_smoke_a_pass_then_a_hang_is_a_fail_end_to_end(tmp_path, fake_env):
+def test_smoke_a_pass_then_a_hang_is_a_fail_end_to_end(tmp_path, fake_env, monkeypatch):
     cue, elfp = fake_env
+    ready = tmp_path / "ready"
     redux = fake_redux(tmp_path, """
         import os, signal, time
         signal.signal(signal.SIGINT, signal.SIG_IGN)
         open(os.environ["MML_SMOKE_RESULT"], "w").write("PASS title=1 menu=2 stage=3 live=300 beat_gap=2\\n")
+        READY
         time.sleep(600)
-    """)
-    status, line = smoke.smoke(cue, elfp, 5.0, redux=redux, grace=0.5)
-    assert status == 1 and "PASS was written but Redux did not exit within the wall-clock timeout of 5 s" in line
+    """.replace("READY", says_ready(ready)))
+    ready_clock.install(monkeypatch, smoke, ready_clock.published(ready))
+    status, line = smoke.smoke(cue, elfp, 0.5, redux=redux, grace=0.5)
+    assert status == 1 and "PASS was written but Redux did not exit within the wall-clock timeout of 0.5 s" in line
 
 
 def test_smoke_a_pass_then_a_crash_is_a_fail_end_to_end(tmp_path, fake_env):
@@ -436,7 +452,7 @@ def test_smoke_a_pass_then_a_crash_is_a_fail_end_to_end(tmp_path, fake_env):
         open(os.environ["MML_SMOKE_RESULT"], "w").write("PASS title=1 menu=2 stage=3 live=300 beat_gap=2\\n")
         os.kill(os.getpid(), signal.SIGSEGV)
     """)
-    status, line = smoke.smoke(cue, elfp, 30, redux=redux, grace=0.5)
+    status, line = smoke.smoke(cue, elfp, 120, redux=redux, grace=0.5)
     assert status == 1 and f"PASS was written but Redux exited abnormally (status -{int(signal.SIGSEGV)})" in line
 
 
@@ -567,7 +583,7 @@ def test_an_inherited_no_input_switch_is_not_passed_on(tmp_path, fake_env, monke
         open({str(seen)!r}, "w").write(repr(os.environ.get("MML_SMOKE_NO_INPUT")))
         open(os.environ["MML_SMOKE_RESULT"], "w").write("PASS title=1 menu=2 stage=3 live=300 beat_gap=2\\n")
     """)
-    status, _ = smoke.smoke(cue, elfp, 30, redux=redux, grace=0.5)
+    status, _ = smoke.smoke(cue, elfp, 120, redux=redux, grace=0.5)
     assert status == 0 and seen.read_text() == "None"
 
 
@@ -580,7 +596,7 @@ def test_an_inherited_screenshot_variable_is_not_passed_on(tmp_path, fake_env, m
         open({str(seen)!r}, "w").write(repr(os.environ.get("MML_SMOKE_SHOTS")))
         open(os.environ["MML_SMOKE_RESULT"], "w").write("PASS title=1 menu=2 stage=3 live=300 beat_gap=2\\n")
     """)
-    status, _ = smoke.smoke(cue, elfp, 30, redux=redux, grace=0.5)
+    status, _ = smoke.smoke(cue, elfp, 120, redux=redux, grace=0.5)
     assert status == 0 and seen.read_text() == "None"
 
 

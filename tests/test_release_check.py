@@ -14,6 +14,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools/pc'))
+import ready_clock
 import release_check as rc
 import release_farm as rf
 
@@ -853,25 +854,22 @@ def test_entry_timing_rejects_unknown_modes(tmp_path, mode):
         rc.load(manifest(tmp_path, [e]), tmp_path)
 
 
-def test_timeout_kills_even_forked_descendant(isolated):
+def test_timeout_kills_even_forked_descendant(isolated, monkeypatch):
     root, work, e = isolated
     p = root / 'hang'
     p.write_text('#!/usr/bin/env python3\nimport os,signal,time\n'
                  'signal.signal(signal.SIGTERM, signal.SIG_IGN)\n'
                  'pid=os.fork()\n'
-                 'if pid == 0:\n open("child.pid","w").write(str(os.getpid()))\n'
+                 'if pid == 0:\n open("child.new","w").write(str(os.getpid()))\n os.rename("child.new","child.pid")\n'
                  'while True: time.sleep(.05)\n')
     p.chmod(0o700)
     a = args(p)
-    # The kill must find a forked child: a loaded host can still be starting the niced Python when a short timeout fires, so the
-    # timeout grows until the child had written its pid file before the kill (m7-pcplay55; each try still proves the timeout)
-    for a.timeout in (.2, .5, 1, 2, 5, 10, 30):
-        (root / 'child.pid').unlink(missing_ok=True)
-        with rc.gr.smoke.terminate_guard() as guard:
-            result = rc.run_one(e, a, work, {}, guard)
-        assert not result['pass'] and 'timed out' in result['detail']
-        if (root / 'child.pid').exists() and (root / 'child.pid').read_text():
-            break
+    # The kill must find a forked child: the timeout begins when the child has published its pid (ready_clock).
+    a.timeout = .5
+    ready_clock.install(monkeypatch, rc, ready_clock.published(root / 'child.pid'))
+    with rc.gr.smoke.terminate_guard() as guard:
+        result = rc.run_one(e, a, work, {}, guard)
+    assert not result['pass'] and 'timed out' in result['detail']
     pid = int((root / 'child.pid').read_text())
     status = Path(f'/proc/{pid}/stat')
     assert not status.exists() or status.read_text().split()[2] == 'Z'
@@ -988,7 +986,7 @@ def test_existing_jev_probe_reads_release_facts(tmp_path):
         p = subprocess.run([str(program), '--frames', '2', '--no-audio', '--no-card1', '--no-card2',
                             '--jev-log', str(log), '--jev-from', '1', '--jev-step', '1'],
                            cwd=ROOT, env={**os.environ, 'SDL_VIDEODRIVER': 'dummy', 'SDL_AUDIODRIVER': 'dummy'},
-                           capture_output=True, text=True, timeout=10)
+                           capture_output=True, text=True, timeout=120)
         assert p.returncode == 0, p.stderr
         rows = rc.samples(log.read_text())
         assert {1, 2} <= rows.keys()

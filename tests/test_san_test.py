@@ -7,6 +7,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
+import ready_clock  # noqa: E402
 import san_test  # noqa: E402
 
 
@@ -99,22 +100,9 @@ def alive(pid):
         return False
 
 
-def wait_for(path, secs=10):
-    end = time.monotonic() + secs
-    while time.monotonic() < end:
-        if path.is_file() and path.read_text().strip():
-            return int(path.read_text())
-        time.sleep(0.05)
-    raise AssertionError(f"{path} never written")
-
-
-def wait_for_text(path, secs=10):
-    end = time.monotonic() + secs
-    while time.monotonic() < end:
-        if path.is_file() and len(path.read_text().split()) == 2:
-            return
-        time.sleep(0.05)
-    raise AssertionError(f"{path} never written")
+def wait_for(path):
+    ready_clock.wait_ready(ready_clock.published(path))
+    return int(path.read_text())
 
 
 def gone(pid, secs=10):
@@ -128,10 +116,11 @@ def gone(pid, secs=10):
 
 # finding 4: the whole process group stops
 
-def test_a_timeout_stops_the_programs_child_too(tmp_path):
+def test_a_timeout_stops_the_programs_child_too(tmp_path, monkeypatch):
     pidfile = tmp_path / "pid"
+    ready_clock.install(monkeypatch, san_test, ready_clock.published(pidfile))
     env = san_test.environment()
-    code, out, err, secs = san_test.run(["sh", "-c", f"sleep 300 & echo $! > {pidfile}; wait"], env, 1.0, grace=1.0)
+    code, out, err, secs = san_test.run(["sh", "-c", f"sleep 300 & echo $! > {pidfile}.new; mv {pidfile}.new {pidfile}; wait"], env, 1.0, grace=1.0)
     assert code is None and secs < 20
     assert gone(wait_for(pidfile))
 
@@ -217,8 +206,11 @@ STUBBORN_GAME = textwrap.dedent("""\
     for s in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
         signal.signal(s, signal.SIG_IGN)
     child = subprocess.Popen([sys.executable, "-c", "import signal, time\\nfor s in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP): signal.signal(s, signal.SIG_IGN)\\ntime.sleep(300)"])
-    with open(%(pids)r, "w") as f:
+    # the child ignores the signals from its birth (inherited); the leader outlives SIGTERM too, and leaves a mark when it comes
+    signal.signal(signal.SIGTERM, lambda *a: open(%(pids)r + ".term", "w").close())
+    with open(%(pids)r + ".new", "w") as f:
         f.write("%%d %%d" %% (os.getpid(), child.pid))
+    os.rename(%(pids)r + ".new", %(pids)r)
     time.sleep(300)
     """)
 
@@ -243,7 +235,7 @@ def test_the_forced_kill_reaches_a_descendant_in_a_session_of_its_own(tmp_path):
     runner = subprocess.Popen([sys.executable, "-c", script], start_new_session=True)
     child = None
     try:
-        child = wait_for(pidfile, 60)
+        child = wait_for(pidfile)
         assert alive(child) and os.getsid(child) == child          # the child leads a session of its own
         os.killpg(runner.pid, signal.SIGTERM)
         assert runner.wait(timeout=60) == 128 + signal.SIGTERM
@@ -264,8 +256,8 @@ SIGNAL_WAIT = 60.0   # m7-harden6 r1: the generous upper bound of each wait belo
 def test_a_signal_to_the_runner_leaves_the_game_and_its_child_nowhere(tmp_path, when):
     """The real run() around the real game_run.run() around a game (and a child of its own) that ignores SIGTERM, SIGINT and SIGHUP,
     in the production timing: ci_local.sh's TERM to the runner's group. The signal comes as soon as the game is up, in the middle of
-    the run, and 1.5 s after the game is up with a 1 s timeout, aimed at game_run's cleanup window (SIGTERM sent, 2 s grace running,
-    1.0 to 3.0 s); the test does not observe that the cleanup has begun, so on a loaded host that case can land before it. The runner must end by
+    the run, and in game_run's cleanup window after a 1 s timeout (2 s grace running: the game's mark says that its SIGTERM has
+    come). The timeout begins when the game is up (tests/ready_clock.py). The runner must end by
     itself (143), and the game and its child must then end with no help from this test: nothing else would ever stop them (they
     ignore every signal but SIGKILL, sleep 300 s and sit in sessions of their own), so their death proves game_run killed them.
     m7-harden6 r1 (a flake under merge load, t284 04:44: the runner had ended at 1.1 s, both game processes still listed): both waits
@@ -280,7 +272,9 @@ def test_a_signal_to_the_runner_leaves_the_game_and_its_child_nowhere(tmp_path, 
     inner = textwrap.dedent(f"""
         import sys
         sys.path.insert(0, {str(ROOT / "tools" / "pc")!r})
-        import game_run, smoke
+        sys.path.insert(0, {str(ROOT / "tests")!r})
+        import game_run, ready_clock, smoke
+        game_run.time = ready_clock.ReadyClock(ready_clock.published({str(pids)!r}, 2))
         try:
             ok, msg = game_run.run({str(game)!r}, {timeout!r}, {str(tmp_path / "log")!r}, [])
         except smoke.Terminated as e:
@@ -298,9 +292,12 @@ def test_a_signal_to_the_runner_leaves_the_game_and_its_child_nowhere(tmp_path, 
     runner = subprocess.Popen([sys.executable, "-c", outer], start_new_session=True)
     victims = []
     try:
-        wait_for_text(pids, SIGNAL_WAIT)
+        ready_clock.wait_ready(ready_clock.published(pids, 2))
         victims = [int(x) for x in pids.read_text().split()]
-        time.sleep({"start": 0.0, "mid-run": 1.5, "timeout-cleanup": 1.5}[when])      # the cleanup of a 1 s timeout runs from 1.0 to 3.0
+        if when == "mid-run":
+            time.sleep(1.5)
+        elif when == "timeout-cleanup":
+            ready_clock.wait_ready(Path(f"{pids}.term").exists)
         assert all(alive(v) for v in victims)
         t0 = time.monotonic()
         os.killpg(runner.pid, signal.SIGTERM)
@@ -540,6 +537,7 @@ if kind == "report":
     print("pc-functest: PASS (3 checks, 1 function(s))")
 elif kind == "sleep":
     import time
+    open(os.path.join(here, "sleeping"), "w").close()
     time.sleep(60)
 elif kind == "halt":
     print("src/x.c:7:3: runtime error: member access within misaligned address")
@@ -690,14 +688,20 @@ def test_a_total_timeout_keeps_the_failures_found_before_it(san_root, capsys, mo
     is named in the label and in `rep.failed`, its output is printed, and the FAIL line says it was the timeout."""
     monkeypatch.setattr(san_test, "FUNCTEST_FACTOR", 1)
     build = san_root(["a_bad", "slow1", "slow2", "slow3"], {"a_bad": "halt", "slow1": "sleep", "slow2": "sleep", "slow3": "sleep"})
+    # the copy of functest_par reads a clock that stands still until the first slow function sleeps: `a_bad` has finished by then
+    copy = san_test.ROOT / "tools/pc/functest_par.py"
+    text = copy.read_text()
+    assert text.count("\nimport time\n") == 1
+    copy.write_text(text.replace("\nimport time\n", f"\nsys.path.insert(0, {str(ROOT / 'tests')!r})\nimport ready_clock\n"
+                                 f"time = ready_clock.ReadyClock(lambda: os.path.exists({str(build / 'sleeping')!r}))\n"))
     rep = san_test.Report()
-    san_test.run_functest(rep, build, san_test.environment(), 10, 1)      # 10 s (was 3): `a_bad` must finish first on a loaded machine
+    san_test.run_functest(rep, build, san_test.environment(), 2, 1)
     out = capsys.readouterr().out
     assert rep.failed == ["pc_functest [a_bad]"]
-    assert "pc-san: pc_functest [a_bad] FAIL: timeout after 10 s" in out
+    assert "pc-san: pc_functest [a_bad] FAIL: timeout after 2 s" in out
     assert "--- a_bad: FAIL" in out and "member access within misaligned address" in out      # the finished failure's whole output
     assert "--- slow" not in out and "failed: a_bad (" in out                    # the unfinished ones are not blamed (m7-localload1: functest_par's
-    assert "whole-run deadline: 10 s passed, stopped: slow1, not run: slow2, slow3" in out     # own --deadline now stops them and names them apart)
+    assert "whole-run deadline: 2 s passed, stopped: slow1, not run: slow2, slow3" in out     # own --deadline now stops them and names them apart)
 
 
 def test_a_total_timeout_without_any_finished_failure_is_still_the_program_failing(san_root, capsys, monkeypatch):

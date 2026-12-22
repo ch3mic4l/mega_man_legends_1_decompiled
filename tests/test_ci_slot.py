@@ -64,6 +64,6 @@ IFS=, read -ra PC_STEPS <<<"$STEPS"
     for key in ("MJS_NODE", "MJS_JOB_ID"):
         env.pop(key, None)
     env.update(mjs_env)
-    result = subprocess.run(["bash", "-c", script], env=env, text=True, capture_output=True, timeout=10)
+    result = subprocess.run(["bash", "-c", script], env=env, text=True, capture_output=True, timeout=120)
     assert result.returncode == 0, result.stdout + result.stderr
     return result.stdout

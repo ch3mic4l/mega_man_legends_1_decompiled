@@ -277,8 +277,9 @@ elif b in ("diag_then_hang", "faildiag_then_hang", "san_then_hang"):     # a rea
             print("src/x.c:7:3: runtime error: shift exponent 32 is too large", file=sys.stderr, flush=True)
         time_out()
     print("pc-functest: PASS (%d checks, 1 function(s))" % (len(f) + 1))
-elif b == "slow":
-    time.sleep(2)
+elif b == "slow":              # it needs 2 s: past a cap of 1
+    if float(os.environ.get("FAKE_FUNCTEST_TIMEOUT", "inf")) < 2:
+        sys.exit(124)
     print("pc-functest: PASS (%d checks, 1 function(s))" % (len(f) + 1))
 elif b == "san":
     print("pc-functest: PASS (3 checks, 1 function(s))")
@@ -376,7 +377,7 @@ def fake_timeout(env):
         "timeout": r'''#!/bin/sh
 cap=$3
 shift 3
-FAKE_FUNCTEST_TIMEOUT=1 "$@"
+FAKE_FUNCTEST_TIMEOUT=$cap "$@"
 rc=$?
 elapsed=200000000
 if [ "$rc" -eq 124 ]; then
@@ -477,6 +478,7 @@ def test_verdict_rules_match_functest_par(env, capsys, behaviour, reason):
     assert runs_left(env) == []
 
 
+@pytest.mark.usefixtures("fake_timeout")
 def test_timeout_is_a_failure_of_that_function(env, capsys):
     env.cfg(behaviour={"f_e": "hang"})
     assert env.run("--timeout", "1") == 1
@@ -659,6 +661,7 @@ def test_timeouts_retry_in_serial_waves_without_host_constraints(env, capsys):
     ("diag_then_hang", "FAIL line: src/pc/functest/x.c:12: FAILED: obj->f20 == 3"),
     ("faildiag_then_hang", "FAIL line: pc-functest: FAIL (1 of 9 checks, 1 function(s))"),
 ])
+@pytest.mark.usefixtures("fake_timeout")
 def test_a_failure_before_a_timeout_is_kept_whatever_a_rerun_would_say(env, capsys, behaviour, line):
     """Review P1 (m7-fttimeout1 r2): a failed check, then a timeout, then a clean run on a Ryzen must never pass: the function is not rerun, its first
     output is kept and printed, and the gate fails naming the failure."""
@@ -674,6 +677,7 @@ def test_a_failure_before_a_timeout_is_kept_whatever_a_rerun_would_say(env, caps
     assert runs_left(env) == []
 
 
+@pytest.mark.usefixtures("fake_timeout")
 def test_a_sanitizer_report_before_a_timeout_is_kept_whatever_a_rerun_would_say(env, capsys):
     """Review P1, --san: a UBSan `runtime error:` (recoverable), then a timeout, then a clean run on a Ryzen still fails the sanitizer gate."""
     env.cfg(behaviour={"f_d": "san_then_hang"})
@@ -687,6 +691,7 @@ def test_a_sanitizer_report_before_a_timeout_is_kept_whatever_a_rerun_would_say(
     assert len(env.calls("map")) == 1
 
 
+@pytest.mark.usefixtures("fake_timeout")
 def test_a_runtime_error_line_before_a_timeout_is_rerun_without_san(env, capsys):
     """Without --san a `runtime error:` line is no failure (test_plain_mode_has_no_sanitizer_pattern), so the timeout reruns as before."""
     env.cfg(behaviour={"f_d": "san_then_hang"}, retry_node="big-box")
@@ -1224,6 +1229,7 @@ def test_caps_scale_the_plain_time_between_the_timeout_and_the_deadline():
     assert ff.job_seconds(["a", "b"], {"a": 10.0, "b": 10.0}, 1800, 1, caps) == 8000 + 80 + 120   # the batch's longest cap
 
 
+@pytest.mark.usefixtures("fake_timeout")
 def test_cap_times_let_a_slow_function_pass_that_the_plain_timeout_kills(env, capsys):
     env.cfg(behaviour={"f_e": "slow"})
     assert env.run("--timeout", "1") == 1

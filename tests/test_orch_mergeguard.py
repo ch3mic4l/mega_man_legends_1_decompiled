@@ -3,6 +3,7 @@ exit 3, touching nothing, while a merge is open (MERGE_HEAD) or another mergetip
 keeps a failed attempt's line in .team/orch/pending-merges-failed.txt and writes the am log tools/orch_wake.py's AUTOMERGE wake reads,
 and keeps the line pending on mergetip.sh's exit 3. tmp repos with fake build tools and a fake `servbot`; never ~/MML1's tree."""
 import fcntl
+import functools
 import os
 import shutil
 import subprocess
@@ -12,6 +13,7 @@ from pathlib import Path
 
 import pytest
 
+import ready_clock
 from orch_mjs import install
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -130,14 +132,16 @@ def test_two_real_mergetips_at_once_one_is_refused(repo):
 
 # --- automerge.sh: a failed attempt keeps its record; exit 3 keeps the line pending --------------------------------------------------------
 
-def automerge(r, fake, mergetip_body, result=": PASS", timeout=20):
-    """automerge.sh with a fake servbot (job j1 done with RESULT) and a fake mergetip.sh; -> the CompletedProcess."""
+def automerge(r, fake, mergetip_body, result=": PASS", timeout=120, mark=None):
+    """automerge.sh with a fake servbot (job j1 done with RESULT) and a fake mergetip.sh; -> the CompletedProcess.
+    With MARK the timeout begins when mergetip.sh has written that file."""
     (fake / "servbot").write_text(f"#!/bin/sh\necho 'state done'\necho 'result farmtest x{result}'\n")
     (fake / "servbot").chmod(0o755)
     (r / "tools/orch/mergetip.sh").write_text(mergetip_body)
     (r / ".team/orch").mkdir(parents=True, exist_ok=True)
     (r / ".team/orch/pending-merges.txt").write_text("lane6 " + "1" * 40 + " j1 the title\n")
-    return subprocess.run(["bash", "tools/orch/automerge.sh"], cwd=r, env=env_of(fake, AUTOMERGE_POLL="0.2"), text=True,
+    run = functools.partial(ready_clock.run, mark=mark) if mark else subprocess.run
+    return run(["bash", "tools/orch/automerge.sh"], cwd=r, env=env_of(fake, AUTOMERGE_POLL="0.2"), text=True,
                           capture_output=True, stdin=subprocess.DEVNULL, timeout=timeout)
 
 
@@ -183,7 +187,8 @@ def test_a_refused_merge_stays_pending_and_is_tried_again(repo):
 
 def test_a_refusal_alone_never_ends_the_run_or_drops_the_line(repo):
     r, fake = repo
+    refused = r.parent / "refused"
     with pytest.raises(subprocess.TimeoutExpired):
-        automerge(r, fake, "echo 'mergetip.sh: a merge is open (MERGE_HEAD abc); not merging'\nexit 3\n", timeout=2)
+        automerge(r, fake, f"echo 'mergetip.sh: a merge is open (MERGE_HEAD abc); not merging'\necho x > {refused}\nexit 3\n", timeout=2, mark=refused)
     assert (r / ".team/orch/pending-merges.txt").read_text() == "lane6 " + "1" * 40 + " j1 the title\n"
     assert not list((r / ".team/orch").glob("am-*.log")) and not (r / ".team/orch/pending-merges-failed.txt").exists()

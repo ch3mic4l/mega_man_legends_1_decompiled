@@ -18,6 +18,7 @@ sys.path.insert(0, str(ROOT / "tools" / "pc"))
 sys.path.insert(0, str(ROOT / "tools"))
 import frametrace_pc as fp  # noqa: E402
 import game_run  # noqa: E402
+import ready_clock  # noqa: E402
 import redux_frame as rf  # noqa: E402
 import redux_frametrace as rt  # noqa: E402
 import redux_otmap  # noqa: E402
@@ -302,6 +303,8 @@ FAKE = textwrap.dedent("""\
     if mode == "interrupt":
         os.kill(os.getppid(), signal.SIGTERM)
     signal.signal(signal.SIGTERM, signal.SIG_IGN)      # a stubborn debugger: only SIGKILL stops it
+    open({kid!r} + "-ready.new", "w").write("up")
+    os.rename({kid!r} + "-ready.new", {kid!r} + "-ready")
     time.sleep(600)
 """)
 
@@ -361,11 +364,12 @@ def wait_dead(pid, seconds=10):
     return not alive(pid)
 
 
-def test_a_stalled_inferior_is_stopped_with_its_group_and_the_partial_trace_is_kept(runner, world, capsys):
+def test_a_stalled_inferior_is_stopped_with_its_group_and_the_partial_trace_is_kept(runner, world, capsys, monkeypatch):
+    ready_clock.install(monkeypatch, fp, ready_clock.published(world.tmp / "kid-stall-ready"))     # the passes are written by then
     t0 = time.monotonic()
-    rc, ran, kid = runner("stall", "--timeout", "10")                # 10 s: the fake must have written its passes
+    rc, ran, kid = runner("stall", "--timeout", "0.5")
     cap = capsys.readouterr()
-    assert rc == 1 and "no exit within 10 s" in cap.out and "no completion marker" in cap.out
+    assert rc == 1 and "no exit within 0.5 s" in cap.out and "no completion marker" in cap.out
     assert time.monotonic() - t0 < 300                                   # a hang guard: the fake sleeps 600 s
     text = (world.out / "t.trace").read_text()
     assert text.splitlines() == ["T 1 cd=0 since=1 vbl=2", "T 2 cd=0 since=2 vbl=4", "T 3 cd=0 since=3 vbl=6"]       # the partial trace, nothing invented

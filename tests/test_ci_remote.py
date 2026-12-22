@@ -18,6 +18,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
+import ready_clock  # noqa: E402
 import runner_hosts  # noqa: E402
 
 GIT = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]
@@ -439,10 +440,16 @@ def test_push_failure_is_an_error(world):
     assert r.returncode == 3 and "push to fakehost failed" in r.stderr
 
 
+def lock_taken(home):
+    """Wait until the holder just started has the runner's lock."""
+    probe = ["flock", "-n", str(home / "mml-runner/lock"), "true"]
+    ready_clock.wait_ready(lambda: subprocess.run(probe).returncode != 0)
+
+
 def test_busy_host(world):
     proj, home, env = world
     holder = subprocess.Popen(["flock", str(home / "mml-runner/lock"), "sleep", "30"], start_new_session=True)
-    time.sleep(0.5)
+    lock_taken(home)
     try:
         r = ci_remote(world)
         assert r.returncode == 2 and "busy" in r.stderr, r.stdout + r.stderr
@@ -455,7 +462,7 @@ def test_busy_host(world):
 def test_wait_queues_behind_the_lock(world):
     proj, home, env = world
     holder = subprocess.Popen(["flock", str(home / "mml-runner/lock"), "sleep", "2"])
-    time.sleep(0.5)
+    lock_taken(home)
     try:
         r = ci_remote(world, "--wait", "20")
         assert r.returncode == 0, r.stdout + r.stderr

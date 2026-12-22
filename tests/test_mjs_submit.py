@@ -11,9 +11,12 @@ import subprocess
 import sys
 import threading
 import time
+from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
+
+import ready_clock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools/mjs'))
@@ -28,7 +31,7 @@ JOB = '261202-201500-abcdef'
 @pytest.fixture
 def fake_run(tmp_path, monkeypatch):
     """A fake tools/mjs/run.py under a fake ROOT: it records each call's arguments, sleeps for the first
-    $FAKE_SLOW calls (past the tiny test timeout), then prints a job id (or a map group) the way MJS does."""
+    $FAKE_SLOW calls (past the tiny test timeout, which begins when it says so: ready_clock.run), then prints a job id (or a map group) the way MJS does."""
     calls = tmp_path / 'calls.jsonl'
     helper = tmp_path / 'tools/mjs/run.py'
     helper.parent.mkdir(parents=True)
@@ -37,6 +40,7 @@ calls = pathlib.Path({str(calls)!r})
 with calls.open('a') as f:
     f.write(json.dumps(sys.argv[1:]) + '\\n')
 if len(calls.read_text().splitlines()) <= int(os.environ.get('FAKE_SLOW', '0')):
+    calls.with_name('slow').touch()
     time.sleep(30)
 if sys.argv[1] == '--map':
     print('g{JOB}')
@@ -45,6 +49,9 @@ else:
     print('{JOB}')
 ''')
     monkeypatch.setenv(submit.TIMEOUT_ENV, '1')
+    shim = SimpleNamespace(**vars(subprocess))
+    shim.run = lambda args, **kw: ready_clock.run(args, mark=calls.with_name('slow'), **kw)
+    monkeypatch.setattr(submit, 'subprocess', shim)
     monkeypatch.setattr(suite, 'ROOT', tmp_path)
     monkeypatch.setattr(tip, 'ROOT', tmp_path)
 

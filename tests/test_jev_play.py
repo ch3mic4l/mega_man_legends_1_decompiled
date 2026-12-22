@@ -21,6 +21,7 @@ import jev_client as jc  # noqa: E402
 import jev_play  # noqa: E402
 import jev_run  # noqa: E402
 import pressscript as ps  # noqa: E402
+import ready_clock  # noqa: E402
 
 KEY = "sk-test-0123456789abcdef"
 
@@ -3614,6 +3615,7 @@ elif mode == "stop":
     os.kill(os.getpid(), signal.SIGABRT)
     time.sleep(5)
 elif mode == "hang":
+    open(os.environ["FAKE_HANGS"], "w").close()
     time.sleep(60)
 elif mode == "error":
     log.write("end pass=5 errors=1 midpass=0 reason=bad_reply %s\\nerror 1 bad reply: (not `A BUTTONS HOLD` or `Q why`)\\n" % line)
@@ -3664,9 +3666,13 @@ def test_a_closure_stub_stop_is_the_stop_reason_and_the_log_says_so(fake_pc):
 
 
 @pytest.mark.parametrize("mode, why", [("hang", "no exit within"), ("error", "the probe reported errors"), ("noend", "no end line")])
-def test_run_pc_fails_for_a_run_that_did_not_end_by_itself(fake_pc, mode, why):
+def test_run_pc_fails_for_a_run_that_did_not_end_by_itself(fake_pc, monkeypatch, tmp_path, mode, why):
+    hangs = tmp_path / "hangs"
+    monkeypatch.setenv("FAKE_HANGS", str(hangs))
+    if mode == "hang":                                  # its log is written by then: only the hang is timed
+        ready_clock.install(monkeypatch, jev_pcrun.game_run, hangs.exists)
     with pytest.raises(jev_run.RunFailed, match=why):
-        fake_pc(env={"FAKE_MODE": mode}, timeout=1.5 if mode == "hang" else 30, name=mode)
+        fake_pc(env={"FAKE_MODE": mode}, timeout=0.5 if mode == "hang" else 120, name=mode)
 
 
 def test_run_pc_live_answers_the_state_line_on_a_thread(fake_pc):

@@ -1,0 +1,164 @@
+"""A child's start-up never counts as time (m7-flaketest1fix1): the clock for the tests of a tool's timeout.
+
+The tools under test start a real child and stop it when `time.monotonic()` has moved by the timeout. On a loaded machine the child may need
+longer than that to START, and a test that then reads what the child wrote fails though the tool is right. `install(monkeypatch, tool, ready)`
+gives the tool module a `time` whose `monotonic()` stands still until `ready()` is true (the child says so itself: `published`), and only then
+runs, at the real rate: the timeout under test begins there and can be short. Everything else (`sleep`, `time`, ...) is the real module.
+
+A child that is not ready within GUARD real seconds is an AssertionError with the words "the child never started". It is raised once; after it
+the clock runs, so that the tool's own clean-up (its grace loops read the same clock) still ends and stops the group."""
+import contextlib
+import json
+import os
+import signal
+import subprocess
+import time
+from pathlib import Path
+
+GUARD = 120.0
+NEVER = "the child never started"
+
+
+def published(path, words=1):
+    """A predicate: `path` holds at least `words` words. The child writes the file whole, by rename."""
+    path = Path(path)
+
+    def ready():
+        try:
+            return len(path.read_text().split()) >= words
+        except FileNotFoundError:
+            return False
+    return ready
+
+
+def wait_ready(ready, guard=GUARD, poll=0.02):
+    """Wait for `ready()` in the test itself; the same guard and words as the clock."""
+    end = time.monotonic() + guard
+    while not ready():
+        if time.monotonic() >= end:
+            raise AssertionError(f"{NEVER} (not ready after {guard:g} s)")
+        time.sleep(poll)
+
+
+def run(args, *, mark, timeout, guard=GUARD, **kw):
+    """`subprocess.run` for a child that says `mark` (a file) when it is up: `timeout` begins there. A child that ends without the mark is a
+    normal end; one that neither ends nor writes it within the guard is the guard's error."""
+    Path(mark).unlink(missing_ok=True)
+    if kw.pop("capture_output", False):
+        kw.update(stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    end = time.monotonic() + guard
+    with subprocess.Popen(args, **kw) as p:
+        try:
+            while True:
+                up = Path(mark).exists()
+                try:
+                    out, err = p.communicate(timeout=timeout if up else 0.05)
+                    return subprocess.CompletedProcess(args, p.returncode, out, err)
+                except subprocess.TimeoutExpired:
+                    if up:
+                        raise
+                if time.monotonic() >= end:
+                    raise AssertionError(f"{NEVER} (not ready after {guard:g} s)")
+        except BaseException:
+            p.kill()
+            raise
+
+
+def started_nodes(*nodes):
+    """A predicate for `popen_ready`: the mergetests hook has written the start of every test in NODES to the child's $MERGETESTS_EVENTS."""
+    lines = [json.dumps(["start", n]) for n in nodes]
+
+    def ready(env):
+        text = Path(env["MERGETESTS_EVENTS"]).read_text().splitlines()
+        return all(line in text for line in lines)
+    return ready
+
+
+def popen_ready(monkeypatch, module, ready, guard=GUARD):
+    """For a tool whose timeout is `Popen(...).wait(timeout)`: MODULE's `subprocess.Popen` returns only when `ready(env)` is true (ENV: the
+    child's environment) or the child has ended, so the wait begins there. Only MODULE's view changes: `subprocess.run` and every other
+    caller keep the real Popen. The guard's error stops the child's group."""
+    assert module.subprocess is subprocess, f"{module.__name__} does not read the subprocess module by that name"
+
+    class Subprocess:
+        @staticmethod
+        def Popen(*args, **kw):
+            assert kw.get("start_new_session"), "the guard stops the child by its group"
+            p = subprocess.Popen(*args, **kw)
+            try:
+                wait_ready(lambda: p.poll() is not None or ready(kw.get("env") or os.environ), guard)
+            except BaseException:
+                with contextlib.suppress(ProcessLookupError):
+                    os.killpg(p.pid, signal.SIGKILL)
+                p.wait()
+                raise
+            return p
+
+        def __getattr__(self, name):
+            return getattr(subprocess, name)
+    monkeypatch.setattr(module, "subprocess", Subprocess())
+
+
+class ReadyClock:
+    """Stands in for the `time` module in a tool module."""
+
+    def __init__(self, ready, guard=GUARD):
+        self._ready = ready
+        self._guard = guard
+        self._base = time.monotonic()       # the value it stands still at
+        self._offset = None                 # set once: real time minus this clock's
+
+    def __getattr__(self, name):
+        return getattr(time, name)
+
+    @property
+    def started(self):
+        return self._offset is not None
+
+    def monotonic(self):
+        now = time.monotonic()
+        if self._offset is None:
+            ready = self._ready()
+            if not ready and now - self._base < self._guard:
+                return self._base
+            self._offset = now - self._base
+            if not ready:
+                raise AssertionError(f"{NEVER} (not ready after {self._guard:g} s)")
+        return now - self._offset
+
+
+class HangClock(ReadyClock):
+    """Runs only while `running()` is true, and by at most `step` a reading: time passes for the child that hangs, never for one that is
+    starting or ending, and a slow poll does not overshoot a cap. Standing still for the whole guard is the guard's error."""
+
+    def __init__(self, running, guard=GUARD, step=0.1):
+        super().__init__(running, guard)
+        self._step = step
+        self._value = self._last = self._since = self._base
+        self._was = False
+        self._spoke = False
+
+    @property
+    def started(self):
+        return self._value > self._base
+
+    def monotonic(self):
+        now = time.monotonic()
+        if self._was:                       # it was running at the last reading: that stretch counts
+            self._value += min(now - self._last, self._step)
+        self._last = now
+        self._was = self._spoke or self._ready()
+        if self._was:
+            self._since = now
+        elif now - self._since >= self._guard:
+            self._spoke = True
+            raise AssertionError(f"{NEVER} (nothing to time for {self._guard:g} s)")
+        return self._value
+
+
+def install(monkeypatch, module, ready, guard=GUARD):
+    """Give `module` (a tool that does `import time`) a ReadyClock; returns it."""
+    assert module.time is time, f"{module.__name__} does not read the time module by that name"
+    clock = ReadyClock(ready, guard)
+    monkeypatch.setattr(module, "time", clock)
+    return clock

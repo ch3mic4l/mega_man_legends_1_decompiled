@@ -18,6 +18,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import card_image_check as ci  # noqa: E402
 import group_run  # noqa: E402
 import libcard_check as lc  # noqa: E402
+import ready_clock  # noqa: E402
 from cd_check import SetupError  # noqa: E402
 
 
@@ -38,22 +39,23 @@ def wait_dead(pid, limit=10.0):
     return not alive(pid)
 
 
-START = 5.0     # seconds a fake program has to start its descendant before the timeout under test stops it (0.5 s was too few on a busy machine)
+def wait_file(path):
+    ready_clock.wait_ready(ready_clock.published(path))
+    return int(path.read_text())
 
 
-def wait_file(path, limit=120.0):
-    end = time.monotonic() + limit
-    while time.monotonic() < end:
-        if path.exists() and path.read_text().strip():
-            return int(path.read_text().split()[0])
-        time.sleep(0.02)
-    raise AssertionError(f"{path} never appeared")
+@pytest.fixture
+def pidfile(tmp_path, monkeypatch):
+    """The fake program's word that it is ready. A timeout of `group_run` begins only when it is there."""
+    path = tmp_path / "pid"
+    ready_clock.install(monkeypatch, group_run, ready_clock.published(path))
+    return path
 
 
 def fake_program(tmp_path, pidfile, leader="sleep 120", body=""):
-    """A program that starts a descendant (its pid in `pidfile`), holds the output open in it, then runs `leader` (a foreground command)."""
+    """A program that starts a descendant (its pid in `pidfile`, by rename), holds the output open in it, then runs `leader` (a foreground command)."""
     p = tmp_path / "fake.sh"
-    p.write_text(f"#!/bin/sh\n{body}\nsleep 120 &\necho $! > {pidfile}\n{leader}\n")
+    p.write_text(f"#!/bin/sh\n{body}\nsleep 120 &\necho $! > {pidfile}.new\nmv {pidfile}.new {pidfile}\n{leader}\n")
     p.chmod(0o755)
     return p
 
@@ -69,11 +71,10 @@ def cleanup():
             pass
 
 
-def test_a_normal_exit_returns_the_output_and_stops_a_leftover_descendant(tmp_path, cleanup):
-    pidfile = tmp_path / "pid"
+def test_a_normal_exit_returns_the_output_and_stops_a_leftover_descendant(tmp_path, cleanup, pidfile):
     prog = fake_program(tmp_path, pidfile, leader="echo out; echo err >&2; exit 3")
     t0 = time.monotonic()
-    r = group_run.run_captured([prog], 30)
+    r = group_run.run_captured([prog], 120)
     pid = wait_file(pidfile)
     cleanup.append(pid)
     assert (r.returncode, r.stdout.strip(), r.stderr.strip(), r.timed_out) == (3, "out", "err", False)
@@ -81,39 +82,35 @@ def test_a_normal_exit_returns_the_output_and_stops_a_leftover_descendant(tmp_pa
     assert wait_dead(pid)
 
 
-def test_a_timeout_stops_the_whole_group_descendant_included(tmp_path, cleanup):
-    pidfile = tmp_path / "pid"
+def test_a_timeout_stops_the_whole_group_descendant_included(tmp_path, cleanup, pidfile):
     prog = fake_program(tmp_path, pidfile)
-    r = group_run.run_captured([prog], START)
+    r = group_run.run_captured([prog], 0.5)
     pid = wait_file(pidfile)
     cleanup.append(pid)
     assert r.timed_out and r.returncode is None
     assert wait_dead(pid)
 
 
-def test_a_program_that_ignores_sigterm_is_killed_after_the_grace(tmp_path, cleanup):
-    pidfile = tmp_path / "pid"
+def test_a_program_that_ignores_sigterm_is_killed_after_the_grace(tmp_path, cleanup, pidfile):
     prog = fake_program(tmp_path, pidfile, body="trap '' TERM", leader="sleep 120")
     t0 = time.monotonic()
-    r = group_run.run_captured([prog], START, grace=0.5)
+    r = group_run.run_captured([prog], 0.5, grace=0.5)
     pid = wait_file(pidfile)
     cleanup.append(pid)
     assert r.timed_out and wait_dead(pid) and time.monotonic() - t0 < 100
 
 
-def test_card_image_run_program_times_out_with_a_setup_error_and_no_survivor(tmp_path, cleanup):
-    pidfile = tmp_path / "pid"
+def test_card_image_run_program_times_out_with_a_setup_error_and_no_survivor(tmp_path, cleanup, pidfile):
     prog = fake_program(tmp_path, pidfile)
     log = io.StringIO()
     with pytest.raises(SetupError, match="timed out"):
-        ci.run_program(prog, ["read"], log, "a run", timeout=START)
+        ci.run_program(prog, ["read"], log, "a run", timeout=0.5)
     pid = wait_file(pidfile)
     cleanup.append(pid)
     assert wait_dead(pid)
 
 
-def test_the_refused_replay_times_out_with_a_setup_error_and_no_survivor(tmp_path, cleanup):
-    pidfile = tmp_path / "pid"
+def test_the_refused_replay_times_out_with_a_setup_error_and_no_survivor(tmp_path, cleanup, pidfile):
     prog = fake_program(tmp_path, pidfile)
     log = io.StringIO()
     with pytest.raises(SetupError, match="timed out"):
@@ -140,8 +137,7 @@ sys.exit(m.main([]))
     ("card_image_check", "m.run_program({prog!r}, ['read'], io.StringIO(), 'a run', timeout=120)"),
     ("libcard_check", "m.run_refused({prog!r}, 'in', 'out', io.StringIO(), 'message', timeout=120)"),
 ])
-def test_a_terminating_signal_to_the_wrapper_stops_the_program_and_its_descendant(tmp_path, cleanup, module, call, sig):
-    pidfile = tmp_path / "pid"
+def test_a_terminating_signal_to_the_wrapper_stops_the_program_and_its_descendant(tmp_path, cleanup, pidfile, module, call, sig):
     prog = fake_program(tmp_path, pidfile)
     src = WRAPPER.format(tools=str(ROOT / "tools"), pc=str(ROOT / "tools" / "pc"), module=module, call=call.format(prog=str(prog)))
     w = subprocess.Popen([sys.executable, "-c", src], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, cwd=ROOT)

@@ -10,6 +10,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools/orch"))
 import mergetests as mt  # noqa: E402
+import ready_clock  # noqa: E402
 
 PASS = "def test_ok():\n    assert True\n"
 FAIL = "def test_bad():\n    assert False\n"
@@ -168,11 +169,12 @@ def test_an_incomplete_base_run_gives_no_verdict_for_a_new_failure(repo, capsys,
     assert rc == 3 and "NO VERDICT vs BASE" in out and "the BASE run is incomplete" in out, out
 
 
-def test_a_tip_capped_after_an_inherited_failure_fails_whatever_base_shows(repo, capsys, tmp_path):
+def test_a_tip_capped_after_an_inherited_failure_fails_whatever_base_shows(repo, capsys, tmp_path, monkeypatch):
     """mergebase1 review P2 #1: an inherited failing test, then a TIP-only hang cut off by the cap. BASE fails the same test and
     completes; the capped TIP is still a failure (the strict timeout-after-a-failure rule), never 'no new failure over BASE'."""
     hang = "import time\n\ndef test_zhang():\n    time.sleep(600)\n"
     two_commits(repo, {"tests/test_a.py": PASS + FAIL}, {"tests/test_a.py": "# tip\n" + PASS + FAIL + "\n" + hang})
+    ready_clock.popen_ready(monkeypatch, mt, ready_clock.started_nodes("tests/test_a.py::test_zhang"))
     rc, out = run(capsys, "--base-compare", "--cap", "20", "--failed", str(tmp_path / "f"))
     assert rc == 1, out
     last = out.rstrip().splitlines()[-1]

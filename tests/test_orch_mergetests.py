@@ -15,6 +15,7 @@ from pathlib import Path
 
 import pytest
 
+import ready_clock
 from orch_mjs import install
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -429,6 +430,7 @@ if {ignore}:
 else:
     signal.signal(signal.SIGINT, stop)
 print({progress!r}, flush=True)
+open({ready!r}, "w").close()
 time.sleep(60)
 """
 
@@ -443,12 +445,11 @@ def one_file(monkeypatch, tmp_path):
     monkeypatch.setattr(mt, "git", lambda *a: "tests/test_a.py")
 
 
-def fake_slow(monkeypatch, tmp_path, progress, ignore=False, ready=None):
-    fp = tmp_path / "fakepytest"
-    script = FAKE_SLOW.format(progress=progress, ignore=ignore)
-    if ready is not None:
-        script = script.replace("time.sleep(60)", f"open({str(ready)!r}, 'w').close()\ntime.sleep(60)")
-    fp.write_text(script)
+def fake_slow(monkeypatch, tmp_path, progress, ignore=False):
+    """A fake pytest that hangs after PROGRESS. The cap begins once it has armed its handler and printed (ready_clock)."""
+    fp, ready = tmp_path / "fakepytest", tmp_path / "ready"
+    fp.write_text(FAKE_SLOW.format(progress=progress, ignore=ignore, ready=str(ready)))
+    ready_clock.popen_ready(monkeypatch, mt, lambda env: ready.exists())
     fp.chmod(0o755)
     marks = tmp_path / "marks"
     monkeypatch.setenv("MERGETESTS_PYTEST", f"{sys.executable} {fp} {marks}")
@@ -487,27 +488,13 @@ def test_quiet_progress_f_before_the_cap_fails(monkeypatch, tmp_path, capsys):
 def test_a_call_that_ignores_sigint_is_killed_after_the_grace(monkeypatch, tmp_path, capsys):
     one_file(monkeypatch, tmp_path)
     monkeypatch.setattr(mt, "GRACE", 0.5)
-    ready = tmp_path / "ready"
-    marks = fake_slow(monkeypatch, tmp_path, "tests/test_a.py::test_stuck ", ignore=True, ready=ready)
+    marks = fake_slow(monkeypatch, tmp_path, "tests/test_a.py::test_stuck ", ignore=True)
     clock = __import__("time")
-    popen, killpg = mt.subprocess.Popen, mt.os.killpg
+    started, killpg = mt.subprocess.Popen, mt.os.killpg          # returns when the fake is up
     sent, launched = [], []
 
-    def ready_popen(*args, **kwargs):
-        started = clock.monotonic()
-        child = popen(*args, **kwargs)
-        if str(tmp_path / "fakepytest") not in [str(a) for a in args[0]]:
-            return child
-        deadline = started + 120
-        try:
-            while not ready.exists():
-                assert child.poll() is None, "fake pytest exited before readiness"
-                assert clock.monotonic() < deadline, "fake pytest never became ready"
-                clock.sleep(0.02)
-        except BaseException:
-            child.kill()
-            child.wait(timeout=120)
-            raise
+    def timed_popen(*args, **kwargs):
+        child = started(*args, **kwargs)
         launched.append(clock.monotonic())
         return child
 
@@ -516,15 +503,7 @@ def test_a_call_that_ignores_sigint_is_killed_after_the_grace(monkeypatch, tmp_p
             sent.append((pgid, sig, clock.monotonic()))
         return killpg(pgid, sig)
 
-    # Patch only mergetests' own view of subprocess (toolcarry3, timingtests1 review #1): the stdlib module, and with it
-    # subprocess.run's internal Popen and every other caller, stays real; ready_popen still passes non-pytest argv through.
-    class ScopedSubprocess:
-        Popen = staticmethod(ready_popen)
-
-        def __getattr__(self, name):
-            return getattr(subprocess, name)
-
-    monkeypatch.setattr(mt, "subprocess", ScopedSubprocess())
+    monkeypatch.setattr(mt.subprocess, "Popen", timed_popen, raising=False)      # mergetests' own view only
     monkeypatch.setattr(mt.os, "killpg", record_signal)
     assert mt.main(["--base", "B", "--cap", "1"]) == 0
     assert [sig for _, sig, _ in sent] == [signal.SIGINT, signal.SIGKILL]
@@ -614,6 +593,7 @@ def test_real_pytest_hooks_name_a_spaced_failure_and_the_spaced_running_test(mon
                     "@pytest.mark.parametrize('who', ['MML Coder'], ids=['MML Coder'])\ndef test_x(who):\n    assert who == 'x'\n\n\n"
                     "@pytest.mark.parametrize('who', ['MML Coder'], ids=['MML Coder'])\ndef test_y(who):\n    time.sleep(60)\n")
     monkeypatch.setattr(mt, "GRACE", 5.0)
+    ready_clock.popen_ready(monkeypatch, mt, ready_clock.started_nodes("tests/test_a.py::test_y[MML Coder]"))
     assert mt.main(["--base", "B", "--cap", "8", "--failed", str(tmp_path / "f")]) == 1
     out = capsys.readouterr().out
     assert "INCONCLUSIVE" not in out and "mergetests: FAILED tests/test_a.py::test_x[MML Coder]" in out, out[-3000:]
@@ -623,10 +603,11 @@ def test_real_pytest_hooks_name_a_spaced_failure_and_the_spaced_running_test(mon
 
 STUCK = """import os, signal, sys, time
 signal.signal(signal.SIGINT, signal.SIG_IGN)
-open(sys.argv[1], "w").write(str(os.getpid()))
 print("tests/test_a.py::test_stuck ", flush=True)
 os.close(1)
 os.close(2)
+open(sys.argv[1] + ".new", "w").write(str(os.getpid()))
+os.rename(sys.argv[1] + ".new", sys.argv[1])
 time.sleep(60)
 """
 
@@ -647,6 +628,7 @@ def test_the_cap_returns_only_once_the_pytest_group_is_gone(monkeypatch, tmp_pat
     pidfile = tmp_path / "pid"
     cmd = mt.pytest_cmd(1.0)
     cmd = [*cmd[:cmd.index("pytest") + 1], sys.executable, str(tmp_path / "stuck.py"), str(pidfile)]
+    ready_clock.popen_ready(monkeypatch, mt, lambda env: pidfile.exists())
     rc, out, _, capped, _ = mt.run_call(cmd, 1.0)
     pid = int(pidfile.read_text())
     try:
@@ -999,7 +981,14 @@ def test_harden3_row1_3_an_unrelated_unreadable_process_is_no_lost_member(tmp_pa
             x.wait()
 
 
-IGNORE_SIGINT = "import signal, time; signal.signal(signal.SIGINT, signal.SIG_IGN); time.sleep(30)"
+IGNORE_SIGINT = "import signal, sys, time; signal.signal(signal.SIGINT, signal.SIG_IGN); open(sys.argv[1], 'w').close(); time.sleep(30)"
+
+
+def ignore_sigint(monkeypatch, tmp_path):
+    """(command, its ready file): the cap begins once it ignores SIGINT."""
+    up = tmp_path / "up"
+    ready_clock.popen_ready(monkeypatch, mt, lambda env: up.exists())
+    return [sys.executable, "-c", IGNORE_SIGINT, str(up)], up
 
 
 def zombie_after_kill(monkeypatch, after):
@@ -1026,12 +1015,13 @@ def test_harden3_row1_3_the_post_sigkill_wait_ends_with_an_unrelated_unreadable_
     real_census = mt.group_census
     try:
         zombie_after_kill(monkeypatch, lambda pgid: real_census(pgid, str(fake_proc(tmp_path / f"proc{pgid}", pgid, other.pid))))
-        monkeypatch.setattr(mt, "KILL_WAIT", 20.0, raising=False)    # raising=False: the pre-fix run shows the hang itself
+        monkeypatch.setattr(mt, "KILL_WAIT", 120.0, raising=False)   # raising=False: the pre-fix run shows the hang itself
         box = []
-        th = __import__("threading").Thread(target=lambda: box.append(mt.run_call([sys.executable, "-c", IGNORE_SIGINT], 0.3)),
-                                            daemon=True)
+        cmd, up = ignore_sigint(monkeypatch, tmp_path)
+        th = __import__("threading").Thread(target=lambda: box.append(mt.run_call(cmd, 0.3)), daemon=True)
         th.start()
-        th.join(10)
+        ready_clock.wait_ready(up.exists)
+        th.join(60)
         assert box, "run_call still waits after SIGKILL"
         rc, _, _, capped, _ = box[0]
         assert capped and rc == -9, box[0]
@@ -1045,7 +1035,7 @@ def test_harden3_row1_3_the_wait_after_sigkill_is_bounded_and_fails(monkeypatch,
     a group that does not empty is a merge-test FAILURE (never a pass or an inconclusive timeout)."""
     zombie_after_kill(monkeypatch, lambda pgid: ({7: "Z"}, True))      # a candidate lost on every scan: never settles
     monkeypatch.setattr(mt, "KILL_WAIT", 0.5)
-    rc, _, err, capped, _ = mt.run_call([sys.executable, "-c", IGNORE_SIGINT], 0.3)
+    rc, _, err, capped, _ = mt.run_call(ignore_sigint(monkeypatch, tmp_path)[0], 0.3)
     assert capped and rc == mt.UNSETTLED and "did not empty" in err, (rc, err)
     monkeypatch.setattr(mt, "run_call", lambda cmd, t, *_: (mt.UNSETTLED, "", "", True, ""))
     monkeypatch.delenv("MERGETESTS_PYTEST", raising=False)
@@ -1156,6 +1146,7 @@ def test_harden4_row5_real_pytest_reason_lines_before_the_cap_are_inconclusive(m
                     "@pytest.mark.parametrize('v', ['a[b]c'])\ndef test_p(v):\n    pytest.skip('skip ] [ 5%')\n\n"
                     "def test_slow():\n    time.sleep(60)\n")
     monkeypatch.setattr(mt, "GRACE", 5.0)
+    ready_clock.popen_ready(monkeypatch, mt, ready_clock.started_nodes("tests/test_a.py::test_slow"))
     assert mt.main(["--base", "B", "--cap", "8", "--failed", str(tmp_path / "f")]) == 0
     out = capsys.readouterr().out
     assert "mergetests: INCONCLUSIVE" in out and "running: tests/test_a.py::test_slow" in out, out[-3000:]
@@ -1396,7 +1387,9 @@ def test_real_xdist_cap_names_the_hanging_tests_kills_the_workers_and_tears_down
     monkeypatch.setenv("MERGETESTS_WORKERS", "2")
     monkeypatch.setenv("PARPY_LEFT", str(tmp_path / "left"))
     monkeypatch.setattr(mt, "GRACE", 10.0)
-    rc = mt.main(["--base", "B", "--cap", "40", "--failed", str(tmp_path / "f")])     # room for both starts on a busy host
+    both = ready_clock.started_nodes("tests/test_a.py::test_hang[MML Coder]", "tests/test_a.py::test_hang[two]")
+    ready_clock.popen_ready(monkeypatch, mt, lambda env: both(env) and len(list(tmp_path.glob("pid-*"))) == 2)
+    rc = mt.main(["--base", "B", "--cap", "10", "--failed", str(tmp_path / "f")])     # counted from both tests hanging
     out = capsys.readouterr().out
     assert rc == 0, out[-8000:]
     line = next(l for l in out.splitlines() if l.startswith("mergetests: INCONCLUSIVE"))

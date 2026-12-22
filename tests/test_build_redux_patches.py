@@ -248,7 +248,7 @@ def test_sourcing_the_script_does_not_run_main():
     # this would try to mkdir a real bin/, check host packages, fetch/clone from GitHub, etc.
     result = subprocess.run(
         ["bash", "-c", f'source "{BUILD_REDUX}"; echo SOURCED_OK'],
-        capture_output=True, text=True, timeout=10,
+        capture_output=True, text=True, timeout=120,
     )
     assert_ok(result)
     assert "SOURCED_OK" in result.stdout
@@ -260,7 +260,7 @@ def test_sourcing_the_script_does_not_run_main():
                                             ("99999999999999999999", "12")])
 def test_jobs_are_clamped_to_1_through_12(value, expected):
     """JOBS reaches every cmake/make -j: any value is clamped to 1..12 (above -> 12; 0, empty, negative, non-number -> 1)."""
-    result = subprocess.run(["bash", "-c", f'source "{BUILD_REDUX}"; clamp_jobs "$1"', "_", value], capture_output=True, text=True, timeout=10)
+    result = subprocess.run(["bash", "-c", f'source "{BUILD_REDUX}"; clamp_jobs "$1"', "_", value], capture_output=True, text=True, timeout=120)
     assert_ok(result)
     assert result.stdout.strip() == expected
 
@@ -270,7 +270,7 @@ def test_the_jobs_variable_the_build_steps_use_is_clamped(env, expected):
     """The real script, sourced with JOBS set as a user would: the value every `-j"$JOBS"` site uses is clamped (no build runs)."""
     import os
     e = {k: v for k, v in os.environ.items() if k != "JOBS"} | env
-    result = subprocess.run(["bash", "-c", f'source "{BUILD_REDUX}"; echo "$JOBS"'], capture_output=True, text=True, timeout=10, env=e)
+    result = subprocess.run(["bash", "-c", f'source "{BUILD_REDUX}"; echo "$JOBS"'], capture_output=True, text=True, timeout=120, env=e)
     assert_ok(result)
     assert result.stdout.strip() == expected
 
@@ -541,6 +541,6 @@ def test_the_jobs_cap_and_clamp_cannot_be_replaced_from_the_environment(env):
     import os
     e = {k: v for k, v in os.environ.items() if k not in ("JOBS", "JOBS_MAX")} | env
     result = subprocess.run(["bash", "-c", f'clamp_jobs() {{ echo 99; }}; export -f clamp_jobs; bash -c \'source "{BUILD_REDUX}"; echo "$JOBS"\''],
-                            capture_output=True, text=True, timeout=10, env=e)
+                            capture_output=True, text=True, timeout=120, env=e)
     assert_ok(result)
     assert 1 <= int(result.stdout.strip()) <= 12
