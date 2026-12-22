@@ -70,6 +70,7 @@ void Shadow_queue_actor_unclamped(u8 *actor, s32 flags8, s32 div64, s32 top2) {
         PS1_ORDER(); /* Read the overlapping actor halfword before updating the count. */
         Shadow_queue_count = count + 1;
         Shadow_queue[slot].drop_height = height - actor_y;
+        PC_HOOK(key_shadow, slot, &Shadow_queue[slot], actor);
     }
 }
 
@@ -100,6 +101,7 @@ void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2) {
         Shadow_queue_radius_bits[n * 6] = flags8 | ((u32)top2 << 14);
         Shadow_queue_drop_height[n * 6] = h - *(u16 *)(actor + 0x16); /* PS1-layout */
         PS1_RAM_REF(s32, Shadow_queue_count) = PS1_RAM_REF(s32, Shadow_queue_count) + 1;
+        PC_HOOK(key_shadow, n, (u8 *)Shadow_queue + off, actor);
     }
 }
 
@@ -124,6 +126,7 @@ void Shadow_queue_at_ground(void *position, s32 radius, s32 spread, s32 angle) {
         Shadow_queue_radius_bits[slot * 6] = radius | (*(u16 *)(pos + 6) << 14); /* PS1-layout */
         Shadow_queue_drop_height[slot * 6] = height - *(u16 *)(pos + 2); /* PS1-layout */
         Shadow_queue_count = Shadow_queue_count + 1;
+        PC_HOOK(key_shadow, slot, (u16 *)Shadow_queue + slot * 6, 0);
     }
 }
 
@@ -140,6 +143,7 @@ void Shadow_draw_queue(void) {
         s32 spread;
         s32 angle;
 
+        PC_HOOK(key_element, 11, slot, &Shadow_queue[slot]);
         packed = Shadow_queue[slot].angle_spread;
         spread = (packed & 0xF000) >> 6;
         angle = packed & 0xFFF;
@@ -147,6 +151,7 @@ void Shadow_draw_queue(void) {
         Shadow_queue[slot].angle_spread = packed >> 14;
         Shadow_draw_queued_quad(&Shadow_queue[slot], packed & 0x3FFF, spread, angle, Shadow_queue[slot].drop_height);
     }
+    PC_HOOK(key_end);
     Shadow_queue_count = 0;
 }
 

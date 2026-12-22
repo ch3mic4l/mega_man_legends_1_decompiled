@@ -34,6 +34,23 @@ static unsigned now;
 static Entry *current;
 static PcInterpKeyCounts counts;
 
+/* N9. What a queue entry's owner was when the game queued it, kept beside
+ * the game's two queues and outside its memory. An entry is believed at the
+ * drawer only if it was written in this pass and still names what the game
+ * drew: the packet's address, or the shadow record's bytes. */
+enum { QUEUE = 256, SHADOWS = 64 };
+typedef struct {
+    const void *prim;
+    unsigned char stamp[12];
+    const unsigned char *owner;
+    uint64_t generation;
+    unsigned kind, ordinal, epoch, why;
+} Pending;
+static Pending queue[QUEUE], shadows[SHADOWS];
+static const unsigned char *stepping;
+static unsigned epoch = 1;
+static PcInterpElementCounts elements[PC_KEY_SITES];
+
 static void clear(Pass *pass) {
     memset(pass->index, 0, sizeof pass->index);
     pass->count = 0;
@@ -49,6 +66,11 @@ void pc_interp_keys_enable(bool enable) {
     pc_interp_keys_enabled = enable;
     memset(slots, 0, sizeof slots);
     counts = (PcInterpKeyCounts){0};
+    memset(elements, 0, sizeof elements);
+    memset(queue, 0, sizeof queue);
+    memset(shadows, 0, sizeof shadows);
+    stepping = NULL;
+    epoch = 1;
     pc_keys_cut();
 }
 
@@ -62,6 +84,8 @@ static void check_area(void) {
 
 void pc_keys_frame(int loading) {
     current = NULL;
+    stepping = NULL;
+    epoch++; /* no allocation record outlives its pass */
     now ^= 1;
     clear(&passes[now]);
     check_area();
@@ -119,6 +143,26 @@ const PcInterpTransform *pc_interp_key_previous(const PcInterpKey *key, PcInterp
     return NULL;
 }
 
+/* Add the key to this pass with the origin's three halfwords and a zero
+ * transform, numbering repeated appearances of one part. NULL when full. */
+static Entry *insert(PcInterpKey *key, const void *origin) {
+    Pass *pass = &passes[now];
+    if (pass->count == CAPACITY) return NULL;
+    unsigned i = bucket(key);
+    while (pass->index[i]) {
+        if (same_part(&pass->entries[pass->index[i] - 1].key, key)) key->draw++;
+        i = (i + 1) % CAPACITY;
+    }
+    current = &pass->entries[pass->count++];
+    pass->index[i] = pass->count;
+    current->key = *key;
+    int16_t xyz[3];
+    memcpy(xyz, origin, sizeof xyz);
+    current->origin = (PcInterpPoint){xyz[0], xyz[1], xyz[2]};
+    current->transform = (PcInterpTransform){0};
+    return current;
+}
+
 void pc_keys_draw(unsigned site, const void *record, unsigned part, unsigned mesh, unsigned geometry, const void *matrix) {
     check_area();
     current = NULL;
@@ -138,11 +182,6 @@ void pc_keys_draw(unsigned site, const void *record, unsigned part, unsigned mes
         counts.unknown_owner++;
         return;
     }
-    Pass *pass = &passes[now];
-    if (pass->count == CAPACITY) {
-        counts.full++;
-        return;
-    }
     const unsigned char *p = record;
     PcInterpKey key = {slot->owner, slot->generation, site, slot->owner[2], part, 0, mesh, 0};
     const unsigned char *origin;
@@ -156,18 +195,10 @@ void pc_keys_draw(unsigned site, const void *record, unsigned part, unsigned mes
         memcpy(&key.model, p + 0x88, 4);
         origin = p + 0x180 + part * 8;
     }
-
-    unsigned i = bucket(&key);
-    while (pass->index[i]) {
-        if (same_part(&pass->entries[pass->index[i] - 1].key, &key)) key.draw++;
-        i = (i + 1) % CAPACITY;
+    if (!insert(&key, origin)) {
+        counts.full++;
+        return;
     }
-    current = &pass->entries[pass->count++];
-    pass->index[i] = pass->count;
-    current->key = key;
-    int16_t xyz[3];
-    memcpy(xyz, origin, sizeof xyz);
-    current->origin = (PcInterpPoint){xyz[0], xyz[1], xyz[2]};
     memcpy(current->transform.r, matrix, sizeof current->transform.r);
     memcpy(current->transform.tr, (const unsigned char *)matrix + 20, sizeof current->transform.tr);
     counts.keyed++;
@@ -178,3 +209,136 @@ void pc_keys_end(void) { current = NULL; }
 const PcInterpKey *pc_interp_key_current(void) { return current ? &current->key : NULL; }
 const PcInterpPoint *pc_interp_key_origin(void) { return current ? &current->origin : NULL; }
 PcInterpKeyCounts pc_interp_key_counts(void) { return counts; }
+
+/* N9: effects, squares, lines, shadows and the pool drawers' models. */
+
+void pc_keys_step(const void *actor) { stepping = actor; }
+
+static const Slot *owned(const unsigned char *owner) {
+    for (unsigned i = 0; i < 256; ++i)
+        if (slots[i].owner == owner) return &slots[i];
+    return NULL;
+}
+
+static Pending *pend(Pending *list, unsigned limit, unsigned index, const unsigned char *owner) {
+    if (index >= limit) return NULL;
+    Pending *p = &list[index];
+    *p = (Pending){.epoch = epoch};
+    const Slot *slot = owner ? owned(owner) : NULL;
+    if (!slot) {
+        p->why = owner ? PC_ELEMENT_UNKNOWN_OWNER : PC_ELEMENT_NO_STEP_OWNER;
+        return p;
+    }
+    p->owner = owner;
+    p->generation = slot->generation;
+    p->kind = owner[2];
+    for (unsigned i = 0; i < index; ++i)
+        if (list[i].epoch == epoch && list[i].owner == owner && list[i].generation == p->generation)
+            p->ordinal++;
+    return p;
+}
+
+/* Effect_take_sprite_primitive and Effect_take_line_primitive: queue entry
+ * `index` is the packet `prim`, taken for the actor being stepped. */
+void pc_keys_prim(unsigned index, const void *prim) {
+    Pending *p = pend(queue, QUEUE, index, stepping);
+    if (p) p->prim = prim;
+}
+
+/* The three shadow queue writers: record `index` as just written, for
+ * `actor`, or for the actor being stepped when the caller gave a position. */
+void pc_keys_shadow(unsigned index, const void *rec, const void *actor) {
+    Pending *p = pend(shadows, SHADOWS, index, actor ? actor : stepping);
+    if (p) memcpy(p->stamp, rec, sizeof p->stamp);
+}
+
+static int16_t half(const unsigned char *p, unsigned offset) {
+    int16_t v;
+    memcpy(&v, p + offset, sizeof v);
+    return v;
+}
+
+static void tally(unsigned site, const PcInterpKey *key) {
+    if (pc_interp_key_previous(key, NULL)) elements[site].joined++;
+    else elements[site].fresh++;
+}
+
+/* The drawers of the two queues, before they read entry `index`. */
+void pc_keys_element(unsigned site, unsigned index, const void *rec) {
+    const unsigned char *p = rec;
+    check_area();
+    current = NULL;
+    bool shadow = site == PC_KEY_SHADOW;
+    if (site == PC_KEY_SPRITE && (p[7] >> 5) != 1) site = PC_KEY_LINE;
+    PcInterpElementCounts *c = &elements[site];
+    c->drawn++;
+    const Pending *q = index < (shadow ? SHADOWS : QUEUE) ? &(shadow ? shadows : queue)[index] : NULL;
+    unsigned why = PC_ELEMENT_NO_RECORD;
+    if (q && q->epoch == epoch && (shadow ? !memcmp(q->stamp, p, sizeof q->stamp) : q->prim == rec))
+        why = q->why;
+    if (why) {
+        c->without[why]++;
+        return;
+    }
+    PcInterpKey key = {q->owner, q->generation, site, q->kind, q->ordinal, 0, 0, 0};
+    int16_t origin[3] = {half(p, shadow ? 0 : 8), half(p, shadow ? 2 : 10), half(p, shadow ? 4 : 16)};
+    if (!insert(&key, origin)) {
+        c->without[PC_ELEMENT_FULL]++;
+        return;
+    }
+    int32_t *tr = current->transform.tr;
+    if (shadow) {
+        tr[0] = (uint16_t)half(p, 8);
+        tr[1] = half(p, 6);
+        tr[2] = half(p, 10);
+    } else if (site == PC_KEY_LINE) {
+        tr[0] = half(p, 0);
+        tr[1] = half(p, 2);
+        tr[2] = half(p, 18);
+    } else {
+        memcpy(tr, p + 24, 4);
+    }
+    tally(site, &key);
+}
+
+/* A handler of Model_slot_draw_handlers at its last load before the packets:
+ * the billboard's view centre (three words) or the stage model's composed
+ * matrix. The owner is the slot whose model block the handler was given. */
+void pc_keys_model(unsigned site, const void *rec, unsigned part, unsigned mesh, unsigned model, const void *data, const void *origin) {
+    check_area();
+    current = NULL;
+    PcInterpElementCounts *c = &elements[site];
+    c->drawn++;
+    const Slot *slot = NULL;
+    for (unsigned i = 0; i < 256; ++i)
+        if (slots[i].model == rec) {
+            slot = &slots[i];
+            break;
+        }
+    if (!slot) {
+        c->without[PC_ELEMENT_UNKNOWN_OWNER]++;
+        return;
+    }
+    PcInterpKey key = {slot->owner, slot->generation, site, slot->owner[2], part, model, mesh, 0};
+    if (!insert(&key, origin)) {
+        c->without[PC_ELEMENT_FULL]++;
+        return;
+    }
+    if (site == PC_KEY_BILLBOARD) {
+        memcpy(current->transform.tr, data, sizeof current->transform.tr);
+    } else {
+        memcpy(current->transform.r, data, sizeof current->transform.r);
+        memcpy(current->transform.tr, (const unsigned char *)data + 20, sizeof current->transform.tr);
+    }
+    tally(site, &key);
+}
+
+PcInterpElementCounts pc_interp_element_counts(unsigned site) {
+    return site < PC_KEY_SITES ? elements[site] : (PcInterpElementCounts){0};
+}
+
+const char *pc_interp_element_reason(unsigned reason) {
+    static const char *const names[PC_ELEMENT_REASONS] = {
+        "keyed", "no_step_owner", "no_record", "unknown_owner", "full"};
+    return reason < PC_ELEMENT_REASONS ? names[reason] : "?";
+}

@@ -4,7 +4,10 @@
 #include "resolve.h"
 
 typedef enum {
-    PC_KEY_PLAYER = 1, PC_KEY_AIR, PC_KEY_JOINT, PC_KEY_PLACED, PC_KEY_UNFLAGGED
+    PC_KEY_PLAYER = 1, PC_KEY_AIR, PC_KEY_JOINT, PC_KEY_PLACED, PC_KEY_UNFLAGGED,
+    /* N9: one key per drawn element. */
+    PC_KEY_BILLBOARD, PC_KEY_STAGE, PC_KEY_SPRITE, PC_KEY_LINE, PC_KEY_SQUARE, PC_KEY_SHADOW,
+    PC_KEY_SITES
 } PcInterpSite;
 
 typedef struct {
@@ -16,6 +19,38 @@ typedef struct {
 typedef struct {
     uint64_t draws, keyed, unknown_owner, unsupported, full, no_previous;
 } PcInterpKeyCounts;
+
+/* N9 elements are counted apart from the N8 parts above. An element without
+ * a sure owner gets no key and one of these reasons, never a stranger's key:
+ * NO_STEP_OWNER  queued while no pool walk was stepping an actor;
+ * NO_RECORD      no allocation record of this pass fits the queue entry (an
+ *                overlay's inline append, or an entry left from an earlier pass);
+ * UNKNOWN_OWNER  the owner has no allocation generation;
+ * FULL           the pass store is full. */
+typedef enum {
+    PC_ELEMENT_KEYED, PC_ELEMENT_NO_STEP_OWNER, PC_ELEMENT_NO_RECORD,
+    PC_ELEMENT_UNKNOWN_OWNER, PC_ELEMENT_FULL, PC_ELEMENT_REASONS
+} PcInterpElementReason;
+
+typedef struct {
+    uint64_t drawn, joined, fresh, without[PC_ELEMENT_REASONS];
+} PcInterpElementCounts;
+
+/* Counts of one N9 site: drawn = handed to the drawer (before its own culls),
+ * joined = its key was in the pass before, fresh = keyed and new. */
+PcInterpElementCounts pc_interp_element_counts(unsigned site);
+const char *pc_interp_element_reason(unsigned reason);
+
+/* What a hit returns for an N9 site (world units, as the game stored them):
+ *   site       origin                transform.tr          transform.r
+ *   BILLBOARD  the record's centre   the view centre       zero
+ *   STAGE      the record's point    as PLACED             as PLACED
+ *   SPRITE     the centre            radius, 0, 0          zero
+ *   SQUARE     the centre            radius, 0, 0          zero
+ *   LINE       the first end         the second end        zero
+ *   SHADOW     x, ground height, z   radius bits, packed angle and spread, drop height
+ * key.part is the element's number among its owner's elements of the pass
+ * (queue elements, shadows) or the handler's number (STAGE). */
 
 /* Enable before boot. Late installation deliberately misses unknown owners
  * until their next allocation. Call cut for a discontinuity detected by N1. */

@@ -12,7 +12,13 @@ import subprocess
 import sys
 import time
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import interp_elements_game as elements  # noqa: E402  (the N9 half)
+
 GAME = Path("build/pc/pc_game")
+# The second route (N9): a fight in the ruin, GAME OVER, the attract demo and the title, from boot.
+FIGHT = Path("config/pc_play_death.press")
+FIGHT_END = 6900
 KEYS = Path("src/pc/features/interp/keys.c")
 END = 26660
 
@@ -53,7 +59,7 @@ def instrument(path, changes):
 void audit_cut(void);
 void audit_frame(int);
 void audit_mesh(unsigned, const unsigned char *, unsigned, unsigned, unsigned, const void *, unsigned);
-"""
+""" + elements.DECL
     source = path.read_text()
     for anchor, code, count in changes:
         if source.count(anchor) != count:
@@ -62,7 +68,46 @@ void audit_mesh(unsigned, const unsigned char *, unsigned, unsigned, unsigned, c
     path.write_text(decl + source)
 
 
+# The stores the fix3 review named as candidate causes of three listed snaps (its P3 1 and 2): each is logged with its
+# pass by the audit run, so the list names the one that fired. Line -> the text that line must hold.
+NOTES = {
+    Path("src/ovl/st03/area_spawns_and_forest_scenes.c"): {
+        970: "player->savedFix.x = 0xEE180000;", 1005: "player->savedFix.x = 0xEE180000;",
+        1097: "player->savedFix.x = 0xEE180000;"},
+    Path("src/ovl/st02/opening_flight_scene.c"): {
+        711: "rec->f1C = 0;", 750: "rec->f1C = 0;", 778: "rec->f1C = 0;", 963: "linked_actor->f1C = 0;"},
+}
+
+
+def note_stores():
+    for path, lines in NOTES.items():
+        source = path.read_text().split("\n")
+        for number in sorted(lines, reverse=True):
+            if source[number-1].strip() != lines[number]:
+                raise ValueError((path, number, source[number-1]))
+            source.insert(number-1, f'audit_note("{path.name}:{number}");')
+        path.write_text("void audit_note(const char *);\n" + "\n".join(source))
+
+
+def notes(output, passes):
+    """Print which logged stores ran on (or one pass before) each of the given passes; every label's total too."""
+    seen = {}
+    for line in output.decode().splitlines():
+        if line.startswith("note pass="):
+            _, tick, label = line.split()
+            seen.setdefault(label, []).append(int(tick.removeprefix("pass=")))
+    expected = {f"{path.name}:{number}" for path, lines in NOTES.items() for number in lines}
+    if not seen or seen.keys() - expected:
+        raise ValueError(("missing or unknown store notes", sorted(seen)))
+    for label in sorted(expected):
+        ticks = seen.get(label, [])
+        print("store", label, "runs", len(ticks), "first", ticks[:1], "last", ticks[-1:])
+    for tick in passes:
+        print("store-at", tick, sorted(label for label, ticks in seen.items() if tick in ticks or tick-1 in ticks))
+
+
 def observe():
+    note_stores()
     main = Path("src/main")
     instrument(main/"pool_alloc.c", [("return slot;", "audit_birth(slot);", 4)])
     instrument(main/"pool_bearing.c", [("return slot;", "audit_birth(slot);", 3),
@@ -94,8 +139,10 @@ def observe():
          "audit_mesh(4, rec, 0, *(u16 *)(rec+42), *(u32 *)rec, SPAD(192), 0);", 1),
         ("Mesh_draw_textured(PS1_P(MeshList, SW(0xE8)),",
          "audit_mesh(4, rec, 0, 0, *(u32 *)rec, SPAD(192), 0);", 1)])
+    elements.observe(instrument)
     KEYS.write_text(KEYS.read_text() + root_guard() +
-                    '\n#define N8_AUDIT\n#include "../../../../tests/interp_keys.c"\n')
+                    '\n#define N8_AUDIT\n#define N9_AUDIT\n#include "../../../../tests/interp_keys.c"\n'
+                    '#include "../../../../tests/interp_elements.c"\n')
 
 
 def build(name):
@@ -120,8 +167,8 @@ def binaries():
     paths = [Path(p) for p in subprocess.check_output(
         ["git", "grep", "-l", "-F", "PC_HOOK(key_", "--", "src/main", "src/ovl"],
         text=True).splitlines()]
-    assert len(paths) == 8
-    saved = {p: p.read_bytes() for p in [*paths, KEYS]}
+    assert len(paths) == 11
+    saved = {p: p.read_bytes() for p in [*paths, KEYS, *NOTES]}
     try:
         build("off")
         KEYS.write_text(KEYS.read_text() + """
@@ -131,7 +178,16 @@ __attribute__((constructor)) static void enable_test(void) { pc_interp_keys_enab
         KEYS.write_bytes(saved[KEYS])
         observe()
         build("audit")
+        # The fight route's observer (N8's Kattelox figures not judged there) and one binary per planted wrong join.
+        audit = KEYS.read_text()
+        other = audit.replace("\n#define N8_AUDIT\n", "\n#define N8_AUDIT\n#define N9_OTHER_ROUTE\n")
+        assert other != audit
+        for name in ["audit2", *elements.PLANTS]:
+            KEYS.write_text(other if name == "audit2" else elements.plant(other, name))
+            build(name)
         KEYS.write_bytes(saved[KEYS])
+        for p in NOTES:
+            p.write_bytes(saved[p])
         for p in paths:
             p.write_bytes(control(saved[p]))
         build("base")
@@ -201,6 +257,8 @@ def run():
             elapsed = time.monotonic() - start
             if name == "audit":
                 require_audit(result.stdout)
+                notes(result.stdout, (18198, 20658, 22272))
+                elements.require(result.stdout, "kattelox")
             if seed:
                 times[name].append(round(elapsed, 4))
             traces[name] = states(path, end)
@@ -211,8 +269,37 @@ def run():
                 compare(traces["base"], traces[name])
                 subprocess.run([sys.executable, "tools/statecmp.py", "lines",
                                 f"build/base-{seed}.jev", f"build/{name}-{seed}.jev"], check=True)
+    fight()
     for name, runs in times.items():
         print(name, runs, "median", statistics.median(runs))
+
+
+def play(name, press, end, tag, **pipes):
+    path = Path(f"build/{name}-{tag}.jev")
+    result = subprocess.run(["build/" + name, "--chd", "disks/us/MEGAMAN_LEGENDS.chd",
+                             "--no-card1", "--no-audio", "--frames", str(end+1),
+                             "--press-file", press, "--jev-log", path, "--jev-step", "1",
+                             "--jev-from", "1", "--jev-end-pass", str(end)], **pipes)
+    return path, result
+
+
+def fight():
+    """N9's second route: the twins, the observer and the three planted wrong joins."""
+    traces = {}
+    for name in ("base", "off", "on", "audit2"):
+        path, result = play(name, FIGHT, FIGHT_END, "fight", check=True,
+                            stdout=subprocess.PIPE if name == "audit2" else None)
+        traces[name] = states(path, FIGHT_END)
+        if name == "audit2":
+            totals, _, _ = elements.require(result.stdout, "death")
+            elements.require_scenes(totals)
+    for name in ("off", "on", "audit2"):
+        compare(traces["base"], traces[name])
+        subprocess.run([sys.executable, "tools/statecmp.py", "lines",
+                        "build/base-fight.jev", f"build/{name}-fight.jev"], check=True)
+    for name in elements.PLANTS:
+        _, result = play(name, FIGHT, FIGHT_END, "fight", stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        elements.require_plant(name, result.returncode, result.stdout, result.stderr)
 
 
 def movement(values):
@@ -319,9 +406,11 @@ def require_audit(output):
         if sum(hist.values()) != pairs:
             raise ValueError(("missing pair evidence", kind))
         origins, roots = Counter(), Counter()
+        widest = 0
         for (part, root, changed, relative), n in hist.items():
             origins[part] += n
             roots[root] += n
+            widest = max(widest, relative)
         ordinary, speed = p95(origins), p95(roots)
         if kind not in LIMITS:
             raise ValueError(("unreviewed kind", kind))
@@ -332,7 +421,8 @@ def require_audit(output):
             if cause != "ordinary":
                 above[cause, changed] += n
         print("distribution", kind, samples, pairs, "part95/max", ordinary, max(origins, default=0),
-              "root95/max", speed, max(roots, default=0), "above", dict(above))
+              "root95/max", speed, max(roots, default=0), "above", dict(above),
+              "relative max/limit", widest, LIMITS[kind][1])
     for event, count in events.items():
         kind, tick, root, changed = event
         if root > root_limit(LIMITS[kind][0]):

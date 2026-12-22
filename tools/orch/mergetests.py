@@ -111,6 +111,7 @@ TEST = re.compile(r"tests/test_[^/]*\.py")
 # the guard pattern in tests/test_orch_mergetests.py finds that is no such scanner goes in that test's NOT_SCANNERS with a reason.
 SCANS = {
     "tests/test_interp_keys.py": ("src/main/", "src/ovl/"),    # all Pool_take_ definitions
+    "tests/test_interp_elements.py": ("src/main/", "src/ovl/"),   # every writer of the effect and shadow queues (N9)
     "tests/test_branches.py": ("tools/",),                      # no operational "master" literal in tools/**.py, **.sh
     "tests/test_branches_servbot.py": ("config/branches.yaml", "config/servbot.yaml"),   # git.base = integration (m7-cutprep1)
     "tests/test_farm_placement.py": ("tools/",),                # no farm-host selection option in any tools/ file
