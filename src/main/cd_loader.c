@@ -2319,6 +2319,7 @@ void Cd_loader_init(void) {
     }
     Cd_cur_request = PS1_A(Cd_request_queue);
     Cd_request_tail = PS1_A(Cd_request_queue);
+    PC_HOOK(timer_loading, 0);
     Cd_state_ticks = 0;
     D_80098968 = 0;
     Cd_chunk_substate = 0;
@@ -3056,6 +3057,7 @@ void Cd_request_finish(void) {
     Cd_chunk_substate = 0;
     Cd_state = 0;
     Cd_request_tail = PS1_A(tail - 1);
+    PC_HOOK(timer_loading, Cd_request_queue[0].kind != 0);
 }
 
 
@@ -3321,6 +3323,7 @@ void Cd_enqueue_4(s32 file, s32 offset) {
     rec->file = file;
     rec->arg8 = offset;
     Cd_request_tail = PS1_A(rec + 1);
+    PC_HOOK(timer_loading, 1);
 }
 
 /* Appends a kind-6 request for file `file`. */
@@ -3330,6 +3333,7 @@ void Cd_enqueue_6(s32 file) {
     rec->kind = 6;
     rec->file = file;
     Cd_request_tail = PS1_A(rec + 1);
+    PC_HOOK(timer_loading, 1);
 }
 
 /* Appends a kind-1 request: read file `file` into the buffer at PS1 address `dest` (arg8). */
@@ -3340,6 +3344,7 @@ void Cd_enqueue_1(s32 file, s32 dest) {
     rec->file = file;
     rec->arg8 = dest;
     Cd_request_tail = PS1_A(rec + 1);
+    PC_HOOK(timer_loading, 1);
 }
 
 /* Appends a kind-2 request (file `file`, state routine index `routine` in arg8, extra word `extra`); when `routine` is 1 the kind-2 requests with routine 1 queued behind the head are removed first, each by shifting the later records down; the scan then steps on without testing the record that moved into the slot, so a match directly after another match stays queued. */
@@ -3369,6 +3374,7 @@ void Cd_enqueue_2(s32 file, s32 routine, s32 extra) {
     tail->arg8 = routine;
     tail->argC = extra;
     Cd_request_tail = PS1_A(tail + 1);
+    PC_HOOK(timer_loading, 1);
 }
 
 /* Two tables in the EXE's data, indexed by the top bits of a chunk id (extent unknown). Their entries are addresses
@@ -3396,6 +3402,7 @@ void Cd_enqueue_4_id(u32 id) {
     node->argC = words[id * 2 + 1] | flag;
     Cd_current_chunk_range.start = CD_CUR()->arg8;
     Cd_request_tail = PS1_A(node + 1);
+    PC_HOOK(timer_loading, 1);
     Cd_current_chunk_range.end = CD_CUR()->argC;
 }
 
@@ -3439,6 +3446,7 @@ void Cd_enqueue_7(s32 sector) {
     tail->kind = 7;
     tail->arg8 = sector;
     Cd_request_tail = PS1_A(tail + 1);
+    PC_HOOK(timer_loading, 1);
 }
 
 /* Appends a kind-7 request for the first sector of file `file`. */

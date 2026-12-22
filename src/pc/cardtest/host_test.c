@@ -19,6 +19,8 @@
 
 #include "card_host.h"
 #include "card20.h"
+#include "../features/play_timer.h"
+#include "runtime.h"
 #include <sys/resource.h>
 #include "mcd.h"
 #include "missing.h"
@@ -1966,6 +1968,44 @@ static int interrupted_import(void *arg) {
     return pc_cardhost_commit(err, sizeof(err)) == -1 && HAS(err, "cannot create") ? 0 : 5;
 }
 
+static uint64_t elapsed;
+static uint64_t virtual_ms(void) { return elapsed; }
+
+static uint32_t timer_run(int enabled) {
+    Card20Extra snapshot;
+    char line[32];
+    elapsed = 5000;
+    pc_timer_init(enabled ? virtual_ms : NULL);
+    pc_hook_timer_start(0);
+    elapsed += 2000;
+    /* START is ordinary elapsed time, with no hook on entry or exit. */
+    elapsed += 3456;
+    pc_hook_timer_loading(1);
+    elapsed += 500;
+    pc_hook_timer_file(1);
+    pc_hook_timer_loading(0);
+    elapsed += 1100;
+    pc_hook_timer_file(0);
+    elapsed += 100;
+    CHECK(pc_timer_read().milliseconds == (enabled ? 5556u : 0u));
+    CHECK(pc_timer_save(&snapshot) == enabled);
+    elapsed += 888;
+    pc_hook_timer_quit();
+    CHECK(pc_timer_read().milliseconds == (enabled ? 5556u : 0u));
+    pc_hook_timer_start(0);
+    elapsed += 360062999;
+    pc_hook_clear_time_screen();
+    elapsed += 10000;
+    pc_hook_clear_time_screen();
+    snapshot = pc_timer_read();
+    CHECK(snapshot.milliseconds == (enabled ? 360062999u : 0u));
+    pc_timer_format(line, sizeof(line), snapshot);
+    CHECK(!strcmp(line, enabled ? "100:01:02" : "00:00:00"));
+    uint32_t hash = 2166136261u;
+    for (size_t i = 0; i < PS1_RAM_SIZE; i++) hash = (hash ^ ps1ram[i]) * 16777619u;
+    return hash;
+}
+
 static void test_player_import(void) {
     static uint8_t original[MCD_SIZE], disk[MCD_SIZE], data[CARD20_IMAGE];
     const char *src = at("import/card.mcd"), *dst = at("import/card-2.0.mcd");
@@ -1974,6 +2014,9 @@ static void test_player_import(void) {
     int status, fd;
     char out[1024];
 
+    uint32_t control = timer_run(0);
+    CHECK(timer_run(1) == control);
+    pc_timer_init(NULL);
     fresh_model();
     clean("import");
     CHECK_EQ(pc_cardhost_plan_player(0, dst, 0, err, sizeof(err)), -1);
@@ -2046,11 +2089,41 @@ static void test_player_import(void) {
     CHECK_EQ(mcd_find(img, "BASLUS-00603-DASH03", &entry), MCD_OK);
     CHECK(!card20_read(img + entry.block * MCD_BLOCK, &extra));
     CHECK_EQ(cm_close(m, fd), fd);
+    pc_timer_init(virtual_ms);
+    pc_timer_stage(block, NULL);
+    pc_hook_timer_start(1);
+    CHECK(pc_timer_read().milliseconds == 1500 && pc_timer_read().flags == CARD20_IMPORTED);
+    elapsed += 321;
+    fd = cm_open(m, "bu00:BASLUS-00603-DASH04", 1);
+    CHECK_EQ(cm_read(m, fd, data, CARD20_IMAGE), CARD20_IMAGE);
+    CHECK_EQ(cm_close(m, fd), fd);
+    CHECK(pc_timer_read().milliseconds == 1821); /* still awaiting game validation */
+    pc_hook_timer_start(1);
+    CHECK(pc_timer_read().milliseconds == 1500);
+    elapsed += 700;
+    pattern(data, 19, sizeof(data));
     fd = cm_open(m, "bu00:BASLUS-00603-DASH04", 2);
     CHECK_EQ(cm_write(m, fd, data, CARD20_IMAGE), CARD20_IMAGE);
+    CHECK_EQ(cm_close(m, fd), fd);
     pc_cardhost_flush();
     CHECK(!memcmp(save, data, CARD20_IMAGE) && file_is(dst, img));
-    CHECK(card20_read(save, &extra) && extra.flags == CARD20_IMPORTED && extra.milliseconds == 1500);
+    CHECK(card20_read(save, &extra) && extra.flags == CARD20_IMPORTED && extra.milliseconds == 2200);
+    elapsed += 4000;
+    pc_hook_timer_quit();
+    CHECK(pc_timer_read().milliseconds == 2200);
+    fd = cm_open(m, "bu00:BASLUS-00603-DASH04", 1);
+    CHECK_EQ(cm_read(m, fd, data, CARD20_IMAGE), CARD20_IMAGE);
+    CHECK_EQ(cm_close(m, fd), fd);
+    pc_hook_timer_start(1);
+    CHECK(pc_timer_read().milliseconds == 2200 && pc_timer_read().flags == CARD20_IMPORTED);
+    pc_hook_timer_start(0);
+    elapsed += 99;
+    fd = cm_open(m, "bu00:BASLUS-00603-DASH04", 2);
+    CHECK_EQ(cm_write(m, fd, data, CARD20_IMAGE), CARD20_IMAGE);
+    CHECK_EQ(cm_close(m, fd), fd);
+    CHECK(card20_read(save, &extra) && !extra.flags && extra.milliseconds == 99);
+    pc_cardhost_flush();
+    pc_timer_init(NULL);
     fresh_model();
     CHECK_EQ(pc_cardhost_plan_player(0, src, 0, err, sizeof(err)), 0);
     CHECK_EQ(pc_cardhost_commit(err, sizeof(err)), 0);

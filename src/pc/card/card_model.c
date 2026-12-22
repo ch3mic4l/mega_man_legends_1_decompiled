@@ -2,6 +2,7 @@
  * retained captures, "Measured record", "Measured record, T1"), [P] psx-spx, [A] chosen where both are silent (each one is in the doc's list). */
 #include "card_model.h"
 #include "card20.h"
+#include "../features/play_timer.h"
 
 #include <string.h>
 
@@ -371,6 +372,9 @@ int cm_read(CardModel *m, int fd, uint8_t *dst, int n) {
         apply(m, sw_only);
         return -1;
     }
+    if (!f->pos && n == CARD20_IMAGE && card20_save_block(c->img, f->first_block)) {
+        pc_timer_stage(dst, c->player_card ? c->img + f->first_block * MCD_BLOCK : NULL);
+    }
     f->pos += (uint32_t)n;
     take_pending(m);
     apply(m, file_op(c));
@@ -389,13 +393,15 @@ int cm_write(CardModel *m, int fd, const uint8_t *src, int n) {
     uint8_t *save = NULL;
     if (c->player_card && c->img && !f->pos && n == CARD20_IMAGE && card20_save_block(c->img, f->first_block)) {
         save = c->img + f->first_block * MCD_BLOCK;
-        if (!card20_read(save, &extra)) save = NULL;
     }
     if (n < 0 || src == NULL || c->img == NULL || mcd_file_write(c->img, f->first_block, f->pos, src, (uint32_t)n) != MCD_OK) {
         apply(m, sw_only);
         return -1;
     }
-    if (save) card20_seal(save, extra);
+    if (save) {
+        if (pc_timer_save(&extra)) card20_seal(save, extra);
+        else memset(save + CARD20_IMAGE, 0, MCD_BLOCK - CARD20_IMAGE);
+    }
     c->generation++;
     f->pos += (uint32_t)n;
     take_pending(m);

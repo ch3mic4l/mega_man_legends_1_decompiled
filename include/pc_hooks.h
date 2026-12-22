@@ -16,6 +16,13 @@ void pc_hook_idle(int waiting);
 /* the top of the frame loop (Game_run_frame_loop): counts the passes that completed, for `pc_game --frames N` */
 void pc_hook_frame(void);
 
+/* Play time is owned entirely by the PC layer. */
+void pc_hook_timer_start(int restore);
+void pc_hook_timer_loading(int busy);
+void pc_hook_timer_file(int busy);
+void pc_hook_timer_quit(void);
+void pc_hook_clear_time_screen(void);
+
 /* the entry of Pads_update (src/main/game.c): lets opt-in replay options (e.g. --pad-phase-trace) refresh the pad buffer right before the game reads it; does nothing by default */
 void pc_hook_pads_update(void);
 

@@ -1,6 +1,6 @@
 /* The PC game program's entry point (docs/pc-port.md, "Closure" and "pc_game start-up"; M7 tasks 8 and 10).
  *
- *     pc_game [--play [--headless]] [--launcher | --no-launcher] [--cue FILE | --chd FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--rammask FILE [--ramowned FILE]] [--checkpoints N] [--margin N]]
+ *     pc_game [--play-timer] [--play [--headless]] [--launcher | --no-launcher] [--cue FILE | --chd FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--rammask FILE [--ramowned FILE]] [--checkpoints N] [--margin N]]
  *             [--window [--scale N] [--fullscreen] [--audio-latency MS] [--test-late FIRST:COUNT:US]...] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...
  *             [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps] [--perf-log FILE]
  *             [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--trace-state] [--trace-sound]
@@ -150,6 +150,7 @@
 #include "pc_card.h"
 #include "plwork.h"
 #include "clock.h"
+#include "../features/play_timer.h"
 #include "r4.h"
 
 #include "cd_drive.h"
@@ -283,7 +284,7 @@ static int usage(const char *why) {
     fprintf(stderr, "Windows: [--data-root DIR] (default: beside pc_game.exe)\n");
 #endif
     fprintf(stderr, "usage: pc_game --install-desktop | --uninstall-desktop (alone: the Linux app menu entry)\n");
-    fprintf(stderr, "usage: pc_game [--play [--headless]] [--launcher | --no-launcher] [--cue FILE | --chd FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--rammask FILE [--ramowned FILE]] [--checkpoints N] [--margin N]]\n"
+    fprintf(stderr, "usage: pc_game [--play-timer] [--play [--headless]] [--launcher | --no-launcher] [--cue FILE | --chd FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--rammask FILE [--ramowned FILE]] [--checkpoints N] [--margin N]]\n"
                     "                [--window [--scale N] [--fullscreen] [--audio-latency MS] [--test-late FIRST:COUNT:US]...] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...\n"
                     "                [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps] [--perf-log FILE]\n"
                     "                [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--pad-phase-trace FILE] [--trace-state] [--trace-sound]\n"
@@ -746,6 +747,17 @@ static int desktop_command(int install) {
 }
 #endif
 
+static uint64_t virtual_ms(void) {
+    return pc_clock_now() / 9; /* 9000 ticks per second */
+}
+
+static void report_timer(void) {
+    char text[32];
+    Card20Extra time = pc_timer_read();
+    pc_timer_format(text, sizeof(text), time);
+    fprintf(stderr, "pc_game: play time %s%s\n", text, time.flags & CARD20_IMPORTED ? " (imported)" : "");
+}
+
 int main(int argc, char **argv) {
 #ifdef PC_GAME_LAUNCHER
     if (argc == 2 && (strcmp(argv[1], "--install-desktop") == 0 || strcmp(argv[1], "--uninstall-desktop") == 0)) {
@@ -792,6 +804,7 @@ int main(int argc, char **argv) {
     PcFrontendOptions fe_opts;
     PcUserPaths user_paths;
     PcUserConfig user_config;
+    int show_timer = 0;
     int player = argc == 1, headless = 0, config_created = 0;
 
 #ifdef PC_GAME_LAUNCHER
@@ -831,6 +844,8 @@ int main(int argc, char **argv) {
         } else if (strcmp(argv[i], "--data-root") == 0 && i + 1 < argc) {
             i++; /* validated before defaults were constructed */
 #endif
+        } else if (strcmp(argv[i], "--play-timer") == 0) {
+            show_timer = 1;
         } else if (strcmp(argv[i], "--headless") == 0) {
             headless = 1;
         } else if (strcmp(argv[i], "--fullscreen") == 0) {
@@ -1533,6 +1548,8 @@ int main(int argc, char **argv) {
     pc_frontend_audio(frontend, audio);
     pc_kernel_init();
     pc_clock_reset();
+    if (player || show_timer) pc_timer_init(fe_opts.window ? pc_video_ticks_ms : virtual_ms);
+    if (show_timer) atexit(report_timer);
     if (audio != NULL) {
         /* before the first vblank: the sound clock anchored now, so the frames put are floor(ticks x 49 / 10) of this run (sound_clock.h) */
         pc_sound_reset();
