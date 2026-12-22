@@ -330,7 +330,9 @@ pc:
 # GPU, the difference table, the tolerance as the exit status (needs a Vulkan driver; a software one will do: VK_SWDRIVER=1 unpacks
 # the pinned Mesa CPU driver beside the headers and uses it, for a machine or job image without any driver; VK_REPORT=1: the table only).
 # After it the negative control: the same scenes with one wrong pixel after a 20h (flat triangle) command on the Vulkan side must end with
-# exit status 1 and exactly 1 differing pixel in the exact classes, or the target fails.
+# exit status 1 and exactly 1 differing pixel in the exact classes, or the target fails. Then the three negative controls of the steep
+# textured polygons (m7-vkcore20afix1; vkcmp.c, --wrong-steep): a far colour on a pixel of the first steep polygon, a wrong pixel beside
+# it, a wrong mask bit on it; each must end with exit status 1 and exactly 1 far pixel.
 .PHONY: pc-vk-sdk pc-vk pc-vk-test
 pc-vk-sdk:
 	$(PYTHON) tools/pc/vk_sdk.py fetch $(if $(VK_ARCHIVES),--archives '$(VK_ARCHIVES)')
@@ -351,6 +353,13 @@ ifndef VK_REPORT
 		if [ $$rc -eq 1 ] && grep -Eq '^  exact classes: [0-9]+ commands, 1 differing pixels ' build/pc/vkcmp/control.txt; then \
 			echo "pc-vk-test: negative control PASS (1 wrong pixel counted, exit status 1)"; \
 		else echo "pc-vk-test: negative control FAIL (exit status $$rc, expected 1 and 1 differing pixel)"; exit 1; fi
+	for kind in far beside mask; do \
+		$(PC_VK_ENV) build/pc/pc_gpuvkcmp --strict --wrong-steep $$kind build/pc/vkcmp/scenes.bin >build/pc/vkcmp/control-$$kind.txt; rc=$$?; \
+		grep -E 'negative control|interpolated classes|not tested|the tolerance' build/pc/vkcmp/control-$$kind.txt; \
+		if [ $$rc -eq 1 ] && grep -Eq '^  interpolated classes: .* differ = [0-9.]+ permille; 1 far pixels ' build/pc/vkcmp/control-$$kind.txt; then \
+			echo "pc-vk-test: steep negative control $$kind PASS (1 far pixel counted, exit status 1)"; \
+		else echo "pc-vk-test: steep negative control $$kind FAIL (exit status $$rc, expected 1 and 1 far pixel)"; exit 1; fi; \
+	done
 endif
 
 # The Windows build from Linux (m7-wincfg1; docs/pc-windows.md, "Building"): MinGW-w64, standalone (no `make pc` needed; `make` and
