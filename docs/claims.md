@@ -1036,6 +1036,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane8 | m7-rowproof20afix2 r1: tools/reportlint.py, tools/rowproof.py, tests/test_rowproof.py; reopened for tests/test_rowproof.py after the tip gate failure | released |
 | lane8 | m7-vkscale20afix1 r1: docs/claims.md (own row), src/pc/gpu/vk/gpu_vk.c, src/pc/gpu/vk/shaders/prim.frag, src/pc/gpu/vk/shaders/prim.vert, tests/vk_scale.c, tools/pc/vk_scale.sh, docs/design-2.0/renderer-scale.md, docs/design-2.0/renderer-plan.md (V9 and native readback), docs/commands/pc.md (vk_scale.sh), local test: lane tip (orchestrator) | live |
 | lane8 | m7-evidname20a r1: tools/filenames.py, tools/checksummary.py, tools/commitgate.py, tools/reportlint.py, tools/mjs/gateplan.py, tools/mjs/reportlint_job.py, tools/mjs/verdicts.py, tools/mjs/run.py, tools/mjs/namepreflight_job.py, tools/mjs/fnlcensus_job.py, tools/mjs/portable_pytest.py, tools/renamescope.py, tests/test_filenames.py, tests/test_mjs_contract.py, local test: lane tip (orchestrator) | live |
+| lane8 | m7-evidname20a r1: tools/filenames.py, tools/checksummary.py, tools/commitgate.py, tools/reportlint.py, tools/mjs/gateplan.py, tools/mjs/reportlint_job.py, tools/mjs/verdicts.py, tools/mjs/run.py, tools/mjs/namepreflight_job.py, tools/mjs/fnlcensus_job.py, tools/mjs/portable_pytest.py, tools/renamescope.py, tests/test_filenames.py, tests/test_mjs_contract.py, local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
