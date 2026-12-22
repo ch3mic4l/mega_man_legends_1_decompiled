@@ -25,8 +25,8 @@ downloads them who does not ask for the Vulkan build.
 
 **System packages: none needed** for the Linux build or for the test (the loader `libvulkan1` is already in the MJS job
 image and on every desktop with a GPU driver). **Windows (MinGW):** the same headers and the same generated shader
-headers; the generator passes the same flags. A MinGW compile of the renderer's two files is task V13 below: the job
-image has no MinGW and lanes do not run the Windows PC, so m7-vkbase1 could not prove it.
+headers; the generator passes the same flags. The job image has MinGW and `make win` runs there, but no job has yet
+compiled the renderer's own files with `MML_VK=1` from a fresh configure, and nothing has run on the Windows PC: task V13.
 
 ## What the first stage draws
 
@@ -69,7 +69,7 @@ are ours and run anywhere.
 
 ### Proposed tolerance
 
-The numbers are provisional until the measured table (below) is on record; the form is what is proposed:
+The numbers are provisional until V1 sets them per class from the measured table below; the form is what is proposed:
 
 | Class | Tolerance | Reason |
 |---|---|---|
@@ -84,16 +84,49 @@ rounding. `--strict` makes the exit status 1 when an in-scope class is outside i
 
 ### Measured
 
-See the task report of m7-vkbase1 (`.team` report) for the first table, and "State of the first stage" at the end of
-this note for what was and was not measured when the note was written.
+m7-vkbase1, tip `094507d115`, MJS 261221-164941-a6df9b: N = 1, the 104 synthetic scenes of `pc_gpusoft`, Mesa's CPU driver
+(llvmpipe). In scope; "permille" is the share of the touched pixels that differ, "step" the largest channel difference in
+5-bit steps:
+
+| Code | Class | Commands | With a difference | Pixels touched | Pixels differing | Permille | Step |
+|---|---|---|---|---|---|---|---|
+| 02h | fill | 1811 | 0 | 2678736 | 0 | 0.00 | 0 |
+| 20h | triangle, flat | 8219 | 0 | 90009 | 0 | 0.00 | 0 |
+| 25h | triangle, flat, raw texture | 261 | 58 | 147127 | 2005 | 13.63 | 31 |
+| 28h | quad, flat | 32 | 0 | 32244 | 0 | 0.00 | 0 |
+| 2Ch | quad, flat, texture | 240 | 41 | 374327 | 2198 | 5.87 | 31 |
+| 2Dh | quad, flat, raw texture | 301 | 81 | 354133 | 922 | 2.60 | 31 |
+| 30h | triangle, Gouraud | 484 | 44 | 86706 | 89 | 1.03 | 1 |
+| 34h | triangle, Gouraud, texture | 63 | 63 | 44469 | 11404 | 256.45 | 31 |
+| 38h | quad, Gouraud | 342 | 74 | 277022 | 265 | 0.96 | 1 |
+| 3Ch | quad, Gouraud, texture | 67 | 67 | 97436 | 24317 | 249.57 | 31 |
+| 60h to 7Dh | the 12 rectangle classes | 1219 | 0 | 327233 | 0 | 0.00 | 0 |
+| A0h | upload | 321 | 0 | 5799758 | 0 | 0.00 | 0 |
+
+Exact classes: 11602 commands, 0 differing pixels. Interpolated classes together: 41200 of 1381220 touched pixels, 29.83
+permille.
+
+Two limits are open; both are V1's first work:
+
+- **Textured Gouraud polygons are outside the proposed 6 %.** 34h and 3Ch differ in about a quarter of their pixels. The
+  harness judges the interpolated classes as one sum, so `--strict` passes all the same. The cause is not known.
+- **The texel distance is not tested.** The table above asks that a differing textured pixel equal a texel at most one
+  texel away; the harness only counts the pixel and its colour step.
+
+No game capture has been measured, only the synthetic scenes.
+
+**Negative control:** `make pc-vk-test` runs the harness a second time with `--wrong-pixel 20`: one bit of one pixel is
+flipped in the Vulkan VRAM after a flat triangle. That run must count exactly 1 differing pixel in the exact classes and
+end with exit status 1; otherwise the target fails.
 
 ## What R1 must keep open
 
 For FSR 2.3 / 3.1 (study U2) and for 60 FPS drawing by interpolation (GPU-Q5b: the game's logic stays at 30):
 
-1. **Depth is a slot, not an afterthought.** The vertex format has room for a per-vertex depth and the render pass is
-   built from a description, so R2 can add a depth attachment and a velocity attachment without a new pipeline design.
-   Until R2 the slot carries 0 and no depth test runs: the PS1's painter's order is what the ordering table gives.
+1. **Depth is a planned addition (P3, P4), not there yet.** Today `Vertex` holds integer x and y and no depth,
+   `prim.vert` writes z = 0, and the render pass has one colour attachment. P3 adds the precise position and depth to
+   the vertex, P4 the depth attachment, P6 the velocity attachment. No depth test runs before or after: the PS1's
+   painter's order is what the ordering table gives.
 2. **The 3D pass and the 2D pass stay separable.** FSR must see the 3D picture before the 2D picture (text, menus, HUD)
    is drawn; the user's GPU-Q2 wants 2D pixel-sharp. The decoder already knows which primitives are rectangles and
    which polygons; V9 adds the tag (3D, 2D, overlay) per primitive, decided from the R2 table (a vertex with a GTE
@@ -107,8 +140,8 @@ For FSR 2.3 / 3.1 (study U2) and for 60 FPS drawing by interpolation (GPU-Q5b: t
    state, the R2 record ids) until the next flip, and drawing reads from that list. R1's batch buffer is already
    "decode, then draw"; V10 makes the list outlive the frame. Game code never sees it: game logic, ordering tables and
    `ps1ram` are untouched, and with the option off nothing is kept.
-5. **Jitter.** FSR 2/3 needs a sub-pixel offset per presented frame: the vertex shader takes the scale and offset from a
-   push constant already; the jitter is one more pair there, applied to 3D primitives only.
+5. **Jitter.** FSR 2/3 needs a sub-pixel offset per presented frame: a planned addition of the upscaler work (U2). Today the push
+   constants hold only `scale` and `uv_round`; the jitter adds an offset pair there, applied to 3D primitives only.
 6. **Motion vectors** come from R2's table (the same vertex key in two consecutive frames gives the screen motion);
    primitives without a record get zero motion. R1 only has to keep the key with the vertex (item 4).
 7. **No Vulkan handle is hidden.** `VkDev` exposes instance, physical device, device, queue and family: AMD's kit is
@@ -148,7 +181,7 @@ their owned files do not overlap. All renderer code stays under `src/pc/gpu/vk/`
 |---|---|---|---|---|
 | P1 | The GTE record: a `PC_HOOK` in `src/pc/gte/gte.c` stores sub-pixel x, y and depth for every projected vertex, keyed by the address the screen word is stored to; the table lives outside `ps1ram` and is cleared per frame | `src/pc/features/precise/record.c` (new), the hook lines in `src/pc/gte/gte.c` | none (can start now) | a test proves the game's RAM hash is unchanged with the record on |
 | P2 | The lookup: the sink is told the address of each primitive (the ordering-table walk knows it); hits and misses are counted per primitive class | `src/pc/features/precise/lookup.c` (new), `src/pc/gpu/gpu_select.c` | P1, V8 | hit rate per stage on record |
-| P3 | Precise positions in the vertex shader (the reserved slot), integer fallback on a miss | `shaders/prim.vert`, `gpu_vk.c` (vertex fill) | P2, V9 | no wobble on a turning camera at N = 4; option off = integer positions, harness unchanged |
+| P3 | Precise positions and depth as new vertex fields, read by the vertex shader, integer fallback on a miss | `shaders/prim.vert`, `gpu_vk.c` (vertex fill) | P2, V9 | no wobble on a turning camera at N = 4; option off = integer positions, harness unchanged |
 | P4 | Depth attachment written from the record (no depth test for PS1 order; the buffer is for FSR and the flicker fix) | `gpu_vk.c` (render pass description), `src/pc/gpu/vk/depth.c` (new) | P3 | a depth picture of a stage that looks right |
 | P5 | The misses: the places that copy or compute screen words by hand (`Tile_split_quad` and the like) get their own record calls through `PC_HOOK` | `src/pc/features/precise/`, hook lines in the named game files | P2 | hit rate above the number P2 set as the goal |
 | P6 | Motion vectors from two frames of records; the velocity attachment | `src/pc/gpu/vk/velocity.c` (new), `framelist.c` | P4, V10 | a velocity picture of a moving camera that looks right |
@@ -172,5 +205,4 @@ claim, and the orchestrator does not run two such tasks at once.
 Written by m7-vkbase1; the task's report has the job numbers.
 
 - Build ground: done as described above.
-- Renderer and harness: written; what the jobs proved (compile, link, the table) is in the report. Anything the report
-  marks as not measured is V1's first duty.
+- Renderer and harness: written, compiled and linked on Linux; the table and its open limits are under "Measured" above.
