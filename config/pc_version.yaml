@@ -12,7 +12,11 @@ features:
     text: Fast loading, off unless you turn it on. The game waits less for the disc than the console did.
   - option: game.save_anywhere
     text: Turn on Save anywhere to save from the START menu outside boss fights and locked rooms. When you continue, you start at the entrance you used.
+  - option: game.play_timer
+    text: Show play time during the game, when saving or loading, and at the end. Loading time is excluded. The timer display is off by default.
   - option: graphics.upscaler
     text: FSR 1 upscaler, off unless you turn it on. It enlarges the picture with smooth, sharpened edges.
+  - option: controls.button_pictures
+    text: Show button prompts as shapes or letters, or let the game choose for your controller. Using the keyboard or mouse shows your assigned keys or buttons.
   - text: Mouse buttons and the wheel can be given game buttons in the settings file. Aiming with the mouse is not in yet.
   - text: On Windows, the disc, the settings and the memory cards also work in folders whose names have letters of any language.

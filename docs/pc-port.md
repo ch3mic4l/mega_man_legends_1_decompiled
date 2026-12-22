@@ -953,8 +953,9 @@ buffer is `{00 41 b0 b1}`). No Sony header, library or reference text and no oth
 | `src/pc/cd/cd_drive.{h,c}` | `pc_cd_set_time_hook`: where the drive's own waits spend their time (below) |
 | `src/pc/sdl/pad_sdl.{h,c}` | SDL3 keyboard and gamepad into the mask: the one mapping table; its own archive `libpcsdl.a` (needs the SDL3 headers; `libpcrt.a` does not) |
 | `src/pc/features/input/input.{h,c}`, `input_sdl.h` | the 2.0 input layer ("The 2.0 actions" below): look, OK, mouse bindings; in `libpcsdl.a` |
+| `src/pc/features/aim/aim.{h,c}` | 2.0 mouse and right-stick aim ("2.0 aim" below): the handlers of the game's aim hooks; in `libpcsdl.a` |
 | `src/pc/padtest/padtest.c` | `pc_padtest`, `make pc-test` (no SDL3) |
-| `src/pc/padinput/{padinput,base_pad,actions}.c` | `pc_padinput`, M6 exit test 5, `make pc-test` (SDL3, dummy video driver, virtual gamepad) |
+| `src/pc/padinput/{padinput,base_pad,actions,aim}.c` | `pc_padinput`, M6 exit test 5, `make pc-test` (SDL3, dummy video driver, virtual gamepad) |
 | `src/pc/runtime/sound_clock.{h,c}` | the sound side of the clock (D9 S6, "Sound clock (D9 S6)" below): the 49/10 frame accumulator, the sink, the sequencer tick per vblank; in `libpcrt.a` |
 | `src/pc/cd/xa.{h,c}` (resampler) | `pc_xa_resample`, `pc_xa_to_sound`: XA at 37,800 / 18,900 Hz into the sound sink at 44,100 Hz (D9 S6) |
 | `src/pc/selftest/sound_clock_test.c`, `xa_resample_test.c` | their tests, in `pc_selftest` |
@@ -1011,8 +1012,8 @@ from 16384 of ±32768 away from the centre (a dead zone of half) [A]; up to four
 
 `src/pc/features/input/` adds three actions that are not PS1 buttons: look X, look Y and OK (`docs/design-2.0/controls.md`). `input.h` is what a feature includes (no SDL type);
 `input_sdl.h` is for `src/pc/sdl/`. `pad_sdl.c` hands every event on to it and ORs in the PS1 buttons the player bound to the mouse (none by default). `video.c` attaches the window.
-- **Use:** `pc_input_want(user, actions)` turns an action on, `pc_input_set_screen` says play, text or menu, and `pc_input_pass` once a pass latches the values the getters return. Nothing calls these yet, so
-  the mouse is never captured and the pad bytes are 1.0's.
+- **Use:** `pc_input_want(user, actions)` turns an action on, `pc_input_set_screen` says play, text or menu, and `pc_input_pass` once a pass latches the values the getters return. Only 2.0 aim calls these, and only while it is on
+  ("2.0 aim" below); otherwise the mouse is never captured and the pad bytes are 1.0's.
 - **Look** is in the game's angle units (4096 a turn), whole units with the fraction carried: one unit a mouse count, up to 72 (0x48) a pass from the right stick [A]; right and up are positive.
   The stick has a round dead zone of 8000 of 32767 and a squared curve [A]. Motion is summed between passes and used once.
 - **Relative mouse mode** is on only while look is wanted, the window has the focus and the screen is not a menu.
@@ -1020,9 +1021,48 @@ from 16384 of ±32768 away from the centre (a dead zone of half) [A]; up to four
   Presses come from the events of keys, gamepad buttons and mouse buttons, so one shorter than a vblank counts; a trigger bound to OK has no such event and is looked at once a vblank.
 - **Without the focus** look and OK are neutral on every pass, and nothing pressed or moved then arrives when the focus is back (a button still held is held, not pressed). The pad bytes do not follow this rule:
   they are 1.0's, a background gamepad included.
-- **Wheel:** a notch holds its button for three vblanks and lets go for three; at most four notches wait [A].
+- **Wheel:** a notch holds its button for three vblanks and lets go for three; at most four notches wait [A]. For OK the wheel is counted apart from the pad bytes: only what is turned with the focus,
+  from zero after each focus change, so a part of a notch turned in the background is never part of an OK.
+- **`pc_input_look_mouse()`** says whether the mouse (1) or the right stick (0) looked last; the crosshair asks it.
 
 `pc_padinput` tests it: `base_pad.c` drives random keys, gamepad and mouse input and compares port 1's bytes with a frozen copy of 1.0.1's input code; `actions.c` scripts the actions.
+
+### 2.0 aim
+
+`src/pc/features/aim/` is control scheme 2.0's aim (`docs/design-2.0/controls.md`, option B, hooks 1 to 3): the mouse or the right stick turns Mega Man and aims up and down, and shots go where he
+aims, standing or walking. **Off by default.** Until the option table holds its row it is turned on by the developer switch `pc_game --aim-2.0`; the one place that reads the option is `aim_on()` in
+`aim.c`. Off, `pc_game` installs no handler and no pass start: every hook below returns at once and a run is the same as before the hooks existed.
+- **The 2.0 pitch** is a value `aim.c` keeps (-0x200 .. 0x200, the game's manual limits; up is positive). The game's own pitch field (+0x108 of the player record) is zeroed by the game in several
+  places and is only its copy in the aim stance. It starts at 0 when the option is switched and when the player is placed at a spawn point.
+- **Once a pass:** `pc_game` calls `pc_aim_pass`, then `pc_input_pass`, at the top of each pass (`pc_hooks_set_pass_start`). The look taken there reaches Mega Man only through `PC_HOOK(player_input)`, and
+  a look that hook did not use is dropped at the next top: a scene, a menu or a text box, where the game does not read the pad for him, never sees mouse or stick, also not afterwards.
+  The fraction of a unit the input layer keeps from pass to pass is dropped with it (`pc_input_look_restart`, which is why `pc_aim_pass` comes first): after a scene the first pass that reads the pad
+  turns by its own look alone. Between two passes that both read the pad the fraction stays, so slow motion adds up.
+- **Order at the top of a pass** (`pc_hook_frame`, `src/pc/runtime/hooks.c`): a hook that sets what the features are (an option table that switches one on or off) runs before the pass start above; the
+  pass start runs before the input observer (the scripted pad) and the pass observer (the dumps), which see the pass as the features set it up; the frame bound is last.
+- **The hooks** (`include/pc_hooks.h`; dispatch in `src/pc/runtime/hooks.c`, handlers installed with `pc_hooks_set_aim`):
+
+| Hook | Site | What the handler does |
+|---|---|---|
+| `player_input` | `Player_step_input`, after the pad row is copied into player 0's record (not on the scripted or cleared branch) | heading +0x56 += look X (mod 0x1000), 2.0 pitch += look Y (clamped); the turn buttons (+0x128, +0x12A) are cleared from the four input words |
+| `aim_pitch` | `Actor_action_aim_target`, before each `Camera_set_aim_pitch` call | manual path: +0x108 = the 2.0 pitch, +0x10C = 0 (over what the stance's entry and pitch buttons wrote); lock-on path: the 2.0 pitch = +0x108 |
+| `shot_pitch` | entry of `Camera_get_shot_pitch` | the shot takes the 2.0 pitch, the aim camera up or not |
+| `manual_aim` | `Actor_manual_aim_requested`, after its test of the saved option Game_work +0x56 | manual unless the lock-on button, the game's +0x13E action (L2), is held |
+| `player_placed` | entry of `Player_place_at_spawn` | the 2.0 pitch = 0 |
+
+- **Lock-on** is the game's own and runs only while the lock-on button is held; the aim then carries on from where the lock left it.
+- **Crosshair:** `pc_aim_crosshair()` gives the rotation a shot fired now is launched with (his heading, the 2.0 pitch) and whether it is to be shown: the option is on, the mouse looked last and
+  the game read the pad for him in the last pass. The heading is read from his record when the crosshair is asked for, not kept from hook 1: the mode step that follows the hook in the same pass
+  turns him too (the lock-on turn of the aim stance, the quick turn), and a shot takes the heading of the moment it is spawned (`Player_start_hit_effect` copies +0x56 into the shot's +0x64,
+  `Projectile_init_homing` launches it with that yaw and `Camera_get_shot_pitch()`). Ask after the pass's update, as a draw does. Drawing it is the overlay layer's (m7-overlay20a): **not drawn yet**.
+- **Sensitivity and invert** are the input layer's (`[mouse]` and stick keys of the config file).
+- **Not measured at run time** (no play test was made): which way +0x108 tilts the aim camera (up is taken as positive, as the game's forward button raises it), the look of a turn that skips the
+  turning animation, and turns during modes the game itself never turns in (a ladder, a hit reaction): the hook turns him on every pass that reads the pad.
+
+Tests: `pc_padinput` (`src/pc/padinput/aim.c`: scripted motion and stick values on a record of its own: exact angles per pass, the sum over 300 passes, both pitch limits, the shot's pitch against the
+crosshair, scenes, menus, text boxes and focus loss, and the fraction of a unit across a scene and a text box) and the function tests `Pc_aim_hooks` (the hook sites in the game's C, with
+recording handlers) and `Pc_aim_lockon` (the handlers of `aim.c` itself under the game's aim-stance step, through a lock-on turn, then a shot spawned and launched by the game's code: its
+launch rotation is the crosshair's).
 
 ### Assumptions [A] (all in one place each: `clock.h`, `libetc.c`, `pad.h`, `pad_sdl.h`)
 
@@ -1185,7 +1225,9 @@ is in the header) and `src/pc/runtime/wav_out.{h,c}` (the WAV writer, SDL-free).
 - `--audio-wav FILE`: the frames go to a WAV. FILE follows `--ramhash`'s path rule (`outpath.h`): under `<root>/build` (a
   relative name is relative to the root), no symbolic link in its directory, not a temporary file's name, an existing file a
   plain file with one link; it is checked together with the run's other outputs (never a card's file or a `--ramhash`/
-  `--ramlines` result). A refused or uncreatable FILE is `pc_game: setup error: --audio-wav: ...`, exit 2, before the game starts.
+  `--ramlines` result). All outputs of a run (RAM hash, WAV, flicker log, Jev log and its RAM dumps, `--spu-snaps`' files, pictures,
+  `--perf-log`, cards, the player's settings) are compared in one place, `check_outputs` in `pc_main.c`, before any is opened: two that
+  would be one file are a setup error, exit 2, and the file keeps its contents. A new output option is added there. A refused or uncreatable FILE is `pc_game: setup error: --audio-wav: ...`, exit 2, before the game starts.
 - `--spu-snaps LIST DIR` (D9 S20): at the sequencer tick of each listed vblank (`A,B-C`, at most 512) the reverb work area goes
   to `DIR/spuram-V.bin` and one line (buffer address, the unit's frame, `vLOUT`/`vROUT`, EON, SPUCNT, mBASE) to `DIR/snaps.txt`;
   DIR must exist under `build/`. Read only (sound, clock and game unchanged); needs a sink (a WAV or the device), else a setup
@@ -2339,7 +2381,7 @@ page all read that table; a feature asks `pc_option(PC_OPT_...)` and keeps no se
 * **Command line.** An unknown key or value is a usage error (exit 2); a greyed one is accepted with one warning line. Developer runs do not
   read the config file and start from the defaults, with which every feature reads as off.
 
-`game.fast_loading` (`src/pc/features/fast_loading/`) sets what `--cd-timing off` sets ("The default since 2026-11-11"). `--cd-timing`
+`game.fast_loading` during stage or area entry sets what `--cd-timing off` sets ("The default since 2026-11-11"). `--cd-timing`
 fixes the timing of its run: the config file's `game.fast_loading` is then ignored, and giving both on the command line is a usage error.
 Tests: `tests/test_option_table.py`.
 
@@ -2649,6 +2691,69 @@ opening text scrolling by line (white, anti-aliased, over the sea and clouds, re
 shaded primitives and the sky background render; no garbage and no gap is visible. The PRESS START screen and the New Game menu are later than the point
 where `pc_game` stops (the Redux boot smoke's title is at its frame 1805, `make smoke`'s first-stage screenshots show the player in a dark room); the
 pixel comparison with Redux at one game frame is task 17, not this one.
+
+### Overlay layer
+
+2.0's layer over the finished picture (m7-overlay20a; `docs/design-2.0/renderer.md`, option O): text, message windows, filled boxes, ring
+segments and pictures at the window's own resolution, for the skip prompt, the play timer, the crosshair and the save messages. Nothing uses
+it yet, so nothing draws by default. No game hook: it reads the game's font from the software VRAM and four tables of the game, writes
+neither the game's memory nor the VRAM, and the dumps never hold it.
+
+- **Interface** (`src/pc/features/overlay/overlay.h`, no SDL type): a feature fills a `PcOverlay`, a fixed-size list. An item hangs from a
+  corner (or the centre) of the shown picture; every length is a fraction of the picture's height, so nothing is stretched, also in the
+  `stretch` fit. `pc_overlay_item_draw` turns an item into an RGBA bitmap; a presenter places and blends those bitmaps, and mixes a
+  window's inside with the picture ("A window's inside" below), so another presenter needs its own version of
+  `src/pc/sdl/overlay_sdl.c` and nothing else.
+- **SDL presenter:** `pc_video_set_overlay` names the list; `pc_video_present` draws it between the game's texture and
+  `SDL_RenderPresent`. Each item keeps a texture and is drawn again only when its look or the picture's height changes; moving it costs
+  nothing. An empty list makes no SDL call and no allocation. An item that fails is left out with one message; the game goes on.
+- **Font and window style** are the game's (user 2026-12-21), so the layer matches the game's message boxes. `pc_overlay_font_read` takes the
+  letters from the font page at VRAM (960, 256) while the game runs, their steps from `Moji_glyph_advances`, the palette through
+  `Moji_colour_cluts[0]` and the window's colours from `Moji_window_colours` and `Moji_window_gradients`. Nothing of it is in git or in the
+  program: `overlay_font.c` holds only which text code shows which character. A feature calls it before it fills its list; it costs one
+  comparison while nothing changed. Size `PC_OVERLAY_GAME_TEXT` is the game's own text size; letters are enlarged without smoothing.
+- **A window's inside** is the game's operation, per channel, on whatever lies behind the window: B minus one colour, not below 0, then the
+  mean of that and a second colour (m7-overlay20afix1). `pc_overlay_item_inside` gives the area and both colours; the presenter does the two
+  steps there first, then blends the item's bitmap, which holds only the frame, over it.
+  - A renderer with blend modes draws two flat quads: a reverse-subtract blend (destination minus source), then an ordinary blend at alpha
+    128. It works in 8 bits and the game in 5, so a channel can end up to one 5-bit step higher. OpenGL takes the subtracting mode only when
+    colour and alpha use the same operation.
+  - SDL's software renderer has no such mode (`SDL_SetRenderDrawBlendMode` refuses it): the presenter reads back what is drawn there so
+    far, mixes it with `pc_overlay_inside_mix` in the game's 5-bit arithmetic and draws the result. Over the game's own picture this is exact.
+  - The Vulkan presenter (`src/pc/gpu/vk/present.c`) draws no overlay yet. It needs two pipelines for flat quads after the picture:
+    `VK_BLEND_OP_REVERSE_SUBTRACT` with both colour factors `ONE` and `taken` as the colour, then `VK_BLEND_OP_ADD` with constant factors of a
+    half and `added`; alpha keeps the destination's. Then the bitmaps, premultiplied (`ONE`, `ONE_MINUS_SRC_ALPHA`), all in list order and
+    into a UNORM target (an sRGB one would blend other numbers).
+- **Our own letters:** a character the page lacks, and every character until the game has loaded its page (or while something else lies
+  there), gets a cell drawn from our own strokes in the same palette. No font file and no licence notice.
+- **Test card:** `pc_game --window --overlay-test-card`. `tests/test_pc_overlay.py` checks its pixels at two window sizes in each fit
+  mode, the work done by an empty layer, and equal RAM, VRAM and pictures over the first 700 vblanks of the boot with the card on and off.
+  It also checks a window's inside over five backgrounds and every level of each channel, and each window of the running game (New Game to
+  the first ruin) against ours over the same picture, with the software renderer and, given a Vulkan driver, with SDL's Vulkan one.
+
+### Flicker capture
+
+A developer option, off by default (m7-flickcap1; `docs/design-2.0/renderer.md`, "F. Flicker"; results: `docs/design-2.0/flicker.md`):
+`pc_game --flicker-log FILE [--flicker-passes FIRST:LAST]`, FILE under `build/`. It says which patches of the picture changed and came back
+within 8 passes, and why. `tools/pc/flicker_report.py FILE` sums a log up. Not together with `--dump-gpu-at` (both use the GPU's one tap).
+
+- **What it watches** (`src/pc/features/flickcap/`): the GPU's input (tap and ordering-table sink), the last four painters of every pixel
+  (`gpu_soft_set_history`), and the drawing code's reports: `PC_HOOK(draw_tile)`, `draw_source` and `draw_reject` in `world_draw.c`, `shadow.c`
+  and `model_tables.c`, which name the object being drawn, its depth, and each face or object left out. It writes no game memory:
+  `tests/test_pc_flickcap.py` compares the RAM hash at 13 checkpoints of a new game with the capture on and off.
+- **`P` line, one per pass:** moment, vblank, the buffer shown and the one drawn into, the table walked and the pass that built it, counts of
+  packets, primitives, `dropped_size`, clamped vertices, polygons torn by the drawing offset (`wrap_prims`), near rejects (objects, model
+  faces), faces culled with a corner too near to project, tile lists cut short, model faces rejected as off screen though their box is on it,
+  order changes, detail-level switches (and those that went back), pixels nothing painted, and flicker pixels by cause.
+- **`timing` column:** `D` the shown buffer is the one drawn into, `W` it is not the one of the last picture, `S` no change of buffer, `T` the
+  table walked is not the one the last pass built; `-` in step.
+- **`F` line, one per patch of 24 pixels or more** that came back: the passes, pixels, cause, box, what was there and what stood there instead
+  (`kind:id:command:texture box`; a tile's id is its cell, any other the record's PS1 address). The causes are listed in `flickcap.h`.
+- **Limits:** a packet is named after the last source reported before it, so what an overlay draws with its own code carries the id of a map model or
+  object before it. `moved` is motion, not flicker, and the report leaves it out, unless most of the picture is back after exactly one pass, pass after pass:
+  then two pictures take turns, and the report names the span (`alternating`). A cause is that of the change in the drawing, not a judgement
+  that it is a fault: blinking lights and an actor's invulnerability blink show up too (`shade`, `srcgone`). At most four layers a pixel are
+  known, so `cover` can hide an order swap deeper down.
 
 ## Boot-rung RAM comparison
 
@@ -3478,3 +3583,24 @@ The AST rule `extern-bounds` is active in `tools/pc/pc_check.py` (`make pc-check
 3. **Decl-vs-decl overlapping ranges (Pass 3a):** any pair of distinct `extern` names (`G1 != G2`) accessed in the same function whose resolved PS1-address byte ranges (constant offset + access width, bounded fixed-array range, or call-arg reach) intersect and where at least one access is a store or non-`const` call argument. Baseline: **129 pairs** (Pass 3b `R3-unbounded` dynamic-index proximity pairs stay census-only to avoid noise from unrelated adjacent globals).
 - **Total acknowledged baseline:** **187 sites/pairs** (47 + 11 + 129, across 60 files; 0 new sites allowed without acknowledgement; runtime caller-pointer overlaps such as `func_8002C8CC` remain outside static detection and rely on the unsized `[]` view or `PS1_P` pattern and `gcc-12`/`gcc-13` testing).
 - **Fix candidates for a later task (not fixed here):** the **R1** and **R2** sites in `config/pc_lint_acknowledged.yaml` — Pass 1 R1-high (3: `Camera_scene_step`, `Card_screen_step`, `St09_update_pacing_object`) and R2-medium (1: `St0a_setup_area_locks`), Pass 2 P2/R2-neg (11 across 8 `src/main` functions), and Pass 3a R1-exact-rw (84), R1-exact-call (16), R2-dyn-rw (19), R2-call-call (10).
+
+### Fast loading
+
+`pc_game --fast-loading` is shorthand for `--option game.fast_loading=on` (default off).
+**Fast loading** — Spend less time waiting for areas to load.
+
+The game thread samples the setting when it first sees stage entry or area
+spawn (states 1 and 2). A change through the option table takes effect
+on the next transition. The title stage keeps its normal timing. During a
+load the CPU and seek switches use the `--cd-timing off` settings. The next
+state restores the previous switches. This preserves the separate developer
+switch for comparisons.
+
+The drive still delivers every sector. The window pumps events but skips
+conversion, presentation and pacing during queued reads with no picture
+fade, mixer fade, playing area sequence or observed XA stream in that load.
+Frame dumps, WAV capture and the virtual clock continue. During an unpaced interval
+the live output replaces only consumed frames, fading the old tail over 256 frames
+and fading in the resumed audio without building up a queue. The speedup comes from avoiding
+the real-time presentation wait, so headless pass counts alone cannot
+measure it. Scripts keyed to absolute passes can move when CPU timing changes.

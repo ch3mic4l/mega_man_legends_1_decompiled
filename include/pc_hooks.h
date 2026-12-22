@@ -7,6 +7,18 @@ void pc_hook_save_spawn(const void *request);
 void pc_hook_save_modal(void);
 void pc_hook_save_pack(unsigned char *image);
 
+void pc_mash_text_enable(int on);
+void pc_hook_mash_input(unsigned held, unsigned edge);
+typedef struct { unsigned remaining; int printing; } PcMashPass;
+PcMashPass pc_mash_begin(void *window);
+int pc_mash_step(PcMashPass *pass, void *window);
+
+/* Locals and loop exits belong to the current window only. */
+#define pc_hook_mash_begin(r) PcMashPass mash = pc_mash_begin(r)
+#define pc_hook_mash_step(r) if (pc_mash_step(&mash, r)) break
+#define pc_hook_mash_glyph(r) if (mash.printing) (r)->cnt = 0
+#define pc_hook_mash_hold() if (mash.printing || !mash.remaining) break
+
 /* The PC_HOOK(name) calls of the shared game code (include/version.h): VERSION_PC only. Each hook is a function of the PC runtime
  * (src/pc/runtime/hooks.c) that does nothing until the program installs a handler. */
 
@@ -31,6 +43,21 @@ void pc_hook_clear_time_screen(void);
 
 /* the entry of Pads_update (src/main/game.c): lets opt-in replay options (e.g. --pad-phase-trace) refresh the pad buffer right before the game reads it; does nothing by default */
 void pc_hook_pads_update(void);
+
+/* 2.0 mouse and right-stick aim (docs/design-2.0/controls.md, option B; src/pc/features/aim/aim.h). All five do nothing, and the two that
+ * answer return 0, until pc_game installs the feature's handlers and the option is on. `rec` is the player's record.
+ *   player_input: Player_step_input (src/main/actor_actions.c), right after the pad's input row is copied into player 0's record; not on
+ *     the scripted or the cleared branch. The pass's look turns him and moves the 2.0 aim pitch; the game's turn buttons are cleared.
+ *   aim_pitch: Actor_action_aim_target, right before each of its two Camera_set_aim_pitch calls. lock_on 0 (the manual path): the record's
+ *     pitch +0x108 becomes the 2.0 pitch and its speed +0x10C 0; lock_on 1: the 2.0 pitch becomes the record's.
+ *   shot_pitch: the entry of Camera_get_shot_pitch (src/main/camera.c). Nonzero: *pitch is the pitch the shot takes.
+ *   manual_aim: Actor_manual_aim_requested, after its test of the saved option Game_work +0x56. Nonzero: *manual is the answer.
+ *   player_placed: the entry of Player_place_at_spawn (src/main/game_states.c): the 2.0 pitch starts at 0. */
+void pc_hook_player_input(void *rec);
+void pc_hook_aim_pitch(void *rec, int lock_on);
+int pc_hook_shot_pitch(int *pitch);
+int pc_hook_manual_aim(void *rec, int *manual);
+void pc_hook_player_placed(void *rec);
 
 /* The CPU-time model (`pc_game --cd-timing cpu`, pc_game's default since 2026-11-11, src/pc/runtime/cpu_time.h; while it is off all five do nothing): one byte of Cd_state_read_chunks's
  * byte-copy loops (src/main/cd_loader.c, its three `*dst++ = *src++` loops), one whole sector its ring loop copies with Memory_copy_blocks32, one
@@ -125,5 +152,24 @@ void pc_run_end(unsigned char *actor, PcBuster shot);
 #define pc_hook_run_end(a) pc_run_end(a, shot)
 int pc_run_can_interact(unsigned char *actor);
 #define pc_hook_run_interact(a) do { if (pc_run_can_interact(a)) return 1; } while (0)
+
+/* What the drawing code of main (src/main/world_draw.c, shadow.c, model_tables.c) is about to draw and what it leaves out, for the flicker capture
+ * (src/pc/features/flickcap/). They only report: no game state is read back or changed, and without an observer they return at once.
+ * draw_tile: the map cell `cell` (x in bits 8..15, y in bits 0..7) at centre depth `depth`, before its detail level is taken from that depth.
+ * draw_source: the object whose packets follow (`obj` its record), at `depth`.
+ * draw_reject: something of the source last named is not drawn, for the reason PC_DRAW_* below; `depth` the depth tested (or, for PC_DRAW_LIST_CULL,
+ * the faces left), `uv01` / `uv23` the face's four texture halfwords as the packet would carry them (0: not known). */
+enum { PC_DRAW_NONE, PC_DRAW_TILE, PC_DRAW_MODEL, PC_DRAW_OBJECT, PC_DRAW_SPRITE, PC_DRAW_SHADOW, PC_DRAW_PLAYER };
+enum {
+    PC_DRAW_OBJECT_NEAR = 1,    /* the object (or sprite) is nearer than its threshold, or beyond the far limit (`depth` tells) */
+    PC_DRAW_FACE_NEAR,          /* a model face whose deepest corner is under 0xC1 */
+    PC_DRAW_FACE_CULL,          /* a face turned away by the winding test */
+    PC_DRAW_LIST_CULL,          /* the same in a subdivided tile, which ends the tile's whole face list */
+    PC_DRAW_FACE_SCREEN,        /* a model face with no corner and no diagonal midpoint on the screen */
+    PC_DRAW_REASONS
+};
+void pc_hook_draw_tile(unsigned cell, int depth);
+void pc_hook_draw_source(int kind, const void *obj, int depth);
+void pc_hook_draw_reject(int reason, int depth, unsigned uv01, unsigned uv23);
 
 #endif /* PC_HOOKS_H */

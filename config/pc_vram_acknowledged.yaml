@@ -35,6 +35,10 @@ scenes:
     items: [R3]
     note: "psx-spx applies the E6h mask settings to the transfers; Redux's transfers ignore them"
     px: 1789
+  line-copy-read:
+    items: [R2, R3]
+    note: "Redux restarts crossing copy and read axes at zero and ignores E6h on copies; gpu_soft wraps and applies E6h"
+    px: 29
   xfer-vram-size-w0:
     items: [R5]
     note: "psx-spx: a copy of width 0 moves the maximum; Redux copies nothing"

@@ -246,16 +246,16 @@ the player's older saves and the import path limit but do not remove.
 - **The stopped value** is what the end screen shows. A save made after the stop stores it. A save made during the
   ending before the stop (if the game offers one there: not checked) stores the running value, like any other save.
 - **Not possible?** Nothing found says so: the timer is outside game memory and already runs through scenes, stage
-  changes and loading, and the ending is those. The open point is only the unmeasured length (table above), which
+  changes and the ending, pausing for loads. The open point is only the unmeasured length (table above), which
   changes no design.
 - **New Game** sets it to 0. **A load** sets it to the loaded save's extension value (found by matching the loaded
   image's checksum words against the card's extension records), or, with no extension, to the game's play time. So
   time played after the last save and then lost to a game over or a quit is not counted: the same rule as the game's
-  own counter (question 3 below).
+  own counter (SAVE-Q3 below).
 
 #### Where it is shown
 
-- **On screen (option, off in 1.0 mode; answered Q6):** `HH:MM:SS` in the bottom right, drawn by the overlay layer over
+- **On screen (option, off by default; answered Q6):** `HH:MM:SS` in the bottom right, drawn by the overlay layer over
   the finished picture at display resolution (the layer the skip prompt uses; the prompt sits above it, skip decision
   Q6). Hours simply grow past 99. Hidden on the title screen. **Size:** 1 to 2 coder-days once the overlay layer exists.
 - **In the load menu (answered Q6):** while the cursor is on a slot of the load (or save) screen, the overlay shows
@@ -322,32 +322,18 @@ ignores, and "never alter a 1.0 save" becomes a property of which file is open, 
 
 What would change it: if the user wants the exact spot (they said it may follow later), D is the only sound way and it
 is its own task. If the user wants more than five saves a card, F3. If the user wants one time on the end screen, not
-two, E2 or E3 (question 2).
+two, E2 or E3 (SAVE-Q2).
 
-## Open questions for the user
+## Decisions (user, 2026-12-06, updated 2026-12-21)
 
-1. **Does 2.0 always use its own card, even with "save anywhere" off?** Recommended: yes. Which card is used is set at
-   start (launcher: "Saves: 2.0 files / 1.0 card"); with the 1.0 card every 2.0 save feature and the timer are off.
-   Otherwise turning an option on in mid-game would have to swap cards under the game.
-2. **The end screen and when counting ends: add the 2.0 time to the game's own clear-time screen (E1), or a new screen
-   after it (E2)?** Recommended: E1, with both times labelled. Either way the 2.0 timer counts the whole ending and
-   stops when its screen comes up: with E1 when the game's clear-time screen appears (the last screen of the ending;
-   the time spent reading it is not counted), with E2 when our screen appears after it. The game's own clear time
-   will differ from the 2.0 time: it counts passes, not seconds, and it stops earlier, when the ending's first scene
-   starts.
-3. **After a game over or a quit, does the timer go back to the last save's value?** Recommended: yes, like the game's
-   own counter; the end screen then shows the time of the playthrough as saved, across sessions. The alternative
-   (count every second ever played) needs a second number kept outside the saves.
-4. **Does the timer run in the START menu and while loading?** Recommended: yes to both (real time, as decided; the
-   game's own counter also runs there).
-5. **An imported 1.0 save has no 2.0 time.** Recommended: start from the game's own play time and mark the save
-   "imported", so the end screen can say the time is partly the game's count.
-6. **The Save entry: a real menu item (M1) or a prompt line on the START menu (M2)?** Answered: **M1** (user,
-   2026-12-21), shown only while save anywhere is on. This supersedes the earlier answer, M2 (SAVE-Q6, 2026-12-06).
-7. **Where saving is refused, show the entry greyed out with the reason, or hide it?** Recommended: greyed out with the
-   reason (the rule already chosen for upscalers).
-8. **Saving at a save point in 2.0 mode with "save anywhere" on: exact spot (as 1.0) or the entrance?** Recommended: as
-   1.0 (the hook acts only for saves started from the menu), so a save point behaves the same in both modes.
+1. **SAVE-Q1.** Always use separate 2.0 cards. Import reads the original card without changing it.
+2. **SAVE-Q2.** E1 adds the labelled real time to the original clear-time screen. Stop when it opens.
+3. **SAVE-Q3.** Game over or quit returns the timer to the last saved value.
+4. **SAVE-Q4.** Count START menu time. Exclude disc and file loads, including fast loads.
+5. **SAVE-Q5.** Start an import from the game counter and show “imported” on the slot and end screen.
+6. **SAVE-Q6.** M1, an ordinary START entry when save anywhere is on, supersedes M2 (2026-12-21).
+7. **SAVE-Q7.** Grey out an unavailable Save entry and explain why.
+8. **SAVE-Q8.** Save points retain the exact position even with save anywhere on.
 
 Implementation follow-ups include the boss room census and the overlay layer’s place in the renderer’s frame (study 3/4).
 

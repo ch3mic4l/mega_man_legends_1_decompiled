@@ -54,6 +54,19 @@ def test_the_1_0_1_program_comes_from_its_archive(tmp_path, monkeypatch):
     assert p20.main(['--dir', DIR, '--old', str(tmp_path / 'none.zip')]) == 2
 
 
+def test_without_a_disc_none_is_staged(tmp_path, monkeypatch):
+    def step(label, wdir, lines, **kw):
+        assert lines[-1].endswith(r'-File bin\player20.ps1 -NoDisc') and not kw['home_only']
+        assert sorted(kw['inputs']) == ['bin/pc_game.exe', 'bin/player20.ps1', 'cards/legacy.mcd', 'cards/other.mcd']
+        return 0, ['player20: PASS (1 checks, 0 failed)']
+    monkeypatch.setattr(p20.rr, 'ROOT', tmp_path)
+    monkeypatch.setattr(p20.rr.win, 'step', step)
+    assert p20.main(['--dir', DIR, '--no-disc']) == 0
+    with pytest.raises(SystemExit) as stop:
+        p20.main(['--dir', DIR, '--no-disc', '--old', 'x.zip'])
+    assert stop.value.code == 2
+
+
 def test_a_folder_outside_the_task_area_is_refused(capsys):
     assert p20.main(['--dir', r'C:\Users\me']) == 2
     assert 'task folder' in capsys.readouterr().err
@@ -71,7 +84,7 @@ def test_no_script_variable_hides_a_parameter():
     text = (ROOT / 'tools/pc/win/player20.ps1').read_text(encoding='ascii')
     head = re.search(r'^param\((.*?)\)$', text, re.M | re.S).group(1)
     params = {name.lower(): name for name in re.findall(r'\$(\w+)', head)}
-    assert set(params.values()) == {'Exe', 'Disc', 'Card', 'Other', 'Old10'}
+    assert set(params.values()) == {'Exe', 'Disc', 'Card', 'Other', 'Old10', 'NoDisc'}
     code = '\n'.join(line.split('#')[0] for line in text.splitlines())
     assert [name for name in re.findall(r'\$(\w+)', code) if name != params.get(name.lower(), name)] == []
     play = text[text.index('function Play'):text.index('function Case')]

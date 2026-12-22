@@ -6,6 +6,7 @@
 #include "pad_sdl.h"
 #include "../features/input/input_sdl.h"
 #include "video_vk.h"
+#include "overlay_sdl.h"
 
 #include <SDL3/SDL.h>
 
@@ -41,6 +42,8 @@ struct PcVideo {
     u32 tex_w, tex_h;
     u8 *last;               /* the picture of the last present */
     u32 last_w, last_h;
+    const PcOverlay *overlay;  /* drawn over the picture; NULL or empty: nothing */
+    PcOverlaySdl overlay_sdl;
     int pace, quit, pad;
     Uint64 next_ns, last_ns;   /* absolute deadline and last completion */
     Uint64 present_cost_ns[PRESENT_HISTORY];
@@ -350,6 +353,7 @@ drawn:
         set_err(err, err_size, "drawing the picture: %s", SDL_GetError());
         return -1;
     }
+    if (v->vk == NULL) pc_overlay_sdl_draw(&v->overlay_sdl, v->renderer, v->overlay);  /* the Vulkan presenter has no overlay yet */
     if (v->pace) {
         Uint64 now = SDL_GetTicksNS();
         Uint64 due = v->next_ns;
@@ -403,6 +407,10 @@ drawn:
     return 0;
 }
 
+void pc_video_set_overlay(PcVideo *v, const PcOverlay *overlay) {
+    v->overlay = overlay;
+}
+
 void pc_video_measure(PcVideo *v) {
     v->measure = 1;
     fprintf(stderr, "pc_game: perf video=%s renderer=%s vsync=0 target=60Hz\n",
@@ -442,6 +450,7 @@ void pc_video_close(PcVideo *v) {
     if (v->texture != NULL) {
         SDL_DestroyTexture(v->texture);
     }
+    pc_overlay_sdl_free(&v->overlay_sdl);
     SDL_DestroyRenderer(v->renderer);
     pc_video_vk_close(v->vk);
     SDL_DestroyWindow(v->window);
