@@ -59,6 +59,11 @@ typedef struct {
     float uv_round;
 } Push;
 
+/* one pixel of the staging buffer (VK_FORMAT_R8G8B8A8_UNORM: four bytes in this order; `a` holds the mask bit) */
+typedef struct {
+    u8 r, g, b, a;
+} Rgba8;
+
 static struct {
     int ready;
     int failed;
@@ -932,7 +937,7 @@ int gpu_vk_read_vram(u32 x, u32 y, u32 w, u32 h, u16 *out) {
     VkBufferImageCopy c;
     Rect r;
     u32 bytes = w * h * 4u, offset, i;
-    const u8 *src;
+    const Rgba8 *src;
 
     if (!g.ready || g.failed || w == 0 || h == 0 || x + w > VRAM_W || y + h > VRAM_H) {
         return 0;
@@ -955,9 +960,9 @@ int gpu_vk_read_vram(u32 x, u32 y, u32 w, u32 h, u16 *out) {
     if (g.failed) {
         return 0;
     }
-    src = g.smap + offset;
-    for (i = 0; i < w * h; i++, src += 4) {
-        out[i] = (u16)(c8_to_5(src[0]) | (c8_to_5(src[1]) << 5) | (c8_to_5(src[2]) << 10) | (src[3] >= 128 ? 0x8000u : 0u));
+    src = (const Rgba8 *)(g.smap + offset);
+    for (i = 0; i < w * h; i++, src++) {
+        out[i] = (u16)(c8_to_5(src->r) | (c8_to_5(src->g) << 5) | (c8_to_5(src->b) << 10) | (src->a >= 128 ? 0x8000u : 0u));
     }
     return 1;
 }
