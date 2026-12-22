@@ -40,8 +40,7 @@ in src/main and src/ovl to polygon coordinate fields. Count each function
 once across loops and build arms. Exclude projections used only for tests
 or sorting. This reading identifies 22 functions below, including direct
 controls. Line numbers refer to src/main/world_draw.c unless qualified.
-The screen-only examples below are separate. These are source paths,
-not measured shares of the stage samples.
+Screen-only writers are counted separately in the three samples below.
 
 | Writer and site | What reaches the packet | Record available at construction |
 | --- | --- | --- |
@@ -216,10 +215,51 @@ but emitted polygons only under stages 0 and 1.
 | 29 | 8926264 | 15848418 | 24 28 2C 38 |
 | 30 | 3572842 | 3851602 | 2C |
 
-For P5, compare the three reload paths with the three split paths in
-stage 6. Both can contribute to its 4,189,644 missed triangle vertices
-(24) and 18,357,096 missed quad vertices (2C). The tap alone cannot rank
-them. For stages 1, 6 and 0, associate each packet XY address with its last
-store site, then count hits and misses by site at submission. Include
-unattributed vertices and reconcile both totals with the table before
-using the shares. Per-site results remain unmeasured.
+## Last writer at submission
+
+In a disposable build at 23adf9ac7e (MJS 261222-000006-fbaf3f), tag each
+aligned word touched by a game store with the caller PC minus one. Use GCC
+kernel-address store callbacks for main and overlays (call threshold zero,
+stack and read instrumentation off, sibling calls off), plus an explicit
+four-byte tag in pc_gte_swc2. At the tap count by last site, stage, lookup
+result and opcode. Resolve the outer frame with `addr2line -ife` to charge
+inline half-word stores to their drawer. Repeat the Continue runs above
+with `ssweep.sh STAGE 12000 600`, retaining only the matching observed stage.
+This measures the last store touching XY, even if it wrote just one half.
+
+Each cell gives **misses / hits**. Divide each side by the corresponding
+column total for its exact share. A dash means zero of both. All other
+writers in the inventory had zero in all three samples, including both
+splices, the billboard, the other two block drawers and the other two
+splitters. No vertices were unattributed. The eight screen-only writers
+start at Hud_draw_sprite and have no projection record.
+
+| Writer | Stage 1 | Stage 6 | Stage 0 |
+| --- | ---: | ---: | ---: |
+| Model_draw_jointed_block | 1305673 / 0 | 5099832 / 0 | 1754125 / 0 |
+| Model_split_quad | — | 17446428 / 931032 | 2097063 / 117657 |
+| Model_draw_entry_mode1 | — | 0 / 1056096 | — |
+| Model_draw_entry_mode2 | — | — | 0 / 2602296 |
+| Shadow_draw_queued_quad | — | 0 / 55584 | 0 / 249092 |
+| Mesh_draw_gouraud_quads | — | — | 0 / 2002332 |
+| Mesh_draw_gouraud_tris | — | — | 0 / 1327914 |
+| Mesh_draw_textured | — | — | 0 / 442944 |
+| Tile_draw | — | — | 0 / 1010466 |
+| Tile_draw_subdivided | — | — | 0 / 262998 |
+| Hud_draw_sprite (collide_moji_hud.c) | 480 / 0 | 480 / 0 | 359892 / 0 |
+| Map_draw_marker_frame (collide_moji_hud.c) | — | — | 27684 / 0 |
+| Map_view_draw_cells (collide_moji_hud.c) | — | — | 276840 / 0 |
+| Moji_draw_window_background (collide_moji_hud.c) | — | — | 56520 / 0 |
+| St01_draw_title_strip (title_screen.c) | 1984152 / 0 | — | — |
+| Title_draw_backdrop (title_backdrop.c) | 7940 / 0 | — | 8140 / 0 |
+| Title_draw_lower_quads (title_menu_draw.c) | 3024 / 0 | — | — |
+| Title_menu_tabs_draw (title_menu_draw.c) | — | — | 6512 / 0 |
+| **Total** | 3301269 / 0 | 22546740 / 2042712 | 4586776 / 8015699 |
+
+For P5 start with Model_split_quad. In stage 6 it accounts for 3,480,948
+missed triangle vertices and 13,965,480 missed quad vertices. All 931,032
+of its hits are at 2184 (first quad corner). Address and word equality
+cannot prove provenance after a CPU copy, so refresh that corner too.
+Next handle Model_draw_jointed_block (708,696 triangle and 4,391,136 quad
+misses). It also accounts for over a third of stage 1 misses. Leave the
+remaining 480 stage 6 HUD vertices at integer precision.

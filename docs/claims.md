@@ -955,7 +955,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | decomp | m7-textnames1fix2 r1: m7-textnames1fix2 r1 (BASE `c0e655281e`, the merge key `<<` refused at every depth): `docs/claims.md` (own row), `tools/gen_ovl_yaml.py` (the loader and its docstring), `tools/pc/stage_spawns.py`, `tests/test_stage_spawns.py`, `tests/test_ovl_segment_names.py`; local test: lane tip (orchestrator) | released |
 | lane7 | m7-mashtext20afix2 r1: src/pc/features/mash_text.c, src/pc/functest/Moji_run_windows.c, local test: lane tip (orchestrator) | released |
 | lane7 | m7-fastload20a-observer r1: src/pc/game/pc_main.c (fast loading observer install), local test: lane tip (orchestrator) | released |
-| lane7 | m7-gterec20afix1 r1: docs/design-2.0/gte-record.md tools/extentlint.py tests/test_extentlint.py | live |
+| lane7 | m7-gterec20afix1 r1: docs/design-2.0/gte-record.md tools/extentlint.py tests/test_extentlint.py | released |
 | swfix | m7-design2menu1 r1: docs/design-2.0/options-menu.md (new), docs/design-2.0/README.md (study list row); local test: lane tip (orchestrator) | released |
 | decomp | m7-design2menu1fix1 r1: docs/design-2.0/options-menu.md, `docs/claims.md` (own row); local test: lane tip (orchestrator); docs/design-2.0/save-timer.md, docs/design-2.0/README.md | released |
 | lane4 | m7-opttable1fix1 r1: m7-opttable1fix1 r1: `docs/claims.md` (own row), `src/pc/features/options/option_table.c`, `src/pc/features/options/option_table.h`, `tests/pc_option_table.c`, `tests/test_option_table.py`, `docs/pc-port.md` (Option table section only), `tools/extentlint.py`, `tests/test_extentlint.py`, `tests/test_xdeclcheck.py`, `docs/commands/lints.md` (extentlint row only); local test: lane tip (orchestrator) | released |
