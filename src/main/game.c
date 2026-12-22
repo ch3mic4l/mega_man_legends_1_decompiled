@@ -154,6 +154,7 @@ void Game_run_frame_loop(void) {
     cur_buf = (u8 *)MEMMAP_PTR(SCRATCHPAD(0));
     for (;;) {
         PC_HOOK(frame);
+        PC_HOOK(key_frame, Frame_prim_bank[0] || Frame_skip_draw_otag[0] || Frame_skip_put_env);
         /* wait until `scratchpad[1]` vsyncs have passed since the last frame */
         lim = *vsync_lim;
         do {
