@@ -2605,16 +2605,17 @@ def hit_function(text, hit):
     return None
 
 
-def lint_range(args, only=None, baseline_dir=None):
+def lint_range(args, only=None, baseline_dir=None, include_root=None):
     """`--range A B`: the functions B's .c files under src/ changed against A; exit 0 clean, 1 hits, 2 error.
-    `only` limits the files, `baseline_dir` holds the census to read instead of the working tree's (tools/stagedlint.py)."""
+    `only` limits the files, `baseline_dir` holds the census to read instead of the working tree's,
+    `include_root` an unpacked include/ of B (tools/stagedlint.py)."""
     global ROOT_OVERRIDE
     import shutil, subprocess, tempfile
     if len(args) != 2:
         print("usage: extentlint.py --range A B", file=sys.stderr)
         return 2
     a, b = args
-    tmp, baseline = tempfile.mkdtemp(prefix="extentlint-"), None
+    tmp, baseline = None if include_root else tempfile.mkdtemp(prefix="extentlint-"), None
     try:
         try:
             for c in (a, b):
@@ -2624,14 +2625,15 @@ def lint_range(args, only=None, baseline_dir=None):
             from rangebase import comparison_base
             range_base, a = a, comparison_base(".", a, b)
             names = git_out("diff", "--no-renames", "--name-only", "--diff-filter=AM", a, b, "--", "src").stdout.split()
-            tar = subprocess.run(["git", "archive", b, "include"], capture_output=True)
-            if tar.returncode:
-                raise RuntimeError("git archive " + b + " include: " + tar.stderr.decode(errors="replace").strip())
-            subprocess.run(["tar", "-x", "-C", tmp], input=tar.stdout, check=True)
+            if tmp:
+                tar = subprocess.run(["git", "archive", b, "include"], capture_output=True)
+                if tar.returncode:
+                    raise RuntimeError("git archive " + b + " include: " + tar.stderr.decode(errors="replace").strip())
+                subprocess.run(["tar", "-x", "-C", tmp], input=tar.stdout, check=True)
         except (RuntimeError, subprocess.CalledProcessError, OSError) as e:
             print(f"extentlint --range: {e}", file=sys.stderr)
             return 2
-        ROOT_OVERRIDE = tmp
+        ROOT_OVERRIDE = tmp or include_root
         import filecut, lint_accepted
         total, baseline = 0, lint_accepted.Baseline(directory=baseline_dir or lint_accepted.BASELINE_DIR)
         try:
@@ -2680,7 +2682,8 @@ def lint_range(args, only=None, baseline_dir=None):
         ROOT_OVERRIDE = None
         if baseline is not None and baseline.range_base is not None:
             baseline.range_base.close()
-        shutil.rmtree(tmp, ignore_errors=True)
+        if tmp:
+            shutil.rmtree(tmp, ignore_errors=True)
 
 
 def main(argv):

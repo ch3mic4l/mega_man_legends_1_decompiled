@@ -277,6 +277,23 @@ def test_a_broken_census_refuses_and_only_the_staged_one_counts(repo):
     repo.refused("commit adds lines")
 
 
+def test_the_census_is_unpacked_only_for_a_finding(repo, monkeypatch, capsys):
+    """Its unpacking was a quarter of the hook's time. Another lint's census files are never read."""
+    repo.write("config/lint_baseline/extentlint.pc.unit.yaml", "not a census\n")
+    repo.write("config/lint_baseline/formlint.pc.unit.yaml", "not a census\n")
+    repo.commit("census")
+    seen, real = [], stagedlint.git
+    monkeypatch.setattr(stagedlint, "git", lambda *a, **k: seen.append(a) or real(*a, **k))
+    repo.stage(FILE, OTHER % "")
+    assert in_process(repo, monkeypatch, capsys) == (0, "")
+    assert not [a for a in seen if any("lint_baseline" in str(x) for x in a)]
+    assert len([a for a in seen if a[0] == "archive"]) == 1                    # include/ once
+    repo.stage(FILE, GOOD.replace("}\n", VIEW + "}\n"))
+    code, err = in_process(repo, monkeypatch, capsys)
+    assert code == 1 and "could not check" in err and "extentlint.pc.unit.yaml" in err
+    assert not [a for a in seen if any("formlint" in str(x) for x in a)]
+
+
 @pytest.mark.parametrize("path,content,text", [
     ("src/pc/a b.c", "int x;\n", "a path the lints cannot read"),
     ("src/pc/latin.c", b"/* \xe9 */\nint x;\n", "not UTF-8"),

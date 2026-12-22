@@ -122,6 +122,23 @@ def staged(against):
     return sources(gitrec.name_status(git("diff", "--cached", "--name-status", "-z", "-M", "--no-ext-diff", against)))
 
 
+class Census:
+    """The path of config/lint_baseline/ as it is staged, for extentlint's Baseline: only extentlint's files (the hook asks no other
+    lint's census), unpacked when the path is first asked for, which a commit without a finding never does."""
+
+    def __init__(self, tip):
+        self.tip, self.tmp = tip, None
+
+    def __fspath__(self):
+        if self.tmp is None:
+            self.tmp = tempfile.mkdtemp(prefix="stagedlint-census-")
+            names = git("ls-tree", "-z", "--name-only", self.tip, "config/lint_baseline/").decode().split("\0")
+            names = [n for n in names if n.startswith("config/lint_baseline/extentlint.")]
+            if names:
+                subprocess.run(["tar", "-x", "-C", self.tmp], input=git("archive", self.tip, "--", *names), check=True)
+        return os.path.join(self.tmp, "config/lint_baseline")
+
+
 # --- one parent ------------------------------------------------------------------------------------------------------------
 
 def squeeze(text):
@@ -139,9 +156,7 @@ class Side:
     def __init__(self, parent, tip, before):
         self.parent, self.tip, self.before = parent, tip, before
         self._includes, self._counts = {}, {}
-        self.census = tempfile.mkdtemp(prefix="stagedlint-census-")          # config/lint_baseline/ as it is staged
-        if git("ls-tree", tip, "config/lint_baseline"):
-            subprocess.run(["tar", "-x", "-C", self.census], input=git("archive", tip, "config/lint_baseline"), check=True)
+        self.census = Census(tip)
         self.steps = None
 
     def old(self, path):
@@ -152,9 +167,8 @@ class Side:
         source = self.before.get(path, path)
         return xdeclcheck.renamed(text_at(self.parent, source), self.steps.get(path, [])) if source else ""
 
-    @contextlib.contextmanager
-    def headers(self, rev):
-        import extentlint
+    def include_root(self, rev):
+        """A folder that holds the include/ of REV, unpacked once."""
         if rev not in self._includes:
             tmp = tempfile.mkdtemp(prefix="stagedlint-inc-")
             self._includes[rev] = tmp
@@ -162,11 +176,16 @@ class Side:
                 subprocess.run(["tar", "-x", "-C", tmp], input=git("archive", rev, "include"), check=True)
             else:
                 os.mkdir(os.path.join(tmp, "include"))
-        with extentlint.at_root(self._includes[rev]):
+        return self._includes[rev]
+
+    @contextlib.contextmanager
+    def headers(self, rev):
+        import extentlint
+        with extentlint.at_root(self.include_root(rev)):
             yield
 
     def close(self):
-        for tmp in [self.census, *self._includes.values()]:
+        for tmp in filter(None, [self.census.tmp, *self._includes.values()]):
             shutil.rmtree(tmp, ignore_errors=True)
 
     def counts(self, rev, path, text):
@@ -209,7 +228,7 @@ class Side:
         import xdeclcheck
         out = set()
         for line in captured("extentlint", lambda: extentlint.lint_range(
-                [self.parent, self.tip], only=paths, baseline_dir=os.path.join(self.census, "config/lint_baseline"))):
+                [self.parent, self.tip], only=paths, baseline_dir=self.census, include_root=self.include_root(self.tip))):
             m = re.match(r"LINT (\S+): (.*)", line, re.S)
             if m and self.added(m[1], m[2]):
                 out.add(f"{m[1]}: {m[2]}")
