@@ -23,9 +23,12 @@
  *                 texel-distance test: the command is drawn again once per such move; a coordinate that would leave
  *                 0..255 stops there). S_u and S_v are the polygon's own: 1 while that coordinate runs at most
  *                 TOL_STEEP texels per pixel (in x and in y, from its vertices), then one more texel per further
- *                 TOL_STEEP texels per pixel, and never more than TOL_STEEP_MAX. A polygon with S_u or S_v above 1 is
- *                 STEEP: the same difference of position is more than one texel there, so the step grows with the
- *                 rate; its differing pixels are counted in their own column too, as information. A pixel that is not
+ *                 TOL_STEEP texels per pixel, and never more than TOL_STEEP_MAX. That is one rule for every
+ *                 polygon: the two renderers may take their sample 1/TOL_STEEP of a pixel apart, and never less
+ *                 than one texel is allowed. A polygon with S_u or S_v above 1 is STEEP: the same difference of
+ *                 position is more than one texel there (the synthetic scenes hold thin triangles whose texture
+ *                 runs thousands of texels per pixel), so the step grows with the rate; its differing pixels are
+ *                 counted in their own column too, as information. A pixel that is not
  *                 near is FAR, and no row may hold one, steep polygon or not. A differing pixel outside the
  *                 primitive is far whatever its colour (the coverage test: the software GPU draws the polygon's
  *                 outline twice more, flat and opaque, in black and in white, without the mask test; the pixels the
@@ -78,8 +81,8 @@
 #define TOL_SMALL 8u                    /* pixels allowed to a row beyond its share */
 #define TOL_STEP 1u                     /* 5-bit steps of a channel an interpolated colour may be away */
 #define TOL_STEEP 64                    /* texels per pixel a texture coordinate may run per texel of step */
-#define TOL_STEEP_MAX 4                 /* the largest step, in texels, a steep polygon is given */
-#define TOL_PROBE 8                     /* --show-far: how far a move is looked for, to say what a far pixel would need */
+#define TOL_STEEP_MAX 64                /* the largest step, in texels, a steep polygon is given: a quarter of a coordinate's range */
+#define TOL_PROBE 64                    /* --show-far: how far a move is looked for, to say what a far pixel would need */
 
 #define MAX_POLY_WORDS 12u              /* the longest polygon command (3Ch..3Fh) */
 
