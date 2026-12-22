@@ -120,6 +120,46 @@ def disc_walk(stage):
     print("START save and Continue passed for stage", stage)
 
 
+def arena_walk():
+    """Use the chapter 8 Main Gate route from docs/playthrough/4-maingate-ending.md."""
+    import sys
+
+    def play(*args):
+        subprocess.run([sys.executable, "tools/pc/game_run.py", "--timeout", "180",
+                        "--trace-state", *args], cwd=ROOT, timeout=210, check=True)
+        log = (ROOT / "build/pc/pc_game.log").read_text()
+        print("\n".join(line for line in log.splitlines() if "main state" in line or "pc_game: START " in line)[-1800:])
+        return log
+
+    cards = ROOT / "build/pc/cards"
+    source = cards / "saveany-arena.mcd"
+    active = cards / "saveany-arena-2.0.mcd"
+    assert not source.exists() and not active.exists()
+    play("--press", "cd:9+400", "START", "--press", "cd:9+700", "CROSS", "--frames", "8100",
+         "--save-at", "pass:8000", "0", "--save-card", "saveany-seed.mcd", "--save-stage", "26",
+         "--save-entry", "2", "--save-pos=0,-1,-3072,0", "--", "--no-audio", "--cd-timing", "cpu")
+    subprocess.run([sys.executable, "tools/pc/story_card.py", cards / "saveany-seed.mcd",
+                    source, "--chapter", "8"], cwd=ROOT, check=True)
+    seed = source.read_bytes()
+    route = ["--card1", str(source), "--press-file", "config/pc_play_seg_maingate.press",
+             "--press", "pass:9560", "START", "--frames", "11000"]
+    navigate = [arg for i, key in enumerate(["DOWN"] * 5 + ["CROSS", "DOWN"])
+                for arg in ("--press", f"pass:{9950 + i*100}", key)]
+    for option in ([], ["--save-anywhere"]):
+        log = play(*route, *navigate, "--", "--no-audio", "--cd-timing", "cpu", *option)
+        assert "main state 4 step 2" in log and "main state 6 step 0" not in log
+        if option:
+            assert re.search(r"START save stage=26 area=15 (Battle|Boss battle) in progress", log)
+            assert "START cursor=5 choices=7 edge=4000" in log
+            assert "START cursor=5 choices=7 edge=0040" in log
+            assert "START choice=5" not in log
+        else:
+            assert "START save stage=" not in log
+        assert source.read_bytes() == active.read_bytes() == seed
+    print("Main Gate refusal passed")
+
+
 if __name__ == "__main__":
     for destination in (4, 14):
         disc_walk(destination)
+    arena_walk()
