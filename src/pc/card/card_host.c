@@ -1,5 +1,6 @@
 /* The memory cards' host side (docs/pc-card.md, "Memory card", "T4: host side"; the contract is in card_host.h). */
 #include "card_host.h"
+#include "card20.h"
 
 #include "finalizer.h"
 #include "pc_card.h"
@@ -43,6 +44,10 @@ typedef struct {
     char dir[PATH_ROOM];           /* the card's directory as resolved at plan time (it may still have to be made) */
     char tmp[PATH_ROOM];
     char lock[PATH_ROOM];
+    char legacy[3][PATH_ROOM];     /* reserve source, temporary and lock against all outputs */
+    dev_t legacy_dev;
+    ino_t legacy_ino;
+    int legacy_exists;
     char anc[PATH_ROOM];           /* the directory dirfd is open on: the card's own, or the deepest existing ancestor of it (a path with no symbolic link) */
     char rest[PATH_ROOM];          /* the components of `dir` below `anc`, "a/b" (made at commit), "" once dirfd is the card's directory */
     char base[NAME_MAX + 1];       /* the names inside that directory: the image, its temporary file and its lock */
@@ -461,7 +466,7 @@ static int slot_holds(const Host *h) {
 }
 
 /* The file names `h` will create, truncate or rename over (a scratch card only reads its file: that name alone), as `names[3]`. */
-static int reserved_names(const Host *h, const char *names[3]) {
+static int reserved_names(const Host *h, const char *names[6]) {
     int n = 0;
 
     if (!h->scratch) {
@@ -471,6 +476,8 @@ static int reserved_names(const Host *h, const char *names[3]) {
     } else if (h->name[0] != 0) {
         names[n++] = h->name;
     }
+    if (h->legacy[0][0])
+        for (int i = 0; i < 3; i++) names[n++] = h->legacy[i];
     return n;
 }
 
@@ -509,13 +516,14 @@ static int check_overlap(uint32_t slot, char *err, size_t err_size) {
 
     for (other = 0; other < PC_CARDHOST_SLOTS; other++) {
         const Host *o = &hosts[other];
-        const char *mine[3], *theirs[3];
+        const char *mine[6], *theirs[6];
         int nm, nt, i, j;
 
         if (other == slot || !slot_holds(o)) {
             continue;
         }
-        if (h->exists && o->exists && h->dev == o->dev && h->ino == o->ino) {
+        if ((h->exists && o->exists && h->dev == o->dev && h->ino == o->ino) ||
+            (h->legacy_exists && o->legacy_exists && h->legacy_dev == o->legacy_dev && h->legacy_ino == o->legacy_ino)) {
             set_err(err, err_size, "%s: %s and %s are the same card file (one is a link to the other)", h->name, cardname(other), cardname(slot));
             return -1;
         }
@@ -937,20 +945,17 @@ int pc_cardhost_reserved(PcOutName *out, int max) {
 
     for (s = 0; s < PC_CARDHOST_SLOTS; s++) {
         const Host *h = &hosts[s];
-        const char *names[3], *bases[3];
+        const char *names[6];
         int k, cnt;
 
         if (!slot_holds(h)) {
             continue;
         }
         cnt = reserved_names(h, names);
-        bases[0] = h->base;
-        bases[1] = h->tmpbase;
-        bases[2] = h->lockbase;
         for (k = 0; k < cnt && n < max; k++) {
             /* `path`: the name as resolved at plan time; `real`: where the pinned directory is now (the same unless it was moved or replaced) */
             snprintf(out[n].path, sizeof(out[n].path), "%s", names[k]);
-            if (h->scratch || pinned_name(h, bases[k], out[n].real, sizeof(out[n].real)) != 0) {
+            if (h->scratch || pinned_name(h, base_of(names[k]), out[n].real, sizeof(out[n].real)) != 0) {
                 snprintf(out[n].real, sizeof(out[n].real), "%s", names[k]);
             }
             n++;
@@ -995,6 +1000,74 @@ static void drop_plan(Host *h) {
     h->lock_fd = -1;
     release_pin(h);
     h->planned = 0;
+}
+
+/* Only probe an existing 1.0 sidecar. Its writer publishes by rename, so
+ * an open descriptor reads one complete snapshot even without a sidecar. */
+static int seed_player(Host *h, char *err, size_t size) {
+    struct stat st;
+    int fd = open(h->legacy[2], O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK);
+    if (fd < 0 ? errno != ENOENT : (fstat(fd, &st) || !S_ISREG(st.st_mode) || flock(fd, LOCK_SH | LOCK_NB))) {
+        if (fd >= 0) close(fd);
+        set_err(err, size, "%s: 1.0 card in use or lock inaccessible", h->legacy[0]);
+        return -1;
+    }
+    int rc = 0;
+    if (lstat(h->legacy[0], &st) == 0) {
+        if (!S_ISREG(st.st_mode)) {
+            set_err(err, size, "%s: expected a regular card file", h->legacy[0]);
+            rc = -1;
+        } else {
+            rc = load_image(h, AT_FDCWD, h->legacy[0], h->legacy[0], 0, err, size);
+            if (!rc) {
+                card20_mark_imports(h->img);
+                h->seeded = 1;
+            }
+        }
+    } else if (errno != ENOENT || h->legacy_exists || h->seeded) {
+        set_err(err, size, "%s: cannot read the 1.0 card", h->legacy[0]);
+        rc = -1;
+    }
+    if (fd >= 0) close(fd);
+    return rc;
+}
+
+int pc_cardhost_plan_player(uint32_t slot, const char *source, int scratch, char *err, size_t size) {
+    char path[PATH_ROOM], dest[PATH_ROOM], anc[PATH_ROOM];
+    struct stat st;
+    int exists;
+    if (!source || !*source || source[strlen(source)-1] == '/') {
+        set_err(err, size, "expected a card file name");
+        return -1;
+    }
+    if (resolve_name(source, path, sizeof(path), &exists, anc, sizeof(anc), err, size)) return -1;
+    if (card20_path(path, dest, PATH_MAX) || (lstat(dest, &st) == 0 && S_ISLNK(st.st_mode))) {
+        set_err(err, size, "%s: overlong or linked 2.0 card path", source);
+        return -1;
+    }
+    if (pc_cardhost_plan(slot, dest, scratch, err, size)) return -1;
+    Host *h = &hosts[slot];
+    if (strcmp(dest, h->name) || (exists && (stat(path, &st) || !S_ISREG(st.st_mode) ||
+        (h->exists && st.st_dev == h->dev && st.st_ino == h->ino)))) {
+        set_err(err, size, "%s: invalid source or aliased 2.0 card", source);
+        goto fail;
+    }
+    h->legacy_exists = exists;
+    if (exists) {
+        h->legacy_dev = st.st_dev;
+        h->legacy_ino = st.st_ino;
+    }
+    copy_str(h->legacy[0], PATH_ROOM, path);
+    /* card20_path already checked room for the four-byte suffix in PATH_MAX. */
+    strcpy(h->legacy[1], path);
+    strcat(h->legacy[1], ".tmp");
+    strcpy(h->legacy[2], path);
+    strcat(h->legacy[2], ".lock");
+    if (check_overlap(slot, err, size) || (!h->exists && seed_player(h, err, size))) goto fail;
+    return 0;
+fail:
+    drop_plan(h);
+    return -1;
 }
 
 /* the pinned directory is still what its name leads to: the same directory (device and inode), reached without a link */
@@ -1074,7 +1147,8 @@ int pc_cardhost_commit(char *err, size_t err_size) {
         if (!h->planned || h->used || h->scratch) {
             continue;
         }
-        if (check_overlap(s, err, err_size) != 0 || check_card_files(s, 1, err, err_size) != 0) {
+        if (check_overlap(s, err, err_size) != 0 || check_card_files(s, 1, err, err_size) != 0 ||
+            (!h->exists && h->legacy[0][0] && seed_player(h, err, err_size))) {
             goto fail;
         }
     }
@@ -1105,6 +1179,7 @@ int pc_cardhost_commit(char *err, size_t err_size) {
         }
         h->used = 1;
         pc_card_attach(s, h->img);
+        pc_card_model()->slot[s].player_card = h->legacy[0][0] != 0;
         h->last_gen = pc_card_model()->slot[s].generation;
     }
     return 0;

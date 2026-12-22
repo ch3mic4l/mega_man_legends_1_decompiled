@@ -58,6 +58,9 @@ int pc_cardhost_default_path(char *out, size_t size, char *err, size_t err_size)
  * or written. */
 int pc_cardhost_plan(uint32_t slot, const char *path, int scratch, char *err, size_t err_size);
 
+/* A separate 2.0 sibling, seeded once from the read-only 1.0 path. */
+int pc_cardhost_plan_player(uint32_t slot, const char *source, int scratch, char *err, size_t size);
+
 /* A NEW card for the card generator (docs/pc-card-t9.md, "T9a"), planned without any name resolution: `name` is one plain file name that must not exist
  * (a generated card is never overwritten), in the directory `subdir` ("build/pc/cards", relative, plain names) of `root`. `root` is opened, then every
  * component of `subdir` through the descriptor of the one before, O_DIRECTORY|O_NOFOLLOW (a link, a file or anything else on the way is a refusal; a
@@ -73,7 +76,7 @@ int pc_cardhost_seed_new(uint32_t slot, const char *path, char *err, size_t err_
 
 /* The file names of the planned/open cards (see above) as outpath.h names (both spellings the same: they are resolved), at most `max`
  * (PC_CARDHOST_NAMES fit); returns the count. */
-#define PC_CARDHOST_NAMES 6
+#define PC_CARDHOST_NAMES 12
 int pc_cardhost_reserved(PcOutName *out, int max);
 
 /* Attaches every planned card: directories, locks, a second look, the missing files. On an error the planned cards are dropped (the locks
