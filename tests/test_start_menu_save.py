@@ -104,10 +104,12 @@ def disc_walk(stage):
     navigate = [arg for i, key in enumerate(["DOWN"] * 6 + ["UP", "CROSS"])
                 for arg in ("--press", f"pass:{7500 + i*100}", key)]
     log = play(*menu, "--frames", "13500", *navigate, "--press", "pass:10000", "CROSS",
-               "--press", "pass:10400", "CROSS", "--press", "pass:11000", "CROSS", "--", "--save-anywhere")
+               "--press", "pass:10400", "CROSS", "--press", "pass:11000", "CROSS",
+               "--press", "pass:11500", "CROSS", "--", "--save-anywhere")
     assert re.findall(r"START cursor=(\d+) choices=7 edge=", log)[:8] == list("01234565")
     assert "START choice=5" in log
     assert "main state 6 step 0" in log
+    assert f"START packing entrance for stage={stage} area=0" in log
     saved = active.read_bytes()
     assert seed == old.read_bytes() and saved[0x2180:0x2184] != imported[0x2180:0x2184]
     assert savesum_check.check_card(saved) == [("BASLUS-00603-DASH00", [])]

@@ -49,7 +49,9 @@ static const char *reason(void) {
         return "No safe entrance";
     if (Stage_request->mode || Game_work[0x81])
         return "Moving between areas";
-    if (Game_work[0x64] || Game_work[0x65])
+    /* Stage_choice_setup consumes each request only in its own stage.
+     * Requests for another stage can persist during ordinary play. */
+    if ((stage == 5 && Game_work[0x64]) || (stage == 6 && Game_work[0x65]))
         return "Timed event in progress";
     if (Hud_rows_taken || (u8)Hud_row5_mode[0])
         return "Battle in progress";
@@ -179,6 +181,9 @@ void pc_hook_save_request(void) {
 
 void pc_hook_save_pack(unsigned char *image) {
     if (origin == MENU_SCREEN) {
+        if (trace)
+            fprintf(stderr, "pc_game: START packing entrance for stage=%u area=%u\n",
+                    entrance.b16, entrance.b17);
         /* PS1-layout: the position vector and yaw before Save_image_seal. */
         memcpy(image + 0x1C0, entrance.dst, sizeof(entrance.dst));
         memcpy(image + 0x1C8, &entrance.ang, sizeof(entrance.ang));

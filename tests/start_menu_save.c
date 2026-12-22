@@ -168,6 +168,8 @@ int main(int argc, char **argv) {
     assert(choose(count, 0, 8, 0) == 8);
     assert(choose(count, 0, 1, 0) == 7);
     if (count == 7) {
+        /* A pending Downtown or City Hall setup must not block the market. */
+        Game_work[0x64] = Game_work[0x65] = 1;
         roundtrip(4, 0);
         roundtrip(0xE, 1);
         enter(0x1A, 15);
@@ -180,6 +182,10 @@ int main(int argc, char **argv) {
         Game_work[0x64] = 1;
         assert(choose(7, 5, 0x4000, 1) == 1 && !Game_work[0x81]);
         Game_work[0x64] = 0;
+        enter(6, 0);
+        Game_work[0x65] = 1;
+        assert(choose(7, 5, 0x4000, 1) == 1 && !Game_work[0x81]);
+        Game_work[0x65] = 0;
         Stage_request->mode = 1;
         assert(choose(7, 5, 0x4000, 1) == 1 && !Game_work[0x81]);
     }
