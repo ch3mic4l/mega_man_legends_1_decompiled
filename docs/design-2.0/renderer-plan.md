@@ -188,8 +188,8 @@ The switch has four calls for that (`gpu_select.h`), each the same in every mode
 | Call | For | Original and shadow | Vulkan |
 |---|---|---|---|
 | `gpu_select_set_packet_listener(before, after, user)` | hearing every ordering-table packet (the flicker recorder) | the switch owns the walker's sink; the listener is called around the renderer's own handling of the packet, so the Vulkan side of shadow mode gets the packet too | the same; it survives a change of mode and a failure |
-| `gpu_select_watch(fn)` | hearing where pixels are written (the button pictures) | the software GPU's own write watch, event for event | the switch reports from the command, before the Vulkan GPU runs it: a fill's, a copy's and an upload's rectangle exactly as the software GPU gives them, an upload's end when its last data word arrived; for a polygon, a line or a rectangle the part of its box inside the watched corner (x >= 960, y >= 256), drawn there or not |
-| `gpu_select_read_rect`, `gpu_select_write_rect` | a feature's own pixels | read: the software VRAM. Write: the software VRAM and, in shadow mode, the Vulkan VRAM too (a write made in the middle of a call is put there when the call's software half is done, before anything is compared), so the two copies stay alike and no comparison changes | the Vulkan VRAM as the commands so far left it; a write also goes into the journal at its place (the word of the call the Vulkan side had reached), so a failure loses no picture |
+| `gpu_select_watch(fn)` | hearing where pixels are written (the button pictures) | the software GPU's own write watch, event for event | the switch reports from the command, before the Vulkan GPU runs it: a fill's, a copy's and an upload's rectangle exactly as the software GPU gives them, an upload's end when its last data word arrived; a polygon's, a line's and a rectangle's pixels in the watched corner (x >= 960, y >= 256) one by one, as the original renderer reports them, because it makes the report: when the command's box reaches the corner the software GPU draws that one command over a copy of the Vulkan VRAM with the watch set (`watch_exact`; m7-sinkmerge20afix2) |
+| `gpu_select_read_rect`, `gpu_select_write_rect` | a feature's own pixels | read: the software VRAM. Write: the software VRAM and, in shadow mode, the Vulkan VRAM too (a write made in the middle of a call is kept with its pixels and its place in the call, and the Vulkan side of the call gets it at that place: before the command the software GPU stood at, or behind the data that completed an upload; in compared frames and in the others, so a later command of the same call samples it on both sides; m7-sinkmerge20afix2), so the two copies stay alike and no comparison changes | the Vulkan VRAM as the commands so far left it; a write also goes into the journal at its place (the word of the call the Vulkan side had reached), so a failure loses no picture |
 | `gpu_select_hold_soft_pixels(on)` | a recorder of what only the original renderer has (its per-pixel history) | granted; while it is held, a change to Vulkan is refused (`a recorder of the original renderer's pixels is running`) | refused |
 
 What is state and not pixels needs no such call: the software GPU takes every GP0 call, GP1 word and GPUREAD in every mode
@@ -250,15 +250,51 @@ The three classes:
 A headless run (`--window` not given) with the census or the flicker recorder installs the switch, once, where it used to
 install the software GPU twice behind the switch's back.
 
-Limits. In Vulkan mode the watch's report for a primitive is its box, not its pixels: a primitive whose box reaches the
-font's corner without drawing there makes the button pictures go back to the font's own until the font is next uploaded
-(the software GPU reports the pixels it writes). A feature's write of more than 4,096 journal words inside one call is
+Limits. In Vulkan mode, if the Vulkan VRAM cannot be read when a primitive's box reaches the font's corner, the part of
+the box in the corner is reported as written (the pictures go back to the font's own; the failed read ends the mode at
+the end of that call). A feature's write of more than 4,096 journal words inside one call is
 not journalled; the picture is read back right after that call instead. The option table's Renderer row is not joined
 to the switch yet, so a change of renderer while a recorder holds the software pixels can only come from a test.
 
 Proof: `make pc-vk-select-test`, cases `listener`, `glyphs` and `scope` of `tests/pc_gpuselect.c`, and the recorder's
-scenes in shadow mode and its refusal (`tests/test_pc_flickcap.py`); nine mutants of `gpu_select.c`, each of which makes a
+scenes in shadow mode and its refusal (`tests/test_pc_flickcap.py`); fifteen mutants of `gpu_select.c`, each of which makes a
 case fail (`SWITCH_MUTANTS` in `tests/test_pc_gpuselect.py`).
+
+### Where the switch decides by a box, a count or a late write (m7-sinkmerge20afix2)
+
+Three reviews found a place where shadow mode or the Vulkan mode decided by something coarser than the pixels: a share
+instead of each pixel, a box instead of the pixels drawn, a write made when the call was over instead of at its place.
+The list of every such place, collected by one rule that a test applies to the tree (`tests/test_sink_wiring.py`,
+`test_every_place_that_decides_by_a_box_a_count_or_a_late_write_is_listed`): every function of `gpu_select.c` whose body
+names a `Box`, a `Span` or a `Patch`, a `TOL_*` number, `PATCHES`, a `JOURNAL_*` number, `s.every`, `j_big`,
+`patch_lost`, `patches_late`, `pixels_carried` or `pixels_stray`. The rule gives 28 functions. "Exact" means the
+decision is the one the pixels (or the input's order) give; anything else says why no wrong pixel is called fine by it.
+
+| Function | Decides by | Exact, or why it is safe |
+|---|---|---|
+| `span_add` | the union of the boxes of a call's commands | safe: it only makes the compared box larger; a pixel that differs outside it is found at the next compared frame (`compare_carried`: stray, no verdict) |
+| `span_rect` | a fill's, copy's or upload's rectangle; one that wraps is the whole VRAM | exact for a rectangle, a superset for a wrap |
+| `span_clip` | the vertices' box, moved by the offset, cut to the drawing area | safe: a superset of what the software GPU draws (it draws no pixel outside it), used only to bound what is read |
+| `command_span` | the three above, per command | as above |
+| `span_box` | the box cut to the VRAM | exact |
+| `watch_command` | whether a primitive's box reaches the watched corner: only whether to ask `watch_exact`; a fill, a copy and an upload by their rectangle | exact: no pixel of a primitive lies outside its box, and the original renderer reports fills, copies and uploads by the same rectangle |
+| `watch_exact` | the pixels the software GPU writes; the box only when the Vulkan VRAM cannot be read | exact; on a failed read safe: the write is reported (the listener drops its pictures, it never keeps them over a changed font) and the mode ends |
+| `patch_apply` | the place in the call and the pixel values of a listener's write | exact |
+| `patch_rest` | a late write: a patch whose place was not met, or that did not fit (`patch_lost`) | none is expected; one is counted (`patches_late`) and the report gives no verdict |
+| `gpu_select_write_rect` | a count: 64 patches and one VRAM of pixels a call | more: `patch_lost`, as above (the button pictures write 8 cells of 36 pixels) |
+| `journal_start`, `journal_add`, `vulkan_call` | a count: the journal's size (`j_big`) | exact: a full journal has the picture read back and starts again; a call larger than the journal has it read back right after the call; no input is lost (cases `streams`, `cuts`) |
+| `journal_patch` | a count: the room kept for a call's patches (4,096 words) | exact while it fits (the button pictures: 184 words a call). The stated limit above: a larger write is not journalled and the picture is read back after the call, so only a failure inside that very call loses it |
+| `journal_replay` | the place (`at`) of each patch in its call | exact |
+| `fall_back`, `gpu_select_set_mode` | they clear the patches and the counts | exact: nothing is pending between two calls |
+| `judge`, `box_get` | the box, as the part of the software VRAM to draw in and put back | exact: the polygon draws nowhere else |
+| `tex_step`, `row_outside` | the numbers of the tolerance (`TOL_*`) | the reference test's rule and numbers (`vkcmp.c`): each differing pixel near or far, then the share; `tests/test_sink_wiring.py` holds the two files' numbers equal |
+| `compare` | the box of the call; whether the call can be judged | safe: outside the box see `span_add`; a call that cannot be judged has its differing pixels counted as not judged (no verdict) |
+| `compare_carried` | a count of pixels that differ at the start of a compared frame, then put right | after a compared frame: stray, no verdict. After frames that were not compared: `carried`, printed and not part of the verdict. That is the sampling `shadow:N` asks for: only every N-th frame is judged, and the line says so; `shadow:1` judges every frame |
+| `call_span` | the class of a call is its first drawing command's | safe: with more than one drawing command a differing pixel of an interpolated class is not judged, and any differing pixel of an exact class fails its row |
+| `vk_feed` | the union of the upload rectangles completed in a call, compared when the call is over | exact: both copies are compared at the same moment, the end of the call (before, an upload was compared in the middle of the call against the software picture at its end) |
+| `shadow_call` | a fill and a copy count their whole rectangle as touched | safe: `touched` only feeds the share of interpolated rows; these rows are exact |
+| `gpu_select_gp1` | `s.every`: which frames are compared | the sampling, as `compare_carried` |
+| `gpu_select_report` | the counts, into one verdict | `inside` only when no row is outside and nothing was left unjudged, stray or late |
 
 ### One state (m7-vksink20afix1)
 
@@ -308,14 +344,29 @@ once with its class:
     gpu_select: shadow: first difference in frame F: 2Ch (quad, flat, texture): D of T pixels, largest step S, first at (X, Y) original=0x.... vulkan=0x....
 
 At exit the switch prints one row per class (`gpu_select: class ...`: commands, compared, touched, differing, permille,
-step, far) and the verdict `gpu_select: shadow: inside the tolerance` or `outside the tolerance: <codes>`. The tolerance
-is the one below ("Tolerance"), judged per GP0 code over the whole run, with one limit: the texel-distance test is not
-run live (it draws each command nine times), so a textured polygon is judged by its share only and a Gouraud polygon by
-its share and its far pixels. A capture of the same frame through `pc_gpuvkcmp --strict` runs the full test.
-Every drawing kind is judged (m7-sinkmerge20afix1): a row's tolerance is the one its GP0 code has in the renderer's own
-reference test (`src/pc/gpuvk/vkcmp.c`, "Tolerance" below), whether it was drawn under dithering, under a texture window
-or as a line: lines, rectangles, fills, copies, uploads and flat untextured polygons exact; a Gouraud polygon by its
-share (15 permille of the touched pixels plus 8) with no far pixel; a textured polygon by its share (30 permille plus 8).
+step, far, not_judged) and one verdict: `gpu_select: shadow: inside the tolerance`, `outside the tolerance: <codes>` or
+`no verdict: pixels were not judged`. The tolerance is the one below ("Tolerance"), and every pixel is judged the way the
+renderer's own reference test judges it (`src/pc/gpuvk/vkcmp.c`; m7-sinkmerge20afix2), whether it was drawn under
+dithering, under a texture window or as a line: lines, rectangles, fills, copies, uploads and flat untextured polygons
+exact; a Gouraud or textured polygon pixel by pixel, then by its share (15 or 30 permille of the touched pixels plus 8).
+A differing pixel of such a polygon must be covered by it and be near: the mask bit equal, a Gouraud colour within one
+5-bit step, a texture's colour that of a texel at most the polygon's step away (the software GPU draws the command again,
+in its own VRAM and state, both put back, with the texture coordinates moved: the texel-distance test, run live only for
+calls that differ). A pixel that is not near is far, and one far pixel fails its row: a wrong mask bit, an arbitrary
+colour, a pixel beside the polygon.
+
+What the comparison cannot judge is never called fine. It is counted, printed as `not judged`, and the run then ends
+`no verdict` (or `outside`), never `inside`, so `make pc-vk-shadow` fails on it:
+
+    gpu_select: shadow: not judged: N differing pixels of interpolated polygons, in calls that cannot be drawn again one command at a time: <codes>
+    gpu_select: shadow: not judged: N pixels differing outside every compared call
+    gpu_select: shadow: not judged: N writes of a listener reached the Vulkan copy late
+
+The first: a call that holds more than the one polygon (a second drawing command, an upload), a call a listener wrote
+pixels in, or any call while the flicker recorder holds the software GPU's paint history (the redrawing would enter it);
+the row ends in `NOT JUDGED`. The second: pixels found different at the start of a compared frame that follows a compared
+frame. Pixels left by frames that were not compared are counted apart (`carried`) and are not part of the verdict:
+`shadow:N` judges every N-th frame.
 The three kinds V4 to V6 brought have rows of their own (`... under dithering`, `... under a texture window`, lines) and
 one line each after the table, so that a run says whether each kind came at all:
 
@@ -326,9 +377,10 @@ one line each after the table, so that a run says whether each kind came at all:
 A kind that never came, or came only in frames that were not compared, has no verdict; it is never printed as equal, and
 a row that was never compared ends in `(not compared: no verdict)`. Negative controls (`make pc-vk-select-test`, case
 `scope`): one wrong pixel on the Vulkan side makes the run end `outside the tolerance` for a line, for a textured
-rectangle under a texture window and for a dithered Gouraud triangle; a textured polygon, judged by its share, fails on a
-block of wrong pixels and counts a single one (stated limit: one wrong pixel of a textured polygon stays inside, as in
-the reference test's share rule). Real scenes for each kind are m7-shadowscope20a's.
+rectangle under a texture window, for a dithered Gouraud triangle (a pixel beside it, one step away in colour) and, each
+by itself, for a wrong mask bit and for an arbitrary colour in a textured quad under a texture window and in a dithered
+textured triangle; two polygons in one call and a pixel outside every compared call end `no verdict`. Real scenes for
+each kind are m7-shadowscope20a's.
 
 ### What the switch still does itself
 

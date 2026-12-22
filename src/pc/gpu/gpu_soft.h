@@ -184,6 +184,11 @@ void gpu_soft_xfers(GpuSoftXfer *upload, GpuSoftXfer *read);
  * state read or changed, also with drawing off). */
 void gpu_soft_write_vram(u32 x, u32 y, u32 w, u32 h, const u16 *in);
 
+/* For a write watch called from inside gpu_soft_gp0: the word of that call its decoder stands at, the first word of the command
+ * being run or of the upload data being taken (GPU_UPLOAD_END comes while the data that completes the upload is taken: the place
+ * is that data's first word). The switch uses it to give the other renderer a listener's pixels at the same place in the input.
+ * Outside a call: the place of the last one's last command or data. */
+u32 gpu_soft_gp0_at(void);
 /* 1: the tap and the observer hear nothing until 0 (the switch replays input they heard when it first arrived). Setting a tap or an
  * observer in between is lost at 0. */
 void gpu_soft_set_quiet(int on);

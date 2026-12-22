@@ -32,14 +32,18 @@
 #define TOL_GOURAUD_PERMILLE 15u
 #define TOL_TEXTURED_PERMILLE 30u
 #define TOL_SLACK_PIXELS 8u
+#define TOL_STEP 1u                 /* 5-bit steps of a channel an interpolated colour may be away */
+#define TOL_STEEP 64                /* texels per pixel a texture coordinate may run per texel of step */
+#define TOL_STEEP_MAX 64            /* the largest step, in texels */
+#define MAX_POLY_WORDS 12u          /* the longest polygon command (3Ch..3Fh) */
 
 /* what a GP0 code is judged as */
 enum { KIND_NONE, KIND_EXACT, KIND_GOURAUD, KIND_TEXTURED };
 
 /* The drawing kind a command is counted under, beside its GP0 code: the three kinds the plan's rows V4 to V6 brought (dithering, the
  * texture window, lines) have rows of their own, so that the report can say whether each one came at all. Every kind is judged
- * (row_outside), with the tolerance its GP0 code has in the renderer's reference test (src/pc/gpuvk/vkcmp.c: a line and a rectangle
- * exact, a polygon by its interpolation, dithered or under a window or not). */
+ * (compare, row_outside), with the tolerance its GP0 code has in the renderer's reference test (src/pc/gpuvk/vkcmp.c: a line and a
+ * rectangle exact, a polygon by its interpolation, pixel by pixel (judge), dithered or under a window or not). */
 enum { SCOPE_IN, SCOPE_DITHER, SCOPE_WINDOW, SCOPE_LINES, SCOPE_COUNT };
 
 static const char *const scope_name[SCOPE_COUNT] = {"", " under dithering", " under a texture window", ""};
@@ -51,13 +55,25 @@ typedef struct {
     u32 with_diff;
     u32 touched;        /* pixels the software GPU changed (the whole rectangle for a fill, an upload and a copy) */
     u32 differing;
-    u32 far;            /* Gouraud classes: a differing pixel more than one 5-bit step away or with another mask bit */
+    u32 far;            /* interpolated classes: differing pixels that are not near (judge) */
+    u32 unjudged;       /* interpolated classes: differing pixels judge could not be asked about (compare): no verdict */
     u32 step;           /* largest channel difference in 5-bit steps */
 } Row;
 
 typedef struct {
     u32 x, y, w, h;     /* inside VRAM, w and h > 0 */
 } Box;
+
+/* shadow mode: pixels a listener wrote into the software VRAM while the software GPU took the call (gpu_select_write_rect), kept
+ * with their place in the call, for the Vulkan side of the same call (vk_feed) */
+typedef struct {
+    u32 at;             /* the word of the call the software GPU stood at (gpu_soft_gp0_at) */
+    int after;          /* written when the upload data taken there was complete (GPU_UPLOAD_END): it goes behind that data */
+    Box box;            /* w 0: done */
+    u32 px;             /* its pixels: patch_px[px...] */
+} Patch;
+
+#define PATCHES 64u
 
 static struct {
     GpuSelectMode mode;
@@ -81,8 +97,15 @@ static struct {
     GpuSelectPacketFn packet_before, packet_after;
     void *packet_user;
     int soft_holds;         /* gpu_select_hold_soft_pixels */
-    u32 n_pend;             /* shadow mode: rectangles a listener wrote into the software VRAM during the call (pend) */
-    Box pend[16];
+    int soft_part;          /* shadow mode: the software GPU is taking the call (a listener's write is a patch) */
+    int watch_event;        /* the event the watch is being told (a GpuWrite), -1 outside one */
+    int oracle;             /* GPU_SELECT_VULKAN: the software GPU draws one command in its own VRAM for watch_exact */
+    u32 n_patch;            /* shadow mode: the patches of the call under way */
+    u32 patch_px_used;
+    int patch_lost;         /* one did not fit: the whole software VRAM goes over at the end of the call, counted as late */
+    u32 call_patches;       /* shadow mode: the listener's writes the call under way got */
+    int up_cmp;             /* shadow mode: uploads of the Vulkan GPU's own became complete in this compared call (up_cmp_box) */
+    Box up_cmp_box;
     GpuSelectStats stats;
     Row rows[256][SCOPE_COUNT];
 } s;
@@ -90,6 +113,13 @@ static struct {
 static u16 mirror[VRAM_PIXELS];         /* GPU_SELECT_VULKAN: the picture's copy of the Vulkan VRAM, as of the journal's start */
 static u16 buf_a[VRAM_PIXELS];          /* readbacks */
 static u16 buf_b[VRAM_PIXELS];          /* the software VRAM before a compared call */
+static u16 buf_c[VRAM_PIXELS];          /* judge: the software VRAM's box after the call */
+static u16 buf_d[VRAM_PIXELS];          /* judge: the box with the polygon's outline in black */
+static u16 patch_px[VRAM_PIXELS];       /* the pixels of the patches */
+static Patch patches[PATCHES];
+static u32 diff_at[VRAM_PIXELS];        /* compare: the differing pixels of the box, as indices into it (row by row) */
+static u8 diff_near[VRAM_PIXELS];       /* judge: by differing pixel, 1: near */
+static u8 covered[VRAM_PIXELS];         /* judge: by pixel of the box, 1: the polygon covers it */
 static u32 up_words[VRAM_PIXELS / 2];   /* an upload's data words at their own place: word i holds the pixels 2i and 2i + 1 */
 
 /* The journal (GPU_SELECT_VULKAN): every GP0 call and GP1 word since `mirror` was last read back, in order, each behind a head
@@ -588,7 +618,11 @@ static void up_cancel(u32 word) {
 static void soft_watch(u16 *ram, GpuWrite event, u32 x, u32 y, u32 w, u32 h) {
     (void)ram;
     if (s.watch != NULL && !(event == GPU_WATCH_START && s.watch_placing)) {
+        int outer = s.watch_event;
+
+        s.watch_event = (int)event;
         s.watch(event, x, y, w, h);
+        s.watch_event = outer;
     }
 }
 
@@ -599,10 +633,53 @@ static void watch_place(void) {
     s.watch_placing = 0;
 }
 
+/* watch_exact's watch: the software GPU's own reports of the one command, passed on as they come */
+static void oracle_watch(u16 *ram, GpuWrite event, u32 x, u32 y, u32 w, u32 h) {
+    (void)ram;
+    if (event != GPU_WATCH_START && s.watch != NULL) {
+        s.watch(event, x, y, w, h);
+    }
+}
+
+/* GPU_SELECT_VULKAN: the report of a polygon, a line or a rectangle whose box `b` reaches the watched corner (x >= 960, y >= 256:
+ * gpu_soft.c's put test), pixel for pixel as the original renderer makes it, because the original renderer makes it: the software
+ * GPU, whose VRAM holds nothing in this mode (it draws nothing; a change of mode and a fallback write all of it), gets the Vulkan
+ * VRAM as it is before the command, the environment the command meets, and draws that one command with the watch set. Its state
+ * ends where it was (the end of the call, which it has decoded already), its tap and observer hear nothing. So a command that only
+ * comes near the corner reports nothing, and one whose texture is transparent there reports nothing either. A listener's own write
+ * from inside the report (gpu_select_write_rect) goes into that VRAM too, as it would on the original renderer. If the Vulkan VRAM
+ * cannot be read the pixels are not known: the part of the box in the corner is reported as written (the listener then drops what
+ * it had put there; the failed read ends the mode at the end of the call: failed). */
+static void watch_exact(const u32 *w, u32 n, const u32 *env, const Box *b) {
+    static u16 now_px[VRAM_PIXELS];
+    GpuSoftState now;
+
+    if (!vkback_read(0, 0, VW, VH, now_px)) {
+        u32 x = b->x > 960u ? b->x : 960u, y = b->y > 256u ? b->y : 256u;
+
+        s.watch(GPU_WRITE, x, y, b->x + b->w - x, b->y + b->h - y);
+        return;
+    }
+    gpu_soft_state_get(&now);
+    gpu_soft_set_quiet(1);
+    gpu_soft_write_vram(0, 0, VW, VH, now_px);
+    gpu_soft_gp1(0x01u << 24);          /* the call may have ended inside an upload: the command is not its data */
+    (void)gpu_soft_gp0(env, 6);
+    gpu_soft_set_drawing(1);
+    s.oracle = 1;
+    gpu_soft_watch(oracle_watch);
+    (void)gpu_soft_gp0(w, n);
+    gpu_soft_watch(NULL);
+    s.oracle = 0;
+    gpu_soft_set_drawing(0);
+    gpu_soft_state_set(&now);
+    gpu_soft_set_quiet(0);
+}
+
 /* GPU_SELECT_VULKAN: the software GPU rasterizes nothing and so reports nothing; this is its report, made from the command before
  * the Vulkan side runs it: a fill's, a copy's and an upload's rectangle as gpu_soft.c gives them (exec_fill, exec_vram_copy, the
- * decoder's case 5); for a polygon, a line or a rectangle, whose pixels are not known here, the part of its box inside the watched
- * corner (x >= 960, y >= 256: gpu_soft.c's put test), drawn there or not. */
+ * decoder's case 5: it reports those by their rectangle too); a polygon's, a line's and a rectangle's pixels in the watched corner
+ * one by one (watch_exact), asked for only when its box reaches the corner (no pixel of it lies outside its box: span_clip). */
 static void watch_command(const u32 *w, u32 n, const u32 *env) {
     u32 cmd = w[0] >> 24, group = cmd >> 5;
 
@@ -620,9 +697,7 @@ static void watch_command(const u32 *w, u32 n, const u32 *env) {
         Box b;
 
         if (span_box(&a, &b) && b.x + b.w > 960u && b.y + b.h > 256u) {
-            u32 x = b.x > 960u ? b.x : 960u, y = b.y > 256u ? b.y : 256u;
-
-            s.watch(GPU_WRITE, x, y, b.x + b.w - x, b.y + b.h - y);
+            watch_exact(w, n, env, &b);
         }
     }
 }
@@ -661,26 +736,44 @@ int gpu_select_read_rect(u32 x, u32 y, u32 w, u32 h, u16 *out) {
 static void journal_patch(u32 x, u32 y, u32 w, u32 h, const u16 *in);
 static int failed(void);
 
-/* shadow mode: the rectangles written during the call go to the Vulkan VRAM as the software VRAM holds them now, before anything is
- * compared: the Vulkan side runs the call only after the software GPU has taken all of it, so a write made in the middle is put
- * there afterwards */
-static void pend_flush(void) {
-    const u16 *soft = gpu_soft_vram();
-    u32 i, row;
+/* shadow mode, the Vulkan side of a call (vk_feed) at the word `at`: the pixels a listener wrote while the software GPU stood
+ * there go to the Vulkan VRAM now, with the values it wrote: before the command at `at` (`after` 0: the software GPU's watch is
+ * told before the command's pixels are stored), or behind the upload data taken from `at` that completed the upload (`after` 1).
+ * So a later command of the same call samples them on both sides, in a frame that is compared and in one that is not. */
+static void patch_apply(u32 at, int after) {
+    u32 i;
 
-    for (i = 0; i < s.n_pend; i++) {
-        const Box *b = &s.pend[i];
+    for (i = 0; i < s.n_patch; i++) {
+        Patch *p = &patches[i];
 
-        if (b->w == VW) {
-            (void)vkback_write(b->x, b->y, b->w, b->h, soft + b->y * VW);
-            continue;
+        if (p->box.w != 0 && p->at == at && p->after == after) {
+            (void)vkback_write(p->box.x, p->box.y, p->box.w, p->box.h, patch_px + p->px);
+            p->box.w = 0;
         }
-        for (row = 0; row < b->h; row++) {
-            memcpy(buf_a + row * b->w, soft + (b->y + row) * VW + b->x, b->w * sizeof(u16));
-        }
-        (void)vkback_write(b->x, b->y, b->w, b->h, buf_a);
     }
-    s.n_pend = 0;
+}
+
+/* The end of the Vulkan side of a call: no patch may be left. One that is (its place was not met, or it did not fit the list) is
+ * written now, too late for the commands behind its place, and counted: the report then gives no verdict (patches_late). */
+static void patch_rest(void) {
+    u32 i, late = 0;
+
+    for (i = 0; i < s.n_patch; i++) {
+        const Patch *p = &patches[i];
+
+        if (p->box.w != 0) {
+            (void)vkback_write(p->box.x, p->box.y, p->box.w, p->box.h, patch_px + p->px);
+            late++;
+        }
+    }
+    if (s.patch_lost) {
+        (void)vkback_write(0, 0, VW, VH, gpu_soft_vram());
+        late++;
+    }
+    s.stats.patches_late += late;
+    s.n_patch = 0;
+    s.patch_px_used = 0;
+    s.patch_lost = 0;
 }
 
 int gpu_select_write_rect(u32 x, u32 y, u32 w, u32 h, const u16 *in) {
@@ -691,20 +784,32 @@ int gpu_select_write_rect(u32 x, u32 y, u32 w, u32 h, const u16 *in) {
         gpu_soft_write_vram(x, y, w, h, in);
     }
     if (s.mode == GPU_SELECT_SHADOW) {
-        if (!s.in_call) {
+        if (!s.soft_part) {
             (void)vkback_write(x, y, w, h, in);
-            (void)failed();
-        } else if (s.n_pend < sizeof(s.pend) / sizeof(s.pend[0])) {
-            Box b = {x, y, w, h};
+            if (!s.in_call) {
+                (void)failed();
+            }
+        } else if (s.n_patch < PATCHES && w * h <= VRAM_PIXELS - s.patch_px_used) {
+            Patch *b = &patches[s.n_patch++];
 
-            s.pend[s.n_pend++] = b;
-        } else {        /* more than the list holds: the whole VRAM once */
-            Box all = {0, 0, VW, VH};
-
-            s.pend[0] = all;
-            s.n_pend = 1;
+            b->at = gpu_soft_gp0_at();
+            b->after = s.watch_event == (int)GPU_UPLOAD_END;
+            b->box.x = x;
+            b->box.y = y;
+            b->box.w = w;
+            b->box.h = h;
+            b->px = s.patch_px_used;
+            memcpy(patch_px + b->px, in, w * h * sizeof(u16));
+            s.patch_px_used += w * h;
+            s.call_patches++;
+        } else {        /* more than the list holds */
+            s.patch_lost = 1;
+            s.call_patches++;
         }
     } else if (s.mode == GPU_SELECT_VULKAN) {
+        if (s.oracle) {
+            gpu_soft_write_vram(x, y, w, h, in);
+        }
         (void)vkback_write(x, y, w, h, in);
         s.mirror_fresh = 0;
         journal_patch(x, y, w, h, in);
@@ -887,7 +992,9 @@ static void fall_back(void) {
     s.mode = GPU_SELECT_SOFT;
     s.xfer_left = 0;
     s.up_live = 0;
-    s.n_pend = 0;
+    s.n_patch = 0;
+    s.patch_px_used = 0;
+    s.patch_lost = 0;
     s.stats.fallbacks++;
     stop_vulkan();
     sink_place();
@@ -916,18 +1023,205 @@ static u32 step_of(u16 a, u16 b) {
     return best;
 }
 
+/* What a compared call holds, for the judgment of its pixels (call_span fills it). */
+typedef struct {
+    u32 draws;          /* its drawing commands (uploads apart) */
+    int plain;          /* every word of it was decoded, and none belongs to an upload */
+    const u32 *words;   /* the first drawing command, its words and the environment it meets */
+    u32 n;
+    u32 env[6];
+} CallInfo;
+
+/* 1 when the two pixels have the same mask bit and no 5-bit channel is more than `tol` steps away (vkcmp.c: near_px) */
+static int near_px(u32 a, u32 b, u32 tol) {
+    u32 k;
+
+    if (((a ^ b) & 0x8000u) != 0) {
+        return 0;
+    }
+    for (k = 0; k < 15; k += 5) {
+        u32 ca = (a >> k) & 31u, cb = (b >> k) & 31u;
+
+        if ((ca > cb ? ca - cb : cb - ca) > tol) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+/* The rates of the two texture coordinates of the textured polygon `words` (code `cmd`), in whole texels per pixel: rate[0] the
+ * larger of |du/dx| and |du/dy|, rate[1] of |dv/dx| and |dv/dy|, over its triangles (vkcmp.c: tex_rates) */
+static void tex_rates(u32 cmd, const u32 *words, long long rate[2]) {
+    u32 gouraud = (cmd >> 4) & 1u, nv = (cmd & 0x08u) ? 4u : 3u, idx = 1, v, t;
+    s32 x[4], y[4], a[2][4];
+
+    rate[0] = rate[1] = 0;
+    for (v = 0; v < nv; v++) {
+        idx += (v > 0 && gouraud) + 1u;     /* past the vertex's colour word and its position word */
+        x[v] = sext11(words[idx - 1]);
+        y[v] = sext11(words[idx - 1] >> 16);
+        a[0][v] = (s32)(words[idx] & 0xFFu);
+        a[1][v] = (s32)((words[idx] >> 8) & 0xFFu);
+        idx++;
+    }
+    for (t = 0; t + 3 <= nv; t++) {
+        long long x1 = x[t + 1] - x[t], y1 = y[t + 1] - y[t], x2 = x[t + 2] - x[t], y2 = y[t + 2] - y[t];
+        long long area = x1 * y2 - y1 * x2;
+        u32 k;
+
+        if (area == 0) {
+            continue;
+        }
+        area = area < 0 ? -area : area;
+        for (k = 0; k < 2; k++) {
+            long long a1 = a[k][t + 1] - a[k][t], a2 = a[k][t + 2] - a[k][t];
+            long long gx = a1 * y2 - a2 * y1, gy = a2 * x1 - a1 * x2;
+
+            gx = (gx < 0 ? -gx : gx) / area;
+            gy = (gy < 0 ? -gy : gy) / area;
+            rate[k] = gx > rate[k] ? gx : rate[k];
+            rate[k] = gy > rate[k] ? gy : rate[k];
+        }
+    }
+}
+
+/* the step, in texels, a coordinate that runs `rate` texels per pixel is given (vkcmp.c: tex_step) */
+static s32 tex_step(long long rate) {
+    long long step = rate <= TOL_STEEP ? 1 : (rate + TOL_STEEP - 1) / TOL_STEEP;
+
+    return (s32)(step > TOL_STEEP_MAX ? TOL_STEEP_MAX : step);
+}
+
+/* the software VRAM's `box`, row by row */
+static void box_get(const Box *box, u16 *out) {
+    const u16 *soft = gpu_soft_vram();
+    u32 y;
+
+    for (y = 0; y < box->h; y++) {
+        memcpy(out + y * box->w, soft + (box->y + y) * VW + box->x, box->w * sizeof(u16));
+    }
+}
+
+/* The verdict of the differing pixels diff_at[0..n) of the one interpolated polygon a compared call drew (`info`), as the
+ * renderer's reference test gives it (src/pc/gpuvk/vkcmp.c: coverage, far_pixels): returns how many are FAR. `before` is the
+ * software VRAM's `box` before the call and `vk` the Vulkan VRAM's now, row by row. A pixel is NEAR when the polygon covers it and
+ * the Vulkan pixel has the mask bit and, within `tol` 5-bit steps a channel (TOL_STEP for a Gouraud colour or a Gouraud modulated
+ * texture, else 0), the colour of the pixel the software GPU draws there: as the command came, or, for a textured polygon, with
+ * every texture coordinate of the command moved by a whole number of texels, u by at most S_u and v by at most S_v (1, or more on
+ * a steep polygon: tex_step). Coverage: the software GPU draws the polygon's outline flat and opaque, in black and in white,
+ * without the mask test; the pixels the two pictures differ in are the ones it covers. So a differing pixel beside the polygon, a
+ * wrong mask bit and a colour no texel within the step gives are far, whatever their share.
+ *
+ * The software GPU draws all of that itself, from `before`, in its own VRAM, which is put back as it was found, like its state; its
+ * tap, its observer and its write watch hear nothing of it. The polygon draws nowhere outside `box` (span_clip), so the box is all
+ * that has to be put back. */
+static u32 judge(const Box *box, const u16 *before, const CallInfo *info, const u16 *vk, u32 n) {
+    const u16 *soft = gpu_soft_vram();
+    const u32 *words = info->words;
+    u32 count = info->n, cmd = words[0] >> 24;
+    u32 tex = (cmd >> 2) & 1u, raw = cmd & 1u, gouraud = (cmd >> 4) & 1u, nv = (cmd & 0x08u) ? 4u : 3u;
+    u32 tol = gouraud && !(tex && raw) ? TOL_STEP : 0u, mask_off = 0xE6000000u;
+    u32 flat[5], moved[MAX_POLY_WORDS], i, v, idx = 1, pass, left = 0, nfar = 0, size = box->w * box->h;
+    s32 step[2] = {1, 1}, rings, ring, du, dv;
+    long long rate[2];
+    GpuSoftState now, at_cmd;
+
+    gpu_soft_state_get(&now);
+    gpu_soft_set_quiet(1);
+    gpu_soft_watch(NULL);
+    box_get(box, buf_c);
+    (void)gpu_soft_gp0(info->env, 6);
+    gpu_soft_state_get(&at_cmd);
+    for (v = 0; v < nv; v++) {
+        idx += v > 0 && gouraud;        /* past the vertex's colour word */
+        flat[1 + v] = words[idx];
+        idx += 1 + tex;                 /* past its position word and its texture word */
+    }
+    for (pass = 0; pass < 2; pass++) {
+        flat[0] = ((cmd & 0x08u) ? 0x28000000u : 0x20000000u) | (pass != 0 ? 0x00FFFFFFu : 0u);
+        gpu_soft_state_set(&at_cmd);
+        gpu_soft_write_vram(box->x, box->y, box->w, box->h, before);
+        (void)gpu_soft_gp0(&mask_off, 1);
+        (void)gpu_soft_gp0(flat, 1 + nv);
+        if (pass == 0) {
+            box_get(box, buf_d);
+        }
+    }
+    for (i = 0; i < size; i++) {
+        covered[i] = buf_d[i] != soft[(box->y + i / box->w) * VW + box->x + i % box->w];
+    }
+    for (i = 0; i < n; i++) {
+        u32 k = diff_at[i];
+
+        diff_near[i] = (u8)(covered[k] && near_px(buf_c[k], vk[k], tol));
+        left += covered[k] && !diff_near[i];
+    }
+    if (tex && left != 0) {
+        tex_rates(cmd, words, rate);
+        step[0] = tex_step(rate[0]);
+        step[1] = tex_step(rate[1]);
+        rings = step[0] > step[1] ? step[0] : step[1];
+        for (ring = 1; ring <= rings && left != 0; ring++) {
+            for (dv = -ring; dv <= ring && left != 0; dv++) {
+                for (du = -ring; du <= ring && left != 0; du++) {
+                    if ((du != -ring && du != ring && dv != -ring && dv != ring) || du < -step[0] || du > step[0] || dv < -step[1] ||
+                        dv > step[1]) {
+                        continue;
+                    }
+                    memcpy(moved, words, count * sizeof(u32));
+                    idx = 1;
+                    for (v = 0; v < nv; v++) {
+                        s32 tu, tv;
+
+                        idx += (v > 0 && gouraud) + 1u;
+                        tu = (s32)(moved[idx] & 0xFFu) + du;
+                        tv = (s32)((moved[idx] >> 8) & 0xFFu) + dv;
+                        tu = tu < 0 ? 0 : tu > 255 ? 255 : tu;
+                        tv = tv < 0 ? 0 : tv > 255 ? 255 : tv;
+                        moved[idx] = (moved[idx] & ~0xFFFFu) | (u32)tu | ((u32)tv << 8);
+                        idx++;
+                    }
+                    gpu_soft_state_set(&at_cmd);
+                    gpu_soft_write_vram(box->x, box->y, box->w, box->h, before);
+                    (void)gpu_soft_gp0(moved, count);
+                    for (i = 0; i < n; i++) {
+                        u32 k = diff_at[i];
+
+                        if (!diff_near[i] && covered[k] &&
+                            near_px(soft[(box->y + k / box->w) * VW + box->x + k % box->w], vk[k], tol)) {
+                            diff_near[i] = 1;
+                            left--;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    for (i = 0; i < n; i++) {
+        nfar += !diff_near[i];
+    }
+    gpu_soft_write_vram(box->x, box->y, box->w, box->h, buf_c);
+    gpu_soft_state_set(&now);
+    gpu_soft_set_quiet(0);
+    watch_place();
+    return nfar;
+}
+
 /* The Vulkan VRAM against the software VRAM over `box`, charged to the class `cmd` / `scope`. `before` (the software VRAM's `box`
- * before the call, row by row) gives the pixels the call changed; NULL: the whole box counts as touched. The differing rectangle of
- * the Vulkan VRAM is then set to the software result, so that a difference is charged once. */
-static void compare(const Box *box, u32 cmd, int scope, const u16 *before) {
+ * before the call, row by row) gives the pixels the call changed; NULL: the whole box counts as touched. A differing pixel of an
+ * exact class fails its row. One of an interpolated class (a Gouraud or textured polygon) gets its verdict from judge, near or far,
+ * when the call is one judge can draw again: one drawing command and nothing else that writes pixels (`info`), no listener's write
+ * during it, and nobody recording the software GPU's paint history (the hold). Otherwise it is counted as not judged: neither far
+ * nor fine, and the report gives no verdict. The differing rectangle of the Vulkan VRAM is then set to the software result, so
+ * that a difference is charged once. */
+static void compare(const Box *box, u32 cmd, int scope, const u16 *before, const CallInfo *info) {
     const u16 *soft = gpu_soft_vram();
     Row *row = &s.rows[cmd][scope];
-    u32 x, y, differing = 0, touched = 0, far = 0, step = 0;
+    u32 x, y, differing = 0, touched = 0, far = 0, unjudged = 0, step = 0;
     u32 fx = 0, fy = 0;
     u16 fs = 0, fv = 0;
     int kind = kind_of(cmd);
 
-    pend_flush();
     if (!vkback_read(box->x, box->y, box->w, box->h, buf_a)) {
         return;
     }
@@ -948,11 +1242,8 @@ static void compare(const Box *box, u32 cmd, int scope, const u16 *before) {
                     fs = sp[x];
                     fv = vp[x];
                 }
-                differing++;
+                diff_at[differing++] = y * box->w + x;
                 step = d > step ? d : step;
-                if (kind == KIND_GOURAUD && (d > 1 || ((sp[x] ^ vp[x]) & 0x8000u) != 0)) {
-                    far++;
-                }
             }
         }
     }
@@ -962,11 +1253,21 @@ static void compare(const Box *box, u32 cmd, int scope, const u16 *before) {
     if (differing == 0) {
         return;
     }
+    if (kind == KIND_GOURAUD || kind == KIND_TEXTURED) {
+        if (before != NULL && info != NULL && info->draws == 1 && info->plain && info->n <= MAX_POLY_WORDS && s.call_patches == 0 &&
+            s.soft_holds == 0) {
+            far = judge(box, before, info, buf_a, differing);
+        } else {
+            unjudged = differing;
+        }
+    }
     row->with_diff++;
     row->differing += differing;
     row->far += far;
+    row->unjudged += unjudged;
     row->step = step > row->step ? step : row->step;
     s.stats.pixels_differing += differing;
+    s.stats.pixels_unjudged += unjudged;
     if (!s.first_named) {
         s.first_named = 1;
         fprintf(stderr, "gpu_select: shadow: first difference in frame %u: %02Xh (%s)%s: %u of %u pixels, largest step %u, first at "
@@ -979,12 +1280,14 @@ static void compare(const Box *box, u32 cmd, int scope, const u16 *before) {
     (void)vkback_write(box->x, box->y, box->w, box->h, buf_a);
 }
 
-/* the start of a compared frame: whatever the frames in between left different is counted apart and put right */
-static void compare_carried(void) {
+/* The start of a compared frame: whatever differs now was left by no compared call. After frames that were not compared (`was` 0)
+ * that is what those frames left: counted apart as carried, and put right. After a compared frame it is a difference outside
+ * every compared call's box (a pixel drawn beside its command's box, a call that held nothing to compare): nobody judged it, so it
+ * is counted as stray and the report gives no verdict. */
+static void compare_carried(int was) {
     const u16 *soft = gpu_soft_vram();
     u32 i, n = 0;
 
-    pend_flush();
     if (!vkback_read(0, 0, VW, VH, buf_a)) {
         return;
     }
@@ -992,7 +1295,11 @@ static void compare_carried(void) {
         n += buf_a[i] != soft[i];
     }
     if (n != 0) {
-        s.stats.pixels_carried += n;
+        if (was) {
+            s.stats.pixels_stray += n;
+        } else {
+            s.stats.pixels_carried += n;
+        }
         (void)vkback_write(0, 0, VW, VH, soft);
     }
 }
@@ -1001,14 +1308,17 @@ static void compare_carried(void) {
 
 /* What the call draws, for shadow mode's comparison: the union of its drawing commands' boxes and the class of the first one, from
  * the environment `env0` and the upload `up0` the call meets. Changes nothing. Returns 0 when the call draws nothing that can be
- * compared now (an upload is compared when its data is complete: vk_feed). */
-static int call_span(const u32 *words, u32 count, const u32 *env0, const GpuSoftXfer *up0, Span *out, u32 *cmd_out, int *scope_out) {
+ * compared now (an upload is compared in the call that completes its data: vk_feed, shadow_call). `info`: what judge needs. */
+static int call_span(const u32 *words, u32 count, const u32 *env0, const GpuSoftXfer *up0, Span *out, u32 *cmd_out, int *scope_out,
+                     CallInfo *info) {
     u32 env[6];
     u32 i = 0, left = up_left(up0);
     int found = 0;
 
     memcpy(env, env0, sizeof(env));
     memset(out, 0, sizeof(*out));
+    memset(info, 0, sizeof(*info));
+    info->plain = 1;
     while (i < count) {
         u32 cmd, n;
 
@@ -1016,23 +1326,30 @@ static int call_span(const u32 *words, u32 count, const u32 *env0, const GpuSoft
             n = left < count - i ? left : count - i;
             left -= n;
             i += n;
+            info->plain = 0;
             continue;
         }
         n = command_words(words + i, count - i);
         if (n == 0) {
+            info->plain = 0;
             break;
         }
         cmd = words[i] >> 24;
         if ((cmd >> 5) == 5) {
             left = (xfer_w(words[i + 2]) * xfer_h(words[i + 2]) + 1u) / 2u;
+            info->plain = 0;
         } else if (kind_of(cmd) != KIND_NONE) {
             Span a = command_span(words + i, n, env);
 
             span_add(out, &a);
+            info->draws++;
             if (!found) {
                 found = 1;
                 *cmd_out = cmd;
                 *scope_out = scope_of(cmd, env);
+                info->words = words + i;
+                info->n = n;
+                memcpy(info->env, env, sizeof(env));
             }
         }
         env_step(env, words + i);
@@ -1058,6 +1375,9 @@ static u32 vk_feed(const u32 *words, u32 count, const GpuSoftXfer *up0, const u3
         if (up.active) {
             int own = s.xfer_left != 0;
 
+            if (s.mode == GPU_SELECT_SHADOW) {
+                patch_apply(i, 0);
+            }
             n = up_left(&up) < count - i ? up_left(&up) : count - i;
             up_keep(up.idx / 2u, words + i, n);
             if (own) {
@@ -1069,8 +1389,24 @@ static u32 vk_feed(const u32 *words, u32 count, const GpuSoftXfer *up0, const u3
                 up.idx = up.w * up.h;
                 if (!own) {
                     up_apply(&up, up.idx, env[5], NULL);
-                } else if (s.comparing) {
-                    compare(&s.xfer_box, 0xA0, SCOPE_IN, NULL);
+                } else if (s.comparing) {       /* compared when the call is over, as the software VRAM it is compared with is */
+                    Box *u = &s.up_cmp_box;
+
+                    if (!s.up_cmp) {
+                        *u = s.xfer_box;
+                    } else {
+                        u32 x1 = u->x + u->w > s.xfer_box.x + s.xfer_box.w ? u->x + u->w : s.xfer_box.x + s.xfer_box.w;
+                        u32 y1 = u->y + u->h > s.xfer_box.y + s.xfer_box.h ? u->y + u->h : s.xfer_box.y + s.xfer_box.h;
+
+                        u->x = u->x < s.xfer_box.x ? u->x : s.xfer_box.x;
+                        u->y = u->y < s.xfer_box.y ? u->y : s.xfer_box.y;
+                        u->w = x1 - u->x;
+                        u->h = y1 - u->y;
+                    }
+                    s.up_cmp = 1;
+                }
+                if (s.mode == GPU_SELECT_SHADOW) {      /* what a listener wrote when it heard the upload was complete */
+                    patch_apply(i, 1);
                 }
                 up.active = 0;
                 s.up_live = 0;
@@ -1100,6 +1436,9 @@ static u32 vk_feed(const u32 *words, u32 count, const GpuSoftXfer *up0, const u3
             s.stats.gap_lines += scope == SCOPE_LINES;
         }
         s.call_pos = i;
+        if (s.mode == GPU_SELECT_SHADOW) {
+            patch_apply(i, 0);
+        }
         watch_command(words + i, n, env);
         if (group == 4) {
             s.stats.copies++;
@@ -1130,6 +1469,9 @@ static u32 vk_feed(const u32 *words, u32 count, const GpuSoftXfer *up0, const u3
         env_step(env, words + i);
         i += n;
     }
+    if (s.mode == GPU_SELECT_SHADOW) {
+        patch_rest();
+    }
     s.mirror_fresh = 0;
     return executed;
 }
@@ -1139,6 +1481,7 @@ static u32 shadow_call(const u32 *words, u32 count, int from_ot) {
     GpuSoftXfer up;
     Span span;
     Box box;
+    CallInfo info;
     u32 env[6];
     u32 cmd = 0, executed = 0;
     int scope = SCOPE_IN, have = 0, whole = 0;
@@ -1146,7 +1489,10 @@ static u32 shadow_call(const u32 *words, u32 count, int from_ot) {
     gpu_soft_xfers(&up, NULL);
     env_now(env);
     s.in_call = 1;
-    if (s.comparing && call_span(words, count, env, &up, &span, &cmd, &scope) && span_box(&span, &box)) {
+    s.call_patches = 0;
+    s.up_cmp = 0;
+    memset(&info, 0, sizeof(info));
+    if (s.comparing && call_span(words, count, env, &up, &span, &cmd, &scope, &info) && span_box(&span, &box)) {
         const u16 *soft = gpu_soft_vram();
         u32 group = cmd >> 5, y;
 
@@ -1158,16 +1504,20 @@ static u32 shadow_call(const u32 *words, u32 count, int from_ot) {
             }
         }
     }
+    s.soft_part = 1;
     if (from_ot) {
         gpu_soft_sink(words, count, NULL);
     } else {
         executed = gpu_soft_gp0(words, count);
     }
+    s.soft_part = 0;
     (void)vk_feed(words, count, &up, env);
-    if (have) {
-        compare(&box, cmd, scope, whole ? NULL : buf_b);
+    if (s.up_cmp) {
+        compare(&s.up_cmp_box, 0xA0, SCOPE_IN, NULL, NULL);
     }
-    pend_flush();
+    if (have) {
+        compare(&box, cmd, scope, whole ? NULL : buf_b, &info);
+    }
     s.in_call = 0;
     (void)failed();
     return executed;
@@ -1251,10 +1601,12 @@ void gpu_select_gp1(u32 word) {
             return;
         }
         if (s.mode == GPU_SELECT_SHADOW) {
+            int was = s.comparing;
+
             s.comparing = s.stats.frames % s.every == 0;
             if (s.comparing) {
                 s.stats.frames_compared++;
-                compare_carried();
+                compare_carried(was);
             }
         }
     }
@@ -1362,7 +1714,9 @@ int gpu_select_set_mode(GpuSelectMode mode, u32 every, char *why, size_t why_siz
         s.xfer_left = 0;
         s.up_live = 0;
         s.j_used = 0;
-        s.n_pend = 0;
+        s.n_patch = 0;
+        s.patch_px_used = 0;
+        s.patch_lost = 0;
         stop_vulkan();
         sink_place();
         watch_place();
@@ -1451,10 +1805,12 @@ static int row_outside(u32 cmd, const Row *r) {
     switch (kind_of(cmd)) {
     case KIND_EXACT:
         return r->differing != 0;
-    case KIND_GOURAUD:
-        return r->far != 0 || r->differing > r->touched * TOL_GOURAUD_PERMILLE / 1000u + TOL_SLACK_PIXELS;
+    case KIND_GOURAUD:      /* vkcmp.c, print_rows: no far pixel, and the share */
+        return r->far != 0 ||
+               (unsigned long long)r->differing * 1000u > (unsigned long long)r->touched * TOL_GOURAUD_PERMILLE + TOL_SLACK_PIXELS * 1000u;
     case KIND_TEXTURED:
-        return r->differing > r->touched * TOL_TEXTURED_PERMILLE / 1000u + TOL_SLACK_PIXELS;
+        return r->far != 0 ||
+               (unsigned long long)r->differing * 1000u > (unsigned long long)r->touched * TOL_TEXTURED_PERMILLE + TOL_SLACK_PIXELS * 1000u;
     default:
         return 0;
     }
@@ -1484,12 +1840,13 @@ static void report_kinds(FILE *out) {
 }
 
 u32 gpu_select_report(FILE *out) {
-    char outside[1024];
-    size_t used = 0;
-    u32 cmd, bad = 0, in_cmds = 0, in_diff = 0;
+    char outside[1024], unjudged[1024];
+    size_t used = 0, used_un = 0;
+    u32 cmd, bad = 0, open = 0, in_cmds = 0, in_diff = 0;
     int scope;
 
     outside[0] = '\0';
+    unjudged[0] = '\0';
     fprintf(out, "gpu_select: renderer=%s%s%s%s frames=%u commands=%u fallbacks=%u\n",
             s.mode == GPU_SELECT_SOFT ? "original" : s.mode == GPU_SELECT_VULKAN ? "vulkan" : "shadow", s.vk_started ? " (" : "",
             s.vk_started ? vkback_device() : "", s.vk_started ? ")" : "", s.stats.frames, s.stats.commands, s.stats.fallbacks);
@@ -1504,10 +1861,11 @@ u32 gpu_select_report(FILE *out) {
             }
             fprintf(out, "gpu_select: class %02Xh %s%s: commands=%u", cmd, class_name(cmd), scope_name[scope], r->commands);
             if (s.stats.frames_compared != 0) {
-                /* every kind is judged (row_outside) */
-                fprintf(out, " compared=%u with_difference=%u touched=%u differing=%u permille=%.2f step=%u far=%u%s", r->compared,
-                        r->with_diff, r->touched, r->differing, r->touched != 0 ? 1000.0 * r->differing / r->touched : 0.0, r->step,
-                        r->far, row_outside(cmd, r) ? " OUTSIDE" : r->compared == 0 ? " (not compared: no verdict)" : "");
+                /* every kind is judged (compare, row_outside) */
+                fprintf(out, " compared=%u with_difference=%u touched=%u differing=%u permille=%.2f step=%u far=%u not_judged=%u%s",
+                        r->compared, r->with_diff, r->touched, r->differing, r->touched != 0 ? 1000.0 * r->differing / r->touched : 0.0,
+                        r->step, r->far, r->unjudged, row_outside(cmd, r) ? " OUTSIDE" : r->unjudged != 0 ? " NOT JUDGED" :
+                        r->compared == 0 ? " (not compared: no verdict)" : "");
                 in_cmds += r->compared;
                 in_diff += r->differing;
                 if (row_outside(cmd, r)) {
@@ -1516,21 +1874,42 @@ u32 gpu_select_report(FILE *out) {
                         used += (size_t)snprintf(outside + used, sizeof(outside) - used, "%s%02Xh", used != 0 ? ", " : "", cmd);
                     }
                 }
+                if (r->unjudged != 0) {
+                    open++;
+                    if (used_un < sizeof(unjudged) - 8) {
+                        used_un += (size_t)snprintf(unjudged + used_un, sizeof(unjudged) - used_un, "%s%02Xh", used_un != 0 ? ", " : "", cmd);
+                    }
+                }
             }
             fputc('\n', out);
         }
     }
     s.stats.rows_outside = bad;
-    if (s.stats.frames_compared != 0) {
+    s.stats.rows_unjudged = open;
+    open += s.stats.pixels_stray != 0;
+    open += s.stats.patches_late != 0;
+    if (s.stats.frames_compared != 0 || open != 0) {
         fprintf(out, "gpu_select: shadow: frames compared=%u (every %u), calls compared=%u; charged to a class: %u calls, %u pixels "
                 "differing; carried in from frames not compared: %u pixels\n", s.stats.frames_compared, s.every,
                 s.stats.calls_compared, in_cmds, in_diff, s.stats.pixels_carried);
         report_kinds(out);
-        if (bad == 0) {
-            fprintf(out, "gpu_select: shadow: inside the tolerance\n");
-        } else {
+        if (s.stats.rows_unjudged != 0) {
+            fprintf(out, "gpu_select: shadow: not judged: %u differing pixels of interpolated polygons, in calls that cannot be drawn "
+                    "again one command at a time: %s\n", s.stats.pixels_unjudged, unjudged);
+        }
+        if (s.stats.pixels_stray != 0) {
+            fprintf(out, "gpu_select: shadow: not judged: %u pixels differing outside every compared call\n", s.stats.pixels_stray);
+        }
+        if (s.stats.patches_late != 0) {
+            fprintf(out, "gpu_select: shadow: not judged: %u writes of a listener reached the Vulkan copy late\n", s.stats.patches_late);
+        }
+        if (bad != 0) {
             fprintf(out, "gpu_select: shadow: outside the tolerance: %s\n", outside);
+        } else if (open != 0) {
+            fprintf(out, "gpu_select: shadow: no verdict: pixels were not judged\n");
+        } else {
+            fprintf(out, "gpu_select: shadow: inside the tolerance\n");
         }
     }
-    return bad;
+    return bad + open;
 }

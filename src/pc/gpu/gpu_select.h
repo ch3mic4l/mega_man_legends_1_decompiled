@@ -94,16 +94,17 @@ int gpu_select_hold_soft_pixels(int on);
  * gpu_select_read_rect and written with gpu_select_write_rect, so they are the drawing renderer's. GPU_WATCH_START comes at once.
  * In GPU_SELECT_SOFT and GPU_SELECT_SHADOW the reports are the software GPU's own, at its own moments. In GPU_SELECT_VULKAN the
  * switch makes them from the commands, each before the Vulkan side runs the command (GPU_UPLOAD_END after the upload's pixels are
- * written): a fill's, a copy's and an upload's exactly as the software GPU reports them; a polygon, line or rectangle whose box
- * reaches into the watched corner (x >= 960, y >= 256) is reported as a GPU_WRITE of that part of its box whether or not it draws a
- * pixel there (the software GPU reports the pixels it draws). NULL: no watch. */
+ * written): a fill's, a copy's and an upload's exactly as the software GPU reports them; a polygon's, a line's and a rectangle's
+ * pixels in the watched corner (x >= 960, y >= 256) one by one, as the software GPU reports the pixels it draws: it draws that one
+ * command over a copy of the Vulkan VRAM to say so (only when the command's box reaches the corner). NULL: no watch. */
 typedef void (*GpuSelectWatch)(GpuWrite event, u32 x, u32 y, u32 w, u32 h);
 void gpu_select_watch(GpuSelectWatch watch);
 
 /* The w x h rectangle at (x, y) of the VRAM the picture is drawn in (no wrap: x + w <= 1024, y + h <= 512, else 0 and nothing
  * done), out of it or into it as it is (no mask rule). The write goes to every renderer that holds pixels: the software GPU's VRAM
  * (GPU_SELECT_SOFT, GPU_SELECT_SHADOW), the Vulkan VRAM (GPU_SELECT_VULKAN, GPU_SELECT_SHADOW: both alike, so shadow mode's
- * comparison does not see it), and in GPU_SELECT_VULKAN into the journal at its place in the input, so that a fallback keeps it.
+ * comparison does not see it; a write from a watch in the middle of a GP0 call reaches the Vulkan side of shadow mode at the same
+ * place in that call, before the commands behind it), and in GPU_SELECT_VULKAN into the journal at its place in the input, so that a fallback keeps it.
  * A change of mode carries the pixels like any others. Both may be called from a watch. */
 int gpu_select_read_rect(u32 x, u32 y, u32 w, u32 h, u16 *out);
 int gpu_select_write_rect(u32 x, u32 y, u32 w, u32 h, const u16 *in);
@@ -123,20 +124,31 @@ typedef struct {
     u32 pixels_differing;   /* over every compared call, any class */
     u32 pixels_carried;     /* found different at the start of a compared frame: left by the frames not compared */
     u32 rows_outside;       /* classes outside the tolerance (gpu_select_report names them) */
+    u32 rows_unjudged;      /* classes with differing pixels that got no verdict (gpu_select_report names them) */
+    u32 pixels_unjudged;    /* those pixels: of an interpolated polygon in a call that cannot be drawn again by itself */
+    u32 pixels_stray;       /* found different at the start of a compared frame that follows a compared frame: outside every
+                             * compared call's box, so nobody judged them */
+    u32 patches_late;       /* a listener's writes that reached the Vulkan copy only at the end of their call (none is expected) */
     u32 fallbacks;          /* times the Vulkan GPU failed and the software GPU took over */
 } GpuSelectStats;
 
 void gpu_select_stats(GpuSelectStats *out);
 
 /* Prints the totals: the three kinds with their counts and, in shadow mode, one row per GP0 code and kind (commands, calls
- * compared, pixels the software GPU changed, pixels differing, permille, largest 5-bit step, far pixels), for each of the three
- * kinds whether it was judged, seen but never in a compared call, or `not seen` (neither is a verdict), and the verdict line
- * `gpu_select: shadow: inside the tolerance` or `... outside the tolerance: <codes>`. Every row is judged, by its GP0 code as the
- * renderer's reference test judges it (src/pc/gpuvk/vkcmp.c: fills, copies, uploads, lines, rectangles and flat untextured
- * polygons exact; a Gouraud polygon by its share and with no far pixel; a textured polygon by its share): renderer-plan.md's
- * tolerance ("Tolerance") without the texel-distance test (that one draws each command nine times: the capture harness
- * pc_gpuvkcmp runs it), so one wrong pixel fails an exact row and, when it is far, a Gouraud row, and a textured polygon's row
- * fails only by its share. Returns the number of rows outside. */
+ * compared, pixels the software GPU changed, pixels differing, permille, largest 5-bit step, far pixels, pixels not judged), for
+ * each of the three kinds whether it was judged, seen but never in a compared call, or `not seen` (neither is a verdict), and one
+ * verdict line: `gpu_select: shadow: inside the tolerance`, `... outside the tolerance: <codes>` or `... no verdict: pixels were
+ * not judged`. Every row is judged by its GP0 code as the renderer's reference test judges it (src/pc/gpuvk/vkcmp.c; the plan's
+ * "Tolerance"): fills, copies, uploads, lines, rectangles and flat untextured polygons exact; a Gouraud or textured polygon pixel
+ * by pixel: every differing pixel must be covered by the polygon and be near (the mask bit equal; a Gouraud colour within one
+ * 5-bit step; a texture's colour that of a texel at most the polygon's step away: the software GPU draws the command again with
+ * its texture coordinates moved), and the row's share of differing pixels is limited. So one wrong pixel, a wrong mask bit or an
+ * arbitrary colour, fails its row in every class. What the comparison could not judge is never counted as fine: the differing
+ * pixels of an interpolated polygon in a call that holds more than that one drawing command (or an upload, or a listener's write,
+ * or while the software GPU's paint history is recorded), pixels found different outside every compared call, and a listener's
+ * write that came late are counted, printed as `not judged`, and the verdict is then `no verdict` (or `outside`), never `inside`.
+ * Pixels left by frames that were not compared are counted apart (`carried`): shadow mode compares every N-th frame and says so.
+ * Returns the number of rows outside plus the number of things not judged: 0 only with the verdict `inside`. */
 u32 gpu_select_report(FILE *out);
 
 #endif /* PC_GPU_SELECT_H */

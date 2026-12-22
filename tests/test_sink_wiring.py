@@ -205,6 +205,63 @@ def test_the_census_of_drawing_sites_sees_a_call_past_the_switch(tmp_path):
     assert not set(found) <= set(SITES)
 
 
+# ---- m7-sinkmerge20afix2: where the switch decides by a box, a count or a late write --------------------------------------------
+
+COARSE_RE = re.compile(r"\b(Box|Span|Patch)\b|TOL_|PATCHES|JOURNAL_|s\.every|patches_late|patch_lost|pixels_carried|pixels_stray|j_big")
+DEFINITION_RE = re.compile(r"^(?:static )?[A-Za-z_][A-Za-z0-9_ ]*[ *]([a-z_0-9]+)\([^;]*$")
+
+
+def coarse_functions(source):
+    """The functions of a C file (K&R braces, definitions at column 0) whose body holds a word of COARSE_RE, in order."""
+    found, name = [], None
+    for line in source.splitlines():
+        m = DEFINITION_RE.match(line)
+        if m and not line.startswith(("typedef", "#")):
+            name = m.group(1)
+        elif line == "}":
+            name = None
+        if name is not None and COARSE_RE.search(line) and name not in found:
+            found.append(name)
+    return found
+
+
+def listed_functions(plan):
+    """The functions the plan's table names: the first cell of each row between the section's heading and the next heading."""
+    section = plan.split("### Where the switch decides by a box, a count or a late write (m7-sinkmerge20afix2)")[1].split("\n### ")[0]
+    rows = [ln for ln in section.splitlines() if ln.startswith("| `")]
+    names = [n for ln in rows for n in re.findall(r"`([a-z_0-9]+)`", ln.split("|")[1])]
+    assert all(ln.count("|") == 4 and ln.split("|")[3].strip() for ln in rows)     # every row says exact or why it is safe
+    return names
+
+
+def test_every_place_that_decides_by_a_box_a_count_or_a_late_write_is_listed():
+    found = coarse_functions(text("src/pc/gpu/gpu_select.c"))
+    plan = text("docs/design-2.0/renderer-plan.md")
+    listed = listed_functions(plan)
+    assert sorted(found) == sorted(listed) and len(listed) == len(set(listed))
+    assert len(found) == 28 and "The rule gives 28 functions." in plan
+
+
+def test_the_list_of_coarse_decisions_sees_a_new_one():
+    """The planted fault: a function that decides by a box and is not in the plan is found."""
+    source = text("src/pc/gpu/gpu_select.c") + "\nstatic int new_guess(const u32 *w) {\n    Box b;\n\n    return b.w != 0;\n}\n"
+    found = coarse_functions(source)
+    assert found[-1] == "new_guess" and "new_guess" not in listed_functions(text("docs/design-2.0/renderer-plan.md"))
+    # and one that decides by none of them is not listed
+    assert "sext11" not in found and "env_step" not in found
+
+
+def test_the_live_tolerance_has_the_reference_tests_numbers():
+    """The live comparison's numbers are the reference test's, each read from its own file (and from this table: a change of
+    both files alike still fails here)."""
+    want = {"GOURAUD_PERMILLE": "15u", "SLACK": "8u", "STEP": "1u", "STEEP": "64", "STEEP_MAX": "64", "TEXTURED_PERMILLE": "30u"}
+    live = dict(re.findall(r"^#define TOL_([A-Z_]+?)(?:_PIXELS)? +(\w+)", text("src/pc/gpu/gpu_select.c"), re.M))
+    ref = dict(re.findall(r"^#define TOL_([A-Z_]+) +(\w+)", text("src/pc/gpuvk/vkcmp.c"), re.M))
+    assert live == want
+    assert {k: ref[k] for k in ("GOURAUD_PERMILLE", "STEP", "STEEP", "STEEP_MAX")} == {k: want[k] for k in ("GOURAUD_PERMILLE", "STEP", "STEEP", "STEEP_MAX")}
+    assert ref["TEX_PERMILLE"] == ref["TEX_GOURAUD_PERMILLE"] == want["TEXTURED_PERMILLE"] and ref["SMALL"] == want["SLACK"]
+
+
 def test_the_pass_order_of_the_features_is_the_one_2_0_has():
     hooks = text("src/pc/runtime/hooks.c")
     assert hooks.count("void pc_hooks_set_features_pass(PcHookFn fn) {") == 1

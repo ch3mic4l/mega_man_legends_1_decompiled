@@ -92,14 +92,31 @@ SWITCH_MUTANTS = {
     "hold-not-kept": ("if (mode == GPU_SELECT_VULKAN && s.soft_holds != 0) {", "if (0 && s.soft_holds != 0) {"),
     # finding 2: the button pictures were written into the software GPU's VRAM alone
     "pictures-not-on-vulkan": ("        (void)vkback_write(x, y, w, h, in);\n        s.mirror_fresh = 0;", "        s.mirror_fresh = 0;"),
-    "pictures-not-on-the-shadow-copy": ("    for (i = 0; i < s.n_pend; i++) {\n        const Box *b = &s.pend[i];",
-                                        "    for (i = s.n_pend; i < s.n_pend; i++) {\n        const Box *b = &s.pend[i];"),
+    "pictures-not-on-the-shadow-copy": (
+        "            (void)vkback_write(p->box.x, p->box.y, p->box.w, p->box.h, patch_px + p->px);\n            p->box.w = 0;",
+        "            p->box.w = 0;"),
     "pictures-not-in-the-journal": ("    if (s.j_big) {\n        return;\n    }\n    if (n + 1u > JOURNAL_WORDS - s.j_used) {",
                                     "    if (n != 0) {\n        return;\n    }\n    if (n + 1u > JOURNAL_WORDS - s.j_used) {"),
     "vulkan-writes-not-reported": ("    if (s.watch == NULL || s.mode != GPU_SELECT_VULKAN) {\n        return;",
                                    "    if (n != 0) {\n        return;"),
     "vulkan-upload-end-not-reported": ("if (s.watch != NULL && s.mode == GPU_SELECT_VULKAN && (env[5] & 3u) == 0) {",
                                        "if (0 && s.watch != NULL) {"),
+    # ---- the faults of the m7-sinkmerge20afix1 r1 review (m7-sinkmerge20afix2) ----
+    # finding 1: a textured polygon's row was judged by its share alone (a far pixel did not count) ...
+    "far-not-counted": ("    row->far += far;", "    row->far += kind == KIND_TEXTURED ? 0u : far;"),
+    # ... the polygon's coverage is not asked (a pixel beside it passes when its colour is a step away) ...
+    "coverage-not-asked": ("        diff_near[i] = (u8)(covered[k] && near_px(buf_c[k], vk[k], tol));",
+                           "        diff_near[i] = (u8)near_px(buf_c[k], vk[k], tol);"),
+    # ... and what cannot be judged is called fine
+    "not-judged-called-fine": ("            unjudged = differing;", "            unjudged = 0u * differing;"),
+    "stray-called-carried": ("        if (was) {\n            s.stats.pixels_stray += n;", "        if (0 * was) {\n            s.stats.pixels_stray += n;"),
+    # finding 2: a primitive whose box reaches the font page was reported as a write there, drawn there or not
+    "box-called-a-write": ("            watch_exact(w, n, env, &b);",
+                           "            u32 x = b.x > 960u ? b.x : 960u, y = b.y > 256u ? b.y : 256u;\n\n            if (0) {\n"
+                           "                watch_exact(w, n, env, &b);\n            }\n"
+                           "            s.watch(GPU_WRITE, x, y, b.x + b.w - x, b.y + b.h - y);"),
+    # finding 3: in shadow mode a listener's write during a call reached the Vulkan copy when the call was over
+    "patches-at-the-end": ("            b->at = gpu_soft_gp0_at();", "            b->at = ~0u;"),
 }
 
 
@@ -259,15 +276,18 @@ KINDS = ("dithered polygons", "textured under a texture window", "lines")
 # the runs of the `scope` case: the kind each one draws, the class row that must be named when its pixels are wrong
 SCOPE_RUNS = (("line", "lines", "40h line, flat"), ("window-rectangle", KINDS[1], "64h rectangle, texture under a texture window"),
               ("dither-gouraud", KINDS[0], "30h triangle, Gouraud under dithering"),
-              ("window-quad", KINDS[1], "2Ch quad, flat, texture under a texture window"),
-              ("dither-textured", KINDS[0], "24h triangle, flat, texture under dithering"))
+              ("window-quad-mask", KINDS[1], "2Ch quad, flat, texture under a texture window"),
+              ("window-quad-colour", KINDS[1], "2Ch quad, flat, texture under a texture window"),
+              ("dither-textured-mask", KINDS[0], "24h triangle, flat, texture under dithering"),
+              ("dither-textured-colour", KINDS[0], "24h triangle, flat, texture under dithering"))
+VERDICTS = ("gpu_select: shadow: inside", "gpu_select: shadow: outside", "gpu_select: shadow: no verdict")
 
 
 def reports(out, title):
     """The switch's report lines printed after the line `title`, up to the verdict."""
     lines = out.splitlines()
     at = lines.index(title)
-    end = next(i for i in range(at, len(lines)) if lines[i].startswith(("gpu_select: shadow: inside", "gpu_select: shadow: outside")))
+    end = next(i for i in range(at, len(lines)) if lines[i].startswith(VERDICTS))
     return lines[at + 1:end + 1]
 
 
@@ -291,12 +311,19 @@ def test_shadow_mode_judges_lines_texture_windows_and_dithered_polygons(program)
         assert wrong[-1] == f"gpu_select: shadow: outside the tolerance: {code}", wrong
         line = [ln for ln in wrong if ln.startswith(f"gpu_select: class {row}: ")]
         assert len(line) == 1 and line[0].endswith(" OUTSIDE"), wrong
-    # a textured polygon is judged by its share: its one wrong pixel is counted, and is inside
-    for name in ("window-quad-one", "dither-textured-one"):
-        title = f"gpuselect: scope {name}: 1 wrong pixel(s): "
-        got = [ln for ln in p.stdout.splitlines() if ln.startswith(title)]
-        assert len(got) == 1 and int(got[0][len(title):].split()[0]) >= 1, p.stdout
-        assert reports(p.stdout, got[0])[-1] == "gpu_select: shadow: inside the tolerance"
+        # one wrong pixel, and the row is outside by its far pixel, not by its share
+        if not row.startswith(("40h", "64h")):
+            assert " far=0 " not in line[0] and " not_judged=0 " in line[0], line[0]
+    # what the comparison cannot judge is counted, printed as not judged, and the run has no verdict: never `inside`
+    two = reports(p.stdout, "gpuselect: scope two-commands")
+    row = [ln for ln in two if ln.startswith("gpu_select: class 2Ch quad, flat, texture under a texture window: ")]
+    assert len(row) == 1 and row[0].endswith(" NOT JUDGED") and " not_judged=0 " not in row[0], two
+    assert [ln for ln in two if ln.startswith("gpu_select: shadow: not judged: ") and ln.endswith(": 2Ch")], two
+    assert two[-1] == "gpu_select: shadow: no verdict: pixels were not judged", two
+    stray = reports(p.stdout, "gpuselect: scope stray")
+    assert "gpu_select: shadow: not judged: 1 pixels differing outside every compared call" in stray, stray
+    assert stray[-1] == "gpu_select: shadow: no verdict: pixels were not judged", stray
+    assert not any(ln.startswith("gpu_select: shadow: inside") for ln in two + stray)
     # met only in a frame that was not compared: no verdict, and the line says so
     late = reports(p.stdout, "gpuselect: scope not-compared")
     assert "gpu_select: shadow: lines: seen in 1 commands, none in a compared call (no verdict)" in late, late
@@ -307,6 +334,47 @@ def test_shadow_mode_judges_lines_texture_windows_and_dithered_polygons(program)
 def test_the_mutant_that_does_not_judge_a_kind_fails_scope(switch_mutant):
     p = run(switch_mutant("kind-not-judged"), "scope", check=False)
     assert failed(p) and 'scope_kind("line"' in p.stdout, p.stdout + p.stderr
+
+
+@vulkan
+@pytest.mark.parametrize("name,line", [
+    ("far-not-counted", 'scope_kind("window-quad-mask"'),
+    ("coverage-not-asked", 'scope_kind("dither-gouraud"'),
+    ("not-judged-called-fine", "st.pixels_unjudged >= 1"),
+    ("stray-called-carried", "st.pixels_stray == 1"),
+])
+def test_the_mutants_that_call_a_wrong_pixel_fine_fail_scope(switch_mutant, name, line):
+    """The planted faults of the comparison (m7-sinkmerge20afix2, finding 1): each is the old behaviour, or one way of leaving a
+    pixel out, and must fail at its own control."""
+    p = run(switch_mutant(name), "scope", check=False)
+    assert failed(p) and line in p.stdout, p.stdout + p.stderr
+
+
+@vulkan
+def test_every_far_pixel_kind_fails_by_itself(switch_mutant):
+    """With the far pixels left out of the verdict, all four one-pixel controls of the textured polygons would pass: the report of
+    the mutant's first one says `far=1` and is not OUTSIDE (so it is the far pixel, nothing else, that fails the real run)."""
+    p = run(switch_mutant("far-not-counted"), "scope", check=False)
+    title = [ln for ln in p.stdout.splitlines() if ln.startswith("gpuselect: scope window-quad-mask: 1 wrong pixel(s)")]
+    assert len(title) == 1, p.stdout
+    wrong = reports(p.stdout, title[0])
+    assert wrong[-1] == "gpu_select: shadow: inside the tolerance", wrong
+
+
+@vulkan
+def test_a_listeners_write_in_a_call_is_on_both_copies_before_the_next_command(program):
+    p = run(program, "late")
+    late = reports(p.stdout, "gpuselect: late")
+    assert late[-1] == "gpu_select: shadow: inside the tolerance" and not any("not judged" in ln for ln in late), late
+
+
+@vulkan
+def test_the_mutant_that_writes_a_listeners_pixels_at_the_end_of_the_call_has_no_verdict(switch_mutant):
+    p = run(switch_mutant("patches-at-the-end"), "late", check=False)
+    assert failed(p) and "st.patches_late == 0" in p.stdout, p.stdout + p.stderr
+    late = reports(p.stdout, "gpuselect: late")
+    assert "gpu_select: shadow: not judged: 8 writes of a listener reached the Vulkan copy late" in late, late
+    assert late[-1] == "gpu_select: shadow: no verdict: pixels were not judged", late
 
 
 def test_a_packet_listener_hears_every_packet_and_the_hold_refuses_vulkan(program):
@@ -349,9 +417,14 @@ def test_button_pictures_in_every_mode_across_layout_renderer_and_failure(progra
 @pytest.mark.parametrize("name,line", [
     # shadow mode is played first and is whole under this mutant; its visit to the Vulkan renderer, where the layout changes, is not
     ("pictures-not-on-vulkan", "FAIL the first layout again: pixel "),
-    ("pictures-not-on-the-shadow-copy", "FAIL"),
+    ("pictures-not-on-the-shadow-copy", "FAIL a font upload and a draw from it in one call"),
     ("pictures-not-in-the-journal", "FAIL the software GPU after the failure"),
-    ("vulkan-writes-not-reported", "FAIL after a fill over the cells"),
+    # the triangle that draws into the font page is the first write the Vulkan renderer would not report
+    ("vulkan-writes-not-reported", "FAIL after a triangle into the font page"),
+    # the m7-sinkmerge20afix1 r1 review, finding 2: the triangle beside the page costs the pictures on Vulkan
+    ("box-called-a-write", "FAIL after a triangle beside the font page"),
+    # finding 3: the rectangle of the same call samples the font before the pictures are on the Vulkan copy
+    ("patches-at-the-end", "FAIL a font upload and a draw from it in one call"),
     ("vulkan-upload-end-not-reported", "FAIL the font with the first layout's pictures"),
 ])
 def test_the_button_picture_mutants_fail(switch_mutant, name, line):

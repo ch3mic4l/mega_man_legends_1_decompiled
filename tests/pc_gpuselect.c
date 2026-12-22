@@ -13,14 +13,20 @@
  *   cannot      (WITH_VULKAN, run with no driver) --renderer vulkan: one line, the original renderer, the row greyed
  *   scope       shadow mode judges every drawing kind: a line, a textured rectangle and a textured quad under a texture window, a
  *               dithered Gouraud triangle and a dithered textured triangle are each drawn clean (inside, the kind `judged`, the
- *               other kinds `not seen`), then with a wrong pixel on the Vulkan side (outside, the row named); a kind met only in a
- *               frame that is not compared is said to have no verdict
+ *               other kinds `not seen`), then with ONE wrong pixel on the Vulkan side (outside, the row named): for the textured
+ *               polygons once a wrong mask bit and once an arbitrary colour, for the Gouraud one a pixel beside it that is one
+ *               step away; a call the comparison cannot judge (two polygons in one call) and a pixel outside every compared call
+ *               are counted as not judged and get no verdict; a kind met only in a frame that is not compared is said to have none
  *   listener    the packet listener (the flicker recorder's way in) in every mode: each packet heard before and after, the picture
  *               and shadow mode's count of compared calls the same as without it, across a change of mode and a failure; the
  *               hold on the software GPU's pixels refuses the Vulkan mode
  *   glyphs      button pictures (src/pc/features/glyphs.c) through the switch, in every mode: a recognised font upload, a change
  *               of layout, a change of renderer both ways, a fill over the cells, the font again in tiles, off; every picture
- *               equal to the original renderer's run, in shadow mode on both copies; then on Vulkan stopped by a failure
+ *               equal to the original renderer's run, in shadow mode on both copies; then on Vulkan stopped by a failure. A
+ *               triangle whose box reaches the font page and whose pixels do not keeps the pictures in every mode, one that
+ *               writes there drops them. First: one GP0 call that uploads the font and draws from it, in a shadow frame that is
+ *               not compared: both copies show the pictures in the drawing
+ *   late        the same call under shadow every 2, then a compared frame: no listener's write came late, the verdict is inside
  *   listener-soft, glyphs-soft
  *               (any build) the parts of the two cases above that need no Vulkan driver
  *   carry       the state crosses a change of mode: a textured polygon's own texture page and blend mode (set after the last
@@ -1528,25 +1534,26 @@ static void case_overlap(void) {
 
 /* ---- scope: every drawing kind is judged (m7-sinkmerge20afix1, finding 3) ----------------------------------------------------- */
 
-/* One drawing kind, in a compared frame of shadow mode started afresh (so the rows are its own): its command drawn clean, then again
- * after `n` x `n` pixels of the Vulkan VRAM at (px, py) were made wrong. `masked`: the wrong pixels carry the mask bit and the second
- * draw runs under "check the mask" (so a pixel the command covers stays wrong on the Vulkan side); else the pixel lies beside the
- * primitive, inside its box. `exact`: the kind is drawn to the bit by both renderers, so the second draw differs in exactly the
- * wrong pixels (an interpolated polygon may differ in pixels of its own again). Prints both reports. Returns the rows outside after
- * the second draw. */
-static u32 scope_kind(const char *kind, const u32 *pre, u32 n_pre, const u32 *cmd, u32 n_cmd, u32 px, u32 py, u32 n, int masked,
-                      int exact) {
-    static u16 wrong[64 * 64];
+static const u32 scope_none[] = {0xE1000000u | 0x0400u};
+static const u32 scope_window[] = {0xE1000000u | 0x0400u | 0x010Au, 0xE2000000u | 0x00421u};
+static const u32 scope_dither[] = {0xE1000000u | 0x0600u | 0x010Au};
+static const u32 scope_quad[] = {CMD(0x2C, 0x808080), XY(300, 20), UV(0, 0, 0), XY(364, 20), UV(64, 0, 0x010A),
+                                 XY(300, 84), UV(0, 64, 0), XY(364, 84), UV(64, 64, 0)};
+static const u32 scope_textri[] = {CMD(0x24, 0x808080), XY(400, 20), UV(0, 0, 0), XY(464, 20), UV(64, 0, 0x010A), XY(400, 84),
+                                   UV(0, 64, 0)};
+
+/* shadow mode started afresh (so the rows are the run's own), a compared frame, a 64 x 64 texture at (640, 0) without a
+ * transparent texel and without a mask bit, a black screen, then the environment words `pre` */
+static void scope_begin(const u32 *pre, u32 n_pre) {
     static u32 tex[3 + 2048];
-    GpuSelectStats st;
-    u32 i, before, outside;
+    u32 i;
 
     to_mode(GPU_SELECT_SOFT, 0);
     gpu_select_reset();
     to_mode(GPU_SELECT_SHADOW, 1);
     frame(0);
     set_env();
-    tex[0] = 0xA0000000u;                       /* a 64 x 64 texture at (640, 0), no transparent texel */
+    tex[0] = 0xA0000000u;
     tex[1] = XY(640, 0);
     tex[2] = XY(64, 64);
     for (i = 0; i < 2048; i++) {
@@ -1555,50 +1562,111 @@ static u32 scope_kind(const char *kind, const u32 *pre, u32 n_pre, const u32 *cm
     (void)gpu_select_gp0(tex, 3 + 2048);
     GP0(CMD(0x02, 0x000000), XY(0, 0), XY(512, 256));
     (void)gpu_select_gp0(pre, n_pre);
+}
+
+/* how the one wrong pixel of the Vulkan VRAM is made */
+enum {
+    WRONG_BESIDE,       /* beside the primitive, inside its box: an arbitrary colour */
+    WRONG_BESIDE_NEAR,  /* beside the primitive, inside its box: one 5-bit step of red away from the software GPU's pixel */
+    WRONG_MASKED,       /* on the primitive: an arbitrary colour with the mask bit, the second draw under "check the mask" */
+    WRONG_MASK_BIT,     /* on the primitive: the software GPU's own colour with the mask bit set, the second draw under "check" */
+    WRONG_COLOUR        /* on the primitive: both copies get the mask bit there, the Vulkan one an arbitrary colour; under "check" */
+};
+
+/* One drawing kind: its call `cmd` drawn clean, then again after the pixel (px, py) of the Vulkan VRAM was made wrong (`how`).
+ * `exact`: the kind is drawn to the bit by both renderers, so the second draw differs in exactly the wrong pixel (an interpolated
+ * polygon may differ in pixels of its own again). Prints both reports. Returns the second report's answer. */
+static u32 scope_kind(const char *kind, const u32 *pre, u32 n_pre, const u32 *cmd, u32 n_cmd, u32 px, u32 py, int how, int exact) {
+    GpuSelectStats st;
+    u32 before, outside;
+    u16 wrong = 0x7C1Fu, soft;
+
+    scope_begin(pre, n_pre);
     (void)gpu_select_gp0(cmd, n_cmd);
     gpu_select_stats(&st);
     printf("gpuselect: scope %s: clean\n", kind);
     CHECK(gpu_select_report(stdout) == 0);
     before = st.pixels_differing;
-    for (i = 0; i < n * n; i++) {
-        wrong[i] = masked ? 0xFC1Fu : 0x7C1Fu;
+    soft = gpu_soft_vram()[py * 1024u + px];
+    if (how == WRONG_BESIDE_NEAR) {
+        wrong = soft ^ 1u;
+    } else if (how == WRONG_MASKED) {
+        wrong = 0xFC1Fu;
+    } else if (how == WRONG_MASK_BIT) {
+        CHECK((soft & 0x8000u) == 0);
+        wrong = soft | 0x8000u;
+    } else if (how == WRONG_COLOUR) {
+        const u16 keep = 0x8210u;
+
+        CHECK(gpu_select_write_rect(px, py, 1, 1, &keep) == 1);     /* both copies */
+        wrong = 0xFC1Fu;
     }
-    CHECK(n <= 64 && vkback_write(px, py, n, n, wrong) == 1);
-    if (masked) {
+    CHECK(vkback_write(px, py, 1, 1, &wrong) == 1);
+    if (how >= WRONG_MASKED) {
         GP0(0xE6000002u);
     }
     (void)gpu_select_gp0(cmd, n_cmd);
     GP0(0xE6000000u);
     gpu_select_stats(&st);
-    printf("gpuselect: scope %s: %u wrong pixel(s): %u differing\n", kind, n * n, st.pixels_differing - before);
-    CHECK(exact ? st.pixels_differing - before == n * n : st.pixels_differing - before >= n * n);
+    printf("gpuselect: scope %s: 1 wrong pixel(s): %u differing\n", kind, st.pixels_differing - before);
+    CHECK(exact ? st.pixels_differing - before == 1 : st.pixels_differing - before >= 1);
     outside = gpu_select_report(stdout);
     to_mode(GPU_SELECT_SOFT, 0);
     return outside;
 }
 
 static void case_scope(void) {
-    static const u32 none[] = {0xE1000000u | 0x0400u};
-    static const u32 window[] = {0xE1000000u | 0x0400u | 0x010Au, 0xE2000000u | 0x00421u};
-    static const u32 dither[] = {0xE1000000u | 0x0600u | 0x010Au};
     static const u32 line[] = {CMD(0x40, 0xFFFFFF), XY(20, 20), XY(60, 45)};
     static const u32 rect[] = {CMD(0x64, 0x808080), XY(100, 20), UV(0, 0, 0), XY(16, 16)};
-    static const u32 quad[] = {CMD(0x2C, 0x808080), XY(300, 20), UV(0, 0, 0), XY(364, 20), UV(64, 0, 0x010A),
-                               XY(300, 84), UV(0, 64, 0), XY(364, 84), UV(64, 64, 0)};
     static const u32 gouraud[] = {CMD(0x30, 0xFF0000), XY(200, 20), 0x00FF00u, XY(260, 20), 0x0000FFu, XY(200, 80)};
-    static const u32 textri[] = {CMD(0x24, 0x808080), XY(400, 20), UV(0, 0, 0), XY(464, 20), UV(64, 0, 0x010A), XY(400, 84),
-                                 UV(0, 64, 0)};
+    static u32 two[16];
+    const u16 magenta = 0x7C1Fu;
     GpuSelectStats st;
+    u32 outside;
+    u16 px;
 
-    /* one wrong pixel fails an exact kind (a line, a rectangle under a texture window) and, being far, a dithered Gouraud polygon */
-    CHECK(scope_kind("line", none, 1, line, 3, 58, 22, 1, 0, 1) == 1);
-    CHECK(scope_kind("window-rectangle", window, 2, rect, 4, 105, 25, 1, 1, 1) == 1);
-    CHECK(scope_kind("dither-gouraud", dither, 1, gouraud, 6, 258, 78, 1, 0, 0) == 1);
-    /* a textured polygon is judged by its share (gpu_select.h): one wrong pixel is counted and is inside, a block of them outside */
-    CHECK(scope_kind("window-quad-one", window, 2, quad, 9, 320, 40, 1, 1, 0) == 0);
-    CHECK(scope_kind("window-quad", window, 2, quad, 9, 310, 30, 24, 1, 0) == 1);
-    CHECK(scope_kind("dither-textured-one", dither, 1, textri, 7, 410, 30, 1, 1, 0) == 0);
-    CHECK(scope_kind("dither-textured", dither, 1, textri, 7, 405, 25, 20, 1, 0) == 1);
+    /* one wrong pixel fails an exact kind (a line, a rectangle under a texture window) */
+    CHECK(scope_kind("line", scope_none, 1, line, 3, 58, 22, WRONG_BESIDE, 1) == 1);
+    CHECK(scope_kind("window-rectangle", scope_window, 2, rect, 4, 105, 25, WRONG_MASKED, 1) == 1);
+    /* and an interpolated one, as the reference test judges it (vkcmp.c): a pixel beside the polygon is far though its colour is
+     * one step away; on a textured polygon a wrong mask bit is far, and so is a colour no texel near has */
+    CHECK(scope_kind("dither-gouraud", scope_dither, 1, gouraud, 6, 258, 78, WRONG_BESIDE_NEAR, 0) == 1);
+    CHECK(scope_kind("window-quad-mask", scope_window, 2, scope_quad, 9, 320, 40, WRONG_MASK_BIT, 0) == 1);
+    CHECK(scope_kind("window-quad-colour", scope_window, 2, scope_quad, 9, 320, 40, WRONG_COLOUR, 0) == 1);
+    CHECK(scope_kind("dither-textured-mask", scope_dither, 1, scope_textri, 7, 410, 30, WRONG_MASK_BIT, 0) == 1);
+    CHECK(scope_kind("dither-textured-colour", scope_dither, 1, scope_textri, 7, 410, 30, WRONG_COLOUR, 0) == 1);
+    /* a call the comparison cannot draw again one command at a time (two textured polygons in it): its wrong pixel is counted as
+     * not judged, and the report gives no verdict */
+    memcpy(two, scope_quad, sizeof(scope_quad));
+    memcpy(two + 9, scope_textri, sizeof(scope_textri));
+    scope_begin(scope_window, 2);
+    (void)gpu_select_gp0(two, 16);
+    px = gpu_soft_vram()[40u * 1024u + 320u] | 0x8000u;
+    CHECK(vkback_write(320, 40, 1, 1, &px) == 1);
+    GP0(0xE6000002u);
+    (void)gpu_select_gp0(two, 16);
+    GP0(0xE6000000u);
+    printf("gpuselect: scope two-commands\n");
+    outside = gpu_select_report(stdout);
+    gpu_select_stats(&st);
+    CHECK(st.pixels_unjudged >= 1);
+    CHECK(st.rows_unjudged == 1 && outside >= 1);
+    to_mode(GPU_SELECT_SOFT, 0);
+    /* a pixel that differs outside every compared call's box, every frame compared: nobody judged it; no verdict */
+    gpu_select_reset();
+    to_mode(GPU_SELECT_SHADOW, 1);
+    frame(0);
+    set_env();
+    GP0(CMD(0x02, 0x102030), XY(0, 0), XY(64, 64));
+    CHECK(vkback_write(900, 500, 1, 1, &magenta) == 1);
+    GP0(CMD(0x02, 0x302010), XY(0, 0), XY(64, 64));
+    frame(1);
+    gpu_select_stats(&st);
+    CHECK(st.pixels_stray == 1);
+    CHECK(st.pixels_carried == 0 && st.pixels_differing == 0);
+    printf("gpuselect: scope stray\n");
+    CHECK(gpu_select_report(stdout) == 1);
+    to_mode(GPU_SELECT_SOFT, 0);
     /* a kind that came only in a frame that was not compared has no verdict, and the report says so */
     gpu_select_reset();
     to_mode(GPU_SELECT_SHADOW, 2);
@@ -1750,7 +1818,7 @@ static void case_listener(void) {
 #define FONT_W 64u
 #define FONT_H 256u
 #define FONT_N (FONT_W * FONT_H)
-#define GLYPH_REFS 6
+#define GLYPH_REFS 8
 
 static u16 font[FONT_N];
 static u16 glyph_ref[GLYPH_REFS][PIXELS];
@@ -1888,8 +1956,9 @@ static void glyph_cell(int ref, int cell, GlyphLayout layout) {
  * must show), else the picture of the mode that runs is compared with it; `look` 0: nothing is read (a journal is left to grow). */
 static void glyph_step(int step, int record, int look) {
     static const char *const names[GLYPH_REFS] = {"the font with the first layout's pictures", "after a change of layout",
-                                                  "the first layout again", "after a fill over the cells", "the font again, in tiles",
-                                                  "button pictures off"};
+                                                  "the first layout again", "after a triangle beside the font page",
+                                                  "after a triangle into the font page", "after a fill over the cells",
+                                                  "the font again, in tiles", "button pictures off"};
     u32 i;
 
     switch (step) {
@@ -1903,10 +1972,16 @@ static void glyph_step(int step, int record, int look) {
     case 2:
         CHECK(pc_glyph_option("YBAX") == 0);
         break;
-    case 3:
+    case 3:     /* its box reaches the page (x >= 960, y >= 256), its pixels do not (the m7-sinkmerge20afix1 r1 review's triangle) */
+        GP0(CMD(0x20, 0x00FFFF), XY(940, 240), XY(965, 240), XY(940, 265));
+        break;
+    case 4:     /* and one that draws into the page's first rows (above the cells): the pictures go */
+        GP0(CMD(0x20, 0xFF00FF), XY(940, 240), XY(1000, 240), XY(940, 300));
+        break;
+    case 5:
         GP0(CMD(0x02, 0x00FF00), XY(FONT_X, FONT_Y + 44u), XY(16, 10));     /* over the upper rows of the first cells */
         break;
-    case 4:
+    case 6:
         for (i = 0; i < 16; i++) {
             font_upload(i % 2u * 32u, i / 2u * 32u, 32, 32);
         }
@@ -1920,19 +1995,28 @@ static void glyph_step(int step, int record, int look) {
 
         CHECK(gpu_select_mode() == GPU_SELECT_SOFT);
         memcpy(glyph_ref[step], gpu_soft_vram(), sizeof(glyph_ref[step]));
-        if (step == 3) {        /* the pictures are gone: the fill, and under and beside it the font's own pixels */
-            CHECK(glyph_ref[3][(FONT_Y + 50u) * 1024u + FONT_X] == 0x03E0u);
-            CHECK(glyph_ref[3][(FONT_Y + 56u) * 1024u + FONT_X] == font[56u * FONT_W]);
-            CHECK(glyph_ref[3][(FONT_Y + 50u) * 1024u + FONT_X + 20u] == font[50u * FONT_W + 20u]);
-        } else {
+        if (step == 5) {        /* the pictures are gone: the fill, and under and beside it the font's own pixels */
+            CHECK(glyph_ref[5][(FONT_Y + 50u) * 1024u + FONT_X] == 0x03E0u);
+            CHECK(glyph_ref[5][(FONT_Y + 56u) * 1024u + FONT_X] == font[56u * FONT_W]);
+            CHECK(glyph_ref[5][(FONT_Y + 50u) * 1024u + FONT_X + 20u] == font[50u * FONT_W + 20u]);
+        } else {                /* step 3: the pictures stay; step 4: the triangle wrote into the page, the cells are the font's again */
             for (cell = 0; cell < 8; cell++) {
-                glyph_cell(step, cell, step == 1 ? GLYPH_XABY : step == 5 ? GLYPH_OFF : GLYPH_YBAX);
+                glyph_cell(step, cell, step == 1 ? GLYPH_XABY : step == 4 || step == 7 ? GLYPH_OFF : GLYPH_YBAX);
             }
         }
-        for (i = 0; i < FONT_N; i++) {      /* outside the eight cells (step 3: outside the fill) the page is the font */
+        if (step == 3) {        /* the triangle is there, and no pixel of it in the page */
+            CHECK(glyph_ref[3][245u * 1024u + 945u] == 0x03FFu);
+            CHECK(memcmp(glyph_ref[3] + 256u * 1024u + 960u, glyph_ref[2] + 256u * 1024u + 960u, 64u * sizeof(u16)) == 0);
+        } else if (step == 4) {
+            CHECK(glyph_ref[4][258u * 1024u + 962u] == 0x7C1Fu);
+        }
+        for (i = 0; i < FONT_N; i++) {      /* outside the eight cells (or the fill, and the second triangle) the page is the font */
             u32 x = i % FONT_W, y = i / FONT_W;
 
-            if (step == 3 ? !(y >= 44 && y < 54 && x < 16) : !(y >= 48 && y < 60 && x < 24)) {
+            if ((step == 4 || step == 5) && x + y <= 24) {
+                continue;
+            }
+            if (step == 5 ? !(y >= 44 && y < 54 && x < 16) : !(y >= 48 && y < 60 && x < 24)) {
                 CHECK(glyph_ref[step][(FONT_Y + y) * 1024u + FONT_X + x] == font[i]);
             }
         }
@@ -1962,7 +2046,103 @@ static void case_glyphs_soft(void) {
         glyph_step(step, 1, 1);
     }
     CHECK(memcmp(glyph_ref[0], glyph_ref[1], sizeof(glyph_ref[0])) != 0 && memcmp(glyph_ref[0], glyph_ref[2], sizeof(glyph_ref[0])) == 0);
-    CHECK(memcmp(glyph_ref[4], glyph_ref[2], sizeof(glyph_ref[0])) == 0);
+    for (step = 0; step < (int)FONT_H; step++) {        /* the font again: the page as it was with the first layout's pictures */
+        CHECK(memcmp(glyph_ref[6] + (FONT_Y + (u32)step) * 1024u + FONT_X, glyph_ref[2] + (FONT_Y + (u32)step) * 1024u + FONT_X,
+                     FONT_W * sizeof(u16)) == 0);
+    }
+}
+
+/* One GP0 call that uploads the whole font and then draws the row of the eight cells from it (a raw textured rectangle to
+ * (100, 100)), in shadow mode comparing every `every`-th frame, in the first frame, which is not compared (every > 1). The
+ * original renderer's side recognises the font when the upload is complete, puts the pictures into the cells, and the rectangle
+ * samples them. */
+static void font_then_draw(u32 every) {
+    static u32 call[3 + FONT_N / 2 + 4];
+    u32 i;
+
+    to_mode(GPU_SELECT_SOFT, 0);
+    CHECK(pc_glyph_option("off") == 0);
+    gpu_select_reset();
+    to_mode(GPU_SELECT_SHADOW, every);
+    frame(0);
+    set_env();
+    GP0(CMD(0x02, 0x102030), XY(0, 0), XY(320, 240));
+    CHECK(pc_glyph_option("YBAX") == 0);
+    GP0(0xE1000000u | 0x0400u | 0x011Fu);           /* the page at (960, 256), 15-bit */
+    call[0] = 0xA0000000u;
+    call[1] = XY(FONT_X, FONT_Y);
+    call[2] = XY(FONT_W, FONT_H);
+    for (i = 0; i < FONT_N; i += 2) {
+        call[3 + i / 2u] = (u32)font[i] | ((u32)font[i + 1u] << 16);
+    }
+    call[3 + FONT_N / 2] = CMD(0x65, 0x808080);
+    call[4 + FONT_N / 2] = XY(100, 100);
+    call[5 + FONT_N / 2] = UV(0, 48, 0);
+    call[6 + FONT_N / 2] = XY(24, 12);
+    (void)gpu_select_gp0(call, 3 + FONT_N / 2 + 4);
+}
+
+/* font_then_draw(4): both copies as they are right after the call, before anything is compared or put right */
+static void glyph_one_call(void) {
+    static u16 vk[PIXELS];
+    const u16 *soft = gpu_soft_vram();
+    GpuSelectStats st;
+    Glyph all[8];
+    u16 art[12][3];
+    u32 i, x, y, cell, shown = 0, changed = 0;
+
+    font_then_draw(4);
+    gpu_select_stats(&st);
+    CHECK(st.frames_compared == 0 && st.calls_compared == 0);
+    /* the original renderer's drawing shows the pictures, not the font's own cells (else the test proves nothing) */
+    pc_glyph_bindings(GLYPH_YBAX, all);
+    for (cell = 0; cell < 8; cell++) {
+        pc_glyph_art(&all[cell], art);
+        for (y = 0; y < 12; y++) {
+            for (x = 0; x < 3; x++) {
+                if (art[y][x] != 0) {       /* texel 0 is transparent */
+                    CHECK(soft[(100u + y) * 1024u + 100u + cell * 3u + x] == art[y][x]);
+                    shown++;
+                    changed += art[y][x] != font[(48u + y) * FONT_W + cell * 3u + x];
+                }
+            }
+        }
+    }
+    CHECK(shown >= 24 && changed >= 24);
+    CHECK(vkback_read(0, 0, 1024, 512, vk) == 1);
+    for (i = 0; i < PIXELS; i++) {
+        if (vk[i] != soft[i]) {
+            printf("gpuselect: FAIL a font upload and a draw from it in one call, shadow every 4, a frame not compared: the Vulkan "
+                   "copy's pixel (%u, %u) is 0x%04X, the software GPU's is 0x%04X
+", i % 1024u, i / 1024u, (unsigned)vk[i],
+                   (unsigned)soft[i]);
+            exit(1);
+        }
+    }
+    gpu_select_stats(&st);
+    CHECK(st.patches_late == 0 && st.frames_compared == 0);
+    to_mode(GPU_SELECT_SOFT, 0);
+}
+
+/* the same call under shadow every 2, then a compared frame: nothing was carried, no write came late, the verdict is inside */
+static void case_late(void) {
+    GpuSelectStats st;
+    u32 answer;
+
+    forge_font();
+    font_then_draw(2);
+    frame(1);
+    GP0(CMD(0x02, 0x302010), XY(0, 0), XY(64, 64));
+    printf("gpuselect: late
+");
+    answer = gpu_select_report(stdout);
+    gpu_select_stats(&st);
+    CHECK(st.frames_compared == 1 && st.calls_compared == 1);
+    CHECK(st.patches_late == 0);
+    CHECK(st.pixels_carried == 0 && st.pixels_differing == 0);
+    CHECK(answer == 0);
+    to_mode(GPU_SELECT_SOFT, 0);
+    CHECK(pc_glyph_option("off") == 0);
 }
 
 static void case_glyphs(void) {
@@ -1971,6 +2151,7 @@ static void case_glyphs(void) {
     int m, step;
 
     case_glyphs_soft();
+    glyph_one_call();
     for (m = 0; m < 2; m++) {
         GpuSelectMode other = modes[m] == GPU_SELECT_VULKAN ? GPU_SELECT_SOFT : GPU_SELECT_VULKAN;
 
@@ -1990,6 +2171,7 @@ static void case_glyphs(void) {
         if (modes[m] == GPU_SELECT_SHADOW) {    /* shadow mode's comparison saw the pictures on both sides: nothing differs */
             gpu_select_stats(&st);
             CHECK(st.calls_compared != 0 && st.pixels_differing == 0 && st.pixels_carried == 0);
+            CHECK(st.pixels_stray == 0 && st.patches_late == 0);
             CHECK(gpu_select_report(stdout) == 0);
         }
     }
@@ -2001,11 +2183,13 @@ static void case_glyphs(void) {
     glyph_step(2, 0, 0);
     glyph_step(3, 0, 0);
     glyph_step(4, 0, 0);
+    glyph_step(5, 0, 0);
+    glyph_step(6, 0, 0);
     vkback_inject_failure("the device was lost (test)");
     GP0(0xE1000000u | 0x0400u);
     CHECK(gpu_select_mode() == GPU_SELECT_SOFT);
-    glyph_same(4, "the software GPU after the failure");
-    glyph_step(5, 0, 1);
+    glyph_same(6, "the software GPU after the failure");
+    glyph_step(7, 0, 1);
     vkback_inject_failure(NULL);
 }
 
@@ -2030,7 +2214,7 @@ int main(int argc, char **argv) {
                  {"switch", case_switch}, {"shadow", case_shadow}, {"fallback", case_fallback}, {"cannot", case_cannot},
                  {"carry", case_carry}, {"cancel", case_cancel}, {"overlap", case_overlap}, {"scope", case_scope},
                  {"listener", case_listener}, {"listener-soft", case_listener_soft}, {"glyphs", case_glyphs},
-                 {"glyphs-soft", case_glyphs_soft}};
+                 {"glyphs-soft", case_glyphs_soft}, {"late", case_late}};
     size_t i;
 
     if (argc == 4 && (strcmp(argv[1], "streams") == 0 || strcmp(argv[1], "cuts") == 0)) {
@@ -2047,6 +2231,6 @@ int main(int argc, char **argv) {
         }
     }
     printf("usage: pc_gpuselect soft|no-vulkan|args|vulkan|switch|shadow|fallback|cannot|carry|cancel|overlap|scope|listener|listener-soft|glyphs|"
-           "glyphs-soft|streams FIRST COUNT|cuts FIRST COUNT\n");
+           "glyphs-soft|late|streams FIRST COUNT|cuts FIRST COUNT\n");
     return 2;
 }

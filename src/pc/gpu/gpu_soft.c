@@ -975,6 +975,13 @@ static void exec_env(u32 w) {
     }
 }
 
+/* gpu_soft_gp0_at: where the decoder of the call under way stands. Not part of `g`: it says nothing between two calls. */
+static u32 gp0_at;
+
+u32 gpu_soft_gp0_at(void) {
+    return gp0_at;
+}
+
 u32 gpu_soft_gp0(const u32 *words, u32 count) {
     u32 i = 0;
     u32 executed = 0;
@@ -982,6 +989,7 @@ u32 gpu_soft_gp0(const u32 *words, u32 count) {
     while (i < count) {
         u32 cmd, avail, need;
 
+        gp0_at = i;
         if (g.wr_active) {
             u32 used = wr_feed(words + i, count - i);
 
