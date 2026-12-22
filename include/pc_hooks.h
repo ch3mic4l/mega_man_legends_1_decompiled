@@ -19,6 +19,20 @@ void pc_hook_frame(void);
 /* the entry of Pads_update (src/main/game.c): lets opt-in replay options (e.g. --pad-phase-trace) refresh the pad buffer right before the game reads it; does nothing by default */
 void pc_hook_pads_update(void);
 
+/* Run and shoot. Only these PC call sites may return early from a game
+ * function. The PS1 preprocessor removes the entire PC_HOOK statement. */
+int pc_fire_blocks_move(const unsigned char *actor);
+int pc_run_start(unsigned char *actor);
+int pc_run_keep_weapon(unsigned char *actor);
+int pc_run_owns_speed(unsigned char *actor);
+void pc_hook_run_pose(unsigned char *actor);
+void pc_hook_run_back(unsigned char *actor, unsigned int *pressed);
+void pc_hook_run_weapon_kind(unsigned char *actor, int selector, int *kind);
+#define pc_hook_run_start(a) do { if (pc_run_start(a)) return; } while (0)
+#define pc_hook_fire_blocks_move(a) do { if ((a)[9] == 2 && !pc_fire_blocks_move(a)) return 0; } while (0)
+#define pc_hook_run_keep_weapon(a) do { if (pc_run_keep_weapon(a)) return; } while (0)
+#define pc_hook_shot_moves(a) do { if (pc_run_owns_speed(a)) return; } while (0)
+
 /* The CPU-time model (`pc_game --cd-timing cpu`, pc_game's default since 2026-11-11, src/pc/runtime/cpu_time.h; while it is off all five do nothing): one byte of Cd_state_read_chunks's
  * byte-copy loops (src/main/cd_loader.c, its three `*dst++ = *src++` loops), one whole sector its ring loop copies with Memory_copy_blocks32, one
  * sector of a sound bank's body it sends to the SPU (m7-inphase4), one word of Memory_range_zero's clear (the same file), and the game
@@ -100,19 +114,5 @@ void pc_hook_stale_tail_entry(const char *file, const char *name) __attribute__(
  * on the PS1: SBSS-Q1 (a)); the PC uses them in ps1ram at the same addresses instead, so that vectors lying across two of them alias them as on the PS1.
  * Returns the host address of the window's first byte (the matrix, PS1 0x8009857C); the function places the objects at their PS1 offsets from it. */
 void *pc_hook_steer_scratch(void);
-
-/* Run and shoot. Only these PC call sites may return early from a game
- * function. The PS1 preprocessor removes the entire PC_HOOK statement. */
-int pc_fire_blocks_move(const unsigned char *actor);
-int pc_run_start(unsigned char *actor);
-int pc_run_keep_weapon(unsigned char *actor);
-int pc_run_owns_speed(unsigned char *actor);
-void pc_hook_run_pose(unsigned char *actor);
-void pc_hook_run_back(unsigned char *actor, unsigned int *pressed);
-void pc_hook_run_weapon_kind(unsigned char *actor, int selector, int *kind);
-#define pc_hook_run_start(a) do { if (pc_run_start(a)) return; } while (0)
-#define pc_hook_fire_blocks_move(a) do { if ((a)[9] == 2 && !pc_fire_blocks_move(a)) return 0; } while (0)
-#define pc_hook_run_keep_weapon(a) do { if (pc_run_keep_weapon(a)) return; } while (0)
-#define pc_hook_shot_moves(a) do { if (pc_run_owns_speed(a)) return; } while (0)
 
 #endif /* PC_HOOKS_H */
