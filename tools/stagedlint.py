@@ -334,13 +334,15 @@ class Side:
 
 ATTRIBUTE_MACRO = r"#[[:blank:]]*define[[:blank:]]+[A-Za-z_][A-Za-z0-9_]*[[:blank:]]+__attribute__"
 
+ATTRIBUTE = r"__attribute__\s*\(\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)\)"
+
 
 def plain_c(text, macros=()):
     """TEXT of the PC layer for xdeclcheck's reader, which knows only the game's C: no `__attribute__((...))`, none of the MACROS that
     stand for one (`PC_MISSING_SECTION`), and one spelling of the sized integers."""
-    if macros:
-        text = re.sub(r"\b(?:" + "|".join(sorted(macros)) + r")\b", "", text)
-    text = re.sub(r"\s*__attribute__\s*\(\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)\)", "", text)
+    gone = "(?:" + "|".join([ATTRIBUTE, *(rf"\b{re.escape(m)}\b" for m in sorted(macros))]) + ")"
+    text = re.sub(rf"^(?:{gone}[ \t]*)+", "", text, flags=re.M)       # before a definition: the reader wants its type in column 0
+    text = re.sub(rf"[ \t]*{gone}", "", text)
     return re.sub(r"\b(u?)(?:s?int)(8|16|32|64)(?:_t)?\b", lambda m: (m[1] or "s") + m[2], text)
 
 

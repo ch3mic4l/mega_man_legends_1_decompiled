@@ -240,9 +240,10 @@ def test_a_header_that_agrees_with_its_definition_passes(repo, header, code):
     repo.clean()
 
 
-def test_a_macro_of_an_attribute_hides_no_disagreement(repo):
+@pytest.mark.parametrize("before", ["COLD ", "COLD\n", "u32 COLD ", '__attribute__((section("cold"))) ', "__attribute__((noinline)) COLD "])
+def test_an_attribute_hides_no_disagreement(repo, before):
     repo.stage("src/pc/cold.h", '#define COLD __attribute__((section("cold")))\n')
-    repo.stage("src/pc/part/a.c", "COLD u32 stop(u32 why) {\n    return why;\n}\n")
+    repo.stage("src/pc/part/a.c", f"void other(void) {{\n}}\n{before}{'' if 'u32' in before else 'u32 '}stop(u32 why) {{\n    return why;\n}}\n")
     repo.stage("src/pc/part/a.h", "u32 stop(s32 why);\n")
     repo.refused("src/pc/part/a.h: XDECL stop")
 
