@@ -46,7 +46,14 @@ software GPU implements). It is offscreen: no window, no presenter, nothing a pl
   pixel with `texelFetch` from the copy image and computes the PS1's 5-bit arithmetic itself (B/2+F/2, B+F, B-F, B+F/4,
   the texel's bit 15 choosing per pixel, the software renderer's rule R15 for a modulated texel). The pipeline has no
   blend state, so no `blend.c` was needed. The cost is a copy of the pixels drawn since the last copy before each such primitive that touches them
-  (V14 reduces it); a primitive that overlaps itself is not a case the PS1's polygons and rectangles have.
+  (V14 reduces it). One primitive can overlap itself: a **folded quad**. A quad is drawn as the triangles 0-1-2 and 1-2-3
+  (`gpu_soft`'s order); when vertices 0 and 3 lie on the same side of the edge 1-2 the two triangles overlap, and in
+  `gpu_soft` the second blends over (or is mask-tested against) the pixels the first has just drawn. So for a quad that
+  reads the old pixels, `put_primitive` (`gpu_vk.c`) tests the two signs (`side_of`) and, when the quad is folded, marks the
+  quad's box drawn and brings the copy up to date (`tex_sync`) **between** its two triangles, so the second triangle
+  reads the first one's pixels. A quad that is not folded, a triangle and a rectangle cover no pixel twice and get the
+  one copy before the primitive. Batching (V14) must keep this: the two triangles of a folded reading quad can never go
+  into one draw without the copy between them.
 - **Two rules of the software renderer are in the shader at N = 1** (they count PS1 pixels along a row, so they mean
   nothing above): R10, a textured Gouraud polygon without dither takes its colour once per two pixels, counted from the
   first pixel of its row inside the draw area; and R15's lone last pixel of a span of odd length. The shader gets the

@@ -1,6 +1,6 @@
 /* pc_gpuvkcmp: the comparison harness of the 2.0 Vulkan renderer (docs/design-2.0/renderer-plan.md, "Comparison harness").
  *
- *     pc_gpuvkcmp [--scale N] [--device NAME] [--strict] [--wrong-pixel CODE] [--show-far N] FILE
+ *     pc_gpuvkcmp [--scale N] [--device NAME] [--strict] [--wrong-pixel CODE] [--wrong-steep KIND] [--show-far N] FILE
  *
  * FILE is a `GPUSCN02` scene file: a capture of the game's GPU input (`pc_game --dump-gpu-at`, src/pc/gpu/gpucap.h) or the
  * synthetic scenes of `pc_gpusoft --export-scenes`. Every word of it goes to both renderers, the software GPU (gpu_soft, the
@@ -19,13 +19,21 @@
  *                 code) is judged by itself, in two ways. Every differing pixel must be NEAR: the mask bit equal and, for an
  *                 untextured polygon, each 5-bit channel at most TOL_STEP away; for a textured one, equal (a Gouraud
  *                 modulated one: within TOL_STEP) to the pixel the software GPU draws when every texture coordinate of
- *                 the command is moved by -1, 0 or +1 (the texel-distance test: the command is drawn again eight times;
- *                 a coordinate at 0 or 255 stays there). A pixel that is not near is FAR, and no row may hold one, with
- *                 one exception: a textured polygon whose texture runs faster than TOL_STEEP texels per pixel (in x or
- *                 in y, u or v, from its vertices) is STEEP: there the smallest difference of position is more than a
- *                 texel, so its differing pixels are counted in their own column and are not asked to be near. And
- *                 the share of differing pixels, steep ones included, is limited per kind of row (TOL_*_PERMILLE of the
- *                 pixels the row touched, plus TOL_SMALL pixels for a row of few pixels).
+ *                 the command is moved by a whole number of texels, u by at most S_u and v by at most S_v (the
+ *                 texel-distance test: the command is drawn again once per such move; a coordinate that would leave
+ *                 0..255 stops there). S_u and S_v are the polygon's own: 1 while that coordinate runs at most
+ *                 TOL_STEEP texels per pixel (in x and in y, from its vertices), then one more texel per further
+ *                 TOL_STEEP texels per pixel, and never more than TOL_STEEP_MAX. A polygon with S_u or S_v above 1 is
+ *                 STEEP: the same difference of position is more than one texel there, so the step grows with the
+ *                 rate; its differing pixels are counted in their own column too, as information. A pixel that is not
+ *                 near is FAR, and no row may hold one, steep polygon or not. A differing pixel outside the
+ *                 primitive is far whatever its colour (the coverage test: the software GPU draws the polygon's
+ *                 outline twice more, flat and opaque, in black and in white, without the mask test; the pixels the
+ *                 two pictures differ in are the ones it covers); so are a wrong mask bit and a colour that no
+ *                 texel within the step has. And the share of differing pixels is limited per kind of row
+ *                 (TOL_*_PERMILLE of the pixels the row touched, plus TOL_SMALL pixels for a row of few pixels).
+ * Every differing pixel of an in-scope command gets a verdict (an exact class: it fails; an interpolated one: near or
+ * far). The pixels that got none are counted and printed as "not tested"; the tolerance for them is 0.
  * `--strict` makes the tolerance the exit status: 0 inside, 1 outside. Without it the table is a report and the status is 0.
  * 2: usage or a bad file; 3: Vulkan could not start (no loader, no device: the message says which).
  *
@@ -33,8 +41,16 @@
  * that changes a pixel, one bit of one such pixel is flipped in the Vulkan VRAM, before the comparison reads it. A
  * comparison that works then counts exactly one differing pixel more, and `--strict` ends with 1. No such command: 2.
  *
- * `--show-far N` names the first N far pixels (scene number, command code, x, y, the command's fastest texture rate): for
- * the synthetic scenes, to find what a far pixel belongs to.
+ * `--wrong-steep KIND` is the negative control of the steep polygons: after the first in-scope steep polygon that changes a
+ * pixel, one pixel of the Vulkan VRAM is made wrong before the comparison reads it. KIND `far`: a pixel the polygon drew
+ * gets a colour 16 steps away in every channel; `beside`: the pixel just left of the first pixel the polygon covers (the
+ * coverage test above; a polygon that starts in column 0 is passed over), which it does not cover, gets its lowest red
+ * bit flipped; `mask`: a pixel the polygon drew gets its mask bit flipped. Each must count as one far pixel, and `--strict` must end with 1. No steep
+ * polygon in the file: 2.
+ *
+ * `--show-far N` names the first N far pixels (scene number, command code, x, y, the command's texture rates and steps,
+ * and the smallest move within TOL_PROBE texels that would have made the pixel near, if there is one): for the synthetic
+ * scenes, to find what a far pixel belongs to. With it the moves are tried up to TOL_PROBE; the verdict is the same.
  *
  * It prints counts and, on request, positions, never pixels; a capture's VRAM (game data) is read and never written anywhere. */
 #include "gpu_soft.h"
@@ -61,7 +77,9 @@
 #define TOL_TEX_GOURAUD_PERMILLE 30u    /* textured and Gouraud */
 #define TOL_SMALL 8u                    /* pixels allowed to a row beyond its share */
 #define TOL_STEP 1u                     /* 5-bit steps of a channel an interpolated colour may be away */
-#define TOL_STEEP 64                    /* texels per pixel above which a textured polygon is steep */
+#define TOL_STEEP 64                    /* texels per pixel a texture coordinate may run per texel of step */
+#define TOL_STEEP_MAX 4                 /* the largest step, in texels, a steep polygon is given */
+#define TOL_PROBE 8                     /* --show-far: how far a move is looked for, to say what a far pixel would need */
 
 #define MAX_POLY_WORDS 12u              /* the longest polygon command (3Ch..3Fh) */
 
@@ -72,7 +90,8 @@ typedef struct {
     uint64_t differ;    /* pixels that differ afterwards */
     uint64_t mask;      /* of them, pixels whose mask bit differs */
     uint64_t far;       /* of them, pixels that are not near (the file comment); counted in scope only */
-    uint64_t steep;     /* of them, pixels of a steep polygon (not tested for near); counted in scope only */
+    uint64_t steep;     /* of them, pixels of a steep polygon (information: they are judged like the others); in scope only */
+    uint64_t tested;    /* of them, pixels that got a verdict (in scope: all of them, or the run is outside) */
     u32 max_step;       /* the largest difference of one 5-bit channel */
 } Row;
 
@@ -80,13 +99,21 @@ typedef struct {
 static Row rows[2][256];
 static u16 prev[VRAM_WORDS], cur[VRAM_WORDS], patch[VRAM_WORDS], fin[VRAM_WORDS];
 static u32 diff_at[VRAM_WORDS];             /* the differing pixels of the command being compared, as VRAM indices */
-static u8 diff_near[VRAM_WORDS];
+static u8 diff_near[VRAM_WORDS];             /* 1: near under the move diff_du, diff_dv (0, 0: as drawn) */
+static s8 diff_du[VRAM_WORDS], diff_dv[VRAM_WORDS];
+static u8 diff_tested[VRAM_WORDS];           /* 1: the pixel got its verdict */
+static u8 covered[VRAM_WORDS];               /* by VRAM index: 1 where the polygon being compared covers the pixel */
+static u16 cover0[VRAM_WORDS];
 static u32 xfer[3 + VRAM_WORDS / 2 + 1];    /* one GP0(A0h) of up to the whole VRAM */
 
 /* --wrong-pixel: the command code whose first picture gets one wrong pixel (NO_CODE: none), and whether it has it */
 #define NO_CODE 0x100u
 static u32 wrong_code = NO_CODE;
 static int wrong_done;
+
+/* --wrong-steep: which wrong pixel the first steep polygon gets (STEEP_NONE: none) */
+enum { STEEP_NONE, STEEP_FAR, STEEP_BESIDE, STEEP_MASK };
+static int wrong_steep = STEEP_NONE;
 
 /* --show-far: how many far pixels are still to be named, and the scene being played (from 1) */
 static u32 show_far;
@@ -169,6 +196,84 @@ static int spoil_pixel(void) {
     return 0;
 }
 
+static void soft_restore(const u16 *img, const GpuSoftEnv *env);
+
+/* Fills `covered` for the polygon `words` (code `cmd`) drawn from the picture `prev` under `env`: the software GPU draws
+ * its vertices as a flat opaque polygon in black and in white with the mask settings off, and a pixel is covered when the
+ * two pictures differ there (so the draw area, the offset and the size limit count as they do for the polygon itself).
+ * The software VRAM is left as it was found. 0 when the command is too short or too long to be a polygon: nothing covered. */
+static int coverage(u32 cmd, const u32 *words, u32 count, const GpuSoftEnv *env) {
+    const u16 *soft = gpu_soft_vram();
+    u32 tex = (cmd >> 2) & 1u, gouraud = (cmd >> 4) & 1u, nv = (cmd & 0x08u) ? 4u : 3u, mask_off = 0xE6000000u, pass, v;
+    size_t i;
+
+    memset(covered, 0, sizeof(covered));
+    if (count > MAX_POLY_WORDS || count < 1 + nv * (1 + tex) + (nv - 1) * gouraud) {
+        return 0;
+    }
+    memcpy(fin, soft, sizeof(fin));
+    for (pass = 0; pass < 2; pass++) {
+        u32 w[5], idx = 1;
+
+        w[0] = ((cmd & 0x08u) ? 0x28000000u : 0x20000000u) | (pass != 0 ? 0xFFFFFFu : 0u);
+        for (v = 0; v < nv; v++) {
+            idx += v > 0 && gouraud;    /* past the vertex's colour word */
+            w[1 + v] = words[idx];
+            idx += 1 + tex;             /* past its position word and its texture word */
+        }
+        soft_restore(prev, env);
+        (void)gpu_soft_gp0(&mask_off, 1);
+        (void)gpu_soft_gp0(w, 1 + nv);
+        (void)gpu_soft_gp0(&env->e[5], 1);
+        if (pass == 0) {
+            memcpy(cover0, soft, sizeof(cover0));
+        }
+    }
+    for (i = 0; i < VRAM_WORDS; i++) {
+        covered[i] = cover0[i] != soft[i];
+    }
+    soft_restore(fin, env);
+    return 1;
+}
+
+/* The steep negative control's wrong pixel (the file comment, `--wrong-steep`), on the Vulkan side only, after the steep
+ * command `words` of code `cmd` that the software GPU just drew under `env`. 0 (also when the command changed no pixel, or
+ * has no pixel beside it: the next steep one is tried), or -1 when the Vulkan side failed. */
+static int spoil_steep(u32 cmd, const u32 *words, u32 count, const GpuSoftEnv *env) {
+    static const char *const kinds[] = {"", "a far colour on a pixel it drew", "the pixel beside it", "the mask bit of a pixel it drew"};
+    const u16 *soft = gpu_soft_vram();
+    size_t i;
+    u32 x, y;
+    u16 wrong;
+
+    if (wrong_steep == STEEP_BESIDE) {
+        (void)coverage(cmd, words, count, env);
+        for (i = 0; i < VRAM_WORDS && !covered[i]; i++) {
+        }
+        if (i == VRAM_WORDS || i % VRAM_W == 0) {
+            return 0;
+        }
+        i--;                    /* left of the first covered pixel in reading order: not covered */
+        wrong = soft[i] ^ 1u;
+    } else {
+        for (i = 0; i < VRAM_WORDS && soft[i] == prev[i]; i++) {
+        }
+        if (i == VRAM_WORDS) {
+            return 0;
+        }
+        wrong = soft[i] ^ (wrong_steep == STEEP_MASK ? 0x8000u : 0x4210u);
+    }
+    x = (u32)(i % VRAM_W);
+    y = (u32)(i / VRAM_W);
+    if (!gpu_vk_write_vram(x, y, 1, 1, &wrong)) {
+        return -1;
+    }
+    printf("pc_gpuvkcmp: negative control: %s, at %u,%u after a steep %02Xh command\n", kinds[wrong_steep], (unsigned)x,
+           (unsigned)y, (unsigned)cmd);
+    wrong_done = 1;
+    return 0;
+}
+
 /* 1 when the two pixels have the same mask bit and no 5-bit channel is more than `tol` steps away */
 static int near_px(u32 a, u32 b, u32 tol) {
     u32 k;
@@ -191,16 +296,16 @@ static s32 coord11(u32 v) {
     return (s32)((v & 0x7FFu) ^ 0x400u) - 0x400;
 }
 
-/* The fastest rate of a texture coordinate of the textured polygon `words` (code `cmd`), in whole texels per pixel: the
- * largest of |du/dx|, |du/dy|, |dv/dx|, |dv/dy| over its triangles (a quad: 0-1-2 and 1-2-3), from the plane through the
- * vertices; a triangle without area draws nothing and counts as 0. */
-static int64_t tex_rate(u32 cmd, const u32 *words, u32 count) {
+/* The rates of the two texture coordinates of the textured polygon `words` (code `cmd`), in whole texels per pixel:
+ * rate[0] the larger of |du/dx| and |du/dy|, rate[1] of |dv/dx| and |dv/dy|, over its triangles (a quad: 0-1-2 and
+ * 1-2-3), from the plane through the vertices; a triangle without area draws nothing and counts as 0. */
+static void tex_rates(u32 cmd, const u32 *words, u32 count, int64_t rate[2]) {
     u32 gouraud = (cmd >> 4) & 1u, nv = (cmd & 0x08u) ? 4u : 3u, idx = 1, v, t;
     s32 x[4], y[4], a[2][4];
-    int64_t rate = 0;
 
+    rate[0] = rate[1] = 0;
     if (count < 1 + nv * (2 + gouraud) - gouraud) {
-        return 0;
+        return;
     }
     for (v = 0; v < nv; v++) {
         idx += (v > 0 && gouraud) + 1u;     /* past the vertex's colour word and its position word */
@@ -225,11 +330,17 @@ static int64_t tex_rate(u32 cmd, const u32 *words, u32 count) {
 
             gx = (gx < 0 ? -gx : gx) / area;
             gy = (gy < 0 ? -gy : gy) / area;
-            rate = gx > rate ? gx : rate;
-            rate = gy > rate ? gy : rate;
+            rate[k] = gx > rate[k] ? gx : rate[k];
+            rate[k] = gy > rate[k] ? gy : rate[k];
         }
     }
-    return rate;
+}
+
+/* the step, in texels, a coordinate that runs `rate` texels per pixel is given (the file comment: S_u, S_v) */
+static s32 tex_step(int64_t rate) {
+    int64_t step = rate <= TOL_STEEP ? 1 : (rate + TOL_STEEP - 1) / TOL_STEEP;
+
+    return (s32)(step > TOL_STEEP_MAX ? TOL_STEEP_MAX : step);
 }
 
 /* Makes the software GPU's VRAM equal `img`: one GP0(A0h) upload of the rectangle that differs, with the mask settings
@@ -272,56 +383,74 @@ static void soft_restore(const u16 *img, const GpuSoftEnv *env) {
     (void)gpu_soft_gp0(&env->e[5], 1);
 }
 
-/* The differing pixels diff_at[0..n) of the in-scope interpolated polygon `words` (code `cmd`, drawn from the picture
- * `prev` under `env`) that are not near (the file comment). `cur` is the Vulkan picture. For a textured polygon the
- * software GPU draws the command again with its texture coordinates moved, and is left as it was found. */
-static uint64_t far_pixels(u32 cmd, const u32 *words, u32 count, const GpuSoftEnv *env, size_t n) {
+/* Gives every differing pixel diff_at[0..n) of the in-scope interpolated polygon `words` (code `cmd`, drawn from the
+ * picture `prev` under `env`) its verdict, and returns how many are far (the file comment). `cur` is the Vulkan picture,
+ * step[0] and step[1] the polygon's S_u and S_v. For a textured polygon the software GPU draws the command again with its
+ * texture coordinates moved, nearest moves first, and is left as it was found. `reach` (at least the steps) is how far
+ * the moves go: a pixel that is near only under a move beyond its step is far, and diff_du, diff_dv keep that move.
+ * `covered` is the polygon's (coverage()): a pixel it does not cover is far and no move is tried for it. */
+static uint64_t far_pixels(u32 cmd, const u32 *words, u32 count, const GpuSoftEnv *env, size_t n, const s32 step[2], s32 reach) {
     const u16 *soft = gpu_soft_vram();
     u32 tex = (cmd >> 2) & 1u, raw = cmd & 1u, gouraud = (cmd >> 4) & 1u, nv = (cmd & 0x08u) ? 4u : 3u;
     u32 tol = gouraud && !(tex && raw) ? TOL_STEP : 0u;
-    uint64_t left = 0;
+    s32 reach_u = reach > step[0] ? reach : step[0], reach_v = reach > step[1] ? reach : step[1];
+    s32 rings = reach_u > reach_v ? reach_u : reach_v, ring, du, dv;
+    uint64_t left = 0, nfar = 0;
     size_t i;
-    int du, dv;
 
     for (i = 0; i < n; i++) {
-        diff_near[i] = (u8)near_px(soft[diff_at[i]], cur[diff_at[i]], tol);
-        left += !diff_near[i];
+        diff_near[i] = (u8)(covered[diff_at[i]] && near_px(soft[diff_at[i]], cur[diff_at[i]], tol));
+        diff_du[i] = diff_dv[i] = 0;
+        diff_tested[i] = 1;     /* outside: far; near as drawn; or far unless a move below says otherwise */
+        left += covered[diff_at[i]] && !diff_near[i];
+        nfar += !diff_near[i];
     }
     if (!tex || left == 0 || count > MAX_POLY_WORDS || count < 1 + nv * (2 + gouraud) - gouraud) {
-        return left;
+        return nfar;
     }
+    nfar = 0;
     memcpy(fin, soft, sizeof(fin));
-    for (dv = -1; dv <= 1 && left != 0; dv++) {
-        for (du = -1; du <= 1 && left != 0; du++) {
-            u32 w[MAX_POLY_WORDS], idx = 1, v;
+    for (ring = 1; ring <= rings && left != 0; ring++) {
+        for (dv = -ring; dv <= ring && left != 0; dv++) {
+            for (du = -ring; du <= ring && left != 0; du++) {
+                u32 w[MAX_POLY_WORDS], idx = 1, v;
 
-            if (du == 0 && dv == 0) {
-                continue;
-            }
-            memcpy(w, words, count * sizeof(u32));
-            for (v = 0; v < nv; v++) {
-                s32 tu, tv;
+                if ((du != -ring && du != ring && dv != -ring && dv != ring) || du < -reach_u || du > reach_u || dv < -reach_v ||
+                    dv > reach_v) {
+                    continue;
+                }
+                memcpy(w, words, count * sizeof(u32));
+                for (v = 0; v < nv; v++) {
+                    s32 tu, tv;
 
-                idx += (v > 0 && gouraud) + 1u;     /* past the vertex's colour word and its position word */
-                tu = (s32)(w[idx] & 0xFFu) + du;
-                tv = (s32)((w[idx] >> 8) & 0xFFu) + dv;
-                tu = tu < 0 ? 0 : tu > 255 ? 255 : tu;
-                tv = tv < 0 ? 0 : tv > 255 ? 255 : tv;
-                w[idx] = (w[idx] & ~0xFFFFu) | (u32)tu | ((u32)tv << 8);
-                idx++;
-            }
-            soft_restore(prev, env);
-            (void)gpu_soft_gp0(w, count);
-            for (i = 0; i < n; i++) {
-                if (!diff_near[i] && near_px(soft[diff_at[i]], cur[diff_at[i]], tol)) {
-                    diff_near[i] = 1;
-                    left--;
+                    idx += (v > 0 && gouraud) + 1u;     /* past the vertex's colour word and its position word */
+                    tu = (s32)(w[idx] & 0xFFu) + du;
+                    tv = (s32)((w[idx] >> 8) & 0xFFu) + dv;
+                    tu = tu < 0 ? 0 : tu > 255 ? 255 : tu;
+                    tv = tv < 0 ? 0 : tv > 255 ? 255 : tv;
+                    w[idx] = (w[idx] & ~0xFFFFu) | (u32)tu | ((u32)tv << 8);
+                    idx++;
+                }
+                soft_restore(prev, env);
+                (void)gpu_soft_gp0(w, count);
+                for (i = 0; i < n; i++) {
+                    if (!diff_near[i] && covered[diff_at[i]] && near_px(soft[diff_at[i]], cur[diff_at[i]], tol)) {
+                        diff_near[i] = 1;
+                        diff_du[i] = (s8)du;
+                        diff_dv[i] = (s8)dv;
+                        left--;
+                    }
                 }
             }
         }
     }
     soft_restore(fin, env);
-    return left;
+    for (i = 0; i < n; i++) {
+        s32 au = diff_du[i] < 0 ? -diff_du[i] : diff_du[i], av = diff_dv[i] < 0 ? -diff_dv[i] : diff_dv[i];
+
+        nfar += !diff_near[i] || au > step[0] || av > step[1];
+    }
+    return nfar;
 }
 
 /* Compares the two VRAMs after a command of code `cmd`, adds the result to its row and puts the Vulkan VRAM back in step.
@@ -332,8 +461,20 @@ static int compare(u32 cmd, int scope, const u32 *words, u32 count, const GpuSof
     const u16 *soft = gpu_soft_vram();
     u32 x, y, x0 = VRAM_W, y0 = VRAM_H, x1 = 0, y1 = 0;
     size_t differ = 0;
+    int64_t rate[2] = {0, 0};
+    s32 step[2] = {1, 1};
+    int steep;
 
+    if (scope && is_interpolated(cmd) && (cmd & 0x04u) != 0 && words != NULL) {
+        tex_rates(cmd, words, count, rate);
+        step[0] = tex_step(rate[0]);
+        step[1] = tex_step(rate[1]);
+    }
+    steep = step[0] > 1 || step[1] > 1;
     if (scope && cmd == wrong_code && !wrong_done && spoil_pixel() != 0) {
+        return -1;
+    }
+    if (steep && wrong_steep != STEEP_NONE && !wrong_done && spoil_steep(cmd, words, count, env) != 0) {
         return -1;
     }
     if (!gpu_vk_read_vram(0, 0, VRAM_W, VRAM_H, cur)) {
@@ -373,23 +514,34 @@ static int compare(u32 cmd, int scope, const u32 *words, u32 count, const GpuSof
         }
     }
     if (differ != 0 && scope && is_interpolated(cmd) && words != NULL) {
-        int64_t rate = (cmd & 0x04u) != 0 ? tex_rate(cmd, words, count) : 0;
+        uint64_t nfar; /* the software VRAM is the same after far_pixels */
+        size_t i;
 
-        if (rate > TOL_STEEP) {
-            row->steep += differ;
-        } else {
-            uint64_t nfar = far_pixels(cmd, words, count, env, differ); /* the software VRAM is the same afterwards */
-            size_t i;
+        memset(diff_tested, 0, differ);
+        (void)coverage(cmd, words, count, env);
+        nfar = far_pixels(cmd, words, count, env, differ, step, show_far != 0 ? TOL_PROBE : 0);
+        row->far += nfar;
+        row->steep += steep ? differ : 0;
+        for (i = 0; i < differ; i++) {
+            s32 au = diff_du[i] < 0 ? -diff_du[i] : diff_du[i], av = diff_dv[i] < 0 ? -diff_dv[i] : diff_dv[i];
 
-            row->far += nfar;
-            for (i = 0; i < differ && nfar != 0 && show_far != 0; i++) {
-                if (!diff_near[i]) {
-                    printf("pc_gpuvkcmp: far pixel: scene %u, a %02Xh command, x %u, y %u, texture rate %lld\n", (unsigned)scene_no,
-                           (unsigned)cmd, (unsigned)(diff_at[i] % VRAM_W), (unsigned)(diff_at[i] / VRAM_W), (long long)rate);
-                    show_far--;
+            row->tested += diff_tested[i];
+            if (show_far != 0 && (!diff_near[i] || au > step[0] || av > step[1])) {
+                printf("pc_gpuvkcmp: far pixel: scene %u, a %02Xh command, x %u, y %u, texture rates %lld and %lld, steps %d and %d, ",
+                       (unsigned)scene_no, (unsigned)cmd, (unsigned)(diff_at[i] % VRAM_W), (unsigned)(diff_at[i] / VRAM_W),
+                       (long long)rate[0], (long long)rate[1], (int)step[0], (int)step[1]);
+                if (!covered[diff_at[i]]) {
+                    printf("outside the polygon\n");
+                } else if (diff_near[i]) {
+                    printf("near only under the move %d, %d\n", (int)diff_du[i], (int)diff_dv[i]);
+                } else {
+                    printf("near under no move within %d\n", TOL_PROBE);
                 }
+                show_far--;
             }
         }
+    } else if (scope && !is_interpolated(cmd)) {
+        row->tested += differ;      /* an exact class: every differing pixel fails */
     }
     memcpy(prev, soft, sizeof(prev));
     if (differ != 0) {
@@ -541,7 +693,7 @@ static u32 row_permille(u32 cmd) {
 /* prints the rows of one scope; returns 1 when a row is outside the tolerance (each interpolated row judged by itself) */
 static int print_rows(int scope) {
     const Row *set = rows[scope ? 0 : 1];
-    uint64_t exact_differ = 0, inter_touched = 0, inter_differ = 0, inter_far = 0, inter_steep = 0;
+    uint64_t exact_differ = 0, inter_touched = 0, inter_differ = 0, inter_far = 0, inter_steep = 0, untested = 0;
     u32 exact_prims = 0, inter_prims = 0, cmd, gouraud_step = 0;
     u32 rows_out = 0;
     int outside = 0;
@@ -549,7 +701,7 @@ static int print_rows(int scope) {
     printf("%s\n", scope ? "IN SCOPE (drawn as the PS1 does today)" : "OUT OF SCOPE (later tasks: dither, texture window, lines, "
                                                                        "VRAM copies)");
     printf("  code  class                                          prims   differ     px touched      px differ   permille  step  "
-           "mask px   far px  steep px  verdict\n");
+           "mask px   far px  steep px  untested  verdict\n");
     for (cmd = 0; cmd < 256; cmd++) {
         const Row *r = &set[cmd];
         const char *verdict = "";
@@ -560,7 +712,7 @@ static int print_rows(int scope) {
         }
         class_name(cmd, name, sizeof(name));
         if (scope && is_interpolated(cmd)) {
-            int out = r->far != 0 || r->differ * 1000u > r->touched * row_permille(cmd) + TOL_SMALL * 1000u;
+            int out = r->far != 0 || r->tested != r->differ || r->differ * 1000u > r->touched * row_permille(cmd) + TOL_SMALL * 1000u;
 
             inter_prims += r->prims;
             inter_touched += r->touched;
@@ -577,23 +729,32 @@ static int print_rows(int scope) {
             exact_differ += r->differ;
             verdict = r->differ != 0 ? "OUTSIDE" : "exact";
         }
-        printf("  %02Xh   %-44s %7u  %7u  %13llu  %13llu  %9.2f  %4u  %7llu  %7llu  %8llu  %s\n", (unsigned)cmd, name, (unsigned)r->prims,
+        if (scope) {
+            untested += r->differ - r->tested;
+        }
+        printf("  %02Xh   %-44s %7u  %7u  %13llu  %13llu  %9.2f  %4u  %7llu  %7llu  %8llu  ", (unsigned)cmd, name, (unsigned)r->prims,
                (unsigned)r->prims_differ, (unsigned long long)r->touched, (unsigned long long)r->differ,
                r->touched != 0 ? 1000.0 * (double)r->differ / (double)r->touched : 0.0, (unsigned)r->max_step,
-               (unsigned long long)r->mask, (unsigned long long)r->far, (unsigned long long)r->steep, verdict);
+               (unsigned long long)r->mask, (unsigned long long)r->far, (unsigned long long)r->steep);
+        if (scope) {
+            printf("%8llu  %s\n", (unsigned long long)(r->differ - r->tested), verdict);
+        } else {
+            printf("%8s  %s\n", "-", verdict);
+        }
     }
     if (scope) {
         printf("  exact classes: %u commands, %llu differing pixels (tolerance 0)\n", (unsigned)exact_prims,
                (unsigned long long)exact_differ);
         printf("  interpolated classes: %u commands, %llu of %llu touched pixels differ = %.2f permille; %llu far pixels "
-               "(tolerance 0), %llu on steep polygons (above %d texels per pixel: not tested); largest Gouraud step %u (tolerance %u); %u row(s) outside (per row: Gouraud %u, textured %u, textured "
+               "(tolerance 0), %llu on steep polygons (above %d texels per pixel: judged with a step of up to %d texels); largest Gouraud step %u (tolerance %u); %u row(s) outside (per row: Gouraud %u, textured %u, textured "
                "Gouraud %u permille, + %u pixels)\n",
                (unsigned)inter_prims, (unsigned long long)inter_differ, (unsigned long long)inter_touched,
                inter_touched != 0 ? 1000.0 * (double)inter_differ / (double)inter_touched : 0.0, (unsigned long long)inter_far,
-               (unsigned long long)inter_steep, TOL_STEEP,
+               (unsigned long long)inter_steep, TOL_STEEP, TOL_STEEP_MAX,
                (unsigned)gouraud_step, (unsigned)TOL_STEP, (unsigned)rows_out, (unsigned)TOL_GOURAUD_PERMILLE, (unsigned)TOL_TEX_PERMILLE, (unsigned)TOL_TEX_GOURAUD_PERMILLE,
                (unsigned)TOL_SMALL);
-        outside = exact_differ != 0 || rows_out != 0;
+        printf("  not tested: %llu differing pixels without a verdict (tolerance 0)\n", (unsigned long long)untested);
+        outside = exact_differ != 0 || rows_out != 0 || untested != 0;
     }
     return outside;
 }
@@ -622,6 +783,14 @@ int main(int argc, char **argv) {
                 fprintf(stderr, "pc_gpuvkcmp: --wrong-pixel: %s is not the code of an exact class\n", argv[i]);
                 return 2;
             }
+        } else if (strcmp(argv[i], "--wrong-steep") == 0 && i + 1 < argc) {
+            i++;
+            wrong_steep = strcmp(argv[i], "far") == 0 ? STEEP_FAR : strcmp(argv[i], "beside") == 0 ? STEEP_BESIDE :
+                          strcmp(argv[i], "mask") == 0 ? STEEP_MASK : STEEP_NONE;
+            if (wrong_steep == STEEP_NONE) {
+                fprintf(stderr, "pc_gpuvkcmp: --wrong-steep: %s is not far, beside or mask\n", argv[i]);
+                return 2;
+            }
         } else if (argv[i][0] != '-' && file == NULL) {
             file = argv[i];
         } else {
@@ -629,8 +798,8 @@ int main(int argc, char **argv) {
             break;
         }
     }
-    if (file == NULL) {
-        fprintf(stderr, "usage: pc_gpuvkcmp [--scale N] [--device NAME] [--strict] [--wrong-pixel CODE] [--show-far N] FILE\n");
+    if (file == NULL || (wrong_code != NO_CODE && wrong_steep != STEEP_NONE)) {
+        fprintf(stderr, "usage: pc_gpuvkcmp [--scale N] [--device NAME] [--strict] [--wrong-pixel CODE] [--wrong-steep KIND] [--show-far N] FILE\n");
         return 2;
     }
     data = read_file(file, &size);
@@ -659,6 +828,10 @@ int main(int argc, char **argv) {
     }
     if (wrong_code != NO_CODE && !wrong_done) {
         fprintf(stderr, "pc_gpuvkcmp: --wrong-pixel: no in-scope %02Xh command changed a pixel\n", (unsigned)wrong_code);
+        return 2;
+    }
+    if (wrong_steep != STEEP_NONE && !wrong_done) {
+        fprintf(stderr, "pc_gpuvkcmp: --wrong-steep: no in-scope steep polygon changed a pixel\n");
         return 2;
     }
     printf("pc_gpuvkcmp: %u scene(s) of %s\n", (unsigned)scenes, file);
