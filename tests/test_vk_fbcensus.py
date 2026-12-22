@@ -682,13 +682,15 @@ def test_writer_second_run_leaves_the_first_runs_temporary_file(driver, tmp_path
 
 @needs_gcc
 def test_writer_two_runs_at_once_leave_one_whole_table(driver, tmp_path):
-    """Really at once, 8 runs of one leg, 6 rounds: each run either writes the table or says in one line that another run's temporary
+    """Really at once, 8 runs of one leg, 40 rounds: each run either writes the table or says in one line that another run's temporary
     file was there; the table is whole after every round and no temporary file stays. (The order is the system's: this case cannot
-    say which run wins, and before m7-fbpath20a it failed only when two writes happened to interleave.)"""
+    say which run wins, and before m7-fbpath20a it failed only when two writes happened to interleave. A run that examined the
+    table in the moment another run's rename replaced it read a file with no link and refused it: tip gate 261222-085150-444a6a,
+    one failure in 6 rounds; hence 40.)"""
     out = tmp_path / "out"
     out.mkdir()
     wrote = 0
-    for _ in range(6):
+    for _ in range(40):
         runs = [subprocess.Popen([str(driver), "dir", str(out), "leg.press"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
                 for _ in range(8)]
         ends = [(p.communicate(), p.returncode) for p in runs]
@@ -698,7 +700,7 @@ def test_writer_two_runs_at_once_leave_one_whole_table(driver, tmp_path):
         wrote += sum(1 for (_, se), _ in ends if se == "")
         assert sum(1 for (_, se), _ in ends if se == "") >= 1
         assert sorted(tree(out)) == ["leg.fbcensus.tsv"] and whole(out / "leg.fbcensus.tsv", "leg")
-    assert wrote >= 6
+    assert wrote >= 40
 
 
 # ---- the Windows build has no writer (m7-fbpath20afix1): one line, no census, no file ----

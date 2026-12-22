@@ -651,16 +651,27 @@ int fbcensus_begin_dir(const char *dir, const char *leg, const FbCensusContext *
 /* The three steps of the writer, each on names inside the folder only, relative to the folder's descriptor, so a folder renamed or
  * replaced by a link after the start changes nothing. */
 
-/* 0 when the table's final name is free or a plain file with a single link (the only thing the rename may replace) */
+/* 0 when the table's final name is free or a plain file with a single link (the only thing the rename may replace).
+ * A plain file with no link at all is one another run's rename replaced between the lookup and the reading of its
+ * record (two runs of one leg at once): the name is looked up again, and a file that stays so counts as gone. */
 static int final_plain(char *why, size_t size) {
     struct stat st;
+    int tries;
 
-    if (fstatat(out.dirfd, out.file, &st, AT_SYMLINK_NOFOLLOW) != 0) {
-        if (errno == ENOENT) {
-            return 0;
+    for (tries = 0; tries < 16; tries++) {
+        if (fstatat(out.dirfd, out.file, &st, AT_SYMLINK_NOFOLLOW) != 0) {
+            if (errno == ENOENT) {
+                return 0;
+            }
+            snprintf(why, size, "cannot examine %s (%s)", out.file, strerror(errno));
+            return -1;
         }
-        snprintf(why, size, "cannot examine %s (%s)", out.file, strerror(errno));
-        return -1;
+        if (!S_ISREG(st.st_mode) || st.st_nlink != 0) {
+            break;
+        }
+    }
+    if (tries == 16) {
+        return 0;
     }
     if (!S_ISREG(st.st_mode) || st.st_nlink != 1) {
         snprintf(why, size, "%s exists and is not a plain file with a single link", out.file);
