@@ -91,6 +91,9 @@ void __wrap_pc_hook_frame(void) {
         };
         const PcHistory *h = pc_history_finish(p);
         if (compare) measure(frame, h);
+#ifdef N7_GAME
+        n7_observe(frame, h, D_800C4C48[0] != 0);
+#endif
     }
     last = ticks;
     frame++;
