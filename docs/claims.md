@@ -1035,6 +1035,8 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane8 | m7-rowproof20afix2 r1: tools/reportlint.py, tools/rowproof.py, tests/test_rowproof.py; reopened for tests/test_rowproof.py after the tip gate failure | live |
 | lane8 | m7-rowproof20afix2 r1: tools/reportlint.py, tools/rowproof.py, tests/test_rowproof.py; reopened for tests/test_rowproof.py after the tip gate failure | released |
 | lane8 | m7-vkscale20afix1 r1: docs/claims.md (own row), src/pc/gpu/vk/gpu_vk.c, src/pc/gpu/vk/shaders/prim.frag, src/pc/gpu/vk/shaders/prim.vert, tests/vk_scale.c, tools/pc/vk_scale.sh, docs/design-2.0/renderer-scale.md, docs/design-2.0/renderer-plan.md (V9 and native readback), docs/commands/pc.md (vk_scale.sh), local test: lane tip (orchestrator) | live |
+| lane9 | m7-scenecrash1 r1: src/ovl/st06/cutscene_stage_step.c, src/pc/functest/st06_St06_cutscene_stage_step.c, local test: lane tip (orchestrator) | released |
+| lane9 | m7-interpkeys20a r1: include/pc_hooks.h src/main/pool_alloc.c src/main/pool_bearing.c src/main/actor_math.c src/main/world_draw.c src/main/model_jointed_unflagged.c src/main/camera.c src/main/game.c src/ovl/st00/stage_entry_and_intro_cues.c src/pc/features/interp/keys.c src/pc/features/interp/keys.h tests/interp_keys.c tests/test_interp_keys.py tests/interp_keys_game.py docs/design-2.0/interpolation.md | live |
 
 ## Coordination point: `game_80037534.c`
 
