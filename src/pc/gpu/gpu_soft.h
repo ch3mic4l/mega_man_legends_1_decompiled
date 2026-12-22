@@ -144,6 +144,13 @@ void gpu_soft_set_tap(GpuSoftTap tap, void *user);
 void gpu_soft_set_history(uint64_t *history);
 void gpu_soft_set_history_id(u16 id);
 
+/* A second listener with the tap's calls, for a tool that must run beside a capture (the framebuffer census, fbcensus.h): the tap's
+ * owners (gpucap.c, the scene players) replace each other's tap and never touch this one. It is called after the tap, with the same
+ * arguments, except that GPU_SOFT_TAP_OT_PACKET hands it the packet's words (`words` points at the `count` words inside the arena, so
+ * the packet's address is known). A GP0 command is announced before it runs: gpu_soft_env and gpu_soft_display still give the state the
+ * command meets. NULL (the default) calls nothing. */
+void gpu_soft_set_observer(GpuSoftTap observer, void *user);
+
 /* ---- the sink ----------------------------------------------------------------------------------------------- */
 
 /* A GpuPrimSink (gpu_classic.h): feeds the primitive's words to gpu_soft_gp0. */

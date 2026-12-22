@@ -38,6 +38,21 @@ void pc_hook_clear_time_screen(void);
 /* the entry of Pads_update (src/main/game.c): lets opt-in replay options (e.g. --pad-phase-trace) refresh the pad buffer right before the game reads it; does nothing by default */
 void pc_hook_pads_update(void);
 
+/* 2.0 mouse and right-stick aim (docs/design-2.0/controls.md, option B; src/pc/features/aim/aim.h). All five do nothing, and the two that
+ * answer return 0, until pc_game installs the feature's handlers and the option is on. `rec` is the player's record.
+ *   player_input: Player_step_input (src/main/actor_actions.c), right after the pad's input row is copied into player 0's record; not on
+ *     the scripted or the cleared branch. The pass's look turns him and moves the 2.0 aim pitch; the game's turn buttons are cleared.
+ *   aim_pitch: Actor_action_aim_target, right before each of its two Camera_set_aim_pitch calls. lock_on 0 (the manual path): the record's
+ *     pitch +0x108 becomes the 2.0 pitch and its speed +0x10C 0; lock_on 1: the 2.0 pitch becomes the record's.
+ *   shot_pitch: the entry of Camera_get_shot_pitch (src/main/camera.c). Nonzero: *pitch is the pitch the shot takes.
+ *   manual_aim: Actor_manual_aim_requested, after its test of the saved option Game_work +0x56. Nonzero: *manual is the answer.
+ *   player_placed: the entry of Player_place_at_spawn (src/main/game_states.c): the 2.0 pitch starts at 0. */
+void pc_hook_player_input(void *rec);
+void pc_hook_aim_pitch(void *rec, int lock_on);
+int pc_hook_shot_pitch(int *pitch);
+int pc_hook_manual_aim(void *rec, int *manual);
+void pc_hook_player_placed(void *rec);
+
 /* The CPU-time model (`pc_game --cd-timing cpu`, pc_game's default since 2026-11-11, src/pc/runtime/cpu_time.h; while it is off all five do nothing): one byte of Cd_state_read_chunks's
  * byte-copy loops (src/main/cd_loader.c, its three `*dst++ = *src++` loops), one whole sector its ring loop copies with Memory_copy_blocks32, one
  * sector of a sound bank's body it sends to the SPU (m7-inphase4), one word of Memory_range_zero's clear (the same file), and the game

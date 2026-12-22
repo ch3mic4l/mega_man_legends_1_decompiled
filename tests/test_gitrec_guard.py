@@ -28,6 +28,8 @@ ALLOWED = {
     ("tools/pc/callmap.py", "read_table"): (2, "a call-map table"),
     ("tools/pc/flicker_report.py", "read_log"): (1, "a pc_game --flicker-log file"),
     ("tools/pc/pc_farm_build.py", "read_receipt"): (1, "a build receipt"),
+    ("tools/pc/vk_fbcensus.py", "read_leg"): (2, "a framebuffer-census leg table (written by src/pc/gpu/fbcensus.c)"),
+    ("tools/pc/vk_fbcensus.py", "read_table"): (2, "a merged framebuffer-census table"),
     ("tools/servbot_status.py", "runner_line"): (1, "tools/runner_hosts.py output"),
     ("tools/trace_report.py", "parse_log"): (1, "a trace log"),
     ("tests/test_autodecomp_farm.py", "test_main_writes_the_table_and_the_nearmisses"): (3, "autodecomp's tables"),

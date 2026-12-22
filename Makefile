@@ -327,7 +327,7 @@ pc:
 # make pc or make pc-test. pc-vk-sdk: the pinned Vulkan headers and shader compiler into a folder outside the checkout (tools/pc/vk_sdk.py:
 # download, verify, build the compiler; minutes the first time). pc-vk: the PC build with the renderer compiled in (MML_VK=1: build/pc gains
 # pc_gpuvkcmp; the game does not use the renderer yet). pc-vk-test: the synthetic scenes of pc_gpusoft through the software GPU and the Vulkan
-# GPU, the difference table, the proposed tolerance as the exit status (needs a Vulkan driver; a software one will do: VK_SWDRIVER=1 unpacks
+# GPU, the difference table, the tolerance as the exit status (needs a Vulkan driver; a software one will do: VK_SWDRIVER=1 unpacks
 # the pinned Mesa CPU driver beside the headers and uses it, for a machine or job image without any driver; VK_REPORT=1: the table only).
 # After it the negative control: the same scenes with one wrong pixel after a 20h (flat triangle) command on the Vulkan side must end with
 # exit status 1 and exactly 1 differing pixel in the exact classes, or the target fails.
@@ -357,11 +357,23 @@ pc-vk-test: pc-vk
 	build/pc/pc_gpusoft --export-scenes build/pc/vkcmp >/dev/null
 	$(PC_VK_ENV) build/pc/pc_gpuvkcmp $(if $(VK_REPORT),,--strict) build/pc/vkcmp/scenes.bin
 ifndef VK_REPORT
+	# Score all six stages, including port reads, on the same exported scenes.
+	$(CC) -std=gnu17 -O2 -DVERSION_PC -DNON_MATCHING -DMML_VK -funsigned-char -fno-strict-aliasing -fwrapv -fno-pie -no-pie \
+		-Iinclude -Isrc/pc/runtime -Isrc/pc/gpu -Isrc/pc/gpu/vk tests/vk_prim.c build/pc/libpcrt.a \
+		-T src/pc/runtime/arena.ld -lm -o build/pc/pc_vkprim
+	$(PC_VK_ENV) build/pc/pc_vkprim build/pc/vkcmp/scenes.bin
 	$(PC_VK_ENV) build/pc/pc_gpuvkcmp --strict --wrong-pixel 20 build/pc/vkcmp/scenes.bin >build/pc/vkcmp/control.txt; rc=$$?; \
-		grep -E 'negative control|^  20h|exact classes|proposed tolerance' build/pc/vkcmp/control.txt; \
+		grep -E 'negative control|^  20h|exact classes|the tolerance' build/pc/vkcmp/control.txt; \
 		if [ $$rc -eq 1 ] && grep -Eq '^  exact classes: [0-9]+ commands, 1 differing pixels ' build/pc/vkcmp/control.txt; then \
 			echo "pc-vk-test: negative control PASS (1 wrong pixel counted, exit status 1)"; \
 		else echo "pc-vk-test: negative control FAIL (exit status $$rc, expected 1 and 1 differing pixel)"; exit 1; fi
+	for kind in far beside mask; do \
+		$(PC_VK_ENV) build/pc/pc_gpuvkcmp --strict --wrong-steep $$kind build/pc/vkcmp/scenes.bin >build/pc/vkcmp/control-$$kind.txt; rc=$$?; \
+		grep -E 'negative control|interpolated classes|not tested|the tolerance' build/pc/vkcmp/control-$$kind.txt; \
+		if [ $$rc -eq 1 ] && grep -Eq '^  interpolated classes: .* differ = [0-9.]+ permille; 1 far pixels ' build/pc/vkcmp/control-$$kind.txt; then \
+			echo "pc-vk-test: steep negative control $$kind PASS (1 far pixel counted, exit status 1)"; \
+		else echo "pc-vk-test: steep negative control $$kind FAIL (exit status $$rc, expected 1 and 1 far pixel)"; exit 1; fi; \
+	done
 endif
 
 # The Windows build from Linux (m7-wincfg1; docs/pc-windows.md, "Building"): MinGW-w64, standalone (no `make pc` needed; `make` and

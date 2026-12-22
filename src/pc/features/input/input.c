@@ -22,8 +22,10 @@ static bool ok_bound;                          /* the player bound OK: it no lon
 
 static u32 buttons_down;                       /* bit n - 1: SDL button n */
 static int wheel_left[2];                      /* up, down: vblanks its presses and gaps still take */
-static int wheel_old[2];                       /* of those, the vblanks of notches turned without the focus: no OK */
 static float wheel_part;                       /* a high-resolution wheel's part of a notch */
+/* The actions count the wheel apart from the pad bytes: only what is turned with the focus, from zero each time the focus changes. */
+static int wheel_ok_left[2];                   /* up, down: vblanks the notches that pressed OK still take */
+static float wheel_ok_part;
 
 static PcInputSettings settings = {100, 100, 0, 0};
 static u32 wants[PC_INPUT_USERS];
@@ -34,6 +36,7 @@ static bool focused, captured;
 static float motion_x, motion_y;               /* counts since the last pass */
 static float carry_x, carry_y;                 /* fractions of a unit */
 static s32 look_x, look_y;
+static bool look_mouse;                        /* the last pass with any look had mouse motion */
 static bool ok_event, ok_mouse, ok_pad;        /* went down since the last pass; the mouse holds it; a trigger held it last time */
 static bool ok_held, ok_pressed;
 
@@ -52,6 +55,8 @@ static void forget_look(void) {
 
 static void forget_actions(void) {
     ok_event = ok_mouse = ok_held = ok_pressed = false;
+    wheel_ok_left[0] = wheel_ok_left[1] = 0;
+    wheel_ok_part = 0.0f;
     forget_look();
 }
 
@@ -125,6 +130,11 @@ void pc_input_pass(void) {
 
         /* SDL's y grows downwards for both */
         stick_look(&x, &y);
+        if (motion_x != 0.0f || motion_y != 0.0f) {
+            look_mouse = true;
+        } else if (x != 0.0f || y != 0.0f) {
+            look_mouse = false;
+        }
         look_x = take_units(&carry_x, motion_x * mouse + x * stick);
         look_y = take_units(&carry_y, motion_y * (settings.mouse_invert_y ? mouse : -mouse) + y * (settings.stick_invert_y ? stick : -stick));
         motion_x = motion_y = 0.0f;
@@ -143,6 +153,14 @@ s32 pc_input_look_x(void) {
 
 s32 pc_input_look_y(void) {
     return look_y;
+}
+
+int pc_input_look_mouse(void) {
+    return look_mouse;
+}
+
+void pc_input_look_restart(void) {
+    carry_x = carry_y = 0.0f;
 }
 
 int pc_input_ok_held(void) {
@@ -223,14 +241,20 @@ u16 pc_input_mouse_mask(void) {
     return mask;
 }
 
-/* Cross's mouse button is down, and not from a notch turned without the focus */
+/* Cross's mouse button is down; for the wheel, a notch turned with the focus still holds it */
 static bool cross_mouse_down(void) {
     int i;
 
     for (i = 0; i < 16; i++) {
         int source = button_source[i];
 
-        if (1u << i == PC_PAD_CROSS) return source_down(source) && (source < WHEEL_UP || wheel_old[source - WHEEL_UP] == 0);
+        if (1u << i == PC_PAD_CROSS) {
+            int left;
+
+            if (source < WHEEL_UP) return source_down(source);
+            left = wheel_ok_left[source - WHEEL_UP];
+            return left > 0 && (left - 1) % WHEEL_PERIOD >= PC_INPUT_WHEEL_VBLANKS;
+        }
     }
     return false;
 }
@@ -276,6 +300,13 @@ static void mouse_wheel(const SDL_MouseWheelEvent *wheel) {
     while (fabsf(wheel_part) >= 1.0f) {
         wheel_part -= way == 0 ? 1.0f : -1.0f;
         if (wheel_left[way] <= (PC_INPUT_WHEEL_MAX - 1) * WHEEL_PERIOD) wheel_left[way] += WHEEL_PERIOD;
+    }
+    if (!focused) return;
+    if (wheel_ok_part * y < 0.0f) wheel_ok_part = 0.0f;
+    wheel_ok_part += SDL_clamp(y, -(float)PC_INPUT_WHEEL_MAX, (float)PC_INPUT_WHEEL_MAX);
+    while (fabsf(wheel_ok_part) >= 1.0f) {
+        wheel_ok_part -= way == 0 ? 1.0f : -1.0f;
+        if (wheel_ok_left[way] <= (PC_INPUT_WHEEL_MAX - 1) * WHEEL_PERIOD) wheel_ok_left[way] += WHEEL_PERIOD;
         mouse_pressed(WHEEL_UP + way);
     }
 }
@@ -286,7 +317,7 @@ void pc_input_vblank(void) {
 
     for (i = 0; i < 2; i++) {
         if (wheel_left[i] > 0) wheel_left[i]--;
-        if (wheel_old[i] > 0) wheel_old[i]--;
+        if (wheel_ok_left[i] > 0) wheel_ok_left[i]--;
     }
     if (pad && !ok_pad) pc_input_ok_press();
     ok_pad = pad;
@@ -294,7 +325,7 @@ void pc_input_vblank(void) {
 
 void pc_input_reset(void) {
     buttons_down = 0;
-    wheel_left[0] = wheel_left[1] = wheel_old[0] = wheel_old[1] = 0;
+    wheel_left[0] = wheel_left[1] = 0;
     wheel_part = 0.0f;
     forget_actions();
 }
@@ -304,8 +335,6 @@ static void focus_gained(void) {
     if (focused) return;
     focused = true;
     forget_actions();
-    wheel_old[0] = wheel_left[0];
-    wheel_old[1] = wheel_left[1];
     ok_pad = pc_pad_sdl_ok_trigger();
 }
 
