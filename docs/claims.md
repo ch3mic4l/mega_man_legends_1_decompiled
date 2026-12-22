@@ -1050,6 +1050,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-rowproofp3afix1 r1: tools/rowproof.py, tests/test_rowproof.py; local test: lane tip (orchestrator) | released |
 | lane4 | m7-rowproofp3a r1: tools/rowproof.py, tests/test_rowproof.py | live |
 | lane4 | m7-rowproofp3a r1: tools/rowproof.py, tests/test_rowproof.py | released |
+| lane4 | m7-rowproofp3afix1 r1: tools/rowproof.py, tests/test_rowproof.py; local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
