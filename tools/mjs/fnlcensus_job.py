@@ -101,7 +101,7 @@ def plan(tree, rev="HEAD", tasks_file=None):
             t["run_lane"] = fallback[i]
         t.pop("worktree", None)
     branch = shared.git(tree, "branch", "--show-current") or None
-    job = {"tree": str(tree), "head": head, "linter": tool, "branch": branch,
+    job = {"tree": str(tree), "head": head, "linter": tool, "branch": branch, "publish": shared.PUBLISH_FORMAT,
            "heads": {**heads, integration: integration_tip},
            "integration_tip": integration_tip, "excluded": excluded,
            "tasks": tasks, "files": [str(p)[1:] for p in inputs],
@@ -140,18 +140,14 @@ def stage(job, inputs, key):
 
 
 def publish(job):
-    image = shared.publish(job)
-    # shared.publish tolerates a refused side branch for reportlint. A census
-    # needs all of them and their exact planned tips: fail rather than undercount.
-    lines = subprocess.check_output(["git", "ls-remote", MIRROR, job["ref"] + "/heads/*"], text=True)
-    try:
-        got = {ref: sha for sha, ref in gitrec.remote_refs(lines)}
-    except gitrec.GitRecordError as e:
-        raise shared.Refused(f"cannot read the published branches: {e}; nothing submitted") from e
-    for name, sha in job["heads"].items():
-        if got.get(job["ref"] + "/heads/" + name) != sha:
-            raise shared.Refused(f"lane {name} was refused or moved during publication; nothing submitted")
-    return image
+    """One ref, at most one push (shared.publish_bundle, tools/mjs/mirrorpush.py). A report lint tolerates a refused side
+    branch; a census needs all of them at their exact planned tips: fail rather than undercount. The bundle's parents are
+    the shas of the plan, so a branch that moves during publication no longer changes what the job reads."""
+    import run as mjsrun  # tools/mjs/run.py
+    left_out = shared.publish_bundle(job)
+    if left_out:
+        raise shared.Refused(f"lane {left_out[0]} was refused during publication; nothing submitted")
+    return mjsrun.image_tag()
 
 
 def submit(folder, key, image):
@@ -173,8 +169,26 @@ def entry(folder):
     if tree.exists():
         shutil.rmtree(tree)  # owned job output; retries must work too
     subprocess.run(["git", "init", "-q", str(tree)], check=True)
-    subprocess.run(["git", "-C", str(tree), "-c", "safe.directory=*", "fetch", "-q", "--no-tags", MIRROR,
-                    f"+{job['ref']}/*:refs/mjs/census/*"], check=True)
+    def bundle_heads(repo, ref, heads, mirror, env=None):
+        """Fetch the job's one ref (a bundle commit, tools/mjs/mirrorpush.py) and return {name: sha} for the names of HEADS whose
+        commit is one of its parents: the branches the submitting host published (a refused one is not a parent)."""
+        import subprocess
+        git = ["git", "-C", str(repo), "-c", "safe.directory=*"]
+        subprocess.run([*git, "fetch", "-q", "--no-tags", mirror, f"+{ref}:refs/mjs/bundle"], check=True,
+                       stdin=subprocess.DEVNULL, env=env)
+        line = subprocess.run([*git, "rev-list", "--parents", "-n", "1", "refs/mjs/bundle"], check=True, capture_output=True,
+                              text=True, stdin=subprocess.DEVNULL, env=env).stdout.split()
+        if len(line) < 2:
+            raise SystemExit(f"bundle-heads: {ref} is not a bundle commit (no parents)")
+        parents = set(line[1:])
+        return {name: sha for name, sha in heads.items() if sha in parents}
+
+    # One ref holds everything (m7-mirrorpush1); every planned lane must be in it (publish refused the submit otherwise).
+    have = bundle_heads(tree, job["ref"], job["heads"], MIRROR)
+    if have != job["heads"]:
+        raise SystemExit(f"fnlcensus-job: the bundle lacks {sorted(set(job['heads']) - set(have))}")
+    for name, sha in have.items():
+        subprocess.run(["git", "-C", str(tree), "update-ref", f"refs/mjs/census/heads/{name}", sha], check=True)
     subprocess.run(["git", "-C", str(tree), "checkout", "-q", "--detach", job["linter"]], check=True)
     tasks = job["tasks"]
     for t in tasks:

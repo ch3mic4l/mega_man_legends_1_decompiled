@@ -26,6 +26,21 @@ def git(repo, *args, **kw):
                           stdin=subprocess.DEVNULL, capture_output=True, **kw).stdout.strip()
 
 
+def bundle_heads(repo, ref, heads, mirror, env=None):
+    """Fetch the job's one ref (a bundle commit, tools/mjs/mirrorpush.py) and return {name: sha} for the names of HEADS whose
+    commit is one of its parents: the branches the submitting host published (a refused one is not a parent)."""
+    import subprocess
+    git = ["git", "-C", str(repo), "-c", "safe.directory=*"]
+    subprocess.run([*git, "fetch", "-q", "--no-tags", mirror, f"+{ref}:refs/mjs/bundle"], check=True,
+                   stdin=subprocess.DEVNULL, env=env)
+    line = subprocess.run([*git, "rev-list", "--parents", "-n", "1", "refs/mjs/bundle"], check=True, capture_output=True,
+                          text=True, stdin=subprocess.DEVNULL, env=env).stdout.split()
+    if len(line) < 2:
+        raise SystemExit(f"bundle-heads: {ref} is not a bundle commit (no parents)")
+    parents = set(line[1:])
+    return {name: sha for name, sha in heads.items() if sha in parents}
+
+
 def staged_report(stage, rpt, staged, mapping, missing, unstaged):
     """The staged copy the job reads for the snapshot's report path RPT, or "" (no report). The submitting host's map
     (job.json `report_map`: snapshot path -> staged canonical name) decides; realpath() is never called here, since a host
@@ -58,14 +73,10 @@ def main(stage):
     repo.mkdir(parents=True)
     git(repo, "init", "-q")
     ref = job["ref"]
-    git(repo, "fetch", "-q", "--no-tags", MIRROR, f"+{ref}/*:refs/mjs/np/*")
-    have = {}
-    for name in job["heads"]:
-        sha = subprocess.run(["git", "-C", str(repo), "rev-parse", "--verify", "--quiet", f"refs/mjs/np/heads/{name}"],
-                             capture_output=True, text=True).stdout.strip()
-        if sha:
-            git(repo, "update-ref", f"refs/heads/{name}", sha)
-            have[name] = sha
+    # One ref holds everything (m7-mirrorpush1): the branches come from job.json's map, kept when the bundle has their commit.
+    have = bundle_heads(repo, ref, job["heads"], MIRROR)
+    for name, sha in have.items():
+        git(repo, "update-ref", f"refs/heads/{name}", sha)
     if job["master_rev"] != have.get(job["integration"]):
         raise SystemExit(f"namepreflight-job: the clone's {job['integration']} is not {job['master_rev']}")
     # HEAD names the lane's branch (namepreflight reads git only, never the checkout); the tool runs from its own worktree.

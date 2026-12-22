@@ -39,6 +39,21 @@ def job_exit(returncode, stderr):
     return returncode if returncode > 0 else 1
 
 
+def bundle_heads(repo, ref, heads, mirror, env=None):
+    """Fetch the job's one ref (a bundle commit, tools/mjs/mirrorpush.py) and return {name: sha} for the names of HEADS whose
+    commit is one of its parents: the branches the submitting host published (a refused one is not a parent)."""
+    import subprocess
+    git = ["git", "-C", str(repo), "-c", "safe.directory=*"]
+    subprocess.run([*git, "fetch", "-q", "--no-tags", mirror, f"+{ref}:refs/mjs/bundle"], check=True,
+                   stdin=subprocess.DEVNULL, env=env)
+    line = subprocess.run([*git, "rev-list", "--parents", "-n", "1", "refs/mjs/bundle"], check=True, capture_output=True,
+                          text=True, stdin=subprocess.DEVNULL, env=env).stdout.split()
+    if len(line) < 2:
+        raise SystemExit(f"bundle-heads: {ref} is not a bundle commit (no parents)")
+    parents = set(line[1:])
+    return {name: sha for name, sha in heads.items() if sha in parents}
+
+
 def run(*args, **kw):
     subprocess.run([str(a) for a in args], check=True, stdin=subprocess.DEVNULL, **kw)
 
@@ -61,10 +76,9 @@ def main(stage):
     run("git", "config", "--global", "--add", "safe.directory", MIRROR.removeprefix("file://"), env=env)
     main_tree.parent.mkdir(parents=True, exist_ok=True)
     run("git", "init", "-q", main_tree, env=env)
-    ref = job["ref"]
-    run("git", "-C", main_tree, "fetch", "-q", "--no-tags", "--update-head-ok", MIRROR,
-        f"+{ref}/heads/*:refs/heads/*", f"+{ref}/head:refs/mjs/reportlint-head", f"+{ref}/linter:refs/mjs/reportlint-linter",
-        env=env)
+    # One ref holds everything (m7-mirrorpush1): the branches come from job.json's map, kept when the bundle has their commit.
+    for name, sha in bundle_heads(main_tree, job["ref"], job["heads"], MIRROR, env).items():
+        run("git", "-C", main_tree, "update-ref", "refs/heads/" + name, sha, env=env)
     # The main worktree's HEAD names its branch as on the submitting host, with no files checked out (reportlint reads it
     # only through `git worktree list` and the common git dir).
     if job.get("main_branch"):
