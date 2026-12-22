@@ -674,3 +674,44 @@ def test_an_index_into_a_float_array_is_no_record_view():
 def test_a_byte_pointer_beside_a_float_one_of_its_name_is_still_a_view(line):
     hits = lint(FLOAT_PLANE % line)
     assert len(hits) == 1 and "offsets a byte view of a record" in hits[0], hits
+
+
+# --- m7-bindings20afix1 r1: text parameters and cursors into arguments are no record views -------------------------------------------------
+
+@pytest.mark.parametrize("source", [
+    # src/pc/features/options/bindings.c, pc_bindings_label; an empty text
+    "void label(int row, char *out, size_t size) {\n    if (size > 0) out[0] = (char)toupper((unsigned char)out[0]);\n    use(out + 4);\n}",
+    "void inputs(const Table *t, char *out, size_t size) {\n    *out = 0;\n    out[1] = 0;\n}",
+    # src/pc/features/overlay/overlay_font.c, point
+    "static void point(const char *s, float out[2]) {\n    out[0] = (float)(s[0] - 'A');\n    out[1] = (float)(s[1] - 'A');\n}",
+    # fbcensus.c, fbcensus_begin_dir
+    "int begin(const char *dir, const char *leg) {\n    const char *base = leg != NULL ? strrchr(leg, '/') : NULL;\n"
+    "    base = base != NULL ? base + 1 : leg != NULL && *leg != '\\0' ? leg : \"run\";\n    return use(base);\n}",
+    "int main(int argc, char **argv) {\n    const char *name = argv[1];\n    return name[0] == '-' && name[1] == 'x';\n}",
+    "int other(int n, char *argv[]) {\n    char *name = argv[n - 1];\n    return use(name + 2);\n}",
+    "int env(void) {\n    const char *home = getenv(\"HOME\");\n    return home != NULL && home[0] == '/';\n}",
+], ids=["label", "empty", "point", "fbcensus", "argv", "argv-vector", "getenv"])
+def test_text_is_no_record_view(source):
+    assert lint(source) == []
+
+
+@pytest.mark.parametrize("source,view", [
+    ("void f(REC *r) {\n    char *rec = (char *)r;\n    rec[4] = 0;\n}", "rec[CONST]"),
+    ("void f(REC *r) {\n    const char *rec = (const char *)r;\n    use(rec[4]);\n}", "rec[CONST]"),
+    ("void f(u8 *out, size_t size) {\n    out[4] = 0;\n}", "out[CONST]"),
+    ("void f(char *out) {\n    out[4] = 0;\n}", "out[CONST]"),
+    ("void f(char *out, int row) {\n    out[4] = 0;\n}", "out[CONST]"),
+    ("void f(char *out, REC *r, size_t size) {\n    out[4] = 0;\n}", "out[CONST]"),                  # the size is not its own
+    ("void f(char *out, size_t size, REC *r) {\n    out = (char *)r;\n    out[4] = 0;\n}", "out[CONST]"),
+    ("void f(const char *s, REC *r) {\n    if (r) s = r->bytes;\n    use(s[4]);\n}", "s[CONST]"),
+    ("void f(const char *s, REC *r) {\n    { u8 *s = (u8 *)r; s[4] = 0; }\n}", "s[CONST]"),            # another variable of the name
+    ("void f(const char *s) {\n    find(&s);\n    use(s[4]);\n}", "s[CONST]"),
+    ("void f(const char *s) {\n    use(((u8 *)s)[4]);\n}", "((u8 *)NAME)[CONST]"),
+    ("void f(const char *s, char *rec) {\n    const char *p = s ? s : rec;\n    use(p[4]);\n}", "p[CONST]"),
+    ("void f(int n, u8 **argv) {\n    char *p = argv[1];\n    use(p[4]);\n}", "p[CONST]"),
+    ("void f(int n) {\n    char *p = Record_of(n);\n    use(p[4]);\n}", "p[CONST]"),
+], ids=["cast", "const-cast", "u8-with-size", "no-size", "int-is-no-size", "anothers-size", "set-to-record", "set-to-member", "hidden", "address",
+        "cast-text", "one-branch", "u8-vector", "a-call"])
+def test_the_nearest_record_views_still_hit(source, view):
+    hits = lint(source)
+    assert any("offsets a byte view of a record" in h and view in h for h in hits), hits

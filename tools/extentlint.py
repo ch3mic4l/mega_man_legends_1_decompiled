@@ -904,13 +904,69 @@ def close_paren(text, i):
 ALIAS_RE = re.compile(r"(?:&\s*)?(\w+)\s*(?:\[.*\]|[-+](?![-+=>]).*)?", re.S)
 
 
+def conditional_values(expr):
+    """The values EXPR can have: the branches of its conditionals, `a ? b : c ? d : e` -> [b, d, e]."""
+    expr, depth, nested, mark = unwrap(expr.strip()), 0, 0, None
+    for i, ch in enumerate(expr):
+        depth += (ch in "([") - (ch in ")]")
+        if depth == 0 and ch == "?":
+            if mark is None:
+                mark = i
+            else:
+                nested += 1
+        elif depth == 0 and ch == ":" and mark is not None:
+            if nested == 0:
+                return conditional_values(expr[mark + 1:i]) + conditional_values(expr[i + 1:])
+            nested -= 1
+    return [expr]
+
+
+def text_pointers(head, body, args, charptrs, string_cursor):
+    """The char pointers of a function that hold text, so that `out[0]` and `base + 1` are characters (m7-bindings20afix1):
+    a `const char *` parameter, a `char *` parameter followed by its `size_t` size, and a local that is a cursor into one of them, into an
+    argument (`argv[i]` of a `char **`) or into an environment string. Every value such a pointer is given must be text too: one cast, one
+    other pointer or one unknown call, and it is a byte pointer as before. So is a name declared twice with another type, or passed as `&name`."""
+    vectors = set(re.findall(r"\bchar\s*\*\s*(?:const\s*)?\*\s*(\w+)", head)) | set(re.findall(r"\bchar\s*\*\s*(\w+)\s*\[\s*\]", head))
+    params, values = set(), {}
+    for i, arg in enumerate(args):
+        m = re.fullmatch(r"\s*(const\s+)?char\s*(const\s*)?\*\s*(?:const\s+)?(\w+)\s*", arg)
+        if m and (m.group(1) or m.group(2) or i + 1 < len(args) and re.fullmatch(r"\s*(?:const\s+)?size_t\s+\w+\s*", args[i + 1])):
+            params.add(m.group(3))
+    for n in charptrs:
+        types = re.findall(r"\b(\w+)\s*(\*[\s*]*)(?:const\s+)?" + n + r"\b", head + ";" + body)
+        if any(ty != "char" or stars.count("*") > 1 for ty, stars in types if ty not in KEYWORDS) or re.search(r"&\s*" + n + r"\b", body):
+            continue
+        given = []
+        for m in re.finditer(r"(?<![\w.>])" + n + r"\s*=(?!=)\s*([^;{}]*)", body):
+            before = body[:m.start()].rstrip()
+            if before.endswith("*") and before[:-1].rstrip()[-1:] in ("", ";", "{", "}", ")"):
+                continue                                        # `*out = 0;` stores a character
+            given += conditional_values(split_top(m.group(1))[0])
+        if n in params or given:
+            values[n] = given
+    texts = set(values)
+
+    def is_text(value):
+        if value in ("NULL", "0") or value.startswith('"') or string_cursor(value) or re.match(r"(?:SDL_)?getenv\s*\(", value):
+            return True
+        m = re.fullmatch(r"(\w+)\s*(?:[-+]\s*\w+)?", value)
+        item = re.fullmatch(r"(\w+)\s*\[[^\[\]]*\]", value)
+        return bool(m and m.group(1) in texts or item and item.group(1) in vectors)
+
+    while True:
+        bad = {n for n in texts if not all(is_text(v) for v in values[n])}
+        if not bad:
+            return texts
+        texts -= bad
+
+
 def byte_pointer_info(func_text, file_arrays=()):
     """(pointers, arrays) of a function: the names declared `u8 *` / `s8 *` (parameters and locals, every comma declarator) that are not an alias of a table
     or a string, and the names declared as arrays (any type) plus the pointers that are such an alias. An alias is a pointer set (by its declaration or a later
     assignment) to a string, a global table `D_x` or a local array, bare or indexed (`D_x`, `D_x + i * 4`, `&D_x[i]`, `buf + 4`, `&buf[i]`), through a cast or parentheses:
     its storage is a byte table, whatever the pointer's own type (a `D_x` that is not a `u8 *` / `s8 *` alias must be a table declared in the file: a `PL_WORK *pl = (PL_WORK *)Player_work`
     is a record view). Char pointers returned by strchr/strrchr/strstr/strpbrk over a string (a char pointer or array, plus or minus an offset, or
-    another such search) are string cursors; their aliases remain strings (m7-toolcarry5)."""
+    another such search) are string cursors; their aliases remain strings (m7-toolcarry5). `text_pointers` are text."""
     text = blank_noncode(func_text)
     brace = text.find("{")
     head = text[:brace] if brace >= 0 else text
@@ -1021,7 +1077,8 @@ def byte_pointer_info(func_text, file_arrays=()):
         if not more:
             break
         arrays |= more
-    return {n: True for n in ptrs if n not in arrays}, arrays
+    texts = text_pointers(head, body, args, charptrs, string_cursor)
+    return {n: True for n in ptrs if n not in arrays and n not in texts}, arrays
 
 
 def added_indices(orig, new):
