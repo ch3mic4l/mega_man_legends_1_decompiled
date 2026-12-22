@@ -315,6 +315,10 @@ def fetch(dest, entries, archives=None):
 SPV_MAGIC = 0x07230203
 (OP_NAME, OP_ENTRY, OP_TYPE_IMAGE, OP_TYPE_SAMPLER, OP_TYPE_SAMPLED_IMAGE, OP_TYPE_ARRAY, OP_TYPE_RUNTIME_ARRAY, OP_TYPE_STRUCT,
  OP_TYPE_POINTER, OP_CONSTANT, OP_VARIABLE, OP_DECORATE) = (5, 15, 25, 26, 27, 28, 29, 30, 32, 43, 59, 71)
+OP_FUNCTION, OP_FUNCTION_END, OP_FUNCTION_CALL = 54, 56, 57
+# The instructions of a function body that take a variable: opcode -> the operand positions that may hold its id
+# (None: every operand from the fourth on, a call's arguments).
+POINTER_USES = {60: (2,), 61: (2,), 62: (0,), 63: (0, 1), 65: (2,), 66: (2,), 68: (2,), 83: (2,), OP_FUNCTION_CALL: None}
 DEC_BLOCK, DEC_BUFFER_BLOCK, DEC_BINDING, DEC_SET = 2, 3, 33, 34
 SC_UNIFORM_CONSTANT, SC_UNIFORM, SC_STORAGE_BUFFER = 0, 2, 12
 KINDS = ("cb", "srv", "uav", "sampler")
@@ -327,16 +331,21 @@ def spv_string(words):
 
 def reflect(spv, what="SPIR-V"):
     """The resources of one compute shader: {"entry": name, "cb"|"srv"|"uav"|"sampler": [(name, binding, count, set)]},
-    each list in binding order. Accepted: a little-endian SPIR-V module (magic 0x07230203) whose resource variables are
+    each list in binding order. Only the resources the entry point's code reaches are listed (a load, a store, an access
+    chain, a texel pointer, a copy, an array length or a call argument in the entry function or a function it calls,
+    however deep), as AMD's own shader tool lists them: the kit's code refuses a pass with a resource name its tables
+    do not hold, and FSR 3.1's reactive-mask pass declares one it never uses. Accepted: a little-endian SPIR-V module (magic 0x07230203) whose resource variables are
     constant buffers (a Block struct in Uniform storage), sampled or storage images and samplers, alone or in a sized
     array, each with a name and a Binding. Every other form (another byte order or magic, a cut module, a buffer or
-    combined image-sampler resource, a resource without name or binding) is refused."""
+    combined image-sampler resource, a resource without name or binding, used or not; an entry point whose function
+    is not in the module; a function that never ends) is refused."""
     if len(spv) < 20 or len(spv) % 4:
         raise Problem(f"{what}: not a SPIR-V module ({len(spv)} bytes)")
     words = struct.unpack(f"<{len(spv) // 4}I", spv)
     if words[0] != SPV_MAGIC:
         raise Problem(f"{what}: not a little-endian SPIR-V module (magic {words[0]:#010x})")
     names, types, consts, deco, variables, entries = {}, {}, {}, {}, [], []
+    functions, current = {}, None  # function id -> (ids its body may use as a variable, ids it calls)
     i = 5
     while i < len(words):
         count, op = words[i] >> 16, words[i] & 0xFFFF
@@ -346,7 +355,7 @@ def reflect(spv, what="SPIR-V"):
         if op == OP_NAME:
             names[a[0]] = spv_string(a[1:])
         elif op == OP_ENTRY:
-            entries.append(spv_string(a[2:]))
+            entries.append((a[1], spv_string(a[2:])))
         elif op == OP_DECORATE:
             deco.setdefault(a[0], {})[a[1]] = a[2] if len(a) > 2 else True
         elif op == OP_TYPE_IMAGE:
@@ -367,10 +376,38 @@ def reflect(spv, what="SPIR-V"):
             consts[a[1]] = a[2]
         elif op == OP_VARIABLE:
             variables.append((a[1], a[0], a[2]))
+        elif op == OP_FUNCTION:
+            if current is not None:
+                raise Problem(f"{what}: a function starts inside function {current}")
+            current = a[1]
+            functions[current] = (set(), set())
+        elif op == OP_FUNCTION_END:
+            if current is None:
+                raise Problem(f"{what}: a function ends outside a function")
+            current = None
+        if current is not None and op in POINTER_USES:
+            where = POINTER_USES[op]
+            functions[current][0].update(a[3:] if where is None else [a[k] for k in where if k < len(a)])
+            if op == OP_FUNCTION_CALL:
+                functions[current][1].add(a[2])
         i += count
     if len(entries) != 1:
         raise Problem(f"{what}: {len(entries)} entry points, expected 1")
-    out = {"entry": entries[0], **{k: [] for k in KINDS}}
+    if current is not None:
+        raise Problem(f"{what}: function {current} never ends")
+    if entries[0][0] not in functions:
+        raise Problem(f"{what}: the entry point's function is not in the module")
+    used, todo = set(), [entries[0][0]]
+    while todo:
+        f = todo.pop()
+        if f in used:
+            continue
+        used.add(f)
+        if f not in functions:
+            raise Problem(f"{what}: a call of function {f}, which is not in the module")
+        todo += functions[f][1]
+    reached = set().union(*(functions[f][0] for f in used))
+    out = {"entry": entries[0][1], **{k: [] for k in KINDS}}
     for var, ptr, storage in variables:
         if storage not in (SC_UNIFORM_CONSTANT, SC_UNIFORM, SC_STORAGE_BUFFER):
             continue
@@ -398,7 +435,8 @@ def reflect(spv, what="SPIR-V"):
         d = deco.get(var, {})
         if not name or DEC_BINDING not in d:
             raise Problem(f"{what}: resource {name or var!r} has no name or no binding")
-        out[kind].append((name, d[DEC_BINDING], count, d.get(DEC_SET, 0)))
+        if var in reached:
+            out[kind].append((name, d[DEC_BINDING], count, d.get(DEC_SET, 0)))
     for k in KINDS:
         out[k].sort(key=lambda r: (r[3], r[1]))
         if len({(r[3], r[1]) for r in out[k]}) != len(out[k]):

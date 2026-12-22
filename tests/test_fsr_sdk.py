@@ -96,10 +96,19 @@ def text_words(text):
     return list(struct.unpack(f"<{len(raw) // 4}I", raw))
 
 
-def spv(resources, entries=("CS",), magic=fsr_sdk.SPV_MAGIC, order="<"):
+def body(*instructions, fn=1):
+    """One function: its instructions between OpFunction and OpFunctionEnd."""
+    out = ins(fsr_sdk.OP_FUNCTION, 2, fn, 0, 3)
+    for i in instructions:
+        out += i
+    return out + ins(fsr_sdk.OP_FUNCTION_END)
+
+
+def spv(resources, entries=("CS",), magic=fsr_sdk.SPV_MAGIC, order="<", unused=(), code=None):
     """A SPIR-V module with the given resources: (kind, name, binding, count) with kind cb, cb_unnamed_var, srv, uav,
-    sampler, combined, buffer; name or binding None leaves that out."""
-    w, next_id = [], [10]
+    sampler, combined, buffer; name or binding None leaves that out. The entry function (id 1) loads every resource
+    whose name is not in `unused`; `code(ids)` (ids: name -> variable id) gives the functions instead."""
+    w, next_id, ids = [], [10], {}
 
     def new():
         next_id[0] += 1
@@ -131,11 +140,16 @@ def spv(resources, entries=("CS",), magic=fsr_sdk.SPV_MAGIC, order="<"):
             w += ins(fsr_sdk.OP_TYPE_ARRAY, target, base, length)
         w += ins(fsr_sdk.OP_TYPE_POINTER, ptr, storage, target)
         w += ins(fsr_sdk.OP_VARIABLE, ptr, var, storage)
+        ids[name] = var
         if name is not None:
             w += ins(fsr_sdk.OP_NAME, base if kind == "cb_unnamed_var" else var, *text_words(name))
         if binding is not None:
             w += ins(fsr_sdk.OP_DECORATE, var, fsr_sdk.DEC_BINDING, binding)
             w += ins(fsr_sdk.OP_DECORATE, var, fsr_sdk.DEC_SET, 0)
+    if code is not None:
+        w += code(ids)
+    else:
+        w += body(*(ins(61, 8, new(), v) for n, v in ids.items() if n not in unused))
     words = [magic, 0x00010500, 0, 100, 0, *w]
     return struct.pack(f"{order}{len(words)}I", *words)
 
@@ -546,7 +560,44 @@ def test_reflect_accepts_a_module_without_resources():
     assert fsr_sdk.reflect(spv([])) == {"entry": "CS", "cb": [], "srv": [], "uav": [], "sampler": []}
 
 
+def test_reflect_leaves_out_a_resource_the_entry_point_does_not_reach():
+    # FSR 3.1's reactive-mask pass declares rw_output_autocomposition and never uses it; the kit's table has no such name
+    r = fsr_sdk.reflect(spv(GOOD + [("uav", "rw_unused", 101, 1)], unused=("rw_unused", "s_Point")))
+    assert r["uav"] == [("rw_out", 100, 1, 0)] and r["sampler"] == [("s_Linear", 321, 1, 0)]
+    # used only by a function nobody calls: left out; by a function the entry calls through another: listed
+    two = [("uav", "rw_a", 100, 1), ("uav", "rw_b", 101, 1)]
+    dead = lambda ids: body(ins(61, 8, 90, ids["rw_a"])) + body(ins(62, ids["rw_b"], 91), fn=40)
+    assert fsr_sdk.reflect(spv(two, code=dead))["uav"] == [("rw_a", 100, 1, 0)]
+    deep = lambda ids: (body(ins(fsr_sdk.OP_FUNCTION_CALL, 8, 90, 40)) + body(ins(fsr_sdk.OP_FUNCTION_CALL, 8, 91, 41), fn=40)
+                        + body(ins(62, ids["rw_b"], 92), fn=41))
+    assert fsr_sdk.reflect(spv(two, code=deep))["uav"] == [("rw_b", 101, 1, 0)]
+
+
+@pytest.mark.parametrize("op,words", [(60, (8, 90, None, 91, 92)), (61, (8, 90, None)), (62, (None, 90)), (63, (None, 90)),
+                                      (63, (90, None)), (65, (8, 90, None, 91)), (66, (8, 90, None, 91)), (68, (8, 90, None, 0)),
+                                      (83, (8, 90, None)), (fsr_sdk.OP_FUNCTION_CALL, (8, 90, 40, 91, None))])
+def test_reflect_counts_each_instruction_that_takes_a_variable(op, words):
+    def code(ids):
+        callee = body(fn=40) if op == fsr_sdk.OP_FUNCTION_CALL else []
+        return body(ins(op, *(ids["rw_a"] if x is None else x for x in words))) + callee
+    assert fsr_sdk.reflect(spv([("uav", "rw_a", 100, 1)], code=code))["uav"] == [("rw_a", 100, 1, 0)]
+
+
+def test_reflect_does_not_count_an_id_in_another_operand_or_instruction():
+    # the variable's id as a literal of an instruction that takes no variable (OpCompositeExtract's index), as OpLoad's
+    # result type and outside any function: not a use
+    code = lambda ids: ins(61, 8, 93, ids["rw_a"]) + body(ins(81, 8, 90, 91, ids["rw_a"]), ins(61, ids["rw_a"], 92, 94))
+    assert fsr_sdk.reflect(spv([("uav", "rw_a", 100, 1)], code=code))["uav"] == []
+
+
 @pytest.mark.parametrize("data,match", [
+    (spv(GOOD, code=lambda ids: []), "the entry point's function is not in the module"),
+    (spv(GOOD, code=lambda ids: body(fn=40)), "the entry point's function is not in the module"),
+    (spv(GOOD, code=lambda ids: body()[:-1]), "function 1 never ends"),
+    (spv(GOOD, code=lambda ids: body(ins(fsr_sdk.OP_FUNCTION, 2, 40, 0, 3))), "a function starts inside function 1"),
+    (spv(GOOD, code=lambda ids: body() + ins(fsr_sdk.OP_FUNCTION_END)), "a function ends outside a function"),
+    (spv(GOOD, code=lambda ids: body(ins(fsr_sdk.OP_FUNCTION_CALL, 8, 90, 77))), "a call of function 77, which is not in the module"),
+    (spv([("combined", "tex", 0, 1)], unused=("tex",)), "of a kind this build does not handle"),
     (b"", "not a SPIR-V module"),
     (spv(GOOD)[:-2], "not a SPIR-V module"),
     (spv(GOOD, order=">"), "not a little-endian SPIR-V module"),
@@ -570,7 +621,7 @@ def test_reflect_refuses_other_forms(data, match):
 def test_reflect_refuses_an_array_whose_length_is_not_a_constant():
     words = list(struct.unpack("<5I", spv([])[:20])) + ins(fsr_sdk.OP_ENTRY, 5, 1, *text_words("CS"))
     words += ins(fsr_sdk.OP_TYPE_SAMPLER, 20) + ins(fsr_sdk.OP_TYPE_ARRAY, 21, 20, 99) + ins(fsr_sdk.OP_TYPE_POINTER, 22, 0, 21)
-    words += ins(fsr_sdk.OP_VARIABLE, 22, 23, 0)
+    words += ins(fsr_sdk.OP_VARIABLE, 22, 23, 0) + body()
     with pytest.raises(fsr_sdk.Problem, match="array length is not a plain constant"):
         fsr_sdk.reflect(struct.pack(f"<{len(words)}I", *words))
 
