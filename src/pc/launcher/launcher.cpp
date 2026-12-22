@@ -2,6 +2,7 @@
 #include "../sdl/app_identity.h"
 #include "../sdl/pad_defaults.h"
 #include "../features/version/version.h"
+#include "../path.h"
 
 #include "imgui.h"
 #include "imgui_impl_sdl3.h"
@@ -52,13 +53,23 @@ bool is_disc(const fs::path &path)
     return ext == ".chd" || ext == ".cue";
 }
 
+// A drive without a folder: shown for repair, never opened.
+bool no_folder(const char *path)
+{
+#ifdef PC_LAUNCHER_TEST
+    if (const char *windows = SDL_getenv("MML_LAUNCHER_TEST_WINDOWS"); windows && *windows)
+        return pc_path_drive_relative(path);
+#endif
+    return pc_user_path_no_folder(path) != 0;
+}
+
 fs::path browse_directory(const PcUserConfig &config, const char *config_path)
 {
     std::error_code ec;
     auto base = config_path && *config_path ? fs::path(config_path).parent_path() : fs::path();
     if (base.empty())
         base = fs::current_path(ec);
-    if (config.disc[0]) {
+    if (config.disc[0] && !no_folder(config.disc)) {
         auto parent = (base / config.disc).parent_path();
         if (fs::is_directory(parent, ec))
             return fs::absolute(parent, ec).lexically_normal();
@@ -159,6 +170,10 @@ public:
             steps = {Target::Browse, Target::DiscFile, Target::Start};
         else if (std::strcmp(mode, "bad-disc") == 0)
             steps = {Target::Start, Target::Quit};
+        else if (std::strcmp(mode, "repair-card") == 0)
+            steps = {Target::Start, Target::Cards, Target::Card1, Target::Start};
+        else if (std::strcmp(mode, "start") == 0)
+            steps = {Target::Start};
         else if (std::strcmp(mode, "pending-dialog") == 0)
             steps = {Target::Browse, Target::Quit, Target::Escape, Target::Close, Target::ReleaseDialog, Target::Quit};
         else if (std::strcmp(mode, "pending-dialog-quit") == 0)
@@ -282,6 +297,10 @@ public:
                 io.AddMousePosEvent(click.x, click.y);
                 io.AddMouseButtonEvent(0, false);
                 if (target == Target::Card1 || target == Target::Card2Path) {
+                    for (const bool down : {true, false}) {    // select the old text
+                        io.AddKeyEvent(ImGuiMod_Ctrl, down);
+                        io.AddKeyEvent(ImGuiKey_A, down);
+                    }
                     io.AddInputCharactersUTF8(target == Target::Card1 ? "first.mcd" : "second.mcd");
                 }
                 phase = 0;
@@ -348,7 +367,7 @@ void text_wrapped(const char *text)
 
 class Shell {
 public:
-    Shell(PcUserConfig &config, const char *config_path) : config(config), config_path(config_path)
+    Shell(PcUserConfig &config, const char *config_path, unsigned cards) : config(config), config_path(config_path), cards(cards)
     {
         check_disc();
     }
@@ -448,7 +467,8 @@ public:
         const float button_width = unit * 5;
         const float buttons_width = 2 * button_width + ImGui::GetStyle().ItemSpacing.x;
         ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.0f, ImGui::GetContentRegionAvail().x - buttons_width));
-        ImGui::BeginDisabled(dialog != nullptr || !disc_valid || capture >= 0);
+        ImGui::BeginDisabled(dialog != nullptr || !disc_valid || capture >= 0 ||
+                             (uses_card(0) && no_folder(config.card1)) || (uses_card(1) && no_folder(config.card2_path)));
         const bool start = ImGui::Button("Start", ImVec2(button_width, 0));
         script.track(Target::Start);
         ImGui::EndDisabled();
@@ -467,9 +487,16 @@ public:
                 PcUserConfig saved = config;
                 pc_user_config_add_recent(&saved, saved.disc);
                 char error[512];
+                if ((uses_card(0) && pc_user_card_unsure(&config, 0, error, sizeof(error))) ||
+                    (uses_card(1) && pc_user_card_unsure(&config, 1, error, sizeof(error)))) {
+                    save_error = error;
+                    page = Page::Cards;
+                    return running;
+                }
                 if (config_path &&
-                    ((config.card1[0] && pc_user_disc_path(config_path, config.card1, saved.card1, sizeof(saved.card1)) != 0) ||
-                     (config.card2_path[0] && pc_user_disc_path(config_path, config.card2_path, saved.card2_path, sizeof(saved.card2_path)) != 0))) {
+                    ((config.card1[0] && !no_folder(config.card1) && pc_user_disc_path(config_path, config.card1, saved.card1, sizeof(saved.card1)) != 0) ||
+                     (config.card2_path[0] && !no_folder(config.card2_path) &&
+                      pc_user_disc_path(config_path, config.card2_path, saved.card2_path, sizeof(saved.card2_path)) != 0))) {
                     save_error = "A memory card path is too long or cannot be resolved.";
                     page = Page::Cards;
                     return running;
@@ -490,9 +517,16 @@ public:
     static constexpr int running = 2;
 
 private:
+    // The run takes this card from the settings.
+    bool uses_card(int slot) const { return (cards >> slot & 1) != 0 && (slot == 0 || config.card2); }
+
     void check_disc()
     {
         disc_valid = false;
+        if (no_folder(config.disc)) {
+            disc_status = "This path " PC_USER_NO_FOLDER ". Choose the disc again.";
+            return;
+        }
         if (!config.disc[0]) {
             disc_status = "Select a CHD or CUE image.";
             return;
@@ -784,16 +818,28 @@ private:
         }
     }
 
+    void card_status(const char *path)
+    {
+        if (!no_folder(path))
+            return;
+        text_wrapped("This path " PC_USER_NO_FOLDER ".");
+#ifdef PC_LAUNCHER_TEST
+        SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "MML_LAUNCHER_TEST_SAW_BAD", "1", true);
+#endif
+    }
+
     void draw_cards(Script &script)
     {
         ImGui::InputTextWithHint("Card 1", "Default player card", config.card1, sizeof(config.card1));
         script.track(Target::Card1);
+        card_status(config.card1);
         checkbox("Enable card 2", config.card2);
         script.track(Target::Card2);
         ImGui::BeginDisabled(!config.card2);
         ImGui::InputTextWithHint("Card 2", "Default player card", config.card2_path, sizeof(config.card2_path));
         script.track(Target::Card2Path);
         ImGui::EndDisabled();
+        card_status(config.card2_path);
     }
 
     void draw_advanced(Script &script)
@@ -820,6 +866,7 @@ private:
 
     PcUserConfig &config;
     const char *config_path;
+    unsigned cards;
     Page page = Page::Disc;
     Browser browser;
     std::string message, disc_status, save_error;
@@ -1005,7 +1052,7 @@ int pc_launcher_shift_held(void)
     return held;
 }
 
-int pc_launcher_run(PcUserConfig *config, const char *config_path, char *err, size_t size)
+int pc_launcher_run(PcUserConfig *config, const char *config_path, unsigned cards, char *err, size_t size)
 {
     auto fail = [err, size](const char *what, const char *detail) {
         if (err && size)
@@ -1064,7 +1111,7 @@ int pc_launcher_run(PcUserConfig *config, const char *config_path, char *err, si
     if (!session.graphics)
         return fail("Initialize ImGui SDL renderer backend", nullptr);
 
-    Shell shell(*config, config_path);
+    Shell shell(*config, config_path, cards);
     shell.set_banner(session.banner, banner_width, banner_height);
     float scale = 0;
 #ifdef PC_LAUNCHER_TEST

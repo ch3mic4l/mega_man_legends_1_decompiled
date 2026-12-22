@@ -46,19 +46,29 @@ typedef struct {
     char keyboard_ok[PC_USER_BINDING_MAX], gamepad_ok[PC_USER_BINDING_MAX], mouse_ok[PC_USER_BINDING_MAX];
     int mouse_sensitivity, mouse_invert_y;      /* percent; 0 or 1 */
     int stick_sensitivity, stick_invert_y;
+    /* Windows: a card path of 1.0.1 that could mean another file than it did (old_path.h); empty otherwise. */
+    char card_unsure[2][PC_USER_PATH_MAX];
+    /* Windows: a card path with other than plain letters that leads to no 1.0 card and no 2.0 card; empty otherwise. */
+    char card_absent[2][PC_USER_PATH_MAX];
 } PcUserConfig;
 
 /* Names in wire bit order, shared by the INI keys and SDL binding adapter. */
 const char *pc_user_button_name(int index);
 void pc_user_config_init(PcUserConfig *config);
-/* Returns -2 for a drive-relative card or disc on Windows, -1 for I/O errors.
- * Other bad entries warn and use defaults. No disc access or SDL initialization. */
+/* Bad entries warn once and use their default; a card or disc path with a drive and no folder warns and stays as its text
+ * (pc_user_path_no_folder). No disc access or SDL initialization. Returns -1 on an I/O error. */
 int pc_user_config_parse(FILE *file, const char *path, PcUserConfig *config);
 /* Loads existing settings. With a non-NULL created, create a missing template and set *created to 1, or 0 on load.
  * With NULL, a missing file uses defaults without creating anything. */
 int pc_user_config_load(const char *path, PcUserConfig *config, int *created, char *err, size_t size);
 /* Save changed values atomically and preserve the rest of the file. Returns -1 with a message on failure. */
 int pc_user_config_save(const char *path, const PcUserConfig *config, char *err, size_t size);
+/* Windows: "D:card.mcd" means the drive's current folder, which is never used. Such a disc or card is shown for repair, not opened. */
+#define PC_USER_NO_FOLDER "needs a drive and a folder (for example D:/Games/)"
+int pc_user_path_no_folder(const char *path);
+/* Nonzero with a message when the settings' card `slot` (0 or 1) must not be opened or made: it has a drive and no folder, which file it means is
+ * not known, or the name may be read wrongly and no card has it. A path set after the load is the player's own choice. */
+int pc_user_card_unsure(const PcUserConfig *config, int slot, char *err, size_t size);
 /* Add an absolute path on success; an empty or unresolvable path leaves the list alone. */
 void pc_user_config_add_recent(PcUserConfig *config, const char *disc);
 /* Check a disc read-only against the US executable fingerprint. No SDL or game state. */
