@@ -984,7 +984,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane8 | m7-vkprim20afix2 r1: docs/claims.md (own row), src/pc/gpusoft/sweeps.c, config/pc_vram_acknowledged.yaml, docs/pc-redux.md, local test: lane tip (orchestrator) | released |
 | lane9 | m7-scenecrash1 r1: src/ovl/st06/cutscene_stage_step.c, src/pc/functest/st06_St06_cutscene_stage_step.c, local test: lane tip (orchestrator) | released |
 | lane8 | m7-vkscale20a r1: docs/claims.md (own row), src/pc/gpu/vk/gpu_vk.c, src/pc/gpu/vk/gpu_vk.h, src/pc/gpu/vk/shaders/prim.frag, tests/vk_scale.c, tests/vk_prim.c, tools/pc/vk_scale.sh, docs/design-2.0/renderer-scale.md, local test: lane tip (orchestrator) | released |
-| lane8 | m7-mergefix20a r1: src/pc/game/pc_main.c (aim only), src/pc/runtime/hooks.c, src/pc/runtime/hooks.h, tools/pc/configure_pc.py, tests/test_configure_pc.py (aim only), tests/test_aim_wiring.py (new) | live |
+| lane8 | m7-mergefix20a r1: src/pc/game/pc_main.c (aim only), src/pc/runtime/hooks.c, src/pc/runtime/hooks.h, tools/pc/configure_pc.py, tests/test_configure_pc.py (aim only), tests/test_aim_wiring.py (new) | released |
 
 ## Coordination point: `game_80037534.c`
 
