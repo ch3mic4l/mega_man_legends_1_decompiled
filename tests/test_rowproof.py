@@ -1,4 +1,5 @@
 """Synthetic evidence only. Exercise reportlint's reader boundary as well as the table parser."""
+import random
 import subprocess
 import sys
 from pathlib import Path
@@ -224,3 +225,104 @@ def test_no_client(monkeypatch):
     assert ("Z8", 5, "could not look: no MJS client here") in notes
     assert "[Z8] rows=2 proven=0 findings=1 could not look=1" in infos
     assert any("class=docs" in i for i in infos)
+
+
+@pytest.mark.parametrize("separator", ["\n", "### START pages\n", "\n| Row | Result | Evidence |\n"])
+def test_headerless(separator):
+    lines = (MATRIX + HEADER + "| Play | READ | a.c:2 |\n" + separator +
+             "| Shop | works | fine |\n| Save | | |").splitlines()
+    errors, gaps, proven = rowproof.check(lines, MATRIX, FILES.get, None, None, None)
+    assert not errors and proven == 1
+    assert [n for n, _ in gaps] == list(range(5, len(lines) + 1))
+
+
+def test_mid_table_delimiter():
+    lines = (MATRIX + HEADER + "| Shop | RUN | works fine |\n| --- | --- | --- |\n"
+             "| Save | READ | a.c:2 |").splitlines()
+    errors, gaps, proven = rowproof.check(lines, MATRIX, FILES.get, None, None, None)
+    assert errors == [(4, "Contract matrix: cite job and quote, file.py::test_name or picture")]
+    assert not gaps and proven == 1
+    print(errors)
+
+
+def test_generated_tables():
+    rng = random.Random(20261222)
+    for case in range(500):
+        lines = [MATRIX]
+        expected = []
+        for block in range(rng.randint(2, 5)):
+            if block:
+                lines.append(rng.choice(["", "### START pages"]))
+            shape = rng.choice(["normal", "no header", "no delimiter", "bare"])
+            if shape == "normal":
+                lines.extend(HEADER.strip().splitlines())
+            elif shape == "no header":
+                lines.append("| --- | --- | --- |")
+            elif shape == "no delimiter":
+                lines.append("| Item | Result | Source |")
+                expected.append(len(lines))
+            for i in range(rng.randint(2, 8)):
+                if i and rng.randrange(3) == 0:
+                    lines.append("| --- | --- | --- |")
+                value = rng.choice(["READ | a.c:1", "RUN | works", "works | fine", " | ", "PASS | shot.png"])
+                lines.append(f"| {i} | {value} |")
+                expected.append(len(lines))
+        inventory = []
+        errors, gaps, proven = rowproof.check(lines, MATRIX, FILES.get, lambda _: True, None, None,
+                                               inventory=inventory, absent=([], []))
+        assert inventory == expected, (case, lines)
+        assert len(errors) + len(gaps) + proven == len(expected), case
+    print("500 generated tables matched the written row numbers")
+
+
+def test_sorter_loss(monkeypatch):
+    original = rowproof.sort_rows
+    monkeypatch.setattr(rowproof, "sort_rows", lambda rows, *args: original(rows[:-1], *args))
+    infos = []
+    text = MATRIX + HEADER + "| Shop | RUN | none |\n| Save | | |"
+    errors = lint.lint_text(text, MATRIX, None, infos=infos)
+    assert "[Z8] rows=2 proven=0 findings=1 could not look=0" in infos
+    assert any(rule == "Z8" and "counted 2 evidence rows but classified 1" in msg
+               for rule, _, msg in errors)
+    print([x for x in errors if x[0] == "Z8"])
+
+
+@pytest.mark.parametrize("brief,title", [(MATRIX, MATRIX), (SITUATIONS, "## Situations")])
+def test_every_job(brief, title):
+    bad = "261222-999999-ffffff"
+    calls = []
+    def lookup(jid):
+        calls.append(jid)
+        return RECORD if jid == JOB else rowproof.UNKNOWN_JOB
+    lines = (title + HEADER + "".join(f"| play | {result} | a.c:2 {bad} {JOB} |\n"
+                                      for result in ("READ", "NOT RUN", "RUN", "PASS", "?", "")) +
+             f"\n| detached | {bad} {JOB} |").splitlines()
+    errors, gaps, proven = rowproof.check(lines, brief, FILES.get, None, lookup, None)
+    assert calls == [bad, JOB] * 7
+    assert [n for n, _ in errors] == [4, 5, 6, 7, 8, 9, 11]
+    assert all("no such job" in msg for _, msg in errors)
+    assert not gaps and not proven
+    assert check(f"READ | a.c:2 {JOB}", brief, title) == ([], [], 1)
+    assert check(f"READ | a.c:2 {JOB}", brief, title, record=None)[1]
+    print(title, errors[0])
+
+
+def test_job_spelling():
+    for suffix in ("FFFFFF", "12345", "abcdefg", "abc_def", ""):
+        errors, _, proven = check("PASS | t.py::test_exists MJS 261222-999999-" + suffix)
+        assert not proven and "malformed job ID" in errors[0][1]
+        print(errors)
+    decorated = ROW.replace(JOB, f"MJS`{JOB}`")
+    assert check(decorated) == ([], [], 1)
+    errors = check(decorated, output="unrelated")[0]
+    assert "quoted line absent" in errors[0][1]
+    print(errors)
+
+
+def test_failure_disclosure():
+    failed = dict(RECORD, state="failed", exit=1)
+    for word in ("no failure", "fail", "failure", "not failed", "exit 0", "exit 2", "without exit 1"):
+        errors = check(ROW.replace("RUN", "RUN " + word), record=failed)[0]
+        assert "cannot substantiate" in errors[0][1]
+        print(word, errors)
+    assert check(ROW.replace("RUN", "RUN exit 1"), record=failed) == ([], [], 1)

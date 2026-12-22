@@ -4506,11 +4506,13 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
         return p.is_file() if p.is_absolute() else bool(tree and (Path(tree) / p).is_file())
 
     absent = ([], [])
+    inventory = []
     reader = evidence_job if shutil.which(checksummary.mjs_client()[0]) else None
     errors, gaps, verified = rowproof.check(lines, brief, source, picture, reader,
-                                           lambda jid: checksummary.mjs_out("logs", jid), absent=absent)
+                                           lambda jid: checksummary.mjs_out("logs", jid),
+                                           absent=absent, inventory=inventory)
     if errors or gaps or verified or any(absent):
-        infos.append(f"[Z8] rows={verified + len(errors) + len(gaps)} proven={verified} "
+        infos.append(f"[Z8] rows={len(inventory)} proven={verified} "
                      f"findings={len(errors)} could not look={len(gaps)}")
     defer = verified or any(reason == rowproof.NO_CLIENT for _, reason in gaps)
     errors.extend(absent[0])
