@@ -35,6 +35,19 @@ void pc_pad_sdl_set_admit_filter(PcPadSdlAdmit admit, void *user);
  * Escape and F11 belong to the window. Invalid values return -1 and leave the mapping alone.
  * bit is a PC_PAD_ bit, or PC_INPUT_OK_BIT (../features/input/input.h), which follows CROSS until it is bound. */
 int pc_pad_sdl_bind(int gamepad, u32 bit, const char *name);
+/* Gives the button its default sources back; OK follows CROSS again. 0, or -1 for a bad bit. */
+int pc_pad_sdl_bind_default(int gamepad, u32 bit);
+
+/* For ../features/input/bind.h. A source is an SDL_Scancode or an SDL_GamepadButton; the two triggers come after SDL's buttons. */
+#define PC_PAD_SDL_BAD_NAME (-2)
+int pc_pad_sdl_source_named(int gamepad, const char *name);           /* "none": SDL's unknown key or invalid button */
+const char *pc_pad_sdl_source_name(int gamepad, int source);          /* "" for one without a name */
+u32 pc_pad_sdl_row(int index);                                        /* the bits of the mapping table, each once; 0 past the last */
+int pc_pad_sdl_default_source(int gamepad, u32 bit, int n);           /* the n-th; past the last SDL's unknown key or invalid button */
+/* The gamepad open in a slot below PC_PAD_SDL_MAX_GAMEPADS, or NULL. */
+SDL_Gamepad *pc_pad_sdl_gamepad(int slot);
+/* Lets go of every key. */
+void pc_pad_sdl_release_keys(void);
 
 /* Current source, including overrides. Trigger ids start at SDL_GAMEPAD_BUTTON_COUNT. */
 int pc_pad_sdl_source(int gamepad, u32 bit);
