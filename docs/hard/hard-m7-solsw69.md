@@ -116,17 +116,17 @@ probe. Shared setup and history-screening time is excluded from active minutes.
 | st1d/gunner_and_patrol `func_8010E278` | 5 / 25 / 268:268 | Untried; only f382 is accessed through the saved +0x348 pointer. | `hard-m7-stagerule1` F298; prior `hard-m7-solsw32` |
 | st1d/gunner_and_patrol `func_8010D27C` | 9 / 45 / 424:424 | Untried; saved tail still has only the final +8 word store; the previous multi-field rerouting was rejected. | `hard-m7-solsw16`, review fixes; `hard-m7-singlerule1` |
 | st09/kind_actors `func_801088B0` | 6 / 130 / 476:476 | Untried; scalar-for-array D_80098844 and the table load carried across clears remain refused. | `hard-m7-stagerule1`; `hard-m7-solsw20/21` |
-| st19/text `St19_fire_muzzle` | 25 / 148 / 540:540 | Fresh miss; consumed count/index reuse above. | `hard-m7-singlerule1`; prior `hard-m7-solsw15` |
+| st19/near_actors_and_gun_foes `St19_fire_muzzle` | 25 / 148 / 540:540 | Fresh miss; consumed count/index reuse above. | `hard-m7-singlerule1`; prior `hard-m7-solsw15` |
 | main/island_map_debug `func_80062CF0` | 5 / 265 / 872:872 | Untried; exact form carries a row word across an unrelated clear; the early-load-before-call ruling does not cover it. | `hard-m7-lastasm1`; prior `hard-m7-solsw32` |
 | st08/near_actors `func_80105F1C` | 4 / 310 / 416:420 | Fresh miss; honest subobject lifetimes above. | `hard-m7-stagesingle1`; prior `hard-m7-solsw31/51` |
 | main/shadow `Shadow_draw_queued_quad` | 7 / 433 / 984:968 | Untried; four initialized SVECTOR pads are required for defined GTE word reads. | `hard-m7-retry4a`; `hard-m7-mainninth2` |
-| st19/text `func_80106238` | 12 / 450 / 616:616 | Fresh miss; selector reuse and byte-expression forms above. | `hard-m7-stagesingle3`; `hard-m7-solsw38` |
+| st19/near_actors_and_gun_foes `func_80106238` | 12 / 450 / 616:616 | Fresh miss; selector reuse and byte-expression forms above. | `hard-m7-stagesingle3`; `hard-m7-solsw38` |
 | st08/near_actors `func_80103ED0` | 38 / 704 / 540:552 | Untried; known exact family form holds a one-use wait-table address across opaque calls, explicitly refused. | `hard-m7-retry7c`; `hard-m7-solsw20` |
 | main/title_menu_draw `Title_menu_tabs_draw` | 25 / 1115 / 1360:1364 | Untried; CLUT branch/default layout and packet scheduling; complete-link arms already tried. | `hard-m7-maintwelfth1`; prior `hard-m7-solsw51` |
-| st19/text `func_8010720C` | 31 / 1158 / 412:440 | Untried; early one-use +0x2E8 address, repeated scaling and saved-register gap; typed tail/single-sibling gap already tried. | `hard-m7-stageasm22`; prior `hard-m7-solsw3` |
+| st19/near_actors_and_gun_foes `func_8010720C` | 31 / 1158 / 412:440 | Untried; early one-use +0x2E8 address, repeated scaling and saved-register gap; typed tail/single-sibling gap already tried. | `hard-m7-stageasm22`; prior `hard-m7-solsw3` |
 | main/shadow `func_8002C8CC` | 47 / 1858 / 320:324 | Untried; queue/index/offset and alias scheduling; typed queue/cursor forms already tried. | `hard-m7-mainretry3`; `hard-m7-solsw20` |
 | main/shadow `func_8002C794` | 64 / 2170 / 304:312 | Untried; packed fields/count alias scheduling; typed queue forms already tried. | `hard-m7-mainretry3`; `hard-m7-solsw20` |
-| st19/text `func_80104124` | 140 / 4466 / 888:912 | Untried; child address must be reloaded after potentially aliasing stores/calls; lifetime/complete-arm forms already tried. | `hard-m7-stageasm48`; `hard-m7-solsw38` |
+| st19/near_actors_and_gun_foes `func_80104124` | 140 / 4466 / 888:912 | Untried; child address must be reloaded after potentially aliasing stores/calls; lifetime/complete-arm forms already tried. | `hard-m7-stageasm48`; `hard-m7-solsw38` |
 
 ## Exact families
 

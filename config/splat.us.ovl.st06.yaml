@@ -49,7 +49,7 @@ segments:
     start: 0x4
     vram: 0x80100004
     subsegments:
-      - [0x4, .rodata, text]
+      - [0x4, .rodata, area_spawns_and_city_hall_scenes]
       - [0x60, .rodata, flag_steps_and_scene_slots]
       - [0x8c, .rodata, intro_scene]
       - [0xb8, .rodata, intro_cue_steps]
@@ -68,7 +68,7 @@ segments:
       - [0x40c, .rodata, scene_flyer]
       - [0x428, .rodata, flyers_and_routes]
       - [0x484, .rodata, route_and_puff_fx]
-      - [0x4b4, c, text]
+      - [0x4b4, c, area_spawns_and_city_hall_scenes]
       - [0x1dac, c, flag_steps_and_scene_slots]
       - [0x246c, c, intro_scene]
       - [0x3438, c, intro_cue_steps]

@@ -12,7 +12,7 @@ types and signatures, and a body may hold anything the compiler accepts), no str
 (docs/PLAN.md section 2.6).
 
 The file is `build/<version>/ctx/<unit>.ctx.c`, gitignored like the rest of build/; the unit is the one of
-`objdiff.json` (`main/game`, `st05/text`), or, for a C file that has none yet, the same name derived from its
+`objdiff.json` (`main/game`, `st05/title_intro_raid_scenes`), or, for a C file that has none yet, the same name derived from its
 path (`src/main/x.c` -> `main/x`, `src/ovl/st05/x.c` -> `st05/x`, `src/logo/x.c` -> `logo/x`).
 
 Usage: m2ctx.py C_FILE [-o OUT] [--version us] [--stdout]

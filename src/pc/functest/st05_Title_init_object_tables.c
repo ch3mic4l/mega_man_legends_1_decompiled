@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of symbols, record offsets and synthetic values. */
-/* Equivalence test of the FUNCTIONAL / FAKEMATCH `Title_init_object_tables` (was `func_80101330`) of the st05 overlay (src/ovl/st05/text.c; the C symbol of the PC build is st05__Title_init_object_tables;
+/* Equivalence test of the FUNCTIONAL / FAKEMATCH `Title_init_object_tables` (was `func_80101330`) of the st05 overlay (src/ovl/st05/title_intro_raid_scenes.c; the C symbol of the PC build is st05__Title_init_object_tables;
  * m7-demfunc1): the title object's set-up. The expectation comes from the original asm (func_80101330.s of the matching build's split, 0xB0 bytes), read
  * instruction by instruction:
  *

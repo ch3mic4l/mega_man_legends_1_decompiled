@@ -38,7 +38,7 @@ Formlint: removing the u8 value cast changes one line; the comment records it.
 The fixture and registration are removed; naming is a separate commit.
 
 R189 `func_80100D84` (named `Stg_reset_linked_records` in its naming pass),
-st1e/text, 220 B. Exact condition:
+st1e/ending_scene, 220 B. Exact condition:
 **“Asm stores the vector (0,-200,0) to sp+10/+12/+14; use a typed named vector
 and comment citing these stores. This is an actual stored value, not an
 unused-size gap.”** 11-11 Frame R2, no extra pad word or ABI change.
@@ -76,9 +76,9 @@ header-dependent trials therefore do not start. f74 must remain u8.
 | R129 `func_8010FDE0`, st1a/ground_actors | Every raw site: real f64/f66 pair, +70/+74 quads, scale +15C/+15E pair. |
 | R164 `func_80102E3C`, st1c/museum | Real f64/f66, rot.z/w, rot2.z/w pairs and +74 quad; no position/padding overlay. |
 | R175 `func_8010ADCC`, st1d/gunner_and_patrol | Real +73 byte; matrix view needs full actual extent and multiple field uses; no MATRIX pad exemption. |
-| R096 `func_801039B8`, st19/text | Real saved/sub-record fields at +2C8/+2CC; no overlapping +70 word view; macros preserve actual word stores. |
-| R098 `func_8010556C`, st19/text | Real f64/f66, f31C/f31E, +70/+74 quads, real SVECTOR vz/pad pair; full shot-work field and callee extent. |
-| R166 `func_80100720`, st1d/text | Real +73 byte; other sub-area views need multiple actual field uses and full extent. |
+| R096 `func_801039B8`, st19/near_actors_and_gun_foes | Real saved/sub-record fields at +2C8/+2CC; no overlapping +70 word view; macros preserve actual word stores. |
+| R098 `func_8010556C`, st19/near_actors_and_gun_foes | Real f64/f66, f31C/f31E, +70/+74 quads, real SVECTOR vz/pad pair; full shot-work field and callee extent. |
+| R166 `func_80100720`, st1d/stage_entry_and_path_actor | Real +73 byte; other sub-area views need multiple actual field uses and full extent. |
 
 A body audit against base confirms both misses and all seven skipped functions
 are unchanged. R137 is outside this lane's scope. No refused remb2 form was

@@ -22,7 +22,7 @@ TOOLS = ROOT / "tools"
 BODY = ("    u8 *g = (u8 *)a + 0x348;\n    if (a->f03 == 2) {\n        func_8002F9C4(a);\n        return;\n    }\n"
         "    a->f56 = g[0];\n    func_8002F9C4(a);\n}\n")
 SRC = "/* st05 */\nvoid func_8002F9C4(StgRec *a);\n\nvoid func_80101000(StgRec *a) {\n" + BODY
-UNIT = "src/ovl/st05/text.c"
+UNIT = "src/ovl/st05/title_intro_raid_scenes.c"
 SYMS = "config/symbols.us.ovl.st05.txt"
 
 
@@ -85,7 +85,7 @@ def test_a_rename_only_commit_skips_the_baseline_finding(repo):
                          SYMS: "func_8002F9C4 = 0x8002F9C4;\nStg_test_hold = 0x80101000;\n"}, "[sym] st05: name it")
     r = devicelint(repo, base, head)
     assert r.returncode == 0, r.stdout + r.stderr
-    assert "BASELINE (bl-devicelint-ovl.st05-func_80101000-1): src/ovl/st05/text.c:" in r.stdout
+    assert "BASELINE (bl-devicelint-ovl.st05-func_80101000-1): src/ovl/st05/title_intro_raid_scenes.c:" in r.stdout
     assert ": Stg_test_hold: [D7 early-address]" in r.stdout
     assert "devicelint --range: 0 finding(s), 1 baseline finding(s) skipped" in r.stderr
 
@@ -205,7 +205,7 @@ def test_the_generator_reproduces_the_files(repo):
 
 @pytest.mark.parametrize("field,value,msg", [
     ("ruling", "orchestrator", "ruling must be"), ("base", "abc", "base is not"), ("kind", "accepted", "kind must be"),
-    ("body_sha256", "x", "body_sha256 is not"), ("file", "src/ovl/st06/text.c", "not of this file's scope")])
+    ("body_sha256", "x", "body_sha256 is not"), ("file", "src/ovl/st06/area_spawns_and_city_hall_scenes.c", "not of this file's scope")])
 def test_bad_baseline_entries_are_load_errors(repo, field, value, msg):
     repo, base = repo
     write_baseline(repo, base, "devicelint")
@@ -600,7 +600,7 @@ def test_a_history_finding_is_skipped_on_an_unchanged_body_and_counts_after_an_e
     head = commit(tmp_path, {UNIT: (tmp_path / UNIT).read_text().replace("    a->f04 = 2;", "    /* why */\n    a->f04 = 2;")},
                   "a comment")
     r = fm(tmp_path, head)
-    assert r.returncode == 0 and "BASELINE (bl-fakematch-ovl.st05-func_80101000-1): src/ovl/st05/text.c: func_80101000: " in r.stdout, \
+    assert r.returncode == 0 and "BASELINE (bl-fakematch-ovl.st05-func_80101000-1): src/ovl/st05/title_intro_raid_scenes.c: func_80101000: " in r.stdout, \
         r.stdout + r.stderr
     assert "fakematch --check: 0 finding(s), 1 baseline finding(s) skipped" in r.stderr
     edit = commit(tmp_path, {UNIT: (tmp_path / UNIT).read_text().replace("a->f0c = 7;", "a->f0c = 8;")}, "an edit")
@@ -619,7 +619,7 @@ def test_an_extentlint_hit_is_skipped_on_a_rename_only_commit(repo):
     head = commit(repo, {UNIT: src.replace("void func_80101000", "/* a comment */\nvoid Stg_test_hold").replace("arg0", "rec"),
                          SYMS: "func_8002F9C4 = 0x8002F9C4;\nStg_test_hold = 0x80101000;\n"}, "[sym] st05: name it")
     r = py(repo, "extentlint.py", "--range", base, head)
-    assert r.returncode == 0 and "BASELINE (bl-extentlint-ovl.st05-func_80101000-1): LINT src/ovl/st05/text.c: line " in r.stdout, \
+    assert r.returncode == 0 and "BASELINE (bl-extentlint-ovl.st05-func_80101000-1): LINT src/ovl/st05/title_intro_raid_scenes.c: line " in r.stdout, \
         r.stdout + r.stderr
     assert "extentlint --range: 0 hit(s), 2 baseline finding(s) skipped" in r.stderr   # both byte views of the body
     edit = commit(repo, {UNIT: (repo / UNIT).read_text().replace("== 2", "== 5")}, "edit")
@@ -1018,7 +1018,7 @@ def test_rekey_leaves_out_a_new_finding_and_an_edited_body(repo):
     assert "extentlint 3" in plain.stderr, plain.stdout + plain.stderr
     r = rekey(repo, head, "--write")
     assert r.returncode == 0 and "same 0, rename 0, moved 0, left out 3, vanished 2" in r.stderr, r.stdout + r.stderr
-    assert "rekey: left out: src/ovl/st05/text.c func_80101100" in r.stdout and r.stdout.count("rekey: vanished: ") == 2, r.stdout
+    assert "rekey: left out: src/ovl/st05/title_intro_raid_scenes.c func_80101100" in r.stdout and r.stdout.count("rekey: vanished: ") == 2, r.stdout
     assert extent_rows(repo) == []
 
 
@@ -1066,7 +1066,7 @@ def test_rekey_from_proves_the_rows_from_the_original_census_at_the_merge(repo):
     assert f"proof input = the census at {orig}" in r.stderr, r.stderr
     # the original rows (func_80101000 at its first base) prove the rename; the merge's new finding stays out
     assert "same 0, rename 2, moved 0, left out 1, vanished 0" in r.stderr, r.stderr
-    assert "rekey: left out: src/ovl/st05/text.c func_80101100" in r.stdout, r.stdout
+    assert "rekey: left out: src/ovl/st05/title_intro_raid_scenes.c func_80101100" in r.stdout, r.stdout
     assert r.stdout.count("(was bl-extentlint-ovl.st05-func_80101000-") == 2, r.stdout
     rows = extent_rows(repo)
     assert len(rows) == 2 and {e["base"] for e in rows} == {m} and {e["function"] for e in rows} == {"Stg_test_hold"}, rows

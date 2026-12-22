@@ -20,7 +20,7 @@ Notes from this pass:
 
 | Function (unit) | State | Figure | Hard-log row |
 |---|---|---|---|
-| `func_80100BAC` (st0e/text) | FUNCTIONAL | D7: `sub` (+0x500) taken at entry and held across two calls for one use; the plain form is 236 B against 252 B | `docs/hard/hard-m7-families10.md`, `docs/hard/hard-m7-families2.md`, `docs/hard/hard-m7-sweep88.md` |
+| `func_80100BAC` (st0e/stage_entry_and_cutscene) | FUNCTIONAL | D7: `sub` (+0x500) taken at entry and held across two calls for one use; the plain form is 236 B against 252 B | `docs/hard/hard-m7-families10.md`, `docs/hard/hard-m7-families2.md`, `docs/hard/hard-m7-sweep88.md` |
 | `func_801012CC` (st14/stage_objects) | FUNCTIONAL | 129 differing lines, size 1228 vs 1216 bytes, score 4406 | `docs/hard/hard-m7-families5.md` |
 | `func_801019DC` (st0e/ruins_actors) | FUNCTIONAL | D7: `sub` (+0x308) taken early for a saved register; the plain form (`arg0 + 0x30C` at its use) is 21 differing lines, 344 B against 352 B | (no row; found by this pass) |
 | `func_801023E4` (st14/stage_objects) | FUNCTIONAL | 17 differing lines, score 85 | `docs/hard/hard-m7-devsweep2.md` |

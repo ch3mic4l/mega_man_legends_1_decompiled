@@ -1,7 +1,7 @@
 # m7-retry26b r1: six census-listed FUNCTIONAL retries (functriage1 batch decomp-3 without (L6) rows)
 
 Base: `365dffcc5`, no master merge. Rulings read up to the "User 2026-11-10" block on master. No other open branch (swfix, farmhits,
-lane3, lane4, lane6) changes `src/ovl/st19/text.c`, `src/ovl/st1d/gunner_and_patrol.c` or `src/ovl/st1d/key_door.c`; lane6 changes
+lane3, lane4, lane6) changes `src/ovl/st19/near_actors_and_gun_foes.c`, `src/ovl/st1d/gunner_and_patrol.c` or `src/ovl/st1d/key_door.c`; lane6 changes
 `include/ovl/stgrec.h`, which this task leaves alone. Family check (`tools/families.py`): only st1d `func_8010B988` has a family, the
 356 B pair with st1a `func_80110090`, which is FUNCTIONAL too; the other five have no MATCHING sibling to compare with.
 

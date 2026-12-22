@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Stg_actor_chaser_frame_update` of the st13 overlay (src/ovl/st13/text.c; the C symbol of the PC build is st13__Stg_actor_chaser_frame_update): the per-frame step of an actor
+/* Equivalence test of the FUNCTIONAL `Stg_actor_chaser_frame_update` of the st13 overlay (src/ovl/st13/stage_entry_and_ruins_foes.c; the C symbol of the PC build is st13__Stg_actor_chaser_frame_update): the per-frame step of an actor
  * record. The asm (Stg_actor_chaser_frame_update.s of the matching build's split, 316 bytes), in order, s0 = the record:
  *   - the motion block is saved with unaligned word copies: 8 bytes +0x14 -> +0x2C, 16 bytes +0x1C -> +0x34, 8 bytes +0x54 -> +0x5C;
  *   - v1 = lbu 0xAC, a1 = lbu 0x74, halfword 0x15E = 0x4210, byte 0xAD = v1, byte 0x75 = a1 (in the delay slot of the jal); Stg_take_hit_knock_back(rec);

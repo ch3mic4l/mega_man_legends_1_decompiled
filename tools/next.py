@@ -6,7 +6,7 @@
                   [--rung boot|title|menu|stage-load|stage [--fncov FILE]]
 
 Candidates are the functions that `tools/progress.py` classifies ASM (spliced by `INCLUDE_ASM`, not
-FUNCTIONAL, not MATCHING), for the units of the segment: a progress category, or one unit (`main/game`, `st05/text`),
+FUNCTIONAL, not MATCHING), for the units of the segment: a progress category, or one unit (`main/game`, `st05/title_intro_raid_scenes`),
 or all units of one link unit (`st05`, `main`). The default segment is `main`.
 
 ## Blocked functions (excluded unless --all)

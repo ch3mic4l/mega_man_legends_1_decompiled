@@ -106,8 +106,8 @@ BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Figures give differing lines / 
 ### P001-961a0a95-scratch-half-first
 
 ```diff
---- src/ovl/st00/text.c
-+++ src/ovl/st00/text.c
+--- src/ovl/st00/stage_entry_and_intro_cues.c
++++ src/ovl/st00/stage_entry_and_intro_cues.c
 @@ -168,0 +169,5 @@
 +typedef struct { u8 x, y, xmax, ymax; u16 w, h; u32 descriptor, first, mode; } EntryViewport;
 +PS1_LAYOUT(EntryViewport, 20);
@@ -2048,8 +2048,8 @@ Model the contiguous scratchpad viewport as one typed destination. Compare row-m
 Prerequisites: `P001-961a0a95-scratch-half-first`
 
 ```diff
---- src/ovl/st00/text.c
-+++ src/ovl/st00/text.c
+--- src/ovl/st00/stage_entry_and_intro_cues.c
++++ src/ovl/st00/stage_entry_and_intro_cues.c
 @@ -186,2 +186 @@
 -    w = rect->w;
 -    h = rect->h;
@@ -2071,8 +2071,8 @@ Model the contiguous scratchpad viewport as one typed destination. Compare row-m
 Prerequisites: `P001-961a0a95-scratch-half-first`
 
 ```diff
---- src/ovl/st00/text.c
-+++ src/ovl/st00/text.c
+--- src/ovl/st00/stage_entry_and_intro_cues.c
++++ src/ovl/st00/stage_entry_and_intro_cues.c
 @@ -186,2 +186 @@
 -    w = rect->w;
 -    h = rect->h;
@@ -2103,8 +2103,8 @@ Model the contiguous scratchpad viewport as one typed destination. Compare row-m
 Prerequisites: `P001-961a0a95-scratch-half-first`
 
 ```diff
---- src/ovl/st00/text.c
-+++ src/ovl/st00/text.c
+--- src/ovl/st00/stage_entry_and_intro_cues.c
++++ src/ovl/st00/stage_entry_and_intro_cues.c
 @@ -186,0 +187 @@
 +    view->w = w;
 @@ -188 +188,0 @@

@@ -690,7 +690,7 @@ COUNT_RAW = ("void start(Hdl *rec) {\n    h();\n    *(s32 *)((u8 *)rec + 0xC) -=
 LINK_TYPED = "void step2(Hdl *obj) {\n    h();\n    use(PS1_P(u8, obj->link30));\n}\n"
 LINK_RAW = "void scene_step(Hdl *scene) {\n    h();\n    use(PS1_P(u8, *(u32 *)((u8 *)scene + 0x30))); /* PS1-layout */\n}\n"
 LINK_HELD = ("#ifdef NON_MATCHING\nvoid held(Hdl *scene) {\n    h();\n    use(PS1_P(u8, *(u32 *)((u8 *)scene + 0x30))); /* PS1-layout */\n}\n"
-             "#else\nINCLUDE_ASM(\"asm/us/ovl/st02/nonmatchings/text\", held);\n#endif\n")
+             "#else\nINCLUDE_ASM(\"asm/us/ovl/st02/nonmatchings/opening_flight_scene\", held);\n#endif\n")
 SPARK = ("typedef struct {\n    u8 pad0[0x44];\n    u32 anchor;\n} Spark;\nPS1_LAYOUT(Spark, 0x48);\n"
          "void emit_a(Fx *emitter) {\n    h();\n    use(PS1_P(u8, ((Spark *)emitter)->anchor));\n}\n"
          "void emit_b(Fx *emitter) {\n    h();\n    use(PS1_P(u8, ((Spark *)emitter)->anchor));\n}\n")

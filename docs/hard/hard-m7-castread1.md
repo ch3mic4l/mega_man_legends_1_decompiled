@@ -47,7 +47,7 @@ reverted: master's own m7-retry41mfix demoted the same typed form for bound-over
 | st0a `func_80111680` | 264 | excluded `branch-changed` | swfix |
 | st0b `func_8010B118`, `func_8011602C` | 368, 264 | excluded `branch-changed` | swfix |
 | st0d `func_8010BB48` | 264 | excluded `branch-changed` | swfix |
-| st13 `func_80103C20` | 268 | excluded `branch-changed` | swfix (`src/ovl/st13/text.c`) |
+| st13 `func_80103C20` | 268 | excluded `branch-changed` | swfix (`src/ovl/st13/stage_entry_and_ruins_foes.c`) |
 | st14 `func_8010A02C` | 268 | excluded `branch-changed` | swfix |
 | st1d `func_8010965C` | 268 | excluded `branch-changed` | swfix |
 

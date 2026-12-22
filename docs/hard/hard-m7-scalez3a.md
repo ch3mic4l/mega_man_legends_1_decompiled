@@ -17,9 +17,9 @@ Result: 11 MATCHING, 2 FUNCTIONAL with the macro, 0 skipped.
 
 | Overlay | Function | Site | Result |
 |---|---|---|---|
-| st17 | `func_80100828` | `st17/text.c:177` | MATCHING |
-| st17 | `func_80100978` | `st17/text.c:207` | MATCHING |
-| st17 | `func_80100BD0` | `st17/text.c:285` | MATCHING |
+| st17 | `func_80100828` | `st17/stage_entry_and_health_hits.c:177` | MATCHING |
+| st17 | `func_80100978` | `st17/stage_entry_and_health_hits.c:207` | MATCHING |
+| st17 | `func_80100BD0` | `st17/stage_entry_and_health_hits.c:285` | MATCHING |
 | st17 | `func_80101130` | `st17/flyby_actors.c:60` | MATCHING |
 | st17 | `func_8010130C` | `st17/flyby_actors.c:112` | MATCHING. The `(u32)(u16)` / `(u32)(s32)` casts on the `pos << 16` copies stay: they are the UB guards that extentlint asks for (value casts, not stores) |
 | st17 | `func_80101534` | `st17/flyby_actors.c:183` | MATCHING (`&rec->f03` passed to the callee) |

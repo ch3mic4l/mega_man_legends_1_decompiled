@@ -2,7 +2,7 @@
 
 **FUNCTIONAL retained.** The closest of 609 hand trials differed on 50 lines at the target size. Neither single F1 boundary put the work pointer in s3. Neither permuter search found a match.
 
-The single B9 retry covers `St19_step_aim_release_child` in `src/ovl/st19/text.c` (912 bytes).
+The single B9 retry covers `St19_step_aim_release_child` in `src/ovl/st19/near_actors_and_gun_foes.c` (912 bytes).
 BASE is `66f0c05b19d5fe37b9a469fb48ed78f3c1920187` after merging `mml1-1.0` into lane7.
 The earlier 57-line observation is from [astrafar4](hard-m7-astrafar4.md). Only the description of that form survived.
 
@@ -149,7 +149,7 @@ Of these 285 forms, 185 used s2 for both parent accesses and 100 used s0 then s3
 
 ## Permuter
 
-At the same revision I used `tools/permute_farm.py St19_step_aim_release_child --unit st19/text --time 25m --deadline 1800 --retries 0 --cores 4 --mem 8G --search-mem 2G --detach --seed <seed.c>` to submit, and collected the results with `--collect`. Both preparations rechecked the unchanged body at 140/4466/888 in the full unit and with only F217 enabled. The seed source came from MJS 261215-090005-da2d4d. Type-changing passes for calls and externs were disabled. The permuter has a separate score scale from the linked comparisons.
+At the same revision I used `tools/permute_farm.py St19_step_aim_release_child --unit st19/near_actors_and_gun_foes --time 25m --deadline 1800 --retries 0 --cores 4 --mem 8G --search-mem 2G --detach --seed <seed.c>` to submit, and collected the results with `--collect`. Both preparations rechecked the unchanged body at 140/4466/888 in the full unit and with only F217 enabled. The seed source came from MJS 261215-090005-da2d4d. Type-changing passes for calls and externs were disabled. The permuter has a separate score scale from the linked comparisons.
 
 | Form | MJS preparation | Imported score | MJS search | Best permuter score |
 |---|---|---|---|---|

@@ -25,7 +25,7 @@ run `nice ninja -j16 <elf>` or `make`, or pass `--by-name` to go on by name); no
 Output is plain text without colour unless asked. The last line is the verdict:
     diff: func_X (main/game): MATCH
     diff: func_X (main/game): 7 differing lines (score 1200)
-    diff: func_X (st05/text) (nonmatching, by name): 20 differing lines (score 3000)
+    diff: func_X (st05/title_intro_raid_scenes) (nonmatching, by name): 20 differing lines (score 3000)
 A by-address verdict carries no tag; the tags `nonmatching` and `by name` go in one parenthesis before the colon.
 The listing shows only the differing lines with 3 lines of context around them (`...` for the rest).
 Exit status: 0 match, 1 difference, 2 usage or lookup error (unknown or ambiguous name, missing or stale

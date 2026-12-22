@@ -12,9 +12,9 @@ Sources: orchestrator-retained `~/.cache/mml-tmp/permsweep4-keep/summary.txt` an
 | F127 | `st00/scene_actors:Stg_step_sprite_sequences_alt` | 312 | 261203-111930-d2e55d | 1597 | remains FUNCTIONAL |
 | F006 | `main/game_states:Screen_curtain_draw` | 324 | 261203-122205-1f42f8 | 2425 | remains FUNCTIONAL |
 | F125 | `st00/scene_actors:Stg_step_sequences_ab` | 360 | 261203-122213-aad121 | 1950 | remains FUNCTIONAL |
-| F134 | `st02/text:Stg_scene_phase_step` | 360 | 261203-122423-65503f | 300 | remains FUNCTIONAL |
-| F136 | `st02/text:Stg_step_sequences_ab` | 360 | 261203-122626-ff8cca | 1950 | remains FUNCTIONAL |
-| F137 | `st02/text:Stg_step_sequences_cd` | 360 | unavailable | unavailable | remains FUNCTIONAL; prep failed, no search |
+| F134 | `st02/opening_flight_scene:Stg_scene_phase_step` | 360 | 261203-122423-65503f | 300 | remains FUNCTIONAL |
+| F136 | `st02/opening_flight_scene:Stg_step_sequences_ab` | 360 | 261203-122626-ff8cca | 1950 | remains FUNCTIONAL |
+| F137 | `st02/opening_flight_scene:Stg_step_sequences_cd` | 360 | unavailable | unavailable | remains FUNCTIONAL; prep failed, no search |
 | F101 | `main/scene_script:Camera_build_eye` | 368 | 261203-122911-0780fb | 1073 | remains FUNCTIONAL |
 | F153 | `st05/trial_opening:St05_test_gate_crossed` | 372 | 261203-152912-bc60fa | 560 | remains FUNCTIONAL |
 | F035 | `main/world_draw:Map_walk_models_mode01` | 416 | 261203-153337-e5f322 | 3046 | remains FUNCTIONAL |
@@ -44,20 +44,20 @@ Sources: orchestrator-retained `~/.cache/mml-tmp/permsweep4-keep/summary.txt` an
 | F023 | `main/cd_loader:Cd_state_read_range` | 688 | 261203-133929-abe88f | 601 | remains FUNCTIONAL |
 | F056 | `main/actor_anim:Math_steer_direction` | 696 | 261203-133739-c6e5ea | 3633 | remains FUNCTIONAL |
 | F227 | `st1a/boss_and_shots:Stg_step_scaled_motion` | 704 | 261203-134137-6eb7dc | unavailable | remains FUNCTIONAL; unavailable score (lost or empty search) |
-| F139 | `st03/text:St03_step_area_2_scene_select` | 724 | 261203-134331-c5f5f5 | 450 | remains FUNCTIONAL |
+| F139 | `st03/area_spawns_and_forest_scenes:St03_step_area_2_scene_select` | 724 | 261203-134331-c5f5f5 | 450 | remains FUNCTIONAL |
 | F156 | `st06/intro_cue_steps:St06_step_intro` | 728 | 261203-134530-d61b03 | 693 | remains FUNCTIONAL |
 | F105 | `main/model_tables:Effect_draw_queued_squares` | 740 | unavailable | unavailable | remains FUNCTIONAL; prep failed, no search |
 | F143 | `st04/gate_tour_actors:St04_step_face_player_message` | 744 | 261203-135059-eab96b | 1094 | remains FUNCTIONAL |
 | F064 | `main/stage_fx:StgFx_spray` | 764 | 261203-134855-ecd94f | 46 | remains FUNCTIONAL |
 | F070 | `main/collide_moji_hud:Map_probe_ceiling` | 764 | 261203-135430-15b444 | 2224 | remains FUNCTIONAL |
 | F079 | `main/collide_moji_hud:Map_clip_octagon` | 764 | 261203-135754-52c437 | unavailable | remains FUNCTIONAL; unavailable score (lost or empty search) |
-| F135 | `st02/text:Stg_scene_step_start` | 792 | 261203-140136-95180e | 126 | remains FUNCTIONAL |
+| F135 | `st02/opening_flight_scene:Stg_scene_step_start` | 792 | 261203-140136-95180e | 126 | remains FUNCTIONAL |
 | F017 | `main/cd_loader:Load_screen_spin_step` | 796 | 261203-135943-c2aeb1 | 3873 | remains FUNCTIONAL |
 | F066 | `main/effect_scale_radial:Effect_scale_start` | 848 | 261203-140147-90a9cf | 2684 | remains FUNCTIONAL |
 | F033 | `main/world_draw:Scene_draw_step` | 852 | 261203-140353-68db95 | 10902 | remains FUNCTIONAL |
 | F067 | `main/collide_moji_hud:func_80048EA4` | 872 | 261203-140730-2fcbcd | 292 | remains FUNCTIONAL |
 | F248 | `support/support_screen:Support_draw_weapon_gauge` | 892 | 261203-140740-c1952e | unavailable | remains FUNCTIONAL; unavailable score (lost or empty search) |
-| F217 | `st19/text:St19_step_aim_release_child` | 912 | 261203-140749-2be802 | 3790 | remains FUNCTIONAL |
+| F217 | `st19/near_actors_and_gun_foes:St19_step_aim_release_child` | 912 | 261203-140749-2be802 | 3790 | remains FUNCTIONAL |
 | F086 | `main/collide_moji_hud:Moji_cmd_B8_answer_list_build` | 928 | 261203-141201-0d83f7 | 1093 | remains FUNCTIONAL |
 | F044 | `main/world_draw:Player_draw_prepare` | 932 | 261203-141439-2c770b | 6768 | remains FUNCTIONAL |
 | F149 | `st05/stage_objects:St05_step_dash_to_point_face_player` | 956 | 261203-141452-8ccfb4 | 80 | remains FUNCTIONAL |
@@ -100,7 +100,7 @@ Sources: orchestrator-retained `~/.cache/mml-tmp/permsweep4-keep/summary.txt` an
 | F084 | `main/collide_moji_hud:Contact_push_out` | 1620 | 261203-170518-32300f | unavailable | remains FUNCTIONAL; unavailable score (lost or empty search) |
 | F018 | `main/cd_loader:Load_screen_close_ring` | 1624 | 261203-170713-d5232d | 1275 | remains FUNCTIONAL |
 | F027 | `main/world_draw:Map_draw_tiles` | 1700 | 261203-170731-306907 | 1287 | remains FUNCTIONAL |
-| F162 | `st08/text:Stg_update_score_scene` | 1720 | 261203-170937-a00a88 | 60 | remains FUNCTIONAL |
+| F162 | `st08/area_spawns_and_score_scene:Stg_update_score_scene` | 1720 | 261203-170937-a00a88 | 60 | remains FUNCTIONAL |
 | F029 | `main/world_draw:Tile_draw` | 1740 | 261203-171728-1490bd | unavailable | remains FUNCTIONAL; unavailable score (lost or empty search) |
 | F054 | `main/world_draw:Mesh_draw_sequential_colours` | 1744 | 261203-171740-2a9af2 | 25603 | remains FUNCTIONAL |
 | F053 | `main/world_draw:Mesh_draw_indexed_colours` | 1796 | 261203-171752-1431a7 | unavailable | remains FUNCTIONAL; unavailable score (lost or empty search) |
@@ -173,9 +173,9 @@ Lowest non-zero priority rows from the brief:
 | F149 | `st05/stage_objects:St05_step_dash_to_point_face_player` | 80 |
 | F021 | `main/cd_loader:Sound_mixer_step` | 110 |
 | F224 | `st1a/foe_combat:St1a_choose_next_state` | 120 |
-| F135 | `st02/text:Stg_scene_step_start` | 126 |
+| F135 | `st02/opening_flight_scene:Stg_scene_step_start` | 126 |
 | F020 | `main/cd_loader:Sound_init` | 130 |
 
 F064 `StgFx_spray` (46) was already promoted by opusform5: master `741b9f71c97c00df8d0ad7502aed7fca94938e34`, `src/main/stage_fx.c`, has `FAKEMATCH(param-copy, edited body)` above its definition. Exclude it from new FUNCTIONAL retries.
 
-F162 `Stg_update_score_scene` (60) is **not** FAKEMATCH on that same verified master: `src/ovl/st08/text.c` still labels it FUNCTIONAL and retains its `NON_MATCHING` guard. The fp7symview1 work did not establish the promotion claimed in this brief; the comment holds the two-view device pending FP7-Q1. Keep it FUNCTIONAL until the ruling and promotion are established. No tier changes are made here. Update (m7-postsweep1, 2026-12-06): FP7-Q1 had been answered on 2026-12-02 14:2x, option (b) `symbol-view`; the promotion landed later in `97e2102597` (`FAKEMATCH(symbol-view, addr-across-call)`, body unchanged), so F162 is FAKEMATCH on master now.
+F162 `Stg_update_score_scene` (60) is **not** FAKEMATCH on that same verified master: `src/ovl/st08/area_spawns_and_score_scene.c` still labels it FUNCTIONAL and retains its `NON_MATCHING` guard. The fp7symview1 work did not establish the promotion claimed in this brief; the comment holds the two-view device pending FP7-Q1. Keep it FUNCTIONAL until the ruling and promotion are established. No tier changes are made here. Update (m7-postsweep1, 2026-12-06): FP7-Q1 had been answered on 2026-12-02 14:2x, option (b) `symbol-view`; the promotion landed later in `97e2102597` (`FAKEMATCH(symbol-view, addr-across-call)`, body unchanged), so F162 is FAKEMATCH on master now.

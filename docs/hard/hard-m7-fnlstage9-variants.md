@@ -716,8 +716,8 @@ Apply newly admitted P-Q1 register-only 0..7 copy to split the two table strides
 Normal linked: 35/325, 524/520 B.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -1371,6 +1371,7 @@
  void St1d_step_burst_then_fade(StgRec *rec) {
      St1dFxGrp *sub = (St1dFxGrp *)((u8 *)rec + 0x3E0); /* PS1-layout */
@@ -745,8 +745,8 @@ Use the unsigned twin of the bounded position-row copy with the registered eight
 Normal linked: 35/325, 524/520 B.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -1371,6 +1371,7 @@
  void St1d_step_burst_then_fade(StgRec *rec) {
      St1dFxGrp *sub = (St1dFxGrp *)((u8 *)rec + 0x3E0); /* PS1-layout */
@@ -774,8 +774,8 @@ Combine independent narrow row selection with the owned point-array origin inste
 Normal linked: 35/325, 524/520 B.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -1371,6 +1371,7 @@
  void St1d_step_burst_then_fade(StgRec *rec) {
      St1dFxGrp *sub = (St1dFxGrp *)((u8 *)rec + 0x3E0); /* PS1-layout */
@@ -811,8 +811,8 @@ The eight-byte copy snapshot dies before the later six-byte anchor snapshots; sh
 Normal linked: 117/7152, 1436/1304 B.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -254,9 +254,8 @@
      StgPos *sound_pos;
      s32 sound_id;
@@ -891,8 +891,8 @@ Use lexical lifetimes for the pose snapshot and each anchor snapshot; prior sepa
 Normal linked: 117/7440, 1436/1304 B.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -254,9 +254,7 @@
      StgPos *sound_pos;
      s32 sound_id;
@@ -1015,8 +1015,8 @@ Use the declared point member at each coordinate read to retain target fixed loa
 Normal linked: 14/105, 520/520 B.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -1371,9 +1371,9 @@
  void St1d_step_burst_then_fade(StgRec *rec) {
      St1dFxGrp *sub = (St1dFxGrp *)((u8 *)rec + 0x3E0); /* PS1-layout */
@@ -1060,8 +1060,8 @@ Schedule the narrow selector copy ahead of the slot load while keeping the point
 Normal linked: 14/105, 520/520 B.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -1371,27 +1371,27 @@
  void St1d_step_burst_then_fade(StgRec *rec) {
      St1dFxGrp *sub = (St1dFxGrp *)((u8 *)rec + 0x3E0); /* PS1-layout */
@@ -1105,8 +1105,8 @@ Replicate the successful P180 column expression rather than retaining the origin
 Normal linked: 6/40, 520/520 B.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -1370,28 +1370,26 @@
  #ifdef NON_MATCHING
  void St1d_step_burst_then_fade(StgRec *rec) {
@@ -1152,8 +1152,8 @@ Move the bounded narrow copy to the slot column rather than the position column 
 Normal linked: 30/470, 508/520 B.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -1370,10 +1370,10 @@
  #ifdef NON_MATCHING
  void St1d_step_burst_then_fade(StgRec *rec) {
@@ -1199,8 +1199,8 @@ All table accesses now match. Reorder the independent flag and state stores in c
 Normal linked: 4/80, 520/520 B.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -1370,28 +1370,26 @@
  #ifdef NON_MATCHING
  void St1d_step_burst_then_fade(StgRec *rec) {
@@ -1256,8 +1256,8 @@ The six-line residue separates the independent state load from its final store. 
 Normal linked: 4/80, 520/520 B.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -1370,28 +1370,27 @@
  #ifdef NON_MATCHING
  void St1d_step_burst_then_fade(StgRec *rec) {
@@ -1315,8 +1315,8 @@ Carry the actual state byte value, rather than its increment, across the flag st
 Normal linked: 4/80, 520/520 B.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -1370,28 +1370,27 @@
  #ifdef NON_MATCHING
  void St1d_step_burst_then_fade(StgRec *rec) {
@@ -1374,8 +1374,8 @@ Compare the wide saved-state value to the byte copy, incrementing only in the fi
 Normal linked: 4/80, 520/520 B.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -1370,28 +1370,27 @@
  #ifdef NON_MATCHING
  void St1d_step_burst_then_fade(StgRec *rec) {
@@ -1433,8 +1433,8 @@ The remaining target loads state before flags and saves state last. Give both sc
 Compile/link error (no linked figure): [Errno 30] Read-only file system: '/home/chris/.cache/mml-tmp/fnlstage9/St1d_step_burst_then_fade_columns-two-wide-copies.c'
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -1370,28 +1370,27 @@
  #ifdef NON_MATCHING
  void St1d_step_burst_then_fade(StgRec *rec) {
@@ -1495,8 +1495,8 @@ Compare unsigned full-width values to the signed explicit scalar lifetimes; no c
 Compile/link error (no linked figure): [Errno 30] Read-only file system: '/home/chris/.cache/mml-tmp/fnlstage9/St1d_step_burst_then_fade_columns-two-unsigned-copies.c'
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -1370,28 +1370,27 @@
  #ifdef NON_MATCHING
  void St1d_step_burst_then_fade(StgRec *rec) {
@@ -1557,8 +1557,8 @@ Use P-Q1 source-domain copies for both independently loaded bytes to test whethe
 Compile/link error (no linked figure): [Errno 30] Read-only file system: '/home/chris/.cache/mml-tmp/fnlstage9/St1d_step_burst_then_fade_columns-two-byte-copies.c'
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -1370,28 +1370,27 @@
  #ifdef NON_MATCHING
  void St1d_step_burst_then_fade(StgRec *rec) {
@@ -1619,8 +1619,8 @@ Materialize the masked flag before the state increment using a carry-temp instea
 Compile/link error (no linked figure): [Errno 30] Read-only file system: '/home/chris/.cache/mml-tmp/fnlstage9/St1d_step_burst_then_fade_columns-flag-first-copy.c'
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -1370,28 +1370,27 @@
  #ifdef NON_MATCHING
  void St1d_step_burst_then_fade(StgRec *rec) {
@@ -1679,8 +1679,8 @@ The remaining target loads state before flags and saves state last. Give both sc
 Normal linked: 0/0, 520/520 B.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -1370,28 +1370,27 @@
  #ifdef NON_MATCHING
  void St1d_step_burst_then_fade(StgRec *rec) {
@@ -1741,8 +1741,8 @@ Compare unsigned full-width values to the signed explicit scalar lifetimes; no c
 Normal linked: 0/0, 520/520 B.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -1370,28 +1370,27 @@
  #ifdef NON_MATCHING
  void St1d_step_burst_then_fade(StgRec *rec) {
@@ -1803,8 +1803,8 @@ Use P-Q1 source-domain copies for both independently loaded bytes to test whethe
 Normal linked: 0/0, 520/520 B.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -1370,28 +1370,27 @@
  #ifdef NON_MATCHING
  void St1d_step_burst_then_fade(StgRec *rec) {
@@ -1865,8 +1865,8 @@ Materialize the masked flag before the state increment using a carry-temp instea
 Normal linked: 0/0, 520/520 B.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -1370,28 +1370,27 @@
  #ifdef NON_MATCHING
  void St1d_step_burst_then_fade(StgRec *rec) {
@@ -1925,8 +1925,8 @@ The two-scalar lifetime fixes the final block. Preserve the original full 0..255
 Normal linked: 1/10, 520/520 B.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -1370,28 +1370,27 @@
  #ifdef NON_MATCHING
  void St1d_step_burst_then_fade(StgRec *rec) {
@@ -1987,8 +1987,8 @@ Preserve the complete byte index using translated halfword access with the fixed
 Normal linked: 1/10, 520/520 B.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -1370,28 +1370,27 @@
  #ifdef NON_MATCHING
  void St1d_step_burst_then_fade(StgRec *rec) {
@@ -2049,8 +2049,8 @@ Use the registered signed halfword read macro from a translated byte address, pr
 Normal linked: 1/10, 520/520 B.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -1370,28 +1370,27 @@
  #ifdef NON_MATCHING
  void St1d_step_burst_then_fade(StgRec *rec) {
@@ -2111,8 +2111,8 @@ Reimport the single collected farm best (permuter score 60), restoring only the 
 Normal linked: 2/20, 520/520 B.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -1368,58 +1368,70 @@
   * offset. Then func_8005D6E8, a screen-fade request Fade_start_task(0xE), a wait for the fade timer Fade_timer and mask 0x02 of f00
   * cleared, fade request 6, a second wait and f08 = 2. Entry 2 of Subcity_damage_phase_handlers. */
@@ -2230,7 +2230,7 @@ Normal linked: 2/20, 520/520 B.
 +
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", St1d_step_burst_then_fade);
+ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/stage_entry_and_path_actor", St1d_step_burst_then_fade);
 ```
 
 ## P176 signed-flag-without-address
@@ -2240,8 +2240,8 @@ Address-taking memcpy of a one-byte flag forces a stack local. The registered si
 Normal linked: 64/2796, 1388/1304 B.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -255,7 +255,6 @@
      s32 sound_id;
      u8 *linked;
@@ -2299,8 +2299,8 @@ After removing the flag address, remove six-byte stack anchor snapshots by readi
 Normal linked: 29/1400, 1340/1304 B.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -254,8 +254,6 @@
      StgPos *sound_pos;
      s32 sound_id;
@@ -2371,8 +2371,8 @@ Keep overlap-safe eight-byte snapshots but use two real fixed-size byte areas in
 Normal linked: 51/2818, 1376/1304 B.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -254,9 +254,10 @@
      StgPos *sound_pos;
      s32 sound_id;
@@ -2464,8 +2464,8 @@ A direct aggregate byte-buffer assignment reads the complete value before writin
 Normal linked: 39/1236, 1312/1304 B.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -254,9 +254,9 @@
      StgPos *sound_pos;
      s32 sound_id;
@@ -2554,8 +2554,8 @@ The target tests a signed low halfword then keeps the full damage word. Test a v
 Normal linked: 24/778, 1308/1304 B.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -254,13 +254,13 @@
      StgPos *sound_pos;
      s32 sound_id;
@@ -2649,8 +2649,8 @@ The matching-width low-half test leaves an extra s1 owner copy held across calls
 Normal linked: 2/120, 1304/1304 B.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -254,13 +254,13 @@
      StgPos *sound_pos;
      s32 sound_id;
@@ -2745,8 +2745,8 @@ Use the two real byte-area fields directly at both copies, eliminating the cross
 Normal linked: 2/120, 1304/1304 B.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -254,13 +254,12 @@
      StgPos *sound_pos;
      s32 sound_id;
@@ -2839,8 +2839,8 @@ The final two lines place the accumulator truncation too early; model the real h
 Normal linked: 2/120, 1304/1304 B.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -250,17 +250,17 @@
      St1dFx3E0 *fx = &rec->st1dFx;
      s32 damage;
@@ -2940,8 +2940,8 @@ Compare the signed halfword accumulator twin while the comparison retains its ex
 Normal linked: 2/120, 1304/1304 B.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -250,17 +250,17 @@
      St1dFx3E0 *fx = &rec->st1dFx;
      s32 damage;
@@ -3041,8 +3041,8 @@ Materialize the threshold byte load in a bounded register-only copy; target trun
 Normal linked: 2/120, 1304/1304 B.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -251,16 +251,17 @@
      s32 damage;
      u16 health;
@@ -3151,8 +3151,8 @@ Use the same byte threshold as a wide value to distinguish narrow-copy schedulin
 Normal linked: 2/120, 1304/1304 B.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -251,16 +251,17 @@
      s32 damage;
      u16 health;
@@ -3261,8 +3261,8 @@ Reverse the mathematically equivalent unsigned comparison operands so the byte-l
 Normal linked: 2/120, 1304/1304 B.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -254,13 +254,13 @@
      StgPos *sound_pos;
      s32 sound_id;
@@ -3366,8 +3366,8 @@ Express the semantically required low-half accumulation comparison with a mask i
 Normal linked: 2/120, 1304/1304 B.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -254,13 +254,13 @@
      StgPos *sound_pos;
      s32 sound_id;
@@ -3471,8 +3471,8 @@ Compare the actual just-stored halfword count; this is an honest reload of the c
 Normal linked: 2/120, 1304/1304 B.
 
 ```diff
---- src/ovl/st1d/text.c
-+++ src/ovl/st1d/text.c
+--- src/ovl/st1d/stage_entry_and_path_actor.c
++++ src/ovl/st1d/stage_entry_and_path_actor.c
 @@ -254,13 +254,13 @@
      StgPos *sound_pos;
      s32 sound_id;

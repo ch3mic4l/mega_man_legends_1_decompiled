@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic clear counts, play times and modes. */
-/* Behaviour test of st1b `Flutter_begin_ending_departure` (src/ovl/st1b/text.c), the ending's start (review m7-mainname13 r1, P2 #2):
+/* Behaviour test of st1b `Flutter_begin_ending_departure` (src/ovl/st1b/flutter_story_scenes.c), the ending's start (review m7-mainname13 r1, P2 #2):
  * the clear count Game_clear_count[0] (u16) goes up by one below 0xFFFF and stays at 0xFFFF; Game_clear_frames takes the play time Game_play_frames; the
  * ending flag Game_ending_flag is set to 1 when the time is at most 0x4F19F or the mode Game_stage_mode is 2, else left as it was. The calls:
  * Camera_init_scene_motion(0, 0, 0) once, then Scene_spawn_record on the six 0x14-byte entries from Flutter_ending_departure_spawn_records in order (both through the generic hook);

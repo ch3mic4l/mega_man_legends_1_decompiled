@@ -2,10 +2,10 @@
 
 Task m7-st19shape1 r1 (lane decomp, 2026-12-16/17, BASE `55ef70499c`). Seed: tailtool1's ranked trials
 (`docs/hard/hard-m7-tailtool1.md`, rank 11): cell Da/0u (cc1 2.6.3-psx, aspsx 2.56, -G 0, unsigned char) reported 219 differing
-lines against 222 for the project compiler, at 896 B, for `St19_step_aim_release_child` (`src/ovl/st19/text.c`, FUNCTIONAL + functest,
+lines against 222 for the project compiler, at 896 B, for `St19_step_aim_release_child` (`src/ovl/st19/near_actors_and_gun_foes.c`, FUNCTIONAL + functest,
 912 B). No asm, no bytes.
 
-Figures are `tools/diff.py FUNC --nonmatching --unit st19/text --by-name` in MJS (differing lines, built / expected bytes, score),
+Figures are `tools/diff.py FUNC --nonmatching --unit st19/near_actors_and_gun_foes --by-name` in MJS (differing lines, built / expected bytes, score),
 run by a trial harness that swaps the unit's compiler settings inside the job only; nothing of it is committed. (tailtool1 counted
 in its own mode; this task measured the same BASE body at 141 lines by name.)
 
@@ -99,7 +99,7 @@ phase (as m7-ringlife1 did for its locals), then the tail block order.
 ## Tip gate fix: one player-position view (pc-check extern-bounds)
 
 The final gate at `cbe8cbcfd4` (MJS `261217-050944-3293f3`) failed `make pc-check` with one new `extern-bounds` site at
-`src/ovl/st19/text.c:2091`: the body read the player position through `pl->pos` (`D_800B51B0` + 0x14) and, in the c6 form,
+`src/ovl/st19/near_actors_and_gun_foes.c:2091`: the body read the player position through `pl->pos` (`D_800B51B0` + 0x14) and, in the c6 form,
 through `PLAYER_POS_SVECTOR()` (`D_800B51C4`), two extern names for the same eight bytes in one function (decl-vs-decl,
 `docs/pc-port.md`). `70e332bb7a` passes `PLAYER_POS_SVECTOR()` at the first call too; the remaining `pl` uses (`fix` at +0x1C,
 `rot.y` at +0x54) do not overlap it. The same site was the one new `make mergetests-range` failure

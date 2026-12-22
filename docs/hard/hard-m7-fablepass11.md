@@ -13,7 +13,7 @@ the forms that gained are written out below so the next pass can start from them
 | F215 | `st17/point_actors_shots:St17_draw_sphere_quads` | 60 -> 25 (experiment only) | 30 | 1 + 45 + 80 + 28 | FUNCTIONAL. The target ORs a zero register into two packet words; a zero local set before the loop is propagated away, one set inside the loop stays inside it. |
 | F099 | `main/memcard_save:Fx_grid_draw` | 112 -> 108 (experiment only) | 25 | 12 + 31 | FUNCTIONAL. Frame 0x48 against 0x50 in all 43 forms: the eight untouched bytes at 0x18(sp) are not reproduced. fablepass7's 24-line form was not rebuilt from its prose (123 lines). |
 | F225 | `st1a/foe_combat:Stg_draw_radial_bands` | 112 -> 77 (experiment only) | 30 | 17 + 52 + 78 + 102 | FUNCTIONAL. Size and frame are right from batch 2 on; register choices for the step, the angle and the colour word stay off. |
-| F217 | `st19/text:St19_step_aim_release_child` | 141 -> 60 (experiment only) | 45 | 40 + 49 + 56 + 48 | FUNCTIONAL. Right size (912 bytes); what remains is the record and its work block in exchanged registers (`$s2`/`$s3`) and the registers of the pitch step. |
+| F217 | `st19/near_actors_and_gun_foes:St19_step_aim_release_child` | 141 -> 60 (experiment only) | 45 | 40 + 49 + 56 + 48 | FUNCTIONAL. Right size (912 bytes); what remains is the record and its work block in exchanged registers (`$s2`/`$s3`) and the registers of the pitch step. |
 | F228 | `st1a/boss_and_shots:St1a_step_spinning_fade` | 22 -> 12 (experiment only) | 35 | 38 + 60 + 48 + 48 + 113 + 50 | FUNCTIONAL. Twelve lines at 304 against 300 bytes, or 16 lines at the right size; the order of the two countdown stores and one load delay slot stay off. |
 
 ## What was learned

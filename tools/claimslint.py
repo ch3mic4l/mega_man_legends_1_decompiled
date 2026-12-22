@@ -841,8 +841,8 @@ def describe_others(others, limit=20):
 def scope_items(cell, key):
     """The `; `-separated scope items of a row's scope cell, after its `KEY ...: ` lead-in.
 
-    --add compares a new scope with these items exactly, so `text.c` still extends a row naming
-    `src/ovl/st02/text.c`, and `foo.c` a row naming `foo.c (Func_a only)` (slcmd1 review P3 3).
+    --add compares a new scope with these items exactly, so `opening_flight_scene.c` still extends a row naming
+    `src/ovl/st02/opening_flight_scene.c`, and `foo.c` a row naming `foo.c (Func_a only)` (slcmd1 review P3 3).
     """
     body = cell
     if body.startswith(key):

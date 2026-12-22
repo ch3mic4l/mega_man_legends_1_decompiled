@@ -8,15 +8,15 @@ Figures are differing lines / score / candidate bytes → expected bytes. Diagno
 
 ## P001 `Stg_entry_setup`
 
-`src/ovl/st00/text.c`
+`src/ovl/st00/stage_entry_and_intro_cues.c`
 
 ### typed rectangle row
 
 54 / 3720 / 492 → 524 B
 
 ```diff
---- a/src/ovl/st00/text.c
-+++ b/src/ovl/st00/text.c
+--- a/src/ovl/st00/stage_entry_and_intro_cues.c
++++ b/src/ovl/st00/stage_entry_and_intro_cues.c
 @@ -168,0 +169,6 @@
 +typedef struct {
 +    u8 x, y, w, h;
@@ -269,15 +269,15 @@ Figures are differing lines / score / candidate bytes → expected bytes. Diagno
 
 ## P014 `Stg_scene_phase_step`
 
-`src/ovl/st02/text.c`
+`src/ovl/st02/opening_flight_scene.c`
 
 ### phase byte local
 
 33 / 1145 / 352 → 360 B
 
 ```diff
---- a/src/ovl/st02/text.c
-+++ b/src/ovl/st02/text.c
+--- a/src/ovl/st02/opening_flight_scene.c
++++ b/src/ovl/st02/opening_flight_scene.c
 @@ -249 +249 @@
 -    u32 phase;
 +    u8 phase;
@@ -285,15 +285,15 @@ Figures are differing lines / score / candidate bytes → expected bytes. Diagno
 
 ## P015 `Stg_scene_step_start`
 
-`src/ovl/st02/text.c`
+`src/ovl/st02/opening_flight_scene.c`
 
 ### typed packed countdown
 
 42 / 890 / 804 → 792 B. no codegen change vs BASE
 
 ```diff
---- a/src/ovl/st02/text.c
-+++ b/src/ovl/st02/text.c
+--- a/src/ovl/st02/opening_flight_scene.c
++++ b/src/ovl/st02/opening_flight_scene.c
 @@ -1230 +1230 @@
 -            *(s32 *)((u8 *)scene + 0xC) = 0x14; /* PS1-layout */
 +            STG_SET_BYTE_QUAD(((StgRec *)scene)->f0C, ((StgRec *)scene)->f0D, ((StgRec *)scene)->f0E, ((StgRec *)scene)->f0F, 0x14, 0, 0, 0); /* PS1-layout */
@@ -306,15 +306,15 @@ Figures are differing lines / score / candidate bytes → expected bytes. Diagno
 
 ## P016 `Stg_step_sequences_ab`
 
-`src/ovl/st02/text.c`
+`src/ovl/st02/opening_flight_scene.c`
 
 ### signed elapsed local
 
 46 / 3693 / 356 → 360 B. no codegen change vs BASE
 
 ```diff
---- a/src/ovl/st02/text.c
-+++ b/src/ovl/st02/text.c
+--- a/src/ovl/st02/opening_flight_scene.c
++++ b/src/ovl/st02/opening_flight_scene.c
 @@ -1689 +1689 @@
 -    u16 elapsed_ticks;
 +    s16 elapsed_ticks;
@@ -328,15 +328,15 @@ Figures are differing lines / score / candidate bytes → expected bytes. Diagno
 
 ## P017 `Stg_step_sequences_cd`
 
-`src/ovl/st02/text.c`
+`src/ovl/st02/opening_flight_scene.c`
 
 ### signed elapsed local
 
 46 / 3693 / 356 → 360 B. no codegen change vs BASE
 
 ```diff
---- a/src/ovl/st02/text.c
-+++ b/src/ovl/st02/text.c
+--- a/src/ovl/st02/opening_flight_scene.c
++++ b/src/ovl/st02/opening_flight_scene.c
 @@ -2003 +2003 @@
 -    u16 elapsed_ticks;
 +    s16 elapsed_ticks;
@@ -350,15 +350,15 @@ Figures are differing lines / score / candidate bytes → expected bytes. Diagno
 
 ## P018 `Stg_init_sequence_actor_cd`
 
-`src/ovl/st02/text.c`
+`src/ovl/st02/opening_flight_scene.c`
 
 ### compatible entry and narrow state update
 
 2 / 105 / 128 → 132 B
 
 ```diff
---- a/src/ovl/st02/text.c
-+++ b/src/ovl/st02/text.c
+--- a/src/ovl/st02/opening_flight_scene.c
++++ b/src/ovl/st02/opening_flight_scene.c
 @@ -2089 +2089 @@
 -    PS1_FN(RegisterFn3, PS1_FN_ADDR(func_8002F9C4))((u8 *)h, NULL, 0);
 +    func_8002F9C4((u8 *)h, NULL);
@@ -372,8 +372,8 @@ Figures are differing lines / score / candidate bytes → expected bytes. Diagno
 2 / 105 / 128 → 132 B
 
 ```diff
---- a/src/ovl/st02/text.c
-+++ b/src/ovl/st02/text.c
+--- a/src/ovl/st02/opening_flight_scene.c
++++ b/src/ovl/st02/opening_flight_scene.c
 @@ -2089 +2089 @@
 -    PS1_FN(RegisterFn3, PS1_FN_ADDR(func_8002F9C4))((u8 *)h, NULL, 0);
 +    func_8002F9C4((u8 *)h, NULL);
@@ -387,15 +387,15 @@ The private link used the BASE C body.
 
 ## P019 `St03_step_area_2_scene_select`
 
-`src/ovl/st03/text.c`
+`src/ovl/st03/area_spawns_and_forest_scenes.c`
 
 ### shortened actor address live range
 
 37 / 1132 / 728 → 724 B. no codegen change vs BASE
 
 ```diff
---- a/src/ovl/st03/text.c
-+++ b/src/ovl/st03/text.c
+--- a/src/ovl/st03/area_spawns_and_forest_scenes.c
++++ b/src/ovl/st03/area_spawns_and_forest_scenes.c
 @@ -301 +300,0 @@
 -    ObjHdr *actor;
 @@ -374 +373 @@
@@ -1061,15 +1061,15 @@ The private link used the BASE C body.
 
 ## P044 `St06_spawn_actor_pair_from_sources`
 
-`src/ovl/st06/text.c`
+`src/ovl/st06/area_spawns_and_city_hall_scenes.c`
 
 ### explicit distinct slots
 
 27 / 1234 / 248 → 244 B
 
 ```diff
---- a/src/ovl/st06/text.c
-+++ b/src/ovl/st06/text.c
+--- a/src/ovl/st06/area_spawns_and_city_hall_scenes.c
++++ b/src/ovl/st06/area_spawns_and_city_hall_scenes.c
 @@ -458 +458 @@
 -            PS1_P(u32, PS1_A(&D_8012BEC8))[i] = PS1_A(d); /* PS1-layout: D_8012BEC8 and D_8012BECC are the two slots of one table */
 +            *(i == 0 ? &D_8012BEC8 : &D_8012BECC) = PS1_A(d); /* PS1-layout: D_8012BEC8 and D_8012BECC are the two slots of one table */
@@ -1080,8 +1080,8 @@ The private link used the BASE C body.
 0 / 0 / 244 → 244 B (MATCH). no codegen change vs BASE
 
 ```diff
---- a/src/ovl/st06/text.c
-+++ b/src/ovl/st06/text.c
+--- a/src/ovl/st06/area_spawns_and_city_hall_scenes.c
++++ b/src/ovl/st06/area_spawns_and_city_hall_scenes.c
 @@ -458 +458 @@
 -            PS1_P(u32, PS1_A(&D_8012BEC8))[i] = PS1_A(d); /* PS1-layout: D_8012BEC8 and D_8012BECC are the two slots of one table */
 +            *PS1_P(u32, PS1_A(&D_8012BEC8) + i * sizeof(D_8012BEC8)) = PS1_A(d); /* PS1-layout: D_8012BEC8 and D_8012BECC are the two slots of one table */
@@ -1092,8 +1092,8 @@ The private link used the BASE C body.
 0 / 0 / 244 → 244 B (MATCH). no codegen change vs BASE
 
 ```diff
---- a/src/ovl/st06/text.c
-+++ b/src/ovl/st06/text.c
+--- a/src/ovl/st06/area_spawns_and_city_hall_scenes.c
++++ b/src/ovl/st06/area_spawns_and_city_hall_scenes.c
 @@ -463,2 +463,2 @@
 -            *(u32 *)((u8 *)d + 0x14) = *(u32 *)(src + 0xC); /* PS1-layout: pos.x and pos.y as one word */
 -            *(u32 *)((u8 *)d + 0xC) = *(u32 *)(src + 0x8); /* PS1-layout */
@@ -1106,8 +1106,8 @@ The private link used the BASE C body.
 0 / 0 / 244 → 244 B (MATCH). no codegen change vs BASE
 
 ```diff
---- a/src/ovl/st06/text.c
-+++ b/src/ovl/st06/text.c
+--- a/src/ovl/st06/area_spawns_and_city_hall_scenes.c
++++ b/src/ovl/st06/area_spawns_and_city_hall_scenes.c
 @@ -444,0 +445,7 @@
 +typedef struct {
 +    u8 pad0, f01, f02, pad3, pad04[4];
@@ -1147,8 +1147,8 @@ The private link used the BASE C body.
 27 / 1234 / 248 → 244 B
 
 ```diff
---- a/src/ovl/st06/text.c
-+++ b/src/ovl/st06/text.c
+--- a/src/ovl/st06/area_spawns_and_city_hall_scenes.c
++++ b/src/ovl/st06/area_spawns_and_city_hall_scenes.c
 @@ -447 +447 @@
 -    u8 *src;
 +    St06SpawnSource *src;
@@ -1180,8 +1180,8 @@ The private link used the BASE C body.
 1 / 5 / 244 → 244 B
 
 ```diff
---- a/src/ovl/st06/text.c
-+++ b/src/ovl/st06/text.c
+--- a/src/ovl/st06/area_spawns_and_city_hall_scenes.c
++++ b/src/ovl/st06/area_spawns_and_city_hall_scenes.c
 @@ -447 +447 @@
 -    u8 *src;
 +    St06SpawnSource *src;
@@ -1213,8 +1213,8 @@ The private link used the BASE C body.
 0 / 0 / 244 → 244 B (MATCH). no codegen change vs BASE
 
 ```diff
---- a/src/ovl/st06/text.c
-+++ b/src/ovl/st06/text.c
+--- a/src/ovl/st06/area_spawns_and_city_hall_scenes.c
++++ b/src/ovl/st06/area_spawns_and_city_hall_scenes.c
 @@ -447 +447,2 @@
 -    u8 *src;
 +    u8 *cursor;
@@ -1248,8 +1248,8 @@ The private link used the BASE C body.
 0 / 0 / 244 → 244 B (MATCH). no codegen change vs BASE
 
 ```diff
---- a/src/ovl/st06/text.c
-+++ b/src/ovl/st06/text.c
+--- a/src/ovl/st06/area_spawns_and_city_hall_scenes.c
++++ b/src/ovl/st06/area_spawns_and_city_hall_scenes.c
 @@ -447 +447,2 @@
 -    u8 *src;
 +    u32 cursor;
@@ -1283,8 +1283,8 @@ The private link used the BASE C body.
 0 / 0 / 244 → 244 B (MATCH). no codegen change vs BASE
 
 ```diff
---- a/src/ovl/st06/text.c
-+++ b/src/ovl/st06/text.c
+--- a/src/ovl/st06/area_spawns_and_city_hall_scenes.c
++++ b/src/ovl/st06/area_spawns_and_city_hall_scenes.c
 @@ -444,0 +445,7 @@
 +typedef struct {
 +    u8 pad0, f01, f02, pad3, pad04[4];

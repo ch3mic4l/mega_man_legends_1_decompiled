@@ -79,7 +79,7 @@ A function is **finished** when it is MATCHING, or FUNCTIONAL with its equivalen
 A `src/**/game_XXXXXXXX.c` or `text_XXXXXXXX.c` file that holds **one understood subsystem** gets a descriptive name (`cd_loader.c`
 style: lower case, the subsystem's name); a file of mixed subsystems keeps its address name until it is understood well enough to
 name. **Superseded for 1.0.1 (user 2026-12-20 23:2x: "make sure the files names are also renamed"):** every
-`game_XXXXXXXX.c`, `text_XXXXXXXX.c` and single-file overlay `text.c` gets a descriptive name; a mixed file is named for what it
+`game_XXXXXXXX.c`, `text_XXXXXXXX.c` and overlay `text.c` (single-file or split: m7-textnames1) gets a descriptive name; a mixed file is named for what it
 mostly holds or the place it serves (`st06/...`), honestly, never for a guess. A rename is its own commit, done between batches (no lane editing the file), and moves every consumer of the old path or stem:
 - the file itself (`git mv`), the splat C and `.rodata` segment names (`config/splat.us.*.yaml`), and the folder strings of its
   `INCLUDE_ASM` / `INCLUDE_RODATA` lines (the nonmatchings directory is named after the segment);
@@ -134,7 +134,7 @@ leads; its area 6 holds the Flutter); Clozer Woods is `STAGE_CLOZER_WOODS_SUB_GA
 (st11); Main Gate is `STAGE_OLD_CITY_SOUTH_GATE` (st12, the user's mark) and `STAGE_MAIN_GATE` (st1a, label and mark agree); City
 Hall is `STAGE_CITY_HALL` (st06) and `STAGE_CITY_HALL_RETURN` (st0f, the return room); Uptown is `STAGE_UPTOWN` (st08) and
 `STAGE_ART_MUSEUM` (st1c, the Kattelox Art Museum). The same names stand as `name:` in `config/overlays.us.yaml` (written by
-`tools/inventory.py` from the header) and on the first line of each stage overlay's `text.c`. Code compares the stage byte
+`tools/inventory.py` from the header) and on the first line of each stage overlay's first source file. Code compares the stage byte
 by these names, never by a raw number.
 
 ## Renaming a symbol (what the build does)

@@ -698,7 +698,7 @@ def split_initializers(include_dir):
 # A ps1-split macro the user allowed for named functions only: {macro: ({(path, function)}, ruling)}. A use anywhere else in
 # src/ is a finding (the ruling covers that function alone; any other case comes back as a question).
 SCOPED_SPLIT = {
-    "PL_BASE_FROM_F09": ({("src/ovl/st05/text.c", "St05_finish_title_player_handoff")},
+    "PL_BASE_FROM_F09": ({("src/ovl/st05/title_intro_raid_scenes.c", "St05_finish_title_player_handoff")},
                          "user 2026-11-20 09:35 (m7-ps1split2fix Q3): the interior f09 pointer back to the PL_WORK base, this function only"),
     "PS1_COPY_OVERLAP": ({("src/main/collide_moji_hud.c", f) for f in ("Map_probe_move_blocked", "Map_probe_floor", "Map_probe_ceiling",
                                                                      "Map_wall_probe", "Map_probe_trigger_part",
@@ -711,7 +711,7 @@ SCOPED_SPLIT = {
                          "the overlap-safe point copy"),
     "PS1_CALL_STALE_ARG": ({("src/main/collide_moji_hud.c", "Map_trigger_lookup")},
                            "user 2026-12-04 MC-Q2: the one-argument box-test call of this function only"),
-    "PS1_CALL_EXTRA_ARG": ({("src/ovl/st02/text.c", "Stg_init_sequence_actor_cd")},
+    "PS1_CALL_EXTRA_ARG": ({("src/ovl/st02/opening_flight_scene.c", "Stg_init_sequence_actor_cd")},
                            "user 2026-12-12 PROMO-F138-Q1 (a): the Table_lookup_entry_stage call with a2 = 0 of this function only"),
 }
 

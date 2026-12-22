@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `St19_fire_muzzle(rec)` of the st19 overlay (src/ovl/st19/text.c; the C symbol of the PC build is st19__St19_fire_muzzle): the shot step of a stage record.
+/* Equivalence test of the FUNCTIONAL `St19_fire_muzzle(rec)` of the st19 overlay (src/ovl/st19/near_actors_and_gun_foes.c; the C symbol of the PC build is st19__St19_fire_muzzle): the shot step of a stage record.
  * The asm, in its order, on the record r (r+N = the byte offset N), sel = signed byte r+0x366, h(N) = signed halfword r+N:
  *   - sel 0 reads v = h(0x358), sel 1 reads v = h(0x35A), any other sel returns at once;
  *   - v <= 0: r+0x364 := 0x14, r+0x365 := 0, r+0x366 ^= 1, return;

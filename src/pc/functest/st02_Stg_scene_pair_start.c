@@ -1,5 +1,5 @@
 /* DATA-OK: test file, not game data (record offsets and synthetic values only). */
-/* Equivalence test of the FUNCTIONAL `Stg_scene_pair_start` of the st02 overlay (src/ovl/st02/text.c; the C symbol of the PC build is st02__Stg_scene_pair_start): the setup step of a scene.
+/* Equivalence test of the FUNCTIONAL `Stg_scene_pair_start` of the st02 overlay (src/ovl/st02/opening_flight_scene.c; the C symbol of the PC build is st02__Stg_scene_pair_start): the setup step of a scene.
  * The expectation comes from the original asm (Stg_scene_pair_start.s of the matching build's split), read instruction by instruction and written as `model()` over ps1ram, independent of the C:
  *   if the word +0x10 of the object is 0: the byte at the address in the word +0x28 &= 0xFD (three times, each time reloading the word); Stg_particle_emitter_spawn_warmed(pos {0x12C, -0x1F4, 0x1900}, 0x30, 1, 0x1E, -3, 1);
  *   Stg_particle_emitter_spawn_warmed(pos {-0x12C, -0x190, 0x1900}, 0x30, 1, 0x1E, -2, 1); St02_request_stage_2_entry(3).

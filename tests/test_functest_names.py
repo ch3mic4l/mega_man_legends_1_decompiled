@@ -30,7 +30,7 @@ FILES = {
                           'INCLUDE_ASM("asm/us/main/nonmatchings/game_a", func_80010020);\n#endif\n'
                           "void func_80010030(void)   /* a comment between the list and the body */ {\n}\n"),
     "src/pc/psyq/libetc.c": "int VSync(int mode) { return mode; }\n",
-    "src/ovl/st05/text.c": "void St05_live(void) {}\nvoid func_80100040(void) {}\n",
+    "src/ovl/st05/title_intro_raid_scenes.c": "void St05_live(void) {}\nvoid func_80100040(void) {}\n",
     "src/ovl/shl_0d/segmented_beam.c": "void Shl_live(void) {}\n",
     "src/pc/functest/functest.h": "void functest_Main_live(void);\nvoid functest_st05_St05_live(void);\nvoid functest_func_80010030(void);\n",
     "src/pc/functest/Main_live.c": "void functest_Main_live(void) { Main_live(); }\n",
@@ -98,7 +98,7 @@ def test_a_stale_name_in_configure_pc_fails_with_its_line(tree, old, new, where)
 
 
 def test_a_commented_out_definition_does_not_count(tree):
-    edit(tree, "src/ovl/st05/text.c", "void St05_live(void) {}\n", "/* void St05_live(void) {} */\n")
+    edit(tree, "src/ovl/st05/title_intro_raid_scenes.c", "void St05_live(void) {}\n", "/* void St05_live(void) {} */\n")
     edit(tree, "src/pc/functest/st05_St05_live.c", "void st05__St05_live(void);\n", "")
     rc, out = run(tree)
     assert rc == 1, out
@@ -139,8 +139,8 @@ def test_main_exits_2_without_the_root(tmp_path):
 ])
 def test_a_double_or_alias_input_needs_a_c_body_not_include_asm(tree, old, new, where):
     """An INCLUDE_ASM name is fine in a wrap list (FUNCTEST_FIXED_WRAPS `func_80010010` above) but not as a double or alias input."""
-    edit(tree, "src/ovl/st05/text.c", "void func_80100040(void) {}\n",
-         'void func_80100040(void) {}\nINCLUDE_ASM("asm/us/st05/nonmatchings/text", func_80100050);\n')
+    edit(tree, "src/ovl/st05/title_intro_raid_scenes.c", "void func_80100040(void) {}\n",
+         'void func_80100040(void) {}\nINCLUDE_ASM("asm/us/st05/nonmatchings/title_intro_raid_scenes", func_80100050);\n')
     edit(tree, "tools/pc/configure_pc.py", old, new)
     rc, out = run(tree)
     assert rc == 1 and where in out, out
@@ -156,7 +156,7 @@ def test_a_stale_label_with_a_valid_callback_fails(tree):
 
 def test_an_address_alias_whose_new_name_is_not_defined_fails(tree):
     edit(tree, "src/pc/functest/main.c", '{"st05_St05_live",', '{"st05_func_80100000",')
-    edit(tree, "src/ovl/st05/text.c", "void St05_live(void) {}\n", "")
+    edit(tree, "src/ovl/st05/title_intro_raid_scenes.c", "void St05_live(void) {}\n", "")
     edit(tree, "tools/pc/configure_pc.py", '"St05_live",\n', '"func_80100040",\n')
     edit(tree, "tools/pc/configure_pc.py", '["st05__St05_live",', '[')
     edit(tree, "src/pc/functest/st05_St05_live.c", "{ st05__St05_live(); }", "{ }")
@@ -204,10 +204,10 @@ def test_a_template_name_bound_in_another_unit_does_not_define_this_one(tree):
 def test_a_dual_entry_alias_is_a_function_of_its_file_with_a_c_body(tree):
     """[M42]: PS1_ENTRY_ALIAS(alias, ...) replaces the alias's INCLUDE_ASM and stub; the PC build defines it (include/entryalias.h), so
     a test that links it by name, and a double of it, stay live. A commented-out line does not count."""
-    edit(tree, "src/ovl/st05/text.c", "void func_80100040(void) {}\n",
+    edit(tree, "src/ovl/st05/title_intro_raid_scenes.c", "void func_80100040(void) {}\n",
          "void func_80100040(void);\nPS1_ENTRY_ALIAS(func_80100040, St05_live, 8, 12, STOP);\n")
     assert run(tree) == (0, "functest_names: 0 stale name(s)\n")
-    edit(tree, "src/ovl/st05/text.c", "PS1_ENTRY_ALIAS(func_80100040, St05_live, 8, 12, STOP);",
+    edit(tree, "src/ovl/st05/title_intro_raid_scenes.c", "PS1_ENTRY_ALIAS(func_80100040, St05_live, 8, 12, STOP);",
          "/* PS1_ENTRY_ALIAS(func_80100040, St05_live, 8, 12, STOP); */")
     rc, out = run(tree)
     assert rc == 1 and "func_80100040" in out, out

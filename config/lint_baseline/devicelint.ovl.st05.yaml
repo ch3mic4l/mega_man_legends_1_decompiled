@@ -30,7 +30,7 @@
   kind: "baseline"
   tool: "devicelint"
   rule: "D17 fakematch-marker"
-  file: "src/ovl/st05/text.c"
+  file: "src/ovl/st05/title_intro_raid_scenes.c"
   function: "St05_finish_title_player_handoff"
   text: "hand pointer cast outside a registered split accessor: ( PL_WORK * ) D_800B51B0"
   body_sha256: "10661eadbb3110511039210e99f9f66edd8db3b0fdeddc268a1660be14759a76"

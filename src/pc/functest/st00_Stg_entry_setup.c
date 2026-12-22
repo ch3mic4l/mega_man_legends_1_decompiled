@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic fixtures and assembly-derived offsets, no game data.
- * Test of st00's FUNCTIONAL `Stg_entry_setup` (src/ovl/st00/text.c; PC symbol st00__Stg_entry_setup).
+ * Test of st00's FUNCTIONAL `Stg_entry_setup` (src/ovl/st00/stage_entry_and_intro_cues.c; PC symbol st00__Stg_entry_setup).
  * Contract: sets up a stage entry from the title-controller entry D_800C1B61: the scratch rectangle window from the entry's row, the
  * per-entry player and Pool_player_in_use bits of the jump table (entries 0..4), and the five per-entry calls with their table arguments.
  * Provenance: the model follows the asm (Stg_entry_setup.s), which re-reads the entry before each later call.
