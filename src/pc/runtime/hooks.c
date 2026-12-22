@@ -40,6 +40,10 @@ PcHookFn pc_hooks_set_pads_update(PcHookFn fn) {
     return old;
 }
 
+void pc_hooks_set_features_pass(PcHookFn fn) {
+    features_pass_fn = fn;
+}
+
 PcHookFn pc_hooks_set_pass_start(PcHookFn fn) {
     PcHookFn old = pass_start_fn;
 
@@ -69,10 +73,6 @@ int pc_hook_manual_aim(void *rec, int *manual) {
 
 void pc_hook_player_placed(void *rec) {
     if (aim_hooks != NULL) aim_hooks->player_placed(rec);
-}
-
-void pc_hooks_set_features_pass(PcHookFn fn) {
-    features_pass_fn = fn;
 }
 
 void pc_hook_pads_update(void) {

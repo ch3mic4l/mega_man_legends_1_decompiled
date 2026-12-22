@@ -359,6 +359,11 @@ pc-vk-test: pc-vk
 	build/pc/pc_gpusoft --export-scenes build/pc/vkcmp >/dev/null
 	$(PC_VK_ENV) build/pc/pc_gpuvkcmp $(if $(VK_REPORT),,--strict) build/pc/vkcmp/scenes.bin
 ifndef VK_REPORT
+	# Score all six stages, including port reads, on the same exported scenes.
+	$(CC) -std=gnu17 -O2 -DVERSION_PC -DNON_MATCHING -DMML_VK -funsigned-char -fno-strict-aliasing -fwrapv -fno-pie -no-pie \
+		-Iinclude -Isrc/pc/runtime -Isrc/pc/gpu -Isrc/pc/gpu/vk tests/vk_prim.c build/pc/libpcrt.a \
+		-T src/pc/runtime/arena.ld -lm -o build/pc/pc_vkprim
+	$(PC_VK_ENV) build/pc/pc_vkprim build/pc/vkcmp/scenes.bin
 	$(PC_VK_ENV) build/pc/pc_gpuvkcmp --strict --wrong-pixel 20 build/pc/vkcmp/scenes.bin >build/pc/vkcmp/control.txt; rc=$$?; \
 		grep -E 'negative control|^  20h|exact classes|the tolerance' build/pc/vkcmp/control.txt; \
 		if [ $$rc -eq 1 ] && grep -Eq '^  exact classes: [0-9]+ commands, 1 differing pixels ' build/pc/vkcmp/control.txt; then \

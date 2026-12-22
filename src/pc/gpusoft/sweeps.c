@@ -1916,6 +1916,38 @@ typedef struct {
     u32 cw, ch;
 } Sweep;
 
+static void sc_dither_phase(void) {
+    /* A constant Gouraud colour straddling three quantisation boundaries, with an odd offset. */
+    env(E1_DITHER);
+    GP0(E5(1, 3));
+    GP0(CMD(0x30, RGB(7, 8, 10)), XY(0, 0), RGB(7, 8, 10), XY(24, 0), RGB(7, 8, 10), XY(0, 24));
+}
+
+static void sc_window_wrap(void) {
+    load_all_tex();
+    env_tex(PAGE(12, 0, 0, 2));
+    /* Noncontiguous masks, both axes wrap. Clear E2 for the neighbouring control. */
+    GP0(0xE2000000u | 21u | (10u << 5) | (19u << 10) | (27u << 15));
+    GP0(CMD(0x65, 0), XY(8, 8), UV(248, 248, 0), WH(32, 32));
+    GP0(0xE2000000u);
+    GP0(CMD(0x65, 0), XY(40, 8), UV(248, 248, 0), WH(32, 32));
+}
+
+static void sc_line_copy_read(void) {
+    /* Dither is off to isolate two Redux differences: copies and reads restart crossing axes at zero (R2),
+     * and copies ignore the E6h mask settings (R3). */
+    env(E1_ABR(1));
+    GP0(CMD(0x5A, RGB(175, 5, 47)), XY(9, 2), RGB(1, 89, 251), XY(0, 2),
+        RGB(240, 50, 8), XY(0, 8), TERM);
+    GP0(E6(1));
+    GP0(GP0_VV, XY(0, 2), XY(1022, 511), WH(5, 3));
+    GP0(E6(2));
+    GP0(GP0_VV, XY(1022, 511), XY(1023, 511), WH(7, 3));
+    GP0(E6(0));
+    GP0(GP0_VV, XY(1022, 511), XY(1023, 511), WH(7, 3));
+    scenes_read(1022, 511, 9, 3);
+}
+
 static const Sweep sweeps[] = {
     {"fill-basic", sc_fill_basic, NO_CELLS},
     {"fill-state", sc_fill_state, NO_CELLS},
@@ -2019,6 +2051,9 @@ static const Sweep sweeps[] = {
     {"tex-page-state", sc_tex_page_state, NO_CELLS},
     {"tex-cache", sc_tex_cache, NO_CELLS},
     {"tex-vram-wrap", sc_tex_vram_wrap, NO_CELLS},
+    {"line-copy-read", sc_line_copy_read, NO_CELLS},
+    {"window-wrap", sc_window_wrap, NO_CELLS},
+    {"dither-phase", sc_dither_phase, NO_CELLS},
 };
 
 void scenes_sweeps(void) {
