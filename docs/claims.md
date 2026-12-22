@@ -996,6 +996,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | farmhits | m7-mergeguard20a r1: m7-mergeguard20a r1 (mml-m7-mergeguard20a-r1, 2026-12-22, BASE `67bdc3d053`): `docs/claims.md` (own row), `tools/mergeloss.py` (new), `tests/test_mergeloss.py` (new), `tools/mjs/gate.py`, `tests/test_mjs_gate.py`, `tests/test_gatecode.py`, `tools/mjs/revlint_job.py`, `tests/test_revlint_job.py`, `config/gate_pytest.tsv`, `docs/lane-rules.md`, `docs/commands.md`, `docs/commands/lints.md`, `docs/mjs.md` | live |
 | farmhits | m7-mergeguard20afix1 r1: `docs/claims.md` (own row), `tools/mergeloss.py`, `tests/test_mergeloss.py`, `docs/lane-rules.md`, `docs/commands.md`, `docs/commands/lints.md`, `docs/mjs.md` | live |
 | farmhits | m7-winvk20afix1 r1: m7-winvk20afix1 r1 (BASE `c8ecac63e8`): `docs/claims.md` (own row), `tools/pc/dist.py`, `tools/pc/win/win_check.sh`, `tests/test_pc_dist.py`, `tests/test_win_check.py`, `tests/test_pc_libdecor.py`, `tests/test_pc_libusb.py`, `tests/test_release_replay.py`, `docs/commands.md` (the dist and win rows), `docs/commands/release.md` (the dist and win rows) | released |
+| farmhits | m7-winvk20afix2 r1: m7-winvk20afix2 r1 (BASE `bab290f937`): `docs/claims.md` (own row), `tools/pc/dist.py`, `tests/test_pc_dist.py`, `docs/commands/release.md` (the dist --check row) | live |
 
 ## Coordination point: `game_80037534.c`
 
