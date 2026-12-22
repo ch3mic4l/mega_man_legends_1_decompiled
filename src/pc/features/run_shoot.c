@@ -33,7 +33,7 @@ static int moving_shot(const u8 *actor) {
         return 0;
     }
     return (held & p->btn_normal_attack) || (p->f174 & 0x80) ||
-           (actor[0x176] & 3) == 2;
+           (actor[0x176] & 3) == 2; /* PS1-layout */
 }
 
 s32 Actor_try_move_forward(u8 *actor);
