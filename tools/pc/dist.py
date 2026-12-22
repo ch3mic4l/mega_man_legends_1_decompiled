@@ -553,7 +553,8 @@ def print_check(path):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--version", help="the version in the archive name (default: the platform tag on HEAD, else dev-<sha>)")
+    ap.add_argument("--version", help="the version in the archive name, that of config/pc_version.yaml (default: the platform tag on HEAD, else "
+                    "<version>-<sha>)")
     ap.add_argument("--out", type=Path, default=ROOT / "build/dist", help="output folder (default build/dist)")
     ap.add_argument("--check", type=Path, metavar="ARCHIVE", help="only check an existing archive")
     ap.add_argument("--platform", choices=("linux", "windows"), default="linux")
@@ -576,6 +577,8 @@ def main(argv=None):
             check_link_time(game_path)
             print(f"dist: link time check: {game_path.name} has no PE link time")
         version, revision, warnings = version_info(a.version, platform)
+        target = game_path.relative_to(ROOT) if game_path.is_relative_to(ROOT) else game_path
+        print(f"dist: version check: {target} calls itself {check_label(game_path.read_bytes(), target, version)}")
         work = a.out / ("work-windows" if platform == "windows" else "work")
         work.mkdir(parents=True, exist_ok=True)
         mapf = relink_with_map(work, platform)
@@ -584,12 +587,10 @@ def main(argv=None):
             raise Refusal("tools/pc/notices.py refused (above)")
         glibc = min_glibc(game_path) if platform == "linux" else ""
         game = game_path.read_bytes()
-        target = game_path.relative_to(ROOT)
         windows = platform == "windows"
         found = embedded_paths(game, build_paths(), wide=windows)
         if found:
             raise Refusal(f"{target} holds the build path {found[0]}: a release build bakes in no checkout or home path")
-        print(f"dist: version check: {target} calls itself {check_label(game, target, version)}")
         print(f"dist: path check: {target} holds none of {len(build_paths())} build path(s) (checkout root, home"
               f"{'; UTF-8 and UTF-16LE' if windows else ''})")
         if not windows:

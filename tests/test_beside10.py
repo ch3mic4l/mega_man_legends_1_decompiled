@@ -45,7 +45,7 @@ NEW_LINES = ("[mouse]\nsquare=left\nok=middle\nsensitivity=10\n[gamepad]\nstick_
 def probes(tmp_path_factory):
     work = tmp_path_factory.mktemp("beside10")
     (work / "probe.c").write_text(PROBE)
-    old = work / "old"
+    old = work / "source-1.0.1"
     old.mkdir()
     for name in ("user_config.c", "user_config.h", "user_paths.c", "user_paths.h"):
         r = subprocess.run(["git", "show", f"{RELEASE}:src/pc/game/{name}"], cwd=ROOT, capture_output=True)

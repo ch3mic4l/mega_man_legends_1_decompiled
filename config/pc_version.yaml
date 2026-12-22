@@ -13,3 +13,4 @@ features:
   - option: graphics.upscaler
     text: FSR 1 upscaler, off unless you turn it on. It enlarges the picture with smooth, sharpened edges.
   - text: Mouse buttons and the wheel can be given game buttons in the settings file. Aiming with the mouse is not in yet.
+  - text: On Windows, the disc, the settings and the memory cards also work in folders whose names have letters of any language.
