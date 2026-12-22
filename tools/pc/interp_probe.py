@@ -5,6 +5,7 @@ is modified. Continue uses forged stage numbers like ssweep.sh.
 """
 from collections import Counter
 import os
+import math
 from pathlib import Path
 import random
 import statistics
@@ -50,15 +51,23 @@ def summarize(text, target, end):
     peak = [0, 0]
     last = 0
     for row in text.splitlines():
-        if not row.startswith("N2 "):
+        if not row.startswith("N2"):
             continue
         fields = row.split()
+        if fields[0] != "N2" or len(fields) < 14:
+            raise ValueError(row)
         frame, stage, scene, moved, count, matrices, lost, stores, total, found, exact = map(int, fields[1:12])
         worst, line = float(fields[12]), int(fields[13])
         misses = Counter()
         for f in fields[14:]:
             k, v = map(int, f.split("="))
-            misses[k] += v
+            if k in misses or v <= 0 or k not in {0, *range(1, 8), *range(11, 27), *range(42, 47)}:
+                raise ValueError(row)
+            misses[k] = v
+        if (not math.isfinite(worst) or worst != 0 or bool(found) != (line > 0)
+                or scene not in (0, 1) or moved not in (0, 1)
+                or not 0 <= matrices <= count or (count and not matrices)):
+            raise ValueError(row)
         if (frame != last + 1 or lost or stores or total != found + sum(misses.values()) or
                 not 0 <= exact <= found <= total <= count):
             raise ValueError(row)
@@ -93,8 +102,14 @@ def run(game, args, end, log=None, compare=False):
     start = time.monotonic()
     p = subprocess.run(cmd, capture_output=True, text=True, env=env, timeout=600)
     elapsed = (time.monotonic() - start) * 1e6 / end
-    if p.returncode or f"pc_game: frames {end} reached" not in p.stdout:
+    complete = f"pc_game: frames {end} reached" in p.stdout
+    if "--save-at" in args:
+        complete = any(row.startswith("pc_game: saved ") and "at pass=8000 " in row
+                       and row.endswith("result 0") for row in p.stdout.splitlines())
+    if p.returncode or not complete:
         raise RuntimeError((cmd, p.returncode, p.stdout[-400:], p.stderr[-800:]))
+    if compare:
+        print(next(row for row in p.stdout.splitlines() if row.startswith("history bytes ")))
     return elapsed, p.stdout
 
 
@@ -125,17 +140,26 @@ def compare():
     cut = twin("ruin", args, 4060, 0)
     rng = random.Random(20261222)
     script = WORK / "random.press"
-    script.write_text("".join(f"pass:{p} {rng.choice(['UP','LEFT','RIGHT','DOWN','CROSS','SQUARE','R1','L1'])},8\n"
-                              for p in range(1800, 3800, 12)))
-    cut |= twin("random", ["--no-card1", *NEW, "--press-file", script], 2600, 0)
-    for stage in (2, 4):
+    def presses(start, stop):
+        return "".join(f"pass:{p} {rng.choice(['UP','LEFT','RIGHT','DOWN','CROSS','SQUARE','R1','L1'])},8\n"
+                       for p in range(start, stop, 12))
+    intro = "".join(row for row in Path(args[-1]).read_text().splitlines(True)
+                    if row.startswith("pass:") and int(row.split(":")[1].split()[0]) < 1500)
+    script.write_text(intro + presses(1500, 2592))
+    cut |= twin("random", ["--no-card1", "--press-file", script], 2600, 0)
+    script.write_text(presses(5300, 8492))
+    for stage in (5, 3, 4):
         card = Path(f"build/pc/cards/n2-{stage}.mcd")
+        card.parent.mkdir(parents=True, exist_ok=True)
+        spawn = subprocess.check_output([sys.executable, "tools/pc/stage_spawns.py", "args",
+                                         str(stage), "auto"], text=True).split()
+        print("forged stage", stage, spawn, flush=True)
         _, text = run(GAME, [*NEW, "--save-at", "pass:8000", "0", "--save-card", card.name,
-                             "--save-stage", str(stage)], 10000)
+                             "--save-stage", str(stage), *spawn], 10000)
         if not card.is_file() or "result 0" not in text:
             raise ValueError("missing forged card")
         cut |= twin(f"stage{stage}", ["--card1", card, "--card1-scratch", *LOAD,
-                                     "--press-file", script], 4000, stage)
+                                     "--press-file", script], 8500, stage)
     if not cut:
         raise ValueError("no matched moving scene")
 
