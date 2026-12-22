@@ -755,19 +755,24 @@ def test_one_write_not_understood_ends_the_text_exemption(line):
     source = "void f(const char *text, int n, REC *r) {\n    char *rec = r->bytes;\n    const char *p = text, *q;\n    %s\n    use(p[4]);\n}" % line
     info = extentlint.byte_pointer_info
     assert "p" not in info(source.replace(line, "use(n);"))[0]                       # without the line it is text
-    if "strchr" in line:                                        # a pure search is a string cursor by the older rule of byte_pointer_info; the text rule alone:
-        assert "p" not in extentlint.text_pointers("void f(const char *text, int n, REC *r)", source.split("{", 1)[1],
-                                                   ["const char *text", " int n", " REC *r"], {"text", "rec", "p", "q"}, lambda e: e.startswith("strchr"))
+    if "strchr" in line or '"x"' in line:                       # string cursors and aliases by the older rules of byte_pointer_info; the text rule alone:
+        head, body = extentlint.blank_noncode(source).split("{", 1)
+        args = ["const char *text", " int n", " REC *r"]
+        text = lambda b: extentlint.text_pointers(head, b, args, {"text", "rec", "p", "q"}, lambda e: e.startswith("strchr"))
+        assert "p" in text(extentlint.blank_noncode(source.replace(line, "use(n);")).split("{", 1)[1])
+        assert "p" not in text(body)
         return
     hits = lint(source)
     assert any("offsets a byte view of a record" in h and "p[CONST]" in h for h in hits), hits
 
 
 @pytest.mark.parametrize("line", [
-    "argv = (char **)r;", "argv[1] = (char *)r;", "*argv = (char *)r;", "set(&argv, r);", "n = 0, argv = r->list;",
-], ids=["set", "element", "first-element", "address", "comma"])
+    "argv = (char **)r;", "argv[1] = (char *)r;", "*argv = (char *)r;", "set(&argv, r);", "n = 0, argv = r->list;", "*(argv + 1) = (char *)r;",
+    "set(&argv[1], r);", "argv[n]++;", "(argv[1]) = (char *)r;", "char **v = argv; v[1] = (char *)r;", "use((n, argv)[1] = (char *)r);",
+], ids=["set", "element", "first-element", "address", "comma", "offset", "element-address", "element-step", "element-parens", "alias", "comma-value"])
 def test_a_written_argument_vector_is_no_text_source(line):
-    source = "void f(int n, char **argv, REC *r) {\n    const char *p;\n    %s\n    p = argv[1];\n    use(p[4]);\n}"
+    # `argv[1]` itself is a hit outside `main` (an older rule), so the source reads `argv[n]`
+    source = "void f(int n, char **argv, REC *r) {\n    const char *p;\n    %s\n    p = argv[n];\n    use(p[4]);\n}"
     assert lint(source % "use(n);") == []
     hits = lint(source % line)
     assert any("p[CONST]" in h for h in hits), hits
@@ -780,3 +785,11 @@ def test_a_written_argument_vector_is_no_text_source(line):
 ], ids=["comma", "for", "for-comma", "condition", "add", "subtract", "argument", "chain", "parens", "branch", "reads", "member", "dot-member", "passed"])
 def test_every_known_write_of_text_keeps_the_exemption(line):
     assert lint("void f(const char *text, int n, REC *r) {\n    const char *p = text, *q;\n    %s\n    use(p[4]);\n}" % line) == []
+
+
+@pytest.mark.parametrize("line", [
+    "if (*argv[n] < '0' || *argv[n + 1] > '9') use(n);", "argv[n][0] = 0;", "*argv[n] = 0;", "parse(n, argv);", "parse(argv, n);", "if (argv[n] == NULL) use(n);",
+    "use(argv[n++]);", "asm_model(n);",
+], ids=["reads", "character", "first-character", "last-argument", "first-argument", "compare", "index-step", "asm-in-a-name"])
+def test_a_read_argument_vector_stays_a_text_source(line):
+    assert lint("void f(int n, char **argv, REC *r) {\n    const char *p;\n    %s\n    p = argv[n];\n    use(p[4]);\n}" % line) == []

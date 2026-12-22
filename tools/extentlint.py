@@ -974,17 +974,45 @@ def pointer_writes(name, body):
     return out
 
 
+def element_writes(name, body):
+    """True when BODY may store another pointer in an element of the `char **` NAME. Known harmless places: a read (`argv[i]`, `*argv[i]`), a stored
+    character (`argv[i][0] = 0`, `*argv[i] = 0`) and the bare name as one whole argument of a call (`f(argc, argv)`). Each other place may be a
+    store: `argv[i] = p`, `argv[i]++`, `&argv[i]`, `*argv`, `*(argv + i)`, an alias `v = argv`."""
+    for m in re.finditer(r"(?<![\w.])(?<!->)" + name + r"\b", body):
+        before, after = body[:m.start()].rstrip(" \t\n("), body[m.end():].lstrip()
+        if not after.startswith("["):
+            i, depth = m.start() - 1, 0
+            while i >= 0 and body[i] not in ";{}" and (depth or body[i] != "("):        # back to the parenthesis the name stands in
+                depth += (body[i] == ")") - (body[i] == "(")
+                i -= 1
+            word = re.search(r"(\w+)\s*$", body[:max(i, 0)]) if body[max(i, 0)] == "(" else None
+            if not (word and word.group(1) not in KEYWORDS and body[:m.start()].rstrip()[-1:] in "(," and after[:1] in (",", ")")):
+                return True
+            continue
+        depth = end = 0
+        for end, ch in enumerate(after):
+            depth += (ch == "[") - (ch == "]")
+            if depth == 0:
+                break
+        rest = after[end + 1:].lstrip(" \t\n)")
+        if rest.startswith("["):
+            continue
+        written = re.match(r"\+\+|--|(?:<<|>>|[-+*/%&|^])?=(?!=)", rest)
+        if re.search(r"(?<!&)(?:&&)*&$|\+\+$|--$", before) or written and not (written.group(0) == "=" and before.endswith("*") and "(" not in body[len(before):m.start()]):
+            return True
+    return False
+
+
 def text_pointers(head, body, args, charptrs, string_cursor):
     """The char pointers of a function that hold text, so that `out[0]` and `base + 1` are characters (m7-bindings20afix1):
     a `const char *` parameter, a `char *` parameter followed by its `size_t` size, and a local that is a cursor into one of them, into an
     argument (`argv[i]` of a `char **`) or into an environment string. Every place that writes such a pointer (`pointer_writes`) must be understood
     and give it text: one cast, one other pointer, one unknown call or form, and it is a byte pointer as before. So is a name declared twice with
     another type, and every name of a function with `typeof` or `asm` in it."""
-    if re.search(r"\b_*(?:typeof|asm|auto_type)", body):
+    if re.search(r"\b_*(?:typeof(?:_unqual)?|asm|auto_type)_*\b", body):
         return set()
     vectors = set(re.findall(r"\bchar\s*\*\s*(?:const\s*)?\*\s*(\w+)", head)) | set(re.findall(r"\bchar\s*\*\s*(\w+)\s*\[\s*\]", head))
-    vectors = {v for v in vectors if not pointer_writes(v, body)        # another vector, or a pointer stored in an element of this one
-               and not re.search(r"\*\s*(?:const\s+)?" + v + r"\b|\b" + v + r"\s*\[[^;]*?\]\s*=(?!=)", body)}
+    vectors = {v for v in vectors if not pointer_writes(v, body) and not element_writes(v, body)}
     params, values = set(), {}
     for i, arg in enumerate(args):
         m = re.fullmatch(r"\s*(const\s+)?char\s*(const\s*)?\*\s*(?:const\s+)?(\w+)\s*", arg)
