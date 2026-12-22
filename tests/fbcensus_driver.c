@@ -207,7 +207,7 @@ static void stages(void) {
 
 static void wrap(void) {
     u32 read[3] = {0xC0000000u, xy(1000, 500), xy(30, 20)};
-    u32 copy_src[4] = {0x80000000u, xy(1010, 300), xy(700, 100), xy(20, 4)};
+    u32 copy_src[4] = {0x80000000u, xy(1010, 300), xy(800, 300), xy(20, 4)};      /* to a place no page of this stream holds */
     u32 copy_dst[4] = {0x80000000u, xy(700, 400), xy(1010, 500), xy(20, 20)};
     u32 fill[3] = {0x02000000u, xy(1008, 484), xy(32, 4)};
 

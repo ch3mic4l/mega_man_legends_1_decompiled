@@ -182,13 +182,16 @@ def test_planted_fault_a_key_without_the_stage_is_seen(tmp_path):
 WRAP_ROWS = [
     ("CLUT", 0x64, one(1008, 100, 16, 1) + one(0, 100, 240, 1), None, 0x08A, (100 << 6) | 63, "display-last", BEFORE),
     ("COPY", 0x80, one(700, 400, 20, 20), ((1010, 500, 14, 12), (0, 500, 6, 12), (1010, 0, 14, 8), (0, 0, 6, 8)), 0, 0, "display-last", BEFORE),
-    ("COPY", 0x80, one(1010, 300, 14, 4) + one(0, 300, 6, 4), one(700, 100, 20, 4), 0, 0, "display", SHOWN),
+    ("COPY", 0x80, one(1010, 300, 14, 4) + one(0, 300, 6, 4), one(800, 300, 20, 4), 0, 0, "display", SHOWN),
     ("READ", 0xC0, ((1000, 500, 24, 12), (0, 500, 6, 12), (1000, 0, 24, 8), (0, 0, 6, 8)), None, 0, 0, "display-last", BEFORE),
     ("TEX", 0x64, one(0, 484, 8, 4), None, 0x110, 0, "drawn", (0, 484, 16, 4)),
     ("TEX", 0x64, one(36, 0, 8, 8), None, 0x10F, 0, "display-last", BEFORE),
     ("TEX", 0x64, one(506, 0, 6, 8) + one(256, 0, 74, 8), None, 0x104, 0, "display-last", BEFORE),
     ("UPLOAD", 0xA0, one(1000, 10, 24, 1) + one(0, 10, 8, 1), None, 0, 0, "display-last", BEFORE),
 ]
+
+
+WRAPPED_RUN = "            axis_add(o, base, 0, k >> shift, size);\n"      # the part of a box past its period (fbcensus.c, `axis`)
 
 
 def wide(rows):
@@ -206,10 +209,9 @@ def test_an_access_whose_wrapped_part_alone_lies_in_the_picture_is_a_case(driver
 
 @needs_gcc
 def test_planted_fault_a_census_that_cuts_at_the_edge_is_seen(tmp_path):
-    """The check above goes red when the split stops at the VRAM's edge (the census before the fix cut there)."""
-    old = ("    if (start + len > size) {\n        o->a[o->n] = (u16)start;\n        o->len[o->n++] = (u16)(size - start);\n"
-           "        len -= size - start;\n        start = 0;\n    }\n")
-    exe = mutant(tmp_path / "m", old, "    if (start + len > size) {\n        len = size - start;\n    }\n")
+    """The check above goes red when the split stops at the VRAM's edge (the census before the fix cut there): the run past the
+    period, 0..k, is left out."""
+    exe = mutant(tmp_path / "m", WRAPPED_RUN, "")
     _, rows = play(exe, "wrap", tmp_path)
     got = wide(rows)
     assert got != WRAP_ROWS and not any(r[0] == "UPLOAD" for r in got) and not any(r[0] == "CLUT" for r in got)
@@ -270,6 +272,7 @@ def test_parts_past_a_region_are_counted(tmp_path, world, capsys):
     """No real access needs more than six rectangles; with room for one, the wrapped accesses of the `wrap` stream lose parts and the
     hook says how many: the upload 1, the read 3, the copies 1 and 3, the page at the right edge 1, the two-part texture 1, the palette
     row 1, the fill 1 = 12 (the two display buffers do not wrap)."""
+    (tmp_path / "one").mkdir()
     exe = build_driver(tmp_path / "one", "-DFBCENSUS_MAX_PARTS=1")
     r = subprocess.run([str(exe), "wrap"], capture_output=True, text=True)
     assert r.returncode == 0
@@ -284,11 +287,12 @@ def test_parts_past_a_region_are_counted(tmp_path, world, capsys):
 # (fbcensus_access, the function the hook records with) against the words the software GPU really read or wrote. The driver sees
 # the GPU's side from outside it (tests/fbcensus_driver.c, "regions"): nothing in it is taken from the census or from gpu_soft's
 # own arithmetic. Exact kinds must be equal in every case; the upper-bound kinds (window, polygon, palette row: fbcensus.h) must
-# hold every pixel the GPU touched. The minimum of cases with more than one rectangle keeps the wraps in the sample.
+# hold every pixel the GPU touched. The minimum of cases with more than one rectangle keeps the wraps in the sample (under a
+# window the box lies between two coordinates of the page, so only a page at the VRAM's right edge gives two rectangles: few).
 SEED, ACCESSES = 20261222, 500
 REGION_KINDS = {            # kind: (every case equal, the fewest cases of more than one rectangle)
     "upload": (True, 100), "read": (True, 100), "copy": (False, 150), "fill": (True, 60), "rect15": (True, 40), "rect8": (True, 20),
-    "rect4": (True, 10), "window": (False, 5), "polygon": (False, 3), "clut4": (False, 0), "clut8": (False, 60),
+    "rect4": (True, 10), "window": (False, 3), "polygon": (False, 3), "clut4": (False, 0), "clut8": (False, 60),
 }
 REGION_LINE = re.compile(r"regions (\w+): (\d+) accesses, (\d+) of more than one rectangle, (\d+) equal, (\d+) without a pixel")
 
@@ -319,10 +323,13 @@ def test_the_regions_equal_the_software_gpus_pixels(driver):
 
 # One planted fault per rule of the split and of the commands' decoding: the comparison above must go red, at the kind named.
 REGION_FAULTS = {
-    "no wrap at the VRAM's edge": ("    if (start + len > size) {\n        o->a[o->n] = (u16)start;\n        o->len[o->n++] = (u16)(size - start);\n"
-                                   "        len -= size - start;\n        start = 0;\n    }\n",
-                                   "    if (start + len > size) {\n        len = size - start;\n    }\n", "upload"),
-    "the wrapped part one word short": ("        len -= size - start;\n", "        len -= size - start + 1u;\n", "upload"),
+    # a transfer wraps at its period (1024 x 512) in `axis`; a page past the VRAM's right edge wraps in `axis_add`
+    "no wrap at the VRAM's edge": (WRAPPED_RUN, "", "upload"),
+    "the wrapped part one word short": ("        u32 k = first + count - period - 1u;", "        u32 k = first + count - period - 2u;", "upload"),
+    "a page cut at the VRAM's right edge": ("    if (start + len > size) {\n        o->a[o->n] = (u16)start;\n        o->len[o->n++] = (u16)(size - start);\n"
+                                            "        len -= size - start;\n        start = 0;\n    }\n",
+                                            "    if (start + len > size) {\n        len = size - start;\n    }\n", "rect15"),
+    "the page's wrapped part one word short": ("        len -= size - start;\n", "        len -= size - start + 1u;\n", "rect15"),
     "a size of 0 is no size": ("    return (((size_word & 0xFFFFu) - 1u) & 0x3FFu) + 1u;", "    return size_word & 0x3FFu;", "upload"),
     "the height's field one bit wide": ("    return (((size_word >> 16) - 1u) & 0x1FFu) + 1u;", "    return (((size_word >> 16) - 1u) & 0x3FFu) + 1u;", "upload"),
     "the copy's destination from the source word": ("    vram_box(&a->b, &a->over, w[2] & 0x3FFu, (w[2] >> 16) & 0x1FFu, copy_w(w[3]), copy_h(w[3]));",
@@ -1034,7 +1041,7 @@ def test_no_writer_build_keeps_the_census_itself(driver, driver_no_writer, tmp_p
         got = []
         for name, d in (("with", driver), ("without", driver_no_writer)):
             r = subprocess.run([str(d), mode], capture_output=True, text=True)
-            assert (r.returncode, r.stderr) == (0, "") and r.stdout.startswith("# fbcensus 1 "), (mode, name)
+            assert (r.returncode, r.stderr) == (0, "") and r.stdout.startswith("# fbcensus 2 "), (mode, name)
             (tmp_path / name).mkdir(exist_ok=True)
             head, rows = play(d, mode, tmp_path / name)
             got.append((head, sorted((brief(row) for row in rows), key=repr)))
