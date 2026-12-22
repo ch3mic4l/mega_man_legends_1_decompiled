@@ -25,6 +25,11 @@ routes:
     frames: 7700
     marks: ["cd:9+20 title=2", "cd:14+68 msg=1", "cd:20+140 msg=1", "cd:21+130 msg=0 gmode=3", "cd:21+1000 area=1", "cd:24+300 gmode=9 hp=-10",
             "cd:28+1400 stage=7", "cd:30+1290 title=5", "cd:32+300 stage=3 hp=80"]
+    unequal:
+      - at: ["cd:20+140"]
+        fields: [player+0x98..0x9B, player+0xA4..0xA7, player+0xFC..0xFF, player+0x100..0x103, player+0x1C8..0x427]
+        why: the player's standing animation (its two entries and hold counts, the bones' matrices and points) runs on through the waits of the
+          talk's reads, which end up to a pass apart; the same player is at other passes of the talk without the option, and equal again from cd:21+5 on
   door:
     what: Continue, a walk, a door into the next area
     press: config/pc_options_door.press
@@ -36,6 +41,11 @@ routes:
     frames: 8500
     marks: ["cd:9+1340 title=5", "cd:11+1900 stage=3 gmode=3", "cd:13+1700 gmode=5 ask=1", "cd:13+3900 gmode=5 ask=8", "cd:13+4400 gmode=5 ask=0"]
     card_files: 3
+    unequal:
+      - at: ["cd:13+1700", "cd:13+3900", "cd:13+4400"]
+        fields: [player+0x98..0x9B, player+0xA4..0xA7, player+0xFC..0xFF, player+0x100..0x103, player+0x1C8..0x427, rand_calls]
+        why: the support car's screen opens with a loading screen that waits for the second of the two picture buffers (Load_screen_begin_step), so
+          with other loads before it the game runs a pass more or less first, and the player's standing animation and rand() are a step further, then stand
   load:
     what: in the same home after `save`, Continue from the file it wrote, a turn and a step, a second save
     press: config/pc_options_load.press
@@ -43,3 +53,8 @@ routes:
     marks: ["cd:9+1340 title=5", "cd:11+1390 z=1687", "cd:13+1700 gmode=5 ask=1", "cd:13+4020 gmode=5 ask=8", "cd:13+4500 gmode=5 ask=0"]
     after: save
     card_files: 4
+    unequal:
+      - at: ["cd:13+1700", "cd:13+4020", "cd:13+4500"]
+        fields: [player+0x98..0x9B, player+0xA4..0xA7, player+0xFC..0xFF, player+0x100..0x103, player+0x1C8..0x427, rand_calls]
+        why: the support car's screen opens with a loading screen that waits for the second of the two picture buffers (Load_screen_begin_step), so
+          with other loads before it the game runs a pass more or less first, and the player's standing animation and rand() are a step further, then stand

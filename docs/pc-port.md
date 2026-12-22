@@ -2355,7 +2355,9 @@ a new option joins by itself; the test stops until `src/pc/features/options/opti
 
 A row is held to the weakest kind of its options, and its drawing options are also taken out once: the rest has to run the same on every pass.
 The routes and their marks are `config/pc_options_routes.yaml`. Every press and mark is a `cd:N+K` moment ("Scripted input"), because a run
-that loads faster is at another pass at the same place of the game. The recorder (`tools/pc/optionpairs_observer.c`) is linked into the built
+that loads faster is at another pass at the same place of the game. A mark also says what the route shows there (`"cd:11+300 area=2"`), checked in
+every run, the defaults too. What a wait moves is left out of the comparison: everywhere (`waits:`), or at named marks of one route
+(`unequal:`), a field or bytes of the player's or the game's record (`player+0xA..0xB`), each with its reason. The recorder (`tools/pc/optionpairs_observer.c`) is linked into the built
 program; it hashes the memory at every top of the frame loop and reads every 31st picture back from the window.
 
 **It does not see** the values inside a range (ends and default only), three options that fail only together where no row holds all three, the

@@ -116,7 +116,7 @@ def split_mark(mark):
 
 
 def load_routes(path=ROUTES, root=ROOT):
-    """The routes in order: name, press file, presses, frames, marks, unequal {field: why}, after, card_files."""
+    """The routes in order: name, press file, presses, frames, marks, unequal [{at: [cd:N+K], fields: [...], why}], after, card_files."""
     doc = load_yaml(path, ["card", "routes", "waits"])
     routes = {}
     for name, e in doc["routes"].items():
@@ -128,8 +128,13 @@ def load_routes(path=ROUTES, root=ROOT):
             raise SetupError(f"{path}: {name}: every press and mark is a cd:N+K moment, or a run that loads faster cannot follow it")
         if e.get("after") and e["after"] not in routes:
             raise SetupError(f"{path}: {name}: it runs after a route that is not above it")
-        routes[name] = {**e, "presses": len(presses), "unequal": e.get("unequal") or {}}
-    for name, why in [*doc["waits"].items(), *(u for r in routes.values() for u in r["unequal"].items())]:
+        moments = [split_mark(m)[0] for m in e["marks"]]
+        unequal = e.get("unequal") or []
+        for u in unequal:
+            if set(u) != {"at", "fields", "why"} or not u["at"] or not u["fields"] or not set(u["at"]) <= set(moments):
+                raise SetupError(f"{path}: {name}: unequal: want at (moments of the route's marks), fields and why")
+        routes[name] = {**e, "presses": len(presses), "unequal": unequal}
+    for name, why in [*doc["waits"].items(), *((f, u["why"]) for r in routes.values() for u in r["unequal"] for f in u["fields"])]:
         part = PART.fullmatch(name)
         if not str(why or "").strip() or not (part or re.fullmatch(r"\w+", name)) or part and int(part[2], 16) > int(part[3], 16):
             raise SetupError(f"{path}: {name}: want a field or player+0xA..0xB / game+0xA..0xB, and a why")
@@ -512,14 +517,13 @@ def not_shown(run, route):
 
 def at_marks(run, ref, route, waits):
     out = []
-    left = {*waits, *route["unequal"]}
     for mark in (split_mark(m)[0] for m in route["marks"]):
         cd, since = MOMENT.fullmatch(mark).groups()
         a, b = (next((p for p in r["passes"] if (p["cd"], p["since"]) == (cd, since)), None) for r in (run, ref))
         if a is None or b is None:
             out.append(f"GAP: the mark {mark} was not reached {'with' if a is None else 'without'} the options")
             continue
-        off = []
+        off, left = [], {*waits, *(f for u in route["unequal"] if mark in u["at"] for f in u["fields"])}
         for k in b:
             if k not in left and a.get(k) != b[k]:
                 parts = parts_off(run, ref, mark, k, left) if k in ("player", "game") else None

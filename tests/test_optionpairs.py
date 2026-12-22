@@ -124,6 +124,29 @@ def test_a_routes_file_that_is_not_sure_stops(tmp_path, change):
         op.load_routes(path, tmp_path)
 
 
+@pytest.mark.parametrize("unequal,good", [
+    ("{at: ['cd:1+1'], fields: [ram, player+0x9..0xA], why: x}", True), ("{at: ['cd:1+2'], fields: [ram], why: x}", False),
+    ("{at: [], fields: [ram], why: x}", False), ("{at: ['cd:1+1'], fields: [], why: x}", False), ("{at: ['cd:1+1'], fields: [ram], why: ''}", False),
+    ("{at: ['cd:1+1'], fields: [player+0x9], why: x}", False), ("{at: ['cd:1+1'], fields: [ram]}", False), ("{fields: [ram], why: x}", False)])
+def test_what_a_route_leaves_out_names_its_marks(tmp_path, unequal, good):
+    (tmp_path / "p.press").write_text("cd:1+1 START\n")
+    path = tmp_path / "r.yaml"
+    path.write_text(f"version: 1\ncard: {{}}\nwaits: {{}}\nroutes: {{a: {{press: p.press, frames: 9, marks: ['cd:1+1 area=1'], unequal: [{unequal}]}}}}")
+    if good:
+        assert op.load_routes(path, tmp_path)[1]["a"]["unequal"][0]["at"] == ["cd:1+1"]
+    else:
+        with pytest.raises(op.SetupError):
+            op.load_routes(path, tmp_path)
+
+
+def test_a_field_is_left_out_at_its_mark_only():
+    a, b = made(rng="1", vblank=9), made(rng="2", vblank=9)
+    for run in (a, b):
+        run["passes"].append({**run["passes"][0], "pass": "2", "cd": "2"})
+    found = op.at_marks(b, a, {**ROUTES["r"], "marks": ["cd:1+1", "cd:2+1"]}, WAITS)
+    assert found == ["mark cd:2+1: 1 differ: rng 1 -> 2"]
+
+
 def test_a_mark_and_what_it_shows():
     assert op.split_mark("cd:9+20 title=2 hp=-10") == ("cd:9+20", {"title": "2", "hp": "-10"})
 
@@ -151,7 +174,7 @@ def test_the_bytes_of_a_mark():
 
 # --- the judging, on made-up runs ---------------------------------------------------------------------------------------------------------------
 
-ROUTES = {"r": {"marks": ["cd:1+1"], "unequal": {"rng": "why"}}}
+ROUTES = {"r": {"marks": ["cd:1+1"], "unequal": [{"at": ["cd:1+1"], "fields": ["rng"], "why": "w"}]}}
 WAITS = {"pass": "w", "vblank": "w"}
 
 
