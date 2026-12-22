@@ -179,6 +179,7 @@
 #include "../psyq/libsnd_seq.h"
 #include "wav_out.h"
 #include "user_config.h"
+#include "../features/input/input.h"
 #ifdef PC_GAME_LAUNCHER
 #include "../launcher/desktop_install.h"
 #include "../launcher/launcher.h"
@@ -1327,7 +1328,22 @@ int main(int argc, char **argv) {
             if (user_config.gamepad[i][0] != 0 && pc_video_bind(1, (u16)(1u << i), user_config.gamepad[i]) != 0) {
                 fprintf(stderr, "pc_game: config %s: invalid gamepad.%s; using default\n", user_paths.config, pc_user_button_name(i));
             }
+            if (user_config.mouse[i][0] != 0 && pc_input_bind_mouse(1u << i, user_config.mouse[i]) != 0) {
+                fprintf(stderr, "pc_game: config %s: invalid mouse.%s; using default\n", user_paths.config, pc_user_button_name(i));
+            }
         }
+        if (user_config.keyboard_ok[0] != 0 && pc_video_bind(0, PC_INPUT_OK_BIT, user_config.keyboard_ok) != 0) {
+            fprintf(stderr, "pc_game: config %s: invalid keyboard.ok; using default\n", user_paths.config);
+        }
+        if (user_config.gamepad_ok[0] != 0 && pc_video_bind(1, PC_INPUT_OK_BIT, user_config.gamepad_ok) != 0) {
+            fprintf(stderr, "pc_game: config %s: invalid gamepad.ok; using default\n", user_paths.config);
+        }
+        if (user_config.mouse_ok[0] != 0 && pc_input_bind_mouse(PC_INPUT_OK_BIT, user_config.mouse_ok) != 0) {
+            fprintf(stderr, "pc_game: config %s: invalid mouse.ok; using default\n", user_paths.config);
+        }
+        pc_input_settings(&(PcInputSettings){
+            .mouse_sensitivity = user_config.mouse_sensitivity, .stick_sensitivity = user_config.stick_sensitivity,
+            .mouse_invert_y = user_config.mouse_invert_y, .stick_invert_y = user_config.stick_invert_y});
         if (!disc_option) {
             if (user_config.disc[0] == 0) {
                 /* one line: what was found (a new settings file, or one without a disc), where it is, what to set, the guide */
