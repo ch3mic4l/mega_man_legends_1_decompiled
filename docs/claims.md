@@ -981,6 +981,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane6 | m7-mirrorpush1 r1: m7-mirrorpush1 r1 (task): tools/mjs/mirrorpush.py, tools/mjs/reportlint_job.py, tools/mjs/reportlint_entry.py, tools/mjs/namepreflight_job.py, tools/mjs/namepreflight_entry.py, tools/mjs/fnlcensus_job.py, tools/mjs/gate.py, tools/mjslog.py, tests/test_mirrorpush.py, tests/test_reportlint_inputs.py, tests/test_namepreflight_job.py, tests/test_fnlcensus_job.py, tests/test_mjs_gate.py, tests/test_mjslog.py, docs/mjs.md, docs/commands.md, docs/commands/mjs.md, docs/lane-rules.md; docs/commands/reports.md; tests/test_gitrec.py | released |
 | lane6 | m7-mirrorpush1fix1 r1: m7-mirrorpush1fix1 r1 (task): docs/claims.md (own row), tools/mjs/mirrorpush.py, tools/mjs/reportlint_job.py, tools/mjs/reportlint_entry.py, tools/mjs/namepreflight_job.py, tools/mjs/namepreflight_entry.py, tools/mjs/fnlcensus_job.py, tests/test_mirrorpush.py, tests/test_reportlint_inputs.py, tests/test_namepreflight_job.py, tests/test_fnlcensus_job.py, tests/test_gitrec.py, docs/mjs.md | released |
 | lane8 | m7-interpresolve20a r1: src/pc/features/interp/resolve.c, src/pc/features/interp/resolve.h, tests/test_interp_resolve.py, tests/interp_resolve.c, docs/design-2.0/interpolation.md; local test: lane tip (orchestrator) | live |
+| lane8 | m7-vkprim20afix2 r1: docs/claims.md (own row), src/pc/gpusoft/sweeps.c, config/pc_vram_acknowledged.yaml, docs/pc-redux.md, local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
