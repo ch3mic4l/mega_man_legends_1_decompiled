@@ -921,12 +921,70 @@ def conditional_values(expr):
     return [expr]
 
 
+UNREAD = "?"                                                              # a value or a write the text rule does not understand: never text
+
+
+def value_at(text, i):
+    """The assigned value that starts at TEXT[I]: up to the first `,` `;` `)` `]` `}` outside every bracket, or the `:` of a conditional around the assignment."""
+    depth = marks = 0
+    for j in range(i, len(text)):
+        ch = text[j]
+        if depth == 0 and (ch in ",;)]}" or ch == ":" and marks == 0):
+            return text[i:j].strip() or UNREAD
+        depth += (ch in "([{") - (ch in ")]}")
+        if depth == 0:
+            marks += (ch == "?") - (ch == ":")
+    return UNREAD
+
+
+def pointer_writes(name, body):
+    """Every value the pointer NAME is given in BODY (no comments, no string contents), one entry per place that writes it, wherever the place stands
+    (a statement, a `for` head, a condition, an argument, after a comma). A move inside its object (`p++`, `--p`, `p += n`) gives none. Each other form,
+    `&p` and a write through a macro (`M(p) = x`) among them, gives UNREAD (m7-bindings20afix2: the rule lists what it knows, not what it refuses)."""
+    out = []
+    for m in re.finditer(r"(?<![\w.])(?<!->)" + name + r"\b", body):
+        a, b, called = m.start(), m.end(), False
+        while True:                                             # `((p))` is `p`; the parentheses of `f(p)` are not redundant
+            before, after = body[:a].rstrip(), body[b:]
+            if not (before.endswith("(") and after.lstrip().startswith(")")):
+                break
+            a, b = len(before) - 1, b + after.index(")") + 1
+            word = re.search(r"(\w+)\s*$", before[:-1])
+            if word and word.group(1) not in KEYWORDS:
+                called = True
+                break
+        before, after = body[:a].rstrip(), body[b:].lstrip()
+        op = re.match(r"\+\+|--|(?:<<|>>|[-+*/%&|^])?=(?!=)", after)
+        if called:
+            if op:
+                out.append(UNREAD)
+            continue
+        if re.search(r"(?<!&)(?:&&)*&$", before):
+            out.append(UNREAD)
+        if not op or op.group(0) in ("++", "--"):
+            continue
+        value = value_at(body, len(body) - len(after) + op.end())
+        if op.group(0) in ("+=", "-="):
+            if not re.fullmatch(r"\w+", value):
+                out.append(UNREAD)
+        elif op.group(0) != "=":
+            out.append(UNREAD)
+        elif not (before.endswith("*") and before[:-1].rstrip()[-1:] in ("", ";", "{", "}", ")")):     # `*out = 0;` stores a character
+            out.append(value)
+    return out
+
+
 def text_pointers(head, body, args, charptrs, string_cursor):
     """The char pointers of a function that hold text, so that `out[0]` and `base + 1` are characters (m7-bindings20afix1):
     a `const char *` parameter, a `char *` parameter followed by its `size_t` size, and a local that is a cursor into one of them, into an
-    argument (`argv[i]` of a `char **`) or into an environment string. Every value such a pointer is given must be text too: one cast, one
-    other pointer or one unknown call, and it is a byte pointer as before. So is a name declared twice with another type, or passed as `&name`."""
+    argument (`argv[i]` of a `char **`) or into an environment string. Every place that writes such a pointer (`pointer_writes`) must be understood
+    and give it text: one cast, one other pointer, one unknown call or form, and it is a byte pointer as before. So is a name declared twice with
+    another type, and every name of a function with `typeof` or `asm` in it."""
+    if re.search(r"\b_*(?:typeof|asm|auto_type)", body):
+        return set()
     vectors = set(re.findall(r"\bchar\s*\*\s*(?:const\s*)?\*\s*(\w+)", head)) | set(re.findall(r"\bchar\s*\*\s*(\w+)\s*\[\s*\]", head))
+    vectors = {v for v in vectors if not pointer_writes(v, body)        # another vector, or a pointer stored in an element of this one
+               and not re.search(r"\*\s*(?:const\s+)?" + v + r"\b|\b" + v + r"\s*\[[^;]*?\]\s*=(?!=)", body)}
     params, values = set(), {}
     for i, arg in enumerate(args):
         m = re.fullmatch(r"\s*(const\s+)?char\s*(const\s*)?\*\s*(?:const\s+)?(\w+)\s*", arg)
@@ -934,21 +992,22 @@ def text_pointers(head, body, args, charptrs, string_cursor):
             params.add(m.group(3))
     for n in charptrs:
         types = re.findall(r"\b(\w+)\s*(\*[\s*]*)(?:const\s+)?" + n + r"\b", head + ";" + body)
-        if any(ty != "char" or stars.count("*") > 1 for ty, stars in types if ty not in KEYWORDS) or re.search(r"(?<!&)(?:&&)*&\s*" + n + r"\b", body):
+        if any(ty != "char" or stars.count("*") > 1 for ty, stars in types if ty not in KEYWORDS):
             continue
-        given = []
-        for m in re.finditer(r"(?<![\w.>])" + n + r"\s*=(?!=)\s*([^;{}]*)", body):
-            before = body[:m.start()].rstrip()
-            if before.endswith("*") and before[:-1].rstrip()[-1:] in ("", ";", "{", "}", ")"):
-                continue                                        # `*out = 0;` stores a character
-            given += conditional_values(split_top(m.group(1))[0])
+        given = [v for w in pointer_writes(n, body) for v in conditional_values(w)]
         if n in params or given:
             values[n] = given
     texts = set(values)
 
     def is_text(value):
-        if value in ("NULL", "0") or value.startswith('"') or string_cursor(value) or re.match(r"(?:SDL_)?getenv\s*\(", value):
+        if value in ("NULL", "0") or re.fullmatch(r'(?:"[^"]*"\s*)+', value):
             return True
+        call = re.match(r"(?:SDL_)?getenv\s*\(", value)
+        if call:
+            return close_paren(value, call.end() - 1) == len(value) - 1
+        if string_cursor(value):
+            base = re.match(r"(?:" + STRING_SEARCH + r"\s*\(|[(\s])*(\w+)", value).group(1)
+            return base in texts or base not in charptrs        # not a char pointer: a char array
         m = re.fullmatch(r"(\w+)\s*(?:[-+]\s*\w+)?", value)
         item = re.fullmatch(r"(\w+)\s*\[[^\[\]]*\]", value)
         return bool(m and m.group(1) in texts or item and item.group(1) in vectors)

@@ -718,3 +718,65 @@ def test_text_is_no_record_view(source):
 def test_the_nearest_record_views_still_hit(source, view):
     hits = lint(source)
     assert any("offsets a byte view of a record" in h and view in h for h in hits), hits
+
+
+# --- m7-bindings20afix2 r1: the exemption needs every write of the pointer to be a form the rule knows ----------------------------------------
+
+@pytest.mark.parametrize("line", [
+    "p = text, p = (char *)r;",                                 # bindings20afix1 review #1
+    "for (p = text; n; n--, p = (char *)r) use(n);",
+    "for (p = text, p = (char *)r; n; n--) use(n);",
+    "if ((p = (char *)r) != NULL) use(n);",
+    "while (n && (p = r->bytes)) n--;",
+    "set(&p, r);",
+    "set(&(p), r);",
+    "set(n, &((p)));",
+    "use(next(n, p = (char *)r));",
+    "use(n ? p = (char *)r : text);",
+    "q = p = (char *)r;",
+    "(p) = (char *)r;",
+    "if (n) (p) = (char *)r;",
+    "else_of(n); if (n) use(n); else (p) = (char *)r;",
+    "LVALUE(p) = (char *)r;",
+    "p += (char *)r - p;",
+    "p -= p - r->bytes;",
+    "p ^= n;",
+    "p = n ? text, (char *)r : text;",
+    "p = \"x\" + ((char *)r - text);",
+    "p = getenv(\"HOME\") + (r->bytes - text);",
+    "p = strchr(rec, ':');",                                    # a search over a pointer that is no text
+    "asm(\"\" : \"=r\"(p) : \"r\"(r));",
+    "typeof(text) *p = r;",
+    "p =\n#ifdef X\n    text\n#else\n    (char *)r\n#endif\n    ;",
+], ids=["comma", "for-step", "for-start", "condition", "loop-condition", "address", "address-parens", "address-2-parens", "nested-call", "branch", "chain",
+        "parens", "parens-after-if", "parens-after-else", "macro", "add-difference", "subtract-difference", "other-operator", "comma-in-branch",
+        "literal-offset", "getenv-offset", "search-of-a-record", "asm", "typeof", "preprocessor"])
+def test_one_write_not_understood_ends_the_text_exemption(line):
+    source = "void f(const char *text, int n, REC *r) {\n    char *rec = r->bytes;\n    const char *p = text, *q;\n    %s\n    use(p[4]);\n}" % line
+    info = extentlint.byte_pointer_info
+    assert "p" not in info(source.replace(line, "use(n);"))[0]                       # without the line it is text
+    if "strchr" in line:                                        # a pure search is a string cursor by the older rule of byte_pointer_info; the text rule alone:
+        assert "p" not in extentlint.text_pointers("void f(const char *text, int n, REC *r)", source.split("{", 1)[1],
+                                                   ["const char *text", " int n", " REC *r"], {"text", "rec", "p", "q"}, lambda e: e.startswith("strchr"))
+        return
+    hits = lint(source)
+    assert any("offsets a byte view of a record" in h and "p[CONST]" in h for h in hits), hits
+
+
+@pytest.mark.parametrize("line", [
+    "argv = (char **)r;", "argv[1] = (char *)r;", "*argv = (char *)r;", "set(&argv, r);", "n = 0, argv = r->list;",
+], ids=["set", "element", "first-element", "address", "comma"])
+def test_a_written_argument_vector_is_no_text_source(line):
+    source = "void f(int n, char **argv, REC *r) {\n    const char *p;\n    %s\n    p = argv[1];\n    use(p[4]);\n}"
+    assert lint(source % "use(n);") == []
+    hits = lint(source % line)
+    assert any("p[CONST]" in h for h in hits), hits
+
+
+@pytest.mark.parametrize("line", [
+    "p = text, p = text + 1;", "for (p = text; *p; p++) use(*p);", "for (p = text; *p; ++p, n--) use(*p);", "if ((p = strchr(text, ':')) != NULL) use(n);",
+    "p += n;", "p -= 2;", "use(p = text);", "q = p = text;", "(p) = text;", "use(n ? p = text : text);", "if (n && *p == 0 && p != text) use(p);",
+    "r->p = (char *)r;", "r.p = (char *)r;", "use(strlen(p));",
+], ids=["comma", "for", "for-comma", "condition", "add", "subtract", "argument", "chain", "parens", "branch", "reads", "member", "dot-member", "passed"])
+def test_every_known_write_of_text_keeps_the_exemption(line):
+    assert lint("void f(const char *text, int n, REC *r) {\n    const char *p = text, *q;\n    %s\n    use(p[4]);\n}" % line) == []
