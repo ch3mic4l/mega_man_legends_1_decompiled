@@ -291,10 +291,15 @@ detection does not read it, but the list of drawn areas printed for those replay
 
 **Limits.** (1) The builder of an ordering-table packet is its address, and every case found lies in a frame's primitive buffer, so
 the table below names the functions from the code (the only callers of `SetDrawMove`, the one writer of a 15-bit page word that
-points at a display buffer), not from the hook. (2) A box is cut at the VRAM edge and at U or V 255 (no wrap is followed), and under
+points at a display buffer), not from the hook. A row carries the stage of its first occurrence in a replay, so the stage lists
+below, and the overlay symbol file a packet is looked up in, are first-occurrence figures. (2) A box is cut at the VRAM edge and at U or V 255 (no wrap is followed), and under
 a texture window the whole page stands for the box. (3) The census covers what the replays visit: all 31 stages (0 to 30) were
 visited; `long-play` (the replay ran past the check's 1,800 s with the census on) and `support-continue-save3` (its parent
-`support-save2` failed its card check in the census run; the parent's own table was written and is counted) gave no table. The hook records
+`support-save2` failed its card check in the census run; the parent's own table was written and is counted) gave no table. Run again by themselves
+with a longer limit (MJS 261222-072705-68727f at `6ce2d01d19`), `long-play` gave its table: 483,061 frames, no row of any class;
+`support-save2` failed the same card check with and without the census there, so not because of the hook. The stage is the game's
+stage byte read at every frame, whether or not a stage is loaded: the value it holds before the first stage loads counts as a visit
+(so "stage 0 visited" also rests on the replay list, which has replays that play in it). The hook records
 the stage, not the screen, so coverage by screen is only what the replay list says (title, the options menu, pause, shops, save and
 Continue, game over, the ending and the epilogue of stage 30 are in it); whether the map, the status and item screens and each movie
 were on screen is not measured.
