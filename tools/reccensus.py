@@ -26,7 +26,10 @@ MASK = re.compile(r'/\*.*?\*/|//[^\n]*|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'', 
 PARAM = re.compile(r'\(\s*(?:const\s+)?(\w+)\s*\*\s*(\w+)\s*[,)]')
 OFFSET = re.compile(r'\(u8 \*\)(\w+) \+ (0x[\da-fA-F]+)\b')
 PAIR = re.compile(r'\*\((u16|s16|u32|s32) \*\)&(\w+)->(state|anim_id|f15C)\b')
-HEAD = {'state': 'f0B', 'anim_id': 'prev_anim_id', 'f15C': 'f15E', 'fBC': 'fBE'}
+HEAD = {'state': 'f0B', 'anim_id': 'prev_anim_id', 'f15C': 'f15E', 'fBC': 'fBE', 'vel_x': 'vel_y'}
+# STG_REC_0C4_GENERIC, STG_REC_180_GENERIC and the tail from STG_REC_308
+# through sizeof(StgRec). Bounds describe storage, not a proven member type.
+REGIONS = ((0xC4, 0xCC), (0x180, 0x2C8), (0x308, 0x574))
 
 
 @dataclass(frozen=True, order=True)
@@ -38,6 +41,37 @@ class Site:
     form: str
     group: str
     text: str
+    reason: str = ''
+
+
+def unknown_reason(code, param, local):
+    if not code.strip():
+        return 'prose'
+    offsets = OFFSET.findall(code)
+    if len(offsets) > 1 or ('SCRATCHPAD(' in code and (offsets or '->' in code)):
+        return 'mixed'
+    if len(offsets) == 1:
+        var, off = offsets[0]
+        if param == ('StgRec', var):
+            n = int(off, 16)
+            # Keep the shared head's smaller replaceable views separate.
+            for lo, hi in ((0, 0x2C), (0x2C, 0x38), (0x38, 0x48), (0x48, 0x4C),
+                           (0x4C, 0x90), (0x90, 0xAC), (0xAC, 0xC4),
+                           (0xCC, 0x180), (0x2C8, 0x308)):
+                if lo <= n < hi:
+                    return f'incoming-{lo:X}-{hi-1:X}'
+            return 'incoming-other'
+        if var in local:
+            return 'local-offset'
+        return 'other-offset'
+    bases = set(re.findall(r'(\w+)->', code))
+    if len(bases) > 1:
+        return 'mixed'
+    if bases & local:
+        return 'local-member'
+    if param and bases == {param[1]}:
+        return 'incoming-member'
+    return 'unresolved'
 
 
 def classify(line, code, param, form):
@@ -60,7 +94,7 @@ def classify(line, code, param, form):
         return 'pair'
     if len(offsets) == 1:
         var, off = offsets[0]
-        if param == ('StgRec', var) and 0x350 <= int(off, 16) < 0x574:
+        if param == ('StgRec', var) and any(lo <= int(off, 16) < hi for lo, hi in REGIONS):
             return 'kind'
         if param in [('PL_WORK', var), ('SceneRec', var), ('TitleCtl', var)]:
             return 'other'
@@ -75,7 +109,37 @@ def classify(line, code, param, form):
     return 'UNKNOWN'
 
 
-def scan(path, text, layouts, tables):
+def indexed_calls(block, bases):
+    """Account even for unsupported spellings. Defer gaps until we know ownership."""
+    for start in re.finditer(r'\bPS1_FN\s*\(', block):
+        depth = 1
+        for end in range(start.end(), len(block)):
+            depth += (block[end] == '(') - (block[end] == ')')
+            if not depth or block[end] == ';':
+                break
+        expr = block[start.end():end].partition(',')[2].strip()
+        if '[' not in expr:
+            continue
+        table = re.fullmatch(r'(\w+)\s*\[.+\]', expr, re.S)
+        if not table:
+            table = re.fullmatch(r'PS1_P\(u32, (\w+)\[\w+->f03\]\)\[\w+->f08\]', expr)
+        tail = block[end+1:].lstrip()
+        if tail.startswith(';'):
+            assignment = re.search(r'\b(\w+)\s*=\s*$', block[:start.start()])
+            if assignment:
+                uses = list(re.finditer(r'\b' + assignment[1] + r'\s*\(', tail))
+                if len(uses) == 1:
+                    tail = tail[uses[0].end()-1:]
+        arg = re.match(r'\(\s*(?:(\()?\(\w+\s*\*\)\s*)?(\w+)(?(1)\))\s*[,)]', tail)
+        if not depth and expr.startswith('PS1_P(') and not table and not re.search(r'\w+\s*\[', expr):
+            yield start.start(), expr, 'computed'
+        elif depth or not table or not arg or not bases:
+            yield start.start(), expr, 'GAP'
+        else:
+            yield start.start(), table[1], 'follow' if arg[2] in bases else 'other-object'
+
+
+def scan(path, text, layouts, tables, ledger=None):
     raw = text.split('\n')
     clean = MASK.sub(lambda m: re.sub(r'[^\n]', ' ', m[0]), text).split('\n')
     owners, views = {}, defaultdict(set)
@@ -85,37 +149,40 @@ def scan(path, text, layouts, tables):
         block = '\n'.join(clean[first:last+1])
         p = PARAM.search(block.partition('{')[0])
         param = p.groups() if p else None
+        bases = set()
         if param:
             typ, var = param
-            alias = re.search(r'\bStgRec \*(\w+) = \(StgRec \*\)' + var + r';', block)
             bases = {var}
-            if alias and not re.search(r'\b' + alias[1] + r'\s*=(?!=)', block[alias.end():]):
-                bases.add(alias[1])
-                param = ('StgRec', alias[1])
+            for alias in re.finditer(r'\b(\w+) \*(\w+) = (?:\(\w+ \*\))?' + var + r';', block):
+                if not re.search(r'\b' + alias[2] + r'\s*=(?!=)', block[alias.end():]):
+                    bases.add(alias[2])
+                    if alias[1] == 'StgRec':
+                        param = ('StgRec', alias[2])
+            # Local macro immediately above the definition in st05/stage_objects.c.
+            if (path.parent.name, name) == ('st05', 'Stg_eighth_scale_actor_frame_update'):
+                bases.add('OBJ')
             casts = re.findall(r'\(\s*(\w+)\s*\*\s*\)\s*(\w+)\b', block)
             views[name].update(({typ} | {t for t, v in casts if v in bases}) & layouts)
-            # A named state array called on the very same slot. Never infer
-            # ownership from a helper call or from a spawned actor.
-            for table, arg in re.findall(
-                    r'PS1_FN\(\w+,\s*(\w+)\[[^;\n]+?\]\)\((?:\(\w+ \*\))?(\w+)\s*[,)]', block):
-                if arg in bases:
-                    tables[path.parent.name, name].add(table)
-            for table, arg in re.findall(
-                    r'PS1_FN\(\w+, PS1_P\(u32, (\w+)\[\w+->f03\]\)\[\w+->f08\]\)\((\w+)[,)]', block):
-                if arg in bases:
-                    tables[path.parent.name, name].add(table)
+        key = path.parent.name, name
+        for pos, table, action in indexed_calls(block, bases):
+            if action == 'follow':
+                tables[key].add(table)
+            if ledger is not None:
+                ledger[key].append((str(path), first+1+block.count('\n', 0, pos), table, action))
+        local = set(re.findall(r'^\s*\w+\s+\*(\w+)\s*[=;]', block.partition('{')[2], re.M)) - bases
         for i in range(first, last+1):
-            owners[i] = name, param
+            owners[i] = name, param, local
     sites = []
     for i, (line, code) in enumerate(zip(raw, clean)):
-        owner, param = owners.get(i, ('-', None))
+        owner, param, local = owners.get(i, ('-', None, set()))
         tokens = [(m.start(), m[0].rstrip(' (')) for m in CALL.finditer(code)]
         if 'PS1-layout' in line:
             tokens.append((line.index('PS1-layout'), 'tag'))
         for pos, form in sorted(tokens):
             group = classify(line, code if form == 'tag' else code[pos:], param, form)
-            sites.append(Site(str(path), i+1, pos+1, owner, form, group, line.strip()))
-    return sites, views, {name for name, _ in owners.values()}
+            reason = unknown_reason(code, param, local) if group == 'UNKNOWN' else ''
+            sites.append(Site(str(path), i+1, pos+1, owner, form, group, line.strip(), reason))
+    return sites, views, {owner[0] for owner in owners.values()}
 
 
 def check_counts(text, sites):
@@ -149,7 +216,7 @@ def sample(sites):
     return selected
 
 
-def render(rows, sites, views, mode):
+def render(rows, sites, views, mode, calls=()):
     index = defaultdict(list)
     for site in sites:
         unit = Path(site.path).parent.name
@@ -162,9 +229,11 @@ def render(rows, sites, views, mode):
             by_unit[unit].update(index[source, fn])
     if mode == 'sample':
         for s in sample(selected):
-            print(s.group, f'{s.path}:{s.line}:{s.column}', s.owner, s.text)
+            print(s.group, s.reason, f'{s.path}:{s.line}:{s.column}', s.owner, s.text)
         return
     if mode == 'inventory':
+        for call in calls:
+            print('CALL', *call, sep='\t')
         for key, functions in sorted(rows.items()):
             unit, pool, kind = key
             if not functions:
@@ -174,9 +243,11 @@ def render(rows, sites, views, mode):
                 print('HANDLER', unit, pool, f'{kind:02X}', source, fn, types)
         for site in sorted(sites):
             print('SITE' if site in selected else 'OUTSIDE', site.path, site.line,
-                  site.column, site.owner, site.form, site.group, site.text, sep='\t')
+                  site.column, site.owner, site.form, site.group, site.reason, site.text, sep='\t')
+    print('CALLS', sorted(Counter(c[-1] for c in calls).items()))
     for label, group in [('ALL', sites), ('HANDLERS', selected), ('OUTSIDE', set(sites) - selected)]:
         print(label, totals(group))
+        print(label, 'UNKNOWN reasons', sorted(Counter(s.reason for s in group if s.group == 'UNKNOWN').items()))
         tags = [s for s in group if s.form == 'tag']
         exact = sum('/* PS1-layout */' in s.text for s in tags)
         print(label, f'tags={len(tags)} literal={exact}', *(f'{op}=' + str(sum(
@@ -233,17 +304,34 @@ def verify_rows(rows, definitions, expected):
         raise ValueError(f'dispatch membership changed since 1.0.1 ({digest})')
 
 
+def verify_calls(rows, ledger, tables, expected):
+    handlers = set().union(*rows.values())
+    calls = []
+    for key in sorted(handlers):
+        for path, line, table, action in ledger.get(key, ()):
+            if action == 'GAP' or (action == 'follow' and
+                                   (key[0] == 'main' or table not in tables.get(key, ()))):
+                raise ValueError(f'{path}:{line} unparsed dispatch {key} {table}')
+            calls.append((path, line, key[1], table, action))
+    edges = sorted((u, fn, table) for u, fn in handlers for table in tables.get((u, fn), ()))
+    digest = hashlib.sha256(repr(edges).encode()).hexdigest()
+    if digest != expected:
+        raise ValueError(f'handler state tables changed ({len(edges)}, {digest})')
+    return calls
+
+
 def census():
     sources = read_sources('src/ovl', '*.c', OVL)
     sources.update(read_sources('src/main', '*.c', MAIN))
     headers = read_sources('include/ovl', '*.h', HEADERS)
     shared = set(LAYOUT.findall('\n'.join(headers.values()))) | {'StgRec', 'ObjHdr', 'PL_WORK', 'SceneRec'}
     units, tables = defaultdict(list), defaultdict(set)
+    ledger = defaultdict(list)
     sites, views, definitions = [], defaultdict(set), set()
     for path, text in sources.items():
         unit = path.parent.name
         units[unit].append(text)
-        found, types, names = scan(path, text, shared | set(LAYOUT.findall(text)), tables)
+        found, types, names = scan(path, text, shared | set(LAYOUT.findall(text)), tables, ledger)
         try:
             check_counts(text, found)
         except ValueError as e:
@@ -262,8 +350,9 @@ def census():
     for unit in STAGES:
         f = tc.Facts(tc.Elf(f'build/us/ovl/{unit}.elf'), named, main)
         rows.update(dispatch(unit, f, roots('\n'.join(units[unit])), tables))
+    calls = verify_calls(rows, ledger, tables, EDGES)
     verify_rows(rows, definitions, MEMBERSHIP)
-    return rows, sites, views
+    return rows, sites, views, calls
 
 
 def main():
@@ -271,7 +360,8 @@ def main():
     parser.add_argument('mode', choices=('sample', 'summary', 'inventory'), default='inventory', nargs='?')
     args = parser.parse_args()
     try:
-        render(*census(), args.mode)
+        rows, sites, views, calls = census()
+        render(rows, sites, views, args.mode, calls)
     except Exception as error:
         print(f'GAP: {type(error).__name__}: {error}', file=sys.stderr)
         return 1
@@ -284,8 +374,9 @@ MAIN = '3f65aaf3aeaf20bda99829c6c4f7c15d1be29a6c76bba744526b1897e8b5eb7b'
 HEADERS = 'ba0c3e66b8532d5a3602b78ce4adb4ca711aa1c83f5a62a58baf0f09da721c8f'
 # Config recorded in MJS 261221-143641-6fc210.
 SYMBOLS = 'f732c981a521deab67ab545f3e85f81efe922f207e7981910009987b14acb0ee'
-# Independent traversal of linked targets, MJS 261221-144301-b147fa.
-MEMBERSHIP = 'e316f1dc33eb17dd47559fecee715cb511df01ec604c956bd64a937e085503ce'
+# Separate table discovery at BASE (MJS 261221-164754-dea744), shared ELF traversal.
+EDGES = "135cf8305572aee6a0c9b8e51301016147b7f4fb2bb54d23884c207878777f66"
+MEMBERSHIP = "586fd2f17408e969a1c6e160e741ac348028b0278b894a669b1aa217ca246331"
 WIDTHS = [
     (56,9,12,16,34,9), (16,1,1,1,33,1), (40,8,1,9,7,14), (101,1,32,9,21,57),
     (96,1,45,1,23,48), (80,10,48,12,5,51), (79,14,48,13,9,32), (44,12,1,14,5,21),
@@ -314,6 +405,7 @@ SPLITS = {
     'St05_shadow_and_hit_actor_states': (5, 2),
     'St05_sprite_drop_states': (4, 3),
     'St06_homing_shot_states': (4, 3),
+    'St06_shadow_and_hit_actor_states': (5, 2),
     'St09_squash_object_states': (7, 6),
 }
 EMPTY = ({(s, '20', 0x1D) for s in ('st0e', 'st0f', 'st14', 'st16')}
@@ -322,6 +414,8 @@ EMPTY = ({(s, '20', 0x1D) for s in ('st0e', 'st0f', 'st14', 'st16')}
 
 
 def state_words(f, target, table):
+    if (target, table) == (('st0b', 'Stg_update_multi_part_actor'), 'handlers'):
+        table = 'St0b_turret_sweep_handlers'
     if (target, table) == (('st1a', 'MainGate_dispatch_actor_track_cue'), 'cue_table'):
         table = 'St1a_actor_track_cue_handlers'
     if (target, table) == (('st1b', 'Stg_variant_state_dispatch'), 'handlers'):
@@ -334,6 +428,17 @@ def state_words(f, target, table):
         return words(f, base-20, 2) + words(f, base-12, 3)
     if table == 'St1a_script_actor_variant_cue_tables':
         return [v for addr in words(f, f.sym_value[table], 2) for v in words(f, addr, 2)]
+    if table == 'St18_type_0E_child_states':
+        # docs/naming/st18.md identifies three entries. The next symbol
+        # starts 14 bytes after them, halfway through a word.
+        base = f.sym_value[table]
+        span = f.container_of(base)
+        if base % 4 or not span or span[1:] != (0, base + 26):
+            raise ValueError(f'changed child span {span}')
+        values = [f.words[base + 4*i] for i in range(6)]
+        if not all(values[:3]) or any(f.func_name(v) for v in values[3:]):
+            raise ValueError(f'changed child targets {table}')
+        return values[:3]
     if table in SPLITS:
         span, count = SPLITS[table]
         values = words(f, f.sym_value[table], span)
