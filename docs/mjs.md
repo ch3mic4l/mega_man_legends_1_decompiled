@@ -1546,13 +1546,26 @@ resolve never reuses. Tests: `tests/test_revlint_job.py`, Servbot `tests/test_pr
   every commit as a new ref, so its layout rules judge each branch tip. All at once first; only when that is refused, runs
   on halves of the set name the refused commits. A refused required commit (HEAD, the own branch, the linter or tool, BASE,
   TIP, the integration branch of a name preflight; any lane of a census) refuses the submit (`MJS GAP`); a refused side
-  branch is left out with its `note:` line, as before.
+  branch is left out with its `note:` line, as before. A linter or tool revision the tree does not hold yet is brought
+  and shown to the hook just before the push, still outside the lock.
 - **One ref.** A synthetic bundle commit (the empty tree, the kept commits as its parents, a fixed identity and date, so the
   same set is the same commit) goes under the job's one ref. When the mirror already holds every kept commit
   (`rev-list --objects`, read-only) the bundle commit is written into the mirror directly: no push and no submit lock.
   Otherwise the lock is taken, the test repeated inside it, and ONE `git push` made (the git hook runs on it).
-- **In the job.** The entry fetches the one ref and makes its branches from job.json's name-to-sha map, keeping the names
-  whose commit is a parent of the bundle: exactly the published branches. `"publish": 2` in job.json is part of the key, so
+- **What was meant** (m7-mirrorpush1fix1). The hook's verdicts are taken while the job is planned, before its key, and
+  written into job.json as `"bundle"`: `parents` (the bundle's parents), `kept` (`{branch: sha}`) and `excluded`
+  (`{branch: {"sha": ..., "reason": ...}}`, the reason being the hook's last line with its exit code). Every planned
+  branch of `heads` is in exactly one of the two maps. The record is part of the key, so the same key is the same record
+  and the same bundle commit. A dry run prints the excluded branches too.
+- **In the job.** The entry (report lint, name preflight, function census: one function, the same text in each) fetches
+  the one ref and checks it before anything runs: every planned branch is kept at its planned sha or excluded at it with a
+  reason, and no other name is; the fetched commit is a bundle (the empty tree, the fixed identity); its parents are
+  exactly `parents`. Anything else ends the job with `bundle-heads: MJS GAP: ...; no lint verdict` and a non-zero exit:
+  a branch missing by mistake, a changed sha or an ordinary commit under the ref is an error, never a branch left out.
+  The job's branches are the kept ones; each excluded one is printed in the lint's output
+  (`reportlint-job: branch NAME SHA excluded (...)` after `reportlint-job: begin`; `namepreflight-job: branch ...` after
+  the `lane refs:` line). A census requires every planned lane, so a refused one refuses the submit.
+  `"publish": 2` in job.json is part of the key, so
   a job of this form never shares a ref or an MJS job with one of the older form; a job queued in the older form still
   runs (its staged entry and its own refs are untouched; the mirror's existing refs are MJS's to clean).
 
