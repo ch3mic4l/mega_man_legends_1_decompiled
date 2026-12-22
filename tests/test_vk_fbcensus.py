@@ -238,7 +238,7 @@ def test_the_other_forms_of_the_commands_are_cases(driver, tmp_path):
 
 @needs_gcc
 def test_planted_fault_a_census_without_the_texture_window_is_seen(tmp_path):
-    exe = mutant(tmp_path / "m", "256, 256, shift, e->e[1] & 0xFFFFFu);", "256, 256, shift, 0);")
+    exe = mutant(tmp_path / "m", "256, 256, shift, e->e[1] & 0xFFFFFu);", "256, 256, shift, e->e[1] & 0u);")
     _, rows = play(exe, "variants", tmp_path)
     assert wide(rows) != VARIANT_ROWS and ("TEX", 0x64, one(200, 30, 8, 8), None, 0x100, 0, "display-last", BEFORE) in wide(rows)
 
@@ -339,7 +339,7 @@ REGION_FAULTS = {
     "the page one column off": ("u32 bx = (tpage & 0xFu) * 64u,", "u32 bx = (tpage & 0xFu) * 64u + 1u,", "rect15"),
     "8-bit texels as 15-bit": ("u32 shift = depth == 0 ? 2u : depth == 1 ? 1u : 0u;", "u32 shift = depth == 0 ? 2u : 0u;", "rect8"),
     "4-bit texels as 8-bit": ("u32 shift = depth == 0 ? 2u : depth == 1 ? 1u : 0u;", "u32 shift = depth == 0 ? 1u : depth == 1 ? 1u : 0u;", "rect4"),
-    "the texture window ignored": ("256, 256, shift, e->e[1] & 0xFFFFFu);", "256, 256, shift, 0);", "window"),
+    "the texture window ignored": ("256, 256, shift, e->e[1] & 0xFFFFFu);", "256, 256, shift, e->e[1] & 0u);", "window"),
     "the polygon's box one texel short": ("u0, v0, u1 - u0 + 1u, v1 - v0 + 1u);", "u0, v0, u1 - u0, v1 - v0 + 1u);", "polygon"),
     "the polygon's page from GP0(E1h)": ("texture(a, e, w[2u + stride] >> 16, w[2] >> 16, u0,", "texture(a, e, e->e[0], w[2] >> 16, u0,", "polygon"),
     "an 8-bit palette of 16 words": ("depth == 0 ? 16u : 256u, 1);", "16u, 1);", "clut8"),
