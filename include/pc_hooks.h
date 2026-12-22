@@ -34,16 +34,6 @@ void pc_hook_clear_time_screen(void);
 /* the entry of Pads_update (src/main/game.c): lets opt-in replay options (e.g. --pad-phase-trace) refresh the pad buffer right before the game reads it; does nothing by default */
 void pc_hook_pads_update(void);
 
-/* Buster (normal row 1) only. Leave the kick and special weapon steps alone. */
-typedef struct {
-    unsigned short held, pressed;
-    unsigned char action, flags, allowed, request, queued, animation, frame;
-} PcBuster;
-PcBuster pc_run_begin(unsigned char *actor);
-void pc_run_end(unsigned char *actor, PcBuster shot);
-#define pc_hook_run_begin(a) PcBuster shot = pc_run_begin(a)
-#define pc_hook_run_end(a) pc_run_end(a, shot)
-
 /* The CPU-time model (`pc_game --cd-timing cpu`, pc_game's default since 2026-11-11, src/pc/runtime/cpu_time.h; while it is off all five do nothing): one byte of Cd_state_read_chunks's
  * byte-copy loops (src/main/cd_loader.c, its three `*dst++ = *src++` loops), one whole sector its ring loop copies with Memory_copy_blocks32, one
  * sector of a sound bank's body it sends to the SPU (m7-inphase4), one word of Memory_range_zero's clear (the same file), and the game
@@ -125,5 +115,15 @@ void pc_hook_stale_tail_entry(const char *file, const char *name) __attribute__(
  * on the PS1: SBSS-Q1 (a)); the PC uses them in ps1ram at the same addresses instead, so that vectors lying across two of them alias them as on the PS1.
  * Returns the host address of the window's first byte (the matrix, PS1 0x8009857C); the function places the objects at their PS1 offsets from it. */
 void *pc_hook_steer_scratch(void);
+
+/* Buster (normal row 1) only. Leave the kick and special weapon steps alone. */
+typedef struct {
+    unsigned short held, pressed;
+    unsigned char action, flags, allowed, request, queued, animation, frame;
+} PcBuster;
+PcBuster pc_run_begin(unsigned char *actor);
+void pc_run_end(unsigned char *actor, PcBuster shot);
+#define pc_hook_run_begin(a) PcBuster shot = pc_run_begin(a)
+#define pc_hook_run_end(a) pc_run_end(a, shot)
 
 #endif /* PC_HOOKS_H */
