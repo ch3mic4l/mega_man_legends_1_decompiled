@@ -21,7 +21,7 @@ def instrument(path, changes):
     decl = """void audit_birth(const void *);
 void audit_cut(void);
 void audit_frame(int);
-void audit_mesh(unsigned, const unsigned char *, unsigned, unsigned, unsigned, const void *);
+void audit_mesh(unsigned, const unsigned char *, unsigned, unsigned, unsigned, const void *, unsigned);
 """
     source = path.read_text()
     for anchor, code, count in changes:
@@ -54,15 +54,15 @@ def observe():
     camera.write_text(source)
     instrument(main/"world_draw.c", [
         ("Mesh_draw_gouraud_tris(PS1_P",
-         "audit_mesh(1, pl, j-1, Player_mesh_part_indices[j-1], PS1_P(MeshHdr, CUR)->verts, OUT);", 1),
+         "audit_mesh(1, pl, j-1, Player_mesh_part_indices[j-1], PS1_P(MeshHdr, CUR)->verts, OUT, 0);", 1),
         ("Model_draw_block_bounded(PS1_P",
-         "audit_mesh(2, obj, i, obj[248+4*i], *(u32 *)(obj+136), SPAD(192));", 1),
+         "audit_mesh(2, obj, i, obj[248+4*i], *(u32 *)(obj+136), SPAD(192), *(u8 *)SPAD(0x74));", 1),
         ("Model_draw_jointed_block(PS1_P",
-         "audit_mesh(3, obj, i, obj[248+4*i], *(u32 *)(obj+136), SPAD(192));", 1),
+         "audit_mesh(3, obj, i, obj[248+4*i], *(u32 *)(obj+136), SPAD(192), *(u8 *)SPAD(0x74));", 1),
         ("Mesh_draw_textured(PS1_P(MeshList, SW(0xE8) +",
-         "audit_mesh(4, rec, 0, *(u16 *)(rec+42), *(u32 *)rec, SPAD(192));", 1),
+         "audit_mesh(4, rec, 0, *(u16 *)(rec+42), *(u32 *)rec, SPAD(192), 0);", 1),
         ("Mesh_draw_textured(PS1_P(MeshList, SW(0xE8)),",
-         "audit_mesh(4, rec, 0, 0, *(u32 *)rec, SPAD(192));", 1)])
+         "audit_mesh(4, rec, 0, 0, *(u32 *)rec, SPAD(192), 0);", 1)])
     KEYS.write_text(KEYS.read_text() + '\n#define N8_AUDIT\n#include "../../../../tests/interp_keys.c"\n')
 
 
@@ -184,10 +184,57 @@ def run():
         print(name, runs, "median", statistics.median(runs))
 
 
+def movement(line, p95):
+    fields = dict(pair.split("=") for pair in line.split()[2:])
+    def points(key):
+        a, b = fields[key].split("->")
+        return [tuple(map(int, p.strip("()").split(","))) for p in (a, b)]
+
+    before, after = points("origin")
+    start, end = points("pos")
+    x, y = map(int, fields["scale"].split("/"))
+    delta = max(abs(a-b) for a, b in zip(before, after, strict=True))
+    if delta != int(fields["d"]) or len(before) != 3 or len(start) != 3 or len(end) != 3:
+        raise ValueError(line)
+    if fields["hit"] == "0" and int(fields["reset"]):
+        return "invalidated"
+    # Four 512-unit map cells of headroom above the kind's ordinary step.
+    # Log even the headroom cases so the cutoff can be inspected afterwards.
+    if delta <= 2048 + p95 and delta < 32768:
+        return "within allowance"
+    if delta < 32768 and x != y and max(x, y) <= 3 and min(x, y) >= 0:
+        if (max(abs(a-b) for a, b in zip(start, end)) <= 1024 and
+                max(abs(a/(1 << x)-b/(1 << y)) for a, b in zip(before, after)) <= 1024):
+            return "draw scale"
+    if (line.startswith("jump 00/00 pass=22272 area=3/1 slot=00 ") and
+            start == (0, -1, 0) and end == (-4584, -1, 1431) and
+            max(abs((b-a)-(d-c)) for a, b, c, d in zip(before, after, start, end)) <= 64):
+        return "player placement"
+    raise ValueError("unexplained movement: " + line)
+
+
 def require_audit(output):
     summaries = [line for line in output.splitlines() if line.startswith(b"N8 frames=")]
     if len(summaries) != 1 or not summaries[0].endswith(b" failures=0"):
         raise ValueError(("missing or invalid audit", summaries))
+    from collections import Counter
+    limits, remaining, causes = {}, {}, Counter()
+    lines = output.decode().splitlines()
+    for line in lines:
+        if line.startswith("kind "):
+            _, kind, counts, pairs, changed, speed, jumps = line.split()
+            if kind in limits:
+                raise ValueError(line)
+            limits[kind] = int(speed.removeprefix("p95upper="))
+            remaining[kind] = int(jumps.removeprefix("jumps="))
+    for line in lines:
+        if line.startswith("jump "):
+            kind = line.split()[1]
+            remaining[kind] -= 1
+            causes[kind, movement(line, limits[kind])] += 1
+    if not causes or any(remaining.values()):
+        raise ValueError(("missing jump evidence", remaining))
+    print("movement", causes)
 
 
 if __name__ == "__main__":

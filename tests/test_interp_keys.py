@@ -9,12 +9,15 @@ ROOT = Path(__file__).resolve().parents[1]
 def test_keys(tmp_path):
     interp = ROOT / "src/pc/features/interp"
     exe = tmp_path / "keys"
-    pool = ROOT / "src/main/pool_alloc.c"
-    subprocess.run(["gcc", "-std=gnu17", "-DVERSION_PC", "-DNON_MATCHING", "-I", ROOT / "include",
-                    "-I", ROOT / "src/pc/runtime", "-ffunction-sections", "-c", pool, "-o", tmp_path / "pool.o"], check=True)
+    objects = []
+    for unit in ("pool_alloc", "pool_bearing"):
+        objects.append(tmp_path / (unit+".o"))
+        subprocess.run(["gcc", "-std=gnu17", "-DVERSION_PC", "-DNON_MATCHING", "-I", ROOT / "include",
+                        "-I", ROOT / "src/pc/runtime", "-ffunction-sections", "-c",
+                        ROOT / "src/main" / (unit+".c"), "-o", objects[-1]], check=True)
     subprocess.run(["gcc", "-std=c17", "-Wall", "-Wextra", "-Werror", "-I", interp,
                     "-I", ROOT / "include", interp / "keys.c", ROOT / "tests/interp_keys.c",
-                    "-Wl,--gc-sections", tmp_path / "pool.o", "-o", exe], check=True)
+                    "-Wl,--gc-sections", *objects, "-o", exe], check=True)
     subprocess.run([exe], check=True)
 
 
@@ -70,7 +73,9 @@ REF = WORD + r"(?:\[(?:0|i|bank_index)\])?"
 READS = [
     rf"extern [su]32 (?:\w+(?:\[\])?, )*{WORD}(?:\[\])?(?:, \w+(?:\[\])?)*;",
     r'extern s32 Pool_class80_in_use_word __asm__\("Pool_class80_in_use"\);',
-    rf"(?:u32 )?\w+ (?:&?=) {REF};",
+    rf"(?:u32 )?(?!{WORD})\w+ &?= {REF};",
+    r"Pool_class(?:C0|E0)_pending = pending_bits & Pool_class(?:C0|E0)_in_use;",
+    re.escape("if ((Pool_class20_in_use & ((1U << 31) >> slot_index)) && (slot->f2 != 0x13)"),
     rf"work_b = \({REF} \^ \w+\) & \w+;",
     r"if \(\(s32\)\(Pool_classE0_in_use << slot_index\) >= 0\) \{",
     re.escape("*pending = pending_bits & *(s32 *)((u8 *)Pool_class80_in_use + bank_offset);"),
@@ -145,6 +150,7 @@ def test_occupancy():
 def test_unlisted_writes():
     for expr in ("Pool_class20_in_use = 1;", "Pool_class80_in_use[1]++;",
                  "++Pool_class60_in_use;", "f(&Pool_player_in_use);",
+                 "Pool_class20_in_use = Pool_class40_in_use;",
                  "Pool_player_in_use /* hidden */\n |= 1;"):
         assert list(writes("void unexpected(void) {\n"+expr+"\n}"))
 
@@ -158,3 +164,22 @@ def test_control():
     for bad in (other, b"if (x) PC_HOOK(key_cut);\n", b"PC_HOOK(key_cut); f();"):
         with pytest.raises(ValueError):
             control(bad)
+
+
+def test_wrong_join():
+    import runpy
+    import pytest
+    check = runpy.run_path(str(ROOT / "tests/interp_keys_game.py"))
+    line = ("jump 40/05 pass=8 area=0/4 slot=40 gen=7 part=0 site=3 d=6000 hit=1 reset=0 "
+            "scale=0/1 origin=(0,-6000,0)->(0,-12000,0) pos=(0,-6000,0)->(0,-6000,0)")
+    assert check["movement"](line, 63) == "draw scale"
+    # Join a distant actor in the same coordinate system instead.
+    wrong = line.replace("0/1 origin", "0/0 origin").replace("->(0,-6000,0)", "->(0,-12000,0)")
+    summary = b"kind 40/05 2/2 pairs=1 changed=0 p95upper=63 jumps=1\nN8 frames=26659 failures=0\n"
+    with pytest.raises(ValueError, match="unexplained movement") as error:
+        check["require_audit"](wrong.encode()+b"\n"+summary)
+    assert wrong in str(error.value)
+    print(error.value)
+    for bad in (summary, (line+"\n"+line+"\n").encode()+summary, b"jump bad\n"+summary):
+        with pytest.raises((KeyError, ValueError)):
+            check["require_audit"](bad)

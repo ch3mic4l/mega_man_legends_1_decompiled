@@ -7,6 +7,15 @@
 _Alignas(4) unsigned char D_8009F108[16 * 0x3C0];
 unsigned Pool_class20_in_use;
 unsigned char *Pool_take_class20_actor(void);
+_Alignas(4) unsigned char Pool_class40_records[4 * 0x5A4];
+unsigned Pool_class40_in_use, Pool_class40_pending, Pool_class20_pending;
+unsigned Pool_class60_in_use, Pool_class60_pending, Pool_child_effect_in_use, Pool_child_effect_pending;
+int Pool_class80_in_use[2], Pool_class80_pending[2];
+unsigned Pool_class80_in_use_high, Pool_class80_pending_high;
+unsigned Pool_classC0_in_use, Pool_classC0_pending, Pool_classE0_in_use, Pool_classE0_pending;
+unsigned char *Pool_take_class40_actor(void);
+void Pool_defer_class40_free(unsigned char *);
+void Pool_flush_pending_frees(void);
 signed char Game_stage[1], D_800C1B61[1];
 static unsigned char player[2 * 0x5F4], actor[0x600], mat[32];
 
@@ -19,11 +28,46 @@ static PcInterpKey draw(unsigned mesh) {
     return k;
 }
 
+/* Script a crowded pool. Identical kind, mesh, address and part on every
+ * pass. Only the generation can keep the retaken actors apart. */
+static void churn(void) {
+    PcInterpKey last[4];
+    unsigned retakes = 0;
+    for (unsigned pass = 0; pass < 33; pass++) {
+        pc_hook_key_frame(0);
+        if (pass) {
+            for (unsigned i = 0; i < 4; i++)
+                Pool_defer_class40_free(Pool_class40_records + i * 0x5A4);
+            assert(Pool_class40_pending == 0xf0000000u);
+            Pool_flush_pending_frees();
+            assert(!Pool_class40_in_use && !Pool_class40_pending);
+        }
+        for (unsigned i = 0; i < 4; i++) {
+            unsigned char *p = Pool_take_class40_actor();
+            assert(p == Pool_class40_records + i * 0x5A4);
+            p[2] = 5;
+            pc_hook_key_draw(PC_KEY_JOINT, p, 0, 1, 0, mat);
+            PcInterpKey k = *pc_interp_key_current();
+            if (pass) {
+                assert(pc_interp_key_previous(&last[i], NULL));
+                assert(k.generation != last[i].generation && !pc_interp_key_previous(&k, NULL));
+                retakes++;
+            }
+            last[i] = k;
+            pc_hook_key_end();
+        }
+        assert(Pool_class40_in_use == 0xf0000000u);
+    }
+    assert(retakes == 128);
+}
+
 int main(void) {
     int calls = 0;
     pc_hook_key_take(actor, ++calls);
     pc_hook_key_draw(1, actor, 0, 0, ++calls, mat);
     assert(!calls && !pc_interp_key_counts().draws);
+    pc_interp_keys_enable(true);
+    churn();
     pc_interp_keys_enable(true);
     pc_hook_key_reset(1, player);
     for (unsigned i = 0; i < 16; ++i) assert(Pool_take_class20_actor() == D_8009F108 + i * 0x3C0);
@@ -116,11 +160,11 @@ typedef struct {
     short xyz[3], pos[3];
     unsigned char matrix[32];
     PcInterpKey actual;
-    unsigned invalid;
+    unsigned invalid, scale;
 } Seen;
 static Seen frames[2][2048];
 static unsigned length[2];
-typedef struct { unsigned n, ok, pairs, bins[17], changes; } Stat;
+typedef struct { unsigned n, ok, pairs, bins[17], changes, jumps; } Stat;
 static Stat stats[256][256];
 static unsigned sites[6], stages[256], boss;
 
@@ -176,7 +220,7 @@ static unsigned distance(const Seen *a, const Seen *b) {
 }
 
 void audit_mesh(unsigned site, const unsigned char *rec, unsigned part, unsigned mesh,
-                unsigned model, const void *matrix) {
+                unsigned model, const void *matrix, unsigned scale) {
     location();
     samples++;
     sites[site]++;
@@ -207,7 +251,7 @@ void audit_mesh(unsigned site, const unsigned char *rec, unsigned part, unsigned
     assert(length[f] < 2048);
     Seen *a = &frames[f][length[f]];
     *a = (Seen){.spawn=birth->spawn, .site=site, .part=part, .mesh=mesh,
-                .model=model, .kind=p[2], .actual=*k};
+                .model=model, .kind=p[2], .actual=*k, .scale=scale};
     memcpy(a->pos, site == 4 && rec == p+20 ? rec+36 : p+20, 6);
     memcpy(a->matrix, matrix, 32);
     memcpy(a->xyz, rec + (site == 1 ? 936 + mesh*8 : site == 4 ? 36 : 384 + part*8), 6);
@@ -237,13 +281,15 @@ void audit_mesh(unsigned site, const unsigned char *rec, unsigned part, unsigned
         }
         if (!expected) continue;
         unsigned d = distance(a,b);
-        if (d > 2048)
+        if (d > 2048) {
+            s->jumps++;
             printf("jump %02x/%02x pass=%u area=%u/%u slot=%02x gen=%llu part=%u site=%u "
-                   "d=%u hit=%d reset=%u origin=(%d,%d,%d)->(%d,%d,%d) pos=(%d,%d,%d)->(%d,%d,%d)\n",
+                   "d=%u hit=%d reset=%u scale=%u/%u origin=(%d,%d,%d)->(%d,%d,%d) pos=(%d,%d,%d)->(%d,%d,%d)\n",
                    group,p[2],tick,last_place>>8,last_place&255,p[1],(unsigned long long)k->generation,
-                   part,site,d,!!old,reason ? reason : b->invalid,
+                   part,site,d,!!old,reason ? reason : b->invalid,b->scale,a->scale,
                    b->xyz[0],b->xyz[1],b->xyz[2],a->xyz[0],a->xyz[1],a->xyz[2],
                    b->pos[0],b->pos[1],b->pos[2],a->pos[0],a->pos[1],a->pos[2]);
+        }
         if (!reason && !b->invalid) {
             unsigned bin = 0;
             for (unsigned v = d; v; v >>= 1) bin++;
@@ -277,10 +323,8 @@ static void audit_done(void) {
             if (s.n) {
                 unsigned bin = 0, total = s.bins[0];
                 while (total * 100u < s.pairs * 95u) total += s.bins[++bin];
-                unsigned limit = 2 * ((1u << bin) - 1);
-                if (limit < 2048) limit = 2048;
-                printf("kind %02x/%02x %u/%u pairs=%u changed=%u p95upper=%u limit=%u\n",
-                       i,j,s.ok,s.n,s.pairs,s.changes,(1u << bin)-1,limit);
+                printf("kind %02x/%02x %u/%u pairs=%u changed=%u p95upper=%u jumps=%u\n",
+                       i,j,s.ok,s.n,s.pairs,s.changes,(1u << bin)-1,s.jumps);
             }
         }
     unsigned sum = 0;
