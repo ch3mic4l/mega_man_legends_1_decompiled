@@ -1495,6 +1495,7 @@ int main(int argc, char **argv) {
     if (have_jev && pc_jev_start(&jev, PC_DATA_ROOT, err, sizeof(err)) != 0) {
         return setup_error("--jev-log", err);
     }
+    pc_save_anywhere_trace(trace_state);
     if (pc_pad_script_count() != 0 || trace_state || nsaves != 0 || have_state_at || have_support_at || have_jev) {
         pc_hooks_set_input_observer(on_input_pass);
     }

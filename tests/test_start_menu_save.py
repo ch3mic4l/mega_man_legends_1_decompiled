@@ -66,7 +66,7 @@ def disc_walk(stage):
                                  "--trace-state", *args], cwd=ROOT, timeout=180)
         log = (ROOT / "build/pc/pc_game.log").read_text()
         result.check_returncode()
-        print("\n".join(line for line in log.splitlines() if "main state" in line)[-950:])
+        print("\n".join(line for line in log.splitlines() if "main state" in line or "pc_game: START " in line)[-1800:])
         return log
 
     # Area 0 arrivals documented in docs/playthrough/3-clozer.md (market)
@@ -99,9 +99,14 @@ def disc_walk(stage):
         print("menu changed rows", min(rows), max(rows), "height", h)
         assert min(rows) >= h//4 and max(rows) < 188*h//240
     imported = active.read_bytes()
-    log = play(*menu, "--frames", "13500", "--press", "pass:7500", "UP", "--press", "pass:7600", "UP",
-               "--press", "pass:7700", "CROSS", "--press", "pass:10000", "CROSS",
+    # Visit every row and return to Save. Check the live cursor before
+    # accepting a state transition as evidence of a menu save.
+    navigate = [arg for i, key in enumerate(["DOWN"] * 6 + ["UP", "CROSS"])
+                for arg in ("--press", f"pass:{7500 + i*100}", key)]
+    log = play(*menu, "--frames", "13500", *navigate, "--press", "pass:10000", "CROSS",
                "--press", "pass:10400", "CROSS", "--press", "pass:11000", "CROSS", "--", "--save-anywhere")
+    assert re.findall(r"START cursor=(\d+) choices=7 edge=", log)[:8] == list("01234565")
+    assert "START choice=5" in log
     assert "main state 6 step 0" in log
     saved = active.read_bytes()
     assert seed == old.read_bytes() and saved[0x2180:0x2184] != imported[0x2180:0x2184]

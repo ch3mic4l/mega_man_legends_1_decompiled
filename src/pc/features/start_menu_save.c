@@ -4,16 +4,22 @@
 #include "scene.h"
 #include "startscr.h"
 #include "stgreq.h"
+#include <stdio.h>
 #include <string.h>
 
 /* Enemy gauges (rows 2..4) and the boat or flight encounter (row 5). */
 extern s32 Hud_rows_taken, Hud_row5_mode[];
 
 static int option;
+static int trace;
 static Stg_req entrance;
 static int placed, extended, refused;
 enum SaveOrigin { POINT, MENU_PENDING, MENU_SCREEN };
 static enum SaveOrigin origin;
+
+void pc_save_anywhere_trace(int enabled) {
+    trace = enabled;
+}
 
 void pc_save_anywhere_set(int enabled) {
     option = enabled;
@@ -129,6 +135,9 @@ void pc_hook_save_menu(unsigned text, const unsigned *scripts) {
     if (!enabled())
         return;
     const char *why = reason();
+    if (trace)
+        fprintf(stderr, "pc_game: START save stage=%u area=%u %s\n",
+                (u8)Game_work[0x50], (u8)Game_work[0x51], why ? why : "available");
     refused = why != NULL;
     if (build(PS1_P(u16, PC_START_TEXT), PS1_P(u8, text), scripts + 0xDD, why)) {
         extended = Moji_start_slot_message(0, PC_START_TEXT, 0);
@@ -137,6 +146,9 @@ void pc_hook_save_menu(unsigned text, const unsigned *scripts) {
 
 void pc_hook_save_pad(void *record) {
     MojiSlot *slot = record;
+    if (trace && extended && !slot->idx && slot->pad.h.hBA)
+        fprintf(stderr, "pc_game: START cursor=%d choices=%d edge=%04x\n",
+                slot->b71, slot->b72, (u16)slot->pad.h.hBA);
     if (extended && refused && (u32)slot->w44 == PC_START_TEXT && !slot->idx && slot->b71 == 5)
         slot->pad.h.hBA &= ~0x4000;
 }
@@ -144,6 +156,8 @@ void pc_hook_save_pad(void *record) {
 void pc_hook_save_choice(int *flags) {
     if (!extended || !(*flags & 0x40000000))
         return;
+    if (trace)
+        fprintf(stderr, "pc_game: START choice=%d\n", (u8)*flags);
     extended = 0;
     if ((u8)*flags == 6)
         *flags = (*flags & ~255) | 5;
