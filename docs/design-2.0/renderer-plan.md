@@ -137,7 +137,7 @@ renderer" and the switch needs no build flag.
 | Mode | What runs | What the game and the picture see |
 |---|---|---|
 | original (the default) | the software GPU alone: every call of the switch is the software GPU's call of the same name (`gpu_soft_gp0`, `gpu_soft_gp1`, `gpu_soft_gpuread`, `gpu_soft_install`, `gpu_soft_vram`) and nothing else; Vulkan is not started | as before the switch existed |
-| Vulkan | `gpu_vk` at scale 1 draws; the software GPU rasterizes nothing, but still gets every GP1 word and every GP0(E1h..E6h) word, so it stays the keeper of the display state, the GP1(10h) latch and the drawing environment | the picture is a copy of the Vulkan VRAM, read back when it is asked for (once per shown vblank, or per dump) |
+| Vulkan | `gpu_vk` at scale 1 draws; the software GPU rasterizes nothing (`gpu_soft_set_drawing(0)`), but still gets every call of the three ports, whole, so it stays the one keeper of the GPU's state ("One state" below) | the picture is a copy of the Vulkan VRAM, read back when it is asked for (once per shown vblank, or per dump) |
 | shadow (developers) | the software GPU exactly as in the original mode, and `gpu_vk` beside it with the same input | the software GPU's; every N-th frame the two VRAMs are compared after each call that draws |
 
 - **The switch is `pc_game --renderer original|vulkan|shadow[:N]`** (`src/pc/features/renderer_opt.{c,h}`), a developer
@@ -148,12 +148,15 @@ renderer" and the switch needs no build flag.
   device` when the renderer does not start. Shadow mode is not a value of the player's option.
 - **Frame start and end.** A frame, for the switch, ends at a GP1(05h) word (the display start: `PutDispEnv`, once per
   drawn frame). Nothing else in the stream marks one, and the renderer needs no other mark at scale 1.
-- **Uploads** (GP0 A0h, the game's twelve `LoadImage` call sites) go to the chosen renderer word for word, the data in
-  as many calls as the library sends it.
+- **Uploads** (GP0 A0h, the game's twelve `LoadImage` call sites): the software GPU takes them word for word, the data in
+  as many calls as the library sends it. In Vulkan mode the switch keeps the data words and, when the upload is
+  complete, writes the rectangle into the Vulkan VRAM under the two mask settings (read, rule, write; no read when "check"
+  is off). In shadow mode the Vulkan GPU also runs the upload itself, which is what is compared.
 - **Readbacks.** The game's code calls `StoreImage` and `MoveImage` nowhere (no call in the disassembly of the main
   program or of any overlay; `LoadImage` 12 times, `ClearImage` never), so no game state is read out of VRAM through the
-  library. A GP0(C0h) read is still answered in both modes: by the software GPU, or in Vulkan mode by the switch from the
-  Vulkan VRAM (`gpu_vk_read_vram`, with the wrap at the VRAM edges). The one reader of pixels is the picture path above.
+  library. A GP0(C0h) read is still answered in every mode, always by the software GPU (the read's place, the GP1(10h)
+  latch and GPUSTAT bit 27 are its own); in Vulkan mode the switch first puts the two pixels of each GPUREAD into the
+  software VRAM from the Vulkan VRAM as it is then. The one reader of pixels is the picture path above.
 - **VRAM-to-VRAM copies** (GP0 80h) do occur: the stage's scrolling textures send `DR_MOVE` packets through the ordering
   table (`src/ovl/st09/sprite_fx.c` and its family). `gpu_vk` skips the command until V6, so in Vulkan and shadow mode the
   switch does the copy itself on the Vulkan VRAM (read, the two mask settings, write): exact at scale 1, slow, and to be
@@ -163,17 +166,54 @@ renderer" and the switch needs no build flag.
   every mode, because the picture is always converted from 16-bit VRAM words.
 - **A failure never ends the game.** If Vulkan cannot start, one line on stderr, `pc_game: Vulkan cannot start: <why>;
   using the original renderer`, and the game runs on the original renderer. If the Vulkan GPU reports a failure while
-  it draws (a lost device), one line, `pc_game: Vulkan stopped: <why>; using the original renderer`: the last picture read
-  is uploaded into the software GPU's VRAM and the software GPU draws on from the next command.
-- **When a change applies.** With the switch: at the start. `gpu_select_set_mode` can also change the mode between two
-  frames when no upload is waiting for data, in both directions (the Vulkan GPU takes the software VRAM and the six
-  environment words; the software GPU takes the Vulkan VRAM): safe at scale 1, proven on synthetic input. V12 decides
-  whether the menu uses it.
+  it draws (a lost device), one line, `pc_game: Vulkan stopped: <why>; using the original renderer`: the software VRAM
+  becomes the last picture that was read back, the software GPU draws the input that came since (the journal, below) over
+  it, and draws on from the next word.
+- **When a change applies.** With the switch: at the start. `gpu_select_set_mode` can also change the mode at any word of
+  the input, in every direction (the Vulkan GPU takes the software VRAM and the six environment words; the software GPU
+  takes the Vulkan VRAM); see "One state". V12 decides whether the menu uses it.
 - **Not done here, for V9:** the presenter and the renderer do not share a device yet. The picture goes Vulkan VRAM, readback,
   the frontend's RGB conversion, then the window's presenter (SDL's, or V7's with `MML_VK_PRESENT=1`). At scale 1 that is
   the same picture; above it the copy between the two images on one device is needed.
 - **The capture tools** (`--dump-gpu-at`, the framebuffer census) listen to the software GPU: use them in the original or
-  the shadow mode. In Vulkan mode the software GPU draws nothing, so a capture would be empty.
+  the shadow mode. In Vulkan mode the software GPU hears every command (its tap and observer are called as ever) but
+  draws nothing, so a capture's starting VRAM and anything read from its VRAM would be stale.
+
+### One state (m7-vksink20afix1)
+
+A change of renderer, by choice or by a failure, may fall on any word of the input, and from there on the picture and
+the port reads must be the uninterrupted original renderer's, but for the pixels the Vulkan GPU drew before (the
+tolerance below). The switch gets this by never moving state. In every mode the software GPU takes every GP0 call,
+every GP1 word and every GPUREAD, whole and in the game's own calls; in Vulkan mode with its drawing off. So what the
+GPU holds between two commands is the software GPU's at every word, kept by its own decoder, and `gpu_select.c` holds no
+copy: where its decoder needs the environment or a transfer's place, it asks the software GPU before the call and
+follows the call's commands from there. Only pixels cross a change.
+
+Everything `gpu_soft.c` keeps between two commands, and what carries it across:
+
+| State (`gpu_soft.c`) | Changed by | Across a change of mode |
+|---|---|---|
+| draw mode (texture page, blend mode, colour depth, dither, flips) | `exec_env` GP0(E1h); `exec_polygon`: a textured polygon's own page attribute (bits 0-8 and 11); `gp1_reset` | the software GPU decodes both in every mode; to Vulkan: `gpu_soft_env`'s six words |
+| texture window, drawing area, offset, mask settings | `exec_env` GP0(E2h..E6h); `gp1_reset` | the same |
+| an upload half sent (rectangle, pixels done) | `gpu_soft_gp0` GP0(A0h), `wr_feed`; ended by GP1(00h), GP1(01h) | place: the software GPU's (`gpu_soft_xfers`); pixels: with drawing off they are not stored, the switch keeps the data words (`up_words`) and writes them under the mask rule into the Vulkan VRAM at the end, and into the picture read back before that |
+| a read half done (rectangle, pixels delivered) | `gpu_soft_gp0` GP0(C0h), `gpu_soft_gpuread`; ended by GP1(00h), GP1(01h) | the software GPU's; in Vulkan mode the pixels of each GPUREAD are fetched into its VRAM first |
+| the GPUREAD latch | `gp1_info` GP1(10h), `gpu_soft_gpuread` | the software GPU's |
+| display state, IRQ flag, DMA direction | `gpu_soft_gp1` GP1(02h..08h), `gp1_reset`; GP0(1Fh) | the software GPU's |
+| the counters | every command | the software GPU's (the same counts in every mode) |
+| a polyline half sent | nothing: a command that does not end in its call is an overrun, the rest of the call is skipped | nothing to carry (the software GPU counts the overrun in every mode) |
+| the VRAM | every drawing command, fill, copy, upload | to Vulkan: the whole VRAM written; from Vulkan by choice: the Vulkan VRAM read back, plus an unfinished upload's pixels; after a failure: the last readback plus the journal, drawn by the software GPU |
+
+**The journal.** A lost device cannot be read. In Vulkan mode the switch keeps every GP0 call and GP1 word since the
+picture was last read back (once per shown vblank; 16 MB at most: a full journal reads the picture back and starts
+again), and the software GPU's state at that moment. After a failure the software VRAM is that picture, the software
+GPU's state is set back to the journal's start, it draws the journal with its listeners silent, and its state is put
+forward again: uploads, copies and primitives since the last picture are not lost, and they are the original renderer's
+own pixels.
+
+Proof: `make pc-vk-select-test`, cases `carry` and `streams` (1,200 random streams cut at two random words, each changed
+by choice and by a forced failure and compared with its uninterrupted original run; a mutant that does not carry a
+textured polygon's page fails both). Cost in Vulkan mode: the software GPU's decoder per command (no pixel), one copy of
+the call into the journal, and uploads through the switch instead of the Vulkan GPU's own GP0(A0h).
 
 ### Shadow mode
 
