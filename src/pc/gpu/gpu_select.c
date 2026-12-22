@@ -459,20 +459,45 @@ static int vk_rect(u32 x, u32 y, u32 w, u32 h, u16 *data, int write) {
     return 1;
 }
 
-/* GP0(80h) on the Vulkan VRAM, as gpu_soft does it: the source is read whole first, then written under the two mask settings */
+/* GP0(80h) on the Vulkan VRAM, as gpu_soft.c's exec_vram_copy does it: forward, row by row and pixel by pixel, each pixel read from
+ * the VRAM as it is at that moment and written under the two mask settings. Where the two rectangles do not meet (the edges wrap)
+ * that is the source read whole and then written; where they do, a pixel may be read after the copy has written it, so the whole
+ * VRAM is read and the copy done in it. */
 static void vk_copy(const u32 *w, const u32 *env) {
+    static u16 old[VRAM_PIXELS];
     u32 sx = w[1] & 0x3FFu, sy = (w[1] >> 16) & 0x1FFu;
     u32 dx = w[2] & 0x3FFu, dy = (w[2] >> 16) & 0x1FFu;
     u32 cw = xfer_w(w[3]), ch = xfer_h(w[3]);
     u32 set = (env[5] & 1u) ? 0x8000u : 0u, check = (env[5] >> 1) & 1u;
-    u32 i;
+    u32 fx = (dx - sx) & (VW - 1u), fy = (dy - sy) & (VH - 1u);
+    u32 i, xx, yy;
 
+    if ((fx < cw || VW - fx < cw) && (fy < ch || VH - fy < ch)) {
+        if (!vkback_read(0, 0, VW, VH, old)) {
+            return;
+        }
+        for (yy = 0; yy < ch; yy++) {
+            for (xx = 0; xx < cw; xx++) {
+                u16 px = old[((sy + yy) & (VH - 1u)) * VW + ((sx + xx) & (VW - 1u))];
+                u16 *dst = &old[((dy + yy) & (VH - 1u)) * VW + ((dx + xx) & (VW - 1u))];
+
+                if (!check || (*dst & 0x8000u) == 0) {
+                    *dst = (u16)(px | set);
+                }
+            }
+        }
+        for (yy = 0; yy < ch; yy++) {
+            for (xx = 0; xx < cw; xx++) {
+                buf_a[yy * cw + xx] = old[((dy + yy) & (VH - 1u)) * VW + ((dx + xx) & (VW - 1u))];
+            }
+        }
+        (void)vk_rect(dx, dy, cw, ch, buf_a, 1);
+        return;
+    }
     if (!vk_rect(sx, sy, cw, ch, buf_a, 0)) {
         return;
     }
     if (check) {
-        static u16 old[VRAM_PIXELS];
-
         if (!vk_rect(dx, dy, cw, ch, old, 0)) {
             return;
         }
@@ -526,6 +551,28 @@ static void up_apply(const GpuSoftXfer *up, u32 end, u32 e6, u16 *onto) {
     if (onto == NULL) {
         (void)vk_rect(up->x, up->y, up->w, up->h, buf_a, 1);
     }
+}
+
+/* GP1(00h) and GP1(01h) end the upload the software GPU waits in. Its own renderer has written every pixel as it came and keeps
+ * them (gpu_soft.c: wr_feed; the two commands only clear the transfer), so before the word is passed on the pixels up_words holds
+ * are written to the Vulkan VRAM, at the upload's own place and under the mask setting still in force (GP1(00h) clears it only
+ * afterwards). Shadow mode too: the Vulkan GPU's own upload buffer is dropped by the same word. A write that fails is the
+ * journal's to repair (fall_back): the data words and the GP1 word are in it. */
+static void up_cancel(u32 word) {
+    u32 cmd = (word >> 24) & 0x3Fu;
+    GpuSoftXfer up;
+    u32 env[6];
+
+    if (s.mode == GPU_SELECT_SOFT || (cmd != 0x00 && cmd != 0x01) || !s.up_live) {
+        return;
+    }
+    gpu_soft_xfers(&up, NULL);
+    if (up.active) {
+        env_now(env);
+        up_apply(&up, up.idx, env[5], NULL);
+        s.mirror_fresh = 0;
+    }
+    s.up_live = 0;
 }
 
 /* ---- the journal, and failure: back to the software GPU --------------------------------------------------------------------- */
@@ -1113,6 +1160,7 @@ void gpu_select_gp1(u32 word) {
     u32 env[6] = {0, 0, 0, 0, 0, 0};
     u32 cmd = (word >> 24) & 0x3Fu;
 
+    up_cancel(word);
     if (s.mode == GPU_SELECT_VULKAN) {
         journal_add(JOURNAL_GP1, &word, 1);
     }
@@ -1200,9 +1248,9 @@ const u16 *gpu_select_vram(void) {
             s.mirror_fresh = 1;
             journal_start();
         }
-        if (failed()) {
-            return gpu_soft_vram();
-        }
+    }
+    if (failed()) {     /* also with a fresh `mirror`: a failure no call has met yet is met at the next look at the picture */
+        return gpu_soft_vram();
     }
     return mirror;
 }

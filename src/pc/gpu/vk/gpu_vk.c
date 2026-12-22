@@ -994,7 +994,7 @@ void gpu_vk_gp1(u32 word) {
     if (!g.ready) {
         return;
     }
-    switch (word >> 24) {
+    switch ((word >> 24) & 0x3Fu) {     /* psx-spx: GP1(40h..FFh) mirror 00h..3Fh (gpu_soft_gp1) */
     case 0x00:
         env_reset();
         break;
