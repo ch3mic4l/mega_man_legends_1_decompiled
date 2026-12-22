@@ -389,7 +389,7 @@ int cm_write(CardModel *m, int fd, const uint8_t *src, int n) {
     uint8_t *save = NULL;
     if (c->player_card && c->img && !f->pos && n == CARD20_IMAGE && card20_save_block(c->img, f->first_block)) {
         save = c->img + f->first_block * MCD_BLOCK;
-        card20_read(save, &extra);
+        if (!card20_read(save, &extra)) save = NULL;
     }
     if (n < 0 || src == NULL || c->img == NULL || mcd_file_write(c->img, f->first_block, f->pos, src, (uint32_t)n) != MCD_OK) {
         apply(m, sw_only);

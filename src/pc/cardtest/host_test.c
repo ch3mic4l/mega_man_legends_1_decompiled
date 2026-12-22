@@ -2035,6 +2035,14 @@ static void test_player_import(void) {
     fd = cm_open(m, "bu00:BASLUS-00603-DASH04", 2);
     CHECK(fd >= 0);
     pattern(data, 19, sizeof(data));
+    CHECK_EQ(cm_close(m, fd), fd);
+    fd = cm_open(m, "bu00:BASLUS-00603-DASH03", (1u << 16) | 0x200);
+    CHECK(fd >= 0);
+    CHECK_EQ(cm_write(m, fd, data, CARD20_IMAGE), CARD20_IMAGE);
+    CHECK_EQ(mcd_find(img, "BASLUS-00603-DASH03", &entry), MCD_OK);
+    CHECK(!card20_read(img + entry.block * MCD_BLOCK, &extra));
+    CHECK_EQ(cm_close(m, fd), fd);
+    fd = cm_open(m, "bu00:BASLUS-00603-DASH04", 2);
     CHECK_EQ(cm_write(m, fd, data, CARD20_IMAGE), CARD20_IMAGE);
     pc_cardhost_flush();
     CHECK(!memcmp(save, data, CARD20_IMAGE) && file_is(dst, img));
