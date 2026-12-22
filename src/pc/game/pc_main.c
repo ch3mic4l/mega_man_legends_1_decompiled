@@ -1548,7 +1548,9 @@ int main(int argc, char **argv) {
     pc_frontend_audio(frontend, audio);
     pc_kernel_init();
     pc_clock_reset();
-    if (player || show_timer) pc_timer_init(fe_opts.window ? pc_video_ticks_ms : virtual_ms);
+    if (player || show_timer || pc_card_model()->slot[0].player_card || pc_card_model()->slot[1].player_card) {
+        pc_timer_init(fe_opts.window ? pc_video_ticks_ms : virtual_ms);
+    }
     if (show_timer) atexit(report_timer);
     if (audio != NULL) {
         /* before the first vblank: the sound clock anchored now, so the frames put are floor(ticks x 49 / 10) of this run (sound_clock.h) */
