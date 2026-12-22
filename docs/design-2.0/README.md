@@ -104,6 +104,9 @@ remaining technical feasibility questions by themselves.
 - **controls** (`controls.md`): keyboard and mouse aiming, right stick, bindings, sensitivity, inversion, scheme switching, button glyphs and run-and-shoot.
 - **skip** (`cutscene-skip.md`): cutscene skipping and text mashing, including every state effect of a skipped scene.
 - **renderer** (`renderer.md`): native-resolution GPU rendering, fullscreen/windowed modes, upscalers and the cause of flicker; confirm the API and Linux FSR 3.1 feasibility.
+- **renderer plan** (`renderer-plan.md`): after the study's approval: the Vulkan build ground, what the first stage draws, the comparison harness and its tolerance, and the rest of R1 and R2 in tasks of at most a day.
 - **save** (`save-timer.md`): save anywhere, area-entrance loads, restrictions, separate 2.0 saves, 1.0 import and the persisted play timer.
 - **glyphs** (`glyphs.md`): button pictures in text boxes: the glyph census, the cell-swap and wide-picture options, key caps and the art set.
 - **foundation** (`foundation.md`): bringing `mml1-2.0` up to date with 1.0 and the standing merge rule, the 1.0 mode check (dropped, FOUND-Q4), and record types per object kind as a retype project that needs the user's go.
+- **menu** (`options-menu.md`): the options menu inside the game (the game's own Options screen on the title and START menus, with the new pages after its own; the `Save` entry of the START menu), the option table every feature registers in, its config keys and command-line form, the new pages with every entry's text, and the build order.
+- **interpolation** (`interpolation.md`): the 60 FPS option (GPU-Q5b): which values are drawn in between two game passes and which never are, the three ways to do it compared, the delay and the mouse, the records it reads, and the work in tasks of at most a day.
