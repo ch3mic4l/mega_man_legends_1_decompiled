@@ -183,13 +183,13 @@
 #include "../psyq/libsnd_seq.h"
 #include "wav_out.h"
 #include "user_config.h"
-#include "../features/aim/aim.h"
-#include "../features/input/input.h"
 #include "../features/renderer_opt.h"
 #include "../features/settings/settings_import.h"
 #include "../features/version/version.h"
 #include "../features/fast_loading/fast_loading.h"
 #include "../features/fsr1/fsr1.h"
+#include "../features/input/input.h"
+#include "../features/aim/aim.h"
 #include "../features/options/option_table.h"
 #ifdef PC_GAME_LAUNCHER
 #include "../launcher/desktop_install.h"
@@ -629,15 +629,15 @@ static void on_sound_event(int acc, int seq, u32 tick, u8 status, u8 a, u8 b) {
     }
 }
 
-/* the input observer, once per top of the frame loop, before the frontend's: the scripted presses and the state trace */
 /* 2.0 aim (--aim-2.0; src/pc/features/aim/aim.h): its handlers, and the top of each pass, where the features take the pass's input */
 static const PcAimHooks aim_hooks = {pc_aim_player_input, pc_aim_stance_pitch, pc_aim_shot_pitch, pc_aim_manual, pc_aim_player_placed};
 
-static void features_pass(void) {
+static void on_aim_pass(void) {
     pc_aim_pass();      /* first: it closes the last pass, and may drop the look's fraction before the new look is taken (aim.h) */
     pc_input_pass();
 }
 
+/* the input observer, once per top of the frame loop, before the frontend's: the scripted presses and the state trace */
 static void on_input_pass(const PcPassEvent *ev) {
     static s8 last_stage = 127;
     static u32 last_window = 0xFFFFFFFFu;
@@ -858,8 +858,8 @@ int main(int argc, char **argv) {
     PcOutName avoid[PC_RAMHASH_NAMES + 1 + PC_CARDHOST_NAMES];  /* those, then the cards' files: no output may be one */
     int nram_names = 0, navoid, nwav = 0;
     const char *audio_wav = NULL;   /* --audio-wav FILE */
-    int aim20 = 0;                      /* --aim-2.0: 2.0 mouse and right-stick aim, a developer switch until the option table holds its row */
     const char *pad_phase_trace = NULL; /* --pad-phase-trace FILE (opt-in Redux pad-sample boundary, off by default) */
+    int aim20 = 0;                      /* --aim-2.0: 2.0 mouse and right-stick aim, a developer switch until the option table holds its row */
     int no_audio = 0;               /* --no-audio: no device with --window; without --audio-wav, the null sink */
     u32 audio_target = 0;           /* --audio-latency MS as frames, 0 = the default (audio.h) */
     float audio_gain = 1.0f;
@@ -875,6 +875,7 @@ int main(int argc, char **argv) {
     PcLauncherRequest launcher_request = PC_LAUNCHER_AUTO;
 #endif
     CardOpt card[2] = {{NULL, 0, 0}, {NULL, 0, 0}};
+    int blank[2];                       /* a card with no 1.0 card and no 2.0 card yet: this start makes it, and says so */
 
 #if defined(PC_RELEASE) && !defined(_WIN32)
     if (dev_root_init(err, sizeof(err)) != 0) {
@@ -924,12 +925,12 @@ int main(int argc, char **argv) {
             if (strlen(want_sha) != 40) {
                 return usage("--exe-sha1 is not 40 hex digits");
             }
-        } else if (strcmp(argv[i], "--aim-2.0") == 0) {
-            aim20 = 1;
         } else if (strcmp(argv[i], "--frames") == 0 && i + 1 < argc) {
             if (pc_hooks_parse_frames(argv[++i], &frame_limit) != 0) {
                 return usage("--frames is not a count of at least 1");
             }
+        } else if (strcmp(argv[i], "--aim-2.0") == 0) {
+            aim20 = 1;
         } else if (strcmp(argv[i], "--play-timer") == 0) {
             show_timer = 1;
         } else if (strcmp(argv[i], "--ramhash") == 0 && i + 1 < argc) {
@@ -1402,7 +1403,9 @@ int main(int argc, char **argv) {
 #ifndef _WIN32
             pc_desktop_file_icon(); /* the desktop icon on this program file in Files: silent, best effort */
 #endif
-            result = pc_launcher_run(&user_config, user_paths.config, err, sizeof(err));
+            result = pc_launcher_run(&user_config, user_paths.config,
+                                     (nsaves == 0 && !card[0].none && card[0].path == NULL ? 1u : 0u) |
+                                     (!card[1].none && card[1].path == NULL ? 2u : 0u), err, sizeof(err));
             if (result < 0) {
                 return setup_error("launcher", err);
             }
@@ -1455,12 +1458,22 @@ int main(int argc, char **argv) {
                         PLAYING_GUIDE); /* the root is an argument: a % in a clone's name is not a conversion */
                 return 2;
             }
+            if (pc_user_path_no_folder(user_config.disc)) {
+                snprintf(err, sizeof(err), "\"%.200s\" " PC_USER_NO_FOLDER, user_config.disc);
+                return setup_error("the disc image", err);
+            }
             cue = user_config.disc;
         }
         if (nsaves == 0 && !card[0].none && card[0].path == NULL) {
+            if (pc_user_card_unsure(&user_config, 0, err, sizeof(err))) {
+                return setup_error("memory card", err);
+            }
             card[0].path = user_config.card1[0] != 0 ? user_config.card1 : user_paths.card1;
         }
         if (user_config.card2 && !card[1].none && card[1].path == NULL) {
+            if (pc_user_card_unsure(&user_config, 1, err, sizeof(err))) {
+                return setup_error("memory card", err);
+            }
             card[1].path = user_config.card2_path[0] != 0 ? user_config.card2_path : user_paths.card2;
         }
         if (card[1].scratch && card[1].path == NULL) {
@@ -1578,8 +1591,16 @@ int main(int argc, char **argv) {
     if (navoid < 0) {
         return 2;
     }
+    for (i = 0; i < 2; i++) {
+        blank[i] = player && card[i].path != NULL && pc_cardhost_blank((uint32_t)i);
+    }
     if (pc_cardhost_commit(err, sizeof(err)) != 0) {
         return setup_error("the memory cards", err);
+    }
+    for (i = 0; i < 2; i++) {
+        if (blank[i]) {
+            printf("pc_game: card %d: there is no 1.0 card %s: made a new, empty 2.0 card beside that name\n", i + 1, card[i].path);
+        }
     }
     /* the cards' directories are pinned now (made, locked, opened): the outputs once more, against the names as those directories are today */
     navoid = check_outputs(&fe_opts, ram_names, nram_names, nwav, avoid, err, sizeof(err));
@@ -1637,7 +1658,7 @@ int main(int argc, char **argv) {
         /* off: no handler and no pass start, so the hooks of the game code return at once */
         pc_hooks_set_aim(&aim_hooks);
         pc_aim_set(1);
-        pc_hooks_set_pass_start(features_pass);
+        pc_hooks_set_pass_start(on_aim_pass);
     }
     if (trace_sound) {
         pc_snd_observe_calls(on_sound_call);

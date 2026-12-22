@@ -47,7 +47,7 @@ and nm). The two generators run on the Windows build's own COFF objects (depende
 | `pc_xatest.exe`, `pc_xaplay.exe --dummy` | yes | **PASS (286 checks / 10 sectors, 80640 bytes)**; synthetic XA only |
 | `pc_padtest.exe`, `pc_padinput.exe` | yes | **PASS (211611 / 61911 checks)**; dummy video, virtual pad |
 | `pc_libgtetest.exe`, `pc_sndtest.exe` | yes | **PASS (29975 / 2936 checks)**; fatal and negative-access child controls run |
-| `pc_winpathstest.exe` | yes | **PASS (594 checks)**, the settings copy that never replaces a file among them (m7-testbuild20afix1); included in `--tests` |
+| `pc_winpathstest.exe` | yes | **PASS (666 checks)**, among them the settings copy that never replaces a file (m7-testbuild20afix1) and the paths 1.0.1 wrote (m7-oldpaths20a); included in `--tests` |
 | `pc_cdtest.exe`, `pc_videotest.exe` | yes | **FAIL** (13 or 14 of 35370, 14 of 248): filesystem/CUE cases; dependencies 26 and 27 below; assertions retained |
 | `pc_cardtest.exe` | yes | **PASS (10193 checks)**, 162 of them the Windows card host's (`win-cardhost`); included in `--tests` since m7-win20a |
 | `pc_cdcheck.exe`, `pc_xacheck.exe`, `pc_datacheck.exe` | yes | input-driven diagnostic tools, outside `--tests`; no native correctness claim |
@@ -353,7 +353,17 @@ would still move its cursor ([Microsoft ReOpenFile documentation](https://learn.
 
 Paths retain the existing narrow CRT interface: names must fit `PATH_MAX` in UTF-8 bytes. The process code page is UTF-8
 (`src/pc/win/utf8.manifest` in `pc_game.rc`, Windows 10 1903 and later; m7-win20a), so any letters work; an older Windows ignores the
-manifest and takes only names in its own code page. UNC,
+manifest and takes only names in its own code page.
+Settings files of 1.0 and 1.0.1 hold paths in the PC's old code page (m7-rel102fix1; `src/pc/game/old_path.h`). A path with other than
+plain letters is read in that page first: if the file exists, it is the one 1.0.1 used. Otherwise valid UTF-8 stays, and other bytes take
+the old page's name. If neither can be told (the drive is missing), the game does not start with that card and leaves its line alone. A
+saved path gets the line `# mml-pc: UTF-8 path` above it and is not decided again; a file with only plain letters keeps its bytes.
+2.0 decides when it first copies `config.ini` (`settings_import.c`, m7-oldpaths20a), so `config-2.0.ini` starts with marked paths; a copy
+made before that is decided at each read. A path that is good in both readings and has no file under either stays unmarked. A card path
+with other than plain letters, marked or not, needs its 1.0 card or its 2.0 card there: otherwise the start is refused and no card is
+made.
+A disc or card path with a drive and no folder keeps its text (`pc_user_path_no_folder`), so the launcher can show it for repair; it is
+never opened. UNC,
 device and alternate-stream output paths are refused. This is a fail-closed output policy, not a general Windows POSIX emulation;
 CRT mode bits and the remaining fork/locking/card limitations in the dependency table are unchanged.
 

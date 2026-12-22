@@ -10,9 +10,9 @@
  * flat, Gouraud and textured (4-bit, 8-bit and 15-bit, raw or modulated), opaque or in the four semi-transparency modes
  * (a texel's bit 15 choosing per pixel), with the draw area, the drawing offset, the hardware's size limit, the rectangle
  * flips and both mask settings ("set mask while drawing", "check mask before draw"; the upload honours them too). At
- * scale 1 a flat primitive's blend is the software GPU's to the bit. Decoded and counted but not yet drawn as the PS1
- * does: dithering, the texture window, lines (40h..5Fh, skipped), VRAM-to-VRAM copies (80h, skipped) and the
- * GP0(C0h) port read (gpu_vk_read_vram is the readback). The comparison harness (src/pc/gpuvk/) measures each class
+ * scale 1 a flat primitive's blend is the software GPU's to the bit. Lines and polylines use integer coverage,
+ * polygons and lines honour dithering, and textures honour the window. Copies and port reads use PS1 words.
+ * The comparison harness (src/pc/gpuvk/) measures each class
  * against gpu_soft. */
 #ifdef MML_VK
 
@@ -35,6 +35,10 @@ int gpu_vk_device_is_cpu(void);
 
 u32 gpu_vk_scale(void);
 
+/* At scale > 1, opt into one dither offset per original pixel (default off).
+ * At scale 1 the command stream always decides. Applies to subsequent draws. */
+void gpu_vk_scaled_dither(int enabled);
+
 /* GP1(00h)'s drawing state (the six GP0(E1h..E6h) words zero) and an all-zero VRAM, as gpu_soft_reset. */
 void gpu_vk_reset(void);
 
@@ -42,7 +46,10 @@ void gpu_vk_reset(void);
  * Returns the number of commands executed. */
 u32 gpu_vk_gp0(const u32 *words, u32 count);
 
-/* GP1: 00h resets the drawing state, 01h cancels a pending upload; the display words belong to the presenter (a later
+/* GP0(C0h): low pixel first, zero high half for odd counts, then the last word latched. */
+u32 gpu_vk_gpuread(void);
+
+/* GP1: 00h resets the drawing state, 01h cancels a pending transfer; the display words belong to the presenter (a later
  * task) and are ignored here. */
 void gpu_vk_gp1(u32 word);
 
@@ -63,9 +70,9 @@ const char *gpu_vk_error(void);
 
 typedef struct {
     u32 commands;
-    u32 drawn;          /* polygons and rectangles that reached the pipeline */
+    u32 drawn;          /* polygons, rectangles and line pixels sent to the pipeline */
     u32 dropped_size;   /* beyond the hardware's size limit, as gpu_soft counts them */
-    u32 skipped;        /* lines and VRAM-to-VRAM copies: decoded, not drawn yet */
+    u32 skipped;        /* reserved for unsupported drawing commands */
     u32 submits;        /* command buffers sent to the device */
     u32 tex_syncs;      /* copies of drawn pixels into the texture copy of VRAM (for a texture, or for a blend or mask test) */
 } GpuVkStats;
