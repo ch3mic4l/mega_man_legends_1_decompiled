@@ -258,8 +258,10 @@ def test_verdict_before_portable_preparation(monkeypatch):
     monkeypatch.setattr(mjs_run.codesnap, "resolve", lambda *_: ("snap", "digest", "split"))
     monkeypatch.setattr(mjs_run, "git", lambda *args: mjs_run.verdicts.LIST if args[0] == "ls-tree"
                         else f'- review: "{path}"')
+    opts = ["-c", "1", "-m", "1G", "-t", "1m", "--key", "review-name-test"]
+    monkeypatch.setattr(mjs_run, "prep_submit", lambda *a, **kw: pytest.fail("unexpected prep submit"))
     with pytest.raises(filenames.NameTooLong, match=path):
-        mjs_run.code_portable_prepare("a" * 40, [], ["true"], [])
+        mjs_run.code_portable_prepare("a" * 40, opts, ["true"], [])
 
 
 @pytest.mark.parametrize("failure", ["ls-tree", "show", "malformed", "unexpected"])
