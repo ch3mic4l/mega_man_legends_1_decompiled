@@ -91,8 +91,8 @@ void n7_motion(int x, int y) {
     sources[aim].insert(0, "int n7_consumed;\n")
     actor = Path("src/main/actor_actions.c")
     sources[actor] = actor.read_text().splitlines(True)
-    insert(sources[actor], 1026, "void Actor_action_snap_turn(", "    n7_turn();")
-    sources[actor].insert(0, "extern void n7_turn(void);\n")
+    insert(sources[actor], 1026, "void Actor_action_snap_turn(", "    n7_turned = 1;")
+    sources[actor].insert(0, "int n7_turned;\n")
     originals = {p: p.read_bytes() for p in sources}
     try:
         for path, lines in sources.items():
