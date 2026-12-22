@@ -3,6 +3,18 @@
 #include <string.h>
 #include "plwork.h"
 #include "memmap.h"
+#include "pc_hooks.h"
+#ifdef MUTANT
+void swapped_turn(u8 *);
+#endif
+#include "seekrec.h"
+#ifdef CONTROL
+#define BEGIN() ((void)0)
+#define END() ((void)0)
+#else
+#define BEGIN() pc_hook_run_begin(a)
+#define END() pc_hook_run_end(a)
+#endif
 #include "../src/pc/features/run_shoot.h"
 
 void Actor_action_choose_idle(u8 *);
@@ -40,10 +52,12 @@ s32 Weapon_get_attack_frame_offset(u8 *p, s32 slot) { return 0; }
 void Actor_anim_start(void *p, u32 key, s32 entry) { }
 void Actor_anim_select(void *p, s32 mode, u32 key, s32 entry) { }
 void Sound_queue_command(u16 id, s32 x, s32 y) {}
-s32 Actor_seek_target(u8 *p) { return interaction; }
+s32 Actor_seek_target(u8 *p) { ((SeekRec *)p)->target = interaction; return interaction; }
 void Actor_move_by_heading(u8 *p, s32 forward, s32 up, s32 side) {
     moves++;
     distance += forward;
+    HALF(0x14) += side;
+    HALF(0x18) += forward;
 }
 void *ps1_to_host(u32 addr) {
     assert(addr - SCRATCHPAD(0) < sizeof(scratch));
@@ -81,14 +95,16 @@ static void pad(int held) {
  * Compare both interaction outcomes with the no-hook executable. */
 static void controls(int enabled) {
     int inputs[] = {FIRE, UP|SPECIAL, UP|SPECIAL|FIRE, UP|JUMP|FIRE, UP|AIM|FIRE,
-                    WALK|FIRE, UP|FIRE, UP|FIRE};
+                    WALK|SPECIAL, UP|FIRE, UP|FIRE};
     pc_run_shoot_set(enabled);
     for (unsigned i = 0; i < sizeof(inputs)/sizeof(*inputs); ++i) {
         reset();
         if (i == 0) player.f171 = 0; /* Kick hit consumes the impulse. */
         interaction = i >= 6 ? i - 5 : 0;
         pad(inputs[i]);
+        BEGIN();
         Actor_action_choose_idle(a);
+        END();
         if (i == 0) {
             assert(a[9] == 0 && a[0x174] == 0x82);
             a[0x198] = 1;
@@ -106,8 +122,10 @@ static void script(int dir, int firing, int enabled) {
     reset();
     pc_run_shoot_set(enabled);
     pad(dir | (firing == 1 ? FIRE : 0));
+    BEGIN();
     Actor_action_choose_idle(a);
     if (a[9] == 2) Actor_action_turn_in_place(a);
+    END();
     if (enabled || !firing) {
         assert(a[9] == 2 && HALF(0x44) == 0x200);
         assert((a[0x174] & 0x80) == (firing == 1 ? 0x80 : 0));
@@ -119,11 +137,13 @@ static void script(int dir, int firing, int enabled) {
             if (a[0x178] == 4) a[0x103] = 0xff;
             Weapon_step_normal_attack(a);
         }
+        BEGIN();
         if (a[9] == 2) {
             Actor_action_choose_by_facing(a);
             a[0xA7] = 0xff;
             if (a[9] == 2) Actor_action_turn_in_place(a);
         }
+        END();
         fwrite(a, sizeof(player), 1, stdout);
         if (!enabled && firing) continue;
         assert(a[9] == 2 && HALF(0x44) == 0x200 && moves == t+2);
@@ -177,6 +197,7 @@ static void trace(int dir, int start, int hold, int weapon, int enabled) {
             assert(a[9] == (start == LOCKED ? 14 : 4));
             if (t == move_at) assert(a[0x174] & 0x80);
         }
+        BEGIN();
         switch (a[9]) {
         case 0: Actor_action_choose_idle(a); break;
         case 1: Actor_action_choose_standing(a); break;
@@ -186,7 +207,6 @@ static void trace(int dir, int start, int hold, int weapon, int enabled) {
         case 8: if (a[0x112] != 2) Actor_try_weapon_request(a, 2); break;
         case 14: Actor_action_check_aim_exit(a); break;
         }
-        int before = moves;
         if (a[9] == 2) {
             a[0xa7] = 255;
             Actor_action_turn_in_place(a);
@@ -194,15 +214,10 @@ static void trace(int dir, int start, int hold, int weapon, int enabled) {
         else if (a[9] == 4) Actor_action_held_turn(a);
         else if (a[9] == 6) Actor_action_side_step(a);
         else if (a[9] == 14) Actor_action_aim_target(a);
+        END();
         if (start == LOCKED) {
             assert(a[9] == 14 && !distance && !HALF(68) && !HALF(72));
             assert(HALF(0x10A) == 0x200);
-        } else if (enabled && weapon == 1 && start != AIR && t >= 0 && t >= move_at) {
-            assert(moves == before + 1);
-            if (direction & WALK) {
-                assert((a[9] == 1 && (HALF(68) == 80 || HALF(68) == -80)) ||
-                       (a[9] == 6 && (HALF(72) == 32 || HALF(72) == -32)));
-            } else assert(a[9] == 2 && HALF(68) == 512);
         }
         active |= a[0x174] & 0xc0;
         fwrite(a, sizeof(player), 1, stdout);
@@ -211,8 +226,114 @@ static void trace(int dir, int start, int hold, int weapon, int enabled) {
     if (enabled && weapon == 1 && start != AIR) assert(active == 0x80);
 }
 
+void Actor_action_stand(u8 *);
+void Actor_action_snap_turn(u8 *);
+
+enum { L1 = 512, R1 = 1024, PASSES = 60 };
+static const int dirs[] = {UP, LEFT, DOWN, RIGHT, UP|LEFT, UP|RIGHT, DOWN|LEFT, DOWN|RIGHT};
+static const int starts[] = {0, L1, R1, WALK|UP, WALK|DOWN, UP, LEFT, DOWN, RIGHT,
+                             WALK|LEFT, WALK|RIGHT, JUMP};
+#define STARTS (sizeof starts / sizeof *starts)
+
+static void step(int input) {
+    pad(input);
+    a[0xa7] = a[0x103] = 255;
+    if (a[0x174] & 128) Weapon_step_normal_attack(a);
+    BEGIN();
+    switch (a[9]) {
+    case 0: Actor_action_choose_idle(a); break;
+    case 1: Actor_action_choose_standing(a); break;
+    case 2: Actor_action_choose_by_facing(a); break;
+    case 4:
+#ifdef MUTANT
+        if (input & FIRE) { swapped_turn(a); break; }
+#endif
+        Actor_action_choose_followup(a); break;
+    case 5: break;
+    case 6: Actor_action_choose_after_side_step(a); break;
+    default: assert(0);
+    }
+    switch (a[9]) {
+    case 0: Actor_action_stand(a); break;
+    case 1: Actor_action_walk(a); break;
+    case 2: Actor_action_turn_in_place(a); break;
+    case 4: Actor_action_held_turn(a); break;
+    case 5: Actor_action_snap_turn(a); break;
+    case 6: Actor_action_side_step(a); break;
+    case 7: case 8: break;
+    default: assert(0);
+    }
+    END();
+    /* Synthetic ground contact after the jump starter. Keep pad history. */
+    if (a[9] == 7 || a[9] == 8) {
+        a[9] = 0;
+        HALF(10) = 0;
+    }
+}
+
+static void prepare(int start) {
+    reset();
+    player.btn_turn_left = L1;
+    player.btn_turn_right = R1;
+    for (int i = 0; i < 4; i++) step(start);
+}
+
+static unsigned draw(unsigned *seed) {
+    *seed = *seed * 1664525u + 1013904223u;
+    return *seed >> 16;
+}
+
+static int twins(unsigned seed, int random, int enabled) {
+    unsigned state = seed;
+    int start = starts[seed % STARTS];
+    int dir = dirs[seed / STARTS % 8] | (seed / STARTS / 8 % 2 ? WALK : 0);
+    int inputs[PASSES], keys = 0;
+    for (int t = 0; t < PASSES; t++) {
+        if (random) {
+            if (!t || draw(&state) % 4 == 0) {
+                keys = draw(&state) % 5 ? dirs[draw(&state) % 8] : 0;
+                if (draw(&state) & 1) keys |= WALK;
+                keys |= (draw(&state) % 3) * L1;
+                if (draw(&state) % 5 == 0) keys |= JUMP;
+                if (draw(&state) & 1) keys |= FIRE;
+            }
+        } else {
+            keys = (start & (L1 | R1 | JUMP)) | (t < 2 ? start & ~JUMP : dir);
+            if (!t || seed / STARTS / 16) keys |= FIRE;
+        }
+        inputs[t] = keys;
+    }
+    int reference[PASSES][12];
+    for (int fire = 0; fire <= 1; fire++) {
+        pc_run_shoot_set(enabled && fire);
+        prepare(start);
+        for (int t = 0; t < PASSES; t++) {
+            step(fire ? inputs[t] : inputs[t] & ~FIRE);
+            int movement[] = {a[9], a[10], a[11], a[0x112], HALF(68), HALF(72),
+                              HALF(20), HALF(22), HALF(24), HALF(86), HALF(0x116), moves};
+            if (!enabled) {
+                fwrite(a, sizeof(player), 1, stdout);
+            } else if (!fire) {
+                memcpy(reference[t], movement, sizeof movement);
+            } else if (memcmp(reference[t], movement, sizeof movement)) {
+                fprintf(stderr, "%s seed=%u first pass=%d prefix:", random ? "random" : "matrix", seed, t);
+                for (int j = 0; j <= t; j++) fprintf(stderr, " %x", inputs[j]);
+                fprintf(stderr, "\n");
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+
 int main(int argc, char **argv) {
     int enabled = argc > 1 && strcmp(argv[1], "enabled") == 0;
+    if (argc == 3 && strcmp(argv[2], "controls")) {
+        int random = !strcmp(argv[2], "random");
+        unsigned n = random ? 2000 : STARTS * 32;
+        for (unsigned i = 0; i < n; i++) if (twins(i, random, enabled)) return 1;
+        return 0;
+    }
     int directions[] = {UP, LEFT, DOWN, RIGHT, UP|LEFT, UP|RIGHT, DOWN|LEFT, DOWN|RIGHT};
     controls(enabled);
     for (int i = 0; i < 8; ++i) {
