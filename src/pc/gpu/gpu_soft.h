@@ -80,6 +80,10 @@ u32 gpu_soft_vram_hash(void);
  * is returned. Returns 1 on success. */
 int gpu_soft_read_vram(u32 x, u32 y, u32 w, u32 h, u16 *out);
 
+/* While on, a polygon, line or rectangle whose draw area lies in the frame buffers (left of x = 320) is decoded but not drawn: for a run nobody
+ * sees (Skip cutscene). Fills, transfers and drawing elsewhere go on. The game reads no VRAM back, so its state cannot depend on it. */
+void gpu_soft_set_unseen(int on);
+
 /* ---- the GPU ports ------------------------------------------------------------------------------------------ */
 
 /* GP0 (the draw and transfer port): decodes and executes the commands in words[0..count). Commands run back to

@@ -1,0 +1,49 @@
+#ifndef PC_FEATURES_SKIP_H
+#define PC_FEATURES_SKIP_H
+
+#include "common.h"
+#include "ps1ptr.h"
+
+/* 2.0's Skip cutscene (docs/pc-port.md, "Skip cutscene"; docs/design-2.0/cutscene-skip.md, option C). Start in a cutscene shows the prompt,
+ * holding OK for three seconds skips the scene: by the game's own skip where that is allowed, else by running the scene fast, unseen and
+ * muted. While the option is off nothing is installed and the game is 1.0's. */
+
+/* What the skip needs from the program; no SDL type here. */
+typedef struct {
+    int (*ok_held)(void);       /* OK is held in this pass (pc_input_ok_held); called once a pass */
+    void (*prompt)(int up);     /* the prompt came up or went away: OK is read as in a text box while it is up */
+    void (*unseen)(int on);     /* stop pacing and showing the game's picture, and silence the output; 0: both back */
+} PcSkipHost;
+NATIVE_ONLY(PcSkipHost);
+
+/* Turns the option on: takes the hook at the start of Pads_update, in front of the handler there. Once, before the game runs. */
+void pc_skip_start(const PcSkipHost *host);
+
+/* For the prompt, read only. */
+typedef enum { PC_SKIP_HIDDEN, PC_SKIP_SHOWN, PC_SKIP_SKIPPING } PcSkipShow;
+typedef struct {
+    PcSkipShow show;
+    float progress;             /* 0 to 1: how much of the hold is done; 1 while skipping */
+} PcSkipState;
+NATIVE_ONLY(PcSkipState);
+PcSkipState pc_skip_state(void);
+
+/* What is known of a scene's own skip (skip_scenes.c), by stage and scene mode. */
+typedef struct {
+    u8 stage, mode;
+    u8 own;                     /* 1: it passed the watched-against-skipped test; 0: never use it, not even in a seen scene */
+} PcSkipScene;
+NATIVE_ONLY(PcSkipScene);
+extern const PcSkipScene pc_skip_own_scenes[];
+extern const int pc_skip_own_scene_count;
+
+/* Times in vertical blanks of the game's clock, 60 a second. */
+#define PC_SKIP_HOLD 180            /* OK held this long skips */
+#define PC_SKIP_IDLE 300            /* the prompt goes away after this long without OK */
+#define PC_SKIP_TAP 30              /* a shorter press of OK is meant for the text: it does not keep the prompt up */
+#define PC_SKIP_OWN_WAIT 120        /* the scene has not taken its own skip: run it fast */
+#define PC_SKIP_OWN_END 300         /* it took it and is still going: run the rest fast */
+#define PC_SKIP_STALL 3600          /* running fast and nothing moved on: it waits for something a skip cannot give */
+#define PC_SKIP_LIMIT 36000         /* the longest a scene is run fast */
+
+#endif /* PC_FEATURES_SKIP_H */

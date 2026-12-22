@@ -23,6 +23,7 @@
 #define FRAME_NS (1000000000ull / 60u)
 #define MIN_PRESENT_NS 15000000ull
 #define MAX_LAG_NS (2 * FRAME_NS)
+#define UNPACED_NS (1000000000ull / 30u)
 #define PRESENT_HISTORY 8
 #define WINDOW_W 320
 #define WINDOW_H 240
@@ -44,7 +45,8 @@ struct PcVideo {
     u32 last_w, last_h;
     const PcOverlay *overlay;  /* drawn over the picture; NULL or empty: nothing */
     PcOverlaySdl overlay_sdl;
-    int pace, quit, pad;
+    int pace, unpaced, quit, pad;
+    int pace_kept;             /* pace, while unpaced has it at 0 */
     Uint64 next_ns, last_ns;   /* absolute deadline and last completion */
     Uint64 present_cost_ns[PRESENT_HISTORY];
     u32 reanchors;
@@ -315,6 +317,9 @@ int pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t 
         set_err(err, err_size, "an empty picture");
         return -1;
     }
+    if (v->unpaced && SDL_GetTicksNS() - v->last_ns < UNPACED_NS) {
+        return 0;
+    }
     if (v->texture == NULL || v->tex_w != w || v->tex_h != h) {
         /* Vulkan has no texture, so each of its pictures comes here; when it gives up, this picture gets the SDL renderer's. */
         if (v->vk != NULL) {
@@ -386,6 +391,9 @@ drawn:
         return -1;
     }
     v->last_ns = SDL_GetTicksNS();
+    if (v->unpaced) {
+        return 0;
+    }
     if (v->pace) {
         v->present_cost_ns[v->presented % PRESENT_HISTORY] = v->last_ns - present_start;
     }
@@ -409,6 +417,20 @@ drawn:
 
 void pc_video_set_overlay(PcVideo *v, const PcOverlay *overlay) {
     v->overlay = overlay;
+}
+
+void pc_video_set_unpaced(PcVideo *v, int on) {
+    if (!on == !v->unpaced) {
+        return;
+    }
+    v->unpaced = on;
+    if (on) {
+        v->pace_kept = v->pace;
+        v->pace = 0;
+    } else {
+        v->pace = v->pace_kept;
+        v->next_ns = SDL_GetTicksNS();
+    }
 }
 
 void pc_video_measure(PcVideo *v) {

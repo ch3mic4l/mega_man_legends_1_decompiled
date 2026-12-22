@@ -1,7 +1,7 @@
 /* The PC game program's entry point (docs/pc-port.md, "Closure" and "pc_game start-up"; M7 tasks 8 and 10).
  *
  *     pc_game [--play [--headless]] [--launcher | --no-launcher] [--cue FILE | --chd FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--rammask FILE [--ramowned FILE]] [--checkpoints N] [--margin N]]
- *             [--window [--scale N] [--fullscreen] [--audio-latency MS] [--test-late FIRST:COUNT:US]... [--overlay-test-card]] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...
+ *             [--window [--scale N] [--fullscreen] [--audio-latency MS] [--test-late FIRST:COUNT:US]... [--overlay-test-card]] [--skip-cutscene] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...
  *             [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps] [--perf-log FILE] [--flicker-log FILE [--flicker-passes FIRST:LAST]]
  *             [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--trace-state] [--trace-sound]
  *             [--jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-live STATE_FIFO ACTION_FIFO [--jev-wait S]]]
@@ -145,6 +145,7 @@
  * instead of cutting it; with a device a second line `pc_game: audio: output: ...` gives its underruns, stalls, ratio and latency.
  * --audio-latency MS (with the device; 20..180) sets its trough target (default 4 vblanks, 66.7 ms). --test-late FIRST:COUNT:US (with
  * --window; up to 4) makes the window's vblanks FIRST..FIRST+COUNT-1 US microseconds late each: the measured runs' slow host.
+ * --skip-cutscene turns Skip cutscene on (docs/pc-port.md, "Skip cutscene"); in a headless run CROSS of the pad script is OK.
  * --overlay-test-card (with --window) draws the overlay layer's test card over the picture (docs/pc-port.md, "Overlay layer").
  *
  * Exit status: 0 the program ended (a --ramhash run that reached its stop rule); 2 it could not start (usage, no disc image or one
@@ -196,6 +197,7 @@
 #include "../features/fast_loading/fast_loading.h"
 #include "../features/fsr1/fsr1.h"
 #include "../features/input/input.h"
+#include "../features/skip/skip.h"
 #include "../features/glyphs.h"
 #include "../features/fast_loading.h"
 #include "../features/aim/aim.h"
@@ -301,6 +303,23 @@ static void close_audio(void) {
     (void)pc_audio_close(out, 1);
 }
 
+/* Skip cutscene's view of the program (features/skip/skip.h). It is the only user of the 2.0 actions so far, so it also latches them. */
+static int skip_cutscene;                /* --skip-cutscene */
+static int skip_window;
+
+static int skip_ok_held(void) {
+    pc_input_pass();
+    return skip_window ? pc_input_ok_held() : (pc_pad_mask() & PC_PAD_CROSS) != 0; /* no window, no focus: the pad script's CROSS */
+}
+
+static void skip_prompt(int up) {
+    pc_input_set_screen(up ? PC_INPUT_TEXT : PC_INPUT_PLAY);
+}
+
+static void skip_unseen(int on) {
+    pc_frontend_unseen(frontend, on);
+}
+
 static int usage(const char *why) {
     fprintf(stderr, "pc_game: setup error: %s\n", why);
 #ifdef _WIN32
@@ -308,7 +327,7 @@ static int usage(const char *why) {
 #endif
     fprintf(stderr, "usage: pc_game --install-desktop | --uninstall-desktop (alone: the Linux app menu entry)\n");
     fprintf(stderr, "usage: pc_game [--play [--headless]] [--launcher | --no-launcher] [--cue FILE | --chd FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--rammask FILE [--ramowned FILE]] [--checkpoints N] [--margin N]]\n"
-                    "                [--window [--scale N] [--fullscreen] [--audio-latency MS] [--test-late FIRST:COUNT:US]... [--overlay-test-card]] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...\n"
+                    "                [--window [--scale N] [--fullscreen] [--audio-latency MS] [--test-late FIRST:COUNT:US]... [--overlay-test-card]] [--skip-cutscene] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...\n"
                     "                [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps] [--perf-log FILE] [--flicker-log FILE [--flicker-passes FIRST:LAST]]\n"
                     "                [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--pad-phase-trace FILE] [--trace-state] [--trace-sound] [--aim-2.0]\n"
                     "                [--run-shoot]\n"
@@ -1157,6 +1176,8 @@ int main(int argc, char **argv) {
             audio_target = (u32)(ms * 441u / 10u);
         } else if (strcmp(argv[i], "--overlay-test-card") == 0) {
             fe_opts.overlay_test_card = 1;
+        } else if (strcmp(argv[i], "--skip-cutscene") == 0) {
+            skip_cutscene = 1;
         } else if (strcmp(argv[i], "--test-late") == 0 && i + 1 < argc) {
             if (pc_frontend_add_late(&fe_opts, argv[++i], err, sizeof(err)) != 0) {
                 return usage(err);
@@ -1774,6 +1795,11 @@ int main(int argc, char **argv) {
     }
     if (pc_pad_phase_active()) {
         pc_hooks_set_pads_update(pc_pad_phase_before_sample);
+    }
+    if (skip_cutscene) {
+        skip_window = fe_opts.window;
+        pc_input_want(PC_INPUT_SKIP, PC_INPUT_OK);
+        pc_skip_start(&(PcSkipHost){skip_ok_held, skip_prompt, skip_unseen});
     }
     if (aim20) {
         /* off: no handler and no pass start, so the hooks of the game code return at once */

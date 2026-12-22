@@ -2731,6 +2731,29 @@ neither the game's memory nor the VRAM, and the dumps never hold it.
   It also checks a window's inside over five backgrounds and every level of each channel, and each window of the running game (New Game to
   the first ruin) against ours over the same picture, with the software renderer and, given a Vulkan driver, with SDL's Vulkan one.
 
+### Skip cutscene
+
+2.0's Skip cutscene without its drawn prompt (m7-skipcore20a; `docs/design-2.0/cutscene-skip.md`, option C). Off by default; for now
+`pc_game --skip-cutscene` turns it on. Off, nothing is installed. No game hook of its own: it takes `PC_HOOK(pads_update)`, in front of the handler
+already there, and edits port 1's buffer just before the game reads it.
+
+- **The player:** Start in a scene shows the prompt and is kept from the game (also in a scene the save has seen). OK held for 3 seconds skips; letting
+  go empties the ring; 5 seconds without OK, or a question, hides the prompt; taps
+  under half a second are meant for the text and do not keep it up. OK must go down after the prompt came up. A button kept from the
+  game stays kept until it is let go. The title screen and its demo keep their own Start.
+- **For the prompt** (`src/pc/features/skip/skip.h`): `pc_skip_state` gives hidden, shown or skipping, and 0 to 1.
+- **The game's own skip** is used for a scene whose seen flag (`0x380` + mode) is set and for those marked 1 in `skip_scenes.c` (stage and mode; none
+  until the census says which are safe; 06/13 is marked 0, never: its own skip crashes). `Game_scene_skip_allowed` does not count: it is 1 from New Game
+  on, so without the option Start skips a first viewing too, with whatever that scene's skip leaves out. Start is given every other pass until the scene moves to another step, so an answer that comes too early is given again. Not taken in 2
+  seconds, or not over 5 seconds later: the rest is run fast.
+- **Run fast:** Cross and Triangle are held, never newly pressed, so boxes close and voiced lines are cut but nothing can be confirmed. The window is black
+  (30 pictures a second), the software GPU leaves the frame buffers alone, nothing waits for the clock, and the sound is mixed but not sent to the device, which fades out and in as after a stall.
+- **It stops** at a choice, an equipment list, a name or a number, with picture, sound and pace back, and goes on after the answer. It gives up,
+  with a line in the log, after 60 seconds of game time in which no scene step, script position or text moved, or after 10 minutes in all.
+- **Each skip** prints `pc_game: skip: stage SS scene MM HOW: passes, seconds of the game, real seconds`.
+- **Tests:** `tests/test_pc_skip.py` (the states on a made-up game; the opening scene watched and skipped). `tools/pc/skip_compare.py` does the
+  latter for its list of scenes: stage, position, money, items, flags, save and music must be equal.
+
 ### Flicker capture
 
 A developer option, off by default (m7-flickcap1; `docs/design-2.0/renderer.md`, "F. Flicker"; results: `docs/design-2.0/flicker.md`):

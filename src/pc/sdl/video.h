@@ -57,6 +57,10 @@ int pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t 
  * empty list draws nothing. pc_video_last stays the game's picture alone. */
 void pc_video_set_overlay(PcVideo *v, const PcOverlay *overlay);
 
+/* While on, a present neither waits for its deadline nor counts against the 60 Hz schedule, which starts anew when this goes off, and a
+ * present less than a 30th of a second after the last one shows nothing (0 all the same). For Skip cutscene (features/skip/). */
+void pc_video_set_unpaced(PcVideo *v, int on);
+
 /* D9 S17's measured-run hook (pc_game --test-late): delays the next present by ns, then re-anchors the 60 Hz schedule
  * after it (counted in reanchors); the delay is not paid back. No effect when the window is not paced. */
 void pc_video_set_late(PcVideo *v, uint64_t ns);
