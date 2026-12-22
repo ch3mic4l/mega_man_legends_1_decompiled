@@ -9,7 +9,8 @@
  * WRAP_SHOTS=N,N..   the picture the game's GPU drew in each of these passes, 320 x 240 halfwords, into FILE.N.raw
  *
  * NEW lines: a primitive that paints a pixel with the fix that it did not paint without. OTHER lines: a pass with a different pixel no
- * wrapped primitive touched. */
+ * wrapped primitive touched; PIXEL lines after it say who painted the first of these pixels, newest first: the primitive's number and words in the
+ * game's GPU (`was`) and in the second (`now`), and COPY lines the pass's copies inside the VRAM, which no history holds. */
 #include "common.h"
 #include "hooks.h"
 #include "ps1ptr.h"
@@ -119,7 +120,10 @@ typedef struct {
 } Kind;
 static Kind kinds[32];
 static u64 passes, passes_differ, px_torn, px_whole, px_other;
-static u32 id, fresh_lines;
+static u32 id, fresh_lines, other_lines;
+static u32 sent_words[0x10000][12];             /* the last command with this number */
+static u8 sent_counts[0x10000];
+static u32 copies[64][4], ncopies;              /* the pass's VRAM to VRAM copies */
 
 static struct {
     int live, how;              /* a command under way whose corners left the 11 bits */
@@ -200,6 +204,10 @@ static int leaves(const u32 *w, u32 count, int *refused) {
 static void command(const u32 *w, u32 count) {
     u32 cmd = w[0] >> 24, i;
 
+    if (cmd >= 0x80u && cmd < 0xA0u && count >= 4) {
+        if (ncopies < 64) memcpy(copies[ncopies], w, sizeof(copies[0]));
+        ncopies++;
+    }
     if (cmd >= 0x20u && cmd < 0x80u) {
         Kind *k = &kinds[(cmd >> 2) - 8u];
         int refused, how = leaves(w, count, &refused);
@@ -210,6 +218,8 @@ static void command(const u32 *w, u32 count) {
             memset(now, 0, sizeof(now));
             id = 1;
         }
+        sent_counts[id] = (u8)(count < 12u ? count : 12u);
+        memcpy(sent_words[id], w, sent_counts[id] * sizeof(u32));
         gpu_soft_set_history_id((u16)id);
         second_set_history_id((u16)id);
         k->sent++;
@@ -245,6 +255,38 @@ static void on_tap(int kind, const u32 *words, u32 count, void *user) {
     }
 }
 
+static void painters(const char *name, uint64_t history) {
+    u32 i, k;
+
+    for (k = 0; k < 4; k++, history >>= 16) {
+        u32 n = (u32)(history & 0xFFFFu);
+
+        if (n == 0) break;
+        fprintf(out, " %s%u=", name, (unsigned)n);
+        for (i = 0; i < sent_counts[n]; i++) fprintf(out, "%s%08x", i != 0 ? "," : "", (unsigned)sent_words[n][i]);
+    }
+}
+
+/* the first pixels nothing explains */
+static void explain(const u16 *a, const u16 *b) {
+    u32 i, k, shown = 0;
+
+    if (other_lines++ >= 50) return;
+    for (i = 0; i < PIXELS && shown < 3; i++) {
+        if (a[i] == b[i] || noted[i] != 0) continue;
+        shown++;
+        fprintf(out, "PIXEL pass=%u at=%u,%u game=%04x second=%04x last=%u offset=%d,%d", (unsigned)pass, i % VRAM_W, i / VRAM_W, a[i], b[i], (unsigned)id,
+                g.off_x, g.off_y);
+        painters("was", was[i]);
+        painters("now", now[i]);
+        fputc('\n', out);
+    }
+    for (k = 0; k < ncopies && k < 64; k++) {
+        fprintf(out, "COPY pass=%u words=%08x,%08x,%08x,%08x\n", (unsigned)pass, (unsigned)copies[k][0], (unsigned)copies[k][1], (unsigned)copies[k][2],
+                (unsigned)copies[k][3]);
+    }
+}
+
 /* 1 when the two VRAMs differ */
 static int compare(void) {
     const u16 *a = gpu_soft_vram(), *b = second_vram();
@@ -255,6 +297,7 @@ static int compare(void) {
     passes++;
     if (memcmp(a, b, PIXELS * sizeof(u16)) == 0) {
         memset(noted, 0, sizeof(noted));
+        ncopies = 0;
         return 0;
     }
     for (i = 0; i < PIXELS; i++) {
@@ -271,7 +314,11 @@ static int compare(void) {
     px_whole += n[2];
     fprintf(out, "DIFF pass=%u torn=%llu whole=%llu other=%llu\n", (unsigned)pass, (unsigned long long)n[1], (unsigned long long)n[2],
             (unsigned long long)n[0]);
-    if (n[0] != 0) fprintf(out, "OTHER pass=%u px=%llu first=%u,%u\n", (unsigned)pass, (unsigned long long)n[0], first % VRAM_W, first / VRAM_W);
+    if (n[0] != 0) {
+        fprintf(out, "OTHER pass=%u px=%llu first=%u,%u\n", (unsigned)pass, (unsigned long long)n[0], first % VRAM_W, first / VRAM_W);
+        explain(a, b);
+    }
+    ncopies = 0;
     return 1;
 }
 

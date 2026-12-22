@@ -3,15 +3,16 @@
 private copy, which draws every word the game sends a second time with the fix and compares the two VRAMs after each pass.
 
     .venv/bin/python tools/pc/wrap_compare.py long [--base REV] [--jobs N]    the three long captures of flicker.md
-    .venv/bin/python tools/pc/wrap_compare.py arm off|on FOLDER [--part K/N]  every replay of the release check, one half
+    .venv/bin/python tools/pc/wrap_compare.py arm off|on FOLDER [--part K/N | --only ID,ID]  every replay of the release check, one half
     .venv/bin/python tools/pc/wrap_compare.py judge OFF ON                    the two halves' folders compared (parts: subfolders)
     .venv/bin/python tools/pc/wrap_compare.py sheet REPLAY FIRST:LAST FILE    a picture sheet: two passes in a row, option off and on
 
 long: off, on and (--base) at REV: the RAM and the VRAM hashed after every pass; the capture's `wrap` counts with the option on; the pixels
 that differ. arm: the same with one hash per replay, and the release check's facts; the halves need nothing of each other, so they run at the
-same time, and so do the parts of one (whole chains of replays that continue from each other's cards, shared out by length). A primitive that paints a pixel only
-with the fix is listed (NEW), and so is a changed pixel no wrapped primitive touched (OTHER). `sheet` takes the pass of the span with the most
-changed pixels. Needs the disc; heavy: an MJS job. --base needs a clean tree and puts it back. Exit 1 when a check fails."""
+same time, and so do the parts of one (whole chains of replays that continue from each other's cards, shared out by length); --only plays the
+named ones and what they start from. A primitive that paints a pixel only with the fix is listed (NEW), and so is a changed pixel no wrapped
+primitive touched (OTHER; PIXEL and COPY lines say what painted it). `sheet` takes the pass of the span with the most changed pixels. Needs the
+disc; heavy: an MJS job. --base needs a clean tree and puts it back. Exit 1 when a check fails."""
 import argparse
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
@@ -89,7 +90,7 @@ def report(check, name, path):
     check(int(total['sent']) > 0, f'{name}: both GPUs were sent {total["sent"]} primitives')
     check(total['other'] == '0', f'{name}: {total["passes"]} passes, {total["differ"]} differ; changed pixels: torn {total["torn"]}, moved whole '
                                  f'{total["whole"]}, no wrapped primitive {total["other"]}')
-    for row in rows(path, 'OTHER')[:20] + rows(path, 'NEW')[:20]:
+    for row in rows(path, 'OTHER')[:20] + rows(path, 'PIXEL')[:20] + rows(path, 'COPY')[:20] + rows(path, 'NEW')[:20]:
         print('  ' + row['text'])
     return Counter({k: int(v) for k, v in total.items() if k in ('passes', 'differ', 'torn', 'whole', 'other', 'new')})
 
@@ -175,6 +176,19 @@ def part(entries, number, parts):
     return [e for e in entries if home[chain[e['id']]] == number - 1]
 
 
+def named(entries, ids):
+    """The entries of these ids and those they start from."""
+    by = {e['id']: e for e in entries}
+    want = set()
+    for name in ids:
+        while name in by and name not in want:
+            want.add(name)
+            name = by[name].get('start')
+        if name not in by and name in ids:
+            raise ValueError(f'--only: no replay {name}')
+    return [e for e in entries if e['id'] in want]
+
+
 def arm(a, check):
     """One half of `all`: the whole release check with the probe as its program, the reports into the folder."""
     link()
@@ -189,15 +203,15 @@ def arm(a, check):
     if not 1 <= number <= parts:
         raise ValueError(f'--part {a.part}')
     config = ROOT / release.CONFIG
-    if parts > 1:
+    if parts > 1 or a.only:
         doc = release.yaml.safe_load(config.read_text())
         total = len(doc['milestones'])
-        doc['milestones'] = part(doc['milestones'], number, parts)
-        print(f'wrap_compare: part {a.part}: {len(doc["milestones"])} of {total} replays', flush=True)
+        doc['milestones'] = named(doc['milestones'], a.only.split(',')) if a.only else part(doc['milestones'], number, parts)
+        print(f'wrap_compare: part {a.only or a.part}: {len(doc["milestones"])} of {total} replays', flush=True)
         config = WORK / 'part.yaml'
         config.write_text(release.yaml.safe_dump(doc, sort_keys=False))
     p = subprocess.run([sys.executable, 'tools/pc/release_check.py', '--config', str(config), '--no-build', '--program', str(program), '--jobs', str(a.jobs),
-                        '--timeout', '7200'], cwd=ROOT, env={**os.environ, 'WRAP_OUT': str(folder / '%.txt'), 'WRAP_SHADOW': shadow},
+                        '--timeout', str(a.timeout)], cwd=ROOT, env={**os.environ, 'WRAP_OUT': str(folder / '%.txt'), 'WRAP_SHADOW': shadow},
                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     print('\n'.join(x for x in p.stdout.splitlines() if not x.startswith('release-check: PASS ') or 'milestones;' in x), flush=True)
     check(p.returncode == 0, f'the release check, option {a.arm}')
@@ -283,7 +297,8 @@ def sheet(a, check):
     for label, more in (('OFF', []), ('ON', ON)):
         out = play(a.replay, WORK / f'shot-{label}', *more, frames=pair[1] + 1, WRAP_SHADOW='none', WRAP_SHOTS=shots)
         pictures.append([(f'{label}  PASS {n}', Path(f'{out}.{n}.raw').read_bytes()) for n in pair])
-    check(all(len(raw) == 320 * 240 * 2 for row in pictures for _, raw in row) and pictures[0][0][1] != pictures[1][0][1], f'pictures: {a.file}')
+    changed = [n for n, (_, off), (_, on) in zip(pair, *pictures) if off != on]     # only the pass drawn into the lower buffer is torn
+    check(all(len(raw) == 320 * 240 * 2 for row in pictures for _, raw in row) and bool(changed), f'pictures: {a.file}; the option changes {changed}')
     write_sheet(Path(a.file), pictures)
 
 
@@ -297,6 +312,8 @@ def main(argv=None):
     p.add_argument('arm', choices=('off', 'on'))
     p.add_argument('folder', help='a new one')
     p.add_argument('--part', default='1/1', metavar='K/N')
+    p.add_argument('--only', metavar='ID,ID', help='these replays, not a part')
+    p.add_argument('--timeout', type=int, default=7200, metavar='SECONDS', help='for one replay (long-play with the option off needs more)')
     p.add_argument('--jobs', type=int, default=8)
     p = sub.add_parser('judge')
     p.add_argument('off')
