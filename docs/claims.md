@@ -945,6 +945,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane9 | m7-glyphpre1 r1: docs/design-2.0/glyphs.md tools/glyph_census.py tests/test_glyph_census.py | released |
 | lane6 | m7-textnames1fix1 r1: m7-textnames1fix1 r1 (BASE `692ae753f1`, the unit inventory reader refuses malformed input): `docs/claims.md` (own row), `tools/pc/stage_spawns.py`, `tests/test_stage_spawns.py`; local test: lane tip (orchestrator) | released |
 | decomp | m7-textnames1fix2 r1: m7-textnames1fix2 r1 (BASE `c0e655281e`, the merge key `<<` refused at every depth): `docs/claims.md` (own row), `tools/gen_ovl_yaml.py` (the loader and its docstring), `tools/pc/stage_spawns.py`, `tests/test_stage_spawns.py`, `tests/test_ovl_segment_names.py`; local test: lane tip (orchestrator) | released |
+| lane7 | m7-mashtext20afix2 r1: src/pc/features/mash_text.c, src/pc/functest/Moji_run_windows.c, local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
