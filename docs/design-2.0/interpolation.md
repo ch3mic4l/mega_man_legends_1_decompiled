@@ -558,11 +558,25 @@ Enable before boot with `pc_interp_keys_enable(true)` for capture. Nothing
 enables keys in normal play yet. At a composed transform load copy
 `*pc_interp_key_current()` and `*pc_interp_key_origin()` if present.
 `pc_interp_key_previous(&key, &origin)` returns the previous composed
-transform and writes its world origin only on a hit. Consume it before the
+transform and writes its stored origin only on a hit. Consume it before the
 next pass boundary. A missing key or transform takes the ordinary fallback.
 Call `pc_keys_cut()` for additional discontinuities identified by N1.
 Frame rotation, loading flags, stage/area changes, camera resets and pool
 resets are handled here. No records survive a missed pass.
+
+At the joint sites (2 and 3), the stored coordinates already carry the
+draw scale. Save scratchpad byte 0x74 with each sample at transform load.
+The key API returns raw coordinates and does not retain that byte. Divide
+each component by `1 << scale` using that sample's own scale before taking
+a difference, preserving fractional units. Player (1) and placed (4) origins
+use scale zero here. Do not divide the actor's world position. Missing scale
+history means snap. A scale change grants no extra motion allowance.
+
+A key hit proves identity only. Check object displacement separately from
+articulation. Snap all parts on a placement, including the 651-unit move
+of 40/05 on Kattelox pass 16190 despite its scale change, and the player's
+move to (-4584, -1, 1431) on pass 22272. The provisional 1024-unit object
+limit misses the former. N7 must apply the placement check before blending.
 
 The draw number distinguishes repeated appearances of one part in submission
 order. A player part uses its mesh ordinal, bone and vertex address. A joint
