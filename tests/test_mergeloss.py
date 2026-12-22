@@ -239,6 +239,41 @@ def test_a_comment_state_that_is_hidden_or_cannot_be_told_counts_as_inside(repo,
     assert code == 1 and "    | a.c | m.h |\n" in out and "    | a.c | y.h |\n" in out, out
 
 
+SPLIT_OPENER = "/\\\n*\n{}*/\n"
+
+
+@pytest.mark.parametrize("inside", [(0, 1, 2), (0,), (1,), (2,), (3,)], ids=["base and parents", "base", "parent 1", "parent 2", "result"])
+def test_a_comment_opened_by_a_split_mark_is_no_list(repo, capsys, inside):
+    code, out = rows(repo, capsys, "a.c", inside, SPLIT_OPENER)
+    assert code == 1 and "    | a.c | m.h |\n" in out and "    | a.c | y.h |\n" in out, out
+
+
+@pytest.mark.parametrize("path, block", [
+    ("a.h", SPLIT_OPENER),
+    ("a.cpp", SPLIT_OPENER),
+    ("a.inc", SPLIT_OPENER),
+    ("a.c", "/\\ \t\n*\n{}*/\n"),
+    ("a.c", "/\\\r\n*\n{}*/\n"),
+    ("a.c", "/\\\n/ x \\\n{}"),
+    ("a.c", "{}/* x *\\\n/\n"),
+], ids=[".h", ".cpp", ".inc", "blanks after the backslash", "CRLF", "a split line comment", "a split end, below the list"])
+def test_a_split_comment_mark_anywhere_in_a_c_file_refuses_the_list(repo, capsys, path, block):
+    code, out = rows(repo, capsys, path, (0, 1, 2, 3), block)
+    assert code == 1 and "    | a.c | m.h |\n" in out and "    | a.c | y.h |\n" in out, out
+
+
+@pytest.mark.parametrize("path, block", [
+    ("a.c", "#define M(x) \\\n    f(x); /* y */ \\\n    g(x / 2, \\\n      3 * 4)\n{}"),
+    ("a.c", "{}#define M(x) \\\n    f(x)\n"),
+    ("a.c", "#define M(x, y) x / \\\n    y * \\\n    2\n{}"),
+    ("a.c", "/\n*\n{}"),
+    ("a.md", "a/\\\nb\n{}"),
+], ids=["macro above", "macro below", "a blank before the backslash", "no backslash", "no C file"])
+def test_an_ordinary_macro_keeps_the_list(repo, capsys, path, block):
+    code, out = rows(repo, capsys, path, (0, 1, 2, 3), block)
+    assert code == 0, out
+
+
 def test_an_import_list_counts_in_python_only(repo, capsys):
     code, out = both_changed(repo, capsys, "import a\n", "import a, m\n", "import a, y\n", "import a, m, y\n")
     assert code == 1 and "    import a, m\n" in out

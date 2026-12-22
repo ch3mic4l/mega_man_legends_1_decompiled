@@ -14,7 +14,8 @@ A line a parent added (it has more copies than the merge base) is KEPT only when
   (a) the result's same file, or the file it was renamed to, has the same line as often (spaces at the ends and runs of spaces aside), or
   (b) both parents changed the same line of the base, that line is a plain list of file names or of imported names, both only added to it,
       and the result's line has every element of both, unchanged and in each one's order, and is otherwise the same (`plain_list`).
-      All four lines stand outside a comment or text block, each in its own version of the file; one that cannot be told counts as inside.
+      All four lines stand outside a comment or text block, each in its own version of the file; one that cannot be told counts as inside
+      (so does every line of a C file in which a line ends in `/` or `*` and a backslash: a comment mark may be split there).
 Every other one is LOST: a finding, whatever the result has instead (another number, sign, order or wrapping, a comment, another file).
 A line both parents added is asked for as often as git's own merge has it; within one conflict, as often as one parent has it there.
 Also findings: a file, a file's deletion or new name, a binary file, a submodule or a file mode a parent changed and the result does not have.
@@ -71,6 +72,7 @@ LISTS = ((re.compile(rb"([\[{]? ?)(" + QUOTED + rb"(?: ?, ?" + QUOTED + rb")*)( 
 IMPORTS = (re.compile(rb"((?:from [\w.]+ )?import )([\w.]+(?: ?, ?[\w.]+)*)()"), re.compile(rb" ?, ?"))
 C_FILES = (".c", ".h", ".cpp", ".hpp", ".inc", ".vert", ".frag", ".comp", ".glsl")
 MARKED = (*C_FILES, ".md", ".s", ".ld", ".mk", ".txt", ".tsv", ".csv", ".json")     # with Makefile: in_comment knows their comment marks
+SPLIT = re.compile(rb"[/*]\\[^\S\n]*\n")      # C joins the two lines first: `/`, backslash, line end, `*` opens a comment
 
 
 class Gap(Exception):
@@ -233,7 +235,7 @@ def in_order(some, all_):
 
 def in_comment(file, key):
     """True when a line KEY of FILE stands in a comment or a text block, or when that cannot be told: no such line, a kind of file whose
-    marks are not known here, Python that cannot be read."""
+    marks are not known here, Python that cannot be read, a C file with a comment mark a backslash may split over two lines (anywhere in it)."""
     path = file.entry.path if file.entry else ""
     lines = file.data.split(b"\n")
     at = [i for i, line in enumerate(lines) if b" ".join(line.split()) == key]
@@ -249,6 +251,8 @@ def in_comment(file, key):
             return True
         return any(i in text for i in at)
     if not path.endswith(MARKED) and path.rsplit("/", 1)[-1] != "Makefile":
+        return True
+    if path.endswith(C_FILES) and SPLIT.search(file.data):
         return True
     for i in at:
         before = b"\n".join(lines[:i])
