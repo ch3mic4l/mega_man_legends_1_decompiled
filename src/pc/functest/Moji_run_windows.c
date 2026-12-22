@@ -1176,8 +1176,8 @@ static void seeded(Case *c) {
 
 #define NWRONG 20
 
-/* Synthetic scripts, real command handlers. Only the sound and drive calls
- * are intercepted. Use the same RAM and scratch save as the model above. */
+/* Synthetic scripts, real command handlers. Intercept sound, drive, list
+ * effects and branch requests. Use the model's RAM and scratch save. */
 s32 Moji_cmd_84_wait_stop(MojiSlot *);
 s32 Moji_cmd_9F_wait_button(MojiSlot *);
 s32 Moji_cmd_A4_wait_frames(MojiSlot *);
@@ -1185,6 +1185,10 @@ s32 Moji_cmd_C8_add_price_zenny(MojiSlot *);
 s32 Moji_cmd_9A_sce_flag_set(MojiSlot *);
 s32 Moji_cmd_86_newline(MojiSlot *);
 s32 Moji_cmd_8A_speed(MojiSlot *);
+s32 Moji_cmd_A1_set_bit29(MojiSlot *);
+s32 Moji_cmd_DC_list_choice_answer(MojiSlot *);
+s32 Moji_cmd_E2_answer_branch(MojiSlot *);
+s32 __real_Moji_start_slot_message(s32, u32, s32);
 void Moji_draw_skip1(MojiSlot *);
 void Moji_draw_skip2(MojiSlot *);
 void Moji_draw_skip3(MojiSlot *);
@@ -1198,11 +1202,12 @@ static const Ps1FnEntry mash_entries[] = {
     E_(6, Moji_draw_skip1), E_(7, Moji_draw_skip3),
     E_(8, Moji_draw_skip2), E_(9, Moji_cmd_CE_name_entry),
     E_(10, Moji_cmd_E9_number_entry), E_(11, Moji_cmd_86_newline),
-    E_(12, Moji_cmd_8A_speed)
+    E_(12, Moji_cmd_8A_speed), E_(13, Moji_cmd_A1_set_bit29),
+    E_(14, Moji_cmd_DC_list_choice_answer), E_(15, Moji_cmd_E2_answer_branch)
 };
 static const char *const mash_names[] = {"stop", "button", "delay", "price", "flag", "choice", "one", "three",
-                                         "two", "name", "number", "newline", "speed"};
-static const Ps1FnTable mash_table = {mash_entries, mash_names, 13, NULL, 0};
+                                         "two", "name", "number", "newline", "speed", "silent", "list", "branch"};
+static const Ps1FnTable mash_table = {mash_entries, mash_names, 16, NULL, 0};
 static unsigned cuts;
 
 static long long mash_call(int kind, long long a, long long b, long long c) {
@@ -1214,14 +1219,14 @@ static long long mash_call(int kind, long long a, long long b, long long c) {
         FT_CHECK(a == 0 && b == 1 && c == 0);
         cuts++;
     } else {
-        FT_CHECK(kind == FTG_A008 || kind == FTG_4327C);
+        FT_CHECK(kind == FTG_A008 || kind == FTG_4327C || kind == FTG_63F28 || kind == FTG_5382C);
     }
     return 0;
 }
 
 static MojiSlot *mash_box(const u8 *script, unsigned size, u32 flags) {
-    static const u8 ops[] = {0x84, 0x9f, 0xa4, 0xc8, 0x9a, 0x97, 0xce, 0xe9, 0x86, 0x8a};
-    static const u8 draws[] = {7, 6, 7, 6, 7, 7, 8, 8, 6, 7};
+    static const u8 ops[] = {0x84, 0x9f, 0xa4, 0xc8, 0x9a, 0x97, 0xce, 0xe9, 0x86, 0x8a, 0xa1, 0xdc, 0xe2};
+    static const u8 draws[] = {7, 6, 7, 6, 7, 7, 8, 8, 6, 7, 6, 6, 8};
     Case c;
     in_base(&c);
     c.cdst = 0x20;
@@ -1295,6 +1300,45 @@ static void mash_prompt(u8 op, int move) {
     FT_CHECK((u32)r->w6C == K + TEXT + (op == 0x97 ? 21 : 20) && r->cnt == 9);
 }
 
+static void mash_list(u8 op) {
+    const u8 list[] = {op, 3, 0, 3, 0};
+    const u8 description[] = {0xa1, 1, 2, 3, 0x9f};
+    MojiSlot *slots = mash_box(list, sizeof(list), 0);
+    pc_mash_text_enable(1);
+    slots[0].flags = 0;
+    memcpy(ps1ram + TEXT + 0x300, description, sizeof(description));
+    __real_Moji_start_slot_message(1, K + TEXT, 0xff);
+    wr8(0x9899c, 0); /* no scroll, first item in both lists */
+    wr8(0x989d4, 0);
+    wr8(0xbe2f8, 1);
+    wr8(0xb5600, 1);
+    wr8(0xb5604, 1);
+    wr8(0xbb8b9, 0);
+    slots[1].b79 = 0;
+    /* Keep the list ready for either edge. As in the list draw handlers,
+     * restart slot 3 before it gets to process this pass's pad. */
+    for (int i = 0; i <= 3; ++i) {
+        u16 key = i == 0 ? 0x4000 : i == 3 ? 0x1000 : 0;
+        wr32(A58, 0); /* consume E2's answer and rearm window 1 */
+        slots[1].flags |= 0x01000000;
+        slots[1].cnt = 0;
+        __real_Moji_start_slot_message(3, K + TEXT + 0x300, 0xff);
+        mash_frame(key, key);
+        if (!i)
+            FT_CHECK(rd32(A58) & (op == 0xdc ? 0x40000000 : 0x20000));
+        FT_CHECK(slots[1].pad.h.hBA == key);
+        FT_CHECK((u32)slots[3].w6C == K + TEXT + 0x302);
+    }
+    /* Leave the message running this time. A mash finishes it and
+     * protects the list against the next tap. */
+    mash_frame(0, 0);
+    mash_frame(0x2000, 0x2000);
+    FT_CHECK((u32)slots[3].w6C == K + TEXT + 0x304 && slots[3].cnt == 9);
+    mash_frame(0, 0);
+    mash_frame(0x4000, 0x4000);
+    FT_CHECK(!slots[1].pad.h.hBA);
+}
+
 static void mash_tests(void) {
     static const u8 talk[] = {1, 2, 3, 0x9f, 4};
     static const u8 shop[] = {1, 0xc8, 2, 0x9f, 4};
@@ -1308,6 +1352,8 @@ static void mash_tests(void) {
     MojiSlot *r;
     pc_r4_install(&mash_table);
     ft_gen_hook = mash_call;
+    mash_list(0xdc);
+    mash_list(0xe2);
     pc_mash_text_enable(1);
     for (unsigned key = 0x1000; key <= 0x8000; key <<= 1) {
         r = mash_box(talk, sizeof(talk), 0);
