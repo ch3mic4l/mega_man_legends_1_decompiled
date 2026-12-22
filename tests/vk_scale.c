@@ -178,7 +178,8 @@ static void shaded(void) {
     CHECK(!memcmp(base,native,sizeof(base)));
     for (u32 i = 0; i < 128*128; i++) {
         if (!near_px(image[i/128*128*n*n+i%128*n],base[i],1)) {
-            fprintf(stderr,"V9 scaled triangle mismatch N=%u tile=%u x=%u y=%u\n",n,i/2048*8+i%128/16,i%128,i/128);
+            fprintf(stderr,"V9 scaled triangle mismatch N=%u tile=%u x=%u y=%u got=%04x expected=%04x\n",
+                    n,i/2048*8+i%128/16,i%128,i/128,image[i/128*128*n*n+i%128*n],base[i]);
             exit(1);
         }
     }

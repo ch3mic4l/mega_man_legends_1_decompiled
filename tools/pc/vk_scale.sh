@@ -93,7 +93,7 @@ for scene in ("title", "stage", "street", "talk", "items", "parts", "options", "
         # Same patch of sky on both sides, enlarged four more times below.
         assert w == 2560 and h == 960
         for y in range(128, 256):
-            row = b"".join(rgb[i:i+3]*4 for half in (0, w//2) for x in range(680, 1000)
+            row = b"".join(rgb[i:i+3]*4 for half in (0, w//2) for x in range(600, 920)
                            for i in [3*(y*w+half+x)])
             rgb += row*4
         h += 512

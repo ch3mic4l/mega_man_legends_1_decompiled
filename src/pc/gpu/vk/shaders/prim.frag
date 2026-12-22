@@ -190,6 +190,10 @@ void main() {
     ivec3 col = ivec3(clamp(floor(fcol + 0.5), 0.0, 255.0));
 
     if ((v_flags & FLAG_TEXTURED) != 0u) {
+        /* Polygon UVs are convex combinations of unsigned bytes. Keep
+         * roundoff just below zero from wrapping to the opposite edge.
+         * Rectangles, in contrast, can deliberately cross a page edge. */
+        if (!exact) sampleUV = clamp(sampleUV, 0.0, 255.0);
         ivec2 uv = ivec2(floor(sampleUV + (sprite ? 0.5 : pc.uv_round))) & 255;
         uint t = lookup(uv);
         if (t == 0u) {
