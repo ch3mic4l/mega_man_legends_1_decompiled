@@ -271,7 +271,7 @@ the user prefers the picture's timing to stay as 1.0's, P0 costs 16.7 ms.
 |---|---|---|---|---|
 | N1 | Pass eligibility and cut rules as one module of pure functions, with unit tests; the per-pass log line | `src/pc/features/interp/eligible.c` (new) | none | tests green without a GPU |
 | N2 | Record extension: view-space position, input vector, transform number; the camera hook in `Scene_draw_step` and `Scene_view_draw` | `src/pc/features/precise/record.c`, hook lines in `src/main/world_draw.c` | P1 | RAM-hash test equal; record sizes on record |
-| N3 | Pure previous-position resolver and screen blend, rules 1–3 | `src/pc/features/interp/resolve.c` and `.h` | N1 | Synthetic camera and object twins below |
+| N3 (done) | Pure previous-position resolver and screen blend, rules 1–3 | `src/pc/features/interp/resolve.c` and `.h` | N1 | Synthetic camera and object twins below |
 | N4 | The in-between draw: the kept list drawn with a previous-position attribute and t into its own target | `src/pc/gpu/vk/framelist.c`, `shaders/prim.vert`, `gpu_vk.c` (vertex fill) | V10, P3, N3 | test 3 |
 | N5 | Presenter pacing: P1, t per vblank from the last interval, fall-back to the game's flip; the per-vblank log | `src/pc/gpu/vk/present.c`, `src/pc/features/interp/pace.c` (new) | V7, N1, N4 | test 7 |
 | N6 | The option row `graphics.frame_rate` wired (`now`), greyed out without the Vulkan renderer | `src/pc/features/option_table.c` row, `src/pc/features/interp/option.c` (new) | N5, the options-menu task | tests 1 and 2 in a job |
@@ -316,6 +316,19 @@ UNR reciprocal and 16.16 offsets. Keep the unclipped pixel coordinates and floor
 (x d, y d, d) with d = z / 2^s and divide by blended depth. This preserves the recorder's projection
 rounding at either end and avoids applying IR steps again during motion. With changing intrinsics
 this defines the transition between the two projected rays. Rule 3 copies the newest point at every t.
+
+### N3 synthetic measurements
+
+`tests/test_interp_resolve.py` projects both passes forward with integer arithmetic and computes
+the midpoint with Python fractions. All 100,000 prior Q12 positions and both screen endpoints
+matched exactly, including packed SXY (zero observed pixel error at t=0 and t=1).
+The table gives Euclidean midpoint error in pixels against the reference rounded to binary64.
+The 4× column scales the same coordinates by four. These tests use no GPU or game data.
+
+| Rule and seed | Vertices | 1× max / mean | 4× max / mean |
+|---|---:|---:|---:|
+| World, 0x4E33 | 50,000 | 6.35529e-14 / 5.67453e-15 | 2.54211e-13 / 2.26981e-14 |
+| Object, 0x4E34 | 50,000 | 6.35529e-14 / 5.58876e-15 | 2.54211e-13 / 2.23550e-14 |
 
 ## Open questions for the user
 
