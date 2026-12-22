@@ -144,6 +144,7 @@ def _output_name(key, check, label, *, legacy=False):
             raise ValueError("expected a base or tip label")
         original, check = check, check_name(check)
         paths = []
+        selections = pytest_selections(original)
         # Standard tool and test paths spell the canonical check. Keep the
         # positions of nonstandard paths even in a multi-file pytest run.
         if "/" in original:
@@ -151,7 +152,8 @@ def _output_name(key, check, label, *, legacy=False):
                 words = shlex.split(original)
             except ValueError:
                 words = [original]
-            if words[:1] == ["pytest"]:
+            words = _strip_wrappers(words)
+            if words[:1] == ["pytest"] or (words and words[0].endswith("/pytest")):
                 words = words[1:]
             paths = [(i, w) for i, w in enumerate(words) if "/" in w
                      and not re.fullmatch(r"(?:tests/test_\w+|tools/\w+)\.py", w)]
@@ -159,8 +161,8 @@ def _output_name(key, check, label, *, legacy=False):
     if legacy:
         return filenames.cap(f"{key}-{slug}", tail, limit=filenames.LEGACY_CAP)
     stem = f"{key}-{slug or 'check'}"
-    if paths:
-        return filenames.cap(stem, tail, identity="\0".join((key, check, repr(paths), label or "")))
+    if paths or selections:
+        return filenames.cap(stem, tail, identity="\0".join((key, check, repr(paths), repr(selections), label or "")))
     if check.isascii() and (check.isalnum() or check in ("git diff --check", "make hygiene") or check in {kind for kind, _, _ in SUMMARY_PATTERNS}):
         return filenames.cap(stem, tail)
     return filenames.cap(stem, tail, identity="\0".join((key, check, label or "")))
@@ -272,12 +274,119 @@ def failed_closed(fields, body):
     return None
 
 
+def _strip_wrappers(words):
+    """Strip leading nice/env/VAR=... and python [-m] wrappers without touching pytest's own -m flag."""
+    w = list(words)
+    while w:
+        if w[0] in ("nice", "env") or re.fullmatch(r"[A-Z_]+=\S*", w[0]):
+            w.pop(0)
+        elif w[0] in ("python3", "python") or w[0].endswith("/python"):
+            w.pop(0)
+            while w and w[0] == "-q":
+                w.pop(0)
+            if w and w[0] == "-m":
+                w.pop(0)
+        else:
+            break
+    return w
+
+
+def _parse_pytest_args(args):
+    """(test_paths, selections) from pytest arguments. Selections are (-k, v), (-m, v), (--deselect, v), or (::, node)."""
+    test_paths, selections = [], []
+    i = 0
+    while i < len(args):
+        w = args[i]
+        if w in ("-k", "-m", "--deselect"):
+            val = args[i + 1] if i + 1 < len(args) else ""
+            selections.append((w, val))
+            i += 2 if i + 1 < len(args) else 1
+            continue
+        if w.startswith(("-k=", "-m=", "--deselect=")):
+            flag, val = w.split("=", 1)
+            selections.append((flag, val))
+            i += 1
+            continue
+        if len(w) > 2 and w[:2] in ("-k", "-m"):
+            selections.append((w[:2], w[2:]))
+            i += 1
+            continue
+        if "::" in w and not w.startswith("-"):
+            file_part = w.split("::", 1)[0]
+            if file_part.endswith(".py"):
+                test_paths.append(file_part)
+            selections.append(("::", w))
+            i += 1
+            continue
+        if w.endswith(".py") and not w.startswith("-"):
+            test_paths.append(w)
+        i += 1
+    return test_paths, selections
+
+
+def pytest_selections(text):
+    """Selection tuples [(-k|-m|--deselect|::, value)] of a pytest check or command string; [] otherwise."""
+    if not text:
+        return []
+    try:
+        words = shlex.split(text) if isinstance(text, str) else list(text)
+    except ValueError:
+        words = str(text).split()
+    words = _strip_wrappers(words)
+    if not words or not (words[0] == "pytest" or words[0].endswith("/pytest")):
+        return []
+    return _parse_pytest_args(words[1:])[1]
+
+
+def pytest_files(kind):
+    """Test stems listed in a canonical `pytest ...` check name, excluding selection flags and their arguments."""
+    try:
+        words = shlex.split(kind) if isinstance(kind, str) else list(kind)
+    except ValueError:
+        words = str(kind).split()
+    if not words or words[0] != "pytest":
+        return []
+    out, i = [], 1
+    while i < len(words):
+        w = words[i]
+        if w in ("-k", "-m", "--deselect"):
+            i += 2
+            continue
+        if w.startswith(("-k", "-m", "--deselect=")) or w.startswith("-"):
+            i += 1
+            continue
+        if "::" in w:
+            w = w.split("::", 1)[0]
+        out.append(Path(w).stem if w.endswith(".py") else w)
+        i += 1
+    return out
+
+
+def command_input(words):
+    """The check input string derived from COMMAND when --check is omitted: keeps test paths and selections
+    (and nonstandard tool paths) so distinct runs never share a record file or input key."""
+    stripped = _strip_wrappers(words)
+    if not stripped:
+        return None
+    if stripped[0] == "pytest" or stripped[0].endswith("/pytest"):
+        test_paths, selections = _parse_pytest_args(stripped[1:])
+        node_files = {val.split("::", 1)[0] for flag, val in selections if flag == "::"}
+        parts = ["pytest", *(p for p in test_paths if p not in node_files)]
+        for flag, val in selections:
+            if flag == "::":
+                parts.append(val)
+            else:
+                parts.extend([flag, val])
+        return shlex.join(parts)
+    if "/" in stripped[0] and not re.fullmatch(r"tools/\w+\.py", stripped[0]) and stripped[0] not in ("make", "git"):
+        return stripped[0]
+    return kind_of_command(words)
+
+
 def kind_of_command(cmd):
     """The check a command line runs, by the same name the brief and the retained output use: `make check`, `git diff --check`,
     `formlint`, `namepreflight --evidence`, `pytest test_a test_b`, ...; None for an empty command."""
-    words = [w for w in (shlex.split(cmd) if isinstance(cmd, str) else list(cmd))
-             if w not in ("nice", "env", "-m", "-q", "python3", "python") and not w.endswith("/python")]
-    words = [w for w in words if not re.fullmatch(r"[A-Z_]+=\S*", w)]
+    words = _strip_wrappers(shlex.split(cmd) if isinstance(cmd, str) else list(cmd))
     if not words:
         return None
     if words[0] == "make" and len(words) > 1:
@@ -287,8 +396,10 @@ def kind_of_command(cmd):
     if words[0] == "git" and len(words) > 1:
         return "git diff --check" if words[1] == "diff" and "--check" in words else f"git {words[1]}"
     if words[0] == "pytest" or words[0].endswith("/pytest"):
-        tests = [Path(w).stem for w in words[1:] if w.endswith(".py")]
-        return "pytest" + ("".join(f" {t}" for t in tests))
+        test_paths, selections = _parse_pytest_args(words[1:])
+        tests = [Path(w).stem for w in test_paths]
+        sel_parts = [f"{flag} {shlex.quote(val)}" if flag != "::" else shlex.quote(val) for flag, val in selections]
+        return " ".join(["pytest", *tests, *sel_parts])
     stem = Path(words[0]).stem
     if stem == "namepreflight":
         for flag in ("--evidence", "--skipped"):
@@ -620,7 +731,7 @@ def cmd_run(a):
     if not words:
         print("checksummary: run: no command after --", file=sys.stderr)
         return 2
-    supplied = a.check if a.check is not None else kind_of_command(words)
+    supplied = a.check if a.check is not None else command_input(words)
     try:
         out = record_path(tree, a.task, supplied, a.label)
     except ValueError as e:
@@ -657,7 +768,7 @@ def cmd_run(a):
             output, status = f"checksummary: cannot run {words[0]}: {e}\n", 127
     secs = time.time() - t0
     out.parent.mkdir(exist_ok=True)
-    head_lines = [HEADER, f"# check: {check}", f"# input: {a.check or check}", f"# task: {a.task}", f"# label: {a.label or ''}", f"# command: {shlex.join(words)}", f"# cwd: {tree}",
+    head_lines = [HEADER, f"# check: {check}", f"# input: {a.check if a.check is not None else supplied}", f"# task: {a.task}", f"# label: {a.label or ''}", f"# command: {shlex.join(words)}", f"# cwd: {tree}",
                   f"# head: {head or ''}", f"# rev: {rev or ''}", f"# range: {'..'.join(span) if span else ''}",
                   f"# lane refs: {refs}", f"# dirty: {dirty}", f"# exit: {status}", f"# seconds: {secs:.1f}", *cap_lines,
                   *([f"# failed closed: {closed}"] if closed else []), HEADER_END]
@@ -953,13 +1064,17 @@ def mem_cap(size):
 
 
 def covers(kind, okind):
-    """True when an output of check OKIND answers the required check KIND: the same check, or a pytest run whose test files
-    include every file KIND names (one run of three test files answers `pytest test_a`)."""
+    """True when an output of check OKIND answers the required check KIND: the same check, or a full pytest run whose
+    test files include every file KIND names (one full run of three test files answers `pytest test_a`). A partial
+    pytest run (-k, -m, --deselect, or ::node) never answers for a full run or a different selection."""
     kind, okind = check_name(kind), check_name(okind)
     if kind == okind:
         return True
     if kind.startswith("pytest") and (okind or "").split()[:1] == ["pytest"]:
-        return set(kind.split()[1:]) <= set(okind.split()[1:])
+        ksel, osel = pytest_selections(kind), pytest_selections(okind)
+        if osel and osel != ksel:
+            return False
+        return set(pytest_files(kind)) <= set(pytest_files(okind))
     return False
 
 

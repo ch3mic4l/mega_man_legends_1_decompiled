@@ -554,3 +554,56 @@ def test_record_fails_closed_on_ancestry_error(tmp_path, monkeypatch, capsys):
                               "--mjs-job", "261222-120000-aaaaaa"]) == 2
     assert "GAP: kept" in capsys.readouterr().err
     assert "# exit: 1" in existing.read_text()
+
+
+def test_run_without_check_keeps_test_directory(tmp_path, monkeypatch, capsys):
+    args = summary_args(tmp_path, monkeypatch, "pytest test_x")
+    def fake_run(cmd, **_kw):
+        rc = 1 if any("a/tests/" in w for w in cmd) else 0
+        out = b"1 failed\n" if rc else b"1 passed\n"
+        return subprocess.CompletedProcess(cmd, rc, out)
+    monkeypatch.setattr(checksummary.subprocess, "run", fake_run)
+    # Probe 2a: run without --check on a/tests/test_x.py (red), then b/tests/test_x.py (green).
+    assert checksummary.main(["run", "--tree", str(tmp_path), "--task", "m7-x-r1", "--", "pytest", "a/tests/test_x.py"]) == 1
+    assert checksummary.main(["run", "--tree", str(tmp_path), "--task", "m7-x-r1", "--", "pytest", "b/tests/test_x.py"]) == 0
+    files = checksummary.retained_files(tmp_path, "m7-x-r1")
+    assert len(files) == 2
+    inputs = {checksummary.read_header(p.read_text())[0]["input"] for p in files}
+    assert inputs == {"pytest a/tests/test_x.py", "pytest b/tests/test_x.py"}
+    assert checksummary.main(args) == 1
+    assert "2 output(s) read; 1 failed" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("selection", [
+    "-k one",
+    "-k=one",
+    "-m fast",
+    "-m=fast",
+    "--deselect tests/test_x.py::test_a",
+    "--deselect=tests/test_x.py::test_a",
+])
+def test_pytest_selection_identity_and_no_full_coverage(tmp_path, monkeypatch, capsys, selection):
+    args = summary_args(tmp_path, monkeypatch, "pytest test_x")
+    full_check = "pytest tests/test_x.py"
+    part_check = f"pytest tests/test_x.py {selection}"
+    # Probe 2b: full red, then selected green -> two files, red stays failed.
+    assert checksummary.write_record(tmp_path, "m7-x-r1", full_check, {"state": "failed", "exit": 1, "id": "0"},
+                                     "1 failed\n", TIP, "job") == 1
+    assert checksummary.write_record(tmp_path, "m7-x-r1", part_check, {"state": "done", "exit": 0, "id": "1"},
+                                     "1 passed\n", TIP, "job") == 0
+    assert len(checksummary.retained_files(tmp_path, "m7-x-r1")) == 2
+    assert checksummary.main(args) == 1
+    assert "2 output(s) read; 1 failed" in capsys.readouterr().out
+    # Partial run alone never answers for the full check.
+    checksummary.record_path(tmp_path, "m7-x-r1", full_check).unlink()
+    assert checksummary.main(args) == 1
+    out = capsys.readouterr().out
+    assert "MISSING" in out and "1 missing" in out
+
+
+def test_python_m_pytest_keeps_marker_selection():
+    assert checksummary.kind_of_command("python3 -m pytest tests/test_x.py -m slow") == "pytest test_x -m slow"
+    assert checksummary.kind_of_command("python3 -m pytest tests/test_x.py") == "pytest test_x"
+    assert checksummary.covers("pytest test_x", "pytest test_x -m slow") is False
+    assert checksummary.covers("pytest test_x -m slow", "pytest test_x -m slow") is True
+    assert checksummary.covers("pytest test_x", "pytest test_x::test_one") is False
