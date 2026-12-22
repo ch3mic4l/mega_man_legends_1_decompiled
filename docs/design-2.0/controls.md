@@ -135,9 +135,12 @@ All options share one input layer in `src/pc/`; they differ in how far into the 
   3. `manual_aim`, in `Actor_manual_aim_requested` (`src/main/game_8003BE40.c:1984`): in the 2.0 scheme answers "manual"
      unless the lock-on binding is held. (Game_work +0x56 does the same for the whole game, but it is saved state; the
      hook leaves it alone.)
-  4. Run-and-shoot is an independent option, off by default. For the row 1 buster, choose movement before firing
-     from idle or a walk, preserve the shot through run startup, and handle backward fire like forward fire.
-     Keep the walk step moving during the shot. Leave jumps, the row 0 kick and special weapons alone.
+  4. Run-and-shoot is independent and off by default. With it on, the row 1 buster adds shots to the same
+     ground movement as the identical input without fire. Both action handlers see the original movement
+     inputs with buster requests and shots hidden, so each chooser retains its own direction priority.
+     Holding aim plants the feet for the aiming stance. A fresh jump press keeps the original takeoff
+     rules, but a jump button still held after landing is no new press. Airborne shots keep the original
+     air and landing physics. Specials and the row 0 kick retain their own attack movement and recoil.
 - **Who owns the pitch (review carry, m7-design2ctl1 #1).** The first draft wrote the mouse pitch to +0x108 in hook 1.
   That does not hold: the aim step runs after hook 1 in the same pass and owns that field. Read in C,
   `src/main/game_8003BE40.c`:

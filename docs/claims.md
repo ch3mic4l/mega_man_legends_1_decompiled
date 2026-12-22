@@ -948,7 +948,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane9 | m7-scenecrash1 r1: src/ovl/st06/cutscene_stage_step.c, src/pc/functest/st06_St06_cutscene_stage_step.c, local test: lane tip (orchestrator) | released |
 | decomp | m7-pasteland1 r1: m7-pasteland1 r1 (mml-m7-pasteland1-r1, 2026-12-21, BASE `30a78d40d8`; the work itself is in the Servbot repository, branch `pasteland1`): `docs/claims.md` (own row) | live |
 | lane9 | m7-runshoot20afix2 r1: src/main/actor_actions.c tests/run_shoot.c docs/design-2.0/controls.md; local test: lane tip (orchestrator) | released |
-| lane9 | m7-runshoot20afix3 r1: src/main/actor_actions.c src/main/weapon_attacks.c include/pc_hooks.h src/pc/features/run_shoot.c tests/run_shoot.c tests/test_run_shoot.py tests/run_shoot_game.py docs/design-2.0/controls.md; local test: lane tip (orchestrator) | live |
+| lane9 | m7-runshoot20afix3 r1: src/main/actor_actions.c src/main/weapon_attacks.c include/pc_hooks.h src/pc/features/run_shoot.c tests/run_shoot.c tests/test_run_shoot.py tests/run_shoot_game.py docs/design-2.0/controls.md; local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
