@@ -3,6 +3,7 @@
  * pregaps and audio byte order follow the CHD format in MAME's src/lib/util/cdrom.cpp. */
 #define _FILE_OFFSET_BITS 64
 #include "cd_image.h"
+#include "../path.h"
 
 #include <ctype.h>
 #include <errno.h>
@@ -261,19 +262,6 @@ static char *read_cue_file(const char *path, char *err, size_t err_size) {
     return buf;
 }
 
-/* `name` relative to the directory of `cue_path`; an absolute name is used as it is */
-static int join_path(const char *cue_path, const char *name, char *out, size_t size) {
-    const char *slash = strrchr(cue_path, '/');
-    int n;
-
-    if (name[0] == '/' || slash == NULL) {
-        n = snprintf(out, size, "%s", name);
-    } else {
-        n = snprintf(out, size, "%.*s/%s", (int)(slash - cue_path), cue_path, name);
-    }
-    return (n < 0 || (size_t)n >= size) ? -1 : 0;
-}
-
 /* Bounded decimal metadata fields; unlike scanf integer conversions, overflow is an ordinary error. */
 static int chd_uint(const char *text, unsigned *value) {
     char *end;
@@ -396,6 +384,10 @@ PcCdImage *pc_cd_image_open(const char *cue_path, char *err, size_t err_size) {
     /* Detect by magic as well as suffix, so renamed CHDs work and a damaged .chd fails as a CHD. */
     unsigned char magic[8];
     size_t len = strlen(cue_path);
+    if (PC_WINDOWS_PATHS && pc_path_drive_relative(cue_path)) {
+        set_err(err, err_size, "drive-relative disc path: use a full path including the drive and folder");
+        return NULL;
+    }
     FILE *probe = fopen(cue_path, "rb");
     int is_chd = len >= 4 && strcasecmp(cue_path + len - 4, ".chd") == 0;
     if (probe != NULL) {
@@ -417,7 +409,12 @@ PcCdImage *pc_cd_image_open(const char *cue_path, char *err, size_t err_size) {
     if (r != 0) {
         return NULL;
     }
-    if (join_path(cue_path, cue.file, path, sizeof(path)) != 0) {
+    r = pc_path_beside(cue_path, cue.file, PC_WINDOWS_PATHS, path, sizeof(path));
+    if (r == PC_PATH_DRIVE_RELATIVE) {
+        set_err(err, err_size, "drive-relative FILE path: use a full path or a name relative to the CUE");
+        return NULL;
+    }
+    if (r != PC_PATH_OK) {
         set_err(err, err_size, "the FILE path of \"%s\" is too long", cue_path);
         return NULL;
     }

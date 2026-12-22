@@ -181,6 +181,8 @@ int pc_user_disc_check(const char *path, char *err, size_t size) {
         const char *msg = "not a CHD or CUE file";
         if (strncmp(why, "cannot open the image ", sizeof("cannot open the image ") - 1) == 0) {
             msg = "cannot open the BIN file named by this CUE";
+        } else if (strncmp(why, "drive-relative ", sizeof("drive-relative ") - 1) == 0) {
+            msg = why;
         } else if (ext != NULL && strcasecmp(ext, ".chd") == 0) {
             msg = "cannot open this CHD file";
         }

@@ -1,6 +1,7 @@
 /* The player's INI file. The parser and writer share the same key and value rules. */
 #define _XOPEN_SOURCE 700
 #include "user_config.h"
+#include "../path.h"
 
 #include <ctype.h>
 #include <errno.h>
@@ -539,7 +540,7 @@ static void write_config(const ConfigFile *source, ConfigWrite *out) {
 
 static int replace_config(const char *path, const ConfigFile *source, ConfigWrite *out, mode_t mode, int use_template) {
     char tmp[PC_USER_PATH_MAX];
-    const char *slash = strrchr(path, '/');
+    const char *slash = pc_path_last_separator(path, PC_WINDOWS_PATHS);
     int prefix = slash == NULL ? 0 : (int)(slash - path);
     if (slash != NULL) ++prefix;
     int n = snprintf(tmp, sizeof(tmp), "%.*s.mml-config.XXXXXX", prefix, path);

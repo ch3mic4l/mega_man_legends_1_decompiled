@@ -3,13 +3,15 @@
  * data. Every expected value comes from the image's construction or from psx-spx's formats (see the comments), not
  * from running the code under test. Prints one summary line; exit 0 if every check passed, 1 otherwise.
  *
- *     pc_cdtest [WORKDIR]      (default build/pc/cdtest-work, created if missing; the image files go there) */
+ *     pc_cdtest [WORKDIR [--image-only]]      (default build/pc/cdtest-work, created if missing; the image files go there) */
 #include "psyq/libcd.h"
 #include "psyq/libetc.h"
 #include "psyq/libgpu.h"
 
 #include "cd_drive.h"
 #include "cd_image.h"
+#include "../path.h"
+#include "../game/user_config.h"
 #include "cd_iso.h"
 #include "cd_model.h"
 #include "clock.h"
@@ -468,6 +470,59 @@ static void test_cue(void) {
     longline[1100] = 0;
     CHECK(pc_cd_cue_parse(longline, &cue, err, sizeof(err)) == -1 && strstr(err, "line 1: longer than") != NULL);
     free(longline);
+}
+
+static void test_paths(void) {
+    static const struct {
+        int windows;
+        const char *cue, *bin, *expected;
+    } cases[] = {
+        {1, "D:\\music\\a.cue", "a.bin", "D:\\music\\a.bin"},
+        {1, "D:/one\\two/a.cue", "sub\\a.bin", "D:/one\\two/sub\\a.bin"},
+        {1, "D:/one\\two\\a.cue", "a.bin", "D:/one\\two\\a.bin"},
+        {1, "D:/one/a.cue", "c:/a.bin", "c:/a.bin"},
+        {1, "D:/one/a.cue", "C:\\a.bin", "C:\\a.bin"},
+        {1, "D:/one/a.cue", "\\a.bin", "\\a.bin"},
+        {1, "D:/one/a.cue", "\\\\host\\share\\a.bin", "\\\\host\\share\\a.bin"},
+        {1, "\\\\host\\share\\a.cue", "a.bin", "\\\\host\\share\\a.bin"},
+        {1, "a.cue", "C:a.bin", NULL},
+        {1, "a.cue", "d:", NULL},
+        {1, "d:a.cue", "a.bin", NULL},
+        {0, "one/two\\a.cue", "c:\\a.bin", "one/c:\\a.bin"},
+        {0, "one/a.cue", "\\a.bin", "one/\\a.bin"},
+        {0, "one/a.cue", "C:a.bin", "one/C:a.bin"},
+        {0, "one/a.cue", "/a.bin", "/a.bin"},
+        {0, "one\\a.cue", "a.bin", "a.bin"},
+    };
+    char out[128];
+    for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+        const char *expected = cases[i].expected;
+        size_t size = expected ? strlen(expected) + 1 : sizeof(out);
+        enum PcPathResult result = pc_path_beside(cases[i].cue, cases[i].bin, cases[i].windows, out, size);
+        if (!expected) {
+            CHECK(result == PC_PATH_DRIVE_RELATIVE);
+        } else {
+            CHECK(result == PC_PATH_OK && strcmp(out, expected) == 0);
+            CHECK(pc_path_beside(cases[i].cue, cases[i].bin, cases[i].windows, out, size - 1) == PC_PATH_TOO_LONG);
+        }
+    }
+#ifdef _WIN32
+    char picked[PATH_MAX], err[PC_CD_ERR_SIZE];
+    if (realpath(path_of("disc.cue"), picked) == NULL) {
+        CHECK(0);
+        return;
+    }
+    for (char *p = picked; *p; ++p) if (*p == '/') *p = '\\';
+    PcCdImage *image = pc_cd_image_open(picked, err, sizeof(err));
+    CHECK(image && pc_cd_image_sector_count(image) == SECTORS);
+    pc_cd_image_close(image);
+    /* An invented disc opens, then fails the launcher's identity check. */
+    CHECK(pc_user_disc_check(picked, err, sizeof(err)) != 0);
+    printf("picker path %s: %s\n", picked, err);
+    CHECK(strcmp(err, "this is not Mega Man Legends (USA)") == 0);
+    CHECK(write_text("relative.cue", "FILE \"D:disc.bin\" BINARY\nTRACK 01 MODE2/2352\nINDEX 01 00:00:00\n") == 0);
+    CHECK(pc_user_disc_check(path_of("relative.cue"), err, sizeof(err)) != 0 && strstr(err, "drive-relative FILE"));
+#endif
 }
 
 static void test_image(void) {
@@ -1858,7 +1913,12 @@ int main(int argc, char **argv) {
     test_sha1();
     test_msf();
     test_cue();
+    test_paths();
     test_image();
+    if (argc == 3 && strcmp(argv[2], "--image-only") == 0) {
+        printf("pc-cdtest image: %s (%d failures in %d checks)\n", n_failed ? "FAIL" : "PASS", n_failed, n_checks);
+        return n_failed != 0;
+    }
     test_drive_basics();
     test_read_stream();
     test_init_mode_and_seek_states();
