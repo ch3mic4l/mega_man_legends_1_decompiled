@@ -315,7 +315,8 @@ static void on_tap(int kind, const u32 *words, u32 count, void *user) {
     u32 mode, i;
 
     (void)user;
-    if (kind != GPU_SOFT_TAP_GP0_CMD || words[0] >> 24 == 0xE1) {
+    /* the settings (E1h..E6h) and the empty second word of the game's draw-mode packets lie between the quads */
+    if (kind != GPU_SOFT_TAP_GP0_CMD || words[0] >> 24 >= 0xE1 || words[0] == 0) {
         return;
     }
     gpu_soft_env(&env);
