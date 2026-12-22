@@ -61,9 +61,9 @@ UNIT_KEYS = {"id", "kind", "name", "vram", "size", "sha1", "entry_table", "archi
 def inventory_ids(path):
     """The unit ids of the overlay inventory (config/overlays.us.yaml, written by tools/inventory.py), in file order. Its YAML forms are those
     of the segment-name table (gen_ovl_yaml.py docstring: one document of block or flow collections with plain or quoted scalars; a duplicate
-    key at any level, a non-scalar key, an anchor, alias, explicit tag or block scalar is refused). Its shape: a mapping of INVENTORY_KEYS
-    whose `units` is a non-empty list of mappings of UNIT_KEYS (the merge key `<<` is none of them), each with an `id` of the form UNIT_ID,
-    no id twice. Anything else is a SegmentNamesError; an unreadable file is an OSError or a UnicodeDecodeError."""
+    key, the merge key `<<` or a non-scalar key at any level, an anchor, alias, explicit tag or block scalar is refused). Its shape: a mapping
+    of INVENTORY_KEYS whose `units` is a non-empty list of mappings of UNIT_KEYS, each with an `id` of the form UNIT_ID, no id twice; the
+    values this tool does not use (`expected`, `actual`, a unit's other keys) are not checked further. Anything else is a SegmentNamesError; an unreadable file is an OSError or a UnicodeDecodeError."""
     where, text = path.name, path.read_text(encoding="utf-8")
     gen_ovl_yaml._check_yaml_events(text, where)
     data = yaml.load(text, Loader=gen_ovl_yaml._UniqueKeyLoader)  # noqa: S506 (a BaseLoader subclass: every scalar is its text)

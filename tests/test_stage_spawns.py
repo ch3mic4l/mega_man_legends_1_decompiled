@@ -233,6 +233,7 @@ FULL_UNIT = ("expected:\n  total: 1\nactual:\n  total: 1\nunits:\n- id: st01\n  
     ("units: [{id: support}, {id: st02}, {id: st01}]\n", ["support", "st02", "st01"]),           # any order: no unit's place says anything
     ("units:\n- id: 'st01'\n", ["st01"]),                                      # a single-quoted scalar
     ('"units":\n- "id": "st01"\n', ["st01"]),                                  # double-quoted scalars, a key too
+    ('expected: {"<<": 1}\nactual: {\'<<\': 1}\nunits: [{id: st01}]\n', ["st01"]),            # quoted, `<<` is a string, no merge key
     ("# a comment\n---\nunits:\n- id: st01  # another\n...\n", ["st01"]),     # comments, explicit document markers
 ])
 def test_the_accepted_inventory_forms(tmp_path, inventory, ids):
@@ -256,7 +257,14 @@ def test_the_accepted_inventory_forms(tmp_path, inventory, ids):
     ("units: [{id: st01}, {kind: stage}]\n", "`None` is not a unit id"),       # no id
     ("units: [{id: st01}, st02]\n", "unit #1 is not a mapping"),
     ("units: [{id: st01, extra: 1}]\n", "unit #0 is not a mapping of"),        # a key the inventory does not have
-    ("units: [{id: st01, <<: {kind: stage}}]\n", "unit #0 is not a mapping of"),                 # the merge key
+    ("units: [{id: st01, <<: {kind: stage}}]\n", "merge key `<<`"),            # the merge key: in a unit,
+    ("<<: {expected: 1}\nunits: [{id: st01}]\n", "merge key `<<`"),            # in the document's mapping,
+    ("expected: {<<: {total: 1}}\nunits: [{id: st01}]\n", "merge key `<<`"),   # and below the keys this tool reads (the review's two examples)
+    ("actual: {<<: {total: 1}}\nunits: [{id: st01}]\n", "merge key `<<`"),
+    ("units: [{id: st01, archives: [{<<: {chunk: 0}}]}]\n", "merge key `<<`"),
+    ("expected:\n  stage:\n    <<: 1\nunits: [{id: st01}]\n", "merge key `<<`"),                # block style, one level deeper
+    ("actual:\n  ? <<\n  : {total: 1}\nunits: [{id: st01}]\n", "merge key `<<`"),               # an explicit key
+    ("units: [{id: st01, archives: [[{a: {<<: [{b: 1}]}}]]}]\n", "merge key `<<`"),             # through sequences
     ("units: []\n", "non-empty list `units`"),
     ("units: {id: st01}\n", "non-empty list `units`"),
     ("units:\n", "non-empty list `units`"),
