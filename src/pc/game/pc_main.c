@@ -181,6 +181,7 @@
 #include "user_config.h"
 #include "../features/aim/aim.h"
 #include "../features/input/input.h"
+#include "../features/renderer_opt.h"
 #ifdef PC_GAME_LAUNCHER
 #include "../launcher/desktop_install.h"
 #include "../launcher/launcher.h"
@@ -822,6 +823,7 @@ int main(int argc, char **argv) {
         return setup_error("start-up", err);
     }
 #endif
+    pc_renderer_opt_args(&argc, argv);      /* 2.0: --renderer (features/renderer_opt.h); without it nothing happens here */
     pc_frontend_options_init(&fe_opts);
 
     /* --cd-timing: cpu by default since 2026-11-11 (the user's decision; m7-cdflip1): the CPU-time model on and no Seek bit, as on Redux.
