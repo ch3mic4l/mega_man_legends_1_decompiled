@@ -400,7 +400,7 @@ class Runner:
         if f"pc_game: frames {route['frames']} reached" not in text.splitlines():
             found.append("the route's last pass was not reached")
         if SANITIZER.search(text):
-            found.append(f"sanitizer: {SANITIZER.search(text)[0]} ({log.relative_to(ROOT)})")
+            found.append(f"sanitizer: {SANITIZER.search(text)[0]} ({os.path.relpath(log, ROOT)})")
         down = {int(n) for n in re.findall(r"^pc_game: press (\d+) .* down at pass=", text, re.M)}
         if down != set(range(1, route["presses"] + 1)):
             found.append(f"{route['presses'] - len(down)} of {route['presses']} presses never went down, first: "
@@ -412,7 +412,7 @@ class Runner:
                 found.append("the settings file is not as it was written")
         except (OSError, configparser.Error) as e:
             found.append(f"the settings file cannot be read back: {e}")
-        result = {"found": found, "passes": None, "seconds": seconds, "log": str(log.relative_to(ROOT))}
+        result = {"found": found, "passes": None, "seconds": seconds, "log": os.path.relpath(log, ROOT)}
         sound = AUDIO.findall(text)
         if len(sound) == 1:
             result["dropped"] = int(sound[0][0]) + int(sound[0][1])

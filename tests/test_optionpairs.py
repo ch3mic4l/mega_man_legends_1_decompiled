@@ -185,6 +185,143 @@ def test_a_run_that_breaks_is_a_gap(tmp_path):
     assert runner.get({}, "r")["found"][0].startswith("GAP: the run stopped")
 
 
+# --- one run and the card, with a stand-in for the program ------------------------------------------------------------------------------------------
+
+STAND_IN = """#!{python}
+import os, pathlib, sys, time
+mode, a = {mode!r}, sys.argv
+home = pathlib.Path(os.environ["HOME"])
+if "--save-card" in a:      # making the card
+    for n in (1, 2):
+        print("pc_game: saved X on card 1 at pass=1: result " + ("-1" if mode == "save" and n == 2 else "0"))
+    if mode != "no card":
+        pathlib.Path("build/pc/cards", a[a.index("--save-card") + 1]).write_bytes(bytes(128) + bytes([0x51]) + bytes(127) + bytes([0 if mode == "one save" else 0x51]))
+    sys.exit(mode == "exit")
+if mode == "slow":
+    time.sleep(60)
+used = "off" if mode == "option" else "on"
+record = "O g.a on " + used + chr(10) + "P pass=1 cd=0 since=0 ram=1" + chr(10) + ("" if mode == "cut" else "E 1 2 " + ("0" if mode == "blind" else "1") + " ff" + chr(10))
+if mode != "no record":
+    pathlib.Path(os.environ["OPTIONPAIRS_LOG"]).write_text(record)
+if mode != "no sound file":
+    pathlib.Path(a[a.index("--audio-wav") + 1]).write_bytes(b"wav")
+data, config = home / ".local/share/mml-pc", home / ".config/mml-pc"
+if mode != "no card":
+    (data / "card1-2.0.mcd").write_bytes(bytes(128) + bytes([0x51]) + bytes(255) if mode != "saves" else bytes(512))
+if mode == "old card":
+    (data / "card1.mcd").write_bytes(b"x")
+if mode == "old settings":
+    (config / "config.ini").unlink()
+if mode == "settings":
+    (config / "config-2.0.ini").write_text("[options]" + chr(10) + "g.a=off" + chr(10))
+if mode == "settings broken":
+    (config / "config-2.0.ini").write_text("g.a")
+if mode == "sanitizer":
+    print("x.c:1:2: runtime error: shift")
+if mode != "press":
+    print("pc_game: press 1 cd:0+1 START down at pass=1")
+if mode != "no sound":
+    print("pc_game: audio: 9 frames of it, " + ("3" if mode == "dropped" else "0") + " dropped; x cd_dropped 4")
+if mode != "early":
+    print("pc_game: frames 5 reached")
+sys.exit(3 if mode == "exit" else 0)
+"""
+
+
+def stand_in(folder, mode):
+    program = folder / "program"
+    program.write_text(STAND_IN.format(python=sys.executable, mode=mode))
+    program.chmod(0o755)
+    return program
+
+
+def one_run(tmp_path, mode, routes=("r",)):
+    (tmp_path / "p.press").write_text("cd:0+1 START\n")
+    (tmp_path / "card").write_bytes(bytes(512))
+    table = {}
+    for n in routes:
+        table[n] = {"press": tmp_path / "p.press", "presses": 1, "frames": 5, "marks": ["cd:0+0"], "card_files": 1, "after": routes[0] if table else None}
+    (tmp_path / "work").mkdir()
+    runner = op.Runner(stand_in(tmp_path, mode), "disc", tmp_path / "card", table, tmp_path / "work", 1)
+    if mode == "slow":
+        runner.timeout = 1
+    return runner
+
+
+@pytest.mark.parametrize("mode,says", [
+    ("", None), ("exit", "exit status 3"), ("slow", "did not end in time"), ("early", "last pass was not reached"), ("sanitizer", "sanitizer: runtime error"),
+    ("press", "1 of 1 presses never went down"), ("old card", "files of 1.0 changed"), ("old settings", "files of 1.0 changed"),
+    ("settings", "not as it was written"), ("settings broken", "cannot be read back"), ("no sound", "GAP: no summary of the sound"),
+    ("no record", "GAP: the record"), ("cut", "GAP: the record"), ("blind", "GAP: no picture"), ("option", "but the game has ('on', 'off')"),
+    ("no sound file", "GAP: a result is missing"), ("no card", "GAP: a result is missing"), ("saves", "0 saves on the card, not 1")])
+def test_one_thing_wrong_with_a_run(tmp_path, mode, says):
+    found = one_run(tmp_path, mode).get({"g.a": "on"}, "r")["found"]
+    assert any(says in f for f in found) if says else found == [], found
+
+
+def test_dropped_sound_is_both_counts(tmp_path):
+    assert one_run(tmp_path, "dropped").get({"g.a": "on"}, "r")["dropped"] == 7
+
+
+def test_a_later_route_does_not_run_after_a_failure(tmp_path):
+    runner = one_run(tmp_path, "exit", ("r", "s"))
+    assert runner.get({"g.a": "on"}, "s")["found"] == ["GAP: not run, r before it failed"]
+
+
+def test_a_run_is_used_again_only_for_the_same_row_route_and_turn(tmp_path):
+    runner = one_run(tmp_path, "", ("r", "s"))
+    runner.group["s"] = "s"
+    first = runner.start({"g.a": "on"}, "r")
+    assert runner.start({"g.a": "on"}, "r") is first
+    others = [runner.start({"g.a": "off"}, "r"), runner.start({"g.a": "on", "g.b": "x"}, "r"), runner.start({"g.a": "on"}, "s"),
+              runner.start({"g.a": "on"}, "r", again=True)]
+    assert len({id(r) for r in [first, *others]}) == 5
+    runner.pool.shutdown()
+
+
+def test_an_answer_is_used_again_only_for_the_same_program_and_row(tmp_path):
+    asked, programs = [], []
+    for n in "ab":
+        (tmp_path / n).mkdir()
+        program = tmp_path / n / "program"
+        program.write_text(f"#!/bin/sh\necho x >> {tmp_path / n / 'asked'}\necho no-disc.chd >&2\nexit 2\n")
+        program.chmod(0o755)
+        programs.append(program)
+    for program, row in [(programs[0], {"g.a": "on"}), (programs[0], {"g.a": "on"}), (programs[0], {"g.a": "off"}), (programs[1], {"g.a": "on"})]:
+        assert op.refusals(program, row) == {}
+        asked.append(sum(len((tmp_path / n / "asked").read_text().split()) for n in "ab" if (tmp_path / n / "asked").exists()))
+    assert asked == [1, 1, 2, 3]
+
+
+@pytest.mark.parametrize("mode,good", [("", True), ("exit", False), ("save", False), ("one save", False), ("no card", False)])
+def test_the_card_is_made_or_the_test_stops(tmp_path, monkeypatch, mode, good):
+    (tmp_path / "build/pc/cards").mkdir(parents=True)
+    monkeypatch.setattr(op, "ROOT", tmp_path)
+    program = stand_in(tmp_path, mode)
+    recipe = {"press": "p.press", "saves": "", "files": 2}
+    if good:
+        assert op.card_files(op.make_card(program, recipe, "disc", tmp_path)) == 2
+    else:
+        with pytest.raises((op.SetupError, OSError)):
+            op.make_card(program, recipe, "disc", tmp_path)
+
+
+@pytest.mark.parametrize("key,exit_status,ends", [("g.a", 0, 0), ("g.b", 0, 2), ("g.a", 1, 2), ("", 0, 2)])
+def test_the_command_stops_when_the_program_or_an_entry_is_not_known(tmp_path, monkeypatch, capsys, key, exit_status, ends):
+    """g.b has no entry in the checks file; an empty list, or one of a program that failed, is no list."""
+    (tmp_path / "build/pc").mkdir(parents=True)
+    for name in ("build/pc/pc_game", "disc"):
+        (tmp_path / name).write_text("")
+    program = tmp_path / "program"
+    program.write_text(f"#!/bin/sh\n[ \"$1\" = --list-options ] || {{ echo no-disc.chd >&2; exit 2; }}\n"
+                       f"[ -z '{key}' ] || printf '{key}\\toff|on\\toff\\tGame\\tL\\tnow\\t-\\n'\nexit {exit_status}\n")
+    program.chmod(0o755)
+    (tmp_path / "checks.yaml").write_text("version: 1\noptions: {g.a: {kind: draws only, why: x}}\n")
+    monkeypatch.setattr(op, "ROOT", tmp_path)
+    monkeypatch.setattr(op, "link", lambda build, out, mutant: program)
+    assert op.main(["--list", "--disc", str(tmp_path / "disc"), "--checks", str(tmp_path / "checks.yaml")]) == ends, capsys.readouterr()
+
+
 def test_the_tests_of_an_option_that_changes_play(tmp_path):
     test = tmp_path / "test_x.py"
     test.write_text("import pytest\ndef test_good(): pass\ndef test_bad(): assert 0\ndef test_not_run(): pytest.skip('x')\n")
