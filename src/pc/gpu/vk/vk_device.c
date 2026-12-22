@@ -10,7 +10,7 @@
 #include <string.h>
 
 #ifdef _WIN32
-#include <windows.h>
+void (*pc_win_vk_loader_entry(void))(void); /* src/pc/win/vk_loader_win.c: windows.h stays in src/pc/win */
 #else
 #include <dlfcn.h>
 #endif
@@ -39,13 +39,7 @@ static void set_err(char *err, size_t n, const char *fmt, ...) {
 /* the loader's one exported entry point, or NULL */
 static PFN_vkGetInstanceProcAddr open_loader(void) {
 #ifdef _WIN32
-    HMODULE lib = LoadLibraryA("vulkan-1.dll");
-
-    if (lib == NULL) {
-        return NULL;
-    }
-    /* a function pointer of one type read as another: the documented way to take an entry point from a DLL */
-    return (PFN_vkGetInstanceProcAddr)(void (*)(void))GetProcAddress(lib, "vkGetInstanceProcAddr");
+    return (PFN_vkGetInstanceProcAddr)pc_win_vk_loader_entry();
 #else
     void *lib = dlopen("libvulkan.so.1", RTLD_NOW | RTLD_LOCAL);
     void *sym;
