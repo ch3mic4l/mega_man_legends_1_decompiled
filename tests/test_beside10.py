@@ -111,7 +111,8 @@ def test_what_1_0_1_does_with_2_0_lines(probes, home):
     assert all(line + "\n" in saved for line in NEW_LINES.splitlines())
     assert warnings.count("invalid section") == 3 and "invalid stick_sensitivity" in warnings, warnings      # [odd], [mouse], [options]
     old.write_bytes(OLD_TEXT.encode())
-    assert run(probes, "old", home)[1].count("invalid ") == 1      # its own [odd] section
+    own = run(probes, "old", home)[1]
+    assert own.count("invalid ") == 2 and "invalid section" in own and "config.ini:11: invalid key" in own, own     # [odd] and its key only
 
 
 @pytest.mark.skipif(os.geteuid() == 0, reason="root reads every file")
