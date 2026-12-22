@@ -198,7 +198,7 @@ task asks for "this frame's list with other vertex positions" like this:
   words to a GP0 receiver (the equality test's path); N4 adds a second walker beside it that fills the Vulkan vertex
   buffer directly, from the same entries.
 - **What it cannot give.** Two passes without a flip between them are one list (the game showed neither alone). A
-  frame over the ceiling (16,384 entries or 1,048,576 words: a load) has no usable list. Fills, uploads and copies
+  frame over the ceiling (16,384 entries or 2,097,152 words: a load) has no usable list. Fills, uploads and copies
   inside the display buffer (the screen clear, a film frame, a framebuffer effect) are entries in draw order and must be
   drawn at their place in the order, unmoved.
 
