@@ -57,7 +57,7 @@ def link():
                    shell=True, check=True)
 
 
-def trial(program, script, card, visit, arm, timeout):
+def trial(program, script, card, visit, arm, timeout, timing='cpu'):
     cmd = [str(program), *release.gr.disc_args(None, []), '--press-file', str(script),
            '--frames', str(visit[0] + 18002), '--no-card2', '--stage-setup-charge', '--cd-timing', 'cpu']
     if isinstance(card, tuple):
@@ -65,7 +65,10 @@ def trial(program, script, card, visit, arm, timeout):
                                          '--stage-setup-charge', '--cd-timing', 'cpu']
     else:
         cmd += ['--card1', str(card), '--card1-scratch'] if card else ['--no-card1']
+    cmd[cmd.index('--cd-timing') + 1] = timing
     cmd += ['--window'] if arm == 'p' else ['--no-audio']
+    if arm in ('p', 'u'):
+        cmd += ['--jev-record', '--jev-log', f'build/pc/scene-{arm}.jev']
     env = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy', MML_PC_MISSING='abort',
                SCENE_TRIAL=arm + ':' + ':'.join(map(str, visit)))
     try:
@@ -73,6 +76,8 @@ def trial(program, script, card, visit, arm, timeout):
     except subprocess.TimeoutExpired:
         return 'timeout'
     if p.returncode:
+        if p.returncode == 2:
+            print(p.stderr[:300], file=sys.stderr)
         return {3: 'prefix mismatch', 4: 'choice', 5: 'scene timeout'}.get(p.returncode, f'exit {p.returncode}')
     return p.stdout
 
@@ -95,6 +100,21 @@ def run(args):
     options = SimpleNamespace(program=program, jobs=args.jobs, timeout=1800, cue=None, chd=None,
                               cd_timing='cpu', stage_setup_charge=True, exe=release.story_card.MAIN_EXE)
     doc, _ = release.load(charged=True)
+    if args.pacing_only:
+        # Independent machinery check, with no prerequisite card chain.
+        entry = next(e for e in doc['milestones'] if e['id'] == 'first-fights')
+        script = ROOT / 'build/pc/scene-first.press'
+        script.write_text(release.pressscript.format_script(entry['_presses'], min_hold=release.MIN_HOLD))
+        trace = subprocess.check_output([str(program), *release.gr.disc_args(None, []),
+                                         '--press-file', str(script), '--frames', str(entry['frames']),
+                                         '--no-card1', '--no-card2', '--no-audio', '--stage-setup-charge',
+                                         '--cd-timing', 'cpu'], text=True)
+        frame = int(re.search(r'^VISIT (\d+) 0 1$', trace, re.M)[1])
+        result = evaluate(*(trial(program, script, None, (frame, 0, 1), arm, args.timeout)
+                            for arm in ('p', 'u')), 'u')
+        print('first-fights 00/01', frame, result)
+        args.output.write_text(json.dumps(dict(frame=frame, result=result)))
+        return 0
     base = ROOT / 'build/pc/release-check'
     old = set(base.glob('run-*'))
     rc = release.run_local(doc, options)
@@ -135,7 +155,8 @@ def run(args):
             card = ('slot2', card)
         visit = (frame, *(int(x, 16) for x in key.split('/')))
         def one(arm):
-            return trial(program, work / (name + '.press'), card, visit, arm, args.timeout)
+            return trial(program, work / (name + '.press'), card, visit, arm, args.timeout,
+                         e.get('cd_timing', 'cpu'))
         watch = one('w')
         answers = {arm: evaluate(watch, one(arm), arm) for arm in ('a', 'b')}
         if args.pacing == key:
@@ -156,4 +177,5 @@ if __name__ == '__main__':
     parser.add_argument('--jobs', type=int, choices=range(1, 9), default=8)
     parser.add_argument('--timeout', type=int, default=600)
     parser.add_argument('--pacing', help='also run comparison 1 on stage/mode (hex, e.g. 00/01)')
+    parser.add_argument('--pacing-only', action='store_true', help='compare first-fights 00/01 independently')
     sys.exit(run(parser.parse_args()))
