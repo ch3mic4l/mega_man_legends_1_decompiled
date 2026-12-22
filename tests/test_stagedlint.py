@@ -351,6 +351,24 @@ def test_a_lint_that_warns_or_exits_2_or_prints_something_unknown_refuses(repo, 
         assert code == 1 and text in err, err
 
 
+@pytest.mark.parametrize("child", [("git", "ls-tree", "-r", "--name-only"), ("git", "archive"), ("tar", "-x")], ids=["ls-tree", "archive", "tar"])
+def test_headers_that_cannot_be_unpacked_refuse(repo, monkeypatch, capsys, child):
+    repo.stage(FILE, GOOD)
+    assert in_process(repo, monkeypatch, capsys) == (0, "")
+    real, met = subprocess.run, []
+
+    def run(cmd, *args, **kw):
+        if tuple(cmd[:len(child)]) != child:
+            return real(cmd, *args, **kw)
+        met.append(cmd)
+        if kw.get("check"):
+            raise subprocess.CalledProcessError(128, cmd)
+        return subprocess.CompletedProcess(cmd, 128, b"", b"planted")
+    monkeypatch.setattr(subprocess, "run", run)
+    code, err = in_process(repo, monkeypatch, capsys)
+    assert met and code == 1 and "could not check" in err, err
+
+
 def test_a_broken_census_refuses_and_only_the_staged_one_counts(repo):
     repo.write("config/lint_baseline/extentlint.pc.unit.yaml", "not a census\n")
     repo.git("add", "-A")

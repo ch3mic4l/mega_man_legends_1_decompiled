@@ -3019,8 +3019,12 @@ def hit_function(text, hit):
 
 def src_headers(listing):
     """The headers in a `git ls-tree -r --name-only REV -- src`: a byte buffer mark's types are looked up there too, so whoever unpacks the
-    include/ of a revision for `ROOT_OVERRIDE` unpacks these with it."""
-    return [p for p in listing.split("\n") if p.endswith(".h")]
+    include/ of a revision for `ROOT_OVERRIDE` unpacks these with it. A name git had to quote is an error: its types would be missing."""
+    names = listing.split("\n")
+    quoted = [p for p in names if p.startswith('"')]
+    if quoted:
+        raise RuntimeError(f"a path under src/ this check cannot read: {quoted[0]}")
+    return [p for p in names if p.endswith(".h")]
 
 
 def lint_range(args, only=None, baseline_dir=None, include_root=None):

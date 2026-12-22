@@ -1077,3 +1077,41 @@ def test_the_marks_of_the_tree():
             accepted += [str(path.relative_to(ROOT))] * (len(marks) - len({line for line, _ in wrong}))
     print(f"byte buffer marks in the tree: {len(accepted)} accepted, {len(refused)} refused")
     assert not refused, "\n".join(refused)
+
+
+def failing_child(monkeypatch, argv):
+    """Every child process whose command starts with the words ARGV ends with 128 and says `planted`; returns the commands it met."""
+    real, met = subprocess.run, []
+
+    def run(cmd, *args, **kw):
+        if list(cmd[:len(argv)]) != argv:
+            return real(cmd, *args, **kw)
+        met.append(cmd)
+        if kw.get("check"):
+            raise subprocess.CalledProcessError(128, cmd, stderr="planted")
+        return subprocess.CompletedProcess(cmd, 128, *(("", "planted") if kw.get("text") else (b"", b"planted")))
+    monkeypatch.setattr(subprocess, "run", run)
+    return met
+
+
+@pytest.mark.parametrize("argv", [["git", "ls-tree", "-r", "--name-only"], ["git", "archive"], ["tar", "-x"]], ids=["ls-tree", "archive", "tar"])
+def test_headers_that_cannot_be_unpacked_are_an_error(monkeypatch, tmp_path, capsys, argv):
+    import lint_accepted
+    monkeypatch.chdir(ROOT)
+    assert extentlint.lint_range(["HEAD", "HEAD"]) == 0
+    lint_accepted._include(str(ROOT), "HEAD", str(tmp_path))
+    assert (tmp_path / "include").is_dir() and list((tmp_path / "src").rglob("*.h"))
+    capsys.readouterr()
+    met = failing_child(monkeypatch, argv)
+    assert extentlint.lint_range(["HEAD", "HEAD"]) == 2 and met
+    assert argv[0] == "tar" or "planted" in capsys.readouterr().err
+    met.clear()
+    with pytest.raises((lint_accepted.LoadError, subprocess.CalledProcessError)):
+        lint_accepted._include(str(ROOT), "HEAD", str(tmp_path))
+    assert met
+
+
+def test_a_header_whose_name_git_quotes_is_an_error():
+    assert extentlint.src_headers("src/pc/a.h\nsrc/pc/a.c\n") == ["src/pc/a.h"]
+    with pytest.raises(RuntimeError, match="cannot read"):
+        extentlint.src_headers('src/pc/a.h\n"src/pc/\\303\\251.h"\n')
