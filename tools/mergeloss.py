@@ -15,7 +15,9 @@ moved inside the file, or into another file the resolution changed, is not lost;
 A lost line is still listed when the other parent has it in another form (both changed it). Not a finding, only counted:
   superseded  the other parent's own commits since the merge base had the very line and took it out again (a later version of it)
   combined    both parents changed the line and the resolution wrote a new one (in neither parent) that holds all this parent put in and
-              nothing it took out; or that differs from this parent's line in plain numbers alone (a count made again)
+              nothing it took out; or that differs from this parent's line in plain numbers alone (a count made again); or the
+              resolution wrapped or mixed the lines anew and the file has every word this parent's line put in, as often as both
+              parents' changes together ask for
   signs only  the line holds no letter or digit
 Also findings: a file, a file's deletion, a binary file, a submodule or a file mode a parent changed and the result does not have.
 docs/claims.md is left out (tools/claimslint.py owns it).
@@ -49,7 +51,9 @@ REASON_START = re.compile(r"merge-dropped\b", re.I)
 REASON = re.compile(r"Merge-dropped: (?:([0-9a-f]{7,64}) )?(\S(?:.*?\S)?): (.*\S)\s*")
 WORD = re.compile(rb"[0-9A-Za-z\x80-\xff]")
 TOKEN = re.compile(rb"[0-9A-Za-z_\x80-\xff]+|[^\s0-9A-Za-z_\x80-\xff]")     # a word, or one sign
+WORDS = re.compile(rb"[0-9A-Za-z_\x80-\xff]+")
 NUMBER = re.compile(rb"(?<![0-9A-Za-z_.\x80-\xff])[0-9]+(?![0-9A-Za-z_\x80-\xff])")
+NEAR = 5                # result lines on each side of a line the resolution wrote
 WINDOW = 3              # a combined line may be wrapped anew: up to this many result lines in a row are read as one
 
 
@@ -200,6 +204,38 @@ def combined_lines(lost, mine, other, now, was):
     return got
 
 
+def words_of(lines):
+    return Counter(w for text, c in lines for w in WORDS.findall(text) for _ in range(c))
+
+
+def kept_words(lost, mine, other, now, was):
+    """The keys of LOST whose words are all accounted for in the whole file: the result has every word the line put in as often as both
+    parents' changes together ask for, no word it took out more often than that, and the words put in stand together, NEAR lines or fewer
+    from a line the resolution wrote. A side taken whole writes no line, so it never passes."""
+    known = [mine.count, other.count, *((w or File(None, None)).count for w in was)]
+    row = [set(WORDS.findall(now.text[k])) for k in now.order]
+    near = [set().union(*row[max(0, i - NEAR):i + NEAR + 1]) for i, k in enumerate(now.order) if not any(k in c for c in known)]
+    if not near:
+        return set()
+    have, sides = words_of([(now.data, 1)]), words_of([(mine.data, 1), (other.data, 1)])
+    got = set(lost)
+    for w in was:                                               # every merge base must agree
+        w = w or File(None, None)
+        both = (mine.count - w.count) & (other.count - w.count)     # the same line added by both parents is asked for once
+        asked = Counter(sides)
+        asked.subtract(words_of([(w.data, 1)]) + words_of([(mine.text[k], c) for k, c in both.items()]))
+        gone = [Counter(WORDS.findall(w.text[k])) for k in w.count if k not in mine.count]
+        for key in list(got):
+            line = Counter(WORDS.findall(mine.text[key]))
+            old = max(gone, key=lambda o: (o & line).total(), default=Counter())
+            if 2 * (old & line).total() < line.total():
+                old = Counter()                                 # a line of its own, not a changed one
+            put = {t for t in line - old if not t.isdigit()}
+            if not put or not any(put <= words for words in near) or any(have[t] < asked[t] for t in put) or any(have[t] > asked[t] for t in old - line):
+                got.discard(key)
+    return got
+
+
 def merge_losses(root, sha, parents):
     """[Loss] of one merge commit."""
     if len(parents) != 2:
@@ -276,7 +312,7 @@ def merge_losses(root, sha, parents):
             gone = taken_out(root, bases, parents[1 - n], path) if lost else set()
             superseded = sum(c for k, c in lost.items() if k in gone)
             lost = Counter({k: c for k, c in lost.items() if k not in gone})
-            joined = combined_lines(lost, mine, other, now, was) if lost else set()
+            joined = combined_lines(lost, mine, other, now, was) | kept_words(lost, mine, other, now, was) if lost else set()
             combined = sum(lost[k] for k in joined)
             left = tuple(mine.text[k].decode("utf-8", "replace") for k, c in lost.items() if k not in joined for _ in range(c))
             out.append(Loss(path, n + 1, "", left, superseded, combined, signs))

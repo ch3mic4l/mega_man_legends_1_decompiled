@@ -133,7 +133,9 @@ def test_a_line_both_changed_with_one_side_taken_is_listed(repo, capsys):
     ("L = [a, b, x]\n", "L = [a, b]\n", "L = [a, b, x, d]\n", "L = [a, b, d]\n"),                     # one side took a word out
     ("one two three four\n", "one two mine three four\n", "one two three four yours\n", "one two mine\nthree four yours\n"),  # wrapped anew
     ("assert n == 25  # x\n", "assert n == 26  # x\n", "assert n == 27  # x\n", "assert n == 28  # x\n"),       # a count made again
-], ids=["list", "taken out", "wrapped", "count"])
+    ('"id.c",\n', '"id.c", "a/draw.c", "b/over.c",\n"b/font.c",\n', '"id.c", "f/scale.c",\n', '"id.c", "f/scale.c",\n"a/draw.c", "b/over.c", "b/font.c",\n'),
+    ("int a;\n", "int a;\ndraw(v, r, o);\n", "int a;\nyours\n", "int a;\nif (k == 0) draw(v, r, o);  /* the other presenter has no such layer yet */\nyours\n"),
+], ids=["list", "taken out", "wrapped", "count", "list wrapped anew", "in a longer line"])
 def test_a_line_the_resolution_combined_is_only_counted(repo, capsys, old, one, two, result):
     code, out = both_changed(repo, capsys, old, one, two, result)
     assert code == 0 and "0 finding(s)" in out, out
@@ -146,8 +148,10 @@ def test_a_line_the_resolution_combined_is_only_counted(repo, capsys, old, one, 
     ("f(a, b)\n", "f(b, a)\n", "f(a, b, c)\n", "f(a, b, c, d)\n", "f(b, a)"),                            # the order alone
     ("k = 0x80\n", "k = 0x81\n", "k = 0x82\n", "k = 0x83\n", "k = 0x81"),                                # an address is no count
     ("line 5\n", "line 5\nint c;\n", "line 5\nint d;\n", "line 5\nint e; /* a long comment that has c in it */\n", "int c;"),
-    ("line 5\n", "line 5\nset(c);\n", "line 5\nyours\n", "line 5\nq\nw\ne\nset(\nd,\nr,\nc);\n", "set(c);"),    # beyond the window
-], ids=["word", "taken out", "sign", "order", "address", "another line", "window"])
+    ("line 5\n", "line 5\nset(c);\n", "line 5\nyours\n", "line 5\nset(\nd,\nr,\nq,\nt,\nu,\nv,\nw,\nx,\ny,\nc);\n", "set(c);"),    # its words far apart
+    ("line 5\n", "line 5\nset(c);\nset(c, c);\n", "line 5\nyours\n", "line 5\nset(c, d);\nyours\n", "set(c, c);"),    # one copy for two lines
+    ("line 5\n", "line 5\nset(c);\n", "line 5\nset(d);\n", "line 5\nset(d, 5);\nuse(c, 6, 7, 8);\n", "set(c);"),    # the other side's own word
+], ids=["word", "taken out", "sign", "order", "address", "another line", "far apart", "copies", "other's word"])
 def test_a_new_line_without_this_side_s_change_is_a_loss(repo, capsys, old, one, two, result, lost):
     code, out = both_changed(repo, capsys, old, one, two, result)
     assert code == 1 and f"    {lost}\n" in out, out
