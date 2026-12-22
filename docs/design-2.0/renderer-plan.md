@@ -390,7 +390,9 @@ flipped in the Vulkan VRAM after a flat triangle. That run must count exactly 1 
 end with exit status 1; otherwise the target fails.
 
 **The game through the switch** (m7-vksink20a; MJS 261222-001836-16ae1b at `ba763cfcca`, `make pc-vk-shadow VK_SWDRIVER=1`, llvmpipe;
-three replays from power-on, each run with the original renderer, with Vulkan and in shadow mode every 15 frames):
+three replays from power-on, each run with the original renderer, with Vulkan and in shadow mode every 15 frames). Run again on
+the merged 2.0 with m7-vkprim20a's drawing behind the switch (m7-sinkmerge20a; MJS 261222-100127-be8389 at `360974b5a6`): every
+figure of the table, of the per-class line and of the six pictures came out the same, digit for digit, and so did the first difference:
 
 | Replay (moments) | Frames | GP0 calls | Frames compared | Calls compared | Differing pixels, in scope | Carried in | Dithered | Texture window | Lines | Copies | Verdict |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -412,6 +414,16 @@ game leaves dithering off here and the scrolling-texture stages are not on these
 the counts above say nothing about them. "Carried in" is what the 14 frames between two compared ones left different: the same
 interpolation differences, counted once more on pixels that stay on screen. One driver (llvmpipe), scale 1. The texel-distance
 test is not run live (see "Shadow mode").
+
+After the merge (m7-sinkmerge20a) the limit is the same one, for the same reason: the three replays hold no dithered polygon, no
+texture window, no line and no copy, so the run has no "skipped" row and also no row that proves m7-vkprim20a's lines, copies,
+windows and dither in play. Those are proven only by `make pc-vk-test` (captures and synthetic scenes). Three things of the
+switch are older than that drawing and were left as they are (reported by m7-sinkmerge20a, not changed by a merge):
+`scope_of` in `gpu_select.c` still files lines, texture windows and dithered polygons under "a known gap: not judged" in shadow
+mode and its exit line still calls them "not yet drawn as the original draws them", though the Vulkan GPU now draws them; the
+switch does an 80h copy itself on the CPU (`vk_copy`) and answers a C0h read itself, so `src/pc/gpu/vk/copy.c`'s copy and
+`gpu_vk_gpuread` are reached by `pc_gpuvkcmp` only, never from the game; and the census hook (`PC_FBCENSUS_DIR`) and the flicker
+recorder (`--flicker-log`) listen to the software GPU, which draws nothing under `--renderer vulkan`.
 
 ## What R1 must keep open
 

@@ -102,7 +102,9 @@ def test_the_flicker_recorder_block_of_pc_main_is_there_beside_the_census():
 def test_the_pass_order_of_the_features_is_the_one_2_0_has():
     hooks = text("src/pc/runtime/hooks.c")
     assert hooks.count("void pc_hooks_set_features_pass(PcHookFn fn) {") == 1
-    assert hooks.index("features_pass_fn();") < hooks.index("pass_start_fn();")
+    # the two calls stand whole, the option table's first (a cut that leaves one of the six lines behind fails too)
+    assert ("    if (features_pass_fn != NULL) {\n        features_pass_fn();\n    }\n"
+            "    if (pass_start_fn != NULL) {\n        pass_start_fn();\n    }\n") in body(hooks, "void pc_hook_frame(void) {")
     main = text("src/pc/game/pc_main.c")
     assert "pc_hooks_set_features_pass(on_options_pass);" in main and "pc_hooks_set_pass_start(on_aim_pass);" in main
     assert "features_pass(void)" not in main       # the older name of the aim pass: one handler, not two
