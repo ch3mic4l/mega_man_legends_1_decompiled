@@ -2,8 +2,9 @@
 
 For each settings file the launcher's Controls page (pc_launcher_demo --bindings) says which key each button has. Those keys are pressed in the
 running game's window as SDL key events: the title's Start and New Game, a walk, START and back. The pads the game was shown must be the buttons
-the keys stand for, and a second run, its window given no keys and its pads by a press script, must have the same state and position on every
-pass. (The twin has a window too: a run without one enters the game some 30 passes earlier, whatever the keys.)
+the keys stand for, and the twin, a run with no settings and the keys of KEYS (written down here, from docs/playing.md's defaults) at the same
+passes, must have the same state and position on every pass. (No press script as the twin: its pads are there at the first vertical blank of a
+pass, a key's at the second.)
 
 Needs build/pc/pc_game, build/pc/pc_launcher_demo, the disc and gdb, which sends the events and reads the state (this file is its script too).
 """
@@ -18,8 +19,8 @@ DISC = "disks/us/MEGAMAN_LEGENDS.chd"
 BITS = {name: 1 << i for i, name in enumerate(
     "SELECT L3 R3 START UP RIGHT DOWN LEFT L2 R2 L1 R1 TRIANGLE CIRCLE CROSS SQUARE".split())}
 WALK, MENU, END = 740, 800, 960
+KEYS = {"START": "Return", "CROSS": "Z", "CIRCLE": "X", "UP": "Up"}
 SETTINGS = {
-    "defaults": "",
     "one-key-given": "[keyboard]\ncross=X\nstart=Tab\nup=I\n",                                   # Circle has no line: it gets Cross's key
     "one-key-twice": "[keyboard]\ncross=K\nsquare=K\ncircle=nothing-like-it\nup=Up\n[mouse]\nl2=none-such\n",
 }
@@ -73,47 +74,62 @@ def held(pads):
     return [(at, mask, next_at - at) for (at, mask), (next_at, _) in zip(pads, pads[1:] + [(END, 0)]) if mask]
 
 
-def compare(work, name, settings, keys):
-    """What does not hold when `keys` ({button: key}) are pressed: [] or the texts."""
-    wanted = schedule()
-    events = [(at + (0 if down else hold), keys[button], down) for at, buttons, hold in wanted for button in buttons for down in (1, 0)]
-    pads, states = game(work, name + "-window", settings, ["--no-launcher", "--window"], sorted(events))
-    shown = held(pads)
-    press = work / (name + ".press")
-    press.write_text("".join(f"pass:{at} {'+'.join(b for b in BITS if mask & BITS[b])},{n}\n" for at, mask, n in shown))
-    twin_pads, twin = game(work, name + "-twin", settings, ["--no-launcher", "--window", "--press-file", str(press)], [])
-    faults = []
-    masks = [sum(BITS[b] for b in buttons) for _, buttons, _ in wanted]
+def events(keys):
+    """The schedule as key events [(pass, key, down)]."""
+    return sorted((at + (0 if down else hold), keys[button], down) for at, buttons, hold in schedule() for button in buttons for down in (1, 0))
+
+
+def faults_of(pads, states):
+    """What the pads shown and the way walked do not hold: [] or the texts."""
+    shown, faults = held(pads), []
+    masks = [sum(BITS[b] for b in buttons) for _, buttons, _ in schedule()]
     if [mask for _, mask, _ in shown] != masks:
         faults.append(f"buttons shown to the game {[hex(m) for _, m, _ in shown]}, pressed {[hex(m) for m in masks]}")
-    if held(twin_pads) != shown:
-        faults.append(f"the twin's pads differ: {held(twin_pads)} and {shown}")
-    different = [p for p in sorted(states.keys() & twin.keys()) if states[p] != twin[p]]
-    if different:
-        faults.append(f"{len(different)} passes differ from the twin, first {different[0]}: {states[different[0]]} and {twin[different[0]]}")
     walk = {states[p][2:] for p in range(WALK, MENU)}
     menu = {states[p][0] for p in range(MENU, MENU + 100)}
     if states[WALK][0] != 3 or len(walk) < 10 or 4 not in menu or states[END - 2][0] != 3:
         faults.append(f"not where the route goes: state {states[WALK][0]}, {len(walk)} places, START {menu}, end {states[END - 2][0]}")
-    print(name, "keys", {b: keys[b] for b in ("START", "CROSS", "CIRCLE", "UP")}, "pads", len(shown), "passes equal to the twin",
-          len(states.keys() & twin.keys()) - len(different), "places walked", len(walk), "states in START", sorted(menu), flush=True)
+    return faults
+
+
+def compare(work, name, settings, keys, twin):
+    """What does not hold when `keys` ({button: key}) are pressed, against the twin's (pads, states)."""
+    pads, states = game(work, name, settings, ["--no-launcher", "--window"], events(keys))
+    faults = faults_of(pads, states)
+    if held(pads) != held(twin[0]):
+        faults.append(f"the twin's pads differ: {held(twin[0])} and {held(pads)}")
+    if states.keys() != twin[1].keys():
+        faults.append(f"{len(states)} passes, the twin {len(twin[1])}")
+    different = [p for p in sorted(states.keys() & twin[1].keys()) if states[p] != twin[1][p]]
+    if different:
+        faults.append(f"{len(different)} passes differ from the twin, first {different[0]}: {states[different[0]]} and {twin[1][different[0]]}")
+    print(name, "keys", {b: keys[b] for b in KEYS}, "presses", len(held(pads)), "passes equal to the twin",
+          len(states.keys() & twin[1].keys()) - len(different), "of", len(states), flush=True)
     return faults
 
 
 def main():
     with tempfile.TemporaryDirectory(dir="build") as folder:
         work, bad = Path(folder).resolve(), 0
+        (work / "none.ini").write_text("")
+        page = labels(work / "none.ini")
+        twin = game(work, "twin", "", ["--no-launcher", "--window"], events(KEYS))
+        faults = faults_of(*twin) + [f"without settings the page shows {page[b]} for {b}, not {k}" for b, k in KEYS.items() if page[b] != k]
+        print("twin: presses", held(twin[0]), "passes", len(twin[1]), "places", len({s[2:] for s in twin[1].values()}), flush=True)
+        for fault in faults:
+            print("FAIL twin", fault)
+            bad = 1
         for name, settings in SETTINGS.items():
             path = work / (name + ".ini")
             path.write_text(settings)
-            for fault in compare(work, name, settings, labels(path)):
+            for fault in compare(work, name, settings, labels(path), twin):
                 print("FAIL", name, fault)
                 bad = 1
         # the fault of the review, planted: Circle's label as the launcher drew it before (its default, which Cross has)
         name = "one-key-given"
-        faults = compare(work, "planted", SETTINGS[name], {**labels(work / (name + ".ini")), "CIRCLE": "X"})
+        faults = compare(work, "planted", SETTINGS[name], {**labels(work / (name + ".ini")), "CIRCLE": "X"}, twin)
         print("planted fault:", faults)
-        if not any(f.startswith("buttons shown") for f in faults):
+        if not any("buttons shown" in f for f in faults) or not any("passes differ" in f for f in faults):
             print("FAIL the planted fault was not found")
             bad = 1
     print("bindings_game:", "FAIL" if bad else "PASS")
