@@ -141,6 +141,12 @@ def arena_walk():
     subprocess.run([sys.executable, "tools/pc/story_card.py", cards / "saveany-seed.mcd",
                     source, "--chapter", "8"], cwd=ROOT, check=True)
     seed = source.read_bytes()
+    # First mount adds the 2.0 import record. Compare each card to its
+    # own baseline so either replay writing the slot fails the test.
+    play("--card1", str(source), "--frames", "600", "--", "--no-audio", "--cd-timing", "cpu")
+    imported = active.read_bytes()
+    assert source.read_bytes() == seed
+    assert imported[0x2000:0x2200] == seed[0x2000:0x2200]
     route = ["--card1", str(source), "--press-file", "config/pc_play_seg_maingate.press",
              "--press", "pass:9560", "START", "--frames", "11000"]
     navigate = [arg for i, key in enumerate(["DOWN"] * 5 + ["CROSS", "DOWN"])
@@ -155,7 +161,8 @@ def arena_walk():
             assert "START choice=5" not in log
         else:
             assert "START save stage=" not in log
-        assert source.read_bytes() == active.read_bytes() == seed
+        assert source.read_bytes() == seed
+        assert active.read_bytes() == imported
     print("Main Gate refusal passed")
 
 
