@@ -5,6 +5,7 @@
  * Pictures are binary PPM files. */
 #include "../src/pc/features/fsr1/fsr1.h"
 #include "../src/pc/features/options/option_table.h"
+#include "pad.h"
 #include "video.h"
 
 #include <SDL3/SDL.h>
@@ -15,6 +16,12 @@
 
 static const char *save; /* where the next present's window goes */
 static int fail;         /* textures wider than 320 cannot be made */
+
+/* the game's controller (src/pc/runtime/pad.c) is not here */
+PcPadSource pc_pad_set_source(PcPadSource source) {
+    (void)source;
+    return NULL;
+}
 
 static u8 *read_ppm(const char *name, int *w, int *h) {
     FILE *f = fopen(name, "rb");
