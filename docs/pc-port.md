@@ -1034,8 +1034,12 @@ aims, standing or walking. **Off by default.** Until the option table holds its 
 `aim.c`. Off, `pc_game` installs no handler and no pass start: every hook below returns at once and a run is the same as before the hooks existed.
 - **The 2.0 pitch** is a value `aim.c` keeps (-0x200 .. 0x200, the game's manual limits; up is positive). The game's own pitch field (+0x108 of the player record) is zeroed by the game in several
   places and is only its copy in the aim stance. It starts at 0 when the option is switched and when the player is placed at a spawn point.
-- **Once a pass:** `pc_game` calls `pc_input_pass` and `pc_aim_pass` at the top of each pass (`pc_hooks_set_pass_start`). The look taken there reaches Mega Man only through `PC_HOOK(player_input)`, and
+- **Once a pass:** `pc_game` calls `pc_aim_pass`, then `pc_input_pass`, at the top of each pass (`pc_hooks_set_pass_start`). The look taken there reaches Mega Man only through `PC_HOOK(player_input)`, and
   a look that hook did not use is dropped at the next top: a scene, a menu or a text box, where the game does not read the pad for him, never sees mouse or stick, also not afterwards.
+  The fraction of a unit the input layer keeps from pass to pass is dropped with it (`pc_input_look_restart`, which is why `pc_aim_pass` comes first): after a scene the first pass that reads the pad
+  turns by its own look alone. Between two passes that both read the pad the fraction stays, so slow motion adds up.
+- **Order at the top of a pass** (`pc_hook_frame`, `src/pc/runtime/hooks.c`): a hook that sets what the features are (an option table that switches one on or off) runs before the pass start above; the
+  pass start runs before the input observer (the scripted pad) and the pass observer (the dumps), which see the pass as the features set it up; the frame bound is last.
 - **The hooks** (`include/pc_hooks.h`; dispatch in `src/pc/runtime/hooks.c`, handlers installed with `pc_hooks_set_aim`):
 
 | Hook | Site | What the handler does |
@@ -1048,13 +1052,17 @@ aims, standing or walking. **Off by default.** Until the option table holds its 
 
 - **Lock-on** is the game's own and runs only while the lock-on button is held; the aim then carries on from where the lock left it.
 - **Crosshair:** `pc_aim_crosshair()` gives the rotation a shot fired now is launched with (his heading, the 2.0 pitch) and whether it is to be shown: the option is on, the mouse looked last and
-  the game read the pad for him in the last pass. Drawing it is the overlay layer's (m7-overlay20a): **not drawn yet**.
+  the game read the pad for him in the last pass. The heading is read from his record when the crosshair is asked for, not kept from hook 1: the mode step that follows the hook in the same pass
+  turns him too (the lock-on turn of the aim stance, the quick turn), and a shot takes the heading of the moment it is spawned (`Player_start_hit_effect` copies +0x56 into the shot's +0x64,
+  `Projectile_init_homing` launches it with that yaw and `Camera_get_shot_pitch()`). Ask after the pass's update, as a draw does. Drawing it is the overlay layer's (m7-overlay20a): **not drawn yet**.
 - **Sensitivity and invert** are the input layer's (`[mouse]` and stick keys of the config file).
 - **Not measured at run time** (no play test was made): which way +0x108 tilts the aim camera (up is taken as positive, as the game's forward button raises it), the look of a turn that skips the
   turning animation, and turns during modes the game itself never turns in (a ladder, a hit reaction): the hook turns him on every pass that reads the pad.
 
 Tests: `pc_padinput` (`src/pc/padinput/aim.c`: scripted motion and stick values on a record of its own: exact angles per pass, the sum over 300 passes, both pitch limits, the shot's pitch against the
-crosshair, scenes, menus, text boxes and focus loss) and the function test `Pc_aim_hooks` (the hook sites in the game's C, with recording handlers).
+crosshair, scenes, menus, text boxes and focus loss, and the fraction of a unit across a scene and a text box) and the function tests `Pc_aim_hooks` (the hook sites in the game's C, with
+recording handlers) and `Pc_aim_lockon` (the handlers of `aim.c` itself under the game's aim-stance step, through a lock-on turn, then a shot spawned and launched by the game's code: its
+launch rotation is the crosshair's).
 
 ### Assumptions [A] (all in one place each: `clock.h`, `libetc.c`, `pad.h`, `pad_sdl.h`)
 
