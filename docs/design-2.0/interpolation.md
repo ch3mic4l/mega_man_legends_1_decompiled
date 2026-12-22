@@ -147,9 +147,10 @@ in-between picture with each 3D vertex at `previous + t * (newest - previous)`, 
 - **The previous position, by rule, first that applies:**
   1. the vertex's transform has an object key and the previous pass had a transform with the same key and generation:
      apply the previous transform to the vertex's own model-space input (the record keeps the input vector);
-  2. otherwise the point is taken as fixed in the world: previous = previous camera x inverse of this camera x this
+  2. only an unkeyed point is taken as fixed in the world: previous = previous camera x inverse of this camera x this
      view-space position;
-  3. no record, a cut, a teleport, or a pass that is not eligible: previous = newest (no motion).
+  3. no record, missing keyed history, a reused slot, a cut, a teleport, or an ineligible pass: previous = newest.
+     These exclusions take precedence over both transforms.
 - **Why this needs no pairing:** every vertex of the newest list carries what it needs; a face that was culled or a tile
   that was outside the window one pass earlier still gets a correct in-between position. Things appear and vanish
   half a pass early at most.
@@ -270,7 +271,7 @@ the user prefers the picture's timing to stay as 1.0's, P0 costs 16.7 ms.
 |---|---|---|---|---|
 | N1 | Pass eligibility and cut rules as one module of pure functions, with unit tests; the per-pass log line | `src/pc/features/interp/eligible.c` (new) | none | tests green without a GPU |
 | N2 | Record extension: view-space position, input vector, transform number; the camera hook in `Scene_draw_step` and `Scene_view_draw` | `src/pc/features/precise/record.c`, hook lines in `src/main/world_draw.c` | P1 | RAM-hash test equal; record sizes on record |
-| N3 | The previous-position resolver, rules 2 and 3 (camera only), unit tests with made-up cameras and the scale byte | `src/pc/features/interp/resolve.c` (new) | N2 | test 4's camera scene by numbers |
+| N3 | Pure previous-position resolver and screen blend, rules 1–3 | `src/pc/features/interp/resolve.c` and `.h` | N1 | Synthetic camera and object twins below |
 | N4 | The in-between draw: the kept list drawn with a previous-position attribute and t into its own target | `src/pc/gpu/vk/framelist.c`, `shaders/prim.vert`, `gpu_vk.c` (vertex fill) | V10, P3, N3 | test 3 |
 | N5 | Presenter pacing: P1, t per vblank from the last interval, fall-back to the game's flip; the per-vblank log | `src/pc/gpu/vk/present.c`, `src/pc/features/interp/pace.c` (new) | V7, N1, N4 | test 7 |
 | N6 | The option row `graphics.frame_rate` wired (`now`), greyed out without the Vulkan renderer | `src/pc/features/option_table.c` row, `src/pc/features/interp/option.c` (new) | N5, the options-menu task | tests 1 and 2 in a job |
@@ -281,8 +282,40 @@ the user prefers the picture's timing to stay as 1.0's, P0 costs 16.7 ms.
 | N11 | Overlay census: which overlay files load GTE transforms themselves (six files use the GTE) and `Model_draw_jointed_st17`; key hooks where an object moves | a census in this note, hook lines in the named overlay files | N8 | every stage's test 6 share on record |
 | N12 | Mouse aim with the 2.0 scheme at 60: the look check, and the delay figures measured with the per-vblank log | this note, [controls.md](controls.md) | N5, the controls task | measured figures replace the read ones above |
 
-N1 can start now; N2 and N3 as soon as P1 is in; N4 and N5 wait for V7 and V10. N8, N9 and N10 own different hook
+N3 uses synthetic inputs ahead of N2. N2 supplies records and N8 supplies the first real keys. N4 and N5 wait for V7 and V10. N8, N9 and N10 own different hook
 lines of the same game files: one coder takes them in turn. P6 (motion vectors) should start after N3 and use it.
+
+### N3 inputs for N2
+
+| Input to `pc_interp_resolve` | What the recorder or caller supplies |
+|---|---|
+| `PcInterpVertex.view`, `newest` | Copy P1's signed MAC44 divided by 4096, unclipped x and y in pixels, and packed SXY. On a miss set recorded false, supply the actual screen point and zero-initialize unused fields. |
+| `model`, `current` | Capture three signed 16-bit input components before RTPS or for each RTPT vertex. Unpack P1 transform words 0–4 low half first, nine signed row-major 4.12 entries, then words 5–7 as signed 32-bit translations. |
+| `keyed`, `previous`, `object` | Unkeyed until key hooks land. For a key look up the prior composed transform by object and part, NULL on miss. Pass N1's pc_interp_object result using world origins and the generation comparison. Never reuse a stale slot as scenery. |
+| `PcInterpCamera.view`, `tile_tr`, `shift`, `mode` | Both passes' scratchpad matrix at 0x08, three signed words at 0x30, bytes 0x74 and 0x75. Set vertex.tile from the draw path that loads 0x30. Mode alone cannot identify that load. |
+| `h`, `offset`, pass verdict | Both passes' projection distance (control 26 low half), signed 16.16 OFX and OFY (24–25) at projection, and N1's pc_interp_eligible result. P1 alone lacks the old projection parameters. Use the usual SF=1, LM=0 path. Treat unsupported projections or wrapped inputs as misses. |
+
+`Camera_build_orbit_matrix` in camera.c shifts the orbit vector and distance before building the model
+translation. It computes the tile translation separately without the shift. For column vector W, write
+V = R (2^s W) + T with s = shift & 31 for models and zero for tiles. Thus the old point is
+T_old + 2^(s_old − s_now) R_old adj(R_now) (V_now − T_now) / det(R_now).
+Even without scale the rounded matrix need not be orthonormal. The transpose alone loses precision.
+The raw 4096 divisors cancel. A singular current matrix, changed scene mode or result outside signed
+44-bit Q12 freezes the point. Keyed transforms already contain scale, so apply the previous one directly.
+
+The signed integer model products and translation fit int64. Binary64 represents all MAC44 inputs,
+integer cofactors and the determinant exactly (six products of three signed halves take under 49 bits).
+World inversion uses binary64 for the remaining products and division, rounding the displacement once
+to Q12, nearest with ties away from zero. Equal transforms reuse the record exactly. The measurement
+below covers quantized camera rotations, with no accuracy guarantee for nearly singular arbitrary matrices.
+
+Drop motion if either endpoint has floor(z) ≤ floor(H/2), the RTPS divide overflow boundary.
+At t=0 project the old point with signed IR saturation after flooring, SZ limited to 65535, the GTE
+UNR reciprocal and 16.16 offsets. Keep the unclipped pixel coordinates and floor and clamp SXY to
+[-1024,1023]. At t=1 copy all newest fields verbatim. Between them interpolate homogeneous endpoints
+(x d, y d, d) with d = z / 2^s and divide by blended depth. This preserves the recorder's projection
+rounding at either end and avoids applying IR steps again during motion. With changing intrinsics
+this defines the transition between the two projected rays. Rule 3 copies the newest point at every t.
 
 ## Open questions for the user
 
