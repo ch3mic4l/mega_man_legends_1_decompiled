@@ -2,6 +2,24 @@
 #define PC_HOOKS_H
 void pc_hook_interp_camera(void);
 void pc_hook_interp_tile(const void *model, const void *face, const void *pos, unsigned flags, unsigned shift, unsigned first, unsigned line);
+
+/* N8. Do not evaluate the model or scratchpad arguments when disabled. */
+extern int pc_interp_keys_enabled;
+void pc_keys_frame(int loading);
+void pc_keys_cut(void);
+void pc_keys_reset(int players, const void *player);
+void pc_keys_slot(const void *record, unsigned offset, int live);
+void pc_keys_draw(unsigned site, const void *record, unsigned part, unsigned mesh, unsigned geometry, const void *matrix);
+void pc_keys_end(void);
+#define PC_KEYS_CALL(fn, ...) ((void)(pc_interp_keys_enabled && (fn(__VA_ARGS__), 1)))
+#define pc_hook_key_frame(...) PC_KEYS_CALL(pc_keys_frame, __VA_ARGS__)
+#define pc_hook_key_cut() PC_KEYS_CALL(pc_keys_cut)
+#define pc_hook_key_reset(...) PC_KEYS_CALL(pc_keys_reset, __VA_ARGS__)
+#define pc_hook_key_take(p, off) PC_KEYS_CALL(pc_keys_slot, p, off, 1)
+#define pc_hook_key_free(p) PC_KEYS_CALL(pc_keys_slot, p, 0, 0)
+#define pc_hook_key_draw(...) PC_KEYS_CALL(pc_keys_draw, __VA_ARGS__)
+#define pc_hook_key_end() PC_KEYS_CALL(pc_keys_end)
+
 void pc_hook_save_menu(unsigned text, const unsigned *scripts);
 void pc_hook_save_choice(int *flags);
 void pc_hook_save_pad(void *slot);
