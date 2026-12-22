@@ -1,0 +1,34 @@
+#!/bin/bash
+# Run only in a disposable game-data job, with the PS1 targets built.
+set -euo pipefail
+export PC_JOBS=4
+python=.venv/bin/python
+game=build/pc/pc_game
+testbin=build/pc/pc_gtetest
+"$python" tools/pc/functest_mjs.py --prepare-checkout
+"$python" tools/pc/configure_pc.py
+ninja -j4 -f build/pc/build.ninja "$testbin"
+"$testbin"
+"$python" tools/pc/precise_probe.py
+"$python" tools/pc/configure_pc.py
+ninja -j4 -f build/pc/build.ninja "$game"
+# Break the first distinct pair. The generation log must contain the ID
+# diagnostic, never accept a general failure as the negative control.
+ulimit -c 0
+P5_SWAP=1 bash tools/pc/ssweep.sh 0 12000 600
+grep -am1 '^P5 wrong ID' build/pc/rt/ssc0.log
+P5_OFF=1 bash tools/pc/ssweep.sh 0 12000 600
+grep -a '^P5-end .* 0$' build/pc/rt/ss0.log > build/pc/off.txt
+cat build/pc/off.txt
+seq 0 30 | xargs -P4 -n1 bash -ec '
+    set -o pipefail
+    bash tools/pc/ssweep.sh "$1" 12000 600
+    log=build/pc/rt/ss$1.log
+    grep -a "^P5" "$log" | sed "s/^/route $1 /"
+    grep -aq "^P5-end $1 12000 .* 1$" "$log"
+    grep -aq "^P5 " "$log"
+    case $1 in 10|17) ;; *) grep -aq "^P5 $1 " "$log" ;; esac
+' _
+diff -u <(cut -d' ' -f1-6 build/pc/off.txt) <(grep -a '^P5-end ' build/pc/rt/ss0.log | cut -d' ' -f1-6)
+grep -ah '^P5-site ' build/pc/rt/ss[0-9]*.log | cut -d' ' -f4 | sort -u |
+    xargs addr2line -aife "$game"
