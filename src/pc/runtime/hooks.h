@@ -15,7 +15,8 @@ PcHookFn pc_hooks_set_checkpoint(PcHookFn fn);
 PcHookFn pc_hooks_set_pads_update(PcHookFn fn);
 
 /* Installs the function called at every top of the frame loop, before the observers below: the 2.0 features take their input of the pass
- * there (src/pc/features/). NULL removes it. Returns the previous one. */
+ * there (src/pc/features/). NULL removes it. Returns the previous one. The order at a top is pc_hook_frame's (hooks.c): what sets the
+ * features up, this, the input observer, the pass observer, the frame bound. */
 PcHookFn pc_hooks_set_pass_start(PcHookFn fn);
 
 /* The handlers of the 2.0 aim hooks (src/pc/features/aim/aim.h): PC_HOOK(player_input), PC_HOOK(aim_pitch), PC_HOOK(shot_pitch),
