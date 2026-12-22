@@ -14,6 +14,7 @@
 #include "cpu_time.h"
 #include "gpu_classic.h"
 #include "gpu_select.h"
+#include "gpu_soft.h"
 #include "ps1ptr.h"
 #include "runtime.h"
 
