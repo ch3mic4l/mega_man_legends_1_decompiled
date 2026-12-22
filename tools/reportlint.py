@@ -229,6 +229,7 @@ from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import checksummary  # noqa: E402
+import rowproof  # noqa: E402
 import claimslint  # noqa: E402
 import pathroot  # noqa: E402
 from lint_accepted import SKIPPED_NOTE_RE  # noqa: E402
@@ -4481,6 +4482,22 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
                 what = f"{len(later)} commit(s) follow it ({'; '.join(x[:70] for x in later[:3])}{'; ...' if len(later) > 3 else ''})" if later \
                     else "it is not an ancestor of HEAD"
                 out.append(("T1", line, f"`Tested: {sha}` is not the tree's HEAD {head[:9]}: {what}. Run the checks on the tip and name it"))
+    def source(path):
+        return show_strict(tree, f"{full}:{path}")[0] if tree and full else None
+
+    def picture(path):
+        p = pathroot.expand(path)
+        return p.is_file() if p.is_absolute() else bool(tree and (Path(tree) / p).is_file())
+
+    errors, gaps, verified = rowproof.check(lines, brief, source, picture, checksummary.mjs_job,
+                                           lambda jid: checksummary.mjs_out("logs", jid))
+    for n, reason in gaps:
+        notes.append(("Z9", n, reason))
+    for n, reason in errors:
+        if verified:
+            infos.append(f"[Z9] class=docs evidence-only line {n}: {reason}")
+        else:
+            out.append(("Z9", n, f"no verified row: {reason}"))
     cited = {}
     for i, x in enumerate(lines, 1):
         for m in RESULTS_RE.finditer(x):
@@ -4969,6 +4986,7 @@ HOW_TO_CLEAR = {
           "give each site a separate `file:line: kept raw: reason` or "
           "`file:line: fixed in SHA: reason` disposition",
     "X3": "restore the protected line as it was at BASE (with its comment), or ask for a `Protect-allow:` line in the brief",
+    "Z9": "cite a completed job and log quotes, file.py::test, picture or READ file:line in each required table row",
     "Y1": "add a line of its own `Review range: BASE..TIP` (two revisions: the Step 0 merge and the tip); a report with no commit: "
           "`Review range: `BASE..BASE` (empty: report only)` (tools/reportfill.py BASE prints it); a `Range:` line or "
           "a range in prose is not read",
