@@ -79,53 +79,99 @@ It needs no GPU: any Vulkan driver will do, and `make pc-vk-test VK_SWDRIVER=1` 
 of the game holds game graphics, so a capture run is a home job and its capture never leaves home; the synthetic scenes
 are ours and run anywhere.
 
-### Proposed tolerance
+### Tolerance
 
-The numbers are provisional until V1 sets them per class from the measured table below; the form is what is proposed:
+Set by V1 (m7-vkcore20a) from the measured tables below; the numbers are the `TOL_*` constants of `src/pc/gpuvk/vkcmp.c`.
+Every row of the table (one GP0 code) is judged by itself.
 
 | Class | Tolerance | Reason |
 |---|---|---|
-| Fills, uploads, flat untextured polygons, every rectangle | 0 pixels | No interpolation is involved: coverage follows the same top-left rule at pixel centres, colours and texels are computed in integers. A difference here is a bug |
-| Gouraud and textured polygons | at most 6 % of the primitive class's touched pixels may differ, and a differing pixel's colour by at most 1 step of 5 bits per channel for Gouraud; textured: the pixel must equal a texel at most one texel away | `gpu_soft` interpolates in fixed point with the rounding fitted to PCSX-Redux (its rules R9, R10); a GPU interpolates in floating point with barycentric weights. The two agree except where a value falls on a rounding boundary, which is a thin band of pixels, and there by one step |
+| Exact: fills, uploads, flat untextured polygons, every rectangle; opaque, semi-transparent or under the mask test | 0 pixels | No interpolation is involved: coverage follows the same top-left rule at pixel centres, and colours, texels and the four blends are computed in integers. A difference here is a bug |
+| Gouraud polygons without a texture | every differing pixel near: the mask bit equal, each 5-bit channel at most 1 step away; at most 15 permille of the row's touched pixels, plus 8 pixels | `gpu_soft` interpolates in fixed point with the rounding fitted to PCSX-Redux (its rules R9, R10); a GPU interpolates in floating point with barycentric weights. The two agree except where a value falls on a rounding boundary, and there by one step. Measured: at most 6.67 permille (a game capture), 2.01 in the synthetic scenes |
+| Textured polygons, one colour | every differing pixel near: equal to the pixel the software renderer draws when every texture coordinate of the command is moved by -1, 0 or +1 (the texel-distance test: the command is drawn again eight times; a coordinate at 0 or 255 stays there); at most 30 permille, plus 8 pixels | the texture coordinate falls on the other side of a texel boundary: the pixel takes the neighbour texel, whose colour may be anything (step 31 is normal here, and so is a different mask bit). Measured: at most 13.63 permille |
+| Textured Gouraud polygons | the same test, the colour within 1 step of such a pixel; at most 30 permille, plus 8 pixels | both effects together. Measured: at most 7.53 permille |
+| Steep textured polygons | counted in their own column, not asked to be near; they count in the row's share | a polygon whose texture runs faster than 64 texels per pixel (in x or y, u or v, from its vertices): the smallest difference of position there is more than one texel, so "one texel away" cannot hold. Only synthetic scenes have them (41 pixels); no polygon of the two game captures is steep |
 | Coverage of polygon edges | 0 pixels for edges on integer vertices | Vulkan's rasterisation rule with 8 sub-pixel bits is exact for PS1 coordinates (integers up to 1023) |
+
+A pixel that is not near is **far**; no row may hold one. The share limits are about twice the largest measured share of
+their kind: they catch a rule that goes wrong (the first stage's textured Gouraud rows stood at 250 permille), not a
+rounding band that moves by a pixel on another driver.
 
 Why a tolerance at all, and not byte equality: the software renderer stays the reference and the default; the GPU
 renderer exists to draw at N > 1, where no byte equality can exist anyway. At N = 1 the comparison proves the rules
-(coverage, texture addressing, palette, modulation, mask) are the same; the tolerance covers only interpolation
-rounding. `--strict` makes the exit status 1 when an in-scope class is outside it.
+(coverage, texture addressing, palette, modulation, blending, mask) are the same; the tolerance covers only interpolation
+rounding. `--strict` makes the exit status 1 when an in-scope row is outside it.
+
+### Why textured Gouraud polygons differed (V1)
+
+The first stage measured 34h at 256.45 and 3Ch at 249.57 permille (m7-vkbase1, tip `094507d115`, MJS
+261221-164941-a6df9b), and asked whether texture-coordinate rounding was the cause. It was not: the texels were right
+and the colour was wrong by one step. The software renderer's rule R10 gives a textured Gouraud polygon without dither
+its colour **once per two pixels**, counted from the first pixel of the row inside the draw area; the first stage's
+shader interpolated a colour for every pixel, so about every second pixel of a row with a colour gradient was one
+5-bit step off. The shader now follows the rule at N = 1 (above, "Two rules of the software renderer"), and the two rows
+stand at 7.53 and 6.81 permille, the same band as the flat textured rows: what is left is texel-boundary rounding.
 
 ### Measured
 
-m7-vkbase1, tip `094507d115`, MJS 261221-164941-a6df9b: N = 1, the 104 synthetic scenes of `pc_gpusoft`, Mesa's CPU driver
-(llvmpipe). In scope; "permille" is the share of the touched pixels that differ, "step" the largest channel difference in
-5-bit steps:
+m7-vkcore20a, revision `afc5580648`, MJS 261221-204610-a17110: N = 1, Mesa's CPU driver (llvmpipe, LLVM 20.1.2).
+"Permille" is the share of the touched pixels that differ, "step" the largest channel difference in 5-bit steps, "far"
+and "steep" as above. All three runs ended "inside the tolerance" under `--strict`.
 
-| Code | Class | Commands | With a difference | Pixels touched | Pixels differing | Permille | Step |
-|---|---|---|---|---|---|---|---|
-| 02h | fill | 1811 | 0 | 2678736 | 0 | 0.00 | 0 |
-| 20h | triangle, flat | 8219 | 0 | 90009 | 0 | 0.00 | 0 |
-| 25h | triangle, flat, raw texture | 261 | 58 | 147127 | 2005 | 13.63 | 31 |
-| 28h | quad, flat | 32 | 0 | 32244 | 0 | 0.00 | 0 |
-| 2Ch | quad, flat, texture | 240 | 41 | 374327 | 2198 | 5.87 | 31 |
-| 2Dh | quad, flat, raw texture | 301 | 81 | 354133 | 922 | 2.60 | 31 |
-| 30h | triangle, Gouraud | 484 | 44 | 86706 | 89 | 1.03 | 1 |
-| 34h | triangle, Gouraud, texture | 63 | 63 | 44469 | 11404 | 256.45 | 31 |
-| 38h | quad, Gouraud | 342 | 74 | 277022 | 265 | 0.96 | 1 |
-| 3Ch | quad, Gouraud, texture | 67 | 67 | 97436 | 24317 | 249.57 | 31 |
-| 60h to 7Dh | the 12 rectangle classes | 1219 | 0 | 327233 | 0 | 0.00 | 0 |
-| A0h | upload | 321 | 0 | 5799758 | 0 | 0.00 | 0 |
+**The 104 synthetic scenes of `pc_gpusoft`** (in scope):
 
-Exact classes: 11602 commands, 0 differing pixels. Interpolated classes together: 41200 of 1381220 touched pixels, 29.83
-permille.
+| Code | Class | Commands | With a difference | Pixels touched | Pixels differing | Permille | Step | Far | Steep |
+|---|---|---|---|---|---|---|---|---|---|
+| 02h | fill | 1811 | 0 | 2678736 | 0 | 0.00 | 0 | 0 | 0 |
+| 20h, 28h | triangle and quad, flat | 8251 | 0 | 122253 | 0 | 0.00 | 0 | 0 | 0 |
+| 22h, 2Ah | triangle and quad, flat, semi-transparent | 620 | 0 | 436439 | 0 | 0.00 | 0 | 0 | 0 |
+| 25h | triangle, flat, raw texture | 261 | 58 | 147127 | 2005 | 13.63 | 31 | 0 | 27 |
+| 2Ch | quad, flat, texture | 240 | 41 | 374327 | 2198 | 5.87 | 31 | 0 | 0 |
+| 2Dh | quad, flat, raw texture | 301 | 81 | 354133 | 922 | 2.60 | 31 | 0 | 14 |
+| 2Eh, 2Fh | quad, flat, texture and raw texture, semi-transparent | 66 | 0 | 170336 | 0 | 0.00 | 0 | 0 | 0 |
+| 30h | triangle, Gouraud | 484 | 44 | 86706 | 89 | 1.03 | 1 | 0 | 0 |
+| 32h | triangle, Gouraud, semi-transparent | 4 | 2 | 21929 | 44 | 2.01 | 1 | 0 | 0 |
+| 34h | triangle, Gouraud, texture | 63 | 18 | 44469 | 335 | 7.53 | 31 | 0 | 0 |
+| 38h | quad, Gouraud | 342 | 74 | 277022 | 265 | 0.96 | 1 | 0 | 0 |
+| 3Ah | quad, Gouraud, semi-transparent | 4 | 1 | 45483 | 1 | 0.02 | 1 | 0 | 0 |
+| 3Ch | quad, Gouraud, texture | 67 | 22 | 97436 | 664 | 6.81 | 31 | 0 | 0 |
+| 60h to 7Eh | the 20 rectangle classes, 8 of them semi-transparent | 1445 | 0 | 650175 | 0 | 0.00 | 0 | 0 | 0 |
+| A0h | upload | 323 | 0 | 5800526 | 0 | 0.00 | 0 | 0 | 0 |
 
-Two limits are open; both are V1's first work:
+Exact classes: 12450 commands, 0 differing pixels. Interpolated classes: 1832 commands, 6523 of 1618968 touched pixels
+differ, 4.03 permille; 0 far pixels, 41 on steep polygons; largest Gouraud step 1; no row outside. The mask bit differs
+on 2 pixels (25h: a neighbour texel with another bit 15, inside the texel-distance test).
 
-- **Textured Gouraud polygons are outside the proposed 6 %.** 34h and 3Ch differ in about a quarter of their pixels. The
-  harness judges the interpolated classes as one sum, so `--strict` passes all the same. The cause is not known.
-- **The texel distance is not tested.** The table above asks that a differing textured pixel equal a texel at most one
-  texel away; the harness only counts the pixel and its colour step.
+**Title screen** (one frame of the game, captured in the job with `pc_game --dump-gpu-at`; the capture stayed in the job):
 
-No game capture has been measured, only the synthetic scenes.
+| Code | Class | Commands | With a difference | Pixels touched | Pixels differing | Permille | Step | Far | Steep |
+|---|---|---|---|---|---|---|---|---|---|
+| 02h | fill | 12 | 0 | 560024 | 0 | 0.00 | 0 | 0 | 0 |
+| 2Ch | quad, flat, texture | 40 | 8 | 532864 | 16 | 0.03 | 19 | 0 | 0 |
+| 38h | quad, Gouraud | 8 | 4 | 192000 | 1280 | 6.67 | 1 | 0 | 0 |
+| 3Ah | quad, Gouraud, semi-transparent | 8 | 0 | 40744 | 0 | 0.00 | 0 | 0 | 0 |
+| A0h | upload | 17 | 0 | 279422 | 0 | 0.00 | 0 | 0 | 0 |
+
+Interpolated classes: 1296 of 765608 touched pixels, 1.69 permille; nothing out of scope in the frame. The mask bit differs on
+the 16 pixels of 2Ch (a neighbour texel with another bit 15; none is far).
+
+**First stage** (one frame in play, the same way):
+
+| Code | Class | Commands | With a difference | Pixels touched | Pixels differing | Permille | Step | Far | Steep |
+|---|---|---|---|---|---|---|---|---|---|
+| 02h | fill | 12 | 0 | 527472 | 0 | 0.00 | 0 | 0 | 0 |
+| 24h | triangle, flat, texture | 912 | 8 | 6069 | 8 | 1.32 | 1 | 0 | 0 |
+| 2Ah | quad, flat, semi-transparent | 8 | 0 | 23328 | 0 | 0.00 | 0 | 0 | 0 |
+| 2Ch | quad, flat, texture | 2626 | 390 | 655496 | 1734 | 2.65 | 14 | 0 | 0 |
+| 2Eh | quad, flat, texture, semi-transparent | 144 | 0 | 8200 | 0 | 0.00 | 0 | 0 | 0 |
+| 38h | quad, Gouraud | 8 | 0 | 256 | 0 | 0.00 | 0 | 0 | 0 |
+| A0h | upload | 17 | 0 | 377217 | 0 | 0.00 | 0 | 0 | 0 |
+
+Interpolated classes: 1742 of 670021 touched pixels, 2.60 permille; nothing out of scope in the frame.
+
+Limits of these figures: one driver (llvmpipe), one frame of each of two scenes, N = 1 only. A hardware driver may move
+the rounding bands (V8 measures the user's machine); the game's dithered and windowed primitives, lines and copies did
+not occur in the two frames and are out of scope until V4 to V6.
 
 **Negative control:** `make pc-vk-test` runs the harness a second time with `--wrong-pixel 20`: one bit of one pixel is
 flipped in the Vulkan VRAM after a flat triangle. That run must count exactly 1 differing pixel in the exact classes and
@@ -214,7 +260,8 @@ claim, and the orchestrator does not run two such tasks at once.
 
 ## State of the first stage
 
-Written by m7-vkbase1; the task's report has the job numbers.
+Written by m7-vkbase1, brought up to date by m7-vkcore20a; the job numbers are under "Measured".
 
 - Build ground: done as described above.
-- Renderer and harness: written, compiled and linked on Linux; the table and its open limits are under "Measured" above.
+- Renderer and harness: written, compiled and linked on Linux; V1 to V3 done; the tolerance, the tables and their limits are under
+  "Tolerance" and "Measured" above.
