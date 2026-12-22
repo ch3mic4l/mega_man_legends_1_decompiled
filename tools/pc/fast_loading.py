@@ -87,6 +87,8 @@ def run(folder, label, fast, args, end, window, source=None):
            "--frames", str(end + 10), "--jev-log", log, "--jev-step", "1", "--jev-end-pass", str(end), *args]
     if window:
         cmd += ["--window", "--jev-record"]
+        # Parallel walks must never plan or lock the same default user card.
+        cmd += ["--card1", source or card, "--card1-scratch"]
     else:
         cmd += ["--no-audio", "--save-at", f"pass:{end}", "0", "--save-card", card.name]
         if source:
@@ -126,7 +128,7 @@ def timed(folder, fast, trial, card, short):
                               ("stage4", 32663 + fast, 32811 + fast)][:2 if short else 5]:
         elapsed(label, name, states, start, stop)
     if not short:
-        states, _, _ = run(folder, label + "-continue", fast, [*CONTINUE, "--card1", card, "--card1-scratch"], 5150, True)
+        states, _, _ = run(folder, label + "-continue", fast, CONTINUE, 5150, True, card)
         elapsed(label, "Continue", states, 4938, 5079 + fast)
 
 
