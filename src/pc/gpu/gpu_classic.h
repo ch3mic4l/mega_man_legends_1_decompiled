@@ -7,7 +7,9 @@
  * (src/pc/psyq/libgpu.c) calls it from DrawOTag, and the rasterizer installs itself as the sink. */
 
 /* Receives one primitive: `words` points at the `count` (1..255) words that follow its tag, inside the arena (the
- * first one is r0,g0,b0,code: the GPU command word); valid only during the call. */
+ * first one is r0,g0,b0,code: the GPU command word); valid only during the call. `words` is the packet itself, not a copy:
+ * its host address is where the game stored those words, the key of the 2.0 renderer's exact corners (gpu_select.h, "the
+ * packet's address"). A sink that does not need it (the software GPU) ignores it. */
 typedef void (*GpuPrimSink)(const u32 *words, u32 count, void *user);
 
 /* Installs the sink of every later gpu_walk_ot; NULL restores the default, which counts and drops. Returns the

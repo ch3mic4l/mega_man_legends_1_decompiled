@@ -76,6 +76,10 @@ static struct {
     u32 fl_flips;           /* flips met since the keeping began */
     int fl_have;            /* fl_begin holds the VRAM the current list began on */
     GpuSelectListCheck fl;
+    GpuSelectPolygonFn watch_fn;    /* gpu_select_watch_polygons: NULL (the default), nobody is told */
+    void *watch_user;
+    const u32 *watch_source;        /* the words of the ordering-table packet the call in hand came in, or NULL (a libgpu call) */
+    int watch_live;                 /* the call in hand is the game's input (not a frame list drawn again) */
     GpuSelectStats stats;
     Row rows[256][SCOPE_COUNT];
 } s;
@@ -96,6 +100,8 @@ static u16 fl_end[VRAM_PIXELS];
 #define JOURNAL_GP1 (1u << 31)
 static u32 journal[JOURNAL_WORDS];
 static GpuSoftState journal_state;
+
+static void install_sink(void);
 
 /* ---- the decoder ---------------------------------------------------------------------------------------------------------- */
 
@@ -654,7 +660,7 @@ static void fall_back(void) {
     }
     stop_vulkan();
     if (s.installed) {
-        gpu_soft_install();
+        install_sink();
     }
 }
 
@@ -803,6 +809,30 @@ static int call_span(const u32 *words, u32 count, const u32 *env0, const GpuSoft
     return found;
 }
 
+/* The watcher's side of one GP0 call while the software GPU draws alone (gpu_select_watch_polygons): the call's polygons, found as
+ * the software GPU is about to find them (the upload it waits in, if any, takes its data words first; a command that runs past
+ * the call ends it). Reads only. */
+static void watch_feed(const u32 *words, u32 count, const u32 *source) {
+    GpuSoftXfer up;
+    u32 record[4];
+    u32 i, n;
+
+    gpu_soft_xfers(&up, NULL);
+    i = up_left(&up) < count ? up_left(&up) : count;
+    while (i < count && (n = command_words(words + i, count - i)) != 0) {
+        u32 group = words[i] >> 29;
+
+        if (group == 1) {
+            s.watch_fn(s.watch_user, source != NULL ? source + i : NULL, words + i, n, record);
+        } else if (group == 5) {
+            u32 data = (xfer_w(words[i + 2]) * xfer_h(words[i + 2]) + 1u) / 2u;
+
+            n += data < count - i - n ? data : count - i - n;
+        }
+        i += n;
+    }
+}
+
 /* The Vulkan side of one GP0 call the software GPU has taken (or, in shadow mode, drawn): its commands one by one, from the
  * environment `env0` and the upload `up0` the software GPU held before the call. A copy is done here. A read is the software GPU's
  * (gpu_select_gpuread). An upload's data is kept in up_words and, complete, written here under the mask rules; in shadow mode an
@@ -853,6 +883,16 @@ static u32 vk_feed(const u32 *words, u32 count, GpuSoftXfer *up0, u32 *env0) {
         s.stats.commands++;
         if (s.fl_on) {
             framelist_command(env, words + i, n, s.fl_source != NULL ? s.fl_source + i : NULL);
+        }
+        if (s.watch_live && group == 1) {
+            /* the polygon's ids (plan row P2) go into its entry, when the list kept one; the drawing task (P3) takes them here too */
+            FrameListEntry *e = s.fl_on ? framelist_last() : NULL;
+            u32 record[4] = {0, 0, 0, 0};
+
+            s.watch_fn(s.watch_user, s.watch_source != NULL ? s.watch_source + i : NULL, words + i, n, record);
+            if (e != NULL) {
+                memcpy(e->record, record, sizeof(record));
+            }
         }
         if (kind_of(cmd) != KIND_NONE) {
             int scope = scope_of(cmd, env);
@@ -927,7 +967,10 @@ static u32 shadow_call(const u32 *words, u32 count, int from_ot) {
     } else {
         executed = gpu_soft_gp0(words, count);
     }
+    s.watch_source = from_ot ? words : NULL;
+    s.watch_live = s.watch_fn != NULL;
     (void)vk_feed(words, count, &up, env);
+    s.watch_live = 0;
     if (have) {
         compare(&box, cmd, scope, whole ? NULL : buf_b);
     }
@@ -943,6 +986,9 @@ static u32 vulkan_call(const u32 *words, u32 count, int from_ot) {
 
     journal_add(0, words, count);
     if (s.mode != GPU_SELECT_VULKAN) {      /* the journal's readback found a failure: the software GPU draws again */
+        if (s.watch_fn != NULL) {
+            watch_feed(words, count, from_ot ? words : NULL);
+        }
         if (from_ot) {
             gpu_soft_sink(words, count, NULL);
             return 0;
@@ -959,7 +1005,10 @@ static u32 vulkan_call(const u32 *words, u32 count, int from_ot) {
     } else {
         executed = gpu_soft_gp0(words, count);
     }
+    s.watch_source = from_ot ? words : NULL;
+    s.watch_live = s.watch_fn != NULL;
     (void)vk_feed(words, count, &up, env);
+    s.watch_live = 0;
     if (s.j_big) {
         s.mirror_fresh = 0;
         (void)gpu_select_vram();
@@ -968,9 +1017,32 @@ static u32 vulkan_call(const u32 *words, u32 count, int from_ot) {
     return executed;
 }
 
+static void select_sink(const u32 *words, u32 count, void *user);
+
+/* the ordering-table walker's sink for the mode and the watcher in force: the software GPU's own when it draws alone and nobody
+ * watches, exactly as without this file */
+static void install_sink(void) {
+    if (s.mode == GPU_SELECT_SOFT && s.watch_fn == NULL) {
+        gpu_soft_install();
+    } else {
+        gpu_set_prim_sink(select_sink, NULL);
+    }
+}
+
+void gpu_select_watch_polygons(GpuSelectPolygonFn fn, void *user) {
+    s.watch_fn = fn;
+    s.watch_user = fn != NULL ? user : NULL;
+    if (s.installed) {
+        install_sink();
+    }
+}
+
 static void select_sink(const u32 *words, u32 count, void *user) {
     (void)user;
-    if (s.mode == GPU_SELECT_SOFT) {    /* after a fallback, before the software sink is back */
+    if (s.mode == GPU_SELECT_SOFT) {    /* with a watcher; or after a fallback, before the software sink is back */
+        if (s.watch_fn != NULL) {
+            watch_feed(words, count, words);
+        }
         gpu_soft_sink(words, count, NULL);
     } else if (s.mode == GPU_SELECT_SHADOW) {
         (void)shadow_call(words, count, 1);
@@ -1147,6 +1219,9 @@ void gpu_select_framelist_checks(GpuSelectListCheck *out) {
 
 u32 gpu_select_gp0(const u32 *words, u32 count) {
     if (s.mode == GPU_SELECT_SOFT) {
+        if (s.watch_fn != NULL) {
+            watch_feed(words, count, NULL);
+        }
         return gpu_soft_gp0(words, count);
     }
     if (s.mode == GPU_SELECT_SHADOW) {
@@ -1304,7 +1379,7 @@ int gpu_select_set_mode(GpuSelectMode mode, u32 every, char *why, size_t why_siz
         }
         stop_vulkan();
         if (s.installed) {
-            gpu_soft_install();
+            install_sink();
         }
         return 0;
     }
@@ -1351,7 +1426,7 @@ int gpu_select_set_mode(GpuSelectMode mode, u32 every, char *why, size_t why_siz
         list_begin();
     }
     if (s.installed) {
-        gpu_set_prim_sink(select_sink, NULL);
+        install_sink();
     }
     if (!s.reported) {
         s.reported = 1;
@@ -1381,11 +1456,7 @@ void gpu_select_reset(void) {
 
 void gpu_select_install(void) {
     s.installed = 1;
-    if (s.mode == GPU_SELECT_SOFT) {
-        gpu_soft_install();
-    } else {
-        gpu_set_prim_sink(select_sink, NULL);
-    }
+    install_sink();
 }
 
 /* ---- the totals ------------------------------------------------------------------------------------------------------------ */
