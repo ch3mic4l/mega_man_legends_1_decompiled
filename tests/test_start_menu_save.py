@@ -60,24 +60,25 @@ def disc_walk(stage):
     sys.path.insert(0, str(ROOT / "tools/pc"))
     import redux_frame
     import savesum_check
-    import stage_spawns
 
     def play(*args):
-        subprocess.run([sys.executable, "tools/pc/game_run.py", "--trace-state", *args],
-                       cwd=ROOT, check=True, timeout=180)
+        result = subprocess.run([sys.executable, "tools/pc/game_run.py", "--timeout", "150",
+                                 "--trace-state", *args], cwd=ROOT, timeout=180)
         log = (ROOT / "build/pc/pc_game.log").read_text()
+        result.check_returncode()
         print("\n".join(line for line in log.splitlines() if "main state" in line)[-950:])
         return log
 
-    candidate = stage_spawns.candidates(ROOT, stage)[0]
-    pos = ",".join(str(candidate[key]) for key in ("x", "y", "z", "ang"))
+    # Area 0 arrivals documented in docs/playthrough/3-clozer.md (market)
+    # and docs/pc-ahead.md (Cardon). No dependency on overlay symbol names.
+    pos = {4: "-3584,-1,3072,2048", 14: "-3179,-385,2816,0"}[stage]
     name = "saveany-" + str(stage)
     cards = ROOT / "build/pc/cards"
     old, active = cards / (name + ".mcd"), cards / (name + "-2.0.mcd")
     assert not old.exists() and not active.exists()
     play("--press", "cd:9+400", "START", "--press", "cd:9+700", "CROSS", "--frames", "10000",
          "--save-at", "pass:8000", "0", "--save-card", old.name, "--save-stage", str(stage),
-         "--save-entry", str(candidate["area"]), "--save-pos=" + pos)
+         "--save-entry", "0", "--save-pos=" + pos)
     seed = old.read_bytes()
     cont = ["--card1", str(old), "--press", "cd:9+400", "START", "--press", "cd:9+700", "DOWN",
             "--press", "cd:9+800", "CROSS", "--press", "cd:9+1100", "CROSS",
@@ -97,12 +98,13 @@ def disc_walk(stage):
         rows = [y for y in range(h) if pictures[0][3*w*y:3*w*(y+1)] != pictures[1][3*w*y:3*w*(y+1)]]
         print("menu changed rows", min(rows), max(rows), "height", h)
         assert min(rows) >= h//4 and max(rows) < 188*h//240
+    imported = active.read_bytes()
     log = play(*menu, "--frames", "13500", "--press", "pass:7500", "UP", "--press", "pass:7600", "UP",
                "--press", "pass:7700", "CROSS", "--press", "pass:10000", "CROSS",
                "--press", "pass:10400", "CROSS", "--press", "pass:11000", "CROSS", "--", "--save-anywhere")
     assert "main state 6 step 0" in log
     saved = active.read_bytes()
-    assert seed == old.read_bytes() and saved != seed
+    assert seed == old.read_bytes() and saved[0x2180:0x2184] != imported[0x2180:0x2184]
     assert savesum_check.check_card(saved) == [("BASLUS-00603-DASH00", [])]
     assert saved[0x21C0:0x21CA] == seed[0x21C0:0x21CA]
     log = play(*cont, "--frames", "8000")
