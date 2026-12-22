@@ -68,9 +68,9 @@ typedef struct {
 static u16 vram[VRAM_WORDS];
 static GpuWriteWatch watch_write;
 
-u16 *gpu_soft_watch(GpuWriteWatch watch) {
+void gpu_soft_watch(GpuWriteWatch watch) {
     watch_write = watch;
-    return vram; /* Let a newly installed watcher inspect an already resident texture. */
+    if (watch) watch(vram, GPU_WATCH_START, 0, 0, 1024, 512);
 }
 static Gpu g;
 

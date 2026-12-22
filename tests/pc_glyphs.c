@@ -113,8 +113,13 @@ int main(void) {
     assert(!pc_glyph_option("off"));
     pc_glyph_refresh();
     assert(!memcmp(ram, base, sizeof(base)));
+    assert(!pc_option_set(PC_OPT_BUTTON_PICTURES, 1));
     pc_option_start();
-    pc_glyph_install();
+    pc_glyph_install(1);
+    assert(pc_glyph_layout() == GLYPH_OFF);
+    assert(!memcmp(ram, base, sizeof(base)));
+    assert(!pc_option_set(PC_OPT_BUTTON_PICTURES, 0));
+    pc_glyph_install(0);
     assert(pc_glyph_layout() == GLYPH_SHAPES);
     assert(gpu_soft_vram_hash() == hash);
     for (int from = 0; from < 4; from++) {

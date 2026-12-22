@@ -160,6 +160,10 @@ static void capture(u16 *ram) {
 }
 
 static void watch(u16 *ram, GpuWrite event, u32 x, u32 y, u32 w, u32 h) {
+    if (event == GPU_WATCH_START) {
+        if (!page) capture(ram);
+        return;
+    }
     /* Page runs to both VRAM edges, so this also catches wrapped writes. */
     if (!w || !h || x + w <= X || y + h <= Y) return;
     if (event != GPU_UPLOAD_END) {
@@ -181,10 +185,9 @@ static void watch(u16 *ram, GpuWrite event, u32 x, u32 y, u32 w, u32 h) {
 }
 
 static void apply(GlyphLayout layout) {
-    u16 *ram = gpu_soft_watch(layout == GLYPH_OFF ? NULL : watch);
     option = layout;
-    if (layout != GLYPH_OFF && !page) capture(ram);
-    else pc_glyph_refresh();
+    gpu_soft_watch(layout == GLYPH_OFF ? NULL : watch);
+    pc_glyph_refresh();
 }
 
 static void changed(int before, int now) {
@@ -194,10 +197,12 @@ static void changed(int before, int now) {
     apply(layouts[pc_option(PC_OPT_BUTTON_PICTURES)]);
 }
 
-void pc_glyph_install(void) {
+void pc_glyph_install(int switch_given) {
+    GlyphLayout requested = option;
+    /* Registration can immediately report a non-default stored layout. */
     pc_option_on_change(PC_OPT_BUTTON_PICTURES, changed);
-    /* The default row generates no change notification at startup. */
-    changed(0, 0);
+    if (switch_given) apply(requested);
+    else changed(0, 0);
 }
 
 int pc_glyph_option(const char *name) {
