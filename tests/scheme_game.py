@@ -74,6 +74,8 @@ def compare(work, name, script, end, card=None, dump=None, shoot=False):
                 actions.append((actor[9], actor[0x170], actor[0x171], actor[0x174] & 0xe0))
             print(name, mode, "action, special, normal, attack flags",
                   [(k, len(list(g))) for k, g in groupby(actions)], flush=True)
+            if name == "snap":
+                assert any(action == 5 for action, *_ in actions), "quick turn not reached"
     for a, b in zip(logs, logs[1:]):
         subprocess.run([sys.executable, "tools/statecmp.py", "lines", a, b], check=True)
     assert [s for s in logs[0].read_bytes().splitlines() if s.startswith(b"S ")] == [
@@ -86,7 +88,8 @@ def run(work):
         script = Path("config/release_inputs/charged/cdphase3-route-woods_boss_mines.press").read_text()
         compare(work, "woods", script, 7606, card)
         return
-    compare(work, "snap", PREFIX + "pass:740 DOWN+L2,8\n", 790, dump=(740, 775))
+    compare(work, "snap", PREFIX + "pass:740 DOWN,2\npass:742 DOWN+CIRCLE,12\n", 790, dump=(740, 775))
+    compare(work, "lock", PREFIX + "pass:740 R2+L2,36\n", 790, dump=(740, 775))
     compare(work, "kick", PREFIX + "pass:740 TRIANGLE,30\n", 790, dump=(740, 775))
     compare(work, "run", PREFIX + "pass:740 UP+SQUARE,36\npass:780 UP+CIRCLE,20\npass:806 CROSS,12\n",
             880, dump=(740, 775), shoot=True)

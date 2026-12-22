@@ -234,7 +234,9 @@ static bool source_down(int source) {
 static int source_for(int i) {
     u32 bit = 1u << i;
     if (!modern || (explicit_mouse & bit)) return button_source[i];
-    int source = bit == PC_PAD_SQUARE ? SDL_BUTTON_LEFT : bit == PC_PAD_L2 ? SDL_BUTTON_RIGHT : 0;
+    /* R2 enters the stance in which L2 requests lock-on. */
+    int source = bit == PC_PAD_SQUARE ? SDL_BUTTON_LEFT :
+                 (bit == PC_PAD_L2 || bit == PC_PAD_R2) ? SDL_BUTTON_RIGHT : 0;
     if (source)
         for (int j = 0; j < 16; j++)
             if (button_source[j] == source) return 0;

@@ -245,8 +245,9 @@ or `Up`. Gamepad values are SDL mapping names, such as `a`, `b`, `x`, `y`, `back
 binding. Escape and F11 are reserved for the window.
 
 The table below shows 1.0. In 2.0 use WASD or the left stick to move and strafe, the mouse or right stick to aim,
-Space to jump, left Shift to walk, E for the special weapon and Q for a quick turn. Left click fires and right click
-holds L2 for lock-on in the aim stance. Use 2 for the stance, F to fire and 3 and 4 for L1 and R1. Your explicit bindings take precedence.
+Space to jump, left Shift to walk and E for the special weapon. For a quick turn, press Shift just after starting
+to move sideways or backwards. Left click fires and right click holds R2 and L2 together for lock-on.
+Use 2 for the aim stance, Q for L2, F to fire and 3 and 4 for L1 and R1. Your explicit bindings take precedence.
 
 The same keys work in `[mouse]`, where 1.0 has no default bindings. Mouse values are `left`, `middle`, `right`,
 `x1`, `x2` (the side buttons), `button6` to `button32`, `wheel_up` and `wheel_down`; one wheel notch is one short press.

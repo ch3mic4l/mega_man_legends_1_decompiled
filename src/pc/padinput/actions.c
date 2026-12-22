@@ -467,10 +467,10 @@ static void test_scheme(VPad *pad) {
     click(SDL_BUTTON_LEFT, 1);
     click(SDL_BUTTON_RIGHT, 1);
     frame();
-    CHECK(pad_is(PC_PAD_UP | PC_PAD_LEFT | PC_PAD_SQUARE | PC_PAD_L2));
+    CHECK(pad_is(PC_PAD_UP | PC_PAD_LEFT | PC_PAD_SQUARE | PC_PAD_L2 | PC_PAD_R2));
     pc_input_layout(1);
     frame();
-    CHECK(pad_is(PC_PAD_UP | PC_PAD_L1 | PC_PAD_SQUARE | PC_PAD_L2));
+    CHECK(pad_is(PC_PAD_UP | PC_PAD_L1 | PC_PAD_SQUARE | PC_PAD_L2 | PC_PAD_R2));
     pc_input_scheme(0);
     frame();
     CHECK(pad_is(0));
