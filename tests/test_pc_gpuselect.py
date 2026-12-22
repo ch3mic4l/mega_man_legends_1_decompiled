@@ -42,8 +42,15 @@ def run(program, *case, check=True, **extra):
     return p
 
 
-# the random streams of the `streams` case: SHARDS runs of STREAMS seeds each
+# the random streams of the `streams` case: SHARDS runs of STREAMS seeds each; the `cuts` case: CUT_SHARDS runs of CUT_STREAMS
 SHARDS, STREAMS = 12, 100
+CUT_SHARDS, CUT_STREAMS = 4, 5
+FALLBACK = "pc_game: Vulkan stopped: the device was lost (test); using the original renderer"
+
+# The second mutation: GP1(00h)/GP1(01h) in the middle of an upload drop the pixels that had arrived (the fault of the
+# m7-vksink20afix1 r1 review): up_cancel's write is taken out, and so is the same write where m7-framelist20a has its own.
+CANCEL_BLOCK = "    if (up.active) {\n        env_now(env);\n        up_apply(&up, up.idx, env[5], NULL);"
+CANCEL_OTHER = "        if (up.active && s.up_live) {"
 
 # The mutation: the one line of gpu_soft.c that carries a textured polygon's own texture page into the draw mode works only while
 # the software GPU draws, so in Vulkan mode the page is not carried (the fault of the m7-vksink20a r1 review).
@@ -59,6 +66,18 @@ def mutant(tmp_path_factory):
     p = build(tmp / "pc_gpuselect_mutant", [tmp / "gpu_soft.c"])        # its objects come before the library's
     assert p.returncode == 0, p.stderr
     return tmp / "pc_gpuselect_mutant"
+
+
+@pytest.fixture(scope="module")
+def cancel_mutant(tmp_path_factory):
+    tmp = tmp_path_factory.mktemp("gpuselect-cancel-mutant")
+    text = (ROOT / "src/pc/gpu/gpu_select.c").read_text()
+    assert text.count(CANCEL_BLOCK) == 1 and text.count(CANCEL_OTHER) <= 1
+    text = text.replace(CANCEL_BLOCK, CANCEL_BLOCK.replace("if (up.active)", "if (0 && up.active)"))
+    (tmp / "gpu_select.c").write_text(text.replace(CANCEL_OTHER, CANCEL_OTHER.replace("up.active", "0")))
+    p = build(tmp / "pc_gpuselect_cancel_mutant", [tmp / "gpu_select.c"])
+    assert p.returncode == 0, p.stderr
+    return tmp / "pc_gpuselect_cancel_mutant"
 
 
 def vulkan_lines(p):
@@ -128,6 +147,45 @@ def test_random_streams_cut_at_any_word_equal_the_original_run(program, shard):
     cut = [ln for ln in p.stdout.splitlines() if ln.startswith("gpuselect: second cut:")][0]
     n = [int(v) for v in re.findall(r" (\d+)", cut)]
     assert sum(n[:4]) == STREAMS and min(n) > 0, cut      # every kind of cut, an upload half sent and a read half done occurred
+    # every comparison came before any pixel was taken from the original run, and none was taken outside a drawn box
+    first = [ln for ln in p.stdout.splitlines() if ln.startswith("gpuselect: compared first:")][0]
+    assert int(re.search(r"(\d+) comparisons", first).group(1)) >= STREAMS and first.endswith("anywhere else: 0"), first
+    cancelled = [ln for ln in p.stdout.splitlines() if ln.startswith("gpuselect: uploads cancelled in the middle")][0]
+    assert int(cancelled.rsplit(" ", 1)[1]) >= 20, cancelled
+
+
+@vulkan
+def test_a_cancelled_upload_keeps_the_pixels_that_arrived(program):
+    p = run(program, "cancel")
+    assert vulkan_lines(p) == [FALLBACK] * 16, p.stderr       # 2 words x 4 mask settings x 2 failures
+
+
+@vulkan
+def test_a_copy_over_its_own_source_smears_as_the_original_does(program):
+    p = run(program, "overlap")
+    assert vulkan_lines(p) == [], p.stderr
+
+
+@vulkan
+@pytest.mark.parametrize("shard", range(CUT_SHARDS))
+def test_exact_streams_cut_after_every_word_equal_the_original_run(program, shard):
+    p = run(program, "cuts", str(shard * CUT_STREAMS), str(CUT_STREAMS))
+    out = p.stdout.splitlines()
+    head = [ln for ln in out if ln.startswith("gpuselect: cuts: streams")][0]
+    assert "none taken from another run: 0 differences" in head and int(re.search(r"(\d+) cuts", head).group(1)) >= 40 * CUT_STREAMS, head
+    kinds = [int(v) for v in re.findall(r" (\d+)", [ln for ln in out if ln.startswith("gpuselect: cuts: inside")][0])]
+    # in an upload's data, an upload half sent, a read half done; every stream cancels one upload in the middle
+    assert kinds[0] > 0 and kinds[1] > 0 and kinds[2] > 0 and kinds[-2] >= CUT_STREAMS and kinds[-1] >= CUT_STREAMS, out[-3:]
+
+
+@vulkan
+def test_the_mutant_that_drops_a_cancelled_upload_fails_all_three(cancel_mutant):
+    p = run(cancel_mutant, "cancel", check=False)
+    assert p.returncode == 1 and "gpuselect: FAIL GP1(01h) in an upload" in p.stdout and "PASS" not in p.stdout, p.stdout + p.stderr
+    p = run(cancel_mutant, "cuts", "0", str(CUT_STREAMS), check=False)
+    assert p.returncode == 1 and "gpuselect: FAIL stream" in p.stdout and "PASS" not in p.stdout, p.stdout + p.stderr
+    p = run(cancel_mutant, "streams", "0", str(STREAMS), check=False)
+    assert p.returncode == 1 and "gpuselect: FAIL stream" in p.stdout and "PASS" not in p.stdout, p.stdout + p.stderr
 
 
 @vulkan

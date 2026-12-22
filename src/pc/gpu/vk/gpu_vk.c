@@ -994,7 +994,7 @@ void gpu_vk_gp1(u32 word) {
     if (!g.ready) {
         return;
     }
-    switch (word >> 24) {
+    switch ((word >> 24) & 63u) {
     case 0x00:
         env_reset();
         break;
