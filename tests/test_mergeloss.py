@@ -101,12 +101,10 @@ def test_whitespace_and_moved_lines_are_no_loss(repo, capsys):
     assert merged(repo, capsys, {"a.c": BODY}, {"a.c": ONE}, {"a.c": TWO}, {"a.c": result})[0] == 0
 
 
-def test_a_line_moved_to_another_file_by_the_resolution_is_no_loss(repo, capsys):
+def test_a_line_moved_to_another_file_is_a_finding(repo, capsys):
     base = {"a.c": BODY, "b.c": "b\n"}
-    args = (base, {**base, "a.c": ONE}, {**base, "a.c": TWO})
-    assert merged(repo, capsys, *args, {"a.c": TWO, "b.c": "b\nmine a\nmine b\n"})[0] == 0
-    code, out = merged(repo, capsys, *args, {"a.c": TWO, "b.c": "b\nmine a\n"})
-    assert code == 1 and "added 1 line(s)" in out and "    mine b\n" in out
+    code, out = merged(repo, capsys, base, {**base, "a.c": ONE}, {**base, "a.c": TWO}, {"a.c": TWO, "b.c": "b\nmine a\nmine b\n"})
+    assert code == 1 and "a.c: parent 1 added 2 line(s)" in out
 
 
 def test_a_same_line_that_another_file_always_had_hides_nothing(repo, capsys):
@@ -123,55 +121,158 @@ def both_changed(repo, capsys, old, one, two, result):
 def test_a_line_both_changed_with_one_side_taken_is_listed(repo, capsys):
     code, out = both_changed(repo, capsys, "count == 69\n", "count == 70\n", "count == 71\n", "count == 71\n")
     assert code == 1 and "parent 1 added 1 line(s)" in out and "    count == 70\n" in out and "parent 2" not in out
-    # also when the other side's own line happens to hold every word of it
-    code, out = both_changed(repo, capsys, "L = [a, b]\n", "L = [a, b, c]\n", "L = [a, b, d, c]\n", "L = [a, b, d, c]\n")
-    assert code == 1 and "    L = [a, b, c]\n" in out
 
 
-@pytest.mark.parametrize("old, one, two, result", [
-    ("L = [a, b]\n", "L = [a, b, c]\n", "L = [a, b, d]\n", "L = [a, b, c, d]\n"),
-    ("L = [a, b, x]\n", "L = [a, b]\n", "L = [a, b, x, d]\n", "L = [a, b, d]\n"),                     # one side took a word out
-    ("one two three four\n", "one two mine three four\n", "one two three four yours\n", "one two mine\nthree four yours\n"),  # wrapped anew
-    ("assert n == 25  # x\n", "assert n == 26  # x\n", "assert n == 27  # x\n", "assert n == 28  # x\n"),       # a count made again
-    ('"id.c",\n', '"id.c", "a/draw.c", "b/over.c",\n"b/font.c",\n', '"id.c", "f/scale.c",\n', '"id.c", "f/scale.c",\n"a/draw.c", "b/over.c", "b/font.c",\n'),
-    ("int a;\n", "int a;\ndraw(v, r, o);\n", "int a;\nyours\n", "int a;\nif (k == 0) draw(v, r, o);  /* the other presenter has no such layer yet */\nyours\n"),
-    ("# 66 = all the objects of the plan\n", "# 67 = all the objects of the plan + aim\n", "# 68 = all the objects of the plan + input\n",
-     "# 69 = all the objects of the plan + aim + input\n"),
-    ("* 1. a slot of the table sets the features up\n", "* 1. a slot of the option table sets the features up first\n", "yours\n",
-     "* 1. a slot of the option table sets the features up\nyours\n"),    # a word less: the comment rule alone accepts it
-], ids=["list", "taken out", "wrapped", "count", "list wrapped anew", "in a longer line", "comment and count", "comment"])
-def test_a_line_the_resolution_combined_is_only_counted(repo, capsys, old, one, two, result):
-    code, out = both_changed(repo, capsys, old, one, two, result)
-    assert code == 0 and "0 finding(s)" in out, out
-
-
+# the review's three cases first (m7-mergeguard20a r1), then every other form that is not the line itself
 @pytest.mark.parametrize("old, one, two, result, lost", [
-    ("L = [a, b]\n", "L = [a, b, c]\n", "L = [a, b, d]\n", "L = [a, b, d, e]\n", "L = [a, b, c]"),        # a new line without the word
-    ("L = [a, b, x]\n", "L = [a, b]\n", "L = [a, b, x, d]\n", "L = [a, b, x, d, e]\n", "L = [a, b]"),     # the word one side took out is back
-    ("if (a < b)\n", "if (a > b)\n", "if (a < b + 1)\n", "if (a < b + 2)\n", "if (a > b)"),              # a sign
-    ("f(a, b)\n", "f(b, a)\n", "f(a, b, c)\n", "f(a, b, c, d)\n", "f(b, a)"),                            # the order alone
-    ("k = 0x80\n", "k = 0x81\n", "k = 0x82\n", "k = 0x83\n", "k = 0x81"),                                # an address is no count
-    ("line 5\n", "line 5\nint c;\n", "line 5\nint d;\n", "line 5\nint e; /* a long comment that has c in it */\n", "int c;"),
-    ("line 5\n", "line 5\nset(c);\n", "line 5\nyours\n", "line 5\nyours\nset(\n" + "".join(f"d{i},\n" for i in range(12)) + "c);\n", "set(c);"),    # its words far apart
-    ("line 5\n", "line 5\nset(c);\nset(c, c);\n", "line 5\nyours\n", "line 5\nset(c, d);\nyours\n", "set(c, c);"),    # one copy for two lines
-    ("line 5\n", "line 5\nset(c);\n", "line 5\nset(d);\n", "line 5\nset(d, 5);\nuse(c, 6, 7, 8);\n", "set(c);"),    # the other side's own word
-    ("set(a, x);\n", "set(a, c);\n", "set(a, x);\nyours\n", "set(a,\nc, x);\nyours\n", "set(a, c);"),    # wrapped anew, the word taken out is back
-    ("use(c);\nset(a);\n", "use(a);\nset(c);\n", "use(c);\nset(a);\nyours\n", "use(c);\nset(a);\nyours\n", "set(c);"),    # words changed places
-    ("# a b c d e f\n", "# a b c d e f mine\n", "# a b c d e f yours\n", "# x y\n", "# a b c d e f mine"),    # a new comment, not alike
-    ("# a b c d e f\n", "# a b c d e f mine\n", "# a b c d e f yours\n", "# a b c d e f yours\n", "# a b c d e f mine"),    # alike, the other side's
-    ("# a b c d e f\n", "# a b c d e f mine\n", "# a b c d e f yours\n", "a b c d e f g\n", "# a b c d e f mine"),    # alike, but no comment
-    ("f(a b c d e f)\n", "f(a b c d e f mine)\n", "f(a b c d e f yours)\n", "# f(a b c d e f x)\n", "f(a b c d e f mine)"),    # code made a comment
-], ids=["word", "taken out", "sign", "order", "address", "another line", "far apart", "copies", "other's word", "wrapped, taken out",
-        "places", "comment not alike", "comment, other side", "comment to code", "code to comment"])
-def test_a_new_line_without_this_side_s_change_is_a_loss(repo, capsys, old, one, two, result, lost):
+    ("k\n", "k\nenable_feature();\n", "k\nother();\n", "k\n/* enable_feature(); */\nother();\n", "enable_feature();"),
+    ("k\n", "k\nif (a < b) enable_feature();\n", "k\nother();\n", "k\nif (a > b) enable_feature();\nother();\n", "if (a < b) enable_feature();"),
+    ("k\n", "k\nset_limit(1);\n", "k\nother();\n", "k\nset_limit(0);\nother();\n", "set_limit(1);"),
+    ("k\n", "k\nenable_feature();\n", "k\nother();\n", "k\nif (0) enable_feature();\nother();\n", "enable_feature();"),
+    ("k\n", "k\nf(a, b);\n", "k\nother();\n", "k\nf(b, a);\nother();\n", "f(a, b);"),
+    ("k\n", "k\nint c;\n", "k\nother();\n", "k\nintc;\nother();\n", "int c;"),
+    ("assert n == 25\n", "assert n == 26\n", "assert n == 27\n", "assert n == 28\n", "assert n == 26"),
+    ("# 66 = all objects\n", "# 67 = all objects + aim\n", "# 68 = all objects + input\n", "# 69 = all objects + aim + input\n", "# 67 = all objects + aim"),
+    ("one two\n", "one two mine three four\n", "one two yours\n", "one two mine\nthree four yours\n", "one two mine three four"),
+    ("k\n", "k\n}\n", "k\nyours\n", "k\nyours\n", "}"),
+], ids=["into a comment", "sign", "number", "if (0)", "swapped", "blank", "count", "comment", "wrapped", "signs only"])
+def test_another_form_of_the_line_is_a_finding(repo, capsys, old, one, two, result, lost):
     code, out = both_changed(repo, capsys, old, one, two, result)
     assert code == 1 and f"    {lost}\n" in out, out
 
 
-def test_a_heading_is_no_comment(repo, capsys):
-    f = lambda end: {"a.md": f"# a b c d e f {end}\n"}  # noqa: E731
-    code, out = merged(repo, capsys, f(""), f("mine"), f("yours"), f("x"))
-    assert code == 1 and "    # a b c d e f mine\n" in out and "    # a b c d e f yours\n" in out
+@pytest.mark.parametrize("path, old, one, two, result", [
+    ("a.py", '"a.c",\n', '"a.c", "m.c",\n', '"a.c", "y.c",\n', '"a.c", "m.c", "y.c",\n'),
+    ("a.py", '"a.c",\n', '"a.c", "m.c",\n', '"a.c", "y.c",\n', '"a.c", "y.c", "m.c",\n'),
+    ("a.py", '["a.c"],\n', '["m.c", "a.c"],\n', '["a.c", "y.c"],\n', '["m.c", "a.c", "y.c"],\n'),
+    ("Makefile", "tests/a.py \\\n", "tests/a.py tests/m.py \\\n", "tests/a.py y.py \\\n", "tests/a.py tests/m.py  y.py \\\n"),
+    ("a.md", "| `a.c` | b.h |\n", "| `a.c` | b.h | m.h |\n", "| `a.c` | b.h | y.h |\n", "| `a.c` | b.h | m.h | y.h |\n"),
+    ("a.py", "from x import a, b\n", "from x import a, b, m\n", "from x import a, b, y\n", "from x import a, b, m, y\n"),
+    ("a.py", '"a.c",\n', '"a.c", "m.c", "y.c",\n', '"a.c", "y.c",\n', '"a.c", "m.c", "y.c",\n'),       # one side's line has it all
+], ids=["strings", "the other order", "brackets", "make", "table row", "import", "one holds the other"])
+def test_a_plain_list_with_every_element_of_both_sides_is_kept(repo, capsys, path, old, one, two, result):
+    f = lambda new: {path: edit("line 5\n", new)}  # noqa: E731
+    b, _p1, _p2, m = three(repo, f(old), f(one), f(two), f(result))
+    code, out = run(repo, capsys, "--range", f"{b}..{m}", "--table")
+    assert code == 0 and " 1 | kept |" in out, out
+
+
+ABC = ('"a.c", "b.c",\n', '"a.c", "b.c", "m.c",\n', '"a.c", "b.c", "y.c",\n')
+@pytest.mark.parametrize("old, one, two, result", [
+    (*ABC, '"a.c", "b.c", "y.c", "z.c",\n'),
+    (*ABC, '"a.c", "m.c", "y.c",\n'),
+    (*ABC, '"a.c", "b.c", "m.c", "y.c", "z.c",\n'),
+    (*ABC, '"b.c", "a.c", "m.c", "y.c",\n'),
+    (*ABC, '"a.c", "b.c", "m.c", "y.c", "y.c",\n'),
+    (*ABC, '"a.c", "b.c", "m.c", "y.c"\n'),
+    (*ABC, '# "a.c", "b.c", "m.c", "y.c",\n'),
+    (*ABC, '"a.c", "b.c", "m.c",\n"y.c",\n'),
+    (*ABC, '"a.c", "b.c", "m.c", "y.c",\n"a.c", "b.c", "y.c",\n'),
+    ('"a.c", "x.c",\n', '"a.c", "m.c",\n', '"a.c", "x.c", "y.c",\n', '"a.c", "m.c", "x.c", "y.c",\n'),
+    ('"a.c", "b.c",\n', '"b.c", "a.c",\n', '"a.c", "b.c", "y.c",\n', '"b.c", "a.c", "y.c",\n'),
+    ('L = ["a.c"]\n', 'L = ["a.c", "m.c"]\n', 'L = ["a.c", "y.c"]\n', 'L = ["a.c", "m.c", "y.c"]\n'),
+    ('f("a.c")\n', 'f("a.c", "m.c")\n', 'f("a.c", "y.c")\n', 'f("a.c", "m.c", "y.c")\n'),
+    ("a, b\n", "a, b, m\n", "a, b, y\n", "a, b, m, y\n"),
+    ("p.x p.y\n", "p.x p.y p.z\n", "p.x p.y p.w\n", "p.x p.y p.z p.w\n"),
+    ("# a.c b.c\n", "# a.c b.c m.c\n", "# a.c b.c y.c\n", "# a.c b.c m.c y.c\n"),
+], ids=["one missing", "a shared one missing", "one too many", "order", "twice", "its end", "comment", "wrapped", "a side's line too", "taken out",
+        "moved", "assignment", "call", "arguments", "members", "comment line"])
+def test_what_is_no_plain_list_or_not_all_of_it_is_a_finding(repo, capsys, old, one, two, result):
+    code, out = both_changed(repo, capsys, old, one, two, result)
+    assert code == 1 and f"    {one.strip()}\n" in out, out
+
+
+def test_a_full_list_that_stood_elsewhere_keeps_nothing(repo, capsys):
+    f = lambda new, end='"a.c", "m.c", "y.c",\n': {"a.c": edit("line 5\n", new) + end}  # noqa: E731
+    code, out = merged(repo, capsys, f('"a.c",\n'), f('"a.c", "m.c",\n'), f('"a.c", "y.c",\n'), f('"a.c", "y.c",\n'))
+    assert code == 1 and '    "a.c", "m.c",\n' in out
+    # the other side added it elsewhere
+    code, out = merged(repo, capsys, f('"a.c",\n', ""), f('"a.c", "m.c",\n', ""), f('"a.c", "y.c",\n'), f('"a.c", "y.c",\n'))
+    assert code == 1 and '    "a.c", "m.c",\n' in out
+
+
+def test_a_list_only_one_side_changed_is_no_merged_list(repo, capsys):
+    code, out = both_changed(repo, capsys, '"a.c",\n', '"a.c", "m.c",\n', '"a.c",\nyours\n', '"a.c", "m.c", "z.c",\nyours\n')
+    assert code == 1 and '    "a.c", "m.c",\n' in out
+
+
+# --- notes: the line is there, and a reader decides ---------------------------------------------------------------------------
+
+FUNCS = "int one(int a)\n{\nx1;\nx2;\nx3;\n}\nint two(int b)\n{\ny1;\ny2;\ny3;\n}\n"
+PYFUNCS = "def one(a):\n    x1\n    x2\n    x3\n\ndef two(b):\n    y1\n    y2\n    y3\n"
+HEADS = "# one\nx1\nx2\nx3\n# two\ny1\ny2\ny3\n"
+
+
+@pytest.mark.parametrize("path, text, end", [("a.c", FUNCS, ";"), ("a.py", PYFUNCS, ""), ("a.md", HEADS, "")])
+def test_a_line_kept_in_another_function_is_a_note(repo, capsys, path, text, end):
+    put = lambda after, new="enable": text.replace(f"{after}{end}\n", f"{after}{end}\n    {new}{end}\n")  # noqa: E731
+    one, two = put("x2"), put("y2", "other")
+    args = ({path: text}, {path: one}, {path: two})
+    code, out = merged(repo, capsys, *args, {path: two.replace(f"y1{end}\n", f"y1{end}\n    enable{end}\n")})
+    assert code == 0 and "parent 1 put 1 line(s) in another place" in out and f"    enable{end}\n" in out
+    code, out = merged(repo, capsys, *args, {path: two.replace(f"x1{end}\n", f"x1{end}\n    enable{end}\n")})     # moved inside its function
+    assert code == 0 and "another place" not in out
+
+
+def test_the_lines_the_resolution_wrote_are_a_note(repo, capsys):
+    """Rule (a) holds for a line inside a new `if (0)` or comment: what was put around it is shown."""
+    for around in ("if (0)\n%s", "#if 0\n%s#endif\n", "/*\n%s*/\n"):
+        code, out = both_changed(repo, capsys, "k\n", "k\nenable();\n", "k\nother();\n", "k\n" + around % "enable();\n" + "other();\n")
+        first = around.split("\n")[0]
+        assert code == 0 and "note: " in out and "line(s) of its own\n" in out and f"    {first}\n" in out, out
+    code, out = both_changed(repo, capsys, "k\n", "k\nenable();\n", "k\nother();\n", "k\nenable();\nother();\n")
+    assert code == 0 and "note" not in out
+
+
+def test_a_line_a_parent_took_out_that_is_back_is_a_note(repo, capsys):
+    code, out = both_changed(repo, capsys, "k\nold\n", "k\n", "k\nold\nyours\n", "k\nold\nyours\n")
+    assert code == 0 and "parent 1 took out 1 line(s) the result has again\n    old\n" in out
+    assert "note" not in both_changed(repo, capsys, "k\nold\n", "k\n", "k\nold\nyours\n", "k\nyours\n")[1]
+
+
+def test_a_line_both_sides_added(repo, capsys):
+    base = {"a.c": BODY}
+    top, end = edit("line 1\n", "line 1\nsame\n"), edit("line 10\n", "line 10\nsame\n")
+    # at the same place: git's own merge has it once
+    assert merged(repo, capsys, base, {"a.c": top}, {"a.c": top.replace("line 9\n", "yours\n")}, {"a.c": edit("line 9\n", "yours\n", top) + "x\n"})[0] == 0
+    # at two places: git's own merge has both, and one copy is one too few
+    code, out = merged(repo, capsys, base, {"a.c": top}, {"a.c": end}, {"a.c": top})
+    assert code == 1 and "a.c: both parents added 1 line(s) the result does not have\n    same\n" in out and "1 finding(s)" in out
+    assert merged(repo, capsys, base, {"a.c": top}, {"a.c": end}, {"a.c": edit("line 10\n", "line 10\nsame\n", top)})[0] == 0
+    # both copies gone: each is told once
+    code, out = merged(repo, capsys, base, {"a.c": top}, {"a.c": end}, base)
+    assert code == 1 and "3 finding(s)" in out
+    # within one conflict once is enough, and it is said
+    code, out = both_changed(repo, capsys, "k\n", "k\nmine\nsame\n", "k\nyours\nsame\n", "k\nmine\nyours\nsame\n")
+    assert code == 0 and "note: " in out and "both parents added within one conflict" in out and "    same\n" in out
+    assert "note" not in both_changed(repo, capsys, "k\n", "k\nmine\nsame\n", "k\nyours\nsame\n", "k\nmine\nsame\nyours\nsame\n")[1]
+
+
+@pytest.mark.parametrize("line", ["=======", "||||||| x", "<<<<<<< {one}", ">>>>>>> {two}"])
+def test_conflict_marks_that_cannot_be_told_are_a_finding(repo, capsys, line):
+    base = repo.commit({"a.c": BODY})
+    p1 = repo.commit({"a.c": ONE}, base)
+    p2 = repo.commit({"a.c": TWO}, base, msg="two")
+    marks = [f"<<<<<<< {p1}", "mine", "||||||| b", "old", "=======", "yours", f">>>>>>> {p2}"]
+    good = mergeloss.Conflicts(text_file(marks), p1, p2)
+    assert good.parts == [([b"mine"], [b"old"], [b"yours"])] and good.least == {b"mine": 1, b"yours": 1}
+    assert mergeloss.Conflicts(text_file(marks[:-1]), p1, p2).least is None                        # no end
+    assert mergeloss.Conflicts(text_file(marks[:5] + [line.format(one=p1, two=p2)] + marks[5:]), p1, p2).least is None or line.startswith(">")
+    assert mergeloss.Conflicts(text_file(marks[:2] + [line.format(one=p1, two=p2)] + marks[2:]), p1, p2).least is None or line == "======="
+
+
+def text_file(lines):
+    f = mergeloss.File(None, None)
+    f.rows = [(x.encode(), x.encode()) for x in lines]
+    return f
+
+
+def test_a_mark_like_line_in_a_real_conflict_is_a_finding_a_reason_closes(repo, capsys):
+    f = lambda new: {"a.md": edit("line 5\n", new)}  # noqa: E731
+    args = (f("k\n"), f("mine\n"), f("yours\n=======\n"), f("mine\nyours\n=======\n"))
+    code, out = merged(repo, capsys, *args)
+    assert code == 1 and "conflict marks cannot be told" in out
+    assert merged(repo, capsys, *args, msg="Merge\n\nMerge-dropped: a.md: read by hand, nothing lost")[0] == 0
 
 
 def test_copies_are_counted(repo, capsys):
@@ -185,28 +286,24 @@ def test_a_base_copy_the_other_side_took_out_is_not_asked_for(repo, capsys):
     b, _p1, _p2, m = three(repo, base, {"a.c": "end x\n" + BODY + "end x\n"}, {"a.c": edit("line 11\n", "yours\n")},
                            {"a.c": edit("line 11\n", "yours\n") + "end x\n"})
     code, out = run(repo, capsys, "--range", f"{b}..{m}", "--table")
-    assert code == 0 and "| a.c |" not in out                       # not even as superseded
+    assert code == 0 and "| a.c | parent 1" not in out
 
 
-def test_a_line_the_other_side_had_and_replaced_is_superseded(repo, capsys):
+def test_a_line_the_other_side_had_and_replaced_is_a_finding_with_a_hint(repo, capsys):
     b = repo.commit({"a.c": BODY})
     mine = repo.commit({"a.c": ONE}, b)
     first = repo.commit({"a.c": ONE}, b, msg="the same change, landed by another commit")
     later = repo.commit({"a.c": TWO}, first)
     m = repo.commit({"a.c": TWO}, mine, later)
     code, out = run(repo, capsys, "--range", f"{b}..{m}", "--table")
-    assert code == 0 and "| a.c | 1 | 0 | 2 | 0 | 0 | counted |" in out
+    assert code == 1 and "| a.c | parent 1 | 2 | 0 | 2 | 0 | LOST |" in out
+    assert "(2 of its lost lines the other parent's own commits had and took out again)" in out
 
 
 def test_a_diff_header_supersedes_nothing(repo, capsys):
     code, out = merged(repo, capsys, {"a.c": BODY}, {"a.c": edit("line 5\n", "-- a/a.c\n")}, {"a.c": edit("line 5\n", "yours\n")},
                        {"a.c": edit("line 5\n", "yours\n")})
-    assert code == 1 and "    -- a/a.c\n" in out
-
-
-def test_lines_of_signs_alone_are_only_counted(repo, capsys):
-    code, out = merged(repo, capsys, {"a.c": BODY}, {"a.c": edit("line 5\n", "line 5\n}\n")}, {"a.c": TWO}, {"a.c": TWO})
-    assert code == 0 and "0 finding(s)" in out
+    assert code == 1 and "    -- a/a.c\n" in out and "took out again" not in out
 
 
 def test_the_claims_table_is_left_out(repo, capsys):
@@ -376,6 +473,7 @@ LOST = ({"a.c": BODY}, {"a.c": ONE}, {"a.c": TWO}, {"a.c": TWO})
 def test_a_reason_in_the_merge_s_own_message(repo, capsys):
     code, out = merged(repo, capsys, *LOST, msg=f"Merge x\n\nMerge-dropped: a.c: {WHY}\n")
     assert code == 0 and "0 finding(s), 1 explained" in out
+    assert "a.c closed 2 line(s) or file change(s): " + WHY in out
 
 
 def test_a_reason_covers_its_own_file_only(repo, capsys):
@@ -401,7 +499,31 @@ def test_a_reason_for_a_file_without_a_loss_is_a_finding(repo, capsys):
     assert code == 1 and "lost nothing there" in out
 
 
-@pytest.mark.parametrize("line", ["Merge-dropped: a.c", "Merge-dropped: a.c:", "Merge-dropped: a.c: ok", "merge-dropped: a.c: " + WHY,
+def test_a_reason_with_a_pattern_closes_its_lines_only(repo, capsys):
+    code, out = merged(repo, capsys, *LOST, msg=f"Merge\n\nMerge-dropped: a.c /mine a/: {WHY}")
+    assert code == 1 and "a.c: parent 1 added 1 line(s) the result does not have\n    mine b\n" in out and "a.c /mine a/ closed 1 line(s)" in out
+    code, out = merged(repo, capsys, *LOST, msg=f"Merge\n\nMerge-dropped: a.c: {WHY}\nMerge-dropped: a.c /e a$/: {WHY}")
+    assert code == 0 and "a.c /e a$/ closed 1 line(s)" in out and "a.c closed 1 line(s)" in out       # the pattern first
+    code, out = merged(repo, capsys, *LOST, msg=f"Merge\n\nMerge-dropped: a.c /mine/: {WHY}\nMerge-dropped: a.c /yours/: {WHY}")
+    assert code == 1 and "reason for a.c /yours/: it closes nothing" in out and "1 finding(s)" in out
+    code, out = merged(repo, capsys, *LOST, msg=f"Merge\n\nMerge-dropped: a.c /mine/: {WHY}\nMerge-dropped: a.c: {WHY}")
+    assert code == 1 and "reason for a.c: it closes nothing" in out
+
+
+def test_a_pattern_closes_no_file_change(repo, capsys):
+    args = ({"p": b"\0a"}, {"p": b"\0b"}, {"p": b"\0c"}, {"p": b"\0b"})
+    assert merged(repo, capsys, *args, msg=f"Merge\n\nMerge-dropped: p /./: {WHY}")[0] == 1
+    assert merged(repo, capsys, *args, msg=f"Merge\n\nMerge-dropped: p: {WHY}")[0] == 0
+
+
+def test_the_lines_not_shown_are_counted(repo, capsys):
+    b, _p1, _p2, m = three(repo, {"a.c": BODY}, {"a.c": BODY + "".join(f"m{i}\n" for i in range(6))}, {"a.c": TWO}, {"a.c": TWO})
+    out = run(repo, capsys, "--range", f"{b}..{m}")[1]
+    assert "    m3\n    ... and 2 more (--table prints them)\n" in out and "m4" not in out
+    assert "    m5\n" in run(repo, capsys, "--range", f"{b}..{m}", "--table")[1]
+
+
+@pytest.mark.parametrize("line", ["Merge-dropped: a.c", "Merge-dropped: a.c /(/: " + WHY, "Merge-dropped: a.c:", "Merge-dropped: a.c: ok", "merge-dropped: a.c: " + WHY,
                                   "Merge-dropped a.c: " + WHY, "Merge-dropped:a.c: " + WHY, "Merge-dropped: : " + WHY])
 def test_a_reason_in_another_form_is_a_finding(repo, capsys, line):
     code, out = merged(repo, capsys, *LOST, msg=f"Merge\n\n{line}")
