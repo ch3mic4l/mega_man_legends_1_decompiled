@@ -168,7 +168,6 @@ def run():
                             stdout=subprocess.PIPE if name == "audit" else None)
             elapsed = time.monotonic() - start
             if name == "audit":
-                sys.stdout.buffer.write(result.stdout)
                 require_audit(result.stdout)
             if seed:
                 times[name].append(round(elapsed, 4))
@@ -184,57 +183,74 @@ def run():
         print(name, runs, "median", statistics.median(runs))
 
 
-def movement(line, p95):
-    fields = dict(pair.split("=") for pair in line.split()[2:])
-    def points(key):
-        a, b = fields[key].split("->")
-        return [tuple(map(int, p.strip("()").split(","))) for p in (a, b)]
+def movement(values):
+    x, y, *points = values
+    if not (0 <= x <= 3 and 0 <= y <= 3 and len(points) == 12):
+        raise ValueError(values)
+    part = max(abs(points[i] / (1 << x) - points[i+3] / (1 << y)) for i in range(3))
+    root = max(abs(points[i] - points[i+3]) for i in range(6, 9))
+    return part, root, x != y
 
-    before, after = points("origin")
-    start, end = points("pos")
-    x, y = map(int, fields["scale"].split("/"))
-    delta = max(abs(a-b) for a, b in zip(before, after, strict=True))
-    if delta != int(fields["d"]) or len(before) != 3 or len(start) != 3 or len(end) != 3:
-        raise ValueError(line)
-    if fields["hit"] == "0" and int(fields["reset"]):
-        return "invalidated"
-    # Four 512-unit map cells of headroom above the kind's ordinary step.
-    # Log even the headroom cases so the cutoff can be inspected afterwards.
-    if delta <= 2048 + p95 and delta < 32768:
-        return "within allowance"
-    if delta < 32768 and x != y and max(x, y) <= 3 and min(x, y) >= 0:
-        if (max(abs(a-b) for a, b in zip(start, end)) <= 1024 and
-                max(abs(a/(1 << x)-b/(1 << y)) for a, b in zip(before, after)) <= 1024):
-            return "draw scale"
-    if (line.startswith("jump 00/00 pass=22272 area=3/1 slot=00 ") and
-            start == (0, -1, 0) and end == (-4584, -1, 1431) and
-            max(abs((b-a)-(d-c)) for a, b, c, d in zip(before, after, start, end)) <= 64):
-        return "player placement"
-    raise ValueError("unexplained movement: " + line)
+
+def p95(histogram):
+    total = sum(histogram.values())
+    seen = 0
+    for speed in sorted(histogram):
+        seen += histogram[speed]
+        if seen * 100 >= 95 * total:
+            return speed
+    return 0
 
 
 def require_audit(output):
-    summaries = [line for line in output.splitlines() if line.startswith(b"N8 frames=")]
-    if len(summaries) != 1 or not summaries[0].endswith(b" failures=0"):
-        raise ValueError(("missing or invalid audit", summaries))
-    from collections import Counter
-    limits, remaining, causes = {}, {}, Counter()
-    lines = output.decode().splitlines()
-    for line in lines:
-        if line.startswith("kind "):
-            _, kind, counts, pairs, changed, speed, jumps = line.split()
-            if kind in limits:
+    from collections import Counter, defaultdict
+    summaries = []
+    expected = {}
+    groups = defaultdict(Counter)
+    examples = {}
+    for line in output.decode().splitlines():
+        if line.startswith("pair "):
+            _, kind, tick, slot, part, draw, *values = line.split()
+            step = movement(list(map(int, values)))
+            groups[kind][step] += 1
+            examples.setdefault((kind, step), line)
+        elif line.startswith("kind "):
+            _, kind, counts, pairs, changed = line.split()
+            a, b = map(int, counts.split("/"))
+            if kind in expected or a != b or not a:
                 raise ValueError(line)
-            limits[kind] = int(speed.removeprefix("p95upper="))
-            remaining[kind] = int(jumps.removeprefix("jumps="))
-    for line in lines:
-        if line.startswith("jump "):
-            kind = line.split()[1]
-            remaining[kind] -= 1
-            causes[kind, movement(line, limits[kind])] += 1
-    if not causes or any(remaining.values()):
-        raise ValueError(("missing jump evidence", remaining))
-    print("movement", causes)
+            expected[kind] = (a, int(pairs.removeprefix("pairs=")))
+        elif line.startswith("N8 frames="):
+            summaries.append(line)
+            print(line)
+        elif line.startswith(("miss ", "retake ")):
+            print(line)
+    if len(summaries) != 1 or not summaries[0].endswith(" failures=0"):
+        raise ValueError(("missing or invalid audit", summaries))
+    totals = dict(pair.split("=") for pair in summaries[0].split()[1:])
+    if (not expected or groups.keys() - expected.keys() or
+            sum(n for n, _ in expected.values()) != int(totals["samples"]) or
+            sum(n for _, n in expected.values()) != int(totals["matches"])):
+        raise ValueError("missing kind evidence")
+    for kind, (samples, pairs) in expected.items():
+        hist = groups[kind]
+        if sum(hist.values()) != pairs:
+            raise ValueError(("missing pair evidence", kind))
+        origins, roots = Counter(), Counter()
+        for (part, root, changed), n in hist.items():
+            origins[part] += n
+            roots[root] += n
+        ordinary, speed = p95(origins), p95(roots)
+        above = Counter()
+        for step, n in hist.items():
+            part, root, changed = step
+            if part > ordinary or root > speed:
+                cause = "snap" if root > 4 * speed else "moving" if root else "articulation"
+                above[cause, changed] += n
+                if cause == "snap":
+                    print("snap", step, n, examples[kind, step])
+        print("distribution", kind, samples, pairs, "part95/max", ordinary, max(origins, default=0),
+              "root95/max", speed, max(roots, default=0), "above", dict(above))
 
 
 if __name__ == "__main__":

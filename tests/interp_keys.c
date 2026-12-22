@@ -148,13 +148,13 @@ int main(void) {
 typedef struct {
     const unsigned char *base;
     unsigned spawn;
-    unsigned first_draw;
+    unsigned first_draw, last_draw;
     uint64_t seen;
 } Birth;
 static Birth births[256];
 static unsigned tick, issued, samples, failures, matches, last_place;
-enum { NONE, CUT, AREA, LOAD, NEW, ABSENT, MODEL, REASONS };
-static unsigned reason, misses[REASONS], retakes;
+enum { NONE, CUT, AREA, LOAD, NEW, ABSENT, MODEL, KIND, DRAW, REASONS };
+static unsigned reason, misses[REASONS], retakes, consecutive;
 typedef struct {
     unsigned spawn, site, part, mesh, model, kind, draw;
     short xyz[3], pos[3];
@@ -164,7 +164,7 @@ typedef struct {
 } Seen;
 static Seen frames[2][2048];
 static unsigned length[2];
-typedef struct { unsigned n, ok, pairs, bins[17], changes, jumps; } Stat;
+typedef struct { unsigned n, ok, pairs, changes; } Stat;
 static Stat stats[256][256];
 static unsigned sites[6], stages[256], boss;
 
@@ -177,7 +177,7 @@ static void audit_check(int ok, int line) {
 void audit_birth(const void *base) {
     for (unsigned i = 0; i < 256; i++)
         if (!births[i].base || births[i].base == base) {
-            births[i] = (Birth){.base=base, .spawn=++issued};
+            births[i] = (Birth){.base=base, .spawn=++issued, .last_draw=births[i].last_draw};
             return;
         }
     abort();
@@ -210,13 +210,14 @@ static int equal_key(PcInterpKey a, PcInterpKey b) {
            a.part == b.part && a.site == b.site && a.model == b.model &&
            a.mesh == b.mesh && a.draw == b.draw;
 }
-static unsigned distance(const Seen *a, const Seen *b) {
-    unsigned d = 0;
-    for (int i = 0; i < 3; ++i) {
-        unsigned step = abs(a->xyz[i] - b->xyz[i]);
-        if (step > d) d = step;
-    }
-    return d;
+/* Compare the identity prefix independently of the full lookup. Prefer
+ * an exact mesh and kind with a different occurrence over unrelated meshes. */
+static unsigned difference(const Seen *a, const Seen *b) {
+    if (a->spawn != b->spawn || a->site != b->site || a->part != b->part) return ABSENT;
+    if (a->model != b->model || a->mesh != b->mesh) return MODEL;
+    if (a->kind != b->kind) return KIND;
+    if (a->draw != b->draw) return DRAW;
+    return NONE;
 }
 
 void audit_mesh(unsigned site, const unsigned char *rec, unsigned part, unsigned mesh,
@@ -245,7 +246,18 @@ void audit_mesh(unsigned site, const unsigned char *rec, unsigned part, unsigned
     if (group == 64 && p[2] == 2 && last_place == 3) boss++;
     if (!k) return;
     s->ok++;
-    if (!birth->seen) { birth->first_draw = tick; birth->seen = k->generation; }
+    if (!birth->seen) {
+        if (birth->last_draw) {
+            VERIFY(!pc_interp_key_previous(k, NULL));
+            retakes++;
+            if (birth->last_draw + 1 == tick) consecutive++;
+            printf("retake pass=%u last=%u slot=%02x kind=%02x site=%u spawn=%u gen=%llu\n",
+                   tick,birth->last_draw,p[1],p[2],site,birth->spawn,(unsigned long long)k->generation);
+        }
+        birth->first_draw = tick;
+        birth->seen = k->generation;
+    }
+    birth->last_draw = tick;
     VERIFY(k->generation && birth->seen == k->generation);
     unsigned f = tick % 2;
     assert(length[f] < 2048);
@@ -264,36 +276,25 @@ void audit_mesh(unsigned site, const unsigned char *rec, unsigned part, unsigned
     const PcInterpTransform *old = pc_interp_key_previous(k, &origin);
     int hit = 0;
     unsigned why = reason;
-    int same_slot = 0, same_spawn = 0, changed = 0, counted = 0;
+    unsigned missing = ABSENT;
     for (unsigned i = 0; i < length[1-f]; i++) {
         Seen *b = &frames[1-f][i];
         int expected = equal_part(a, b) && a->draw == b->draw;
         int actual = equal_key(*k, b->actual);
         VERIFY(expected == actual);
         if (p == b->actual.object) {
-            same_slot = 1;
-            same_spawn |= birth->spawn == b->spawn;
             if (b->invalid > why) why = b->invalid;
-            if (birth->spawn == b->spawn && site == b->site && part == b->part &&
-                a->draw == b->draw && (model != b->model || mesh != b->mesh))
-                changed = 1;
             VERIFY((birth->spawn == b->spawn) == (k->generation == b->actual.generation));
         }
+        unsigned diff = difference(a, b);
+        VERIFY((diff == NONE) == expected);
+        if (diff > missing) missing = diff;
         if (!expected) continue;
-        unsigned d = distance(a,b);
-        if (d > 2048) {
-            s->jumps++;
-            printf("jump %02x/%02x pass=%u area=%u/%u slot=%02x gen=%llu part=%u site=%u "
-                   "d=%u hit=%d reset=%u scale=%u/%u origin=(%d,%d,%d)->(%d,%d,%d) pos=(%d,%d,%d)->(%d,%d,%d)\n",
-                   group,p[2],tick,last_place>>8,last_place&255,p[1],(unsigned long long)k->generation,
-                   part,site,d,!!old,reason ? reason : b->invalid,b->scale,a->scale,
+        if (!reason && !b->invalid) {
+            printf("pair %02x/%02x %u %02x %u %u %u %u %d %d %d %d %d %d %d %d %d %d %d %d\n",
+                   group,p[2],tick,p[1],part,a->draw,b->scale,a->scale,
                    b->xyz[0],b->xyz[1],b->xyz[2],a->xyz[0],a->xyz[1],a->xyz[2],
                    b->pos[0],b->pos[1],b->pos[2],a->pos[0],a->pos[1],a->pos[2]);
-        }
-        if (!reason && !b->invalid) {
-            unsigned bin = 0;
-            for (unsigned v = d; v; v >>= 1) bin++;
-            s->bins[bin]++;
             s->pairs++;
             hit++;
             matches++;
@@ -303,13 +304,11 @@ void audit_mesh(unsigned site, const unsigned char *rec, unsigned part, unsigned
     }
     VERIFY(hit == !!old);
     if (!old) {
-        if (!why) why = birth->first_draw == tick || (same_slot && !same_spawn) ? NEW : changed ? MODEL : ABSENT;
+        if (!why) why = birth->first_draw == tick ? NEW : missing;
         misses[why]++;
         if (why == MODEL) s->changes++;
     }
-    for (unsigned i = 0; i+1 < length[f]; i++)
-        counted |= frames[f][i].spawn == a->spawn;
-    if (!counted && same_slot && !same_spawn) retakes++;
+
 }
 
 static void audit_done(void) {
@@ -320,18 +319,22 @@ static void audit_done(void) {
     for (int i = 0; i < 256; i++)
         for (int j = 0; j < 256; j++) {
             Stat s = stats[i][j];
-            if (s.n) {
-                unsigned bin = 0, total = s.bins[0];
-                while (total * 100u < s.pairs * 95u) total += s.bins[++bin];
-                printf("kind %02x/%02x %u/%u pairs=%u changed=%u p95upper=%u jumps=%u\n",
-                       i,j,s.ok,s.n,s.pairs,s.changes,(1u << bin)-1,s.jumps);
-            }
+            if (s.n)
+                printf("kind %02x/%02x %u/%u pairs=%u changed=%u\n", i,j,s.ok,s.n,s.pairs,s.changes);
         }
+    VERIFY(retakes);
+    Seen probe = {.spawn=1, .site=3}, prior = probe;
+    prior.draw++;
+    VERIFY(difference(&probe, &prior) == DRAW);
+    prior.kind++;
+    VERIFY(difference(&probe, &prior) == KIND);
+    prior.part++;
+    VERIFY(difference(&probe, &prior) == ABSENT);
     unsigned sum = 0;
     for (unsigned i = 1; i < REASONS; i++) sum += misses[i];
     VERIFY(sum == c.no_previous);
-    printf("miss new=%u cut=%u area=%u load=%u absent=%u model=%u total=%u retakes=%u\n",
-           misses[NEW],misses[CUT],misses[AREA],misses[LOAD],misses[ABSENT],misses[MODEL],sum,retakes);
+    printf("miss new=%u cut=%u area=%u load=%u absent=%u model=%u kind=%u draw=%u total=%u retakes=%u consecutive=%u\n",
+           misses[NEW],misses[CUT],misses[AREA],misses[LOAD],misses[ABSENT],misses[MODEL],misses[KIND],misses[DRAW],sum,retakes,consecutive);
     printf("N8 frames=%u births=%u samples=%u sites=%u/%u/%u/%u stages=%u/%u/%u boss=%u "
            "matches=%u no_previous=%llu unknown=%llu unsupported=%llu full=%llu failures=%u\n",
            tick,issued,samples,sites[1],sites[2],sites[3],sites[4],stages[0],stages[2],stages[3],

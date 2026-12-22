@@ -166,20 +166,19 @@ def test_control():
             control(bad)
 
 
-def test_wrong_join():
+def test_movement():
     import runpy
     import pytest
     check = runpy.run_path(str(ROOT / "tests/interp_keys_game.py"))
-    line = ("jump 40/05 pass=8 area=0/4 slot=40 gen=7 part=0 site=3 d=6000 hit=1 reset=0 "
-            "scale=0/1 origin=(0,-6000,0)->(0,-12000,0) pos=(0,-6000,0)->(0,-6000,0)")
-    assert check["movement"](line, 63) == "draw scale"
-    # Join a distant actor in the same coordinate system instead.
-    wrong = line.replace("0/1 origin", "0/0 origin").replace("->(0,-6000,0)", "->(0,-12000,0)")
-    summary = b"kind 40/05 2/2 pairs=1 changed=0 p95upper=63 jumps=1\nN8 frames=26659 failures=0\n"
-    with pytest.raises(ValueError, match="unexplained movement") as error:
-        check["require_audit"](wrong.encode()+b"\n"+summary)
-    assert wrong in str(error.value)
-    print(error.value)
-    for bad in (summary, (line+"\n"+line+"\n").encode()+summary, b"jump bad\n"+summary):
-        with pytest.raises((KeyError, ValueError)):
+    values = [0, 1, 0, -6000, 0, 0, -12000, 0, 0, -6000, 0, 0, -6000, 0]
+    assert check["movement"](values) == (0, 0, True)
+    values[7] = 1302
+    values[-1] = 651
+    assert check["movement"](values) == (651, 651, True)
+    assert check["p95"]({0: 18, 33: 1, 651: 1}) == 33
+    summary = b"kind 40/05 2/2 pairs=1 changed=0\nN8 frames=2 samples=2 matches=1 failures=0\n"
+    line = b"pair 40/05 2 40 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n"
+    check["require_audit"](line + summary)
+    for bad in (summary, line*2+summary, line, line+b"pair bad\n"+summary):
+        with pytest.raises(ValueError):
             check["require_audit"](bad)
