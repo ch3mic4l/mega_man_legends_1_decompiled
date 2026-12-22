@@ -12,6 +12,15 @@ void pc_run_shoot_set(int enabled) {
 
 s32 Actor_try_weapon_request(u8 *actor, s32 request);
 
+/* Stage triggers check the weapon again after the action handlers have
+ * restored it. Only the buster may bypass that last check. */
+int pc_run_can_interact(u8 *actor) {
+    PL_WORK *p = (PL_WORK *)actor;
+    /* PS1-layout: queued weapon +0x177 and request bits +0x176. */
+    return run_shoot && p->f171 == 1 && (p->f174 & 0xC0) == 0x80 &&
+           actor[0x177] != 2 && (actor[0x176] & 3) != 1;
+}
+
 /* PS1-layout: hide only buster inputs and requests across BOTH handlers.
  * The first chooses the action, the second may reset the attack animation
  * or suppress displacement if it sees a shot. Keep the snapshot per call. */

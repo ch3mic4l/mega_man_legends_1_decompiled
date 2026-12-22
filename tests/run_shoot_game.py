@@ -58,6 +58,7 @@ def replay(inputs, mode, *, start=START, prefix=PREFIX, current=False):
             cmd.append("--run-shoot")
         subprocess.run(cmd, stdout=subprocess.DEVNULL, check=True)
         result = []
+        transitions = []
         for tick in range(start, end+1):
             ram = path / f"trace.{tick}.ram"
             data = ram.read_bytes()
@@ -65,6 +66,7 @@ def replay(inputs, mode, *, start=START, prefix=PREFIX, current=False):
             if start != START:
                 if tick == start or data[0xc1b10:0xc1b12] != state:
                     state = data[0xc1b10:0xc1b12]
+                    transitions.append((tick, tuple(state)))
                     print("door", mode, tick, tuple(state), "area", data[0xc1b61], flush=True)
             ram.unlink()
             assert a[0x171] == 1
@@ -72,7 +74,7 @@ def replay(inputs, mode, *, start=START, prefix=PREFIX, current=False):
                     *struct.unpack_from("<3h", a, 20), *struct.unpack_from("<3i", a, 28),
                     struct.unpack_from("<h", a, 86)[0], struct.unpack_from("<h", a, 0x116)[0])
             result.append((move, bool(a[0x174] & 32), a))
-        return result
+        return (result, transitions) if start != START else result
 
 
 def compare(case):
@@ -118,13 +120,19 @@ def stance():
         print("stance passed", move, "standing inputs", flush=True)
     prefix = Path("config/pc_play_area2.press").read_text().split("pass:3961 ", 1)[0]
     inputs = [["L1", "SQUARE"]]*4 + [["SQUARE"]]*2 + [["CIRCLE", "SQUARE"]]*4 + [[]]*55
-    for mode in ("on", "twin", "off"):
-        rows = replay(inputs, mode, start=3961, prefix=prefix, current=True)
+    for mode in ("twin", "on", "off"):
+        rows, changes = replay(inputs, mode, start=3961, prefix=prefix, current=True)
         print("door", mode, "pre-interact attack", hex(rows[6][2][0x174]),
               "interaction passes", [i for i, row in enumerate(rows) if any(row[2][0x184:0x188])],
               "final position", rows[-1][0][10:13], flush=True)
-        if mode == "on":
+        if mode == "twin":
+            assert changes[-1][1] == (3, 4), changes
+            reference = changes
+        elif mode == "on":
             assert rows[6][2][0x174] & 0x80
+            assert changes == reference, (changes, reference)
+        else:
+            assert changes == [(3961, (3, 2))], changes
 
 
 if __name__ == "__main__":

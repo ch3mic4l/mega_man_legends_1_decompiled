@@ -3617,6 +3617,7 @@ s32 Stage_trigger_actor_can_use(u8 *actor) {
                     if (Actor_has_weapon_action((s8 *)actor) == 0) {
                         return 1;
                     }
+                    PC_HOOK(run_interact, actor);
                 }
             }
         }

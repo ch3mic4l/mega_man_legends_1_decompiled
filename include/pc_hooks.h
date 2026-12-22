@@ -123,5 +123,7 @@ PcBuster pc_run_begin(unsigned char *actor);
 void pc_run_end(unsigned char *actor, PcBuster shot);
 #define pc_hook_run_begin(a) PcBuster shot = pc_run_begin(a)
 #define pc_hook_run_end(a) pc_run_end(a, shot)
+int pc_run_can_interact(unsigned char *actor);
+#define pc_hook_run_interact(a) do { if (pc_run_can_interact(a)) return 1; } while (0)
 
 #endif /* PC_HOOKS_H */
