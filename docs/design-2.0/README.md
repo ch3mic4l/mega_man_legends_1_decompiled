@@ -6,23 +6,37 @@ Release 2.0 is 1.0 plus optional features. This page records the consolidated
 planning history. Implementation starts after the 1.0 tag.
 
 These notes live on `mml1-2.0`, the one 2.0 branch for Linux and Windows; OS
-differences are build switches. Byte-neutral work on the living `mml1-1.0`
-branch reaches it through frequent one-way merges, `mml1-1.0` -> `mml1-2.0`.
-Nothing that changes game behaviour merges back to `mml1-1.0`. Never name
+differences are build switches. It is the integration branch since 1.0.1
+(2026-12-21), and byte-neutral work lands on it too. `mml1-1.0` is frozen: only
+outside pull requests go in, and they are then merged into `mml1-2.0` on demand.
+Merges go 1.0 -> 2.0 only. Never name
 anything new `mml2` (it reads as the sequel, Mega Man Legends 2). New names use `mml1-2.0`.
 
 ## Rules for 2.0
 
-- Every 2.0 feature is an option. With all of them off, `mml1-2.0` replays the 1.0 release chain (373 milestones) with the
-  same state, checked on every merge to it.
+- Every 2.0 feature is an option, unless the user says otherwise.
+- **Dropped (user 2026-12-20, FOUND-Q4: "lets drop 1.0 mode then"):** the rule that with every option off `mml1-2.0` replays the 1.0
+  release chain (373 milestones) with the same state on every merge, and a "Set everything to 1.0" entry. There is no 1.0 mode. Where a
+  study says "1.0 mode", read "with that option off"; a check it asks for on every merge (`save-timer.md`, "All off") is dropped with it.
 - The PS1 build's bytes never change on any branch (`make check`). 2.0 code lives in `src/pc/` and at `PC_HOOK()` sites.
 - The options live inside the game's own menus. The launcher keeps only what must be set before the game starts.
 - Vendor kits (AMD's DLLs, NVIDIA's DLSS kit) stay out of the repository; their licences are checked against `docs/legal.md`.
 - No 2.0 code before the 1.0 tag. Design studies (documents only) may run now on idle coders.
 
 Record types per object kind are source work with no player-visible switch.
-They belong to the 2.0 plan and start after the tag, but change no PS1 bytes;
-they land on `mml1-1.0` and reach 2.0 by the merge.
+They belong to the 2.0 plan, change no PS1 bytes and land on `mml1-2.0`
+(FOUND-Q7 below).
+
+## Answers to the foundation questions (user, 2026-12-20)
+
+| Question | Answer |
+|---|---|
+| FOUND-Q1: when 1.0 is merged into 2.0 | One merge, after the 1.0.1 release ("just do the 1 merge after the 1.0.1 release"); done 2026-12-21, `9997f8d6fb` |
+| FOUND-Q2: pushing `mml1-2.0` | Yes: pushed after each green gate, never forced |
+| FOUND-Q3: how often 1.0 is merged up | No schedule. 1.0 is done after the naming pass and 1.0.1; only outside pull requests (such as the Mac one) go in, then merged into 2.0 on demand |
+| FOUND-Q4: the 1.0 mode check (F02) | Dropped: "lets drop 1.0 mode then. I don't think that makes sense to me anymore". Features stay options |
+| FOUND-Q5, FOUND-Q6 (both on F02) | Moot with FOUND-Q4 |
+| FOUND-Q7: record types per object kind (F04) | "go with your recommendation": a census, then a record is typed only where a 2.0 feature needs it or a deferred item is written down, each batch on the user's go; lands on `mml1-2.0` |
 
 ## Features and decisions
 
@@ -40,11 +54,11 @@ they land on `mml1-1.0` and reach 2.0 by the merge.
 | Run and shoot | as listed; design study first |
 | Fast loading | as listed (`--cd-timing off` exists) |
 | Save anywhere | saves progress at any point; a load starts at the entrance of the area, not the exact spot; disabled in boss fights and cutscenes; a save entry in the main menu when the option is on; 2.0 keeps its own save files and can import a 1.0 save; a 1.0 save is never altered |
-| Play timer | kept in the save file; on screen bottom right as HH:MM:SS, as an option, off in 1.0 mode; shown in the load menu when the player selects a save; shown on a screen after the last cutscene |
+| Play timer | kept in the save file; on screen bottom right as HH:MM:SS, as an option; shown in the load menu when the player selects a save; shown on a screen after the last cutscene |
 | Skip cutscene | as listed (Start shows "Skip Cutscene" and the OK button; hold 3 seconds with a circular bar); the skip must still apply everything the scene does |
 | Button-mash through text boxes | as listed |
 | Flicker in cutscenes, and when the camera moves into certain places | 2.0 work: it is the original's behaviour (the emulator shows it), not a 1.0 bug |
-| Record types per object kind | part of the 2.0 plan, so it starts after the tag; it changes no bytes, so it lands on `mml1-1.0` and reaches 2.0 by the merge |
+| Record types per object kind | part of the 2.0 plan; it changes no bytes and lands on `mml1-2.0`; census first, then on demand (FOUND-Q7) |
 
 ## Feature definitions in the user's words (2026-12-01)
 
@@ -92,5 +106,5 @@ remaining technical feasibility questions by themselves.
 - **renderer** (`renderer.md`): native-resolution GPU rendering, fullscreen/windowed modes, upscalers and the cause of flicker; confirm the API and Linux FSR 3.1 feasibility.
 - **save** (`save-timer.md`): save anywhere, area-entrance loads, restrictions, separate 2.0 saves, 1.0 import and the persisted play timer.
 - **glyphs** (`glyphs.md`): button pictures in text boxes: the glyph census, the cell-swap and wide-picture options, key caps and the art set.
-- **foundation** (`foundation.md`): bringing `mml1-2.0` up to date with 1.0 and the standing merge rule, the 1.0 mode check, and record types per object kind as a retype project that needs the user's go.
+- **foundation** (`foundation.md`): bringing `mml1-2.0` up to date with 1.0 and the standing merge rule, the 1.0 mode check (dropped, FOUND-Q4), and record types per object kind as a retype project that needs the user's go.
 - **menu** (`options-menu.md`): the options menu inside the game (the game's own Options screen on the title and START menus, with the new pages after its own; the `Save` entry of the START menu), the option table every feature registers in, its config keys and command-line form, the new pages with every entry's text, and the build order.

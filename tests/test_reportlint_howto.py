@@ -147,3 +147,14 @@ def test_the_last_step_is_one_foreground_command_in_c12_and_the_dispatch_text():
     end = (ROOT / "config/servbot-templates/_coder-end.md").read_text()
     assert "tools/reportlint.py {{report}} --brief BRIEF --pre-review && servbot done {{id}} --report {{report}}" in end
     assert "reportlint_job.py" not in c12 and "reportlint_job.py" not in extra and "reportlint_job.py" not in end
+
+
+def test_g1_names_the_configured_integration_branch():
+    """m7-switch20a: the hint is built from tools/branches.py's setting at import."""
+    import os
+    import subprocess
+    root = Path(__file__).resolve().parents[1]
+    code = "import sys; sys.path.insert(0, 'tools'); import reportlint; print(reportlint.HOW_TO_CLEAR['G1'])"
+    out = subprocess.run([sys.executable, "-c", code], cwd=root, env={**os.environ, "MML_INTEGRATION_BRANCH": "some-int"},
+                         capture_output=True, text=True, check=True).stdout
+    assert "`git merge --no-edit some-int`" in out and "mml1-" not in out

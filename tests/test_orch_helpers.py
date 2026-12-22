@@ -86,7 +86,8 @@ def test_lanerebuild_preserves_tip_tree_metadata_and_worktree(tmp_path):
 
 
 @pytest.mark.parametrize('name', ['fixround.sh', 'fixround-sol.sh'])
-def test_fixround_writes_brief_with_stub_queue_only(name, tmp_path):
+def test_fixround_writes_brief_with_stub_queue_only(name, tmp_path, monkeypatch):
+    monkeypatch.setenv('MML_INTEGRATION_BRANCH', 'some-int')
     repo = tmp_path / 'repo'
     team = repo / '.team'
     (team / 'orch').mkdir(parents=True)
@@ -105,15 +106,36 @@ def test_fixround_writes_brief_with_stub_queue_only(name, tmp_path):
     assert result.returncode == 0, result.stderr
     brief = (team / 'm7-demo-r1-task.md').read_text()
     assert 'Repair the named finding.' in brief
-    assert 'git merge --no-edit mml1-1.0' in brief
+    assert '`git merge --no-edit some-int`' in brief and 'a commit subject on some-int' in brief
+    assert 'commit subject on some-int' in (team / 'm7-demo-r1-review-task.md').read_text()
     assert 'never demote' in brief
     assert 'make mergetests-range BASE=<BASE>' in brief  # [C7] in both scripts (slcmd1 review P3 6)
     calls = (repo / 'queue-calls').read_text().splitlines()
     assert len(calls) == 2 and all(line.startswith('add mml-m7-demo-r1') for line in calls)
+    # the review's model is an alias without a version, so a model switch keeps finding a reviewer (m7-switch20a)
+    assert f"--model {'opus' if name == 'fixround-sol.sh' else 'codex'} --role review" in calls[1]
     before = (team / 'm7-demo-r1-task.md').read_bytes()
     assert run(name, *args, cwd=tmp_path, env=env).returncode != 0
     assert (team / 'm7-demo-r1-task.md').read_bytes() == before
     assert (repo / 'queue-calls').read_text().splitlines() == calls
+
+
+@pytest.mark.parametrize('name', ['fixround.sh', 'fixround-sol.sh'])
+def test_fixround_stops_when_the_integration_branch_cannot_be_read(name, tmp_path):
+    """tools/branches.py exits 2 on a malformed setting: no brief, no queue call."""
+    repo = tmp_path / 'repo'
+    (repo / '.team/orch').mkdir(parents=True)
+    bin_dir = tmp_path / 'bin'
+    bin_dir.mkdir()
+    queue = bin_dir / 'servbot'
+    queue.write_text('#!/bin/bash\n[[ $1 == show ]] && exit 1\necho "$*" >> "$MML_REPO/queue-calls"\n')
+    queue.chmod(0o755)
+    work = tmp_path / 'work.md'
+    work.write_text('Repair.\n')
+    env = {**os.environ, 'MML_REPO': str(repo), 'PATH': str(bin_dir) + os.pathsep + os.environ['PATH'], 'MML_INTEGRATION_BRANCH': 'bad..ref'}
+    result = run(name, 'demo', 'lane3', repo, 'mml-coder3', 'lane3', '.team/review.md', '100', work, cwd=tmp_path, env=env)
+    assert result.returncode == 2 and 'invalid integration branch' in result.stderr
+    assert not (repo / 'queue-calls').exists() and not list((repo / '.team').glob('m7-*'))
 
 
 @pytest.mark.parametrize('name', ['fixround.sh', 'fixround-sol.sh'])
