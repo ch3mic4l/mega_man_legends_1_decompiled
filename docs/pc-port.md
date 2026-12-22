@@ -2616,9 +2616,9 @@ within 8 passes, and why. `tools/pc/flicker_report.py FILE` sums a log up. Not t
   and `model_tables.c`, which name the object being drawn, its depth, and each face or object left out. It writes no game memory:
   `tests/test_pc_flickcap.py` compares the RAM hash at 14 loads of a new game with the capture on and off.
 - **`P` line, one per pass:** moment, vblank, the buffer shown and the one drawn into, the table walked and the pass that built it, counts of
-  packets, primitives, `dropped_size`, clamped vertices, near rejects (objects, model faces), faces culled with a corner too near to project, tile
-  lists cut short, model faces rejected as off screen though their box is on it, order changes, detail-level switches (and those that
-  went back), pixels nothing painted, and flicker pixels by cause.
+  packets, primitives, `dropped_size`, clamped vertices, polygons torn by the drawing offset (`wrap_prims`), near rejects (objects, model
+  faces), faces culled with a corner too near to project, tile lists cut short, model faces rejected as off screen though their box is on it,
+  order changes, detail-level switches (and those that went back), pixels nothing painted, and flicker pixels by cause.
 - **`timing` column:** `D` the shown buffer is the one drawn into, `W` it is not the one of the last picture, `S` no change of buffer, `T` the
   table walked is not the one the last pass built; `-` in step.
 - **`F` line, one per patch of 24 pixels or more** that came back: the passes, pixels, cause, box, what was there and what stood there instead

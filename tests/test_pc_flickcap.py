@@ -52,10 +52,22 @@ def test_each_cause(program, tmp_path, scene):
     assert all(p["flicker_px"][scene] >= 1900 and sum(p["flicker_px"].values()) == p["flicker_px"][scene] for p in late)
     assert all((p["order_changes"] > 0) == (scene == "order") for p in late)
     assert all(p["level_switches"] == p["level_bounces"] == (scene == "level") for p in late)
+    assert all(p["wrap_prims"] == 0 for p in late)
     assert {p["dropped_size"] for p in late} == ({0, 1} if scene == "size" else {0})
     for column, name in (("face_near", "facenear"), ("list_cull", "list"), ("obj_near", "objnear"), ("face_screen", "screen")):
         assert {p[column] for p in late} == ({0, 1} if scene == name else {0}), column
     assert all(p["timing"] == "-" and p["overflow"] == p["holes"] == p["camera_moved"] == 0 for p in late)
+
+
+@needs_build
+def test_a_wall_torn_by_the_drawing_offset(program, tmp_path):
+    """Nothing in the picture changes but the buffer: at y 760 to 780 the wall is below the screen, plus the lower buffer's 256 it wraps at 1024."""
+    log = play(program, tmp_path, "wrap")
+    assert {f.cause for f in log.flicks} == {"wrap"} and {f.back for f in log.flicks} == set(range(4, 13))
+    assert {f.box for f in log.flicks} == {(100, 0, 149, 239)}
+    late = [p for p in log.passes if p["pass"] >= 5]
+    assert all(p["wrap_prims"] == (p["area"] == "0,256") and p["dropped_size"] == p["order_changes"] == 0 for p in late)
+    assert all(p["flicker_px"]["wrap"] == 12000 and p["timing"] == "-" for p in late)
 
 
 @needs_build
@@ -88,7 +100,7 @@ def test_pass_range(program, tmp_path):
 
 
 def test_report_names_the_runs(tmp_path, capsys):
-    row = "P\t{}\t12+{}\t9\t9\t0,0\t1\t0,256\t80000000\t1\t-" + "\t0" * 17 + "\t" + ",".join(["0"] * 14)
+    row = "P\t{}\t12+{}\t9\t9\t0,0\t1\t0,256\t80000000\t1\t-" + "\t0" * 18 + "\t" + ",".join(["0"] * 15)
     lines = [flicker_report.HEADER] + [row.format(p, p) for p in range(1, 21)]
     lines += [f"F\t{p}\t{p - 1}\t500\tsize\tsize\tcover\t1,2-30,40\ttile:202:2c:0,0-63,63\tnothing" for p in (3, 4, 5, 15)]
     log = tmp_path / "x.tsv"
@@ -101,7 +113,7 @@ def test_report_names_the_runs(tmp_path, capsys):
 
 
 def test_report_names_two_pictures_taking_turns(tmp_path, capsys):
-    row = "\t".join(["P", "{0}", "12+{0}", *["0"] * 7, "-", *["0"] * 17, ",".join(["0"] * 14)])
+    row = "\t".join(["P", "{0}", "12+{0}", *["0"] * 7, "-", *["0"] * 18, ",".join(["0"] * 15)])
     lines = [flicker_report.HEADER] + [row.format(p) for p in range(1, 41)]
 
     def moved(back, out, px):

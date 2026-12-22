@@ -14,13 +14,13 @@ import argparse
 from collections import Counter, defaultdict, namedtuple
 import sys
 
-COLUMNS = ("pass moment vblank disp_vblank disp disp_sets area table built timing packets prims dropped_size sat_vertices sat_prims obj_near "
+COLUMNS = ("pass moment vblank disp_vblank disp disp_sets area table built timing packets prims dropped_size sat_vertices sat_prims wrap_prims obj_near "
            "face_near cull_sat list_sat list_cull face_screen order_changes level_switches level_bounces camera_moved holes overflow "
            "flicker_px").split()
-CAUSES = "order cover size objnear facenear cull list screen level split srcgone gone moved shade".split()
+CAUSES = "order cover size objnear facenear cull list screen level split srcgone gone moved shade wrap".split()
 TEXT = {"moment", "disp", "area", "table", "timing"}
 HEADER = "#P\tpass\t"
-COUNTS = ["dropped_size", "sat_vertices", "obj_near", "face_near", "cull_sat", "list_cull", "list_sat", "face_screen", "order_changes",
+COUNTS = ["dropped_size", "sat_vertices", "wrap_prims", "obj_near", "face_near", "cull_sat", "list_cull", "list_sat", "face_screen", "order_changes",
           "level_switches", "level_bounces", "holes", "overflow"]
 
 Flick = namedtuple("Flick", "back out px cause cause_out cause_back box was instead")

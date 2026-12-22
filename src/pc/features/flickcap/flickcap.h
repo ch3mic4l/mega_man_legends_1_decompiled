@@ -15,6 +15,8 @@
  *   order   P was painted here again and Q over it, and Q lay under P before: the two swapped places in the ordering table
  *   cover   P was painted here again, and Q, not under it before, over it
  *   size    P was sent and the GPU refused it: an edge over 1023 x 511
+ *   wrap    P or Q was a polygon torn apart by the drawing offset: a corner's position plus the offset left the GPU's 11 bits and came out at
+ *           the other end (R14 of docs/pc-redux.md), after the size check had passed the polygon. Only the lower buffer's offset of 256 does it
  *   objnear facenear cull list screen   the game left P out (PC_DRAW_* of include/pc_hooks.h); cull and list-with-`sat` with a corner too near to project
  *   level   P's map cell or map model changed its detail level
  *   split   P's face was cut into smaller ones, or put together again
@@ -23,7 +25,7 @@
  *   shade   P is still on top with another colour (camera still) */
 enum {
     PC_FLICK_NONE, PC_FLICK_ORDER, PC_FLICK_COVER, PC_FLICK_SIZE, PC_FLICK_OBJNEAR, PC_FLICK_FACENEAR, PC_FLICK_CULL, PC_FLICK_LIST, PC_FLICK_SCREEN,
-    PC_FLICK_LEVEL, PC_FLICK_SPLIT, PC_FLICK_SRCGONE, PC_FLICK_GONE, PC_FLICK_MOVED, PC_FLICK_SHADE, PC_FLICK_CAUSES
+    PC_FLICK_LEVEL, PC_FLICK_SPLIT, PC_FLICK_SRCGONE, PC_FLICK_GONE, PC_FLICK_MOVED, PC_FLICK_SHADE, PC_FLICK_WRAP, PC_FLICK_CAUSES
 };
 
 #define PC_FLICK_BACK 8     /* a change undone within this many passes is flicker */

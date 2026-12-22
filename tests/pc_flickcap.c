@@ -85,6 +85,10 @@ static int build(const char *scene, u32 pass) {
         back();
         source(PC_DRAW_TILE, 0x202, 0x1000);
         quad(RED, 100, odd ? -500 : -300, 150, 140, 0, 63);
+    } else if (strcmp(scene, "wrap") == 0) {     /* the same picture every pass, a wall far below the screen: the offset of the lower buffer tears it */
+        back();
+        source(PC_DRAW_TILE, 0x202, 0x1000);
+        quad(RED, 100, 760, 150, 780, 0, 63);
     } else if (strcmp(scene, "facenear") == 0 || strcmp(scene, "screen") == 0) {
         back();
         source(PC_DRAW_MODEL, 0x5000, 0x400);

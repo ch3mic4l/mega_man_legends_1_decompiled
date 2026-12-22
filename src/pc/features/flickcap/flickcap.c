@@ -26,7 +26,7 @@
 #define COLOUR_STEP 6       /* a sum of 5-bit channel differences under this is not a visible change */
 
 static const char *const cause_name[PC_FLICK_CAUSES] = {
-    "none", "order", "cover", "size", "objnear", "facenear", "cull", "list", "screen", "level", "split", "srcgone", "gone", "moved", "shade",
+    "none", "order", "cover", "size", "objnear", "facenear", "cull", "list", "screen", "level", "split", "srcgone", "gone", "moved", "shade", "wrap",
 };
 static const char *const kind_name[] = {"other", "tile", "model", "object", "sprite", "shadow", "player"};
 
@@ -34,6 +34,7 @@ typedef struct {
     u32 key, id;
     u8 kind, cmd, dropped, verdict;     /* verdict: why the key is missing from the next picture, PC_FLICK_NONE until asked */
     u8 u0, v0, u1, v1;                  /* the box of the texture coordinates */
+    u8 wrapped;                         /* torn apart by the drawing offset */
 } Prim;
 
 typedef struct {
@@ -99,7 +100,7 @@ static struct {
     /* the pass under way */
     u32 pass, cd, since, top_vblank;
     u32 disp_x, disp_y, disp_vblank, disp_sets, area_tl, area_br;
-    u32 walk_table, packets, sat_vertices, sat_prims, dropped, dropped_seen, over;
+    u32 walk_table, packets, sat_vertices, sat_prims, wrap_prims, dropped, dropped_seen, over;
     u32 last_area, last_disp;
     int have_area;
     int walked;
@@ -129,6 +130,33 @@ static int at_edge(u32 xy) {        /* a screen position the GTE clamped: -1024 
     u32 x = xy & 0x7FFu, y = (xy >> 16) & 0x7FFu;
 
     return x == 0x400u || x == 0x3FFu || y == 0x400u || y == 0x3FFu;
+}
+
+static s32 sext11(u32 v) {
+    return (s32)((v & 0x7FFu) ^ 0x400u) - 0x400;
+}
+
+/* a triangle the GPU's size check passes, whose corners it then puts at different ends: a corner plus the drawing offset left the 11 bits and
+ * came out 2048 further up or left, another did not (gpu_soft.c, tri_too_big and add_offset). `offset` is the E5h word */
+static int torn(const u32 *corner, u32 offset) {
+    s32 jump[3][2], at[3][2];
+    u32 i, k;
+
+    for (i = 0; i < 3; i++) {
+        for (k = 0; k < 2; k++) {
+            s32 sum = (at[i][k] = sext11(corner[i] >> (k * 16u))) + sext11(offset >> (k * 11u));
+
+            jump[i][k] = sum - sext11((u32)sum);
+        }
+    }
+    for (i = 0; i < 3; i++) {
+        const s32 *p = at[i], *q = at[(i + 1u) % 3u];
+
+        if (p[0] - q[0] > 1023 || q[0] - p[0] > 1023 || p[1] - q[1] > 511 || q[1] - p[1] > 511) {
+            return 0;       /* refused */
+        }
+    }
+    return memcmp(jump[0], jump[1], sizeof(jump[0])) != 0 || memcmp(jump[0], jump[2], sizeof(jump[0])) != 0;
 }
 
 static u32 level_of(int kind, int depth) {
@@ -294,7 +322,8 @@ static void add_prim(const u32 *w, u32 count) {
     u32 cmd = w[0] >> 24, i, idx = 1, nv, src, h, n_sat = 0;
     int tex = (cmd & 4u) != 0, gouraud = (cmd & 0x10u) != 0;
     Prim *q;
-    u32 key, tpage = 0;
+    u32 key, tpage = 0, corner[4];
+    GpuSoftEnv env;
 
     gpu_soft_set_history_id(0);
     if (cmd < 0x20u || cmd > 0x7Fu) {
@@ -321,7 +350,8 @@ static void add_prim(const u32 *w, u32 count) {
             if (idx + (u32)tex >= count) {
                 break;
             }
-            n_sat += (u32)at_edge(w[idx++]);
+            corner[i] = w[idx++];
+            n_sat += (u32)at_edge(corner[i]);
             if (tex) {
                 u32 u = w[idx] & 0xFFu, v = (w[idx] >> 8) & 0xFFu;
 
@@ -334,6 +364,8 @@ static void add_prim(const u32 *w, u32 count) {
             }
         }
         key = mix(key, tpage);
+        gpu_soft_env(&env);
+        q->wrapped = (u8)((i > 2 && torn(corner, env.e[4])) || (i > 3 && torn(corner + 1, env.e[4])));
     } else if (cmd >= 0x60u && tex && count > 2) {
         key = mix(key, w[2]);
         q->u0 = q->u1 = (u8)w[2];
@@ -342,6 +374,7 @@ static void add_prim(const u32 *w, u32 count) {
     q->key = key != 0 ? key : 1;
     c.sat_vertices += n_sat;
     c.sat_prims += n_sat != 0;
+    c.wrap_prims += q->wrapped;
     h = q->key & (SLOTS - 1u);
     while (p->slot[h] != 0 && p->prim[p->slot[h] - 1u].key != q->key) {
         h = (h + 1u) & (SLOTS - 1u);
@@ -425,7 +458,7 @@ static int inside(const Prim *a, const Prim *b) {
 }
 
 static int reject_fits(const Reject *r, const Prim *p) {
-    Prim box = {0, 0, 0, 0, 0, 0, 255, 255, 0, 0};
+    Prim box = {0, 0, 0, 0, 0, 0, 255, 255, 0, 0, 0};
     u32 i;
 
     if (r->id != p->id || r->kind != p->kind) {
@@ -492,6 +525,9 @@ static int under(const Picture *p, uint64_t h, u32 key) {
 }
 
 static u8 why(Prim *p, const Prim *q, uint64_t was, uint64_t now) {
+    if ((p != NULL && p->wrapped) || (q != NULL && q->wrapped)) {
+        return PC_FLICK_WRAP;
+    }
     if (p == NULL) {
         return PC_FLICK_COVER;      /* nothing was painted here before */
     }
@@ -536,6 +572,9 @@ static void add_event(const Pixel *o, u8 back, u32 q, u32 x, u32 y) {
 
 /* the change that explains a flicker: when P only got covered or moved off, the reason Q left again. P moved off and came back over Q: motion */
 static u8 main_cause(u8 out, u8 back) {
+    if (out == PC_FLICK_WRAP || back == PC_FLICK_WRAP) {
+        return PC_FLICK_WRAP;
+    }
     if (out == PC_FLICK_MOVED && back == PC_FLICK_COVER) {
         return PC_FLICK_MOVED;
     }
@@ -555,7 +594,7 @@ static void compare(u32 *px_by_cause) {
         Pixel *o = &c.change[i];
         u8 back;
 
-        if (ka == kb) {
+        if (ka == kb && (a == NULL || a->wrapped == b->wrapped)) {
             if (!still) {
                 c.shade[i].pass = 0;
                 continue;
@@ -693,9 +732,10 @@ static void end_pass(void) {
     }
     timing[nt] = 0;
     if (log) {
-        int bad = fprintf(c.f, "P\t%u\t%u+%u\t%u\t%u\t%u,%u\t%u\t%u,%u\t%x\t%u\t%s\t%u\t%u\t%u\t%u\t%u\t%u\t%u\t%u\t%u\t%u\t%u\t%u\t%u\t%u\t%d",
+        int bad = fprintf(c.f, "P\t%u\t%u+%u\t%u\t%u\t%u,%u\t%u\t%u,%u\t%x\t%u\t%s\t%u\t%u\t%u\t%u\t%u\t%u\t%u\t%u\t%u\t%u\t%u\t%u\t%u\t%u\t%u\t%d",
                           c.pass, c.cd, c.since, c.top_vblank, c.disp_vblank, c.disp_x, c.disp_y, c.disp_sets, c.cur->area_x, c.cur->area_y,
                           (unsigned)c.walk_table, b->pass, nt != 0 ? timing : "-", c.packets, c.cur->nprim, c.dropped, c.sat_vertices, c.sat_prims,
+                          c.wrap_prims,
                           b->count[PC_DRAW_OBJECT_NEAR], b->count[PC_DRAW_FACE_NEAR], b->count[PC_DRAW_FACE_CULL], b->sat[PC_DRAW_LIST_CULL],
                           b->count[PC_DRAW_LIST_CULL], b->count[PC_DRAW_FACE_SCREEN], swaps, switches, bounces, c.prev->camera != c.cur->camera) < 0;
 
@@ -759,7 +799,7 @@ static void on_top(const PcPassEvent *ev) {
     c.cd = ev->cd;
     c.since = ev->since;
     c.top_vblank = pc_clock_vblanks();
-    c.disp_sets = c.packets = c.sat_vertices = c.sat_prims = c.dropped = c.over = c.walk_table = 0;
+    c.disp_sets = c.packets = c.sat_vertices = c.sat_prims = c.wrap_prims = c.dropped = c.over = c.walk_table = 0;
     c.walked = 0;
 }
 
@@ -809,7 +849,7 @@ int pc_flickcap_start(FILE *f, const u32 *table, u32 first, u32 last, char *err,
     packet_addr = ~0u;
     gpu_soft_stats(&s);
     c.dropped_seen = s.dropped_size;
-    fprintf(f, "#P\tpass\tcd+since\tvblank\tdisp_vblank\tdisp\tdisp_sets\tarea\ttable\tbuilt\ttiming\tpackets\tprims\tdropped_size\tsat_vertices\tsat_prims\t"
+    fprintf(f, "#P\tpass\tcd+since\tvblank\tdisp_vblank\tdisp\tdisp_sets\tarea\ttable\tbuilt\ttiming\tpackets\tprims\tdropped_size\tsat_vertices\tsat_prims\twrap_prims\t"
                "obj_near\tface_near\tcull_sat\tlist_sat\tlist_cull\tface_screen\torder_changes\tlevel_switches\tlevel_bounces\tcamera_moved\tholes\toverflow\t"
                "flicker_px(");
     for (u32 i = 1; i < PC_FLICK_CAUSES; i++) {
