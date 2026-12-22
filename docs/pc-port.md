@@ -2353,15 +2353,26 @@ a new option joins by itself; the test stops until `src/pc/features/options/opti
 * **changes time:** the same state at the marks of the routes, the waits left out.
 * **changes play:** its own tests, named there.
 
-A row is held to the weakest kind of its options, and its drawing options are also taken out once: the rest has to run the same on every pass.
+A row of several options is compared with less of itself: without its drawing options (the rest has to run the same on every pass), without
+those and the ones that change time (the same state at the marks), and without each option in turn, where something has to change, or the others
+have switched it off. It may drop no more sound than the defaults and its own options alone. A row that `changes play` is not held to what a
+mark shows.
 The routes and their marks are `config/pc_options_routes.yaml`. Every press and mark is a `cd:N+K` moment ("Scripted input"), because a run
 that loads faster is at another pass at the same place of the game. A mark also says what the route shows there (`"cd:11+300 area=2"`), checked in
 every run, the defaults too. What a wait moves is left out of the comparison: everywhere (`waits:`), or at named marks of one route
 (`unequal:`), a field or bytes of the player's or the game's record (`player+0xA..0xB`), each with its reason. The recorder (`tools/pc/optionpairs_observer.c`) is linked into the built
 program; it hashes the memory at every top of the frame loop and reads every 31st picture back from the window.
 
-**It does not see** the values inside a range (ends and default only), three options that fail only together where no row holds all three, the
-graphics card (SDL's dummy driver), device sound, changing an option during play, and any place of the game no route visits.
+**It does not see:**
+
+* the values inside a range (ends and default only), and three options that fail only together where no row holds all three;
+* whether a picture is the right one: only that a drawing option changes some picture, somewhere on the routes, also beside the others;
+* at the marks of an option that changes time, the rest of the memory (it holds the clocks): compared are the story flags, the stages' piece
+  states, the player's and the game's records, the list of enemies and actors (kind, life, place, step) and the state line. Of the sound only
+  whether anything is heard in the second before a mark, and what was dropped;
+* two options that change play, beyond a clean run: the tests an entry names run with that option alone;
+* the graphics card (SDL's dummy driver), device sound, changing an option during play, and any place of the game no route visits.
+
 Tests: `tests/test_optionpairs.py`, with two wrong options (`tests/data/optionpairs_mutant.c`) that the tool has to find.
 
 ## FSR 1

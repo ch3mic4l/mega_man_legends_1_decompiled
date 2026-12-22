@@ -3,6 +3,7 @@
  * a player's run, the same in every run of the tool: the window does not wait for real time, and the play timer counts the game's own clock. */
 #include "clock.h"
 #include "hooks.h"
+#include "jev_foe.h"
 #include "jev_link.h"
 #include "kernel.h"
 #include "runtime.h"
@@ -21,6 +22,8 @@
 extern u8 Sce_flag[], Stage_choice_words[]; /* what a save keeps of the story: the flags and the stages' piece states */
 extern u8 Player_work[], Game_work[]; /* the player's record; the game's (items, money, what a save keeps of it) */
 extern u32 Start_menu_step[]; /* its first byte: the page of the START screen */
+extern u8 D_8009F108[], Pool_class40_records[]; /* the enemies and other actors of the stage, and the big ones: as jev_link.c reads them */
+extern u32 Pool_class20_in_use, Pool_class40_in_use;
 #define SCE_FLAG_BYTES 0x100
 #define PLAYER_BYTES 0x5F4
 #define GAME_BYTES 0x210
@@ -93,17 +96,19 @@ static void start(void) {
 
 void __real_pc_jev_top(const PcPassEvent *ev);
 void __wrap_pc_jev_top(const PcPassEvent *ev) {
-    char text[1024];
+    char text[1024], foes[4096] = "foes=";
 
     if (out == NULL) start();
     if (optionpairs_mutant) optionpairs_mutant(ev);
     pc_jev_state_text(text, sizeof(text));
+    jev_recs_text(foes, sizeof(foes), 'f', D_8009F108, JEV_FOE_POOL_RECORDS, JEV_FOE_POOL_STRIDE, Pool_class20_in_use);
+    jev_recs_text(foes, sizeof(foes), 'b', Pool_class40_records, JEV_FOE_POOL3_RECORDS, JEV_FOE_POOL3_STRIDE, Pool_class40_in_use);
     fprintf(out, "P pass=%u vblank=%u cd=%u since=%u ram=%016" PRIx64 " pad=%016" PRIx64 " flags=%016" PRIx64 " pieces=%016" PRIx64
-            " player=%016" PRIx64 " game=%016" PRIx64 " pictures=%016" PRIx64 " start=%u %s\n", ev->pass, pc_clock_vblanks(), ev->cd, ev->since, hash(ps1ram, PS1_RAM_SIZE, 1),
+            " player=%016" PRIx64 " game=%016" PRIx64 " pictures=%016" PRIx64 " start=%u %s %s\n", ev->pass, pc_clock_vblanks(), ev->cd, ev->since, hash(ps1ram, PS1_RAM_SIZE, 1),
             hash(PS1_P(const u8, PS1_SCRATCH_BASE), PS1_SCRATCH_SIZE, 1), hash(Sce_flag, SCE_FLAG_BYTES, 1),
             hash(Stage_choice_words, STAGE_CHOICE_BYTES, 1), hash(Player_work, PLAYER_BYTES, 1),
             hash(Game_work + GAME_FRAMES + 4, GAME_BYTES - GAME_FRAMES - 4, hash(Game_work, GAME_FRAMES, 1)), pictures_hash,
-            (unsigned)(Start_menu_step[0] & 0xFF), text);
+            (unsigned)(Start_menu_step[0] & 0xFF), foes, text);
     if (marked(ev)) { /* the two records themselves, so that a difference has an offset */
         bytes("player", Player_work, PLAYER_BYTES);
         bytes("game", Game_work, GAME_BYTES);
