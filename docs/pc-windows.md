@@ -491,5 +491,6 @@ Run natively at `e0134dab17`, programs built for the task's own folders:
   hash stays the same, a second start does not import again, and a read-only, missing, busy or wrong-size 1.0 card behaves as
   `docs/playing.md` says. Settings, both cards and the disc work in folders with a space and letters outside ASCII.
 
-Letters outside the PC's own code page failed before `utf8.manifest`. The real 1.0.1 program beside 2.0 (`--old`) is a separate check: the
-runs above were made without it. Not covered: a pad in the hand, the launcher window, a CUE disc named by a `\` or drive path.
+Letters outside the PC's own code page failed before `utf8.manifest`. The runs above were made without the real 1.0.1 program. With it
+(`--old`, m7-testbuild20a, the release program of `d9ee8aa76b`), 34 checks pass: 1.0.1, 2.0 and 1.0.1 again start on one set of folders, neither
+changes the other's files, and 1.0.1 warns about nothing of 2.0's. Not covered: a pad in the hand, the launcher window, a CUE disc named by a `\` or drive path.
