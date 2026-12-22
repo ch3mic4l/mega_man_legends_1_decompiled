@@ -135,7 +135,11 @@ def test_a_line_both_changed_with_one_side_taken_is_listed(repo, capsys):
     ("assert n == 25  # x\n", "assert n == 26  # x\n", "assert n == 27  # x\n", "assert n == 28  # x\n"),       # a count made again
     ('"id.c",\n', '"id.c", "a/draw.c", "b/over.c",\n"b/font.c",\n', '"id.c", "f/scale.c",\n', '"id.c", "f/scale.c",\n"a/draw.c", "b/over.c", "b/font.c",\n'),
     ("int a;\n", "int a;\ndraw(v, r, o);\n", "int a;\nyours\n", "int a;\nif (k == 0) draw(v, r, o);  /* the other presenter has no such layer yet */\nyours\n"),
-], ids=["list", "taken out", "wrapped", "count", "list wrapped anew", "in a longer line"])
+    ("# 66 = all the objects of the plan\n", "# 67 = all the objects of the plan + aim\n", "# 68 = all the objects of the plan + input\n",
+     "# 69 = all the objects of the plan + aim + input\n"),
+    ("* 1. a slot of the table sets the features up\n", "* 1. a slot of the option table sets the features up first\n", "yours\n",
+     "* 1. the slot of the option table sets the features up first\n"),
+], ids=["list", "taken out", "wrapped", "count", "list wrapped anew", "in a longer line", "comment and count", "comment"])
 def test_a_line_the_resolution_combined_is_only_counted(repo, capsys, old, one, two, result):
     code, out = both_changed(repo, capsys, old, one, two, result)
     assert code == 0 and "0 finding(s)" in out, out
@@ -151,10 +155,23 @@ def test_a_line_the_resolution_combined_is_only_counted(repo, capsys, old, one, 
     ("line 5\n", "line 5\nset(c);\n", "line 5\nyours\n", "line 5\nyours\nset(\n" + "".join(f"d{i},\n" for i in range(12)) + "c);\n", "set(c);"),    # its words far apart
     ("line 5\n", "line 5\nset(c);\nset(c, c);\n", "line 5\nyours\n", "line 5\nset(c, d);\nyours\n", "set(c, c);"),    # one copy for two lines
     ("line 5\n", "line 5\nset(c);\n", "line 5\nset(d);\n", "line 5\nset(d, 5);\nuse(c, 6, 7, 8);\n", "set(c);"),    # the other side's own word
-], ids=["word", "taken out", "sign", "order", "address", "another line", "far apart", "copies", "other's word"])
+    ("set(a, x);\n", "set(a, c);\n", "set(a, x);\nyours\n", "set(a,\nc, x);\nyours\n", "set(a, c);"),    # wrapped anew, the word taken out is back
+    ("use(c);\nset(a);\n", "use(a);\nset(c);\n", "use(c);\nset(a);\nyours\n", "use(c);\nset(a);\nyours\n", "set(c);"),    # words changed places
+    ("# a b c d e f\n", "# a b c d e f mine\n", "# a b c d e f yours\n", "# x y\n", "# a b c d e f mine"),    # a new comment, not alike
+    ("# a b c d e f\n", "# a b c d e f mine\n", "# a b c d e f yours\n", "# a b c d e f yours\n", "# a b c d e f mine"),    # alike, the other side's
+    ("# a b c d e f\n", "# a b c d e f mine\n", "# a b c d e f yours\n", "a b c d e f g\n", "# a b c d e f mine"),    # alike, but no comment
+    ("f(a b c d e f)\n", "f(a b c d e f mine)\n", "f(a b c d e f yours)\n", "# f(a b c d e f x)\n", "f(a b c d e f mine)"),    # code made a comment
+], ids=["word", "taken out", "sign", "order", "address", "another line", "far apart", "copies", "other's word", "wrapped, taken out",
+        "places", "comment not alike", "comment, other side", "comment to code", "code to comment"])
 def test_a_new_line_without_this_side_s_change_is_a_loss(repo, capsys, old, one, two, result, lost):
     code, out = both_changed(repo, capsys, old, one, two, result)
     assert code == 1 and f"    {lost}\n" in out, out
+
+
+def test_a_heading_is_no_comment(repo, capsys):
+    f = lambda end: {"a.md": f"# a b c d e f {end}\n"}  # noqa: E731
+    code, out = merged(repo, capsys, f(""), f("mine"), f("yours"), f("x"))
+    assert code == 1 and "    # a b c d e f mine\n" in out and "    # a b c d e f yours\n" in out
 
 
 def test_copies_are_counted(repo, capsys):
@@ -165,9 +182,10 @@ def test_copies_are_counted(repo, capsys):
 
 def test_a_base_copy_the_other_side_took_out_is_not_asked_for(repo, capsys):
     base = {"a.c": "end x\n" + BODY}
-    code, _ = merged(repo, capsys, base, {"a.c": "end x\n" + BODY + "end x\n"}, {"a.c": edit("line 11\n", "yours\n")},
-                     {"a.c": edit("line 11\n", "yours\n") + "end x\n"})
-    assert code == 0
+    b, _p1, _p2, m = three(repo, base, {"a.c": "end x\n" + BODY + "end x\n"}, {"a.c": edit("line 11\n", "yours\n")},
+                           {"a.c": edit("line 11\n", "yours\n") + "end x\n"})
+    code, out = run(repo, capsys, "--range", f"{b}..{m}", "--table")
+    assert code == 0 and "| a.c |" not in out                       # not even as superseded
 
 
 def test_a_line_the_other_side_had_and_replaced_is_superseded(repo, capsys):
@@ -244,7 +262,10 @@ def test_renames(repo, capsys):
 def test_renames_do_not_depend_on_the_configuration(repo, capsys):
     repo.git("config", "merge.renames", "false")
     more = LONG + "mine 1\n"
-    assert merged(repo, capsys, {"old.c": LONG}, {"new.c": LONG}, {"old.c": more}, {"new.c": more})[0] == 0
+    args = ({"old.c": LONG}, {"new.c": LONG}, {"old.c": more})
+    assert merged(repo, capsys, *args, {"new.c": more})[0] == 0
+    code, out = merged(repo, capsys, *args, {"new.c": LONG})
+    assert code == 1 and "new.c: parent 2 added 1 line(s)" in out and "1 finding(s)" in out
 
 
 def test_a_binary_file_both_changed(repo, capsys):
@@ -299,6 +320,10 @@ def test_a_criss_cross_merge_is_read_against_every_base(repo, capsys):
     root, m = criss_cross(repo, "yours\n")
     code, out = run(repo, capsys, "--range", f"{root}..{m}")
     assert code == 1 and "3 merge(s) read, 1 finding(s)" in out and "    mine\n" in out
+    # each base lacks a line the other one has: what the base that asks for most says counts, whichever comes last
+    p1, p2 = repo.git("rev-parse", f"{m}^1", f"{m}^2").split()
+    code, out = run(repo, capsys, "--range", f"{root}..{repo.commit({'a.c': BODY}, p1, p2)}")
+    assert code == 1 and "    ex\n" in out and "    why\n" in out
     root, m = criss_cross(repo, "mine\nyours\n")
     assert run(repo, capsys, "--range", f"{root}..{m}")[0] == 0
 
@@ -367,7 +392,7 @@ def test_a_reason_in_a_later_commit_names_the_merge(repo, capsys):
     assert run(repo, capsys, "--range", f"{m}..{tip}")[0] == 0
     wrong = repo.commit({"a.c": TWO}, m, msg=f"why\n\nMerge-dropped: {m[:12]} b.c: {WHY}")
     code, out = run(repo, capsys, "--range", f"{m}..{wrong}")
-    assert code == 1 and "reason for b.c" in out and "lost nothing there" in out
+    assert code == 1 and "reason for b.c" in out and "lost nothing there" in out and "1 finding(s)" in out     # its own losses: the base's
 
 
 def test_a_reason_for_a_file_without_a_loss_is_a_finding(repo, capsys):
@@ -434,4 +459,16 @@ def test_output_in_another_form_is_a_gap(repo, capsys, monkeypatch, child, text)
     real = subprocess.run
     monkeypatch.setattr(subprocess, "run", lambda cmd, *a, **k: subprocess.CompletedProcess(cmd, 0, text, b"") if child in cmd
                         else real(cmd, *a, **k))
+    assert run(repo, capsys, "--range", f"{b}..{m}")[0] == 3
+
+
+@pytest.mark.parametrize("cut", [lambda out: out[:-1], lambda out: out[:12] + out[out.index(b"\0"):]], ids=["no end", "short id"])
+def test_a_tree_id_or_an_ending_in_another_form_is_a_gap(repo, capsys, monkeypatch, cut):
+    b, _p1, _p2, m = three(repo, *LOST)
+    real = subprocess.run
+
+    def changed(cmd, *a, **k):
+        r = real(cmd, *a, **k)
+        return subprocess.CompletedProcess(cmd, r.returncode, cut(r.stdout), r.stderr) if "merge-tree" in cmd else r
+    monkeypatch.setattr(subprocess, "run", changed)
     assert run(repo, capsys, "--range", f"{b}..{m}")[0] == 3

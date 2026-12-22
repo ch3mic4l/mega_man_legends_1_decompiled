@@ -594,6 +594,11 @@ def test_code_commit_gate_argv_is_recognised_exactly():
     assert gate.code_commit_gate(code_gate_argv(body=merge("c" * 40))) is None                  # the check of another commit
 
 
+def test_a_tip_s_mergeloss_check_runs_in_the_code_half():
+    step = ("mergeloss", "x")
+    assert gate.split_routes([step, ("make hygiene", "y")]) == ([("make hygiene", "y")], [gate.CODE_BUILD, step])
+
+
 def test_a_merge_commit_s_mergeloss_check_runs_in_the_code_half():
     checks = [("make check", gate.MAKE_CHECK), gate.GUARD_STEP, gate.merge_step(R), ("x", "x")]
     got, _why = gate.plan("commit", checks, R, "auto", resolve=lambda _r: SNAP, paths=["tools/x.py"], headers=[], entry=lambda _r: ENTRY_NOW)

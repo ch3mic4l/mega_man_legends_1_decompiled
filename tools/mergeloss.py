@@ -18,6 +18,8 @@ A lost line is still listed when the other parent has it in another form (both c
               nothing it took out; or that differs from this parent's line in plain numbers alone (a count made again); or the
               resolution wrapped or mixed the lines anew and the file has every word this parent's line put in, as often as both
               parents' changes together ask for
+  reworded    both parents changed a comment line (`#`, `//`, `/*` or `*` and a space; not in a .md file) and the resolution wrote a new
+              comment line that is at least ALIKE the same, sign for sign and word for word
   signs only  the line holds no letter or digit
 Also findings: a file, a file's deletion, a binary file, a submodule or a file mode a parent changed and the result does not have.
 docs/claims.md is left out (tools/claimslint.py owns it).
@@ -32,6 +34,7 @@ Exit: 0 clean, 1 findings, 2 usage, 3 a GAP. `--table` also prints one row per f
 """
 import argparse
 from collections import Counter
+from difflib import SequenceMatcher
 import re
 import subprocess
 import sys
@@ -53,6 +56,8 @@ WORD = re.compile(rb"[0-9A-Za-z\x80-\xff]")
 TOKEN = re.compile(rb"[0-9A-Za-z_\x80-\xff]+|[^\s0-9A-Za-z_\x80-\xff]")     # a word, or one sign
 WORDS = re.compile(rb"[0-9A-Za-z_\x80-\xff]+")
 NUMBER = re.compile(rb"(?<![0-9A-Za-z_.\x80-\xff])[0-9]+(?![0-9A-Za-z_\x80-\xff])")
+COMMENT = re.compile(rb"(?:#|//|/\*+|\*)\s")
+ALIKE = 0.8             # of a comment's words and signs, in order
 NEAR = 5                # result lines on each side of a line the resolution wrote
 WINDOW = 3              # a combined line may be wrapped anew: up to this many result lines in a row are read as one
 
@@ -188,7 +193,7 @@ def combined_lines(lost, mine, other, now, was):
         line = Counter(TOKEN.findall(mine.text[key]))
         size = line.total()
         plain = NUMBER.sub(b"0", mine.text[key])
-        if plain != mine.text[key] and plain in figures:
+        if plain in figures:                                    # (a lost line itself is never a line the resolution wrote)
             got.add(key)
             continue
         for olds in before:                                     # every merge base must agree
@@ -215,8 +220,6 @@ def kept_words(lost, mine, other, now, was):
     known = [mine.count, other.count, *((w or File(None, None)).count for w in was)]
     row = [set(WORDS.findall(now.text[k])) for k in now.order]
     near = [set().union(*row[max(0, i - NEAR):i + NEAR + 1]) for i, k in enumerate(now.order) if not any(k in c for c in known)]
-    if not near:
-        return set()
     have, sides = words_of([(now.data, 1)]), words_of([(mine.data, 1), (other.data, 1)])
     got = set(lost)
     for w in was:                                               # every merge base must agree
@@ -234,6 +237,16 @@ def kept_words(lost, mine, other, now, was):
             if not put or not any(put <= words for words in near) or any(have[t] < asked[t] for t in put) or any(have[t] > asked[t] for t in old - line):
                 got.discard(key)
     return got
+
+
+def reworded_comments(lost, mine, other, now, was, path):
+    """The keys of LOST that are comments the resolution wrote anew: a comment does nothing, so nearly the same words are enough."""
+    if path.endswith(".md"):                                    # there `# ` and `* ` start headings and lists
+        return set()
+    known = [mine.count, other.count, *((w or File(None, None)).count for w in was)]
+    new = [TOKEN.findall(now.text[k]) for k in now.order if COMMENT.match(now.text[k]) and not any(k in c for c in known)]
+    alike = lambda key: any(SequenceMatcher(None, TOKEN.findall(mine.text[key]), line, autojunk=False).ratio() >= ALIKE for line in new)  # noqa: E731
+    return {key for key in lost if COMMENT.match(mine.text[key]) and alike(key)}
 
 
 def merge_losses(root, sha, parents):
@@ -312,7 +325,10 @@ def merge_losses(root, sha, parents):
             gone = taken_out(root, bases, parents[1 - n], path) if lost else set()
             superseded = sum(c for k, c in lost.items() if k in gone)
             lost = Counter({k: c for k, c in lost.items() if k not in gone})
-            joined = combined_lines(lost, mine, other, now, was) | kept_words(lost, mine, other, now, was) if lost else set()
+            joined = set()
+            if lost:
+                joined = combined_lines(lost, mine, other, now, was) | kept_words(lost, mine, other, now, was)
+                joined |= reworded_comments(lost, mine, other, now, was, path)
             combined = sum(lost[k] for k in joined)
             left = tuple(mine.text[k].decode("utf-8", "replace") for k, c in lost.items() if k not in joined for _ in range(c))
             out.append(Loss(path, n + 1, "", left, superseded, combined, signs))
