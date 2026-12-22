@@ -51,6 +51,8 @@ void pc_pad_sdl_handle_event(const SDL_Event *event);
 /* The mask now: the held keys ORed with every open gamepad's current state (SDL's state as of its last update) and the mouse buttons
  * the player bound (none by default). */
 u16 pc_pad_sdl_mask(void);
+void pc_pad_sdl_scheme(int modern);
+void pc_pad_sdl_side_buttons(int shoulders);
 /* 1 while a key (gamepad 0) or a gamepad button (1) bound to OK is held. */
 int pc_pad_sdl_ok(int gamepad);
 /* 1 while OK is bound to a gamepad's trigger and one is held; a button's presses come from its events instead. */

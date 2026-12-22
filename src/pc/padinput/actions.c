@@ -454,6 +454,64 @@ static u32 vblanks_with(u16 mask, int n) {
     return seen;
 }
 
+static void test_scheme(void) {
+    static const char *names[] = {"left", "middle", "right", "x1", "x2"};
+    focus(0);
+    focus(1);
+    frame();
+    pc_input_set_screen(PC_INPUT_PLAY);
+    pc_input_scheme(1);
+    key(SDL_SCANCODE_W, 1);
+    key(SDL_SCANCODE_A, 1);
+    click(SDL_BUTTON_LEFT, 1);
+    click(SDL_BUTTON_RIGHT, 1);
+    frame();
+    CHECK(pad_is(PC_PAD_UP | PC_PAD_LEFT | PC_PAD_SQUARE | PC_PAD_L2));
+    pc_input_layout(1);
+    frame();
+    CHECK(pad_is(PC_PAD_UP | PC_PAD_L1 | PC_PAD_SQUARE | PC_PAD_L2));
+    pc_input_scheme(0);
+    frame();
+    CHECK(pad_is(0));
+    key(SDL_SCANCODE_W, 0);
+    key(SDL_SCANCODE_A, 0);
+    click(SDL_BUTTON_LEFT, 0);
+    click(SDL_BUTTON_RIGHT, 0);
+    key(SDL_SCANCODE_W, 1);
+    frame();
+    CHECK(pad_is(PC_PAD_R1));
+    key(SDL_SCANCODE_W, 0);
+    frame();
+    pc_input_scheme(1);
+    pc_input_set_screen(PC_INPUT_TEXT);
+    click(SDL_BUTTON_LEFT, 1);
+    frame();
+    CHECK(pad_is(PC_PAD_CROSS));
+    pc_input_set_screen(PC_INPUT_PLAY);
+    frame();
+    CHECK(pad_is(0));
+    click(SDL_BUTTON_LEFT, 0);
+    frame();
+    for (int i = 1; i <= 32; i++) {
+        char number[16];
+        snprintf(number, sizeof(number), "button%d", i);
+        CHECK(pc_input_bind_mouse(PC_PAD_CIRCLE, i <= 5 ? names[i - 1] : number) == 0);
+        click(i, 1);
+        frame();
+        CHECK(pad_is(PC_PAD_CIRCLE));
+        click(i, 0);
+        frame();
+        CHECK(pad_is(0));
+    }
+    CHECK(pc_input_bind_mouse(PC_PAD_TRIANGLE, "button32") == 0);
+    click(32, 1);
+    frame();
+    CHECK(pad_is(PC_PAD_CIRCLE | PC_PAD_TRIANGLE));
+    click(32, 0);
+    frame();
+    pc_input_scheme(0);
+}
+
 static void test_mouse_bindings(void) {
     int i;
 
@@ -681,6 +739,7 @@ void test_actions(VPad *pad) {
     test_base_pad(pad);
     pc_input_want(PC_INPUT_AIM, 0);
 
+    test_scheme();
     test_mouse_bindings();
     test_bound_ok(pad);
 

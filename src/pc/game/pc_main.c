@@ -196,6 +196,7 @@
 #include "../features/fast_loading/fast_loading.h"
 #include "../features/fsr1/fsr1.h"
 #include "../features/input/input.h"
+#include "mojislot.h"
 #include "../features/glyphs.h"
 #include "../features/fast_loading.h"
 #include "../features/aim/aim.h"
@@ -656,9 +657,46 @@ static void on_feature_pass(const PcPassEvent *ev) {
 /* 2.0 aim (--aim-2.0; src/pc/features/aim/aim.h): its handlers, and the top of each pass, where the features take the pass's input */
 static const PcAimHooks aim_hooks = {pc_aim_player_input, pc_aim_stance_pitch, pc_aim_shot_pitch, pc_aim_manual, pc_aim_player_placed};
 
+static PcInputSettings look_defaults = {100, 100, 0, 0};
+extern MojiSlot Moji_work[];
+
+static PcInputScreen input_screen(void) {
+    if (Game_work[0] != 3) return PC_INPUT_MENU;
+    for (int i = 0; i < 5; i++)
+        if (Moji_work[i].flags & (1u << 31)) return PC_INPUT_TEXT;
+    return PC_INPUT_PLAY;
+}
+
 static void on_aim_pass(void) {
+    PcInputSettings look = look_defaults;
+    look.mouse_sensitivity = look.mouse_sensitivity * pc_option(PC_OPT_MOUSE_SENSITIVITY) / 5;
+    look.stick_sensitivity = look.stick_sensitivity * pc_option(PC_OPT_STICK_SENSITIVITY) / 5;
+    look.stick_invert_y ^= pc_option(PC_OPT_INVERT_STICK);
+    pc_input_settings(&look);
+    pc_input_set_screen(input_screen());
+    pc_input_layout(Game_work[0x54]);
     pc_aim_pass();      /* first: it closes the last pass, and may drop the look's fraction before the new look is taken (aim.h) */
     pc_input_pass();
+}
+
+static void change_scheme(int before, int now) {
+    (void)before;
+    pc_input_scheme(now);
+    pc_aim_set(now);
+    if (now) {
+        pc_hooks_set_aim(&aim_hooks);
+        pc_hooks_set_pass_start(on_aim_pass);
+    } else {
+        pc_hooks_set_aim(NULL);
+        pc_hooks_set_pass_start(NULL);
+        pc_input_settings(&look_defaults);
+        pc_input_set_screen(PC_INPUT_PLAY);
+    }
+}
+
+static void change_run_shoot(int before, int now) {
+    (void)before;
+    pc_run_shoot_set(now);
 }
 
 /* the input observer, once per top of the frame loop, before the frontend's: the scripted presses and the state trace */
@@ -899,7 +937,6 @@ int main(int argc, char **argv) {
     int nram_names = 0, navoid, nwav = 0;
     const char *audio_wav = NULL;   /* --audio-wav FILE */
     const char *pad_phase_trace = NULL; /* --pad-phase-trace FILE (opt-in Redux pad-sample boundary, off by default) */
-    int aim20 = 0;                      /* --aim-2.0: 2.0 mouse and right-stick aim, a developer switch until the option table holds its row */
     int no_audio = 0;               /* --no-audio: no device with --window; without --audio-wav, the null sink */
     u32 audio_target = 0;           /* --audio-latency MS as frames, 0 = the default (audio.h) */
     float audio_gain = 1.0f;
@@ -976,7 +1013,8 @@ int main(int argc, char **argv) {
                 return usage("--frames is not a count of at least 1");
             }
         } else if (strcmp(argv[i], "--aim-2.0") == 0) {
-            aim20 = 1;
+            pc_option_set(PC_OPT_SCHEME, 1);
+            option_given[PC_OPT_SCHEME] = 1;
         } else if (strcmp(argv[i], "--play-timer") == 0) {
             show_timer = 1;
         } else if (strcmp(argv[i], "--ramhash") == 0 && i + 1 < argc) {
@@ -1043,7 +1081,8 @@ int main(int argc, char **argv) {
             pc_option_set(PC_OPT_SAVE_ANYWHERE, 1);
             option_given[PC_OPT_SAVE_ANYWHERE] = 1;
         } else if (strcmp(argv[i], "--run-shoot") == 0) {
-            pc_run_shoot_set(1);
+            pc_option_set(PC_OPT_RUN_AND_SHOOT, 1);
+            option_given[PC_OPT_RUN_AND_SHOOT] = 1;
         } else if (strcmp(argv[i], "--pad-phase-trace") == 0 && i + 1 < argc) {
             if (pad_phase_trace != NULL) {
                 return usage("--pad-phase-trace given twice");
@@ -1508,9 +1547,9 @@ int main(int argc, char **argv) {
         if (user_config.mouse_ok[0] != 0 && pc_input_bind_mouse(PC_INPUT_OK_BIT, user_config.mouse_ok) != 0) {
             fprintf(stderr, "pc_game: config %s: invalid mouse.ok; using default\n", user_paths.config);
         }
-        pc_input_settings(&(PcInputSettings){
+        look_defaults = (PcInputSettings){
             .mouse_sensitivity = user_config.mouse_sensitivity, .stick_sensitivity = user_config.stick_sensitivity,
-            .mouse_invert_y = user_config.mouse_invert_y, .stick_invert_y = user_config.stick_invert_y});
+            .mouse_invert_y = user_config.mouse_invert_y, .stick_invert_y = user_config.stick_invert_y};
         if (!disc_option) {
             if (user_config.disc[0] == 0) {
                 /* one line: what was found (a new settings file, or one without a disc), where it is, what to set, the guide */
@@ -1532,6 +1571,8 @@ int main(int argc, char **argv) {
             return usage("--card2-scratch needs --card2 PATH or an enabled player card 2");
         }
     }
+    pc_option_on_change(PC_OPT_SCHEME, change_scheme);
+    pc_option_on_change(PC_OPT_RUN_AND_SHOOT, change_run_shoot);
     start_options(player ? &user_config : NULL, option_given, cd_timing_given);
     pc_glyph_install(glyph_switch);
     if (fe_opts.fullscreen && !fe_opts.window) {
@@ -1720,12 +1761,6 @@ int main(int argc, char **argv) {
     }
     if (pc_pad_phase_active()) {
         pc_hooks_set_pads_update(pc_pad_phase_before_sample);
-    }
-    if (aim20) {
-        /* off: no handler and no pass start, so the hooks of the game code return at once */
-        pc_hooks_set_aim(&aim_hooks);
-        pc_aim_set(1);
-        pc_hooks_set_pass_start(on_aim_pass);
     }
     if (trace_sound) {
         pc_snd_observe_calls(on_sound_call);

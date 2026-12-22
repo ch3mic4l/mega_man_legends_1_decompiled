@@ -42,7 +42,8 @@ ROWS = {
     "game.mash_text": ("off|on", "off", "Game", "Mash through text", "now"),
 }
 ELSEWHERE = {"graphics.display": "[game] fullscreen", "graphics.scaling": "[display] fit", "graphics.filter": "[display] filter"}
-IN_USE = ("game.save_anywhere", "game.play_timer", "controls.button_pictures", "game.fast_loading", "graphics.upscaler")
+LOOK = ("controls.mouse_sensitivity", "controls.stick_sensitivity", "controls.invert_stick")
+IN_USE = LOOK + ("controls.scheme", "game.run_and_shoot", "game.save_anywhere", "game.play_timer", "controls.button_pictures", "game.fast_loading", "graphics.upscaler")
 IN_CONFIG = [key for key in ROWS if key not in ELSEWHERE and key != "controls.bindings"]
 
 
@@ -81,7 +82,7 @@ def test_the_table_is_the_agreed_one(run):
     got = listed(run("list", build="shipped"))
     assert list(got) == list(ROWS)
     for key, row in ROWS.items():
-        assert got[key] == (*row, "-" if key in IN_USE else NOT_BUILT)
+        assert got[key] == (*row, SCHEME if key in LOOK else "-" if key in IN_USE else NOT_BUILT)
         assert re.fullmatch(r"(controls|graphics|game)\.[a-z_]+", key) and key.split(".")[0] == row[2].lower()
 
 
@@ -299,3 +300,13 @@ def test_a_new_game_uses_the_same_loading_option_from_config_and_cli(game, tmp_p
         assert got[name][0] == fast and got[name][1].count("fast loading: on") == 1, name
     for name in ("no_option", "option_off", "config_on_option_off", "config_on_switch_cpu"):
         assert got[name][0] == default and "fast loading" not in got[name][1], name
+
+
+def test_scheme_and_run_shoot_close_independently(run):
+    scheme, shoot = "controls.scheme", "game.run_and_shoot"
+    both = ("get", scheme, "get", shoot)
+    assert run("start", "set", shoot + "=on", *both, "close", *both,
+               "set", scheme + "=2.0", *both, "close", *both,
+               "set", scheme + "=1.0", "close", *both, build="shipped") == [
+        "0/0 -", "0/1 -", "0/0 -", "1/1 -", "0/1 -", "1/1 -",
+        "1/1 -", "1/1 -", "0/0 -", "1/1 -"]

@@ -17,6 +17,8 @@ enum { MOUSE_NONE, MOUSE_BUTTONS = 32, WHEEL_UP, WHEEL_DOWN };
 enum { WHEEL_PERIOD = 2 * PC_INPUT_WHEEL_VBLANKS };
 
 static int button_source[16];                  /* by PC_PAD_ bit number */
+static u32 explicit_mouse;
+static bool modern;
 static int ok_source = SDL_BUTTON_LEFT;
 static bool ok_bound;                          /* the player bound OK: it no longer follows Cross */
 
@@ -85,6 +87,8 @@ void pc_input_want(PcInputUser user, u32 actions) {
 }
 
 void pc_input_set_screen(PcInputScreen now) {
+    /* A click that closed text must not become a shot, or vice versa. */
+    if (modern && (screen == PC_INPUT_PLAY) != (now == PC_INPUT_PLAY)) pc_input_reset();
     screen = now;
     if (screen == PC_INPUT_PLAY) ok_mouse = false;
     update_capture();
@@ -209,6 +213,7 @@ int pc_input_bind_mouse(u32 bit, const char *name) {
     for (i = 0; i < 16; i++) {
         if (bit == 1u << i) {
             button_source[i] = source;
+            explicit_mouse |= bit;
             return 0;
         }
     }
@@ -224,10 +229,22 @@ static bool source_down(int source) {
     return left > 0 && (left - 1) % WHEEL_PERIOD >= PC_INPUT_WHEEL_VBLANKS;
 }
 
+/* Explicit bindings can form chords. A source used by a chord no longer
+ * carries its implicit gameplay binding, even if the latter was omitted. */
+static int source_for(int i) {
+    u32 bit = 1u << i;
+    if (!modern || (explicit_mouse & bit)) return button_source[i];
+    int source = bit == PC_PAD_SQUARE ? SDL_BUTTON_LEFT : bit == PC_PAD_L2 ? SDL_BUTTON_RIGHT : 0;
+    if (source)
+        for (int j = 0; j < 16; j++)
+            if (button_source[j] == source) return 0;
+    return source;
+}
+
 int pc_input_mouse_source(u32 bit) {
     int i;
     for (i = 0; i < 16; i++)
-        if (bit == (1u << i)) return button_source[i];
+        if (bit == (1u << i)) return source_for(i);
     return 0;
 }
 
@@ -235,9 +252,13 @@ u16 pc_input_mouse_mask(void) {
     u16 mask = 0;
     int i;
 
+    if (modern && !focused) return 0;
     for (i = 0; i < 16; i++) {
-        if (source_down(button_source[i])) mask |= (u16)(1u << i);
+        int source = source_for(i);
+        if (modern && screen != PC_INPUT_PLAY && source == ok_source) continue;
+        if (source_down(source)) mask |= (u16)(1u << i);
     }
+    if (modern && screen != PC_INPUT_PLAY && source_down(ok_source)) mask |= PC_PAD_CROSS;
     return mask;
 }
 
@@ -330,10 +351,23 @@ void pc_input_reset(void) {
     forget_actions();
 }
 
+void pc_input_scheme(int enabled) {
+    modern = enabled != 0;
+    pc_pad_sdl_scheme(enabled);
+    pc_input_reset();
+    look_mouse = false;
+    ok_pad = false;
+}
+
+void pc_input_layout(int layout) {
+    pc_pad_sdl_side_buttons(modern && screen == PC_INPUT_PLAY && layout == 1);
+}
+
 /* what went down without the focus is no press once it is back */
 static void focus_gained(void) {
     if (focused) return;
     focused = true;
+    if (modern) pc_input_reset();
     forget_actions();
     ok_pad = pc_pad_sdl_ok_trigger();
 }
