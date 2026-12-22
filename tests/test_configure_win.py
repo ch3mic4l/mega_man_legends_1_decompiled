@@ -4,6 +4,7 @@ import io
 import re
 import sys
 from pathlib import Path
+from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools" / "pc" / "win"))
@@ -71,10 +72,23 @@ def test_both_pc_game_programs_link_the_icon_resource():
     assert "build build/win/gen/pc_game.ico: app_ico build/win/host/app_ico" in text
     host_rule = text.split("rule host_cc\n", 1)[1].split("\n\n", 1)[0]
     assert "-DPC_APP_ICON_PIXELS_ONLY" in host_rule      # app_identity.c builds without SDL on the host
-    assert "build build/win/obj/gen/pc_game_rc.o: windres src/pc/win/pc_game.rc | build/win/gen/pc_game.ico" in text
+    assert "build build/win/obj/gen/pc_game_rc.o: windres src/pc/win/pc_game.rc | build/win/gen/pc_game.ico src/pc/win/utf8.manifest" in text
     rule = text.split("rule windres\n", 1)[1].split("\n\n", 1)[0]
     assert "x86_64-w64-mingw32-windres" in rule and "--include-dir build/win/gen" in rule
     for target in ("build/win/pc_game.exe: linkxx ", "build/win/release/pc_game.exe: linkxx_release "):
         link = text.split(f"build {target}", 1)[1].split("\nbuild ", 1)[0]
         assert "build/win/obj/gen/pc_game_rc.o" in link.split("|", 1)[0], target
     assert "pc_game.ico" not in text.split("build all: phony ", 1)[1].split("\n", 1)[0]     # win-check's PE list holds programs only
+
+
+def test_the_windows_programs_take_utf8_paths():
+    """m7-win20a: the manifest in pc_game.rc makes the process code page UTF-8; both pc_game programs and pc_winpathstest hold it."""
+    space = "{http://schemas.microsoft.com/SMI/2019/WindowsSettings}"
+    manifest = ElementTree.parse(ROOT / "src/pc/win/utf8.manifest")
+    assert [e.text for e in manifest.iter(space + "activeCodePage")] == ["UTF-8"]
+    assert '\n1 24 "utf8.manifest"\n' in (ROOT / "src/pc/win/pc_game.rc").read_text()
+    text = ninja_text()
+    assert "--include-dir src/pc/win" in text.split("rule windres\n", 1)[1].split("\n\n", 1)[0]
+    for target in ("pc_game.exe: linkxx ", "release/pc_game.exe: linkxx_release ", "pc_winpathstest.exe: link_winpaths "):
+        link = text.split(f"build build/win/{target}", 1)[1].split("\nbuild ", 1)[0]
+        assert "build/win/obj/gen/pc_game_rc.o" in link.split("|", 1)[0], target
