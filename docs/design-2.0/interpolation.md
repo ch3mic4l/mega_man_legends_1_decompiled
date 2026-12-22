@@ -337,6 +337,33 @@ link VRAM moves, with no vertices to blend.
 
 ### Camera paths outside the reset list
 
+**How to repeat the count.** In the C bodies under `src/main` and `src/ovl`,
+strip comments and group calls by Camera_* callee and caller (file and function).
+Count a pair once across branches and repeated calls. Start outside Camera_*
+so internal helpers do not count again. Exclude the two queries get_shot_pitch
+and is_blending. This gives **447 pairs across 20 entry points** including
+queued changes. The names below omit Camera_.
+
+| Path | Callers per entry point | Decision |
+|---|---|---|
+| Script | init_scene_motion 89, step_scene_script 105 | Cut on placement, keep continuous motion. |
+| Dialogue and handoff | move_start 5, move_start_scene_hold 59, move_end_scene_restore 63, set_move_start 1 | Keep blends, cut on a new starting pose or restore. |
+| Reset | reset_behind_player 7, reset_to_player 57, scene_reset 2, start_player 5 | Cut. |
+| Follow and aim in main/actor_actions.c | replace_queued_command 2, reset_aim_view 2, reset_follow_state 2, set_aim_pitch 1 | Check the applied command and final pose. Keep gradual aiming. |
+| Frame and view | scene_step 1 (Game_step_frame), aim_at_target 1 (Title_update_scene_frame), build_orbit_matrix 1 (Scene_view_draw) | Keep each view separate and cut on a change of view. |
+| Area | translate 1 (Game_play_state) | Cut as described below. |
+| Shake | set_shake_from_distance 38, set_shake_offset 5 | Keep decaying shake eligible. |
+
+The shake calls come from main/{actor_actions,camera,effect_scale_radial,stage_fx}.c
+and overlays shl_03, st00, st05, st06, st09, st0a, st0b, st0d, st14, st17, st19
+and st1a. Check direct writes separately, including stores through aliases of
+Camera_eye_object and Camera_work, motion words, position and view offsets.
+Exclude reads and script pointer selection (including the two Scene_door
+phases in collide_moji_hud.c). Outside Camera_* the main writers are
+Game_play_state and camera.c's func_80039CA0 (yaw and pitch offsets).
+The overlay table groups **32 writer functions** (5, 4, 6, 4 and 13 in row
+order). These can also call helpers, so the counts overlap.
+
 **CUT on an area change without a fade.** In `src/main/game_states.c`, step 2 of
 `Game_play_state` handles `spawn->mode == -1`. Outside a scene it adds the
 spawn displacement to `Camera_position_block`, calls `Camera_translate` and
