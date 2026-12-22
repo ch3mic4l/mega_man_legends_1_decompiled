@@ -820,6 +820,13 @@ BYTES = "%s\nvoid f(%s) {\n%s\n}\n"
     ("/* one colour\n * byte buffer is below */\n/* byte buffer c: three colour bytes of the font */", "const u8 *c", "    g(c[0] >> 3, c[1], c[2]);"),
     ("", "const Inside *in, u8 *rgba /* byte buffer rgba: picture bytes */, size_t count", "    rgba[3] = 255;"),
     ("", "int n", "    u8 *a = get(), *b = get(); /* byte buffer a, b: rows of a picture */\n    a[1] = b[1];"),
+    ("", "const u8 *pix, int y, int stride", "    const u8 *row = pix + y * stride; /* byte buffer row, pix: picture rows */\n    g(row[3], pix[1]);"),
+    ("", "const u8 *raw, int *len", "    const u8 *end = raw + *len + len[2]; /* byte buffer end: file bytes */\n    g(end[1]);"),
+    ("", "const u8 *raw, int n, int mask", "    const u8 *p = raw + (n & mask); /* byte buffer p: file bytes */\n    g(p[1]);"),
+    ("", "Surface *s", "    u8 *p = (u8 *)s->pixels; /* byte buffer p: the window's picture */\n    p[3] = 0;"),
+    ("static const u8 font[64];", "int n", "    u8 *p = (u8 *)font; /* byte buffer p: font bytes */\n    p[3] = 0;"),
+    ("", "int n", "    u8 head[32];\n    n = *(u32 *)((u8 *)head + 0x10);"),
+    ("", "u8 *head", "    /* byte buffer head: a file's first bytes */\n    g(*(u32 *)((u8 *)head + 0x10));"),
 ])
 def test_plain_bytes_are_accepted_by_their_declaration_or_mark(top, params, body):
     assert lint(BYTES % (top, params, body)) == []
@@ -840,6 +847,13 @@ def test_plain_bytes_are_accepted_by_their_declaration_or_mark(top, params, body
     ("", "Rec *r, int n", "    { u8 *p = pix(n); p[3] = 0; } /* byte buffer p: picture bytes */\n    { u8 *p = (u8 *)r; p[4] = 1; }"),
     ("", "StgRec *r", "    u8 *p = (u8 *)r; /* byte buffer p: bytes */\n    p[3] = 0;"),
     ("", "u32 a", "    u8 *q = PS1_P(u8, a); u8 *p = q; /* byte buffer p: bytes */\n    p[3] = 0;"),
+    ("", "int n", "    StgRec *r, *q; u8 *p = (u8 *)q; /* byte buffer p: bytes */\n    p[3] = 0;"),
+    ("", "struct Rec *r", "    u8 *p = (u8 *)r; /* byte buffer p: bytes */\n    p[3] = 0;"),
+    ("", "StgRec *r", "    u8 *p = (u8 *)&r->sub; /* byte buffer p: bytes */\n    p[3] = 0;"),
+    ("", "StgRec *r", "    u8 *p = (u8 *)&r[2]; /* byte buffer p: bytes */\n    p[3] = 0;"),
+    ("", "int n", "    StgRec rec; u8 *p = (u8 *)&rec; /* byte buffer p: bytes */\n    p[3] = 0;"),
+    ("", "int n", "    u8 *p = (u8 *)Game_work; /* byte buffer p: bytes */\n    p[3] = 0;"),
+    ("", "int n", "    u8 *p = (u8 *)(void *)&Game_work; /* byte buffer p: bytes */\n    p[3] = 0;"),
     ("", "int n", "    u8 *p = SCRATCHPAD(0x10); /* byte buffer p: bytes */\n    p[3] = 0;"),
     ("", "const char *p, u8 *r", "    { u8 *p = r; p[3] = 0; }"),                                        # another p of the function is no text
     ("extern u8 Game_table[64];", "int n", "    u8 *p = Game_table;\n    p[3] = 0;"),                    # an extern array may be a record
@@ -860,6 +874,13 @@ def test_a_mark_that_records_nothing_is_reported(mark, why):
     hits = lint(BYTES % ("", "u8 *rec, Row *row", f"    rec[3] = 0; /* {mark} */"))
     assert any(why in h for h in hits), hits
     assert any("offsets a byte view of a record" in h for h in hits), hits
+
+
+def test_a_view_expression_of_a_record_stays_reported():
+    """Check 8: `*(u32 *)((u8 *)x + 0x10)` of a pointer without a mark, and of an array that is no byte array."""
+    for params, body in (("u8 *rec", "    g(*(u32 *)((u8 *)rec + 0x10));"), ("int n", "    StgRec recs[2];\n    g(*(u32 *)((u8 *)recs + 0x10));")):
+        hits = lint(BYTES % ("", params, body))
+        assert any("builds a record view" in h for h in hits), hits
 
 
 def test_a_mark_cannot_cover_ps1_memory():

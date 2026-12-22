@@ -934,32 +934,66 @@ def function_texts(text):
 
 
 PS1_SOURCE = re.compile(r"\b(?:PS1_P|SCRATCHPAD)\b")
+PLAIN_TYPES = ("void", "uint8_t", "int8_t", "char", "u8", "s8", "uint8", "sint8")
+SCALAR_TYPE = re.compile(INT_T + r"|float|double|long|signed|void|bool|_Bool|f32|\w+_t")
+UNARY_AT = re.compile(r"(?:^|[(,?:=]|\*\s*\))\s*&\s*\Z")                    # an `&` that takes an address: `(u8 *)&x`, not `n & x`
+BYTE_CAST = r"\(\s*(?:(?:const|volatile)\s+)*(?:" + BYTE_T + r"|void)\s*\*\s*\)\s*"
 
 
-def mark_problem(code, name):
+def file_byte_arrays(stripped):
+    """The byte arrays a file itself defines, whatever their qualifiers: an `extern` one may be a game record."""
+    return set(re.findall(r"^(?:(?:static|const|volatile)\s+)*" + BYTE_T + r"\s+(?:const\s+)?(\w+)\s*\[", stripped, re.M))
+
+
+def declared_kinds(code):
+    """{name: [(type, stars, is array)]} of every declaration of the function CODE, a `for (T *p = ...` and `struct T *p` included."""
+    text = re.sub(r"\b(?:struct|union|enum)\s+(?=\w)", "", re.sub(r"\bfor\s*\(", ";", normalize(code).n))
+    out = {}
+    for ty, ds in decl_stmts(text):
+        for name, stars, is_array, _ in ds:
+            out.setdefault(name, []).append((ty, stars, is_array))
+    return out
+
+
+def mark_problem(code, name, buffers=()):
     """Why a byte buffer mark in the function CODE (no comments) cannot record NAME, or None: no byte pointer, two pointers of that
-    name (the mark would cover both), or a value that is PS1 memory or a cast record, directly or through other pointers."""
+    name (the mark would cover both), or a value that is PS1 memory or a cast record, directly or through other pointers. `buffers`: the
+    file's own byte arrays. A member's value (`(u8 *)surface->pixels`) and a call's result do not show what they are: there the mark's
+    reason is the record."""
     pointers, plain = byte_pointer_info(code)
     if name not in pointers and name not in plain:
         return "which this function does not declare as a byte pointer"
     text = blank_noncode(code)
     if len(re.findall(r"\b" + BYTE_T + r"\s*\*\s*(?:(?:const|volatile)\s+)*" + name + r"\s*[=;,)]", text)) > 1:
         return "which this function declares more than once: give the buffer a name of its own"
+    kinds = declared_kinds(code)
+    tag = "tag the view `/* PS1-layout */`"
     seen, todo = set(), [name]
     while todo:
         n = todo.pop()
         seen.add(n)
         for value in re.findall(r"(?<![\w.>])" + n + r"\s*=(?!=)\s*([^;{}]*)", text):
             if PS1_SOURCE.search(value):
-                return "which holds PS1 memory: tag the view `/* PS1-layout */`"
-            for source in re.findall(r"(?<![\w.>])([A-Za-z_]\w*)\b(?!\s*(?:->|\.|\[|\())", value):
-                kind = re.search(r"\b(\w+)\s*\*\s*(?:(?:const|volatile)\s+)*" + source + r"\s*[=;,)]", text)
-                if kind is None:
-                    continue
-                if kind.group(1) not in ("void", "uint8_t", "int8_t", "char", "u8", "s8", "uint8", "sint8"):
-                    return f"which points into the `{kind.group(1)}` `{source}`: tag the view `/* PS1-layout */`"
-                if source not in seen:
-                    todo.append(source)
+                return f"which holds PS1 memory: {tag}"
+            member = re.search(BYTE_CAST + r"(?:\(\s*)*&\s*(\w+(?:\s*(?:->|\.)\s*\w+)+)", value)
+            if member:
+                return f"which points into the record of `{member.group(1)}`: {tag}"
+            for m in re.finditer(BYTE_CAST + r"(?:" + CAST_PTR + r"|\(\s*|&\s*)*([A-Za-z_]\w*)\b(?!\s*(?:->|\.|\())", value):
+                if m.group(1) not in kinds and m.group(1) not in buffers and m.group(1) != "NULL":
+                    return f"which casts the global `{m.group(1)}`, a record as far as this function shows: {tag}"
+            for m in re.finditer(r"(?<![\w.>])([A-Za-z_]\w*)\b(?!\s*(?:->|\.|\())", value):
+                source, before = m.group(1), value[:m.start()]
+                indexed = value[m.end():].lstrip().startswith("[")
+                address = bool(UNARY_AT.search(before))
+                for ty, stars, is_array in kinds.get(source, ()):
+                    if is_array:
+                        continue
+                    if ty in PLAIN_TYPES:
+                        if stars and not indexed and source not in seen:
+                            todo.append(source)
+                    elif stars and (address if indexed else not re.search(r"(?<!/)\*\s*\Z", before)) \
+                            or not stars and address and not SCALAR_TYPE.fullmatch(ty):      # `*len` and `lens[2]` are values
+                        return f"which points into the `{ty}` `{source}`: {tag}"
     return None
 
 
@@ -967,14 +1001,27 @@ def marked_buffers(text):
     """{end of a function in TEXT: the names its marks record}. A mark `mark_problem` rejects covers nothing."""
     if not BUFFER_MARK.search(text):
         return {}
-    return {end: {n for _, names, why in buffer_marks(text[start:end]) if why for n in names if mark_problem(code, n) is None}
+    buffers = file_byte_arrays(strip_comments(text))
+    return {end: {n for _, names, why in buffer_marks(text[start:end]) if why for n in names if mark_problem(code, n, buffers) is None}
             for start, end, code in function_texts(text)}
+
+
+def shown_bytes(new, line, name):
+    """True when NAME, on the line index LINE of NEW, is a byte array of its function or a pointer that function's mark records."""
+    at = sum(len(l) + 1 for l in new.split("\n")[:line])
+    marked = marked_buffers(new)
+    for start, end, code in function_texts(new):
+        if start <= at < end:
+            return name in marked.get(end, ()) or any(is_array and not stars and ty in PLAIN_TYPES
+                                                      for ty, stars, is_array in declared_kinds(code).get(name, ()))
+    return False
 
 
 def buffer_mark_hits(new, added_idx):
     """(line number, problem) of every added mark that records nothing: no name, no reason, or a `mark_problem`."""
     out, marks = [], buffer_marks(new)
     functions = function_texts(new) if marks else []
+    buffers = file_byte_arrays(strip_comments(new)) if marks else ()
     for at, names, why in marks:
         line = new.count("\n", 0, at)
         if line not in added_idx:
@@ -985,7 +1032,7 @@ def buffer_mark_hits(new, added_idx):
         elif code is None:
             out.append((line + 1, "a byte buffer mark outside a function (or not right above one) records nothing"))
         for n in names if why and code is not None else ():
-            problem = mark_problem(code, n)
+            problem = mark_problem(code, n, buffers)
             if problem:
                 out.append((line + 1, f"the byte buffer mark names `{n}`, {problem}"))
     return out
@@ -1339,8 +1386,7 @@ def view_hits(new, added_idx):
     stripped = strip_comments(new)
     code = stripped.splitlines()
     file_arrays = set(re.findall(r"^(?:extern\s+)?(?:const\s+)?\w+(?:\s+\w+)?\s+\**\s*(\w+)\s*\[", stripped, re.M))
-    # the byte arrays this file itself defines, whatever their qualifiers: an `extern` one may be a game record
-    buffers = set(re.findall(r"^(?:(?:static|const|volatile)\s+)*" + BYTE_T + r"\s+(?:const\s+)?(\w+)\s*\[", stripped, re.M))
+    buffers = file_byte_arrays(stripped)
     file_arrays |= buffers
     marked = marked_buffers(new)
     spans = []              # (first line, last line, text, byte pointers, arrays) of every function
@@ -2446,7 +2492,8 @@ def lint(orig, new, funcs=None, overlay=True, path=None, *, declarations_only=Fa
     for i, l in enumerate(nl):
         if i not in added_idx or "PS1-layout" in l or (i and "PS1-layout" in nl[i - 1] and nl[i - 1].lstrip().startswith(("/*", "//"))):
             continue
-        if re.search(r"\*\s*\(\s*[su](?:8|16|32)\s*\*\s*\)\s*\(\s*\(\s*u8\s*\*\s*\)\s*\(?\w+\)?\s*\+\s*0x[0-9A-Fa-f]+", l) or \
+        view = re.search(r"\*\s*\(\s*[su](?:8|16|32)\s*\*\s*\)\s*\(\s*\(\s*u8\s*\*\s*\)\s*\(?(\w+)\)?\s*\+\s*0x[0-9A-Fa-f]+", l)
+        if view and not shown_bytes(new, i, view.group(1)) or \
            re.search(r"#define\s+\w+\([^)]*\)\s*\(\*\s*\(\s*\w+\s*\*\s*\)\s*\(\(u8 \*\)", l):
             hits.append(f"line {i + 1}: `{l.strip()[:90]}` builds a record view at a byte offset without the `/* PS1-layout */` tag: add it (and say what the view spans)")
     # 8b. (run 10) the same through a byte pointer: `(u8 *)NAME + CONST`, `((u8 *)NAME)[CONST]`, `P[CONST]`, `P + CONST` (P a `u8 *` / `s8 *` into a record)

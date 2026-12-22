@@ -13,6 +13,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import stagedlint  # noqa: E402
 
 FILE = "src/pc/unit.c"
+FUNCTEST = "src/pc/functest/st09_Stg_throwable_fly.c"
 GOOD = "void first(u8 *rec) {\n    rec[0] = 1; /* PS1-layout */\n}\n"
 VIEW = "    rec[4] = 2;\n"
 OTHER = "void other(u8 *rec) {\n    int n = 0;\n%s    n++;\n}\n"
@@ -167,6 +168,18 @@ def test_a_new_file_and_a_first_commit(repo, tmp_path):
     repo.refused("src/pc/new.c", FILE)
 
 
+def test_a_function_cut_into_a_new_file_and_edited_keeps_its_old_finding(repo):
+    shift = "void shift(s32 v) {\n    int n = 0;\n    n = v << 4;\n}\n"
+    keep = "void keep(void) {\n" + "".join(f"    g({i});\n" for i in range(40)) + "}\n"
+    repo.write("src/ovl/st99/a.c", keep + shift)
+    repo.commit("old shift")
+    repo.stage("src/ovl/st99/a.c", keep)
+    repo.stage("src/ovl/st99/b.c", shift.replace("n = 0", "n = 1"))
+    repo.clean()
+    repo.stage("src/ovl/st99/b.c", shift.replace("}\n", "    n = v << 5;\n}\n"))
+    repo.refused("src/ovl/st99/b.c", "v << 5")
+
+
 def test_a_deleted_file_adds_nothing(repo):
     repo.git("rm", "-q", FILE)
     repo.clean()
@@ -213,6 +226,34 @@ def test_a_header_line_is_checked(repo):
     repo.refused("src/pc/unit.h: late: declared without parameters")
     repo.stage("src/pc/unit.h", "#define REC16(rec, off) (*(s16 *)((u8 *)(rec) + (off)))\n")
     repo.refused("src/pc/unit.h", "PS1-layout")
+
+
+@pytest.mark.parametrize("header,code", [
+    ("void fatal(const char *fmt, ...) __attribute__((noreturn, format(printf, 1, 2)));\n", "void fatal(const char *fmt, ...) {\n}\n"),
+    ("void advance(u32 ticks);\n", "void advance(uint32_t ticks) {\n}\n"),
+    ("extern s32 (*probe)(s16 *);\nextern s32 (*other)(u8 *, s32);\n", "s32 (*probe)(s16 *);\n"),
+])
+def test_a_header_that_agrees_with_its_definition_passes(repo, header, code):
+    repo.stage("src/pc/part/a.c", code)
+    repo.stage("src/pc/part/a.h", header)
+    repo.clean()
+
+
+def test_a_header_that_disagrees_with_its_definition_is_refused(repo):
+    repo.stage("src/pc/part/a.c", "void fatal(const char *fmt, s32 n) {\n}\n")
+    repo.stage("src/pc/part/a.h", "void fatal(const char *fmt, u32 n) __attribute__((noreturn));\n")
+    repo.refused("src/pc/part/a.h: XDECL fatal")
+
+
+@pytest.mark.skipif(not (ROOT / ".git").exists(), reason="needs the project's own history")
+def test_the_headers_of_the_pc_layer_as_they_stand_have_no_conflict(monkeypatch):
+    """Every declaration of every src/pc header taken as new: what this prints would refuse a correct commit."""
+    monkeypatch.chdir(ROOT)
+    side = stagedlint.Side("HEAD", "HEAD", {})
+    listed = stagedlint.git("ls-tree", "-r", "-z", "--name-only", "HEAD", "src/pc").decode().split("\0")
+    heads = stagedlint.texts_at("HEAD", [p for p in listed if p.endswith(".h")])
+    assert len(heads) > 50
+    assert [line for path, text in heads.items() for line in side.header_conflicts(path, "", text)] == []
 
 
 def test_a_conflicting_declaration_is_refused(repo):
@@ -303,6 +344,18 @@ def test_a_file_the_lints_would_leave_out_refuses(repo, path, content, text):
     repo.refused("could not check", text)
 
 
+def test_an_odd_name_of_a_file_no_lint_reads_passes(repo):
+    repo.stage("src/pc/read me.txt", "x\n")
+    repo.clean()
+
+
+def test_a_python_without_yaml_refuses_with_the_way_out(repo, monkeypatch, capsys):
+    monkeypatch.setitem(sys.modules, "yaml", None)
+    repo.stage(FILE, GOOD)
+    code, err = in_process(repo, monkeypatch, capsys)
+    assert code == 1 and "has no PyYAML" in err and ".venv" in err
+
+
 def test_a_symlink_refuses(repo):
     (repo.path / "src/pc/link.c").symlink_to("unit.c")
     repo.git("add", "-A")
@@ -339,6 +392,10 @@ def test_a_renamed_pc_main_refuses(repo):
     repo.write(stagedlint.PC_MAIN, MAIN % ("", ""))
     repo.commit("game")
     repo.git("mv", stagedlint.PC_MAIN, "src/pc/game/start.c")
+    repo.refused("is gone from the index")
+    repo.stage("src/pc/game/start.c", "int other;\n")          # no rename any more: deleted, and an unlike file is new
+    repo.refused("is gone from the index")
+    repo.git("rm", "-qf", "src/pc/game/start.c")
     repo.refused("is gone from the index")
 
 
@@ -380,6 +437,15 @@ def test_nothing_is_left_in_the_repository(repo):
     assert repo.git("for-each-ref") == before[1]
 
 
+def test_git_gc_works_after_a_run_by_hand(repo):
+    """`git write-tree` on the real index would note trees there that are gone with the temporary folder."""
+    repo.stage(FILE, GOOD)
+    index = (repo.path / ".git/index").read_bytes()
+    repo.clean()
+    assert (repo.path / ".git/index").read_bytes() == index
+    repo.git("gc", "-q")
+
+
 @pytest.mark.parametrize("venv", [True, False])
 def test_the_hook_line_refuses_and_allows(repo, tmp_path, venv):
     """The three lines of the hook, run by sh in the repository: with its .venv's Python, and with python3 of PATH where it has none."""
@@ -409,8 +475,12 @@ def test_the_hook_line_runs_this_check():
 
 
 @pytest.mark.skipif(not (ROOT / ".git").exists(), reason="needs the project's own history")
-def test_the_time_of_a_usual_commit(capsys):
-    """One game file, the largest PC file and a header, staged on the project's own tree through a temporary index."""
+@pytest.mark.parametrize("paths", [
+    (stagedlint.PC_MAIN, "src/main/camera.c", "src/pc/runtime/hooks.h"),
+    ("src/pc/functest/wraps.h",), (FUNCTEST,),                          # the folder with the most files
+])
+def test_the_time_of_a_usual_commit(capsys, paths):
+    """Changed files staged on the project's own tree through a temporary index."""
     import tempfile
     with tempfile.TemporaryDirectory() as tmp:
         env = {**os.environ, "GIT_INDEX_FILE": f"{tmp}/index", "GIT_OBJECT_DIRECTORY": f"{tmp}/objects",
@@ -421,13 +491,14 @@ def test_the_time_of_a_usual_commit(capsys):
         def git(*args, data=None):
             return subprocess.run(["git", *args], cwd=ROOT, env=env, input=data, capture_output=True, check=True).stdout
         git("read-tree", "HEAD")
-        for path in (stagedlint.PC_MAIN, "src/main/camera.c", "src/pc/runtime/hooks.h"):
-            oid = git("hash-object", "-w", "--stdin", data=git("show", f"HEAD:{path}") + b"\n/* one more line */\n").decode().strip()
+        for path in paths:
+            text = git("show", f"HEAD:{path}") + (b"\nvoid Stagedlint_probe(int n);\n" if path.endswith(".h") else b"\n/* one more line */\n")
+            oid = git("hash-object", "-w", "--stdin", data=text).decode().strip()
             git("update-index", "--cacheinfo", f"100644,{oid},{path}")
         start = time.monotonic()
         r = subprocess.run([sys.executable, "tools/stagedlint.py", "--staged"], cwd=ROOT, env=env, capture_output=True, text=True)
         spent = time.monotonic() - start
     with capsys.disabled():
-        print(f"\nstagedlint: three changed files in {spent:.1f} s")
+        print(f"\nstagedlint: {spent:.1f} s for {' '.join(paths)}")
     assert r.returncode == 0, r.stderr
     assert spent < 20                                       # the budget is 5 s on an idle machine; a shared job host is slower

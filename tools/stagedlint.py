@@ -7,12 +7,12 @@ It refuses a commit that ADDS a line one of these reports. Everything is read fr
 `git commit FILE...` included), never from the working tree.
 
 1. `tools/extentlint.py --range` and `tools/xdeclcheck.py --base`, called as they are on the staged `src/**/*.c`: the index is
-   written as a commit into a temporary object folder (the repository gets no object, no ref moves), so the lints' own range
+   written as a commit into a temporary object folder (the repository gets no object, no ref moves, its index is not touched), so the lints' own range
    logic decides what is inherited: an unchanged or proven-renamed function, a moved file, config/lint_baseline/.
 2. The same rules on the staged headers (`src/**/*.h`, `include/**/*.h`), which the two range lints do not read as changed files
    (`header_conflicts` names what a header is compared with).
 3. A `--switch` that is new in the strings of src/pc/game/pc_main.c (usage text and parser) needs a table row in
-   docs/commands/pc.md that names it in the same index.
+   docs/commands/pc.md that names it in the same index. A parser or usage text in another file is not read.
 
 A line counts when it is new at its place, as in extentlint: a changed line, a copy, a line moved to another place (a function
 moved whole and unchanged within its file, or cut into a new game file, is inherited). So an edit that makes an UNTOUCHED line
@@ -27,7 +27,7 @@ without the pre-commit hook; it has no line of its own.)
 A lint that fails, warns that it skipped a check, or cannot read a staged file refuses the commit with its text. A finding that is
 wrong is settled in the source: `/* PS1-layout */` on a record view, `/* byte buffer NAME: REASON */` in its function for a
 byte pointer into no record (extentlint check 8), config/xdecl_exceptions.yaml (xdeclcheck). There is no switch to skip the hook.
-No build, no network, no MJS. A commit without a path under src/ or include/ costs one git call.
+No build, no network, no MJS. Budget 5 s for a usual commit; measured figures: docs/commands/reports.md. A commit without a path under src/ or include/ costs one git call.
 Exit 0 allowed, 1 refused, 2 usage. Tests: tests/test_stagedlint.py.
 """
 import collections
@@ -60,36 +60,54 @@ class Refused(Exception):
     """The check cannot be done: the commit is refused with this text."""
 
 
-def git(*args, ok=(0,)):
-    r = subprocess.run(["git", *args], capture_output=True)
+def git(*args, ok=(0,), feed=None):
+    r = subprocess.run(["git", *args], capture_output=True, input=feed)
     if r.returncode not in ok:
         raise Refused(f"git {' '.join(args[:4])}: {r.stderr.decode(errors='replace').strip() or 'exit ' + str(r.returncode)}")
     return r.stdout
 
 
+def texts_at(rev, paths):
+    """{path: its text at REV, '' when it is not there}, read with two git processes for any number of files."""
+    out = dict.fromkeys(paths, "")
+    entries = [e for e in gitrec.tree_entries(git("ls-tree", "-z", rev, "--", *out)) if e.path in out] if out else []
+    for e in entries:
+        if e.kind != "blob" or e.mode not in ("100644", "100755"):
+            raise Refused(f"{e.path}: not a plain file (mode {e.mode}): the lints cannot read it")
+    data = git("cat-file", "--batch", feed="".join(e.oid + "\n" for e in entries).encode()) if entries else b""
+    at = 0
+    for e in entries:
+        end = data.index(b"\n", at)
+        oid, kind, size = data[at:end].decode().split()
+        if oid != e.oid or kind != "blob":
+            raise Refused(f"{e.path}: git cat-file answered {oid} {kind}")
+        blob, at = data[end + 1:end + 1 + int(size)], end + 2 + int(size)
+        try:
+            out[e.path] = blob.decode("utf-8")
+        except UnicodeDecodeError as err:
+            raise Refused(f"{e.path}: not UTF-8 ({err.reason} at byte {err.start}): the lints cannot read it") from None
+    return out
+
+
 def text_at(rev, path):
-    """The text of PATH at REV, '' when it is not there."""
-    listed = gitrec.tree_entries(git("ls-tree", "-z", rev, "--", path))
-    if not listed:
-        return ""
-    if listed[0].kind != "blob" or listed[0].mode not in ("100644", "100755"):
-        raise Refused(f"{path}: not a plain file (mode {listed[0].mode}): the lints cannot read it")
-    try:
-        return git("cat-file", "blob", listed[0].oid).decode("utf-8")
-    except UnicodeDecodeError as e:
-        raise Refused(f"{path}: not UTF-8 ({e.reason} at byte {e.start}): the lints cannot read it") from None
+    return texts_at(rev, [path])[path]
 
 
 @contextlib.contextmanager
 def scratch_objects():
-    """New git objects go to a temporary folder while this is open; the repository's own are read through it."""
+    """New git objects go to a temporary folder while this is open; the repository's own are read through it. The index is a copy too:
+    `git write-tree` notes the trees it wrote in the index, and trees that are gone afterwards break `git gc`."""
     real = os.path.abspath(git("rev-parse", "--git-path", "objects").decode().strip())
     before = os.environ.get("GIT_ALTERNATE_OBJECT_DIRECTORIES")
     # Dated now: `git rev-list parent..tip` with a tip older than its parent walks the whole history (3 times, about 4.6 s each).
     now = f"@{int(time.time())} +0000"
     changed = {**IDENTITY, "GIT_AUTHOR_DATE": now, "GIT_COMMITTER_DATE": now, "GIT_ALTERNATE_OBJECT_DIRECTORIES": real + (os.pathsep + before if before else "")}
+    index = os.path.abspath(git("rev-parse", "--git-path", "index").decode().strip())
     tmp = tempfile.mkdtemp(prefix="stagedlint-")
     changed["GIT_OBJECT_DIRECTORY"] = tmp
+    changed["GIT_INDEX_FILE"] = os.path.join(tmp, "index")
+    if os.path.exists(index):
+        shutil.copyfile(index, changed["GIT_INDEX_FILE"])
     saved = {k: os.environ.get(k) for k in changed}
     os.environ.update(changed)
     try:
@@ -113,6 +131,8 @@ def sources(changes):
     """{staged path under src/ or include/: its path before} of name-status records; '' for a new file."""
     out = {}
     for c in changes:
+        if PC_MAIN in (c.old, c.new) and (c.status == "D" or c.old == PC_MAIN != c.new):
+            raise Refused(f"{PC_MAIN} is gone from the index: the switch check reads it (PC_MAIN in tools/stagedlint.py names the file)")
         if c.new and c.new.startswith(("src/", "include/")):
             out[c.new] = c.old if c.status in "RMT" else ""
     return out
@@ -155,7 +175,7 @@ class Side:
 
     def __init__(self, parent, tip, before):
         self.parent, self.tip, self.before = parent, tip, before
-        self._includes, self._counts = {}, {}
+        self._includes, self._counts, self._cuts = {}, {}, None
         self.census = Census(tip)
         self.steps = None
 
@@ -165,7 +185,15 @@ class Side:
         if self.steps is None:
             self.steps = xdeclcheck.rename_steps(self.parent, self.tip)[0]
         source = self.before.get(path, path)
-        return xdeclcheck.renamed(text_at(self.parent, source), self.steps.get(path, [])) if source else ""
+        text = text_at(self.parent, source) if source else self.cut(path) if path.endswith(".c") else ""
+        return xdeclcheck.renamed(text, self.steps.get(path, []))
+
+    def cut(self, path):
+        """What the new file PATH was cut out of, as the range lints see it (tools/filecut.py), or ''."""
+        import filecut
+        if self._cuts is None:
+            self._cuts = filecut.cut_texts(lambda *a: git(*a).decode("utf-8"), self.parent, self.tip)
+        return self._cuts[path][1] if path in self._cuts else ""
 
     def include_root(self, rev):
         """A folder that holds the include/ of REV, unpacked once."""
@@ -266,12 +294,14 @@ class Side:
         the shared headers (`global_sources`), and, from a shared header, against the overlays' own declarations of them. All other
         names: a header of src/ against the .c and .h files of its folder, one of include/ovl/ against the files that include it."""
         import xdeclcheck as x
+        if path.startswith("src/pc/"):
+            old, new = plain_c(old), plain_c(new)
         fresh = {name for name, _ in x.decls(new) - x.decls(old)}
         if not fresh:
             return []
 
         def read(paths):
-            return [(p, text_at(self.tip, p)) for p in paths if p != path]
+            return list(texts_at(self.tip, [p for p in paths if p != path]).items())
 
         def grep(options, *where):
             found = git("grep", "-l", "-z", *options, self.tip, "--", *where, ok=(0, 1)).decode()
@@ -293,8 +323,18 @@ class Side:
         elif path.startswith("src/"):
             folder = path.rsplit("/", 1)[0] + "/"
             files = [e.path for e in gitrec.tree_entries(git("ls-tree", "-z", self.tip, folder)) if e.path.endswith((".c", ".h"))]
-            records += x.conflict_records(old, new, read(files), here=path, exceptions=exceptions)
+            words = re.compile(r"\b(?:" + "|".join(map(re.escape, sorted(fresh))) + r")\b")
+            peers = [(p, plain_c(t) if path.startswith("src/pc/") else t) for p, t in read(files) if words.search(t)]
+            records += x.conflict_records(old, new, peers, here=path, exceptions=exceptions)
         return [x.conflict_line(r) for r in records if not r[4]]
+
+
+def plain_c(text):
+    """TEXT of the PC layer for xdeclcheck's reader, which knows only the game's C: no `__attribute__((...))`, one spelling of the sized
+    integers, and no function pointer variable (`T (*name)(...)`), which it would read as a function named T."""
+    text = re.sub(r"\s*__attribute__\s*\(\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)\)", "", text)
+    text = re.sub(r"\b(u?)(?:s?int)(8|16|32|64)(?:_t)?\b", lambda m: (m[1] or "s") + m[2], text)
+    return re.sub(r"^(?:extern\s+)?[A-Za-z_][\w \t*]*\(\s*\*[^;{}]*;", "", text, flags=re.M)
 
 
 def is_overlay(path):
@@ -334,17 +374,12 @@ def switches(text):
 
 
 def documented(doc):
-    """The switches named in a table row of docs/commands/pc.md."""
+    """The switches named in a table row of docs/commands/pc.md, in any cell: many rows there are named after a make target."""
     return {name for line in doc.splitlines() if line.startswith("|") for name in SWITCH.findall(line)}
 
 
 def switch_findings(parent, tip):
-    text = text_at(tip, PC_MAIN)
-    if not text:
-        if text_at(parent, PC_MAIN):
-            raise Refused(f"{PC_MAIN} is gone from the index: the switch check reads it (PC_MAIN in tools/stagedlint.py names the file)")
-        return set()
-    new = switches(text) - switches(text_at(parent, PC_MAIN)) - documented(text_at(tip, PC_DOC))
+    new = switches(text_at(tip, PC_MAIN)) - switches(text_at(parent, PC_MAIN)) - documented(text_at(tip, PC_DOC))
     return {f"{PC_MAIN}: the new switch `{name}` has no row in {PC_DOC}: add a table row that names it, in this commit" for name in new}
 
 
@@ -355,6 +390,10 @@ def findings():
     stands_on = parents()
     if stands_on and not staged(stands_on[0]):
         return []                               # a commit of documents or tools (in a merge: nothing the lints read changes for HEAD)
+    try:
+        import yaml  # noqa: F401  (the lints' census and exception lists)
+    except ImportError as e:
+        raise Refused(f"{sys.executable} has no PyYAML ({e}): give this worktree the project's .venv (make setup, or a link to it)") from None
     with scratch_objects():
         tree = git("write-tree").decode().strip()
         if not stands_on:
@@ -362,12 +401,11 @@ def findings():
             stands_on = [git("commit-tree", nothing, "-m", "nothing").decode().strip()]
         before = [staged(p) for p in stands_on]
         paths = set.intersection(*map(set, before))         # a file equal to one parent's adds nothing
-        odd = sorted(p for p in paths if not SAFE_PATH.fullmatch(p))
+        odd = sorted(p for p in paths if p.endswith((".c", ".h")) and not SAFE_PATH.fullmatch(p))
         if odd:
             raise Refused(f"a path the lints cannot read (a blank or a special character): {odd[0]!r}")
         code = sorted(p for p in paths if p.endswith(".c") and p.startswith("src/"))
         heads = sorted(p for p in paths if p.endswith(".h"))
-        gone = any(p != PC_MAIN and old == PC_MAIN for b in before for p, old in b.items())
         found = None
         for parent, was in zip(stands_on, before):
             tip = git("commit-tree", tree, "-p", parent, "-m", SUBJECT).decode().strip()
@@ -379,7 +417,7 @@ def findings():
                     new |= side.range_findings(code)
                 for p in heads:
                     new |= side.header_findings(p)
-                if PC_MAIN in paths or gone:
+                if PC_MAIN in paths:
                     new |= switch_findings(parent, tip)
             finally:
                 side.close()
