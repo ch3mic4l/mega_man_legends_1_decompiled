@@ -18,6 +18,8 @@ anything new `mml2` (it reads as the sequel, Mega Man Legends 2). New names use 
 - **Dropped (user 2026-12-20, FOUND-Q4: "lets drop 1.0 mode then"):** the rule that with every option off `mml1-2.0` replays the 1.0
   release chain (373 milestones) with the same state on every merge, and a "Set everything to 1.0" entry. There is no 1.0 mode. Where a
   study says "1.0 mode", read "with that option off"; a check it asks for on every merge (`save-timer.md`, "All off") is dropped with it.
+- A task that finishes a feature adds its line to `config/pc_version.yaml`, the one list of what the build holds: the packaged readme shows it,
+  and `tests/test_version20.py` fails while a built option has no line. The file also holds the version that a new test archive raises.
 - The PS1 build's bytes never change on any branch (`make check`). 2.0 code lives in `src/pc/` and at `PC_HOOK()` sites.
 - The options live inside the game's own menus. The launcher keeps only what must be set before the game starts.
 - Vendor kits (AMD's) stay out of the repository; their licences are checked against `docs/legal.md`.
