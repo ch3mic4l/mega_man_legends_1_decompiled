@@ -8,12 +8,13 @@
  *             [--card1 PATH | --no-card1] [--card1-scratch] [--card2 PATH | --no-card2] [--card2-scratch]
  *             [--save-at MOMENT INDEX [--save-at ...] --save-card NAME [--save-card-from CARD] [--save-stage N ...] [--save-entry N ...] [--save-pos X,Y,Z,ANG ...]
  *              [--save-car STAGE,AREA ...]]
- *             [--state-at MOMENT STATE SUB] [--option KEY=VALUE]... | --list-options
+ *             [--state-at MOMENT STATE SUB] [--option KEY=VALUE]... | --list-options | --version
  *             [--support-at MOMENT] [--audio-wav FILE] [--no-audio]
  *
  * No arguments, or --play with other options, loads user settings and opens a window (docs/playing.md). --play --headless keeps
  * the player's disc and card paths for bounded checks. Existing flag-only invocations keep their developer defaults and do not read config.
  * --option KEY=VALUE sets an option for this run, over the config file; --list-options prints them all (docs/playing.md, "Options").
+ * --version (alone) prints what this build is (config/pc_version.yaml and the commit); every run's first line says the same.
  * --perf-log FILE (under build/; docs/playing.md, "Performance") records one CSV row per vblank, up to 216,000 rows (~one hour).
  * Headless logging installs the software GPU and is unpaced. Reaching the limit closes the log and play continues.
  *
@@ -178,6 +179,8 @@
 #include "../psyq/libsnd_seq.h"
 #include "wav_out.h"
 #include "user_config.h"
+#include "../features/settings/settings_import.h"
+#include "../features/version/version.h"
 #include "../features/fast_loading/fast_loading.h"
 #include "../features/fsr1/fsr1.h"
 #include "../features/input/input.h"
@@ -300,7 +303,7 @@ static int usage(const char *why) {
                     "                [--save-car STAGE,AREA ...] (with --save-at: where the saved support car is parked)\n"
                     "                [--save-at MOMENT INDEX [--save-at ...] --save-card NAME [--save-card-from CARD] [--save-stage N ...] [--save-entry N ...]] [--state-at MOMENT STATE SUB]\n"
                     "                [--support-at MOMENT] [--audio-wav FILE] [--no-audio] [--spu-snaps LIST DIR] [--cd-timing off|cpu] [--stage-setup-charge | --no-stage-setup-charge]\n"
-                    "                [--option KEY=VALUE]... | --list-options\n");
+                    "                [--option KEY=VALUE]... | --list-options | --version\n");
     return 2;
 }
 
@@ -784,6 +787,12 @@ int main(int argc, char **argv) {
         return desktop_command(strcmp(argv[1], "--install-desktop") == 0);
     }
 #endif
+    int silent = 0; /* --list-options prints the table alone */
+    for (int a = 1; a < argc; a++) silent |= strcmp(argv[a], "--list-options") == 0;
+    if (!silent) printf("%s %s\n", PC_APP_TITLE, pc_version());
+    if (argc == 2 && strcmp(argv[1], "--version") == 0) {
+        return 0;
+    }
 #ifdef _WIN32
     /* Resolve before defaults or any output option is processed. Explicit --data-root overrides
      * the portable layout (the directory containing this executable); cwd is irrelevant. */
@@ -1323,9 +1332,15 @@ int main(int argc, char **argv) {
             create_config = NULL;
         }
 #endif
+        int imported = 0;
+
         if (pc_user_paths(&user_paths, err, sizeof(err)) != 0 ||
+            (imported = pc_settings_import(user_paths.config_1_0, user_paths.config, err, sizeof(err))) < 0 ||
             pc_user_config_load(user_paths.config, &user_config, create_config, err, sizeof(err)) != 0) {
             return setup_error("player settings", err);
+        }
+        if (imported) {
+            printf("pc_game: settings copied once from the 1.0 file %s to %s\n", user_paths.config_1_0, user_paths.config);
         }
 #ifdef _WIN32
         printf("pc_game: player config: %s\n", user_paths.config);

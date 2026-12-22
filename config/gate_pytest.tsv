@@ -5,6 +5,7 @@
 file	class	reason	seconds
 tests/test_absrefs.py	farm	passes in a game-free git-archive copy, no skips	3.3
 tests/test_autodecomp_farm.py	farm	passes in a game-free git-archive copy, no skips	6.5
+tests/test_beside10.py	local	compiles 1.0.1's config code from the commit 97e53dafcd (git history, not in a git archive)	-
 tests/test_bootflow.py	farm	passes in a game-free git-archive copy, no skips	0.3
 tests/test_branchclash.py	farm	passes in a game-free git-archive copy, no skips	0.3
 tests/test_build_arc.py	local	skips 1 of 22 tests without game data or build/ (here 0): run `make extract`	0.5
@@ -159,6 +160,7 @@ tests/test_symmerge.py	farm	passes in a game-free git-archive copy, no skips	1.0
 tests/test_tablecheck.py	farm	passes in a game-free git-archive copy, no skips	3.2
 tests/test_trace_report.py	farm	passes in a game-free git-archive copy, no skips	0.3
 tests/test_untested_functional.py	farm	passes in a game-free git-archive copy, no skips	3.2
+tests/test_version20.py	local	skips 2 tests without build/pc programs	-
 tests/test_walk_farm.py	farm	passes in a game-free git-archive copy, no skips	42.5
 tests/test_walkgen.py	farm	passes in a game-free git-archive copy, no skips	0.3
 tests/test_wet_compare.py	farm	passes in a game-free git-archive copy, no skips	23.2

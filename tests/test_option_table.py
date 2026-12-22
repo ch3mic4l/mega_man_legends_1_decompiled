@@ -247,7 +247,7 @@ def test_a_new_game_loads_as_with_cd_timing_off(game, tmp_path):
         home = tmp_path / name
         home.mkdir()
         if config is not None:
-            path = home / "config/mml-pc/config.ini"
+            path = home / "config/mml-pc/config-2.0.ini"
             path.parent.mkdir(parents=True)
             path.write_text(f"[options]\ngame.fast_loading={config}\n")
         p = game(*(["--play", "--headless"] if player else []), "--chd", CHD, "--card1-scratch", "--trace-state", "--frames", 3000,

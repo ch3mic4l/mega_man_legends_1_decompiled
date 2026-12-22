@@ -66,7 +66,7 @@ int pc_user_renderer_available(const char *name) {
 }
 
 static bool create_window(PcVideo *v, int scale, int monitor, SDL_DisplayID *display, bool *warned) {
-    const char *title = "Mega Man Legends (PC port)";
+    const char *title = PC_APP_TITLE;
     int w = WINDOW_W * scale, h = WINDOW_H * scale;
     *display = 0;
 
