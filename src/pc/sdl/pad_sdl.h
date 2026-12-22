@@ -40,7 +40,7 @@ int pc_pad_sdl_bind(int gamepad, u32 bit, const char *name);
 int pc_pad_sdl_init(void);
 /* Closes the gamepads and removes the source. */
 void pc_pad_sdl_quit(void);
-/* Takes keyboard events (SDL_EVENT_KEY_DOWN/UP), gamepad hot-plug (SDL_EVENT_GAMEPAD_ADDED/REMOVED) and window focus loss (releases every key);
+/* Takes keyboard events (SDL_EVENT_KEY_DOWN/UP), a gamepad button going down (for OK's presses only), gamepad hot-plug (SDL_EVENT_GAMEPAD_ADDED/REMOVED) and window focus loss (releases every key);
  * any other event is ignored here. Every event also goes to the 2.0 input layer (../features/input/input_sdl.h), which has the mouse. */
 void pc_pad_sdl_handle_event(const SDL_Event *event);
 /* The mask now: the held keys ORed with every open gamepad's current state (SDL's state as of its last update) and the mouse buttons
@@ -48,6 +48,8 @@ void pc_pad_sdl_handle_event(const SDL_Event *event);
 u16 pc_pad_sdl_mask(void);
 /* 1 while a key (gamepad 0) or a gamepad button (1) bound to OK is held. */
 int pc_pad_sdl_ok(int gamepad);
+/* 1 while OK is bound to a gamepad's trigger and one is held; a button's presses come from its events instead. */
+int pc_pad_sdl_ok_trigger(void);
 /* The right stick of the open gamepad that pushes it furthest, SDL's axes (-32768..32767, down and right positive); 0, 0 without one. */
 void pc_pad_sdl_right_stick(int *x, int *y);
 /* The gamepads open now. */

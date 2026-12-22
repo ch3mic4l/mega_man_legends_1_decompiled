@@ -220,6 +220,25 @@ void pc_pad_sdl_quit(void) {
     pc_input_reset();
 }
 
+/* the gamepad source of OK: Cross's until it is bound */
+static int ok_button(void) {
+    size_t i;
+
+    for (i = 0; i < N_BUTTONS; i++) {
+        if (k_buttons[i].bit == ok_bit[1]) return k_buttons[i].source;
+    }
+    return SDL_GAMEPAD_BUTTON_INVALID;
+}
+
+static bool is_open(SDL_JoystickID id) {
+    int i;
+
+    for (i = 0; i < PC_PAD_SDL_MAX_GAMEPADS; i++) {
+        if (gamepads[i] != NULL && SDL_GetGamepadID(gamepads[i]) == id) return true;
+    }
+    return false;
+}
+
 void pc_pad_sdl_handle_event(const SDL_Event *event) {
     size_t i;
 
@@ -238,6 +257,10 @@ void pc_pad_sdl_handle_event(const SDL_Event *event) {
         for (i = 0; i < N_KEYS; i++) {
             key_down[i] = false;
         }
+        break;
+    case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
+        /* the mask is polled; only OK must not lose a press shorter than a vblank */
+        if ((int)event->gbutton.button == ok_button() && is_open(event->gbutton.which)) pc_input_ok_press();
         break;
     case SDL_EVENT_GAMEPAD_ADDED:
         open_gamepad(event->gdevice.which);
@@ -311,6 +334,12 @@ u16 pc_pad_sdl_mask(void) {
 
 int pc_pad_sdl_ok(int gamepad) {
     return ((gamepad ? gamepads_mask() : keyboard_mask()) & ok_bit[gamepad != 0]) != 0;
+}
+
+int pc_pad_sdl_ok_trigger(void) {
+    int source = ok_button();
+
+    return (source == LEFT_TRIGGER || source == RIGHT_TRIGGER) && pc_pad_sdl_ok(1);
 }
 
 void pc_pad_sdl_right_stick(int *x, int *y) {
