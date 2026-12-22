@@ -205,6 +205,9 @@ static void on_port(int kind, const u32 *words, u32 count, void *user) {
 }
 
 void pc_precise_trace(u32 ram_every) {
+    if (ram_every == 0 && g.trace_every == 0) {
+        return;         /* never on: the observer's slot is not this file's to clear */
+    }
     g.trace_every = ram_every;
     g.passes = 0;
     g.hash = FNV_BASIS;
@@ -295,6 +298,10 @@ void pc_precise_lookup_report(FILE *out) {
                         (k >> 2) & 1u, (k >> 3) & 1u, (unsigned long long)g.st.pattern[code][k]);
             }
         }
+    }
+    if (g.st.calls == 0) {
+        /* a run without a picture (no window, no dump) has no GPU at all: its ordering tables are counted and dropped */
+        fprintf(out, "precise: no polygon reached a renderer%s\n", g.on ? "" : " (the lookup is off)");
     }
     fprintf(out, "precise: table: ids=%llu frames=%u largest frame=%u largest kept=%u of %u; overflow=%llu no table=%llu expired=%llu; lookups=%llu\n",
             (unsigned long long)g.st.ids, g.st.frames, g.st.largest_frame, g.st.largest_kept, g.st.capacity, (unsigned long long)g.st.overflow,

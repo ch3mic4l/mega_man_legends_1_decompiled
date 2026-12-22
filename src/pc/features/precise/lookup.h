@@ -91,7 +91,8 @@ const PcPreciseStats *pc_precise_lookup_stats(void);
 
 /* The counts, as text: per stage with polygons one line (polygons by class, corners, the exact share in permille, whole-pixel
  * corners by group), below it one line per GP0 code, then the corner patterns of class SOME per code, the table's line, and the
- * trace's totals when the trace is on. A line begins `precise: `. */
+ * trace's totals when the trace is on. A line begins `precise: `. When no polygon was looked up at all the report says so in a
+ * line of its own (`precise: no polygon reached a renderer`): a run of pc_game without a picture (no window, no dump) has no GPU. */
 void pc_precise_lookup_report(FILE *out);
 
 /* The trace (developers; the twin test of the lookup, tools/pc/precise_check.py): from here on every word that reaches the

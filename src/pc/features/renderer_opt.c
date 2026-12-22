@@ -70,7 +70,9 @@ static void start(void) {
     if (precise_on && pc_precise_lookup_enable(1) != 0) {
         fprintf(stderr, "pc_game: --precise: no memory for the table of exact corners; every corner stays whole-pixel\n");
     }
-    pc_precise_trace(precise_trace);
+    if (precise_trace != 0) {
+        pc_precise_trace(precise_trace);
+    }
     if (precise_count || precise_trace != 0) {
         atexit(precise_report);
     }

@@ -1,0 +1,247 @@
+"""tools/pc/precise_check.py: what it reads from a log and when it refuses to judge (its docstring's last paragraph: one test per
+way a run can leave something out). No game, no disc: the logs here are written by the test."""
+import json
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools/pc"))
+import precise_check as pck  # noqa: E402
+
+
+def line(n, stage=3, events=None, words=None, h="0badf00d", ram=None):
+    events = 10 * n if events is None else events
+    words = 40 * n if words is None else words
+    return f"precise: pass {n} stage {stage} events {events} words {words} hash {h}" + (f" ram {ram}" if ram else "")
+
+
+def log(passes=40, ram_every=10, **kw):
+    return "\n".join(["pc_game: something else"] + [line(n, ram="11223344" if n % ram_every == 0 else None, **kw) for n in range(1, passes + 1)])
+
+
+GROUPS = "20h=0 24h=10 28h=0 2Ch=30 30h=0 34h=0 38h=0 3Ch=0"
+REPORT = f"""precise: stage 3: polygons 30 (all=10, some=5, none=10, no address=5); corners exact=60 of 100 (600 permille); whole-pixel corners by group: {GROUPS}
+precise: stage 3 code 2Ch: all=10 some=5 none=10 no address=5
+precise: some exact: code 2Ch, corners 1000 (corner 0 first): 5
+precise: table: ids=60 frames=7 largest frame=12 largest kept=30 of 131072; overflow=0 no table=0 expired=0; lookups=30
+"""
+
+
+def test_a_trace_is_read_line_by_line():
+    rows = pck.trace(log())
+    assert len(rows) == 40 and rows[9][5] == "11223344" and rows[0][5] is None
+    assert pck.judge_trace(rows, 40) == [] and pck.judge_trace(rows, 42) == []
+
+
+def test_no_trace_line_fails():
+    with pytest.raises(pck.Fail, match="no trace line"):
+        pck.trace("pc_game: frames 100 reached\n")
+
+
+def test_a_broken_trace_line_fails():
+    with pytest.raises(pck.Fail, match="does not parse"):
+        pck.trace(log() + "\nprecise: pass 41 stage 3 events 1 words 2 hash 0badf0")       # cut short
+
+
+def test_passes_out_of_order_fail():
+    with pytest.raises(pck.Fail, match="not 1, 2, 3"):
+        pck.trace(line(1) + "\n" + line(3))
+
+
+def test_fewer_lines_than_passes_fails():
+    assert any("40 trace lines for 100 passes" in p for p in pck.judge_trace(pck.trace(log()), 100))
+
+
+def test_a_gpu_that_heard_nothing_fails():
+    assert any("heard nothing" in p for p in pck.judge_trace(pck.trace(log(events=0, words=0)), 40))
+
+
+def test_a_trace_without_a_ram_hash_fails():
+    assert any("RAM hash" in p for p in pck.judge_trace(pck.trace(log(ram_every=1000)), 40))
+
+
+def test_equal_traces_compare_equal_and_the_first_differing_pass_is_named():
+    a = pck.trace(log())
+    assert pck.compare_traces(a, pck.trace(log())) is None
+    text = log().replace(line(17), line(17, h="deadbeef"))
+    why = pck.compare_traces(a, pck.trace(text))
+    assert why.startswith("first differing pass 17 (the words to the GPU)") and "deadbeef" in why
+    text = log().replace(line(20, ram="11223344"), line(20, ram="99999999"))
+    assert pck.compare_traces(a, pck.trace(text)).startswith("first differing pass 20 (the RAM)")
+    text = log().replace(line(5), line(5, stage=4))
+    assert pck.compare_traces(a, pck.trace(text)).startswith("first differing pass 5 (the stage)")
+
+
+def test_twins_of_different_length_differ():
+    assert pck.compare_traces(pck.trace(log(40)), pck.trace(log(39))) == "40 trace lines off, 39 on"
+
+
+def test_the_report_is_read():
+    c = pck.counts("noise\n" + REPORT)
+    assert c["stages"]["3"]["exact"] == 60 and c["stages"]["3"]["whole"]["2Ch"] == 30 and c["table"]["lookups"] == 30
+    assert c["some"] == [("2C", "1000", 5)] and c["codes"] == [("3", "2C", 10, 5, 10, 5)]
+    assert pck.judge_counts(c) == []
+
+
+def test_a_missing_report_fails():
+    with pytest.raises(pck.Fail, match="table line is missing"):
+        pck.counts(log())
+
+
+def test_a_stage_line_that_does_not_parse_or_add_up_fails():
+    with pytest.raises(pck.Fail, match="does not parse"):
+        pck.counts(REPORT.replace("(600 permille)", "(600)"))
+    with pytest.raises(pck.Fail, match="does not add up"):
+        pck.counts(REPORT.replace("exact=60 of 100", "exact=61 of 100"))
+
+
+@pytest.mark.parametrize("old, new, word", [
+    ("lookups=30", "lookups=0", "no polygon was looked up"),
+    ("overflow=0", "overflow=3", "overflowed"),
+    ("no table=0", "no table=4", "not allocated"),
+    ("of 131072", "of 0", "not allocated"),
+    ("expired=0", "expired=2", "after their frame"),
+])
+def test_a_run_that_looked_at_nothing_or_lost_corners_fails(old, new, word):
+    assert any(word in p for p in pck.judge_counts(pck.counts(REPORT.replace(old, new))))
+
+
+def test_a_report_without_a_stage_fails():
+    table = [ln for ln in REPORT.splitlines() if "table:" in ln][0]
+    assert any("no polygon was looked up" in p for p in pck.judge_counts(pck.counts(table + "\n")))
+
+
+def test_a_missing_or_empty_chain_fails(tmp_path):
+    with pytest.raises(pck.Fail, match="no RAM hash chain"):
+        pck.chain(tmp_path / "absent.json")
+    (tmp_path / "empty.json").write_text(json.dumps({"checkpoints": []}))
+    with pytest.raises(pck.Fail, match="is empty"):
+        pck.chain(tmp_path / "empty.json")
+    (tmp_path / "one.json").write_text(json.dumps({"checkpoints": [{"n": 1, "kind": "cd", "frame": 5, "window": 0, "stage": 3, "pages": [1, 2]}]}))
+    assert pck.chain(tmp_path / "one.json") == [(1, "cd", 5, 0, 3, (1, 2))]
+
+
+def test_p1s_table_is_read_from_the_document():
+    p1 = pck.p1_sample((ROOT / pck.P1_DOC).read_text())
+    assert p1[0] == (8015699, 12602475, "24 28 2C 38") and p1[10] == (None, 0, "no sample") and p1[30][1] == 3851602
+
+
+def test_a_document_without_the_table_fails():
+    with pytest.raises(pck.Fail, match="no section"):
+        pck.p1_sample("# nothing\n")
+    with pytest.raises(pck.Fail, match="has 2 rows"):
+        pck.p1_sample("## First sample\n\n| 0 | 5 | 10 | 2C |\n| 1 | — | 0 | no sample |\n\n## Next\n| 2 | 1 | 2 | 2C |\n")
+
+
+def test_a_stage_row_is_equal_different_or_a_failure():
+    c = pck.counts(REPORT)
+    assert pck.stage_row(3, (60, 100, "24 2C"), c)[0] == "equal"
+    verdict, text = pck.stage_row(3, (61, 104, "24 2C"), c)
+    assert verdict == "DIFFERENT" and "exact -1, corners -4" in text
+    assert pck.stage_row(4, (60, 100, "2C"), c)[0] == "FAIL"            # P1 has the stage, the run has no line for it
+    assert pck.stage_row(4, (None, 0, "no sample"), c)[0] == "equal"
+    assert pck.stage_row(3, (None, 0, "no sample"), c)[0] == "DIFFERENT"
+    assert pck.stage_row(3, (60, 100, "2C"), None)[0] == "FAIL"
+
+
+def test_a_case_is_a_route_and_a_seed():
+    assert pck.parse_case("new") == ("new", None) and pck.parse_case("6:2") == (6, 2) and pck.parse_stages("0-2,18") == [0, 1, 2, 18]
+    for bad in ("old", "6:x", "99"):
+        with pytest.raises(pck.Fail):
+            pck.parse_case(bad)
+
+
+def fake_runs(monkeypatch, tmp_path, texts, frames=40, pictures=("same", "same"), chains=(1, 1)):
+    """twin_pair on logs the test wrote: game_run is replaced by a writer of `texts` (off, on)."""
+    a = SimpleNamespace(out=str(tmp_path), frames=frames, ram_every=10, every=15, frame_list=0, timeout=1, program="x")
+    monkeypatch.setattr(pck, "under_out", lambda a, name: tmp_path / name)
+    monkeypatch.setattr(pck, "route_args", lambda *k: [])
+    calls = []
+
+    def run(a, log_path, frames, args, extra, program=None):
+        side = len(calls)
+        calls.append(extra)
+        Path(log_path).write_text(texts[side])
+        ram = Path(extra[extra.index("--ramhash") + 1])
+        if chains[side]:
+            ram.write_text(json.dumps({"checkpoints": [{"n": 1, "kind": "cd", "frame": 5, "window": 0, "stage": chains[side], "pages": [1]}]}))
+        for i, word in enumerate(extra):
+            if word == "--dump-at" and pictures[side]:
+                Path(extra[i + 2]).write_bytes(pictures[side].encode())
+        return f"exited with status 0 (frames {frames} reached)", 1.0, 1.0
+    monkeypatch.setattr(pck, "game_run", run)
+    problems, report = pck.twin_pair(a, "new", None, "off", {})
+    assert [("count" if "count" in c else "off") for c in calls] == ["off", "count"]
+    return problems, report
+
+
+END = "\nprecise: trace: passes=40 events=400 words=1600 hash=0badf00d ram=11223344\n"
+
+
+def test_twin_passes_on_equal_runs(monkeypatch, tmp_path):
+    problems, report = fake_runs(monkeypatch, tmp_path, (log() + END, log() + "\n" + REPORT + END.lstrip("\n")))
+    assert problems == [] and "0 differences" in report[0] and "30 polygons looked up" in report[0]
+
+
+@pytest.mark.parametrize("name, off, on, kw, word", [
+    ("a word differs", log() + END, log().replace(line(7), line(7, h="deadbeef")) + "\n" + REPORT + END, {}, "first differing pass 7"),
+    ("the lookup never looked", log() + END, log() + "\n" + REPORT.replace("lookups=30", "lookups=0") + END, {}, "no polygon was looked up"),
+    ("no report with the lookup on", log() + END, log() + END, {}, "table line is missing"),
+    ("off printed counts", log() + "\n" + REPORT + END, log() + "\n" + REPORT + END, {}, "lookup off printed counts"),
+    ("a picture differs", log() + END, log() + "\n" + REPORT + END, {"pictures": ("same", "other")}, "is not the one of the run with the lookup off"),
+    ("a picture is missing", log() + END, log() + "\n" + REPORT + END, {"pictures": ("same", "")}, "no picture"),
+    ("the chains differ", log() + END, log() + "\n" + REPORT + END, {"chains": (1, 2)}, "RAM hash chains differ"),
+    ("a chain is missing", log() + END, log() + "\n" + REPORT + END, {"chains": (1, 0)}, "no RAM hash chain"),
+    ("the closing line differs", log() + END, log() + "\n" + REPORT + END.replace("ram=11223344", "ram=55555555"), {}, "closing lines differ"),
+    ("the closing line is missing", log(), log() + "\n" + REPORT, {}, "closing lines differ or are missing"),
+    ("the run is short", log(30) + END, log(30) + "\n" + REPORT + END, {}, "30 trace lines for 40 passes"),
+    ("the switch's lines differ", log() + "\ngpu_select: x=1" + END, log() + "\ngpu_select: x=2\n" + REPORT + END, {}, "switch's lines differ"),
+])
+def test_twin_fails(monkeypatch, tmp_path, name, off, on, kw, word):
+    problems, _ = fake_runs(monkeypatch, tmp_path, (off, on), **kw)
+    assert any(word in p for p in problems), (name, problems)
+
+
+def test_twin_fails_when_a_run_does_not_reach_its_bound(monkeypatch, tmp_path):
+    a = SimpleNamespace(out=str(tmp_path), frames=40, ram_every=10, every=15, frame_list=0, timeout=1, program="x")
+    monkeypatch.setattr(pck, "under_out", lambda a, name: tmp_path / name)
+    monkeypatch.setattr(pck, "route_args", lambda *k: [])
+    monkeypatch.setattr(pck, "game_run", lambda *k, **kw: ("FAIL (no exit within 1 s: hang)", 0.0, 0.0))
+    problems, _ = pck.twin_pair(a, "new", None, "off", {})
+    assert len(problems) == 2 and all("did not end at its frame bound" in p for p in problems)
+
+
+def test_a_vulkan_twin_must_have_run_on_vulkan(monkeypatch, tmp_path):
+    a = SimpleNamespace(out=str(tmp_path), frames=40, ram_every=10, every=15, frame_list=1, timeout=1, program="x")
+    monkeypatch.setattr(pck, "under_out", lambda a, name: tmp_path / name)
+    monkeypatch.setattr(pck, "route_args", lambda *k: [])
+    texts = iter((log() + END, log() + "\n" + REPORT + END))
+
+    def run(a, log_path, frames, args, extra, program=None):
+        assert extra[extra.index("--renderer") + 1] == "vulkan" and extra[extra.index("--frame-list") + 1] == "check:1"
+        Path(log_path).write_text(next(texts))
+        return f"exited with status 0 (frames {frames} reached)", 1.0, 1.0
+    monkeypatch.setattr(pck, "game_run", run)
+    problems, _ = pck.twin_pair(a, "new", None, "vulkan", {})
+    assert any("was not on the vulkan renderer" in p for p in problems) and any("frame lists' check" in p for p in problems)
+
+
+def test_the_stage_runs_ask_for_a_picture_and_fail_without_their_line(monkeypatch, tmp_path):
+    a = SimpleNamespace(out=str(tmp_path), frames=4000, timeout=1, program="x")
+    monkeypatch.setattr(pck, "under_out", lambda a, name: tmp_path / name)
+    monkeypatch.setattr(pck, "route_args", lambda *k: [])
+    seen = []
+
+    def run(a, log_path, frames, args, extra, program=None):
+        seen.append(extra)
+        Path(log_path).write_text("precise: no polygon reached a renderer\nprecise: table: ids=0 frames=0 largest frame=0 largest kept=0 of 131072; "
+                                  "overflow=0 no table=0 expired=0; lookups=0\n")
+        return f"exited with status 0 (frames {frames} reached)", 1.0, 1.0
+    monkeypatch.setattr(pck, "game_run", run)
+    stage, c, why = pck.stage_run(a, 3, {})
+    assert "--dump-at" in seen[0] and seen[0][:2] == ["--precise", "count"] and "no polygon was looked up" in why
+    monkeypatch.setattr(pck, "game_run", lambda *k, **kw: ("stopped at pc_missing_x", 0.0, 0.0))
+    assert "did not end at its frame bound" in pck.stage_run(a, 3, {})[2]
