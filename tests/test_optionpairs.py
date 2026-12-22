@@ -544,6 +544,24 @@ def test_a_link_command_or_a_table_that_is_not_known_stops(tmp_path, monkeypatch
         op.link("build/pc", tmp_path, mutant)
 
 
+@pytest.mark.parametrize("bad", ["ninja", "pkg-config", "gcc -c", "gcc -o"])
+def test_a_build_step_that_fails_stops_the_command(tmp_path, monkeypatch, capsys, bad):
+    (tmp_path / "bin").mkdir()
+    (tmp_path / "build/pc").mkdir(parents=True)
+    for name in ("build/pc/pc_game", "disc"):
+        (tmp_path / name).write_text("")
+    for name, body in (("ninja", "echo 'gcc a.o $(pkg-config --static --libs sdl3) -o x'"), ("pkg-config", "echo -lx"), ("gcc", ":")):
+        tool, _, flag = bad.partition(" ")
+        fails = "exit 1" if not flag else 'case " $* " in *" -c "*) exit %d;; *) exit %d;; esac' % ((1, 0) if flag == "-c" else (0, 1))
+        (tmp_path / "bin" / name).write_text(f"#!/bin/sh\n{body}\n{fails if name == tool else ''}\n")
+        (tmp_path / "bin" / name).chmod(0o755)
+    monkeypatch.setenv("PATH", str(tmp_path / "bin"), prepend=":")
+    monkeypatch.setattr(op, "ROOT", tmp_path)
+    assert op.main(["--list", "--disc", str(tmp_path / "disc")]) == 2
+    said = capsys.readouterr().err
+    assert f"'{bad.split()[0]}'" in said and "returned non-zero exit status 1" in said
+
+
 def test_the_tests_of_an_option_that_changes_play(tmp_path):
     test = tmp_path / "test_x.py"
     test.write_text("import pytest\ndef test_good(): pass\ndef test_bad(): assert 0\ndef test_not_run(): pytest.skip('x')\n")
