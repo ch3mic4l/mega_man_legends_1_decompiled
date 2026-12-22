@@ -939,7 +939,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | decomp | m7-vkbase1fix1 r1: m7-vkbase1fix1 r1 (mml-m7-vkbase1fix1-r1, 2026-12-21, BASE `06cdbd6d0e`): `docs/claims.md` (own row), `Makefile`, `src/pc/gpuvk/vkcmp.c`, `src/pc/gpu/vk/gpu_vk.c`, `src/pc/gpu/vk/vk_device.c`, `docs/design-2.0/renderer-plan.md`, `docs/commands.md`, `docs/commands/pc.md`; local test: lane tip (orchestrator) | released |
 | lane7 | m7-interpcensus20a r1: docs/design-2.0/interpolation.md, tools/pc/overlay_draw_sites.py, tests/test_overlay_draw_sites.py | live |
 | lane7 | m7-fastload20a-clash r1: m7-fastload20a r1 repair: src/pc/game/frontend.c, src/pc/game/pc_main.c (fast loading integration), local test: lane tip (orchestrator) | released |
-| lane7 | m7-fastload20a-guard r1: src/pc/features/fast_loading.h (fast loading header guard), local test: lane tip (orchestrator) | live |
+| lane7 | m7-fastload20a-guard r1: src/pc/features/fast_loading.h (fast loading header guard), local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
