@@ -217,8 +217,8 @@ def ruin_walk(quick=False):
                                  "--trace-state", *args, "--", "--save-anywhere"],
                                 cwd=ROOT, timeout=210, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         log = (ROOT / "build/pc/pc_game.log").read_text()
-        print("\n".join(line for line in log.splitlines() if "pc_game: START " in line
-                        and "cursor" not in line)[-3200:], flush=True)
+        events = [line for line in log.splitlines() if "pc_game: START " in line and "cursor" not in line]
+        print("\n".join(events)[-8000:], flush=True)
         assert result.returncode == 0, result.stdout[-800:]
         return log
 
@@ -282,12 +282,13 @@ def ruin_walk(quick=False):
         for name, actions, expected in [
                 ("Cancel", [], []),
                 ("missing", ["DOWN", "CROSS", "CROSS"], ["1/2/1"]),
-                ("overwrite No", ["CROSS", "CROSS", "DOWN", "CROSS"] + ["DOWN"]*5 + ["CROSS"],
-                 ["1/5/2", "1/5/1"])]:
+                ("overwrite No", ["CROSS", "CROSS", "RIGHT", "CROSS"] + ["DOWN"]*5 + ["CROSS"],
+                 ["1/5/2", "1/5/0", "1/5/1"])]:
             print("Testing", name, flush=True)
             log, _ = visit(actions + CANCEL)
             for state in expected:
-                log = log.split("START card " + state, 1)[1]
+                _, marker, log = log.partition("START card " + state)
+                assert marker, (name, state)
             assert active.read_bytes() == card
             print(name, "passed", flush=True)
 
@@ -309,8 +310,7 @@ def ruin_walk(quick=False):
             start = rng.randrange(3452, 3502)
             # Walk the three card choices, then deliberately select Cancel.
             keys = rng.choices(["L1", "R1", "L2", "R2", "SQUARE", "CIRCLE"], k=rng.randrange(4, 13))
-            for _ in range(rng.randrange(1, 4)):
-                at = rng.randrange(len(keys))
+            for at in sorted(rng.sample(range(len(keys)), rng.randrange(1, 4)), reverse=True):
                 keys[at:at] = ["DOWN", "UP"]
             keys += CANCEL
             print("Random visit", n, start, keys, flush=True)
