@@ -2,7 +2,7 @@
  * Model derived from the 17-entry assembly switch. Every call observes all
  * record/player/actor/global destination windows; the final comparison covers
  * the entire RAM image. Callee numerical implementations are not exercised.
- * Actor pointers use the KSEG0/KSEG1 domain accepted by PS1_P; the rejected
+ * Actor pointers use KSEG0/KSEG1 except for the early skip's empty slot. The rejected
  * KUSEG probe is recorded in the lane report. */
 #include "functest.h"
 #include "wraps.h"
@@ -217,6 +217,7 @@ static void run_case(Case c) {
         put16(expected+CHILD+i*0x1000+0x16,positions[(i+c.seed+1)%6]);
         put16(expected+CHILD+i*0x1000+0x18,positions[(i+c.seed+2)%6]);
     }
+    if(c.layout==3) put32(expected+REC+0x24,0);
     expected[REC+4]=(u8)c.state;expected[REC+0xa]=(u8)c.sub;expected[REC+8]=(u8)c.byte8;expected[REC+0xb]=(u8)c.byte_b;
     expected[MODE]=(u8)c.mode;put16(expected+TRANSITION,(u16)c.transition);put32(expected+PAD,c.pad);
     memcpy(ps1ram,expected,sizeof expected);
@@ -297,7 +298,9 @@ void functest_st06_St06_cutscene_stage_step(void) {
         c=(Case){.state=reply_states[s],.sub=1,.reply=i==31?(-2147483647-1):(s32)(1u<<i),.seed=i};run_case(c);
     }
     for(i=0;i<18;i++) FT_CHECK(paths[i][0] && paths[i][1]);
-    FT_CHECK(case_id==6818);
+    /* Skip before slot zero exists. model_free expects ps1ram itself here. */
+    run_case((Case){.state=13,.mode=2,.layout=3});
+    FT_CHECK(case_id==6819);
     ft_gen_hook=oldgen;ft_hook_st06_St06_cutscene_stage_step=oldscene;ft_hook_Pool_defer_class20_free=oldfree;ft_hook_Sce_flag_test=oldflag;ft_st1a_wrap=oldgate;
     memcpy(ps1ram,saved,sizeof saved);
 }
