@@ -709,6 +709,8 @@ def built_files(dest, target):
 def build(dest, vk_dest, key, target, njobs, env=None):
     (dest / f"built-{target}.json").unlink(missing_ok=True)
     tc = toolchain(target, env)
+    if read_json(dest / "fetched.json") is None:
+        raise Problem(f"{dest} holds no fetched kit: run `tools/pc/fsr_sdk.py fetch` first", 2)
     if read_json(dest / "shaders.json") is None:
         build_shaders(dest, build_glslang(dest, vk_dest, njobs), njobs)
     lib, count = build_library(dest, vk_dest, target, tc, njobs)
