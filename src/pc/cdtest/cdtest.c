@@ -1915,7 +1915,7 @@ int main(int argc, char **argv) {
     test_cue();
     test_paths();
     test_image();
-    if (argc == 3 && strcmp(argv[2], "--image-only") == 0) {
+    if (argc == 3 && strcmp(argv[argc - 1], "--image-only") == 0) {
         printf("pc-cdtest image: %s (%d failures in %d checks)\n", n_failed ? "FAIL" : "PASS", n_failed, n_checks);
         return n_failed != 0;
     }

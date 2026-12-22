@@ -28,7 +28,8 @@ static void set_err(char *err, size_t n, const char *fmt, ...) {
 /* Resolves and validates one destination without creating, opening, truncating or removing anything. */
 static int check_one(PcFrameTarget *t, const char *root, const char *file, char *err, size_t err_size) {
     char normal[PATH_MAX];
-    const char *slash = pc_path_last_separator(file, PC_WINDOWS_PATHS), *base = slash != NULL ? slash + 1 : file;
+    const char *slash = pc_path_last_separator(file, PC_WINDOWS_PATHS);
+    const char *base = pc_path_basename(file, slash);
     char dir[PATH_MAX], real_dir[PATH_MAX];
 
     if (*base == 0 || strcmp(base, ".") == 0 || strcmp(base, "..") == 0) {
@@ -45,7 +46,7 @@ static int check_one(PcFrameTarget *t, const char *root, const char *file, char 
     }
     if (slash == NULL) {
         snprintf(dir, sizeof(dir), ".");
-    } else if (PC_WINDOWS_PATHS && pc_path_drive(file) && slash == file + 2) {
+    } else if (pc_path_drive_root(file, slash, PC_WINDOWS_PATHS)) {
         snprintf(dir, sizeof(dir), "%.3s", file);
     } else if (slash == file) {
         snprintf(dir, sizeof(dir), "/");
