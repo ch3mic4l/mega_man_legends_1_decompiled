@@ -237,6 +237,34 @@ When the census lands, these names are checked against it and the object keys fo
 
 ## N11 source census
 
+### Share routed through main
+
+Run `.venv/bin/python tools/pc/overlay_draw_sites.py` in MJS. Each fraction
+counts calls to main / all identified 3D submission calls in that overlay's C,
+including alternative source arms. Stage calls queue shadows or allocate sprite
+and line primitives for main to project. No stage has a local 3D draw call.
+Exclude the shade tests below, 2D links and two inline Effect_sprite_queue
+stores (Stg_tile_trigger_wait in 00 and 09, also consumed in main).
+An em dash means no calls to count. Main's own pool walks can still draw a
+whole stage. The tool prints main, inline, GTE and link counts in that order.
+
+| Stage | Share | Stage | Share | Stage | Share | Stage | Share |
+|---|---|---|---|---|---|---|---|
+| 00 | 14/14 | 08 | 18/18 | 10 | 10/10 | 18 | — |
+| 01 | — | 09 | 16/16 | 11 | 6/6 | 19 | 11/11 |
+| 02 | 1/1 | 0a | 23/23 | 12 | 6/6 | 1a | 29/29 |
+| 03 | 20/20 | 0b | 17/17 | 13 | 9/9 | 1b | 13/13 |
+| 04 | 9/9 | 0c | 9/9 | 14 | 9/9 | 1c | 2/2 |
+| 05 | 33/33 | 0d | 10/10 | 15 | — | 1d | 8/8 |
+| 06 | 31/31 | 0e | 9/9 | 16 | — | 1e | 11/11 |
+| 07 | 9/9 | 0f | 3/3 | 17 | 15/15 | support | 4/4 |
+
+Shell 05 has 1/1 (landing_shot.c Shl05_dispatch_and_register_shot, shadow),
+08 has 2/2 (trail below), 02–04, 06–07 and 09–0d have none.
+Open for test 6 are the live handler indices selected by data, which queued
+elements survive culling, slot reuse between samples and the actual fraction
+of vertices with usable previous positions. Static call counts cannot settle these.
+
 ### The six files that load the GTE
 
 Paths below are under `src/ovl/`. All nine routines load the view at scratch +8, then use
@@ -318,6 +346,8 @@ overlays can write Camera_eye_object directly. Keep continuous pans eligible.
 
 | Direct placement or motion | Overlay writers |
 |---|---|
+| Vertical movement and sway | st00/ruin_objects.c St00_step_fall_to_y0_then_land_fx, St00_tick_scroll_and_spawn_side_effects and St00_scroll_back_16_and_advance_a/b, st00/text.c St00_step_cue_callback_with_scroll_sway |
+| Shot setup | st03/text.c Stg_step_forest_north_scene, st05/stage_objects.c St05_step_actor_camera_cut and st1b/text.c Flutter_begin_scene_dialogue replace position and angles. st04/gate_tour_actors.c St04_step_face_player_message sets Camera_work blend position, distance, yaw, pitch and weight for dialogue. |
 | Eye and orbit words | st03/text.c Stg_step_forest_turn_scene, st04/gate_tour_actors.c Stg_step_north_gate_camera, st05/tossed_object.c St05_step_scene_670, st06/license_scene.c Stg_city_hall_step_scene (also increments), st0d/text.c St0d_animation_preview_setup, st1b/text.c Flutter_step_scene_dialogue |
 | Tracking or staged shots | st05/roamers_and_spawns.c Stg_step_downtown_camera_scene, st08/near_actors.c Stg_step_painter_scene, st08/walkers_and_painter.c Stg_step_actor_introduction, st08/text.c Stg_update_score_scene |
 | Offset shake (D_800BC7D4 is y) | st02/text.c Stg_scene_step_start, st05/text.c Title_step_disc_loader, st0b/scene_and_near_actors.c St0b_step_scene_cue_color_flash and St0b_step_cued_jitter, st17/air_battle_timeline.c St17_cue_06_request_entry_1_with_jitter, st19/cutscene_cues.c phases 00–05 including St19_step_phase_03_linked_actor_cues |
