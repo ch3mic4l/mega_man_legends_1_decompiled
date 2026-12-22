@@ -369,7 +369,7 @@ def fake_redux(tmp_path, body):
 
 def test_smoke_pass_end_to_end_and_the_scratch_dir_is_gone(tmp_path, fake_env, own_tmp):
     cue, elfp = fake_env
-    shots = tmp_path / "shots"
+    shots = own_tmp / "shots"                            # smoke.py takes screenshots only under build/ or the temp folder
     redux = fake_redux(tmp_path, """
         import os, sys
         assert "-interpreter" in sys.argv and "-debugger" in sys.argv and "-no-ui" in sys.argv
@@ -385,7 +385,7 @@ def test_smoke_pass_end_to_end_and_the_scratch_dir_is_gone(tmp_path, fake_env, o
     status, line = smoke.smoke(cue, elfp, 60, frames=300, screenshots=shots, redux=redux, grace=1.0)
     assert status == 0 and "smoke: PASS" in line and "live 300 frames" in line
     assert "BIOS SCPH-7001 (US) (502224b6)" in line      # read from Redux's stdout though no --log was given
-    assert list(own_tmp.iterdir()) == []
+    assert list(own_tmp.iterdir()) == [shots]
     syms_text = (tmp_path / "smoke_syms.lua").read_text()
     assert syms_text.count("Game_stage = 0x800C1B60") == 1 and syms_text.count("Frame_vsync_count = 0x80098888") == 1
     assert [p.name for p in shots.iterdir()] == ["live-end.png"]

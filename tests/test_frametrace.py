@@ -295,7 +295,9 @@ FAKE = textwrap.dedent("""\
         passes(6)
         out.write("E lines=6 tops=6 cds=0 pass=6\\n"); out.flush()
         sys.exit(0)
-    child = subprocess.Popen([sys.executable, "-c", "import time; open({kid!r}, 'w').write(str(__import__('os').getpid())); time.sleep(600)"])
+    child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(600)"])
+    with open({kid!r}, "w") as f:                      # written here, before the stop: the child may not have started by then
+        f.write(str(child.pid))
     passes(3)
     if mode == "interrupt":
         os.kill(os.getppid(), signal.SIGTERM)
@@ -361,10 +363,10 @@ def wait_dead(pid, seconds=10):
 
 def test_a_stalled_inferior_is_stopped_with_its_group_and_the_partial_trace_is_kept(runner, world, capsys):
     t0 = time.monotonic()
-    rc, ran, kid = runner("stall", "--timeout", "1")
+    rc, ran, kid = runner("stall", "--timeout", "10")                # 10 s: the fake must have written its passes
     cap = capsys.readouterr()
-    assert rc == 1 and "no exit within 1 s" in cap.out and "no completion marker" in cap.out
-    assert time.monotonic() - t0 < 20
+    assert rc == 1 and "no exit within 10 s" in cap.out and "no completion marker" in cap.out
+    assert time.monotonic() - t0 < 300                                   # a hang guard: the fake sleeps 600 s
     text = (world.out / "t.trace").read_text()
     assert text.splitlines() == ["T 1 cd=0 since=1 vbl=2", "T 2 cd=0 since=2 vbl=4", "T 3 cd=0 since=3 vbl=6"]       # the partial trace, nothing invented
     pid = int(kid.read_text())
