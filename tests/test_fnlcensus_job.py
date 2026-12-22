@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "tools/mjs"), str(ROOT / "tools")]
 import fnlcensus_job as job  # noqa: E402
 import fnlcensus  # noqa: E402
+import mirrorpush  # noqa: E402
 
 
 def git(tree, *args):
@@ -118,15 +119,12 @@ def test_submit_with_refused_branch(repo, monkeypatch, capsys, refused):
     monkeypatch.setattr(job, "MIRROR", str(mirror))
     submitted = []
 
-    def publish(spec):
+    def publish_bundle(spec):
         assert set(spec["heads"]) == {"master", "lane8"}
         assert "scratch-wip" not in spec["excluded"]
-        for name, sha in spec["heads"].items():
-            if name != refused:
-                git(tree, "push", "-q", str(mirror), f"{sha}:{spec['ref']}/heads/{name}")
-        return "test-image"
+        return [refused] if refused in spec["heads"] else []      # the names the one-ref publisher left out
 
-    monkeypatch.setattr(job.shared, "publish", publish)
+    monkeypatch.setattr(job.shared, "publish_bundle", publish_bundle)
     monkeypatch.setattr(job, "submit", lambda *args: submitted.append(args) or "test-id")
     monkeypatch.setattr(job, "require_caller", lambda _: None)
     result = job.main(["--tree", str(tree), "--tasks", str(tasks)])
@@ -136,7 +134,7 @@ def test_submit_with_refused_branch(repo, monkeypatch, capsys, refused):
         assert result == 0 and len(submitted) == 1
     else:
         assert result == 2 and not submitted
-        assert "lane lane8 was refused or moved" in err
+        assert "lane lane8 was refused during publication" in err
 
 
 def test_queue_lane_resolves_through_worktree(repo, capsys):
@@ -189,10 +187,9 @@ def test_merged_lane_excluded_before_publication(repo, monkeypatch):
     assert spec["excluded"] == {"master": sha, "relpath": sha}
     assert spec["integration_tip"] == sha
     published = []
-    monkeypatch.setattr(job.shared, "publish", lambda s: published.append(s["heads"].copy()) or "image")
-    monkeypatch.setattr(job.subprocess, "check_output", lambda *a, **k:
-                        sha + "\t" + spec["ref"] + "/heads/master\n")
-    assert job.publish(spec) == "image"
+    monkeypatch.setattr(job.shared, "publish_bundle", lambda s: published.append(s["heads"].copy()) or [])
+    assert job.publish(spec).startswith("localhost/mml-job:")
+    assert spec["publish"] == job.shared.PUBLISH_FORMAT
     assert published == [{"master": sha}]
 
 
@@ -221,9 +218,8 @@ def test_merged_lane_live_claim_reaches_entry(repo, monkeypatch, capfd):
 
     monkeypatch.setattr(job.subprocess, "run", run)
     monkeypatch.setattr(job, "MIRROR", str(tree))
-    for suffix, sha in [("head", spec["head"]), ("linter", spec["linter"]),
-                        ("heads/master", spec["integration_tip"])]:
-        git(tree, "update-ref", spec["ref"] + "/" + suffix, sha)
+    git(tree, "update-ref", spec["ref"], mirrorpush.bundle_commit(
+        ["-C", str(tree)], [spec["head"], spec["linter"], spec["integration_tip"]]))
     assert job.entry(folder) == 0
     args = commands[0]
     lanes = args[args.index("--lanes") + 1].split(",")
@@ -259,9 +255,7 @@ def test_standalone_entry_rewrites_tasks_and_fetches_pinned_lanes(repo, monkeypa
     monkeypatch.setattr(job, "ROOT", tree)
     spec, inputs, key = job.plan(tree, tasks_file=tasks)
     monkeypatch.setattr(job, "MIRROR", str(tree))
-    for suffix in ("head", "linter", "heads/unmerged"):
-        git(tree, "update-ref", spec["ref"] + "/" + suffix, sha)
-    git(tree, "update-ref", spec["ref"] + "/heads/master", spec["integration_tip"])
+    git(tree, "update-ref", spec["ref"], mirrorpush.bundle_commit(["-C", str(tree)], [sha, spec["integration_tip"]]))
     folder, _ = job.stage(spec, inputs, key)
     brief.unlink()  # job has only the staged text
     for _ in range(2):  # rerunning the same owned output folder is safe

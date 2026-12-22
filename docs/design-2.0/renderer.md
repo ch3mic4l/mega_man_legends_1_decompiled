@@ -10,14 +10,13 @@ this one: an overlay layer over the finished picture ([cutscene-skip.md](cutscen
 1. Today the game is drawn by our own **software rasterizer** into a 1024x512 16-bit VRAM; the 320x240 picture is scaled
    up by SDL. A higher resolution needs a **new GPU renderer behind the same primitive sink**, chosen per run; the
    software one stays and stays the default, so 1.0 mode cannot change.
-2. **Vulkan, written directly** (SDL3 keeps the window): DLSS on Linux runs only on Vulkan, AMD's kit has DirectX 12 and
-   Vulkan backends only, and SDL_GPU does not hand out the Vulkan objects either library needs.
+2. **Vulkan, written directly** (SDL3 keeps the window): AMD's kit has DirectX 12 and Vulkan backends only, and SDL_GPU
+   does not hand out the Vulkan objects it needs.
 3. **FSR 3.1 builds from AMD's published source on Linux: proven here** (shaders to SPIR-V, the C++ runtime and the
    Vulkan backend with g++, linked into one library with no missing symbols). The one GPU run was not done (not
    permitted in this session); the commands are under Evidence for the user.
-4. **Licences fit `docs/legal.md`:** FSR 1, 2.3 and 3.1 and AMD's Vulkan backend are MIT. NVIDIA's DLSS library may ship
-   with the game in binary form only, under NVIDIA's terms, with NVIDIA's marks on the splash screen and in the credits; each use of a mark needs
-   NVIDIA's written approval first (a sample sent at least two weeks ahead).
+4. **Licences fit `docs/legal.md`:** FSR 1, 2.3 and 3.1 and AMD's Vulkan backend are MIT. **DLSS was dropped** by the user on
+   2026-12-06 (U3 below).
 5. **Flicker:** two causes are proven in the code (polygons dropped whole near the camera; one depth step shared by many
    polygons, drawn newest-added first). Which one makes each flicker the user saw is a hypothesis until a
    capture shows it. Fixes belong in the GPU renderer, fed by a PC-side copy of the data, never by changed game code.
@@ -82,25 +81,23 @@ draws; and the release-chain replay keeps running headless on the software rende
   to. The renderer looks up each primitive's vertex words in that table; a hit gives precise positions and a **per-vertex
   depth**, a miss falls back to the integers. Game memory and game state are unchanged (the table lives outside
   `ps1ram`).
-  - **Gives:** no wobble; the depth that FSR 2/3 and DLSS need; the data a near-plane fix needs (flicker below).
+  - **Gives:** no wobble; the depth that FSR 2/3 need; the data a near-plane fix needs (flicker below).
   - **Size:** 5 to 10 coder-days. **Risk:** the table must follow the game's own stores (GTE `SWC2`, and the few places
     that copy or compute screen words by hand, such as `Tile_split_quad` averaging corners): a miss is safe but shows.
-- **R3. OpenGL instead of Vulkan.** Simpler to start, but neither FSR 2/3 (no GL backend in AMD's kit) nor DLSS on Linux
-  (Vulkan only) would work. Rejected.
+- **R3. OpenGL instead of Vulkan.** Simpler to start, but FSR 2/3 would not work (no GL backend in AMD's kit). Rejected.
 - **R4. SDL_GPU instead of Vulkan.** SDL 3.4.16 (our pinned SDL) exposes no `VkDevice`, `VkImage` or command buffer
-  (`SDL_GetGPUDeviceProperties` returns names and driver strings only), so AMD's and NVIDIA's libraries cannot be given
+  (`SDL_GetGPUDeviceProperties` returns names and driver strings only), so AMD's library cannot be given
   our images. Fine for R1 alone, a dead end for the upscalers. Rejected. (Worth a recheck if SDL adds native handles.)
 
 ### U. Upscalers (one option, every version listed, unsupported ones greyed out with the reason)
 
-The option lists: Off, FSR 1, FSR 2.3, FSR 3.1, DLSS (one entry per preset, below). **Quality** is a second setting
+The option lists: Off, FSR 1, FSR 2.3, FSR 3.1. **Quality** is a second setting
 (Native/AA, Quality, Balanced, Performance, Ultra performance). A start-up check decides what is grey and why:
 
 | Entry | Grey when | Reason shown |
 |---|---|---|
 | FSR 1 | never (any GPU, also on today's renderer) | - |
 | FSR 2.3, FSR 3.1 | the Vulkan renderer did not start; the build left them out | "needs the Vulkan renderer" / "not in this build" |
-| DLSS presets, each one, the deprecated E and F too | no NVIDIA RTX GPU; driver too old or NGX not answering; `libnvidia-ngx-dlss.so` / `nvngx_dlss.dll` not found; the DLSS library in use no longer carries that preset | "needs an NVIDIA RTX graphics card" / "update the NVIDIA driver" / "DLSS library not installed" / "removed from this DLSS library by NVIDIA" |
 
 - **U1. FSR 1 (first, as the user ordered).** A two-pass spatial filter (EASU upscale, RCAS sharpen) over the finished
   picture, header-only HLSL/GLSL (`ffx_fsr1.h`, MIT). On today's 320x240 picture it can run in the presenter (a small
@@ -120,26 +117,9 @@ The option lists: Off, FSR 1, FSR 2.3, FSR 3.1, DLSS (one entry per preset, belo
   - The game draws one pass per two vblanks: the upscaler runs once per game pass; presenting stays at 60.
   - **Size:** 15 to 25 coder-days for both (the kit gives one API for both versions). **Risk:** 2D layers (text boxes,
     HUD) must be drawn after the upscaler or marked as composition, or they smear.
-- **U3. DLSS (same inputs as U2).** NVIDIA's NGX API (`nvsdk_ngx_vk.h`, `libnvsdk_ngx.a` on Linux) with the runtime
-  library `libnvidia-ngx-dlss.so.310.9.16` / `nvngx_dlss.dll`. The "version" is a **render preset** of that one
-  library. In SDK 310.9.16 (`include/nvsdk_ngx_defs.h:70` to `:88`): presets A to D **removed**; **E, F deprecated**
-  (the older CNN models); **J and K** (the DLSS 4 transformer; K the recommended default for DLAA/Quality/Balanced);
-  **L and M** (the DLSS 4.5 second-generation transformer: M default for Performance, L for Ultra performance); G, H, I,
-  N, O "do not use" (they fall back to the default, so they are not versions the SDK carries). **The list has one entry
-  for every preset the pinned header carries, the deprecated ones too** (the user's fixed answer: every carried version
-  is listed; one the system cannot run is greyed out with the reason, never hidden): DLSS 4.5 (M), DLSS 4.5 (L),
-  DLSS 4 (K), DLSS 4 (J), "DLSS 3 (E, deprecated)" and "DLSS 3 (F, deprecated)". The word "deprecated" is part of
-  the two entries' names, with a one-line note that NVIDIA may remove them; they are selectable wherever DLSS is. The
-  product names for E and F are ours (NVIDIA's header gives only the letter and "Deprecated"); settle them in U3.
-  **Availability is decided by capability, not by age:** the start-up check calls NGX's capability query on the Vulkan
-  device (`NVSDK_NGX_VULKAN_Init` then the `SuperSampling.Available` parameter) and greys every DLSS entry with its
-  answer and reason (table above). An entry whose preset a later SDK pin removes (as A to D were), or that the DLSS
-  library in use no longer honours, stays in the list greyed out with "removed from this DLSS library by NVIDIA" for
-  as long as the build's header names it; when a new pin drops the name, the entry goes with it. **Not checked:**
-  whether NGX can be asked about one preset (the header shows no such query); if it cannot, the per-preset grey state
-  follows the pinned header and the library version, and that is U3's first item.
-  **Size:** 4 to 6 coder-days on top of U2. **Risk:** NVIDIA may disable a broken integration remotely (licence
-  section 6.2) and updates the DLSS library over the air (6.1).
+- **U3. DLSS: dropped by the user on 2026-12-06 (GPU-Q4).** NVIDIA's RTX SDK licence wants its written approval of every use of
+  its marks before release, and those marks are required in any build that carries DLSS (7.1.b, 7.2.c; no answer counts as
+  a no). 2.0 has no DLSS entry, build switch or SDK fetch; the upscalers are FSR 1, 2.3 and 3.1.
 - **U4. Out of scope (user):** FSR 4, frame generation (FSR 3 FG, DLSS FG), ray reconstruction, Neural Rendering.
 
 ### The answers asked for FSR 2.3 and 3.1
@@ -149,45 +129,15 @@ The option lists: Off, FSR 1, FSR 2.3, FSR 3.1, DLSS (one entry per preset, belo
 | (a) Built from AMD's published source on Linux, or only through AMD's Windows DLLs? | **From source, proven for the build** (Evidence 2): the 19 compute shaders of FSR 3.1.5 and FSR 2.3.4 compile to valid SPIR-V on Linux; the runtime, both upscaler providers and the Vulkan backend compile with g++ 15 and link into one shared library with no undefined symbol. AMD does not support it: it took a shim header for MSVC-only calls, a stand-in for AMD's shader compiler (not in the public kit), the per-library provider list (not in the kit either), and a larger context size because `wchar_t` is 4 bytes on Linux. The 16-bit shader variants need DXC (Microsoft's compiler); glslang cannot build them, so the proof used 32-bit maths only. **Not yet proven:** a dispatch on the GPU (see Evidence 3). | `FidelityFX-SDK` tag `v2.4.0`, commit `7539ae8b`; its `readme.md` (FSR 2.3.4, FSR 3.1.5) |
 | (b) Licence against `docs/legal.md` | The kit's `docs/license.md` has two licences: a default **binary-only** licence ("no reverse engineering", redistribution "in binary form only") for files not listed, and **MIT** for the 943 listed files. Every file under `Kits/FidelityFX/upscalers`, `backend`, `api` and `signedbin` is on the MIT list (checked by script, 0 unlisted). MIT fits our MIT project; the notice goes into the release's third-party list (`docs/legal.md:64`, the release audit). Nothing of AMD's is committed: the kit is fetched at build time (pinned tag, checksum) into a cache outside the checkout, as the DLSS SDK is (Licences, below). | `docs/license.md` lines 1 to 15 and 961 to 969 of the kit |
 | (c) Can the MinGW Windows build call AMD's API? | Very likely, **not tested**: the kit compiled with GCC on Linux once the MSVC calls were shimmed, and MinGW is GCC with `windows.h`. Building from source avoids AMD's DLLs, which were built with MSVC and export a C API (`ffxCreateContext`...), callable from MinGW too if ever wanted. The loader `.lib` files are MSVC import libraries; not needed when built from source. A MinGW compile is a short follow-up job. | the proof build; `Kits/FidelityFX/signedbin` file list |
-| (d) Which graphics API? | **Vulkan** on both systems: the one API that serves FSR 2.3/3.1 (DirectX 12 or Vulkan in AMD's kit) and DLSS on Linux (NGX's Vulkan API; the Linux libraries in NVIDIA's SDK). DirectX 12 would need a second renderer for Linux. GL: no backend in AMD's kit. SDL_GPU: no native handles (R4). | kit `readme.md`; DLSS SDK file list `lib/Linux_x86_64/` |
+| (d) Which graphics API? | **Vulkan** on both systems: the one API that serves FSR 2.3/3.1 (DirectX 12 or Vulkan in AMD's kit). DirectX 12 would need a second renderer for Linux. GL: no backend in AMD's kit. SDL_GPU: no native handles (R4). | kit `readme.md` |
 
 ### Licences (`docs/legal.md`: "Vendor kits ... stay out of the repository; their licences are checked")
 
 - **AMD (FSR 1, 2.3, 3.1, Vulkan backend):** MIT (above). Requirement: keep AMD's copyright and permission notice in the
   release notices. Compatible with our MIT licence and with `docs/legal.md`'s rule that third-party components keep their
   own terms (`docs/legal.md:64`).
-- **NVIDIA (DLSS SDK 310.9.16, `LICENSE.txt`, "NVIDIA RTX SDKs LICENSE"):**
-  - Redistribution: allowed for "software and materials within the SDK ... as incorporated in object code format into a
-    software application" (1.c), and the application "must have material additional functionality" (2.a): shipping
-    `libnvidia-ngx-dlss.so` / `nvngx_dlss.dll` beside the game is allowed; shipping the SDK on its own is not (4.b).
-  - Terms passed on: we must distribute it "subject to the terms at least as protective as" NVIDIA's (2.c): the DLSS
-    files ship under NVIDIA's terms, **not** under our MIT licence; the release notice must say so.
-  - Open source: we "may not use the SDK in any manner that would cause it to become subject to an open source software
-    license" (4.e). MIT does not do that (it puts no condition on other components), and the SDK is never in our source
-    tree, so the project stays compatible. A GPL project could not ship it; that is not us.
-  - Attribution: "include the NVIDIA Marks on splash screens, in the about box ... and in credits for game applications"
-    (7.1.b). The 2.0 build that carries DLSS needs an NVIDIA/DLSS mark on a start screen and in the credits; marketing
-    mentions need NVIDIA's approval (7.1.a).
-  - **Approval of every use of a mark (7.2.c, `LICENSE.txt:99` of the pinned release):** the trademark licence covers
-    "NVIDIA RTX" and "NVIDIA GeForce RTX" (with GeForce products), follows NVIDIA's guidelines for style, colour and
-    typeface, and requires us to "submit a sample of each proposed use of NVIDIA's Marks at least two (2) weeks prior
-    to the desired implementation of such use to obtain NVIDIA's prior written approval"; "If NVIDIA does not respond
-    within ten (10) business days ... the sample will be deemed unapproved". So the logo screen, the about/credits line
-    and any mention on the release page are each a sample to send, and **silence is a no**. Also 7.3.b: no combining
-    an NVIDIA mark with other content without written approval. A DLSS build is not released until the written
-    approval exists; a build without DLSS (`MML_DLSS` off) carries no NVIDIA mark and needs none. Sending the samples
-    is the user's step (the licensee and publisher): question 4.
-  - Reverse engineering of the SDK is forbidden (4.a); our decompilation concerns the PS1 game only, never NVIDIA's files.
-  - **How the SDK is obtained at build time (the user's fixed answer: fetched and installed outside the repository):**
-    the pinned `NVIDIA/DLSS` release (tag `v310.9.16`, checksums verified) is fetched by a `tools/`-side script into a
-    directory **outside the checkout**: by default the user's cache, `${XDG_CACHE_HOME:-~/.cache}/mml1/dlss-sdk/v310.9.16`,
-    or a prefix the user already installed it to. The build never looks inside the repository for it (not `bin/`, not
-    any gitignored folder: ignoring a folder only stops tracking). The build input is explicit: `MML_DLSS_SDK=<that
-    directory>` (the headers and `libnvsdk_ngx.a` are read from there), and `MML_DLSS=1` turns the feature on; with
-    `MML_DLSS=1` and no valid `MML_DLSS_SDK` the build stops with a message naming the fetch script, never a silent
-    fallback. The fetch script refuses a destination inside the checkout. The release package copies the one runtime
-    library and NVIDIA's licence from that directory next to the game. Never committed (golden rule 1 and
-    `docs/legal.md`); AMD's kit, although MIT, is fetched the same way so no vendor file sits in the tree.
+- AMD's kit for FSR 2.3 and 3.1, although MIT, is fetched at build time (pinned, checksummed) into a directory outside the
+  checkout, so no vendor file sits in the tree.
 
 ### O. The overlay layer (skip prompt, play timer, load-menu time)
 
@@ -264,20 +214,11 @@ needed for this study.
 
 Build in this order: **O** (the overlay layer, needed by two other studies) and **U1 FSR 1** on today's presenter;
 then **R1** (Vulkan renderer, scaled VRAM) with **R2** (precise vertices and depth); then **F2/F1** (the flicker fixes,
-which need R2's data); then **U2** (FSR 2.3 and 3.1 in one go, one kit) and **U3** (DLSS presets), which share all
-their inputs. Vulkan on both systems, one code path, build switches only for DLSS and the kit. Rough total 55 to 90
-coder-days. Why: every wanted upscaler runs on Vulkan on both systems, the expensive inputs (depth, motion vectors,
-jitter) are the same for FSR 2/3 and DLSS, and native resolution (R1) gives most of the visible gain before any
-upscaler. What would change it: if the user only wants sharper 3D and accepts FSR 1 alone, R2's motion vectors and U2/U3
-drop out (about 40 coder-days less); if the GPU run of FSR 3.1 on Linux fails in a way the kit cannot fix, U2 would
-fall back to FSR 2.3 only or to DLSS only on Linux.
-
-**Release dependency of U3 (DLSS):** the logo screen and the credits line are not the whole obligation. Before a DLSS
-build is released, a sample of each proposed use of NVIDIA's marks goes to NVIDIA at least two weeks before it is
-implemented, and the release waits for NVIDIA's written approval; no answer within ten business days counts as not
-approved (licence 7.2.c, above). Plan it as its own step at the start of U3, not at the end: design the screen and the
-credits line as mock-ups, the user sends them, U3's code can go on meanwhile, and the DLSS switch stays off in release
-builds until the approval is in hand. Without approval 2.0 ships with FSR only; nothing else in the plan depends on it.
+which need R2's data); then **U2** (FSR 2.3 and 3.1 in one go, one kit). Vulkan on both systems, one code path, a build switch only for the kit.
+Rough total 50 to 85 coder-days. Why: FSR 2/3 run on Vulkan on both systems, and native resolution (R1) gives most of the
+visible gain before any upscaler. What would change it: if the user only wants sharper 3D and accepts FSR 1 alone, R2's
+motion vectors and U2 drop out (about 35 coder-days less); if the GPU run of FSR 3.1 on Linux fails in a way the kit cannot
+fix, U2 would fall back to FSR 2.3 only.
 
 ## Open questions for the user
 
@@ -290,13 +231,7 @@ builds until the approval is in hand. Without approval 2.0 ships with FSR only; 
 3. **Flicker fixes as options:** F1 and F2 change what the player sees compared with the original (F1 can show surfaces
    the original never drew). One option "Fix flicker" (both), or two? *Recommendation:* one option, off in 1.0 mode,
    on by default with the GPU renderer.
-4. **DLSS attribution and NVIDIA's approval (an action for you):** NVIDIA requires its marks on a splash screen and in
-   the credits of a build that carries DLSS (7.1.b), and its written approval of each use beforehand: a sample sent at
-   least two weeks before implementation, and no answer in ten business days means not approved (7.2.c). Add a short
-   start-up logo screen only when DLSS is in the build, and a line in the credits? *Recommendation:* yes, only in DLSS
-   builds; and since you are the licensee and publisher, you send NVIDIA the mock-ups of the screen and the credits
-   line (a session prepares them) at the start of U3. Until the written approval arrives the DLSS switch stays off in
-   release builds. Are you willing to make that request, under your name or the project's?
+4. **DLSS attribution and NVIDIA's approval:** answered 2026-12-06: DLSS is dropped (U3).
 5. **Smoother motion (controls study, item 3):** drawing between game passes (interpolating positions to 60 a second)
    is a renderer feature but not on the user's list, and it is close to frame generation, which is out. *Recommendation:*
    leave it out of 2.0; reconsider after R2 exists.
@@ -349,12 +284,5 @@ method, versions and commands needed to write them again; redoing it is about ha
    it (`g++ -std=c++20 -O1 '-D__declspec(x)=' -I<kit>/api/include -I<kit>/upscalers/include run_fsr.cpp -L<obj>
    -lffx_fsr_vk_linux -lvulkan`), then run it. A pass prints `ffxCreateContext(upscale) = 0`, `ffxDispatch frame 0 = 0` and a mean colour near
    `0.5 0.25 0.75 1`.
-4. **DLSS SDK:** GitHub `NVIDIA/DLSS`, latest release `v310.9.16` (2026-10-16): `LICENSE.txt` read in full for sections
-   1, 2, 4, 6 and 7 (quoted above); `include/nvsdk_ngx_defs.h:70` to `:88` (presets); file list: Linux x86-64
-   `libnvsdk_ngx.a` and `libnvidia-ngx-dlss.so.310.9.16`, Windows `nvngx_dlss.dll` and MSVC `.lib` files. Preset to
-   product names (M and L = DLSS 4.5, K = DLSS 4): NVIDIA's DLSS 4.5 announcement
-   (https://www.nvidia.com/en-us/geforce/news/dlss-4-5-dynamic-multi-frame-gen-6x-2nd-gen-transformer-super-res/) and
-   reviews (https://www.notebookcheck.net/DLSS-4-5-image-quality-and-performance-analysis-2nd-gen-Transformer-brings-improved-visual-fidelity-with-hidden-performance-penalty.1194908.0.html).
-   **Open for U3:** the MinGW Windows build and NVIDIA's MSVC static `nvsdk_ngx_s.lib`: linking an MSVC static library
-   with MinGW is not reliable; load NGX dynamically or build that one module with clang-cl. Not tested.
+4. **DLSS SDK:** dropped (U3).
 5. **Not run:** no Redux run (not needed), no farm or MJS job (nothing heavy), no PS1 or PC build (no source touched).

@@ -1,5 +1,8 @@
 /* The icon resource of pc_game.exe (tools/pc/win/configure_win.py: windres, the icon file found on its include
  * path build/win/gen/): Explorer and the desktop show the first icon group: the desktop
  * icon (white MML1 on a cyan rounded square, tools/pc/win/app_ico.c). The running game's window keeps the window
- * icon (white MML on blue), which SDL sets. */
+ * icon (white MML on blue), which SDL sets.
+ * Resource type 24 is the program manifest: it makes the process code page UTF-8 (Windows 10 1903 and later), so the narrow file calls,
+ * the arguments, the environment and the UTF-8 settings file all mean the same path, whatever the PC's own code page (m7-win20a). */
 1 ICON "pc_game.ico"
+1 24 "utf8.manifest"

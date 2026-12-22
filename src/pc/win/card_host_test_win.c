@@ -120,6 +120,8 @@ void card_host_tests(int *count, int *failed) {
     reset();
     memset(blank, 0x53, sizeof(blank)); mcd_make_fresh(blank);
     /* Real Win32 paths, a read-only legacy image, and the 1.0 sidecar lock. */
+    CHECK(pc_cardhost_plan_player(1, "legacy-2.0.mcd", 0, error_text, sizeof(error_text)) == -1);
+    CHECK(strstr(error_text, "legacy-2.0.mcd") != NULL);
     DeleteFileA("legacy-2.0.mcd");
     DeleteFileA("legacy.mcd.lock");
     memcpy(changed, blank, MCD_SIZE);

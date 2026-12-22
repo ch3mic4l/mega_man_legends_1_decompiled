@@ -30,7 +30,7 @@ The release program build/win/release/pc_game.exe (m7-relpath1fix1, RP-Q2 (b)) i
 objects (obj-release/) take -DPC_RELEASE and no PC_REPO_ROOT, its link --strip-debug; the developer pc_game.exe and the tests are unchanged.
 Both pc_game programs carry an icon resource (m7-rel10name1): tools/pc/win/app_ico.c, built and run with the host gcc, writes
 gen/pc_game.ico from the window icon's drawing (pc_app_icon_pixels: 16, 32, 48, 256 pixels), and MinGW's windres compiles
-src/pc/win/pc_game.rc with it into obj/gen/pc_game_rc.o; nothing in it depends on the date or the build path.
+src/pc/win/pc_game.rc with it and utf8.manifest (the UTF-8 process code page) into obj/gen/pc_game_rc.o; nothing in it depends on the date or the build path.
 pc_cardtest belongs to wincard1. pc_functest stays Linux-only (user ruling 2026-12-01); the deliberate sanitizer faults in pc_santest
 belong to the Linux sanitizer build. Windows fatal/guard tests use child_test_win.c and CreateProcessW.
 Exit 0; 2 for a setup error.
@@ -136,7 +136,7 @@ def generate(root, b, mingw, flags_of, elf, out, repo_root=DEFAULT_REPO_ROOT):
     n.rule("host_cc", command="gcc -std=gnu17 -O2 -Wall -Wextra -Werror -DPC_APP_ICON_PIXELS_ONLY -o $out $in", description="HOSTCC $out")
     n.rule("app_ico", command="$in $out", description="ICON $out")
     n.rule("windres", command=f"{tc}windres --preprocessor={tc}gcc --preprocessor-arg=-E --preprocessor-arg=-xc "
-                              f"--preprocessor-arg=-DRC_INVOKED --include-dir {b}/gen -O coff -i $in -o $out", description="WINDRES $out")
+                              f"--preprocessor-arg=-DRC_INVOKED --include-dir {b}/gen --include-dir src/pc/win -O coff -i $in -o $out", description="WINDRES $out")
     n.rule("linkxx", command=f"{tc}g++ {' '.join(LINK_FLAGS)} {binmode} -Wl,--gc-sections -o $out $objs -Wl,--start-group $libs "
                              f"-Wl,--end-group $chdr $syms -T {cp.ARENA_LD} $sdl -lm -ldbghelp -mconsole -lshell32 -lole32 -luuid", description="LINK $out")
     n.newline()
@@ -224,7 +224,7 @@ def generate(root, b, mingw, flags_of, elf, out, repo_root=DEFAULT_REPO_ROOT):
     card_objs = objects(card_sources, lambda rel: rt_flags + [root_define] +
                        (["-Dmain=pc_cardtest_main"] if rel.endswith("/cardtest.c") else []))
     program(cp.CARDTEST_NAME, card_objs, [libpcrt], with_syms=False)
-    pcg_objs = objects(src["pcgame"], lambda rel: rt_flags + [root_define, sdl_inc, "-DPC_GAME_LAUNCHER"], order_only=sdl_stamp[1])
+    pcg_objs = objects(src["pcgame"], lambda rel: rt_flags + [root_define, sdl_inc, "-DPC_GAME_LAUNCHER"] + cp.version_include(b, rel), order_only=sdl_stamp[1])
     # the ImGui launcher (m7-winwindow1), as configure_pc's with_launcher block
     imgui = "tools/imgui"
     cxx_flags = [*LAUNCHER_CXX, sdl_inc, f"-I{imgui}", f"-I{imgui}/backends"]
@@ -242,7 +242,7 @@ def generate(root, b, mingw, flags_of, elf, out, repo_root=DEFAULT_REPO_ROOT):
     app_ico_tool = edge(f"{b}/host/app_ico", "host_cc", ["tools/pc/win/app_ico.c", "src/pc/sdl/app_identity.c"],
                         implicit=["src/pc/sdl/app_identity.h"])
     app_ico = edge(f"{b}/gen/pc_game.ico", "app_ico", app_ico_tool)
-    icon_o = edge(f"{b}/obj/gen/pc_game_rc.o", "windres", "src/pc/win/pc_game.rc", implicit=[app_ico])
+    icon_o = edge(f"{b}/obj/gen/pc_game_rc.o", "windres", "src/pc/win/pc_game.rc", implicit=[app_ico, "src/pc/win/utf8.manifest"])
     pcg_objs += [cxx_object(f"{LAUNCHER_DIR}/launcher", cp.OWN_WARN), banner_o, icon_o]
     program(cp.PCGAME_NAME, pcg_objs, [libpcsdl, libpcrt, libgame, libpcovl, libpcstubs, libimgui], with_sdl=True, rule="linkxx",
             order_only=[notice])
@@ -256,7 +256,7 @@ def generate(root, b, mingw, flags_of, elf, out, repo_root=DEFAULT_REPO_ROOT):
                                      f"-Wl,--start-group $libs -Wl,--end-group $chdr $syms -T {cp.ARENA_LD} $sdl -lm -ldbghelp -mconsole "
                                      f"-lshell32 -lole32 -luuid", description="LINK $out")
     release_flags = rt_flags + [sdl_inc, "-DPC_GAME_LAUNCHER", "-DPC_RELEASE"]
-    rel_objs = [edge(f"{b}/obj-release/{rel[:-2]}.o", "cc", rel, variables={"cflags": " ".join(cp.unique(release_flags))},
+    rel_objs = [edge(f"{b}/obj-release/{rel[:-2]}.o", "cc", rel, variables={"cflags": " ".join(cp.unique(release_flags + cp.version_include(b, rel)))},
                      order_only=sdl_stamp[1]) for rel in src["pcgame"]]
     rel_objs.append(edge(f"{b}/obj-release/{LAUNCHER_DIR}/launcher.o", "cxx", f"{LAUNCHER_DIR}/launcher.cpp", order_only=sdl_stamp[1],
                          variables={"cxxflags": " ".join([*cxx_flags, *cp.OWN_WARN, "-DPC_RELEASE"])}))
@@ -281,7 +281,8 @@ def generate(root, b, mingw, flags_of, elf, out, repo_root=DEFAULT_REPO_ROOT):
         program(name, objects(src[key], lambda rel: rt_flags + [root_define, sdl_inc], order_only=sdl_stamp[1]),
                 [libpcsdl, libpcrt], with_syms=False, with_sdl=True)
     # winpaths1: native filesystem controls (synthetic files only).
-    path_objs = objects(["src/pc/win/paths_test_win.c"], lambda rel: rt_flags) + [f"{b}/obj/src/pc/game/user_paths.o"]
+    # It links pc_game's resources too: the manifest's UTF-8 code page is part of what it tests (m7-win20a).
+    path_objs = objects(["src/pc/win/paths_test_win.c"], lambda rel: rt_flags) + [f"{b}/obj/src/pc/game/user_paths.o", icon_o]
     n.rule("link_winpaths", command=f"{base} -Wl,--gc-sections -o $out $in -lshell32 -lole32 -luuid",
            description="LINK $out")
     progs.append(edge(f"{b}/pc_winpathstest.exe", "link_winpaths", [*path_objs, libpcrt]))
@@ -312,6 +313,7 @@ def main(argv=None):
         return 2
     path = ROOT / args.build_dir / "build.ninja"
     path.parent.mkdir(parents=True, exist_ok=True)
+    cp.version20.write_header(args.build_dir, ROOT)
     if path.is_file() and path.read_text() == text.getvalue():          # up to date: not rewritten (make win, m7-wincfg1)
         print(f"configure_win: {args.build_dir}/build.ninja is up to date")
         return 0

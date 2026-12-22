@@ -85,6 +85,7 @@ sys.path.insert(0, str(ROOT / "tools" / "pc"))
 import jobs  # noqa: E402  (the one job cap, tools/pc/jobs.py)
 import ninja_syntax  # noqa: E402
 import pc_check  # noqa: E402
+import version20  # noqa: E402
 
 PYTHON = ".venv/bin/python"
 SDL_MARKER = "bin/.sdl3-src.sha256"       # tools/fetch.py writes it when the source is installed
@@ -113,6 +114,7 @@ PCGAME_DIR = "src/pc/game/"
 FUNCTEST_DIR = "src/pc/functest/"
 CARDTEST_DIR = "src/pc/cardtest/"
 SDL_SRC_DIR = "src/pc/sdl/"
+VERSION_DIR = "src/pc/features/version/"         # the version text: only pc_game and its launcher have it, so a new commit relinks no test
 INPUT_FEATURE_DIR = "src/pc/features/input/"     # the 2.0 input layer: pad_sdl.c calls it, so it is in libpcsdl.a too
 WIN_DIR = "src/pc/win/"       # the Windows build's stand-ins (tools/pc/win/configure_win.py, docs/pc-windows.md): never in a Linux tree
 RUNTIME_PREFIX = "src/pc/"
@@ -835,7 +837,7 @@ def pc_sources(root):
               (CDTEST_DIR, cdtest), (CDCHECK_DIR, cdcheck), (XATEST_DIR, xatest), (XACHECK_DIR, xacheck),
               (XAPLAY_DIR, xaplay), (PADTEST_DIR, padtest), (PADINPUT_DIR, padinput), (DATATEST_DIR, datatest),
               (DATACHECK_DIR, datacheck), (SANTEST_DIR, santest), (THREADTEST_DIR, threadtest), (PCGAME_DIR, pcgame),
-              (LIBGTETEST_DIR, libgtetest), (SNDTEST_DIR, sndtest), (SPUTEST_DIR, sputest), (VIDEOTEST_DIR, videotest), (FUNCTEST_DIR, functest), (CARDTEST_DIR, cardtest), (SDL_SRC_DIR, sdl), (INPUT_FEATURE_DIR, sdl)]
+              (LIBGTETEST_DIR, libgtetest), (SNDTEST_DIR, sndtest), (SPUTEST_DIR, sputest), (VIDEOTEST_DIR, videotest), (FUNCTEST_DIR, functest), (CARDTEST_DIR, cardtest), (SDL_SRC_DIR, sdl), (INPUT_FEATURE_DIR, sdl), (VERSION_DIR, pcgame)]
     for rel in every:
         top = rel.split("/")[1]
         if top == "logo" or rel.startswith(CALLMAP_DIR) or rel.startswith(WIN_DIR) or rel.startswith(GPUVK_DIR):
@@ -861,6 +863,11 @@ def split_overlays(game):
         else:
             main.append(rel)
     return main, overlays
+
+
+def version_include(b, rel):
+    """The include path of the generated pc_build_version.h (tools/pc/version20.py), for the one source that reads it."""
+    return [f"-I{b}/gen"] if rel.startswith(VERSION_DIR) else []
 
 
 def unique(flags):
@@ -1084,13 +1091,13 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     tht_objs = objects(threadtest, lambda rel: rt_flags)
     launcher = "src/pc/launcher"
     with_launcher = not callmap and (root / launcher / "launcher.cpp").is_file()
-    pcg_objs = objects(pcgame, lambda rel: rt_flags + [root_define] +
+    pcg_objs = objects(pcgame, lambda rel: rt_flags + (version_include(b, rel) or [root_define]) +
                        (["-DPC_GAME_LAUNCHER"] if with_launcher else []))
     release_objs = []
     if pcgame and not sanitize and not callmap:
         # PCGAME_RELEASE's own objects: no root define, -DPC_RELEASE (pc_main.c finds its root at start-up through SDL_GetBasePath)
         for rel in pcgame:
-            fl = rt_flags + ["-DPC_RELEASE", f"-I{sdl_install}/include"] + (["-DPC_GAME_LAUNCHER"] if with_launcher else [])
+            fl = rt_flags + ["-DPC_RELEASE", f"-I{sdl_install}/include"] + version_include(b, rel) + (["-DPC_GAME_LAUNCHER"] if with_launcher else [])
             release_objs.append(edge(f"{b}/obj-release/{rel[:-2]}.o", "cc", rel, variables={"cflags": " ".join(unique(fl))},
                                      order_only=sdl_stamp[1]))
     if callmap:     # the hooks, in pc_game's link only (the call-map tree)
@@ -1219,7 +1226,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
         demo = launcher_object(f"{launcher}/demo", f"{launcher}/demo", OWN_WARN)
         demo_libs = [libimgui, libpcsdl, libpcrt]
         notice = edge(f"{b}/LICENSE.imgui.txt", "copy_notice", f"{imgui}/LICENSE.txt")
-        config_objects = [f"{b}/obj/src/pc/game/{name}.o" for name in ("user_config", "user_paths")]
+        config_objects = [f"{b}/obj/src/pc/game/{name}.o" for name in ("user_config", "user_paths")] + [f"{b}/obj/{VERSION_DIR}version.o"]
         progs.append(edge(f"{b}/pc_launcher_demo", "launcher_link", [demo, launcher_test, desktop_object, banner_object, *config_objects],
                           implicit=[*demo_libs, *sdl_stamp], order_only=notice,
                           variables={"libs": " ".join(demo_libs)}))
@@ -1335,6 +1342,7 @@ def main(argv=None):
     path = ROOT / args.build_dir / "build.ninja"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text.getvalue())
+    version20.write_header(args.build_dir, ROOT)
     if not (ROOT / SDL_MARKER).is_file():
         print(f"configure_pc: warning: {SDL_MARKER} missing: `make tools` fetches the SDL3 source; until then only "
               f"`ninja -f {args.build_dir}/build.ninja libs` builds", file=sys.stderr)

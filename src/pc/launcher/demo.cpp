@@ -273,7 +273,7 @@ bool test_identity()
     const char *name = SDL_GetAppMetadataProperty(SDL_PROP_APP_METADATA_NAME_STRING);
     const char *id = SDL_GetAppMetadataProperty(SDL_PROP_APP_METADATA_IDENTIFIER_STRING);
     // The reverse-DNS id the desktop entry is named after (pc_desktop_entry), not the display name.
-    if (name && id && !std::strcmp(name, "Mega Man Legends") && !std::strcmp(id, "org.mml1.MegaManLegends") &&
+    if (name && id && !std::strcmp(name, "Mega Man Legends 2.0") && !std::strcmp(id, "org.mml1.MegaManLegends20") &&
         !std::strcmp(id, PC_APP_ID))
         return true;
     std::fprintf(stderr, "pc-launcher-demo: app name \"%s\", id \"%s\"\n", name ? name : "", id ? id : "");

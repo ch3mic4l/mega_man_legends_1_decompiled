@@ -1,6 +1,7 @@
 /* Player paths and directory creation. Keep platform-specific filesystem calls here. */
 #define _XOPEN_SOURCE 700
 #include "user_paths.h"
+#include "../path.h"
 
 #include <errno.h>
 #include <stdio.h>
@@ -51,7 +52,8 @@ static int path_for(const char *variable, const char *fallback, const char *suff
 }
 
 int pc_user_paths(PcUserPaths *paths, char *err, size_t size) {
-    if (path_for("XDG_CONFIG_HOME", ".config", "/config.ini", paths->config, sizeof(paths->config)) != 0 ||
+    if (path_for("XDG_CONFIG_HOME", ".config", "/config-2.0.ini", paths->config, sizeof(paths->config)) != 0 ||
+        path_for("XDG_CONFIG_HOME", ".config", "/config.ini", paths->config_1_0, sizeof(paths->config_1_0)) != 0 ||
         path_for("XDG_DATA_HOME", ".local/share", "", paths->data, sizeof(paths->data)) != 0) {
         snprintf(err, size, "player paths need absolute HOME or XDG_CONFIG_HOME/XDG_DATA_HOME, and paths shorter than %d bytes",
                  PC_USER_PATH_MAX);
@@ -104,20 +106,8 @@ int pc_user_ensure_parent(const char *file, char *err, size_t size) {
 }
 
 int pc_user_disc_path(const char *config, const char value[], char *out, size_t size) {
-    const char *slash = strrchr(config, '/');
-    int n;
-
-    if (value[0] == 0) {
-        return -1;
-    }
-    if (absolute(value)) {
-        n = snprintf(out, size, "%s", value);
-    } else if (slash != NULL) {
-        n = snprintf(out, size, "%.*s/%s", (int)(slash - config), config, value);
-    } else {
-        return -1;
-    }
-    return n < 0 || (size_t)n >= size ? -1 : 0;
+    if (!*value || (!absolute(value) && !pc_path_last_separator(config, PC_WINDOWS_PATHS))) return -1;
+    return pc_path_beside(config, value, PC_WINDOWS_PATHS, out, size) == PC_PATH_OK ? 0 : -1;
 }
 
 int pc_user_resolve_path(const char *path, char out[PC_USER_PATH_MAX]) {

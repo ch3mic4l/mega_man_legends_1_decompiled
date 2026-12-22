@@ -52,6 +52,18 @@ def test_extern_asm_label_keeps_the_c_name_and_shape():
     assert xdeclcheck.declaration_lints(first, first * 2, "src/main/a.c")[0].startswith("Head: declared 2 times")
 
 
+def test_a_typedefs_attribute_is_no_declaration():
+    """GNU vector types (src/pc/features/fsr1/fsr1.c); a function declared twice behind them is still found."""
+    text = ("typedef float Vec __attribute__((vector_size(16)));\n"
+            "typedef float VecAt __attribute__((vector_size(16), aligned(4), may_alias)); /* anywhere in a row */\n"
+            "typedef u32 Bits __attribute__((vector_size(16)));\n")
+    assert not xdeclcheck.declaration_lints("", text, "src/pc/a.c")
+    assert not xdeclcheck.decls(text)
+    twice = "void Visit(u32 *a) __attribute__((noinline));\n" * 2
+    assert any("declared 2 times" in hit for hit in xdeclcheck.declaration_lints("", text + "void Visit(u32 *a);\n" * 2, "src/pc/a.c"))
+    assert any("declared 2 times" in hit for hit in xdeclcheck.declaration_lints("", text + twice, "src/pc/a.c"))
+
+
 def test_ps1exact_distinct_prototypes_remain_checked_when_the_guard_moves():
     pc = "void Visit(u32 *a, s16 *keep); /* PC state */\n"
     ps1 = "void Visit(u32 *a);\n"
