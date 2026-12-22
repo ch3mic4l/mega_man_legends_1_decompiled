@@ -2701,8 +2701,9 @@ neither the game's memory nor the VRAM, and the dumps never hold it.
 
 - **Interface** (`src/pc/features/overlay/overlay.h`, no SDL type): a feature fills a `PcOverlay`, a fixed-size list. An item hangs from a
   corner (or the centre) of the shown picture; every length is a fraction of the picture's height, so nothing is stretched, also in the
-  `stretch` fit. `pc_overlay_item_draw` turns an item into an RGBA bitmap; a presenter only places and blends those bitmaps, so
-  another presenter needs its own version of `src/pc/sdl/overlay_sdl.c` and nothing else.
+  `stretch` fit. `pc_overlay_item_draw` turns an item into an RGBA bitmap; a presenter places and blends those bitmaps, and mixes a
+  window's inside with the picture ("A window's inside" below), so another presenter needs its own version of
+  `src/pc/sdl/overlay_sdl.c` and nothing else.
 - **SDL presenter:** `pc_video_set_overlay` names the list; `pc_video_present` draws it between the game's texture and
   `SDL_RenderPresent`. Each item keeps a texture and is drawn again only when its look or the picture's height changes; moving it costs
   nothing. An empty list makes no SDL call and no allocation. An item that fails is left out with one message; the game goes on.
@@ -2711,12 +2712,24 @@ neither the game's memory nor the VRAM, and the dumps never hold it.
   `Moji_colour_cluts[0]` and the window's colours from `Moji_window_colours` and `Moji_window_gradients`. Nothing of it is in git or in the
   program: `overlay_font.c` holds only which text code shows which character. A feature calls it before it fills its list; it costs one
   comparison while nothing changed. Size `PC_OVERLAY_GAME_TEXT` is the game's own text size; letters are enlarged without smoothing.
-  A window's inside is close, not exact: the game subtracts one colour and then averages with another, which a single blend with one alpha
-  cannot do per channel. Ours is exact over black and lets the mean share of a bright picture through (bright scenes look bluer).
+- **A window's inside** is the game's operation, per channel, on whatever lies behind the window: B minus one colour, not below 0, then the
+  mean of that and a second colour (m7-overlay20afix1). `pc_overlay_item_inside` gives the area and both colours; the presenter does the two
+  steps there first, then blends the item's bitmap, which holds only the frame, over it.
+  - A renderer with blend modes draws two flat quads: a reverse-subtract blend (destination minus source), then an ordinary blend at alpha
+    128. It works in 8 bits and the game in 5, so a channel can end up to one 5-bit step higher. OpenGL takes the subtracting mode only when
+    colour and alpha use the same operation.
+  - SDL's software renderer has no such mode (`SDL_SetRenderDrawBlendMode` refuses it): the presenter reads back what is drawn there so
+    far, mixes it with `pc_overlay_inside_mix` in the game's 5-bit arithmetic and draws the result. Over the game's own picture this is exact.
+  - The Vulkan presenter (`src/pc/gpu/vk/present.c`) draws no overlay yet. It needs two pipelines for flat quads after the picture:
+    `VK_BLEND_OP_REVERSE_SUBTRACT` with both colour factors `ONE` and `taken` as the colour, then `VK_BLEND_OP_ADD` with constant factors of a
+    half and `added`; alpha keeps the destination's. Then the bitmaps, premultiplied (`ONE`, `ONE_MINUS_SRC_ALPHA`), all in list order and
+    into a UNORM target (an sRGB one would blend other numbers).
 - **Our own letters:** a character the page lacks, and every character until the game has loaded its page (or while something else lies
   there), gets a cell drawn from our own strokes in the same palette. No font file and no licence notice.
 - **Test card:** `pc_game --window --overlay-test-card`. `tests/test_pc_overlay.py` checks its pixels at two window sizes in each fit
   mode, the work done by an empty layer, and equal RAM, VRAM and pictures over the first 700 vblanks of the boot with the card on and off.
+  It also checks a window's inside over five backgrounds and every level of each channel, and each window of the running game (New Game to
+  the first ruin) against ours over the same picture, with the software renderer and, given a Vulkan driver, with SDL's Vulkan one.
 
 ### Flicker capture
 

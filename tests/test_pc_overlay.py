@@ -1,8 +1,10 @@
 """The 2.0 overlay layer (src/pc/features/overlay/, src/pc/sdl/overlay_sdl.c; docs/pc-port.md, "Overlay layer").
 
 The picture test draws the developer test card with the real presenter on SDL's dummy driver, at two window sizes in each fit mode, and
-checks the window's pixels against positions worked out here. The game test runs the real boot with the card on and off. Needs `make pc`;
-the game test needs the disc. MML_OVERLAY_SHOTS=DIR keeps the pictures of the synthetic test (no game data in them).
+checks the window's pixels against positions worked out here. The window tests check a message window's inside: the game's operation over
+five backgrounds, and a window of the running game against ours over the same picture. The game test runs the real boot with the card on
+and off. Needs `make pc`; the two that run the game need the disc. MML_OVERLAY_SHOTS=DIR keeps the pictures (those of the running game's
+window are game data: keep DIR out of the repository). MML_VK_TEST=1 makes a missing Vulkan driver a failure instead of a skip.
 """
 import math
 import os
@@ -17,9 +19,11 @@ ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "build/pc"
 SDL = BUILD / "sdl3/install"
 DISC = ROOT / "disks/us/MEGAMAN_LEGENDS.chd"
+EDGES = (200, 100, 200, 100, 50, 150, 50, 150, 200, 200, 50, 50, 100, 100, 150, 150)
 FITS = {"4:3": 0, "integer": 1, "stretch": 2}     # PcUserFit
 SIZES = [(640, 480), (1000, 600)]
 BACK = (40, 80, 120)                              # pc_overlay.c's flat game picture
+WINDOW = (0x40, 0x60, 0xC0, 0x20, 0x20, 0x80)     # pc_overlay.c's window colours: added, taken
 # the text codes of the title's letters, read off a picture of the game's page (not taken from overlay_font.c)
 CODES = {"O": 35, "v": 70, "e": 52, "r": 66, "l": 59, "a": 48, "y": 73, "0": 0, "1": 1, "2": 2, "3": 3, ":": 19}
 DUMMY = {**os.environ, "SDL_VIDEO_DRIVER": "dummy", "SDL_RENDER_DRIVER": "software"}
@@ -37,15 +41,30 @@ def build(command):
     assert p.returncode == 0, p.stdout + p.stderr
 
 
-@pytest.fixture(scope="module")
-def program(tmp_path_factory):
-    out = tmp_path_factory.mktemp("overlay") / "overlay"
-    wraps = ["SDL_CreateTexture", "SDL_DestroyTexture", "SDL_RenderTexture", "SDL_SetRenderLogicalPresentation", "SDL_RenderPresent",
-             "pc_overlay_item_draw"]
+def build_program(source, out, wraps):
     build(["gcc", "-std=gnu17", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-funsigned-char", "-no-pie", "-ffunction-sections",
            "-fdata-sections", "-Wl,--gc-sections", "-Iinclude", "-Isrc/pc/sdl", "-Isrc/pc/runtime", f"-I{SDL}/include",
-           "tests/pc_overlay.c", "build/pc/libpcsdl.a", "build/pc/obj/src/pc/game/user_config.o", "build/pc/obj/src/pc/game/user_paths.o",
+           source, "build/pc/libpcsdl.a", "build/pc/obj/src/pc/game/user_config.o", "build/pc/obj/src/pc/game/user_paths.o",
            "build/pc/libpcrt.a", *[f"-Wl,--wrap={w}" for w in wraps], *shlex.split(sdl_libs()), "-lm", "-o", str(out)])
+    return out
+
+
+@pytest.fixture(scope="module")
+def program(tmp_path_factory):
+    return build_program("tests/pc_overlay.c", tmp_path_factory.mktemp("overlay") / "overlay",
+                         ["SDL_CreateTexture", "SDL_DestroyTexture", "SDL_RenderTexture", "SDL_SetRenderLogicalPresentation", "SDL_RenderPresent",
+                          "pc_overlay_item_draw"])
+
+
+@pytest.fixture(scope="module")
+def window_program(tmp_path_factory):
+    return build_program("tests/pc_overlay_window.c", tmp_path_factory.mktemp("window") / "window",
+                         ["SDL_RenderReadPixels", "SDL_RenderFillRect", "SDL_RenderPresent"])
+
+
+def shots(tmp_path, name):
+    out = Path(os.environ["MML_OVERLAY_SHOTS"]) / name if "MML_OVERLAY_SHOTS" in os.environ else tmp_path
+    out.mkdir(parents=True, exist_ok=True)
     return out
 
 
@@ -81,9 +100,17 @@ def blend(color, alpha):
     return tuple(c * alpha / 255 + b * (1 - alpha / 255) for c, b in zip(color, BACK))
 
 
+def wide(v):
+    return v << 3 | v >> 2                       # a 5-bit colour as the picture has it
+
+
+def game_inside(back, colours):
+    """What the game's two flat quads make of a pixel: B - taken, not below 0, then half of that plus `added`, on 5 bits."""
+    return tuple(wide((max((b >> 3) - (t >> 3), 0) + (a >> 3)) >> 1) for b, a, t in zip(back, colours[:3], colours[3:]))
+
+
 def run_card(program, tmp_path, fit, size):
-    out = Path(os.environ["MML_OVERLAY_SHOTS"]) / f"{fit.replace(':', '')}-{size[0]}x{size[1]}" if "MML_OVERLAY_SHOTS" in os.environ else tmp_path
-    out.mkdir(parents=True, exist_ok=True)
+    out = shots(tmp_path, f"{fit.replace(':', '')}-{size[0]}x{size[1]}")
     p = subprocess.run([str(program), str(out), str(FITS[fit]), *map(str, size)], cwd=ROOT, env=DUMMY, capture_output=True, text=True, timeout=60)
     assert p.returncode == 0 and "pc-overlay: PASS" in p.stdout, p.stdout + p.stderr
     assert "overlay is incomplete" not in p.stderr
@@ -156,12 +183,11 @@ def test_card_picture(program, tmp_path, fit, size):
     ix, iy, iw, ih = items["picture"]
     for fx, fy, want in [(.25, .25, (255, 0, 0)), (.75, .25, (0, 0, 255)), (.25, .75, (0, 0, 255)), (.75, .75, (255, 0, 0))]:
         assert card.at(ix + fx * iw, iy + fy * ih) == want
-    # window: added / 2 over the mean share the channels let through of the picture inside, a frame of one game pixel, each edge shaded from corner to corner
+    # window: the game's own mix with the picture inside, a frame of one game pixel, each edge shaded from corner to corner
     ix, iy, iw, ih = items["window"]
     line = px(1 / 240)
-    through = sum((255 - t) / 510 for t in (0x20, 0x20, 0x80)) / 3
-    inside = tuple(a / 2 + b * through for b, a in zip(BACK, (0x40, 0x60, 0xC0)))
-    assert near(card.at(ix + iw / 2, iy + ih * 0.9), inside) and near(card.at(ix + line, iy + line), inside)
+    inside = game_inside(BACK, WINDOW)
+    assert card.at(ix + iw / 2, iy + ih * 0.9) == card.at(ix + line, iy + line) == card.at(ix + iw - line - 1, iy + ih - line - 1) == inside
     for x, y, grey in [(0, 0, 200), (iw - 1, 0, 100), (iw / 2, line - 1, 150), (0, ih - 1, 50), (iw - 1, ih - 1, 150), (iw / 2, ih - line, 100),
                        (0, ih / 2, 125), (line - 1, ih / 2, 125), (iw - 1, ih / 2, 125)]:
         assert near(card.at(ix + x, iy + y), (grey,) * 3, 3), (x, y, card.at(ix + x, iy + y))
@@ -191,10 +217,178 @@ def test_an_empty_layer_does_no_work(program, tmp_path):
         assert {k: counts[step][k] for k in idle} == idle, (step, counts[step])
         assert counts[step]["allocs"] == counts["none"]["allocs"], counts
     n = counts["card"]["items"]
-    assert n == 8 and counts["card"]["creates"] == n and counts["card"]["textures"] == n + 1
+    # the software renderer has no subtracting blend: the window's inside is one more texture, mixed anew for each picture
+    assert n == 8 and counts["card"]["creates"] == n + 1 and counts["card"]["textures"] == n + 2
     # an unchanged card is blended again, not drawn again; clearing it frees its textures
-    assert counts["card-again"]["items"] == counts["card-again"]["creates"] == 0 and counts["card-again"]["textures"] == n + 1
-    assert counts["cleared"]["destroys"] == n and counts["cleared"]["textures"] == 1
+    assert counts["card-again"]["items"] == counts["card-again"]["creates"] == 0 and counts["card-again"]["textures"] == n + 2
+    assert counts["cleared"]["destroys"] == n + 1 and counts["cleared"]["textures"] == 1
+
+
+def ppm(path, w, h, data):
+    path.write_bytes(b"P6\n%d %d\n255\n" % (w, h) + bytes(data))
+
+
+def run_window(program, renderer, picture, out, scale, rect, colours, edges=EDGES):
+    """Our window over the picture, through the real presenter; `rect` as the program takes it, the frame included."""
+    env = {k: v for k, v in os.environ.items() if k not in ("DISPLAY", "WAYLAND_DISPLAY", "MML_VK_PRESENT")}
+    env.update(SDL_RENDER_DRIVER=renderer, SDL_VIDEO_DRIVER="dummy" if renderer == "software" else "offscreen")
+    p = subprocess.run([str(program), str(picture), str(out), str(scale), *map(str, rect), bytes(colours).hex(), bytes(edges).hex()], cwd=ROOT,
+                       env=env, capture_output=True, text=True, timeout=120)
+    if f"renderer={renderer} " not in p.stderr and renderer != "software" and os.environ.get("MML_VK_TEST") != "1":
+        pytest.skip(f"no {renderer} renderer here: {p.stderr[-200:]}")
+    assert p.returncode == 0 and f"renderer={renderer} " in p.stderr and "overlay is incomplete" not in p.stderr, p.stdout + p.stderr
+    if rect[2]:
+        # the software renderer mixes what it reads back; a renderer with the blend modes draws two flat quads and reads nothing
+        assert ("reads=1 fills=0" if renderer == "software" else "reads=0 fills=2") in p.stdout, p.stdout
+    return Picture(out)
+
+
+# Vulkan stands for the renderers with blend modes. They mix in 8 bits, where the game drops the last bit of each half: up to 4 of 255 more, and
+# 1 or 2 from the rounding. One of the game's 5-bit steps is 8 or 9.
+@pytest.mark.parametrize("renderer, by", [("software", 0), ("vulkan", 6)])
+def test_window_inside_is_the_games(window_program, tmp_path, renderer, by):
+    out = shots(tmp_path, f"backgrounds-{renderer}")
+    flat = {"dark": (2, 1, 3), "bright": (31, 30, 29), "red": (28, 5, 4), "green": (6, 27, 9), "blue": (3, 8, 30)}
+    # five bands of 64 columns; the lowest 32 rows hold every level of each channel in turn
+    rows = [[tuple(map(wide, list(flat.values())[x // 64])) for x in range(320)] for _ in range(208)]
+    rows += [[tuple(wide(x // 10) if c == y % 3 else wide(y - 208) for c in range(3)) for x in range(320)] for y in range(208, 240)]
+    ppm(out / "back.ppm", 320, 240, [c for row in rows for p in row for c in p])
+    for scale in (1, 3):
+        for name, colours in {"test": WINDOW, "all": (255, 255, 255, 255, 255, 255), "none": (0,) * 6, "odd": (0x3F, 0x68, 0x98, 0x07, 0x48, 0x30)}.items():
+            got = run_window(window_program, renderer, out / "back.ppm", out / f"window-{name}-{scale}x.ppm", scale, (4, 4, 312, 232), colours)
+            assert (got.w, got.h) == (320 * scale, 240 * scale)
+            worst = {}
+            for y in range(240):
+                for x in range(320):
+                    inside = 5 <= x < 315 and 5 <= y < 235
+                    if not inside and 4 <= x < 316 and 4 <= y < 236:
+                        continue         # the frame
+                    want = game_inside(rows[y][x], colours) if inside else rows[y][x]
+                    part = "outside" if not inside else "levels" if y >= 208 else list(flat)[x // 64]
+                    off = max(abs(a - b) for a, b in zip(got.at(x * scale + scale // 2, y * scale + scale // 2), want))
+                    worst[part] = max(worst.get(part, 0), off)
+            print(renderer, scale, name, worst)
+            assert worst.pop("outside") == 0 and len(worst) == 6 and max(worst.values()) <= by, (name, worst)
+
+
+WINDOW_PROBE = r'''
+#include "gpu_soft.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+/* The running game's own message windows. A window is two flat half-transparent quads over the same area, the first in mode 2 (take away), the
+ * second in mode 0 (average), then the four shaded quads of its frame. Writes the drawing area as it was before the first quad and after
+ * the frame, once for each place where a window has stood still for 20 pictures. */
+extern const unsigned char Moji_window_colours[], Moji_window_gradients[];
+static u16 before[1024 * 512];
+static u32 first[5], last[5], same, step, made;
+
+static void save(const char *what, const u16 *vram, const u32 *e) {
+    u32 x0 = e[2] & 1023, y0 = e[2] >> 10 & 511, w = (e[3] & 1023) - x0 + 1, h = (e[3] >> 10 & 511) - y0 + 1, x, y, i;
+    char path[4096];
+    FILE *f;
+
+    snprintf(path, sizeof(path), "%s/%s-%u.ppm", getenv("WINDOW_SHOTS"), what, made);
+    if ((f = fopen(path, "wb")) == NULL) {
+        exit(3);
+    }
+    fprintf(f, "P6\n%u %u\n255\n", w, h);
+    for (y = y0; y < y0 + h; y++) {
+        for (x = x0; x < x0 + w; x++) {
+            for (i = 0; i < 3; i++) {
+                u32 v = vram[y * 1024 + x] >> 5 * i & 31;
+
+                fputc((int)(v << 3 | v >> 2), f);
+            }
+        }
+    }
+    fclose(f);
+}
+
+static u32 rgb(const unsigned char *c) {
+    return c[0] | (u32)c[1] << 8 | (u32)c[2] << 16;
+}
+
+static void on_tap(int kind, const u32 *words, u32 count, void *user) {
+    GpuSoftEnv env;
+    u32 mode, i;
+
+    (void)user;
+    if (kind != GPU_SOFT_TAP_GP0_CMD || words[0] >> 24 == 0xE1) {
+        return;
+    }
+    gpu_soft_env(&env);
+    mode = env.e[0] >> 5 & 3;
+    if (step == 0 && count == 5 && words[0] == (0x2A000000 | rgb(Moji_window_colours + 3)) && mode == 2) {
+        memcpy(before, gpu_soft_vram(), sizeof(before));
+        memcpy(first, words, sizeof(first));
+        step = 1;
+    } else if (step == 1) {
+        step = count == 5 && words[0] == (0x2A000000 | rgb(Moji_window_colours)) && mode == 0 && memcmp(words + 1, first + 1, 16) == 0 ? 2 : 0;
+    } else if (step >= 2 && step < 6) {
+        step = words[0] >> 24 == 0x38 ? step + 1 : 0;
+    } else if (step == 6) { /* the command after the frame: the whole window is drawn */
+        same = memcmp(first, last, sizeof(first)) == 0 ? same + 1 : 0;
+        memcpy(last, first, sizeof(first));
+        step = 0;
+        if (same == 20 && made < 12) {
+            save("before", before, env.e);
+            save("after", gpu_soft_vram(), env.e);
+            printf("WINDOW %u rect %d %d %d %d colours", made++, (s16)first[1], (s16)(first[1] >> 16), (s16)first[4], (s16)(first[4] >> 16));
+            for (i = 0; i < 6; i++) {
+                printf(" %u", Moji_window_colours[i]);
+            }
+            printf(" edges");
+            for (i = 0; i < 16; i++) {
+                printf(" %u", Moji_window_gradients[i]);
+            }
+            printf("\n");
+        }
+    }
+}
+
+void __real_gpu_soft_install(void);
+void __wrap_gpu_soft_install(void) {
+    __real_gpu_soft_install();
+    gpu_soft_set_tap(on_tap, NULL);
+}
+'''
+
+
+def test_a_window_of_the_game_and_ours(window_program, tmp_path):
+    """A replay (New Game into the first ruin, with its message windows): each of the game's windows against ours over the same picture."""
+    game = build_game(tmp_path, WINDOW_PROBE, ["gpu_soft_install"])
+    out = shots(tmp_path, "game-window")
+    press, frames = os.environ.get("MML_OVERLAY_ROUTE", "config/pc_r5_bgm.press:5600").split(":")
+    p = subprocess.run([str(game), "--chd", str(DISC), "--no-card1", "--no-card2", "--no-audio", "--press-file", press, "--frames", frames], cwd=ROOT,
+                       env={**DUMMY, "WINDOW_SHOTS": str(out)}, capture_output=True, text=True, timeout=900)
+    assert p.returncode == 0, (p.returncode, p.stdout[-500:], p.stderr[-500:])
+    seen = [line.split() for line in p.stdout.splitlines() if line.startswith("WINDOW ")]
+    assert seen, p.stdout[-500:]
+    compared = 0
+    for f in seen:
+        n, (x0, y0, x1, y1), colours, edges = f[1], map(int, f[3:7]), list(map(int, f[8:14])), list(map(int, f[15:31]))
+        before, after = Picture(out / f"before-{n}.ppm"), Picture(out / f"after-{n}.ppm")
+        rect = (x0 - 1, y0 - 1, x1 - x0 + 2, y1 - y0 + 2)
+        for renderer in ("software", "vulkan"):
+            try:
+                ours = run_window(window_program, renderer, out / f"before-{n}.ppm", out / f"ours-{renderer}-{n}.ppm", 1, rect, colours, edges)
+            except pytest.skip.Exception as why:
+                print(why)
+                continue
+            assert (ours.w, ours.h) == (after.w, after.h)
+            worst = backs = 0
+            seen_backs = set()
+            for y in range(max(y0, 0), min(y1, after.h)):
+                for x in range(max(x0, 0), min(x1, after.w)):
+                    seen_backs.add(before.at(x, y))
+                    worst = max(worst, *(abs(a - b) for a, b in zip(ours.at(x, y), after.at(x, y))))
+            backs = len(seen_backs)
+            print(f"window {n} {rect} {renderer}: {(x1 - x0) * (y1 - y0)} pixels inside over {backs} colours, worst difference {worst} of 255")
+            assert worst <= (0 if renderer == "software" else 6)
+            compared += renderer == "software" and backs >= 20
+    assert compared, "no window over a real picture"
 
 
 PROBE = r'''
@@ -242,7 +436,8 @@ int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, 
 '''
 
 
-def link_probe(tmp_path, code, wraps):
+def build_game(tmp_path, probe, wraps):
+    """pc_game linked once more with `probe` and its wrapped functions; skips without `make pc` or the disc."""
     if not (BUILD / "pc_game").is_file() or not DISC.is_file():
         pytest.skip("make pc and the disc first")
     commands = subprocess.run(["ninja", "-f", "build/pc/build.ninja", "-t", "commands", "build/pc/pc_game"], cwd=ROOT,
@@ -251,7 +446,7 @@ def link_probe(tmp_path, code, wraps):
     lines = commands.stdout.splitlines()
     front = "build/pc/obj/src/pc/game/frontend.o"
     source, obj, game = tmp_path / "probe.c", tmp_path / "probe.o", tmp_path / "probe"
-    source.write_text(code)
+    source.write_text(probe)
     cc = shlex.split(next(line for line in lines if f"-o {front}" in line))
     cc[cc.index("src/pc/game/frontend.c")] = str(source)
     cc[cc.index("-o") + 1] = str(obj)
@@ -262,12 +457,12 @@ def link_probe(tmp_path, code, wraps):
     link = shlex.split(lines[-1].replace(pkg, sdl_libs()))
     link[link.index("-o") + 1] = str(game)
     link.insert(link.index(front), str(obj))
-    build([*link, *[f"-Wl,--wrap={name}" for name in wraps]])
+    build([*link, *[f"-Wl,--wrap={w}" for w in wraps]])
     return game
 
 
 def test_the_card_changes_no_game_state(tmp_path):
-    game = link_probe(tmp_path, PROBE, ["pc_video_present", "pc_overlay_item_draw", "pc_overlay_test_card"])
+    game = build_game(tmp_path, PROBE, ["pc_video_present", "pc_overlay_item_draw", "pc_overlay_test_card"])
     # both at once: each is paced to 60 pictures a second
     runs = [subprocess.Popen([str(game), "--chd", str(DISC), "--window", "--no-card1", "--no-audio", *card], cwd=ROOT, env=DUMMY,
                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) for card in ([], ["--overlay-test-card"])]
@@ -368,7 +563,7 @@ bool __wrap_SDL_RenderPresent(SDL_Renderer *r) {
 
 
 def link_timer_probe(tmp_path):
-    return link_probe(tmp_path, TIMER_PROBE, ["pc_frontend_wanted", "pc_frontend_start", "pc_pad_sdl_init",
+    return build_game(tmp_path, TIMER_PROBE, ["pc_frontend_wanted", "pc_frontend_start", "pc_pad_sdl_init",
                                              "pc_video_set_overlay", "pc_video_present", "SDL_RenderPresent"])
 
 

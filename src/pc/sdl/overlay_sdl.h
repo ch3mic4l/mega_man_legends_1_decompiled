@@ -8,6 +8,7 @@
 /* The overlay layer on an SDL renderer: one texture per item, redrawn only when the item's look or the picture's height changes. */
 typedef struct {
     SDL_Texture *texture;
+    SDL_Texture *inside; /* a window's mixed inside, only on a renderer without the subtracting blend mode */
     PcOverlayLook look;
     int shown_h, w, h;
 } PcOverlaySlot;

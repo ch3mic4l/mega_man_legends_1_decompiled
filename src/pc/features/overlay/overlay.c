@@ -243,17 +243,51 @@ static PcOverlayPicture line_picture(const PcOverlayFont *font, const char *text
     return (PcOverlayPicture){packed, (u32)width, PC_OVERLAY_CELL, 0};
 }
 
-/* The game draws a window as two flat quads, first B - taken (not below 0), then (B + added) / 2, and a frame of one of its pixels around
- * them, each edge shaded from corner to corner. One blend has one alpha for all three channels, so this is not exact: it is right over
- * black (added / 2), and lets through the mean of what the three channels let through of white, (255 - taken) / 2. */
-static void draw_window(const PcOverlayLook *look, int shown_h, int w, int h, u8 *rgba) {
-    const u8 *flat = look->font->window, *edge = look->font->edges;
-    int frame = pixels(PC_OVERLAY_GAME_PIXEL, shown_h), x, y, i;
-    u8 alpha = (u8)(255 - (3 * 255 - flat[3] - flat[4] - flat[5]) / 6);
+/* one of the game's 5-bit colours as 8 bits, as the picture has them (pc_display_rgb) */
+static u8 wide(u32 v) {
+    return (u8)(v << 3 | v >> 2);
+}
 
+static PcOverlayColor flat_color(const u8 *c) {
+    return (PcOverlayColor){wide(c[0] >> 3), wide(c[1] >> 3), wide(c[2] >> 3), 255};
+}
+
+int pc_overlay_item_inside(const PcOverlayLook *look, int shown_h, int w, int h, PcOverlayInside *out) {
+    int frame = pixels(PC_OVERLAY_GAME_PIXEL, shown_h);
+
+    if (look->kind != PC_OVERLAY_WINDOW || w <= 2 * frame || h <= 2 * frame) {
+        return 0;
+    }
+    out->area = (PcOverlayRect){frame, frame, w - 2 * frame, h - 2 * frame};
+    out->added = flat_color(look->font->window);
+    out->taken = flat_color(look->font->window + 3);
+    return 1;
+}
+
+void pc_overlay_inside_mix(const PcOverlayInside *inside, u8 *rgba, size_t count) {
+    const u8 taken[3] = {inside->taken.r >> 3, inside->taken.g >> 3, inside->taken.b >> 3};
+    const u8 added[3] = {inside->added.r >> 3, inside->added.g >> 3, inside->added.b >> 3};
+    int i;
+
+    for (; count > 0; count--, rgba += 4) {
+        for (i = 0; i < 3; i++) {
+            u32 v = rgba[i] >> 3;
+
+            rgba[i] = wide(((v > taken[i] ? v - taken[i] : 0u) + added[i]) >> 1);
+        }
+        rgba[3] = 255;
+    }
+}
+
+/* A window's frame, one of the game's pixels wide, each edge shaded from corner to corner. Its inside stays empty (pc_overlay_item_inside). */
+static void draw_window(const PcOverlayLook *look, int shown_h, int w, int h, u8 *rgba) {
+    const u8 *edge = look->font->edges;
+    int frame = pixels(PC_OVERLAY_GAME_PIXEL, shown_h), x, y;
+
+    memset(rgba, 0, (size_t)w * (size_t)h * 4);
     for (y = 0; y < h; y++) {
         for (x = 0; x < w; x++, rgba += 4) {
-            /* the edge this pixel belongs to, and the way along it and from its outer to its inner side */
+            /* the edge this pixel belongs to, and the way along it */
             int top = y < frame, bottom = y >= h - frame, left = x < frame, right = x >= w - frame;
             float along = top || bottom ? ((float)x + 0.5f) / (float)w : ((float)y + 0.5f) / (float)h;
 
@@ -264,11 +298,6 @@ static void draw_window(const PcOverlayLook *look, int shown_h, int w, int h, u8
 
                 rgba[0] = rgba[1] = rgba[2] = (u8)(grey + 0.5f);
                 rgba[3] = 255;
-            } else {
-                for (i = 0; i < 3; i++) {
-                    rgba[i] = flat[i] / 2;
-                }
-                rgba[3] = alpha;
             }
         }
     }

@@ -10,6 +10,10 @@ static void drop(PcOverlaySlot *slot) {
         SDL_DestroyTexture(slot->texture);
         slot->texture = NULL;
     }
+    if (slot->inside != NULL) {
+        SDL_DestroyTexture(slot->inside);
+        slot->inside = NULL;
+    }
 }
 
 static bool redraw(PcOverlaySlot *slot, SDL_Renderer *renderer, const PcOverlayLook *look, int shown_h, int w, int h) {
@@ -44,6 +48,68 @@ static bool redraw(PcOverlaySlot *slot, SDL_Renderer *renderer, const PcOverlayL
     return true;
 }
 
+/* The game's two steps as two flat fills: the picture minus the colour, stopping at 0, then half and half with the other colour. False, with
+ * nothing drawn, if the renderer has no subtracting blend mode. OpenGL takes one only with the same operation for colour and alpha. */
+static bool fill_inside(SDL_Renderer *renderer, const SDL_FRect *to, const PcOverlayInside *in, bool *ok) {
+    const SDL_BlendMode take = SDL_ComposeCustomBlendMode(SDL_BLENDFACTOR_ONE, SDL_BLENDFACTOR_ONE, SDL_BLENDOPERATION_REV_SUBTRACT,
+                                                          SDL_BLENDFACTOR_ZERO, SDL_BLENDFACTOR_ONE, SDL_BLENDOPERATION_REV_SUBTRACT);
+    SDL_BlendMode mode;
+    u8 r, g, b, a;
+
+    /* the colour is also what SDL_RenderClear uses, so both go back as they were */
+    if (!SDL_GetRenderDrawColor(renderer, &r, &g, &b, &a) || !SDL_GetRenderDrawBlendMode(renderer, &mode) ||
+        !SDL_SetRenderDrawBlendMode(renderer, take)) {
+        return false;
+    }
+    *ok = SDL_SetRenderDrawColor(renderer, in->taken.r, in->taken.g, in->taken.b, 255) && SDL_RenderFillRect(renderer, to) &&
+          SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND) &&
+          SDL_SetRenderDrawColor(renderer, in->added.r, in->added.g, in->added.b, 128) && SDL_RenderFillRect(renderer, to);
+    *ok = SDL_SetRenderDrawColor(renderer, r, g, b, a) && *ok;
+    *ok = SDL_SetRenderDrawBlendMode(renderer, mode) && *ok;
+    return true;
+}
+
+/* The same without that blend mode (SDL's software renderer): reads back what is drawn there so far, mixes it and draws it again. */
+static bool mix_inside(PcOverlaySlot *slot, SDL_Renderer *renderer, const SDL_FRect *to, const PcOverlayInside *in) {
+    SDL_Rect part = {(int)to->x, (int)to->y, (int)to->w, (int)to->h}, window = {0, 0, 0, 0};
+    SDL_Surface *raw, *rgba = NULL;
+    SDL_FRect at;
+    float tw, th;
+    bool ok;
+    int y;
+
+    if (!SDL_GetRenderOutputSize(renderer, &window.w, &window.h)) {
+        return false;
+    }
+    if (!SDL_GetRectIntersection(&part, &window, &part)) {
+        return true; /* wholly outside the window */
+    }
+    raw = SDL_RenderReadPixels(renderer, &part);
+    if (raw != NULL) {
+        rgba = SDL_ConvertSurface(raw, SDL_PIXELFORMAT_RGBA32);
+        SDL_DestroySurface(raw);
+    }
+    if (rgba == NULL) {
+        return false;
+    }
+    for (y = 0; y < rgba->h; y++) {
+        pc_overlay_inside_mix(in, (u8 *)rgba->pixels + y * rgba->pitch, (size_t)rgba->w);
+    }
+    if (slot->inside != NULL && (!SDL_GetTextureSize(slot->inside, &tw, &th) || (int)tw != rgba->w || (int)th != rgba->h)) {
+        SDL_DestroyTexture(slot->inside);
+        slot->inside = NULL;
+    }
+    if (slot->inside == NULL) {
+        slot->inside = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STATIC, rgba->w, rgba->h);
+    }
+    at = (SDL_FRect){(float)part.x, (float)part.y, (float)rgba->w, (float)rgba->h};
+    ok = slot->inside != NULL && SDL_SetTextureBlendMode(slot->inside, SDL_BLENDMODE_NONE) &&
+         SDL_SetTextureScaleMode(slot->inside, SDL_SCALEMODE_NEAREST) && SDL_UpdateTexture(slot->inside, NULL, rgba->pixels, rgba->pitch) &&
+         SDL_RenderTexture(renderer, slot->inside, NULL, &at);
+    SDL_DestroySurface(rgba);
+    return ok;
+}
+
 static bool draw_items(PcOverlaySdl *s, SDL_Renderer *renderer, const PcOverlay *o, const PcOverlayRect *shown) {
     bool ok = true;
     int i;
@@ -51,6 +117,7 @@ static bool draw_items(PcOverlaySdl *s, SDL_Renderer *renderer, const PcOverlay 
     for (i = 0; i < o->count; i++) {
         PcOverlaySlot *slot = &s->slot[i];
         const PcOverlayItem *item = &o->item[i];
+        PcOverlayInside in;
         PcOverlayRect r;
         SDL_FRect to;
 
@@ -59,6 +126,15 @@ static bool draw_items(PcOverlaySdl *s, SDL_Renderer *renderer, const PcOverlay 
             !redraw(slot, renderer, &item->look, shown->h, r.w, r.h)) {
             ok = false;
             continue;
+        }
+        if (pc_overlay_item_inside(&item->look, shown->h, r.w, r.h, &in)) {
+            bool filled = true;
+
+            to = (SDL_FRect){(float)(r.x + in.area.x), (float)(r.y + in.area.y), (float)in.area.w, (float)in.area.h};
+            if (!fill_inside(renderer, &to, &in, &filled)) {
+                filled = mix_inside(slot, renderer, &to, &in);
+            }
+            ok = filled && ok;
         }
         to = (SDL_FRect){(float)r.x, (float)r.y, (float)r.w, (float)r.h};
         ok = SDL_RenderTexture(renderer, slot->texture, NULL, &to) && ok;
