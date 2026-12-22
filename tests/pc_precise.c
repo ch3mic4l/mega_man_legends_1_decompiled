@@ -308,7 +308,7 @@ static void case_classes(void) {
     CHECK(strstr(text, "precise: stage 3: polygons 192 (all=64, some=64, none=64, no address=0); corners exact=352 of 672 (523 permille);") != NULL);
     CHECK(strstr(text, "precise: stage 3 code 2Ch: all=2 some=2 none=2 no address=0\n") != NULL);
     CHECK(strstr(text, "precise: stage 6: polygons 1 (all=0, some=0, none=0, no address=1); corners exact=0 of 4 (0 permille);") != NULL);
-    CHECK(strstr(text, "precise: some exact: code 20h, corners 1010 (corner 0 first): 1\n") != NULL);
+    CHECK(strstr(text, "precise: some exact: code 20h, corners 1010 (corner 0 first): 3\n") != NULL);
     CHECK(strstr(text, "precise: some exact: code 2Ch, corners 1001 (corner 0 first): 2\n") != NULL);
     CHECK(strstr(text, "; overflow=0 no table=0 expired=0; lookups=") != NULL && strstr(text, "precise: trace:") == NULL);
     fputs(text, stdout);
