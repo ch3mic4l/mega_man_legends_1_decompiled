@@ -302,6 +302,10 @@ static int twins(unsigned seed, int random, int enabled) {
             if (!t || seed / STARTS / 16) keys |= FIRE;
         }
         inputs[t] = keys;
+        /* A new jump with fire follows BASE weapon priority. Exercise that
+         * combination separately below. Keep fire on all held-jump passes. */
+        if ((keys & JUMP) && !((t ? inputs[t-1] : start) & JUMP))
+            inputs[t] &= ~FIRE;
     }
     int reference[PASSES][12];
     for (int fire = 0; fire <= 1; fire++) {
@@ -336,6 +340,14 @@ int main(int argc, char **argv) {
     }
     int directions[] = {UP, LEFT, DOWN, RIGHT, UP|LEFT, UP|RIGHT, DOWN|LEFT, DOWN|RIGHT};
     controls(enabled);
+    /* With a fresh jump press, compare the whole actor to the unhooked
+     * trace from each start, including walking and holding a turn. */
+    for (unsigned i = 0; i < STARTS; ++i) {
+        if (starts[i] == JUMP) continue;
+        prepare(starts[i]);
+        step(JUMP | FIRE | WALK | UP | RIGHT | R1);
+        fwrite(a, sizeof(player), 1, stdout);
+    }
     for (int i = 0; i < 8; ++i) {
         for (int start = REST; start <= LOCKED; ++start) {
             for (int walk = 0; walk <= (start >= TURN_FROM_REST); ++walk) {

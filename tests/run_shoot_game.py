@@ -92,8 +92,8 @@ def rate():
         counts = [sum(t <= i < t+30 for i in shots) for t in (0, 30, 60)]
         print(mode, buttons, "shot passes", shots, "per second", counts, flush=True)
         if mode == "base":
-            limit = len(shots)
-        assert 0 < len(shots) <= limit
+            limits = counts
+        assert shots and all(n <= limit for n, limit in zip(counts, limits))
 
 
 if __name__ == "__main__":
