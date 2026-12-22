@@ -249,7 +249,12 @@ def swdriver(dest, archives=None, lock=LOCK):
     deb = obtain(entry, dest, archives)
     unpacked = out / ("root-" + entry["sha256"][:16])
     if not unpacked.is_dir():
-        subprocess.run(["dpkg-deb", "-x", str(deb), str(unpacked)], check=True)
+        # dpkg-deb makes only the last folder of its target; a part folder so a broken unpack is never taken as whole
+        out.mkdir(parents=True, exist_ok=True)
+        part = out / (unpacked.name + ".part")
+        shutil.rmtree(part, ignore_errors=True)
+        subprocess.run(["dpkg-deb", "-x", str(deb), str(part)], check=True)
+        part.rename(unpacked)
     libs = sorted(unpacked.rglob("libvulkan_lvp.so"))
     shipped = sorted(unpacked.rglob("lvp_icd*.json"))
     if not libs or not shipped:

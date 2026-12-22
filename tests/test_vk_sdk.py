@@ -122,6 +122,37 @@ def test_fetch_refuses_a_wrong_checksum(fake, tmp_path):
     assert not (tmp_path / "sdk" / "include").exists()
 
 
+def test_swdriver_unpacks_into_a_folder_that_does_not_exist_yet(tmp_path, monkeypatch):
+    """dpkg-deb creates only the last folder of its target: on a fresh folder <dest>/swdriver must be made first."""
+    deb = tmp_path / "driver.deb"
+    deb.write_bytes(b"synthetic package")
+    sha = hashlib.sha256(deb.read_bytes()).hexdigest()
+    lock = tmp_path / "tools.lock"
+    lock.write_text(json.dumps({"tools": [{"name": vk_sdk.SWDRIVER, "optional": vk_sdk.TEST_GROUP,
+                                           "url": "https://example.invalid/driver.deb", "sha256": sha}]}))
+    calls = []
+
+    def fake_run(cmd, check):
+        assert cmd[:2] == ["dpkg-deb", "-x"] and check
+        calls.append(cmd)
+        target = Path(cmd[3])
+        target.mkdir()  # as the real tool: fails when the parent is missing
+        (target / "usr/lib/x").mkdir(parents=True)
+        (target / "usr/lib/x/libvulkan_lvp.so").write_bytes(b"")
+        (target / "usr/share/vulkan/icd.d").mkdir(parents=True)
+        (target / "usr/share/vulkan/icd.d/lvp_icd.json").write_text(json.dumps({"ICD": {"library_path": "libvulkan_lvp.so"}}))
+
+    monkeypatch.setattr(vk_sdk.shutil, "which", lambda name: "/usr/bin/" + name)
+    monkeypatch.setattr(vk_sdk.subprocess, "run", fake_run)
+    dest = tmp_path / "fresh" / "sdk"
+    icd = vk_sdk.swdriver(dest, archives=tmp_path, lock=lock)
+    assert icd == dest / "swdriver" / "lvp_icd.json"
+    lib = json.loads(icd.read_text())["ICD"]["library_path"]
+    assert Path(lib).is_file() and Path(lib).is_absolute()
+    assert not list((dest / "swdriver").glob("*.part"))
+    assert vk_sdk.swdriver(dest, archives=tmp_path, lock=lock) == icd and len(calls) == 1
+
+
 def test_unpack_keeps_members_inside(tmp_path):
     path = tmp_path / "evil.tar.gz"
     with tarfile.open(path, "w:gz") as tar:
