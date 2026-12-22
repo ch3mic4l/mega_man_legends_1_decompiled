@@ -35,12 +35,12 @@ def sample(seed):
     return inputs
 
 
-def replay(inputs, mode):
+def replay(inputs, mode, *, start=START, prefix=PREFIX, current=False):
     with tempfile.TemporaryDirectory(dir="build") as folder:
         path = Path(folder)
         press = path / "input.press"
         lines = []
-        tick = START
+        tick = start
         masks = ("+".join(b for b in buttons if mode != "twin" or b != "SQUARE")
                  for buttons in inputs)
         for mask, group in groupby(masks):
@@ -48,19 +48,24 @@ def replay(inputs, mode):
             if mask:
                 lines.append(f"pass:{tick} {mask},{duration}\n")
             tick += duration
-        press.write_text(PREFIX + "".join(lines))
-        end = START + len(inputs) + 1
-        cmd = ["build/pc/pc_game" if mode == "base" else "build/with-hooks",
+        press.write_text(prefix + "".join(lines))
+        end = start + len(inputs) + 1
+        cmd = ["build/pc/pc_game" if mode == "base" or current else "build/with-hooks",
                "--chd", "disks/us/MEGAMAN_LEGENDS.chd", "--no-card1", "--no-audio",
                "--frames", str(end+1), "--press-file", str(press), "--jev-log", str(path/"trace"),
-               "--jev-step", "1", "--jev-from", str(START), "--jev-ramdump", f"{START}-{end}"]
+               "--jev-step", "1", "--jev-from", str(start), "--jev-ramdump", f"{start}-{end}"]
         if mode in ("on", "twin"):
             cmd.append("--run-shoot")
         subprocess.run(cmd, stdout=subprocess.DEVNULL, check=True)
         result = []
-        for tick in range(START, end+1):
+        for tick in range(start, end+1):
             ram = path / f"trace.{tick}.ram"
-            a = ram.read_bytes()[0xb51b0:0xb57a4]
+            data = ram.read_bytes()
+            a = data[0xb51b0:0xb57a4]
+            if start != START:
+                if tick == start or data[0xc1b10:0xc1b12] != state:
+                    state = data[0xc1b10:0xc1b12]
+                    print("door", mode, tick, tuple(state), "area", data[0xc1b61], flush=True)
             ram.unlink()
             assert a[0x171] == 1
             move = (a[9], a[10], a[11], a[0x112], *struct.unpack_from("<3h", a, 68),
@@ -96,7 +101,36 @@ def rate():
         assert shots and all(n <= limit for n, limit in zip(counts, limits))
 
 
+def stance():
+    for move in (60, 20):
+        inputs = [["SQUARE"] + (["LEFT"] if t >= move else []) for t in range(60)]
+        on, off, twin = [replay(inputs, mode, current=True) for mode in ("on", "off", "twin")]
+        assert any(row[1] for row in on[:move])
+        for t, (x, y, z) in enumerate(zip(on, off, twin, strict=True)):
+            if t <= move:
+                # Full player, including both animations, attack state and muzzle.
+                assert x == y, ("standing", t, x[0], y[0])
+            else:
+                assert x[0] == z[0], ("running", t, x[0], z[0])
+        if move < 60:
+            assert on[move][2][0x174] & 0x80
+            assert on[-1][0] != on[move][0]
+        print("stance passed", move, "standing inputs", flush=True)
+    prefix = Path("config/pc_play_area2.press").read_text().split("pass:3961 ", 1)[0]
+    inputs = [["L1", "SQUARE"]]*4 + [["SQUARE"]]*2 + [["CIRCLE", "SQUARE"]]*4 + [[]]*55
+    for mode in ("on", "twin", "off"):
+        rows = replay(inputs, mode, start=3961, prefix=prefix, current=True)
+        print("door", mode, "pre-interact attack", hex(rows[6][2][0x174]),
+              "interaction passes", [i for i, row in enumerate(rows) if any(row[2][0x184:0x188])],
+              "final position", rows[-1][0][10:13], flush=True)
+        if mode == "on":
+            assert rows[6][2][0x174] & 0x80
+
+
 if __name__ == "__main__":
+    if sys.argv[1] == "stance":
+        stance()
+        sys.exit(0)
     shard = int(sys.argv[1])
     assert shard in (0, 1)
     cases = [(seed, sample(seed)) for seed in range(shard, 40, 2)]
