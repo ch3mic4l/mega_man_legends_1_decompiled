@@ -101,7 +101,7 @@ void pc_wav_header(u8 out[PC_WAV_HEADER_BYTES], u32 data_bytes) {
 int pc_wav_resolve(const char *root, const char *file, PcOutName *name, char *err, size_t err_size) {
     char dir[PATH_MAX], normal[PATH_MAX], real_dir[PATH_MAX];
     const char *slash = pc_path_last_separator(file, PC_WINDOWS_PATHS);
-    const char *base = file + (slash != NULL ? (size_t)(slash - file) + 1u : 0u);
+    const char *base = pc_path_basename(file, slash);
     PcOutState state;
 
     if (*base == 0 || strcmp(base, ".") == 0 || strcmp(base, "..") == 0) {
@@ -119,7 +119,7 @@ int pc_wav_resolve(const char *root, const char *file, PcOutName *name, char *er
     }
     if (slash == NULL) {
         snprintf(dir, sizeof(dir), ".");
-    } else if (PC_WINDOWS_PATHS && pc_path_drive(file) && slash == file + 2) {
+    } else if (pc_path_drive_root(file, slash, PC_WINDOWS_PATHS)) {
         snprintf(dir, sizeof(dir), "%.3s", file);
     } else if (slash == file) {
         snprintf(dir, sizeof(dir), "/");

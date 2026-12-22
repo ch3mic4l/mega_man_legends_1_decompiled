@@ -26,6 +26,10 @@
 #define WINDOW_W 320
 #define WINDOW_H 240
 
+uint64_t pc_video_ticks_ms(void) {
+    return SDL_GetTicks();
+}
+
 struct PcVideo {
     SDL_Window *window;
     SDL_Renderer *renderer;

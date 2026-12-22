@@ -55,7 +55,8 @@ typedef struct {
 /* Names in wire bit order, shared by the INI keys and SDL binding adapter. */
 const char *pc_user_button_name(int index);
 void pc_user_config_init(PcUserConfig *config);
-/* Bad entries warn once and use their default. No disc access or SDL initialization. Returns -1 on an I/O error. */
+/* Returns -2 for a drive-relative card or disc on Windows, -1 for I/O errors.
+ * Other bad entries warn and use defaults. No disc access or SDL initialization. */
 int pc_user_config_parse(FILE *file, const char *path, PcUserConfig *config);
 /* Loads existing settings. With a non-NULL created, create a missing template and set *created to 1, or 0 on load.
  * With NULL, a missing file uses defaults without creating anything. */

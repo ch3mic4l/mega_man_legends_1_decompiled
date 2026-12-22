@@ -6,6 +6,7 @@
  *             [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--trace-state] [--trace-sound]
  *             [--jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-live STATE_FIFO ACTION_FIFO [--jev-wait S]]]
  *             [--card1 PATH | --no-card1] [--card1-scratch] [--card2 PATH | --no-card2] [--card2-scratch]
+ *             [--play-timer]
  *             [--save-at MOMENT INDEX [--save-at ...] --save-card NAME [--save-card-from CARD] [--save-stage N ...] [--save-entry N ...] [--save-pos X,Y,Z,ANG ...]
  *              [--save-car STAGE,AREA ...]]
  *             [--state-at MOMENT STATE SUB] [--option KEY=VALUE]... | --list-options | --version
@@ -152,6 +153,7 @@
 #include "pc_card.h"
 #include "plwork.h"
 #include "clock.h"
+#include "../features/play_timer.h"
 #include "r4.h"
 
 #include "cd_drive.h"
@@ -299,6 +301,7 @@ static int usage(const char *why) {
                     "                [--jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-live STATE_FIFO ACTION_FIFO [--jev-wait S]]\n"
                     "                           [--jev-foe] [--jev-foe-sel SEL[,SEL...]] [--jev-recs] [--jev-ramdump LIST] [--jev-wrec G:R[,G:R...]] [--jev-record [--jev-synth \"PASS|BUTTON[+BUTTON]|HOLD;...\"]]]\n"
                     "                [--card1 PATH | --no-card1] [--card1-scratch] [--card2 PATH | --no-card2] [--card2-scratch]\n"
+                    "                [--play-timer]\n"
                     "                [--save-pos X,Y,Z,ANG ...] (with --save-at: the saved player point and angle)\n"
                     "                [--save-car STAGE,AREA ...] (with --save-at: where the saved support car is parked)\n"
                     "                [--save-at MOMENT INDEX [--save-at ...] --save-card NAME [--save-card-from CARD] [--save-stage N ...] [--save-entry N ...]] [--state-at MOMENT STATE SUB]\n"
@@ -781,6 +784,17 @@ static int desktop_command(int install) {
 }
 #endif
 
+static uint64_t virtual_ms(void) {
+    return pc_clock_now() / 9; /* 9000 ticks per second */
+}
+
+static void report_timer(void) {
+    char text[32];
+    Card20Extra time = pc_timer_read();
+    pc_timer_format(text, sizeof(text), time);
+    fprintf(stderr, "pc_game: play time %s%s\n", text, time.flags & CARD20_IMPORTED ? " (imported)" : "");
+}
+
 int main(int argc, char **argv) {
 #ifdef PC_GAME_LAUNCHER
     if (argc == 2 && (strcmp(argv[1], "--install-desktop") == 0 || strcmp(argv[1], "--uninstall-desktop") == 0)) {
@@ -835,6 +849,7 @@ int main(int argc, char **argv) {
     PcFrontendOptions fe_opts;
     PcUserPaths user_paths;
     PcUserConfig user_config;
+    int show_timer = 0;
     int player = argc == 1, headless = 0, config_created = 0;
     int option_given[PC_OPT_COUNT] = {0}, cd_timing_given = 0;
 
@@ -895,6 +910,8 @@ int main(int argc, char **argv) {
             if (pc_hooks_parse_frames(argv[++i], &frame_limit) != 0) {
                 return usage("--frames is not a count of at least 1");
             }
+        } else if (strcmp(argv[i], "--play-timer") == 0) {
+            show_timer = 1;
         } else if (strcmp(argv[i], "--ramhash") == 0 && i + 1 < argc) {
             ramhash_file = argv[++i];
         } else if (strcmp(argv[i], "--ramlines") == 0 && i + 1 < argc) {
@@ -1631,6 +1648,10 @@ int main(int argc, char **argv) {
     pc_frontend_audio(frontend, audio);
     pc_kernel_init();
     pc_clock_reset();
+    if (player || show_timer || pc_card_model()->slot[0].player_card || pc_card_model()->slot[1].player_card) {
+        pc_timer_init(fe_opts.window ? pc_video_ticks_ms : virtual_ms);
+    }
+    if (show_timer) atexit(report_timer);
     if (audio != NULL) {
         /* before the first vblank: the sound clock anchored now, so the frames put are floor(ticks x 49 / 10) of this run (sound_clock.h) */
         pc_sound_reset();

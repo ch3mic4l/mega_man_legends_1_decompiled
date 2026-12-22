@@ -21,6 +21,14 @@ static inline int pc_path_drive(const char *path) {
     return ((path[0] >= 'A' && path[0] <= 'Z') || (path[0] >= 'a' && path[0] <= 'z')) && path[1] == ':';
 }
 
+static inline const char *pc_path_basename(const char *path, const char *slash) {
+    return slash ? slash + 1 : path;
+}
+
+static inline int pc_path_drive_root(const char *path, const char *slash, int windows) {
+    return windows && pc_path_drive(path) && slash == path + 2;
+}
+
 static inline int pc_path_drive_relative(const char *path) {
     return pc_path_drive(path) && path[2] != '/' && path[2] != '\\';
 }

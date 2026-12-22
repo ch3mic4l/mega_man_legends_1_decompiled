@@ -320,7 +320,7 @@ static int seed_player(Host *h, char *err, size_t size) {
 int pc_cardhost_plan_player(uint32_t slot, const char *source, int scratch, char *err, size_t size) {
     char path[ROOM], dest[ROOM];
     if (normalize(source, path, err, size)) return -1;
-    if (card20_path(path, dest, ROOM)) return error(err, size, "invalid or overlong 2.0 card path");
+    if (card20_path(path, dest, ROOM)) return error(err, size, "%s: invalid, already suffixed or overlong 2.0 card path", source);
     if (pc_cardhost_plan(slot, dest, scratch, err, size)) return -1;
     Host *h = &hosts[slot];
     /* Use the canonical, pinned parent of the sibling for both names. */

@@ -30,6 +30,8 @@ static inline int card20_path(const char *source, char *dest, size_t size) {
     size_t n = strlen(source);
     if (!n || n + sizeof("-2.0") > size || source[n - 1] == '/') return -1;
     size_t stem = dot && dot > (slash ? slash + 1 : source) ? (size_t)(dot - source) : n;
+    if ((stem >= 4 && !memcmp(source + stem - 4, "-2.0", 4)) ||
+        (n >= 4 && !memcmp(source + n - 4, "-2.0", 4))) return -1;
     memcpy(dest, source, stem);
     memcpy(dest + stem, "-2.0", 4);
     memcpy(dest + stem + 4, source + stem, n - stem + 1);

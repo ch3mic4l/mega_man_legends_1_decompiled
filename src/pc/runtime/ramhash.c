@@ -135,7 +135,8 @@ void pc_ramhash_ram(u32 out[PC_RAMHASH_PAGES]) {
  * files', never a result's. 0, or -1 with a message. */
 static int resolve_output(Output *o, const char *root, const char *file, char *err, size_t err_size) {
     char dir[PATH_MAX], real_dir[PATH_MAX];
-    const char *slash = pc_path_last_separator(file, PC_WINDOWS_PATHS), *base = slash != NULL ? slash + 1 : file;
+    const char *slash = pc_path_last_separator(file, PC_WINDOWS_PATHS);
+    const char *base = pc_path_basename(file, slash);
 
     if (*base == 0 || strcmp(base, ".") == 0 || strcmp(base, "..") == 0) {
         set_err(err, err_size, "not a file name: %s", file);
@@ -152,7 +153,7 @@ static int resolve_output(Output *o, const char *root, const char *file, char *e
     }
     if (slash == NULL) {
         snprintf(dir, sizeof(dir), ".");
-    } else if (PC_WINDOWS_PATHS && pc_path_drive(file) && slash == file + 2) {
+    } else if (pc_path_drive_root(file, slash, PC_WINDOWS_PATHS)) {
         snprintf(dir, sizeof(dir), "%.3s", file);
     } else if (slash == file) {
         snprintf(dir, sizeof(dir), "/");

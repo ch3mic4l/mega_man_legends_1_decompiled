@@ -1041,8 +1041,8 @@ int pc_cardhost_plan_player(uint32_t slot, const char *source, int scratch, char
         return -1;
     }
     if (resolve_name(source, path, sizeof(path), &exists, anc, sizeof(anc), err, size)) return -1;
-    if (card20_path(path, dest, PATH_MAX) || (lstat(dest, &st) == 0 && S_ISLNK(st.st_mode))) {
-        set_err(err, size, "%s: overlong or linked 2.0 card path", source);
+    if (card20_path(source, dest, sizeof(dest)) || card20_path(path, dest, PATH_MAX) || (lstat(dest, &st) == 0 && S_ISLNK(st.st_mode))) {
+        set_err(err, size, "%s: overlong, linked or already suffixed 2.0 card path", source);
         return -1;
     }
     if (pc_cardhost_plan(slot, dest, scratch, err, size)) return -1;
