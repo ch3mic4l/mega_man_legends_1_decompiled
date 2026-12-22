@@ -82,7 +82,7 @@ static u32 up_words[VRAM_PIXELS / 2];   /* an upload's data words at their own p
  * word (the count; JOURNAL_GP1 set for a GP1 word), and the software GPU's state at that moment. A full journal reads the picture
  * back and starts again, so it never loses input. */
 #define JOURNAL_WORDS (1u << 22)
-#define JOURNAL_GP1 0x80000000u
+#define JOURNAL_GP1 (1u << 31)
 static u32 journal[JOURNAL_WORDS];
 static GpuSoftState journal_state;
 
