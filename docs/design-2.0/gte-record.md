@@ -83,6 +83,7 @@ extern s8 Game_stage;
 static unsigned long hits[31], total[31], misses[31][8];
 
 static void observe(int kind, const u32 *w, u32 count, void *user) {
+    (void)user;
     int stage = Game_stage;
     if (stage < 0 || stage > 30 || kind != GPU_SOFT_TAP_GP0_CMD || w[0] >> 29 != 1)
         return;
@@ -113,11 +114,13 @@ void p1_report(void) {
 }
 
 void p1_install(void) {
+    gpu_soft_reset();
+    gpu_soft_install();
     pc_precise_enable(getenv("P1_OFF") == NULL);
     gpu_soft_set_tap(observe, NULL);
 }
 END
-sed -i '/^    gpu_soft_install();/a\    extern void p1_install(void); p1_install();' src/pc/game/frontend.c
+sed -i '/^    pc_hooks_set_frame_limit(frame_limit, on_frames_reached);/a\    extern void p1_install(void); p1_install();' src/pc/game/pc_main.c
 sed -i '/^static void on_frames_reached(void) {/a\    extern void p1_report(void); p1_report();' src/pc/game/pc_main.c
 cat build/pc/observe.c >> src/pc/game/pc_main.c
 ninja -j4 -f build/pc/build.ninja build/pc/pc_game
