@@ -418,7 +418,7 @@ static void on_pass(const PcPassEvent *ev) {
 static void show_overlay(PcFrontend *f) {
     static PcOverlayFont font;
     static PcOverlay card;
-    const PcOverlayGameFont game = {gpu_soft_vram(), Moji_glyph_advances, Moji_colour_cluts, Moji_window_colours, Moji_window_gradients};
+    const PcOverlayGameFont game = {gpu_select_vram(), Moji_glyph_advances, Moji_colour_cluts, Moji_window_colours, Moji_window_gradients};
 
     pc_overlay_font_read(&font, &game);
     if (f->o.overlay_test_card) {
