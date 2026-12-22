@@ -46,6 +46,11 @@
 #define GP0(...) do { const u32 w_[] = {__VA_ARGS__}; (void)gpu_select_gp0(w_, (u32)(sizeof(w_) / sizeof(w_[0]))); } while (0)
 #define FLIP(n) gpu_select_gp1(0x05000000u | (((u32)(n) & 1u) * 240u) << 10)
 
+/* The two lists by role, asked for at every use: a flip swaps which storage holds which, so a pointer kept across one names the
+ * other list (the first MJS run of this file failed on exactly that, at every stream's first watched flip). */
+#define cur framelist_info(0)
+#define prev framelist_info(1)
+
 static u16 snap_a[PIXELS], snap_b[PIXELS], snap_c[PIXELS];
 
 static void to_mode(GpuSelectMode mode) {
@@ -120,7 +125,6 @@ static void case_soft(void) {
 static void case_entries(GpuSelectMode mode) {
     static u32 packet[16];
     static u32 up[3 + 32];
-    const FrameListInfo *cur = framelist_info(0), *prev = framelist_info(1);
     const FrameListEntry *e;
     const u32 *w;
     FrameListState st;
@@ -257,12 +261,14 @@ static void whole_upload(u32 seed) {
     (void)gpu_select_gp0(big, 3 + PIXELS / 2u);
 }
 
+/* whole-VRAM uploads in one frame that pass the word ceiling (the last of them does) */
+#define LOAD_UPLOADS (FRAMELIST_MAX_WORDS / (PIXELS / 2u) + 1u)
+
 static void case_ceiling(GpuSelectMode mode) {
-    const FrameListInfo *cur = framelist_info(0), *prev = framelist_info(1);
     FrameListStats st;
     u32 i, pass, hash[2] = {0, 0};
 
-    CHECK(FRAMELIST_MAX_WORDS < 5u * (PIXELS / 2u));
+    CHECK(FRAMELIST_MAX_WORDS < LOAD_UPLOADS * (PIXELS / 2u) && FRAMELIST_MAX_WORDS >= (LOAD_UPLOADS - 1u) * (PIXELS / 2u));
     for (pass = 0; pass < 2; pass++) {          /* 0: the option off; 1: on */
         gpu_select_reset();
         to_mode(mode);
@@ -296,17 +302,18 @@ static void case_ceiling(GpuSelectMode mode) {
         }
         /* a load: more upload data than the word ceiling, the last upload in pieces */
         snapshot(snap_a);
-        for (i = 0; i < 5; i++) {
+        for (i = 0; i < LOAD_UPLOADS; i++) {
             whole_upload(i);
         }
         if (pass == 1) {
-            CHECK(!cur->replayable && cur->need_entries == 5 && cur->need_words == 5u * (PIXELS / 2u) && cur->entries < 5);
+            CHECK(!cur->replayable && cur->need_entries == LOAD_UPLOADS && cur->need_words == LOAD_UPLOADS * (PIXELS / 2u)
+                  && cur->entries < LOAD_UPLOADS);
         }
         (void)gpu_select_gp0(big, 3 + 1000);
         (void)gpu_select_gp0(big + 3 + 1000, PIXELS / 2u - 1000);
         GP0(CMD(0x60, 0x123456), XY(5, 5), XY(30, 20));
         if (pass == 1) {
-            CHECK(!cur->replayable && cur->need_entries == 7 && cur->need_words == 6u * (PIXELS / 2u) + 3u);
+            CHECK(!cur->replayable && cur->need_entries == LOAD_UPLOADS + 2u && cur->need_words == (LOAD_UPLOADS + 1u) * (PIXELS / 2u) + 3u);
             snapshot(snap_b);
             CHECK(gpu_select_framelist_check(0, snap_a, snap_b, NULL, NULL) == -1);
         }
@@ -325,7 +332,7 @@ static void case_ceiling(GpuSelectMode mode) {
     }
     CHECK(hash[0] == hash[1]);          /* the game's VRAM does not know about the ceiling */
     framelist_stats(&st);
-    CHECK(st.not_replayable == 2 && st.max_entries == FRAMELIST_MAX_ENTRIES + 2u && st.max_words == 6u * (PIXELS / 2u) + 3u);
+    CHECK(st.not_replayable == 2 && st.max_entries == FRAMELIST_MAX_ENTRIES + 2u && st.max_words == (LOAD_UPLOADS + 1u) * (PIXELS / 2u) + 3u);
     printf("framelist: ceiling: %u entries and %u words a list; over it: counted (%u entries, %u words asked), not drawn again\n",
            FRAMELIST_MAX_ENTRIES, FRAMELIST_MAX_WORDS, st.max_entries, st.max_words);
     gpu_select_framelist(0, 0);
@@ -613,7 +620,6 @@ static u32 cut_uploads(u32 which) {
 
 static void case_frames(GpuSelectMode mode0, u32 first, u32 count) {
     static u16 vram_a[PIXELS], vram_b[PIXELS], vram_c[PIXELS];
-    const FrameListInfo *cur = framelist_info(0), *prev = framelist_info(1);
     u32 seed;
 
     for (seed = first; seed < first + count; seed++) {

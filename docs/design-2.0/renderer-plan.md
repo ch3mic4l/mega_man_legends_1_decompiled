@@ -465,8 +465,13 @@ VRAM as it was when frame N ended*, all 1024 x 512 pixels, and the picture shown
 | `gpu_select_reset` (the GPU reset at start), a cleared VRAM | as a change of renderer: the lists begin again |
 | a skipped scene, fast loading | no rule of their own: they change which words reach the GPU and when, not what a frame is |
 
-**The ceiling.** Each of the two lists has room for 16,384 entries and 1,048,576 words (command words and upload
-data), fixed arrays of about 5.4 MiB each on a 64-bit host; nothing is allocated in play. A frame that asks for more is
+**The ceiling.** Each of the two lists has room for 16,384 entries and 2,097,152 words (command words and upload
+data), fixed arrays of about 9.4 MiB each on a 64-bit host (static storage: pages never written cost nothing, so a run
+with the lists off pays for none of it); nothing is allocated in play. Measured on the three replay groups of
+`tools/pc/vk_shadow.py` (power-on, town, ruin and boss; 16,961 lists a mode, MJS 261222-055225-b2ec91): the largest
+list asked for 1,649 entries and 977,743 words, of which 13,794 were command words; the rest was the upload data of a
+load. The ceiling is about ten times those entries and twice those words (the first ceiling, 1,048,576 words, left 7%
+and was raised). A frame that asks for more is
 marked not replayable: the entries kept so far stay readable, `need_entries` and `need_words` go on counting what the
 frame asked for, `framelist_replay` refuses the list, and the next frame starts clean. A later feature must handle
 that state (show the frame as it is, without an in-between picture).

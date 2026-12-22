@@ -25,10 +25,13 @@
  *
  * THE CEILING. Each list has room for FRAMELIST_MAX_ENTRIES entries and FRAMELIST_MAX_WORDS words (command words and upload
  * data). A frame that needs more is marked not replayable: its entries so far stay readable, `need_entries` and `need_words` go
- * on counting what it asked for, nothing is cut silently and framelist_replay refuses it. Nothing is allocated, ever. */
+ * on counting what it asked for, nothing is cut silently and framelist_replay refuses it. Nothing is allocated, ever.
+ * Measured (MJS 261222-055225-b2ec91, the three replay groups of tools/pc/vk_shadow.py, 16,961 lists a mode): the largest list asked for
+ * 1,649 entries and 977,743 words, 13,794 of them command words: a load's uploads are what fills a list. The ceiling is about
+ * ten times those entries and twice those words. */
 
 #define FRAMELIST_MAX_ENTRIES 16384u
-#define FRAMELIST_MAX_WORDS (1u << 20)
+#define FRAMELIST_MAX_WORDS (1u << 21)
 
 enum {
     FRAMELIST_DRAW = 1,     /* a polygon, a rectangle, a line or a polyline (GP0 20h..7Fh): its words */
@@ -115,7 +118,8 @@ FrameListEntry *framelist_last(void);
 
 /* ---- reading -------------------------------------------------------------------------------------------------------------- */
 
-/* `which`: 0 the current list (still growing), 1 the previous one (complete, unchanged until the next flip). */
+/* `which`: 0 the current list (still growing), 1 the previous one (complete, unchanged until the next flip). The pointer names
+ * the storage, not the role: after a flip, a begin or a drop ask again (the storage that held the current list holds the previous). */
 const FrameListInfo *framelist_info(u32 which);
 
 /* entry `i` (< info->entries) and its words; NULL outside */

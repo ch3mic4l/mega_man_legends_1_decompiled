@@ -82,7 +82,7 @@ def test_an_entry_holds_its_state_its_words_and_its_source(program, mode):
 @pytest.mark.parametrize("mode", MODES)
 def test_over_the_ceiling_a_list_is_marked_not_cut(program, mode):
     p = run(program, "ceiling", mode)
-    assert "over it: counted (16386 entries, 1572867 words asked), not drawn again" in p.stdout, p.stdout
+    assert "over it: counted (16386 entries, 2621443 words asked), not drawn again" in p.stdout, p.stdout
 
 
 @vulkan
