@@ -2405,6 +2405,8 @@ every run, the defaults too. What a wait moves is left out of the comparison: ev
 (`unequal:`), a field or bytes of the player's or the game's record (`player+0xA..0xB`), each with its reason. The recorder (`tools/pc/optionpairs_observer.c`) is linked into the built
 program; it hashes the memory at every top of the frame loop and reads every 31st picture back from the window.
 
+`QUICK=1` runs each option alone, without the routes that go on from another route's save (named as not covered).
+
 **It does not see:**
 
 * the values inside a range (ends and default only), and three options that fail only together where no row holds all three;

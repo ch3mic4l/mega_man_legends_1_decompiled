@@ -19,8 +19,8 @@ exit 0 at the route's last pass, every press went down, no sanitizer finding, no
 settings are read and kept as written, the files of 1.0 are unchanged. A failing row is run again with fewer options: the shortest set that fails is printed.
 
 The game program is the built one with a recorder linked in (optionpairs_observer.c): a real window (SDL's dummy driver), the player's start-up,
-but no waiting for real time and no sound device (so dropped device frames are not looked at). Everything lies under build/. --quick leaves the pairs out;
---sanitize takes the program of build/pc-san; --mutant links the wrong options of tests/data/optionpairs_mutant.c
+but no waiting for real time and no sound device (so dropped device frames are not looked at). Everything lies under build/. --quick leaves the pairs out, and
+the routes that go on from another route's save (named as not covered); --sanitize takes the program of build/pc-san; --mutant links the wrong options of tests/data/optionpairs_mutant.c
 (what they claim: optionpairs_mutant.yaml beside it).
 Exit 0 all hold, 1 a finding or a GAP (something the tool could not see), 2 it could not start.
 """
@@ -688,6 +688,16 @@ def make_card(program, recipe, disc, work):
     return Path(shutil.move(made, work / "start.mcd"))
 
 
+def chosen(routes, wanted, quick):
+    """(the routes to run, {what is left out: why})."""
+    if wanted:
+        if not set(wanted) <= set(routes):
+            raise SetupError(f"--routes: only {', '.join(routes)}")
+        return [n for n in routes if n in wanted], {f"route {n}": "not asked for (--routes)" for n in routes if n not in wanted}
+    later = [n for n in routes if quick and routes[n].get("after")]
+    return [n for n in routes if n not in later], {f"route {n}": f"--quick: it goes on from the save of {routes[n]['after']}" for n in later}
+
+
 def parse_row(text):
     row = dict(p.split("=", 1) for p in text.split(",") if p)
     if len(row) != len([p for p in text.split(",") if p]):
@@ -712,12 +722,7 @@ def main(argv=None):
     try:
         checks = {**load_checks(a.checks), **(load_checks(MUTANT_CHECKS) if a.mutant else {})}
         recipe, routes, waits = load_routes()
-        if a.routes:
-            if not set(a.routes) <= set(routes):
-                raise SetupError(f"--routes: only {', '.join(routes)}")
-            names = [n for n in routes if n in a.routes]
-        else:
-            names = list(routes)
+        names, not_run = chosen(routes, a.routes, a.quick)
         build = "build/pc-san" if a.sanitize else "build/pc"
         if not (ROOT / build / "pc_game").is_file() or not a.disc.is_file():
             raise SetupError(f"needs {build}/pc_game (make pc-options-test builds it) and the disc image {a.disc}")
@@ -733,13 +738,14 @@ def main(argv=None):
         needs, greyed = usable(options, ask)
         for (key, value), why in greyed.items():
             left[f"{key}={value}"] = why
+        left.update(not_run)
         default = {k: d for k, _, d, _ in options}
         singles = [{**more, k: v} for (k, v), more in needs.items() if v != default[k]]
         pairs, impossible = cover(options, needs, ask)
         unruled = sorted({k for k, _ in needs if any(o == k and v != default[k] for o, v in needs)} - set(checks))
         if unruled or not set(checks) <= {o[0] for o in options}:
             raise SetupError(f"{a.checks}: no entry for {unruled}, or one for no option: {sorted(set(checks) - {o[0] for o in options})}")
-        by_command = not_in_options(OPTION_TABLE.read_text(), [line.split("\t")[0] for line in p.stdout.splitlines()])
+        by_command = not_in_options(OPTION_TABLE.read_text(), re.findall(r"^[^\t\n]+", p.stdout, re.M))
         print(f"optionpairs: {len(options)} options; {len(singles)} values besides the defaults can be used; rows: the defaults, {len(singles)} alone, {len(pairs)} for the other pairs (seed {SEED})")
         for i, row in enumerate([{}, *singles, *pairs]):
             print(f"optionpairs: row {i}: {show(row)}")
@@ -762,7 +768,7 @@ def main(argv=None):
         return 2
     cpus = int(os.environ.get("MJS_CPUS") or len(os.sched_getaffinity(0)))
     runner = Runner(program, a.disc.resolve(), card, routes, work, a.jobs or cpus, a.keep, a.sanitize, by_command)
-    for name in names:      # all known runs start now
+    for name in sorted(names, key=lambda n: -sum(r["frames"] for m, r in routes.items() if runner.group[m] == runner.group[n])):     # the longest first
         runner.start({}, name, again=True)
         for row in rows:
             runner.start(row, name)
@@ -805,7 +811,7 @@ def main(argv=None):
     wall = time.monotonic() - began
     (work / "results.json").write_text(json.dumps({"rows": table, "left": left, "seconds": round(wall)}, indent=1) + "\n")
     print(f"optionpairs: {'FAIL' if failed else 'PASS'}: {len(rows)} rows over {len(names)} routes, {failed} failed, "
-          f"{len(left)} options or values not covered, {wall:.0f} s; {work.relative_to(ROOT)}")
+          f"{len(left)} options, values or routes not covered, {wall:.0f} s; {work.relative_to(ROOT)}")
     return int(bool(failed))
 
 

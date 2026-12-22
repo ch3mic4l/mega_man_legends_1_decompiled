@@ -39,22 +39,24 @@ routes:
     what: Continue, the support car's screen, two lists, a save
     press: config/pc_options_save.press
     frames: 8500
-    marks: ["cd:9+1340 title=5", "cd:11+1900 stage=3 gmode=3", "cd:13+1700 gmode=5 ask=1", "cd:13+3900 gmode=5 ask=8", "cd:13+4400 gmode=5 ask=0"]
+    marks: ["cd:9+1340 title=5", "cd:11+1900 stage=3 gmode=3", "cd:11+1912 gmode=5", "cd:13+1700 gmode=5 ask=1", "cd:13+3900 gmode=5 ask=8", "cd:13+4400 gmode=5 ask=0"]
     card_files: 3
     unequal:
       - at: ["cd:13+1700", "cd:13+3900", "cd:13+4400"]
-        fields: [player+0x98..0x9B, player+0xA4..0xA7, player+0xFC..0xFF, player+0x100..0x103, player+0x1C8..0x427, rand_calls]
+        fields: [player+0x98..0x9B, player+0xA4..0xA7, player+0xFC..0xFF, player+0x100..0x103, player+0x1C8..0x427, rand_calls, foes]
         why: the support car's screen opens with a loading screen that waits for the second of the two picture buffers (Load_screen_begin_step), so
-          with other loads before it the game runs a pass more or less first, and the player's standing animation and rand() are a step further, then stand
+          with other loads before it the game runs a pass more or less first; the player's standing animation, rand() and the walk of the people
+          outside are a step further, then all stand. cd:11+1912, the screen's first pass, compares them all
   load:
     what: in the same home after `save`, Continue from the file it wrote, a turn and a step, a second save
     press: config/pc_options_load.press
     frames: 8300
-    marks: ["cd:9+1340 title=5", "cd:11+1390 z=1687", "cd:13+1700 gmode=5 ask=1", "cd:13+4020 gmode=5 ask=8", "cd:13+4500 gmode=5 ask=0"]
+    marks: ["cd:9+1340 title=5", "cd:11+1390 z=1687", "cd:11+1401 gmode=5", "cd:13+1700 gmode=5 ask=1", "cd:13+4020 gmode=5 ask=8", "cd:13+4500 gmode=5 ask=0"]
     after: save
     card_files: 4
     unequal:
       - at: ["cd:13+1700", "cd:13+4020", "cd:13+4500"]
-        fields: [player+0x98..0x9B, player+0xA4..0xA7, player+0xFC..0xFF, player+0x100..0x103, player+0x1C8..0x427, rand_calls]
+        fields: [player+0x98..0x9B, player+0xA4..0xA7, player+0xFC..0xFF, player+0x100..0x103, player+0x1C8..0x427, rand_calls, foes]
         why: the support car's screen opens with a loading screen that waits for the second of the two picture buffers (Load_screen_begin_step), so
-          with other loads before it the game runs a pass more or less first, and the player's standing animation and rand() are a step further, then stand
+          with other loads before it the game runs a pass more or less first; the player's standing animation, rand() and the walk of the people
+          outside are a step further, then all stand. cd:11+1401, the screen's first pass, compares them all

@@ -150,6 +150,17 @@ def test_a_field_is_left_out_at_its_mark_only():
     assert found == ["mark cd:2+1: 1 differ: rng 1 -> 2"]
 
 
+def test_a_route_that_is_not_run_is_named():
+    routes = {"a": {}, "b": {"after": "a"}, "c": {"after": None}}
+    assert op.chosen(routes, None, False) == (["a", "b", "c"], {})
+    names, left = op.chosen(routes, None, True)
+    assert names == ["a", "c"] and list(left) == ["route b"]
+    names, left = op.chosen(routes, ["b"], True)
+    assert names == ["b"] and list(left) == ["route a", "route c"]
+    with pytest.raises(op.SetupError):
+        op.chosen(routes, ["d"], False)
+
+
 def test_a_mark_and_what_it_shows():
     assert op.split_mark("cd:9+20 title=2 hp=-10") == ("cd:9+20", {"title": "2", "hp": "-10"})
 
@@ -506,7 +517,7 @@ def test_the_command_from_end_to_end(tmp_path, monkeypatch, capsys, mode, only, 
     (tmp_path / "build/pc").mkdir(parents=True)
     for name in ("build/pc/pc_game", "disc"):
         (tmp_path / name).write_text("")
-    (tmp_path / "p.press").write_text("cd:0+1 START\n")
+    (tmp_path / "p.press").write_text("cd:1+1 START\n")
     (tmp_path / "r.yaml").write_text("version: 1\ncard: {press: p.press, saves: '', files: 2}\nwaits: {pass: x}\n"
                                      "routes: {r: {press: p.press, frames: 5, marks: ['cd:0+0 pass=1'], card_files: 1}}")
     (tmp_path / "checks.yaml").write_text("version: 1\noptions: {g.a: {kind: draws only, why: x}}\n")

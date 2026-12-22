@@ -11,3 +11,9 @@ options:
   game.fast_loading:
     kind: changes time
     why: it takes the disc's and the loader's modelled time away, so loads end earlier; what is loaded and what the player does stay the same
+  controls.button_pictures:
+    kind: draws only
+    why: it repaints the button pictures in the copy of the font page in video memory (src/pc/features/glyphs.c), which the game only draws from
+  game.play_timer:
+    kind: draws only
+    why: it shows a clock over the finished picture (src/pc/features/timer_display.c); the clock itself runs with and without it
