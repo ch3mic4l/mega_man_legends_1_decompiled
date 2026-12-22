@@ -1,0 +1,125 @@
+"""Synthetic evidence only. Exercise reportlint's reader boundary as well as the table parser."""
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+import reportlint as lint
+import rowproof
+
+JOB = "261222-000100-ab1234"
+ENTRY = "entered save screen"
+EXIT = "left save screen"
+RECORD = dict(id=JOB, state="done", exit=0)
+MATRIX = "## Contract matrix"
+SITUATIONS = "SITUATIONS TABLE (required)"
+HEADER = "\n| Row | Result | Evidence |\n| --- | --- | --- |\n"
+ROW = f'RUN | {JOB} "{ENTRY}" "{EXIT}"'
+FILES = {"t.py": "def test_exists(): pass", "a.c": "one\ntwo\n"}
+
+
+def check(row, brief=MATRIX, heading=MATRIX, record=RECORD, output=ENTRY + "\n" + EXIT):
+    lines = (heading + HEADER + "| state | " + row + " |").splitlines()
+    return rowproof.check(lines, brief, FILES.get, lambda p: p == "shot.png", lambda _: record, lambda _: output)
+
+
+def test_trigger():
+    assert check("PASS", "mentions Contract matrix")[0] == []
+    assert check("PASS", MATRIX + "\nThe contract matrix does not apply.")[0] == []
+    assert check("PASS", SITUATIONS + "\nThe situations table does not apply.")[0] == []
+    assert check("PASS", SITUATIONS + "\nWhere the brief above says the situations table does not apply or is replaced, that holds.",
+                 "## Situations")[0]
+    assert check("PASS", "```\n" + MATRIX + "\n```")[0] == []
+    assert check("PASS", MATRIX, "## Other")[0]
+    assert check("PASS", MATRIX, "```\n" + MATRIX)[0]
+    assert check("PASS", MATRIX + "\n" + SITUATIONS)[0][1][0] == 1
+
+
+@pytest.mark.parametrize("row", ["PASS | t.py::test_exists", "PASS | shot.png", "READ | a.c:2", ROW])
+def test_supported(row):
+    assert check(row) == ([], [], 1)
+
+
+@pytest.mark.parametrize("row", ["PASS | t.py::test_other", "PASS | no.py::test_exists", "PASS | gone.png",
+                                 "READ | a.c:3", "READ | a.c:0", "READ | b.c:1", "READ", "NOT RUN | ",
+                                 "PASS | bare_test", "UNKNOWN | shot.png", " | PASS", "PASS | " + JOB,
+                                 'PASS | "entered save screen"', 'PASS | ' + JOB + ' "too short"'])
+def test_bad_reference(row):
+    assert check(row)[0]
+
+
+def test_reason():
+    assert check("NOT RUN | no route") == ([], [], 0)
+
+
+def test_python_nodes():
+    src = "class TestA:\n async def test_method(self): pass"
+    assert rowproof.test_exists(src, "TestA::test_method")
+    for bad in ["#", "def test_method(): pass", "class TestA: pass", "broken ("]:
+        assert not rowproof.test_exists(bad, "TestA::test_method")
+
+
+def test_quote():
+    assert check(ROW, output=ENTRY)[0]
+    assert check(ROW, output=ENTRY.replace(" ", "\n") + "\n" + EXIT)[0]
+    assert check(ROW, output=ENTRY + "\n" + EXIT.replace("save", "shop"))[0]
+
+
+@pytest.mark.parametrize("output", [None, "", "   "])
+def test_unchecked(output):
+    errors, gaps, count = check(ROW, output=output)
+    assert not errors and gaps and count == 0
+
+
+@pytest.mark.parametrize("record", [{}, [], {**RECORD, "id": "other"}, {**RECORD, "exit": None},
+                                   *({**RECORD, "state": s} for s in ("running", "queued", "unknown"))])
+def test_jobs(record):
+    assert check(ROW, record=record)[0]
+
+
+def test_status():
+    assert check(ROW, record=None)[1]
+    assert check(ROW, record=dict(id=JOB, state="failed", exit=1)) == ([], [], 1)
+
+
+def test_transitions():
+    def situation(row, **kw):
+        return check(row, SITUATIONS, "## Situations table", **kw)
+    assert situation(ROW) == ([], [], 1)
+    assert situation(ROW.replace(EXIT, ENTRY))[0]
+    assert situation(f'RUN | {JOB} "{ENTRY}"')[0]
+    combined = ENTRY + " then " + EXIT
+    assert situation(f'RUN | {JOB} "{combined}"', output=combined) == ([], [], 1)
+
+
+def test_revision(tmp_path):
+    def git(*args):
+        return subprocess.run(["git", *args], cwd=tmp_path, check=True, capture_output=True, text=True).stdout.strip()
+    git("init")
+    path = tmp_path / "t.py"
+    path.write_text(FILES["t.py"])
+    git("add", "t.py")
+    git("-c", "user.name=test", "-c", "user.email=t@example.org", "commit", "-m", "sample")
+    rev = git("rev-parse", "HEAD")
+    path.write_text("def test_changed(): pass")
+    report = MATRIX + HEADER + "| a | PASS | t.py::test_exists |\nTested: " + rev + "\nSTATUS: DONE"
+    def errors(text):
+        return [x for x in lint.lint_text(text, MATRIX, tmp_path) if x[0] == "Z9"]
+    assert not errors(report)
+    assert errors(report.replace("test_exists", "test_changed"))
+    assert errors(report.replace(rev, "deadbeef"))
+
+
+def test_severity(monkeypatch):
+    monkeypatch.setattr(lint.checksummary, "mjs_job", lambda _: RECORD)
+    monkeypatch.setattr(lint.checksummary, "mjs_out", lambda *_: ENTRY + "\n" + EXIT)
+    infos = []
+    text = MATRIX + HEADER + "| a | PASS | none |\n| b | " + ROW + " |"
+    assert not any(x[0] == "Z9" for x in lint.lint_text(text, MATRIX, None, infos=infos))
+    assert any("class=docs" in i for i in infos)
+    monkeypatch.setattr(lint.checksummary, "mjs_out", lambda *_: None)
+    notes = []
+    assert any(x[0] == "Z9" for x in lint.lint_text(text, MATRIX, None, notes=notes))
+    assert any(x[0] == "Z9" for x in notes)
