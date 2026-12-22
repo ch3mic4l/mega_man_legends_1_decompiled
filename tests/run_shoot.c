@@ -1,0 +1,135 @@
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+#include "plwork.h"
+#include "memmap.h"
+#include "../src/pc/features/run_shoot.h"
+
+void Actor_action_choose_idle(u8 *);
+void Actor_action_choose_by_facing(u8 *);
+void Actor_action_turn_in_place(u8 *);
+void Weapon_step_normal_attack(u8 *);
+s32 Map_clip_wall_left_bottom(s16 *, s32);
+void Map_part_slope_height(s16 *, u16);
+
+enum { UP=1, LEFT=2, DOWN=4, RIGHT=8, FIRE=16, SPECIAL=32, JUMP=64, AIM=128, WALK=256 };
+static PL_WORK player;
+static u8 *const a = (u8 *)&player;
+static int moves, distance, interaction;
+static s16 scratch[512];
+#define HALF(off) (*(s16 *)(a + (off)))
+
+/* Synthetic weapon rows, target acceptance and heading displacement.
+ * No shared game RAM or disc data. */
+u8 Weapon_attack_rows[24], Weapon_attack_start_frames[24], Weapon_idle_start_allowed[24];
+u8 Weapon_turn_allowed[24], Weapon_attack_charge_flags[24], Weapon_attack_base_frames[24];
+u8 Weapon_attack_end_frames[24], D_800C1B93[1], D_800C4C48[1];
+s32 Actor_test_pool_room(void) { return 1; }
+s32 Weapon_get_attack_frame_offset(u8 *p, s32 slot) { return 0; }
+void Actor_anim_start(void *p, u32 key, s32 entry) { assert(0); }
+void Actor_anim_select(void *p, s32 mode, u32 key, s32 entry) { assert(mode == 2); }
+void Sound_queue_command(u16 id, s32 x, s32 y) {}
+s32 Actor_seek_target(u8 *p) { return interaction; }
+void Actor_move_by_heading(u8 *p, s32 forward, s32 up, s32 side) {
+    moves++;
+    distance += forward;
+}
+void *ps1_to_host(u32 addr) {
+    assert(addr - SCRATCHPAD(0) < sizeof(scratch));
+    return (u8 *)scratch + (addr - SCRATCHPAD(0));
+}
+
+static void reset(void) {
+    memset(a, 0, sizeof(player));
+    player.btn_forward = UP;
+    player.btn_side_left = LEFT;
+    player.btn_back = DOWN;
+    player.btn_side_right = RIGHT;
+    player.btn_normal_attack = FIRE;
+    player.btn_special_attack = SPECIAL;
+    player.btn_jump = JUMP;
+    player.btn_aim = AIM;
+    player.btn_modifier = WALK;
+    player.f170 = 1;
+    a[0x175] = 7;
+    HALF(0x4FA) = HALF(0x502) = 9;
+    distance = moves = interaction = 0;
+}
+
+static void pad(int held) {
+    HALF(0x11E) = held & ~HALF(0x11C);
+    HALF(0x11C) = held;
+}
+
+/* The chooser sees interaction acceptance before any fire starter.
+ * Compare both interaction outcomes with the no-hook executable. */
+static void controls(int enabled) {
+    int inputs[] = {FIRE, UP|SPECIAL, UP|SPECIAL|FIRE, UP|JUMP|FIRE, UP|AIM|FIRE,
+                    UP|WALK|FIRE, UP|FIRE, UP|FIRE};
+    pc_run_shoot_set(enabled);
+    for (unsigned i = 0; i < sizeof(inputs)/sizeof(*inputs); ++i) {
+        reset();
+        interaction = i >= 6 ? i - 5 : 0;
+        pad(inputs[i]);
+        Actor_action_choose_idle(a);
+        if (i == 0) {
+            assert(a[9] == 0 && a[0x174] == 0x82);
+            a[0x198] = 1;
+            Weapon_step_normal_attack(a);
+            assert(distance == -0x300 && moves == 1);
+        }
+        if (i == 3) assert(a[9] == 7);
+        if (i == 4) assert(a[9] == 14);
+        if (interaction) assert(!a[9] && !a[0x174]);
+        fwrite(a, sizeof(player), 1, stdout);
+    }
+}
+
+static void script(int dir, int firing, int enabled) {
+    reset();
+    pc_run_shoot_set(enabled);
+    pad(dir | (firing == 1 ? FIRE : 0));
+    Actor_action_choose_idle(a);
+    if (a[9] == 2) Actor_action_turn_in_place(a);
+    if (enabled || !firing) {
+        assert(a[9] == 2 && HALF(0x44) == 0x200);
+        assert((a[0x174] & 0x80) == (firing == 1 ? 0x80 : 0));
+    }
+    fwrite(a, sizeof(player), 1, stdout);
+    for (int t = 0; t < 8; ++t) {
+        pad(dir | (firing ? FIRE : 0));
+        if (a[0x174] & 0x80) {
+            a[0x198] = 1;
+            if (a[0x178] == 4) a[0x103] = 0xff;
+            Weapon_step_normal_attack(a);
+        }
+        if (a[9] == 2) {
+            Actor_action_choose_by_facing(a);
+            a[0xA7] = 0xff;
+            if (a[9] == 2) Actor_action_turn_in_place(a);
+        }
+        fwrite(a, sizeof(player), 1, stdout);
+        if (!enabled && firing) continue;
+        assert(a[9] == 2 && HALF(0x44) == 0x200 && moves == t+2);
+        assert(distance == moves * 0x200 && !a[0x198]);
+        if (firing && t >= 1) assert((a[0x174] & 0x86) == 0x86);
+        /* Feed the stepped displacement to real wall and ramp primitives. */
+        s16 box[] = {0, 32, 0, 32, 0, 16};
+        scratch[0xC0/2] = distance / 256;
+        scratch[0xC4/2] = 4;
+        assert(Map_clip_wall_left_bottom(box, 0x50) != 0);
+        Map_part_slope_height(box, 0x0a);
+        assert(box[4] == distance / 512);
+    }
+    assert(HALF(0x4FA) == 9);
+}
+
+int main(int argc, char **argv) {
+    int enabled = argc > 1 && strcmp(argv[1], "enabled") == 0;
+    controls(enabled);
+    if (argc > 2) return 0;
+    for (int dir = UP; dir <= RIGHT; dir *= 2)
+        for (int firing = 0; firing <= 2; ++firing)
+            script(dir, firing, enabled);
+    return 0;
+}
