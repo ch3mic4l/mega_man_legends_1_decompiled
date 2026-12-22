@@ -158,6 +158,8 @@
 #include "cd_exe.h"
 #include "frontend.h"
 #include "framedump.h"
+#include "fbcensus.h"
+#include "gpu_soft.h"
 #include "fntwins.h"
 #include "hooks.h"
 #include "jev_link.h"
@@ -361,6 +363,11 @@ static void on_cd_finish(void) {
 }
 
 static int trace_state;                  /* --trace-state */
+static const char *fbcensus_leg;         /* the last --press-file: names the framebuffer census's table (PC_FBCENSUS_DIR) */
+
+static s32 fbcensus_stage(void) {
+    return (u8)Game_stage;
+}
 static int trace_sound;                  /* --trace-sound */
 static PcJevOptions jev;                 /* --jev-* */
 static int have_jev;
@@ -914,6 +921,7 @@ int main(int argc, char **argv) {
             if (pc_pad_script_add_file(argv[i + 1], err, sizeof(err)) < 0) {
                 return usage(err);
             }
+            fbcensus_leg = argv[i + 1];
             i += 1;
         } else if (strcmp(argv[i], "--pad-phase-trace") == 0 && i + 1 < argc) {
             if (pad_phase_trace != NULL) {
@@ -1511,6 +1519,24 @@ int main(int argc, char **argv) {
         frontend = pc_frontend_start(&fe_opts, PC_DATA_ROOT, avoid, navoid, err, sizeof(err));
         if (frontend == NULL) {
             return setup_error("the picture", err);
+        }
+    }
+    {
+        /* the framebuffer census (developer hook, src/pc/gpu/fbcensus.h; tools/pc/vk_fbcensus.py): only when the environment names a
+         * folder. A headless run without a picture has no software GPU installed (the default sink drops the primitives), so the
+         * census installs it: the GPU is output only, the game's state does not depend on it. */
+        const char *fbdir = getenv("PC_FBCENSUS_DIR");
+
+        if (fbdir != NULL && *fbdir != '\0') {
+            static const FbCensusContext fbctx = {pc_hooks_frames_completed, fbcensus_stage};
+
+            if (frontend == NULL) {
+                gpu_soft_reset();
+                gpu_soft_install();
+            }
+            if (fbcensus_begin_dir(fbdir, fbcensus_leg, &fbctx, err, sizeof(err)) != 0) {
+                return setup_error("PC_FBCENSUS_DIR", err);
+            }
         }
     }
     if (have_jev && pc_jev_start(&jev, PC_DATA_ROOT, err, sizeof(err)) != 0) {

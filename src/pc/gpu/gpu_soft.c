@@ -71,6 +71,9 @@ static Gpu g;
 /* the recorder (gpu_soft.h, "the tap") */
 static GpuSoftTap tap_fn;
 static void *tap_user;
+/* the observer (gpu_soft.h): a second listener that the tap's owners never replace */
+static GpuSoftTap obs_fn;
+static void *obs_user;
 
 /* ---- helpers ------------------------------------------------------------------------------------------------ */
 
@@ -951,6 +954,9 @@ u32 gpu_soft_gp0(const u32 *words, u32 count) {
             if (tap_fn != NULL) {
                 tap_fn(GPU_SOFT_TAP_GP0_DATA, words + i, used, tap_user);
             }
+            if (obs_fn != NULL) {
+                obs_fn(GPU_SOFT_TAP_GP0_DATA, words + i, used, obs_user);
+            }
             i += used;
             continue;
         }
@@ -999,6 +1005,9 @@ u32 gpu_soft_gp0(const u32 *words, u32 count) {
         }
         if (tap_fn != NULL) {
             tap_fn(GPU_SOFT_TAP_GP0_CMD, words + i, need, tap_user);
+        }
+        if (obs_fn != NULL) {
+            obs_fn(GPU_SOFT_TAP_GP0_CMD, words + i, need, obs_user);
         }
         g.stats.commands++;
         executed++;
@@ -1121,6 +1130,9 @@ void gpu_soft_gp1(u32 word) {
 
     if (tap_fn != NULL) {
         tap_fn(GPU_SOFT_TAP_GP1, &word, 1, tap_user);
+    }
+    if (obs_fn != NULL) {
+        obs_fn(GPU_SOFT_TAP_GP1, &word, 1, obs_user);
     }   /* psx-spx: GP1(40h..FFh) mirror 00h..3Fh, GP1(11h..1Fh) mirror 10h */
 
     switch (cmd) {
@@ -1215,6 +1227,9 @@ u32 gpu_soft_gpuread(void) {
         if (tap_fn != NULL) {
             tap_fn(GPU_SOFT_TAP_READ, &word, 1, tap_user);
         }
+        if (obs_fn != NULL) {
+            obs_fn(GPU_SOFT_TAP_READ, &word, 1, obs_user);
+        }
     }
     return g.gpuread;
 }
@@ -1226,9 +1241,17 @@ void gpu_soft_set_tap(GpuSoftTap tap, void *user) {
     tap_user = user;
 }
 
+void gpu_soft_set_observer(GpuSoftTap observer, void *user) {
+    obs_fn = observer;
+    obs_user = user;
+}
+
 void gpu_soft_reset(void) {
     if (tap_fn != NULL) {
         tap_fn(GPU_SOFT_TAP_RESET, NULL, 0, tap_user);
+    }
+    if (obs_fn != NULL) {
+        obs_fn(GPU_SOFT_TAP_RESET, NULL, 0, obs_user);
     }
     memset(vram, 0, sizeof(vram));
     memset(&g, 0, sizeof(g));
@@ -1293,6 +1316,9 @@ void gpu_soft_sink(const u32 *words, u32 count, void *user) {
     (void)user;
     if (tap_fn != NULL) {
         tap_fn(GPU_SOFT_TAP_OT_PACKET, NULL, count, tap_user);
+    }
+    if (obs_fn != NULL) {
+        obs_fn(GPU_SOFT_TAP_OT_PACKET, words, count, obs_user);
     }
     gpu_soft_gp0(words, count);
 }
