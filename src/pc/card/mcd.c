@@ -1,6 +1,7 @@
 /* The memory-card image core: docs/pc-card.md, "Memory card", "T2: image core". Written from psx-spx ("Memory Card Data Format", "BIOS File
  * Functions") and the T1 measurements; the independent second reading is tools/pc/mcd_ref.py (nothing is shared with it). */
 #include "mcd.h"
+#include "card20.h"
 
 #include <string.h>
 
@@ -352,4 +353,101 @@ McdResult mcd_sector_write(uint8_t *img, uint32_t sector, const uint8_t src[MCD_
         return MCD_E_ARG;
     memcpy(frame_w(img, sector), src, MCD_FRAME);
     return MCD_OK;
+}
+
+/* 2.0 player cards only. Card_file_write/read in memcard_save.c transfer
+ * 0x1F00 bytes in one call. Save_image_seal closes with words 0x7BC..0x7BF.
+ * The first 40 spare bytes hold magic, version, flags, milliseconds (LE64),
+ * those four words and FNV-1a over the complete image and record prefix.
+ * This detects a changed payload even if its game checksums weren't updated. */
+static uint32_t record_sum(const uint8_t *block) {
+    uint32_t sum = 2166136261u;
+    for (size_t i = 0; i < CARD20_IMAGE + 36; i++)
+        sum = (sum ^ block[i]) * 16777619u;
+    return sum;
+}
+
+int card20_read(const uint8_t *block, Card20Extra *out) {
+    const uint8_t *p = block + CARD20_IMAGE;
+    *out = (Card20Extra){0};
+    if (memcmp(p, "MMLX", 4) || rd32(p + 4) != 1 || memcmp(p + 20, p - 16, 16) || rd32(p + 36) != record_sum(block))
+        return 0;
+    out->flags = rd32(p + 8);
+    out->milliseconds = rd32(p + 12) | ((uint64_t)rd32(p + 16) << 32);
+    return 1;
+}
+
+void card20_seal(uint8_t *block, Card20Extra extra) {
+    uint8_t *p = block + CARD20_IMAGE;
+    memcpy(p, "MMLX", 4);
+    wr32(p + 4, 1);
+    wr32(p + 8, extra.flags);
+    wr32(p + 12, (uint32_t)extra.milliseconds);
+    wr32(p + 16, (uint32_t)(extra.milliseconds >> 32));
+    memcpy(p + 20, p - 16, 16);
+    wr32(p + 36, record_sum(block));
+}
+
+static const char *const slot_names[] = {
+    "BASLUS-00603-DASH00", "BASLUS-00603-DASH01", "BASLUS-00603-DASH02",
+    "BASLUS-00603-DASH03", "BASLUS-00603-DASH04"
+};
+
+static McdResult save_slot(const uint8_t *img, unsigned slot, McdEntry *entry) {
+    uint8_t chain[MCD_DATA_BLOCKS];
+    uint32_t count;
+    McdResult rc = mcd_find(img, slot_names[slot], entry);
+    if (rc != MCD_OK) return rc;
+    if (entry->size != MCD_BLOCK || mcd_chain(img, entry->block, chain, &count) != MCD_OK || count != 1)
+        return MCD_E_CHAIN;
+    return MCD_OK;
+}
+
+int card20_save_block(const uint8_t *img, uint32_t block) {
+    McdEntry e;
+    for (unsigned i = 0; i < 5; i++)
+        if (save_slot(img, i, &e) == MCD_OK && e.block == block) return 1;
+    return 0;
+}
+
+static void imported(uint8_t *block) {
+    /* Saved Game_work play counter, 30 passes per second. */
+    card20_seal(block, (Card20Extra){CARD20_IMPORTED, (uint64_t)rd32(block + 0x180) * 1000 / 30});
+}
+
+void card20_mark_imports(uint8_t *img) {
+    McdEntry e;
+    for (unsigned i = 0; i < 5; i++)
+        if (save_slot(img, i, &e) == MCD_OK) imported(img + e.block * MCD_BLOCK);
+}
+
+McdResult card20_copy(const uint8_t *src, unsigned from, uint8_t *dst, unsigned to, int overwrite) {
+    McdEntry a, b;
+    if (!src || !dst || src == dst || from >= 5 || to >= 5) return MCD_E_ARG;
+    McdResult rc = save_slot(src, from, &a);
+    if (rc != MCD_OK) return rc;
+    /* The BIOS allocator treats a bad directory checksum as free. An
+     * import must never silently reuse such a potentially occupied block. */
+    for (unsigned k = 1; k <= MCD_DATA_BLOCKS; k++)
+        if (!mcd_dir_frame_ok(dst, k)) return MCD_E_CHAIN;
+    rc = save_slot(dst, to, &b);
+    if (rc == MCD_OK && !overwrite) return MCD_E_EXISTS;
+    if (rc == MCD_E_NOTFOUND) rc = mcd_create(dst, slot_names[to], 1, &b.block);
+    if (rc != MCD_OK) return rc;
+    uint8_t *block = dst + b.block * MCD_BLOCK;
+    memcpy(block, src + a.block * MCD_BLOCK, MCD_BLOCK);
+    imported(block);
+    return MCD_OK;
+}
+
+int card20_path(const char *source, char *dest, size_t size) {
+    const char *dot = strrchr(source, '.');
+    const char *slash = strrchr(source, '/');
+    size_t n = strlen(source);
+    if (!n || n + sizeof("-2.0") > size || source[n - 1] == '/') return -1;
+    size_t stem = dot && dot > (slash ? slash + 1 : source) ? (size_t)(dot - source) : n;
+    memcpy(dest, source, stem);
+    memcpy(dest + stem, "-2.0", 4);
+    memcpy(dest + stem + 4, source + stem, n - stem + 1);
+    return 0;
 }

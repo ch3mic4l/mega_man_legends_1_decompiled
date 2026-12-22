@@ -18,6 +18,8 @@
 #include <unistd.h>
 
 #include "card_host.h"
+#include "card20.h"
+#include <sys/resource.h>
 #include "mcd.h"
 #include "missing.h"
 #include "outpath.h"
@@ -1905,6 +1907,7 @@ static void test_missing_stub_path(void) {
 
 /* ---- all of it ------------------------------------------------------------------------------------------------------------------------ */
 
+static void test_player_import(void);
 void card_host_tests(int *checks_out, int *failures_out) {
     make_dirs(WORK);
     CHECK(strncmp(at("x"), PC_REPO_ROOT "/build/", sizeof(PC_REPO_ROOT "/build/") - 1) == 0);
@@ -1928,6 +1931,7 @@ void card_host_tests(int *checks_out, int *failures_out) {
     test_signal_points();
     test_missing_stub_path();
     test_kill_during_write_back();
+    test_player_import();
     fresh_model();
     pc_card_reset();                    /* no card, no hooks, the default sink: nothing of this part is left behind */
     if (failures == 0) {
@@ -1935,4 +1939,114 @@ void card_host_tests(int *checks_out, int *failures_out) {
     }
     *checks_out += checks;
     *failures_out += failures;
+}
+
+static uint32_t card_hash(const uint8_t *img) {
+    uint32_t h = 2166136261u;
+    for (size_t i = 0; i < MCD_SIZE; i++) h = (h ^ img[i]) * 16777619u;
+    return h;
+}
+
+/* Limit only the child. Force the second half of the temporary file to
+ * fail, or kill the writer between halves, without filling a real disk. */
+static int interrupted_import(void *arg) {
+    struct rlimit limit;
+    fresh_model();
+    if (pc_cardhost_plan_player(0, arg, 0, err, sizeof(err))) return 2;
+    if (kill_flush) {
+        flushes_seen = 0;
+        kill_step = 1;
+        pc_cardhost_set_step_hook(kill_hook);
+    } else {
+        if (getrlimit(RLIMIT_FSIZE, &limit)) return 3;
+        limit.rlim_cur = MCD_SIZE / 2;
+        signal(SIGXFSZ, SIG_IGN);
+        if (setrlimit(RLIMIT_FSIZE, &limit)) return 4;
+    }
+    return pc_cardhost_commit(err, sizeof(err)) == -1 && HAS(err, "cannot create") ? 0 : 5;
+}
+
+static void test_player_import(void) {
+    static uint8_t original[MCD_SIZE], disk[MCD_SIZE], data[CARD20_IMAGE];
+    const char *src = at("import/card.mcd"), *dst = at("import/card-2.0.mcd");
+    Card20Extra extra;
+    uint32_t first = 0;
+    int status, fd;
+    char out[1024];
+
+    fresh_model();
+    clean("import");
+    populated(original);
+    CHECK_EQ(mcd_create(original, "BASLUS-00603-DASH04", 1, &first), MCD_OK);
+    uint8_t *block = original + first * MCD_BLOCK;
+    block[0x180] = 45;
+    block[CARD20_IMAGE - 1] = 12;
+    uint32_t before = card_hash(original);
+    write_file(src, original, 27);
+    CHECK_EQ(pc_cardhost_plan_player(0, src, 0, err, sizeof(err)), -1);
+    CHECK(!exists(dst) && HAS(err, "131072"));
+    write_file(src, original, MCD_SIZE);
+    fd = open(at("import/card.mcd.lock"), O_CREAT | O_RDWR, 0644);
+    CHECK(fd >= 0 && !flock(fd, LOCK_EX));
+    CHECK_EQ(pc_cardhost_plan_player(0, src, 0, err, sizeof(err)), -1);
+    CHECK(!exists(dst) && HAS(err, "in use"));
+    close(fd);
+    CHECK_EQ(unlink(at("import/card.mcd.lock")), 0);
+    CHECK_EQ(chmod(src, 0444), 0);
+    if (geteuid()) {
+        CHECK_EQ(chmod(at("import"), 0555), 0);
+        CHECK_EQ(pc_cardhost_plan_player(0, src, 0, err, sizeof(err)), -1);
+        CHECK(!exists(dst) && HAS(err, "not writable"));
+        CHECK_EQ(chmod(at("import"), 0755), 0);
+    }
+    kill_flush = 0;
+    run_child(interrupted_import, (void *)src, out, sizeof(out), &status);
+    CHECK(WIFEXITED(status) && WEXITSTATUS(status) == 0 && !exists(dst));
+    kill_flush = 1;
+    run_child(interrupted_import, (void *)src, out, sizeof(out), &status);
+    CHECK_SIGNALED(status, SIGKILL);
+    CHECK(!exists(dst) && file_is(src, original));
+    CHECK_EQ(pc_cardhost_plan_player(0, src, 0, err, sizeof(err)), 0);
+    CHECK_EQ(pc_cardhost_commit(err, sizeof(err)), 0);
+    CardModel *m = pc_card_model();
+    uint8_t *img = m->slot[0].img;
+    if (!img) return;
+    uint8_t *save = img + first * MCD_BLOCK;
+    CHECK(file_is(dst, img) && !memcmp(img, original, first * MCD_BLOCK + CARD20_IMAGE));
+    CHECK(card20_read(save, &extra) && extra.flags == CARD20_IMPORTED && extra.milliseconds == 1500);
+    save[20] ^= 1;
+    CHECK(!card20_read(save, &extra) && !extra.flags);
+    save[20] ^= 1;
+    save[CARD20_IMAGE + 8] ^= 1;
+    CHECK(!card20_read(save, &extra));
+    save[CARD20_IMAGE + 8] ^= 1;
+    CHECK_EQ(cm_import_save(m, 0, original, 4, 1, 0), MCD_OK);
+    pc_cardhost_flush();
+    CHECK(file_is(dst, img));
+    McdEntry entry;
+    CHECK_EQ(mcd_find(img, "BASLUS-00603-DASH01", &entry), MCD_OK);
+    CHECK(!memcmp(img + entry.block * MCD_BLOCK, block, CARD20_IMAGE));
+    CHECK_EQ(cm_import_save(m, 0, original, 2, 1, 1), MCD_E_NOTFOUND);
+    CHECK_EQ(cm_import_save(m, 0, original, 4, 1, 0), MCD_E_EXISTS);
+    CHECK(file_is(dst, img));
+    CHECK_EQ(cm_import_save(m, 0, original, 4, 1, 1), MCD_OK);
+    CHECK_EQ(cm_import_save(m, 0, original, 4, 5, 1), MCD_E_ARG);
+    cm_bu_init(m);
+    fd = cm_open(m, "bu00:BASLUS-00603-DASH04", 2);
+    CHECK(fd >= 0);
+    pattern(data, 19, sizeof(data));
+    CHECK_EQ(cm_write(m, fd, data, CARD20_IMAGE), CARD20_IMAGE);
+    pc_cardhost_flush();
+    CHECK(!memcmp(save, data, CARD20_IMAGE) && file_is(dst, img));
+    CHECK(card20_read(save, &extra) && extra.flags == CARD20_IMPORTED && extra.milliseconds == 1500);
+    fresh_model();
+    CHECK_EQ(pc_cardhost_plan_player(0, src, 0, err, sizeof(err)), 0);
+    CHECK_EQ(pc_cardhost_commit(err, sizeof(err)), 0);
+    CHECK(m->slot[0].img && !memcmp(m->slot[0].img + first * MCD_BLOCK, data, CARD20_IMAGE));
+    CHECK(!exists(at("import/card.mcd.lock")) && !exists(at("import/card.mcd.tmp")));
+    CHECK(read_file(src, disk, MCD_SIZE) == 0 && card_hash(disk) == before && file_is(src, original));
+    fresh_model();
+    mcd_make_fresh(disk);
+    CHECK_EQ(mcd_create(disk, "FULL", MCD_DATA_BLOCKS, &first), MCD_OK);
+    CHECK_EQ(card20_copy(original, 4, disk, 0, 0), MCD_E_FULL);
 }
