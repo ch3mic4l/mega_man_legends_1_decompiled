@@ -76,7 +76,8 @@ def replay(work, label, script, end, card=None, first=0, layout=0, extra=()):
     if label == "lake":
         samples = parsed(result.stdout, "CLICK ", 57000, first)
         radio = [r for r in samples if r[4] and not r[5] and not r[9] & 0x60]
-        if not radio or any(r[-3:] != (0, 32768, 32768) for r in radio):
+        if ([r[0] for r in radio] != list(range(57050, 57197))
+                or any(r[-3:] != (0, 32768, 32768) for r in radio)):
             raise ValueError(("radio click", radio[:1], radio[-1:]))
         print("radio click", radio[0], radio[-1], len(radio))
     prefix = "HOLD " if first else "CLICK "
@@ -93,10 +94,14 @@ def parsed(output, prefix, start, stop):
 def holds(rows, stage, layout):
     side = 1024 if layout else 128
     for tick, actual, msg, ask, flags, pad, look, fire, lock, bit, x, z in rows:
-        if actual != stage or ask or flags & 0x60 or pad != (0x8300 | side) or bit != side:
+        # The lake cut-in takes control two passes after the line closes.
+        # Still require the same held pad through the entire cut-in sample.
+        scripted = 0x40 if stage == 11 and tick >= 57374 else 0
+        if (actual != stage or ask or flags & 0x60 != scripted
+                or pad != (0x8300 | side) or bit != side):
             raise ValueError(("hold", tick, actual, msg, ask, flags, pad, bit))
     active = [r for r in rows if r[2]] if stage == 11 else rows
-    if not active or (stage == 11 and (rows[0][2] or rows[-1][2])):
+    if not active or (stage == 11 and [r[0] for r in active] != list(range(57234, 57372))):
         raise ValueError("missing radio boundary")
     counts = [sum(bool(r[i]) for r in active) for i in (6, 7, 8)]
     positions = len({r[-2:] for r in active})
