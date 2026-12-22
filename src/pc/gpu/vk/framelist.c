@@ -9,6 +9,7 @@
 
 #define VW 1024u
 #define VH 512u
+#define ENV_ARG_MASK ((1u << 24) - 1u)  /* the 24 argument bits of a drawing-state word (GP0 E1h to E6h) */
 
 typedef struct {
     FrameListInfo info;
@@ -290,7 +291,7 @@ int framelist_replay(u32 which, FrameListGp0 gp0, FrameListFilter draw, void *us
             continue;
         }
         for (j = 0; j < 6; j++) {
-            u32 want = ((0xE1u + j) << 24) | (e->env[j] & 0xFFFFFFu);
+            u32 want = ((0xE1u + j) << 24) | (e->env[j] & ENV_ARG_MASK);
 
             if (!have || sent[j] != want) {
                 sent[j] = want;
