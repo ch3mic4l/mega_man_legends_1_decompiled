@@ -295,6 +295,10 @@ void UnDeliverEvent(u32 desc, u32 spec) {
 static u32 rand_state = PC_RAND_SEED_INITIAL;
 static u32 rand_calls;
 
+u32 pc_rand_state(void) {
+    return rand_state;
+}
+
 u32 psyq_rand_calls(void) {
     return rand_calls;
 }
