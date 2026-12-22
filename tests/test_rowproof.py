@@ -106,7 +106,7 @@ def test_revision(tmp_path):
     path.write_text("def test_changed(): pass")
     report = MATRIX + HEADER + "| a | PASS | t.py::test_exists |\nTested: " + rev + "\nSTATUS: DONE"
     def errors(text):
-        return [x for x in lint.lint_text(text, MATRIX, tmp_path) if x[0] == "Z9"]
+        return [x for x in lint.lint_text(text, MATRIX, tmp_path) if x[0] == "Z8"]
     assert not errors(report)
     assert errors(report.replace("test_exists", "test_changed"))
     assert errors(report.replace(rev, "deadbeef"))
@@ -117,12 +117,12 @@ def test_severity(monkeypatch):
     monkeypatch.setattr(lint.checksummary, "mjs_out", lambda *_: ENTRY + "\n" + EXIT)
     infos = []
     text = MATRIX + HEADER + "| a | PASS | none |\n| b | " + ROW + " |"
-    assert not any(x[0] == "Z9" for x in lint.lint_text(text, MATRIX, None, infos=infos))
+    assert not any(x[0] == "Z8" for x in lint.lint_text(text, MATRIX, None, infos=infos))
     assert any("class=docs" in i for i in infos)
     monkeypatch.setattr(lint.checksummary, "mjs_out", lambda *_: None)
     notes = []
-    assert any(x[0] == "Z9" for x in lint.lint_text(text, MATRIX, None, notes=notes))
-    assert any(x[0] == "Z9" for x in notes)
+    assert any(x[0] == "Z8" for x in lint.lint_text(text, MATRIX, None, notes=notes))
+    assert any(x[0] == "Z8" for x in notes)
 
 
 def test_two_jobs():
@@ -151,3 +151,18 @@ def test_mixed():
     assert check("READ a.c:1 and RUN | no route", SITUATIONS, "## Situations")[0]
     assert check("NOT RUN here but RUN there | no proof", SITUATIONS, "## Situations")[0]
     assert check("`PASS` | t.py::test_exists") == ([], [], 1)
+
+
+def test_trial_prose():
+    assert check("READ a.c:2. No interactive window run.", SITUATIONS, "## Situations") == ([], [], 1)
+    assert check(ROW.replace(JOB, f"`{JOB}`")) == ([], [], 1)
+    assert check(f'RUN | `{JOB}` "{ENTRY}"', SITUATIONS, "## Situations")[0]
+
+
+def test_reader_failures(monkeypatch, tmp_path):
+    def fail(*args, **kwargs):
+        return subprocess.CompletedProcess(args, 1, stdout="partial", stderr=b"missing")
+    monkeypatch.setattr(subprocess, "run", fail)
+    assert lint.show_strict(tmp_path, "HEAD:t.py")[0] is None
+    assert lint.checksummary.mjs_job(JOB) is None
+    assert lint.checksummary.mjs_out("logs", JOB) is None

@@ -4492,12 +4492,12 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
     errors, gaps, verified = rowproof.check(lines, brief, source, picture, checksummary.mjs_job,
                                            lambda jid: checksummary.mjs_out("logs", jid))
     for n, reason in gaps:
-        notes.append(("Z9", n, reason))
+        notes.append(("Z8", n, reason))
     for n, reason in errors:
         if verified:
-            infos.append(f"[Z9] class=docs evidence-only line {n}: {reason}")
+            infos.append(f"[Z8] class=docs evidence-only line {n}: {reason}")
         else:
-            out.append(("Z9", n, f"no verified row: {reason}"))
+            out.append(("Z8", n, f"no verified row: {reason}"))
     cited = {}
     for i, x in enumerate(lines, 1):
         for m in RESULTS_RE.finditer(x):
@@ -4986,7 +4986,7 @@ HOW_TO_CLEAR = {
           "give each site a separate `file:line: kept raw: reason` or "
           "`file:line: fixed in SHA: reason` disposition",
     "X3": "restore the protected line as it was at BASE (with its comment), or ask for a `Protect-allow:` line in the brief",
-    "Z9": "cite a completed job and log quotes, file.py::test, picture or READ file:line in each required table row",
+    "Z8": "cite a completed job and log quotes, file.py::test, picture or READ file:line in each required table row",
     "Y1": "add a line of its own `Review range: BASE..TIP` (two revisions: the Step 0 merge and the tip); a report with no commit: "
           "`Review range: `BASE..BASE` (empty: report only)` (tools/reportfill.py BASE prints it); a `Range:` line or "
           "a range in prose is not read",
