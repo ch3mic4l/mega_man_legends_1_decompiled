@@ -65,6 +65,7 @@ typedef struct {
     u16 page_x, page_y, clut_x, clut_y;
     s16 tri[6];         /* the triangle's three positions (x, y each), the same on its three vertices */
     u8 mode, window[3];
+    s16 corners[8];  /* UVs for integer-grid sampling across a sprite diagonal */
 } Vertex;
 
 /* x1 and y1 exclusive; empty when x0 >= x1 or y0 >= y1 */
@@ -465,6 +466,7 @@ typedef struct {
     u32 flags;
     u32 mode;       /* MODE_* */
     u32 page_x, page_y, clut_x, clut_y;
+    const Vtx *sprite;
 } Tex;
 
 /* the mode bits every primitive takes from the command's semi-transparency bit and the environment: the blend mode is
@@ -528,6 +530,13 @@ static void put_vertex(const Vtx *v, const Vtx *const tri[3], const Tex *t) {
         o->tri[2 * i + 1] = (s16)tri[i]->y;
     }
     o->mode = (u8)t->mode;
+    if (t->sprite) {
+        for (i = 0; i < 4; i++) {
+            o->corners[2*i] = (s16)t->sprite[i].u;
+            o->corners[2*i+1] = (s16)t->sprite[i].v;
+        }
+        if (tri[0] != t->sprite) o->mode |= 128u; /* second half */
+    }
     /* E2 can change between primitives in one batch. Keep it with the vertex. */
     for (i = 0; i < 3; i++) {
         o->window[i] = (u8)(g.tex_window >> (8 * i));
@@ -626,22 +635,19 @@ static int tri_too_big(const Vtx *a, const Vtx *b, const Vtx *c) {
     return edge_too_big(a, b) || edge_too_big(b, c) || edge_too_big(c, a);
 }
 
-/* The two triangles share diagonal 1-2. Require a single colour and an
- * affine one-to-one mapping, including reversed axes. No OT depth at this sink. */
-static int sprite_quad(const Vtx v[4], int textured) {
+/* P2 will supply projected-corner provenance here. Until then a flat
+ * face-on world rectangle deliberately keeps the native grid too. */
+static int sprite_quad(const Vtx v[4]) {
     int dx = v[3].x - v[0].x, dy = v[3].y - v[0].y;
-    int du = (int)v[3].u - (int)v[0].u, dv = (int)v[3].v - (int)v[0].v;
     u32 i;
 
-    if (!dx || !dy || v[1].x == v[2].x || v[1].y == v[2].y ||
-        (textured && (iabs(dx) != iabs(du) || iabs(dy) != iabs(dv)))) {
+    if (!dx || !dy || v[1].x == v[2].x || v[1].y == v[2].y) {
         return 0;
     }
     for (i = 1; i <= 3; i++) {
         int right = v[i].x == v[3].x, bottom = v[i].y == v[3].y;
         if ((i != 3 && right == bottom) || (!right && v[i].x != v[0].x) || (!bottom && v[i].y != v[0].y) ||
-            v[i].r != v[0].r || v[i].g != v[0].g || v[i].b != v[0].b ||
-            (textured && (v[i].u != v[right ? 3 : 0].u || v[i].v != v[bottom ? 3 : 0].v))) {
+            v[i].r != v[0].r || v[i].g != v[0].g || v[i].b != v[0].b) {
             return 0;
         }
     }
@@ -708,9 +714,10 @@ static void exec_polygon(const u32 *w) {
         g.stats.dropped_size++;
         return;
     }
-    if (quad && sprite_quad(v, tex)) {
+    if (quad && sprite_quad(v)) {
         g.stats.sprites++;
         t.flags |= FLAG_SPRITE;
+        if (tex) t.sprite = v;
     } else {
         g.stats.polygons++;
         if (g.filter) t.flags |= FLAG_FILTER;
@@ -757,6 +764,7 @@ static void exec_rect(const u32 *w) {
     }
     t.mode = mode_bits((int)((c >> 1) & 1u));
     t.flags |= FLAG_SPRITE;
+    if (tex) t.sprite = v;
     g.stats.rectangles++;
     du = tex && ((g.draw_mode >> 12) & 1u) != 0 ? -rw : rw;
     dv = tex && ((g.draw_mode >> 13) & 1u) != 0 ? -rh : rh;
@@ -1445,7 +1453,7 @@ static int make_pipeline(void) {
     VkPipelineLayoutCreateInfo pl;
     VkPipelineShaderStageCreateInfo stages[2];
     VkVertexInputBindingDescription vb;
-    VkVertexInputAttributeDescription va[7];
+    VkVertexInputAttributeDescription va[9];
     VkPipelineVertexInputStateCreateInfo vi;
     VkPipelineInputAssemblyStateCreateInfo ia;
     VkPipelineViewportStateCreateInfo vp;
@@ -1521,11 +1529,17 @@ static int make_pipeline(void) {
     va[6].location = 6;
     va[6].format = VK_FORMAT_R8G8B8A8_UINT;
     va[6].offset = offsetof(Vertex, mode);
+    va[7].location = 7;
+    va[7].format = VK_FORMAT_R16G16B16A16_SINT;
+    va[7].offset = offsetof(Vertex, corners);
+    va[8].location = 8;
+    va[8].format = VK_FORMAT_R16G16B16A16_SINT;
+    va[8].offset = offsetof(Vertex, corners) + 4 * sizeof(s16);
     memset(&vi, 0, sizeof(vi));
     vi.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
     vi.vertexBindingDescriptionCount = 1;
     vi.pVertexBindingDescriptions = &vb;
-    vi.vertexAttributeDescriptionCount = 7;
+    vi.vertexAttributeDescriptionCount = 9;
     vi.pVertexAttributeDescriptions = va;
     memset(&ia, 0, sizeof(ia));
     ia.sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO;
