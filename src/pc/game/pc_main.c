@@ -177,6 +177,7 @@
 #include "../psyq/libsnd_seq.h"
 #include "wav_out.h"
 #include "user_config.h"
+#include "../features/aim/aim.h"
 #include "../features/input/input.h"
 #ifdef PC_GAME_LAUNCHER
 #include "../launcher/desktop_install.h"
@@ -287,7 +288,7 @@ static int usage(const char *why) {
     fprintf(stderr, "usage: pc_game [--play [--headless]] [--launcher | --no-launcher] [--cue FILE | --chd FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--rammask FILE [--ramowned FILE]] [--checkpoints N] [--margin N]]\n"
                     "                [--window [--scale N] [--fullscreen] [--audio-latency MS] [--test-late FIRST:COUNT:US]...] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...\n"
                     "                [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps] [--perf-log FILE]\n"
-                    "                [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--pad-phase-trace FILE] [--trace-state] [--trace-sound]\n"
+                    "                [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--pad-phase-trace FILE] [--trace-state] [--trace-sound] [--aim-2.0]\n"
                     "                [--jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-live STATE_FIFO ACTION_FIFO [--jev-wait S]]\n"
                     "                           [--jev-foe] [--jev-foe-sel SEL[,SEL...]] [--jev-recs] [--jev-ramdump LIST] [--jev-wrec G:R[,G:R...]] [--jev-record [--jev-synth \"PASS|BUTTON[+BUTTON]|HOLD;...\"]]]\n"
                     "                [--card1 PATH | --no-card1] [--card1-scratch] [--card2 PATH | --no-card2] [--card2-scratch]\n"
@@ -584,6 +585,14 @@ static void on_sound_event(int acc, int seq, u32 tick, u8 status, u8 a, u8 b) {
 }
 
 /* the input observer, once per top of the frame loop, before the frontend's: the scripted presses and the state trace */
+/* 2.0 aim (--aim-2.0; src/pc/features/aim/aim.h): its handlers, and the top of each pass, where the features take the pass's input */
+static const PcAimHooks aim_hooks = {pc_aim_player_input, pc_aim_stance_pitch, pc_aim_shot_pitch, pc_aim_manual, pc_aim_player_placed};
+
+static void features_pass(void) {
+    pc_input_pass();
+    pc_aim_pass();
+}
+
 static void on_input_pass(const PcPassEvent *ev) {
     static s8 last_stage = 127;
     static u32 last_window = 0xFFFFFFFFu;
@@ -782,6 +791,7 @@ int main(int argc, char **argv) {
     PcOutName avoid[PC_RAMHASH_NAMES + 1 + PC_CARDHOST_NAMES];  /* those, then the cards' files: no output may be one */
     int nram_names = 0, navoid, nwav = 0;
     const char *audio_wav = NULL;   /* --audio-wav FILE */
+    int aim20 = 0;                      /* --aim-2.0: 2.0 mouse and right-stick aim, a developer switch until the option table holds its row */
     const char *pad_phase_trace = NULL; /* --pad-phase-trace FILE (opt-in Redux pad-sample boundary, off by default) */
     int no_audio = 0;               /* --no-audio: no device with --window; without --audio-wav, the null sink */
     u32 audio_target = 0;           /* --audio-latency MS as frames, 0 = the default (audio.h) */
@@ -844,6 +854,8 @@ int main(int argc, char **argv) {
             if (strlen(want_sha) != 40) {
                 return usage("--exe-sha1 is not 40 hex digits");
             }
+        } else if (strcmp(argv[i], "--aim-2.0") == 0) {
+            aim20 = 1;
         } else if (strcmp(argv[i], "--frames") == 0 && i + 1 < argc) {
             if (pc_hooks_parse_frames(argv[++i], &frame_limit) != 0) {
                 return usage("--frames is not a count of at least 1");
@@ -1506,6 +1518,12 @@ int main(int argc, char **argv) {
     }
     if (pc_pad_phase_active()) {
         pc_hooks_set_pads_update(pc_pad_phase_before_sample);
+    }
+    if (aim20) {
+        /* off: no handler and no pass start, so the hooks of the game code return at once */
+        pc_hooks_set_aim(&aim_hooks);
+        pc_aim_set(1);
+        pc_hooks_set_pass_start(features_pass);
     }
     if (trace_sound) {
         pc_snd_observe_calls(on_sound_call);

@@ -436,6 +436,7 @@ void Game_step_frame(void) {
  * Also updates their 16.16 positions and, for kind 3, saves the pose.
  * The entry callers clear the two actor flags when requested. */
 void Player_place_at_spawn(PL_WORK *player, Stg_req *spawn, s32 clear_flags) {
+    PC_HOOK(player_placed, player);
     player->pos.x = player->pos2.x = spawn->dst[0];
     player->pos.y = player->pos2.y = spawn->dst[1]; /* y and z are read again for fix: a cached local is 11 differing lines (formlint) */
     player->pos.z = player->pos2.z = spawn->dst[2];

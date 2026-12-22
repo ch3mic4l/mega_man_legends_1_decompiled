@@ -51,7 +51,6 @@ static u32 wanted(void) {
 static void forget_look(void) {
     motion_x = motion_y = carry_x = carry_y = 0.0f;
     look_x = look_y = 0;
-    look_mouse = false;
 }
 
 static void forget_actions(void) {

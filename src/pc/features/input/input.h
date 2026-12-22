@@ -39,7 +39,8 @@ void pc_input_pass(void);
  * count) plus the right stick's rate (100 %: up to 0x48 a pass, the game's own fastest turn). Fractions are carried to the next pass. */
 s32 pc_input_look_x(void);
 s32 pc_input_look_y(void);
-/* 1 while the mouse is what looks: the last pass with any look had mouse motion; 0 after a pass the right stick moved alone, and before any. */
+/* 1 while the mouse is what looks: the last pass with any look had mouse motion; 0 after a pass the right stick moved alone, and before any.
+ * A menu, a focus change or a pass with no look does not change it. */
 int pc_input_look_mouse(void);
 
 /* OK: the key, pad button and mouse button bound to `ok`. By default those bound to Cross, and the left mouse button.

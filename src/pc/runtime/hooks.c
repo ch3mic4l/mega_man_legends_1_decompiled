@@ -18,6 +18,8 @@
 
 static PcHookFn checkpoint_fn;
 static PcHookFn pads_update_fn;
+static PcHookFn pass_start_fn;
+static const PcAimHooks *aim_hooks;
 static PcPassObserver pass_observer;
 static PcPassObserver input_observer;
 static u32 cd_finishes;                 /* entries of Cd_request_finish */
@@ -35,6 +37,37 @@ PcHookFn pc_hooks_set_pads_update(PcHookFn fn) {
 
     pads_update_fn = fn;
     return old;
+}
+
+PcHookFn pc_hooks_set_pass_start(PcHookFn fn) {
+    PcHookFn old = pass_start_fn;
+
+    pass_start_fn = fn;
+    return old;
+}
+
+void pc_hooks_set_aim(const PcAimHooks *hooks) {
+    aim_hooks = hooks;
+}
+
+void pc_hook_player_input(void *rec) {
+    if (aim_hooks != NULL) aim_hooks->player_input(rec);
+}
+
+void pc_hook_aim_pitch(void *rec, int lock_on) {
+    if (aim_hooks != NULL) aim_hooks->aim_pitch(rec, lock_on);
+}
+
+int pc_hook_shot_pitch(int *pitch) {
+    return aim_hooks != NULL && aim_hooks->shot_pitch(pitch);
+}
+
+int pc_hook_manual_aim(void *rec, int *manual) {
+    return aim_hooks != NULL && aim_hooks->manual_aim(rec, manual);
+}
+
+void pc_hook_player_placed(void *rec) {
+    if (aim_hooks != NULL) aim_hooks->player_placed(rec);
 }
 
 void pc_hook_pads_update(void) {
@@ -297,6 +330,9 @@ u32 pc_hooks_frames_completed(void) {
 void pc_hook_frame(void) {
     frame_calls++;
     tops_since_finish++;
+    if (pass_start_fn != NULL) {
+        pass_start_fn();
+    }
     if (pass_observer != NULL || input_observer != NULL) {
         PcPassEvent ev;
 

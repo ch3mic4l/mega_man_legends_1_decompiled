@@ -1,0 +1,348 @@
+/* 2.0 mouse and right-stick aim (src/pc/features/aim/) under scripted host input: the handlers of the game's aim hooks are called as the
+ * game calls them, on a player record of this file's own. Expected values are worked out by hand from aim.h and input.h. */
+#include "padinput.h"
+
+#include "../features/aim/aim.h"
+#include "../features/input/input_sdl.h"
+#include "plwork.h"
+
+#include <stdio.h>
+#include <string.h>
+
+static PL_WORK rec;
+
+/* the record's halfwords PL_WORK does not name (PS1-layout): the aim pitch, its speed, and the four input words */
+enum { PITCH = 0x108, PITCH_SPEED = 0x10C, INPUT = 0x11C };
+
+static s32 r16(int off) {
+    s16 v;
+
+    memcpy(&v, (u8 *)&rec + off, 2);
+    return v;
+}
+
+static void w16(int off, s32 v) {
+    s16 h = (s16)v;
+
+    memcpy((u8 *)&rec + off, &h, 2);
+}
+
+static void push(SDL_Event *e, SDL_EventType type) {
+    e->type = type;
+    CHECK(SDL_PushEvent(e));
+}
+
+static void focus(int gained) {
+    SDL_Event e;
+
+    memset(&e, 0, sizeof(e));
+    push(&e, gained ? SDL_EVENT_WINDOW_FOCUS_GAINED : SDL_EVENT_WINDOW_FOCUS_LOST);
+}
+
+static void motion(float x, float y) {
+    SDL_Event e;
+
+    memset(&e, 0, sizeof(e));
+    e.motion.xrel = x;
+    e.motion.yrel = y;
+    push(&e, SDL_EVENT_MOUSE_MOTION);
+}
+
+static void settings(int mouse, int mouse_invert, int stick, int stick_invert) {
+    PcInputSettings s = {mouse, stick, mouse_invert, stick_invert};
+
+    pc_input_settings(&s);
+}
+
+enum { SCENE, PLAY };
+
+/* One pass of the game loop: a vblank, the top of the pass (pc_game's features_pass), then Player_step_input: on its pad branch it copies
+ * the pad's row into the record and reaches PC_HOOK(player_input); a scene, a menu or a text box takes another branch. */
+static void game_pass(int play, int held) {
+    int i;
+
+    frame();
+    pc_input_pass();
+    pc_aim_pass();
+    if (play) {
+        for (i = 0; i < 4; i++) w16(INPUT + 2 * i, held);
+        pc_aim_player_input(&rec);
+    }
+}
+
+static int aim_is(int heading, int pitch) {
+    if (rec.rot.y == heading && pc_aim_pitch() == pitch) return 1;
+    fprintf(stderr, "  heading 0x%X pitch %d, wanted 0x%X %d\n", (unsigned)rec.rot.y, (int)pc_aim_pitch(), (unsigned)heading, pitch);
+    return 0;
+}
+
+/* the shot's rotation (the heading and what PC_HOOK(shot_pitch) answers) is the crosshair's, and the crosshair is shown or not */
+static int shot_is_crosshair(int shown) {
+    PcAimCrosshair cross;
+    int pitch = 0x7777;
+
+    pc_aim_crosshair(&cross);
+    return pc_aim_shot_pitch(&pitch) == 1 && pitch == cross.pitch && pitch == pc_aim_pitch() && cross.yaw == rec.rot.y &&
+           cross.shown == shown;
+}
+
+enum { TURN_LEFT = 0x0004, TURN_RIGHT = 0x0008, FORWARD = 0x1000, FIRE = 0x8000, LOCK = 0x0100 };
+
+static void test_off(SDL_Window *window) {
+    PcAimCrosshair cross;
+    int v = 0x7777;
+
+    CHECK(!pc_aim_on());
+    focus(1);
+    motion(40, -10);
+    game_pass(PLAY, TURN_LEFT | FORWARD);
+    /* nothing is captured or changed, and no hook answers */
+    CHECK(!pc_input_mouse_captured() && !SDL_GetWindowRelativeMouseMode(window));
+    CHECK(aim_is(0x0FF0, 0) && r16(INPUT) == (TURN_LEFT | FORWARD) && r16(INPUT + 2) == (TURN_LEFT | FORWARD));
+    CHECK(pc_aim_shot_pitch(&v) == 0 && v == 0x7777);
+    CHECK(pc_aim_manual(&rec, &v) == 0 && v == 0x7777);
+    w16(PITCH, 0x77);
+    w16(PITCH_SPEED, 9);
+    pc_aim_stance_pitch(&rec, 0);
+    pc_aim_stance_pitch(&rec, 1);
+    CHECK(r16(PITCH) == 0x77 && r16(PITCH_SPEED) == 9 && pc_aim_pitch() == 0);
+    pc_aim_crosshair(&cross);
+    CHECK(!cross.shown);
+}
+
+static void test_mouse(void) {
+    static const int moves[] = {3, -7, 100, 0, -4101, 4096, 1};
+    int heading = 0x0FF0, i;
+
+    pc_aim_set(1);
+    CHECK(pc_aim_on() && pc_input_mouse_captured());
+    game_pass(PLAY, 0);
+    CHECK(aim_is(0x0FF0, 0));
+
+    /* a turn lands in the pass after the motion, whole, once: right is a larger heading, modulo a full turn; up is a larger pitch */
+    motion(40, -10);
+    game_pass(PLAY, 0);
+    CHECK(aim_is(0x0018, 10) && shot_is_crosshair(1));
+    game_pass(PLAY, 0);
+    CHECK(aim_is(0x0018, 10));
+    heading = 0x0018;
+    for (i = 0; i < (int)SDL_arraysize(moves); i++) {
+        motion((float)moves[i], 0);
+        game_pass(PLAY, 0);
+        heading = (heading + moves[i]) & 0xFFF;
+        CHECK(aim_is(heading, 10));
+    }
+    /* motion of several vblanks is one turn; the hook reached twice in a pass (it is not) would not turn twice */
+    motion(5, 0);
+    frame();
+    motion(6, 0);
+    frame();
+    motion(7, 0);
+    game_pass(PLAY, 0);
+    heading = (heading + 18) & 0xFFF;
+    CHECK(aim_is(heading, 10));
+    pc_aim_player_input(&rec);
+    CHECK(aim_is(heading, 10));
+
+    /* the sum over many passes, with a sensitivity that leaves a fraction every pass: 300 counts at 50 % are 150 units, none lost */
+    settings(50, 0, 100, 0);
+    for (i = 0; i < 300; i++) {
+        int before = rec.rot.y;
+
+        motion(1, -1);
+        game_pass(PLAY, 0);
+        CHECK(((rec.rot.y - before) & 0xFFF) == (i & 1));
+    }
+    heading = (heading + 150) & 0xFFF;
+    CHECK(aim_is(heading, 160));
+    /* the option rows: sensitivity 200 %, and invert */
+    settings(200, 1, 100, 0);
+    motion(-10, -10);
+    game_pass(PLAY, 0);
+    heading = (heading - 20) & 0xFFF;
+    CHECK(aim_is(heading, 140));
+    settings(100, 0, 100, 0);
+
+    /* both limits of the pitch: it stops there and comes back at once */
+    motion(0, -371);
+    game_pass(PLAY, 0);
+    CHECK(aim_is(heading, 0x1FF));
+    motion(0, -1);
+    game_pass(PLAY, 0);
+    CHECK(aim_is(heading, 0x200) && shot_is_crosshair(1));
+    motion(0, -5000);
+    game_pass(PLAY, 0);
+    CHECK(aim_is(heading, 0x200));
+    motion(0, 3);
+    game_pass(PLAY, 0);
+    CHECK(aim_is(heading, 0x1FD));
+    motion(0, 30000);
+    game_pass(PLAY, 0);
+    CHECK(aim_is(heading, -0x200) && shot_is_crosshair(1));
+    motion(0, -2);
+    game_pass(PLAY, 0);
+    CHECK(aim_is(heading, -0x1FE));
+
+    /* the game's own turn buttons are taken out of all four input words, look or not; the others stay: he walks and fires as he aims */
+    motion(9, 0);
+    game_pass(PLAY, TURN_LEFT | FORWARD | FIRE);
+    heading = (heading + 9) & 0xFFF;
+    CHECK(aim_is(heading, -0x1FE) && shot_is_crosshair(1));
+    for (i = 0; i < 4; i++) CHECK(r16(INPUT + 2 * i) == (s16)(FORWARD | FIRE));
+    game_pass(PLAY, TURN_LEFT | TURN_RIGHT);
+    for (i = 0; i < 4; i++) CHECK(r16(INPUT + 2 * i) == 0);
+    CHECK(aim_is(heading, -0x1FE));
+    rec.rot.y = 0x0800;
+}
+
+static void test_stance_and_lock(void) {
+    int v;
+
+    game_pass(PLAY, 0);
+    /* the stance's manual path: whatever its entry and its pitch buttons wrote, the record's pitch is the 2.0 pitch and its speed 0 */
+    w16(PITCH, 0x77);
+    w16(PITCH_SPEED, 9);
+    pc_aim_stance_pitch(&rec, 0);
+    CHECK(r16(PITCH) == -0x1FE && r16(PITCH_SPEED) == 0 && shot_is_crosshair(1));
+    /* manual unless the lock-on button is held */
+    w16(INPUT, FORWARD);
+    CHECK(pc_aim_manual(&rec, &v) == 1 && v == 1);
+    w16(INPUT, FORWARD | LOCK);
+    CHECK(pc_aim_manual(&rec, &v) == 1 && v == 0);
+    /* locked on, the game moves its pitch towards the target; the 2.0 pitch follows it, and so do the shot and the crosshair */
+    w16(PITCH, 0x1C0);
+    w16(PITCH_SPEED, 9);
+    pc_aim_stance_pitch(&rec, 1);
+    CHECK(r16(PITCH) == 0x1C0 && r16(PITCH_SPEED) == 9 && pc_aim_pitch() == 0x1C0 && shot_is_crosshair(1));
+    /* let go: the aim carries on from there */
+    w16(PITCH, 0);
+    pc_aim_stance_pitch(&rec, 0);
+    CHECK(r16(PITCH) == 0x1C0);
+    motion(0, 16);
+    game_pass(PLAY, 0);
+    pc_aim_stance_pitch(&rec, 0);
+    CHECK(aim_is(0x0800, 0x1B0) && r16(PITCH) == 0x1B0);
+}
+
+static void test_ignored(void) {
+    PcAimCrosshair cross;
+    int i;
+
+    /* a scene or a text box (the game does not read the pad for him): the look of those passes never arrives, not even afterwards */
+    pc_input_set_screen(PC_INPUT_TEXT);
+    for (i = 0; i < 3; i++) {
+        motion(30, -5);
+        game_pass(SCENE, 0);
+        CHECK(aim_is(0x0800, 0x1B0));
+    }
+    pc_aim_crosshair(&cross);
+    CHECK(!cross.shown);
+    pc_input_set_screen(PC_INPUT_PLAY);
+    game_pass(PLAY, 0);
+    CHECK(aim_is(0x0800, 0x1B0));
+    motion(1, 0);
+    game_pass(PLAY, 0);
+    CHECK(aim_is(0x0801, 0x1B0) && shot_is_crosshair(1));
+    /* a menu: the mouse is let go; even a pass that reads the pad gets nothing */
+    pc_input_set_screen(PC_INPUT_MENU);
+    CHECK(!pc_input_mouse_captured());
+    motion(30, -5);
+    game_pass(PLAY, 0);
+    motion(30, -5);
+    game_pass(SCENE, 0);
+    CHECK(aim_is(0x0801, 0x1B0));
+    pc_input_set_screen(PC_INPUT_PLAY);
+    game_pass(PLAY, 0);
+    CHECK(aim_is(0x0801, 0x1B0));
+    /* without the focus */
+    focus(0);
+    motion(30, -5);
+    game_pass(PLAY, 0);
+    focus(1);
+    game_pass(PLAY, 0);
+    CHECK(aim_is(0x0801, 0x1B0));
+    /* placed at a spawn point, and the option switched: the pitch starts at 0 */
+    pc_aim_player_placed(&rec);
+    CHECK(aim_is(0x0801, 0));
+    motion(0, -7);
+    game_pass(PLAY, 0);
+    CHECK(aim_is(0x0801, 7));
+    pc_aim_set(0);
+    pc_aim_set(1);
+    CHECK(aim_is(0x0801, 0));
+}
+
+static void test_stick(VPad *pad) {
+    int i;
+
+    /* the right stick is a rate: the same angle every pass, 0x48 at the edge; the crosshair is the mouse's alone */
+    game_pass(PLAY, 0);
+    vaxis(pad, SDL_GAMEPAD_AXIS_RIGHTX, 32767);
+    for (i = 1; i <= 60; i++) {
+        game_pass(PLAY, 0);
+        CHECK(aim_is((0x0801 + 72 * i) & 0xFFF, 0));
+    }
+    CHECK(shot_is_crosshair(0));
+    rec.rot.y = 0x0100;
+    vaxis(pad, SDL_GAMEPAD_AXIS_RIGHTX, -32768);
+    game_pass(PLAY, 0);
+    CHECK(aim_is(0x0100 - 72, 0));
+    /* up is up; both limits */
+    vaxis(pad, SDL_GAMEPAD_AXIS_RIGHTX, 0);
+    vaxis(pad, SDL_GAMEPAD_AXIS_RIGHTY, -32768);
+    for (i = 1; i <= 8; i++) {
+        game_pass(PLAY, 0);
+        CHECK(aim_is(0x0100 - 72, i < 8 ? 72 * i : 0x200));
+    }
+    vaxis(pad, SDL_GAMEPAD_AXIS_RIGHTY, 32767);
+    for (i = 1; i <= 16; i++) game_pass(PLAY, 0);
+    CHECK(aim_is(0x0100 - 72, -0x200) && shot_is_crosshair(0));
+    /* the stick's own option rows: 50 %, inverted */
+    settings(100, 0, 50, 1);
+    game_pass(PLAY, 0);
+    CHECK(aim_is(0x0100 - 72, -0x200 + 36));
+    settings(100, 0, 100, 0);
+    vaxis(pad, SDL_GAMEPAD_AXIS_RIGHTY, 0);
+    game_pass(PLAY, 0);
+    CHECK(aim_is(0x0100 - 72, -0x200 + 36) && shot_is_crosshair(0));
+    /* a scene ignores the stick too */
+    vaxis(pad, SDL_GAMEPAD_AXIS_RIGHTX, 32767);
+    for (i = 0; i < 3; i++) game_pass(SCENE, 0);
+    vaxis(pad, SDL_GAMEPAD_AXIS_RIGHTX, 0);
+    game_pass(PLAY, 0);
+    CHECK(aim_is(0x0100 - 72, -0x200 + 36));
+    /* the mouse moves: its crosshair is back */
+    motion(2, 0);
+    game_pass(PLAY, 0);
+    CHECK(aim_is(0x0100 - 70, -0x200 + 36) && shot_is_crosshair(1));
+}
+
+void test_aim(VPad *pad) {
+    SDL_Window *window = SDL_CreateWindow("pc_padinput aim", 64, 64, 0);
+
+    CHECK(window != NULL);
+    if (window == NULL) return;
+    frame();
+    pc_input_attach(window);
+    settings(100, 0, 100, 0);
+    memset(&rec, 0, sizeof(rec));
+    rec.rot.y = 0x0FF0;
+    rec.btn_turn_left = TURN_LEFT;
+    rec.btn_turn_right = TURN_RIGHT;
+    rec.btn_forward = FORWARD;
+    rec.btn_normal_attack = FIRE;
+    rec.btn_snap_turn = LOCK;
+
+    test_off(window);
+    test_mouse();
+    test_stance_and_lock();
+    test_ignored();
+    test_stick(pad);
+
+    pc_aim_set(0);
+    CHECK(!pc_input_mouse_captured());
+    pc_input_set_screen(PC_INPUT_PLAY);
+    pc_input_attach(NULL);
+    SDL_DestroyWindow(window);
+    frame();
+}
