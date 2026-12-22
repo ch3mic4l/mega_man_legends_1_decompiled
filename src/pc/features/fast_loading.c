@@ -2,6 +2,7 @@
  * transition runs both, an area door just the second. Sample the option once
  * across the pair, including any sound fade before the bank reads. */
 #include "fast_loading.h"
+#include "options/option_table.h"
 #include "cd_drive.h"
 #include "cdqueue.h"
 #include "cpu_time.h"
@@ -10,16 +11,8 @@
 extern u8 D_80098788; /* Sound_wait_for_fade_and_key_off */
 extern s16 Fade_timer[];
 
-static int requested, loading, fast, saved_cpu, saved_seek;
+static int loading, fast, saved_cpu, saved_seek;
 static u32 last_xa;
-
-void pc_fast_loading_set(int on) {
-    requested = on != 0;
-}
-
-static int fast_loading_option(void) {
-    return requested;
-}
 
 void pc_fast_loading_pass(int state, int stage) {
     PcCdStats stats;
@@ -36,7 +29,7 @@ void pc_fast_loading_pass(int state, int stage) {
     }
     if (!loading) {
         loading = 1;
-        fast = fast_loading_option();
+        fast = pc_option(PC_OPT_FAST_LOADING);
         if (fast) {
             saved_cpu = pc_cpu_time_enabled();
             saved_seek = pc_cd_set_seek_bit(1);

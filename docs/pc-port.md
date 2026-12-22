@@ -2339,7 +2339,7 @@ page all read that table; a feature asks `pc_option(PC_OPT_...)` and keeps no se
 * **Command line.** An unknown key or value is a usage error (exit 2); a greyed one is accepted with one warning line. Developer runs do not
   read the config file and start from the defaults, with which every feature reads as off.
 
-`game.fast_loading` (`src/pc/features/fast_loading/`) sets what `--cd-timing off` sets ("The default since 2026-11-11"). `--cd-timing`
+`game.fast_loading` during stage or area entry sets what `--cd-timing off` sets ("The default since 2026-11-11"). `--cd-timing`
 fixes the timing of its run: the config file's `game.fast_loading` is then ignored, and giving both on the command line is a usage error.
 Tests: `tests/test_option_table.py`.
 
@@ -3531,11 +3531,11 @@ The AST rule `extern-bounds` is active in `tools/pc/pc_check.py` (`make pc-check
 
 ### Fast loading
 
-`pc_game --fast-loading` enables the optional `fast_loading` setting (default off).
+`pc_game --fast-loading` is shorthand for `--option game.fast_loading=on` (default off).
 **Fast loading** — Spend less time waiting for areas to load.
 
 The game thread samples the setting when it first sees stage entry or area
-spawn (states 1 and 2). A change through `pc_fast_loading_set` takes effect
+spawn (states 1 and 2). A change through the option table takes effect
 on the next transition. The title stage keeps its normal timing. During a
 load the CPU and seek switches use the `--cd-timing off` settings. The next
 state restores the previous switches. This preserves the separate developer
@@ -3544,6 +3544,8 @@ switch for comparisons.
 The drive still delivers every sector. The window pumps events but skips
 conversion, presentation and pacing during queued reads with no picture
 fade, mixer fade, playing area sequence or observed XA stream in that load.
-Frame dumps and the virtual clock continue. The speedup comes from avoiding
+Frame dumps, WAV capture and the virtual clock continue. During an unpaced interval
+the live output replaces only consumed frames, fading the old tail over 256 frames
+and fading in the resumed audio without building up a queue. The speedup comes from avoiding
 the real-time presentation wait, so headless pass counts alone cannot
 measure it. Scripts keyed to absolute passes can move when CPU timing changes.

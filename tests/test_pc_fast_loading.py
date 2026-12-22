@@ -9,6 +9,9 @@ def test_load_boundary(tmp_path):
     source.write_text(r"""
 #include <assert.h>
 #include "fast_loading.h"
+#include "options/option_table.h"
+static int requested;
+int pc_option(PcOptionId id) { assert(id == PC_OPT_FAST_LOADING); return requested; }
 #include "cd_drive.h"
 #include "cdqueue.h"
 #include "cpu_time.h"
@@ -28,7 +31,7 @@ void pc_cd_get_stats(PcCdStats *out) { *out = stats; }
 
 int main(void) {
     pc_fast_loading_pass(1, 0);
-    pc_fast_loading_set(1);
+    requested = 1;
     pc_fast_loading_pass(2, 0);
     assert(!pc_fast_loading_skip() && !writes);
     pc_fast_loading_pass(3, 0);
@@ -38,7 +41,7 @@ int main(void) {
     pc_fast_loading_pass(3, 1);
     pc_fast_loading_pass(1, 3);
     assert(!cpu && seek && pc_fast_loading_skip());
-    pc_fast_loading_set(0);
+    requested = 0;
     pc_fast_loading_pass(2, 3);
     assert(writes == 2 && pc_fast_loading_skip());
     busy = 0;
@@ -66,7 +69,7 @@ int main(void) {
     pc_fast_loading_pass(3, 3);
     cpu = 0;
     seek = 1;
-    pc_fast_loading_set(1);
+    requested = 1;
     pc_fast_loading_pass(2, 3);
     assert(pc_fast_loading_skip());
     pc_fast_loading_pass(0, 0);

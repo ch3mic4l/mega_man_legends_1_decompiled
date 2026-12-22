@@ -449,7 +449,9 @@ static void on_vblank(u32 vblank) {
             exit_if_dumps_done(f);
         }
     }
-    if (f->video != NULL && pc_fast_loading_skip()) {
+    int unpaced = f->video != NULL && pc_fast_loading_skip();
+    pc_audio_set_unpaced(f->audio, unpaced);
+    if (unpaced) {
         pump_window(f);
     } else if (f->video != NULL) {
         static u8 rgb[PC_DISPLAY_RGB_MAX];

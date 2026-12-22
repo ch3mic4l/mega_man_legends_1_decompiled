@@ -334,6 +334,8 @@ static void start_options(const PcUserConfig *config, const int given[PC_OPT_COU
     }
     if (!cd_timing_given) { /* --cd-timing fixes the timing of its run */
         pc_fast_loading_install();
+    } else {
+        pc_option_set(PC_OPT_FAST_LOADING, 0);
     }
     pc_fsr1_install();
     pc_option_start();
@@ -1043,7 +1045,8 @@ int main(int argc, char **argv) {
         } else if (strcmp(argv[i], "--no-audio") == 0) {
             no_audio = 1;
         } else if (strcmp(argv[i], "--fast-loading") == 0) {
-            pc_fast_loading_set(1);
+            pc_option_set(PC_OPT_FAST_LOADING, 1);
+            option_given[PC_OPT_FAST_LOADING] = 1;
         } else if (strcmp(argv[i], "--cd-timing") == 0 && i + 1 < argc) {
             /* m7-cdlag3: the CPU-time model (src/pc/runtime/cpu_time.h) and Redux's CD status; cpu is the default (above), off the pre-2026-11-11 one */
             const char *mode = argv[++i];
