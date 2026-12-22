@@ -925,6 +925,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane9 | m7-glyphpre1 r1: docs/design-2.0/glyphs.md tools/glyph_census.py tests/test_glyph_census.py | released |
 | lane7 | m7-reccensus1 r1: tools/reccensus.py, tests/test_reccensus.py, docs/design-2.0/record-census.md | released |
 | lane8 | m7-reccensus1fix1 r1: tools/reccensus.py, tests/test_reccensus.py, docs/design-2.0/record-census.md | live |
+| lane9 | m7-skipcensus1fix1 r1: tools/pc/scene_probe.c, tools/pc/scene_compare.py, tools/pc/scene_census.py, tests/test_scene_census.py, docs/design-2.0/scene-census.md | live |
 
 ## Coordination point: `game_80037534.c`
 
