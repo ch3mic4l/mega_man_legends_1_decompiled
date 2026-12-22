@@ -230,6 +230,7 @@ FULL_UNIT = ("expected:\n  total: 1\nactual:\n  total: 1\nunits:\n- id: st01\n  
     (FULL_UNIT, ["st01"]),                                                     # every key tools/inventory.py writes, block collections
     ("units:\n- id: st01\n- id: shl_0a\n- id: support\n", ["st01", "shl_0a", "support"]),     # the three id forms, in file order
     ("{units: [{id: st01}, {id: st1e}]}\n", ["st01", "st1e"]),                 # flow collections
+    ("units: [{id: support}, {id: st02}, {id: st01}]\n", ["support", "st02", "st01"]),           # any order: no unit's place says anything
     ("units:\n- id: 'st01'\n", ["st01"]),                                      # a single-quoted scalar
     ('"units":\n- "id": "st01"\n', ["st01"]),                                  # double-quoted scalars, a key too
     ("# a comment\n---\nunits:\n- id: st01  # another\n...\n", ["st01"]),     # comments, explicit document markers
