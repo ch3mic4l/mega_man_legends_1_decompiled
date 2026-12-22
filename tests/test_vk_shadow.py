@@ -69,3 +69,11 @@ def test_last_pass_of_a_log():
             "pc_game: dumped moment pass:90 (320x240, 24-bit) to b.png: pass=90 cd=1 since=40 vblank=181 stage=0 window=0x00000000\n")
     assert vs.last_pass(text) == 412
     assert vs.last_pass("pc_game: dumps done\n") is None
+
+
+def test_a_missing_base_program_is_a_setup_error(tmp_path, capsys):
+    # the name is checked before anything runs; an existing pc_game is not needed for this answer when the program is absent too
+    program = ROOT / "build/pc/pc_game"
+    code = vs.main(["--base-program", str(tmp_path / "no-such-pc_game")])
+    err = capsys.readouterr().err
+    assert code == 2 and ("--base-program" in err if program.is_file() else "not found" in err), err

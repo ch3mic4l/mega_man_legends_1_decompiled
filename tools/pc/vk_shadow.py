@@ -3,7 +3,7 @@
 docs/design-2.0/renderer-plan.md, "The sink switch"; task m7-vksink20a).
 
     .venv/bin/python tools/pc/vk_shadow.py [--program build/pc/pc_game] [--cue CUE] [--out build/pc/vkshadow] [--every N]
-                                           [--timeout SECONDS] [--only NAME ...] [--pictures DIR]
+                                           [--timeout SECONDS] [--only NAME ...] [--pictures DIR] [--base-program FILE]
 
 Needs a pc_game built with the Vulkan renderer (`make pc-vk-game`), the disc image and a Vulkan driver (the pinned CPU one will
 do: `make pc-vk-shadow VK_SWDRIVER=1`). For every group of moments (the ones without a card in one run from power-on, each card's
@@ -22,6 +22,10 @@ each with `--dump-at` for the group's moments and `--ramhash` (a hash of the gam
     original renderer);
   * `vulkan` did not fall back, and `shadow` ended `inside the tolerance` (gpu_select.h: the plan's tolerance without the
     texel-distance test, which the capture harness pc_gpuvkcmp runs).
+
+`--base-program FILE` (m7-vksink20afix1): a pc_game built from an earlier revision, one without the switch. It runs a fourth
+time per group, `base`, with `off`'s arguments, and its RAM hash chain and its pictures must equal `off`'s: the switch, left off,
+changes nothing of the game against the revision before it.
 
 Printed per moment: the pixels of the `vulkan` picture that differ from `off`'s (a figure, not judged here: it includes the gaps
 the plan still lists, dithering, the texture window and lines). Printed per run: the switch's own lines (`gpu_select: ...`), which
@@ -156,7 +160,7 @@ def run_group(a, program, out, card, moments, presses, card_opts):
         return [f"{label}: the run without the switch did not reach its moments ({msg})"], report
     frames = end + FRAME_MARGIN
     report.append(f"probe   {label}: last moment at pass {end}; the three runs end at pass {frames}")
-    for mode in MODES:
+    for mode in MODES + (("base",) if a.base_program else ()):
         folder = out / mode
         folder.mkdir(parents=True, exist_ok=True)
         log = rf.checked_destination(out / f"pc_game-{label}-{mode}.log", "the program log")
@@ -168,11 +172,12 @@ def run_group(a, program, out, card, moments, presses, card_opts):
             png.unlink(missing_ok=True)
             extra += ["--dump-at", m["spec"], str(png)]
         extra += ["--frames", str(frames), "--ramhash", str(ramhash), "--checkpoints", str(MAX_CHECKPOINTS),
-                  *game_run.disc_args(a.cue, []), *card_opts, *mode_args(mode, a.every)]
+                  *game_run.disc_args(a.cue, []), *card_opts, *mode_args("off" if mode == "base" else mode, a.every)]
         with tempfile.TemporaryDirectory(prefix="vkshadow-input-", dir=out) as work:
             script = Path(work) / "run.press"
             script.write_text(pressscript.format_script(presses, min_hold=1))
-            ok, msg = game_run.run(program, a.timeout, log, extra + ["--press-file", str(script)])
+            ok, msg = game_run.run(Path(a.base_program).resolve() if mode == "base" else program, a.timeout, log,
+                                   extra + ["--press-file", str(script)])
         text = log.read_text(errors="replace")
         lines = switch_lines(text)
         report.append(f"run     {label} {mode}: {msg.removeprefix('pc-game: ')}")
@@ -180,7 +185,7 @@ def run_group(a, program, out, card, moments, presses, card_opts):
         if not (ok and f"frames {frames} reached" in msg):
             problems.append(f"{label} {mode}: the run did not end at its frame bound ({msg.removeprefix('pc-game: ')}; log {log})")
             continue
-        problems += [f"{label} {mode}: {p}" for p in judge_switch(mode, lines)]
+        problems += [f"{label} {mode}: {p}" for p in judge_switch("off" if mode == "base" else mode, lines)]
         try:
             chains[mode] = chain(ramhash)
         except (OSError, ValueError, KeyError) as e:
@@ -191,7 +196,7 @@ def run_group(a, program, out, card, moments, presses, card_opts):
                 pictures[(mode, m["name"])] = rf.read_png(png.read_bytes())
             else:
                 problems.append(f"{label} {mode}: no picture of {m['name']}")
-    for mode in MODES[1:]:
+    for mode in MODES[1:] + ("base",):
         if "off" in chains and mode in chains:
             why = compare_chains(chains["off"], chains[mode])
             report.append(f"chain   {label} {mode}: {len(chains[mode])} checkpoints, " + ("equal to off's" if why is None else f"DIFFERENT: {why}"))
@@ -199,6 +204,8 @@ def run_group(a, program, out, card, moments, presses, card_opts):
                 problems.append(f"{label} {mode}: the RAM hash chain differs from off's: {why}")
     for m in moments:
         off, vk, sh = (pictures.get((mode, m["name"])) for mode in MODES)
+        if off and a.base_program and pictures.get(("base", m["name"])) != off:
+            problems.append(f"{label}: the base program's picture of {m['name']} is not the off run's")
         if off and sh and off != sh:
             problems.append(f"{label}: the shadow run's picture of {m['name']} is not the original renderer's")
         if off and vk:
@@ -221,10 +228,14 @@ def main(argv=None):
     ap.add_argument("--every", type=int, default=15, help="shadow mode compares every N-th frame (default 15)")
     ap.add_argument("--timeout", type=float, default=3600.0, help="wall-clock seconds per run (default 3600: a CPU Vulkan driver is slow)")
     ap.add_argument("--pictures", metavar="DIR", help="copy off/ and vulkan/ pictures there (outside the checkout; game output)")
+    ap.add_argument("--base-program", metavar="FILE", help="a pc_game of an earlier revision: a fourth run per group with off's arguments, equal to off's")
     a = ap.parse_args(argv)
     program = ROOT / a.program
     if not program.is_file():
         print(f"pc-vk-shadow: error: {a.program} not found: run `make pc-vk-game`", file=sys.stderr)
+        return 2
+    if a.base_program and not Path(a.base_program).is_file():
+        print(f"pc-vk-shadow: error: --base-program {a.base_program} not found", file=sys.stderr)
         return 2
     if a.every < 1:
         print("pc-vk-shadow: error: --every takes a count from 1", file=sys.stderr)
@@ -269,11 +280,12 @@ def main(argv=None):
         print(f"pictures copied to {dest}")
     for p in problems:
         print(f"FAIL    {p}")
-    summary = f"{len(moments)} moments in {len(plan)} groups, a probe and 3 runs each, shadow every {a.every}"
+    summary = f"{len(moments)} moments in {len(plan)} groups, a probe and {4 if a.base_program else 3} runs each, shadow every {a.every}"
     if problems:
         print(f"pc-vk-shadow: FAIL {summary}: {len(problems)} problems")
         return 1
-    print(f"pc-vk-shadow: PASS {summary}: RAM hash chains equal, shadow inside the tolerance")
+    print(f"pc-vk-shadow: PASS {summary}: RAM hash chains equal, shadow inside the tolerance"
+          + (", the base program's chains and pictures equal to off's" if a.base_program else ""))
     return 0
 
 
