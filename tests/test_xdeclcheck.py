@@ -497,7 +497,7 @@ def test_real_exception_file_parses_and_lists_the_pool_words():
 def _single_file_pair(tmp_path, ovl):
     d = tmp_path / "src" / "ovl" / ovl
     d.mkdir(parents=True)
-    (d / "text.c").write_text("extern s8 D_800C356C[];\n")
+    (d / "gate_entry_scene_and_tile_cubes.c").write_text("extern s8 D_800C356C[];\n")
     (d / "walker_route_actor.c").write_text("extern s8 D_800C356C;\n")
     (tmp_path / "o.c").write_text("")
     return d

@@ -460,6 +460,32 @@ It contains no game data: the player supplies their own disc image.
 """
 
 
+# the 2.0 Vulkan renderer (m7-vkbase1): its objects are compiled against the Khronos Vulkan headers (function-pointer types, constants
+# and inline macros; no Vulkan library is linked, the system's loader is opened at run time). They reach a link only in a build
+# configured with MML_VK=1 (without it they are empty translation units no symbol pulls in), and then the headers' notice goes along.
+VK_MEMBERS = re.compile(r"^(gpu_vk|vk_device)\.o(bj)?$")
+
+
+def vk_sections(comps):
+    members = set().union(*comps.get("project", {}).values()) if comps.get("project") else set()
+    if not any(VK_MEMBERS.match(m.rsplit("/", 1)[-1]) for m in members):
+        return []
+    sys.path.insert(0, str(ROOT / "tools" / "pc"))
+    import vk_sdk
+    try:
+        entries = vk_sdk.lock_entries()
+        lic = vk_sdk.sdk_dir(entries) / "licenses" / "Vulkan-Headers"
+    except vk_sdk.Problem as e:
+        raise Refusal(f"the link holds the Vulkan renderer but its build folder is not usable: {e}")
+    if not (lic / "LICENSE.md").is_file() or not (lic / "LICENSES" / "MIT.txt").is_file():
+        raise Refusal("the link holds the Vulkan renderer but the pinned Vulkan-Headers licence files are missing "
+                      "(run `make pc-vk-sdk`)")
+    url, sha = lock_url(vk_sdk.HEADERS)
+    return [section("Vulkan-Headers (Khronos Group), used under the MIT licence of its \"Apache-2.0 OR MIT\" choice",
+                    f"{url} (sha256 {sha}): LICENSE.md, LICENSES/MIT.txt",
+                    read(lic / "LICENSE.md"), read(lic / "LICENSES" / "MIT.txt"))]
+
+
 def generate(map_path, platform, sdl_build, mingw):
     comps = classify(archive_members(read(map_path)), platform)
     sections = []
@@ -471,6 +497,7 @@ def generate(map_path, platform, sdl_build, mingw):
     sections += chdr_sections(comps)
     if "imgui" in comps:
         sections += imgui_sections()
+    sections += vk_sections(comps)
     sections += toolchain_sections(comps, platform, mingw)
     names = ", ".join(c for c in ("sdl3", "libchdr", "lzma", "miniz", "zstd", "imgui", "gccrt", "glibc", "mingw") if c in comps)
     text = HEADER.format(platform=platform.capitalize(), comps=names) + "\n" + "\n".join(sections)
