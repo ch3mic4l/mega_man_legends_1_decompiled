@@ -295,7 +295,7 @@ static void case_classes(void) {
     }
     straight[corner_at(0x20, 1)] ^= 0x00010000u;
     ot(straight, n);
-    CHECK(st->polygons[8][0][PC_PRECISE_SOME] == 1 && st->exact[8] == 2 && st->pattern[0][5] == 1);
+    CHECK(st->polygons[8][0][PC_PRECISE_SOME] == 1 && st->exact[8] == 2 && st->pattern[0][5] == 3);     /* two of pass 3 (corners 0 and 2), and this one */
 
     /* the report: one line per stage, per code, per pattern, the table */
     f = tmpfile();

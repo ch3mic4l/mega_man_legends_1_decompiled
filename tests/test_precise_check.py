@@ -179,26 +179,33 @@ def fake_runs(monkeypatch, tmp_path, texts, frames=40, pictures=("same", "same")
 
 
 END = "\nprecise: trace: passes=40 events=400 words=1600 hash=0badf00d ram=11223344\n"
+# what a run with the lookup off and the trace on prints: its table line, every number 0
+NOTHING = ("\nprecise: no polygon reached a renderer (the lookup is off)\nprecise: table: ids=0 frames=0 largest frame=0 largest kept=0 of 0; "
+           "overflow=0 no table=0 expired=0; lookups=0")
+OFF = log() + NOTHING + END
 
 
 def test_twin_passes_on_equal_runs(monkeypatch, tmp_path):
-    problems, report = fake_runs(monkeypatch, tmp_path, (log() + END, log() + "\n" + REPORT + END.lstrip("\n")))
+    problems, report = fake_runs(monkeypatch, tmp_path, (OFF, log() + "\n" + REPORT + END.lstrip("\n")))
     assert problems == [] and "0 differences" in report[0] and "30 polygons looked up" in report[0]
 
 
 @pytest.mark.parametrize("name, off, on, kw, word", [
-    ("a word differs", log() + END, log().replace(line(7), line(7, h="deadbeef")) + "\n" + REPORT + END, {}, "first differing pass 7"),
-    ("the lookup never looked", log() + END, log() + "\n" + REPORT.replace("lookups=30", "lookups=0") + END, {}, "no polygon was looked up"),
-    ("no report with the lookup on", log() + END, log() + END, {}, "table line is missing"),
+    ("a word differs", OFF, log().replace(line(7), line(7, h="deadbeef")) + "\n" + REPORT + END, {}, "first differing pass 7"),
+    ("the lookup never looked", OFF, log() + "\n" + REPORT.replace("lookups=30", "lookups=0") + END, {}, "no polygon was looked up"),
+    ("no report with the lookup on", OFF, log() + END, {}, "table line is missing"),
     ("off printed counts", log() + "\n" + REPORT + END, log() + "\n" + REPORT + END, {}, "lookup off printed counts"),
-    ("a picture differs", log() + END, log() + "\n" + REPORT + END, {"pictures": ("same", "other")}, "is not the one of the run with the lookup off"),
-    ("a picture is missing", log() + END, log() + "\n" + REPORT + END, {"pictures": ("same", "")}, "no picture"),
-    ("the chains differ", log() + END, log() + "\n" + REPORT + END, {"chains": (1, 2)}, "RAM hash chains differ"),
-    ("a chain is missing", log() + END, log() + "\n" + REPORT + END, {"chains": (1, 0)}, "no RAM hash chain"),
-    ("the closing line differs", log() + END, log() + "\n" + REPORT + END.replace("ram=11223344", "ram=55555555"), {}, "closing lines differ"),
-    ("the closing line is missing", log(), log() + "\n" + REPORT, {}, "closing lines differ or are missing"),
-    ("the run is short", log(30) + END, log(30) + "\n" + REPORT + END, {}, "30 trace lines for 40 passes"),
-    ("the switch's lines differ", log() + "\ngpu_select: x=1" + END, log() + "\ngpu_select: x=2\n" + REPORT + END, {}, "switch's lines differ"),
+    ("off looked something up", OFF.replace("lookups=0", "lookups=1"), log() + "\n" + REPORT + END, {}, "lookup off printed counts"),
+    ("off made a table", OFF.replace("of 0;", "of 131072;"), log() + "\n" + REPORT + END, {}, "lookup off printed counts"),
+    ("off does not say what it looked up", log() + END, log() + "\n" + REPORT + END, {}, "does not say what it looked up"),
+    ("a picture differs", OFF, log() + "\n" + REPORT + END, {"pictures": ("same", "other")}, "is not the one of the run with the lookup off"),
+    ("a picture is missing", OFF, log() + "\n" + REPORT + END, {"pictures": ("same", "")}, "no picture"),
+    ("the chains differ", OFF, log() + "\n" + REPORT + END, {"chains": (1, 2)}, "RAM hash chains differ"),
+    ("a chain is missing", OFF, log() + "\n" + REPORT + END, {"chains": (1, 0)}, "no RAM hash chain"),
+    ("the closing line differs", OFF, log() + "\n" + REPORT + END.replace("ram=11223344", "ram=55555555"), {}, "closing lines differ"),
+    ("the closing line is missing", log() + NOTHING, log() + "\n" + REPORT, {}, "closing lines differ or are missing"),
+    ("the run is short", log(30) + NOTHING + END, log(30) + "\n" + REPORT + END, {}, "30 trace lines for 40 passes"),
+    ("the switch's lines differ", log() + "\ngpu_select: x=1" + NOTHING + END, log() + "\ngpu_select: x=2\n" + REPORT + END, {}, "switch's lines differ"),
 ])
 def test_twin_fails(monkeypatch, tmp_path, name, off, on, kw, word):
     problems, _ = fake_runs(monkeypatch, tmp_path, (off, on), **kw)
@@ -218,7 +225,7 @@ def test_a_vulkan_twin_must_have_run_on_vulkan(monkeypatch, tmp_path):
     a = SimpleNamespace(out=str(tmp_path), frames=40, ram_every=10, every=15, frame_list=1, timeout=1, program="x")
     monkeypatch.setattr(pck, "under_out", lambda a, name: tmp_path / name)
     monkeypatch.setattr(pck, "route_args", lambda *k: [])
-    texts = iter((log() + END, log() + "\n" + REPORT + END))
+    texts = iter((OFF, log() + "\n" + REPORT + END))
 
     def run(a, log_path, frames, args, extra, program=None):
         assert extra[extra.index("--renderer") + 1] == "vulkan" and extra[extra.index("--frame-list") + 1] == "check:1"

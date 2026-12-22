@@ -32,7 +32,7 @@ A CHECK THAT CANNOT JUDGE FAILS. Each of these is a FAIL line, never a skipped r
 (a stop, a hang, a setup error); a log without trace lines, with a trace line that does not parse, with fewer lines than passes,
 with passes out of order, without a RAM hash, or whose GPU heard nothing (a run without a picture has no GPU: every run here asks
 for pictures); twins with different numbers of lines; a run with the lookup on that looked up no polygon, or whose report is not
-there or does not parse; a run with the lookup off that printed a count; a missing or empty checkpoint chain; a missing picture;
+there or does not parse; a run with the lookup off that printed a count or whose table line (all 0) is not there; a missing or empty checkpoint chain; a missing picture;
 a table that overflowed, was not allocated, or refused an id; in `stages` a stage without its line where P1 has one, or P1's table
 not found in the document or not 31 rows long; in `cost` a difference that cannot be told from the spread of the runs is printed
 as such, with the spread. tests/test_precise_check.py has a test per line of this paragraph."""
@@ -153,6 +153,18 @@ def judge_counts(c):
     if t["expired"]:
         problems.append(f"{t['expired']} ids were asked for after their frame")
     return problems
+
+
+def judge_off(text):
+    """Problems of a run with the lookup off. With the trace on the game prints the report all the same: its table line is the
+    run's own word that nothing was looked up, so it must be there, once, with every number 0, and no stage, code or pattern line
+    beside it."""
+    table = TABLE_RE.findall(text)
+    if len(table) != 1:
+        return ["the run with the lookup off has " + ("no table line: it does not say what it looked up" if not table else "more than one table line")]
+    if any(int(n) for n in table[0]) or STAGE_RE.search(text) or CODE_RE.search(text) or SOME_RE.search(text):
+        return ["the run with the lookup off printed counts"]
+    return []
 
 
 def chain(path):
@@ -333,8 +345,7 @@ def twin_pair(a, route, seed, mode, cards):
     except Fail as e:
         problems.append(f"{name} on: {e}")
         looked = "no counts"
-    if STAGE_RE.search(texts["off"]) or TABLE_RE.search(texts["off"]):
-        problems.append(f"{name} off: the run with the lookup off printed counts")
+    problems += [f"{name} off: {p}" for p in judge_off(texts["off"])]
     why = compare_traces(rows["off"], rows["on"])
     if why is not None:
         problems.append(f"{name}: the traces differ: {why}")
