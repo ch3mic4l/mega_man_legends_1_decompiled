@@ -1,0 +1,153 @@
+# The 2.0 player start on Windows (tools/pc/win/player20_run.py): the memory cards beside a synthetic 1.0 card, and paths with a space and
+# letters outside ASCII. ASCII source: such letters are written as [char]0x.. . The current folder is the task folder; everything is written
+# under its player20\ folder, which is made anew and removed at the end. XDG_CONFIG_HOME, XDG_DATA_HOME and HOME always point there, so the
+# user's own settings and saves are never opened. Prints one "player20: NAME: ok|FAIL" line per check and a last PASS/FAIL line.
+param([string]$Exe = 'bin\pc_game.exe', [string]$Disc = 'disks\MEGAMAN_LEGENDS.chd', [string]$Card = 'cards\legacy.mcd',
+      [string]$Other = 'cards\other.mcd')
+$ErrorActionPreference = 'Stop'
+$here = (Get-Location).Path
+$Exe = Join-Path $here $Exe
+$Disc = Join-Path $here $Disc
+$Card = Join-Path $here $Card
+$Other = Join-Path $here $Other
+$root = Join-Path $here 'player20'
+$script:checks = 0
+$script:failures = 0
+$script:log = @()
+$utf8 = New-Object System.Text.UTF8Encoding($false)
+
+function Ascii([string]$s) { $s -replace '[^\x20-\x7e]', '?' }
+function Check([string]$name, [bool]$ok) {
+    $script:checks++
+    if ($ok) { Write-Output "player20: ${name}: ok"; return }
+    $script:failures++
+    Write-Output "player20: ${name}: FAIL"
+    $script:log | Select-Object -Last 8 | ForEach-Object { Write-Output "    $(Ascii $_)" }
+}
+function Hash([string]$path) { (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash }
+function Exists([string]$path) { Test-Path -LiteralPath $path }
+
+# One start: a fresh HOME per case; returns the exit code, the output is in $script:log.
+function Play([string]$dir, [string[]]$more, [bool]$chd = $true) {
+    $env:HOME = $dir
+    $env:XDG_CONFIG_HOME = Join-Path $dir 'config'
+    $env:XDG_DATA_HOME = Join-Path $dir 'data'
+    $arguments = @('--play', '--headless', '--no-audio', '--frames', '30')
+    if ($chd) { $arguments += @('--chd', $Disc) }
+    $arguments += $more
+    $ErrorActionPreference = 'Continue'
+    $script:log = @(& $Exe @arguments 2>&1 | ForEach-Object { "$_" })
+    return $LASTEXITCODE
+}
+function Case([string]$name) {
+    $dir = Join-Path $root $name
+    New-Item -ItemType Directory -Force -Path (Join-Path $dir 'data\mml-pc') | Out-Null
+    return $dir
+}
+function Settings([string]$dir, [string[]]$lines) {
+    $folder = Join-Path $dir 'config\mml-pc'
+    New-Item -ItemType Directory -Force -Path $folder | Out-Null
+    [IO.File]::WriteAllText((Join-Path $folder 'config.ini'), ($lines -join "`n") + "`n", $utf8)
+}
+
+# $new is the import of $old: every byte the same but the imported save's 2.0 record (block 1, bytes 0x1F00-0x1FFF), which is marked
+# imported with the play time of the synthetic counter (2700 passes = 90000 ms).
+function Imported([string]$old, [string]$new) {
+    if (-not (Exists $new)) { return $false }
+    $a = [IO.File]::ReadAllBytes($old)
+    $b = [IO.File]::ReadAllBytes($new)
+    if ($a.Length -ne 131072 -or $b.Length -ne 131072) { return $false }
+    $at = 0x2000 + 0x1F00
+    if ([Text.Encoding]::ASCII.GetString($b, $at, 4) -ne 'MMLX') { return $false }
+    if ([BitConverter]::ToUInt32($b, $at + 8) -ne 1 -or [BitConverter]::ToUInt64($b, $at + 12) -ne 90000) { return $false }
+    [Array]::Clear($a, $at, 0x100)
+    [Array]::Clear($b, $at, 0x100)
+    return [Convert]::ToBase64String($a) -ceq [Convert]::ToBase64String($b)
+}
+
+if (Exists $root) { Get-ChildItem -LiteralPath $root -Recurse -File | ForEach-Object { $_.IsReadOnly = $false }; Remove-Item -LiteralPath $root -Recurse -Force }
+New-Item -ItemType Directory -Path $root | Out-Null
+$legacyHash = Hash $Card
+
+# 1. the default card with a 1.0 card there: imported once, the 1.0 file untouched
+$d = Case 'first'; $old = Join-Path $d 'data\mml-pc\card1.mcd'; $new = Join-Path $d 'data\mml-pc\card1-2.0.mcd'
+Copy-Item -LiteralPath $Card -Destination $old
+$rc = Play $d @()
+Check 'first start: exit 0' ($rc -eq 0)
+Check 'first start: the 2.0 card holds the 1.0 save, marked imported' (Imported $old $new)
+Check 'first start: the 1.0 card is unchanged' ((Hash $old) -eq $legacyHash)
+$first = if (Exists $new) { Hash $new } else { '' }
+Copy-Item -LiteralPath $Other -Destination $old -Force
+$otherHash = Hash $old
+$rc = Play $d @()
+Check 'second start: exit 0' ($rc -eq 0)
+Check 'second start: no second import (the 1.0 card changed meanwhile)' ($first -ne '' -and (Hash $new) -eq $first)
+Check 'second start: the 1.0 card is unchanged' ((Hash $old) -eq $otherHash)
+Remove-Item -LiteralPath $old
+$rc = Play $d @()
+Check 'third start, the 1.0 card gone: exit 0, the 2.0 card kept' ($rc -eq 0 -and $first -ne '' -and (Hash $new) -eq $first -and -not (Exists $old))
+
+# 2. a read-only 1.0 card
+$d = Case 'readonly'; $old = Join-Path $d 'data\mml-pc\card1.mcd'; $new = Join-Path $d 'data\mml-pc\card1-2.0.mcd'
+Copy-Item -LiteralPath $Card -Destination $old
+(Get-Item -LiteralPath $old).IsReadOnly = $true
+$rc = Play $d @()
+Check 'read-only 1.0 card: exit 0, imported' ($rc -eq 0 -and (Imported $old $new))
+Check 'read-only 1.0 card: unchanged and still read-only' ((Hash $old) -eq $legacyHash -and (Get-Item -LiteralPath $old).IsReadOnly)
+Check 'read-only 1.0 card: the 2.0 card is writable' ((Exists $new) -and -not (Get-Item -LiteralPath $new).IsReadOnly)
+
+# 3. no 1.0 card: a blank 2.0 card, no 1.0 file made
+$d = Case 'missing'; $old = Join-Path $d 'data\mml-pc\card1.mcd'; $new = Join-Path $d 'data\mml-pc\card1-2.0.mcd'
+$rc = Play $d @()
+$blank = (Exists $new) -and ([IO.File]::ReadAllBytes($new)).Length -eq 131072 -and ([IO.File]::ReadAllBytes($new))[0x80] -eq 0xA0
+Check 'no 1.0 card: exit 0, a blank 2.0 card' ($rc -eq 0 -and $blank)
+Check 'no 1.0 card: none is made' (-not (Exists $old))
+
+# 4. a 1.0 card in use, and one of a wrong size: refused, no 2.0 card is made
+$d = Case 'busy'; $old = Join-Path $d 'data\mml-pc\card1.mcd'; $new = Join-Path $d 'data\mml-pc\card1-2.0.mcd'
+Copy-Item -LiteralPath $Card -Destination $old
+$lock = [IO.File]::Open("$old.lock", 'Create', 'ReadWrite', 'ReadWrite')
+$lock.Lock(0, 1)
+$rc = Play $d @()
+$lock.Close()
+Check 'a 1.0 card in use: refused, nothing made' ($rc -ne 0 -and -not (Exists $new) -and (Hash $old) -eq $legacyHash)
+[IO.File]::WriteAllBytes($old, (New-Object byte[] 100))
+Remove-Item -LiteralPath "$old.lock"
+$rc = Play $d @()
+Check 'a 1.0 card of a wrong size: refused, nothing made' ($rc -ne 0 -and -not (Exists $new) -and (Get-Item -LiteralPath $old).Length -eq 100)
+
+# 5. a space and letters outside ASCII: e acute (in the western code page), and l stroke with two kanji (in no western code page)
+$words = @(@('western', "Jos$([char]0xE9) saves"), @('unicode', "$([char]0x141)$([char]0xF3)d$([char]0x17A) $([char]0x65E5)$([char]0x672C)"))
+foreach ($word in $words) {
+    $tag = $word[0]; $name = $word[1]
+    $d = Case $name; $old = Join-Path $d 'data\mml-pc\card1.mcd'; $new = Join-Path $d 'data\mml-pc\card1-2.0.mcd'
+    Copy-Item -LiteralPath $Card -Destination $old
+    $rc = Play $d @()
+    Check "${tag}: config and card folders: exit 0" ($rc -eq 0)
+    Check "${tag}: config.ini is made in that folder" (Exists (Join-Path $d 'config\mml-pc\config.ini'))
+    Check "${tag}: the default card is imported there" ((Imported $old $new) -and (Hash $old) -eq $legacyHash)
+
+    $mine = Join-Path $d "$name my card.mcd"; $mine20 = Join-Path $d "$name my card-2.0.mcd"
+    Copy-Item -LiteralPath $Card -Destination $mine
+    $rc = Play $d @('--card1', $mine)
+    Check "${tag}: --card1 PATH is imported beside it" ($rc -eq 0 -and (Imported $mine $mine20) -and (Hash $mine) -eq $legacyHash)
+
+    $two = Join-Path $d "$name second.mcd"; $two20 = Join-Path $d "$name second-2.0.mcd"
+    if (Exists $mine20) { Remove-Item -LiteralPath $mine20 }
+    Copy-Item -LiteralPath $Card -Destination $two
+    Settings $d @('[cards]', "card1=$mine", 'card2=1', "card2_path=$two")
+    $rc = Play $d @()
+    Check "${tag}: card1 and card2_path of a UTF-8 config.ini are imported" ($rc -eq 0 -and (Imported $mine $mine20) -and (Imported $two $two20))
+
+    $image = Join-Path $d "$name disc.chd"
+    New-Item -ItemType HardLink -Path $image -Value $Disc | Out-Null
+    Settings $d @('[game]', "disc=$image")
+    $rc = Play $d @() $false
+    Check "${tag}: disc of a UTF-8 config.ini" ($rc -eq 0)
+}
+
+Get-ChildItem -LiteralPath $root -Recurse -File | ForEach-Object { if ($_.IsReadOnly) { $_.IsReadOnly = $false } }
+Remove-Item -LiteralPath $root -Recurse -Force
+$verdict = if ($script:failures) { 'FAIL' } else { 'PASS' }
+Write-Output "player20: $verdict ($script:checks checks, $script:failures failed)"
+exit [int]($script:failures -ne 0)
