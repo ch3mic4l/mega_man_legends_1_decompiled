@@ -774,8 +774,17 @@ def stamp(t, frac=False):
     return out + f".{int((t % 1) * 10)}" if frac else out
 
 
-def default_snapshot(tree, task):
-    return Path(tree) / ".team" / filenames.cap(f"commitgate-{checksummary.task_stem(task)}", ".txt")
+def default_snapshot(tree, task, *, writing=False):
+    team = Path(tree) / ".team"
+    stem = f"commitgate-{checksummary.task_stem(task)}"
+    current = team / filenames.cap(stem, ".txt")
+    if not writing and not current.exists():
+        legacy = team / filenames.cap(stem, ".txt", limit=filenames.LEGACY_CAP)
+        if legacy.is_file():
+            return legacy
+        if filenames.size(stem + ".txt") <= 255 and (team / (stem + ".txt")).is_file():
+            return team / (stem + ".txt")
+    return current
 
 
 SNAPSHOT_VERSION = 2
@@ -799,7 +808,7 @@ def collect(tree, base, tip, task, jobs, logs=None):
         if jid and str(jid) in by_id and str(jid) not in have:
             cand.append(by_id[str(jid)])
             have.add(str(jid))
-    return {"version": SNAPSHOT_VERSION, "range": f"{base}..{tip}", "collected": time.time(), "jobs": cand,
+    return {"version": SNAPSHOT_VERSION, "task": task, "range": f"{base}..{tip}", "collected": time.time(), "jobs": cand,
             "logs": {str(j.get("id")): logs(j.get("id")) or "" for j in cand}, "records": texts}
 
 
@@ -891,7 +900,7 @@ def main(argv=None):
         except (ValueError, subprocess.SubprocessError) as error:
             print(f"commitgate: {error}", file=sys.stderr)
             return 2
-        path = Path(a.collect) if a.collect else default_snapshot(tree, a.task)
+        path = Path(a.collect) if a.collect else default_snapshot(tree, a.task, writing=True)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(snap, indent=1) + "\n")
         print(f"commitgate: collected {len(snap['jobs'])} job record(s), {len(snap['logs'])} log(s), "

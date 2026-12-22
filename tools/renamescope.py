@@ -59,7 +59,7 @@ C_TOKEN = re.compile(r"""(?P<nl>\n)|(?P<gap>(?:[^\S\n]|/\*.*?\*/|//[^\n]*)+)
     |(?P<id>[^\W\d]\w*)|(?P<num>\.?\d(?:[eEpP][+-]|[\w.])*)
     |(?P<op><<=|>>=|\.\.\.|->|\+\+|--|<<|>>|&&|\|\||\#\#|[-+*/%&|^=!<>]=|%:|/\*|.)""", re.S | re.X)
 C_HEADER = re.compile(r"(?P<str><[^>\n]*>)")            # the file name of `#include <...>`
-C_UNREAD = re.compile(r"\\[^\S\n]+\n|\?\?/")
+C_UNREAD = re.compile(r"\\[^\S\n]+\n|\?\?[=/'()!<>-]")
 INCLUDES = ("include", "include_next", "import")
 NAMED_DIRECTIVES = frozenset(("define", "undef", "if", "ifdef", "ifndef", "elif", *INCLUDES))     # their lines may hold renamed names
 WORDS = re.compile(r"\\(?:x[0-9a-fA-F]+|[0-7]{1,3}|u[0-9a-fA-F]{4}|U[0-9a-fA-F]{8}|.)|\w+|\s+|[^\w\s]", re.S)

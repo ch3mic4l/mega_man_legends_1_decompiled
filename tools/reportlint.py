@@ -241,7 +241,7 @@ import claimslint  # noqa: E402
 import pathroot  # noqa: E402
 from lint_accepted import SKIPPED_NOTE_RE  # noqa: E402
 import evidence  # noqa: E402
-import filenames  # noqa: E402
+import commitgate  # noqa: E402
 import gitrec  # noqa: E402
 import namepreflight  # noqa: E402
 import protectlint  # noqa: E402
@@ -4393,7 +4393,7 @@ def list_inputs(report_path, brief_path=None, tree=None, revisions=()):
     stem = task_stem_of(text, report_path)
     if tree and stem:
         found += checksummary.retained_files(tree, stem, text)
-        found.append(Path(tree) / ".team" / filenames.cap(f"commitgate-{checksummary.task_stem(stem)}", ".txt"))     # [H6]'s snapshot
+        found.append(commitgate.default_snapshot(tree, stem))     # [H6] snapshot
     own_task = own_task_id(text, report_path)
     if tree and own_task:
         dirs = []

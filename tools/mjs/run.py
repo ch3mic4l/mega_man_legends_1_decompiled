@@ -609,6 +609,8 @@ def submit_image(sha, options, command, *, mode='run', home_only=False, snap_env
             print('mjs-submit: verdict file missing locally, not published: ' + review, file=sys.stderr)
         if manifest:
             env = ['-e', f'MML_VERDICTS={manifest}']
+    except filenames.NameTooLong:
+        raise
     except (OSError, ValueError, verdicts.VerdictError) as error:
         print(f'mjs-submit: verdict files not published: {error}', file=sys.stderr)
     # Explicit entry is needed because MJS starts its own shell wrapper.
@@ -705,6 +707,20 @@ def code_portable_submit(rev, options, command, refs, dry_run):
     return code_portable_finish(pending) if pending else 2
 
 
+def check_review_names(sha):
+    """Check the committed list before submitting prep. Older trees can lack the list."""
+    name = verdicts.LIST
+    try:
+        found = git('ls-tree', '--name-only', sha, '--', name)
+        if not found:
+            return
+        if found != name:
+            raise ValueError(f'unexpected tree entry for {name}: {found!r}')
+        verdicts.named_reviews(git('show', f'{sha}:{name}'))
+    except (subprocess.CalledProcessError, verdicts.VerdictError) as error:
+        raise ValueError(f'cannot check {sha}:{name}: {error}') from error
+
+
 def code_portable_prepare(sha, opts, command, refs):
     """Return a prep job or a plain submit for the host-side gate finisher. Never wait here."""
     opts = portable_code.options(mjs_priority.with_default(opts))     # gate.py calls this directly (m7-mjsdefprio1)
@@ -715,6 +731,7 @@ def code_portable_prepare(sha, opts, command, refs):
     if found is None:
         return dict(plain=True, sha=sha, opts=opts, command=list(command), refs=list(refs))
     folder, digest, kind_of = found
+    check_review_names(sha)
     # m7-thinbundle1: the thin bundle's base (a day-rounded integration commit; cheap git here, checked again in the job).
     # REV's own portable_code.py parses the preparation's options: one older than thinbundle1 has no --base, and its argparse
     # takes an unknown option as the start of the trailing command (the job then dies on `required: --snapshot ...`;
@@ -777,6 +794,8 @@ def code_portable_finish(pending):
             # (m7-lintverdict1; older REVs' entries keep it relative).
             relative = Path('../..') / manifest.relative_to(staged.parent)
             extra = ['--input', str(manifest.parent.parent), '-e', f'MML_VERDICTS={relative}']
+    except filenames.NameTooLong:
+        raise
     except (OSError, ValueError, verdicts.VerdictError) as error:
         print(f'mjs-submit: verdict files not published: {error}', file=sys.stderr)
     # m7-toollayers1: one --input per content-addressed tool layer (MJS sends a name it already holds no more), beside the

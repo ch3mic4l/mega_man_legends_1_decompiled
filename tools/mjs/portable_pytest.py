@@ -149,6 +149,8 @@ def submit(argv, stage, key):
     """Run the detached `mjs run` ARGV; on acceptance write STAGE's receipt. Return the caller's exit status: the client's
     non-zero exit as it is, 124 when it timed out, 2 when it exited 0 without exactly one job id (GAP lines on stderr)."""
     try:
+        if mjs_run.input_refused(argv):
+            return 2
         reply = subprocess.run(argv, cwd=ROOT, capture_output=True, text=True, timeout=300)
     except subprocess.TimeoutExpired:
         print(f'pytest-shard: GAP: mjs run timed out; resolve key {key}, then remove {stage} after its terminal state',
