@@ -896,6 +896,7 @@ typedef void TaskFn(u8 *r);
  * scalars, the two gp-relative accesses; every main file declares Fade_overlay_enable so since m7-swfix21). */
 void Title_run_task(void) {
     TaskRec *task = &Title_task_rec;
+    PC_HOOK(timer_quit);
 
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
     D_80098AB4[0] = 0;

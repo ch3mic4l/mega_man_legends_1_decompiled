@@ -32,6 +32,10 @@ def test_launcher_demo_warns_about_invalid_scale(tmp_path):
 
 @pytest.fixture(scope="module")
 def parser(tmp_path_factory):
+    return build_parser(tmp_path_factory, False)
+
+
+def build_parser(tmp_path_factory, windows):
     work = tmp_path_factory.mktemp("player-parser")
     source = work / "probe.c"
     source.write_text(r'''
@@ -105,8 +109,14 @@ int main(int argc, char **argv) {
 }
 ''')
     program = work / "probe"
-    p = run(["gcc", "-std=c17", "-Wall", "-Wextra", "-Werror", "-Isrc/pc/game", source,
-             "src/pc/game/user_config.c", "src/pc/game/user_paths.c", "-o", program], cwd=ROOT)
+    # Keep the host filesystem adapter, switching only the INI reader to Windows rules.
+    flags = ["gcc", "-std=c17", "-Wall", "-Wextra", "-Werror", "-Isrc/pc/game"]
+    obj = work / "config.o"
+    p = run(flags + (["-D_WIN32"] if windows else []) +
+            ["-c", "src/pc/game/user_config.c", "-o", obj], cwd=ROOT)
+    assert p.returncode == 0, p.stderr
+    p = run(flags + [source, obj, "src/pc/game/user_paths.c", "src/pc/features/options/option_table.c",
+                     "-o", program], cwd=ROOT)
     assert p.returncode == 0, p.stderr
     return program
 
@@ -118,7 +128,7 @@ def player_env(tmp_path):
 
 
 def settings(env, text):
-    path = Path(env["XDG_CONFIG_HOME"]) / "mml-pc/config.ini"
+    path = Path(env["XDG_CONFIG_HOME"]) / "mml-pc/config-2.0.ini"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text)
     return path
@@ -130,11 +140,25 @@ def parsed(parser, env):
     return dict(line.split("=", 1) for line in p.stdout.splitlines()), p.stderr
 
 
+def test_drive_relative_config(tmp_path_factory, player_env, parser):
+    windows = build_parser(tmp_path_factory, True)
+    for section, key, value in [("cards", "card1", "D:my.mcd"), ("cards", "card2_path", '"d:two.mcd"'),
+                                ("game", "disc", "D:disc.cue"), ("cards", "card1", "D:")]:
+        settings(player_env, f"[{section}]\n{key}={value}\n")
+        p = run([windows], env=player_env)
+        assert p.returncode == 2 and f"{key} needs a drive and a folder" in p.stderr
+        assert "using default" not in p.stderr
+        assert "needs a drive and a folder" in p.stderr.splitlines()[-1]
+        assert parsed(parser, player_env)[0][key].endswith("/" + value.strip('"'))
+    settings(player_env, "[cards]\ncard1=D:/Games/one.mcd\n")
+    assert parsed(windows, player_env)[0]["card1"].endswith("D:/Games/one.mcd")
+
+
 def test_xdg_resolution_has_no_side_effects(parser, player_env, tmp_path):
     p = run([parser, "paths"], env=player_env, cwd=tmp_path)
     assert p.returncode == 0
     values = dict(line.split("=", 1) for line in p.stdout.splitlines())
-    assert values == {"config": f"{tmp_path}/config/mml-pc/config.ini", "data": f"{tmp_path}/data/mml-pc",
+    assert values == {"config": f"{tmp_path}/config/mml-pc/config-2.0.ini", "data": f"{tmp_path}/data/mml-pc",
                       "card": f"{tmp_path}/data/mml-pc/card1.mcd", "card2_default": f"{tmp_path}/data/mml-pc/card2.mcd"}
     assert not list(tmp_path.iterdir())
 
@@ -143,7 +167,7 @@ def test_xdg_resolution_has_no_side_effects(parser, player_env, tmp_path):
 def test_home_fallback_and_first_use(parser, player_env, xdg):
     player_env.update(XDG_CONFIG_HOME=xdg, XDG_DATA_HOME=xdg)
     got, warnings = parsed(parser, player_env)
-    assert got["config"] == player_env["HOME"] + "/.config/mml-pc/config.ini"
+    assert got["config"] == player_env["HOME"] + "/.config/mml-pc/config-2.0.ini"
     assert got["card"] == player_env["HOME"] + "/.local/share/mml-pc/card1.mcd"
     assert got["scale"] == "2" and got["fullscreen"] == got["latency"] == "0" and not warnings
     assert got["monitor"] == got["filter"] == got["fit"] == got["mute"] == got["card2"] == got["skip"] == "0"
@@ -475,7 +499,8 @@ int main(void) {
     p = run(["gcc", "-std=gnu17", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-DNON_MATCHING", "-Iinclude",
              "-Isrc/pc/runtime", "-Isrc/pc/sdl", f"-I{install}/include", source, "src/pc/sdl/video.c", "src/pc/sdl/pad_sdl.c",
              "src/pc/sdl/video_vk.c", "src/pc/gpu/vk/present.c",
-             "src/pc/sdl/app_identity.c", "src/pc/features/input/input.c",
+             "src/pc/sdl/app_identity.c", "src/pc/sdl/fsr1_sdl.c", "src/pc/features/fsr1/fsr1.c",
+             "src/pc/features/options/option_table.c", "src/pc/features/input/input.c",
              "-o", program, *shlex.split(flags.stdout)], cwd=ROOT)
     assert p.returncode == 0, p.stderr
     p = run([program], cwd=tmp_path, env={**os.environ, "SDL_VIDEO_DRIVER": "dummy", "SDL_RENDER_DRIVER": "software"})
@@ -582,7 +607,7 @@ def test_disc_check_accepts_us_chd(disc_check):
 @pytest.mark.skipif(not PROGRAM.is_file(), reason="build pc_game first")
 def test_bypass_first_run_names_config_and_disc_flags(player_env, tmp_path):
     p = run([PROGRAM, "--no-launcher"], cwd=tmp_path, env=player_env)
-    path = Path(player_env["XDG_CONFIG_HOME"]) / "mml-pc/config.ini"
+    path = Path(player_env["XDG_CONFIG_HOME"]) / "mml-pc/config-2.0.ini"
     assert p.returncode == 2 and str(path) in p.stderr and "--chd FILE" in p.stderr and "--cue FILE" in p.stderr
     assert len(p.stderr.splitlines()) == 1 and path.is_file()
     assert f"created player settings {path}." in p.stderr and f" {ROOT}/docs/playing.md." in p.stderr
@@ -594,7 +619,7 @@ def test_bypass_first_run_names_config_and_disc_flags(player_env, tmp_path):
 @pytest.mark.skipif(not PROGRAM.is_file(), reason="build pc_game first")
 def test_game_uses_launcher_entry_rules(player_env, tmp_path):
     player_env["SDL_VIDEO_DRIVER"] = "mml-test-no-such-driver"
-    path = Path(player_env["XDG_CONFIG_HOME"]) / "mml-pc/config.ini"
+    path = Path(player_env["XDG_CONFIG_HOME"]) / "mml-pc/config-2.0.ini"
     p = run([PROGRAM], cwd=tmp_path, env=player_env)
     assert p.returncode == 2 and "launcher: SDL_Init" in p.stderr and not path.exists()
     settings(player_env, "[launcher]\nskip=1\n")

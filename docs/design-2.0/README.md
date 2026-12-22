@@ -18,9 +18,11 @@ anything new `mml2` (it reads as the sequel, Mega Man Legends 2). New names use 
 - **Dropped (user 2026-12-20, FOUND-Q4: "lets drop 1.0 mode then"):** the rule that with every option off `mml1-2.0` replays the 1.0
   release chain (373 milestones) with the same state on every merge, and a "Set everything to 1.0" entry. There is no 1.0 mode. Where a
   study says "1.0 mode", read "with that option off"; a check it asks for on every merge (`save-timer.md`, "All off") is dropped with it.
+- A task that finishes a feature adds its line to `config/pc_version.yaml`, the one list of what the build holds: the packaged readme shows it,
+  and `tests/test_version20.py` fails while a built option has no line. The file also holds the version that a new test archive raises.
 - The PS1 build's bytes never change on any branch (`make check`). 2.0 code lives in `src/pc/` and at `PC_HOOK()` sites.
 - The options live inside the game's own menus. The launcher keeps only what must be set before the game starts.
-- Vendor kits (AMD's DLLs, NVIDIA's DLSS kit) stay out of the repository; their licences are checked against `docs/legal.md`.
+- Vendor kits (AMD's) stay out of the repository; their licences are checked against `docs/legal.md`.
 - No 2.0 code before the 1.0 tag. Design studies (documents only) may run now on idle coders.
 
 Record types per object kind are source work with no player-visible switch.
@@ -50,7 +52,7 @@ They belong to the 2.0 plan, change no PS1 bytes and land on `mml1-2.0`
 | Full screen or windowed; game resolution | resolution through a GPU renderer that draws at the display's true resolution; Vulkan is the likely API (the study confirms) |
 | Upscalers | one option listing every version the game carries; a version the player's system cannot run is greyed out with the reason, never hidden; quality level is a second setting |
 | FSR | FSR 1 first, then FSR 2.3 and FSR 3.1. FSR 4 is out (Radeon only). FSR 3.1 built from source for Linux is still to be proved |
-| DLSS | wanted, by version like FSR (a version is a model preset of NVIDIA's one library). Frame generation, ray reconstruction and Neural Rendering are out |
+| DLSS | dropped by the user on 2026-12-06: it needs NVIDIA's written approval ([renderer.md](renderer.md), U3). Frame generation, ray reconstruction and Neural Rendering are out too |
 | Run and shoot | as listed; design study first |
 | Fast loading | as listed (`--cd-timing off` exists) |
 | Save anywhere | saves progress at any point; a load starts at the entrance of the area, not the exact spot; disabled in boss fights and cutscenes; a save entry in the main menu when the option is on; 2.0 keeps its own save files and can import a 1.0 save; a 1.0 save is never altered |

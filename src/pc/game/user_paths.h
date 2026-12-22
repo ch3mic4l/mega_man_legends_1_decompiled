@@ -10,7 +10,8 @@ extern "C" {
 #define PC_USER_PATH_MAX 4096
 
 typedef struct {
-    char config[PC_USER_PATH_MAX];
+    char config[PC_USER_PATH_MAX];     /* 2.0's own settings */
+    char config_1_0[PC_USER_PATH_MAX]; /* the 1.0 settings beside it: copied once, never written */
     char data[PC_USER_PATH_MAX];
     char card1[PC_USER_PATH_MAX];
     char card2[PC_USER_PATH_MAX];
