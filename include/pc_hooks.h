@@ -1,5 +1,13 @@
 #ifndef PC_HOOKS_H
 #define PC_HOOKS_H
+void pc_hook_save_menu(unsigned text, const unsigned *scripts);
+void pc_hook_save_choice(int *flags);
+void pc_hook_save_pad(void *slot);
+void pc_hook_save_spawn(const void *request);
+void pc_hook_save_modal(void);
+void pc_hook_save_request(void);
+void pc_hook_save_pack(unsigned char *image);
+void pc_hook_save_end(void);
 
 void pc_mash_text_enable(int on);
 void pc_hook_mash_input(unsigned held, unsigned edge);
@@ -153,5 +161,14 @@ enum {
 void pc_hook_draw_tile(unsigned cell, int depth);
 void pc_hook_draw_source(int kind, const void *obj, int depth);
 void pc_hook_draw_reject(int reason, int depth, unsigned uv01, unsigned uv23);
+/* Buster (normal row 1) only. Leave the kick and special weapon steps alone. */
+typedef struct {
+    unsigned short held, pressed;
+    unsigned char action, flags, allowed, request, queued, animation, frame;
+} PcBuster;
+PcBuster pc_run_begin(unsigned char *actor);
+void pc_run_end(unsigned char *actor, PcBuster shot);
+#define pc_hook_run_begin(a) PcBuster shot = pc_run_begin(a)
+#define pc_hook_run_end(a) pc_run_end(a, shot)
 
 #endif /* PC_HOOKS_H */

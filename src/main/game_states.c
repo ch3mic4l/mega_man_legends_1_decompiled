@@ -97,6 +97,7 @@ void Game_run_main_task(void) {
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
     PS1_SET_BYTE_QUAD(state->state, state->sub, state->cleared2, state->cleared3, 0, 0, 0, 0);
     while (1) {
+        PC_HOOK(save_modal);
         PS1_FN(StateCall, Game_main_state_handlers[state->state])(state);
         Pool_flush_pending_frees();
         Game_update_play_time();
@@ -307,6 +308,7 @@ void Game_play_state(GameRec *rec) {
             }
         }
         Game_step_frame();
+        PC_HOOK(save_request);
         /* the request byte is read for each test, as the asm loads it (one local for the three reads: 35 differing lines, 1,224 B against 1,220) */
         if ((s8)rec->b81 != 0) {
             if ((s8)rec->b81 == 1) {
@@ -441,6 +443,7 @@ void Player_place_at_spawn(PL_WORK *player, Stg_req *spawn, s32 clear_flags) {
      * so none sees another's work (player_placed only sets the PC layer's 2.0 aim pitch to 0). The hooks at the top of a pass do have an
      * order: pc_hook_frame (src/pc/runtime/hooks.c) states it. */
     PC_HOOK(player_placed, player);
+    PC_HOOK(save_spawn, spawn);
     player->pos.x = player->pos2.x = spawn->dst[0];
     player->pos.y = player->pos2.y = spawn->dst[1]; /* y and z are read again for fix: a cached local is 11 differing lines (formlint) */
     player->pos.z = player->pos2.z = spawn->dst[2];
@@ -655,6 +658,7 @@ void Game_save_state(GameRec *rec) {
         rec->sub += Card_screen_step(1);
         break;
     case 1:
+        PC_HOOK(save_end);
         rec->state = 3;
         rec->sub = 2;
         break;

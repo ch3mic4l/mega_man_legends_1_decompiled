@@ -11,8 +11,8 @@ one builds on: [cutscene-skip.md](cutscene-skip.md), "Decided".
    scenario flags. So "load at the area's entrance" needs no new loader: a 2.0 save is the game's own save image with
    the ten position bytes replaced by the entrance the player last came through (option A, recommended).
 2. **The Save entry**, an ordinary line of the START menu while save anywhere is on (user, 2026-12-21), opens
-   the game's own save screen through the request the save points already use. The START menu can only be opened outside scenes, fades and text, so cutscenes are refused for free; boss fights and locked rooms
-   need a refusal list, which is the main open work.
+   the card handler used by SUPPORT. The PC layer rechecks the START gate after the menu closes. It also checks boss fights and locked rooms
+   against the refusal list.
 3. **2.0 keeps its own card file** beside the 1.0 one, in the same card format. The 2.0-only data (the timer, a version)
    goes in the 256 bytes of each save block that the game never reads or writes. The 1.0 card is opened read-only, to
    import; nothing is ever written to it.
@@ -54,10 +54,10 @@ one builds on: [cutscene-skip.md](cutscene-skip.md), "Decided".
 | Claim | Where | Read as |
 |---|---|---|
 | The save screen is main state 6 (`Game_save_state`: the card screen in mode 1, then back to play). The play state enters it when the request byte `Game_work +0x81` is 2, after the frame's step; value 1 opens the SUPPORT screen. | `src/main/game_800155A4.c:660`, `:323` to `:330` | C |
-| One writer of the value 2 was found in C (stage 0x19). The other save points' writers were not searched for (they may still be assembly or behind text commands). | `src/ovl/st19/near_actors_and_gun_foes.c:2189` | C; census **not done** |
+| No retail writer of request 2 was confirmed. Data opens the card handler inside SUPPORT. | [T9p](../pc-card-t9.md), `src/ovl/support/support_screen.c:2010-2025` | C + doc |
 | The START menu (main state 4) opens on Start only when: no scene is active (`Scene_work` byte 0), no fade runs, no text-window flag of the mask `0x0F000000` is set, the player's life is not negative, the player's flag byte +0xBD is 0 and the player's kind is 1. | `src/main/game_800155A4.c:304` to `:308` | C |
 | The menu itself is a text-engine screen: `Start_menu_text` opened in window 0 and a table of step routines `D_8008DBB0`. Its items and its cursor list were read later: [options-menu.md](options-menu.md), "The START menu". | `src/main/game_800485E4.c:10237` to `:10262` | C |
-| Whether the world keeps running under the save screen (state 6 calls `Game_step_frame` every pass) or the talk with the save point freezes it: **not checked**. | `src/main/game_800155A4.c:670` | gap |
+| State 6 advances the world even on exit. START Save instead holds play, runs only the card handler in the main task, then stops the windows and effects before returning to play. | `src/main/game_states.c:650-662`, `src/pc/features/start_menu_save.c` (`pc_hook_save_modal`) | C |
 | How to tell a boss fight or a locked room from ordinary play: **no single flag was found** in this study. | | gap |
 
 ### The card on PC
@@ -138,8 +138,13 @@ build; `make check` proves it). "1.0 mode" below means the game started with the
 ### Where the Save entry appears
 
 The user's list says the main menu; this study reads that as the START menu in play (the title menu has no game to
-save). All variants end the same way: the menu closes and the PC layer sets the game's own request byte
-(`Game_work +0x81` = 2) so the play state opens the save screen by its own path.
+save). After START closes, the main task rechecks the START conditions and the refusal list before
+its first play step. A failed check drops the pending choice. On success the PC hook consumes request 2
+itself. It marks the screen as state 6 for the rest of the engine but bypasses `Game_save_state`.
+Like SUPPORT and the map it holds player input and skips world dispatch. Each pass runs
+`Card_screen_step(1)` and yields to the ordinary pad, audio, CD, window and effect loop.
+Every exit stops all windows and effects and releases the player. The card contains the current
+stage choices. Live choices, counters, play time and the gameplay random sequence are preserved.
 
 - **M1. A real entry in the START menu's list** (**decided**, user, 2026-12-21: "Save and options will be in the in game
   menu so there isn't a need for separate buttons to be mapped"): "Save" is a line of the menu like the others, between
@@ -329,9 +334,7 @@ two, E2 or E3 (SAVE-Q2).
 7. **SAVE-Q7.** Grey out an unavailable Save entry and explain why.
 8. **SAVE-Q8.** Save points retain the exact position even with save anywhere on.
 
-Not for the user (implementation tasks settle them): the census of save-request writers and of boss rooms; whether the
-world runs under the save screen opened from the menu (if it does, the START menu's own freeze is kept until the
-screen closes); the overlay layer's place in the renderer's frame (study 3/4).
+Implementation follow-ups include the boss room census and the overlay layer’s place in the renderer’s frame (study 3/4).
 
 ## Evidence
 

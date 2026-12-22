@@ -166,6 +166,10 @@ def disposition(record, paced=False):
     if not record:
         return 'UNKNOWN · not run'
     a, b = record['a'], record['b']
+    if a.startswith('PASS '):
+        request, accepted = record.get('gate', (0, 0))
+        if not re.match(r'^PASS approved pass(?:,|$)', a) or not 0 < request < accepted:
+            a = 'UNKNOWN native skip had no effect'
     if a.startswith('PASS ') and not record['choice']:
         return "game's own path · A " + a + ' · B ' + b
     if not record["choice"] and b.startswith('PASS ') and paced:
@@ -193,9 +197,12 @@ No native path is authorized on static evidence.
 
 Replay with `.venv/bin/python tools/pc/scene_compare.py visits.json --pacing 00/01`, then
 `.venv/bin/python tools/pc/scene_census.py visits.json`. Use a disposable MJS game-data checkout.
-A is a one-shot positive return at the original skip check, B holds Triangle and Cross.
+A answers yes until the scene state or substate diverges from the watch at the same pass,
+or the scene ends early. Gate pairs show first request → observed change (0 means absent).
+A also requires an earlier play endpoint. B holds Triangle and Cross during the scene.
 Comparison 1 uses a paced SDL dummy window and the same neutral input headless with sound output off.
-Comparison 2 uses a neutral watch. Both use the first idle play step after the scene.
+Comparison 2 presses Cross only at an unvoiced 9F wait after its delay in watch and A,
+and after the scene in B. Button counts are watch passes. Both use the first idle play step after the scene.
 Before a load the comparison is diagnostic only. State comparisons use tools/statecmp.py.
 The probe hashes the packed save excluding play time and header, flags, items and stage request.
 Comparison 1 also requires every pc_ramhash_ram page. Choice means a visible question in a sampled visit.
@@ -212,12 +219,16 @@ UNKNOWN choices include unobserved branches, number input and name entry.
               + control['result'])
     paced = (control['result'].startswith('PASS ') if control else
              any(r.get('pacing', '').startswith('PASS ') for r in scenes.values()))
-    counts = defaultdict(int)
+    groups = defaultdict(list)
     for key, rec in scenes.items():
         if not key.endswith('/ff'):
-            counts[disposition(rec, paced).split(' · ')[0]] += 1
+            groups[disposition(rec, paced).split(' · ')[0]].append(key)
     print('\nSampled stage/mode decisions excluding the FF sentinel — ' +
-          ', '.join(f'{k} {v}' for k, v in sorted(counts.items())))
+          ', '.join(f'{k} {len(v)}' for k, v in sorted(groups.items())))
+    print()
+    for label, keys in sorted(groups.items()):
+        print(f"- {label} — " + ', '.join(sorted(keys)))
+    print("- Offer no skip for UNKNOWN or unsampled entries.")
     print('\nEmpty modes (hex) ' + ', '.join(f'{i:02x}' for i, v in enumerate(slots) if not v))
     print('\n| Mode | Stage and start | Handler, gate → block · scene effects | Choice and replay | Implementation |')
     print('|---|---|---|---|---|')
@@ -243,6 +254,10 @@ UNKNOWN choices include unobserved branches, number input and name entry.
             if rec:
                 replay = ', '.join(rec['entries']) + f" (sample {rec['sample'][1]} @ {rec['sample'][0]})"
                 choice = 'yes' if rec['choice'] else 'none observed'
+                if 'gate' in rec:
+                    replay += ' · gate %d → %d' % tuple(rec['gate'])
+                if rec.get('buttons'):
+                    replay += f" · {rec['buttons']} button passes"
             result = disposition(rec, paced)
             if rec and 'pacing' in rec:
                 result += ' · pacing ' + rec['pacing']
