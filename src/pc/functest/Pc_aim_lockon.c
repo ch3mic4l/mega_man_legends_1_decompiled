@@ -13,7 +13,8 @@
  * PC_HOOK(player_input), then the stance step. The input layer is this file's (a scripted look; the real one is pc_padinput's subject).
  * Doubles with no effect: Camera_set_aim_pitch (recorded), Actor_aim_pitch_from_input and Actor_aim_turn_step (the manual path's pitch
  * buttons and turn buttons: none is held), Actor_anim_request (skipped), Pool_take_child_effect_slot (hands out this file's record),
- * Nearobj_append_pair (the contact list).
+ * Nearobj_append_pair (the contact list), Sound_queue_command_at (the launch sound 0x9A, counted: the game's own appends to the sound queue
+ * at Sound_queue_tail, which no stage has set up here).
  *
  * The scene: Mega Man at the origin, heading 0x100; a target 1000 units along +z, level with him, so its bearing is 0x800 and its
  * elevation 0. Pass 1, no lock-on button, look (0, +0x30): the manual path, the 2.0 pitch 0x30 goes to +0x108. Pass 2, the lock-on button
@@ -165,6 +166,15 @@ static s32 no_contact(u8 *a, s32 b, u8 *a2, s32 b2, s32 c, s32 d, s32 e, u8 *f, 
     (void)i;
     return 0;
 }
+static int n_sound, n_sound_other;
+static void launch_sound(s16 id, void *pos) {
+    (void)pos;
+    if (id == 0x9A) {
+        n_sound++;
+    } else {
+        n_sound_other++;
+    }
+}
 void __real_RotMatrixYXZ(SVECTOR *r, MATRIX *m);
 static int n_launch;
 static s32 launch_pitch, launch_yaw;
@@ -234,6 +244,8 @@ void functest_Pc_aim_lockon(void) {
     ft_hook_Pool_take_child_effect_slot = fx_alloc;
     ft_hook_Nearobj_append_pair = no_contact;
     ft_hook_RotMatrixYXZ = launch_rotation;
+    ft_hook_Sound_queue_command_at = launch_sound;
+    n_sound = n_sound_other = 0;
     n_camera = n_manual = n_turns = n_other = n_launch = 0;
     pc_hooks_set_aim(&production);
     pc_aim_set(1);
@@ -266,6 +278,7 @@ void functest_Pc_aim_lockon(void) {
     FT_CHECK(n_turns == 2 && r16(P_OFF, 0x56) == 0x1F5 && r16(P_OFF, 0x108) == 0x26);
     FT_CHECK(shot_is_crosshair(0x1F5, 0x26));
     FT_CHECK(n_other == 0 && n_launch == 3);
+    FT_CHECK(n_sound == 3 && n_sound_other == 0);    /* each shot played its launch sound, and nothing else asked for one */
 
     pc_aim_set(0);
     pc_hooks_set_aim(NULL);
@@ -274,6 +287,7 @@ void functest_Pc_aim_lockon(void) {
     ft_hook_Pool_take_child_effect_slot = NULL;
     ft_hook_Nearobj_append_pair = NULL;
     ft_hook_RotMatrixYXZ = NULL;
+    ft_hook_Sound_queue_command_at = NULL;
     keep(1);
     /* the restore: every range this test wrote holds its bytes of before */
     memcpy(after, saved, sizeof(after));
