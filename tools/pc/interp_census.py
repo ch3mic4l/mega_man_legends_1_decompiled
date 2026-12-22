@@ -19,7 +19,7 @@ SITES = [
     (CAMERA, 1559, "void Camera_reset_behind_player("),
     (CAMERA, 1206, "Camera_work = Camera_saved_work;"),
     (CAMERA, 1282, "void Camera_set_move_start("),
-    (CAMERA, 1006, "void Camera_reset_aim_view("),
+    (CAMERA, 1016, "camera->position = camera->home;"),
     (CAMERA, 1037, "void Camera_reset_follow_state("),
     (CAMERA, 1255, "void Camera_set_follow_pose("),
     (SCRIPT, 372, "void Camera_init_scene_motion("),
@@ -29,6 +29,20 @@ SITES = [
     ("ovl/st06/license_scene.c", 356, "camera->eye[0] = 0x09300000;"),
     ("ovl/st06/license_scene.c", 390, "camera->eye[0] = 0x02FA0000;"),
     ("ovl/st04/gate_tour_actors.c", 892, "Camera_work.blendWeight = 0x10;"),
+    (SCRIPT, 400, "void Camera_set_motion_position("),
+    (SCRIPT, 411, "void Camera_set_motion_angles("),
+    ("ovl/st03/area_spawns_and_forest_scenes.c", 2115, "*(u32 *)(scene_obj + 0x10) ="),
+    ("ovl/st03/area_spawns_and_forest_scenes.c", 2269, "Camera_motion_pos_x ="),
+    ("ovl/st04/gate_tour_actors.c", 277, "camera->eye[0] ="),
+    ("ovl/st05/stage_objects.c", 7292, "Camera_motion_pos_x[0] ="),
+    ("ovl/st05/tossed_object.c", 859, "*(s32 *)(obj + 0x10) ="),
+    ("ovl/st05/roamers_and_spawns.c", 254, "camera->eye[0] ="),
+    ("ovl/st08/near_actors.c", 204, "*(s32 *)(scene_object + 0x10) ="),
+    ("ovl/st08/near_actors.c", 260, "*(s32 *)(scene_object + 0x10) ="),
+    ("ovl/st08/walkers_and_painter.c", 268, "*(s32 *)(obj + 0x10) ="),
+    ("ovl/st08/area_spawns_and_score_scene.c", 912, "motion->f14 ="),
+    ("ovl/st0d/boat_shop_scenes.c", 1170, "Camera_motion_pos_x ="),
+    ("ovl/st1b/flutter_story_scenes.c", 109, "Camera_motion_pos_x ="),
 ]
 
 
@@ -51,9 +65,9 @@ def prepare():
         path = Path("src") / name
         if path not in sources:
             sources[path] = path.read_text().splitlines(True)
-        insert(sources[path], line, token, f"    n7_events |= {1 << i}u;")
+        insert(sources[path], line, token, f"    n7_events |= {1 << i}ull;")
     for path, lines in sources.items():
-        lines.insert(0, ("unsigned" if path.name == "camera.c" else "extern unsigned") + " n7_events;\n")
+        lines.insert(0, ("unsigned" if path.name == "camera.c" else "extern unsigned") + " long long n7_events;\n")
     # N11's static call-site inventory complements the runtime callee bits.
     for path in sorted(Path("src/ovl").glob("*/*.c")):
         for fn, kind, token, line in sites(path.read_text()):
@@ -146,6 +160,15 @@ def ledger(runs, overlap, stream):
     return count
 
 
+def decisions(rows, eye, angle, hooks):
+    """Compare proposed hooks + fallback against all observed placement sites."""
+    for frame, reason, (sq, yaw, pitch) in pairs(rows):
+        placed = reason == "map" or rows[frame-1][7] & hooks
+        reject = bool(placed) or sq > eye**2 or max(yaw, pitch) > angle
+        if reject != bool(reason):
+            yield frame, "miss" if reason else "false"
+
+
 def report(runs):
     groups = defaultdict(Counter)
     by_delta = defaultdict(set)
@@ -164,7 +187,10 @@ def report(runs):
                 if rows[frame-1][-1]:
                     print("flick", frame, reason or "smooth", delta)
     overlap = {d for d, classes in by_delta.items() if len(classes) == 2}
-    with Path("build/n2/overlap.txt").open("w") as output:
+    folder = Path(os.environ.get("MML_MJS_JOBS", "/mjs/jobs")) / os.environ["MJS_JOB_ID"]
+    if not folder.is_dir():
+        folder = Path("build/n2")
+    with (folder / "overlap.txt").open("w") as output:
         written = ledger(runs, overlap, output)
     if written != sum(n for k, c in groups.items() if not k.startswith("mouse_")
                       for d, n in c.items() if d in overlap):
@@ -175,22 +201,26 @@ def report(runs):
         print("distribution", kind, counts.total(), "overlap", sum(n for d,n in counts.items() if d in overlap),
               "max", math.ceil(math.sqrt(max(d[0] for d in counts))), max(d[1] for d in counts),
               max(d[2] for d in counts), "stationary", counts[0,0,0])
+    for name in ("mouse", "quick", "opening"):
+        print(name, "pairs", Counter("cut" if reason else "smooth" for _, reason, _ in pairs(runs[name])))
     for eye, angle in [(1024, 96), (512, 96), (256, 96), (128, 96), (128, 128), (64, 64), (0, 0)]:
-        errors = Counter()
-        for name, rows in runs.items():
-            for frame, reason, (sq, yaw, pitch) in pairs(rows):
-                reject = sq > eye**2 or max(yaw, pitch) > angle
-                if reject != bool(reason):
-                    errors["miss" if reason else "false"] += 1
-                    if name == "mouse":
-                        errors["mouse_miss" if reason else "mouse_false"] += 1
-        print("limit", eye, angle, "before hooks", errors, "after hooks misses 0 false", errors["false"])
+        for hooks in (0, (1 << len(SITES))-1):
+            errors = Counter()
+            for name, rows in runs.items():
+                for frame, fault in decisions(rows, eye, angle, hooks):
+                    errors[fault] += 1
+                    if name in ("mouse", "quick"):
+                        errors[name+"_"+fault] += 1
+                    if rows[frame-1][-1]:
+                        errors["flick_"+fault] += 1
+            print("limit", eye, angle, "all hooks" if hooks else "map only",
+                  "miss", errors["miss"], "false", errors["false"], errors)
     if not overlap or not groups["play"] or not groups["scene"] or not groups["mouse_smooth"]:
         raise ValueError("missing overlap or capture class")
 
 
 def replay(release, binary):
-    rc = release.main(["--no-build", "--program", str(binary), "--jobs", "4"])
+    rc = release.main(["--no-build", "--program", str(binary), "--jobs", "4", "--timeout", "7200"])
     if rc != 0:
         raise ValueError(f"release replay exit {rc}")
 
@@ -223,7 +253,12 @@ def main():
         raise ValueError(warnings)
     root = Path("build/pc/release-check")
     before = set(root.glob("run-*"))
-    replay(release, binary)
+    gaps = []
+    try:
+        replay(release, binary)
+    except ValueError as exc:
+        gaps.append(str(exc))
+        print("GAP", exc, flush=True)
     work, = set(root.glob("run-*")) - before
     for entry in doc["milestones"]:
         name = entry["id"]
@@ -231,8 +266,16 @@ def main():
             raise ValueError(f"duplicate {name}")
         card = entry.get("card", {})
         end = card["at"]-1 if card.get("generate") else entry["frames"]
-        runs[name] = trace((work / (name+".log")).read_text(), end)
+        try:
+            runs[name] = trace((work / (name+".log")).read_text(), end)
+        except (ValueError, OSError) as exc:
+            print("GAP", name, exc, flush=True)
+            gaps.append(name)
+    if gaps:
+        print("INCOMPLETE diagnostic only", gaps)
     report(runs)
+    if gaps:
+        raise ValueError(f"incomplete capture {gaps}")
 
 
 if __name__ == "__main__":

@@ -3,14 +3,15 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-extern unsigned n7_events;
+extern unsigned long long n7_events;
 extern int n7_consumed;
 void n7_motion(int x, int y);
 
 static void n7_observe(unsigned frame, const PcHistory *h, int scene) {
     const PcInterpPass *p = &h->pass;
-    printf("N7 %u %u %u %d %u %d %d %d %d %d %u %d\n", frame, p->stage, p->area,
+    printf("N7 %u %u %u %d %u %d %d %d %d %d %llu %d\n", frame, p->stage, p->area,
            scene, h->views, p->eye.x, p->eye.y, p->eye.z, p->yaw, p->pitch, n7_events, n7_consumed);
+    if (fflush(stdout)) abort();
     n7_events = 0;
     n7_consumed = 0;
     /* The next frame takes its input inside __real_pc_hook_frame. */
