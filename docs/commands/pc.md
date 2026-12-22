@@ -7,6 +7,8 @@ Safety rules for all commands: [the index](../commands.md).
 
 `pc_game --run-shoot` enables movement while firing the equipped buster, including starts from rest, walks and backward runs. It works with the original pad controls. Omit the switch for the default movement rules. The kick and special weapons keep their original movement.
 
+`pc_game --save-anywhere` enables Save in the START menu (off by default). Play pauses while the card screen is open. Continue returns you to the entrance you used. A grey Save entry explains why saving is unavailable.
+
 ## PC check and build
 
 | Command | What it does |

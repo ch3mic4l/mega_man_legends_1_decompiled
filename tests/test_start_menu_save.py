@@ -103,9 +103,9 @@ def disc_walk(stage):
     # accepting a state transition as evidence of a menu save.
     navigate = [arg for i, key in enumerate(["DOWN"] * 6 + ["UP", "CROSS"])
                 for arg in ("--press", f"pass:{7500 + i*100}", key)]
-    log = play(*menu, "--frames", "13500", *navigate, "--press", "pass:10000", "CROSS",
-               "--press", "pass:10400", "CROSS", "--press", "pass:11000", "CROSS",
-               "--press", "pass:11500", "CROSS", "--", "--save-anywhere")
+    log = play(*menu, "--frames", "13500", *navigate, *presses(10000, SAVE + CANCEL),
+               "--press", "pass:13000", "START", "--", "--save-anywhere")
+    compare_visit(log)
     assert re.findall(r"START cursor=(\d+) choices=7 edge=", log)[:8] == list("01234565")
     assert "START choice=5" in log
     assert "main state 6 step 0" in log
@@ -166,7 +166,144 @@ def arena_walk():
     print("Main Gate refusal passed")
 
 
+SAVE = ["CROSS"] * 4
+CANCEL = ["DOWN", "DOWN", "CROSS"]
+
+
+def presses(start, keys, gap=400):
+    return [arg for i, key in enumerate(keys) for arg in ("--press", f"pass:{start+i*gap}", key)]
+
+
+def worlds(log, event):
+    return [dict(field.split("=") for field in row.split())
+            for row in re.findall(rf"START world {event} (.*)", log)]
+
+
+def compare_visit(log, visits=1):
+    before, after = worlds(log, "choice"), worlds(log, "exit")
+    assert len(before) == len(after) == visits, (before, after)
+    for a, b in zip(before, after):
+        # START's own windows and menu state give way to ordinary play.
+        assert b.pop("windows") == "0", "active card window"
+        assert b.pop("state") == "3/1"
+        assert a.pop("state") == "4/2"
+        a.pop("windows")
+        assert a == b, {k: (v, b[k]) for k, v in a.items() if v != b[k]}
+    for segment in log.split("START world exit ")[1:]:
+        assert "main state 3 step 2" in segment and "START save stage=" in segment
+    return before[0]
+
+
+def ruin_walk(quick=False):
+    """Replay the opening ruin through the door into area 1. Stop before firing."""
+    import random
+    import sys
+    import tempfile
+    from functools import reduce
+    from operator import xor
+    from struct import unpack_from
+
+    def play(*args):
+        result = subprocess.run([sys.executable, "tools/pc/game_run.py", "--timeout", "180",
+                                 "--trace-state", *args, "--", "--save-anywhere"],
+                                cwd=ROOT, timeout=210, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        log = (ROOT / "build/pc/pc_game.log").read_text()
+        print("\n".join(line for line in log.splitlines() if "pc_game: START " in line
+                        and "cursor" not in line)[-3200:], flush=True)
+        assert result.returncode == 0, result.stdout[-800:]
+        return log
+
+    with tempfile.TemporaryDirectory(dir=ROOT / "build/pc") as temp:
+        route = Path(temp) / "ruin.press"
+        lines = (ROOT / "config/pc_play_area2.press").read_text().splitlines()
+        route.write_text("\n".join(s for s in lines if not s.startswith("pass:")
+                                   or int(s.split()[0][5:]) < 3451) + "\n")
+        cards = ROOT / "build/pc/cards"
+        old = cards / (Path(temp).name + ".mcd")
+        active = old.with_name(old.stem + "-2.0.mcd")
+        play("--press", "cd:9+400", "START", "--press", "cd:9+700", "CROSS", "--frames", "8100",
+             "--save-at", "pass:8000", "0", "--save-card", old.name, "--save-stage", "4")
+        seed = old.read_bytes()
+        mount = ["--card1", str(old), "--no-card2"]
+
+        def visit(keys, start=3452, twice=False):
+            count = 2 if twice else 1
+            args = []
+            for _ in range(count):
+                args += presses(start, ["START"])
+                args += presses(start+400, ["DOWN"]*5 + ["CROSS"], 100)
+                args += presses(start+1300, keys)
+                start += 1300 + len(keys)*400
+            log = play(*mount, "--press-file", str(route), *args, *presses(start, ["START"]),
+                       "--frames", str(start+500))
+            assert old.read_bytes() == seed
+            choice = compare_visit(log, count)
+            assert choice["entry"].startswith("0,1,") and int(choice["active"], 16)
+            assert choice["pose"].split(",")[:3] != choice["entry"].split(",")[2:5]
+            return log, choice
+
+        log, choice = visit(SAVE + CANCEL, twice=True)
+        assert log.count("START packing entrance") == 2 and log.count("START card 1/5/4") == 2
+        if quick:
+            return
+        card = active.read_bytes()
+        # The second write is the one Continue must restore.
+        choice = worlds(log, "choice")[1]
+        entry = tuple(map(int, choice["entry"].split(",")))
+        assert unpack_from("<BB", card, 0x2194) == entry[:2]
+        assert unpack_from("<hhh2xH", card, 0x21C0) == entry[2:]
+        assert unpack_from("<h", card, 0x21CC)[0] == int(choice["life"])
+        assert unpack_from("<i", card, 0x2184)[0] == int(choice["zenny"])
+        log = play(*mount, "--press", "cd:9+400", "START", "--press", "cd:9+700", "DOWN",
+                   "--press", "cd:9+800", "CROSS", "--press", "cd:9+1100", "CROSS",
+                   "--press", "cd:9+1300", "CROSS", "--press", "cd:9+1500", "CROSS", "--frames", "7000")
+        assert "main state 3 step 2" in log
+        loaded = worlds(log, "spawn")[0]
+        for key in ("entry", "flags", "items", "zenny", "life"):
+            assert loaded[key] == choice[key], (key, loaded[key], choice[key])
+        print("Door save, second save and Continue passed", flush=True)
+
+        for name, actions, expected in [
+                ("Cancel", [], []),
+                ("missing", ["DOWN", "CROSS", "CROSS"], ["1/2/1"]),
+                ("overwrite No", ["CROSS", "CROSS", "DOWN", "CROSS"] + ["DOWN"]*5 + ["CROSS"],
+                 ["1/5/2", "1/5/1"])]:
+            log, _ = visit(actions + CANCEL)
+            for state in expected:
+                log = log.split("START card " + state, 1)[1]
+            assert active.read_bytes() == card
+            print(name, "passed", flush=True)
+
+        # Fifteen distinct one-block foreign files, each with its own directory XOR.
+        full = bytearray(card)
+        for i in range(1, 16):
+            frame = bytearray(128)
+            frame[:10] = bytes.fromhex("51 00 00 00 00 20 00 00 FF FF")
+            frame[10:18] = f"OTHER-{i:02d}".encode()
+            frame[-1] = reduce(xor, frame[:-1])
+            full[128*i:128*(i+1)] = frame
+        active.write_bytes(full)
+        log, _ = visit(["CROSS", "CROSS"] + CANCEL)
+        assert "START card 1/3/1" in log and active.read_bytes() == full
+        print("Full passed", flush=True)
+        active.write_bytes(card)
+        for n in range(20):
+            rng = random.Random(20261222+n)
+            start = rng.randrange(3452, 3502)
+            # Walk the three card choices, then deliberately select Cancel.
+            keys = rng.choices(["UP", "DOWN", "LEFT", "RIGHT", "L1", "R2", "SQUARE"], k=rng.randrange(4, 13))
+            cursor = (keys.count("DOWN") - keys.count("UP")) % 3
+            keys += ["DOWN"] * (2-cursor) + ["CROSS"]
+            print("Random visit", n, start, keys, flush=True)
+            visit(keys, start)
+            assert active.read_bytes() == card
+        print("20 random visits passed", flush=True)
+
+
 if __name__ == "__main__":
-    for destination in (4, 14):
-        disc_walk(destination)
-    arena_walk()
+    import sys
+    ruin_walk("--quick" in sys.argv)
+    if "--quick" not in sys.argv:
+        for destination in (4, 14):
+            disc_walk(destination)
+        arena_walk()
