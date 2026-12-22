@@ -4,6 +4,7 @@ import os
 import subprocess
 import sys
 
+import gitrec
 from branches import integration_branch
 
 
@@ -37,11 +38,11 @@ def _restore_paths(root, tree, base, paths):
         if not rev:
             return {}
         data = subprocess.check_output(["git", "ls-tree", "-z", rev], cwd=root)
-        return {row.split(b"\t", 1)[1]: row for row in data.split(b"\0") if row}
+        return {os.fsencode(e.path): os.fsencode(f"{e.mode} {e.kind} {e.oid}\t{e.path}") for e in gitrec.tree_entries(data)}
 
     def subtree(row):
         if row.startswith(b"040000 tree "):
-            return row.split(b"\t", 1)[0].split()[2].decode("ascii")
+            return gitrec.tree_entries(row + b"\0")[0].oid
 
     merged, original = entries(tree), entries(base)
     groups = {}
