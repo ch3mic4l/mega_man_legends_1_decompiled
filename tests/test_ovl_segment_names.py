@@ -204,6 +204,7 @@ def test_refused_forms(text, msg):
     ("? {a: b}\n", "a mapping as a key"),                                             # unit level: explicit mapping key, no value
     ("st01: {[a]: b}\n", "a sequence as a key"),                                      # name level
     ("st01:\n  ? {a: b}\n  : c\n", "a mapping as a key"),
+    ("%YAML 1.1\n---\nst01: {text: late_part}\n", "a directive .%YAML"),
     ("<<: {st01: {text: late_part}}\n", "the merge key `<<`"),                        # merge key, unit level
     ("<<: late_part\n", "the merge key `<<`"),
     ("'<<': {text: late_part}\n", "`<<` is not a unit"),                              # quoted: a string, refused by the name rules

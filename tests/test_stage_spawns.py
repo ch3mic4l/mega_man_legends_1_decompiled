@@ -234,6 +234,9 @@ FULL_UNIT = ("expected:\n  total: 1\nactual:\n  total: 1\nunits:\n- id: st01\n  
     ("units:\n- id: 'st01'\n", ["st01"]),                                      # a single-quoted scalar
     ('"units":\n- "id": "st01"\n', ["st01"]),                                  # double-quoted scalars, a key too
     ('expected: {"<<": 1}\nactual: {\'<<\': 1}\nunits: [{id: st01}]\n', ["st01"]),            # quoted, `<<` is a string, no merge key
+    ("? units\n: - ? id\n    : st01\n", ["st01"]),                            # explicit scalar keys
+    ("expected:\nactual: {}\nunits: [{id: st01, name: }]\n", ["st01"]),       # an empty value where this tool reads none
+    ("\ufeffunits: [{id: st01}]\n", ["st01"]),                                 # a byte order mark
     ("# a comment\n---\nunits:\n- id: st01  # another\n...\n", ["st01"]),     # comments, explicit document markers
 ])
 def test_the_accepted_inventory_forms(tmp_path, inventory, ids):
@@ -276,6 +279,9 @@ def test_the_accepted_inventory_forms(tmp_path, inventory, ids):
     ("# nothing\n", "0 YAML documents"),
     ("units: [{id: st01}]\n---\nunits: [{id: st01}]\n", "2 YAML documents"),
     ("units: [{id: st01}\n", "not valid YAML"),                               # a half-written file
+    ("%YAML 1.1\n---\nunits: [{id: st01}]\n", "a directive (%YAML)"),
+    ("%TAG ! tag:x,2000:\n---\nunits: [{id: st01}]\n", "a directive (%TAG)"),
+    ("%OTHER a\n---\nunits: [{id: st01}]\n", "a directive (%OTHER)"),        # one PyYAML skips without a word
     ("units: [&a {id: st01}]\n", "an anchor"),
     ("units: [{id: st01, name: *a}]\n", "an alias"),
     ("units: [{id: !!str st01}]\n", "an explicit tag"),
