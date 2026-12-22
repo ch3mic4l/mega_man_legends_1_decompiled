@@ -20,6 +20,7 @@
 #include "gpu_vk.h"
 
 #include "vk_device.h"
+#include "dither.h"
 
 #include <stdint.h>
 #include <stdio.h>
@@ -83,6 +84,7 @@ static struct {
     char error[256];
     VkDev dev;
     u32 scale;
+    int scaled_pattern;
     VkImage rt, tex, stage;
     VkDeviceMemory rt_mem, tex_mem, stage_mem;
     VkImageView rt_view, tex_view;
@@ -606,6 +608,7 @@ static void exec_polygon(const u32 *w) {
     u32 nv = quad ? 4u : 3u;
     u32 idx = 1, i, clut = 0, tpage = 0;
     int big;
+    int dither = vk_dither_enabled(g.draw_mode, g.scale, g.scaled_pattern);
     Vtx v[4];
     Tex t;
 
@@ -641,7 +644,7 @@ static void exec_polygon(const u32 *w) {
         v[i].y = sext11((u32)(v[i].y + g.off_y));
     }
     if (tex) {
-        int plain = (c & 1u) == 0 && ((g.draw_mode >> 9) & 1u) == 0;    /* modulated and not dithered (page bits 9-10 stay) */
+        int plain = (c & 1u) == 0 && !dither;    /* modulated and not dithered (page bits 9-10 stay) */
 
         g.draw_mode = (g.draw_mode & ~TPAGE_ATTR_MASK) | (tpage & TPAGE_ATTR_MASK);
         tex_setup(&t, clut, (int)(c & 1u));
@@ -649,6 +652,9 @@ static void exec_polygon(const u32 *w) {
         t.mode = (plain && gouraud ? MODE_PAIRS : 0u) | (plain && (c & 2u) != 0 ? MODE_SPAN : 0u);
     }
     t.mode |= mode_bits((int)((c >> 1) & 1u));
+    if (dither && (tex ? !(c & 1u) : gouraud)) {
+        t.mode |= MODE_DITHER;
+    }
     if (big) {
         g.stats.dropped_size++;
         return;
@@ -1081,6 +1087,10 @@ const char *gpu_vk_device_name(void) {
 
 int gpu_vk_device_is_cpu(void) {
     return g.ready && g.dev.props.deviceType == VK_PHYSICAL_DEVICE_TYPE_CPU;
+}
+
+void gpu_vk_scaled_dither(int enabled) {
+    g.scaled_pattern = enabled != 0;
 }
 
 u32 gpu_vk_scale(void) {

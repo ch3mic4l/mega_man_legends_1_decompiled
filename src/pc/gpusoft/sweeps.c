@@ -1916,7 +1916,15 @@ typedef struct {
     u32 cw, ch;
 } Sweep;
 
+static void sc_dither_phase(void) {
+    /* A constant Gouraud colour straddling three quantisation boundaries, with an odd offset. */
+    env(E1_DITHER);
+    GP0(E5(1, 3));
+    GP0(CMD(0x30, RGB(7, 8, 10)), XY(0, 0), RGB(7, 8, 10), XY(24, 0), RGB(7, 8, 10), XY(0, 24));
+}
+
 static const Sweep sweeps[] = {
+    {"dither-phase", sc_dither_phase, NO_CELLS},
     {"fill-basic", sc_fill_basic, NO_CELLS},
     {"fill-state", sc_fill_state, NO_CELLS},
     {"fill-wrap", sc_fill_wrap, NO_CELLS},
