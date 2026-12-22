@@ -10,7 +10,9 @@ answers: [README](README.md); the skip study's input facts: [cutscene-skip.md](c
    walking are all buttons, with a speed that ramps up while a button is held. Mouse and right-stick aim therefore cannot be
    "passed through"; they need a few `PC_HOOK()` sites that set Mega Man's heading and aim pitch directly.
 2. **Buster movement depends on direction and action.** A forward or sideways run already continues at full speed.
-   Firing delays a start from rest, interrupts walking and ends a backward run. Row 1 fires the buster. Row 0 kicks.
+   Firing delays a start from rest, interrupts walking and ends a backward run. While turning on the spot, firing
+   also delays backing away or starting a walk. With run-and-shoot on, you can move straight out of that turn
+   while firing the buster. Holding aim still plants your feet. Row 1 fires the buster. Row 0 kicks.
 3. **Recommended:** option B below: a 2.0 control scheme with mouse / right-stick turning and aim pitch through hooks on the
    pad-input path only, the shot pitch taken from the 2.0 aim, run-and-shoot for the buster first, and one "OK" binding
    that the skip prompt and text mashing ask for. About 18 to 25 coder-days, after the 1.0 tag.
