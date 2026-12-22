@@ -714,7 +714,7 @@ static int tmp_finish(int publish) {
 static void write_at_exit(void) {
     FILE *f;
     int bad, fd;
-    char why[384];
+    char why[768];
 
     if (!out.armed) {
         return;
@@ -803,7 +803,7 @@ static int begin_named(const char *dir, const char *name, const FbCensusContext 
 }
 
 int fbcensus_begin_dir(const char *dir, const char *leg, const FbCensusContext *ctx, char *err, size_t err_size) {
-    char name[256];
+    char name[FBCENSUS_NAME_MAX + 1];       /* the bound out.leg, out.file and out.tmp are sized for */
 
     if (fbcensus_leg_name(leg, PC_WINDOWS_PATHS, name, sizeof(name), err, err_size) != 0) {
         return -1;
