@@ -126,9 +126,31 @@ def task_stem(task):
     return task[4:] if task.startswith("mml-") else task
 
 
+TASK_CAP = 160          # bytes of the task part of a record's name: the cap of the whole name (filenames.CAP) never cuts into it
+
+
+def task_key(task):
+    """The task part of its records' names, for the writer (output_name) and the reader (retained_files) alike: the stem, or a
+    longer stem cut to TASK_CAP bytes and ended by its own hash, so two long tasks with one beginning stay apart."""
+    return filenames.cap(task_stem(task), limit=TASK_CAP)
+
+
+def _output_name(key, check, label):
+    return filenames.cap(f"{key}-{re.sub(r'[^A-Za-z0-9]+', '-', check).strip('-')}", f"-{label}.txt" if label else ".txt")
+
+
 def output_name(task, check, label=None):
-    """`<task stem>-<check>[-<label>].txt`, capped (filenames.cap: a pytest check names every test file it ran)."""
-    return filenames.cap(f"{task_stem(task)}-{re.sub(r'[^A-Za-z0-9]+', '-', check).strip('-')}", f"-{label}.txt" if label else ".txt")
+    """`<task key>-<check>[-<label>].txt`, capped (filenames.cap: a pytest check names every test file it ran)."""
+    return _output_name(task_key(task), check, label)
+
+
+def cut_stem_record(path, stem):
+    """True when PATH is a record of the task STEM named before task_key (m7-toolfix20afix1), its name cut inside the stem: the
+    check and label its header holds give exactly this name for STEM."""
+    if not re.search(r"-[0-9a-f]{12}(?:-[^/]*)?\.txt$", path.name):
+        return False
+    fields, _body = read_header(path.read_text(errors="replace"))
+    return bool(fields.get("check")) and path.name == _output_name(stem, fields["check"], fields.get("label"))
 
 
 def farm_command(text):
@@ -472,14 +494,15 @@ def label_of(name, rev, rng, tree):
 
 
 def retained_files(tree, task, report_text=None):
-    """The task's retained outputs: `.team/<task>-*.txt|log|out` in the tree (not its brief, report or review) and every `.team/`
-    file the report names."""
-    stem = task_stem(task)
+    """The task's retained outputs: `.team/<task>-*.txt|log|out` in the tree (not its brief, report or review; a long task by its
+    task_key, and by the two names its records had before it) and every `.team/` file the report names."""
+    stem, key = task_stem(task), task_key(task)
     team = Path(tree) / ".team"
     out = []
     if team.is_dir():
         for p in sorted(team.iterdir()):
-            if p.name.startswith(stem + "-") and p.suffix in (".txt", ".log", ".out") and p.is_file():
+            if p.suffix in (".txt", ".log", ".out") and p.is_file() and (
+                    p.name.startswith((key + "-", stem + "-")) or key != stem and cut_stem_record(p, stem)):
                 out.append(p)
     for m in re.finditer(r"(?<![\w/.-])((?:~|/)?[\w./~-]*\.team/[\w./-]+\.(?:txt|log|out))", report_text or ""):
         p = m.group(1).rstrip(".")
