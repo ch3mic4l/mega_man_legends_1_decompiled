@@ -64,6 +64,14 @@ static int ok_is(int pressed, int held) {
     return pc_input_ok_pressed() == pressed && pc_input_ok_held() == held;
 }
 
+/* a gamepad button down and up with no vblank between: both events are queued, and SDL's state is "up" again */
+static void tap(VPad *pad, SDL_GamepadButton b) {
+    vbutton(pad, b, 1);
+    SDL_UpdateGamepads();
+    vbutton(pad, b, 0);
+    SDL_UpdateGamepads();
+}
+
 /* port 1 as the game reads it, for this mask */
 static int pad_is(u16 mask) {
     return port1[0] == 0x00 && port1[1] == 0x41 && port1[2] == (u8)~mask && port1[3] == (u8)(~mask >> 8);
@@ -297,6 +305,143 @@ static void test_default_ok(VPad *pad) {
     pass();
 }
 
+/* a gamepad's OK is a press however short, and one press only */
+static void test_short_press(VPad *pad) {
+    SDL_Event e;
+    int i;
+
+    pc_input_want(PC_INPUT_SKIP, PC_INPUT_OK);
+    pass();
+    tap(pad, SDL_GAMEPAD_BUTTON_SOUTH);
+    pass();
+    CHECK(ok_is(1, 1) && pad_is(0));    /* the pad bytes still miss it, as in 1.0 */
+    pass();
+    CHECK(ok_is(0, 0));
+    tap(pad, SDL_GAMEPAD_BUTTON_EAST);
+    pass();
+    CHECK(ok_is(0, 0));
+
+    /* a pass that comes after the event and before the vblank has the press; the vblank does not give it again */
+    vbutton(pad, SDL_GAMEPAD_BUTTON_SOUTH, 1);
+    SDL_UpdateGamepads();
+    while (SDL_PollEvent(&e)) pc_pad_sdl_handle_event(&e);
+    pc_input_pass();
+    CHECK(ok_is(1, 1));
+    for (i = 0; i < 4; i++) {
+        pass();
+        CHECK(ok_is(0, 1) && pad_is(PC_PAD_CROSS));
+    }
+    vbutton(pad, SDL_GAMEPAD_BUTTON_SOUTH, 0);
+    pass();
+    CHECK(ok_is(0, 0));
+
+    /* a gamepad that is not open */
+    memset(&e, 0, sizeof(e));
+    e.gbutton.which = 0x7FFFFFFF;
+    e.gbutton.button = SDL_GAMEPAD_BUTTON_SOUTH;
+    e.gbutton.down = true;
+    push(&e, SDL_EVENT_GAMEPAD_BUTTON_DOWN);
+    pass();
+    CHECK(ok_is(0, 0));
+
+    /* the mouse's */
+    pc_input_set_screen(PC_INPUT_TEXT);
+    click(SDL_BUTTON_LEFT, 1);
+    click(SDL_BUTTON_LEFT, 0);
+    pass();
+    CHECK(ok_is(1, 1));
+    pass();
+    CHECK(ok_is(0, 0));
+    pc_input_set_screen(PC_INPUT_PLAY);
+    pc_input_want(PC_INPUT_SKIP, 0);
+}
+
+/* without the focus every action is neutral on every pass, whatever is held; the pad bytes are not touched by that */
+static void test_unfocused(VPad *pad) {
+    int i;
+
+    pc_input_want(PC_INPUT_AIM, PC_INPUT_LOOK | PC_INPUT_OK);
+    vaxis(pad, SDL_GAMEPAD_AXIS_RIGHTX, 32767);
+    vbutton(pad, SDL_GAMEPAD_BUTTON_SOUTH, 1);
+    pass();
+    CHECK(look_is(72, 0) && ok_is(1, 1));
+
+    /* a held stick and button */
+    focus(0);
+    for (i = 0; i < 4; i++) {
+        pass();
+        CHECK(look_is(0, 0) && ok_is(0, 0) && pad_is(PC_PAD_CROSS));
+    }
+    /* still held when the focus is back: held, but no new press */
+    focus(1);
+    pass();
+    CHECK(look_is(72, 0) && ok_is(0, 1));
+    vaxis(pad, SDL_GAMEPAD_AXIS_RIGHTX, 0);
+    vbutton(pad, SDL_GAMEPAD_BUTTON_SOUTH, 0);
+    pass();
+    CHECK(look_is(0, 0) && ok_is(0, 0));
+
+    /* gamepad: a press made without the focus, seen by a pass or not */
+    focus(0);
+    vbutton(pad, SDL_GAMEPAD_BUTTON_SOUTH, 1);
+    pass();
+    CHECK(ok_is(0, 0));
+    vbutton(pad, SDL_GAMEPAD_BUTTON_SOUTH, 0);
+    pass();
+    vbutton(pad, SDL_GAMEPAD_BUTTON_SOUTH, 1);
+    frame();
+    vbutton(pad, SDL_GAMEPAD_BUTTON_SOUTH, 0);
+    frame();
+    tap(pad, SDL_GAMEPAD_BUTTON_SOUTH);
+    focus(1);
+    pass();
+    CHECK(ok_is(0, 0));
+
+    /* keyboard */
+    focus(0);
+    key(SDL_SCANCODE_Z, 1);
+    pass();
+    CHECK(ok_is(0, 0) && pad_is(PC_PAD_CROSS));
+    key(SDL_SCANCODE_Z, 0);
+    pass();
+    key(SDL_SCANCODE_Z, 1);
+    key(SDL_SCANCODE_Z, 0);
+    focus(1);
+    pass();
+    CHECK(ok_is(0, 0));
+
+    /* mouse: motion and the left button over a text box */
+    pc_input_set_screen(PC_INPUT_TEXT);
+    focus(0);
+    motion(9, 9);
+    click(SDL_BUTTON_LEFT, 1);
+    pass();
+    CHECK(look_is(0, 0) && ok_is(0, 0));
+    focus(1);
+    pass();
+    CHECK(look_is(0, 0) && ok_is(0, 0));
+    click(SDL_BUTTON_LEFT, 0);
+    focus(0);
+    frame();
+    click(SDL_BUTTON_LEFT, 1);
+    click(SDL_BUTTON_LEFT, 0);
+    focus(1);
+    pass();
+    CHECK(ok_is(0, 0));
+
+    /* the values of the last pass go at once */
+    click(SDL_BUTTON_LEFT, 1);
+    pass();
+    CHECK(ok_is(1, 1));
+    focus(0);
+    frame();
+    CHECK(look_is(0, 0) && ok_is(0, 0));
+    focus(1);
+    pc_input_set_screen(PC_INPUT_PLAY);
+    pc_input_want(PC_INPUT_AIM, 0);
+    pass();
+}
+
 /* the vblanks, of the next n, on which port 1 shows exactly `mask` (bit 0: the first) */
 static u32 vblanks_with(u16 mask, int n) {
     u32 seen = 0;
@@ -310,6 +455,8 @@ static u32 vblanks_with(u16 mask, int n) {
 }
 
 static void test_mouse_bindings(void) {
+    int i;
+
     focus(0);    /* the random input may have left mouse buttons down */
     focus(1);
     frame();
@@ -371,6 +518,27 @@ static void test_mouse_bindings(void) {
     click(SDL_BUTTON_RIGHT, 0);
     pass();
     CHECK(ok_is(0, 0) && pad_is(0));
+
+    /* notches turned without the focus go on to the pad, but are no OK when it is back; a new one is */
+    CHECK(pc_input_bind_mouse(PC_PAD_CROSS, "wheel_up") == 0);
+    focus(0);
+    wheel(2, SDL_MOUSEWHEEL_NORMAL);
+    pass();
+    CHECK(ok_is(0, 0) && pad_is(PC_PAD_CROSS | PC_PAD_L1));
+    focus(1);
+    pass();
+    CHECK(ok_is(0, 0) && pad_is(PC_PAD_CROSS | PC_PAD_L1));
+    for (i = 0; i < 12; i++) {
+        pass();
+        CHECK(ok_is(0, 0));
+    }
+    wheel(1, SDL_MOUSEWHEEL_NORMAL);
+    pass();
+    CHECK(ok_is(1, 1));
+    pass();
+    CHECK(ok_is(0, 1));
+    for (i = 0; i < 6; i++) pass();
+    CHECK(pc_input_bind_mouse(PC_PAD_CROSS, "right") == 0);
 }
 
 static void test_bound_ok(VPad *pad) {
@@ -399,6 +567,35 @@ static void test_bound_ok(VPad *pad) {
     vbutton(pad, SDL_GAMEPAD_BUTTON_EAST, 0);
     pass();
     CHECK(ok_is(0, 0));
+    /* a short press of the bound button, and of Cross's */
+    tap(pad, SDL_GAMEPAD_BUTTON_EAST);
+    pass();
+    CHECK(ok_is(1, 1) && pad_is(0));
+    tap(pad, SDL_GAMEPAD_BUTTON_SOUTH);
+    pass();
+    CHECK(ok_is(0, 0));
+    /* a trigger has no button events: one press from its axis, none if it went down without the focus */
+    CHECK(pc_pad_sdl_bind(1, PC_INPUT_OK_BIT, "right_trigger") == 0);
+    vaxis(pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, 32767);
+    pass();
+    CHECK(ok_is(1, 1) && pad_is(PC_PAD_R2));
+    pass();
+    CHECK(ok_is(0, 1));
+    vaxis(pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, -32768);
+    pass();
+    CHECK(ok_is(0, 0));
+    focus(0);
+    pass();
+    vaxis(pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, 32767);
+    SDL_UpdateGamepads();
+    focus(1);
+    pass();
+    CHECK(ok_is(0, 1));
+    vaxis(pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, -32768);
+    pass();
+    CHECK(ok_is(0, 0));
+    CHECK(pc_pad_sdl_bind(1, PC_INPUT_OK_BIT, "east") == 0);
+
     pc_input_set_screen(PC_INPUT_TEXT);
     click(SDL_BUTTON_LEFT, 1);
     pass();
@@ -440,6 +637,8 @@ void test_actions(VPad *pad) {
     test_mouse_look(window);
     test_stick_look(pad);
     test_default_ok(pad);
+    test_short_press(pad);
+    test_unfocused(pad);
 
     /* a feature that reads the actions does not change the pad either */
     pc_input_want(PC_INPUT_AIM, PC_INPUT_LOOK | PC_INPUT_OK);
