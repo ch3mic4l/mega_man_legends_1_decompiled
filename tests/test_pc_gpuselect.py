@@ -267,19 +267,131 @@ def test_the_state_crosses_a_change_of_mode(program):
     assert vulkan_lines(p) == ["pc_game: Vulkan stopped: the device was lost (test); using the original renderer"] * 2, p.stderr
 
 
+# EXPECTED FAILURES, by stream: drawing differences of the Vulkan renderer that the strict comparison shows (the test before it wrote
+# the original run's pixels over them). No limit is widened for them: each stream still fails in the program, in the run and for
+# the reason named here (the command, the first pixel, both values, the counts), and this test fails when one of them stops failing,
+# fails for another reason, or another stream fails. They are findings for the renderer's owner (m7-vksink20afix3 r1's report has
+# each one's small picture); a row leaves this table when the renderer draws its stream as the original does.
+EXPECTED_FAILURES = {
+    # A textured polygon that draws over its own texture or its own palette: the software GPU reads a texel when it draws the
+    # pixel, the Vulkan GPU reads a copy made before the primitive (renderer-plan.md, "VRAM"); the design's table of known gaps
+    # does not hold this case. Every row's line must also say that the command itself changes its texture or palette.
+    99: ("by choice", "after op 48 (26h, a textured polygon) the Vulkan GPU's pixel (152, 101) is 0x32A4, the original's is 0x2BE2: no move of the texture coordinates within the polygon's steps gives that pixel (384 such pixels of 580 differing)"),
+    334: ("by a forced failure", "after op 15 (26h, a textured polygon) the Vulkan GPU's pixel (145, 1) is 0x1081, the original's is 0x00A0: no move of the texture coordinates within the polygon's steps gives that pixel (33064 such pixels of 33064 differing)"),
+    435: ("by choice", "after op 71 (3Ch, a textured polygon) the Vulkan GPU's pixel (218, 47) is 0x8ABF, the original's is 0xB79F: no move of the texture coordinates within the polygon's steps gives that pixel (4 such pixels of 4 differing)"),
+    438: ("by a forced failure", "after op 22 (36h, a textured polygon) the Vulkan GPU's pixel (174, 124) is 0x4063, the original's is 0x4C40: no move of the texture coordinates within the polygon's steps gives that pixel (2853 such pixels of 3935 differing)"),
+    551: ("by a forced failure", "after op 20 (3Ch, a textured polygon) the Vulkan GPU's pixel (169, 48) is 0x205F, the original's is 0x301F: no move of the texture coordinates within the polygon's steps gives that pixel (1114 such pixels of 1348 differing)"),
+    582: ("by choice", "after op 38 (2Ch, a textured polygon) the Vulkan GPU's pixel (167, 0) is 0x44E7, the original's is 0x7C03: no move of the texture coordinates within the polygon's steps gives that pixel (9354 such pixels of 16345 differing)"),
+    627: ("by choice", "after op 23 (25h, a textured polygon) the Vulkan GPU's pixel (146, 202) is 0x0495, the original's is 0x14CA: no move of the texture coordinates within the polygon's steps gives that pixel (1847 such pixels of 2590 differing)"),
+    628: ("by choice", "after op 57 (27h, a textured polygon) the Vulkan GPU's pixel (151, 95) is 0x6C59, the original's is 0x263C: no move of the texture coordinates within the polygon's steps gives that pixel (6022 such pixels of 9313 differing)"),
+    639: ("by a forced failure", "after op 5 (2Dh, a textured polygon) the Vulkan GPU's pixel (306, 114) is 0x0000, the original's is 0x780D: no move of the texture coordinates within the polygon's steps gives that pixel (2110 such pixels of 2895 differing)"),
+    654: ("by a forced failure", "after op 5 (36h, a textured polygon) the Vulkan GPU's pixel (142, 157) is 0x2A4C, the original's is 0x268A: no move of the texture coordinates within the polygon's steps gives that pixel (327 such pixels of 395 differing)"),
+    694: ("by a forced failure", "after op 81 (2Ch, a textured polygon) the Vulkan GPU's pixel (118, 43) is 0x0000, the original's is 0xFCA0: no move of the texture coordinates within the polygon's steps gives that pixel (34027 such pixels of 34359 differing)"),
+    712: ("by choice", "after op 95 (3Eh, a textured polygon) the Vulkan GPU's pixel (193, 171) is 0x0000, the original's is 0x0060: no move of the texture coordinates within the polygon's steps gives that pixel (2 such pixels of 52 differing)"),
+    734: ("by choice", "after op 69 (2Fh, a textured polygon) the Vulkan GPU's pixel (225, 134) is 0xFBEA, the original's is 0xFFEF: no move of the texture coordinates within the polygon's steps gives that pixel (1759 such pixels of 1759 differing)"),
+    747: ("by a forced failure", "after op 67 (3Ch, a textured polygon) the Vulkan GPU's pixel (196, 0) is 0x4E21, the original's is 0x68E1: no move of the texture coordinates within the polygon's steps gives that pixel (28755 such pixels of 28755 differing)"),
+    855: ("by choice", "after op 24 (35h, a textured polygon) the class's share is outside the design's limit: 48 differing of 605 touched pixels in 12 commands so far (48 of 541 in this one), the limit is 30 permille plus 8 pixels"),
+    867: ("by choice", "after op 59 (34h, a textured polygon) the Vulkan GPU's pixel (215, 65) is 0x2566, the original's is 0x10E5: no move of the texture coordinates within the polygon's steps gives that pixel (1342 such pixels of 1629 differing)"),
+    1033: ("by choice", "after op 31 (2Dh, a textured polygon) the Vulkan GPU's pixel (251, 256) is 0x0000, the original's is 0xEDEA: no move of the texture coordinates within the polygon's steps gives that pixel (307 such pixels of 1217 differing)"),
+    1095: ("by choice", "after op 60 (2Eh, a textured polygon) the Vulkan GPU's pixel (175, 82) is 0x0000, the original's is 0x0BF2: no move of the texture coordinates within the polygon's steps gives that pixel (1046 such pixels of 1195 differing)"),
+    # The edge of a polygon with a vertex far outside the drawing area, one pixel: stream 20, a Gouraud quad (a vertex at
+    # (-518, -265)) leaves out a pixel the original draws; stream 986, the flat triangle of op 30 (class 21h, drawn to the bit by
+    # the design; a vertex at (-537, 15)) draws a pixel the original does not, found at the next whole comparison.
+    20: ("by a forced failure", "after op 20 (38h, a Gouraud polygon) the Vulkan GPU's pixel (76, 62) is 0x0000, the original's is 0x3D8C: a channel is more than 1 step away"),
+    986: ("by a forced failure", "before op 31 the Vulkan GPU's pixel (30, 69) is 0x6346, the original's is 0x0000, and no command the design tolerates a difference for has drawn since the last proof"),
+}
+SELF_READING = "and itself changes "
+
+
+def failed_streams(out):
+    """The streams a survey lists as failed: number -> its FAIL line."""
+    found = {}
+    for ln in out.splitlines():
+        m = re.match(r"gpuselect: FAIL stream (\d+), ", ln)
+        if m:
+            assert int(m.group(1)) not in found, ln
+            found[int(m.group(1))] = ln
+    return found
+
+
 @vulkan
 @pytest.mark.parametrize("shard", range(SHARDS))
 def test_random_streams_cut_at_any_word_equal_the_original_run(program, shard):
-    p = run(program, "streams", str(shard * STREAMS), str(STREAMS))
-    assert f"{STREAMS} streams, each changed by choice and by a forced failure: 0 differences" in p.stdout, p.stdout
+    # a survey: a stream that fails is listed with its small picture and the shard runs on; the status is then 1
+    p = run(program, "streams", str(shard * STREAMS), str(STREAMS), "survey", check=False)
+    expected = {s: why for s, why in EXPECTED_FAILURES.items() if shard * STREAMS <= s < (shard + 1) * STREAMS}
+    failed = failed_streams(p.stdout)
+    assert sorted(failed) == sorted(expected), "\n".join(failed.values()) or p.stdout[-3000:] + p.stderr[-3000:]
+    for s, (how, why) in expected.items():
+        assert failed[s].startswith(f"gpuselect: FAIL stream {s}, changed {how} (") and f"): {why}" in failed[s], failed[s]
+        assert (SELF_READING in failed[s]) == ("a textured polygon" in why) and "changes no pixel of either" not in failed[s], failed[s]
+    if expected:
+        assert p.returncode == 1 and "PASS" not in p.stdout, p.stdout[-3000:]
+        assert f"gpuselect: FAIL streams: {len(expected)} streams failed (listed above)" in p.stdout, p.stdout[-3000:]
+    else:
+        assert p.returncode == 0 and "gpuselect: PASS streams" in p.stdout, p.stdout[-3000:] + p.stderr[-3000:]
+    assert f"{STREAMS} streams, each changed by choice and by a forced failure: {len(expected)} differences" in p.stdout, p.stdout[-3000:]
     cut = [ln for ln in p.stdout.splitlines() if ln.startswith("gpuselect: second cut:")][0]
     n = [int(v) for v in re.findall(r" (\d+)", cut)]
     assert sum(n[:4]) == STREAMS and min(n) > 0, cut      # every kind of cut, an upload half sent and a read half done occurred
-    # every comparison came before any pixel was taken from the original run, and none was taken outside a drawn box
-    first = [ln for ln in p.stdout.splitlines() if ln.startswith("gpuselect: compared first:")][0]
-    assert int(re.search(r"(\d+) comparisons", first).group(1)) >= STREAMS and first.endswith("anywhere else: 0"), first
+    strict_lines(p.stdout)
     cancelled = [ln for ln in p.stdout.splitlines() if ln.startswith("gpuselect: uploads cancelled in the middle")][0]
     assert int(cancelled.rsplit(" ", 1)[1]) >= 20, cancelled
+
+
+def strict_lines(out):
+    """The strict comparison's three lines: every class of command that is not drawn to the bit was judged, a pixel was taken from
+    the original run only after its proof, and every other comparison tolerated nothing."""
+    lines = [ln for ln in out.splitlines() if ln.startswith("gpuselect: strict: ")]
+    judged = [int(v) for v in re.findall(r"(\d+) (?:Gouraud|textured|in a known gap)", lines[0])]
+    differed = [int(v) for v in re.search(r"with a difference: (\d+), (\d+), (\d+)$", lines[0]).groups()]
+    assert len(judged) == 3 and min(judged) > 0 and all(d <= j for d, j in zip(differed, judged)), lines[0]
+    assert "each after its proof" in lines[1] and lines[1].endswith("anywhere else: 0"), lines[1]
+    taken = [int(v) for v in re.findall(r"(\d+) in ", lines[1])]
+    assert len(taken) == 3 and all((t > 0) == (d > 0) for t, d in zip(taken, differed)), lines[:2]
+    exact = [int(v) for v in re.findall(r"(\d+) before", lines[2])]
+    assert len(exact) == 2 and min(exact) > 0, lines[2]
+    assert "textured rectangles" in lines[3] and int(lines[3].rsplit(" ", 1)[1]) > 0, lines[3]
+    return judged, differed, taken
+
+
+# The negative controls of the strict comparison (tests/pc_gpuselect.c, case_control): what is wrong in the Vulkan VRAM and the
+# reason the test must give. Each fails before one pixel is written over.
+CONTROLS = {
+    "missing": ": a channel is more than 1 step away",
+    "share": "(30h, a Gouraud polygon) the class's share is outside the design's limit: ",
+    "far": ": a channel is more than 1 step away",
+    "mask": ": the mask bit differs",
+    "beside": "(30h, a Gouraud polygon) the Vulkan GPU's pixel (119, 109) is 0x4211, the original's is 0x4210, and the command does not cover that pixel",
+    "wrap": "the Vulkan GPU's pixel (500, 400) is 0x7C1F, the original's is 0x0000, and no command the design tolerates a difference for has drawn since the last proof",
+}
+
+
+@vulkan
+def test_the_controls_stream_passes_when_nothing_is_wrong(program):
+    p = run(program, "control", "none")
+    assert "gpuselect: control:" not in p.stdout and "gpuselect: PASS control none" in p.stdout, p.stdout
+    lines = [ln for ln in p.stdout.splitlines() if ln.startswith("gpuselect: strict: ")]
+    assert ": 2 Gouraud polygons, 0 textured polygons, 0 in a known gap" in lines[0], lines[0]
+    assert lines[2].endswith("2 before a change or a read, 2 before a command that is not drawn to the bit"), lines[2]
+
+
+@vulkan
+@pytest.mark.parametrize("name", sorted(CONTROLS))
+def test_a_difference_the_design_does_not_allow_stops_the_test_before_a_pixel_is_written(program, name):
+    p = run(program, "control", name, check=False)
+    out = p.stdout.splitlines()
+    fail = [ln for ln in out if ln.startswith("gpuselect: FAIL")]
+    assert p.returncode == 1 and "PASS" not in p.stdout and len(fail) == 1, p.stdout + p.stderr
+    assert out.count("gpuselect: control: the Vulkan VRAM made wrong after op %d" % (2 if name == "wrap" else 1)) == 1, p.stdout
+    assert fail[0].startswith("gpuselect: FAIL stream 0, changed by choice ") and CONTROLS[name] in fail[0], fail[0]
+    if name == "share":     # every pixel of the triangle is near and covered: only the share says no
+        n = [int(v) for v in re.search(r": (\d+) differing of (\d+) touched pixels in 1 commands", fail[0]).groups()]
+        assert n[0] == n[1] > 1000 and "the limit is 15 permille plus 8 pixels" in fail[0], fail[0]
+    if name != "wrap":      # (in `wrap` the triangle before the copy may have had its proven pixels taken)
+        assert fail[0].endswith("pixels written over before this, in the whole run: 0"), fail[0]
+    if name == "wrap":      # the copy's own two pixels, (1023, 20) and (0, 20), are not what fails
+        assert "(1023, 20)" not in fail[0] and "(0, 20)" not in fail[0], fail[0]
 
 
 @vulkan
@@ -312,17 +424,18 @@ def test_the_mutant_that_drops_a_cancelled_upload_fails_all_three(cancel_mutant)
     assert p.returncode == 1 and "gpuselect: FAIL GP1(01h) in an upload" in p.stdout and "PASS" not in p.stdout, p.stdout + p.stderr
     p = run(cancel_mutant, "cuts", "0", str(CUT_STREAMS), check=False)
     assert p.returncode == 1 and "gpuselect: FAIL stream" in p.stdout and "PASS" not in p.stdout, p.stdout + p.stderr
-    p = run(cancel_mutant, "streams", "0", str(STREAMS), check=False)
-    assert p.returncode == 1 and "gpuselect: FAIL stream" in p.stdout and "PASS" not in p.stdout, p.stdout + p.stderr
+    p = run(cancel_mutant, "streams", "0", str(STREAMS), "survey", check=False)     # a stream that is not an expected failure fails
+    assert p.returncode == 1 and set(failed_streams(p.stdout)) - set(EXPECTED_FAILURES) and "PASS" not in p.stdout, p.stdout[-3000:] + p.stderr[-3000:]
 
 
 @vulkan
 def test_the_mutant_that_does_not_carry_the_texture_page_fails_both(mutant):
     p = run(mutant, "carry", check=False)
     assert p.returncode == 1 and "gpuselect: FAIL line" in p.stdout and "PASS" not in p.stdout, p.stdout + p.stderr
-    p = run(mutant, "streams", "0", str(STREAMS), check=False)
-    assert p.returncode == 1 and "gpuselect: FAIL stream" in p.stdout and "first difference after op" in p.stdout, p.stdout + p.stderr
-    assert "PASS" not in p.stdout, p.stdout
+    p = run(mutant, "streams", "0", str(STREAMS), "survey", check=False)
+    new = {s: ln for s, ln in failed_streams(p.stdout).items() if s not in EXPECTED_FAILURES}
+    assert p.returncode == 1 and any("first difference after op" in ln for ln in new.values()), p.stdout[-3000:] + p.stderr[-3000:]
+    assert "PASS" not in p.stdout, p.stdout[-3000:]
 
 
 @vulkan
