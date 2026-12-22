@@ -2655,11 +2655,13 @@ def unmeasured_lint_lines(report, task, repo):
             text = path.read_text(errors="replace")
             fields, _ = checksummary.read_header(text)
             if text.startswith(checksummary.HEADER):
-                retained.add(checksummary.check_name(fields.get("check")))
+                name = checksummary.check_name(fields.get("check"))
+                if name:
+                    retained.add(re.split(r"[- ]", name, maxsplit=1)[0])
             else:
                 for prefix in checksummary.record_prefixes(task):
                     if path.name.startswith(prefix):
-                        retained.add(re.split(r"[-.]", path.name[len(prefix):], 1)[0])
+                        retained.add(re.split(r"[-.]", path.name[len(prefix):], maxsplit=1)[0])
     warns = []
     with open(report, encoding="utf-8", errors="replace") as fh:
         lines = fh.read().splitlines()

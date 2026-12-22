@@ -1044,6 +1044,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane8 | m7-evidname20a r1: tools/filenames.py, tools/checksummary.py, tools/commitgate.py, tools/reportlint.py, tools/mjs/gateplan.py, tools/mjs/reportlint_job.py, tools/mjs/verdicts.py, tools/mjs/run.py, tools/mjs/namepreflight_job.py, tools/mjs/fnlcensus_job.py, tools/mjs/portable_pytest.py, tools/renamescope.py, tests/test_filenames.py, tests/test_mjs_contract.py, tests/test_mjs_portable.py, local test: lane tip (orchestrator); tests/test_codesnap.py | released |
 | lane8 | m7-evidname20afix1 r1: tools/checksummary.py tools/namepreflight.py tests/test_filenames.py docs/commands/reports.md docs/commands/mjs.md | live |
 | lane8 | m7-evidname20afix2 r1: tools/checksummary.py tools/namepreflight.py tests/test_filenames.py docs/commands/reports.md | live |
+| lane8 | m7-evidname20afix2 r1: tools/checksummary.py tools/namepreflight.py tests/test_filenames.py docs/commands/reports.md | released |
 
 ## Coordination point: `game_80037534.c`
 
