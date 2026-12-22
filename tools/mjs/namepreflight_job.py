@@ -128,6 +128,10 @@ def plan(a, snapshot=None):
            "tips_in_snapshot": isinstance(state, dict), "files": [str(p)[1:] for p in reports],
            "unstaged_reports": skipped, "report_map": mapping, "missing_reports": missing,
            "publish": shared.PUBLISH_FORMAT}
+    # Before the key (m7-mirrorpush1fix1): master, the own branch, BASE and TIP must be accepted; another lane the hook
+    # refuses is recorded as excluded with its reason; the tool revision is a parent publish shows the hook.
+    shared.settle(job, required=[integration, branch], must={"BASE": base, "TIP": tip},
+                  also={"the tool revision": job["tool"]})
     # The key leaves out the snapshot's time: the same state, range and refs are the same job (MJS --key), not a second copy.
     digest = hashlib.sha256(json.dumps({k: v for k, v in job.items() if k != "taken"}, sort_keys=True).encode())
     digest.update(blob)
@@ -159,21 +163,10 @@ def publish(job, stats=None):
     """Publish master (at the named sha), the lane refs, BASE, TIP and the tool revision under the job's ONE private ref,
     with at most one push (tools/mjs/mirrorpush.py, m7-mirrorpush1). Master, the own branch, BASE, TIP and the tool must
     go; another lane the share's pre-push hook refuses is left out with a note (the job's `lane refs:` line then lacks
-    it). -> the image tag."""
-    import mirrorpush
-    needed = (job["integration"], job["branch"])
-    must = {name: sha for name, sha in job["heads"].items() if name in needed}
-    must.update({"BASE": job["base"], "TIP": job["tip"], "the tool revision": job["tool"]})
-    optional = {name: sha for name, sha in job["heads"].items() if name not in needed}
-    try:
-        mirrorpush.bring(job["tree"], job["tool"], TOOL_REPO)
-        _bundle, left_out = mirrorpush.publish(job["tree"], mjsrun.SHARE, job["ref"], must, optional, mjsrun.submit_lock,
-                                               stats)
-    except mirrorpush.PublishError as error:
-        raise shared.Refused(f"{error}; nothing submitted") from error
-    for name in left_out:
-        print(f"namepreflight-job: note: {job['ref']}/heads/{name} not published (pre-push hook); the job has no such branch",
-              file=sys.stderr)
+    it and a `namepreflight-job: branch ... excluded` line names it). What goes is job["bundle"], decided in plan
+    (shared.settle). -> the image tag."""
+    shared.publish_bundle(job, stats, TOOL_REPO)
+    shared.excluded_notes(job, "namepreflight-job")
     return mjsrun.image_tag()
 
 
@@ -259,6 +252,7 @@ def main(argv=None):
             print(f"namepreflight-job: dry run key={key} master={job['master_rev']} range={job['base'][:10]}..{job['tip'][:10]} "
                   f"tool={job['tool'][:10]} reports={len(inputs)} unstaged={len(job['unstaged_reports'])}")
             print("lane refs: " + ", ".join(f"{n} {s[:10]}" for n, s in job["heads"].items()))
+            shared.excluded_notes(job, "namepreflight-job")
             return 0
         STAGE_ROOT.mkdir(parents=True, exist_ok=True)
         shared.STAGE_ROOT = STAGE_ROOT

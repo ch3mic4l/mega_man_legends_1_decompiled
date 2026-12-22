@@ -1,5 +1,8 @@
 """tools/mjs/mirrorpush.py (m7-mirrorpush1): a lint job's commits reach the job mirror with at most ONE push under ONE ref,
 the pre-push hook's check runs locally first (outside the submit lock), and the job rebuilds exactly the published branches.
+m7-mirrorpush1fix1: job.json records every planned branch as kept or excluded (with the hook's reason) and the job checks the
+fetched commit against that record first: a changed sha, a branch missing by mistake or an ordinary commit in the bundle's
+place is an MJS GAP with no verdict; a branch the hook refused runs and is named.
 Fixtures are throwaway git repositories under tmp_path; nothing here touches /mjs or MJS."""
 from contextlib import contextmanager
 import os
@@ -111,14 +114,27 @@ def refs(mirror):
     return dict(line.split() for line in out.splitlines())
 
 
-def job_heads(repo, ref, heads):
-    """The job side as the entries run it (the text they carry), in a fresh clone. -> {name: sha}."""
+def job_of(repo, ref, heads, must=None, required=()):
+    """job.json's publication part as a helper's plan makes it: the record of `decide`, then the ref."""
+    record = mp.decide(repo.tree, repo.share, heads, required, {"HEAD": repo.head} if must is None else must)
+    return {"ref": ref, "heads": dict(heads), "bundle": record}
+
+
+def published(repo, ref, heads, monkeypatch=None, lock=None):
+    """Decide and push as a helper does. -> the job dict."""
+    job = job_of(repo, ref, heads)
+    mp.push(repo.tree, repo.share, ref, job["bundle"]["parents"], lock or Counter(monkeypatch).lock)
+    return job
+
+
+def job_heads(repo, job):
+    """The job side as the entries run it (the text they carry), in a fresh clone. -> ({name: sha} kept, excluded)."""
     scope = {}
     exec(mp.BUNDLE_HEADS, scope)
-    clone = repo.tmp / ("clone-" + ref.rsplit("/", 1)[-1])
+    clone = repo.tmp / f"clone-{len(list(repo.tmp.glob('clone-*')))}"
     clone.mkdir()
     git(clone, "init", "-q")
-    return scope["bundle_heads"](clone, ref, heads, "file://" + str(repo.mirror))
+    return scope["bundle_heads"](clone, job, "file://" + str(repo.mirror))
 
 
 # ---- the 70-branch fixture: pushes and refs ------------------------------------------------------------------------------
@@ -138,10 +154,11 @@ def test_70_branches_are_one_push_and_one_ref(repo, monkeypatch):
     assert refs(repo.mirror) == {"refs/mjs/reportlint-k1": bundle} and stats["refs"] == 1
     parents = set(git(repo.mirror, "rev-list", "--parents", "-n", "1", bundle).split()[1:])
     assert parents == {repo.head, *heads.values()} - {heads["lane07"], heads["lane41"]}
-    assert job_heads(repo, "refs/mjs/reportlint-k1", heads) == {n: s for n, s in heads.items() if n not in ("lane07", "lane41")}
     # every hook run but the real push's own came before the lock was taken
     assert count.events.index("lock") > max(i for i, e in enumerate(count.events) if e == "hook")
     assert count.events[count.events.index("lock"):] == ["lock", "push", "unlock"]
+    kept, excluded = job_heads(repo, job_of(repo, "refs/mjs/reportlint-k1", heads))
+    assert kept == {n: s for n, s in heads.items() if n not in ("lane07", "lane41")} and set(excluded) == {"lane07", "lane41"}
 
 
 def test_a_second_job_of_the_same_commits_pushes_nothing_and_takes_no_lock(repo, monkeypatch):
@@ -153,7 +170,7 @@ def test_a_second_job_of_the_same_commits_pushes_nothing_and_takes_no_lock(repo,
     bundle, left = mp.publish(repo.tree, repo.share, "refs/mjs/namepreflight-k2", {"HEAD": repo.head}, heads, count.lock, stats)
     assert (count.pushes, count.locks, left) == (1, 1, []) and stats == {"pushes": 0, "refs": 1, "lock_s": 0.0, "hook_runs": 1}
     assert refs(repo.mirror) == {"refs/mjs/reportlint-k1": bundle, "refs/mjs/namepreflight-k2": bundle}
-    assert job_heads(repo, "refs/mjs/namepreflight-k2", heads) == heads
+    assert job_heads(repo, job_of(repo, "refs/mjs/namepreflight-k2", heads)) == (heads, {})
 
 
 def test_the_hook_runs_before_a_skipped_push_too(repo, monkeypatch):
@@ -164,7 +181,8 @@ def test_the_hook_runs_before_a_skipped_push_too(repo, monkeypatch):
     (repo.tree / ".git/refused.txt").write_text(heads["lane02"] + "\n")
     _bundle, left = mp.publish(repo.tree, repo.share, "refs/mjs/b", {"HEAD": repo.head}, heads, count.lock)
     assert left == ["lane02"] and count.pushes == 1
-    assert job_heads(repo, "refs/mjs/b", heads) == {n: s for n, s in heads.items() if n != "lane02"}
+    kept, excluded = job_heads(repo, job_of(repo, "refs/mjs/b", heads))
+    assert kept == {n: s for n, s in heads.items() if n != "lane02"} and list(excluded) == ["lane02"]
 
 
 def test_the_real_push_runs_the_git_hook(repo, monkeypatch):
@@ -345,34 +363,164 @@ def test_entries_carry_the_job_side_text():
     assert indented in (ROOT / "tools/mjs/fnlcensus_job.py").read_text()
 
 
-def test_job_branches_come_from_the_bundle_not_from_job_json(repo, monkeypatch):
-    """The branch set is checked against the bundle's parents (the mirror), not taken from job.json alone: a name whose sha
-    job.json has wrong, or adds, gets no branch."""
+GAP = "bundle-heads: MJS GAP: .*no lint verdict"
+
+
+def test_the_job_gets_the_kept_branches_and_the_excluded_ones_by_name(repo, monkeypatch):
+    """A branch the hook refused: the job runs, has the other branches, and is handed the refused one with its sha and the
+    hook's own reason (the entries print it in the lint's output)."""
+    heads = branches(repo.tree, 5)
+    (repo.tree / ".git/refused.txt").write_text(heads["lane03"] + "\n")
+    set_hook(repo.tree, HOOK.replace("exit $status", '[ $status = 0 ] || echo "fixture: layout rule refuses a tip" >&2\n'
+                                                     "exit $status"))
+    job = published(repo, "refs/mjs/a", heads, monkeypatch)
+    kept, excluded = job_heads(repo, job)
+    assert kept == {n: s for n, s in heads.items() if n != "lane03"}
+    assert excluded == {"lane03": {"sha": heads["lane03"],
+                                   "reason": "pre-push hook exit 1: fixture: layout rule refuses a tip"}}
+    assert set(job["bundle"]["kept"]) | set(job["bundle"]["excluded"]) == set(heads)
+
+
+def test_one_changed_planned_sha_is_a_gap(repo, monkeypatch):
+    """The review's case: one planned lane sha changed in job.json. Before, the other branches came back as if nothing were
+    wrong; now each place the sha could be changed (the planned map, the kept map, both, the parents too) is a GAP."""
     heads = branches(repo.tree, 3)
-    mp.publish(repo.tree, repo.share, "refs/mjs/a", {"HEAD": repo.head}, heads, Counter(monkeypatch).lock)
-    wrong = {**heads, "lane01": repo.head[::-1], "extra": "2" * 40}
-    assert job_heads(repo, "refs/mjs/a", wrong) == {"lane00": heads["lane00"], "lane02": heads["lane02"]}
+    job = published(repo, "refs/mjs/a", heads, monkeypatch)
+    assert job_heads(repo, job) == (heads, {})                                   # the control: unchanged, it runs
+    other = repo.head[::-1]
+    planned = {**job, "heads": {**heads, "lane01": other}}
+    with pytest.raises(SystemExit, match=GAP):
+        job_heads(repo, planned)
+    record = {**job["bundle"], "kept": {**job["bundle"]["kept"], "lane01": other}}
+    with pytest.raises(SystemExit, match=GAP):
+        job_heads(repo, {**job, "bundle": record})
+    with pytest.raises(SystemExit, match="lane01 .* is not a planned parent"):
+        job_heads(repo, {**planned, "bundle": record})
+    parents = sorted(set(job["bundle"]["parents"]) - {heads["lane01"]} | {other})
+    with pytest.raises(SystemExit, match="its parents are not exactly the 4 planned commits"):
+        job_heads(repo, {**planned, "bundle": {**record, "parents": parents}})
+
+
+@pytest.mark.parametrize("change", ["dropped", "added", "moved to excluded", "excluded without a reason", "no record",
+                                    "kept and excluded"])
+def test_a_branch_missing_or_extra_by_mistake_is_a_gap(repo, monkeypatch, change):
+    """Every planned branch is kept or excluded with the hook's reason, and nothing else is: an omission is never read as
+    an exclusion."""
+    heads = branches(repo.tree, 3)
+    job = published(repo, "refs/mjs/a", heads, monkeypatch)
+    record = {k: dict(v) if isinstance(v, dict) else list(v) for k, v in job["bundle"].items()}
+    if change == "dropped":
+        del record["kept"]["lane02"]
+    elif change == "added":
+        record["kept"]["extra"] = heads["lane00"]
+    elif change == "moved to excluded":
+        record["excluded"]["lane02"] = {"sha": repo.head, "reason": "made up"}
+        del record["kept"]["lane02"]
+    elif change == "excluded without a reason":
+        record["excluded"]["lane02"] = {"sha": record["kept"].pop("lane02"), "reason": ""}
+    elif change == "kept and excluded":
+        record["excluded"]["lane02"] = {"sha": heads["lane02"], "reason": "made up"}
+    with pytest.raises(SystemExit, match=GAP):
+        job_heads(repo, {**job, "bundle": None if change == "no record" else record})
+
+
+def test_an_ordinary_commit_in_place_of_the_bundle_is_a_gap(repo, monkeypatch):
+    """The review's second case: the job's ref points at an ordinary commit with a parent (before: accepted as a bundle).
+    Three stand-ins, each with exactly the planned parents: a commit with a real tree, one with the empty tree under
+    another identity, and (the control) the bundle itself."""
+    heads = branches(repo.tree, 2)
+    job = job_of(repo, "refs/mjs/a", heads)
+    parents = [a for p in job["bundle"]["parents"] for a in ("-p", p)]
+    ordinary = git(repo.tree, "commit-tree", git(repo.tree, "rev-parse", "HEAD^{tree}"), *parents, "-m", "a merge")
+    plant(repo, ordinary, "refs/mjs/a")
+    with pytest.raises(SystemExit, match="MJS GAP: refs/mjs/a is not a bundle commit .an ordinary commit"):
+        job_heads(repo, job)
+    empty = git(repo.tree, "hash-object", "-t", "tree", "-w", "--stdin", stdin="")
+    plant(repo, git(repo.tree, "commit-tree", empty, *parents, "-m", mp.MESSAGE), "refs/mjs/b")
+    with pytest.raises(SystemExit, match="MJS GAP: refs/mjs/b is not a bundle commit"):
+        job_heads(repo, {**job, "ref": "refs/mjs/b"})
+    plant(repo, heads["lane00"], "refs/mjs/c")                                   # a lane tip itself: one parent, real tree
+    with pytest.raises(SystemExit, match="MJS GAP: refs/mjs/c is not a bundle commit"):
+        job_heads(repo, {**job, "ref": "refs/mjs/c"})
+    plant(repo, mp.bundle_commit(["-C", str(repo.tree)], job["bundle"]["parents"]), "refs/mjs/d")
+    assert job_heads(repo, {**job, "ref": "refs/mjs/d"}) == (heads, {})
+
+
+def test_a_bundle_of_other_commits_is_a_gap(repo, monkeypatch):
+    """A true bundle commit whose parents are not the planned ones (one more, one fewer) is not this job's bundle."""
+    heads = branches(repo.tree, 3)
+    job = job_of(repo, "refs/mjs/a", heads)
+    more = [*job["bundle"]["parents"], *branches(repo.tree, 1, "late").values()]
+    for ref, shas in (("refs/mjs/a", job["bundle"]["parents"][:-1]), ("refs/mjs/b", more)):
+        plant(repo, mp.bundle_commit(["-C", str(repo.tree)], shas), ref)
+        with pytest.raises(SystemExit, match="its parents are not exactly the 4 planned commits"):
+            job_heads(repo, {**job, "ref": ref})
+
+
+def test_the_job_side_identity_is_the_publisher_s(repo):
+    """The text the entries carry names the bundle's identity itself (it cannot import this module): it must be IDENT's."""
+    who = f"{mp.IDENT['GIT_AUTHOR_NAME']} <{mp.IDENT['GIT_AUTHOR_EMAIL']}> {mp.IDENT['GIT_AUTHOR_DATE']}"
+    assert f'who = "{who}"' in mp.BUNDLE_HEADS
+    assert who == f"{mp.IDENT['GIT_COMMITTER_NAME']} <{mp.IDENT['GIT_COMMITTER_EMAIL']}> {mp.IDENT['GIT_COMMITTER_DATE']}"
 
 
 @pytest.mark.parametrize("count", [1, 2])
 def test_bundle_line_forms_accepted(repo, monkeypatch, count):
-    """`git rev-list --parents -n 1`: `<commit> <parent>` and `<commit> <parent> <parent>...` are bundles."""
+    """A bundle of one parent and of several are both bundles."""
     heads = branches(repo.tree, count)
+    job = job_of(repo, "refs/mjs/a", heads, must={})
     plant(repo, mp.bundle_commit(["-C", str(repo.tree)], heads.values()), "refs/mjs/a")
-    assert job_heads(repo, "refs/mjs/a", heads) == heads
+    assert job_heads(repo, job) == (heads, {})
 
 
 def test_a_ref_that_is_no_bundle_is_refused(repo):
-    """`<commit>` alone (a root commit: no parents) is not a bundle: the job stops."""
+    """A root commit (no parents) is not a bundle: the job stops."""
     plant(repo, repo.head, "refs/mjs/a")
-    with pytest.raises(SystemExit, match="not a bundle commit"):
-        job_heads(repo, "refs/mjs/a", {"master": repo.head})
+    with pytest.raises(SystemExit, match="MJS GAP: refs/mjs/a is not a bundle commit"):
+        job_heads(repo, job_of(repo, "refs/mjs/a", {"master": repo.head}))
 
 
 def test_a_missing_ref_fails_the_job(repo):
     git(repo.tree, "init", "-q", "--bare", repo.mirror)
     with pytest.raises(subprocess.CalledProcessError):
-        job_heads(repo, "refs/mjs/none", {"master": repo.head})
+        job_heads(repo, job_of(repo, "refs/mjs/none", {"master": repo.head}))
+
+
+def test_decide_records_every_planned_branch_and_pushes_nothing(repo, monkeypatch):
+    """`decide` alone: the record, required names and labels, and no push, lock or mirror."""
+    heads = branches(repo.tree, 6)
+    (repo.tree / ".git/refused.txt").write_text(heads["lane02"] + "\n" + heads["lane05"] + "\n")
+    count = Counter(monkeypatch)
+    record = mp.decide(repo.tree, repo.share, heads, ["lane00"], {"HEAD": repo.head}, {"the linter revision": "9" * 40})
+    assert set(record["kept"]) == {"lane00", "lane01", "lane03", "lane04"} and set(record["excluded"]) == {"lane02", "lane05"}
+    assert all(left["sha"] == heads[name] and left["reason"].startswith("pre-push hook exit 1")
+               for name, left in record["excluded"].items())
+    assert record["parents"] == sorted({repo.head, "9" * 40, *record["kept"].values()})   # the unchecked parent is planned
+    assert (count.pushes, count.locks) == (0, 0) and not repo.mirror.exists()
+    assert mp.decide(repo.tree, repo.share, heads, ["lane00"], {"HEAD": repo.head}) == \
+        mp.decide(repo.tree, repo.share, heads, ["lane00"], {"HEAD": repo.head})          # the same set, the same record
+    with pytest.raises(mp.PublishError, match="refused lane02"):
+        mp.decide(repo.tree, repo.share, heads, ["lane02"])
+    (repo.tree / ".git/refused.txt").write_text(repo.head + "\n")
+    with pytest.raises(mp.PublishError, match="refused HEAD"):
+        mp.decide(repo.tree, repo.share, heads, [], {"HEAD": repo.head})
+
+
+def test_a_late_parent_is_shown_to_the_hook_before_the_push(repo, monkeypatch):
+    """The linter revision (not in the tree at plan time) is a planned parent; `push` shows it to the hook first."""
+    heads = branches(repo.tree, 2)
+    late = branches(repo.tree, 1, "tool")["tool00"]
+    record = mp.decide(repo.tree, repo.share, heads, also={"the linter revision": late})
+    (repo.tree / ".git/refused.txt").write_text(late + "\n")
+    count = Counter(monkeypatch)
+    with pytest.raises(mp.PublishError, match="refused the linter revision"):
+        mp.push(repo.tree, repo.share, "refs/mjs/a", record["parents"], count.lock, late={"the linter revision": late})
+    assert count.pushes == 0 and not refs(repo.mirror)
+    with pytest.raises(mp.PublishError, match="not a parent of the planned bundle"):
+        mp.push(repo.tree, repo.share, "refs/mjs/a", record["parents"], count.lock, late={"x": repo.head})
+    (repo.tree / ".git/refused.txt").write_text("")
+    mp.push(repo.tree, repo.share, "refs/mjs/a", record["parents"], count.lock, late={"the linter revision": late})
+    assert count.pushes == 1 and list(refs(repo.mirror)) == ["refs/mjs/a"]
 
 
 # ---- the publishers that use it ------------------------------------------------------------------------------------------
@@ -389,10 +537,16 @@ def test_reportlint_publish_is_one_push_one_ref_with_notes(repo, monkeypatch, ca
     monkeypatch.setattr(mjsrun, "image_tag", lambda: "localhost/mml-job:test")
     monkeypatch.setattr(rj, "ROOT", repo.tree)
     count = Counter(monkeypatch)
-    assert rj.publish(lint_job(repo, heads)) == "localhost/mml-job:test"
+    job = lint_job(repo, heads)
+    rj.settle(job)
+    assert rj.publish(job) == "localhost/mml-job:test"
     assert count.pushes == 1 and list(refs(repo.mirror)) == ["refs/mjs/reportlint-k"]
     err = capsys.readouterr().err
-    assert err.count("not published") == 1 and "refs/heads/lane33 not published" in err
+    assert err.count("not published") == 1 and f"refs/heads/lane33 {heads['lane33']} not published" in err
+    kept, excluded = job_heads(repo, job)                                        # the job: runs, and is told the name
+    assert set(kept) == set(heads) - {"lane33"} and list(excluded) == ["lane33"]
+    with pytest.raises(rj.Refused, match="no publication record"):
+        rj.publish(lint_job(repo, heads))
 
 
 def test_reportlint_publish_refuses_the_own_branch(repo, monkeypatch):
@@ -402,7 +556,7 @@ def test_reportlint_publish_refuses_the_own_branch(repo, monkeypatch):
     monkeypatch.setattr(rj, "ROOT", repo.tree)
     count = Counter(monkeypatch)
     with pytest.raises(rj.Refused, match="refused HEAD .*nothing submitted"):
-        rj.publish(lint_job(repo, heads))
+        rj.settle(lint_job(repo, heads))
     assert count.pushes == 0 and not refs(repo.mirror)
 
 
@@ -415,12 +569,17 @@ def test_namepreflight_publish_is_one_push_one_ref(repo, monkeypatch, capsys):
     count = Counter(monkeypatch)
     job = {"tree": str(repo.tree), "integration": "master", "branch": "lane00", "heads": heads, "base": repo.head,
            "tip": heads["lane00"], "tool": repo.head, "ref": "refs/mjs/namepreflight-k"}
+    settle = lambda j: rj.settle(j, required=["master", "lane00"], must={"BASE": j["base"], "TIP": j["tip"]},  # noqa: E731
+                                 also={"the tool revision": j["tool"]})
+    settle(job)
     assert nj.publish(job) == "localhost/mml-job:test"
     assert count.pushes == 1 and list(refs(repo.mirror)) == ["refs/mjs/namepreflight-k"]
-    assert "heads/lane33 not published" in capsys.readouterr().err
+    assert f"heads/lane33 {heads['lane33']} not published" in capsys.readouterr().err
+    kept, excluded = job_heads(repo, job)
+    assert set(kept) == set(heads) - {"lane33"} and list(excluded) == ["lane33"]
     (repo.tree / ".git/refused.txt").write_text(heads["master"] + "\n")
-    with pytest.raises(rj.Refused, match="refused master"):
-        nj.publish({**job, "ref": "refs/mjs/namepreflight-k2"})
+    with pytest.raises(rj.Refused, match="refused (BASE|master)"):
+        settle({**job, "ref": "refs/mjs/namepreflight-k2"})
 
 
 def test_gate_tips_take_the_lock_only_for_a_push(repo, monkeypatch, capsys):

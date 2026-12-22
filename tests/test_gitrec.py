@@ -155,7 +155,8 @@ def test_the_census_job_refuses_a_failed_publication(monkeypatch):
     def fail(*_a, **_k):
         raise mirrorpush.PublishError("git ls-remote exited 128")
     monkeypatch.setattr(mirrorpush, "bring", lambda *_a, **_k: None)
-    monkeypatch.setattr(mirrorpush, "publish", fail)
-    job = {"ref": "refs/mjs/x", "heads": {"x": "1" * 40}, "head": "1" * 40, "linter": "2" * 40, "tree": "."}
+    monkeypatch.setattr(mirrorpush, "push", fail)
+    job = {"ref": "refs/mjs/x", "heads": {"x": "1" * 40}, "head": "1" * 40, "linter": "2" * 40, "tree": ".",
+           "bundle": {"parents": ["1" * 40, "2" * 40], "kept": {"x": "1" * 40}, "excluded": {}, "late": {}}}
     with pytest.raises(fnlcensus_job.shared.Refused, match="git ls-remote exited 128; nothing submitted"):
         fnlcensus_job.publish(job)

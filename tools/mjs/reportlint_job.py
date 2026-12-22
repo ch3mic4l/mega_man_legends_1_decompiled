@@ -168,6 +168,7 @@ def plan(a):
            "files": [str(p)[1:] for p in inputs] + list(aliases), "aliases": aliases,
            "unchecked_evidence": sorted(map(str, omitted))}
     job["publish"] = PUBLISH_FORMAT
+    settle(job)         # before the key: the same key is the same publication record and the same bundle commit
     digest = hashlib.sha256(json.dumps(job, sort_keys=True).encode())
     for p in inputs:
         digest.update(p.read_bytes())
@@ -203,32 +204,60 @@ def stage(job, inputs, key):
     return folder, True
 
 
-def publish_bundle(job, stats=None):
-    """Publish the tree's branches, HEAD and the linter revision under the job's ONE private ref, with at most one push
-    (tools/mjs/mirrorpush.py: the hook's check runs locally first, outside the submit lock; no push at all when the mirror
-    holds the commits already). HEAD, the linter and the tree's own branch must go (Refused otherwise). -> the names of the
-    other branches the share's pre-push hook refuses: they are left out, the job sees no such branch."""
+def settle(job, required=None, must=None, also=None, stats=None):
+    """Decide, before the key and with no push, what the job's one ref is meant to hold, and record it as job["bundle"]
+    (tools/mjs/mirrorpush.py `decide`; m7-mirrorpush1fix1): every planned branch of job["heads"] as kept (name, sha) or
+    excluded (name, sha, the pre-push hook's reason), and the bundle's parents. The job's entry checks its fetched commit
+    against this record, so a branch missing by mistake is an MJS GAP there, never a branch quietly left out.
+    The defaults are a report lint's (and a census's): HEAD and the tree's own branch must be accepted (Refused
+    otherwise); the linter revision is a parent too, shown to the hook in publish_bundle (the tree may not hold it yet)."""
     import mirrorpush
-    import run  # tools/mjs/run.py: the share and its lock, as every MML submit uses them
-    must = {"HEAD": job["head"], "the linter revision": job["linter"]}
+    import run  # tools/mjs/run.py: the share, as every MML submit uses it
     own = job.get("branch")
-    if own and own in job["heads"]:
-        must["refs/heads/" + own] = job["heads"][own]
-    optional = {name: sha for name, sha in job["heads"].items() if name != own}
+    required = [own] if required is None and own else (required or [])
+    must = {"HEAD": job["head"]} if must is None else must
+    also = {"the linter revision": job["linter"]} if also is None else also
     try:
-        mirrorpush.bring(job["tree"], job["linter"], ROOT)      # the linter is the helper's own revision
-        _bundle, left_out = mirrorpush.publish(job["tree"], run.SHARE, job["ref"], must, optional, run.submit_lock, stats)
+        job["bundle"] = mirrorpush.decide(job["tree"], run.SHARE, job["heads"], required, must, also, stats)
     except mirrorpush.PublishError as error:
         raise Refused(f"{error}; nothing submitted") from error
-    return left_out
+    job["bundle"]["late"] = {label: sha for label, sha in also.items()
+                             if sha not in must.values() and sha not in job["heads"].values()}
+    return job["bundle"]
+
+
+def publish_bundle(job, stats=None, other=None):
+    """Publish what job["bundle"] (settle) says under the job's ONE private ref, with at most one push
+    (tools/mjs/mirrorpush.py: the hook's check ran locally in settle, outside the submit lock; no push at all when the
+    mirror holds the commits already). A parent the tree did not hold then (the linter revision, from the repository
+    OTHER, default the helper's own) is brought and shown to the hook now: Refused when it refuses. -> the names of the
+    branches the record excludes: the job sees no such branch and prints each one."""
+    import mirrorpush
+    import run  # tools/mjs/run.py: the share and its lock, as every MML submit uses them
+    record = job.get("bundle")
+    if not isinstance(record, dict):
+        raise Refused("the job has no publication record (settle did not run); nothing submitted")
+    try:
+        for sha in record["late"].values():
+            mirrorpush.bring(job["tree"], sha, other or ROOT)       # the linter is the helper's own revision
+        mirrorpush.push(job["tree"], run.SHARE, job["ref"], record["parents"], run.submit_lock, stats, record["late"])
+    except mirrorpush.PublishError as error:
+        raise Refused(f"{error}; nothing submitted") from error
+    return sorted(record["excluded"])
+
+
+def excluded_notes(job, prefix):
+    """One stderr note per branch the record excludes, with the hook's reason (the job's output names it too)."""
+    for name, left in sorted(job["bundle"]["excluded"].items()):
+        print(f"{prefix}: note: refs/heads/{name} {left['sha']} not published (the share's pre-push hook refused it: "
+              f"{left['reason']}); the job sees no such branch and says so", file=sys.stderr)
 
 
 def publish(job):
     """publish_bundle, with a note per branch left out. -> the image tag."""
     import run
-    for name in publish_bundle(job):
-        print(f"reportlint-job: note: refs/heads/{name} not published (the share's pre-push hook refused it); "
-              "the job sees no such branch", file=sys.stderr)
+    publish_bundle(job)
+    excluded_notes(job, "reportlint-job")
     return run.image_tag()
 
 
@@ -358,6 +387,7 @@ def main(argv=None):
         job, inputs, key = plan(a)
         if a.dry_run:
             print(f"reportlint-job: dry run key={key} tree={job['tree']} head={job['head']} linter={job['linter']}")
+            excluded_notes(job, "reportlint-job")
             for p in inputs:
                 print(f"reportlint-job: input {p}")
             return 0
