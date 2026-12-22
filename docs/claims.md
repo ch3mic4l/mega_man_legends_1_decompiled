@@ -1040,6 +1040,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane9 | m7-scenecrash1 r1: src/ovl/st06/cutscene_stage_step.c, src/pc/functest/st06_St06_cutscene_stage_step.c, local test: lane tip (orchestrator) | released |
 | lane9 | m7-interpkeys20a r1: include/pc_hooks.h src/main/pool_alloc.c src/main/pool_bearing.c src/main/actor_math.c src/main/world_draw.c src/main/model_jointed_unflagged.c src/main/camera.c src/main/game.c src/ovl/st00/stage_entry_and_intro_cues.c src/pc/features/interp/keys.c src/pc/features/interp/keys.h tests/interp_keys.c tests/test_interp_keys.py tests/interp_keys_game.py docs/design-2.0/interpolation.md | released |
 | lane9 | m7-interpkeys20afix1 r1: tests/interp_keys.c tests/interp_keys_game.py tests/test_interp_keys.py src/main/world_draw.c src/pc/features/interp/keys.c docs/design-2.0/interpolation.md; local test: lane tip (orchestrator) | live |
+| lane9 | m7-interpkeys20afix1 r1: tests/interp_keys.c tests/interp_keys_game.py tests/test_interp_keys.py src/main/world_draw.c src/pc/features/interp/keys.c docs/design-2.0/interpolation.md; local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
