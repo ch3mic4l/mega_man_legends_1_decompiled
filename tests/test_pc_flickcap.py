@@ -173,7 +173,7 @@ OUTPUTS = {
     "ramdump": (["--jev-log", f"{PAIRS}/j", "--jev-ramdump", "7"], "j.7.ram"),
     "snapindex": (["--no-audio", "--spu-snaps", "9", str(PAIRS)], "snaps.txt"),
     "snap": (["--no-audio", "--spu-snaps", "9", str(PAIRS)], "spuram-9.bin"),
-    "settings": (["--play", "--headless"], "mml-pc/config.ini"),
+    "settings": (["--play", "--headless"], "mml-pc/config-2.0.ini"),
 }
 # one option twice; and a settings file is no card image, which the card's own check refuses
 NO_PAIR = {("ramhash", "ramlines"), ("jev", "ramdump"), ("card", "settings")}
