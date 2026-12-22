@@ -497,6 +497,7 @@ int main(void) {
     program = tmp_path / "sdl_probe"
     p = run(["gcc", "-std=gnu17", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-DNON_MATCHING", "-Iinclude",
              "-Isrc/pc/runtime", "-Isrc/pc/sdl", f"-I{install}/include", source, "src/pc/sdl/video.c", "src/pc/sdl/pad_sdl.c",
+             "src/pc/sdl/video_vk.c", "src/pc/gpu/vk/present.c",
              "src/pc/sdl/app_identity.c", "src/pc/features/input/input.c",
              "-o", program, *shlex.split(flags.stdout)], cwd=ROOT)
     assert p.returncode == 0, p.stderr

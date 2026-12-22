@@ -37,10 +37,21 @@
 
 #define VKDEV_DECLARE(name) extern PFN_##name name;
 VKDEV_FUNCS(VKDEV_DECLARE)
+
+/* The further entry points of a device that shows its pictures on a window (vkdev_open_surface); they stay NULL while only
+ * vkdev_open has been called, whose instance has no surface extension. */
+#define VKDEV_SURFACE_FUNCS(X)                                                                                            \
+    X(vkCreateSemaphore) X(vkDestroySemaphore) X(vkEnumerateDeviceExtensionProperties) X(vkDestroySurfaceKHR)              \
+    X(vkGetPhysicalDeviceSurfaceSupportKHR) X(vkGetPhysicalDeviceSurfaceCapabilitiesKHR)                                   \
+    X(vkGetPhysicalDeviceSurfaceFormatsKHR) X(vkGetPhysicalDeviceSurfacePresentModesKHR) X(vkCreateSwapchainKHR)           \
+    X(vkDestroySwapchainKHR) X(vkGetSwapchainImagesKHR) X(vkAcquireNextImageKHR) X(vkQueuePresentKHR)
+
+VKDEV_SURFACE_FUNCS(VKDEV_DECLARE)
 #undef VKDEV_DECLARE
 
 typedef struct {
     VkInstance instance;
+    VkSurfaceKHR surface;       /* vkdev_open_surface only; destroyed by vkdev_close */
     VkPhysicalDevice physical;
     VkDevice device;
     VkQueue queue;
@@ -58,7 +69,20 @@ typedef struct {
  * loader, no device, the wished device not among the candidates, which are then listed). */
 int vkdev_open(VkDev *dev, VkFormat format, const char *want, char *err, size_t err_size);
 
-/* Destroys the device and the instance (the loader stays open for the program's life). Safe on a zeroed or failed VkDev. */
+/* The window a device must be able to show pictures on: the instance extensions its window system needs and the call that makes
+ * the surface (1, or 0 on failure). No window system's type is named here: the caller is src/pc/sdl/video_vk.c, or a test. */
+typedef struct {
+    const char *const *extensions;
+    u32 extension_count;
+    int (*make_surface)(void *user, VkInstance instance, VkSurfaceKHR *surface);
+    void *user;
+} VkDevWindow;
+
+/* vkdev_open with a surface: the instance gets the window's extensions, dev->surface is made, a candidate must also have
+ * VK_KHR_swapchain and a graphics queue that can present to the surface, and the device is made with that extension. */
+int vkdev_open_surface(VkDev *dev, VkFormat format, const char *want, const VkDevWindow *window, char *err, size_t err_size);
+
+/* Destroys the device, the surface and the instance (the loader stays open for the program's life). Safe on a zeroed or failed VkDev. */
 void vkdev_close(VkDev *dev);
 
 /* The index of a memory type among `type_bits` with all of `flags`, or -1. */

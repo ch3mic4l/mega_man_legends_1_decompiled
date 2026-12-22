@@ -121,12 +121,13 @@ SELFTEST_NAME = "pc_selftest"
 GPUTEST_NAME = "pc_gputest"
 GPUSOFT_NAME = "pc_gpusoft"
 # the 2.0 Vulkan renderer (docs/design-2.0/renderer-plan.md, "Build ground"): opt-in, `MML_VK=1` in the environment. Without it
-# src/pc/gpu/vk/ compiles to empty objects (no Vulkan header is needed by any build) and the comparison harness is not built.
+# src/pc/gpu/vk/ compiles to empty objects, but for the presenter's "not in this build" answers (present.c): no Vulkan header is needed by
+# any build, and the comparison harness is not built.
 VK_SRC_DIR = "src/pc/gpu/vk/"
 GPUVK_DIR = "src/pc/gpuvk/"
 GPUVK_NAME = "pc_gpuvkcmp"
 VK_ENV = "MML_VK"
-VK_SHADERS = ("prim.vert", "prim.frag")
+VK_SHADERS = ("prim.vert", "prim.frag", "present.vert", "present.frag")
 GTETEST_NAME = "pc_gtetest"
 LIBGTETEST_NAME = "pc_libgtetest"
 SNDTEST_NAME = "pc_sndtest"
