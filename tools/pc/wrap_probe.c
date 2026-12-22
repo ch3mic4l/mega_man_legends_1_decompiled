@@ -5,7 +5,7 @@
  * WRAP_OUT=FILE      the report (a `%` in it becomes the process number)
  * WRAP_SHADOW=on|same|none   the second GPU: with the fix; as the game's own (the tool's control: no difference); left out
  * WRAP_HASH=1        one line per pass: the hash of the RAM image and of the VRAM; every run ends with both, chained over all passes, and the
- *                    second GPU's (`second`; the game's own when it is left out)
+ *                    second GPU's (`second`; the game's own when it is left out). `ram` leaves out the words of `take_pads`, `pads` is their hash
  * WRAP_ONLY=ID,ID    only these replays (their press file's name) are looked at; another one runs as pc_game would, without a report
  * WRAP_RAM=N         the RAM image after pass N, into FILE.ram (game data: it stays in the job's folder)
  * WRAP_SHOTS=N,N..   the picture the game's GPU drew in each of these passes, 320 x 240 halfwords, into FILE.N.raw
@@ -390,9 +390,35 @@ static uint64_t chain(uint64_t before, uint64_t hash) {
     return (before ^ hash) * 0x100000001B3u;
 }
 
-static void end_of_pass(void) {
-    uint64_t ram = mix(g_arena, 0x200000), picture = mix(gpu_soft_vram(), PIXELS * sizeof(u16)), second = picture;
+/* The fourth words of the two position vectors (+0x1C, +0x34) of the 32 records of Pool_class60_records. The game copies a whole VECTOR out of a
+ * local whose fourth word it never set, so they hold what the host's stack held: another value in every run of the same program. */
+#define PADS 64
+static u32 *pad_word(int i) {
+    return (u32 *)(void *)((u8 *)g_arena + 0x9CF88 + i / 2 * 0x10C + (i % 2 != 0 ? 0x40 : 0x28));
+}
 
+static void take_pads(u32 *kept) {
+    int i;
+
+    for (i = 0; i < PADS; i++) {
+        kept[i] = *pad_word(i);
+        *pad_word(i) = 0;
+    }
+}
+
+static void put_pads(const u32 *kept) {
+    int i;
+
+    for (i = 0; i < PADS; i++) *pad_word(i) = kept[i];
+}
+
+static void end_of_pass(void) {
+    u32 kept[PADS];
+    uint64_t ram, picture = mix(gpu_soft_vram(), PIXELS * sizeof(u16)), second = picture;
+
+    take_pads(kept);
+    ram = mix(g_arena, 0x200000);
+    put_pads(kept);
 #ifndef WRAP_HASH_ONLY
     if (shadow && compare()) second = mix(second_vram(), PIXELS * sizeof(u16));
 #endif
@@ -400,7 +426,8 @@ static void end_of_pass(void) {
     vram_chain = chain(vram_chain, picture);
     second_chain = chain(second_chain, second);
     if (hashing) {
-        fprintf(out, "HASH pass=%u ram=%016llx vram=%016llx\n", (unsigned)pass, (unsigned long long)ram, (unsigned long long)picture);
+        fprintf(out, "HASH pass=%u ram=%016llx pads=%016llx vram=%016llx\n", (unsigned)pass, (unsigned long long)ram,
+                (unsigned long long)mix(kept, sizeof(kept)), (unsigned long long)picture);
     }
     if (shots != NULL) shot();
     if (ram_pass != 0 && ram_pass == pass) {

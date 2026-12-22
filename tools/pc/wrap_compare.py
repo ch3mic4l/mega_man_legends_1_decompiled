@@ -13,7 +13,7 @@ that differ. arm: the same with one hash per replay, and the release check's fac
 same time, and so do the parts of one (whole chains of replays that continue from each other's cards, shared out by length); --only compares
 the named ones and plays what they start from without a comparison. A primitive that paints a pixel only with the fix is listed (NEW), and so is a changed pixel no wrapped
 primitive touched (OTHER; PIXEL and COPY lines say what painted it). A changed pixel whose texture is the changed picture itself counts as `read`. `sheet` takes the pass of the span with the most changed pixels. Needs the
-disc; heavy: an MJS job. --base needs a clean tree and puts it back. Exit 1 when a check fails."""
+disc; heavy: an MJS job. The RAM hash leaves out 64 words the game fills from an unset local, another value in every run (`ram` shows them). --base needs a clean tree and puts it back. Exit 1 when a check fails."""
 import argparse
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
@@ -255,9 +255,10 @@ def ram(a, check):
     files = go('hash', {'WRAP_HASH': '1'})
     first = {}
     for name in ('again', 'shadowed', 'on'):
+        same(check, f'{a.replay}, {name} as off', files['off'], files[name], ['ram'])
         pairs = zip(rows(files['off'], 'HASH'), rows(files[name], 'HASH'))
-        first[name] = next((int(x['pass']) for x, y in pairs if x['ram'] != y['ram']), None)
-        check(first[name] is None, f'{a.replay}, {name} as off: the RAM after every pass; first difference at pass {first[name]}')
+        first[name] = next((int(x['pass']) for x, y in pairs if (x['ram'], x['pads']) != (y['ram'], y['pads'])), None)
+        print(f'  {name}: first difference with the words the hash leaves out (wrap_probe.c, take_pads): pass {first[name]}')
     if any(first.values()):
         at = min(n for n in first.values() if n)
         files = go('dump', {'WRAP_RAM': str(at)})

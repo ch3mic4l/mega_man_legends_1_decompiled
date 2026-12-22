@@ -201,6 +201,7 @@ static void picture_pixel(const PcOverlayPicture *pic, PcOverlayColor color, int
 
             area += part;
             for (i = 0; i < 4; i++) {
+                /* PS1-layout: a pixel buffer, R, G, B and A at 0 to 3, not a record */
                 sum[i] += part * (i < 3 ? (float)p[i] * (float)p[3] / 255.0f : (float)p[3]);
             }
         }
@@ -294,10 +295,13 @@ static void draw_window(const PcOverlayLook *look, int shown_h, int w, int h, u8
             float along = top || bottom ? ((float)x + 0.5f) / (float)w : ((float)y + 0.5f) / (float)h;
 
             if (top || bottom || left || right) {
+                /* PS1-layout: font->edges, 4 edges of 4 corner bytes, not a record */
                 const u8 *e = edge + 4 * (top ? 0 : bottom ? 1 : left ? 2 : 3);
                 int a = top || bottom ? 1 : 2; /* the corner at the edge's other end: right of the first, or below it */
+                /* PS1-layout: one edge's corner bytes, not a record */
                 float grey = (float)e[0] + ((float)e[a] - (float)e[0]) * along;
 
+                /* PS1-layout: a pixel buffer, R, G, B and A at 0 to 3, not a record */
                 rgba[0] = rgba[1] = rgba[2] = (u8)(grey + 0.5f);
                 rgba[3] = 255;
             }
