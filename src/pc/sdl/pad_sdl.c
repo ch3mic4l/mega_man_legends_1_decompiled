@@ -70,9 +70,10 @@ static bool switched;
 static u32 explicit_keys, blocked_buttons;
 static bool wait_for_stick;
 static bool side_buttons;
+static void (*poll_owner)(void);
 
-void pc_pad_sdl_side_buttons(int shoulders) {
-    side_buttons = shoulders != 0;
+void pc_input_set_owner_poll(void (*poll)(void)) {
+    poll_owner = poll;
 }
 
 /* Layout 1 strafes with the shoulders. Only translate movement defaults,
@@ -283,6 +284,7 @@ static bool is_open(SDL_JoystickID id) {
 void pc_pad_sdl_handle_event(const SDL_Event *event) {
     size_t i;
 
+    if (poll_owner) poll_owner();
     pc_input_handle_event(event);
     if (event->type == SDL_EVENT_KEY_DOWN && !event->key.repeat) {
         last_device = PC_DEVICE_KEY;
@@ -390,6 +392,15 @@ static u32 raw_gamepads(void) {
     return m;
 }
 
+void pc_pad_sdl_side_buttons(int shoulders) {
+    if (side_buttons == (shoulders != 0)) return;
+    /* A strafe held into a menu must not move the cursor. */
+    for (size_t i = 0; i < N_KEYS; i++)
+        if (!(explicit_keys & k_keys[i].bit) && (k_keys[i].bit & (PC_PAD_LEFT | PC_PAD_RIGHT))) key_down[i] = false;
+    blocked_buttons |= raw_gamepads() & (STICK_LEFT | STICK_RIGHT);
+    side_buttons = shoulders != 0;
+}
+
 static u32 gamepads_mask(void) {
     u32 m = raw_gamepads();
     blocked_buttons &= m;
@@ -416,6 +427,24 @@ void pc_pad_sdl_scheme(int modern) {
         for (size_t j = 0; modern && j < SDL_arraysize(keys); j++)
             if (keys[j].bit == k_keys[i].bit) k_keys[i].source = keys[j].source;
     }
+    /* Follow displaced defaults through the explicit rows, like the
+     * bindings page. Keep START's spare key if only one was claimed. */
+    if (modern) {
+        for (size_t i = 0; i < N_KEYS; i++) {
+            if (explicit_keys & k_keys[i].bit) continue;
+            int source = k_keys[i].source;
+            for (size_t step = 0; source && step < N_KEYS; step++) {
+                size_t j;
+                for (j = 0; j < N_KEYS; j++)
+                    if ((explicit_keys & k_keys[j].bit) && k_keys[j].source == source) break;
+                if (j == N_KEYS) break;
+                source = k_keys[i].bit == PC_PAD_START ? SDL_SCANCODE_UNKNOWN : k_keys[j].fallback;
+                for (size_t k = 0; source && k < SDL_arraysize(keys); k++)
+                    if (keys[k].bit == k_keys[j].bit) source = keys[k].source;
+            }
+            k_keys[i].source = source;
+        }
+    }
     side_buttons = false;
     blocked_buttons = raw_gamepads();
     int x, y;
@@ -425,6 +454,7 @@ void pc_pad_sdl_scheme(int modern) {
 }
 
 u16 pc_pad_sdl_mask(void) {
+    if (poll_owner) poll_owner();
     return (u16)(keyboard_mask() | gamepads_mask() | pc_input_mouse_mask());
 }
 

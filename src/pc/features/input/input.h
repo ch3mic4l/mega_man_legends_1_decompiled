@@ -35,6 +35,8 @@ void pc_input_want(PcInputUser user, u32 actions);
 void pc_input_set_screen(PcInputScreen screen);
 /* Between passes, after the Options page commits the new scheme. */
 void pc_input_scheme(int modern);
+/* Refresh the owner before SDL dispatch and pad sampling, between frame tops. */
+void pc_input_set_owner_poll(void (*poll)(void));
 void pc_input_layout(int layout);
 void pc_input_pass(void);
 

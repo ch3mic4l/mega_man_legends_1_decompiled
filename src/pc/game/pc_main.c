@@ -662,9 +662,20 @@ extern MojiSlot Moji_work[];
 
 static PcInputScreen input_screen(void) {
     if (Game_work[0] != 3) return PC_INPUT_MENU;
-    for (int i = 0; i < 5; i++)
-        if (Moji_work[i].flags & (1u << 31)) return PC_INPUT_TEXT;
+    const PL_WORK *pl = (const PL_WORK *)Player_work;
+    /* Player_step_input takes port 1 only on the live, unscripted path.
+     * A radio line does not interrupt it. A question does need Cross. */
+    for (int i = 0; i < 5; i++) {
+        u32 flags = Moji_work[i].flags;
+        if ((flags & (1u << 31)) && ((flags & 0x800) || !(pl->f00 & pl->f06 & 1) || (pl->fBD & 0x60)))
+            return PC_INPUT_TEXT;
+    }
     return PC_INPUT_PLAY;
+}
+
+static void poll_input_owner(void) {
+    pc_input_set_screen(input_screen());
+    pc_input_layout(Game_work[0x54]);
 }
 
 static void on_aim_pass(void) {
@@ -673,8 +684,7 @@ static void on_aim_pass(void) {
     look.stick_sensitivity = look.stick_sensitivity * pc_option(PC_OPT_STICK_SENSITIVITY) / 5;
     look.stick_invert_y ^= pc_option(PC_OPT_INVERT_STICK);
     pc_input_settings(&look);
-    pc_input_set_screen(input_screen());
-    pc_input_layout(Game_work[0x54]);
+    poll_input_owner();
     pc_aim_pass();      /* first: it closes the last pass, and may drop the look's fraction before the new look is taken (aim.h) */
     pc_input_pass();
 }
@@ -682,6 +692,7 @@ static void on_aim_pass(void) {
 static void change_scheme(int before, int now) {
     (void)before;
     pc_input_scheme(now);
+    pc_input_set_owner_poll(now ? poll_input_owner : NULL);
     pc_aim_set(now);
     if (now) {
         pc_hooks_set_aim(&aim_hooks);

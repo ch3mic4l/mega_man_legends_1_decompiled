@@ -87,8 +87,21 @@ void pc_input_want(PcInputUser user, u32 actions) {
 }
 
 void pc_input_set_screen(PcInputScreen now) {
-    /* A click that closed text must not become a shot, or vice versa. */
-    if (modern && (screen == PC_INPUT_PLAY) != (now == PC_INPUT_PLAY)) pc_input_reset();
+    if (modern && (screen == PC_INPUT_PLAY) != (now == PC_INPUT_PLAY) && ok_source) {
+        /* Only OK changes meaning, and even it can already be Cross. */
+        u32 actions = 0;
+        for (int i = 0; i < 16; i++)
+            if (pc_input_mouse_source(1u << i) == ok_source) actions |= 1u << i;
+        if (actions != PC_PAD_CROSS) {
+            if (ok_source <= MOUSE_BUTTONS) buttons_down &= ~(1u << (ok_source - 1));
+            else {
+                wheel_left[ok_source - WHEEL_UP] = wheel_ok_left[ok_source - WHEEL_UP] = 0;
+                wheel_part = wheel_ok_part = 0.0f;
+            }
+            ok_event = ok_mouse = ok_held = ok_pressed = false;
+        }
+        forget_look();
+    }
     screen = now;
     if (screen == PC_INPUT_PLAY) ok_mouse = false;
     update_capture();
