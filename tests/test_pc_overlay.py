@@ -279,10 +279,12 @@ WINDOW_PROBE = r'''
 
 /* The running game's own message windows. A window is two flat half-transparent quads over the same area, the first in mode 2 (take away), the
  * second in mode 0 (average), then the four shaded quads of its frame. Writes the drawing area as it was before the first quad and after
- * the frame, once for each place where a window has stood still for 20 pictures. */
+ * the frame, once for each place where a window was drawn 20 times (while it opens it has another size each time; two windows can be up). */
 extern const unsigned char Moji_window_colours[], Moji_window_gradients[];
 static u16 before[1024 * 512];
-static u32 first[5], last[5], same, step, made;
+static u32 first[5], step, made, quads, whole;
+static const unsigned char *colours; /* the window's colour entry: 6 bytes, `added` and `taken` */
+static struct { u32 key[5], hits; } place[64];
 
 static void save(const char *what, const u16 *vram, const u32 *e) {
     u32 x0 = e[2] & 1023, y0 = e[2] >> 10 & 511, w = (e[3] & 1023) - x0 + 1, h = (e[3] >> 10 & 511) - y0 + 1, x, y, i;
@@ -321,24 +323,18 @@ static void on_tap(int kind, const u32 *words, u32 count, void *user) {
     }
     gpu_soft_env(&env);
     mode = env.e[0] >> 5 & 3;
-    if (step == 0 && count == 5 && words[0] == (0x2A000000 | rgb(Moji_window_colours + 3)) && mode == 2) {
-        memcpy(before, gpu_soft_vram(), sizeof(before));
-        memcpy(first, words, sizeof(first));
-        step = 1;
-    } else if (step == 1) {
-        step = count == 5 && words[0] == (0x2A000000 | rgb(Moji_window_colours)) && mode == 0 && memcmp(words + 1, first + 1, 16) == 0 ? 2 : 0;
-    } else if (step >= 2 && step < 6) {
-        step = words[0] >> 24 == 0x38 ? step + 1 : 0;
-    } else if (step == 6) { /* the command after the frame: the whole window is drawn */
-        same = memcmp(first, last, sizeof(first)) == 0 ? same + 1 : 0;
-        memcpy(last, first, sizeof(first));
+    if (step == 6) { /* the command after the frame: the whole window is drawn */
         step = 0;
-        if (same == 20 && made < 12) {
+        whole++;
+        for (i = 0; i < 63 && place[i].hits != 0 && memcmp(place[i].key, first, sizeof(first)) != 0; i++) {
+        }
+        memcpy(place[i].key, first, sizeof(first));
+        if (++place[i].hits == 20 && made < 12) {
             save("before", before, env.e);
             save("after", gpu_soft_vram(), env.e);
             printf("WINDOW %u rect %d %d %d %d colours", made++, (s16)first[1], (s16)(first[1] >> 16), (s16)first[4], (s16)(first[4] >> 16));
             for (i = 0; i < 6; i++) {
-                printf(" %u", Moji_window_colours[i]);
+                printf(" %u", colours[i]);
             }
             printf(" edges");
             for (i = 0; i < 16; i++) {
@@ -347,12 +343,32 @@ static void on_tap(int kind, const u32 *words, u32 count, void *user) {
             printf("\n");
         }
     }
+    if (step == 0 && count == 5 && words[0] >> 24 == 0x2A && mode == 2) {
+        for (i = 0; i < 2 && (words[0] & 0xFFFFFF) != rgb(Moji_window_colours + 6 * i + 3); i++) {
+        }
+        if (i < 2) {
+            quads++;
+            colours = Moji_window_colours + 6 * i;
+            memcpy(before, gpu_soft_vram(), sizeof(before));
+            memcpy(first, words, sizeof(first));
+            step = 1;
+        }
+    } else if (step == 1) {
+        step = count == 5 && words[0] == (0x2A000000 | rgb(colours)) && mode == 0 && memcmp(words + 1, first + 1, 16) == 0 ? 2 : 0;
+    } else if (step >= 2) {
+        step = words[0] >> 24 == 0x38 ? step + 1 : 0;
+    }
+}
+
+static void end(void) {
+    printf("QUADS first %u whole windows %u saved %u\n", quads, whole, made);
 }
 
 void __real_gpu_soft_install(void);
 void __wrap_gpu_soft_install(void) {
     __real_gpu_soft_install();
     gpu_soft_set_tap(on_tap, NULL);
+    atexit(end);
 }
 '''
 
@@ -361,12 +377,12 @@ def test_a_window_of_the_game_and_ours(window_program, tmp_path):
     """A replay (New Game into the first ruin, with its message windows): each of the game's windows against ours over the same picture."""
     game = build_game(tmp_path, WINDOW_PROBE, ["gpu_soft_install"])
     out = shots(tmp_path, "game-window")
-    press, frames = os.environ.get("MML_OVERLAY_ROUTE", "config/pc_r5_bgm.press:5600").split(":")
+    press, frames = os.environ.get("MML_OVERLAY_ROUTE", "config/pc_play_area2.press:2400").split(":")
     p = subprocess.run([str(game), "--chd", str(DISC), "--no-card1", "--no-card2", "--no-audio", "--press-file", press, "--frames", frames], cwd=ROOT,
                        env={**DUMMY, "WINDOW_SHOTS": str(out)}, capture_output=True, text=True, timeout=900)
     assert p.returncode == 0, (p.returncode, p.stdout[-500:], p.stderr[-500:])
     seen = [line.split() for line in p.stdout.splitlines() if line.startswith("WINDOW ")]
-    assert seen, p.stdout[-500:]
+    assert seen, [line for line in p.stdout.splitlines() if line.startswith("QUADS ")]
     compared = 0
     for f in seen:
         n, (x0, y0, x1, y1), colours, edges = f[1], map(int, f[3:7]), list(map(int, f[8:14])), list(map(int, f[15:31]))
