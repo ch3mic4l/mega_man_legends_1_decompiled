@@ -70,6 +70,7 @@ def named_reviews(list_text):
     """The review paths the list names, in order, once each."""
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     import lint_accepted
+    import filenames
     seen = []
     try:
         entries = lint_accepted.parse(list_text)
@@ -78,6 +79,7 @@ def named_reviews(list_text):
     for e in entries:
         r = e.get('review')
         if r and r not in seen:
+            filenames.check(r)
             seen.append(r)
     return seen
 
@@ -105,6 +107,13 @@ def publish(list_text, root='.', store=STORE, *, portable=False):
     path = store / 'manifests' / (sha256(manifest) + '.json')
     write_once(path, manifest)
     return path, missing
+
+
+def check_review_names(rev, root):
+    """Reject overlong verdict paths before even the portable preparation job."""
+    p = subprocess.run(["git", "show", f"{rev}:{LIST}"], cwd=root, capture_output=True, text=True)
+    if p.returncode == 0:
+        named_reviews(p.stdout)
 
 
 def publish_rev(rev, root, *, portable_dir=None):
