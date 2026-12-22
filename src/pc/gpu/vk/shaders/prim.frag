@@ -20,6 +20,8 @@ layout(location = 3) flat in uvec4 v_tex;
 layout(location = 4) flat in ivec4 v_tri01;
 layout(location = 5) flat in ivec2 v_tri2;
 layout(location = 6) flat in uint v_mode;
+layout(location = 7) flat in ivec4 v_uv01;
+layout(location = 8) flat in ivec4 v_uv23;
 
 layout(location = 0) out vec4 o_color;
 
@@ -134,7 +136,6 @@ void main() {
     bool sprite = (v_flags & 8u) != 0u;
     bool exact = nativePass || sprite;
     vec2 sampleUV = v_uv;
-    vec2 dx = dFdx(v_uv), dy = dFdy(v_uv);
     ivec2 pix = ivec2(gl_FragCoord.xy);
     bool dither = (v_mode & MODE_DITHER) != 0u && (exact || (v_flags & 128u) != 0u);
     ivec2 cell = (pix / int(pc.scale)) & 3;
@@ -156,9 +157,23 @@ void main() {
     }
     b5 = ivec3(int(old & 31u), int((old >> 5) & 31u), int((old >> 10) & 31u));
     if (sprite && !nativePass) {
-        ivec2 sub = pix % int(pc.scale);
-        sampleUV -= dx * float(sub.x) + dy * float(sub.y);
         pix /= int(pc.scale);
+        if ((v_flags & FLAG_TEXTURED) != 0u) {
+            /* Evaluate at the native pixel, even across the diagonal. Integer
+             * weights preserve half-texel ties at odd scales and both flips. */
+            bool second = (v_mode & 128u) != 0u;
+            ivec2 b = second ? v_tri01.xy : v_tri01.zw;
+            ivec2 c = second ? v_tri01.zw : v_tri2;
+            ivec2 a = second ? b + c - v_tri2 : v_tri01.xy;
+            ivec2 size = abs(c - b);
+            int area = size.x * size.y;
+            int wb = b.x == a.x ? abs(pix.y-a.y)*size.x : abs(pix.x-a.x)*size.y;
+            int wc = c.x == a.x ? abs(pix.y-a.y)*size.x : abs(pix.x-a.x)*size.y;
+            int wd = max(0, wb + wc - area);
+            ivec2 total = (area-wb-wc+wd)*v_uv01.xy + (wb-wd)*v_uv01.zw
+                        + (wc-wd)*v_uv23.xy + wd*v_uv23.zw;
+            sampleUV = vec2(total) / float(area);
+        }
     }
     if (exact && (v_mode & (MODE_PAIRS | MODE_SPAN)) != 0u) {
         ivec2 a = v_tri01.xy, b = v_tri01.zw, c = v_tri2;
