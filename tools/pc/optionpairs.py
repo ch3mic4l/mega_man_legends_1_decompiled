@@ -435,7 +435,7 @@ class Runner:
             shutil.copyfile(card, folder / f"{name}.mcd")
             if route.get("card_files") and card_files(card) != route["card_files"]:
                 found.append(f"{card_files(card)} saves on the card, not {route['card_files']}")
-        except OSError as e:
+        except (OSError, ValueError) as e:
             found.append(f"GAP: a result is missing: {e}")
         if self.keep and record.is_file():
             self.keep.mkdir(parents=True, exist_ok=True)
@@ -449,6 +449,8 @@ class Runner:
 def card_files(path):
     """The files on a card: directory frames 1..15 whose state is a first block in use (psx-spx, "Memory Card Data Format")."""
     b = path.read_bytes()
+    if len(b) != 0x20000:
+        raise ValueError(f"{path.name} is not a memory card: {len(b)} bytes")
     return sum(b[128 * i] == 0x51 for i in range(1, 16))
 
 
@@ -571,7 +573,7 @@ def main(argv=None):
     ap.add_argument("--quick", action="store_true", help="each option alone, no pairs")
     ap.add_argument("--sanitize", action="store_true", help="the program of build/pc-san")
     ap.add_argument("--list", action="store_true", help="print the rows and what is not covered, run nothing")
-    ap.add_argument("--jobs", type=int, default=0, help="runs at once (default: half the CPUs)")
+    ap.add_argument("--jobs", type=int, default=0, help="runs at once (default: one a CPU)")
     ap.add_argument("--routes", nargs="+", help="only these routes")
     ap.add_argument("--only", nargs="+", help="only these rows (KEY=VALUE,KEY=VALUE; an empty one: the defaults)")
     ap.add_argument("--disc", type=Path, default=ROOT / "disks/us/MEGAMAN_LEGENDS.chd")
@@ -629,7 +631,7 @@ def main(argv=None):
         print(f"optionpairs: setup error: {e}", file=sys.stderr)
         return 2
     cpus = int(os.environ.get("MJS_CPUS") or len(os.sched_getaffinity(0)))
-    runner = Runner(program, a.disc.resolve(), card, routes, work, a.jobs or max(1, cpus // 2), a.keep, a.sanitize)
+    runner = Runner(program, a.disc.resolve(), card, routes, work, a.jobs or cpus, a.keep, a.sanitize)
     for name in names:      # all known runs start now
         runner.start({}, name, again=True)
         for row in rows:

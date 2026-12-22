@@ -5,10 +5,39 @@ card:
   press: config/pc_play_citygate.press
   saves: --save-at pass:26716 0 --save-at pass:26717 2 --save-entry 1 --save-pos -3306,-1,1664,1024 --save-pos 1450,-1,7400,2048 --save-car 3,1
   files: 2
-waits: {pass: x}
+# what a wait moves: not compared at a mark. Memory as a whole is here because it holds the clocks; the parts compared are named in the recorder
+waits:
+  pass: a shorter wait is fewer turns of the frame loop
+  vblank: the clock itself
+  ram: it holds the frame counters and the disc's and sound's own clocks
+  pad: the scratchpad keeps what the last drawing pass left
+  pictures: a hash over every picture so far, the waiting screens too
 routes:
-  start: {what: x, press: config/pc_options_start.press, frames: 6800, marks: ["cd:9+380"]}
-  ruin: {what: x, press: config/pc_options_ruin.press, frames: 8000, marks: ["cd:9+20"]}
-  door: {what: x, press: config/pc_options_door.press, frames: 6500, marks: ["cd:9+380"]}
-  save: {what: x, press: config/pc_options_save.press, frames: 12500, marks: ["cd:9+380"], card_files: 3}
-  load: {what: x, press: config/pc_options_load.press, frames: 15000, marks: ["cd:9+380"], after: save, card_files: 4}
+  start:
+    what: the title movie, the title's menu and Options screen, New Game, the intro scene, the first room, START and each of its pages
+    press: config/pc_options_start.press
+    frames: 6800
+    marks: ["cd:9+380", "cd:9+750", "cd:14+590", "cd:16+90", "cd:18+90", "cd:20+90", "cd:22+90", "cd:24+90", "cd:26+90", "cd:26+190"]
+  ruin:
+    what: New Game, a talk with a choice, a fight, death and GAME OVER, the title's demo, Continue
+    press: config/pc_options_ruin.press
+    frames: 7700
+    marks: ["cd:9+20", "cd:14+68", "cd:20+140", "cd:21+130", "cd:21+1000", "cd:24+300", "cd:28+1400", "cd:30+1290", "cd:32+300"]
+  door:
+    what: Continue, a walk, a door into the next area
+    press: config/pc_options_door.press
+    frames: 3400
+    marks: ["cd:9+380", "cd:11+90"]
+  save:
+    what: Continue, the support car's screen, two lists, a save
+    press: config/pc_options_save.press
+    frames: 8500
+    marks: ["cd:9+1340", "cd:11+1900", "cd:13+1700", "cd:13+3900", "cd:13+4400"]
+    card_files: 3
+  load:
+    what: in the same home after `save`, Continue from the file it wrote, a turn and a step, a second save
+    press: config/pc_options_load.press
+    frames: 8300
+    marks: ["cd:9+1340", "cd:11+1390", "cd:13+1700", "cd:13+4020", "cd:13+4500"]
+    after: save
+    card_files: 4

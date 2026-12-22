@@ -19,8 +19,12 @@
 #define PICTURE_EVERY 31 /* a picture read back in so many (an odd number: both display buffers come up) */
 
 extern u8 Sce_flag[], Stage_choice_words[]; /* what a save keeps of the story: the flags and the stages' piece states */
+extern u8 Player_work[], Game_work[]; /* the player's record; the game's (items, money, what a save keeps of it) */
 extern u32 Start_menu_step[]; /* its first byte: the page of the START screen */
 #define SCE_FLAG_BYTES 0x100
+#define PLAYER_BYTES 0x5F4
+#define GAME_BYTES 0x210
+#define GAME_FRAMES 0xC /* Game_play_frames, a u32: the play timer runs on in a wait */
 #define STAGE_CHOICE_BYTES 0xE00
 
 void optionpairs_mutant(const PcPassEvent *ev) __attribute__((weak)); /* tests/data/optionpairs_mutant.c */
@@ -77,9 +81,10 @@ void __wrap_pc_jev_top(const PcPassEvent *ev) {
     if (optionpairs_mutant) optionpairs_mutant(ev);
     pc_jev_state_text(text, sizeof(text));
     fprintf(out, "P pass=%u vblank=%u cd=%u since=%u ram=%016" PRIx64 " pad=%016" PRIx64 " flags=%016" PRIx64 " pieces=%016" PRIx64
-            " pictures=%016" PRIx64 " start=%u %s\n", ev->pass, pc_clock_vblanks(), ev->cd, ev->since, hash(ps1ram, PS1_RAM_SIZE, 1),
+            " player=%016" PRIx64 " game=%016" PRIx64 " pictures=%016" PRIx64 " start=%u %s\n", ev->pass, pc_clock_vblanks(), ev->cd, ev->since, hash(ps1ram, PS1_RAM_SIZE, 1),
             hash(PS1_P(const u8, PS1_SCRATCH_BASE), PS1_SCRATCH_SIZE, 1), hash(Sce_flag, SCE_FLAG_BYTES, 1),
-            hash(Stage_choice_words, STAGE_CHOICE_BYTES, 1), pictures_hash,
+            hash(Stage_choice_words, STAGE_CHOICE_BYTES, 1), hash(Player_work, PLAYER_BYTES, 1),
+            hash(Game_work + GAME_FRAMES + 4, GAME_BYTES - GAME_FRAMES - 4, hash(Game_work, GAME_FRAMES, 1)), pictures_hash,
             (unsigned)(Start_menu_step[0] & 0xFF), text);
     passes++;
     __real_pc_jev_top(ev);

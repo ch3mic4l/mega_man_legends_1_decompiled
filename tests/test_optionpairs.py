@@ -195,7 +195,7 @@ if "--save-card" in a:      # making the card
     for n in (1, 2):
         print("pc_game: saved X on card 1 at pass=1: result " + ("-1" if mode == "save" and n == 2 else "0"))
     if mode != "no card":
-        pathlib.Path("build/pc/cards", a[a.index("--save-card") + 1]).write_bytes(bytes(128) + bytes([0x51]) + bytes(127) + bytes([0 if mode == "one save" else 0x51]))
+        pathlib.Path("build/pc/cards", a[a.index("--save-card") + 1]).write_bytes((bytes(128) + bytes([0x51]) + bytes(127) + bytes([0 if mode == "one save" else 0x51])).ljust(0x20000, bytes(1)))
     sys.exit(mode == "exit")
 if mode == "slow":
     time.sleep(60)
@@ -207,7 +207,7 @@ if mode != "no sound file":
     pathlib.Path(a[a.index("--audio-wav") + 1]).write_bytes(b"wav")
 data, config = home / ".local/share/mml-pc", home / ".config/mml-pc"
 if mode != "no card":
-    (data / "card1-2.0.mcd").write_bytes(bytes(128) + bytes([0x51]) + bytes(255) if mode != "saves" else bytes(512))
+    (data / "card1-2.0.mcd").write_bytes(bytes(9) if mode == "short card" else (bytes(128) + bytes([0x51 if mode != "saves" else 0])).ljust(0x20000, bytes(1)))
 if mode == "old card":
     (data / "card1.mcd").write_bytes(b"x")
 if mode == "old settings":
@@ -253,7 +253,8 @@ def one_run(tmp_path, mode, routes=("r",)):
     ("press", "1 of 1 presses never went down"), ("old card", "files of 1.0 changed"), ("old settings", "files of 1.0 changed"),
     ("settings", "not as it was written"), ("settings broken", "cannot be read back"), ("no sound", "GAP: no summary of the sound"),
     ("no record", "GAP: the record"), ("cut", "GAP: the record"), ("blind", "GAP: no picture"), ("option", "but the game has ('on', 'off')"),
-    ("no sound file", "GAP: a result is missing"), ("no card", "GAP: a result is missing"), ("saves", "0 saves on the card, not 1")])
+    ("no sound file", "GAP: a result is missing"), ("no card", "GAP: a result is missing"), ("saves", "0 saves on the card, not 1"),
+    ("short card", "GAP: a result is missing: card1-2.0.mcd is not a memory card")])
 def test_one_thing_wrong_with_a_run(tmp_path, mode, says):
     found = one_run(tmp_path, mode).get({"g.a": "on"}, "r")["found"]
     assert any(says in f for f in found) if says else found == [], found
