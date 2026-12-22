@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "card_host.h"
+#include "card20.h"
 #include "pc_card.h"
 
 int pc_cardtest_main(int argc, char **argv);
@@ -118,6 +119,38 @@ void card_host_tests(int *count, int *failed) {
     CHECK(SetCurrentDirectoryA("build/win-cardtest"));
     reset();
     memset(blank, 0x53, sizeof(blank)); mcd_make_fresh(blank);
+    /* Real Win32 paths, a read-only legacy image, and the 1.0 sidecar lock. */
+    DeleteFileA("legacy-2.0.mcd");
+    DeleteFileA("legacy.mcd.lock");
+    memcpy(changed, blank, MCD_SIZE);
+    uint32_t block = 0;
+    CHECK(mcd_create(changed, "BASLUS-00603-DASH02", 1, &block) == MCD_OK);
+    changed[block * MCD_BLOCK + 0x180] = 30;
+    CHECK(write_img("legacy.mcd", changed) == 0);
+    CHECK(SetFileAttributesA("legacy.mcd", FILE_ATTRIBUTE_READONLY));
+    HANDLE busy = CreateFileA("legacy.mcd.lock", GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE,
+                              NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+    OVERLAPPED import_ov = {0};
+    CHECK(LockFileEx(busy, LOCKFILE_EXCLUSIVE_LOCK, 0, 1, 0, &import_ov));
+    CHECK(pc_cardhost_plan_player(1, ".\\legacy.mcd", 0, error_text, sizeof(error_text)) == -1);
+    CHECK(!exists("legacy-2.0.mcd"));
+    CloseHandle(busy);
+    DeleteFileA("legacy.mcd.lock");
+    CHECK(!pc_cardhost_plan_player(1, ".\\legacy.mcd", 0, error_text, sizeof(error_text)));
+    CHECK(!pc_cardhost_commit(error_text, sizeof(error_text)));
+    Card20Extra extra;
+    const uint8_t *img = pc_cardhost_image(1);
+    CHECK(img && card20_read(img + block * MCD_BLOCK, &extra) && extra.flags == CARD20_IMPORTED && extra.milliseconds == 1000);
+    CHECK(cm_import_save(pc_card_model(), 1, changed, 2, 3, 0) == MCD_OK);
+    CHECK(cm_import_save(pc_card_model(), 1, changed, 2, 3, 0) == MCD_E_EXISTS);
+    pc_cardhost_flush();
+    CHECK(img && is_img("legacy-2.0.mcd", img));
+    reset();
+    CHECK(is_img("legacy.mcd", changed) && !exists("legacy.mcd.lock"));
+    SetFileAttributesA("legacy.mcd", FILE_ATTRIBUTE_NORMAL);
+    DeleteFileA("legacy.mcd");
+    DeleteFileA("legacy-2.0.mcd");
+    DeleteFileA("legacy-2.0.mcd.lock");
     memcpy(changed, blank, sizeof(blank)); changed[MCD_FRAME + 10] = 0x42;
     /* Plan is read-only, including missing ancestors, even when slot 2 fails. */
     CHECK(pc_cardhost_plan(0, "not-created/sub/card.mcd", 0, error_text, sizeof(error_text)) == 0);

@@ -641,7 +641,7 @@ def test_headless_player_from_temp_cwd(disc, player_env, tmp_path):
     p = run([PROGRAM, "--play", "--headless", "--frames", "2"], cwd=tmp_path, env=player_env)
     assert p.returncode == 0, p.stderr
     assert "frames 2 reached" in p.stdout
-    card = Path(player_env["XDG_DATA_HOME"]) / "mml-pc/card1.mcd"
+    card = Path(player_env["XDG_DATA_HOME"]) / "mml-pc/card1-2.0.mcd"
     assert card.stat().st_size == 131072
     assert not (Path(player_env["XDG_DATA_HOME"]) / "mml-port").exists()
 
@@ -681,7 +681,7 @@ def test_developer_mode_ignores_player_config(disc, player_env, tmp_path):
                          "[cards]\ncard1=unused.mcd\ncard2=1\ncard2_path=unused2.mcd\n")
     p = run([PROGRAM, "--chd", disc, "--frames", "1"], cwd=tmp_path, env=player_env)
     assert p.returncode == 0, p.stderr
-    assert (Path(player_env["XDG_DATA_HOME"]) / "mml-port/cards/card1.mcd").stat().st_size == 131072
+    assert (Path(player_env["XDG_DATA_HOME"]) / "mml-port/cards/card1-2.0.mcd").stat().st_size == 131072
     assert not (Path(player_env["XDG_DATA_HOME"]) / "mml-pc").exists()
 
 
@@ -691,11 +691,12 @@ def test_player_config_cards_use_host_paths_and_cli_overrides(disc, player_env, 
     explicit = tmp_path / "explicit.mcd"
     p = run([*cmd, "--no-card1", "--card2", explicit], cwd=tmp_path, env=player_env)
     assert p.returncode == 0, p.stderr
-    assert explicit.stat().st_size == 131072
+    assert not explicit.exists()
+    assert (tmp_path / "explicit-2.0.mcd").stat().st_size == 131072
     assert not (path.parent / "primary.mcd").exists() and not (path.parent / "secondary.mcd").exists()
     p = run(cmd, cwd=tmp_path, env=player_env)
     assert p.returncode == 0, p.stderr
-    assert (path.parent / "primary.mcd").stat().st_size == (path.parent / "secondary.mcd").stat().st_size == 131072
+    assert (path.parent / "primary-2.0.mcd").stat().st_size == (path.parent / "secondary-2.0.mcd").stat().st_size == 131072
     settings(player_env, f"disc={disc}\n[cards]\ncard2=1\n")
     p = run([*cmd, "--card1-scratch", "--card2-scratch"], cwd=tmp_path, env=player_env)
     assert p.returncode == 0 and not Path(player_env["XDG_DATA_HOME"]).exists(), p.stderr
@@ -703,7 +704,7 @@ def test_player_config_cards_use_host_paths_and_cli_overrides(disc, player_env, 
     assert p.returncode == 0 and not Path(player_env["XDG_DATA_HOME"]).exists(), p.stderr
     p = run([*cmd, "--card1-scratch"], cwd=tmp_path, env=player_env)
     assert p.returncode == 0, p.stderr
-    assert (Path(player_env["XDG_DATA_HOME"]) / "mml-pc/card2.mcd").stat().st_size == 131072
+    assert (Path(player_env["XDG_DATA_HOME"]) / "mml-pc/card2-2.0.mcd").stat().st_size == 131072
 
 
 @pytest.mark.parametrize("headless", [True, False], ids=["headless", "dummy-audio-device"])

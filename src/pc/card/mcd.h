@@ -12,7 +12,7 @@
  * exactly MCD_SIZE bytes (`mcd_size_ok` is the host's size test) and returns a result code that the T3 operation model maps to the BIOS
  * returns. Where the measurements of docs/pc-card.md ("Measured record, T1") and psx-spx disagree with the design note, the measurement
  * is what is implemented; the deviations and the choices psx-spx and the captures leave open are listed in docs/pc-card.md, "T2: image
- * core". Nothing here knows a file name of the game. */
+ * core". Game-specific slot helpers are declared separately in card20.h. */
 
 #include <stddef.h>
 #include <stdint.h>
