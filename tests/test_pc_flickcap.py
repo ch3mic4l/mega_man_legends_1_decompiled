@@ -171,8 +171,8 @@ OUTPUTS = {
     "perf": (["--perf-log", "%s"], None),
     "card": (["--card1", "%s"], None),
     "ramdump": (["--jev-log", f"{PAIRS}/j", "--jev-ramdump", "7"], "j.7.ram"),
-    "snapindex": (["--spu-snaps", "9", str(PAIRS)], "snaps.txt"),
-    "snap": (["--spu-snaps", "9", str(PAIRS)], "spuram-9.bin"),
+    "snapindex": (["--no-audio", "--spu-snaps", "9", str(PAIRS)], "snaps.txt"),
+    "snap": (["--no-audio", "--spu-snaps", "9", str(PAIRS)], "spuram-9.bin"),
     "settings": (["--play", "--headless"], "mml-pc/config.ini"),
 }
 # one option twice; and a settings file is no card image, which the card's own check refuses
