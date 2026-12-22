@@ -40,6 +40,7 @@ void Save_header_build(u8 *p, u8 *title) {}
 void Memory_copy_blocks16(void *s, void *d, int n) { memcpy(d, s, 16*n); }
 void Memory_copy_blocks32(void *s, void *d, int n) { memcpy(d, s, 32*n); }
 int psyq_rand(void) { return 77; }
+u32 pc_rand_state(void) { return 0; }
 int Sce_flag_test(u32 n) { return Sce_flag[n/8] & (1 << (n%8)); }
 
 static void synthetic_menu(void) {

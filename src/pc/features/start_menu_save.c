@@ -1,5 +1,6 @@
 #include "start_menu_save.h"
 #include "options/option_table.h"
+#include "../runtime/kernel.h"
 #include "plwork.h"
 #include "stagedata.h"
 #include "memmap.h"
@@ -19,7 +20,45 @@ static int placed, extended, refused;
 enum SaveOrigin { POINT, MENU_PENDING, MENU_SCREEN };
 static enum SaveOrigin origin;
 extern u32 Game_play_frames[];
-static u32 choice_time;
+static u32 choice_time, choice_rng;
+
+extern u8 Sce_flag[], Stage_choice_words[], D_8009F108[], Pool_class40_records[];
+extern u8 Pool_class60_records[], Pool_class80_records[], Pool_classC0_records[];
+extern u8 Pool_classE0_records[], Pool_child_effect_records[];
+extern u32 Pool_class20_in_use;
+extern s16 Fade_timer[], Sound_sequence_level[], Sound_sequence_fade[], Sound_master_fade[];
+extern MojiSlot Moji_work[];
+
+static u32 digest(const void *data, size_t length) {
+    const u8 *bytes = data;
+    u32 hash = 2166136261u;
+    while (length--)
+        hash = (hash ^ *bytes++) * 16777619u;
+    return hash;
+}
+
+/* Only emit summaries under --trace-state. Compare the whole actor pools
+ * so an idle player cannot hide an advancing projectile or script. */
+static void trace_world(const char *event) {
+    PL_WORK *pl = (PL_WORK *)Player_work;
+    u32 windows = D_80098A58 & 0x0F000000;
+    for (int i = 0; i < 5; ++i)
+        windows |= Moji_work[i].flags;
+    fprintf(stderr, "pc_game: START world %s state=%d/%d windows=%x entry=%u,%u,%d,%d,%d,%u "
+            "pose=%d,%d,%d,%d life=%d zenny=%d flags=%x items=%x players=%x "
+            "active=%x actors=%x,%x,%x,%x,%x,%x,%x time=%u work=%x choices=%x "
+            "rng=%x fade=%d sound=%d,%d,%d\n",
+            event, Game_work[0], Game_work[1], windows, entrance.b16, entrance.b17,
+            entrance.dst[0], entrance.dst[1], entrance.dst[2], entrance.ang,
+            pl->pos.x, pl->pos.y, pl->pos.z, pl->rot.y, pl->life, Game_zenny[0],
+            digest(Sce_flag, 256), digest(&pl->f4F4, 256), digest(Player_work, 2 * sizeof *pl),
+            Pool_class20_in_use, digest(D_8009F108, 16 * 0x3C0), digest(Pool_class40_records, 4 * 0x5A4),
+            digest(Pool_class60_records, 32 * 0x10C), digest(Pool_child_effect_records, 16 * 0x10C),
+            digest(Pool_class80_records, 64 * 0x48), digest(Pool_classC0_records, 16 * 0x24),
+            digest(Pool_classE0_records, 32 * 0x50), Game_play_frames[0],
+            digest(Game_work + 0xC, 0x74), digest(Stage_choice_words, 0xE00),
+            pc_rand_state(), Fade_timer[0], Sound_sequence_level[0], Sound_sequence_fade[0], Sound_master_fade[0]);
+}
 
 void pc_save_anywhere_trace(int enabled) {
     trace = enabled;
@@ -39,6 +78,8 @@ void pc_hook_save_spawn(const void *request) {
     entrance.b17 = Game_work[0x51];
     placed = 1;
     origin = POINT;
+    if (trace && enabled())
+        trace_world("spawn");
 }
 
 static const char *reason(void) {
@@ -167,6 +208,9 @@ void pc_hook_save_choice(int *flags) {
         *flags = (*flags & ~255) | 5;
     else if ((u8)*flags == 5 && !refused) {
         choice_time = Game_play_frames[0];
+        choice_rng = pc_rand_state();
+        if (trace)
+            trace_world("choice");
         origin = MENU_PENDING;
     }
 }
@@ -188,8 +232,6 @@ void pc_hook_save_end(void) {
 }
 
 extern u8 D_800C4C48;
-extern s16 Fade_timer[];
-extern u8 Stage_choice_words[];
 extern s32 Card_screen_state[];
 void Moji_work_stop_all(void);
 void Screen_fx_stop(s32 slot);
@@ -262,8 +304,12 @@ void pc_hook_save_modal(void) {
     memcpy(Stage_choice_words, choices, sizeof choices);
     memcpy(Game_work + 0x28, totals, sizeof totals);
     memcpy(Game_work + 0x66, counts, sizeof counts);
+    /* Save_image_seal draws twelve values for the card checksums. */
+    psyq_srand(choice_rng);
     Game_work[0] = 3;
     Game_work[1] = 1;
     pc_hook_save_end();
+    if (trace)
+        trace_world("exit");
     Thread_yield_with_value(1);
 }
