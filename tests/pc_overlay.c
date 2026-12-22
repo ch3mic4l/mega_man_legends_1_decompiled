@@ -127,7 +127,7 @@ static void font_states(PcOverlayFont *font) {
     texel(5, 5, 9); /* something else than a font lies there */
     pc_overlay_font_read(font, &game);
     REQUIRE(!font->from_game);
-    texel(5, 5, 1);
+    texel(5, 5, 2); /* as test_font drew it: bit 5 of code 0 is clear */
     pc_overlay_font_read(font, &game);
     REQUIRE(font->from_game && font->version > v);
     v = font->version;
