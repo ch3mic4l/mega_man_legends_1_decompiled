@@ -1,11 +1,14 @@
 /* Windows filesystem services. Kept away from Psy-Q-facing translation units. */
 #include "posix_compat.h"
+#include "../game/old_path.h"
 #include <errno.h>
 #include <stdarg.h>
 #include <string.h>
 #include <wchar.h>
 #include <windows.h>
 #include <shlobj.h>
+
+#define PC_OLD_NAME_MAX 4096 /* PC_USER_PATH_MAX: a settings path may be longer than PATH_MAX */
 
 static int wide(const char *path, wchar_t out[PATH_MAX]) {
     if (!MultiByteToWideChar(CP_ACP, 0, path, -1, out, PATH_MAX)) {
@@ -155,6 +158,54 @@ int pc_win_appdata(char *out, size_t size) {
     if (SUCCEEDED(SHGetKnownFolderPath(&FOLDERID_RoamingAppData, KF_FLAG_DEFAULT, NULL, &path))) rc = narrow(path, out, size);
     CoTaskMemFree(path);
     return rc;
+}
+
+unsigned pc_old_page(void) {
+    DWORD page = 0, size;
+    wchar_t text[16];
+    if (GetACP() != CP_UTF8) return PC_PAGE_UTF8; /* Windows before 10 1903 ignores the manifest: as in 1.0.1 */
+    /* The page a program without our manifest gets. The registry value also shows the "UTF-8 for worldwide language support" setting,
+     * which the locale's own page does not. */
+    size = sizeof(text);
+    if (RegGetValueW(HKEY_LOCAL_MACHINE, L"SYSTEM\\CurrentControlSet\\Control\\Nls\\CodePage", L"ACP", RRF_RT_REG_SZ, NULL, text, &size) == 0)
+        page = wcstoul(text, NULL, 10);
+    if (page == 0) GetLocaleInfoEx(LOCALE_NAME_SYSTEM_DEFAULT, LOCALE_IDEFAULTANSICODEPAGE | LOCALE_RETURN_NUMBER, (wchar_t *)&page, 2);
+    return page != 0 ? page : ~0u; /* no such page: pc_old_name fails, and the path stays undecided */
+}
+
+int pc_old_name(unsigned page, const char *bytes, char *out, size_t size) {
+    wchar_t name[PC_OLD_NAME_MAX];
+    int exact = MultiByteToWideChar(page, MB_ERR_INVALID_CHARS, bytes, -1, name, PC_OLD_NAME_MAX) != 0;
+    if (!exact && !MultiByteToWideChar(page, 0, bytes, -1, name, PC_OLD_NAME_MAX)) return -1;
+    if (!WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, name, -1, out, (int)size, NULL, NULL)) return -1;
+    return exact;
+}
+
+PcPathThere pc_path_there(const char *utf8) {
+    wchar_t name[PC_OLD_NAME_MAX], full[PC_OLD_NAME_MAX];
+    PcPathThere there = PC_PATH_UNKNOWN;
+    DWORD mode, n;
+    if (!MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, utf8, -1, name, PC_OLD_NAME_MAX)) return PC_PATH_UNKNOWN;
+    SetThreadErrorMode(SEM_FAILCRITICALERRORS, &mode); /* no "insert a disk" box for an empty drive */
+    if (GetFileAttributesW(name) != INVALID_FILE_ATTRIBUTES) {
+        there = PC_PATH_THERE;
+    } else switch (GetLastError()) {
+        case ERROR_INVALID_NAME: case ERROR_BAD_PATHNAME: case ERROR_FILENAME_EXCED_RANGE:
+            there = PC_PATH_MISSING; /* no file can have it */
+            break;
+        case ERROR_FILE_NOT_FOUND: case ERROR_PATH_NOT_FOUND:
+            /* a drive that is not there gives the same error as a missing folder */
+            n = GetFullPathNameW(name, PC_OLD_NAME_MAX, full, NULL);
+            if (n == 0 || n >= PC_OLD_NAME_MAX) break;
+            if (full[1] == L':') {
+                full[3] = 0;
+                if (GetFileAttributesW(full) == INVALID_FILE_ATTRIBUTES) break;
+            }
+            there = PC_PATH_MISSING;
+            break;
+    }
+    SetThreadErrorMode(mode, NULL);
+    return there;
 }
 
 /* Test-only junction creation: cmd's built-in mklink /J needs no elevation. */

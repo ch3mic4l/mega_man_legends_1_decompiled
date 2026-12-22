@@ -39,6 +39,8 @@ typedef struct {
     char card2_path[PC_USER_PATH_MAX];
     int skip;
     char recent[PC_USER_RECENT_MAX][PC_USER_PATH_MAX];
+    /* Windows: a card path of 1.0.1 that could mean another file than it did (old_path.h); empty otherwise. */
+    char card_unsure[2][PC_USER_PATH_MAX];
 } PcUserConfig;
 
 /* Names in wire bit order, shared by the INI keys and SDL binding adapter. */
@@ -51,6 +53,8 @@ int pc_user_config_parse(FILE *file, const char *path, PcUserConfig *config);
 int pc_user_config_load(const char *path, PcUserConfig *config, int *created, char *err, size_t size);
 /* Save changed values atomically and preserve the rest of the file. Returns -1 with a message on failure. */
 int pc_user_config_save(const char *path, const PcUserConfig *config, char *err, size_t size);
+/* Nonzero with a message when the settings' card `slot` (0 or 1) must not be opened or made: which file it means is not known. */
+int pc_user_card_unsure(const PcUserConfig *config, int slot, char *err, size_t size);
 /* Add an absolute path on success; an empty or unresolvable path leaves the list alone. */
 void pc_user_config_add_recent(PcUserConfig *config, const char *disc);
 /* Check a disc read-only against the US executable fingerprint. No SDL or game state. */

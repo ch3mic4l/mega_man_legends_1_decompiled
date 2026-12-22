@@ -1,7 +1,7 @@
 /* Native Windows controls: synthetic files only, in this invocation's build/ directory. */
 #include "posix_compat.h"
 #include "../runtime/outpath.h"
-#include "../game/user_paths.h"
+#include "../game/user_config.h"
 #include <errno.h>
 #include <pthread.h>
 #include <string.h>
@@ -17,6 +17,125 @@ static void *writer(void *arg) {
     memset(bytes, 'A' + w->slot, sizeof(bytes));
     for (int i = 0; i < 128; i++) if (pwrite(w->fd, bytes, sizeof(bytes), 64 * w->slot) != sizeof(bytes)) w->failed++;
     return NULL;
+}
+
+int pc_user_renderer_available(const char *name) { return strcmp(name, "auto") == 0; }
+
+/* m7-rel102fix1: which file a card or disc path in the settings of 1.0.1 means. Made-up files in build/oldpaths, removed at the end. */
+static char top[PATH_MAX], ini[PATH_MAX];
+static UINT old_page;
+static PcUserConfig config;
+
+/* top/<folder>/<name in page>.mcd as UTF-8; `write` (if not 0) makes that file with this one byte, through the wide calls */
+static const char *old_file(const char *folder, const char *name, UINT page, char write) {
+    static char out[4][PATH_MAX];
+    static int turn;
+    wchar_t base[PATH_MAX], stem[64], full[PATH_MAX];
+    char *path = out[turn++ & 3];
+    CHECK(MultiByteToWideChar(CP_UTF8, 0, top, -1, base, PATH_MAX) && MultiByteToWideChar(page, 0, name, -1, stem, 64));
+    swprintf(full, PATH_MAX, L"%ls/%hs/%ls.mcd", base, folder, stem);
+    CHECK(WideCharToMultiByte(CP_UTF8, 0, full, -1, path, PATH_MAX, NULL, NULL));
+    if (write != 0) {
+        DWORD n = 0;
+        HANDLE h = CreateFileW(full, GENERIC_WRITE, 0, NULL, CREATE_NEW, 0, NULL);
+        CHECK(h != INVALID_HANDLE_VALUE && WriteFile(h, &write, 1, &n, NULL) && n == 1);
+        CloseHandle(h);
+    }
+    return path;
+}
+static int holds(const char *path) {        /* the byte in the file, opened as the game opens it; 0: no file */
+    FILE *f = fopen(path, "rb");
+    int c = f != NULL ? getc(f) : 0;
+    if (f != NULL) fclose(f);
+    return c;
+}
+static void settings(const char *first, const char *second, const char *disc) {
+    FILE *f = fopen(ini, "wb");
+    CHECK(f != NULL);
+    if (f == NULL) return;
+    fprintf(f, "[game]\r\ndisc=%s\r\n[cards]\r\ncard1=%s\r\ncard2=1\r\ncard2_path=%s\r\n", disc, first, second);
+    fclose(f);
+}
+static size_t contents(char *out, size_t size) {
+    FILE *f = fopen(ini, "rb");
+    size_t n = f != NULL ? fread(out, 1, size - 1, f) : 0;
+    if (f != NULL) fclose(f);
+    out[n] = 0;
+    return n;
+}
+static int load(void) { char err[512]; return pc_user_config_load(ini, &config, NULL, err, sizeof(err)); }
+static int save(void) { char err[512]; return pc_user_config_save(ini, &config, err, sizeof(err)); }
+
+static void old_paths(const char *root) {
+    static const char both[] = "\xC3\xA9";     /* UTF-8 for one letter, two letters in the old page */
+    static const char mark[] = "# mml-pc: UTF-8 path\r\n";
+    static const char *const folders[] = {"one", "two", "disc"};
+    static char before[8192], after[8192], a[PATH_MAX], b[PATH_MAX], c[PATH_MAX], err[512];
+    char own[16];                              /* the same letter in the old page, not UTF-8 */
+    BOOL lost = FALSE;
+    GetLocaleInfoEx(LOCALE_NAME_SYSTEM_DEFAULT, LOCALE_IDEFAULTANSICODEPAGE | LOCALE_RETURN_NUMBER, (wchar_t *)&old_page, 2);
+    if (GetACP() != CP_UTF8 || old_page == 0 || old_page == CP_UTF8 ||
+        !WideCharToMultiByte(old_page, WC_NO_BEST_FIT_CHARS, L"\u00E9", -1, own, sizeof(own), NULL, &lost) || lost) {
+        printf("pc-winpaths: SKIPPED the 1.0.1 settings paths (process page %u, system page %u)\n", GetACP(), old_page);
+        return;
+    }
+    printf("pc-winpaths: 1.0.1 settings paths, system page %u\n", old_page);
+    snprintf(top, sizeof(top), "%s/build/oldpaths", root);
+    snprintf(ini, sizeof(ini), "%s/config.ini", top);
+    CHECK(mkdir(top, 0700) == 0);
+    for (int i = 0; i < 3; i++) { snprintf(a, sizeof(a), "%s/%s", top, folders[i]); CHECK(mkdir(a, 0700) == 0); }
+    snprintf(a, sizeof(a), "%s/one/%s.mcd", top, both);
+    snprintf(b, sizeof(b), "%s/two/%s.mcd", top, both);
+    snprintf(c, sizeof(c), "%s/disc/%s.mcd", top, both);
+
+    /* neither file is there: UTF-8 stays, the rest is the old page's name */
+    settings(a, b, c);
+    CHECK(load() == 0 && strcmp(config.card1, a) == 0 && strcmp(config.card2_path, b) == 0);
+    snprintf(after, sizeof(after), "one/%s.mcd", own); snprintf(before, sizeof(before), "%s/two/%s.mcd", top, own);
+    settings(after, before, c);
+    CHECK(load() == 0 && strcmp(config.card1, a) == 0 && strcmp(config.card2_path, b) == 0);
+    /* both cards of 1.0.1 have the two-letter name; the disc came from the file dialog, so only its UTF-8 name exists */
+    old_file("one", both, old_page, '1'); old_file("two", both, old_page, '2'); old_file("disc", both, CP_UTF8, 'D');
+    settings(a, b, c);
+    CHECK(load() == 0 && holds(config.card1) == '1' && holds(config.card2_path) == '2' && holds(config.disc) == 'D');
+    CHECK(strcmp(config.card1, old_file("one", both, old_page, 0)) == 0);
+    /* saved: marked, stable, and not decided again when the other name appears */
+    CHECK(save() == 0 && contents(before, sizeof(before)) > 0);
+    snprintf(after, sizeof(after), "[game]\r\n%sdisc=%s\r\n[cards]\r\n%scard1=%s\r\ncard2=1\r\n%scard2_path=%s\r\n", mark, c,
+             mark, old_file("one", both, old_page, 0), mark, old_file("two", both, old_page, 0));
+    CHECK(strcmp(before, after) == 0);
+    CHECK(load() == 0 && save() == 0 && contents(after, sizeof(after)) > 0 && strcmp(before, after) == 0);
+    old_file("disc", both, old_page, 'X');
+    CHECK(load() == 0 && holds(config.card1) == '1' && holds(config.card2_path) == '2' && holds(config.disc) == 'D');
+    /* both names there: the one 1.0.1 used */
+    old_file("one", both, CP_UTF8, 'n'); old_file("two", both, CP_UTF8, 'n');
+    settings(a, b, c);
+    CHECK(load() == 0 && holds(config.card1) == '1' && holds(config.card2_path) == '2');
+    /* bytes that are only good in the old page */
+    snprintf(after, sizeof(after), "one/%s.mcd", own); snprintf(before, sizeof(before), "%s/two/%s.mcd", top, own);
+    settings(after, before, c);
+    CHECK(load() == 0 && holds(config.card1) == 'n' && holds(config.card2_path) == 'n');
+    /* plain letters: the file keeps its bytes */
+    settings("one/plain.mcd", "two/plain.mcd", "disc/plain.chd");
+    CHECK(contents(before, sizeof(before)) > 0 && load() == 0 && save() == 0 && contents(after, sizeof(after)) > 0 && strcmp(before, after) == 0);
+    /* a drive that is not there: refused, and its line stays as it was, unmarked */
+    char drive = 'Z';
+    while (drive > 'C' && (GetLogicalDrives() & (1u << (drive - 'A')))) drive--;
+    CHECK(drive > 'C');
+    snprintf(a, sizeof(a), "%c:/saves/%s.mcd", drive, both);
+    settings(a, "", "");
+    CHECK(load() == 0 && pc_user_card_unsure(&config, 0, err, sizeof(err)) && !pc_user_card_unsure(&config, 1, err, sizeof(err)));
+    config.volume = 7;
+    CHECK(save() == 0 && contents(after, sizeof(after)) > 0 && strstr(after, "volume=7") != NULL && strstr(after, mark) == NULL);
+    snprintf(before, sizeof(before), "card1=%s\r\n", a);
+    CHECK(strstr(after, before) != NULL);
+
+    for (int i = 0; i < 3; i++) {
+        unlink(old_file(folders[i], both, old_page, 0)); unlink(old_file(folders[i], both, CP_UTF8, 0));
+        snprintf(a, sizeof(a), "%s/%s", top, folders[i]);
+        CHECK(_rmdir(a) == 0);
+    }
+    CHECK(unlink(ini) == 0 && _rmdir(top) == 0);
 }
 
 int main(void) {
@@ -85,13 +204,14 @@ int main(void) {
         snprintf(missing, sizeof(missing), "%s/relpath1fix1-no-such-root", root);
         CHECK(pc_out_confine_dir(missing, "build", normal, sizeof(normal), err, sizeof(err)) != 0);
     }
-    {
+    if (GetACP() != CP_UTF8) {
+        printf("pc-winpaths: SKIPPED the UTF-8 folder name (this Windows ignores the manifest: process page %u)\n", GetACP());
+    } else {
         /* m7-win20a: a folder named in Polish and Japanese (no western code page has both). The UTF-8 name must reach the real folder
          * through the CRT's narrow calls and through paths_win.c, and come back unchanged. Needs the manifest's UTF-8 code page. */
         static const char word[] = "\xC5\x81\xC3\xB3" "d\xC5\xBA \xE6\x97\xA5\xE6\x9C\xAC";
         char dir[PATH_MAX], leaf[PATH_MAX];
         int u;
-        CHECK(GetACP() == CP_UTF8);
         snprintf(dir, sizeof(dir), "%s/build/%s", root, word);
         snprintf(leaf, sizeof(leaf), "%s/winpaths.bin", dir);
         CHECK(mkdir(dir, 0700) == 0);
@@ -105,6 +225,7 @@ int main(void) {
         CHECK(unlink(leaf) == 0);
         CHECK(_rmdir(dir) == 0);
     }
+    old_paths(root);
     CHECK(pc_win_junction(root, junction) == 0);
     CHECK(pc_out_confine_dir(root, "build/winpaths-junction", normal, sizeof(normal), err, sizeof(err)) != 0);
     snprintf(normal, sizeof(normal), "%s/build/winpaths-junction/build/winpaths-control.bin", root);
@@ -122,6 +243,6 @@ int main(void) {
     CHECK(pc_out_name_same(&one, &two));
     CHECK(pc_out_name_listed(two.path, two.real, &one, 1));
     unlink(file); unlink(moved);
-    printf("pc-winpaths: %s (%d checks; concurrent pwrite, cursor, identity, replacement, UTF-8 names, junction)\n", failures ? "FAIL" : "PASS", checks);
+    printf("pc-winpaths: %s (%d checks; concurrent pwrite, cursor, identity, replacement, UTF-8 names, 1.0.1 settings, junction)\n", failures ? "FAIL" : "PASS", checks);
     return failures != 0;
 }

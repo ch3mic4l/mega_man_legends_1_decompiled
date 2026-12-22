@@ -466,6 +466,12 @@ public:
                 PcUserConfig saved = config;
                 pc_user_config_add_recent(&saved, saved.disc);
                 char error[512];
+                if (pc_user_card_unsure(&config, 0, error, sizeof(error)) ||
+                    (config.card2 && pc_user_card_unsure(&config, 1, error, sizeof(error)))) {
+                    save_error = error;
+                    page = Page::Cards;
+                    return running;
+                }
                 if (config_path &&
                     ((config.card1[0] && pc_user_disc_path(config_path, config.card1, saved.card1, sizeof(saved.card1)) != 0) ||
                      (config.card2_path[0] && pc_user_disc_path(config_path, config.card2_path, saved.card2_path, sizeof(saved.card2_path)) != 0))) {
