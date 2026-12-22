@@ -90,6 +90,36 @@ typedef struct {
 
 void gpu_select_stats(GpuSelectStats *out);
 
+/* ---- the frame lists (vk/framelist.h; docs/design-2.0/renderer-plan.md, row V10) ------------------------------------------------
+ *
+ * `on`: from here on the switch keeps what the Vulkan renderer is given as the two frame lists of vk/framelist.h, in
+ * GPU_SELECT_VULKAN and GPU_SELECT_SHADOW (in GPU_SELECT_SOFT nothing is kept: the lists are FRAMELIST_NONE). A list begins again,
+ * partial, at every change of mode, at gpu_select_reset and at this call; after a failure of the Vulkan GPU both are gone. Off (the
+ * default): nothing is kept and no function of framelist.c is called. Neither changes what is drawn or what the game reads.
+ * `check_every` (developers; 0: never): every check_every-th list that began at a flip is drawn again when its flip comes, onto the
+ * VRAM as it was when the list began, and the result is compared with the VRAM the direct run left
+ * (gpu_select_framelist_check); two whole-VRAM reads per checked list. */
+void gpu_select_framelist(int on, u32 check_every);
+int gpu_select_framelist_on(void);
+
+/* Draws list `which` (0 current, 1 previous) again onto `begin` (a whole VRAM, as gpu_select_vram gave it when the list began)
+ * and compares all 1024 x 512 pixels with `end`. The receiver is the renderer whose VRAM gpu_select_vram shows: the software GPU in
+ * GPU_SELECT_SHADOW, the Vulkan GPU in GPU_SELECT_VULKAN (through the switch's own decoder, copies and uploads included). The
+ * VRAM, the GPU's state, the switch's counters and the lists are afterwards as before the call. Returns 0 equal, 1 different (the
+ * first differing pixel in *bad_x, *bad_y; either may be NULL), -1 not done: GPU_SELECT_SOFT, a list that is FRAMELIST_NONE or not
+ * replayable, or a failure of the Vulkan GPU. */
+int gpu_select_framelist_check(u32 which, const u16 *begin, const u16 *end, u32 *bad_x, u32 *bad_y);
+
+/* the checks at the flips since the program started */
+typedef struct {
+    u32 checked;            /* lists drawn again and compared */
+    u32 differing;          /* of those: not equal to the direct run */
+    u32 not_replayable;     /* lists due for a check that were over the ceiling: not checked */
+    u32 unsure;             /* checks that could not be finished (a failure of the Vulkan GPU): no verdict */
+} GpuSelectListCheck;
+
+void gpu_select_framelist_checks(GpuSelectListCheck *out);
+
 /* Prints the totals: the gaps by class with their counts and, in shadow mode, one row per GP0 code that was compared (commands,
  * pixels the software GPU changed, pixels differing, permille, largest 5-bit step, far pixels) and the verdict line
  * `gpu_select: shadow: inside the tolerance` or `... outside the tolerance: <codes>`. The tolerance is renderer-plan.md's

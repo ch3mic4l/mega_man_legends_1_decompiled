@@ -12,6 +12,8 @@
 
 static PcRenderer chosen = PC_RENDERER_ORIGINAL;
 static u32 shadow_every;                /* developers: not 0 = shadow mode, compare every N-th frame */
+static int list_on;                     /* developers: --frame-list, the kept frame lists (gpu_select_framelist) */
+static u32 list_every;
 static int probed;
 static const char *probe_reason;
 
@@ -56,6 +58,7 @@ static void start(void) {
     char why[256];
     GpuSelectMode mode = shadow_every != 0 ? GPU_SELECT_SHADOW : GPU_SELECT_VULKAN;
 
+    gpu_select_framelist(list_on, list_every);
     if (shadow_every == 0 && pc_renderer_option() != PC_RENDERER_VULKAN) {
         return;
     }
@@ -75,6 +78,23 @@ void pc_renderer_opt_args(int *argc, char **argv) {
         const char *value;
         unsigned long number;
 
+        if (strcmp(argv[in], "--frame-list") == 0) {
+            value = in + 1 < *argc ? argv[++in] : "";
+            seen = 1;
+            list_on = 1;
+            list_every = 0;
+            if (strcmp(value, "off") == 0) {
+                list_on = 0;
+            } else if (strcmp(value, "check") == 0) {
+                list_every = 1;
+            } else if (strncmp(value, "check:", 6) == 0 && (number = strtoul(strchr(value, ':') + 1, NULL, 10)) >= 1 && number <= 100000) {
+                list_every = (u32)number;       /* the number: the text after the colon of an argv string */
+            } else if (strcmp(value, "on") != 0) {
+                fprintf(stderr, "pc_game: --frame-list takes off, on or check[:N] (N from 1 to 100000), not \"%s\"\n", value);
+                exit(2);
+            }
+            continue;
+        }
         if (strcmp(argv[in], "--renderer") != 0) {
             argv[out++] = argv[in];
             continue;

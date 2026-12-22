@@ -7,7 +7,14 @@
  * Until the option table is on this branch the choice comes from a developer command-line switch,
  *     --renderer original | vulkan | shadow[:N]
  * (`shadow`: gpu_select.h's developer mode, both renderers with a comparison every N-th frame, default 30; not a value of the
- * player's option). Everything else reads the choice through pc_renderer_option(), the one function to change then. */
+ * player's option). Everything else reads the choice through pc_renderer_option(), the one function to change then.
+ *
+ * A second developer switch, for the kept frame lists (src/pc/gpu/vk/framelist.h; renderer-plan.md, row V10):
+ *     --frame-list off | on | check[:N]
+ * `on`: the two frame lists are kept while the Vulkan renderer or shadow mode runs (with the original renderer nothing is kept);
+ * `check`: also, every N-th list (default every one) is drawn again at its flip and compared with the direct run
+ * (gpu_select_framelist). Off by default; no player option: the features that need the lists (60 FPS, the flicker fix) will turn
+ * them on. */
 
 typedef enum {
     PC_RENDERER_ORIGINAL = 0,
@@ -37,7 +44,7 @@ PcRenderer pc_renderer_option(void);
 /* What draws now: PC_RENDERER_VULKAN only while the Vulkan GPU runs (after a failure at start or later: PC_RENDERER_ORIGINAL). */
 PcRenderer pc_renderer_active(void);
 
-/* Takes `--renderer VALUE` out of the argument list (argv[0] stays; a bad value: one line and exit status 2) and applies the
+/* Takes `--renderer VALUE` and `--frame-list VALUE` out of the argument list (argv[0] stays; a bad value: one line and exit status 2) and applies the
  * choice: the Vulkan GPU is started when it was chosen. If it cannot start, one line on stderr,
  *     pc_game: Vulkan cannot start: <why>; using the original renderer
  * and the game runs on the original renderer. Without the switch nothing is started and nothing is printed. */

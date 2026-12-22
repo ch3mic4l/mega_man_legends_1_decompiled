@@ -336,14 +336,14 @@ pc:
 # pc-vk-game (m7-vkpresent20a): the game with the Vulkan presenter compiled in; MML_VK_PRESENT=1 in its environment turns it on.
 # pc-vk-present-test: that presenter on SDL's offscreen video driver (no display; VK_SWDRIVER=1 as above).
 # pc-vk-select-test (m7-vksink20a): the sink switch (src/pc/gpu/gpu_select.c) and the Renderer option on synthetic input, every mode on a
-# Vulkan driver (VK_SWDRIVER=1 as above). pc-vk-shadow (the same task): the game's replays on the Vulkan renderer and in shadow mode
+# Vulkan driver (VK_SWDRIVER=1 as above), and the kept frame lists (m7-framelist20a: tests/test_pc_framelist.py). pc-vk-shadow (the same task): the game's replays on the Vulkan renderer and in shadow mode
 # (tools/pc/vk_shadow.py; needs the disc; VK_SHADOW_ARGS: its arguments).
 .PHONY: pc-vk-sdk pc-vk pc-vk-test pc-vk-game pc-vk-present-test pc-vk-select-test pc-vk-shadow
 pc-vk-select-test:
 	$(PYTHON) tools/pc/functest_mjs.py --prepare-checkout
 	MML_VK=1 $(PYTHON) tools/pc/configure_pc.py
 	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS) build/pc/libpcrt.a
-	$(PC_VK_ENV) MML_VK_TEST=1 $(PYTHON) -m pytest -q -rs tests/test_pc_gpuselect.py
+	$(PC_VK_ENV) MML_VK_TEST=1 $(PYTHON) -m pytest -q -rs tests/test_pc_gpuselect.py tests/test_pc_framelist.py
 pc-vk-shadow: pc-vk-game
 	$(PC_VK_ENV) $(PYTHON) tools/pc/vk_shadow.py $(VK_SHADOW_ARGS)
 pc-vk-sdk:
