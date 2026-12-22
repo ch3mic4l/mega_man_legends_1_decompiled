@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values read by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Stg_switch_linked_records(h)` of the st16 overlay (src/ovl/st16/text.c; the C symbol of the PC build is st16__Stg_switch_linked_records): a state handler that closes a pair of records.
+/* Equivalence test of the FUNCTIONAL `Stg_switch_linked_records(h)` of the st16 overlay (src/ovl/st16/flight_scene_cues.c; the C symbol of the PC build is st16__Stg_switch_linked_records): a state handler that closes a pair of records.
  * The asm (168 bytes), in order:
  *   - the gate: word h+0x10 != 0 skips everything (the whole word, not its low byte);
  *   - Stg_request_0A(2), a C callee run for real (it stores D_800C356C = -1, Stage_request_stage = 0xA, Stage_request_entry = 2, the halfwords D_800C3560, 3562, 3564 and 356A = 0,

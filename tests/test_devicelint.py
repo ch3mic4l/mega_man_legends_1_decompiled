@@ -61,7 +61,7 @@ def test_self_assign_marker_accepts_d2_in_its_family_only():
                  "src/ovl/st11/npcs_and_shooters.c"):
         assert at(path, mark + family) == [], path
         assert at(path, mark + other) == ["D17", "D2"], path
-    for path in ("src/ovl/st02/text_80108794.c", "src/main/game_80020000.c", "src/ovl/st0a/text.c", None):
+    for path in ("src/ovl/st02/text_80108794.c", "src/main/game_80020000.c", "src/ovl/st0a/woods_scenes_and_hopper.c", None):
         hits = [h for h in devicelint.lint_source(None, mark + family, path=path)]
         assert sorted({h[2] for h in hits}) == ["D17", "D2"], (path, hits)
         assert any(h[2] == "D17" and "covers Stg_launch_from_third_point only in" in h[3] for h in hits), hits
@@ -2477,7 +2477,7 @@ def test_every_rule_has_a_fix_hint():
 def test_a_printed_finding_ends_with_its_fix_hint():
     h = lint(fn("    s32 unused;\n    a->state = 1;"))
     assert [x[2] for x in h] == ["D5"]
-    line = devicelint.fmt("src/ovl/st05/text.c", h[0])
+    line = devicelint.fmt("src/ovl/st05/title_intro_raid_scenes.c", h[0])
     msg, hint = line.split(" -- to clear: ")
     assert msg.endswith(h[0][3]) and hint == devicelint.FIX["D5"] and "sibling" in hint
 

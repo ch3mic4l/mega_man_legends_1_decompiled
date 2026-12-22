@@ -14,7 +14,7 @@ Part of `docs/naming-log.md` (split by tools/namingsplit.py, m7-namesplit1): the
 
 Naming-only pass from `6e9b42182` without merging master. Existing body forms, types, member spellings and comments are retained. Four-branch per-file checks found no competing edits before each file; six-branch checks of both named families found no competing edits at the initial census. Lint-exposing candidates below remain proposals, without repairs to their bodies.
 
-### src/ovl/st1d/text.c
+### src/ovl/st1d/stage_entry_and_path_actor.c
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
@@ -218,7 +218,7 @@ Deferred candidates; baseline code and comments retained:
 |---|---|---|
 | `st1d func_801138E8` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
 
-### src/ovl/st03/text.c
+### src/ovl/st03/area_spawns_and_forest_scenes.c
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
@@ -604,3 +604,12 @@ Address-named source files of st1d renamed (user 2026-12-20, `docs/naming.md` "F
 | `src/ovl/st1d/text_801108AC.c` | `src/ovl/st1d/key_door.c` | the watch, the key door (Subcity_*key_door*), sprite effects and the stage animation |
 | `src/ovl/st1d/text_80112BB0.c` | `src/ovl/st1d/street_messages.c` | the street messages and the key count (Subcity_step_street_messages, Subcity_step_key_count) |
 | `src/ovl/st1d/text_80113238.c` | `src/ovl/st1d/interactive_object.c` | the interactive object (Stg_interactive_object_*) |
+
+## m7-textnames1 r1 (file name, 2.0)
+
+The first source file of st1d renamed (`docs/naming.md` "File names"; `tools/rename.py file`, path-only). A bare `text.c` in an older row of this
+file or of `docs/naming/st1d.md` is this file:
+
+| Old | New | Why |
+|---|---|---|
+| `src/ovl/st1d/text.c` | `src/ovl/st1d/stage_entry_and_path_actor.c` | the entry set-up and the path-following actor with its damage dispatch |

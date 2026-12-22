@@ -59,7 +59,7 @@ this task, not a naming row.
 
 ## m7-stgname6fix r1
 Fix round of m7-stgname6's review (2026-11-21). The st0c copies of seven family names go back to their address names, because lane1
-(farmhits) holds an open claim on `src/ovl/st0c/text.c` (m7-stgsingle9 r1, 801010AC): `func_80101D04` (`Stg_hopper_init`),
+(farmhits) holds an open claim on `src/ovl/st0c/subgate_scene_and_near_actors.c` (m7-stgsingle9 r1, 801010AC): `func_80101D04` (`Stg_hopper_init`),
 `func_80102134` (`Stg_hopper_wait_hit`), `func_801021A0` (`Stg_hopper_hop_short`), `func_80102568` (`Stg_hopper_bounce_drop`),
 `func_801028DC` (`Stg_hopper_chase_player`, FAKEMATCH; its functest is `st0c_func_801028DC` again), `func_801056C8`
 (`Stg_actor_slot_run`) and `func_80105794` (`Stg_talk_npc_setup`). Proposal, for after lane1's claim closes: give these seven st0c
@@ -199,3 +199,12 @@ Every address-named source file of st0c gets a descriptive name (user 2026-12-20
 | `src/ovl/st0c/text_80105868.c` | `src/ovl/st0c/turning_and_leashed_actors.c` | the turning actors, leashed objects, sprite drops, route actors and shooters | <!-- rename:keep -->
 | `src/ovl/st0c/text_80109B1C.c` | `src/ovl/st0c/route_and_facing_actors.c` | the turn-z, facing and route actors with sprite effects and the hold marker | <!-- rename:keep -->
 | `src/ovl/st0c/text_8010BBD4.c` | `src/ovl/st0c/hold_marker.c` | the hold marker's two functions | <!-- rename:keep -->
+
+## m7-textnames1 r1 (file name, 2.0)
+
+The first source file of st0c renamed (`docs/naming.md` "File names"; `tools/rename.py file`, path-only). A bare `text.c` in an older row of this
+file or of `docs/naming/st0c.md` is this file:
+
+| Old | New | Why |
+|---|---|---|
+| `src/ovl/st0c/text.c` | `src/ovl/st0c/subgate_scene_and_near_actors.c` | the Sub-Gate's entry scene and start cues, the hopper and the near actors |

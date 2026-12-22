@@ -50,7 +50,7 @@ A whole-file `-G0` (the file has no `$gp` access, and its neighbours `pool_alloc
 links: scratch commit `897293f031` (the promotion with `{g: 0}` in place of `absolute_externs`), MJS `261204-173348-4c2a28`: `make check` exit 0, both
 `tools/diff.py` MATCH. So the bytes do not tell the two settings apart. The user approved the per-symbol one (OF6-Q1), which changes nothing else in the file.
 
-Two more facts on the declaration: eight st00 files already declare the scalar `extern u32 D_8009888C;` (for example `src/ovl/st00/text.c:117`), and
+Two more facts on the declaration: eight st00 files already declare the scalar `extern u32 D_8009888C;` (for example `src/ovl/st00/stage_entry_and_intro_cues.c:117`), and
 `src/main/collide_moji_hud.c:4088` keeps the `[]` form to stay out of the gp window.
 
 ## The promotion, when the setting is approved

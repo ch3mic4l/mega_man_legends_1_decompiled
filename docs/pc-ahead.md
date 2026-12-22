@@ -51,7 +51,7 @@ proposals (Capcom style, `docs/naming.md`); `include/plwork.h` is not renamed he
 | +0x1D6 | +0x16C | `damage_cut` | Setting 4, owned with flag 0x53A: 0 is off, on is the number of flags 0x53A..0x53C set (`func_8001DA8C` recounts while it is on). Each hit loses `damage * n >> 2`, at least 1 left | `Start_choice_toggle_setting`; `Player_hit_react` (line 3367) |
 | +0x1D8 | +0x170 | `special_on` | The active special-weapon slot (0: none): +0x172 when armed and allowed, else 0, at each stage step | `stage_sounds.c:155` |
 | +0x1DA | +0x172 | `special_slot` | The chosen special weapon, slot 2..13 (the START screen's weapon list); the load refreshes that slot's row (`func_80037594`) | `Start_down_menu_step` (`start_menu.c:852`) |
-| +0x1DE | +0x44E | `special_allowed` | Signed; above 0 allows the special weapon. Each stage's entry set-up writes it (st1a `Stg_entry_setup`: 1, or -1 in three scene entries) | `src/ovl/st1a/text.c:51` |
+| +0x1DE | +0x44E | `special_allowed` | Signed; above 0 allows the special weapon. Each stage's entry set-up writes it (st1a `Stg_entry_setup`: 1, or -1 in three scene entries) | `src/ovl/st1a/main_gate_scenes.c:51` |
 | +0x1DF | +0x44F | `special_armed` | START-screen choice 1 toggles it (armed: +0x170 = +0x172) | `Start_down_menu_step` step 2 |
 | +0x1D9, +0x1DB | +0x171, +0x173 | (unnamed) | +0x171 is copied from +0x173 at each stage step; New Game sets +0x173 to 1 | `stage_sounds.c:163`, `Actor_stage_reset` |
 | +0x208..0x20B | +0x450..0x453 | `buster_part[3]` | The equipped buster parts, each part flag − 0x4FF (0 empty): two slots, three with flag 0x526. The fourth byte is saved with them but not summed | `Buster_levels_rebuild` (`start_menu.c:1273`) |

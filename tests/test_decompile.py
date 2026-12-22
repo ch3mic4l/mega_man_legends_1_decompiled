@@ -286,7 +286,7 @@ def test_block_for():
 
 def test_data_dir():
     assert decompile.data_dir("asm/us/main/nonmatchings/game") == Path("asm/us/main/data")
-    assert decompile.data_dir("asm/us/ovl/st05/nonmatchings/text") == Path("asm/us/ovl/st05/data")
+    assert decompile.data_dir("asm/us/ovl/st05/nonmatchings/title_intro_raid_scenes") == Path("asm/us/ovl/st05/data")
     with pytest.raises(decompile.DecompError, match="nonmatchings"):
         decompile.data_dir("asm/us/main/game")
 
@@ -408,7 +408,7 @@ def test_patched_inputs_only_copies_what_changed(tmp_path):
 def test_a_descriptively_named_overlay_jump_table_in_a_data_s_is_still_found(tmp_path):
     """A table renamed from `jtbl_<ADDR>` (the symbols file lists it as data): found by the structure of its block, not by its spelling.
     The data `.s` is selected, the table is reported foreign and its raw targets become `.L` labels."""
-    folder = "asm/us/ovl/st05/nonmatchings/text"
+    folder = "asm/us/ovl/st05/nonmatchings/title_intro_raid_scenes"
     fdir = tmp_path / folder
     fdir.mkdir(parents=True)
     (tmp_path / "config").mkdir()
@@ -605,7 +605,7 @@ def test_decompile_takes_a_padded_switch_table_listed_as_type_jtbl(project, caps
 
 def test_link_of_a_nonmatchings_folder():
     assert decompile.link_of("asm/us/main/nonmatchings/game") == "main"
-    assert decompile.link_of("asm/us/ovl/st03/nonmatchings/text") == "st03"
+    assert decompile.link_of("asm/us/ovl/st03/nonmatchings/area_spawns_and_forest_scenes") == "st03"
     assert decompile.link_of("asm/us/logo/nonmatchings/logo") == "logo"
 
 
@@ -681,7 +681,7 @@ def test_unit_name_from_objdiff_or_the_path(tmp_path):
         {"name": "main/game", "metadata": {"source_path": "src/main/game.c"}}]}))
     assert m2ctx.unit_name_for(tmp_path, tmp_path / "src/main/game.c") == "main/game"
     assert m2ctx.unit_name_for(tmp_path, tmp_path / "src/main/new.c") == "main/new"
-    assert m2ctx.unit_name_for(tmp_path, tmp_path / "src/ovl/st05/text.c") == "st05/text"
+    assert m2ctx.unit_name_for(tmp_path, tmp_path / "src/ovl/st05/title_intro_raid_scenes.c") == "st05/title_intro_raid_scenes"
     assert m2ctx.unit_name_for(tmp_path, tmp_path / "src/logo/main.c") == "logo/main"
     with pytest.raises(m2ctx.CtxError, match="not a unit source"):
         m2ctx.unit_name_for(tmp_path, tmp_path / "tools/x.c")

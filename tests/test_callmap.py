@@ -9,7 +9,7 @@ NM = """\
 0000000000401000 T Moji_draw\t/farm/tree/src/main/moji.c:10
 0000000000401100 T func_80040000\t/farm/tree/src/main/game_x.c:20
 0000000000401200 t func_80040100\t/farm/tree/src/main/game_x.c:40
-0000000000401300 T st09__func_80100330\t/farm/tree/src/ovl/st09/text.c:5
+0000000000401300 T st09__func_80100330\t/farm/tree/src/ovl/st09/stage_entry_and_linked_chaser.c:5
 0000000000401400 T func_80040500\t/farm/tree/src/main/game_x.c:60
 0000000000402000 D some_data
 """

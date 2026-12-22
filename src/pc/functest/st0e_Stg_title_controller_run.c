@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic fixture; offsets and call order transcribed from the PS1 asm (st0e/text/Stg_title_controller_run.s, the
+/* DATA-OK: synthetic fixture; offsets and call order transcribed from the PS1 asm (st0e/stage_entry_and_cutscene/Stg_title_controller_run.s, the
  * same asm as st14 Stg_title_controller_run, the 116 B family: a copy of that one's test with the st0e table and callee).
  * The handler selected by unsigned byte +9 runs first; signed byte +D is read AFTER
  * it returns. Zero calls 80032488; 10D8 always receives (record, record+500).

@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets and values read by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Stg_spawn_radial_effect_38(center_xz, heading, radial_speed, variant)` of the st1e overlay (src/ovl/st1e/text.c; the C symbol of the PC build is
+/* Equivalence test of the FUNCTIONAL `Stg_spawn_radial_effect_38(center_xz, heading, radial_speed, variant)` of the st1e overlay (src/ovl/st1e/ending_scene.c; the C symbol of the PC build is
  * st1e__Stg_spawn_radial_effect_38). The asm:
  *   p = Pool_take_class60_actor(); p == NULL: return NULL; otherwise v = byte p+0; byte +2 = 0x38, +3 = variant, +0 = v | 1; word +0xCC = center_xz[0]; z = center_xz[1];
  *   halfwords +0xDC = 0, +0xDE = heading, +0xE0 = radial_speed; word +0xD4 = z; return p.

@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import lint_accepted  # noqa: E402
 
 TOOLS = ROOT / "tools"
-UNIT = "src/ovl/st05/text.c"
+UNIT = "src/ovl/st05/title_intro_raid_scenes.c"
 # The D7 shape of tests/test_lint_baseline.py (an address held across a call for one later read), plus one call argument that the
 # swap replaces by the accessor macro.
 SRC = ('#include "pos.h"\nvoid Table_lookup_entry_stage(StgRec *a);\nvoid use(SVECTOR *v);\n\nvoid func_80101000(StgRec *a) {\n'

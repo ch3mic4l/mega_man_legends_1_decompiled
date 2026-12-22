@@ -467,12 +467,12 @@ def test_range_paths_never_claimed_fail(tmp_path):
     # m7-namepass18-r1-review.md:7: the row names main C, but the range edits src/ovl/** and test/tool paths it never claims
     w = Range(tmp_path)
     w.claim("`docs/claims.md` (own row), `src/main/**` (renamed identifiers only; not Foo bodies), `include/*.h` main declarations")
-    w.commit("[sym] main: names (+ uses)", {"src/main/a.c": "m\n", "include/a.h": "h\n", "src/ovl/st05/text.c": "o\n",
+    w.commit("[sym] main: names (+ uses)", {"src/main/a.c": "m\n", "include/a.h": "h\n", "src/ovl/st05/title_intro_raid_scenes.c": "o\n",
                                              "include/ovl/st05.h": "h\n", "tests/test_decompile.py": "t\n"})
     rc, out, err = w.lint()
     f = findings(out)
     assert rc == 1, out + err
-    assert sorted(x.split(": ")[-2] for x in f) == ["include/ovl/st05.h", "src/ovl/st05/text.c", "tests/test_decompile.py"]
+    assert sorted(x.split(": ")[-2] for x in f) == ["include/ovl/st05.h", "src/ovl/st05/title_intro_raid_scenes.c", "tests/test_decompile.py"]
     assert all("not in m7-demo r1's LIVE row at the parent" in x for x in f)
 
 

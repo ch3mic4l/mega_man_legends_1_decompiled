@@ -23,10 +23,10 @@ No r1 hit was a false positive: every one of the 248 sites and every one of the 
 
 | unit | function | site (before) | sites | functest | commit |
 |---|---|---|---|---|---|
-| st02 | func_80101FD8 | st02/text.c:1294 | 1 | no | 574b6115c |
-| st02 | func_801028C8 | st02/text.c:1585 | 1 | no | 574b6115c |
-| st02 | func_80102D54 | st02/text.c:1727 | 1 | no | 574b6115c |
-| st02 | func_80103704 | st02/text.c:2018 | 1 | no | 574b6115c |
+| st02 | func_80101FD8 | st02/opening_flight_scene.c:1294 | 1 | no | 574b6115c |
+| st02 | func_801028C8 | st02/opening_flight_scene.c:1585 | 1 | no | 574b6115c |
+| st02 | func_80102D54 | st02/opening_flight_scene.c:1727 | 1 | no | 574b6115c |
+| st02 | func_80103704 | st02/opening_flight_scene.c:2018 | 1 | no | 574b6115c |
 | st02 | func_80103F08 | st02/flight_motion.c:266 | 1 | no | 574b6115c |
 | st07 | func_8010212C | st07/attract_demo.c:1287 | 2 | no | 2188cf812 |
 | st07 | func_80102D84 | st07/attract_demo.c:1645 | 1 | no | 2188cf812 |
@@ -43,25 +43,25 @@ No r1 hit was a false positive: every one of the 248 sites and every one of the 
 | st16 | func_80101D24 | st16/flight_actors_fx.c:549 | 1 | no | a03f7028f |
 | st18 | func_80100AE8 | st18/takeoff.c:430 | 1 | yes | 6e2a9fc2e |
 | st18 | func_801019CC | st18/takeoff.c:902 | 1 | no | 6e2a9fc2e |
-| st1e | func_80101AF0 | st1e/text.c:1073 | 1 | no | 548089235 |
-| st1e | func_80101CB8 | st1e/text.c:1133 | 1 | no | 548089235 |
-| st1e | func_80101350 | st1e/text.c:833 | 1 | no | 548089235 |
-| st1e | func_801013FC | st1e/text.c:852 | 1 | no | 548089235 |
-| st1e | func_801014A8 | st1e/text.c:871 | 1 | no | 548089235 |
-| st1e | func_80101554 | st1e/text.c:890 | 1 | no | 548089235 |
-| st1e | func_801016EC | st1e/text.c:942 | 1 | no | 548089235 |
-| st1e | func_80101798 | st1e/text.c:961 | 1 | no | 548089235 |
+| st1e | func_80101AF0 | st1e/ending_scene.c:1073 | 1 | no | 548089235 |
+| st1e | func_80101CB8 | st1e/ending_scene.c:1133 | 1 | no | 548089235 |
+| st1e | func_80101350 | st1e/ending_scene.c:833 | 1 | no | 548089235 |
+| st1e | func_801013FC | st1e/ending_scene.c:852 | 1 | no | 548089235 |
+| st1e | func_801014A8 | st1e/ending_scene.c:871 | 1 | no | 548089235 |
+| st1e | func_80101554 | st1e/ending_scene.c:890 | 1 | no | 548089235 |
+| st1e | func_801016EC | st1e/ending_scene.c:942 | 1 | no | 548089235 |
+| st1e | func_80101798 | st1e/ending_scene.c:961 | 1 | no | 548089235 |
 | st15 | func_80100FF0 | st15/epilogue.c:637 | 1 | no | b059201b2 |
 | st18 | func_80101644 | st18/takeoff.c:808 | 1 | no | b059201b2 |
-| st1e | func_8010227C | st1e/text.c:1318 | 1 | no | b059201b2 |
-| st1e | func_80102A88 | st1e/text.c:1578 | 1 | no | b059201b2 |
+| st1e | func_8010227C | st1e/ending_scene.c:1318 | 1 | no | b059201b2 |
+| st1e | func_80102A88 | st1e/ending_scene.c:1578 | 1 | no | b059201b2 |
 | st07 | func_801026F8 | st07/attract_demo.c:1456 | 1 | no | 2188cf812 |
 | st07 | func_80102C18 | st07/attract_demo.c:1598 | 1 | no | 2188cf812 |
 | st07 | func_80102FCC | st07/attract_demo.c:1699 | 1 | no | 2188cf812 |
 | st06 | func_8010C408 | st06/near_actors.c:2331 | 1 | no | 40f61b308 |
 | st07 | func_80102B28 | st07/attract_demo.c:1579 | 1 | no | 40f61b308 |
-| st1e | func_80101600 | st1e/text.c:913 | 1 | no | 548089235 |
-| st1e | func_80101844 | st1e/text.c:984 | 1 | no | 548089235 |
+| st1e | func_80101600 | st1e/ending_scene.c:913 | 1 | no | 548089235 |
+| st1e | func_80101844 | st1e/ending_scene.c:984 | 1 | no | 548089235 |
 | st16 | func_8010163C | st16/flight_actors_fx.c:309 | 1 | no | a03f7028f |
 | st16 | func_8010211C | st16/flight_actors_fx.c:671 | 1 | no | a03f7028f |
 | st15 | func_801019D0 | st15/epilogue.c:919 | 1 | no | 70c50ff90 |
@@ -95,11 +95,11 @@ Per overlay: st00 7, st01 1, st03 14, st04 8, st05 20, st06 25, st08 9, st09 7, 
 | st03 | func_8010D9A4 | src/ovl/st03/forest_dialog_lead.c:701 | 1 | no |
 | st03 | func_8010E300 | src/ovl/st03/leash_objects.c:318 | 1 | no |
 | st03 | func_8010E5C8 | src/ovl/st03/leash_objects.c:400 | 1 | no |
-| st04 | Stg_near_actor_init | src/ovl/st04/text.c:1101 | 1 | no |
-| st04 | func_80104BA8 | src/ovl/st04/text.c:2458 | 1 | no |
-| st04 | func_801051EC | src/ovl/st04/text.c:2646 | 1 | no |
-| st04 | func_801054B0 | src/ovl/st04/text.c:2764 | 1 | no |
-| st04 | func_80106048 | src/ovl/st04/text.c:3130 | 1 | no |
+| st04 | Stg_near_actor_init | src/ovl/st04/area_spawns_and_near_actors.c:1101 | 1 | no |
+| st04 | func_80104BA8 | src/ovl/st04/area_spawns_and_near_actors.c:2458 | 1 | no |
+| st04 | func_801051EC | src/ovl/st04/area_spawns_and_near_actors.c:2646 | 1 | no |
+| st04 | func_801054B0 | src/ovl/st04/area_spawns_and_near_actors.c:2764 | 1 | no |
+| st04 | func_80106048 | src/ovl/st04/area_spawns_and_near_actors.c:3130 | 1 | no |
 | st04 | func_80106568 | src/ovl/st04/gate_tour_actors.c:374 | 1 | no |
 | st04 | func_801067A8 | src/ovl/st04/gate_tour_actors.c:448 | 1 | no |
 | st04 | func_80107C24 | src/ovl/st04/gate_tour_actors.c:1170 | 1 | no |
@@ -157,17 +157,17 @@ Per overlay: st00 7, st01 1, st03 14, st04 8, st05 20, st06 25, st08 9, st09 7, 
 | st08 | func_80107AE4 | src/ovl/st08/walkers_and_painter.c:375 | 1 | no |
 | st08 | func_80107C70 | src/ovl/st08/walkers_and_painter.c:437 | 1 | no |
 | st08 | Stg_init_animated_object | src/ovl/st08/walkers_and_painter.c:599 | 1 | yes |
-| st09 | Stg_obj_init_links | src/ovl/st09/text.c:523 | 1 | no |
-| st09 | func_801035F4 | src/ovl/st09/text.c:1769 | 1 | no |
+| st09 | Stg_obj_init_links | src/ovl/st09/stage_entry_and_linked_chaser.c:523 | 1 | no |
+| st09 | func_801035F4 | src/ovl/st09/stage_entry_and_linked_chaser.c:1769 | 1 | no |
 | st09 | func_80105870 | src/ovl/st09/ground_attacker.c:986 | 1 | yes |
 | st09 | func_80107334 | src/ovl/st09/kind_actors.c:873 | 1 | no |
 | st09 | func_80107D28 | src/ovl/st09/kind_actors.c:1122 | 1 | no |
 | st09 | func_80109FA0 | src/ovl/st09/kind_actors.c:2105 | 1 | no |
 | st09 | func_8010FD88 | src/ovl/st09/ground_objects.c:3286 | 1 | no |
-| st0a | func_80101DF4 | src/ovl/st0a/text.c:1105 | 1 | no |
-| st0a | func_80102E8C | src/ovl/st0a/text.c:1635 | 1 | no |
-| st0a | func_80102F58 | src/ovl/st0a/text.c:1660 | 1 | no |
-| st0a | func_80103098 | src/ovl/st0a/text.c:1698 | 1 | no |
+| st0a | func_80101DF4 | src/ovl/st0a/woods_scenes_and_hopper.c:1105 | 1 | no |
+| st0a | func_80102E8C | src/ovl/st0a/woods_scenes_and_hopper.c:1635 | 1 | no |
+| st0a | func_80102F58 | src/ovl/st0a/woods_scenes_and_hopper.c:1660 | 1 | no |
+| st0a | func_80103098 | src/ovl/st0a/woods_scenes_and_hopper.c:1698 | 1 | no |
 | st0a | func_801038EC | src/ovl/st0a/near_actors.c:472 | 1 | no |
 | st0a | func_80104030 | src/ovl/st0a/near_actors.c:767 | 1 | no |
 | st0a | Stg_near_actor_init | src/ovl/st0a/near_actors.c:1106 | 1 | no |
@@ -194,34 +194,34 @@ Per overlay: st00 7, st01 1, st03 14, st04 8, st05 20, st06 25, st08 9, st09 7, 
 | st0b | func_8010CC94 | src/ovl/st0b/effects_and_shots.c:1722 | 1 | no |
 | st0b | func_8010D118 | src/ovl/st0b/effects_and_shots.c:1884 | 1 | no |
 | st0b | func_8010E574 | src/ovl/st0b/effects_and_shots.c:2506 | 1 | no |
-| st0c | func_80101D04 | src/ovl/st0c/text.c:948 | 1 | no |
-| st0c | Stg_near_actor_init | src/ovl/st0c/text.c:1492 | 1 | no |
-| st0c | func_80105794 | src/ovl/st0c/text.c:2759 | 1 | no |
+| st0c | func_80101D04 | src/ovl/st0c/subgate_scene_and_near_actors.c:948 | 1 | no |
+| st0c | Stg_near_actor_init | src/ovl/st0c/subgate_scene_and_near_actors.c:1492 | 1 | no |
+| st0c | func_80105794 | src/ovl/st0c/subgate_scene_and_near_actors.c:2759 | 1 | no |
 | st0c | func_80106478 | src/ovl/st0c/turning_and_leashed_actors.c:475 | 1 | no |
 | st0c | func_801088B8 | src/ovl/st0c/turning_and_leashed_actors.c:1599 | 1 | no |
-| st0d | func_80102168 | src/ovl/st0d/text.c:1243 | 1 | no |
-| st0d | func_80102B14 | src/ovl/st0d/text.c:1586 | 1 | no |
-| st0d | func_80103474 | src/ovl/st0d/text.c:1933 | 1 | no |
-| st0d | func_8010390C | src/ovl/st0d/text.c:2086 | 1 | no |
+| st0d | func_80102168 | src/ovl/st0d/boat_shop_scenes.c:1243 | 1 | no |
+| st0d | func_80102B14 | src/ovl/st0d/boat_shop_scenes.c:1586 | 1 | no |
+| st0d | func_80103474 | src/ovl/st0d/boat_shop_scenes.c:1933 | 1 | no |
+| st0d | func_8010390C | src/ovl/st0d/boat_shop_scenes.c:2086 | 1 | no |
 | st0d | Stg_near_actor_init | src/ovl/st0d/near_actors_and_awards.c:473 | 1 | no |
 | st0d | func_80107EF8 | src/ovl/st0d/near_actors_and_awards.c:1854 | 1 | no |
 | st0d | func_8010964C | src/ovl/st0d/near_actors_and_awards.c:2635 | 1 | no |
 | st0d | func_80109834 * | src/ovl/st0d/near_actors_and_awards.c:2683 | 1 | no |
 | st0d | func_80109944 | src/ovl/st0d/near_actors_and_awards.c:2720 | 1 | no |
-| st0e | func_801012F0 | src/ovl/st0e/text.c:653 | 1 | no |
+| st0e | func_801012F0 | src/ovl/st0e/stage_entry_and_cutscene.c:653 | 1 | no |
 | st0e | func_80102104 | src/ovl/st0e/ruins_actors.c:498 | 1 | yes |
-| st0f | Stg_near_actor_init | src/ovl/st0f/text.c:644 | 1 | no |
-| st0f | func_80103C28 | src/ovl/st0f/text.c:2065 | 1 | no |
+| st0f | Stg_near_actor_init | src/ovl/st0f/area_spawns_and_near_actors.c:644 | 1 | no |
+| st0f | func_80103C28 | src/ovl/st0f/area_spawns_and_near_actors.c:2065 | 1 | no |
 | st0f | func_801043CC | src/ovl/st0f/talk_npcs.c:335 | 1 | no |
-| st10 | func_80101384 | src/ovl/st10/text.c:625 | 1 | no |
-| st10 | Stg_near_actor_init | src/ovl/st10/text.c:1212 | 1 | no |
-| st10 | func_80104D84 | src/ovl/st10/text.c:2588 | 1 | no |
-| st10 | func_801054B8 | src/ovl/st10/text.c:2805 | 1 | no |
+| st10 | func_80101384 | src/ovl/st10/area_spawns_and_near_actors.c:625 | 1 | no |
+| st10 | Stg_near_actor_init | src/ovl/st10/area_spawns_and_near_actors.c:1212 | 1 | no |
+| st10 | func_80104D84 | src/ovl/st10/area_spawns_and_near_actors.c:2588 | 1 | no |
+| st10 | func_801054B8 | src/ovl/st10/area_spawns_and_near_actors.c:2805 | 1 | no |
 | st10 | func_8010619C | src/ovl/st10/npcs_and_shooters.c:625 | 1 | no |
 | st10 | func_801085DC | src/ovl/st10/npcs_and_shooters.c:1740 | 1 | no |
-| st11 | func_80100640 | src/ovl/st11/text.c:233 | 1 | no |
-| st11 | Stg_near_actor_init | src/ovl/st11/text.c:831 | 1 | no |
-| st11 | func_801040D0 | src/ovl/st11/text.c:2247 | 1 | no |
+| st11 | func_80100640 | src/ovl/st11/area_spawns_and_near_actors.c:233 | 1 | no |
+| st11 | Stg_near_actor_init | src/ovl/st11/area_spawns_and_near_actors.c:831 | 1 | no |
+| st11 | func_801040D0 | src/ovl/st11/area_spawns_and_near_actors.c:2247 | 1 | no |
 | st11 | func_80104DB4 | src/ovl/st11/npcs_and_shooters.c:601 | 1 | no |
 | st12 | Stg_near_actor_init | src/ovl/st12/near_actor_modes.c:236 | 1 | no |
 | st12 | func_801045E4 | src/ovl/st12/near_actor_modes.c:1606 | 1 | no |
@@ -233,9 +233,9 @@ Per overlay: st00 7, st01 1, st03 14, st04 8, st05 20, st06 25, st08 9, st09 7, 
 | st14 | func_801080F4 | src/ovl/st14/actor_attacks.c:835 | 1 | no |
 | st14 | func_8010C70C | src/ovl/st14/interactive_and_patrol_actors.c:2537 | 1 | no |
 | st14 | func_8010E800 | src/ovl/st14/boss_and_lake_group.c:1069 | 1 | no |
-| st17 | func_80100828 * | src/ovl/st17/text.c:177 | 1 | no |
-| st17 | func_80100978 | src/ovl/st17/text.c:207 | 1 | no |
-| st17 | func_80100BD0 | src/ovl/st17/text.c:273 | 1 | no |
+| st17 | func_80100828 * | src/ovl/st17/stage_entry_and_health_hits.c:177 | 1 | no |
+| st17 | func_80100978 | src/ovl/st17/stage_entry_and_health_hits.c:207 | 1 | no |
+| st17 | func_80100BD0 | src/ovl/st17/stage_entry_and_health_hits.c:273 | 1 | no |
 | st17 | func_80100F10 | src/ovl/st17/actor_roll.c:60 | 1 | no |
 | st17 | func_80101130 | src/ovl/st17/flyby_actors.c:60 | 1 | no |
 | st17 | func_8010130C | src/ovl/st17/flyby_actors.c:112 | 1 | no |
@@ -266,12 +266,12 @@ Per overlay: st00 7, st01 1, st03 14, st04 8, st05 20, st06 25, st08 9, st09 7, 
 | st17 | func_8010F23C | src/ovl/st17/point_actors_shots.c:1883 | 1 | no |
 | st17 | func_8010F41C | src/ovl/st17/point_actors_shots.c:1924 | 1 | no |
 | st17 | func_8010F7DC | src/ovl/st17/point_actors_shots.c:2068 | 1 | no |
-| st19 | Stg_near_actor_init | src/ovl/st19/text.c:434 | 1 | no |
-| st19 | func_801039B8 | src/ovl/st19/text.c:1799 | 1 | no |
-| st19 | func_8010522C | src/ovl/st19/text.c:2538 | 1 | no |
-| st19 | func_8010556C | src/ovl/st19/text.c:2659 | 1 | no |
-| st19 | func_801074A4 | src/ovl/st19/text.c:3575 | 1 | no |
-| st19 | func_80107724 | src/ovl/st19/text.c:3675 | 1 | no |
+| st19 | Stg_near_actor_init | src/ovl/st19/near_actors_and_gun_foes.c:434 | 1 | no |
+| st19 | func_801039B8 | src/ovl/st19/near_actors_and_gun_foes.c:1799 | 1 | no |
+| st19 | func_8010522C | src/ovl/st19/near_actors_and_gun_foes.c:2538 | 1 | no |
+| st19 | func_8010556C | src/ovl/st19/near_actors_and_gun_foes.c:2659 | 1 | no |
+| st19 | func_801074A4 | src/ovl/st19/near_actors_and_gun_foes.c:3575 | 1 | no |
+| st19 | func_80107724 | src/ovl/st19/near_actors_and_gun_foes.c:3675 | 1 | no |
 | st19 | func_80113134 | src/ovl/st19/script_actors.c:573 | 1 | no |
 | st19 | func_801141F4 | src/ovl/st19/group_actors.c:468 | 1 | no |
 | st19 | func_80114DAC | src/ovl/st19/group_actors.c:827 | 1 | no |
@@ -313,8 +313,8 @@ Per overlay: st00 7, st01 1, st03 14, st04 8, st05 20, st06 25, st08 9, st09 7, 
 | st1b | func_80109748 | src/ovl/st1b/walker_talk_actor.c:966 | 1 | no |
 | st1c | Stg_near_actor_init | src/ovl/st1c/museum.c:229 | 1 | no |
 | st1c | func_80102E3C | src/ovl/st1c/museum.c:1578 | 1 | no |
-| st1d | func_80100720 | src/ovl/st1d/text.c:198 | 1 | no |
-| st1d | Stg_obj_init_links | src/ovl/st1d/text.c:1568 | 1 | no |
+| st1d | func_80100720 | src/ovl/st1d/stage_entry_and_path_actor.c:198 | 1 | no |
+| st1d | Stg_obj_init_links | src/ovl/st1d/stage_entry_and_path_actor.c:1568 | 1 | no |
 | st1d | func_80105724 | src/ovl/st1d/linked_obj.c:1185 | 1 | no |
 | st1d | func_80107AF0 | src/ovl/st1d/patrol_actors.c:898 | 1 | no |
 | st1d | func_8010ADCC | src/ovl/st1d/gunner_and_patrol.c:319 | 1 | no |

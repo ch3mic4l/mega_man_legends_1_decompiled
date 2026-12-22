@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic records, collision masks and signed ground heights.
- * Model: st13/text/Stg_leaper_check_wall_and_ground.s. Check both outcomes of each game
+ * Model: st13/stage_entry_and_ruins_foes/Stg_leaper_check_wall_and_ground.s. Check both outcomes of each game
  * branch, every record byte, and the record visible at each ordered call.
  * The collision stub writes synthetic flag bits; their preservation is checked.
  * Other callee internals are outside this test. */

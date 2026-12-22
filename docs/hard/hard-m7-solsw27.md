@@ -15,7 +15,7 @@ expected objects were generated with `make expected`.
 
 Figures are differing lines / score / compiled bytes : expected bytes from
 `tools/diff.py FUNC --nonmatching`, with the current linked ELF. The st0e name
-requires `--unit st0e/text` because st13 has a different function at that address.
+requires `--unit st0e/stage_entry_and_cutscene` because st13 has a different function at that address.
 A zero is a measurement, not a promotion: st0e's existing C uses a refused device.
 
 | Function | Unit | Lines / score / bytes | Result |
@@ -36,7 +36,7 @@ A zero is a measurement, not a promotion: st0e's existing C uses a refused devic
 | `StgFx_spray` | main/stage_fx | 25 / 151 / 764:764 | Fresh miss: consumed selection/threshold reused as type; see below. |
 | `func_8010641C` | st03/near_actors | 39 / 2545 / 276:236 | Fresh miss: existing tail type with two distinct fields; see below. |
 | `func_80108EC0` | st03/near_actors | 42 / 739 / 540:552 | Untried: the 11-03 retry7c ruling explicitly refuses holding the one-use wait-table address across calls. hard-m7-retry7c and prior solsw21. |
-| `func_80100BAC` | st0e/text | 0 / 0 / 252:252 | Untried: known D7 form holds rec+0x500 across two opaque calls for one typed pass. hard-m7-stagefam7/stagerule1 and prior solsw11/21. |
+| `func_80100BAC` | st0e/stage_entry_and_cutscene | 0 / 0 / 252:252 | Untried: known D7 form holds rec+0x500 across two opaque calls for one typed pass. hard-m7-stagefam7/stagerule1 and prior solsw11/21. |
 
 ## Fresh handwritten probes
 

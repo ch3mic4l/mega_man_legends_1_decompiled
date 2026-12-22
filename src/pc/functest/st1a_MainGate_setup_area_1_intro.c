@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `MainGate_setup_area_1_intro` of the st1a overlay (src/ovl/st1a/text.c; the C symbol of the PC build is st1a__MainGate_setup_area_1_intro): the intro step of the stage, a three-state
+/* Equivalence test of the FUNCTIONAL `MainGate_setup_area_1_intro` of the st1a overlay (src/ovl/st1a/main_gate_scenes.c; the C symbol of the PC build is st1a__MainGate_setup_area_1_intro): the intro step of the stage, a three-state
  * machine on the byte at +5 of its record (s2) with the player record s1 = Player_work. The asm (456 bytes), in order:
  *   state 0: Actor_end_check(s1) == 0 returns; Pool_apply_flags(0x15E, 0x80); byte +0xA = 0x80 (stored before Map_cell_tile runs: the delay slot of its jal); v = Map_cell_tile(St1a_area_1_intro_tile_point);
  *     halfword St1a_area_1_intro_tile = v; i = (s16)v; halfword St1a_area_1_intro_saved_tile_b = the halfword at D_8015C002 + 12 * i; byte Player_work_kind (= s1 + 8) = 3; byte D_800B51B9 (= s1 + 9) = 0; byte +5 += 1; return.

@@ -49,7 +49,7 @@ segments:
     start: 0x4
     vram: 0x80100004
     subsegments:
-      - [0x4, .rodata, text]
+      - [0x4, .rodata, flutter_story_scenes]
       - [0x40, .rodata, near_actor_modes]
       - [0x5c, .rodata, npcs_and_scene_anims]
       - [0x98, .rodata, facing_dialogue]
@@ -57,7 +57,7 @@ segments:
       - [0xc0, .rodata, walker_talk_actor]
       - [0x18c, .rodata, route_actor]
       - [0x1a8, .rodata, route_tiles_refill]
-      - [0x21c, c, text]
+      - [0x21c, c, flutter_story_scenes]
       - [0x22d4, c, near_actor_modes]
       - [0x54dc, c, npcs_and_scene_anims]
       - [0x6810, c, facing_dialogue]

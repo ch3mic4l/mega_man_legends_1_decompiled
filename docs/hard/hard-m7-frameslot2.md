@@ -53,11 +53,11 @@ ever given a stack slot, which the lever needs; **(c)** more than 8 untouched by
 | `src/ovl/st00/scene_cues.c:819` | St00_setup_ruin_exit_scene | 0x28 | 8 | aaaa..RRR. | a-edge | 8 B between the argument area and the saved registers; 3 saved regs, no spill slots: low pressure |
 | `src/ovl/st00/scene_actors.c:2625` | Stg_throwable_fly | 0x38 | 24 | aaaa......RRR. | c | 24 B untouched in 0x10+24[aR] |
 | `src/ovl/st00/scene_actors.c:2737` | Stg_step_launched_object_blink_out | 0x30 | 16 | aaaa....RRR. | c | 16 B untouched in 0x10+16[aR] |
-| `src/ovl/st02/text.c:1139` | Stg_scene_init_script | 0x30 | 8 | aaaa..RRRRR. | a-edge | 8 B between the argument area and the saved registers; 5 saved regs, no spill slots: low pressure |
+| `src/ovl/st02/opening_flight_scene.c:1139` | Stg_scene_init_script | 0x30 | 8 | aaaa..RRRRR. | a-edge | 8 B between the argument area and the saved registers; 5 saved regs, no spill slots: low pressure |
 | `src/ovl/st02/flight_motion.c:1293` | St02_step_tumbling_arc_fx | 0xA0 | 80 | aaaa&ss...&SSSSSSS................&.RRR. | c | 80 B untouched in 0x1C+12[s&] 0x48+64[S&] 0x8C+4[&R] |
 | `src/ovl/st03/forest_dialog_lead.c:247` | Stg_step_forest_dialog_lead | 0x28 | 16 | aaaa....RR | c | 16 B untouched in 0x10+16[aR] |
 | `src/ovl/st03/hoverers_tile_cubes.c:865` | Stg_hoverer_chase_player | 0x58 | 32 | aaaassSs........RRRRR. | c | 32 B untouched in 0x20+32[sR] |
-| `src/ovl/st05/text.c:363` | Title_init_object_tables | 0x20 | 8 | aaaa..RR | a-edge | 8 B between the argument area and the saved registers; 2 saved regs, no spill slots: low pressure |
+| `src/ovl/st05/title_intro_raid_scenes.c:363` | Title_init_object_tables | 0x20 | 8 | aaaa..RR | a-edge | 8 B between the argument area and the saved registers; 2 saved regs, no spill slots: low pressure |
 | `src/ovl/st05/paprika_and_talkers.c:794` | St05_step_downtown_contact_actor | 0x20 | 8 | aaaa..RR | a-edge | 8 B between the argument area and the saved registers; 2 saved regs, no spill slots: low pressure |
 | `src/ovl/st05/stage_objects.c:4741` | Stg_throwable_fly | 0x38 | 24 | aaaa......RRR. | c | 24 B untouched in 0x10+24[aR] |
 | `src/ovl/st05/stage_objects.c:4876` | Stg_step_launched_object_blink_out | 0x30 | 16 | aaaa....RRR. | c | 16 B untouched in 0x10+16[aR] |
@@ -71,14 +71,14 @@ ever given a stack slot, which the lever needs; **(c)** more than 8 untouched by
 | `src/ovl/st0b/effects_and_shots.c:3522` | Stg_throwable_fly | 0x38 | 24 | aaaa......RRR. | c | 24 B untouched in 0x10+24[aR] |
 | `src/ovl/st0b/effects_and_shots.c:3641` | Stg_step_launched_object_blink_out | 0x30 | 16 | aaaa....RRR. | c | 16 B untouched in 0x10+16[aR] |
 | `src/ovl/st0b/lake_encounter.c:1422` | Stg_turn_z_variant_update | 0x98 | 76 | aaaa&ss...&sssssss................RRRR | c | 76 B untouched in 0x1C+12[s&] 0x48+64[sR] |
-| `src/ovl/st0c/text.c:375` | Stg_entry_setup | 0x18 | 0 | aaaaRR | d | no untouched frame word: the unused local moves pseudo order, not the frame |
+| `src/ovl/st0c/subgate_scene_and_near_actors.c:375` | Stg_entry_setup | 0x18 | 0 | aaaaRR | d | no untouched frame word: the unused local moves pseudo order, not the frame |
 | `src/ovl/st0c/route_and_facing_actors.c:941` | Stg_turn_z_variant_update | 0x98 | 76 | aaaa&ss...&sssssss................RRRR | c | 76 B untouched in 0x1C+12[s&] 0x48+64[sR] |
 | `src/ovl/st0e/ruins_actors.c:3113` | Stg_hoverer_chase_player | 0x58 | 32 | aaaassSs........RRRRR. | c | 32 B untouched in 0x20+32[sR] |
 | `src/ovl/st0e/switches_and_objects.c:2130` | Stg_door_open_on_flag_7B1_at_tile | 0x50 | 56 | aaaa..............RR | c | 56 B untouched in 0x10+56[aR] |
 | `src/ovl/st10/walker_and_shots.c:690` | Stg_homing_shot_init | 0x68 | 48 | aaaa&S&ll.&...........RRRR | c | 48 B untouched in 0x24+4[l&] 0x2C+44[&R] |
 | `src/ovl/st12/near_actor_modes.c:124` | St12_step_actor_model_matrix | 0x60 | 20 | aaaa....&s&sssssss&.RRR. | c | 20 B untouched in 0x10+16[a&] 0x4C+4[&R] |
-| `src/ovl/st13/text.c:1206` | Stg_throwable_fly | 0x38 | 24 | aaaa......RRR. | c | 24 B untouched in 0x10+24[aR] |
-| `src/ovl/st13/text.c:1331` | Stg_step_launched_object_blink_out | 0x30 | 16 | aaaa....RRR. | c | 16 B untouched in 0x10+16[aR] |
+| `src/ovl/st13/stage_entry_and_ruins_foes.c:1206` | Stg_throwable_fly | 0x38 | 24 | aaaa......RRR. | c | 24 B untouched in 0x10+24[aR] |
+| `src/ovl/st13/stage_entry_and_ruins_foes.c:1331` | Stg_step_launched_object_blink_out | 0x30 | 16 | aaaa....RRR. | c | 16 B untouched in 0x10+16[aR] |
 | `src/ovl/st13/objects_and_actors.c:2082` | Stg_door_open_on_flag_7B1_at_tile | 0x50 | 56 | aaaa..............RR | c | 56 B untouched in 0x10+56[aR] |
 | `src/ovl/st13/actor4e0.c:1437` | Stg_anim_palette_step | 0x30 | 24 | aaaa......R. | c | 24 B untouched in 0x10+24[aR] |
 | `src/ovl/st14/stage_objects.c:1924` | Stg_door_open_on_flag_7B1_at_tile | 0x50 | 56 | aaaa..............RR | c | 56 B untouched in 0x10+56[aR] |

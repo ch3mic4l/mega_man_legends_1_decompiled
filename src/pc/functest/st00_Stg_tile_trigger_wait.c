@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `Stg_tile_trigger_wait` of the st00 overlay (src/ovl/st00/text.c; the C symbol of the PC build is st00__Stg_tile_trigger_wait): a
+/* Equivalence test of the FUNCTIONAL `Stg_tile_trigger_wait` of the st00 overlay (src/ovl/st00/stage_entry_and_intro_cues.c; the C symbol of the PC build is st00__Stg_tile_trigger_wait): a
  * stage-object state handler (the caller is Stg_tile_trigger_update). The expectation comes from the original asm, read instruction by instruction
  * (Stg_tile_trigger_wait.s of the matching build's split):
  *

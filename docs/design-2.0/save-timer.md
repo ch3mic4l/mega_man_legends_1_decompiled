@@ -54,7 +54,7 @@ one builds on: [cutscene-skip.md](cutscene-skip.md), "Decided".
 | Claim | Where | Read as |
 |---|---|---|
 | The save screen is main state 6 (`Game_save_state`: the card screen in mode 1, then back to play). The play state enters it when the request byte `Game_work +0x81` is 2, after the frame's step; value 1 opens the SUPPORT screen. | `src/main/game_800155A4.c:660`, `:323` to `:330` | C |
-| One writer of the value 2 was found in C (stage 0x19). The other save points' writers were not searched for (they may still be assembly or behind text commands). | `src/ovl/st19/text.c:2189` | C; census **not done** |
+| One writer of the value 2 was found in C (stage 0x19). The other save points' writers were not searched for (they may still be assembly or behind text commands). | `src/ovl/st19/near_actors_and_gun_foes.c:2189` | C; census **not done** |
 | The START menu (main state 4) opens on Start only when: no scene is active (`Scene_work` byte 0), no fade runs, no text-window flag of the mask `0x0F000000` is set, the player's life is not negative, the player's flag byte +0xBD is 0 and the player's kind is 1. | `src/main/game_800155A4.c:304` to `:308` | C |
 | The menu itself is a text-engine screen: `Start_menu_text` opened in window 0 and a table of step routines `D_8008DBB0`. Its items and its cursor list were read later: [options-menu.md](options-menu.md), "The START menu". | `src/main/game_800485E4.c:10237` to `:10262` | C |
 | Whether the world keeps running under the save screen (state 6 calls `Game_step_frame` every pass) or the talk with the save point freezes it: **not checked**. | `src/main/game_800155A4.c:670` | gap |
@@ -74,7 +74,7 @@ one builds on: [cutscene-skip.md](cutscene-skip.md), "Decided".
 | The game's play time is a counter in `Game_work +0xC`, plus one per pass of the main game task **in every state**: play, the START menu, the save screen, the maps, loading waits. It is clamped just under 100 hours and shown as `hh:mm:ss` at 30 to the second. | `src/main/game_800155A4.c:106` to `:118`, `:895` to `:904`; `src/main/game_80064060.c:1621` | C |
 | It is a pass counter, not a clock: a pass that takes longer than two fields still counts one. It does not run on the title screen (another task). | same | C |
 | The save and load screens already show each slot's play time: the eight glyphs saved at image +0x101 are copied to the slot's display buffer. | `src/main/game_80064060.c:1592` to `:1610`; `docs/naming/main-80040000.md` row `Play_time_glyphs` | C + doc |
-| **The game already takes a clear time.** When the ending's departure scene starts (stage 0x1B), the play-time counter is copied to `Game_work +0x14`, the clear count goes up, and a byte is set when the time is at most 3 hours (0x4F19F passes) or a mode byte is 2. | `src/ovl/st1b/text.c:1281` to `:1288` | C |
+| **The game already takes a clear time.** When the ending's departure scene starts (stage 0x1B), the play-time counter is copied to `Game_work +0x14`, the clear count goes up, and a byte is set when the time is at most 3 hours (0x4F19F passes) or a mode byte is 2. | `src/ovl/st1b/flutter_story_scenes.c:1281` to `:1288` | C |
 | **The game already shows it.** In the epilogue (stage 0x15) a timed step calls `Moji_format_clear_time` (the snapshot as `hh:mm:ss`) and opens a text in window 0; it stays at least 300 passes and ends at 1,500 passes or on Start. | `src/ovl/st15/text.c:414` to `:438`; `src/main/game_80064060.c:1653` | C; the text itself was not decoded and the screen was not seen running |
 | **That screen is the last thing the ending shows.** The timed step is the last cue (0x0B) of the epilogue's scene script; after its 300 passes it waits for 1,500 passes or Start, starts fade 0xB and, when the fade is done, advances the scene controller's state and stops all text. The controller `St15_step_epilogue_exit` then (state 5, fade done) cancels the disc stream, gives the player record back, resets the camera and hands the task to the title screen: `Thread_request_reopen(Title_run_task)`. Nothing is shown between the clear-time screen and the title. | `src/ovl/st15/text.c:436` to `:447` (the step's end), `:527` to `:541` (the exit; the title hand-over is `:540`); `docs/naming/st15.md` row `St15_step_timed_epilogue_transitions` (the cue) | C + doc |
 | So the game's snapshot is taken at the **start** of the ending (the departure scene, stage 0x1B), and the departure scene, whatever lies between the two stages, and the epilogue up to its clear-time screen all run after it. How long that is was **not measured**, and whether the game offers a save between the two was **not checked**. | the rows above | C; length and save: gap |
@@ -221,7 +221,7 @@ the player's older saves and the import path limit but do not remove.
 - **It does not run** on the title screen, while the port itself holds the game (a 2.0 options screen that freezes
   play, the window suspended; the monotonic clock already leaves out system sleep), or after the stop below.
 - **It counts through the ending** (review carry, m7-design2save1 #2). The first draft stopped it where the game takes
-  its own clear time, `Flutter_begin_ending_departure` (`src/ovl/st1b/text.c:1285`; C). That is the *start* of the
+  its own clear time, `Flutter_begin_ending_departure` (`src/ovl/st1b/flutter_story_scenes.c:1285`; C). That is the *start* of the
   ending: the departure scene and the epilogue would not have been counted, and neither would the difference between
   watching and skipping them. The 2.0 timer is to cover the whole playthrough, so it keeps running there. The game's
   own snapshot (`Game_work +0x14`), its clear count and its 3-hour byte are **not touched**: the game's line on the
@@ -369,6 +369,6 @@ at run time.
   where the ending's last screen opens and where the game returns to the title; `Flutter_begin_ending_departure`
   re-read. The length of the ending after the snapshot was not measured (no run).
 - `grep` for callers of `Player_place_at_spawn`: three, all in `game_800155A4.c`.
-- `grep` for a store of 2 to `Game_work +0x81`: one hit in C (`src/ovl/st19/text.c:2189`); assembly not searched.
+- `grep` for a store of 2 to `Game_work +0x81`: one hit in C (`src/ovl/st19/near_actors_and_gun_foes.c:2189`); assembly not searched.
 - `grep -i boss docs/key-facts.md`: only notes on shot damage records; no boss-fight flag is documented.
 - `docs/pc-card.md` ("T4: host side", "T7 r2"), `docs/playing.md:99` to `:141`: the card file, paths and options.
