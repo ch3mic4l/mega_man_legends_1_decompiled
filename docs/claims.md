@@ -989,6 +989,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane8 | m7-interpresolve20afix1 r1: src/pc/features/interp/resolve.c, src/pc/features/interp/resolve.h, tests/test_interp_resolve.py, tests/interp_resolve.c, docs/design-2.0/interpolation.md; local test: lane tip (orchestrator) | released |
 | lane9 | m7-scenecrash1 r1: src/ovl/st06/cutscene_stage_step.c, src/pc/functest/st06_St06_cutscene_stage_step.c, local test: lane tip (orchestrator) | released |
 | lane4 | m7-oldpaths20afix1 r1: m7-oldpaths20afix1 r1 (BASE `4b1c6836e2`): `docs/claims.md` (own row), `src/pc/game/pc_main.c`, `tests/test_pc_user.py`, `docs/playing.md` | released |
+| lane3 | m7-opuscfg20a r1: m7-opuscfg20a r1 (mml-m7-opuscfg20a-r1, 2026-12-22, BASE `14ae132063`): `docs/claims.md` (own row), `config/servbot.yaml` (lane 7/8 default model gpt-6.3-astra), `config/team-profiles.yaml` (lean.astra63_medium; Opus profiles on 5.6), `tests/test_servbot_config.py` (no-overlay model test), `tests/test_team_profile.py` (if it pins a model), `docs/team.md`, `CLAUDE.md` (Agent team), `docs/commands.md`, `docs/commands/orch.md` (model wording); local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 

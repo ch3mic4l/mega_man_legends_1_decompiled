@@ -33,6 +33,9 @@ handoff shape: [orch-handoff-template](orch-handoff-template.md); status digest:
   The Servbot overlay's pane `agent` key records overrides such as hand-started `mml-reviewer2` running Claude Opus 5.5 medium under `agy`.
 - **Opus agents run Claude Opus 5.6 (user 2026-12-21),** `claude-opus-5-6` behind the `opus` alias; only mml-coder3 under `agy` stays on
   `claude-opus-5-5` (agy offers no 5.6 yet).
+- **The Astra lanes run GPT-6.3 Astra medium** (mml-coder7/8; user 2026-12-11, medium since 12-19): `gpt-6.3-astra`, profile
+  `lean.astra63_medium`. The models and both profiles are tracked in `config/servbot.yaml` and `config/team-profiles.yaml`
+  (m7-opuscfg20a), so the overlays name only each day's pane picks.
 - **mml-coder4 alternates (user 2026-11-26, speedup item 3):** Claude Opus 5.6 (medium) while Gemini 4 Neon's daily allowance is used up, agy
   Gemini 4 Neon (medium) otherwise. Only the orchestrator switches it, and only between tasks: `.team/orch/lane4-switch.sh opus|neon` (it
   refuses while a lane4 task runs or is parked; sets the pane model in the overlay `config/local/servbot.local.yaml` (`tools/cfgoverlay.py set-pane`), restarts `servbot-dispatch`, restarts the
