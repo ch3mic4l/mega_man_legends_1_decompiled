@@ -119,6 +119,13 @@ RUNTIME_PREFIX = "src/pc/"
 SELFTEST_NAME = "pc_selftest"
 GPUTEST_NAME = "pc_gputest"
 GPUSOFT_NAME = "pc_gpusoft"
+# the 2.0 Vulkan renderer (docs/design-2.0/renderer-plan.md, "Build ground"): opt-in, `MML_VK=1` in the environment. Without it
+# src/pc/gpu/vk/ compiles to empty objects (no Vulkan header is needed by any build) and the comparison harness is not built.
+VK_SRC_DIR = "src/pc/gpu/vk/"
+GPUVK_DIR = "src/pc/gpuvk/"
+GPUVK_NAME = "pc_gpuvkcmp"
+VK_ENV = "MML_VK"
+VK_SHADERS = ("prim.vert", "prim.frag")
 GTETEST_NAME = "pc_gtetest"
 LIBGTETEST_NAME = "pc_libgtetest"
 SNDTEST_NAME = "pc_sndtest"
@@ -830,8 +837,8 @@ def pc_sources(root):
               (LIBGTETEST_DIR, libgtetest), (SNDTEST_DIR, sndtest), (SPUTEST_DIR, sputest), (VIDEOTEST_DIR, videotest), (FUNCTEST_DIR, functest), (CARDTEST_DIR, cardtest), (SDL_SRC_DIR, sdl), (INPUT_FEATURE_DIR, sdl)]
     for rel in every:
         top = rel.split("/")[1]
-        if top == "logo" or rel.startswith(CALLMAP_DIR) or rel.startswith(WIN_DIR):
-            continue
+        if top == "logo" or rel.startswith(CALLMAP_DIR) or rel.startswith(WIN_DIR) or rel.startswith(GPUVK_DIR):
+            continue        # GPUVK_DIR: the Vulkan comparison harness, built only with MML_VK=1 (vk_build)
         for prefix, bucket in by_dir:
             if rel.startswith(prefix):
                 bucket.append(rel)
@@ -878,6 +885,27 @@ def repo_root_define(root):
     """The `-DPC_REPO_ROOT="<absolute root>"` flag as one shell word that survives ninja (`$` doubled) and the C string literal."""
     path = str(Path(root).resolve()).replace("\\", "\\\\").replace('"', '\\"')
     return shlex.quote('-DPC_REPO_ROOT="%s"' % path).replace("$", "$$")
+
+
+def vk_build(root, env=None):
+    """The Vulkan build's inputs when `MML_VK=1` is in the environment, else None: the folder tools/pc/vk_sdk.py keeps outside
+    the checkout (headers, shader compiler), complete for the pinned entries of tools/tools.lock. The input is explicit: with
+    MML_VK=1 and no complete folder the configure step stops and names the command, never a silent build without the renderer."""
+    env = os.environ if env is None else env
+    if env.get(VK_ENV, "") in ("", "0"):
+        return None
+    import vk_sdk
+    try:
+        entries = vk_sdk.lock_entries(Path(root) / "tools/tools.lock")
+        sdk = vk_sdk.sdk_dir(entries, env=env, root=root)
+    except vk_sdk.Problem as e:
+        raise SetupError(f"{VK_ENV}=1: {e}")
+    lacks = vk_sdk.missing(sdk, entries)
+    if lacks:
+        raise SetupError(f"{VK_ENV}=1 but the Vulkan build folder {sdk} is incomplete ({'; '.join(lacks)}): run `make pc-vk-sdk` "
+                         f"(tools/pc/vk_sdk.py fetch, then build)")
+    return {"sdk": str(sdk), "glslang": str(vk_sdk.compiler(sdk)),
+            "sources": sorted(p.relative_to(root).as_posix() for p in (Path(root) / GPUVK_DIR).glob("*.c"))}
 
 
 def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None, callmap=False):
@@ -1020,7 +1048,19 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     rt_flags = pc_flags + OWN_WARN + PC_SRC_INCLUDES
     if sanitize:    # ASan does not instrument a common symbol (a tentative definition under -fcommon): the runtime's globals are checked
         rt_flags = rt_flags + ["-fno-common"]
-    rt_objs = objects(runtime, lambda rel: rt_flags)
+    # the Vulkan renderer's sources: with MML_VK=1 they see the pinned headers (outside the checkout) and the SPIR-V the pinned
+    # compiler makes of src/pc/gpu/vk/shaders/ (C headers under <build>/vk); without it they are empty translation units
+    vk = vk_build(root)
+    vk_flags, vk_headers = [], []
+    if vk:
+        n.rule("glsl", command=f"{vk['glslang']} -V --quiet --vn $vn -o $out $in", description="GLSL $in")
+        for shader in VK_SHADERS:
+            stem = shader.replace(".", "_")
+            vk_headers.append(edge(f"{b}/vk/{stem}.spv.h", "glsl", f"{VK_SRC_DIR}shaders/{shader}", variables={"vn": f"{stem}_spv"}))
+        vk_flags = ["-DMML_VK", "-isystem", f"{vk['sdk']}/include", f"-I{b}/vk"]
+    rt_objs = objects([r for r in runtime if not r.startswith(VK_SRC_DIR)], lambda rel: rt_flags)
+    rt_objs += objects([r for r in runtime if r.startswith(VK_SRC_DIR)], lambda rel: rt_flags + vk_flags, order_only=vk_headers or None)
+    gv_objs = objects(vk["sources"], lambda rel: rt_flags + vk_flags + [f"-I{VK_SRC_DIR[:-1]}"]) if vk else []
     gt_objs = objects(gputest, lambda rel: rt_flags)
     gte_objs = objects(gtetest, lambda rel: rt_flags)
     # the output confinement (src/pc/runtime/outpath.c) of pc_xacheck, pc_game's --ramhash and the writer's test in pc_cdtest is bound to
@@ -1107,6 +1147,9 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     if gpusoft:
         progs.append(edge(f"{b}/{GPUSOFT_NAME}", "linkrt", gs_objs, implicit=[libpcrt, ARENA_LD],
                           variables={"objs": " ".join(gs_objs), "libs": libpcrt}))
+    if gv_objs:     # MML_VK=1: the Vulkan comparison harness (gpu_soft and gpu_vk from the runtime archive; no SDL3, no game code)
+        progs.append(edge(f"{b}/{GPUVK_NAME}", "linkrt", gv_objs, implicit=[libpcrt, ARENA_LD],
+                          variables={"objs": " ".join(gv_objs), "libs": libpcrt}))
     if gtetest:
         progs.append(edge(f"{b}/{GTETEST_NAME}", "linkrt", gte_objs, implicit=[libpcrt, ARENA_LD],
                           variables={"objs": " ".join(gte_objs), "libs": libpcrt}))
