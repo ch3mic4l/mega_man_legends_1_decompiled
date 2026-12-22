@@ -198,7 +198,7 @@ int vkdev_open(VkDev *dev, VkFormat format, const char *want, char *err, size_t 
     if (want == NULL) {
         want = getenv("MML_VK_DEVICE");
     }
-    if (want != NULL && want[0] != 0) {
+    if (want != NULL && *want != '\0') {
         if (all_digits(want)) {
             unsigned long idx = strtoul(want, NULL, 10);
 
