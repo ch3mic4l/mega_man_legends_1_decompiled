@@ -37,6 +37,8 @@ s32 Nearobj_target[1];
 u32 Hud_drawn_gauges[1];
 s8 Game_manual_aim_forced[1], Game_aim_pitch_button_select[1];
 void Camera_reset_aim_view(void) {}
+int pc_hook_manual_aim(void *rec, int *manual) { return 0; }
+void pc_hook_aim_pitch(void *rec, int lock_on) {}
 void Camera_set_aim_pitch(s32 pitch, s32 unused) {}
 s32 Math_bearing_between_positions(void *from, void *to) { return 0x200; }
 s32 Math_pitch_between_positions(void *from, void *to) { return 0xC40; }
