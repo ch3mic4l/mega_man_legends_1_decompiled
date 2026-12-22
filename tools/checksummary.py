@@ -142,14 +142,25 @@ def _output_name(key, check, label, *, legacy=False):
             raise ValueError("expected a nonempty, single-line check name without surrounding whitespace")
         if label not in (None, "", "base", "tip"):
             raise ValueError("expected a base or tip label")
-        # Summary matching reduces test paths to basenames. Keep the full
-        # paths for storage so different directories cannot overwrite each other.
-        if "/" not in check:
-            check = check_name(check)
+        original, check = check, check_name(check)
+        paths = []
+        # Standard tool and test paths spell the canonical check. Keep the
+        # positions of nonstandard paths even in a multi-file pytest run.
+        if "/" in original:
+            try:
+                words = shlex.split(original)
+            except ValueError:
+                words = [original]
+            if words[:1] == ["pytest"]:
+                words = words[1:]
+            paths = [(i, w) for i, w in enumerate(words) if "/" in w
+                     and not re.fullmatch(r"(?:tests/test_\w+|tools/\w+)\.py", w)]
     slug = re.sub(r"[^A-Za-z0-9]+", "-", check).strip("-")
     if legacy:
         return filenames.cap(f"{key}-{slug}", tail, limit=filenames.LEGACY_CAP)
     stem = f"{key}-{slug or 'check'}"
+    if paths:
+        return filenames.cap(stem, tail, identity="\0".join((key, check, repr(paths), label or "")))
     if check.isascii() and (check.isalnum() or check in ("git diff --check", "make hygiene") or check in {kind for kind, _, _ in SUMMARY_PATTERNS}):
         return filenames.cap(stem, tail)
     return filenames.cap(stem, tail, identity="\0".join((key, check, label or "")))
@@ -451,6 +462,7 @@ def parse_output(path, text, tree=None, rng=None):
     exit_status = fields.get("exit")
     refs = lane_refs_of("lane refs: " + fields["lane refs"]) if fields.get("lane refs") else lane_refs_of(body)
     return {
+        "input": fields.get("input") or fields.get("check") or str(path),
         "path": str(path), "kind": kind, "label": label, "label_from": label_from, "command": fields.get("command") or None,
         "exit": int(exit_status) if exit_status and re.fullmatch(r"-?\d+", exit_status) else None,
         "rev": rev, "rev_from": rev_from, "range": span, "lane_refs": refs or None, "line": line, "count": count,
@@ -939,6 +951,31 @@ def find_brief(tree, task):
     return None
 
 
+def latest_verdict(mine, wanted):
+    """Use retained write time, never filename order. Keep ties together so a
+    green cannot break a tie with a red. Old records lack an input field."""
+    latest = {}
+    gap = False
+    for o in mine:
+        if o["label"] == "base":
+            continue
+        if not wanted or not o["rev"] or o["label"] not in (None, "tip"):
+            gap = True
+            continue
+        if o["rev"] != wanted:
+            continue
+        key = o["kind"], o["input"]
+        stamp = o["mtime"]
+        if key not in latest or stamp > latest[key][0]:
+            latest[key] = stamp, []
+        if stamp == latest[key][0]:
+            latest[key][1].append(passed(o))
+    results = [v for _, group in latest.values() for v in group]
+    if False in results:
+        return False
+    return True if results and None not in results and not gap else None
+
+
 def cmd_summary(a):
     tree = Path(a.tree).resolve()
     stem = task_stem(a.task)
@@ -946,6 +983,9 @@ def cmd_summary(a):
     report_text = report.read_text(errors="replace") if report.is_file() else ""
     brief = Path(a.brief) if a.brief else find_brief(tree, a.task)
     brief_text = brief.read_text(errors="replace") if brief and brief.is_file() else None
+    if (a.brief and brief_text is None) or (a.report and not report.is_file()):
+        print("checksummary: GAP: missing requested brief or report", file=sys.stderr)
+        return 1
     rng = None
     if a.range:
         if ".." not in a.range:
@@ -959,9 +999,26 @@ def cmd_summary(a):
     retained = retained_files(tree, a.task)
     own_files = set(retained)
     files = with_report_files(tree, retained, report_text)
-    outs = [parse_output(p, p.read_text(errors="replace"), tree, rng) for p in files]
-    outs = [o for o in outs if o["kind"]]
     head = git(tree, "rev-parse", "HEAD")
+    wanted = resolve(tree, rng[1]) if rng else head
+    outs = []
+    for p in files:
+        try:
+            with p.open(errors="replace") as f:
+                text = f.read()
+                stamp = os.fstat(f.fileno()).st_mtime_ns
+        except OSError as e:
+            print(f"checksummary: GAP: {p}: {e}", file=sys.stderr)
+            return 1
+        o = parse_output(p, text, tree, rng)
+        if text.startswith(HEADER) and (not o["kind"] or HEADER_END not in text.splitlines()):
+            print(f"checksummary: GAP: incomplete record {p}", file=sys.stderr)
+            return 1
+        if o["kind"]:
+            o["mtime"] = stamp
+            if o["rev"] and not re.fullmatch(r"[0-9a-f]{40}", o["rev"]):
+                o["rev"] = resolve(tree, o["rev"]) if re.fullmatch(r"[0-9a-f]{7,39}", o["rev"]) else None
+            outs.append(o)
     for o in outs:
         why = mjs_foreign(tree, o, head)
         if why and not o["failed_closed"]:
@@ -991,15 +1048,12 @@ def cmd_summary(a):
             print(f"- {kind}: MISSING (no retained output of this task: `.team/{stem}-*`; the brief writes `{as_written}`{where}; "
                   f"retain it with `tools/checksummary.py run --task {stem} --check '{kind}' -- COMMAND`)")
             continue
-        # m7-retrotool4 r1 (retrotool2 review P2 #1): each required check's recorded exit status counts on its own, with or
-        # without a count: it passed when a run of it (BASE runs aside) exited 0 and did not fail closed
-        verdicts = [passed(o) for o in mine if o["label"] != "base"] or [passed(o) for o in mine]
-        if True in verdicts:
-            pass
-        elif False in verdicts:
+        verdict = latest_verdict(mine, wanted)
+        if verdict is False:
             failed += 1
-        else:
+        elif verdict is None:
             unknown += 1
+            print(f"checksummary: GAP: {kind} has no conclusive result at {wanted or 'unresolved revision'}")
         for o in mine:
             if o["path"] not in shown:          # one pytest run answers several required test files: printed once
                 shown.add(o["path"])
@@ -1013,7 +1067,7 @@ def cmd_summary(a):
         print(f"- no retained output of this task (`.team/{stem}-*`) and no brief: nothing to summarize")
     print(f"checksummary: {len(required)} required check(s): {len(required) - missing} retained, {missing} missing; "
           f"{len(outs)} output(s) read; {failed} failed (non-zero exit or failed closed), {unknown} with no recorded exit status")
-    return 1 if missing or failed or (brief_text is None and not outs) else 0
+    return 1 if missing or failed or unknown or (brief_text is None and not outs) else 0
 
 
 def main(argv=None):

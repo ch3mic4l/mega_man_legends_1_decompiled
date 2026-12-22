@@ -1,4 +1,6 @@
 """tools/filenames.py: generated names stay within 180 bytes, an input MJS could not copy is refused at submit (m7-toolfix20a)."""
+import os
+import random
 import subprocess
 import sys
 from pathlib import Path
@@ -294,7 +296,8 @@ def test_verdict_lookup_uses_submitted_revision(monkeypatch):
 def test_latest_alias_verdict(tmp_path, monkeypatch, capsys, alias, canonical, reverse):
     # Isolate exactly one requirement, including retired farm spellings.
     monkeypatch.setattr(checksummary, "brief_required", lambda _: [(canonical, canonical)])
-    monkeypatch.setattr(checksummary, "git", lambda *_: None)
+    monkeypatch.setattr(checksummary, "git", lambda *_: "a" * 40)
+    monkeypatch.setattr(checksummary, "is_ancestor", lambda *_: True)
     brief = tmp_path / "brief.md"
     brief.touch()
     task = "m7-x-r1"
@@ -357,3 +360,114 @@ def test_invalid_check_before_child(tmp_path, bad, monkeypatch, capsys):
     assert checksummary.main(["record", *args, "--mjs-job", "probe"]) == 2
     assert "nothing recorded" in capsys.readouterr().err
     assert not (tmp_path / ".team").exists()
+
+
+PAIRS = [
+    ("tools/formlint.py", "formlint", "formlint", 1),
+    ("tests/test_x.py", "pytest test_x", "pytest test_x", 1),
+    ("pytest tests/test_x.py", "tests/test_x.py", "pytest test_x", 1),
+    ("a/tests/test_x.py", "b/tests/test_x.py", "pytest test_x", 2),
+]
+TIP = "a" * 40
+
+
+def summary_args(tree, monkeypatch, kind):
+    monkeypatch.setattr(checksummary, "brief_required", lambda _: [(kind, kind)])
+    monkeypatch.setattr(checksummary, "git", lambda _, *args: TIP if args[-1] == "HEAD" else None)
+    monkeypatch.setattr(checksummary, "is_ancestor", lambda *_: True)
+    brief = tree / "brief.md"
+    brief.touch()
+    return ["summary", "--tree", str(tree), "--task", "m7-x-r1", "--brief", str(brief)]
+
+
+def historical(tree, index, kind, name, status, rev=TIP, label="tip"):
+    # Reverse lexical order. No writer or filename helper participates.
+    team = tree / ".team"
+    team.mkdir(exist_ok=True)
+    path = team / f"m7-x-r1-{999-index}.txt"
+    path.write_text(f"# checksummary: record v1\n# check: {kind}\n# input: {name}\n"
+                    f"# label: {label}\n# rev: {rev}\n# exit: {status}\n# ---\nprobe\n")
+    os.utime(path, (100 + index, 100 + index))
+    return path
+
+
+@pytest.mark.parametrize("left,right,kind,count", PAIRS)
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("legacy", [False, True])
+def test_path_pairs(tmp_path, monkeypatch, capsys, left, right, kind, count, reverse, legacy):
+    args = summary_args(tmp_path, monkeypatch, kind)
+    for status, name in enumerate((right, left) if reverse else (left, right)):
+        if legacy:
+            historical(tmp_path, status, kind, name, status)
+        else:
+            job = {"state": "failed" if status else "done", "exit": status, "id": str(status)}
+            assert checksummary.write_record(tmp_path, "m7-x-r1", name, job, "probe", TIP, "job") == status
+    assert checksummary.main(args) == 1
+    assert f"{2 if legacy else count} output(s) read; 1 failed" in capsys.readouterr().out
+
+
+def test_random_histories(tmp_path, monkeypatch, capsys):
+    rng = random.Random(20261222)
+    names = ["pytest test_x", "tests/test_x.py", "pytest tests/test_x.py", "a/tests/test_x.py", "b/tests/test_x.py"]
+    for trial in range(300):
+        tree = tmp_path / str(trial)
+        tree.mkdir()
+        args = summary_args(tree, monkeypatch, "pytest test_x")
+        history = [(rng.choice(names), rng.randrange(2)) for _ in range(rng.randint(1, 18))]
+        for i, (name, status) in enumerate(history):
+            historical(tree, i, "pytest test_x", name, status)
+        # Independent oracle: replay writes in generation order.
+        expected = int(any(dict(history).values()))
+        assert checksummary.main(args) == expected, (trial, history)
+        assert f"; {expected} failed" in capsys.readouterr().out, (trial, history)
+
+
+def test_revision_and_order(tmp_path, monkeypatch, capsys):
+    args = summary_args(tmp_path, monkeypatch, "formlint")
+    first = historical(tmp_path, 0, "formlint", "formlint", 1)
+    historical(tmp_path, 1, "formlint", "formlint", 0, rev="b" * 40)
+    historical(tmp_path, 2, "formlint", "formlint", 0, label="base")
+    assert checksummary.main(args) == 1
+    assert "; 1 failed" in capsys.readouterr().out
+    historical(tmp_path, 3, "formlint", "formlint", 0)
+    assert checksummary.main(args) == 0
+    os.utime(first, (103, 103))
+    assert checksummary.main(args) == 1
+    first.write_text(first.read_text().replace("# exit: 1", "# exit: ?"))
+    assert checksummary.main(args) == 1
+    assert "GAP" in capsys.readouterr().out
+    first.write_text(first.read_text().split("# ---")[0])
+    assert checksummary.main(args) == 1
+    assert "incomplete record" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("lint,suffix", [("fakematch", " --check"), ("claimslint", "-range")])
+def test_lint_suffix(tmp_path, lint, suffix):
+    import namepreflight
+    report = tmp_path / ".team/report.md"
+    path = historical(tmp_path, 0, lint + suffix, lint, 0)
+    report.write_text(f"- {lint}: 0 findings\n")
+    assert not namepreflight.unmeasured_lint_lines(report, "m7-x-r1", tmp_path)
+    path.write_text(path.read_text().replace(lint + suffix, lint + "x" + suffix))
+    assert namepreflight.unmeasured_lint_lines(report, "m7-x-r1", tmp_path)[0][0] == "W1"
+
+
+@pytest.mark.parametrize("rev,label", [("", "tip"), ("HEAD", "tip"), (TIP, "unknown")])
+def test_inconclusive_record(tmp_path, monkeypatch, capsys, rev, label):
+    args = summary_args(tmp_path, monkeypatch, "formlint")
+    historical(tmp_path, 0, "formlint", "formlint", 0)
+    historical(tmp_path, 1, "formlint", "tools/formlint.py", 1, rev, label)
+    assert checksummary.main(args) == 1
+    assert "GAP" in capsys.readouterr().out
+
+
+def test_summary_missing_inputs(tmp_path, monkeypatch, capsys):
+    args = summary_args(tmp_path, monkeypatch, "formlint")
+    historical(tmp_path, 0, "formlint", "formlint", 0)
+    assert checksummary.main(args + ["--range", "missing..unknown"]) == 1
+    assert "GAP" in capsys.readouterr().out
+    assert checksummary.main(args + ["--report", str(tmp_path / "gone")]) == 1
+    assert "missing requested" in capsys.readouterr().err
+    monkeypatch.setattr(checksummary, "retained_files", lambda *_: [tmp_path / "vanished"])
+    assert checksummary.main(args) == 1
+    assert "GAP" in capsys.readouterr().err
