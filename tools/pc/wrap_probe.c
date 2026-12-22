@@ -4,7 +4,8 @@
  *
  * WRAP_OUT=FILE      the report (a `%` in it becomes the process number)
  * WRAP_SHADOW=on|same|none   the second GPU: with the fix; as the game's own (the tool's control: no difference); left out
- * WRAP_HASH=1        one line per pass: the hash of the RAM image and of the VRAM; every run ends with both, chained over all passes
+ * WRAP_HASH=1        one line per pass: the hash of the RAM image and of the VRAM; every run ends with both, chained over all passes, and the
+ *                    second GPU's (`second`; the game's own when it is left out)
  * WRAP_SHOTS=N,N..   the picture the game's GPU drew in each of these passes, 320 x 240 halfwords, into FILE.N.raw
  *
  * NEW lines: a primitive that paints a pixel with the fix that it did not paint without. OTHER lines: a pass with a different pixel no
@@ -47,12 +48,14 @@
 #undef gpu_soft_set_tap
 #undef gpu_soft_set_history
 #undef gpu_soft_set_history_id
+#undef gpu_soft_install
 void gpu_soft_env(GpuSoftEnv *out);
 const u16 *gpu_soft_vram(void);
 int gpu_soft_offset_wrap(void);
 void gpu_soft_set_tap(GpuSoftTap tap, void *user);
 void gpu_soft_set_history(uint64_t *history);
 void gpu_soft_set_history_id(u16 id);
+void gpu_soft_install(void);
 #else
 #include "gpu_soft.h"
 #endif
@@ -69,7 +72,7 @@ static char out_name[4096];
 static const char *shots;
 static int hashing;
 static u32 pass;
-static uint64_t ram_chain, vram_chain;
+static uint64_t ram_chain, vram_chain, second_chain;
 
 static uint64_t mix(const void *data, size_t bytes) {
     const uint64_t *p = data;
@@ -242,7 +245,8 @@ static void on_tap(int kind, const u32 *words, u32 count, void *user) {
     }
 }
 
-static void compare(void) {
+/* 1 when the two VRAMs differ */
+static int compare(void) {
     const u16 *a = gpu_soft_vram(), *b = second_vram();
     u64 n[3] = {0, 0, 0};
     u32 i, first = 0;
@@ -251,7 +255,7 @@ static void compare(void) {
     passes++;
     if (memcmp(a, b, PIXELS * sizeof(u16)) == 0) {
         memset(noted, 0, sizeof(noted));
-        return;
+        return 0;
     }
     for (i = 0; i < PIXELS; i++) {
         if (a[i] == b[i]) {
@@ -268,34 +272,42 @@ static void compare(void) {
     fprintf(out, "DIFF pass=%u torn=%llu whole=%llu other=%llu\n", (unsigned)pass, (unsigned long long)n[1], (unsigned long long)n[2],
             (unsigned long long)n[0]);
     if (n[0] != 0) fprintf(out, "OTHER pass=%u px=%llu first=%u,%u\n", (unsigned)pass, (unsigned long long)n[0], first % VRAM_W, first / VRAM_W);
+    return 1;
 }
 
 static void summary(void) {
     static const char *const family[3] = {"polygon", "line", "rectangle"};
+    u64 sent = 0;
     u32 i;
 
     for (i = 0; i < 24; i++) {
         const Kind *k = &kinds[i];
 
         if (k->sent == 0) continue;
+        sent += k->sent;
         fprintf(out, "KIND %02x %s sent=%llu refused=%llu torn=%llu whole=%llu px_was=%llu px_now=%llu fresh=%llu\n", 0x20 + i * 4, family[i / 8],
                 (unsigned long long)k->sent, (unsigned long long)k->refused, (unsigned long long)k->torn, (unsigned long long)k->whole,
                 (unsigned long long)k->px_was, (unsigned long long)k->px_now, (unsigned long long)k->fresh);
     }
-    fprintf(out, "SUM passes=%llu differ=%llu torn=%llu whole=%llu other=%llu new=%u game_wraps=%d\n", (unsigned long long)passes,
+    fprintf(out, "SUM passes=%llu differ=%llu torn=%llu whole=%llu other=%llu new=%u game_wraps=%d sent=%llu\n", (unsigned long long)passes,
             (unsigned long long)passes_differ, (unsigned long long)px_torn, (unsigned long long)px_whole, (unsigned long long)px_other,
-            (unsigned)fresh_lines, gpu_soft_offset_wrap());
+            (unsigned)fresh_lines, gpu_soft_offset_wrap(), (unsigned long long)sent);
 }
 #endif
 
-static void end_of_pass(void) {
-    uint64_t ram = mix(g_arena, 0x200000), picture = mix(gpu_soft_vram(), PIXELS * sizeof(u16));
+static uint64_t chain(uint64_t before, uint64_t hash) {
+    return (before ^ hash) * 0x100000001B3u;
+}
 
-    ram_chain = (ram_chain ^ ram) * 0x100000001B3u;
-    vram_chain = (vram_chain ^ picture) * 0x100000001B3u;
+static void end_of_pass(void) {
+    uint64_t ram = mix(g_arena, 0x200000), picture = mix(gpu_soft_vram(), PIXELS * sizeof(u16)), second = picture;
+
 #ifndef WRAP_HASH_ONLY
-    if (shadow) compare();
+    if (shadow && compare()) second = mix(second_vram(), PIXELS * sizeof(u16));
 #endif
+    ram_chain = chain(ram_chain, ram);
+    vram_chain = chain(vram_chain, picture);
+    second_chain = chain(second_chain, second);
     if (hashing) {
         fprintf(out, "HASH pass=%u ram=%016llx vram=%016llx\n", (unsigned)pass, (unsigned long long)ram, (unsigned long long)picture);
     }
@@ -307,7 +319,8 @@ static void finish(void) {
 #ifndef WRAP_HASH_ONLY
     if (shadow) summary();
 #endif
-    fprintf(out, "END passes=%u ram=%016llx vram=%016llx\n", (unsigned)pass, (unsigned long long)ram_chain, (unsigned long long)vram_chain);
+    fprintf(out, "END passes=%u ram=%016llx vram=%016llx second=%016llx\n", (unsigned)pass, (unsigned long long)ram_chain,
+            (unsigned long long)vram_chain, (unsigned long long)second_chain);
     if (fclose(out) != 0) _exit(1);
 }
 
@@ -338,8 +351,10 @@ static void begin(void) {
     hashing = getenv("WRAP_HASH") != NULL;
 }
 
-/* before main: the game's GPU is reset and fed from its first word on */
+/* before main: the game's GPU is reset and fed from its first word on. A run without a picture leaves the software GPU out, and the ordering
+ * tables would reach neither GPU: it is put in here */
 __attribute__((constructor)) static void install(void) {
+    gpu_soft_install();
 #ifndef WRAP_HASH_ONLY
     const char *s = getenv("WRAP_SHADOW");
 

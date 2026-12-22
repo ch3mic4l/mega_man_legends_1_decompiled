@@ -86,6 +86,7 @@ class Checks:
 def report(check, name, path):
     """One shadowed run: what the two drawings differ in."""
     total, = rows(path, 'SUM')
+    check(int(total['sent']) > 0, f'{name}: both GPUs were sent {total["sent"]} primitives')
     check(total['other'] == '0', f'{name}: {total["passes"]} passes, {total["differ"]} differ; changed pixels: torn {total["torn"]}, moved whole '
                                  f'{total["whole"]}, no wrapped primitive {total["other"]}')
     for row in rows(path, 'OTHER')[:20] + rows(path, 'NEW')[:20]:
@@ -121,14 +122,24 @@ def long(a, check):
             jobs[name, 'compare'] = pool.submit(play, name, WORK / f'{name}.compare', WRAP_SHADOW='on')
             jobs[name, 'same'] = pool.submit(play, name, WORK / f'{name}.same', *ON, WRAP_SHADOW='on', WRAP_HASH='1')
             jobs[name, 'off'] = pool.submit(play, name, WORK / f'{name}.off', WRAP_SHADOW='none', WRAP_HASH='1')
+            jobs[name, 'wraps'] = pool.submit(play, name, WORK / f'{name}.wraps', '--flicker-log', f'build/pc/wrap/{name}-off.tsv', WRAP_SHADOW='none')
             jobs[name, 'capture'] = pool.submit(play, name, WORK / f'{name}.capture', *ON, '--flicker-log', f'build/pc/wrap/{name}.tsv',
                                                 WRAP_SHADOW='none')
         files = {key: job.result() for key, job in jobs.items()}
     for name in LONG:
-        report(check, name, files[name, 'compare'])
+        seen = report(check, name, files[name, 'compare'])
         control, = rows(files[name, 'same'], 'SUM')
-        check(control['differ'] == '0' and control['game_wraps'] == '0', f'{name}, option on: the game draws what the second GPU draws')
+        check(control['differ'] == '0' and control['game_wraps'] == '0' and int(control['sent']) > 0, f'{name}, option on: the game draws what the second GPU draws')
         same(check, f'{name}, option on as off', files[name, 'off'], files[name, 'same'], ['ram'])
+        shadowed, off, on = (end(files[name, kind]) for kind in ('compare', 'off', 'same'))
+        check(shadowed['vram'] == off['vram'] and shadowed['second'] == on['vram'] != off['vram'], f'{name}: the pictures of the option off and on are '
+              'those compared, after every pass')
+        log = flicker_report.read_log(WORK / f'{name}-off.tsv')
+        marked = {p['pass'] for p in log.passes if p['wrap_prims']}
+        changed = {int(r['pass']) for r in rows(files[name, 'compare'], 'DIFF')}
+        alone = sorted(n for n in changed if n not in marked and n - 1 not in marked)
+        check(bool(marked) and seen['differ'] > 0, f'{name}, capture with the option off: {sum(p["wrap_prims"] for p in log.passes)} wrapped primitives '
+              f'in {len(marked)} passes; {len(changed)} passes differ, {len(alone)} of them with none in it or in the pass before: {alone[:10]}')
         log = flicker_report.read_log(WORK / f'{name}.tsv')
         wraps, px = sum(p['wrap_prims'] for p in log.passes), sum(p['flicker_px']['wrap'] for p in log.passes)
         check(wraps == px == 0 and len(log.passes) >= LONG[name][1] - 1, f'{name}, capture with the option on: {len(log.passes)} passes, {wraps} '
@@ -209,6 +220,10 @@ def judge(a, check):
     ends = {name: tuple(end(path)[k] for k in ('passes', 'ram')) for name, path in off.items()}
     differ = sorted(name for name in off if name not in on or ends[name] != tuple(end(on[name])[k] for k in ('passes', 'ram')))
     check(off and not differ and off.keys() == on.keys(), f'{len(off)} replays: the RAM after every pass is the same with the option on; not: {differ}')
+    empty = sorted(name for name, path in off.items() if rows(path, 'SUM')[0]['sent'] == '0')
+    check(not empty, f'something was drawn in every replay; not: {empty}')
+    other = sorted(name for name, path in off.items() if name in on and end(path)['second'] != end(on[name])['vram'])
+    check(not other, f'the pictures with the option on are the compared ones; not: {other}')
     total, touched = Counter(), 0
     for name, path in sorted(off.items()):
         one, = rows(path, 'SUM')
@@ -257,7 +272,10 @@ def sheet(a, check):
     link()
     first, last = map(int, a.span.split(':'))
     found = rows(play(a.replay, WORK / 'span', frames=last + 1, WRAP_SHADOW='on'), 'DIFF')
-    worst = max((r for r in found if first <= int(r['pass']) < last), key=lambda r: int(r['torn']))
+    found = [r for r in found if first <= int(r['pass']) < last]
+    if not found:
+        raise ValueError(f'{a.replay}: no pass of {a.span} differs')
+    worst = max(found, key=lambda r: int(r['torn']))
     pair = int(worst['pass']), int(worst['pass']) + 1
     print(f'wrap_compare: {a.replay}: pass {pair[0]} has the most changed pixels: {worst["torn"]} (both buffers)')
     shots = ','.join(map(str, pair))

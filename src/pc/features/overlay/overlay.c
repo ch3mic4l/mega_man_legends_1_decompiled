@@ -249,6 +249,7 @@ static u8 wide(u32 v) {
 }
 
 static PcOverlayColor flat_color(const u8 *c) {
+    /* PS1-layout: a colour's bytes R, G and B at 0 to 2 (font->window), not a record */
     return (PcOverlayColor){wide(c[0] >> 3), wide(c[1] >> 3), wide(c[2] >> 3), 255};
 }
 
@@ -275,6 +276,7 @@ void pc_overlay_inside_mix(const PcOverlayInside *inside, u8 *rgba, size_t count
 
             rgba[i] = wide(((v > taken[i] ? v - taken[i] : 0u) + added[i]) >> 1);
         }
+        /* PS1-layout: a pixel buffer, R, G, B and A at 0 to 3, not a record */
         rgba[3] = 255;
     }
 }
