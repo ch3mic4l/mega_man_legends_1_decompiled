@@ -4,7 +4,7 @@ Range base: the merge of master at the start of the task (`132d69510d`, `make ch
 
 ## st0f `Stg_step_player_turn_sequence` (0x80103A74, 436 B): devicelint D7 early-address kept
 
-Carried from the m7-extfam3 r1 review (P2, inherited at `src/ovl/st0f/text.c:2060`). devicelint reports
+Carried from the m7-extfam3 r1 review (P2, inherited at `src/ovl/st0f/area_spawns_and_near_actors.c:2060`). devicelint reports
 `[D7 early-address] pointer sub takes the address &rec->sub and is first used at line 2096, after a call`.
 The target computes `addiu a0,s0,0x348` once, before the state switch (0x80103AA0), and reads the halfword through it
 in case 4 only (0x80103B98); no call lies between the two on that path. devicelint counts the calls of case 2 in text

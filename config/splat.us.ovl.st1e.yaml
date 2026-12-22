@@ -49,9 +49,9 @@ segments:
     start: 0x4
     vram: 0x80100004
     subsegments:
-      - [0x4, .rodata, text]
+      - [0x4, .rodata, ending_scene]
       - [0x98, .rodata, sprite_scroll_textures]
-      - [0xac, c, text]
+      - [0xac, c, ending_scene]
       - [0x2afc, c, sprite_scroll_textures]
   - name: st1e_data
     type: code

@@ -48,7 +48,7 @@ Freed at BASE: four rows. Since then the two st05 files are branch-changed again
 
 | function | disposition | figure before -> after | note |
 |---|---|---|---|
-| st0c `func_80101968` | branch-changed | - | `src/ovl/st0c/text.c` (decomp). |
+| st0c `func_80101968` | branch-changed | - | `src/ovl/st0c/subgate_scene_and_near_actors.c` (decomp). |
 | main `func_800318D8` | not-functional | - | Plain C on BASE (`src/main/pool_bearing.c`; the file is also branch-changed by decomp). |
 | main `func_80032488` | not-functional | - | Plain C on BASE (`src/main/actor_anim.c`). |
 

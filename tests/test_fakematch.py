@@ -93,8 +93,8 @@ def test_unknown_class_missing_text_and_loose_comments_are_problems():
 def test_registry_rows_by_unit():
     names = fakematch.registry_names('} tests[] = {\n    {"st05_func_A", functest_st05_func_A},\n    {"main_B", t},\n    {"C", t},\n')
     assert names == {"st05_func_A", "main_B", "C"}
-    assert fakematch.has_row(names, "src/ovl/st05/text.c", "func_A")
-    assert not fakematch.has_row(names, "src/ovl/st06/text.c", "func_A")
+    assert fakematch.has_row(names, "src/ovl/st05/title_intro_raid_scenes.c", "func_A")
+    assert not fakematch.has_row(names, "src/ovl/st06/area_spawns_and_city_hall_scenes.c", "func_A")
     assert fakematch.has_row(names, "src/main/game.c", "B") and fakematch.has_row(names, "src/logo/logo.c", "C")
 
 
@@ -106,7 +106,7 @@ def test_ps1exact_shared_registry_rows():
         path = f"src/ovl/{unit}/text.c"
         assert fakematch.ps1exact_has_row({row}, path, func)
         assert not fakematch.ps1exact_has_row(set(), path, func)
-        assert not fakematch.ps1exact_has_row({row}, "src/ovl/st05/text.c", func)
+        assert not fakematch.ps1exact_has_row({row}, "src/ovl/st05/title_intro_raid_scenes.c", func)
         assert not fakematch.ps1exact_has_row({row}, path, func + "_other")
         assert not fakematch.has_row({row}, path, func)
 
@@ -125,7 +125,7 @@ def test_check_range_needs_a_fakematch_function_to_keep_its_functest(tmp_path):
     (tmp_path / "src/ovl/st05").mkdir(parents=True)
     (tmp_path / "src/pc/functest").mkdir(parents=True)
     reg = tmp_path / "src/pc/functest/main.c"
-    src = tmp_path / "src/ovl/st05/text.c"
+    src = tmp_path / "src/ovl/st05/title_intro_raid_scenes.c"
     reg.write_text('} tests[] = {\n    {"st05_func_A", functest_st05_func_A},\n    {"st05_func_B", functest_st05_func_B},\n')
     src.write_text('#ifdef NON_MATCHING\nvoid func_A(void) {}\n#else\nINCLUDE_ASM("x", func_A);\n#endif\nvoid func_B(void) {}\n')
     git(tmp_path, "init", "-q")
@@ -148,7 +148,7 @@ def _repo(tmp_path, reg_rows, src_text):
     (tmp_path / "src/ovl/st05").mkdir(parents=True)
     (tmp_path / "src/pc/functest").mkdir(parents=True)
     reg = tmp_path / "src/pc/functest/main.c"
-    src = tmp_path / "src/ovl/st05/text.c"
+    src = tmp_path / "src/ovl/st05/title_intro_raid_scenes.c"
     reg.write_text("} tests[] = {\n" + "".join(f'    {{"{r}", functest_{r}}},\n' for r in reg_rows))
     src.write_text(src_text)
     git(tmp_path, "init", "-q")
@@ -316,7 +316,7 @@ def test_body_check_accepts_an_edit_declared_at_promotion_and_checks_later_chang
     body = FUNC_A.replace("u8 sel", "s32 sel")
     r = _promote(tmp_path, WRAP.format(body=FUNC_A, name="func_A"), EDITED_MARK + body)
     assert r.returncode == 0, r.stdout + r.stderr
-    src = tmp_path / "src/ovl/st05/text.c"
+    src = tmp_path / "src/ovl/st05/title_intro_raid_scenes.c"
     src.write_text(EDITED_MARK + body.replace("sel + 1", "sel + 2"))
     _commit(tmp_path, "change promoted body")
     r = _range(tmp_path)
@@ -343,7 +343,7 @@ def _overlay_cpp_config(tmp_path):
 def test_post_promotion_pc_macro_swap(tmp_path, replacement, header_edit, status, diagnostic):
     original = "PS1_P(int, x)"
     body = f"int *func_A(int x) {{ return {original}; }}\n"
-    src = tmp_path / "src/ovl/st05/text.c"
+    src = tmp_path / "src/ovl/st05/title_intro_raid_scenes.c"
     include = '#include "pointer.h"\n'
     # An overlay override selects the header's PS1 definitions. The default flags alone cannot prove a swap.
     _overlay_cpp_config(tmp_path)
@@ -399,7 +399,7 @@ def test_post_promotion_pc_macro_swap(tmp_path, replacement, header_edit, status
     ("PS1_RESIDUE(x);", b"same code", 0, False),
 ])
 def test_post_promotion_pc_residue_insertion(tmp_path, monkeypatch, edit, linked, count, builds):
-    path = "src/ovl/st05/text.c"
+    path = "src/ovl/st05/title_intro_raid_scenes.c"
     src = tmp_path / path
     include = '#include "residue.h"\n'
     body = ("int func_A(int x, int y) { struct { int pad; } sv; int a[2]; "
@@ -486,7 +486,7 @@ def test_post_promotion_shared_member_rename(tmp_path, old_decl, new_decl, old_u
     _overlay_cpp_config(tmp_path)
     (tmp_path / "include").mkdir()
     header = tmp_path / "include/rec.h"
-    src = tmp_path / "src/ovl/st05/text.c"
+    src = tmp_path / "src/ovl/st05/title_intro_raid_scenes.c"
     include = '#include "rec.h"\n'
     declaration = "typedef signed char s8;\ntypedef short s16;\ntypedef int s32;\n"
     declaration += "#define FIELDS \\\n    {prefix}{field};\ntypedef struct Rec {{ FIELDS }} Rec;\n"
@@ -582,7 +582,7 @@ def test_rename_only_proof_case_table(tmp_path, case, old_h, new_h, old_use, new
     _overlay_cpp_config(tmp_path)
     (tmp_path / "include").mkdir()
     header = tmp_path / "include/rec.h"
-    src = tmp_path / "src/ovl/st05/text.c"
+    src = tmp_path / "src/ovl/st05/title_intro_raid_scenes.c"
     include = '#include "rec.h"\n'
 
     def declaration(records):
@@ -618,7 +618,7 @@ def _rename_probe(tmp_path, old_h, new_h, old_body, new_body, head="", subject=P
     _overlay_cpp_config(tmp_path)
     (tmp_path / "include").mkdir()
     header = tmp_path / "include/rec.h"
-    src = tmp_path / "src/ovl/st05/text.c"
+    src = tmp_path / "src/ovl/st05/title_intro_raid_scenes.c"
     include = '#include "rec.h"\n' + head
     header.write_text(old_h)
     r = _promote(tmp_path, include + WRAP.format(body=old_body, name="func_A"), include + MARK + old_body)
@@ -776,7 +776,7 @@ def test_rename_only_proof_real_stgrec_pad386(tmp_path):
     named = named.replace(assert_line, "")
     text = named.replace("s8 f386;        /*", "s8 pad386[0x1]; /*")
     header.write_text(text)
-    src = tmp_path / "src/ovl/st05/text.c"
+    src = tmp_path / "src/ovl/st05/title_intro_raid_scenes.c"
     include = '#include "ovl/stgrec.h"\n'
     body = "int func_A(StgRec *actor) { return actor->%s; }\n"
     before = body % "pad386[0]"
@@ -793,7 +793,7 @@ def test_rename_split_into_its_own_commit_is_proven(tmp_path):
     _overlay_cpp_config(tmp_path)
     (tmp_path / "include").mkdir()
     header = tmp_path / "include/rec.h"
-    src = tmp_path / "src/ovl/st05/text.c"
+    src = tmp_path / "src/ovl/st05/title_intro_raid_scenes.c"
     include = '#include "rec.h"\n'
     body = "int func_A(Rec *actor) { return actor->%s; }\n"
     header.write_text("typedef struct Rec { int f10; } Rec;\n")
@@ -814,7 +814,7 @@ def test_rename_proof_covers_the_c_file_outside_function_bodies(tmp_path):
     _overlay_cpp_config(tmp_path)
     (tmp_path / "include").mkdir()
     (tmp_path / "include/rec.h").write_text("typedef struct Rec { int f10; } Rec;\n")
-    src = tmp_path / "src/ovl/st05/text.c"
+    src = tmp_path / "src/ovl/st05/title_intro_raid_scenes.c"
     include = '#include "rec.h"\n'
     local = "typedef struct Loc { %s } Loc;\n"
     body = "int func_A(Rec *actor, Loc *loc) { return actor->%s + loc->v; }\n"
@@ -838,7 +838,7 @@ def test_file_scope_member_rename(tmp_path, case):
     (tmp_path / "include").mkdir()
     header = tmp_path / "include/rec.h"
     header.write_text("#ifdef VERSION_PC\nstruct Other { int left; };\n#endif\n" if case == "pc_collision" else "/* empty */\n")
-    src = tmp_path / "src/ovl/st05/text.c"
+    src = tmp_path / "src/ovl/st05/title_intro_raid_scenes.c"
 
     def revision(new):
         field = "right" if new and case != "variable" else "left"
@@ -877,7 +877,7 @@ def test_file_scope_member_rename(tmp_path, case):
         finding, = (line for line in result.stdout.splitlines() if "differs from the body promoted" in line)
         assert finding.endswith("no identifier is renamed in a header the unit includes; split the rename into its own commit")
         assert any("unit-local rename" in line and
-                   "`n` -> `count` in src/ovl/st05/text.c is outside a file-scope member declaration or access" in line
+                   "`n` -> `count` in src/ovl/st05/title_intro_raid_scenes.c is outside a file-scope member declaration or access" in line
                    for line in result.stdout.splitlines())
     if case == "pc_collision":
         assert "left is still a name in the new unit" in result.stdout and "(PC preprocessor)" in result.stdout
@@ -892,7 +892,7 @@ def test_post_promotion_shared_type_rename_is_refused(tmp_path):
     _overlay_cpp_config(tmp_path)
     (tmp_path / "include").mkdir()
     header = tmp_path / "include/value.h"
-    src = tmp_path / "src/ovl/st05/text.c"
+    src = tmp_path / "src/ovl/st05/title_intro_raid_scenes.c"
     include = '#include "value.h"\n'
     body = "%s func_A(int x) { return (%s)x; }\n"
     header.write_text("typedef int Value;\n")
@@ -912,7 +912,7 @@ def test_shared_symbol_rename_is_not_a_member_or_type_rename(tmp_path):
     _overlay_cpp_config(tmp_path)
     (tmp_path / "include").mkdir()
     header = tmp_path / "include/value.h"
-    src = tmp_path / "src/ovl/st05/text.c"
+    src = tmp_path / "src/ovl/st05/title_intro_raid_scenes.c"
     include = '#include "value.h"\n'
     body = "int func_A(int x) { return %s(x); }\n"
     header.write_text("extern int read_value(int x);\n")
@@ -931,7 +931,7 @@ def test_shared_header_rename_must_be_in_the_reviewed_range(tmp_path):
     _overlay_cpp_config(tmp_path)
     (tmp_path / "include").mkdir()
     header = tmp_path / "include/value.h"
-    src = tmp_path / "src/ovl/st05/text.c"
+    src = tmp_path / "src/ovl/st05/title_intro_raid_scenes.c"
     include = '#include "value.h"\n'
     before = "int func_A(Rec *r) { return r->value; }\n"
     header.write_text("typedef struct Rec { int value; } Rec;\n")
@@ -967,7 +967,7 @@ def test_post_promotion_inline_pc_branch_to_macro(tmp_path, condition, replaceme
     body = (f"int func_A(int x) {{\n#ifdef {condition}\n"
             "pc_tag(x, 8u);\n#else\n(x) = (8u);\n#endif\nreturn x;\n}\n")
     _promote(tmp_path, include + WRAP.format(body=body, name="func_A"), include + EDITED_MARK + body)
-    src = tmp_path / "src/ovl/st05/text.c"
+    src = tmp_path / "src/ovl/st05/title_intro_raid_scenes.c"
     src.write_text(include + EDITED_MARK + f"int func_A(int x) {{ {replacement} {suffix} }}\n")
     _commit(tmp_path, "replace inline PC branch with split macro")
     r = _range(tmp_path)
@@ -979,7 +979,7 @@ def test_post_promotion_inline_pc_branch_to_macro(tmp_path, condition, replaceme
 def test_body_check_rejects_a_retroactive_edited_body_marker(tmp_path):
     body = FUNC_A.replace("u8 sel", "s32 sel")
     _promote(tmp_path, WRAP.format(body=FUNC_A, name="func_A"), MARK + body)
-    src = tmp_path / "src/ovl/st05/text.c"
+    src = tmp_path / "src/ovl/st05/title_intro_raid_scenes.c"
     src.write_text(EDITED_MARK + body)
     _commit(tmp_path, "add modifier after promotion")
     r = _range(tmp_path)
@@ -1005,7 +1005,7 @@ def _range(tmp_path):
 def test_body_check_allows_a_later_consistent_rename_of_default_names_only_in_sym_commits(tmp_path):
     before = WRAP.format(body=FUNC_A, name="func_A")
     _promote(tmp_path, before, MARK + FUNC_A)
-    src = tmp_path / "src/ovl/st05/text.c"
+    src = tmp_path / "src/ovl/st05/title_intro_raid_scenes.c"
     src.write_text(MARK + FUNC_A.replace("var_s0", "count"))     # a [sym] naming pass of a local
     _commit(tmp_path, "[sym] names")
     assert _range(tmp_path).returncode == 0, _range(tmp_path).stdout
@@ -1020,7 +1020,7 @@ def test_body_check_allows_a_later_consistent_rename_of_default_names_only_in_sy
     assert r.returncode == 1 and "body differs" in r.stdout, r.stdout
     # the same default-name rename outside a [sym] commit is a change too
     r = _promote(tmp_path / "b", before, MARK + FUNC_A)
-    src = tmp_path / "b/src/ovl/st05/text.c"
+    src = tmp_path / "b/src/ovl/st05/title_intro_raid_scenes.c"
     src.write_text(MARK + FUNC_A.replace("var_s0", "count"))
     _commit(tmp_path / "b", "[st05] tidy")
     r = _range(tmp_path / "b")
@@ -1043,7 +1043,7 @@ def _loc_repo(tmp_path, new_body, subject="[sym] names", marker=MARK, context=Tr
         (tmp_path / "include").mkdir(exist_ok=True)     # cpp_tree archives include/: it must hold a tracked file
         (tmp_path / "include/loc.h").write_text("/* the fmloc tests' include directory */\n")
     _promote(tmp_path, head + WRAP.format(body=base, name="func_A"), head + MARK + base)
-    (tmp_path / "src/ovl/st05/text.c").write_text(head + marker + new_body)
+    (tmp_path / "src/ovl/st05/title_intro_raid_scenes.c").write_text(head + marker + new_body)
     _commit(tmp_path, subject)
     return _range(tmp_path)
 
@@ -1072,7 +1072,7 @@ def test_fmloc_marker_naming_the_new_local_is_accepted(tmp_path):
     body = re.sub(r"\bsel\b", "level_byte", FUNC_L)
     assert _loc_repo(tmp_path, body).returncode == 0
     marker = MARK.replace("a pointer held across a call", "`level_byte` held across a call")
-    (tmp_path / "src/ovl/st05/text.c").write_text(LOC_FILE + marker + body)
+    (tmp_path / "src/ovl/st05/title_intro_raid_scenes.c").write_text(LOC_FILE + marker + body)
     _commit(tmp_path, "[sym] marker names the local")
     r = _range(tmp_path)
     assert r.returncode == 0, r.stdout + r.stderr
@@ -1211,7 +1211,7 @@ def test_body_check_flags_a_call_target_swapped_at_promotion(tmp_path):
     assert r.returncode == 1 and "func_A: FAKEMATCH body differs" in r.stdout and "func_80102222" in r.stdout, r.stdout
     # and in a later [sym] commit: a default name is no name a naming pass gives
     _promote(tmp_path / "b", CALLS + WRAP.format(body=FUNC_C, name="func_A"), CALLS + MARK + FUNC_C)
-    (tmp_path / "b/src/ovl/st05/text.c").write_text(CALLS + MARK + FUNC_C.replace("func_80102222", "func_80103333"))
+    (tmp_path / "b/src/ovl/st05/title_intro_raid_scenes.c").write_text(CALLS + MARK + FUNC_C.replace("func_80102222", "func_80103333"))
     _commit(tmp_path / "b", "[sym] names")
     r = _range(tmp_path / "b")
     assert r.returncode == 1 and "body differs" in r.stdout, r.stdout
@@ -1232,7 +1232,7 @@ def test_body_check_flags_a_rename_and_a_body_change_in_one_promotion(tmp_path):
 def test_body_check_follows_a_renamed_function_and_a_moved_file(tmp_path):
     _promote(tmp_path, WRAP.format(body=FUNC_A.replace("func_A", "func_80101234"), name="func_80101234"),
              MARK + FUNC_A.replace("func_A", "func_80101234"), name="Stg_thing")
-    (tmp_path / "src/ovl/st05/text.c").unlink()
+    (tmp_path / "src/ovl/st05/title_intro_raid_scenes.c").unlink()
     (tmp_path / "src/ovl/st05/text_80101234.c").write_text(MARK + FUNC_A.replace("func_A", "Stg_thing"))
     _write(tmp_path, {}, {"st05": [("Stg_thing", 0x80101234)]})     # m7-fmscope1fix2 #1: the own rename's scoped row
     _commit(tmp_path, "[sym] split and name")
@@ -1278,7 +1278,7 @@ def test_range_body_check_skips_bodies_the_range_leaves_alone(tmp_path):
 def test_range_body_check_skips_a_sibling_edit_in_the_same_file(tmp_path):
     # An edit to another function of the same file leaves the marked body alone: still not judged.
     _bad_promotion(tmp_path)
-    src = tmp_path / "src/ovl/st05/text.c"
+    src = tmp_path / "src/ovl/st05/title_intro_raid_scenes.c"
     src.write_text(src.read_text() + "void func_B(void) { }\n")
     _commit(tmp_path, "add func_B")
     r = _range(tmp_path)
@@ -1289,7 +1289,7 @@ def test_range_body_check_still_judges_a_body_the_range_changes(tmp_path):
     # A clean promotion, then a range that edits the marked body: the walk runs and reports it.
     r = _promote(tmp_path, WRAP.format(body=FUNC_A, name="func_A"), MARK + FUNC_A)
     assert r.returncode == 0, r.stdout + r.stderr
-    src = tmp_path / "src/ovl/st05/text.c"
+    src = tmp_path / "src/ovl/st05/title_intro_raid_scenes.c"
     src.write_text(MARK + FUNC_A.replace("sel + 1", "sel + 2"))
     _commit(tmp_path, "edit the body")
     r = _range(tmp_path)
@@ -1300,7 +1300,7 @@ def test_range_body_check_still_judges_a_body_the_range_changes(tmp_path):
 def test_range_body_check_judges_a_marker_only_change(tmp_path):
     # The body unchanged but its marker edited (here: `edited body` added after the fact): judged, and the walk refuses it.
     _bad_promotion(tmp_path)
-    src = tmp_path / "src/ovl/st05/text.c"
+    src = tmp_path / "src/ovl/st05/title_intro_raid_scenes.c"
     src.write_text(src.read_text().replace(MARK, EDITED_MARK))
     _commit(tmp_path, "add the modifier")
     r = _range(tmp_path)
@@ -1379,13 +1379,13 @@ def test_body_check_compares_the_promotion_at_its_commit(tmp_path):
     # review #1: a changed promotion stays a finding after a later commit restores the FUNCTIONAL body
     r = _promote(tmp_path, WRAP.format(body=FUNC_A, name="func_A"), MARK + FUNC_A.replace("u8 sel", "s32 sel"))
     assert r.returncode == 1
-    (tmp_path / "src/ovl/st05/text.c").write_text(MARK + FUNC_A)
+    (tmp_path / "src/ovl/st05/title_intro_raid_scenes.c").write_text(MARK + FUNC_A)
     _commit(tmp_path, "[st05] restore")
     r = _range(tmp_path)
     assert r.returncode == 1 and "func_A: FAKEMATCH body differs from the FUNCTIONAL body" in r.stdout and "s32 sel" in r.stdout, r.stdout
     # a later drift after a clean promotion is named as such
     _promote(tmp_path / "b", WRAP.format(body=FUNC_A, name="func_A"), MARK + FUNC_A)
-    (tmp_path / "b/src/ovl/st05/text.c").write_text(MARK + FUNC_A.replace("sel + 1", "sel + 2"))
+    (tmp_path / "b/src/ovl/st05/title_intro_raid_scenes.c").write_text(MARK + FUNC_A.replace("sel + 1", "sel + 2"))
     _commit(tmp_path / "b", "[st05] edit")
     r = _range(tmp_path / "b")
     assert r.returncode == 1 and "differs from the body promoted in" in r.stdout, r.stdout
@@ -1397,7 +1397,7 @@ def test_body_check_catches_the_st13_case_restored_later(tmp_path):
     functional = (FIX / "fakematch1_st13_functional.c").read_text()
     promoted = (FIX / "fakematch1_st13_promoted.c").read_text()
     _promote(tmp_path, functional, promoted, unit="st13", name="func_80109BEC")
-    src = tmp_path / "src/ovl/st13/text.c"
+    src = tmp_path / "src/ovl/st13/stage_entry_and_ruins_foes.c"
     restored = promoted.replace("s32 sel", "u8 sel", 1)
     assert restored != promoted
     src.write_text(restored)
@@ -1412,7 +1412,7 @@ EXTERNS = "extern void func_80102222(void);\nextern void StageOther(void);\n"
 def test_body_check_flags_a_sym_call_moved_to_another_existing_symbol(tmp_path):
     # review #2's probe: two distinct externs; a later [sym] commit changes only the call from one to the other
     _promote(tmp_path, EXTERNS + WRAP.format(body=FUNC_C, name="func_A"), EXTERNS + MARK + FUNC_C)
-    src = tmp_path / "src/ovl/st05/text.c"
+    src = tmp_path / "src/ovl/st05/title_intro_raid_scenes.c"
     src.write_text(EXTERNS + MARK + FUNC_C.replace("func_80102222", "StageOther"))
     _commit(tmp_path, "[sym] names")
     r = _range(tmp_path)
@@ -1422,13 +1422,13 @@ def test_body_check_flags_a_sym_call_moved_to_another_existing_symbol(tmp_path):
     (tmp_path / "h/include").mkdir()
     (tmp_path / "h/include/stage.h").write_text("void Stage_run(void);\n")
     _commit(tmp_path / "h", "[st05] header")
-    (tmp_path / "h/src/ovl/st05/text.c").write_text(EXTERNS + MARK + FUNC_C.replace("func_80102222", "Stage_run"))
+    (tmp_path / "h/src/ovl/st05/title_intro_raid_scenes.c").write_text(EXTERNS + MARK + FUNC_C.replace("func_80102222", "Stage_run"))
     _commit(tmp_path / "h", "[sym] names")
     assert _range(tmp_path / "h").returncode == 1
     # the rename the [sym] commit records (the old extern gone, the new one in, the new name's symbol row at the old address:
     # m7-fmscope1fix #2) is a naming pass
     _promote(tmp_path / "b", EXTERNS + WRAP.format(body=FUNC_C, name="func_A"), EXTERNS + MARK + FUNC_C)
-    (tmp_path / "b/src/ovl/st05/text.c").write_text((EXTERNS + MARK + FUNC_C).replace("func_80102222", "Stage_init"))
+    (tmp_path / "b/src/ovl/st05/title_intro_raid_scenes.c").write_text((EXTERNS + MARK + FUNC_C).replace("func_80102222", "Stage_init"))
     _write(tmp_path / "b", {}, {"st05": [("Stage_init", 0x80102222)]})
     _commit(tmp_path / "b", "[sym] names")
     r = _range(tmp_path / "b")
@@ -1530,11 +1530,11 @@ def test_incompatible_call_is_one_extra_arg_call_of_stg_init_sequence_actor_cd()
     mlt = "s32 Map_trigger_lookup(u8 *rec) {{\n{calls}    return 1;\n}}\n"
     probs = fakematch.marker_problems(mark + mlt.format(calls=call))
     assert len(probs) == 1 and "covers 1 use of PS1_CALL_STALE_ARG in Map_trigger_lookup, the body has 0" in probs[0][1], probs
-    path = "src/ovl/st02/text.c"
+    path = "src/ovl/st02/opening_flight_scene.c"
     assert fakematch.scoped_split_problems(texts={path: body.format(calls=call)}) == []
     other = "void St02_init_flight_motion_object(StgRec *h) {{\n{calls}}}\n"
     hits = fakematch.scoped_split_problems(texts={path: other.format(calls=call),
-                                                  "src/ovl/st03/text.c": body.format(calls=call)})
+                                                  "src/ovl/st03/area_spawns_and_forest_scenes.c": body.format(calls=call)})
     assert len(hits) == 2 and all("uses PS1_CALL_EXTRA_ARG, which the ruling allows only in" in h for h in hits), hits
     assert "PS1_CALL_EXTRA_ARG" in set(fakematch.split_macros("include/"))
 
@@ -1559,7 +1559,7 @@ def test_split_sign_extend_is_scoped_to_st05_gate():
     assert fakematch.marked(code) == {"St05_test_gate_crossed": ["split-sign-extend"]}
     assert fakematch.marker_problems(code, path) == []
     assert fakematch.accepted_rules(["split-sign-extend"]) == set()
-    for other in ("src/ovl/st06/text_8012B314.c", "src/ovl/st05/text.c", "src/main/game.c", None):
+    for other in ("src/ovl/st06/text_8012B314.c", "src/ovl/st05/title_intro_raid_scenes.c", "src/main/game.c", None):
         probs = fakematch.marker_problems(code, other)
         assert len(probs) == 1 and f"covers St05_test_gate_crossed only in {path}" in probs[0][1], probs
     probs = fakematch.marker_problems(code.replace("St05_test_gate_crossed", "Other"), path)
@@ -1570,7 +1570,7 @@ SELF_ASSIGN_FILES = ("src/ovl/st0a/woods_boss.c", "src/ovl/st0c/turning_and_leas
                      "src/ovl/st11/npcs_and_shooters.c")
 # The same function name in a file the ruling does not name: another overlay, main, a sibling file of an authorized overlay.
 SELF_ASSIGN_ELSEWHERE = ("src/ovl/st02/text_80108794.c", "src/ovl/st0b/text_80105868.c", "src/main/game_80020000.c",
-                         "src/ovl/st0a/text.c")
+                         "src/ovl/st0a/woods_scenes_and_hopper.c")
 
 
 def test_self_assign_is_scoped_to_stg_launch_from_third_point():
@@ -1640,7 +1640,7 @@ def test_split_acceptance_a_hand_cast_is_rejected_and_the_macro_form_accepted(tm
     _split_repo(tmp_path, "    rec->f40 = T_GET_WORD(rec->f44, rec->f46);\n")
     r = _check(tmp_path)
     assert r.returncode == 0, r.stdout + r.stderr
-    (tmp_path / "src/ovl/st05/text.c").write_text(REC + SPLIT_MARK + "void func_8010F9F4(StgRec *rec) {\n"
+    (tmp_path / "src/ovl/st05/title_intro_raid_scenes.c").write_text(REC + SPLIT_MARK + "void func_8010F9F4(StgRec *rec) {\n"
                                                   "    rec->f40 = *(s32 *)&rec->f44 + T_GET_WORD(rec->f44, rec->f46);\n}\n")
     r = _check(tmp_path)
     assert r.returncode == 1, r.stdout + r.stderr
@@ -1881,12 +1881,12 @@ def test_split_body_using_only_the_low_half_and_macro_passes(tmp_path):
 def test_scoped_split_macro_only_in_its_ruled_function():
     # m7-ps1split2fix Q3 (user 2026-11-20 09:35): PL_BASE_FROM_F09 is registered for st05 St05_finish_title_player_handoff alone
     body = "void {name}(StgRec *rec) {{\n    func_80042314(PL_BASE_FROM_F09((PL_WORK *)D_800B51B0, mode));\n}}\n"
-    assert fakematch.scoped_split_problems(texts={"src/ovl/st05/text.c": body.format(name="St05_finish_title_player_handoff")}) == []
-    hits = fakematch.scoped_split_problems(texts={"src/ovl/st02/text.c": body.format(name="St05_finish_title_player_handoff"),
-                                                  "src/ovl/st05/text.c": body.format(name="func_80101330")})
-    assert len(hits) == 2 and all("allows only in src/ovl/st05/text.c:St05_finish_title_player_handoff" in h for h in hits), hits
+    assert fakematch.scoped_split_problems(texts={"src/ovl/st05/title_intro_raid_scenes.c": body.format(name="St05_finish_title_player_handoff")}) == []
+    hits = fakematch.scoped_split_problems(texts={"src/ovl/st02/opening_flight_scene.c": body.format(name="St05_finish_title_player_handoff"),
+                                                  "src/ovl/st05/title_intro_raid_scenes.c": body.format(name="func_80101330")})
+    assert len(hits) == 2 and all("allows only in src/ovl/st05/title_intro_raid_scenes.c:St05_finish_title_player_handoff" in h for h in hits), hits
     # The retired identifier does not retain the grant after the rename.
-    hits = fakematch.scoped_split_problems(texts={"src/ovl/st05/text.c": body.format(name="func_80101420")})
+    hits = fakematch.scoped_split_problems(texts={"src/ovl/st05/title_intro_raid_scenes.c": body.format(name="func_80101420")})
     assert len(hits) == 1 and "func_80101420: uses PL_BASE_FROM_F09" in hits[0], hits
     assert "PL_BASE_FROM_F09" in fakematch.split_macros("include/")
 
@@ -1894,15 +1894,15 @@ def test_scoped_split_macro_only_in_its_ruled_function():
 def test_scoped_split_macro_through_a_wrapper_macro():
     # m7-ps1split2fix r1 review finding 3: a wrapper's replacement list carries the scoped name into any function
     direct = "void other(void) {\n    PL_BASE_FROM_F09(0, 0);\n}\n"
-    hits = fakematch.scoped_split_problems(texts={"src/ovl/st06/text.c": direct})
+    hits = fakematch.scoped_split_problems(texts={"src/ovl/st06/area_spawns_and_city_hall_scenes.c": direct})
     assert len(hits) == 1 and "other: uses PL_BASE_FROM_F09" in hits[0], hits
     wrapped = "#define OTHER(p, q) PL_BASE_FROM_F09(p, q)\nvoid other(void) {\n    OTHER(0, 0);\n}\n"
-    hits = fakematch.scoped_split_problems(texts={"src/ovl/st06/text.c": wrapped})
-    assert len(hits) == 1 and "src/ovl/st06/text.c:1: macro OTHER's replacement list uses PL_BASE_FROM_F09" in hits[0], hits
+    hits = fakematch.scoped_split_problems(texts={"src/ovl/st06/area_spawns_and_city_hall_scenes.c": wrapped})
+    assert len(hits) == 1 and "src/ovl/st06/area_spawns_and_city_hall_scenes.c:1: macro OTHER's replacement list uses PL_BASE_FROM_F09" in hits[0], hits
     # the same in the ruled file, an object-like wrapper continued over two lines, and a wrapper in a header: still findings
     cont = "#define OTHER \\\n    PL_BASE_FROM_F09\n"
-    hits = fakematch.scoped_split_problems(texts={"src/ovl/st05/text.c": wrapped.replace("other", "St05_finish_title_player_handoff"),
-                                                  "src/ovl/st06/text.c": cont, "include/plwork2.h": cont})
+    hits = fakematch.scoped_split_problems(texts={"src/ovl/st05/title_intro_raid_scenes.c": wrapped.replace("other", "St05_finish_title_player_handoff"),
+                                                  "src/ovl/st06/area_spawns_and_city_hall_scenes.c": cont, "include/plwork2.h": cont})
     assert len(hits) == 3 and all("replacement list uses PL_BASE_FROM_F09" in h for h in hits), hits
     # a static inline function in a header is a function like any other
     hits = fakematch.scoped_split_problems(texts={"include/y.h": "static inline u8 *g(PL_WORK *p) { return PL_BASE_FROM_F09(p, 0); }\n"})
@@ -1911,7 +1911,7 @@ def test_scoped_split_macro_through_a_wrapper_macro():
     home = (ROOT / "include/plwork.h").read_text()
     assert fakematch.scoped_split_problems(texts={"include/plwork.h": home}) == []
     hits = fakematch.scoped_split_problems(texts={"include/other.h": "#define PL_BASE_FROM_F09(a, b) (a)\n",
-                                                  "src/ovl/st06/text.c": "/* #define W PL_BASE_FROM_F09(1, 2) */\n"})
+                                                  "src/ovl/st06/area_spawns_and_city_hall_scenes.c": "/* #define W PL_BASE_FROM_F09(1, 2) */\n"})
     assert len(hits) == 1 and "defines PL_BASE_FROM_F09 outside its registered header include/plwork.h" in hits[0], hits
 
 
@@ -1929,7 +1929,7 @@ def test_sym_rerename_of_a_named_global_with_the_same_symbol_address_is_accepted
     _symbols(tmp_path, [("Stage_pos", 0x801DC268)])
     assert _promote(tmp_path, NAMED + WRAP.format(body=FUNC_N, name="func_A"), NAMED + MARK + FUNC_N).returncode == 0
     _symbols(tmp_path, [("Stage_sel", 0x801DC268)])
-    (tmp_path / "src/ovl/st05/text.c").write_text((NAMED + MARK + FUNC_N).replace("Stage_pos", "Stage_sel"))
+    (tmp_path / "src/ovl/st05/title_intro_raid_scenes.c").write_text((NAMED + MARK + FUNC_N).replace("Stage_pos", "Stage_sel"))
     _commit(tmp_path, "[sym] re-rename")
     r = _range(tmp_path)
     assert r.returncode == 0, r.stdout + r.stderr
@@ -1943,7 +1943,7 @@ def test_sym_rerename_without_the_symbol_proof_is_refused(tmp_path, case):
              "old_row_kept": [("Stage_pos", 0x801DC268), ("Stage_sel", 0x801DC268)],
              "not_sym": [("Stage_sel", 0x801DC268)]}[case]
     _symbols(tmp_path, after)
-    (tmp_path / "src/ovl/st05/text.c").write_text((NAMED + MARK + FUNC_N).replace("Stage_pos", "Stage_sel"))
+    (tmp_path / "src/ovl/st05/title_intro_raid_scenes.c").write_text((NAMED + MARK + FUNC_N).replace("Stage_pos", "Stage_sel"))
     _commit(tmp_path, "[st05] tidy" if case == "not_sym" else "[sym] re-rename")
     r = _range(tmp_path)
     assert r.returncode == 1 and "body differs" in r.stdout and "Stage_pos" in r.stdout, r.stdout
@@ -1980,7 +1980,7 @@ def _write(tmp_path, files, symbols=None):
 def _callee_case(tmp_path, new_decl, new_body, symbols):
     """st1a's FAKEMATCH func_8010EB74 calls func_8010FB10; st09 already has a Stg_enemy_hit_step (another address) and st02 its own
     func_8010FB10 (the same address). A later [sym] commit renames st1a's callee: the result of --check --range over the history."""
-    st1a, st09, st02 = "src/ovl/st1a/text.c", "src/ovl/st09/text.c", "src/ovl/st02/text.c"
+    st1a, st09, st02 = "src/ovl/st1a/main_gate_scenes.c", "src/ovl/st09/stage_entry_and_linked_chaser.c", "src/ovl/st02/opening_flight_scene.c"
     decl, body = _hit("func_8010FB10")
     others = {st09: "s8 Stg_enemy_hit_step(void *rec) {\n    return 0;\n}\n",
               st02: "s8 func_8010FB10(void *rec) {\n    return 1;\n}\n"}
@@ -2029,55 +2029,55 @@ def test_scoped_rename_in_one_overlay_checks_against_its_own_history(tmp_path):
     # lane1 m7-stgsingle6: the st05 rename was refused because st02 still had func_80101420
     _twins(tmp_path)
     st05 = TWIN_DECL + MARK + TWIN.replace("func_80101420", "Title_finish_player_handoff")
-    _write(tmp_path, {"src/ovl/st05/text.c": st05}, {"st05": [("Title_finish_player_handoff", 0x80101420)]})
+    _write(tmp_path, {"src/ovl/st05/title_intro_raid_scenes.c": st05}, {"st05": [("Title_finish_player_handoff", 0x80101420)]})
     _commit(tmp_path, "[sym] st05 func_80101420 -> Title_finish_player_handoff")
     r = _check(tmp_path, "--range", "HEAD~2")
     assert r.returncode == 0, r.stdout + r.stderr
     # an edit of st02's twin is st02's finding alone; st05's renamed twin stays clean (the two histories never mix)
-    _write(tmp_path, {"src/ovl/st02/text.c": TWIN_DECL + MARK + TWIN.replace("(rec);\n}", "(0);\n}")})
+    _write(tmp_path, {"src/ovl/st02/opening_flight_scene.c": TWIN_DECL + MARK + TWIN.replace("(rec);\n}", "(0);\n}")})
     _commit(tmp_path, "[st02] edit")
     r = _check(tmp_path, "--range", "HEAD~3")
     found = [ln for ln in r.stdout.splitlines() if "FAKEMATCH body differs" in ln]
-    assert r.returncode == 1 and len(found) == 1 and found[0].startswith("src/ovl/st02/text.c: func_80101420:"), r.stdout
+    assert r.returncode == 1 and len(found) == 1 and found[0].startswith("src/ovl/st02/opening_flight_scene.c: func_80101420:"), r.stdout
 
 
 def test_scoped_rename_is_not_proven_by_another_overlays_symbols(tmp_path):
     # the new name's symbol row in st02 says nothing about st05; with the address in st05's own file the rename stands
     _twins(tmp_path)
     st05 = TWIN_DECL + MARK + TWIN.replace("func_80101420", "Title_finish_player_handoff")
-    _write(tmp_path, {"src/ovl/st05/text.c": st05}, {"st02": [("Title_finish_player_handoff", 0x80101500)],
+    _write(tmp_path, {"src/ovl/st05/title_intro_raid_scenes.c": st05}, {"st02": [("Title_finish_player_handoff", 0x80101500)],
                                                        "st05": [("Title_finish_player_handoff", 0x80101420)]})
     _commit(tmp_path, "[sym] st05 rename")
     assert _check(tmp_path, "--range", "HEAD~2").returncode == 0
     assert fakematch.symbol_address("func_80101420", {}) == {0x80101420}
-    assert fakematch.scope_of("src/ovl/st05/text.c") == "ovl/st05" and fakematch.scope_of("src/main/game.c") == "main"
+    assert fakematch.scope_of("src/ovl/st05/title_intro_raid_scenes.c") == "ovl/st05" and fakematch.scope_of("src/main/game.c") == "main"
 
 
 def test_scoped_callee_rename_into_another_unit_address_is_refused(tmp_path):
     # the twin's callee renamed to a name st05 itself has at another address: a call moved, not a rename
     _twins(tmp_path)
-    _write(tmp_path, {"src/ovl/st05/text.c": TWIN_DECL.replace("func_80042314", "Stg_step") + MARK +
+    _write(tmp_path, {"src/ovl/st05/title_intro_raid_scenes.c": TWIN_DECL.replace("func_80042314", "Stg_step") + MARK +
                       TWIN.replace("func_80042314", "Stg_step")}, {"st05": [("Stg_step", 0x80042318)]})
     _commit(tmp_path, "[sym] st05 callee")
     r = _check(tmp_path, "--range", "HEAD~2")
-    assert r.returncode == 1 and "src/ovl/st05/text.c: func_80101420: FAKEMATCH body differs" in r.stdout, r.stdout
+    assert r.returncode == 1 and "src/ovl/st05/title_intro_raid_scenes.c: func_80101420: FAKEMATCH body differs" in r.stdout, r.stdout
 
 
 def test_scoped_own_name_given_and_given_back_in_sym_commits(tmp_path):
     # st17 func_80108040: named in one [sym] commit, the default name restored in a later one; the body is the promoted one
     _twins(tmp_path)
     named = TWIN_DECL + MARK + TWIN.replace("func_80101420", "Title_finish_player_handoff")
-    _write(tmp_path, {"src/ovl/st05/text.c": named}, {"st05": [("Title_finish_player_handoff", 0x80101420)]})
+    _write(tmp_path, {"src/ovl/st05/title_intro_raid_scenes.c": named}, {"st05": [("Title_finish_player_handoff", 0x80101420)]})
     _commit(tmp_path, "[sym] st05 name")
-    _write(tmp_path, {"src/ovl/st05/text.c": TWIN_DECL + MARK + TWIN}, {"st05": []})
+    _write(tmp_path, {"src/ovl/st05/title_intro_raid_scenes.c": TWIN_DECL + MARK + TWIN}, {"st05": []})
     _commit(tmp_path, "[sym] st05 name back")
     r = _check(tmp_path, "--range", "HEAD~3")
     assert r.returncode == 0, r.stdout + r.stderr
     # a body edit after the round trip is still a finding
-    _write(tmp_path, {"src/ovl/st05/text.c": TWIN_DECL + MARK + TWIN.replace("(rec);\n}", "(0);\n}")})
+    _write(tmp_path, {"src/ovl/st05/title_intro_raid_scenes.c": TWIN_DECL + MARK + TWIN.replace("(rec);\n}", "(0);\n}")})
     _commit(tmp_path, "[st05] edit")
     r = _check(tmp_path, "--range", "HEAD~4")
-    assert r.returncode == 1 and "src/ovl/st05/text.c: func_80101420: FAKEMATCH body differs" in r.stdout, r.stdout
+    assert r.returncode == 1 and "src/ovl/st05/title_intro_raid_scenes.c: func_80101420: FAKEMATCH body differs" in r.stdout, r.stdout
 
 
 def _named_then_reverted(tmp_path, row=0x80101420, docs=True):
@@ -2085,7 +2085,7 @@ def _named_then_reverted(tmp_path, row=0x80101420, docs=True):
     of it: the caller edits the tree and commits the revert (lane3's 4cfb0e79ac / e4b8f58934 / 6f07728cb5 shape)."""
     _twins(tmp_path)
     named = TWIN_DECL + MARK + TWIN.replace("func_80101420", "Title_finish_player_handoff")
-    _write(tmp_path, {"src/ovl/st05/text.c": named, **({"docs/naming.md": "| `st05 0x80101420` | Title_finish_player_handoff |\n"} if docs else {})},
+    _write(tmp_path, {"src/ovl/st05/title_intro_raid_scenes.c": named, **({"docs/naming.md": "| `st05 0x80101420` | Title_finish_player_handoff |\n"} if docs else {})},
            {"st05": [("Title_finish_player_handoff", row)]})
     _commit(tmp_path, "[sym] st05 func_80101420 -> Title_finish_player_handoff")
     git(tmp_path, "revert", "--no-commit", "HEAD")
@@ -2106,7 +2106,7 @@ def test_scoped_revert_of_a_sym_rename_is_refused(tmp_path, case):
     # listed findings of config/lint_accepted.yaml (tests/test_lint_accepted.py). The linttool1 negatives stay refusals.
     msg = _named_then_reverted(tmp_path, row=0x80101500 if case == "refused rename" else 0x80101420)
     if case == "body edit":
-        _write(tmp_path, {"src/ovl/st05/text.c": TWIN_DECL + MARK + TWIN.replace("(rec);\n}", "(0);\n}")})
+        _write(tmp_path, {"src/ovl/st05/title_intro_raid_scenes.c": TWIN_DECL + MARK + TWIN.replace("(rec);\n}", "(0);\n}")})
     elif case == "extra file":
         _write(tmp_path, {"src/ovl/st02/extra.c": "int x;\n"})
     elif case == "row kept":
@@ -2125,33 +2125,33 @@ def test_scoped_own_rename_to_another_address_is_refused(tmp_path):
     # #1: st05's FAKEMATCH func_80101420 named in a [sym] commit whose own symbol row puts the new name at another address
     _twins(tmp_path)
     st05 = TWIN_DECL + MARK + TWIN.replace("func_80101420", "Title_finish_player_handoff")
-    _write(tmp_path, {"src/ovl/st05/text.c": st05}, {"st05": [("Title_finish_player_handoff", 0x80101500)]})
+    _write(tmp_path, {"src/ovl/st05/title_intro_raid_scenes.c": st05}, {"st05": [("Title_finish_player_handoff", 0x80101500)]})
     _commit(tmp_path, "[sym] st05 func_80101420 -> Title_finish_player_handoff")
     r = _check(tmp_path, "--range", "HEAD~2")
-    assert r.returncode == 1 and "st05/text.c: Title_finish_player_handoff: FAKEMATCH body differs" in r.stdout, r.stdout
+    assert r.returncode == 1 and "st05/title_intro_raid_scenes.c: Title_finish_player_handoff: FAKEMATCH body differs" in r.stdout, r.stdout
 
 
 def test_scoped_own_name_given_back_to_another_default_is_refused(tmp_path):
     # #1: the return to a default spelling must spell the old name's own row (0x80101420), not another address
     _twins(tmp_path)
     named = TWIN_DECL + MARK + TWIN.replace("func_80101420", "Title_finish_player_handoff")
-    _write(tmp_path, {"src/ovl/st05/text.c": named}, {"st05": [("Title_finish_player_handoff", 0x80101420)]})
+    _write(tmp_path, {"src/ovl/st05/title_intro_raid_scenes.c": named}, {"st05": [("Title_finish_player_handoff", 0x80101420)]})
     _commit(tmp_path, "[sym] st05 name")
-    _write(tmp_path, {"src/ovl/st05/text.c": TWIN_DECL + MARK + TWIN.replace("func_80101420", "func_80101500")}, {"st05": []})
+    _write(tmp_path, {"src/ovl/st05/title_intro_raid_scenes.c": TWIN_DECL + MARK + TWIN.replace("func_80101420", "func_80101500")}, {"st05": []})
     _commit(tmp_path, "[sym] st05 name back")
     r = _check(tmp_path, "--range", "HEAD~3")
-    assert r.returncode == 1 and "src/ovl/st05/text.c: func_80101500: FAKEMATCH body differs" in r.stdout, r.stdout
+    assert r.returncode == 1 and "src/ovl/st05/title_intro_raid_scenes.c: func_80101500: FAKEMATCH body differs" in r.stdout, r.stdout
 
 
 def test_scoped_st05_replay_rests_on_declaration_scoping(tmp_path, monkeypatch):
     # #1: the st05 replay (lane1 m7-stgsingle6) is proved by sym_renames itself, and only because st02's twin is out of scope
     _twins(tmp_path)
     st05 = TWIN_DECL + MARK + TWIN.replace("func_80101420", "Title_finish_player_handoff")
-    _write(tmp_path, {"src/ovl/st05/text.c": st05}, {"st05": [("Title_finish_player_handoff", 0x80101420)]})
+    _write(tmp_path, {"src/ovl/st05/title_intro_raid_scenes.c": st05}, {"st05": [("Title_finish_player_handoff", 0x80101420)]})
     _commit(tmp_path, "[sym] st05 func_80101420 -> Title_finish_player_handoff")
     assert _check(tmp_path, "--range", "HEAD~2").returncode == 0
     monkeypatch.chdir(tmp_path)
-    path, old_text, new_text = "src/ovl/st05/text.c", TWIN_DECL + MARK + TWIN, st05
+    path, old_text, new_text = "src/ovl/st05/title_intro_raid_scenes.c", TWIN_DECL + MARK + TWIN, st05
     old_def = fakematch.pick_definition(fakematch.definitions(old_text), "func_80101420")[0]
     new_def = fakematch.pick_definition(fakematch.definitions(new_text), "Title_finish_player_handoff")[0]
     args = ("[sym] x", old_def, new_def, old_text, new_text, path, path, "HEAD~1", "HEAD",
@@ -2178,7 +2178,7 @@ def test_overlay_only_declaration_leaves_a_main_or_logo_rename_unchanged(tmp_pat
     decl = "void func_80012340(void);\n"
     files = {path: decl + WRAP.format(body=body, name="func_80012000"),
              "include/ovl/st06_decls.h": "void Stg_area_handler_run(void);\n",
-             "src/ovl/st06/text.c": '#include "st06_decls.h"\nvoid Stg_area_handler_run(void) {\n}\n'}
+             "src/ovl/st06/area_spawns_and_city_hall_scenes.c": '#include "st06_decls.h"\nvoid Stg_area_handler_run(void) {\n}\n'}
     _scoped_repo(tmp_path, files, ["func_80012000"])
     _write(tmp_path, {path: decl + MARK + body})
     _commit(tmp_path, f"[{unit}] promote")
@@ -2200,7 +2200,7 @@ def _own_rename(tmp_path, steps):
     _twins(tmp_path)
     shas = []
     for name, rows in steps:
-        _write(tmp_path, {"src/ovl/st05/text.c": TWIN_DECL + MARK + TWIN.replace("func_80101420", name)}, {"st05": rows})
+        _write(tmp_path, {"src/ovl/st05/title_intro_raid_scenes.c": TWIN_DECL + MARK + TWIN.replace("func_80101420", name)}, {"st05": rows})
         _commit(tmp_path, f"[sym] st05 -> {name}")
         shas.append(subprocess.run(["git", "rev-parse", "--short=12", "HEAD"], cwd=tmp_path, capture_output=True,
                                    text=True, check=True).stdout.strip())
@@ -2251,9 +2251,9 @@ def test_scoped_proved_round_trip_with_a_given_back_local_rename_is_accepted(tmp
     # second gives it back, so the final comparison (the promoted body) is the verdict, as st19 func_801141F4's history on master
     _twins(tmp_path)
     named = TWIN_DECL + MARK + TWIN.replace("func_80101420", TITLE).replace("rec", "obj")
-    _write(tmp_path, {"src/ovl/st05/text.c": named}, {"st05": [(TITLE, 0x80101420)]})
+    _write(tmp_path, {"src/ovl/st05/title_intro_raid_scenes.c": named}, {"st05": [(TITLE, 0x80101420)]})
     _commit(tmp_path, "[sym] st05 name")
-    _write(tmp_path, {"src/ovl/st05/text.c": TWIN_DECL + MARK + TWIN}, {"st05": []})
+    _write(tmp_path, {"src/ovl/st05/title_intro_raid_scenes.c": TWIN_DECL + MARK + TWIN}, {"st05": []})
     _commit(tmp_path, "[sym] st05 name back")
     r = _check(tmp_path, "--range", "HEAD~3")
     assert r.returncode == 0 and not _refusals(r), r.stdout + r.stderr
@@ -2265,7 +2265,7 @@ def test_scoped_own_rename_reads_rows_at_the_actual_parent_past_a_config_only_co
     _twins(tmp_path)
     _write(tmp_path, {}, {"st05": [(TITLE, 0x80101420)]})       # the destination row lands first, in a config-only commit
     _commit(tmp_path, "[sym] st05 symbol row")
-    _write(tmp_path, {"src/ovl/st05/text.c": TWIN_DECL + MARK + TWIN.replace("func_80101420", TITLE)})
+    _write(tmp_path, {"src/ovl/st05/title_intro_raid_scenes.c": TWIN_DECL + MARK + TWIN.replace("func_80101420", TITLE)})
     _commit(tmp_path, f"[sym] st05 func_80101420 -> {TITLE}")
     sha = subprocess.run(["git", "rev-parse", "--short=12", "HEAD"], cwd=tmp_path, capture_output=True, text=True,
                          check=True).stdout.strip()
@@ -2279,7 +2279,7 @@ def test_scoped_own_rename_with_its_row_in_the_same_commit_after_a_config_only_c
     _twins(tmp_path)
     _write(tmp_path, {}, {"st05": [("Stg_other", 0x80101500)]})
     _commit(tmp_path, "[sym] st05 other row")
-    _write(tmp_path, {"src/ovl/st05/text.c": TWIN_DECL + MARK + TWIN.replace("func_80101420", TITLE)},
+    _write(tmp_path, {"src/ovl/st05/title_intro_raid_scenes.c": TWIN_DECL + MARK + TWIN.replace("func_80101420", TITLE)},
            {"st05": [("Stg_other", 0x80101500), (TITLE, 0x80101420)]})
     _commit(tmp_path, f"[sym] st05 func_80101420 -> {TITLE}")
     r = _check(tmp_path, "--range", "HEAD~3")
@@ -2288,7 +2288,7 @@ def test_scoped_own_rename_with_its_row_in_the_same_commit_after_a_config_only_c
 
 # m7-checkhard4 #2 (lane1 m7-stgsingle8 review P3): a callee named and given back (A -> B, then B -> A, each at the same scoped
 # address; st05 func_80115E98 in 133c2ea758 / d811d2acea) is a default-name rename pair and leaves no finding.
-ST05 = "src/ovl/st05/text.c"
+ST05 = "src/ovl/st05/title_intro_raid_scenes.c"
 
 
 def _callee_steps(tmp_path, steps):
@@ -2425,7 +2425,7 @@ def test_history_keeps_promotion_anchor_when_multiline_marker_and_body_change(tm
     r = _promote(tmp_path, WRAP.format(body=FUNC_A, name="func_A"), multiline + FUNC_A)
     assert r.returncode == 1 and "marker must be on one line" in r.stdout, r.stdout + r.stderr
     promoted = git(tmp_path, "rev-parse", "HEAD").stdout.strip()
-    src = tmp_path / "src/ovl/st05/text.c"
+    src = tmp_path / "src/ovl/st05/title_intro_raid_scenes.c"
     src.write_text(EDITED_MARK + FUNC_A.replace("u8 sel", "u32 sel"))
     _commit(tmp_path, "rewrite marker and widen local after promotion")
     r = _range(tmp_path)
@@ -2529,7 +2529,7 @@ def _split_then_rename(tmp_path, split_h, start_h=SPLIT_START):
     _overlay_cpp_config(tmp_path)
     (tmp_path / "include").mkdir()
     header = tmp_path / "include/rec.h"
-    src = tmp_path / "src/ovl/st05/text.c"
+    src = tmp_path / "src/ovl/st05/title_intro_raid_scenes.c"
     include = '#include "rec.h"\n'
     header.write_text(start_h)
     body = USE % "f04"
@@ -2641,7 +2641,7 @@ def test_retro_marker_body_history_survives_restoration_and_is_range_scoped(tmp_
     r = _promote(tmp_path, WRAP.format(body=body, name='func_A'), EDITED_MARK + body)
     assert r.returncode == 0, r.stdout + r.stderr
     promotion = git(tmp_path, 'rev-parse', 'HEAD').stdout.strip()
-    src = tmp_path / 'src/ovl/st05/text.c'
+    src = tmp_path / 'src/ovl/st05/title_intro_raid_scenes.c'
     changed = EDITED_MARK.replace('pointer', 'early pointer') + body.replace('u8 sel', 'u32 sel')
     src.write_text(changed)
     _commit(tmp_path, 'change marker and body after promotion')
@@ -2666,7 +2666,7 @@ def test_marker_body_history_distinguishes_imported_events_from_merge_resolution
     assert r.returncode == 0, r.stdout + r.stderr
     base = git(tmp_path, 'rev-parse', 'HEAD').stdout.strip()
     git(tmp_path, 'checkout', '-qb', 'side')
-    src = tmp_path / 'src/ovl/st05/text.c'
+    src = tmp_path / 'src/ovl/st05/title_intro_raid_scenes.c'
     src.write_text(before.replace('pointer', 'side pointer').replace('u8 sel', 'u32 sel'))
     _commit(tmp_path, 'side marker and body event')
     side = git(tmp_path, 'rev-parse', 'HEAD').stdout.strip()

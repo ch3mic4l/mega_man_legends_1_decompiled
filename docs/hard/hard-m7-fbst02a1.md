@@ -1,8 +1,8 @@
 # m7-fbst02a1: st02 F134 / F136 / F137, the fburn no-ruling levers
 
 Task m7-fbst02a1 r1 (lane6, BASE `4500ad92eb`, 2026-12-08). Three st02 FUNCTIONAL rows and the untried levers of the fburn prep
-note. Every figure is `tools/diff.py FUNC --unit st02/text --nonmatching --by-name` in an MJS job at BASE (the job writes each
-variant into its own clone's `src/ovl/st02/text.c`, compiles and compares, then restores the file; nothing in git changes).
+note. Every figure is `tools/diff.py FUNC --unit st02/opening_flight_scene --nonmatching --by-name` in an MJS job at BASE (the job writes each
+variant into its own clone's `src/ovl/st02/opening_flight_scene.c`, compiles and compares, then restores the file; nothing in git changes).
 Before each lever the logged forms were checked: `docs/hard/hard-m7-fablepass10.md:19` (F134: one step local, phase placements,
 volatile view, plain global), `hard-m7-opuspass4-variants.md:193-320` (F136/F137: counter pointer local, 12 lines then),
 `hard-m7-fnlstage3-variants.md:270`, `hard-m7-fnlstage6-variants.md:3152`, `hard-m7-nearretry3.md:15`, `hard-m7-ovlretry1.md:129`,
@@ -51,7 +51,7 @@ What is left in the best form: the duration lands in `v1`, not `a0` (the target 
 taken into the branch's delay slot and the backstep's registers differ; the prologue's two stores swap. **Committed as FUNCTIONAL,
 39 -> 21 lines, both twins** (`d131bcba7b`); functests unchanged. Not MATCHING: 356 B.
 
-Linked comparison at `d131bcba7b` (MJS `261208-112243-4dbc92`, `tools/diff.py FUNC --unit st02/text --nonmatching`): F136 36
+Linked comparison at `d131bcba7b` (MJS `261208-112243-4dbc92`, `tools/diff.py FUNC --unit st02/opening_flight_scene --nonmatching`): F136 36
 lines (853), F137 30 lines (813), against 46 for both at BASE (the brief's figure; the permuter preparation at `5f245e705b` gives F137
 46 linked too). The by-name figures above are 21 for both. Functests `st02_Stg_step_sequences_ab` (5027 checks) and `_cd` (4664
 checks) PASS at `d131bcba7b` (MJS `261208-112952-f3453e`); `make check` green there (`261208-112200-95260c`).

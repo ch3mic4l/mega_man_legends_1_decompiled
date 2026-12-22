@@ -1,4 +1,4 @@
-# F238 · St1d_step_burst_then_fade (st1d/text, 520 B)
+# F238 · St1d_step_burst_then_fade (st1d/stage_entry_and_path_actor, 520 B)
 
 The bounded selector from 40f723eac9 matched in the linked overlay at
 b77b44e77e (MJS 261217-090042-263b87). The unsigned byte masked with 7

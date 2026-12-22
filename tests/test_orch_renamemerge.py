@@ -489,7 +489,7 @@ def test_tables_read_units_and_skip_psyq(repo):
     assert t["main"][2] == {"func_80012000": ("Cd_read", 0x80012000)}
     assert t["main.extern"][2] == {"func_80100100": ("Zz_overlay", 0x80100100)}
     with pytest.raises(rm.Refused, match="external overlay alias"):
-        rm.resolve("src/ovl/st05/text.c", "", "", "", t, {})
+        rm.resolve("src/ovl/st05/title_intro_raid_scenes.c", "", "", "", t, {})
     assert t["st1d"][2] == {"func_8010EB88": ("Stg_x", 0x8010EB88)}
 
 

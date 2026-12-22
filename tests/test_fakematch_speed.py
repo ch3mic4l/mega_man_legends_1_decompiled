@@ -12,8 +12,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import fakematch  # noqa: E402
 
-SRC = "src/ovl/st05/text.c"
-OTHER = "src/ovl/st06/text.c"
+SRC = "src/ovl/st05/title_intro_raid_scenes.c"
+OTHER = "src/ovl/st06/area_spawns_and_city_hall_scenes.c"
 
 
 def git(repo, *args):

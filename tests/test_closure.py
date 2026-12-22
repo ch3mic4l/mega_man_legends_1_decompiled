@@ -734,7 +734,7 @@ def tiny_elf(tmp, funcs=None, name="main.elf", extra=()):
 def cli_tree(tmp_path, monkeypatch, st01_src=ST01, st01_elf_extra=()):
     """The tree `closure.main` reads, under tmp_path (main_a/main_b, the three overlays; st01's source and extra asm lines of its ELF may be
     given); returns the per-unit tiers the patched `source_tiers` serves."""
-    for rel in ("src/main/main_a.c", "src/main/main_b.c", "src/ovl/st01/title_screen.c", "src/ovl/st02/text.c", "src/ovl/shl_02/aimed_shot.c"):
+    for rel in ("src/main/main_a.c", "src/main/main_b.c", "src/ovl/st01/title_screen.c", "src/ovl/st02/opening_flight_scene.c", "src/ovl/shl_02/aimed_shot.c"):
         (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / rel).write_text("int x;\n")
     # libgame.a holds main's objects, named `<stem>.o`; each overlay is its own prefixed object under build/pc/ovl/

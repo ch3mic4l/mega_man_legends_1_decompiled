@@ -61,7 +61,7 @@ def test_self_assign_marker_accepts_d2_in_its_family_only():
                  "src/ovl/st11/npcs_and_shooters.c"):
         assert at(path, mark + family) == [], path
         assert at(path, mark + other) == ["D17", "D2"], path
-    for path in ("src/ovl/st02/text_80108794.c", "src/main/game_80020000.c", "src/ovl/st0a/text.c", None):
+    for path in ("src/ovl/st02/text_80108794.c", "src/main/game_80020000.c", "src/ovl/st0a/woods_scenes_and_hopper.c", None):
         hits = [h for h in devicelint.lint_source(None, mark + family, path=path)]
         assert sorted({h[2] for h in hits}) == ["D17", "D2"], (path, hits)
         assert any(h[2] == "D17" and "covers Stg_launch_from_third_point only in" in h[3] for h in hits), hits
@@ -1797,7 +1797,7 @@ def test_classify_cli_rows_and_tsv(tmp_path):
     _classify_cli_tree(tmp_path)
     code, out, _ = run("--classify", cwd=tmp_path)
     assert code == 0
-    assert "src/ovl/st00/text.c:" in out and ": f0: [A1] lo,hi = 0 -> STG_SET_HALF_PAIR(a->lo, a->hi, 0, 0)" in out
+    assert "src/ovl/st00/stage_entry_and_intro_cues.c:" in out and ": f0: [A1] lo,hi = 0 -> STG_SET_HALF_PAIR(a->lo, a->hi, 0, 0)" in out
     code, out, _ = run("--classify", "--tsv", cwd=tmp_path)
     lines = out.splitlines()
     assert code == 0 and lines[0] == "file\tline\tfunction\tclass\tfields\tvalue\tmacro" and len(lines) == 4
@@ -1806,7 +1806,7 @@ def test_classify_cli_rows_and_tsv(tmp_path):
 
 def test_classify_cli_filters_keep_the_whole_tree_evidence(tmp_path):
     _classify_cli_tree(tmp_path)
-    code, out, _ = run("--classify", "--tsv", "--files", "src/ovl/st00/text.c", cwd=tmp_path)
+    code, out, _ = run("--classify", "--tsv", "--files", "src/ovl/st00/stage_entry_and_intro_cues.c", cwd=tmp_path)
     rows = [l.split("\t") for l in out.splitlines()[1:]]
     assert code == 0 and [(r[2], r[3]) for r in rows] == [("f0", "A1"), ("f1", "A2")]     # f1's A2 comes from the read in src/main
     code, out, _ = run("--classify", "--tsv", "--class", "A2", cwd=tmp_path)
@@ -1829,7 +1829,7 @@ def test_classify_cli_summary(tmp_path):
     assert lines[0] == "D16 sites: 3 in 3 functions, 2 files"
     assert lines[1:9] == ["A1  1", "A2  1", "A-neg  0", "B  0", "C-wide  0", "C-wide-computed  1", "C-prim  0", "E  0"]
     assert lines[9] == "file  sites  A1  A2  A-neg  B  C-wide  C-wide-computed  C-prim  E"
-    assert lines[10] == "src/ovl/st00/text.c  2  1  1  0  0  0  0  0  0"
+    assert lines[10] == "src/ovl/st00/stage_entry_and_intro_cues.c  2  1  1  0  0  0  0  0  0"
     assert lines[11] == "src/main/game.c  1  0  0  0  0  0  1  0  0"
     code, out, _ = run("--classify", "--summary", "--tsv", cwd=tmp_path)
     assert code == 0 and out.splitlines()[1] == "A1\t1"
@@ -2477,7 +2477,7 @@ def test_every_rule_has_a_fix_hint():
 def test_a_printed_finding_ends_with_its_fix_hint():
     h = lint(fn("    s32 unused;\n    a->state = 1;"))
     assert [x[2] for x in h] == ["D5"]
-    line = devicelint.fmt("src/ovl/st05/text.c", h[0])
+    line = devicelint.fmt("src/ovl/st05/title_intro_raid_scenes.c", h[0])
     msg, hint = line.split(" -- to clear: ")
     assert msg.endswith(h[0][3]) and hint == devicelint.FIX["D5"] and "sibling" in hint
 

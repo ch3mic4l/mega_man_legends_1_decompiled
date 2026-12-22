@@ -391,7 +391,7 @@ void St03_step_area_2_scene_select(TitleCtl *ctl) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", St03_step_area_2_scene_select);
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/area_spawns_and_forest_scenes", St03_step_area_2_scene_select);
 #endif
 
 /* Area step: slot 0 of the area table St03_chapter_1_area_handlers. On its first step (f04 = 0) spawns list 0x16 through
@@ -2359,4 +2359,4 @@ void Stg_dispatch_f04_c(StgRec *obj) {
 /* St03_step_skippable_scene_end_flag_45 installs St03_flag_45_scene_cues through its scene initializer. Its four cue rows share this empty callback. */
 void St03_idle_flag_45_scene_cue(StgHdlRec *scene) {}
 
-INCLUDE_RODATA("asm/us/ovl/st03/nonmatchings/text", St03_forest_approach_turn_target);
+INCLUDE_RODATA("asm/us/ovl/st03/nonmatchings/area_spawns_and_forest_scenes", St03_forest_approach_turn_target);

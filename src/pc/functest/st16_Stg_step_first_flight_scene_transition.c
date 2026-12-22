@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, event numbers and values read by hand from the asm. */
-/* Equivalence test of `Stg_step_first_flight_scene_transition(h)` (MATCHING since m7-stagesingle3 r4) of the st16 overlay (src/ovl/st16/text.c; the C symbol of the PC build is st16__Stg_step_first_flight_scene_transition): the state machine of a
+/* Equivalence test of `Stg_step_first_flight_scene_transition(h)` (MATCHING since m7-stagesingle3 r4) of the st16 overlay (src/ovl/st16/flight_scene_cues.c; the C symbol of the PC build is st16__Stg_step_first_flight_scene_transition): the state machine of a
  * stage record, a switch on the byte at +4 (a jump table of 11 entries; 7, 8, 9 and every value above 10 only return). The asm, per state:
  *   0: if Actor_end_check(&Player_work) == 0 return; Camera_init_scene_motion(0,0,0); +4 += 1;
  *   1: Sound_stop_used_slots(); halfword St16_first_flight_cd_load_pick = (rand() >> 8) & 3; byte D_800C4C48[0xA] = 0; by that value Cd_enqueue_4_id(0x20010010 / 0x20010011 / 0x20010012 (and D_800C4C48[0xA]

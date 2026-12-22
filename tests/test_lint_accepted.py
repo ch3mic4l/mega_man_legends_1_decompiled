@@ -45,7 +45,7 @@ def d7_entry(tmp_path, text, func="f"):
     (tmp_path / "config/lint_accepted.yaml").unlink(missing_ok=True)     # the finding as the tool prints it with no list
     rc, out, _ = tree(tmp_path, text)
     line = next(l for l in out.splitlines() if f": {func}: [D7 early-address] " in l)
-    return {"id": "t-d7", "tool": "devicelint", "rule": "D7 early-address", "file": "src/ovl/st05/text.c", "function": func,
+    return {"id": "t-d7", "tool": "devicelint", "rule": "D7 early-address", "file": "src/ovl/st05/title_intro_raid_scenes.c", "function": func,
             "text": line.split("[D7 early-address] ", 1)[1], "body_sha256": lint_accepted.body_sha256(text, func),
             "review": "review.md", "ruling": "test ruling"}
 
@@ -54,7 +54,7 @@ def test_an_accepted_devicelint_finding_is_printed_and_not_counted(tmp_path):
     write_list(tmp_path, [d7_entry(tmp_path, D7_SRC)])
     rc, out, err = tree(tmp_path, D7_SRC)
     assert rc == 0, out + err
-    assert out.startswith("ACCEPTED (t-d7): src/ovl/st05/text.c:2: f: [D7 early-address]"), out
+    assert out.startswith("ACCEPTED (t-d7): src/ovl/st05/title_intro_raid_scenes.c:2: f: [D7 early-address]"), out
     assert "devicelint --tree: 0 finding(s)" in err
 
 
@@ -75,7 +75,7 @@ def test_a_comment_only_edit_stays_accepted(tmp_path):
     assert COMMENTED != D7_SRC
     write_list(tmp_path, [d7_entry(tmp_path, D7_SRC)])
     rc, out, err = tree(tmp_path, COMMENTED)
-    assert rc == 0 and out.startswith("ACCEPTED (t-d7): src/ovl/st05/text.c:2: f: [D7 early-address]"), out + err
+    assert rc == 0 and out.startswith("ACCEPTED (t-d7): src/ovl/st05/title_intro_raid_scenes.c:2: f: [D7 early-address]"), out + err
     assert lint_accepted.body_sha256(COMMENTED, "f") == lint_accepted.body_sha256(D7_SRC, "f")
 
 
@@ -92,7 +92,7 @@ def test_a_finding_not_in_the_list_counts(tmp_path):
     assert [l for l in out.splitlines() if not l.startswith("ACCEPTED")][0].split(": ")[1] == "h"
 
 
-@pytest.mark.parametrize("field,value", [("rule", "D7 other"), ("file", "src/ovl/st06/text.c"), ("function", "g"),
+@pytest.mark.parametrize("field,value", [("rule", "D7 other"), ("file", "src/ovl/st06/area_spawns_and_city_hall_scenes.c"), ("function", "g"),
                                          ("text", "pointer `g` ..."), ("tool", "fakematch")])
 def test_each_field_must_match(tmp_path, field, value):
     e = d7_entry(tmp_path, D7_SRC)
@@ -171,7 +171,7 @@ def history_repo(tmp_path):
     (tmp_path / "src/ovl/st05").mkdir(parents=True)
     (tmp_path / "src/pc/functest").mkdir(parents=True)
     (tmp_path / "src/pc/functest/main.c").write_text('} tests[] = {\n    {"st05_func_A", t},\n    {"st05_func_B", t},\n')
-    src = tmp_path / "src/ovl/st05/text.c"
+    src = tmp_path / "src/ovl/st05/title_intro_raid_scenes.c"
     fun = lambda n, v: (f"#ifdef NON_MATCHING\nvoid func_{n}(StgRec *a) {{\n    a->f04 = {v};\n{TAIL}}}\n#else\n"
                         f"INCLUDE_ASM(\"x\", func_{n});\n#endif\n")
     src.write_text(fun("A", 1) + fun("B", 1))
@@ -202,10 +202,10 @@ def history_key(cwd, path, func, rev="HEAD"):
 def history_entry(tmp_path, sha, func="func_A"):
     (tmp_path / "config/lint_accepted.yaml").unlink(missing_ok=True)
     _, out, _ = fm(tmp_path)
-    line = next(l for l in out.splitlines() if l.startswith(f"src/ovl/st05/text.c: {func}: "))
-    body, commits = history_key(tmp_path, "src/ovl/st05/text.c", func)
+    line = next(l for l in out.splitlines() if l.startswith(f"src/ovl/st05/title_intro_raid_scenes.c: {func}: "))
+    body, commits = history_key(tmp_path, "src/ovl/st05/title_intro_raid_scenes.c", func)
     assert commits == sha
-    return {"id": f"t-{func}", "tool": "fakematch", "rule": "fakematch history", "file": "src/ovl/st05/text.c", "function": func,
+    return {"id": f"t-{func}", "tool": "fakematch", "rule": "fakematch history", "file": "src/ovl/st05/title_intro_raid_scenes.c", "function": func,
             "text": line.split(": ", 1)[1], "body_sha256": body, "commits": commits, "review": "review.md", "ruling": "test ruling"}
 
 
@@ -215,7 +215,7 @@ def test_an_accepted_history_finding_is_not_counted_and_others_still_count(tmp_p
     assert rc == 1 and "fakematch --check: 2 finding(s)" in err and sha[:12] in out, out + err
     write_list(tmp_path, [history_entry(tmp_path, sha)])
     rc, out, err = fm(tmp_path)
-    assert "ACCEPTED (t-func_A): src/ovl/st05/text.c: func_A: " in out, out + err
+    assert "ACCEPTED (t-func_A): src/ovl/st05/title_intro_raid_scenes.c: func_A: " in out, out + err
     assert rc == 1 and "fakematch --check: 1 finding(s)" in err and "\nsrc/ovl/st05/text.c: func_B: " in "\n" + out, out + err
     write_list(tmp_path, [history_entry(tmp_path, sha), history_entry(tmp_path, sha, "func_B")])
     assert fm(tmp_path)[0] == 0
@@ -241,7 +241,7 @@ def test_a_later_body_edit_after_an_accepted_history_finding_counts(tmp_path, ol
     the causal commits are not, so the finding counts again (the hole of the m7-linttool1fix2 review: a match on reachability alone)."""
     sha = history_repo(tmp_path)
     entry = history_entry(tmp_path, sha)
-    src = tmp_path / "src/ovl/st05/text.c"
+    src = tmp_path / "src/ovl/st05/title_intro_raid_scenes.c"
     text = src.read_text()
     a = text.index("void func_A")
     src.write_text(text[:a] + text[a:].replace(old, new, 1))
@@ -249,7 +249,7 @@ def test_a_later_body_edit_after_an_accepted_history_finding_counts(tmp_path, ol
     write_list(tmp_path, [entry])
     rc, out, err = fm(tmp_path)
     line = next(l for l in out.splitlines() if ": func_A: " in l)
-    assert line == f"src/ovl/st05/text.c: {entry['text']}", out          # the same printed text ...
+    assert line == f"src/ovl/st05/title_intro_raid_scenes.c: {entry['text']}", out          # the same printed text ...
     assert rc == 1 and "ACCEPTED" not in out and "fakematch --check: 2 finding(s)" in err, out + err    # ... and it counts
 
 
@@ -257,13 +257,13 @@ def test_an_edit_given_back_still_counts(tmp_path):
     """The same body by an edit and its revert: the body hash holds, the causal commit set does not (two more commits)."""
     sha = history_repo(tmp_path)
     entry = history_entry(tmp_path, sha)
-    src = tmp_path / "src/ovl/st05/text.c"
+    src = tmp_path / "src/ovl/st05/title_intro_raid_scenes.c"
     text = src.read_text()
     src.write_text(text.replace("a->f0c = 7;", "a->f0c = 8;", 1))
     git(tmp_path, "commit", "-qam", "edit")
     src.write_text(text)
     git(tmp_path, "commit", "-qam", "edit back")
-    assert history_key(tmp_path, "src/ovl/st05/text.c", "func_A")[0] == entry["body_sha256"]
+    assert history_key(tmp_path, "src/ovl/st05/title_intro_raid_scenes.c", "func_A")[0] == entry["body_sha256"]
     write_list(tmp_path, [entry])
     rc, out, err = fm(tmp_path)
     assert rc == 1 and "ACCEPTED" not in out, out + err
@@ -274,14 +274,14 @@ def test_a_comment_or_another_functions_edit_keeps_the_acceptance(tmp_path):
     file, changes neither the compared tokens nor the causal set."""
     sha = history_repo(tmp_path)
     entry = history_entry(tmp_path, sha)
-    src = tmp_path / "src/ovl/st05/text.c"
+    src = tmp_path / "src/ovl/st05/title_intro_raid_scenes.c"
     text = src.read_text()
     a = text.index("void func_A")
     src.write_text(text[:a] + text[a:].replace("a->f0c = 7;", "a->f0c = 7; /* a comment */", 1))
     git(tmp_path, "commit", "-qam", "comment")
     write_list(tmp_path, [entry])
     rc, out, err = fm(tmp_path)
-    assert "ACCEPTED (t-func_A): src/ovl/st05/text.c: func_A: " in out and "fakematch --check: 1 finding(s)" in err, out + err
+    assert "ACCEPTED (t-func_A): src/ovl/st05/title_intro_raid_scenes.c: func_A: " in out and "fakematch --check: 1 finding(s)" in err, out + err
 
 
 def test_a_later_edit_after_an_accepted_d7_entry_counts(tmp_path):
@@ -308,7 +308,7 @@ def test_a_history_entry_with_no_reviewer_file_is_a_load_error(tmp_path):
 
 def marker_body_repo(tmp_path, restore=True, twin=False):
     """One matching promotion, then a marker/body event. Restore only the body so the event is the only finding."""
-    paths = ["src/ovl/st05/text.c"] + (["src/ovl/st06/text.c"] if twin else [])
+    paths = ["src/ovl/st05/title_intro_raid_scenes.c"] + (["src/ovl/st06/area_spawns_and_city_hall_scenes.c"] if twin else [])
     body = f"void func_A(StgRec *a) {{\n    a->f04 = 1;\n{TAIL}}}\n"
     for path in paths:
         src = tmp_path / path
@@ -341,7 +341,7 @@ def marker_body_check(tmp_path, base):
 
 
 def marker_body_entry(event):
-    return {"id": "t-event", "tool": "fakematch", "rule": "fakematch marker-body", "file": "src/ovl/st05/text.c",
+    return {"id": "t-event", "tool": "fakematch", "rule": "fakematch marker-body", "file": "src/ovl/st05/title_intro_raid_scenes.c",
             "function": "func_A", "text": f"func_A: FAKEMATCH marker and body edited together after promotion in {event[:12]}",
             "commit": event, "review": "review.md", "ruling": "synthetic test ruling"}
 
@@ -364,7 +364,7 @@ def test_each_marker_body_key_field_must_match(tmp_path, field):
     entry = marker_body_entry(event)
     # A different full SHA with the same printed 12-digit prefix must count again.
     entry[field] = {"commit": event[:-1] + ("0" if event[-1] != "0" else "1"), "text": entry["text"] + ".",
-                    "file": "src/ovl/st06/text.c", "function": "func_B"}[field]
+                    "file": "src/ovl/st06/area_spawns_and_city_hall_scenes.c", "function": "func_B"}[field]
     write_list(tmp_path, [entry])
     rc, out, err = marker_body_check(tmp_path, base)
     assert rc == 1 and "ACCEPTED" not in out and "fakematch --check: 1 finding(s)" in err, out + err
@@ -372,7 +372,7 @@ def test_each_marker_body_key_field_must_match(tmp_path, field):
 
 def test_acceptance_does_not_cover_a_second_event_for_the_same_function(tmp_path):
     base, event = marker_body_repo(tmp_path, restore=False)
-    src = tmp_path / "src/ovl/st05/text.c"
+    src = tmp_path / "src/ovl/st05/title_intro_raid_scenes.c"
     src.write_text(src.read_text().replace("early pointer", "pointer").replace("f04 = 2", "f04 = 1"))
     git(tmp_path, "commit", "-qam", "restore both marker and body: another event")
     second = git(tmp_path, "rev-parse", "HEAD")
@@ -381,7 +381,7 @@ def test_acceptance_does_not_cover_a_second_event_for_the_same_function(tmp_path
     assert rc == 1 and "fakematch --check: 1 finding(s)" in err, out + err
     lines = out.splitlines()
     assert len(lines) == 2 and lines[0].startswith("ACCEPTED (t-event):"), out
-    assert lines[1] == f"src/ovl/st05/text.c: {marker_body_entry(second)['text']}"
+    assert lines[1] == f"src/ovl/st05/title_intro_raid_scenes.c: {marker_body_entry(second)['text']}"
 
 
 def test_acceptance_does_not_cover_the_same_function_in_another_file(tmp_path):
@@ -422,18 +422,18 @@ def test_malformed_marker_body_entry_is_an_error(tmp_path, field, value, error):
 
 def test_marker_body_key_printer_names_the_exact_event_not_the_current_body(tmp_path):
     _, event = marker_body_repo(tmp_path, restore=False)
-    command = [sys.executable, str(ROOT / "tools/lint_accepted.py"), "--marker-body-key", "src/ovl/st05/text.c", "func_A"]
+    command = [sys.executable, str(ROOT / "tools/lint_accepted.py"), "--marker-body-key", "src/ovl/st05/title_intro_raid_scenes.c", "func_A"]
     r = subprocess.run(command, cwd=tmp_path, capture_output=True, text=True)
     assert r.returncode == 0, r.stdout + r.stderr
     key = {k: json.loads(v) for k, v in (line.split(": ", 1) for line in r.stdout.splitlines())}
     assert key == {k: v for k, v in marker_body_entry(event).items() if k not in ("id", "review", "ruling")}
-    src = tmp_path / "src/ovl/st05/text.c"
+    src = tmp_path / "src/ovl/st05/title_intro_raid_scenes.c"
     src.write_text(src.read_text().replace("f04 = 2", "f04 = 1"))
     git(tmp_path, "commit", "-qam", "restore body alone")
     r = subprocess.run(command + [event[:12]], cwd=tmp_path, capture_output=True, text=True)
     assert r.returncode == 0 and f'commit: "{event}"' in r.stdout, r.stdout + r.stderr
     for args in (command, command + ["HEAD~2"], command + ["HEAD~3"], command + ["missing-revision"],
-                 command[:-1] + ["func_B", event], command[:-2] + ["src/ovl/st06/text.c", "func_A", event]):
+                 command[:-1] + ["func_B", event], command[:-2] + ["src/ovl/st06/area_spawns_and_city_hall_scenes.c", "func_A", event]):
         r = subprocess.run(args, cwd=tmp_path, capture_output=True, text=True)
         assert r.returncode == 2 and not r.stdout and "no marker/body event" in r.stderr, r.stdout + r.stderr
 
@@ -449,7 +449,7 @@ def test_the_real_list_parses_and_names_only_the_ruled_findings():
         + ["Stg_near_mode2_walk", "Stg_route_actor_check_links"] + ["Stg_spark_emitter_spawn_step"] * 3)
     assert len([e for e in entries if e["rule"] == "D22 byte-offset-read"]) == 8
     # st13's four restored D22 reads (orchestrator 2026-12-06 10:3x, SR8F-Q1 (a); m7-subrec12fix1 r1): exact text, current body hash
-    st13 = {e["id"]: e for e in entries if e["rule"] == "D22 byte-offset-read" and e["file"] == "src/ovl/st13/text.c"}
+    st13 = {e["id"]: e for e in entries if e["rule"] == "D22 byte-offset-read" and e["file"] == "src/ovl/st13/stage_entry_and_ruins_foes.c"}
     assert sorted(st13) == ["d22-st13-queue-hit-test-510", "d22-st13-spark-spawn-188", "d22-st13-spark-spawn-18a", "d22-st13-spark-spawn-18c"]
     for e in st13.values():
         assert e["text"].startswith("M39 byte-offset cast read on typed object: "), e["id"]
@@ -544,7 +544,7 @@ def test_the_real_list_parses_and_names_only_the_ruled_findings():
     assert [e["id"] for e in shadow] == ["fm-st0c-shadow-giveback"]
     for e in shadow:
         commits = e["commits"].split()
-        assert e["rule"] == "fakematch history" and e["file"] == "src/ovl/st0c/text.c", e["id"]
+        assert e["rule"] == "fakematch history" and e["file"] == "src/ovl/st0c/subgate_scene_and_near_actors.c", e["id"]
         assert commits[0].startswith("e117fb084425") and "7136146937da6ea17e69ccbee75e03f480f477ae" in commits, e["id"]
         assert len(commits) == 7 and all(len(c) == 40 for c in commits), e["id"]
         assert lint_accepted.cited(e["text"]) <= {c[:12] for c in commits}, e["id"]
@@ -861,7 +861,7 @@ def test_whole_tree_split_cast_baseline_rejects_new_body(tmp_path):
 #define T_SET(x) (*(unsigned int *)&(x) = 1)
 #endif
 ''')
-    src = tmp_path / 'src/ovl/st05/text.c'
+    src = tmp_path / 'src/ovl/st05/title_intro_raid_scenes.c'
     src.parent.mkdir(parents=True)
     text = '''#include "split.h"
 typedef unsigned char u8;
@@ -882,7 +882,7 @@ void f(void *rec) {
     git(tmp_path, 'add', '.')
     git(tmp_path, 'commit', '-qm', 'synthetic inherited cast')
     base = git(tmp_path, 'rev-parse', 'HEAD')
-    old = lint_accepted._entry('fakematch', 'fakematch history', 'src/ovl/st05/text.c', 'f',
+    old = lint_accepted._entry('fakematch', 'fakematch history', 'src/ovl/st05/title_intro_raid_scenes.c', 'f',
                                'synthetic retained history', base, text, commits=[base])
     directory = tmp_path / 'config/lint_baseline'
     directory.mkdir(parents=True)
@@ -933,7 +933,7 @@ void f(void *rec) {
 
 def test_history_regeneration_preserves_split_census(tmp_path):
     """Plain regeneration at a later revision must neither delete nor rebase the split census."""
-    src = tmp_path / "src/ovl/st05/text.c"
+    src = tmp_path / "src/ovl/st05/title_intro_raid_scenes.c"
     src.parent.mkdir(parents=True)
     text = "/* FAKEMATCH(ps1-split): synthetic census */\nvoid f(void) {}\n"
     src.write_text(text)
@@ -941,7 +941,7 @@ def test_history_regeneration_preserves_split_census(tmp_path):
     git(tmp_path, "add", ".")
     git(tmp_path, "commit", "-qm", "synthetic base")
     base = git(tmp_path, "rev-parse", "HEAD")
-    entry = lint_accepted._entry("fakematch", "ps1-split", "src/ovl/st05/text.c", "f",
+    entry = lint_accepted._entry("fakematch", "ps1-split", "src/ovl/st05/title_intro_raid_scenes.c", "f",
                                  "synthetic retained split", base, text)
     directory = tmp_path / "config/lint_baseline"
     directory.mkdir(parents=True)
@@ -961,7 +961,7 @@ def test_history_regeneration_preserves_split_census(tmp_path):
 
 
 # --- m7-lintsweep1 r1 (namerekey1 review P3 (2)): the generated baseline header names the revision, not a branch ---------------------
-def _baseline_entry(tool, rule, base, path="src/ovl/st05/text.c"):
+def _baseline_entry(tool, rule, base, path="src/ovl/st05/title_intro_raid_scenes.c"):
     return {"kind": "baseline", "tool": tool, "rule": rule, "file": path, "function": "f", "text": "synthetic",
             "body_sha256": "0" * 64, "base": base, "ruling": lint_accepted.BASELINE_RULING,
             **({"commits": base} if tool == "fakematch" else {})}

@@ -10,8 +10,8 @@ one builds on: [cutscene-skip.md](cutscene-skip.md), "Decided".
    the area and puts the player there. It holds no room state: enemies, doors and scripts are rebuilt from the
    scenario flags. So "load at the area's entrance" needs no new loader: a 2.0 save is the game's own save image with
    the ten position bytes replaced by the entrance the player last came through (option A, recommended).
-2. **The Save entry** opens the game's own save screen through the request the save points already use. The START menu
-   can only be opened outside scenes, fades and text, so cutscenes are refused for free; boss fights and locked rooms
+2. **The Save entry**, an ordinary line of the START menu while save anywhere is on (user, 2026-12-21), opens
+   the game's own save screen through the request the save points already use. The START menu can only be opened outside scenes, fades and text, so cutscenes are refused for free; boss fights and locked rooms
    need a refusal list, which is the main open work.
 3. **2.0 keeps its own card file** beside the 1.0 one, in the same card format. The 2.0-only data (the timer, a version)
    goes in the 256 bytes of each save block that the game never reads or writes. The 1.0 card is opened read-only, to
@@ -54,9 +54,9 @@ one builds on: [cutscene-skip.md](cutscene-skip.md), "Decided".
 | Claim | Where | Read as |
 |---|---|---|
 | The save screen is main state 6 (`Game_save_state`: the card screen in mode 1, then back to play). The play state enters it when the request byte `Game_work +0x81` is 2, after the frame's step; value 1 opens the SUPPORT screen. | `src/main/game_800155A4.c:660`, `:323` to `:330` | C |
-| One writer of the value 2 was found in C (stage 0x19). The other save points' writers were not searched for (they may still be assembly or behind text commands). | `src/ovl/st19/text.c:2189` | C; census **not done** |
+| One writer of the value 2 was found in C (stage 0x19). The other save points' writers were not searched for (they may still be assembly or behind text commands). | `src/ovl/st19/near_actors_and_gun_foes.c:2189` | C; census **not done** |
 | The START menu (main state 4) opens on Start only when: no scene is active (`Scene_work` byte 0), no fade runs, no text-window flag of the mask `0x0F000000` is set, the player's life is not negative, the player's flag byte +0xBD is 0 and the player's kind is 1. | `src/main/game_800155A4.c:304` to `:308` | C |
-| The menu itself is a text-engine screen: `Start_menu_text` opened in window 0 and a table of step routines `D_8008DBB0`. Its items and how its cursor list is built were **not read**. | `src/main/game_800485E4.c:10237` to `:10262` | C (entry points only) |
+| The menu itself is a text-engine screen: `Start_menu_text` opened in window 0 and a table of step routines `D_8008DBB0`. Its items and its cursor list were read later: [options-menu.md](options-menu.md), "The START menu". | `src/main/game_800485E4.c:10237` to `:10262` | C |
 | Whether the world keeps running under the save screen (state 6 calls `Game_step_frame` every pass) or the talk with the save point freezes it: **not checked**. | `src/main/game_800155A4.c:670` | gap |
 | How to tell a boss fight or a locked room from ordinary play: **no single flag was found** in this study. | | gap |
 
@@ -74,7 +74,7 @@ one builds on: [cutscene-skip.md](cutscene-skip.md), "Decided".
 | The game's play time is a counter in `Game_work +0xC`, plus one per pass of the main game task **in every state**: play, the START menu, the save screen, the maps, loading waits. It is clamped just under 100 hours and shown as `hh:mm:ss` at 30 to the second. | `src/main/game_800155A4.c:106` to `:118`, `:895` to `:904`; `src/main/game_80064060.c:1621` | C |
 | It is a pass counter, not a clock: a pass that takes longer than two fields still counts one. It does not run on the title screen (another task). | same | C |
 | The save and load screens already show each slot's play time: the eight glyphs saved at image +0x101 are copied to the slot's display buffer. | `src/main/game_80064060.c:1592` to `:1610`; `docs/naming/main-80040000.md` row `Play_time_glyphs` | C + doc |
-| **The game already takes a clear time.** When the ending's departure scene starts (stage 0x1B), the play-time counter is copied to `Game_work +0x14`, the clear count goes up, and a byte is set when the time is at most 3 hours (0x4F19F passes) or a mode byte is 2. | `src/ovl/st1b/text.c:1281` to `:1288` | C |
+| **The game already takes a clear time.** When the ending's departure scene starts (stage 0x1B), the play-time counter is copied to `Game_work +0x14`, the clear count goes up, and a byte is set when the time is at most 3 hours (0x4F19F passes) or a mode byte is 2. | `src/ovl/st1b/flutter_story_scenes.c:1281` to `:1288` | C |
 | **The game already shows it.** In the epilogue (stage 0x15) a timed step calls `Moji_format_clear_time` (the snapshot as `hh:mm:ss`) and opens a text in window 0; it stays at least 300 passes and ends at 1,500 passes or on Start. | `src/ovl/st15/text.c:414` to `:438`; `src/main/game_80064060.c:1653` | C; the text itself was not decoded and the screen was not seen running |
 | **That screen is the last thing the ending shows.** The timed step is the last cue (0x0B) of the epilogue's scene script; after its 300 passes it waits for 1,500 passes or Start, starts fade 0xB and, when the fade is done, advances the scene controller's state and stops all text. The controller `St15_step_epilogue_exit` then (state 5, fade done) cancels the disc stream, gives the player record back, resets the camera and hands the task to the title screen: `Thread_request_reopen(Title_run_task)`. Nothing is shown between the clear-time screen and the title. | `src/ovl/st15/text.c:436` to `:447` (the step's end), `:527` to `:541` (the exit; the title hand-over is `:540`); `docs/naming/st15.md` row `St15_step_timed_epilogue_transitions` (the cue) | C + doc |
 | So the game's snapshot is taken at the **start** of the ending (the departure scene, stage 0x1B), and the departure scene, whatever lies between the two stages, and the epilogue up to its clear-time screen all run after it. How long that is was **not measured**, and whether the game offers a save between the two was **not checked**. | the rows above | C; length and save: gap |
@@ -141,14 +141,13 @@ The user's list says the main menu; this study reads that as the START menu in p
 save). All variants end the same way: the menu closes and the PC layer sets the game's own request byte
 (`Game_work +0x81` = 2) so the play state opens the save screen by its own path.
 
-- **M1. A real entry in the START menu's list** (recommended if the in-game options menu work, which must add entries
-  to the game's menus anyway, provides the means): "Save" appears as a menu item when the option is on, greyed out with
-  a short reason when saving is refused. Needs the START menu's list and step routines read first (not done here).
-  **Size:** 3 to 4 coder-days, shared with the options menu.
-- **M2. A prompt line drawn over the START menu** by the overlay layer ("Save: Select", or the bound key), pressed at
-  the menu's top level. No game menu data is touched. **Size:** 1 to 2 coder-days. The fallback if M1's mechanism is
-  late.
-- **1.0 mode / option off:** no entry, no prompt, the request byte is never set by the PC layer.
+- **M1. A real entry in the START menu's list** (**decided**, user, 2026-12-21: "Save and options will be in the in game
+  menu so there isn't a need for separate buttons to be mapped"): "Save" is a line of the menu like the others, between
+  `Options` and `Close`, chosen with the cursor, and greyed out with a short reason when saving is refused. How it is
+  added: [options-menu.md](options-menu.md), "The `Save` entry of the START menu". **Size:** 1 to 1.5 coder-days.
+- **M2. A prompt line drawn over the START menu** by the overlay layer, with a button of its own. Chosen on 2026-12-06
+  (SAVE-Q6) and **superseded** by the ruling above: no prompt line and no button.
+- **Option off:** no entry, the menu is exactly the original, and the PC layer never sets the request byte.
 
 ### When saving is refused
 
@@ -221,7 +220,7 @@ the player's older saves and the import path limit but do not remove.
 - **It does not run** on the title screen, while the port itself holds the game (a 2.0 options screen that freezes
   play, the window suspended; the monotonic clock already leaves out system sleep), or after the stop below.
 - **It counts through the ending** (review carry, m7-design2save1 #2). The first draft stopped it where the game takes
-  its own clear time, `Flutter_begin_ending_departure` (`src/ovl/st1b/text.c:1285`; C). That is the *start* of the
+  its own clear time, `Flutter_begin_ending_departure` (`src/ovl/st1b/flutter_story_scenes.c:1285`; C). That is the *start* of the
   ending: the departure scene and the epilogue would not have been counted, and neither would the difference between
   watching and skipping them. The 2.0 timer is to cover the whole playthrough, so it keeps running there. The game's
   own snapshot (`Game_work +0x14`), its clear count and its 3-hour byte are **not touched**: the game's line on the
@@ -301,10 +300,10 @@ The game already shows a clear time in the epilogue (see "Play time and the endi
 
 ## Recommendation
 
-**Resume A, files F1 with import I1 + I2, the timer as designed with L1 and E1, the Save entry by M1 if the options
-menu provides it and M2 until then.** Build order: the timer core and the 2.0 card first (small, and every later save
+**Resume A, files F1 with import I1 + I2, the timer as designed with L1 and E1, the Save entry by M1 (decided,
+2026-12-21).** Build order: the timer core and the 2.0 card first (small, and every later save
 then carries a time), then A with test 2, then the refusal list with tests 3 and 4, then the displays once the overlay
-layer exists. About 19 to 25 coder-days in all, after the 1.0 tag: resume 2 to 3, Save entry 1 to 4, refusals 3 to 4,
+layer exists. About 19 to 25 coder-days in all, after the 1.0 tag: resume 2 to 3, Save entry 1 to 1.5, refusals 3 to 4,
 cards and import 3 to 4, timer core 2, three displays 3 to 6, tests beyond those counted with each item 4 to 5.
 
 Why A: the game's save already is "a place plus the flags", and its loader already is "enter the area at that place".
@@ -336,8 +335,8 @@ two, E2 or E3 (question 2).
    game's own counter also runs there).
 5. **An imported 1.0 save has no 2.0 time.** Recommended: start from the game's own play time and mark the save
    "imported", so the end screen can say the time is partly the game's count.
-6. **The Save entry: a real menu item (M1) or a prompt line on the START menu (M2)?** Recommended: M1, built with the
-   options menu; M2 only as a stopgap.
+6. **The Save entry: a real menu item (M1) or a prompt line on the START menu (M2)?** Answered: **M1** (user,
+   2026-12-21), shown only while save anywhere is on. This supersedes the earlier answer, M2 (SAVE-Q6, 2026-12-06).
 7. **Where saving is refused, show the entry greyed out with the reason, or hide it?** Recommended: greyed out with the
    reason (the rule already chosen for upscalers).
 8. **Saving at a save point in 2.0 mode with "save anywhere" on: exact spot (as 1.0) or the entrance?** Recommended: as
@@ -345,7 +344,7 @@ two, E2 or E3 (question 2).
 
 Not for the user (implementation tasks settle them): the census of save-request writers and of boss rooms; whether the
 world runs under the save screen opened from the menu (if it does, the START menu's own freeze is kept until the
-screen closes); the START menu's list structure for M1; the overlay layer's place in the renderer's frame (study 3/4).
+screen closes); the overlay layer's place in the renderer's frame (study 3/4).
 
 ## Evidence
 
@@ -369,6 +368,6 @@ at run time.
   where the ending's last screen opens and where the game returns to the title; `Flutter_begin_ending_departure`
   re-read. The length of the ending after the snapshot was not measured (no run).
 - `grep` for callers of `Player_place_at_spawn`: three, all in `game_800155A4.c`.
-- `grep` for a store of 2 to `Game_work +0x81`: one hit in C (`src/ovl/st19/text.c:2189`); assembly not searched.
+- `grep` for a store of 2 to `Game_work +0x81`: one hit in C (`src/ovl/st19/near_actors_and_gun_foes.c:2189`); assembly not searched.
 - `grep -i boss docs/key-facts.md`: only notes on shot damage records; no boss-fight flag is documented.
 - `docs/pc-card.md` ("T4: host side", "T7 r2"), `docs/playing.md:99` to `:141`: the card file, paths and options.

@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Stg_start_hit_knockback` of the st13 overlay (src/ovl/st13/text.c; the C symbol of the PC build is st13__Stg_start_hit_knockback): an actor record's turn to its bearing and the move step.
+/* Equivalence test of the FUNCTIONAL `Stg_start_hit_knockback` of the st13 overlay (src/ovl/st13/stage_entry_and_ruins_foes.c; the C symbol of the PC build is st13__Stg_start_hit_knockback): an actor record's turn to its bearing and the move step.
  * The asm, in order, s0 = the record:
  *   - byte +9 == 6, or (word +0xF8) & 0x38000000 == 0: nothing happens;
  *   - halfword +0x108 = 0; facing = Bearing_turn_quadrant(rec + 0x14, rec + 0x100, (s16) +0x56, 0); halfword +0x56 = (facing & 0xFFFF0000) ? (facing + 0x800) & 0xFFF : facing;

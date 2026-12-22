@@ -1,6 +1,7 @@
 """tools/pc/stage_spawns.py on synthetic overlays (no game bytes): the two per-area tables bounded by the next symbol, the spawn lists' player-0
 entries, the door entries of every overlay that lead into the stage (local doors with an all-zero destination left out), the order and the
 duplicates, the fallback, the `auto` pick, the C table names, and the verdict on --jev-log lines (m7-stagecard1)."""
+import re
 import struct
 import sys
 from pathlib import Path
@@ -178,3 +179,59 @@ def test_the_overlay_source_is_text_c_or_the_only_c_file(tmp_path, monkeypatch, 
     else:
         ss.Overlay.load(tmp_path, 1)
         assert seen and seen[0] == f"/* {picked} */\n"
+
+
+INVENTORY = "units:\n- {id: st01}\n- {id: st02}\n"
+
+
+def segment_tree(tmp_path, files, table, inventory=INVENTORY):
+    (tmp_path / "src/ovl/st01").mkdir(parents=True)
+    (tmp_path / "config").mkdir()
+    for f in files:
+        (tmp_path / "src/ovl/st01" / f).write_text("")
+    if table is not None:
+        (tmp_path / "config/ovl_segment_names.yaml").write_text(table)
+    if inventory is not None:
+        (tmp_path / "config/overlays.us.yaml").write_text(inventory)
+    return tmp_path
+
+
+@pytest.mark.parametrize("files, table, picked", [
+    (("entry_scene.c", "b.c"), "st01:\n  text: entry_scene\n  text_80101000: b\n", "entry_scene.c"),    # a split overlay renamed whole (m7-textnames1)
+    (("text.c", "b.c"), "st01:\n  text_80101000: b\n", "text.c"),                                        # its first file not renamed: no `text` row
+    (("text.c", "b.c"), "st02:\n  text: other\n", "text.c"),                                             # another overlay's row says nothing here
+    (("text.c", "b.c"), "st01:\n  text: gone\n", "gone.c"),                                              # the row wins: load() then finds no file
+    (("text.c", "b.c"), None, "text.c"),                                                                  # no table in the tree
+])
+def test_the_first_source_is_the_one_the_segment_table_names(tmp_path, files, table, picked):
+    assert ss.first_source(segment_tree(tmp_path, files, table), "st01") == tmp_path / "src/ovl/st01" / picked
+
+
+@pytest.mark.parametrize("table, inventory", [
+    ("st01: [", INVENTORY),                              # no YAML
+    ("st01:\n  text: Bad-Name\n", INVENTORY),            # refused by the table's own parser
+    ("st09:\n  text: other\n", INVENTORY),               # a unit the inventory does not have
+    ("st01:\n  text: entry_scene\n", None),              # the inventory is missing
+    ("st01:\n  text: entry_scene\n", "units: 3\n"),      # the inventory has no unit list
+    ("st01:\n  text: entry_scene\n", "other: []\n"),
+])
+def test_an_unusable_segment_table_is_a_setup_error(tmp_path, table, inventory):
+    root = segment_tree(tmp_path, ("text.c",), table, inventory)       # text.c is there, and is not guessed
+    with pytest.raises(ss.SetupError, match="segment names cannot be read"):
+        ss.first_source(root, "st01")
+
+
+def test_a_named_first_source_that_is_missing_is_a_setup_error(tmp_path):
+    root = segment_tree(tmp_path, ("text.c", "b.c"), "st01:\n  text: gone\n")
+    (root / "build/us/ovl").mkdir(parents=True)
+    (root / "build/us/ovl/st01.bin").write_bytes(b"\0" * 8)
+    (root / "build/us/ovl/st01.elf").write_bytes(b"")
+    with pytest.raises(ss.SetupError, match="src/ovl/st01/gone.c not found"):
+        ss.Overlay.load(root, 1)
+
+
+def test_every_stage_overlay_of_this_tree_has_its_entry_setup_in_the_first_source():
+    """On the repository itself: the file first_source picks defines Stg_entry_setup, for each of the 31 stage overlays."""
+    for n in range(ss.NSTAGES):
+        src = ss.first_source(ROOT, f"st{n:02x}")
+        assert src.is_file() and re.search(r"^\w[^;\n]*\bStg_entry_setup\([^;{]*\)\s*\{", src.read_text(), re.M), src

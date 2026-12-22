@@ -9,7 +9,7 @@
   kind: "baseline"
   tool: "extentlint"
   rule: "LINT"
-  file: "src/ovl/st10/text.c"
+  file: "src/ovl/st10/area_spawns_and_near_actors.c"
   function: "St10_flag_1FF_set_with_flag_21B_spawn"
   text: "St10_flag_1FF_set_with_flag_21B_spawn: `extern s32 D_800989FC;` is one scalar but its address is used: declare the real storage as an array (`extern u8 D_800989FC[];`, or the record type's array) and pass the array"
   body_sha256: "45f923a8b3c50a91eb582c04942ba35a46eda4b75b1c0f28fc963f8ae12dd15f"

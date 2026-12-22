@@ -282,7 +282,7 @@ void Stg_scene_phase_step(StgHdlRec *scene) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", Stg_scene_phase_step);
+INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/opening_flight_scene", Stg_scene_phase_step);
 #endif
 
 /* Empty handler; its specific scene role is unknown. */

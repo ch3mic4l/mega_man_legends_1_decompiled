@@ -49,12 +49,12 @@ segments:
     start: 0xc
     vram: 0x8010000c
     subsegments:
-      - [0xc, .rodata, text]
+      - [0xc, .rodata, area_spawns_and_score_scene]
       - [0x48, .rodata, near_actors]
       - [0xbc, .rodata, walkers_and_painter]
       - [0x1a8, .rodata, awards_and_trials]
       - [0x2f4, .rodata, puff_and_tile_fx]
-      - [0x31c, c, text]
+      - [0x31c, c, area_spawns_and_score_scene]
       - [0x2498, c, near_actors]
       - [0x77ac, c, walkers_and_painter]
       - [0xb248, c, awards_and_trials]

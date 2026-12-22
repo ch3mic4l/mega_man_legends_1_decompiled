@@ -1216,12 +1216,12 @@ This is a **forged survey**, with separate entrance and boss cards. It does not 
 approach to the boss, collect all three subkeys in one run, obtain the completed key (flag `44`), or
 complete the exit. Stage numbers below are decimal: st0a = 10, st13 = 19.
 
-**Outdoor code and collision.** `src/ovl/st0a/text.c:66` selects its rectangle, spawn list and door list
+**Outdoor code and collision.** `src/ovl/st0a/woods_scenes_and_hopper.c:66` selects its rectangle, spawn list and door list
 by area; the built tables contain just area 0. Its two doors are at `(3104,-1536,6400)` (stage 17)
 and `(-6704,-1536,6280)` (stage 19 / area 0). There is no second st0a area in these tables.
 `Stage_trigger_test` (`src/main/collide_moji_hud.c:3439`) tests collision triggers;
 `Map_trigger_lookup` at line 3695 probes 64 units ahead for a door, and `func_80051970` gates on the record button mask (+0x136 & +0x11E) and state;
-`func_800519E4` checks the door lock flag. `func_801004E4` (`src/ovl/st0a/text.c:110`) rebuilds door locks
+`func_800519E4` checks the door lock flag. `func_801004E4` (`src/ovl/st0a/woods_scenes_and_hopper.c:110`) rebuilds door locks
 from the chapter table at `D_80114EF0`: door 1 is locked for chapters 0..7 and unlocked for 8..11.
 A forged chapter-6 card therefore cannot test its transfer merely by standing in the band.
 
@@ -1282,7 +1282,7 @@ pass 11100 both backends end area 7 at `(-1632,-1,1369)`, yaw 3236, HP 32, rando
 all three boss HP values are zero and live flag `53` unlocks the area-7 exit. The right chest faces
 west: approach its west side and face roughly yaw 3072 before CIRCLE. The left chest faces east.
 
-The relevant controllers are `src/ovl/st13/text.c:156` (area 0), `text.c:182` and `text.c:197` (locks and
+The relevant controllers are `src/ovl/st13/stage_entry_and_ruins_foes.c:156` (area 0), `stage_entry_and_ruins_foes.c:182` and `:197` (locks and
 console progression), `objects_and_actors.c:1714` (three item flags `534/535/536`, display flags
 `63E/63F/640`), `tile_scripts_boss_trio.c:704` (all boss HP zero, sets `53` and clears the door lock), and
 `tile_scripts_boss_trio.c:766` (flag-driven exit to stage 22). The key-display controller counts subkeys;

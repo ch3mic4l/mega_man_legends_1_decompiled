@@ -20,7 +20,7 @@ stay FUNCTIONAL.
 | `func_8005CCF4` | main/collide_moji_hud | size | an 8-byte pad at each declaration position | 504 vs 520 B with every pad |
 | `func_80017B24` | main/cd_loader | 21 lines | `buf` as `u32`, `s32`, declared before `db` | 21 lines and 260 vs 268 B each time (`a2`/`a3` swapped) |
 | `func_8001AA8C` | main/cd_loader | 5 lines | `s16 *state = Sound_sequence_fade` held across the `SsSeqPlay` calls (addr-across-call) | 5 lines, as with the plain store. The documented match uses `*(s16 *)(snd + 0x12)` with `snd = Sound_control`, a `u8[]`: a cast store wider than the object (D16) |
-| `func_80100A7C` | st16/text | 14 lines | the `~2` mask parked in a local (parked-const), at entry (`u32`, `s32`) and in the branch | size change at entry; 14 lines in the branch |
+| `func_80100A7C` | st16/flight_scene_cues | 14 lines | the `~2` mask parked in a local (parked-const), at entry (`u32`, `s32`) and in the branch | size change at entry; 14 lines in the branch |
 
 ## Rows left FUNCTIONAL without a try (the triage)
 
@@ -33,14 +33,14 @@ stay FUNCTIONAL.
 | `func_80102E3C` | st1c/museum | 19 lines: one `sw` each over halfword pairs (cast word stores, refused 2026-11-04; D16) |
 | `func_8010CF78` | st1d/gunner_and_patrol | size: the original stores two call results to stack words never read (write-only locals, no allowed class) |
 | `func_80057A24` | main/collide_moji_hud | 11 lines: the match needs `func_8001DA8C` to return a value, a prototype change over 53 files (an open question to the user) |
-| `func_80101CC0` | st02/text | 42 lines: the permuter's zero form repeats a condition and reuses a store temp (permuter noise, not an honest form) |
+| `func_80101CC0` | st02/opening_flight_scene | 42 lines: the permuter's zero form repeats a condition and reuses a store temp (permuter noise, not an honest form) |
 | `func_80011DA8` | logo/main_80011A64 | 59 lines: the match needs word stores over byte globals (D16, `docs/hard.md`) |
 | `func_80116C10` | st1a/actor_chaser | as written byte-identical, but its word stores go over `StgRec` pad bytes (D16) |
 | `func_8010F110` | st14/boss_and_lake_group | as written byte-identical, but it reads a word over `pad502` bytes (`cast-read`) |
 | `func_80108EDC` | st1b/walker_talk_actor | as written byte-identical, but it reads a halfword over `f4E0` bytes (`cast-read`) |
 | `func_8002FA38` | main/model_tables | as written byte-identical, through a `MEMMAP_PTR` fixed game-variable address (refused 2026-11-04 / 11-09; no allowed class) |
 | `Cd_enqueue_4_id` | main/cd_loader | as written byte-identical, with word accesses in place of `CdRequest` fields (a D10 comment; no allowed class) |
-| `func_80102864` | st1d/text | 12 lines in the real build (the census's 1 was relocation noise); not tried |
+| `func_80102864` | st1d/stage_entry_and_path_actor | 12 lines in the real build (the census's 1 was relocation noise); not tried |
 
 The other workable rows were not tried in the time box: of the 128, 69 change size when unwrapped as written (a few of them are tried above), and the rest of the measured ones differ by 18 to 474 lines.
 `func_8002196C`, `func_80024BAC` and st05 `func_8012A16C` differ only in register allocation (18 to 22 lines) and are the next

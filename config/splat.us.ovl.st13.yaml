@@ -49,12 +49,12 @@ segments:
     start: 0xc
     vram: 0x8010000c
     subsegments:
-      - [0xc, .rodata, text]
+      - [0xc, .rodata, stage_entry_and_ruins_foes]
       - [0x20, .rodata, objects_and_actors]
       - [0x114, .rodata, walker]
       - [0x1e0, .rodata, actor4e0]
       - [0x2b4, .rodata, tile_scripts_boss_trio]
-      - [0x2e8, c, text]
+      - [0x2e8, c, stage_entry_and_ruins_foes]
       - [0x4f90, c, objects_and_actors]
       - [0x10a10, c, walker]
       - [0x11b50, c, actor4e0]
