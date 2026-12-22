@@ -171,6 +171,10 @@ int pc_input_ok_pressed(void) {
     return ok_pressed;
 }
 
+u16 pc_input_ok_bits(void) {
+    return pc_pad_sdl_ok_bits();
+}
+
 int pc_input_mouse_captured(void) {
     return captured;
 }
@@ -237,6 +241,19 @@ u16 pc_input_mouse_mask(void) {
 
     for (i = 0; i < 16; i++) {
         if (source_down(button_source[i])) mask |= (u16)(1u << i);
+    }
+    return mask;
+}
+
+u16 pc_input_mouse_ok_mask(void) {
+    u16 mask = 0;
+    int i, cross = MOUSE_NONE;
+
+    for (i = 0; i < 16; i++) {
+        if (!ok_bound && 1u << i == PC_PAD_CROSS) cross = button_source[i];
+    }
+    for (i = 0; i < 16; i++) {
+        if ((button_source[i] == ok_source || button_source[i] == cross) && source_down(button_source[i])) mask |= (u16)(1u << i);
     }
     return mask;
 }

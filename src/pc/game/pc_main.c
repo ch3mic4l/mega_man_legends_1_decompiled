@@ -312,6 +312,10 @@ static int skip_ok_held(void) {
     return skip_window ? pc_input_ok_held() : (pc_pad_mask() & PC_PAD_CROSS) != 0; /* no window, no focus: the pad script's CROSS */
 }
 
+static u16 skip_ok_bits(void) {
+    return skip_window ? pc_input_ok_bits() : pc_pad_mask() & PC_PAD_CROSS;
+}
+
 static void skip_prompt(int up) {
     pc_input_set_screen(up ? PC_INPUT_TEXT : PC_INPUT_PLAY);
 }
@@ -1799,7 +1803,7 @@ int main(int argc, char **argv) {
     if (skip_cutscene) {
         skip_window = fe_opts.window;
         pc_input_want(PC_INPUT_SKIP, PC_INPUT_OK);
-        pc_skip_start(&(PcSkipHost){skip_ok_held, skip_prompt, skip_unseen});
+        pc_skip_start(&(PcSkipHost){skip_ok_held, skip_ok_bits, skip_prompt, skip_unseen});
     }
     if (aim20) {
         /* off: no handler and no pass start, so the hooks of the game code return at once */

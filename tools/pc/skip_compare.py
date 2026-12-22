@@ -30,7 +30,7 @@ UNTOUCHED = [('boot-title', 'boot'), ('menu-options-cancel', 'boot'), ('reset-at
              ('tutorial-question', 'play'), ('death-gameover-title', 'play'), ('city-shop-northgate', 'play'), ('stage06-continue', 'boot'),
              ('death-continue-title', 'play'), ('support-save2', 'boot'), ('seg_lake_battle', 'boot'), ('route-attack_robot1', 'boot'),
              ('seg_maingate_fight', 'boot')]
-WRAPS = ('pc_hook_frame', 'pc_input_ok_held', 'pc_video_present', 'pc_skip_start')
+WRAPS = ('pc_hook_frame', 'pc_input_ok_held', 'pc_input_ok_bits', 'pc_video_present', 'pc_skip_start')
 PROGRAM = ROOT / 'build/pc/skip_probe'
 
 

@@ -53,6 +53,8 @@ void pc_pad_sdl_handle_event(const SDL_Event *event);
 u16 pc_pad_sdl_mask(void);
 /* 1 while a key (gamepad 0) or a gamepad button (1) bound to OK is held. */
 int pc_pad_sdl_ok(int gamepad);
+/* pc_input_ok_bits (../features/input/input.h). */
+u16 pc_pad_sdl_ok_bits(void);
 /* 1 while OK is bound to a gamepad's trigger and one is held; a button's presses come from its events instead. */
 int pc_pad_sdl_ok_trigger(void);
 /* The right stick of the open gamepad that pushes it furthest, SDL's axes (-32768..32767, down and right positive); 0, 0 without one. */

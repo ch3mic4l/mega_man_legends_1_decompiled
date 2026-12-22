@@ -4,7 +4,8 @@
  * Game_scene_skip_allowed stays as the game has it (1 from New Game on). SKIP=2 holds too short and lets go. It prints one END line: the state
  * when the player walks again, and the music SETTLE passes later; SKIP_PICTURE=FILE keeps the last picture as a PPM.
  * SKIP_TRIAL=idle:off|boot|play instead leaves the route's own pad alone, turns the option on from the start or from the first walk, and prints
- * at the exit how often the prompt came up and which main states and scenes the route saw. */
+ * at the exit how often the prompt came up, which main states and scenes the route saw, and for each scene in which the pad moved the player
+ * (pc_skip_player_plays) STAGE/MODE:passes of it@the first of them/the scene's passes. */
 #include "clock.h"
 #include "common.h"
 #include "mojislot.h"
@@ -33,11 +34,12 @@ extern void pc_jev_state_text(char *, size_t);
 extern void Save_image_build(void);
 void __wrap_pc_hook_frame(void);
 int __wrap_pc_input_ok_held(void);
+u16 __wrap_pc_input_ok_bits(void);
 int __wrap_pc_video_present(PcVideo *, const u8 *, u32, u32, char *, size_t);
 
 enum { SETTLE = 120, LIMIT = 20000 };
 static unsigned stage, mode, skip, seen, was_seen, was_allowed, pass, began, began_vblank, skipped, settle, settle_vblank, picture;
-static int running, voice, choice, stages, last_stage, pictures;
+static int running, voice, choice, stages, last_stage, pictures, plays, plays_began;
 static double t_began, t_skipped, t_settle;
 static u16 held;
 static char state[40000];
@@ -58,14 +60,18 @@ static unsigned hash(const u8 *p, size_t n) {
 
 /* 0: no window waits; 1: a box; 2: a question */
 static int waiting(void) {
-    int i, r = 0;
+    int i, k, r = 0;
 
     for (i = 0; i < 5; i++) {
         if (Moji_work[i].flags >> 31) {
             u8 op = MOJI_SCRIPT_CMD(&Moji_work[i])->op;
 
-            if ((Moji_work[i].flags & 0x800) != 0 || op == 0x97 || op == 0xCE || op == 0xD9 || op == 0xDC || op == 0xE9) return 2;
-            if (op == 0x9F) r = 1;
+            if ((Moji_work[i].flags & 0x800) != 0) return 2;
+            for (k = 0; k < pc_skip_wait_count; k++) {
+                if (pc_skip_waits[k].op != op) continue;
+                if (pc_skip_waits[k].press) return 2;
+                r = 1;
+            }
         }
     }
     return r;
@@ -75,6 +81,8 @@ static int waiting(void) {
 static PcSkipHost host;
 static int idle, prompts, first_prompt;         /* idle: 1 on from the start, 2 from the first walk */
 static u8 saw_state[16], saw_scene[256];
+static struct { unsigned stage, mode, passes, plays, first; } round_of;  /* the scene that runs in a whole route */
+static char rounds[4000];
 
 static void count_prompt(int up) {
     if (up && prompts++ == 0) first_prompt = (int)pass;
@@ -88,14 +96,33 @@ static void turn_on(void) {
     __real_pc_skip_start(&counted);
 }
 
+static void count_round(int scene) {
+    size_t n = strlen(rounds);
+
+    if (round_of.passes != 0 && (scene < 0 || (unsigned)scene != round_of.mode)) {
+        if (round_of.plays != 0) {
+            snprintf(rounds + n, sizeof(rounds) - n, "%02x/%02x:%u@%u/%u,", round_of.stage, round_of.mode, round_of.plays, round_of.first, round_of.passes);
+        }
+        memset(&round_of, 0, sizeof(round_of));
+    }
+    if (scene < 0) return;
+    if (round_of.passes++ == 0) {
+        round_of.stage = Game_work[0x50];
+        round_of.mode = (unsigned)scene;
+    }
+    if (pc_skip_player_plays() && round_of.plays++ == 0) round_of.first = round_of.passes;
+}
+
 static void idle_end(void) {
     int i;
+
+    count_round(-1);
 
     printf("\nIDLE prompts=%d first=%d states=", prompts, first_prompt);
     for (i = 0; i < 16; i++) if (saw_state[i]) printf("%d,", i);
     printf(" scenes=");
     for (i = 0; i < 256; i++) if (saw_scene[i]) printf("%02x,", i);
-    printf("\n");
+    printf(" plays=%s\n", rounds);
     fflush(stdout);
 }
 
@@ -135,6 +162,10 @@ static u16 source(void) {
 
 int __wrap_pc_input_ok_held(void) {
     return (held & PC_PAD_CROSS) != 0; /* the dummy window has no focus */
+}
+
+u16 __wrap_pc_input_ok_bits(void) {
+    return held & PC_PAD_CROSS;
 }
 
 static u8 last_rgb[640 * 480 * 3];
@@ -192,9 +223,9 @@ static void end(void) {
     for (i = 0; i < 4; i++) printf("%02x/%02x/%02x%02x,", Sound_player_slots[i * 8 + 2], Sound_player_slots[i * 8 + 4], Sound_player_slots[i * 8 + 7],
                                    Sound_player_slots[i * 8 + 6]);
     printf("%02x%02x\n", Sound_sequence_level[1], Sound_sequence_level[0]);
-    printf("INFO began=%u wasseen=%u allowed=%u passes=%u wall=%.2f skipped=%u skipwall=%.2f settle=%.2f settlevblanks=%u voice=%d choice=%d stages=%d pictures=%d picture=%u\n",
+    printf("INFO began=%u wasseen=%u allowed=%u passes=%u wall=%.2f skipped=%u skipwall=%.2f settle=%.2f settlevblanks=%u voice=%d choice=%d stages=%d pictures=%d picture=%u plays=%d playsbegan=%d\n",
            began, was_seen, was_allowed, settle - began, t_settle - t_began, skipped, skipped ? t_settle - t_skipped : 0.0, now() - t_settle,
-           pc_clock_vblanks() - settle_vblank, voice, choice, stages, pictures, picture);
+           pc_clock_vblanks() - settle_vblank, voice, choice, stages, pictures, picture, plays, plays_began);
     fflush(stdout);
     exit(0);
 }
@@ -210,6 +241,7 @@ void __wrap_pc_hook_frame(void) {
     if (idle != 0) {
         saw_state[Game_work[0] & 15] = 1;
         if (scene >= 0) saw_scene[scene] = 1;
+        count_round(scene);
         if (idle == 2 && scene < 0 && Game_work[0] == 3 && (Player_work[0] & Player_work[6] & 1)) {
             idle = 1;
             turn_on();
@@ -232,14 +264,16 @@ void __wrap_pc_hook_frame(void) {
     }
     if (running) {
         static unsigned last = ~0u;
-        unsigned at = (unsigned)(scene & 0xFFFF) << 16 | (unsigned)waiting() << 12 | (unsigned)(Game_work[0] & 15) << 8 |
+        int play = pc_skip_player_plays();
+        unsigned at = (unsigned)play << 31 | (unsigned)(scene & 0x7FFF) << 16 | (unsigned)waiting() << 12 | (unsigned)(Game_work[0] & 15) << 8 |
                       (unsigned)(Game_work[1] & 15) << 4 | (Player_work[0] & Player_work[6] & 1);
 
         if (at != last) {
             last = at;
-            printf("AT pass=%u stage=%02x scene=%d wait=%d state=%d,%d free=%d skip=%d\n", pass, Game_work[0x50], scene, waiting(), Game_work[0],
-                   Game_work[1], Player_work[0] & Player_work[6] & 1, (int)pc_skip_state().show);
+            printf("AT pass=%u stage=%02x scene=%d wait=%d state=%d,%d free=%d plays=%d skip=%d\n", pass, Game_work[0x50], scene, waiting(), Game_work[0],
+                   Game_work[1], Player_work[0] & Player_work[6] & 1, play, (int)pc_skip_state().show);
         }
+        if (play && plays++ == 0) plays_began = (int)(pass - began);
         for (i = 0; i < 5; i++) voice |= Moji_work[i].flags >> 31 && (Moji_work[i].flags & 0x40000);
         choice |= waiting() == 2;
         if (Game_work[0x50] != last_stage) {

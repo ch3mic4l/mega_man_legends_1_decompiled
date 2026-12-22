@@ -11,6 +11,7 @@
 /* What the skip needs from the program; no SDL type here. */
 typedef struct {
     int (*ok_held)(void);       /* OK is held in this pass (pc_input_ok_held); called once a pass */
+    u16 (*ok_bits)(void);       /* the PC_PAD_ bits that inputs bound to OK put into the pad mask: none for a key that is OK alone */
     void (*prompt)(int up);     /* the prompt came up or went away: OK is read as in a text box while it is up */
     void (*unseen)(int on);     /* stop pacing and showing the game's picture, and silence the output; 0: both back */
 } PcSkipHost;
@@ -36,6 +37,22 @@ typedef struct {
 NATIVE_ONLY(PcSkipScene);
 extern const PcSkipScene pc_skip_own_scenes[];
 extern const int pc_skip_own_scene_count;
+
+/* The text commands that read the pad (skip_waits.c). */
+typedef struct {
+    u8 op;
+    u8 press;                   /* 1: only a new press gets past it, so it is the player's and a skip stands still there */
+    const char *handler;
+} PcSkipWait;
+NATIVE_ONLY(PcSkipWait);
+extern const PcSkipWait pc_skip_waits[];
+extern const int pc_skip_wait_count;
+
+/* A window stands at a command that needs a new press. */
+int pc_skip_asks(void);
+/* A scene runs and the pad moves the player: a round of a mini-game. A scene takes the player first (Actor_end_check) and gives them back
+ * with Actor_work_clear, at its end or for such a round. */
+int pc_skip_player_plays(void);
 
 /* Times in vertical blanks of the game's clock, 60 a second. */
 #define PC_SKIP_HOLD 180            /* OK held this long skips */
