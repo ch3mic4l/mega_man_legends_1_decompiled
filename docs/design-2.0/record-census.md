@@ -35,10 +35,18 @@ table bounds and dispatch membership. A GAP exits nonzero.
   6C. Each stage from st00 through st1e installs six. Pools 20 and 40 have a
   second index. Take the union of all non-null subhandlers, including sparse
   rows. The other four tables give direct targets. Skip null root slots.
-* Follow named `PS1_FN` state arrays called with the same first pointer or its
-  single StgRec alias, transitively. Ordinary callees, computed targets and
-  handlers called on another object have no inferred ownership. This measures
-  table membership. It cannot establish which state is reachable in play.
+* Follow named `PS1_FN` arrays transitively on the incoming pointer, including
+  parenthesized casts, direct pointer views, the st05 OBJ macro and the st18
+  local function pointer. Inventory CALL rows show each indexed dispatch in a
+  handler as followed, on another object or computed. Unsupported forms stop
+  the census with a GAP. Ordinary callees have no inferred ownership.
+  Membership does not prove reachability in play.
+* An independent source pass split function bodies at `PS1_FN`, read array
+  names and checked first arguments including two condition calls by hand
+  (st0e/switches_and_objects.c:2826 and st14/boss_and_lake_group.c:3538).
+  It supplied the expected 1,097 distinct handler/table edges. Both passes
+  use the same ELF reader and traversal. Separate digests guard the edges
+  and the 15,867 key/handler memberships across 5,124 distinct handlers.
 * Join HANDLER to SITE by source unit and function. The last HANDLER column
   lists views observed on the incoming slot (parameter and direct casts with
   recorded layouts, including generic views). Take their union over a key.
@@ -52,9 +60,15 @@ table bounds and dispatch membership. A GAP exits nonzero.
   by a reference in commentary is prose. Both conditional arms count.
   File, line, column and form identify a site. OUTSIDE retains the complement
   in src/main and src/ovl, including support overlays without these roots.
-* **kind** requires a direct access into the incoming StgRec tail (+350 through
-  +573). It says which slot is accessed, leaving the member type open.
-  **pair** requires adjacent shared members accessed together. **other** needs
+* **kind** counts a single direct byte offset on the incoming StgRec view
+  in +C4–CB, +180–2C7 or +308–573 (hex, inclusive). These are the replaceable
+  STG_REC_0C4_GENERIC and STG_REC_180_GENERIC regions and the tail from
+  STG_REC_308 to the asserted size 0x574 in include/ovl/stgrec.h.
+  [Record kinds](../record-kinds.md) shows how StgProbeRec, St0dVertexRec
+  and StgShooterRec replace these regions. This identifies candidate storage.
+  The member type, use of padding and actual extent still need proof per kind.
+  **pair** requires adjacent shared members accessed together, including
+  vel_x and vel_y. **other** needs
   a separate record view or kind descriptor. **script** requires an explicit
   byte-stream annotation. **scratch** needs a scratch operation or an
   unambiguous scratchpad expression. **UNKNOWN** includes mixed bases, loose
@@ -65,8 +79,9 @@ table bounds and dispatch membership. A GAP exits nonzero.
 ### Results
 
 Of 730 keys, 13 point to a single null subhandler (EMPTY). The other 717 have
-at least one target. The five mixed state spans in SPLITS end after 2, 2, 3,
-3 and 6 function words. The three tile variant arrays each have three pointers
+at least one target. The six mixed state spans in SPLITS end after 2, 2, 3,
+3, 2 and 6 function words in declaration order. The st18 type 0E child span
+has three targets followed by 14 bytes of data. The three tile variant arrays each have three pointers
 before eight data words. See the checks in state_words. The inventory includes
 st1a's two variant cue tables and its track cue alias.
 
