@@ -16,10 +16,9 @@ enum {
 
 static int option_on;            /* until the option table (m7-opttable1) holds the row: pc_game --aim-2.0 */
 static s32 aim_pitch;
-static s32 pending_x, pending_y;  /* the pass's look, until the game reads the pad for him */
-static int pending;
+static int pending;              /* this pass's look has not reached him yet */
 static int used, in_play;        /* the game read the pad for him in this pass, in the last pass */
-static s32 shot_yaw;              /* his heading after that pass's turn */
+static PL_WORK *player;          /* the record it read the pad for: his heading is read from it when the crosshair is asked for */
 
 /* The one place that says whether the scheme is on. */
 static int aim_on(void) {
@@ -30,6 +29,7 @@ void pc_aim_set(int on) {
     option_on = on != 0;
     aim_pitch = 0;
     pending = used = in_play = 0;
+    player = NULL;
     pc_input_want(PC_INPUT_AIM, option_on ? PC_INPUT_LOOK : 0);
 }
 
@@ -39,11 +39,12 @@ int pc_aim_on(void) {
 
 void pc_aim_pass(void) {
     if (!aim_on()) return;
-    /* a look the last pass did not use is dropped here: a scene never sees what the mouse did during it */
+    /* The last pass did not read the pad for him (a scene, a text box, a menu): its look is gone, whole units and the fraction of a unit the
+     * input layer kept from it, so the first pass that reads the pad again turns by its own look alone. Between two passes that both read
+     * the pad the fraction stays: slow motion adds up. */
+    if (!used) pc_input_look_restart();
     in_play = used;
     used = 0;
-    pending_x = pc_input_look_x();
-    pending_y = pc_input_look_y();
     pending = 1;
 }
 
@@ -58,14 +59,14 @@ void pc_aim_player_input(void *rec) {
     turn = pl->btn_turn_left | pl->btn_turn_right;
     for (i = 0; i < 4; i++) REC16(rec, REC_INPUT + 2 * i) &= (s16)~turn;
     if (pending) {
-        /* once a pass: the hook can only use the look pc_aim_pass took for this pass */
+        /* once a pass: the look pc_input_pass took at the top of this pass */
         pending = 0;
-        pl->rot.y = (s16)((u32)(pl->rot.y + pending_x) & 0xFFF);
-        aim_pitch = aim_pitch + pending_y;
+        pl->rot.y = (s16)((u32)(pl->rot.y + pc_input_look_x()) & 0xFFF);
+        aim_pitch = aim_pitch + pc_input_look_y();
         if (aim_pitch > PITCH_MAX) aim_pitch = PITCH_MAX;
         if (aim_pitch < -PITCH_MAX) aim_pitch = -PITCH_MAX;
     }
-    shot_yaw = pl->rot.y & 0xFFF;
+    player = pl;
 }
 
 void pc_aim_stance_pitch(void *rec, int lock_on) {
@@ -104,7 +105,9 @@ s32 pc_aim_pitch(void) {
 }
 
 void pc_aim_crosshair(PcAimCrosshair *out) {
-    out->shown = aim_on() && in_play && pc_input_look_mouse();
-    out->yaw = shot_yaw;
+    out->shown = aim_on() && in_play && player != NULL && pc_input_look_mouse();
+    /* His heading as it is now, not as hook 1 left it: the mode step that follows the hook in the same pass turns him too (the lock-on
+     * turn of the aim stance, the quick turn, ...), and a shot takes the heading of the moment it is spawned (Player_start_hit_effect). */
+    out->yaw = player != NULL ? player->rot.y & 0xFFF : 0;
     out->pitch = aim_pitch;
 }

@@ -596,8 +596,8 @@ static void on_sound_event(int acc, int seq, u32 tick, u8 status, u8 a, u8 b) {
 static const PcAimHooks aim_hooks = {pc_aim_player_input, pc_aim_stance_pitch, pc_aim_shot_pitch, pc_aim_manual, pc_aim_player_placed};
 
 static void features_pass(void) {
+    pc_aim_pass();      /* first: it closes the last pass, and may drop the look's fraction before the new look is taken (aim.h) */
     pc_input_pass();
-    pc_aim_pass();
 }
 
 static void on_input_pass(const PcPassEvent *ev) {

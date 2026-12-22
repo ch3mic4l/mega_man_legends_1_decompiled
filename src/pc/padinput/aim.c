@@ -62,8 +62,8 @@ static void game_pass(int play, int held) {
     int i;
 
     frame();
-    pc_input_pass();
     pc_aim_pass();
+    pc_input_pass();
     if (play) {
         for (i = 0; i < 4; i++) w16(INPUT + 2 * i, held);
         pc_aim_player_input(&rec);

@@ -14,8 +14,9 @@
 void pc_aim_set(int on);
 int pc_aim_on(void);
 
-/* Once at the top of each pass of the game loop, after pc_input_pass: takes that pass's look. It reaches Mega Man only if the game reads
- * the pad for him in this pass (PC_HOOK(player_input)); a scene, a menu or a text box that does not read it loses it. */
+/* Once at the top of each pass of the game loop, BEFORE pc_input_pass: it closes the last pass. That pass's look reached Mega Man only if
+ * the game read the pad for him (PC_HOOK(player_input)); a scene, a menu or a text box that did not read it lost it, and the fraction of a
+ * unit the input layer kept from it is dropped here (pc_input_look_restart), before the input layer takes the new pass's look. */
 void pc_aim_pass(void);
 
 /* The handlers: pc_game installs them (pc_hooks_set_aim, src/pc/runtime/hooks.h) and the PC_HOOK lines of src/main/actor_actions.c,
@@ -31,7 +32,8 @@ s32 pc_aim_pitch(void);
 
 /* The crosshair: where a shot fired now goes. `shown` is 1 only while the scheme is on, the mouse is what aims (not the stick) and the
  * game read the pad for Mega Man in the last pass (no scene, menu or text box). yaw and pitch are the rotation a shot is launched with: his
- * heading and the pitch hook 2 answers. Drawing it is the overlay layer's (m7-overlay20a). */
+ * heading at the time of the call, so after every turn the game itself gave him in the pass (lock-on, quick turn), and the pitch hook 2
+ * answers. Ask after the pass's update, as the draw does. Drawing it is the overlay layer's (m7-overlay20a). */
 typedef struct {
     int shown;
     s32 yaw, pitch;

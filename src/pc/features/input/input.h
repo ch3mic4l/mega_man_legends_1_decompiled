@@ -42,6 +42,9 @@ s32 pc_input_look_y(void);
 /* 1 while the mouse is what looks: the last pass with any look had mouse motion; 0 after a pass the right stick moved alone, and before any.
  * A menu, a focus change or a pass with no look does not change it. */
 int pc_input_look_mouse(void);
+/* Drops the fractions of a unit the look keeps from pass to pass (not the motion that arrived since the last pass). A feature whose look of
+ * the last pass went nowhere calls it before pc_input_pass: its next look then starts from nothing (2.0 aim, after a scene or a text box). */
+void pc_input_look_restart(void);
 
 /* OK: the key, pad button and mouse button bound to `ok`. By default those bound to Cross, and the left mouse button.
  * A mouse button bound to OK (the left one by default) counts only when it goes down while a text box or a menu is up: in play it fires.

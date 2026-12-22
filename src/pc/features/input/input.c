@@ -159,6 +159,10 @@ int pc_input_look_mouse(void) {
     return look_mouse;
 }
 
+void pc_input_look_restart(void) {
+    carry_x = carry_y = 0.0f;
+}
+
 int pc_input_ok_held(void) {
     return ok_held;
 }
