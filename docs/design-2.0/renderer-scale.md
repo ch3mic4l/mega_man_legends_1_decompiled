@@ -49,9 +49,12 @@ Separate triangles and gradients use the 3D path.
 
 The two triangles share edge 1–2. The shader evaluates the UVs at the
 integer pixel using all four corners, even when the physical sample lies
-on the other triangle. Weights are integer areas until the final division.
-This keeps a half-texel tie from moving with the scale. Native interpolation
-is unchanged.
+on the other triangle. At N > 1 each component rounds to the floor of
+(2 × weighted sum + area) / (2 × area) in integers. For a negative
+numerator, divide its one's complement and complement the quotient.
+An exact half goes to the higher texel even when a flipped rectangle
+crosses zero. The native pass still interpolates and its ties depend on
+the driver.
 
 ### Screen-space draw sites
 
@@ -77,6 +80,8 @@ another packed colour needs a separate inspection.
 | start_menu.c, Start_bar_draw and Start_buster_bar_draw | START bars and end caps, including a single stretched texel | Native blocks at every width |
 | title_backdrop.c, Title_draw_backdrop | Title image, mirrored side panels and shading | Native image and sides, gradients at N |
 | ovl/st01/title_screen.c, St01_draw_title_strip | Scrolling title picture, one row with constant V | Native row replicated N times |
+| ovl/st02/flight_motion.c, Stg_glow_draw | Up to ten upright glow quads scaled about (160,120) | Native blocks, blended over the destination samples |
+| ovl/st02/flight_motion.c, Stg_burst_draw | Flat 2Eh burst centred on the supplied screen position | Native blocks across the full texture column |
 | island_map_debug.c, Island_map_draw and Island_map_marker_draw | Island picture and location marker | Both native |
 | collide_moji_hud.c, Moji_draw_card_mode_background and Moji_sub_0A_frame_flash | Card dialogue and flashing frame | Same window rules as dialogue |
 | game_states.c, Game_over_draw and Screen_curtain_draw | Game over picture and shutter bars | Native blocks |
@@ -101,13 +106,19 @@ ramp changes by one step per axis, so landing on the opposite side of
 a rounding tie moves either channel by at most one. The gradient has no dither or pair
 rule and only a rounding boundary can change its quantized value.
 
-For captures require exact display equality at 1x. At larger scales at
-least 95% of the visible pixels must match a 1x pixel in the clipped
-3 by 3 neighbourhood within one step per channel with the same mask.
-The neighbourhood allows an edge shift and the one step covers dither.
-The 5% budget is a regression threshold for high-contrast texture changes,
-pair shading and accumulated blends, not a mathematical bound on those
-effects. The full native comparison still admits zero exceptions.
+For captures require exact display equality at 1x. At larger scales
+items, parts and options must still match at every (Nx, Ny). Check every
+subpixel against the native word inside the Special Items heading
+([108,208) × [30,48)), clear of the gradient frame. The synthetic
+4-bit and 8-bit sprites and stretched 2Eh cell also require every sample
+to match, including bit 15 and the lone pixel of an odd span.
+
+For the other six captures, count a miss when no pixel in the clipped
+3 by 3 neighbourhood agrees within one step per channel with the same
+mask. This allows an edge shift and dither. The nine 320 by 240 captures
+at 1–8x on lavapipe (261222-131207-fcd822) peaked at 13 misses. Allow
+64 per picture to leave 51 for driver variation in interpolation and
+blends. This is a regression limit. Full native VRAM must match exactly.
 
 Timing is the median of three replays for title and stage. Each measures
 through full native readback divided by four passes, including the initial
