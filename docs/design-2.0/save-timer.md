@@ -10,8 +10,8 @@ one builds on: [cutscene-skip.md](cutscene-skip.md), "Decided".
    the area and puts the player there. It holds no room state: enemies, doors and scripts are rebuilt from the
    scenario flags. So "load at the area's entrance" needs no new loader: a 2.0 save is the game's own save image with
    the ten position bytes replaced by the entrance the player last came through (option A, recommended).
-2. **The Save entry** opens the game's own save screen through the request the save points already use. The START menu
-   can only be opened outside scenes, fades and text, so cutscenes are refused for free; boss fights and locked rooms
+2. **The Save entry**, an ordinary line of the START menu while save anywhere is on (user, 2026-12-21), opens
+   the game's own save screen through the request the save points already use. The START menu can only be opened outside scenes, fades and text, so cutscenes are refused for free; boss fights and locked rooms
    need a refusal list, which is the main open work.
 3. **2.0 keeps its own card file** beside the 1.0 one, in the same card format. The 2.0-only data (the timer, a version)
    goes in the 256 bytes of each save block that the game never reads or writes. The 1.0 card is opened read-only, to
@@ -56,7 +56,7 @@ one builds on: [cutscene-skip.md](cutscene-skip.md), "Decided".
 | The save screen is main state 6 (`Game_save_state`: the card screen in mode 1, then back to play). The play state enters it when the request byte `Game_work +0x81` is 2, after the frame's step; value 1 opens the SUPPORT screen. | `src/main/game_800155A4.c:660`, `:323` to `:330` | C |
 | One writer of the value 2 was found in C (stage 0x19). The other save points' writers were not searched for (they may still be assembly or behind text commands). | `src/ovl/st19/text.c:2189` | C; census **not done** |
 | The START menu (main state 4) opens on Start only when: no scene is active (`Scene_work` byte 0), no fade runs, no text-window flag of the mask `0x0F000000` is set, the player's life is not negative, the player's flag byte +0xBD is 0 and the player's kind is 1. | `src/main/game_800155A4.c:304` to `:308` | C |
-| The menu itself is a text-engine screen: `Start_menu_text` opened in window 0 and a table of step routines `D_8008DBB0`. Its items and how its cursor list is built were **not read**. | `src/main/game_800485E4.c:10237` to `:10262` | C (entry points only) |
+| The menu itself is a text-engine screen: `Start_menu_text` opened in window 0 and a table of step routines `D_8008DBB0`. Its items and its cursor list were read later: [options-menu.md](options-menu.md), "The START menu". | `src/main/game_800485E4.c:10237` to `:10262` | C |
 | Whether the world keeps running under the save screen (state 6 calls `Game_step_frame` every pass) or the talk with the save point freezes it: **not checked**. | `src/main/game_800155A4.c:670` | gap |
 | How to tell a boss fight or a locked room from ordinary play: **no single flag was found** in this study. | | gap |
 
@@ -83,7 +83,7 @@ one builds on: [cutscene-skip.md](cutscene-skip.md), "Decided".
 
 For all of them: 2.0 code in `src/pc/`, reached through `PC_HOOK()` sites that exist only on `mml1-2.0`; a hook does
 nothing unless its option is on. PS1-side effect: none in every option (a `PC_HOOK` compiles to nothing in the PS1
-build; `make check` proves it). The player always uses separate 2.0 cards. The proposed 1.0 mode was dropped.
+build; `make check` proves it). "1.0 mode" below means the game started with the 1.0 card and every 2.0 option off.
 
 ### Where a load resumes
 
@@ -105,7 +105,7 @@ build; `make check` proves it). The player always uses separate 2.0 cards. The p
   boss room entered and sealed, a carried object, the special player modes. Those moments are refused (below), and the
   test looks for the rest.
 - **Touches:** `src/main/game_800155A4.c` and `src/main/game_80064060.c` (one hook each), `src/pc/` (the entrance copy,
-  the patch). Subsystems: save packer (output only), stage request. **Option off:** neither hook acts; a save
+  the patch). Subsystems: save packer (output only), stage request. **1.0 mode / option off:** neither hook acts; a save
   point writes the unpatched image, as 1.0.
 - **Size:** 2 to 3 coder-days without the menu entry, the refusal list and the tests (separate items below).
   **Risk:** low for the mechanism, medium for the refusal list.
@@ -141,14 +141,13 @@ The user's list says the main menu; this study reads that as the START menu in p
 save). All variants end the same way: the menu closes and the PC layer sets the game's own request byte
 (`Game_work +0x81` = 2) so the play state opens the save screen by its own path.
 
-- **M1. A real entry in the START menu's list** (recommended if the in-game options menu work, which must add entries
-  to the game's menus anyway, provides the means): "Save" appears as a menu item when the option is on, greyed out with
-  a short reason when saving is refused. Needs the START menu's list and step routines read first (not done here).
-  **Size:** 3 to 4 coder-days, shared with the options menu.
-- **M2 (rejected). A prompt line drawn over the START menu** by the overlay layer ("Save: Select", or the bound key), pressed at
-  the menu's top level. No game menu data is touched. **Size:** 1 to 2 coder-days. The fallback if M1's mechanism is
-  late.
-- **Option off:** no entry, no prompt, the request byte is never set by the PC layer.
+- **M1. A real entry in the START menu's list** (**decided**, user, 2026-12-21: "Save and options will be in the in game
+  menu so there isn't a need for separate buttons to be mapped"): "Save" is a line of the menu like the others, between
+  `Options` and `Close`, chosen with the cursor, and greyed out with a short reason when saving is refused. How it is
+  added: [options-menu.md](options-menu.md), "The `Save` entry of the START menu". **Size:** 1 to 1.5 coder-days.
+- **M2. A prompt line drawn over the START menu** by the overlay layer, with a button of its own. Chosen on 2026-12-06
+  (SAVE-Q6) and **superseded** by the ruling above: no prompt line and no button.
+- **Option off:** no entry, the menu is exactly the original, and the PC layer never sets the request byte.
 
 ### When saving is refused
 
@@ -185,7 +184,7 @@ the player's older saves and the import path limit but do not remove.
   file open for writing; the 1.0 file is opened read-only, for import only, without a lock or temporary file beside it.
   Test: the 1.0 card's hash before and after a 2.0 session that saves, loads and imports.
 - **Touches:** `src/pc/card/card_host.c` (paths, the read-only open), the card model's write path (the extension), the
-  launcher's card page.
+  launcher's card page. **1.0 mode:** the 1.0 files, no extension, as today.
 - **Size:** 3 to 4 coder-days with the import below. **Risk:** low. A side effect worth knowing: a 2.0 card stays a
   valid PS1 card image, and its saves are valid game saves (under A). Moving one back to 1.0 is not a supported
   feature and is not tested, but nothing breaks if a player does it.
@@ -212,12 +211,12 @@ the player's older saves and the import path limit but do not remove.
 #### What it counts
 
 - **Fixed (skip study, Q2):** the game's own counter is left alone, and the 2.0 timer counts real elapsed time.
-- **Implementation** in `src/pc/features/play_timer.c` keeps milliseconds outside game RAM. It samples SDL monotonic
-  time at transitions and reads. Headless runs use the 9,000 Hz virtual clock. Player saves carry time independently
-  of display settings. Developer runs without a player card opt in with `--play-timer`, which prints HH:MM:SS and import status at exit.
-- **Runs** from New Game or restore through play, scenes, START, maps and save screens. Disc requests pause it
-  from enqueue until the queue drains. Card file reads pause it independently. Neither interval counts, even when
-  fast loading is enabled or the two overlap.
+- **Design:** a PC-side accumulator in milliseconds, fed from the monotonic clock once per pass. It is **not in game
+  memory**, so it cannot change game state, with the display on or off. Test and replay runs feed it the virtual
+  clock, so their results stay reproducible.
+- **It runs** whenever the game's own counter runs: from New Game or a load, through play, cutscenes (watched or
+  skipped: the seconds they really took), the START menu, the save screen, the maps and loading. It is real time, so
+  fast loading shows up as time saved.
 - **It does not run** on the title screen, while the port itself holds the game (a 2.0 options screen that freezes
   play, the window suspended; the monotonic clock already leaves out system sleep), or after the stop below.
 - **It counts through the ending** (review carry, m7-design2save1 #2). The first draft stopped it where the game takes
@@ -227,7 +226,7 @@ the player's older saves and the import path limit but do not remove.
   own snapshot (`Game_work +0x14`), its clear count and its 3-hour byte are **not touched**: the game's line on the
   clear-time screen shows what it shows in 1.0.
 - **It stops when the last screen comes up:** on the pass in which the epilogue's timed step calls
-  `Moji_format_clear_time` and opens the clear-time text (`src/ovl/st15/epilogue.c:423` and `:424`, in its case 2, `:414` to `:425`;
+  `Moji_format_clear_time` and opens the clear-time text (`src/ovl/st15/text.c:423` and `:424`, in its case 2, `:414` to `:425`;
   C; `:432` is case 4, the later dismissal, and is not the stop). That screen is the last thing the ending shows (table above), so every cutscene of the ending is counted in full,
   watched or skipped, and the value on the screen stands still while the player reads it. Not counted: the time the
   player leaves that screen up (up to 1,500 passes, or until Start) and the fade to the title.
@@ -240,16 +239,16 @@ the player's older saves and the import path limit but do not remove.
 - **The stopped value** is what the end screen shows. A save made after the stop stores it. A save made during the
   ending before the stop (if the game offers one there: not checked) stores the running value, like any other save.
 - **Not possible?** Nothing found says so: the timer is outside game memory and already runs through scenes, stage
-  changes with loading excluded, and the ending is those. The open point is only the unmeasured length (table above), which
+  changes and loading, and the ending is those. The open point is only the unmeasured length (table above), which
   changes no design.
 - **New Game** sets it to 0. **A load** sets it to the loaded save's extension value (found by matching the loaded
-  image to its slot at full read, then applying that pending time only at restore). A missing or invalid record uses
-  the game counter at 30 passes per second and marks the playthrough imported. Each save takes its time and flags
-  from the current playthrough. Game over and quit roll back to the last save, or zero before the first save.
+  image's checksum words against the card's extension records), or, with no extension, to the game's play time. So
+  time played after the last save and then lost to a game over or a quit is not counted: the same rule as the game's
+  own counter (question 3 below).
 
 #### Where it is shown
 
-- **On screen (option, off by default; answered Q6):** `HH:MM:SS` in the bottom right, drawn by the overlay layer over
+- **On screen (option, off in 1.0 mode; answered Q6):** `HH:MM:SS` in the bottom right, drawn by the overlay layer over
   the finished picture at display resolution (the layer the skip prompt uses; the prompt sits above it, skip decision
   Q6). Hours simply grow past 99. Hidden on the title screen. **Size:** 1 to 2 coder-days once the overlay layer exists.
 - **In the load menu (answered Q6):** while the cursor is on a slot of the load (or save) screen, the overlay shows
@@ -279,11 +278,11 @@ The game already shows a clear time in the epilogue (see "Play time and the endi
   coder-days.
 - **E3: put the 2.0 time into the game's own digits.** Writes game memory (state differs from 1.0 with the option on)
   and wraps at 100 hours. Not recommended.
-- **Display off:** the epilogue is untouched in all three.
+- **1.0 mode / timer off:** the epilogue is untouched in all three.
 
 ### The tests
 
-1. **Timer disabled and enabled** on the same virtual timeline must give identical game RAM hashes.
+1. **All off:** the release chain (373 milestones), unchanged, on every merge to `mml1-2.0` (the standing rule).
 2. **Round trip at every area entry of the chain:** replay to the first playable pass after an area entry, save from
    the menu, load, and compare. Required: the rebuilt image equals the saved one outside the seeds, checksums and
    time; the player stands at the entrance; the game runs on (the START menu opens, a door works) for a fixed number
@@ -301,9 +300,10 @@ The game already shows a clear time in the epilogue (see "Play time and the endi
 
 ## Recommendation
 
-**Resume A, files F1 with import I1 + I2, the timer with E1 and the Save entry by M1.** Build order: the timer core and the 2.0 card first (small, and every later save
+**Resume A, files F1 with import I1 + I2, the timer as designed with L1 and E1, the Save entry by M1 (decided,
+2026-12-21).** Build order: the timer core and the 2.0 card first (small, and every later save
 then carries a time), then A with test 2, then the refusal list with tests 3 and 4, then the displays once the overlay
-layer exists. About 19 to 25 coder-days in all, after the 1.0 tag: resume 2 to 3, Save entry 1 to 4, refusals 3 to 4,
+layer exists. About 19 to 25 coder-days in all, after the 1.0 tag: resume 2 to 3, Save entry 1 to 1.5, refusals 3 to 4,
 cards and import 3 to 4, timer core 2, three displays 3 to 6, tests beyond those counted with each item 4 to 5.
 
 Why A: the game's save already is "a place plus the flags", and its loader already is "enter the area at that place".
@@ -317,20 +317,34 @@ What would change it: if the user wants the exact spot (they said it may follow 
 is its own task. If the user wants more than five saves a card, F3. If the user wants one time on the end screen, not
 two, E2 or E3 (question 2).
 
-## Decisions (SAVE-Q1 to Q8, including the December 21 menu revision)
+## Open questions for the user
 
-1. Use separate 2.0 cards even with Save anywhere off.
-2. Label both times on the existing clear-time screen (E1). Stop when it opens.
-3. Restore the last saved time on game over or quit.
-4. Count START menu time. Exclude CD and file loads at every loading speed.
-5. Start imports at the game time and show “imported” in the load menu and on the end screen.
-6. Use an ordinary START menu entry (M1) when Save anywhere is on. No prompt or separate binding.
-7. Grey out unavailable saves and show the reason.
-8. Keep the exact spot for save-point saves.
+1. **Does 2.0 always use its own card, even with "save anywhere" off?** Recommended: yes. Which card is used is set at
+   start (launcher: "Saves: 2.0 files / 1.0 card"); with the 1.0 card every 2.0 save feature and the timer are off.
+   Otherwise turning an option on in mid-game would have to swap cards under the game.
+2. **The end screen and when counting ends: add the 2.0 time to the game's own clear-time screen (E1), or a new screen
+   after it (E2)?** Recommended: E1, with both times labelled. Either way the 2.0 timer counts the whole ending and
+   stops when its screen comes up: with E1 when the game's clear-time screen appears (the last screen of the ending;
+   the time spent reading it is not counted), with E2 when our screen appears after it. The game's own clear time
+   will differ from the 2.0 time: it counts passes, not seconds, and it stops earlier, when the ending's first scene
+   starts.
+3. **After a game over or a quit, does the timer go back to the last save's value?** Recommended: yes, like the game's
+   own counter; the end screen then shows the time of the playthrough as saved, across sessions. The alternative
+   (count every second ever played) needs a second number kept outside the saves.
+4. **Does the timer run in the START menu and while loading?** Recommended: yes to both (real time, as decided; the
+   game's own counter also runs there).
+5. **An imported 1.0 save has no 2.0 time.** Recommended: start from the game's own play time and mark the save
+   "imported", so the end screen can say the time is partly the game's count.
+6. **The Save entry: a real menu item (M1) or a prompt line on the START menu (M2)?** Answered: **M1** (user,
+   2026-12-21), shown only while save anywhere is on. This supersedes the earlier answer, M2 (SAVE-Q6, 2026-12-06).
+7. **Where saving is refused, show the entry greyed out with the reason, or hide it?** Recommended: greyed out with the
+   reason (the rule already chosen for upscalers).
+8. **Saving at a save point in 2.0 mode with "save anywhere" on: exact spot (as 1.0) or the entrance?** Recommended: as
+   1.0 (the hook acts only for saves started from the menu), so a save point behaves the same in both modes.
 
 Not for the user (implementation tasks settle them): the census of save-request writers and of boss rooms; whether the
 world runs under the save screen opened from the menu (if it does, the START menu's own freeze is kept until the
-screen closes); the START menu's list structure for M1; the overlay layer's place in the renderer's frame (study 3/4).
+screen closes); the overlay layer's place in the renderer's frame (study 3/4).
 
 ## Evidence
 

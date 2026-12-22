@@ -43,6 +43,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path[:0] = [str(ROOT / "tools"), str(HERE)]
 
+import filenames  # noqa: E402
 import mjs_priority  # noqa: E402
 import reportlint  # noqa: E402
 
@@ -173,6 +174,11 @@ def plan(a):
 def stage(job, inputs, key):
     """(the staging folder (one --input), fresh) filled: entry.py, job.json, files/<absolute path>. FRESH is False when an
     earlier submission's complete folder is reused: a job of that submission may still need it (m7-reportmjs1fix1)."""
+    try:
+        for name in (*job.get("files", ()), *inputs):
+            filenames.check(name)
+    except filenames.NameTooLong as e:
+        raise Refused(f"{e}; nothing submitted") from e
     folder = STAGE_ROOT / key / f"reportlint-{key}"
     if (folder / "job.json").is_file():
         return folder, False    # the same key: the same bytes, perhaps still waited on by a queued job (a retried --wait)

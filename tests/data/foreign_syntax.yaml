@@ -1,7 +1,8 @@
 # Shared foreign-syntax corpus for the tools' parsers (m7-parsercorpus1, retro 2026-12-20 #2; contract matrix row (e)).
 #
-# `forms` are input texts, each tagged with the family it belongs to (number, duration, revision) and the kind it is, named from
-# the syntax's own spec where one exists (Python int()/float() literals, YAML 1.1 scalars as PyYAML resolves them, git-log(1) %ct,
+# `forms` are input texts, each tagged with the family it belongs to (number, duration, revision; git-*: a git
+# child's record output or exit status, m7-toolfix20a) and the kind it is, named from the syntax's own spec where one exists
+# (Python int()/float() literals, YAML 1.1 scalars as PyYAML resolves them, git-log(1) %ct,
 # gitrevisions(7), git-check-ref-format(1)). A form with `repeat: [TEXT, N]` is TEXT repeated N times (the 5000-digit forms).
 #
 # `parsers` lists every wired parser: the families of forms it must take, and for EVERY form of those families exactly one entry,
@@ -93,6 +94,89 @@ forms:
   - {id: rev-tilde-exponent, family: revision, kind: "~ with an exponent", text: "HEAD~1e9"}
   - {id: rev-tilde-negative, family: revision, kind: "~ with a sign", text: "HEAD~-1"}
 
+  # --- git-name-status: git-diff(1) --name-status -z (m7-toolfix20a) ---
+  - {id: ns-none, family: git-name-status, kind: "no change (empty output)", text: ""}
+  - {id: ns-add, family: git-name-status, kind: "A, one path", text: "A\0a.c\0"}
+  - {id: ns-delete, family: git-name-status, kind: "D, one path", text: "D\0a.c\0"}
+  - {id: ns-modify, family: git-name-status, kind: "M, one path", text: "M\0a.c\0"}
+  - {id: ns-type, family: git-name-status, kind: "T (type change), one path", text: "T\0a.c\0"}
+  - {id: ns-rename, family: git-name-status, kind: "R100, old and new path", text: "R100\0a.c\0b.c\0"}
+  - {id: ns-rename-low, family: git-name-status, kind: "R000, the lowest score", text: "R000\0a.c\0b.c\0"}
+  - {id: ns-copy, family: git-name-status, kind: "C075, old and new path", text: "C075\0a.c\0b.c\0"}
+  - {id: ns-mixed, family: git-name-status, kind: "a rename between two plain records", text: "M\0m\0R087\0a\0b\0A\0n\0"}
+  - {id: ns-odd-path, family: git-name-status, kind: "a path with a tab, a newline and a quote (never quoted under -z)", text: "M\0a\t\"b\nc\0"}
+  - {id: ns-lines, family: git-name-status, kind: "the form without -z (tabs, newline)", text: "M\ta.c\n"}
+  - {id: ns-lines-nul, family: git-name-status, kind: "a tab record ended by NUL", text: "M\ta.c\0"}
+  - {id: ns-score-over, family: git-name-status, kind: "score over 100", text: "R101\0a\0b\0"}
+  - {id: ns-score-short, family: git-name-status, kind: "two-digit score", text: "R87\0a\0b\0"}
+  - {id: ns-score-long, family: git-name-status, kind: "four-digit score", text: "R1000\0a\0b\0"}
+  - {id: ns-score-none, family: git-name-status, kind: "rename without a score", text: "R\0a\0b\0"}
+  - {id: ns-score-word, family: git-name-status, kind: "score not digits", text: "Rbogus\0a\0b\0"}
+  - {id: ns-score-arabic, family: git-name-status, kind: "non-ASCII digits", text: "R١٠٠\0a\0b\0"}
+  - {id: ns-modify-scored, family: git-name-status, kind: "M with a score (-B)", text: "M090\0a\0"}
+  - {id: ns-lower, family: git-name-status, kind: "lower-case status", text: "r100\0a\0b\0"}
+  - {id: ns-unmerged, family: git-name-status, kind: "U (unmerged)", text: "U\0a\0"}
+  - {id: ns-unknown, family: git-name-status, kind: "X (git's unknown change)", text: "X\0a\0"}
+  - {id: ns-combined, family: git-name-status, kind: "MM (a merge's combined diff)", text: "MM\0a\0"}
+  - {id: ns-empty-record, family: git-name-status, kind: "an empty record", text: "\0"}
+  - {id: ns-cut, family: git-name-status, kind: "no NUL after the last path", text: "M\0a.c"}
+  - {id: ns-no-path, family: git-name-status, kind: "a status without its path", text: "M\0"}
+  - {id: ns-one-path, family: git-name-status, kind: "a rename without its new path", text: "R100\0a.c\0"}
+  - {id: ns-empty-path, family: git-name-status, kind: "an empty path", text: "M\0\0"}
+  - {id: ns-extra, family: git-name-status, kind: "a third path after a rename", text: "R100\0a\0b\0c\0"}
+  # --- git-log: git-log(1) -z --format=%H%x00%P%x00%s (m7-toolfix20a) ---
+  - {id: log-none, family: git-log, kind: "no commit (empty output)", text: ""}
+  - {id: log-one, family: git-log, kind: "one commit", text: "0123456789abcdef0123456789abcdef01234567\089abcdef0123456789abcdef0123456789abcdef\0subject\0"}
+  - {id: log-two, family: git-log, kind: "two commits, the second a root (no parent)", text: "0123456789abcdef0123456789abcdef01234567\089abcdef0123456789abcdef0123456789abcdef\0s\089abcdef0123456789abcdef0123456789abcdef\0\0root\0"}
+  - {id: log-merge, family: git-log, kind: "two parents", text: "0123456789abcdef0123456789abcdef01234567\089abcdef0123456789abcdef0123456789abcdef 0123456789abcdef0123456789abcdef01234567\0m\0"}
+  - {id: log-tab-subject, family: git-log, kind: "a tab in the subject", text: "0123456789abcdef0123456789abcdef01234567\089abcdef0123456789abcdef0123456789abcdef\0a\tb\0"}
+  - {id: log-empty-subject, family: git-log, kind: "an empty subject", text: "0123456789abcdef0123456789abcdef01234567\089abcdef0123456789abcdef0123456789abcdef\0\0"}
+  - {id: log-sha256, family: git-log, kind: "64-digit object names", text: "0123456789abcdef0123456789abcdef012345670123456789abcdef01234567\0\0s\0"}
+  - {id: log-lines, family: git-log, kind: "newline-ended records (no -z)", text: "0123456789abcdef0123456789abcdef01234567\089abcdef0123456789abcdef0123456789abcdef\0s\n"}
+  - {id: log-cut, family: git-log, kind: "no NUL after the last field", text: "0123456789abcdef0123456789abcdef01234567\089abcdef0123456789abcdef0123456789abcdef\0sub"}
+  - {id: log-short-record, family: git-log, kind: "a field missing", text: "0123456789abcdef0123456789abcdef01234567\089abcdef0123456789abcdef0123456789abcdef\0"}
+  - {id: log-extra-field, family: git-log, kind: "a field too many", text: "0123456789abcdef0123456789abcdef01234567\089abcdef0123456789abcdef0123456789abcdef\0s\0x\0"}
+  - {id: log-short-sha, family: git-log, kind: "an abbreviated commit", text: "0123456789\089abcdef0123456789abcdef0123456789abcdef\0s\0"}
+  - {id: log-upper-sha, family: git-log, kind: "upper-case hex", text: "0123456789ABCDEF0123456789ABCDEF01234567\089abcdef0123456789abcdef0123456789abcdef\0s\0"}
+  - {id: log-order, family: git-log, kind: "the subject first", text: "s\00123456789abcdef0123456789abcdef01234567\089abcdef0123456789abcdef0123456789abcdef\0"}
+  # --- git-exit: git-merge-base(1) --is-ancestor (m7-toolfix20a) ---
+  - {id: exit-0, family: git-exit, kind: "0: an ancestor", text: "0"}
+  - {id: exit-1, family: git-exit, kind: "1: not an ancestor", text: "1"}
+  - {id: exit-2, family: git-exit, kind: "2", text: "2"}
+  - {id: exit-128, family: git-exit, kind: "128: a bad revision", text: "128"}
+  - {id: exit-129, family: git-exit, kind: "129: a usage error", text: "129"}
+  - {id: exit-signal, family: git-exit, kind: "-9: killed (subprocess's negative status)", text: "-9"}
+  # --- git-tree: git-ls-tree(1) -z (m7-toolfix20a) ---
+  - {id: tree-none, family: git-tree, kind: "no entry (empty output)", text: ""}
+  - {id: tree-blob, family: git-tree, kind: "a file", text: "100644 blob 0123456789abcdef0123456789abcdef01234567\ta.c\0"}
+  - {id: tree-link, family: git-tree, kind: "a submodule after a symlink", text: "120000 blob 0123456789abcdef0123456789abcdef01234567\tl\0160000 commit 89abcdef0123456789abcdef0123456789abcdef\tsub\0"}
+  - {id: tree-tree, family: git-tree, kind: "a folder", text: "040000 tree 0123456789abcdef0123456789abcdef01234567\td\0"}
+  - {id: tree-odd-path, family: git-tree, kind: "a path with a tab and a newline", text: "100644 blob 0123456789abcdef0123456789abcdef01234567\ta\tb\nc\0"}
+  - {id: tree-lines, family: git-tree, kind: "newline-ended (no -z)", text: "100644 blob 0123456789abcdef0123456789abcdef01234567\ta.c\n"}
+  - {id: tree-cut, family: git-tree, kind: "no NUL at the end", text: "100644 blob 0123456789abcdef0123456789abcdef01234567\ta.c"}
+  - {id: tree-long, family: git-tree, kind: "the --long form (a size column)", text: "100644 blob 0123456789abcdef0123456789abcdef01234567      12\ta.c\0"}
+  - {id: tree-name-only, family: git-tree, kind: "the --name-only form", text: "a.c\0"}
+  - {id: tree-no-path, family: git-tree, kind: "an empty path", text: "100644 blob 0123456789abcdef0123456789abcdef01234567\t\0"}
+  - {id: tree-short-oid, family: git-tree, kind: "an abbreviated object", text: "100644 blob 0123456789\ta.c\0"}
+  - {id: tree-type, family: git-tree, kind: "an unknown type", text: "100644 tag 0123456789abcdef0123456789abcdef01234567\ta.c\0"}
+  - {id: tree-empty-record, family: git-tree, kind: "an empty record", text: "\0"}
+  # --- git-stage: git-ls-files(1) --stage -z (m7-toolfix20a) ---
+  - {id: stage-none, family: git-stage, kind: "no entry (empty output)", text: ""}
+  - {id: stage-0, family: git-stage, kind: "a merged file", text: "100644 0123456789abcdef0123456789abcdef01234567 0\ta.c\0"}
+  - {id: stage-3, family: git-stage, kind: "a conflict stage", text: "100644 0123456789abcdef0123456789abcdef01234567 3\ta.c\0"}
+  - {id: stage-odd-path, family: git-stage, kind: "a path with a tab", text: "100755 0123456789abcdef0123456789abcdef01234567 0\ta\tb\0"}
+  - {id: stage-4, family: git-stage, kind: "no such stage", text: "100644 0123456789abcdef0123456789abcdef01234567 4\ta.c\0"}
+  - {id: stage-tag, family: git-stage, kind: "the -t form (a tag column)", text: "H 100644 0123456789abcdef0123456789abcdef01234567 0\ta.c\0"}
+  - {id: stage-path-only, family: git-stage, kind: "the form without --stage", text: "a.c\0"}
+  - {id: stage-cut, family: git-stage, kind: "no NUL at the end", text: "100644 0123456789abcdef0123456789abcdef01234567 0\ta.c"}
+  # --- git-remote: git-ls-remote(1) (m7-toolfix20a) ---
+  - {id: remote-none, family: git-remote, kind: "no ref (empty output)", text: ""}
+  - {id: remote-two, family: git-remote, kind: "HEAD and a branch", text: "0123456789abcdef0123456789abcdef01234567\tHEAD\n0123456789abcdef0123456789abcdef01234567\trefs/heads/master\n"}
+  - {id: remote-peeled, family: git-remote, kind: "a peeled tag", text: "0123456789abcdef0123456789abcdef01234567\trefs/tags/v1^{}\n"}
+  - {id: remote-symref, family: git-remote, kind: "a --symref line", text: "ref: refs/heads/master\tHEAD\n"}
+  - {id: remote-space, family: git-remote, kind: "a space for the tab", text: "0123456789abcdef0123456789abcdef01234567 HEAD\n"}
+  - {id: remote-no-ref, family: git-remote, kind: "no ref", text: "0123456789abcdef0123456789abcdef01234567\t\n"}
+  - {id: remote-cut, family: git-remote, kind: "no newline at the end", text: "0123456789abcdef0123456789abcdef01234567\tHEAD"}
 parsers:
   flowreport.parse_ct:
     spec: "git-log(1) PRETTY FORMATS %ct: one decimal integer (UNIX seconds), 1-12 ASCII digits; the caller strips the line"
@@ -335,3 +419,110 @@ parsers:
       rev-tilde-arabic: "a sha, a refname"
       rev-tilde-exponent: "a sha, a refname"
       rev-tilde-negative: "a sha, a refname"
+  gitrec.name_status:
+    spec: "git-diff(1) --name-status -z: status [score] NUL path NUL [path NUL]; the score is three digits"
+    families: [git-name-status]
+    accept:
+      ns-none: []
+      ns-add: [["A", null, null, "a.c"]]
+      ns-delete: [["D", null, "a.c", null]]
+      ns-modify: [["M", null, "a.c", "a.c"]]
+      ns-type: [["T", null, "a.c", "a.c"]]
+      ns-rename: [["R", 100, "a.c", "b.c"]]
+      ns-rename-low: [["R", 0, "a.c", "b.c"]]
+      ns-copy: [["C", 75, "a.c", "b.c"]]
+      ns-mixed: [["M", null, "m", "m"], ["R", 87, "a", "b"], ["A", null, null, "n"]]
+      ns-odd-path: [["M", null, "a\t\"b\nc", "a\t\"b\nc"]]
+    refuse:
+      ns-lines: "cut off"
+      ns-lines-nul: "unknown status"
+      ns-score-over: "unknown status"
+      ns-score-short: "unknown status"
+      ns-score-long: "unknown status"
+      ns-score-none: "unknown status"
+      ns-score-word: "unknown status"
+      ns-score-arabic: "unknown status"
+      ns-modify-scored: "unknown status"
+      ns-lower: "unknown status"
+      ns-unmerged: "unknown status"
+      ns-unknown: "unknown status"
+      ns-combined: "unknown status"
+      ns-empty-record: "unknown status"
+      ns-cut: "cut off"
+      ns-no-path: "without its 1 path"
+      ns-one-path: "without its 2 path"
+      ns-empty-path: "without its 1 path"
+      ns-extra: "unknown status"
+  gitrec.log_records:
+    spec: "git-log(1) -z --format=%H%x00%P%x00%s: three NUL-ended fields a commit"
+    families: [git-log]
+    accept:
+      log-none: []
+      log-one: [["0123456789abcdef0123456789abcdef01234567", "89abcdef0123456789abcdef0123456789abcdef", "subject"]]
+      log-two: [["0123456789abcdef0123456789abcdef01234567", "89abcdef0123456789abcdef0123456789abcdef", "s"], ["89abcdef0123456789abcdef0123456789abcdef", "", "root"]]
+      log-merge: [["0123456789abcdef0123456789abcdef01234567", "89abcdef0123456789abcdef0123456789abcdef 0123456789abcdef0123456789abcdef01234567", "m"]]
+      log-tab-subject: [["0123456789abcdef0123456789abcdef01234567", "89abcdef0123456789abcdef0123456789abcdef", "a\tb"]]
+      log-empty-subject: [["0123456789abcdef0123456789abcdef01234567", "89abcdef0123456789abcdef0123456789abcdef", ""]]
+      log-sha256: [["0123456789abcdef0123456789abcdef012345670123456789abcdef01234567", "", "s"]]
+    refuse:
+      log-lines: "cut off"
+      log-cut: "cut off"
+      log-short-record: "not a multiple of 3"
+      log-extra-field: "not a multiple of 3"
+      log-short-sha: "full commit sha"
+      log-upper-sha: "full commit sha"
+      log-order: "full commit sha"
+  gitrec.ancestor:
+    spec: "git-merge-base(1) --is-ancestor: status 0 true, 1 false, another non-zero status an error"
+    families: [git-exit]
+    accept:
+      exit-0: true
+      exit-1: false
+    refuse:
+      exit-2: "exited 2"
+      exit-128: "exited 128"
+      exit-129: "exited 129"
+      exit-signal: "exited -9"
+  gitrec.tree_entries:
+    spec: "git-ls-tree(1) -z: mode SP type SP object TAB file NUL"
+    families: [git-tree]
+    accept:
+      tree-none: []
+      tree-blob: [["100644", "blob", "0123456789abcdef0123456789abcdef01234567", "a.c"]]
+      tree-link: [["120000", "blob", "0123456789abcdef0123456789abcdef01234567", "l"], ["160000", "commit", "89abcdef0123456789abcdef0123456789abcdef", "sub"]]
+      tree-tree: [["040000", "tree", "0123456789abcdef0123456789abcdef01234567", "d"]]
+      tree-odd-path: [["100644", "blob", "0123456789abcdef0123456789abcdef01234567", "a\tb\nc"]]
+    refuse:
+      tree-lines: "cut off"
+      tree-cut: "cut off"
+      tree-long: "not `mode type"
+      tree-name-only: "not `mode type"
+      tree-no-path: "not `mode type"
+      tree-short-oid: "not `mode type"
+      tree-type: "not `mode type"
+      tree-empty-record: "not `mode type"
+  gitrec.stage_entries:
+    spec: "git-ls-files(1) --stage -z: mode SP object SP stage TAB file NUL"
+    families: [git-stage]
+    accept:
+      stage-none: []
+      stage-0: [["100644", "0123456789abcdef0123456789abcdef01234567", 0, "a.c"]]
+      stage-3: [["100644", "0123456789abcdef0123456789abcdef01234567", 3, "a.c"]]
+      stage-odd-path: [["100755", "0123456789abcdef0123456789abcdef01234567", 0, "a\tb"]]
+    refuse:
+      stage-4: "not `mode oid stage"
+      stage-tag: "not `mode oid stage"
+      stage-path-only: "not `mode oid stage"
+      stage-cut: "cut off"
+  gitrec.remote_refs:
+    spec: "git-ls-remote(1): object TAB ref LF"
+    families: [git-remote]
+    accept:
+      remote-none: []
+      remote-two: [["0123456789abcdef0123456789abcdef01234567", "HEAD"], ["0123456789abcdef0123456789abcdef01234567", "refs/heads/master"]]
+      remote-peeled: [["0123456789abcdef0123456789abcdef01234567", "refs/tags/v1^{}"]]
+    refuse:
+      remote-symref: "not `oid TAB ref`"
+      remote-space: "not `oid TAB ref`"
+      remote-no-ref: "not `oid TAB ref`"
+      remote-cut: "cut off"
