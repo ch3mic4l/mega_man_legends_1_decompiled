@@ -250,6 +250,52 @@ not occur in the two frames and are out of scope until V4 to V6.
 flipped in the Vulkan VRAM after a flat triangle. That run must count exactly 1 differing pixel in the exact classes and
 end with exit status 1; otherwise the target fails.
 
+## Framebuffer census
+
+The census half of V11 (m7-fbcensus20a; study R1 (c)): where does the game use the picture itself as a texture, copy it, read it
+back or upload over it? At a scale above 1 each such place breaks unless the renderer knows it.
+
+**How it is taken.** `src/pc/gpu/fbcensus.c` is a developer hook at the software GPU's input (an observer beside the capture tap of
+`gpu_soft`; nothing is installed unless the environment names a folder, `PC_FBCENSUS_DIR`). It sees every GP0 command and GP1 word
+before it runs and keeps the "picture": the display rectangle now and the one before, and the areas drawn to in this frame and the
+last (the drawing area in force at each primitive, each fill, each copy's destination). It records six classes: `TEX` (a textured
+primitive whose sampled texel box overlaps the picture), `TEXPAGE` (only its 256-texel page does), `CLUT` (its palette row does),
+`COPY` (every GP0 80h), `READ` (every GP0 C0h) and `UPLOAD` (a GP0 A0h over the picture), each with the frame, the pass, the stage,
+the command byte, the areas and who built it: the packet's address for an ordering-table packet, the call chain for a command sent
+directly. `tools/pc/vk_fbcensus.py merge` reads one table per replay of `config/release_milestones.yaml`, checks every field, names
+the builders and prints the coverage and a `GAP:` line for whatever it could not read as clean; `report` groups the rows into cases.
+
+**The run** (MJS 261222-012150-8fec8e at `b1176e2cd5`: `PC_FBCENSUS_DIR=... tools/pc/release_check.py --jobs 8`, then `merge` and `report`):
+371 of the 373 replays gave a table: 9,656,061 frames, 6,054,546,520 GP0 commands, 5,862,167,604 textured primitives,
+20,013,283 uploads, 2,909,938 VRAM copies, 0 VRAM reads, 9,559,486 fills. Rows (occurrences): `TEX` 576,570 (16,086,930), `TEXPAGE` 8,010
+(130,466,089), `CLUT` 20 (4,470), `COPY` 20,442 (2,909,938), `READ` 0, `UPLOAD` 0; no row was dropped and no frame had more drawn
+areas than the hook keeps (`dropped=0`, `area_over=0` in all 371). `merge` ended with 211 `GAP:` lines: 2 replays without a table
+(limit 3), and 209 whose head list of distinct drawing areas is cut at 32 entries (`seen_over`: the list is a summary only, the
+detection does not read it, but the list of drawn areas printed for those replays is not complete).
+
+**Limits.** (1) The builder of an ordering-table packet is its address, and every case found lies in a frame's primitive buffer, so
+the table below names the functions from the code (the only callers of `SetDrawMove`, the one writer of a 15-bit page word that
+points at a display buffer), not from the hook. (2) A box is cut at the VRAM edge and at U or V 255 (no wrap is followed), and under
+a texture window the whole page stands for the box. (3) The census covers what the replays visit: all 31 stages (0 to 30) were
+visited; `long-play` (the replay ran past the check's 1,800 s with the census on) and `support-continue-save3` (its parent
+`support-save2` failed its card check in the census run; the parent's own table was written and is counted) gave no table. The hook records
+the stage, not the screen, so coverage by screen is only what the replay list says (title, the options menu, pause, shops, save and
+Continue, game over, the ending and the epilogue of stage 30 are in it); whether the map, the status and item screens and each movie
+were on screen is not measured.
+
+### The cases, and what the renderer must do
+
+| What a player sees | Where (census) | Built by | Size in VRAM | At scale 2 and 4 |
+|---|---|---|---|---|
+| Moving surfaces of five stages (water and the like): a texture strip rotated a few rows per frame | stages 9, 11, 14, 17 and 20: 2,909,938 `COPY` (GP0 80h from the ordering table, `DR_MOVE`), each strip in two parts (the wrap); source and destination both in texture pages (x 320 to 895, y 256 to 511), never in a display buffer. The `TEX` and `TEXPAGE` rows with target `drawn` or `drawn-last` (146,176,277 occurrences, polygons 24h, 26h, 2Ch, 2Eh) are the polygons that sample those strips in the frame of the copy or the next | `Stg_vram_strip_scroll` (`src/ovl/st09/sprite_fx.c`, `st0e/switches_and_objects.c`, `st11/vram_strip_scroll.c`, `st14/boss_and_lake_group.c`), `Stg_scroll_vram_strips` (`st0b/lake_encounter.c`) | strips 8 or 16 wide, 1 to 64 high | **Scale the copy.** The copy runs in the scaled VRAM image, N times each coordinate and size, in stream order: a polygon later in the same ordering table samples the moved strip, so the copy image must be brought up to date after it (`tex_sync`). Texels there were uploaded as N x N blocks, so the scaled copy is exact. This is V6's copy (GP0 80h) with one rule added: source and destination may overlap (a strip moves inside its own column), so the copy goes through the second image, never in place |
+| The round distortion of the scene in the last stage (a lens over the picture: eleven rings of sixteen quads) | stage 26: 376,696 `TEX` and 46 `TEXPAGE` occurrences (7 replays), polygon 2Ch on the 15-bit pages 100h, 101h, 110h and 111h (x 0 or 64, y 0 or 256), target `display-last`: the buffer being drawn, sampled while it is drawn | `Effect_draw_radial_mesh` (`src/main/world_draw.c`), called by `Scene_draw_step` for each live record of pool class 60 | up to 320 x 240 of the draw buffer per frame, 176 quads | **Special case, small.** The texel fetch already reads the copy image, which is brought up to date before a textured primitive, so the picture drawn so far is there at scale N. Two things to add: the page word must count as "reads the draw buffer" even when batching (V14) would put the quads in one draw with the scene, and the fetch must sample between PS1 pixels (V9's sampling for 3D) or the lens shows the scaled picture in PS1-pixel blocks |
+| Nothing known (a palette inside the picture) | stage 30 (the ending): 4,470 polygons 2Ch on page 1Dh whose palette word is 4 or 5: 16 entries at (64, 0) or (80, 0), line 0 of the first display buffer | not identified (a primitive buffer packet; no upload wrote a palette there in these replays) | 16 x 1 | **Read at scale 1, and look first.** A palette entry is fetched at N times its PS1 coordinate (the top-left sample), which is what the shader does today; that equals the PS1's value only where the line was uploaded or drawn flat. V11 finds the builder and decides whether these polygons show at all (texels of index 0 are transparent) before anything is built for it |
+| Screen fades | no case: the fade is untextured semi-transparent polygons; its draw-mode packets carry a 15-bit page word (`GetTPage(2, ...)`, `src/main/game.c`, `src/main/cd_loader.c`) but no primitive samples it | `Fade_overlay_draw_modes` | - | **Nothing** (blending reads the scaled picture already, V2) |
+| Wipes, reflections, the pause picture, the map | no case in any replay read: no `READ` at all (the game's C never calls `StoreImage` or `MoveImage`), no `UPLOAD` over a display buffer or a drawn area, no `COPY` from or to a display buffer | - | - | **Nothing**, as far as the replays go (limit 3) |
+
+**For V6 and V9.** VRAM reads by the CPU (GP0 C0h) do not occur, so `gpu_vk_read_vram`'s top-left sample is a debug path only; an
+upload never lands on the picture, so no upload has to be merged with scaled drawing.
+
 ## What R1 must keep open
 
 For FSR 2.3 / 3.1 (study U2) and for 60 FPS drawing by interpolation (GPU-Q5b: the game's logic stays at 30):
@@ -301,7 +347,7 @@ their owned files do not overlap. All renderer code stays under `src/pc/gpu/vk/`
 | V8 | The sink switch: the game's stream goes to the chosen renderer; frame start and end; the software GPU keeps running beside it in a debug mode ("shadow") for live comparison | `src/pc/gpu/gpu_select.c` (new), `src/pc/features/renderer_opt.c` (new) | V7 | the game is playable on the Vulkan renderer at N = 1 |
 | V9 | Scale N > 1 in play: uploads and readbacks at scale, texture sampling between PS1 pixels (nearest for 2D, option for 3D), the 2D / 3D tag per primitive | `gpu_vk.c`, `shaders/prim.*` | V8 | N = 2, 4 in play; text and menus pixel-sharp (GPU-Q2) |
 | V10 | The frame's primitive list kept across the flip (item 4 above), no behaviour change | `src/pc/gpu/vk/framelist.c` (new), `gpu_vk.c` (batcher) | V8 | harness unchanged; the list of two frames can be replayed in a test |
-| V11 | Framebuffer effects: capture a stage, list every textured primitive whose page overlaps a display buffer (study R1 (c), "not checked"), make the cases work at N > 1 | `gpu_vk.c` (texture sync), a census script `tools/pc/vk_fbcensus.py` (new) | V9 | the census in this note; each case right at N = 2 |
+| V11 | Framebuffer effects at N > 1, from the census ("Framebuffer census" above; the census itself is done, m7-fbcensus20a). (1) The texture-strip copies: V6's copy through the second image, a test with an overlapping source and destination, the five stages' strips equal to `gpu_soft` at N = 1 and the same picture at N = 2 and 4 (0.3 day). (2) The radial mesh of stage 26: the draw buffer as a 15-bit texture, sampled between PS1 pixels, never batched with what it reads (0.4 day). (3) The ending's palette in line 0 of the picture: find the builder (a write watch on the packet, or the census row's pass in a capture), decide (0.2 day). (4) Rerun the census when a replay of a screen not yet visited exists (0.1 day) | `gpu_vk.c` (texture sync), `src/pc/gpu/vk/copy.c` (with V6), `tools/pc/vk_fbcensus.py` | V6, V9 | each case of the census table right at N = 2 and 4 against `gpu_soft` scaled up; the census has no `GAP:` line that hides a case |
 | V12 | Options in the game's menu: renderer, scale, fullscreen and resolution | `src/pc/features/renderer_opt.c`, the option table rows | V8, the options-menu task | options change between frames without a restart where possible |
 | V13 | Windows: MinGW compile and link with `MML_VK=1`, the notice in the Windows package, a run on the Windows PC by the orchestrator | `tools/pc/win/configure_win.py` (the M11 block), `tools/pc/win/win_check.sh`, `docs/pc-windows.md` | V7 | `make win` with the renderer; first frame on the Windows PC |
 | V14 | Speed and layouts: optimal image layouts instead of GENERAL, fewer copies between the two VRAM images, one submit per frame | `gpu_vk.c` | V8 | frame time at N = 4 on the user's machine on record |
