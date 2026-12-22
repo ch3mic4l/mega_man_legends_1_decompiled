@@ -45,11 +45,11 @@ and nm). The two generators run on the Windows build's own COFF objects (depende
 | `pc_functest` | Linux-only | decided: Linux-only (user 2026-12-01); C equivalence does not depend on the host platform |
 | `pc_gputest.exe`, `pc_gpusoft.exe` | yes | **PASS (384 / 5133 checks)** |
 | `pc_xatest.exe`, `pc_xaplay.exe --dummy` | yes | **PASS (286 checks / 10 sectors, 80640 bytes)**; synthetic XA only |
-| `pc_padtest.exe`, `pc_padinput.exe` | yes | **PASS (211611 / 410 checks)**; dummy video, virtual pad |
+| `pc_padtest.exe`, `pc_padinput.exe` | yes | **PASS (211611 / 61911 checks)**; dummy video, virtual pad |
 | `pc_libgtetest.exe`, `pc_sndtest.exe` | yes | **PASS (29975 / 2936 checks)**; fatal and negative-access child controls run |
-| `pc_winpathstest.exe` | yes | **PASS (568 checks)**; included in `--tests` |
-| `pc_cdtest.exe`, `pc_videotest.exe` | yes | **FAIL**: filesystem/CUE cases; dependencies 26 and 27 below; assertions retained |
-| `pc_cardtest` | deferred | owned by the active wincard1 task (dependency 17); excluded here |
+| `pc_winpathstest.exe` | yes | **PASS (583 checks)**; included in `--tests` |
+| `pc_cdtest.exe`, `pc_videotest.exe` | yes | **FAIL** (13 or 14 of 35370, 14 of 248): filesystem/CUE cases; dependencies 26 and 27 below; assertions retained |
+| `pc_cardtest.exe` | yes | **PASS (10193 checks)**, 162 of them the Windows card host's (`win-cardhost`); included in `--tests` since m7-win20a |
 | `pc_cdcheck.exe`, `pc_xacheck.exe`, `pc_datacheck.exe` | yes | input-driven diagnostic tools, outside `--tests`; no native correctness claim |
 | `pc_santest` | Linux sanitizer build | deliberate ASan/UBSan faults, excluded from the ordinary Windows build |
 
@@ -389,11 +389,11 @@ Two WAV SIGTERM cases are named skips (dependency 17's Windows card host has no 
 cases run. `pc_threadtest` has no skips. The following failures remain measured attempts, not passes:
 
 - Dependency 26: `pc_cdtest` rejects a drive-absolute CUE FILE (`cdtest.c:517`); EXE/RAM-hash cases require real symlink/hard-link
-  creation and link metadata (`exetest.c:661-693,761-767`), host-mode denial (`734-742`) and an output-open investigation (`718`).
+  creation and link metadata (`exetest.c:661-693,761-767`), host-mode denial (`736-742`) and an output-open investigation (`718`).
   The POSIX shim deliberately refuses link creation and does not implement POSIX directory permissions. Repeated runs may also
-  encounter a directory left by the permission control; the retained report lists the exact run's failure count.
-- Dependency 27: `pc_videotest` hard-link preservation/refusal (`408-410,607-621`) and symbolic-link controls (`420,594-600`)
-  still fail because POSIX link creation is unsupported. Frame-target publication checks (`566,359,412`) pass after winpaths1fix1;
+  encounter a directory left by the permission control (`734`: 13 failures in a fresh folder, 14 in a used one; m7-win20a).
+- Dependency 27: `pc_videotest` hard-link preservation/refusal (`444-446,643-657`) and symbolic-link controls (`456,630-636`)
+  still fail because POSIX link creation is unsupported (line numbers and count, 14 of 248, at m7-win20a). Frame-target publication checks (`566,359,412`) pass after winpaths1fix1;
   the measured correction is recorded above. Dummy SDL rendering and input checks execute in that run.
 
 `pc_functest` is an authorized Linux-only exclusion; `pc_santest` is the deliberate-fault Linux sanitizer control. The three diagnostic
@@ -479,3 +479,17 @@ old registration order. The after-install variant preserves lazy CRT registratio
 inside install: a scratch old-order binary on the native PC timed out after
 5000 ms with `exit=998 saved=0`; the fixed order exited `129 saved=1`. The fixed
 fixture passed 10180 checks (149 host checks), all on invented card images.
+
+## 2.0's cards, settings and input on the PC (m7-win20a, 2026-12-21)
+
+Run natively at `e0134dab17`, programs built for the task's own folders:
+
+- `run_remote.py --tests`: 16 of the 18 programs pass, the memory cards (`pc_cardtest`) and the input layer (`pc_padinput`) among them;
+  `pc_cdtest` and `pc_videotest` fail only in the cases of dependencies 26 and 27.
+- `run_remote.py --game`: the 3000-frame RAM hash log is identical to Linux's.
+- `player20_run.py`, with the developer and with the release program: 30 checks pass. A 2.0 card appears beside a 1.0 card, the 1.0 file's
+  hash stays the same, a second start does not import again, and a read-only, missing, busy or wrong-size 1.0 card behaves as
+  `docs/playing.md` says. Settings, both cards and the disc work in folders with a space and letters outside ASCII.
+
+Letters outside the PC's own code page failed before `utf8.manifest`. The real 1.0.1 program beside 2.0 (`--old`) is a separate check: the
+runs above were made without it. Not covered: a pad in the hand, the launcher window, a CUE disc named by a `\` or drive path.
