@@ -956,7 +956,8 @@ def wait_dead(pid, secs=60):
 
 
 def test_a_timeout_kills_a_descendant_that_ignores_term_after_the_leader_exited(tmp_path, monkeypatch):
-    # the leader dies of SIGTERM at once; its descendant ignores SIGTERM (armed before it says ready) and would live on 60 s
+    # the leader dies of SIGTERM at once; its descendant ignores SIGTERM (armed before it says ready) and would live on 600 s,
+    # far longer than wait_dead waits: a descendant that ends by itself in that time would hide a stop of the leader only
     ready = tmp_path / "ready"
     ready_clock.install(monkeypatch, game_run, ready_clock.published(ready, 2))
     ok, msg = game_run.run(script(tmp_path, READY_HOLDOUT), 0.5, tmp_path / "log", [str(ready)], grace=0.3)
@@ -971,7 +972,7 @@ def test_a_timeout_kills_a_descendant_that_ignores_term_after_the_leader_exited(
 
 def test_a_descendant_left_behind_by_a_normal_exit_is_killed_too(tmp_path):
     pidfile = tmp_path / "pid"
-    body = "(trap '' TERM; exec sleep 60) &\necho $! > \"$1\"\nexit 0\n"
+    body = "(trap '' TERM; exec sleep 600) &\necho $! > \"$1\"\nexit 0\n"
     ok, msg = game_run.run(script(tmp_path, body), 120, tmp_path / "log", [str(pidfile)], grace=0.3)
     pid = int(pidfile.read_text())
     try:
@@ -988,13 +989,13 @@ def test_a_descendant_left_behind_by_a_normal_exit_is_killed_too(tmp_path):
 # (the guard comes before the program starts) and the descendant is armed
 LEADER = 'echo $$ > "$1.leader.tmp"; mv "$1.leader.tmp" "$1.leader"\n'
 READY_HOLDOUT = LEADER + """
-(trap '' TERM; echo "$$ $(exec sh -c 'echo $PPID')" > "$1.tmp"; mv "$1.tmp" "$1"; exec sleep 60) &
+(trap '' TERM; echo "$$ $(exec sh -c 'echo $PPID')" > "$1.tmp"; mv "$1.tmp" "$1"; exec sleep 600) &
 wait
 """
 # the same, but readiness is never published: the descendant only records its own pid in "$1.desc" (by rename, after its TERM trap is
 # installed; `$$` inside the subshell would be the leader's pid, so the real one is read the way READY_HOLDOUT does)
 NEVER_READY_HOLDOUT = LEADER + """
-(trap '' TERM; echo "$(exec sh -c 'echo $PPID')" > "$1.desc.tmp"; mv "$1.desc.tmp" "$1.desc"; exec sleep 60) &
+(trap '' TERM; echo "$(exec sh -c 'echo $PPID')" > "$1.desc.tmp"; mv "$1.desc.tmp" "$1.desc"; exec sleep 600) &
 wait
 """
 
@@ -1008,7 +1009,7 @@ def wait_for_file(path, proc, secs=ready_clock.GUARD):
 
 def start_runner(prog, ready, rel_log):
     # the runner is a process of its own, in its own session: a signal to it never reaches pytest
-    return subprocess.Popen([sys.executable, str(ROOT / "tools" / "pc" / "game_run.py"), "--program", str(prog), "--timeout", "60",
+    return subprocess.Popen([sys.executable, str(ROOT / "tools" / "pc" / "game_run.py"), "--program", str(prog), "--timeout", "600",
                              "--log", rel_log, "--", str(ready)],
                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
 

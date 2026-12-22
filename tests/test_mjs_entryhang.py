@@ -213,7 +213,9 @@ def test_a_blocked_rm_holding_the_scratch_is_bounded(tmp_path):
 
 
 # Bash reads $BASH_ENV first. `end` is bounded_rm's own deadline (a caller's local is visible here); its loop looks at $SECONDS after each read.
-ENTRY_CLOCK = """read() {{
+# The entry runs under `set -u`: the count is set here.
+ENTRY_CLOCK = """reads_=0
+read() {{
     if [[ -n ${{end:-}} && ! -e {up} ]]; then
         : "${{stood:=$SECONDS}}"
         if ((++reads_ < {reads})); then SECONDS=$stood; else echo "{never}" >&2; fi
@@ -223,18 +225,20 @@ ENTRY_CLOCK = """read() {{
 """
 
 
-def test_continuous_rm_output_cannot_extend_the_cleanup_deadline(tmp_path):
+@pytest.mark.parametrize('late', [0, 4])   # 4: the rm's first word comes after the whole deadline
+def test_continuous_rm_output_cannot_extend_the_cleanup_deadline(tmp_path, late):
     # Keep each line inside the 0.2 s read timeout. Bound the buggy path too.
     # The deadline is the entry's own $SECONDS: until the fake rm has written its third line the clock below stands still, then it runs.
     up = tmp_path / 'rm-up'
-    env = fake_rm(tmp_path, f'for i in 1 2 3; do echo rm-error >&2; done; : > {up}\n'
+    env = fake_rm(tmp_path, f'sleep {late}; for i in 1 2 3; do echo rm-error >&2; done; : > {up}\n'
                             'while :; do echo rm-error >&2; sleep 0.05; done\n')
     clock = tmp_path / 'clock.sh'
     clock.write_text(ENTRY_CLOCK.format(up=up, reads=int(ready_clock.GUARD / 0.05), never=ready_clock.NEVER))
     res, _, _ = run(tmp_path, 'exit 5', env=dict(env, MML_ENTRY_CLEANUP_SECS='2', BASH_ENV=str(clock)),
                     timeout=2 * ready_clock.GUARD)
     assert ready_clock.NEVER not in res.stderr, res.stderr[-2000:]
-    assert up.exists() and time.time() - up.stat().st_mtime < 30
+    assert up.exists(), res.stderr[-2000:]
+    assert time.time() - up.stat().st_mtime < 30
     assert res.returncode == 5, res.stderr
     assert res.stderr.count('rm-error') > 1
     assert "MJS GAP: cleanup: removing the work tree did not finish within 2s; exiting with the command's rc" in res.stderr
