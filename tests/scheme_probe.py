@@ -29,6 +29,11 @@ def install():
     if not os.environ.get("MJS_JOB_ID"):
         raise RuntimeError("requires disposable job clone")
     main = "src/pc/game/pc_main.c"
+    # The normal headless main has no SDL dependency. Give the probe the
+    # same installed headers and build ordering as the SDL input tests.
+    flags = '(["-DPC_GAME_LAUNCHER"] if with_launcher else []))'
+    splice("tools/pc/configure_pc.py", flags,
+           flags[:-1] + ' + [f"-I{sdl_install}/include"], order_only=sdl_stamp[1])')
     hook = "static void on_input_pass(const PcPassEvent *ev) {"
     splice(main, hook, '#include "../../../tests/scheme_probe.h"\n' + hook)
     where = "    if (trace_state) {\n        static int last_main"
