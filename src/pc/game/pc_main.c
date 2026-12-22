@@ -195,6 +195,7 @@
 #include "../features/settings/settings_import.h"
 #include "../features/version/version.h"
 #include "../features/fast_loading/fast_loading.h"
+#include "../features/fix_flicker/fix_flicker.h"
 #include "../features/fsr1/fsr1.h"
 #include "../features/input/input.h"
 #include "../features/skip/skip.h"
@@ -416,6 +417,7 @@ static void start_options(const PcUserConfig *config, const int given[PC_OPT_COU
         pc_option_set(PC_OPT_FAST_LOADING, 0);
     }
     pc_fsr1_install();
+    pc_fix_flicker_install();
     pc_option_on_change(PC_OPT_MASH_TEXT, on_mash_option);
     pc_option_start();
     for (int i = 0; i < PC_OPT_COUNT; i++) {

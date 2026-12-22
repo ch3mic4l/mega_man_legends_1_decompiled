@@ -73,6 +73,18 @@ def test_a_wall_torn_by_the_drawing_offset(program, tmp_path):
 
 
 @needs_build
+def test_fix_flicker_ends_the_tearing_and_nothing_else(program, tmp_path):
+    """With the option on the torn wall is out of sight and nothing flickers; a scene without such a wall has the same log and picture."""
+    log = play(program, tmp_path, "wrap", "fixed")
+    assert not log.flicks and all(p["wrap_prims"] == p["dropped_size"] == p["holes"] == 0 for p in log.passes if p["pass"] >= 5)
+    for scene in ("steady", "order", "size", "shade"):
+        out = [subprocess.run([str(program), scene, str(tmp_path / name), *more], capture_output=True, text=True, timeout=60).stdout
+               for name, more in (("off", []), ("on", ["fixed"]))]
+        assert out[0].startswith("vram ") and out[0] == out[1]
+        assert (tmp_path / "off").read_text() == (tmp_path / "on").read_text()
+
+
+@needs_build
 def test_motion_is_not_flicker(program, tmp_path):
     log = play(program, tmp_path, "steady")
     assert {f.cause for f in log.flicks} <= {"moved"}

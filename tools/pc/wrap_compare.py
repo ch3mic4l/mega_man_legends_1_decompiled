@@ -1,0 +1,257 @@
+#!/usr/bin/env python3
+"""The option "Fix flicker" against the original drawing (docs/design-2.0/flicker.md, F4). Builds pc_game and links tools/pc/wrap_probe.c into a
+private copy, which draws every word the game sends a second time with the fix and compares the two VRAMs after each pass.
+
+    .venv/bin/python tools/pc/wrap_compare.py long [--base REV] [--jobs N]    the three long captures of flicker.md
+    .venv/bin/python tools/pc/wrap_compare.py all [--jobs N]                  every replay of the release check
+    .venv/bin/python tools/pc/wrap_compare.py sheet REPLAY FIRST:LAST FILE    a picture sheet: two passes in a row, option off and on
+
+long: off, on and (--base) at REV: the RAM and the VRAM hashed after every pass; the capture's `wrap` counts with the option on; the pixels
+that differ. all: the same with one hash per replay, and the release check's facts with the option on. A primitive that paints a pixel only
+with the fix is listed (NEW), and so is a changed pixel no wrapped primitive touched (OTHER). `sheet` takes the pass of the span with the most
+changed pixels. Needs the disc; heavy: an MJS job. --base needs a clean tree and puts it back. Exit 1 when a check fails."""
+import argparse
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
+import os
+from pathlib import Path
+import re
+import shutil
+import struct
+import subprocess
+import sys
+import zlib
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT / 'tools'), str(ROOT / 'tools/pc')]
+from pc import release_check as release  # noqa: E402
+import flicker_report  # noqa: E402
+
+WORK = ROOT / 'build/pc/wrap'
+PROBE = ROOT / 'build/pc/wrap_probe'
+DISC = 'disks/us/MEGAMAN_LEGENDS.chd'
+ON = ['--option', 'graphics.fix_flicker=on']
+LONG = {'newgame': ('config/pc_frame_newgame.press', 6000), 'kattelox': ('config/pc_play_kattelox.press', 26660),
+        'husband': ('config/pc_play_husband.press', 47715)}
+
+
+def link(target=PROBE, *flags):
+    release.build()
+    lines = subprocess.check_output(['ninja', '-f', 'build/pc/build.ninja', '-t', 'commands', 'build/pc/pc_game'], cwd=ROOT, text=True)
+    command = lines.splitlines()[-1]
+    if command.count('-o build/pc/pc_game ') != 1:
+        raise ValueError('unexpected pc_game link rule')
+    subprocess.run(['gcc', '-std=gnu17', '-O2', '-Wall', '-Wextra', '-Werror', '-DVERSION_PC', '-funsigned-char', '-fno-strict-aliasing', *flags,
+                    '-Iinclude', '-Isrc/pc/runtime', '-Isrc/pc/gpu', '-c', 'tools/pc/wrap_probe.c', '-o', 'build/pc/wrap_probe.o'], cwd=ROOT, check=True)
+    target = target.relative_to(ROOT)
+    subprocess.run(command.replace('-o build/pc/pc_game ', f'-o {target} build/pc/wrap_probe.o -Wl,--wrap=pc_hook_frame '), shell=True,
+                   cwd=ROOT, check=True)
+
+
+def play(name, out, *more, program=PROBE, frames=None, **env):
+    press, passes = LONG[name]
+    cmd = ['nice', str(program), '--chd', DISC, '--no-card1', '--no-audio', '--press-file', press, '--frames', str(frames or passes), *more]
+    p = subprocess.run(cmd, cwd=ROOT, env={**os.environ, 'WRAP_OUT': str(out), **env}, capture_output=True, text=True)
+    if p.returncode:
+        raise ValueError(f'{name}: exit {p.returncode}: {p.stderr[-400:]}')
+    return out
+
+
+def rows(path, kind):
+    """The report's lines of one kind: a dict each."""
+    found = []
+    with open(path, encoding='utf-8') as f:
+        for line in f:
+            if line.startswith(kind + ' '):
+                found.append(dict(w.split('=', 1) for w in line.split()[1:] if '=' in w) | {'text': line.strip()})
+    return found
+
+
+def end(path):
+    got = rows(path, 'END')
+    if len(got) != 1:
+        raise ValueError(f'{path}: the run did not end')
+    return got[0]
+
+
+class Checks:
+    bad = 0
+
+    def __call__(self, ok, text):
+        self.bad += not ok
+        print(f'wrap_compare: {"PASS" if ok else "FAIL"} {text}', flush=True)
+
+
+def report(check, name, path):
+    """One shadowed run: what the two drawings differ in."""
+    total, = rows(path, 'SUM')
+    check(total['other'] == '0', f'{name}: {total["passes"]} passes, {total["differ"]} differ; changed pixels: torn {total["torn"]}, moved whole '
+                                 f'{total["whole"]}, no wrapped primitive {total["other"]}')
+    for row in rows(path, 'OTHER')[:20] + rows(path, 'NEW')[:20]:
+        print('  ' + row['text'])
+    return Counter({k: int(v) for k, v in total.items() if k in ('passes', 'differ', 'torn', 'whole', 'other', 'new')})
+
+
+def kinds(paths):
+    total = {}
+    for path in paths:
+        for row in rows(path, 'KIND'):
+            _, code, family, *_ = row['text'].split()
+            total.setdefault((code, family), Counter()).update({k: int(v) for k, v in row.items() if k != 'text'})
+    print('kind family sent refused torn whole px_was px_now fresh')
+    for (code, family), c in sorted(total.items()):
+        print(code, family, *(c[k] for k in 'sent refused torn whole px_was px_now fresh'.split()))
+    return total
+
+
+def same(check, what, a, b, keys):
+    """Two runs with WRAP_HASH: equal after every pass."""
+    left, right = rows(a, 'HASH'), rows(b, 'HASH')
+    first = next((x['pass'] for x, y in zip(left, right) if any(x[k] != y[k] for k in keys)), None)
+    check(first is None and len(left) == len(right) > 0,
+          f'{what}: {" and ".join(keys)} after each of {len(left)} passes' + (f'; first difference at pass {first} ({len(right)})' if first else ''))
+
+
+def long(a, check):
+    link()
+    with ThreadPoolExecutor(max_workers=a.jobs) as pool:
+        jobs = {}
+        for name in LONG:
+            jobs[name, 'compare'] = pool.submit(play, name, WORK / f'{name}.compare', WRAP_SHADOW='on')
+            jobs[name, 'same'] = pool.submit(play, name, WORK / f'{name}.same', *ON, WRAP_SHADOW='on', WRAP_HASH='1')
+            jobs[name, 'off'] = pool.submit(play, name, WORK / f'{name}.off', WRAP_SHADOW='none', WRAP_HASH='1')
+            jobs[name, 'capture'] = pool.submit(play, name, WORK / f'{name}.capture', *ON, '--flicker-log', f'build/pc/wrap/{name}.tsv',
+                                                WRAP_SHADOW='none')
+        files = {key: job.result() for key, job in jobs.items()}
+    for name in LONG:
+        report(check, name, files[name, 'compare'])
+        control, = rows(files[name, 'same'], 'SUM')
+        check(control['differ'] == '0' and control['game_wraps'] == '0', f'{name}, option on: the game draws what the second GPU draws')
+        same(check, f'{name}, option on as off', files[name, 'off'], files[name, 'same'], ['ram'])
+        log = flicker_report.read_log(WORK / f'{name}.tsv')
+        wraps, px = sum(p['wrap_prims'] for p in log.passes), sum(p['flicker_px']['wrap'] for p in log.passes)
+        check(wraps == px == 0 and len(log.passes) >= LONG[name][1] - 1, f'{name}, capture with the option on: {len(log.passes)} passes, {wraps} '
+                                                                          f'wrapped primitives, {px} wrap pixels')
+    kinds([files[name, 'compare'] for name in LONG])
+    if a.base:
+        if subprocess.check_output(['git', 'status', '--porcelain', '--untracked-files=no'], cwd=ROOT, text=True).strip():
+            raise ValueError('--base needs a clean tree')
+        try:
+            subprocess.run(['git', 'restore', f'--source={a.base}', '--staged', '--worktree', 'src', 'include', 'config', 'tools/pc/configure_pc.py'],
+                           cwd=ROOT, check=True)
+            old = ROOT / 'build/pc/wrap_probe_base'
+            link(old, '-DWRAP_HASH_ONLY')
+            with ThreadPoolExecutor(max_workers=a.jobs) as pool:
+                base = dict(zip(LONG, pool.map(lambda name: play(name, WORK / f'{name}.base', program=old, WRAP_HASH='1'), LONG)))
+        finally:
+            subprocess.run(['git', 'restore', '--source=HEAD', '--staged', '--worktree', 'src', 'include', 'config', 'tools/pc/configure_pc.py'],
+                           cwd=ROOT, check=True)
+        for name in LONG:
+            same(check, f'{name}, option off as at {a.base[:10]}', base[name], files[name, 'off'], ['ram', 'vram'])
+
+
+def everything(a, check):
+    link()
+    fixed = ROOT / 'build/pc/wrap_probe_on'
+    fixed.write_text(f'#!/bin/sh\nexec {PROBE} "$@" {" ".join(ON)}\n')
+    fixed.chmod(0o755)
+    arms = {}
+    for arm, program, shadow in (('off', PROBE, 'on'), ('on', fixed, 'none')):
+        folder = WORK / arm
+        shutil.rmtree(folder, ignore_errors=True)
+        folder.mkdir(parents=True)
+        p = subprocess.run([sys.executable, 'tools/pc/release_check.py', '--no-build', '--program', str(program), '--jobs', str(a.jobs),
+                            '--timeout', '7200'], cwd=ROOT, env={**os.environ, 'WRAP_OUT': str(folder / '%.txt'), 'WRAP_SHADOW': shadow},
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        print('\n'.join(x for x in p.stdout.splitlines() if ' PASS ' not in x or '(' in x and 'milestones;' in x), flush=True)
+        check(p.returncode == 0, f'the release check, option {arm}')
+        arms[arm] = {re.search(r'--press-file \S*/(\S+)\.press', path.read_text().split('\n', 1)[0])[1]: path for path in folder.glob('*.txt')}
+    off, on = arms['off'], arms['on']
+    differ = [name for name in off if name not in on or (end(off[name])['passes'], end(off[name])['ram']) != (end(on[name])['passes'], end(on[name])['ram'])]
+    check(not differ and off.keys() == on.keys(), f'{len(off)} replays: the RAM after every pass is the same with the option on; not: {differ}')
+    total, touched = Counter(), 0
+    for name, path in sorted(off.items()):
+        one, = rows(path, 'SUM')
+        total.update({k: int(v) for k, v in one.items() if k in ('passes', 'differ', 'torn', 'whole', 'other', 'new')})
+        touched += one['differ'] != '0'
+        for row in (rows(path, 'OTHER') + rows(path, 'NEW'))[:5]:
+            print(f'  {name}: {row["text"]}')
+    check(total['other'] == 0, f'{len(off)} replays, {touched} with a difference: {dict(total)}')
+    kinds(off.values())
+
+
+# the sheet's letters, 5 x 7
+LETTERS = {' ': [0] * 7, 'O': [14, 17, 17, 17, 17, 17, 14], 'N': [17, 25, 21, 19, 17, 17, 17], 'F': [31, 16, 30, 16, 16, 16, 16],
+           'P': [30, 17, 17, 30, 16, 16, 16], 'A': [14, 17, 17, 31, 17, 17, 17], 'S': [15, 16, 16, 14, 1, 1, 30],
+           '0': [14, 17, 19, 21, 25, 17, 14], '1': [4, 12, 4, 4, 4, 4, 14], '2': [14, 17, 1, 2, 4, 8, 31], '3': [31, 2, 4, 2, 1, 17, 14],
+           '4': [2, 6, 10, 18, 31, 2, 2], '5': [31, 16, 30, 1, 1, 17, 14], '6': [6, 8, 16, 30, 17, 17, 14], '7': [31, 1, 2, 4, 8, 8, 8],
+           '8': [14, 17, 17, 14, 17, 17, 14], '9': [14, 17, 17, 15, 1, 2, 12]}
+
+
+def write_sheet(path, pictures):
+    """pictures: rows of (label, 320 x 240 halfwords); each twice its size, its label above."""
+    lines, gap = [], bytes([32] * 3 * 16)
+    for row in pictures:
+        for y in range(24):
+            line = b''
+            for label, _ in row:
+                bits = [LETTERS[c][(y - 5) // 2] if 5 <= y < 19 else 0 for c in label]
+                dots = [b >> (4 - k) & 1 if k < 5 else 0 for b in bits for k in range(6)]
+                line += b''.join((b'\xff' if d else b'\x20') * 6 for d in dots).ljust(640 * 3, b'\x20') + gap
+            lines.append(line)
+        for y in range(480):
+            line = b''
+            for _, raw in row:
+                for px in struct.unpack_from('<320H', raw, y // 2 * 640):
+                    line += bytes((c << 3 | c >> 2) for c in (px & 31, px >> 5 & 31, px >> 10 & 31)) * 2
+                line += gap
+            lines.append(line)
+
+    def chunk(kind, data):
+        return struct.pack('>I', len(data)) + kind + data + struct.pack('>I', zlib.crc32(kind + data))
+    head = struct.pack('>IIBBBBB', len(lines[0]) // 3, len(lines), 8, 2, 0, 0, 0)
+    path.write_bytes(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', head) + chunk(b'IDAT', zlib.compress(b''.join(b'\0' + x for x in lines), 9)) + chunk(b'IEND', b''))
+
+
+def sheet(a, check):
+    link()
+    first, last = map(int, a.span.split(':'))
+    found = rows(play(a.replay, WORK / 'span', frames=last + 1, WRAP_SHADOW='on'), 'DIFF')
+    worst = max((r for r in found if first <= int(r['pass']) < last), key=lambda r: int(r['torn']))
+    pair = int(worst['pass']), int(worst['pass']) + 1
+    print(f'wrap_compare: {a.replay}: pass {pair[0]} has the most changed pixels: {worst["torn"]} (both buffers)')
+    shots = ','.join(map(str, pair))
+    pictures = []
+    for label, more in (('OFF', []), ('ON', ON)):
+        out = play(a.replay, WORK / f'shot-{label}', *more, frames=pair[1] + 1, WRAP_SHADOW='none', WRAP_SHOTS=shots)
+        pictures.append([(f'{label}  PASS {n}', Path(f'{out}.{n}.raw').read_bytes()) for n in pair])
+    check(all(len(raw) == 320 * 240 * 2 for row in pictures for _, raw in row) and pictures[0][0][1] != pictures[1][0][1], f'pictures: {a.file}')
+    write_sheet(Path(a.file), pictures)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest='mode', required=True)
+    for mode in ('long', 'all'):
+        p = sub.add_parser(mode)
+        p.add_argument('--jobs', type=int, default=8)
+        if mode == 'long':
+            p.add_argument('--base', metavar='REV', help='also: the pictures and the RAM with the option off are those of REV')
+    p = sub.add_parser('sheet')
+    p.add_argument('replay', choices=LONG)
+    p.add_argument('span', metavar='FIRST:LAST')
+    p.add_argument('file')
+    a = ap.parse_args(argv)
+    WORK.mkdir(parents=True, exist_ok=True)
+    check = Checks()
+    try:
+        {'long': long, 'all': everything, 'sheet': sheet}[a.mode](a, check)
+    except (ValueError, OSError, subprocess.CalledProcessError) as exc:
+        print(f'wrap_compare: {exc}', file=sys.stderr)
+        return 2
+    print(f'wrap_compare: {a.mode}: {"FAIL" if check.bad else "PASS"}')
+    return 1 if check.bad else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
