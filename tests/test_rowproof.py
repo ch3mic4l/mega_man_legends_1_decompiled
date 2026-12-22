@@ -328,8 +328,27 @@ def test_job_spelling():
         errors, _, proven = check("PASS | t.py::test_exists MJS " + token)
         assert not proven and "malformed job ID" in errors[0][1], (token, errors)
         print(errors)
-    for ok in ("2026-12-01..2026-12-22", "2026-2027", "20261201-20261222", "1000-2000", "10000-20000"):
+    for ok in ("2026-12-01..2026-12-22", "2026-2027", "20261201-20261222", "1000-2000", "10000-20000",
+               "100000-200000", "range 100000-200000"):
         assert check("PASS | t.py::test_exists " + ok) == ([], [], 1), ok
+    for pair in ("100000-200000", "261222-999999"):
+        assert check(f"PASS | t.py::test_exists range {pair}") == ([], [], 1), pair
+        for cited in (f"MJS {pair}", f"job {pair}", f"{pair} (MJS)", f"{pair} job"):
+            errors, _, proven = check(f"PASS | t.py::test_exists {cited}")
+            assert not proven and "malformed job ID" in errors[0][1], (cited, errors)
+    # Job word in another cell or introducing a later valid job must not taint a numeric range.
+    other_cell = (MATRIX + HEADER + "| job | PASS | t.py::test_exists range 100000-200000 |").splitlines()
+    assert rowproof.check(other_cell, MATRIX, FILES.get, None, None, None) == ([], [], 1)
+    assert check(f"READ | a.c:2 range 100000-200000 MJS {JOB}") == ([], [], 1)
+    # Same six-digit pair in a Job/MJS column vs an Evidence column (only header word changes).
+    for col, expect_bad in (("Evidence", False), ("Job", True), ("MJS job", True)):
+        lines = (MATRIX + f"\n| Row | Result | {col} |\n| --- | --- | --- |\n"
+                 "| state | PASS | t.py::test_exists 100000-200000 |").splitlines()
+        errors, _, proven = rowproof.check(lines, MATRIX, FILES.get, None, None, None)
+        if expect_bad:
+            assert not proven and "malformed job ID" in errors[0][1], (col, errors)
+        else:
+            assert (errors, proven) == ([], 1), (col, errors)
     decorated = ROW.replace(JOB, f"MJS`{JOB}`")
     assert check(decorated) == ([], [], 1)
     errors = check(decorated, output="unrelated")[0]

@@ -9,9 +9,13 @@ SEP = r"[-_\u2010-\u2014\u2212]"
 JOB_LIKE = re.compile(
     rf"(?<![\w\u2010-\u2014\u2212-])(?:"
     rf"\d{{4,8}}{SEP}\d{{4,8}}{SEP}[\w\u2010-\u2014\u2212-]*"
-    rf"|\d{{6}}{SEP}\d{{6}}(?:[0-9a-fA-F]{{6}}|[a-zA-Z_]\w*)?"
+    rf"|\d{{6}}{SEP}\d{{6}}(?:[0-9a-fA-F]{{6}}|[a-zA-Z_]\w*)"
     rf")(?![\w\u2010-\u2014\u2212-])"
 )
+JOB_PAIR = re.compile(rf"(?<![\w\u2010-\u2014\u2212-])\d{{6}}{SEP}\d{{6}}(?![\w\u2010-\u2014\u2212-])")
+JOB_BEFORE = re.compile(r"(?:\bmjs\b|\bjobs?(?:_?id)?\b)(?:[\s:=#(`*]*(?:jobs?|ids?))?[\s:=#(`*]*$", re.I)
+JOB_AFTER = re.compile(rf"^[\s`*(]*\b(?:mjs|jobs?(?:_?id)?)\b(?![\s:=#(`*]*\d{{4,8}}{SEP})", re.I)
+JOB_COL = re.compile(r"\b(?:mjs|jobs?)\b", re.I)
 QUOTE = re.compile(r'"([^"]+)"|“([^”]+)”')
 CODE = re.compile(r"`[^`]*`")
 UNKNOWN_JOB = object()
@@ -126,11 +130,17 @@ def test_exists(source, node):
                                            and x.name == name for x in body)
 
 
-def job_status(row, records):
+def job_status(row, records, header=None):
     """Validate every citation before considering the row's result or other evidence."""
     for match in JOB_LIKE.finditer(row):
         if not JOB.fullmatch(match[0]):
             return f"{match[0]} malformed job ID", None
+    headers = [x.strip(" *`") for x in split_cells(header)] if header else []
+    for i, cell in enumerate(split_cells(row)):
+        in_job_col = i < len(headers) and bool(JOB_COL.search(headers[i]))
+        for match in JOB_PAIR.finditer(cell):
+            if in_job_col or JOB_BEFORE.search(cell[:match.start()]) or JOB_AFTER.search(cell[match.end():]):
+                return f"{match[0]} malformed job ID", None
     if records is None:
         return None, NO_CLIENT
     evidence = QUOTE.sub("", CODE.sub(" ", row))
@@ -234,7 +244,7 @@ def sort_rows(rows, source, picture, job, log):
     for kind, n, row, header in rows:
         ids = dict.fromkeys(JOB.findall(row))
         records = None if ids and job is None else {jid: job(jid) for jid in ids}
-        error, status_gap = job_status(row, records)
+        error, status_gap = job_status(row, records, header)
         if error:
             issues.append((n, error))
             continue
