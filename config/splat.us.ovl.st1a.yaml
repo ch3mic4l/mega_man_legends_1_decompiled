@@ -49,7 +49,7 @@ segments:
     start: 0xc
     vram: 0x8010000c
     subsegments:
-      - [0xc, .rodata, text]
+      - [0xc, .rodata, main_gate_scenes]
       - [0x20, .rodata, title_sequence]
       - [0x3c, .rodata, finale_scene]
       - [0x50, .rodata, near_actor_modes]
@@ -61,7 +61,7 @@ segments:
       - [0x538, .rodata, quad_actors_shutters]
       - [0x66c, .rodata, effects]
       - [0x6c8, .rodata, terminal_messages]
-      - [0x6f8, c, text]
+      - [0x6f8, c, main_gate_scenes]
       - [0x3cb8, c, title_sequence]
       - [0x5278, c, finale_scene]
       - [0x7d68, c, near_actor_modes]

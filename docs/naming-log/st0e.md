@@ -467,3 +467,12 @@ Every address-named source file of st0e gets a descriptive name (user 2026-12-20
 |---|---|---|
 | `src/ovl/st0e/text_8010148C.c` | `src/ovl/st0e/ruins_actors.c` | Cardon Ruins' actors: interactive objects, reacting, patrolling, leaping and hovering actors | <!-- rename:keep -->
 | `src/ovl/st0e/text_80109094.c` | `src/ovl/st0e/switches_and_objects.c` | the hit switches, player-contact and entry objects, spinning and squash objects and their effects | <!-- rename:keep -->
+
+## m7-textnames1 r1 (file name, 2.0)
+
+The first source file of st0e renamed (`docs/naming.md` "File names"; `tools/rename.py file`, path-only). A bare `text.c` in an older row of this
+file or of `docs/naming/st0e.md` is this file:
+
+| Old | New | Why |
+|---|---|---|
+| `src/ovl/st0e/text.c` | `src/ovl/st0e/stage_entry_and_cutscene.c` | the entry set-up, the Cardon Sub-Gate cutscene and its title controller |

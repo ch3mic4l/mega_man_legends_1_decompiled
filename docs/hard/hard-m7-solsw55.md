@@ -9,7 +9,7 @@ Conversion work ended at approximately 01:40 PST on 2026-11-04, before the 03:35
 ## Measurement method
 
 Ran `make expected`, then `tools/diff.py FUNC --nonmatching` at the configured
-settings, adding `--unit st10/text` for `func_80101F5C` and `--unit st0d/text`
+settings, adding `--unit st10/area_spawns_and_near_actors` for `func_80101F5C` and `--unit st0d/boat_shop_scenes`
 for `func_801042D0` because those names occur in other units too.
 Every pool file uses -G0/-O2, including the main loader's existing file override.
 The sandboxed MASPSX subprocess failed with `FileNotFoundError: '-G0'`; those

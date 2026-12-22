@@ -33,7 +33,7 @@ Pool: the 25 `st00`-`st0f` rows over 60 lines in place. Every one is in a file t
 | st0b `Stg_draw_slot_pair_spread` | 118 | `src/ovl/st0b/effects_and_shots.c` | decomp, lane3 |
 | st0d `Stg_draw_slot_pair_spiral` | 128 | `src/ovl/st0d/near_actors_and_awards.c` | decomp, lane3 |
 | st0e `Stg_fx_spawn_radial_burst` | 133 | `src/ovl/st0e/switches_and_objects.c` | decomp |
-| st08 `Stg_update_score_scene` | 140 | `src/ovl/st08/text.c` | decomp |
+| st08 `Stg_update_score_scene` | 140 | `src/ovl/st08/area_spawns_and_score_scene.c` | decomp |
 | st09 `Stg_spawn_pass` | 145 | `src/ovl/st09/tile_triggers_and_shootables.c` | decomp |
 | st0b `Stg_draw_slot_pair_spiral` | 145 | `src/ovl/st0b/effects_and_shots.c` | decomp, lane3 |
 | st0e `Stg_spawn_pass` | 145 | `src/ovl/st0e/switches_and_objects.c` | decomp |

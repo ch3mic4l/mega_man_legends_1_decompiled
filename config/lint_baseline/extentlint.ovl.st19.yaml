@@ -9,7 +9,7 @@
   kind: "baseline"
   tool: "extentlint"
   rule: "LINT"
-  file: "src/ovl/st19/text.c"
+  file: "src/ovl/st19/near_actors_and_gun_foes.c"
   function: "St19_step_flag_52_transition_42"
   text: "St19_step_flag_52_transition_42: `extern u8 D_800B526D;` is one scalar but its address is used: declare the real storage as an array (`extern u8 D_800B526D[];`, or the record type's array) and pass the array"
   body_sha256: "249446e5e4013179e777f25e8e198d5286caa9fee49faa903bbefbbf8f4a489d"

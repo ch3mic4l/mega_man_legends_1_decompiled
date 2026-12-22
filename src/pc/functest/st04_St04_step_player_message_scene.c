@@ -1,5 +1,5 @@
 /* DATA-OK: invented fixtures; offsets/constants hand-read from
- * asm/us/ovl/st04/nonmatchings/text/St04_step_player_message_scene.s (548 B).
+ * asm/us/ovl/st04/nonmatchings/area_spawns_and_near_actors/St04_step_player_message_scene.s (548 B).
  * The model follows the switch branches, signed timer decrement, signed fA7,
  * global sign gate and post-call state/entry reloads, including delay-slot stores.
  * Calls record arguments and pre-call images; convert and release doubles write

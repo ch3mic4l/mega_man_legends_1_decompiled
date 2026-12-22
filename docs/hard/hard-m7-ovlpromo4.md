@@ -78,7 +78,7 @@ The matching form, for a task after decomp merges (a local patch copy is in the 
 - the camera request written through `Stage_request` declared `extern St0dReq Stage_request[];` (the form of st0d
   `St0d_set_boat_shop_entry_request`, and main's `Stg_req`): as the scalar globals `D_800C356C`... the entry's field reads were
   scheduled above the stores (44 lines); through a `St0dReq *` local the base sat in s2 (45). xdeclcheck then wants
-  `src/ovl/st0d/text.c`'s `u8 Stage_request[]` declaration changed to the same type (its one user casts it).
+  `src/ovl/st0d/boat_shop_scenes.c`'s `u8 Stage_request[]` declaration changed to the same type (its one user casts it).
 make check was green, make pc-check exit 0, functest `st0d_Stg_camera_scene_step` PASS (101,073 checks), devicelint 0.
 
 ## Kept FUNCTIONAL

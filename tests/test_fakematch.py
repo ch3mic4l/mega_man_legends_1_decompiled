@@ -1530,11 +1530,11 @@ def test_incompatible_call_is_one_extra_arg_call_of_stg_init_sequence_actor_cd()
     mlt = "s32 Map_trigger_lookup(u8 *rec) {{\n{calls}    return 1;\n}}\n"
     probs = fakematch.marker_problems(mark + mlt.format(calls=call))
     assert len(probs) == 1 and "covers 1 use of PS1_CALL_STALE_ARG in Map_trigger_lookup, the body has 0" in probs[0][1], probs
-    path = "src/ovl/st02/text.c"
+    path = "src/ovl/st02/opening_flight_scene.c"
     assert fakematch.scoped_split_problems(texts={path: body.format(calls=call)}) == []
     other = "void St02_init_flight_motion_object(StgRec *h) {{\n{calls}}}\n"
     hits = fakematch.scoped_split_problems(texts={path: other.format(calls=call),
-                                                  "src/ovl/st03/text.c": body.format(calls=call)})
+                                                  "src/ovl/st03/area_spawns_and_forest_scenes.c": body.format(calls=call)})
     assert len(hits) == 2 and all("uses PS1_CALL_EXTRA_ARG, which the ruling allows only in" in h for h in hits), hits
     assert "PS1_CALL_EXTRA_ARG" in set(fakematch.split_macros("include/"))
 
@@ -1881,12 +1881,12 @@ def test_split_body_using_only_the_low_half_and_macro_passes(tmp_path):
 def test_scoped_split_macro_only_in_its_ruled_function():
     # m7-ps1split2fix Q3 (user 2026-11-20 09:35): PL_BASE_FROM_F09 is registered for st05 St05_finish_title_player_handoff alone
     body = "void {name}(StgRec *rec) {{\n    func_80042314(PL_BASE_FROM_F09((PL_WORK *)D_800B51B0, mode));\n}}\n"
-    assert fakematch.scoped_split_problems(texts={"src/ovl/st05/text.c": body.format(name="St05_finish_title_player_handoff")}) == []
-    hits = fakematch.scoped_split_problems(texts={"src/ovl/st02/text.c": body.format(name="St05_finish_title_player_handoff"),
-                                                  "src/ovl/st05/text.c": body.format(name="func_80101330")})
-    assert len(hits) == 2 and all("allows only in src/ovl/st05/text.c:St05_finish_title_player_handoff" in h for h in hits), hits
+    assert fakematch.scoped_split_problems(texts={"src/ovl/st05/title_intro_raid_scenes.c": body.format(name="St05_finish_title_player_handoff")}) == []
+    hits = fakematch.scoped_split_problems(texts={"src/ovl/st02/opening_flight_scene.c": body.format(name="St05_finish_title_player_handoff"),
+                                                  "src/ovl/st05/title_intro_raid_scenes.c": body.format(name="func_80101330")})
+    assert len(hits) == 2 and all("allows only in src/ovl/st05/title_intro_raid_scenes.c:St05_finish_title_player_handoff" in h for h in hits), hits
     # The retired identifier does not retain the grant after the rename.
-    hits = fakematch.scoped_split_problems(texts={"src/ovl/st05/text.c": body.format(name="func_80101420")})
+    hits = fakematch.scoped_split_problems(texts={"src/ovl/st05/title_intro_raid_scenes.c": body.format(name="func_80101420")})
     assert len(hits) == 1 and "func_80101420: uses PL_BASE_FROM_F09" in hits[0], hits
     assert "PL_BASE_FROM_F09" in fakematch.split_macros("include/")
 
@@ -1894,15 +1894,15 @@ def test_scoped_split_macro_only_in_its_ruled_function():
 def test_scoped_split_macro_through_a_wrapper_macro():
     # m7-ps1split2fix r1 review finding 3: a wrapper's replacement list carries the scoped name into any function
     direct = "void other(void) {\n    PL_BASE_FROM_F09(0, 0);\n}\n"
-    hits = fakematch.scoped_split_problems(texts={"src/ovl/st06/text.c": direct})
+    hits = fakematch.scoped_split_problems(texts={"src/ovl/st06/area_spawns_and_city_hall_scenes.c": direct})
     assert len(hits) == 1 and "other: uses PL_BASE_FROM_F09" in hits[0], hits
     wrapped = "#define OTHER(p, q) PL_BASE_FROM_F09(p, q)\nvoid other(void) {\n    OTHER(0, 0);\n}\n"
-    hits = fakematch.scoped_split_problems(texts={"src/ovl/st06/text.c": wrapped})
-    assert len(hits) == 1 and "src/ovl/st06/text.c:1: macro OTHER's replacement list uses PL_BASE_FROM_F09" in hits[0], hits
+    hits = fakematch.scoped_split_problems(texts={"src/ovl/st06/area_spawns_and_city_hall_scenes.c": wrapped})
+    assert len(hits) == 1 and "src/ovl/st06/area_spawns_and_city_hall_scenes.c:1: macro OTHER's replacement list uses PL_BASE_FROM_F09" in hits[0], hits
     # the same in the ruled file, an object-like wrapper continued over two lines, and a wrapper in a header: still findings
     cont = "#define OTHER \\\n    PL_BASE_FROM_F09\n"
-    hits = fakematch.scoped_split_problems(texts={"src/ovl/st05/text.c": wrapped.replace("other", "St05_finish_title_player_handoff"),
-                                                  "src/ovl/st06/text.c": cont, "include/plwork2.h": cont})
+    hits = fakematch.scoped_split_problems(texts={"src/ovl/st05/title_intro_raid_scenes.c": wrapped.replace("other", "St05_finish_title_player_handoff"),
+                                                  "src/ovl/st06/area_spawns_and_city_hall_scenes.c": cont, "include/plwork2.h": cont})
     assert len(hits) == 3 and all("replacement list uses PL_BASE_FROM_F09" in h for h in hits), hits
     # a static inline function in a header is a function like any other
     hits = fakematch.scoped_split_problems(texts={"include/y.h": "static inline u8 *g(PL_WORK *p) { return PL_BASE_FROM_F09(p, 0); }\n"})
@@ -1911,7 +1911,7 @@ def test_scoped_split_macro_through_a_wrapper_macro():
     home = (ROOT / "include/plwork.h").read_text()
     assert fakematch.scoped_split_problems(texts={"include/plwork.h": home}) == []
     hits = fakematch.scoped_split_problems(texts={"include/other.h": "#define PL_BASE_FROM_F09(a, b) (a)\n",
-                                                  "src/ovl/st06/text.c": "/* #define W PL_BASE_FROM_F09(1, 2) */\n"})
+                                                  "src/ovl/st06/area_spawns_and_city_hall_scenes.c": "/* #define W PL_BASE_FROM_F09(1, 2) */\n"})
     assert len(hits) == 1 and "defines PL_BASE_FROM_F09 outside its registered header include/plwork.h" in hits[0], hits
 
 

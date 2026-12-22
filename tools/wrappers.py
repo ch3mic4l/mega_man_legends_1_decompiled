@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """One-call wrappers in bulk (the per-function loop's cheapest case, docs/PLAN.md section 2.6).
 
-    .venv/bin/python tools/wrappers.py --dry-run [--unit st05/text]     # list candidates, by callee
-    ninja && .venv/bin/python tools/wrappers.py --unit st05/text --max 5
+    .venv/bin/python tools/wrappers.py --dry-run [--unit st05/title_intro_raid_scenes]     # list candidates, by callee
+    ninja && .venv/bin/python tools/wrappers.py --unit st05/title_intro_raid_scenes --max 5
 
 A wrapper is a function of exactly 8 instructions in splat's `.s`: the frame (`addiu sp,-0x18`, `sw ra,0x10(sp)`),
 one `jal` whose delay slot is a `nop` or the load of one constant into an argument register, the frame's undoing and
@@ -27,7 +27,7 @@ unit, the source, the function names and the path of a log under `build/wrappers
 kept there, never printed).
 
 Usage: wrappers.py [--dry-run] [--unit NAME ...] [--max N] [--per-unit N] [--sigs FILE]
-  --unit NAME   only this unit (as in objdiff.json: `st05/text`, `main/stage_fx`; repeatable)
+  --unit NAME   only this unit (as in objdiff.json: `st05/title_intro_raid_scenes`, `main/stage_fx`; repeatable)
   --max N       convert at most N functions in all (default: no limit)
   --per-unit N  at most N per unit (the commit size rule is 5 per unit)
   --dry-run     list, change nothing

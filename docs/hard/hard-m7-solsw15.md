@@ -8,7 +8,7 @@ Conversion work ended at 22:05 PST, before the 22:25 cutoff; the available clear
 ## Measurement conventions
 
 The census uses `tools/diff.py FUNC --nonmatching` with each file's configured flags: loader and st19 -G0,
-other main files -G32. `func_80106238` requires `--unit st19/text`.
+other main files -G32. `func_80106238` requires `--unit st19/near_actors_and_gun_foes`.
 Scratch probes use the same compiler pipeline and diff implementation, compiling only the selected guarded
 body as plain C, with surrounding FUNCTIONAL functions left as assembly. Whole-unit NM figures and these
 plain figures are reported separately: relocation/section-offset renderings are not source-form gains.

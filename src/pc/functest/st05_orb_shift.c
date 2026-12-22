@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets derived by hand from the asm. */
-/* Regression test of the MATCHING orb set-ups `st05:Stg_event_object_init` and `st05:Stg_award_a_init` (src/ovl/st05/text.c; the C symbols of the PC build are st05__Stg_event_object_init and st05__Stg_award_a_init) on
+/* Regression test of the MATCHING orb set-ups `st05:Stg_event_object_init` and `st05:Stg_award_a_init` (src/ovl/st05/title_intro_raid_scenes.c; the C symbols of the PC build are st05__Stg_event_object_init and st05__Stg_award_a_init) on
  * negative signed bytes: the owner byte +0xD (`Stg_event_object_init`: `t = (s8)+0xD << 2`, the flag numbers `t + 0x681..0x683` asked of the stage-0x105 flags) and the angle byte +0xF
  * (`Stg_award_a_init`: `RotMatrixY((s8)+0xF << 6, m)`). A left shift of a negative `int` is undefined (the PC build's `-fwrapv` defines it, so `make pc-san-test` cannot see it; a build without `-fwrapv` under UBSan stops on `-1 << 2`); the C shifts the sign-extended value as an unsigned one. The test pins the results for
  * the negative bytes (and the extremes 0x80, 0x7F), so a spelling that changed them would fail here.

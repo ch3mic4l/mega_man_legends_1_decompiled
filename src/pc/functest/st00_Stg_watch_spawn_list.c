@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, pool addresses, flag numbers, pad words and expected images derived by hand from the asm. */
-/* Equivalence test of `Stg_watch_spawn_list` of the st00 overlay (src/ovl/st00/text.c; the C symbol of the PC build is st00__Stg_watch_spawn_list): spawns the objects of a
+/* Equivalence test of `Stg_watch_spawn_list` of the st00 overlay (src/ovl/st00/stage_entry_and_intro_cues.c; the C symbol of the PC build is st00__Stg_watch_spawn_list): spawns the objects of a
  * stage's list at the start of a stage. The asm is Stg_watch_spawn_list.s of the matching build's split (1,180 bytes); the function is MATCHING (the C builds to the same
  * bytes), so this test checks the PC behaviour of the C: the barriers (`PS1_ORDER`), the pointer follows (`PS1_P`) and the unaligned copies. What the asm does:
  *

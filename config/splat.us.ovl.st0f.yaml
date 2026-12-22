@@ -49,9 +49,9 @@ segments:
     start: 0x4
     vram: 0x80100004
     subsegments:
-      - [0x4, .rodata, text]
+      - [0x4, .rodata, area_spawns_and_near_actors]
       - [0x18, .rodata, talk_npcs]
-      - [0x5c, c, text]
+      - [0x5c, c, area_spawns_and_near_actors]
       - [0x3f60, c, talk_npcs]
   - name: st0f_data
     type: code

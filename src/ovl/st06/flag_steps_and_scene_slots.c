@@ -160,7 +160,7 @@ void St06_step_timed_actor_mode_flag_609(StgRec *r) {
 }
 
 /* Calls Camera_step_scene_script() and Scene_step_script_record(); h is unused. st06's second copy of
- * Stg_step_camera_and_scene_scripts (text.c), the same body, named by the same-unit suffix rule. */
+ * Stg_step_camera_and_scene_scripts (area_spawns_and_city_hall_scenes.c), the same body, named by the same-unit suffix rule. */
 void Stg_step_camera_and_scene_scripts_b(StgHdlRec *h) {
     Camera_step_scene_script();
     Scene_step_script_record();

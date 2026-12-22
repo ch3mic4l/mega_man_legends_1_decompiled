@@ -4,10 +4,10 @@ Overlays st1d, then st0b; overlay `INCLUDE_ASM` functions, smallest first. Guard
 `func_8010A040`, `func_8010EC50`, `func_80109C28`, `func_80113788`; st0b `func_8010F3B8`, `func_801102A4`, `func_80110540`, `func_80111E90`, `func_80115780`, `func_80115BCC`,
 `func_80115068`, `func_80115270`.
 
-### func_80101DFC (`src/ovl/st1d/text.c`, 268 B)
+### func_80101DFC (`src/ovl/st1d/stage_entry_and_path_actor.c`, 268 B)
 FUNCTIONAL after the stageasm7 r2 merge: the device-free 248 B body differs in 14 lines and stores the id at its point of use; `st1d_St1d_path_start_link_wait` models the assembly.
 
-### func_80102B54 (`src/ovl/st1d/text.c`, 520 B)
+### func_80102B54 (`src/ovl/st1d/stage_entry_and_path_actor.c`, 520 B)
 Five-case state machine over `rec->state`. Plain C: 508 B against 520 B, 24 differing lines (score 430). The target computes `(f52 & 7) * 10` twice (the idx byte and the position
 words get separate registers) and addresses each table field as `lui at; addu at; lb/lwl %lo(sym)(at)`, which is the shape of separate alias externs (D_80114B52/55/56/59), not one
 table. A 12-minute farm permuter run reached score 100 only with `if (g->f4C != (idx * 0))` on an uninitialized local: undefined behaviour, a device. The independent stageasm7 FUNCTIONAL body and assembly-derived functest came in with the master merge; vector access uses the PS1 address space for the full byte index. The revised FUNCTIONAL body is 512/520 B, 44 differing lines (score 655).

@@ -6,7 +6,7 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 
 ## P001 Stg_entry_setup
 
-`src/ovl/st00/text.c`, 524 expected bytes.
+`src/ovl/st00/stage_entry_and_intro_cues.c`, 524 expected bytes.
 
 | Variant | Unit | Lines / score / bytes | C changes |
 |---|---|---:|---|
@@ -128,7 +128,7 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 
 ## P023 St04_step_player_message_scene
 
-`src/ovl/st04/text.c`, 548 expected bytes.
+`src/ovl/st04/area_spawns_and_near_actors.c`, 548 expected bytes.
 
 | Variant | Unit | Lines / score / bytes | C changes |
 |---|---|---:|---|
@@ -1475,7 +1475,7 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 
 ## P018 Stg_init_sequence_actor_cd
 
-`src/ovl/st02/text.c`, 132 expected bytes.
+`src/ovl/st02/opening_flight_scene.c`, 132 expected bytes.
 
 | Variant | Unit | Lines / score / bytes | C changes |
 |---|---|---:|---|
@@ -3151,7 +3151,7 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 
 ## P014 Stg_scene_phase_step
 
-`src/ovl/st02/text.c`, 360 expected bytes.
+`src/ovl/st02/opening_flight_scene.c`, 360 expected bytes.
 
 | Variant | Unit | Lines / score / bytes | C changes |
 |---|---|---:|---|
@@ -6188,7 +6188,7 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 
 ## P019 St03_step_area_2_scene_select
 
-`src/ovl/st03/text.c`, 724 expected bytes.
+`src/ovl/st03/area_spawns_and_forest_scenes.c`, 724 expected bytes.
 
 | Variant | Unit | Lines / score / bytes | C changes |
 |---|---|---:|---|
@@ -6473,7 +6473,7 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 
 ## P015 Stg_scene_step_start
 
-`src/ovl/st02/text.c`, 792 expected bytes.
+`src/ovl/st02/opening_flight_scene.c`, 792 expected bytes.
 
 | Variant | Unit | Lines / score / bytes | C changes |
 |---|---|---:|---|
@@ -6560,7 +6560,7 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 
 ## P016 Stg_step_sequences_ab
 
-`src/ovl/st02/text.c`, 360 expected bytes.
+`src/ovl/st02/opening_flight_scene.c`, 360 expected bytes.
 
 | Variant | Unit | Lines / score / bytes | C changes |
 |---|---|---:|---|
@@ -6732,7 +6732,7 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 
 ## P017 Stg_step_sequences_cd
 
-`src/ovl/st02/text.c`, 360 expected bytes.
+`src/ovl/st02/opening_flight_scene.c`, 360 expected bytes.
 
 | Variant | Unit | Lines / score / bytes | C changes |
 |---|---|---:|---|

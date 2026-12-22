@@ -22,7 +22,7 @@
 #include "ovl/stgspawnpass.h"
 #include "ovl/st1a_decls.h"
 #include "gamehelpers.h"
-extern u8 D_800B526D[]; /* an array here (one shared address register); text.c and title_sequence.c read it as a byte */
+extern u8 D_800B526D[]; /* an array here (one shared address register); main_gate_scenes.c and title_sequence.c read it as a byte */
 extern u8 St1a_watch_spawn_pairs[];
 extern u8 St1a_watch_first_spawn_id;
 extern u32 St1a_watch_lists_by_stage[];

@@ -143,7 +143,7 @@ void Stg_npc_pick_mode_by_distance(StgRec *obj);
 void Stg_npc_turn_back_after_hits(StgRec *, s32);
 /* The roaming NPC's group at +0x348 of its record as Stg_roaming_npc_step and Stg_npc_set_turn_rate reach it from one base held in a
  * register (PS1-layout: offsets from 0x348 in the comments): the StgSub group, which Stg_roaming_npc_step clears as one word at the end
- * of each frame (as Stg_talk_npc_setup in text.c clears it at set-up), and the three per-frame turn steps (StgRec f360, f362, f364),
+ * of each frame (as Stg_talk_npc_setup in area_spawns_and_near_actors.c clears it at set-up), and the three per-frame turn steps (StgRec f360, f362, f364),
  * which Stg_npc_set_turn_rate sets (0, the turn rate, 0) and Stg_roaming_npc_step adds to rot_x, f56 and rot_z (modes 1 and 6). */
 typedef struct {
     StgSub sub;     /* 0x00 (StgRec sub) */

@@ -48,16 +48,16 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F144 | st05/vertical_scene_actors:Stg_run_turn_countdown | 304 | M1; D2 (countdown ruling) |  |  |  | Excluded |
 | F114 | main/pool_bearing:Pool_flush_pending_frees | 328 | fnlmain8 R1; M6/P5 |  |  |  | Excluded |
 | F165 | st09/ground_attacker:St09_init_ground_offset_actor | 356 | P5/M34 |  |  |  | Excluded |
-| F236 | st1d/text:Stg_entry_setup | 360 | RB3/M27/P5 |  |  |  | Excluded |
+| F236 | st1d/stage_entry_and_path_actor:Stg_entry_setup | 360 | RB3/M27/P5 |  |  |  | Excluded |
 | F182 | st0b/effects_and_shots:Stg_aim_state_start | 372 | M37 R2; 2026-11-29 retention ruling |  |  |  | Excluded |
 | F170 | st09/ground_objects:Stg_enemy_hit_step | 384 | BASE NON_MATCHING, 4 linked lines ([nearretry3](hard-m7-nearretry3.md#L7)); retain shared prototype and complete target vector |  |  |  | Deferred at orchestrator closeout |
 | F239 | st1d/gunner_and_patrol:Stg_init_object_with_children | 404 | RB3/D7 |  |  |  | Excluded |
 | F132 | st00/ruin_objects:Stg_breakable_tip_over | 432 | D1 (rotation-only MATRIX); P5 |  |  |  | Excluded |
 | F155 | st05/timed_trial:St05_step_message_35 | 432 | P5/M6 |  |  |  | Excluded |
-| F218 | st19/text:St19_step_point_fx_then_flag | 440 | M33/M34/M35 |  |  |  | Excluded |
-| F123 | st00/text:Stg_entry_setup | 524 | M27/P5 |  |  |  | Excluded |
+| F218 | st19/near_actors_and_gun_foes:St19_step_point_fx_then_flag | 440 | M33/M34/M35 |  |  |  | Excluded |
+| F123 | st00/stage_entry_and_intro_cues:Stg_entry_setup | 524 | M27/P5 |  |  |  | Excluded |
 | F220 | st1a/title_sequence:Stg_transition_step | 532 | P5/RB3 |  |  |  | Excluded |
-| F142 | st04/text:St04_step_player_message_scene | 548 | P5/M11/M34 |  |  |  | Excluded |
+| F142 | st04/area_spawns_and_near_actors:St04_step_player_message_scene | 548 | P5/M11/M34 |  |  |  | Excluded |
 | F244 | shl_05/landing_shot:Shl05_initialize_shot | 616 | D3/D4/P5 |  |  |  | Excluded |
 | F214 | st17/point_actors_shots:St17_init_random_drift_motion | 668 | P13/P5; P-Q1 signed-copy coverage |  |  |  | Excluded |
 | F073 | main/collide_moji_hud:Map_probe_trigger_part | 696 | RB3/P5; fnlmain9 proposal |  |  |  | Excluded |
@@ -74,14 +74,14 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F223 | st1a/actor_chaser:St1a_actor_init_with_owner | 76 | nearretry2 byte phase reload | 1 | j2921 | 5 | 25 min; no zero |
 | F141 | st03/forest_dialog_lead:Stg_face_near_obj_step | 192 | dualentry2 file reservation |  |  |  | Excluded |
 | F026 | main/world_draw:Map_draw_queued_tiles | 380 | fnlmain9 narrow then widen tile | 1 | j2921 | 6335 | 25 min; no zero |
-| F238 | st1d/text:St1d_step_burst_then_fade | 520 | P5/RB3 |  |  |  | Excluded |
+| F238 | st1d/stage_entry_and_path_actor:St1d_step_burst_then_fade | 520 | P5/RB3 |  |  |  | Excluded |
 | F167 | st09/kind_actors:Stg_slot_hit_reaction | 576 | RB3/P5/M11 |  |  |  | Excluded |
 | F128 | st00/scene_actors:Stg_jump_toward_player_step | 836 | position-owner-order | 1 | j2921 | 30 | 25 min; no zero |
 | F171 | st09/slam_and_throwables:Stg_jump_toward_player_step | 836 | position-owner-order | 1 | j2921 | 30 | 25 min; no zero |
 | F168 | st09/ground_objects:Stg_interactive_object_state | 1080 | fp5fam1 file reservation |  |  |  | Excluded |
 | F012 | main/cd_loader:Memory_range_zero | 20 | FM8-R R4 |  |  |  | Excluded |
-| F138 | st02/text:Stg_init_sequence_actor_cd | 132 | P5/M11/M16 |  |  |  | Excluded |
-| F237 | st1d/text:St1d_step_damage_dispatch | 1304 | hard-m7-fnlstage11-variants.md ### byte-threshold-local (2 recorded lines) | 2 |  |  | Compiled, target verified, ready for MJS |
+| F138 | st02/opening_flight_scene:Stg_init_sequence_actor_cd | 132 | P5/M11/M16 |  |  |  | Excluded |
+| F237 | st1d/stage_entry_and_path_actor:St1d_step_damage_dispatch | 1304 | hard-m7-fnlstage11-variants.md ### byte-threshold-local (2 recorded lines) | 2 |  |  | Compiled, target verified, ready for MJS |
 | F179 | st0b/scene_and_near_actors:Stg_update_multi_part_actor | 2076 | hard-m7-nearpass1-variants.md ### held-brightness-reproduction (2 recorded lines) | 2 |  |  | Compiled, target verified, ready for MJS |
 | F014 | main/cd_loader:Memory_range_is_clear | 40 | FM8-R R4 |  |  |  | Excluded |
 | F005 | main/game_states:Stack_restore_scratchpad | 24 | M29; scratchpad stack switch requires assembly (nearretry4) |  |  |  | Excluded |
@@ -110,13 +110,13 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F003 | main/game:Boot_start_title_task | 64 | D1 (compiler gate) |  |  |  | Excluded |
 | F213 | st17/orbit_actor:St17_cursor_effect_start | 280 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F161 | st07/attract_demo:Stg_entry_setup | 348 | P5 (bound-overrun) |  |  |  | Excluded |
-| F134 | st02/text:Stg_scene_phase_step | 360 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
+| F134 | st02/opening_flight_scene:Stg_scene_phase_step | 360 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F001 | logo/main_80011A64:Logo_fade_setup | 480 | M34/M27/P5 |  |  |  | Excluded |
 | F083 | main/collide_moji_hud:Contact_test_object | 1568 | hard-m7-fnlmain11-variants.md ### release-return-through-result (9 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F212 | st14/boss_and_lake_group:St14_stop_at_crossing_fx_tail | 56 | dualentry2 file reservation |  |  |  | Excluded |
 | F107 | main/model_tables:Model_draw_jointed_pools_unflagged | 144 | mainq1 Q2 (assembler); fnltriage1 |  |  |  | Excluded |
 | F201 | st13/objects_and_actors:func_8010D9F8 | 60 | dualentry2 file reservation |  |  |  | Excluded |
-| F135 | st02/text:Stg_scene_step_start | 792 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
+| F135 | st02/opening_flight_scene:Stg_scene_step_start | 792 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F235 | st1a/terminal_messages:Stg_player_in_box | 104 | hard-m7-fnlstage11-variants.md ### byte-cell-and-delta (15 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F072 | main/collide_moji_hud:func_80049C54 | 1036 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F038 | main/world_draw:Model_split_quad | 1344 | hard-m7-fnlmain11-variants.md ### live-first-row-u (15 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
@@ -139,7 +139,7 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F022 | main/cd_loader:Cd_read_buffer_start | 228 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F228 | st1a/boss_and_shots:St1a_step_spinning_fade | 300 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F025 | main/cd_loader:Cd_supervise | 336 | M6; compiler D1 ruling |  |  |  | Excluded |
-| F189 | st0d/text:Stg_aim_state_start | 372 | M37 R2; 2026-11-29 retention ruling |  |  |  | Excluded |
+| F189 | st0d/boat_shop_scenes:Stg_aim_state_start | 372 | M37 R2; 2026-11-29 retention ruling |  |  |  | Excluded |
 | F203 | st13/objects_and_actors:Stg_actor_variant_step | 2324 | dualentry2 file reservation |  |  |  | Excluded |
 | F224 | st1a/foe_combat:St1a_choose_next_state | 480 | hard-m7-fnlstage11-variants.md ### hold-filtered-weight (24 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F064 | main/stage_fx:StgFx_spray | 764 | hard-m7-fnlmain7-variants.md ### count-row-odds (4 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
@@ -155,7 +155,7 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F126 | st00/scene_actors:Stg_step_sprite_sequences | 312 | hard-m7-opuspass4-variants.md ### F126 fix-round diagnostic (5 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F127 | st00/scene_actors:Stg_step_sprite_sequences_alt | 312 | hard-m7-opuspass4-variants.md ### F127 fix-round diagnostic (5 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F088 | main/collide_moji_hud:Moji_cmd_CE_name_entry | 1316 | hard-m7-opuspass4-variants.md ### F088 retained best (28 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
-| F139 | st03/text:St03_step_area_2_scene_select | 724 | hard-m7-opuspass4-variants.md ### F139 fix-round diagnostic (13 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
+| F139 | st03/area_spawns_and_forest_scenes:St03_step_area_2_scene_select | 724 | hard-m7-opuspass4-variants.md ### F139 fix-round diagnostic (13 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F011 | main/cd_loader:Cd_flush_marked_image_pages | 152 | FM8-R R4 |  |  |  | Excluded |
 | F020 | main/cd_loader:Sound_init | 436 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F125 | st00/scene_actors:Stg_step_sequences_ab | 360 | hard-m7-opuspass4-variants.md ### F125 retained best (12 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
@@ -167,8 +167,8 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F062 | main/stage_fx:StgFx_step_effect | 592 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F104 | main/model_tables:Effect_draw_queued_sprites | 1172 | hard-m7-fnlmain8-variants.md ### eds-far-local (44 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F226 | st1a/boss_and_shots:Stg_init_scaled_motion | 684 | hard-m7-fnlstage8-variants.md ### declared-reset-fields (45 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
-| F136 | st02/text:Stg_step_sequences_ab | 360 | hard-m7-opuspass4-variants.md ### F136 retained best (12 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
-| F137 | st02/text:Stg_step_sequences_cd | 360 | hard-m7-opuspass4-variants.md ### F137 fix-round diagnostic (4 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
+| F136 | st02/opening_flight_scene:Stg_step_sequences_ab | 360 | hard-m7-opuspass4-variants.md ### F136 retained best (12 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
+| F137 | st02/opening_flight_scene:Stg_step_sequences_cd | 360 | hard-m7-opuspass4-variants.md ### F137 fix-round diagnostic (4 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F085 | main/collide_moji_hud:Moji_run_windows | 1980 | hard-m7-fnlmain6-variants.md ### windows-slot-mask (45 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F227 | st1a/boss_and_shots:Stg_step_scaled_motion | 704 | hard-m7-fnlstage11-variants.md ### derive-saved-height-from-fixed (47 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F156 | st06/intro_cue_steps:St06_step_intro | 728 | hard-m7-fnlstage3-variants.md ### packed countdown quad (47 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
@@ -217,7 +217,7 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F033 | main/world_draw:Scene_draw_step | 852 | hard-m7-fnlmain6-variants.md ### scene-projection-source (102 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F225 | st1a/foe_combat:Stg_draw_radial_bands | 680 | hard-m7-fnlstage11-variants.md ### combat-block-origin (108 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F044 | main/world_draw:Player_draw_prepare | 932 | hard-m7-fnlmain6-variants.md ### player-colour-accumulate (106 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
-| F162 | st08/text:Stg_update_score_scene | 1720 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
+| F162 | st08/area_spawns_and_score_scene:Stg_update_score_scene | 1720 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F145 | st05/leashed_route_actors:Stg_update_paired_actor | 1388 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F063 | main/stage_fx:Stage_fade_step | 1296 | hard-m7-fnlmain7-variants.md ### scope (61 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F074 | main/collide_moji_hud:Map_collide_move | 1820 | hard-m7-fnlmain9-variants.md ### countdown-entry-and-spill-order (116 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
@@ -230,7 +230,7 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F047 | main/world_draw:Model_draw_block_bounded | 1088 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F051 | main/world_draw:Mesh_draw_textured | 1152 | hard-m7-fnlmain9-variants.md ### owning-header-record (135 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F079 | main/collide_moji_hud:Map_clip_octagon | 764 | hard-m7-fnlmain6-variants.md ### octagon27-store-result (129 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
-| F217 | st19/text:St19_step_aim_release_child | 912 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
+| F217 | st19/near_actors_and_gun_foes:St19_step_aim_release_child | 912 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F202 | st13/objects_and_actors:Stg_spawn_pass | 932 | dualentry2 file reservation |  |  |  | Excluded |
 | F049 | main/world_draw:Model_draw_jointed_block | 1072 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F017 | main/cd_loader:Load_screen_spin_step | 796 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |

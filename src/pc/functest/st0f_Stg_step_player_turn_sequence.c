@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of symbols, record offsets and synthetic values. */
-/* Equivalence test of the FUNCTIONAL / FAKEMATCH `Stg_step_player_turn_sequence` of the st0f overlay (src/ovl/st0f/text.c; the C symbol of the PC build is
+/* Equivalence test of the FUNCTIONAL / FAKEMATCH `Stg_step_player_turn_sequence` of the st0f overlay (src/ovl/st0f/area_spawns_and_near_actors.c; the C symbol of the PC build is
  * st0f__Stg_step_player_turn_sequence; m7-demfunc1). The expectation comes from the original asm (Stg_step_player_turn_sequence.s of the matching build's
  * split, 0x1B4 bytes, jump table jtbl_80100004), read instruction by instruction; P = Player_work, phase = byte +9 (lbu, 5 and above: none):
  *

@@ -188,3 +188,12 @@ Address-named source files of st1b renamed (user 2026-12-20, `docs/naming.md` "F
 | `src/ovl/st1b/text_801079C0.c` | `src/ovl/st1b/walker_talk_actor.c` | the walker, the vertex scripts and the talk actor (Flutter_*talk_actor*) |
 | `src/ovl/st1b/text_80109988.c` | `src/ovl/st1b/route_actor.c` | an animation step and the route actor (Stg_route_actor_*) |
 | `src/ovl/st1b/text_8010A528.c` | `src/ovl/st1b/route_tiles_refill.c` | route points, the facing actor, tile cube, tile scripts, the five-tile animation and the life refill |
+
+## m7-textnames1 r1 (file name, 2.0)
+
+The first source file of st1b renamed (`docs/naming.md` "File names"; `tools/rename.py file`, path-only). A bare `text.c` in an older row of this
+file or of `docs/naming/st1b.md` is this file:
+
+| Old | New | Why |
+|---|---|---|
+| `src/ovl/st1b/text.c` | `src/ovl/st1b/flutter_story_scenes.c` | the Flutter's story scenes 48 and 49 |

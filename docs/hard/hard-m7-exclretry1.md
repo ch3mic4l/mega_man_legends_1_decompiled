@@ -23,7 +23,7 @@ there is no branch named `lane1`; `~/MML1-farmhits` is lane1's worktree). farmhi
 | st0a `func_80111680` | `src/ovl/st0a/shots_and_particles.c` | branch-changed: swfix |
 | st0b `func_8010B118`, `func_8011602C` | `src/ovl/st0b/effects_and_shots.c` | branch-changed: swfix |
 | st0d `func_8010BB48` | `src/ovl/st0d/near_actors_and_awards.c` | branch-changed: swfix |
-| st13 `func_80103C20` | `src/ovl/st13/text.c` | branch-changed: swfix |
+| st13 `func_80103C20` | `src/ovl/st13/stage_entry_and_ruins_foes.c` | branch-changed: swfix |
 | st14 `func_8010A02C` | `src/ovl/st14/interactive_and_patrol_actors.c` | branch-changed: swfix |
 | st1d `func_8010965C` | `src/ovl/st1d/patrol_actors.c` | branch-changed: swfix |
 

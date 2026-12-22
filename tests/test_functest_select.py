@@ -146,7 +146,7 @@ def test_descriptive_and_renamed_test_names_map_to_their_c_definitions(tmp_path)
         "src/ovl/support/support_screen.c": "void Support_open_step(StgRec *rec) {\n}\nstatic s32 Support_draw_frame(void) {\n}\n",
         "src/ovl/shl_02/aimed_shot.c": "void Shl_initialize_aimed_shot(StgRec *rec) {\n}\n",
         "src/ovl/st05/text_8010A000.c": "void St05_actor_shadow_step(StgRec *rec) {\n}\nvoid Stg_entry_setup(void) {\n}\n",
-        "src/ovl/st06/text.c": "void Stg_entry_setup(void) {\n}\nvoid orb_shift_helper(void) {\n}\n",
+        "src/ovl/st06/area_spawns_and_city_hall_scenes.c": "void Stg_entry_setup(void) {\n}\nvoid orb_shift_helper(void) {\n}\n",
         "src/main/game_80015000.c": "s32 Camera_reset_behind_player(void) {\n}\nvoid Moji_cmd_A5_aim_camera(void) {\n}\n",
     }
     for src, text in srcs.items():
@@ -163,7 +163,7 @@ def test_descriptive_and_renamed_test_names_map_to_their_c_definitions(tmp_path)
         "shl_02_Shl_initialize_aimed_shot": {"src/ovl/shl_02/aimed_shot.c"},
         "st05_func_8010A9EC": {"src/ovl/st05/text_8010A000.c"},          # renamed since: the st05 symbol list names it
         "st05_Stg_entry_setup_dbl": {"src/ovl/st05/text_8010A000.c"},    # not st06's copy of the same name
-        "st06_Stg_entry_setup": {"src/ovl/st06/text.c"},
+        "st06_Stg_entry_setup": {"src/ovl/st06/area_spawns_and_city_hall_scenes.c"},
         "Camera_reset_behind_player": {"src/main/game_80015000.c"},
         "main_Moji_cmd_A5_aim_camera": {"src/main/game_80015000.c"},
         "st05_orb_shift": set(), "fntwins": set(),
@@ -176,7 +176,7 @@ def test_a_prototype_in_another_linked_unit_is_not_a_definition(tmp_path):
     one unit and only declared in another linked unit; a renamed address name resolves to the defining unit only, too. A parameter list
     over several lines and a comment before the body still define."""
     srcs = {
-        "src/ovl/st05/text.c": "void Stg_entry_setup(StgRec *rec,\n                     s32 mode) /* entry */\n{\n}\n",
+        "src/ovl/st05/title_intro_raid_scenes.c": "void Stg_entry_setup(StgRec *rec,\n                     s32 mode) /* entry */\n{\n}\n",
         "src/ovl/st05/roamers_and_spawns.c": "void Stg_entry_setup(StgRec *rec, s32 mode);\nvoid St05_shadow_step(StgRec *rec);\n"
                                         "s32 (*hook)(void) = 0;\nvoid caller(void) {\n    Stg_entry_setup(0, 1);\n}\n",
         "src/ovl/st05/text_8010A000.c": "void St05_shadow_step(StgRec *rec)\n{\n}\n",
@@ -187,7 +187,7 @@ def test_a_prototype_in_another_linked_unit_is_not_a_definition(tmp_path):
     graph = type("G", (), {"tus": {s: {s} for s in srcs}})()
     got = fs.BuildGraph.production_units(graph, tmp_path, ["st05_Stg_entry_setup", "st05_func_8010A9EC", "st05_caller", "st05_hook"])
     assert got == {
-        "st05_Stg_entry_setup": {"src/ovl/st05/text.c"},                 # not the unit that only declares it
+        "st05_Stg_entry_setup": {"src/ovl/st05/title_intro_raid_scenes.c"},                 # not the unit that only declares it
         "st05_func_8010A9EC": {"src/ovl/st05/text_8010A000.c"},          # the renamed target's definition, not its prototype
         "st05_caller": {"src/ovl/st05/roamers_and_spawns.c"},
         "st05_hook": set(),                                              # a function-pointer object is no definition
