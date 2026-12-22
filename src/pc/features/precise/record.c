@@ -31,6 +31,11 @@ static uint16_t pass_counter(void) {
     return g_scratch[2] | (uint16_t)g_scratch[3] << 8;
 }
 
+/* Keep the previous OT address index alive until the bank flips. */
+void pc_precise_begin_history(void) {
+    for (unsigned i = 0; i < 3; i++) fifo[i].vertex.projection = 0;
+}
+
 void pc_precise_clear(void) {
     memset(fifo, 0, sizeof fifo);
     memset(heads, 0, sizeof heads);

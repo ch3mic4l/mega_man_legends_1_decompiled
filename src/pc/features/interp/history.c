@@ -36,7 +36,7 @@ void pc_history_begin(void) {
     memset(now, 0, offsetof(PcHistory, matrix));
     tile.end = 0;
     recording = true;
-    pc_precise_clear();
+    pc_precise_begin_history();
 }
 
 const PcHistory *pc_history_finish(PcInterpPass pass) {
@@ -73,7 +73,8 @@ void pc_hook_interp_tile(const void *model, const void *face, const void *pos,
     if (!recording) return;
     int16_t origin[3];
     int8_t bytes[12];
-    memcpy(origin, pos, sizeof origin);
+    /* Map models use the scratchpad cell and a downward unsigned height. */
+    memcpy(origin, pos ? pos : g_scratch + 0x140, sizeof origin);
     memcpy(bytes, face, sizeof bytes);
     tile.model = (uintptr_t)model;
     tile.face = (uintptr_t)face;
@@ -84,7 +85,7 @@ void pc_hook_interp_tile(const void *model, const void *face, const void *pos,
     for (unsigned i = first; i < tile.end; i++) {
         int x = bytes[3*i], z = bytes[3*i+2];
         tile.world[i][0] = origin[0] + k * (flags & 1 ? z : x);
-        tile.world[i][1] = origin[1];
+        tile.world[i][1] = origin[1] - (pos ? 0 : k * (uint8_t)bytes[3*i+1]);
         tile.world[i][2] = origin[2] + k * (flags & 1 ? -x : z);
     }
 }

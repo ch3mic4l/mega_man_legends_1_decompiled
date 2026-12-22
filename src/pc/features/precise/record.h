@@ -15,6 +15,7 @@ typedef struct {
 
 void pc_precise_enable(int on);
 void pc_precise_clear(void);
+void pc_precise_begin_history(void);
 /* Copy out only on a current address AND packed-word match. */
 int pc_precise_lookup(const void *address, uint32_t screen, PcVertex *out);
 
