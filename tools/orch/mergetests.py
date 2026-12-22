@@ -113,6 +113,7 @@ SCANS = {
     "tests/test_interp_keys.py": ("src/main/", "src/ovl/"),    # all Pool_take_ definitions
     "tests/test_branches.py": ("tools/",),                      # no operational "master" literal in tools/**.py, **.sh
     "tests/test_branches_servbot.py": ("config/branches.yaml", "config/servbot.yaml"),   # git.base = integration (m7-cutprep1)
+    "tests/test_extentlint.py": ("src/", "include/"),           # every byte buffer mark that stands in src/ and include/ is accepted
     "tests/test_farm_placement.py": ("tools/",),                # no farm-host selection option in any tools/ file
     "tests/test_gatecode.py": ("config/splat.us.",),           # every config/splat.us.*.yaml has the C scan codesnap keys (m7-codesnapkey1)
     "tests/test_gitrec_guard.py": ("tools/", "tests/"),        # no hand-written tab split of git output (m7-toolfix20a)
