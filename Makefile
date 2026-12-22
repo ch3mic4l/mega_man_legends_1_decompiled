@@ -323,6 +323,36 @@ pc:
 	$(PYTHON) tools/pc/configure_pc.py
 	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS)
 
+# The 2.0 Vulkan renderer, first stage (m7-vkbase1; docs/design-2.0/renderer-plan.md, "Build ground"): opt-in, never part of make, make check,
+# make pc or make pc-test. pc-vk-sdk: the pinned Vulkan headers and shader compiler into a folder outside the checkout (tools/pc/vk_sdk.py:
+# download, verify, build the compiler; minutes the first time). pc-vk: the PC build with the renderer compiled in (MML_VK=1: build/pc gains
+# pc_gpuvkcmp; the game does not use the renderer yet). pc-vk-test: the synthetic scenes of pc_gpusoft through the software GPU and the Vulkan
+# GPU, the difference table, the proposed tolerance as the exit status (needs a Vulkan driver; a software one will do: VK_SWDRIVER=1 unpacks
+# the pinned Mesa CPU driver beside the headers and uses it, for a machine or job image without any driver; VK_REPORT=1: the table only).
+# After it the negative control: the same scenes with one wrong pixel after a 20h (flat triangle) command on the Vulkan side must end with
+# exit status 1 and exactly 1 differing pixel in the exact classes, or the target fails.
+.PHONY: pc-vk-sdk pc-vk pc-vk-test
+pc-vk-sdk:
+	$(PYTHON) tools/pc/vk_sdk.py fetch $(if $(VK_ARCHIVES),--archives '$(VK_ARCHIVES)')
+	$(PYTHON) tools/pc/vk_sdk.py build -j$(PC_JOBS)
+	$(PYTHON) tools/pc/vk_sdk.py check
+pc-vk:
+	$(PYTHON) tools/pc/functest_mjs.py --prepare-checkout
+	MML_VK=1 $(PYTHON) tools/pc/configure_pc.py
+	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS) build/pc/pc_gpuvkcmp build/pc/pc_gpusoft
+PC_VK_ENV = $(if $(VK_SWDRIVER),icd="$$($(PYTHON) tools/pc/vk_sdk.py swdriver)" && VK_ICD_FILENAMES="$$icd" VK_DRIVER_FILES="$$icd")
+pc-vk-test: pc-vk
+	mkdir -p build/pc/vkcmp
+	build/pc/pc_gpusoft --export-scenes build/pc/vkcmp >/dev/null
+	$(PC_VK_ENV) build/pc/pc_gpuvkcmp $(if $(VK_REPORT),,--strict) build/pc/vkcmp/scenes.bin
+ifndef VK_REPORT
+	$(PC_VK_ENV) build/pc/pc_gpuvkcmp --strict --wrong-pixel 20 build/pc/vkcmp/scenes.bin >build/pc/vkcmp/control.txt; rc=$$?; \
+		grep -E 'negative control|^  20h|exact classes|proposed tolerance' build/pc/vkcmp/control.txt; \
+		if [ $$rc -eq 1 ] && grep -Eq '^  exact classes: [0-9]+ commands, 1 differing pixels ' build/pc/vkcmp/control.txt; then \
+			echo "pc-vk-test: negative control PASS (1 wrong pixel counted, exit status 1)"; \
+		else echo "pc-vk-test: negative control FAIL (exit status $$rc, expected 1 and 1 differing pixel)"; exit 1; fi
+endif
+
 # The Windows build from Linux (m7-wincfg1; docs/pc-windows.md, "Building"): MinGW-w64, standalone (no `make pc` needed; `make` and
 # `make tools` are). WIN_DIR: the folder on the Windows PC (default C:\MML1\mml): `make win` builds for it (PC_REPO_ROOT),
 # `make win-run` copies to it. `make win-check` cross-compiles only (no PC); `make win-run` needs the PC and `make pc` (the Linux log).
