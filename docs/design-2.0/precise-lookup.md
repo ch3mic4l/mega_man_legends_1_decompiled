@@ -19,7 +19,10 @@ It is tested against its twin run, not a table of cases: `precise_check.py twin`
 renderer mode, `--precise off` against `--precise count`, both with `--precise-trace`, and compares every pass's
 running hash of everything that reached the GPU's ports (the pass a word arrives in is part of the line, so moved
 timing differs too), the RAM hash chains, three pictures byte for byte and the renderer switch's own lines. The first
-differing pass is printed. `tests/pc_precise.c twin` does the same with random command streams (fixed seeds) on the
+differing pass is printed. In a Vulkan mode each of the two runs must also, by itself, have started on the renderer
+that was asked for, never lost it and ended on it (its startup line, no `Vulkan stopped` / `Vulkan cannot start` line,
+its closing `gpu_select: renderer=... fallbacks=0` line): twins that both fell back have equal lines and would prove
+nothing. `tests/pc_precise.c twin` does the same with random command streams (fixed seeds) on the
 three renderer modes.
 
 ## The packet's address
@@ -63,21 +66,48 @@ lookup, so it cannot give another primitive's corner or a later frame's.
 
 - Made only while the lookup is on: one allocation at `pc_precise_lookup_enable(1)` of `PC_PRECISE_TABLE_VERTICES`
   (131,072) records; nothing is allocated later; freed when the lookup goes off.
-- Cleared with P1's record at the same moment. `record.c` counts its clears (`pc_precise_clears`: a new pass of the
-  frame loop, a GTE reset, `pc_precise_clear`). When the count has moved, the table begins a new frame before any
-  record of the new pass is copied.
-- The frame in hand and the two before it stay readable by id; an older id is refused (`pc_precise_vertex` gives
-  NULL, counted as `expired`). Ids are not reused while the record they named can still be asked for; 0 is never an
-  id.
-- Bounded: when the three frames together hold the table's capacity, or the allocation failed, a corner gets no id.
-  It is a whole-pixel corner for every reader and is counted (`overflow`, `no table`). Never a stale record.
+- Ids are not reused while the record they named can still be asked for; 0 is never an id. An id that no longer
+  answers is refused for good (`pc_precise_vertex` gives NULL, counted as `expired`). Never a stale record.
 
-**Following a kept frame** (V10, `src/pc/gpu/vk/framelist.c`): a list entry already has four free `record` words. The
-switch puts the polygon's four ids there when the lists are kept (`framelist.c` is unchanged). The lists keep the last
-two frames; the table keeps three, so every id of a kept list still answers, although P1 has cleared its own record by
-then. `pc_precise kept` reads every corner of every kept list back by id and compares it with the record planted.
+**How long an id answers: two clocks** (m7-precise20afix1). They are different clocks and neither is read off the other.
 
-The largest frame in the game runs below held 3,737 records, the three frames together 11,142 of 131,072 (stage 3).
+| Clock | One step | Who counts it |
+| --- | --- | --- |
+| the recorder's | an **epoch**: one clear of P1's record (`pc_precise_clears`: a new pass of the frame loop, a GTE reset, `pc_precise_clear`) | `lookup.c`, before every answer (`pc_precise_polygon` and `pc_precise_vertex`). Every clear is an epoch, also several with no polygon looked up between them. |
+| the display's | a GP1(05h) flip: the current frame list becomes the previous one, the previous one is gone (V10, `src/pc/gpu/vk/framelist.h`) | the lists themselves; `lookup.c` asks them (`framelist_info`) each time, so a flip, a drop and a list begun again are seen without being told. |
+
+The game may run any number of passes, so any number of epochs, between two flips (`framelist.h`: "passes the game draws
+without a flip between them are one frame").
+
+A record is **owned** by the frame list whose entry holds its id: a list entry already has four free `record` words, and
+the switch puts the polygon's four ids there when the list kept an entry for it (`framelist.c` is unchanged). A polygon
+no list kept an entry for has records nobody owns: the original renderer, the frame-list option off (then
+`framelist.c` is not asked at all), or a list over its ceiling.
+
+**An id answers while (a) its record is one of the last three epochs' (`PC_PRECISE_EPOCHS`: the epoch in hand and the two
+before it), or (b) the list that owns it is still kept (current or previous), however many epochs have passed.**
+
+| Case | The id ends |
+| --- | --- |
+| nobody owns it | with its third epoch |
+| a kept list owns it | at the second flip after the list began, if its three epochs are over by then; else with them |
+| its list is dropped or begun again early (a change of renderer, a failure of the Vulkan GPU, the option off) | at that moment, if its three epochs are over; else with them |
+
+So every id found in a kept list answers, although P1 has cleared its own record many times by then.
+
+**Bounded.** The table is a ring: room comes free only from the oldest end, so a record that no longer answers can stay
+stored (and refused) behind an older one that still does. When the ring is full, or the allocation failed, a corner
+gets no id. It is a whole-pixel corner for every reader and is counted (`overflow`, `no table`); nothing given before is
+touched. A display frame of very many passes therefore cannot grow the table: it fills it, and the rest is counted.
+
+The tests (`tests/pc_precise.c`): `owned` plays the sequences by hand in any build (seven epochs inside one display
+frame, then the flip, then the second flip; clears with no lookup between them; a list dropped and a list begun again
+early; a polygon without an entry among owned ones; a table of 8 through a display frame of many passes). `kept` reads
+every corner of every kept list back by id through the real switch on the Vulkan modes, with a flip in every pass and
+with three to five passes in one display frame. `twin` fails on any refused id of a kept list.
+
+The largest epoch in the game runs below held 3,737 records, the most stored at once 11,142 of 131,072 (stage 3;
+measured by m7-precise20a with the original renderer, where nobody owns a record and three epochs are stored).
 
 ## The developer switch
 
@@ -206,5 +236,6 @@ the game around it.
 A check that cannot judge fails. `precise_check.py`'s header lists each way a run could leave something out (a run
 that stops early, a log without trace lines, a GPU that heard nothing, a lookup that looked nothing up, an "off" run
 that counted, a missing picture or hash chain, a table that overflowed, a stage without its line, P1's table not
-found); `tests/test_precise_check.py` has a test for each. `tests/test_pc_precise.py` builds mutants of the sources
+found, a Vulkan run that was not on its renderer from its first line to its last); `tests/test_precise_check.py` has a
+test for each. `tests/test_pc_precise.py` builds mutants of the sources
 and requires each to fail, and requires every kind of polygon class to have occurred in the random streams.
