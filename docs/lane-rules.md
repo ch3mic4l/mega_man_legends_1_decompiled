@@ -84,6 +84,8 @@ your released row stays there until the orchestrator's sweep (`tools/claimslint.
 
 
 - A renaming task runs `make check`, including the overlay data-name guard (`tools/dataclash.py`).
+- File rename tasks (`Scope: rename-only`) change source paths and build or config consumers only (`tools/rename.py file ... --no-docs`);
+  `tools/renamedocs.py BASE..TIP --write` runs once, after the last rename set has landed, for the documents.
 
 **Before the report.**
 - [C6] Run `git diff --check BASE HEAD`, `make check`, `make pc-check`, `make hygiene` and the brief's `Checks:` (one job: `tools/mjs/gate.py

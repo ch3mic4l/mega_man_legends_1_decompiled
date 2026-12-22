@@ -1,4 +1,4 @@
-/* The option table's test program (tests/test_option_table.py): the real table, config parser and fast loading over stubbed switches. Its
+/* The option table's test program (tests/test_option_table.py): the real table, config parser and fast loading notification. Its
  * arguments are steps, run in order; each prints what it saw. Built a second time with PC_OPTION_LATER=1: every feature in the build. */
 #include "user_config.h"
 #include "../src/pc/features/fast_loading/fast_loading.h"
@@ -6,10 +6,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-static int cpu_time = 1, seek_bit;
-
-void pc_cpu_time_enable(int on) { cpu_time = on; }
-int pc_cd_set_seek_bit(int shown) { seek_bit = shown; return 0; }
 int pc_user_renderer_available(const char *name) { return strcmp(name, "auto") == 0; }
 
 static void changed(int before, int now) { printf("changed %d %d\n", before, now); }
@@ -63,7 +59,7 @@ int main(int argc, char **argv) {
         } else if (strcmp(step, "fast") == 0) {
             pc_fast_loading_install();
         } else if (strcmp(step, "timing") == 0) {
-            printf("cpu_time=%d seek_bit=%d\n", cpu_time, seek_bit);
+            printf("fast=%d\n", pc_option(PC_OPT_FAST_LOADING));
         } else if (strcmp(step, "watch") == 0) {
             pc_option_on_change(row(argv[++i]), changed);
         } else if (strcmp(step, "check") == 0) {

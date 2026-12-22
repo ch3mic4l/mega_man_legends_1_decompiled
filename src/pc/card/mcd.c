@@ -403,6 +403,16 @@ static McdResult save_slot(const uint8_t *img, unsigned slot, McdEntry *entry) {
     return MCD_OK;
 }
 
+int card20_slot_time(const uint8_t *img, unsigned slot, Card20Extra *out) {
+    McdEntry entry;
+    if (!img || slot >= 5 || save_slot(img, slot, &entry) != MCD_OK) return 0;
+    const uint8_t *block = img + entry.block * MCD_BLOCK;
+    if (!card20_read(block, out)) {
+        *out = (Card20Extra){CARD20_IMPORTED, (uint64_t)rd32(block + 0x180) * 1000 / 30};
+    }
+    return 1;
+}
+
 int card20_save_block(const uint8_t *img, uint32_t block) {
     McdEntry e;
     for (unsigned i = 0; i < 5; i++)

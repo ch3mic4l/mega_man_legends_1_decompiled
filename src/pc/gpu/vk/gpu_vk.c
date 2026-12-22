@@ -1,4 +1,4 @@
-/* The Vulkan GPU, first stage (gpu_vk.h). The command decoder follows gpu_soft.c rule for rule (the lengths, the vertex
+/* The Vulkan GPU (gpu_vk.h). The command decoder follows gpu_soft.c rule for rule (the lengths, the vertex
  * fields, the size limit, R14's offset wrap, the texture-page attribute); what is drawn is drawn by one pipeline whose
  * fragment shader works in the PS1's integers (shaders/prim.frag). Written from psx-spx, gpu_soft.c and the Vulkan
  * specification.
@@ -8,7 +8,9 @@
  *   rt     1024 N x 512 N: what primitives, fills and uploads draw into (the colour attachment);
  *   tex    the same size: the copy textures and CLUTs are sampled from. A primitive cannot sample the image it draws
  *          into, so the pixels drawn since the last copy (`dirty`, one rectangle) are copied from rt before a textured
- *          primitive whose page or CLUT they touch;
+ *          primitive whose page or CLUT they touch, and before a primitive that reads the pixels it draws over (a
+ *          semi-transparent one, or any one under "check mask before draw") when they touch its own box. The pipeline
+ *          has no blending: the shader computes the four modes and the mask test in integers from that copy;
  *   stage  1024 x 512: uploads arrive here at PS1 resolution and are blitted (nearest) up into rt; a readback blits
  *          down into it. So the host buffers never grow with N.
  * Commands are recorded into one command buffer in the order the GPU words arrive and submitted when a readback needs
@@ -18,6 +20,8 @@
 #include "gpu_vk.h"
 
 #include "vk_device.h"
+#include "dither.h"
+#include "prim.h"
 
 #include <stdint.h>
 #include <stdio.h>
@@ -39,6 +43,14 @@
 #define FLAG_SET_MASK 4u
 #define FLAG_DEPTH_SHIFT 4u
 
+/* the second flag byte (shaders/prim.frag) */
+#define MODE_SEMI 1u
+#define MODE_ABR_SHIFT 1u
+#define MODE_MASK_CHECK 8u
+#define MODE_PAIRS 16u
+#define MODE_SPAN 32u
+#define MODE_READS (MODE_SEMI | MODE_MASK_CHECK)    /* the shader reads the old pixel */
+
 /* the bits of a polygon's texture-page attribute that act on GP0(E1h) (gpu_soft.c) */
 #define TPAGE_ATTR_MASK 0x9FFu
 
@@ -47,6 +59,8 @@ typedef struct {
     s16 u, v;
     u8 r, g, b, flags;
     u16 page_x, page_y, clut_x, clut_y;
+    s16 tri[6];         /* the triangle's three positions (x, y each), the same on its three vertices */
+    u8 mode, window[3];
 } Vertex;
 
 /* x1 and y1 exclusive; empty when x0 >= x1 or y0 >= y1 */
@@ -57,6 +71,7 @@ typedef struct {
 typedef struct {
     float scale;
     float uv_round;
+    s32 clip_x0, clip_x1;       /* the draw area's first and last column */
 } Push;
 
 /* one pixel of the staging buffer (VK_FORMAT_R8G8B8A8_UNORM: four bytes in this order; `a` holds the mask bit) */
@@ -70,6 +85,7 @@ static struct {
     char error[256];
     VkDev dev;
     u32 scale;
+    int scaled_pattern;
     VkImage rt, tex, stage;
     VkDeviceMemory rt_mem, tex_mem, stage_mem;
     VkImageView rt_view, tex_view;
@@ -102,6 +118,7 @@ static struct {
     int wr_active;
     u32 wr_x, wr_y, wr_w, wr_h, wr_idx;
     u16 *wr_buf;
+    VkReadPort port;
     GpuVkStats stats;
 } g;
 
@@ -164,6 +181,7 @@ static Rect draw_area(void) {
 }
 
 static void dirty_add(Rect r) {
+    g.port.valid = 0;
     r = rect_clip_vram(r);
     if (rect_empty(r)) {
         return;
@@ -210,7 +228,6 @@ static void pass_begin(void) {
     VkRenderPassBeginInfo rb;
     VkViewport vp;
     VkDeviceSize zero = 0;
-    Push push;
 
     cmd_begin();
     if (g.in_pass || !g.recording) {
@@ -231,9 +248,6 @@ static void pass_begin(void) {
     vp.height = (float)(VRAM_H * g.scale);
     vp.maxDepth = 1.0f;
     vkCmdSetViewport(g.cmd, 0, 1, &vp);
-    push.scale = (float)g.scale;
-    push.uv_round = g.scale == 1 ? 0.5f : 0.0f;
-    vkCmdPushConstants(g.cmd, g.layout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(push), &push);
     g.in_pass = 1;
 }
 
@@ -250,6 +264,7 @@ static void pass_end(void) {
 static void batch_emit(void) {
     Rect a = draw_area();
     VkRect2D sc;
+    Push push;
 
     if (g.vtx_count == g.batch_start || g.failed) {
         g.batch_start = g.vtx_count;
@@ -262,6 +277,11 @@ static void batch_emit(void) {
         sc.extent.width = (u32)(a.x1 - a.x0) * g.scale;
         sc.extent.height = (u32)(a.y1 - a.y0) * g.scale;
         vkCmdSetScissor(g.cmd, 0, 1, &sc);
+        push.scale = (float)g.scale;
+        push.uv_round = g.scale == 1 ? 0.5f : 0.0f;
+        push.clip_x0 = a.x0;
+        push.clip_x1 = a.x1 - 1;
+        vkCmdPushConstants(g.cmd, g.layout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(push), &push);
         vkCmdDraw(g.cmd, g.vtx_count - g.batch_start, 1, g.batch_start, 0);
     }
     g.batch_start = g.vtx_count;
@@ -415,15 +435,16 @@ static void write_region(u32 x, u32 y, u32 w, u32 h, const u16 *src, u32 stride)
 /* ---- primitives --------------------------------------------------------------------------------------------- */
 
 typedef struct {
-    s32 x, y;
-    u32 r, g, b;
-    u32 u, v;
-} Vtx;
-
-typedef struct {
     u32 flags;
+    u32 mode;       /* MODE_* */
     u32 page_x, page_y, clut_x, clut_y;
 } Tex;
+
+/* the mode bits every primitive takes from the command's semi-transparency bit and the environment: the blend mode is
+ * GP0(E1h)'s bits 5-6 (for a textured polygon after its own page attribute has been taken), the mask test GP0(E6h)'s */
+static u32 mode_bits(int semi) {
+    return (semi ? MODE_SEMI | (((g.draw_mode >> 5) & 3u) << MODE_ABR_SHIFT) : 0u) | (g.mask_check ? MODE_MASK_CHECK : 0u);
+}
 
 /* the texture state of a textured primitive (gpu_soft.c: tex_setup), and the copy of rt its sources need */
 static void tex_setup(Tex *t, u32 clut, int raw) {
@@ -459,8 +480,9 @@ static void tex_setup(Tex *t, u32 clut, int raw) {
     }
 }
 
-static void put_vertex(const Vtx *v, const Tex *t) {
+static void put_vertex(const Vtx *v, const Vtx *const tri[3], const Tex *t) {
     Vertex *o = &g.vmap[g.vtx_count++];
+    u32 i;
 
     o->x = (s16)v->x;
     o->y = (s16)v->y;
@@ -474,11 +496,41 @@ static void put_vertex(const Vtx *v, const Tex *t) {
     o->page_y = (u16)t->page_y;
     o->clut_x = (u16)t->clut_x;
     o->clut_y = (u16)t->clut_y;
+    for (i = 0; i < 3; i++) {
+        o->tri[2 * i] = (s16)tri[i]->x;
+        o->tri[2 * i + 1] = (s16)tri[i]->y;
+    }
+    o->mode = (u8)t->mode;
+    /* E2 can change between primitives in one batch. Keep it with the vertex. */
+    for (i = 0; i < 3; i++) {
+        o->window[i] = (u8)(g.tex_window >> (8 * i));
+    }
 }
 
-/* `n` vertices (3, or 4 as the triangles 0,1,2 and 1,2,3: gpu_soft's order) */
+static void put_triangle(const Vtx *a, const Vtx *b, const Vtx *c, const Tex *t) {
+    const Vtx *tri[3];
+    u32 i;
+
+    tri[0] = a;
+    tri[1] = b;
+    tri[2] = c;
+    for (i = 0; i < 3; i++) {
+        put_vertex(tri[i], tri, t);
+    }
+}
+
+/* twice the signed area of the triangle a, b, p: which side of the line a-b the point p lies on */
+static int64_t side_of(const Vtx *a, const Vtx *b, const Vtx *p) {
+    return (int64_t)(b->x - a->x) * (p->y - a->y) - (int64_t)(b->y - a->y) * (p->x - a->x);
+}
+
+/* `n` vertices (3, or 4 as the triangles 0,1,2 and 1,2,3: gpu_soft's order). A primitive that reads the pixels it
+ * draws over (MODE_READS) first has the texture copy brought up to date where its box was drawn on; a quad of that
+ * kind whose two triangles overlap (vertices 0 and 3 on the same side of the edge 1-2: a folded quad) gets the copy
+ * again between the two, so the second triangle blends over the first as gpu_soft's does. */
 static void put_primitive(const Vtx *v, u32 n, const Tex *t) {
     Rect box, a = draw_area();
+    int reads = (t->mode & MODE_READS) != 0, folded = 0;
     u32 i;
 
     if (g.failed || rect_empty(a)) {
@@ -499,19 +551,30 @@ static void put_primitive(const Vtx *v, u32 n, const Tex *t) {
     if (rect_empty(box)) {
         return;     /* outside the draw area, or no pixel between its vertices */
     }
+    if (reads && n == 4) {
+        int64_t s0 = side_of(&v[1], &v[2], &v[0]), s3 = side_of(&v[1], &v[2], &v[3]);
+
+        folded = (s0 > 0 && s3 > 0) || (s0 < 0 && s3 < 0);
+    }
+    if (reads && rects_touch(box, g.dirty)) {
+        tex_sync();
+    }
     if (g.vtx_count + 6u > MAX_VERTICES) {
         submit_wait();
-        if (g.failed) {
-            return;
-        }
     }
-    for (i = 0; i < 3; i++) {
-        put_vertex(&v[i], t);
+    if (g.failed) {
+        return;
     }
+    put_triangle(&v[0], &v[1], &v[2], t);
     if (n == 4) {
-        for (i = 1; i < 4; i++) {
-            put_vertex(&v[i], t);
+        if (folded) {
+            dirty_add(box);
+            tex_sync();
+            if (g.failed) {
+                return;
+            }
         }
+        put_triangle(&v[1], &v[2], &v[3], t);
     }
     dirty_add(box);
     g.stats.drawn++;
@@ -545,6 +608,7 @@ static void exec_polygon(const u32 *w) {
     u32 nv = quad ? 4u : 3u;
     u32 idx = 1, i, clut = 0, tpage = 0;
     int big;
+    int dither = vk_dither_enabled(g.draw_mode, g.scale, g.scaled_pattern);
     Vtx v[4];
     Tex t;
 
@@ -580,8 +644,16 @@ static void exec_polygon(const u32 *w) {
         v[i].y = sext11((u32)(v[i].y + g.off_y));
     }
     if (tex) {
+        int plain = (c & 1u) == 0 && !dither;    /* modulated and not dithered (page bits 9-10 stay) */
+
         g.draw_mode = (g.draw_mode & ~TPAGE_ATTR_MASK) | (tpage & TPAGE_ATTR_MASK);
         tex_setup(&t, clut, (int)(c & 1u));
+        /* gpu_soft's R10 (the colour once per two pixels) and R15 (the lone pixel of a blended modulated span) */
+        t.mode = (plain && gouraud ? MODE_PAIRS : 0u) | (plain && (c & 2u) != 0 ? MODE_SPAN : 0u);
+    }
+    t.mode |= mode_bits((int)((c >> 1) & 1u));
+    if (dither && (tex ? !(c & 1u) : gouraud)) {
+        t.mode |= MODE_DITHER;
     }
     if (big) {
         g.stats.dropped_size++;
@@ -627,6 +699,7 @@ static void exec_rect(const u32 *w) {
     if (tex) {
         tex_setup(&t, uv >> 16, (int)(c & 1u));
     }
+    t.mode = mode_bits((int)((c >> 1) & 1u));
     du = tex && ((g.draw_mode >> 12) & 1u) != 0 ? -rw : rw;
     dv = tex && ((g.draw_mode >> 13) & 1u) != 0 ? -rh : rh;
     for (i = 0; i < 4; i++) {
@@ -714,13 +787,38 @@ static void write_wrapped(u32 x, u32 y, u32 w, u32 h, const u16 *src) {
     ny = wrap_pieces(y, h, VRAM_H, yo, yp, yn);
     for (j = 0; j < ny; j++) {
         for (i = 0; i < nx; i++) {
-            write_region(xp[i], yp[j], xn[i], yn[j], src + yo[j] * w + xo[i], w);
+            const u16 *piece = src + yo[j] * w + xo[i];
+            u32 pw = xn[i], ph = yn[j], k, m;
+            u16 *old;
+
+            if (!g.mask_check) {
+                write_region(xp[i], yp[j], pw, ph, piece, w);
+                continue;
+            }
+            /* "check mask before draw" (gpu_soft.c: put_copy_pixel): a pixel whose bit 15 is set keeps its word. The old
+             * pixels are read back at PS1 resolution, so at N > 1 a kept pixel's block becomes its first sample. */
+            old = malloc((size_t)pw * ph * sizeof(u16));
+            if (old == NULL) {
+                (void)fail("the upload's mask test (out of memory)", VK_ERROR_OUT_OF_HOST_MEMORY);
+                return;
+            }
+            if (gpu_vk_read_vram(xp[i], yp[j], pw, ph, old)) {
+                for (m = 0; m < ph; m++) {
+                    for (k = 0; k < pw; k++) {
+                        if ((old[m * pw + k] & 0x8000u) == 0) {
+                            old[m * pw + k] = piece[m * w + k];
+                        }
+                    }
+                }
+                write_region(xp[i], yp[j], pw, ph, old, pw);
+            }
+            free(old);
         }
     }
 }
 
 /* GP0(A0h) data (gpu_soft.c: wr_feed): two pixels a word; the block is written when its last pixel has arrived.
- * "Set mask" acts on every word; "check mask" is not applied yet (gpu_vk.h). */
+ * "Set mask" acts on every word, "check mask" when the block is written (write_wrapped). */
 static u32 wr_feed(const u32 *w, u32 avail) {
     u32 total = g.wr_w * g.wr_h;
     u32 used = 0;
@@ -746,6 +844,66 @@ static u32 copy_w(u32 size_word) {
 
 static u32 copy_h(u32 size_word) {
     return (((size_word >> 16) - 1u) & 0x1FFu) + 1u;
+}
+
+/* Reuse the ordinary blend, mask and scissor path for a covered line pixel.
+ * Both segment endpoints count, including a polyline joint drawn twice. */
+void vk_line_pixel(Vtx p, u32 mode) {
+    Vtx v[4] = {p, p, p, p};
+    Tex t = {0};
+
+    t.mode = mode;
+    v[1].x++;
+    v[2].y++;
+    v[3].x++;
+    v[3].y++;
+    put_primitive(v, 4, &t);
+}
+
+static void exec_line(const u32 *w, u32 count) {
+    u32 cmd = w[0] >> 24, mode = mode_bits(cmd & 2u);
+    u32 end = count - ((cmd >> 3) & 1u); /* omit the polyline terminator */
+    u32 i = 2;
+    Vtx prev = {0};
+
+    if (vk_dither_enabled(g.draw_mode, g.scale, g.scaled_pattern)) {
+        mode |= MODE_DITHER;
+    }
+    parse_rgb(w[0], &prev);
+    parse_xy(w[1], &prev);
+    while (i < end) {
+        Vtx next = prev;
+
+        if (cmd & 16u) {
+            parse_rgb(w[i++], &next);
+        }
+        parse_xy(w[i++], &next);
+        if (edge_too_big(&prev, &next)) {
+            g.stats.dropped_size++;
+        } else {
+            Vtx a = prev, b = next;
+
+            a.x = sext11((u32)(a.x + g.off_x));
+            a.y = sext11((u32)(a.y + g.off_y));
+            b.x = sext11((u32)(b.x + g.off_x));
+            b.y = sext11((u32)(b.y + g.off_y));
+            vk_line_segment(a, b, mode);
+        }
+        prev = next;
+    }
+}
+
+static void exec_copy(const u32 *w) {
+    u32 width = copy_w(w[3]), height = copy_h(w[3]);
+
+    if (gpu_vk_read_vram(0, 0, VRAM_W, VRAM_H, g.port.pixels)) {
+        vk_copy_words(g.port.pixels, g.wr_buf, w[1], w[2], width, height, g.mask_set, g.mask_check);
+        write_wrapped(w[2] & 1023u, (w[2] >> 16) & 511u, width, height, g.wr_buf);
+    }
+}
+
+u32 gpu_vk_gpuread(void) {
+    return vk_read_word(&g.port);
 }
 
 static u32 polyline_words(const u32 *w, u32 avail) {
@@ -864,9 +1022,11 @@ u32 gpu_vk_gp0(const u32 *words, u32 count) {
         case 3:
             exec_rect(words + i);
             break;
-        case 2:     /* lines: a later task */
-        case 4:     /* VRAM to VRAM: a later task (the game sends none) */
-            g.stats.skipped++;
+        case 2:
+            exec_line(words + i, need);
+            break;
+        case 4:
+            exec_copy(words + i);
             break;
         case 5:
             g.wr_x = words[i + 1] & 0x3FFu;
@@ -876,7 +1036,12 @@ u32 gpu_vk_gp0(const u32 *words, u32 count) {
             g.wr_idx = 0;
             g.wr_active = 1;
             break;
-        case 6:     /* the port read: gpu_vk_read_vram is the readback */
+        case 6:
+            g.port.x = words[i + 1] & 1023u;
+            g.port.y = (words[i + 1] >> 16) & 511u;
+            g.port.w = copy_w(words[i + 2]);
+            g.port.index = 0;
+            g.port.remaining = g.port.w * copy_h(words[i + 2]);
             break;
         default:
             if (cmd >= 0xE1 && cmd <= 0xE6) {
@@ -896,18 +1061,20 @@ static void env_reset(void) {
     g.off_x = g.off_y = 0;
     g.mask_set = g.mask_check = 0;
     g.wr_active = 0;
+    g.port.remaining = 0;
 }
 
 void gpu_vk_gp1(u32 word) {
     if (!g.ready) {
         return;
     }
-    switch (word >> 24) {
+    switch ((word >> 24) & 63u) {
     case 0x00:
         env_reset();
         break;
     case 0x01:
         g.wr_active = 0;
+        g.port.remaining = 0;
         break;
     default:
         break;
@@ -927,6 +1094,7 @@ void gpu_vk_reset(void) {
         return;
     }
     env_reset();
+    g.port.latch = 0;
     exec_fill(clear);       /* a fill's height field holds at most 511 lines: the last row apart */
     exec_fill(last_row);
     tex_sync();
@@ -989,6 +1157,10 @@ const char *gpu_vk_device_name(void) {
 
 int gpu_vk_device_is_cpu(void) {
     return g.ready && g.dev.props.deviceType == VK_PHYSICAL_DEVICE_TYPE_CPU;
+}
+
+void gpu_vk_scaled_dither(int enabled) {
+    g.scaled_pattern = enabled != 0;
 }
 
 u32 gpu_vk_scale(void) {
@@ -1160,7 +1332,7 @@ static int make_pipeline(void) {
     VkPipelineLayoutCreateInfo pl;
     VkPipelineShaderStageCreateInfo stages[2];
     VkVertexInputBindingDescription vb;
-    VkVertexInputAttributeDescription va[4];
+    VkVertexInputAttributeDescription va[7];
     VkPipelineVertexInputStateCreateInfo vi;
     VkPipelineInputAssemblyStateCreateInfo ia;
     VkPipelineViewportStateCreateInfo vp;
@@ -1227,11 +1399,20 @@ static int make_pipeline(void) {
     va[3].location = 3;
     va[3].format = VK_FORMAT_R16G16B16A16_UINT;
     va[3].offset = offsetof(Vertex, page_x);
+    va[4].location = 4;
+    va[4].format = VK_FORMAT_R16G16B16A16_SINT;
+    va[4].offset = offsetof(Vertex, tri);
+    va[5].location = 5;
+    va[5].format = VK_FORMAT_R16G16_SINT;
+    va[5].offset = offsetof(Vertex, tri) + 4 * sizeof(s16);
+    va[6].location = 6;
+    va[6].format = VK_FORMAT_R8G8B8A8_UINT;
+    va[6].offset = offsetof(Vertex, mode);
     memset(&vi, 0, sizeof(vi));
     vi.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
     vi.vertexBindingDescriptionCount = 1;
     vi.pVertexBindingDescriptions = &vb;
-    vi.vertexAttributeDescriptionCount = 4;
+    vi.vertexAttributeDescriptionCount = 7;
     vi.pVertexAttributeDescriptions = va;
     memset(&ia, 0, sizeof(ia));
     ia.sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO;

@@ -18,6 +18,23 @@ PcHookFn pc_hooks_set_pads_update(PcHookFn fn);
  * Apart from the observers below, whose slots belong to the developer options. */
 void pc_hooks_set_features_pass(PcHookFn fn);
 
+/* Installs the function called at every top of the frame loop, before the observers below: the 2.0 features take their input of the pass
+ * there (src/pc/features/). NULL removes it. Returns the previous one. The order at a top is pc_hook_frame's (hooks.c): what sets the
+ * features up, this, the input observer, the pass observer, the frame bound. */
+PcHookFn pc_hooks_set_pass_start(PcHookFn fn);
+
+/* The handlers of the 2.0 aim hooks (src/pc/features/aim/aim.h): PC_HOOK(player_input), PC_HOOK(aim_pitch), PC_HOOK(shot_pitch),
+ * PC_HOOK(manual_aim) and PC_HOOK(player_placed). The table is not copied: it must stay. NULL removes them: every hook then leaves the
+ * game's own values alone. */
+typedef struct {
+    void (*player_input)(void *rec);
+    void (*aim_pitch)(void *rec, int lock_on);
+    int (*shot_pitch)(int *pitch);
+    int (*manual_aim)(void *rec, int *manual);
+    void (*player_placed)(void *rec);
+} PcAimHooks;
+void pc_hooks_set_aim(const PcAimHooks *hooks);
+
 /* PC_HOOK(idle) has no handler to install: it moves the virtual clock (src/pc/runtime/clock.c) to the next vertical blank, so one call is
  * exactly one vblank (the counter, the pad refresh, the VSyncCallback function, and the CD events due up to it), whatever the time of day
  * in the tick (a vblank already due and not yet handled is the one it handles). No wall-clock sleep, no window. */
@@ -48,6 +65,17 @@ void pc_hooks_set_pass_observer(PcPassObserver fn);
 /* A second slot, called at the same top before the observer above: the scripted pad input (pad_script.h) sets its mask there, so the
  * dump observers and the input never compete for one slot. NULL removes it. */
 void pc_hooks_set_input_observer(PcPassObserver fn);
+
+/* The flicker capture's view of the game's drawing (include/pc_hooks.h, pc_hook_draw_*; src/pc/features/flickcap/): `top` at every top of the
+ * frame loop, before the two observers above; `built` once the game's threads of the pass have run; the other two from the drawing code
+ * (`id`: a map cell, or the PS1 address of the object's record). NULL (the default) removes it. */
+typedef struct {
+    void (*top)(const PcPassEvent *ev);
+    void (*built)(void);
+    void (*source)(int kind, u32 id, int depth);
+    void (*reject)(int reason, int depth, u32 uv01, u32 uv23);
+} PcDrawObserver;
+void pc_hooks_set_draw_observer(const PcDrawObserver *o);
 
 /* A moment: "pass:P" is the P-th top (P >= 1); "cd:N+K" is the K-th top after the N-th Cd_request_finish entry (N >= 1, K >= 1). */
 typedef struct {

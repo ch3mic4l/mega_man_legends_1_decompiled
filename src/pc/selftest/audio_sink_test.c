@@ -766,7 +766,76 @@ static void test_drc_step(void) {
     CHECK(pc_audio_close(out, 0) == 0);
 }
 
-/* a long stall: a ramped fade out, counted silence, a fade back in at the prefill; a game under half speed; the underrun counter */
+/* The device can drain while the game runs fast. Check the actual sample
+ * ramp, including calls split in the middle of the outgoing tail. */
+static void test_unpaced_tail(void) {
+    PcAudioOut *out = pc_audio_test_open_ring();
+    s16 samples[2 * VB_FRAMES], output[2 * VB_FRAMES];
+    u32 i;
+
+    CHECK(out != NULL);
+    if (!out) return;
+    for (i = 0; i < 2 * VB_FRAMES; i++) samples[i] = 2560;
+    pc_audio_put(out, samples, VB_FRAMES);
+    pc_audio_set_unpaced(out, 1);
+    CHECK(pc_audio_test_drain(out, output, VB_FRAMES) == VB_FRAMES);
+    pc_audio_put(out, samples, 100);
+    pc_audio_set_unpaced(out, 1);
+    pc_audio_put(out, samples + 200, VB_FRAMES - 100);
+    CHECK(pc_audio_test_drain(out, output, VB_FRAMES) == VB_FRAMES);
+    for (i = 0; i < VB_FRAMES; i++) CHECK(output[2 * i] == (i < 256 ? 2560 - 10 * (int)i : 0));
+    pc_audio_set_unpaced(out, 0);
+    pc_audio_put(out, samples, VB_FRAMES);
+    CHECK(pc_audio_test_drain(out, output, VB_FRAMES) == VB_FRAMES);
+    for (i = 0; i < VB_FRAMES; i++) CHECK(output[2 * i + 1] == (i < 256 ? 10 * (int)i : 2560));
+    pc_audio_close(out, 0);
+}
+
+/* Identical device clocks with or without a burst of virtual vblanks. */
+static void test_unpaced(u32 burst) {
+    PcAudioOut *normal = pc_audio_test_open_drc(0);
+    PcAudioOut *fast = pc_audio_test_open_drc(0);
+    PcAudioOut *old = pc_audio_test_open_drc(0);
+    PcAudioOut *runs[] = {normal, fast, old};
+    s16 samples[2 * VB_FRAMES], output[2 * VB_FRAMES];
+    u32 i, j;
+    int caught = 0;
+
+    CHECK(normal && fast && old);
+    if (normal && fast && old) {
+        for (i = 0; i < 2 * VB_FRAMES; i++) samples[i] = 8000;
+        for (i = 0; i < 600; i++) {
+            for (j = 0; j < 3; j++) {
+                pc_audio_put(runs[j], samples, VB_FRAMES);
+                pc_audio_test_pull(runs[j], output, VB_FRAMES);
+            }
+        }
+        pc_audio_set_unpaced(fast, 1);
+        for (i = 0; i < burst; i++) {
+            pc_audio_put(fast, samples, VB_FRAMES);
+            pc_audio_put(old, samples, VB_FRAMES); /* old producer, no device pulls */
+            CHECK(pc_audio_stats(fast).queued_bytes == pc_audio_stats(normal).queued_bytes);
+        }
+        pc_audio_set_unpaced(fast, 0);
+        CHECK(pc_audio_stats(fast).skipped == burst * VB_FRAMES);
+        for (i = 0; i < 120; i++) {
+            PcAudioStats a, b, c;
+            for (j = 0; j < 3; j++) {
+                pc_audio_put(runs[j], samples, VB_FRAMES);
+                pc_audio_test_pull(runs[j], output, VB_FRAMES);
+            }
+            a = pc_audio_stats(normal);
+            b = pc_audio_stats(fast);
+            c = pc_audio_stats(old);
+            CHECK(a.queued_bytes == b.queued_bytes && a.ratio_ppm == b.ratio_ppm && a.dropped == b.dropped);
+            if (i && c.dropped && c.queued_bytes > a.queued_bytes && c.ratio_ppm > a.ratio_ppm) caught = 1;
+        }
+        CHECK(caught);
+    }
+    for (j = 0; j < 3; j++) pc_audio_close(runs[j], 0);
+}
+
+/* A long stall, ramped stop and restart, then an underrun without the watermark. */
 static void test_drc_stall(void) {
     PcAudioOut *out = pc_audio_test_open_drc(0);
     PcAudioStats s;
@@ -842,5 +911,9 @@ void selftest_audio_sink(SelftestCheckFn check) {
     test_drc_prefill();
     test_drc_cubic();
     test_drc_step();
+    test_unpaced_tail();
+    test_unpaced(60);
+    test_unpaced(135);
+    test_unpaced(600);
     test_drc_stall();
 }

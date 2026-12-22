@@ -69,4 +69,7 @@ int pc_out_name_same(const PcOutName *a, const PcOutName *b);
 /* 1 if `path`/`real` (a destination's two spellings) is one of the `n` names in `list` */
 int pc_out_name_listed(const char *path, const char *real, const PcOutName *list, int n);
 
+/* 1 if `name` is, by either spelling, `stem` + a decimal number + `suffix`: one of the files a writer numbers as the run goes */
+int pc_out_name_numbered(const PcOutName *name, const PcOutName *stem, const char *suffix);
+
 #endif /* PC_OUTPATH_H */

@@ -16,6 +16,7 @@ typedef struct {
 /* One 8192-byte block. Invalid or stale records return zero and clear out. */
 int card20_read(const uint8_t *block, Card20Extra *out);
 void card20_seal(uint8_t *block, Card20Extra extra);
+int card20_slot_time(const uint8_t *img, unsigned slot, Card20Extra *out);
 int card20_save_block(const uint8_t *img, uint32_t block);
 void card20_mark_imports(uint8_t *img);
 

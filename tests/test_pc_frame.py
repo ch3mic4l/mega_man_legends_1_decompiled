@@ -1804,7 +1804,7 @@ def rf_jev_run():
 
 
 @needs_game
-@pytest.mark.parametrize("args, why", [(["--jev-step", "5"], "--jev-log FILE is required"), (["--jev-log", "x.log", "--jev-step", "0"], "--jev-step is not a count"),
+@pytest.mark.parametrize("args, why", [(["--jev-step", "5"], "--jev-log FILE is required"), (["--jev-log", f"{JEV_WORK}/x.log", "--jev-step", "0"], "--jev-step is not a count"),
                                        (["--jev-log", "x.log", "--jev-from", "-1"], "is not a count"), (["--jev-log", f"{JEV_WORK}/x.log", "--jev-live", "/dev/null", "/dev/null"], "is not a FIFO"),
                                        (["--jev-log", f"{JEV_WORK}/x.log", "--jev-live", "/no/such/fifo", "/no/such/fifo"], "cannot open"),
                                        (["--jev-log", "/tmp/x.log"], "--jev-log"), (["--jev-log", "x.log", "--window"], "needs a headless run"),

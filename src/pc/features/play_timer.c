@@ -20,6 +20,9 @@ void pc_timer_init(uint64_t (*clock_ms)(void)) {
     timer.last = 0;
 }
 
+int pc_timer_playing(void) { return timer.playing; }
+int pc_timer_finished(void) { return timer.finished; }
+
 Card20Extra pc_timer_read(void) {
     if (timer.now && timer.playing && !timer.loading && !timer.finished) {
         uint64_t now = timer.now();

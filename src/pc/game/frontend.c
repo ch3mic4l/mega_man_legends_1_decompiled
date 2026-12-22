@@ -1,5 +1,7 @@
 /* The window and the frame dumps of pc_game (frontend.h). */
 #include "frontend.h"
+#include "../features/fast_loading.h"
+#include "../features/timer_display.h"
 
 #include "cd_drive.h"
 #include "clock.h"
@@ -34,6 +36,10 @@ static PcFrontend *active;
 /* the game's words a moment's dump line carries: main's data, placed in ps1ram by syms.ld */
 extern s8 Game_stage;
 extern u32 D_80098934[];                /* the current display buffer (a GameDB address) */
+
+/* the game's font tables, for the overlay layer; read only */
+extern const u8 Moji_glyph_advances[], Moji_window_colours[], Moji_window_gradients[];
+extern const u16 Moji_colour_cluts[];
 
 static void set_err(char *err, size_t n, const char *what) {
     if (err != NULL && n != 0) {
@@ -364,6 +370,15 @@ static void on_pass_gpu(PcFrontend *f, int i, const PcPassEvent *ev) {
     }
 }
 
+static void pump_window(PcFrontend *f) {
+    if (pc_video_pump(f->video)) {
+        printf("pc_game: window closed\n");
+        fflush(stdout);
+        /* atexit closes audio before video: SDL_Quit would destroy its live stream here. */
+        exit(0);
+    }
+}
+
 /* once per top of the game's frame loop, from the hooks: the dumps at a game moment. The display area is read as it is now: the loop top
  * is after the previous pass's DrawSync(0), so the draw that pass started has finished, and before this pass's wait. */
 static void on_pass(const PcPassEvent *ev) {
@@ -398,6 +413,22 @@ static void on_pass(const PcPassEvent *ev) {
     }
 }
 
+/* The game loads the font after startup. Refresh it before laying out text. */
+static void show_overlay(PcFrontend *f) {
+    static PcOverlayFont font;
+    static PcOverlay card;
+    const PcOverlayGameFont game = {gpu_soft_vram(), Moji_glyph_advances, Moji_colour_cluts, Moji_window_colours, Moji_window_gradients};
+
+    pc_overlay_font_read(&font, &game);
+    if (f->o.overlay_test_card) {
+        pc_overlay_test_card(&card, &font);
+    } else {
+        pc_overlay_clear(&card, &font);
+        pc_timer_display(&card);
+    }
+    pc_video_set_overlay(f->video, &card);
+}
+
 /* once per counted vblank, from the clock */
 static void on_vblank(u32 vblank) {
     PcFrontend *f = active;
@@ -418,7 +449,11 @@ static void on_vblank(u32 vblank) {
             exit_if_dumps_done(f);
         }
     }
-    if (f->video != NULL) {
+    int unpaced = f->video != NULL && pc_fast_loading_skip();
+    pc_audio_set_unpaced(f->audio, unpaced);
+    if (unpaced) {
+        pump_window(f);
+    } else if (f->video != NULL) {
         static u8 rgb[PC_DISPLAY_RGB_MAX];
         uint64_t begin = f->perf ? stamp(CLOCK_MONOTONIC) : 0;
         size_t n = pc_display_rgb(gpu_soft_vram(), &area, rgb, sizeof(rgb));
@@ -433,16 +468,16 @@ static void on_vblank(u32 vblank) {
             }
             pc_video_set_late(f->video, late);
         }
-        if (pc_video_pump(f->video)) {
-            printf("pc_game: window closed\n");
-            fflush(stdout);
-            /* atexit closes audio before video: SDL_Quit would destroy its live stream here. */
-            exit(0);
-        }
+        pump_window(f);
         u32 w = area.w, h = area.h;
 
         if (n != 0) {
             (void)pc_loading_draw(rgb, &w, &h, vblank);
+        }
+        if (f->o.overlay_test_card || pc_timer_visible()) {
+            show_overlay(f);
+        } else {
+            pc_video_set_overlay(f->video, NULL);
         }
         draw_begin = f->perf ? stamp(CLOCK_MONOTONIC) - begin : 0;
         if (n == 0 || pc_video_present(f->video, rgb, w, h, err, sizeof(err)) != 0) {

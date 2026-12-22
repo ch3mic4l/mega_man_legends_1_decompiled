@@ -12,6 +12,10 @@
 #include "gte.h"
 #include "gte_state.h"
 #include "runtime.h"
+#if __has_include("../features/precise/record.h")
+#include "../features/precise/record.h"
+#include <time.h>
+#endif
 
 #include <stdint.h>
 #include <stdio.h>
@@ -1408,9 +1412,106 @@ static void test_unnamed_commands(void) {
     EQ(GTE_IMM(0x04, 0x12, 1, 2, 3, 1, 1), 0x4DA412);
 }
 
+#ifdef PC_PRECISE_RECORD_H
+static void project_triangle(void) {
+    pc_gte_reset();
+    set_scaled_identity(RT, 4096);
+    SETC(HREG, 512);
+    SETC(OFX, 0x4000);
+    set_vec(0, 3, -1, 1024);
+    set_vec(1, 4, 1, 2048);
+    set_vec(2, 8, 2, 4096);
+    gte_rtpt();
+    for (unsigned i = 0; i < 3; i++)
+        pc_gte_swc2(SXY0 + i, ps1ram + 4 * i);
+}
+
+static uint32_t ram_hash(void) {
+    uint32_t h = 2166136261u;
+    for (size_t i = 0; i < PS1_RAM_SIZE; i++)
+        h = (h ^ ps1ram[i]) * 16777619u;
+    return h;
+}
+
+static void test_record(void) {
+    static uint8_t before[PS1_RAM_SIZE];
+    PcVertex v = {0};
+    uint32_t word;
+    uint8_t saved[12];
+    memcpy(saved, ps1ram, sizeof saved);
+    project_triangle();
+    EQ(pc_precise_lookup(ps1ram, D(SXY0), &v), 0);
+    memcpy(before, ps1ram, sizeof before);
+    uint32_t off = ram_hash();
+    memcpy(ps1ram, saved, sizeof saved);
+    pc_precise_enable(1);
+    project_triangle();
+    EQ(ram_hash(), off);
+    EQ(memcmp(before, ps1ram, sizeof before), 0);
+    /* H/Z = 1/2, 1/4, 1/8. Last two vertices pack identically. */
+    EQ(pc_precise_lookup(ps1ram, D(SXY0), &v), 1);
+    EQ(v.x == 1.75 && v.y == -0.5 && v.view[2] == 1024, 1);
+    EQ(D(SXY1), D(SXY2));
+    EQ(pc_precise_lookup(ps1ram + 4, D(SXY1), &v), 1);
+    EQ(v.view[2] == 2048, 1);
+    SETC(TRX, 7);
+    pc_gte_swc2(SXYP, &word);
+    EQ(pc_precise_lookup(&word, word, &v), 1);
+    EQ(v.view[2] == 4096 && v.transform[TRX] == 0, 1);
+    EQ(pc_precise_lookup(&word, word ^ 1, &v), 0);
+    SETD(SXYP, word);
+    pc_gte_swc2(SXY2, &word);
+    EQ(pc_precise_lookup(&word, word, &v), 0);
+    pc_gte_swc2(SXY1, &word);
+    EQ(pc_precise_lookup(&word, word, &v), 1);
+    EQ(v.view[2] == 4096, 1);
+    gte_rtps();
+    pc_gte_swc2(SXY2, &word);
+    EQ(pc_precise_lookup(&word, word, &v), 1);
+    EQ(v.x == 5.25 && v.view[0] == 10 && v.transform[TRX] == 7, 1);
+    g_scratch[2]++;
+    EQ(pc_precise_lookup(&word, word, &v), 1);
+    g_scratch[0] ^= 1;
+    EQ(pc_precise_lookup(&word, word, &v), 0);
+    pc_gte_swc2(SXY2, &word);
+    EQ(pc_precise_lookup(&word, word, &v), 0);
+    g_scratch[0] ^= 1;
+    g_scratch[2]--;
+    pc_precise_enable(0);
+    memcpy(ps1ram, saved, sizeof saved);
+}
+
+/* Optional synthetic CPU time per pass, excluding renderer lookups. */
+static void benchmark_record(void) {
+    static uint32_t words[3072];
+    project_triangle();
+    for (int run = 0; run < 4; run++) {
+        pc_precise_enable(run & 1);
+        clock_t start = clock();
+        for (int frame = 0; frame < 500; frame++) {
+            g_scratch[0] ^= 1;
+            for (int i = 0; i < 3072; i += 3) {
+                gte_rtpt();
+                for (int j = 0; j < 3; j++)
+                    pc_gte_swc2(SXY0 + j, &words[i + j]);
+            }
+        }
+        printf("3072 vertices, record %s, %.2f us/frame\n", run & 1 ? "on" : "off",
+               (clock() - start) * 1e6 / CLOCKS_PER_SEC / 500);
+    }
+    pc_precise_enable(0);
+}
+#endif
+
 int gte_replay(const char *in_path, const char *out_path);      /* replay.c */
 
 int main(int argc, char **argv) {
+#ifdef PC_PRECISE_RECORD_H
+    if (argc == 2 && strcmp(argv[1], "--bench-record") == 0) {
+        benchmark_record();
+        return 0;
+    }
+#endif
     if (argc == 4 && strcmp(argv[1], "--replay") == 0)
         return gte_replay(argv[2], argv[3]);
     if (argc != 1) {
@@ -1444,6 +1545,9 @@ int main(int argc, char **argv) {
     test_gpf_gpl();
     test_measured();
     test_unnamed_commands();
+#ifdef PC_PRECISE_RECORD_H
+    test_record();
+#endif
     if (n_failed != 0) {
         printf("pc-gtetest: FAIL (%d of %d checks failed)\n", n_failed, n_checks);
         return 1;

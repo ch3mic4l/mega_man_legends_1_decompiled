@@ -91,7 +91,8 @@ mostly holds or the place it serves (`st06/...`), honestly, never for a guess. A
   skipped without an error);
 - repository-dependent tests that name real paths or unit stems (`tests/test_configure.py`, `test_compilers_config.py`,
   `test_next.py`, `test_progress.py`, `test_permute.py`, `test_expected.py`, and any other the search finds);
-- the docs that name the file.
+- the docs that name the file: not in the rename task (`tools/rename.py file ... --no-docs`), but once after the last rename set has
+  landed, with `tools/renamedocs.py BASE..TIP --write` (m7-renametool20a; its docstring lists the dated records it never reads).
 
 Then `grep -rn '<old stem>' --exclude-dir={asm,build,expected,extract,assets,disks,bin,.venv} .` must find only history
 (handoffs, past task files), and `make check`, `make pc-check`, `make pc-test` and the pytest suite must pass.

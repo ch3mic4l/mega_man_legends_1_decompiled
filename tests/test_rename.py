@@ -314,6 +314,15 @@ def test_a_stem_only_one_unit_has_is_rewritten_bare_everywhere(tree):
     assert read(tree, "docs/x.md") == "see zz_loader and zz_loader.c and the unit main/zz_loader\n"
 
 
+def test_no_docs_leaves_the_documents_to_renamedocs(tree):
+    """m7-renametool20a: a rename set changes sources and consumers; tools/renamedocs.py rewrites docs/ once afterwards."""
+    before = {p: p.read_bytes() for p in (tree / "docs").rglob("*") if p.is_file()}
+    rc, out = go(tree, "file", "game_80010400", "zz_loader", "--unit", "main", "--no-docs")
+    assert rc == 0, out
+    assert {p: p.read_bytes() for p in before} == before and b"game_80010400" in before[tree / "docs/commands.md"]
+    assert "src/main/zz_loader.c: {g: 0}" in read(tree, "config/compilers.yaml")
+
+
 def test_a_rewrite_that_would_leave_a_consumer_refuses_before_writing(tree, monkeypatch):
     """The pending result is searched before anything is written (here a rewrite that misses a file stands for any bug of it)."""
     orig = rename.StemRules.rewrite

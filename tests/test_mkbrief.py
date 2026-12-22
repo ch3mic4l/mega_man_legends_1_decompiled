@@ -271,3 +271,24 @@ def test_malformed_integration_setting_writes_no_brief(tmp_path, monkeypatch):
     r, team = run_mkbrief(tmp_path, "brief('demo', None, 'T', 'Do.', 'pytest', 'Look.', True)\n")
     assert r.returncode != 0 and "invalid integration branch" in r.stderr
     assert not team.exists() or list(team.iterdir()) == []
+
+
+def test_scope_rename_only_writes_the_line_the_hook_reads_and_a_review_line(tmp_path):
+    """m7-renametool20a: the hook's own pattern finds the line; without scope= neither brief changes."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    import renamescope
+    spec = "brief('demo', None, 'T', 'Do.', 'pytest', 'Look.', True{})\n"
+    texts = {}
+    for sub, extra in (("none", ""), ("scoped", ", scope='rename-only'")):
+        r, team = run_mkbrief(tmp_path, spec.format(extra), subdir=sub)
+        assert r.returncode == 0, r.stderr
+        texts[sub] = [(team / f"m7-demo-r1-{kind}.md").read_text().replace(str(team), "TEAM") for kind in ("task", "review-task")]
+    assert "\nScope: rename-only\n" in texts["scoped"][0] and renamescope.SCOPE_LINE.search(texts["scoped"][0])
+    assert not renamescope.LIKE_SCOPE.search(texts["none"][0])
+    assert [new.replace(part, "", 1) for new, part in zip(texts["scoped"], mkbrief.SCOPES["rename-only"])] == texts["none"]
+
+
+@pytest.mark.parametrize("value", ["'rename'", "True", "''"])
+def test_an_unknown_scope_is_refused(tmp_path, value):
+    r, team = run_mkbrief(tmp_path, f"brief('demo', None, 'T', 'Do.', 'pytest', 'Look.', True, scope={value})\n")
+    assert r.returncode != 0 and "unknown scope" in r.stderr and not list(team.glob("*"))

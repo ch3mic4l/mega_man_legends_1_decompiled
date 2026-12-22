@@ -66,11 +66,24 @@ typedef struct {
 } Gpu;
 
 static u16 vram[VRAM_WORDS];
+static GpuWriteWatch watch_write;
+
+void gpu_soft_watch(GpuWriteWatch watch) {
+    watch_write = watch;
+    if (watch) watch(vram, GPU_WATCH_START, 0, 0, 1024, 512);
+}
 static Gpu g;
 
 /* the recorder (gpu_soft.h, "the tap") */
 static GpuSoftTap tap_fn;
 static void *tap_user;
+/* the observer (gpu_soft.h): a second listener that the tap's owners never replace */
+static GpuSoftTap obs_fn;
+static void *obs_user;
+
+/* the paint history (gpu_soft.h) */
+static uint64_t *history;
+static u16 history_id;
 
 /* ---- helpers ------------------------------------------------------------------------------------------------ */
 
@@ -163,8 +176,19 @@ static u16 *pixel_target(s32 x, s32 y) {
         || y >= VRAM_H) {
         return NULL;
     }
+    if (watch_write && x >= 960 && y >= 256) {
+        watch_write(vram, GPU_WRITE, x, y, 1, 1);
+    }
     dst = &vram[(u32)y * VRAM_W + (u32)x];
-    return g.mask_check && (*dst & 0x8000u) != 0 ? NULL : dst;
+    if (g.mask_check && (*dst & 0x8000u) != 0) {
+        return NULL;
+    }
+    if (history != NULL) {
+        uint64_t *h = &history[dst - vram];
+
+        *h = (*h << 16) | history_id;
+    }
+    return dst;     /* both callers write it */
 }
 
 static void write_pixel(s32 x, s32 y, u16 px, int semi) {
@@ -818,6 +842,7 @@ static void exec_fill(const u32 *w) {
     u16 px = (u16)(((w[0] & 0xFFu) >> 3) | (((w[0] >> 8) & 0xFFu) >> 3 << 5) | (((w[0] >> 16) & 0xFFu) >> 3 << 10));
     u32 xx, yy;
 
+    if (watch_write) watch_write(vram, GPU_WRITE, fx, fy, fw, fh);
     for (yy = 0; yy < fh; yy++) {
         for (xx = 0; xx < fw; xx++) {
             vram[((fy + yy) & (VRAM_H - 1u)) * VRAM_W + ((fx + xx) & (VRAM_W - 1u))] = px;
@@ -856,6 +881,7 @@ static void exec_vram_copy(const u32 *w) {
     u32 ch = copy_h(w[3]);
     u32 xx, yy;
 
+    if (watch_write) watch_write(vram, GPU_WRITE, dx, dy, cw, ch);
     for (yy = 0; yy < ch; yy++) {
         for (xx = 0; xx < cw; xx++) {
             put_copy_pixel(dx + xx, dy + yy, vram[((sy + yy) & (VRAM_H - 1u)) * VRAM_W + ((sx + xx) & (VRAM_W - 1u))]);
@@ -881,6 +907,8 @@ static u32 wr_feed(const u32 *w, u32 avail) {
     }
     if (g.wr_idx >= total) {
         g.wr_active = 0;
+        if (watch_write && !g.mask_set && !g.mask_check)
+            watch_write(vram, GPU_UPLOAD_END, g.wr_x, g.wr_y, g.wr_w, g.wr_h);
     }
     return used;
 }
@@ -951,6 +979,9 @@ u32 gpu_soft_gp0(const u32 *words, u32 count) {
             if (tap_fn != NULL) {
                 tap_fn(GPU_SOFT_TAP_GP0_DATA, words + i, used, tap_user);
             }
+            if (obs_fn != NULL) {
+                obs_fn(GPU_SOFT_TAP_GP0_DATA, words + i, used, obs_user);
+            }
             i += used;
             continue;
         }
@@ -1000,6 +1031,9 @@ u32 gpu_soft_gp0(const u32 *words, u32 count) {
         if (tap_fn != NULL) {
             tap_fn(GPU_SOFT_TAP_GP0_CMD, words + i, need, tap_user);
         }
+        if (obs_fn != NULL) {
+            obs_fn(GPU_SOFT_TAP_GP0_CMD, words + i, need, obs_user);
+        }
         g.stats.commands++;
         executed++;
         switch (cmd >> 5) {
@@ -1040,6 +1074,9 @@ u32 gpu_soft_gp0(const u32 *words, u32 count) {
             g.wr_h = copy_h(words[i + 2]);
             g.wr_idx = 0;
             g.wr_active = 1;
+            if (watch_write)
+                watch_write(vram, g.mask_set || g.mask_check ? GPU_WRITE : GPU_UPLOAD_BEGIN,
+                            g.wr_x, g.wr_y, g.wr_w, g.wr_h);
             break;
         case 6:
             g.stats.transfers++;
@@ -1121,6 +1158,9 @@ void gpu_soft_gp1(u32 word) {
 
     if (tap_fn != NULL) {
         tap_fn(GPU_SOFT_TAP_GP1, &word, 1, tap_user);
+    }
+    if (obs_fn != NULL) {
+        obs_fn(GPU_SOFT_TAP_GP1, &word, 1, obs_user);
     }   /* psx-spx: GP1(40h..FFh) mirror 00h..3Fh, GP1(11h..1Fh) mirror 10h */
 
     switch (cmd) {
@@ -1215,6 +1255,9 @@ u32 gpu_soft_gpuread(void) {
         if (tap_fn != NULL) {
             tap_fn(GPU_SOFT_TAP_READ, &word, 1, tap_user);
         }
+        if (obs_fn != NULL) {
+            obs_fn(GPU_SOFT_TAP_READ, &word, 1, obs_user);
+        }
     }
     return g.gpuread;
 }
@@ -1226,9 +1269,18 @@ void gpu_soft_set_tap(GpuSoftTap tap, void *user) {
     tap_user = user;
 }
 
+void gpu_soft_set_observer(GpuSoftTap observer, void *user) {
+    obs_fn = observer;
+    obs_user = user;
+}
+
 void gpu_soft_reset(void) {
     if (tap_fn != NULL) {
         tap_fn(GPU_SOFT_TAP_RESET, NULL, 0, tap_user);
+    }
+    if (watch_write) watch_write(vram, GPU_WRITE, 0, 0, VRAM_W, VRAM_H);
+    if (obs_fn != NULL) {
+        obs_fn(GPU_SOFT_TAP_RESET, NULL, 0, obs_user);
     }
     memset(vram, 0, sizeof(vram));
     memset(&g, 0, sizeof(g));
@@ -1264,6 +1316,14 @@ int gpu_soft_read_vram(u32 x, u32 y, u32 w, u32 h, u16 *out) {
     return 1;
 }
 
+void gpu_soft_set_history(uint64_t *h) {
+    history = h;
+}
+
+void gpu_soft_set_history_id(u16 id) {
+    history_id = id;
+}
+
 void gpu_soft_env(GpuSoftEnv *out) {
     out->e[0] = 0xE1000000u | (g.draw_mode & 0x3FFFu);
     out->e[1] = 0xE2000000u | (g.tex_window & 0xFFFFFu);
@@ -1293,6 +1353,9 @@ void gpu_soft_sink(const u32 *words, u32 count, void *user) {
     (void)user;
     if (tap_fn != NULL) {
         tap_fn(GPU_SOFT_TAP_OT_PACKET, NULL, count, tap_user);
+    }
+    if (obs_fn != NULL) {
+        obs_fn(GPU_SOFT_TAP_OT_PACKET, words, count, obs_user);
     }
     gpu_soft_gp0(words, count);
 }

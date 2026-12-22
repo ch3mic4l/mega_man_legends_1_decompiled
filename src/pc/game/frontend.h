@@ -57,6 +57,7 @@ typedef struct {
     const char *dump_moment_text[PC_FRONTEND_MAX_DUMPS];
     const char *dump_file[PC_FRONTEND_MAX_DUMPS];
     int nlate;                                           /* --test-late FIRST:COUNT:US (with --window): vblanks FIRST..FIRST+COUNT-1 */
+    int overlay_test_card;                               /* --overlay-test-card (with --window): the overlay layer's test card */
     unsigned late_first[PC_FRONTEND_MAX_LATE], late_count[PC_FRONTEND_MAX_LATE], late_us[PC_FRONTEND_MAX_LATE];
 } PcFrontendOptions;
 

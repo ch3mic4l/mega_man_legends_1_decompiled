@@ -189,10 +189,12 @@ void Shadow_draw_queued_quad(QueueRec *rec, s32 radius, s32 spread, s32 angle, s
     gte_ld_wait();
     gte_rtps();
     gte_mfc2_sz3q(&depth);
+    PC_HOOK(draw_source, PC_DRAW_SHADOW, rec, depth);
     if (*(u16 *)SPAD(6) < depth) {
         return;
     }
     if (depth < 0x30) {
+        PC_HOOK(draw_reject, PC_DRAW_OBJECT_NEAR, depth, 0, 0);
         return;
     }
     *(u32 *)SPAD(0x70) = (packet_addr = *(u32 *)SPAD(0x70)) + 0x28;

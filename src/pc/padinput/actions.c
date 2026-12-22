@@ -538,6 +538,42 @@ static void test_mouse_bindings(void) {
     pass();
     CHECK(ok_is(0, 1));
     for (i = 0; i < 6; i++) pass();
+    /* a part of a notch turned without the focus goes on to the pad as well, and is no part of an OK (m7-input20afix1 review, P3): the
+     * quarter that fills the pad's notch presses Cross and no OK; OK counts from zero, so the next three quarters are its notch */
+    focus(0);
+    wheel(0.75f, SDL_MOUSEWHEEL_NORMAL);
+    pass();
+    CHECK(ok_is(0, 0) && pad_is(0));
+    focus(1);
+    wheel(0.25f, SDL_MOUSEWHEEL_NORMAL);
+    pass();
+    CHECK(ok_is(0, 0) && pad_is(PC_PAD_CROSS | PC_PAD_L1));
+    for (i = 0; i < 6; i++) {
+        pass();
+        CHECK(ok_is(0, 0));
+    }
+    wheel(0.5f, SDL_MOUSEWHEEL_NORMAL);
+    pass();
+    CHECK(ok_is(0, 0) && pad_is(0));
+    wheel(0.25f, SDL_MOUSEWHEEL_NORMAL);
+    pass();
+    CHECK(ok_is(1, 1) && pad_is(0));
+    pass();
+    CHECK(ok_is(0, 1));
+    /* a focus change ends the notch's hold, and OK's part does not come back */
+    wheel(0.5f, SDL_MOUSEWHEEL_NORMAL);
+    focus(0);
+    focus(1);
+    pass();
+    CHECK(ok_is(0, 0));
+    wheel(0.5f, SDL_MOUSEWHEEL_NORMAL);
+    pass();
+    CHECK(ok_is(0, 0) && pad_is(0));
+    wheel(0.5f, SDL_MOUSEWHEEL_NORMAL);
+    pass();
+    CHECK(ok_is(1, 1) && pad_is(PC_PAD_CROSS | PC_PAD_L1));
+    for (i = 0; i < 6; i++) pass();
+    CHECK(ok_is(0, 0) && pad_is(0));
     CHECK(pc_input_bind_mouse(PC_PAD_CROSS, "right") == 0);
 }
 

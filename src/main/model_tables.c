@@ -261,6 +261,7 @@ void Effect_draw_queued_sprites(void) {
             gte_mvmva(1, 0, 0, 0, 0);
             gte_swc2_mac(mac);
             if ((s32)(*(u16 *)SPAD(6) << 2) < mac[2] || mac[2] < 0xC0) {
+                PC_HOOK(draw_reject, PC_DRAW_OBJECT_NEAR, mac[2], 0, 0);
                 continue;
             }
             gte_ld_wait();
@@ -337,6 +338,7 @@ void Effect_draw_queued_sprites(void) {
             gte_swc2(18, mac, 4);
             gte_swc2(19, mac, 8);
             if ((s32)(*(u16 *)SPAD(6) << 2) < mac[0] || mac[0] < 0xC0) {
+                PC_HOOK(draw_reject, PC_DRAW_OBJECT_NEAR, mac[0], 0, 0);
                 continue;
             }
             slot = PS1_P(u32, *(u32 *)SPAD(0x3C)) + ((mac[0] + mac[1]) >> 4);
@@ -387,6 +389,7 @@ void Effect_draw_queued_sprites(void) {
             gte_mvmva(1, 0, 0, 0, 0);
             gte_swc2_mac(mac);
             if ((s32)(*(u16 *)SPAD(6) << 2) < mac[2] || mac[2] < 0xC0) {
+                PC_HOOK(draw_reject, PC_DRAW_OBJECT_NEAR, mac[2], 0, 0);
                 continue;
             }
             gte_ld_wait();
@@ -455,6 +458,7 @@ void Effect_draw_queued_sprites(void) {
             gte_swc2(18, mac, 4);
             gte_swc2(19, mac, 8);
             if ((s32)(*(u16 *)SPAD(6) << 2) < mac[0] || mac[0] < 0xC0) {
+                PC_HOOK(draw_reject, PC_DRAW_OBJECT_NEAR, mac[0], 0, 0);
                 continue;
             }
             slot = PS1_P(u32, *(u32 *)SPAD(0x3C)) + ((mac[0] + mac[1]) >> 4);
@@ -518,6 +522,7 @@ void Effect_draw_queued_squares(void) {
         gte_swc2_mac(&centre);
         depth = centre.vz;
         if (PS1_GET_SCRATCH_HALF(6) * 4 < depth || depth < 0xC0) {
+            PC_HOOK(draw_reject, PC_DRAW_OBJECT_NEAR, depth, 0, 0);
             continue;
         }
         gte_ctc2_rt(Effect_square_matrix);

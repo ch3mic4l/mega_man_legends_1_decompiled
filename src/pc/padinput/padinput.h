@@ -31,4 +31,7 @@ void test_base_pad(VPad *pad);
 /* actions.c: the 2.0 actions, driven by scripted keys, buttons, wheel, motion, sticks and focus losses; it binds inputs of its own. */
 void test_actions(VPad *pad);
 
+/* aim.c: 2.0 mouse and right-stick aim, its hook handlers driven by scripted motion and stick values on a player record of its own. */
+void test_aim(VPad *pad);
+
 #endif /* PC_PADINPUT_H */

@@ -507,6 +507,7 @@ int main(void) {
              "src/pc/sdl/video_vk.c", "src/pc/gpu/vk/present.c",
              "src/pc/sdl/app_identity.c", "src/pc/sdl/fsr1_sdl.c", "src/pc/features/fsr1/fsr1.c",
              "src/pc/features/options/option_table.c", "src/pc/features/input/input.c",
+             "src/pc/sdl/overlay_sdl.c", "src/pc/features/overlay/overlay.c", "src/pc/features/overlay/overlay_font.c",
              "-o", program, *shlex.split(flags.stdout)], cwd=ROOT)
     assert p.returncode == 0, p.stderr
     p = run([program], cwd=tmp_path, env={**os.environ, "SDL_VIDEO_DRIVER": "dummy", "SDL_RENDER_DRIVER": "software"})

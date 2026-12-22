@@ -272,6 +272,8 @@ void functest_Camera_start_player(void);
 void functest_Camera_move_start(void);
 void functest_main_Nearobj_project_and_clear_vertices(void);
 void functest_main_Camera_get_shot_pitch(void);
+void functest_Pc_aim_hooks(void); /* the sites of the 2.0 aim hooks (m7-aim20a) */
+void functest_Pc_aim_lockon(void); /* 2.0 aim through the game's lock-on turn: crosshair = the shot's launch rotation (m7-aim20afix1) */
 void functest_Screen_curtain_draw(void);
 void functest_Nearobj_mask_clear(void);
 void functest_Contact_reflect_speed(void);

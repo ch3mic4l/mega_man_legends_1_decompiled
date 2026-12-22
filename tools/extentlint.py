@@ -941,8 +941,16 @@ def byte_pointer_info(func_text, file_arrays=()):
                     ptrs[nm.group(2)] = True
 
     pm = re.search(r"\((.*)\)\s*$", head, re.S)
-    for prm in split_top(pm.group(1)) if pm else []:
-        add(prm)
+    # Hosted main's second parameter indexes argument strings. Skip only
+    # that declarator so a shadowing local or an explicit byte cast is
+    # still checked. Do not grant the name a function-wide array exemption.
+    args = split_top(pm.group(1)) if pm else []
+    hosted = re.fullmatch(
+        r"\s*int\s+main\s*\(\s*int\s+[A-Za-z_]\w*\s*,\s*"
+        r"char\s*\*\s*(?:\*\s*argv|argv\s*\[\s*\])\s*\)\s*", head)
+    for index, prm in enumerate(args):
+        if not (hosted and index == 1):
+            add(prm)
     for chunk in re.split(r"[;{}]", body):
         add(chunk)
     for m in re.finditer(r"(?<![\w.>])(\w+)\s*=\s*([^;={}][^;{}]*);", body):    # a value never runs past a brace

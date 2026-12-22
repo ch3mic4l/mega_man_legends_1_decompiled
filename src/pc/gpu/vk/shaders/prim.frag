@@ -1,18 +1,25 @@
 #version 450
-/* The one fragment shader of the first stage (src/pc/gpu/vk/gpu_vk.c). It works in the PS1's integers: 5-bit channels
- * and the mask bit, stored in the RGBA8 VRAM image as c / 31 and 0 or 1. Opaque drawing only: semi-transparency, the
- * mask test, dithering and the texture window are later tasks (docs/design-2.0/renderer-plan.md). */
+/* The one fragment shader (src/pc/gpu/vk/gpu_vk.c). It works in the PS1's integers: 5-bit channels and the mask bit,
+ * stored in the RGBA8 VRAM image as c / 31 and 0 or 1. A pixel that is blended (the four semi-transparency modes) or
+ * tested ("check mask before draw") reads the old pixel from the copy of VRAM that textures are read from: gpu_vk.c
+ * brings the copy up to date before such a primitive, and the pipeline has no blending of its own. The rules and their names (R9, R10, R15) are
+ * src/pc/gpu/gpu_soft.c's. */
 layout(push_constant) uniform Push {
     float scale;
     float uv_round;
+    int clip_x0;
+    int clip_x1;
 } pc;
 
-layout(set = 0, binding = 0) uniform sampler2D u_vram;  /* the copy of VRAM that textures and CLUTs are read from */
+layout(set = 0, binding = 0) uniform sampler2D u_vram;  /* the copy of VRAM that textures, CLUTs and old pixels are read from */
 
 layout(location = 0) in vec3 v_col;
 layout(location = 1) in vec2 v_uv;
 layout(location = 2) flat in uint v_flags;
 layout(location = 3) flat in uvec4 v_tex;
+layout(location = 4) flat in ivec4 v_tri01;
+layout(location = 5) flat in ivec2 v_tri2;
+layout(location = 6) flat in uint v_mode;
 
 layout(location = 0) out vec4 o_color;
 
@@ -21,18 +28,102 @@ const uint FLAG_RAW = 2u;
 const uint FLAG_SET_MASK = 4u;
 /* bits 4-5: the texture's colour depth (0 = 4-bit CLUT, 1 = 8-bit CLUT, 2 = 15-bit) */
 
-/* the 16-bit VRAM word at PS1 position p (wrapping as VRAM does), from the scaled copy's first sample of that pixel */
-uint vram16(ivec2 p) {
-    vec4 t = texelFetch(u_vram, ivec2(p.x & 1023, p.y & 511) * int(pc.scale), 0);
+const uint MODE_SEMI = 1u;          /* a semi-transparent command; bits 1-2: the mode (0 B/2+F/2, 1 B+F, 2 B-F, 3 B+F/4) */
+const uint MODE_MASK_CHECK = 8u;    /* "check mask before draw": a pixel whose bit 15 is set stays */
+const uint MODE_PAIRS = 16u;        /* R10: a textured Gouraud polygon without dither takes its colour once per two pixels */
+const uint MODE_SPAN = 32u;         /* a polygon without dither: R15's lone pixel exists (v_tri* hold the triangle) */
+
+const uint MODE_DITHER = 64u;
+const int matrix4[16] = int[16](-4, 0, -3, 1, 2, -2, 3, -1, -3, 1, -4, 0, 3, -1, 2, -2);
+
+uint word16(vec4 t) {
     uvec3 c = uvec3(t.rgb * 31.0 + 0.5);
 
     return c.r | (c.g << 5) | (c.b << 10) | (t.a > 0.5 ? 0x8000u : 0u);
 }
 
+/* the 16-bit VRAM word at PS1 position p (wrapping as VRAM does), from the scaled copy's first sample of that pixel */
+uint vram16(ivec2 p) {
+    return word16(texelFetch(u_vram, ivec2(p.x & 1023, p.y & 511) * int(pc.scale), 0));
+}
+
+/* ceil(n / d) for d > 0, on non-negative operands only (the rounding of a negative integer division is not relied on) */
+int ceil_div(int n, int d) {
+    return n >= 0 ? (n + d - 1) / d : -((-n) / d);
+}
+
+/* The first and the last pixel of the triangle on row y, inside the draw area: gpu_soft.c's coverage rule (a pixel on a
+ * top or left edge is inside, on a bottom or right edge not) solved for x. Empty rows give first > last. */
+ivec2 row_span(int y) {
+    ivec2 a = v_tri01.xy, b = v_tri01.zw, c = v_tri2;
+    int lo = pc.clip_x0, hi = pc.clip_x1;
+
+    if ((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) < 0) {
+        ivec2 t = b;
+
+        b = c;
+        c = t;
+    }
+    for (int k = 0; k < 3; k++) {
+        ivec2 p = k == 0 ? b : k == 1 ? c : a;      /* the edge from p to q; inside is where its function is positive */
+        ivec2 q = k == 0 ? c : k == 1 ? a : b;
+        int ex = q.x - p.x, ey = q.y - p.y, n = ex * (y - p.y);
+
+        if (ey < 0) {
+            lo = max(lo, p.x + ceil_div(-n, -ey));       /* a left edge: on it counts as inside */
+        } else if (ey > 0) {
+            hi = min(hi, p.x + ceil_div(n, ey) - 1);     /* a right edge: on it counts as outside */
+        }
+    }
+    return ivec2(lo, hi);
+}
+
+/* psx-spx, "Semi-transparency", as gpu_soft.c's blend: per 5-bit channel, B the old pixel, F the new one */
+ivec3 blend(ivec3 b, ivec3 f, uint abr) {
+    if (abr == 0u) {
+        return (b + f) >> 1;
+    }
+    if (abr == 1u) {
+        return min(b + f, ivec3(31));
+    }
+    if (abr == 2u) {
+        return max(b - f, ivec3(0));
+    }
+    return min(b + (f >> 2), ivec3(31));
+}
+
 void main() {
-    uvec3 col = uvec3(clamp(floor(v_col + 0.5), 0.0, 255.0));
-    uvec3 c5;
+    bool exact = pc.scale == 1.0;       /* the rules that count PS1 pixels along a row only mean something at N = 1 */
+    ivec2 pix = ivec2(gl_FragCoord.xy);
+    bool dither = (v_mode & MODE_DITHER) != 0u;
+    ivec2 cell = (pix / int(pc.scale)) & 3;
+    int bias = dither ? matrix4[cell.y * 4 + cell.x] : 0;
+    vec3 fcol = v_col;
+    vec3 dcol = dFdx(v_col);            /* taken before any branch or discard, where a derivative is defined */
+    bool semi = (v_mode & MODE_SEMI) != 0u;
+    uint abr = (v_mode >> 1) & 3u;
     uint mask = (v_flags & FLAG_SET_MASK) != 0u ? 1u : 0u;
+    uint old = 0u;
+    bool lone = false;
+    ivec3 c5, b5;
+
+    if (semi || (v_mode & MODE_MASK_CHECK) != 0u) {
+        old = word16(texelFetch(u_vram, pix, 0));
+        if ((v_mode & MODE_MASK_CHECK) != 0u && (old & 0x8000u) != 0u) {
+            discard;
+        }
+    }
+    b5 = ivec3(int(old & 31u), int((old >> 5) & 31u), int((old >> 10) & 31u));
+    if (exact && (v_mode & (MODE_PAIRS | MODE_SPAN)) != 0u) {
+        ivec2 span = row_span(pix.y);
+        int odd = (pix.x - span.x) & 1;
+
+        if ((v_mode & MODE_PAIRS) != 0u && odd != 0) {
+            fcol -= dcol;               /* R10: the colour of the pixel to the left (the colour is linear along the row) */
+        }
+        lone = (v_mode & MODE_SPAN) != 0u && pix.x == span.y && odd == 0;
+    }
+    ivec3 col = ivec3(clamp(floor(fcol + 0.5), 0.0, 255.0));
 
     if ((v_flags & FLAG_TEXTURED) != 0u) {
         ivec2 uv = ivec2(floor(v_uv + pc.uv_round)) & 255;
@@ -41,6 +132,11 @@ void main() {
         uint depth = (v_flags >> 4) & 3u;
         uint t;
 
+        /* E2 replaces selected bits of each byte before page addressing and CLUT packing. */
+        int window = int(v_mode >> 8);
+        ivec2 bits = (ivec2(window, window >> 5) & 31) << 3;
+        ivec2 offset = ivec2(window >> 10, window >> 15) << 3;
+        uv = (uv & ~bits) | (offset & bits);
         if (depth == 0u) {
             uint hw = vram16(page + ivec2(uv.x >> 2, uv.y));
 
@@ -55,14 +151,36 @@ void main() {
         if (t == 0u) {
             discard;    /* texel 0000h is fully transparent */
         }
-        c5 = uvec3(t & 31u, (t >> 5) & 31u, (t >> 10) & 31u);
-        if ((v_flags & FLAG_RAW) == 0u) {
+        ivec3 t5 = ivec3(int(t & 31u), int((t >> 5) & 31u), int((t >> 10) & 31u));
+
+        semi = semi && (t & 0x8000u) != 0u;     /* the texel's bit 15 chooses per pixel */
+        if ((v_flags & FLAG_RAW) != 0u) {
+            c5 = semi ? blend(b5, t5, abr) : t5;
+        } else if (semi && dither) {
+            /* R15: blend before saturation and dithering, with three fractional bits. */
+            ivec3 b = b5 << 3, f = ((t5 << 3) * col) >> 7;
+            ivec3 r = abr == 0u ? (b + f) >> 1 : abr == 1u ? b + f : abr == 2u ? b - f : b + (f >> 2);
+
+            c5 = clamp(r + bias, 0, 255) >> 3;
+        } else if (semi) {
+            /* R15: the modulated texel enters the blend unsaturated, only the result is saturated; a lone pixel (the last
+             * of a span of odd length) keeps 5 * c fraction bits in channel c; B+F/4 quarters the texel first */
+            ivec3 sh = lone ? ivec3(0, 5, 10) : ivec3(0);
+            ivec3 bb = b5 << sh, tt = t5 << sh;
+            ivec3 f = (tt * col) >> 7;
+            ivec3 r = abr == 0u ? (bb + f) >> 1 : abr == 1u ? bb + f : abr == 2u ? bb - f : bb + (((tt >> 2) * col) >> 7);
+
+            c5 = min(max(r, ivec3(0)) >> sh, ivec3(31));
+        } else {
             /* modulation: (texel as 8 bits) x colour / 128, saturated, back to 5 bits */
-            c5 = min(((c5 << 3) * col) >> 7, uvec3(255u)) >> 3;
+            c5 = clamp(min(((t5 << 3) * col) >> 7, ivec3(255)) + bias, 0, 255) >> 3;
         }
         mask |= t >> 15;
     } else {
-        c5 = col >> 3;
+        c5 = clamp(col + bias, 0, 255) >> 3;
+        if (semi) {
+            c5 = blend(b5, c5, abr);
+        }
     }
     o_color = vec4(vec3(c5) / 31.0, float(mask));
 }

@@ -1,21 +1,29 @@
 #version 450
-/* The one vertex shader of the first stage (src/pc/gpu/vk/gpu_vk.c, "the pipeline"). A vertex is a PS1 VRAM position in
+/* The one vertex shader (src/pc/gpu/vk/gpu_vk.c, "the pipeline"). A vertex is a PS1 VRAM position in
  * whole pixels; the VRAM image is `scale` times larger. The PS1 samples a pixel at its integer position, Vulkan at the
  * pixel's centre: moving every vertex by half a (scaled) pixel makes the two top-left fill rules cover the same pixels. */
 layout(push_constant) uniform Push {
     float scale;        /* N: the VRAM image is 1024 N x 512 N */
     float uv_round;     /* added to u and v before the floor: 0.5 at N = 1 (the software renderer's rule), 0 above */
+    int clip_x0;        /* the draw area's first and last column inside VRAM (prim.frag: the span rules) */
+    int clip_x1;
 } pc;
 
 layout(location = 0) in ivec2 a_pos;    /* VRAM x, y (drawing offset already added) */
 layout(location = 1) in ivec2 a_uv;     /* texture coordinates; a rectangle's may leave 0..255 (wrapped per pixel) */
 layout(location = 2) in uvec4 a_col;    /* r, g, b (8 bit), flags */
 layout(location = 3) in uvec4 a_tex;    /* texture page x, y and CLUT x, y in VRAM */
+layout(location = 4) in ivec4 a_tri01;  /* the triangle's first two vertices (x, y, x, y), the same on its three vertices */
+layout(location = 5) in ivec2 a_tri2;   /* its third */
+layout(location = 6) in uvec4 a_mode;   /* the second flag byte (prim.frag: MODE_*), three bytes of E2 */
 
 layout(location = 0) out vec3 v_col;
 layout(location = 1) out vec2 v_uv;
 layout(location = 2) flat out uint v_flags;
 layout(location = 3) flat out uvec4 v_tex;
+layout(location = 4) flat out ivec4 v_tri01;
+layout(location = 5) flat out ivec2 v_tri2;
+layout(location = 6) flat out uint v_mode;
 
 void main() {
     vec2 p = (vec2(a_pos) * pc.scale + 0.5) / (vec2(1024.0, 512.0) * pc.scale);
@@ -25,4 +33,7 @@ void main() {
     v_uv = vec2(a_uv);
     v_flags = a_col.a;
     v_tex = a_tex;
+    v_tri01 = a_tri01;
+    v_tri2 = a_tri2;
+    v_mode = a_mode.x | (a_mode.y << 8) | (a_mode.z << 16) | (a_mode.w << 24);
 }

@@ -67,6 +67,27 @@ static Mapping k_buttons[] = {
 
 static bool key_down[N_KEYS];
 static SDL_Gamepad *gamepads[PC_PAD_SDL_MAX_GAMEPADS];
+static SDL_JoystickID last_pad;
+static PcDevice last_device;
+
+PcDevice pc_pad_sdl_device(SDL_GamepadType *type) {
+    int i;
+    *type = SDL_GAMEPAD_TYPE_UNKNOWN;
+    for (i = 0; i < PC_PAD_SDL_MAX_GAMEPADS; i++) {
+        if (!gamepads[i]) continue;
+        *type = SDL_GetGamepadType(gamepads[i]);
+        if (SDL_GetGamepadID(gamepads[i]) == last_pad) break;
+    }
+    return last_device;
+}
+
+int pc_pad_sdl_source(int gamepad, u32 bit) {
+    const Mapping *map = gamepad ? k_buttons : k_keys;
+    size_t n = gamepad ? N_BUTTONS : N_KEYS, i;
+    for (i = 0; i < n; i++)
+        if (map[i].bit == bit) return map[i].source;
+    return gamepad ? SDL_GAMEPAD_BUTTON_INVALID : SDL_SCANCODE_UNKNOWN;
+}
 
 static u32 ok_bit[2] = {PC_PAD_CROSS, PC_PAD_CROSS};    /* keyboard, gamepad: OK is Cross until it is bound by itself */
 
@@ -207,6 +228,9 @@ int pc_pad_sdl_init(void) {
 void pc_pad_sdl_quit(void) {
     int i;
 
+    last_device = PC_DEVICE_NONE;
+    last_pad = 0;
+
     pc_pad_set_source(NULL);
     for (i = 0; i < PC_PAD_SDL_MAX_GAMEPADS; i++) {
         if (gamepads[i] != NULL) {
@@ -243,6 +267,19 @@ void pc_pad_sdl_handle_event(const SDL_Event *event) {
     size_t i;
 
     pc_input_handle_event(event);
+    if (event->type == SDL_EVENT_KEY_DOWN && !event->key.repeat) {
+        last_device = PC_DEVICE_KEY;
+    } else if (event->type == SDL_EVENT_MOUSE_BUTTON_DOWN || event->type == SDL_EVENT_MOUSE_WHEEL ||
+               (event->type == SDL_EVENT_MOUSE_MOTION && (event->motion.xrel || event->motion.yrel))) {
+        last_device = PC_DEVICE_MOUSE;
+    } else if (event->type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && is_open(event->gbutton.which)) {
+        last_device = PC_DEVICE_PAD;
+        last_pad = event->gbutton.which;
+    } else if (event->type == SDL_EVENT_GAMEPAD_AXIS_MOTION && is_open(event->gaxis.which) &&
+               (event->gaxis.value >= PC_PAD_SDL_STICK_MIN || event->gaxis.value <= -PC_PAD_SDL_STICK_MIN)) {
+        last_device = PC_DEVICE_PAD;
+        last_pad = event->gaxis.which;
+    }
     switch (event->type) {
     case SDL_EVENT_KEY_DOWN:
     case SDL_EVENT_KEY_UP:

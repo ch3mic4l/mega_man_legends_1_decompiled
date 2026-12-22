@@ -3,6 +3,8 @@
 
 #include "common.h"
 
+#include <stdint.h>
+
 /* The software GPU of the native port (docs/pc-port.md, "Software GPU"): a 1024x512 16-bit VRAM, the GP0 command
  * decoder, the GP1 state and a rasterizer. Not game-facing. Written from psx-spx (public hardware documentation)
  * only; where that is ambiguous the choice is a comment in gpu_soft.c and a line in docs/pc-port.md.
@@ -59,6 +61,12 @@ void gpu_soft_env(GpuSoftEnv *out);
 void gpu_soft_reset(void);
 
 /* ---- VRAM --------------------------------------------------------------------------------------------------- */
+
+/* Optional texture substitutions. Rectangles wrap at the VRAM edges. An upload
+ * can span GP0 calls or be interrupted before its completion notification. */
+typedef enum { GPU_WRITE, GPU_UPLOAD_BEGIN, GPU_UPLOAD_END, GPU_WATCH_START } GpuWrite;
+typedef void (*GpuWriteWatch)(u16 *ram, GpuWrite event, u32 x, u32 y, u32 w, u32 h);
+void gpu_soft_watch(GpuWriteWatch watch);
 
 /* The 1024x512 VRAM, row-major (word y * 1024 + x), bit 15 the mask bit. Valid for the program's life. */
 const u16 *gpu_soft_vram(void);
@@ -126,6 +134,22 @@ void gpu_soft_stats_reset(void);
 #define GPU_SOFT_TAP_OT_PACKET 5
 typedef void (*GpuSoftTap)(int kind, const u32 *words, u32 count, void *user);
 void gpu_soft_set_tap(GpuSoftTap tap, void *user);
+
+/* ---- the paint history (the flicker capture: src/pc/features/flickcap/) ---------------------------------------- */
+
+/* Which commands painted each pixel: with a buffer of 1024 x 512 words installed, every pixel a drawing command writes (fills, copies and uploads
+ * do not) shifts the current id into its word, so bits 0..15 are the last painter, 16..31 the one before it, up to four. The caller sets the
+ * id before each command (the tap's GP0_CMD call comes before the command runs) and clears the buffer when it likes. NULL (the default)
+ * records nothing; the picture is the same either way. */
+void gpu_soft_set_history(uint64_t *history);
+void gpu_soft_set_history_id(u16 id);
+
+/* A second listener with the tap's calls, for a tool that must run beside a capture (the framebuffer census, fbcensus.h): the tap's
+ * owners (gpucap.c, the scene players) replace each other's tap and never touch this one. It is called after the tap, with the same
+ * arguments, except that GPU_SOFT_TAP_OT_PACKET hands it the packet's words (`words` points at the `count` words inside the arena, so
+ * the packet's address is known). A GP0 command is announced before it runs: gpu_soft_env and gpu_soft_display still give the state the
+ * command meets. NULL (the default) calls nothing. */
+void gpu_soft_set_observer(GpuSoftTap observer, void *user);
 
 /* ---- the sink ----------------------------------------------------------------------------------------------- */
 
