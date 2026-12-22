@@ -74,7 +74,8 @@ build/pc/pc_gtetest
 build/pc/pc_gtetest --bench-record
 cat > build/pc/observe.c <<'END'
 #include "gpu_soft.h"
-#include "record.h"
+#include "runtime.h"
+#include "../features/precise/record.h"
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -97,7 +98,11 @@ static void observe(int kind, const u32 *w, u32 count, void *user) {
     }
 }
 
-static void report(void) {
+void p1_report(void) {
+    uint32_t h = 2166136261u;
+    for (size_t i = 0; i < PS1_RAM_SIZE; i++)
+        h = (h ^ ps1ram[i]) * 16777619u;
+    fprintf(stderr, "\nP1-end stage %d enabled %d hash %08x\n", Game_stage, pc_precise_enabled, h);
     for (int i = 0; i <= 30; i++) {
         if (!total[i]) continue;
         fprintf(stderr, "P1 %d %lu %lu", i, hits[i], total[i]);
@@ -107,15 +112,20 @@ static void report(void) {
     }
 }
 
-__attribute__((constructor)) static void install(void) {
-    pc_precise_enable(1);
+void p1_install(void) {
+    pc_precise_enable(getenv("P1_OFF") == NULL);
     gpu_soft_set_tap(observe, NULL);
-    atexit(report);
 }
 END
-gcc -O2 -fno-pie -DVERSION_PC -DNON_MATCHING -Iinclude -Isrc/pc/gpu -Isrc/pc/features/precise -c build/pc/observe.c -o build/pc/observe.o
-link=$(ninja -f build/pc/build.ninja -t commands build/pc/pc_game | tail -1)
-[[ "$link" == *" -o build/pc/pc_game "* ]]
-eval "${link/ -o build/ build\/pc\/observe.o -o build}"
-seq 0 30 | xargs -P4 -n1 bash -c 'bash tools/pc/ssweep.sh "$1" 12000 600; grep -a "^P1 " "build/pc/rt/ss$1.log" | sed "s/^/route $1 /"' _
+sed -i '/^    gpu_soft_install();/a\    extern void p1_install(void); p1_install();' src/pc/game/frontend.c
+sed -i '/^static void on_frames_reached(void) {/a\    extern void p1_report(void); p1_report();' src/pc/game/pc_main.c
+cat build/pc/observe.c >> src/pc/game/pc_main.c
+ninja -j4 -f build/pc/build.ninja build/pc/pc_game
+P1_OFF=1 bash tools/pc/ssweep.sh 0 12000 600
+grep -a '^P1-end' build/pc/rt/ss0.log
+seq 0 30 | xargs -P4 -n1 bash -eo pipefail -c '
+    bash tools/pc/ssweep.sh "$1" 12000 600
+    grep -a "^P1" "build/pc/rt/ss$1.log" | sed "s/^/route $1 /"
+    grep -aq "^P1 " "build/pc/rt/ss$1.log"
+' _
 ```
