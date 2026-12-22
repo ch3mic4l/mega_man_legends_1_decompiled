@@ -933,16 +933,46 @@ def function_texts(text):
     return out
 
 
+PS1_SOURCE = re.compile(r"\b(?:PS1_P|SCRATCHPAD)\b")
+
+
+def mark_problem(code, name):
+    """Why a byte buffer mark in the function CODE (no comments) cannot record NAME, or None: no byte pointer, two pointers of that
+    name (the mark would cover both), or a value that is PS1 memory or a cast record, directly or through other pointers."""
+    pointers, plain = byte_pointer_info(code)
+    if name not in pointers and name not in plain:
+        return "which this function does not declare as a byte pointer"
+    text = blank_noncode(code)
+    if len(re.findall(r"\b" + BYTE_T + r"\s*\*\s*(?:(?:const|volatile)\s+)*" + name + r"\s*[=;,)]", text)) > 1:
+        return "which this function declares more than once: give the buffer a name of its own"
+    seen, todo = set(), [name]
+    while todo:
+        n = todo.pop()
+        seen.add(n)
+        for value in re.findall(r"(?<![\w.>])" + n + r"\s*=(?!=)\s*([^;{}]*)", text):
+            if PS1_SOURCE.search(value):
+                return "which holds PS1 memory: tag the view `/* PS1-layout */`"
+            for source in re.findall(r"(?<![\w.>])([A-Za-z_]\w*)\b(?!\s*(?:->|\.|\[|\())", value):
+                kind = re.search(r"\b(\w+)\s*\*\s*(?:(?:const|volatile)\s+)*" + source + r"\s*[=;,)]", text)
+                if kind is None:
+                    continue
+                if kind.group(1) not in ("void", "uint8_t", "int8_t", "char", "u8", "s8", "uint8", "sint8"):
+                    return f"which points into the `{kind.group(1)}` `{source}`: tag the view `/* PS1-layout */`"
+                if source not in seen:
+                    todo.append(source)
+    return None
+
+
 def marked_buffers(text):
-    """{end of a function in TEXT: the names its marks record}."""
+    """{end of a function in TEXT: the names its marks record}. A mark `mark_problem` rejects covers nothing."""
     if not BUFFER_MARK.search(text):
         return {}
-    return {end: {n for _, names, why in buffer_marks(text[start:end]) if why for n in names} for start, end, _ in function_texts(text)}
+    return {end: {n for _, names, why in buffer_marks(text[start:end]) if why for n in names if mark_problem(code, n) is None}
+            for start, end, code in function_texts(text)}
 
 
 def buffer_mark_hits(new, added_idx):
-    """(line number, problem) of every added mark that records nothing: no name, no reason, no such byte pointer, or a pointer
-    PS1_P gives (always PS1 memory)."""
+    """(line number, problem) of every added mark that records nothing: no name, no reason, or a `mark_problem`."""
     out, marks = [], buffer_marks(new)
     functions = function_texts(new) if marks else []
     for at, names, why in marks:
@@ -954,12 +984,10 @@ def buffer_mark_hits(new, added_idx):
             out.append((line + 1, "a byte buffer mark needs names and a reason: `/* byte buffer NAME[, NAME]: REASON */`"))
         elif code is None:
             out.append((line + 1, "a byte buffer mark outside a function (or not right above one) records nothing"))
-        pointers, plain = byte_pointer_info(code) if names and why and code is not None else ((), ())
         for n in names if why and code is not None else ():
-            if n not in pointers and n not in plain:
-                out.append((line + 1, f"the byte buffer mark names `{n}`, which this function does not declare as a byte pointer"))
-            elif re.search(r"(?<![\w.>])" + n + r"\s*=[^=;][^;]*\bPS1_P\b", code):
-                out.append((line + 1, f"the byte buffer mark names `{n}`, which PS1_P sets: that is PS1 memory, tag the view `/* PS1-layout */`"))
+            problem = mark_problem(code, n)
+            if problem:
+                out.append((line + 1, f"the byte buffer mark names `{n}`, {problem}"))
     return out
 
 
@@ -1143,7 +1171,7 @@ def byte_pointer_info(func_text, file_arrays=(), buffers=(), marked=()):
                     charptrs.add(nm.group(2))
                 if "=" in d:
                     inits[nm.group(2)] = d.split("=", 1)[1].strip()
-                if is_byte:
+                if is_byte and nm.group(1) == "*":              # `char **argv` holds pointers: `argv[1]` is no byte offset
                     ptrs[nm.group(2)] = True
 
     pm = re.search(r"\((.*)\)\s*$", head, re.S)
@@ -2425,7 +2453,7 @@ def lint(orig, new, funcs=None, overlay=True, path=None, *, declarations_only=Fa
     for ln, txt, what in view_hits(new, added_idx):
         where = ("the tag on this line does not follow this view: a tag covers the view it comes right after (or every view of the line's last argument), so put `/* PS1-layout */` after this one"
                  if "PS1-layout" in txt else "add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements)")
-        hits.append(f"line {ln}: `{txt[:90]}` offsets a byte view of a record (`{what}`) without the `/* PS1-layout */` tag: {where}, unless the pointer is a table, a string or a buffer: one whose declaration does not show it is recorded with `/* byte buffer NAME: REASON */` in its function")
+        hits.append(f"line {ln}: `{txt[:90]}` offsets a byte view of a record (`{what}`) without the `/* PS1-layout */` tag: {where}, unless the pointer is a table, a string or a buffer")
     for ln, why in buffer_mark_hits(new, added_idx):
         hits.append(f"line {ln}: {why}")
     return hits if repeats else list(dict.fromkeys(hits))

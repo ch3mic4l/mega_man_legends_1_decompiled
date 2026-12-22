@@ -806,6 +806,9 @@ BYTES = "%s\nvoid f(%s) {\n%s\n}\n"
     ("static const u8 ink[16] = {0};", "int n", "    const u8 *p = ink + n;\n    g(p[3]);"),
     ("static u8 pixels[64];", "int n", "    u8 *p = pixels, *q = p;\n    q[3] = 0;"),
     ("", "const char *text", "    g(text[1], text + 2);"),
+    ("", "int argc, char **argv", "    g(argv[1], argv + 2);"),
+    ("static const char *const names[4] = {0};", "int n", "    const char *p = names[n];\n    g(p[1]);"),
+    ("", "const void *data", "    const u8 *p = (const u8 *)data; /* byte buffer p: file bytes */\n    g(p[1]);"),
     ("", "char const *text", "    g(text[1]);"),
     # src/pc/gpu/fbcensus.c, fbcensus_begin_dir and the name rule after it
     ("", "const char *leg", '    const char *base = "run", *why = NULL, *p;\n    base = pc_path_basename(leg, sep);\n    base += 2;\n'
@@ -832,6 +835,12 @@ def test_plain_bytes_are_accepted_by_their_declaration_or_mark(top, params, body
     ("", "u32 a", "    const char *p = PS1_P(char, a);\n    g(p[3]);"),
     ("", "void *rec", "    const char *p = rec;\n    g(p[3]);"),
     ("", "u8 *rec", "    const char *p = strchr(rec, 'x');\n    g(p[3]);"),
+    ("extern u8 *Game_ptr;", "int n", "    const char *p = Game_ptr;\n    g(p[3]);"),
+    ("static u8 *recs[4];", "int n", "    const char *p = recs[n];\n    g(p[3]);"),
+    ("", "Rec *r, int n", "    { u8 *p = pix(n); p[3] = 0; } /* byte buffer p: picture bytes */\n    { u8 *p = (u8 *)r; p[4] = 1; }"),
+    ("", "StgRec *r", "    u8 *p = (u8 *)r; /* byte buffer p: bytes */\n    p[3] = 0;"),
+    ("", "u32 a", "    u8 *q = PS1_P(u8, a); u8 *p = q; /* byte buffer p: bytes */\n    p[3] = 0;"),
+    ("", "int n", "    u8 *p = SCRATCHPAD(0x10); /* byte buffer p: bytes */\n    p[3] = 0;"),
     ("", "const char *p, u8 *r", "    { u8 *p = r; p[3] = 0; }"),                                        # another p of the function is no text
     ("extern u8 Game_table[64];", "int n", "    u8 *p = Game_table;\n    p[3] = 0;"),                    # an extern array may be a record
     ("static u8 pixels[64];", "u8 *pixels", "    u8 *p = pixels;\n    p[3] = 0;"),                       # the parameter hides the array
@@ -855,4 +864,4 @@ def test_a_mark_that_records_nothing_is_reported(mark, why):
 
 def test_a_mark_cannot_cover_ps1_memory():
     hits = lint(BYTES % ("", "u32 a", "    u8 *p = PS1_P(u8, a); /* byte buffer p: bytes */"))
-    assert any("that is PS1 memory" in h for h in hits), hits
+    assert any("which holds PS1 memory" in h for h in hits), hits

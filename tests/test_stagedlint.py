@@ -148,6 +148,18 @@ def test_a_renamed_file_brings_no_finding_but_its_new_line_does(repo):
     assert "rec[4]" not in err
 
 
+def test_a_naming_pass_over_an_old_finding_is_no_new_line(repo):
+    """New names for a parameter and a local of a function that has an old untagged view."""
+    path, text = "src/ovl/st99/a.c", "void func_80101234(u8 *arg0) {\n    s32 temp_v0;\n    temp_v0 = 1;\n    arg0[4] = temp_v0;\n}\n"
+    repo.write(path, text)
+    repo.commit("old view")
+    named = text.replace("arg0", "rec").replace("temp_v0", "count")
+    repo.stage(path, named)
+    repo.clean()
+    repo.stage(path, named.replace("rec[4]", "rec[5]"))
+    repo.refused("rec[5]")
+
+
 def test_a_new_file_and_a_first_commit(repo, tmp_path):
     repo.stage("src/pc/new.c", OTHER % VIEW)
     repo.refused("src/pc/new.c")
@@ -332,6 +344,28 @@ def test_nothing_is_left_in_the_repository(repo):
     repo.clean()
     assert (repo.git("count-objects", "-v"), repo.git("status", "--porcelain")) == staged
     assert repo.git("for-each-ref") == before[1]
+
+
+@pytest.mark.parametrize("venv", [True, False])
+def test_the_hook_line_refuses_and_allows(repo, tmp_path, venv):
+    """The three lines of the hook, run by sh in the repository: with its .venv's Python, and with python3 of PATH where it has none."""
+    lines = (ROOT / ".githooks/pre-commit").read_text().splitlines()
+    at = next(i for i, line in enumerate(lines) if line.startswith("top="))
+    (repo.path / "tools").symlink_to(ROOT / "tools")
+    place = repo.path / ".venv/bin/python" if venv else tmp_path / "path/python3"
+    place.parent.mkdir(parents=True)
+    place.write_text(f'#!/bin/sh\necho ran >> "{tmp_path}/ran"\nexec "{sys.executable}" "$@"\n')
+    place.chmod(0o755)
+    env = {**repo.env, "PATH": f"{place.parent}{os.pathsep}{os.environ['PATH']}"}
+
+    def hook():
+        return subprocess.run(["sh", "-c", "\n".join(lines[at:at + 3])], cwd=repo.path, env=env, capture_output=True, text=True)
+    repo.stage(FILE, GOOD)
+    assert hook().returncode == 0
+    repo.stage(FILE, GOOD.replace("}\n", VIEW + "}\n"))
+    r = hook()
+    assert r.returncode == 1 and "line 3" in r.stderr, r.stderr
+    assert (tmp_path / "ran").read_text() == "ran\n" * 2
 
 
 def test_the_hook_line_runs_this_check():

@@ -15,7 +15,9 @@ It refuses a commit that ADDS a line one of these reports. Everything is read fr
    docs/commands/pc.md that names it in the same index.
 
 A line counts when it is new at its place, as in extentlint: a changed line, a copy, a line moved to another place (a function
-moved whole and unchanged is inherited). The range lints also repeat the old findings of a function some OTHER line of which
+moved whole and unchanged within its file, or cut into a new game file, is inherited). So an edit that makes an UNTOUCHED line
+wrong (a pointer's declaration, a deleted mark) passes, as in the range lints. Not read: C++ (src/pc/launcher/*.cpp), and a
+header of include/ against definitions in src/pc/ (the compiler sees both in the file that defines and includes them). The range lints also repeat the old findings of a function some OTHER line of which
 changed; those are dropped here (`added`), since the commit does not add them.
 
 A merge commit is compared with each parent: only a file that differs from all of them is read, and only a finding that is new
@@ -45,7 +47,10 @@ import gitrec  # noqa: E402
 PC_MAIN = "src/pc/game/pc_main.c"
 PC_DOC = "docs/commands/pc.md"
 SAFE_PATH = re.compile(r"[\w.+/-]+", re.A)          # the range lints split git's path list at blanks
-SWITCH = re.compile(r"(?<![\w-])--[A-Za-z0-9]+(?:[-.][A-Za-z0-9]+)*(?![\w-])")
+SWITCH = re.compile(r"(?<![\w-])--[A-Za-z0-9_]+(?:[-.][A-Za-z0-9_]+)*(?![\w-])")
+# The rename proof (fakematch.body_change) accepts new names for locals and parameters only in a [sym] commit. The hook runs before the
+# message exists, so a proven rename inherits its findings here whatever the subject will be.
+SUBJECT = "[sym] staged"
 IDENTITY = {f"GIT_{who}_{what}": value for who in ("AUTHOR", "COMMITTER")
             for what, value in (("NAME", "stagedlint"), ("EMAIL", "stagedlint@localhost"), ("DATE", "2000-01-01T00:00:00Z"))}
 
@@ -343,7 +348,7 @@ def findings():
         gone = any(p != PC_MAIN and old == PC_MAIN for b in before for p, old in b.items())
         found = None
         for parent, was in zip(stands_on, before):
-            tip = git("commit-tree", tree, "-p", parent, "-m", "staged").decode().strip()
+            tip = git("commit-tree", tree, "-p", parent, "-m", SUBJECT).decode().strip()
             side, new = Side(parent, tip, was), set()
             try:
                 for p in code + heads:
@@ -377,7 +382,8 @@ def main(argv):
     print("stagedlint: refusing, the commit adds lines the source lints report:", file=sys.stderr)
     for line in found:
         print(f"  {line}", file=sys.stderr)
-    print("Fix the line, or settle a finding that is wrong as tools/stagedlint.py says (its first lines); never --no-verify.", file=sys.stderr)
+    print("Fix the line. A byte pointer that is no record: `/* byte buffer NAME: REASON */` in its function; other wrong findings: the first "
+          "lines of tools/stagedlint.py. Never --no-verify.", file=sys.stderr)
     return 1
 
 
