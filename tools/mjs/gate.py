@@ -837,17 +837,31 @@ def record_sections(rec, fetch, tree="."):
 
 def publish_tips(tips):
     """Put each other branch's SHA in the job mirror under a private ref (as run.py does for REV); a refused one is dropped
-    with a note (the share's pre-push hook refuses, e.g., a tip that still tracks a `.team/` file)."""
+    with a note (the share's pre-push hook refuses, e.g., a tip that still tracks a `.team/` file). Each tip is first tested
+    OUTSIDE the submit lock (`run.published`: the mirror holds it already, the usual case, since its own lane submits
+    gates); the lock is taken only for the ones that need a real push, each tested again inside it (run.py `publish_all`'s
+    pattern; m7-mirrorpush1: before, every tip's test and push ran under the lock)."""
     import run
-    kept = []
-    with run.submit_lock(run.SHARE):
-        for name, sha in tips:
-            try:
-                run.publish(ROOT, run.SHARE / "mml.git", sha, "refs/mjs/" + uuid.uuid4().hex)
-                kept.append((name, sha))
-            except (OSError, subprocess.CalledProcessError, ValueError) as e:
-                print(f"gate: note: branch {name} ({sha[:10]}) not published, left out of branchclash: {e}", file=sys.stderr)
-    return kept
+    mirror = run.SHARE / "mml.git"
+    kept, missing = [], []
+    for name, sha in tips:
+        try:
+            ready = run.published(ROOT, mirror, sha, "refs/mjs/" + uuid.uuid4().hex)
+        except (OSError, subprocess.CalledProcessError, ValueError) as e:
+            print(f"gate: note: branch {name} ({sha[:10]}) not published, left out of branchclash: {e}", file=sys.stderr)
+            continue
+        (kept if ready else missing).append((name, sha))
+    if missing:
+        with run.submit_lock(run.SHARE):
+            for name, sha in missing:
+                try:
+                    run.publish(ROOT, mirror, sha, "refs/mjs/" + uuid.uuid4().hex)
+                    kept.append((name, sha))
+                except (OSError, subprocess.CalledProcessError, ValueError) as e:
+                    print(f"gate: note: branch {name} ({sha[:10]}) not published, left out of branchclash: {e}",
+                          file=sys.stderr)
+    order = {sha: i for i, (_n, sha) in enumerate(tips)}
+    return sorted(kept, key=lambda t: order[t[1]])
 
 
 def submit_saved(path, defer=False, refresh_prep=False):
