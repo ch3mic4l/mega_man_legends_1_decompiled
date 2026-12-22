@@ -2,7 +2,7 @@
 docs/design-2.0/precise-lookup.md; renderer-plan.md, row P2): tests/pc_precise.c, one case per run, on synthetic input (no game
 data, no window).
 
-An ordinary build runs the cases of the original renderer (off, classes, stale, bounds, twin soft, bench) and their mutants.
+An ordinary build runs the cases of the original renderer (off, classes, stale, bounds, owned, twin soft, bench) and their mutants.
 `make pc-vk-select-test` builds the runtime with MML_VK=1 and runs everything on a Vulkan driver (VK_SWDRIVER=1: the pinned CPU
 one); it sets MML_VK_TEST=1. The game-level twin runs and the per-stage counts are tools/pc/precise_check.py's."""
 import os
@@ -58,17 +58,36 @@ MUTANTS = {
     "a corner asked for one word off": (
         LOOKUP, "            if (pc_precise_lookup(source + at, words[at], &found[i])) {",
         "            if (pc_precise_lookup(source + at + (i == 3), words[at], &found[i])) {", ("classes",), False),
-    "an id of a frame no longer kept is answered": (
-        LOOKUP, "    if (id - g.start[2] >= g.next - g.start[2]) {", "    if (id - g.start[2] >= g.next - g.start[2] && id >= g.next) {", ("stale",), False),
-    "the table's frame does not begin with the record's clear": (
-        LOOKUP, "        if (g.clears != pc_precise_clears) {", "        if (0) {", ("stale",), False),
+    "an id whose room is free again is answered": (
+        LOOKUP, "    if (id - g.oldest >= g.next - g.oldest) {", "    if (id - g.oldest >= g.next - g.oldest && id >= g.next) {", ("stale",), False),
+    "the table's epoch does not begin with the record's clear": (
+        LOOKUP, "    if (moved != 0) {", "    if (0) {", ("stale",), False),
     "a full table overwrites its oldest records": (
-        LOOKUP, "    if (kept >= g.capacity) {", "    if (0) {", ("bounds",), False),
+        LOOKUP, "    if (kept >= g.capacity) {\n        g.st.overflow++;", "    if (0) {\n        g.st.overflow++;", ("bounds",), False),
+    # the two clocks (m7-precise20afix1, review finding 1)
+    "a kept list's ids end with the recorder's epochs (the review's sequence)": (
+        LOOKUP, "    return g.epoch - k->epoch < PC_PRECISE_EPOCHS || list_kept(k->list);",
+        "    return g.epoch - k->epoch < PC_PRECISE_EPOCHS || (list_kept(k->list) && 0);", ("owned",), False),
+    "the same through the sink switch: a display frame of several passes": (
+        LOOKUP, "    return g.epoch - k->epoch < PC_PRECISE_EPOCHS || list_kept(k->list);",
+        "    return g.epoch - k->epoch < PC_PRECISE_EPOCHS || (list_kept(k->list) && 0);", ("kept", "shadow"), True),
+    "several clears with no polygon looked up between them count as one epoch": (
+        LOOKUP, "        g.epoch += moved;", "        g.epoch += 1u;", ("owned",), False),
+    "an id is asked for without the recorder's clears being counted": (
+        LOOKUP, "    table_sync();\n    if (id - g.oldest >= g.next - g.oldest) {", "    if (id - g.oldest >= g.next - g.oldest) {", ("owned",), False),
+    "a list that is no longer kept still owns its ids": (
+        LOOKUP, "    return 0;\n}\n\n/* a record answers while", "    return 1;\n}\n\n/* a record answers while", ("owned",), False),
+    "a polygon no list kept an entry for is owned by the list in hand": (
+        LOOKUP, "            if (e != NULL && e->kind == FRAMELIST_DRAW && e->source == source) {", "            if (e != NULL || 1) {", ("owned",), False),
+    "a record that no longer answers is given while it is still stored": (
+        LOOKUP, "    if (!alive(k)) {", "    if (0) {", ("owned",), False),
+    "the room of the records that no longer answer never comes free": (
+        LOOKUP, "    while (g.oldest != g.next && !alive(", "    while (0 && g.oldest != g.next && !alive(", ("bounds",), False),
     "a full table is not counted": (
         LOOKUP, "        g.st.overflow++;\n        return 0;", "        return 0;", ("bounds",), False),
     "a corner without an id is counted exact": (
-        LOOKUP, "            if ((have & (1u << i)) != 0 && (out->id[i] = table_add(&found[i])) != 0) {",
-        "            if ((have & (1u << i)) != 0 && ((out->id[i] = table_add(&found[i])) != 0 || 1)) {", ("bounds",), False),
+        LOOKUP, "            if ((have & (1u << i)) != 0 && (out->id[i] = table_add(&found[i], list)) != 0) {",
+        "            if ((have & (1u << i)) != 0 && ((out->id[i] = table_add(&found[i], list)) != 0 || 1)) {", ("bounds",), False),
     "no table: the corners are not counted": (
         LOOKUP, "        g.st.no_table++;\n        return 0;", "        return 0;", ("bounds",), False),
     "the counts go to the stage before": (
@@ -128,12 +147,20 @@ def test_a_full_table_and_a_failed_allocation_give_whole_pixel_corners_and_are_c
     assert "a table of 8: 6 corners counted as overflow; no table: 8 corners counted" in p.stdout, p.stdout
 
 
+def test_an_id_lives_as_long_as_the_kept_list_that_owns_it_and_an_unowned_one_three_epochs(program):
+    """The review's sequences (m7-precise20a r1, finding 1): several clears inside one display frame, clears with no addressed
+    lookup between them, a list dropped early; and the table stays bounded."""
+    p = run(program, "owned")
+    assert ("a kept list's ids answered through 7 recorder epochs in one display frame and 4 more as the previous list, and ended with "
+            "the second flip; 3 clears with no lookup between ended an unowned id, 2 did not") in p.stdout, p.stdout
+
+
 def twin(program, mode, shard):
     p = run(program, "twin", mode, str(shard * STREAMS), str(STREAMS))
     line = [ln for ln in p.stdout.splitlines() if ln.startswith(f"precise: twin {mode} ")]
     assert len(line) == 1 and line[0].endswith(": 0 differences"), p.stdout
     m = re.search(r"(\d+) streams twice, (\d+) words to the software GPU a run, (\d+) polygons \(all (\d+), some (\d+), none (\d+), "
-                  r"no address (\d+)\) as the model has them; kept lists (\d+), corners read back by id (\d+), refused", line[0])
+                  r"no address (\d+)\) as the model has them; kept lists (\d+), corners read back by id (\d+), none refused;", line[0])
     assert m, line[0]
     n = [int(v) for v in m.groups()]
     # every kind of polygon occurred and was looked at: a run that checked nothing is a failure
@@ -160,6 +187,10 @@ def test_twin_on_the_vulkan_renderer_and_in_shadow_mode(program, mode, shard):
 def test_the_table_follows_the_kept_frame_lists(program, mode):
     p = run(program, "kept", mode)
     assert re.search(rf"precise: kept {mode}: 6 streams, \d+ list checks, \d+ corners read back by id as their own record", p.stdout), p.stdout
+    # the streams with several passes in one display frame: lists that saw more recorder epochs than an unowned record lives
+    m = re.search(rf"precise: kept {mode}, several passes a display frame: 6 streams, (\d+) list checks, (\d+) corners read back by id as their "
+                  r"own record .*, (\d+) lists of 3 or more recorder epochs$", p.stdout, re.M)
+    assert m and int(m[1]) >= 30 and int(m[2]) > 500 and int(m[3]) >= 15, p.stdout
 
 
 def test_the_cost_is_printed(program):
@@ -195,6 +226,6 @@ def test_every_case_of_the_program_is_run_here():
     usage = re.search(r'usage: pc_precise ([^\\]+?) \(MODE', (ROOT / "tests/pc_precise.c").read_text()).group(1)
     cases = {part.split()[0] for part in usage.split(" | ")}
     here = Path(__file__).read_text()
-    assert cases == {"off", "classes", "stale", "bounds", "twin", "kept", "bench"}
+    assert cases == {"off", "classes", "stale", "bounds", "owned", "twin", "kept", "bench"}
     for case in cases:
         assert f'"{case}"' in here, case

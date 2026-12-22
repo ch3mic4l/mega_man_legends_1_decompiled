@@ -11,9 +11,17 @@
  *               the counts per stage, code and class, and the report's text
  *   stale       after a new pass (the game's bank flip), after two passes without one, after pc_precise_clear (a load, a state
  *               change) and after the lookup was switched off and on, the same address with the same word has no exact place; an id
- *               is readable for the frame it was given in and the two after it, then refused (counted), never another record
+ *               is readable for the epoch it was given in and the two after it, then refused (counted), never another record
+ *   owned       (any build; the frame lists fed by the test itself, as the sink switch feeds them) the two clocks of an id's life
+ *               (lookup.h): an id a kept list owns answers through any number of the recorder's clears inside one display frame,
+ *               through the flip that makes its list the previous one, and ends with the second flip; clears with no polygon
+ *               looked up between them are each an epoch (three of them end an id nobody owns, two do not); a list dropped or
+ *               begun again early gives its ids up at once when their epochs are over, else with them; a polygon no list kept an
+ *               entry for ends with its epochs although a list is kept; a table of 8 stays 8 through a display frame of many
+ *               passes (the rest counted as overflow, nothing given before touched) and is usable again two flips later; a
+ *               record that no longer answers is refused while it is still stored behind one that does
  *   bounds      a table of 8 records: the ninth corner is a whole-pixel corner and counted, the ids given before stay right, and
- *               the table is usable again three frames later; no table at all (the allocation failed): every corner whole-pixel,
+ *               the table is usable again three epochs later; no table at all (the allocation failed): every corner whole-pixel,
  *               counted, the classes say so
  *   twin MODE FIRST COUNT
  *               MODE soft, shadow or vulkan (the last two need a Vulkan driver). COUNT random streams (seeds FIRST...): frames of
@@ -31,7 +39,9 @@
  *               again is not looked up again.
  *   kept MODE   (shadow or vulkan) the side table follows the kept frame lists: at every flip, and again after the next pass has
  *               cleared the GTE record and while its packets are walked, every polygon entry of the current and of the previous
- *               list gives each corner's own record; the ids of the list three flips back are refused.
+ *               list gives each corner's own record; the ids of the list three flips back are refused. Twice: streams with a
+ *               flip in every pass, then streams with three to five passes (as many clears of the GTE record) in one display
+ *               frame, where the list's first pass is older than the recorder's three epochs and must answer all the same.
  *   bench       (any build, the original renderer, drawing off) the time of a frame's walk with the lookup off and on, for 512,
  *               2,048 and 8,192 polygons
  */
@@ -116,14 +126,14 @@ static void bank_flip(void) {
 /* What the GTE's hooks do for one projected corner stored at `address` (src/pc/gte/gte.c calls them only while the record is on,
  * and so does this): the exact place is (tag, -tag), so a record is known by its number. `word`: the screen word the GTE stored. */
 static void plant(const u32 *address, u32 word, s32 tag) {
-    static const int64_t view[3] = {4096, 8192, 409600};
+    static const int64_t view[3] = {4096, 8192, 409600}, input[3] = {0, 0, 0};
     u32 ctrl[32];
 
     if (!pc_precise_enabled) {
         return;
     }
     memset(ctrl, 0, sizeof(ctrl));
-    pc_hook_precise_project(view, 65536, tag, -tag, ctrl, word);
+    pc_hook_precise_project(view, 65536, tag, -tag, ctrl, word, input, 1);
     pc_hook_precise_store(14, address, word);
 }
 
@@ -355,8 +365,8 @@ static void case_stale(void) {
     pc_precise_clear();
     ASK();
     CHECK(prim.cls == PC_PRECISE_NONE);
-    /* three frames of the table have begun since `first` was given (the bank flip, the idle passes, the clear): its ids are
-     * refused; `second`'s frame is the oldest kept one */
+    /* three epochs have begun since `first` was given (the bank flip, the idle passes, the clear) and no list owns it: its ids
+     * are refused; `second`'s epoch is the oldest that answers */
     frames = st->frames;
     CHECK(frames >= 3 && st->expired == 0);
     CHECK(pc_precise_vertex(first.id[0]) == NULL && pc_precise_vertex(first.id[3]) == NULL && st->expired == 2);
@@ -613,9 +623,11 @@ static void expect_polygon(u32 at, int straight, u32 frame) {
 
 /* One stream: frames in the game's order (the pass count moves, the flip, the walk of the packets built in the pass before, the
  * bank flip, the next packets are built and their corners recorded), with the events of the head. `modes`: changes of renderer
- * too (the Vulkan cases). `regular`: only whole frames, every packet with at least one recorded polygon (the `kept` case). */
+ * too (the Vulkan cases). `regular`: only whole frames, every packet with at least one recorded polygon (the `kept` case); 2: the
+ * same with a flip only in every `stride`-th pass (3 to 5 by the seed), so one display frame holds that many passes. */
 static void make_stream(u32 seed, int modes, int regular, GpuSelectMode mode0) {
-    u32 frames = 5 + (regular ? 3 : below(5));
+    u32 frames = regular == 2 ? 30 : 5 + (regular ? 3 : below(5));
+    u32 stride = regular == 2 ? 3 + seed % 3 : 1;
     u32 f, k, i;
     s32 tag = 1;
     u32 walk_at[160], walk_n[160], walks, again_at[8], again_n[8], agains = 0;
@@ -633,7 +645,9 @@ static void make_stream(u32 seed, int modes, int regular, GpuSelectMode mode0) {
         /* the walk of what the pass before built (nothing in the first frame) */
         add_op(OP_PASS, 0, 0, 1);
         model.now_pass++;
-        add_op(OP_GP1, 0, 0, 0x05000000u | ((f & 1u) * 240u) << 10);
+        if (f % stride == 0) {
+            add_op(OP_GP1, 0, 0, 0x05000000u | (((f / stride) & 1u) * 240u) << 10);
+        }
         add_op(OP_MARK, 0, 0, f);
         if (!regular && below(3) == 0) {
             u32 at = put(0xE1000000u | 0x0400u | (below(2) << 9));
@@ -852,8 +866,9 @@ static u32 signature(void) {
 }
 
 /* What the Vulkan renderer was given in the frame that just ended: the previous list, entry by entry (kind, code, state, words,
- * where it came from), without the ids. Also checks the ids against the model: `seen` counts the corners with a record. */
-static u32 list_hash(u32 seed, u32 op, u32 *seen, u32 *refused) {
+ * where it came from), without the ids. Also checks the ids against the model: `seen` counts the corners with a record. The list
+ * is kept (the previous one), so every id in it answers, whatever the recorder cleared meanwhile. */
+static u32 list_hash(u32 seed, u32 op, u32 *seen) {
     const FrameListInfo *info = framelist_info(1);
     u32 h = fnv(fnv(2166136261u, info->state), info->entries), i, k, c;
 
@@ -903,7 +918,7 @@ static u32 list_hash(u32 seed, u32 op, u32 *seen, u32 *refused) {
                     } else if (!(polys[j].expect & (1u << c))) {
                         stream_fail(seed, op, "a kept polygon's corner has an id where the model has no record");
                     } else if (pc_precise_vertex(e->record[c]) == NULL) {
-                        (*refused)++;
+                        stream_fail(seed, op, "an id of a kept list is refused");
                     } else if (!is_tag(e->record[c], polys[j].tag[c])) {
                         stream_fail(seed, op, "a kept polygon's id gives another corner's record");
                     } else {
@@ -927,7 +942,7 @@ static void case_twin(const char *name, u32 first, u32 count) {
     const PcPreciseStats *st = pc_precise_lookup_stats();
     double seconds[2] = {0, 0};
     uint64_t polygons = 0, by_class[PC_PRECISE_CLASSES] = {0, 0, 0, 0}, words = 0;
-    u32 seed, seen = 0, refused = 0, lists = 0;
+    u32 seed, seen = 0, lists = 0;
     int vk = mode0 != GPU_SELECT_SOFT;
 
     gpu_soft_set_tap(on_tap, NULL);
@@ -970,7 +985,7 @@ static void case_twin(const char *name, u32 first, u32 count) {
                         u32 h;
 
                         gpu_select_gp1(o->word);
-                        h = list_hash(seed, i, &seen, &refused);    /* the frame that ended, as the Vulkan renderer was given it */
+                        h = list_hash(seed, i, &seen);    /* the frame that ended, as the Vulkan renderer was given it */
                         tap_hash = fnv(tap_hash, h);
                         lists++;
                     } else {
@@ -1066,11 +1081,230 @@ static void case_twin(const char *name, u32 first, u32 count) {
         CHECK(lists > 4u * count && seen > 10u * count);
     }
     printf("precise: twin %s seeds %u..%u: %u streams twice, %llu words to the software GPU a run, %llu polygons (all %llu, some %llu, none %llu, "
-           "no address %llu) as the model has them; kept lists %u, corners read back by id %u, refused (no longer kept) %u; off %.2f s, on %.2f s: "
+           "no address %llu) as the model has them; kept lists %u, corners read back by id %u, none refused; off %.2f s, on %.2f s: "
            "0 differences\n", name, first,
            first + count - 1, count, (unsigned long long)(words / count), (unsigned long long)polygons, (unsigned long long)by_class[0],
-           (unsigned long long)by_class[1], (unsigned long long)by_class[2], (unsigned long long)by_class[3], lists, seen, refused, seconds[0],
+           (unsigned long long)by_class[1], (unsigned long long)by_class[2], (unsigned long long)by_class[3], lists, seen, seconds[0],
            seconds[1]);
+}
+
+/* ---- owned: the two clocks ---------------------------------------------------------------------------------------------------- */
+
+static u32 own_a[6][16];
+static u32 own_n;
+
+/* The polygon own_a[k] with its four corners recorded as tag..tag+3, looked up as the sink switch does it. `entry`: the current
+ * frame list gets an entry for it first (framelist_command, the switch's call); 0: the list's newest entry is not this polygon's
+ * (a word that makes no entry was the last thing the list was given: what a list over its ceiling leaves, too). */
+static void own_send(u32 k, s32 tag, int entry, PcPrecisePrim *out) {
+    static const u32 env[6] = {0xE1000400u, 0xE2000000u, 0xE3000000u, 0xE4000000u | (511u << 10) | 1023u, 0xE5000000u, 0xE6000000u};
+    u32 i;
+
+    for (i = 0; i < 4; i++) {
+        plant(own_a[k] + corner_at(0x28, i), own_a[k][corner_at(0x28, i)], tag + (s32)i);
+    }
+    if (entry) {
+        framelist_command(env, own_a[k], own_n, own_a[k]);
+        CHECK(framelist_last() != NULL && framelist_last()->source == own_a[k]);
+    } else {
+        framelist_command(env, env, 1, NULL);
+        CHECK(framelist_last() == NULL);
+    }
+    pc_precise_polygon(own_a[k], own_a[k], own_n, out);
+    if (entry) {
+        memcpy(framelist_last()->record, out->id, sizeof(out->id));
+    }
+}
+
+static int own_is(const PcPrecisePrim *p, s32 tag) {
+    return p->cls == PC_PRECISE_ALL && is_tag(p->id[0], tag) && is_tag(p->id[1], tag + 1) && is_tag(p->id[2], tag + 2) && is_tag(p->id[3], tag + 3);
+}
+
+static int own_gone(const PcPrecisePrim *p) {
+    return pc_precise_vertex(p->id[0]) == NULL && pc_precise_vertex(p->id[1]) == NULL && pc_precise_vertex(p->id[2]) == NULL &&
+           pc_precise_vertex(p->id[3]) == NULL;
+}
+
+/* The original renderer with the frame-list option on keeps nothing by itself, so the lists are the test's to feed; the option
+ * must be on for the lookup to ask the lists at all. */
+static void own_begin(u32 capacity) {
+    gpu_select_reset();
+    gpu_select_install();
+    gpu_select_framelist(1, 0);
+    framelist_drop();
+    CHECK(gpu_select_mode() == GPU_SELECT_SOFT && gpu_select_framelist_on() && framelist_info(0)->state == FRAMELIST_NONE);
+    pc_precise_lookup_capacity(capacity);
+    CHECK(pc_precise_lookup_enable(1) == 0);
+}
+
+static void case_owned(void) {
+    const PcPreciseStats *st = pc_precise_lookup_stats();
+    PcPrecisePrim first, p, q, last, full[2];
+    uint64_t expired, overflow;
+    u32 k, r, frames, number;
+
+    for (k = 0; k < 6; k++) {
+        own_n = polygon(own_a[k], 0x28, 20u + 20u * k);
+    }
+
+    /* 1. THE REVIEW'S SEQUENCE. An exact polygon in the current list, then passes of the game without a display flip: each one a
+     * clear of the recorder followed by another addressed polygon. The first polygon's entry is in the list all along. */
+    own_begin(PC_PRECISE_TABLE_VERTICES);
+    framelist_begin();
+    number = framelist_info(0)->number;
+    CHECK(number != 0);
+    own_send(0, 10, 1, &first);
+    CHECK(own_is(&first, 10));
+    frames = st->frames;
+    for (r = 0; r < 7; r++) {
+        bank_flip();                            /* a new pass: the recorder clears with the first corner projected in it */
+        own_send(1 + r % 2, 100 + 10 * (s32)r, 1, &p);
+        CHECK(own_is(&p, 100 + 10 * (s32)r));
+        CHECK(st->frames == frames + r + 1);    /* the recorder's clock went on ... */
+        CHECK(framelist_info(0)->number == number && framelist_entry(0, 0)->record[0] == first.id[0]);  /* ... the display's did not */
+        CHECK(own_is(&first, 10));              /* and the list's first polygon still has its own corners */
+    }
+    CHECK(st->expired == 0 && st->overflow == 0);
+    last = p;
+    /* the flip: the list is the previous one, and is drawn while the next frame's passes clear the recorder again */
+    framelist_flip(0x05000000u);
+    CHECK(framelist_info(1)->number == number && own_is(&first, 10));
+    for (r = 0; r < 4; r++) {
+        bank_flip();
+        own_send(3, 300 + 10 * (s32)r, 1, &p);
+        CHECK(own_is(&first, 10) && own_is(&last, 160));
+    }
+    /* the second flip: no list holds it any more. `first` is far older than the epochs: refused, counted, for good. `p`, of the
+     * list that is now the previous one, answers. */
+    expired = st->expired;
+    framelist_flip(0x05000000u);
+    CHECK(own_gone(&first) && own_gone(&last) && st->expired == expired + 8);
+    CHECK(own_is(&p, 330));
+    CHECK(pc_precise_lookup_enable(0) == 0);
+
+    /* 2. CLEARS WITH NO POLYGON LOOKED UP BETWEEN THEM are each an epoch, and an id asked for sees them. Nobody owns these. */
+    own_begin(PC_PRECISE_TABLE_VERTICES);
+    own_send(0, 20, 0, &q);
+    CHECK(own_is(&q, 20));
+    frames = st->frames;
+    pc_precise_clear();
+    pc_precise_clear();
+    CHECK(own_is(&q, 20) && st->frames == frames + 2);          /* two epochs later: still its own record */
+    pc_precise_clear();
+    expired = st->expired;
+    CHECK(own_gone(&q) && st->frames == frames + 3 && st->expired == expired + 4);      /* the third: over, with no polygon in between */
+    /* the same seen by the next polygon instead: three clears in a row are three epochs, not one */
+    own_send(1, 30, 0, &q);
+    pc_precise_clear();
+    pc_precise_clear();
+    pc_precise_clear();
+    own_send(2, 40, 0, &p);
+    CHECK(own_gone(&q) && own_is(&p, 40));
+    CHECK(pc_precise_lookup_enable(0) == 0);
+
+    /* 3. A LIST DROPPED EARLY gives its ids up: at once when their epochs are over, else with them. */
+    own_begin(PC_PRECISE_TABLE_VERTICES);
+    framelist_begin();
+    own_send(0, 50, 1, &first);
+    for (r = 0; r < 4; r++) {
+        bank_flip();
+        own_send(1, 60 + 10 * (s32)r, 1, &last);
+    }
+    CHECK(own_is(&first, 50) && own_is(&last, 90));
+    framelist_drop();
+    CHECK(own_gone(&first));                    /* four epochs old and no list: gone with the drop */
+    CHECK(own_is(&last, 90));                   /* of the epoch in hand: answers as an id nobody owns does */
+    pc_precise_clear();
+    pc_precise_clear();
+    CHECK(own_is(&last, 90));
+    pc_precise_clear();
+    CHECK(own_gone(&last));
+    /* a list begun again in the middle (a change of renderer): the list before it is gone, and the new one does not own its ids */
+    framelist_begin();
+    own_send(0, 70, 1, &first);
+    for (r = 0; r < 3; r++) {
+        bank_flip();
+        own_send(1, 80, 1, &last);
+    }
+    CHECK(own_is(&first, 70));
+    framelist_begin();
+    CHECK(own_gone(&first) && own_is(&last, 80));
+    framelist_drop();
+    CHECK(pc_precise_lookup_enable(0) == 0);
+
+    /* 4. A POLYGON NO LIST KEPT AN ENTRY FOR ends with its epochs, although a list is kept and owns the polygons around it. */
+    own_begin(PC_PRECISE_TABLE_VERTICES);
+    framelist_begin();
+    own_send(0, 110, 1, &first);
+    own_send(1, 120, 0, &q);
+    CHECK(own_is(&first, 110) && own_is(&q, 120));
+    for (r = 0; r < 3; r++) {
+        CHECK(own_is(&q, 120));
+        bank_flip();
+        own_send(2, 130, 1, &p);
+    }
+    CHECK(own_is(&first, 110) && own_gone(&q) && own_is(&p, 130));
+    framelist_drop();
+    CHECK(pc_precise_lookup_enable(0) == 0);
+
+    /* 5. BOUNDED. A table of 8 in a display frame of many passes: the list in hand owns the first eight records, every later
+     * corner is a whole-pixel corner and counted, nothing given before is touched; two flips later there is room again. */
+    own_begin(8);
+    framelist_begin();
+    own_send(0, 200, 1, &full[0]);
+    own_send(1, 210, 1, &full[1]);
+    CHECK(own_is(&full[0], 200) && own_is(&full[1], 210) && st->capacity == 8);
+    overflow = st->overflow;
+    for (r = 0; r < 6; r++) {
+        bank_flip();
+        own_send(2, 220, 1, &p);
+        CHECK(p.cls == PC_PRECISE_NONE && p.id[0] == 0 && p.id[3] == 0 && st->overflow == overflow + 4u * (r + 1u));
+        CHECK(own_is(&full[0], 200) && own_is(&full[1], 210));
+    }
+    framelist_flip(0x05000000u);
+    bank_flip();
+    own_send(2, 230, 1, &p);
+    CHECK(p.cls == PC_PRECISE_NONE && own_is(&full[0], 200) && own_is(&full[1], 210));      /* the previous list: still kept, still no room */
+    framelist_flip(0x05000000u);
+    bank_flip();
+    own_send(2, 240, 1, &p);
+    CHECK(own_is(&p, 240) && own_gone(&full[0]) && own_gone(&full[1]) && !is_tag(full[0].id[0], 240));
+    framelist_drop();
+    CHECK(pc_precise_lookup_enable(0) == 0);
+    /* a record nobody owns behind one a list owns: over after its epochs and refused, though its room is not free yet (a ring gives
+     * room back only from its oldest end), and the corner that finds no room is counted */
+    own_begin(8);
+    framelist_begin();
+    own_send(0, 250, 1, &first);
+    own_send(1, 260, 0, &q);
+    overflow = st->overflow;
+    for (r = 0; r < 3; r++) {
+        CHECK(own_is(&q, 260));
+        bank_flip();
+        own_send(2, 270, 1, &p);
+        CHECK(p.cls == PC_PRECISE_NONE && st->overflow == overflow + 4u * (r + 1u));
+    }
+    expired = st->expired;
+    CHECK(own_is(&first, 250) && own_gone(&q) && st->expired == expired + 4);
+    framelist_drop();
+    CHECK(pc_precise_lookup_enable(0) == 0);
+    pc_precise_lookup_capacity(PC_PRECISE_TABLE_VERTICES);
+    /* the frame-list option off: the lists are not asked, so a list the test feeds owns nothing (the ids end with their epochs) */
+    own_begin(PC_PRECISE_TABLE_VERTICES);
+    gpu_select_framelist(0, 0);
+    framelist_begin();
+    own_send(0, 400, 1, &first);
+    for (r = 0; r < 3; r++) {
+        CHECK(own_is(&first, 400));
+        bank_flip();
+        own_send(1, 410, 1, &p);
+    }
+    CHECK(own_gone(&first) && own_is(&p, 410));
+    framelist_drop();
+    CHECK(pc_precise_lookup_enable(0) == 0);
+    printf("precise: owned: a kept list's ids answered through 7 recorder epochs in one display frame and 4 more as the previous list, "
+           "and ended with the second flip; 3 clears with no lookup between ended an unowned id, 2 did not; a dropped list and a list "
+           "begun again gave their ids up; a table of 8 stayed 8\n");
 }
 
 /* ---- kept ------------------------------------------------------------------------------------------------------------------- */
@@ -1103,16 +1337,18 @@ static u32 list_reads(u32 which, u32 before_op) {
     return read;
 }
 
-static void case_kept(GpuSelectMode mode) {
+/* `regular`: make_stream's (1: a flip in every pass; 2: several passes in one display frame) */
+static void kept_streams(GpuSelectMode mode, int regular) {
     static u32 hist[3][4096];       /* the ids of the previous list, of the list before it, and of the one before that */
     const PcPreciseStats *st = pc_precise_lookup_stats();
-    u32 seed, read = 0, lists = 0, gone = 0;
+    u32 seed, read = 0, lists = 0, gone = 0, long_lists = 0;
 
     for (seed = 1; seed <= 6; seed++) {
         u32 i, k, c, frame = 0, walked = 0;
         u32 n_hist[3] = {0, 0, 0};
+        unsigned clears_at_flip = pc_precise_clears;
 
-        make_stream(seed, 0, 1, mode);
+        make_stream(seed, 0, regular, mode);
         memset(g_scratch, 0, 4);
         gpu_select_reset();
         to_mode(GPU_SELECT_SOFT);
@@ -1148,7 +1384,11 @@ static void case_kept(GpuSelectMode mode) {
                     read += list_reads(0, i);
                     read += list_reads(1, i);
                     lists += 2;
+                    /* the list in hand saw more of the recorder's clears than an unowned record lives: its first pass was read
+                     * back above all the same */
+                    long_lists += pc_precise_clears - clears_at_flip >= PC_PRECISE_EPOCHS;
                 }
+                clears_at_flip = pc_precise_clears;
                 memcpy(hist[2], hist[1], sizeof(hist[1]));
                 memcpy(hist[1], hist[0], sizeof(hist[0]));
                 n_hist[2] = n_hist[1];
@@ -1188,10 +1428,18 @@ static void case_kept(GpuSelectMode mode) {
         CHECK(st->overflow == 0 && st->no_table == 0);
         CHECK(pc_precise_lookup_enable(0) == 0);
     }
-    CHECK(read > 500 && lists >= 60 && gone > 100);
-    printf("precise: kept %s: 6 streams, %u list checks, %u corners read back by id as their own record (before the flip, after it, and "
-           "while the next frame is walked), %u ids of the list three flips back refused\n", mode == GPU_SELECT_SHADOW ? "shadow" : "vulkan", lists,
-           read, gone);
+    /* a run that looked at nothing is a failure; the streams of several passes must really have had lists longer than the epochs */
+    CHECK(read > 500 && lists >= (regular == 2 ? 30u : 60u) && gone > 100);
+    CHECK(regular == 2 ? long_lists >= 15 : long_lists == 0);
+    printf("precise: kept %s%s: 6 streams, %u list checks, %u corners read back by id as their own record (before the flip, after it, and "
+           "while the next frame is walked), %u ids of the list three flips back refused, %u lists of %u or more recorder epochs\n",
+           mode == GPU_SELECT_SHADOW ? "shadow" : "vulkan", regular == 2 ? ", several passes a display frame" : "", lists, read, gone, long_lists,
+           PC_PRECISE_EPOCHS);
+}
+
+static void case_kept(GpuSelectMode mode) {
+    kept_streams(mode, 1);
+    kept_streams(mode, 2);
 }
 
 /* ---- bench ------------------------------------------------------------------------------------------------------------------ */
@@ -1266,6 +1514,8 @@ int main(int argc, char **argv) {
         case_stale();
     } else if (argc == 2 && strcmp(argv[1], "bounds") == 0) {
         case_bounds();
+    } else if (argc == 2 && strcmp(argv[1], "owned") == 0) {
+        case_owned();
     } else if (argc == 5 && strcmp(argv[1], "twin") == 0) {
         case_twin(argv[2], (u32)strtoul(argv[3], NULL, 10), (u32)strtoul(argv[4], NULL, 10));
     } else if (argc == 3 && strcmp(argv[1], "kept") == 0 && strcmp(argv[2], "soft") != 0) {
@@ -1273,7 +1523,7 @@ int main(int argc, char **argv) {
     } else if (argc == 2 && strcmp(argv[1], "bench") == 0) {
         case_bench();
     } else {
-        printf("usage: pc_precise off | classes | stale | bounds | twin MODE FIRST COUNT | kept MODE | bench (MODE: soft, shadow, vulkan)\n");
+        printf("usage: pc_precise off | classes | stale | bounds | owned | twin MODE FIRST COUNT | kept MODE | bench (MODE: soft, shadow, vulkan)\n");
         return 2;
     }
     printf("precise: PASS %s\n", argv[1]);

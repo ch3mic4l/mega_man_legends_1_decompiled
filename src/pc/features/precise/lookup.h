@@ -22,14 +22,31 @@
  *
  * THE SIDE TABLE. A copy of every exact corner's record (PcVertex), found by id, never by address: an id names one answer of one
  * lookup, so it cannot give another primitive's corner or a later frame's. Made only while the lookup is on (one allocation at
- * pc_precise_lookup_enable(1), PC_PRECISE_TABLE_VERTICES records; nothing is allocated after that). The table is cut into frames at
- * the moments P1's record is cleared (record.h, pc_precise_clears: a new pass of the game's frame loop, a GTE reset,
- * pc_precise_clear): the frame in hand begins empty at that moment. The two frames before it stay readable by their ids, which is
- * what lets the table follow the kept frame lists (src/pc/gpu/vk/framelist.h: an entry's `record` words hold these ids; the list
- * of the frame before is still drawn after P1 has cleared its record). An id older than that is refused (NULL: draw the whole-pixel
- * corner). Bounded: when the three frames together hold PC_PRECISE_TABLE_VERTICES records, or the allocation failed, a corner gets
- * no id, is a whole-pixel corner for every reader, and is counted (PcPreciseStats: overflow, no_table). Ids are never reused while
- * the record they named can still be asked for. */
+ * pc_precise_lookup_enable(1), PC_PRECISE_TABLE_VERTICES records; nothing is allocated after that).
+ *
+ * HOW LONG AN ID ANSWERS: TWO CLOCKS. They are different clocks, and neither is read off the other:
+ *   the recorder's  one EPOCH per clear of P1's record (record.h, pc_precise_clears: a new pass of the game's frame loop, a GTE
+ *                   reset, pc_precise_clear). Every clear is an epoch, also several with no polygon looked up between them:
+ *                   pc_precise_polygon and pc_precise_vertex both bring the count up to date before they answer.
+ *   the display's   the kept frame lists (src/pc/gpu/vk/framelist.h): a list is kept from its beginning until the second
+ *                   GP1(05h) flip after it (the current list, then the previous one), or until the lists are dropped or begun
+ *                   again. The game may run any number of passes, so any number of epochs, between two flips.
+ * A record is OWNED by the frame list whose entry holds its id: the list in hand when the polygon came, if that list kept an entry
+ * for it (the sink switch puts the ids into FrameListEntry.record). A polygon no list kept an entry for (no list is kept: the
+ * original renderer, the frame-list option off; or the list was over its ceiling) has records nobody owns.
+ *   An id answers while (a) its record is one of the last PC_PRECISE_EPOCHS epochs' (the epoch in hand and the two before it),
+ *   OR (b) the list that owns it is still kept, however many epochs have passed.
+ * So every id found in a kept list answers; an id nobody owns ends with its third epoch; an id whose list was flipped out or
+ * dropped ends at that moment if its epochs are over, else with them. After that it is refused for good (NULL: draw the
+ * whole-pixel corner), and no id ever answers with another record.
+ *
+ * BOUNDED. The table is a ring: room comes free only from the oldest end, so a record that no longer answers can stay stored (and
+ * refused) behind an older one that still does. When the ring is full, or the allocation failed, a corner gets no id, is a
+ * whole-pixel corner for every reader, and is counted (PcPreciseStats: overflow, no_table); nothing given before is touched. A
+ * display frame of very many passes therefore cannot grow the table: it fills it, and the rest is counted. Ids are never reused
+ * while the record they named can still be asked for. */
+
+#define PC_PRECISE_EPOCHS 3u    /* an unowned record answers in the epoch it was copied in and in the two after it */
 
 #define PC_PRECISE_TABLE_VERTICES (1u << 17)
 
@@ -57,11 +74,13 @@ int pc_precise_lookup_on(void);
 
 /* One polygon (GP0 20h..3Fh) of `count` words at `words`; `source` is where words[0] was read from in the packet (the corner
  * words are asked for at source + their index), or NULL: no address. Fills `out`, counts. Not on: `out` is the whole-pixel answer
- * and nothing is counted. */
+ * and nothing is counted. The ids' owner is the current frame list when its newest entry (framelist_last) is a drawing entry
+ * read from this same `source`, which is how the sink switch calls it; otherwise nobody owns them. The lists are asked only
+ * while the frame-list option is on (gpu_select_framelist_on): off, no function of framelist.c is called from here either. */
 void pc_precise_polygon(const u32 *source, const u32 *words, u32 count, PcPrecisePrim *out);
 
 /* The record behind an id of PcPrecisePrim, a copy made when the corner was looked up: valid until the next call of this file.
- * NULL for 0, for an id of a frame older than the two kept ones (counted: expired), and while the lookup is off. */
+ * NULL for 0, for an id that no longer answers (HOW LONG AN ID ANSWERS above; counted: expired), and while the lookup is off. */
 const PcVertex *pc_precise_vertex(u32 id);
 
 /* Once at the top of every pass of the game's frame loop (pc_game: before the pass's ordering table is walked): the stage the
@@ -80,10 +99,10 @@ typedef struct {
     uint64_t ids;                    /* records copied into the table */
     uint64_t overflow;               /* corners P1 had a record for that got no id: the table was full */
     uint64_t no_table;               /* the same: the table could not be allocated */
-    uint64_t expired;                /* pc_precise_vertex asked for an id that is no longer kept */
-    u32 frames;                 /* table frames begun */
-    u32 largest_frame;          /* the most records one frame held */
-    u32 largest_kept;           /* the most records the three frames held together */
+    uint64_t expired;                /* pc_precise_vertex asked for an id that no longer answers */
+    u32 frames;                 /* epochs begun: the clears of P1's record seen while the lookup was on */
+    u32 largest_frame;          /* the most records copied in one epoch */
+    u32 largest_kept;           /* the most records stored at once (answering or not yet released) */
     u32 capacity;               /* records the table has room for (0: none) */
 } PcPreciseStats;
 
