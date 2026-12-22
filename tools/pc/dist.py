@@ -4,6 +4,7 @@
     .venv/bin/python tools/pc/dist.py [--platform linux|windows] [--version V] [--out DIR]     # after `make pc`
     .venv/bin/python tools/pc/dist.py --check ARCHIVE                # only the allow-list check of an archive
     .venv/bin/python tools/pc/dist.py --check-exe EXE                # only the build-path check of one executable (ELF or PE)
+    .venv/bin/python tools/pc/dist.py --check-whole EXE...           # only that no program is cut short (win_check.sh)
 
 Writes `build/dist/mml-pc-<version>-linux-x86_64.tar.gz` (and `<archive>.sha256`) holding one folder
 `mml-pc-<version>-linux-x86_64/` with exactly: `Mega Man Legends` (the program), `THIRD_PARTY_NOTICES.txt`, `LICENSE` (the project's
@@ -24,8 +25,8 @@ one must hold no PE link time (`check_link_time`);
 (3) generate notices from that map; (4) write the platform README, including Linux's minimum glibc symbol version;
 (5) write a deterministic archive (sorted members and fixed metadata); (6) check the shared four-file allow-list,
 regular files, x86-64 ELF or PE executable, UTF-8 text, no PlayStation/disc headers and the 64 MiB member cap; the archive is
-read to its last byte (`read_archive`) and the program is whole (`cut_short`); LICENSE is the project's, and the readme has the first and the
-last line of ours; the notices file has a section with the whole licence text, by its hash in `NOTICE_TEXTS`, for every component linked
+read to its last byte (`read_archive`) and the program is whole (`cut_short`); LICENSE is the project's, and the readme is
+ours for that version, line by line; the notices file has a section with the whole licence text, by its hash in `NOTICE_TEXTS`, for every component linked
 into that program and nothing else (`notice_problems`: FSR 1 and the Vulkan headers when it holds them); no member
 of either archive holds a build path (the checkout's root and the builder's home directory, as given and resolved, read at run
 time: `build_paths`; searched as UTF-8 and, in a Windows zip, also as UTF-16LE); the Linux program's SDL3 dlopen notes
@@ -644,18 +645,26 @@ def notice_problems(platform, program, text):
     return found
 
 
+def readme_text(platform, version, revision, glibc=""):
+    return (README_WINDOWS if platform == "windows" else README).format(
+        version=version, revision=revision, glibc=glibc, glibc_example=glibc_example(glibc),
+        features=version20.feature_text(version20.load(ROOT)[1]))
+
+
 def text_problems(platform, version, texts):
-    """What is wrong with LICENSE (the project's own, whole) and README-FIRST.txt (the first line of this version and platform, and
-    the last line of ours: neither empty, another archive's nor cut short)."""
+    """What is wrong with LICENSE and README-FIRST.txt: each must be ours, whole. The readme is written again for the archive's version
+    and compared line by line; only its revision and glibc version are taken from the text itself, and must look like one."""
     found = []
     if texts["LICENSE"] != (ROOT / "LICENSE").read_bytes():
         found.append("LICENSE: not the project's LICENSE file")
-    readme = (README_WINDOWS if platform == "windows" else README).splitlines()
-    lines = texts["README-FIRST.txt"].decode("utf-8").split("\n")
-    if lines[0] != readme[0].format(version=version):
-        found.append(f"README-FIRST.txt: its first line is not {readme[0].format(version=version)!r}")
-    if lines[-2:] != [readme[-1], ""]:
-        found.append(f"README-FIRST.txt: its last line is not {readme[-1]!r}")
+    text = texts["README-FIRST.txt"].decode("utf-8")
+    revision = re.search(r"^Source revision: ([0-9a-f]{40}(?: \(with uncommitted changes\))?)", text, re.M)
+    glibc = re.search(r"with glibc (\d+(?:\.\d+)+) or newer", text)
+    lines = text.split("\n")
+    want = readme_text(platform, version, revision[1] if revision else "<40 hex digits>", glibc[1] if glibc else "<version>").split("\n")
+    if lines != want:
+        at = next((i for i, (a, b) in enumerate(zip(lines, want)) if a != b), min(len(lines), len(want)))
+        found.append(f"README-FIRST.txt: line {at + 1} is not ours: {(want + ['(no line)'])[min(at, len(want))]!r} belongs there")
     return found
 
 
@@ -675,7 +684,12 @@ def check_archive(path, forbidden=None):
     executable = RELEASE_EXE[platform]
     allowed = (executable, *ALLOWED[1:])
     rows, seen, texts = [], set(), {}
-    for member, directory, regular, mode, data in read_archive(path, windows):
+    members = read_archive(path, windows)
+    raw = path.read_bytes()                         # the archive's own fields: a gzip header's file name, pax records, zip extra fields
+    if held := embedded_paths(raw + (b"" if windows else gzip.decompress(raw)), forbidden, wide=windows):
+        if not any(embedded_paths(data, forbidden, wide=windows) for *_, data in members):       # else the loop names the member
+            raise Refusal(f"{path.name}: its own headers hold the build path {held[0]}")
+    for member, directory, regular, mode, data in members:
         if member == top:
             if not directory:
                 raise Refusal(f"{member}: the top entry is not a folder")
@@ -751,8 +765,17 @@ def main(argv=None):
     ap.add_argument("--platform", choices=("linux", "windows"), default="linux")
     ap.add_argument("--check-exe", type=Path, metavar="EXE", help="only the build-path check of one executable (ELF or PE, e.g. "
                     "build/win/release/pc_game.exe)")
+    ap.add_argument("--check-whole", type=Path, nargs="+", metavar="EXE", help="only that each executable (ELF or PE) is not cut short")
     a = ap.parse_args(argv)
     try:
+        if a.check_whole:
+            for path in a.check_whole:
+                data = path.read_bytes()
+                kind = exe_kind(data)
+                if why := cut_short(data, kind) if kind else "not an x86-64 ELF or PE executable":
+                    raise Refusal(f"{path}: {why}")
+            print(f"dist: whole: {len(a.check_whole)} program(s)")
+            return 0
         if a.check_exe:
             kind, paths = check_exe(a.check_exe)
             print(f"dist: path check: {a.check_exe} ({kind}) holds none of {len(paths)} build path(s) (checkout root, home; UTF-8 and UTF-16LE)")
@@ -791,9 +814,7 @@ def main(argv=None):
             executable: game,
             "THIRD_PARTY_NOTICES.txt": notice.read_bytes(),
             "LICENSE": (ROOT / "LICENSE").read_bytes(),
-            "README-FIRST.txt": (README_WINDOWS if platform == "windows" else README).format(
-                version=version, revision=revision, glibc=glibc, glibc_example=glibc_example(glibc),
-                features=version20.feature_text(version20.load(ROOT)[1])).encode(),
+            "README-FIRST.txt": readme_text(platform, version, revision, glibc).encode(),
         }
         top = f"mml-pc-{version}-{platform}-{ARCH}"
         archive = a.out / (top + (".zip" if platform == "windows" else ".tar.gz"))

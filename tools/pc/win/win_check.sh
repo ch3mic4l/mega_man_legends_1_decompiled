@@ -12,8 +12,9 @@
 #    build needed) and every Windows program; ninja skips whatever is up to date. Nice 19, at most $PC_JOBS (default 16) jobs.
 # Without --build (`make win-check`) it then checks that every program of the build's `all` target is a PE x86-64 image (MinGW's
 # objdump), that it imports only DLLs every Windows has (`system_dlls`; vulkan-1.dll is opened at run time, never imported: a PC
-# without Vulkan must start the program too, m7-winvk20a) and that no DLL lies beside a program (a listing, a table or a folder
-# that cannot be read is a FAIL that names it, never an empty answer: m7-winvk20afix1), and prints one line
+# without Vulkan must start the program too, m7-winvk20a), that no DLL lies beside a program, that the release program is in the
+# target and that no program is cut short (dist.py --check-whole). A listing, a table or a folder that cannot be read is a FAIL
+# that names it, never an empty answer (m7-winvk20afix1). It prints one line
 # `win-check: PASS (N programs: ...)` or `win-check: FAIL (...)`. Nothing runs on Windows: that is
 # `make win-run` (tools/pc/win/run_remote.py). Exit 0 pass, 1 a failed step, 2 a missing toolchain or input.
 set -uo pipefail
@@ -64,6 +65,8 @@ beside=()
 for p in "${progs[@]}"; do
   format=$("${tc}objdump" -f "$p" 2>/dev/null) && [[ $format == *'file format pei-x86-64'* ]] || { bad+=("$p"); continue; }
   # every program imports at least kernel32: a list without it is one that objdump could not read, not a clean program
+  # (and a warning of objdump's is a list that may have stopped early)
+  warned=$("${tc}objdump" -p "$p" 2>&1 >/dev/null) && [[ -z $warned ]] || { imports+=("${p##*/}: no import table read"); continue; }
   dlls=$("${tc}objdump" -p "$p" 2>/dev/null | awk '/^[[:space:]]*DLL Name:/ {sub(/^[^:]*:[[:space:]]*/, ""); sub(/\r$/, ""); print tolower($0)}') \
     && [[ $'\n'$dlls$'\n' == *$'\nkernel32.dll\n'* ]] || { imports+=("${p##*/}: no import table read"); continue; }
   for dll in $dlls; do
@@ -91,5 +94,8 @@ if [[ ${#beside[@]} -gt 0 ]]; then
   echo "win-check: FAIL (a DLL beside the programs: ${beside[*]})"
   exit 1
 fi
+# the release program must be among them, and no program may be cut short (objdump reads only the headers)
+[[ " ${progs[*]} " == *' build/win/release/pc_game.exe '* ]] || { echo "win-check: FAIL (build/win/release/pc_game.exe is not in the build's all target)"; exit 1; }
+whole=$("$py" tools/pc/dist.py --check-whole "${progs[@]}" 2>&1) || { echo "win-check: FAIL (a program is not whole: ${whole##*$'\n'})"; exit 1; }
 names=("${progs[@]##*/}")
 echo "win-check: PASS (${#progs[@]} programs: ${names[*]})"

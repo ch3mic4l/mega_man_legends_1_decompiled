@@ -76,8 +76,7 @@ LICENSE = (ROOT / "LICENSE").read_bytes()
 
 
 def readme(platform="linux", version="1.0"):
-    text = dist.README_WINDOWS if platform == "windows" else dist.README
-    return text.format(version=version, revision="x", glibc="2.43", glibc_example="", features="").encode()
+    return dist.readme_text(platform, version, "0123456789abcdef0123456789abcdef01234567", "2.43").encode()
 
 
 def good_files():
@@ -489,7 +488,11 @@ def test_check_refuses_a_build_path(tmp_path, monkeypatch, member, where):
     with pytest.raises(dist.Refusal, match="holds the build path"):
         dist.check_archive(write(tmp_path, files))
     # the same archive passes a check told about other paths only
-    dist.check_archive(write(tmp_path, files), forbidden=["/nowhere/else"])
+    if member == "README-FIRST.txt":                 # still not our readme
+        with pytest.raises(dist.Refusal, match="is not ours"):
+            dist.check_archive(write(tmp_path, files), forbidden=["/nowhere/else"])
+    else:
+        dist.check_archive(write(tmp_path, files), forbidden=["/nowhere/else"])
 
 
 def test_embedded_paths():
@@ -516,7 +519,11 @@ def test_windows_zip_refuses_a_build_path(tmp_path, monkeypatch, member, where, 
     plant(files, member, path.encode("utf-16-le") if wide else path.encode())
     with pytest.raises(dist.Refusal, match="holds the build path"):
         dist.check_archive(windows_zip(tmp_path, files))
-    dist.check_archive(windows_zip(tmp_path, files), forbidden=["/nowhere/else"])
+    if member == "README-FIRST.txt":                 # still not our readme
+        with pytest.raises(dist.Refusal, match="is not ours"):
+            dist.check_archive(windows_zip(tmp_path, files), forbidden=["/nowhere/else"])
+    else:
+        dist.check_archive(windows_zip(tmp_path, files), forbidden=["/nowhere/else"])
 
 
 def test_windows_zip_ships_the_release_exe(tmp_path, monkeypatch):
@@ -865,18 +872,22 @@ def pinned_texts(tmp_path, monkeypatch):
 
 def test_the_table_holds_the_pinned_sources_texts(tmp_path, monkeypatch):
     """The real table against the licence files themselves. The submodules and our own FSR 1 file are always there; a text whose source
-    is not on this machine is named in the skip, never passed over."""
+    is not on this machine is named in the skip, with every hash that nothing here was compared with. The two hashes of "Other notices"
+    always are: only a real package shows that text, so `make dist-linux` and `make dist-windows` compare it."""
     found = pinned_texts(tmp_path, monkeypatch)
     other = "Other notices in the SDL 3 sources linked into this binary"
     found.pop(other, None)
+    seen = set()
     for title, texts in found.items():
         for text in texts:
+            seen.add((title, hashlib.sha256(text.encode()).hexdigest()))
             assert hashlib.sha256(text.encode()).hexdigest() in REAL_TEXTS[title][1], title
     here = [t for t in REAL_TEXTS if t.startswith(("libchdr", "dr_flac", "LZMA", "miniz", "Dear", "imstb", "Proggy", "Fidelity"))]
     assert len(here) == 10 and set(here) <= set(found)
-    missing = [t for t in REAL_TEXTS if t not in found and t != other]
-    if missing:
-        pytest.skip(f"compared {len(found)} texts; no source here for: {'; '.join(missing)}")
+    table = [(t, h) for t, (_, hashes) in REAL_TEXTS.items() for h in hashes] + [(t, h) for (_, t), hashes in REAL_PLATFORM_TEXTS.items() for h in hashes]
+    missing = [f"{t} ({h[:12]})" for t, h in table if (t, h) not in seen]
+    assert sum(t == other for t, _ in table) == 2 and len(missing) >= 2
+    pytest.skip(f"compared {len(table) - len(missing)} of {len(table)} hashes; no source here for: {'; '.join(missing)}")
 
 
 def test_the_table_is_complete():
@@ -970,10 +981,14 @@ def test_cut_short_reads_every_table():
     ("LICENSE", lambda b: b"", "LICENSE: not the project's"),
     ("LICENSE", lambda b: b[:len(b) // 2], "LICENSE: not the project's"),
     ("LICENSE", lambda b: b.replace(b"WITHOUT", b"WITH"), "LICENSE: not the project's"),
-    ("README-FIRST.txt", lambda b: b"", "README-FIRST.txt: its first line"),
-    ("README-FIRST.txt", lambda b: b[:len(b) // 2], "README-FIRST.txt: its last line"),
-    ("README-FIRST.txt", lambda b: b[:-1], "README-FIRST.txt: its last line"),
-    ("README-FIRST.txt", lambda b: b.replace(b"PC 1.0 (", b"PC 1.1 (", 1), "README-FIRST.txt: its first line"),
+    ("README-FIRST.txt", lambda b: b"", "README-FIRST.txt: line 1 is not ours"),
+    ("README-FIRST.txt", lambda b: b[:len(b) // 2], "README-FIRST.txt: line "),
+    ("README-FIRST.txt", lambda b: b[:-1], "README-FIRST.txt: line "),
+    ("README-FIRST.txt", lambda b: b.replace(b"PC 1.0 (", b"PC 1.1 (", 1), "README-FIRST.txt: line 1 is not ours"),
+    ("README-FIRST.txt", lambda b: b[:b.index(b"\n") + 1] + b[b.rindex(b"\n", 0, -1) + 1:], "README-FIRST.txt: line 2 is not ours"),
+    ("README-FIRST.txt", lambda b: b + b"more\n", "README-FIRST.txt: line "),
+    ("README-FIRST.txt", lambda b: b.replace(b"Back up your cards", b"").replace(b"read-only", b"", 1), "README-FIRST.txt: line "),
+    ("README-FIRST.txt", lambda b: b.replace(b"0123456789abcdef", b"", 1), "README-FIRST.txt: line "),
     ("THIRD_PARTY_NOTICES.txt", lambda b: b"", "the header is not that of"),
 ])
 def test_an_empty_cut_or_changed_text_is_refused(tmp_path, platform, name, change, message):
@@ -987,6 +1002,44 @@ def test_an_empty_cut_or_changed_text_is_refused(tmp_path, platform, name, chang
 def test_no_build_path_to_look_for_is_refused(tmp_path):
     with pytest.raises(dist.Refusal, match="no build path to look for"):
         dist.check_archive(write(tmp_path, good_files()), forbidden=[])
+
+
+def test_a_build_path_in_the_archive_s_own_headers_is_refused(tmp_path):
+    """The file name a gzip header holds, a pax record and a zip member's extra field are in no member."""
+    import gzip
+    import zipfile
+    path = write(tmp_path, good_files())
+    tar = gzip.decompress(path.read_bytes())
+    path.write_bytes(b"\x1f\x8b\x08\x08" + bytes(4) + b"\2\3/home/me/x.tar\0" + gzip.compress(tar)[10:])         # flag 8: a file name
+    dist.check_archive(path, forbidden=["/home/you"])
+    with pytest.raises(dist.Refusal, match="its own headers hold the build path /home/me"):
+        dist.check_archive(path, forbidden=["/home/me"])
+    with tarfile.open(path, "w:gz", format=tarfile.PAX_FORMAT, pax_headers={"comment": "/home/me/x"}) as t:
+        with tarfile.open(fileobj=io.BytesIO(tar)) as old:
+            for ti in old:
+                t.addfile(ti, old.extractfile(ti) if ti.isreg() else None)
+    with pytest.raises(dist.Refusal, match="its own headers hold the build path /home/me"):
+        dist.check_archive(path, forbidden=["/home/me"])
+    path = windows_zip(tmp_path, windows_files())
+    with zipfile.ZipFile(path) as z:
+        members = [(i, z.read(i)) for i in z.infolist()]
+    members[0][0].extra = b"\xfe\xca\x08\x00/home/me"
+    with zipfile.ZipFile(path, "w") as z:
+        for info, data in members:
+            z.writestr(info, data)
+    with pytest.raises(dist.Refusal, match="its own headers hold the build path /home/me"):
+        dist.check_archive(path, forbidden=["/home/me"])
+
+
+def test_check_whole_names_the_program_that_is_cut(tmp_path, capsys):
+    good, cut = tmp_path / "good.exe", tmp_path / "cut.exe"
+    good.write_bytes(bytes(PE))
+    cut.write_bytes(bytes(PE)[:-1])
+    assert dist.main(["--check-whole", str(good)]) == 0 and "1 program(s)" in capsys.readouterr().out
+    for bad, why in ((cut, "bytes long and needs"), (tmp_path / "none.exe", "No such file")):
+        assert dist.main(["--check-whole", str(good), str(bad)]) == 1
+        err = capsys.readouterr().err
+        assert bad.name in err and why in err
 
 
 def test_generated_notices_hold_the_vulkan_headers(tmp_path, monkeypatch):

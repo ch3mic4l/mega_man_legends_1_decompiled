@@ -3,6 +3,7 @@ the DLLs beside them (m7-winvk20a); every listing, table and folder it cannot re
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -64,12 +65,12 @@ def check(tmp_path, tables, dlls=(), change=None, build=False):
     return run.returncode, run.stdout.strip().splitlines()[-1]
 
 
-ONE, TWO = 'build/win/a.exe', 'build/win/release/b.exe'
+ONE, TWO = 'build/win/a.exe', 'build/win/release/pc_game.exe'
 
 
 def test_system_imports_pass(tmp_path):
     # a DLL in a folder without a program (the tests' stand-in for the Vulkan loader) is not beside one
-    assert check(tmp_path, {ONE: GOOD, TWO: GOOD}, ['build/win/vktest/vulkan-1.dll']) == (0, 'win-check: PASS (2 programs: a.exe b.exe)')
+    assert check(tmp_path, {ONE: GOOD, TWO: GOOD}, ['build/win/vktest/vulkan-1.dll']) == (0, 'win-check: PASS (2 programs: a.exe pc_game.exe)')
 
 
 @pytest.mark.parametrize('dll', ['vulkan-1.dll', 'VULKAN-1.DLL', 'libstdc++-6.dll', 'libwinpthread-1.dll', 'SDL3.dll'])
@@ -82,7 +83,7 @@ def test_another_import_fails(tmp_path, dll, where):
 @pytest.mark.parametrize('table', [None, (), ('USER32.dll',)], ids=['objdump fails', 'empty list', 'no kernel32: a cut list'])
 def test_an_unread_import_table_fails(tmp_path, table):
     rc, line = check(tmp_path, {ONE: GOOD, TWO: table})
-    assert rc == 1 and 'b.exe: no import table read' in line
+    assert rc == 1 and 'pc_game.exe: no import table read' in line
 
 
 def test_a_dll_beside_a_program_fails(tmp_path):
@@ -92,7 +93,7 @@ def test_a_dll_beside_a_program_fails(tmp_path):
 
 def test_another_format_and_no_programs_fail(tmp_path):
     rc, line = check(tmp_path / 'elf', {ONE: GOOD, TWO: 'elf'})
-    assert rc == 1 and line == 'win-check: FAIL (not a PE x86-64 image: build/win/release/b.exe)'
+    assert rc == 1 and line == 'win-check: FAIL (not a PE x86-64 image: build/win/release/pc_game.exe)'
     rc, line = check(tmp_path / 'none', {})
     assert rc == 1 and line == "win-check: FAIL (the build's all target lists no programs)"
 
@@ -106,7 +107,7 @@ def failing(name, when, before=''):
 
 @pytest.mark.parametrize('when, where', [('*build/win/release/*', 'build/win/release'), ('*build/win/\\ *', 'build/win'), ('*', 'build/win')],
                          ids=['the last folder', 'the first folder', 'every folder'])
-@pytest.mark.parametrize('before', ['', 'a.exe\\nb.exe\\n'], ids=['no output', 'some output'])
+@pytest.mark.parametrize('before', ['', 'a.exe\\npc_game.exe\\n'], ids=['no output', 'some output'])
 def test_a_folder_find_cannot_list_fails(tmp_path, when, where, before):
     rc, line = check(tmp_path, {ONE: GOOD, TWO: GOOD}, change=failing('find', when, before))
     assert rc == 1 and line == f'win-check: FAIL (cannot list the folder {where})'
@@ -178,3 +179,24 @@ def test_a_failing_configure_or_build_fails(tmp_path, build):
 def test_two_programs_of_one_folder_name_its_dll_once(tmp_path):
     rc, line = check(tmp_path, {ONE: GOOD, 'build/win/c.exe': GOOD}, ['build/win/x y.dll'])
     assert rc == 1 and line == 'win-check: FAIL (a DLL beside the programs: build/win/x y.dll)'
+
+
+def test_a_list_without_the_release_program_fails(tmp_path):
+    rc, line = check(tmp_path, {ONE: GOOD})
+    assert rc == 1 and line == f"win-check: FAIL ({TWO} is not in the build's all target)"
+
+
+def test_a_warning_of_objdump_is_an_unread_table(tmp_path):
+    """objdump says 0 and gives a good list, but warns that it stopped early."""
+    stub = '#!/bin/sh\ncase "$1" in -f) echo "file format pei-x86-64";; -p) echo "DLL Name: KERNEL32.dll"; echo "warning: section cut" >&2;; esac\n'
+    rc, line = check(tmp_path, {ONE: GOOD, TWO: GOOD}, change={'mingw/usr/bin/x86_64-w64-mingw32-objdump': stub})
+    assert rc == 1 and 'pc_game.exe: no import table read' in line
+
+
+def test_a_program_that_is_not_whole_fails(tmp_path):
+    """The real reader on every program of the list: the stubs are no whole programs; and one that ends without a word."""
+    py = f'#!/bin/sh\ncase "$1" in */dist.py) shift; exec {sys.executable} {ROOT}/tools/pc/dist.py "$@";; esac\nexit 0\n'
+    rc, line = check(tmp_path / 'real', {ONE: GOOD, TWO: GOOD}, change={'py': py})
+    assert rc == 1 and line == f'win-check: FAIL (a program is not whole: dist: REFUSED: {ONE}: not an x86-64 ELF or PE executable)'
+    rc, line = check(tmp_path / 'dies', {ONE: GOOD, TWO: GOOD}, change={'py': '#!/bin/sh\ncase "$1" in */dist.py) exit 1;; esac\nexit 0\n'})
+    assert rc == 1 and line.startswith('win-check: FAIL (a program is not whole')
