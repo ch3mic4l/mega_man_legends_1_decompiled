@@ -42,6 +42,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import gitrec  # noqa: E402
 
 LABEL = {"asm": "ASM", "functional": "FUNCTIONAL", "handasm": "HANDASM", "ps1exact": "PS1EXACT", "fakematch": "FAKEMATCH",
          "matching": "MATCHING", None: "MISSING"}
@@ -68,12 +69,11 @@ def resolve(tree, rev):
 
 def commits(tree, base, tip):
     """[(sha, subject, [merged parent shas])] of the first-parent commits BASE..TIP, oldest first."""
-    out = []
-    raw = git(tree, "log", "--first-parent", "--reverse", "--format=%H%x00%P%x00%s", f"{base}..{tip}")
-    for line in raw.splitlines() if raw else []:
-        sha, parents, subject = line.split("\0", 2)
-        out.append((sha, subject, parents.split()[1:]))
-    return out
+    try:
+        rows = gitrec.log(tree, ("%H", "%P", "%s"), "--first-parent", "--reverse", f"{base}..{tip}")
+    except gitrec.GitRecordError as e:
+        raise Error(str(e)) from e
+    return [(sha, subject, parents.split()[1:]) for sha, parents, subject in rows]
 
 
 def commit_section(tree, base, tip):

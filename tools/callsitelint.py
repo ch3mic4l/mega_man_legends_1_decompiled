@@ -47,6 +47,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
+import gitrec
+
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -1845,15 +1847,9 @@ def discover_index_targets(root: Path) -> list[str]:
         check=True,
     )
     targets: set[str] = set()
-    for entry in res.stdout.split("\0"):
-        if not entry or "\t" not in entry:
-            continue
-        meta, rel = entry.split("\t", 1)
-        mode = meta.split(" ", 1)[0]
-        if mode not in ("100644", "100755"):
-            continue
-        if is_target_file(rel):
-            targets.add(rel)
+    for entry in gitrec.stage_entries(res.stdout):
+        if entry.mode in ("100644", "100755") and is_target_file(entry.path):
+            targets.add(entry.path)
     return sorted(targets)
 
 

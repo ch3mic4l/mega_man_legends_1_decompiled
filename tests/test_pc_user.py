@@ -74,6 +74,13 @@ int main(int argc, char **argv) {
             const struct rlimit limit = {8, 8};
             if (signal(SIGXFSZ, SIG_IGN) == SIG_ERR || setrlimit(RLIMIT_FSIZE, &limit) != 0) return 3;
         }
+        if (strcmp(argv[1], "look") == 0) {
+            config.mouse_sensitivity = 250;
+            config.stick_invert_y = 1;
+            strcpy(config.mouse[15], "left");
+            strcpy(config.mouse_ok, "x1");
+            strcpy(config.keyboard_ok, "Space");
+        }
         if (strcmp(argv[1], "recent") == 0) {
             for (i = 2; i < argc; i++) pc_user_config_add_recent(&config, argv[i]);
         }
@@ -89,7 +96,11 @@ int main(int argc, char **argv) {
     for (i = 0; i < PC_USER_RECENT_MAX; i++) printf("recent%d=%s\n", i + 1, config.recent[i]);
     for (i = 0; i < PC_USER_BUTTONS; i++) {
         printf("key.%s=%s\npad.%s=%s\n", pc_user_button_name(i), config.keyboard[i], pc_user_button_name(i), config.gamepad[i]);
+        printf("mouse.%s=%s\n", pc_user_button_name(i), config.mouse[i]);
     }
+    printf("key.ok=%s\npad.ok=%s\nmouse.ok=%s\n", config.keyboard_ok, config.gamepad_ok, config.mouse_ok);
+    printf("sensitivity=%d\ninvert_y=%d\nstick_sensitivity=%d\nstick_invert_y=%d\n",
+           config.mouse_sensitivity, config.mouse_invert_y, config.stick_sensitivity, config.stick_invert_y);
     return 0;
 }
 ''')
@@ -183,6 +194,68 @@ def test_settings_whitespace_relative_disc_and_all_buttons(parser, player_env):
     ("audio_latency", "-20", "latency", "0"), ("disc", "", "disc", "")])
 def test_invalid_values_warn_once_and_default(parser, player_env, key, value, field, default):
     settings(player_env, f"{key}={value}\n")
+    got, warnings = parsed(parser, player_env)
+    assert got[field] == default
+    assert len(warnings.splitlines()) == 1 and f"invalid {key}; using default" in warnings
+
+
+OLD_CONFIG = """# Mega Man Legends PC player settings; see docs/playing.md
+[game]
+disc=/games/mml.chd
+scale=3
+fullscreen=true
+
+[keyboard]
+cross=Space
+
+[gamepad]
+cross=east
+
+[launcher]
+skip=1
+"""
+
+
+def test_a_1_0_config_loads_with_the_input_defaults_and_is_not_rewritten(parser, player_env):
+    path = settings(player_env, OLD_CONFIG)
+    got, warnings = parsed(parser, player_env)
+    assert not warnings
+    assert (got["disc"], got["scale"], got["fullscreen"], got["skip"]) == ("/games/mml.chd", "3", "1", "1")
+    assert (got["key.cross"], got["pad.cross"]) == ("Space", "east")
+    assert all(value == "" for key, value in got.items() if key.startswith("mouse.") or key.endswith(".ok"))
+    assert (got["sensitivity"], got["invert_y"], got["stick_sensitivity"], got["stick_invert_y"]) == ("100", "0", "100", "0")
+    p = run([parser, "save"], env=player_env)
+    assert p.returncode == 0, p.stderr
+    assert path.read_text() == OLD_CONFIG
+
+
+def test_input_settings_load_and_save(parser, player_env):
+    path = settings(player_env, "[mouse]\nsquare=left\nl1=wheel_up\nok=middle\nsensitivity=10\ninvert_y=1\n"
+                    "[gamepad]\nok=south\nstick_sensitivity=500\nstick_invert_y=1\n[keyboard]\nok=Return\n")
+    got, warnings = parsed(parser, player_env)
+    assert not warnings
+    assert (got["mouse.square"], got["mouse.l1"], got["mouse.ok"], got["mouse.cross"]) == ("left", "wheel_up", "middle", "")
+    assert (got["key.ok"], got["pad.ok"]) == ("Return", "south")
+    assert (got["sensitivity"], got["invert_y"], got["stick_sensitivity"], got["stick_invert_y"]) == ("10", "1", "500", "1")
+
+    path.write_text(OLD_CONFIG)
+    p = run([parser, "look"], env=player_env)
+    assert p.returncode == 0, p.stderr
+    assert path.read_text() == (OLD_CONFIG.replace("cross=Space\n", "cross=Space\nok=Space\n")
+                                .replace("cross=east\n", "cross=east\nstick_invert_y=1\n") +
+                                "# Mouse bindings and look\n[mouse]\nok=x1\nsensitivity=250\nsquare=left\n")
+    got, warnings = parsed(parser, player_env)
+    assert not warnings
+    assert (got["sensitivity"], got["stick_invert_y"], got["mouse.square"], got["mouse.ok"], got["key.ok"]) == \
+        ("250", "1", "left", "x1", "Space")
+
+
+@pytest.mark.parametrize("section,key,value,field,default", [
+    ("mouse", "sensitivity", "9", "sensitivity", "100"), ("mouse", "sensitivity", "501", "sensitivity", "100"),
+    ("mouse", "invert_y", "2", "invert_y", "0"), ("gamepad", "stick_sensitivity", "fast", "stick_sensitivity", "100"),
+    ("gamepad", "stick_invert_y", "yes", "stick_invert_y", "0"), ("mouse", "square", "", "mouse.square", "")])
+def test_invalid_input_settings(parser, player_env, section, key, value, field, default):
+    settings(player_env, f"[{section}]\n{key}={value}\n")
     got, warnings = parsed(parser, player_env)
     assert got[field] == default
     assert len(warnings.splitlines()) == 1 and f"invalid {key}; using default" in warnings
@@ -401,7 +474,7 @@ int main(void) {
     program = tmp_path / "sdl_probe"
     p = run(["gcc", "-std=gnu17", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-DNON_MATCHING", "-Iinclude",
              "-Isrc/pc/runtime", "-Isrc/pc/sdl", f"-I{install}/include", source, "src/pc/sdl/video.c", "src/pc/sdl/pad_sdl.c",
-             "src/pc/sdl/app_identity.c",
+             "src/pc/sdl/app_identity.c", "src/pc/features/input/input.c",
              "-o", program, *shlex.split(flags.stdout)], cwd=ROOT)
     assert p.returncode == 0, p.stderr
     p = run([program], cwd=tmp_path, env={**os.environ, "SDL_VIDEO_DRIVER": "dummy", "SDL_RENDER_DRIVER": "software"})
