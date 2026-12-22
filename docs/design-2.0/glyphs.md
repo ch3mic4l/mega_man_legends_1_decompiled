@@ -218,8 +218,8 @@ controls. Leave substitutions off by default.
 ### 1. Is FONT.BIN requested? Open
 
 No literal request for file 24 turned up. In `src/main/game_states.c` the local file selection is CE/CF
-(hex) and the conditional load is 21/23. The four direct `Stage_queue_sound_entry` calls in st06, st19
-and st1a pass 60, B6, BC and BD. The retained st1a transition assembly passes BF. In contrast, the 8F
+(hex) and the conditional load is 21/23. Five direct `Stage_queue_sound_entry` calls pass
+60, B6, BC, BD and C0. `title_sequence.c` requests BF directly. In contrast, the 8F
 message operand and chunk requests (e.g. st04, st06 and st0d) pass **chunk ids**. In `cd_loader.c`,
 `Cd_enqueue_4_id` uses bits 28–29 to select a `Cd_chunk_file_tables` row and bits 16–27 as its index.
 A low halfword of 24 would select a record within that file. Kind 7 positions the drive.
@@ -232,9 +232,9 @@ lists in `island_map_debug.c`, and `St00_disc_cue_cd_requests` indexed by the si
 `st00/ruin_objects.c`. The 18 halfwords starting at 0x80089200 exclude 24, as do the five
 at 0x8008DB28 (33–37 decimal) and the nine cue words at st00 offset 0x1CCC0 (0–12).
 All 38 words from the start of the chunk lists to the selector table exclude 24. So do the
-31 source ranges of `Stage_halfword_copies` (including stage 26's copy to 0x80099B58), the
-initialized lists and the setup overrides in `stage_sounds.c`. This excludes a normal in-range
-request through the identified paths. It does not prove all dynamic indices stay in range.
+31 source ranges of `Stage_halfword_copies` (including stage 26's copy to 0x80099B58) and the
+setup overrides in `stage_sounds.c`. The initial `Stage_sound_banks` lists and bounds on
+dynamic indices remain unverified.
 
 At codes 54 through 5B hex, FONT has 102, 94, 87, 100, 96, 98, 94 and 91 nonzero texels
 respectively. None equals **any** KAIFONT button. Their character identities are still open.
