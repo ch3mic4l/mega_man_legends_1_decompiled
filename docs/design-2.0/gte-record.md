@@ -34,20 +34,55 @@ record, so subsequent stores or array growth cannot invalidate the result.
 
 ## P5 writer list
 
-Source inspection of src/main/world_draw.c distinguishes two kinds of misses.
+Source inventory at 1da2d2a37b. Follow stores of SXY0–SXYP (registers
+12–15, including grouped stores) and copies of projected scratch XY words
+in src/main and src/ovl to polygon coordinate fields. Count each function
+once across loops and build arms. Exclude projections used only for tests
+or sorting. This reading identifies 22 functions below, including direct
+controls. Line numbers refer to src/main/world_draw.c unless qualified.
+The screen-only examples below are separate. These are source paths,
+not measured shares of the stage samples.
 
-* `Tile_split_quad` (1311–1314 and 1340–1342), `Model_split_quad`
-  (2184–2187 and its triangle loop) and `Model_split_quad_copy` (3084–3087
-  and its triangle loop) copy indexed scratch words to packet positions.
-  Propagate records at the copies. Several midpoints are projected into
-  scratch by RTPT, so check those addresses before reconstructing geometry.
-  MTC2 for NCLIP alone supplies no depth.
-* `Effect_draw_radial_mesh` (3511–3518) constructs screen corners from
-  directions, radii and a centre. Keep screen-space effects integer unless
-  their intended depth is established. Flat HUD polygons also need classification.
-* Direct controls include `Tile_draw` (821, 831) and
-  `Mesh_draw_gouraud_quads` (3782–3791). Their SXY stores target packet
-  addresses directly. Opcode alone cannot attribute a miss to a particular writer.
+| Writer and site | What reaches the packet | Record available at construction |
+| --- | --- | --- |
+| `Tile_split_quad` 1311–14, 1340–42 | Indexed CPU copies | Yes for matching scratch words, including RTPT results at 1276, 1297–98 |
+| `Model_split_quad` 2184–87 and triangle loop | Indexed CPU copies | Same test, projections at 2149, 2170–71 |
+| `Model_split_quad_copy` 3084–87 and triangle loop | Indexed CPU copies | Same test, projections at 3049, 3070–71 |
+| `Model_draw_block_bounded` 4026–33, 4063–72 | Reload, NCLIP, SWC2, fourth by CPU | Yes, scratch +0x100 table filled at 4007 |
+| `Model_draw_jointed_block` 4286–93, 4319–27 | Same path per joint | Yes, scratch +0x100 table filled at 4267 |
+| `Model_block_draw` actor_math.c:110–119, 138–148 | LWC2 reload, same stores | Yes, scratch +0x100 table filled at 86–88 |
+| `Effect_draw_queued_sprites` model_tables.c:309–314, 430–435 | Direct corners 0 and 3, mixed X and Y for 1 and 2 | Two source projections only. Neither mixed corner has its own record |
+| `Effect_draw_queued_squares` model_tables.c:552–557 | Same splice into z and radius fields | Same two-source limitation |
+| `Model_draw_billboard` 4552–56 | Direct 0 and 1, extrapolated 2 and 3 | Three input records in screen, none for the extrapolated points |
+
+For split polygons MTC2 prepares the clip test and the CPU copies the
+coordinates. In the three block drawers the reloaded registers themselves
+reach the packet. LWC2 also goes through pc_gte_mtc2. Each reload clears
+the FIFO slot in pc_hook_precise_write, so the following SWC2 invalidates
+the packet record even though the scratch record survives. Copy the record
+from the indexed address while building the packet, including corner 3.
+Require a live address and matching word before scratch reuse. A splice
+or extrapolation needs a construction rule of its own.
+
+The other 13 store projections directly. They need no scratch handoff.
+
+* `Tile_draw` (821), `Tile_draw_subdivided` (1078) and
+  `Model_draw_entry_mode0` through `Model_draw_entry_mode3` (1942, 2459,
+  2789, 3337) also write scratch for subsequent splits where applicable.
+* `Mesh_draw_gouraud_tris` (3728), `Mesh_draw_gouraud_quads` (3782),
+  `Mesh_draw_textured` (4726), `Mesh_draw_colour_attributes` (4907),
+  `Mesh_draw_indexed_colours` (5077), `Mesh_draw_sequential_colours`
+  (5259) and `Shadow_draw_queued_quad` (shadow.c:255–262).
+
+Screen-space polygons have no projected record to copy. Keep their integer
+coordinates. Examples include `Effect_draw_radial_mesh` (3511–18, centre
+and radii), src/ovl/st01/title_screen.c (`St01_draw_title_strip`, 370–399),
+src/main/start_menu.c (`Start_bar_draw` and `Start_buster_bar_draw`, 1504,
+1564), src/main/game_states.c (`Screen_curtain_draw`, 1023, 1068, flat
+28) and src/main/collide_moji_hud.c (`Moji_draw_window_background`, 8043
+onward, gradient 38 and flat 28). A scratch packet cursor is only an
+allocation address. Stage 1's zero hits do not establish that all its
+polygons are 2D.
 
 ## Reproduction
 
@@ -181,8 +216,10 @@ but emitted polygons only under stages 0 and 1.
 | 29 | 8926264 | 15848418 | 24 28 2C 38 |
 | 30 | 3572842 | 3851602 | 2C |
 
-For P5, start with stage 6. Its 4,189,644 missed triangle vertices
-(24) and 18,357,096 missed quad vertices (2C) make it a useful place
-to measure propagation through the textured split writers listed above.
-The tap sees the final packet only. Confirm attribution with counters at
-the copy sites before assigning a fraction of misses to any one writer.
+For P5, compare the three reload paths with the three split paths in
+stage 6. Both can contribute to its 4,189,644 missed triangle vertices
+(24) and 18,357,096 missed quad vertices (2C). The tap alone cannot rank
+them. For stages 1, 6 and 0, associate each packet XY address with its last
+store site, then count hits and misses by site at submission. Include
+unattributed vertices and reconcile both totals with the table before
+using the shares. Per-site results remain unmeasured.
