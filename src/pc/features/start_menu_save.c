@@ -6,6 +6,9 @@
 #include "stgreq.h"
 #include <string.h>
 
+/* Enemy gauges (rows 2..4) and the boat or flight encounter (row 5). */
+extern s32 Hud_rows_taken, Hud_row5_mode[];
+
 static int option;
 static Stg_req entrance;
 static int placed, extended, refused;
@@ -42,6 +45,8 @@ static const char *reason(void) {
         return "Moving between areas";
     if (Game_work[0x64] || Game_work[0x65])
         return "Timed event in progress";
+    if (Hud_rows_taken || (u8)Hud_row5_mode[0])
+        return "Battle in progress";
     switch (stage) {
     case 2: case 0x15: case 0x16: case 0x17: case 0x18: case 0x1B: case 0x1E:
         return "Cannot save here";

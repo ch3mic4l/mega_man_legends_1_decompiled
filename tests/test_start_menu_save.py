@@ -47,3 +47,70 @@ def test_start_menu_save(tmp_path):
         if hooks:
             run(exe, "on")
     assert traces[0] and traces[0] == traces[1]
+
+
+def disc_walk(stage):
+    """Run separately in a game-data job after make check and make pc.
+
+    As in the card host walk, start with a forged Continue. Use the game's
+    actual START and card menus. Keep all pictures and cards in the job.
+    """
+    import sys
+    import tempfile
+    sys.path.insert(0, str(ROOT / "tools/pc"))
+    import redux_frame
+    import savesum_check
+    import stage_spawns
+
+    def play(*args):
+        subprocess.run([sys.executable, "tools/pc/game_run.py", "--trace-state", *args],
+                       cwd=ROOT, check=True, timeout=180)
+        log = (ROOT / "build/pc/pc_game.log").read_text()
+        print("\n".join(line for line in log.splitlines() if "main state" in line)[-950:])
+        return log
+
+    candidate = stage_spawns.candidates(ROOT, stage)[0]
+    pos = ",".join(str(candidate[key]) for key in ("x", "y", "z", "ang"))
+    name = "saveany-" + str(stage)
+    cards = ROOT / "build/pc/cards"
+    old, active = cards / (name + ".mcd"), cards / (name + "-2.0.mcd")
+    assert not old.exists() and not active.exists()
+    play("--press", "cd:9+400", "START", "--press", "cd:9+700", "CROSS", "--frames", "10000",
+         "--save-at", "pass:8000", "0", "--save-card", old.name, "--save-stage", str(stage),
+         "--save-entry", str(candidate["area"]), "--save-pos=" + pos)
+    seed = old.read_bytes()
+    cont = ["--card1", str(old), "--press", "cd:9+400", "START", "--press", "cd:9+700", "DOWN",
+            "--press", "cd:9+800", "CROSS", "--press", "cd:9+1100", "CROSS",
+            "--press", "cd:9+1300", "CROSS", "--press", "cd:9+1500", "CROSS"]
+    menu = [*cont, "--press", "pass:7000", "START"]
+    with tempfile.TemporaryDirectory(dir=ROOT / "build/pc") as work:
+        pictures = []
+        for extra in ([], ["--save-anywhere"]):
+            path = str(Path(work) / "menu.png")
+            log = play(*menu, "--frames", "8100", "--", *extra, "--dump-at", "pass:7600", path)
+            assert "main state 4 step 2" in log
+            w, h, pixels = redux_frame.read_png(Path(path).read_bytes())
+            pictures.append(pixels)
+            Path(path).unlink()
+        # With the same cursor and help, the extra row must leave the
+        # status and lower help windows unchanged.
+        rows = [y for y in range(h) if pictures[0][3*w*y:3*w*(y+1)] != pictures[1][3*w*y:3*w*(y+1)]]
+        print("menu changed rows", min(rows), max(rows), "height", h)
+        assert min(rows) >= h//4 and max(rows) < 188*h//240
+    log = play(*menu, "--frames", "13500", "--press", "pass:7500", "UP", "--press", "pass:7600", "UP",
+               "--press", "pass:7700", "CROSS", "--press", "pass:10000", "CROSS",
+               "--press", "pass:10400", "CROSS", "--press", "pass:11000", "CROSS", "--", "--save-anywhere")
+    assert "main state 6 step 0" in log
+    saved = active.read_bytes()
+    assert seed == old.read_bytes() and saved != seed
+    assert savesum_check.check_card(saved) == [("BASLUS-00603-DASH00", [])]
+    assert saved[0x21C0:0x21CA] == seed[0x21C0:0x21CA]
+    log = play(*cont, "--frames", "8000")
+    assert f"stage={stage} " in log and "main state 3 step 2" in log
+    assert seed == old.read_bytes()
+    print("START save and Continue passed for stage", stage)
+
+
+if __name__ == "__main__":
+    for destination in (4, 14):
+        disc_walk(destination)

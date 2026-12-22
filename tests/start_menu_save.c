@@ -11,6 +11,7 @@
 extern u32 Start_menu_text[], Moji_script_table[];
 extern MojiSlot Moji_work[];
 extern u8 Player_work[], Sce_flag[];
+extern s32 Hud_rows_taken;
 s32 Start_open_menu_screen(u32 *);
 s32 Start_select_main_step(u32 *);
 void Moji_draw_96_choice_cursor(MojiSlot *);
@@ -173,6 +174,9 @@ int main(int argc, char **argv) {
         assert(choose(7, 5, 0x4000, 1) == 1 && !Game_work[0x81]);
         assert(choose(7, 5, 0x1000, 1) == 8 && !Game_work[0x81]);
         enter(5, 0);
+        Hud_rows_taken = 1;
+        assert(choose(7, 5, 0x4000, 1) == 1 && !Game_work[0x81]);
+        Hud_rows_taken = 0;
         Game_work[0x64] = 1;
         assert(choose(7, 5, 0x4000, 1) == 1 && !Game_work[0x81]);
         Game_work[0x64] = 0;
