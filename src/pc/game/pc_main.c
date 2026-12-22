@@ -867,6 +867,7 @@ int main(int argc, char **argv) {
     PcLauncherRequest launcher_request = PC_LAUNCHER_AUTO;
 #endif
     CardOpt card[2] = {{NULL, 0, 0}, {NULL, 0, 0}};
+    int blank[2];                       /* a card with no 1.0 card and no 2.0 card yet: this start makes it, and says so */
 
 #if defined(PC_RELEASE) && !defined(_WIN32)
     if (dev_root_init(err, sizeof(err)) != 0) {
@@ -1392,7 +1393,9 @@ int main(int argc, char **argv) {
 #ifndef _WIN32
             pc_desktop_file_icon(); /* the desktop icon on this program file in Files: silent, best effort */
 #endif
-            result = pc_launcher_run(&user_config, user_paths.config, err, sizeof(err));
+            result = pc_launcher_run(&user_config, user_paths.config,
+                                     (nsaves == 0 && !card[0].none && card[0].path == NULL ? 1u : 0u) |
+                                     (!card[1].none && card[1].path == NULL ? 2u : 0u), err, sizeof(err));
             if (result < 0) {
                 return setup_error("launcher", err);
             }
@@ -1445,12 +1448,22 @@ int main(int argc, char **argv) {
                         PLAYING_GUIDE); /* the root is an argument: a % in a clone's name is not a conversion */
                 return 2;
             }
+            if (pc_user_path_no_folder(user_config.disc)) {
+                snprintf(err, sizeof(err), "\"%.200s\" " PC_USER_NO_FOLDER, user_config.disc);
+                return setup_error("the disc image", err);
+            }
             cue = user_config.disc;
         }
         if (nsaves == 0 && !card[0].none && card[0].path == NULL) {
+            if (pc_user_card_unsure(&user_config, 0, err, sizeof(err))) {
+                return setup_error("memory card", err);
+            }
             card[0].path = user_config.card1[0] != 0 ? user_config.card1 : user_paths.card1;
         }
         if (user_config.card2 && !card[1].none && card[1].path == NULL) {
+            if (pc_user_card_unsure(&user_config, 1, err, sizeof(err))) {
+                return setup_error("memory card", err);
+            }
             card[1].path = user_config.card2_path[0] != 0 ? user_config.card2_path : user_paths.card2;
         }
         if (card[1].scratch && card[1].path == NULL) {
@@ -1568,8 +1581,16 @@ int main(int argc, char **argv) {
     if (navoid < 0) {
         return 2;
     }
+    for (i = 0; i < 2; i++) {
+        blank[i] = player && card[i].path != NULL && pc_cardhost_blank((uint32_t)i);
+    }
     if (pc_cardhost_commit(err, sizeof(err)) != 0) {
         return setup_error("the memory cards", err);
+    }
+    for (i = 0; i < 2; i++) {
+        if (blank[i]) {
+            printf("pc_game: card %d: there is no 1.0 card %s: made a new, empty 2.0 card beside that name\n", i + 1, card[i].path);
+        }
     }
     /* the cards' directories are pinned now (made, locked, opened): the outputs once more, against the names as those directories are today */
     navoid = check_outputs(&fe_opts, ram_names, nram_names, nwav, avoid, err, sizeof(err));

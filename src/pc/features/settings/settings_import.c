@@ -1,6 +1,8 @@
 /* The one-time copy of the 1.0 settings file (settings_import.h). */
 #define _GNU_SOURCE /* renameat2 */
 #include "settings_import.h"
+#include "../../game/user_config.h"
+#include "../../game/old_path.h"
 
 #include <errno.h>
 #include <fcntl.h>
@@ -48,6 +50,27 @@ static int copy(FILE *in, int fd) {
     return saved == 0 ? 0 : -1;
 }
 
+/* Windows: 1.0.1 wrote paths in the PC's old code page (old_path.h). What each path of the copy means is decided while the 1.0 files are
+ * as 1.0 left them, and written as marked UTF-8; a path that cannot be told keeps its bytes, unmarked. The copy lies beside `source`, so
+ * relative paths mean the same, and messages name `source`. */
+static int settle_paths(const char *source, const char *tmp, char *err, size_t size) {
+    unsigned page = pc_old_page();
+    PcUserConfig config;
+    FILE *file;
+    int bad;
+
+    if (page == PC_PAGE_NONE || page == PC_PAGE_UTF8) return 0;
+    file = fopen(tmp, "rb");
+    pc_user_config_init(&config);
+    bad = file == NULL || pc_user_config_parse(file, source, &config) != 0;
+    if (file != NULL && fclose(file) != 0) bad = 1;
+    if (bad) {
+        snprintf(err, size, "cannot read the copy of the 1.0 settings %s: %s", source, strerror(errno));
+        return -1;
+    }
+    return pc_user_config_save(tmp, &config, err, size);
+}
+
 int pc_settings_import(const char *source, const char *dest, char *err, size_t size) {
     char tmp[4096 + 8];
     struct stat st;
@@ -70,7 +93,13 @@ int pc_settings_import(const char *source, const char *dest, char *err, size_t s
     if (fd < 0) {
         saved = errno;
     } else {
-        saved = copy(in, fd) == 0 && (no_publish = publish(tmp, dest)) == 0 ? 0 : errno;
+        saved = copy(in, fd) == 0 ? 0 : errno;
+        if (saved == 0 && settle_paths(source, tmp, err, size) != 0) {
+            unlink(tmp);
+            fclose(in);
+            return -1;
+        }
+        if (saved == 0) saved = (no_publish = publish(tmp, dest)) == 0 ? 0 : errno;
         if (saved != 0 || no_publish) unlink(tmp);
     }
     fclose(in);

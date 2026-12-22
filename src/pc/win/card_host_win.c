@@ -337,6 +337,11 @@ int pc_cardhost_plan_player(uint32_t slot, const char *source, int scratch, char
     return 0;
 }
 
+/* card_host.h */
+int pc_cardhost_blank(uint32_t slot) {
+    return slot < PC_CARDHOST_SLOTS && hosts[slot].planned && !hosts[slot].used && !hosts[slot].scratch && !hosts[slot].exists && !hosts[slot].seeded;
+}
+
 int pc_cardhost_reserved(PcOutName *out, int max) {
     int n = 0;
     for (uint32_t s = 0; s < PC_CARDHOST_SLOTS; s++) {
