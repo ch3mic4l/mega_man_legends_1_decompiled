@@ -148,9 +148,9 @@ def test_resize_full_screen_and_a_new_picture(window, enlarge):
 
 
 def test_refused_at_a_size_it_says_why_and_tries_again_at_another(window, enlarge):
-    (plain, back), said = window(1, "4:3", "nearest", "upscaler", "fsr1", "size", 400, 300, "fail", 1, "reason", "show", "a", "reason",
+    (plain, back), said = window(1, "4:3", "nearest", "upscaler", "fsr1", "size", 384, 288, "fail", 1, "reason", "show", "a", "reason",
                                  "size", 480, 360, "fail", 0, "show", "b", "reason")
-    assert plain == (400, 300, nearest(W, H, picture(W, H), 400, 300))
+    assert plain == (384, 288, nearest(W, H, picture(W, H), 384, 288))
     assert back == (480, 360, enlarge(W, H, picture(W, H), 480, 360))
     assert said == ["1 -", "0 Not possible at this window size", "1 -"]
-    assert window.err.count("FSR 1 is off at 400x300: injected: too large") == 1
+    assert window.err.count("FSR 1 is off at 384x288: injected: too large") == 1
