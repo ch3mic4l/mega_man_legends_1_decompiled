@@ -520,6 +520,7 @@ Two runs, both of `tools/pc/win/vk_run.py`:
 - `--failures`: each row of `tests/vk_failures.txt` on the Windows PC with a stand-in loader (`tests/vk_fake_loader.c`) in the program's own
   folder, which Windows searches before its own; in a plain folder and in one with letters outside the code page. No screen needed. The same
   rows run on Linux in `make pc-vk-present-test VK_SWDRIVER=1`. A PC that has `vulkan-1.dll` in its system folder cannot show a missing one
-  directly: the row "missing" gives SDL a path that does not exist, and "ours-broken" makes our own look-up fail.
+  directly: the row "missing" gives SDL a path that does not exist, and "ours-broken" makes our own look-up fail. 2026-12-22: all 42 starts
+  passed (21 rows, two folders).
 - `--window`: the game with the real driver on the PC's own screen, first without the presenter (the control), then with it. Only this run
   shows the real driver, a real window's resize, minimise and full screen, and the picture itself.

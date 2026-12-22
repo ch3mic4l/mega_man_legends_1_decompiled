@@ -27,8 +27,8 @@ downloads them who does not ask for the Vulkan build.
 **System packages: none needed** for the Linux build or for the test (the loader `libvulkan1` is already in the MJS job
 image and on every desktop with a GPU driver). **Windows (MinGW):** the same headers and the same generated shader
 headers; the generator passes the same flags. The job image has MinGW and `make win` runs there, and `MML_VK=1
-make win-check` compiles and links the presenter there (m7-winvk20a; `docs/pc-windows.md`, "The Vulkan presenter"). Nothing with Vulkan has run on the
-Windows PC yet: `tools/pc/win/vk_run.py`.
+make win-check` compiles and links the presenter there (m7-winvk20a; `docs/pc-windows.md`, "The Vulkan presenter"). The failure paths passed on the
+Windows PC with a stand-in loader (12-22); the real driver has not run there yet: `tools/pc/win/vk_run.py --window`.
 
 ## What the renderer draws today
 
