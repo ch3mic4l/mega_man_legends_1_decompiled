@@ -454,8 +454,9 @@ static u32 vblanks_with(u16 mask, int n) {
     return seen;
 }
 
-static void test_scheme(void) {
+static void test_scheme(VPad *pad) {
     static const char *names[] = {"left", "middle", "right", "x1", "x2"};
+    int x, y;
     focus(0);
     focus(1);
     frame();
@@ -482,7 +483,30 @@ static void test_scheme(void) {
     CHECK(pad_is(PC_PAD_R1));
     key(SDL_SCANCODE_W, 0);
     frame();
+    vbutton(pad, SDL_GAMEPAD_BUTTON_SOUTH, 1);
+    vaxis(pad, SDL_GAMEPAD_AXIS_LEFTX, -32768);
+    vaxis(pad, SDL_GAMEPAD_AXIS_RIGHTX, 32767);
+    frame();
+    CHECK(pad_is(PC_PAD_LEFT | PC_PAD_CROSS));
     pc_input_scheme(1);
+    pc_input_layout(1);
+    frame();
+    pc_pad_sdl_right_stick(&x, &y);
+    CHECK(pad_is(0) && x == 0 && y == 0);
+    vbutton(pad, SDL_GAMEPAD_BUTTON_SOUTH, 0);
+    vaxis(pad, SDL_GAMEPAD_AXIS_LEFTX, 0);
+    vaxis(pad, SDL_GAMEPAD_AXIS_RIGHTX, 0);
+    frame();
+    pc_pad_sdl_right_stick(&x, &y);
+    vaxis(pad, SDL_GAMEPAD_AXIS_LEFTX, -32768);
+    vaxis(pad, SDL_GAMEPAD_AXIS_RIGHTX, 32767);
+    frame();
+    pc_pad_sdl_right_stick(&x, &y);
+    CHECK(pad_is(PC_PAD_L1) && x == 32767);
+    vaxis(pad, SDL_GAMEPAD_AXIS_LEFTX, 0);
+    vaxis(pad, SDL_GAMEPAD_AXIS_RIGHTX, 0);
+    frame();
+    pc_input_layout(0);
     pc_input_set_screen(PC_INPUT_TEXT);
     click(SDL_BUTTON_LEFT, 1);
     frame();
@@ -739,7 +763,7 @@ void test_actions(VPad *pad) {
     test_base_pad(pad);
     pc_input_want(PC_INPUT_AIM, 0);
 
-    test_scheme();
+    test_scheme(pad);
     test_mouse_bindings();
     test_bound_ok(pad);
 

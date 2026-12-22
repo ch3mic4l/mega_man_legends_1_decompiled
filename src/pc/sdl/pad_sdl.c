@@ -66,6 +66,7 @@ static Mapping k_buttons[] = {
 #define N_BUTTONS (sizeof(k_buttons) / sizeof(k_buttons[0]))
 
 static bool key_down[N_KEYS];
+static bool switched;
 static u32 explicit_keys, blocked_buttons;
 static bool wait_for_stick;
 static bool side_buttons;
@@ -299,7 +300,8 @@ void pc_pad_sdl_handle_event(const SDL_Event *event) {
     switch (event->type) {
     case SDL_EVENT_KEY_DOWN:
     case SDL_EVENT_KEY_UP:
-        if (event->key.down && event->key.repeat) break;
+        /* Even a key with no binding in the previous scheme can repeat. */
+        if (switched && event->key.down && event->key.repeat) break;
         for (i = 0; i < N_KEYS; i++) {
             if (k_keys[i].source != SDL_SCANCODE_UNKNOWN && (int)event->key.scancode == k_keys[i].source) {
                 if (event->key.down && !key_down[i] && k_keys[i].bit == ok_bit[0]) pc_input_ok_press();
@@ -327,7 +329,12 @@ void pc_pad_sdl_handle_event(const SDL_Event *event) {
     }
 }
 
-/* the PC_PAD_ bits a gamepad holds, and PC_INPUT_OK_BIT */
+/* Keep the physical directions distinct until after the held-input filter.
+ * A menu or scheme change can change what they mean. */
+#define STICK_LEFT (PC_INPUT_OK_BIT << 1)
+#define STICK_RIGHT (PC_INPUT_OK_BIT << 2)
+
+/* the PC_PAD_ bits a gamepad holds, PC_INPUT_OK_BIT and horizontal stick directions */
 static u32 gamepad_mask(SDL_Gamepad *pad) {
     u32 m = 0;
     size_t i;
@@ -344,10 +351,10 @@ static u32 gamepad_mask(SDL_Gamepad *pad) {
         }
     }
     if (x <= -PC_PAD_SDL_STICK_MIN) {
-        m |= movement(PC_PAD_LEFT);
+        m |= STICK_LEFT;
     }
     if (x >= PC_PAD_SDL_STICK_MIN) {
-        m |= movement(PC_PAD_RIGHT);
+        m |= STICK_RIGHT;
     }
     if (y <= -PC_PAD_SDL_STICK_MIN) {
         m |= PC_PAD_UP;
@@ -386,7 +393,10 @@ static u32 raw_gamepads(void) {
 static u32 gamepads_mask(void) {
     u32 m = raw_gamepads();
     blocked_buttons &= m;
-    return m & ~blocked_buttons;
+    m &= ~blocked_buttons;
+    if (m & STICK_LEFT) m |= movement(PC_PAD_LEFT);
+    if (m & STICK_RIGHT) m |= movement(PC_PAD_RIGHT);
+    return m & ~(STICK_LEFT | STICK_RIGHT);
 }
 
 void pc_pad_sdl_scheme(int modern) {
@@ -395,9 +405,10 @@ void pc_pad_sdl_scheme(int modern) {
         MAP(SDL_SCANCODE_A, PC_PAD_LEFT), MAP(SDL_SCANCODE_D, PC_PAD_RIGHT),
         MAP(SDL_SCANCODE_E, PC_PAD_TRIANGLE), MAP(SDL_SCANCODE_SPACE, PC_PAD_CROSS),
         MAP(SDL_SCANCODE_LSHIFT, PC_PAD_CIRCLE), MAP(SDL_SCANCODE_Q, PC_PAD_L2),
-        MAP(SDL_SCANCODE_UNKNOWN, PC_PAD_L1), MAP(SDL_SCANCODE_UNKNOWN, PC_PAD_R1),
-        MAP(SDL_SCANCODE_UNKNOWN, PC_PAD_SQUARE)
+        MAP(SDL_SCANCODE_3, PC_PAD_L1), MAP(SDL_SCANCODE_4, PC_PAD_R1),
+        MAP(SDL_SCANCODE_F, PC_PAD_SQUARE)
     };
+    switched = true;
     for (size_t i = 0; i < N_KEYS; i++) {
         key_down[i] = false;
         if (explicit_keys & k_keys[i].bit) continue;
