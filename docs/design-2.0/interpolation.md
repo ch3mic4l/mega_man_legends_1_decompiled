@@ -324,17 +324,33 @@ the output of a recent projection.
 |---|---|
 | st01/title_screen.c St01_draw_title_strip, st1e/sprite_scroll_textures.c Stg_draw_scroll_sprite | Picture and row, or scroll mode, sprite index and supplied y |
 | st02/flight_motion.c Stg_glow_draw, Stg_burst_draw | Effect slot/generation and glow entry scale about (160,120), or burst slot/generation and stored x,y with changing extents |
-| st1a/effects.c Stg_step_spinning_sprite, st1a/text.c MainGate_draw_red_fan | Effect slot/generation and integrated xy/turn, or supplied centre and radius with segment 0–23 |
+| st1a/effects.c Stg_step_spinning_sprite, st1a/main_gate_scenes.c MainGate_draw_red_fan | Effect slot/generation and integrated xy/turn, or supplied centre and radius with segment 0–23 |
 | support/support_screen.c Support_draw_weapon_list and Support_draw_weapon_gauge | Panel position, list row and gauge segment. Keep UI separate from the placed models. |
 
-Full-screen tiles and draw modes stay on the current pass (st00/02/0a/0b/1a
-text.c, st0b/scene_and_near_actors.c, st1a/finale_scene.c and st17's
+Full-screen tiles and draw modes stay on the current pass (st00/stage_entry_and_intro_cues.c,
+st02/opening_flight_scene.c, st0a/woods_scenes_and_hopper.c, st0b/lake_entry_scenes.c,
+st1a/main_gate_scenes.c, st0b/scene_and_near_actors.c, st1a/finale_scene.c and st17's
 St17_draw_screen_tint, St17_draw_screen_flash and St17_draw_subtractive_fade_tile).
-st05/text.c St05_draw_title_loader_background_tile copies prepared packets.
+st05/title_intro_raid_scenes.c St05_draw_title_loader_background_tile copies prepared packets.
 Stg_vram_strip_scroll (09/0e/11/14) and st0b/lake_encounter.c Stg_scroll_vram_strips
 link VRAM moves, with no vertices to blend.
 
 ### Camera paths outside the reset list
+
+**CUT on an area change without a fade.** In `src/main/game_states.c`, step 2 of
+`Game_play_state` handles `spawn->mode == -1`. Outside a scene it adds the
+spawn displacement to `Camera_position_block`, calls `Camera_translate` and
+shifts the surviving objects with `Pool_free_or_shift(0x1FE, vec)`. The view
+can look continuous even though the previous transforms use the old origin.
+I recommend discarding the previous camera and object poses for this pass.
+That also covers the active-scene branch, which frees objects instead of
+shifting them. Translating the history would require tracking every survivor.
+
+| Caller | Interpolation decision |
+|---|---|
+| `src/main/collide_moji_hud.c` Moji_cmd_A5_aim_camera | Both Camera_move_start_scene_hold and Camera_move_start blend toward a target. Keep the blend eligible. Cut when the restore starts the player camera. |
+| st03/area_spawns_and_forest_scenes.c Stg_step_city_gate_unlock_scene and Stg_step_citizens_card_scene, st06/license_scene.c Stg_city_hall_step_scene, st08/near_actors.c Stg_step_painter_scene | Keep Camera_move_start blends eligible. Check direct replacements separately in the writer table below. |
+| st05/title_intro_raid_scenes.c St05_finish_title_player_handoff | Cut at Camera_move_end_scene_restore and Camera_set_move_start. Blend from the newly seeded pose on subsequent passes. |
 
 `src/main/scene_script.c` Camera_init_scene_motion seeds the eye. Camera_step_scene_script
 can replace position, orbit or target (10, 11, 15 hex), change follow/aim (03–06, 14)
@@ -346,11 +362,11 @@ overlays can write Camera_eye_object directly. Keep continuous pans eligible.
 
 | Direct placement or motion | Overlay writers |
 |---|---|
-| Vertical movement and sway | st00/ruin_objects.c St00_step_fall_to_y0_then_land_fx, St00_tick_scroll_and_spawn_side_effects and St00_scroll_back_16_and_advance_a/b, st00/text.c St00_step_cue_callback_with_scroll_sway |
-| Shot setup | st03/text.c Stg_step_forest_north_scene, st05/stage_objects.c St05_step_actor_camera_cut and st1b/text.c Flutter_begin_scene_dialogue replace position and angles. st04/gate_tour_actors.c St04_step_face_player_message sets Camera_work blend position, distance, yaw, pitch and weight for dialogue. |
-| Eye and orbit words | st03/text.c Stg_step_forest_turn_scene, st04/gate_tour_actors.c Stg_step_north_gate_camera, st05/tossed_object.c St05_step_scene_670, st06/license_scene.c Stg_city_hall_step_scene (also increments), st0d/text.c St0d_animation_preview_setup, st1b/text.c Flutter_step_scene_dialogue |
-| Tracking or staged shots | st05/roamers_and_spawns.c Stg_step_downtown_camera_scene, st08/near_actors.c Stg_step_painter_scene, st08/walkers_and_painter.c Stg_step_actor_introduction, st08/text.c Stg_update_score_scene |
-| Offset shake (D_800BC7D4 is y) | st02/text.c Stg_scene_step_start, st05/text.c Title_step_disc_loader, st0b/scene_and_near_actors.c St0b_step_scene_cue_color_flash and St0b_step_cued_jitter, st17/air_battle_timeline.c St17_cue_06_request_entry_1_with_jitter, st19/cutscene_cues.c phases 00–05 including St19_step_phase_03_linked_actor_cues |
+| Vertical movement and sway | st00/ruin_objects.c St00_step_fall_to_y0_then_land_fx, St00_tick_scroll_and_spawn_side_effects and St00_scroll_back_16_and_advance_a/b, st00/stage_entry_and_intro_cues.c St00_step_cue_callback_with_scroll_sway |
+| Shot setup | st03/area_spawns_and_forest_scenes.c Stg_step_forest_north_scene, st05/stage_objects.c St05_step_actor_camera_cut and st1b/flutter_story_scenes.c Flutter_begin_scene_dialogue replace position and angles. st04/gate_tour_actors.c St04_step_face_player_message sets Camera_work blend position, distance, yaw, pitch and weight for dialogue. |
+| Eye and orbit words | st03/area_spawns_and_forest_scenes.c Stg_step_forest_turn_scene, st04/gate_tour_actors.c Stg_step_north_gate_camera, st05/tossed_object.c St05_step_scene_670, st06/license_scene.c Stg_city_hall_step_scene (also increments), st0d/boat_shop_scenes.c St0d_animation_preview_setup, st1b/flutter_story_scenes.c Flutter_step_scene_dialogue |
+| Tracking or staged shots | st05/roamers_and_spawns.c Stg_step_downtown_camera_scene, st08/near_actors.c Stg_step_painter_scene, st08/walkers_and_painter.c Stg_step_actor_introduction, st08/area_spawns_and_score_scene.c Stg_update_score_scene |
+| Offset shake (D_800BC7D4 is y) | st02/opening_flight_scene.c Stg_scene_step_start, st05/title_intro_raid_scenes.c Title_step_disc_loader, st0b/scene_and_near_actors.c St0b_step_scene_cue_color_flash and St0b_step_cued_jitter, st17/air_battle_timeline.c St17_cue_06_request_entry_1_with_jitter, st19/cutscene_cues.c phases 00–05 including St19_step_phase_03_linked_actor_cues |
 
 ## Recommendation
 

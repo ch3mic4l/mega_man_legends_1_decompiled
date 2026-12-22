@@ -212,6 +212,13 @@ release chain.
   Release all those buttons for 15 consecutive passes (half a second), or move the d-pad or stick, then press to
   answer. Holding a button restarts the count each pass. Directions always reach the window. The count runs once
   per window update across all five slots. With the option off, input reaches the game unchanged.
+  A description restarted by a list has a zero counter at the text start. Its first press belongs to the list.
+  Clearing a page with `0x87` also moves the text start, but sets a five-pass delay. A press during that delay
+  finishes the new page.
+
+  | Menu | Which press gets through |
+  | --- | --- |
+  | Stage shop | Choices answer normally, after the pause if the line before was mashed. In the shop replay, Cross at 8100 confirms the purchase. At 8112 it shortens the thank-you line's button wait in window 3. Only 12 passes later, the root menu cannot take Cross at 8124. With mashing off that press selects a row. |
 - **The timed waits are not interchangeable** (review carry, m7-design2save1 #1; each read in C,
   `src/main/game_800485E4.c`):
 
