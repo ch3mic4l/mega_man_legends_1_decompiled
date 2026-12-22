@@ -119,8 +119,12 @@ bool test_changes(const fs::path &directory, const fs::path &disc)
         PcUserConfig config, saved, wanted;
         char err[512]{};
         if (!(std::ofstream(path, std::ios::binary | std::ios::trunc) << "[game]\ndisc=" << disc.string() << "\n" << change.before) ||
-            !(std::ofstream(wanted_path, std::ios::binary | std::ios::trunc) << change.after) ||
-            !set_environment("MML_LAUNCHER_TEST", change.script) ||
+            !(std::ofstream(wanted_path, std::ios::binary | std::ios::trunc) << change.after)) {
+            std::fprintf(stderr, "pc-launcher-demo: %s: cannot write the settings files\n", change.script);
+            return false;
+        }
+        // a statement of its own: the files above are closed only at the end of theirs
+        if (!set_environment("MML_LAUNCHER_TEST", change.script) ||
             pc_user_config_load(path.c_str(), &config, nullptr, err, sizeof(err)) != 0 ||
             pc_launcher_run(&config, path.c_str(), 3, err, sizeof(err)) != PC_LAUNCHER_START ||
             pc_user_config_load(path.c_str(), &saved, nullptr, err, sizeof(err)) != 0 ||

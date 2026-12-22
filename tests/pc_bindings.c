@@ -806,37 +806,60 @@ static char *line_of(PcUserConfig *settings, int row, int column) {
 
 static unsigned long kept_lines, needed_lines;
 
-/* Saving changes nothing the player did not touch: a line that differs belongs to a cell that was touched or shows something else now, unless
- * the file without the other lines' changes would not give what the player sees. */
-static void check_lines(PcUserConfig *old, const Shown *before, const char touched[][PC_BIND_COLUMNS], const char *when) {
-    static PcUserConfig after, least;
-    static Shown now, then;
+/* One change by the player: the settings and what is shown before and after it, and the cells the player touched. */
+typedef struct {
+    PcUserConfig old, saved;
+    Shown before, after;
+    char touched[PC_USER_BUTTONS + 1][PC_BIND_COLUMNS];
+} Change;
+
+static Change changes[4];
+static int change_count;
+
+static Change *change_begin(void) {
+    Change *change = &changes[change_count++];
+
+    memset(change, 0, sizeof(*change));
+    change->old = config;
+    read_shown(&change->before);
+    return change;
+}
+
+static void change_end(Change *change) {
+    change->saved = config;
+    read_shown(&change->after);
+}
+
+/* A change writes nothing the player did not touch: a line that differs belongs to a cell that was touched or shows something else now, unless
+ * the file without the other lines' changes would not give what the player sees. Loads other settings into the model. */
+static void check_lines(Change *change, const char *when) {
+    static PcUserConfig least;
+    static Shown then;
     int row, column, others = 0;
 
-    after = config;
-    least = *old;
-    read_shown(&now);
+    least = change->old;
     for (row = 0; row < pc_bindings_rows(); row++) {
         for (column = 0; column < PC_BIND_COLUMNS; column++) {
-            int same = strcmp(before->page.text[row][column], now.page.text[row][column]) == 0 && before->is_default[row][column] == now.is_default[row][column];
+            int same = strcmp(change->before.page.text[row][column], change->after.page.text[row][column]) == 0 &&
+                       change->before.is_default[row][column] == change->after.is_default[row][column];
 
-            if (!same || touched[row][column]) strcpy(line_of(&least, row, column), line_of(&after, row, column));
-            else if (strcmp(line_of(old, row, column), line_of(&after, row, column)) != 0) others++;
-            else if (*line_of(old, row, column)) kept_lines++;
+            if (!same || change->touched[row][column]) strcpy(line_of(&least, row, column), line_of(&change->saved, row, column));
+            else if (strcmp(line_of(&change->old, row, column), line_of(&change->saved, row, column)) != 0) others++;
+            else if (*line_of(&change->old, row, column)) kept_lines++;
         }
     }
     if (others == 0) return;
     needed_lines += (unsigned long)others;
     pc_bindings_open(&least);
     read_shown(&then);
-    CHECK(memcmp(&now, &then, sizeof(now)) != 0, "%s: %d lines nobody touched changed without a need", when, others);
+    CHECK(memcmp(&change->after, &then, sizeof(then)) != 0, "%s: %d lines nobody touched changed without a need", when, others);
 }
 
-static void launcher_changes(char touched[][PC_BIND_COLUMNS], const char *when) {
+static void launcher_changes(const char *when) {
     int n = 1 + (int)rnd(4), row, button, gamepad;
 
     while (n-- > 0) {
-        static PcUserConfig before;
+        Change *change = change_begin();
         int input, refused;
         char had[256];
 
@@ -844,12 +867,11 @@ static void launcher_changes(char touched[][PC_BIND_COLUMNS], const char *when) 
         gamepad = (int)rnd(2);
         row = 0;
         while (pc_bindings_bit(row) != 1u << button) row++;
-        before = config;
         strcpy(had, pc_bindings_shown(button, gamepad));
         switch (rnd(8)) {
         case 0:
             pc_bindings_put_back_all();
-            for (row = 0; row < pc_bindings_rows(); row++) touched[row][PC_BIND_KEYBOARD] = touched[row][PC_BIND_GAMEPAD] = 1;
+            for (row = 0; row < pc_bindings_rows(); row++) change->touched[row][PC_BIND_KEYBOARD] = change->touched[row][PC_BIND_GAMEPAD] = 1;
             for (row = 0; row < PC_USER_BUTTONS; row++) {
                 CHECK(config.keyboard[row][0] == 0 && config.gamepad[row][0] == 0, "%s: a line is left after Reset all", when);
             }
@@ -857,15 +879,15 @@ static void launcher_changes(char touched[][PC_BIND_COLUMNS], const char *when) 
         case 1:
         case 2:
             refused = pc_bindings_put_back(button, gamepad);
-            touched[row][gamepad ? PC_BIND_GAMEPAD : PC_BIND_KEYBOARD] |= !refused;
-            CHECK(!refused || (pc_bindings_message()[0] && memcmp(&before, &config, sizeof(config)) == 0), "%s: refused, and changed", when);
+            change->touched[row][gamepad ? PC_BIND_GAMEPAD : PC_BIND_KEYBOARD] |= !refused;
+            CHECK(!refused || (pc_bindings_message()[0] && memcmp(&change->old, &config, sizeof(config)) == 0), "%s: refused, and changed", when);
             break;
         default:
             input = random_input(gamepad ? PC_BIND_GAMEPAD : PC_BIND_KEYBOARD);
             refused = pc_bindings_take(button, gamepad, input);
-            touched[row][gamepad ? PC_BIND_GAMEPAD : PC_BIND_KEYBOARD] |= !refused;
+            change->touched[row][gamepad ? PC_BIND_GAMEPAD : PC_BIND_KEYBOARD] |= !refused;
             if (refused) {
-                CHECK(pc_bindings_message()[0] && memcmp(&before, &config, sizeof(config)) == 0, "%s: refused, and changed", when);
+                CHECK(pc_bindings_message()[0] && memcmp(&change->old, &config, sizeof(config)) == 0, "%s: refused, and changed", when);
                 CHECK(strcmp(had, pc_bindings_shown(button, gamepad)) == 0, "%s: refused, and shows another input", when);
                 refusals++;
             } else {
@@ -877,13 +899,15 @@ static void launcher_changes(char touched[][PC_BIND_COLUMNS], const char *when) 
             }
             break;
         }
+        change_end(change);
     }
 }
 
-static void page_changes(char touched[][PC_BIND_COLUMNS]) {
+static void page_changes(void) {
     int n = 1 + (int)rnd(3);
 
     while (n-- > 0) {
+        Change *change = change_begin();
         int row = (int)rnd((uint32_t)pc_bindings_rows()), done, input, left;
         PcBindColumn column = rnd(PC_BIND_COLUMNS);
 
@@ -907,37 +931,36 @@ static void page_changes(char touched[][PC_BIND_COLUMNS]) {
             done = pc_bindings_message()[0] == 0;
             break;
         }
-        touched[row][column] |= (char)done;
+        change->touched[row][column] = (char)done;
+        change_end(change);
     }
 }
 
 /* Launcher, game, page, launcher: at each change of place the other one shows the same, and the inputs do it. */
 static void edits(uint32_t seed, int count, char **files) {
     static Shown before, after;
-    static PcUserConfig old;
     static Pressed pressed;
-    char err[512], when[512], touched[PC_USER_BUTTONS + 1][PC_BIND_COLUMNS];
+    char err[512], when[512];
     int i, turn, button, c;
 
     rng = seed * 2654435761u + 1;
     for (i = 0; i < count; i++) {
         for (turn = 0; turn < 3; turn++) {
             snprintf(when, sizeof(when), "%s turn %d", files[i], turn);
-            memset(touched, 0, sizeof(touched));
+            change_count = 0;
             load_file(files[i]);
-            old = config;
             if (turn != 1) pc_bindings_open(&config);
             else pc_bindings_start(&config, files[i]);
             read_shown(&before);
             if (turn == 2) CHECK(memcmp(&before, &after, sizeof(before)) == 0, "%s: the launcher shows something else than the page left", when);
-            if (turn != 1) launcher_changes(touched, when);
-            else page_changes(touched);
+            if (turn != 1) launcher_changes(when);
+            else page_changes();
             read_shown(&after);
             CHECK((turn != 1 ? pc_user_config_save(files[i], &config, err, sizeof(err)) : pc_bindings_save(err, sizeof(err))) == 0, "%s: %s", when, err);
             for (c = 0; c < 2; c++) {
                 for (button = 0; button < PC_USER_BUTTONS; button++) strcpy(pressed.text[c][button], pc_bindings_shown(button, c));
             }
-            check_lines(&old, &before, touched, when);
+            while (change_count > 0) check_lines(&changes[--change_count], when);
             load_file(files[i]);
             pc_bindings_start(&config, files[i]);
             read_shown(&before);

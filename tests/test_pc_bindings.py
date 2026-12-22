@@ -249,7 +249,7 @@ MODEL, INPUT, VIDEO = "src/pc/features/options/bindings.c", "src/pc/features/inp
     (VIDEO, "if (pc_input_owns_key(&ev)) {", "if (0) {"),
     (MODEL, "        if (!must_stay(row) || menu_hand(t, row)) continue;", "        continue;"),
     (MODEL, "next.cell[other][column] = (Cell){1, had};", "(void)had;"),
-    (MODEL, "    snprintf(kept, PC_USER_BINDING_MAX, \"%s\", name);\n    dirty = 1;", "    dirty = 1;"),
+    (MODEL, "    snprintf(kept, PC_USER_BINDING_MAX, \"%s\", name);\n    dirty = 1;\n    return 1;", "    dirty = 1;\n    return 0;"),
 ], ids=["let-go", "gamepad-gate", "waits-for-release", "five-seconds", "guide-twice", "wheel-flick", "shared-with-ok", "focus", "pump", "never-lose", "swap", "saving"])
 def test_a_broken_rule_is_found(tmp_path, source, old, new):
     program = build(tmp_path, 1, (source, old, new))
