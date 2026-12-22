@@ -53,7 +53,7 @@ static const PcOptionRow rows[PC_OPT_COUNT] = {
     [PC_OPT_INVERT_STICK] = {.key = "controls.invert_stick", .page = PC_OPTION_CONTROLS, .label = "Invert right stick", .help = "",
         TOGGLE, .needs = NEEDS_SCHEME, .built = PC_OPTION_LATER},
     [PC_OPT_BUTTON_PICTURES] = {.key = "controls.button_pictures", .page = PC_OPTION_CONTROLS, .label = "Button pictures", .help = "",
-        CHOICE(pictures), .built = PC_OPTION_LATER},
+        CHOICE(pictures), .built = 1},
     [PC_OPT_BINDINGS] = {.key = "controls.bindings", .page = PC_OPTION_CONTROLS, .label = "Key bindings", .help = "",
         .kind = PC_OPTION_ACTION, .built = PC_OPTION_LATER},
 

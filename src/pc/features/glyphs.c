@@ -1,6 +1,7 @@
 /* Text-box button pictures. Only the eight cells in row four are writable.
  * All coordinates below are VRAM words, except inside the pixel artist. */
 #include "glyphs.h"
+#include "options/option_table.h"
 #include "../gpu/gpu_soft.h"
 
 #include <string.h>
@@ -34,6 +35,16 @@ static const u32 letters[128] = {
     ['\\']=0x884211, ['`']=0x840000
 };
 
+/* A three-column initial leaves an empty column on either side of a pair
+ * and one between letters. Each nibble holds one row. */
+static const u32 initials[128] = {
+    ['B']=0x656556, ['C']=0x344443, ['D']=0x655556, ['E']=0x746447,
+    ['F']=0x746444, ['H']=0x557555, ['I']=0x722227, ['K']=0x556655,
+    ['L']=0x444447, ['M']=0x577555, ['P']=0x655644, ['R']=0x655665,
+    ['S']=0x342116, ['T']=0x722222, ['V']=0x555552, ['W']=0x555775,
+    ['Z']=0x711247, ['1']=0x262227, ['2']=0x611247, ['3']=0x612116
+};
+
 static const char frame[2][12][13] = {
     {
         "033333333330", "320000000021", "300000000001", "300000000001",
@@ -46,21 +57,37 @@ static const char frame[2][12][13] = {
     }
 };
 
+/* Rotate the same five-pixel head and one-pixel stem about the cell centre. */
+static int arrow(int x, int y, int turns) {
+    while (turns-- > 0) {
+        int old = x;
+        x = y;
+        y = 11 - old;
+    }
+    return (y >= 2 && y <= 4 && x >= 7 - y && x <= 3 + y) ||
+           (x == 5 && y >= 5 && y <= 9);
+}
+
 void pc_glyph_art(const Glyph *glyph, u16 words[12][3]) {
     const char (*edge)[13] = frame[glyph->style == GLYPH_FACE];
+    const char *directions = "^>v<";
+    const char *direction = glyph->label[0] && !glyph->label[1] ? strchr(directions, glyph->label[0]) : NULL;
     int x, y, i;
     for (y = 0; y < 12; y++) {
         for (x = 0; x < 12; x++) {
             int shade = edge[y][x] - '0';
-            for (i = 0; i < 2 && glyph->label[i]; i++) {
-                int col = x - (glyph->label[1] ? 1 + i * 5 : 4);
+            if (glyph->style == GLYPH_MOUSE_NUMBER && y == 2 && x >= 4 && x <= 7) shade = 2;
+            if (direction && arrow(x, y, (int)(direction - directions))) shade = 3;
+            for (i = 0; !direction && i < 2 && glyph->label[i]; i++) {
+                int col = x - (glyph->label[1] ? 2 + i * 4 : 4);
                 unsigned c = (unsigned char)glyph->label[i];
                 u32 ink = c < 128 && letters[c] ? letters[c] : letters['?'];
+                if (!i && glyph->label[1] && c < 128 && initials[c]) ink = initials[c] << 1;
                 if (col >= 0 && col < 4 && y >= 3 && y < 9 &&
                     (ink & (1u << ((8 - y) * 4 + 3 - col)))) shade = 3;
             }
             if (x % 4 == 0) words[y][x / 4] = 0;
-            words[y][x / 4] |= (u16)(shade << (4 * (x % 4)));
+            words[y][x / 4] |= (u16)((u32)shade << (4 * (x % 4)));
         }
     }
 }
@@ -91,6 +118,10 @@ GlyphLayout pc_glyph_layout(void) {
 void pc_glyph_refresh(void) {
     Glyph current[8];
     int i;
+    if (pc_glyph_layout() == GLYPH_OFF) {
+        forget();
+        return;
+    }
     if (!page) return;
     pc_glyph_bindings(pc_glyph_layout(), current);
     if (!memcmp(current, shown, sizeof(shown))) return;
@@ -119,8 +150,16 @@ static int recognised(const u16 *ram) {
     return hash == 0x7056c9f1u;  /* FNV-1a of the complete US KAIFONT page, low byte first. */
 }
 
-static void watch(u16 *ram, GpuWrite event, u32 x, u32 y, u32 w, u32 h) {
+static void capture(u16 *ram) {
     int i;
+    if (!recognised(ram)) return;
+    page = ram;
+    for (i = 0; i < 8; i++) move_cell(i, originals[i], 1);
+    memset(shown, 0, sizeof(shown));
+    pc_glyph_refresh();
+}
+
+static void watch(u16 *ram, GpuWrite event, u32 x, u32 y, u32 w, u32 h) {
     /* Page runs to both VRAM edges, so this also catches wrapped writes. */
     if (!w || !h || x + w <= X || y + h <= Y) return;
     if (event != GPU_UPLOAD_END) {
@@ -138,11 +177,27 @@ static void watch(u16 *ram, GpuWrite event, u32 x, u32 y, u32 w, u32 h) {
         return;
     }
     tiles = 0;
-    if (!recognised(ram)) return;
-    page = ram;
-    for (i = 0; i < 8; i++) move_cell(i, originals[i], 1);
-    memset(shown, 0, sizeof(shown));
-    pc_glyph_refresh();
+    capture(ram);
+}
+
+static void apply(GlyphLayout layout) {
+    u16 *ram = gpu_soft_watch(layout == GLYPH_OFF ? NULL : watch);
+    option = layout;
+    if (layout != GLYPH_OFF && !page) capture(ram);
+    else pc_glyph_refresh();
+}
+
+static void changed(int before, int now) {
+    static const GlyphLayout layouts[] = {GLYPH_SHAPES, GLYPH_YBAX, GLYPH_XABY, GLYPH_AUTO};
+    (void)before;
+    (void)now;
+    apply(layouts[pc_option(PC_OPT_BUTTON_PICTURES)]);
+}
+
+void pc_glyph_install(void) {
+    pc_option_on_change(PC_OPT_BUTTON_PICTURES, changed);
+    /* The default row generates no change notification at startup. */
+    changed(0, 0);
 }
 
 int pc_glyph_option(const char *name) {
@@ -150,10 +205,7 @@ int pc_glyph_option(const char *name) {
     int i;
     for (i = GLYPH_OFF; i <= GLYPH_SHAPES; i++) {
         if (strcmp(name, names[i])) continue;
-        option = (GlyphLayout)i;
-        if (!pc_glyph_layout()) forget();
-        gpu_soft_watch(pc_glyph_layout() ? watch : NULL);
-        pc_glyph_refresh();
+        apply((GlyphLayout)i);
         return 0;
     }
     return -1;

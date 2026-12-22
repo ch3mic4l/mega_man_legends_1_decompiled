@@ -1,8 +1,10 @@
 # 2.0 design study 5: button pictures in text boxes
 
 The original US study used `3b9515cf69`. The prerequisite audit uses `9997f8d6fb` and the names in docs/naming.
-Option A is available through the developer switch `--glyphs off|auto|YBAX|XABY|△○×□` (default off).
-See [controls.md](controls.md) for bindings. Auto uses YBAX for an unknown pad type. Keyboard and
+The controls.button_pictures row applies immediately (shapes by default, ybax, xaby or auto).
+The developer switch `--glyphs off|auto|YBAX|XABY|△○×□` overrides startup for comparisons.
+With no input the page stays original. Scripted presses count as pad input.
+See [controls.md](controls.md) for bindings. Auto uses shapes for an unknown or absent pad. Keyboard and
 mouse activity select key caps in every enabled layout. Mouse actions without a mouse binding
 use their keyboard binding. Space and Enter are Sp and En, left and right Shift are LS and RS,
 mouse buttons are M1 through M9 then two digits, and wheel directions use W with an arrow.

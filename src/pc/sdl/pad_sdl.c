@@ -228,7 +228,7 @@ int pc_pad_sdl_init(void) {
 void pc_pad_sdl_quit(void) {
     int i;
 
-    last_device = PC_DEVICE_PAD;
+    last_device = PC_DEVICE_NONE;
     last_pad = 0;
 
     pc_pad_set_source(NULL);

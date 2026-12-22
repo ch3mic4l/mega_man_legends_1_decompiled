@@ -328,6 +328,7 @@ static void start_options(const PcUserConfig *config, const int given[PC_OPT_COU
     }
     pc_fsr1_install();
     pc_option_start();
+    pc_glyph_install();
     for (int i = 0; i < PC_OPT_COUNT; i++) {
         const char *reason = given[i] ? pc_option_value_reason((PcOptionId)i, pc_option_stored((PcOptionId)i)) : NULL;
 
@@ -651,6 +652,7 @@ static void on_input_pass(const PcPassEvent *ev) {
     pc_jev_top(ev);                      /* the Jev player's state line and reply: a press it asks for is fired by the step below */
     if (pc_pad_script_count() != 0) {
         mask = pc_pad_script_step(ev, &changed);
+        if (changed && mask) pc_glyph_script_pad();
         int n = pc_pad_script_event_count(), j;
 
         for (j = 0; j < n; j++) {
@@ -859,6 +861,7 @@ int main(int argc, char **argv) {
     PcUserPaths user_paths;
     PcUserConfig user_config;
     int player = argc == 1, headless = 0, config_created = 0;
+    const char *glyph_switch = NULL;
     int option_given[PC_OPT_COUNT] = {0}, cd_timing_given = 0;
 
 #ifdef PC_GAME_LAUNCHER
@@ -901,7 +904,7 @@ int main(int argc, char **argv) {
         } else if (strcmp(argv[i], "--mash-text") == 0) {
             pc_mash_text_enable(1);
         } else if (strcmp(argv[i], "--glyphs") == 0 && i + 1 < argc) {
-            if (pc_glyph_option(argv[++i]) != 0) return usage("unknown button layout");
+            glyph_switch = argv[++i];
         } else if (strcmp(argv[i], "--headless") == 0) {
             headless = 1;
         } else if (strcmp(argv[i], "--fullscreen") == 0) {
@@ -1456,6 +1459,7 @@ int main(int argc, char **argv) {
         }
     }
     start_options(player ? &user_config : NULL, option_given, cd_timing_given);
+    if (glyph_switch && pc_glyph_option(glyph_switch) != 0) return usage("unknown button layout");
     if (fe_opts.fullscreen && !fe_opts.window) {
         return usage("--fullscreen needs a window");
     }

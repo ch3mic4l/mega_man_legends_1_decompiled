@@ -7,10 +7,9 @@
 
 static GlyphLayout automatic(SDL_GamepadType type) {
     switch (type) {
-    case SDL_GAMEPAD_TYPE_PS3:
-    case SDL_GAMEPAD_TYPE_PS4:
-    case SDL_GAMEPAD_TYPE_PS5:
-        return GLYPH_SHAPES;
+    case SDL_GAMEPAD_TYPE_XBOX360:
+    case SDL_GAMEPAD_TYPE_XBOXONE:
+        return GLYPH_YBAX;
     case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_PRO:
     case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_LEFT:
     case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_RIGHT:
@@ -18,13 +17,13 @@ static GlyphLayout automatic(SDL_GamepadType type) {
     case SDL_GAMEPAD_TYPE_GAMECUBE:
         return GLYPH_XABY;
     default:
-        return GLYPH_YBAX;
+        return GLYPH_SHAPES;
     }
 }
 
 static void label(Glyph *g, const char *s) {
-    g->label[0] = s[0];
-    g->label[1] = s[0] ? s[1] : 0;
+    /* Output was cleared by pc_glyph_bindings. Copy at most two characters. */
+    memcpy(g->label, s, strnlen(s, 2));
 }
 
 static void number(Glyph *g, char prefix, int n) {
@@ -57,7 +56,7 @@ static void keycap(Glyph *g, int key) {
         number(g, 'K', (key - SDL_SCANCODE_KP_1 + 1) % 10);
     } else {
         name = SDL_GetScancodeName((SDL_Scancode)key);
-        if (name && name[0] && !name[1]) label(g, name);
+        if (name && strlen(name) == 1) label(g, name);
         else number(g, 'K', key % 100);
     }
 }
@@ -95,6 +94,14 @@ static void pad_picture(Glyph *g, GlyphLayout layout, int source) {
     else number(g, 'P', source);
 }
 
+/* Headless replays have no SDL events. A real device always takes precedence. */
+static int script_pad;
+
+void pc_glyph_script_pad(void) {
+    script_pad = 1;
+    pc_glyph_refresh();
+}
+
 void pc_glyph_bindings(GlyphLayout layout, Glyph out[8]) {
     static const u32 bits[] = {PC_PAD_CIRCLE, PC_PAD_TRIANGLE, PC_PAD_CROSS, PC_PAD_SQUARE,
                                PC_PAD_L1, PC_PAD_L2, PC_PAD_R1, PC_PAD_R2};
@@ -103,14 +110,24 @@ void pc_glyph_bindings(GlyphLayout layout, Glyph out[8]) {
     int i;
     if (layout == GLYPH_AUTO) layout = automatic(type);
     memset(out, 0, 8 * sizeof(*out));
+    if ((device == PC_DEVICE_NONE && !script_pad) || layout < GLYPH_YBAX || layout > GLYPH_SHAPES) {
+        for (i = 0; i < 8; i++) {
+            out[i].style = GLYPH_ORIGINAL;
+            out[i].original = i;
+        }
+        return;
+    }
     for (i = 0; i < 8; i++) {
         int mouse = pc_input_mouse_source(bits[i]);
         int key = pc_pad_sdl_source(0, bits[i]);
-        if (device == PC_DEVICE_PAD) {
+        if (device == PC_DEVICE_PAD || device == PC_DEVICE_NONE) {
             pad_picture(out + i, layout, pc_pad_sdl_source(1, bits[i]));
         } else if (mouse && (device == PC_DEVICE_MOUSE || !key)) {
             if (mouse > 32) label(out + i, mouse == 33 ? "W^" : "Wv");
-            else number(out + i, 'M', mouse);
+            else {
+                if (mouse >= 10) out[i].style = GLYPH_MOUSE_NUMBER;
+                number(out + i, 'M', mouse);
+            }
         } else {
             keycap(out + i, key);
         }

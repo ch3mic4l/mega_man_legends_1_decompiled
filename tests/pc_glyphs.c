@@ -1,5 +1,6 @@
 /* Real GP0 packets, real SDL mappings. Only the original art sampler writes stdout. */
 #include "features/glyphs.h"
+#include "features/options/option_table.h"
 #include "features/input/input_sdl.h"
 #include "pad_sdl.h"
 #include "gpu_soft.h"
@@ -12,11 +13,12 @@ PcPadSource pc_pad_set_source(PcPadSource source) { (void)source; return NULL; }
 
 /* Substitute only the hardware type of the selected pad. */
 static SDL_GamepadType model;
+static int use_pad;
 PcDevice __real_pc_pad_sdl_device(SDL_GamepadType *type);
 PcDevice __wrap_pc_pad_sdl_device(SDL_GamepadType *type) {
     PcDevice device = __real_pc_pad_sdl_device(type);
     *type = model;
-    return device;
+    return use_pad ? PC_DEVICE_PAD : device;
 }
 
 static u16 base[512 * 1024];
@@ -50,13 +52,28 @@ static void sheet(void) {
         {"A","X","B","Y","L","ZL","R","ZR"},
         {"St","Se","Mn","Vw","+","-","L3","R3"},
         {"X","S","Z","A","Q","1","W","2"},
-        {"^",">","v","<","Sp","En","M1","W^"}
+        {"^",">","v","<","Sp","En","M1","W^"},
+        {"M2","Wv","KE","LS","RS","Tb","LC","RC"},
+        {"Bk","LA","RA","De","Hm","Ed","In","PU"},
+        {"PD","CL","M3","M4","M5","M6","M7","M8"},
+        {"M9","10","11","12","13","14","15","16"},
+        {"17","18","19","20","21","22","23","24"},
+        {"25","26","27","28","29","30","31","32"},
+        {"F1","F2","F3","F4","F5","F6","F7","F8"},
+        {"F9","10","11","12","K0","K1","K2","K3"},
+        {"K4","K5","K6","K7","K8","K9","0","3"},
+        {"4","5","6","7","8","9","B","C"},
+        {"D","E","F","G","H","I","J","K"},
+        {"M","N","O","P","T","U","V","Y"},
+        {"=","[","]",";","'",",",".","/"},
+        {"\\","`","?","-","L","R","+","W"}
     };
     int r, i;
-    for (r = 0; r < 5; r++) {
+    for (r = 0; r < (int)SDL_arraysize(rows); r++) {
         for (i = 0; i < 8; i++) {
             Glyph g = {.style = r < 2 && i < 4 ? GLYPH_FACE : GLYPH_CAP};
             u16 art[12][3];
+            if (r * 8 + i >= 65 && r * 8 + i <= 87) g.style = GLYPH_MOUSE_NUMBER;
             strcpy(g.label, rows[r][i]);
             pc_glyph_art(&g, art);
             assert(fwrite(art, sizeof(art), 1, stdout) == 1);
@@ -89,6 +106,30 @@ int main(void) {
     load(kai);
     assert(gpu_soft_vram_hash() == hash);
     assert(!pc_glyph_option("YBAX"));
+    assert(!memcmp(ram, base, sizeof(base))); /* no input */
+    use_pad = 1;
+    pc_glyph_refresh();
+    picture(0, "B", GLYPH_FACE);
+    assert(!pc_glyph_option("off"));
+    pc_glyph_refresh();
+    assert(!memcmp(ram, base, sizeof(base)));
+    pc_option_start();
+    pc_glyph_install();
+    assert(pc_glyph_layout() == GLYPH_SHAPES);
+    assert(gpu_soft_vram_hash() == hash);
+    for (int from = 0; from < 4; from++) {
+        for (int to = 0; to < 4; to++) {
+            assert(!pc_option_set(PC_OPT_BUTTON_PICTURES, from));
+            assert(!pc_option_set(PC_OPT_BUTTON_PICTURES, to));
+            if (to == 0 || to == 3) {
+                assert(!memcmp(ram, base, sizeof(base))); /* unknown pad */
+            } else {
+                for (i = 0; i < 8; i++)
+                    picture(i, to == 1 ? ybax[i] : xaby[i], i < 4 ? GLYPH_FACE : GLYPH_CAP);
+            }
+        }
+    }
+    assert(!pc_glyph_option("YBAX"));
     for (i = 0; i < 15; i++) upload(i, kai[i]);
     assert(!memcmp(ram, base, sizeof(base)));
     upload(15, kai[15]);
@@ -108,7 +149,8 @@ int main(void) {
     for (y = 304; y < 316; y++)
         assert(!memcmp(ram + y * 1024 + 966, base + y * 1024 + 960, 6));
     assert(!pc_glyph_option("auto"));
-    picture(2, "B", GLYPH_FACE);
+    for (y = 304; y < 316; y++)
+        assert(!memcmp(ram + y * 1024 + 966, base + y * 1024 + 960, 6));
     model = SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_PRO;
     pc_glyph_refresh();
     picture(2, "A", GLYPH_FACE);
@@ -143,6 +185,7 @@ int main(void) {
     kai[14][0] ^= 1;
     load(kai);
     event.type = SDL_EVENT_KEY_DOWN;
+    use_pad = 0;
     event.key.scancode = SDL_SCANCODE_Z;
     event.key.down = true;
     pc_pad_sdl_handle_event(&event);
@@ -158,6 +201,16 @@ int main(void) {
     pc_pad_sdl_handle_event(&event);
     pc_glyph_refresh();
     picture(2, "M1", GLYPH_CAP);
+    for (i = 0; i < 4; i++) {
+        assert(!pc_option_set(PC_OPT_BUTTON_PICTURES, i));
+        picture(2, "M1", GLYPH_CAP);
+        use_pad = 1;
+        pc_glyph_refresh();
+        if (i) picture(2, i == 2 ? "A" : "B", GLYPH_FACE);
+        else assert(!memcmp(ram + 304 * 1024 + 966, base + 304 * 1024 + 960, 6));
+        use_pad = 0;
+        pc_glyph_refresh();
+    }
     assert(!pc_glyph_option("off"));
     assert(!memcmp(ram, base, sizeof(base)));
     fprintf(stderr, "glyphs: off=%08x restored=%08x changed=%02x\n", hash, gpu_soft_vram_hash(), changed);

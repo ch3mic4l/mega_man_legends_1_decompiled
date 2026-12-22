@@ -38,7 +38,7 @@ int pc_pad_sdl_bind(int gamepad, u32 bit, const char *name);
 
 /* Current source, including overrides. Trigger ids start at SDL_GAMEPAD_BUTTON_COUNT. */
 int pc_pad_sdl_source(int gamepad, u32 bit);
-typedef enum { PC_DEVICE_PAD, PC_DEVICE_KEY, PC_DEVICE_MOUSE } PcDevice;
+typedef enum { PC_DEVICE_NONE, PC_DEVICE_PAD, PC_DEVICE_KEY, PC_DEVICE_MOUSE } PcDevice;
 PcDevice pc_pad_sdl_device(SDL_GamepadType *type);
 
 /* Opens the gamepads that are present (those the filter admits), clears the keyboard state, installs pc_pad_sdl_mask as the pad core's source. 0, or -1. */

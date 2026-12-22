@@ -64,7 +64,7 @@ void gpu_soft_reset(void);
  * can span GP0 calls or be interrupted before its completion notification. */
 typedef enum { GPU_WRITE, GPU_UPLOAD_BEGIN, GPU_UPLOAD_END } GpuWrite;
 typedef void (*GpuWriteWatch)(u16 *ram, GpuWrite event, u32 x, u32 y, u32 w, u32 h);
-void gpu_soft_watch(GpuWriteWatch watch);
+u16 *gpu_soft_watch(GpuWriteWatch watch);
 
 /* The 1024x512 VRAM, row-major (word y * 1024 + x), bit 15 the mask bit. Valid for the program's life. */
 const u16 *gpu_soft_vram(void);
