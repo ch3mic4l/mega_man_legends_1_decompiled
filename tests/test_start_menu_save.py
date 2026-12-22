@@ -407,8 +407,107 @@ def ruin_walk(quick=False):
         print("20 random visits passed", writes, "saved", cancels, "cancelled", flush=True)
 
 
+def sound_walk():
+    """Disposable MJS checkout only. Both arms go through START's sound bank reload.
+    At the pending Save dispatch substitute the real map handler in the control.
+    Stop before the seeded attack can execute in ordinary play.
+    """
+    import os
+    import sys
+    import tempfile
+    feature = ROOT / "src/pc/features/start_menu_save.c"
+    original = feature.read_text()
+    probe = r'''
+#include "../spu/spu.h"
+#include <stdlib.h>
+static int listening;
+static void voices(const char *at) {
+    unsigned mask = 0;
+    for (int v = 0; v < 24; ++v) {
+        int phase = pc_spu_voice_state(v).phase;
+        if (phase != PC_SPU_PHASE_OFF && phase != PC_SPU_PHASE_RELEASE)
+            mask |= 1u << v;
+    }
+    fprintf(stderr, "voices %s %x\n", at, mask);
+}
+void pc_hook_save_modal(void) {
+    PL_WORK *held = (PL_WORK *)Player_work;
+    if (Game_work[0] == 4 && !Game_work[1]) {
+        int mode = atoi(getenv("SAVE_MODE"));
+        if (mode) {
+            held->f170 = held->f172 = mode;
+            held->f174 = 0x40;
+            held->attack_phase = 2;
+            held->weapon_pos = held->pos;
+        } else {
+            held->f09 = 3;
+            held->f0A = 4;
+        }
+    }
+    if (listening && Game_work[0] == 3) {
+        voices("after");
+        exit(0);
+    }
+    if (Game_work[0] == 7 && listening)
+        voices("during");
+    if (origin == MENU_PENDING && Game_work[0] == 3) {
+        voices("before");
+        listening = 1;
+        if (getenv("SAVE_MAP")) {
+            origin = POINT;
+            Game_work[0] = 7;
+            Game_work[1] = 0;
+            return;
+        }
+    }
+'''
+    source = original
+    for marker, sub in [
+            ("void pc_hook_save_modal(void) {", probe),
+            ("        Thread_yield_with_value(1);", '        Thread_yield_with_value(1);\n        voices("during");'),
+            ('    Thread_yield_with_value(1);\n}', '    Thread_yield_with_value(1);\n    voices("after");\n    exit(0);\n}')]:
+        assert source.count(marker) == 1
+        source = source.replace(marker, sub)
+    try:
+        feature.write_text(source)
+        subprocess.run(["make", "pc"], check=True, cwd=ROOT)
+        with tempfile.TemporaryDirectory(dir=ROOT / "build/pc") as folder:
+            route = Path(folder)/"start.press"
+            route.write_text((ROOT/"config/pc_play_area2.press").read_text().split("pass:3451 ", 1)[0])
+            failed = []
+            for mode, sound in [(0, 0x8c), (4, 0x123), (7, 0x12b), (12, 0x134), (13, 0x136)]:
+                results = []
+                for screen in ("map", "card"):
+                    env = dict(os.environ, SAVE_MODE=str(mode))
+                    env.pop("SAVE_MAP", None)
+                    if screen == "map":
+                        env["SAVE_MAP"] = "1"
+                    end = ["TRIANGLE"] if screen == "map" else CANCEL
+                    subprocess.run([sys.executable, "tools/pc/game_run.py", "--trace-state",
+                                    "--press-file", route, *presses(3452, ["START"]),
+                                    *presses(3852, ["DOWN"]*5 + ["CROSS"], 100),
+                                    *presses(4752, end), "--frames", "6000", "--", "--save-anywhere"],
+                                   cwd=ROOT, env=env, check=True)
+                    log = (ROOT/"build/pc/pc_game.log").read_text()
+                    def samples(event):
+                        return [tuple(v for v in (16, 22, 23) if int(mask, 16) & (1 << v))
+                                for mask in re.findall(rf"voices {event} ([0-9a-f]+)", log)]
+                    before, during, after = map(samples, ("before", "during", "after"))
+                    print(hex(sound), screen, before, set(during), len(during), after, flush=True)
+                    assert len(before) == len(after) == 1 and len(during) > 100
+                    results.append((before, set(during), after))
+                before, during, after = results[0]
+                if results[0] != results[1] or during != {()} or not before[0] or before != after:
+                    failed.append(hex(sound))
+            assert not failed, failed
+    finally:
+        feature.write_text(original)
+
+
 if __name__ == "__main__":
     import sys
+    if "--sound" in sys.argv:
+        sys.exit(sound_walk())
     ruin_walk("--quick" in sys.argv)
     if "--quick" not in sys.argv:
         for destination in (4, 14):
