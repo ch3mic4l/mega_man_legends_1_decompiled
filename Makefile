@@ -326,7 +326,7 @@ pc:
 # The 2.0 Vulkan renderer, first stage (m7-vkbase1; docs/design-2.0/renderer-plan.md, "Build ground"): opt-in, never part of make, make check,
 # make pc or make pc-test. pc-vk-sdk: the pinned Vulkan headers and shader compiler into a folder outside the checkout (tools/pc/vk_sdk.py:
 # download, verify, build the compiler; minutes the first time). pc-vk: the PC build with the renderer compiled in (MML_VK=1: build/pc gains
-# pc_gpuvkcmp; the game does not use the renderer yet). pc-vk-test: the synthetic scenes of pc_gpusoft through the software GPU and the Vulkan
+# pc_gpuvkcmp; the game reaches the renderer through the sink switch: pc-vk-game, --renderer). pc-vk-test: the synthetic scenes of pc_gpusoft through the software GPU and the Vulkan
 # GPU, the difference table, the tolerance as the exit status (needs a Vulkan driver; a software one will do: VK_SWDRIVER=1 unpacks
 # the pinned Mesa CPU driver beside the headers and uses it, for a machine or job image without any driver; VK_REPORT=1: the table only).
 # After it the negative control: the same scenes with one wrong pixel after a 20h (flat triangle) command on the Vulkan side must end with
@@ -343,7 +343,7 @@ pc-vk-select-test:
 	$(PYTHON) tools/pc/functest_mjs.py --prepare-checkout
 	MML_VK=1 $(PYTHON) tools/pc/configure_pc.py
 	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS) build/pc/libpcrt.a
-	$(PC_VK_ENV) MML_VK_TEST=1 $(PYTHON) -m pytest -q -rs tests/test_pc_gpuselect.py
+	$(PC_VK_ENV) MML_VK_TEST=1 $(PYTHON) -m pytest -q -rs tests/test_pc_gpuselect.py tests/test_pc_flickcap.py
 pc-vk-shadow: pc-vk-game
 	$(PC_VK_ENV) $(PYTHON) tools/pc/vk_shadow.py $(VK_SHADOW_ARGS)
 pc-vk-sdk:

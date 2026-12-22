@@ -10,8 +10,10 @@ import vk_shadow as vs  # noqa: E402
 
 VULKAN_END = ["pc_game: renderer=vulkan (llvmpipe)", "gpu_select: renderer=vulkan (llvmpipe) frames=10 commands=99 fallbacks=0"]
 SHADOW_END = ["pc_game: renderer=original, shadowed by vulkan (llvmpipe)", "gpu_select: renderer=shadow (llvmpipe) frames=10 commands=99 fallbacks=0",
-              "gpu_select: shadow: frames compared=2 (every 5), calls compared=40; in scope: 40 calls, 0 pixels differing; known gaps: 0 calls, "
-              "0 pixels differing; carried in from frames not compared: 0 pixels", "gpu_select: shadow: inside the tolerance"]
+              "gpu_select: shadow: frames compared=2 (every 5), calls compared=40; charged to a class: 40 calls, 0 pixels differing; "
+              "carried in from frames not compared: 0 pixels", "gpu_select: shadow: dithered polygons: not seen (no verdict)",
+              "gpu_select: shadow: textured under a texture window: not seen (no verdict)",
+              "gpu_select: shadow: lines: not seen (no verdict)", "gpu_select: shadow: inside the tolerance"]
 
 
 def test_mode_arguments():
@@ -38,7 +40,7 @@ def test_judge_switch():
     outside = SHADOW_END[:3] + ["gpu_select: shadow: outside the tolerance: 20h, 2Ch"]
     assert vs.judge_switch("shadow", outside) == ["shadow: outside the tolerance: 20h, 2Ch"]
     assert vs.judge_switch("shadow", SHADOW_END[:2]) == ["shadow mode printed no verdict", "shadow mode compared no frame"]
-    none = [SHADOW_END[0], SHADOW_END[1], SHADOW_END[2].replace("compared=2 ", "compared=0 "), SHADOW_END[3]]
+    none = [SHADOW_END[0], SHADOW_END[1], SHADOW_END[2].replace("compared=2 ", "compared=0 "), SHADOW_END[-1]]
     assert vs.judge_switch("shadow", none) == ["shadow mode compared no frame"]
 
 

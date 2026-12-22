@@ -169,7 +169,7 @@
 #include "framedump.h"
 #include "fbcensus.h"
 #include "../features/flickcap/flickcap.h"
-#include "gpu_soft.h"
+#include "gpu_select.h"
 #include "fntwins.h"
 #include "hooks.h"
 #include "jev_link.h"
@@ -1741,6 +1741,10 @@ int main(int argc, char **argv) {
         }
         pc_hooks_set_checkpoint(on_cd_finish);
     }
+    if (flicker_log != NULL && gpu_select_mode() == GPU_SELECT_VULKAN) {
+        /* before the window opens: what the recorder cannot record there is refused, in one line (flickcap.h) */
+        return setup_error("--flicker-log", PC_FLICKCAP_NEEDS_ORIGINAL);
+    }
     if (pc_frontend_wanted(&fe_opts)) {
         frontend = pc_frontend_start(&fe_opts, PC_DATA_ROOT, out_name, navoid, err, sizeof(err));
         if (frontend == NULL) {
@@ -1749,17 +1753,18 @@ int main(int argc, char **argv) {
     }
     {
         /* the framebuffer census (developer hook, src/pc/gpu/fbcensus.h; tools/pc/vk_fbcensus.py): only when the environment names a
-         * folder. A headless run without a picture has no software GPU installed (the default sink drops the primitives), so the
-         * census installs it: the GPU is output only, the game's state does not depend on it. */
+         * folder. A headless run without a picture has no renderer installed (the default sink drops the primitives), so the two
+         * recorders have the renderer switch installed, once for both (as the picture does: frontend.c): the GPU is output only,
+         * the game's state does not depend on it. */
         const char *fbdir = getenv("PC_FBCENSUS_DIR");
 
+        if (frontend == NULL && ((fbdir != NULL && *fbdir != '\0') || flicker_log != NULL)) {
+            gpu_select_reset();
+            gpu_select_install();
+        }
         if (fbdir != NULL && *fbdir != '\0') {
             static const FbCensusContext fbctx = {pc_hooks_frames_completed, fbcensus_stage};
 
-            if (frontend == NULL) {
-                gpu_soft_reset();
-                gpu_soft_install();
-            }
             if (fbcensus_begin_dir(fbdir, fbcensus_leg, &fbctx, err, sizeof(err)) != 0) {
                 return setup_error("PC_FBCENSUS_DIR", err);
             }
@@ -1770,10 +1775,6 @@ int main(int argc, char **argv) {
 
         if (f == NULL) {
             return setup_error("--flicker-log", err);
-        }
-        if (frontend == NULL) {
-            gpu_soft_reset();
-            gpu_soft_install();
         }
         if (pc_flickcap_start(f, D_80098934, flicker_first, flicker_last, err, sizeof(err)) != 0) {
             fclose(f);

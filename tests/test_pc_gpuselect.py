@@ -80,6 +80,51 @@ def cancel_mutant(tmp_path_factory):
     return tmp / "pc_gpuselect_cancel_mutant"
 
 
+# The faults of the m7-sinkmerge20a r1 review and of the code that closed them (m7-sinkmerge20afix1), one mutant of gpu_select.c
+# each: (the text, what replaces it). Every one must make a case of the three below fail.
+SWITCH_MUTANTS = {
+    # finding 3: a drawing kind outside "the scope" was never judged
+    "kind-not-judged": ("                if (row_outside(cmd, r)) {", "                if (scope == SCOPE_IN && row_outside(cmd, r)) {"),
+    # finding 1: the recorder's sink handed the packets to the software GPU, past the switch
+    "packets-past-the-switch": ("    select_sink(words, count, user);\n    if (after != NULL) {",
+                                "    gpu_soft_sink(words, count, user);\n    if (after != NULL) {"),
+    "packets-dropped": ("    select_sink(words, count, user);\n    if (after != NULL) {", "    if (after != NULL) {"),
+    "hold-not-kept": ("if (mode == GPU_SELECT_VULKAN && s.soft_holds != 0) {", "if (0 && s.soft_holds != 0) {"),
+    # finding 2: the button pictures were written into the software GPU's VRAM alone
+    "pictures-not-on-vulkan": ("        (void)vkback_write(x, y, w, h, in);\n        s.mirror_fresh = 0;", "        s.mirror_fresh = 0;"),
+    "pictures-not-on-the-shadow-copy": ("    for (i = 0; i < s.n_pend; i++) {\n        const Box *b = &s.pend[i];",
+                                        "    for (i = 0; i < 0; i++) {\n        const Box *b = &s.pend[i];"),
+    "pictures-not-in-the-journal": ("    if (s.j_big) {\n        return;\n    }\n    if (n + 1u > JOURNAL_WORDS - s.j_used) {",
+                                    "    if (n != 0) {\n        return;\n    }\n    if (n + 1u > JOURNAL_WORDS - s.j_used) {"),
+    "vulkan-writes-not-reported": ("    if (s.watch == NULL || s.mode != GPU_SELECT_VULKAN) {\n        return;",
+                                   "    if (n != 0) {\n        return;"),
+    "vulkan-upload-end-not-reported": ("if (s.watch != NULL && s.mode == GPU_SELECT_VULKAN && (env[5] & 3u) == 0) {",
+                                       "if (0 && s.watch != NULL) {"),
+}
+
+
+@pytest.fixture(scope="module")
+def switch_mutant(tmp_path_factory):
+    built = {}
+
+    def make(name):
+        if name not in built:
+            tmp = tmp_path_factory.mktemp("gpuselect-" + name)
+            old, new = SWITCH_MUTANTS[name]
+            text = (ROOT / "src/pc/gpu/gpu_select.c").read_text()
+            assert text.count(old) == 1, name
+            (tmp / "gpu_select.c").write_text(text.replace(old, new))
+            p = build(tmp / "pc_gpuselect_mutant", [tmp / "gpu_select.c"])
+            assert p.returncode == 0, p.stderr
+            built[name] = tmp / "pc_gpuselect_mutant"
+        return built[name]
+    return make
+
+
+def failed(p):
+    return p.returncode == 1 and "gpuselect: FAIL" in p.stdout and "PASS" not in p.stdout
+
+
 def vulkan_lines(p):
     return [ln for ln in p.stderr.splitlines() if ln.startswith("pc_game: Vulkan")]
 
@@ -101,7 +146,8 @@ def test_the_scene_on_the_vulkan_gpu_equals_the_software_gpu(program):
     p = run(program, "vulkan")
     assert vulkan_lines(p) == [] and "pc_game: renderer=vulkan (" in p.stderr, p.stderr
     assert "gpu_select: renderer=vulkan (" in p.stderr and "dithered polygons=1, textured under a texture window=1, lines=1" in p.stderr, p.stderr
-    assert "copies=2, reads=1" in p.stderr and "class 40h line, flat (lines: V6): commands=1" in p.stderr, p.stderr
+    assert "copies=2, reads=1" in p.stderr and "gpu_select: class 40h line, flat: commands=1\n" in p.stderr, p.stderr
+    assert "gpu_select: class 30h triangle, Gouraud under dithering: commands=1\n" in p.stderr, p.stderr
 
 
 @vulkan
@@ -205,3 +251,108 @@ def test_no_driver_falls_back_with_one_line_and_greys_the_row(program, tmp_path)
     assert len(lines) == 1 and lines[0].startswith("pc_game: Vulkan cannot start: ") and lines[0].endswith("; using the original renderer"), p.stderr
     assert "gpuselect: greyed: This system has no supported graphics device" in p.stdout, p.stdout
     assert "gpu_select:" not in p.stderr, p.stderr
+
+
+# ---- m7-sinkmerge20afix1: every listener goes through the switch, every drawing kind is judged ---------------------------------
+
+KINDS = ("dithered polygons", "textured under a texture window", "lines")
+# the runs of the `scope` case: the kind each one draws, the class row that must be named when its pixels are wrong
+SCOPE_RUNS = (("line", "lines", "40h line, flat"), ("window-rectangle", KINDS[1], "64h rectangle, texture under a texture window"),
+              ("dither-gouraud", KINDS[0], "30h triangle, Gouraud under dithering"),
+              ("window-quad", KINDS[1], "2Ch quad, flat, texture under a texture window"),
+              ("dither-textured", KINDS[0], "24h triangle, flat, texture under dithering"))
+
+
+def reports(out, title):
+    """The switch's report lines printed after the line `title`, up to the verdict."""
+    lines = out.splitlines()
+    at = lines.index(title)
+    end = next(i for i in range(at, len(lines)) if lines[i].startswith(("gpu_select: shadow: inside", "gpu_select: shadow: outside")))
+    return lines[at + 1:end + 1]
+
+
+@vulkan
+def test_shadow_mode_judges_lines_texture_windows_and_dithered_polygons(program):
+    p = run(program, "scope")
+    assert vulkan_lines(p) == [], p.stderr
+    for name, kind, row in SCOPE_RUNS:
+        clean = reports(p.stdout, f"gpuselect: scope {name}: clean")
+        assert clean[-1] == "gpu_select: shadow: inside the tolerance", clean
+        judged = [ln for ln in clean if ln.startswith(f"gpu_select: shadow: {kind}: judged in ")]
+        assert len(judged) == 1 and int(judged[0].split(" judged in ")[1].split()[0]) >= 1, clean
+        # a kind that did not come is said not to have come: never counted as equal
+        for other in KINDS:
+            if other != kind:
+                assert f"gpu_select: shadow: {other}: not seen (no verdict)" in clean, clean
+        title = [ln for ln in p.stdout.splitlines() if ln.startswith(f"gpuselect: scope {name}: ") and "wrong pixel" in ln]
+        assert len(title) == 1, p.stdout
+        wrong = reports(p.stdout, title[0])
+        code = row[:3]
+        assert wrong[-1] == f"gpu_select: shadow: outside the tolerance: {code}", wrong
+        line = [ln for ln in wrong if ln.startswith(f"gpu_select: class {row}: ")]
+        assert len(line) == 1 and line[0].endswith(" OUTSIDE"), wrong
+    # a textured polygon is judged by its share: its one wrong pixel is counted, and is inside
+    for name in ("window-quad-one", "dither-textured-one"):
+        title = f"gpuselect: scope {name}: 1 wrong pixel(s): "
+        got = [ln for ln in p.stdout.splitlines() if ln.startswith(title)]
+        assert len(got) == 1 and int(got[0][len(title):].split()[0]) >= 1, p.stdout
+        assert reports(p.stdout, got[0])[-1] == "gpu_select: shadow: inside the tolerance"
+    # met only in a frame that was not compared: no verdict, and the line says so
+    late = reports(p.stdout, "gpuselect: scope not-compared")
+    assert "gpu_select: shadow: lines: seen in 1 commands, none in a compared call (no verdict)" in late, late
+    assert [ln for ln in late if ln.startswith("gpu_select: class 40h line, flat: ")][0].endswith(" (not compared: no verdict)"), late
+
+
+@vulkan
+def test_the_mutant_that_does_not_judge_a_kind_fails_scope(switch_mutant):
+    p = run(switch_mutant("kind-not-judged"), "scope", check=False)
+    assert failed(p) and 'scope_kind("line"' in p.stdout, p.stdout + p.stderr
+
+
+def test_a_packet_listener_hears_every_packet_and_the_hold_refuses_vulkan(program):
+    p = run(program, "listener-soft")
+    assert "ulkan" not in p.stderr and "gpu_select:" not in p.stderr, p.stderr
+
+
+@pytest.mark.parametrize("name,line", [("packets-dropped", "the original renderer under a packet listener"), ("hold-not-kept", "recorder")])
+def test_the_listener_mutants_fail_without_a_driver(switch_mutant, name, line):
+    p = run(switch_mutant(name), "listener-soft", check=False)
+    assert failed(p) and line in p.stdout, p.stdout + p.stderr
+
+
+@vulkan
+def test_a_packet_listener_in_every_mode_across_a_change_and_a_failure(program):
+    p = run(program, "listener")
+    assert vulkan_lines(p) == [FALLBACK], p.stderr
+    assert "gpu_select: shadow: inside the tolerance" in p.stdout, p.stdout
+
+
+@vulkan
+def test_the_listener_that_feeds_the_software_gpu_past_the_switch_fails(switch_mutant):
+    p = run(switch_mutant("packets-past-the-switch"), "listener", check=False)
+    assert failed(p) and "st.calls_compared == plain_calls" in p.stdout, p.stdout + p.stderr
+
+
+def test_button_pictures_on_the_original_renderer_through_the_switch(program):
+    p = run(program, "glyphs-soft")
+    assert "ulkan" not in p.stderr and "gpu_select:" not in p.stderr, p.stderr
+
+
+@vulkan
+def test_button_pictures_in_every_mode_across_layout_renderer_and_failure(program):
+    p = run(program, "glyphs")
+    assert vulkan_lines(p) == [FALLBACK], p.stderr
+    assert "gpu_select: shadow: inside the tolerance" in p.stdout, p.stdout
+
+
+@vulkan
+@pytest.mark.parametrize("name,line", [
+    ("pictures-not-on-vulkan", "FAIL the font with the first layout's pictures"),
+    ("pictures-not-on-the-shadow-copy", "FAIL"),
+    ("pictures-not-in-the-journal", "FAIL the software GPU after the failure"),
+    ("vulkan-writes-not-reported", "FAIL after a fill over the cells"),
+    ("vulkan-upload-end-not-reported", "FAIL the font with the first layout's pictures"),
+])
+def test_the_button_picture_mutants_fail(switch_mutant, name, line):
+    p = run(switch_mutant(name), "glyphs", check=False)
+    assert failed(p) and line in p.stdout, p.stdout + p.stderr

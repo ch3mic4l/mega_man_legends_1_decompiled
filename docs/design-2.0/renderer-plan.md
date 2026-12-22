@@ -177,9 +177,87 @@ renderer" and the switch needs no build flag.
 - **Not done here, for V9:** the presenter and the renderer do not share a device yet. The picture goes Vulkan VRAM, readback,
   the frontend's RGB conversion, then the window's presenter (SDL's, or V7's with `MML_VK_PRESENT=1`). At scale 1 that is
   the same picture; above it the copy between the two images on one device is needed.
-- **The capture tools** (`--dump-gpu-at`, the framebuffer census) listen to the software GPU: use them in the original or
-  the shadow mode. In Vulkan mode the software GPU hears every command (its tap and observer are called as ever) but
-  draws nothing, so a capture's starting VRAM and anything read from its VRAM would be stale.
+- **Whatever listens to the drawing or changes pixels does so through the switch**: "Who touches the drawing" below.
+
+### Who touches the drawing (m7-sinkmerge20afix1)
+
+**The one rule: a feature that listens to the drawing or changes pixels does so through the renderer switch, never past it.**
+The switch has four calls for that (`gpu_select.h`), each the same in every mode:
+
+| Call | For | Original and shadow | Vulkan |
+|---|---|---|---|
+| `gpu_select_set_packet_listener(before, after, user)` | hearing every ordering-table packet (the flicker recorder) | the switch owns the walker's sink; the listener is called around the renderer's own handling of the packet, so the Vulkan side of shadow mode gets the packet too | the same; it survives a change of mode and a failure |
+| `gpu_select_watch(fn)` | hearing where pixels are written (the button pictures) | the software GPU's own write watch, event for event | the switch reports from the command, before the Vulkan GPU runs it: a fill's, a copy's and an upload's rectangle exactly as the software GPU gives them, an upload's end when its last data word arrived; for a polygon, a line or a rectangle the part of its box inside the watched corner (x >= 960, y >= 256), drawn there or not |
+| `gpu_select_read_rect`, `gpu_select_write_rect` | a feature's own pixels | read: the software VRAM. Write: the software VRAM and, in shadow mode, the Vulkan VRAM too (a write made in the middle of a call is put there when the call's software half is done, before anything is compared), so the two copies stay alike and no comparison changes | the Vulkan VRAM as the commands so far left it; a write also goes into the journal at its place (the word of the call the Vulkan side had reached), so a failure loses no picture |
+| `gpu_select_hold_soft_pixels(on)` | a recorder of what only the original renderer has (its per-pixel history) | granted; while it is held, a change to Vulkan is refused (`a recorder of the original renderer's pixels is running`) | refused |
+
+What is state and not pixels needs no such call: the software GPU takes every GP0 call, GP1 word and GPUREAD in every mode
+("One state"), so its tap and its observer (the input words), its environment, its display state and its counters are the
+same in every mode, and a feature may read them from it directly.
+
+The list, collected by one rule that a test applies to the tree (`tests/test_sink_wiring.py`,
+`test_every_place_that_touches_the_drawing_is_listed_and_goes_through_the_switch`): every call, in `src/pc/**/*.c` and `*.cpp`,
+of a function named `gpu_soft_*`, `vkback_*` or `gpu_vk_*`, of `gpu_set_prim_sink`, or of one of the four calls above; outside
+the GPUs themselves (`gpu_soft.c`, `gpu_select.c`, `gpu_classic.c`, `gpu/vk/`) and outside the folders of the GPUs' own test
+programs, which are not part of the game (`gpusoft/`, `gpuvk/`, `gputest/`, `videotest/`, `functest/`). The rule gives
+23 rows, 38 calls. A call the list does not have fails the test, and so does any listed call of a function that
+draws, reads or writes pixels behind the switch (`gpu_soft_gp0`, `gpu_soft_vram`, `gpu_soft_install`, `gpu_set_prim_sink`, ...):
+none is left. (The ports themselves, `gpu_select_gp0`, `gpu_select_vram` and the like, are the switch: 25 calls in
+6 files, among them the Psy-Q HLE and the frontend, and the picture of `--dump-gpu-at`, which now starts from the renderer
+that draws.)
+
+| Where (`file:lines`) | Call | Class |
+|---|---|---|
+| `src/pc/features/flickcap/flickcap.c:838, 854, 890` | `gpu_select_hold_soft_pixels` | the original renderer's pixels: refused on Vulkan before the start |
+| `src/pc/features/flickcap/flickcap.c:875, 889` | `gpu_select_set_packet_listener` | through the switch |
+| `src/pc/features/flickcap/flickcap.c:366, 427` | `gpu_soft_env` | state the software GPU keeps in every mode |
+| `src/pc/features/flickcap/flickcap.c:872, 888` | `gpu_soft_set_history` | the original renderer's pixels: refused on Vulkan before the start |
+| `src/pc/features/flickcap/flickcap.c:327, 388, 873` | `gpu_soft_set_history_id` | the original renderer's pixels: refused on Vulkan before the start |
+| `src/pc/features/flickcap/flickcap.c:874, 887` | `gpu_soft_set_tap` | state the software GPU keeps in every mode |
+| `src/pc/features/flickcap/flickcap.c:395, 863` | `gpu_soft_stats` | state the software GPU keeps in every mode |
+| `src/pc/features/glyphs.c:98, 142` | `gpu_select_read_rect` | through the switch |
+| `src/pc/features/glyphs.c:187` | `gpu_select_watch` | through the switch |
+| `src/pc/features/glyphs.c:99` | `gpu_select_write_rect` | through the switch |
+| `src/pc/features/renderer_opt.c:36` | `vkback_built` | state the software GPU keeps in every mode |
+| `src/pc/features/renderer_opt.c:68` | `vkback_device` | state the software GPU keeps in every mode |
+| `src/pc/features/renderer_opt.c:45` | `vkback_start` | through the switch |
+| `src/pc/features/renderer_opt.c:46` | `vkback_stop` | through the switch |
+| `src/pc/game/frontend.c:360, 400` | `gpu_soft_display` | state the software GPU keeps in every mode |
+| `src/pc/gpu/display.c:11` | `gpu_soft_display` | state the software GPU keeps in every mode |
+| `src/pc/gpu/fbcensus.c:150` | `gpu_soft_display` | state the software GPU keeps in every mode |
+| `src/pc/gpu/fbcensus.c:178, 306, 387` | `gpu_soft_env` | state the software GPU keeps in every mode |
+| `src/pc/gpu/fbcensus.c:505, 515` | `gpu_soft_set_observer` | state the software GPU keeps in every mode |
+| `src/pc/gpu/gpucap.c:143` | `gpu_soft_display` | state the software GPU keeps in every mode |
+| `src/pc/gpu/gpucap.c:142` | `gpu_soft_env` | state the software GPU keeps in every mode |
+| `src/pc/gpu/gpucap.c:149, 159` | `gpu_soft_set_tap` | state the software GPU keeps in every mode |
+| `src/pc/gpu/gpucap.c:130` | `gpu_soft_xfer_pending` | state the software GPU keeps in every mode |
+
+The three classes:
+
+- **through the switch**: the calls above. `renderer_opt.c` starts and stops the Vulkan back end once, to ask whether this
+  system has a device (the greyed row), only while the original renderer runs.
+- **state the software GPU keeps in every mode**: the framebuffer census (`PC_FBCENSUS_DIR`: the observer, the environment
+  and the display state; no pixel), `--dump-gpu-at` (the tap, the environment, the display state; its starting VRAM comes
+  from `gpu_select_vram`), the picture's display rectangle, and the flicker recorder's tap, environment and counters.
+- **the original renderer's pixels: refused on Vulkan before the start**: the flicker recorder's per-pixel history
+  (`gpu_soft_set_history`: which primitive drew each pixel last) exists only where the software GPU rasterizes.
+  `pc_game --renderer vulkan --flicker-log FILE` ends before the window opens with one line, `pc_game: setup error:
+  --flicker-log: the flicker capture reads the original renderer's pixel history: not with --renderer vulkan` (if Vulkan
+  could not start, the run is on the original renderer and the recorder works). In shadow mode it records as ever, and
+  the comparisons are the ones a run without it makes (same calls compared, same rows).
+
+A headless run (`--window` not given) with the census or the flicker recorder installs the switch, once, where it used to
+install the software GPU twice behind the switch's back.
+
+Limits. In Vulkan mode the watch's report for a primitive is its box, not its pixels: a primitive whose box reaches the
+font's corner without drawing there makes the button pictures go back to the font's own until the font is next uploaded
+(the software GPU reports the pixels it writes). A feature's write of more than 4,096 journal words inside one call is
+not journalled; the picture is read back right after that call instead. The option table's Renderer row is not joined
+to the switch yet, so a change of renderer while a recorder holds the software pixels can only come from a test.
+
+Proof: `make pc-vk-select-test`, cases `listener`, `glyphs` and `scope` of `tests/pc_gpuselect.c`, and the recorder's
+scenes in shadow mode and its refusal (`tests/test_pc_flickcap.py`); nine mutants of `gpu_select.c`, each of which makes a
+case fail (`SWITCH_MUTANTS` in `tests/test_pc_gpuselect.py`).
 
 ### One state (m7-vksink20afix1)
 
@@ -233,20 +311,31 @@ step, far) and the verdict `gpu_select: shadow: inside the tolerance` or `outsid
 is the one below ("Tolerance"), judged per GP0 code over the whole run, with one limit: the texel-distance test is not
 run live (it draws each command nine times), so a textured polygon is judged by its share only and a Gouraud polygon by
 its share and its far pixels. A capture of the same frame through `pc_gpuvkcmp --strict` runs the full test.
-A class in a known gap (below) is counted and compared but not judged.
+Every drawing kind is judged (m7-sinkmerge20afix1): a row's tolerance is the one its GP0 code has in the renderer's own
+reference test (`src/pc/gpuvk/vkcmp.c`, "Tolerance" below), whether it was drawn under dithering, under a texture window
+or as a line: lines, rectangles, fills, copies, uploads and flat untextured polygons exact; a Gouraud polygon by its
+share (15 permille of the touched pixels plus 8) with no far pixel; a textured polygon by its share (30 permille plus 8).
+The three kinds V4 to V6 brought have rows of their own (`... under dithering`, `... under a texture window`, lines) and
+one line each after the table, so that a run says whether each kind came at all:
 
-### What is still wrong on screen
+    gpu_select: shadow: dithered polygons: judged in N compared calls
+    gpu_select: shadow: textured under a texture window: not seen (no verdict)
+    gpu_select: shadow: lines: seen in N commands, none in a compared call (no verdict)
 
-The switch counts, in Vulkan and in shadow mode, every primitive the Vulkan GPU does not yet draw as the PS1 does, and
-prints the counts at exit (`gpu_select: not yet drawn as the original draws them: ...`). Until V4 to V6 have landed
-nobody may call the renderer finished:
+A kind that never came, or came only in frames that were not compared, has no verdict; it is never printed as equal, and
+a row that was never compared ends in `(not compared: no verdict)`. Negative controls (`make pc-vk-select-test`, case
+`scope`): one wrong pixel on the Vulkan side makes the run end `outside the tolerance` for a line, for a textured
+rectangle under a texture window and for a dithered Gouraud triangle; a textured polygon, judged by its share, fails on a
+block of wrong pixels and counts a single one (stated limit: one wrong pixel of a textured polygon stays inside, as in
+the reference test's share rule). Real scenes for each kind are m7-shadowscope20a's.
 
-| Class | What the player sees in Vulkan mode | Closed by |
-|---|---|---|
-| Polygons drawn under dithering (GP0 E1h bit 9; Gouraud or modulated texture) | drawn without the 4x4 pattern: colour bands one 5-bit step off | V4 |
-| Textured primitives under a texture window (GP0 E2h not 0) | the texture is not wrapped inside its window: wrong texels | V5 |
-| Lines and polylines (40h to 5Fh) | missing | V6 |
-| VRAM-to-VRAM copies (80h) | right (done by the switch on the CPU), slow | V6 |
+### What the switch still does itself
+
+In Vulkan and in shadow mode the switch counts the commands of the three kinds above and prints them at exit, with what
+it does on the CPU instead of the Vulkan GPU (`gpu_select: seen: dithered polygons=N, textured under a texture window=N,
+lines=N; done by the switch on the CPU: copies=N, reads=N`). The Vulkan GPU draws all three kinds (V4 to V6). A
+VRAM-to-VRAM copy (80h) and a GP0(C0h) read are still done by the switch on the Vulkan VRAM, right and slow; the
+renderer's own copy and read are reached by `pc_gpuvkcmp` only.
 
 The measured counts per scene are under "Measured", "The game through the switch".
 
@@ -409,7 +498,7 @@ The RAM hash chain of the Vulkan run and of the shadow run equals the original r
 The six pictures, Vulkan against original (320x240 = 76,800 pixels): intro-start 0 pixels differ, title-logo 322, menu-new-game
 320, door-pre 278, boss-dark-left 17, tree-green 509 (texel-boundary pixels of textured polygons and one-step Gouraud bands).
 
-Limits: none of the four known gaps occurs in these replays (no dithered polygon, no texture window, no line, no copy: the
+Limits: none of the four kinds occurs in these replays (no dithered polygon, no texture window, no line, no copy: the
 game leaves dithering off here and the scrolling-texture stages are not on these routes), so V4 to V6 are still unproven in play and
 the counts above say nothing about them. "Carried in" is what the 14 frames between two compared ones left different: the same
 interpolation differences, counted once more on pixels that stay on screen. One driver (llvmpipe), scale 1. The texel-distance
@@ -417,28 +506,18 @@ test is not run live (see "Shadow mode").
 
 After the merge (m7-sinkmerge20a) the limit is the same one, for the same reason: the three replays hold no dithered polygon, no
 texture window, no line and no copy, so the run has no "skipped" row and also no row that proves m7-vkprim20a's lines, copies,
-windows and dither in play. Those are proven only by `make pc-vk-test` (captures and synthetic scenes). Three things of the
-switch are older than that drawing and were left as they are (reported by m7-sinkmerge20a, not changed by a merge):
-`scope_of` in `gpu_select.c` still files lines, texture windows and dithered polygons under "a known gap: not judged" in shadow
-mode and its exit line still calls them "not yet drawn as the original draws them", though the Vulkan GPU now draws them; the
+windows and dither in play. Those are proven only by `make pc-vk-test` (captures and synthetic scenes). One thing of the
+switch is older than that drawing and was left as it is: the
 switch does an 80h copy itself on the CPU (`vk_copy`) and answers a C0h read itself, so `src/pc/gpu/vk/copy.c`'s copy and
-`gpu_vk_gpuread` are reached by `pc_gpuvkcmp` only, never from the game; and the census hook (`PC_FBCENSUS_DIR`) and the flicker
-recorder (`--flicker-log`) listen to the software GPU, which draws nothing under `--renderer vulkan`.
+`gpu_vk_gpuread` are reached by `pc_gpuvkcmp` only, never from the game. (Closed by m7-sinkmerge20afix1, "Who touches the
+drawing" and "Shadow mode": shadow mode now judges lines, texture windows and dithered polygons, and the census, the flicker
+recorder and the button pictures go through the switch.)
 
-More of the same kind, found by reading the merged tree (not run; none is changed by the merge, each is a task of its own):
+Still open, found by reading the merged tree (not run; a task of its own):
 
-- **Button pictures** (`src/pc/features/glyphs.c`, 2.0's): the feature watches the software GPU's writes and patches the software
-  GPU's VRAM. Under `--renderer vulkan` that VRAM is not drawn to, so the font page is never recognised and no button picture is
-  shown; after a change of mode a patch stays in the software VRAM only.
-- **The recorders give no error with `--renderer vulkan`**: `PC_FBCENSUS_DIR`, `--flicker-log` and `--dump-gpu-at` record the
-  software GPU's (then empty) VRAM and end with exit 0. In a headless run both start-up blocks of `pc_main.c` also install the
-  software GPU directly after the switch was set to Vulkan. Use them with `original` or `shadow` only, until `pc_game` refuses
-  the combination.
 - **The Renderer option reaches nothing yet**: the option table's row `graphics.renderer` is greyed (`PC_OPTION_LATER`), and
   `pc_renderer_option()` returns what `--renderer` chose; `renderer_opt.c`'s own row of the same key is read by the test
   program only. `--renderer` is the one way to the switch.
-- **Shadow mode cannot fail on lines, texture windows or dither** while `scope_of` files them as known gaps: with a replay that
-  holds such commands, `pc-vk-shadow` would still pass whatever the Vulkan GPU drew for them.
 
 ## What R1 must keep open
 

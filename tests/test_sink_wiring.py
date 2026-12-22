@@ -88,7 +88,11 @@ def test_the_census_block_of_pc_main_is_there_and_complete():
     block = start[start.index('getenv("PC_FBCENSUS_DIR")'):]
     block = block[:block.index("\n    }\n")]
     assert "static const FbCensusContext fbctx = {pc_hooks_frames_completed, fbcensus_stage};" in block
-    assert re.search(r"if \(frontend == NULL\) \{\s+gpu_soft_reset\(\);\s+gpu_soft_install\(\);", block)   # a headless run draws
+    # a headless run draws: the switch is installed, once, for the census and the flicker recorder alike (not the software GPU
+    # behind its back, and not twice)
+    assert re.search(r"if \(frontend == NULL && \(\(fbdir != NULL && \*fbdir != '\\0'\) \|\| flicker_log != NULL\)\) \{\s+"
+                     r"gpu_select_reset\(\);\s+gpu_select_install\(\);", block)
+    assert "gpu_soft_reset" not in main and "gpu_soft_install" not in main and main.count("gpu_select_reset();") == 1
     assert "fbcensus_begin_dir(fbdir, fbcensus_leg, &fbctx, err, sizeof(err)) != 0" in block
     assert 'return setup_error("PC_FBCENSUS_DIR", err);' in block
     # after the picture is started (frontend is known), before the first pass
@@ -102,6 +106,103 @@ def test_the_flicker_recorder_block_of_pc_main_is_there_beside_the_census():
     assert "pc_flickcap_start(f, D_80098934, flicker_first, flicker_last, err, sizeof(err)) != 0" in start
     assert "atexit(close_flicker_log);" in start
     assert start.index('getenv("PC_FBCENSUS_DIR")') < start.index("pc_flickcap_start(") < start.index("pc_jev_start(")
+    # what the recorder cannot record on the Vulkan renderer is refused in one line before the window opens
+    refusal = ('    if (flicker_log != NULL && gpu_select_mode() == GPU_SELECT_VULKAN) {\n'
+               '        /* before the window opens: what the recorder cannot record there is refused, in one line (flickcap.h) */\n'
+               '        return setup_error("--flicker-log", PC_FLICKCAP_NEEDS_ORIGINAL);\n    }\n')
+    assert refusal in start
+    assert start.index("pc_renderer_opt_args(&argc, argv);") < start.index(refusal) < start.index("frontend = pc_frontend_start(")
+    cap = text("src/pc/features/flickcap/flickcap.c")
+    begin = body(cap, "int pc_flickcap_start(FILE *f, const u32 *table, u32 first, u32 last, char *err, size_t err_size) {")
+    # it takes the hold on the software GPU's pixels before anything else, and listens through the switch
+    assert begin.index("gpu_select_hold_soft_pixels(1) != 0") < begin.index("calloc(")
+    assert "gpu_select_set_packet_listener(packet_before, packet_after, NULL);" in begin
+    end = body(cap, "int pc_flickcap_stop(void) {")
+    assert "gpu_select_set_packet_listener(NULL, NULL, NULL);" in end and "(void)gpu_select_hold_soft_pixels(0);" in end
+
+
+# Who touches the drawing (docs/design-2.0/renderer-plan.md, "Who touches the drawing"). The rule the list is collected by: every
+# call, in the game's sources (src/pc without the two GPUs themselves and without the test programs of FOLDERS_OF_TESTS), of a
+# function of the software GPU, of the Vulkan back end, of the walker's sink, or of one of the switch's listener calls. Each
+# (file, function) has its number of calls and its class here; a call this table does not have fails the test, and so does a
+# class that is not one of the three.
+THROUGH = "through the switch"
+STATE = "state the software GPU keeps in every mode"
+ORIGINAL = "the original renderer's pixels: refused on Vulkan before the start"
+SITES = {
+    ("src/pc/features/flickcap/flickcap.c", "gpu_select_hold_soft_pixels"): (3, ORIGINAL),
+    ("src/pc/features/flickcap/flickcap.c", "gpu_select_set_packet_listener"): (2, THROUGH),
+    ("src/pc/features/flickcap/flickcap.c", "gpu_soft_set_history"): (2, ORIGINAL),
+    ("src/pc/features/flickcap/flickcap.c", "gpu_soft_set_history_id"): (3, ORIGINAL),
+    ("src/pc/features/flickcap/flickcap.c", "gpu_soft_set_tap"): (2, STATE),
+    ("src/pc/features/flickcap/flickcap.c", "gpu_soft_env"): (2, STATE),
+    ("src/pc/features/flickcap/flickcap.c", "gpu_soft_stats"): (2, STATE),
+    ("src/pc/features/glyphs.c", "gpu_select_watch"): (1, THROUGH),
+    ("src/pc/features/glyphs.c", "gpu_select_read_rect"): (2, THROUGH),
+    ("src/pc/features/glyphs.c", "gpu_select_write_rect"): (1, THROUGH),
+    ("src/pc/features/renderer_opt.c", "vkback_built"): (1, STATE),
+    ("src/pc/features/renderer_opt.c", "vkback_start"): (1, THROUGH),
+    ("src/pc/features/renderer_opt.c", "vkback_stop"): (1, THROUGH),
+    ("src/pc/features/renderer_opt.c", "vkback_device"): (1, STATE),
+    ("src/pc/game/frontend.c", "gpu_soft_display"): (2, STATE),
+    ("src/pc/gpu/display.c", "gpu_soft_display"): (1, STATE),
+    ("src/pc/gpu/fbcensus.c", "gpu_soft_display"): (1, STATE),
+    ("src/pc/gpu/fbcensus.c", "gpu_soft_env"): (3, STATE),
+    ("src/pc/gpu/fbcensus.c", "gpu_soft_set_observer"): (2, STATE),
+    ("src/pc/gpu/gpucap.c", "gpu_soft_display"): (1, STATE),
+    ("src/pc/gpu/gpucap.c", "gpu_soft_env"): (1, STATE),
+    ("src/pc/gpu/gpucap.c", "gpu_soft_set_tap"): (2, STATE),
+    ("src/pc/gpu/gpucap.c", "gpu_soft_xfer_pending"): (1, STATE),
+}
+THE_GPUS = ("src/pc/gpu/gpu_soft.c", "src/pc/gpu/gpu_select.c", "src/pc/gpu/gpu_classic.c")
+FOLDERS_OF_TESTS = ("src/pc/gpusoft/", "src/pc/gpuvk/", "src/pc/gputest/", "src/pc/videotest/", "src/pc/functest/")
+SITE_RE = re.compile(r"\b(gpu_soft_[a-z0-9_]+|vkback_[a-z0-9_]+|gpu_vk_[a-z0-9_]+|gpu_set_prim_sink|"
+                     r"gpu_select_(?:watch|set_packet_listener|hold_soft_pixels|read_rect|write_rect))\(")
+# the calls that would draw, read or change pixels behind the switch: none of them may stand in SITES at all
+PIXELS_PAST_THE_SWITCH = re.compile(r"gpu_soft_(gp0|gp1|gpuread|sink|install|reset|vram|vram_hash|read_vram|write_vram|watch|set_drawing|"
+                                    r"state_get|state_set)$|gpu_set_prim_sink$|gpu_vk_|vkback_(gp0|gp1|read|write|reset)$")
+
+
+def drawing_sites(root=ROOT):
+    """{(file, function): [line, ...]} by the rule above."""
+    found = {}
+    for path in sorted((root / "src/pc").rglob("*.c")) + sorted((root / "src/pc").rglob("*.cpp")):
+        rel = path.relative_to(root).as_posix()
+        if rel in THE_GPUS or rel.startswith(FOLDERS_OF_TESTS) or rel.startswith("src/pc/gpu/vk/"):
+            continue
+        for number, line in enumerate(path.read_text(errors="replace").splitlines(), 1):
+            for m in SITE_RE.finditer(line):
+                found.setdefault((rel, m.group(1)), []).append(number)
+    return found
+
+
+def test_every_place_that_touches_the_drawing_is_listed_and_goes_through_the_switch():
+    found = drawing_sites()
+    assert {k: len(v) for k, v in found.items()} == {k: n for k, (n, _) in SITES.items()}
+    assert sum(len(v) for v in found.values()) == 38
+    for (rel, name), (_, kind) in SITES.items():
+        assert kind in (THROUGH, STATE, ORIGINAL), (rel, name)
+        assert not PIXELS_PAST_THE_SWITCH.search(name) or (rel, name) in (
+            ("src/pc/features/renderer_opt.c", "vkback_start"), ("src/pc/features/renderer_opt.c", "vkback_stop")), (rel, name)
+    # the list in the plan is this one, line for line
+    plan = text("docs/design-2.0/renderer-plan.md")
+    for (rel, name), lines in found.items():
+        row = f"| `{rel}:{', '.join(map(str, lines))}` | `{name}` | {SITES[(rel, name)][1]} |"
+        assert row in plan, row
+    assert f"{len(found)} rows, 38 calls" in plan
+
+
+def test_the_census_of_drawing_sites_sees_a_call_past_the_switch(tmp_path):
+    """The planted fault: one feature that installs its own sink (what the flicker recorder did) is found and is not in the list."""
+    for rel in ("src/pc/features/glyphs.c", "src/pc/gpu/gpu_soft.c", "src/pc/gpusoft/scenes.c"):
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_text(text(rel))
+    (tmp_path / "src/pc/features/new.c").write_text("void f(void) {\n    old = gpu_set_prim_sink(sink, NULL);\n    gpu_soft_gp0(w, 1);\n}\n")
+    found = drawing_sites(tmp_path)
+    assert found[("src/pc/features/new.c", "gpu_set_prim_sink")] == [2] and found[("src/pc/features/new.c", "gpu_soft_gp0")] == [3]
+    assert all(rel in ("src/pc/features/new.c", "src/pc/features/glyphs.c") for rel, _ in found)       # the GPU and its tests: not sites
+    assert all(PIXELS_PAST_THE_SWITCH.search(name) for (rel, name) in found if rel.endswith("new.c"))
+    assert not set(found) <= set(SITES)
 
 
 def test_the_pass_order_of_the_features_is_the_one_2_0_has():

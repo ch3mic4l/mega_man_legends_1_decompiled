@@ -27,9 +27,9 @@ each with `--dump-at` for the group's moments and `--ramhash` (a hash of the gam
 time per group, `base`, with `off`'s arguments, and its RAM hash chain and its pictures must equal `off`'s: the switch, left off,
 changes nothing of the game against the revision before it.
 
-Printed per moment: the pixels of the `vulkan` picture that differ from `off`'s (a figure, not judged here: it includes the gaps
-the plan still lists, dithering, the texture window and lines). Printed per run: the switch's own lines (`gpu_select: ...`), which
-hold the gaps by class with their counts and shadow mode's table. The pictures are game output: under build/ only, never
+Printed per moment: the pixels of the `vulkan` picture that differ from `off`'s (a figure, not judged here). Printed per run: the
+switch's own lines (`gpu_select: ...`), which hold shadow mode's table and, for dithered polygons, texture-window primitives and
+lines, whether each kind was judged or not seen. The pictures are game output: under build/ only, never
 committed; `--pictures DIR` copies them (off/, vulkan/) to a folder outside the checkout.
 
 Default moments: intro-start (the story scene the game opens with; the game has no film), title-logo, menu-new-game, door-pre (the

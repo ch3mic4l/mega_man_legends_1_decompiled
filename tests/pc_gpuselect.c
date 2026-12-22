@@ -11,6 +11,18 @@
  *               not compared is counted as carried
  *   fallback    a failure of the Vulkan GPU in the middle: one line, the software GPU has the last picture and draws on
  *   cannot      (WITH_VULKAN, run with no driver) --renderer vulkan: one line, the original renderer, the row greyed
+ *   scope       shadow mode judges every drawing kind: a line, a textured rectangle and a textured quad under a texture window, a
+ *               dithered Gouraud triangle and a dithered textured triangle are each drawn clean (inside, the kind `judged`, the
+ *               other kinds `not seen`), then with a wrong pixel on the Vulkan side (outside, the row named); a kind met only in a
+ *               frame that is not compared is said to have no verdict
+ *   listener    the packet listener (the flicker recorder's way in) in every mode: each packet heard before and after, the picture
+ *               and shadow mode's count of compared calls the same as without it, across a change of mode and a failure; the
+ *               hold on the software GPU's pixels refuses the Vulkan mode
+ *   glyphs      button pictures (src/pc/features/glyphs.c) through the switch, in every mode: a recognised font upload, a change
+ *               of layout, a change of renderer both ways, a fill over the cells, the font again in tiles, off; every picture
+ *               equal to the original renderer's run, in shadow mode on both copies; then on Vulkan stopped by a failure
+ *   listener-soft, glyphs-soft
+ *               (any build) the parts of the two cases above that need no Vulkan driver
  *   carry       the state crosses a change of mode: a textured polygon's own texture page and blend mode (set after the last
  *               GP0(E1h)), an upload half sent, a read half done; by choice, by a failure, and towards the Vulkan GPU
  *   cancel      GP1(00h) and GP1(01h) in the middle of an upload, under each mask setting: the pixels that had arrived stay, on
@@ -37,6 +49,7 @@
 #include <string.h>
 
 #include "common.h"
+#include "../src/pc/features/glyphs.h"
 #include "../src/pc/features/renderer_opt.h"
 #include "../src/pc/gpu/gpu_classic.h"
 #include "../src/pc/gpu/gpu_select.h"
@@ -47,6 +60,7 @@
 #define CHECK(c) do { if (!(c)) { printf("gpuselect: FAIL line %d: %s\n", __LINE__, #c); exit(1); } } while (0)
 #define XY(x, y) ((((u32)(y) & 0xFFFFu) << 16) | ((u32)(x) & 0xFFFFu))
 #define CMD(code, rgb) (((u32)(code) << 24) | (u32)(rgb))
+#define UV(u, v, upper) ((u32)(u) | ((u32)(v) << 8) | ((u32)(upper) << 16))     /* a texture coordinate word; `upper`: CLUT or page */
 #define GP0(...) do { const u32 w_[] = {__VA_ARGS__}; (void)gpu_select_gp0(w_, (u32)(sizeof(w_) / sizeof(w_[0]))); } while (0)
 
 static u16 reference[PIXELS];       /* the software GPU's VRAM after the whole scene */
@@ -225,7 +239,7 @@ static void case_vulkan(void) {
     CHECK(gpu_select_gpuread() == 2);
     gpu_select_stats(&st);
     CHECK(st.frames == 2 && st.copies == 2 && st.reads == 1 && st.gap_lines == 0 && st.fallbacks == 0);
-    GP0(CMD(0x40, 0xFFFFFF), XY(0, 0), XY(5, 5));           /* a line: counted as a gap, not drawn */
+    GP0(CMD(0x40, 0xFFFFFF), XY(0, 0), XY(5, 5));           /* a line, a texture window, a dithered polygon: counted by kind */
     GP0(0xE2000000u | 0x00421u, CMD(0x64, 0x808080), XY(400, 400), XY(0, 0), XY(8, 8), 0xE2000000u);
     GP0(0xE1000000u | 0x0600u, CMD(0x30, 0xFF0000), XY(600, 300), 0x00FF00u, XY(650, 300), 0x0000FFu, XY(600, 350), 0xE1000000u | 0x0400u);
     gpu_select_stats(&st);
@@ -1512,6 +1526,489 @@ static void case_overlap(void) {
     }
 }
 
+/* ---- scope: every drawing kind is judged (m7-sinkmerge20afix1, finding 3) ----------------------------------------------------- */
+
+/* One drawing kind, in a compared frame of shadow mode started afresh (so the rows are its own): its command drawn clean, then again
+ * after `n` x `n` pixels of the Vulkan VRAM at (px, py) were made wrong. `masked`: the wrong pixels carry the mask bit and the second
+ * draw runs under "check the mask" (so a pixel the command covers stays wrong on the Vulkan side); else the pixel lies beside the
+ * primitive, inside its box. `exact`: the kind is drawn to the bit by both renderers, so the second draw differs in exactly the
+ * wrong pixels (an interpolated polygon may differ in pixels of its own again). Prints both reports. Returns the rows outside after
+ * the second draw. */
+static u32 scope_kind(const char *kind, const u32 *pre, u32 n_pre, const u32 *cmd, u32 n_cmd, u32 px, u32 py, u32 n, int masked,
+                      int exact) {
+    static u16 wrong[64 * 64];
+    static u32 tex[3 + 2048];
+    GpuSelectStats st;
+    u32 i, before, outside;
+
+    to_mode(GPU_SELECT_SOFT, 0);
+    gpu_select_reset();
+    to_mode(GPU_SELECT_SHADOW, 1);
+    frame(0);
+    set_env();
+    tex[0] = 0xA0000000u;                       /* a 64 x 64 texture at (640, 0), no transparent texel */
+    tex[1] = XY(640, 0);
+    tex[2] = XY(64, 64);
+    for (i = 0; i < 2048; i++) {
+        tex[3 + i] = (((i * 2u * 37u + 5u) & 0x7FFEu) | 1u) | ((((i * 2u + 1u) * 53u + 9u) & 0x7FFEu) | 1u) << 16;
+    }
+    (void)gpu_select_gp0(tex, 3 + 2048);
+    GP0(CMD(0x02, 0x000000), XY(0, 0), XY(512, 256));
+    (void)gpu_select_gp0(pre, n_pre);
+    (void)gpu_select_gp0(cmd, n_cmd);
+    gpu_select_stats(&st);
+    printf("gpuselect: scope %s: clean\n", kind);
+    CHECK(gpu_select_report(stdout) == 0);
+    before = st.pixels_differing;
+    for (i = 0; i < n * n; i++) {
+        wrong[i] = masked ? 0xFC1Fu : 0x7C1Fu;
+    }
+    CHECK(n <= 64 && vkback_write(px, py, n, n, wrong) == 1);
+    if (masked) {
+        GP0(0xE6000002u);
+    }
+    (void)gpu_select_gp0(cmd, n_cmd);
+    GP0(0xE6000000u);
+    gpu_select_stats(&st);
+    printf("gpuselect: scope %s: %u wrong pixel(s): %u differing\n", kind, n * n, st.pixels_differing - before);
+    CHECK(exact ? st.pixels_differing - before == n * n : st.pixels_differing - before >= n * n);
+    outside = gpu_select_report(stdout);
+    to_mode(GPU_SELECT_SOFT, 0);
+    return outside;
+}
+
+static void case_scope(void) {
+    static const u32 none[] = {0xE1000000u | 0x0400u};
+    static const u32 window[] = {0xE1000000u | 0x0400u | 0x010Au, 0xE2000000u | 0x00421u};
+    static const u32 dither[] = {0xE1000000u | 0x0600u | 0x010Au};
+    static const u32 line[] = {CMD(0x40, 0xFFFFFF), XY(20, 20), XY(60, 45)};
+    static const u32 rect[] = {CMD(0x64, 0x808080), XY(100, 20), UV(0, 0, 0), XY(16, 16)};
+    static const u32 quad[] = {CMD(0x2C, 0x808080), XY(300, 20), UV(0, 0, 0), XY(364, 20), UV(64, 0, 0x010A),
+                               XY(300, 84), UV(0, 64, 0), XY(364, 84), UV(64, 64, 0)};
+    static const u32 gouraud[] = {CMD(0x30, 0xFF0000), XY(200, 20), 0x00FF00u, XY(260, 20), 0x0000FFu, XY(200, 80)};
+    static const u32 textri[] = {CMD(0x24, 0x808080), XY(400, 20), UV(0, 0, 0), XY(464, 20), UV(64, 0, 0x010A), XY(400, 84),
+                                 UV(0, 64, 0)};
+    GpuSelectStats st;
+
+    /* one wrong pixel fails an exact kind (a line, a rectangle under a texture window) and, being far, a dithered Gouraud polygon */
+    CHECK(scope_kind("line", none, 1, line, 3, 58, 22, 1, 0, 1) == 1);
+    CHECK(scope_kind("window-rectangle", window, 2, rect, 4, 105, 25, 1, 1, 1) == 1);
+    CHECK(scope_kind("dither-gouraud", dither, 1, gouraud, 6, 258, 78, 1, 0, 0) == 1);
+    /* a textured polygon is judged by its share (gpu_select.h): one wrong pixel is counted and is inside, a block of them outside */
+    CHECK(scope_kind("window-quad-one", window, 2, quad, 9, 320, 40, 1, 1, 0) == 0);
+    CHECK(scope_kind("window-quad", window, 2, quad, 9, 310, 30, 24, 1, 0) == 1);
+    CHECK(scope_kind("dither-textured-one", dither, 1, textri, 7, 410, 30, 1, 1, 0) == 0);
+    CHECK(scope_kind("dither-textured", dither, 1, textri, 7, 405, 25, 20, 1, 0) == 1);
+    /* a kind that came only in a frame that was not compared has no verdict, and the report says so */
+    gpu_select_reset();
+    to_mode(GPU_SELECT_SHADOW, 2);
+    frame(0);                                   /* the switch's first frame: of every 2, not compared */
+    set_env();
+    (void)gpu_select_gp0(line, 3);
+    frame(1);
+    GP0(CMD(0x02, 0x102030), XY(0, 0), XY(64, 64));
+    gpu_select_stats(&st);
+    CHECK(st.frames_compared == 1 && st.gap_lines == 1);
+    printf("gpuselect: scope not-compared\n");
+    CHECK(gpu_select_report(stdout) == 0);
+    to_mode(GPU_SELECT_SOFT, 0);
+}
+
+/* ---- listener: the packet listener and the hold (finding 1) ------------------------------------------------------------------- */
+
+static u32 heard_before, heard_after, heard_bad;
+static int heard_tag;
+
+static void hear_before(const u32 *words, u32 count, void *user) {
+    heard_before++;
+    heard_bad += heard_before != heard_after + 1u || user != &heard_tag || count < 3 || words[0] >> 24 < 0x20u;
+}
+
+static void hear_after(const u32 *words, u32 count, void *user) {
+    heard_after++;
+    heard_bad += heard_before != heard_after || user != &heard_tag || count < 3 || words[0] >> 24 < 0x20u;
+}
+
+/* a packet as gpu_walk_ot delivers it: to the sink that is installed */
+static void packet(const u32 *words, u32 count) {
+    GpuPrimSink sink = gpu_set_prim_sink(NULL, NULL);
+
+    CHECK(sink != NULL && gpu_set_prim_sink(sink, NULL) == NULL);
+    sink(words, count, NULL);
+}
+
+#define PACKETS 5u
+
+/* a frame whose primitives come through the ordering table (classes both renderers draw to the bit) */
+static void ot_frame(u32 n) {
+    static const u32 a[] = {CMD(0x20, 0x0000FF), XY(10, 10), XY(120, 30), XY(40, 110)};
+    static const u32 b[] = {CMD(0x28, 0x00FF00), XY(150, 20), XY(250, 25), XY(140, 100), XY(260, 120)};
+    static const u32 c[] = {CMD(0x60, 0x8080FF), XY(200, 150), XY(64, 40)};
+    static const u32 d[] = {CMD(0x62, 0x404040), XY(210, 160), XY(80, 50)};
+    static const u32 e[] = {CMD(0x22, 0xFF8040), XY(30, 30), XY(200, 60), XY(90, 150)};
+
+    frame(n);
+    set_env();
+    GP0(CMD(0x02, 0x102030 + n), XY(0, 0), XY(320, 240));
+    packet(a, 4);
+    packet(b, 5);
+    packet(c, 3);
+    packet(d, 3);
+    packet(e, 4);
+}
+
+static void heard(u32 frames) {
+    CHECK(heard_before == frames * PACKETS && heard_after == frames * PACKETS && heard_bad == 0);
+}
+
+static void case_listener_soft(void) {
+    static u16 ref[PIXELS];
+    char why[256] = "";
+
+    gpu_select_reset();
+    gpu_select_install();
+    ot_frame(0);
+    memcpy(ref, gpu_soft_vram(), sizeof(ref));
+    gpu_select_reset();
+    gpu_select_set_packet_listener(hear_before, hear_after, &heard_tag);
+    ot_frame(0);
+    heard(1);
+    equal_vram(ref, "the original renderer under a packet listener");
+    gpu_select_set_packet_listener(NULL, NULL, NULL);
+    CHECK(gpu_set_prim_sink(NULL, NULL) == gpu_soft_sink);      /* without a listener the default sink is the software GPU's own */
+    gpu_select_install();
+    /* the hold: taken on the original renderer, it keeps the Vulkan mode away, in any build */
+    CHECK(gpu_select_hold_soft_pixels(1) == 0);
+    CHECK(gpu_select_set_mode(GPU_SELECT_VULKAN, 0, why, sizeof(why)) == -1 && strstr(why, "recorder") != NULL);
+    CHECK(gpu_select_mode() == GPU_SELECT_SOFT);
+    CHECK(gpu_select_hold_soft_pixels(0) == 0);
+}
+
+static void case_listener(void) {
+    static u16 ref[2][PIXELS];
+    GpuSelectStats st;
+    char why[256] = "";
+    u32 plain_calls;
+
+    case_listener_soft();
+    heard_before = heard_after = 0;
+    gpu_select_reset();
+    ot_frame(0);
+    memcpy(ref[0], gpu_soft_vram(), sizeof(ref[0]));
+    ot_frame(1);
+    memcpy(ref[1], gpu_soft_vram(), sizeof(ref[1]));
+    /* shadow mode without a listener: how many calls it compares */
+    gpu_select_reset();
+    to_mode(GPU_SELECT_SHADOW, 1);
+    ot_frame(0);
+    gpu_select_stats(&st);
+    plain_calls = st.calls_compared;
+    CHECK(plain_calls >= PACKETS && st.pixels_differing == 0);
+    to_mode(GPU_SELECT_SOFT, 0);
+    /* the same with the listener: every packet heard, the same comparisons, nothing differs */
+    gpu_select_reset();
+    gpu_select_set_packet_listener(hear_before, hear_after, &heard_tag);
+    to_mode(GPU_SELECT_SHADOW, 1);
+    ot_frame(0);
+    heard(1);
+    gpu_select_stats(&st);
+    CHECK(st.calls_compared == plain_calls && st.pixels_differing == 0 && st.pixels_carried == 0);
+    equal_vram(ref[0], "shadow mode under a packet listener");
+    CHECK(gpu_select_report(stdout) == 0);
+    /* the hold lets shadow mode be and refuses the Vulkan mode; given back, the mode changes with the listener in place */
+    CHECK(gpu_select_hold_soft_pixels(1) == 0);
+    CHECK(gpu_select_set_mode(GPU_SELECT_VULKAN, 0, why, sizeof(why)) == -1 && strstr(why, "recorder") != NULL);
+    CHECK(gpu_select_mode() == GPU_SELECT_SHADOW);
+    CHECK(gpu_select_hold_soft_pixels(0) == 0);
+    to_mode(GPU_SELECT_VULKAN, 0);
+    CHECK(gpu_select_hold_soft_pixels(1) == -1);
+    ot_frame(1);
+    heard(2);
+    CHECK(gpu_select_vram() != gpu_soft_vram());
+    equal_vram(ref[1], "the Vulkan GPU under a packet listener, after a change of mode");
+    /* a failure: the software GPU goes on, the listener still hears */
+    vkback_inject_failure("the device was lost (test)");
+    ot_frame(0);
+    CHECK(gpu_select_mode() == GPU_SELECT_SOFT);
+    heard(3);
+    equal_vram(ref[0], "the software GPU under a packet listener, after the failure");
+    vkback_inject_failure(NULL);
+    /* and from the original renderer to Vulkan while it listens */
+    to_mode(GPU_SELECT_VULKAN, 0);
+    ot_frame(1);
+    heard(4);
+    equal_vram(ref[1], "the Vulkan GPU under a packet listener, from the original renderer");
+    gpu_select_set_packet_listener(NULL, NULL, NULL);
+    to_mode(GPU_SELECT_SOFT, 0);
+    CHECK(gpu_set_prim_sink(NULL, NULL) == gpu_soft_sink);
+}
+
+/* ---- glyphs: button pictures through the switch (finding 2) ------------------------------------------------------------------- */
+
+#define FONT_X 960u
+#define FONT_Y 256u
+#define FONT_W 64u
+#define FONT_H 256u
+#define FONT_N (FONT_W * FONT_H)
+#define GLYPH_REFS 6
+
+static u16 font[FONT_N];
+static u16 glyph_ref[GLYPH_REFS][PIXELS];
+
+/* the SDL adapter's part (src/pc/features/input/glyph_input.c is not in this program): two fixed layouts, else the font's own */
+void pc_glyph_bindings(GlyphLayout layout, Glyph out[8]) {
+    static const char *const names[2][8] = {{"B", "Y", "A", "X", "LB", "LT", "RB", "RT"}, {"A", "X", "B", "Y", "L", "ZL", "R", "ZR"}};
+    int i;
+
+    memset(out, 0, 8 * sizeof(out[0]));
+    for (i = 0; i < 8; i++) {
+        if (layout == GLYPH_YBAX || layout == GLYPH_XABY) {
+            out[i].style = i < 4 ? GLYPH_FACE : GLYPH_CAP;
+            snprintf(out[i].label, sizeof(out[i].label), "%s", names[layout == GLYPH_XABY][i]);
+        } else {
+            out[i].style = GLYPH_ORIGINAL;
+            out[i].original = i;
+        }
+    }
+}
+
+typedef struct {
+    u32 h, v;
+} Forged;
+
+static int forged_cmp(const void *a, const void *b) {
+    u32 x = ((const Forged *)a)->h, y = ((const Forged *)b)->h;
+
+    return x < y ? -1 : x > y;
+}
+
+/* A page glyphs.c recognises as the game's font without holding a word of it: arbitrary pixels whose last two words are chosen so
+ * that the page's FNV-1a is the one glyphs.c looks for (the hash is inverted over the last two bytes and met from the front). */
+static void forge_font(void) {
+    static Forged fwd[65536];
+    const u32 prime = 16777619u, target = 0x7056C9F1u;
+    u32 inv = prime, i, v, salt, lcg = 12345u;
+
+    for (i = 0; i < 5; i++) {
+        inv *= 2u - prime * inv;
+    }
+    CHECK(inv * prime == 1u);
+    for (i = 0; i < FONT_N; i++) {
+        lcg = lcg * 1664525u + 1013904223u;
+        font[i] = (u16)(lcg >> 12);
+    }
+    for (salt = 0; salt < 65536u; salt++) {
+        u32 h = 2166136261u;
+
+        font[FONT_N - 3] = (u16)salt;
+        for (i = 0; i < FONT_N - 2; i++) {
+            h = (h ^ (font[i] & 255u)) * prime;
+            h = (h ^ (u32)(font[i] >> 8)) * prime;
+        }
+        for (v = 0; v < 65536u; v++) {
+            fwd[v].h = (((h ^ (v & 255u)) * prime) ^ (v >> 8)) * prime;
+            fwd[v].v = v;
+        }
+        qsort(fwd, 65536, sizeof(fwd[0]), forged_cmp);
+        for (v = 0; v < 65536u; v++) {
+            Forged key = {(((target * inv) ^ (v >> 8)) * inv) ^ (v & 255u), 0};
+            const Forged *hit = bsearch(&key, fwd, 65536, sizeof(fwd[0]), forged_cmp);
+
+            if (hit != NULL) {
+                u32 check = 2166136261u;
+
+                font[FONT_N - 2] = (u16)hit->v;
+                font[FONT_N - 1] = (u16)v;
+                for (i = 0; i < FONT_N; i++) {
+                    check = (check ^ (font[i] & 255u)) * prime;
+                    check = (check ^ (u32)(font[i] >> 8)) * prime;
+                }
+                CHECK(check == target);
+                return;
+            }
+        }
+    }
+    printf("gpuselect: FAIL: no page with the font's hash was found\n");
+    exit(1);
+}
+
+/* the w x h rectangle of the font at page position (x, y), uploaded as LoadImage sends it: the command, then the data in calls */
+static void font_upload(u32 x, u32 y, u32 w, u32 h) {
+    static u32 data[FONT_N / 2];
+    u32 i, n = w * h / 2u, at;
+
+    for (i = 0; i < w * h; i += 2) {
+        data[i / 2u] = (u32)font[(y + i / w) * FONT_W + x + i % w] | ((u32)font[(y + (i + 1u) / w) * FONT_W + x + (i + 1u) % w] << 16);
+    }
+    GP0(0xA0000000u, XY(FONT_X + x, FONT_Y + y), XY(w, h));
+    for (at = 0; at < n; at += 300) {
+        (void)gpu_select_gp0(data + at, n - at < 300 ? n - at : 300);
+    }
+}
+
+/* every copy of the picture a mode holds against the original renderer's run: what the switch shows and, in shadow mode, the
+ * Vulkan VRAM itself (in the Vulkan mode what the switch shows is the Vulkan VRAM read back) */
+static void glyph_same(int ref, const char *what) {
+    static u16 vk[PIXELS];
+    u32 i;
+
+    equal_vram(glyph_ref[ref], what);
+    if (gpu_select_mode() == GPU_SELECT_VULKAN) {
+        CHECK(gpu_select_vram() != gpu_soft_vram());
+    } else if (gpu_select_mode() == GPU_SELECT_SHADOW) {
+        CHECK(vkback_read(0, 0, 1024, 512, vk) == 1);
+        for (i = 0; i < PIXELS; i++) {
+            if (vk[i] != glyph_ref[ref][i]) {
+                printf("gpuselect: FAIL %s: the Vulkan copy's pixel (%u, %u) is 0x%04X, the software GPU's is 0x%04X\n", what, i % 1024u,
+                       i / 1024u, (unsigned)vk[i], (unsigned)glyph_ref[ref][i]);
+                exit(1);
+            }
+        }
+    }
+}
+
+/* the cell `cell` of the reference `ref` shows the layout's picture (`layout` GLYPH_OFF: the font's own pixels) */
+static void glyph_cell(int ref, int cell, GlyphLayout layout) {
+    Glyph all[8];
+    u16 art[12][3];
+    u32 x, y;
+
+    pc_glyph_bindings(layout, all);
+    pc_glyph_art(&all[cell], art);
+    for (y = 0; y < 12; y++) {
+        for (x = 0; x < 3; x++) {
+            u16 got = glyph_ref[ref][(FONT_Y + 48u + y) * 1024u + FONT_X + (u32)cell * 3u + x];
+
+            CHECK(got == (layout == GLYPH_OFF ? font[(48u + y) * FONT_W + (u32)cell * 3u + x] : art[y][x]));
+        }
+    }
+}
+
+/* One step of the story: with `record` the original renderer's picture after it is kept as the reference (and checked for what it
+ * must show), else the picture of the mode that runs is compared with it; `look` 0: nothing is read (a journal is left to grow). */
+static void glyph_step(int step, int record, int look) {
+    static const char *const names[GLYPH_REFS] = {"the font with the first layout's pictures", "after a change of layout",
+                                                  "the first layout again", "after a fill over the cells", "the font again, in tiles",
+                                                  "button pictures off"};
+    u32 i;
+
+    switch (step) {
+    case 0:
+        CHECK(pc_glyph_option("YBAX") == 0);        /* no font yet: nothing to patch */
+        font_upload(0, 0, FONT_W, FONT_H);
+        break;
+    case 1:
+        CHECK(pc_glyph_option("XABY") == 0);
+        break;
+    case 2:
+        CHECK(pc_glyph_option("YBAX") == 0);
+        break;
+    case 3:
+        GP0(CMD(0x02, 0x00FF00), XY(FONT_X, FONT_Y + 44u), XY(16, 10));     /* over the upper rows of the first cells */
+        break;
+    case 4:
+        for (i = 0; i < 16; i++) {
+            font_upload(i % 2u * 32u, i / 2u * 32u, 32, 32);
+        }
+        break;
+    default:
+        CHECK(pc_glyph_option("off") == 0);
+        break;
+    }
+    if (record) {
+        int cell;
+
+        CHECK(gpu_select_mode() == GPU_SELECT_SOFT);
+        memcpy(glyph_ref[step], gpu_soft_vram(), sizeof(glyph_ref[step]));
+        if (step == 3) {        /* the pictures are gone: the fill, and under and beside it the font's own pixels */
+            CHECK(glyph_ref[3][(FONT_Y + 50u) * 1024u + FONT_X] == 0x03E0u);
+            CHECK(glyph_ref[3][(FONT_Y + 56u) * 1024u + FONT_X] == font[56u * FONT_W]);
+            CHECK(glyph_ref[3][(FONT_Y + 50u) * 1024u + FONT_X + 20u] == font[50u * FONT_W + 20u]);
+        } else {
+            for (cell = 0; cell < 8; cell++) {
+                glyph_cell(step, cell, step == 1 ? GLYPH_XABY : step == 5 ? GLYPH_OFF : GLYPH_YBAX);
+            }
+        }
+        for (i = 0; i < FONT_N; i++) {      /* outside the eight cells (step 3: outside the fill) the page is the font */
+            u32 x = i % FONT_W, y = i / FONT_W;
+
+            if (step == 3 ? !(y >= 44 && y < 54 && x < 16) : !(y >= 48 && y < 60 && x < 24)) {
+                CHECK(glyph_ref[step][(FONT_Y + y) * 1024u + FONT_X + x] == font[i]);
+            }
+        }
+    } else if (look) {
+        glyph_same(step, names[step]);
+    }
+}
+
+static void glyph_begin(GpuSelectMode mode) {
+    to_mode(GPU_SELECT_SOFT, 0);
+    CHECK(pc_glyph_option("off") == 0);
+    gpu_select_reset();
+    if (mode != GPU_SELECT_SOFT) {
+        to_mode(mode, 1);
+    }
+    frame(0);
+    set_env();
+    GP0(CMD(0x02, 0x102030), XY(0, 0), XY(320, 240));
+}
+
+static void case_glyphs_soft(void) {
+    int step;
+
+    forge_font();
+    glyph_begin(GPU_SELECT_SOFT);
+    for (step = 0; step < GLYPH_REFS; step++) {
+        glyph_step(step, 1, 1);
+    }
+    CHECK(memcmp(glyph_ref[0], glyph_ref[1], sizeof(glyph_ref[0])) != 0 && memcmp(glyph_ref[0], glyph_ref[2], sizeof(glyph_ref[0])) == 0);
+    CHECK(memcmp(glyph_ref[4], glyph_ref[2], sizeof(glyph_ref[0])) == 0);
+}
+
+static void case_glyphs(void) {
+    static const GpuSelectMode modes[2] = {GPU_SELECT_SHADOW, GPU_SELECT_VULKAN};
+    GpuSelectStats st;
+    int m, step;
+
+    case_glyphs_soft();
+    for (m = 0; m < 2; m++) {
+        GpuSelectMode other = modes[m] == GPU_SELECT_VULKAN ? GPU_SELECT_SOFT : GPU_SELECT_VULKAN;
+
+        glyph_begin(modes[m]);
+        glyph_step(0, 0, 1);
+        glyph_step(1, 0, 1);
+        /* a change of renderer keeps the pictures, a change of layout in the other renderer shows there, and comes back */
+        to_mode(other, 1);
+        glyph_same(1, "after a change of renderer");
+        glyph_step(2, 0, 1);
+        to_mode(modes[m], 1);
+        frame(1);       /* shadow mode compares again, and first the whole VRAM (carried) */
+        glyph_same(2, "back in the first renderer");
+        for (step = 3; step < GLYPH_REFS; step++) {
+            glyph_step(step, 0, 1);
+        }
+        if (modes[m] == GPU_SELECT_SHADOW) {    /* shadow mode's comparison saw the pictures on both sides: nothing differs */
+            gpu_select_stats(&st);
+            CHECK(st.calls_compared != 0 && st.pixels_differing == 0 && st.pixels_carried == 0);
+            CHECK(gpu_select_report(stdout) == 0);
+        }
+    }
+    /* a failure: the pictures written since the picture was last read, between two calls and in the middle of one, are in the
+     * journal at their place, so the software GPU's VRAM after it is the original run's */
+    glyph_begin(GPU_SELECT_VULKAN);
+    glyph_step(0, 0, 1);
+    glyph_step(1, 0, 0);
+    glyph_step(2, 0, 0);
+    glyph_step(3, 0, 0);
+    glyph_step(4, 0, 0);
+    vkback_inject_failure("the device was lost (test)");
+    GP0(0xE1000000u | 0x0400u);
+    CHECK(gpu_select_mode() == GPU_SELECT_SOFT);
+    glyph_same(4, "the software GPU after the failure");
+    glyph_step(5, 0, 1);
+    vkback_inject_failure(NULL);
+}
+
 static void case_cannot(void) {
     make_reference();
     gpu_select_reset();
@@ -1531,7 +2028,9 @@ int main(int argc, char **argv) {
         void (*run)(void);
     } cases[] = {{"soft", case_soft}, {"no-vulkan", case_no_vulkan}, {"args", case_args}, {"vulkan", case_vulkan},
                  {"switch", case_switch}, {"shadow", case_shadow}, {"fallback", case_fallback}, {"cannot", case_cannot},
-                 {"carry", case_carry}, {"cancel", case_cancel}, {"overlap", case_overlap}};
+                 {"carry", case_carry}, {"cancel", case_cancel}, {"overlap", case_overlap}, {"scope", case_scope},
+                 {"listener", case_listener}, {"listener-soft", case_listener_soft}, {"glyphs", case_glyphs},
+                 {"glyphs-soft", case_glyphs_soft}};
     size_t i;
 
     if (argc == 4 && (strcmp(argv[1], "streams") == 0 || strcmp(argv[1], "cuts") == 0)) {
@@ -1547,6 +2046,7 @@ int main(int argc, char **argv) {
             return 0;
         }
     }
-    printf("usage: pc_gpuselect soft|no-vulkan|args|vulkan|switch|shadow|fallback|cannot|carry|cancel|overlap|streams FIRST COUNT|cuts FIRST COUNT\n");
+    printf("usage: pc_gpuselect soft|no-vulkan|args|vulkan|switch|shadow|fallback|cannot|carry|cancel|overlap|scope|listener|listener-soft|glyphs|"
+           "glyphs-soft|streams FIRST COUNT|cuts FIRST COUNT\n");
     return 2;
 }
