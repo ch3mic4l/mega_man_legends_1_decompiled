@@ -303,7 +303,7 @@ def test_a_mark_on_a_record_is_refused(repo, where, params, local, value):
 
 @pytest.mark.parametrize("params,local,value", [
     ("int n", "    u8 buf[16];\n", "buf"), ("int n", "    Cell_t buf[2][16];\n", "(u8 *)buf[1]"), ("int n", "    u32 word;\n", "(u8 *)&word"),
-    ("Outer *r", "", "r->bytes"), ("u8 *raw", "", "raw + 4"),
+    ("Outer *r", "", "r->bytes"), ("u8 *raw, int n", "", "raw + n"),
 ])
 def test_a_mark_on_plain_bytes_passes(repo, params, local, value):
     repo.stage("src/pc/rec.h", MARK_RECORD)
