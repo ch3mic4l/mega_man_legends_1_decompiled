@@ -30,7 +30,7 @@ def required(brief):
                      if not x.startswith("Where the brief above says the situations table"))
     for kind, title in ((MATRIX, MATRIX), (SITUATIONS, "situations table")):
         if re.search(r"^(?:#{1,6}\s+)?\**" + title + r"(?=\s*($|[:(*—-]))", text, re.I | re.M) and not re.search(
-                r"\b" + title + r"\s+(?:does not apply|doesn't apply|is (?:not applicable|not required)|N/A)\b",
+                r"\b" + title + r"\s+(?:does not apply|doesn't apply|is (?:not applicable|not required|replaced by)|N/A)\b",
                 text.replace("`", "").replace("*", ""), re.I):
             yield kind
 
