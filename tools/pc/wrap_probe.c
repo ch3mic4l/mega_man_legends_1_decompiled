@@ -6,8 +6,11 @@
  * WRAP_SHADOW=on|same|none   the second GPU: with the fix; as the game's own (the tool's control: no difference); left out
  * WRAP_HASH=1        one line per pass: the hash of the RAM image and of the VRAM; every run ends with both, chained over all passes, and the
  *                    second GPU's (`second`; the game's own when it is left out)
+ * WRAP_ONLY=ID,ID    only these replays (their press file's name) are looked at; another one runs as pc_game would, without a report
  * WRAP_SHOTS=N,N..   the picture the game's GPU drew in each of these passes, 320 x 240 halfwords, into FILE.N.raw
  *
+ * `read` counts the changed pixels a primitive painted with a texture that is the picture itself: a 15-bit page over the display buffers, read
+ * where the two VRAMs already differed.
  * NEW lines: a primitive that paints a pixel with the fix that it did not paint without. OTHER lines: a pass with a different pixel no
  * wrapped primitive touched; PIXEL lines after it say who painted the first of these pixels, newest first: the primitive's number and words in the
  * game's GPU (`was`) and in the second (`now`), and COPY lines the pass's copies inside the VRAM, which no history holds. */
@@ -42,6 +45,8 @@
 #define gpu_soft_set_history_id second_set_history_id
 #define gpu_soft_sink second_sink
 #define gpu_soft_install second_install
+#define gpu_soft_watch second_watch
+#define gpu_soft_set_observer second_set_observer
 #include "../../src/pc/gpu/gpu_soft.c"
 #undef gpu_soft_env
 #undef gpu_soft_vram
@@ -71,7 +76,7 @@ void __wrap_pc_hook_frame(void);
 static FILE *out;
 static char out_name[4096];
 static const char *shots;
-static int hashing;
+static int hashing, idle;
 static u32 pass;
 static uint64_t ram_chain, vram_chain, second_chain;
 
@@ -112,14 +117,14 @@ static void shot(void) {
 #ifndef WRAP_HASH_ONLY
 static int shadow;
 static uint64_t was[PIXELS], now[PIXELS];       /* the paint histories of the game's GPU and of the second */
-static u8 noted[PIXELS];                        /* 1 torn, 2 moved whole: painted by such a primitive, and different since */
+static u8 noted[PIXELS];                        /* 1 torn, 2 moved whole, 3 read from a changed picture: painted by such a primitive, and different since */
 
 /* what was seen of the commands 20h to 7Fh, by their upper six bits */
 typedef struct {
     u64 sent, refused, torn, whole, px_was, px_now, fresh;
 } Kind;
 static Kind kinds[32];
-static u64 passes, passes_differ, px_torn, px_whole, px_other;
+static u64 passes, passes_differ, px_torn, px_whole, px_read, px_other;
 static u32 id, fresh_lines, other_lines;
 static u32 sent_words[0x10000][12];             /* the last command with this number */
 static u8 sent_counts[0x10000];
@@ -161,6 +166,7 @@ static void settle(void) {
             if ((p || q) && noted[at] != 1) noted[at] = (u8)cur.how;
         }
     }
+    if (cur.how == 3) return;   /* its corners stay inside: no wrap to count */
     cur.kind->px_was += a;
     cur.kind->px_now += b;
     cur.kind->fresh += fresh;
@@ -201,6 +207,41 @@ static int leaves(const u32 *w, u32 count, int *refused) {
     return !any ? 0 : all ? 2 : 1;
 }
 
+/* the command's texture is a 15-bit page over the display buffers, and the texels its corners span are not the same in both VRAMs */
+static int reads_a_change(const u32 *w, u32 count) {
+    u32 cmd = w[0] >> 24, mode = g.draw_mode, u1 = 255, v1 = 255, u2 = 0, v2 = 0, u, v, i;
+    const u16 *a = gpu_soft_vram(), *b = second_vram();
+
+    if ((cmd & 4u) == 0 || (cmd >= 0x40u && cmd < 0x60u)) return 0;
+    if (cmd < 0x40u) {
+        u32 step = (cmd & 0x10u) != 0 ? 3u : 2u, n = (cmd & 8u) != 0 ? 4u : 3u;
+
+        if (count < 2u + step * (n - 1u) + 1u) return 0;
+        mode = w[2u + step] >> 16;
+        for (i = 0; i < n; i++) {
+            u = w[2u + step * i] & 0xFFu;
+            v = (w[2u + step * i] >> 8) & 0xFFu;
+            if (u < u1) u1 = u;
+            if (u > u2) u2 = u;
+            if (v < v1) v1 = v;
+            if (v > v2) v2 = v;
+        }
+    }
+    if (((mode >> 7) & 3u) < 2u || (mode & 0xFu) * 64u >= 320u) return 0;
+    if (cmd >= 0x60u || g.tex_window != 0) {        /* the whole page */
+        u1 = v1 = 0;
+        u2 = v2 = 255;
+    }
+    for (v = v1; v <= v2; v++) {
+        u32 at = (((mode >> 4) & 1u) * 256u + v) * GPU_SOFT_VRAM_W + (mode & 0xFu) * 64u;
+
+        for (u = u1; u <= u2; u++) {
+            if (a[at + u] != b[at + u]) return 1;
+        }
+    }
+    return 0;
+}
+
 static void command(const u32 *w, u32 count) {
     u32 cmd = w[0] >> 24, i;
 
@@ -226,6 +267,7 @@ static void command(const u32 *w, u32 count) {
         k->refused += (u64)refused;
         k->torn += (u64)(how == 1);
         k->whole += (u64)(how == 2);
+        if (how == 0 && reads_a_change(w, count)) how = 3;
         if (how != 0 && area(&cur.x1, &cur.y1, &cur.x2, &cur.y2)) {
             cur.live = 1;
             cur.how = how;
@@ -290,7 +332,7 @@ static void explain(const u16 *a, const u16 *b) {
 /* 1 when the two VRAMs differ */
 static int compare(void) {
     const u16 *a = gpu_soft_vram(), *b = second_vram();
-    u64 n[3] = {0, 0, 0};
+    u64 n[4] = {0, 0, 0, 0};
     u32 i, first = 0;
 
     settle();
@@ -312,8 +354,9 @@ static int compare(void) {
     px_other += n[0];
     px_torn += n[1];
     px_whole += n[2];
-    fprintf(out, "DIFF pass=%u torn=%llu whole=%llu other=%llu\n", (unsigned)pass, (unsigned long long)n[1], (unsigned long long)n[2],
-            (unsigned long long)n[0]);
+    px_read += n[3];
+    fprintf(out, "DIFF pass=%u torn=%llu whole=%llu read=%llu other=%llu\n", (unsigned)pass, (unsigned long long)n[1], (unsigned long long)n[2],
+            (unsigned long long)n[3], (unsigned long long)n[0]);
     if (n[0] != 0) {
         fprintf(out, "OTHER pass=%u px=%llu first=%u,%u\n", (unsigned)pass, (unsigned long long)n[0], first % VRAM_W, first / VRAM_W);
         explain(a, b);
@@ -336,9 +379,9 @@ static void summary(void) {
                 (unsigned long long)k->sent, (unsigned long long)k->refused, (unsigned long long)k->torn, (unsigned long long)k->whole,
                 (unsigned long long)k->px_was, (unsigned long long)k->px_now, (unsigned long long)k->fresh);
     }
-    fprintf(out, "SUM passes=%llu differ=%llu torn=%llu whole=%llu other=%llu new=%u game_wraps=%d sent=%llu\n", (unsigned long long)passes,
-            (unsigned long long)passes_differ, (unsigned long long)px_torn, (unsigned long long)px_whole, (unsigned long long)px_other,
-            (unsigned)fresh_lines, gpu_soft_offset_wrap(), (unsigned long long)sent);
+    fprintf(out, "SUM passes=%llu differ=%llu torn=%llu whole=%llu read=%llu other=%llu new=%u game_wraps=%d sent=%llu\n", (unsigned long long)passes,
+            (unsigned long long)passes_differ, (unsigned long long)px_torn, (unsigned long long)px_whole, (unsigned long long)px_read,
+            (unsigned long long)px_other, (unsigned)fresh_lines, gpu_soft_offset_wrap(), (unsigned long long)sent);
 }
 #endif
 
@@ -398,9 +441,33 @@ static void begin(void) {
     hashing = getenv("WRAP_HASH") != NULL;
 }
 
+/* 1 when this run is to be looked at (WRAP_ONLY) */
+static int wanted(void) {
+    const char *only = getenv("WRAP_ONLY"), *at;
+    static char args[8192];
+    char name[300];
+    size_t n, i, len;
+    FILE *f;
+
+    if (only == NULL) return 1;
+    f = fopen("/proc/self/cmdline", "rb");
+    n = f != NULL ? fread(args, 1, sizeof(args) - 1, f) : 0;
+    if (f != NULL) fclose(f);
+    for (i = 0; i < n; i++) {
+        if (args[i] == 0) args[i] = ' ';
+    }
+    for (at = only; *at != 0; at += len + (at[len] == ',')) {
+        len = strcspn(at, ",");
+        if (len != 0 && snprintf(name, sizeof(name), "/%.*s.press ", (int)len, at) < (int)sizeof(name) && strstr(args, name) != NULL) return 1;
+    }
+    return 0;
+}
+
 /* before main: the game's GPU is reset and fed from its first word on. A run without a picture leaves the software GPU out, and the ordering
  * tables would reach neither GPU: it is put in here */
 __attribute__((constructor)) static void install(void) {
+    idle = !wanted();
+    if (idle) return;
     gpu_soft_install();
 #ifndef WRAP_HASH_ONLY
     const char *s = getenv("WRAP_SHADOW");
@@ -416,6 +483,10 @@ __attribute__((constructor)) static void install(void) {
 }
 
 void __wrap_pc_hook_frame(void) {
+    if (idle) {
+        __real_pc_hook_frame();
+        return;
+    }
     if (out == NULL) {
         begin();
         atexit(finish);

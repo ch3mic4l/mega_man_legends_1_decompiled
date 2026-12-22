@@ -186,9 +186,10 @@ OUTPUTS = {
     "snapindex": (["--no-audio", "--spu-snaps", "9", str(PAIRS)], "snaps.txt"),
     "snap": (["--no-audio", "--spu-snaps", "9", str(PAIRS)], "spuram-9.bin"),
     "settings": (["--play", "--headless"], "mml-pc/config-2.0.ini"),
+    "settings 1.0": (["--play", "--headless"], "mml-pc/config.ini"),
 }
 # one option twice; and a settings file is no card image, which the card's own check refuses
-NO_PAIR = {("ramhash", "ramlines"), ("jev", "ramdump"), ("card", "settings")}
+NO_PAIR = {("ramhash", "ramlines"), ("jev", "ramdump"), ("card", "settings"), ("card", "settings 1.0")}
 
 
 @pytest.mark.skipif(not GAME.is_file() or not DISC.is_file(), reason="make pc and the disc first")
@@ -205,6 +206,8 @@ def test_no_two_outputs_share_a_file(one, two):
         card = "card" in (one, two)         # a card file that is no card is refused for that: here a new one
         if not card:
             (PAIRS / name).write_text("# keep these bytes\n")
+        if "settings 1.0" in (one, two):    # there already: the 1.0 file is not copied to it first
+            (PAIRS / "mml-pc/config-2.0.ini").write_text("# 2.0\n")
         before = sorted(PAIRS.rglob("*"))
         env = {**os.environ, "XDG_CONFIG_HOME": str(PAIRS), "XDG_DATA_HOME": str(PAIRS / "data"), "SDL_VIDEO_DRIVER": "dummy"}
         p = subprocess.run([str(GAME), "--chd", str(DISC), *([] if card else ["--no-card1"]), "--frames", "2", *args], cwd=ROOT, env=env,
