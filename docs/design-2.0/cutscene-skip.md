@@ -176,8 +176,8 @@ release chain.
 ### Text T1: finish and close on a press (recommended)
 
 - **The player sees:** a press while text is printing completes the printing of the box; the next press closes it; a
-  press during a timed pause ends the pause; a press during a voiced line cuts the voice (decided, Q4). Choices, name
-  entry and number entry are untouched. Holding a button still runs through boxes as in 1.0 (after each box's 10-pass
+  press during a timed pause ends the pause; a press during a voiced line cuts the voice (decided, Q4). Repeated
+  presses cannot answer a choice or enter a name or number. Holding a button still runs through boxes as in 1.0 (after each box's 10-pass
   minimum).
 - **Why zeroing the counter once is not enough** (review finding 1): the print loop reloads the delay `cnt` from `speed`
   after every glyph (`game_800485E4.c:4880` to `:4902`), so one zeroing prints one glyph; the wait commands load their
@@ -186,7 +186,8 @@ release chain.
 - **The mechanism: a per-window "finish the current box" mode**, kept in `src/pc/` (not in the window record), driven
   from hooks in `Moji_run_windows`. Per window and per pass, **at most one press is taken and it does exactly one of
   the three things below**, chosen by the window's current command at the top of the pass:
-  1. **Printing** (the current command is a glyph, below `0x84`): the mode switches on. While it is on, the print loop
+  1. **Printing** (a glyph below `0x84` or an inline command such as a newline, speed change or flag set):
+     the mode switches on. While it is on, the print loop
      treats each glyph's delay as spent and does not leave the loop after a glyph, which is the path the engine already
      takes for a speed-0 window (`:4893`, `:4901`); the window's `speed` field is not changed. Commands in the stretch
      (colour, line break, speed, flag set / clear, zenny, sound) run through the unchanged command table, once each, in
@@ -205,8 +206,12 @@ release chain.
      closes the box by its own code. A mash button that is not a face button on the pad (the key bound to OK) is
      presented to the text windows' pad copy as Cross by the pad layer, so this stays true. (With the counter already
      spent the hook does nothing and the same press closes the box by the game's code alone.)
-  A press at any other moment (a choice, an entry, a wait on the game: `0x8D`, `0x8F`, `0xA5`, `0xA8`, `0xB2`, `0xB3`; a
-  window effect) does nothing in the hook and reaches the game as always.
+  A press at a choice, entry, window effect or game wait (`0x8D`, `0x8F`, `0xA5`, `0xA8`, `0xB2`, `0xB3`) never starts finishing.
+- **Answering after mashing** (2026-12-21 ruling). Once a window takes a mash press, all windows hide face-button
+  and OK presses from choice, name and number handlers, including the cursors that read input while drawing.
+  Release all those buttons for 15 consecutive passes (half a second), or move the d-pad or stick, then press to
+  answer. Holding a button restarts the count each pass. Directions always reach the window. The count runs once
+  per window update across all five slots. With the option off, input reaches the game unchanged.
 - **The timed waits are not interchangeable** (review carry, m7-design2save1 #1; each read in C,
   `src/main/game_800485E4.c`):
 
@@ -221,7 +226,7 @@ release chain.
   So the rule "counter above 0" does three things: a plain delay is ended; a `0x9D` scroll that has begun is **left
   alone** and runs its full length (scroll height / step passes; no shortened or instant scroll in this design); and a
   `0x84` that is holding on its draw handler is not touched. The draw and window effects that hold the text (`0xA8` and
-  the others listed under "a press at any other moment" below) are not timed waits and are never written.
+  the other game waits listed above) are not timed waits and are never written.
 - **Which presses count:** the window's own copy of the newly pressed buttons (`hBA`, `include/mojislot.h:52`), so a
   window whose pad the game has zeroed (a choice menu owns the pad, `:4866`) cannot be mashed; buttons per decision Q5.
   Windows the engine excludes from Triangle's fast print (flag `0x8000000`, `:4873`, `:4881`) are excluded from mashing
