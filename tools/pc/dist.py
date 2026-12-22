@@ -23,7 +23,8 @@ one must hold no PE link time (`check_link_time`);
 (2) replay its link with `-Wl,-Map` and require byte-identical output, so the map describes the shipped binary;
 (3) generate notices from that map; (4) write the platform README, including Linux's minimum glibc symbol version;
 (5) write a deterministic archive (sorted members and fixed metadata); (6) check the shared four-file allow-list,
-regular files, x86-64 ELF or PE executable, UTF-8 text, no PlayStation/disc headers and the 64 MiB member cap; no member
+regular files, x86-64 ELF or PE executable, UTF-8 text, no PlayStation/disc headers and the 64 MiB member cap; the notices file has
+a section for every component linked into that program (`missing_notices`: FSR 1 and the Vulkan headers when it holds them); no member
 of either archive holds a build path (the checkout's root and the builder's home directory, as given and resolved, read at run
 time: `build_paths`; searched as UTF-8 and, in a Windows zip, also as UTF-16LE); the Linux program's SDL3 dlopen notes
 (`.note.dlopen`, FDO dlopen metadata) list every soname of `REQUIRED_DLOPEN` (`libdecor-0.so.0`: without it GNOME/Wayland shows
@@ -63,6 +64,17 @@ ARCH = "x86_64"
 RELEASE_NAME = "Mega Man Legends"
 RELEASE_EXE = {"linux": RELEASE_NAME, "windows": RELEASE_NAME + ".exe"}
 ALLOWED = (RELEASE_NAME, "THIRD_PARTY_NOTICES.txt", "LICENSE", "README-FIRST.txt")
+
+# The notices an archive must hold (m7-winvk20a). A section is known by its title line in tools/pc/notices.py (up to a version or
+# licence choice), followed by its `Source:` line. ALWAYS: in every program we ship. BY_MARK: when the program holds that text of
+# the component's own code (tests/test_pc_dist.py proves that each text is in the source it stands for and reaches a build).
+NOTICES_ALWAYS = ("SDL 3 (Simple DirectMedia Layer)", "HIDAPI (in SDL 3)", "libchdr", "LZMA SDK", "miniz", "Zstandard", "Dear ImGui",
+                  "GCC runtime libraries")
+NOTICES_PLATFORM = {"linux": ("GNU C Library",), "windows": ("MinGW-w64 runtime",)}
+NOTICES_BY_MARK = (
+    ("FidelityFX Super Resolution 1", b"Enlarges the picture with smooth, sharpened edges instead of the Filter."),
+    ("Vulkan-Headers", b"no usable Vulkan device (%u found"),
+)
 EXECUTABLE = set(RELEASE_EXE.values())
 MAX_MEMBER = 64 << 20
 # the sonames the Linux program's SDL3 must be able to load (its `.note.dlopen` lists them), with the build host's development
@@ -479,6 +491,14 @@ def archive_members(path, windows):
                 yield ti.name, ti.isdir(), ti.isreg(), ti.mode, tar.extractfile(ti).read() if ti.isreg() else b""
 
 
+def missing_notices(platform, program, text):
+    """The components linked into `program` (bytes) whose notice section is not in the notices file `text`, by title."""
+    lines = text.splitlines()
+    titles = [a for a, b in zip(lines, lines[1:]) if b.startswith("Source: ")]
+    need = [*NOTICES_ALWAYS, *NOTICES_PLATFORM[platform], *(title for title, mark in NOTICES_BY_MARK if mark in program)]
+    return [title for title in need if not any(re.match(re.escape(title) + r"(?![A-Za-z0-9])", line) for line in titles)]
+
+
 def check_archive(path, forbidden=None):
     """The shared allow-list gate for Linux tarballs and Windows zip files; no member holds one of `forbidden` (default
     `build_paths()`; Linux m7-relpath1, Windows m7-winproof1, which also searches UTF-16LE). Returns [(mode, size, sha256, name)];
@@ -491,7 +511,7 @@ def check_archive(path, forbidden=None):
     top = path.name[:-len(suffix)]
     executable = RELEASE_EXE[platform]
     allowed = (executable, *ALLOWED[1:])
-    rows, seen = [], set()
+    rows, seen, texts = [], set(), {}
     for member, directory, regular, mode, data in archive_members(path, windows):
         if member == top:
             if not directory:
@@ -505,6 +525,7 @@ def check_archive(path, forbidden=None):
         if name in seen:
             raise Refusal(f"{member}: twice in the archive")
         seen.add(name)
+        texts[name] = data
         if name == executable:
             if windows:
                 pe = int.from_bytes(data[0x3c:0x40], "little")
@@ -531,6 +552,9 @@ def check_archive(path, forbidden=None):
     missing = [n for n in allowed if n not in seen]
     if missing:
         raise Refusal(f"missing from the archive: {', '.join(missing)}")
+    lost = missing_notices(platform, texts[executable], texts["THIRD_PARTY_NOTICES.txt"].decode("utf-8"))
+    if lost:
+        raise Refusal(f"{top}/THIRD_PARTY_NOTICES.txt: no notice for {', '.join(lost)}, which the program holds")
     return rows
 
 

@@ -3,6 +3,7 @@ classification, the notice cutting) on synthetic inputs; no build, no downloads 
 import hashlib
 import io
 import json
+import re
 import sys
 import tarfile
 from pathlib import Path
@@ -44,8 +45,14 @@ def test_sdl_notice_sources_for_native_object_suffixes(tmp_path, monkeypatch, su
 LIN, WIN = dist.RELEASE_EXE["linux"], dist.RELEASE_EXE["windows"]
 
 
+def notice(platform="linux", more=(), without=()):
+    """A notices file with the title and source line of every component a program always holds, and of `more`."""
+    titles = [t for t in (*dist.NOTICES_ALWAYS, *dist.NOTICES_PLATFORM[platform], *more) if t not in without]
+    return "".join(f"===\n{t}, a licence\nSource: somewhere\n===\n\ntext\n" for t in titles).encode()
+
+
 def good_files():
-    return {LIN: ELF, "THIRD_PARTY_NOTICES.txt": b"notices\n", "LICENSE": b"MIT\n", "README-FIRST.txt": b"hi\n"}
+    return {LIN: ELF, "THIRD_PARTY_NOTICES.txt": notice(), "LICENSE": b"MIT\n", "README-FIRST.txt": b"hi\n"}
 
 
 def write(tmp_path, files, top="mml-pc-1.0-linux-x86_64", extra=None, mode=None):
@@ -176,7 +183,7 @@ PE[88:90] = b"\x0b\x02"
 def windows_files():
     files = good_files()
     del files[LIN]
-    return dict(files, **{WIN: bytes(PE)})
+    return dict(files, **{WIN: bytes(PE), "THIRD_PARTY_NOTICES.txt": notice("windows")})
 
 
 def windows_zip(tmp_path, files):
@@ -692,3 +699,73 @@ def test_glibc_old_layout_refuses_an_unpinned_url(glibc_sources):
     write_glibc_pin(pin, GLIBC_HEADER, "https://example.org/atexit.c")
     with pytest.raises(notices.Refusal, match="cannot load bin/glibc-link-exception: .*not a pinned glibc source"):
         notices.toolchain_sections({}, "linux", None)
+
+
+# --- the notices an archive must hold (m7-winvk20a) -------------------------------------------------------------------
+
+def archive_with(tmp_path, platform, marks, text):
+    files = good_files() if platform == "linux" else windows_files()
+    files[LIN if platform == "linux" else WIN] += b"\0".join(marks)
+    files["THIRD_PARTY_NOTICES.txt"] = text
+    return (write if platform == "linux" else windows_zip)(tmp_path, files)
+
+
+BY_MARK = dict(dist.NOTICES_BY_MARK)
+
+
+@pytest.mark.parametrize("platform", ["linux", "windows"])
+@pytest.mark.parametrize("title", [*dist.NOTICES_ALWAYS, None])
+def test_check_refuses_a_missing_notice(tmp_path, platform, title):
+    title = title or dist.NOTICES_PLATFORM[platform][0]
+    with pytest.raises(dist.Refusal, match=f"no notice for {re.escape(title)}, which"):
+        dist.check_archive(archive_with(tmp_path, platform, [], notice(platform, without=[title])))
+
+
+@pytest.mark.parametrize("platform", ["linux", "windows"])
+@pytest.mark.parametrize("title", list(BY_MARK))
+def test_check_wants_the_notice_of_what_the_program_holds(tmp_path, platform, title):
+    """FSR 1 and the Vulkan headers: refused without their notice when the program holds them, not asked for when it does not."""
+    with pytest.raises(dist.Refusal, match=f"no notice for {re.escape(title)}, which"):
+        dist.check_archive(archive_with(tmp_path, platform, [BY_MARK[title]], notice(platform)))
+    dist.check_archive(archive_with(tmp_path, platform, [BY_MARK[title]], notice(platform, [title])))
+    dist.check_archive(archive_with(tmp_path, platform, [], notice(platform)))      # a 1.0 program
+
+
+def test_a_name_in_the_text_is_no_notice(tmp_path):
+    """Only a section's title line counts: not a mention, not a longer name."""
+    for text in (b"components linked: Vulkan-Headers.\n", b"Vulkan-Headersish\nSource: x\n", b"Vulkan-Headers\n"):
+        with pytest.raises(dist.Refusal, match="no notice for Vulkan-Headers"):
+            dist.check_archive(archive_with(tmp_path, "windows", [BY_MARK["Vulkan-Headers"]], notice("windows") + text))
+
+
+def test_the_check_exits_1_and_names_the_notice(tmp_path, capsys):
+    path = archive_with(tmp_path, "windows", list(BY_MARK.values()), notice("windows"))
+    assert dist.main(["--check", str(path)]) == 1
+    assert "no notice for FidelityFX Super Resolution 1, Vulkan-Headers" in capsys.readouterr().err
+
+
+def test_marks_and_titles_are_those_of_the_sources():
+    source = (dist.ROOT / "tools/pc/notices.py").read_text()
+    for title in (*dist.NOTICES_ALWAYS, *sum(dist.NOTICES_PLATFORM.values(), ()), *BY_MARK):
+        assert re.search(r'section\(\s*f?"' + re.escape(title) + r"(?![A-Za-z0-9])", source), title
+    for title, name in (("FidelityFX Super Resolution 1", "features/options/option_table.c"), ("Vulkan-Headers", "gpu/vk/vk_device.c")):
+        assert BY_MARK[title].decode() in (dist.ROOT / "src/pc" / name).read_text()
+
+
+def test_generated_notices_hold_the_vulkan_headers(tmp_path, monkeypatch):
+    """A link with the Vulkan start-up in it gets the headers' section and their name in the list of components; without it neither."""
+    import vk_sdk
+    lic = tmp_path / "sdk/licenses/Vulkan-Headers"
+    (lic / "LICENSES").mkdir(parents=True)
+    (lic / "LICENSE.md").write_text("Apache-2.0 OR MIT\n")
+    (lic / "LICENSES/MIT.txt").write_text("Permission is hereby granted\n")
+    monkeypatch.setattr(vk_sdk, "sdk_dir", lambda _: tmp_path / "sdk")
+    monkeypatch.setattr(notices, "sdl_section", lambda *_: ("", 0))
+    for name in ("chdr_sections", "imgui_sections", "toolchain_sections"):
+        monkeypatch.setattr(notices, name, lambda *_: [])
+    link = tmp_path / "x.map"
+    for member, there in (("vk_device.o", True), ("present.o", False)):
+        link.write_text(MAP.format(extra=f"build/win/libpcrt.a({member})  x.o (g)"))
+        text, _, _ = notices.generate(link, "windows", tmp_path / "sdl", tmp_path / "mingw")
+        assert ("\nVulkan-Headers (Khronos Group), used under the MIT licence" in text) == there
+        assert (", vulkan-headers." in text) == there and ("Permission is hereby granted" in text) == there

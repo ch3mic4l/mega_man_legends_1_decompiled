@@ -98,7 +98,8 @@ def test_malformed_notes_are_refused():
 def tarball(tmp_path, program):
     top = "mml-pc-1.0-linux-x86_64"
     path = tmp_path / f"{top}.tar.gz"
-    files = {dist.RELEASE_NAME: program, "THIRD_PARTY_NOTICES.txt": b"n\n", "LICENSE": b"MIT\n", "README-FIRST.txt": b"hi\n"}
+    notices = "".join(f"{title}, a licence\nSource: x\n" for title in (*dist.NOTICES_ALWAYS, *dist.NOTICES_PLATFORM["linux"]))
+    files = {dist.RELEASE_NAME: program, "THIRD_PARTY_NOTICES.txt": notices.encode(), "LICENSE": b"MIT\n", "README-FIRST.txt": b"hi\n"}
     with tarfile.open(path, "w:gz") as tar:
         d = tarfile.TarInfo(top)
         d.type = tarfile.DIRTYPE
