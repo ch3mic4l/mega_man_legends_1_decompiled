@@ -20,17 +20,17 @@ static const char *const buttons[PC_USER_BUTTONS] = {
 };
 
 typedef enum {
-    GAME, KEYBOARD, GAMEPAD, DISPLAY, AUDIO, CARDS, LAUNCHER, SECTION_COUNT,
+    GAME, KEYBOARD, GAMEPAD, DISPLAY, AUDIO, CARDS, LAUNCHER, MOUSE, SECTION_COUNT,
     UNKNOWN_SECTION
 } Section;
 
 static const char *const sections[SECTION_COUNT] = {
-    "game", "keyboard", "gamepad", "display", "audio", "cards", "launcher"
+    "game", "keyboard", "gamepad", "display", "audio", "cards", "launcher", "mouse"
 };
 
 static const char *const section_comments[SECTION_COUNT] = {
     "Game startup", "Keyboard bindings", "Gamepad bindings", "Window and rendering",
-    "Speaker output", "Memory cards", "Launcher settings and recent discs"
+    "Speaker output", "Memory cards", "Launcher settings and recent discs", "Mouse bindings and look"
 };
 
 typedef enum { NUMBER, FULLSCREEN, DISC, BINDING, FILTER, FIT, RENDERER, PATH } ValueKind;
@@ -45,6 +45,8 @@ typedef struct {
 
 #define FIELD(section, name, kind) {section, #name, kind, offsetof(PcUserConfig, name), 0, 0, 0}
 #define INTEGER(section, name, low, high, fallback) {section, #name, NUMBER, offsetof(PcUserConfig, name), low, high, fallback}
+/* A key whose name is not its member's. */
+#define NAMED(section, key, member, kind, low, high, fallback) {section, key, kind, offsetof(PcUserConfig, member), low, high, fallback}
 #define RECENT(n) {LAUNCHER, "recent" #n, PATH, offsetof(PcUserConfig, recent[n - 1]), 0, 0, 0}
 
 static const Field fields[] = {
@@ -62,12 +64,19 @@ static const Field fields[] = {
     INTEGER(CARDS, card2, 0, 1, 0),
     FIELD(CARDS, card2_path, PATH),
     INTEGER(LAUNCHER, skip, 0, 1, 0),
-    RECENT(1), RECENT(2), RECENT(3), RECENT(4), RECENT(5), RECENT(6), RECENT(7), RECENT(8)
+    RECENT(1), RECENT(2), RECENT(3), RECENT(4), RECENT(5), RECENT(6), RECENT(7), RECENT(8),
+    NAMED(KEYBOARD, "ok", keyboard_ok, BINDING, 0, 0, 0),
+    NAMED(GAMEPAD, "ok", gamepad_ok, BINDING, 0, 0, 0),
+    INTEGER(GAMEPAD, stick_sensitivity, 10, 500, 100),
+    INTEGER(GAMEPAD, stick_invert_y, 0, 1, 0),
+    NAMED(MOUSE, "ok", mouse_ok, BINDING, 0, 0, 0),
+    NAMED(MOUSE, "sensitivity", mouse_sensitivity, NUMBER, 10, 500, 100),
+    NAMED(MOUSE, "invert_y", mouse_invert_y, NUMBER, 0, 1, 0)
 };
 
 enum {
     FIXED_FIELDS = sizeof(fields) / sizeof(*fields),
-    FIELD_COUNT = FIXED_FIELDS + 2 * PC_USER_BUTTONS
+    FIELD_COUNT = FIXED_FIELDS + 3 * PC_USER_BUTTONS
 };
 
 static const char *const filters[] = {"nearest", "linear"};
@@ -81,6 +90,7 @@ void pc_user_config_init(PcUserConfig *config) {
     memset(config, 0, sizeof(*config));
     config->scale = 2;
     config->volume = 100;
+    config->mouse_sensitivity = config->stick_sensitivity = 100;
     strcpy(config->renderer, "auto");
 }
 
@@ -89,8 +99,9 @@ static Field field_at(int index) {
 
     int button = (index - FIXED_FIELDS) % PC_USER_BUTTONS;
     int pad = index >= FIXED_FIELDS + PC_USER_BUTTONS;
-    size_t offset = pad ? offsetof(PcUserConfig, gamepad) : offsetof(PcUserConfig, keyboard);
-    return (Field){pad ? GAMEPAD : KEYBOARD, buttons[button], BINDING,
+    int mouse = index >= FIXED_FIELDS + 2 * PC_USER_BUTTONS;
+    size_t offset = mouse ? offsetof(PcUserConfig, mouse) : pad ? offsetof(PcUserConfig, gamepad) : offsetof(PcUserConfig, keyboard);
+    return (Field){mouse ? MOUSE : pad ? GAMEPAD : KEYBOARD, buttons[button], BINDING,
                    offset + (size_t)button * PC_USER_BINDING_MAX, 0, 0, 0};
 }
 
@@ -331,7 +342,8 @@ static const char config_template[] =
     "[audio]\n# volume=100\n# mute=0\n\n"
     "[cards]\n# card1=\n# card2=0\n# card2_path=\n\n"
     "[launcher]\n# skip=0\n# recent1=\n# recent2=\n# recent3=\n# recent4=\n"
-    "# recent5=\n# recent6=\n# recent7=\n# recent8=\n";
+    "# recent5=\n# recent6=\n# recent7=\n# recent8=\n\n"
+    "[mouse]\n# square=left\n# sensitivity=100\n# invert_y=0\n";
 
 int pc_user_config_load(const char *path, PcUserConfig *config, int *created, char *err, size_t size) {
     FILE *file;
