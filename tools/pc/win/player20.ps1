@@ -1,17 +1,17 @@
-# The 2.0 player start on Windows (tools/pc/win/player20_run.py): the settings and memory cards beside synthetic 1.0 ones (and, with -Old, beside
+# The 2.0 player start on Windows (tools/pc/win/player20_run.py): the settings and memory cards beside synthetic 1.0 ones (and, with -Old10, beside
 # the real 1.0.1 program), and paths with a space and
 # letters outside ASCII. ASCII source: such letters are written as [char]0x.. . The current folder is the task folder; everything is written
 # under its player20\ folder, which is made anew and removed at the end. XDG_CONFIG_HOME, XDG_DATA_HOME and HOME always point there, so the
 # user's own settings and saves are never opened. Prints one "player20: NAME: ok|FAIL" line per check and a last PASS/FAIL line.
 param([string]$Exe = 'bin\pc_game.exe', [string]$Disc = 'disks\MEGAMAN_LEGENDS.chd', [string]$Card = 'cards\legacy.mcd',
-      [string]$Other = 'cards\other.mcd', [string]$Old = '')
+      [string]$Other = 'cards\other.mcd', [string]$Old10 = '')
 $ErrorActionPreference = 'Stop'
 $here = (Get-Location).Path
 $Exe = Join-Path $here $Exe
 $Disc = Join-Path $here $Disc
 $Card = Join-Path $here $Card
 $Other = Join-Path $here $Other
-if ($Old) { $Old = Join-Path $here $Old }
+if ($Old10) { $Old10 = Join-Path $here $Old10 }
 $root = Join-Path $here 'player20'
 $script:checks = 0
 $script:failures = 0
@@ -38,6 +38,7 @@ function Play([string]$dir, [string[]]$more, [bool]$chd = $true, [string]$progra
     if ($chd) { $arguments += @('--chd', $Disc) }
     $arguments += $more
     $ErrorActionPreference = 'Continue'
+    $global:LASTEXITCODE = -1        # a program that cannot be started leaves it as it is: never the previous start's 0
     $script:log = @(& $program @arguments 2>&1 | ForEach-Object { "$_" })
     return $LASTEXITCODE
 }
@@ -165,7 +166,7 @@ foreach ($word in $words) {
 }
 
 # 6. the real 1.0.1 program and this one in one home, in turn: each leaves the other's files as they were
-if ($Old) {
+if ($Old10) {      # not $Old: PowerShell's names have no case, and $old is a card path above
     $d = Case 'beside'; $data = Join-Path $d 'data\mml-pc'; $folder = Join-Path $d 'config\mml-pc'
     $mine = @((Join-Path $folder 'config.ini'), (Join-Path $data 'card1.mcd'))
     $theirs = @((Join-Path $folder 'config-2.0.ini'), (Join-Path $data 'card1-2.0.mcd'))
@@ -175,7 +176,7 @@ if ($Old) {
     }
     Copy-Item -LiteralPath $Card -Destination $mine[1]
     Settings $d @('[audio]', 'volume=60') 'config.ini'
-    $rc = Play $d @() $true $Old
+    $rc = Play $d @() $true $Old10
     Check 'beside 1.0.1: 1.0.1 starts' ($rc -eq 0 -and -not (Exists $theirs[0]) -and -not (Exists $theirs[1]))
     $before = @($mine | ForEach-Object { Hash $_ })
     $rc = Play $d @()
@@ -183,7 +184,7 @@ if ($Old) {
     Settings $d @('[audio]', 'volume=60', '[options]', 'game.fast_loading=on', '[mouse]', 'square=left')
     $rc = Play $d @()
     $after = @($theirs | ForEach-Object { Hash $_ })
-    $rc2 = Play $d @() $true $Old
+    $rc2 = Play $d @() $true $Old10
     $quiet = -not ($script:log -match 'invalid section')
     Check 'beside 1.0.1: 1.0.1 starts again, no warning about 2.0 settings' ($rc -eq 0 -and $rc2 -eq 0 -and $quiet)
     Check 'beside 1.0.1: both sets of files are unchanged' ((Same $mine $before) -and (Same $theirs $after))

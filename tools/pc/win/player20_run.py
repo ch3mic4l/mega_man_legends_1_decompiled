@@ -59,7 +59,7 @@ def main(argv=None):
             if not path.is_file() or path.read_bytes() != data:
                 path.write_bytes(data)
             inputs['bin/old10.exe'] = path
-            old = r' -Old bin\old10.exe'
+            old = r' -Old10 bin\old10.exe'
         rc, log = rr.win.step('player20', wdir, [*rr.DUMMY, r'powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File bin\player20.ps1' + old],
                               home_only=True, rerun=args.rerun, inputs=inputs, memory='2G', limit='15m')
     except (OSError, ValueError, zipfile.BadZipFile, rr.win.SetupError) as exc:

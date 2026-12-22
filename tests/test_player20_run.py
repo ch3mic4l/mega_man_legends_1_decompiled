@@ -1,5 +1,6 @@
 """tools/pc/win/player20_run.py: what it stages for the Windows step and how it judges the step's log (MJS faked)."""
 from pathlib import Path
+import re
 import sys
 import zipfile
 
@@ -44,7 +45,7 @@ def test_the_1_0_1_program_comes_from_its_archive(tmp_path, monkeypatch):
         z.writestr('mml-pc-1.0.1-windows-x86_64/LICENSE', b'x')
 
     def step(label, wdir, lines, **kw):
-        assert lines[-1].endswith(r'-File bin\player20.ps1 -Old bin\old10.exe')
+        assert lines[-1].endswith(r'-File bin\player20.ps1 -Old10 bin\old10.exe')
         assert Path(kw['inputs']['bin/old10.exe']).read_bytes() == b'MZ old'
         return 0, ['player20: PASS (1 checks, 0 failed)']
     monkeypatch.setattr(p20.rr, 'ROOT', tmp_path)
@@ -63,3 +64,15 @@ def test_the_script_never_opens_the_users_own_folders():
     for name in ('XDG_CONFIG_HOME', 'XDG_DATA_HOME', 'HOME'):
         assert f'$env:{name} = ' in text
     assert 'APPDATA' not in text and 'USERPROFILE' not in text
+
+
+def test_no_script_variable_hides_a_parameter():
+    """PowerShell's names have no case: a `$old` card path once replaced the -Old program, and the 1.0.1 checks passed without it."""
+    text = (ROOT / 'tools/pc/win/player20.ps1').read_text(encoding='ascii')
+    head = re.search(r'^param\((.*?)\)$', text, re.M | re.S).group(1)
+    params = {name.lower(): name for name in re.findall(r'\$(\w+)', head)}
+    assert set(params.values()) == {'Exe', 'Disc', 'Card', 'Other', 'Old10'}
+    code = '\n'.join(line.split('#')[0] for line in text.splitlines())
+    assert [name for name in re.findall(r'\$(\w+)', code) if name != params.get(name.lower(), name)] == []
+    play = text[text.index('function Play'):text.index('function Case')]
+    assert play.index('$global:LASTEXITCODE = -1') < play.index('& $program')
