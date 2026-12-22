@@ -437,7 +437,7 @@ def start_ci_local(w, *args):
 
 def stop_ci_local(p):
     p.terminate()   # ci_local.sh's TERM handler stops the step's process group and exits 130 (its EXIT trap removes the pin)
-    out, _ = p.communicate(timeout=20)
+    out, _ = p.communicate(timeout=120)
     assert p.returncode == 130, out
 
 

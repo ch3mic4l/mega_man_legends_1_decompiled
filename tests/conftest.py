@@ -1,5 +1,13 @@
-"""Opt in only the pre-retirement fake-farm protocol suites."""
+"""Opt in only the pre-retirement fake-farm protocol suites; no core dumps from the programs the tests crash."""
+import resource
+
 import pytest
+
+# Several tests crash a child on purpose (SIGSEGV, abort()) with the checkout as its working directory. Where the kernel's core_pattern is a
+# plain file name and the job's core limit is not 0, each crash leaves a `core.PID` in the repository root, and a test that inventories the
+# tree at that moment sees it: tools/rename.py's real-tree dry run refused with exit 2 (m7-flaketest1). Set at import, so every test's
+# children inherit it, in each xdist worker too.
+resource.setrlimit(resource.RLIMIT_CORE, (0, resource.getrlimit(resource.RLIMIT_CORE)[1]))
 
 
 @pytest.fixture(autouse=True)
