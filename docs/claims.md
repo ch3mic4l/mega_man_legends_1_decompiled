@@ -1043,6 +1043,8 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-flowfollow1 r1: `docs/claims.md` (own row), `tools/flowreport.py`, `tests/test_flowreport.py`; local test: lane tip (orchestrator) | live |
 | lane4 | m7-flowfollow1 r1: `docs/claims.md` (own row), `tools/flowreport.py`, `tests/test_flowreport.py`; local test: lane tip (orchestrator) | released |
 | lane4 | m7-mkbriefrules1 r1: `docs/claims.md` (own row), `tools/orch/mkbrief.py`, `tests/test_mkbrief.py`; local test: lane tip (orchestrator) | live |
+| lane4 | m7-rowproofp3a r1: tools/rowproof.py, tests/test_rowproof.py | released |
+| lane4 | m7-flowfollow1fix1 r1: `docs/claims.md` (own row), `tools/flowreport.py`, `tests/test_flowreport.py`; local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
