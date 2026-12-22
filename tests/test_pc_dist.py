@@ -631,6 +631,26 @@ def test_the_version_is_the_list_s_and_the_program_s(monkeypatch):
             dist.check_label(other, "pc_game", listed)
 
 
+def test_a_git_that_fails_is_no_clean_tree(monkeypatch):
+    """Each git call of version_info alone fails: refused, never read as "no changes" or "no tag"; two tags on HEAD are refused too."""
+    from types import SimpleNamespace
+    answers = {"rev-parse": "0123456789abcdef0123456789abcdef01234567", "status": "", "tag": "v9.8-linux"}
+
+    def fake(cmd, broken=None):
+        return SimpleNamespace(returncode=128 * (cmd[1] == broken), stdout="" if cmd[1] == broken else answers[cmd[1]] + "\n", stderr="fatal: no")
+    monkeypatch.setattr(dist, "run", fake)
+    assert dist.version_info(None)[0] == "9.8"
+    for broken in answers:
+        monkeypatch.setattr(dist, "run", lambda cmd, broken=broken: fake(cmd, broken))
+        with pytest.raises(dist.Refusal, match=f"git {broken} failed: fatal: no"):
+            dist.version_info(None)
+    monkeypatch.setattr(dist, "run", fake)
+    answers["tag"] = "v9.8-linux\nv9.9-linux"
+    with pytest.raises(dist.Refusal, match="several v.*-linux tags"):
+        dist.version_info(None)
+    assert dist.version_info("9.9")[0] == "9.9"
+
+
 def test_readmes_say_what_the_build_is_and_holds():
     version, rows = dist.version20.load()
     features = dist.version20.feature_text(rows)

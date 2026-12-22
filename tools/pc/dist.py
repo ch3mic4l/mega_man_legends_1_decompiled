@@ -447,16 +447,20 @@ def run(cmd, **kw):
 
 def git(*args):
     r = run(["git", *args])
-    return r.stdout.strip() if r.returncode == 0 else ""
+    if r.returncode != 0:                           # an empty answer would read as "no changes" or "no tag"
+        raise Refusal(f"git {args[0]} failed: {r.stderr.strip()[-300:]}")
+    return r.stdout.strip()
 
 
 def version_info(explicit, platform=PLATFORM):
     sha = git("rev-parse", "HEAD")
     dirty = bool(git("status", "--porcelain", "--untracked-files=no"))
-    tag = git("describe", "--tags", "--exact-match", "--match", f"v*-{platform}", "HEAD")
+    tag = git("tag", "--points-at", "HEAD", "--list", f"v*-{platform}")
     warnings = []
     if explicit:
         version = explicit
+    elif "\n" in tag:
+        raise Refusal(f"HEAD has several v*-{platform} tags ({', '.join(tag.split())}): name one with --version")
     elif tag:
         version = re.sub(rf"^v|-{platform}$", "", tag)
     else:
@@ -603,7 +607,8 @@ def read_tar(raw):
     return members
 
 
-SECTION_RE = re.compile(rf"^{notices.RULE}\n([^\n]+)\nSource: [^\n]+\n{notices.RULE}\n\n", re.M)
+# `\Z`: the last section may have no text, and must still be seen as a section
+SECTION_RE = re.compile(rf"^{notices.RULE}\n([^\n]+)\nSource: [^\n]+\n{notices.RULE}\n(?:\n|\Z)", re.M)
 
 
 def notice_problems(platform, program, text):
@@ -792,7 +797,7 @@ def main(argv=None):
         }
         top = f"mml-pc-{version}-{platform}-{ARCH}"
         archive = a.out / (top + (".zip" if platform == "windows" else ".tar.gz"))
-        mtime = int(git("log", "-1", "--format=%ct") or 0)
+        mtime = int(git("log", "-1", "--format=%ct"))
         (build_zip if platform == "windows" else build_archive)(archive, top, files, mtime)
         print(f"dist: wrote {archive.relative_to(ROOT) if archive.resolve().is_relative_to(ROOT) else archive} "
               f"(version {version}, revision {revision}, platform {platform})")
