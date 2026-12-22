@@ -19,6 +19,7 @@ def test_start_menu_save(tmp_path):
     for hooks in (False, True):
         objects = []
         for unit in ("src/main/collide_moji_hud", "src/main/start_menu", "src/main/memcard_save",
+                     "src/main/camera", "src/main/stage_record_level",
                      "src/pc/features/options/option_table", "src/pc/features/start_menu_save", "src/pc/runtime/ps1ram", "tests/start_menu_save"):
             src = ROOT / (unit + ".c")
             obj = tmp_path / (unit.replace("/", "_") + ".o")
@@ -28,7 +29,7 @@ def test_start_menu_save(tmp_path):
                 src.write_text("".join(s for s in lines if "PC_HOOK(save_" not in s))
             run(*flags, "-c", src, "-o", obj)
             if unit.startswith("src/main"):
-                for name in ("Start_status_strip_draw", "Save_encode_title_glyphs", "Save_header_build",
+                for name in ("Card_screen_step", "Start_status_strip_draw", "Save_encode_title_glyphs", "Save_header_build",
                              *(f"Buster_sort_parts_by_stat{i}" for i in range(1, 5))):
                     run("objcopy", "--weaken-symbol=" + name, obj)
             objects.append(obj)
@@ -46,6 +47,22 @@ def test_start_menu_save(tmp_path):
         traces.append(run(exe))
         if hooks:
             run(exe, "on")
+            feature = ROOT / "src/pc/features/start_menu_save.c"
+            for store, failure in [
+                    ("idx[0].node = node;", "idx[0].node == 0"),
+                    ("memcpy(Stage_choice_words, choices, sizeof choices);", "memcmp(choices,"),
+                    ("memcpy(Game_work + 0x28, totals, sizeof totals);", "memcmp(totals,"),
+                    ("memcpy(Game_work + 0x66, counts, sizeof counts);", "memcmp(counts,")]:
+                source = feature.read_text()
+                assert source.count(store) == 1
+                mutant = tmp_path / feature.name
+                mutant.write_text(source.replace(store, ""))
+                run(*flags, "-iquote", feature.parent, "-c", mutant,
+                    "-o", tmp_path / "src_pc_features_start_menu_save.o")
+                run(*flags, "-Wl,--gc-sections", *objects, *aliases, "-o", exe)
+                result = subprocess.run([exe, "on"], cwd=tmp_path, capture_output=True)
+                assert result.returncode == -6 and failure.encode() in result.stderr, result.stderr
+                print("Downtown caught omitted", store)
     assert traces[0] and traces[0] == traces[1]
 
 
@@ -185,6 +202,7 @@ def compare_visit(log, visits=1):
     opened, ready = worlds(log, "open"), worlds(log, "ready")
     assert len(opened) == visits + 1 and len(ready) == visits, (opened, ready)
     for original, a, held, b in zip(opened, before, ready, after):
+        assert "sentinel" in held
         assert held == b, {k: (v, b[k]) for k, v in held.items() if v != b[k]}
         # START toggles bit 0 of occupied slots' byte 6 (Pool_apply_hold_flags).
         # Check every byte against the records before START applied the effect.
