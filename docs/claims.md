@@ -1042,6 +1042,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane9 | m7-interpkeys20afix1 r1: tests/interp_keys.c tests/interp_keys_game.py tests/test_interp_keys.py src/main/world_draw.c src/pc/features/interp/keys.c docs/design-2.0/interpolation.md; local test: lane tip (orchestrator) | live |
 | lane9 | m7-interpkeys20afix1 r1: tests/interp_keys.c tests/interp_keys_game.py tests/test_interp_keys.py src/main/world_draw.c src/pc/features/interp/keys.c docs/design-2.0/interpolation.md; local test: lane tip (orchestrator) | released |
 | lane9 | m7-interpkeys20afix2 r1: tests/interp_keys.c tests/interp_keys_game.py tests/test_interp_keys.py docs/design-2.0/interpolation.md; local test: lane tip (orchestrator) | live |
+| lane9 | m7-interpkeys20afix2 r1: tests/interp_keys.c tests/interp_keys_game.py tests/test_interp_keys.py docs/design-2.0/interpolation.md; local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
