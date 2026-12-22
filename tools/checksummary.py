@@ -136,16 +136,19 @@ def task_key(task):
 
 
 def _output_name(key, check, label, *, legacy=False):
-    slug = re.sub(r"[^A-Za-z0-9]+", "-", check).strip("-")
     tail = f"-{label}.txt" if label else ".txt"
+    if not legacy:
+        if not check or len(check.splitlines()) != 1 or check != check.strip() or "\0" in check:
+            raise ValueError("expected a nonempty, single-line check name without surrounding whitespace")
+        if label not in (None, "", "base", "tip"):
+            raise ValueError("expected a base or tip label")
+        # Summary matching reduces test paths to basenames. Keep the full
+        # paths for storage so different directories cannot overwrite each other.
+        if "/" not in check:
+            check = check_name(check)
+    slug = re.sub(r"[^A-Za-z0-9]+", "-", check).strip("-")
     if legacy:
         return filenames.cap(f"{key}-{slug}", tail, limit=filenames.LEGACY_CAP)
-    if not check.strip() or len(check.splitlines()) != 1 or check != check.strip() or "\0" in check:
-        raise ValueError("expected a nonempty, single-line check name without surrounding whitespace")
-    if label not in (None, "", "base", "tip"):
-        raise ValueError("expected a base or tip label")
-    # Preserve simple check names. A lossy slug must include the ORIGINAL
-    # spelling, even when short (a_b, a.b and a-b have the same slug).
     stem = f"{key}-{slug or 'check'}"
     if check.isascii() and (check.isalnum() or check in ("git diff --check", "make hygiene") or check in {kind for kind, _, _ in SUMMARY_PATTERNS}):
         return filenames.cap(stem, tail)
@@ -506,18 +509,29 @@ def label_of(name, rev, rng, tree):
     return runs.pop() if len(runs) == 1 else None
 
 
+def record_prefixes(task):
+    """Current and historical record prefixes, including the separator."""
+    stem = task_stem(task)
+    return tuple(key + "-" for key in (task_key(task), filenames.cap(stem, limit=160), stem))
+
+
 def retained_files(tree, task, report_text=None):
     """The task's retained outputs: `.team/<task>-*.txt|log|out` in the tree (not its brief, report or review; a long task by its
     task_key, and by the two names its records had before it) and every `.team/` file the report names."""
     stem, key = task_stem(task), task_key(task)
-    old_key = filenames.cap(stem, limit=160)
+    prefixes = record_prefixes(task)
     team = Path(tree) / ".team"
     out = []
     if team.is_dir():
         for p in sorted(team.iterdir()):
             if p.suffix in (".txt", ".log", ".out") and p.is_file() and (
-                    p.name.startswith((key + "-", old_key + "-", stem + "-")) or key != stem and cut_stem_record(p, stem)):
+                    p.name.startswith(prefixes) or key != stem and cut_stem_record(p, stem)):
                 out.append(p)
+    return with_report_files(tree, out, report_text)
+
+
+def with_report_files(tree, files, report_text):
+    out = list(files)
     for m in re.finditer(r"(?<![\w/.-])((?:~|/)?[\w./~-]*\.team/[\w./-]+\.(?:txt|log|out))", report_text or ""):
         p = m.group(1).rstrip(".")
         q = pathroot.expand(p) if p.startswith(("/", "~")) else Path(tree) / p
@@ -594,7 +608,13 @@ def cmd_run(a):
     if not words:
         print("checksummary: run: no command after --", file=sys.stderr)
         return 2
-    check = check_name(a.check or kind_of_command(words))
+    supplied = a.check if a.check is not None else kind_of_command(words)
+    try:
+        out = record_path(tree, a.task, supplied, a.label)
+    except ValueError as e:
+        print(f"checksummary: run: {e}; command not started", file=sys.stderr)
+        return 2
+    check = check_name(supplied)
     head = git(tree, "rev-parse", "HEAD")
     rev = head
     if "--head" in words and words.index("--head") + 1 < len(words):
@@ -624,7 +644,6 @@ def cmd_run(a):
         except OSError as e:
             output, status = f"checksummary: cannot run {words[0]}: {e}\n", 127
     secs = time.time() - t0
-    out = tree / ".team" / output_name(a.task, a.check or check, a.label)
     out.parent.mkdir(exist_ok=True)
     head_lines = [HEADER, f"# check: {check}", f"# input: {a.check or check}", f"# task: {a.task}", f"# label: {a.label or ''}", f"# command: {shlex.join(words)}", f"# cwd: {tree}",
                   f"# head: {head or ''}", f"# rev: {rev or ''}", f"# range: {'..'.join(span) if span else ''}",
@@ -726,6 +745,10 @@ def cmd_record(a):
     tree = Path(a.tree).resolve()
     jid = a.mjs_job
     refuse = lambda why: (print(f"checksummary: record: {why}; nothing recorded", file=sys.stderr), 2)[1]
+    try:
+        record_path(tree, a.task, a.check, a.label)
+    except ValueError as e:
+        return refuse(e)
     job = mjs_job(jid)
     if job is None:
         return refuse(f"the mjs client names no job {jid} (`mjs status {jid} --json`, `mjs ls -a --json`)")
@@ -756,7 +779,7 @@ def cmd_record(a):
 
 
 def record_path(tree, task, check, label=None):
-    """The record file of CHECK (original spelling) for TASK: `.team/<stem>-<check>[-<label>].txt` in TREE."""
+    """The shared record file for CHECK and its aliases in TREE."""
     return Path(tree) / ".team" / output_name(task, check, label)
 
 
@@ -788,7 +811,10 @@ def write_record(tree, task, check_arg, job, log, rev, rev_from, label=None, tai
         isinstance(job.get("started"), (int, float)) else None
     cmd = job.get("cmd") or (shlex.join(map(str, job["argv"])) if isinstance(job.get("argv"), list) else "")
     one = lambda v: " ".join(str(v).split())
-    out = record_path(tree, task, check_arg, label)
+    try:
+        out = record_path(tree, task, check_arg, label)
+    except ValueError as e:
+        return refuse(e)
     out.parent.mkdir(exist_ok=True)
     head_lines = [HEADER, f"# check: {check}", f"# input: {check_arg}", f"# task: {task}", f"# label: {label or ''}", f"# command: {one(cmd)}",
                   f"# cwd: {one(job.get('cwd') or '')}", f"# head: {head}", f"# rev: {rev}", "# range: ",
@@ -930,7 +956,9 @@ def cmd_summary(a):
         m = re.search(r"review range[^\n]*?`?([0-9A-Za-z_./^~-]+)\.\.([0-9A-Za-z_./^~-]+?)`?(?=[\s.,;)`]|$)", report_text, re.I)
         if m:
             rng = (m.group(1), m.group(2))
-    files = retained_files(tree, a.task, report_text)
+    retained = retained_files(tree, a.task)
+    own_files = set(retained)
+    files = with_report_files(tree, retained, report_text)
     outs = [parse_output(p, p.read_text(errors="replace"), tree, rng) for p in files]
     outs = [o for o in outs if o["kind"]]
     head = git(tree, "rev-parse", "HEAD")
@@ -978,7 +1006,7 @@ def cmd_summary(a):
                 print(canonical(o, tree))
     for o in outs:
         if o["path"] not in shown:
-            own = Path(o["path"]).name.startswith(stem + "-")
+            own = Path(o["path"]) in own_files
             print(canonical(o, tree) + ("" if own else " (another task's output, named in the report)")
                   + ("" if brief_text is None else " (not a check the brief names)"))
     if not outs and brief_text is None:
