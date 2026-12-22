@@ -2337,6 +2337,9 @@ it along its edges, RCAS sharpens the result (0.25 stops under the full strength
   calls it once, after clearing the window and before anything drawn over the picture; when it draws nothing, the plain picture is drawn.
 * **What it draws.** The texture has the size of the picture in the window (`[display] fit` decides it) and is drawn one pixel to one. A
   picture that comes again, as each of the game's 30 a second does, is not filtered again. A window no larger than the picture shows it plain.
+* **Cost** of presenting one new picture with the software renderer, 8 threads on a shared EPYC 7702P server (MJS 261221-170250-c11e9b;
+  one present each, off / on): 1440x1080 1.4 / 20.8 ms, 2880x2160 5.4 / 55.2 ms. A new picture comes every 33 ms at best, so 4K is too slow
+  on such a processor.
 * **When it cannot run.** Without the memory or a texture of that size, the plain picture is shown, the option's row says `Not possible at this
   window size`, and the next change of size tries again.
 * **Text and menus** are filtered with the rest: only the finished picture exists here. Keeping them pixel-sharp (GPU-Q2) needs the
