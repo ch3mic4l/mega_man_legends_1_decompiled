@@ -100,6 +100,31 @@ def test_report_names_the_runs(tmp_path, capsys):
     assert "3-5" not in capsys.readouterr().out
 
 
+def test_report_names_two_pictures_taking_turns(tmp_path, capsys):
+    row = "\t".join(["P", "{0}", "12+{0}", *["0"] * 7, "-", *["0"] * 17, ",".join(["0"] * 14)])
+    lines = [flicker_report.HEADER] + [row.format(p) for p in range(1, 41)]
+
+    def moved(back, out, px):
+        lines.append(f"F\t{back}\t{out}\t{px}\tmoved\tcover\tmoved\t0,0-9,9\tmodel:1:2c:0,0-1,1\tobject:2:2c:0,0-1,1")
+
+    for p in range(5, 13):          # two pictures by turns
+        moved(p, p - 1, 15000)
+        moved(p, p - 1, 9000)
+    for p in range(20, 28):         # too small a part of the picture
+        moved(p, p - 1, 300)
+    for p in range(30, 38):         # back after three passes: something passes by
+        moved(p, p - 3, 30000)
+    moved(39, 38, 30000)            # once only
+    log = tmp_path / "f.tsv"
+    log.write_text("\n".join(lines) + "\n")
+    assert flicker_report.main([str(log)]) == 0
+    out = capsys.readouterr().out
+    assert [x.split(",")[0] for x in out.splitlines() if x.startswith("alternating")] == ["alternating 5-12 (cd:12+5 to cd:12+12)"]
+    assert "24000 px a pass" in out and "model:1:2c:0,0-1,1 | object:2:2c:0,0-1,1" in out
+    assert flicker_report.main([str(log), "--swap-px", "24001"]) == 0
+    assert "alternating" not in capsys.readouterr().out
+
+
 @pytest.mark.skipif(not GAME.is_file(), reason="make pc first")
 @pytest.mark.parametrize("args,message", [
     (["--flicker-passes", "1:5"], "--flicker-passes needs --flicker-log"),

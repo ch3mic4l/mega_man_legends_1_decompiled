@@ -2,10 +2,12 @@
 """Sums up a flicker capture (`pc_game --flicker-log FILE`; docs/pc-port.md, "Flicker capture").
 
     .venv/bin/python tools/pc/flicker_report.py LOG [--passes FIRST:LAST] [--gap 12] [--min-px 100] [--top 5]
+                                                 [--swap-px 20000] [--swap-passes 4]
 
 One block per run of flicker: passes with a patch that changed and came back, at most --gap passes apart. Each names its passes, the moments
 (cd:N+K), the pixels by cause, and the --top patches by pixels: what was there, what stood there instead, the box. `moved` patches (something
-that passed by) are motion, not flicker, and are left out. The last block sums the counts of all passes read. The log holds counts, texture
+that passed by) are motion, not flicker, and are left out, with one exception: where at least --swap-px pixels of them came back after exactly
+one pass, --swap-passes passes in a row or more, two pictures take turns, and an `alternating` block names the span. The last block sums the counts of all passes read. The log holds counts, texture
 coordinates and record addresses, no picture; it stays under build/ all the same.
 Exit 0; 2 when LOG is not such a log."""
 import argparse
@@ -74,6 +76,23 @@ def runs(log, first, last, gap, min_px):
     return out
 
 
+def alternating(log, first, last, swap_px, swap_passes):
+    """[first pass, last pass, pixels, {(was, instead): pixels}] of each span whose pictures take turns: `moved` patches back after one pass."""
+    px, pairs = Counter(), defaultdict(Counter)
+    for f in log.flicks:
+        if f.cause == "moved" and f.back - f.out == 1 and first <= f.back <= last:
+            px[f.back] += f.px
+            pairs[f.back][tuple(sorted((f.was, f.instead)))] += f.px
+    spans = []
+    for p in sorted(k for k, v in px.items() if v >= swap_px):
+        if not spans or p != spans[-1][1] + 1:
+            spans.append([p, p, 0, Counter()])
+        spans[-1][1] = p
+        spans[-1][2] += px[p]
+        spans[-1][3].update(pairs[p])
+    return [s for s in spans if s[1] - s[0] + 1 >= swap_passes]
+
+
 def show(s, top):
     print("  counts: " + " ".join(f"{k}={v}" for k, v in s["counts"].items() if v) + "; buffers: "
           + (" ".join(f"{k}x{v}" for k, v in sorted(s["timing"].items())) or "in step"))
@@ -89,6 +108,8 @@ def main(argv=None):
     ap.add_argument("--gap", type=int, default=12)
     ap.add_argument("--min-px", type=int, default=100)
     ap.add_argument("--top", type=int, default=5)
+    ap.add_argument("--swap-px", type=int, default=20000)
+    ap.add_argument("--swap-passes", type=int, default=4)
     a = ap.parse_args(argv)
     first, last = map(int, a.passes.split(":"))
     try:
@@ -102,6 +123,10 @@ def main(argv=None):
         n = len({f.back for f in log.flicks if x <= f.back <= y and f.cause != "moved"})
         print(f"passes {x}-{y} (cd:{moment.get(x, '?')} to cd:{moment.get(y, '?')}), {n} with flicker")
         show(s, a.top)
+    for x, y, px, pairs in alternating(log, first, last, a.swap_px, a.swap_passes):
+        print(f"alternating {x}-{y} (cd:{moment.get(x, '?')} to cd:{moment.get(y, '?')}), {px // (y - x + 1)} px a pass")
+        for (was, instead), n in pairs.most_common(a.top):
+            print(f"  {n:8} px: {was} | {instead}")
     s = summarise(log, first, last)
     print(f"all {s['passes']} passes read")
     show(s, 0)

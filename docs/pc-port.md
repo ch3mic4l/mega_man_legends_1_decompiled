@@ -2624,7 +2624,8 @@ within 8 passes, and why. `tools/pc/flicker_report.py FILE` sums a log up. Not t
 - **`F` line, one per patch of 24 pixels or more** that came back: the passes, pixels, cause, box, what was there and what stood there instead
   (`kind:id:command:texture box`; a tile's id is its cell, any other the record's PS1 address). The causes are listed in `flickcap.h`.
 - **Limits:** a packet is named after the last source reported before it, so what an overlay draws with its own code carries the id of a map model or
-  object before it. `moved` is motion, not flicker, and the report leaves it out. A cause is that of the change in the drawing, not a judgement
+  object before it. `moved` is motion, not flicker, and the report leaves it out, unless most of the picture is back after exactly one pass, pass after pass:
+  then two pictures take turns, and the report names the span (`alternating`). A cause is that of the change in the drawing, not a judgement
   that it is a fault: blinking lights and an actor's invulnerability blink show up too (`shade`, `srcgone`). At most four layers a pixel are
   known, so `cover` can hide an order swap deeper down.
 
