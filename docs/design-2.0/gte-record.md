@@ -132,3 +132,57 @@ seq 0 30 | xargs -P4 -n1 bash -eo pipefail -c '
     grep -aq "^P1 " "build/pc/rt/ss$1.log"
 ' _
 ```
+
+## First sample
+
+MJS 261221-192627-63d2e3 at ecf2b1c888 ran the block above. The full
+2 MiB FNV-1a hash at the stage 0 frame limit was `3bc4e172` both off and
+on. The synthetic fixture also compares every byte. The two benchmark
+pairs took 65.37 → 94.66 and 66.15 → 94.59 µs per synthetic frame
+(+29.29 and +28.44 µs). This measures projection and stores only.
+
+Each row uses the matching route and observed stage at 12,000 frames.
+Repeated startup rows from other routes are excluded. Stage 1 has the
+same counts during other routes' startup, so its sample alone tells us
+little about gameplay. Routes 10 and 17 reached the named stage at exit
+but emitted polygons only under stages 0 and 1.
+
+| Stage | Address and word hits | Submitted vertices | Miss groups (hex) |
+| ---: | ---: | ---: | --- |
+| 0 | 8015699 | 12602475 | 24 28 2C 38 |
+| 1 | 0 | 3301269 | 24 2C 38 |
+| 2 | 3499478 | 3500102 | 2C |
+| 3 | 8940969 | 25877037 | 24 28 2C 38 |
+| 4 | 3567213 | 3845533 | 2C |
+| 5 | 3470542 | 3471166 | 2C |
+| 6 | 2042712 | 24589452 | 24 2C |
+| 7 | 3504001 | 3866285 | 2C |
+| 8 | 3553924 | 3831204 | 2C |
+| 9 | 3484379 | 4147931 | 28 2C 38 |
+| 10 | — | 0 | no sample |
+| 11 | 3512021 | 3875137 | 2C |
+| 12 | 3569261 | 3847741 | 2C |
+| 13 | 3565168 | 3843328 | 2C |
+| 14 | 3517512 | 3933372 | 28 2C 38 |
+| 15 | 3569772 | 3848292 | 2C |
+| 16 | 3574886 | 3853806 | 2C |
+| 17 | — | 0 | no sample |
+| 18 | 9083046 | 17454802 | 24 2C |
+| 19 | 3479932 | 3895072 | 28 2C 38 |
+| 20 | 6644394 | 7143942 | 28 2C 38 |
+| 21 | 13441574 | 13721094 | 2C |
+| 22 | 3574375 | 3853255 | 2C |
+| 23 | 3479431 | 3839167 | 2C |
+| 24 | 3575397 | 3854357 | 2C |
+| 25 | 3543696 | 3820176 | 2C |
+| 26 | 3469889 | 3939021 | 28 2C 38 |
+| 27 | 5049616 | 8006438 | 24 2C |
+| 28 | 3572842 | 3851602 | 2C |
+| 29 | 8926264 | 15848418 | 24 28 2C 38 |
+| 30 | 3572842 | 3851602 | 2C |
+
+For P5, start with stage 6. Its 4,189,644 missed triangle vertices
+(24) and 18,357,096 missed quad vertices (2C) make it a useful place
+to measure propagation through the textured split writers listed above.
+The tap sees the final packet only. Confirm attribution with counters at
+the copy sites before assigning a fraction of misses to any one writer.
