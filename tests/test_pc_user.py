@@ -651,7 +651,6 @@ def test_player_volume_and_mute_preserve_ramhash_and_wav(disc, player_env, tmp_p
 
 
 OLD_PATH_STUB = r'''
-#define PC_OLD_PATH_TEST
 #include "old_path.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -707,7 +706,7 @@ def test_old_path_choice(tmp_path):
 #include "old_path.h"
 #include <assert.h>
 int main(void) {
-    enum { NO = PC_PATH_MISSING, YES = PC_PATH_THERE, WHO = PC_PATH_UNKNOWN };
+    const PcPathThere NO = PC_PATH_MISSING, YES = PC_PATH_THERE, WHO = PC_PATH_UNKNOWN;
     const char *both = "\xC3\xA9", *old = "\xE9";
     assert(pc_old_path_pick("plain", 1252, 1, YES, YES) == PC_OLD_PATH_SAME);
     assert(pc_old_path_pick(both, PC_PAGE_NONE, 1, YES, YES) == PC_OLD_PATH_SAME);
