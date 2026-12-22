@@ -588,6 +588,13 @@ static void on_sound_event(int acc, int seq, u32 tick, u8 status, u8 a, u8 b) {
     }
 }
 
+/* Interactive play needs load boundaries and glyph updates even without a script. */
+static void on_feature_pass(const PcPassEvent *ev) {
+    (void)ev;
+    pc_fast_loading_pass(Game_work[0], Game_stage);
+    pc_glyph_refresh();
+}
+
 /* the input observer, once per top of the frame loop, before the frontend's: the scripted presses and the state trace */
 static void on_input_pass(const PcPassEvent *ev) {
     static s8 last_stage = 127;
@@ -596,8 +603,7 @@ static void on_input_pass(const PcPassEvent *ev) {
     int changed = 0;
     u16 mask = 0;
 
-    pc_fast_loading_pass(Game_work[0], Game_stage);
-    pc_glyph_refresh();
+    on_feature_pass(ev);
     if (saves_done < nsaves && pc_moment_met(&saves[saves_done].moment, ev)) {
         save_now(ev);
     }
@@ -1529,8 +1535,11 @@ int main(int argc, char **argv) {
     if (have_jev && pc_jev_start(&jev, PC_DATA_ROOT, err, sizeof(err)) != 0) {
         return setup_error("--jev-log", err);
     }
-    /* Observe even with no scripts so a runtime option change can take effect at the next load. */
-    pc_hooks_set_input_observer(on_input_pass);
+    if (pc_pad_script_count() != 0 || trace_state || nsaves != 0 || have_state_at || have_support_at || have_jev) {
+        pc_hooks_set_input_observer(on_input_pass);
+    } else {
+        pc_hooks_set_input_observer(on_feature_pass);
+    }
     if (pc_pad_phase_active()) {
         pc_hooks_set_pads_update(pc_pad_phase_before_sample);
     }
