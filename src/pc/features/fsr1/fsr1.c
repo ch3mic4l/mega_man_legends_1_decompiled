@@ -364,7 +364,7 @@ static void rcas_row(const PcFsr1 *f, const float *above, const float *row, cons
         for (c = 0; c < 3; c++) {
             word = (word << 8) | byte_of((lobe * up[c] + lobe * left[c] + lobe * below[c] + lobe * right[c] + here[c]) * scale);
         }
-        word |= 0xFF000000u;
+        word |= 0xFFu << 24; /* opaque */
         memcpy(out + (size_t)x * 4, &word, (size_t)count * 4);
     }
 }
