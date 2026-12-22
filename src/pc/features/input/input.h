@@ -39,10 +39,13 @@ void pc_input_pass(void);
  * count) plus the right stick's rate (100 %: up to 0x48 a pass, the game's own fastest turn). Fractions are carried to the next pass. */
 s32 pc_input_look_x(void);
 s32 pc_input_look_y(void);
+/* 1 while the mouse is what looks: the last pass with any look had mouse motion; 0 after a pass the right stick moved alone, and before any. */
+int pc_input_look_mouse(void);
 
 /* OK: the key, pad button and mouse button bound to `ok`. By default those bound to Cross, and the left mouse button.
  * A mouse button bound to OK (the left one by default) counts only when it goes down while a text box or a menu is up: in play it fires.
  * While the window has no focus every action, look too, is neutral, and what went down then is no press later; a button still held is held.
+ * A wheel bound to OK or to Cross counts for OK only what it is turned with the focus: a part of a notch turned without it is forgotten.
  * pressed: went down since the last pass, however short; held: pressed or still down. */
 int pc_input_ok_held(void);
 int pc_input_ok_pressed(void);
