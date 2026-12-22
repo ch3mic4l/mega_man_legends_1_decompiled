@@ -27,6 +27,7 @@ ALLOWED = {
     ("tools/pc/callmap.py", "read_leg"): (2, "a call-map leg table"),
     ("tools/pc/callmap.py", "read_table"): (2, "a call-map table"),
     ("tools/pc/pc_farm_build.py", "read_receipt"): (1, "a build receipt"),
+    ("tools/pc/optionpairs.py", "listed"): (1, "pc_game --list-options output"),
     ("tools/servbot_status.py", "runner_line"): (1, "tools/runner_hosts.py output"),
     ("tools/trace_report.py", "parse_log"): (1, "a trace log"),
     ("tests/test_autodecomp_farm.py", "test_main_writes_the_table_and_the_nearmisses"): (3, "autodecomp's tables"),
