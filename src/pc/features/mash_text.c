@@ -29,13 +29,25 @@ void pc_hook_mash_input(unsigned held, unsigned edge) {
         --quiet_needed;
 }
 
+/* Include parser skips (even when the draw handler formats a field),
+ * text calls, returns and branches. Leave choice setup/answers, entries
+ * and requests for other windows to the menu. Exclude branches that
+ * set a timer (B5), change flags or lists (C7/CA/CF/D4), patch text
+ * (E1/E7) or roll a random number (D5), plus other game actions,
+ * window setup, effects and subcommands that can yield.
+ * Only an already running text wait can be shortened separately below. */
 static int printing(unsigned op) {
     if (op < 0x84)
         return 1;
     switch (op) {
     case 0x86: case 0xaf: /* line breaks */
     case 0x89: case 0x8a: case 0x8e: /* colour, speed and sound */
-    case 0x9a: case 0x9b: /* scenario flags */
+    case 0x90: case 0x91: case 0xc1: case 0xc9: case 0xd0: case 0xda: case 0xe0: /* call/return */
+    case 0x9a: case 0x9b: case 0x9c: /* scenario flags */
+    case 0xbf: case 0xc2: case 0xc3: case 0xeb: /* fixed, count, funds and fade branches */
+    case 0xa0: case 0xae: case 0xb0: case 0xdb: case 0xed: /* position and shade */
+    case 0xc0: case 0xc5: case 0xc6: case 0xcd: case 0xd3: /* inline fields */
+    case 0xb6: case 0xd6: case 0xde: case 0xe3: case 0xe5: /* parser skips, drawn by the list */
     case 0xa1: case 0xa2: /* glyph sound control */
     case 0xc8: case 0xd2: /* zenny */
         return 1;
@@ -52,6 +64,11 @@ PcMashPass pc_mash_begin(void *window) {
 
     unsigned op = *PS1_P(u8, slot->w6C);
     int finish = printing(op);
+    /* A list can restart its description every draw. Until the parser
+     * has advanced, the edge belongs to the menu. An initialized wait
+     * can already be running at the start of a voiced message. */
+    if (finish && slot->w6C == slot->w48)
+        return normal;
     if (!finish) {
         if (!(slot->flags & 0x01000000) || slot->cnt <= 0)
             return normal;

@@ -1270,6 +1270,7 @@ static void mash_prompt(u8 op, int move) {
         wr8(0x8d028 + i, 1 + i);
     wr8(0x8d0ac, 1);
     wr8(0x8d0ad, 2);
+    r->w6C++; /* first glyph already printed */
     mash_frame(0x4000, 0x4000);
     FT_CHECK((u32)r->w6C == K + TEXT + 18 && (r->flags & 0x1000000));
     r->w48 = r->w6C; /* omit the editable cells from the synthetic draw list */
@@ -1300,10 +1301,11 @@ static void mash_prompt(u8 op, int move) {
     FT_CHECK((u32)r->w6C == K + TEXT + (op == 0x97 ? 21 : 20) && r->cnt == 9);
 }
 
-static void mash_list(u8 op) {
+static int mash_list(u8 op) {
     const u8 list[] = {op, 3, 0, 3, 0};
     const u8 description[] = {0xa1, 1, 2, 3, 0x9f};
     MojiSlot *slots = mash_box(list, sizeof(list), 0);
+    int delivered = 1;
     pc_mash_text_enable(1);
     slots[0].flags = 0;
     memcpy(ps1ram + TEXT + 0x300, description, sizeof(description));
@@ -1326,25 +1328,30 @@ static void mash_list(u8 op) {
         mash_frame(key, key);
         if (!i)
             FT_CHECK(rd32(A58) & (op == 0xdc ? 0x40000000 : 0x20000));
-        FT_CHECK(slots[1].pad.h.hBA == key);
-        FT_CHECK((u32)slots[3].w6C == K + TEXT + 0x302);
+        if (slots[1].pad.h.hBA != key)
+            delivered = 0;
+        if (!i)
+            FT_CHECK((u32)slots[3].w6C == K + TEXT + 0x302);
     }
     /* Leave the message running this time. A mash finishes it and
      * protects the list against the next tap. */
+    __real_Moji_start_slot_message(3, K + TEXT + 0x300, 0xff);
     mash_frame(0, 0);
     mash_frame(0x2000, 0x2000);
     FT_CHECK((u32)slots[3].w6C == K + TEXT + 0x304 && slots[3].cnt == 9);
     mash_frame(0, 0);
     mash_frame(0x4000, 0x4000);
     FT_CHECK(!slots[1].pad.h.hBA);
+    return delivered;
 }
 
 static void mash_tests(void) {
     static const u8 talk[] = {1, 2, 3, 0x9f, 4};
     static const u8 shop[] = {1, 0xc8, 2, 0x9f, 4};
     static const u8 choice[] = {1, 2, 0x97, 0};
-    static const u8 line[] = {0x86, 0x8a, 6, 0, 0x9a, 3, 0, 1, 2, 0x9f};
-    static const u8 starts[] = {0, 1, 4};
+    static const u8 line[] = {1, 0x86, 0x8a, 6, 0, 0x9a, 3, 0, 1, 2, 0x9f};
+    static const u8 starts[] = {1, 2, 5};
+    static const u8 inline_ops[] = {0x90, 0x91, 0x9c, 0xa0, 0xc1, 0xd0, 0xda};
     static const u8 holds[] = {0x84, 0x87, 0x8b, 0x9d, 0x9f, 0xa4, 0x8d, 0x8f, 0xa5, 0xa8,
                                0xb2, 0xb3, 0x97, 0xe8, 0xea, 0xd9, 0xdc, 0xce, 0xe9, 0xad, 0xb7};
     static const u8 voice[] = {1, 0x9a, 3, 0, 2, 0x84, 12, 0};
@@ -1352,11 +1359,12 @@ static void mash_tests(void) {
     MojiSlot *r;
     pc_r4_install(&mash_table);
     ft_gen_hook = mash_call;
-    mash_list(0xdc);
-    mash_list(0xe2);
+    FT_CHECK(mash_list(0xdc));
+    FT_CHECK(mash_list(0xe2));
     pc_mash_text_enable(1);
     for (unsigned key = 0x1000; key <= 0x8000; key <<= 1) {
         r = mash_box(talk, sizeof(talk), 0);
+        r->w6C++;
         mash_frame(key, key);
         FT_CHECK((u32)r->w6C == K + TEXT + 3 && r->cnt == 9 && r->speed == 3);
         mash_frame(0, 0);
@@ -1364,12 +1372,14 @@ static void mash_tests(void) {
         FT_CHECK((u32)r->w6C == K + TEXT + 4 && !(r->flags & 0x1000000));
     }
     r = mash_box(shop, sizeof(shop), 0);
+    r->w6C++;
     mash_frame(0x2000, 0x2000);
     FT_CHECK(rd32(0xc1b2c) == 55 && r->cnt == 9);
     mash_frame(0, 0);
     mash_frame(0x4000, 0x4000);
     FT_CHECK(rd32(0xc1b2c) == 55 && (u32)r->w6C == K + TEXT + 4);
     r = mash_box(choice, sizeof(choice), 0);
+    r->w6C++;
     mash_frame(0x4000, 0x4000);
     FT_CHECK((u32)r->w6C == K + TEXT + 2 && !r->pad.h.hBA && r->cnt == 4);
     for (int i = 0; i < 8; i++)
@@ -1382,13 +1392,24 @@ static void mash_tests(void) {
     }
     for (unsigned i = 0; i < sizeof(starts); i++) {
         unsigned start = starts[i];
-        r = mash_box(line + start, sizeof(line) - start, 0);
+        r = mash_box(line, sizeof(line), 0);
+        r->w6C += start;
         mash_frame(0x4000, 0x4000);
-        FT_CHECK((u32)r->w6C == K + TEXT + 9 - start && r->cnt == 9);
-        FT_CHECK(r->speed == (start == 4 ? 3 : 6) && rd8(0xbe378) == 0x10);
+        FT_CHECK((u32)r->w6C == K + TEXT + 10 && r->cnt == 9);
+        FT_CHECK(r->speed == (start == 5 ? 3 : 6) && rd8(0xbe378) == 0x10);
+    }
+    for (unsigned i = 0; i < sizeof(inline_ops); i++) {
+        u8 script[] = {1, inline_ops[i]};
+        r = mash_box(script, sizeof(script), 0);
+        r->pad.h.hBA = 0x4000;
+        FT_CHECK(!pc_mash_begin(r).printing);
+        r->w6C++;
+        FT_CHECK(pc_mash_begin(r).printing);
     }
     for (unsigned i = 0; i < sizeof(holds); i++) {
-        r = mash_box(holds + i, 1, 0);
+        u8 script[] = {1, holds[i]};
+        r = mash_box(script, sizeof(script), 0);
+        r->w6C++;
         r->pad.h.hBA = 0xf020;
         PcMashPass pass = pc_mash_begin(r);
         FT_CHECK(!pass.printing && pass.remaining == ~0u);
@@ -1412,6 +1433,7 @@ static void mash_tests(void) {
      * Compare all RAM except the clock, pad, window and display scratch. */
     for (int fast = 0; fast <= 1; fast++) {
         r = mash_box(voice, sizeof(voice), 0x40000);
+        r->w6C++;
         for (int i = 0; i < 40 && (r->flags & SGN); i++) {
             u16 key = fast && (i == 0 || i == 2) ? 0x2000 : 0;
             mash_frame(key, key);
