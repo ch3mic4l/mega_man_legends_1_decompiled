@@ -174,6 +174,10 @@ All options share one input layer in `src/pc/`; they differ in how far into the 
     the pitch above; (b) the unchecked readers of +0x108 in overlays and assembly: one found there would mean writing
     the 2.0 pitch to +0x108 at that site too; (c) whether the aim camera accepts a pitch that changes by a large step
     in one pass (`Camera_set_aim_pitch` was read only at its start).
+- **Built (m7-aim20a, 2026-12-21):** hooks 1, 1b, 2 and 3 and a fifth, `player_placed` (the stage set-up reset of the 2.0 pitch), in
+  `src/pc/features/aim/`; how it works and what was not measured: `docs/pc-port.md`, "2.0 aim". Open item (a) is the function test
+  `Pc_aim_hooks`; (b) and (c) stay open. Hooks 2 and 3 return a value, so their lines stand inside `#ifdef VERSION_PC`. The crosshair's
+  point is computed; its drawing waits for the overlay layer. Hook 4 (run-and-shoot) is m7-runshoot20a.
 - **PS1 side effect:** none: `PC_HOOK` is empty on the PS1 build (`make check` proves it).
 - **1.0 guarantee:** each hook first tests the scheme and option and returns at once with the game's own value; with the
   1.0 scheme and run-and-shoot off, the release chain replays unchanged (the README's rule, checked on every merge).
