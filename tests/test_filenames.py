@@ -193,7 +193,7 @@ def test_trigraph_before_tokenization(ending):
 
 
 def test_original_label_survives_lossy_display(tmp_path):
-    labels = ["a_b", "a-b", "a.b", "é", "中", "pytest a/test_x.py", "pytest b/test_x.py",
+    labels = ["a_b", "a-b", "a.b", "é", "中", "pytest a/test_x.py", "pytest b/test_x.py", "a/tests/test_x.py", "b/tests/test_x.py",
               "pytest " + "a" * 255 + ".py", "pytest " + "a" * 255 + "b.py"]
     paths = set()
     for label in labels:
@@ -287,3 +287,73 @@ def test_verdict_lookup_uses_submitted_revision(monkeypatch):
     monkeypatch.setattr(mjs_run, "git", lookup)
     mjs_run.check_review_names(sha)
     assert calls == [("ls-tree", "--name-only", sha, "--", listing), ("show", sha + ":" + listing)]
+
+
+@pytest.mark.parametrize("alias,canonical", checksummary.CHECK_ALIASES.items())
+@pytest.mark.parametrize("reverse", [False, True])
+def test_latest_alias_verdict(tmp_path, monkeypatch, capsys, alias, canonical, reverse):
+    # Isolate exactly one requirement, including retired farm spellings.
+    monkeypatch.setattr(checksummary, "brief_required", lambda _: [(canonical, canonical)])
+    monkeypatch.setattr(checksummary, "git", lambda *_: None)
+    brief = tmp_path / "brief.md"
+    brief.touch()
+    task = "m7-x-r1"
+    names = (canonical, alias) if reverse else (alias, canonical)
+    for status, name in enumerate(names):
+        job = {"state": "failed" if status else "done", "exit": status, "id": str(status)}
+        assert checksummary.write_record(tmp_path, task, name, job, "probe", "a" * 40, "job") == status
+        path, = (tmp_path / ".team").iterdir()
+        fields, _ = checksummary.read_header(path.read_text())
+        assert (fields["input"], fields["check"], fields["exit"]) == (name, canonical, str(status))
+        assert checksummary.main(["summary", "--task", task, "--tree", str(tmp_path), "--brief", str(brief)]) == status
+        assert f"1 output(s) read; {status} failed" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("version", ["current", "previous", "cut", "uncut"])
+def test_long_task_readers(tmp_path, version, capsys):
+    import namepreflight
+    team = tmp_path / ".team"
+    team.mkdir()
+    report = team / "report.md"
+    report.write_text("- formlint: 0 findings\n")
+    if version == "cut":
+        path = write_old(tmp_path, LONG_TASK, "formlint")
+    else:
+        key = {"current": filenames.cap(LONG_TASK, limit=136), "previous": filenames.cap(LONG_TASK, limit=160),
+               "uncut": LONG_TASK}[version]
+        path = team / (key + "-formlint.txt")
+        path.write_text("formlint: 0 functions in the range: clean\n")
+    task = "mml-" + LONG_TASK
+    assert not namepreflight.unmeasured_lint_lines(report, task, tmp_path)
+    args = ["summary", "--tree", str(tmp_path), "--report", str(report), "--task", task]
+    assert checksummary.main(args) == 0
+    result = capsys.readouterr().out
+    assert path.name in result and "another task" not in result
+    path.rename(team / "other-formlint.txt")
+    assert namepreflight.unmeasured_lint_lines(report, task, tmp_path)[0][0] == "W1"
+    report.write_text(".team/other-formlint.txt\n")
+    assert checksummary.main(args) == 0
+    assert "another task's output" in capsys.readouterr().out
+
+
+def test_lint_header_overrides_filename(tmp_path):
+    import namepreflight
+    team = tmp_path / ".team"
+    team.mkdir()
+    report = team / "report.md"
+    report.write_text("- formlint: 0 findings\n")
+    path = checksummary.record_path(tmp_path, LONG_TASK, "formlint")
+    path.write_text(f"{checksummary.HEADER}\n# check: devicelint\n{checksummary.HEADER_END}\n")
+    warns = namepreflight.unmeasured_lint_lines(report, LONG_TASK, tmp_path)
+    assert "cites formlint as passing with no retained output" in warns[0][1]
+
+
+@pytest.mark.parametrize("bad", ["", " pc-check", "pc-check ", "a\nb", "x\0y"])
+def test_invalid_check_before_child(tmp_path, bad, monkeypatch, capsys):
+    monkeypatch.setattr(subprocess, "run", lambda *a, **kw: pytest.fail("child started"))
+    args = ["--tree", str(tmp_path), "--task", "m7-x-r1", "--check", bad]
+    assert checksummary.main(["run", *args, "--", "true"]) == 2
+    assert "command not started" in capsys.readouterr().err
+    assert checksummary.main(["record", *args, "--mjs-job", "probe"]) == 2
+    assert "nothing recorded" in capsys.readouterr().err
+    assert not (tmp_path / ".team").exists()

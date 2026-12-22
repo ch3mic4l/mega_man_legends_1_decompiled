@@ -2648,7 +2648,18 @@ def unmeasured_lint_lines(report, task, repo):
     form can be told apart reliably. reportlint is left out: its own line is written before its run (lane rules)."""
     tdir = os.path.dirname(os.path.abspath(report))
     tree = os.path.dirname(tdir)
-    stem = re.sub(r"^mml-", "", task) if task else None
+    import checksummary
+    retained = set()
+    if task:
+        for path in checksummary.retained_files(tree, task):
+            text = path.read_text(errors="replace")
+            fields, _ = checksummary.read_header(text)
+            if text.startswith(checksummary.HEADER):
+                retained.add(checksummary.check_name(fields.get("check")))
+            else:
+                for prefix in checksummary.record_prefixes(task):
+                    if path.name.startswith(prefix):
+                        retained.add(re.split(r"[-.]", path.name[len(prefix):], 1)[0])
     warns = []
     with open(report, encoding="utf-8", errors="replace") as fh:
         lines = fh.read().splitlines()
@@ -2661,11 +2672,10 @@ def unmeasured_lint_lines(report, task, repo):
                  if any(os.path.isfile(os.path.join(d, os.path.expanduser(p))) for d in (tree, os.path.abspath(repo), tdir, "/"))]
         if named:
             continue
-        if stem and os.path.isdir(tdir) and any(f.startswith(f"{stem}-{lint}") and f.endswith((".txt", ".log", ".out"))
-                                                for f in os.listdir(tdir)):
+        if lint in retained:
             continue
         warns.append(("W1", f"{report}:{i}: `{cell(line.strip(), 90)}` cites {lint} as passing with no retained output "
-                            f"(no existing output path on the line{', no ' + tdir + '/' + stem + '-' + lint + '*' if stem else ''})"))
+                            f"(no existing output path on the line{', no retained record for ' + task if task else ''})"))
     return warns
 
 
