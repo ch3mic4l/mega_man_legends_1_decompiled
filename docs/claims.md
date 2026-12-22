@@ -1040,6 +1040,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane9 | m7-interpkeys20afix3 r1: tests/interp_keys.c tests/interp_keys_game.py tests/test_interp_keys.py docs/design-2.0/interpolation.md (N8 only), local test: lane tip (orchestrator) | released |
 | lane4 | m7-mkbriefrules1 r1: `docs/claims.md` (own row), `tools/orch/mkbrief.py`, `tests/test_mkbrief.py`; local test: lane tip (orchestrator) | released |
 | lane4 | m7-mkbriefrules1fix1 r1: `docs/claims.md` (own row), `tests/test_mkbrief.py`, `tests/fixtures/mkbrief/bound-task.md`, `tests/fixtures/mkbrief/bound-review-task.md`, `tests/fixtures/mkbrief/unbound-task.md`, `tests/fixtures/mkbrief/unbound-review-task.md`, `tests/fixtures/mkbrief/scratch-task.md`, `tests/fixtures/mkbrief/scratch-review-task.md`; local test: lane tip (orchestrator) | released |
+| lane4 | m7-flowfollow1 r1: `docs/claims.md` (own row), `tools/flowreport.py`, `tests/test_flowreport.py`; local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
