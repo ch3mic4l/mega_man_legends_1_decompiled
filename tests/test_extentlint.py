@@ -706,11 +706,14 @@ def test_text_is_no_record_view(source):
     ("void f(const char *s, REC *r) {\n    if (r) s = r->bytes;\n    use(s[4]);\n}", "s[CONST]"),
     ("void f(const char *s, REC *r) {\n    { u8 *s = (u8 *)r; s[4] = 0; }\n}", "s[CONST]"),            # another variable of the name
     ("void f(const char *s) {\n    find(&s);\n    use(s[4]);\n}", "s[CONST]"),
+    ("void f(const char *s) {\n    if (ready && &s) use(s[4]);\n}", "s[CONST]"),
+    ("void f(const char *s) {\n    if (ready&&&s) use(s[4]);\n}", "s[CONST]"),
     ("void f(const char *s) {\n    use(((u8 *)s)[4]);\n}", "((u8 *)NAME)[CONST]"),
     ("void f(const char *s, char *rec) {\n    const char *p = s ? s : rec;\n    use(p[4]);\n}", "p[CONST]"),
     ("void f(int n, u8 **argv) {\n    char *p = argv[1];\n    use(p[4]);\n}", "p[CONST]"),
     ("void f(int n) {\n    char *p = Record_of(n);\n    use(p[4]);\n}", "p[CONST]"),
 ], ids=["cast", "const-cast", "u8-with-size", "no-size", "int-is-no-size", "anothers-size", "set-to-record", "set-to-member", "hidden", "address",
+        "and-address", "and-address-close",
         "cast-text", "one-branch", "u8-vector", "a-call"])
 def test_the_nearest_record_views_still_hit(source, view):
     hits = lint(source)

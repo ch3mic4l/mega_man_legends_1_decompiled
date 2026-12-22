@@ -934,7 +934,7 @@ def text_pointers(head, body, args, charptrs, string_cursor):
             params.add(m.group(3))
     for n in charptrs:
         types = re.findall(r"\b(\w+)\s*(\*[\s*]*)(?:const\s+)?" + n + r"\b", head + ";" + body)
-        if any(ty != "char" or stars.count("*") > 1 for ty, stars in types if ty not in KEYWORDS) or re.search(r"&\s*" + n + r"\b", body):
+        if any(ty != "char" or stars.count("*") > 1 for ty, stars in types if ty not in KEYWORDS) or re.search(r"(?<!&)(?:&&)*&\s*" + n + r"\b", body):
             continue
         given = []
         for m in re.finditer(r"(?<![\w.>])" + n + r"\s*=(?!=)\s*([^;{}]*)", body):
