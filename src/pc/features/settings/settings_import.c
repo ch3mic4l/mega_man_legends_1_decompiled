@@ -1,27 +1,29 @@
 /* The one-time copy of the 1.0 settings file (settings_import.h). */
-#define _XOPEN_SOURCE 700
+#define _GNU_SOURCE /* renameat2 */
 #include "settings_import.h"
 
 #include <errno.h>
+#include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
-/* Gives the finished temporary file its name; fails when `dest` exists. */
+/* Gives the finished temporary file its name, in one step that refuses an existing `dest`: 0 done, -1 with errno (EEXIST: `dest` exists),
+ * 1 the file system has no such step. */
 static int publish(const char *tmp, const char *dest) {
 #ifdef _WIN32
     return (rename)(tmp, dest); /* the C library's own, which never replaces */
 #else
-    struct stat st;
-
     if (link(tmp, dest) == 0) return unlink(tmp);
-    if (errno == EEXIST || lstat(dest, &st) == 0) {
-        errno = EEXIST;
-        return -1;
-    }
-    return rename(tmp, dest); /* a file system without hard links */
+    if (errno == EEXIST) return -1;
+#ifdef RENAME_NOREPLACE
+    /* a file system without hard links */
+    if (renameat2(AT_FDCWD, tmp, AT_FDCWD, dest, RENAME_NOREPLACE) == 0) return 0;
+    if (errno != EINVAL && errno != ENOSYS && errno != EOPNOTSUPP && errno != EPERM) return -1;
+#endif
+    return 1;
 #endif
 }
 
@@ -50,7 +52,7 @@ int pc_settings_import(const char *source, const char *dest, char *err, size_t s
     char tmp[4096 + 8];
     struct stat st;
     FILE *in;
-    int fd, saved;
+    int fd, saved, no_publish = 0;
 
     if (lstat(dest, &st) == 0) return 0;
     in = fopen(source, "rb");
@@ -68,12 +70,16 @@ int pc_settings_import(const char *source, const char *dest, char *err, size_t s
     if (fd < 0) {
         saved = errno;
     } else {
-        saved = copy(in, fd) == 0 && publish(tmp, dest) == 0 ? 0 : errno;
-        if (saved != 0) unlink(tmp);
+        saved = copy(in, fd) == 0 && (no_publish = publish(tmp, dest)) == 0 ? 0 : errno;
+        if (saved != 0 || no_publish) unlink(tmp);
     }
     fclose(in);
-    if (saved == 0) return 1;
+    if (saved == 0 && !no_publish) return 1;
     if (lstat(dest, &st) == 0) return 0; /* another start was first */
+    if (no_publish == 1) {
+        snprintf(err, size, "the 1.0 settings %s were not copied: this file system cannot add %s without the risk of replacing one", source, dest);
+        return 2;
+    }
     snprintf(err, size, "cannot copy the 1.0 settings %s to %s: %s", source, dest, strerror(saved));
     return -1;
 }

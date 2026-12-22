@@ -1341,7 +1341,9 @@ int main(int argc, char **argv) {
             pc_user_config_load(user_paths.config, &user_config, create_config, err, sizeof(err)) != 0) {
             return setup_error("player settings", err);
         }
-        if (imported) {
+        if (imported == 2) {
+            printf("pc_game: %s\n", err);
+        } else if (imported) {
             printf("pc_game: settings copied once from the 1.0 file %s to %s\n", user_paths.config_1_0, user_paths.config);
         }
 #ifdef _WIN32

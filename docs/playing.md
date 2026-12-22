@@ -128,6 +128,8 @@ You can keep 1.0 and play either one: put each in its own folder. Version 2.0 ha
 entry and desktop shortcut. On its first start it copies your 1.0 settings (`config.ini`, same folder) and your 1.0 memory cards
 once; after that the two do not share anything. What you change or save in one does not show up in the other, and 2.0 never
 writes a 1.0 file. To copy the 1.0 settings again, delete `config-2.0.ini`.
+On a file system that cannot add a file without the risk of replacing one, 2.0 leaves the settings uncopied, says so in its output
+and starts with its defaults.
 
 The game's and the launcher's window title say **Mega Man Legends 2.0 test build**; the launcher's also shows the version and the
 commit. `pc_game --version` prints the same line, and so does the start of every run's output.
