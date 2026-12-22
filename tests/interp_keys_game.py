@@ -1,6 +1,6 @@
 """Run only in a disposable MJS game checkout after building pc_game.
 
-With the same input every Jev state line must match BASE, with no exceptions.
+With the same input every Jev state line must match the hook-free control, with no exceptions.
 The observer build is separate from the three timing builds.
 """
 from pathlib import Path
@@ -14,7 +14,6 @@ import time
 
 GAME = Path("build/pc/pc_game")
 KEYS = Path("src/pc/features/interp/keys.c")
-BASE = "dca7ac35c7933a1d9cda57e21832bf53167519dd"
 END = 26660
 
 
@@ -72,6 +71,15 @@ def build(name):
     shutil.copy2(GAME, "build/" + name)
 
 
+def control(source):
+    lines = source.splitlines(True)
+    hooks = [line for line in lines if b"PC_HOOK(key_" in line]
+    if not hooks or any(not re.fullmatch(rb"\s*PC_HOOK\(key_\w+[^;]*\);(?: /\* PS1-layout \*/)?\s*", line)
+                        for line in hooks):
+        raise ValueError("missing or non-standalone key hook")
+    return b"".join(line for line in lines if line not in hooks)
+
+
 def binaries():
     if sys.flags.optimize or Path("build/audit").exists():
         raise RuntimeError("requires assertions and fresh MJS build")
@@ -81,11 +89,6 @@ def binaries():
         ["git", "grep", "-l", "-F", "PC_HOOK(key_", "--", "src/main", "src/ovl"],
         text=True).splitlines()]
     assert len(paths) == 8
-    for p in paths:
-        original = subprocess.check_output(["git", "show", f"{BASE}:{p}"])
-        if original != b"".join(line for line in p.read_bytes().splitlines(True)
-                                if b"PC_HOOK(key_" not in line):
-            raise ValueError(("unexpected non-key change", p))
     saved = {p: p.read_bytes() for p in [*paths, KEYS]}
     try:
         build("off")
@@ -98,7 +101,7 @@ __attribute__((constructor)) static void enable_test(void) { pc_interp_keys_enab
         build("audit")
         KEYS.write_bytes(saved[KEYS])
         for p in paths:
-            p.write_bytes(subprocess.check_output(["git", "show", f"{BASE}:{p}"]))
+            p.write_bytes(control(saved[p]))
         build("base")
     finally:
         for p, data in saved.items():

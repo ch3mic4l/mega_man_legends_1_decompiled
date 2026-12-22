@@ -4710,7 +4710,7 @@ void Model_draw_placed(u8 *rec, s32 flags) {
     SW(0xD4) = SW(0x1C) + turned[0];
     SW(0xD8) = SW(0x20) + turned[1];
     SW(0xDC) = SW(0x24) + turned[2];
-    PC_HOOK(key_draw, 4, rec, 0, (flags & 0x20) ? *(u16 *)(rec + 0x2A) : 0, 0, SPAD(0xC0));
+    PC_HOOK(key_draw, 4, rec, 0, (flags & 0x20) ? *(u16 *)(rec + 0x2A) : 0, 0, SPAD(0xC0)); /* PS1-layout */
     gte_ctc2_rt(SPAD(0xC0));
     gte_ctc2_tr(SPAD(0xC0));
     if (flags & 0x20) {
