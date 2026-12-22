@@ -333,6 +333,30 @@ not occur in the two frames and are out of scope until V4 to V6.
 flipped in the Vulkan VRAM after a flat triangle. That run must count exactly 1 differing pixel in the exact classes and
 end with exit status 1; otherwise the target fails.
 
+**The game through the switch** (m7-vksink20a; MJS 261222-001836-16ae1b at `ba763cfcca`, `make pc-vk-shadow VK_SWDRIVER=1`, llvmpipe;
+three replays from power-on, each run with the original renderer, with Vulkan and in shadow mode every 15 frames):
+
+| Replay (moments) | Frames | GP0 calls | Frames compared | Calls compared | Differing pixels, in scope | Carried in | Dithered | Texture window | Lines | Copies | Verdict |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| power-on (intro-start, title-logo, menu-new-game, door-pre) | 4,998 | 2,346,385 | 333 | 138,829 | 24,693 | 23,696 | 0 | 0 | 0 | 0 | inside the tolerance |
+| ruin-boss (boss-dark-left) | 5,296 | 2,287,138 | 353 | 132,183 | 12,533 | 19,887 | 0 | 0 | 0 | 0 | inside the tolerance |
+| town (tree-green) | 6,661 | 3,811,774 | 444 | 210,012 | 65,781 | 58,043 | 0 | 0 | 0 | 0 | inside the tolerance |
+
+Per class, the largest share of differing pixels over the three runs (permille of the pixels the class touched; largest step):
+24h triangle, flat, texture 4.70 (22); 2Ch quad, flat, texture 2.77 (31); 2Eh the same, semi-transparent 0.65 (25); 38h quad,
+Gouraud 6.52 (1, no far pixel). Exact in all three runs (0 differing): 02h fills, 26h, 2Ah, 3Ah, 62h and 64h rectangles, 74h, A0h
+uploads. The first difference of every run is the same one: frame 15, 2Ch, 1 of 28 pixels, step 6.
+
+The RAM hash chain of the Vulkan run and of the shadow run equals the original run's at every checkpoint (13, 12 and 12).
+The six pictures, Vulkan against original (320x240 = 76,800 pixels): intro-start 0 pixels differ, title-logo 322, menu-new-game
+320, door-pre 278, boss-dark-left 17, tree-green 509 (texel-boundary pixels of textured polygons and one-step Gouraud bands).
+
+Limits: none of the four known gaps occurs in these replays (no dithered polygon, no texture window, no line, no copy: the
+game leaves dithering off here and the scrolling-texture stages are not on these routes), so V4 to V6 are still unproven in play and
+the counts above say nothing about them. "Carried in" is what the 14 frames between two compared ones left different: the same
+interpolation differences, counted once more on pixels that stay on screen. One driver (llvmpipe), scale 1. The texel-distance
+test is not run live (see "Shadow mode").
+
 ## What R1 must keep open
 
 For FSR 2.3 / 3.1 (study U2) and for 60 FPS drawing by interpolation (GPU-Q5b: the game's logic stays at 30):

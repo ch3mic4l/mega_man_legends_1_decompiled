@@ -268,14 +268,17 @@ static void case_shadow(void) {
     CHECK(st.pixels_differing == 1);
     /* a frame that is not compared leaves a pixel: the next compared frame counts it as carried */
     to_mode(GPU_SELECT_SHADOW, 2);
-    frame(3);                                               /* frame 3 of every 2: not compared */
+    frame(3);                                               /* the switch's fourth frame: of every 2, compared */
+    gpu_select_stats(&st);
+    CHECK(st.frames == 4 && st.frames_compared == 4 && st.pixels_carried == 0);
+    frame(4);                                               /* its fifth: not compared */
     CHECK(vkback_write(900, 500, 1, 1, &wrong) == 1);
     GP0(CMD(0x20, 0x654321), XY(10, 10), XY(120, 30), XY(40, 110));
     gpu_select_stats(&st);
-    CHECK(st.pixels_differing == 1 && st.pixels_carried == 0);
-    frame(4);
+    CHECK(st.frames_compared == 4 && st.pixels_differing == 1 && st.pixels_carried == 0);
+    frame(5);
     gpu_select_stats(&st);
-    CHECK(st.pixels_carried == 1 && st.frames_compared == 3);
+    CHECK(st.pixels_carried == 1 && st.frames_compared == 5);
 }
 
 static void case_fallback(void) {
