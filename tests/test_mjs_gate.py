@@ -2,7 +2,6 @@
 kind, sizes, key, the branchclash fetch of the other tips, the pytest and mergetests selection) and the job script's verdict
 lines, without submitting anything."""
 import os
-import re
 import shutil
 import subprocess
 import sys
@@ -13,6 +12,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools" / "mjs"))
 import gate  # noqa: E402
+import test_gitrec_guard  # noqa: E402
 
 B, R = "b" * 40, "a" * 40
 
@@ -130,15 +130,10 @@ def test_the_guard_is_looked_up_at_the_revision(monkeypatch):
 
 
 def test_a_new_tab_split_fails_the_commit_gate(tmp_path, monkeypatch):
-    """The commit gate's own script over a copy of this tree's Python files, make check replaced: clean, then one new split."""
-    subs = [ROOT / p for p in re.findall(r"^\s*path = (\S+)$", (ROOT / ".gitmodules").read_text(), re.M)]
-    for folder in ("tools", "tests"):
-        for src in (ROOT / folder).rglob("*.py"):
-            if not any(s in src.parents for s in subs):
-                to = tmp_path / src.relative_to(ROOT)
-                to.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(src, to)
-    shutil.copyfile(ROOT / ".gitmodules", tmp_path / ".gitmodules")
+    """The commit gate's own script, make check replaced, over a copy of the guard and the files it allows: clean, then one new split."""
+    for rel in {".gitmodules", gate.GITREC_GUARD, *(f for f, _function in test_gitrec_guard.ALLOWED)}:
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / rel, tmp_path / rel)
     monkeypatch.setattr(gate, "has_guard", lambda _rev: True)
     checks = [(n, "true" if n == "make check" else c.replace(PY, sys.executable)) for n, c in gate.steps("commit", "t", None, R, [], [], [])]
     run = lambda: subprocess.run(["bash", "-c", gate.script(checks)], cwd=tmp_path, capture_output=True, text=True)  # noqa: E731
