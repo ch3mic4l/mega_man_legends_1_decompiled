@@ -1,0 +1,23 @@
+# m7-pcsave1 (docs/pc-playthrough.md, milestone 16): Continue from the save the game made at the support car (file 2 of the card that
+# config/pc_play_savepoint.press writes), then the second save: turn to the car (L1), step to it, CIRCLE, "Talk to Data", "Save", Memory card 1,
+# file 3, "Yes". Continue puts the player at the car's exit point (-3104, -1, 1664), angle 3072 (the SUPPORT screen moved the player there before
+# the first save). Moments are cd:N+K (game events), so the same file drives Redux. Button timings only.
+cd:9+400 START,6
+cd:9+700 DOWN,6
+cd:9+800 CROSS,6
+cd:9+1100 CROSS,6
+cd:9+1250 DOWN,6
+cd:9+1350 CROSS,6
+cd:9+1550 CROSS,6
+cd:11+1200 L1,36
+cd:11+1300 UP,7
+cd:11+1400 CIRCLE,6
+cd:13+1527 DOWN,6
+cd:13+1727 CROSS,6
+cd:13+2227 DOWN,6
+cd:13+2427 CROSS,6
+cd:13+2927 CROSS,6
+cd:13+3327 DOWN,6
+cd:13+3427 DOWN,6
+cd:13+3527 CROSS,6
+cd:13+3927 CROSS,6

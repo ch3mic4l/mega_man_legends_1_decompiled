@@ -1,0 +1,116 @@
+/* The recorder of tools/pc/optionpairs.py, linked into the unchanged game program (docs/pc-port.md, "Options together"). At every top of the
+ * frame loop it writes one line with the hashes of the game's memory and the state line; it reads and never writes. Two things differ from
+ * a player's run, the same in every run of the tool: the window does not wait for real time, and the play timer counts the game's own clock. */
+#include "clock.h"
+#include "hooks.h"
+#include "jev_link.h"
+#include "kernel.h"
+#include "runtime.h"
+#include "video.h"
+
+#include "../../src/pc/features/options/option_table.h"
+
+#include <SDL3/SDL.h>
+#include <inttypes.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define PICTURE_EVERY 31 /* a picture read back in so many (an odd number: both display buffers come up) */
+
+extern u8 Sce_flag[], Stage_choice_words[]; /* what a save keeps of the story: the flags and the stages' piece states */
+extern u32 Start_menu_step[]; /* its first byte: the page of the START screen */
+#define SCE_FLAG_BYTES 0x100
+#define STAGE_CHOICE_BYTES 0xE00
+
+void optionpairs_mutant(const PcPassEvent *ev) __attribute__((weak)); /* tests/data/optionpairs_mutant.c */
+
+static FILE *out;
+static uint64_t pictures_hash = 1;
+static unsigned presents, pictures, passes;
+
+static uint64_t hash(const void *p, size_t size, uint64_t h) {
+    const u8 *b = p;
+
+    for (; size >= 8; size -= 8, b += 8) {
+        uint64_t w;
+
+        memcpy(&w, b, 8);
+        h = (h ^ w) * 0x9E3779B97F4A7C15u;
+        h ^= h >> 32;
+    }
+    for (; size > 0; size--) h = (h ^ *b++) * 0x100000001B3u;
+    return h;
+}
+
+/* A run that ends any other way than through exit() has no E line, and the tool refuses it. */
+static void finish(void) {
+    fprintf(out, "E %u %u %u %016" PRIx64 "\n", passes, presents, pictures, pictures_hash);
+    if (ferror(out) || fclose(out) != 0) {
+        fprintf(stderr, "optionpairs: the record cannot be written\n");
+        _Exit(3);
+    }
+}
+
+static void start(void) {
+    const char *path = getenv("OPTIONPAIRS_LOG");
+
+    if (path == NULL || (out = fopen(path, "wx")) == NULL) {
+        fprintf(stderr, "optionpairs: no new OPTIONPAIRS_LOG file\n");
+        _Exit(3);
+    }
+    for (int i = 0; i < PC_OPT_COUNT; i++) { /* what the program made of the settings file */
+        char stored[32] = "-", used[32] = "-";
+
+        pc_option_name((PcOptionId)i, pc_option_stored((PcOptionId)i), stored, sizeof(stored));
+        pc_option_name((PcOptionId)i, pc_option((PcOptionId)i), used, sizeof(used));
+        fprintf(out, "O %s %s %s\n", pc_option_row((PcOptionId)i)->key, stored, used);
+    }
+    atexit(finish);
+}
+
+void __real_pc_jev_top(const PcPassEvent *ev);
+void __wrap_pc_jev_top(const PcPassEvent *ev) {
+    char text[1024];
+
+    if (out == NULL) start();
+    if (optionpairs_mutant) optionpairs_mutant(ev);
+    pc_jev_state_text(text, sizeof(text));
+    fprintf(out, "P pass=%u vblank=%u cd=%u since=%u ram=%016" PRIx64 " pad=%016" PRIx64 " flags=%016" PRIx64 " pieces=%016" PRIx64
+            " pictures=%016" PRIx64 " start=%u %s\n", ev->pass, pc_clock_vblanks(), ev->cd, ev->since, hash(ps1ram, PS1_RAM_SIZE, 1),
+            hash(PS1_P(const u8, PS1_SCRATCH_BASE), PS1_SCRATCH_SIZE, 1), hash(Sce_flag, SCE_FLAG_BYTES, 1),
+            hash(Stage_choice_words, STAGE_CHOICE_BYTES, 1), pictures_hash,
+            (unsigned)(Start_menu_step[0] & 0xFF), text);
+    passes++;
+    __real_pc_jev_top(ev);
+}
+
+PcVideo *__real_pc_video_open_player(int scale, int pace, const PcUserConfig *config, int fullscreen, char *err, size_t err_size);
+PcVideo *__wrap_pc_video_open_player(int scale, int pace, const PcUserConfig *config, int fullscreen, char *err, size_t err_size) {
+    (void)pace;
+    return __real_pc_video_open_player(scale, 0, config, fullscreen, err, err_size);
+}
+
+uint64_t __wrap_pc_video_ticks_ms(void) {
+    return pc_clock_now() / 9; /* 9000 ticks a second, as pc_main.c's virtual_ms */
+}
+
+bool __real_SDL_RenderPresent(SDL_Renderer *renderer);
+bool __wrap_SDL_RenderPresent(SDL_Renderer *renderer) {
+    if (presents++ % PICTURE_EVERY == 0) {
+        SDL_Surface *s = SDL_RenderReadPixels(renderer, NULL);
+
+        if (s == NULL) {
+            fprintf(stderr, "optionpairs: no picture: %s\n", SDL_GetError());
+            exit(3);
+        }
+        for (int y = 0; y < s->h; y++) {
+            pictures_hash = hash((const u8 *)s->pixels + (size_t)y * (size_t)s->pitch,
+                                 (size_t)s->w * SDL_BYTESPERPIXEL(s->format), pictures_hash);
+        }
+        pictures_hash = hash(&s->w, sizeof(s->w), pictures_hash);
+        pictures++;
+        SDL_DestroySurface(s);
+    }
+    return __real_SDL_RenderPresent(renderer);
+}

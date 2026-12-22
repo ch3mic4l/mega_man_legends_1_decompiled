@@ -1,0 +1,13 @@
+# What an option may change in the game, checked by tools/pc/optionpairs.py (`make pc-options-test`) for each option and for all of them
+# together. An option whose row in option_table.c is built needs an entry here. The kinds, from the strongest promise to the weakest:
+#   draws only     memory, clock, sound and saves are the same on every pass as without it
+#   changes time   the same state at the marks of the test routes (config/pc_options_routes.yaml), the waits left out
+#   changes play   its own tests, named under `tests` (FILE::NAME)
+version: 1
+options:
+  graphics.upscaler:
+    kind: draws only
+    why: it enlarges the finished picture in the window (src/pc/sdl/fsr1_sdl.c) and gives nothing back to the game
+  game.fast_loading:
+    kind: changes time
+    why: it takes the disc's and the loader's modelled time away, so loads end earlier; what is loaded and what the player does stay the same

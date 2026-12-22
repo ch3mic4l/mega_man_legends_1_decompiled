@@ -1,0 +1,665 @@
+#!/usr/bin/env python3
+"""The 2.0 options together: every option alone, then every pair of their values, over scripted routes of the real game (`make pc-options-test`).
+
+  .venv/bin/python tools/pc/optionpairs.py [--quick] [--sanitize] [--jobs N] [--routes NAME ...] [--only KEY=VALUE[,KEY=VALUE...] ...] [--list]
+                                           [--disc CHD] [--keep DIR] [--mutant] [--checks FILE]
+
+The options and their values come from the program itself (`pc_game --list-options`), never from a list here, and so does what can be used:
+each choice is tried with `--option`, and one the program greys is tried again beside every usable value until it works. What stays greyed is
+printed as not covered with the program's reason. A row of the test sets some options in the player's own settings file; the rows are the defaults,
+each value alone, then a set (greedy, fixed seed) in which any two values of two options meet at least once.
+
+What must hold for an option is its `kind` in src/pc/features/options/option_checks.yaml, for a row the weakest kind of its options:
+  draws only    the game's memory, clock, sound and saves are the same on every pass as without it, and the pictures are not
+  changes time  the state at the route's marks is the same as with the defaults (config/pc_options_routes.yaml; waits and what they move left out)
+  changes play  the tests the entry names pass
+and in every row its `draws only` options are also taken out: what is left must run the same on every pass. Always: the program ends by itself with
+exit 0 at the route's last pass, every press went down, no sanitizer finding, no more dropped disc sound than the worst single run, the settings
+are read and kept as written, the files of 1.0 are unchanged. A failing row is run again with fewer options: the shortest set that fails is printed.
+
+The game program is the built one with a recorder linked in (optionpairs_observer.c): a real window (SDL's dummy driver), the player's start-up,
+but no waiting for real time and no sound device (so dropped device frames are not looked at). Everything lies under build/. --quick leaves the pairs out;
+--sanitize takes the program of build/pc-san; --mutant links the wrong options of tests/data/optionpairs_mutant.c.
+Exit 0 all hold, 1 a finding or a GAP (something the tool could not see), 2 it could not start.
+"""
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+import configparser
+import gzip
+import hashlib
+import itertools
+import json
+import os
+from pathlib import Path
+import random
+import re
+import shlex
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import pressscript  # noqa: E402
+
+CHECKS = ROOT / "src/pc/features/options/option_checks.yaml"
+ROUTES = ROOT / "config/pc_options_routes.yaml"
+KINDS = ("draws only", "changes time", "changes play")   # from the strongest promise to the weakest
+SEED = 20
+SHRINK = 64         # at most so many smaller sets are tried for one failing row
+WRAPS = ("pc_jev_top", "pc_video_open_player", "pc_video_ticks_ms", "SDL_RenderPresent")
+SANITIZER = re.compile(r"ERROR: \w+Sanitizer|SUMMARY: \w+Sanitizer|runtime error:")
+AUDIO = re.compile(r"^pc_game: audio: \d+ frames .*, (\d+) dropped; .*cd_dropped (\d+)$", re.M)
+MOMENT = re.compile(r"cd:(\d+)\+(\d+)")
+
+
+class SetupError(Exception):
+    pass
+
+
+# --- the inputs ---------------------------------------------------------------------------------------------------------------------------
+
+class UniqueLoader(yaml.SafeLoader):
+    """SafeLoader takes the last of two equal keys; here that is an error."""
+
+
+def unique_map(loader, node, deep=False):
+    keys = [loader.construct_object(k, deep=True) for k, _ in node.value]
+    if len(set(map(str, keys))) != len(keys):
+        raise yaml.constructor.ConstructorError(None, None, "a key twice", node.start_mark)
+    return yaml.SafeLoader.construct_mapping(loader, node, deep)
+
+
+UniqueLoader.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, unique_map)
+
+
+def load_yaml(path, top):
+    try:
+        doc = yaml.load(Path(path).read_text(), Loader=UniqueLoader)
+    except (OSError, yaml.YAMLError) as e:
+        raise SetupError(f"{path}: {e}") from None
+    if not isinstance(doc, dict) or set(doc) != {"version", *top} or doc["version"] != 1:
+        raise SetupError(f"{path}: want version: 1 and {', '.join(top)}")
+    return doc
+
+
+def load_checks(path=CHECKS, root=ROOT):
+    """{key: {kind, why, tests}} of the checks file."""
+    out = load_yaml(path, ["options"])["options"]
+    for key, e in (out or {}).items():
+        if not isinstance(e, dict) or not set(e) <= {"kind", "why", "tests"} or e.get("kind") not in KINDS or not str(e.get("why") or "").strip():
+            raise SetupError(f"{path}: {key}: want a kind of {KINDS} and a why")
+        if (e["kind"] == "changes play") != bool(e.get("tests")):
+            raise SetupError(f"{path}: {key}: tests belong to `changes play`, and it needs them")
+        for test in e.get("tests") or []:
+            file, _, name = test.partition("::")
+            if not name or not (root / file).is_file() or not re.search(rf"^def {re.escape(name)}\(", (root / file).read_text(), re.M):
+                raise SetupError(f"{path}: {key}: no such test: {test}")
+    return out or {}
+
+
+def load_routes(path=ROUTES, root=ROOT):
+    """The routes in order: name, press file, presses, frames, marks, unequal {field: why}, after, card_files."""
+    doc = load_yaml(path, ["card", "routes", "waits"])
+    routes = {}
+    for name, e in doc["routes"].items():
+        if not set(e) <= {"what", "from", "press", "frames", "marks", "unequal", "card", "after", "card_files"}:
+            raise SetupError(f"{path}: {name}: an unknown field")
+        presses = pressscript.parse_script((root / e["press"]).read_text(), min_hold=1)
+        moments = [p["spec"] for p in presses]
+        if not all(MOMENT.fullmatch(m) for m in [*moments, *e["marks"]]) or not e["marks"]:
+            raise SetupError(f"{path}: {name}: every press and mark is a cd:N+K moment, or a run that loads faster cannot follow it")
+        if e.get("after") and e["after"] not in routes:
+            raise SetupError(f"{path}: {name}: it runs after a route that is not above it")
+        routes[name] = {**e, "presses": len(presses), "unequal": e.get("unequal") or {}}
+    return doc["card"], routes, doc["waits"]
+
+
+def listed(text):
+    """[(key, values, default, reason)] of --list-options; a range is its ends and default. Second: what that leaves out, {key: why}."""
+    out, left = [], {}
+    for line in text.splitlines():
+        cells = line.split("\t")
+        if len(cells) != 7 or not re.fullmatch(r"[a-z_]+\.[a-z0-9_]+", cells[0]) or any(cells[0] == o[0] for o in out):
+            raise SetupError(f"--list-options: not a line of the option table: {line!r}")
+        key, values, default, reason = cells[0], cells[1], cells[2], cells[6]
+        number = re.fullmatch(r"(\d+)\.\.(\d+)", values)
+        if values == "-":
+            left[key] = "it holds no value"
+            continue
+        if number:
+            low, high = map(int, number.groups())
+            chosen = sorted({low, int(default), high})
+            if len(chosen) < high - low + 1:
+                left[f"{key} (the values between {', '.join(map(str, chosen))})"] = "a range is run at its ends and its default"
+            values = [str(v) for v in chosen]
+        else:
+            values = values.split("|")
+        if default not in values or len(set(values)) != len(values):
+            raise SetupError(f"--list-options: {key}: the default {default!r} is not one of {values}")
+        out.append((key, values, default, reason))
+    if not out:
+        raise SetupError("--list-options printed no option")
+    return out, left
+
+
+# --- what can be used, and the rows ---------------------------------------------------------------------------------------------------------
+
+def refusals(program, row, cache={}):  # noqa: B006
+    """{key: reason}: the values of `row` the program says have no effect. It is started without a disc, so it ends right after that."""
+    at = (str(program), tuple(sorted(row.items())))
+    if at not in cache:
+        p = subprocess.run([str(program), *itertools.chain(*(("--option", f"{k}={v}") for k, v in sorted(row.items()))), "--chd", "no-disc.chd"],
+                           capture_output=True, text=True, timeout=60)
+        said = [line for line in p.stderr.splitlines() if line.startswith("pc_game: --option ")]
+        found = [re.fullmatch(r"pc_game: --option (\S+) has no effect: (.+)", line) for line in said]
+        if p.returncode != 2 or "--option:" in p.stderr or "no-disc.chd" not in p.stderr or not all(found) or any(m[1] not in row for m in found):
+            raise SetupError(f"asking the program about {show(row)}: exit {p.returncode}: {p.stderr.strip()[-300:]}")
+        cache[at] = {m[1]: m[2] for m in found}
+    return cache[at]
+
+
+def usable(options, ask):
+    """({(key, value): the other values it needs}, {(key, value): why not}) for every value; ask(row) -> {key: reason}."""
+    needs, reason = {}, {}
+    for key, values, default, _ in options:
+        for v in values:
+            why = ask({key: v})
+            if key in why:
+                reason[key, v] = why[key]
+            else:
+                needs[key, v] = {}
+    grown = True
+    while grown and reason:     # a value whose need has a need of its own is found in a later turn
+        grown = False
+        for key, v in sorted(reason):
+            for (other, w), more in sorted(needs.items()):
+                row = {**more, other: w}
+                if other != key and key not in row and not ask({**row, key: v}):
+                    needs[key, v] = row
+                    del reason[key, v]
+                    grown = True
+                    break
+    return needs, reason
+
+
+def pairs_of(row, keys):
+    return {frozenset(p) for p in itertools.combinations([(k, row[k]) for k in keys], 2)}
+
+
+def cover(options, needs, ask, seed=SEED):
+    """(rows, impossible): full rows that together with the defaults and each value alone hold every pair of usable values; impossible:
+    {pair: reason} for two values the program itself does not take together."""
+    default = {k: d for k, _, d, _ in options if any(o == k for o, _ in needs)}
+    domain = {k: [v for v in values if (k, v) in needs] for k, values, _, _ in options if k in default}
+    keys, rng, impossible, rows = list(default), random.Random(seed), {}, []
+    todo = set(itertools.chain(*(pairs_of(dict(zip((a, b), vs)), (a, b)) for a, b in itertools.combinations(keys, 2)
+                                 for vs in itertools.product(domain[a], domain[b]))))
+
+    def held(row):
+        no = ask({k: v for k, v in row.items() if v != default[k]})
+        return pairs_of(row, [k for k in keys if k not in no])
+
+    for row in [default, *({**default, **more, k: v} for (k, v), more in needs.items())]:
+        todo -= held(row)
+    while todo:
+        pair = rng.choice(sorted(todo, key=sorted))
+        fixed = {}
+        for k, v in sorted(pair):
+            fixed.update({n: w for n, w in needs[k, v].items() if n not in dict(pair)})
+        fixed.update(dict(pair))
+        small = {**default, **fixed}
+        for k in rng.sample(keys, len(keys)):
+            if k in fixed:
+                continue
+            best = None
+            for v in rng.sample(domain[k], len(domain[k])):
+                more = {**needs[k, v], k: v}
+                if any(fixed.get(n, w) != w for n, w in more.items()):
+                    continue
+                score = len(pairs_of({**fixed, **more}, [*fixed, *(n for n in more if n not in fixed)]) & todo)
+                if best is None or score > best[0]:
+                    best = (score, more)
+            fixed.update(best[1] if best else {k: default[k]})
+        for row in ({**default, **fixed}, small):
+            if pair in held(row):
+                rows.append({k: v for k, v in row.items() if v != default[k]})
+                todo -= held(row)
+                break
+        else:
+            no = ask({k: v for k, v in small.items() if v != default[k]})
+            impossible[pair] = "; ".join(sorted(set(no.values())))
+            todo.discard(pair)
+    return rows, impossible
+
+
+def show(row):
+    return " ".join(f"{k}={v}" for k, v in sorted(row.items())) or "the defaults"
+
+
+# --- the program and its runs -----------------------------------------------------------------------------------------------------------------
+
+def link(build, out, mutant=False):
+    """The program of `build` with the recorder linked in."""
+    def compiled(source, *flags):
+        obj = out / (Path(source).stem + ".o")
+        subprocess.run(["gcc", "-std=gnu17", "-O2", "-g", "-DVERSION_PC", "-funsigned-char", "-fno-pie", "-Wall", "-Wextra", "-Werror", *flags,
+                        *(f"-I{d}" for d in ("include", "src/pc/sdl", "src/pc/runtime", "src/pc/game", "src/pc/cd", "build/pc/sdl3/install/include")),
+                        "-c", str(source), "-o", str(obj)], cwd=ROOT, check=True)
+        return str(obj)
+
+    graph = f"{build}/build.ninja"
+    command = subprocess.check_output(["ninja", "-f", graph, "-t", "commands", f"{build}/pc_game"], cwd=ROOT, text=True).splitlines()[-1]
+    env = {**os.environ, "PKG_CONFIG_PATH": str(ROOT / "build/pc/sdl3/install/lib/pkgconfig")}
+    sdl = subprocess.check_output(["pkg-config", "--static", "--libs", "sdl3"], env=env, text=True).strip()
+    command, n = re.subn(r"\$\(.*?pkg-config --static --libs sdl3\)", lambda _: sdl, command)
+    args = shlex.split(command)
+    if n != 1 or args.count("-o") != 1:
+        raise SetupError(f"{graph}: not the link command this tool knows")
+    args[args.index("-o") + 1] = str(out / "pc_game")
+    first = [compiled("tools/pc/optionpairs_observer.c")]
+    if mutant:      # two rows of the table that have no feature yet become the wrong options
+        table = (ROOT / "src/pc/features/options/option_table.c").read_text()
+        table = table.replace('#include "option_table.h"', f'#include "{ROOT}/src/pc/features/options/option_table.h"')
+        for row in MUTANTS:
+            table, n = re.subn(rf"(\[{row}\] = \{{.*?\.built = )PC_OPTION_LATER", r"\g<1>1", table, count=1, flags=re.S)
+            if n != 1:
+                raise SetupError(f"--mutant: no row {row} to build")
+        (out / "option_table.c").write_text(table)
+        first += [compiled("tests/data/optionpairs_mutant.c"), compiled(out / "option_table.c")]
+    at = args.index("-o") + 2
+    subprocess.run([*args[:at], *first, *args[at:], *(f"-Wl,--wrap={w}" for w in WRAPS)], cwd=ROOT, check=True)
+    return out / "pc_game"
+
+
+MUTANTS = ("PC_OPT_SAVE_ANYWHERE", "PC_OPT_SKIP_CUTSCENES", "PC_OPT_MASH_TEXT")
+
+
+def files_of(home):
+    return {str(p.relative_to(home)): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(home.rglob("*")) if p.is_file()}
+
+
+def sections(path):
+    ini = configparser.RawConfigParser(strict=True, delimiters=("=",), comment_prefixes=("#",))
+    ini.optionxform = str
+    ini.read_string(path.read_text())
+    return {s: dict(ini[s]) for s in ini.sections()}
+
+
+def parse_record(text):
+    """(options {key: (stored, used)}, passes [{field: value}], end {passes, presents, pictures}) of a recorder file; ValueError when it is not whole."""
+    options, passes, end = {}, [], None
+    for line in text.splitlines():
+        kind, _, rest = line.partition(" ")
+        if end is not None:
+            raise ValueError("a line after the end")
+        if kind == "O" and not passes and len(rest.split()) == 3:
+            key, stored, used = rest.split()
+            options[key] = (stored, used)
+        elif kind == "P":
+            fields = dict(f.split("=", 1) for f in rest.split())
+            if fields["pass"] != str(int(passes[-1]["pass"]) + 1 if passes else 1):
+                raise ValueError(f"pass {fields['pass']} is out of order")
+            passes.append(fields)
+        elif kind == "E" and len(rest.split()) == 4:
+            end = dict(zip(("passes", "presents", "pictures"), map(int, rest.split()[:3])), hash=rest.split()[3])
+        else:
+            raise ValueError(f"not a line of the recorder: {line[:80]!r}")
+    if end is None or end["passes"] != len(passes) or not passes or not options:
+        raise ValueError("the record has no end")
+    return options, passes, end
+
+
+class Runner:
+    """Runs of one program; a (row, first route) is run once and its later routes (`after`) follow in the same home."""
+
+    def __init__(self, program, disc, card, routes, work, jobs, keep=None, sanitize=False):
+        self.program, self.disc, self.card, self.routes, self.work, self.keep = program, disc, card, routes, work, keep
+        self.timeout = 3600 if sanitize else 1200
+        self.pool = ThreadPoolExecutor(jobs)
+        self.runs = {}
+        self.group = {}
+        for name, r in routes.items():
+            self.group[name] = self.group[r["after"]] if r.get("after") else name
+
+    def start(self, row, route, again=False):
+        first = self.group[route]
+        at = (tuple(sorted(row.items())), first, again)
+        if at not in self.runs:
+            self.runs[at] = self.pool.submit(self.home_run, dict(row), first, len(self.runs))
+        return self.runs[at]
+
+    def get(self, row, route, again=False):
+        """{found: [...], passes, options, wav, card, dropped, seconds} of the run; an exception of its own is a finding too."""
+        try:
+            return self.start(row, route, again).result()[route]
+        except Exception as e:  # noqa: BLE001 - whatever stopped the run, it did not pass
+            return {"found": [f"GAP: the run stopped: {type(e).__name__}: {e}"], "passes": None}
+
+    def home_run(self, row, first, number):
+        folder = self.work / f"run{number}"
+        config, data = folder / "home/.config/mml-pc", folder / "home/.local/share/mml-pc"
+        config.mkdir(parents=True)
+        data.mkdir(parents=True)
+        (config / "config.ini").write_text(f"[game]\ndisc={self.disc}\nscale=2\n[audio]\nvolume=60\n[keyboard]\ncross=K\n")
+        settings = config / "config-2.0.ini"
+        settings.write_text(f"[game]\ndisc={self.disc}\nscale=2\n[audio]\nvolume=70\n[mouse]\nsquare=left\n[options]\n"
+                            + "".join(f"{k}={v}\n" for k, v in sorted(row.items())))
+        shutil.copyfile(self.card, data / "card1.mcd")
+        out = {}
+        for name in [n for n in self.routes if self.group[n] == first]:
+            out[name] = self.route_run(row, name, folder, settings, data)
+            if out[name]["found"] and any(r.get("after") == name for r in self.routes.values()):
+                for later in [n for n in self.routes if self.group[n] == first and n not in out]:
+                    out[later] = {"found": [f"GAP: not run, {name} before it failed"], "passes": None}
+                break
+        return out
+
+    def route_run(self, row, name, folder, settings, data):
+        route, home, found = self.routes[name], folder / "home", []
+        record, wav, log = folder / f"{name}.rec", folder / f"{name}.wav", folder / f"{name}.log"
+        mine = lambda: {f: h for f, h in files_of(home).items() if "2.0" not in f}  # noqa: E731
+        old, asked = mine(), sections(settings)
+        env = {k: v for k, v in os.environ.items() if not k.startswith("XDG_")}
+        env.update(HOME=str(home), SDL_VIDEO_DRIVER="dummy", SDL_AUDIO_DRIVER="dummy", OPTIONPAIRS_LOG=str(record), MML_PC_MISSING="abort",
+                   ASAN_OPTIONS="strict_string_checks=1:detect_stack_use_after_return=1", UBSAN_OPTIONS="print_stacktrace=1")
+        started = time.monotonic()
+        with log.open("wb") as stream:
+            p = subprocess.Popen(["nice", "-n", "19", str(self.program), "--play", "--no-launcher", "--no-audio", "--audio-wav", str(wav), "--jev-log",
+                                  str(folder / f"{name}.jev"), "--jev-record", "--press-file", str(ROOT / route["press"]), "--frames",
+                                  str(route["frames"]), "--trace-state"],
+                                 cwd=ROOT, env=env, stdin=subprocess.DEVNULL, stdout=stream, stderr=subprocess.STDOUT, start_new_session=True)
+            try:
+                code = p.wait(self.timeout)
+            except subprocess.TimeoutExpired:
+                code = None
+            finally:
+                if p.poll() is None:
+                    os.killpg(p.pid, signal.SIGKILL)
+                    p.wait()
+        seconds = time.monotonic() - started
+        text = log.read_text(errors="replace")
+        if code != 0:
+            found.append("it did not end in time" if code is None else f"exit status {code}: {text.strip().splitlines()[-1:]}")
+        if f"pc_game: frames {route['frames']} reached" not in text.splitlines():
+            found.append("the route's last pass was not reached")
+        if SANITIZER.search(text):
+            found.append(f"sanitizer: {SANITIZER.search(text)[0]} ({log.relative_to(ROOT)})")
+        down = {int(n) for n in re.findall(r"^pc_game: press (\d+) .* down at pass=", text, re.M)}
+        if down != set(range(1, route["presses"] + 1)):
+            found.append(f"{route['presses'] - len(down)} of {route['presses']} presses never went down, first: "
+                         f"{min(set(range(1, route['presses'] + 1)) - down, default='?')}")
+        if mine() != old:
+            found.append(f"files of 1.0 changed: {sorted(set(mine().items()) ^ set(old.items()))[0][0]}")
+        try:
+            if sections(settings) != asked:
+                found.append("the settings file is not as it was written")
+        except (OSError, configparser.Error) as e:
+            found.append(f"the settings file cannot be read back: {e}")
+        result = {"found": found, "passes": None, "seconds": seconds, "log": str(log.relative_to(ROOT))}
+        sound = AUDIO.findall(text)
+        if len(sound) == 1:
+            result["dropped"] = int(sound[0][0]) + int(sound[0][1])
+        else:
+            found.append("GAP: no summary of the sound")
+        try:
+            options, result["passes"], result["end"] = parse_record(record.read_text())
+            for key, value in row.items():
+                if options.get(key) != (value, value):
+                    found.append(f"{key}={value} in the settings file, but the game has {options.get(key)}")
+            if not result["end"]["pictures"]:
+                found.append("GAP: no picture was seen")
+        except (OSError, ValueError, KeyError) as e:
+            found.append(f"GAP: the record: {e}")
+        try:
+            result["wav"] = hashlib.sha256(wav.read_bytes()).hexdigest()
+            wav.unlink()        # 176 KB a second
+            card = data / "card1-2.0.mcd"
+            result["card"] = hashlib.sha256(card.read_bytes()).hexdigest()
+            shutil.copyfile(card, folder / f"{name}.mcd")
+            if route.get("card_files") and card_files(card) != route["card_files"]:
+                found.append(f"{card_files(card)} saves on the card, not {route['card_files']}")
+        except OSError as e:
+            found.append(f"GAP: a result is missing: {e}")
+        if self.keep and record.is_file():
+            self.keep.mkdir(parents=True, exist_ok=True)
+            stem = f"{folder.name}-{name}-{re.sub(r'[^a-z0-9.=]+', '_', show(row))}"
+            with gzip.open(self.keep / f"{stem}.rec.gz", "wb") as z:
+                z.write(record.read_bytes())
+            shutil.copyfile(log, self.keep / f"{stem}.log")
+        return result
+
+
+def card_files(path):
+    """The files on a card: directory frames 1..15 whose state is a first block in use (psx-spx, "Memory Card Data Format")."""
+    b = path.read_bytes()
+    return sum(b[128 * i] == 0x51 for i in range(1, 16))
+
+
+# --- what must hold ----------------------------------------------------------------------------------------------------------------------------
+
+def every_pass(run, ref):
+    """What is not the same as in `ref` on some pass, the pictures left out."""
+    for a, b in zip(run["passes"], ref["passes"]):
+        off = [k for k in b if k != "pictures" and a.get(k) != b[k]]
+        if off or set(a) != set(b):
+            return [f"pass {b['pass']}: {', '.join(f'{k} {b[k]} -> {a.get(k)}' for k in off[:4])}"]
+    if len(run["passes"]) != len(ref["passes"]):
+        return [f"{len(run['passes'])} passes, not {len(ref['passes'])}"]
+    return [f"the {what} is another one" for key, what in (("wav", "sound"), ("card", "memory card")) if run.get(key) != ref.get(key)]
+
+
+def at_marks(run, ref, route, waits):
+    out = []
+    for mark in route["marks"]:
+        cd, since = MOMENT.fullmatch(mark).groups()
+        a, b = (next((p for p in r["passes"] if (p["cd"], p["since"]) == (cd, since)), None) for r in (run, ref))
+        if a is None or b is None:
+            out.append(f"GAP: the mark {mark} was not reached {'with' if a is None else 'without'} the options")
+            continue
+        off = [k for k in b if k not in waits and k not in route["unequal"] and a.get(k) != b[k]]
+        if off:
+            out.append(f"mark {mark}: {', '.join(f'{k} {b[k]} -> {a.get(k)}' for k in off[:6])}")
+    return out
+
+
+def judge(runner, checks, waits, row, names, singles):
+    """[(route, finding)] of a row; `singles`: the rows whose dropped sound a pair may reach."""
+    out, seen = [], None
+    kind = max((KINDS.index(checks[k]["kind"]) for k in row), default=0)
+    plain = {k: v for k, v in row.items() if checks[k]["kind"] != KINDS[0]}
+    for name in names:
+        run = runner.get(row, name)
+        found = list(run["found"])
+        if run["passes"] and not found:
+            if row and plain != row:
+                ref = runner.get(plain, name)
+                if ref["passes"]:
+                    found += [f"not as without its drawing options: {f}" for f in every_pass(run, ref)]
+                    seen = seen or run["end"]["hash"] != ref["end"]["hash"]
+                else:
+                    found.append(f"GAP: nothing to compare with: {show(plain)} did not run")
+            ref = runner.get({}, name)
+            if not ref["passes"]:
+                found.append("GAP: nothing to compare with: the defaults did not run")
+            elif KINDS[kind] == "changes time":
+                found += at_marks(run, ref, runner.routes[name], waits)
+            if singles and "dropped" in run:
+                allowed = [runner.get(s, name).get("dropped") for s in singles]
+                if None in allowed:
+                    found.append("GAP: a single run has no count of dropped sound")
+                elif run["dropped"] > max(allowed):
+                    found.append(f"{run['dropped']} sound frames dropped, {max(allowed)} at most with one option")
+        out += [(name, f) for f in found]
+    if seen is False and not out:
+        out.append(("all", "GAP: its drawing options changed no picture, so nothing shows that they ran"))
+    if row and kind and not out and all(not every_pass(runner.get(row, n), runner.get({}, n)) for n in names):
+        out.append(("all", "GAP: every pass is as with the defaults, so nothing shows that the options ran"))
+    return out
+
+
+def shortest(runner, checks, waits, row, names, singles, ask):
+    """The smallest part of a failing row that fails too, and its findings."""
+    tried = 0
+    for size in range(1, len(row)):
+        for part in itertools.combinations(sorted(row.items()), size):
+            part = dict(part)
+            if ask(part):       # one of them needs an option that is not in this part
+                continue
+            tried += 1
+            if tried > SHRINK:
+                return None, []
+            found = judge(runner, checks, waits, part, names, singles if size > 1 else [])
+            if found:
+                return part, found
+    return row, []
+
+
+def named_tests(tests):
+    """[finding] for the tests of the `changes play` options."""
+    out = []
+    for test in tests:
+        p = subprocess.run([sys.executable, "-m", "pytest", "-q", "-rs", test], cwd=ROOT, capture_output=True, text=True)
+        if p.returncode or "skipped" in p.stdout or not re.search(r"\b\d+ passed", p.stdout):
+            out.append(f"{test}: exit {p.returncode}: {p.stdout.strip().splitlines()[-1:]}")
+    return out
+
+
+# --- the command ----------------------------------------------------------------------------------------------------------------------------------
+
+def make_card(program, recipe, disc, work):
+    """The memory card the routes start with, made by the game from a new game: its file in the run folder."""
+    name = f"optionpairs-{work.name}.mcd"
+    made = ROOT / "build/pc/cards" / name
+    made.parent.mkdir(parents=True, exist_ok=True)
+    env = {**os.environ, "OPTIONPAIRS_LOG": str(work / "card.rec"), "SDL_VIDEO_DRIVER": "dummy", "SDL_AUDIO_DRIVER": "dummy",
+           "ASAN_OPTIONS": "detect_leaks=0"}
+    p = subprocess.run([str(program), "--chd", str(disc), "--no-audio", "--no-card2", "--press-file", str(ROOT / recipe["press"]), "--save-at",
+                        recipe["at"], "0", "--save-card", name, *shlex.split(recipe["place"]), "--frames", "60000"], cwd=ROOT, env=env,
+                       capture_output=True, text=True, timeout=1800)
+    if p.returncode or not re.search(r"^pc_game: saved .* result 0", p.stdout, re.M) or card_files(made) != 1:
+        raise SetupError(f"making the card: exit {p.returncode}: {(p.stdout + p.stderr).strip()[-500:]}")
+    return Path(shutil.move(made, work / "start.mcd"))
+
+
+def parse_row(text):
+    row = dict(p.split("=", 1) for p in text.split(",") if p)
+    if len(row) != len([p for p in text.split(",") if p]):
+        raise SetupError(f"--only: an option twice: {text}")
+    return row
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--quick", action="store_true", help="each option alone, no pairs")
+    ap.add_argument("--sanitize", action="store_true", help="the program of build/pc-san")
+    ap.add_argument("--list", action="store_true", help="print the rows and what is not covered, run nothing")
+    ap.add_argument("--jobs", type=int, default=0, help="runs at once (default: half the CPUs)")
+    ap.add_argument("--routes", nargs="+", help="only these routes")
+    ap.add_argument("--only", nargs="+", help="only these rows (KEY=VALUE,KEY=VALUE; an empty one: the defaults)")
+    ap.add_argument("--disc", type=Path, default=ROOT / "disks/us/MEGAMAN_LEGENDS.chd")
+    ap.add_argument("--keep", type=Path, help="copy every record and log there")
+    ap.add_argument("--mutant", action="store_true", help="link the wrong options of tests/data/optionpairs_mutant.c")
+    ap.add_argument("--checks", type=Path, default=CHECKS)
+    a = ap.parse_args(argv)
+    began = time.monotonic()
+    try:
+        checks = load_checks(a.checks)
+        recipe, routes, waits = load_routes()
+        if a.routes:
+            if not set(a.routes) <= set(routes):
+                raise SetupError(f"--routes: only {', '.join(routes)}")
+            names = [n for n in routes if n in a.routes]
+        else:
+            names = list(routes)
+        build = "build/pc-san" if a.sanitize else "build/pc"
+        if not (ROOT / build / "pc_game").is_file() or not a.disc.is_file():
+            raise SetupError(f"needs {build}/pc_game (make pc-options-test builds it) and the disc image {a.disc}")
+        base = ROOT / "build/pc/optionpairs"
+        base.mkdir(parents=True, exist_ok=True)
+        work = Path(tempfile.mkdtemp(prefix="run-", dir=base))
+        program = link(build, work, a.mutant)
+        ask = lambda row: refusals(program, row)  # noqa: E731
+        p = subprocess.run([str(program), "--list-options"], capture_output=True, text=True, timeout=60)
+        if p.returncode:
+            raise SetupError(f"--list-options: exit {p.returncode}")
+        options, left = listed(p.stdout)
+        needs, greyed = usable(options, ask)
+        for (key, value), why in greyed.items():
+            left[f"{key}={value}"] = why
+        default = {k: d for k, _, d, _ in options}
+        singles = [{**more, k: v} for (k, v), more in needs.items() if v != default[k]]
+        pairs, impossible = cover(options, needs, ask)
+        unruled = sorted({k for k, _ in needs if any(o == k and v != default[k] for o, v in needs)} - set(checks))
+        if unruled or not set(checks) <= {o[0] for o in options}:
+            raise SetupError(f"{a.checks}: no entry for {unruled}, or one for no option: {sorted(set(checks) - {o[0] for o in options})}")
+        print(f"optionpairs: {len(options)} options; {len(needs)} values of {len({k for k, _ in needs})} can be used; "
+              f"rows: the defaults, {len(singles)} alone, {len(pairs)} for the other pairs (seed {SEED})")
+        for i, row in enumerate([{}, *singles, *pairs]):
+            print(f"optionpairs: row {i}: {show(row)}")
+        for what, why in left.items():
+            print(f"optionpairs: not covered: {what}: {why}")
+        for pair, why in impossible.items():
+            print(f"optionpairs: never together: {show(dict(pair))}: {why}")
+        if a.list:
+            return 0
+        rows = [{}, *singles, *([] if a.quick else pairs)]
+        if a.only:
+            rows = [parse_row(t) for t in a.only]
+        card = make_card(program, recipe, a.disc, work)
+        print(f"optionpairs: the card is made ({time.monotonic() - began:.0f} s)", flush=True)
+    except (SetupError, OSError, subprocess.SubprocessError, ValueError) as e:
+        print(f"optionpairs: setup error: {e}", file=sys.stderr)
+        return 2
+    cpus = int(os.environ.get("MJS_CPUS") or len(os.sched_getaffinity(0)))
+    runner = Runner(program, a.disc.resolve(), card, routes, work, a.jobs or max(1, cpus // 2), a.keep, a.sanitize)
+    for name in names:      # all known runs start now
+        runner.start({}, name, again=True)
+        for row in rows:
+            runner.start(row, name)
+    failed, table = 0, []
+    for name in names:
+        one, two = runner.get({}, name), runner.get({}, name, again=True)
+        off = ["GAP: a run is missing"] if not (one["passes"] and two["passes"]) else every_pass(one, two)
+        if not off and one["end"] != two["end"]:
+            off = ["the pictures are other ones"]
+        for f in off:
+            failed += 1
+            print(f"optionpairs: FAIL the defaults run twice are not the same: {name}: {f}")
+    alone = [{}, *singles]
+    for row in rows:
+        lone = row in alone
+        found = judge(runner, checks, waits, row, names, [] if lone else alone)
+        kind = KINDS[max((KINDS.index(checks[k]["kind"]) for k in row), default=0)] if row else "-"
+        took = sum(runner.get(row, n).get("seconds", 0) for n in names)
+        drops = "/".join(str(runner.get(row, n).get("dropped", "?")) for n in names)
+        table.append({"row": row, "kind": kind, "seconds": round(took), "dropped": drops, "found": found})
+        print(f"optionpairs: {'FAIL' if found else 'ok  '} {show(row)} | {kind} | dropped {drops} | {took:.0f} s", flush=True)
+        for name, f in found:
+            print(f"optionpairs:      {name}: {f}")
+        if found:
+            failed += 1
+            if len(row) > 1:
+                part, why = shortest(runner, checks, waits, row, names, alone, ask)
+                print(f"optionpairs:      shortest set that fails: {show(part) if part is not None else f'not found in {SHRINK} tries'}")
+                for name, f in why[:4]:
+                    print(f"optionpairs:        {name}: {f}")
+    tests = sorted({t for row in rows for k in row for t in checks[k].get("tests") or []})
+    for f in named_tests(tests):
+        failed += 1
+        print(f"optionpairs: FAIL {f}")
+    runner.pool.shutdown()
+    wall = time.monotonic() - began
+    (work / "results.json").write_text(json.dumps({"rows": table, "left": left, "seconds": round(wall)}, indent=1) + "\n")
+    print(f"optionpairs: {'FAIL' if failed else 'PASS'}: {len(rows)} rows over {len(names)} routes, {failed} failed, "
+          f"{len(left)} options or values not covered, {wall:.0f} s; {work.relative_to(ROOT)}")
+    return int(bool(failed))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

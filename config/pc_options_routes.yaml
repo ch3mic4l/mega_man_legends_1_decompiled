@@ -1,0 +1,8 @@
+version: 1
+card: {press: config/pc_frame_newgame.press, at: "pass:3000", place: "--save-stage 3 --save-entry 1 --save-pos=-3306,-1,1664,1024 --save-car 3,1"}
+waits: {pass: x}
+routes:
+  start: {what: x, press: config/pc_options_start.press, frames: 6000, marks: ["cd:9+380"]}
+  ruin: {what: x, press: config/pc_options_ruin.press, frames: 4000, marks: ["cd:9+20"]}
+  save: {what: x, press: config/pc_options_save.press, frames: 12500, marks: ["cd:9+380"], card_files: 2}
+  load: {what: x, press: config/pc_options_load.press, frames: 15000, marks: ["cd:9+380"], after: save, card_files: 3}
