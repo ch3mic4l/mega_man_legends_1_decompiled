@@ -27,7 +27,7 @@ VAR = re.compile(r"^extern\s+([^;(){}=]*);", re.M)
 DECLR = re.compile(r"^((?:\*\s*)*)([A-Za-z_]\w*)\s*((?:\[[^\]]*\]\s*)*)$")                     # one declarator: stars, name, dims
 HEAD = re.compile(r"^(.*?)\b([A-Za-z_]\w*)\s*((?:\[[^\]]*\]\s*)*)$", re.S)               # the first one, behind the base type
 CONFIG = "config/xdecl_exceptions.yaml"
-FUN = re.compile(r"^(?:extern\s+)?([A-Za-z_][^;(){}=:]*?)\b(?!(?:if|for|while|switch|return|sizeof|else|do)\b)([A-Za-z_]\w*)\s*\(([^;{}]*)\)\s*(;|\{|$)", re.M)
+FUN = re.compile(r"^(?:extern\s+)?([A-Za-z_][^;(){}=:]*?)\b(?!(?:if|for|while|switch|return|sizeof|else|do)\b)([A-Za-z_]\w*)\s*\((?!\s*\*)([^;{}]*)\)\s*(;|\{|$)", re.M)     # not `T (*name)(...)`
 ASM_LABEL = re.compile(r'^([ \t]*extern[ \t]+[^;(){}=\n]+?)[ \t]+__asm__[ \t]*\([ \t]*"[A-Za-z_]\w*"[ \t]*\)(?=[ \t]*;)', re.M)
 
 

@@ -232,11 +232,19 @@ def test_a_header_line_is_checked(repo):
     ("void fatal(const char *fmt, ...) __attribute__((noreturn, format(printf, 1, 2)));\n", "void fatal(const char *fmt, ...) {\n}\n"),
     ("void advance(u32 ticks);\n", "void advance(uint32_t ticks) {\n}\n"),
     ("extern s32 (*probe)(s16 *);\nextern s32 (*other)(u8 *, s32);\n", "s32 (*probe)(s16 *);\n"),
+    ('#define COLD __attribute__((section("cold")))\nu32 stop(u32 why);\n', "COLD u32 stop(u32 why) {\n    return why;\n}\n"),
 ])
 def test_a_header_that_agrees_with_its_definition_passes(repo, header, code):
     repo.stage("src/pc/part/a.c", code)
     repo.stage("src/pc/part/a.h", header)
     repo.clean()
+
+
+def test_a_macro_of_an_attribute_hides_no_disagreement(repo):
+    repo.stage("src/pc/cold.h", '#define COLD __attribute__((section("cold")))\n')
+    repo.stage("src/pc/part/a.c", "COLD u32 stop(u32 why) {\n    return why;\n}\n")
+    repo.stage("src/pc/part/a.h", "u32 stop(s32 why);\n")
+    repo.refused("src/pc/part/a.h: XDECL stop")
 
 
 def test_a_header_that_disagrees_with_its_definition_is_refused(repo):

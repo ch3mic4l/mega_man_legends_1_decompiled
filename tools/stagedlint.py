@@ -294,8 +294,11 @@ class Side:
         the shared headers (`global_sources`), and, from a shared header, against the overlays' own declarations of them. All other
         names: a header of src/ against the .c and .h files of its folder, one of include/ovl/ against the files that include it."""
         import xdeclcheck as x
+        macros = frozenset()
         if path.startswith("src/pc/"):
-            old, new = plain_c(old), plain_c(new)
+            defined = git("grep", "-h", "-E", ATTRIBUTE_MACRO, self.tip, "--", "src/pc/*.h", "include/*.h", ok=(0, 1)).decode("utf-8")
+            macros = frozenset(re.findall(r"#[ \t]*define[ \t]+(\w+)", defined))
+            old, new = plain_c(old, macros), plain_c(new, macros)
         fresh = {name for name, _ in x.decls(new) - x.decls(old)}
         if not fresh:
             return []
@@ -324,17 +327,21 @@ class Side:
             folder = path.rsplit("/", 1)[0] + "/"
             files = [e.path for e in gitrec.tree_entries(git("ls-tree", "-z", self.tip, folder)) if e.path.endswith((".c", ".h"))]
             words = re.compile(r"\b(?:" + "|".join(map(re.escape, sorted(fresh))) + r")\b")
-            peers = [(p, plain_c(t) if path.startswith("src/pc/") else t) for p, t in read(files) if words.search(t)]
+            peers = [(p, plain_c(t, macros) if path.startswith("src/pc/") else t) for p, t in read(files) if words.search(t)]
             records += x.conflict_records(old, new, peers, here=path, exceptions=exceptions)
         return [x.conflict_line(r) for r in records if not r[4]]
 
 
-def plain_c(text):
-    """TEXT of the PC layer for xdeclcheck's reader, which knows only the game's C: no `__attribute__((...))`, one spelling of the sized
-    integers, and no function pointer variable (`T (*name)(...)`), which it would read as a function named T."""
+ATTRIBUTE_MACRO = r"#[[:blank:]]*define[[:blank:]]+[A-Za-z_][A-Za-z0-9_]*[[:blank:]]+__attribute__"
+
+
+def plain_c(text, macros=()):
+    """TEXT of the PC layer for xdeclcheck's reader, which knows only the game's C: no `__attribute__((...))`, none of the MACROS that
+    stand for one (`PC_MISSING_SECTION`), and one spelling of the sized integers."""
+    if macros:
+        text = re.sub(r"\b(?:" + "|".join(sorted(macros)) + r")\b", "", text)
     text = re.sub(r"\s*__attribute__\s*\(\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)\)", "", text)
-    text = re.sub(r"\b(u?)(?:s?int)(8|16|32|64)(?:_t)?\b", lambda m: (m[1] or "s") + m[2], text)
-    return re.sub(r"^(?:extern\s+)?[A-Za-z_][\w \t*]*\(\s*\*[^;{}]*;", "", text, flags=re.M)
+    return re.sub(r"\b(u?)(?:s?int)(8|16|32|64)(?:_t)?\b", lambda m: (m[1] or "s") + m[2], text)
 
 
 def is_overlay(path):

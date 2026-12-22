@@ -2331,9 +2331,10 @@ def lint(orig, new, funcs=None, overlay=True, path=None, *, declarations_only=Fa
                 hits.append(f"Player_work: declared again `{d}`: Player_work is declared by plwork.h (include it, it is in every overlay file already) and reached "
                             "through `PL_WORK *pl = (PL_WORK *)Player_work;`; delete this declaration")
 
-    # 7. two declarations of one function or extern in a file, one of them new (count in NEW above the count in ORIG)
+    # 7. two declarations of one function or extern in a file, one of them new (count in NEW above the count in ORIG); a function pointer
+    #    `extern s32 (*name)(...);` is not read: it declares no function `s32`
     STMT_KW = {"return", "else", "if", "while", "for", "switch", "case", "do", "sizeof", "goto", "break", "continue"}
-    DECL = re.compile(r"^(?:extern\s+)?[A-Za-z_][\w\s\*]*?\b(?!(?:return|else|if|while|for|switch|case|sizeof|do)\b)([A-Za-z_]\w*)\s*(?:\([^;{}]*\)|\[[^\]]*\])\s*;\s*$|^extern\s+[\w\s\*]+?\b(\w+)\s*;\s*$", re.M)
+    DECL = re.compile(r"^(?:extern\s+)?[A-Za-z_][\w\s\*]*?\b(?!(?:return|else|if|while|for|switch|case|sizeof|do)\b)([A-Za-z_]\w*)\s*(?:\((?!\s*\*)[^;{}]*\)|\[[^\]]*\])\s*;\s*$|^extern\s+[\w\s\*]+?\b(\w+)\s*;\s*$", re.M)
 
     def decl_lines(text, pairs):
         out = {}
