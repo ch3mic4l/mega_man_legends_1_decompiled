@@ -255,9 +255,33 @@ def test_no_header_injection(check):
 
 def test_verdict_before_portable_preparation(monkeypatch):
     path = "x" * 181
-    def git_only(args, **kw):
-        assert args[:2] == ["git", "show"]
-        return subprocess.CompletedProcess(args, 0, stdout=f'- review: "{path}"')
-    monkeypatch.setattr(subprocess, "run", git_only)
+    monkeypatch.setattr(mjs_run.codesnap, "resolve", lambda *_: ("snap", "digest", "split"))
+    monkeypatch.setattr(mjs_run, "git", lambda *args: mjs_run.verdicts.LIST if args[0] == "ls-tree"
+                        else f'- review: "{path}"')
     with pytest.raises(filenames.NameTooLong, match=path):
         mjs_run.code_portable_prepare("a" * 40, [], ["true"], [])
+
+
+@pytest.mark.parametrize("failure", ["ls-tree", "show", "malformed", "unexpected"])
+def test_verdict_lookup_fails_closed(monkeypatch, failure):
+    def lookup(*args):
+        if args[0] == failure:
+            raise subprocess.CalledProcessError(1, args)
+        if args[0] == "ls-tree":
+            return "wrong" if failure == "unexpected" else mjs_run.verdicts.LIST
+        return "broken yaml"
+    monkeypatch.setattr(mjs_run, "git", lookup)
+    with pytest.raises(ValueError, match="lint_accepted.yaml"):
+        mjs_run.check_review_names("b" * 40)
+
+
+def test_verdict_lookup_uses_submitted_revision(monkeypatch):
+    sha = "c" * 40
+    listing = mjs_run.verdicts.LIST
+    calls = []
+    def lookup(*args):
+        calls.append(args)
+        return listing if args[0] == "ls-tree" else '- review: "ok"'
+    monkeypatch.setattr(mjs_run, "git", lookup)
+    mjs_run.check_review_names(sha)
+    assert calls == [("ls-tree", "--name-only", sha, "--", listing), ("show", sha + ":" + listing)]
