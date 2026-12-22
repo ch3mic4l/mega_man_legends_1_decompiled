@@ -48,6 +48,6 @@ u32 vk_read_word(VkReadPort *port) {
     }
     return port->latch;
 }
-#else
+#else /* !MML_VK */
 typedef int gpu_vk_copy_not_built;
 #endif

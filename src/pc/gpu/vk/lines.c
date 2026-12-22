@@ -32,6 +32,6 @@ void vk_line_segment(Vtx a, Vtx b, u32 mode) {
         vk_line_pixel(p, mode);
     }
 }
-#else
+#else /* !MML_VK */
 typedef int gpu_vk_lines_not_built;
 #endif

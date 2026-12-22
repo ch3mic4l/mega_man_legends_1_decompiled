@@ -1947,9 +1947,6 @@ static void sc_line_copy_read(void) {
 }
 
 static const Sweep sweeps[] = {
-    {"line-copy-read", sc_line_copy_read, NO_CELLS},
-    {"window-wrap", sc_window_wrap, NO_CELLS},
-    {"dither-phase", sc_dither_phase, NO_CELLS},
     {"fill-basic", sc_fill_basic, NO_CELLS},
     {"fill-state", sc_fill_state, NO_CELLS},
     {"fill-wrap", sc_fill_wrap, NO_CELLS},
@@ -2052,6 +2049,9 @@ static const Sweep sweeps[] = {
     {"tex-page-state", sc_tex_page_state, NO_CELLS},
     {"tex-cache", sc_tex_cache, NO_CELLS},
     {"tex-vram-wrap", sc_tex_vram_wrap, NO_CELLS},
+    {"line-copy-read", sc_line_copy_read, NO_CELLS},
+    {"window-wrap", sc_window_wrap, NO_CELLS},
+    {"dither-phase", sc_dither_phase, NO_CELLS},
 };
 
 void scenes_sweeps(void) {
