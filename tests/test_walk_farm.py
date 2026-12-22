@@ -128,7 +128,7 @@ class Env(tf.Env):
     def walk_args(self, stages="1,9", seeds="1-3", *extra):
         return ["--stages", stages, "--seeds", seeds, "--binary", str(self.game), "--cue", str(self.disc / "MML.cue"), "--cards-dir", str(self.cards),
                 "--out", str(self.report), "--results", str(self.results), "--ssh", str(self.bin / "ssh"), "--remote", "fake@host", "--where", "nfs",
-                "--data-dir", str(self.data), "--runs-dir", str(self.runs), "--timeout", "20", "--deadline", "60", *extra]
+                "--data-dir", str(self.data), "--runs-dir", str(self.runs), "--timeout", "3600", "--deadline", "3600", *extra]     # hang guards only
 
     def go(self, stages="1,9", seeds="1-3", *extra):
         return wf.main(self.walk_args(stages, seeds, *extra))

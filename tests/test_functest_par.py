@@ -260,15 +260,18 @@ def test_start_order_follows_recorded_times(tmp_path, capsys):
     assert set(times) == {"a", "b", "c", "d"}
 
 
-def test_at_most_jobs_at_once(tmp_path, capsys):
+def test_at_most_jobs_at_once(tmp_path, capsys, monkeypatch):
     names = [f"f{i}" for i in range(6)]
     exe = make_fake(tmp_path, names, {n: {"sleep": 0.5} for n in names})
+    live, start = [], fp.Job.__init__
+
+    def counted(self, sup, *a, **kw):           # counted by the pool's own list at each start: how fast a child comes up plays no part
+        start(self, sup, *a, **kw)
+        live.append(sum(isinstance(c, fp.Job) for c in sup.live))
+    monkeypatch.setattr(fp.Job, "__init__", counted)
     code, _, _ = run_main(tmp_path, exe, "-j", "2", capsys=capsys)
-    assert code == 0
-    starts = sorted(float(l.split()[1]) for l in (exe.parent / "started.log").read_text().splitlines())
-    # six 0.5 s functions two at a time: the third starts after the first two have finished
-    assert starts[2] - starts[0] >= 0.45 and starts[4] - starts[0] >= 0.95
-    assert starts[1] - starts[0] < 0.4
+    assert code == 0 and len((exe.parent / "started.log").read_text().splitlines()) == 6
+    assert len(live) == 6 and live[:2] == [1, 2] and max(live) == 2, live
 
 
 @pytest.mark.parametrize("given,expected", [(0, 1), (-5, 1), (1, 1), (7, 7), (12, 12), (16, 16), (17, 16), (1000, 16)])
@@ -547,9 +550,9 @@ def test_quick_slow_over_moves_the_cut(tmp_path, capsys, monkeypatch):
 
 def test_quick_updates_only_the_times_of_what_it_ran(tmp_path, capsys, monkeypatch):
     exe = make_fake(tmp_path, ["a", "b"])
-    quick_main(tmp_path, exe, capsys, monkeypatch, times={"a": 1.0, "b": 250.0})
+    quick_main(tmp_path, exe, capsys, monkeypatch, times={"a": 1.25, "b": 250.0})
     t = json.loads((tmp_path / "build" / "times.json").read_text())
-    assert t["b"] == 250.0 and t["a"] != 1.0 or t["a"] == 0.0
+    assert t["b"] == 250.0 and t["a"] != 1.25           # a written time has one decimal: however long `a` took, it is not 1.25
 
 
 def test_the_full_run_is_unchanged_by_the_quick_options(tmp_path, capsys):

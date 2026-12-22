@@ -19,6 +19,8 @@ from pathlib import Path
 import importlib.util
 import pytest
 
+import ready_clock
+
 ROOT = Path(__file__).resolve().parents[1]
 if "functest_farm" in sys.modules:      # one module object (and one FarmError) for every test file and for the tools that bind it at import time
     ff = sys.modules["functest_farm"]
@@ -352,7 +354,7 @@ class Env:
 
     def args(self, *extra, san=False):
         return (["--san"] if san else []) + ["--binary", str(self.binary), "--ssh", str(self.bin / "ssh"), "--remote", "fake@host",
-                "--where", "nfs", "--data-dir", str(self.data), "--runs-dir", str(self.runs), "--min-job", "1", "--timeout", "20", "--deadline", "60"] + list(extra)
+                "--where", "nfs", "--data-dir", str(self.data), "--runs-dir", str(self.runs), "--min-job", "1", "--timeout", "300", "--deadline", "300"] + list(extra)     # hang guards, and below any rerun's -t (302 s)
 
     def node_args(self, *extra):
         return ["--where", "any", "--node-host", "node@box", "--node-config", str(self.node_cfg), "--node-runs-dir", str(self.node_runs),
@@ -723,7 +725,7 @@ def test_a_failure_that_is_not_a_timeout_is_not_rerun(env, capsys):
 @pytest.mark.usefixtures("fake_timeout")
 def test_no_rerun_when_the_deadline_has_no_room(env, capsys):
     env.cfg(behaviour={"f_e": "hang_off_ryzen"})
-    assert env.run("--no-avx2", "--timeout", "1") == 1        # Env's --deadline 60 is below any rerun's -t.
+    assert env.run("--no-avx2", "--timeout", "1") == 1        # Env's --deadline 300 is below any rerun's -t.
     assert "no rerun: --deadline leaves less than" in capsys.readouterr().err and len(env.calls("map")) == 1
 
 
@@ -1095,10 +1097,10 @@ def test_stale_folder_removal_is_verified(env, capsys):
 
 def test_sigint_cancels_and_cleans_up(env, tmp_path):
     env.cfg(hold=True)
-    argv = [sys.executable, "-c", "import sys; sys.path.insert(0, " + repr(str(ROOT / "tools/pc")) + "); import functest_farm; sys.exit(functest_farm.legacy_main())"] + env.args("--deadline", "120")
+    argv = [sys.executable, "-c", "import sys; sys.path.insert(0, " + repr(str(ROOT / "tools/pc")) + "); import functest_farm; sys.exit(functest_farm.legacy_main())"] + env.args()
     p = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=dict(os.environ, PYTHONPATH=""))
     t0 = time.time()
-    while time.time() - t0 < 60:
+    while time.time() - t0 < ready_clock.GUARD:
         if env.st()["jobs"] and any(j["state"] == "running" for j in env.st()["jobs"]) and env.st()["waits"] >= 1:
             break
         time.sleep(0.1)
@@ -1106,7 +1108,7 @@ def test_sigint_cancels_and_cleans_up(env, tmp_path):
         p.kill()
         pytest.fail("the run never reached its wait")
     p.send_signal(signal.SIGINT)
-    out, err = p.communicate(timeout=60)
+    out, err = p.communicate(timeout=ready_clock.GUARD)
     assert p.returncode == 130, err
     st = env.st()
     assert all(not j["active"] for j in st["jobs"]) and sorted(st["cancels"]) == sorted(j["id"] for j in st["jobs"])
@@ -1653,7 +1655,7 @@ def test_the_local_fallback_keeps_the_local_timeout_policy(env, capsys, monkeypa
     monkeypatch.setenv("FUNCTEST_FARM_TEST_FORCE_FULL", "1")
     monkeypatch.setenv("LOCAL_WINDOW_NOW", INSIDE)
     seen = spy_local_run(monkeypatch)
-    assert env.run("--local-in-window", "--avx2") == 0              # the harness's farm --timeout 20 is not passed on: the local default 1800
+    assert env.run("--local-in-window", "--avx2") == 0              # the harness's farm --timeout 300 is not passed on: the local default 1800
     assert seen == [(1800, {})]
     assert_ran_locally(env, capsys, "window + farm wait 0.5h (forced: FUNCTEST_FARM_TEST_FORCE_FULL=1)")
 
@@ -1750,13 +1752,19 @@ def test_the_window_closing_during_the_cleanup_means_no_local_run(env, capsys, m
 
 
 def test_queued_jobs_outside_the_window_wait_on_until_the_deadline(env, capsys, monkeypatch):
-    monkeypatch.setattr(ff, "window", lambda: (False, "outside the local window (Sun 21:00; next opens 23:00)"))
+    looked = []                                 # one entry per question for the window: had the jobs been submitted by then?
+
+    def closed():
+        looked.append(bool(env.calls("map")))
+        return False, "outside the local window (Sun 21:00; next opens 23:00)"
+    monkeypatch.setattr(ff, "window", closed)
     monkeypatch.setenv("LOCAL_WINDOW_NOW", OUTSIDE)
-    # one injected 2 h step, so the second look is past the farm wait, and an 8 s deadline: under load the upload, the submit and
-    # four 30-min looks (each a farm call) did not fit in 1 s, and the run ended on its deadline before the line (m7-pcplay55)
+    # one injected 2 h step, so the second look is past the farm wait and asks for the window: the deadline's clock begins there, however
+    # long the upload, the submit and the looks took
+    ready_clock.install(monkeypatch, ff, lambda: any(looked))
     monkeypatch.setenv("FUNCTEST_FARM_TEST_CLOCK", "7200")
     env.cfg(queue=True)
-    assert env.run("--local-in-window", "--avx2", "--deadline", "8") == 2
+    assert env.run("--local-in-window", "--avx2", "--deadline", "1") == 2
     cap = capsys.readouterr()
     assert "staying on the farm" in cap.err and "deadline" in cap.err and "running locally" not in cap.err and no_verdict_only(cap.out)
     assert re.search(r"^pc-functest FARM: NO VERDICT: deadline: .*\d+ of \d+ job\(s\) still queued\)$", cap.out, re.M), cap.out     # m7-tiptest1
