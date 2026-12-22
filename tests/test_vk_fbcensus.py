@@ -625,14 +625,18 @@ def test_no_writer_build_needs_no_folder(driver_no_writer, tmp_path):
 
 @needs_gcc
 def test_no_writer_build_keeps_the_census_itself(driver, driver_no_writer, tmp_path):
-    def table(text):
-        # without the call chains (the last column): return addresses, which differ between two programs
-        return [line if line.startswith("#") else line.rsplit("\t", 1)[0] for line in text.splitlines()]
-
+    """The same streams give the same table in both builds: the head, and every row without its call chain (return addresses, which
+    differ between two programs; rows of one key are written in the order of those addresses, so the rows are compared sorted)."""
     for mode in ("cases", "empty", "target", "off"):
-        a, b = (subprocess.run([str(d), mode], capture_output=True, text=True) for d in (driver, driver_no_writer))
-        assert (a.returncode, a.stderr) == (0, "") and a.stdout.startswith("# fbcensus 1 "), mode
-        assert (b.returncode, table(b.stdout), b.stderr) == (0, table(a.stdout), ""), mode
+        got = []
+        for name, d in (("with", driver), ("without", driver_no_writer)):
+            r = subprocess.run([str(d), mode], capture_output=True, text=True)
+            assert (r.returncode, r.stderr) == (0, "") and r.stdout.startswith("# fbcensus 1 "), (mode, name)
+            (tmp_path / name).mkdir(exist_ok=True)
+            head, rows = play(d, mode, tmp_path / name)
+            got.append((head, sorted((brief(row) for row in rows), key=repr)))
+        assert got[0] == got[1], mode
+        assert len(got[0][1]) == got[0][0]["rows"], mode
 
 
 def undefined(obj):
