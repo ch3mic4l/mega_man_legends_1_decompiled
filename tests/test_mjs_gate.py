@@ -2,6 +2,8 @@
 kind, sizes, key, the branchclash fetch of the other tips, the pytest and mergetests selection) and the job script's verdict
 lines, without submitting anything."""
 import os
+import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -110,8 +112,42 @@ def test_pair_named_script():
     assert gate.pair(("range check", "tools/x.py")) == ("range check", f"{gate.PY} tools/x.py")
 
 
-def test_commit_gate_is_make_check_only():
-    assert names(gate.steps("commit", "mml-m7-x-r1", None, R, [], [], [])) == ["make check"]
+def test_commit_gate_is_make_check_and_the_guard_where_rev_has_it(monkeypatch):
+    assert names(gate.steps("commit", "mml-m7-x-r1", None, R, [], [], [])) == ["make check"]        # R holds no guard
+    monkeypatch.setattr(gate, "has_guard", lambda rev: rev == R)
+    got = gate.steps("commit", "mml-m7-x-r1", None, R, [], [], ["tools/routelint.py"])             # no BASE, no file list
+    assert names(got) == ["make check", "tab-split guard", "tools/routelint.py"]
+    assert "make expected" not in names(gate.expected_first(got))
+
+
+def test_the_guard_is_looked_up_at_the_revision(monkeypatch):
+    seen = []
+    monkeypatch.setattr(gate, "git", lambda *a, **_k: seen.append(a) or gate.GITREC_GUARD)
+    assert gate.has_guard(R) and seen == [("ls-tree", "--name-only", R, "--", gate.GITREC_GUARD)]
+    for nothing in ("", None):
+        monkeypatch.setattr(gate, "git", lambda *_a, **_k: nothing)
+        assert not gate.has_guard(R)
+
+
+def test_a_new_tab_split_fails_the_commit_gate(tmp_path, monkeypatch):
+    """The commit gate's own script over a copy of this tree's Python files, make check replaced: clean, then one new split."""
+    subs = [ROOT / p for p in re.findall(r"^\s*path = (\S+)$", (ROOT / ".gitmodules").read_text(), re.M)]
+    for folder in ("tools", "tests"):
+        for src in (ROOT / folder).rglob("*.py"):
+            if not any(s in src.parents for s in subs):
+                to = tmp_path / src.relative_to(ROOT)
+                to.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(src, to)
+    shutil.copyfile(ROOT / ".gitmodules", tmp_path / ".gitmodules")
+    monkeypatch.setattr(gate, "has_guard", lambda _rev: True)
+    checks = [(n, "true" if n == "make check" else c.replace(PY, sys.executable)) for n, c in gate.steps("commit", "t", None, R, [], [], [])]
+    run = lambda: subprocess.run(["bash", "-c", gate.script(checks)], cwd=tmp_path, capture_output=True, text=True)  # noqa: E731
+    r = run()
+    assert r.returncode == 0 and "gate: 2/2 passed" in r.stdout, r.stdout + r.stderr
+    (tmp_path / "tools" / "new_reader.py").write_text('def f(out):\n    return out.split("\\t")\n')
+    r = run()
+    assert r.returncode == 1 and "gate: tab-split guard: FAIL" in r.stdout and "gate: 1/2 passed" in r.stdout
+    assert "tools/new_reader.py: f: 1 split(s) at a tab, 0 allowed" in r.stdout
 
 
 def test_tip_gate_checks_in_order_quick_first():
