@@ -331,7 +331,9 @@ pc:
 # the pinned Mesa CPU driver beside the headers and uses it, for a machine or job image without any driver; VK_REPORT=1: the table only).
 # After it the negative control: the same scenes with one wrong pixel after a 20h (flat triangle) command on the Vulkan side must end with
 # exit status 1 and exactly 1 differing pixel in the exact classes, or the target fails.
-.PHONY: pc-vk-sdk pc-vk pc-vk-test
+# pc-vk-game (m7-vkpresent20a): the game with the Vulkan presenter compiled in; MML_VK_PRESENT=1 in its environment turns it on.
+# pc-vk-present-test: that presenter on SDL's offscreen video driver (no display; VK_SWDRIVER=1 as above).
+.PHONY: pc-vk-sdk pc-vk pc-vk-test pc-vk-game pc-vk-present-test
 pc-vk-sdk:
 	$(PYTHON) tools/pc/vk_sdk.py fetch $(if $(VK_ARCHIVES),--archives '$(VK_ARCHIVES)')
 	$(PYTHON) tools/pc/vk_sdk.py build -j$(PC_JOBS)
@@ -340,6 +342,15 @@ pc-vk:
 	$(PYTHON) tools/pc/functest_mjs.py --prepare-checkout
 	MML_VK=1 $(PYTHON) tools/pc/configure_pc.py
 	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS) build/pc/pc_gpuvkcmp build/pc/pc_gpusoft
+pc-vk-game:
+	$(PYTHON) tools/pc/functest_mjs.py --prepare-checkout
+	MML_VK=1 $(PYTHON) tools/pc/configure_pc.py
+	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS) build/pc/pc_game
+pc-vk-present-test:
+	$(PYTHON) tools/pc/functest_mjs.py --prepare-checkout
+	MML_VK=1 $(PYTHON) tools/pc/configure_pc.py
+	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS) build/pc/libpcsdl.a build/pc/libpcrt.a
+	$(PC_VK_ENV) MML_VK_TEST=1 $(PYTHON) -m pytest -q -rs tests/test_pc_vkpresent.py
 PC_VK_ENV = $(if $(VK_SWDRIVER),icd="$$($(PYTHON) tools/pc/vk_sdk.py swdriver)" && VK_ICD_FILENAMES="$$icd" VK_DRIVER_FILES="$$icd")
 pc-vk-test: pc-vk
 	mkdir -p build/pc/vkcmp
