@@ -51,17 +51,17 @@ and dispatch membership. A GAP exits nonzero.
   second index. Take the union of all non-null subhandlers, including sparse
   rows. The other four tables give direct targets. Skip null root slots.
 * Follow named `PS1_FN` arrays transitively on the incoming pointer, including
-  parenthesized casts, chained pointer views, the st05 OBJ macro and the st18
-  local function pointer. Inventory CALL rows show each indexed dispatch in a
-  handler as followed, on another object or computed. Unsupported forms stop
-  the census with a GAP. Ordinary callees have no inferred ownership.
+  parenthesized casts, chained pointer views and the st05 OBJ macro. For a
+  bare local address, take the union of indexed loads on every branch. An
+  unsupported load or missing assignment in a handler stops the census with
+  a GAP. Inventory CALL rows include every overlay `PS1_FN` and the separate
+  st18 function-pointer call. Ordinary callees have no inferred ownership.
   Membership does not prove reachability in play.
-* An independent source pass split function bodies at `PS1_FN`, read array
-  names and checked first arguments including two condition calls by hand
-  (st0e/switches_and_objects.c:2826 and st14/boss_and_lake_group.c:3538).
-  It supplied the expected 1,097 distinct handler/table edges. Both passes
-  use the same ELF reader and traversal. Separate digests guard the edges
-  and the 15,867 key/handler memberships across 5,124 distinct handlers.
+* The original separate source pass found 1,097 handler/table edges. Five
+  calls through local addresses add two edges each (st08 and st0b puff
+  effects, st0b, st0c and st12 source/child dispatch). Both passes share
+  the ELF traversal. Separate digests guard the 1,107 distinct edges and
+  the 15,892 key/handler memberships across 5,149 distinct handlers.
 * Join HANDLER to SITE by source unit and function. The last HANDLER column
   lists views observed on the incoming slot (parameter and direct casts with
   recorded layouts, including generic views). Take their union over a key.
@@ -102,47 +102,55 @@ st1a's two variant cue tables and its track cue alias.
 
 | Scope | Tags (literal subset) | SET | GET | COPY | kind | pair | other | script | scratch | UNKNOWN | Total |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Handlers | 4738 (3484) | 74 | 68 | 7 | 1032 | 17 | 33 | 7 | 0 | 3798 | 4887 |
-| Outside | 4531 (2562) | 293 | 171 | 11 | 279 | 13 | 24 | 1 | 93 | 4596 | 5006 |
+| Handlers | 4743 (3489) | 74 | 68 | 7 | 1032 | 17 | 33 | 7 | 0 | 3803 | 4892 |
+| Outside | 4526 (2557) | 293 | 171 | 11 | 279 | 13 | 24 | 1 | 93 | 4591 | 5001 |
 | Both | 9269 (6046) | 367 | 239 | 18 | 1311 | 30 | 57 | 8 | 93 | 8394 | 9893 |
 
 **1,032 handler sites (21.1%) directly address replaceable storage.**
-Of 1,135 indexed dispatch sites, 1,106 follow the incoming slot and 29
-are computed. None were classified as another object in this snapshot.
+An independent grep found 1,467 overlay `PS1_FN` uses and one call through
+a function-pointer local (st18/takeoff.c:330). Of these 1,468 inventory
+rows, 1,112 follow the incoming slot (including both st18 assignments and
+the call), 356 are listed only (29 computed and 327 outside handlers) and
+zero are GAPs. None dispatch on another object in a handler.
 
-**3,798 handler sites (77.7%) remain UNKNOWN.** The reasons describe what
+**3,803 handler sites (77.7%) remain UNKNOWN.** The reasons describe what
 the line shows. A local pointer can refer to the incoming slot, and a
 single named member can appear alongside an indirect access.
 
 | Reason | Handler sites |
 |---|---:|
-| Incoming offset +0–2B | 321 |
+| Incoming offset +0–2B | 313 |
 | +2C–37 | 64 |
 | +38–47 | 74 |
-| +48–4B | 23 |
-| +4C–8F | 177 |
+| +48–4B | 21 |
+| +4C–8F | 174 |
 | +90–AB | 89 |
 | +AC–C3 | 108 |
 | +CC–17F | 218 |
 | +2C8–307 | 37 |
-| Other incoming offset | 3 |
-| Incoming member | 396 |
-| Local member | 188 |
-| Local offset | 202 |
-| Offset on another or unrecognized base | 130 |
-| Mixed offsets, bases or scratch and record expressions | 300 |
+| Multiple PS1-layout tags on one line | 129 |
+| Incoming member | 243 |
+| Local member | 165 |
+| Local offset | 200 |
+| Offset on another or unrecognized base | 127 |
+| Mixed offsets, bases or scratch and record expressions | 214 |
+| Declared byte-pointer local plus a constant or indexed by one | 769 |
 | Prose | 211 |
-| Unresolved expression | 1257 |
+| Unresolved expression | 647 |
+
+Of the 127 offsets on other bases, 20 land in replaceable regions through
+other incoming views (17 ObjHdr, two byte pointers and one StgVariantRec).
 
 ### Manual audit
 
 Seed 20261221 draws up to ten handler sites per class, then fills to 60
 without replacement. Inspection agreed with all 41 positive labels
 (14 kind, 10 pair, 10 other, 7 script). There were no scratch labels.
-Of 19 abstentions, surrounding code resolved four more kind accesses
-(st08 sub +1A, st1a hop group +8 and gunner timer, st0b multipart tail),
-two state/f0B pairs and one scene cue. The other twelve fell outside
-the positive classes. The sample overrepresents small classes, so these
+Of 19 abstentions, five touch replaceable regions through other expressions
+(st08 sub +1A and f350/f352, st1a gunner heading and ground group, st09
+w374).
+The st09 tile comparison reads f44/f46 together and the st1a damage test
+reads a kind descriptor. The sample overrepresents small classes, so these
 fractions cannot be applied to the whole tree.
 
 ### Totals by overlay
@@ -157,10 +165,10 @@ fractions cannot be applied to the whole tree.
 | st05 | 63 | 377 | 278 | 73.7 |
 | st06 | 51 | 173 | 114 | 65.9 |
 | st07 | 10 | 19 | 19 | 100.0 |
-| st08 | 38 | 139 | 116 | 83.5 |
+| st08 | 38 | 140 | 117 | 83.6 |
 | st09 | 25 | 432 | 297 | 68.8 |
 | st0a | 23 | 191 | 140 | 73.3 |
-| st0b | 29 | 343 | 307 | 89.5 |
+| st0b | 29 | 347 | 311 | 89.6 |
 | st0c | 16 | 136 | 102 | 75.0 |
 | st0d | 24 | 88 | 78 | 88.6 |
 | st0e | 24 | 268 | 238 | 88.8 |
@@ -180,7 +188,7 @@ fractions cannot be applied to the whole tree.
 | st1c | 9 | 15 | 9 | 60.0 |
 | st1d | 19 | 468 | 348 | 74.4 |
 | st1e | 17 | 7 | 7 | 100.0 |
-| All | 730 | 4887 | 3798 | 77.7 |
+| All | 730 | 4892 | 3803 | 77.7 |
 
 ### Breakdown by pool and kind
 
@@ -229,7 +237,7 @@ Hex kind followed by total/UNKNOWN. A bare kind has zero sites. Shared handlers 
 | st07 | E0 | 14=12/12 |
 | st08 | 20 | 08=19/13 09=11/5 10=8/7 11=11/5 13=11/5 17=11/5 1B=24/18 2D=11/5 30=11/5 3A=11/5 3F=11/5 42=11/5 44=11/5 49=11/5 4A=15/6 4D=11/5 4E=3/1 50=11/5 62=10/6 64=11/5 65=11/5 |
 | st08 | 60 | 04=7/7 11=20/20 21 26=3/2 2F=3/3 |
-| st08 | 80 | 0B |
+| st08 | 80 | 0B=1/1 |
 | st08 | C0 | 04 0F=13/13 12=8/8 |
 | st08 | E0 | 0B=4/4 18=2/2 19=2/2 1C=1/1 1D=1/1 1F 33=5/5 39=2/2 |
 | st09 | 20 | 02=48/28 03=21/6 04=21/11 0E=56/47 13=7/3 19=14/4 35=9/4 37=91/72 3D=15/7 43=16/5 |
@@ -247,7 +255,7 @@ Hex kind followed by total/UNKNOWN. A bare kind has zero sites. Shared handlers 
 | st0b | 20 | 11=11/5 12=33/33 1D=2/2 2B=2/2 2C=29/29 31 32=20/19 |
 | st0b | 40 | 09 0B=3/3 0C=78/51 |
 | st0b | 60 | 00=23/22 01=4/4 02=10/10 06=9/9 10=9/9 12=33/32 20=5/5 |
-| st0b | 80 | 00 05 0B 0F 10=34/34 11=6/6 15=12/12 19=1/1 |
+| st0b | 80 | 00 05=3/3 0B=1/1 0F 10=34/34 11=6/6 15=12/12 19=1/1 |
 | st0b | C0 | 04 09=10/10 0C |
 | st0b | E0 | 15=9/9 |
 | st0c | 20 | 00=21/6 05=13/5 10=5/4 13=13/5 15=13/5 24=13/5 33=28/18 3B=12/8 4E=3/0 |
