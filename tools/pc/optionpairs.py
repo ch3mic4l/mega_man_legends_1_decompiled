@@ -19,7 +19,8 @@ are read and kept as written, the files of 1.0 are unchanged. A failing row is r
 
 The game program is the built one with a recorder linked in (optionpairs_observer.c): a real window (SDL's dummy driver), the player's start-up,
 but no waiting for real time and no sound device (so dropped device frames are not looked at). Everything lies under build/. --quick leaves the pairs out;
---sanitize takes the program of build/pc-san; --mutant links the wrong options of tests/data/optionpairs_mutant.c.
+--sanitize takes the program of build/pc-san; --mutant links the wrong options of tests/data/optionpairs_mutant.c
+(what they claim: optionpairs_mutant.yaml beside it).
 Exit 0 all hold, 1 a finding or a GAP (something the tool could not see), 2 it could not start.
 """
 import argparse
@@ -48,6 +49,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pressscript  # noqa: E402
 
 CHECKS = ROOT / "src/pc/features/options/option_checks.yaml"
+MUTANT_CHECKS = ROOT / "tests/data/optionpairs_mutant.yaml"
 ROUTES = ROOT / "config/pc_options_routes.yaml"
 KINDS = ("draws only", "changes time", "changes play")   # from the strongest promise to the weakest
 SEED = 20
@@ -185,6 +187,15 @@ def usable(options, ask):
                     del reason[key, v]
                     grown = True
                     break
+    for key, values, default, _ in options:     # a default that is greyed reads as another value: the row does something only where it is not
+        if (key, default) in reason:
+            for v in values:
+                if needs.pop((key, v), None) is not None:
+                    reason[key, v] = f"as without the option ({reason[key, default]})"
+        else:
+            for v in values:
+                if (key, v) in needs:
+                    needs[key, v] = {**needs[key, default], **needs[key, v]}
     return needs, reason
 
 
@@ -202,7 +213,7 @@ def cover(options, needs, ask, seed=SEED):
                                  for vs in itertools.product(domain[a], domain[b]))))
 
     def held(row):
-        no = ask({k: v for k, v in row.items() if v != default[k]})
+        no = ask(row)
         return pairs_of(row, [k for k in keys if k not in no])
 
     for row in [default, *({**default, **more, k: v} for (k, v), more in needs.items())]:
@@ -232,7 +243,7 @@ def cover(options, needs, ask, seed=SEED):
                 todo -= held(row)
                 break
         else:
-            no = ask({k: v for k, v in small.items() if v != default[k]})
+            no = ask(small)
             impossible[pair] = "; ".join(sorted(set(no.values())))
             todo.discard(pair)
     return rows, impossible
@@ -514,7 +525,7 @@ def shortest(runner, checks, waits, row, names, singles, ask):
             tried += 1
             if tried > SHRINK:
                 return None, []
-            found = judge(runner, checks, waits, part, names, singles if size > 1 else [])
+            found = [f for f in judge(runner, checks, waits, part, names, singles if size > 1 else []) if "nothing shows" not in f[1]]
             if found:
                 return part, found
     return row, []
@@ -569,7 +580,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     began = time.monotonic()
     try:
-        checks = load_checks(a.checks)
+        checks = {**load_checks(a.checks), **(load_checks(MUTANT_CHECKS) if a.mutant else {})}
         recipe, routes, waits = load_routes()
         if a.routes:
             if not set(a.routes) <= set(routes):
