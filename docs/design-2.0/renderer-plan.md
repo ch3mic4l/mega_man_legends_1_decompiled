@@ -414,10 +414,9 @@ For FSR 2.3 / 3.1 (study U2) and for 60 FPS drawing by interpolation (GPU-Q5b: t
    PS1 semantics (a game that reads its framebuffer back gets what it drew).
 4. **A frame is a recorded list, not only pixels.** For interpolated 60 FPS the renderer must be able to draw the
    primitive list of a game frame twice with different vertex positions (the previous frame's and this frame's, blended
-   at t = 0.5). So the batcher keeps the decoded primitives of the current and the previous game frame (vertex words,
-   state, the R2 record ids) until the next flip, and drawing reads from that list. R1's batch buffer is already
-   "decode, then draw"; V10 makes the list outlive the frame. Game code never sees it: game logic, ordering tables and
-   `ps1ram` are untouched, and with the option off nothing is kept.
+   at t = 0.5). So the decoded primitives of the current and the previous game frame are kept (vertex words,
+   state, room for the R2 record ids) until the next flip. Built in V10: "The kept frame lists" below. Game code never
+   sees them: game logic, ordering tables and `ps1ram` are untouched, and with the option off nothing is kept.
 5. **Jitter.** FSR 2/3 needs a sub-pixel offset per presented frame: a planned addition of the upscaler work (U2). Today the push
    constants hold `scale`, `uv_round` and the draw area's two columns; the jitter adds an offset pair there, applied to 3D primitives only.
 6. **Motion vectors** come from R2's table (the same vertex key in two consecutive frames gives the screen motion);
@@ -427,6 +426,62 @@ For FSR 2.3 / 3.1 (study U2) and for 60 FPS drawing by interpolation (GPU-Q5b: t
 8. **Options.** Renderer, scale, "Fix flicker" (GPU-Q3: one option, on by default with the GPU renderer), upscaler and
    "30 FPS (original)" / "60 FPS" register in the option table of [options-menu.md](options-menu.md); the renderer reads
    them through one settings struct, set between frames only.
+
+## The kept frame lists (V10, built in m7-framelist20a)
+
+`src/pc/gpu/vk/framelist.c` (interface and field list: `framelist.h`) holds what was drawn in the current game frame and
+in the one before it. Plain C in every build, no Vulkan type, nothing allocated; it draws nothing itself. Not a line of
+`gpu_vk.c` changed: the lists are fed by the sink switch (`gpu_select.c`) from the one decoder every word for the Vulkan
+renderer passes, so they hold exactly what that renderer was given, in Vulkan and in shadow mode. With the original
+renderer, or with the switch `--frame-list` off (the default), no function of the file is called.
+
+**An entry** is one whole command in draw order: a polygon, rectangle, line or polyline with its words; a fill; a
+VRAM-to-VRAM copy; an upload's pixels as they arrived (the rectangle, the first pixel, the data words); a read (it
+changes nothing and is not drawn again, but it marks where the game read between two primitives). Each entry carries
+the drawing state it met as the six GP0(E1h to E6h) words (page, blend, depth, dither; texture window; drawing area;
+offset; mask), decoded on request by `framelist_state`, which also applies a textured polygon's own page and blend
+mode. It carries the address its first word was read from when it came through an ordering table (inside the arena,
+behind the packet's tag; NULL for a libgpu call such as `LoadImage`), which is the key R2's vertex records use, and
+four free words for R2's record ids, one per vertex (`framelist_last` gives the entry just added to whoever fills them;
+gterec20a's record, `PcVertex`, is found by `pc_precise_lookup(address, screen word)` and has no id yet, so the words stay
+0 until P2).
+
+**What a frame is.** A frame begins right after a GP1(05h) word (the display start: the game's flip) and ends with the
+next one. The definition is by the picture: *drawing list N again onto the VRAM as it was when frame N began gives the
+VRAM as it was when frame N ended*, all 1024 x 512 pixels, and the picture shown is the display rectangle of that VRAM.
+
+| Event | What the lists do |
+|---|---|
+| a flip (GP1(05h)) | the current list becomes the previous one, the one before it is gone, a new whole list begins |
+| a vblank without a flip (the picture is presented again, or read) | nothing: the lists are as they were |
+| two flips with nothing between them | an empty list; drawing it again changes nothing, which is what happened |
+| a pass the game draws but never shows (no flip between two passes) | both passes are one frame: one list |
+| a load | its uploads are entries like any other; a frame with more data than the ceiling is marked not replayable (below) |
+| a movie | each film frame's uploads are entries; a film frame is a frame like any other |
+| an upload cut by a flip, or cancelled by GP1(00h/01h) | each list holds the pixels that arrived in its frame; the cancelled rest is in no list |
+| the change to the original renderer | both lists are gone (`FRAMELIST_NONE`); nothing is kept while it draws |
+| the change from the original renderer, or between Vulkan and shadow mode | the lists begin again in the middle of the frame: the current one is `FRAMELIST_PARTIAL` (the equality holds from where it began, but it is not a whole game frame), the previous one is none; the first flip makes whole lists again |
+| a lost device (any failure of the Vulkan GPU) | both lists are gone; the original renderer goes on |
+| `gpu_select_reset` (the GPU reset at start), a cleared VRAM | as a change of renderer: the lists begin again |
+| a skipped scene, fast loading | no rule of their own: they change which words reach the GPU and when, not what a frame is |
+
+**The ceiling.** Each of the two lists has room for 16,384 entries and 1,048,576 words (command words and upload
+data), fixed arrays of about 5.4 MiB each on a 64-bit host; nothing is allocated in play. A frame that asks for more is
+marked not replayable: the entries kept so far stay readable, `need_entries` and `need_words` go on counting what the
+frame asked for, `framelist_replay` refuses the list, and the next frame starts clean. A later feature must handle
+that state (show the frame as it is, without an in-between picture).
+
+**Drawing a list again.** `framelist_replay(which, gp0, draw, user)` sends list 0 (current) or 1 (previous) as GP0
+calls that carry their own state: before an entry the state words that differ from the last ones sent, then the
+command. `draw` may skip entries. `gpu_select_framelist_check` is the test of the definition on the live renderer: it
+puts back the VRAM a frame began on, draws the list again (with the software GPU in shadow mode, with the Vulkan GPU
+through the switch in Vulkan mode), compares the whole VRAM with what the direct run left, and restores everything.
+`--frame-list check[:N]` does that at every N-th flip of a run and prints `gpu_select: frame list: drawn again every N:
+checked=C differing=D not replayable=R unsure=U` at exit; `tools/pc/vk_shadow.py --frame-list N` runs the game's replays
+that way and fails without that line, with C = 0, D > 0 or U > 0.
+
+**How the 60 FPS task asks for "this frame's list with other vertex positions"**: [interpolation.md](interpolation.md),
+"The kept list, as N4 reads it".
 
 ## Tasks
 
@@ -447,7 +502,7 @@ their owned files do not overlap. All renderer code stays under `src/pc/gpu/vk/`
 | V7 (built: m7-vkpresent20a; "The presenter" above) | Presenter: a Vulkan surface on the SDL window, swapchain, the display rectangle (GP1 05h to 08h) scaled into it with the modes of today's presenter (integer, aspect), window resize, device loss | `src/pc/gpu/vk/present.c` (new), `src/pc/sdl/video_vk.c` (new), a switch in `src/pc/sdl/video.c` | m7-vkbase1 | a game frame on screen through Vulkan with a developer switch; the software path untouched when the switch is off |
 | V8 (built: m7-vksink20a; "The sink switch" above) | The sink switch: the game's stream goes to the chosen renderer; frame start and end; the software GPU keeps running beside it in a debug mode ("shadow") for live comparison | `src/pc/gpu/gpu_select.c` (new), `src/pc/features/renderer_opt.c` (new) | V7 | the game is playable on the Vulkan renderer at N = 1 |
 | V9 | Scale N > 1 in play: uploads and readbacks at scale, texture sampling between PS1 pixels (nearest for 2D, option for 3D), the 2D / 3D tag per primitive | `gpu_vk.c`, `shaders/prim.*` | V8 | N = 2, 4 in play; text and menus pixel-sharp (GPU-Q2) |
-| V10 | The frame's primitive list kept across the flip (item 4 above), no behaviour change | `src/pc/gpu/vk/framelist.c` (new), `gpu_vk.c` (batcher) | V8 | harness unchanged; the list of two frames can be replayed in a test |
+| V10 | **Done (m7-framelist20a).** The frame's primitive list kept across the flip (item 4 above), no behaviour change: "The kept frame lists" above | `src/pc/gpu/vk/framelist.c` (new), `gpu_select.c` (the feed and the replay check; no line of `gpu_vk.c`) | V8 | harness unchanged; every list of random streams and of the game's replays drawn again equals the direct run (`make pc-vk-select-test`, `tools/pc/vk_shadow.py --frame-list N`) |
 | V11 | Framebuffer effects: capture a stage, list every textured primitive whose page overlaps a display buffer (study R1 (c), "not checked"), make the cases work at N > 1 | `gpu_vk.c` (texture sync), a census script `tools/pc/vk_fbcensus.py` (new) | V9 | the census in this note; each case right at N = 2 |
 | V12 | Options in the game's menu: renderer, scale, fullscreen and resolution | `src/pc/features/renderer_opt.c`, the option table rows | V8, the options-menu task | options change between frames without a restart where possible |
 | V13 | Windows: MinGW compile and link with `MML_VK=1`, the notice in the Windows package, a run on the Windows PC by the orchestrator | `tools/pc/win/configure_win.py` (the M11 block), `tools/pc/win/win_check.sh`, `docs/pc-windows.md` | V7 | `make win` with the renderer; first frame on the Windows PC |
