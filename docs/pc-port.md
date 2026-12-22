@@ -1017,6 +1017,9 @@ from 16384 of ±32768 away from the centre (a dead zone of half) [A]; up to four
   The stick has a round dead zone of 8000 of 32767 and a squared curve [A]. Motion is summed between passes and used once.
 - **Relative mouse mode** is on only while look is wanted, the window has the focus and the screen is not a menu.
 - **OK** follows Cross's key, gamepad button and mouse button until `ok` is bound. The mouse button bound to OK (left by default) counts only if it goes down while a text box or a menu is up.
+  Presses come from the events of keys, gamepad buttons and mouse buttons, so one shorter than a vblank counts; a trigger bound to OK has no such event and is looked at once a vblank.
+- **Without the focus** look and OK are neutral on every pass, and nothing pressed or moved then arrives when the focus is back (a button still held is held, not pressed). The pad bytes do not follow this rule:
+  they are 1.0's, a background gamepad included.
 - **Wheel:** a notch holds its button for three vblanks and lets go for three; at most four notches wait [A].
 
 `pc_padinput` tests it: `base_pad.c` drives random keys, gamepad and mouse input and compares port 1's bytes with a frozen copy of 1.0.1's input code; `actions.c` scripts the actions.

@@ -20,9 +20,9 @@ void pc_input_attach(SDL_Window *window);
 void pc_input_handle_event(const SDL_Event *event);
 /* The PS1 buttons the mouse holds now. */
 u16 pc_input_mouse_mask(void);
-/* A key bound to OK went down. */
+/* A key or a gamepad button bound to OK went down. Without the focus it is no press. */
 void pc_input_ok_press(void);
-/* After each vblank's pad refresh: the wheel's holds run on, and a gamepad's OK button is looked at. */
+/* After each vblank's pad refresh: the wheel's holds run on, and a trigger bound to OK is looked at (it has no button event). */
 void pc_input_vblank(void);
 /* Releases the mouse buttons and forgets motion and presses; bindings, settings and wants stay. */
 void pc_input_reset(void);
