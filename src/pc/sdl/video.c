@@ -2,6 +2,7 @@
 #include "video.h"
 
 #include "app_identity.h"
+#include "fsr1_sdl.h"
 #include "pad_sdl.h"
 #include "../features/input/input_sdl.h"
 
@@ -41,6 +42,7 @@ struct PcVideo {
     u32 presented;
     int measure;
     PcVideoTiming timing;
+    PcFsr1Sdl *fsr1;           /* the upscaler while it is in use */
 };
 
 static void set_err(char *err, size_t n, const char *fmt, ...) __attribute__((format(printf, 3, 4)));
@@ -64,7 +66,7 @@ int pc_user_renderer_available(const char *name) {
 }
 
 static bool create_window(PcVideo *v, int scale, int monitor, SDL_DisplayID *display, bool *warned) {
-    const char *title = "Mega Man Legends (PC port)";
+    const char *title = PC_APP_TITLE;
     int w = WINDOW_W * scale, h = WINDOW_H * scale;
     *display = 0;
 
@@ -289,7 +291,7 @@ int pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t 
         v->last_h = h;
     }
     if (!SDL_UpdateTexture(v->texture, NULL, rgb, (int)(w * 3)) || !SDL_RenderClear(v->renderer) ||
-        !SDL_RenderTexture(v->renderer, v->texture, NULL, NULL)) {
+        !(pc_fsr1_sdl_draw(&v->fsr1, v->renderer, rgb, (int)w, (int)h) || SDL_RenderTexture(v->renderer, v->texture, NULL, NULL))) {
         set_err(err, err_size, "drawing the picture: %s", SDL_GetError());
         return -1;
     }
@@ -376,6 +378,7 @@ void pc_video_close(PcVideo *v) {
         pc_input_attach(NULL);
         pc_pad_sdl_quit();
     }
+    pc_fsr1_sdl_free(&v->fsr1);
     if (v->texture != NULL) {
         SDL_DestroyTexture(v->texture);
     }

@@ -1066,10 +1066,36 @@ def loaded_by_star(c, i):
     return False
 
 
+FLOAT_PTR = r"(?:^|(?<=[;{}]))\s*(?:(?:" + "|".join(QUALS) + r")\s+)*(?:float|double)\b(?:[^;(){}]*?,)?\s*\**"      # a declaration that starts a statement, up to one of its names
+
+
+def float_pointer(text, name, use):
+    """True when the declaration of NAME in force at index USE of the function TEXT (no comments or strings) is a `float *` / `double *`: the
+    last one before USE whose block is still open there. The rules read a function's names flat, so a `u8 *p` of one block would stand for
+    the `float *p` of the next (fsr1.c, m7-opttable1fix1). A byte pointer's declaration counts wherever it stands (a `for (u8 *p = ...`,
+    a parameter), a float's only at the start of a statement: when in doubt the name stays a byte pointer."""
+    if not re.search(r"\b(?:float|double)\b", text):
+        return False
+    declared = {}
+    for is_float, rx in ((True, FLOAT_PTR), (False, r"\b" + BYTE_T + r"\b[^;(){}]*?")):
+        for m in re.finditer(rx + r"\*\s*(?:(?:const|volatile)\s+)*(" + re.escape(name) + r")\b(?!\s*[\[(])", text[:use]):
+            declared[m.start(1)] = is_float
+    for at in sorted(declared, reverse=True):
+        depth = 0
+        for ch in text[at:use]:
+            depth += (ch == "{") - (ch == "}")
+            if depth < 0:
+                break
+        if depth >= 0:
+            return declared[at]
+    return False
+
+
 def view_hits(new, added_idx):
     """(line number, text, what) of every added line that makes a byte-offset view of a record without the layout tag: `(u8 *)NAME + CONST`, `((u8 *)NAME)[CONST]`,
     and `P[CONST]` / `P + CONST` where P is a local or parameter declared `u8 *` / `s8 *` that is not a table or string alias. Arrays (a file-level table, a buffer local)
-    are fine; so are non-byte pointers (`packet[4]` of a `u32 *packet`). The tag covers a line with ONE view wherever it stands on the line; on a line with several views
+    are fine; so are non-byte pointers (`packet[4]` of a `u32 *packet`), also where another block of the function has a byte pointer of the same name
+    and this one is a `float *` (`float_pointer`). The tag covers a line with ONE view wherever it stands on the line; on a line with several views
     (a call's arguments) each view needs its own tag right after it; or the line is covered by the comment line(s) above (`layout_covered`)."""
     nl = new.splitlines()
     stripped = strip_comments(new)
@@ -1078,16 +1104,19 @@ def view_hits(new, added_idx):
     spans = []              # (first line, last line, text, byte pointers, arrays) of every function
     for m in BODY.finditer(stripped):
         ptrs, arrays = byte_pointer_info(m.group(0), file_arrays)
-        spans.append((new.count("\n", 0, m.start()), new.count("\n", 0, m.end()), ptrs, arrays))
+        spans.append((new.count("\n", 0, m.start()), new.count("\n", 0, m.end()), ptrs, arrays, m.start(), blank_noncode(m.group(0))))
+    starts = [0]            # the index in `stripped` at which each line begins
+    for l in stripped.splitlines(keepends=True):
+        starts.append(starts[-1] + len(l))
     out = []
     for i, l in enumerate(nl):
         if i not in added_idx or layout_covered(nl, i):
             continue
         c = code[i]
-        ptrs, arrays = {}, set()
-        for a, b, p, ar in spans:
+        ptrs, arrays, at, body = {}, set(), 0, ""
+        for a, b, p, ar, start, text in spans:
             if a <= i <= b:
-                ptrs, arrays = p, ar
+                ptrs, arrays, at, body = p, ar, start, text
                 break
         found = []          # (start, end, what)
         for what, rx in VIEW_RE:
@@ -1102,7 +1131,7 @@ def view_hits(new, added_idx):
             for m in re.finditer(r"(?<![\w.>])" + re.escape(n) + r"\s*(?:\[\s*(" + CONST_N + r")\s*\]|\+\s*(" + CONST_N + r")\b)", c):
                 if m.group(2) is not None and (not int(m.group(2), 0) or loaded_by_star(c, m.start())):
                     continue                                    # `+ 0`, or `*p + 8`: a loaded byte plus 8
-                if any(f[0] <= m.start() and m.end() <= f[1] for f in found):
+                if any(f[0] <= m.start() and m.end() <= f[1] for f in found) or float_pointer(body, n, starts[i] + m.start() - at):
                     continue
                 found.append((m.start(), m.end(), f"{n}[CONST]" if m.group(1) is not None else f"{n} + CONST"))
         if not found:
@@ -2021,6 +2050,8 @@ def lint(orig, new, funcs=None, overlay=True, path=None, *, declarations_only=Fa
         out = {}
         for i, l in enumerate(xdeclcheck.without_asm_labels(text).splitlines()):
             m = DECL.match(l)
+            if m and m.group(1) == "__attribute__" and l.split()[0] == "typedef":
+                continue                                        # `typedef float Vec __attribute__((vector_size(16)));` declares a type; its attribute has no name
             if m and not STMT_KW & set(re.findall(r"\w+", re.split(r"[(\[]", l)[0])):    # `return Card_probe(x);` at column 0 is a statement
                 out.setdefault(m.group(1) or m.group(2), []).append(i + 1)
         return {name: lines for name, lines in out.items() if lines != pairs.get(name)}

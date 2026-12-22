@@ -130,6 +130,15 @@ def test_classify_known_and_unknown():
         notices.classify(notices.archive_members(MAP.format(extra=mingw)), "linux")
 
 
+def test_the_fsr1_port_brings_amd_s_licence():
+    comps = notices.classify(notices.archive_members(MAP.format(extra="build/pc/libpcrt.a(fsr1.o)  x.o (g)")), "linux")
+    (text,) = notices.fsr1_sections(comps)
+    assert "a21ffb8f6c13233ba336352bdff293894c706575" in text
+    body = text[text.index("Copyright (c) 2021 Advanced Micro Devices, Inc. All rights reserved.\n\nPermission is hereby granted"):]
+    assert body.rstrip().endswith("THE SOFTWARE.") and " * " not in body
+    assert notices.fsr1_sections(notices.classify(notices.archive_members(MAP.format(extra="")), "linux")) == []
+
+
 def test_cut_and_marker_refusal(tmp_path):
     f = tmp_path / "h.h"
     f.write_text("x\n----------------------------\nALTERNATIVE A - MIT License\nCopyright (c) 2017 Sean Barrett\n"
@@ -446,7 +455,7 @@ def test_embedded_paths():
 def test_readme_names_the_glibc_minimum():
     assert dist.glibc_example("2.43") == ", e.g. Ubuntu 26.04 or newer"
     assert dist.glibc_example("2.99") == ""
-    text = dist.README.format(version="1.0", revision="x", glibc="2.43", glibc_example=dist.glibc_example("2.43"))
+    text = dist.README.format(version="1.0", revision="x", glibc="2.43", glibc_example=dist.glibc_example("2.43"), features="")
     assert "glibc 2.43 or newer, e.g. Ubuntu 26.04 or newer" in text
 
 
@@ -526,9 +535,12 @@ def test_windows_dist_refuses_a_pe_link_time(tmp_path, monkeypatch, capsys):
     def relink(work, platform):
         raise dist.Refusal("relink reached")
     monkeypatch.setattr(dist, "relink_with_map", relink)
-    package = ["--platform", "windows", "--version", "1.0", "--out", str(tmp_path / "out")]
+    package = ["--platform", "windows", "--version", dist.version20.load()[0], "--out", str(tmp_path / "out")]
 
     exe.write_bytes(pe_blob())
+    assert dist.main(package) == 1
+    assert "does not call itself 2." in capsys.readouterr().err
+    exe.write_bytes(pe_blob(dist.version20.label().encode() + b"\0"))
     assert dist.main(package) == 1
     assert "relink reached" in capsys.readouterr().err
     for at in range(0x48, 0x4C):                    # each byte of the field: e_lfanew 0x40 + signature 4 + 4
@@ -545,6 +557,38 @@ def test_windows_dist_refuses_a_pe_link_time(tmp_path, monkeypatch, capsys):
     exe.write_bytes(b"MZ not a PE")
     with pytest.raises(dist.Refusal, match="not an x86-64 PE"):
         dist.check_link_time(exe)
+
+
+def test_the_version_is_the_list_s_and_the_program_s(monkeypatch):
+    """m7-testbuild20a: the archive's version, config/pc_version.yaml and the label inside the program are the same, else no archive."""
+    sha = "0123456789abcdef0123456789abcdef01234567"
+    monkeypatch.setenv(dist.version20.build_rev.ENV, sha)
+    monkeypatch.setattr(dist, "git", lambda *args: sha if args[0] == "rev-parse" else "")
+    listed = dist.version20.load()[0]
+    label = f"{listed} ({sha[:12]})"
+    game = b"x\0" + label.encode() + b"\0y"
+    default = dist.version_info(None)[0]
+    assert default == f"{listed}-{sha[:12]}" and dist.version_info(listed)[0] == listed
+    for version in (listed, default, listed + "-dirty"):
+        assert dist.check_label(game, "pc_game", version) == label
+    for version in ("1.0", "2.0", listed + "-ffffffffffff"):
+        with pytest.raises(dist.Refusal, match="config/pc_version.yaml says"):
+            dist.check_label(game, "pc_game", version)
+    for other in (b"", label.encode(), game.replace(b"0123", b"1123"), game.replace(b")", b"+dirty)")):
+        with pytest.raises(dist.Refusal, match="does not call itself"):
+            dist.check_label(other, "pc_game", listed)
+
+
+def test_readmes_say_what_the_build_is_and_holds():
+    version, rows = dist.version20.load()
+    features = dist.version20.feature_text(rows)
+    linux = dist.README.format(version=version, revision="abc", glibc="2.43", glibc_example="", features=features)
+    windows = dist.README_WINDOWS.format(version=version, revision="abc", features=features)
+    for text in (linux, windows):
+        assert text.startswith(f"Mega Man Legends PC {version} (") and "2.0 test build" in text and "Source revision: abc" in text
+        assert features in text and "Beside an installed 1.0" in text and "--version" in text
+        assert "config-2.0.ini" in text and "card1-2.0.mcd" in text
+        assert max(map(len, text.split("Close 1.0 before")[0].splitlines())) <= 80
 
 
 def test_link_time_refuses_a_truncated_pe_header(tmp_path):
@@ -592,13 +636,13 @@ def test_check_refuses_the_pre_rename_archives(tmp_path):
 
 
 def test_readmes_quote_the_program_name():
-    linux = dist.README.format(version="1.0", revision="x", glibc="2.43", glibc_example="")
-    windows = dist.README_WINDOWS.format(version="1.0", revision="x")
+    linux = dist.README.format(version="1.0", revision="x", glibc="2.43", glibc_example="", features="")
+    windows = dist.README_WINDOWS.format(version="1.0", revision="x", features="")
     for text in (linux, windows):
         assert "pc_game" not in text
     assert 'run ./"Mega Man Legends" (no arguments)' in linux
     assert './"Mega Man Legends" --play --headless --frames 2 --card1-scratch --chd' in linux
-    assert '"Add to app menu and desktop"' in linux and "Allow Launching" in linux
+    assert './"Mega Man Legends" --install-desktop once' in linux and "Allow Launching" in linux
     assert 'Double-click "Mega Man Legends.exe"' in windows
     assert '& ".\\Mega Man Legends.exe" --play --headless --frames 2 --card1-scratch' in windows
 

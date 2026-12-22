@@ -1,6 +1,7 @@
 #include "launcher.h"
 #include "../sdl/app_identity.h"
 #include "../sdl/pad_defaults.h"
+#include "../features/version/version.h"
 
 #include "imgui.h"
 #include "imgui_impl_sdl3.h"
@@ -1030,7 +1031,8 @@ int pc_launcher_run(PcUserConfig *config, const char *config_path, char *err, si
         return fail("Attach launcher test gamepad", SDL_GetError());
     // 800x660: the tallest page needs 634 px under the 267 px banner at scale 1 (pc-launcher-test checks
     // no page scrolls); with a 32 px top bar and a title bar it fits a 1366x768 screen's usable height.
-    session.window = SDL_CreateWindow(PC_APP_NAME, 800, 660, SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_RESIZABLE);
+    const std::string title = std::string(PC_APP_TITLE " - ") + pc_version();
+    session.window = SDL_CreateWindow(title.c_str(), 800, 660, SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_RESIZABLE);
     if (!session.window)
         return fail("Create launcher window", SDL_GetError());
     pc_app_icon_set(session.window);

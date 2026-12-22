@@ -1,0 +1,79 @@
+/* The one-time copy of the 1.0 settings file (settings_import.h). */
+#define _XOPEN_SOURCE 700
+#include "settings_import.h"
+
+#include <errno.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+/* Gives the finished temporary file its name; fails when `dest` exists. */
+static int publish(const char *tmp, const char *dest) {
+#ifdef _WIN32
+    return (rename)(tmp, dest); /* the C library's own, which never replaces */
+#else
+    struct stat st;
+
+    if (link(tmp, dest) == 0) return unlink(tmp);
+    if (errno == EEXIST || lstat(dest, &st) == 0) {
+        errno = EEXIST;
+        return -1;
+    }
+    return rename(tmp, dest); /* a file system without hard links */
+#endif
+}
+
+static int copy(FILE *in, int fd) {
+    char buffer[4096];
+    size_t n;
+    FILE *out = fdopen(fd, "wb");
+    int saved = 0;
+
+    if (out == NULL) {
+        saved = errno;
+        close(fd);
+        errno = saved;
+        return -1;
+    }
+    while (saved == 0 && (n = fread(buffer, 1, sizeof(buffer), in)) > 0) {
+        if (fwrite(buffer, 1, n, out) != n) saved = errno ? errno : EIO;
+    }
+    if (saved == 0 && (ferror(in) || fflush(out) != 0 || fsync(fd) != 0)) saved = errno ? errno : EIO;
+    if (fclose(out) != 0 && saved == 0) saved = errno;
+    errno = saved;
+    return saved == 0 ? 0 : -1;
+}
+
+int pc_settings_import(const char *source, const char *dest, char *err, size_t size) {
+    char tmp[4096 + 8];
+    struct stat st;
+    FILE *in;
+    int fd, saved;
+
+    if (lstat(dest, &st) == 0) return 0;
+    in = fopen(source, "rb");
+    if (in == NULL) {
+        if (errno == ENOENT) return 0;
+        snprintf(err, size, "cannot read the 1.0 settings %s: %s", source, strerror(errno));
+        return -1;
+    }
+    if (snprintf(tmp, sizeof(tmp), "%s.XXXXXX", dest) >= (int)sizeof(tmp)) {
+        fclose(in);
+        snprintf(err, size, "the settings path is too long");
+        return -1;
+    }
+    fd = mkstemp(tmp); /* mode 0600 */
+    if (fd < 0) {
+        saved = errno;
+    } else {
+        saved = copy(in, fd) == 0 && publish(tmp, dest) == 0 ? 0 : errno;
+        if (saved != 0) unlink(tmp);
+    }
+    fclose(in);
+    if (saved == 0) return 1;
+    if (lstat(dest, &st) == 0) return 0; /* another start was first */
+    snprintf(err, size, "cannot copy the 1.0 settings %s to %s: %s", source, dest, strerror(saved));
+    return -1;
+}

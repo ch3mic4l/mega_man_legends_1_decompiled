@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CYAN = (0x00, 0xE5, 0xFF)
 ICON_SIZES = (16, 32, 48, 256)
 HOST_CC = ["gcc", "-std=gnu17", "-O2", "-Wall", "-Wextra", "-Werror", "-DPC_APP_ICON_PIXELS_ONLY"]
-APP_ID = "org.mml1.MegaManLegends"
+APP_ID = "org.mml1.MegaManLegends20"
 
 
 def ico_images(data):

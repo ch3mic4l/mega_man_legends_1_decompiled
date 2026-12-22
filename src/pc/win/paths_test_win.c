@@ -85,6 +85,26 @@ int main(void) {
         snprintf(missing, sizeof(missing), "%s/relpath1fix1-no-such-root", root);
         CHECK(pc_out_confine_dir(missing, "build", normal, sizeof(normal), err, sizeof(err)) != 0);
     }
+    {
+        /* m7-win20a: a folder named in Polish and Japanese (no western code page has both). The UTF-8 name must reach the real folder
+         * through the CRT's narrow calls and through paths_win.c, and come back unchanged. Needs the manifest's UTF-8 code page. */
+        static const char word[] = "\xC5\x81\xC3\xB3" "d\xC5\xBA \xE6\x97\xA5\xE6\x9C\xAC";
+        char dir[PATH_MAX], leaf[PATH_MAX];
+        int u;
+        CHECK(GetACP() == CP_UTF8);
+        snprintf(dir, sizeof(dir), "%s/build/%s", root, word);
+        snprintf(leaf, sizeof(leaf), "%s/winpaths.bin", dir);
+        CHECK(mkdir(dir, 0700) == 0);
+        CHECK(GetFileAttributesW(L"build\\\u0141\u00F3d\u017A \u65E5\u672C") == FILE_ATTRIBUTE_DIRECTORY);
+        u = pc_win_open(leaf, O_RDWR | O_CREAT | O_EXCL | O_NOFOLLOW, 0600);
+        CHECK(u >= 0);
+        if (u >= 0) close(u);
+        CHECK(pc_win_identity(leaf, -1, &volume, &index) == 0);
+        CHECK(pc_win_fullpath(leaf, normal, sizeof(normal)) == 0 && strcmp(normal, leaf) == 0);
+        f = fopen(leaf, "rb"); CHECK(f != NULL); if (f) fclose(f);
+        CHECK(unlink(leaf) == 0);
+        CHECK(_rmdir(dir) == 0);
+    }
     CHECK(pc_win_junction(root, junction) == 0);
     CHECK(pc_out_confine_dir(root, "build/winpaths-junction", normal, sizeof(normal), err, sizeof(err)) != 0);
     snprintf(normal, sizeof(normal), "%s/build/winpaths-junction/build/winpaths-control.bin", root);
@@ -102,6 +122,6 @@ int main(void) {
     CHECK(pc_out_name_same(&one, &two));
     CHECK(pc_out_name_listed(two.path, two.real, &one, 1));
     unlink(file); unlink(moved);
-    printf("pc-winpaths: %s (%d checks; concurrent pwrite, cursor, identity, replacement, junction)\n", failures ? "FAIL" : "PASS", checks);
+    printf("pc-winpaths: %s (%d checks; concurrent pwrite, cursor, identity, replacement, UTF-8 names, junction)\n", failures ? "FAIL" : "PASS", checks);
     return failures != 0;
 }

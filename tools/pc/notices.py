@@ -45,6 +45,7 @@ APACHE_LICENSE = ROOT / "bin/apache-2.0-license"
 LIBC_COPYRIGHT = Path("/usr/share/doc/libc6/copyright")
 CHDR = ROOT / "tools/libchdr"
 IMGUI = ROOT / "tools/imgui"
+FSR1 = ROOT / "src/pc/features/fsr1/fsr1.c"
 RULE = "=" * 78
 
 
@@ -419,6 +420,18 @@ GLIBC_PIN_URL = re.compile(r"https://raw\.githubusercontent\.com/[A-Za-z0-9_.-]+
                            r"((?:[A-Za-z0-9_-][A-Za-z0-9_.-]*/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*\.c)")
 
 
+def fsr1_sections(comps):
+    """Our own archive holds one port of third-party source: the licence stands in that file's first comment."""
+    if not any("fsr1.o" in members for members in comps.get("project", {}).values()):
+        return []
+    pin = re.search(r"\b[0-9a-f]{40}\b", read(FSR1))
+    if pin is None:
+        raise Refusal(f"no upstream commit named in {FSR1.name}")
+    return [section("FidelityFX Super Resolution 1 (ported to C), MIT licence",
+                    f"src/pc/features/fsr1/fsr1.c, after https://github.com/GPUOpen-Effects/FidelityFX-FSR at commit {pin[0]}",
+                    cut(FSR1, r"Copyright \(c\) 2021 Advanced Micro Devices", r"End of the licence", strip=r"^ \* ?"))]
+
+
 def glibc_pin_label(url):
     """`pinned glibc PATH at commit SHA12` from a pinned glibc source URL; Refusal for any other form."""
     m = GLIBC_PIN_URL.fullmatch(url)
@@ -498,8 +511,10 @@ def generate(map_path, platform, sdl_build, mingw):
     if "imgui" in comps:
         sections += imgui_sections()
     sections += vk_sections(comps)
+    fsr1 = fsr1_sections(comps)
+    sections += fsr1
     sections += toolchain_sections(comps, platform, mingw)
-    names = ", ".join(c for c in ("sdl3", "libchdr", "lzma", "miniz", "zstd", "imgui", "gccrt", "glibc", "mingw") if c in comps)
+    names = ", ".join(c for c in ("sdl3", "libchdr", "lzma", "miniz", "zstd", "imgui", "gccrt", "glibc", "mingw") if c in comps) + (", fsr1" if fsr1 else "")
     text = HEADER.format(platform=platform.capitalize(), comps=names) + "\n" + "\n".join(sections)
     bad = host_paths(text, sdl_build, mingw)
     if bad:
