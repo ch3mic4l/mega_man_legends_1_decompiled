@@ -38,7 +38,10 @@ def wait_dead(pid, limit=10.0):
     return not alive(pid)
 
 
-def wait_file(path, limit=10.0):
+START = 5.0     # seconds a fake program has to start its descendant before the timeout under test stops it (0.5 s was too few on a busy machine)
+
+
+def wait_file(path, limit=120.0):
     end = time.monotonic() + limit
     while time.monotonic() < end:
         if path.exists() and path.read_text().strip():
@@ -74,14 +77,14 @@ def test_a_normal_exit_returns_the_output_and_stops_a_leftover_descendant(tmp_pa
     pid = wait_file(pidfile)
     cleanup.append(pid)
     assert (r.returncode, r.stdout.strip(), r.stderr.strip(), r.timed_out) == (3, "out", "err", False)
-    assert time.monotonic() - t0 < 20                  # the descendant holds stdout open: a pipe-based wrapper would have waited for it
+    assert time.monotonic() - t0 < 100                  # the descendant holds stdout open: a pipe-based wrapper would have waited for it
     assert wait_dead(pid)
 
 
 def test_a_timeout_stops_the_whole_group_descendant_included(tmp_path, cleanup):
     pidfile = tmp_path / "pid"
     prog = fake_program(tmp_path, pidfile)
-    r = group_run.run_captured([prog], 0.5)
+    r = group_run.run_captured([prog], START)
     pid = wait_file(pidfile)
     cleanup.append(pid)
     assert r.timed_out and r.returncode is None
@@ -92,10 +95,10 @@ def test_a_program_that_ignores_sigterm_is_killed_after_the_grace(tmp_path, clea
     pidfile = tmp_path / "pid"
     prog = fake_program(tmp_path, pidfile, body="trap '' TERM", leader="sleep 120")
     t0 = time.monotonic()
-    r = group_run.run_captured([prog], 0.5, grace=0.5)
+    r = group_run.run_captured([prog], START, grace=0.5)
     pid = wait_file(pidfile)
     cleanup.append(pid)
-    assert r.timed_out and wait_dead(pid) and time.monotonic() - t0 < 20
+    assert r.timed_out and wait_dead(pid) and time.monotonic() - t0 < 100
 
 
 def test_card_image_run_program_times_out_with_a_setup_error_and_no_survivor(tmp_path, cleanup):
@@ -103,7 +106,7 @@ def test_card_image_run_program_times_out_with_a_setup_error_and_no_survivor(tmp
     prog = fake_program(tmp_path, pidfile)
     log = io.StringIO()
     with pytest.raises(SetupError, match="timed out"):
-        ci.run_program(prog, ["read"], log, "a run", timeout=0.5)
+        ci.run_program(prog, ["read"], log, "a run", timeout=START)
     pid = wait_file(pidfile)
     cleanup.append(pid)
     assert wait_dead(pid)

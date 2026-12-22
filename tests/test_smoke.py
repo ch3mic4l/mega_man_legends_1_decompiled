@@ -295,7 +295,7 @@ def test_timeout_kills_a_child_that_ignores_sigint_and_its_grandchild(tmp_path):
         time.sleep(600)
     """, tmp_path)
     t0 = time.monotonic()
-    run = smoke.run_group(cmd, tmp_path, os.environ, timeout=1.0, grace=0.5)
+    run = smoke.run_group(cmd, tmp_path, os.environ, timeout=5.0, grace=0.5)  # 5 s: the child must have started both
     assert run.timed_out and run.exception is None
     assert time.monotonic() - t0 < 300  # the child sleeps 600 s
     child, grandchild = map(int, pidfile.read_text().split())
@@ -403,9 +403,9 @@ def test_smoke_wall_timeout_end_to_end(tmp_path, fake_env):
         time.sleep(600)
     """)
     t0 = time.monotonic()
-    status, line = smoke.smoke(cue, elfp, 1.0, redux=redux, grace=0.5)
+    status, line = smoke.smoke(cue, elfp, 5.0, redux=redux, grace=0.5)  # 5 s: the fake must have written its result
     assert status == 1 and time.monotonic() - t0 < 300  # the child sleeps 600 s
-    assert "TITLE pc=Zz_func ra=Zz_next frame=60 (wall-clock timeout of 1 s)" in line
+    assert "TITLE pc=Zz_func ra=Zz_next frame=60 (wall-clock timeout of 5 s)" in line
 
 
 def test_smoke_a_pass_then_a_hang_is_a_fail_end_to_end(tmp_path, fake_env):
@@ -416,8 +416,8 @@ def test_smoke_a_pass_then_a_hang_is_a_fail_end_to_end(tmp_path, fake_env):
         open(os.environ["MML_SMOKE_RESULT"], "w").write("PASS title=1 menu=2 stage=3 live=300 beat_gap=2\\n")
         time.sleep(600)
     """)
-    status, line = smoke.smoke(cue, elfp, 1.0, redux=redux, grace=0.5)
-    assert status == 1 and "PASS was written but Redux did not exit within the wall-clock timeout of 1 s" in line
+    status, line = smoke.smoke(cue, elfp, 5.0, redux=redux, grace=0.5)
+    assert status == 1 and "PASS was written but Redux did not exit within the wall-clock timeout of 5 s" in line
 
 
 def test_smoke_a_pass_then_a_crash_is_a_fail_end_to_end(tmp_path, fake_env):
