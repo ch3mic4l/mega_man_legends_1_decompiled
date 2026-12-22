@@ -935,7 +935,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | swfix | m7-design2menu1 r1: docs/design-2.0/options-menu.md (new), docs/design-2.0/README.md (study list row); local test: lane tip (orchestrator) | live |
 | swfix | m7-design2menu1 r1: docs/design-2.0/options-menu.md (new), docs/design-2.0/README.md (study list row); local test: lane tip (orchestrator) | released |
 | decomp | m7-design2menu1fix1 r1: docs/design-2.0/options-menu.md, `docs/claims.md` (own row); local test: lane tip (orchestrator); docs/design-2.0/save-timer.md, docs/design-2.0/README.md | released |
-| lane4 | m7-opttable1fix1 r1: m7-opttable1fix1 r1: `docs/claims.md` (own row), `src/pc/features/options/option_table.c`, `src/pc/features/options/option_table.h`, `tests/pc_option_table.c`, `tests/test_option_table.py`, `docs/pc-port.md` (Option table section only), `tools/extentlint.py`, `tests/test_extentlint.py`, `tests/test_xdeclcheck.py`, `docs/commands/lints.md` (extentlint row only); local test: lane tip (orchestrator) | live |
+| lane4 | m7-opttable1fix1 r1: m7-opttable1fix1 r1: `docs/claims.md` (own row), `src/pc/features/options/option_table.c`, `src/pc/features/options/option_table.h`, `tests/pc_option_table.c`, `tests/test_option_table.py`, `docs/pc-port.md` (Option table section only), `tools/extentlint.py`, `tests/test_extentlint.py`, `tests/test_xdeclcheck.py`, `docs/commands/lints.md` (extentlint row only); local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
