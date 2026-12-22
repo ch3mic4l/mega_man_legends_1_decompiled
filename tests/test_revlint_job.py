@@ -202,7 +202,8 @@ def test_item2_the_job_script_runs_exactly_the_lean_review_lints_and_every_one_r
     body = rj.job_body(base, tip, False)
     for frag in (f"tools/extentlint.py --range {base} {tip}", f"tools/xdeclcheck.py --base {base} --head {tip}",
                  f"tools/devicelint.py --range {base} {tip}", f"tools/tablecheck.py --range {base} {tip}",
-                 f"tools/routelint.py --range {base} {tip}", f"git diff --check {base} {tip}"):
+                 f"tools/routelint.py --range {base} {tip}", f"git diff --check {base} {tip}",
+                 f"tools/mergeloss.py --range {base}..{tip};"):
         assert frag in body
     assert "set -e" not in body and body.rstrip().endswith("exit 0")
     # the script really runs: each lint between its markers, a failing one does not stop the next (stand-in commands)
@@ -212,6 +213,26 @@ def test_item2_the_job_script_runs_exactly_the_lean_review_lints_and_every_one_r
     found, end = rj.parse(done.stdout)
     assert end and done.returncode == 0 and set(found) == {n for n, _ in rj.LINTS}
     assert found["extentlint"] == (1, ["hit"]) and found["git diff --check"][0] == 0
+
+
+def test_mergeloss_leaves_out_the_integration_side(tree, monkeypatch):
+    t, base, tip, _fix = tree
+    assert rj.integration_side(t, base, tip) == ""                                      # the range merged nothing in
+    monkeypatch.setattr(rj.rangebase, "integration_parent", lambda *a: "c" * 40 if a == (t, base, tip) else None)
+    body = rj.job_body(base, tip, False, rj.integration_side(t, base, tip))
+    assert f"tools/mergeloss.py --range {base}..{tip} --integration {'c' * 40};" in body
+    for error in (OSError("x"), subprocess.CalledProcessError(128, "git"), RuntimeError("x")):
+        def fail(*_a, e=error):
+            raise e
+        monkeypatch.setattr(rj.rangebase, "integration_parent", fail)
+        assert rj.integration_side(t, base, tip) == ""                                  # unknown: every merge is read
+
+
+@pytest.mark.parametrize("rc, lines, want", [(0, ["mergeloss: 1 merge(s) read"], "clean"), (1, ["mergeloss: x"], "findings"),
+                                             (3, ["mergeloss: GAP: x"], None), (2, ["usage"], None),
+                                             (1, ["Traceback (most recent call last):"], None)])
+def test_mergeloss_exits_read_as_verdicts(rc, lines, want):
+    assert rj.verdict("mergeloss", rc, lines) == want
 
 
 # --- item 3: collected per-lint exit + lines, tail-bounded; PENDING with the job id while it runs ----------------------------------------
