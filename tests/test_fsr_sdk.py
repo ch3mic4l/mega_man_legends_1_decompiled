@@ -30,12 +30,15 @@ copies or substantial portions of the Software.
 K = "Kits/FidelityFX"
 # the one file outside the three parts that the build keeps (fsr_sdk.KIT_FILES)
 FI_RESOURCES = f"{K}/framegeneration/fsr3/include/gpu/frameinterpolation/ffx_frameinterpolation_resources.h"
+# the shape of the kit function edit 3 extends: a skip inside the loop, an early return, the final return
+VK_CPP = ("int vk;\nunsigned findMemoryTypeIndex()\n{\n    for (;;) {\n        if (0)\n            continue;\n"
+          "                return bestCandidate;\n    }\n\n    return bestCandidate;\n}\n")
 KIT_FILES = {
     f"{K}/api/internal/ffx_provider.h": "#pragma once\nstruct InternalContextHeader\n{\n};\n",
     f"{K}/api/internal/ffx_internal_types.h": "#pragma once\n#define FFX_SDK_DEFAULT_CONTEXT_SIZE (1024 * 128)\n",
     **{f"{K}/api/internal/a{n}.cpp": f"int a{n};\n" for n in range(4)},
     f"{K}/api/include/ffx_api.h": "#pragma once\n",
-    f"{K}/backend/vk/ffx_vk.cpp": "int vk;\n",
+    f"{K}/backend/vk/ffx_vk.cpp": VK_CPP,
     f"{K}/upscalers/fsr3/internal/ffx_fsr3upscaler_shaderblobs.cpp":
         "".join(f"#include <ffx_fsr3upscaler_one_pass{v}_permutations.h>\n" for v in ("", "_wave64", "_16bit", "_wave64_16bit"))
         + "void f() { key.FFX_FSR3UPSCALER_OPTION_A = 1; key.FFX_FSR3UPSCALER_OPTION_B = 0; }\n",
@@ -397,7 +400,7 @@ def test_mit_list_refuses_other_forms(text, match):
 
 # ---------------------------------------------------------------------------------------------- fetch: (b) fail closed
 
-def test_fetch_keeps_only_the_listed_parts_and_applies_both_edits(ground):
+def test_fetch_keeps_only_the_listed_parts_and_applies_the_three_edits(ground):
     dest, _, _ = ground
     src = dest / "src/kit"
     kept = sorted(p.relative_to(src).as_posix() for p in src.rglob("*") if p.is_file())
@@ -407,6 +410,9 @@ def test_fetch_keeps_only_the_listed_parts_and_applies_both_edits(ground):
     assert provider.index("mml_ffx_provider_external.h") < provider.index("struct InternalContextHeader")
     types = (src / K / "api/internal/ffx_internal_types.h").read_text()
     assert "(1024 * 256)" in types and types.count("#define FFX_SDK_DEFAULT_CONTEXT_SIZE") == 1
+    vk = (src / K / "backend/vk/ffx_vk.cpp").read_text()
+    assert vk.count("/* mml: no memory type the host cannot see") == 1 and vk.count("return bestCandidate;") == 2
+    assert vk.index("continue;") < vk.index("/* mml:") < vk.rindex("return bestCandidate;")  # after the kit's loop, before its return
     assert (dest / "licenses/FidelityFX-SDK/MIT.txt").read_text() == MIT
     assert (dest / "licenses/FidelityFX-SDK/license.md").read_text() == license_md(sorted(KIT_FILES))
     assert (dest / "licenses/miniz/LICENSE").read_text() == "MIT (miniz)\n"
@@ -489,6 +495,8 @@ def test_fetch_refuses_the_single_file_from_outside_when_it_is_not_on_the_mit_li
     (f"{K}/api/internal/ffx_internal_types.h", "#define FFX_SDK_DEFAULT_CONTEXT_SIZE (1024 * 512)\n", "edit 2 .*0 times"),
     (f"{K}/api/internal/ffx_internal_types.h",
      "#define FFX_SDK_DEFAULT_CONTEXT_SIZE (1024 * 128)\n#define FFX_SDK_DEFAULT_CONTEXT_SIZE (1024 * 128)\n", "edit 2 .*2 times"),
+    (f"{K}/backend/vk/ffx_vk.cpp", "int vk;\n", "edit 3 .*0 times"),
+    (f"{K}/backend/vk/ffx_vk.cpp", VK_CPP + VK_CPP, "edit 3 .*2 times"),
 ])
 def test_fetch_refuses_a_kit_whose_edit_anchor_is_not_there_once(tmp_path, path, text, match):
     dest, entries, arch = refetch(tmp_path, kit_files={**KIT_FILES, path: text})

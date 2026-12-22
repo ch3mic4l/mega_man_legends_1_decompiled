@@ -46,10 +46,14 @@ builds on the Vulkan build ground (`make pc-vk-sdk`: the pinned Vulkan headers a
    without their header when built with g++ 13), `mml_ffx_provider_external.h` (a stand-in for the driver-side
    provider class the public source names but does not define; always "no provider"), `mml_ffx_providers.cpp` (the
    provider list: FSR 3.1 and FSR 2.3; the kit's own list lives in a file it does not publish) and `fsrtest.cpp`.
-5. **Two edits of the kit's files, made at fetch, each refused unless its anchor text is there exactly once:**
+5. **Three edits of the kit's files, made at fetch, each refused unless its anchor text is there exactly once:**
    `api/internal/ffx_provider.h` gains the include of our stand-in; `api/internal/ffx_internal_types.h` has
    `FFX_SDK_DEFAULT_CONTEXT_SIZE` raised from 128 KiB to 256 KiB (the kit's contexts hold `wchar_t` names, 4 bytes each
-   on Linux against 2 on Windows; with the original size context creation overruns its buffer).
+   on Linux against 2 on Windows; with the original size context creation overruns its buffer);
+   `backend/vk/ffx_vk.cpp`'s `findMemoryTypeIndex` gains a fallback: for its own textures the kit accepts only a memory
+   type the host cannot see, a device whose every type is host-visible (Mesa's CPU driver: one type) has none and
+   `ffxCreateContext` fails with return code 3; our lines then take the first device-local type. A device with a
+   hidden type (every discrete GPU) never reaches them.
 6. **Result.** One static library per target, `lib/<target>/libmml_ffx_fsr_vk.a` (the kit's API, both providers, the
    Vulkan backend, miniz, the SPIR-V blobs), and the test program. Linux: g++, `-std=c++20`. Windows: the project's
    MinGW (`bin/mingw-w64`), linked `-static`, against an import library for `vulkan-1.dll` made on the spot from the
@@ -130,7 +134,7 @@ the menu shows what was really built. The option's text names the technique and 
   the fetched kit itself and keeps nothing when one file is not listed; it also refuses a licence text after the list
   that is not the MIT text. So a later kit that moves a file off the list cannot slip in with a new pin.
 - Nothing of AMD's is in git or in an ignored folder of the tree. Ours are the shims, the provider list, the script
-  and the test program. The two edits are made to the fetched copy outside the checkout.
+  and the test program. The three edits are made to the fetched copy outside the checkout.
 - miniz is MIT.
 - For a release that links the library: the MIT text (saved as `licenses/FidelityFX-SDK/MIT.txt`, with the kit's
   whole `license.md` beside it) and miniz's `LICENSE` go into the third-party list (`docs/legal.md`, "Third-party

@@ -100,6 +100,22 @@ CONTEXT_SIZE_NEW = "#define FFX_SDK_DEFAULT_CONTEXT_SIZE (1024 * 256) /* mml: wa
 PROVIDER_ANCHOR = "struct InternalContextHeader\n"
 PROVIDER_INSERT = '#include "mml_ffx_provider_external.h" /* mml: the driver-side provider slot, always empty */\n'
 
+# edit 3: the kit's backend gives device-local resources only a memory type the host cannot see; a device whose every
+# type is host-visible (Mesa's CPU driver, some integrated GPUs) has none, and context creation fails. Our lines take
+# the first device-local type then; a device with a hidden type never reaches them.
+MEMORY_TYPE_ANCHOR = "\n    return bestCandidate;\n}\n"
+MEMORY_TYPE_INSERT = """
+    /* mml: no memory type the host cannot see (every type of this device is host-visible): take the first fitting one */
+    if (bestCandidate == UINT32_MAX && requestedProperties == VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT) {
+        for (uint32_t i = 0; i < memProperties.memoryTypeCount; i++) {
+            if ((memRequirements.memoryTypeBits & (1u << i)) && (memProperties.memoryTypes[i].propertyFlags & requestedProperties)) {
+                outProperties = memProperties.memoryTypes[i].propertyFlags;
+                return i;
+            }
+        }
+    }
+"""
+
 GLSLANG_OPTIONS = dict(vk_sdk.GLSLANG_OPTIONS, ENABLE_HLSL="ON")
 
 
@@ -287,6 +303,8 @@ def fetch(dest, entries, archives=None):
     internal = src / KIT_ROOT / "api" / "internal"
     edit_once(internal / "ffx_provider.h", PROVIDER_ANCHOR, PROVIDER_INSERT + PROVIDER_ANCHOR, "edit 1 (provider stand-in)")
     edit_once(internal / "ffx_internal_types.h", CONTEXT_SIZE_OLD, CONTEXT_SIZE_NEW, "edit 2 (context size)")
+    edit_once(src / KIT_ROOT / "backend/vk/ffx_vk.cpp", MEMORY_TYPE_ANCHOR, MEMORY_TYPE_INSERT + MEMORY_TYPE_ANCHOR,
+              "edit 3 (memory type)")
     write_json(dest / "fetched.json", {"kit_files": len(used), "mit_listed": len(listed),
                                        "tools": fetched_tools(entries)})
     print(f"fsr_sdk: {len(used)} kit files (all on the MIT list of {len(listed)}) and miniz in {dest}")
