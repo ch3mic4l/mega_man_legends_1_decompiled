@@ -29,7 +29,7 @@ def program(tmp_path_factory):
                         "-fsanitize=address,undefined", "-fno-sanitize-recover=undefined",
                         "-Iinclude", "-Isrc/pc/sdl", "-Isrc/pc/runtime", "tests/pc_fsr1.c", "src/pc/sdl/video.c", "src/pc/sdl/fsr1_sdl.c",
                         "src/pc/sdl/pad_sdl.c", "src/pc/sdl/app_identity.c", "src/pc/features/fsr1/fsr1.c",
-                        "src/pc/features/options/option_table.c", "-Wl,--wrap=SDL_RenderPresent,--wrap=SDL_CreateTexture",
+                        "src/pc/features/options/option_table.c", "src/pc/features/input/input.c", "-Wl,--wrap=SDL_RenderPresent,--wrap=SDL_CreateTexture",
                         *flags, "-lm", "-o", out], cwd=ROOT, env=env, capture_output=True, text=True)
     assert p.returncode == 0, p.stderr
     return out

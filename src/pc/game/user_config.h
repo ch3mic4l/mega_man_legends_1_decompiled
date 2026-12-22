@@ -41,6 +41,11 @@ typedef struct {
     int skip;
     char recent[PC_USER_RECENT_MAX][PC_USER_PATH_MAX];
     int options[PC_OPT_COUNT]; /* the values of the 2.0 option table, as stored ([options]) */
+    /* The 2.0 input layer (../features/input/input.h). An empty binding keeps the default. */
+    char mouse[PC_USER_BUTTONS][PC_USER_BINDING_MAX];
+    char keyboard_ok[PC_USER_BINDING_MAX], gamepad_ok[PC_USER_BINDING_MAX], mouse_ok[PC_USER_BINDING_MAX];
+    int mouse_sensitivity, mouse_invert_y;      /* percent; 0 or 1 */
+    int stick_sensitivity, stick_invert_y;
 } PcUserConfig;
 
 /* Names in wire bit order, shared by the INI keys and SDL binding adapter. */

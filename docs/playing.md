@@ -172,6 +172,10 @@ l2=left_trigger
 | `[launcher]` | `recent6` | Sixth recent disc path. Empty by default. |
 | `[launcher]` | `recent7` | Seventh recent disc path. Empty by default. |
 | `[launcher]` | `recent8` | Eighth recent disc path. Empty by default. |
+| `[mouse]` | `sensitivity` | Integer 10–500, in percent; default 100. Mouse look. No feature uses it yet. |
+| `[mouse]` | `invert_y` | 0 (default) or 1 to swap up and down for mouse look. |
+| `[gamepad]` | `stick_sensitivity` | Integer 10–500, in percent; default 100. Right-stick look. No feature uses it yet. |
+| `[gamepad]` | `stick_invert_y` | 0 (default) or 1 to swap up and down for right-stick look. |
 | `[options]` | see below | The options below. |
 
 Keys and section names are case-sensitive. Blank lines and whole lines starting with `#` or `;`
@@ -212,6 +216,14 @@ or `Up`. Gamepad values are SDL mapping names, such as `a`, `b`, `x`, `y`, `back
 `rightstick`, `leftshoulder`, `rightshoulder`, `dpup`, `dpright`, `dpdown`, `dpleft`; the positional aliases
 `south`, `east`, `west`, `north` and the axes `left_trigger`, `right_trigger` also work. `none` disables a
 binding. Escape and F11 are reserved for the window.
+
+The same keys work in `[mouse]`, where no button is bound by default. Mouse values are `left`, `middle`, `right`,
+`x1`, `x2` (the side buttons), `button6` to `button32`, `wheel_up` and `wheel_down`; one wheel notch is one short press.
+A mouse binding adds to the keyboard and gamepad ones. For example, `square=left` under `[mouse]`.
+
+All three sections also take `ok`, the button that 2.0's own prompts will ask for (no feature uses it yet). Without it,
+OK is whatever `cross` is bound to, and also the left mouse button while a text box or a menu is open.
+The launcher's Controls page does not show the mouse, `ok` or look settings; set them in the config file.
 
 | PS1 button / config key | Keyboard | SDL gamepad |
 | --- | --- | --- |
