@@ -1039,6 +1039,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane9 | m7-interpkeys20afix1 r1: tests/interp_keys.c tests/interp_keys_game.py tests/test_interp_keys.py src/main/world_draw.c src/pc/features/interp/keys.c docs/design-2.0/interpolation.md; local test: lane tip (orchestrator) | released |
 | lane9 | m7-interpkeys20afix2 r1: tests/interp_keys.c tests/interp_keys_game.py tests/test_interp_keys.py docs/design-2.0/interpolation.md; local test: lane tip (orchestrator) | released |
 | lane9 | m7-interpkeys20afix3 r1: tests/interp_keys.c tests/interp_keys_game.py tests/test_interp_keys.py docs/design-2.0/interpolation.md (N8 only), local test: lane tip (orchestrator) | released |
+| effect-keys | m7-effectkeys20a r1: include/pc_hooks.h src/main/world_draw.c src/main/model_tables.c src/main/shadow.c src/main/game_states.c src/pc/features/interp/keys.c src/pc/features/interp/keys.h tests/interp_keys.c tests/interp_keys_game.py tests/test_interp_keys.py tests/interp_elements.c tests/interp_elements_game.py tests/test_interp_elements.py tools/orch/mergetests.py docs/design-2.0/interpolation.md docs/commands.md (N9 element keys; hook lines only in game C), local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
