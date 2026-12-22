@@ -510,9 +510,9 @@ def generate(map_path, platform, sdl_build, mingw):
     sections += chdr_sections(comps)
     if "imgui" in comps:
         sections += imgui_sections()
-    sections += vk_sections(comps)
     fsr1 = fsr1_sections(comps)
     sections += fsr1
+    sections += vk_sections(comps)
     sections += toolchain_sections(comps, platform, mingw)
     names = ", ".join(c for c in ("sdl3", "libchdr", "lzma", "miniz", "zstd", "imgui", "gccrt", "glibc", "mingw") if c in comps) + (", fsr1" if fsr1 else "")
     text = HEADER.format(platform=platform.capitalize(), comps=names) + "\n" + "\n".join(sections)

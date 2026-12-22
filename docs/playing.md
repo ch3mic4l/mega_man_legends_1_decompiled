@@ -128,6 +128,8 @@ You can keep 1.0 and play either one: put each in its own folder. Version 2.0 ha
 entry and desktop shortcut. On its first start it copies your 1.0 settings (`config.ini`, same folder) and your 1.0 memory cards
 once; after that the two do not share anything. What you change or save in one does not show up in the other, and 2.0 never
 writes a 1.0 file. To copy the 1.0 settings again, delete `config-2.0.ini`.
+On a file system that cannot add a file without the risk of replacing one, 2.0 leaves the settings uncopied, says so in its output
+and starts with its defaults.
 
 The game's and the launcher's window title say **Mega Man Legends 2.0 test build**; the launcher's also shows the version and the
 commit. `pc_game --version` prints the same line, and so does the start of every run's output.
@@ -140,7 +142,7 @@ Card 1 is `$XDG_DATA_HOME/mml-pc/card1-2.0.mcd`, falling back to
 Back up these files while the game is closed.
 
 Keep your existing card settings. The launcher, config and `--card1` or `--card2` take the
-original name, such as `my.mcd`. Version 2.0 saves beside it in `my-2.0.mcd`, even with all
+original name, such as `my.mcd` (an already suffixed name is refused). Version 2.0 saves beside it in `my-2.0.mcd`, even with all
 options off. On first use it copies the whole original card, marking imported saves, or starts
 blank if the original is missing. It leaves the original unchanged. If import fails, close
 other instances and check the original file and available space before retrying.
@@ -181,7 +183,7 @@ l2=left_trigger
 | `[audio]` | `mute` | 0 (default) or 1 to silence the device. WAV recordings use the original samples. |
 | `[cards]` | `card1` | Path to the first card. Empty by default, using the player card path above. `--card1 PATH` or `--no-card1` overrides it. |
 | `[cards]` | `card2` | 0 (default) leaves port 2 empty. 1 enables it. `--card2 PATH` enables it for one run and `--no-card2` disables it. |
-| `[cards]` | `card2_path` | Path to the second card when enabled. Empty by default, using `card2.mcd` beside the default card 1 path. |
+| `[cards]` | `card2_path` | Path to the second card when enabled. Empty by default, using `card2-2.0.mcd` beside the default card 1 path. |
 | `[launcher]` | `skip` | Launcher preference, 0 (default) or 1. |
 | `[launcher]` | `recent1` | Most recent disc path. Empty by default. |
 | `[launcher]` | `recent2` | Second recent disc path. Empty by default. |

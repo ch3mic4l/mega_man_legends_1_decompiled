@@ -124,6 +124,7 @@ void Game_init_state(GameRec *game) {
     s32 entry_index;
 
     restore_mode = game->b82 & 1;
+    PC_HOOK(timer_start, Game_work.b82);
     game->w4 = 0;
     game->w8 = 0;
     game->s68 = -1;
@@ -747,6 +748,7 @@ void Game_over_state(GameRec *game) {
 
     switch (*(s8 *)(rec + 1)) {
     case 0:
+        PC_HOOK(timer_quit);
         *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 4;
         Game_step_frame();
         Cd_enqueue_7_file(0x19);

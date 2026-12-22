@@ -7,6 +7,33 @@
 #include <string.h>
 #include <windows.h>
 
+/* settings_import.c itself, its one rename (the C library's) sent through race_rename */
+static int race_rename(const char *from, const char *to);
+#pragma push_macro("rename")
+#undef rename
+#define rename race_rename
+#include "../features/settings/settings_import.c"
+#pragma pop_macro("rename")
+
+static const char *race_rival; /* what another start writes to the destination right before the move */
+static int race_calls;
+static int race_rename(const char *from, const char *to) {
+    race_calls++;
+    if (race_rival != NULL) {
+        FILE *f = fopen(to, "wbx");
+        if (f != NULL) { fputs(race_rival, f); fclose(f); }
+    }
+    return (rename)(from, to);
+}
+
+static int file_is(const char *path, const char *text) {
+    char got[64] = {0};
+    FILE *f = fopen(path, "rb");
+    size_t n = f != NULL ? fread(got, 1, sizeof(got) - 1, f) : 0;
+    if (f != NULL) fclose(f);
+    return f != NULL && n == strlen(text) && strcmp(got, text) == 0;
+}
+
 static int checks, failures;
 #define CHECK(x) do { checks++; if (!(x)) { failures++; printf("FAILED %d: %s (errno %d)\n", __LINE__, #x, errno); } } while (0)
 
@@ -105,6 +132,33 @@ int main(void) {
         CHECK(unlink(leaf) == 0);
         CHECK(_rmdir(dir) == 0);
     }
+    {
+        /* m7-testbuild20afix1: the first copy of the 1.0 settings never replaces a 2.0 file made between the look and the move */
+        char dir[PATH_MAX], source[PATH_MAX], dest[PATH_MAX], pattern[PATH_MAX];
+        WIN32_FIND_DATAA found;
+        HANDLE h;
+        int files = 0;
+        snprintf(dir, sizeof(dir), "%s/build/winpaths-settings", root);
+        snprintf(source, sizeof(source), "%s/config.ini", dir);
+        snprintf(dest, sizeof(dest), "%s/config-2.0.ini", dir);
+        snprintf(pattern, sizeof(pattern), "%s/config*", dir);
+        CHECK(mkdir(dir, 0700) == 0);
+        f = fopen(source, "wb"); CHECK(f != NULL); if (f) { fputs("volume=60\n", f); fclose(f); }
+        race_rival = "volume=33\n";
+        CHECK(pc_settings_import(source, dest, err, sizeof(err)) == 0);
+        CHECK(race_calls == 1);
+        CHECK(file_is(dest, "volume=33\n") && file_is(source, "volume=60\n"));
+        CHECK(unlink(dest) == 0);
+        race_rival = NULL;
+        CHECK(pc_settings_import(source, dest, err, sizeof(err)) == 1);
+        CHECK(race_calls == 2);
+        CHECK(file_is(dest, "volume=60\n") && file_is(source, "volume=60\n"));
+        h = FindFirstFileA(pattern, &found);
+        if (h != INVALID_HANDLE_VALUE) { do files++; while (FindNextFileA(h, &found)); FindClose(h); }
+        CHECK(files == 2); /* no temporary file is left */
+        unlink(source); unlink(dest);
+        CHECK(_rmdir(dir) == 0);
+    }
     CHECK(pc_win_junction(root, junction) == 0);
     CHECK(pc_out_confine_dir(root, "build/winpaths-junction", normal, sizeof(normal), err, sizeof(err)) != 0);
     snprintf(normal, sizeof(normal), "%s/build/winpaths-junction/build/winpaths-control.bin", root);
@@ -122,6 +176,6 @@ int main(void) {
     CHECK(pc_out_name_same(&one, &two));
     CHECK(pc_out_name_listed(two.path, two.real, &one, 1));
     unlink(file); unlink(moved);
-    printf("pc-winpaths: %s (%d checks; concurrent pwrite, cursor, identity, replacement, UTF-8 names, junction)\n", failures ? "FAIL" : "PASS", checks);
+    printf("pc-winpaths: %s (%d checks; concurrent pwrite, cursor, identity, replacement, UTF-8 names, settings copy, junction)\n", failures ? "FAIL" : "PASS", checks);
     return failures != 0;
 }

@@ -2608,6 +2608,10 @@ hardware's counters do; GP1(03h) (display off) is a black picture. [A] The size 
 the game's `PutDispEnv` sets both from one rectangle, so they agree for it; a game that narrows the range for overscan would show more than a TV
 does. Interlaced 480-line modes show the whole 480-row frame (VRAM is 512 rows), not one field.
 
+**Through Vulkan (developer switch).** `MML_VK_PRESENT=1` in a build made with `make pc-vk-game` replaces SDL's renderer by
+`src/pc/sdl/video_vk.c` and `src/pc/gpu/vk/present.c` for the same picture, fits and filters; off, and in every ordinary build, the path here is
+unchanged (`docs/design-2.0/renderer-plan.md`, "The presenter").
+
 **The hook.** The picture is taken from a vblank observer of the virtual clock (`pc_clock_set_vblank_observer`, `src/pc/runtime/clock.h`, step 4):
 called once for every counted vblank, in order, right after the counter and the pad refresh and before that vblank's VSyncCallback function. The
 game's own code is not involved (no new `PC_HOOK` site). The window and the dumps are therefore per vblank (60 a second of model time), not per

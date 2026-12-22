@@ -240,7 +240,24 @@ def test_split(facts, table):
         rc.state_words(facts, ('st00', 'act'), table)
 
 
+def test_child_span(facts):
+    table = 'St18_type_0E_child_states'
+    facts.sym_value[table] = 9000
+    facts.sizes[9000] = 26
+    facts.words.update({9000 + 4*i: x for i, x in enumerate([10, 20, 30, 99, 0, 99])})
+    target = ('st18', 'act')
+    assert rc.state_words(facts, target, table) == [10, 20, 30]
+    facts.words[9012] = 10
+    with pytest.raises(ValueError, match='child targets'):
+        rc.state_words(facts, target, table)
+    facts.sizes[9000] = 24
+    with pytest.raises(ValueError, match='child span'):
+        rc.state_words(facts, target, table)
+
+
 def test_aliases(facts):
+    facts.sym_value['St0b_turret_sweep_handlers'] = 8000
+    assert rc.state_words(facts, ('st0b', 'Stg_update_multi_part_actor'), 'handlers') == [20]
     facts.sym_value.update(St1a_actor_track_cue_handlers=8000, St1b_tile_variant_state_rows=9020,
                            St1a_script_actor_variant_cue_tables=1000)
     assert rc.state_words(facts, ('st1a', 'MainGate_dispatch_actor_track_cue'), 'cue_table') == [20]
@@ -277,7 +294,118 @@ def test_mixed():
     use(SCRATCHPAD(0x50)); /* PS1-layout */
 }
 """
-    assert [s.group for s in scan(text)[0]] == ['UNKNOWN', 'pair', 'UNKNOWN', 'UNKNOWN', 'scratch']
+    assert [s.group for s in scan(text)[0]] == ['UNKNOWN', 'pair', 'kind', 'UNKNOWN', 'scratch']
+
+
+@pytest.mark.parametrize('arg', ['h', '(StgRec *)h', '((StgRec *)h)', 'r',
+                                 '(u8 *)((StgRec *)h)', '(StgRec *)(u8 *)h'])
+def test_slot_spelling(arg):
+    text = SOURCE.replace('states[r->f08])(r)', f'states[((StgRec *)h)->f08])({arg}, extra)')
+    assert scan(text)[3] == {('st00', 'act'): {'states'}}
+
+
+@pytest.mark.parametrize('view', ['StgFx', 'u8', 'StgAnim'])
+def test_multiline_view(view):
+    body = f"""void act(ObjHdr *h) {{
+    {view} *fx = ({view} *)h;
+    PS1_FN(StgFn, subtype[fx->f3])(
+        fx, extra);
+}}
+"""
+    assert scan(body)[3] == {('st00', 'act'): {'subtype'}}
+
+
+def test_chained_view():
+    body = """void act(ObjHdr *hdr) {
+    u8 *h = (u8 *)hdr;
+    StgRec *rec = (StgRec *)h;
+    StgRec *tmp = (StgRec *)h;
+    tmp = next;
+    PS1_FN(StgFn, states[rec->f08])((u8 *)rec);
+    PS1_FN(StgFn, spawned[tmp->f08])(tmp);
+}
+"""
+    assert scan(body)[3] == {('st00', 'act'): {'states'}}
+
+
+def test_condition_dispatch():
+    body = """void act(StgRec *r) {
+    if (PS1_FN(CheckFn, checks[i])(r) != 0 && flags[0]) {
+        return;
+    }
+}
+"""
+    assert scan(body)[3] == {('st00', 'act'): {'checks'}}
+
+
+def test_computed_companion():
+    expr = '(PS1_P(u32, (PS1_P(u32, addr))[other->f02]))[other->f04]'
+    call = f'PS1_FN(ObjCall, {expr})((ObjHdr *)other);'
+    assert list(rc.indexed_calls(call, {'actor'})) == [(0, expr, 'computed')]
+
+
+def test_local_dispatch():
+    body = """void act(ObjHdr *h) {
+    StgRec *r = (StgRec *)h;
+    StgFn *fn;
+    if (r->f0C == 0) {
+        fn = PS1_FN(StgFn, parent[r->f08]);
+    } else {
+        fn = PS1_FN(StgFn, child[r->f08]);
+    }
+    fn(r);
+    PS1_FN(StgFn, spawned[x->f08])(x);
+    PS1_FN(StgFn, PS1_P(u32, r->script)[1])(r);
+}
+"""
+    ledger, tables = defaultdict(list), defaultdict(set)
+    rc.scan(Path('st00/x.c'), body, set(), tables, ledger)
+    key = ('st00', 'act')
+    rows = {('st00', '20', 0): [key]}
+    expected = [('st00', 'act', 'child'), ('st00', 'act', 'parent')]
+    digest = rc.hashlib.sha256(repr(expected).encode()).hexdigest()
+    calls = rc.verify_calls(rows, ledger, tables, digest)
+    assert [c[-1] for c in calls] == ['follow', 'follow', 'other-object', 'computed', 'follow']
+    assert calls[-1][1:] == (9, 'act', 'local:fn', 'follow')
+    tables[key].remove('parent')
+    ledger[key].pop(0)
+    with pytest.raises(ValueError, match='state tables changed'):
+        rc.verify_calls(rows, ledger, tables, digest)
+
+
+@pytest.mark.parametrize('suffix', ['(r + 1);', ';', '(choose(r));'])
+def test_unparsed_dispatch(suffix):
+    text = SOURCE.replace('states[r->f08])(r);', 'states[r->f08])' + suffix)
+    ledger = defaultdict(list)
+    rc.scan(Path('st00/x.c'), text, set(), defaultdict(set), ledger)
+    with pytest.raises(ValueError, match='unparsed dispatch'):
+        rc.verify_calls({0: [('st00', 'act')]}, ledger, {}, '')
+
+
+def test_storage_regions():
+    offsets = [0xC3, 0xC4, 0xCB, 0xCC, 0x17F, 0x180, 0x2C7, 0x2C8,
+               0x307, 0x308, 0x328, 0x348, 0x34F, 0x573, 0x574]
+    lines = [f'    use((u8 *)r + {n:#x}); /* PS1-layout */' for n in offsets]
+    sites = scan('void act(StgRec *r) {\n' + '\n'.join(lines) + '\n}\n')[0]
+    assert [n for n, s in zip(offsets, sites, strict=True) if s.group == 'kind'] == [
+        0xC4, 0xCB, 0x180, 0x2C7, 0x308, 0x328, 0x348, 0x34F, 0x573]
+    assert {s.reason for s in sites if s.group == 'UNKNOWN'} == {
+        'incoming-AC-C3', 'incoming-CC-17F', 'incoming-2C8-307', 'incoming-other'}
+
+
+def test_reasons_and_velocity():
+    text = """void act(StgRec *r) {
+    StgSub *p = &r->sub;
+    /* PS1-layout */
+    use((u8 *)p + 0x10); /* PS1-layout */
+    use(p->x); /* PS1-layout */
+    use(p->x, r->x); /* PS1-layout */
+    PS1_SET_HALF_PAIR_WORD(r->vel_x, r->vel_y, 0);
+}
+"""
+    sites = scan(text)[0]
+    assert [s.reason for s in sites] == ['prose', 'local-offset', 'local-member', 'mixed', '']
+    assert sites[-1].group == 'pair'
 
 
 def test_sample():
@@ -328,3 +456,49 @@ def test_bad_elf(tmp_path):
             path.write_bytes(content)
         with pytest.raises((rc.tc.SetupError, rc.tc.struct.error, IndexError)):
             rc.tc.Elf(path)
+
+
+LOCAL_ADDRESS = """void act(StgRec *r) {
+    u32 fn;
+    if (r->f0D) {
+        fn = first[r->f03];
+    } else {
+        fn = second[r->f08];
+    }
+    PS1_FN(StgFn, fn)(r);
+}
+"""
+
+
+def test_address_branches():
+    ledger, tables = defaultdict(list), defaultdict(set)
+    rc.scan(Path('st00/x.c'), LOCAL_ADDRESS, set(), tables, ledger)
+    key = ('st00', 'act')
+    assert tables[key] == {'first', 'second'}
+    assert ledger[key] == [('st00/x.c', 8, 'first,second', 'follow')]
+
+
+@pytest.mark.parametrize('body', [
+    LOCAL_ADDRESS.replace('second[r->f08]', 'get_address(r)'),
+    'void act(StgRec *r, u32 fn) { PS1_FN(StgFn, fn)(r); }',
+    LOCAL_ADDRESS.replace('second[r->f08]', 'first[0] + second[1]'),
+])
+def test_unresolved_address(body):
+    ledger, tables = defaultdict(list), defaultdict(set)
+    rc.scan(Path('st00/x.c'), body, set(), tables, ledger)
+    with pytest.raises(ValueError, match='unparsed dispatch'):
+        rc.verify_calls({0: [('st00', 'act')]}, ledger, tables, '')
+
+
+def test_byte_pointer_and_repeated_tag():
+    body = """void act(StgRec *r) {
+    u8 *sub;
+    u16 *words;
+    use(*(s16 *)(sub + 0x3A)); /* PS1-layout */
+    use(sub[0x25]); /* PS1-layout */
+    use(words[1]); /* PS1-layout */
+    use((u8 *)r + 0x180); /* PS1-layout */ /* PS1-layout */
+}
+"""
+    assert [s.reason for s in scan(body)[0]] == [
+        'byte-local', 'byte-local', 'unresolved', 'multiple-tags']

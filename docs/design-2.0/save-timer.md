@@ -214,9 +214,10 @@ the player's older saves and the import path limit but do not remove.
 - **Design:** a PC-side accumulator in milliseconds, fed from the monotonic clock once per pass. It is **not in game
   memory**, so it cannot change game state, with the display on or off. Test and replay runs feed it the virtual
   clock, so their results stay reproducible.
-- **It runs** whenever the game's own counter runs: from New Game or a load, through play, cutscenes (watched or
-  skipped: the seconds they really took), the START menu, the save screen, the maps and loading. It is real time, so
-  fast loading shows up as time saved.
+- **Runs** from New Game or restore through play, scenes, START, maps and save screens. Disc requests pause it
+  from enqueue until the queue drains. Card file reads pause it independently. Neither interval counts, even when
+  fast loading is enabled or the two overlap. The title intro and attract demo (`Game_work +0x82` bit 7) leave
+  the timer stopped and preserve both the current time and the last saved time.
 - **It does not run** on the title screen, while the port itself holds the game (a 2.0 options screen that freezes
   play, the window suspended; the monotonic clock already leaves out system sleep), or after the stop below.
 - **It counts through the ending** (review carry, m7-design2save1 #2). The first draft stopped it where the game takes

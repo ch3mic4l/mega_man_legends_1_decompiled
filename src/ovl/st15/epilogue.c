@@ -420,6 +420,7 @@ void St15_step_timed_epilogue_transitions(StgRec *record) {
             Fade_start_task(2);
             scene->countdown = 0;
             scene->sub++;
+            PC_HOOK(clear_time_screen);
             Moji_format_clear_time();
             Moji_start_slot_message(0, D_8008CE90, -1);
         }
