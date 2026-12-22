@@ -270,7 +270,11 @@ def ruin_walk(quick=False):
                    "--press", "cd:9+1300", "CROSS", "--press", "cd:9+1500", "CROSS", "--frames", "7000")
         assert "main state 3 step 2" in log
         loaded = worlds(log, "spawn")[0]
-        assert worlds(log, "placed")[0]["pose"] == ",".join(map(str, entry[2:]))
+        # Boot also visits 3/0 before Continue has read the card. Check
+        # the first placement after the loader supplies its stage request.
+        placed = worlds(log.split("START world spawn ", 1)[1], "placed")[0]
+        assert placed["entry"] == choice["entry"]
+        assert placed["pose"] == ",".join(map(str, entry[2:])), placed
         for key in ("entry", "flags", "items", "zenny", "life"):
             assert loaded[key] == choice[key], (key, loaded[key], choice[key])
         print("Door save, second save and Continue passed", flush=True)
@@ -280,6 +284,7 @@ def ruin_walk(quick=False):
                 ("missing", ["DOWN", "CROSS", "CROSS"], ["1/2/1"]),
                 ("overwrite No", ["CROSS", "CROSS", "DOWN", "CROSS"] + ["DOWN"]*5 + ["CROSS"],
                  ["1/5/2", "1/5/1"])]:
+            print("Testing", name, flush=True)
             log, _ = visit(actions + CANCEL)
             for state in expected:
                 log = log.split("START card " + state, 1)[1]
