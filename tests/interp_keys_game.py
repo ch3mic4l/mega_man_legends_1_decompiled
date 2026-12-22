@@ -168,7 +168,10 @@ def run():
                             stdout=subprocess.PIPE if name == "audit" else None)
             elapsed = time.monotonic() - start
             if name == "audit":
-                require_audit(result.stdout)
+                snaps = require_audit(result.stdout)
+                for event in (("40/05", 16190, 651, True), ("00/00", 22272, 4584, False)):
+                    if snaps[event] != 18:
+                        raise ValueError(("missing placement", event, snaps[event]))
             if seed:
                 times[name].append(round(elapsed, 4))
             traces[name] = states(path, end)
@@ -202,12 +205,23 @@ def p95(histogram):
     return 0
 
 
+def classify(part, root, ordinary, speed):
+    if root > 6 * speed:
+        return "snap"
+    if part > ordinary or root > speed:
+        return "moving" if root else "articulation"
+    return "ordinary"
+
+
 def require_audit(output):
     from collections import Counter, defaultdict
     summaries = []
     expected = {}
     groups = defaultdict(Counter)
-    examples = {}
+    events = Counter()
+    snaps = Counter()
+    misses = []
+    retakes = []
     serial = 0
     for line in output.decode().splitlines():
         if line.startswith("pair "):
@@ -219,7 +233,7 @@ def require_audit(output):
                 raise ValueError("wrong spawn join: " + line)
             step = movement(list(map(int, values)))
             groups[kind][step] += 1
-            examples.setdefault((kind, step), line)
+            events[kind, int(tick), step[1], step[2]] += 1
         elif line.startswith("kind "):
             _, kind, counts, pairs, changed = line.split()
             a, b = map(int, counts.split("/"))
@@ -230,14 +244,23 @@ def require_audit(output):
             summaries.append(line)
             print(line)
         elif line.startswith(("miss ", "retake ")):
+            (misses if line.startswith("miss ") else retakes).append(line)
             print(line)
     if len(summaries) != 1 or not summaries[0].endswith(" failures=0"):
         raise ValueError(("missing or invalid audit", summaries))
     totals = dict(pair.split("=") for pair in summaries[0].split()[1:])
+    if len(misses) != 1 or not any(" slot=81 kind=80 site=4 " in line for line in retakes):
+        raise ValueError("missing miss or pool retake evidence")
+    counts = dict(pair.split("=") for pair in misses[0].split()[1:])
+    if (int(counts["retakes"]) != len(retakes) or
+            sum(int(counts[k]) for k in "new cut area load absent model kind draw".split())
+            != int(counts["total"]) or int(counts["total"]) != int(totals["no_previous"])):
+        raise ValueError("incomplete miss or retake counts")
     if (not expected or groups.keys() - expected.keys() or
             sum(n for n, _ in expected.values()) != int(totals["samples"]) or
             sum(n for _, n in expected.values()) != int(totals["matches"])):
         raise ValueError("missing kind evidence")
+    speeds = {}
     for kind, (samples, pairs) in expected.items():
         hist = groups[kind]
         if sum(hist.values()) != pairs:
@@ -247,16 +270,27 @@ def require_audit(output):
             origins[part] += n
             roots[root] += n
         ordinary, speed = p95(origins), p95(roots)
+        speeds[kind] = speed
         above = Counter()
         for step, n in hist.items():
             part, root, changed = step
-            if part > ordinary or root > speed:
-                cause = "snap" if root > 4 * speed else "moving" if root else "articulation"
+            cause = classify(part, root, ordinary, speed)
+            if cause != "ordinary":
                 above[cause, changed] += n
-                if cause == "snap":
-                    print("snap", step, n, examples[kind, step])
         print("distribution", kind, samples, pairs, "part95/max", ordinary, max(origins, default=0),
               "root95/max", speed, max(roots, default=0), "above", dict(above))
+    for event, count in events.items():
+        kind, tick, root, changed = event
+        if classify(0, root, 0, speeds[kind]) == "snap":
+            snaps[event] = count
+            print("snap", event, count)
+            # Independent Kattelox replay landmarks. A new discontinuity in
+            # the two placement tracks needs review even with a stable ID.
+            if kind in ("40/05", "00/00") and event not in {
+                    ("40/05", 16190, 651, True), ("40/05", 18858, 264, False),
+                    ("40/05", 21197, 270, False), ("00/00", 22272, 4584, False)}:
+                raise ValueError(("unexpected displacement", event))
+    return snaps
 
 
 if __name__ == "__main__":

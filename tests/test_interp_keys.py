@@ -176,12 +176,33 @@ def test_movement():
     values[-1] = 651
     assert check["movement"](values) == (651, 651, True)
     assert check["p95"]({0: 18, 33: 1, 651: 1}) == 33
-    summary = b"kind 40/05 2/2 pairs=1 changed=0\nN8 frames=2 samples=2 matches=1 failures=0\n"
+    summary = (b"kind 40/05 2/2 pairs=1 changed=0\n"
+               b"retake pass=2 last=1 slot=81 kind=80 site=4 spawn=7 gen=8\n"
+               b"miss new=1 cut=0 area=0 load=0 absent=0 model=0 kind=0 draw=0 total=1 retakes=1 consecutive=1\n"
+               b"N8 frames=2 samples=2 matches=1 no_previous=1 failures=0\n")
     line = b"pair 40/05 1 2 40 0 0 7 7 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n"
     check["require_audit"](line + summary)
-    for bad in (summary, line*2+summary, line, line+b"pair bad\n"+summary):
-        with pytest.raises(ValueError):
+    for bad in (summary, line*2+summary, line, line+b"pair bad\n"+summary,
+                line+summary.replace(b"slot=81", b"slot=00"),
+                line+summary.replace(b"absent=0", b"absent=1"),
+                line+summary.replace(b"retakes=1", b"retakes=2"),
+                line+summary.replace(b"pairs=1", b"pairs=0")):
+        with pytest.raises(ValueError) as error:
             check["require_audit"](bad)
+        print(error.value)
+
+
+def test_placement():
+    import runpy
+    classify = runpy.run_path(str(ROOT / "tests/interp_keys_game.py"))["classify"]
+    for shift in (0, 1):
+        for delta, expected in ((32, "ordinary"), (33, "moving"), (192, "moving"),
+                                (193, "snap"), (651, "snap"), (786, "snap")):
+            raw = delta << shift
+            assert classify(raw / (1 << shift), delta, 32, 32) == expected
+    assert classify(4, 4, 0, 0) == "snap"
+    assert classify(1, 0, 0, 0) == "articulation"
+    assert classify(0, 786, 32, 32) == "snap"
 
 
 def test_wrong_join():
@@ -194,4 +215,14 @@ def test_wrong_join():
     summary = b"kind 40/05 2/2 pairs=1 changed=0\nN8 frames=2 samples=2 matches=1 failures=0\n"
     with pytest.raises(ValueError, match="wrong spawn join") as error:
         check["require_audit"](wrong + summary)
+    print(error.value)
+    ordinary = b"".join(f"pair 40/05 {i} {i} 40 0 0 40 40 0 0 0 0 0 0 0 32 0 0 0 0 0 32\n".encode()
+                        for i in range(1, 20))
+    forged = wrong.replace(b" 1 15617 41 0 0 40 41 ", b" 20 15617 40 0 0 40 40 ")
+    totals = (b"kind 40/05 21/21 pairs=20 changed=0\n"
+              b"retake pass=2 last=1 slot=81 kind=80 site=4 spawn=7 gen=8\n"
+              b"miss new=1 cut=0 area=0 load=0 absent=0 model=0 kind=0 draw=0 total=1 retakes=1 consecutive=1\n"
+              b"N8 frames=21 samples=21 matches=20 no_previous=1 failures=0\n")
+    with pytest.raises(ValueError, match="unexpected displacement") as error:
+        check["require_audit"](ordinary + forged + totals)
     print(error.value)

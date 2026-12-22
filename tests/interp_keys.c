@@ -1,5 +1,36 @@
 #ifndef N8_AUDIT
 #include "keys.h"
+#endif
+
+enum { NONE, CUT, AREA, LOAD, NEW, ABSENT, MODEL, KIND, DRAW, REASONS };
+typedef struct {
+    unsigned spawn, site, part, mesh, model, kind, draw;
+    short xyz[3], pos[3];
+    unsigned char matrix[32];
+    PcInterpKey actual;
+    unsigned invalid, scale;
+} Seen;
+/* Compare the identity prefix independently of the full lookup. Prefer
+ * an exact mesh and kind with a different occurrence over unrelated meshes. */
+static unsigned difference(const Seen *a, const Seen *b) {
+    if (a->spawn != b->spawn || a->site != b->site || a->part != b->part) return ABSENT;
+    if (a->model != b->model || a->mesh != b->mesh) return MODEL;
+    if (a->kind != b->kind) return KIND;
+    if (a->draw != b->draw) return DRAW;
+    return NONE;
+}
+
+static unsigned missing_part(const Seen *a, const Seen *previous, unsigned count) {
+    unsigned why = ABSENT;
+    for (unsigned i = 0; i < count; i++) {
+        unsigned diff = difference(a, &previous[i]);
+        if (diff == NONE) return NONE;
+        if (diff > why) why = diff;
+    }
+    return why;
+}
+
+#ifndef N8_AUDIT
 #include "pc_hooks.h"
 #include <assert.h>
 #include <string.h>
@@ -62,6 +93,16 @@ static void churn(void) {
 }
 
 int main(void) {
+    Seen sample = {.spawn=2, .site=3, .part=1}, before[2] = {sample, sample};
+    before[0].site++;
+    before[1].draw++;
+    assert(missing_part(&sample, before, 2) == DRAW);
+    before[1].draw--;
+    assert(missing_part(&sample, before, 2) == NONE);
+    before[1].model++;
+    assert(missing_part(&sample, before, 2) == MODEL);
+    before[1].spawn++;
+    assert(missing_part(&sample, before, 2) == ABSENT);
     int calls = 0;
     pc_hook_key_take(actor, ++calls);
     pc_hook_key_draw(1, actor, 0, 0, ++calls, mat);
@@ -153,15 +194,7 @@ typedef struct {
 } Birth;
 static Birth births[256];
 static unsigned tick, issued, samples, failures, matches, last_place;
-enum { NONE, CUT, AREA, LOAD, NEW, ABSENT, MODEL, KIND, DRAW, REASONS };
 static unsigned reason, misses[REASONS], retakes, consecutive;
-typedef struct {
-    unsigned spawn, site, part, mesh, model, kind, draw;
-    short xyz[3], pos[3];
-    unsigned char matrix[32];
-    PcInterpKey actual;
-    unsigned invalid, scale;
-} Seen;
 static Seen frames[2][2048];
 static unsigned length[2];
 typedef struct { unsigned n, ok, pairs, changes; } Stat;
@@ -212,26 +245,6 @@ static int equal_key(PcInterpKey a, PcInterpKey b) {
            a.part == b.part && a.site == b.site && a.model == b.model &&
            a.mesh == b.mesh && a.draw == b.draw;
 }
-/* Compare the identity prefix independently of the full lookup. Prefer
- * an exact mesh and kind with a different occurrence over unrelated meshes. */
-static unsigned difference(const Seen *a, const Seen *b) {
-    if (a->spawn != b->spawn || a->site != b->site || a->part != b->part) return ABSENT;
-    if (a->model != b->model || a->mesh != b->mesh) return MODEL;
-    if (a->kind != b->kind) return KIND;
-    if (a->draw != b->draw) return DRAW;
-    return NONE;
-}
-
-static unsigned missing_part(const Seen *a, const Seen *previous, unsigned count) {
-    unsigned why = ABSENT;
-    for (unsigned i = 0; i < count; i++) {
-        unsigned diff = difference(a, &previous[i]);
-        if (diff == NONE) return NONE;
-        if (diff > why) why = diff;
-    }
-    return why;
-}
-
 void audit_mesh(unsigned site, const unsigned char *rec, unsigned part, unsigned mesh,
                 unsigned model, const void *matrix, unsigned scale) {
     location();
