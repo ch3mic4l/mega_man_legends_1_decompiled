@@ -181,6 +181,7 @@
 #include "user_config.h"
 #include "../features/input/input.h"
 #include "../features/glyphs.h"
+#include "../features/fast_loading.h"
 #ifdef PC_GAME_LAUNCHER
 #include "../launcher/desktop_install.h"
 #include "../launcher/launcher.h"
@@ -298,7 +299,7 @@ static int usage(const char *why) {
                     "                [--save-pos X,Y,Z,ANG ...] (with --save-at: the saved player point and angle)\n"
                     "                [--save-car STAGE,AREA ...] (with --save-at: where the saved support car is parked)\n"
                     "                [--save-at MOMENT INDEX [--save-at ...] --save-card NAME [--save-card-from CARD] [--save-stage N ...] [--save-entry N ...]] [--state-at MOMENT STATE SUB]\n"
-                    "                [--support-at MOMENT] [--audio-wav FILE] [--no-audio] [--spu-snaps LIST DIR] [--cd-timing off|cpu] [--stage-setup-charge | --no-stage-setup-charge]\n");
+                    "                [--support-at MOMENT] [--audio-wav FILE] [--no-audio] [--spu-snaps LIST DIR] [--cd-timing off|cpu] [--fast-loading] [--stage-setup-charge | --no-stage-setup-charge]\n");
     return 2;
 }
 
@@ -595,6 +596,7 @@ static void on_input_pass(const PcPassEvent *ev) {
     int changed = 0;
     u16 mask = 0;
 
+    pc_fast_loading_pass(Game_work[0], Game_stage);
     pc_glyph_refresh();
     if (saves_done < nsaves && pc_moment_met(&saves[saves_done].moment, ev)) {
         save_now(ev);
@@ -639,6 +641,7 @@ static void on_input_pass(const PcPassEvent *ev) {
     }
     if (trace_state) {
         static int last_main = -1, last_step = -1, last_playing = -1;
+        static int skipping;
         u32 window = *PS1_P(const u32, PS1_STAGE_WINDOW);
         int playing = pc_snd_seq_playing(0, 0);
         int area = (u8)D_800C1B61[0];
@@ -649,6 +652,10 @@ static void on_input_pass(const PcPassEvent *ev) {
                                     PC_PAD_CROSS | PC_PAD_CIRCLE | PC_PAD_SQUARE | PC_PAD_TRIANGLE |
                                     PC_PAD_L1 | PC_PAD_R1 | PC_PAD_L2 | PC_PAD_R2)) != 0;
 
+        if (skipping != pc_fast_loading_skip()) {
+            skipping = !skipping;
+            print_state(skipping ? "fast wait begin" : "fast wait end", ev);
+        }
         if (Game_stage != last_stage || window != last_window ||
             area != last_area || play != last_play || input != last_input) {
             printf("pc_game: stage visit pass=%u stage=%d win=%u area=%d play=%d input=%d\n",
@@ -930,6 +937,8 @@ int main(int argc, char **argv) {
             audio_wav = argv[++i];
         } else if (strcmp(argv[i], "--no-audio") == 0) {
             no_audio = 1;
+        } else if (strcmp(argv[i], "--fast-loading") == 0) {
+            pc_fast_loading_set(1);
         } else if (strcmp(argv[i], "--cd-timing") == 0 && i + 1 < argc) {
             /* m7-cdlag3: the CPU-time model (src/pc/runtime/cpu_time.h) and Redux's CD status; cpu is the default (above), off the pre-2026-11-11 one */
             const char *mode = argv[++i];
@@ -1510,9 +1519,8 @@ int main(int argc, char **argv) {
     if (have_jev && pc_jev_start(&jev, PC_DATA_ROOT, err, sizeof(err)) != 0) {
         return setup_error("--jev-log", err);
     }
-    if (pc_glyph_layout() || pc_pad_script_count() != 0 || trace_state || nsaves != 0 || have_state_at || have_support_at || have_jev) {
-        pc_hooks_set_input_observer(on_input_pass);
-    }
+    /* Observe even with no scripts so a runtime option change can take effect at the next load. */
+    pc_hooks_set_input_observer(on_input_pass);
     if (pc_pad_phase_active()) {
         pc_hooks_set_pads_update(pc_pad_phase_before_sample);
     }

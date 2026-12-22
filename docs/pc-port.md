@@ -3425,3 +3425,22 @@ The AST rule `extern-bounds` is active in `tools/pc/pc_check.py` (`make pc-check
 3. **Decl-vs-decl overlapping ranges (Pass 3a):** any pair of distinct `extern` names (`G1 != G2`) accessed in the same function whose resolved PS1-address byte ranges (constant offset + access width, bounded fixed-array range, or call-arg reach) intersect and where at least one access is a store or non-`const` call argument. Baseline: **129 pairs** (Pass 3b `R3-unbounded` dynamic-index proximity pairs stay census-only to avoid noise from unrelated adjacent globals).
 - **Total acknowledged baseline:** **187 sites/pairs** (47 + 11 + 129, across 60 files; 0 new sites allowed without acknowledgement; runtime caller-pointer overlaps such as `func_8002C8CC` remain outside static detection and rely on the unsized `[]` view or `PS1_P` pattern and `gcc-12`/`gcc-13` testing).
 - **Fix candidates for a later task (not fixed here):** the **R1** and **R2** sites in `config/pc_lint_acknowledged.yaml` — Pass 1 R1-high (3: `Camera_scene_step`, `Card_screen_step`, `St09_update_pacing_object`) and R2-medium (1: `St0a_setup_area_locks`), Pass 2 P2/R2-neg (11 across 8 `src/main` functions), and Pass 3a R1-exact-rw (84), R1-exact-call (16), R2-dyn-rw (19), R2-call-call (10).
+
+### Fast loading
+
+`pc_game --fast-loading` enables the optional `fast_loading` setting (default off).
+**Fast loading** — Spend less time waiting for areas to load.
+
+The game thread samples the setting when it first sees stage entry or area
+spawn (states 1 and 2). A change through `pc_fast_loading_set` takes effect
+on the next transition. The title stage keeps its normal timing. During a
+load the CPU and seek switches use the `--cd-timing off` settings. The next
+state restores the previous switches. This preserves the separate developer
+switch for comparisons.
+
+The drive still delivers every sector. The window pumps events but skips
+conversion, presentation and pacing during queued reads with no picture
+fade, mixer fade, playing area sequence or observed XA stream in that load.
+Frame dumps and the virtual clock continue. The speedup comes from avoiding
+the real-time presentation wait, so headless pass counts alone cannot
+measure it. Scripts keyed to absolute passes can move when CPU timing changes.

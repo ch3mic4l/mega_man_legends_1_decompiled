@@ -1,5 +1,6 @@
 /* The window and the frame dumps of pc_game (frontend.h). */
 #include "frontend.h"
+#include "../features/fast_loading.h"
 
 #include "cd_drive.h"
 #include "clock.h"
@@ -421,7 +422,8 @@ static void on_vblank(u32 vblank) {
     if (f->video != NULL) {
         static u8 rgb[PC_DISPLAY_RGB_MAX];
         uint64_t begin = f->perf ? stamp(CLOCK_MONOTONIC) : 0;
-        size_t n = pc_display_rgb(gpu_soft_vram(), &area, rgb, sizeof(rgb));
+        int skip = pc_fast_loading_skip();
+        size_t n = skip ? 0 : pc_display_rgb(gpu_soft_vram(), &area, rgb, sizeof(rgb));
 
         if (f->o.nlate > 0) {
             uint64_t late = 0;
@@ -440,6 +442,10 @@ static void on_vblank(u32 vblank) {
             exit(0);
         }
         u32 w = area.w, h = area.h;
+        if (skip) {
+            if (f->perf) perf_row(f, vblank, cpu, 0);
+            return;
+        }
 
         if (n != 0) {
             (void)pc_loading_draw(rgb, &w, &h, vblank);
