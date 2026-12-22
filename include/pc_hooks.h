@@ -1,5 +1,12 @@
 #ifndef PC_HOOKS_H
 #define PC_HOOKS_H
+void pc_hook_save_menu(unsigned text, const unsigned *scripts);
+void pc_hook_save_choice(int *flags);
+void pc_hook_save_pad(void *slot);
+void pc_hook_save_spawn(const void *request);
+void pc_hook_save_request(void);
+void pc_hook_save_pack(unsigned char *image);
+void pc_hook_save_end(void);
 
 /* The PC_HOOK(name) calls of the shared game code (include/version.h): VERSION_PC only. Each hook is a function of the PC runtime
  * (src/pc/runtime/hooks.c) that does nothing until the program installs a handler. */

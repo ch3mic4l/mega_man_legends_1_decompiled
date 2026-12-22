@@ -306,6 +306,7 @@ void Game_play_state(GameRec *rec) {
             }
         }
         Game_step_frame();
+        PC_HOOK(save_request);
         /* the request byte is read for each test, as the asm loads it (one local for the three reads: 35 differing lines, 1,224 B against 1,220) */
         if ((s8)rec->b81 != 0) {
             if ((s8)rec->b81 == 1) {
@@ -436,6 +437,7 @@ void Game_step_frame(void) {
  * Also updates their 16.16 positions and, for kind 3, saves the pose.
  * The entry callers clear the two actor flags when requested. */
 void Player_place_at_spawn(PL_WORK *player, Stg_req *spawn, s32 clear_flags) {
+    PC_HOOK(save_spawn, spawn);
     player->pos.x = player->pos2.x = spawn->dst[0];
     player->pos.y = player->pos2.y = spawn->dst[1]; /* y and z are read again for fix: a cached local is 11 differing lines (formlint) */
     player->pos.z = player->pos2.z = spawn->dst[2];
@@ -650,6 +652,7 @@ void Game_save_state(GameRec *rec) {
         rec->sub += Card_screen_step(1);
         break;
     case 1:
+        PC_HOOK(save_end);
         rec->state = 3;
         rec->sub = 2;
         break;

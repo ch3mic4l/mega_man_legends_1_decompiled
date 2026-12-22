@@ -4685,6 +4685,7 @@ void Moji_run_windows(void) {
             if ((D_80098A58 & 0x40000) == 0 && (D_80098A58 & (0x10000 >> r->idx)) == 0) {
                 r->pad.h.hB8 = Pad_state_port1_now[0];
                 r->pad.h.hBA = Pad_state_port1_edge[0];
+                PC_HOOK(save_pad, r);
             } else {
                 r->pad.h.hB8 = 0;
                 r->pad.h.hBA = 0;
@@ -10086,6 +10087,7 @@ extern u32 Start_menu_text[]; /* PS1 address of the text the START screen shows 
 s32 Start_open_menu_screen(u32 *state_word) {
     Moji_work_stop_all();
     Moji_start_slot_message(0, Start_menu_text[0], -1);
+    PC_HOOK(save_menu, Start_menu_text[0], Moji_script_table);
     Screen_fx_start(0, 0x20006);
     Start_status_strip_draw();
     *state_word = 1;

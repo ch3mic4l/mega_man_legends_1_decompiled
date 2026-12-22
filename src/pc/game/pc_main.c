@@ -152,6 +152,7 @@
 #include "clock.h"
 #include "r4.h"
 #include "../features/run_shoot.h"
+#include "../features/start_menu_save.h"
 
 #include "cd_drive.h"
 #include "cdring.h"
@@ -288,7 +289,7 @@ static int usage(const char *why) {
                     "                [--window [--scale N] [--fullscreen] [--audio-latency MS] [--test-late FIRST:COUNT:US]...] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...\n"
                     "                [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps] [--perf-log FILE]\n"
                     "                [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--pad-phase-trace FILE] [--trace-state] [--trace-sound]\n"
-                    "                [--run-shoot]\n"
+                    "                [--run-shoot] [--save-anywhere]\n"
                     "                [--jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-live STATE_FIFO ACTION_FIFO [--jev-wait S]]\n"
                     "                           [--jev-foe] [--jev-foe-sel SEL[,SEL...]] [--jev-recs] [--jev-ramdump LIST] [--jev-wrec G:R[,G:R...]] [--jev-record [--jev-synth \"PASS|BUTTON[+BUTTON]|HOLD;...\"]]]\n"
                     "                [--card1 PATH | --no-card1] [--card1-scratch] [--card2 PATH | --no-card2] [--card2-scratch]\n"
@@ -904,6 +905,8 @@ int main(int argc, char **argv) {
                 return usage(err);
             }
             i += 1;
+        } else if (strcmp(argv[i], "--save-anywhere") == 0) {
+            pc_save_anywhere_set(1);
         } else if (strcmp(argv[i], "--run-shoot") == 0) {
             pc_run_shoot_set(1);
         } else if (strcmp(argv[i], "--pad-phase-trace") == 0 && i + 1 < argc) {

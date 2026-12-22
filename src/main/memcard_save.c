@@ -1493,6 +1493,7 @@ s32 Card_slot_save_load(ScreenWork *w) {
         w->timer--;
         if (w->timer == 0) {
             Save_image_build();
+            PC_HOOK(save_pack, Cd_sector_ring.bytes);
             Save_image_seal();
             rec = Cd_sector_ring.bytes;
             result = Card_file_write(Card_selected_port, PS1_P(char, Save_file_names[Save_selected_slot]), rec, 0x1F00);
