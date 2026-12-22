@@ -111,6 +111,23 @@ def test_a_route_with_a_pass_moment_stops(tmp_path):
         op.load_routes(tmp_path / "r.yaml", tmp_path)
 
 
+@pytest.mark.parametrize("change", [("cd:1+1", "cd:1"), ("cd:1+1", "cd:1+1 a"), ("cd:1+1", "pass:4"), ("['cd:1+1']", "[]"), ("waits: {}", "waits: {ram: ''}"),
+                                    ("waits: {}", "waits: {player+0x9..0x8: x}"), ("waits: {}", "waits: {ram+0x1..0x2: x}"), ("press: p", "pres: p")])
+def test_a_routes_file_that_is_not_sure_stops(tmp_path, change):
+    (tmp_path / "p.press").write_text("cd:1+1 START\n")
+    text = "version: 1\ncard: {}\nwaits: {}\nroutes: {a: {press: p.press, frames: 9, marks: ['cd:1+1']}}"
+    path = tmp_path / "r.yaml"
+    path.write_text(text)
+    assert op.load_routes(path, tmp_path)[1]["a"]["presses"] == 1
+    path.write_text(text.replace(*change))
+    with pytest.raises((op.SetupError, KeyError)):
+        op.load_routes(path, tmp_path)
+
+
+def test_a_mark_and_what_it_shows():
+    assert op.split_mark("cd:9+20 title=2 hp=-10") == ("cd:9+20", {"title": "2", "hp": "-10"})
+
+
 RECORD = "O g.a off off\nP pass=1 cd=0 since=0 ram=1\nP pass=2 cd=1 since=1 ram=2\nE 2 9 3 abc\n"
 
 
@@ -121,6 +138,14 @@ def test_a_record_is_whole_or_refused():
     for bad in ("", "".join(lines[:-1]), "".join(lines[1:]), "".join([lines[0], *lines[2:]]), RECORD + "x\n", RECORD.replace("E 2", "E 3"),
                 "".join([lines[0], lines[2], lines[1], lines[3]]), RECORD.replace("P pass=2", "Q pass=2"), lines[0] + "E 0 0 0 x\n"):
         with pytest.raises((ValueError, KeyError)):
+            op.parse_record(bad)
+
+
+def test_the_bytes_of_a_mark():
+    text = RECORD.replace("E 2", "B player 0aff\nB game 01\nE 2")
+    assert op.parse_record(text)[2]["parts"] == {"cd:1+1": {"player": b"\x0a\xff", "game": b"\x01"}}
+    for bad in (text.replace("0aff", "0af"), text.replace("B player 0aff", "B player"), "B player 00\n" + text):
+        with pytest.raises(ValueError):
             op.parse_record(bad)
 
 
@@ -162,7 +187,7 @@ def test_what_holds_is_clean():
     (["draw"], {"draw": made(card="d", pictures="p1")}, "memory card"),
     (["draw"], {"draw": made()}, "changed no picture"),
     (["draw"], {"none": {"found": ["x"], "passes": None}}, "nothing to compare"),
-    (["time"], {"time": made(ram="8", vblank=5)}, "mark cd:1+1: ram"),
+    (["time"], {"time": made(ram="8", vblank=5)}, "mark cd:1+1: 1 differ: ram 7 -> 8"),
     (["time"], {"time": made(vblank=5, cd="2")}, "was not reached with the options"),
     (["time"], {"none": made(cd="2"), "time": made(vblank=5)}, "was not reached without"),
     (["time"], {"time": made()}, "nothing shows that the options ran"),
@@ -176,6 +201,33 @@ def test_what_holds_is_clean():
 def test_what_does_not_hold_is_found(row, runs, says):
     found = judged(row, ["draw", "time"] if len(row) > 1 else [], **runs)
     assert any(says in f for f in found) if says else found == []
+
+
+def with_bytes(hashed, data, vblank=9):
+    run = made(vblank=vblank, player=hashed)
+    run["end"]["parts"] = {"cd:1+1": {"player": data}} if data is not None else {}
+    return run
+
+
+@pytest.mark.parametrize("data,left,says", [
+    (b"\1\2\3", {}, "mark cd:1+1: 1 differ: player+0x1 05 -> 02"), (b"\1\2\3", {"player+0x1..0x1": "w"}, None),
+    (b"\1\2\4", {"player+0x1..0x1": "w"}, "player+0x2 03 -> 04"), (b"\1\2\3", {"game+0x1..0x1": "w"}, "player+0x1"),
+    (None, {"player+0x1..0x1": "w"}, "player a -> b"), (b"\1\2", {"player+0x1..0x1": "w"}, "player a -> b")])
+def test_the_bytes_that_differ_are_named_and_only_the_listed_ones_left_out(data, left, says):
+    """No bytes of a run, or another number of them: the whole record counts as different."""
+    found = op.at_marks(with_bytes("b", data), with_bytes("a", b"\1\5\3"), ROUTES["r"], {**WAITS, **left})
+    assert says in found[0] if says else found == []
+
+
+@pytest.mark.parametrize("row", [[], ["draw"], ["time"]])
+def test_a_route_that_is_not_where_it_says_is_found(monkeypatch, row):
+    """The defaults too: a route that no longer comes to its door would compare nothing."""
+    monkeypatch.setitem(ROUTES["r"], "marks", ["cd:1+1 area=2"])
+    there = {"none": made(area="2"), "draw": made(area="2", pictures="p1"), "time": made(area="2", vblank=5)}
+    assert judged(row, **there) == []
+    assert any("area=1, but the route is there for area=2" in f for f in judged(row, **{k: {**r, "passes": [{**r["passes"][0], "area": "1"}]} for k, r in there.items()}))
+    monkeypatch.setitem(ROUTES["r"], "marks", ["cd:5+5"])
+    assert any("GAP: the mark cd:5+5 was not reached" in f for f in judged(row))
 
 
 def test_a_run_that_breaks_is_a_gap(tmp_path):

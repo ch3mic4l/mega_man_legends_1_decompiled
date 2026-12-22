@@ -47,6 +47,24 @@ static uint64_t hash(const void *p, size_t size, uint64_t h) {
     return h;
 }
 
+/* Is this one of the moments of OPTIONPAIRS_MARKS ("cd:N+K cd:N+K ...")? */
+static int marked(const PcPassEvent *ev) {
+    const char *marks = getenv("OPTIONPAIRS_MARKS"), *at;
+    char mark[40];
+    size_t n = (size_t)snprintf(mark, sizeof(mark), "cd:%u+%u", ev->cd, ev->since);
+
+    for (at = marks; at != NULL && (at = strstr(at, mark)) != NULL; at += n) {
+        if ((at == marks || at[-1] == ' ') && (at[n] == ' ' || at[n] == '\0')) return 1;
+    }
+    return 0;
+}
+
+static void bytes(const char *name, const u8 *b, unsigned size) {
+    fprintf(out, "B %s ", name);
+    for (unsigned i = 0; i < size; i++) fprintf(out, "%02x", b[i]);
+    fputc('\n', out);
+}
+
 /* A run that ends any other way than through exit() has no E line, and the tool refuses it. */
 static void finish(void) {
     fprintf(out, "E %u %u %u %016" PRIx64 "\n", passes, presents, pictures, pictures_hash);
@@ -86,6 +104,10 @@ void __wrap_pc_jev_top(const PcPassEvent *ev) {
             hash(Stage_choice_words, STAGE_CHOICE_BYTES, 1), hash(Player_work, PLAYER_BYTES, 1),
             hash(Game_work + GAME_FRAMES + 4, GAME_BYTES - GAME_FRAMES - 4, hash(Game_work, GAME_FRAMES, 1)), pictures_hash,
             (unsigned)(Start_menu_step[0] & 0xFF), text);
+    if (marked(ev)) { /* the two records themselves, so that a difference has an offset */
+        bytes("player", Player_work, PLAYER_BYTES);
+        bytes("game", Game_work, GAME_BYTES);
+    }
     passes++;
     __real_pc_jev_top(ev);
 }

@@ -58,6 +58,8 @@ WRAPS = ("pc_jev_top", "pc_video_open_player", "pc_video_ticks_ms", "SDL_RenderP
 SANITIZER = re.compile(r"ERROR: \w+Sanitizer|SUMMARY: \w+Sanitizer|runtime error:")
 AUDIO = re.compile(r"^pc_game: audio: \d+ frames .*, (\d+) dropped; .*cd_dropped (\d+)$", re.M)
 MOMENT = re.compile(r"cd:(\d+)\+(\d+)")
+MARK = re.compile(r"(cd:\d+\+\d+)((?: \w+=-?\w+)*)")
+PART = re.compile(r"(player|game)\+0x([0-9A-F]+)\.\.0x([0-9A-F]+)")
 
 
 class SetupError(Exception):
@@ -105,6 +107,14 @@ def load_checks(path=CHECKS, root=ROOT):
     return out or {}
 
 
+def split_mark(mark):
+    """("cd:N+K", {field: value}) of a mark: the moment, and what the route has to show there."""
+    m = MARK.fullmatch(mark)
+    if not m:
+        raise SetupError(f"not a mark: {mark!r}")
+    return m[1], dict(f.split("=") for f in m[2].split())
+
+
 def load_routes(path=ROUTES, root=ROOT):
     """The routes in order: name, press file, presses, frames, marks, unequal {field: why}, after, card_files."""
     doc = load_yaml(path, ["card", "routes", "waits"])
@@ -114,11 +124,15 @@ def load_routes(path=ROUTES, root=ROOT):
             raise SetupError(f"{path}: {name}: an unknown field")
         presses = pressscript.parse_script((root / e["press"]).read_text(), min_hold=1)
         moments = [p["spec"] for p in presses]
-        if not all(MOMENT.fullmatch(m) for m in [*moments, *e["marks"]]) or not e["marks"]:
+        if not all(MOMENT.fullmatch(m) for m in moments) or not all(MARK.fullmatch(m) for m in e["marks"]) or not e["marks"]:
             raise SetupError(f"{path}: {name}: every press and mark is a cd:N+K moment, or a run that loads faster cannot follow it")
         if e.get("after") and e["after"] not in routes:
             raise SetupError(f"{path}: {name}: it runs after a route that is not above it")
         routes[name] = {**e, "presses": len(presses), "unequal": e.get("unequal") or {}}
+    for name, why in [*doc["waits"].items(), *(u for r in routes.values() for u in r["unequal"].items())]:
+        part = PART.fullmatch(name)
+        if not str(why or "").strip() or not (part or re.fullmatch(r"\w+", name)) or part and int(part[2], 16) > int(part[3], 16):
+            raise SetupError(f"{path}: {name}: want a field or player+0xA..0xB / game+0xA..0xB, and a why")
     return doc["card"], routes, doc["waits"]
 
 
@@ -304,7 +318,7 @@ def sections(path):
 
 def parse_record(text):
     """(options {key: (stored, used)}, passes [{field: value}], end {passes, presents, pictures}) of a recorder file; ValueError when it is not whole."""
-    options, passes, end = {}, [], None
+    options, passes, end, parts = {}, [], None, {}
     for line in text.splitlines():
         kind, _, rest = line.partition(" ")
         if end is not None:
@@ -317,8 +331,11 @@ def parse_record(text):
             if fields["pass"] != str(int(passes[-1]["pass"]) + 1 if passes else 1):
                 raise ValueError(f"pass {fields['pass']} is out of order")
             passes.append(fields)
+        elif kind == "B" and passes and len(rest.split()) == 2:
+            at = parts.setdefault(f"cd:{passes[-1]['cd']}+{passes[-1]['since']}", {})
+            at.setdefault(rest.split()[0], bytes.fromhex(rest.split()[1]))      # the first pass of that moment, as in at_marks
         elif kind == "E" and len(rest.split()) == 4:
-            end = dict(zip(("passes", "presents", "pictures"), map(int, rest.split()[:3])), hash=rest.split()[3])
+            end = dict(zip(("passes", "presents", "pictures"), map(int, rest.split()[:3])), hash=rest.split()[3], parts=parts)
         else:
             raise ValueError(f"not a line of the recorder: {line[:80]!r}")
     if end is None or end["passes"] != len(passes) or not passes or not options:
@@ -377,6 +394,7 @@ class Runner:
         mine = lambda: {f: h for f, h in files_of(home).items() if "2.0" not in f}  # noqa: E731
         old, asked = mine(), sections(settings)
         env = {k: v for k, v in os.environ.items() if not k.startswith("XDG_")}
+        env["OPTIONPAIRS_MARKS"] = " ".join(split_mark(m)[0] for m in route["marks"])
         env.update(HOME=str(home), SDL_VIDEO_DRIVER="dummy", SDL_AUDIO_DRIVER="dummy", OPTIONPAIRS_LOG=str(record), MML_PC_MISSING="abort",
                    ASAN_OPTIONS="strict_string_checks=1:detect_stack_use_after_return=1", UBSAN_OPTIONS="print_stacktrace=1")
         started = time.monotonic()
@@ -467,17 +485,50 @@ def every_pass(run, ref):
     return [f"the {what} is another one" for key, what in (("wav", "sound"), ("card", "memory card")) if run.get(key) != ref.get(key)]
 
 
-def at_marks(run, ref, route, waits):
+def parts_off(run, ref, moment, name, left):
+    """The bytes of a record that differ at a mark, those left out not counted; None when a run has no such bytes."""
+    a, b = (r["end"]["parts"].get(moment, {}).get(name) for r in (run, ref))
+    if a is None or b is None or len(a) != len(b):
+        return None
+    skip = set()
+    for m in filter(None, map(PART.fullmatch, left)):
+        if m[1] == name:
+            skip |= set(range(int(m[2], 16), int(m[3], 16) + 1))
+    return [f"{name}+0x{i:X} {b[i]:02x} -> {a[i]:02x}" for i in range(len(b)) if a[i] != b[i] and i not in skip]
+
+
+def not_shown(run, route):
+    """The marks where the run is not at what the route says is there."""
     out = []
     for mark in route["marks"]:
+        moment, shows = split_mark(mark)
+        p = next((p for p in run["passes"] if f"cd:{p['cd']}+{p['since']}" == moment), None)
+        if p is None:
+            out.append(f"GAP: the mark {moment} was not reached")
+        else:
+            out += [f"mark {moment}: {k}={p.get(k)}, but the route is there for {k}={v}" for k, v in shows.items() if p.get(k) != v]
+    return out
+
+
+def at_marks(run, ref, route, waits):
+    out = []
+    left = {*waits, *route["unequal"]}
+    for mark in (split_mark(m)[0] for m in route["marks"]):
         cd, since = MOMENT.fullmatch(mark).groups()
         a, b = (next((p for p in r["passes"] if (p["cd"], p["since"]) == (cd, since)), None) for r in (run, ref))
         if a is None or b is None:
             out.append(f"GAP: the mark {mark} was not reached {'with' if a is None else 'without'} the options")
             continue
-        off = [k for k in b if k not in waits and k not in route["unequal"] and a.get(k) != b[k]]
+        off = []
+        for k in b:
+            if k not in left and a.get(k) != b[k]:
+                parts = parts_off(run, ref, mark, k, left) if k in ("player", "game") else None
+                if parts is None:
+                    off.append(f"{k} {b[k]} -> {a.get(k)}")
+                else:
+                    off += parts        # none: only bytes that are left out differ
         if off:
-            out.append(f"mark {mark}: {', '.join(f'{k} {b[k]} -> {a.get(k)}' for k in off[:6])}")
+            out.append(f"mark {mark}: {len(off)} differ: {', '.join(off[:12])}")
     return out
 
 
@@ -500,7 +551,9 @@ def judge(runner, checks, waits, row, names, singles):
             ref = runner.get({}, name)
             if not ref["passes"]:
                 found.append("GAP: nothing to compare with: the defaults did not run")
-            elif KINDS[kind] == "changes time":
+            if KINDS[kind] != "changes play":
+                found += not_shown(run, runner.routes[name])
+            if ref["passes"] and KINDS[kind] == "changes time":
                 found += at_marks(run, ref, runner.routes[name], waits)
             if singles and "dropped" in run:
                 allowed = [runner.get(s, name).get("dropped") for s in singles]

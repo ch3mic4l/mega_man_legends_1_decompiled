@@ -3,7 +3,7 @@ version: 1
 # door 1 of stage 3's area 1 (docs/pc-playthrough.md, the walk to the city gate)
 card:
   press: config/pc_play_citygate.press
-  saves: --save-at pass:26716 0 --save-at pass:26717 2 --save-entry 1 --save-pos -3306,-1,1664,1024 --save-pos 1450,-1,7400,2048 --save-car 3,1
+  saves: --save-at pass:26716 0 --save-at pass:26717 2 --save-entry 1 --save-pos -3306,-1,1664,1024 --save-pos 1055,-1,7936,3072 --save-car 3,1
   files: 2
 # what a wait moves: not compared at a mark. Memory as a whole is here because it holds the clocks; the parts compared are named in the recorder
 waits:
@@ -17,27 +17,29 @@ routes:
     what: the title movie, the title's menu and Options screen, New Game, the intro scene, the first room, START and each of its pages
     press: config/pc_options_start.press
     frames: 6800
-    marks: ["cd:9+380", "cd:9+750", "cd:14+590", "cd:16+90", "cd:18+90", "cd:20+90", "cd:22+90", "cd:24+90", "cd:26+90", "cd:26+190"]
+    marks: ["cd:9+380 title=2", "cd:9+750 title=6", "cd:14+590 gmode=3 area=1", "cd:15+210 start=2", "cd:17+90 start=2", "cd:19+90 start=3",
+            "cd:21+90 start=4", "cd:23+90 start=5", "cd:25+90 start=6", "cd:26+90 start=1", "cd:26+190 gmode=3 z=-4833"]
   ruin:
     what: New Game, a talk with a choice, a fight, death and GAME OVER, the title's demo, Continue
     press: config/pc_options_ruin.press
     frames: 7700
-    marks: ["cd:9+20", "cd:14+68", "cd:20+140", "cd:21+130", "cd:21+1000", "cd:24+300", "cd:28+1400", "cd:30+1290", "cd:32+300"]
+    marks: ["cd:9+20 title=2", "cd:14+68 msg=1", "cd:20+140 msg=1", "cd:21+130 msg=0 gmode=3", "cd:21+1000 area=1", "cd:24+300 gmode=9 hp=-10",
+            "cd:28+1400 stage=7", "cd:30+1290 title=5", "cd:32+300 stage=3 hp=80"]
   door:
     what: Continue, a walk, a door into the next area
     press: config/pc_options_door.press
-    frames: 3400
-    marks: ["cd:9+380", "cd:11+90"]
+    frames: 2800
+    marks: ["cd:9+380 title=2", "cd:11+90 area=1", "cd:11+300 area=2"]
   save:
     what: Continue, the support car's screen, two lists, a save
     press: config/pc_options_save.press
     frames: 8500
-    marks: ["cd:9+1340", "cd:11+1900", "cd:13+1700", "cd:13+3900", "cd:13+4400"]
+    marks: ["cd:9+1340 title=5", "cd:11+1900 stage=3 gmode=3", "cd:13+1700 gmode=5 ask=1", "cd:13+3900 gmode=5 ask=8", "cd:13+4400 gmode=5 ask=0"]
     card_files: 3
   load:
     what: in the same home after `save`, Continue from the file it wrote, a turn and a step, a second save
     press: config/pc_options_load.press
     frames: 8300
-    marks: ["cd:9+1340", "cd:11+1390", "cd:13+1700", "cd:13+4020", "cd:13+4500"]
+    marks: ["cd:9+1340 title=5", "cd:11+1390 z=1687", "cd:13+1700 gmode=5 ask=1", "cd:13+4020 gmode=5 ask=8", "cd:13+4500 gmode=5 ask=0"]
     after: save
     card_files: 4

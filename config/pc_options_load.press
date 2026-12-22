@@ -1,4 +1,4 @@
-# m7-optionpairs20a, after config/pc_play_savepoint2.press: the title movie skipped, Continue from the save the game made at the support car (file 2 of the card that
+# m7-optionpairs20a, after config/pc_play_savepoint_load.press: the title movie skipped, Continue from the save the game made at the support car (file 2 of the card that
 # config/pc_play_savepoint.press writes), then the second save: turn to the car (L1), step to it, CIRCLE, "Talk to Data", "Save", Memory card 1,
 # file 3, "Yes". Continue puts the player at the car's exit point (-3104, -1, 1664), angle 3072 (the SUPPORT screen moved the player there before
 # the first save). Moments are cd:N+K (game events), so the same file drives Redux. Button timings only.
