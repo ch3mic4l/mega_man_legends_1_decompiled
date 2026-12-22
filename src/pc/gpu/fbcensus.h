@@ -14,7 +14,8 @@
  *   - the frame: the number of GP1(05h) words (display start: one per PutDispEnv) seen so far;
  *   - the display buffers: the display rectangle now and the one before the last GP1(05h) that changed it;
  *   - the drawn areas of this frame and the last: the drawing area (GP0 E3h/E4h) in force at each polygon, line or rectangle, each
- *     GP0(02h) fill and each GP0(80h) copy destination. These and the display buffers are the "picture".
+ *     GP0(02h) fill and each GP0(80h) copy destination. These and the display buffers are the "picture". (The head of the table
+ *     lists the drawing areas and fills met; copy destinations are not listed there: each copy is a row.)
  * A case is recorded for:
  *   TEX      a textured polygon or rectangle whose sampled texels (the box of its U/V in its texture page; the whole page under a
  *            texture window) overlap the picture;
@@ -32,7 +33,7 @@
  * static); for a command a libgpu call sent directly (LoadImage, MoveImage...), the return addresses of the call chain (glibc
  * backtrace; none on other C libraries), which the tool names from the program's symbol table. */
 
-#define FBCENSUS_MAX_ROWS 65536u
+#define FBCENSUS_MAX_ROWS 262144u     /* a power of two; the first full run met 65,536 in three legs of the ending (one row per sampled box) */
 #define FBCENSUS_CALLERS 8
 
 /* What the census asks the program it runs in; any pointer may be NULL (the value is then 0). */

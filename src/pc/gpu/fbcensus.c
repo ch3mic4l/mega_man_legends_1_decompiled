@@ -126,7 +126,9 @@ static Rect display_rect(u32 x, u32 y) {
     return rect(x, y, (d.mode & 0x40u) != 0 ? 368u : widths[d.mode & 3u], (d.mode & 0x24u) == 0x24u ? 480u : 240u);
 }
 
-static void add_drawn(Rect r) {
+/* `listed`: the area also goes to the summary list of the table's head (a drawing area or a fill; a copy's destination does not: the
+ * copy is a row of its own, and a scrolling texture would fill the list with thousands of strips) */
+static void add_drawn(Rect r, int listed) {
     u32 i;
 
     if (r.w == 0) {
@@ -137,7 +139,9 @@ static void add_drawn(Rect r) {
             return;
         }
     }
-    see(c.areas, &c.nareas, r);
+    if (listed) {
+        see(c.areas, &c.nareas, r);
+    }
     if (c.ndrawn[0] == MAX_AREAS) {
         c.area_over++;
         return;
@@ -323,7 +327,7 @@ static void command(const u32 *w, u32 n) {
         if (cmd == 0x02 && n >= 3) {
             c.fills++;
             /* psx-spx: the fill's x and width are rounded to 16 pixels */
-            add_drawn(rect(w[1] & 0x3F0u, (w[1] >> 16) & 0x1FFu, ((w[2] & 0x3FFu) + 0xFu) & ~0xFu, (w[2] >> 16) & 0x1FFu));
+            add_drawn(rect(w[1] & 0x3F0u, (w[1] >> 16) & 0x1FFu, ((w[2] & 0x3FFu) + 0xFu) & ~0xFu, (w[2] >> 16) & 0x1FFu), 1);
         }
         break;
     case 1:
@@ -345,10 +349,10 @@ static void command(const u32 *w, u32 n) {
             }
             textured(cmd, w[2u + stride] >> 16, w[2] >> 16, u0, v0, u1, v1);
         }
-        add_drawn(draw_area());
+        add_drawn(draw_area(), 1);
         break;
     case 2:
-        add_drawn(draw_area());
+        add_drawn(draw_area(), 1);
         break;
     case 3:
         if ((cmd & 0x04u) != 0 && n >= 3) {
@@ -365,7 +369,7 @@ static void command(const u32 *w, u32 n) {
                 textured(cmd, e.e[0] & 0x1FFu, w[2] >> 16, u, v, u + rw - 1u > 255u ? 255u : u + rw - 1u, v + rh - 1u > 255u ? 255u : v + rh - 1u);
             }
         }
-        add_drawn(draw_area());
+        add_drawn(draw_area(), 1);
         break;
     case 4:
         if (n >= 4) {
@@ -379,7 +383,7 @@ static void command(const u32 *w, u32 n) {
                 hit = hit2;
             }
             record(C_COPY, cmd, src, dst, 0, 0, t, hit);
-            add_drawn(dst);
+            add_drawn(dst, 0);
         }
         break;
     case 5:

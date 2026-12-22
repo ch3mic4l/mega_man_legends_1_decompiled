@@ -66,6 +66,7 @@ def test_the_synthetic_stream_holds_each_case(driver, tmp_path, cls):
     assert len(rows) == len(CASES) and head["dropped"] == 0
     assert (head["frames"], head["commands"], head["textured"], head["uploads"], head["copies"], head["reads"]) == (2, 11, 3, 2, 1, 1)
     assert head["stages"] == [5] and [d[:4] for d in head["displays"]] == [BEFORE, SHOWN]
+    assert (640, 256, 16, 16) not in [x[:4] for x in head["areas"]]         # a copy's destination is a row, not a listed area
 
 
 @needs_gcc
