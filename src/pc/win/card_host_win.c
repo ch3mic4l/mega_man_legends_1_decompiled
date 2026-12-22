@@ -1,6 +1,7 @@
 /* Windows implementation of card_host.h. No Psy-Q headers: Win32 OpenEvent and
  * EnterCriticalSection have game namesakes. See docs/pc-card.md, Windows host. */
 #include "card_host.h"
+#include "card20.h"
 #include "pc_card.h"
 #include "finalizer.h"
 #undef EnterCriticalSection
@@ -23,6 +24,7 @@ typedef struct {
     size_t pinned_prefix;
     BY_HANDLE_FILE_INFORMATION identity;
     char path[ROOM], tmp[ROOM], sidecar[ROOM];
+    char legacy[3][ROOM];
     uint8_t img[MCD_SIZE];
     uint32_t generation, writes, discarded;
 } Host;
@@ -204,12 +206,13 @@ static int related(const char *a, const char *b) {
 }
 static int overlap(uint32_t slot, char *err, size_t size) {
     Host *h = &hosts[slot];
-    const char *a[] = {h->path, h->tmp, h->sidecar};
+    const char *a[] = {h->path, h->tmp, h->sidecar, h->legacy[0], h->legacy[1], h->legacy[2]};
     for (uint32_t s = 0; s < PC_CARDHOST_SLOTS; s++) {
         Host *other = &hosts[s];
         if (s == slot || (!other->planned && !other->used)) continue;
-        const char *b[] = {other->path, other->tmp, other->sidecar};
-        for (int i = 0; i < (h->scratch ? 1 : 3); i++) for (int j = 0; j < (other->scratch ? 1 : 3); j++)
+        const char *b[] = {other->path, other->tmp, other->sidecar, other->legacy[0], other->legacy[1], other->legacy[2]};
+        for (int i = 0; i < 6; i++) for (int j = 0; j < 6; j++)
+            if (!(h->scratch && (i == 1 || i == 2)) && !(other->scratch && (j == 1 || j == 2)))
             if (*a[i] && *b[j] && related(a[i], b[j])) return error(err, size, "the two cards have overlapping reserved names");
         if (h->exists && other->exists && same_id(&h->identity, &other->identity)) return error(err, size, "the two cards are the same file");
     }
@@ -288,12 +291,59 @@ int pc_cardhost_seed_new(uint32_t slot, const char *path, char *err, size_t size
     }
     memcpy(hosts[slot].img, seed.img, MCD_SIZE); hosts[slot].seeded = 1; drop(&seed); return 0;
 }
+static int seed_player(Host *h, char *err, size_t size) {
+    Host seed = {0};
+    seed.scratch = 1; /* load requests GENERIC_READ only */
+    strcpy(seed.path, h->legacy[0]);
+    HANDLE f = CreateFileA(h->legacy[2], GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL,
+                           OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT, NULL);
+    OVERLAPPED ov = {0};
+    if (valid_handle(f)) {
+        if (!LockFileEx(f, LOCKFILE_FAIL_IMMEDIATELY, 0, 1, 0, &ov)) {
+            CloseHandle(f);
+            return error(err, size, "%s: 1.0 card in use", seed.path);
+        }
+    } else if (GetLastError() != ERROR_FILE_NOT_FOUND && GetLastError() != ERROR_PATH_NOT_FOUND) {
+        return winerror(err, size, h->legacy[2]);
+    }
+    int rc = load(&seed, 0, err, size);
+    if (valid_handle(f)) CloseHandle(f);
+    if (rc) return -1;
+    if (seed.exists) {
+        memcpy(h->img, seed.img, MCD_SIZE);
+        card20_mark_imports(h->img);
+        h->seeded = 1;
+    } else if (h->seeded) return error(err, size, "%s: 1.0 card disappeared", seed.path);
+    return 0;
+}
+
+int pc_cardhost_plan_player(uint32_t slot, const char *source, int scratch, char *err, size_t size) {
+    char path[ROOM], dest[ROOM];
+    if (normalize(source, path, err, size)) return -1;
+    if (card20_path(path, dest, ROOM)) return error(err, size, "invalid or overlong 2.0 card path");
+    if (pc_cardhost_plan(slot, dest, scratch, err, size)) return -1;
+    Host *h = &hosts[slot];
+    /* Use the canonical, pinned parent of the sibling for both names. */
+    strcpy(h->legacy[0], h->path);
+    strcpy(strrchr(h->legacy[0], '/') + 1, strrchr(path, '/') + 1);
+    strcpy(h->legacy[1], h->legacy[0]);
+    strcat(h->legacy[1], ".tmp");
+    strcpy(h->legacy[2], h->legacy[0]);
+    strcat(h->legacy[2], ".lock");
+    if (overlap(slot, err, size) || (!h->exists && seed_player(h, err, size))) {
+        drop(h);
+        return -1;
+    }
+    return 0;
+}
+
 int pc_cardhost_reserved(PcOutName *out, int max) {
     int n = 0;
     for (uint32_t s = 0; s < PC_CARDHOST_SLOTS; s++) {
-        Host *h = &hosts[s]; const char *names[] = {h->path, h->tmp, h->sidecar};
+        Host *h = &hosts[s]; const char *names[] = {h->path, h->tmp, h->sidecar, h->legacy[0], h->legacy[1], h->legacy[2]};
         if (!h->planned && !h->used) continue;
-        for (int i = 0; i < (h->scratch ? 1 : 3) && n < max; i++) {
+        for (int i = 0; i < 6 && n < max; i++) {
+            if (h->scratch && (i == 1 || i == 2)) continue;
             if (!*names[i]) continue;
             snprintf(out[n].path, sizeof(out[n].path), "%s", names[i]);
             /* outpath's Windows realpath drops the drive on the current drive. */
@@ -350,7 +400,8 @@ int pc_cardhost_commit(char *err, size_t size) {
     point("locked");
     for (uint32_t s = 0; s < PC_CARDHOST_SLOTS; s++) {
         Host *h = &hosts[s];
-        if (h->planned && !h->used && !h->scratch && (load(h, 1, err, size) || check_tmp(h, err, size) || overlap(s, err, size))) goto fail;
+        if (h->planned && !h->used && !h->scratch && (load(h, 1, err, size) || check_tmp(h, err, size) || overlap(s, err, size) ||
+            (!h->exists && h->legacy[0][0] && seed_player(h, err, size)))) goto fail;
     }
     point("creating");
     for (uint32_t s = 0; s < PC_CARDHOST_SLOTS; s++) {
@@ -362,6 +413,7 @@ int pc_cardhost_commit(char *err, size_t size) {
         Host *h = &hosts[s];
         if (!h->planned || h->used) continue;
         pc_card_attach(s, h->img); h->used = 1; h->generation = pc_card_model()->slot[s].generation;
+        pc_card_model()->slot[s].player_card = h->legacy[0][0] != 0;
     }
     return 0;
 fail:
