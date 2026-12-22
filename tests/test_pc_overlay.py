@@ -118,7 +118,7 @@ def test_card_picture(program, tmp_path, fit, size):
     items = {
         "text": (x0 + m, y0 + m, (pens[-1] + max(counts["four"]["step"], counts["four"]["ink"])) * unit, 12 * unit),
         "picture": (right - m - px(0.1), y0 + m, px(0.1), px(0.1)),
-        "window": (x0 + m, bottom - m - px(0.2), px(0.4), px(0.2)),
+        "window": (x0 + m, bottom - m - px(0.2), px(0.55), px(0.2)),
         "ring": (right - m - px(0.2), bottom - m - px(0.2), px(0.2), px(0.2)),
         "panel": (x0 + (w - px(0.2)) // 2, y0 + (h - px(0.2)) // 2, px(0.2), px(0.2)),
     }
