@@ -221,6 +221,82 @@ def test_an_unusable_segment_table_is_a_setup_error(tmp_path, table, inventory):
         ss.first_source(root, "st01")
 
 
+ENTRY_ROW = "st01:\n  text: entry_scene\n"
+FULL_UNIT = ("expected:\n  total: 1\nactual:\n  total: 1\nunits:\n- id: st01\n  kind: stage\n  name: STAGE_TITLE\n  vram: '0x80100000'\n  size: 8192\n"
+             "  sha1: '00'\n  entry_table: pointer_table\n  archives:\n  - archive: ST01.BIN\n    chunk: 0\n")
+
+
+@pytest.mark.parametrize("inventory, ids", [
+    (FULL_UNIT, ["st01"]),                                                     # every key tools/inventory.py writes, block collections
+    ("units:\n- id: st01\n- id: shl_0a\n- id: support\n", ["st01", "shl_0a", "support"]),     # the three id forms, in file order
+    ("{units: [{id: st01}, {id: st1e}]}\n", ["st01", "st1e"]),                 # flow collections
+    ("units: [{id: support}, {id: st02}, {id: st01}]\n", ["support", "st02", "st01"]),           # any order: no unit's place says anything
+    ("units:\n- id: 'st01'\n", ["st01"]),                                      # a single-quoted scalar
+    ('"units":\n- "id": "st01"\n', ["st01"]),                                  # double-quoted scalars, a key too
+    ("# a comment\n---\nunits:\n- id: st01  # another\n...\n", ["st01"]),     # comments, explicit document markers
+])
+def test_the_accepted_inventory_forms(tmp_path, inventory, ids):
+    root = segment_tree(tmp_path, ("entry_scene.c",), ENTRY_ROW, inventory)
+    assert ss.inventory_ids(root / "config/overlays.us.yaml") == ids
+    assert ss.first_source(root, "st01").name == "entry_scene.c"
+
+
+@pytest.mark.parametrize("inventory, why", [
+    ("units: [{id: st99, id: st01}]\n", "duplicate key `id`"),                 # the review's first example: the last id won
+    ("units: [{id: st02}]\nunits: [{id: st01}]\n", "duplicate key `units`"),   # its second: the last list won
+    ("units: [{id: st01, archives: [{chunk: 0, chunk: 1}]}]\n", "duplicate key `chunk`"),        # below the keys this tool reads
+    ("expected: {stage: 1, stage: 2}\nunits: [{id: st01}]\n", "duplicate key `stage`"),
+    ("units: [{id: st01}, {id: st02}, {id: st01}]\n", "the id `st01` is there twice"),
+    ("units: [{id: st01}, {id: ST02}]\n", "`ST02` is not a unit id"),
+    ("units: [{id: st01}, {id: st1}]\n", "`st1` is not a unit id"),
+    ("units: [{id: st01}, {id: \"st02\\n\"}]\n", "is not a unit id"),          # a trailing newline
+    ("units: [{id: st01}, {id: 7}]\n", "`7` is not a unit id"),
+    ("units: [{id: st01}, {id: }]\n", "`` is not a unit id"),
+    ("units: [{id: st01}, {id: [st02]}]\n", "is not a unit id"),
+    ("units: [{id: st01}, {kind: stage}]\n", "`None` is not a unit id"),       # no id
+    ("units: [{id: st01}, st02]\n", "unit #1 is not a mapping"),
+    ("units: [{id: st01, extra: 1}]\n", "unit #0 is not a mapping of"),        # a key the inventory does not have
+    ("units: [{id: st01, <<: {kind: stage}}]\n", "unit #0 is not a mapping of"),                 # the merge key
+    ("units: []\n", "non-empty list `units`"),
+    ("units: {id: st01}\n", "non-empty list `units`"),
+    ("units:\n", "non-empty list `units`"),
+    ("other: 1\nunits: [{id: st01}]\n", "expected a mapping of"),
+    ("- {id: st01}\n", "expected a mapping of"),
+    ("st01\n", "expected a mapping of"),
+    ("units: [{id: st02}]\n", "no unit `st01`"),                              # a whole inventory without the overlay asked for
+    ("", "0 YAML documents"),
+    ("# nothing\n", "0 YAML documents"),
+    ("units: [{id: st01}]\n---\nunits: [{id: st01}]\n", "2 YAML documents"),
+    ("units: [{id: st01}\n", "not valid YAML"),                               # a half-written file
+    ("units: [&a {id: st01}]\n", "an anchor"),
+    ("units: [{id: st01, name: *a}]\n", "an alias"),
+    ("units: [{id: !!str st01}]\n", "an explicit tag"),
+    ("units:\n- id: |-\n    st01\n", "literal block scalar"),
+    ("units:\n- id: >-\n    st01\n", "folded block scalar"),
+    ("units: [{id: st01, [a]: 1}]\n", "as a key is not allowed"),
+    ("units: " + "[" * 5000 + "]" * 5000 + "\n", "RecursionError"),
+])
+def test_a_refused_inventory_is_a_setup_error(tmp_path, inventory, why):
+    root = segment_tree(tmp_path, ("text.c", "entry_scene.c"), ENTRY_ROW, inventory)       # both files are there, neither is guessed
+    with pytest.raises(ss.SetupError, match="segment names cannot be read") as e:
+        ss.first_source(root, "st01")
+    assert why in str(e.value)
+
+
+@pytest.mark.parametrize("unreadable", ["not utf-8", "a folder"])
+def test_an_unreadable_inventory_is_a_setup_error(tmp_path, unreadable):
+    root = segment_tree(tmp_path, ("text.c", "entry_scene.c"), ENTRY_ROW, None)
+    path = root / "config/overlays.us.yaml"
+    path.write_bytes(b"units: [{id: st01}] # \xff\n") if unreadable == "not utf-8" else path.mkdir()
+    with pytest.raises(ss.SetupError, match="segment names cannot be read"):
+        ss.first_source(root, "st01")
+
+
+def test_the_inventory_of_this_tree_is_accepted():
+    ids = ss.inventory_ids(ROOT / "config/overlays.us.yaml")
+    assert len(ids) == 44 and ids[:ss.NSTAGES] == [f"st{n:02x}" for n in range(ss.NSTAGES)] and ids[-1] == "support"
+
+
 def test_a_named_first_source_that_is_missing_is_a_setup_error(tmp_path):
     root = segment_tree(tmp_path, ("text.c", "b.c"), "st01:\n  text: gone\n")
     (root / "build/us/ovl").mkdir(parents=True)
