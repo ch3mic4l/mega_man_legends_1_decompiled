@@ -42,6 +42,7 @@ ROWS = {
     "game.mash_text": ("off|on", "off", "Game", "Mash through text", "now"),
 }
 ELSEWHERE = {"graphics.display": "[game] fullscreen", "graphics.scaling": "[display] fit", "graphics.filter": "[display] filter"}
+IN_USE = ("game.fast_loading", "graphics.upscaler")
 IN_CONFIG = [key for key in ROWS if key not in ELSEWHERE and key != "controls.bindings"]
 
 
@@ -80,7 +81,7 @@ def test_the_table_is_the_agreed_one(run):
     got = listed(run("list", build="shipped"))
     assert list(got) == list(ROWS)
     for key, row in ROWS.items():
-        assert got[key] == (*row, "-" if key == "game.fast_loading" else NOT_BUILT)
+        assert got[key] == (*row, "-" if key in IN_USE else NOT_BUILT)
         assert re.fullmatch(r"(controls|graphics|game)\.[a-z_]+", key) and key.split(".")[0] == row[2].lower()
 
 
@@ -92,7 +93,7 @@ def test_every_feature_reads_as_off_by_default(run, build):
         assert row["read"] == row["off"], line
         assert (row["fallback"] == row["off"]) == (key != "graphics.fix_flicker")
         assert row["setting"].replace("_", " ") == ELSEWHERE.get(key, "-")
-        assert row["built"] == ("1" if build == "all" or key == "game.fast_loading" else "0")
+        assert row["built"] == ("1" if build == "all" or key in IN_USE else "0")
 
 
 def test_a_row_not_in_the_build_keeps_its_value_and_reads_as_off(run):

@@ -130,6 +130,15 @@ def test_classify_known_and_unknown():
         notices.classify(notices.archive_members(MAP.format(extra=mingw)), "linux")
 
 
+def test_the_fsr1_port_brings_amd_s_licence():
+    comps = notices.classify(notices.archive_members(MAP.format(extra="build/pc/libpcrt.a(fsr1.o)  x.o (g)")), "linux")
+    (text,) = notices.fsr1_sections(comps)
+    assert "a21ffb8f6c13233ba336352bdff293894c706575" in text
+    body = text[text.index("Copyright (c) 2021 Advanced Micro Devices, Inc. All rights reserved.\n\nPermission is hereby granted"):]
+    assert body.rstrip().endswith("THE SOFTWARE.") and " * " not in body
+    assert notices.fsr1_sections(notices.classify(notices.archive_members(MAP.format(extra="")), "linux")) == []
+
+
 def test_cut_and_marker_refusal(tmp_path):
     f = tmp_path / "h.h"
     f.write_text("x\n----------------------------\nALTERNATIVE A - MIT License\nCopyright (c) 2017 Sean Barrett\n"
