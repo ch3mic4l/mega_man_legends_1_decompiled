@@ -322,7 +322,7 @@ static void start_options(const PcUserConfig *config, const int given[PC_OPT_COU
     for (int i = 0; i < PC_OPT_COUNT; i++) {
         const char *reason = given[i] ? pc_option_value_reason((PcOptionId)i, pc_option_stored((PcOptionId)i)) : NULL;
 
-        if (reason != NULL) {
+        if (reason != NULL && pc_option((PcOptionId)i) != pc_option_stored((PcOptionId)i)) { /* given its off value, a greyed row obeys */
             fprintf(stderr, "pc_game: --option %s has no effect: %s\n", pc_option_row((PcOptionId)i)->key, reason);
         }
     }
