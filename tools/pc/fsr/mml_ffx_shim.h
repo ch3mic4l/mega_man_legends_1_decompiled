@@ -15,6 +15,8 @@
 #include <cstdlib>
 #include <cstring>
 #include <cwchar>
+#include <codecvt> /* the Vulkan backend uses std::wstring_convert and std::codecvt_utf8 without including their */
+#include <locale>  /* headers (libstdc++ on Linux does not pull them in; MinGW's headers happen to) */
 
 /* The `ui64` integer suffix (`0x1ui64`): a literal operator. The standard reserves suffixes without `_`;
  * GCC accepts the declaration (-Wno-literal-suffix in the build). */

@@ -109,7 +109,7 @@ def lock_entries(lock=LOCK):
     """The `fsr` entries of tools/tools.lock by name; both must be there and pinned."""
     try:
         tools = {t["name"]: t for t in json.loads(Path(lock).read_text())["tools"] if t.get("optional") == GROUP}
-    except (OSError, ValueError, KeyError, TypeError) as e:
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:  # AttributeError: an entry that is no object
         raise Problem(f"tools/tools.lock cannot be read: {e}", 2)
     for name in (KIT, MINIZ):
         if name not in tools:
