@@ -68,7 +68,7 @@ def test_release_failure(status):
     from tools.pc.interp_census import replay
 
     with pytest.raises(ValueError, match="release replay exit") as error:
-        replay(SimpleNamespace(main=lambda argv: status), "probe")
+        replay(SimpleNamespace(command=None, main=lambda argv: status), "probe")
     print(error.value)
 
 
@@ -135,3 +135,29 @@ def test_hook_and_limit_faults():
         result = list(decisions(rows, 0, 0, 3 ^ bit))
         print("missing hook", bit, result)
         assert result == [(2, "miss")]
+
+
+def test_persistent_output(tmp_path):
+    from tools.pc.interp_census import active_card
+
+    src = tmp_path / "walk.mcd"
+    dst = tmp_path / "walk-2.0.mcd"
+    entry = {"id": "walk", "card": {"files": 2}}
+    cmd = ["--card1", str(src)]
+
+    def run(argv, e=entry):
+        cards = {"walk": src}
+        assert active_card(lambda *args: argv, e, None, tmp_path, cards) == argv
+        return cards["walk"]
+
+    assert run(cmd) == dst
+    assert run(cmd + ["--card1-scratch"], {}) == src
+    assert run(["--save-card", "walk.mcd"], {"card": {"generate": True}}) == src
+    for fault in ([], cmd[:1], cmd*2, cmd+["--card1-scratch"], ["--card1", str(dst)]):
+        with pytest.raises(ValueError, match="unexpected persistent") as err:
+            run(fault)
+        print(fault, err.value)
+    dst.touch()
+    with pytest.raises(ValueError, match="stale active") as err:
+        run(cmd)
+    print(err.value)

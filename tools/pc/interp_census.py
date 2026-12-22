@@ -219,8 +219,32 @@ def report(runs):
         raise ValueError("missing overlap or capture class")
 
 
+def active_card(command, entry, args, work, cards):
+    """The port imports persistent --card1 once, then saves to its 2.0 sibling.
+    Keep the source argument intact. Validate and chain the actual output.
+    """
+    cmd = command(entry, args, work, cards)
+    if entry.get("card") and not entry["card"].get("generate"):
+        name = entry["id"]
+        source = cards[name]
+        if (cmd.count("--card1") != 1 or "--card1-scratch" in cmd or
+                cmd[cmd.index("--card1")+1:][:1] != [str(source)] or source.suffix != ".mcd"):
+            raise ValueError(f"unexpected persistent card command {name}")
+        active = source.with_name(source.stem + "-2.0.mcd")
+        if active.exists():
+            raise ValueError(f"stale active card {name}")
+        cards[name] = active
+    return cmd
+
+
 def replay(release, binary):
-    rc = release.main(["--no-build", "--program", str(binary), "--jobs", "4", "--timeout", "7200"])
+    from functools import partial
+    command = release.command
+    try:
+        release.command = partial(active_card, command)
+        rc = release.main(["--no-build", "--program", str(binary), "--jobs", "4", "--timeout", "7200"])
+    finally:
+        release.command = command
     if rc != 0:
         raise ValueError(f"release replay exit {rc}")
 
