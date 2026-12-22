@@ -88,7 +88,7 @@ SWITCH_MUTANTS = {
     # finding 1: the recorder's sink handed the packets to the software GPU, past the switch
     "packets-past-the-switch": ("    select_sink(words, count, user);\n    if (after != NULL) {",
                                 "    gpu_soft_sink(words, count, user);\n    if (after != NULL) {"),
-    "packets-dropped": ("    select_sink(words, count, user);\n    if (after != NULL) {", "    if (after != NULL) {"),
+    "packets-dropped": ("    select_sink(words, count, user);\n    if (after != NULL) {", "    (void)user;\n    if (after != NULL) {"),
     "hold-not-kept": ("if (mode == GPU_SELECT_VULKAN && s.soft_holds != 0) {", "if (0 && s.soft_holds != 0) {"),
     # finding 2: the button pictures were written into the software GPU's VRAM alone
     "pictures-not-on-vulkan": ("        (void)vkback_write(x, y, w, h, in);\n        s.mirror_fresh = 0;", "        s.mirror_fresh = 0;"),
