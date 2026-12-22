@@ -125,7 +125,9 @@ def job_status(row, records):
     if records is None:
         return None, NO_CLIENT
     evidence = QUOTE.sub("", CODE.sub(" ", row))
-    evidence = re.sub(r"\b(?:no|not|without|never)\s+(?:failed|exit\s+\d+)\b", "", evidence, flags=re.I)
+    evidence = re.sub(
+        r"\b(?:0|zero|none|nothing|no|not|without|never)\s+(?:\w+\s+){0,2}(?:failed|exit\s+\d+)\b",
+        "", evidence, flags=re.I)
     unavailable = []
     for jid, record in records.items():
         if record is UNKNOWN_JOB:

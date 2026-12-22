@@ -339,8 +339,11 @@ def test_job_spelling():
 
 def test_failure_disclosure():
     failed = dict(RECORD, state="failed", exit=1)
-    for word in ("no failure", "fail", "failure", "not failed", "exit 0", "exit 2", "without exit 1"):
+    for word in ("no failure", "fail", "failure", "not failed", "exit 0", "exit 2", "without exit 1",
+                 "0 failed", "zero failed", "none failed", "nothing failed",
+                 "never once failed", "not a failed job"):
         errors = check(ROW.replace("RUN", "RUN " + word), record=failed)[0]
-        assert "cannot substantiate" in errors[0][1]
+        assert "cannot substantiate" in errors[0][1], (word, errors)
         print(word, errors)
-    assert check(ROW.replace("RUN", "RUN exit 1"), record=failed) == ([], [], 1)
+    for word in ("failed", "job failed", "exit 1", "1 failed"):
+        assert check(ROW.replace("RUN", "RUN " + word), record=failed) == ([], [], 1), word
