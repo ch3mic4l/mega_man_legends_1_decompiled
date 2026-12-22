@@ -937,6 +937,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | swfix | m7-design2menu1 r1: docs/design-2.0/options-menu.md (new), docs/design-2.0/README.md (study list row); local test: lane tip (orchestrator) | released |
 | decomp | m7-design2menu1fix1 r1: docs/design-2.0/options-menu.md, `docs/claims.md` (own row); local test: lane tip (orchestrator); docs/design-2.0/save-timer.md, docs/design-2.0/README.md | released |
 | lane6 | m7-textnames1fix1 r1: m7-textnames1fix1 r1 (BASE `692ae753f1`, the unit inventory reader refuses malformed input): `docs/claims.md` (own row), `tools/pc/stage_spawns.py`, `tests/test_stage_spawns.py`; local test: lane tip (orchestrator) | released |
+| decomp | m7-textnames1fix2 r1: m7-textnames1fix2 r1 (BASE `c0e655281e`, the merge key `<<` refused at every depth): `docs/claims.md` (own row), `tools/gen_ovl_yaml.py` (the loader and its docstring), `tools/pc/stage_spawns.py`, `tests/test_stage_spawns.py`, `tests/test_ovl_segment_names.py`; local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
