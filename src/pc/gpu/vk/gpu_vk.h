@@ -35,8 +35,8 @@ int gpu_vk_device_is_cpu(void);
 
 u32 gpu_vk_scale(void);
 
-/* At scale > 1, opt into one dither offset per original pixel (default off).
- * At scale 1 the command stream always decides. Applies to subsequent draws. */
+/* At scale > 1, opt into one 3D dither offset per original pixel (default off).
+ * For native VRAM and 2D the command stream always decides. Applies to subsequent draws. */
 void gpu_vk_scaled_dither(int enabled);
 
 /* GP1(00h)'s drawing state (the six GP0(E1h..E6h) words zero) and an all-zero VRAM, as gpu_soft_reset. */

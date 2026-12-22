@@ -6,7 +6,7 @@
  * VRAM is three or four images, all RGBA8 (a 5-bit channel c is stored as c / 31, the mask bit as alpha 0 or 1), all kept in the
  * GENERAL layout (simple, valid for every use; a later task may move to the optimal layouts):
  *   rt     1024 N x 512 N: what primitives, fills and uploads draw into (the colour attachment);
- *   tex    the same size: the copy textures and CLUTs are sampled from. A primitive cannot sample the image it draws
+ *   tex    the same size: destination reads, also texture and CLUT reads at N = 1. A primitive cannot sample the image it draws
  *          into, so the pixels drawn since the last copy (`dirty`, one rectangle) are copied from rt before a textured
  *          primitive whose page or CLUT they touch, and before a primitive that reads the pixels it draws over (a
  *          semi-transparent one, or any one under "check mask before draw") when they touch its own box. The pipeline
