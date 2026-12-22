@@ -1,0 +1,166 @@
+/* Real GP0 packets, real SDL mappings. Only the original art sampler writes stdout. */
+#include "features/glyphs.h"
+#include "features/input/input_sdl.h"
+#include "pad_sdl.h"
+#include "gpu_soft.h"
+
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+
+PcPadSource pc_pad_set_source(PcPadSource source) { (void)source; return NULL; }
+
+/* Substitute only the hardware type of the selected pad. */
+static SDL_GamepadType model;
+PcDevice __real_pc_pad_sdl_device(SDL_GamepadType *type);
+PcDevice __wrap_pc_pad_sdl_device(SDL_GamepadType *type) {
+    PcDevice device = __real_pc_pad_sdl_device(type);
+    *type = model;
+    return device;
+}
+
+static u16 base[512 * 1024];
+static u32 kai[16][512], other[16][512];
+
+static void upload(int tile, const u32 *data) {
+    u32 hdr[] = {0xa0000000u, (960 + tile % 2 * 32) | ((256 + tile / 2 * 32) << 16), 32 | (32 << 16)};
+    gpu_soft_gp0(hdr, 3);
+    gpu_soft_gp0(data, 256);
+    gpu_soft_gp0(data + 256, 256);
+}
+
+static void load(u32 data[][512]) {
+    int i;
+    for (i = 0; i < 16; i++) upload(i, data[i]);
+}
+
+static void picture(int i, const char *name, GlyphStyle style) {
+    Glyph g = {.style = style};
+    u16 art[12][3];
+    int y;
+    strcpy(g.label, name);
+    pc_glyph_art(&g, art);
+    for (y = 0; y < 12; y++)
+        assert(!memcmp(gpu_soft_vram() + (304 + y) * 1024 + 960 + 3 * i, art[y], 6));
+}
+
+static void sheet(void) {
+    static const char *const rows[][8] = {
+        {"B","Y","A","X","LB","LT","RB","RT"},
+        {"A","X","B","Y","L","ZL","R","ZR"},
+        {"St","Se","Mn","Vw","+","-","L3","R3"},
+        {"X","S","Z","A","Q","1","W","2"},
+        {"^",">","v","<","Sp","En","M1","W^"}
+    };
+    int r, i;
+    for (r = 0; r < 5; r++) {
+        for (i = 0; i < 8; i++) {
+            Glyph g = {.style = r < 2 && i < 4 ? GLYPH_FACE : GLYPH_CAP};
+            u16 art[12][3];
+            strcpy(g.label, rows[r][i]);
+            pc_glyph_art(&g, art);
+            assert(fwrite(art, sizeof(art), 1, stdout) == 1);
+        }
+    }
+}
+
+int main(void) {
+    static const char *const ybax[] = {"B","Y","A","X","LB","LT","RB","RT"};
+    static const char *const xaby[] = {"A","X","B","Y","L","ZL","R","ZR"};
+    static const char *const keys[] = {"X","S","Z","A","Q","1","W","2"};
+    SDL_Event event = {0};
+    const u16 *ram = gpu_soft_vram();
+    u32 hash, font_hash;
+    int i, y, changed = 0;
+    u32 patch[] = {0xa0000000u, 960 | (304 << 16), 1 | (1 << 16), 1234};
+    u32 fill[] = {0x02000000, 992 | (480 << 16), 16 | (1 << 16)};
+
+    assert(fread(kai, sizeof(kai), 1, stdin) == 1);
+    assert(fread(other, sizeof(other), 1, stdin) == 1);
+    gpu_soft_reset();
+    load(other);
+    font_hash = gpu_soft_vram_hash();
+    load(kai);
+    hash = gpu_soft_vram_hash();
+    memcpy(base, ram, sizeof(base));
+    assert(!pc_glyph_layout());
+    assert(!pc_glyph_option("off"));
+    gpu_soft_reset();
+    load(kai);
+    assert(gpu_soft_vram_hash() == hash);
+    assert(!pc_glyph_option("YBAX"));
+    for (i = 0; i < 15; i++) upload(i, kai[i]);
+    assert(!memcmp(ram, base, sizeof(base)));
+    upload(15, kai[15]);
+    for (i = 0; i < 512 * 1024; i++) {
+        if (ram[i] == base[i]) continue;
+        assert(i / 1024 >= 304 && i / 1024 < 316 && i % 1024 >= 960 && i % 1024 < 984);
+        changed |= 1 << ((i % 1024 - 960) / 3);
+    }
+    assert(changed == 255);
+    for (i = 0; i < 8; i++) picture(i, ybax[i], i < 4 ? GLYPH_FACE : GLYPH_CAP);
+    assert(!pc_glyph_option("XABY"));
+    for (i = 0; i < 8; i++) picture(i, xaby[i], i < 4 ? GLYPH_FACE : GLYPH_CAP);
+    assert(!pc_glyph_option("△○×□"));
+    assert(!memcmp(ram, base, sizeof(base)));
+    assert(!pc_pad_sdl_bind(1, PC_PAD_CROSS, "east"));
+    pc_glyph_refresh();
+    for (y = 304; y < 316; y++)
+        assert(!memcmp(ram + y * 1024 + 966, base + y * 1024 + 960, 6));
+    assert(!pc_glyph_option("auto"));
+    picture(2, "B", GLYPH_FACE);
+    model = SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_PRO;
+    pc_glyph_refresh();
+    picture(2, "A", GLYPH_FACE);
+    model = SDL_GAMEPAD_TYPE_PS5;
+    pc_glyph_refresh();
+    for (y = 304; y < 316; y++)
+        assert(!memcmp(ram + y * 1024 + 966, base + y * 1024 + 960, 6));
+    model = SDL_GAMEPAD_TYPE_XBOXONE;
+    pc_glyph_refresh();
+    picture(2, "B", GLYPH_FACE);
+    load(other);
+    pc_glyph_refresh();
+    assert(gpu_soft_vram_hash() == font_hash);
+    load(kai);
+    picture(2, "B", GLYPH_FACE);
+    gpu_soft_gp0(patch, 4);
+    pc_glyph_refresh();
+    assert(ram[304 * 1024 + 960] == 1234);
+    assert(!memcmp(ram + 304 * 1024 + 961, base + 304 * 1024 + 961, 23 * 2));
+    load(other);
+    pc_glyph_refresh();
+    assert(gpu_soft_vram_hash() == font_hash);
+    load(kai);
+    picture(2, "B", GLYPH_FACE);
+    gpu_soft_gp0(fill, 3);
+    pc_glyph_refresh();
+    for (y = 304; y < 316; y++)
+        assert(!memcmp(ram + y * 1024 + 960, base + y * 1024 + 960, 48));
+    kai[14][0] ^= 1;
+    load(kai);
+    assert(!memcmp(ram + 304 * 1024 + 960, base + 304 * 1024 + 960, 48));
+    kai[14][0] ^= 1;
+    load(kai);
+    event.type = SDL_EVENT_KEY_DOWN;
+    event.key.scancode = SDL_SCANCODE_Z;
+    event.key.down = true;
+    pc_pad_sdl_handle_event(&event);
+    pc_glyph_refresh();
+    for (i = 0; i < 8; i++) picture(i, keys[i], GLYPH_CAP);
+    assert(!pc_pad_sdl_bind(0, PC_PAD_CROSS, "Space"));
+    pc_glyph_refresh();
+    picture(2, "Sp", GLYPH_CAP);
+    assert(!pc_input_bind_mouse(PC_PAD_CROSS, "left"));
+    event.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
+    event.button.button = SDL_BUTTON_LEFT;
+    event.button.down = true;
+    pc_pad_sdl_handle_event(&event);
+    pc_glyph_refresh();
+    picture(2, "M1", GLYPH_CAP);
+    assert(!pc_glyph_option("off"));
+    assert(!memcmp(ram, base, sizeof(base)));
+    fprintf(stderr, "glyphs: off=%08x restored=%08x changed=%02x\n", hash, gpu_soft_vram_hash(), changed);
+    sheet();
+    return 0;
+}

@@ -66,6 +66,11 @@ typedef struct {
 } Gpu;
 
 static u16 vram[VRAM_WORDS];
+static GpuWriteWatch watch_write;
+
+void gpu_soft_watch(GpuWriteWatch watch) {
+    watch_write = watch;
+}
 static Gpu g;
 
 /* the recorder (gpu_soft.h, "the tap") */
@@ -162,6 +167,9 @@ static u16 *pixel_target(s32 x, s32 y) {
     if (x < g.area_x1 || x > g.area_x2 || y < g.area_y1 || y > g.area_y2 || x < 0 || x >= VRAM_W || y < 0
         || y >= VRAM_H) {
         return NULL;
+    }
+    if (watch_write && x >= 960 && y >= 256) {
+        watch_write(vram, GPU_WRITE, x, y, 1, 1);
     }
     dst = &vram[(u32)y * VRAM_W + (u32)x];
     return g.mask_check && (*dst & 0x8000u) != 0 ? NULL : dst;
@@ -818,6 +826,7 @@ static void exec_fill(const u32 *w) {
     u16 px = (u16)(((w[0] & 0xFFu) >> 3) | (((w[0] >> 8) & 0xFFu) >> 3 << 5) | (((w[0] >> 16) & 0xFFu) >> 3 << 10));
     u32 xx, yy;
 
+    if (watch_write) watch_write(vram, GPU_WRITE, fx, fy, fw, fh);
     for (yy = 0; yy < fh; yy++) {
         for (xx = 0; xx < fw; xx++) {
             vram[((fy + yy) & (VRAM_H - 1u)) * VRAM_W + ((fx + xx) & (VRAM_W - 1u))] = px;
@@ -856,6 +865,7 @@ static void exec_vram_copy(const u32 *w) {
     u32 ch = copy_h(w[3]);
     u32 xx, yy;
 
+    if (watch_write) watch_write(vram, GPU_WRITE, dx, dy, cw, ch);
     for (yy = 0; yy < ch; yy++) {
         for (xx = 0; xx < cw; xx++) {
             put_copy_pixel(dx + xx, dy + yy, vram[((sy + yy) & (VRAM_H - 1u)) * VRAM_W + ((sx + xx) & (VRAM_W - 1u))]);
@@ -881,6 +891,8 @@ static u32 wr_feed(const u32 *w, u32 avail) {
     }
     if (g.wr_idx >= total) {
         g.wr_active = 0;
+        if (watch_write && !g.mask_set && !g.mask_check)
+            watch_write(vram, GPU_UPLOAD_END, g.wr_x, g.wr_y, g.wr_w, g.wr_h);
     }
     return used;
 }
@@ -1040,6 +1052,9 @@ u32 gpu_soft_gp0(const u32 *words, u32 count) {
             g.wr_h = copy_h(words[i + 2]);
             g.wr_idx = 0;
             g.wr_active = 1;
+            if (watch_write)
+                watch_write(vram, g.mask_set || g.mask_check ? GPU_WRITE : GPU_UPLOAD_BEGIN,
+                            g.wr_x, g.wr_y, g.wr_w, g.wr_h);
             break;
         case 6:
             g.stats.transfers++;
@@ -1230,6 +1245,7 @@ void gpu_soft_reset(void) {
     if (tap_fn != NULL) {
         tap_fn(GPU_SOFT_TAP_RESET, NULL, 0, tap_user);
     }
+    if (watch_write) watch_write(vram, GPU_WRITE, 0, 0, VRAM_W, VRAM_H);
     memset(vram, 0, sizeof(vram));
     memset(&g, 0, sizeof(g));
     gp1_reset();

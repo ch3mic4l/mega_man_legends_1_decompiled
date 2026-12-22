@@ -1,7 +1,12 @@
 # 2.0 design study 5: button pictures in text boxes
 
 The original US study used `3b9515cf69`. The prerequisite audit uses `9997f8d6fb` and the names in docs/naming.
-This is a study only. The feature is optional and off by default. See [controls.md](controls.md) for bindings.
+Option A is available through the developer switch `--glyphs off|auto|YBAX|XABY|△○×□` (default off).
+See [controls.md](controls.md) for bindings. Auto uses YBAX for an unknown pad type. Keyboard and
+mouse activity select key caps in every enabled layout. Mouse actions without a mouse binding
+use their keyboard binding. Space and Enter are Sp and En, left and right Shift are LS and RS,
+mouse buttons are M1 through M9 then two digits, and wheel directions use W with an arrow.
+The two-character limit means some uncommon keys share the last two digits of a scancode.
 
 ## Summary
 

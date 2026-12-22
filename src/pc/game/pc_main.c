@@ -5,7 +5,7 @@
  *             [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps] [--perf-log FILE]
  *             [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--trace-state] [--trace-sound]
  *             [--jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-live STATE_FIFO ACTION_FIFO [--jev-wait S]]]
- *             [--mash-text]
+ *             [--mash-text] [--glyphs off|auto|YBAX|XABY|△○×□]
  *             [--card1 PATH | --no-card1] [--card1-scratch] [--card2 PATH | --no-card2] [--card2-scratch]
  *             [--save-at MOMENT INDEX [--save-at ...] --save-card NAME [--save-card-from CARD] [--save-stage N ...] [--save-entry N ...] [--save-pos X,Y,Z,ANG ...]
  *              [--save-car STAGE,AREA ...]]
@@ -180,6 +180,7 @@
 #include "wav_out.h"
 #include "user_config.h"
 #include "../features/input/input.h"
+#include "../features/glyphs.h"
 #ifdef PC_GAME_LAUNCHER
 #include "../launcher/desktop_install.h"
 #include "../launcher/launcher.h"
@@ -292,7 +293,7 @@ static int usage(const char *why) {
                     "                [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--pad-phase-trace FILE] [--trace-state] [--trace-sound]\n"
                     "                [--jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-live STATE_FIFO ACTION_FIFO [--jev-wait S]]\n"
                     "                           [--jev-foe] [--jev-foe-sel SEL[,SEL...]] [--jev-recs] [--jev-ramdump LIST] [--jev-wrec G:R[,G:R...]] [--jev-record [--jev-synth \"PASS|BUTTON[+BUTTON]|HOLD;...\"]]]\n"
-                    "                [--mash-text]\n"
+                    "                [--mash-text] [--glyphs off|auto|YBAX|XABY|△○×□]\n"
                     "                [--card1 PATH | --no-card1] [--card1-scratch] [--card2 PATH | --no-card2] [--card2-scratch]\n"
                     "                [--save-pos X,Y,Z,ANG ...] (with --save-at: the saved player point and angle)\n"
                     "                [--save-car STAGE,AREA ...] (with --save-at: where the saved support car is parked)\n"
@@ -594,6 +595,7 @@ static void on_input_pass(const PcPassEvent *ev) {
     int changed = 0;
     u16 mask = 0;
 
+    pc_glyph_refresh();
     if (saves_done < nsaves && pc_moment_met(&saves[saves_done].moment, ev)) {
         save_now(ev);
     }
@@ -834,6 +836,8 @@ int main(int argc, char **argv) {
 #endif
         } else if (strcmp(argv[i], "--mash-text") == 0) {
             pc_mash_text_enable(1);
+        } else if (strcmp(argv[i], "--glyphs") == 0 && i + 1 < argc) {
+            if (pc_glyph_option(argv[++i]) != 0) return usage("unknown button layout");
         } else if (strcmp(argv[i], "--headless") == 0) {
             headless = 1;
         } else if (strcmp(argv[i], "--fullscreen") == 0) {
@@ -1506,7 +1510,7 @@ int main(int argc, char **argv) {
     if (have_jev && pc_jev_start(&jev, PC_DATA_ROOT, err, sizeof(err)) != 0) {
         return setup_error("--jev-log", err);
     }
-    if (pc_pad_script_count() != 0 || trace_state || nsaves != 0 || have_state_at || have_support_at || have_jev) {
+    if (pc_glyph_layout() || pc_pad_script_count() != 0 || trace_state || nsaves != 0 || have_state_at || have_support_at || have_jev) {
         pc_hooks_set_input_observer(on_input_pass);
     }
     if (pc_pad_phase_active()) {
