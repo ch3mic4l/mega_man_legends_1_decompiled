@@ -933,7 +933,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | swfix | m7-design2menu1 r1: docs/design-2.0/options-menu.md (new), docs/design-2.0/README.md (study list row); local test: lane tip (orchestrator) | live |
 | swfix | m7-design2menu1 r1: docs/design-2.0/options-menu.md (new), docs/design-2.0/README.md (study list row); local test: lane tip (orchestrator) | released |
 | decomp | m7-design2menu1fix1 r1: docs/design-2.0/options-menu.md, `docs/claims.md` (own row); local test: lane tip (orchestrator); docs/design-2.0/save-timer.md, docs/design-2.0/README.md | released |
-| lane8 | m7-winpath20a r1: src/pc/path.h src/pc/cd/cd_image.c src/pc/cdtest/cdtest.c src/pc/game/user_config.c src/pc/game/user_paths.c src/pc/gpu/framedump.c src/pc/runtime/ramhash.c src/pc/runtime/wav_out.c; src/pc/cd/cd_exe.c | live |
+| lane8 | m7-winpath20a r1: src/pc/path.h src/pc/cd/cd_image.c src/pc/cdtest/cdtest.c src/pc/game/user_config.c src/pc/game/user_paths.c src/pc/gpu/framedump.c src/pc/runtime/ramhash.c src/pc/runtime/wav_out.c; src/pc/cd/cd_exe.c | released |
 
 ## Coordination point: `game_80037534.c`
 
