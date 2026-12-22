@@ -30,6 +30,7 @@ import yaml
 import cfgoverlay
 from branches import integration_branch
 import flowstore
+import gitrec
 from flowstore import StoreError
 from orch_wake import WAITING_RE, limit_line
 
@@ -1267,14 +1268,17 @@ def collect(a, now, th_cfg):
 
     branch = integration_branch()                     # config/branches.yaml (m7-cutprep1: no literal master)
     merges = []
-    rc, out = _git(repo, "log", "--first-parent", "--merges", "--format=%H%x09%ct%x09%s", branch)
+    rc, out = _git(repo, "log", "--first-parent", "--merges", "-z", "--format=%H%x00%ct%x00%s", branch)
     if rc != 0:
         raise CollectError(f"git log of {branch} failed")
-    for line in out.splitlines():
-        parts = line.split("\t", 2)
-        m = re.match(r"Merge (\S+) at ", parts[2]) if len(parts) == 3 else None
+    try:
+        records = gitrec.log_records(out, 3)
+    except gitrec.GitRecordError as e:
+        raise CollectError(f"git log of {branch}: {e}") from e
+    for sha, ct, subject in records:
+        m = re.match(r"Merge (\S+) at ", subject)
         if m:
-            merges.append({"sha": parts[0], "ts": float(parts[1]), "name": m.group(1)})
+            merges.append({"sha": sha, "ts": float(ct), "name": m.group(1)})
 
     tip_commits, tip_merge_ts, tip_merge_unknown = {}, {}, {}
     for t in tips:

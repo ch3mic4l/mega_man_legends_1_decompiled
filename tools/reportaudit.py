@@ -10,6 +10,7 @@ import posixpath
 from pathlib import PurePosixPath
 
 import checksummary
+import gitrec
 from rangebase import comparison_base
 import retrypool
 
@@ -34,8 +35,7 @@ def git(tree, *args):
 
 
 def commits(tree, base, tip):
-    return [tuple(x.split("\0", 1)) for x in git(
-        tree, "log", "--first-parent", "--no-merges", "--format=%H%x00%s", f"{base}..{tip}").splitlines()]
+    return gitrec.log(tree, ("%H", "%s"), "--first-parent", "--no-merges", f"{base}..{tip}")
 
 
 def legacy_bounds(tree, text, tip):
@@ -49,7 +49,7 @@ def legacy_bounds(tree, text, tip):
     if len(bases) != 1 or not tip:
         return None
     base = bases.pop()
-    if subprocess.run(["git", "merge-base", "--is-ancestor", base, tip], cwd=tree, capture_output=True).returncode:
+    if not gitrec.known_ancestor(tree, base, tip, "reportaudit"):
         return None
     return base, tip
 
@@ -492,8 +492,7 @@ def pre_rename(tree, base, tip, lines, brief):
         for rev, subject in commits(tree, base, tip):
             if not subject.startswith("[sym]"):
                 continue
-            if any(ref != rev and subprocess.run(["git", "merge-base", "--is-ancestor", ref, rev],
-                                                  cwd=tree, capture_output=True).returncode == 0 for ref in refs):
+            if any(ref != rev and gitrec.known_ancestor(tree, ref, rev, "reportaudit") for ref in refs):
                 continue
             out.append(("H2", 1, f"rename commit {rev} lacks pre-rename `{command}` command/result at a strict ancestor; "
                         "cite its parent (or earlier ancestor) and actual result, not a final range run or substitute assessment"))

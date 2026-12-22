@@ -210,7 +210,8 @@ def merge_of(commit, rev):
     """`<sha> <subject>` of the oldest commit on REV's first-parent line that holds COMMIT: the merge that brought it in, or COMMIT
     itself when it was committed on REV directly; None when REV does not hold it (a binary search with `merge-base --is-ancestor`)."""
     line = first_parents(rev)
-    held = lambda i: subprocess.run(["git", "merge-base", "--is-ancestor", commit, line[i]]).returncode == 0
+    import gitrec       # here: fixture repos copy this script without the rest of tools/
+    held = lambda i: gitrec.is_ancestor(None, commit, line[i])      # git's error raises: never "REV does not hold it"
     if not line or not held(len(line) - 1):
         return None
     lo, hi = 0, len(line) - 1

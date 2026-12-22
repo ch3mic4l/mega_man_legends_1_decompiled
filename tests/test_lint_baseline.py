@@ -14,6 +14,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
+import gitrec  # noqa: E402
 import lint_accepted  # noqa: E402
 
 TOOLS = ROOT / "tools"
@@ -519,8 +520,8 @@ def show_pinned(rev, path):
     r = run(ROOT, "git", "show", f"{rev}:{path}", ok=(0, 128))
     if r.returncode == 0:
         return r.stdout
-    moved = run(ROOT, "git", "diff", "--name-status", "--find-renames", "-l0", "--diff-filter=R", rev, "HEAD", "--", "src/").stdout
-    old = [f[1] for f in (ln.split("\t") for ln in moved.splitlines()) if len(f) == 3 and f[2] == path]
+    moved = run(ROOT, "git", "diff", "--name-status", "-z", "--find-renames", "-l0", "--diff-filter=R", rev, "HEAD", "--", "src/").stdout
+    old = [c.old for c in gitrec.name_status(moved) if c.new == path]
     assert len(old) == 1, f"{path}: not at {rev} and not one rename since ({old})"
     return run(ROOT, "git", "show", f"{rev}:{old[0]}").stdout
 
@@ -1192,30 +1193,34 @@ PARENT, CHILD = "1" * 40, "2" * 40
 
 
 def fake_git(monkeypatch, parents, diff):
-    """lint_accepted.git_out answering rev-list with `parents` and diff with `diff`; the calls in order."""
+    """lint_accepted's git children: rev-list prints the lines `parents`, diff the `-z` records `diff` (fields NUL-joined, each
+    record NUL-terminated); the calls in order."""
     calls = []
 
     def fake(*args):
         calls.append(args[0])
-        return parents if args[0] == "rev-list" else diff
-    monkeypatch.setattr(lint_accepted, "git_out", fake)
+        if args[0] == "rev-list":
+            return "".join(p + "\n" for p in parents)
+        assert "-z" in args and args[0] == "diff"
+        return "".join(d + "\0" for d in diff)
+    monkeypatch.setattr(lint_accepted, "git_text", fake)
     return calls
 
 
 # Contract (e)/(f): the git record forms renamed_from accepts (git-diff(1) "Raw output format": status letter + "%03d" similarity
-# score, TAB old, TAB new; rev-list --parents: one line "commit parent...") and what each means.
+# score, NUL old, NUL new, NUL with -z; rev-list --parents: one line "commit parent...") and what each means.
 @pytest.mark.parametrize("parents, diff, want", [
-    ([f"{CHILD} {PARENT}"], [f"R100\t{UNIT}\t{NEW_UNIT}"], (PARENT, UNIT)),                    # one rename: followed
-    ([f"{CHILD} {PARENT}"], [f"R087\t{UNIT}\t{NEW_UNIT}"], (PARENT, UNIT)),                    # a partial-score rename too
-    ([f"{CHILD} {PARENT}"], [f"R000\t{UNIT}\t{NEW_UNIT}"], (PARENT, UNIT)),                    # the score's lower bound
-    ([f"{CHILD} {PARENT} {'3' * 40}"], [f"R100\t{UNIT}\t{NEW_UNIT}"], None),                # a merge commit
-    ([CHILD], [f"R100\t{UNIT}\t{NEW_UNIT}"], None),                                         # a root commit
+    ([f"{CHILD} {PARENT}"], [f"R100\0{UNIT}\0{NEW_UNIT}"], (PARENT, UNIT)),                    # one rename: followed
+    ([f"{CHILD} {PARENT}"], [f"R087\0{UNIT}\0{NEW_UNIT}"], (PARENT, UNIT)),                    # a partial-score rename too
+    ([f"{CHILD} {PARENT}"], [f"R000\0{UNIT}\0{NEW_UNIT}"], (PARENT, UNIT)),                    # the score's lower bound
+    ([f"{CHILD} {PARENT} {'3' * 40}"], [f"R100\0{UNIT}\0{NEW_UNIT}"], None),                # a merge commit
+    ([CHILD], [f"R100\0{UNIT}\0{NEW_UNIT}"], None),                                         # a root commit
     ([f"{CHILD} {PARENT}"], [], None),                                                       # no rename (an add)
-    ([f"{CHILD} {PARENT}"], [f"R100\t{UNIT}\t{NEW_UNIT}", f"R090\tsrc/ovl/st05/b.c\t{NEW_UNIT}"], None),  # two sources
-    ([f"{CHILD} {PARENT}"], [f"R100\tsrc/ovl/st06/x.c\t{NEW_UNIT}"], None),                # another overlay (scope)
-    ([f"{CHILD} {PARENT}"], [f"R100\tsrc/ovl/st05/x.h\t{NEW_UNIT}"], None),                # not a C file
-    ([f"{CHILD} {PARENT}"], [f"C100\t{UNIT}\t{NEW_UNIT}"], None),                          # a copy, not a rename
-    ([f"{CHILD} {PARENT}"], [f"R100\t{UNIT}\tsrc/ovl/st05/other.c"], None),                # another file's rename
+    ([f"{CHILD} {PARENT}"], [f"R100\0{UNIT}\0{NEW_UNIT}", f"R090\0src/ovl/st05/b.c\0{NEW_UNIT}"], None),  # two sources
+    ([f"{CHILD} {PARENT}"], [f"R100\0src/ovl/st06/x.c\0{NEW_UNIT}"], None),                # another overlay (scope)
+    ([f"{CHILD} {PARENT}"], [f"R100\0src/ovl/st05/x.h\0{NEW_UNIT}"], None),                # not a C file
+    ([f"{CHILD} {PARENT}"], [f"C100\0{UNIT}\0{NEW_UNIT}"], None),                          # a copy, not a rename
+    ([f"{CHILD} {PARENT}"], [f"R100\0{UNIT}\0src/ovl/st05/other.c"], None),                # another file's rename
 ], ids=["rename", "partial-score", "score-000", "merge", "root", "no-rename", "two-sources", "other-scope", "header", "copy",
         "other-file"])
 def test_renamed_from_accepts_one_same_scope_c_rename_only(monkeypatch, parents, diff, want):
@@ -1226,42 +1231,32 @@ def test_renamed_from_accepts_one_same_scope_c_rename_only(monkeypatch, parents,
 
 # Contract (b)/(e)/(f), review finding 3: any other record is a ProvenanceError, never the old path and never "no rename".
 @pytest.mark.parametrize("parents, diff", [
-    ([f"{CHILD} {PARENT}"], [f"Rbogus\t{UNIT}\t{NEW_UNIT}"]),                 # a score that is not digits
-    ([f"{CHILD} {PARENT}"], [f"R101\t{UNIT}\t{NEW_UNIT}"]),                   # a score over 100
-    ([f"{CHILD} {PARENT}"], [f"R87\t{UNIT}\t{NEW_UNIT}"]),                    # not git's three digits
-    ([f"{CHILD} {PARENT}"], [f"R1000\t{UNIT}\t{NEW_UNIT}"]),                  # four digits
-    ([f"{CHILD} {PARENT}"], [f"R\t{UNIT}\t{NEW_UNIT}"]),                      # no score
-    ([f"{CHILD} {PARENT}"], [f"r100\t{UNIT}\t{NEW_UNIT}"]),                   # lower-case letter
-    ([f"{CHILD} {PARENT}"], [f"M\t{NEW_UNIT}"]),                               # an unknown status letter (modify)
-    ([f"{CHILD} {PARENT}"], [f"X100\t{UNIT}\t{NEW_UNIT}"]),                   # an unknown status letter
-    ([f"{CHILD} {PARENT}"], [f"R100\t{UNIT}"]),                                # a missing field
-    ([f"{CHILD} {PARENT}"], [f"R100\t{UNIT}\t{NEW_UNIT}\textra"]),             # an extra field
-    ([f"{CHILD} {PARENT}"], [f"R100\t\t{NEW_UNIT}"]),                          # an empty path
-    ([f"{CHILD} {PARENT}"], [f'R100\t"src/ovl/st05/a\\tb.c"\t{NEW_UNIT}']),   # a quoted (core.quotePath) path
+    ([f"{CHILD} {PARENT}"], [f"Rbogus\0{UNIT}\0{NEW_UNIT}"]),                 # a score that is not digits
+    ([f"{CHILD} {PARENT}"], [f"R101\0{UNIT}\0{NEW_UNIT}"]),                   # a score over 100
+    ([f"{CHILD} {PARENT}"], [f"R87\0{UNIT}\0{NEW_UNIT}"]),                    # not git's three digits
+    ([f"{CHILD} {PARENT}"], [f"R1000\0{UNIT}\0{NEW_UNIT}"]),                  # four digits
+    ([f"{CHILD} {PARENT}"], [f"R\0{UNIT}\0{NEW_UNIT}"]),                      # no score
+    ([f"{CHILD} {PARENT}"], [f"r100\0{UNIT}\0{NEW_UNIT}"]),                   # lower-case letter
+    ([f"{CHILD} {PARENT}"], [f"M\0{NEW_UNIT}"]),                               # an unknown status letter (modify)
+    ([f"{CHILD} {PARENT}"], [f"X100\0{UNIT}\0{NEW_UNIT}"]),                   # an unknown status letter
+    ([f"{CHILD} {PARENT}"], [f"R100\0{UNIT}"]),                                # a missing field
+    ([f"{CHILD} {PARENT}"], [f"R100\0{UNIT}\0{NEW_UNIT}\0extra"]),             # an extra field
+    ([f"{CHILD} {PARENT}"], [f"R100\0\0{NEW_UNIT}"]),                          # an empty path
     ([f"{CHILD} {PARENT}"], [""]),                                             # an empty record
-    ([], [f"R100\t{UNIT}\t{NEW_UNIT}"]),                                      # rev-list printed nothing
-    ([f"{CHILD} {PARENT}", f"{CHILD} {PARENT}"], [f"R100\t{UNIT}\t{NEW_UNIT}"]),  # rev-list printed two lines
-    ([f"{PARENT} {CHILD}"], [f"R100\t{UNIT}\t{NEW_UNIT}"]),                   # rev-list's record of another commit (order)
-    ([f"{CHILD} abc"], [f"R100\t{UNIT}\t{NEW_UNIT}"]),                        # a parent that is not a full sha
+    ([], [f"R100\0{UNIT}\0{NEW_UNIT}"]),                                      # rev-list printed nothing
+    ([f"{CHILD} {PARENT}", f"{CHILD} {PARENT}"], [f"R100\0{UNIT}\0{NEW_UNIT}"]),  # rev-list printed two lines
+    ([f"{PARENT} {CHILD}"], [f"R100\0{UNIT}\0{NEW_UNIT}"]),                   # rev-list's record of another commit (order)
+    ([f"{CHILD} abc"], [f"R100\0{UNIT}\0{NEW_UNIT}"]),                        # a parent that is not a full sha
 ], ids=["Rbogus", "R101", "R87", "R1000", "R-no-score", "lower-r", "M", "X100", "missing-field", "extra-field", "empty-path",
-        "quoted-path", "empty-record", "revlist-empty", "revlist-two-lines", "revlist-other-commit", "revlist-short-parent"])
+        "empty-record", "revlist-empty", "revlist-two-lines", "revlist-other-commit", "revlist-short-parent"])
 def test_renamed_from_refuses_any_other_record(monkeypatch, parents, diff):
     fake_git(monkeypatch, parents, diff)
     with pytest.raises(lint_accepted.ProvenanceError):
         lint_accepted.Baseline().renamed_from(CHILD, NEW_UNIT)
 
 
-@pytest.mark.parametrize("line, want", [
-    (f"R100\t{UNIT}\t{NEW_UNIT}", ("R", 100, UNIT, NEW_UNIT)),
-    (f"R000\t{UNIT}\t{NEW_UNIT}", ("R", 0, UNIT, NEW_UNIT)),
-    (f"C075\t{UNIT}\t{NEW_UNIT}", ("C", 75, UNIT, NEW_UNIT)),
-], ids=["R100", "R000", "C075"])
-def test_parse_name_status_accepted_forms(line, want):
-    assert lint_accepted.parse_name_status(line) == want
-
-
 def test_renamed_from_refuses_a_commit_that_is_not_a_full_sha(monkeypatch):
-    fake_git(monkeypatch, [f"{CHILD} {PARENT}"], [f"R100\t{UNIT}\t{NEW_UNIT}"])
+    fake_git(monkeypatch, [f"{CHILD} {PARENT}"], [f"R100\0{UNIT}\0{NEW_UNIT}"])
     with pytest.raises(lint_accepted.ProvenanceError):
         lint_accepted.Baseline().renamed_from("HEAD", NEW_UNIT)
 

@@ -259,3 +259,19 @@ def test_genuine_failed_section_still_recorded_after_header_check(tree, tmp_path
         mc = got[f"{TASK}-make-check.txt"]
         assert mc["exit"] == 2 and checksummary.passed(mc) is False, (collect, mc)
         assert checksummary.passed(got[f"{TASK}-make-hygiene.txt"]) and checksummary.passed(got[f"{TASK}-make-pc-check.txt"])
+
+
+def test_a_record_git_cannot_order_is_kept_with_a_gap(tree, monkeypatch):
+    """m7-toolfix20a: when git cannot say whether the retained record is the later one, it is kept and named, never replaced."""
+    tip, mid = git(tree, "rev-parse", "HEAD"), git(tree, "rev-parse", "HEAD~1")
+    for rev, jid, word in ((tip, "261213-090000-cccccc", "PASS"), (mid, "261213-100000-111111", "FAIL")):
+        rec, _ = make_plan(tree, rev, [jid, jid])
+        out = checksummary.record_gate(tree, TASK, job(jid, "K-home"), log_of(rec, "home", [("make check", word)]), rev, ["make check"],
+                                       header=gateplan.header(rec["plan"], TASK, "tip", rev, "home"))
+        if rev == tip:
+            def cannot_tell(*_a, **_k):
+                raise checksummary.gitrec.GitRecordError("git merge-base exited 128")
+            monkeypatch.setattr(checksummary, "is_ancestor", lambda *_a: True)       # the job's own HEAD test still answers
+            monkeypatch.setattr(checksummary.gitrec, "is_ancestor", cannot_tell)
+    assert any("GAP: kept" in str(why) and "exited 128" in str(why) for _c, _o, why in out), out
+    assert [o["rev"] for o in records(tree).values()] == [tip]

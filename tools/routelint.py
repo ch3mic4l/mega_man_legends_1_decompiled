@@ -62,6 +62,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import evidence  # noqa: E402
+import gitrec  # noqa: E402
 
 ADVISORY = "advisory: no finding is not proof; the reviewer and the gate decide"     # the first output line (m7-retrolint4fix3 brief)
 
@@ -290,12 +291,15 @@ def inside(root, f):
 def rev_blob(root, rev, f):
     """The bytes of `f` at commit `rev` (`git cat-file`), or an OSError: a symlink there is never followed, like `inside()`."""
     r = subprocess.run(["git", "ls-tree", "-z", rev, "--", f], cwd=root, capture_output=True)
-    mode, _, rest = r.stdout.partition(b" ")
-    if r.returncode != 0 or not rest:
+    try:
+        entries = gitrec.tree_entries(r.stdout)
+    except gitrec.GitRecordError as e:
+        raise OSError(f"{f} in {rev}: {e}") from e
+    if r.returncode != 0 or not entries:
         raise OSError(f"{f} is not in {rev}")
-    if mode != b"100644" and mode != b"100755":
-        raise OSError(f"{f} is not a regular file in {rev} (mode {mode.decode()})")
-    blob = rest.split(b"\t", 1)[0].split()[-1].decode()
+    mode, _kind, blob, _path = entries[0]
+    if mode not in ("100644", "100755"):
+        raise OSError(f"{f} is not a regular file in {rev} (mode {mode})")
     return subprocess.run(["git", "cat-file", "blob", blob], cwd=root, capture_output=True, check=True).stdout
 
 
@@ -370,7 +374,7 @@ def range_check(root, report, base, head):
         return p.stdout.strip() if p.returncode == 0 else None
 
     def ancestor(a, b):
-        return subprocess.run(["git", "merge-base", "--is-ancestor", a, b], cwd=root, capture_output=True).returncode == 0
+        return gitrec.known_ancestor(root, a, b, "routelint")
     rbase, rtip, lbase = rev(got[0]), rev(got[1]), rev(base)
     lhead = rev(head) if head else None
     if None in (rbase, rtip, lbase) or (head and not lhead):
