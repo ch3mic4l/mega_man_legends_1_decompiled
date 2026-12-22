@@ -1,16 +1,17 @@
 #ifndef PC_GPU_VK_H
 #define PC_GPU_VK_H
 
-/* The Vulkan GPU of the 2.0 renderer, first stage (docs/design-2.0/renderer-plan.md, R1): a second consumer of the word
+/* The Vulkan GPU of the 2.0 renderer (docs/design-2.0/renderer-plan.md, R1): a second consumer of the word
  * stream the software GPU takes (gpu_soft.h), drawing into a VRAM image `scale` times larger (1024 N x 512 N). It runs
  * offscreen: nothing presents it and no player option selects it yet; gpu_soft stays the game's renderer and the
  * default. Built only with MML_VK (vk_device.h). Not game-facing.
  *
- * What it draws today: GP0(02h) fills, GP0(A0h) uploads, and opaque polygons (20h..3Fh) and rectangles (60h..7Fh),
- * flat, Gouraud and textured (4-bit, 8-bit and 15-bit, raw or modulated), with the draw area, the drawing offset, the
- * hardware's size limit, the rectangle flips and "set mask while drawing". Decoded and counted but not yet drawn as the
- * PS1 does: the semi-transparency modes (a semi-transparent primitive is drawn opaque), "check mask before draw",
- * dithering, the texture window, lines (40h..5Fh, skipped), VRAM-to-VRAM copies (80h, skipped) and the
+ * What it draws today: GP0(02h) fills, GP0(A0h) uploads, and polygons (20h..3Fh) and rectangles (60h..7Fh),
+ * flat, Gouraud and textured (4-bit, 8-bit and 15-bit, raw or modulated), opaque or in the four semi-transparency modes
+ * (a texel's bit 15 choosing per pixel), with the draw area, the drawing offset, the hardware's size limit, the rectangle
+ * flips and both mask settings ("set mask while drawing", "check mask before draw"; the upload honours them too). At
+ * scale 1 a flat primitive's blend is the software GPU's to the bit. Decoded and counted but not yet drawn as the PS1
+ * does: dithering, the texture window, lines (40h..5Fh, skipped), VRAM-to-VRAM copies (80h, skipped) and the
  * GP0(C0h) port read (gpu_vk_read_vram is the readback). The comparison harness (src/pc/gpuvk/) measures each class
  * against gpu_soft. */
 #ifdef MML_VK
@@ -66,7 +67,7 @@ typedef struct {
     u32 dropped_size;   /* beyond the hardware's size limit, as gpu_soft counts them */
     u32 skipped;        /* lines and VRAM-to-VRAM copies: decoded, not drawn yet */
     u32 submits;        /* command buffers sent to the device */
-    u32 tex_syncs;      /* copies of drawn pixels into the texture copy of VRAM */
+    u32 tex_syncs;      /* copies of drawn pixels into the texture copy of VRAM (for a texture, or for a blend or mask test) */
 } GpuVkStats;
 
 void gpu_vk_stats(GpuVkStats *out);

@@ -1,8 +1,9 @@
-# 2.0 renderer: the work plan (after m7-vkbase1)
+# 2.0 renderer: the work plan (after m7-vkbase1 and m7-vkcore20a)
 
 This note follows the approved study [renderer.md](renderer.md) (R1: Vulkan renderer with a scaled VRAM; R2: precise
-vertices and depth). It records what the first stage (task m7-vkbase1) built, how the two renderers are compared, and the
-rest of R1 and R2 cut into tasks of at most one coder-day. It decides nothing new for the player: every 2.0 feature
+vertices and depth). It records what the first stage (task m7-vkbase1) built, what m7-vkcore20a added (rows V1 to V3: the
+measured baseline, the semi-transparency modes, the mask test), how the two renderers are compared, and the rest of R1 and
+R2 cut into tasks of at most one coder-day. It decides nothing new for the player: every 2.0 feature
 stays an option, off by default, and the software renderer stays the default until the user says otherwise.
 
 ## Build ground (done in m7-vkbase1)
@@ -28,20 +29,31 @@ image and on every desktop with a GPU driver). **Windows (MinGW):** the same hea
 headers; the generator passes the same flags. The job image has MinGW and `make win` runs there, but no job has yet
 compiled the renderer's own files with `MML_VK=1` from a fresh configure, and nothing has run on the Windows PC: task V13.
 
-## What the first stage draws
+## What the renderer draws today
 
 `src/pc/gpu/vk/gpu_vk.c` is a second consumer of the GP0/GP1 word stream (`gpu_vk_sink()`, the same `GpuPrimSink` the
 software GPU implements). It is offscreen: no window, no presenter, nothing a player can select.
 
-- **VRAM:** an RGBA8 image of 1024 N x 512 N (N = 1..8), a second image of the same size that textures and palettes are
-  sampled from (a primitive cannot read the image it draws into; the pixels drawn since the last copy are copied before a
-  textured primitive that needs them), and a 1024 x 512 staging image for uploads and readbacks.
-- **Drawn:** fills (GP0 02h), uploads (GP0 A0h, with "set mask"), opaque flat, Gouraud and textured triangles, quads and
-  rectangles (4-bit, 8-bit and 15-bit textures, raw and modulated, texel 0 transparent, rectangle flips), the draw area,
-  the drawing offset with its 11-bit wrap, the hardware's size limit, "set mask while drawing".
+- **VRAM:** an RGBA8 image of 1024 N x 512 N (N = 1..8), a second image of the same size that textures, palettes and old
+  pixels are read from (a primitive cannot read the image it draws into; the pixels drawn since the last copy are copied
+  before a primitive that needs them: a textured one, a semi-transparent one, one drawn under "check mask before
+  draw"), and a 1024 x 512 staging image for uploads and readbacks.
+- **Drawn:** fills (GP0 02h), uploads (GP0 A0h, with both mask settings), flat, Gouraud and textured triangles, quads and
+  rectangles (4-bit, 8-bit and 15-bit textures, raw and modulated, texel 0 transparent, rectangle flips), opaque or in
+  the four semi-transparency modes (V2), the draw area, the drawing offset with its 11-bit wrap, the hardware's size
+  limit, "set mask while drawing" and "check mask before draw" (V3).
+- **Blending is in the fragment shader, not in the pipeline (V2's choice).** A blended or mask-tested pixel reads the old
+  pixel with `texelFetch` from the copy image and computes the PS1's 5-bit arithmetic itself (B/2+F/2, B+F, B-F, B+F/4,
+  the texel's bit 15 choosing per pixel, the software renderer's rule R15 for a modulated texel). The pipeline has no
+  blend state, so no `blend.c` was needed. The cost is a copy of the pixels drawn since the last copy before each such primitive that touches them
+  (V14 reduces it); a primitive that overlaps itself is not a case the PS1's polygons and rectangles have.
+- **Two rules of the software renderer are in the shader at N = 1** (they count PS1 pixels along a row, so they mean
+  nothing above): R10, a textured Gouraud polygon without dither takes its colour once per two pixels, counted from the
+  first pixel of its row inside the draw area; and R15's lone last pixel of a span of odd length. The shader gets the
+  triangle's three vertices and the draw area's columns for this and solves the row's first and last pixel itself.
 - **Readback:** `gpu_vk_read_vram` returns PS1 16-bit pixels (at N > 1 the top-left sample of each PS1 pixel).
-- **Not yet as the PS1 does** (each is a task below): the four semi-transparency modes (drawn opaque today), "check mask
-  before draw", dithering, the texture window, lines, VRAM-to-VRAM copies, the GP0 C0h port read.
+- **Not yet as the PS1 does** (each is a task below): dithering, the texture window, lines, VRAM-to-VRAM copies, the
+  GP0 C0h port read.
 - **Device choice** (`vk_device.c`): every device with a graphics queue and the needed format features is a candidate;
   a discrete GPU is preferred, then integrated, virtual, other, CPU. `MML_VK_DEVICE` (an index or a part of the name)
   overrides it.
@@ -58,62 +70,108 @@ polygon) depend on the GPU's interpolation.
 `pc_gpusoft --export-scenes DIR` writes) through `gpu_soft` and `gpu_vk` side by side. After every command that draws
 (02h, 20h to 9Fh, the end of an A0h upload) it reads both VRAMs back and counts the pixels that differ, then copies the
 software result over the differing rectangle of the Vulkan VRAM, so one difference is charged to the primitive that
-made it and not to everything drawn after it. The table has one row per GP0 opcode, split into primitives the stage
-claims to draw ("in scope") and ones it does not yet (semi-transparent, dithered, texture window, mask check, lines,
-copies), with primitives, pixels touched, pixels differing, the largest channel difference in 5-bit steps, and the
-worst primitive.
+made it and not to everything drawn after it. The table has one row per GP0 opcode, split into primitives the renderer
+claims to draw ("in scope") and ones it does not yet (dithered, texture window, lines, copies), with primitives, pixels
+touched, pixels differing, the largest channel difference in 5-bit steps, and the pixels whose mask bit differs, that
+are far and that are steep (below).
 
 It needs no GPU: any Vulkan driver will do, and `make pc-vk-test VK_SWDRIVER=1` brings its own CPU driver. A capture
 of the game holds game graphics, so a capture run is a home job and its capture never leaves home; the synthetic scenes
 are ours and run anywhere.
 
-### Proposed tolerance
+### Tolerance
 
-The numbers are provisional until V1 sets them per class from the measured table below; the form is what is proposed:
+Set by V1 (m7-vkcore20a) from the measured tables below; the numbers are the `TOL_*` constants of `src/pc/gpuvk/vkcmp.c`.
+Every row of the table (one GP0 code) is judged by itself.
 
 | Class | Tolerance | Reason |
 |---|---|---|
-| Fills, uploads, flat untextured polygons, every rectangle | 0 pixels | No interpolation is involved: coverage follows the same top-left rule at pixel centres, colours and texels are computed in integers. A difference here is a bug |
-| Gouraud and textured polygons | at most 6 % of the primitive class's touched pixels may differ, and a differing pixel's colour by at most 1 step of 5 bits per channel for Gouraud; textured: the pixel must equal a texel at most one texel away | `gpu_soft` interpolates in fixed point with the rounding fitted to PCSX-Redux (its rules R9, R10); a GPU interpolates in floating point with barycentric weights. The two agree except where a value falls on a rounding boundary, which is a thin band of pixels, and there by one step |
+| Exact: fills, uploads, flat untextured polygons, every rectangle; opaque, semi-transparent or under the mask test | 0 pixels | No interpolation is involved: coverage follows the same top-left rule at pixel centres, and colours, texels and the four blends are computed in integers. A difference here is a bug |
+| Gouraud polygons without a texture | every differing pixel near: the mask bit equal, each 5-bit channel at most 1 step away; at most 15 permille of the row's touched pixels, plus 8 pixels | `gpu_soft` interpolates in fixed point with the rounding fitted to PCSX-Redux (its rules R9, R10); a GPU interpolates in floating point with barycentric weights. The two agree except where a value falls on a rounding boundary, and there by one step. Measured: at most 6.67 permille (a game capture), 2.01 in the synthetic scenes |
+| Textured polygons, one colour | every differing pixel near: equal to the pixel the software renderer draws when every texture coordinate of the command is moved by -1, 0 or +1 (the texel-distance test: the command is drawn again eight times; a coordinate at 0 or 255 stays there); at most 30 permille, plus 8 pixels | the texture coordinate falls on the other side of a texel boundary: the pixel takes the neighbour texel, whose colour may be anything (step 31 is normal here, and so is a different mask bit). Measured: at most 13.63 permille |
+| Textured Gouraud polygons | the same test, the colour within 1 step of such a pixel; at most 30 permille, plus 8 pixels | both effects together. Measured: at most 7.53 permille |
+| Steep textured polygons | counted in their own column, not asked to be near; they count in the row's share | a polygon whose texture runs faster than 64 texels per pixel (in x or y, u or v, from its vertices): the smallest difference of position there is more than one texel, so "one texel away" cannot hold. Only synthetic scenes have them (41 pixels); no polygon of the two game captures is steep |
 | Coverage of polygon edges | 0 pixels for edges on integer vertices | Vulkan's rasterisation rule with 8 sub-pixel bits is exact for PS1 coordinates (integers up to 1023) |
+
+A pixel that is not near is **far**; no row may hold one. The share limits are about twice the largest measured share of
+their kind: they catch a rule that goes wrong (the first stage's textured Gouraud rows stood at 250 permille), not a
+rounding band that moves by a pixel on another driver.
 
 Why a tolerance at all, and not byte equality: the software renderer stays the reference and the default; the GPU
 renderer exists to draw at N > 1, where no byte equality can exist anyway. At N = 1 the comparison proves the rules
-(coverage, texture addressing, palette, modulation, mask) are the same; the tolerance covers only interpolation
-rounding. `--strict` makes the exit status 1 when an in-scope class is outside it.
+(coverage, texture addressing, palette, modulation, blending, mask) are the same; the tolerance covers only interpolation
+rounding. `--strict` makes the exit status 1 when an in-scope row is outside it.
+
+### Why textured Gouraud polygons differed (V1)
+
+The first stage measured 34h at 256.45 and 3Ch at 249.57 permille (m7-vkbase1, tip `094507d115`, MJS
+261221-164941-a6df9b), and asked whether texture-coordinate rounding was the cause. It was not: the texels were right
+and the colour was wrong by one step. The software renderer's rule R10 gives a textured Gouraud polygon without dither
+its colour **once per two pixels**, counted from the first pixel of the row inside the draw area; the first stage's
+shader interpolated a colour for every pixel, so about every second pixel of a row with a colour gradient was one
+5-bit step off. The shader now follows the rule at N = 1 (above, "Two rules of the software renderer"), and the two rows
+stand at 7.53 and 6.81 permille, the same band as the flat textured rows: what is left is texel-boundary rounding.
 
 ### Measured
 
-m7-vkbase1, tip `094507d115`, MJS 261221-164941-a6df9b: N = 1, the 104 synthetic scenes of `pc_gpusoft`, Mesa's CPU driver
-(llvmpipe). In scope; "permille" is the share of the touched pixels that differ, "step" the largest channel difference in
-5-bit steps:
+m7-vkcore20a, revision `afc5580648`, MJS 261221-204610-a17110: N = 1, Mesa's CPU driver (llvmpipe, LLVM 20.1.2).
+"Permille" is the share of the touched pixels that differ, "step" the largest channel difference in 5-bit steps, "far"
+and "steep" as above. All three runs ended "inside the tolerance" under `--strict`.
 
-| Code | Class | Commands | With a difference | Pixels touched | Pixels differing | Permille | Step |
-|---|---|---|---|---|---|---|---|
-| 02h | fill | 1811 | 0 | 2678736 | 0 | 0.00 | 0 |
-| 20h | triangle, flat | 8219 | 0 | 90009 | 0 | 0.00 | 0 |
-| 25h | triangle, flat, raw texture | 261 | 58 | 147127 | 2005 | 13.63 | 31 |
-| 28h | quad, flat | 32 | 0 | 32244 | 0 | 0.00 | 0 |
-| 2Ch | quad, flat, texture | 240 | 41 | 374327 | 2198 | 5.87 | 31 |
-| 2Dh | quad, flat, raw texture | 301 | 81 | 354133 | 922 | 2.60 | 31 |
-| 30h | triangle, Gouraud | 484 | 44 | 86706 | 89 | 1.03 | 1 |
-| 34h | triangle, Gouraud, texture | 63 | 63 | 44469 | 11404 | 256.45 | 31 |
-| 38h | quad, Gouraud | 342 | 74 | 277022 | 265 | 0.96 | 1 |
-| 3Ch | quad, Gouraud, texture | 67 | 67 | 97436 | 24317 | 249.57 | 31 |
-| 60h to 7Dh | the 12 rectangle classes | 1219 | 0 | 327233 | 0 | 0.00 | 0 |
-| A0h | upload | 321 | 0 | 5799758 | 0 | 0.00 | 0 |
+**The 104 synthetic scenes of `pc_gpusoft`** (in scope):
 
-Exact classes: 11602 commands, 0 differing pixels. Interpolated classes together: 41200 of 1381220 touched pixels, 29.83
-permille.
+| Code | Class | Commands | With a difference | Pixels touched | Pixels differing | Permille | Step | Far | Steep |
+|---|---|---|---|---|---|---|---|---|---|
+| 02h | fill | 1811 | 0 | 2678736 | 0 | 0.00 | 0 | 0 | 0 |
+| 20h, 28h | triangle and quad, flat | 8251 | 0 | 122253 | 0 | 0.00 | 0 | 0 | 0 |
+| 22h, 2Ah | triangle and quad, flat, semi-transparent | 620 | 0 | 436439 | 0 | 0.00 | 0 | 0 | 0 |
+| 25h | triangle, flat, raw texture | 261 | 58 | 147127 | 2005 | 13.63 | 31 | 0 | 27 |
+| 2Ch | quad, flat, texture | 240 | 41 | 374327 | 2198 | 5.87 | 31 | 0 | 0 |
+| 2Dh | quad, flat, raw texture | 301 | 81 | 354133 | 922 | 2.60 | 31 | 0 | 14 |
+| 2Eh, 2Fh | quad, flat, texture and raw texture, semi-transparent | 66 | 0 | 170336 | 0 | 0.00 | 0 | 0 | 0 |
+| 30h | triangle, Gouraud | 484 | 44 | 86706 | 89 | 1.03 | 1 | 0 | 0 |
+| 32h | triangle, Gouraud, semi-transparent | 4 | 2 | 21929 | 44 | 2.01 | 1 | 0 | 0 |
+| 34h | triangle, Gouraud, texture | 63 | 18 | 44469 | 335 | 7.53 | 31 | 0 | 0 |
+| 38h | quad, Gouraud | 342 | 74 | 277022 | 265 | 0.96 | 1 | 0 | 0 |
+| 3Ah | quad, Gouraud, semi-transparent | 4 | 1 | 45483 | 1 | 0.02 | 1 | 0 | 0 |
+| 3Ch | quad, Gouraud, texture | 67 | 22 | 97436 | 664 | 6.81 | 31 | 0 | 0 |
+| 60h to 7Eh | the 20 rectangle classes, 8 of them semi-transparent | 1445 | 0 | 650175 | 0 | 0.00 | 0 | 0 | 0 |
+| A0h | upload | 323 | 0 | 5800526 | 0 | 0.00 | 0 | 0 | 0 |
 
-Two limits are open; both are V1's first work:
+Exact classes: 12450 commands, 0 differing pixels. Interpolated classes: 1832 commands, 6523 of 1618968 touched pixels
+differ, 4.03 permille; 0 far pixels, 41 on steep polygons; largest Gouraud step 1; no row outside. The mask bit differs
+on 2 pixels (25h: a neighbour texel with another bit 15, inside the texel-distance test).
 
-- **Textured Gouraud polygons are outside the proposed 6 %.** 34h and 3Ch differ in about a quarter of their pixels. The
-  harness judges the interpolated classes as one sum, so `--strict` passes all the same. The cause is not known.
-- **The texel distance is not tested.** The table above asks that a differing textured pixel equal a texel at most one
-  texel away; the harness only counts the pixel and its colour step.
+**Title screen** (one frame of the game, captured in the job with `pc_game --dump-gpu-at`; the capture stayed in the job):
 
-No game capture has been measured, only the synthetic scenes.
+| Code | Class | Commands | With a difference | Pixels touched | Pixels differing | Permille | Step | Far | Steep |
+|---|---|---|---|---|---|---|---|---|---|
+| 02h | fill | 12 | 0 | 560024 | 0 | 0.00 | 0 | 0 | 0 |
+| 2Ch | quad, flat, texture | 40 | 8 | 532864 | 16 | 0.03 | 19 | 0 | 0 |
+| 38h | quad, Gouraud | 8 | 4 | 192000 | 1280 | 6.67 | 1 | 0 | 0 |
+| 3Ah | quad, Gouraud, semi-transparent | 8 | 0 | 40744 | 0 | 0.00 | 0 | 0 | 0 |
+| A0h | upload | 17 | 0 | 279422 | 0 | 0.00 | 0 | 0 | 0 |
+
+Interpolated classes: 1296 of 765608 touched pixels, 1.69 permille; nothing out of scope in the frame. The mask bit differs on
+the 16 pixels of 2Ch (a neighbour texel with another bit 15; none is far).
+
+**First stage** (one frame in play, the same way):
+
+| Code | Class | Commands | With a difference | Pixels touched | Pixels differing | Permille | Step | Far | Steep |
+|---|---|---|---|---|---|---|---|---|---|
+| 02h | fill | 12 | 0 | 527472 | 0 | 0.00 | 0 | 0 | 0 |
+| 24h | triangle, flat, texture | 912 | 8 | 6069 | 8 | 1.32 | 1 | 0 | 0 |
+| 2Ah | quad, flat, semi-transparent | 8 | 0 | 23328 | 0 | 0.00 | 0 | 0 | 0 |
+| 2Ch | quad, flat, texture | 2626 | 390 | 655496 | 1734 | 2.65 | 14 | 0 | 0 |
+| 2Eh | quad, flat, texture, semi-transparent | 144 | 0 | 8200 | 0 | 0.00 | 0 | 0 | 0 |
+| 38h | quad, Gouraud | 8 | 0 | 256 | 0 | 0.00 | 0 | 0 | 0 |
+| A0h | upload | 17 | 0 | 377217 | 0 | 0.00 | 0 | 0 | 0 |
+
+Interpolated classes: 1742 of 670021 touched pixels, 2.60 permille; nothing out of scope in the frame.
+
+Limits of these figures: one driver (llvmpipe), one frame of each of two scenes, N = 1 only. A hardware driver may move
+the rounding bands (V8 measures the user's machine); the game's dithered and windowed primitives, lines and copies did
+not occur in the two frames and are out of scope until V4 to V6.
 
 **Negative control:** `make pc-vk-test` runs the harness a second time with `--wrong-pixel 20`: one bit of one pixel is
 flipped in the Vulkan VRAM after a flat triangle. That run must count exactly 1 differing pixel in the exact classes and
@@ -141,7 +199,7 @@ For FSR 2.3 / 3.1 (study U2) and for 60 FPS drawing by interpolation (GPU-Q5b: t
    "decode, then draw"; V10 makes the list outlive the frame. Game code never sees it: game logic, ordering tables and
    `ps1ram` are untouched, and with the option off nothing is kept.
 5. **Jitter.** FSR 2/3 needs a sub-pixel offset per presented frame: a planned addition of the upscaler work (U2). Today the push
-   constants hold only `scale` and `uv_round`; the jitter adds an offset pair there, applied to 3D primitives only.
+   constants hold `scale`, `uv_round` and the draw area's two columns; the jitter adds an offset pair there, applied to 3D primitives only.
 6. **Motion vectors** come from R2's table (the same vertex key in two consecutive frames gives the screen motion);
    primitives without a record get zero motion. R1 only has to keep the key with the vertex (item 4).
 7. **No Vulkan handle is hidden.** `VkDev` exposes instance, physical device, device, queue and family: AMD's kit is
@@ -160,9 +218,9 @@ their owned files do not overlap. All renderer code stays under `src/pc/gpu/vk/`
 
 | Id | Task | Owns | Needs | Done when |
 |---|---|---|---|---|
-| V1 | Measured baseline: run the harness on the synthetic scenes and on two game captures (title, first stage) at N = 1, fix what the exact classes show, set the tolerance numbers | `src/pc/gpu/vk/gpu_vk.c`, `shaders/prim.*`, `src/pc/gpuvk/vkcmp.c`, this note | m7-vkbase1 | exact classes at 0; table and final numbers in this note; `make pc-vk-test` strict in a job |
-| V2 | Semi-transparency, the four modes (B/2+F/2, B+F, B-F, B+F/4), with the texture's bit 15 choosing per texel | `src/pc/gpu/vk/blend.c` (new), `shaders/prim.frag`, pipeline table in `gpu_vk.c` | V1 | modes are exact at N = 1 for flat primitives (integer maths: mode 0 and 3 need the destination in the shader, so the draw reads the copy image or uses a two-pass form; the task picks and measures) |
-| V3 | Mask bit: "check mask before draw" (GP0 E6h bit 1) | `shaders/prim.frag`, `gpu_vk.c` (state only) | V2 (shares the destination read) | the mask scenes of `pc_gpusoft` equal |
+| V1 (done, m7-vkcore20a) | Measured baseline: run the harness on the synthetic scenes and on two game captures (title, first stage) at N = 1, fix what the exact classes show, set the tolerance numbers | `src/pc/gpu/vk/gpu_vk.c`, `shaders/prim.*`, `src/pc/gpuvk/vkcmp.c`, this note | m7-vkbase1 | exact classes at 0; table and final numbers in this note; `make pc-vk-test` strict in a job |
+| V2 (done, m7-vkcore20a) | Semi-transparency, the four modes (B/2+F/2, B+F, B-F, B+F/4), with the texture's bit 15 choosing per texel | `shaders/prim.frag`, `gpu_vk.c` (no `blend.c`: the destination read was picked) | V1 | modes are exact at N = 1 for flat primitives (integer maths: mode 0 and 3 need the destination in the shader, so the draw reads the copy image or uses a two-pass form; the task picks and measures) |
+| V3 (done, m7-vkcore20a) | Mask bit: "check mask before draw" (GP0 E6h bit 1) | `shaders/prim.frag`, `gpu_vk.c` (state only) | V2 (shares the destination read) | the mask scenes of `pc_gpusoft` equal |
 | V4 | Dithering (the 4x4 table, Gouraud and modulated-texture polygons only; at N > 1 an option decides between the PS1 pattern per PS1 pixel and none) | `shaders/prim.frag`, `src/pc/gpu/vk/dither.h` (new) | V1 | dithered classes inside the tolerance at N = 1 |
 | V5 | Texture window (GP0 E2h) | `shaders/prim.frag`, `gpu_vk.c` (state only) | V1 | window scenes equal |
 | V6 | Lines (40h to 5Fh, polylines) and VRAM-to-VRAM copy (80h), GP0 C0h port read | `src/pc/gpu/vk/lines.c`, `src/pc/gpu/vk/copy.c` (new) | V1 | the harness has no "skipped" row |
@@ -188,10 +246,10 @@ their owned files do not overlap. All renderer code stays under `src/pc/gpu/vk/`
 
 ### Order and what can run in parallel
 
-1. **V1** first and alone (it may still move the shared files).
-2. Then three lanes at once: **V2 then V3** (blend and mask, the fragment shader's destination read); **V7 then V8**
+1. **V1, V2 and V3** are done (m7-vkcore20a).
+2. Then three lanes at once: **V4, V5 and V6** (below); **V7 then V8**
    (presenter and switch: own files); **P1** (GTE record: own files). **V4, V5 and V6** each touch `prim.frag` or new
-   files of their own: one coder takes them one after the other, after V3, so that `prim.frag` has one owner at a time.
+   files of their own: one coder takes them one after the other, so that `prim.frag` has one owner at a time.
 3. After V8: **V9**, **V10** and **V13** by different coders (V9 owns `gpu_vk.c` then; V10 only the batcher part, so
    V10 starts when V9's upload work has merged); **P2** follows P1 and V8.
 4. Then **V11, V12, V14** and **P3 to P6** in their "Needs" order. The flicker fixes (study F1, F2) and the upscalers
@@ -202,7 +260,8 @@ claim, and the orchestrator does not run two such tasks at once.
 
 ## State of the first stage
 
-Written by m7-vkbase1; the task's report has the job numbers.
+Written by m7-vkbase1, brought up to date by m7-vkcore20a; the job numbers are under "Measured".
 
 - Build ground: done as described above.
-- Renderer and harness: written, compiled and linked on Linux; the table and its open limits are under "Measured" above.
+- Renderer and harness: written, compiled and linked on Linux; V1 to V3 done; the tolerance, the tables and their limits are under
+  "Tolerance" and "Measured" above.

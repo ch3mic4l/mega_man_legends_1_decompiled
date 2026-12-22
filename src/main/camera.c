@@ -1223,6 +1223,11 @@ s32 Camera_get_shot_pitch(void) {
     s32 v;
     s32 one;
 
+#ifdef VERSION_PC
+    if (PC_HOOK(shot_pitch, &v)) { /* 2.0 aim: the shot takes the 2.0 pitch, the aim camera up or not (include/pc_hooks.h) */
+        return v;
+    }
+#endif
     one = 1;
     if (Camera_shot_pitch_enabled[0] != 0) {
         v = D_800A396C[0];

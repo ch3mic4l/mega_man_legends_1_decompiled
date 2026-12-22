@@ -639,6 +639,7 @@ int main(int argc, char **argv) {
     test_gamepad();
     test_base_pad(&pa);
     test_actions(&pa);
+    test_aim(&pa);
     test_extra_device();
     test_multi_pad();
     test_unplug();
