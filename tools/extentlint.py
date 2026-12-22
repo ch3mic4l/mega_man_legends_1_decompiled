@@ -1008,6 +1008,9 @@ def read_names(chunk, is_type=lambda word: False, param=False):
             return {}
     elif not rest.startswith(("*", "(")):
         rest = words.pop() + rest
+    elif re.match(r"\((?!\s*\*)", rest) and not (words[-1] in C_SCALARS or words[-1] in KNOWN_TYPES or words[-2] in ("struct", "union", "enum")
+                                                 or set(words[:-1]) <= {*QUALS, "typedef"}):
+        rest = words.pop() + rest                               # `void Fn(u8 *)` declares Fn, not a `u8`
     words = [w for w in words if w == "extern" or w not in QUALS and w not in ("inline", "__inline", "__inline__", "__extension__", "typedef")]
     if not words:
         return {}

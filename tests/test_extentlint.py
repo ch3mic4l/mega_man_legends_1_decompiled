@@ -983,6 +983,23 @@ def test_every_definition_of_a_type_counts_and_a_header_that_was_not_seen_settle
         assert any("the byte buffer mark names `p`" in h for h in lint(member % top)), top
 
 
+@pytest.mark.parametrize("chunk,name,shown", [
+    ("void Fn(u8 *)", "Fn", "?"), ("s32 Fn(u8 *obj, u8 *pl)", "Fn", "?"), ("u16 *Fn(u8 *)", "Fn", "?"), ("void (*Fn)(u8 *)", "Fn", "?"),
+    ("u8 (x)", "x", "u8"), ("unsigned int (x)", "x", "unsigned int"), ("const Rec (x)", "x", "Rec"), ("struct Rec (x)", "x", "struct Rec"),
+    ("unsigned char uint8", "uint8", "unsigned char"), ("const Rec (*x)[4]", "x", "?"),
+])
+def test_a_declaration_names_what_it_declares(chunk, name, shown):
+    """`typedef void Fn(u8 *);` once gave `u8` a definition that could not be read, so no byte was proven any more."""
+    assert {n: str(d) for n, d in extentlint.read_names(chunk, lambda word: True).items()} == {name: shown}
+
+
+def test_the_plain_types_of_the_real_headers_are_proven():
+    types = extentlint.SourceTypes("")
+    assert {t: types.plain(t) for t in ("u8", "s8", "uint8", "u16", "s32", "uint32")} == {
+        "u8": "byte", "s8": "byte", "uint8": "byte", "u16": "scalar", "s32": "scalar", "uint32": "scalar"}
+    assert [types.plain(t) for t in ("StgRec", "SVECTOR", "PL_WORK")] == [None] * 3
+
+
 # 200 declarations made from a fixed seed. The expected answer comes from the pieces a declaration is made of (this table), never from the tool.
 MADE_TYPES = [          # (spelling, "byte" / "scalar" / None for a record or anything unknown)
     ("u8", "byte"), ("s8", "byte"), ("char", "byte"), ("unsigned char", "byte"), ("uint8_t", "byte"), ("Byte_t", "byte"), ("Cell_t", "byte"),
