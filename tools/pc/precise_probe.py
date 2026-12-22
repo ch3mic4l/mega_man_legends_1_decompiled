@@ -74,7 +74,7 @@ for i, signature in enumerate(("Effect_draw_queued_sprites(void)", "Effect_draw_
     after(world if i == 2 else model, f"void {signature} {{", f"    p5_calls[{i}]++;", 2 if i == 0 else 1)
 for i, store in enumerate(("probe_copy(rec+16, rec+8); probe_copy(rec+24, rec+32);",
                            "probe_copy(&rec->z, &rec->xy); probe_copy(&rec->radius, &rec->flags);")):
-    patch(model, re.escape(store) + r"(\s+)PC_HOOK\(precise_splice, rec\);",
+    patch(model, re.escape(store) + r"([^\n]*\n *)PC_HOOK\(precise_splice, rec\);",
           store + rf"\1p5_packets[{i}]++; if (p5_fault != {i}) PC_HOOK(precise_splice, rec);")
 patch(world, re.escape("PC_HOOK(precise_reflect, prim, &screen[2]);"),
       "p5_packets[2]++; PC_HOOK(precise_reflect, prim, &screen[p5_fault == 2 ? 1 : 2]);")
