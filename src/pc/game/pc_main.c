@@ -379,7 +379,7 @@ static void on_frames_reached(void) {
     exit(failed ? 1 : 0);
 }
 
-extern u32 D_80098934;  /* the address of the display buffer being filled (src/main/game.c) */
+extern u32 D_80098934[];  /* the address of the display buffer being filled (src/main/game.c) */
 
 static void close_flicker_log(void) {
     if (pc_flickcap_stop() != 0) {
@@ -837,25 +837,61 @@ static int plan_card(uint32_t slot, const CardOpt *o, int is_default, int player
     return pc_cardhost_plan_player(slot, path, o->scratch, err, err_size);
 }
 
-static int flicker_name = -1;     /* which of ram_names is the --flicker-log file */
+/* Every file the run can write: the run's own outputs [0, nouts), then the cards' files, then the picture files (check_outputs adds those). With a
+ * suffix, an entry is the stem of files numbered as the run goes (stem + number + suffix). */
+#define OUT_OWN (PC_RAMHASH_NAMES + 7)
+static PcOutName out_name[OUT_OWN + PC_CARDHOST_NAMES + PC_FRONTEND_MAX_DUMPS + 1];
+static const char *out_option[OUT_OWN], *out_suffix[OUT_OWN];
+static int nouts;
 
-/* The cards' file names (as the cards' directories are now) joined to the run's own results in `avoid` (the RAM writer's, then the WAV's, its
- * last `nwav` names), and every output of the run checked against them: no output may be a file of a memory card, and the picture destinations
- * are checked together with them. Returns the count of names in `avoid`, or -1 after reporting a setup error. */
-static int check_outputs(const PcFrontendOptions *fe_opts, const PcOutName *ram_names, int nram_names, int nwav, PcOutName *avoid,
-                         char *err, size_t err_size) {
-    int navoid = nram_names + pc_cardhost_reserved(avoid + nram_names, PC_CARDHOST_NAMES), k;
+/* One more output, only looked at (wav_out.h: the rule of the RAM writer's files): FILE, or FILE + number + `suffix`. 0, or -1 after
+ * reporting a setup error. */
+static int add_output(const char *option, const char *file, const char *suffix) {
+    char err[512];
 
-    for (k = 0; k < nram_names; k++) {
-        if (pc_out_name_listed(ram_names[k].path, ram_names[k].real, avoid + nram_names, navoid - nram_names)) {
-            setup_error(k == flicker_name ? "--flicker-log" : k < nram_names - nwav ? "--ramhash/--ramlines" : "--audio-wav",
-                        "an output of the run is a file of a memory card (its image, temporary file or lock)");
+    if (pc_wav_resolve(PC_DATA_ROOT, file, &out_name[nouts], err, sizeof(err)) != 0) {
+        setup_error(option, err);
+        return -1;
+    }
+    out_option[nouts] = option;
+    out_suffix[nouts++] = suffix;
+    return 0;
+}
+
+static int same_output(int own, int other) {
+    if (out_suffix[own] != NULL) {
+        return pc_out_name_numbered(&out_name[other], &out_name[own], out_suffix[own]);
+    }
+    if (other < nouts && out_suffix[other] != NULL) {
+        return pc_out_name_numbered(&out_name[own], &out_name[other], out_suffix[other]);
+    }
+    return pc_out_name_same(&out_name[own], &out_name[other]);
+}
+
+/* The one place that compares the run's outputs, each pair by its resolved place, before any is opened (the cards' files as their directories
+ * are now). Returns the count of names a picture file may not be, or -1 after reporting a setup error. */
+static int check_outputs(const PcFrontendOptions *fe_opts, char *err, size_t err_size) {
+    int navoid = nouts + pc_cardhost_reserved(out_name + nouts, PC_CARDHOST_NAMES), total = navoid, i, k;
+
+    if (pc_frontend_check(fe_opts, PC_DATA_ROOT, out_name, navoid, err, err_size) != 0) {
+        setup_error("the picture", err);
+        return -1;
+    }
+    for (k = 0; k < fe_opts->ndumps + (fe_opts->perf_file != NULL); k++) {
+        if (pc_wav_resolve(PC_DATA_ROOT, k < fe_opts->ndumps ? fe_opts->dump_file[k] : fe_opts->perf_file, &out_name[total++], err, err_size) != 0) {
+            setup_error("the picture", err);
             return -1;
         }
     }
-    if (pc_frontend_check(fe_opts, PC_DATA_ROOT, avoid, navoid, err, err_size) != 0) {
-        setup_error("the picture", err);
-        return -1;
+    for (i = 0; i < nouts; i++) {
+        for (k = i + 1; k < total; k++) {
+            if (same_output(i, k)) {
+                snprintf(err, err_size, "the file is also one of %s", k < nouts ? out_option[k] : k < navoid
+                         ? "a memory card (its image, temporary file or lock)" : "the picture files (--dump-*, --perf-log)");
+                setup_error(out_option[i], err);
+                return -1;
+            }
+        }
     }
     return navoid;
 }
@@ -932,9 +968,7 @@ int main(int argc, char **argv) {
     s16 save_pos_text[PC_SAVE_MAX][4];                       /* the --save-pos values, in order */
     int nsave_poses = 0;
     int save_car_text[PC_SAVE_MAX][2], nsave_cars = 0;       /* the --save-car values, in order */
-    PcOutName ram_names[PC_RAMHASH_NAMES + 2];                  /* the RAM writer's results, then the WAV's name, then the flicker log's */
-    PcOutName avoid[PC_RAMHASH_NAMES + 2 + PC_CARDHOST_NAMES];  /* those, then the cards' files: no output may be one */
-    int nram_names = 0, navoid, nwav = 0;
+    int navoid;                     /* how many of out_name a picture file may not be */
     const char *audio_wav = NULL;   /* --audio-wav FILE */
     const char *pad_phase_trace = NULL; /* --pad-phase-trace FILE (opt-in Redux pad-sample boundary, off by default) */
     int no_audio = 0;               /* --no-audio: no device with --window; without --audio-wav, the null sink */
@@ -944,7 +978,10 @@ int main(int argc, char **argv) {
     PcFrontendOptions fe_opts;
     const char *flicker_log = NULL, *flicker_passes = NULL;
     u32 flicker_first = 1, flicker_last = 0;
-    PcUserPaths user_paths;
+    int flicker_name = -1;          /* the flicker log's place in out_name */
+    const char *spu_snap_dir = NULL; /* --spu-snaps' DIR */
+    char out_file[PATH_MAX];
+    PcUserPaths user_paths = {0};
     PcUserConfig user_config;
     int show_timer = 0;
     int player = argc == 1, headless = 0, config_created = 0;
@@ -955,6 +992,7 @@ int main(int argc, char **argv) {
     PcLauncherRequest launcher_request = PC_LAUNCHER_AUTO;
 #endif
     CardOpt card[2] = {{NULL, 0, 0}, {NULL, 0, 0}};
+    int blank[2];                       /* a card with no 1.0 card and no 2.0 card yet: this start makes it, and says so */
 
 #if defined(PC_RELEASE) && !defined(_WIN32)
     if (dev_root_init(err, sizeof(err)) != 0) {
@@ -1100,6 +1138,7 @@ int main(int argc, char **argv) {
             if (pc_spu_snap_dir(PC_DATA_ROOT, argv[i + 2], err, sizeof(err)) != 0) {
                 return setup_error("--spu-snaps", err);
             }
+            spu_snap_dir = argv[i + 2];
             i += 2;
         } else if (strcmp(argv[i], "--audio-wav") == 0 && i + 1 < argc) {
             audio_wav = argv[++i];
@@ -1506,7 +1545,9 @@ int main(int argc, char **argv) {
 #ifndef _WIN32
             pc_desktop_file_icon(); /* the desktop icon on this program file in Files: silent, best effort */
 #endif
-            result = pc_launcher_run(&user_config, user_paths.config, err, sizeof(err));
+            result = pc_launcher_run(&user_config, user_paths.config,
+                                     (nsaves == 0 && !card[0].none && card[0].path == NULL ? 1u : 0u) |
+                                     (!card[1].none && card[1].path == NULL ? 2u : 0u), err, sizeof(err));
             if (result < 0) {
                 return setup_error("launcher", err);
             }
@@ -1559,12 +1600,22 @@ int main(int argc, char **argv) {
                         PLAYING_GUIDE); /* the root is an argument: a % in a clone's name is not a conversion */
                 return 2;
             }
+            if (pc_user_path_no_folder(user_config.disc)) {
+                snprintf(err, sizeof(err), "\"%.200s\" " PC_USER_NO_FOLDER, user_config.disc);
+                return setup_error("the disc image", err);
+            }
             cue = user_config.disc;
         }
         if (nsaves == 0 && !card[0].none && card[0].path == NULL) {
+            if (pc_user_card_unsure(&user_config, 0, err, sizeof(err))) {
+                return setup_error("memory card", err);
+            }
             card[0].path = user_config.card1[0] != 0 ? user_config.card1 : user_paths.card1;
         }
         if (user_config.card2 && !card[1].none && card[1].path == NULL) {
+            if (pc_user_card_unsure(&user_config, 1, err, sizeof(err))) {
+                return setup_error("memory card", err);
+            }
             card[1].path = user_config.card2_path[0] != 0 ? user_config.card2_path : user_paths.card2;
         }
         if (card[1].scratch && card[1].path == NULL) {
@@ -1652,30 +1703,35 @@ int main(int argc, char **argv) {
      * writer's results, the cards' files (image, temporary and lock of each; a scratch card's file too: it is never written but it is the
      * user's), then each dump destination against all of them and against each other. The cards are only looked at here (no directory, file
      * or lock is made before every input of the run is accepted). */
-    if (ramhash_file != NULL && pc_ramhash_names(PC_DATA_ROOT, ramhash_file, ramlines_file, ram_names, &nram_names, err, sizeof(err)) != 0) {
+    if (ramhash_file != NULL && pc_ramhash_names(PC_DATA_ROOT, ramhash_file, ramlines_file, out_name, &nouts, err, sizeof(err)) != 0) {
         return setup_error("--ramhash/--ramlines", err);
     }
-    if (audio_wav != NULL) {
-        /* the WAV's names, looked at and not created (wav_out.h: the rule of the RAM writer's files), then compared with the RAM writer's */
-        if (pc_wav_resolve(PC_DATA_ROOT, audio_wav, &ram_names[nram_names], err, sizeof(err)) != 0) {
-            return setup_error("--audio-wav", err);
-        }
-        if (pc_out_name_listed(ram_names[nram_names].path, ram_names[nram_names].real, ram_names, nram_names)) {
-            return setup_error("--audio-wav", "the WAV is a file of --ramhash/--ramlines");
-        }
-        nram_names++;
-        nwav = 1;
+    for (int k = 0; k < nouts; k++) {
+        out_option[k] = "--ramhash/--ramlines";
     }
-    if (flicker_log != NULL) {
-        /* the WAV's rule for the name (wav_out.h): looked at here, created once every input is accepted */
-        if (pc_wav_resolve(PC_DATA_ROOT, flicker_log, &ram_names[nram_names], err, sizeof(err)) != 0) {
-            return setup_error("--flicker-log", err);
+    flicker_name = nouts + (audio_wav != NULL);
+    if ((audio_wav != NULL && add_output("--audio-wav", audio_wav, NULL) != 0) ||
+        (flicker_log != NULL && add_output("--flicker-log", flicker_log, NULL) != 0) ||
+        (have_jev && jev.log != NULL && add_output("--jev-log", jev.log, NULL) != 0)) {
+        return 2;
+    }
+    if (have_jev && jev.log != NULL && jev.ram_n != 0) {
+        if (snprintf(out_file, sizeof(out_file), "%s.", jev.log) >= (int)sizeof(out_file) || add_output("--jev-ramdump", out_file, ".ram") != 0) {
+            return 2;
         }
-        if (pc_out_name_listed(ram_names[nram_names].path, ram_names[nram_names].real, ram_names, nram_names)) {
-            return setup_error("--flicker-log", "the log is a file of --ramhash/--ramlines/--audio-wav");
+    }
+    if (pc_spu_snap_wanted() && spu_snap_dir != NULL) {
+        if (snprintf(out_file, sizeof(out_file), "%s/snaps.txt", spu_snap_dir) >= (int)sizeof(out_file) || add_output("--spu-snaps", out_file, NULL) != 0 ||
+            snprintf(out_file, sizeof(out_file), "%s/spuram-", spu_snap_dir) >= (int)sizeof(out_file) || add_output("--spu-snaps", out_file, ".bin") != 0) {
+            return 2;
         }
-        flicker_name = nram_names++;
-        nwav++;
+    }
+    if (player) {       /* the user's own settings file, outside build/ as a rule: not confined */
+        snprintf(out_name[nouts].path, sizeof(out_name[nouts].path), "%s", user_paths.config);
+        if (realpath(user_paths.config, out_name[nouts].real) == NULL) {
+            snprintf(out_name[nouts].real, sizeof(out_name[nouts].real), "%s", user_paths.config);
+        }
+        out_option[nouts++] = "the player settings";
     }
     pc_card_reset();
     if (nsaves != 0) {
@@ -1693,25 +1749,23 @@ int main(int argc, char **argv) {
     if (plan_card(1, &card[1], 0, player, err, sizeof(err)) != 0) {
         return setup_error("--card2", err);
     }
-    memcpy(avoid, ram_names, (size_t)nram_names * sizeof(avoid[0]));
-    if (fe_opts.perf_file != NULL && have_jev) {
-        PcFrameTarget t[2];
-        const char *files[2] = {fe_opts.perf_file, jev.log};
-        int which;
-
-        if (pc_frametargets_check(t, 2, PC_DATA_ROOT, files, NULL, 0, &which, err, sizeof(err)) != 0) {
-            return setup_error("--perf-log/--jev-log", err);
-        }
-    }
-    navoid = check_outputs(&fe_opts, ram_names, nram_names, nwav, avoid, err, sizeof(err));
+    navoid = check_outputs(&fe_opts, err, sizeof(err));
     if (navoid < 0) {
         return 2;
+    }
+    for (i = 0; i < 2; i++) {
+        blank[i] = player && card[i].path != NULL && pc_cardhost_blank((uint32_t)i);
     }
     if (pc_cardhost_commit(err, sizeof(err)) != 0) {
         return setup_error("the memory cards", err);
     }
+    for (i = 0; i < 2; i++) {
+        if (blank[i]) {
+            printf("pc_game: card %d: there is no 1.0 card %s: made a new, empty 2.0 card beside that name\n", i + 1, card[i].path);
+        }
+    }
     /* the cards' directories are pinned now (made, locked, opened): the outputs once more, against the names as those directories are today */
-    navoid = check_outputs(&fe_opts, ram_names, nram_names, nwav, avoid, err, sizeof(err));
+    navoid = check_outputs(&fe_opts, err, sizeof(err));
     if (navoid < 0) {
         return 2;
     }
@@ -1730,13 +1784,13 @@ int main(int argc, char **argv) {
         pc_hooks_set_checkpoint(on_cd_finish);
     }
     if (pc_frontend_wanted(&fe_opts)) {
-        frontend = pc_frontend_start(&fe_opts, PC_DATA_ROOT, avoid, navoid, err, sizeof(err));
+        frontend = pc_frontend_start(&fe_opts, PC_DATA_ROOT, out_name, navoid, err, sizeof(err));
         if (frontend == NULL) {
             return setup_error("the picture", err);
         }
     }
     if (flicker_log != NULL) {
-        FILE *f = pc_out_open(ram_names[flicker_name].path, err, sizeof(err));
+        FILE *f = pc_out_open(out_name[flicker_name].path, err, sizeof(err));
 
         if (f == NULL) {
             return setup_error("--flicker-log", err);
@@ -1745,7 +1799,7 @@ int main(int argc, char **argv) {
             gpu_soft_reset();
             gpu_soft_install();
         }
-        if (pc_flickcap_start(f, &D_80098934, flicker_first, flicker_last, err, sizeof(err)) != 0) {
+        if (pc_flickcap_start(f, D_80098934, flicker_first, flicker_last, err, sizeof(err)) != 0) {
             fclose(f);
             return setup_error("--flicker-log", err);
         }

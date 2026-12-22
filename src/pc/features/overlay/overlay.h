@@ -4,11 +4,14 @@
 #include "common.h"
 #include "ps1ptr.h"
 
+#include <stddef.h>
+
 /* The overlay layer (docs/pc-port.md, "Overlay layer"): text, message windows, boxes, ring segments and pictures drawn over the finished
  * game picture at the window's own resolution. It only reads the game's memory and the software VRAM (the font), and never writes them.
  *
  * A feature fills a PcOverlay (a plain list, no allocation); the presenter places each item with pc_overlay_item_rect, asks
- * pc_overlay_item_draw for its pixels and blends them over the picture. No SDL type here: a presenter only has to blend RGBA bitmaps.
+ * pc_overlay_item_draw for its pixels and blends them over the picture; a window's inside it mixes with the picture first
+ * (pc_overlay_item_inside). No SDL type here.
  *
  * Every length is a fraction of the height of the game's picture as shown in the window, so an item keeps its size relative to the
  * picture at any window size and is never stretched. */
@@ -141,6 +144,18 @@ void pc_overlay_test_card(PcOverlay *o, const PcOverlayFont *font);
 
 /* For presenters. `shown` is where the game's picture lies in the window, in pixels. */
 void pc_overlay_item_rect(const PcOverlayItem *item, const PcOverlayRect *shown, PcOverlayRect *out);
+/* The inside of a message window, which no bitmap can hold: the game changes the picture behind it, per channel, first
+ * B - taken (not below 0), then the mean of that and `added`. Both are the game's 5-bit colours widened to 8 bits; a is 255. */
+typedef struct {
+    PcOverlayRect area; /* counted from the item's top left pixel */
+    PcOverlayColor taken, added;
+} PcOverlayInside;
+NATIVE_ONLY(PcOverlayInside);
+
+/* 1 if the item has an inside: do both steps on the picture in `area`, then blend the item's own bitmap (empty there) over it. Else 0. */
+int pc_overlay_item_inside(const PcOverlayLook *look, int shown_h, int w, int h, PcOverlayInside *out);
+/* Both steps on `count` RGBA pixels in the game's own 5-bit arithmetic, for a presenter without the blend modes; alpha becomes 255. */
+void pc_overlay_inside_mix(const PcOverlayInside *inside, u8 *rgba, size_t count);
 /* Writes w * h RGBA pixels with premultiplied alpha; w and h are the size pc_overlay_item_rect gave, shown_h the picture's height. */
 void pc_overlay_item_draw(const PcOverlayLook *look, int shown_h, int w, int h, u8 *rgba);
 

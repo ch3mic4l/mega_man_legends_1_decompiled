@@ -3,7 +3,9 @@
 The scene tests play synthetic pictures (tests/pc_flickcap.c) in which one thing alternates, and check the reason the log gives. The game test
 plays the real start of the game into its first 3D scenes with the capture on and off. Needs `make pc`; the game test needs the disc.
 """
+import itertools
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -155,6 +157,67 @@ def test_the_log_stays_under_build(tmp_path):
     p = subprocess.run([str(GAME), "--chd", str(DISC), "--no-card1", "--flicker-log", str(tmp_path / "f.tsv")], cwd=ROOT, capture_output=True,
                        text=True, timeout=60)
     assert p.returncode == 2 and "--flicker-log" in p.stderr and not (tmp_path / "f.tsv").exists()
+
+
+PAIRS = BUILD / f"pairs-test-{os.getpid()}"      # one for each pytest worker
+# every output of pc_game: the options that make it write the file F (%s), and the file names it can write when not any
+OUTPUTS = {
+    "ramhash": (["--ramhash", "%s"], None),
+    "ramlines": (["--ramhash", f"{PAIRS}/other.json", "--ramlines", "%s"], None),
+    "wav": (["--audio-wav", "%s"], None),
+    "flicker": (["--flicker-log", "%s"], None),
+    "jev": (["--jev-log", "%s"], None),
+    "picture": (["--dump-frame", "1", "%s"], None),
+    "perf": (["--perf-log", "%s"], None),
+    "card": (["--card1", "%s"], None),
+    "ramdump": (["--jev-log", f"{PAIRS}/j", "--jev-ramdump", "7"], "j.7.ram"),
+    "snapindex": (["--no-audio", "--spu-snaps", "9", str(PAIRS)], "snaps.txt"),
+    "snap": (["--no-audio", "--spu-snaps", "9", str(PAIRS)], "spuram-9.bin"),
+    "settings": (["--play", "--headless"], "mml-pc/config-2.0.ini"),
+}
+# one option twice; and a settings file is no card image, which the card's own check refuses
+NO_PAIR = {("ramhash", "ramlines"), ("jev", "ramdump"), ("card", "settings")}
+
+
+@pytest.mark.skipif(not GAME.is_file() or not DISC.is_file(), reason="make pc and the disc first")
+@pytest.mark.parametrize("one,two", [(a, b) for a, b in itertools.combinations(OUTPUTS, 2)
+                                     if (a, b) not in NO_PAIR and not (OUTPUTS[a][1] and OUTPUTS[b][1])])
+def test_no_two_outputs_share_a_file(one, two):
+    """Refused before anything is opened: the file that was there keeps its bytes and nothing else is made. The second spelling has a `..`."""
+    shutil.rmtree(PAIRS, ignore_errors=True)
+    (PAIRS / "mml-pc").mkdir(parents=True)
+    try:
+        name = OUTPUTS[one][1] or OUTPUTS[two][1] or "shared"
+        spellings = str(PAIRS / name), f"{PAIRS}/../{PAIRS.name}/{name}"
+        args = [x.replace("%s", f) for k, f in zip((one, two), spellings) for x in OUTPUTS[k][0]]
+        card = "card" in (one, two)         # a card file that is no card is refused for that: here a new one
+        if not card:
+            (PAIRS / name).write_text("# keep these bytes\n")
+        before = sorted(PAIRS.rglob("*"))
+        env = {**os.environ, "XDG_CONFIG_HOME": str(PAIRS), "XDG_DATA_HOME": str(PAIRS / "data"), "SDL_VIDEO_DRIVER": "dummy"}
+        p = subprocess.run([str(GAME), "--chd", str(DISC), *([] if card else ["--no-card1"]), "--frames", "2", *args], cwd=ROOT, env=env,
+                           capture_output=True, text=True, timeout=60)
+        assert p.returncode == 2 and ("the file is also one of" in p.stderr or "the destination is one of" in p.stderr
+                                      or "the destination is the one of dump" in p.stderr), p.stderr
+        assert sorted(PAIRS.rglob("*")) == before
+        assert card or (PAIRS / name).read_text() == "# keep these bytes\n"
+    finally:
+        shutil.rmtree(PAIRS)
+
+
+@pytest.mark.skipif(not GAME.is_file() or not DISC.is_file(), reason="make pc and the disc first")
+def test_different_outputs_run_together():
+    """Names next to the numbered files, but none of them, are no clash."""
+    shutil.rmtree(PAIRS, ignore_errors=True)
+    PAIRS.mkdir(parents=True)
+    try:
+        p = subprocess.run([str(GAME), "--chd", str(DISC), "--no-card1", "--frames", "2", "--flicker-log", f"{PAIRS}/j.x.ram", "--jev-log",
+                            f"{PAIRS}/j", "--jev-ramdump", "1", "--perf-log", f"{PAIRS}/spuram-.bin", "--audio-wav", f"{PAIRS}/a.wav",
+                            "--spu-snaps", "9", str(PAIRS)], cwd=ROOT, capture_output=True, text=True, timeout=60)
+        assert p.returncode == 0, p.stderr
+        assert {f.name for f in PAIRS.iterdir()} >= {"j", "j.x.ram", "spuram-.bin", "a.wav", "snaps.txt"}
+    finally:
+        shutil.rmtree(PAIRS)
 
 
 @pytest.mark.skipif(not GAME.is_file() or not DISC.is_file(), reason="make pc and the disc first")

@@ -143,6 +143,17 @@ profiles:
         - -c sandbox_workspace_write.writable_roots=["~/MML1/.git/worktrees","~/.local/share/servbot","~/MML1/.team"]
         - -c sandbox_workspace_write.network_access=true
       servbot_model: gpt-6.2-sol-high   # Servbot's model name only; the pane runs medium
+    astra63_medium:                   # the Astra lanes (mml-coder7/8): GPT-6.3 Astra medium (user 2026-12-11 11:4x 6.3 once available; 2026-12-19 11:1x medium)
+      agent: codex
+      model: gpt-6.3-astra
+      effort: medium
+      autocompact: 120000
+      extra_flags:
+        - -c service_tier=default
+        - --disable fast_mode
+        - -c sandbox_workspace_write.writable_roots=["~/MML1/.git/worktrees","~/.local/share/servbot","~/MML1/.team"]
+        - -c sandbox_workspace_write.network_access=true
+      servbot_model: gpt-6.3-astra
     opus_medium:
       agent: claude
       model: claude-opus-5-6          # user 2026-12-21: all Opus agents on 5.6
@@ -169,8 +180,8 @@ profiles:
         mml-coder2: lean.opus_medium
         mml-coder3: lean.sol_medium
         mml-coder4: lean.opus_medium  # team.sh starts it as Claude; agy Neon is started by .team/orch/lane4-switch.sh neon
-        mml-coder7: lean.sol_medium   # lanes 7-8 (user 2026-12-01): started by hand, team.sh does not start them yet
-        mml-coder8: lean.sol_medium
+        mml-coder7: lean.astra63_medium   # lanes 7-8 (user 2026-12-01): started by hand, team.sh does not start them yet; the Astra lanes (GPT-6.3 Astra)
+        mml-coder8: lean.astra63_medium
         mml-coder9: lean.sol_medium
     hard_coders:
       per_pane:
