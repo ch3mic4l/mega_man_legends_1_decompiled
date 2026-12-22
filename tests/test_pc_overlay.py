@@ -378,11 +378,16 @@ def test_a_window_of_the_game_and_ours(window_program, tmp_path):
     game = build_game(tmp_path, WINDOW_PROBE, ["gpu_soft_install"])
     out = shots(tmp_path, "game-window")
     press, frames = os.environ.get("MML_OVERLAY_ROUTE", "config/pc_play_area2.press:2400").split(":")
-    p = subprocess.run([str(game), "--chd", str(DISC), "--no-card1", "--no-card2", "--no-audio", "--press-file", press, "--frames", frames], cwd=ROOT,
-                       env={**DUMMY, "WINDOW_SHOTS": str(out)}, capture_output=True, text=True, timeout=900)
+    # without a window the game has no GPU at all; --perf-log gives it the software one, unpaced (docs/playing.md, "Performance")
+    log = BUILD / "overlay-window-perf.csv"
+    p = subprocess.run([str(game), "--chd", str(DISC), "--no-card1", "--no-card2", "--no-audio", "--perf-log", str(log), "--press-file", press,
+                        "--frames", frames], cwd=ROOT, env={**DUMMY, "WINDOW_SHOTS": str(out)}, capture_output=True, text=True, timeout=900)
+    log.unlink(missing_ok=True)
     assert p.returncode == 0, (p.returncode, p.stdout[-500:], p.stderr[-500:])
     seen = [line.split() for line in p.stdout.splitlines() if line.startswith("WINDOW ")]
-    assert seen, [line for line in p.stdout.splitlines() if line.startswith("QUADS ")]
+    quads = [line for line in p.stdout.splitlines() if line.startswith("QUADS ")]
+    assert quads, "the probe was never installed"
+    assert seen, quads
     compared = 0
     for f in seen:
         n, (x0, y0, x1, y1), colours, edges = f[1], map(int, f[3:7]), list(map(int, f[8:14])), list(map(int, f[15:31]))
