@@ -2113,8 +2113,7 @@ static void glyph_one_call(void) {
     for (i = 0; i < PIXELS; i++) {
         if (vk[i] != soft[i]) {
             printf("gpuselect: FAIL a font upload and a draw from it in one call, shadow every 4, a frame not compared: the Vulkan "
-                   "copy's pixel (%u, %u) is 0x%04X, the software GPU's is 0x%04X
-", i % 1024u, i / 1024u, (unsigned)vk[i],
+                   "copy's pixel (%u, %u) is 0x%04X, the software GPU's is 0x%04X\n", i % 1024u, i / 1024u, (unsigned)vk[i],
                    (unsigned)soft[i]);
             exit(1);
         }
@@ -2133,8 +2132,7 @@ static void case_late(void) {
     font_then_draw(2);
     frame(1);
     GP0(CMD(0x02, 0x302010), XY(0, 0), XY(64, 64));
-    printf("gpuselect: late
-");
+    printf("gpuselect: late\n");
     answer = gpu_select_report(stdout);
     gpu_select_stats(&st);
     CHECK(st.frames_compared == 1 && st.calls_compared == 1);

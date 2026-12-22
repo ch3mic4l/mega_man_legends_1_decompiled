@@ -109,7 +109,7 @@ SWITCH_MUTANTS = {
                            "        diff_near[i] = (u8)near_px(buf_c[k], vk[k], tol);"),
     # ... and what cannot be judged is called fine
     "not-judged-called-fine": ("            unjudged = differing;", "            unjudged = 0u * differing;"),
-    "stray-called-carried": ("        if (was) {\n            s.stats.pixels_stray += n;", "        if (0 * was) {\n            s.stats.pixels_stray += n;"),
+    "stray-called-carried": ("        if (was) {\n            s.stats.pixels_stray += n;", "        if (was < 0) {\n            s.stats.pixels_stray += n;"),
     # finding 2: a primitive whose box reaches the font page was reported as a write there, drawn there or not
     "box-called-a-write": ("            watch_exact(w, n, env, &b);",
                            "            u32 x = b.x > 960u ? b.x : 960u, y = b.y > 256u ? b.y : 256u;\n\n            if (0) {\n"
