@@ -33,6 +33,11 @@ typedef struct {
     u8 r, g, b, a;
 } Rgba8;
 
+/* the picture as it comes in */
+typedef struct {
+    u8 r, g, b;
+} Rgb8;
+
 typedef struct {
     VkImage image;
     VkImageView view;
@@ -448,15 +453,16 @@ static int make_chain(VkPresent *p, u32 w, u32 h) {
 /* ---- a frame -------------------------------------------------------------------------------------------------- */
 
 int vkpresent_draw(VkPresent *p, const u8 *rgb, u32 w, u32 h, u32 window_w, u32 window_h) {
+    const Rgb8 *in = (const Rgb8 *)rgb;
     u32 i;
 
     if (!wait_frame(p) || !make_picture(p, w, h)) {
         return -1;
     }
-    for (i = 0; i < w * h; i++, rgb += 3) {
-        p->map[i].r = rgb[0];
-        p->map[i].g = rgb[1];
-        p->map[i].b = rgb[2];
+    for (i = 0; i < w * h; i++) {
+        p->map[i].r = in[i].r;
+        p->map[i].g = in[i].g;
+        p->map[i].b = in[i].b;
         p->map[i].a = 255;
     }
     if (p->stale || p->chain == VK_NULL_HANDLE || p->asked_w != window_w || p->asked_h != window_h) {
