@@ -502,6 +502,14 @@ pc-san-test: pc-san
 pc-san-test-farm: pc-san
 	$(PYTHON) tools/pc/san_test.py --functest-farm --functest-local-in-window
 
+# the 2.0 options together (docs/pc-port.md, "Options together"): each alone, then every pair of their values, over scripted routes of the real game;
+# needs the disc image; QUICK=1: each alone only; SAN=1: the sanitized program; OPTIONS_ARGS: more arguments. Never part of make check or pc-test
+.PHONY: pc-options-test
+pc-options-test:
+	$(PYTHON) tools/pc/configure_pc.py $(if $(SAN),--sanitize)
+	nice -n 19 ninja -f build/pc$(if $(SAN),-san)/build.ninja -j$(PC_JOBS) build/pc$(if $(SAN),-san)/pc_game
+	$(PYTHON) tools/pc/optionpairs.py $(if $(QUICK),--quick) $(if $(SAN),--sanitize) $(OPTIONS_ARGS)
+
 # the software GPU's VRAM against PCSX-Redux's, scene by scene (docs/pc-redux.md, "Comparing with PCSX-Redux"): needs make redux;
 # builds only the scene exporter (no SDL3); never part of make, make check, make pc-test or tools/ci_local.sh
 pc-vram:

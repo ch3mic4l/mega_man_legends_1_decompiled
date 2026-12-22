@@ -2343,6 +2343,25 @@ page all read that table; a feature asks `pc_option(PC_OPT_...)` and keeps no se
 fixes the timing of its run: the config file's `game.fast_loading` is then ignored, and giving both on the command line is a usage error.
 Tests: `tests/test_option_table.py`.
 
+## Options together
+
+`make pc-options-test` (`tools/pc/optionpairs.py`) runs the real game with the 2.0 options as a player sets them: each value alone, then a
+set of rows in which any two values of two options meet at least once. The options, their values and what is greyed come from the program, so
+a new option joins by itself; the test stops until `src/pc/features/options/option_checks.yaml` says what the option may change:
+
+* **draws only:** memory, clock, sound and saves are the same on every pass as without it, and the pictures are not.
+* **changes time:** the same state at the marks of the routes, the waits left out.
+* **changes play:** its own tests, named there.
+
+A row is held to the weakest kind of its options, and its drawing options are also taken out once: the rest has to run the same on every pass.
+The routes and their marks are `config/pc_options_routes.yaml`. Every press and mark is a `cd:N+K` moment ("Scripted input"), because a run
+that loads faster is at another pass at the same place of the game. The recorder (`tools/pc/optionpairs_observer.c`) is linked into the built
+program; it hashes the memory at every top of the frame loop and reads every 31st picture back from the window.
+
+**It does not see** the values inside a range (ends and default only), three options that fail only together where no row holds all three, the
+graphics card (SDL's dummy driver), device sound, changing an option during play, and any place of the game no route visits.
+Tests: `tests/test_optionpairs.py`, with two wrong options (`tests/data/optionpairs_mutant.c`) that the tool has to find.
+
 ## FSR 1
 
 `graphics.upscaler=fsr1` puts AMD's FidelityFX Super Resolution 1 over the finished picture, in place of `[display] filter`: EASU enlarges
