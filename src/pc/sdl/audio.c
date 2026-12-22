@@ -419,7 +419,7 @@ PcAudioOut *pc_audio_open_null(void) {
     return alloc_out(0); /* no stream, no WAV, ring off: pc_audio_put only counts */
 }
 
-/* The producer side: what fits under the cap goes into the ring, the newest rest is dropped and counted. No lock, no SDL call. */
+/* During fast loading hold the queue at its entry level (at most prefill) and fade the old tail over 256 frames. */
 void pc_audio_set_unpaced(PcAudioOut *out, int on) {
     if (!out || !out->ring_on || out->unpaced == !!on) return;
     out->unpaced = !!on;
@@ -435,6 +435,7 @@ void pc_audio_set_unpaced(PcAudioOut *out, int on) {
     }
 }
 
+/* Producer side. Drop and count excess frames above the ring cap without locking or calling SDL. */
 static void put_ring(PcAudioOut *out, const s16 *lr, u32 nframes) {
     AudioRing *ring = &out->ring;
     uint64_t head, used;
@@ -616,11 +617,11 @@ int pc_audio_close(PcAudioOut *out, int summary) {
         pc_cd_get_stats(&cd);
         fprintf(stderr,
                 "pc_game: audio: %" PRIu64 " frames over %" PRIu64 " ticks from tick %" PRIu64 " (%u vblanks); WAV data %u bytes; device %"
-                PRIu64 " frames, %" PRIu64 " dropped; xa_to_sink %u (%u without a sink, %u filtered out), %u decoded (%" PRIu64
+                PRIu64 " frames, %" PRIu64 " dropped, %" PRIu64 " skipped; xa_to_sink %u (%u without a sink, %u filtered out), %u decoded (%" PRIu64
                 " frames), %u reserved; CD in %" PRIu64 " frames, cd_dropped %" PRIu64 "\n",
                 s.frames_in, (uint64_t)(pc_clock_now() - out->anchor_ticks), out->anchor_ticks,
                 (unsigned)(pc_clock_vblanks() - out->anchor_vblanks),
-                (unsigned)pc_wav_data_bytes(out->wav), s.frames_device, s.dropped,
+                (unsigned)pc_wav_data_bytes(out->wav), s.frames_device, s.dropped, s.skipped,
                 (unsigned)cd.xa_to_sink, (unsigned)cd.xa_default_drops, (unsigned)cd.xa_filtered_out, (unsigned)s.xa_sectors,
                 s.xa_frames, (unsigned)s.xa_reserved, s.cd_in, s.cd_dropped);
         if (out->device_opened) {
