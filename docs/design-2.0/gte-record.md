@@ -299,6 +299,33 @@ files. All project for tile shading and write no polygon XY. No hook there.
 | st14/stage_objects.c | Stg_obj_squash_run 1881 |
 | st1a/quad_actors_shutters.c | Stg_obj_squash_run 924, MainGate_shade_tile_companion 1817 |
 
+### Real writer checks
+
+Before the replay, the disposable probe runs the three game functions with
+the recorder enabled (seed 0x51ce1234, 512 quads each). An identity camera,
+power-of-two depths and fractional screen offsets give exact projections
+without consulting the GTE divider. Each lookup must match the signed
+corner offsets in view space, depth and screen position. For billboards
+the test rotates the two basis vectors, with and without scaling, and checks
+the reflected packet halves and the open residual interval above. In MJS
+261222-144313-b7c8f7, 499 reflected axes differed after flooring with zero
+net clipping correction. Suppressing either splice or using endpoint 1 as
+the billboard centre caused a lookup miss on the first packet.
+
+The same job counted function entries and completed quads at the final XY
+stores across all 31 Continue processes, including startup and excluding
+card generation and seeded tests. These are writer counts before submission.
+
+| Function | Calls | Completed quads |
+| --- | ---: | ---: |
+| Effect_draw_queued_sprites | 291346 | 0 |
+| Effect_draw_queued_squares | 0 | 0 |
+| Model_draw_billboard | 307067 | 172691 |
+
+Only route 3 emitted billboard quads. Route 14 made 6931 calls without
+emitting one. Routes 10 and 17 had no matching-stage polygon rows. The
+sweep announces each missing sample and fails if either gains a row.
+
 ### Continue sweep after P5
 
 MJS 261222-123507-a4c241 at 7864b7948f. In a disposable game-data
