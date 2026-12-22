@@ -113,7 +113,13 @@ static void sprites(void) {
     CHECK(stats.rectangles == 1 && stats.sprites == 1 && stats.lines == 1 && !stats.polygons);
     CHECK(gpu_vk_read_vram(0,0,16,16,native) && native[0] == tex[63]);
     CHECK(gpu_vk_read_display(0,0,16*n,16*n,image));
-    for (u32 i = 0; i < 256*n*n; i++) CHECK(image[i] == native[i/(16*n*n)*16+(i%(16*n))/n]);
+    for (u32 i = 0; i < 256*n*n; i++) {
+        u32 k = i/(16*n*n)*16+(i%(16*n))/n;
+        if (image[i] != native[k])
+            fprintf(stderr,"synthetic sprite x=%u y=%u got=%04x expected=%04x\n",
+                    i%(16*n), i/(16*n), image[i], native[k]);
+        CHECK(image[i] == native[k]);
+    }
 }
 
 /* Title_draw_lower_quads, with a direct-colour coordinate pattern in

@@ -526,8 +526,11 @@ static void put_vertex(const Vtx *v, const Vtx *const tri[3], const Tex *t) {
     o->clut_x = (u16)t->clut_x;
     o->clut_y = (u16)t->clut_y;
     for (i = 0; i < 3; i++) {
-        o->tri[2 * i] = (s16)tri[i]->x;
-        o->tri[2 * i + 1] = (s16)tri[i]->y;
+        /* Both halves use the same sprite origin and axes. The fragment
+         * shader reflects the first span when the pixel is in the second. */
+        const Vtx *corner = t->sprite ? &t->sprite[i] : tri[i];
+        o->tri[2 * i] = (s16)corner->x;
+        o->tri[2 * i + 1] = (s16)corner->y;
     }
     o->mode = (u8)t->mode;
     if (t->sprite) {
@@ -535,7 +538,6 @@ static void put_vertex(const Vtx *v, const Vtx *const tri[3], const Tex *t) {
             o->corners[2*i] = (s16)t->sprite[i].u;
             o->corners[2*i+1] = (s16)t->sprite[i].v;
         }
-        if (tri[0] != t->sprite) o->mode |= 128u; /* second half */
     }
     /* E2 can change between primitives in one batch. Keep it with the vertex. */
     for (i = 0; i < 3; i++) {

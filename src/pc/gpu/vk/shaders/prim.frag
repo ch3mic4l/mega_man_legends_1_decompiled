@@ -161,10 +161,7 @@ void main() {
         if ((v_flags & FLAG_TEXTURED) != 0u) {
             /* Evaluate at the native pixel, even across the diagonal. Integer
              * weights preserve half-texel ties at odd scales and both flips. */
-            bool second = (v_mode & 128u) != 0u;
-            ivec2 b = second ? v_tri01.xy : v_tri01.zw;
-            ivec2 c = second ? v_tri01.zw : v_tri2;
-            ivec2 a = second ? b + c - v_tri2 : v_tri01.xy;
+            ivec2 a = v_tri01.xy, b = v_tri01.zw, c = v_tri2;
             ivec2 size = abs(c - b);
             int area = size.x * size.y;
             int wb = b.x == a.x ? abs(pix.y-a.y)*size.x : abs(pix.x-a.x)*size.y;
@@ -178,7 +175,7 @@ void main() {
     if (exact && (v_mode & (MODE_PAIRS | MODE_SPAN)) != 0u) {
         ivec2 a = v_tri01.xy, b = v_tri01.zw, c = v_tri2;
         ivec2 span = row_span(pix.y, a, b, c);
-        if (!nativePass && (pix.x < span.x || pix.x > span.y)) {
+        if (sprite && (pix.x < span.x || pix.x > span.y)) {
             /* The integer sample falls across the sprite's diagonal. */
             ivec2 sum = min(a, min(b, c)) + max(a, max(b, c));
             span = row_span(pix.y, sum - a, sum - b, sum - c);
