@@ -1014,7 +1014,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-oldpaths20afix1 r1: m7-oldpaths20afix1 r1 (BASE `4b1c6836e2`): `docs/claims.md` (own row), `src/pc/game/pc_main.c`, `tests/test_pc_user.py`, `docs/playing.md` | released |
 | lane8 | m7-rowproof20afix1 r1: tools/reportlint.py, tools/rowproof.py, tests/test_rowproof.py | released |
 | lane8 | m7-evidname20afix1 r1: tools/checksummary.py tools/namepreflight.py tests/test_filenames.py docs/commands/reports.md docs/commands/mjs.md | released |
-| lane8 | m7-rowproof20afix2 r1: tools/reportlint.py, tools/rowproof.py, tests/test_rowproof.py | live |
+| lane8 | m7-rowproof20afix2 r1: tools/reportlint.py, tools/rowproof.py, tests/test_rowproof.py | released |
 
 ## Coordination point: `game_80037534.c`
 
