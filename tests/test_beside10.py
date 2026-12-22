@@ -191,3 +191,191 @@ def test_without_an_exclusive_step_2_0_starts_with_its_defaults(probes, home):
     assert err.count("\n") == 1 and "were not copied" in err, err
     assert (home / "config.ini").read_bytes() == OLD_TEXT.encode()
     assert sorted(p.name for p in home.iterdir()) == ["config-2.0.ini", "config.ini"]
+
+
+CARD_PROBE = r"""
+#include "user_config.h"
+#include "settings_import.h"
+#include <stdlib.h>
+#include <string.h>
+int pc_user_renderer_available(const char *name) { return strcmp(name, "auto") == 0; }
+int __real_pc_user_config_save(const char *path, const PcUserConfig *config, char *err, size_t size);
+int __wrap_pc_user_config_save(const char *path, const PcUserConfig *config, char *err, size_t size) {
+    if (getenv("BAD_SAVE") != NULL) { snprintf(err, size, "no room"); return -1; }
+    return __real_pc_user_config_save(path, config, err, size);
+}
+int __real_pc_user_config_parse(FILE *file, const char *path, PcUserConfig *config);
+int __wrap_pc_user_config_parse(FILE *file, const char *path, PcUserConfig *config) {
+    return getenv("BAD_READ") != NULL ? -1 : __real_pc_user_config_parse(file, path, config);
+}
+/* probe [CARD]: a player start up to its cards; CARD is typed over card 1 in the launcher first */
+int main(int argc, char **argv) {
+    PcUserPaths paths;
+    PcUserConfig config;
+    char err[8192];
+    int imported;
+    if (pc_user_paths(&paths, err, sizeof(err)) != 0) return 2;
+    imported = pc_settings_import(paths.config_1_0, paths.config, err, sizeof(err));
+    if (imported < 0) { fprintf(stderr, "%s\n", err); return 3; }
+    if (pc_user_config_load(paths.config, &config, NULL, err, sizeof(err)) != 0) return 2;
+    if (argc > 1) strcpy(config.card1, argv[1]);
+    printf("imported=%d\ndisc=%s\n", imported, config.disc);
+    for (int slot = 0; slot < 2; slot++) {
+        int refused = pc_user_card_unsure(&config, slot, err, sizeof(err));
+        printf("card%d=%s\nrefused%d=%s\n", slot + 1, slot == 0 ? config.card1 : config.card2_path, slot + 1, refused ? err : "");
+    }
+    return 0;
+}
+"""
+MARK = b"# mml-pc: UTF-8 path\n"
+BOTH = b"\xc3\xa9"                          # UTF-8 for one letter, two letters in the old page (Latin-1 in the stub)
+OLD = "\u00c3\u00a9".encode()               # the name 1.0.1 used for those bytes
+OWN = b"\xe9"                               # one letter in the old page, not UTF-8; its name is BOTH
+KEYS = {1: b"card1", 2: b"card2_path"}
+
+
+@pytest.fixture(scope="module")
+def card_probe(tmp_path_factory):
+    """2.0's start with a made-up old code page: the Windows rule on Linux (m7-oldpaths20a)."""
+    from test_pc_user import OLD_PATH_STUB
+    work = tmp_path_factory.mktemp("oldcards")
+    (work / "probe.c").write_text(CARD_PROBE)
+    (work / "stub.c").write_text(OLD_PATH_STUB)
+    game = ROOT / "src/pc/game"
+    r = subprocess.run(["gcc", "-std=gnu17", "-Wall", "-Wextra", "-Werror", "-DPC_OLD_PATH_TEST", f"-I{game}", f"-I{ROOT}/src/pc/features/settings",
+                        "-Wl,--wrap=pc_user_config_save,--wrap=pc_user_config_parse", work / "probe.c", work / "stub.c", game / "user_config.c",
+                        game / "user_paths.c", ROOT / "src/pc/features/options/option_table.c", ROOT / "src/pc/features/settings/settings_import.c",
+                        "-o", work / "probe"], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    return work / "probe"
+
+
+@pytest.fixture(params=[1, 2], ids=["card 1", "card 2"])
+def slot(request):
+    return request.param
+
+
+def start(probe, home, *args, code=0, page="1252", **extra):
+    env = {**os.environ, **extra, "OLD_PAGE": page, "XDG_CONFIG_HOME": str(home.parent), "XDG_DATA_HOME": str(home.parent.parent / "data")}
+    p = subprocess.run([str(probe), *args], env=env, capture_output=True, timeout=30)
+    assert p.returncode == code, p
+    return dict(line.split(b"=", 1) for line in p.stdout.split(b"\n") if b"=" in line), p.stderr
+
+
+def cards(tmp_path, *names):
+    folder = tmp_path / "saves"
+    folder.mkdir(exist_ok=True)
+    for name in names:
+        Path(os.fsdecode(os.fsencode(folder) + b"/" + name + b".mcd")).write_bytes(b"1.0")
+    return os.fsencode(folder) + b"/"
+
+
+def ini(slot, path, mark=b""):
+    return b"[cards]\n" + mark + KEYS[slot] + b"=" + path + b"\n"
+
+
+def tree(folder):
+    return {p: p.read_bytes() for p in folder.rglob("*") if p.is_file()}
+
+
+@pytest.mark.parametrize("there,value,used", [
+    ([OLD], BOTH, OLD), ([BOTH], BOTH, BOTH), ([OLD, BOTH], BOTH, OLD), ([BOTH], OWN, BOTH)],
+    ids=["old name there", "UTF-8 name there", "both there", "old page bytes"])
+def test_the_copy_holds_the_card_1_0_1_used(card_probe, home, tmp_path, slot, there, value, used):
+    saves = cards(tmp_path, *there)
+    source = ini(slot, saves + value + b".mcd")
+    (home / "config.ini").write_bytes(source)
+    before = tree(tmp_path)
+    got, err = start(card_probe, home)
+    copy = home / "config-2.0.ini"
+    assert got[b"imported"] == b"1" and got[b"card%d" % slot] == saves + used + b".mcd" and got[b"refused%d" % slot] == b""
+    assert copy.read_bytes() == ini(slot, saves + used + b".mcd", MARK)
+    assert (b"two files fit" in err) == (len(there) == 2) and err.count(b"\n") == len(there) - 1
+    after = tree(tmp_path)
+    kept = after.pop(copy)
+    assert after == before                                  # the 1.0 files as they were, no card and no temporary file made
+    cards(tmp_path, OLD, BOTH)                              # both names now: the choice stays
+    assert start(card_probe, home)[0][b"card%d" % slot] == saves + used + b".mcd" and copy.read_bytes() == kept
+
+
+@pytest.mark.parametrize("name", ["config.ini", "config-2.0.ini"], ids=["copied now", "copied before the rule"])
+@pytest.mark.parametrize("value,why", [(BOTH, b"there is no memory card"), (OWN, b"there is no memory card"), (None, b"cannot tell which file")],
+                         ids=["neither there", "old page bytes, not there", "drive missing"])
+def test_no_card_for_a_name_nothing_confirms(card_probe, home, tmp_path, slot, name, value, why):
+    saves = cards(tmp_path)
+    path = b"/unplugged/" + BOTH + b".mcd" if value is None else saves + value + b".mcd"
+    (home / name).write_bytes(ini(slot, path))
+    before = tree(tmp_path)
+    for _ in range(2):                                      # the next start has not forgotten
+        got, _ = start(card_probe, home)
+        assert why in got[b"refused%d" % slot] and b"Card %d: " % slot in got[b"refused%d" % slot]
+        assert got[b"refused%d" % (3 - slot)] == b""
+    settled = (home / "config-2.0.ini").read_bytes()
+    if name == "config.ini" and value == OWN:               # only one reading: the mark is true
+        assert settled == ini(slot, saves + BOTH + b".mcd", MARK)
+    else:
+        assert settled == ini(slot, path)
+    after = tree(tmp_path)
+    if name == "config.ini":
+        del after[home / "config-2.0.ini"]
+    assert after == before
+    if value == BOTH:                                       # the 1.0 card is back
+        cards(tmp_path, OLD)
+        got, _ = start(card_probe, home)
+        assert got[b"card%d" % slot] == saves + OLD + b".mcd" and got[b"refused%d" % slot] == b""
+
+
+@pytest.mark.parametrize("there,value,used", [([OLD], BOTH, OLD), ([OLD, BOTH], BOTH, OLD), ([BOTH], OWN, BOTH), ([BOTH], BOTH, BOTH)])
+def test_a_copy_made_before_the_rule_is_read_by_it(card_probe, home, tmp_path, slot, there, value, used):
+    saves = cards(tmp_path, *there)
+    (home / "config-2.0.ini").write_bytes(ini(slot, saves + value + b".mcd"))
+    got, _ = start(card_probe, home)
+    assert got[b"imported"] == b"0" and got[b"card%d" % slot] == saves + used + b".mcd" and got[b"refused%d" % slot] == b""
+    assert (home / "config-2.0.ini").read_bytes() == ini(slot, saves + value + b".mcd")
+
+
+def test_a_mark_that_1_0_1_left_over_its_own_path_makes_no_card(card_probe, home, tmp_path, slot):
+    saves = cards(tmp_path, OLD)
+    source = ini(slot, saves + BOTH + b".mcd", MARK)
+    (home / "config.ini").write_bytes(source)
+    got, _ = start(card_probe, home)
+    assert b"there is no memory card" in got[b"refused%d" % slot] and (home / "config.ini").read_bytes() == source
+
+
+@pytest.mark.parametrize("mark", [b"", MARK], ids=["unmarked", "marked"])
+def test_a_2_0_card_without_its_1_0_card_is_still_used(card_probe, home, tmp_path, slot, mark):
+    saves = cards(tmp_path, BOTH + b"-2.0")
+    (home / "config.ini").write_bytes(ini(slot, saves + BOTH + b".mcd", mark))
+    got, _ = start(card_probe, home)
+    assert got[b"card%d" % slot] == saves + BOTH + b".mcd" and got[b"refused%d" % slot] == b""
+    assert (home / "config-2.0.ini").read_bytes() == ini(slot, saves + BOTH + b".mcd", MARK)
+
+
+@pytest.mark.parametrize("page,value", [("1252", b"plain"), ("0", BOTH), ("0", OWN), ("65001", BOTH)])
+def test_names_that_cannot_be_misread_are_copied_as_they_are(card_probe, home, tmp_path, slot, page, value):
+    source = ini(slot, cards(tmp_path) + value + b".mcd")
+    (home / "config.ini").write_bytes(source)
+    got, _ = start(card_probe, home, page=page)
+    assert got[b"refused1"] == got[b"refused2"] == b"" and (home / "config-2.0.ini").read_bytes() == source
+
+
+def test_a_disc_nothing_confirms_is_copied_unmarked(card_probe, home, tmp_path):
+    source = b"[game]\ndisc=" + cards(tmp_path) + BOTH + b".chd\n"
+    (home / "config.ini").write_bytes(source)
+    start(card_probe, home)
+    assert (home / "config-2.0.ini").read_bytes() == source
+
+
+def test_a_new_card_typed_in_the_launcher_is_the_players_choice(card_probe, home, tmp_path):
+    saves = cards(tmp_path)
+    (home / "config-2.0.ini").write_bytes(ini(1, saves + BOTH + b".mcd"))
+    assert b"there is no" in start(card_probe, home)[0][b"refused1"]
+    assert start(card_probe, home, saves + OLD + b".mcd")[0][b"refused1"] == b""
+
+
+@pytest.mark.parametrize("fault,why", [("BAD_READ", b"cannot read the copy"), ("BAD_SAVE", b"no room")])
+def test_a_copy_that_cannot_be_settled_is_not_published(card_probe, home, tmp_path, slot, fault, why):
+    source = ini(slot, cards(tmp_path, OLD) + BOTH + b".mcd")
+    (home / "config.ini").write_bytes(source)
+    assert why in start(card_probe, home, code=3, **{fault: "yes"})[1]
+    assert [p.name for p in home.iterdir()] == ["config.ini"] and (home / "config.ini").read_bytes() == source

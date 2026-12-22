@@ -1070,6 +1070,11 @@ fail:
     return -1;
 }
 
+/* card_host.h */
+int pc_cardhost_blank(uint32_t slot) {
+    return slot < PC_CARDHOST_SLOTS && hosts[slot].planned && !hosts[slot].used && !hosts[slot].scratch && !hosts[slot].exists && !hosts[slot].seeded;
+}
+
 /* the pinned directory is still what its name leads to: the same directory (device and inode), reached without a link */
 static int pinned_dir_unchanged(const Host *h, char *err, size_t err_size) {
     struct stat st;

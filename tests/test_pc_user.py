@@ -698,6 +698,10 @@ def test_player_config_cards_use_host_paths_and_cli_overrides(disc, player_env, 
     p = run(cmd, cwd=tmp_path, env=player_env)
     assert p.returncode == 0, p.stderr
     assert (path.parent / "primary-2.0.mcd").stat().st_size == (path.parent / "secondary-2.0.mcd").stat().st_size == 131072
+    made = "pc_game: card {}: there is no 1.0 card {}: made a new, empty 2.0 card beside that name\n"
+    assert made.format(1, path.parent / "primary.mcd") in p.stdout and made.format(2, path.parent / "secondary.mcd") in p.stdout
+    p = run(cmd, cwd=tmp_path, env=player_env)
+    assert p.returncode == 0 and "there is no 1.0 card" not in p.stdout, p.stdout + p.stderr
     settings(player_env, f"disc={disc}\n[cards]\ncard2=1\n")
     p = run([*cmd, "--card1-scratch", "--card2-scratch"], cwd=tmp_path, env=player_env)
     assert p.returncode == 0 and not Path(player_env["XDG_DATA_HOME"]).exists(), p.stderr
@@ -759,7 +763,8 @@ def old_parser(parser, tmp_path_factory):
     work = tmp_path_factory.mktemp("old-paths")
     (work / "stub.c").write_text(OLD_PATH_STUB)
     p = run(["gcc", "-std=gnu17", "-Wall", "-Wextra", "-Werror", "-DPC_OLD_PATH_TEST", "-Isrc/pc/game", parser.with_name("probe.c"),
-             work / "stub.c", "src/pc/game/user_config.c", "src/pc/game/user_paths.c", "-o", work / "probe"], cwd=ROOT)
+             work / "stub.c", "src/pc/game/user_config.c", "src/pc/game/user_paths.c",
+             "src/pc/features/options/option_table.c", "-o", work / "probe"], cwd=ROOT)
     assert p.returncode == 0, p.stderr
     return work / "probe"
 

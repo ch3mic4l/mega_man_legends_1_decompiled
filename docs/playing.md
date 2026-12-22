@@ -130,6 +130,10 @@ once; after that the two do not share anything. What you change or save in one d
 writes a 1.0 file. To copy the 1.0 settings again, delete `config-2.0.ini`.
 On a file system that cannot add a file without the risk of replacing one, 2.0 leaves the settings uncopied, says so in its output
 and starts with its defaults.
+On Windows, 1.0 and 1.0.1 wrote letters such as é differently. The copy keeps the cards and the disc 1.0 used. If the settings name
+a card with such letters and neither its 1.0 nor its 2.0 card is there, or its drive is missing, 2.0 says so and makes no card: connect
+the drive, put the card back, choose another path in the launcher, or start a new card of that name with `--card1 PATH`
+(`--card2 PATH`).
 
 The game's and the launcher's window title say **Mega Man Legends 2.0 test build**; the launcher's also shows the version and the
 commit. `pc_game --version` prints the same line, and so does the start of every run's output.
@@ -144,7 +148,7 @@ Back up these files while the game is closed.
 Keep your existing card settings. The launcher, config and `--card1` or `--card2` take the
 original name, such as `my.mcd`. Version 2.0 saves beside it in `my-2.0.mcd`, even with all
 options off. On first use it copies the whole original card, marking imported saves, or starts
-blank if the original is missing. It leaves the original unchanged. If import fails, close
+blank if the original is missing (and says so for a path of your own). It leaves the original unchanged. If import fails, close
 other instances and check the original file and available space before retrying.
 Scratch mode never saves changes. Developer defaults remain under `mml-port/cards/`.
 

@@ -842,6 +842,7 @@ int main(int argc, char **argv) {
     PcLauncherRequest launcher_request = PC_LAUNCHER_AUTO;
 #endif
     CardOpt card[2] = {{NULL, 0, 0}, {NULL, 0, 0}};
+    int blank[2];                       /* a card the settings or --cardN name that this start makes new */
 
 #if defined(PC_RELEASE) && !defined(_WIN32)
     if (dev_root_init(err, sizeof(err)) != 0) {
@@ -1545,8 +1546,17 @@ int main(int argc, char **argv) {
     if (navoid < 0) {
         return 2;
     }
+    for (i = 0; i < 2; i++) {
+        blank[i] = player && card[i].path != NULL && card[i].path != user_paths.card1 && card[i].path != user_paths.card2 &&
+                   pc_cardhost_blank((uint32_t)i);
+    }
     if (pc_cardhost_commit(err, sizeof(err)) != 0) {
         return setup_error("the memory cards", err);
+    }
+    for (i = 0; i < 2; i++) {
+        if (blank[i]) {
+            printf("pc_game: card %d: there is no 1.0 card %s: made a new, empty 2.0 card beside that name\n", i + 1, card[i].path);
+        }
     }
     /* the cards' directories are pinned now (made, locked, opened): the outputs once more, against the names as those directories are today */
     navoid = check_outputs(&fe_opts, ram_names, nram_names, nwav, avoid, err, sizeof(err));

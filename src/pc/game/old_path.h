@@ -16,7 +16,8 @@ typedef enum {
     PC_OLD_PATH_OLD,    /* the name in the old code page */
     PC_OLD_PATH_BOTH,   /* the same, and the UTF-8 name exists too */
     PC_OLD_PATH_UTF8,
-    PC_OLD_PATH_UNSURE  /* cannot be told now: never make a card for it, never rewrite it */
+    PC_OLD_PATH_UNSURE, /* cannot be told now: never make a card for it, never rewrite it */
+    PC_OLD_PATH_NEITHER /* good in both and no file of either name (user_config.c): used as UTF-8, never marked as that */
 } PcOldPath;
 
 static inline int pc_path_ascii(const char *s) {

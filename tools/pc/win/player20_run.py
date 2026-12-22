@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""The 2.0 player start on the Windows PC: settings and memory cards beside 1.0 ones, and paths outside ASCII (m7-win20a, m7-testbuild20a).
+"""The 2.0 player start on the Windows PC: settings and memory cards beside 1.0 ones, and paths outside ASCII (m7-win20a, m7-testbuild20a,
+m7-oldpaths20a).
 
-  .venv/bin/python tools/pc/win/player20_run.py --dir 'C:\\MML1\\mml-<task>' [--exe pc_game.exe] [--old 1.0.1.zip] [--rerun]
+  .venv/bin/python tools/pc/win/player20_run.py --dir 'C:\\MML1\\mml-<task>' [--exe pc_game.exe] [--old 1.0.1.zip] [--no-disc] [--rerun]
 
 One native Windows MJS step (player20.ps1) that starts the game headless with synthetic cards in a folder of its own. Build with
 `make win WIN_DIR=...` first. --old: the 1.0.1 Windows release archive; its program then runs in one folder with the new one.
+--no-disc: only the part that needs no disc image: how the paths in 1.0.1 settings are read, with made-up files (every start ends at the
+missing disc, before a card is made).
 Exit 0 pass, 1 a failed check, 2 a setup error.
 """
 import argparse
@@ -39,19 +42,24 @@ def main(argv=None):
     ap.add_argument('--dir', required=True)
     ap.add_argument('--exe', type=Path, default=rr.BUILD / 'pc_game.exe')
     ap.add_argument('--old', type=Path, help='the 1.0.1 Windows release archive')
+    ap.add_argument('--no-disc', action='store_true', help='only the checks that need no disc image')
     ap.add_argument('--rerun', action='store_true', help='submit a fresh Windows job')
     args = ap.parse_args(argv)
+    if args.no_disc and args.old:
+        ap.error('--old needs the disc image')
     cards = rr.ROOT / 'build/win/player20'
     try:
         wdir = rr.target(args)
         cards.mkdir(parents=True, exist_ok=True)
-        inputs = {'bin/pc_game.exe': args.exe, f'disks/{rr.DISC.name}': rr.DISC, 'bin/player20.ps1': HERE / 'player20.ps1'}
+        inputs = {'bin/pc_game.exe': args.exe, 'bin/player20.ps1': HERE / 'player20.ps1'}
+        if not args.no_disc:
+            inputs[f'disks/{rr.DISC.name}'] = rr.DISC
         for name, passes in (('legacy.mcd', PASSES), ('other.mcd', PASSES * 2)):
             path, data = cards / name, card(passes)
             if not path.is_file() or path.read_bytes() != data:       # the job key holds the file times: rewrite only a change
                 path.write_bytes(data)
             inputs[f'cards/{name}'] = path
-        old = ''
+        old = ' -NoDisc' if args.no_disc else ''
         if args.old:
             with zipfile.ZipFile(args.old) as z:
                 name, = [n for n in z.namelist() if n.endswith('/Mega Man Legends.exe')]

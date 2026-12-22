@@ -61,6 +61,9 @@ int pc_cardhost_plan(uint32_t slot, const char *path, int scratch, char *err, si
 /* A separate 2.0 sibling, seeded once from the read-only 1.0 path. */
 int pc_cardhost_plan_player(uint32_t slot, const char *source, int scratch, char *err, size_t size);
 
+/* The card planned for `slot` has no file and no import source: pc_cardhost_commit makes a blank one. */
+int pc_cardhost_blank(uint32_t slot);
+
 /* A NEW card for the card generator (docs/pc-card-t9.md, "T9a"), planned without any name resolution: `name` is one plain file name that must not exist
  * (a generated card is never overwritten), in the directory `subdir` ("build/pc/cards", relative, plain names) of `root`. `root` is opened, then every
  * component of `subdir` through the descriptor of the one before, O_DIRECTORY|O_NOFOLLOW (a link, a file or anything else on the way is a refusal; a

@@ -3,6 +3,7 @@
 #include "user_config.h"
 #include "../path.h"
 #include "old_path.h"
+#include "../card/card20.h"
 
 #include <ctype.h>
 #include <errno.h>
@@ -176,6 +177,15 @@ static int unquote(const char *value, char decoded[PC_USER_PATH_MAX]) {
     return -1;
 }
 
+/* The card's own 2.0 file (`path` is UTF-8). */
+static PcPathThere card20_there(const char *path) {
+    char source[PC_USER_PATH_MAX], card20[PC_USER_PATH_MAX];
+
+    strcpy(source, path);
+    for (char *p = source; *p != 0; p++) if (*p == '\\') *p = '/';
+    return card20_path(source, card20, sizeof(card20)) == 0 ? pc_path_there(card20) : PC_PATH_MISSING;
+}
+
 /* Decide what a path without the UTF-8 mark means; `out` gets the full path, as UTF-8 unless the result is unsure. */
 static PcOldPath old_path(const char *config, const char *value, int card, char *out) {
     char bytes[PC_USER_PATH_MAX], name[PC_USER_PATH_MAX], old[PC_USER_PATH_MAX];
@@ -195,6 +205,8 @@ static PcOldPath old_path(const char *config, const char *value, int card, char 
     if (pc_path_utf8(value) && pc_user_disc_path(config, value, out, PC_USER_PATH_MAX) == 0) there = pc_path_there(out);
     PcOldPath pick = pc_old_path_pick(value, page, decodes > 0, old_there, there);
     if (pick == PC_OLD_PATH_OLD || pick == PC_OLD_PATH_BOTH) strcpy(out, old);
+    /* nothing on the disk says UTF-8: a mark would make a guess final */
+    if (pick == PC_OLD_PATH_UTF8 && there != PC_PATH_THERE && !(card && card20_there(out) == PC_PATH_THERE)) return PC_OLD_PATH_NEITHER;
     return pick;
 }
 
@@ -213,6 +225,14 @@ static int parse_path(const char *path, const char *value, char *out, int quotes
     if (pc_user_disc_path(path, value, out, PC_USER_PATH_MAX) == 0) return 1;
     *out = 0;
     return 0;
+}
+
+/* No card is made for a name that may be read wrongly: 1 when `path` has other than plain letters and neither its 1.0 card nor its 2.0
+ * card is there. A mark is no proof: 1.0.1 changes a path and leaves the mark above it. */
+static int card_absent(const char *path) {
+    unsigned page = pc_old_page();
+    return page != PC_PAGE_NONE && page != PC_PAGE_UTF8 && !pc_path_ascii(path) && pc_path_there(path) != PC_PATH_THERE &&
+           card20_there(path) != PC_PATH_THERE;
 }
 
 static int card_slot(Field field) {
@@ -251,7 +271,10 @@ static int apply_value(PcUserConfig *config, Field field, const char *path, cons
         case PATH:
             slot = card_slot(field);
             i = parse_path(path, value, out, 1, 1, slot >= 0, pick);
-            if (slot >= 0) strcpy(config->card_unsure[slot], *pick == PC_OLD_PATH_UNSURE ? (const char *)out : "");
+            if (slot >= 0) {
+                strcpy(config->card_unsure[slot], *pick == PC_OLD_PATH_UNSURE ? (const char *)out : "");
+                strcpy(config->card_absent[slot], *pick != PC_OLD_PATH_UNSURE && card_absent(out) ? (const char *)out : "");
+            }
             return i;
         case BINDING:
             if (strcmp(value, "default") == 0) {
@@ -660,18 +683,27 @@ static int replace_config(const char *path, const ConfigFile *source, ConfigWrit
     return -1;
 }
 
+/* A path whose bytes stay as they are, without the mark. */
+static int unmarked(PcOldPath old) { return old == PC_OLD_PATH_UNSURE || old == PC_OLD_PATH_NEITHER; }
+
 /* `value` is an undecided path of the file, moved to another key (recent1..8): it moves without the mark. */
 static int undecided(const ConfigFile *source, const PcUserConfig *before, const char *value) {
     for (int i = 0; i < FIXED_FIELDS; i++) {
         const ConfigLine *line = source->keys[i];
-        if (line != NULL && line->old == PC_OLD_PATH_UNSURE && strcmp((const char *)before + fields[i].offset, value) == 0) return 1;
+        if (line != NULL && unmarked(line->old) && strcmp((const char *)before + fields[i].offset, value) == 0) return 1;
     }
     return 0;
 }
 
 int pc_user_card_unsure(const PcUserConfig *config, int slot, char *err, size_t size) {
     const char *path = slot == 0 ? config->card1 : config->card2_path;
-    if (*path == 0 || strcmp(path, config->card_unsure[slot]) != 0) return 0;
+    if (*path == 0) return 0;
+    if (strcmp(path, config->card_absent[slot]) == 0) {
+        snprintf(err, size, "Card %d: there is no memory card \"%s\", from version 1.0 or 2.0. Put the card back, or choose another path. "
+                            "To start a new card with this name, give it with --card%d. No card was made or changed.", slot + 1, path, slot + 1);
+        return 1;
+    }
+    if (strcmp(path, config->card_unsure[slot]) != 0) return 0;
     snprintf(err, size, "Card %d: cannot tell which file \"%s\" is. Connect its drive, or choose the card's path again. "
                         "No card was made or changed.", slot + 1, path);
     return 1;
@@ -723,7 +755,7 @@ int pc_user_config_save(const char *path, const PcUserConfig *config, char *err,
         PcOldPath was = source.keys[i] != NULL ? source.keys[i]->old : PC_OLD_PATH_SAME;
         /* An undecided path keeps its bytes. A decided one is written as marked UTF-8 even if nothing else changed. */
         if (slot >= 0 && *value && strcmp(value, config->card_unsure[slot]) == 0) continue;
-        if (strcmp(value, old) == 0 && (was == PC_OLD_PATH_SAME || was == PC_OLD_PATH_UNSURE)) continue;
+        if (strcmp(value, old) == 0 && (was == PC_OLD_PATH_SAME || unmarked(was))) continue;
         out.utf8[i] = (field.kind == DISC || field.kind == PATH) && convert && !pc_path_ascii(value) && pc_path_utf8(value) &&
                       !undecided(&source, &before, value);
         out.values[i] = strdup(value);
