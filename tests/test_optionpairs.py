@@ -98,7 +98,8 @@ def test_the_real_files_load():
     "version: 1\noptions: {g.a: {kind: changes play, why: x}}", "version: 2\noptions: {}", "version: 1", "options: [",
     "version: 1\noptions:\n  g.a: {kind: draws only, why: x}\n  g.a: {kind: changes time, why: x}",
     "version: 1\noptions: {g.a: {kind: changes play, why: x, tests: ['tests/test_optionpairs.py::test_no_such']}}",
-    "version: 1\noptions: {g.a: {kind: draws only, why: x, quiet: 1}}"])
+    "version: 1\noptions: {g.a: {kind: draws only, why: x, quiet: 1}}",
+    *(f"version: 1\noptions: {{g.a: {{kind: draws only, why: x, same: {same}}}}}" for same in ("{}", "auto", "{auto: ''}", "{on: x}", "{auto: 1}", ""))])
 def test_a_checks_file_that_is_not_sure_stops(tmp_path, text):
     path = tmp_path / "c.yaml"
     path.write_text(text)
@@ -246,7 +247,7 @@ def test_what_holds_is_clean():
     (["play", "time"], {"play_time": made(vblank=5, hp="1"), "play": made(hp="2")}, "mark cd:1+1: 1 differ: hp 2 -> 1"),
     (["play", "time"], {"play_time": made(vblank=5, hp="2"), "play": made(hp="2")}, None),
     (["play", "time"], {"play_time": made(hp="2"), "play": made(hp="2")}, "than with g.play=on, so nothing shows that g.time ran"),
-    (["play", "time"], {"play_time": made(vblank=5), "play": made(hp="2"), "time": made(vblank=5)}, "g.play ran"),
+    (["play", "time"], {"play_time": made(vblank=5), "play": made(hp="2"), "time": made(vblank=5)}, "hp 2 -> None"),
 ])
 def test_what_does_not_hold_is_found(row, runs, says):
     found = judged(row, ["draw", "time"] if len(row) > 1 else [], **runs)
@@ -261,6 +262,38 @@ def test_two_that_draw_and_one_hides_the_other():
     assert [f for _, f in op.judge(Runs(**runs), checks, WAITS, row, ["r"], [], free)] == \
         ["GAP: no picture is another one than with g.a=on, so nothing shows that g.b ran"]
     assert op.judge(Runs(**{**runs, "a_b": made(pictures="pab")}), checks, WAITS, row, ["r"], [], free) == []
+
+
+def test_two_that_change_play_and_one_hides_the_other():
+    checks = {k: {"kind": "changes play"} for k in ("g.a", "g.b")}
+    runs = {"none": made(), "a": made(hp="1"), "b": made(hp="2"), "a_b": made(hp="1")}
+    assert [f for _, f in op.judge(Runs(**runs), checks, WAITS, {"g.a": "on", "g.b": "on"}, ["r"], [], free)] == \
+        ["GAP: nothing is another one than with g.a=on, so nothing shows that g.b ran"]
+
+
+@pytest.mark.parametrize("auto,both,says", [
+    (made(), made(vblank=5), None), (made(pictures="p1"), made(vblank=5), "g.draw=auto has to be as the defaults here"),
+    (made(), made(vblank=5, pictures="p1"), "g.draw=auto has to be as g.time=on here"), (made(ram="8"), made(vblank=5), "ram 7 -> 8")])
+def test_a_value_that_is_the_same_here_has_to_be(auto, both, says):
+    checks = {**CHECKS, "g.draw": {"kind": "draws only", "same": {"auto": "w"}}}
+    runs = Runs(none=made(), draw=auto, time=made(vblank=5), draw_time=both)
+    found = [f for row in ({"g.draw": "auto"}, {"g.draw": "auto", "g.time": "on"}) for _, f in op.judge(runs, checks, WAITS, row, ["r"], [], free)]
+    assert any(says in f for f in found) if says else found == []
+    assert op.judge(runs, checks, WAITS, {"g.draw": "on"}, ["r"], [], free) if says is None else True      # another value of it still has to show
+
+
+@pytest.mark.parametrize("value,ends", [("'on'", 0), ("'off'", 2), ("maybe", 2)])
+def test_a_value_that_is_the_same_here_is_named_as_not_covered(tmp_path, monkeypatch, capsys, value, ends):
+    (tmp_path / "build/pc").mkdir(parents=True)
+    for name in ("build/pc/pc_game", "disc"):
+        (tmp_path / name).write_text("")
+    (tmp_path / "checks.yaml").write_text(f"version: 1\noptions: {{g.a: {{kind: draws only, why: x, same: {{{value}: no controller}}}}}}\n")
+    (tmp_path / "table.c").write_text('    [PC_OPT_A] = {.key = "g.a"},\n};\n')
+    monkeypatch.setattr(op, "ROOT", tmp_path)
+    monkeypatch.setattr(op, "OPTION_TABLE", tmp_path / "table.c")
+    monkeypatch.setattr(op, "link", lambda build, out, mutant: stand_in(tmp_path, ""))
+    assert op.main(["--list", "--disc", str(tmp_path / "disc"), "--checks", str(tmp_path / "checks.yaml")]) == ends
+    assert ends or "not covered: g.a=on where it is not as the default: no controller" in capsys.readouterr().out
 
 
 def test_the_sound_allowed_is_of_the_options_of_the_row():

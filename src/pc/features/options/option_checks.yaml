@@ -3,6 +3,7 @@
 #   draws only     memory, clock, sound and saves are the same on every pass as without it
 #   changes time   the same state at the marks of the test routes (config/pc_options_routes.yaml), the waits left out
 #   changes play   its own tests, named under `tests` (FILE::NAME)
+# `same`: a value that is as the default on the test's machine, which is checked, with what is therefore not covered.
 version: 1
 options:
   graphics.upscaler:
@@ -14,6 +15,8 @@ options:
   controls.button_pictures:
     kind: draws only
     why: it repaints the button pictures in the copy of the font page in video memory (src/pc/features/glyphs.c), which the game only draws from
+    same:
+      auto: it follows the connected controller, and the test has none, so it shows the default's pictures; the pictures a controller brings are not run
   game.play_timer:
     kind: draws only
     why: it shows a clock over the finished picture (src/pc/features/timer_display.c); the clock itself runs with and without it

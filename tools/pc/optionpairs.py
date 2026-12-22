@@ -13,6 +13,7 @@ What must hold for an option is its `kind` in src/pc/features/options/option_che
   draws only    the game's memory, clock, sound and saves are the same on every pass as without it, and the pictures are not
   changes time  the state at the route's marks is the same as with the defaults (config/pc_options_routes.yaml; waits and what they move left out)
   changes play  the tests the entry names pass
+A value under an entry's `same` has to run as the default does, pictures too; what it does elsewhere is printed as not covered.
 In a row of several, its `draws only` options are taken out (the rest must run the same on every pass), those and its `changes time` options (the
 same state at the marks), and each option by itself (something must change, or the others switched it off). Always: the program ends by itself with
 exit 0 at the route's last pass, every press went down, no sanitizer finding, no more dropped sound than the defaults and its own options alone, the
@@ -99,13 +100,16 @@ def load_yaml(path, top):
 
 
 def load_checks(path=CHECKS, root=ROOT):
-    """{key: {kind, why, tests}} of the checks file."""
+    """{key: {kind, why, tests, same}} of the checks file; `same`: {value: why the test's runs must show no difference from the default}."""
     out = load_yaml(path, ["options"])["options"]
     for key, e in (out or {}).items():
-        if not isinstance(e, dict) or not set(e) <= {"kind", "why", "tests"} or e.get("kind") not in KINDS or not str(e.get("why") or "").strip():
+        if not isinstance(e, dict) or not set(e) <= {"kind", "why", "tests", "same"} or e.get("kind") not in KINDS or not str(e.get("why") or "").strip():
             raise SetupError(f"{path}: {key}: want a kind of {KINDS} and a why")
         if (e["kind"] == "changes play") != bool(e.get("tests")):
             raise SetupError(f"{path}: {key}: tests belong to `changes play`, and it needs them")
+        same = e.get("same", {"-": "-"})
+        if not isinstance(same, dict) or not same or not all(isinstance(t, str) and t.strip() for kv in same.items() for t in kv):
+            raise SetupError(f"{path}: {key}: same: want VALUE: why, both as text")
         for test in e.get("tests") or []:
             file, _, name = test.partition("::")
             if not name or not (root / file).is_file() or not re.search(rf"^def {re.escape(name)}\(", (root / file).read_text(), re.M):
@@ -636,7 +640,10 @@ def judge(runner, checks, waits, row, names, singles, ask):
             same = same and bool(ref["passes"]) and run["end"]["hash"] == ref["end"]["hash"] and (draws or not every_pass(run, ref))
             if not same:
                 break
-        if same:
+        if row[key] in checks[key].get("same", {}):
+            if not same:
+                out.append(("all", f"{key}={row[key]} has to be as {show(less)} here (`same` in the checks file), and is not"))
+        elif same:
             out.append(("all", f"GAP: {'no picture' if draws else 'nothing'} is another one than with {show(less)}, so nothing shows that {key} ran"))
     return out
 
@@ -745,6 +752,10 @@ def main(argv=None):
         unruled = sorted({k for k, _ in needs if any(o == k and v != default[k] for o, v in needs)} - set(checks))
         if unruled or not set(checks) <= {o[0] for o in options}:
             raise SetupError(f"{a.checks}: no entry for {unruled}, or one for no option: {sorted(set(checks) - {o[0] for o in options})}")
+        for key, value in ((k, v) for k, e in checks.items() for v in e.get("same", {})):
+            if (key, value) not in needs or value == default[key]:
+                raise SetupError(f"{a.checks}: {key}: same: {value} is no value that can be used besides the default")
+            left[f"{key}={value} where it is not as the default"] = checks[key]["same"][value]
         by_command = not_in_options(OPTION_TABLE.read_text(), re.findall(r"^[^\t\n]+", p.stdout, re.M))
         print(f"optionpairs: {len(options)} options; {len(singles)} values besides the defaults can be used; rows: the defaults, {len(singles)} alone, {len(pairs)} for the other pairs (seed {SEED})")
         for i, row in enumerate([{}, *singles, *pairs]):
