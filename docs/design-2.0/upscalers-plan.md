@@ -37,13 +37,16 @@ builds on the Vulkan build ground (`make pc-vk-sdk`: the pinned Vulkan headers a
 3. **Shaders.** The kit ships HLSL and expects AMD's own shader tool, which is not in the public kit. Ours: glslang
    built with its HLSL front end compiles each pass for every value of its permutation key (`-D FFX_HLSL_SM=60`,
    `FFX_HALF=0`; register shifts texture 0, UAV 100, constant buffer 200, sampler 320, the last fixed by the kit's
-   backend); a small SPIR-V reader in the script takes the resource names and bindings out of each module and writes
+   backend); a small SPIR-V reader in the script takes the resource names and bindings out of each module (only the
+   resources the entry point's code reaches, as AMD's tool lists them: FSR 3.1's reactive-mask pass declares an image
+   it never uses, whose name the kit's table lacks) and writes
    the `*_permutations.h` tables the kit's C++ includes. Equal modules are stored once. glslang cannot build the
    16-bit-float (`FFX_HALF=1`) and wave-64 variants (they need shader model 6.2 through DXC), so those four table
    names per pass are aliases of the plain one: the same picture, possibly slower on a GPU that would profit.
 4. **Ours in the tree** (`tools/pc/fsr/`, nothing of AMD's): `mml_ffx_shim.h` (force-included: the MSVC-only literal
-   suffix `ui64`, the `_s` C functions, `_countof`, `<math.h>` and the kit's `FFX_UNUSED` for two files that use them
-   without their header when built with g++ 13), `mml_ffx_provider_external.h` (a stand-in for the driver-side
+   suffix `ui64`, the `_s` C functions, `_countof`, `<math.h>`, `<codecvt>`, `<locale>` and the kit's
+   `FFX_UNUSED` for files that use them without their header when built with g++ 13),
+   `mml_ffx_provider_external.h` (a stand-in for the driver-side
    provider class the public source names but does not define; always "no provider"), `mml_ffx_providers.cpp` (the
    provider list: FSR 3.1 and FSR 2.3; the kit's own list lives in a file it does not publish) and `fsrtest.cpp`.
 5. **Three edits of the kit's files, made at fetch, each refused unless its anchor text is there exactly once:**
@@ -64,7 +67,52 @@ builds on the Vulkan build ground (`make pc-vk-sdk`: the pinned Vulkan headers a
 
 ## Measured
 
-MEASURED_TBD
+One MJS job at revision `3824cccdc8` (MJS `261221-233501-04ccad`, 8 CPUs, a job image without any graphics driver;
+176 s for everything below from an empty cache folder, the unit tests of the script included).
+
+**Build.** 110 kit files kept, all on the kit's MIT list of 943. Shaders: 18 passes, 1,152 compiles, 95 distinct
+SPIR-V modules, 4,427,128 bytes. The generated tables and blobs take 36 MB of disk, the kept source 2.3 MB.
+
+| Target | Compiler | `libmml_ffx_fsr_vk.a` | Test program |
+|---|---|---|---|
+| Linux | g++ 13.3.0 | 4,980,508 bytes (19 objects) | `fsrtest` 4,905,704 bytes |
+| Windows | the project's MinGW, g++ 13 (posix threads) | 4,845,572 bytes (19 objects) | `fsrtest.exe` 5,732,478 bytes, static |
+
+About 5 MB would be added to the game by the two versions together (most of it the SPIR-V).
+
+**Frames.** `make pc-fsr-test FSR_SWDRIVER=1`: Mesa 25.2.8's CPU driver (llvmpipe, LLVM 20.1.2, Vulkan 1.4.318), 4
+frames, 320x240 to 640x480, reference: the same view drawn natively at 640x480 with 16 samples per pixel. PSNR in dB
+of the last frame; "bilinear" is the 320x240 picture enlarged bilinearly. The kit at the pinned commit names its
+versions **3.1.6** and **2.3.4** (the study expected 3.1.5; the name is the kit's own, read at run time).
+
+| Run | FSR 3.1.6 | FSR 2.3.4 | Bilinear | Check |
+|---|---|---|---|---|
+| `moving` (camera moves, true motion vectors) | 20.44 | 19.71 | 19.06 | both beat bilinear: ok |
+| `static` (camera stands) | 20.06 | 19.95 | 18.91 | both beat bilinear: ok |
+| `cut` (other view in the last frame, reset flag set) | 19.40 | 18.24 | 19.42 | beats `cut-noreset`: ok |
+| `cut-noreset` (the same cut, no flag) | 13.91 | 16.62 | 19.42 | - |
+| `wrongmv` (motion vectors negated: negative control) | 15.57 | 17.59 | 19.06 | worse than `moving`: ok |
+
+`fsrtest: PASS (2 versions, 4 checks each)`. What the figures say and do not say:
+- With four frames of history the gain over bilinear is small (3.1: +1.4 dB moving, 2.3: +0.7 dB); the kit gathers
+  detail over its jitter sequence (32 phases at 2x). `make pc-fsr-gpu` runs 16 frames.
+- The frame after a cut has one frame of samples: both versions are then at or below bilinear (3.1: 19.40 against
+  19.42; 2.3: 18.24). That is the kit's behaviour, not a fault of the reset; without the flag the picture is far worse
+  (the old view bleeds in). The check asked of a cut is therefore "better with the flag than without", not "better than
+  bilinear".
+- The controls move the score by 2 to 6 dB, so a wrong sign of motion vectors or a missed cut in our renderer will
+  show in the same test.
+
+**Times and memory (CPU driver: no measure of a graphics card).**
+
+| | FSR 3.1.6 | FSR 2.3.4 |
+|---|---|---|
+| Context creation (pipelines of all passes) | 565 to 826 ms | 217 to 301 ms |
+| First frame of the first run (the driver compiles the shaders) | 2,210 ms | 1,128 ms |
+| Later frames, 320x240 to 640x480 | 35 to 60 ms | 34 to 57 ms |
+| GPU memory the kit reports for its own images | 8.1 MiB | 13.1 MiB |
+
+The memory figures are for a 640x480 output and grow with the output's area.
 
 ## What each version needs from our renderer, every frame
 
@@ -175,4 +223,15 @@ Each needs P4 and P6 unless it says otherwise. Order as listed.
 
 ## Open points
 
-MEASURED_OPEN_TBD
+- **The real card.** Not run (see "The run on a real card"): every time above is the CPU driver's.
+- **Windows.** The library and `fsrtest.exe` compile and link with MinGW; no frame was upscaled on Windows
+  (`MJS GAP (Windows)`: an MJS Windows job with a Vulkan driver, running the static `fsrtest.exe`, is what it needs).
+- **Version name.** The pinned kit calls its FSR 3 upscaler 3.1.6, not 3.1.5. The menu takes the name from the kit, so
+  nothing depends on it; the design notes that say 3.1.5 mean this version.
+- **16-bit and wave-64 shader variants** are aliases of the 32-bit ones ("Build ground", item 3). Whether that costs
+  speed on a real card is U2-8's question.
+- **The three edits of kit files** ("Build ground", item 5) are ours to carry to a later pin: each stops the fetch
+  when its anchor is gone. The memory-type fallback is only reached on a device without a hidden memory type; that it
+  is never reached on a discrete GPU is read from the code, not yet seen on one.
+- **Scores on game pictures.** The synthetic scene is ray-cast (a checkered floor, a striped wall, a sphere); it
+  proves the inputs' conventions, not how the game's flat-shaded, low-resolution-texture pictures gain. U2-4 measures that.
