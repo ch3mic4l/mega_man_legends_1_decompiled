@@ -1,0 +1,174 @@
+"""Run only in a disposable MJS game checkout after building pc_game.
+
+With the same input every Jev state line must match BASE, with no exceptions.
+The observer build is separate from the three timing builds.
+"""
+from pathlib import Path
+import random
+import re
+import shutil
+import statistics
+import subprocess
+import sys
+import time
+
+GAME = Path("build/pc/pc_game")
+KEYS = Path("src/pc/features/interp/keys.c")
+BASE = "dca7ac35c7933a1d9cda57e21832bf53167519dd"
+END = 26660
+
+
+def instrument(path, changes):
+    decl = """void audit_birth(const void *);
+void audit_cut(void);
+void audit_frame(int);
+void audit_mesh(unsigned, const unsigned char *, unsigned, unsigned, unsigned, const void *);
+"""
+    source = path.read_text()
+    for anchor, code, count in changes:
+        if source.count(anchor) != count:
+            raise ValueError((path, anchor, source.count(anchor)))
+        source = source.replace(anchor, code + "\n    " + anchor)
+    path.write_text(decl + source)
+
+
+def observe():
+    main = Path("src/main")
+    instrument(main/"pool_alloc.c", [("return slot;", "audit_birth(slot);", 4)])
+    instrument(main/"pool_bearing.c", [("return slot;", "audit_birth(slot);", 3),
+                                       ("return rec;", "audit_birth(rec);", 1)])
+    instrument(main/"actor_math.c", [
+        ("Memory_range_zero(Player_work,", "audit_birth(Player_work);", 1),
+        ("Memory_range_zero(Pool_child_effect_records,", "audit_cut();", 1),
+        ("Spawn_head((SpawnHead *)player,", "audit_birth(player);", 1)])
+    instrument(Path("src/ovl/st00/stage_entry_and_intro_cues.c"),
+               [("Pool_player_in_use = 1u << 31;", "audit_birth(pl);", 1)])
+    instrument(main/"game.c", [("lim = *vsync_lim;",
+              "audit_frame(Frame_prim_bank[0] || Frame_skip_draw_otag[0] || Frame_skip_put_env);", 1)])
+    camera = main/"camera.c"
+    instrument(camera, [("Camera_work = Camera_saved_work;", "audit_cut();", 1)])
+    source = camera.read_text()
+    for name in ("scene_reset", "reset_to_player", "start_player", "reset_behind_player"):
+        anchor = f"void Camera_{name}(void) {{"
+        assert source.count(anchor) == 1
+        source = source.replace(anchor, anchor + "\n    audit_cut();")
+    camera.write_text(source)
+    instrument(main/"world_draw.c", [
+        ("Mesh_draw_gouraud_tris(PS1_P",
+         "audit_mesh(1, pl, j-1, Player_mesh_part_indices[j-1], PS1_P(MeshHdr, CUR)->verts, OUT);", 1),
+        ("Model_draw_block_bounded(PS1_P",
+         "audit_mesh(2, obj, i, obj[248+4*i], *(u32 *)(obj+136), SPAD(192));", 1),
+        ("Model_draw_jointed_block(PS1_P",
+         "audit_mesh(3, obj, i, obj[248+4*i], *(u32 *)(obj+136), SPAD(192));", 1),
+        ("Mesh_draw_textured(PS1_P(MeshList, SW(0xE8) +",
+         "audit_mesh(4, rec, 0, *(u16 *)(rec+42), *(u32 *)rec, SPAD(192));", 1),
+        ("Mesh_draw_textured(PS1_P(MeshList, SW(0xE8)),",
+         "audit_mesh(4, rec, 0, 0, *(u32 *)rec, SPAD(192));", 1)])
+    KEYS.write_text(KEYS.read_text() + '\n#define N8_AUDIT\n#include "../../../../tests/interp_keys.c"\n')
+
+
+def build(name):
+    subprocess.run(["ninja", "-j4", "-f", "build/pc/build.ninja", str(GAME)], check=True)
+    shutil.copy2(GAME, "build/" + name)
+
+
+def binaries():
+    if sys.flags.optimize or Path("build/audit").exists():
+        raise RuntimeError("requires assertions and fresh MJS build")
+    paths = [Path(p) for p in subprocess.check_output(
+        ["git", "diff", "--name-only", BASE, "HEAD", "--", "src/main", "src/ovl"],
+        text=True).splitlines()]
+    assert len(paths) == 8
+    saved = {p: p.read_bytes() for p in [*paths, KEYS]}
+    try:
+        build("off")
+        KEYS.write_text(KEYS.read_text() + """
+__attribute__((constructor)) static void enable_test(void) { pc_interp_keys_enable(true); }
+""")
+        build("on")
+        KEYS.write_bytes(saved[KEYS])
+        observe()
+        build("audit")
+        KEYS.write_bytes(saved[KEYS])
+        for p in paths:
+            p.write_bytes(subprocess.check_output(["git", "show", f"{BASE}:{p}"]))
+        build("base")
+    finally:
+        for p, data in saved.items():
+            p.write_bytes(data)
+
+
+def states(path, end):
+    rows = []
+    last = []
+    for line in path.read_bytes().splitlines():
+        if line.startswith(b"S "):
+            if not line.startswith(f"S pass={len(rows)+1} ".encode()):
+                raise ValueError((path, "missing or duplicate pass", len(rows)+1))
+            rows.append(line)
+        elif line.startswith(b"end "):
+            last.append(line)
+    if len(rows) != end or len(last) != 1 or not last[0].startswith(
+            f"end pass={end} errors=0 midpass=0 reason=end_pass ".encode()):
+        raise ValueError((path, len(rows), last))
+    return rows
+
+
+def compare(left, right):
+    for n, (a, b) in enumerate(zip(left, right, strict=True), 1):
+        if a != b:
+            raise ValueError(("first differing pass", n, a, b))
+
+
+def route(rows):
+    records = [dict(re.findall(rb"(\w+)=(-?\d+)", row)) for row in rows]
+    points = [(int(r[b"stage"]), int(r[b"area"]), int(r[b"flag606"])) for r in records]
+    start = points.index((0, 3, 0))
+    death = points.index((0, 3, 1), start)
+    flight = next(n for n, p in enumerate(points) if n > death and p[0] == 2)
+    assert flight < len(points)-1 and points[-1][:2] == (3, 1)
+
+
+def run():
+    binaries()
+    times = {name: [] for name in ["base", "off", "on"]}
+    prefix = "".join(line for line in Path("config/pc_play_area2.press").read_text().splitlines(True)
+                     if line.startswith("pass:") and int(line.split(":")[1].split()[0]) < 740)
+    for seed in range(6):
+        end = 1200 if seed else END
+        press = Path("config/pc_play_kattelox.press")
+        order = list(times)
+        if seed:
+            rng = random.Random(seed)
+            rng.shuffle(order)
+            press = Path("build/random.press")
+            keys = "UP LEFT DOWN RIGHT CROSS SQUARE R1 UP+SQUARE".split()
+            press.write_text(prefix + "".join(f"pass:{t} {rng.choice(keys)},8\n"
+                                             for t in range(740, end-8, 9)))
+        else:
+            order.append("audit")
+        traces = {}
+        for name in order:
+            path = Path(f"build/{name}-{seed}.jev")
+            start = time.monotonic()
+            subprocess.run(["build/" + name, "--chd", "disks/us/MEGAMAN_LEGENDS.chd",
+                            "--no-card1", "--no-audio", "--frames", str(end+1),
+                            "--press-file", press, "--jev-log", path, "--jev-step", "1",
+                            "--jev-from", "1", "--jev-end-pass", str(end)], check=True)
+            elapsed = time.monotonic() - start
+            if seed:
+                times[name].append(round(elapsed, 4))
+            traces[name] = states(path, end)
+        if not seed:
+            route(traces["base"])
+        for name in order:
+            if name != "base":
+                compare(traces["base"], traces[name])
+                subprocess.run([sys.executable, "tools/statecmp.py", "lines",
+                                f"build/base-{seed}.jev", f"build/{name}-{seed}.jev"], check=True)
+    for name, runs in times.items():
+        print(name, runs, "median", statistics.median(runs))
+
+
+if __name__ == "__main__":
+    run()

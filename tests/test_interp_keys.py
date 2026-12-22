@@ -35,3 +35,25 @@ def test_allocations():
         assert body.count("PC_HOOK(key_take") == 1
         assert re.search(rf"PC_HOOK\(key_take, {var}, {expected[name]}\);\s+return {var};", body)
         assert body.count("return ") == (3 if var == "rec" else 2)
+
+
+def test_missing_evidence(tmp_path):
+    import runpy
+    import pytest
+    check = runpy.run_path(str(ROOT / "tests/interp_keys_game.py"))
+    path = tmp_path / "capture"
+    end = b"end pass=2 errors=0 midpass=0 reason=end_pass stage=3\n"
+    a, b = b"S pass=1 stage=0\n", b"S pass=2 stage=3\n"
+    for bad in (a+b, a+end, b+end, a+a+b+end, a+b+end+end, a+b+end.replace(b"errors=0", b"errors=1")):
+        path.write_bytes(bad)
+        with pytest.raises(ValueError):
+            check["states"](path, 2)
+    path.write_bytes(a+b+end)
+    rows = check["states"](path, 2)
+    for other in ([a], [a, a], [a, b, b]):
+        with pytest.raises(ValueError):
+            check["compare"](rows, other)
+    with pytest.raises(ValueError):
+        check["instrument"](path, [("missing", "", 1)])
+    with pytest.raises(ValueError):
+        check["route"]([b"stage=0 area=3 flag606=0"])

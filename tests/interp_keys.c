@@ -1,3 +1,4 @@
+#ifndef N8_AUDIT
 #include "keys.h"
 #include "pc_hooks.h"
 #include <assert.h>
@@ -92,3 +93,171 @@ int main(void) {
     PcInterpKeyCounts c = pc_interp_key_counts();
     assert(c.full == 1 && c.unknown_owner == 1 && c.unsupported == 1 && c.draws == c.keyed + 3);
 }
+#else
+/* Compiled only into the instrumented replay binary. The expected identity
+ * comes from allocator returns, slot ranges and mesh calls in game C. */
+#include <stdio.h>
+#include <stdlib.h>
+#include <assert.h>
+
+typedef struct {
+    const unsigned char *base;
+    unsigned spawn;
+    uint64_t seen;
+} Birth;
+static Birth births[256];
+static unsigned tick, issued, samples, failures, matches, last_place, available;
+typedef struct {
+    unsigned spawn, site, part, mesh, model, kind, draw;
+    short xyz[3];
+    unsigned char matrix[32];
+    PcInterpKey actual;
+    int valid;
+} Seen;
+static Seen frames[2][2048];
+static unsigned length[2];
+typedef struct { unsigned n, ok, pairs, fastest, measured; } Stat;
+static Stat stats[256][256];
+static unsigned sites[6], stages[256], boss;
+
+static void audit_check(int ok, int line) {
+    if (!ok && ++failures <= 10)
+        fprintf(stderr, "N8 mismatch pass=%u sample=%u line=%d\n", tick, samples, line);
+}
+#define VERIFY(x) audit_check(!!(x), __LINE__)
+
+void audit_birth(const void *base) {
+    for (unsigned i = 0; i < 256; i++)
+        if (!births[i].base || births[i].base == base) {
+            births[i] = (Birth){base, ++issued, 0};
+            return;
+        }
+    abort();
+}
+
+void audit_cut(void) {
+    available = 0;
+    for (unsigned i = 0; i < length[tick % 2]; i++) frames[tick % 2][i].valid = 0;
+}
+static void location(void) {
+    unsigned p = (unsigned char)Game_stage[0] * 256u + (unsigned char)D_800C1B61[0];
+    if (last_place != p) audit_cut();
+    last_place = p;
+}
+void audit_frame(int load) {
+    VERIFY(!pc_interp_key_current());
+    length[++tick % 2] = 0;
+    available = 1;
+    location();
+    if (load) audit_cut();
+}
+
+static int equal_part(const Seen *a, const Seen *b) {
+    return a->spawn == b->spawn && a->site == b->site && a->part == b->part &&
+           a->mesh == b->mesh && a->model == b->model && a->kind == b->kind;
+}
+static int equal_key(PcInterpKey a, PcInterpKey b) {
+    return a.object == b.object && a.generation == b.generation && a.kind == b.kind &&
+           a.part == b.part && a.site == b.site && a.model == b.model &&
+           a.mesh == b.mesh && a.draw == b.draw;
+}
+static unsigned distance(const Seen *a, const Seen *b) {
+    unsigned d = 0;
+    for (int i = 0; i < 3; ++i) {
+        unsigned step = abs(a->xyz[i] - b->xyz[i]);
+        if (step > d) d = step;
+    }
+    return d;
+}
+
+void audit_mesh(unsigned site, const unsigned char *rec, unsigned part, unsigned mesh,
+                unsigned model, const void *matrix) {
+    location();
+    samples++;
+    sites[site]++;
+    stages[last_place >> 8]++;
+    const PcInterpKey *k = pc_interp_key_current();
+    Birth *birth = NULL;
+    for (unsigned i = 0; i < 256 && births[i].base; i++) {
+        const unsigned char *p = births[i].base;
+        unsigned id = p[1];
+        unsigned offset = site != 4 ? 0 : (id < 32 || (id >= 96 && id < 128)) ? 136 : 20;
+        if ((uintptr_t)p + offset == (uintptr_t)rec) {
+            birth = &births[i];
+            break;
+        }
+    }
+    VERIFY(birth && k);
+    if (!birth) return;
+    const unsigned char *p = birth->base;
+    unsigned group = p[1] < 32 ? p[1] & 0xf0 : p[1] & 0xe0;
+    Stat *s = &stats[group][p[2]];
+    s->n++;
+    if (group == 64 && p[2] == 2 && last_place == 3) boss++;
+    if (!k) return;
+    s->ok++;
+    if (!birth->seen) birth->seen = k->generation;
+    VERIFY(k->generation && birth->seen == k->generation);
+    unsigned f = tick % 2;
+    assert(length[f] < 2048);
+    Seen *a = &frames[f][length[f]];
+    *a = (Seen){.spawn=birth->spawn, .site=site, .part=part, .mesh=mesh,
+                .model=model, .kind=p[2], .actual=*k, .valid=1};
+    memcpy(a->matrix, matrix, 32);
+    memcpy(a->xyz, rec + (site == 1 ? 936 + mesh*8 : site == 4 ? 36 : 384 + part*8), 6);
+    for (unsigned i = 0; i < length[f]; i++)
+        if (equal_part(a, &frames[f][i])) a->draw++;
+    length[f]++;
+    VERIFY(k->object == p && k->site == site && k->kind == p[2] && k->part == part &&
+           k->model == model && k->mesh == mesh && k->draw == a->draw);
+    PcInterpPoint origin;
+    const PcInterpTransform *old = pc_interp_key_previous(k, &origin);
+    int hit = 0;
+    for (unsigned i = 0; i < length[1-f]; i++) {
+        Seen *b = &frames[1-f][i];
+        int expected = equal_part(a, b) && a->draw == b->draw;
+        int actual = equal_key(*k, b->actual);
+        VERIFY(expected == actual);
+        if (p == b->actual.object)
+            VERIFY((birth->spawn == b->spawn) == (k->generation == b->actual.generation));
+        if (actual && distance(a,b) > s->measured) s->measured = distance(a,b);
+        if (!expected) continue;
+        s->pairs++;
+        if (distance(a,b) > s->fastest) s->fastest = distance(a,b);
+        if (available && b->valid) {
+            hit++;
+            matches++;
+            VERIFY(old && !memcmp(old->r, b->matrix, 18) && !memcmp(old->tr, b->matrix+20, 12)
+                   && origin.x == b->xyz[0] && origin.y == b->xyz[1] && origin.z == b->xyz[2]);
+        }
+    }
+    VERIFY(hit == !!old);
+}
+
+static void audit_done(void) {
+    PcInterpKeyCounts c = pc_interp_key_counts();
+    VERIFY(samples == c.draws && samples == c.keyed && matches + c.no_previous == samples);
+    VERIFY(tick == 26659 && stages[0] && stages[2] && stages[3] && boss && matches);
+    VERIFY(sites[1] && sites[3] && sites[4]);
+    for (int i = 0; i < 256; i++)
+        for (int j = 0; j < 256; j++) {
+            Stat s = stats[i][j];
+            if (s.n) {
+                printf("kind %02x/%02x %u/%u pairs=%u maxRAM=%u maxKey=%u\n",
+                       i,j,s.ok,s.n,s.pairs,s.fastest,s.measured);
+                VERIFY(s.measured <= s.fastest);
+            }
+        }
+    printf("N8 frames=%u births=%u samples=%u sites=%u/%u/%u/%u stages=%u/%u/%u boss=%u "
+           "matches=%u no_previous=%llu unknown=%llu unsupported=%llu full=%llu failures=%u\n",
+           tick,issued,samples,sites[1],sites[2],sites[3],sites[4],stages[0],stages[2],stages[3],
+           boss,matches,(unsigned long long)c.no_previous,(unsigned long long)c.unknown_owner,
+           (unsigned long long)c.unsupported,(unsigned long long)c.full,failures);
+    fflush(stdout);
+    if (failures) _Exit(2);
+}
+__attribute__((constructor)) static void observe(void) {
+    pc_interp_keys_enable(true);
+    if (atexit(audit_done)) abort();
+}
+#endif
