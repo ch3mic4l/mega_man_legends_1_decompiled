@@ -454,6 +454,46 @@ static u32 vblanks_with(u16 mask, int n) {
     return seen;
 }
 
+/* With the same physical edges, changing the owner can affect only the
+ * shared click in layout 0. Compare the port bytes every pass. */
+static void test_owner_twins(void) {
+    u16 baseline[256];
+    for (int trial = 0; trial < 2; trial++) {
+        u32 seed = 0x7a55;
+        int held = 0, text = 0, blocked = 0;
+        pc_input_set_screen(PC_INPUT_PLAY);
+        for (int i = 0; i < 256; i++) {
+            seed = seed * 1664525u + 1013904223u;
+            int next = seed >> 29;
+            if (trial && (seed & 0x10000)) {
+                text = !text;
+                blocked = held & 1;
+                pc_input_set_screen(text ? PC_INPUT_TEXT : PC_INPUT_PLAY);
+            }
+            if ((held ^ next) & 1) click(SDL_BUTTON_LEFT, next & 1);
+            if ((held ^ next) & 2) click(SDL_BUTTON_RIGHT, (next >> 1) & 1);
+            if ((held ^ next) & 4) key(SDL_SCANCODE_W, next >> 2);
+            held = next;
+            blocked &= held;
+            frame();
+            u16 mask = (u16)~(port1[2] | (port1[3] << 8));
+            if (!trial) baseline[i] = mask;
+            u16 expected = baseline[i] & ~PC_PAD_SQUARE;
+            if ((held & 1) && !blocked) expected |= text ? PC_PAD_CROSS : PC_PAD_SQUARE;
+            if (!pad_is(expected)) {
+                fprintf(stderr, "owner twin %d pass %d expected %04x got %04x\n", trial, i, expected, mask);
+                CHECK(pad_is(expected));
+                break;
+            }
+        }
+        click(SDL_BUTTON_LEFT, 0);
+        click(SDL_BUTTON_RIGHT, 0);
+        key(SDL_SCANCODE_W, 0);
+        frame();
+    }
+    pc_input_set_screen(PC_INPUT_PLAY);
+}
+
 static void test_scheme(VPad *pad) {
     static const char *names[] = {"left", "middle", "right", "x1", "x2"};
     int x, y;
@@ -462,6 +502,7 @@ static void test_scheme(VPad *pad) {
     frame();
     pc_input_set_screen(PC_INPUT_PLAY);
     pc_input_scheme(1);
+    test_owner_twins();
     key(SDL_SCANCODE_W, 1);
     key(SDL_SCANCODE_A, 1);
     click(SDL_BUTTON_LEFT, 1);

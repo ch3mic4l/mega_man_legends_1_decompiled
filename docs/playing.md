@@ -255,14 +255,16 @@ The table below shows 1.0. In 2.0 use WASD or the left stick to move and strafe,
 Space to jump, left Shift to walk and E for the special weapon. For a quick turn, press Shift just after starting
 to move sideways or backwards. Left click fires and right click holds R2 and L2 together for lock-on.
 Use 2 for the aim stance, Q for L2, F to fire and 3 and 4 for L1 and R1. Your explicit bindings take precedence.
+For example, assigning `r1=E` in 2.0 moves the special weapon to 4, the usual key for R1.
 
 The same keys work in `[mouse]`, where 1.0 has no default bindings. Mouse values are `left`, `middle`, `right`,
 `x1`, `x2` (the side buttons), `button6` to `button32`, `wheel_up` and `wheel_down`; one wheel notch is one short press.
 A mouse binding adds to the keyboard and gamepad ones. Assigning `triangle=left` replaces the default left-click shot.
 Set both `triangle=left` and `square=left` to press both together. Set `square=none` to remove the mouse shot.
 
-All three sections also take `ok` for prompts. In 2.0 menus and text boxes the mouse OK button (left by default)
-presses Cross and takes priority over other actions on that button. Release it and click again to fire after closing text.
+All three sections also take `ok` for prompts. In 2.0 the mouse OK button (left by default) presses Cross in
+menus, questions and dialogue that takes control. During radio messages you can still move, shoot and hold lock-on.
+If a held button changes meaning, release it before pressing it again. Other held buttons keep working.
 The launcher's Controls page does not show the mouse, `ok` or look settings; set them in the config file.
 
 | PS1 button / config key | Keyboard | SDL gamepad |
