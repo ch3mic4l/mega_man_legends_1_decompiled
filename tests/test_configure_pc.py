@@ -149,7 +149,7 @@ TREE = ["src/main/game.c", "src/main/motion_script.c", "src/ovl/st05/title_intro
         "src/pc/cd/cd_image.c", "src/pc/cd/cd_drive.c", "src/pc/psyq/libcd.c", "src/pc/cdtest/cdtest.c",
         "src/pc/cdcheck/cdcheck.c", "src/pc/cd/xa.c", "src/pc/xatest/xatest.c", "src/pc/xacheck/xacheck.c",
         "src/pc/xaplay/xaplay.c", "src/pc/runtime/clock.c", "src/pc/runtime/pad.c", "src/pc/psyq/libetc.c",
-        "src/pc/psyq/libapi.c", "src/pc/sdl/pad_sdl.c", "src/pc/features/input/input.c", "src/pc/padtest/padtest.c", "src/pc/padinput/padinput.c",
+        "src/pc/psyq/libapi.c", "src/pc/sdl/pad_sdl.c", "src/pc/features/input/input.c", "src/pc/features/aim/aim.c", "src/pc/padtest/padtest.c", "src/pc/padinput/padinput.c",
         "src/pc/data/chunk.c", "src/pc/data/datawalk.c", "src/pc/datatest/datatest.c", "src/pc/datacheck/datacheck.c",
         "src/pc/santest/santest.c", "src/pc/runtime/coro.c", "src/pc/psyq/libkernel.c", "src/pc/threadtest/threadtest.c",
         "src/pc/runtime/r4.c", "src/pc/runtime/missing.c", "src/pc/features/version/version.c", "src/pc/game/pc_main.c", "src/pc/psyq/libgte.c", "src/pc/psyq/libsys.c",
@@ -213,7 +213,7 @@ def test_sources_are_split_into_game_runtime_and_selftest(tmp_path):
     assert functest == ["src/pc/functest/Model_table_entry.c", "src/pc/functest/main.c"] and "src/pc/functest/main.c" not in runtime
     assert cardtest == ["src/pc/cardtest/cardtest.c"] and "src/pc/cardtest/cardtest.c" not in runtime
     assert videotest == ["src/pc/videotest/videotest.c"] and "src/pc/videotest/videotest.c" not in runtime
-    assert sdl == ["src/pc/features/input/input.c", "src/pc/sdl/pad_sdl.c", "src/pc/sdl/video.c"]      # the SDL3 input and window are not runtime: they need the SDL3 headers
+    assert sdl == ["src/pc/features/aim/aim.c", "src/pc/features/input/input.c", "src/pc/sdl/pad_sdl.c", "src/pc/sdl/video.c"]      # the SDL3 input and window are not runtime: they need the SDL3 headers
     assert padtest == ["src/pc/padtest/padtest.c"] and padinput == ["src/pc/padinput/padinput.c"]
     assert selftest == ["src/pc/selftest/selftest.c"]
     assert gputest == ["src/pc/gputest/gputest.c"]
@@ -536,7 +536,7 @@ def test_clock_and_pad_programs_and_the_sdl_input(tmp_path):
     assert "obj/src/pc/runtime/clock.o" in rt and "obj/src/pc/runtime/pad.o" in rt and "obj/src/pc/psyq/libetc.o" in rt
     assert "pad_sdl" not in rt and "padtest" not in rt and "padinput" not in rt
     assert e["build/pc/libpcsdl.a"][0] == "ar" and e["build/pc/libpcsdl.a"][1].split() == [
-        "build/pc/obj/src/pc/features/input/input.o", "build/pc/obj/src/pc/sdl/pad_sdl.o", "build/pc/obj/src/pc/sdl/video.o"]
+        "build/pc/obj/src/pc/features/aim/aim.o", "build/pc/obj/src/pc/features/input/input.o", "build/pc/obj/src/pc/sdl/pad_sdl.o", "build/pc/obj/src/pc/sdl/video.o"]
     sdl_obj = e["build/pc/obj/src/pc/sdl/pad_sdl.o"][2]["cflags"].split()
     assert "-Ibuild/pc/sdl3/install/include" in sdl_obj and "-Werror" in sdl_obj and "-Isrc/pc/runtime" in sdl_obj
     # the runtime's include path knows the SDL input's header (the test program includes it) without the SDL3 headers
@@ -885,9 +885,9 @@ def test_ninja_accepts_the_file_and_plans_every_object(tmp_path):
     (bd / "build.ninja").write_text(text.replace("  pool = console\n", ""))
     r = subprocess.run(["ninja", "-n", "-f", "build/pc/build.ninja"], cwd=tmp_path, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr + r.stdout
-    # 71 = 66 + the release pc_game's own 2 objects (m7-relpath1: obj-release/, -DPC_RELEASE) + the 2.0 input layer (m7-input20a)
-    # + the version text in both programs (m7-testbuild20a)
-    assert r.stdout.count("CC ") == 71 and "OVL st05" in r.stdout and "CLOSURE" in r.stdout and "LINK build/pc/pc_game" in r.stdout and "LINK build/pc/release/pc_game" in r.stdout and "LINK build/pc/pc_selftest" in r.stdout and "SDL3" in r.stdout
+    # 72 = 66 + the release pc_game's own 2 objects (m7-relpath1: obj-release/, -DPC_RELEASE) + the 2.0 input layer (m7-input20a)
+    # + the version text in both programs (m7-testbuild20a) + the 2.0 aim feature (m7-aim20a)
+    assert r.stdout.count("CC ") == 72 and "OVL st05" in r.stdout and "CLOSURE" in r.stdout and "LINK build/pc/pc_game" in r.stdout and "LINK build/pc/release/pc_game" in r.stdout and "LINK build/pc/pc_selftest" in r.stdout and "SDL3" in r.stdout
     assert "LINK build/pc/pc_gputest" in r.stdout and "LINK build/pc/pc_gpusoft" in r.stdout
     assert "LINK build/pc/pc_gtetest" in r.stdout
 
