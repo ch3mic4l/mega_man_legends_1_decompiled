@@ -93,6 +93,8 @@ import tempfile
 from contextlib import contextmanager
 from pathlib import Path
 
+import gitrec
+
 SPLIT = "ps1-split"
 SYMBOL_VIEW = "symbol-view"
 # The R1/R2 forms a split macro may carry (EXCLUDED names that point to ps1-split in the marker diagnostic).
@@ -1294,10 +1296,8 @@ def file_graph(rev, path):
     """{commit: ([parent, ...], subject)} of the commits that changed `path` up to `rev`, newest first (git's simplified history:
     a merge that took the file from one side is followed down that side; parents are rewritten to the earlier changes)."""
     out = {}
-    for ln in git_lines("log", "--parents", "--format=%H%x00%P%x00%s", rev, "--", path):
-        if ln.count("\x00") == 2:
-            h, ps, subj = ln.split("\x00")
-            out[h] = (ps.split(), subj)
+    for h, ps, subj in gitrec.log(None, ("%H", "%P", "%s"), "--parents", rev, "--", path):
+        out[h] = (ps.split(), subj)
     return out
 
 
@@ -4180,7 +4180,7 @@ def lineage_parents(parent, commit, old_path, old_text):
 
 @functools.lru_cache(maxsize=1024)
 def is_ancestor(before, after):
-    return subprocess.run(["git", "merge-base", "--is-ancestor", before, after]).returncode == 0
+    return gitrec.known_ancestor(None, before, after, "fakematch")
 
 
 def promotion_finding(func, final, c, opath, old, old_def, changes, name, promoted, edited, notices):
@@ -4296,8 +4296,8 @@ def body_findings(path, func, text, rev, hops=8, notices=None, base=None, trace=
         parent = git_lines("rev-parse", "--verify", "-q", f"{c}^")
         if not parent:
             return []           # a history that starts marked (the root commit): no earlier version to compare with
-        cands = [ln.split("\t")[1] for ln in git_lines("diff", "--name-status", "-M", "-C", parent[0], c, "--", *SOURCE_DIRS)
-                 if ln[:1] in "RC" and ln.split("\t")[-1] == path]
+        cands = [ch.old for ch in gitrec.changes(None, "-M", "-C", parent[0], c, "--", *SOURCE_DIRS)
+                 if ch.status in "RC" and ch.new == path]
         cands += [h.split(":", 1)[1] for h in git_lines("grep", "-l", "-w", "-e", name, parent[0], "--", *SOURCE_DIRS)]
         # m7-fmscope1: a function moves only within its scope; another overlay's same-name function (same address) is no source
         cands = [q for q in cands if scope_of(q) == scope_of(path)]

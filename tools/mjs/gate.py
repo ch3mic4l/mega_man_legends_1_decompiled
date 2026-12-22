@@ -75,6 +75,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "mjs"))
+import gitrec  # noqa: E402
 import rangebase  # noqa: E402
 
 # honest -t per kind (jobs are killed at -t; MJS starts a -c <= 4 job with -t <= 15m ahead of same-priority jobs): a commit gate
@@ -196,6 +197,9 @@ def pair(also):
     return name, cmd
 
 
+GITREC_GUARD = "tests/test_gitrec_guard.py"
+
+
 def steps(kind, task, base, rev, files, tips, also, gone=(), side=None):
     """[(check name, shell command)] for KIND at REV, quick checks first and the long suites last. FILES: the range's changed
     paths (deletions too); GONE: those deleted at REV (out of the pytest selection, still a mergetests trigger)."""
@@ -217,7 +221,12 @@ def steps(kind, task, base, rev, files, tips, also, gone=(), side=None):
         out.append(("branchclash",
                     f"git fetch -q --no-tags origin {' '.join(shas)} && {PY} tools/branchclash.py --base {base} "
                     f"--master {shas[0]} --branches {','.join(shas[1:]) or shas[0]}"))
-    tests = sorted(p for p in files if re.fullmatch(r"tests/test_[^/]+\.py", p) and p not in set(gone))
+    tests = {p for p in files if re.fullmatch(r"tests/test_[^/]+\.py", p) and p not in set(gone)}
+    # m7-toolfix20a: a tools-only range runs no mergetests here, so the scan of tools/ for tab splits of git output is named
+    if any(p.startswith("tools/") and p.endswith(".py") for p in files) and git("ls-tree", "--name-only", rev, "--", GITREC_GUARD,
+                                                                               check=False):
+        tests.add(GITREC_GUARD)
+    tests = sorted(tests)
     if tests:
         out.append(("pytest", pytest_cmd(tests)))
     if any(p.startswith(("config/", "tests/")) for p in files):
@@ -958,7 +967,7 @@ def main(argv=None):
         ap.error(f"--kind {a.kind} needs --base")
     sha = git("rev-parse", "--verify", a.rev + "^{commit}")
     base = git("rev-parse", "--verify", a.base + "^{commit}") if a.base else None
-    if base and subprocess.run(["git", "merge-base", "--is-ancestor", base, sha], cwd=ROOT).returncode != 0:
+    if base and not gitrec.known_ancestor(ROOT, base, sha, "gate"):
         print(f"gate: --base {a.base} is not an ancestor of {sha[:10]}", file=sys.stderr)
         return 2
     if a.kind != "commit" and not a.dry_run and git("status", "--porcelain", "--untracked-files=no"):

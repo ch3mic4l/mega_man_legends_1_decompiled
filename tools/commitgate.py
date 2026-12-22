@@ -83,6 +83,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import checksummary  # noqa: E402
+import filenames  # noqa: E402
 import reportaudit  # noqa: E402
 
 # A command that mentions `make check` anywhere: candidates() keeps it for its `CHECK SHA exit N` log lines, so wrapped
@@ -774,7 +775,7 @@ def stamp(t, frac=False):
 
 
 def default_snapshot(tree, task):
-    return Path(tree) / ".team" / f"commitgate-{checksummary.task_stem(task)}.txt"
+    return Path(tree) / ".team" / filenames.cap(f"commitgate-{checksummary.task_stem(task)}", ".txt")
 
 
 SNAPSHOT_VERSION = 2

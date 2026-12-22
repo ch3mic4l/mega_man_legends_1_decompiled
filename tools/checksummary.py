@@ -71,6 +71,8 @@ import time
 from pathlib import Path
 
 import farm_gate
+import filenames
+import gitrec
 import pathroot
 
 HEADER = "# checksummary: record v1"
@@ -122,6 +124,11 @@ def resolve(tree, rev):
 def task_stem(task):
     """`mml-m7-x-r1` (the Servbot id) and `m7-x-r1` name the same files: `.team/m7-x-r1-*`."""
     return task[4:] if task.startswith("mml-") else task
+
+
+def output_name(task, check, label=None):
+    """`<task stem>-<check>[-<label>].txt`, capped (filenames.cap: a pytest check names every test file it ran)."""
+    return filenames.cap(f"{task_stem(task)}-{re.sub(r'[^A-Za-z0-9]+', '-', check).strip('-')}", f"-{label}.txt" if label else ".txt")
 
 
 def farm_command(text):
@@ -428,11 +435,7 @@ def mjs_foreign(tree, o, head):
 
 
 def is_ancestor(tree, older, newer):
-    try:
-        return subprocess.run(["git", "merge-base", "--is-ancestor", older, newer], cwd=tree, capture_output=True,
-                              timeout=60).returncode == 0
-    except (OSError, subprocess.TimeoutExpired):
-        return False
+    return gitrec.known_ancestor(tree, older, newer, "checksummary")
 
 
 def passed(o):
@@ -584,8 +587,7 @@ def cmd_run(a):
         except OSError as e:
             output, status = f"checksummary: cannot run {words[0]}: {e}\n", 127
     secs = time.time() - t0
-    label = f"-{a.label}" if a.label else ""
-    out = tree / ".team" / f"{task_stem(a.task)}-{re.sub(r'[^A-Za-z0-9]+', '-', check).strip('-')}{label}.txt"
+    out = tree / ".team" / output_name(a.task, check, a.label)
     out.parent.mkdir(exist_ok=True)
     head_lines = [HEADER, f"# check: {check}", f"# label: {a.label or ''}", f"# command: {shlex.join(words)}", f"# cwd: {tree}",
                   f"# head: {head or ''}", f"# rev: {rev or ''}", f"# range: {'..'.join(span) if span else ''}",
@@ -718,8 +720,7 @@ def cmd_record(a):
 
 def record_path(tree, task, check, label=None):
     """The record file of CHECK (canonical name) for TASK: `.team/<stem>-<check>[-<label>].txt` in TREE."""
-    lab = f"-{label}" if label else ""
-    return Path(tree) / ".team" / f"{task_stem(task)}-{re.sub(r'[^A-Za-z0-9]+', '-', check_name(check)).strip('-')}{lab}.txt"
+    return Path(tree) / ".team" / output_name(task, check_name(check), label)
 
 
 def write_record(tree, task, check_arg, job, log, rev, rev_from, label=None, tail=400, closed=None, need_section=False):
@@ -819,7 +820,12 @@ def record_gate(tree, task, job, log, rev, checks, label=None, header=None):
             old = parse_output(path, path.read_text(errors="replace"), tree, None)
             orev = resolve(tree, old["rev"]) if old.get("rev") else None
             ojob = str(old.get("mjs_job") or "")
-            if orev and orev != rev and is_ancestor(tree, rev, orev):
+            try:
+                newer = bool(orev and orev != rev and gitrec.is_ancestor(tree, rev, orev))
+            except gitrec.GitRecordError as e:              # never overwrite a record that may be the later one
+                out.append((c, None, f"GAP: kept `{rel(tree, path)}`: {e}"))
+                continue
+            if newer:
                 out.append((c, None, f"kept `{rel(tree, path)}`: it records {orev[:10]}, later than {rev[:10]}"))
                 continue
             if orev == rev and ojob and ojob != str(jid) and JOB_ID_RE.match(ojob) and JOB_ID_RE.match(str(jid)) \

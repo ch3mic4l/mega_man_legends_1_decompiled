@@ -18,6 +18,8 @@ ROOT = Path(__file__).resolve().parents[3]
 WAKE = Path.home() / 'mega_job_scheduler/contrib/skills/mjs/scripts/mjswake.py'
 SHARE = Path('/mjs/jobs')
 sys.path.append(str(ROOT / 'tools/mjs'))
+sys.path.append(str(ROOT / 'tools'))
+import filenames  # noqa: E402
 import mjs_priority  # noqa: E402  (the one MML default priority, m7-mjsdefprio1)
 # MJS returns the old job for a repeated --key for 14 days (mega_job_scheduler
 # KEY_DAYS); a script folder idle for longer than that plus a day is pruned.
@@ -159,6 +161,10 @@ def step(label, wdir, lines, *, inputs=None, outputs=None, desktop=False, memory
     # stays the last option before `--` (tests/test_run_remote.py reads it there).
     submit = mjs_priority.with_default(submit)
     submit += ['--input', str(script), '--', 'win-step.cmd']
+    try:
+        filenames.check_inputs(submit)
+    except (OSError, ValueError) as error:
+        raise SetupError(f'{error}; nothing submitted') from error
     with script_lock(scratch):
         prune_scripts(scratch, SCRIPT_KEEP_S)
         script_dir.mkdir(exist_ok=True)

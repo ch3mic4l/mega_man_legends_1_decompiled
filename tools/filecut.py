@@ -12,6 +12,8 @@ whole-file rename: each lint keeps its own rule for those.
 import os
 import re
 
+import gitrec
+
 # the comments that end a text, each starting on its own line
 COMMENTS_ABOVE = re.compile(r"(?:^[ \t]*/\*(?:(?!\*/).)*\*/\s*)+\Z", re.M | re.S)
 
@@ -39,8 +41,8 @@ def cut_texts(git, a, b=None, read=None):
     tree, read with `read`). `git(*args)` returns a git command's output; `read(path)` a file's text at `b`."""
     read = read or (lambda path: git("show", f"{b}:{path}"))
     added, changed = [], []
-    for row in git("diff", "--no-renames", "--name-status", "--diff-filter=AM", a, *([b] if b else []), "--", "src").splitlines():
-        status, path = row.split("\t")
+    for row in gitrec.name_status(git("diff", "--no-renames", "--name-status", "-z", "--diff-filter=AM", a, *([b] if b else []), "--", "src")):
+        status, path = row.status, row.new
         if path.endswith(".c") and not path.startswith("src/pc/"):
             (added if status == "A" else changed).append(path)
     lost = {}
