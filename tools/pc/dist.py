@@ -30,7 +30,9 @@ time: `build_paths`; searched as UTF-8 and, in a Windows zip, also as UTF-16LE);
 no title bar, m7-reldecor1; `libusb-1.0.so.0`: without it SDL's HIDAPI drives no USB pad through libusb, m7-rellibusb1). The member list (mode, size, sha256) and the archive's sha256 are printed.
 
 Version: `--version`, else the platform's `v<version>-linux` or `v<version>-windows` tag on HEAD, else
-`dev-<12-hex commit>`; `-dirty` is added when the tracked tree has changes. Warnings (printed, not fatal): an untagged or dirty
+`<version of config/pc_version.yaml>-<12-hex commit>`; `-dirty` is added when the tracked tree has changes. A given or tagged version must be the one
+of config/pc_version.yaml, and the program must hold that version and this commit (tools/pc/version20.py): the archive's name, the readme and
+`--version` cannot disagree. Warnings (printed, not fatal): an untagged or dirty
 tree. A build path in the release binary or any archive member is a refusal (Linux m7-relpath1, Windows m7-winproof1). Exit 0 written and checked, 1 refused, 2 usage.
 """
 import argparse
@@ -53,6 +55,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import notices  # noqa: E402
+import version20  # noqa: E402
 
 PLATFORM = "linux"
 ARCH = "x86_64"
@@ -73,9 +76,27 @@ DLOPEN_NOTE_TYPE = 0x407C0C0A          # NT_FDO_DLOPEN_METADATA, owner "FDO" (sy
 README = """Mega Man Legends PC {version} (Linux x86-64)
 =================================================
 
-A native PC port of the US PlayStation release of Mega Man Legends (NTSC-U,
-SLUS-00603), rebuilt from the project's decompiled C. Source revision:
-{revision}.
+This is a 2.0 test build: unfinished work for trying out, not a release.
+Source revision: {revision}.
+
+A native PC port of the US release of Mega Man Legends (NTSC-U, SLUS-00603),
+rebuilt from the project's decompiled C. With no option turned on
+it plays as 1.0 does.
+
+New in 2.0 so far
+-----------------
+{features}
+
+Options go under [options] in the settings file, for example
+game.fast_loading=on. ./"Mega Man Legends" --list-options prints them all; the
+ones "Not included in this build" do nothing yet.
+
+Beside an installed 1.0
+-----------------------
+You can keep 1.0 and play either one. Unpack this archive into its own folder.
+2.0 only reads the settings and the memory cards of 1.0, once, on its first
+start, and writes files of its own. What you save or change in one afterwards
+does not show up in the other. Close 1.0 before the first start of 2.0.
 
 This download contains no game data. You need your own copy of the game: a
 disc image of the US release as a CHD file or a raw BIN/CUE pair. The game
@@ -102,16 +123,20 @@ First run
      available when the image is recognised as the US release.
   3. Set display, audio and controls if you like, then select Start. Your
      settings are saved and the game opens. For the game's name and icon in the
-     dock and on the desktop, press "Add to app menu and desktop" in the
-     launcher once. It adds a "Mega Man Legends" shortcut with the MML icon to
-     your desktop folder; if GNOME shows it greyed out, right-click it and
-     choose Allow Launching.
+     dock and on the desktop, run ./"Mega Man Legends" --install-desktop once.
+     It adds a "Mega Man Legends 2.0" shortcut to your desktop folder, beside
+     the one of 1.0; if GNOME shows it greyed out, right-click it and choose
+     Allow Launching.
   4. At the title press Return (Start); the arrow keys move, Z is Cross.
      Escape or closing the window quits, F11 toggles fullscreen.
 
-Settings are saved in $XDG_CONFIG_HOME/mml-pc/config.ini (else
-~/.config/mml-pc/config.ini), memory cards in $XDG_DATA_HOME/mml-pc/
-(else ~/.local/share/mml-pc/).
+Settings are saved in $XDG_CONFIG_HOME/mml-pc/config-2.0.ini (else
+~/.config/mml-pc/config-2.0.ini), memory cards in $XDG_DATA_HOME/mml-pc/
+(else ~/.local/share/mml-pc/) as card1-2.0.mcd and card2-2.0.mcd. 1.0 uses
+config.ini, card1.mcd and card2.mcd there.
+
+Which build is this?
+  ./"Mega Man Legends" --version
 
 To run one session with a given image:
   ./"Mega Man Legends" --play --chd /path/to/your.chd   (or --cue /path/to/your.cue)
@@ -132,7 +157,24 @@ affiliated with or endorsed by Capcom.
 
 README_WINDOWS = """Mega Man Legends PC {version} (Windows x86-64)
 =================================================
+This is a 2.0 test build: unfinished work for trying out, not a release.
 Source revision: {revision}
+With no option turned on it plays as 1.0 does.
+
+New in 2.0 so far
+-----------------
+{features}
+
+Options go under [options] in the settings file, for example
+game.fast_loading=on. "Mega Man Legends.exe" --list-options prints them all;
+the ones "Not included in this build" do nothing yet.
+
+Beside an installed 1.0
+-----------------------
+You can keep 1.0 and play either one. Expand this zip into its own folder.
+2.0 only reads the settings and the memory cards of 1.0, once, on its first
+start, and writes files of its own. What you save or change in one afterwards
+does not show up in the other. Close 1.0 before the first start of 2.0.
 
 This unofficial fan project contains no game data. Supply your own US
 Mega Man Legends (NTSC-U SLUS-00603) disc image, read-only, as CHD or BIN/CUE.
@@ -156,14 +198,15 @@ First run
 The default data root is the folder containing the program, independent of
 where it is started. Keep that folder writable: build holds output files.
 --data-root DIR selects another existing data root with its own disks/us.
-With HOME unset, settings and cards use %APPDATA%/mml-pc (config.ini,
-card1-2.0.mcd, card2-2.0.mcd). An absolute HOME uses .config/mml-pc and
-.local/share/mml-pc under HOME; absolute XDG_CONFIG_HOME / XDG_DATA_HOME
+With HOME unset, settings and cards use %APPDATA%/mml-pc (config-2.0.ini,
+card1-2.0.mcd, card2-2.0.mcd; 1.0 uses config.ini, card1.mcd, card2.mcd).
+An absolute HOME uses .config/mml-pc and .local/share/mml-pc under HOME; absolute XDG_CONFIG_HOME / XDG_DATA_HOME
 override those roots. Back up your cards.
 
 A check from this folder in PowerShell (no window; exits after two frames):
   & ".\\Mega Man Legends.exe" --play --headless --frames 2 --card1-scratch
-For a disc elsewhere add --chd 'C:\\path\\your.chd' (or --cue).
+For a disc elsewhere add --chd 'C:\\path\\your.chd' (or --cue). --version alone
+prints which build this is.
 
 The source's docs/playing.md covers controls and troubleshooting.
 Mega Man Legends is by Capcom; this project is not endorsed by Capcom.
@@ -321,7 +364,7 @@ def version_info(explicit, platform=PLATFORM):
     elif tag:
         version = re.sub(rf"^v|-{platform}$", "", tag)
     else:
-        version = f"dev-{sha[:12]}"
+        version = f"{version20.load(ROOT)[0]}-{sha[:12]}"
         warnings.append(f"HEAD has no v*-{platform} tag: version {version}")
     if dirty:
         version += "-dirty"
@@ -330,6 +373,16 @@ def version_info(explicit, platform=PLATFORM):
         raise Refusal(f"version {version!r}: letters, digits and . _ + - only")
     revision = sha + (" (with uncommitted changes)" if dirty else "")
     return version, revision, warnings
+
+
+def check_label(game, target, version):
+    """Refuse a version that is not config/pc_version.yaml's, or a program built at another commit or with another version."""
+    listed, label = version20.load(ROOT)[0], version20.label(ROOT)
+    if version.removesuffix("-dirty") not in (listed, f"{listed}-{git('rev-parse', 'HEAD')[:12]}"):
+        raise Refusal(f"version {version}: {version20.LIST} says {listed}")
+    if label.encode() + b"\0" not in game:
+        raise Refusal(f"{target} does not call itself {label}: configure and build it at this commit")
+    return label
 
 
 def game_paths(platform):
@@ -500,7 +553,8 @@ def print_check(path):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--version", help="the version in the archive name (default: the platform tag on HEAD, else dev-<sha>)")
+    ap.add_argument("--version", help="the version in the archive name, that of config/pc_version.yaml (default: the platform tag on HEAD, else "
+                    "<version>-<sha>)")
     ap.add_argument("--out", type=Path, default=ROOT / "build/dist", help="output folder (default build/dist)")
     ap.add_argument("--check", type=Path, metavar="ARCHIVE", help="only check an existing archive")
     ap.add_argument("--platform", choices=("linux", "windows"), default="linux")
@@ -523,6 +577,8 @@ def main(argv=None):
             check_link_time(game_path)
             print(f"dist: link time check: {game_path.name} has no PE link time")
         version, revision, warnings = version_info(a.version, platform)
+        target = game_path.relative_to(ROOT) if game_path.is_relative_to(ROOT) else game_path
+        print(f"dist: version check: {target} calls itself {check_label(game_path.read_bytes(), target, version)}")
         work = a.out / ("work-windows" if platform == "windows" else "work")
         work.mkdir(parents=True, exist_ok=True)
         mapf = relink_with_map(work, platform)
@@ -531,7 +587,6 @@ def main(argv=None):
             raise Refusal("tools/pc/notices.py refused (above)")
         glibc = min_glibc(game_path) if platform == "linux" else ""
         game = game_path.read_bytes()
-        target = game_path.relative_to(ROOT)
         windows = platform == "windows"
         found = embedded_paths(game, build_paths(), wide=windows)
         if found:
@@ -546,7 +601,8 @@ def main(argv=None):
             "THIRD_PARTY_NOTICES.txt": notice.read_bytes(),
             "LICENSE": (ROOT / "LICENSE").read_bytes(),
             "README-FIRST.txt": (README_WINDOWS if platform == "windows" else README).format(
-                version=version, revision=revision, glibc=glibc, glibc_example=glibc_example(glibc)).encode(),
+                version=version, revision=revision, glibc=glibc, glibc_example=glibc_example(glibc),
+                features=version20.feature_text(version20.load(ROOT)[1])).encode(),
         }
         top = f"mml-pc-{version}-{platform}-{ARCH}"
         archive = a.out / (top + (".zip" if platform == "windows" else ".tar.gz"))
@@ -559,7 +615,7 @@ def main(argv=None):
         for w in warnings:
             print(f"dist: warning: {w}")
         return 0
-    except (Refusal, OSError, tarfile.TarError, zipfile.BadZipFile) as e:
+    except (Refusal, version20.VersionError, OSError, tarfile.TarError, zipfile.BadZipFile) as e:
         print(f"dist: REFUSED: {e}", file=sys.stderr)
         return 1
 

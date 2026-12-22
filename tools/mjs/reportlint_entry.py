@@ -3,7 +3,8 @@ absolute paths, then run reportlint there (docs/mjs.md, "Report lint in MJS"). U
 
 STAGE_DIR (the job's `--input` copy) holds job.json and files/<absolute path>. No disc data, no make extract: the job needs only
 git (/mjs/repos) and the image's Python. Each `unchecked_evidence` path goes to reportlint as `--unchecked-evidence PATH`
-(m7-toolcarry9). Its last lines are `reportlint-job: begin`, reportlint's output, one
+(m7-toolcarry9). Its last lines are `reportlint-job: begin`, one `reportlint-job: branch NAME SHA excluded (...)` line per
+branch the submitting host's pre-push hook refused (m7-mirrorpush1fix1), reportlint's output, one
 `reportlint-job: unchecked [V1] evidence PATH ...` note per job.json `unchecked_evidence` path, `reportlint-job: exit=N`.
 
 Verdict versus job failure (m7-lintverdict1): once reportlint has RUN and given its verdict (exit 0: no findings, exit 1: findings),
@@ -11,7 +12,7 @@ the job exits 0 and the verdict travels only on the `reportlint-job: exit=N` lin
 MJS reruns a farm job that exits non-zero at home ("may have missed something only home has"); a lint verdict is the same answer
 at home, only hours later behind the disc jobs (12-12: 261212-082735-c497c2, 261212-091119-b8aee9). Everything else is a job
 failure and exits non-zero, so that rerun still covers it: the entry failing (bad job.json, a missing input, the rebuild's git
-steps), and a reportlint run that gave no verdict (a traceback, its exit 2 for an unreadable input or bad arguments, a signal),
+steps, a fetched ref that is not the bundle job.json's record describes: `bundle-heads: MJS GAP: ...`), and a reportlint run that gave no verdict (a traceback, its exit 2 for an unreadable input or bad arguments, a signal),
 which also prints `reportlint-job: no verdict ...` before its exit line."""
 import json
 import os
@@ -39,6 +40,55 @@ def job_exit(returncode, stderr):
     return returncode if returncode > 0 else 1
 
 
+def bundle_heads(repo, job, mirror, env=None):
+    """Fetch the job's one ref (a bundle commit, tools/mjs/mirrorpush.py) and check it against what JOB (job.json) says was
+    meant, before anything is linted (m7-mirrorpush1fix1). -> ({name: sha} of the kept branches, {name: {"sha", "reason"}}
+    of the branches the submitting host's pre-push hook refused, for the caller to print). Checked, each an MJS GAP that
+    ends the job with no verdict: job.json holds the record (`ref`, `heads`, `bundle` with `parents`, `kept`, `excluded`);
+    every planned branch of `heads` is kept at its planned sha or excluded at it with the hook's reason, and nothing else
+    is; each kept sha is a planned parent; the fetched commit has the empty tree and the bundle's fixed identity; its
+    parents are exactly the planned ones. A branch missing by mistake is thus an error, never a branch left out."""
+    import subprocess
+
+    def gap(why):
+        raise SystemExit(f"bundle-heads: MJS GAP: {why}; no lint verdict")
+    ref, heads, plan = job.get("ref"), job.get("heads"), job.get("bundle")
+    if not (isinstance(ref, str) and isinstance(heads, dict) and isinstance(plan, dict)):
+        gap("job.json holds no publication record (ref, heads, bundle)")
+    kept, excluded, parents = plan.get("kept"), plan.get("excluded"), plan.get("parents")
+    if not (isinstance(kept, dict) and isinstance(excluded, dict) and isinstance(parents, list) and parents):
+        gap("job.json's bundle record lacks parents, kept or excluded")
+    for name, sha in sorted(heads.items()):
+        left = excluded.get(name)
+        if name in kept and name in excluded:
+            gap(f"planned branch {name} is both kept and excluded")
+        if name in kept:
+            if kept[name] != sha:
+                gap(f"planned branch {name} is {sha}, the record kept {kept[name]}")
+            if sha not in parents:
+                gap(f"kept branch {name} {sha} is not a planned parent of the bundle")
+        elif not (isinstance(left, dict) and left.get("sha") == sha and left.get("reason")):
+            gap(f"planned branch {name} {sha} is neither kept nor excluded at that commit with the hook's reason")
+    stray = sorted((set(kept) | set(excluded)) - set(heads))
+    if stray:
+        gap(f"the record names branches that were not planned: {', '.join(stray)}")
+    git = ["git", "-C", str(repo), "-c", "safe.directory=*"]
+    subprocess.run([*git, "fetch", "-q", "--no-tags", mirror, f"+{ref}:refs/mjs/bundle"], check=True,
+                   stdin=subprocess.DEVNULL, env=env)
+    empty = subprocess.run([*git, "hash-object", "-t", "tree", "--stdin"], check=True, capture_output=True, text=True,
+                           input="", env=env).stdout.strip()
+    shown = subprocess.run([*git, "show", "-s", "--date=raw", "--format=%T%n%an <%ae> %ad%n%cn <%ce> %cd%n%P",
+                            "refs/mjs/bundle"], check=True, capture_output=True, text=True, stdin=subprocess.DEVNULL,
+                           env=env).stdout.split("\n")
+    tree, author, committer, line = (shown + [""] * 4)[:4]
+    who = "mjs-bundle <mjs-bundle@localhost> 1700000000 +0000"
+    if tree != empty or author != who or committer != who:
+        gap(f"{ref} is not a bundle commit (an ordinary commit: its tree is not empty or its identity is not the bundle's)")
+    if not line.split() or sorted(line.split()) != sorted(set(parents)):
+        gap(f"{ref} is not the planned bundle: its parents are not exactly the {len(set(parents))} planned commits")
+    return {name: sha for name, sha in heads.items() if name in kept}, excluded
+
+
 def run(*args, **kw):
     subprocess.run([str(a) for a in args], check=True, stdin=subprocess.DEVNULL, **kw)
 
@@ -61,10 +111,12 @@ def main(stage):
     run("git", "config", "--global", "--add", "safe.directory", MIRROR.removeprefix("file://"), env=env)
     main_tree.parent.mkdir(parents=True, exist_ok=True)
     run("git", "init", "-q", main_tree, env=env)
-    ref = job["ref"]
-    run("git", "-C", main_tree, "fetch", "-q", "--no-tags", "--update-head-ok", MIRROR,
-        f"+{ref}/heads/*:refs/heads/*", f"+{ref}/head:refs/mjs/reportlint-head", f"+{ref}/linter:refs/mjs/reportlint-linter",
-        env=env)
+    # One ref holds everything (m7-mirrorpush1). It is checked against job.json's record first (m7-mirrorpush1fix1): a
+    # branch missing by mistake, a changed sha or an ordinary commit in the bundle's place ends the job here (MJS GAP, no
+    # verdict); the branches are the kept ones, and each one the hook refused is named in the lint's output below.
+    kept, excluded = bundle_heads(main_tree, job, MIRROR, env)
+    for name, sha in kept.items():
+        run("git", "-C", main_tree, "update-ref", "refs/heads/" + name, sha, env=env)
     # The main worktree's HEAD names its branch as on the submitting host, with no files checked out (reportlint reads it
     # only through `git worktree list` and the common git dir).
     if job.get("main_branch"):
@@ -100,6 +152,9 @@ def main(stage):
                        capture_output=True, text=True)
     host = lambda text: text.replace(str(root) + "/", "/")  # noqa: E731
     print("reportlint-job: begin", flush=True)
+    for name, left in sorted(excluded.items()):
+        print(f"reportlint-job: branch {name} {left['sha']} excluded (the share's pre-push hook refused it: "
+              f"{left['reason']}); the lint saw no such branch")
     sys.stdout.write(host(r.stdout))
     # The host logs the submit left out on purpose (absolute, outside .team, a file on the host): listed from job.json, so the
     # job's output names each one whatever the linter revision prints (m7-toolcarry8, lane3carry6 review P3 #2).

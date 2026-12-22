@@ -73,7 +73,7 @@ def test_submit_and_collect(tmp_path, monkeypatch, desktop):
 def test_tests_and_farm_refusal(monkeypatch):
     def step(label, folder, commands, *, inputs, rerun):
         assert label == 'tests' and folder == DIR and rerun
-        assert set(inputs) == {f'bin/{n}.exe' for n in rr.TESTS}
+        assert set(inputs) == {f'bin/{n}.exe' for n in rr.TESTS} and r'bin\pc_cardtest.exe' in commands
         assert commands.index(r'if not exist build\pc mkdir build\pc') < commands.index(r'bin\pc_selftest.exe')
         assert commands.index(r'bin\pc_xatest.exe') < next(i for i, c in enumerate(commands) if 'play.args' in c)
         return 0, [n.replace('_', '-').replace('winpathstest', 'winpaths') + ': PASS' for n in rr.TESTS]

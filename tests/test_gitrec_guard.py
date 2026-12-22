@@ -37,6 +37,8 @@ ALLOWED = {
     ("tests/test_devicelint.py", "test_classify_cli_rows_and_tsv"): (1, "devicelint's --tsv output"),
     ("tests/test_fnlcensus.py", "test_cli_why_and_tasks_file"): (1, "fnlcensus's tasks file"),
     ("tests/test_gate_pytest_farm.py", "test_no_farm_file_passes_silently_without_a_build_or_game_input"): (1, "config/gate_pytest.tsv"),
+    ("tests/test_option_table.py", "listed"): (1, "pc_game --list-options output"),
+    ("tests/test_option_table.py", "test_what_a_player_reads"): (1, "tests/pc_option_table.c output"),
     ("tests/test_routesearch.py", "test_sweep_ranks_prunes_and_writes_the_table"): (2, "routesearch's table"),
     ("tests/test_routesearch.py", "test_sweep_reports_a_crash_a_timeout_and_a_bad_expression"): (1, "routesearch's table"),
 }

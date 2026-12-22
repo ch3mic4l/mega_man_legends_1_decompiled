@@ -187,6 +187,16 @@ def test_plan_key_is_stable_and_follows_content(lane, monkeypatch):
     assert rj.plan(Args(lane, pre_review=True))[0]["argv"][-1] == "--pre-review"
 
 
+def test_plan_key_follows_the_publish_form(lane, monkeypatch):
+    """m7-mirrorpush1: the way the commits are published is in job.json and the key, so a one-ref submission never shares a
+    ref or an MJS job with an older one-ref-per-branch one of the same report."""
+    monkeypatch.chdir(lane["tree"])
+    job, _inputs, key = rj.plan(Args(lane))
+    assert job["publish"] == rj.PUBLISH_FORMAT == 2 and job["ref"] == "refs/mjs/reportlint-" + key
+    monkeypatch.setattr(rj, "PUBLISH_FORMAT", 3)
+    assert rj.plan(Args(lane))[2] != key
+
+
 def test_auto_tree_uses_report_worktree(lane):
     spec, _, _ = rj.plan(Args(lane, tree=None))
     assert spec["tree"] == str(lane["tree"])

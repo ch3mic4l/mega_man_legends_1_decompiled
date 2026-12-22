@@ -1,0 +1,119 @@
+/* The option table's test program (tests/test_option_table.py): the real table, config parser and fast loading over stubbed switches. Its
+ * arguments are steps, run in order; each prints what it saw. Built a second time with PC_OPTION_LATER=1: every feature in the build. */
+#include "user_config.h"
+#include "../src/pc/features/fast_loading/fast_loading.h"
+
+#include <stdlib.h>
+#include <string.h>
+
+static int cpu_time = 1, seek_bit;
+
+void pc_cpu_time_enable(int on) { cpu_time = on; }
+int pc_cd_set_seek_bit(int shown) { seek_bit = shown; return 0; }
+int pc_user_renderer_available(const char *name) { return strcmp(name, "auto") == 0; }
+
+static void changed(int before, int now) { printf("changed %d %d\n", before, now); }
+static const char *no_fsr1(int value) { return value == 1 ? "Not supported by this graphics device" : NULL; }
+
+static PcOptionId row(const char *key) {
+    int id = pc_option_find(key);
+    if (id < 0) {
+        fprintf(stderr, "no row %s\n", key);
+        exit(3);
+    }
+    return (PcOptionId)id;
+}
+
+static void print_texts(void) {
+    for (int i = 0; i < PC_OPT_COUNT; i++) {
+        const PcOptionRow *r = pc_option_row((PcOptionId)i);
+
+        printf("label\t%s\t%s\n", r->key, r->label);
+        printf("help\t%s\t%s\n", r->key, r->help);
+        if (r->needs.reason != NULL) printf("reason\t%s\t%s\n", r->key, r->needs.reason);
+        for (int v = 0; r->values != NULL && v <= r->high; v++) {
+            printf("value\t%s\t%s\n", r->key, r->values[v].text);
+            if (r->values[v].help != NULL) printf("help\t%s\t%s\n", r->key, r->values[v].help);
+            if (r->values[v].needs.reason != NULL) printf("reason\t%s\t%s\n", r->key, r->values[v].needs.reason);
+        }
+        if (pc_option_reason((PcOptionId)i) != NULL) printf("reason\t%s\t%s\n", r->key, pc_option_reason((PcOptionId)i));
+    }
+}
+
+int main(int argc, char **argv) {
+    char text[256];
+
+    for (int i = 1; i < argc; i++) {
+        const char *step = argv[i];
+
+        if (strcmp(step, "list") == 0) {
+            pc_option_list(stdout);
+        } else if (strcmp(step, "texts") == 0) {
+            print_texts();
+        } else if (strcmp(step, "rows") == 0) {
+            for (int r = 0; r < PC_OPT_COUNT; r++) {
+                const PcOptionRow *o = pc_option_row((PcOptionId)r);
+                printf("%s kind=%d fallback=%d off=%d built=%d setting=%s read=%d\n", o->key, o->kind, o->fallback, o->off, o->built,
+                       o->setting != NULL ? o->setting : "-", pc_option((PcOptionId)r));
+            }
+        } else if (strcmp(step, "start") == 0) {
+            pc_option_start();
+        } else if (strcmp(step, "close") == 0) {
+            pc_option_moment(PC_OPTION_ON_CLOSE);
+        } else if (strcmp(step, "fast") == 0) {
+            pc_fast_loading_install();
+        } else if (strcmp(step, "timing") == 0) {
+            printf("cpu_time=%d seek_bit=%d\n", cpu_time, seek_bit);
+        } else if (strcmp(step, "watch") == 0) {
+            pc_option_on_change(row(argv[++i]), changed);
+        } else if (strcmp(step, "check") == 0) {
+            pc_option_set_check(PC_OPT_UPSCALER, no_fsr1);
+        } else if (strcmp(step, "pass") == 0) {
+            int state = atoi(argv[++i]);
+            pc_option_pass(state, atoi(argv[++i]));
+        } else if (strcmp(step, "set") == 0) {
+            if (pc_option_command(argv[++i], text, sizeof(text)) < 0) printf("error: %s\n", text);
+        } else if (strcmp(step, "import") == 0) { /* the config file's values, stored as pc_main.c does at start-up */
+            PcUserConfig config;
+            int created;
+
+            if (pc_user_config_load(argv[++i], &config, &created, text, sizeof(text)) != 0) {
+                fprintf(stderr, "%s\n", text);
+                return 2;
+            }
+            for (int r = 0; r < PC_OPT_COUNT; r++) {
+                if (pc_option_in_config((PcOptionId)r)) pc_option_set((PcOptionId)r, config.options[r]);
+            }
+        } else if (strcmp(step, "force") == 0) {
+            PcOptionId id = row(argv[++i]);
+            printf("set=%d\n", pc_option_set(id, atoi(argv[++i])));
+        } else if (strcmp(step, "get") == 0) {
+            PcOptionId id = row(argv[++i]);
+            const char *reason = pc_option_value_reason(id, pc_option_stored(id));
+            printf("%d/%d %s\n", pc_option(id), pc_option_stored(id), reason != NULL ? reason : "-");
+        } else if (strcmp(step, "load") == 0 || strcmp(step, "save") == 0) { /* load FILE; save FILE KEY=VALUE */
+            const char *path = argv[++i];
+            PcUserConfig config;
+            int created;
+
+            if (pc_user_config_load(path, &config, &created, text, sizeof(text)) != 0) {
+                fprintf(stderr, "%s\n", text);
+                return 2;
+            }
+            if (strcmp(step, "save") == 0) {
+                int id = pc_option_command(argv[++i], text, sizeof(text));
+                if (id >= 0) config.options[id] = pc_option_stored((PcOptionId)id);
+                if (id < 0 || pc_user_config_save(path, &config, text, sizeof(text)) != 0) {
+                    fprintf(stderr, "%s\n", text);
+                    return 2;
+                }
+            } else {
+                for (int r = 0; r < PC_OPT_COUNT; r++) printf("%s=%d\n", pc_option_row((PcOptionId)r)->key, config.options[r]);
+            }
+        } else {
+            fprintf(stderr, "unknown step %s\n", step);
+            return 3;
+        }
+    }
+    return 0;
+}

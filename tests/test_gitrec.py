@@ -147,8 +147,16 @@ def test_namepreflight_ends_with_its_error(monkeypatch, capsys):
     assert "namepreflight: error: git merge-base exited 128" in capsys.readouterr().out
 
 
-def test_the_census_job_refuses_an_unreadable_branch_list(monkeypatch):
-    monkeypatch.setattr(fnlcensus_job.shared, "publish", lambda _job: "image")
-    monkeypatch.setattr(fnlcensus_job.subprocess, "check_output", lambda *_a, **_k: "ref: refs/heads/x\tHEAD\n")
-    with pytest.raises(fnlcensus_job.shared.Refused, match="cannot read the published branches"):
-        fnlcensus_job.publish({"ref": "refs/mjs/x", "heads": {}})
+def test_the_census_job_refuses_a_failed_publication(monkeypatch):
+    """The census publishes the plan's own shas under one ref (m7-mirrorpush1): it reads no branch list back from the mirror
+    any more, so the state left to refuse is the publisher's own failure (a git child of it, an unreadable share)."""
+    import mirrorpush
+
+    def fail(*_a, **_k):
+        raise mirrorpush.PublishError("git ls-remote exited 128")
+    monkeypatch.setattr(mirrorpush, "bring", lambda *_a, **_k: None)
+    monkeypatch.setattr(mirrorpush, "push", fail)
+    job = {"ref": "refs/mjs/x", "heads": {"x": "1" * 40}, "head": "1" * 40, "linter": "2" * 40, "tree": ".",
+           "bundle": {"parents": ["1" * 40, "2" * 40], "kept": {"x": "1" * 40}, "excluded": {}, "late": {}}}
+    with pytest.raises(fnlcensus_job.shared.Refused, match="git ls-remote exited 128; nothing submitted"):
+        fnlcensus_job.publish(job)

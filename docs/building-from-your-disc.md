@@ -197,7 +197,7 @@ clone and set `R` to its absolute checkout path. The first command skips the int
 
 | Step | Command (from the scratch working directory) | Result |
 | --- | --- | --- |
-| First run | `"$R/build/pc/pc_game" --no-launcher` | exit 2, one line `pc_game: created player settings …/mml-pc/config.ini. Choose your own disc there …`; only `config.ini` is made |
+| First run | `"$R/build/pc/pc_game" --no-launcher` | exit 2, one line `pc_game: created player settings …/mml-pc/config-2.0.ini. Choose your own disc there …`; only `config-2.0.ini` is made |
 | Title | `"$R/build/pc/pc_game" --play --headless --frames 600 --trace-state` with `disc=$R/disks/us/MEGAMAN_LEGENDS.chd` set | trace reaches `stage=1 window=0x00000014` (the title), then exits at the frame limit |
 | First ruin | `"$R/build/pc/pc_game" --play --headless --frames 5000 --press-file "$R/config/pc_r5_bgm.press" --trace-state` | exit 0, `stage=0 window=0x00000013` (first ruin, area 1); `card1.mcd` and its `.lock` made in `$XDG_DATA_HOME/mml-pc/` |
 | Save | the support-car card (below) copied to `$XDG_DATA_HOME/mml-pc/card1.mcd`; `"$R/build/pc/pc_game" --play --headless --frames 12500 --press-file "$R/config/pc_play_savepoint.press"` | exit 0; `savesum_check.py`: DASH00, DASH01 ok |
@@ -224,7 +224,7 @@ same player settings and card.
 **Desktop check** (the user, about 10 minutes, in a desktop session). It uses a scratch settings folder, so
 your own settings and card are not touched. First set `R` to the clone's absolute path: `R=/path/to/MML1`.
 For the dock name and icon, run `"$R/build/pc/pc_game" --install-desktop` once, before step 2: it writes the
-app menu entry and icons into your `$XDG_DATA_HOME` and a **Mega Man Legends** shortcut on your desktop
+app menu entry and icons into your `$XDG_DATA_HOME` and a **Mega Man Legends 2.0** shortcut on your desktop
 ([Dock name and icon](playing.md#dock-name-and-icon)). `make install-desktop` installs the entry and icons only,
 without the desktop shortcut.
 
@@ -237,7 +237,7 @@ without the desktop shortcut.
    then `cd "$T" && "$R/build/pc/pc_game"`. The launcher opens.
    (If `mktemp` fails, nothing is exported: stop there.) The two exports last until step 7 unsets them.
 3. Choose your own CHD or CUE on the Disc page and select **Start**. The launcher saves
-   `"$T/config/mml-pc/config.ini"` and opens the game. The logos lead to the title with music. F11 goes fullscreen and back.
+   `"$T/config/mml-pc/config-2.0.ini"` and opens the game. The logos lead to the title with music. F11 goes fullscreen and back.
 4. Press Return, choose New Game with the arrow keys, press Z. The opening scene plays (Return skips it).
    In the first ruin: the arrow keys walk, Q/W turn, Z advances Roll's messages, sound effects play. A
    gamepad, if one is plugged in, moves Mega Man too.

@@ -9,6 +9,7 @@
  * PC_APP_ICON_PIXELS_ONLY defined it declares only the two pixel functions and needs nothing (the Windows build's
  * host tool tools/pc/win/app_ico.c, which writes the exe's icon resource from the desktop icon's drawing). */
 
+#include "../features/version/version.h" /* PC_APP_NAME, PC_APP_TITLE */
 #ifndef PC_APP_ICON_PIXELS_ONLY
 #include <SDL3/SDL.h>
 #endif
@@ -17,10 +18,10 @@
 extern "C" {
 #endif
 
-#define PC_APP_NAME "Mega Man Legends"
 /* The app identifier: reverse-DNS, naming no person or account. The desktop entry and icons the build
- * writes (pc_desktop_entry, `make install-desktop`) are named after it. */
-#define PC_APP_ID "org.mml1.MegaManLegends"
+ * writes (pc_desktop_entry, `make install-desktop`) are named after it. 1.0 is org.mml1.MegaManLegends: with a
+ * name and an identifier of its own, 2.0's entry, icons and shortcut lie beside 1.0's and replace none of them. */
+#define PC_APP_ID "org.mml1.MegaManLegends20"
 
 /* The window icon's drawing: a size x size blue square with MML in white, from a built-in 5x7 block font, as
  * size * size RGBA pixels (4 bytes each, rows top down) into rgba. 0, or -1 when size is too small for the

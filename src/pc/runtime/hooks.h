@@ -14,22 +14,9 @@ PcHookFn pc_hooks_set_checkpoint(PcHookFn fn);
 /* Installs the handler of PC_HOOK(pads_update) (entry of Pads_update); NULL removes it. Returns the previous one. */
 PcHookFn pc_hooks_set_pads_update(PcHookFn fn);
 
-/* Installs the function called at every top of the frame loop, before the observers below: the 2.0 features take their input of the pass
- * there (src/pc/features/). NULL removes it. Returns the previous one. The order at a top is pc_hook_frame's (hooks.c): what sets the
- * features up, this, the input observer, the pass observer, the frame bound. */
-PcHookFn pc_hooks_set_pass_start(PcHookFn fn);
-
-/* The handlers of the 2.0 aim hooks (src/pc/features/aim/aim.h): PC_HOOK(player_input), PC_HOOK(aim_pitch), PC_HOOK(shot_pitch),
- * PC_HOOK(manual_aim) and PC_HOOK(player_placed). The table is not copied: it must stay. NULL removes them: every hook then leaves the
- * game's own values alone. */
-typedef struct {
-    void (*player_input)(void *rec);
-    void (*aim_pitch)(void *rec, int lock_on);
-    int (*shot_pitch)(int *pitch);
-    int (*manual_aim)(void *rec, int *manual);
-    void (*player_placed)(void *rec);
-} PcAimHooks;
-void pc_hooks_set_aim(const PcAimHooks *hooks);
+/* Installs the handler called first at every top of the frame loop, for the 2.0 features (the option table's area loads); NULL removes it.
+ * Apart from the observers below, whose slots belong to the developer options. */
+void pc_hooks_set_features_pass(PcHookFn fn);
 
 /* PC_HOOK(idle) has no handler to install: it moves the virtual clock (src/pc/runtime/clock.c) to the next vertical blank, so one call is
  * exactly one vblank (the counter, the pad refresh, the VSyncCallback function, and the CD events due up to it), whatever the time of day
