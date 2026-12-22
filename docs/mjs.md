@@ -1479,8 +1479,8 @@ attachments, retained runs, the lane's other reports and briefs), so the helper 
 - **Why no arguments.** Job command lines and `-e` values show in MJS listings; the staged text never goes there. The command
   is fixed: `/opt/venv/bin/python "$MJS_INPUTS/reportlint-<key>/entry.py" "$MJS_INPUTS/reportlint-<key>"`.
 - **Placement.** No `/opt/mml/entry.sh`, no disc, no `make extract`, no `--home-only`: the job uses the image's Python and git
-  only, and it is a plain image job: `--image TAG` plus the staged `--input`, neither `--portable` nor `--home-only` (MJS ruling 2026-12-02 22:2x: `--portable` is for jobs that need no particular image; this one needs the mml-job image's Python and `/mjs/repos`). The helper pushes the integration branch and every worktree's branch (not backup or scratch branches; one push per ref, and a side branch the share's pre-push hook refuses, such as a lane tip that still tracks a `.team/` file, is left out with a `note:` line: reportlint reads other lanes' branches only as names), the replayed HEAD and the `--linter` revision to `/mjs/repos/mml.git` under the private
-  ref `refs/mjs/reportlint-<key>/...` (never a developer ref there). The job runs as an unprivileged user with no namespaces
+  only, and it is a plain image job: `--image TAG` plus the staged `--input`, neither `--portable` nor `--home-only` (MJS ruling 2026-12-02 22:2x: `--portable` is for jobs that need no particular image; this one needs the mml-job image's Python and `/mjs/repos`). The helper pushes the integration branch and every worktree's branch (not backup or scratch branches; at most ONE push for all of them, see "One push, one ref" below; a side branch the share's pre-push hook refuses, such as a lane tip that still tracks a `.team/` file, is left out with a `note:` line: reportlint reads other lanes' branches only as names), the replayed HEAD and the `--linter` revision to `/mjs/repos/mml.git` under the ONE private
+  ref `refs/mjs/reportlint-<key>` (never a developer ref there). The job runs as an unprivileged user with no namespaces
   (probe 261202-191920-78cde5: uid 1000, `unshare` not permitted), so it cannot recreate the host's paths: the entry rebuilds
   the main worktree and the lane worktree under `$TMPDIR/root/<host path>` (lane branch at the replayed HEAD, main's HEAD
   naming its branch), puts the staged files back there, sets `HOME` to the host home under that root and runs reportlint with
@@ -1539,6 +1539,44 @@ when the checkout's HEAD, the report's bytes and the range resolved NOW (`review
 --resolve`, the same `review_range()`) all match, so a named end that moved (`B..candidate`, a symbolic BASE) starts a new run; a failed
 resolve never reuses. Tests: `tests/test_revlint_job.py`, Servbot `tests/test_prereview.py` (`range_lint` tests).
 
+### One push, one ref (m7-mirrorpush1)
+
+`tools/mjs/mirrorpush.py` publishes the commits of a lint job (`reportlint_job.py`, `namepreflight_job.py`, `fnlcensus_job.py`):
+- **Before the lock.** The tree's own pre-push hook file (found as git finds it, `core.hooksPath` included) is run locally on
+  every commit as a new ref, so its layout rules judge each branch tip. All at once first; only when that is refused, runs
+  on halves of the set name the refused commits. A refused required commit (HEAD, the own branch, the linter or tool, BASE,
+  TIP, the integration branch of a name preflight; any lane of a census) refuses the submit (`MJS GAP`); a refused side
+  branch is left out with its `note:` line, as before.
+- **One ref.** A synthetic bundle commit (the empty tree, the kept commits as its parents, a fixed identity and date, so the
+  same set is the same commit) goes under the job's one ref. When the mirror already holds every kept commit
+  (`rev-list --objects`, read-only) the bundle commit is written into the mirror directly: no push and no submit lock.
+  Otherwise the lock is taken, the test repeated inside it, and ONE `git push` made (the git hook runs on it).
+- **In the job.** The entry fetches the one ref and makes its branches from job.json's name-to-sha map, keeping the names
+  whose commit is a parent of the bundle: exactly the published branches. `"publish": 2` in job.json is part of the key, so
+  a job of this form never shares a ref or an MJS job with one of the older form; a job queued in the older form still
+  runs (its staged entry and its own refs are untouched; the mirror's existing refs are MJS's to clean).
+
+Measured 2026-12-21 on one real report lint (m7-winpath20a r1, 10 to 11 worktree branches, `/mjs` on NFS over Wi-Fi):
+
+| | pushes | refs made | seconds under the submit lock |
+| --- | --- | --- | --- |
+| before (one push per branch, HEAD, linter) | 12 | 12 | 55.1 (the pushes alone; 97.5 s in `publish` with the wait for the lock) |
+| after, a new commit to publish | 1 | 1 | 8.5 |
+| after, another submitter published meanwhile (retest under the lock) | 0 | 1 | 3.5 |
+| after, the mirror holds every commit | 0 | 1 | 0 (no lock taken) |
+
+With 70 branches the before figures scale to 72 pushes and 72 refs per job; the after figures stay at 1 and 1
+(`tests/test_mirrorpush.py`, the 70-branch fixture). `tools/mjs/gate.py` `publish_tips` (the other lanes' tips for
+branchclash) now tests each tip outside the lock and takes it only for a tip that needs a push; it and `tools/mjs/run.py`
+still make one private ref per published commit (the job fetches each by its sha).
+
+### Reading a job's log without ssh
+
+`tools/mjslog.py JOB_ID [--tail N]` prints an ended job's log from the share (`/mjs/jobs/<ID>/out.log`, complete once
+`/mjs/jobs/<ID>/exit` exists), for a pane whose sandbox cannot run `mjs logs` on a farm job (`Bad owner or permissions on
+/etc/ssh/ssh_config.d/...`). A job that has not ended goes to `mjs logs`; a failure there, or a broken job folder, is an
+`MJS GAP` line and exit 2, never an empty log.
+
 ## Name preflight in MJS
 
 `.venv/bin/python tools/mjs/namepreflight_job.py BASE..TIP [--tree DIR] [--master REV] [--lane NAME] [--task ID] [--rule 23|base]
@@ -1550,8 +1588,8 @@ client (it refuses to run inside a job), not a job.
 - **Why a helper.** A plain `tools/mjs/run.py` job's clone has no `master` ref (`namepreflight: error: master: not a commit`,
   m7-namepass32) and no Servbot. The helper supplies both: it publishes `master` at the commit `--master` names (default: the local
   integration branch), the lane refs reportlint [E2] expects (the integration branch and every worktree's branch, by sha,
-  `reportlint_job.published_heads`), BASE, TIP and the tool revision to `/mjs/repos/mml.git` under the private ref
-  `refs/mjs/namepreflight-<key>/...`, and takes a Servbot snapshot at submit time: `servbot ls --all --json` and
+  `reportlint_job.published_heads`), BASE, TIP and the tool revision to `/mjs/repos/mml.git` under the ONE private ref
+  `refs/mjs/namepreflight-<key>` (at most one push: "One push, one ref"), and takes a Servbot snapshot at submit time: `servbot ls --all --json` and
   `servbot tip ls --all --json` as one `{"tasks": [...], "tips": [...]}` object, which `namepreflight.py --servbot-state FILE`
   reads with the same results as a live read (merged tips included; the old tasks-only list form still proves no tip).
   `--servbot-state FILE` replays a saved snapshot instead (a guarded `.team/` text file).
