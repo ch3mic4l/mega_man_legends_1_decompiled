@@ -9,9 +9,9 @@ private copy, which draws every word the game sends a second time with the fix a
 
 long: off, on and (--base) at REV: the RAM and the VRAM hashed after every pass; the capture's `wrap` counts with the option on; the pixels
 that differ. arm: the same with one hash per replay, and the release check's facts; the halves need nothing of each other, so they run at the
-same time, and so do the parts of one (whole chains of replays that continue from each other's cards, shared out by length); --only plays the
-named ones and what they start from. A primitive that paints a pixel only with the fix is listed (NEW), and so is a changed pixel no wrapped
-primitive touched (OTHER; PIXEL and COPY lines say what painted it). `sheet` takes the pass of the span with the most changed pixels. Needs the
+same time, and so do the parts of one (whole chains of replays that continue from each other's cards, shared out by length); --only compares
+the named ones and plays what they start from without a comparison. A primitive that paints a pixel only with the fix is listed (NEW), and so is a changed pixel no wrapped
+primitive touched (OTHER; PIXEL and COPY lines say what painted it). A changed pixel whose texture is the changed picture itself counts as `read`. `sheet` takes the pass of the span with the most changed pixels. Needs the
 disc; heavy: an MJS job. --base needs a clean tree and puts it back. Exit 1 when a check fails."""
 import argparse
 from collections import Counter
@@ -89,10 +89,10 @@ def report(check, name, path):
     total, = rows(path, 'SUM')
     check(int(total['sent']) > 0, f'{name}: both GPUs were sent {total["sent"]} primitives')
     check(total['other'] == '0', f'{name}: {total["passes"]} passes, {total["differ"]} differ; changed pixels: torn {total["torn"]}, moved whole '
-                                 f'{total["whole"]}, no wrapped primitive {total["other"]}')
+                                 f'{total["whole"]}, read from a changed picture {total["read"]}, no wrapped primitive {total["other"]}')
     for row in rows(path, 'OTHER')[:20] + rows(path, 'PIXEL')[:20] + rows(path, 'COPY')[:20] + rows(path, 'NEW')[:20]:
         print('  ' + row['text'])
-    return Counter({k: int(v) for k, v in total.items() if k in ('passes', 'differ', 'torn', 'whole', 'other', 'new')})
+    return Counter({k: int(v) for k, v in total.items() if k in ('passes', 'differ', 'torn', 'whole', 'read', 'other', 'new')})
 
 
 def kinds(paths):
@@ -210,11 +210,15 @@ def arm(a, check):
         print(f'wrap_compare: part {a.only or a.part}: {len(doc["milestones"])} of {total} replays', flush=True)
         config = WORK / 'part.yaml'
         config.write_text(release.yaml.safe_dump(doc, sort_keys=False))
-    p = subprocess.run([sys.executable, 'tools/pc/release_check.py', '--config', str(config), '--no-build', '--program', str(program), '--jobs', str(a.jobs),
-                        '--timeout', str(a.timeout)], cwd=ROOT, env={**os.environ, 'WRAP_OUT': str(folder / '%.txt'), 'WRAP_SHADOW': shadow},
-                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-    print('\n'.join(x for x in p.stdout.splitlines() if not x.startswith('release-check: PASS ') or 'milestones;' in x), flush=True)
-    check(p.returncode == 0, f'the release check, option {a.arm}')
+    env = {**os.environ, 'WRAP_OUT': str(folder / '%.txt'), 'WRAP_SHADOW': shadow}
+    if a.only:
+        env['WRAP_ONLY'] = a.only
+    # each replay's line as it ends: a job stopped at its time limit still says what was played
+    p = subprocess.Popen([sys.executable, 'tools/pc/release_check.py', '--config', str(config), '--no-build', '--program', str(program), '--jobs', str(a.jobs),
+                        '--timeout', str(a.timeout)], cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    for line in p.stdout:
+        print(line, end='', flush=True)
+    check(p.wait() == 0, f'the release check, option {a.arm}')
 
 
 def reports(folder):
@@ -241,7 +245,7 @@ def judge(a, check):
     total, touched = Counter(), 0
     for name, path in sorted(off.items()):
         one, = rows(path, 'SUM')
-        total.update({k: int(v) for k, v in one.items() if k in ('passes', 'differ', 'torn', 'whole', 'other', 'new')})
+        total.update({k: int(v) for k, v in one.items() if k in ('passes', 'differ', 'torn', 'whole', 'read', 'other', 'new')})
         touched += one['differ'] != '0'
         for row in (rows(path, 'OTHER') + rows(path, 'NEW'))[:5]:
             print(f'  {name}: {row["text"]}')
