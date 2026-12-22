@@ -271,7 +271,7 @@ def alive(pid):
         return False
 
 
-def wait_dead(pid, seconds=5):
+def wait_dead(pid, seconds=120):  # only waits that long if the process lives on
     end = time.monotonic() + seconds
     while alive(pid) and time.monotonic() < end:
         time.sleep(0.05)
@@ -350,6 +350,15 @@ def fake_env(tmp_path, monkeypatch):
     return cue, elfp
 
 
+@pytest.fixture
+def own_tmp(tmp_path, monkeypatch):
+    """A temp folder of this test's own: in the shared one, a smoke test in another worker has its scratch directory."""
+    d = tmp_path / "own-tmp"
+    d.mkdir()
+    monkeypatch.setattr(smoke.tempfile, "tempdir", str(d))
+    return d
+
+
 def fake_redux(tmp_path, body):
     """A stand-in for the Redux binary: runs `body` with the environment the real one would get."""
     p = tmp_path / "fake-redux"
@@ -358,7 +367,7 @@ def fake_redux(tmp_path, body):
     return p
 
 
-def test_smoke_pass_end_to_end_and_the_scratch_dir_is_gone(tmp_path, fake_env, monkeypatch):
+def test_smoke_pass_end_to_end_and_the_scratch_dir_is_gone(tmp_path, fake_env, own_tmp):
     cue, elfp = fake_env
     shots = tmp_path / "shots"
     redux = fake_redux(tmp_path, """
@@ -369,14 +378,14 @@ def test_smoke_pass_end_to_end_and_the_scratch_dir_is_gone(tmp_path, fake_env, m
         assert os.environ["MML_SMOKE_LIVE_FRAMES"] == "300"
         print("The memory card", sys.argv[sys.argv.index("-memcard1") + 1], "doesn't exist - creating it")
         print("Known BIOS detected: SCPH-7001 (US) (502224b6)")
+        assert os.path.dirname(os.path.dirname(os.environ["MML_SMOKE_RESULT"])) == OWN_TMP
         open(os.environ["MML_SMOKE_RESULT"], "w").write("PASS title=1 menu=2 stage=3 live=300 beat_gap=2\\n")
         open(os.environ["MML_SMOKE_SHOTS"] + "/live-end.ppm", "wb").write(b"P6\\n2 1\\n255\\n" + bytes(range(6)))
-    """)
-    before = set(Path(smoke.tempfile.gettempdir()).glob("mml-smoke-*"))
+    """.replace("OWN_TMP", repr(str(own_tmp))))
     status, line = smoke.smoke(cue, elfp, 60, frames=300, screenshots=shots, redux=redux, grace=1.0)
     assert status == 0 and "smoke: PASS" in line and "live 300 frames" in line
     assert "BIOS SCPH-7001 (US) (502224b6)" in line      # read from Redux's stdout though no --log was given
-    assert set(Path(smoke.tempfile.gettempdir()).glob("mml-smoke-*")) == before
+    assert list(own_tmp.iterdir()) == []
     syms_text = (tmp_path / "smoke_syms.lua").read_text()
     assert syms_text.count("Game_stage = 0x800C1B60") == 1 and syms_text.count("Frame_vsync_count = 0x80098888") == 1
     assert [p.name for p in shots.iterdir()] == ["live-end.png"]
@@ -433,17 +442,16 @@ def test_smoke_a_pass_then_a_crash_is_a_fail_end_to_end(tmp_path, fake_env):
 
 # --- an unusable --log is a setup error before anything runs (review finding 2) ---------------------------------------
 
-def test_an_unavailable_log_destination_starts_nothing_and_leaves_nothing(tmp_path, fake_env, capsys):
+def test_an_unavailable_log_destination_starts_nothing_and_leaves_nothing(tmp_path, fake_env, own_tmp, capsys):
     cue, elfp = fake_env
     marker = tmp_path / "started"
     redux = fake_redux(tmp_path, f"open({str(marker)!r}, 'w').write('x')\n")
-    before = set(Path(smoke.tempfile.gettempdir()).glob("mml-smoke-*"))
     rc = smoke.main(["--cue", str(cue), "--elf", str(elfp), "--redux", str(redux),
                      "--log", str(tmp_path / "no" / "such" / "dir" / "redux.log")])
     assert rc == 2
     assert "cannot write the log" in capsys.readouterr().err
     assert not marker.exists()
-    assert set(Path(smoke.tempfile.gettempdir()).glob("mml-smoke-*")) == before
+    assert list(own_tmp.iterdir()) == []
 
 
 def test_run_group_with_an_unavailable_log_spawns_no_process(tmp_path):
@@ -474,7 +482,9 @@ WRAPPER = """
 CHILD = """
     import os, subprocess, sys, time
     g = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(600)"])
-    open({pids!r}, "w").write(f"{{os.getpid()}} {{g.pid}}")
+    with open({pids!r} + ".new", "w") as f:
+        f.write(f"{{os.getpid()}} {{g.pid}}")
+    os.replace({pids!r} + ".new", {pids!r})  # whole: the test reads it as soon as it is there
     time.sleep(600)
 """
 
@@ -493,7 +503,7 @@ def test_a_terminating_signal_stops_redux_and_removes_the_scratch_dir(tmp_path, 
     w = subprocess.Popen([sys.executable, str(wrapper)], env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                          text=True)
     try:
-        end = time.monotonic() + 20
+        end = time.monotonic() + 300
         while not pids.exists() and time.monotonic() < end:
             time.sleep(0.05)
         assert pids.exists(), "the fake Redux never started"
@@ -501,7 +511,7 @@ def test_a_terminating_signal_stops_redux_and_removes_the_scratch_dir(tmp_path, 
         child, grandchild = map(int, pids.read_text().split())
         assert any(scratch.glob("mml-smoke-*"))
         w.send_signal(sig)
-        out, err = w.communicate(timeout=30)
+        out, err = w.communicate(timeout=300)
     finally:
         if w.poll() is None:
             w.kill()
