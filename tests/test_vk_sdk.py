@@ -202,3 +202,40 @@ def test_harness_is_not_a_runtime_source_and_renderer_sources_are_guarded():
         assert "#ifdef MML_VK" in text.split("#include", 1)[0] and "#else /* !MML_VK */" in text
     for shader in configure_pc.VK_SHADERS:
         assert (ROOT / configure_pc.VK_SRC_DIR / "shaders" / shader).is_file()
+
+
+def test_swdriver_prints_only_the_driver_file_when_it_downloads(tmp_path, monkeypatch, capsys):
+    """`icd="$(vk_sdk.py swdriver)"` in the Makefile: on a first run (download and unpack) stdout is still one path.
+    The download note used to go to stdout, the loader got a two-line file name and found no driver (m7-vkbase1)."""
+    payload = b"synthetic package"
+    entry = {"name": vk_sdk.SWDRIVER, "optional": vk_sdk.TEST_GROUP, "url": "https://example.invalid/driver.deb",
+             "sha256": hashlib.sha256(payload).hexdigest()}
+    lock = tmp_path / "tools.lock"
+    lock.write_text(json.dumps({"tools": [entry]}))
+
+    def fake_run(cmd, check):
+        target = Path(cmd[3])
+        (target / "usr/lib/x").mkdir(parents=True)
+        (target / "usr/lib/x/libvulkan_lvp.so").write_bytes(b"")
+        (target / "usr/share/vulkan/icd.d").mkdir(parents=True)
+        (target / "usr/share/vulkan/icd.d/lvp_icd.json").write_text(json.dumps({"ICD": {"library_path": "libvulkan_lvp.so"}}))
+
+    opened = []
+
+    def fake_urlopen(url, timeout):
+        opened.append(url)
+        return io.BytesIO(payload)
+
+    dest = tmp_path / "sdk"
+    real = vk_sdk.swdriver
+    monkeypatch.setattr(vk_sdk.shutil, "which", lambda name: "/usr/bin/" + name)
+    monkeypatch.setattr(vk_sdk.subprocess, "run", fake_run)
+    monkeypatch.setattr(vk_sdk.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(vk_sdk, "lock_entries", lambda: {})
+    monkeypatch.setattr(vk_sdk, "sdk_dir", lambda entries: dest)
+    monkeypatch.setattr(vk_sdk, "swdriver", lambda d, archives=None: real(d, archives, lock))
+    assert vk_sdk.main(["swdriver"]) == 0
+    out = capsys.readouterr()
+    assert opened == [entry["url"]]
+    assert out.out == f"{dest / 'swdriver' / 'lvp_icd.json'}\n"
+    assert "downloading" in out.err

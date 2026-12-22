@@ -150,7 +150,8 @@ def obtain(entry, dest, archives=None):
         raise Problem(f"{entry['name']}: no file in {archives} has sha256 {entry['sha256']} (looked for {name})")
     store.mkdir(parents=True, exist_ok=True)
     tmp = store / (name + ".part")
-    print(f"vk_sdk: downloading {entry['url']}")
+    # stderr: `swdriver` and `path` print one path on stdout for a caller's $(...) (a first run downloads)
+    print(f"vk_sdk: downloading {entry['url']}", file=sys.stderr)
     try:
         with urllib.request.urlopen(entry["url"], timeout=120) as r, open(tmp, "wb") as f:
             shutil.copyfileobj(r, f)
