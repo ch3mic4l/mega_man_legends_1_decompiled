@@ -9,7 +9,7 @@ void pc_keys_frame(int loading);
 void pc_keys_cut(void);
 void pc_keys_reset(int players, const void *player);
 void pc_keys_slot(const void *record, unsigned offset, int live);
-void pc_keys_draw(unsigned site, const void *record, unsigned part, unsigned mesh, const void *matrix);
+void pc_keys_draw(unsigned site, const void *record, unsigned part, unsigned mesh, unsigned geometry, const void *matrix);
 void pc_keys_end(void);
 #define PC_KEYS_CALL(fn, ...) ((void)(pc_interp_keys_enabled && (fn(__VA_ARGS__), 1)))
 #define pc_hook_key_frame(...) PC_KEYS_CALL(pc_keys_frame, __VA_ARGS__)

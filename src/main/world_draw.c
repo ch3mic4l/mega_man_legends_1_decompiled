@@ -3709,7 +3709,7 @@ void Player_draw_mesh_parts(u8 *pl, u32 *ot) {
             OUT->t[0] = PAR->t[0] + v[0];
             OUT->t[1] = PAR->t[1] + v[1];
             OUT->t[2] = PAR->t[2] + v[2];
-            PC_HOOK(key_draw, 1, pl, j, Player_mesh_part_indices[j], OUT);
+            PC_HOOK(key_draw, 1, pl, j, Player_mesh_part_indices[j], PS1_P(MeshHdr, CUR)->verts, OUT);
             gte_ctc2_rt(OUT);
             gte_ctc2_tr(OUT);
             j++;
@@ -4003,7 +4003,7 @@ void Model_draw_jointed_st17(u8 *obj) {
             *(s32 *)SPAD(0xD4) = *(s32 *)SPAD(0x1C) + tv[0];
             *(s32 *)SPAD(0xD8) = *(s32 *)SPAD(0x20) + tv[1];
             *(s32 *)SPAD(0xDC) = *(s32 *)SPAD(0x24) + tv[2];
-            PC_HOOK(key_draw, 2, obj, i, obj[0xF8 + i * 4], SPAD(0xC0));
+            PC_HOOK(key_draw, 2, obj, i, obj[0xF8 + i * 4], 0, SPAD(0xC0));
             gte_ctc2_rt(SPAD(0xC0));
             gte_ctc2_tr(SPAD(0xC0));
             if (col == 0) {
@@ -4265,7 +4265,7 @@ void Model_draw_jointed(u8 *obj) {
             *(s32 *)SPAD(0xD4) = *(s32 *)SPAD(0x1C) + tv[0];
             *(s32 *)SPAD(0xD8) = *(s32 *)SPAD(0x20) + tv[1];
             *(s32 *)SPAD(0xDC) = *(s32 *)SPAD(0x24) + tv[2];
-            PC_HOOK(key_draw, 3, obj, i, obj[0xF8 + i * 4], SPAD(0xC0));
+            PC_HOOK(key_draw, 3, obj, i, obj[0xF8 + i * 4], 0, SPAD(0xC0));
             gte_ctc2_rt(SPAD(0xC0));
             gte_ctc2_tr(SPAD(0xC0));
             if (col == 0) {
@@ -4710,7 +4710,7 @@ void Model_draw_placed(u8 *rec, s32 flags) {
     SW(0xD4) = SW(0x1C) + turned[0];
     SW(0xD8) = SW(0x20) + turned[1];
     SW(0xDC) = SW(0x24) + turned[2];
-    PC_HOOK(key_draw, 4, rec, 0, (flags & 0x20) ? *(u16 *)(rec + 0x2A) : 0, SPAD(0xC0));
+    PC_HOOK(key_draw, 4, rec, 0, (flags & 0x20) ? *(u16 *)(rec + 0x2A) : 0, 0, SPAD(0xC0));
     gte_ctc2_rt(SPAD(0xC0));
     gte_ctc2_tr(SPAD(0xC0));
     if (flags & 0x20) {

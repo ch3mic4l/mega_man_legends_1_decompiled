@@ -2,7 +2,7 @@
 #include "pc_hooks.h"
 #include <string.h>
 
-extern signed char Game_stage, D_800C1B61[];
+extern signed char Game_stage[], D_800C1B61[];
 int pc_interp_keys_enabled;
 
 /* Two players and 180 pool records. Index the model pointer separately
@@ -53,7 +53,7 @@ void pc_interp_keys_enable(bool enable) {
 }
 
 static void check_area(void) {
-    unsigned place = (unsigned char)Game_stage * 256u + (unsigned char)D_800C1B61[0];
+    unsigned place = (unsigned char)Game_stage[0] * 256u + (unsigned char)D_800C1B61[0];
     if (area != place) {
         pc_keys_cut();
         area = place;
@@ -119,7 +119,7 @@ const PcInterpTransform *pc_interp_key_previous(const PcInterpKey *key, PcInterp
     return NULL;
 }
 
-void pc_keys_draw(unsigned site, const void *record, unsigned part, unsigned mesh, const void *matrix) {
+void pc_keys_draw(unsigned site, const void *record, unsigned part, unsigned mesh, unsigned geometry, const void *matrix) {
     check_area();
     current = NULL;
     counts.draws++;
@@ -147,7 +147,7 @@ void pc_keys_draw(unsigned site, const void *record, unsigned part, unsigned mes
     PcInterpKey key = {slot->owner, slot->generation, site, slot->owner[2], part, 0, mesh, 0};
     const unsigned char *origin;
     if (site == PC_KEY_PLAYER) {
-        key.model = p[0x171] ? 1u + p[0x170] : 0;
+        key.model = geometry;
         origin = p + 0x3A8 + mesh * 8;
     } else if (site == PC_KEY_PLACED) {
         memcpy(&key.model, p, 4);

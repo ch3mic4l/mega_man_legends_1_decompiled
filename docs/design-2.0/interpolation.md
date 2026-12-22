@@ -548,3 +548,25 @@ forms on a scale change. A keyed part uses rule 1 with the actual composed trans
 | nearobj_collide.c:300,319,397,416, nearobj_slots.c:79 | R,T, unshifted V = R P + T | Selection by depth and screen window, discarded slot results |
 | ovl/st00/ruin_objects.c:825,835,845, ovl/st09/tile_triggers_and_shootables.c:613,623,633,1071,1081,1091,1426,1436,1446 | R,T, unshifted V = R P + T | Player and edge visibility comparisons |
 | ovl/st0e/switches_and_objects.c:2095,2105,2115, ovl/st13/objects_and_actors.c:2049,2059,2069, ovl/st14/stage_objects.c:1891,1901,1911, ovl/st1a/quad_actors_shutters.c:934,944,954,1827,1837,1847 | R,T, unshifted V = R P + T | Same projected edge tests |
+
+### N8 consumer contract
+
+Twin criterion: with identical presses, every Jev pass must have the same raw
+state line as BASE, both disabled and enabled, without exceptions.
+
+Enable before boot with `pc_interp_keys_enable(true)` for capture. Nothing
+enables keys in normal play yet. At a composed transform load copy
+`*pc_interp_key_current()` and `*pc_interp_key_origin()` if present.
+`pc_interp_key_previous(&key, &origin)` returns the previous composed
+transform and writes its world origin only on a hit. Consume it before the
+next pass boundary. A missing key or transform takes the ordinary fallback.
+Call `pc_keys_cut()` for additional discontinuities identified by N1.
+Frame rotation, loading flags, stage/area changes, camera resets and pool
+resets are handled here. No records survive a missed pass.
+
+The draw number distinguishes repeated appearances of one part in submission
+order. A player part uses its mesh ordinal, bone and vertex address. A joint
+uses its index, selected block and model head, independent of distance LOD.
+Placed meshes use the containing slot, model head and selected mesh. The
+uncalled unflagged sweep and records without a known allocation are counted
+misses. Other slot handlers and queued shadows belong to N9.
