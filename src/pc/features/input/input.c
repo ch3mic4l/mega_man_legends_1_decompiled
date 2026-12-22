@@ -224,6 +224,13 @@ static bool source_down(int source) {
     return left > 0 && (left - 1) % WHEEL_PERIOD >= PC_INPUT_WHEEL_VBLANKS;
 }
 
+int pc_input_mouse_source(u32 bit) {
+    int i;
+    for (i = 0; i < 16; i++)
+        if (bit == (1u << i)) return button_source[i];
+    return 0;
+}
+
 u16 pc_input_mouse_mask(void) {
     u16 mask = 0;
     int i;

@@ -22,6 +22,15 @@
 #include <string.h>
 
 #include "gte_state.h"
+#include "version.h"
+
+/* The isolated pc-gte-unit source bundle has no feature or runtime objects. */
+#if __has_include("../features/precise/record.h")
+#include "../features/precise/record.h"
+#define RECORD(...) do { if (pc_precise_enabled) { __VA_ARGS__; } } while (0)
+#else
+#define RECORD(...) ((void)0)
+#endif
 
 PcGte pc_gte;
 
@@ -190,7 +199,10 @@ static uint32_t flag_canonical(uint32_t v)
     return (v & FLAG_ERROR_MASK) ? v | SIGN_BIT : v;
 }
 
-void pc_gte_reset(void) { memset(&pc_gte, 0, sizeof pc_gte); }
+void pc_gte_reset(void) {
+    memset(&pc_gte, 0, sizeof pc_gte);
+    RECORD(pc_precise_clear());
+}
 
 uint32_t pc_gte_mfc2(uint32_t n)
 {
@@ -205,6 +217,7 @@ uint32_t pc_gte_mfc2(uint32_t n)
 void pc_gte_mtc2(uint32_t n, uint32_t v)
 {
     n &= 31u;
+    RECORD(if (n >= R_SXY0 && n <= R_SXYP) PC_HOOK(precise_write, n));
     switch (n) {
     case R_VZ0: case R_VZ1: case R_VZ2:          /* VZ0..VZ2: 16-bit, read back sign-extended */
     case R_IR0: case R_IR1: case R_IR2: case R_IR3:
@@ -278,6 +291,7 @@ void pc_gte_swc2(uint32_t n, void *addr)
     uint32_t v = pc_gte_mfc2(n);
     uint8_t b[4] = {(uint8_t)v, (uint8_t)(v >> 8), (uint8_t)(v >> 16), (uint8_t)(v >> 24)};
     memcpy(addr, b, 4);
+    RECORD(PC_HOOK(precise_store, n & 31u, addr, v));
 }
 
 void pc_gte_get_regs(uint32_t out[64])
@@ -469,6 +483,7 @@ static void rtps_vertex(unsigned vi, int last)
     DATA[R_SXY0] = DATA[R_SXY1];
     DATA[R_SXY1] = DATA[R_SXY2];
     DATA[R_SXY2] = ((uint32_t)sy << 16) | ((uint32_t)sx & 0xFFFFu);
+    RECORD(PC_HOOK(precise_project, t44, n, ir_val(1), ir_val(2), CTRL, DATA[R_SXY2]));
     if (!last)                                  /* RTPT: the depth cue (MAC0, IR0 and their flags) is the last vertex's only [M] */
         return;
     mac0 = mac0_of(n * (int16_t)CTRL[C_DQA] + ctrl_s32(C_DQB));
