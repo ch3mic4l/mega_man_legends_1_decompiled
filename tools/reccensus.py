@@ -131,7 +131,7 @@ def indexed_calls(block, bases):
                 if len(uses) == 1:
                     tail = tail[uses[0].end()-1:]
         arg = re.match(r'\(\s*(?:(\()?\(\w+\s*\*\)\s*)?(\w+)(?(1)\))\s*[,)]', tail)
-        if not depth and expr.startswith('PS1_P(') and not table and not re.search(r'\w+\s*\[', expr):
+        if not depth and expr.lstrip('( \t\n').startswith('PS1_P(') and not table and not re.search(r'\w+\s*\[', expr):
             yield start.start(), expr, 'computed'
         elif depth or not table or not arg or not bases:
             yield start.start(), expr, 'GAP'

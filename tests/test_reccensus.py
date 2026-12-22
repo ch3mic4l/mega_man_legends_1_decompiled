@@ -324,6 +324,12 @@ def test_condition_dispatch():
     assert scan(body)[3] == {('st00', 'act'): {'checks'}}
 
 
+def test_computed_companion():
+    expr = '(PS1_P(u32, (PS1_P(u32, addr))[other->f02]))[other->f04]'
+    call = f'PS1_FN(ObjCall, {expr})((ObjHdr *)other);'
+    assert list(rc.indexed_calls(call, {'actor'})) == [(0, expr, 'computed')]
+
+
 def test_local_dispatch():
     body = """void act(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
