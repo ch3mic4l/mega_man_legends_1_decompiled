@@ -148,7 +148,7 @@ def test_a_line_the_resolution_combined_is_only_counted(repo, capsys, old, one, 
     ("f(a, b)\n", "f(b, a)\n", "f(a, b, c)\n", "f(a, b, c, d)\n", "f(b, a)"),                            # the order alone
     ("k = 0x80\n", "k = 0x81\n", "k = 0x82\n", "k = 0x83\n", "k = 0x81"),                                # an address is no count
     ("line 5\n", "line 5\nint c;\n", "line 5\nint d;\n", "line 5\nint e; /* a long comment that has c in it */\n", "int c;"),
-    ("line 5\n", "line 5\nset(c);\n", "line 5\nyours\n", "line 5\nset(\nd,\nr,\nq,\nt,\nu,\nv,\nw,\nx,\ny,\nc);\n", "set(c);"),    # its words far apart
+    ("line 5\n", "line 5\nset(c);\n", "line 5\nyours\n", "line 5\nyours\nset(\n" + "".join(f"d{i},\n" for i in range(12)) + "c);\n", "set(c);"),    # its words far apart
     ("line 5\n", "line 5\nset(c);\nset(c, c);\n", "line 5\nyours\n", "line 5\nset(c, d);\nyours\n", "set(c, c);"),    # one copy for two lines
     ("line 5\n", "line 5\nset(c);\n", "line 5\nset(d);\n", "line 5\nset(d, 5);\nuse(c, 6, 7, 8);\n", "set(c);"),    # the other side's own word
 ], ids=["word", "taken out", "sign", "order", "address", "another line", "far apart", "copies", "other's word"])
