@@ -490,8 +490,8 @@ offset; mask), decoded on request by `framelist_state`, which also applies a tex
 mode. It carries the address its first word was read from when it came through an ordering table (inside the arena,
 behind the packet's tag; NULL for a libgpu call such as `LoadImage`), which is the key R2's vertex records use, and
 four free words for R2's record ids, one per vertex (`framelist_last` gives the entry just added to whoever fills them;
-gterec20a's record, `PcVertex`, is found by `pc_precise_lookup(address, screen word)` and has no id yet, so the words stay
-0 until P2).
+since P2 they hold the ids of the side table of exact corners while the lookup is on, 0 for a whole-pixel corner and
+while it is off: [precise-lookup.md](precise-lookup.md), "The side table").
 
 **What a frame is.** A frame begins right after a GP1(05h) word (the display start: the game's flip) and ends with the
 next one. The definition is by the picture: *drawing list N again onto the VRAM as it was when frame N began gives the
@@ -565,7 +565,7 @@ their owned files do not overlap. All renderer code stays under `src/pc/gpu/vk/`
 | Id | Task | Owns | Needs | Done when |
 |---|---|---|---|---|
 | P1 | The GTE record: a `PC_HOOK` in `src/pc/gte/gte.c` stores sub-pixel x, y and depth for every projected vertex, keyed by the address the screen word is stored to; the table lives outside `ps1ram` and is cleared per frame | `src/pc/features/precise/record.c` (new), the hook lines in `src/pc/gte/gte.c` | none (can start now) | a test proves the game's RAM hash is unchanged with the record on |
-| P2 | The lookup: the sink is told the address of each primitive (the ordering-table walk knows it); hits and misses are counted per primitive class | `src/pc/features/precise/lookup.c` (new), `src/pc/gpu/gpu_select.c` | P1, V8 | hit rate per stage on record |
+| P2 | The lookup: the sink is told the address of each primitive (the ordering-table walk knows it); hits and misses are counted per primitive class | `src/pc/features/precise/lookup.c` (new), `src/pc/gpu/gpu_select.c` | P1, V8 | hit rate per stage on record (done, m7-precise20a: [precise-lookup.md](precise-lookup.md); every stage's share is P1's, and the note names P5's goal) |
 | P3 | Precise positions and depth as new vertex fields, read by the vertex shader, integer fallback on a miss | `shaders/prim.vert`, `gpu_vk.c` (vertex fill) | P2, V9 | no wobble on a turning camera at N = 4; option off = integer positions, harness unchanged |
 | P4 | Depth attachment written from the record (no depth test for PS1 order; the buffer is for FSR and the flicker fix) | `gpu_vk.c` (render pass description), `src/pc/gpu/vk/depth.c` (new) | P3 | a depth picture of a stage that looks right |
 | P5 | The misses: the places that copy or compute screen words by hand (`Tile_split_quad` and the like) get their own record calls through `PC_HOOK` | `src/pc/features/precise/`, hook lines in the named game files | P2 | hit rate above the number P2 set as the goal |
