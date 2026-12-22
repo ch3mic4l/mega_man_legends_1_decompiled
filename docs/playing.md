@@ -64,9 +64,9 @@ the page area scrolls.
 - **Audio** sets the device latency, volume and mute. Latency 0 uses the backend default.
 - **Controls** captures the next keyboard key or controller input for a selected binding.
   Each button shows its input; a binding left at its default shows the default input (for
-  example `Up`, `Return` or `a`; Start's second default key, Keypad Enter, is not shown), and
-  `None` when there is no default. Reset restores the default for one binding. Reset all
-  restores the whole layout.
+  example `Up`, `a`, or both of Start's keys, `Return, Keypad Enter`), and
+  `None` when there is no default. An input another button has is swapped with it, and the page
+  says so. Reset restores the default for one binding. Reset all restores the whole layout.
 - **Memory cards** sets card 1's path and optionally enables card 2 with its own path.
   Relative paths are resolved beside the config file.
 - **Advanced** selects an SDL renderer and can skip the launcher on later starts.
@@ -252,7 +252,8 @@ A mouse binding adds to the keyboard and gamepad ones. For example, `square=left
 
 All three sections also take `ok`, the button that 2.0's own prompts will ask for (no feature uses it yet). Without it,
 OK is whatever `cross` is bound to, and also the left mouse button while a text box or a menu is open.
-The launcher's Controls page does not show the mouse, `ok` or look settings; set them in the config file.
+The launcher's Controls page does not show the mouse, `ok` or look settings; set them in the config file. Its other cells show
+the input that presses the button in the game, whatever wrote the file, and a key that another button has is swapped with it.
 
 | PS1 button / config key | Keyboard | SDL gamepad |
 | --- | --- | --- |
@@ -267,8 +268,13 @@ The launcher's Controls page does not show the mouse, `ok` or look settings; set
 | `select` | Right Shift | Back / Select |
 | `l3`, `r3` | Unbound | Left, right stick click |
 
-Each configured button replaces its default binding (including both Enter keys for Start). Several
-buttons may share a source. Left-stick directions remain active alongside configured digital D-pad
+Each configured button replaces its default binding (including both Enter keys for Start). In each
+section an input belongs to one button. If two lines name the same one, the button further down the list of
+bindings gets its default back, and the program says so. If a line names another button's default, the two are swapped:
+with `cross=X`, Circle is on Z (the launcher shows it too). A button without a default (`l3`, `r3`)
+has none to give: `l3=Q` is refused, and the program says so. Only `ok` may share: with `cross`, and in `[mouse]` with any button.
+`cross`, `triangle`, `up` and `down` always keep a key or mouse button of their own, so that the menus can be used without a gamepad.
+Left-stick directions remain active alongside configured digital D-pad
 bindings. The bindings change host input only; the game's controls and menus are unchanged.
 
 For a bounded headless check using the player config and paths:

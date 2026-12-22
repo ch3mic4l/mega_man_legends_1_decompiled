@@ -210,7 +210,7 @@ static void test_stance(void) {
     FT_CHECK(events[1].kind == EV_HOOK && events[1].a == 0 && events[1].b == 0x77);
     FT_CHECK(events[2].kind == EV_CAMERA && events[2].a == 0x123 && events[2].b == 0x15E);
     FT_CHECK(events[3].kind == EV_OTHER && events[3].a == FTE_42094);
-    FT_CHECK(r16(0x108) == 0x123 && r16(0x10C) == 0 && rec[0xA] == 1);
+    FT_CHECK(r16(0x108) == 0x123 && r16(0x10C) == 0 && rec[0xA] /* PS1-layout: CH_REC */ == 1);
     /* the same with a target the player does not lock on to (the hook of Actor_manual_aim_requested said "manual") */
     w32(W_TGT, PS1_KSEG0_BASE + TGT_OFF);
     w32(W_FLAGS, 2);
