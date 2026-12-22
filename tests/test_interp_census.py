@@ -161,3 +161,43 @@ def test_persistent_output(tmp_path):
     with pytest.raises(ValueError, match="stale active") as err:
         run(cmd)
     print(err.value)
+
+
+def test_input_witnesses():
+    from tools.pc.interp_census import check_inputs
+
+    mouse = [(-2000,), (0,), (2000,)] * 10
+    check_inputs(mouse, "N7TURN")
+    for rows, marker in [(mouse, ""), (mouse, "N7TURNx"), (mouse[:-1], "N7TURN"),
+                         (mouse[::-1], "N7TURN"), (mouse + [(1,)], "N7TURN")]:
+        with pytest.raises(ValueError) as error:
+            check_inputs(rows, marker)
+        print(error.value)
+
+
+@pytest.mark.parametrize("code,stdout", [(7, "pc_game: frames 2 reached"), (0, ""), (0, "pc_game: frames 1 reached")])
+def test_replay_process(monkeypatch, code, stdout):
+    import subprocess
+    from tools.pc import interp_probe
+
+    monkeypatch.setattr(subprocess, "run", lambda *a, **kw: subprocess.CompletedProcess([], code, stdout, ""))
+    with pytest.raises(RuntimeError) as error:
+        interp_probe.run("game", [], 2)
+    print(error.value)
+
+
+def test_report_dropped_overlap(tmp_path, monkeypatch):
+    from tools.pc import interp_census as census
+
+    monkeypatch.setenv("MML_MJS_JOBS", str(tmp_path))
+    monkeypatch.setenv("MJS_JOB_ID", "capture")
+    (tmp_path / "capture").mkdir()
+    runs = {"mouse": trace(ROW+"\n"+NEXT, 2),
+            "quick": trace(ROW+"\n"+NEXT.replace("0 -2000", "1 0"), 2),
+            "opening": trace(ROW+"\n"+NEXT.replace("0 1 1 -2", "0 0 1 -2"), 2)}
+    census.report(runs)
+    assert len((tmp_path / "capture/overlap.txt").read_text().splitlines()) == 3
+    monkeypatch.setattr(census, "ledger", lambda *args: 2)
+    with pytest.raises(ValueError, match="incomplete overlap") as error:
+        census.report(runs)
+    print(error.value)

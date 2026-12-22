@@ -262,6 +262,14 @@ def quick_inputs():
     return args
 
 
+def check_inputs(mouse, quick):
+    if not quick.splitlines().count("N7TURN"):
+        raise ValueError("no snap turn")
+    # Twenty alternating 400-count events at 500%, starting negative.
+    if [r[-1] for r in mouse if r[-1]] != [-2000, 2000] * 10:
+        raise ValueError("incomplete or reordered flicks")
+
+
 def main():
     import release_check as release
     import interp_probe as probe
@@ -276,14 +284,10 @@ def main():
         _, text = probe.run(binary, ["--no-card1", *args], end)
         os.environ.pop("N7_MOUSE", None)
         if name == "quick":
-            turns = text.splitlines().count("N7TURN")
-            print("snap-turn handler passes", turns)
-            if not turns:
-                raise ValueError("no snap turn")
+            print("snap-turn handler passes", text.splitlines().count("N7TURN"))
+            check_inputs(runs["mouse"], text)
         runs[name] = trace(text, end)
         print(name, "look", Counter(r[-1] for r in runs[name]), flush=True)
-    if not {2000, -2000} <= {r[-1] for r in runs["mouse"]}:
-        raise ValueError("flick did not reach player")
     doc, warnings = release.load(charged=True)
     if warnings:
         raise ValueError(warnings)
