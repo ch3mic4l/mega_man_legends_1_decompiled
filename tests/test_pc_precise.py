@@ -59,7 +59,9 @@ MUTANTS = {
         LOOKUP, "            if (pc_precise_lookup(source + at, words[at], &found[i])) {",
         "            if (pc_precise_lookup(source + at + (i == 3), words[at], &found[i])) {", ("classes",), False),
     "an id whose room is free again is answered": (
-        LOOKUP, "    if (id - g.oldest >= g.next - g.oldest) {", "    if (id - g.oldest >= g.next - g.oldest && id >= g.next) {", ("stale",), False),
+        # the table of 8 of `bounds`: the freed id's slot holds a newer record there; in `stale` its own old record still
+        # lies in the slot and the second refusal (its time is over) hides the fault
+        LOOKUP, "    if (id - g.oldest >= g.next - g.oldest) {", "    if (id - g.oldest >= g.next - g.oldest && id >= g.next) {", ("bounds",), False),
     "the table's epoch does not begin with the record's clear": (
         LOOKUP, "    if (moved != 0) {", "    if (0) {", ("stale",), False),
     "a full table overwrites its oldest records": (
