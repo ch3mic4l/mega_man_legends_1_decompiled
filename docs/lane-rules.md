@@ -68,7 +68,9 @@ needs, whole, once, before the first edit; their rules bind whether or not you r
 - A file your range did not change: take master's (`git checkout --theirs PATH`). The same lines in another order: master's order,
   one copy of each line.
 - A line one side added must be in the result: never take a side whole in a file both changed. `tools/mergeloss.py` (in every tip gate, a
-  merge's commit gate and the range lints) fails on a lost one; a loss that is meant: `Merge-dropped: PATH: why` in the merge's message, or `Merge-dropped: MERGE_SHA PATH: why` in a later commit's.
+  merge's commit gate and the range lints) fails on a lost one. Kept is only the same line in the same file, or a plain list of file names with both sides' elements: a line
+  you wrote anew (a number, a comment, another wrapping) needs a reason too: `Merge-dropped: PATH: why` in the merge's message, or
+  `Merge-dropped: MERGE_SHA PATH: why` in a later commit's; `PATH /REGEX/` names only the lines the pattern fits (prefer it).
 - Then `make check` and `make pc-check` before the merge commit; list each resolution in the report. BLOCKED only when a function your
   own range changed conflicts: name it and the master commit.
 
