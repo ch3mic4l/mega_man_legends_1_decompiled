@@ -954,8 +954,9 @@ def buffer_mark_hits(new, added_idx):
             out.append((line + 1, "a byte buffer mark needs names and a reason: `/* byte buffer NAME[, NAME]: REASON */`"))
         elif code is None:
             out.append((line + 1, "a byte buffer mark outside a function (or not right above one) records nothing"))
+        pointers, plain = byte_pointer_info(code) if names and why and code is not None else ((), ())
         for n in names if why and code is not None else ():
-            if not re.search(r"\b" + BYTE_T + r"\b[^;(){}]*\*\s*(?:(?:const|volatile)\s+)*" + n + r"\b", code):
+            if n not in pointers and n not in plain:
                 out.append((line + 1, f"the byte buffer mark names `{n}`, which this function does not declare as a byte pointer"))
             elif re.search(r"(?<![\w.>])" + n + r"\s*=[^=;][^;]*\bPS1_P\b", code):
                 out.append((line + 1, f"the byte buffer mark names `{n}`, which PS1_P sets: that is PS1 memory, tag the view `/* PS1-layout */`"))

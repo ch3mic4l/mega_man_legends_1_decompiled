@@ -29,6 +29,8 @@ class Repo:
         self.git("config", "user.name", "t")
         self.git("config", "user.email", "t@t")
         self.write("include/types.h", "typedef unsigned char u8;\n")
+        self.write("config/compilers.yaml", "{}\n")          # the lints' rename proof archives these two with include/
+        self.write("config/units.us.yaml", "{}\n")
         self.write(FILE, GOOD + OTHER % VIEW)               # an old bad line
         self.commit("start")
 

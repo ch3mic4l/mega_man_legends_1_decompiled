@@ -831,7 +831,7 @@ def test_plain_bytes_are_accepted_by_their_declaration_or_mark(top, params, body
     ("", "StgRec *r", "    const char *q = (const char *)r, *p = q + 1;\n    g(p[3]);"),
     ("", "u32 a", "    const char *p = PS1_P(char, a);\n    g(p[3]);"),
     ("", "void *rec", "    const char *p = rec;\n    g(p[3]);"),
-    ("", "char *rec", "    const char *p = strchr(rec, 'x');\n    g(p[3]);"),
+    ("", "u8 *rec", "    const char *p = strchr(rec, 'x');\n    g(p[3]);"),
     ("", "const char *p, u8 *r", "    { u8 *p = r; p[3] = 0; }"),                                        # another p of the function is no text
     ("extern u8 Game_table[64];", "int n", "    u8 *p = Game_table;\n    p[3] = 0;"),                    # an extern array may be a record
     ("static u8 pixels[64];", "u8 *pixels", "    u8 *p = pixels;\n    p[3] = 0;"),                       # the parameter hides the array
