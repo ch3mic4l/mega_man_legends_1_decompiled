@@ -14,6 +14,7 @@
 #include "runtime.h"
 #if __has_include("../features/precise/record.h")
 #include "../features/precise/record.h"
+#include "pc_hooks.h"
 #include <time.h>
 #endif
 
@@ -1433,7 +1434,52 @@ static uint32_t ram_hash(void) {
     return h;
 }
 
+static void test_packet_records(void) {
+    PcVertex v = {0};
+    uint32_t ctrl[32] = {0};
+    uint32_t p[10] = {0}, c = 0x30001, saved[10];
+    int64_t view[3] = {0, 0, 4096 * 512};
+    int evaluated = 0;
+    PC_HOOK(precise_copy, p + ++evaluated, p);
+    PC_HOOK(precise_splice, p + ++evaluated);
+    PC_HOOK(precise_reflect, p + ++evaluated, &c);
+    EQ(evaluated, 0);
+    pc_precise_enable(1);
+    /* Half-pixel inputs (-2.5,1.5), (4.5,5.5) and (1.5,3.5). */
+    p[2] = 0x1fffd;
+    p[4] = 0x10004;
+    p[6] = 0x5fffd;
+    p[8] = 0x50004;
+    memcpy(saved, p, sizeof p);
+    pc_hook_precise_project(view, 32768, -5, 3, ctrl, p[2]);
+    pc_hook_precise_project(view, 32768, 9, 11, ctrl, p[8]);
+    pc_hook_precise_project(view, 32768, 3, 7, ctrl, c);
+    pc_hook_precise_store(12, p + 2, p[2]);
+    pc_hook_precise_store(13, p + 8, p[8]);
+    pc_hook_precise_store(14, &c, c);
+    PC_HOOK(precise_splice, p);
+    EQ(pc_precise_lookup(p + 4, p[4], &v), 1);
+    EQ(v.x == 4.5 && v.y == 1.5 && v.view[2] == 512, 1);
+    EQ(pc_precise_lookup(p + 6, p[6], &v), 1);
+    EQ(v.x == -2.5 && v.y == 5.5 && v.view[2] == 512, 1);
+    EQ(memcmp(saved, p, sizeof p), 0);
+    p[4] = p[8];
+    pc_hook_precise_store(13, p + 4, p[4]);
+    p[6] = 0x1fffe;
+    p[8] = 0x50005;
+    PC_HOOK(precise_reflect, p, &c);
+    EQ(pc_precise_lookup(p + 6, p[6], &v), 1);
+    EQ(v.x == -1.5 && v.y == 1.5 && v.view[2] == 512, 1);
+    EQ(pc_precise_lookup(p + 8, p[8], &v), 1);
+    EQ(v.x == 5.5 && v.y == 5.5 && v.view[2] == 512, 1);
+    c++;
+    PC_HOOK(precise_reflect, p, &c);
+    EQ(pc_precise_lookup(p + 8, p[8], &v), 0);
+    pc_precise_enable(0);
+}
+
 static void test_record(void) {
+    test_packet_records();
     static uint8_t before[PS1_RAM_SIZE];
     PcVertex v = {0};
     uint32_t word;
@@ -1458,6 +1504,12 @@ static void test_record(void) {
     pc_gte_swc2(SXYP, &word);
     EQ(pc_precise_lookup(&word, word, &v), 1);
     EQ(v.view[2] == 4096 && v.transform[TRX] == 0, 1);
+    PC_HOOK(precise_copy, &word, ps1ram + 4);
+    EQ(pc_precise_lookup(&word, word, &v), 1);
+    EQ(v.view[2] == 2048, 1);
+    PC_HOOK(precise_copy, &word, ps1ram);
+    EQ(pc_precise_lookup(&word, word, &v), 0);
+    pc_gte_swc2(SXYP, &word);
     EQ(pc_precise_lookup(&word, word ^ 1, &v), 0);
     SETD(SXYP, word);
     pc_gte_swc2(SXY2, &word);
