@@ -31,7 +31,8 @@ declared in the file, and a cast back to `u8 *` of it stays exempt.
 Plain bytes are no record (m7-hooklint20a): `char name[N]` or `u8 buf[N]` in the function, a byte array the file defines and a pointer into it, and a `const char *`
 whose values are text (no pointer cast, no PS1_P, no copy of a pointer that is not text). Any other `u8 *` / `char *` (a parameter, a loaded pointer) could be a game record
 and stays reported; where it is bytes, `/* byte buffer NAME[, NAME]: REASON */` in its function (or right above it) records that. A mark without a name, a reason or
-such a pointer is reported itself.
+such a pointer is reported itself, and so is one whose pointer has a source that is not proven plain bytes (the list of what is allowed
+is above `C_SCALARS`; m7-hooklint20afix1).
 
 The declaration reader (`read_decl`, used by `decl_info`) takes `T a, *b = 0, (c), d[3];` with `*`, any number of qualifiers after a `*` and redundant parentheses as
 declarator boundaries, and the alias scan of check 4b finds one alias per declarator. Check 3c (m7-swarm8-fix r5) is a small expression walker, not a C parser: it keeps
@@ -57,7 +58,7 @@ or source that established it). The fix is a view that covers the bytes (a bigge
 record, never an untouched tag: the `/* PS1-layout */` tag does NOT waive an extent hit. `extentlint.py --selftest` runs the wave 13 and 14 recall cases and their
 fixed forms. Check 3e rejects an s32/s16 pointer cast in a Math_round_fixed_to_s16 argument, including tagged casts: this callee indexes three elements of
 each argument, so callers must pass real arrays (typically a motion/position view's `.values` member)."""
-import contextlib, difflib, os, re, sys
+import contextlib, difflib, itertools, os, re, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fieldmacros  # noqa: E402  (StgRec's field-list regions, m7-rectype1)
@@ -935,9 +936,396 @@ def function_texts(text):
 
 PS1_SOURCE = re.compile(r"\b(?:PS1_P|SCRATCHPAD)\b")
 PLAIN_TYPES = ("void", "uint8_t", "int8_t", "char", "u8", "s8", "uint8", "sint8")
-SCALAR_TYPE = re.compile(INT_T + r"|float|double|long|signed|void|bool|_Bool|f32|\w+_t")
-UNARY_AT = re.compile(r"(?:^|[(,?:=]|\*\s*\))\s*&\s*\Z")                    # an `&` that takes an address: `(u8 *)&x`, not `n & x`
-BYTE_CAST = r"\(\s*(?:(?:const|volatile)\s+)*(?:" + BYTE_T + r"|void)\s*\*\s*\)\s*"
+
+# ---- what a byte buffer mark may record (m7-hooklint20afix1) ----
+# The rule is a list of what is allowed, and everything else is refused with its reason. A value of the marked pointer, and of every byte
+# pointer it is copied from, is one of: a local array or scalar (`&x`) of a plain type; a byte array the file defines; NULL or a string; a byte or
+# `void` pointer parameter; the value of a member that is itself a byte or `void` pointer; a call's result, unless the callee is a macro or
+# declared to return another pointer. Casts, `+ n`, `&a[i]`, `?:`, `,` and `=` between them are read. A type is plain when it is a C scalar, or a typedef that
+# every definition in the file, include/ and the headers of src/ resolves to one. Three things only the mark's reason answers for: what a caller
+# passes, what an unseen callee returns, and what a member of a library's record (one no header of the project defines) holds.
+C_SCALARS = {"char", "short", "int", "long", "signed", "unsigned", "float", "double", "_Bool"}
+KNOWN_TYPES = {**dict.fromkeys(("u8", "s8", "uint8", "sint8", "uint8_t", "int8_t"), "byte"), "void": "void",
+               **dict.fromkeys(("u16", "s16", "u32", "s32", "uint16", "sint16", "uint32", "sint32", "uint16_t", "int16_t", "uint32_t", "int32_t",
+                                "uint64_t", "int64_t", "uintptr_t", "intptr_t", "size_t", "ptrdiff_t", "bool"), "scalar")}
+NOT_DECLARING = {"return", "goto", "case", "default", "if", "while", "switch", "break", "continue", "sizeof", "else", "do", "for"}
+LIBRARY = "a library's record"
+AS_RECORD = "tag the view `/* PS1-layout */`"
+
+
+class Decl:
+    """One declaration of a name: its type as written without qualifiers (None: a form `read_names` cannot read), stars, array dimensions, initialiser."""
+
+    def __init__(self, type_, stars=0, dims=0, init=None, param=False):
+        self.type, self.stars, self.dims, self.init, self.param = type_, stars, dims, init, param
+
+    def __str__(self):
+        return (self.type or "?") + (" " + "*" * self.stars if self.stars else "")
+
+
+_unnamed = itertools.count()
+
+
+def fold_braces(text, records):
+    """TEXT (no comments, strings blanked) without preprocessor lines and attributes, each `struct T { ... }` as `struct T` (without a tag: a made-up one) with its
+    body added to `records`, and each `= { ... }` as the name `__braces`."""
+    text = re.sub(r"^[ \t]*#(?:[^\n]*\\\n)*[^\n]*", "", text, flags=re.M)
+    while True:
+        m = re.search(r"\b__attribute__\s*\(", text)
+        close = close_paren(text, m.end() - 1) if m else -1
+        if close < 0:
+            break
+        text = text[:m.start()] + " " + text[close + 1:]
+    while True:
+        m = re.search(r"=\s*\{", text)
+        close = _bclose(text, m.end() - 1) if m else -1
+        if close < 0:
+            break
+        text = text[:m.start()] + "= __braces" + text[close + 1:]
+    while True:
+        m = re.search(r"\b(struct|union|enum)\b(\s+\w+)?\s*\{([^{}]*)\}", text)
+        if not m:
+            return text
+        name = f"{m.group(1)} {(m.group(2) or f' __unnamed{next(_unnamed)}').strip()}"
+        records.setdefault(name, []).append(m.group(3))
+        text = text[:m.start()] + name + " " + text[m.end():]
+
+
+def read_names(chunk, is_type=lambda word: False, param=False):
+    """{name: Decl} of one declaration statement or parameter; {} when CHUNK is none. A declarator this cannot read gives its name a
+    Decl without a type. `extern` stays in the type: what it names lies elsewhere. `is_type` settles `T (x);`, a declaration or a call."""
+    chunk = re.sub(r"\b(?:restrict|__restrict)\b", " ", chunk)
+    m = re.match(r"\s*((?:[A-Za-z_]\w*\s*)+)(.*)$", chunk, re.S)
+    if not m:
+        return {}
+    words, rest = m.group(1).split(), m.group(2)
+    if words[0] in NOT_DECLARING:
+        return {}
+    if rest.startswith("(") and len(words) == 1:
+        inner = close_paren(rest, 0)
+        after = rest[inner + 1:].strip() if inner >= 0 else ""
+        if not is_type(words[0]) and not (re.match(r"\(\s*[\w*\s]+\)", rest) and after[:1] in ("[", "(", "=", ",")):
+            return {}
+    elif not rest.startswith(("*", "(")):
+        rest = words.pop() + rest
+    words = [w for w in words if w == "extern" or w not in QUALS and w not in ("inline", "__inline", "__inline__", "__extension__", "typedef")]
+    if not words:
+        return {}
+    ty, out = " ".join(words), {}
+    for d in split_top(rest):
+        x = _DECLR.fullmatch(d)
+        if x:
+            stars, dims = x.group(1).count("*"), x.group(4).count("[")
+            if param and dims:                                  # an array parameter is a pointer to what the caller has
+                stars, dims = stars + 1, dims - 1
+            out[x.group(2) or x.group(3)] = Decl(ty, stars, dims, x.group(5), param)
+        else:
+            names = [w for w in re.findall(r"[A-Za-z_]\w*", split_top(d, "=")[0]) if w not in QUALS]
+            for name in names if names and names[0].startswith("__") else names[:1]:
+                out[name] = Decl(None, param=param)
+    return out
+
+
+def function_names(code, is_type=lambda word: False):
+    """({name: [Decl]}, the body as `fold_braces` leaves it) of the function CODE: parameters and locals."""
+    records = {}
+    text = re.sub(r"\bfor\s*\(", ";", fold_braces(blank_noncode(code), records))
+    brace = text.find("{")
+    head, body = text[:brace], text[brace + 1:]
+    params = re.search(r"\((.*)\)\s*$", head, re.S)
+    out = {}
+    for chunk, param in [(c, True) for c in split_top(params.group(1))] * bool(params) + [(c, False) for c in re.split(r"[;{}]", body)]:
+        for name, d in read_names(chunk, is_type, param).items():
+            out.setdefault(name, []).append(d)
+    return out, body
+
+
+class Declared:
+    """The typedefs, records, macros, prototypes and file-level variables of some C texts, each name with every definition found; `tails`: the words
+    after a `}` that closes no function and no record it could read."""
+
+    def __init__(self, texts):
+        self.types, self.records, self.macros, self.returns, self.vars, self.tails = {}, {}, set(), {}, {}, set()
+        for text in texts:
+            text = strip_comments(fieldmacros.expand(text))
+            self.macros |= set(re.findall(r"^[ \t]*#[ \t]*define[ \t]+(\w+)", text, re.M))
+            text = fold_braces(blank_noncode(text), self.records)
+            for m in re.finditer(r"\btypedef\b([^;]*);", text):
+                names = read_names(m.group(1), lambda word: True)
+                for name in names or re.findall(r"\w+", m.group(1)):
+                    self.types.setdefault(name, []).append(names.get(name) or Decl(None))
+            for m in re.finditer(r"(?:^|(?<=[;}]))[ \t]*((?:[A-Za-z_]\w*[ \t\n]+)*[A-Za-z_]\w*[\s*]+)(\w+)\s*\(", text, re.M):
+                words = [w for w in m.group(1).replace("*", " ").split() if w not in QUALS and w not in ("inline", "__inline", "__inline__")]
+                if words and not NOT_DECLARING & set(words) and words[0] != "typedef":
+                    self.returns.setdefault(m.group(2), []).append(Decl(" ".join(words), m.group(1).count("*")))
+            for m in re.finditer(r"\}([^;{}()=]*);", text):
+                self.tails |= set(re.findall(r"\w+", m.group(1)))
+            flat = None
+            while flat != text:                                 # the function bodies go
+                flat, text = text, re.sub(r"\{[^{}]*\}", ";", text)
+            for chunk in text.split(";"):
+                if not re.match(r"\s*typedef\b", chunk):
+                    for name, d in read_names(re.sub(r"\bextern\b", " ", chunk)).items():
+                        self.vars.setdefault(name, []).append(d)
+
+
+_project_cache = {}
+
+
+def project_declared():
+    """`Declared` of include/ and of the headers of src/ under the tree the lint reads (`_root`), and the names of those headers."""
+    root = os.path.realpath(_root())
+    if root not in _project_cache:
+        paths = sorted(os.path.join(at, f) for d in ("include", "src") for at, _, files in os.walk(os.path.join(root, d)) for f in files if f.endswith(".h"))
+        _project_cache[root] = Declared(open(p, encoding="utf-8", errors="replace").read() for p in paths), {os.path.basename(p) for p in paths}
+    return _project_cache[root]
+
+
+class SourceTypes:
+    """What the names of a C file mean: its own definitions together with the project's. A name with several definitions is plain only if all are."""
+
+    def __init__(self, text):
+        self.own, (self.project, self.headers) = Declared([text]), project_declared()
+        self.unread = sorted(h for h in re.findall(r'^[ \t]*#[ \t]*include[ \t]+"([^"]+)"', strip_comments(text), re.M)
+                             if os.path.basename(h) not in self.headers)
+
+    def every(self, table, name):
+        return getattr(self.own, table).get(name, []) + getattr(self.project, table).get(name, [])
+
+    def macro(self, name):
+        return name in self.own.macros or name in self.project.macros
+
+    def is_type(self, word):
+        return word in KNOWN_TYPES or word in C_SCALARS or bool(self.every("types", word))
+
+    def plain(self, ty, seen=()):
+        """'byte', 'scalar' or 'void' for a type that is proven to be one, else None."""
+        words = (ty or "").split()
+        if words and set(words) <= C_SCALARS:
+            return "byte" if "char" in words else "scalar"
+        if len(words) != 1 or ty in seen or self.macro(ty):
+            return None
+        defs = self.every("types", ty)
+        if not defs:
+            return KNOWN_TYPES.get(ty)
+        kinds = {None if d.stars or d.dims else self.plain(d.type, (*seen, ty)) for d in defs}
+        return kinds.pop() if len(kinds) == 1 else None
+
+    def member(self, ty, name, seen=()):
+        """[Decl] of the member NAME in every record TY can be; None for a library's record (no text of the project defines TY); [] when this
+        cannot tell: a definition it does not read, no such member, or a header of the file it has not seen."""
+        if ty == LIBRARY:
+            return None
+        if ty is None or ty in seen or self.macro(ty) or self.plain(ty):
+            return []
+        results = []
+        for body in self.every("records", ty):
+            got, todo = [], [body]
+            while todo:
+                for chunk in todo.pop().split(";"):
+                    names = read_names(chunk, self.is_type)
+                    if name in names:
+                        got.append(names[name])
+                    if re.fullmatch(r"\s*(?:struct|union) __unnamed\d+\s*", chunk):      # an unnamed struct or union: its members are this record's
+                        todo += self.every("records", " ".join(chunk.split()))
+            results.append(got)
+        results += [[] if d.stars or d.dims else self.member(d.type, name, (*seen, ty)) for d in self.every("types", ty)]
+        if results and all(results):
+            return [d for got in results for d in got]
+        if any(got is not None for got in results) or self.unread or ty.split()[-1] in self.own.tails | self.project.tails:
+            return []
+        return None
+
+
+class MarkSource:
+    """Why the values of one marked byte pointer are not proven plain bytes: `run()` gives the first reason, or None."""
+
+    def __init__(self, code, name, buffers, types):
+        self.name, self.buffers, self.types = name, buffers, types
+        self.names, self.body = function_names(code, types.is_type)
+        self.seen, self.todo = set(), [name]
+
+    def run(self):
+        while self.todo:
+            name = self.todo.pop()
+            if name not in self.seen:
+                self.seen.add(name)
+                why = self.pointer(name)
+                if why:
+                    return why
+        return None
+
+    def pointer(self, name):
+        """The reason in the values of the byte pointer NAME: its initialisers, its assignments and what else can set it."""
+        decls, n = self.names[name], re.escape(name)
+        if re.search(r"(?<!&)&(?:\s|\()*" + n + r"\b(?!\s*\[)", self.body):
+            return f"but `&{name}` lets something else set the pointer: this check cannot follow that"
+        for m in re.finditer(r"\b(\w+)\s*\(", self.body):
+            if self.types.macro(m.group(1)) and name in map(unwrap, split_top(self.body[m.end():close_paren(self.body, m.end() - 1)])):
+                return f"but the macro `{m.group(1)}` takes `{name}` and may set it: this check cannot follow that"
+        values = [("=", d.init) for d in decls if d.init is not None]
+        for m in re.finditer(r"(?<![\w.>])" + n + r"\s*([-+]?=)(?!=)([^;{}]*)", self.body):
+            if not self.body[:m.start()].rstrip().endswith("*"):        # `*p = 0` stores a byte, `u8 *p = x` is an initialiser
+                values.append((m.group(1), m.group(2)))
+        if not values and not all(d.param for d in decls):
+            return f"but no value of `{name}` is shown"
+        for op, value in values:
+            why = self.value(op, value)
+            if why:
+                return why
+        return None
+
+    def value(self, op, text):
+        """The reason in TEXT, the source text after an assignment to a byte pointer, up to its first top-level comma or the bracket that ends it."""
+        text, depth = split_top(text)[0], 0
+        for i, ch in enumerate(text):
+            depth += (ch in "([") - (ch in ")]")
+            if depth < 0:
+                text = text[:i]
+                break
+        if PS1_SOURCE.search(text):
+            return f"which holds PS1 memory: {AS_RECORD}"
+        try:
+            tree = Parser(text).parse()
+        except PErr:
+            return self.unknown(text)
+        return self.offset(tree, op == "-=") if op != "=" else self.source(tree, text)
+
+    @staticmethod
+    def unknown(text):
+        return f"but `{' '.join(text.split())}` is not proven to be plain bytes: this check does not know the form"
+
+    def source(self, e, text):
+        """The reason why the pointer expression E is not one of the allowed sources, or None."""
+        shown = text[e.s:e.e].strip()
+        if e.k == "id":
+            return self.name_source(e.v)
+        if e.k == "str" and e.v.startswith('"') or e.k == "num" and re.fullmatch(r"0[xX]?0*[uUlL]*", e.v):
+            return None
+        if e.k == "cast":
+            ty, stars = e.v
+            if stars != 1 or not self.types.plain(ty):
+                return f"which is cast through `{ty} {'*' * stars}`: {AS_RECORD}" if stars else self.unknown(shown)
+            return self.source(e.kids[0], text)
+        if e.k == "cond":
+            return self.source(e.kids[1], text) or self.source(e.kids[2], text)
+        if e.k == "comma" or e.k == "assign" and e.v == "=":
+            return self.source(e.kids[1], text)
+        if e.k == "bin" and e.v in ("+", "-"):
+            return self.source(e.kids[0], text) or self.offset(e.kids[1], e.v == "-")
+        if e.k == "post" or e.k == "un" and e.v in ("++", "--"):
+            return self.source(e.kids[0], text)
+        if e.k == "un" and e.v == "&":
+            return self.address(e.kids[0], text, shown)
+        if e.k == "idx" and self.dims_left(e) > 0:              # `rows[i]` of `u8 rows[4][8]` is an array again
+            return self.offset(e.kids[1])
+        if e.k == "mem":
+            return self.member_source(e, shown)
+        if e.k == "call":
+            return self.call_source(e, shown)
+        return self.unknown(shown)
+
+    def name_source(self, name, address=False):
+        """The reason why the name (or, with ADDRESS, `&name`) is no plain source; a byte pointer is followed to its own values."""
+        if name not in self.names:
+            if name in self.buffers and not self.types.macro(name) or name == "NULL" and not address:
+                return None
+            return f"which points into the global `{name}`, a record as far as this function shows: {AS_RECORD}"
+        for d in self.names[name]:
+            kind = self.types.plain(d.type)
+            if d.type is None:
+                return f"but this check cannot read the declaration of `{name}`"
+            if not kind:
+                return f"which points into `{name}`, and its type `{d}` is not proven to be plain bytes: {AS_RECORD}"
+            if d.stars == 0 and kind != "void" and (d.dims or address):
+                continue
+            if d.stars == 1 and not d.dims and kind != "scalar" and not address:
+                self.todo.append(name)
+                continue
+            return f"but its source `{name}` (`{d}{'[]' * d.dims}`) is no plain array, scalar address or byte pointer: {AS_RECORD}"
+        return None
+
+    def dims_left(self, e):
+        """The array dimensions the subscripts of E leave of a local array (`a[1]` of `u8 a[4][8]`: 1), 0 for anything else."""
+        used = 0
+        while e.k == "idx":
+            e, used = e.kids[0], used + 1
+        decls = self.names.get(e.v, []) if e.k == "id" else []
+        if not decls or any(d.stars or self.types.plain(d.type) in (None, "void") for d in decls):
+            return 0
+        return max(0, min(d.dims for d in decls) - used)
+
+    def address(self, e, text, shown):
+        """The reason why `&E` is no plain source, or None."""
+        if e.k == "id":
+            return self.name_source(e.v, address=True)
+        if e.k == "un" and e.v == "*":
+            return self.source(e.kids[0], text)
+        if e.k == "idx":                                        # `&a[i]` is `a + i`
+            return self.source(e.kids[0], text) or self.offset(e.kids[1])
+        if e.k == "mem":
+            return f"which points into the record of `{shown.lstrip('& ')}`: {AS_RECORD}"
+        return self.unknown(shown)
+
+    def record_of(self, e):
+        """The type name of the record (or pointer to one) the expression E is; None when this check cannot tell."""
+        if e.k == "id":
+            decls = self.names.get(e.v) or self.types.own.vars.get(e.v) or self.types.project.vars.get(e.v)
+        elif e.k == "mem":
+            decls = self.types.member(self.record_of(e.kids[0]), e.v[1])
+            if decls is None:
+                return LIBRARY
+        elif e.k in ("idx", "un") and (e.k == "idx" or e.v == "*"):
+            return self.record_of(e.kids[0])
+        elif e.k == "cast" and e.v[1] == 1:
+            return e.v[0]
+        else:
+            return None
+        return decls[0].type if decls and len({d.type for d in decls}) == 1 else None
+
+    def member_source(self, e, shown):
+        """A member's value: a byte or `void` pointer loaded from a record. An array or a record inside the record is the record's own bytes."""
+        decls = self.types.member(self.record_of(e.kids[0]), e.v[1])
+        if decls is None:
+            return None                                         # a library's record: the mark's reason says what the member holds
+        if not decls:
+            return f"but this check cannot read what the member `{shown}` is"
+        for d in decls:
+            if d.stars == 0:
+                return f"which points into the record of `{shown}`: {AS_RECORD}"
+            if d.stars != 1 or d.dims or self.types.plain(d.type) not in ("byte", "void"):
+                return f"which is a cast of the member `{shown}`, a `{d}{'[]' * d.dims}`: {AS_RECORD}"
+        return None
+
+    def call_source(self, e, shown):
+        callee = e.kids[0]
+        if callee.k != "id" or callee.v in self.names:
+            return self.unknown(shown)
+        if self.types.macro(callee.v):
+            return f"but `{callee.v}` is a macro: this check does not see what it gives"
+        for d in self.types.every("returns", callee.v):
+            if d.stars != 1 or self.types.plain(d.type) not in ("byte", "void"):
+                return f"which is a cast of what `{callee.v}` returns, a `{d}`: {AS_RECORD}"
+        return None
+
+    def offset(self, e, minus=False):
+        """The reason why adding E (with MINUS: subtracting it) could leave the buffer for another object, `buf + ((u8 *)rec - buf)`: a pointer in it.
+        A loaded value, a call's result and an integer count as an offset inside the buffer."""
+        if e.k in ("num", "sizeof", "idx", "mem", "call") or e.k == "str" and e.v.startswith("'") or e.k == "un" and e.v == "*":
+            return None
+        if e.k == "id":
+            decls = self.names.get(e.v)
+            if decls and all(d.type and not d.stars and not d.dims for d in decls) or not decls and e.v not in self.buffers and (not minus or e.v.isupper()):
+                return None
+        elif e.k == "cast" and not e.v[1] or e.k == "post" or e.k == "un" and e.v != "&":
+            return self.offset(e.kids[0], minus or e.v == "-")
+        elif e.k == "cond":
+            return self.offset(e.kids[1], minus) or self.offset(e.kids[2], minus)
+        elif e.k == "bin":
+            if e.v in ("==", "!=", "<", ">", "<=", ">=", "&&", "||"):
+                return None
+            return self.offset(e.kids[0], minus or e.v == "-") or self.offset(e.kids[1], minus or e.v == "-")
+        return "but this check cannot tell that the offset added to it is a plain number, not the way to another object"
 
 
 def file_byte_arrays(stripped):
@@ -955,54 +1343,27 @@ def declared_kinds(code):
     return out
 
 
-def mark_problem(code, name, buffers=()):
-    """Why a byte buffer mark in the function CODE (no comments) cannot record NAME, or None: no byte pointer, two pointers of that
-    name (the mark would cover both), or a value that is PS1 memory or a cast record, directly or through other pointers. `buffers`: the
-    file's own byte arrays. A member's value (`(u8 *)surface->pixels`) and a call's result do not show what they are: there the mark's
-    reason is the record."""
+def mark_problem(code, name, buffers, types):
+    """Why a byte buffer mark in the function CODE (no comments) cannot record NAME, or None: no byte pointer or byte array, two declarations of
+    that name (the mark would cover both), or a value that is not proven plain bytes (`MarkSource`). `buffers`: the file's own byte arrays; `types`: its
+    `SourceTypes`."""
     pointers, plain = byte_pointer_info(code)
-    if name not in pointers and name not in plain:
+    source = MarkSource(code, name, buffers, types)
+    decls = source.names.get(name, [])
+    if name not in pointers and name not in plain \
+            or not any(d.type is None or d.stars + bool(d.dims) == 1 and types.plain(d.type) == "byte" for d in decls):
         return "which this function does not declare as a byte pointer"
-    text = blank_noncode(code)
-    if len(re.findall(r"\b" + BYTE_T + r"\s*\*\s*(?:(?:const|volatile)\s+)*" + name + r"\s*[=;,)]", text)) > 1:
+    if len(decls) > 1:
         return "which this function declares more than once: give the buffer a name of its own"
-    kinds = declared_kinds(code)
-    tag = "tag the view `/* PS1-layout */`"
-    seen, todo = set(), [name]
-    while todo:
-        n = todo.pop()
-        seen.add(n)
-        for value in re.findall(r"(?<![\w.>])" + n + r"\s*=(?!=)\s*([^;{}]*)", text):
-            if PS1_SOURCE.search(value):
-                return f"which holds PS1 memory: {tag}"
-            member = re.search(BYTE_CAST + r"(?:\(\s*)*&\s*(\w+(?:\s*(?:->|\.)\s*\w+)+)", value)
-            if member:
-                return f"which points into the record of `{member.group(1)}`: {tag}"
-            for m in re.finditer(BYTE_CAST + r"(?:" + CAST_PTR + r"|\(\s*|&\s*)*([A-Za-z_]\w*)\b(?!\s*(?:->|\.|\())", value):
-                if m.group(1) not in kinds and m.group(1) not in buffers and m.group(1) != "NULL":
-                    return f"which casts the global `{m.group(1)}`, a record as far as this function shows: {tag}"
-            for m in re.finditer(r"(?<![\w.>])([A-Za-z_]\w*)\b(?!\s*(?:->|\.|\())", value):
-                source, before = m.group(1), value[:m.start()]
-                indexed = value[m.end():].lstrip().startswith("[")
-                address = bool(UNARY_AT.search(before))
-                for ty, stars, is_array in kinds.get(source, ()):
-                    if is_array:
-                        continue
-                    if ty in PLAIN_TYPES:
-                        if stars and not indexed and source not in seen:
-                            todo.append(source)
-                    elif stars and (address if indexed else not re.search(r"(?<!/)\*\s*\Z", before)) \
-                            or not stars and address and not SCALAR_TYPE.fullmatch(ty):      # `*len` and `lens[2]` are values
-                        return f"which points into the `{ty}` `{source}`: {tag}"
-    return None
+    return source.name_source(name) or source.run()
 
 
 def marked_buffers(text):
     """{end of a function in TEXT: the names its marks record}. A mark `mark_problem` rejects covers nothing."""
     if not BUFFER_MARK.search(text):
         return {}
-    buffers = file_byte_arrays(strip_comments(text))
-    return {end: {n for _, names, why in buffer_marks(text[start:end]) if why for n in names if mark_problem(code, n, buffers) is None}
+    buffers, types = file_byte_arrays(strip_comments(text)), SourceTypes(text)
+    return {end: {n for _, names, why in buffer_marks(text[start:end]) if why for n in names if mark_problem(code, n, buffers, types) is None}
             for start, end, code in function_texts(text)}
 
 
@@ -1012,8 +1373,8 @@ def shown_bytes(new, line, name):
     marked = marked_buffers(new)
     for start, end, code in function_texts(new):
         if start <= at < end:
-            return name in marked.get(end, ()) or any(is_array and not stars and ty in PLAIN_TYPES
-                                                      for ty, stars, is_array in declared_kinds(code).get(name, ()))
+            decls = declared_kinds(code).get(name, ())
+            return name in marked.get(end, ()) or bool(decls) and all(is_array and not stars and ty in PLAIN_TYPES for ty, stars, is_array in decls)
     return False
 
 
@@ -1021,7 +1382,7 @@ def buffer_mark_hits(new, added_idx):
     """(line number, problem) of every added mark that records nothing: no name, no reason, or a `mark_problem`."""
     out, marks = [], buffer_marks(new)
     functions = function_texts(new) if marks else []
-    buffers = file_byte_arrays(strip_comments(new)) if marks else ()
+    buffers, types = (file_byte_arrays(strip_comments(new)), SourceTypes(new)) if marks else ((), None)
     for at, names, why in marks:
         line = new.count("\n", 0, at)
         if line not in added_idx:
@@ -1032,7 +1393,7 @@ def buffer_mark_hits(new, added_idx):
         elif code is None:
             out.append((line + 1, "a byte buffer mark outside a function (or not right above one) records nothing"))
         for n in names if why and code is not None else ():
-            problem = mark_problem(code, n, buffers)
+            problem = mark_problem(code, n, buffers, types)
             if problem:
                 out.append((line + 1, f"the byte buffer mark names `{n}`, {problem}"))
     return out
@@ -2653,10 +3014,16 @@ def hit_function(text, hit):
     return None
 
 
+def src_headers(listing):
+    """The headers in a `git ls-tree -r --name-only REV -- src`: a byte buffer mark's types are looked up there too, so whoever unpacks the
+    include/ of a revision for `ROOT_OVERRIDE` unpacks these with it."""
+    return [p for p in listing.split("\n") if p.endswith(".h")]
+
+
 def lint_range(args, only=None, baseline_dir=None, include_root=None):
     """`--range A B`: the functions B's .c files under src/ changed against A; exit 0 clean, 1 hits, 2 error.
     `only` limits the files, `baseline_dir` holds the census to read instead of the working tree's,
-    `include_root` an unpacked include/ of B (tools/stagedlint.py)."""
+    `include_root` an unpacked include/ of B with the headers of src/ (tools/stagedlint.py)."""
     global ROOT_OVERRIDE
     import shutil, subprocess, tempfile
     if len(args) != 2:
@@ -2674,7 +3041,8 @@ def lint_range(args, only=None, baseline_dir=None, include_root=None):
             range_base, a = a, comparison_base(".", a, b)
             names = git_out("diff", "--no-renames", "--name-only", "--diff-filter=AM", a, b, "--", "src").stdout.split()
             if tmp:
-                tar = subprocess.run(["git", "archive", b, "include"], capture_output=True)
+                tar = subprocess.run(["git", "archive", b, "include", *src_headers(git_out("ls-tree", "-r", "--name-only", b, "--", "src").stdout)],
+                                     capture_output=True)
                 if tar.returncode:
                     raise RuntimeError("git archive " + b + " include: " + tar.stderr.decode(errors="replace").strip())
                 subprocess.run(["tar", "-x", "-C", tmp], input=tar.stdout, check=True)

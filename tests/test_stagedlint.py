@@ -278,6 +278,39 @@ def test_a_conflicting_declaration_is_refused(repo):
     repo.refused("include/ovl/st99_decls.h: XDECL Shared_count")
 
 
+MARKED = "    u8 *p = %s; /* byte buffer p: bytes */\n    p[4] = 0; g(*(u32 *)((u8 *)p + 0x10));\n"
+MARK_RECORD = "typedef struct { u8 a, b; } Record_t;\ntypedef struct { Record_t subs[4]; u8 *bytes; } Outer;\n"
+
+
+@pytest.mark.parametrize("where", [FILE, "include/rec.h", "src/pc/rec.h"])
+@pytest.mark.parametrize("params,local,value", [
+    ("int n", "    Record_t recs[2];\n", "(u8 *)recs"),                 # a record array
+    ("int n", "    Record_t rec;\n", "(u8 *)&rec"),                     # a record typedef that ends in _t
+    ("Outer *r", "", "(u8 *)r->subs"),                                  # an array of records inside another record
+    ("int n", "    Record_t (*recs)[2] = get();\n", "(u8 *)recs"),      # a pointer to an array
+    ("int n", "", "(u8 *)Shared_bytes"),                                # a source declared in a header
+])
+def test_a_mark_on_a_record_is_refused(repo, where, params, local, value):
+    """The record's definition in the file, in include/ and in a header of src/pc/ (m7-hooklint20afix1)."""
+    records = MARK_RECORD + "extern u8 Shared_bytes[64];\n"
+    code = "void marked(%s) {\n%s%s}\n" % (params, local, MARKED % value)
+    if where != FILE:
+        repo.stage(where, records)
+        records = '#include "rec.h"\n'
+    repo.stage(FILE, records + GOOD + OTHER % VIEW + code)
+    repo.refused("the byte buffer mark names `p`", "builds a record view")
+
+
+@pytest.mark.parametrize("params,local,value", [
+    ("int n", "    u8 buf[16];\n", "buf"), ("int n", "    Cell_t buf[2][16];\n", "(u8 *)buf[1]"), ("int n", "    u32 word;\n", "(u8 *)&word"),
+    ("Outer *r", "", "r->bytes"), ("u8 *raw", "", "raw + 4"),
+])
+def test_a_mark_on_plain_bytes_passes(repo, params, local, value):
+    repo.stage("src/pc/rec.h", MARK_RECORD)
+    repo.stage(FILE, '#include "rec.h"\ntypedef u8 Cell_t;\n' + GOOD + OTHER % VIEW + "void marked(%s) {\n%s%s}\n" % (params, local, MARKED % value))
+    repo.clean()
+
+
 def test_a_shared_header_against_main(repo):
     repo.write("src/main/actor.c", "void Actor_step(u8 *rec) {\n}\n")
     repo.commit("main")

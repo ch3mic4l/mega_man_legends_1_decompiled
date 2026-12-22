@@ -196,14 +196,16 @@ class Side:
         return self._cuts[path][1] if path in self._cuts else ""
 
     def include_root(self, rev):
-        """A folder that holds the include/ of REV, unpacked once."""
+        """A folder that holds the include/ and the headers of src/ of REV, unpacked once."""
+        import extentlint
         if rev not in self._includes:
             tmp = tempfile.mkdtemp(prefix="stagedlint-inc-")
             self._includes[rev] = tmp
-            if git("ls-tree", rev, "include"):
-                subprocess.run(["tar", "-x", "-C", tmp], input=git("archive", rev, "include"), check=True)
-            else:
-                os.mkdir(os.path.join(tmp, "include"))
+            paths = ["include"] * bool(git("ls-tree", rev, "include"))
+            paths += extentlint.src_headers(git("ls-tree", "-r", "--name-only", rev, "--", "src").decode("utf-8"))
+            if paths:
+                subprocess.run(["tar", "-x", "-C", tmp], input=git("archive", rev, *paths), check=True)
+            os.makedirs(os.path.join(tmp, "include"), exist_ok=True)
         return self._includes[rev]
 
     @contextlib.contextmanager

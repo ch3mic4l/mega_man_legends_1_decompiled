@@ -886,3 +886,177 @@ def test_a_view_expression_of_a_record_stays_reported():
 def test_a_mark_cannot_cover_ps1_memory():
     hits = lint(BYTES % ("", "u32 a", "    u8 *p = PS1_P(u8, a); /* byte buffer p: bytes */"))
     assert any("which holds PS1 memory" in h for h in hits), hits
+
+
+# --- what a byte buffer mark may record (m7-hooklint20afix1): a list of what is allowed, everything else refused ---
+
+MARKED = "    /* byte buffer p: bytes */\n    p[3] = 0; g(*(u32 *)((u8 *)p + 0x10));"
+RECORDS = ("typedef struct { u32 a, b; } Record_t;\ntypedef u8 Byte_t;\ntypedef Byte_t Cell_t;\ntypedef u32 Word_t;\ntypedef Record_t Other_t;\n"
+           "typedef Record_t *Record_p;\ntypedef u8 *Bytes_p;\n"
+           "struct Outer { Record_t subs[4]; Record_t one; Record_t *next; u8 raw[8]; u8 *bytes; void *pixels; union { u8 *inner; }; };\n"
+           "typedef struct Outer Outer;\n")
+
+
+@pytest.mark.parametrize("params,body,why", [
+    ("int n", "    StgRec recs[2];\n    u8 *p = (u8 *)recs;", "its type `StgRec` is not proven"),                 # the review's record array
+    ("int n", "    Record_t rec;\n    u8 *p = (u8 *)&rec;", "its type `Record_t` is not proven"),                # and its typedef that ends in _t
+    ("int n", "    Other_t recs[2];\n    u8 *p = (u8 *)recs;", "its type `Other_t` is not proven"),
+    ("int n", "    Unknown_t rec;\n    u8 *p = (u8 *)&rec;", "its type `Unknown_t` is not proven"),
+    ("int n", "    struct Outer recs[2];\n    u8 *p = (u8 *)&recs[1];", "its type `struct Outer` is not proven"),
+    ("int n", "    struct { u32 a; } recs[2];\n    u8 *p = (u8 *)recs;", "is not proven"),
+    ("Outer *r", "    u8 *p = (u8 *)r->subs;", "points into the record of `r->subs`"),                             # records inside a record
+    ("Outer *r", "    u8 *p = (u8 *)&r->subs[1];", "points into the record of `r->subs`"),
+    ("struct Outer *r", "    u8 *p = r->raw;", "points into the record of `r->raw`"),
+    ("Outer *r", "    u8 *p = (u8 *)&r->one;", "points into the record of `r->one`"),
+    ("Outer *r", "    u8 *p = (u8 *)r->next;", "a `Record_t *`"),
+    ("Outer *r", "    u8 *p = (u8 *)r->gone;", "cannot read what the member `r->gone` is"),
+    ("DbgMenuRec *m", "    u8 *p = (u8 *)m->sub;", "points into the record of `m->sub`"),                             # the record of a header
+    ("int n", "    StgRec (*recs)[4] = get();\n    u8 *p = (u8 *)recs;", "cannot read the declaration of `recs`"),   # a pointer to an array
+    ("int n", "    u8 (*rows)[4] = get();\n    u8 *p = (u8 *)rows;", "cannot read the declaration of `rows`"),
+    ("StgRec *recs[4]", "    u8 *p = (u8 *)recs[1];", "is not proven to be plain bytes"),
+    ("u8 *rows[4]", "    u8 *p = rows[1];", "is not proven to be plain bytes"),
+    ("u8 **rows", "    u8 *p = *rows;", "is not proven to be plain bytes"),
+    ("u16 *words", "    u8 *p = (u8 *)words;", "is no plain array, scalar address or byte pointer"),
+    ("Record_p r", "    u8 *p = (u8 *)r;", "its type `Record_p` is not proven"),
+    ("Bytes_p b", "    u8 *p = b;", "its type `Bytes_p` is not proven"),
+    ("int n", "    u8 *p = Game_bytes;", "the global `Game_bytes`"),                                              # declared in a header: no definition here
+    ("int n", "    u8 *p = (u8 *)Player_work;", "the global `Player_work`"),
+    ("int n", "    extern u8 Game_bytes[];\n    u8 *p = Game_bytes;", "its type `extern u8` is not proven"),
+    ("int n", "    u8 *p = (u8 *)n;", "is no plain array"),
+    ("int n", "    u8 *p = (u8 *)0x1000;", "is not proven to be plain bytes"),
+    ("int n", "    u8 *p = (u8 *)(u32)get();", "is not proven to be plain bytes"),
+    ("u8 *b, StgRec *r", "    u8 *p = b + ((u8 *)r - b);", "the offset added to it"),
+    ("u8 *b, StgRec *r", "    u8 *p = b;\n    p += (u8 *)r - p;", "the offset added to it"),
+    ("u8 *b, StgRec *r", "    u8 *p = n ? b : (u8 *)r;", "`StgRec *` is not proven"),
+    ("u8 *b, StgRec *r", "    u8 *q, *p;\n    p = q = (u8 *)r;", "`StgRec *` is not proven"),
+    ("u8 *b, StgRec *r", "    u8 *q = b, *p = q;\n    if ((q = (u8 *)r) != 0) g(q);", "`StgRec *` is not proven"),
+    ("int n", "    u8 *p = get();\n    fill(&p);", "`&p` lets something else set the pointer"),
+    ("int n", "    u8 *p;", "no value of `p` is shown"),
+    ("int n", "    u8 *p = get();\n    AIM(p, n);", "the macro `AIM` takes `p`"),
+    ("int n", "    u8 *p = VIEW(n);", "`VIEW` is a macro"),
+    ("int n", "    u8 *p = (u8 *)find_rec(n);", "what `find_rec` returns, a `StgRec *`"),
+    ("int n", "    u8 *p = (u8 *)ops->get(n);", "is not proven to be plain bytes"),
+    ("int n", "    u8 *p = (StgRec *)get();", "is cast through `StgRec *`"),
+    ("int n", "    StgRec *q; u8 a[4];\n    { u8 *p = a; }\n    { StgRec *p = q; }", "declares more than once"),
+    ("int n", "    StgRec *q; u8 a[4], *p = a, (*ink)[4] = q;\n    p = ink;", "cannot read the declaration of `ink`"),    # hides the file's array
+])
+def test_a_mark_is_refused_when_a_source_is_not_proven_plain_bytes(params, body, why):
+    top = RECORDS + "#define AIM(p, n) ((p) = (u8 *)&Game_work[n])\n#define VIEW(n) ((u8 *)&Game_work[n])\nextern StgRec *find_rec(int n);\nstatic u8 ink[16];\n"
+    hits = lint(BYTES % (top, params, body + "\n" + MARKED))
+    assert any("the byte buffer mark names `p`" in h and why in h for h in hits), hits
+    assert any("builds a record view" in h for h in hits), hits
+
+
+@pytest.mark.parametrize("params,body", [
+    ("int n", "    u8 buf[16], *p = buf;"),
+    ("int n", "    unsigned char buf[16];\n    u8 *p = &buf[n];"),
+    ("int n", "    Cell_t buf[16];\n    u8 *p = (u8 *)buf + n * 4;"),
+    ("int n", "    u8 rows[4][8];\n    u8 *p = rows[n] + 2;"),
+    ("int n", "    Word_t words[4] = {1, 2};\n    u8 *p = (u8 *)words;"),
+    ("int n", "    u32 word = 0;\n    u8 *p = (u8 *)&word;"),
+    ("int n", "    u8 buf[16] __attribute__((aligned(4)));\n    u8 *p = (u8 *)(void *)buf;"),
+    ("int n", "    static u8 buf[2][16];\n    u8 *p;\n    for (p = buf[0]; p < buf[1]; p++) g(*p);"),
+    ("int n", "    u8 *p = n > 0 ? ink + n : NULL;\n    p += 2;"),
+    ("int n", "    u8 *p = &ink[n - 1];\n    if ((p = get()) == 0) return;\n    *p = 5;"),
+    ("u8 raw[], int n", "    u8 *q = raw, *p = q++;"),
+    ("void *data, int n", "    Byte_t *q = data;\n    u8 *p = q + (n & 3) - n;"),
+    ("Outer *r", "    u8 *p = r->bytes;"),
+    ("Outer *r", "    u8 *p = (u8 *)r[1].pixels;"),
+    ("Outer *r", "    u8 *p = r->inner;"),
+    ("int n", "    u8 *p = (u8 *)window->pixels;"),
+    ("int n", "    u8 *p = load_bytes(n);"),
+    ("SDL_Surface *s", "    u8 *p = (u8 *)s->pixels;"),                      # a library's record: the mark's reason is the record
+])
+def test_a_mark_records_what_is_proven_plain_bytes(params, body):
+    top = RECORDS + "static u8 ink[16];\nstatic Outer *window;\nextern u8 *load_bytes(int n);\n"
+    assert lint(BYTES % (top, params, body + "\n" + MARKED)) == []
+
+
+def test_every_definition_of_a_type_counts_and_a_header_that_was_not_seen_settles_nothing():
+    body = BYTES % ("%s", "int n", "    Cell cell;\n    u8 *p = (u8 *)&cell;\n" + MARKED)
+    assert lint(body % "typedef u16 Cell;") == []
+    for top in ("typedef struct { u16 a; } Cell;\ntypedef u16 Cell;", "typedef Cell Cell;", "#define Cell StgRec\ntypedef u16 Cell;", "typedef u16 Cell[2];", ""):
+        assert any("`Cell` is not proven" in h for h in lint(body % top)), top
+    member = BYTES % ("%s", "Window *w", "    u8 *p = (u8 *)w->pixels;\n" + MARKED)
+    assert lint(member % "#include <window.h>") == []
+    for top in ('#include "gone/window.h"', "typedef struct Window PACKED_BY(4) { StgRec pixels[4]; } Window;", "typedef struct Window { StgRec pixels; } Window;"):
+        assert any("the byte buffer mark names `p`" in h for h in lint(member % top)), top
+
+
+# 200 declarations made from a fixed seed. The expected answer comes from the pieces a declaration is made of (this table), never from the tool.
+MADE_TYPES = [          # (spelling, "byte" / "scalar" / None for a record or anything unknown)
+    ("u8", "byte"), ("s8", "byte"), ("char", "byte"), ("unsigned char", "byte"), ("uint8_t", "byte"), ("Byte_t", "byte"), ("Cell_t", "byte"),
+    ("u16", "scalar"), ("s32", "scalar"), ("unsigned int", "scalar"), ("float", "scalar"), ("uint32_t", "scalar"), ("Word_t", "scalar"),
+    ("StgRec", None), ("SVECTOR", None), ("Record_t", None), ("Other_t", None), ("struct Outer", None), ("Outer", None), ("Unknown_t", None),
+    ("Record_p", None), ("Bytes_p", None)]
+
+
+def made_declarations(count=200, seed=20261222):
+    """[(C text of one function, whether its mark must be accepted)]."""
+    import random
+    rng, out = random.Random(seed), []
+    for i in range(count):
+        ty, kind = rng.choice(MADE_TYPES)
+        stars, dims, param, to_array = rng.choice((0, 0, 0, 1, 1, 2)), rng.choice((0, 0, 1, 1, 2)), rng.random() < 0.3, rng.random() < 0.1
+        name = f"(*{'*' * stars}x)[4]" if to_array else "*" * stars + "x" + "[4]" * dims
+        decl = rng.choice(("", "const ", "volatile ")) + f"{ty} {name}"
+        address = not to_array and stars == 0 and dims == 0
+        if to_array:
+            good = False
+        elif param and dims:                                    # `u8 x[4]` as a parameter is a `u8 *`
+            good = kind == "byte" and stars == 0 and dims == 1
+        elif stars:
+            good = kind == "byte" and stars == 1 and dims == 0
+        else:
+            good = kind is not None
+        local = "" if param else "    " + (rng.choice(("", "static ")) if not stars else "") + decl + (" = get()" if stars == 1 and not dims else "") + ";\n"
+        source = rng.choice(("(u8 *)", "(u8 *)(void *)", "(const u8 *)")) + ("&" if address else "") + "x"
+        out.append((f"void f{i}({decl if param else 'int n'}) {{\n{local}    const u8 *p = {source}; /* byte buffer p: made */\n    g(*(u32 *)((u8 *)p + 0x10));\n}}\n", good))
+    return out
+
+
+def wrong_answers(made):
+    """The functions whose mark the lint judged otherwise than MADE says, by the mark's own finding and by the view it covers."""
+    text = RECORDS + "\n" + "\n".join(code for code, _ in made)
+    marks, views = set(), set()
+    for hit in lint(text):
+        func = extentlint.hit_function(text, hit)
+        (marks if "the byte buffer mark names `p`" in hit else views if "builds a record view" in hit else set()).add(func)
+    return [code for i, (code, good) in enumerate(made) if not (f"f{i}" in marks) == (f"f{i}" in views) == (not good)]
+
+
+def test_made_declarations_get_the_answer_of_their_type():
+    made = made_declarations()
+    assert len(made) == 200 and 50 <= sum(good for _, good in made) <= 150
+    wrong = wrong_answers(made)
+    assert not wrong, "\n".join(wrong)
+
+
+@pytest.mark.parametrize("fault", ["a name in _t is a scalar", "any array is plain"])
+def test_the_made_declarations_catch_a_planted_fault(monkeypatch, fault):
+    """The two faults of the review, put back into the tool: the made declarations must see each."""
+    plain = extentlint.SourceTypes.plain
+    if fault.startswith("a name"):
+        monkeypatch.setattr(extentlint.SourceTypes, "plain", lambda self, ty, seen=(): "scalar" if ty and ty.endswith("_t") else plain(self, ty, seen))
+        expected = "Record_t"
+    else:
+        source = extentlint.MarkSource.name_source
+        monkeypatch.setattr(extentlint.MarkSource, "name_source",
+                            lambda self, name, address=False: None if any(d.dims for d in self.names.get(name, ())) else source(self, name, address))
+        expected = "StgRec"
+    wrong = wrong_answers(made_declarations())
+    assert any(expected in code for code in wrong), wrong
+
+
+def test_the_marks_of_the_tree():
+    """Every mark that stands in src/ and include/, accepted: a refused one is a finding of the lint and must not be in the tree."""
+    accepted, refused = [], []
+    for path in sorted(p for d in ("src", "include") for e in ("*.c", "*.h") for p in (ROOT / d).rglob(e)):
+        text = path.read_text(encoding="utf-8", errors="replace")
+        marks = extentlint.buffer_marks(text)
+        if marks:
+            wrong = extentlint.buffer_mark_hits(text, set(range(text.count("\n") + 1)))
+            refused += [f"{path.relative_to(ROOT)}:{line}: {why}" for line, why in wrong]
+            accepted += [str(path.relative_to(ROOT))] * (len(marks) - len({line for line, _ in wrong}))
+    print(f"byte buffer marks in the tree: {len(accepted)} accepted, {len(refused)} refused")
+    assert not refused, "\n".join(refused)
