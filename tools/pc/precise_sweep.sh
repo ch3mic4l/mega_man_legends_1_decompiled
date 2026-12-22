@@ -35,4 +35,10 @@ seq 0 30 | xargs -P4 -n1 bash -ec '
 ' _
 diff -u <(cut -d' ' -f1-6 build/pc/off.txt) <(grep -a '^P5-end ' build/pc/rt/ss0.log | cut -d' ' -f1-6)
 grep -ah '^P5-site ' build/pc/rt/ss[0-9]*.log | cut -d' ' -f4 | sort -u |
-    xargs addr2line -aife "$game"
+    xargs -r addr2line -aife "$game" > build/pc/writers.txt
+test -s build/pc/writers.txt
+cat build/pc/writers.txt
+if grep -Fq '??' build/pc/writers.txt; then
+    echo "P5 unresolved writer" >&2
+    exit 1
+fi

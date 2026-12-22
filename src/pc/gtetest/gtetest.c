@@ -1434,6 +1434,48 @@ static uint32_t ram_hash(void) {
     return h;
 }
 
+/* Identical RTPT inputs must leave identical packets and GTE registers
+ * on every pass. Only the external lookup table may differ. */
+static void test_record_twins(void) {
+    uint32_t seed = 0x5eed1234, result[2][74];
+    for (int pass = 0; pass < 256; pass++) {
+        int xy[6];
+        for (int i = 0; i < 6; i++) {
+            seed = seed * 1664525u + 1013904223u;
+            xy[i] = (int)(seed >> 20) - 2048;
+        }
+        for (int on = 0; on < 2; on++) {
+            uint32_t *p = result[on], centre;
+            memset(p, 0, sizeof result[on]);
+            pc_precise_enable(on);
+            pc_gte_reset();
+            set_scaled_identity(RT, 4096);
+            SETC(HREG, 512);
+            for (int i = 0; i < 3; i++)
+                set_vec(i, xy[2*i], xy[2*i+1], 768);
+            gte_rtpt();
+            pc_gte_swc2(SXY0, p + 2);
+            pc_gte_swc2(SXY1, p + 8);
+            pc_gte_swc2(SXY2, &centre);
+            p[4] = (p[2] & 0xffff0000u) | (p[8] & 65535);
+            p[6] = (p[8] & 0xffff0000u) | (p[2] & 65535);
+            PC_HOOK(precise_splice, p);
+            p[0] = centre;
+            PC_HOOK(precise_copy, p, &centre);
+            for (int i = 0; i < 32; i++) {
+                p[10+i] = D(i);
+                p[42+i] = C(i);
+            }
+        }
+        if (memcmp(result[0], result[1], sizeof result[0])) {
+            fprintf(stderr, "recorder twins first difference pass %d\n", pass);
+            EQ(1, 0);
+            break;
+        }
+    }
+    pc_precise_enable(0);
+}
+
 static void test_packet_records(void) {
     PcVertex v = {0};
     uint32_t ctrl[32] = {0};
@@ -1479,6 +1521,7 @@ static void test_packet_records(void) {
 }
 
 static void test_record(void) {
+    test_record_twins();
     test_packet_records();
     static uint8_t before[PS1_RAM_SIZE];
     PcVertex v = {0};
