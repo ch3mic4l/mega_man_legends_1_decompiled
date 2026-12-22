@@ -1933,7 +1933,21 @@ static void sc_window_wrap(void) {
     GP0(CMD(0x65, 0), XY(40, 8), UV(248, 248, 0), WH(32, 32));
 }
 
+static void sc_line_copy_read(void) {
+    env(E1_DITHER | E1_ABR(1));
+    GP0(CMD(0x5A, RGB(175, 5, 47)), XY(9, 2), RGB(1, 89, 251), XY(0, 2),
+        RGB(240, 50, 8), XY(0, 8), TERM);
+    GP0(E6(1));
+    GP0(GP0_VV, XY(0, 2), XY(1022, 511), WH(5, 3));
+    GP0(E6(2));
+    GP0(GP0_VV, XY(1022, 511), XY(1023, 511), WH(7, 3));
+    GP0(E6(0));
+    GP0(GP0_VV, XY(1022, 511), XY(1023, 511), WH(7, 3));
+    scenes_read(1022, 511, 9, 3);
+}
+
 static const Sweep sweeps[] = {
+    {"line-copy-read", sc_line_copy_read, NO_CELLS},
     {"window-wrap", sc_window_wrap, NO_CELLS},
     {"dither-phase", sc_dither_phase, NO_CELLS},
     {"fill-basic", sc_fill_basic, NO_CELLS},
