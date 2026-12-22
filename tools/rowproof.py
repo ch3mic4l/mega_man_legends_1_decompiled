@@ -22,17 +22,22 @@ LINE = re.compile(FILE + r"):(\d+)\b")
 IMAGE = re.compile(FILE + r"\.(?:png|jpe?g|webp|gif|bmp|ppm))\b", re.I)
 
 
-def visible(lines):
+def visible(lines, unclosed=None):
     fence = None
+    opened = None
     for n, line in enumerate(lines, 1):
         marker = re.match(r"^\s*(`{3,}|~{3,})", line)
         if fence:
             if line.strip().rstrip(fence[0]) == "" and len(line.strip()) >= len(fence):
                 fence = None
-        elif marker:
+                opened = None
+        elif marker and not (marker[1][0] == "`" and "`" in line[marker.end():]):
             fence = marker[1]
+            opened = n
         else:
             yield n, line.strip().strip("*")
+    if fence and unclosed is not None:
+        unclosed.append(opened)
 
 
 def required(brief):
@@ -46,7 +51,7 @@ def required(brief):
             yield kind
 
 
-def heading(line):
+def heading(line, wanted=None):
     mark = re.match(r"^(#{1,6})\s+", line)
     title = line[mark.end():] if mark else line
     if not mark and ("|" in title or not re.match(
@@ -57,18 +62,22 @@ def heading(line):
         kind = MATRIX
     elif re.search(r"\bsituations?\b", title, re.I):
         kind = SITUATIONS
+    if wanted is not None and kind not in wanted:
+        if not mark:
+            return None
+        kind = None
     return len(mark[1]) if mark else 2, kind
 
 
-def pipe_rows(lines):
+def pipe_rows(lines, wanted=None, unclosed=None):
     """Count by structure alone. A delimiter can introduce only a block's first line as header."""
     stack = []
     header = None
     previous = None
-    rows = dict(visible(lines))
+    rows = dict(visible(lines, unclosed=unclosed))
     delimiter = re.compile(r"(?=.*\|)\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?")
     for n, line in rows.items():
-        title = heading(line)
+        title = heading(line, wanted)
         if "|" not in line:
             if title:
                 level, kind = title
@@ -94,10 +103,10 @@ def split_cells(line):
     return [x.strip() for x in re.split(r"(?<!\\)\|", line.removeprefix("|").removesuffix("|"))]
 
 
-def tables(lines, wanted):
+def tables(lines, wanted, unclosed=None):
     """All wanted rows, plus the existing advisory candidates outside recognised sections."""
     if wanted:
-        for section, n, line, header in pipe_rows(lines):
+        for section, n, line, header in pipe_rows(lines, wanted, unclosed=unclosed):
             if section in wanted or (section is None and (
                     re.search(r"\b(?:RUN|PASS|READ)\b", line, re.I) or
                     (header and split_cells(line)[0].strip(" *`").lower() in
@@ -196,7 +205,8 @@ def test_refs(row):
 def check(lines, brief, source, picture, job, log, *, absent=None, inventory=None):
     """Return (line, problem) pairs, unchecked pairs, and number of verified rows."""
     wanted = set(required(brief or ""))
-    rows = tuple(tables(lines, wanted))
+    unclosed = []
+    rows = tuple(tables(lines, wanted, unclosed=unclosed))
     if inventory is not None:
         inventory.extend(n for _, n, _, _ in rows)
     issues, gaps, verified = sort_rows(rows, source, picture, job, log)
@@ -205,6 +215,8 @@ def check(lines, brief, source, picture, job, log, *, absent=None, inventory=Non
     classified = len(issues) + len(gaps) + verified
     if classified != len(rows):
         missing.append((1, f"counted {len(rows)} evidence rows but classified {classified}"))
+    for line_no in unclosed:
+        conditional.append((line_no, "unclosed code fence at end of report"))
     seen = {kind for kind, _, _, header in rows if header}
     for kind in sorted(wanted - seen):
         if kind == SITUATIONS and "SITUATIONS TABLE (required for a task that changes" in brief and not any(

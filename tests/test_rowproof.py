@@ -347,3 +347,38 @@ def test_failure_disclosure():
         print(word, errors)
     for word in ("failed", "job failed", "exit 1", "1 failed"):
         assert check(ROW.replace("RUN", "RUN " + word), record=failed) == ([], [], 1), word
+
+
+@pytest.mark.parametrize("interloper", ["### Situations in the shop", "Situations: see below."])
+def test_other_kind_in_section(interloper):
+    lines = (MATRIX + HEADER + "| a | PASS | t.py::test_exists |\n" + interloper +
+             HEADER + "| b | RUN | works |").splitlines()
+    inventory = []
+    errors, gaps, proven = rowproof.check(lines, MATRIX, FILES.get, None, None, None, inventory=inventory)
+    assert inventory == [4, 8]
+    assert proven == 1 and not gaps and [n for n, _ in errors] == [8]
+    # Same-level heading of the other kind leaves the section; later rows remain detached candidates.
+    same_level = (MATRIX + HEADER + "| a | PASS | t.py::test_exists |\n## Situations" +
+                  HEADER + "| b | RUN | works |").splitlines()
+    inv2 = []
+    e2, g2, p2 = rowproof.check(same_level, MATRIX, FILES.get, None, None, None, inventory=inv2)
+    assert inv2 == [4, 8] and p2 == 1 and not e2 and [n for n, _ in g2] == [8]
+
+
+def test_fences():
+    inline = (MATRIX + HEADER + "| a | PASS | t.py::test_exists |\n```x``` note" +
+              HEADER + "| b | RUN | works |").splitlines()
+    inv = []
+    errors, gaps, proven = rowproof.check(inline, MATRIX, FILES.get, None, None, None, inventory=inv)
+    assert inv == [4, 8] and proven == 1 and not gaps and [n for n, _ in errors] == [8]
+    for opener in ("```", "~~~"):
+        unclosed = (MATRIX + HEADER + "| a | PASS | t.py::test_exists |\n" + opener +
+                    "\n| b | RUN | works |").splitlines()
+        e2, g2, p2 = rowproof.check(unclosed, MATRIX, FILES.get, None, None, None)
+        assert not e2 and p2 == 1 and g2 == [(5, "unclosed code fence at end of report")]
+    notes = []
+    lint.lint_text(MATRIX + HEADER + "| a | PASS | t.py::test_exists |\n```\n| b | RUN | works |",
+                   MATRIX, None, notes=notes)
+    assert ("Z8", 5, "could not look: unclosed code fence at end of report") in notes
+    closed = (MATRIX + HEADER + "| a | PASS | t.py::test_exists |\n```\n| b | RUN | works |\n```").splitlines()
+    assert rowproof.check(closed, MATRIX, FILES.get, None, None, None) == ([], [], 1)
