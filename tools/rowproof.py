@@ -79,7 +79,11 @@ def test_exists(source, node):
 
 def log_proof(row, situation, job, log):
     ids = JOB.findall(row)
-    quotes = [m[0][1:-1].strip() for m in QUOTE.finditer(row) if len(m[0][1:-1].strip()) >= 12]
+    quotes = []
+    for match in QUOTE.finditer(row):
+        value = match[0][1:-1].strip()
+        if len(value) >= 12 and not JOB.fullmatch(value):
+            quotes.append(value)
     if not ids or not quotes:
         return "missing job and quoted log evidence (12+ characters)", None
     if situation and len(set(quotes)) < 2 and not re.search(
@@ -123,7 +127,10 @@ def check(lines, brief, source, picture, job, log):
         # Prefer a dedicated result cell over words in the description.
         status = " ".join(cells[1:]) if index is None else " ".join(cells[index:index+1])
         # A READ or NOT RUN clause must never hide a positive claim later in the cell.
-        claims = re.findall(r"\b(NOT RUN|PASS|RUN|READ)\b", QUOTE.sub(lambda m: m[0][1:-1] if m[0].startswith("`") else "", status), re.I)
+        status = QUOTE.sub(lambda m: m[0][1:-1] if m[0].startswith("`") else "", status)
+        # A negative sentence in the explanation is not another result.
+        status = re.sub(r"\b[Nn]o (?:\w+ ){0,4}run(?=[.,;]|$)", "", status)
+        claims = re.findall(r"\b(NOT RUN|PASS|RUN|READ)\b", status, re.I)
         if not claims:
             issues.append((n, f"{kind}: missing or unknown result"))
             continue
