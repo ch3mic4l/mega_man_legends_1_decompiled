@@ -173,6 +173,7 @@ static int parse_path(const char *path, const char *value, char *out, int quotes
         value = decoded;
     }
     if (*value == 0) return empty_ok;
+    if (PC_WINDOWS_PATHS && pc_path_drive_relative(value)) return -1;
     if (pc_user_disc_path(path, value, out, PC_USER_PATH_MAX) == 0) return 1;
     *out = 0;
     return 0;
@@ -237,6 +238,7 @@ typedef struct {
 typedef struct {
     Section section;
     int quoted_disc;
+    const char *bad_drive_key;
 } ParseState;
 
 /* The writer records the effective assignment of each key and byte offsets around its value. Earlier duplicates
@@ -293,7 +295,12 @@ static void parse_line(PcUserConfig *config, ParseState *state, const char *path
             line->end = line->start + strlen(value);
         }
         if (line != NULL) line->quoted_disc = quoted_disc;
-        if (!apply_value(config, field, path, value, quoted_disc)) warning(diag, lineno, key);
+        int result = apply_value(config, field, path, value, quoted_disc);
+        if (result < 0 && field.section != LAUNCHER) {
+            state->bad_drive_key = field.name;
+        } else if (result <= 0) {
+            warning(diag, lineno, key);
+        }
         return;
     }
     warning(diag, lineno, key);
@@ -304,7 +311,7 @@ static int read_config(FILE *file, const char *path, PcUserConfig *config, Confi
     size_t capacity = 0;
     ssize_t len;
     ConfigLine **append = preserve != NULL ? &preserve->first : NULL;
-    ParseState state = {GAME, 0};
+    ParseState state = {.section = GAME};
     unsigned lineno = 0;
 
     while ((len = getline(&raw, &capacity, file)) >= 0) {
@@ -321,6 +328,12 @@ static int read_config(FILE *file, const char *path, PcUserConfig *config, Confi
             }
         }
         parse_line(config, &state, path, ++lineno, preserve == NULL, raw, (size_t)len, line);
+        if (state.bad_drive_key != NULL) {
+            fprintf(stderr, "pc_game: config %s:%u: %s needs a drive and a folder (for example D:/Games/)\n",
+                    path, lineno, state.bad_drive_key);
+            free(raw);
+            return -2;
+        }
         if (preserve != NULL) {
             if (line->section_anchor && state.section < SECTION_COUNT) preserve->sections[state.section] = line;
             if (line->key >= 0) preserve->keys[line->key] = line;
@@ -374,7 +387,10 @@ int pc_user_config_load(const char *path, PcUserConfig *config, int *created, ch
     }
     result = pc_user_config_parse(file, path, config);
     if (fclose(file) != 0 || result != 0) {
-        snprintf(err, size, "cannot read config %s", path);
+        if (result == -2)
+            snprintf(err, size, "Card or disc path needs a drive and a folder (for example D:/Games/) in %s", path);
+        else
+            snprintf(err, size, "cannot read config %s", path);
         return -1;
     }
     return 0;

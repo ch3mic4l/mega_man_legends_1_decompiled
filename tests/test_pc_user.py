@@ -32,6 +32,10 @@ def test_launcher_demo_warns_about_invalid_scale(tmp_path):
 
 @pytest.fixture(scope="module")
 def parser(tmp_path_factory):
+    return build_parser(tmp_path_factory, False)
+
+
+def build_parser(tmp_path_factory, windows):
     work = tmp_path_factory.mktemp("player-parser")
     source = work / "probe.c"
     source.write_text(r'''
@@ -105,8 +109,13 @@ int main(int argc, char **argv) {
 }
 ''')
     program = work / "probe"
-    p = run(["gcc", "-std=c17", "-Wall", "-Wextra", "-Werror", "-Isrc/pc/game", source,
-             "src/pc/game/user_config.c", "src/pc/game/user_paths.c", "-o", program], cwd=ROOT)
+    # Keep the host filesystem adapter, switching only the INI reader to Windows rules.
+    flags = ["gcc", "-std=c17", "-Wall", "-Wextra", "-Werror", "-Isrc/pc/game"]
+    obj = work / "config.o"
+    p = run(flags + (["-D_WIN32"] if windows else []) +
+            ["-c", "src/pc/game/user_config.c", "-o", obj], cwd=ROOT)
+    assert p.returncode == 0, p.stderr
+    p = run(flags + [source, obj, "src/pc/game/user_paths.c", "-o", program], cwd=ROOT)
     assert p.returncode == 0, p.stderr
     return program
 
@@ -128,6 +137,20 @@ def parsed(parser, env):
     p = run([parser], env=env)
     assert p.returncode == 0, p.stderr
     return dict(line.split("=", 1) for line in p.stdout.splitlines()), p.stderr
+
+
+def test_drive_relative_config(tmp_path_factory, player_env, parser):
+    windows = build_parser(tmp_path_factory, True)
+    for section, key, value in [("cards", "card1", "D:my.mcd"), ("cards", "card2_path", '"d:two.mcd"'),
+                                ("game", "disc", "D:disc.cue"), ("cards", "card1", "D:")]:
+        settings(player_env, f"[{section}]\n{key}={value}\n")
+        p = run([windows], env=player_env)
+        assert p.returncode == 2 and f"{key} needs a drive and a folder" in p.stderr
+        assert "using default" not in p.stderr
+        assert "needs a drive and a folder" in p.stderr.splitlines()[-1]
+        assert parsed(parser, player_env)[0][key].endswith("/" + value.strip('"'))
+    settings(player_env, "[cards]\ncard1=D:/Games/one.mcd\n")
+    assert parsed(windows, player_env)[0]["card1"].endswith("D:/Games/one.mcd")
 
 
 def test_xdg_resolution_has_no_side_effects(parser, player_env, tmp_path):
