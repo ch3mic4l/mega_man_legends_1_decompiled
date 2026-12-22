@@ -51,13 +51,18 @@ void pc_timer_display(PcOverlay *overlay) {
              *label && (time.flags & CARD20_IMPORTED) ? " (imported)" : "");
 
     const float px = PC_OVERLAY_GAME_PIXEL;
+    /* The weapon gauge extends into the bottom strip, even behind Save.
+     * Leave both gauges clear when the game picture is still visible. */
+    int hud = pc_timer_playing() && !pc_timer_finished() && Game_work[0] != 4;
+    float right = (hud ? 52 : 3) * px;
+    float limit = (hud ? 206 : 300) * px;
     float size = 10 * px;
     float width = pc_overlay_text_width(overlay->font, size, line);
-    if (width > 300 * px) {
-        size *= 300 * px / width;
-        width = 300 * px;
+    if (width > limit) {
+        size *= limit / width;
+        width = limit;
     }
-    pc_overlay_window(overlay, (PcOverlayPlace){PC_OVERLAY_BOTTOM_RIGHT, 3 * px, px}, width + 10 * px, 16 * px);
-    pc_overlay_text(overlay, (PcOverlayPlace){PC_OVERLAY_BOTTOM_RIGHT, 8 * px, 4 * px}, size,
+    pc_overlay_window(overlay, (PcOverlayPlace){PC_OVERLAY_BOTTOM_RIGHT, right, px}, width + 10 * px, 16 * px);
+    pc_overlay_text(overlay, (PcOverlayPlace){PC_OVERLAY_BOTTOM_RIGHT, right + 5 * px, 4 * px}, size,
                     (PcOverlayColor){255, 255, 255, 255}, line);
 }

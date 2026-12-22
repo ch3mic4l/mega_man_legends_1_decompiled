@@ -39,6 +39,8 @@ static void expect(const char *text) {
     pc_overlay_item_rect(layer.item, &picture, &box);
     pc_overlay_item_rect(layer.item + 1, &picture, &ink);
     assert(box.x >= 0 && box.x + box.w <= 320 && box.y + box.h <= 240);
+    if (pc_timer_playing() && !pc_timer_finished() && Game_work[0] != 4)
+        assert(box.x >= 52 && box.x + box.w <= 268);
     assert(ink.x >= box.x && ink.x + ink.w <= box.x + box.w);
     assert(ink.y >= box.y && ink.y + ink.h <= box.y + box.h);
 }
@@ -85,6 +87,9 @@ int main(void) {
     expect(NULL);
     Card_selected_port = 1;
     expect("Play time 00:01:01 (imported)");
+    pc_hook_timer_start(0);
+    expect("Play time 00:01:01 (imported)");
+    pc_hook_timer_quit();
     Card_screen_work.state = 1;
     Moji_work[2].b71 = 3;
     expect("Play time 100:01:01");
