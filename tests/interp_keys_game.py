@@ -16,6 +16,37 @@ GAME = Path("build/pc/pc_game")
 KEYS = Path("src/pc/features/interp/keys.c")
 END = 26660
 
+# Frozen Kattelox root p95 and allowed change of part offset, in world
+# units. A bad pair must never enlarge its own envelope. See the N8 table.
+LIMITS = {
+    "00/00": (36, 192),
+    "20/00": (5, 32), "20/03": (48, 160), "20/05": (4, 32),
+    "20/0a": (160, 32), "20/11": (0, 16), "20/1d": (31, 96),
+    "20/1f": (0, 8), "20/25": (3, 32), "20/27": (0, 0), "20/35": (0, 0),
+    "40/02": (16, 128), "40/04": (7, 160), "40/05": (32, 160),
+    "40/06": (0, 128), "40/07": (0, 8), "40/08": (1, 144),
+    "60/0a": (40, 448), "80/80": (0, 0),
+    "e0/01": (0, 0), "e0/02": (0, 0), "e0/03": (0, 0),
+    "e0/05": (0, 0), "e0/07": (0, 0), "e0/08": (0, 0), "e0/0d": (52, 0),
+}
+
+# Kind, pass, max axis step, scale change -> submitted parts and cause.
+# An exception explains a snap. It never grants permission to interpolate.
+UNKNOWN = "cause unknown, shown as it is"
+FLIGHT = "src/ovl/st02/opening_flight_scene.c:"
+REVIEWED = {
+    **{("20/1f", first+i, 4, False): (1 if i == 0 else 2, UNKNOWN)
+       for first in (1378, 1485, 1580) for i in range(8)},
+    ("40/05", 16190, 651, True): (18, "src/ovl/st00/scene_cues.c:398 St00_cue_set_actor_modes_8_and_0"),
+    ("20/0a", 18198, 1633, False): (2, UNKNOWN),
+    ("20/0a", 20658, 636, False): (2, UNKNOWN),
+    ("40/05", 18858, 264, False): (18, FLIGHT+"385-387 St02_place_flight_actor_and_step_modes"),
+    ("40/05", 21197, 270, False): (18, FLIGHT+"883-886 St02_flight_scene_E_1_place_actor_mode_7"),
+    **{("40/06", t, 44, False): (18, FLIGHT+"2346 St02_scene_move_z_until_frame_17")
+       for t in range(21861, 21866)},
+    ("00/00", 22272, 4584, False): (18, UNKNOWN),
+}
+
 
 def instrument(path, changes):
     decl = """void audit_birth(const void *);
@@ -63,7 +94,8 @@ def observe():
          "audit_mesh(4, rec, 0, *(u16 *)(rec+42), *(u32 *)rec, SPAD(192), 0);", 1),
         ("Mesh_draw_textured(PS1_P(MeshList, SW(0xE8)),",
          "audit_mesh(4, rec, 0, 0, *(u32 *)rec, SPAD(192), 0);", 1)])
-    KEYS.write_text(KEYS.read_text() + '\n#define N8_AUDIT\n#include "../../../../tests/interp_keys.c"\n')
+    KEYS.write_text(KEYS.read_text() + root_guard() +
+                    '\n#define N8_AUDIT\n#include "../../../../tests/interp_keys.c"\n')
 
 
 def build(name):
@@ -168,10 +200,7 @@ def run():
                             stdout=subprocess.PIPE if name == "audit" else None)
             elapsed = time.monotonic() - start
             if name == "audit":
-                snaps = require_audit(result.stdout)
-                for event in (("40/05", 16190, 651, True), ("00/00", 22272, 4584, False)):
-                    if snaps[event] != 18:
-                        raise ValueError(("missing placement", event, snaps[event]))
+                require_audit(result.stdout)
             if seed:
                 times[name].append(round(elapsed, 4))
             traces[name] = states(path, end)
@@ -190,9 +219,10 @@ def movement(values):
     x, y, *points = values
     if not (0 <= x <= 3 and 0 <= y <= 3 and len(points) == 12):
         raise ValueError(values)
-    part = max(abs(points[i] / (1 << x) - points[i+3] / (1 << y)) for i in range(3))
-    root = max(abs(points[i] - points[i+3]) for i in range(6, 9))
-    return part, root, x != y
+    part = [points[i+3] / (1 << y) - points[i] / (1 << x) for i in range(3)]
+    root = [points[i+3] - points[i] for i in range(6, 9)]
+    relative = max(abs(a-b) for a, b in zip(part, root))
+    return max(map(abs, part)), max(map(abs, root)), x != y, relative
 
 
 def p95(histogram):
@@ -205,12 +235,31 @@ def p95(histogram):
     return 0
 
 
+def root_limit(speed):
+    return min(256, 6 * speed)
+
+
 def classify(part, root, ordinary, speed):
-    if root > 6 * speed:
+    if root > root_limit(speed):
         return "snap"
     if part > ordinary or root > speed:
         return "moving" if root else "articulation"
     return "ordinary"
+
+
+def root_guard():
+    """Compile the reviewed limits into the observer, including the refill test."""
+    lines = ["", "static int reviewed_root(unsigned group, unsigned kind, unsigned pass,",
+             "                         int distance, int changed) {",
+             "    switch (group * 256 + kind) {"]
+    for kind, (speed, _) in LIMITS.items():
+        lines.append(f"    case 0x{kind.replace('/', '')}:")
+        for (name, tick, step, changed), _ in REVIEWED.items():
+            if name == kind:
+                lines.append(f"        if (pass == {tick} && distance == {step} && "
+                             f"changed == {int(changed)}) return 1;")
+        lines.append(f"        return distance <= {root_limit(speed)};")
+    return "\n".join(lines + ["    default: return 0;", "    }", "}", ""])
 
 
 def require_audit(output):
@@ -232,6 +281,11 @@ def require_audit(output):
             if int(previous) != int(current):
                 raise ValueError("wrong spawn join: " + line)
             step = movement(list(map(int, values)))
+            if kind not in LIMITS:
+                raise ValueError(("unreviewed kind", kind))
+            _, limit = LIMITS[kind]
+            if step[3] > limit:
+                raise ValueError(("relative displacement", kind, tick, step[3], limit))
             groups[kind][step] += 1
             events[kind, int(tick), step[1], step[2]] += 1
         elif line.startswith("kind "):
@@ -260,36 +314,37 @@ def require_audit(output):
             sum(n for n, _ in expected.values()) != int(totals["samples"]) or
             sum(n for _, n in expected.values()) != int(totals["matches"])):
         raise ValueError("missing kind evidence")
-    speeds = {}
     for kind, (samples, pairs) in expected.items():
         hist = groups[kind]
         if sum(hist.values()) != pairs:
             raise ValueError(("missing pair evidence", kind))
         origins, roots = Counter(), Counter()
-        for (part, root, changed), n in hist.items():
+        for (part, root, changed, relative), n in hist.items():
             origins[part] += n
             roots[root] += n
         ordinary, speed = p95(origins), p95(roots)
-        speeds[kind] = speed
+        if kind not in LIMITS:
+            raise ValueError(("unreviewed kind", kind))
         above = Counter()
         for step, n in hist.items():
-            part, root, changed = step
-            cause = classify(part, root, ordinary, speed)
+            part, root, changed, relative = step
+            cause = classify(part, root, ordinary, LIMITS[kind][0])
             if cause != "ordinary":
                 above[cause, changed] += n
         print("distribution", kind, samples, pairs, "part95/max", ordinary, max(origins, default=0),
               "root95/max", speed, max(roots, default=0), "above", dict(above))
     for event, count in events.items():
         kind, tick, root, changed = event
-        if classify(0, root, 0, speeds[kind]) == "snap":
+        if root > root_limit(LIMITS[kind][0]):
             snaps[event] = count
-            print("snap", event, count)
-            # Independent Kattelox replay landmarks. A new discontinuity in
-            # the two placement tracks needs review even with a stable ID.
-            if kind in ("40/05", "00/00") and event not in {
-                    ("40/05", 16190, 651, True), ("40/05", 18858, 264, False),
-                    ("40/05", 21197, 270, False), ("00/00", 22272, 4584, False)}:
+            if event not in REVIEWED:
                 raise ValueError(("unexpected displacement", event))
+            print("snap", event, count, REVIEWED[event][1])
+    for event, (count, cause) in REVIEWED.items():
+        if not cause or snaps[event] != count:
+            raise ValueError(("snap count", event, snaps[event], count))
+    if expected.keys() != LIMITS.keys():
+        raise ValueError(("missing kind", LIMITS.keys() - expected.keys()))
     return snaps
 
 

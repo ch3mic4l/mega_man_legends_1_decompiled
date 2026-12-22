@@ -313,6 +313,14 @@ void audit_mesh(unsigned site, const unsigned char *rec, unsigned part, unsigned
         }
         if (!expected) continue;
         if (!reason && !b->invalid) {
+            /* A refill can bypass both allocator hooks. Check the world
+             * step even when the two identity tests agree on a hit. */
+            int distance = 0;
+            for (int axis = 0; axis < 3; ++axis) {
+                int d = abs(a->pos[axis] - b->pos[axis]);
+                if (d > distance) distance = d;
+            }
+            VERIFY(reviewed_root(group, p[2], tick, distance, a->scale != b->scale));
             printf("pair %02x/%02x %u %u %02x %u %u %u %u %u %u %d %d %d %d %d %d %d %d %d %d %d %d\n",
                    group,p[2],matches+1,tick,p[1],part,a->draw,b->spawn,a->spawn,b->scale,a->scale,
                    b->xyz[0],b->xyz[1],b->xyz[2],a->xyz[0],a->xyz[1],a->xyz[2],
@@ -335,6 +343,40 @@ void audit_mesh(unsigned site, const unsigned char *rec, unsigned part, unsigned
     }
 }
 
+#ifdef N8_REFILL
+signed char Game_stage[1], D_800C1B61[1];
+
+int main(int argc, char **argv) {
+    unsigned char actor[0x5a4] = {1, 0x40, 2}, matrix[32] = {0};
+    short step = argc == 2 ? 786 : 96;
+    (void)argv;
+    pc_interp_keys_enable(true);
+    pc_keys_slot(actor, 0, 1);
+    audit_birth(actor);
+    for (int frame = 0; frame < 2; ++frame) {
+        pc_keys_frame(0);
+        audit_frame(0);
+        if (frame) {
+            /* Replace the entire slot without either birth notification.
+             * The control moves the original actor to its permitted edge. */
+            if (argc == 2) {
+                memset(actor, 0, sizeof actor);
+                actor[0] = 1;
+                actor[1] = 0x40;
+                actor[2] = 2;
+            }
+            memcpy(actor+20, &step, sizeof step);
+            memcpy(actor+384, &step, sizeof step);
+        }
+        pc_keys_draw(3, actor, 0, 0, 0, matrix);
+        audit_mesh(3, actor, 0, 0, 0, matrix, 0);
+        pc_keys_end();
+    }
+    assert(issued == 1 && matches == 1);
+    printf("refill matches=%u failures=%u\n", matches, failures);
+    return failures ? 2 : 0;
+}
+#else
 static void audit_done(void) {
     PcInterpKeyCounts c = pc_interp_key_counts();
     VERIFY(samples == c.draws && samples == c.keyed && matches + c.no_previous == samples);
@@ -372,4 +414,5 @@ __attribute__((constructor)) static void observe(void) {
     pc_interp_keys_enable(true);
     if (atexit(audit_done)) abort();
 }
+#endif
 #endif

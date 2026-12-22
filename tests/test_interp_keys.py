@@ -166,21 +166,23 @@ def test_control():
             control(bad)
 
 
-def test_movement():
+def test_movement(monkeypatch):
     import runpy
     import pytest
     check = runpy.run_path(str(ROOT / "tests/interp_keys_game.py"))
     values = [0, 1, 0, -6000, 0, 0, -12000, 0, 0, -6000, 0, 0, -6000, 0]
-    assert check["movement"](values) == (0, 0, True)
+    assert check["movement"](values) == (0, 0, True, 0)
     values[7] = 1302
     values[-1] = 651
-    assert check["movement"](values) == (651, 651, True)
+    assert check["movement"](values) == (651, 651, True, 0)
     assert check["p95"]({0: 18, 33: 1, 651: 1}) == 33
     summary = (b"kind 40/05 2/2 pairs=1 changed=0\n"
                b"retake pass=2 last=1 slot=81 kind=80 site=4 spawn=7 gen=8\n"
                b"miss new=1 cut=0 area=0 load=0 absent=0 model=0 kind=0 draw=0 total=1 retakes=1 consecutive=1\n"
                b"N8 frames=2 samples=2 matches=1 no_previous=1 failures=0\n")
     line = b"pair 40/05 1 2 40 0 0 7 7 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n"
+    monkeypatch.setitem(check["require_audit"].__globals__, "LIMITS", {"40/05": (32, 128)})
+    monkeypatch.setitem(check["require_audit"].__globals__, "REVIEWED", {})
     check["require_audit"](line + summary)
     for bad in (summary, line*2+summary, line, line+b"pair bad\n"+summary,
                 line+summary.replace(b"slot=81", b"slot=00"),
@@ -205,24 +207,92 @@ def test_placement():
     assert classify(0, 786, 32, 32) == "snap"
 
 
+def test_refill(tmp_path):
+    import runpy
+    guard = runpy.run_path(str(ROOT / "tests/interp_keys_game.py"))["root_guard"]
+    source = tmp_path / "observer.c"
+    source.write_text('#include "keys.c"\n' + guard() +
+                      '#define N8_AUDIT\n#define N8_REFILL\n#include "interp_keys.c"\n')
+    exe = tmp_path / "observer"
+    subprocess.run(["gcc", "-std=c17", "-Wall", "-Wextra", "-Werror",
+                    "-I", ROOT/"include", "-I", ROOT/"tests",
+                    "-I", ROOT/"src/pc/features/interp", source, "-o", exe], check=True)
+    for args, status in (([], 0), (["refill"], 2)):
+        result = subprocess.run([exe, *args], stdout=subprocess.PIPE, text=True)
+        print(result.stdout)
+        assert result.returncode == status
+        assert f"refill matches=1 failures={int(bool(args))}" in result.stdout
+
+
+def capture(kind, speed, faults):
+    # Forty ordinary joins and one or more replacements, same spawn on
+    # both sides. Each tuple gives pass, part Z, root Z and current scale.
+    rows = [(i, speed, speed, 0) for i in range(1, 41)] + faults
+    pairs = "".join(f"pair {kind} {i} {tick} 40 0 0 7 7 0 {scale} 0 0 0 0 0 {part << scale} "
+                    f"0 0 0 0 0 {root}\n"
+                    for i, (tick, part, root, scale) in enumerate(rows, 1))
+    n = len(rows)
+    return (pairs + f"kind {kind} {n+1}/{n+1} pairs={n} changed=0\n"
+            "retake pass=2 last=1 slot=81 kind=80 site=4 spawn=7 gen=8\n"
+            "miss new=1 cut=0 area=0 load=0 absent=0 model=0 kind=0 draw=0 total=1 retakes=1 consecutive=1\n"
+            f"N8 frames=26659 samples={n+1} matches={n} no_previous=1 failures=0\n").encode()
+
+
 def test_wrong_join():
     import runpy
     import pytest
+    audit = runpy.run_path(str(ROOT / "tests/interp_keys_game.py"))["require_audit"]
+    for kind, speed in [("40/05", 32), ("40/08", 1), ("20/1d", 31),
+                        ("40/02", 16), ("20/0a", 160), ("00/00", 36)]:
+        for root, reason in [(786, "unexpected displacement"), (0, "relative displacement")]:
+            with pytest.raises(ValueError, match=reason) as error:
+                audit(capture(kind, speed, [(15617, 786, root, 1)]))
+            print(error.value)
+    with pytest.raises(ValueError, match="unreviewed kind") as error:
+        audit(capture("40/ff", 0, [(15617, 1, 1, 0)]))
+    print(error.value)
+    with pytest.raises(ValueError, match="wrong spawn join"):
+        audit(capture("40/05", 32, []).replace(b" 7 7 ", b" 7 8 ", 1))
+
+
+def test_reviewed_rows(monkeypatch):
+    import runpy
+    import pytest
     check = runpy.run_path(str(ROOT / "tests/interp_keys_game.py"))
-    # Different spawns 40 and 41, with 786 units between the roots and
-    # between the normalized origins. Even a high kind speed cannot join them.
-    wrong = b"pair 40/05 1 15617 41 0 0 40 41 0 1 0 0 0 0 0 1572 0 0 0 0 0 786\n"
-    summary = b"kind 40/05 2/2 pairs=1 changed=0\nN8 frames=2 samples=2 matches=1 failures=0\n"
-    with pytest.raises(ValueError, match="wrong spawn join") as error:
-        check["require_audit"](wrong + summary)
-    print(error.value)
-    ordinary = b"".join(f"pair 40/05 {i} {i} 40 0 0 40 40 0 0 0 0 0 0 0 32 0 0 0 0 0 32\n".encode()
-                        for i in range(1, 20))
-    forged = wrong.replace(b" 1 15617 41 0 0 40 41 ", b" 20 15617 40 0 0 40 40 ")
-    totals = (b"kind 40/05 21/21 pairs=20 changed=0\n"
-              b"retake pass=2 last=1 slot=81 kind=80 site=4 spawn=7 gen=8\n"
-              b"miss new=1 cut=0 area=0 load=0 absent=0 model=0 kind=0 draw=0 total=1 retakes=1 consecutive=1\n"
-              b"N8 frames=21 samples=21 matches=20 no_previous=1 failures=0\n")
-    with pytest.raises(ValueError, match="unexpected displacement") as error:
-        check["require_audit"](ordinary + forged + totals)
-    print(error.value)
+    audit = check["require_audit"]
+    # Isolate one real rule at a time. Preserve its actual limits and count.
+    for kind, speed, tick, delta, scale, n in [
+            ("40/05", 32, 16190, 651, 1, 18), ("40/05", 32, 18858, 264, 0, 18),
+            ("40/05", 32, 21197, 270, 0, 18), ("20/0a", 160, 18198, 1633, 0, 2),
+            ("20/0a", 160, 20658, 636, 0, 2),
+            ("00/00", 36, 22272, 4584, 0, 18), ("40/06", 0, 21861, 44, 0, 18),
+            ("20/1f", 0, 1378, 4, 0, 1), ("20/1f", 0, 1379, 4, 0, 2)]:
+        event = kind, tick, delta, bool(scale)
+        monkeypatch.setitem(audit.__globals__, "LIMITS", {kind: check["LIMITS"][kind]})
+        monkeypatch.setitem(audit.__globals__, "REVIEWED", {event: check["REVIEWED"][event]})
+        good = [(tick, delta, delta, scale)] * n
+        assert audit(capture(kind, speed, good))[event] == n
+        for bad in ([], good[:-1], good * 2, [(tick-1, delta, delta, scale)],
+                    [(tick, delta+1, delta+1, scale)], [(tick, delta, delta, 1-scale)]):
+            with pytest.raises(ValueError, match="snap count|unexpected displacement") as error:
+                audit(capture(kind, speed, bad))
+            print(error.value)
+
+
+def test_motion_edges(monkeypatch):
+    import runpy
+    import pytest
+    check = runpy.run_path(str(ROOT / "tests/interp_keys_game.py"))
+    audit = check["require_audit"]
+    monkeypatch.setitem(audit.__globals__, "REVIEWED", {})
+    for kind, (speed, limit) in check["LIMITS"].items():
+        monkeypatch.setitem(audit.__globals__, "LIMITS", {kind: (speed, limit)})
+        edge = min(6*speed, 256)
+        for scale in (0, 1):
+            # Opposite directions catch subtraction of lengths instead of vectors.
+            audit(capture(kind, speed, [(42, edge-limit, edge, scale)]))
+            for part, root, reason in [(edge-limit-1, edge, "relative displacement"),
+                                       (edge+1, edge+1, "unexpected displacement")]:
+                with pytest.raises(ValueError, match=reason) as error:
+                    audit(capture(kind, speed, [(42, part, root, scale)]))
+                print(error.value)
