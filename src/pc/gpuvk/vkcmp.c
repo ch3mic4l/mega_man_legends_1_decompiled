@@ -218,7 +218,7 @@ static int coverage(u32 cmd, const u32 *words, u32 count, const GpuSoftEnv *env)
     for (pass = 0; pass < 2; pass++) {
         u32 w[5], idx = 1;
 
-        w[0] = ((cmd & 0x08u) ? 0x28000000u : 0x20000000u) | (pass != 0 ? 0xFFFFFFu : 0u);
+        w[0] = ((cmd & 0x08u) ? 0x28000000u : 0x20000000u) | (pass != 0 ? 0x00FFFFFFu : 0u);    /* white: a colour, 8 bits a channel */
         for (v = 0; v < nv; v++) {
             idx += v > 0 && gouraud;    /* past the vertex's colour word */
             w[1 + v] = words[idx];
