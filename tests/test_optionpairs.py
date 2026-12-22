@@ -13,6 +13,9 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools/pc"))
 import optionpairs as op  # noqa: E402
+import savesum_check  # noqa: E402
+sys.path.insert(0, str(ROOT / "tests"))
+import optionpairs_rows as rows  # noqa: E402
 
 CHECKS = {"g.draw": {"kind": "draws only"}, "g.time": {"kind": "changes time"}, "g.play": {"kind": "changes play", "used": {"r": {"from": "cd:1+1", "marks": "w"}}}}
 OPTIONS = [("g.a", ["off", "on"], "off", "-"), ("g.b", ["x", "y", "z"], "x", "-"), ("g.c", ["off", "on"], "off", "Needs b"),
@@ -752,6 +755,97 @@ def test_the_button_of_a_twin_is_taken_out(tmp_path):
         runner.start({}, "s", less="SQUARE")
     assert runner.start({}, "r", less="SQUARE") is not runner.start({}, "r")
     runner.pool.shutdown()
+
+
+# --- the tests of Run and shoot and of Save anywhere, on made-up runs with one thing wrong ----------------------------------------------------------
+
+STATE = dict(re.findall(r"(\w+)=(\S*)", LINE))
+
+
+class Row:
+    """A case as the row tests read it."""
+    def __init__(self, run, without, twin=None):
+        self.run, self.without, self.twin = run, without, twin
+
+
+def path(n=50, fires=range(10, 40), stops=False, change=(), start=True, files=2):
+    """n passes of a run away from the door, 30 a pass; START opens after them. `change`: {pass: {field: value}}."""
+    passes, x = [], 1055
+    for i in range(1, n + 1):
+        fire = i in fires
+        x -= 0 if stops and fire else 30
+        passes.append({**STATE, "pass": str(i), "x": str(x), "fire": str(int(fire)), **dict(change).get(i, {})})
+    return {"passes": passes + ([{**STATE, "pass": str(n + 1), "gmode": "4"}] if start else []), "files": files}
+
+
+def shot(run=None, without=None, twin=None):
+    return rows.run_and_shoot(Row(run or path(), without or path(stops=True), twin or path(fires=())))
+
+
+def test_firing_on_the_run_changes_nothing_of_the_run():
+    assert shot() == []
+    assert shot(path(change={20: {"hp": "73"}})) == ["pass 20: not as without the shots: hp 80 -> 73"]
+    assert "pass 12: not as without the shots: yaw 3072 -> 1024" in shot(path(change={12: {"yaw": "1024"}}))
+    assert "START opens at another pass: [51, 50, 50]" not in shot() and "START opens at another pass" in shot(path(n=51))[0]
+    assert "the run without SQUARE fires" in shot(twin=path())[0]
+    assert shot(path(fires=range(10, 25))) == ["only 15 passes on which it fires and moves"]
+    assert shot(without=path()) == ["without the option the player runs as far, so this route does not show it"]
+    assert shot(path(files=3)) == ["3 saves on the card, 2 without the option"]
+    with pytest.raises(StopIteration):      # START never opens: row_test makes a GAP of it
+        shot(path(start=False))
+
+
+def card_of(path, hp=80, break_sum=False, slot=rows.SLOT, **place):
+    """A card whose file `slot` holds a sealed save: the area's entrance, but for `place`."""
+    want, card = {**rows.entrance(), **place}, bytearray(0x20000)
+    image = bytearray(savesum_check.IMAGE)
+    image[0x194:0x196] = bytes([want["stage"], want["area"]])
+    image[0x1C0:0x1CA] = b"".join((want[k] & 0xFFFF).to_bytes(2, "little") for k in ("x", "y", "z")) + bytes(2) + want["yaw"].to_bytes(2, "little")
+    image[0x1CC:0x1CE] = hp.to_bytes(2, "little")
+    image = bytearray(savesum_check.seal(bytes(image)))
+    image[0x1D0] ^= break_sum
+    card[0x100] = 0x51
+    card[0x10A:0x10A + 19] = b"BASLUS-00603-DASH%02d" % slot
+    card[0x4000:0x4000 + len(image)] = image
+    path.write_bytes(card)
+    return path
+
+
+def saved(card, back=(), last=(), screen=True, files=3, x="610"):
+    """Play at x=610, the save screen, play again and a step."""
+    at = {**STATE, "z": str(rows.entrance()["z"]), "x": x}
+    passes = [at, {**at, "gmode": "4"}, *([{**at, "gmode": "6"}] * 2 if screen else []), {**at, **dict(back)}, {**at, "x": "500", **dict(last)}]
+    return rows.save_anywhere(Row({"passes": passes, "card_path": card, "files": files}, {"files": 2}))
+
+
+def test_a_save_from_start_holds_the_entrance_and_play_goes_on(tmp_path):
+    good = card_of(tmp_path / "good")
+    assert saved(good) == []
+    assert saved(good, screen=False) == ["the save screen never opened"]
+    assert saved(good, back={"hp": "73"}) == ["the save changed hp: 80 -> 73"]
+    assert saved(good, back={"flags": "1"}) == ["the save changed flags: 00000000000000a3 -> 1"]
+    assert saved(good, back={"gmode": "6"}, last={"gmode": "6"}) == ["play does not go on after the save"]
+    assert saved(good, files=2) == ["2 saves on the card, 2 without the option"]
+    assert saved(good, last={"x": "610"}) == ["the step after the save moves nobody"]
+    assert saved(card_of(tmp_path / "x", x=610)) == ["the save holds x=610, the entrance has 2822"]
+    assert saved(card_of(tmp_path / "area", area=2)) == ["the save holds area=2, the entrance has 1"]
+    assert saved(card_of(tmp_path / "hp", hp=73)) == ["the save holds hp=73, the game had 80"]
+    assert "the player stands at the entrance" in saved(good, x="2822")[0]
+    with pytest.raises(ValueError, match="sums are wrong"):
+        saved(card_of(tmp_path / "sum", break_sum=True))
+    with pytest.raises(KeyError):
+        saved(card_of(tmp_path / "slot", slot=0))
+
+
+def test_continue_from_that_save_is_at_the_entrance():
+    want = {**STATE, **{k: str(v) for k, v in rows.entrance().items()}}
+    title = {**STATE, "stage": "0", "area": "0", "x": "0"}
+    assert rows.entrance() == {"stage": 0, "area": 1, "x": 2822, "y": -1, "z": -4833, "yaw": 0}
+    case = lambda here, off=title: rows.saved_anywhere(Row({"passes": [here]}, {"passes": [off]}))  # noqa: E731
+    assert case(want) == []
+    assert case({**want, "x": "610"}) == ["after Continue x=610, not 2822"]
+    assert case({**want, "gmode": "1"}) == ["after Continue gmode=1, not 3"]
+    assert case(want, want) == ["without the option the game is there too, so this route does not show it"]
 
 
 def test_the_shortest_set(monkeypatch):

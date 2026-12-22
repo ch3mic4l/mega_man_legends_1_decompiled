@@ -1,31 +1,35 @@
-# m7-optionpairs20afix1 (tools/pc/optionpairs.py): Continue from the card's third file, before door 1 of stage 3's area 1; run away from the door
-# and fire on the run; START, then its sixth row. With Save anywhere on that is Save: card 1, the second file, yes, and out of the screen again. Without
-# it the row closes START, and the same presses are jumps and steps beside the door. Then one step. Button timings only; no game data.
+# m7-optionpairs20afix1 (tools/pc/optionpairs.py): New Game as in config/pc_options_start.press up to the first room; a step back, then a run up the
+# room while firing, which ends before the place where the talk starts; START, then its sixth row. With Save anywhere on that is Save: card 1, the
+# second file, yes, and out of the screen again. Without it the row closes START, and the same presses are jumps and steps. Then a step. Button timings
+# only; no game data.
 # Inherited forges: none
-cd:7+31 START,6
-cd:9+400 START,6
-cd:9+700 DOWN,6
-cd:9+800 CROSS,6
-cd:9+1100 CROSS,6
-cd:9+1200 DOWN,6
-cd:9+1240 DOWN,6
-cd:9+1350 CROSS,6
-cd:9+1550 CROSS,6
-cd:11+100 DOWN,70
-cd:11+110 SQUARE,45
-cd:11+220 START,6
-cd:12+100 DOWN,6
-cd:12+140 DOWN,6
-cd:12+180 DOWN,6
-cd:12+220 DOWN,6
-cd:12+260 DOWN,6
-cd:12+300 CROSS,6
-cd:12+700 CROSS,6
-cd:12+1100 DOWN,6
-cd:12+1300 CROSS,6
-cd:12+1700 CROSS,6
-cd:12+2200 CROSS,6
-cd:12+2600 DOWN,6
-cd:12+2700 DOWN,6
-cd:12+2800 CROSS,6
-cd:12+3300 LEFT,10
+cd:9+400 START
+cd:9+480 DOWN,4
+cd:9+540 DOWN,4
+cd:9+600 CROSS
+cd:9+660 DOWN,4
+cd:9+700 DOWN,4
+cd:9+760 TRIANGLE
+cd:9+820 UP,4
+cd:9+860 UP,4
+cd:9+920 START
+cd:12+140 START
+cd:14+600 DOWN,10
+cd:14+640 UP,30
+cd:14+641 SQUARE,29
+cd:14+720 START,6
+cd:15+100 DOWN,6
+cd:15+140 DOWN,6
+cd:15+180 DOWN,6
+cd:15+220 DOWN,6
+cd:15+260 DOWN,6
+cd:15+300 CROSS,6
+cd:15+700 CROSS,6
+cd:15+1100 DOWN,6
+cd:15+1300 CROSS,6
+cd:15+1700 CROSS,6
+cd:15+2200 CROSS,6
+cd:15+2600 DOWN,6
+cd:15+2700 DOWN,6
+cd:15+2800 CROSS,6
+cd:15+3300 DOWN,6

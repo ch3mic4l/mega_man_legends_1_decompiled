@@ -35,7 +35,7 @@ options:
     switch: {'on': --run-shoot}
     used:
       field:
-        from: cd:11+110
+        from: cd:14+641
         test: tests/optionpairs_rows.py::run_and_shoot
         twin: SQUARE
         with: [game.save_anywhere]
@@ -47,7 +47,7 @@ options:
         from: cd:14+600
         marks: START has one row more, and nobody chooses it here
       field:
-        from: cd:11+220
+        from: cd:14+720
         test: tests/optionpairs_rows.py::save_anywhere
         with: [game.run_and_shoot]
       again:

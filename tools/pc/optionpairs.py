@@ -2,7 +2,7 @@
 """The 2.0 options together: every option alone, then every pair of their values, over scripted routes of the real game (`make pc-options-test`).
 
   .venv/bin/python tools/pc/optionpairs.py [--quick] [--sanitize] [--jobs N] [--routes NAME ...] [--only KEY=VALUE[,KEY=VALUE...] ...] [--list]
-                                           [--disc CHD] [--keep DIR] [--mutant] [--checks FILE]
+                                           [--disc CHD] [--keep DIR] [--mutant alone|together|play] [--checks FILE]
 
 The options and their values come from the program itself (`pc_game --list-options`), never from a list here, and so does what can be used:
 each choice is tried with `--option`, and one the program greys is tried again beside every usable value until it works. What stays greyed is
@@ -12,17 +12,18 @@ each value alone, then a set (greedy, fixed seed) in which any two values of two
 What must hold for an option is its `kind` in src/pc/features/options/option_checks.yaml, for a row the weakest kind of its options:
   draws only    the game's memory, clock, sound and saves are the same on every pass as without it, and the pictures are not
   changes time  the state at the route's marks is the same as with the defaults (config/pc_options_routes.yaml; waits and what they move left out)
-  changes play  the tests the entry names pass
+  changes play  the same on every pass as without it on a route where it is not used, and before it is used; from there on the test its entry names for
+                that route judges this row (its settings, its recorded runs), or the state at the marks is the same. No such entry: a GAP
 A value under an entry's `same` has to run as the default does, pictures too; what it does elsewhere is printed as not covered.
 In a row of several, its `draws only` options are taken out (the rest must run the same on every pass), those and its `changes time` options (the
-same state at the marks), and each option by itself (something must change, or the others switched it off). Always: the program ends by itself with
+same state at the marks), each `changes play` option (above), and each option by itself (something must change, or the others switched it off). Always: the program ends by itself with
 exit 0 at the route's last pass, every press went down, no sanitizer finding, no more dropped sound than the defaults and its own options alone, the
 settings are read and kept as written, the files of 1.0 are unchanged. A failing row is run again with fewer options: the shortest set that fails is printed.
 
 The game program is the built one with a recorder linked in (optionpairs_observer.c): a real window (SDL's dummy driver), the player's start-up,
 but no waiting for real time and no sound device (so dropped device frames are not looked at). Everything lies under build/. --quick leaves the pairs out, and
-the routes that go on from another route's save (named as not covered); --sanitize takes the program of build/pc-san; --mutant links the wrong options of tests/data/optionpairs_mutant.c
-(what they claim: optionpairs_mutant.yaml beside it).
+the routes that go on from another route's save (named as not covered); --sanitize takes the program of build/pc-san; --mutant switches on one of the wrong options of
+tests/data/optionpairs_mutant.c.
 Exit 0 all hold, 1 a finding or a GAP (something the tool could not see), 2 it could not start.
 """
 import argparse

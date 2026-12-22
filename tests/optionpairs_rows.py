@@ -5,8 +5,6 @@ from pathlib import Path
 import struct
 import sys
 
-import yaml
-
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools/pc"))
 import savesum_check  # noqa: E402
@@ -51,10 +49,8 @@ def run_and_shoot(case):
 
 
 def entrance():
-    """Where the card of the test routes puts the player: the third file of config/pc_options_routes.yaml, before door 1."""
-    words = yaml.safe_load((ROOT / "config/pc_options_routes.yaml").read_text())["card"]["saves"].split()
-    x, y, z, yaw = map(int, words[len(words) - 1 - words[::-1].index("--save-pos") + 1].split(","))
-    return dict(zip(PLACE, (3, 1, x, y, z, yaw)))
+    """Where a new game's first room puts the player. The route's mark cd:14+590 holds the defaults' run to the same place."""
+    return dict(zip(PLACE, (0, 1, 2822, -1, -4833, 0)))
 
 
 def image(path, slot):
