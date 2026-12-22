@@ -94,7 +94,7 @@ Two facts decide the design:
 |---|---|---|
 | World geometry: tiles, map models, anything 3D without an object key | yes, by the camera: previous position = previous camera applied to the same world point | a vertex with a GTE record whose primitive hangs in the main table's chain (the run linked behind slot 4: `src/main/game_states.c:431`) |
 | Mega Man's parts, joints of jointed models, placed models, pool actors | yes, by the object's own previous transform | an object key set by a hook where the composed matrix is loaded: (record address, part or joint number, the slot's generation) |
-| Effect sprites, squares, shadows | by producer and generation (the primitive address can change every pass, see N11 below), shadows by the actor that queued them | carry the key from submission to projection, otherwise use rule 2 for world points |
+| Effect sprites, squares, shadows | by producer and generation (the primitive address can change every pass, see N11 below), shadows by the actor that queued them | carry the key from submission to projection, otherwise use rule 2 for shadow world points at equal scale and rule 3 for sprite and square corners |
 | Backdrop layers | yes, as a 2D shift by half the scroll change | a hook in `Backdrop_draw_layers` naming the layer and its scroll |
 | HUD, text windows, menus, fade, debug text, the map window's 2D | **never** | every primitive of the 8-entry table outside the main table's chain and outside a hooked backdrop chain |
 | 3D points computed by hand (the radial mesh, split-tile points without records) | no: drawn at the newest position | no GTE record (R2's "miss") |
@@ -147,8 +147,8 @@ in-between picture with each 3D vertex at `previous + t * (newest - previous)`, 
 - **The previous position, by rule, first that applies:**
   1. the vertex's transform has an object key and the previous pass had a transform with the same key and generation:
      apply the previous transform to the vertex's own model-space input (the record keeps the input vector);
-  2. only an unkeyed point is taken as fixed in the world: previous = previous camera x inverse of this camera x this
-     view-space position;
+  2. treat an unkeyed world point as fixed, allowing composition rounding: previous = previous camera x inverse of this camera x this
+     view-space position. Use rule 3 for non-world inputs and when scale changes on an unscaled form;
   3. no record, missing keyed history, a reused slot, a cut, a teleport, or an ineligible pass: previous = newest.
      These exclusions take precedence over both transforms.
 - **Why this needs no pairing:** every vertex of the newest list carries what it needs; a face that was culled or a tile
@@ -157,8 +157,8 @@ in-between picture with each 3D vertex at `previous + t * (newest - previous)`, 
 - **Backdrop:** both passes' sprite chains are drawn, the older shifted forward by half the scroll change and the newer
   shifted back by half; where both cover they are the same picture, and together they leave no bare strip at the edge.
 - **Delay:** +16.7 ms against the same capture point; see "Present point" for the net figure.
-- **Artefacts:** (1) An object without a key hook moves in steps of 30 a second over a smooth background (rule 2 is
-  wrong for it by its own movement per pass, usually a few pixels). (2) Depth order, culling and the detail level are the
+- **Artefacts:** (1) Rule 2 follows camera motion for an unkeyed world point at equal scale. The object’s own motion
+  steps at 30 Hz. (2) Depth order, culling and the detail level are the
   newest pass's: a face seen edge-on may show half a pass early. (3) Split-tile inner points and other hand-made
   screen points snap until P5 records them; near floor tiles are a large part of the picture, so P5's tile work is
   needed before 60 FPS looks right. (4) Stages drawn at a scale (scratchpad byte `0x74`) have view space in other units;
@@ -400,7 +400,7 @@ overlays can write Camera_eye_object directly. Keep continuous pans eligible.
 
 Build **B** with present point **P1**, the option off by default (`graphics.frame_rate = 30`, the 1.0 picture), in this
 order: the pass-eligibility and cut rules first (they are pure functions of recorded values and can be tested without a
-GPU), then the world-only version (rule 2 for everything: the camera is smooth, objects step), then object keys for
+GPU), then the world-only version (rule 2 for world points, rule 3 for other inputs or scale changes on unscaled forms), then object keys for
 Mega Man, jointed and placed models, then pool actors, effects, shadows and the backdrop. The world-only version is
 already most of the gain, because in this game the camera turns with Mega Man.
 
@@ -451,7 +451,7 @@ lines of the same game files: one coder takes them in turn. P6 (motion vectors) 
 |---|---|
 | `PcInterpVertex.view`, `newest` | Copy P1's signed MAC44 divided by 4096, unclipped x and y in pixels, and packed SXY. On a miss set recorded false, supply the actual screen point and zero-initialize unused fields. |
 | `model`, `current` | Capture three signed 16-bit input components before RTPS or for each RTPT vertex. Unpack P1 transform words 0–4 low half first, nine signed row-major 4.12 entries, then words 5–7 as signed 32-bit translations. |
-| `keyed`, `previous`, `object` | Treat unsupported forms as misses until key hooks land. For a key look up the prior composed transform by object and part, NULL on miss. Pass N1's pc_interp_object result using world origins and the generation comparison. Never reuse a stale slot as scenery. |
+| `keyed`, `previous`, `object` | Use rule 2 for unkeyed world points at equal scale, including composed parts. For a key look up the prior composed transform by object and part, NULL on miss. Pass N1's pc_interp_object result using world origins and the generation comparison. Never reuse a stale slot as scenery. |
 | `PcInterpCamera.view`, `shift`, `mode` | Both passes’ scratchpad matrix at 0x08 (including view.tr at 0x1C), scale byte 0x74 and mode byte 0x75. Only submit unkeyed records that satisfy rule 2 below. |
 | `h`, `offset`, pass verdict | Both passes' projection distance (control 26 low half), signed 16.16 OFX and OFY (24–25) at projection, and N1's pc_interp_eligible result. P1 alone lacks the old projection parameters. Use the usual SF=1, LM=0 path. Treat unsupported projections or wrapped inputs as misses. |
 
@@ -521,8 +521,10 @@ L = 2^s. Brackets denote signed halfword stores, floor denotes the intermediate 
 For a part with matrix B, position P and local vertex u, define
 J(B,P,u) = sat16(floor(R B_raw)) u / 4096 + T + floor(R P).
 The first term uses the IR columns saved by RTIR. The second uses RTV0's MACs.
-Treat wrapped coordinates as misses. For each exception use rule 3 until a suitable key or
-specialized reconstruction exists. A keyed part uses rule 1 with the actual composed transform.
+Treat wrapped coordinates as misses. At equal scale, rule 2 treats each unkeyed world point as fixed
+up to composition rounding. This includes players, joints, placed and stage models, shadows and lines.
+Rule 3 holds sprites, squares, billboard corners and the radial centre still. It also holds unscaled
+forms on a scale change. A keyed part uses rule 1 with the actual composed transform.
 
 | Projection site | Rotation, translation and input scale | V and disposition |
 |---|---|---|
@@ -530,13 +532,13 @@ specialized reconstruction exists. A keyed part uses rule 1 with the actual comp
 | world_draw.c:1269,1284 (tile split) | R,T. Average shifted XYZ pairs with arithmetic >> 1, repeat for center. | V = R midpoint + T. Rule 2 when midpoint/L agrees. N8–N11 exception for scale-dependent truncation. |
 | world_draw.c:1927,1947,2444,2464,2774,2794,3322,3342 (map modes 0–3) | R,T. Shift origin by s, packed deltas (signed XZ, unsigned Y) by s+k. | V = R [L origin + 2^(s+k) (x,−y,z)] + T. Rule 2. |
 | world_draw.c:2142,2157,3042,3057 (model splits) | R,T. Same shifted 3D midpoint construction. | V = R midpoint + T. Same rule and exception as tile splits. |
-| shadow.c:233,261 | R,T after :225. Ground center scaled by L, offsets from integer sine and cosine times radius shifted right by 12−s, opposite pair reflected. | V = R [L center ± floor(L offset)] + T. Rule 2 for fixed geometry and equal normalized offsets. Moving shadows and rounding changes are exceptions. |
-| world_draw.c:3716,3723,3766,3775,3790 (player), world_draw.c:4006,4266 (joint blocks), actor_math.c:78 (unflagged block) | Composed rotation and translation J, no additional shift. Player :3666–3680, joint :3957–3969 and :4215–4227, unflagged :96–106. | V = J(B,P,u) for the stored part. Exception, key by part. |
-| world_draw.c:4712,4757,4776 (placed) | Composed J after shifting both matrix and position at :4610–4623. | V = J([L B],[L P],u). Exception, key even for stationary objects where composition rounds. |
-| world_draw.c:4899,4938,4951,5070,5116,5126,5253,5297,5305 (stage color paths) | Composed J with stored record matrix and position, no extra shift. | V = J(B,P,u). Exception, key by record. |
+| shadow.c:233,261 | R,T after :225. Ground center scaled by L, offsets from integer sine and cosine times radius shifted right by 12−s, opposite pair reflected. | V = R [L center ± floor(L offset)] + T. Rule 2 at equal scale. Shadow motion steps until keyed. |
+| world_draw.c:3716,3723,3766,3775,3790 (player), world_draw.c:4006,4266 (joint blocks), actor_math.c:78 (unflagged block) | Composed rotation and translation J, no additional shift. Player :3666–3680, joint :3957–3969 and :4215–4227, unflagged :96–106. | V = J(B,P,u) for the stored part. Rule 2 at equal scale, later key by part. |
+| world_draw.c:4712,4757,4776 (placed) | Composed J after shifting both matrix and position at :4610–4623. | V = J([L B],[L P],u). Rule 2 despite composition rounding, later key by placement. |
+| world_draw.c:4899,4938,4951,5070,5116,5126,5253,5297,5305 (stage color paths) | Composed J with stored record matrix and position, no extra shift. | V = J(B,P,u). Rule 2 at equal scale, later key by record. |
 | world_draw.c:4524 (billboard) | Identity, zero. Center D = floor(R P + C) at s=0, otherwise floor(R [L P] + T). Size scaled by L before optional Q12 turn. | V = [D + screen-facing offset]. Exception, reconstruct around center including the two reflected screen points. |
 | model_tables.c:295,416 (sprite) and model_tables.c:538 (square) | Identity and zero for sprites, Effect_square_matrix (E,F) for squares. D = floor(R P + T), no shift. | V = [D ± (r,r,0)] or E [D ± (r,r,0)] + F. Third input is center. Exception, other corners mix projected halves. |
-| model_tables.c:333,451 (line) | R,T, two stored endpoints without shift, third input unused for packet coordinates. | V = R P + T. Rule 2 for fixed endpoints with constant scale. Moving or differently scaled inputs are exceptions. |
+| model_tables.c:333,451 (line) | R,T, two stored endpoints without shift, third input unused for packet coordinates. | V = R P + T. Rule 2 at equal scale even for moving lines. Rule 3 on scale change. |
 | world_draw.c:1692 (radial center) | R,T, stored vector without shift. | V = R P + T. Exception, only anchors a hand-built screen mesh. |
 
 | Non-packet projection | Rotation, translation, scale and V | Use |

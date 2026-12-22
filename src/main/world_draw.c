@@ -800,6 +800,7 @@ void Tile_draw(u8 *src, SVECTOR *pos, u32 flags) {
         gte_ldv3(work->corner);
         work->corner[3].vy = y;
         gte_ld_wait();
+        PC_HOOK(interp_tile, src, corner, pos, flags, shift, 0, __LINE__);
         gte_rtpt();
         if (flags & 2) {
             work->corner[3].vx = x - work->corner[3].vx;
@@ -828,6 +829,7 @@ void Tile_draw(u8 *src, SVECTOR *pos, u32 flags) {
         } else {
             gte_ldv0(&work->corner[3]);
             gte_ld_wait();
+            PC_HOOK(interp_tile, src, corner, pos, flags, shift, 3, __LINE__);
             gte_rtps();
             work->colour = (face_flags & 0x3FFFFFF) | 0x2C000000;
             gte_swc2(14, &p->xy3, 0);
@@ -1056,6 +1058,7 @@ void Tile_draw_subdivided(u8 *src, SVECTOR *pos, u32 flags) {
         gte_ldv3(work->corner);
         work->corner[3].vy = y;
         gte_ld_wait();
+        PC_HOOK(interp_tile, src, corner, pos, flags, shift, 0, __LINE__);
         gte_rtpt();
         if (flags & 2) {
             work->corner[3].vx = x - work->corner[3].vx;
@@ -1089,6 +1092,7 @@ void Tile_draw_subdivided(u8 *src, SVECTOR *pos, u32 flags) {
         } else {
             gte_ldv0(&work->corner[3]);
             gte_ld_wait();
+            PC_HOOK(interp_tile, src, corner, pos, flags, shift, 3, __LINE__);
             gte_rtps();
             work->colour = (face_flags & 0x3FFFFFF) | 0x2C000000;
             gte_swc2(14, &p->xy3, 0);
@@ -1612,6 +1616,7 @@ void Scene_view_draw(s32 *focus, s32 dist, s32 yaw, s32 pitch) {
     /* the camera's rotation and translation, eight words */
     gte_ctc2_rt(MEMMAP_PTR(SCRATCHPAD(8)));
     gte_ctc2_tr(MEMMAP_PTR(SCRATCHPAD(8)));
+    PC_HOOK(interp_camera);
     pos.vx = *(u16 *)Player_work_pos; /* the player's position */
     pos.vy = *(u16 *)D_800B51C6;
     pos.vz = *(u16 *)D_800B51C8;
@@ -1678,6 +1683,7 @@ void Scene_draw_step(void) {
     *mode = D_800C0DE6[0];
     gte_ctc2_rt(MEMMAP_PTR(SCRATCHPAD(8)));
     gte_ctc2_tr(MEMMAP_PTR(SCRATCHPAD(8)));
+    PC_HOOK(interp_camera);
     Memory_copy_blocks32(D_80097C90, MEMMAP_PTR(SCRATCHPAD(0x1D0)), 1);
     Draw_timer_last[0] = VSync(1);
     if (*mode == 1) {
@@ -1929,6 +1935,7 @@ void Model_draw_entry_mode0(u8 *pair) {
         wk->v[2][2] = SHL(SB(z1, 0), sh) + oz;
         gte_ldv3(wk->v[0]);
         gte_ld_wait();
+        PC_HOOK(interp_tile, pair, rec, 0, 0, sh, 0, __LINE__);
         gte_rtpt();
         wk->v[3][0] = SHL(SB(z1, 1), sh) + ox;
         wk->v[3][1] = oy - SHL(UB(z1, 2), sh);
@@ -1950,6 +1957,7 @@ void Model_draw_entry_mode0(u8 *pair) {
         gte_lwc2(0, wk->v[3], 0);
         gte_lwc2(1, wk->v[3], 4);
         gte_ld_wait();
+        PC_HOOK(interp_tile, pair, rec, 0, 0, sh, 3, __LINE__);
         gte_rtps();
         wk->code = (fl & 0x2FFFFFF) | 0x2C000000;
         gte_swc2(14, p + 8, 0);
@@ -2450,6 +2458,7 @@ void Model_draw_entry_mode1(u32 *pair) {
         wk->v[2][2] = SHL(SB(z1, 0), sh) + oz;
         gte_ldv3(wk->v[0]);
         gte_ld_wait();
+        PC_HOOK(interp_tile, pair, rec, 0, 0, sh, 0, __LINE__);
         gte_rtpt();
         wk->v[3][0] = SHL(SB(z1, 1), sh) + ox;
         wk->v[3][1] = oy - SHL(UB(z1, 2), sh);
@@ -2471,6 +2480,7 @@ void Model_draw_entry_mode1(u32 *pair) {
         gte_lwc2(0, wk->v[3], 0);
         gte_lwc2(1, wk->v[3], 4);
         gte_ld_wait();
+        PC_HOOK(interp_tile, pair, rec, 0, 0, sh, 3, __LINE__);
         gte_rtps();
         wk->code = (fl & 0x2FFFFFF) | 0x2C000000;
         gte_swc2(14, p + 8, 0);
@@ -2782,6 +2792,7 @@ void Model_draw_entry_mode2(u8 *pair) {
         wk->v[2][2] = SHL(SB(z1, 0), sh) + oz;
         gte_ldv3(&wk->v);
         gte_ld_wait();
+        PC_HOOK(interp_tile, pair, rec, 0, 0, sh, 0, __LINE__);
         gte_rtpt();
         wk->v[3][0] = SHL(SB(z1, 1), sh) + ox;
         wk->v[3][1] = oy - SHL(UB(z1, 2), sh);
@@ -2803,6 +2814,7 @@ void Model_draw_entry_mode2(u8 *pair) {
         gte_lwc2(0, wk->v[3], 0);
         gte_lwc2(1, wk->v[3], 4);
         gte_ld_wait();
+        PC_HOOK(interp_tile, pair, rec, 0, 0, sh, 3, __LINE__);
         gte_rtps();
         wk->code = (fl & 0x2FFFFFF) | 0x2C000000;
         gte_swc2(14, p + 8, 0);
@@ -3335,6 +3347,7 @@ void Model_draw_entry_mode3(u8 *pair) {
         work->v[2][2] = SHL(SB(corner_or_sz1, 0), vertex_shift) + origin_z;
         gte_ldv3(work->v[0]);
         gte_ld_wait();
+        PC_HOOK(interp_tile, pair, face, 0, 0, vertex_shift, 0, __LINE__);
         gte_rtpt();
         work->v[3][0] = SHL(SB(corner_or_sz1, 1), vertex_shift) + origin_x;
         work->v[3][1] = origin_y - SHL(UB(corner_or_sz1, 2), vertex_shift);
@@ -3356,6 +3369,7 @@ void Model_draw_entry_mode3(u8 *pair) {
         gte_lwc2(0, work->v[3], 0);
         gte_lwc2(1, work->v[3], 4);
         gte_ld_wait();
+        PC_HOOK(interp_tile, pair, face, 0, 0, vertex_shift, 3, __LINE__);
         gte_rtps();
         work->code = (flags & 0x2FFFFFF) | 0x2C000000;
         gte_swc2(14, prim + 8, 0);

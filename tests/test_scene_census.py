@@ -27,17 +27,20 @@ def test_dispatch_and_skip():
 
 
 def endpoint(frame=10):
-    return f'\nLOAD 1\nRESULT 1 0\nend pass={frame} ' + ' '.join(k + '=1' for k in sorted(probe.REQUIRED))
+    return f'\nLOAD 1\nREQUEST 2\nRESULT 3 0\nend pass={frame} ' + ' '.join(k + '=1' for k in sorted(probe.REQUIRED))
 
 
 def test_findings():
     watch = endpoint()
     assert probe.evaluate(watch, endpoint(9), 'a').startswith('PASS approved pass')
+    for other in (watch, endpoint(11), watch.replace('LOAD 1', 'LOAD 0'),
+                  endpoint(9).replace('RESULT 3', 'RESULT 0')):
+        assert probe.evaluate(watch, other, 'a') == 'UNKNOWN native skip had no effect'
     for field in ('flags', 'save', 'x', 'request', 'zenny_check'):
         assert probe.compare(watch, watch.replace(field + '=1', field + '=2')).startswith('finding')
-    for missing in ('LOAD 1', 'items=1', 'end pass', 'RESULT 1'):
-        assert probe.evaluate(watch, watch.replace(missing, ''), 'a').startswith('UNKNOWN')
-    assert 'gate' in probe.evaluate(watch, watch.replace('RESULT 1', 'RESULT 0'), 'a')
+    for missing in ('LOAD 1', 'items=1', 'end pass', 'RESULT 3'):
+        assert probe.evaluate(watch, endpoint(9).replace(missing, ''), 'a').startswith('UNKNOWN')
+    assert 'gate' in probe.evaluate(watch, watch.replace('REQUEST 2', 'REQUEST 0'), 'a')
     assert 'held' in probe.evaluate(watch, watch, 'b')
 
 
@@ -52,7 +55,12 @@ def test_pacing():
 def test_decisions():
     assert 'not run' in census.disposition(None)
     row = dict(choice=False, a='PASS approved pass', b='not run')
+    assert census.disposition(row).startswith('UNKNOWN')
+    row['gate'] = [2, 3]
     assert census.disposition(row).startswith("game's own path")
+    noop = dict(row, a='PASS approved -', b='PASS approved pass')
+    assert census.disposition(noop).startswith('UNKNOWN · A UNKNOWN native skip had no effect')
+    assert census.disposition(noop, paced=True).startswith('run fast')
     row['choice'] = True
     assert census.disposition(row).startswith('UNKNOWN')
     row.update(choice=False, a='finding flags', b='PASS approved pass')

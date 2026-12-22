@@ -87,6 +87,7 @@ void pc_kernel_undeliver_internal(u32 desc, u32 spec);
  * comparison excludes), and pc_kernel_init leaves it alone (a program start does not reseed the BIOS either). */
 #define PC_RAND_SEED_INITIAL 0x00AFB97Fu
 int psyq_rand(void);
+u32 pc_rand_state(void);
 void psyq_srand(u32 seed);
 /* How many times psyq_rand has been called since the program started (the Jev state line's `rand_calls`; redux/jev_probe.lua counts the entries of
  * main's `rand` wrapper the same way). Wraps at 2^32; srand does not reset it. */

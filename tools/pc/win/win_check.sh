@@ -11,7 +11,11 @@
 # 3. ninja -f build/win/build.ninja: the cross-built libchdr and SDL3, the archives, the generators (syms.ld, the closure: no Linux PC
 #    build needed) and every Windows program; ninja skips whatever is up to date. Nice 19, at most $PC_JOBS (default 16) jobs.
 # Without --build (`make win-check`) it then checks that every program of the build's `all` target is a PE x86-64 image (MinGW's
-# objdump) and prints one line `win-check: PASS (N programs: ...)` or `win-check: FAIL (...)`. Nothing runs on Windows: that is
+# objdump), that it imports only DLLs every Windows has (`system_dlls`; vulkan-1.dll is opened at run time, never imported: a PC
+# without Vulkan must start the program too, m7-winvk20a), that no DLL lies beside a program, that the release program is in the
+# target and that no program is cut short (dist.py --check-whole). A listing, a table or a folder that cannot be read is a FAIL
+# that names it, never an empty answer (m7-winvk20afix1). It prints one line
+# `win-check: PASS (N programs: ...)` or `win-check: FAIL (...)`. Nothing runs on Windows: that is
 # `make win-run` (tools/pc/win/run_remote.py). Exit 0 pass, 1 a failed step, 2 a missing toolchain or input.
 set -uo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd -P)"
@@ -33,9 +37,9 @@ if [[ ! -x "${tc}gcc" ]]; then
   exit 2
 fi
 for need in build/us/main.elf objdiff.json; do
-  [[ -f $need ]] || { echo "$tag: FAIL ($need missing: run \`make\` first)"; exit 2; }
+  [[ -s $need ]] || { echo "$tag: FAIL ($need missing or empty: run \`make\` first)"; exit 2; }
 done
-[[ -f bin/.sdl3-src.sha256 ]] || { echo "$tag: FAIL (no SDL3 source: run \`make tools\` first)"; exit 2; }
+[[ -s bin/.sdl3-src.sha256 ]] || { echo "$tag: FAIL (no SDL3 source: run \`make tools\` first)"; exit 2; }
 if [[ -z ${MML_WIN_REPO_ROOT:-} && -n ${MML_WIN_DIR:-} ]]; then
   [[ $MML_WIN_DIR =~ ^[A-Za-z]:\\[A-Za-z0-9_\\.-]*$ ]] || { echo "$tag: FAIL (WIN_DIR must be a plain drive path such as C:\\MML1\\mml, got $MML_WIN_DIR)"; exit 2; }
   MML_WIN_REPO_ROOT=${MML_WIN_DIR//\\//}
@@ -44,15 +48,54 @@ fi
   || { echo "$tag: FAIL (configure_win.py)"; exit 1; }
 nice -n 19 ninja -f build/win/build.ninja -j"$jobs" || { echo "$tag: FAIL (ninja -f build/win/build.ninja)"; exit 1; }
 ((build_only)) && exit 0
-mapfile -t progs < <(ninja -f build/win/build.ninja -t query all | awk '/^  input:/ {f = 1; next} /^  outputs:/ {f = 0} f {print $1}')
+# No `<<<` and no `< <(...)` below: a here-string that cannot be written (a full /tmp) skips its loop, and a process substitution
+# loses the exit status. Each answer goes into a variable, its status is looked at, and the loops split it at the newlines.
+set -f
+IFS=$'\n'
+query=$(ninja -f build/win/build.ninja -t query all) || { echo "win-check: FAIL (ninja cannot list the build's all target)"; exit 1; }
+# ninja ends a target's inputs with an `outputs:` line: without it the list is cut short
+list=$(printf '%s\n' "$query" | awk '/^  input:/ {f = 1; next} /^  outputs:/ {f = 0; whole = 1} f {print $1} END {exit !whole}') \
+  || { echo "win-check: FAIL (the list of the build's all target is not whole)"; exit 1; }
+progs=($list)
 [[ ${#progs[@]} -gt 0 ]] || { echo "win-check: FAIL (the build's all target lists no programs)"; exit 1; }
+system_dlls=' advapi32 dbghelp gdi32 imm32 kernel32 msvcrt ole32 oleaut32 setupapi shell32 user32 version winmm '
 bad=()
+imports=()
+beside=()
 for p in "${progs[@]}"; do
-  "${tc}objdump" -f "$p" 2>/dev/null | grep -q 'file format pei-x86-64' || bad+=("$p")
+  format=$("${tc}objdump" -f "$p" 2>/dev/null) && [[ $format == *'file format pei-x86-64'* ]] || { bad+=("$p"); continue; }
+  # every program imports at least kernel32: a list without it is one that objdump could not read, not a clean program
+  # (and a warning of objdump's is a list that may have stopped early)
+  warned=$("${tc}objdump" -p "$p" 2>&1 >/dev/null) && [[ -z $warned ]] || { imports+=("${p##*/}: no import table read"); continue; }
+  dlls=$("${tc}objdump" -p "$p" 2>/dev/null | awk '/^[[:space:]]*DLL Name:/ {sub(/^[^:]*:[[:space:]]*/, ""); sub(/\r$/, ""); print tolower($0)}') \
+    && [[ $'\n'$dlls$'\n' == *$'\nkernel32.dll\n'* ]] || { imports+=("${p##*/}: no import table read"); continue; }
+  for dll in $dlls; do
+    [[ $system_dlls == *" ${dll%.dll} "* ]] || imports+=("${p##*/}: $dll")
+  done
+  # the whole folder is listed, and the program must be in the list: no DLL in a list that is empty or cut short says nothing
+  [[ $p == */* ]] && dir=${p%/*} || dir=.
+  files=$(find "$dir/" -mindepth 1 -maxdepth 1 -printf '%f\n' 2>/dev/null) && [[ $'\n'$files$'\n' == *$'\n'"${p##*/}"$'\n'* ]] \
+    || { echo "win-check: FAIL (cannot list the folder $dir)"; exit 1; }
+  for file in $files; do
+    [[ ${file,,} != *.dll || " ${beside[*]} " == *"$dir/$file"* ]] || beside+=("$dir/$file")
+  done
 done
-names=$(printf '%s\n' "${progs[@]##*/}" | paste -sd' ')
+IFS=' '
 if [[ ${#bad[@]} -gt 0 ]]; then
   echo "win-check: FAIL (not a PE x86-64 image: ${bad[*]})"
   exit 1
 fi
-echo "win-check: PASS (${#progs[@]} programs: $names)"
+if [[ ${#imports[@]} -gt 0 ]]; then
+  list=$(printf '%s; ' "${imports[@]}")
+  echo "win-check: FAIL (imports outside the DLLs every Windows has: ${list%; })"
+  exit 1
+fi
+if [[ ${#beside[@]} -gt 0 ]]; then
+  echo "win-check: FAIL (a DLL beside the programs: ${beside[*]})"
+  exit 1
+fi
+# the release program must be among them, and no program may be cut short (objdump reads only the headers)
+[[ " ${progs[*]} " == *' build/win/release/pc_game.exe '* ]] || { echo "win-check: FAIL (build/win/release/pc_game.exe is not in the build's all target)"; exit 1; }
+whole=$("$py" tools/pc/dist.py --check-whole "${progs[@]}" 2>&1) || { echo "win-check: FAIL (a program is not whole: ${whole##*$'\n'})"; exit 1; }
+names=("${progs[@]##*/}")
+echo "win-check: PASS (${#progs[@]} programs: ${names[*]})"

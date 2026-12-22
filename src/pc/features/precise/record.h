@@ -9,16 +9,19 @@ typedef struct {
     double x, y, view[3];
     uint32_t transform[8];
     uint32_t screen;
+    int16_t input[3];
+    uint32_t number, projection; /* one-based within one history pass, zero on overflow */
 } PcVertex;
 
 void pc_precise_enable(int on);
 void pc_precise_clear(void);
+void pc_precise_begin_history(void);
 /* Copy out only on a current address AND packed-word match. */
 int pc_precise_lookup(const void *address, uint32_t screen, PcVertex *out);
 
 extern int pc_precise_enabled;
 void pc_hook_precise_project(const int64_t view[3], int64_t scale, int32_t ir1, int32_t ir2,
-                             const uint32_t ctrl[32], uint32_t screen);
+                             const uint32_t ctrl[32], uint32_t screen, const int64_t input[3], int normal);
 void pc_hook_precise_write(unsigned reg);
 void pc_hook_precise_store(unsigned reg, const void *address, uint32_t word);
 #endif

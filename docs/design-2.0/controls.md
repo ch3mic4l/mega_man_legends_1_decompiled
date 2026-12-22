@@ -9,9 +9,10 @@ answers: [README](README.md); the skip study's input facts: [cutscene-skip.md](c
 1. **The game reads a digital pad only.** There is no analog value anywhere in its input: turning, aiming up and down and
    walking are all buttons, with a speed that ramps up while a button is held. Mouse and right-stick aim therefore cannot be
    "passed through"; they need a few `PC_HOOK()` sites that set Mega Man's heading and aim pitch directly.
-2. **Mega Man stops while he shoots** because the action choosers skip every movement starter while a fire button is held or
-   a weapon action runs, and the buster's own step then owns his forward speed (recoil only). Run-and-shoot means letting
-   the movement starters run during a buster shot and not letting the shot overwrite the speed.
+2. **Buster movement depends on direction and action.** A forward or sideways run already continues at full speed.
+   Firing delays a start from rest, interrupts walking and ends a backward run. While turning on the spot, firing
+   also delays backing away or starting a walk. With run-and-shoot on, you can move straight out of that turn
+   while firing the buster. Holding aim still plants your feet. Row 1 fires the buster. Row 0 kicks.
 3. **Recommended:** option B below: a 2.0 control scheme with mouse / right-stick turning and aim pitch through hooks on the
    pad-input path only, the shot pitch taken from the 2.0 aim, run-and-shoot for the buster first, and one "OK" binding
    that the skip prompt and text mashing ask for. About 18 to 25 coder-days, after the 1.0 tag.
@@ -56,9 +57,9 @@ answers: [README](README.md); the skip study's input facts: [cutscene-skip.md](c
 | Claim | Where | Read as |
 |---|---|---|
 | **From standing:** `Actor_action_choose_idle` tests `Actor_test_held_weapon_request(rec) != 0 \|\| ...` first; with a fire button held (Square or Triangle, for a weapon whose row byte 0 is zero) the whole chain of move starters (`Actor_try_move_forward/left/right/back`) is skipped, and the walk starters behind it run only while no weapon action is active (+0x174 & 0xC0 zero). | `src/main/game_8003BE40.c:2103`, `:2124` to `:2133`, `:3088` | C |
-| **While moving:** `Actor_action_choose_by_facing` (the walk/run step) leaves the movement for its facings 1 and 3 when a fire button is held (`break` at `:2260`, `:2341`); for facing 2 a new fire press only records the request (`:2298`). Each `break` ends in the shared tail, which only raises the step delay +0xA to 5: no move starts. | `src/main/game_8003BE40.c:2225` to `:2378` | C |
+| **While running:** the forward and side choosers accept the moving buster request. Facing 2 queues a new press for idle, interrupting backward movement. | `Actor_action_choose_by_facing` in `src/main/actor_actions.c` | C and New Game movement traces |
 | Per weapon, two bytes of its 12-byte row (`D_80089A84` + 5 and + 6) also block the idle starters and turning while that weapon's action runs. | `src/main/game_8003BE40.c:3100`, `:3114` | C |
-| **During the shot:** `Weapon_step_normal_attack` for weapon row 0 writes the forward speed +0x44 every pass: a recoil push of -0x300 on the shot, easing back to 0 by 0x80 a pass, and moves Mega Man by it (`Actor_move_local`); the stage-set Game_work +0x83 mode zeroes it instead. So even if a move had started, the shot overwrites its speed. | `src/main/game_800426F8.c:288`, `:347` to `:360` | C |
+| **During the kick:** row 0 consumes the hit impulse at +0x198 and writes speed +0x44. Row 1 never enters this branch. Row +7 selects effect 128 (kick) or 129 (homing projectile), respectively. | `Weapon_step_normal_attack` in `src/main/weapon_attacks.c`, `Player_start_hit_effect` in `src/main/nearobj_slots.c` | C and linked weapon rows |
 | The record has two animation channels (body +0xAC and weapon +0x104); while a weapon action runs, the weapon channel keeps its own animation. Whether the weapon animation can be shown over the legs of a run was **not checked** (it decides how run-and-shoot looks). | `src/main/game_8003BE40.c:259` to `:282`; `src/main/game_800426F8.c:369` | C; look: gap |
 
 ### Hooks today
@@ -134,11 +135,13 @@ All options share one input layer in `src/pc/`; they differ in how far into the 
   3. `manual_aim`, in `Actor_manual_aim_requested` (`src/main/game_8003BE40.c:1984`): in the 2.0 scheme answers "manual"
      unless the lock-on binding is held. (Game_work +0x56 does the same for the whole game, but it is saved state; the
      hook leaves it alone.)
-  4. Run-and-shoot (its own option): `fire_blocks_move` at the two tests of `Actor_test_held_weapon_request` that end
-     movement (`:2124`, `:2260`, `:2341`) and the facing-2 fire press (`:2298`): answers "does not block" for the buster;
-     and `shot_moves` at `src/main/game_800426F8.c:347`: skips the buster's recoil write of +0x44 while Mega Man is moving.
-     First version: the buster (weapon row 0) only; special weapons keep stopping him (their lunges and recoils are moves
-     of their own).
+  4. Run-and-shoot is independent and off by default. With it on, the row 1 buster adds shots to the same
+     ground movement as the identical input without fire. Both action handlers see the original movement
+     inputs during movement with buster requests and shots hidden, so each chooser retains its own direction priority.
+     A stationary shot keeps its original stance. During movement the interact button works mid-shot just as it does without fire.
+     Holding aim plants the feet for the aiming stance. A fresh jump press keeps the original takeoff
+     rules, but a jump button still held after landing is no new press. Airborne shots keep the original
+     air and landing physics. Specials and the row 0 kick retain their own attack movement and recoil.
 - **Who owns the pitch (review carry, m7-design2ctl1 #1).** The first draft wrote the mouse pitch to +0x108 in hook 1.
   That does not hold: the aim step runs after hook 1 in the same pass and owns that field. Read in C,
   `src/main/game_8003BE40.c`:

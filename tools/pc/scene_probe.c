@@ -12,7 +12,10 @@ extern int __real_Scene_check_skip_request(void);
 extern void pc_jev_state_text(char *, size_t), pc_ramhash_ram(unsigned *);
 extern void Save_image_build(void);
 
-static unsigned pass, target, stage, mode, area, taken, pressed;
+static unsigned pass, target, stage, mode, area, requested, accepted, pressed;
+static const char *watch;
+static size_t watch_len;
+static char phases[4 * 18001 + 1];
 static char arm;
 static byte *const scene = D_800C4C48;
 static int active, loaded, ended;
@@ -28,7 +31,8 @@ static void capture(void) {
     unsigned pages[512];
     pc_jev_state_text(text, sizeof text);
     pc_ramhash_ram(pages);
-    printf("RESULT %u %u\n", taken, pressed);
+    if (arm == 'w') printf("\nPHASE %s\n", phases);
+    printf("\nREQUEST %u\nRESULT %u %u\n", requested, accepted, pressed);
     printf("end pass=%u %s playtime=%u zenny_check=%u request=%u", pass, text,
            hash(Game_work + 12, 4), hash(Game_work + 28, 4), hash(Stage_request, 0x1a));
     if (arm == 'p' || arm == 'u') {
@@ -70,11 +74,28 @@ void __wrap_pc_hook_frame(void) {
         if (now != (int)mode || st != (int)stage) _Exit(3);
         active = 1;
         area = Game_work[0x51];
+        if (arm == 'a') {
+            watch = getenv("SCENE_PHASE");
+            if (!watch) _Exit(2);
+            watch_len = strlen(watch);
+        }
     }
     if (active && choice) {
         puts("CHOICE STOP");
         fflush(stdout);
         _Exit(4);
+    }
+    if (active) {
+        /* Compare state/sub at the same loop top. A transient latch (1a/46
+         * f0A) can be overwritten during setup and is not acceptance. */
+        static const char hex[] = "0123456789abcdef";
+        char phase[] = {hex[scene[4] >> 4], hex[scene[4] & 15],
+                        hex[scene[5] >> 4], hex[scene[5] & 15]};
+        size_t offset = 4 * (pass - target);
+        if (arm == 'w' && now == (int)mode && offset + 4 < sizeof phases)
+            memcpy(phases + offset, phase, 4);
+        if (requested && !accepted && offset + 4 <= watch_len &&
+            (now != (int)mode || memcmp(phase, watch + offset, 4))) accepted = pass;
     }
     if (active && now != (int)mode) {
         active = 0;
@@ -87,15 +108,39 @@ void __wrap_pc_hook_frame(void) {
             printf("\nLOAD %d\n", loaded);
             capture();
         }
-        if (pass - target > 18000) _Exit(5);
+        if (pass - target > 18000) {
+            fprintf(stderr, "\nTIMEOUT %u %d %d %d\n", pressed, now, scene[4], scene[5]);
+            _Exit(5);
+        }
     }
     __real_pc_hook_frame();
+}
+
+/* Moji_run_windows and Moji_cmd_9F_wait_button, include/mojislot.h.
+ * Wait out printing and the minimum delay. Never answer a question. */
+static int needs_button(void) {
+    extern byte Moji_work[], ps1ram[];
+    int waiting = 0;
+    for (int i = 0; i < 5; i++) {
+        byte *slot = Moji_work + i * 0xc4;
+        unsigned flags, pos;
+        short count;
+        memcpy(&flags, slot, 4);
+        if (!(flags & 0x80000000u)) continue;
+        if (flags & 0x800) return 0;
+        memcpy(&count, slot + 4, 2);
+        memcpy(&pos, slot + 0x6c, 4);
+        if ((flags & 0x01040000) == 0x01000000 && count <= 0 &&
+            ps1ram[pos & 0x1fffff] == 0x9f) waiting = 1;
+    }
+    return waiting;
 }
 
 void __wrap_pc_hook_pads_update(void) {
     __real_pc_hook_pads_update();
     if (active || ended) {
         unsigned buttons = active && arm == 'b' ? 0x5000 : 0;
+        if ((arm == 'w' || arm == 'a' || (ended && arm == 'b')) && needs_button()) buttons = 0x4000;
         if (buttons) pressed++;
         Pad_state_port1[2] = (byte)~buttons;
         Pad_state_port1[3] = (byte)~(buttons >> 8);
@@ -103,8 +148,8 @@ void __wrap_pc_hook_pads_update(void) {
 }
 
 int __wrap_Scene_check_skip_request(void) {
-    if (active && arm == 'a' && !taken && scene[0] && scene[1] == mode) {
-        taken = pass;
+    if (active && arm == 'a' && !accepted && scene[0] && scene[1] == mode) {
+        if (!requested) requested = pass;
         return 1;
     }
     return __real_Scene_check_skip_request();

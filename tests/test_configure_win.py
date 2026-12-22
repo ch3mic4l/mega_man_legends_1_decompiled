@@ -92,3 +92,21 @@ def test_the_windows_programs_take_utf8_paths():
     for target in ("pc_game.exe: linkxx ", "release/pc_game.exe: linkxx_release ", "pc_winpathstest.exe: link_winpaths "):
         link = text.split(f"build build/win/{target}", 1)[1].split("\nbuild ", 1)[0]
         assert "build/win/obj/gen/pc_game_rc.o" in link.split("|", 1)[0], target
+
+
+def test_vulkan_only_when_asked_for(monkeypatch):
+    """m7-winvk20a: MML_VK=1 compiles the renderer in, adds the presenter's test program to `all` and the stand-in loaders to `vktest`
+    only; no link names a Vulkan library, and without MML_VK nothing of it is in the build."""
+    monkeypatch.setattr(configure_win.cp, "vk_build", lambda root: None)
+    text = ninja_text()
+    assert "MML_VK" not in text and "vktest" not in text and "pc_vkpresenttest" not in text
+    monkeypatch.setattr(configure_win.cp, "vk_build", lambda root: {"sdk": "/sdk", "glslang": "/sdk/bin/glslang"})
+    text = ninja_text()
+    for name in ("vk_device", "present"):
+        flags = text.split(f"build build/win/obj/src/pc/gpu/vk/{name}.o: cc ", 1)[1].split("\nbuild ", 1)[0]
+        assert "-DMML_VK" in flags and "-isystem /sdk/include" in flags, name
+    programs = text.split("build all: phony ", 1)[1].split("\n", 1)[0].split()
+    assert "build/win/pc_vkpresenttest.exe" in programs and not [p for p in programs if p.endswith(".dll")]
+    assert "build vktest: phony build/win/vktest/fakevk.dll build/win/vktest/fakevk_noentry.dll" in text
+    assert "defs = -DNO_ENTRY" in text.split("build build/win/vktest/fakevk_noentry.dll: link_dll tests/vk_fake_loader.c", 1)[1].split("\nbuild ", 1)[0]
+    assert "-lvulkan" not in text and "vulkan-1" not in text
