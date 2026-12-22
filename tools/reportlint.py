@@ -58,6 +58,12 @@ code present (HOW_TO_CLEAR: U1, S1, T1, C1, O4, E1, H1, X1 first, m7-slpre1; the
                         the function inventory under a heading with those words), in the report and in every doc the review range
                         changed (m7-bytepair1 r1: rollups that no longer summed; m7-retry33a r1: 20 / 11 / 10 against tables of 19 / 12 / 9).
 
+  [Z8] evidence rows    RUN/PASS cite an ended job followed by double-quoted log text (12+ characters, entry and exit
+                        for situations), or in a contract matrix a file.py::test_name or picture. PASS needs done/0.
+                        RUN must disclose failure. READ cites file:line at Tested. Reasoned NOT RUN, unrecognised rows,
+                        unavailable records/logs and missing clients are unchecked. Unknown IDs are findings.
+                        Findings block unless another row is proven or a missing client prevents verification.
+
   [Y1] range field      --pre-review only (m7-retrotool33; retro 2026-12-17 #2): a report that lists commits (a list item or
                         table row that starts with a commit sha, or any sha line under a heading with the word `commit`;
                         letter-only and digit-only abbreviations count there: listed_commits) holds a
@@ -220,6 +226,7 @@ import itertools
 import json
 import os
 import re
+import shutil
 import shlex
 import subprocess
 import sys
@@ -4428,6 +4435,15 @@ def report_lines(text):
     return lines[:-1] if lines and lines[-1] == "" else lines
 
 
+def evidence_job(jid):
+    """A successful JSON null means the scheduler has no such job."""
+    try:
+        record = json.loads(checksummary.mjs_out("status", jid, "--json") or "")
+    except ValueError:
+        return None
+    return rowproof.UNKNOWN_JOB if record is None else record
+
+
 def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, infos=None, unchecked_evidence=(),
               pre_review=False):
     """-> [(rule, line number, text)] findings; NOTES, a list when given, gets the unchecked claims ([U1]/[U2]) as the same
@@ -4489,12 +4505,20 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
         p = pathroot.expand(path)
         return p.is_file() if p.is_absolute() else bool(tree and (Path(tree) / p).is_file())
 
-    errors, gaps, verified = rowproof.check(lines, brief, source, picture, checksummary.mjs_job,
-                                           lambda jid: checksummary.mjs_out("logs", jid))
+    absent = ([], [])
+    reader = evidence_job if shutil.which(checksummary.mjs_client()[0]) else None
+    errors, gaps, verified = rowproof.check(lines, brief, source, picture, reader,
+                                           lambda jid: checksummary.mjs_out("logs", jid), absent=absent)
+    if errors or gaps or verified or any(absent):
+        infos.append(f"[Z8] rows={verified + len(errors) + len(gaps)} proven={verified} "
+                     f"findings={len(errors)} could not look={len(gaps)}")
+    defer = verified or any(reason == rowproof.NO_CLIENT for _, reason in gaps)
+    errors.extend(absent[0])
+    gaps.extend(absent[1])
     for n, reason in gaps:
-        notes.append(("Z8", n, reason))
+        notes.append(("Z8", n, f"could not look: {reason}"))
     for n, reason in errors:
-        if verified:
+        if defer:
             infos.append(f"[Z8] class=docs evidence-only line {n}: {reason}")
         else:
             out.append(("Z8", n, f"no verified row: {reason}"))
