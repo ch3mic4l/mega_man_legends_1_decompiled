@@ -60,3 +60,16 @@ routes:
         why: the support car's screen opens with a loading screen that waits for the second of the two picture buffers (Load_screen_begin_step), so
           with other loads before it the game runs a pass more or less first; the player's standing animation, rand() and the walk of the people
           outside are a step further, then all stand. cd:11+1401, the screen's first pass, compares them all
+  field:
+    what: Continue, a run while firing, START and its sixth row (a save there with Save anywhere on), a step
+    press: config/pc_options_field.press
+    frames: 5800
+    marks: ["cd:9+1340 title=5", "cd:11+90 area=1 x=1055", "cd:11+215 area=1 gmode=3", "cd:12+250 start=1", "cd:12+3400 gmode=3 area=1"]
+    card_files: 2
+  again:
+    what: in the same home after `field`, Continue from the file that only Save anywhere wrote (empty without it)
+    press: config/pc_options_again.press
+    frames: 2700
+    marks: ["cd:9+790 title=4", "cd:9+1340 title=5"]
+    after: field
+    card_files: 2

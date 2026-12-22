@@ -1,6 +1,0 @@
-# What the wrong options of optionpairs_mutant.c claim to be (tools/pc/optionpairs.py --mutant lays them over the real entries).
-version: 1
-options:
-  game.mash_text: {kind: draws only, why: wrong - it changes one byte of the game}
-  game.save_anywhere: {kind: changes time, why: wrong - together with skip_cutscenes it changes one byte}
-  game.skip_cutscenes: {kind: changes time, why: wrong - together with save_anywhere it changes one byte}

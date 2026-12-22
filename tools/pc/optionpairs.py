@@ -31,6 +31,7 @@ from concurrent.futures import ThreadPoolExecutor
 import configparser
 import gzip
 import hashlib
+import importlib.util
 import itertools
 import json
 import os
@@ -53,7 +54,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pressscript  # noqa: E402
 
 CHECKS = ROOT / "src/pc/features/options/option_checks.yaml"
-MUTANT_CHECKS = ROOT / "tests/data/optionpairs_mutant.yaml"
 ROUTES = ROOT / "config/pc_options_routes.yaml"
 KINDS = ("draws only", "changes time", "changes play")   # from the strongest promise to the weakest
 SEED = 20
@@ -66,6 +66,22 @@ HEARD = 64          # a sample louder than this (of 32768) in the second before 
 GAME_CLOCK = range(0xC, 0x10)       # Game_play_frames, which the recorder leaves out of the `game` hash too
 MOMENT = re.compile(r"cd:(\d+)\+(\d+)")
 MARK = re.compile(r"(cd:\d+\+\d+)((?: \w+=-?\w+)*)")
+# What a record holds, written down here and not taken from what arrives: the fields of a pass line in the recorder's order, each with its form
+# (the recorder's own, then those of pc_jev_state_text), and the bytes of the two records at a mark. Anything else is a GAP.
+NUMBER, COUNT, BIT, HASH = r"-?\d+", r"\d+", "[01]", "[0-9a-f]{16}"
+ACTOR = r"[fb]\d+(?::-?\d+){7}:[01]"
+FIELDS = {
+    **dict.fromkeys(("pass", "vblank", "cd", "since"), COUNT),
+    **dict.fromkeys(("ram", "pad", "flags", "pieces", "player", "game", "pictures"), HASH),
+    "start": COUNT, "foes": f"(?:{ACTOR}(?:,{ACTOR})*)?",
+    "stage": NUMBER, "win": COUNT, **dict.fromkeys(("x", "y", "z", "yaw", "hp", "gmode", "mode", "msg", "ask", "sel"), NUMBER), "txt": COUNT,
+    **dict.fromkeys(("stun", "lock", "fire"), BIT), "rand_calls": COUNT,
+    **dict.fromkeys(("chapter", "pending_chapter", "area", "step", "title"), NUMBER),
+    **dict.fromkeys(("flag1a", "flag0", "flag4", "flag605", "flag606", "flag608", "flag609", "flag7e1", "flag21", "flag44", "flag53", "flag534",
+                     "flag535", "flag536", "flag49", "flag607", "flag2a", "flag44b", "flag563", "flag4c8"), BIT),
+    "wsel": NUMBER, "flag604": BIT, "flag521": BIT, "jump": BIT}
+PASS_LINE = re.compile("P " + " ".join(f"{name}=({form})" for name, form in FIELDS.items()))
+BYTES = {"player": 0x5F4, "game": 0x210}
 PART = re.compile(r"(player|game)\+0x([0-9A-F]+)\.\.0x([0-9A-F]+)")
 
 
@@ -100,21 +116,40 @@ def load_yaml(path, top):
 
 
 def load_checks(path=CHECKS, root=ROOT):
-    """{key: {kind, why, tests, same}} of the checks file; `same`: {value: why the test's runs must show no difference from the default}."""
+    """{key: {kind, why, used, switch, same}} of the checks file; `same`: {value: why the test's runs must show no difference from the default};
+    `used`: {route: {from, test or marks, twin, with, leaves}}, where an option that changes play acts; `switch`: {value: the program's own switch}."""
     out = load_yaml(path, ["options"])["options"]
     for key, e in (out or {}).items():
-        if not isinstance(e, dict) or not set(e) <= {"kind", "why", "tests", "same"} or e.get("kind") not in KINDS or not str(e.get("why") or "").strip():
+        if not isinstance(e, dict) or not set(e) <= {"kind", "why", "used", "switch", "same"} or e.get("kind") not in KINDS or not str(e.get("why") or "").strip():
             raise SetupError(f"{path}: {key}: want a kind of {KINDS} and a why")
-        if (e["kind"] == "changes play") != bool(e.get("tests")):
-            raise SetupError(f"{path}: {key}: tests belong to `changes play`, and it needs them")
+        if "used" in e and (e["kind"] != "changes play" or not isinstance(e["used"], dict) or not e["used"]):
+            raise SetupError(f"{path}: {key}: used: routes of a `changes play` option")
+        switch = e.get("switch", {"-": "--x"})
+        if not isinstance(switch, dict) or not switch or not all(isinstance(v, str) and re.fullmatch(r"--[a-z0-9-]+", str(w)) for v, w in switch.items()):
+            raise SetupError(f"{path}: {key}: switch: want VALUE: --SWITCH")
         same = e.get("same", {"-": "-"})
         if not isinstance(same, dict) or not same or not all(isinstance(t, str) and t.strip() for kv in same.items() for t in kv):
             raise SetupError(f"{path}: {key}: same: want VALUE: why, both as text")
-        for test in e.get("tests") or []:
-            file, _, name = test.partition("::")
-            if not name or not (root / file).is_file() or not re.search(rf"^def {re.escape(name)}\(", (root / file).read_text(), re.M):
-                raise SetupError(f"{path}: {key}: no such test: {test}")
+        for route, use in e.get("used", {}).items():
+            if (not isinstance(use, dict) or not set(use) <= {"from", "test", "marks", "twin", "with", "leaves"} or ("test" in use) == ("marks" in use)
+                    or not MOMENT.fullmatch(str(use.get("from"))) or not str(use.get("test", use.get("marks")) or "").strip()
+                    or not isinstance(use.get("with", []), list) or not isinstance(use.get("leaves", {}), dict)
+                    or not all(re.fullmatch(r"\w+", str(f)) and str(w or "").strip() for f, w in use.get("leaves", {}).items())
+                    or ("leaves" in use and "marks" not in use) or use.get("twin", "SQUARE") not in pressscript.BUTTONS):
+                raise SetupError(f"{path}: {key}: used: {route}: want from: cd:N+K, and test: FILE::NAME or marks: why (leaves: {{field: why}}); "
+                                 "twin: a button and with: [options] if needed")
+            file, _, name = use.get("test", "").partition("::")
+            if "test" in use and (not (root / file).is_file() or not re.search(rf"^def {re.escape(name)}\(case\):", (root / file).read_text(), re.M)):
+                raise SetupError(f"{path}: {key}: no such test of a row: {use['test']}")
     return out or {}
+
+
+def check_used(checks, routes, path=CHECKS):
+    """`used` names routes there are, and options there are; a route that goes on from another one has no twin."""
+    for key, e in checks.items():
+        for name, use in e.get("used", {}).items():
+            if name not in routes or not set(use.get("with", [])) <= set(checks) - {key} or ("twin" in use and routes[name].get("after")):
+                raise SetupError(f"{path}: {key}: used: {name}: no such route or option, or a twin on a route that goes on from another")
 
 
 def split_mark(mark):
@@ -335,21 +370,11 @@ def link(build, out, mutant=False):
         raise SetupError(f"{graph}: not the link command this tool knows")
     args[args.index("-o") + 1] = str(out / "pc_game")
     first = [compiled("tools/pc/optionpairs_observer.c")]
-    if mutant:      # two rows of the table that have no feature yet become the wrong options
-        table = OPTION_TABLE.read_text()
-        table = table.replace('#include "option_table.h"', f'#include "{ROOT}/src/pc/features/options/option_table.h"')
-        for row in MUTANTS:
-            table, n = re.subn(rf"(\[{row}\] = \{{.*?\.built = )PC_OPTION_LATER", r"\g<1>1", table, count=1, flags=re.S)
-            if n != 1:
-                raise SetupError(f"--mutant: no row {row} to build")
-        (out / "option_table.c").write_text(table)
-        first += [compiled("tests/data/optionpairs_mutant.c"), compiled(out / "option_table.c")]
+    if mutant:
+        first.append(compiled("tests/data/optionpairs_mutant.c"))
     at = args.index("-o") + 2
     subprocess.run([*args[:at], *first, *args[at:], *(f"-Wl,--wrap={w}" for w in WRAPS)], cwd=ROOT, check=True)
     return out / "pc_game"
-
-
-MUTANTS = ("PC_OPT_SAVE_ANYWHERE", "PC_OPT_SKIP_CUTSCENES", "PC_OPT_MASH_TEXT")
 
 
 def files_of(home):
@@ -363,8 +388,20 @@ def sections(path):
     return {s: dict(ini[s]) for s in ini.sections()}
 
 
-def parse_record(text):
-    """(options {key: (stored, used)}, passes [{field: value}], end {passes, presents, pictures}) of a recorder file; ValueError when it is not whole."""
+def wrong_fields(line):
+    """Why a pass line is not one: what is missing, unknown, twice, out of order or of another form than FIELDS says."""
+    cells = [f.partition("=") for f in line.split(" ")[1:]]
+    names = [name for name, _, _ in cells]
+    out = [f"{what}: {', '.join(found)}" for what, found in (
+        ("missing", [n for n in FIELDS if n not in names]), ("unknown", [n or "(empty)" for n in names if n not in FIELDS]),
+        ("twice", sorted({n for n in names if names.count(n) > 1})),
+        ("not of its form", [f"{n}={v[:40]}" for n, _, v in cells if n in FIELDS and not re.fullmatch(FIELDS[n], v)])) if found]
+    return "; ".join(out) or "the fields are in another order"
+
+
+def parse_record(text, keys, marks):
+    """(options {key: (stored, used)}, passes [{field: value}], end {passes, presents, pictures, hash, parts}) of a recorder file; ValueError when it
+    is not whole: `keys` are the options it has to name, `marks` the moments at which it has to hold the two records' bytes, if it came there."""
     options, passes, end, parts = {}, [], None, {}
     for line in text.splitlines():
         kind, _, rest = line.partition(" ")
@@ -372,30 +409,54 @@ def parse_record(text):
             raise ValueError("a line after the end")
         if kind == "O" and not passes and len(rest.split()) == 3:
             key, stored, used = rest.split()
+            if key in options or key not in keys:
+                raise ValueError(f"the option {key} is {'named twice' if key in options else 'not one of the program'}")
             options[key] = (stored, used)
         elif kind == "P":
-            fields = dict(f.split("=", 1) for f in rest.split())
+            whole = PASS_LINE.fullmatch(line)
+            if not whole:
+                raise ValueError(f"a pass line after pass {len(passes)}: {wrong_fields(line)}")
+            fields = dict(zip(FIELDS, whole.groups()))
             if fields["pass"] != str(int(passes[-1]["pass"]) + 1 if passes else 1):
                 raise ValueError(f"pass {fields['pass']} is out of order")
             passes.append(fields)
         elif kind == "B" and passes and len(rest.split()) == 2:
-            at = parts.setdefault(f"cd:{passes[-1]['cd']}+{passes[-1]['since']}", {})
-            at.setdefault(rest.split()[0], bytes.fromhex(rest.split()[1]))      # the first pass of that moment, as in at_marks
-        elif kind == "E" and len(rest.split()) == 4:
-            end = dict(zip(("passes", "presents", "pictures"), map(int, rest.split()[:3])), hash=rest.split()[3], parts=parts)
+            name, data = rest.split()
+            at = parts.setdefault(int(passes[-1]["pass"]), {})
+            if name in at or len(bytes.fromhex(data)) != BYTES.get(name):
+                raise ValueError(f"the bytes of {name}: twice, of another size or of no record this tool knows")
+            at[name] = bytes.fromhex(data)
+        elif kind == "E" and re.fullmatch(rf"\d+ \d+ \d+ {HASH}", rest):
+            end = dict(zip(("passes", "presents", "pictures"), map(int, rest.split()[:3])), hash=rest.split()[3])
         else:
             raise ValueError(f"not a line of the recorder: {line[:80]!r}")
     if end is None or end["passes"] != len(passes) or not passes or not options:
         raise ValueError("the record has no end")
+    if set(options) != set(keys):
+        raise ValueError(f"no line of the options {', '.join(sorted(set(keys) - set(options)))}")
+    marked = {int(p["pass"]): m for p in passes if (m := f"cd:{p['cd']}+{p['since']}") in marks}
+    if set(parts) != set(marked) or any(set(at) != set(BYTES) for at in parts.values()):
+        raise ValueError("the bytes of the two records are not there at every mark, or somewhere else")
+    end["parts"] = {marked[n]: parts[n] for n in sorted(parts, reverse=True)}      # of two passes at one moment the first, as in at_marks
     return options, passes, end
+
+
+def press_without(path, button, out):
+    """(the press file `path` written to `out` without one button, its presses)."""
+    kept = []
+    for p in pressscript.parse_script(path.read_text(), min_hold=1):
+        rest = [b for b in p["button"].split("+") if b != button]
+        kept += [f"{p['spec']} {'+'.join(rest)},{p['hold']}\n"] if rest else []
+    out.write_text("".join(kept))
+    return out, len(kept)
 
 
 class Runner:
     """Runs of one program; a (row, first route) is run once and its later routes (`after`) follow in the same home."""
 
-    def __init__(self, program, disc, card, routes, work, jobs, keep=None, sanitize=False, by_command=frozenset()):
+    def __init__(self, program, disc, card, routes, work, jobs, keep=None, sanitize=False, by_command=frozenset(), switches=None, keys=(), mutant=None):
         self.program, self.disc, self.card, self.routes, self.work, self.keep = program, disc, card, routes, work, keep
-        self.by_command = by_command
+        self.by_command, self.switches, self.keys, self.mutant = by_command, switches or {}, keys, mutant
         self.timeout = 3600 if sanitize else 1200
         self.pool = ThreadPoolExecutor(jobs)
         self.runs = {}
@@ -403,21 +464,24 @@ class Runner:
         for name, r in routes.items():
             self.group[name] = self.group[r["after"]] if r.get("after") else name
 
-    def start(self, row, route, again=False):
+    def start(self, row, route, again=False, less=None):
+        """`less`: a button that is not pressed on this route (the first of its home), for the twin of an option's test."""
         first = self.group[route]
-        at = (tuple(sorted(row.items())), first, again)
+        if less and first != route:
+            raise SetupError(f"no twin of {route}: it goes on from {first}")
+        at = (tuple(sorted(row.items())), first, again, less)
         if at not in self.runs:
-            self.runs[at] = self.pool.submit(self.home_run, dict(row), first, len(self.runs))
+            self.runs[at] = self.pool.submit(self.home_run, dict(row), first, len(self.runs), less)
         return self.runs[at]
 
-    def get(self, row, route, again=False):
-        """{found: [...], passes, options, wav, card, dropped, seconds} of the run; an exception of its own is a finding too."""
+    def get(self, row, route, again=False, less=None):
+        """{found: [...], passes, end, wav, card, files, settings, dropped, seconds} of the run; an exception of its own is a finding too."""
         try:
-            return self.start(row, route, again).result()[route]
+            return self.start(row, route, again, less).result()[route]
         except Exception as e:  # noqa: BLE001 - whatever stopped the run, it did not pass
             return {"found": [f"GAP: the run stopped: {type(e).__name__}: {e}"], "passes": None}
 
-    def home_run(self, row, first, number):
+    def home_run(self, row, first, number, less=None):
         folder = self.work / f"run{number}"
         config, data = folder / "home/.config/mml-pc", folder / "home/.local/share/mml-pc"
         config.mkdir(parents=True)
@@ -425,19 +489,22 @@ class Runner:
         (config / "config.ini").write_text(f"[game]\ndisc={self.disc}\nscale=2\n[audio]\nvolume=60\n[keyboard]\ncross=K\n")
         settings = config / "config-2.0.ini"
         settings.write_text(f"[game]\ndisc={self.disc}\nscale=2\n[audio]\nvolume=70\n[mouse]\nsquare=left\n[options]\n"
-                            + "".join(f"{k}={v}\n" for k, v in sorted(row.items()) if k not in self.by_command))
+                            + "".join(f"{k}={v}\n" for k, v in sorted(row.items()) if k not in self.by_command and k not in self.switches))
         shutil.copyfile(self.card, data / "card1.mcd")
         out = {}
-        for name in [n for n in self.routes if self.group[n] == first]:
-            out[name] = self.route_run(row, name, folder, settings, data)
+        for name in [n for n in self.routes if self.group[n] == first and (not less or n == first)]:
+            out[name] = self.route_run(row, name, folder, settings, data, less)
             if out[name]["found"] and any(r.get("after") == name for r in self.routes.values()):
                 for later in [n for n in self.routes if self.group[n] == first and n not in out]:
                     out[later] = {"found": [f"GAP: not run, {name} before it failed"], "passes": None}
                 break
         return out
 
-    def route_run(self, row, name, folder, settings, data):
+    def route_run(self, row, name, folder, settings, data, less=None):
         route, home, found = self.routes[name], folder / "home", []
+        press, presses = ROOT / route["press"], route["presses"]
+        if less:
+            press, presses = press_without(press, less, folder / f"{name}.press")
         record, wav, log = folder / f"{name}.rec", folder / f"{name}.wav", folder / f"{name}.log"
         mine = lambda: {f: h for f, h in files_of(home).items() if "2.0" not in f}  # noqa: E731
         old, asked = mine(), sections(settings)
@@ -445,12 +512,15 @@ class Runner:
         env["OPTIONPAIRS_MARKS"] = " ".join(split_mark(m)[0] for m in route["marks"])
         env.update(HOME=str(home), SDL_VIDEO_DRIVER="dummy", SDL_AUDIO_DRIVER="dummy", OPTIONPAIRS_LOG=str(record), MML_PC_MISSING="abort",
                    ASAN_OPTIONS="strict_string_checks=1:detect_stack_use_after_return=1", UBSAN_OPTIONS="print_stacktrace=1")
+        if self.mutant:
+            env["OPTIONPAIRS_MUTANT"] = self.mutant
         started = time.monotonic()
         with log.open("wb") as stream:
             p = subprocess.Popen(["nice", "-n", "19", str(self.program), "--play", "--no-launcher", "--no-audio", "--audio-wav", str(wav), "--jev-log",
-                                  str(folder / f"{name}.jev"), "--jev-record", "--press-file", str(ROOT / route["press"]), "--frames",
+                                  str(folder / f"{name}.jev"), "--jev-record", "--press-file", str(press), "--frames",
                                   str(route["frames"]), "--trace-state",
-                                  *itertools.chain(*(("--option", f"{k}={v}") for k, v in sorted(row.items()) if k in self.by_command))],
+                                  *itertools.chain(*(("--option", f"{k}={v}") for k, v in sorted(row.items()) if k in self.by_command)),
+                                  *(self.switches[k][v] for k, v in sorted(row.items()) if v in self.switches.get(k, {}))],
                                  cwd=ROOT, env=env, stdin=subprocess.DEVNULL, stdout=stream, stderr=subprocess.STDOUT, start_new_session=True)
             try:
                 code = p.wait(self.timeout)
@@ -469,9 +539,9 @@ class Runner:
         if SANITIZER.search(text):
             found.append(f"sanitizer: {SANITIZER.search(text)[0]} ({os.path.relpath(log, ROOT)})")
         down = {int(n) for n in re.findall(r"^pc_game: press (\d+) .* down at pass=", text, re.M)}
-        if down != set(range(1, route["presses"] + 1)):
-            found.append(f"{route['presses'] - len(down)} of {route['presses']} presses never went down, first: "
-                         f"{min(set(range(1, route['presses'] + 1)) - down, default='?')}")
+        if down != set(range(1, presses + 1)):
+            found.append(f"{presses - len(down)} of {presses} presses never went down, first: "
+                         f"{min(set(range(1, presses + 1)) - down, default='?')}")
         if mine() != old:
             found.append(f"files of 1.0 changed: {sorted(set(mine().items()) ^ set(old.items()))[0][0]}")
         try:
@@ -479,15 +549,17 @@ class Runner:
                 found.append("the settings file is not as it was written")
         except (OSError, configparser.Error) as e:
             found.append(f"the settings file cannot be read back: {e}")
-        result = {"found": found, "passes": None, "seconds": seconds, "log": os.path.relpath(log, ROOT)}
+        result = {"found": found, "passes": None, "seconds": seconds, "settings": asked, "log": os.path.relpath(log, ROOT)}
         sound = AUDIO.findall(text)
         if len(sound) == 1:
             result["dropped"] = int(sound[0][2]) + int(sound[0][3])
         else:
             found.append("GAP: no summary of the sound")
         try:
-            options, result["passes"], result["end"] = parse_record(record.read_text())
+            options, result["passes"], result["end"] = parse_record(record.read_text(), self.keys, env["OPTIONPAIRS_MARKS"].split())
             for key, value in row.items():
+                if key in self.switches:        # the table does not know of it: the option's own test says that it is on
+                    continue
                 if options.get(key) != (value, value):
                     found.append(f"{key}={value} in the settings file, but the game has {options.get(key)}")
             if not result["end"]["pictures"]:
@@ -501,9 +573,8 @@ class Runner:
             wav.unlink()        # 176 KB a second
             card = data / "card1-2.0.mcd"
             result["card"] = hashlib.sha256(card.read_bytes()).hexdigest()
-            shutil.copyfile(card, folder / f"{name}.mcd")
-            if route.get("card_files") and card_files(card) != route["card_files"]:
-                found.append(f"{card_files(card)} saves on the card, not {route['card_files']}")
+            result["files"], result["card_path"] = card_files(card), folder / f"{name}.mcd"
+            shutil.copyfile(card, result["card_path"])
         except (OSError, ValueError, EOFError, ZeroDivisionError, wave.Error) as e:
             found.append(f"GAP: a result is missing: {e}")
         if self.keep and record.is_file():
@@ -542,8 +613,18 @@ def card_files(path):
 
 # --- what must hold ----------------------------------------------------------------------------------------------------------------------------
 
-def every_pass(run, ref):
-    """What is not the same as in `ref` on some pass, the pictures left out."""
+def index_of(run, moment):
+    """Where the first pass of a moment is in a run; None when it was not reached."""
+    return next((i for i, p in enumerate(run["passes"]) if f"cd:{p['cd']}+{p['since']}" == moment), None)
+
+
+def every_pass(run, ref, until=()):
+    """What is not the same as in `ref` on some pass, the pictures left out; `until`: only before the first of these moments."""
+    if until:
+        ends = [index_of(r, m) for r in (run, ref) for m in until]
+        if None in ends:
+            return [f"GAP: {' or '.join(until)} was not reached, so nothing says how far the runs have to be the same"]
+        run, ref = ({"passes": r["passes"][:min(ends)]} for r in (run, ref))
     for a, b in zip(run["passes"], ref["passes"]):
         off = [k for k in b if k != "pictures" and a.get(k) != b[k]]
         if off or set(a) != set(b):
@@ -602,6 +683,95 @@ def at_marks(run, ref, route, waits):
     return out
 
 
+class Case:
+    """What the test of a row gets, `def NAME(case): return [finding, ...]`: the row, the option it is named by, the route and its marks, the
+    settings file the run had, the run of the whole row, the run without this option, and `twin`, the run in which its button is not pressed."""
+
+    def __init__(self, runner, row, key, name, use, run, without, plain):
+        self.row, self.key, self.name, self.route, self.use, self.without = dict(row), key, name, runner.routes[name], use, without
+        self.settings, self.seen = run.get("settings"), False
+        self._run, self._twin = run, lambda: runner.get(plain, name, less=use["twin"])
+
+    @property
+    def run(self):
+        self.seen = True
+        return self._run
+
+    @property
+    def twin(self):
+        twin = self._twin()
+        if twin["found"] or not twin["passes"]:
+            raise ValueError(f"the run without {self.use['twin']}: {twin['found'][:1]}")
+        return twin
+
+
+def row_test(test, case):
+    """The findings of an entry's test for one row; a test that stops, answers something else or never looks at the row's run is a GAP."""
+    file, _, name = test.partition("::")
+    try:
+        spec = importlib.util.spec_from_file_location(Path(file).stem, ROOT / file)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        found = getattr(module, name)(case)
+    except Exception as e:  # noqa: BLE001 - whatever stopped the test, it did not pass
+        return [f"GAP: {test} stopped: {type(e).__name__}: {e}"]
+    if not isinstance(found, list) or not all(isinstance(f, str) for f in found):
+        return [f"GAP: {test} gave no list of findings"]
+    return found + ([] if case.seen else [f"GAP: {test} did not look at the run of the row"])
+
+
+def used_on(checks, row, name):
+    """The options of a row that change play on this route."""
+    return [k for k in sorted(row) if name in checks[k].get("used", {}) and row[k] not in checks[k].get("same", {})]
+
+
+def played(runner, checks, waits, row, plain, name, run, ask):
+    """The options of a row that change play: nothing changes where one is not used, and where it is, its own test judges this row."""
+    out, here = [], used_on(checks, row, name)
+    for key in (k for k in sorted(row) if checks[k]["kind"] == "changes play"):
+        if not checks[key].get("used"):
+            out.append(f"GAP: {key} changes play, and its entry names no test that judges it in a row")
+            continue
+        less = drop(plain, key, ask)
+        ref, gone = runner.get(less, name), set(plain) - set(less)
+        if not ref["passes"]:
+            out.append(f"GAP: nothing to compare with: {show(less)} did not run")
+            continue
+        if any(checks[k]["kind"] == "changes time" for k in gone):
+            out.append(f"GAP: {key} cannot be taken out without an option that changes time, so it is not compared")
+            continue
+        out += [f"not as without {key}, which is not used {'yet' if key in here else 'here'}: {f}"
+                for f in every_pass(run, ref, [checks[k]["used"][name]["from"] for k in here if k in gone])]
+        if key not in here:
+            continue
+        use = checks[key]["used"][name]
+        alone = [k for k in here if k != key and k not in use.get("with", [])]
+        if alone:
+            out.append(f"GAP: {key} and {', '.join(alone)} are both used here, and the test of {key} does not say that it judges them together (with)")
+        if "test" in use:
+            out += [f"{key}: {f}" for f in row_test(use["test"], Case(runner, row, key, name, use, run, ref, plain))]
+        else:
+            out += [f"not as without {key}: {f}" for f in at_marks(run, ref, runner.routes[name], {**waits, **use.get("leaves", {})})]
+    return out
+
+
+def ahead(runner, checks, row, names, ask):
+    """Start the runs that judging this row will ask for, so that they run side by side; what is not started here `judge` starts itself."""
+    of = {kind: {k for k in row if checks[k]["kind"] == kind} for kind in KINDS}
+    try:
+        plain = without(row, of["draws only"], ask)
+        rests = [plain, *([without(row, of["draws only"] | of["changes time"], ask)] if of["changes time"] else []), *(drop(plain, k, ask) for k in of["changes play"])]
+        firsts = [drop(row, k, ask) for k in row if k not in of["changes play"]]        # one route is mostly enough to see a difference
+        for name in names:
+            for rest in rests + (firsts if name == names[0] else []):
+                runner.start(rest, name)
+            for use in (checks[k]["used"][name] for k in used_on(checks, row, name)):
+                if "twin" in use:
+                    runner.start(plain, name, less=use["twin"])
+    except SetupError:
+        pass        # judge comes to the same place and says it
+
+
 def judge(runner, checks, waits, row, names, singles, ask):
     """[(route, finding)] of a row; `singles`: the rows of one option, whose dropped sound a row that holds them may reach."""
     out = []
@@ -621,8 +791,12 @@ def judge(runner, checks, waits, row, names, singles, ask):
                 if wanted:
                     ref = runner.get(ref_row, name)
                     found += how(run, ref) if ref["passes"] else [f"GAP: nothing to compare with: {show(ref_row)} did not run"]
-            if not of["changes play"]:
+            found += played(runner, checks, waits, row, plain, name, run, ask)
+            if not used_on(checks, row, name):      # else the option may be somewhere else at a mark, which its test judges
                 found += not_shown(run, runner.routes[name])
+                files = runner.routes[name].get("card_files")
+                if files and run.get("files") != files:
+                    found.append(f"{run.get('files')} saves on the card, not {files}")
             if allowed and "dropped" in run:
                 drops = [runner.get(s, name).get("dropped") for s in allowed]
                 if None in drops:
@@ -631,13 +805,13 @@ def judge(runner, checks, waits, row, names, singles, ask):
                     found.append(f"{run['dropped']} sound frames dropped, {max(drops)} at most with fewer options")
         out += [(name, f) for f in found]
     for key in sorted(row) if not out else []:      # does each option still do something beside the others?
-        less, draws = drop(row, key, ask), checks[key]["kind"] == "draws only"
-        same = True
-        for name in names:
+        draws, plays = (checks[key]["kind"] == k for k in ("draws only", "changes play"))
+        less, same = drop(plain if plays else row, key, ask), True
+        for name in [n for n in names if not plays or key in used_on(checks, row, n)]:
             run, ref = runner.get(row, name), runner.get(less, name)
             if not ref["passes"]:
                 out.append((name, f"GAP: nothing to compare with: {show(less)} did not run"))
-            same = same and bool(ref["passes"]) and run["end"]["hash"] == ref["end"]["hash"] and (draws or not every_pass(run, ref))
+            same = same and bool(ref["passes"]) and (plays or run["end"]["hash"] == ref["end"]["hash"]) and (draws or not every_pass(run, ref))
             if not same:
                 break
         if row[key] in checks[key].get("same", {}):
@@ -663,16 +837,6 @@ def shortest(runner, checks, waits, row, names, singles, ask):
             if found:
                 return part, found
     return row, []
-
-
-def named_tests(tests):
-    """[finding] for the tests of the `changes play` options."""
-    out = []
-    for test in tests:
-        p = subprocess.run([sys.executable, "-m", "pytest", "-q", "-rs", test], cwd=ROOT, capture_output=True, text=True)
-        if p.returncode or "skipped" in p.stdout or not re.search(r"\b\d+ passed", p.stdout):
-            out.append(f"{test}: exit {p.returncode}: {p.stdout.strip().splitlines()[-1:]}")
-    return out
 
 
 # --- the command ----------------------------------------------------------------------------------------------------------------------------------
@@ -722,13 +886,14 @@ def main(argv=None):
     ap.add_argument("--only", nargs="+", help="only these rows (KEY=VALUE,KEY=VALUE; an empty one: the defaults)")
     ap.add_argument("--disc", type=Path, default=ROOT / "disks/us/MEGAMAN_LEGENDS.chd")
     ap.add_argument("--keep", type=Path, help="copy every record and log there")
-    ap.add_argument("--mutant", action="store_true", help="link the wrong options of tests/data/optionpairs_mutant.c")
+    ap.add_argument("--mutant", choices=("alone", "together", "play"), help="link a wrong option of tests/data/optionpairs_mutant.c, which has to be found")
     ap.add_argument("--checks", type=Path, default=CHECKS)
     a = ap.parse_args(argv)
     began = time.monotonic()
     try:
-        checks = {**load_checks(a.checks), **(load_checks(MUTANT_CHECKS) if a.mutant else {})}
+        checks = load_checks(a.checks)
         recipe, routes, waits = load_routes()
+        check_used(checks, routes, a.checks)
         names, not_run = chosen(routes, a.routes, a.quick)
         build = "build/pc-san" if a.sanitize else "build/pc"
         if not (ROOT / build / "pc_game").is_file() or not a.disc.is_file():
@@ -736,12 +901,17 @@ def main(argv=None):
         base = ROOT / "build/pc/optionpairs"
         base.mkdir(parents=True, exist_ok=True)
         work = Path(tempfile.mkdtemp(prefix="run-", dir=base))
-        program = link(build, work, a.mutant)
-        ask = lambda row: refusals(program, row)  # noqa: E731
+        program = link(build, work, bool(a.mutant))
+        switches = {k: e["switch"] for k, e in checks.items() if "switch" in e}
+        ask = lambda row: refusals(program, {k: v for k, v in row.items() if k not in switches})  # noqa: E731
         p = subprocess.run([str(program), "--list-options"], capture_output=True, text=True, timeout=60)
         if p.returncode:
             raise SetupError(f"--list-options: exit {p.returncode}")
         options, left = listed(p.stdout)
+        for key, words in switches.items():
+            values = next((v for k, v, d, _ in options if k == key for v in [set(v) - {d}]), None)
+            if values != set(words) or any(key not in refusals(program, {key: v}) for v in words):
+                raise SetupError(f"{a.checks}: {key}: switch: it is for each value besides the default of an option the program greys; once its row is built, drop it")
         needs, greyed = usable(options, ask)
         for (key, value), why in greyed.items():
             left[f"{key}={value}"] = why
@@ -778,11 +948,13 @@ def main(argv=None):
         print(f"optionpairs: setup error: {e}", file=sys.stderr)
         return 2
     cpus = int(os.environ.get("MJS_CPUS") or len(os.sched_getaffinity(0)))
-    runner = Runner(program, a.disc.resolve(), card, routes, work, a.jobs or cpus, a.keep, a.sanitize, by_command)
+    runner = Runner(program, a.disc.resolve(), card, routes, work, a.jobs or cpus, a.keep, a.sanitize, by_command, switches, {o[0] for o in options} | {k for k in left if re.fullmatch(r"[a-z_]+\.[a-z0-9_]+", k)}, a.mutant)
     for name in sorted(names, key=lambda n: -sum(r["frames"] for m, r in routes.items() if runner.group[m] == runner.group[n])):     # the longest first
         runner.start({}, name, again=True)
         for row in rows:
             runner.start(row, name)
+    for row in rows:
+        ahead(runner, checks, row, names, ask)
     failed, table = 0, []
     for name in names:
         one, two = runner.get({}, name), runner.get({}, name, again=True)
@@ -814,10 +986,6 @@ def main(argv=None):
                 print(f"optionpairs:      shortest set that fails: {show(part) if part is not None else f'not found in {SHRINK} tries'}")
                 for name, f in why[:4]:
                     print(f"optionpairs:        {name}: {f}")
-    tests = sorted({t for row in rows for k in row for t in checks[k].get("tests") or []})
-    for f in named_tests(tests):
-        failed += 1
-        print(f"optionpairs: FAIL {f}")
     runner.pool.shutdown()
     wall = time.monotonic() - began
     (work / "results.json").write_text(json.dumps({"rows": table, "left": left, "seconds": round(wall)}, indent=1) + "\n")

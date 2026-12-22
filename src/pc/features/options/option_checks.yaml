@@ -2,7 +2,16 @@
 # together. An option whose row in option_table.c is built needs an entry here. The kinds, from the strongest promise to the weakest:
 #   draws only     memory, clock, sound and saves are the same on every pass as without it
 #   changes time   the same state at the marks of the test routes (config/pc_options_routes.yaml), the waits left out
-#   changes play   its own tests, named under `tests` (FILE::NAME)
+#   changes play   nothing before it is used, and on a route where it is not used; where it is, what its `used` entry says:
+#     used:
+#       ROUTE:                the routes of config/pc_options_routes.yaml on which it acts
+#         from: cd:N+K        the first moment at which it may change something
+#         test: FILE::NAME    def NAME(case) -> [finding, ...]: judges this row, with its settings and its recorded runs (optionpairs.Case), or
+#         marks: WHY          the same state at the route's marks as without it; `leaves: {field: why}` is not compared
+#         twin: BUTTON        case.twin is the same row with this button never pressed
+#         with: [OPTION, ...] the other options used on this route that the test judges together with this one
+#     An option without `used`, or two used on one route without `with`, is a failing GAP in each of its rows.
+# `switch`: {value: the program's own switch}, for an option whose row the program still greys while the feature can be had by a switch.
 # `same`: a value that is as the default on the test's machine, which is checked, with what is therefore not covered.
 version: 1
 options:
@@ -20,3 +29,27 @@ options:
   game.play_timer:
     kind: draws only
     why: it shows a clock over the finished picture (src/pc/features/timer_display.c); the clock itself runs with and without it
+  game.run_and_shoot:
+    kind: changes play
+    why: the player keeps running while the equipped buster fires (src/pc/features/run_shoot.h); the shots, their hits and the pose are the game's own
+    switch: {'on': --run-shoot}
+    used:
+      field:
+        from: cd:11+110
+        test: tests/optionpairs_rows.py::run_and_shoot
+        twin: SQUARE
+        with: [game.save_anywhere]
+  game.save_anywhere:
+    kind: changes play
+    why: it adds the row Save to START and opens the game's save screen from there (src/pc/features/start_menu_save.c); a load is at the area's entrance
+    used:
+      start:
+        from: cd:14+600
+        marks: START has one row more, and nobody chooses it here
+      field:
+        from: cd:11+220
+        test: tests/optionpairs_rows.py::save_anywhere
+        with: [game.run_and_shoot]
+      again:
+        from: cd:9+790
+        test: tests/optionpairs_rows.py::saved_anywhere
