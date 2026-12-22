@@ -287,26 +287,32 @@ static void picture(int index, u32 origin, u32 mode) {
     int menu = items || !strcmp(names[index],"parts") || !strcmp(names[index],"options");
     CHECK(w == 320 && h == 240);
     CHECK(gpu_vk_read_display(x*n,y*n,w*n,h*n,samples));
-    u32 far = 0, changed = 0;
+    u32 far = 0, missing = 0, changed = 0;
+    int street = !strcmp(names[index],"street");
     for (u32 r = 0; r < h; r++) {
         for (u32 c = 0; c < w; c++) {
             u16 got = samples[r*w*n*n+c*n];
             const u16 *p = reference[index]+(y+r)*1024+x+c;
-            /* Interior of the Special Items heading, excluding its bevel. */
-            if (items && r >= 30 && r < 48 && c >= 108 && c < 208)
+            /* Special Items heading and the opaque life gauge body. */
+            if ((items && r >= 30 && r < 48 && c >= 108 && c < 208) ||
+                (street && c >= 12 && c <= 27 && r >= 150 && r <= 179))
                 for (u32 j = 0; j < n; j++)
                     for (u32 i = 0; i < n; i++)
                         CHECK(samples[(r*n+j)*w*n+c*n+i] == *p);
             if (got == *p) continue;
             changed++;
-            int near = 0;
+            int near = 0, found = 0;
             for (int j = -1; j <= 1; j++)
                 for (int i = -1; i <= 1; i++)
-                    if (r+j < h && c+i < w && near_px(got,p[j*1024+i],1)) near = 1;
+                    if (r+j < h && c+i < w) {
+                        if (near_px(got,p[j*1024+i],1)) near = 1;
+                        if (near_px(*p,samples[(r+j)*w*n*n+(c+i)*n],1)) found = 1;
+                    }
             if (!near) far++;
+            if (!found) missing++;
         }
     }
-    printf("V9 N=%u %s display changed=%u far=%u/%u\n",n,names[index],changed,far,w*h);
+    printf("V9 N=%u %s display changed=%u far=%u/%u missing=%u\n",n,names[index],changed,far,w*h,missing);
     CHECK(n == 1 || menu ? changed == 0 : far <= 64);
     if (n != 4) {
         free(samples);
