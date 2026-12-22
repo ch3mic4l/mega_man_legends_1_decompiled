@@ -1,6 +1,7 @@
 """tools/pc/win/player20_run.py: what it stages for the Windows step and how it judges the step's log (MJS faked)."""
 from pathlib import Path
 import sys
+import zipfile
 
 import pytest
 
@@ -34,6 +35,22 @@ def test_stages_synthetic_cards_and_reads_the_verdict(tmp_path, monkeypatch, rc,
         data = path.read_bytes()
         assert len(data) == 131072 and data[0x8A:0x9D] == b'BASLUS-00603-DASH00'
         assert int.from_bytes(data[0x2180:0x2184], 'little') == passes and data[0x3F00:0x4000] == bytes(0x100)
+
+
+def test_the_1_0_1_program_comes_from_its_archive(tmp_path, monkeypatch):
+    archive = tmp_path / 'old.zip'
+    with zipfile.ZipFile(archive, 'w') as z:
+        z.writestr('mml-pc-1.0.1-windows-x86_64/Mega Man Legends.exe', b'MZ old')
+        z.writestr('mml-pc-1.0.1-windows-x86_64/LICENSE', b'x')
+
+    def step(label, wdir, lines, **kw):
+        assert lines[-1].endswith(r'-File bin\player20.ps1 -Old bin\old10.exe')
+        assert Path(kw['inputs']['bin/old10.exe']).read_bytes() == b'MZ old'
+        return 0, ['player20: PASS (1 checks, 0 failed)']
+    monkeypatch.setattr(p20.rr, 'ROOT', tmp_path)
+    monkeypatch.setattr(p20.rr.win, 'step', step)
+    assert p20.main(['--dir', DIR, '--old', str(archive)]) == 0
+    assert p20.main(['--dir', DIR, '--old', str(tmp_path / 'none.zip')]) == 2
 
 
 def test_a_folder_outside_the_task_area_is_refused(capsys):

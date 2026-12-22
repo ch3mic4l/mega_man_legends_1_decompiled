@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""The 2.0 player start on the Windows PC: memory cards beside a synthetic 1.0 card, and paths outside ASCII (m7-win20a).
+"""The 2.0 player start on the Windows PC: settings and memory cards beside 1.0 ones, and paths outside ASCII (m7-win20a, m7-testbuild20a).
 
-  .venv/bin/python tools/pc/win/player20_run.py --dir 'C:\\MML1\\mml-<task>' [--exe pc_game.exe] [--rerun]
+  .venv/bin/python tools/pc/win/player20_run.py --dir 'C:\\MML1\\mml-<task>' [--exe pc_game.exe] [--old 1.0.1.zip] [--rerun]
 
 One native Windows MJS step (player20.ps1) that starts the game headless with synthetic cards in a folder of its own. Build with
-`make win WIN_DIR=...` first. Exit 0 pass, 1 a failed check, 2 a setup error.
+`make win WIN_DIR=...` first. --old: the 1.0.1 Windows release archive; its program then runs in one folder with the new one.
+Exit 0 pass, 1 a failed check, 2 a setup error.
 """
 import argparse
 import sys
+import zipfile
 from pathlib import Path
 
 import run_remote as rr
@@ -36,6 +38,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--dir', required=True)
     ap.add_argument('--exe', type=Path, default=rr.BUILD / 'pc_game.exe')
+    ap.add_argument('--old', type=Path, help='the 1.0.1 Windows release archive')
     ap.add_argument('--rerun', action='store_true', help='submit a fresh Windows job')
     args = ap.parse_args(argv)
     cards = rr.ROOT / 'build/win/player20'
@@ -48,9 +51,18 @@ def main(argv=None):
             if not path.is_file() or path.read_bytes() != data:       # the job key holds the file times: rewrite only a change
                 path.write_bytes(data)
             inputs[f'cards/{name}'] = path
-        rc, log = rr.win.step('player20', wdir, [*rr.DUMMY, r'powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File bin\player20.ps1'],
+        old = ''
+        if args.old:
+            with zipfile.ZipFile(args.old) as z:
+                name, = [n for n in z.namelist() if n.endswith('/Mega Man Legends.exe')]
+                path, data = cards / 'old10.exe', z.read(name)
+            if not path.is_file() or path.read_bytes() != data:
+                path.write_bytes(data)
+            inputs['bin/old10.exe'] = path
+            old = r' -Old bin\old10.exe'
+        rc, log = rr.win.step('player20', wdir, [*rr.DUMMY, r'powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File bin\player20.ps1' + old],
                               home_only=True, rerun=args.rerun, inputs=inputs, memory='2G', limit='15m')
-    except (OSError, ValueError, rr.win.SetupError) as exc:
+    except (OSError, ValueError, zipfile.BadZipFile, rr.win.SetupError) as exc:
         print(f'player20_run: {exc}', file=sys.stderr)
         return 2
     print('\n'.join(log))
