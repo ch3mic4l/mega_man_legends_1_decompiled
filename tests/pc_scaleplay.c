@@ -213,6 +213,16 @@ static u8 *scaled_rgb(u32 scale) {
     return rgb;
 }
 
+/* The Vulkan GPU's VRAM itself, read now, is `want`. Not gpu_select_vram(): the switch keeps the copy it last read while no
+ * command has come since, and neither a change of scale nor a move to another device is a command, so that copy cannot show
+ * what either lost. */
+static int vk_vram_is(const u16 *want) {
+    static u16 got[PIXELS];
+
+    CHECK(gpu_select_mode() == GPU_SELECT_VULKAN && gpu_vk_read_vram(0, 0, 1024, 512, got), "the Vulkan GPU's VRAM could not be read");
+    return memcmp(got, want, sizeof(got)) == 0;
+}
+
 static u32 n_pixels;    /* window pixels compared, for the report */
 
 /* Every pixel of the window as shown against the picture src[w * h * 3], placed as a picture of LW x LH by the fit's rule.
@@ -389,7 +399,7 @@ static void case_overlay(void) {
         SDL_LOGICAL_PRESENTATION_LETTERBOX, SDL_LOGICAL_PRESENTATION_INTEGER_SCALE, SDL_LOGICAL_PRESENTATION_STRETCH};
     static const u32 scales[] = {1, 4, 8};
     static const VkPresentFit vk_fit[3] = {VKPRESENT_FIT_ASPECT, VKPRESENT_FIT_INTEGER, VKPRESENT_FIT_STRETCH};
-    u32 fit, i, k, n = 0, inked = 0, worst = 0, moved = 0, compared = 0, unpaired = 0, bad = 0;
+    u32 fit, i, k, n = 0, inked = 0, worst = 0, worst_in = 0, moved = 0, compared = 0, loose = 0, unpaired = 0, bad = 0;
 
     pc_overlay_font_read(&font, &game_font);
     pc_overlay_test_card(&card, &font);
@@ -423,12 +433,27 @@ static void case_overlay(void) {
              * SDL's software drawing of a half-covered line is its own), and a pixel of ours without a partner must be black.
              * The step is never more than one pixel, the size is the same, and every pixel left out is counted. */
             {
-                PcOverlayRect theirs;
+                PcOverlayRect theirs, inside[PC_OVERLAY_MAX_ITEMS];
                 VkPresentRect ours;
-                int dx, dy, x, y;
+                int dx, dy, x, y, n_inside = 0, item;
                 u32 over = 0;
 
                 vkpresent_fit_rect(vk_fit[fit], LW, LH, w0, h0, &ours);
+                /* The inside of a message window is the one place with two rules. SDL's software drawing does the game's own
+                 * sum on the 5-bit values (pc_overlay_inside_mix: the half of an odd sum is cut off); a graphics device blends
+                 * the 8-bit values (the presenter here, as SDL's own renderers on a graphics device: overlay_sdl.c,
+                 * fill_inside), which keeps that half: half a 5-bit step, 4 of 255, and one for the rounding. So 5 there, 3
+                 * everywhere else, and the pixels judged by the wider limit are counted. */
+                for (item = 0; item < card.count; item++) {
+                    const PcOverlayRect shown = {ours.x, ours.y, ours.w, ours.h};
+                    PcOverlayInside in;
+                    PcOverlayRect r;
+
+                    pc_overlay_item_rect(&card.item[item], &shown, &r);
+                    if (pc_overlay_item_inside(&card.item[item].look, shown.h, r.w, r.h, &in)) {
+                        inside[n_inside++] = (PcOverlayRect){r.x + in.area.x, r.y + in.area.y, in.area.w, in.area.h};
+                    }
+                }
                 sdl = with_sdl((int)w0, (int)h0, sdl_fit[fit], &theirs);
                 dx = theirs.x - ours.x;
                 dy = theirs.y - ours.y;
@@ -442,8 +467,13 @@ static void case_overlay(void) {
                         const int sx = x + dx, sy = y + dy;
                         const int ring = (dx != 0 || dy != 0) && x >= ours.x - 1 && x <= ours.x + ours.w && y >= ours.y - 1 && y <= ours.y + ours.h
                                          && !(x > ours.x && x < ours.x + ours.w - 1 && y > ours.y && y < ours.y + ours.h - 1);
-                        u32 c, d = 0;
+                        u32 c, d = 0, limit = 3;
 
+                        for (item = 0; item < n_inside; item++) {
+                            if (x >= inside[item].x && y >= inside[item].y && x < inside[item].x + inside[item].w && y < inside[item].y + inside[item].h) {
+                                limit = 5;
+                            }
+                        }
                         if (ring) {
                             unpaired++;
                             continue;
@@ -460,17 +490,22 @@ static void case_overlay(void) {
 
                             d = e > d ? e : d;
                         }
-                        if (d > 3 && over++ == 0) {
+                        if (d > limit && over++ == 0) {
                             printf("overlay: fit %u window %dx%d (SDL at %d,%d, the presenter at %d,%d, %dx%d): %d,%d is %d,%d,%d, SDL draws %d,%d,%d\n", fit,
                                    sizes[i][0], sizes[i][1], theirs.x, theirs.y, ours.x, ours.y, ours.w, ours.h, x, y, mine[0], mine[1], mine[2], sdls[0],
                                    sdls[1], sdls[2]);
                         }
-                        worst = d > worst ? d : worst;
+                        if (limit == 3) {
+                            worst = d > worst ? d : worst;
+                        } else {
+                            worst_in = d > worst_in ? d : worst_in;
+                            loose++;
+                        }
                         compared++;
                     }
                 }
                 if (over != 0) {
-                    printf("overlay: fit %u window %dx%d: %u pixels differ from SDL's drawing by more than 3 of 255\n", fit, sizes[i][0], sizes[i][1], over);
+                    printf("overlay: fit %u window %dx%d: %u pixels differ from SDL's drawing by more than 3 of 255 (5 inside a message window)\n", fit, sizes[i][0], sizes[i][1], over);
                 }
                 bad += over;
             }
@@ -495,9 +530,11 @@ static void case_overlay(void) {
         pc_video_close(v);
     }
     CHECK(inked > 1000, "the card changed %u bytes only", inked);
-    CHECK(worst <= 3 && bad == 0, "the card differs from SDL's drawing of it by up to %u of 255, in %u pixels", worst, bad);
-    printf("overlay: %u windows equal to the byte, the card changed %u bytes, largest difference from SDL's drawing %u of 255 "
-           "(%u pixels compared, %u left out, %u windows where SDL is a pixel further on)\n", n, inked, worst, compared, unpaired, moved);
+    CHECK(worst <= 3 && worst_in <= 5 && bad == 0, "the card differs from SDL's drawing of it by up to %u of 255 (%u inside a message window), in %u pixels",
+          worst, worst_in, bad);
+    printf("overlay: %u windows equal to the byte, the card changed %u bytes, largest difference from SDL's drawing %u of 255, "
+           "%u inside a message window (%u pixels compared, %u of them inside a message window, %u left out, "
+           "%u windows where SDL is a pixel further on)\n", n, inked, worst, worst_in, compared, loose, unpaired, moved);
 }
 
 /* ---- edge ---------------------------------------------------------------------------------------------------------------- */
@@ -520,10 +557,10 @@ static void case_edge(void) {
         frame(i, 50 + i, 24, 0);
         memcpy(before, gpu_select_vram(), sizeof(before));
         show(v, 1);     /* the first one moves the renderer onto the window's device */
-        CHECK(memcmp(before, gpu_select_vram(), sizeof(before)) == 0, "%s: VRAM changed by the picture's way to the window", what);
+        CHECK(vk_vram_is(before), "%s: the picture's way to the window lost VRAM", what);
         check_direct(v, steps[i][0], 1, PC_USER_FILTER_NEAREST, what);
         to_scale(steps[i][1]);                              /* the frame edge */
-        CHECK(memcmp(before, gpu_select_vram(), sizeof(before)) == 0, "%s: VRAM changed", what);
+        CHECK(vk_vram_is(before) && memcmp(before, gpu_select_vram(), sizeof(before)) == 0, "%s: VRAM changed", what);
         show(v, 1);                                         /* the next picture: no new drawing yet */
         CHECK(pc_video_direct(v) == steps[i][1], "%s: direct %u", what, pc_video_direct(v));
         check_window(v, native_rgb, LW, LH, 1, PC_USER_FILTER_NEAREST, what);   /* each original pixel, enlarged */
@@ -589,7 +626,8 @@ static void case_change(u32 first, u32 count) {
                 frame(k, seed, 16, 0);
                 CHECK(memcmp(words[k], gpu_select_vram(), sizeof(words[k])) == 0, "seed %u (%u to %u after %u): VRAM differs after frame %u", seed, a, b, at, k);
                 to_scale(b);
-                CHECK(memcmp(words[k], gpu_select_vram(), sizeof(words[k])) == 0, "seed %u (%u to %u after %u): the change lost VRAM", seed, a, b, at);
+                CHECK(vk_vram_is(words[k]) && memcmp(words[k], gpu_select_vram(), sizeof(words[k])) == 0, "seed %u (%u to %u after %u): the change lost VRAM",
+                      seed, a, b, at);
                 got = whole_image(b);
                 for (i = 0; i < (size_t)PIXELS * b * b; i++) {
                     differ += got[i] != images[k][i];
@@ -799,15 +837,16 @@ static void case_lost(void) {
     v = open_window(PC_USER_FIT_INTEGER, PC_USER_FILTER_NEAREST);
     resize(640, 480);
     frame(0, 31, 24, 0);
-    show(v, 1);
-    check_direct(v, 2, 1, PC_USER_FILTER_NEAREST, "before the loss");
     memcpy(before, gpu_select_vram(), sizeof(before));
+    show(v, 1);
+    CHECK(vk_vram_is(before), "the move to the window's device lost VRAM");
+    check_direct(v, 2, 1, PC_USER_FILTER_NEAREST, "before the loss");
     vkpresent_test_faults(VKPRESENT_FAULT_DEVICE_LOST);
     show(v, 1);                                 /* lost and opened again: the renderer left the old device and came to the new one */
     CHECK(vkpresent_test_current() != NULL, "not started again");
     show(v, 1);
     CHECK(gpu_select_mode() == GPU_SELECT_VULKAN && gpu_select_scale() == 2, "mode %d scale %u after one loss", (int)gpu_select_mode(), gpu_select_scale());
-    CHECK(memcmp(before, gpu_select_vram(), sizeof(before)) == 0, "VRAM changed by the loss");
+    CHECK(vk_vram_is(before) && memcmp(before, gpu_select_vram(), sizeof(before)) == 0, "VRAM changed by the loss");
     check_direct(v, 2, 1, PC_USER_FILTER_NEAREST, "after one loss");
     for (i = 0; i < 2; i++) {                   /* lost again at once: SDL's renderer goes on */
         vkpresent_test_faults(VKPRESENT_FAULT_DEVICE_LOST | VKPRESENT_FAULT_OPEN);
@@ -817,7 +856,7 @@ static void case_lost(void) {
     CHECK(pc_video_direct(v) == 0, "direct %u without the presenter", pc_video_direct(v));
     CHECK(gpu_select_mode() == GPU_SELECT_VULKAN && gpu_select_scale() == 2, "mode %d scale %u after the presenter went", (int)gpu_select_mode(),
           gpu_select_scale());
-    CHECK(memcmp(before, gpu_select_vram(), sizeof(before)) == 0, "VRAM changed when the presenter went");
+    CHECK(vk_vram_is(before) && memcmp(before, gpu_select_vram(), sizeof(before)) == 0, "VRAM changed when the presenter went");
     frame(1, 31, 24, 0);
     show(v, 1);
     to_scale(4);

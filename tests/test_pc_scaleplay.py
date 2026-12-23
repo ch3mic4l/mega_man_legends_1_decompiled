@@ -73,11 +73,19 @@ def test_the_window_shows_the_scaled_image(program, scale):
 
 def test_the_overlay_is_the_same_at_every_scale(program):
     p = run(program, "overlay")
-    m = re.search(r"overlay: (\d+) windows equal to the byte, the card changed \d+ bytes, largest difference from SDL's drawing (\d+) of 255 "
-                  r"\((\d+) pixels compared, (\d+) left out, (\d+) windows where SDL is a pixel further on\)", p.stdout)
+    m = re.search(r"overlay: (\d+) windows equal to the byte, the card changed \d+ bytes, largest difference from SDL's drawing (\d+) of 255, "
+                  r"(\d+) inside a message window \((\d+) pixels compared, (\d+) of them inside a message window, (\d+) left out, "
+                  r"(\d+) windows where SDL is a pixel further on\)", p.stdout)
     assert m, p.stdout
-    windows, worst, compared, left_out, moved = map(int, m.groups())
-    assert windows == 3 * 4 * 3 and worst <= 3, p.stdout      # 3 fits x 4 window sizes x 3 scales
+    windows, worst, worst_in, compared, loose, left_out, moved = map(int, m.groups())
+    assert windows == 3 * 4 * 3 and worst <= 3 and worst_in <= 5, p.stdout      # 3 fits x 4 window sizes x 3 scales
+    # The wider limit (5: a graphics device's blend against the game's 5-bit sum) is for the inside of the card's one message
+    # window only. By the card's numbers and not by the program: the window is 0.55 x 0.2 of the picture's height, so its inside
+    # is never more than that, in the twelve pictures' heights (4:3, whole multiples, stretched; four window sizes each), and
+    # most of it is there.
+    heights = [480, 960, 333, 225, 480, 960, 240, 240, 480, 960, 333, 700]
+    most = sum((55 * h + 99) // 100 * ((20 * h + 99) // 100) for h in heights)
+    assert most // 2 < loose <= most, (loose, most, p.stdout)
     # What may be left out of the comparison with SDL's drawing, by the sizes and not by the program: the picture is centred on
     # a half pixel in two of the twelve windows. 4:3 in 300 x 700: 300 x 225 from line 237.5; whole multiples in 1000 x 333:
     # 320 x 240 from line 46.5. There the ring around the picture (two pixels thick, inside the window) and the one window line
@@ -139,6 +147,10 @@ def test_the_switch_rules(program):
 
 # ---- planted faults: each must make its case fail ---------------------------------------------------------------------------
 
+# where a change of scale or of device writes VRAM back (gpu_vk.c, rebuild), and one line of it lost under a condition
+REBUILD = "            write_region(0, 0, VRAM_W, VRAM_H, words, VRAM_W);\n            tex_sync();\n            submit_wait();\n            if (!g.failed) {"
+LOSE = "            if (%s) {\n                memset(words + 50 * VRAM_W, 0, 320 * sizeof(words[0]));\n            }\n"
+
 # name: (file, the text, what replaces it, the case that must fail, a part of what it prints: None for a crash)
 MUTANTS = {
     # the display area's corner not scaled: the wrong part of the image is shown from the second picture on (page 1)
@@ -153,12 +165,20 @@ MUTANTS = {
     "no-overlay": ("src/pc/gpu/vk/present.c", "void vkpresent_overlay(VkPresent *p, const PcOverlay *overlay) {\n    p->overlay = overlay;",
                    "void vkpresent_overlay(VkPresent *p, const PcOverlay *overlay) {\n    p->overlay = NULL;\n    (void)overlay;", ("overlay",),
                    "the card changed"),
-    # a change of scale, or of device, that writes back only the first hundred lines of VRAM
-    "change-loses-vram": ("src/pc/gpu/vk/gpu_vk.c", "            write_region(0, 0, VRAM_W, VRAM_H, words, VRAM_W);\n            tex_sync();\n            submit_wait();\n            if (!g.failed) {",
-                          "            write_region(0, 0, VRAM_W, 100, words, VRAM_W);\n            tex_sync();\n            submit_wait();\n            if (!g.failed) {", ("edge",), "VRAM changed"),
+    # A change of scale that loses one line of what was drawn: line 50 of the first page goes back black. (A line of a page,
+    # not a part of the image left unwritten: what an unwritten part holds is the driver's, and a run that starts with its
+    # scale would then differ from the first frame on, before the change that is being judged.)
+    "change-loses-vram": ("src/pc/gpu/vk/gpu_vk.c", REBUILD, LOSE % "!move" + REBUILD, ("edge",), "to 4: VRAM changed"),
     # the same fault against the run that had its scale from the start
-    "change-loses-vram-seeded": ("src/pc/gpu/vk/gpu_vk.c", "            write_region(0, 0, VRAM_W, VRAM_H, words, VRAM_W);\n            tex_sync();\n            submit_wait();\n            if (!g.failed) {",
-                                 "            write_region(0, 0, VRAM_W, 100, words, VRAM_W);\n            tex_sync();\n            submit_wait();\n            if (!g.failed) {", ("change", 0, 2), "the change lost VRAM"),
+    "change-loses-vram-seeded": ("src/pc/gpu/vk/gpu_vk.c", REBUILD, LOSE % "!move" + REBUILD, ("change", 0, 2), "the change lost VRAM"),
+    # the same line lost when the renderer moves onto the window's device
+    "move-loses-vram": ("src/pc/gpu/vk/gpu_vk.c", REBUILD, LOSE % "move" + REBUILD, ("edge",), "the picture's way to the window lost VRAM"),
+    # and when it moves back to a device of its own (the presenter lost its device, or went)
+    "move-back-loses-vram": ("src/pc/gpu/vk/gpu_vk.c", REBUILD, LOSE % "move && onto == NULL" + REBUILD, ("lost",), "VRAM changed"),
+    # the inside of a message window mixed with a colour 12 of 255 off: 6 of 255 in the window, one more than a blend may differ
+    "inside-off": ("src/pc/gpu/vk/present.c", "            overlay_quad(p, p->mix_pipeline, s->set, &to, &in.added, 128);",
+                   "            in.added.g = (u8)(in.added.g + 12);\n            overlay_quad(p, p->mix_pipeline, s->set, &to, &in.added, 128);", ("overlay",),
+                   "the card differs from SDL's drawing"),
     # no lower scale tried when the memory is refused: the first refusal ends the change
     "no-lower-scale": ("src/pc/gpu/vk/gpu_vk.c", "    for (n = scale; n >= 1; n--) {\n        g.failed = 0;", "    for (n = scale; n >= 1; n = 0) {\n        g.failed = 0;",
                        ("limit",), "scale 8 on a small device"),

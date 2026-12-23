@@ -98,8 +98,10 @@ allocation at every allocation of a short play in turn.
 ## Tests
 
 - `make pc-vk-scaleplay-test [VK_SWDRIVER=1]` (`tests/test_pc_scaleplay.py`, `tests/pc_scaleplay.c`): synthetic frames
-  through the switch, the game's window code and the presenter on SDL's offscreen driver; ten planted faults, each
-  failing its case.
+  through the switch, the game's window code and the presenter on SDL's offscreen driver; thirteen planted faults, each
+  failing its case. Where a case asks whether a change of scale or a move to another device kept VRAM it reads the
+  Vulkan GPU's own VRAM (`gpu_vk_read_vram`): the switch's copy (`gpu_select_vram`) is renewed only after a command,
+  and neither is one.
 - `make pc-vk-scaleplay [VK_SWDRIVER=1] [SCALE_PLAY_ARGS=...]` (`tools/pc/scale_play.py`, needs the disc): the
   moments of `tools/pc/vk_shadow.py` at scale 1, 2 and 4, with changes of scale at random vblanks, with random input,
   and in a window. Its definition: with the same input, a run on the Vulkan renderer at any scale, with or without
@@ -114,6 +116,8 @@ allocation at every allocation of a short play in turn.
   is speed work (m7-vkspeed20a).
 - A change of scale costs a full VRAM read and write and new images: tens of milliseconds, one frame late at most.
 - The overlay's blend inside the window is the graphics device's 8-bit blend, as with SDL's GPU renderers; against
-  SDL's software drawing a channel can differ by the rounding (`pc_scaleplay overlay` prints the largest difference).
+  SDL's software drawing, which does the game's own sum on the 5-bit values and cuts off the half of an odd sum, a
+  channel there can differ by half a 5-bit step: 4 of 255 measured, 5 allowed, 3 everywhere else (`pc_scaleplay overlay`
+  prints both and the number of pixels judged by the wider limit).
 - A real loss of the device also loses the renderer's VRAM: the renderer has then failed and the software GPU, which
   keeps the game's state, takes over.
