@@ -9,12 +9,16 @@ OPTIONS gives every known option its class and its value rule; a target is a wor
           identity, its file name and its coverage
   target  a file, a `FILE::NODE` or a directory: kept likewise
 
-Everything else is a gap that names the word: another option, a value an option does not take, `@FILE`, `--`, an unbalanced quote,
+Everything else is a gap that names the word: another option, a value an option does not take, an option pytest stores once or a
+variable written twice (the last one wins, so the order would matter), `@FILE`, `--`, an unbalanced quote,
 `-o` / `-c` / PYTEST_ADDOPTS / PYTEST_PLUGINS (they can bring any option). `--ff` / `--nf` only reorder a full run. A `VAR=value`
 in front of pytest can change what runs, so it is kept as a selection written `env:VAR=value`, but for the SAME_ENV names.
 
 Spec: pytest 9.1 `--help`, pytest-xdist 3.8, and argparse for the word forms: `--opt VALUE`, `--opt=VALUE`, `-kVALUE`, `-k=VALUE`,
 `-k VALUE` and clusters (`-qx`, `-xk VALUE`); a value word that starts with `-` and has no space is an error there, a gap here.
+
+A `bash -c` script is read only when it is plain (runs_of): one command, or commands joined by a line end, `;` or `&&` under
+`set -e` / `bash -e`, each `VAR=value ... PROGRAM ARGUMENTS`, with `2>&1 | tail -N` after it only under pipefail. All else is a gap.
 Tests: tests/test_filenames.py."""
 import posixpath
 import re
@@ -44,6 +48,7 @@ OPTIONS = {
     "--sw": ("select", FLAG, "--sw"), "--stepwise": ("select", FLAG, "--sw"),
     "--sw-skip": ("select", FLAG, "--sw-skip"), "--stepwise-skip": ("select", FLAG, "--sw-skip"),
 }
+REPEATS = ("-p", "--deselect", "--ignore", "--ignore-glob")    # pytest collects these; of any other value or selection the last wins
 SAME_ENV = ("TMPDIR", "PYTHONDONTWRITEBYTECODE", "PYTHONUNBUFFERED")
 ENV_OPTIONS = ("PYTEST_ADDOPTS", "PYTEST_PLUGINS")          # these bring options of their own: always a gap
 ASSIGN_RE = re.compile(r"(?s)([A-Za-z_]\w*)=(.*)")
@@ -65,7 +70,7 @@ class Scope:
         return [*self.files, *self.dirs, *self.nodes]
 
     def part(self):
-        """What makes it no plain run of its files, comparable."""
+        """What makes it no plain run of its files, comparable. Sorted: a word whose order matters is a gap (`written twice`)."""
         return sorted((o, v or "") for o, v in self.selects), sorted(self.env)
 
     def name(self):
@@ -115,14 +120,28 @@ def unwrap(words):
     return w, env, gaps
 
 
-def _target(scope, word, command):
+def _env(scope, word, names):
+    """Record the setting WORD (`VAR=value`); NAMES holds the variables set so far."""
+    name = word.split("=", 1)[0]
+    if name in names:
+        scope.gaps.append((f"twice:{word}", f"{name} is written twice"))
+    elif name in ENV_OPTIONS:
+        scope.gaps.append((f"env:{word}", "options from the environment"))
+    elif name not in SAME_ENV:
+        scope.env.append(word)
+    names.add(name)
+
+
+def _target(scope, word, command, names):
     if word.startswith("@"):
         scope.gaps.append((word, "arguments read from a file"))
+    elif word.startswith("twice:"):                 # a gap's own word, in a check's name
+        scope.gaps.append((word, "it is written twice"))
     elif word.startswith("env:"):
         if command:
             scope.gaps.append((word, "a check's form for VAR=value, not a path (a folder of that name is `./NAME`)"))
         elif ASSIGN_RE.fullmatch(word[4:]):
-            scope.env.append(word[4:])
+            _env(scope, word[4:], names)
         else:
             scope.gaps.append((word, "no VAR=value"))
     elif command and "/" not in word and STEM_RE.fullmatch(word.split("::", 1)[0]):
@@ -135,7 +154,7 @@ def _target(scope, word, command):
             path = f"tests/{path}.py"
         # `./test_x` is a folder: normalizing must not make it the short name of a file
         clean = posixpath.normpath(path)
-        clean = f"./{clean}" if STEM_RE.fullmatch(clean) or clean.startswith("env:") else clean
+        clean = f"./{clean}" if STEM_RE.fullmatch(clean) or clean.startswith(("env:", "twice:")) else clean
         if sep:
             if clean.endswith(".py") and node:
                 scope.nodes.append(f"{clean}::{node}")
@@ -147,13 +166,9 @@ def _target(scope, word, command):
 
 def parse(args, env=(), command=False):
     """The Scope of pytest's arguments ARGS. COMMAND: real words of a command line, where a check's short names are no paths."""
-    scope = Scope()
+    scope, names, once = Scope(), set(), set()
     for e in env:
-        name = e.split("=", 1)[0]
-        if name in ENV_OPTIONS:
-            scope.gaps.append((e, "options from the environment"))
-        elif name not in SAME_ENV:
-            scope.env.append(e)
+        _env(scope, e, names)
     args, i = list(args), 0
 
     def take(option, attached, whole):
@@ -170,8 +185,14 @@ def parse(args, env=(), command=False):
                 scope.gaps.append((whole + "=", f"{option} without its value"))
                 return 0
             attached, used = args[i + 1], 1
+        typed = f"{whole} {attached}" if used else whole
+        twice = kept in once
+        if (rule is not FLAG or kind == "select") and kept not in REPEATS:
+            once.add(kept)
         if rule is not FLAG and not re.fullmatch(rule, attached):
-            scope.gaps.append((whole if not used else f"{whole} {attached}", f"a value of {option} the table does not know"))
+            scope.gaps.append((typed, f"a value of {option} the table does not know"))
+        elif twice:
+            scope.gaps.append((f"twice:{typed}", f"{option} is written twice"))
         elif kind == "stop":
             scope.stops = True
         elif kind == "select":
@@ -181,7 +202,7 @@ def parse(args, env=(), command=False):
     while i < len(args):
         w = args[i]
         if not w.startswith("-") or w == "-":
-            _target(scope, w, command)
+            _target(scope, w, command, names)
         elif w.startswith("--"):
             option, eq, value = w.partition("=")
             if option in OPTIONS:
@@ -240,63 +261,101 @@ def answers(want, run):
         n in run.nodes or n.split("::", 1)[0] in run.files for n in want.nodes)
 
 
-OPERATOR_RE = re.compile(r"[();<>|&]+")
+NAMES_RE = re.compile(r"\bpy\.?test\b", re.I)
+# what a script is made of; at any other character (`|`, `&`, `(`, `<`, `>`, `$`, `*`, `#`, a backtick, ...) the reader stops: a gap
+BLANK_RE = re.compile(r"[ \t]+(?:\\\n[ \t]*)*")
+TOKEN_RE = re.compile(r"""(?P<tail>2>&1[ \t]*\|[ \t]*tail[ \t]+(?:-n[ \t]*-?|-)\d+(?=[ \t]*(?:$|;|\n|&&)))
+    |(?P<join>&&|;(?!;)|\n)|(?P<word>(?:[\w@%+=:,./^-]|'[^']*'|"[^"$`\\]*")+)""", re.A | re.X)
+SET_RE = re.compile(r"set -(?=[euo])([eu]*)(o pipefail)?")
+SHELL_RE = re.compile(r"(?:\S*/)?(?:bash|sh)(?: --posix)?( -o pipefail)? -([eu]*)c")
+# bash's reserved words, and its builtins that can change what later commands do or whether they run (`compgen -k`, `compgen -b`)
+NOT_PLAIN = frozenset("""if then else elif fi case esac for select while until do done in function time coproc
+    . : alias bg bind break builtin caller cd command complete compgen compopt continue declare dirs disown enable eval exec exit
+    export fc fg getopts hash help history jobs kill let local logout mapfile popd printf pushd read readarray readonly return set
+    shift shopt source suspend times trap type typeset ulimit umask unalias unset wait""".split())
+# tools/mjs/run.py's wrapper of a job without a code-only snapshot: `bash -ec SETUP snapshot-fallback COMMAND...`
+FALLBACK = [".venv/bin/python configure.py --version us", "fallback_t=$SECONDS", 'ninja -j"${MJS_CPUS:-4}" expected',
+            'echo "mjs-fallback: expected/ built in $((SECONDS-fallback_t))s (m7-snapchain3)"', 'exec "$@"']
+
+
+def _is_fallback(setup):
+    lines = re.split(r"\n| ; ", setup)                      # a record's header has ` ; ` for a line end
+    while re.fullmatch(r"git fetch origin [0-9a-f]{40}", lines[0]) and len(lines) > 1:
+        lines.pop(0)
+    return lines == FALLBACK
+
+
+def _commands(script, errexit, pipefail):
+    """The commands of the plain SCRIPT as word lists, or its gap, a (word, why). When such a script exits 0, each of its commands
+    ran and passed: none is skipped and no failure is lost."""
+    commands, joins, tailed, at = [[]], [], False, 0
+    while at < len(script):
+        m = BLANK_RE.match(script, at)
+        if not m:
+            m = TOKEN_RE.match(script, at)
+            if not m:
+                return ((script[at:].split() or [script[at]])[0][:40], "shell syntax outside the plain forms")
+            if m["join"]:
+                if commands[-1]:
+                    commands.append([])
+                    joins.append(m["join"])
+                elif m["join"] == "&&" or joins and joins[-1] == "&&":
+                    return "&&", "no command beside it"
+            elif m["tail"]:
+                tailed = True
+                if not commands[-1]:
+                    return m.group(), "no command before it"
+            else:
+                commands[-1] += shlex.split(m["word"])
+        at = m.end()
+    if not commands[-1]:
+        commands.pop()
+        if joins and joins.pop() == "&&":
+            return "&&", "no command beside it"
+    while commands and (m := SET_RE.fullmatch(" ".join(commands[0]))):
+        errexit, pipefail = errexit or "e" in m[1], pipefail or bool(m[2])
+        commands, joins = commands[1:], joins[1:]
+    if len(commands) > 1 and not errexit:
+        return "the script", "several commands without `set -e`: a failure of one is lost"
+    if "&&" in joins and set(joins[joins.index("&&"):]) != {"&&"}:
+        return "&&", "a command after the `&&` list: `set -e` ignores a failure inside the list"
+    if tailed and not pipefail:
+        return "| tail", "without `set -o pipefail` a failure is lost"
+    return commands
 
 
 def runs_of(words):
-    """The Scopes of the pytest runs in the command WORDS (possibly `entry.sh SHA ...` and `bash -c SCRIPT`); [] when it names none.
-    A part of a script that has the word pytest but cannot be read is a Scope with a gap."""
-    w = list(words)
+    """The Scopes of the pytest runs in the command WORDS (possibly `entry.sh SHA ...`, run.py's wrapper and `bash -c SCRIPT`); []
+    when no word of it names pytest. What names pytest and cannot be read whole is one Scope with a gap, and no run."""
+    w, gap = list(words), lambda word, why: [Scope(gaps=[(word, why)])]
+    if not any(map(NAMES_RE.search, w)):
+        return []
     if len(w) > 1 and w[0].rsplit("/", 1)[-1] == "entry.sh" and re.fullmatch(r"[0-9a-f]{40}", w[1]):
         w = w[2:]
-    inner, env, gaps = unwrap(w)
+    if w[:2] == ["bash", "-ec"] and w[3:4] == ["snapshot-fallback"] and _is_fallback(w[2]):
+        w = w[4:]
+    inner, outer, gaps = unwrap(w)
     if gaps:
         return [Scope(gaps=gaps)]
-    if not inner:
-        return []
-    if is_pytest(inner[0]):
-        return [parse(inner[1:], env, command=True)]
-    if inner[0].rsplit("/", 1)[-1] not in ("bash", "sh"):
-        return []
-    at = next((i for i, x in enumerate(inner) if re.fullmatch(r"-[a-z]*c", x)), None)
-    script = inner[at + 1] if at is not None and at + 1 < len(inner) else ""
-    if not re.search(r"\bpy\.?test\b", script, re.I):
-        return []
-    lexer = shlex.shlex(script.replace("\\\n", " ").replace("\n", " ; "), posix=True, punctuation_chars=True)
-    lexer.whitespace_split, lexer.commenters = True, ""
-    try:
-        tokens = list(lexer)
-    except ValueError as e:
-        return [Scope(gaps=[("the script", f"cannot be split into words: {e}")])]
-    parts, skip = [[]], False
-    for t in tokens:
-        if skip:
-            skip = False
-        elif OPERATOR_RE.fullmatch(t):
-            if "<" in t or ">" in t:                     # a redirection: its file is no argument, nor is the descriptor before it
-                skip = True
-                if parts[-1] and parts[-1][-1].isdigit():
-                    parts[-1].pop()
-            else:
-                parts.append([])
-        else:
-            parts[-1].append(t)
+    if inner and is_pytest(inner[0]):
+        return [parse(inner[1:], outer, command=True)]
+    shell = SHELL_RE.fullmatch(" ".join(inner[:-1]))
+    if not shell:
+        return gap(" ".join(inner[:3])[:80], "a command that names pytest and cannot be read")
+    commands = _commands(inner[-1], "e" in shell[2], bool(shell[1]))
+    if isinstance(commands, tuple):
+        return gap(*commands)
     out = []
-    for part in parts:
-        if part[:1] == ["export"] or part and all(map(ASSIGN_RE.fullmatch, part)):       # holds for the parts after it
-            env = [*env, *(x for x in part if ASSIGN_RE.fullmatch(x) and x.split("=", 1)[0] not in ENV_OPTIONS)]
-        p, own, bad = unwrap(part)
-        brings = [x for x in part if x.split("=", 1)[0] in ENV_OPTIONS]
-        if brings:
-            out.append(Scope(gaps=[(x, "options from the environment") for x in brings]))
-        elif bad:
-            out.append(Scope(gaps=bad))
-        elif p and is_pytest(p[0]):
-            shell = [x for x in p[1:] if re.search(r"[$`*?]", x)]
-            out.append(Scope(gaps=[(x, "a word the shell fills in") for x in shell]) if shell else
-                       parse(p[1:], [*env, *own], command=True))
-        elif any(map(is_pytest, p)):
-            out.append(Scope(gaps=[(" ".join(p[:3]), "a part of the script that names pytest and cannot be read")]))
+    for command in commands:
+        p, own, bad = unwrap(command)
+        if bad:
+            return [Scope(gaps=bad)]
+        if not p or p[0] in NOT_PLAIN:
+            return gap(p[0] if p else " ".join(command), "a shell word that is no plain command")
+        if is_pytest(p[0]):
+            out.append(parse(p[1:], [*outer, *own], command=True))
+        elif any(map(NAMES_RE.search, p)):
+            return gap(" ".join(p[:3])[:80], "a command that names pytest and cannot be read")
     return out
 
 

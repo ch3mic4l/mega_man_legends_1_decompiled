@@ -856,7 +856,7 @@ def record_path(tree, task, check, label=None):
 
 def script_line(cmd):
     """CMD on one line with its line ends as `;`, so that the parts of a recorded script are still apart."""
-    return re.sub(r"\s*\n\s*", " ; ", str(cmd).replace("\\\n", " ").strip())
+    return re.sub(r"\s*\n\s*", " ; ", re.sub(r"(?<=[ \t])\\\n", " ", str(cmd)).strip())
 
 
 def write_record(tree, task, check_arg, job, log, rev, rev_from, label=None, tail=400, closed=None, need_section=False):

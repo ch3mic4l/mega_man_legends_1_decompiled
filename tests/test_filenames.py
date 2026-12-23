@@ -662,7 +662,7 @@ UNKNOWN = {"--frobnicate": "--frobnicate", "--frobnicate=1": "--frobnicate=1", "
            "--pyargs": "--pyargs", "--runxfail": "--runxfail", "--setup-only": "--setup-only", "--lf=1": "--lf=1", "-q=1": "-q=1",
            "-k": "-k", "-k -x": "-k", "--tb": "--tb", "--tb --lf": "--tb", "--maxfail=one": "--maxfail=one", "-n many": "-n many",
            "--dist=each": "--dist=each", "--durations=x": "--durations=x", "--": "--", "@args.txt": "@args.txt", "--last": "--last",
-           "a/tests::t": "a/tests::t", "tests/test_x.py::": "tests/test_x.py::", "''": "", "--tb -x @f": "@f", "env:x": "env:x"}
+           "a/tests::t": "a/tests::t", "tests/test_x.py::": "tests/test_x.py::", "''": "", "--tb -x @f": "@f", "env:x": "env:x", "twice:-q": "twice:-q"}
 
 
 @pytest.mark.parametrize("arg", SAME_ARGS)
@@ -774,14 +774,42 @@ COMMANDS = [("pytest tests/test_x.py -q", None), ("nice -n 10 env TMPDIR=/x pyth
             ("pytest test_x", "short name"), ("env -u A pytest tests/test_x.py", "cannot place"),
             ("MML_A=1 pytest tests/test_x.py", "does not run the whole"), ("PYTEST_ADDOPTS=--lf pytest tests/test_x.py", "PYTEST_ADDOPTS"),
             ("env PYTEST_PLUGINS=a pytest tests/test_x.py", "PYTEST_PLUGINS"), ("make other", None),
-            ("bash -ec 'set -e; ninja && python -m pytest tests/test_x.py 2>&1 | tail -3'", None),
-            ("bash -ec 'ninja\npython -m pytest \\\n tests/test_x.py > a/tests'", None),
             ("bash -ec 'pytest tests/test_y.py; pytest tests/test_x.py'", None),
-            ("bash -ec 'pytest tests/test_x.py --lf'", "does not run the whole"), ("bash -ec 'pytest tests/test_x.py $MORE'", "shell fills in"),
-            ("bash -ec 'export PYTEST_ADDOPTS=--lf; pytest tests/test_x.py'", "PYTEST_ADDOPTS"),
-            ("bash -ec 'export MML_A=1; pytest tests/test_x.py'", "does not run the whole"),
-            ("bash -ec 'if pytest tests/test_x.py; then a; fi'", "cannot be read"), ('bash -ec "echo \' pytest"', "cannot be split"),
+            ("bash -ec 'pytest tests/test_x.py --lf'", "does not run the whole"), ("MML_A=1 bash -c 'pytest tests/test_x.py'", "does not run the whole"),
+            ("bash -ec 'PYTEST_ADDOPTS=--lf pytest tests/test_x.py'", "PYTEST_ADDOPTS"),
             (f"/opt/mml/entry.sh {TIP} pytest tests/test_x.py --lf", "does not run the whole"), (f"/opt/mml/entry.sh {TIP} {FULL}", None)]
+FALLBACK = "\n".join([".venv/bin/python configure.py --version us", *mjs_run.FALLBACK_EXPECTED, 'exec "$@"'])     # as run.py submits it
+# scripts of `bash -ec`: the accepted forms, each once
+PLAIN = [FULL, "ninja\n" + FULL, f"ninja; {FULL}; make", f"ninja && {FULL}", f"set -e\n{FULL}\nmake\n", f"set -euo pipefail; {FULL}",
+         f"set -o pipefail\n{FULL} 2>&1 | tail -3", f"set -o pipefail; {FULL} 2>&1 | tail -n 30; make 2>&1|tail -n5", f"nice {FULL} \\\n -q",
+         f"set -o pipefail\nset -o pipefail; A=1 make\nTMPDIR=/x {FULL} -k 'a or b'; {FULL}", "python3 -m pytest 'tests/test_x.py' \"-q\";"]
+# and the refused ones: script, the word or reason the GAP names
+REFUSED = [(f"true || {FULL}; {FULL} --lf", "||"), (f"{FULL} || true", "||"), (f"{FULL} | cat", "|"), (f"{FULL} | tail -3", "|"),
+           (f"{FULL} |& tail -3", "|&"), (f"{FULL} 2>&1 | tail -3", "pipefail"), (f"set -o pipefail; {FULL} 2>&1 | tail -3 | cat", ">&1"),
+           (f"set -o pipefail; {FULL} 2>&1 | tail -3 a", ">&1"), (f"set -o pipefail; {FULL}; 2>&1 | tail -3", "no command before"),
+           (f"if {FULL}; then make; fi", "`if`"), (f"for i in 1; do {FULL}; done", "`for`"), (f"while {FULL}; do make; done", "`while`"),
+           (f"until {FULL}; do make; done", "`until`"), (f"case a in a) {FULL};; esac", ")"), (f"f() {{ {FULL}; }}", "()"),
+           (f"function f {{ {FULL}; }}", "{"), (f"{{ {FULL}; }}", "{"), (f"! {FULL}", "!"), (f"({FULL})", "(pytest"), (f"{FULL} & make", "&"),
+           (f"exit; {FULL}", "`exit`"), (f"exec {FULL}", "`exec`"), (f"exec true; {FULL}", "`exec`"), (f"set +e; {FULL}", "`set`"),
+           (f"make; set +e; {FULL}", "`set`"), (f"make; set -e; {FULL}", "`set`"), (f"set -x; {FULL}", "`set`"), (f"cd a; {FULL}", "`cd`"),
+           (f"eval {FULL}", "`eval`"), (f". a; {FULL}", "`.`"), (f"trap true EXIT; {FULL}", "`trap`"), (f"time {FULL}", "`time`"),
+           (f"alias pytest=true; {FULL}", "`alias`"), (f"export PYTEST_ADDOPTS=--lf; {FULL}", "`export`"), (f"A=1; {FULL}", "`A=1`"),
+           (f"{FULL} $MORE", "$MORE"), (f"{FULL} \"$MORE\"", "$MORE"), (f"{FULL} `cat a`", "`cat"), (f"{FULL} \"`cat a`\"", "`cat"),
+           (f"{FULL} tests/test_*.py", "*.py"), (f"{FULL} tests/test_?.py", "?.py"), (f"{FULL} tests/test_[xy].py", "[xy]"),
+           (f"{FULL} ~/a.py", "~/a.py"), (f"{FULL} # tests/test_y.py", "#"), (f"{FULL} tests/a\\\nb.py", "\\"), (f"{FULL} \\-q", "\\-q"),
+           (f"{FULL} > a", ">"), (f"{FULL} < a", "<"), (f"cat <<A\n{FULL}\nA", "<<A"), (f"{FULL}; make > a", ">"), (f"{FULL};; make", ";;"),
+           (f"{FULL} && make; make", "after the `&&` list"), (f"&& {FULL}", "&&"), (f"{FULL} &&", "&&"), (f"make && \n{FULL}", "&&"),
+           ("echo ' pytest", "'"), (f"bash -c '{FULL}'", "cannot be read"), (f"make {FULL}", "cannot be read")]
+q = checksummary.shlex.quote
+COMMANDS += [(f"bash -ec {q(t)}", None) for t in PLAIN] + [(f"bash -ec {q(t)}", why) for t, why in REFUSED]
+COMMANDS += [(f"bash -c {q(FULL)}", None), (f"bash -o pipefail -ec {q('make; ' + FULL + ' 2>&1 | tail -3')}", None),
+             (f"bash -c {q('make; ' + FULL)}", "without `set -e`"), (f"bash -c {q('make && ' + FULL)}", "without `set -e`"),
+             (f"bash -ec {q(FULL)} a", "cannot be read"), (f"bash a.sh {FULL}", "cannot be read"), (f"xargs {FULL}", "cannot be read"),
+             (f"./game/entry.sh {TIP} bash -ec {q(FALLBACK)} snapshot-fallback {FULL}", None),
+             (f"./game/entry.sh {TIP} bash -ec {q('git fetch origin ' + TIP + chr(10) + FALLBACK)} snapshot-fallback bash -ec {q(PLAIN[6])}", None),
+             (f"./game/entry.sh {TIP} bash -ec {q(FALLBACK)} snapshot-fallback bash -ec {q(REFUSED[0][0])}", "||"),
+             (f"./game/entry.sh {TIP} bash -ec {q('exit' + chr(10) + FALLBACK)} snapshot-fallback {FULL}", "cannot be read"),
+             (f"./game/entry.sh {TIP} bash -ec {q(FALLBACK)} other {FULL}", "cannot be read")]
 
 
 @pytest.mark.parametrize("command,why", COMMANDS)
@@ -798,6 +826,86 @@ def test_the_command_must_run_what_the_check_says(tmp_path, monkeypatch, capsys,
     assert checksummary.main(args) == int(bool(why))
     out = capsys.readouterr().out
     assert ("GAP" in out and "1 failed" in out) == bool(why), out
+
+
+def test_the_fallback_wrapper_is_the_one_run_py_writes():
+    assert """'.venv/bin/python configure.py --version us', *FALLBACK_EXPECTED, 'exec "$@"']""" in (ROOT / "tools/mjs/run.py").read_text()
+
+
+def test_bash_agrees_that_an_accepted_script_ran_all_it_claims(tmp_path):
+    """Random scripts run by the real bash with stub programs: what the reader accepts ran every file it claims when it exits 0, and
+    exits non-zero when any one of its commands fails."""
+    stub = tmp_path / "bin"
+    stub.mkdir()
+    for name in ("pytest", "other"):
+        (stub / name).write_text('#!/bin/sh\necho "$1" >> log\n[ "$1" != "$FAIL" ]\n')
+        (stub / name).chmod(0o755)
+
+    def bash(flag, script, fail=""):
+        (tmp_path / "log").write_text("")
+        r = subprocess.run(["bash", flag, script], cwd=tmp_path, env={"PATH": f"{stub}:/usr/bin:/bin", "FAIL": fail}, capture_output=True, timeout=20)
+        return r.returncode, (tmp_path / "log").read_text().split()
+    rng, accepted, refused = random.Random(20261222), 0, 0
+    forms = ["pytest {}", "other {}", "TMPDIR=/x pytest {}", "pytest {} 2>&1 | tail -3", "other {} 2>&1 | tail -n 1"] * 4 + [
+        "! pytest {}", "(pytest {})", "if pytest {}; then true; fi", "exit", "echo ';' pytest {}", "# pytest {}", "pytest {} | cat", "cd ."]
+    for _ in range(400):
+        ids = [f"tests/test_{i}.py" for i in range(rng.randint(1, 4))]
+        script = rng.choice(["", "", "set -e\n", "set -o pipefail\n", "set -euo pipefail; ", "set +e; "])
+        for i, one in enumerate(ids):
+            script += (rng.choice(["; ", "\n", " && ", "; ", "\n", " && ", " || ", " & "]) if i else "") + rng.choice(forms).format(one)
+        flag = rng.choice(["-c", "-ec", "-ec"])
+        runs = pytestargs.runs_of(["bash", flag, script])
+        if not runs or any(r.gaps for r in runs):
+            refused += 1
+            continue
+        accepted += 1
+        rc, log = bash(flag, script)
+        assert rc == 0 and log == ids and {f for r in runs for f in r.files} <= set(log), script
+        for one in ids:
+            assert bash(flag, script, one)[0] != 0, (script, one)
+    assert accepted > 60 and refused > 60, (accepted, refused)
+
+
+TWICE = [("-k alpha", "-k beta"), ("-kalpha", "-k=beta"), ("-m alpha", "-m beta"), ("--lfnf all", "--lfnf=none"), ("--lf", "--last-failed"),
+         ("--sw", "--stepwise"), ("-n 2", "--numprocesses=4"), ("--tb short", "--tb=long"), ("--maxfail=1", "--maxfail 2"),
+         ("MML_A=1", "MML_A=2"), ("TMPDIR=/a", "TMPDIR=/b")]
+
+
+@pytest.mark.parametrize("one,two", [*TWICE, *((b, a) for a, b in TWICE)])
+def test_an_option_or_setting_written_twice_is_a_gap(tmp_path, monkeypatch, capsys, one, two):
+    build = lambda a, b: f"{a} {b} {FULL}" if a[0] != "-" else f"{FULL} {a} -q {b}"
+    text, other = build(one, two), build(two, one)
+    name = checksummary.check_name(text)                                             # naming: the order stays in the name
+    assert "is written twice" in pytestargs.scope_of(text).why() and pytestargs.scope_of(name).gaps and checksummary.check_name(name) == name
+    single = build(one, "").strip()
+    for a, b in ((text, text), (text, other), (other, text), (single, text), (FULL, text), (text, FULL)):       # coverage
+        assert not checksummary.covers(a, b)
+    assert name != checksummary.check_name(other)
+    args = summary_args(tmp_path, monkeypatch, checksummary.check_name(single))
+    for i, status in ((0, 1), (1, 0)):                                               # summary: red, then green, from an older writer
+        historical(tmp_path, i, checksummary.check_name(text if status else other), text if status else other, status)
+    path = historical(tmp_path, 2, checksummary.check_name(single), single, 0)
+    path.write_text(path.read_text().replace("# label", f"# command: {text}\n# label"))
+    assert checksummary.main(args) == 1
+    out = capsys.readouterr().out
+    assert "GAP" in out and "is written twice" in out
+    before = sorted(p.name for p in (tmp_path / ".team").iterdir())
+    job = {"state": "done", "exit": 0, "id": "1"}                                    # record
+    for check, cmd in ((text, text), (single, text), (FULL, f"bash -c {q(text)}")):
+        assert checksummary.write_record(tmp_path, "m7-x-r1", check, {**job, "cmd": cmd}, "1 passed", TIP, "job") == 2
+        assert "is written twice" in capsys.readouterr().err
+    monkeypatch.setattr(checksummary.subprocess, "run", lambda *a, **kw: pytest.fail("child started"))           # run
+    for argv in (["--", *checksummary.shlex.split(text)], ["--check", single, "--", *checksummary.shlex.split(text)]):
+        assert checksummary.main(["run", "--tree", str(tmp_path), "--task", "m7-x-r1", *argv]) == 2
+        assert "is written twice" in capsys.readouterr().err
+    assert sorted(p.name for p in (tmp_path / ".team").iterdir()) == before
+
+
+@pytest.mark.parametrize("one,two", [("--deselect a", "--deselect b"), ("--ignore a", "--ignore=b"), ("--ignore-glob a", "--ignore-glob b"),
+                                     ("-p no:xdist", "-p no:randomly"), ("-q", "-q"), ("-x", "-x")])
+def test_an_option_pytest_collects_may_be_repeated(one, two):
+    a, b = f"{FULL} {one} {two}", f"{FULL} {two} {one}"
+    assert not pytestargs.scope_of(a).gaps and checksummary.check_name(a) == checksummary.check_name(b) and checksummary.covers(a, b)
 
 
 @pytest.mark.parametrize("name", ["PYTEST_ADDOPTS", "PYTEST_PLUGINS"])
