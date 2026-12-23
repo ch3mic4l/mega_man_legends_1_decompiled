@@ -2,9 +2,9 @@
 """"Steady models" in the game (src/pc/features/steady_models.h; docs/design-2.0/steady-models.md; renderer-plan.md, row P3;
 task m7-steady20a). The synthetic half is tests/test_pc_steady.py.
 
-    .venv/bin/python tools/pc/steady_check.py [--part path|twins|shown ...] [--only NAME ...] [--scale 4] [--turn 240]
+    .venv/bin/python tools/pc/steady_check.py [--part path|twins|shown ...] [--moments FILE [--press-file FILE]] [--only NAME ...] [--scale 4] [--turn 240]
                                               [--seeds 11 12] [--random-passes N] [--base-program FILE] [--pictures DIR]
-                                              [--out build/pc/steady] [--moments FILE] [--program build/pc/pc_game]
+                                              [--out build/pc/steady] [--program build/pc/pc_game]
 
 Needs a pc_game built with the Vulkan renderer (`make pc-vk-game`), the disc image and a Vulkan driver (the pinned CPU one will
 do). The scenes are the moments of config/pc_steady_moments.yaml (the first ruin from power-on, a boss room and the town after
@@ -525,6 +525,12 @@ def part_twins(a, sp, program, out, label, moments, presses, card_opts, rng):
         for m in moments:
             if plain.picture(m["name"]) is None or plain.picture(m["name"]) != on.picture(m["name"]):
                 problems.append(f"{on.name}: the picture of {m['name']} at the original size is not plain's (or is missing)")
+        try:    # what the feature did in this run, per stage (the program's own count: --steady-count)
+            report.append(f"stages  {label} twin-{seed}-on: the whole run by the program's count; pictures at the original size equal "
+                          f"to plain's at {', '.join(m['name'] for m in moments)}")
+            report += ["        " + ln for ln in stage_table(program_counts(on.text))]
+        except Problem as e:
+            problems.append(f"{on.name}: {e}")
     return problems, report
 
 
@@ -590,6 +596,8 @@ def main(argv=None):
     ap.add_argument("--out", default=DEFAULT_OUT, help="logs, traces, RAM hash files, sound and pictures (under build/)")
     ap.add_argument("--moments", default=MOMENTS)
     ap.add_argument("--only", action="append", default=[], metavar="NAME", help="moments (default: all of the file)")
+    ap.add_argument("--press-file", metavar="FILE", help="a committed press script: the input of the run from power-on (a moments "
+                    "file without a `press:` list, as config/pc_scale_play_moments.yaml)")
     ap.add_argument("--scale", type=int, default=4, choices=range(2, 9), metavar="N")
     ap.add_argument("--turn", type=int, default=240, help="passes R1 is held after the moment")
     ap.add_argument("--frames", type=int, default=36, help="the shown part: following passes of the turn the window is written at")
@@ -619,7 +627,7 @@ def main(argv=None):
         listed = rf.load_moments(ROOT / a.moments)
         moments = rf.select_moments(listed, a.only or [m["name"] for m in listed])
         cards = rf.load_cards(ROOT / a.moments, listed)
-        presses = rf.load_presses(ROOT / a.moments)
+        presses = sp.power_on_presses(ROOT / a.moments, a.press_file)
         out = rf.under_build(ROOT / a.out, "--out")
         out.mkdir(parents=True, exist_ok=True)
         if a.pictures:

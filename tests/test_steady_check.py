@@ -285,6 +285,9 @@ def test_setup_errors_end_with_status_2(tmp_path, capsys):
     for bad in (["--turn", "10"], ["--random-passes", "5"], ["--frames", "1"], ["--frames", "200"]):
         assert sc.main(["--program", str(exe.relative_to(ROOT)), *bad]) == 2
         assert "--turn takes 40 or more" in capsys.readouterr().err
+    # the run from power-on has one input: the moments file's own `press:` list or --press-file, never both
+    assert sc.main(["--program", str(exe.relative_to(ROOT)), "--press-file", "config/pc_play_death.press"]) == 2
+    assert "one input for the run from power-on, not two" in capsys.readouterr().err
     for bad in (["--scale", "1"], ["--scale", "9"], ["--part", "other"]):
         with pytest.raises(SystemExit) as e:
             sc.main(["--program", str(exe.relative_to(ROOT)), *bad])
