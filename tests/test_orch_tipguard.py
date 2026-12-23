@@ -311,11 +311,12 @@ def test_a_task_list_that_cannot_be_read_holds(repo, rows):
     assert tg.check(repo, "base", "lane", [GOOD], [], "", "lane", lambda: rows)[1] == ["unchecked"]
 
 
-@pytest.mark.parametrize("script", ["exit 3", "echo '['", "echo '[]'"])
+@pytest.mark.parametrize("script", ["exit 3", "cat {rows}; exit 3", "echo '['", "echo '[]'"])   # the second: a whole list that approves
 def test_servbot_failing_holds(repo, tmp_path, monkeypatch, script):
     d = tmp_path / "sbin"
     d.mkdir()
-    (d / "servbot").write_text(f"#!/bin/sh\n{script}\n")
+    (d / "rows").write_text(json.dumps(queue(bad_r1="VERDICT: APPROVE")))
+    (d / "servbot").write_text(f"#!/bin/sh\n{script.format(rows=d / 'rows')}\n")
     (d / "servbot").chmod(0o755)
     monkeypatch.setenv("PATH", f"{d}:{os.environ['PATH']}")
     monkeypatch.setenv("MML_INTEGRATION_BRANCH", "base")
