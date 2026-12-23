@@ -549,6 +549,7 @@ def test_ok_follows_cross_again(tmp_path, args, change):
         passed(p)
     else:
         assert p.returncode == 1 and "FAIL" in p.stdout, p.stdout[-1000:] + p.stderr[-500:]
+        assert " incomplete" not in p.stdout, p.stdout[-1000:]      # red for the wrong refusal, not for a case that never came up
 
 
 def test_a_right_click_that_is_not_both_after_the_other_scheme_is_found(tmp_path):

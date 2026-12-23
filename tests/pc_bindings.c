@@ -1256,6 +1256,20 @@ static void empty_defaults(int modern) {
     printf("empty defaults scheme %d cases %d\n", modern, cases);
 }
 
+/* What random edits reach too seldom: in each group, OK goes back to a Cross that has an input there, and to one that has none.
+ * The walk makes these edits now and then, as steps like the others. */
+typedef struct { int op, row, col, input; } Planned;
+enum { PLANS = 4, PLANNED = 6, EVERY = 150 };
+#define RANDOM {-1, 0, 0, 0}
+#define PLAN_PAD {BIND, OK, PC_BIND_GAMEPAD, SDL_GAMEPAD_BUTTON_GUIDE + 1}
+#define PLAN_KEY {BIND, OK, PC_BIND_KEYBOARD, SDL_SCANCODE_K}, {CLEAR, OK, PC_BIND_MOUSE, 0}
+static const Planned plans[PLANS][PLANNED] = {
+    {{ALL, 0, 0, 0}, PLAN_PAD, {RESET, OK, PC_BIND_GAMEPAD, 0}, RANDOM, RANDOM, RANDOM},
+    {{ALL, 0, 0, 0}, PLAN_PAD, {CLEAR, CROSS, PC_BIND_GAMEPAD, 0}, {RESET, OK, PC_BIND_GAMEPAD, 0}, RANDOM, RANDOM},
+    {{ALL, 0, 0, 0}, PLAN_KEY, {RESET, OK, PC_BIND_KEYBOARD, 0}, RANDOM, RANDOM},
+    {{ALL, 0, 0, 0}, {BIND, CROSS, PC_BIND_MOUSE, SDL_BUTTON_X1}, PLAN_KEY, {CLEAR, CROSS, PC_BIND_KEYBOARD, 0}, {RESET, OK, PC_BIND_KEYBOARD, 0}},
+};
+
 /* Model the two groups of usable inputs from visible text. Only a clear
  * releases its group, reset all requests even empty defaults, and a scheme
  * change must announce any lost group. Each reload is a no-op twin. */
@@ -1264,7 +1278,7 @@ static void column_walk(uint32_t seed, int modern) {
     static PcUserConfig saved;
     static Expected was, next, shown;
     static Shown want;
-    int edits[3] = {0}, count = 0, actions[6] = {0}, ok_edits = 0, back_to_cross = 0, no_cross = 0, refusals_seen = 0;
+    int edits[3] = {0}, count = 0, actions[6] = {0}, ok_edits = 0, back_to_cross[2] = {0}, no_cross[2] = {0}, refusals_seen = 0;
 
     rng = seed;
     select_scheme(modern);
@@ -1276,7 +1290,10 @@ static void column_walk(uint32_t seed, int modern) {
                     col == PC_BIND_MOUSE ? 1 + (int)rnd(5) : 1 + (int)rnd(15);
         int roll = (int)rnd(24), refused = 0;
         int op = roll == 0 ? ALL : roll < 3 ? SWITCH : roll < 7 ? CLEAR : roll < 12 ? RESET : BIND;
+        const Planned *plan = step % EVERY < PLANNED && step >= EVERY ? &plans[step / EVERY % PLANS][step % EVERY] : NULL;
         char when[100];
+
+        if (plan && plan->op >= 0) op = plan->op, row = plan->row, col = plan->col, input = plan->input;
 
         snprintf(when, sizeof(when), "walk %u step %d op %d row %d col %d input %d", seed, step, op, row, col, input);
         read_shown(&old);
@@ -1340,8 +1357,8 @@ static void column_walk(uint32_t seed, int modern) {
             refusals_seen += refused != 0;
             int group = col == PC_BIND_GAMEPAD ? BY_PAD : BY_HAND;
             if (groups_of(&was, OK, 0) & group & ~groups_of(&next, OK, 0) && op != CLEAR && !next.own[OK][col]) {
-                if (refused) no_cross++;
-                else back_to_cross++;
+                if (refused) no_cross[col == PC_BIND_GAMEPAD]++;
+                else back_to_cross[col == PC_BIND_GAMEPAD]++;
             }
         }
         check_rules(&now.page, when);
@@ -1356,9 +1373,10 @@ static void column_walk(uint32_t seed, int modern) {
             count++;
         }
     }
-    CHECK(count == 1500 && back_to_cross && no_cross && refusals_seen && ok_edits && edits[0] && edits[1] && edits[2] && actions[BIND] && actions[SWAP] &&
-          actions[CLEAR] && actions[RESET] && actions[ALL] && actions[SWITCH], "walk %u incomplete", seed);
-    printf("walk %u refused %d, OK back to Cross %d, to an empty Cross %d\n", seed, refusals_seen, back_to_cross, no_cross);
+    CHECK(count == 1500 && back_to_cross[0] && back_to_cross[1] && no_cross[0] && no_cross[1] && refusals_seen && ok_edits &&
+          edits[0] && edits[1] && edits[2] && actions[BIND] && actions[SWAP] && actions[CLEAR] && actions[RESET] && actions[ALL] && actions[SWITCH], "walk %u incomplete", seed);
+    printf("walk %u refused %d, OK back to Cross %d and %d, to an empty Cross %d and %d (key or mouse, gamepad)\n", seed, refusals_seen, back_to_cross[0],
+           back_to_cross[1], no_cross[0], no_cross[1]);
     printf("walk %u keyboard %d mouse %d gamepad %d bind %d swap %d clear %d reset %d all %d switch %d\n",
            seed, edits[0], edits[1], edits[2], actions[BIND], actions[SWAP], actions[CLEAR], actions[RESET], actions[ALL], actions[SWITCH]);
 }
