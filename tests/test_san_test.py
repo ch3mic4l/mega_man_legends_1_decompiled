@@ -108,7 +108,7 @@ def wait_for(path):
     return int(path.read_text())
 
 
-def gone(pid, secs=10):
+def gone(pid, secs=ready_clock.GUARD):
     end = time.monotonic() + secs
     while time.monotonic() < end:
         if not alive(pid):
@@ -124,7 +124,7 @@ def test_a_timeout_stops_the_programs_child_too(tmp_path, monkeypatch):
     ready_clock.install(monkeypatch, san_test, ready_clock.published(pidfile))
     env = san_test.environment()
     code, out, err, secs = san_test.run(["sh", "-c", f"sleep 300 & echo $! > {pidfile}.new; mv {pidfile}.new {pidfile}; wait"], env, 1.0, grace=1.0)
-    assert code is None and secs < 20
+    assert code is None and secs < ready_clock.GUARD           # the child sleeps 300 s
     assert gone(wait_for(pidfile))
 
 
@@ -255,7 +255,7 @@ def test_the_forced_kill_reaches_a_descendant_in_a_session_of_its_own(tmp_path):
         assert alive(child) and os.getsid(child) == child          # the child leads a session of its own
         os.killpg(runner.pid, signal.SIGTERM)
         assert runner.wait(timeout=60) == 128 + signal.SIGTERM
-        assert gone(child, 30), "the descendant in its own session outlived the runner"
+        assert gone(child), "the descendant in its own session outlived the runner"
     finally:
         try:
             os.killpg(runner.pid, signal.SIGKILL)

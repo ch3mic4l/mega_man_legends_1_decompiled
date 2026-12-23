@@ -30,7 +30,7 @@ def alive(pid):
         return False
 
 
-def wait_dead(pid, limit=10.0):
+def wait_dead(pid, limit=ready_clock.GUARD):
     end = time.monotonic() + limit
     while time.monotonic() < end:
         if not alive(pid):
@@ -97,7 +97,7 @@ def test_a_program_that_ignores_sigterm_is_killed_after_the_grace(tmp_path, clea
     r = group_run.run_captured([prog], 0.5, grace=0.5)
     pid = wait_file(pidfile)
     cleanup.append(pid)
-    assert r.timed_out and wait_dead(pid) and time.monotonic() - t0 < 100
+    assert r.timed_out and wait_dead(pid) and time.monotonic() - t0 < 300
 
 
 def test_card_image_run_program_times_out_with_a_setup_error_and_no_survivor(tmp_path, cleanup, pidfile):

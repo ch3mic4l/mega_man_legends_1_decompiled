@@ -357,7 +357,7 @@ def alive(pid):
     return True
 
 
-def wait_dead(pid, seconds=10):
+def wait_dead(pid, seconds=ready_clock.GUARD):
     end = time.monotonic() + seconds
     while alive(pid) and time.monotonic() < end:
         time.sleep(0.05)

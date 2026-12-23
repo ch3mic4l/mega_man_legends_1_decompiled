@@ -2116,7 +2116,7 @@ DRIVER = textwrap.dedent('''
     smoke.syms_lua = lambda d: ""
     jev_run.redux_frame.probe_syms = lambda symbols, exe: {k: 0 for k in ("Game_stage", "Main_entry", "Cd_request_finish", "Main_gp", "Loop_top")}
     smoke.redux_command = lambda *a, **k: [sys.executable, str(child), "-interpreter"]
-    jev_run.SCRATCH_PARENT = root / "build" / "pc" / ("jev-work-" + variant)
+    jev_run.SCRATCH_PARENT = root / "build" / "pc" / ("jev-work-" + Path(out).name.removeprefix("test-sig-"))
     os.environ["MARKER"] = str(tmp / "marker")
     os.environ["VARIANT"] = variant
     if variant == "settle":
@@ -2214,11 +2214,12 @@ CHILD = textwrap.dedent('''
 ''')
 
 
-def _run_driver(tmp_path, variant, on_line=None):
+def _run_driver(tmp_path, variant, on_line=None, case=""):
+    """CASE: for a test with parameters; its cases may run at the same time, so each has folders of its own."""
     drv = tmp_path / "driver.py"
     drv.write_text("CHILD = " + repr(CHILD) + "\n" + DRIVER)
-    out = f"build/pc/jev/test-sig-{variant}"
-    subprocess.run(["rm", "-rf", str(jev_play.ROOT / out), str(jev_play.ROOT / "build" / "pc" / ("jev-work-" + variant))], check=True)
+    out, scratch = f"build/pc/jev/test-sig-{variant}{case}", jev_play.ROOT / "build" / "pc" / f"jev-work-{variant}{case}"
+    subprocess.run(["rm", "-rf", str(jev_play.ROOT / out), str(scratch)], check=True)
     p = subprocess.Popen([sys.executable, "-I", str(drv), str(jev_play.ROOT), variant, out, str(tmp_path)], stdout=subprocess.PIPE,
                          stderr=subprocess.PIPE, text=True)
     lines = []
@@ -2232,7 +2233,7 @@ def _run_driver(tmp_path, variant, on_line=None):
     finally:
         if p.poll() is None:
             p.kill()
-    return p.returncode, "".join(lines), err, jev_play.ROOT / out, jev_play.ROOT / "build" / "pc" / ("jev-work-" + variant)
+    return p.returncode, "".join(lines), err, jev_play.ROOT / out, scratch
 
 
 def _signal_on(marker, late):
@@ -2251,7 +2252,7 @@ def test_sigterm_during_the_join_runs_the_whole_cleanup_and_exits_143(tmp_path, 
     """The r2 reproduction: real smoke.run_group, a real child standing in for Redux, the player thread blocked in a decision; SIGTERM
     arrives while run_probe joins that thread (it says so from inside the join, which then lasts until the signal is there). The process
     must finish the cleanup (logs, partial script, result) and exit 143, not -15."""
-    rc, out, err, base, scratch = _run_driver(tmp_path, "join", _signal_on("JOINING", late))
+    rc, out, err, base, scratch = _run_driver(tmp_path, "join", _signal_on("JOINING", late), case=f"-{late}")
     assert rc == 143, (rc, out, err)
     assert "RC 143" in out and "INCOMPLETE press script" in out
     assert (base / "script.txt").read_text().startswith("# INCOMPLETE") and "pass:4500 UP,6" in (base / "script.txt").read_text()

@@ -656,6 +656,18 @@ def gate_argv(work, client, go=None, wait="3000"):
             "--workdir", str(work), "--remote", "me@fake"]
 
 
+def by_session(work, client, want):
+    """find_launchers with each process named by its session: the shell at a gate forks for every `sleep`, and until that fork has become `sleep` it
+    has the gate's own arguments and is listed too. Each process of the test leads a session, its forks are in it, no other process is. A fork that
+    has ended before it could be asked: read again."""
+    while True:
+        found = ps.find_launchers(work, client, want)
+        try:
+            return [{os.getsid(pid) for pid, _ in part} for part in found]
+        except ProcessLookupError:
+            continue
+
+
 def test_unrecorded_launch_recovery_signals_only_the_exact_launcher(env):
     """permsweep1fix2 finding 1: processes that only name the attempt folder (an editor on its log, a shell command with the path in an argument, a
     look-alike gate of another client program) are reported and left alone; only the gate with the launcher's exact argv is stopped."""
@@ -685,10 +697,10 @@ def test_unrecorded_launch_recovery_signals_only_the_exact_launcher(env):
     }
     try:
         others = ("editor", "shell", "lookalike", "subfolder", "otherfunc", "otheropts")
-        ready_clock.wait_ready(lambda: sum(map(len, ps.find_launchers(w, client, want))) >= len(procs))      # each is its own program by now
-        hits, refused = ps.find_launchers(w, client, want)
-        assert [pid for pid, _ in hits] == [procs["gate"].pid]
-        assert {pid for pid, _ in refused} == {procs[k].pid for k in others}
+        ready_clock.wait_ready(lambda: len(set.union(*by_session(w, client, want))) >= len(procs))      # each is its own program by now
+        hits, refused = by_session(w, client, want)
+        assert hits == {procs["gate"].pid}
+        assert refused == {procs[k].pid for k in others}
         assert env.run() == 0
         procs["gate"].wait(timeout=ready_clock.GUARD)                       # (reaped by the sweep's waitpid here: the test is its parent too)
         assert ps.proc_ident(procs["gate"].pid) is None
