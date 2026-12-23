@@ -1057,12 +1057,19 @@ aims, standing or walking. **Off by default.** Until the option table holds its 
   `Projectile_init_homing` launches it with that yaw and `Camera_get_shot_pitch()`). The PC presenter draws the mark when the mouse is captured.
   The overlay keeps a projection per draw page and selects the displayed page at presentation. The white cross and black outline scale with picture height.
   The sight steps from the muzzle to first map contact or expiry. It calls
-  `Map_probe_move_blocked` with the projectile bounds and restores the scratchpad.
+  `Map_probe_move_blocked` with the projectile bounds. For slot 5 it first calls
+  `Contact_move_effect` at each point and stops on the first bounce. The sight
+  restores the scratchpad before returning.
   The damage handler never runs for the sight. At frame top the game's contact
   queues have already been emptied, so enemies can intercept a shot before the
   mark. Steering after launch and bounces are outside this prediction.
   At a corner the sight takes the current surface each pass. A change in depth
   can shift its projection because the muzzle is offset from the camera.
+  In the stage 0 turn without firing (tilt +120, passes 1405–1435), the
+  largest one-pass move was 2.24 PS1 pixels (one left and two down) as the
+  hit switched walls. Two more advances along the side wall each moved the
+  mark two pixels down. The mark never reversed or moved between depth
+  changes. There is no smoothing that would delay the indicated hit.
   Actions without a free shot (4, 7, 12) use the buster sight.
 
   Launch and flight rules from `src/main/weapon_attacks.c` and the numbered
@@ -1080,7 +1087,7 @@ aims, standing or walking. **Off by default.** Until the option table holds its 
   | 5 | R from launch table, gravity 2, components limited to ±96 | 0 | 151 advances or landing | Can bounce |
   | 6 | R + 0…31, gravity 2 | −16…−31 | 90 advances | Centre yaw unchanged, pairs at ±128 and optionally ±256 and ±384 plus 0…31 each. Sight uses centre yaw, pitch −24 and speed R + 16 |
   | 7 | Attraction speed table within radius R | Owner | Owner timer +532 | Pulls objects |
-  | 8 | Speed table at level +536 | 0 | R updates | Homes with target |
+  | 8 | Speed table at level +536 | Random | R updates | Pitch and yaw each twice a draw from −4…3, mean −1 each. The sight uses zero spread. Homes with target |
   | 9 | 50 | 0 | R / 50 − 1 advances | Attaches |
   | 10 | R, gravity 2 | −128 | Until contact | None |
   | 11 | 40, gravity 2 | Forced horizontal | Bounces, grounded timers 240 and 60 | None |

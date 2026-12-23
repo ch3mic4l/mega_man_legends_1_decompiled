@@ -65,7 +65,7 @@ void watch_pass(void) {
         u8 before[1024];
         memcpy(before, MEMMAP_PTR(SCRATCHPAD(0)), sizeof(before));
         clock_t start = clock();
-        probe_step = -1;
+        probe_hit = 0;
         pc_crosshair_capture();
         clock_t elapsed = clock() - start;
         if (memcmp(before, MEMMAP_PTR(SCRATCHPAD(0)), sizeof(before))) {
@@ -73,7 +73,8 @@ void watch_pass(void) {
             abort();
         }
         if (t >= 1349) {
-            fprintf(stderr, "DEPTH %u %d\n", t, probe_step);
+            fprintf(stderr, "HIT %u %d %d %d %d\n", t, probe_hit,
+                    probe_point[0], probe_point[1], probe_point[2]);
             fprintf(stderr, "COST %u %d %.3f\n", t, Game_stage[0],
                     1000000.0 * elapsed / CLOCKS_PER_SEC);
             Mark saved[2];
@@ -156,9 +157,12 @@ def build():
     } else {
         extern void watch_pass(void);
         pc_hooks_set_pass_start(watch_pass);""")
-    patch(aim, "static Mark marks[2];", "static Mark marks[2];\nstatic int ignore_map, probe_step;")
-    patch(aim, "if (hit || n == steps) break;",
-          "if (hit || n == steps) { probe_step = n; break; }")
+    patch(aim, "static Mark marks[2];",
+          "static Mark marks[2];\nstatic int ignore_map, probe_hit;\nstatic s16 probe_point[3];")
+    restore = "memcpy(MEMMAP_PTR(SCRATCHPAD(0)), saved, sizeof(saved));"
+    patch(aim, restore, "probe_hit = hit != 0; memcpy(probe_point, point, sizeof(probe_point));\n"
+          '    if (!getenv("OMIT_RESTORE")) ' + restore)
+    patch(aim, '#include "crosshair.h"', '#include "crosshair.h"\n#include <stdlib.h>')
     patch(aim, "hit = Map_probe_move_blocked", "hit = ignore_map ? 0 : Map_probe_move_blocked")
     patch(aim, "hit = Contact_move_effect", "hit = ignore_map ? 0 : Contact_move_effect")
     # Neither the overlay nor main can import a new host function.
@@ -373,12 +377,18 @@ def measure(lines, slot, expected_stage):
         error = math.hypot(*(sum(axis)/len(errors) for axis in zip(*errors)))
     else:
         error = max(math.hypot(*d) for d in errors)
-    return error, max((d for d in faulty if d is not None), default=0)
+    return error, "hidden" if None in faulty else max(faulty)
 
 
 def limit(error):
     if not math.isfinite(error) or error > 4:
         raise ValueError(f"error {error!r} exceeds 4 PS1 pixels")
+
+
+def check_map_fault(fault):
+    if fault != "hidden" and not (math.isfinite(fault) and fault > 4):
+        raise ValueError(f"map-off survived: {fault}")
+    print("planted map-off FAIL", fault)
 
 
 def hidden(lines):
@@ -390,33 +400,67 @@ def hidden(lines):
             raise ValueError(f"invalid disabled view at {t}")
 
 
-def turn_sheet(sweep):
+def turn_sheet(sweep, show=False):
     if [line for line in sweep if line.startswith("TOTAL ")] != ["TOTAL 0 0"]:
         raise ValueError("unexpected shot in turn sheet")
-    sheet = [line.split()[1:] for line in sweep if line.startswith("VIEW ")
-             and 1410 <= int(line.split()[1]) <= 1445]
-    if (any(len(row) != 20 for row in sheet)
-            or [row[:2] for row in sheet] != [[str(t), "4"] for t in range(1410, 1446)]):
-        raise ValueError("missing turn view")
-    sheet = [row[:4] for row in sheet]
-    depths = [tuple(map(int, line.split()[1:])) for line in sweep if line.startswith("DEPTH ")]
-    if [t for t, n in depths] != list(range(1349, FRAMES+1)):
-        raise ValueError("missing turn depth")
+    rows = [list(map(int, line.split()[1:])) for line in sweep if line.startswith("VIEW ")]
+    hits = [list(map(int, line.split()[1:])) for line in sweep if line.startswith("HIT ")]
+    for name, records in (("view", rows), ("hit", hits)):
+        if [row[0] for row in records] != list(range(1349, FRAMES+1)):
+            raise ValueError(f"missing or unordered turn {name}")
     previous = None
-    steps = set()
-    for t, _, x, y in sheet:
-        depth = depths[int(t)-1349][1]
-        if depth < 0:
-            raise ValueError(f"no probe at {t}")
-        steps.add(depth)
-        point = int(x), int(y)
-        if previous is not None and math.dist(previous, point) > 4:
-            raise ValueError(f"turn jump at {t}")
-        previous = point
-    if len(steps) < 2:
-        raise ValueError("no change in probe depth")
-    for t, _, x, y in sheet:
-        print("TURN", t, int(x), int(y), depths[int(t)-1349][1])
+    peak = 0
+    sides = []
+    for t in range(1405, 1436):
+        _, hit, x, y, z = hits[t-1349]
+        _, count, u, v, *view = rows[t-1349]
+        if hit != 1 or count != 4 or len(view) != 16:
+            raise ValueError(f"missing corner hit or mark at {t}")
+        dx, dy = (u-previous[0], v-previous[1]) if previous else (0, 0)
+        previous = u, v
+        peak = max(peak, math.hypot(dx, dy))
+        if show:
+            print("TURN", t, "hit", x, y, z, "mark", u, v, "move", dx, dy)
+        sides.append((t, x, z, dx, dy))
+    if show:
+        print("largest move", peak)
+    # Stage 0, no recoil. The far contact is near z -7215. After the
+    # corner the blocked points follow x 2576 toward the camera.
+    side = False
+    for t, x, z, dx, dy in sides:
+        if -7220 <= z <= -7200:
+            if side:
+                raise ValueError(f"returned to far wall at {t}")
+        elif 2540 <= x <= 2590 and z >= -7150:
+            if t == 1405:
+                raise ValueError("missing far wall")
+            side = True
+        else:
+            raise ValueError(f"unknown surface at {t}")
+    if not side:
+        raise ValueError("missing side wall")
+
+    for (_, _, last_z, _, _), (t, _, z, dx, dy) in zip(sides, sides[1:]):
+        if dx > 0 or dy < 0:
+            raise ValueError(f"reversed turn at {t}")
+        # Half a buster stride separates rounding from a new depth.
+        if (dx or dy) and z - last_z < 50:
+            raise ValueError(f"mark moved at steady depth at {t}")
+
+
+def scratch_fault():
+    from unittest.mock import patch as mock
+
+    with mock.dict(os.environ, OMIT_RESTORE="1"):
+        try:
+            replay(1, True, 0, 120, fire=False)
+        except subprocess.CalledProcessError as exc:
+            lines = (BUILD / "shot-1-True.log").read_text().splitlines()
+            if not any(line.startswith("scratch changed at ") for line in lines):
+                raise
+            print("planted scratch: child exit", exc.returncode)
+        else:
+            raise ValueError("accepted missing scratch restore")
 
 
 def trial(slot, offset, tilt, turn=0):
@@ -445,15 +489,21 @@ def trial(slot, offset, tilt, turn=0):
         print("planted state:", exc)
     else:
         raise ValueError("missed state change")
-    if slot == 1 and tilt == -40:
+    if slot == 1 and tilt == 120:
         sweep = replay(slot, True, offset, tilt, fire=False)
         chain(sweep, offset)
-        turn_sheet(sweep)
+        turn_sheet(sweep, show=True)
         for bad in (on, ["VIEW 1411 4 0 0 " + line.split(" ", 5)[5]
                          if line.startswith("VIEW 1411 ") else line for line in sweep],
-                    [line.rsplit(" ", 1)[0] + " 10" if line.startswith("DEPTH ") else line for line in sweep],
+                    [line.rsplit(" ", 1)[0] + " -7215" if line.startswith("HIT ") else line for line in sweep],
+                    ["VIEW 1411 4 154 59 " + line.split(" ", 5)[5]
+                     if line.startswith("VIEW 1411 ") else line for line in sweep],
+                    ["HIT 1420 1 2574 -351 -7215" if line.startswith("HIT 1420 ") else line for line in sweep],
+                    ["HIT 1420 1 2600 -351 -7115" if line.startswith("HIT 1420 ") else line for line in sweep],
+                    ["HIT 1405 1 2576 -351 -7115" if line.startswith("HIT 1405 ") else line for line in sweep],
+                    ["HIT 1411 0 0 0 0" if line.startswith("HIT 1411 ") else line for line in sweep],
                     [line for line in sweep if not line.startswith("VIEW 1411 ")],
-                    [line for line in sweep if not line.startswith("DEPTH 1411 ")]):
+                    [line for line in sweep if not line.startswith("HIT 1411 ")]):
             try:
                 turn_sheet(bad)
             except ValueError as exc:
@@ -461,6 +511,7 @@ def trial(slot, offset, tilt, turn=0):
             else:
                 raise ValueError("accepted invalid turn sheet")
     limit(result[0])
+    check_map_fault(result[1])
     spawn = next(line.split() for line in on if line.startswith("SHOT ") and line.split()[3] == "0")
     t, k = map(int, spawn[1:3])
     try:
@@ -528,6 +579,21 @@ def exercise(slot):
 def check_inputs():
     from unittest.mock import patch as mock
 
+    with mock("subprocess.run", return_value=subprocess.CompletedProcess(GAME, 0, b"")):
+        try:
+            make_card()
+        except ValueError as exc:
+            print("planted card:", exc)
+        else:
+            raise ValueError("accepted missing save marker")
+    for value in (4.0, 0, math.nan, math.inf):
+        try:
+            check_map_fault(value)
+        except ValueError as exc:
+            print("planted survivor:", exc)
+        else:
+            raise ValueError("accepted surviving map-off trial")
+
     for slot, cutoff in [(1, 1351), (2, 1363)]:
         marker = f"pass:{cutoff} UP,6\n"
         if route_prefix("start\n" + marker + "end\n", slot) != "start\n":
@@ -573,6 +639,7 @@ if __name__ == "__main__":
         make_card()
         trial(1, 5600, 0)
         raise SystemExit(0)
+    scratch_fault()
     results = []
     failures = []
     for slot, offset, tilt in [(i, 0, -40) for i in (1, 2, 5, 6, 10)] + [(1, 0, 120), (1, 0, -160), (1, 5600, 0)]:
@@ -593,14 +660,13 @@ if __name__ == "__main__":
     if failures:
         raise ValueError(f"failed trials {failures}")
     peak = max(error for error, _ in results)
-    fault = max(fault for _, fault in results)
     limit(peak)
     limit(4.0)
-    for fault_value in (math.nextafter(4.0, math.inf), fault):
+    for fault_value in (math.nextafter(4.0, math.inf), math.nan):
         try:
             limit(fault_value)
         except ValueError as exc:
             print("planted error:", exc)
         else:
             raise ValueError("accepted planted projection error")
-    print(f"launch PASS {peak:.3f} px, planted disabled map FAIL {fault:.3f} px")
+    print(f"launch PASS {peak:.3f} px, map-off refused in {len(results)} trials")
