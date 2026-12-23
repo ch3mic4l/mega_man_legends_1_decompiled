@@ -1159,3 +1159,32 @@ def test_generated_notices_hold_the_vulkan_headers(tmp_path, monkeypatch):
         text, _, _ = notices.generate(link, "windows", tmp_path / "sdl", tmp_path / "mingw")
         assert ("\nVulkan-Headers (Khronos Group), used under the MIT licence" in text) == there
         assert (", vulkan-headers." in text) == there and ("Permission is hereby granted" in text) == there
+
+
+@pytest.mark.parametrize("fault", ["ok", "ninja", "link", "different"])
+def test_exporting_pe_relink(tmp_path, monkeypatch, fault):
+    import shlex
+    import subprocess
+
+    monkeypatch.setattr(dist, "ROOT", tmp_path)
+    game = tmp_path / "pc_game.exe"
+    game.write_bytes(b"reference")
+    monkeypatch.setattr(dist, "game_paths", lambda platform: (game, tmp_path / "build.ninja"))
+    monkeypatch.setattr(dist, "run", lambda cmd: subprocess.CompletedProcess(
+        cmd, int(fault == "ninja"), "g++ -o pc_game.exe input.o"))
+
+    def replay(cmd, **kwargs):
+        args = shlex.split(cmd[-1])
+        out = Path(args[args.index("-o") + 1])
+        assert out.name == game.name and out.resolve() != game
+        out.write_bytes(b"changed" if fault == "different" else b"reference")
+        return subprocess.CompletedProcess(cmd, int(fault == "link"), "", "error")
+
+    monkeypatch.setattr(subprocess, "run", replay)
+    if fault == "ok":
+        assert dist.relink_with_map(tmp_path, "windows") == tmp_path / "pc_game.exe.map"
+    else:
+        reason = {"ninja": "cannot read", "link": "failed", "different": "differs"}
+        with pytest.raises(dist.Refusal, match=reason[fault]):
+            dist.relink_with_map(tmp_path, "windows")
+    assert game.read_bytes() == b"reference"
