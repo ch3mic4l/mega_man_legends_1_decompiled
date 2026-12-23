@@ -99,9 +99,10 @@ def test_archive(monkeypatch, tmp_path, fault):
         elif stage == "loader":
             text = "" if fault == "missing wrapper" else "mml_ffx_vkCreateImage\n"
         elif stage == "defined":
-            text = "other\n" if fault == "no miniz" else "mz_uncompress\ntinfl_decompress\n"
+            text = "other\n" if fault == "no miniz" else "miniz_def_free_func\nmz_uncompress\ntinfl_decompress\n"
         else:
-            assert cmd[1:-2] == ["--redefine-sym=mz_uncompress=mml_ffx_mz_uncompress",
+            assert cmd[1:-2] == ["--redefine-sym=miniz_def_free_func=mml_ffx_miniz_def_free_func",
+                                "--redefine-sym=mz_uncompress=mml_ffx_mz_uncompress",
                                 "--redefine-sym=tinfl_decompress=mml_ffx_tinfl_decompress",
                                 "--redefine-sym=vkCreateImage=mml_ffx_vkCreateImage"]
             if fault != "no output":

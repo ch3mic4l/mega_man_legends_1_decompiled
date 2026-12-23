@@ -49,7 +49,7 @@ def isolate(source, output, nm, objcopy, loader):
         raise sdk.Problem("ffx_loader.c differs from kit: " + ", ".join(sorted(direct ^ provided)))
     # libchdr uses another version of miniz. Keep its inflater independent of archive order.
     names = sdk.run([nm, "-g", "--defined-only", "--format=just-symbols", source], "list miniz", capture=True)
-    private = {s for s in names.splitlines() if s.startswith(("mz_", "tinfl_", "tdefl_"))}
+    private = {s for s in names.splitlines() if s.startswith(("miniz_", "mz_", "tinfl_", "tdefl_"))}
     if "mz_uncompress" not in private:
         raise sdk.Problem("kit has no mz_uncompress")
     rename = [f"--redefine-sym={s}=mml_ffx_{s}" for s in sorted(direct | private)]
