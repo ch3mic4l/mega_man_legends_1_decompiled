@@ -359,19 +359,19 @@ def test_outlier_rows():
             ("eye", 1, 1026, 0, 0), ("edge", 0, 1024, 96, 0), ("cut", 0, 1200, 200, 1)]:
         runs[name] = trace(f"N7 1 3 2 0 1 {x} 0 0 0 0 1 5 0 0 0 0 0\n"
                            f"N7 2 3 2 0 1 {y} 0 0 {yaw} 0 1 5 0 0 0 {mask} 0", 2)
-    outliers(runs, stream)
+    outliers(runs, stream, 1024, 96)
     from tools.pc.interp_census import verify_outliers
     lines = stream.getvalue().splitlines(True)
-    assert verify_outliers(runs, StringIO(stream.getvalue())) == 3
+    assert verify_outliers(runs, StringIO(stream.getvalue()), 1024, 96) == 3
     for bad in [lines[1:], lines[:-1], lines + lines[-1:], lines[:1] + lines[:0:-1]]:
         with pytest.raises(ValueError) as error:
-            verify_outliers(runs, StringIO("".join(bad)))
+            verify_outliers(runs, StringIO("".join(bad)), 1024, 96)
         print(error.value)
     for column in range(2, 20):
         fields = lines[1].split()
         fields[column] = "bad" if column == 19 else str(int(fields[column])+1)
         with pytest.raises(ValueError, match="wrong ledger row") as fault:
-            verify_outliers(runs, StringIO(lines[0]+" ".join(fields)+"\n"+"".join(lines[2:])))
+            verify_outliers(runs, StringIO(lines[0]+" ".join(fields)+"\n"+"".join(lines[2:])), 1024, 96)
         print("changed column", column, fault.value)
     assert stream.getvalue().splitlines()[1:] == [
         "wrap 2 3 2 0 1 5 5 1 0 0 0 0 0 0 0 -65535 0 0 wrap-only",
@@ -496,11 +496,17 @@ def test_refresh_values(tmp_path):
                  ROW[:-3]+"1 0\n", ROW+"\n"+NEXT+"\n"]:
         path.write_bytes(gzip.compress(text.encode()))
         with pytest.raises(ValueError) as fault:
-            refresh_rows(runs, tmp_path, ["aim"])
+            with pytest.raises(ValueError, match="wrong refresh files") as error:
+        refresh_rows(runs, tmp_path, ["aim", "aim"])
+    print(error.value)
+    refresh_rows(runs, tmp_path, ["aim"])
         print(fault.value)
     with pytest.raises(ValueError, match="wrong refresh files"):
         refresh_rows(runs, tmp_path, ["other"])
     path.write_bytes(gzip.compress((ROW[:-3]+f"{1 << 46} 0\n").encode()))
+    with pytest.raises(ValueError, match="wrong refresh files") as error:
+        refresh_rows(runs, tmp_path, ["aim", "aim"])
+    print(error.value)
     refresh_rows(runs, tmp_path, ["aim"])
     assert runs["aim"][0][7] == 1 << 46
 
@@ -535,3 +541,20 @@ def test_other_motion_and_orders():
         rng.shuffle(cases)
         assert tightest(cases) == want
     print("40 exhaustive budget comparisons")
+
+
+def test_origin_cut(tmp_path):
+    import gzip
+    from tools.pc.interp_census import verify_turns
+    first = ROW.replace(" 1 5 ", " 3 9 ")
+    second = first.replace("N7 1", "N7 2").replace("4095", "2047")
+    runs = {"look": trace(first+"\n"+second, 2)}
+    for mask in (0, 1 << 47):
+        text = first+"\n"+second[:-3]+f"{mask} 0\n"
+        (tmp_path/"look.gz").write_bytes(gzip.compress(text.encode()))
+        if mask:
+            verify_turns(runs, tmp_path)
+        else:
+            with pytest.raises(ValueError, match="wrong origin cuts") as error:
+                verify_turns(runs, tmp_path)
+            print(error.value)

@@ -297,7 +297,7 @@ def limits(runs, falls):
             total += 1
             if not reason:
                 own[sq, max(yaw, pitch)] += 1
-            if rows[frame-1][-1]:
+            if name == "mouse" and rows[frame-1][-1]:
                 totals["flick"] += 1
                 if not reason:
                     hist["flick"][sq, max(yaw, pitch)] += 1
@@ -344,7 +344,7 @@ def report(runs):
             by_delta[delta].add(bool(reason))
             if name == "mouse":
                 groups["mouse_cut" if reason else "mouse_smooth"][delta] += 1
-                if rows[frame-1][-1]:
+                if name == "mouse" and rows[frame-1][-1]:
                     print("flick", frame, reason or "smooth", delta)
     overlap = {d for d, classes in by_delta.items() if len(classes) == 2}
     folder = Path(os.environ.get("MML_MJS_JOBS", "/mjs/jobs")) / os.environ["MJS_JOB_ID"]
@@ -550,7 +550,7 @@ def read_shards(entries, folders):
     return runs
 
 
-def outliers(runs, stream):
+def outliers(runs, stream, eye, turn_limit):
     """Include raw boundary crossings even if the wrapped result is in range."""
     groups = Counter()
     examples = {}
@@ -562,16 +562,16 @@ def outliers(runs, stream):
                 continue
             a, b = rows[frame-2], rows[frame-1]
             raw = tuple(y-x for x, y in zip(a[4], b[4]))
-            over = sq > 1024**2 or max(yaw, pitch) > 96
-            if not over and sum(d*d for d in raw) <= 1024**2:
+            over = sq > eye**2 or max(yaw, pitch) > turn_limit
+            if not over and sum(d*d for d in raw) <= eye**2:
                 continue
             xyz = tuple((v+32768) % 65536 - 32768 for v in raw)
             angles = tuple((y-x+2048) % 4096 - 2048 for x, y in zip(a[5:7], b[5:7]))
             player = tuple((y-x+32768) % 65536 - 32768 for x, y in zip(a[8][2:], b[8][2:]))
             mode, path = b[8][:2]
             kind = ("wrap-only" if not over else
-                    "player" if sum(d*d for d in player) > 1024**2 else
-                    "turn" if yaw > 96 else "pitch" if pitch > 96 else "eye")
+                    "player" if sum(d*d for d in player) > eye**2 else
+                    "turn" if yaw > turn_limit else "pitch" if pitch > turn_limit else "eye")
             group = (kind, mode, a[8][1], path, raw != xyz)
             groups[group] += 1
             row = (name, frame, *b[:3], mode, a[8][1], path, *xyz, *angles, *player, *raw, kind)
@@ -582,7 +582,7 @@ def outliers(runs, stream):
     return groups
 
 
-def verify_outliers(runs, stream):
+def verify_outliers(runs, stream, eye, turn_limit):
     """Reconstruct all fields independently of pairs and the writer."""
     if not stream.readline().startswith("run pass stage area "):
         raise ValueError("missing ledger header")
@@ -593,7 +593,7 @@ def verify_outliers(runs, stream):
             if a[3] != 1 or b[3] != 1 or a[:2] != b[:2] or b[7]:
                 continue
             angle = max(abs(math.remainder(a[k]-b[k], 4096)) for k in (5, 6))
-            if angle <= 96 and math.dist(a[4], b[4]) <= 1024:
+            if angle <= turn_limit and math.dist(a[4], b[4]) <= eye:
                 continue
             fields = stream.readline().split()
             def signed(value, span):
@@ -603,14 +603,14 @@ def verify_outliers(runs, stream):
             xyz = [signed(v, 65536) for v in raw]
             turns = [signed(b[j]-a[j], 4096) for j in (5, 6)]
             player = [signed(b[8][j]-a[8][j], 65536) for j in (2, 3, 4)]
-            if angle <= 96 and math.hypot(*xyz) <= 1024:
+            if angle <= turn_limit and math.hypot(*xyz) <= eye:
                 kind = "wrap-only"
-            elif math.hypot(*player) > 1024:
+            elif math.hypot(*player) > eye:
                 kind = "player"
-            elif abs(turns[0]) > 96:
+            elif abs(turns[0]) > turn_limit:
                 kind = "turn"
             else:
-                kind = "pitch" if abs(turns[1]) > 96 else "eye"
+                kind = "pitch" if abs(turns[1]) > turn_limit else "eye"
             expected = [name, i+1, *b[:3], b[8][0], a[8][1], b[8][1],
                         *xyz, *turns, *player, *raw, kind]
             if fields != list(map(str, expected)):
@@ -621,9 +621,9 @@ def verify_outliers(runs, stream):
     return count
 
 
-def refresh_rows(runs, folder, expected):
+def refresh_rows(runs, folder, expected, first_bit=46):
     """Replace only requested captures. All old observations must agree."""
-    if not expected or set(folder.iterdir()) != {folder / (n+".gz") for n in expected}:
+    if not expected or len(set(expected)) != len(expected) or set(folder.iterdir()) != {folder / (n+".gz") for n in expected}:
         raise ValueError("wrong refresh files")
     for name in sorted(expected):
         old = runs[name]
@@ -634,7 +634,7 @@ def refresh_rows(runs, folder, expected):
         fresh = trace(text, len(old))
         marks = Counter()
         for frame, (a, b) in enumerate(zip(old, fresh, strict=True), 1):
-            if a != (*b[:7], b[7] & ((1 << 46)-1), *b[8:]):
+            if a != (*b[:7], b[7] & ((1 << first_bit)-1), *b[8:]):
                 raise ValueError(f"changed capture {name} {frame}")
             for bit in (46, 47):
                 if b[7] & (1 << bit):
@@ -646,7 +646,21 @@ def refresh_rows(runs, folder, expected):
     print("unchanged reuse", len(runs)-len(expected))
 
 
-def combine(folders, replacements=None, expected=None):
+def verify_turns(runs, origins):
+    # Identify the second refresh from the old paths and angles, before
+    # reading any new mask. Each of these half turns needs its own witness.
+    turns = {(name, i) for name, rows in runs.items()
+             for i, reason, (_, yaw, _) in pairs(rows)
+             if not reason and yaw == 2048 and rows[i-1][8][1] in (8, 9)}
+    refresh_rows(runs, origins, {name for name, _ in turns}, first_bit=47)
+    observed = {(name, i) for name in {name for name, _ in turns}
+                for i, row in enumerate(runs[name], 1) if row[7] & (1 << 47)}
+    if turns != observed:
+        raise ValueError(f"wrong origin cuts {sorted(turns ^ observed)}")
+    print("origin cuts", sorted(observed))
+
+
+def combine(folders, replacements=None, expected=None, origins=None):
     import release_check as release
     doc, warnings = release.load(charged=True)
     if warnings:
@@ -654,14 +668,16 @@ def combine(folders, replacements=None, expected=None):
     runs = read_shards(doc["milestones"], folders)
     if replacements or expected:
         refresh_rows(runs, replacements, expected)
+    if origins:
+        verify_turns(runs, origins)
     folder = Path("/mjs/jobs") / os.environ["MJS_JOB_ID"]
     falls = {name for name, rows in runs.items() if void_fall(rows)}
-    limits(runs, falls)
+    chosen = limits(runs, falls)
     played = {name: rows for name, rows in runs.items() if name not in falls}
     with (folder / "outliers.tsv").open("w") as stream:
-        groups = outliers(played, stream)
+        groups = outliers(played, stream, *chosen)
     with (folder / "outliers.tsv").open() as stream:
-        if verify_outliers(played, stream) != groups.total():
+        if verify_outliers(played, stream, *chosen) != groups.total():
             raise ValueError("incomplete outlier groups")
     print("unmarked", groups.total(), flush=True)
     report(runs)
@@ -675,11 +691,12 @@ if __name__ == "__main__":
     mode.add_argument("--refresh", nargs="+")
     mode.add_argument("--combine", nargs=4, type=Path)
     parser.add_argument("--replacements", type=Path)
+    parser.add_argument("--origins", type=Path)
     parser.add_argument("--expected", nargs="+")
     args = parser.parse_args()
-    if (args.replacements or args.expected) and not (args.combine and args.replacements and args.expected):
+    if (args.replacements or args.expected or args.origins) and not (args.combine and args.replacements and args.expected):
         parser.error("replacements require combine and expected names")
     if args.combine:
-        combine(args.combine, args.replacements, args.expected)
+        combine(args.combine, args.replacements, args.expected, args.origins)
     else:
         main(args.shard, args.refresh)
