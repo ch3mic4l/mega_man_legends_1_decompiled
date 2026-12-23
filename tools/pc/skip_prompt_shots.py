@@ -1,0 +1,204 @@
+#!/usr/bin/env python3
+"""The Skip Cutscene prompt in the running game (docs/pc-skip.md, "The prompt on screen"). Default: pictures of the prompt in real scenes, as PNG in
+--out. --untouched: whole routes with menus, shop, saves, fights, title and demo, the option off against on: memory and picture must be equal in
+every picture shown, and the prompt may be drawn only while the skip says so. --off-traces: the option-off runs alone, their traces in --out, to
+compare two builds with cmp. Needs the disc and builds pc_game. The pictures are game data: --out inside the repository is refused."""
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+import os
+from pathlib import Path
+import re
+import shutil
+import struct
+import subprocess
+import sys
+import tempfile
+import zlib
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / 'tools'))
+from pc import release_check as release  # noqa: E402
+from pc import skip_compare as skip  # noqa: E402
+
+PROGRAM = ROOT / 'build/pc/skip_prompt_probe'
+WRAPS = ('pc_hook_frame', 'pc_frontend_wanted', 'pc_frontend_start', 'pc_pad_sdl_init', 'pc_pad_sdl_device', 'pc_skip_start', 'pc_overlay_layer_set',
+         'pc_video_set_overlay', 'pc_video_present', 'SDL_RenderPresent')
+START, CROSS = '30-34:8', '4000'
+HALF = f'{START},60-150:{CROSS}'
+DUMMY = {'SDL_VIDEO_DRIVER': 'dummy', 'SDL_RENDER_DRIVER': 'software', 'SDL_AUDIODRIVER': 'dummy', 'MML_PC_MISSING': 'abort'}
+# name: the route, the scene, what the probe is told. XBOX360 is SDL's gamepad type 2.
+SHOTS = {
+    'pad': ('first-fights', '00/01', {'DEVICE': 'pad'}),
+    'pad-letters': ('first-fights', '00/01', {'DEVICE': 'pad', 'PAD': '2', 'OPTION': 'controls.button_pictures=auto'}),
+    'keyboard': ('first-fights', '00/01', {'DEVICE': 'key'}),
+    'mouse': ('first-fights', '00/01', {'DEVICE': 'mouse'}),
+}
+
+
+def link():
+    release.build()
+    lines = subprocess.check_output(['ninja', '-f', 'build/pc/build.ninja', '-t', 'commands', 'build/pc/pc_game'], cwd=ROOT, text=True)
+    command = lines.splitlines()[-1]
+    if command.count('-o build/pc/pc_game ') != 1:
+        raise ValueError('unexpected pc_game link rule')
+    subprocess.run(['gcc', '-std=gnu17', '-O2', '-Wall', '-Wextra', '-Werror', '-DVERSION_PC', '-funsigned-char', '-Iinclude', '-Isrc/pc',
+                    '-Isrc/pc/runtime', '-Isrc/pc/game', '-Isrc/pc/sdl', '-Isrc/pc/gpu', '-Ibuild/pc/sdl3/install/include',
+                    '-c', 'tools/pc/skip_prompt_probe.c', '-o', 'build/pc/skip_prompt_probe.o'], cwd=ROOT, check=True)
+    wraps = ' '.join('-Wl,--wrap=' + w for w in WRAPS)
+    subprocess.run(command.replace('-o build/pc/pc_game ', f'-o {PROGRAM} build/pc/skip_prompt_probe.o {wraps} '), shell=True, cwd=ROOT, check=True)
+
+
+def run(command, trace, on=True, timeout=900, **told):
+    """One run; `told` goes to the probe as PROMPT_*, but for OPTION, a --option of the game's. Returns its output."""
+    cmd = skip.playable(command)
+    if '--card1' in cmd and '--card1-scratch' not in cmd:   # a route that saves on into its card: a copy for each run
+        at = cmd.index('--card1') + 1
+        card = Path(cmd[at])
+        cmd[at] = str(card.with_name(f'{card.stem}-prompt{int(on)}.mcd'))
+        shutil.copyfile(ROOT / card, ROOT / cmd[at])
+    if 'SCENE' in told:
+        cmd[cmd.index('--frames') + 1] = '60000'            # PROMPT_END ends it
+    if 'OPTION' in told:
+        cmd += ['--option', told.pop('OPTION')]
+    if on:
+        cmd.append('--skip-cutscene')
+    env = {**os.environ, **DUMMY, 'PROMPT_TRACE': str(trace), **{'PROMPT_' + k: str(v) for k, v in told.items()}}
+    p = subprocess.run(cmd, cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout, text=True, errors='replace')
+    if p.returncode != 0:
+        raise RuntimeError(f'exit {p.returncode}: {p.stdout[-1500:]}')
+    return p.stdout
+
+
+def rows(trace):
+    """The pictures of a run: for each a dict; `t` is the vblank of the scene, None before it. A line that does not parse is an error."""
+    out = []
+    for line in Path(trace).read_text().splitlines():
+        head = re.fullmatch(r'(\d+) ([01]) (\d+) (scene=.*)', line)
+        fields = [f.split('=', 1) for f in head[4].split(' ')]
+        row = {k: v for k, v in fields if k != 'box'}
+        out.append({'pass': int(head[1]), 't': int(head[3]) if head[2] == '1' else None, 'scene': int(row['scene']), 'play': int(row['play']),
+                    'show': int(row['show']), 'progress': float(row['progress']), 'ram': row['ram'], 'picture': row['picture'],
+                    'drawn': tuple(map(float, row['drawn'].split(','))) if 'drawn' in row else None, 'ring': float(row.get('ring', 0)),
+                    'pad': row.get('picture_of_button') == '1', 'text': row.get('text', '').split('|')[:-1],
+                    'boxes': [tuple(map(int, v.split(','))) for k, v in fields if k == 'box']})
+    return out
+
+
+def faults(trace):
+    """What is wrong with the prompt in a run, for whatever its script did: a list of lines, empty when all is well."""
+    out, boxes = [], []
+    for r in trace:
+        boxes = ([r['boxes']] + boxes)[:3]                  # the picture on show is up to two passes old
+        where = f'pass {r["pass"]} t={r["t"]}'
+        if (r['drawn'] is not None) != (r['show'] != 0):
+            out.append(f'{where}: ' + ('drawn while the skip is hidden' if r['drawn'] else 'not drawn'))
+        elif r['drawn']:
+            if abs(r['ring'] - r['progress']) > 1e-4:
+                out.append(f'{where}: ring {r["ring"]} of {r["progress"]}')
+            top, bottom, _ = r['drawn']
+            if r['show'] == 1 and any(top < b[1] and bottom > b[0] for seen in boxes for b in seen):
+                out.append(f'{where}: over a text box')
+            if r['scene'] < 0:
+                out.append(f'{where}: drawn outside a scene')
+    return out
+
+
+def to_png(ppm, png):
+    data = ppm.read_bytes()
+    head = re.match(rb'P6\n(\d+) (\d+)\n255\n', data)
+    w, h, body = int(head[1]), int(head[2]), data[head.end():]
+
+    def chunk(tag, value):
+        return struct.pack('>I', len(value)) + tag + value + struct.pack('>I', zlib.crc32(tag + value))
+
+    lines = b''.join(b'\0' + body[y * w * 3:(y + 1) * w * 3] for y in range(h))
+    png.write_bytes(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0)) + chunk(b'IDAT', zlib.compress(lines))
+                    + chunk(b'IEND', b''))
+
+
+def compare(off, on):
+    """(verdict, detail) of one route. PROMPT: equal up to the first picture with the prompt, which a Start press of the route's own brought up."""
+    bad = faults(on) + (['the prompt is drawn with the option off'] if any(r['drawn'] for r in off) else [])
+    if bad:
+        return 'FINDING', '; '.join(bad[:3])
+    same = [(a['ram'], a['picture']) == (b['ram'], b['picture']) for a, b in zip(off, on)]
+    first = same.index(False) if False in same else None
+    prompt = next((i for i, r in enumerate(on) if r['drawn']), None)
+    told = f'{len(off)} and {len(on)} pictures, {sum(r["drawn"] is not None for r in on)} with the prompt'
+    if first is None and len(off) == len(on):
+        return 'PASS', told
+    first = min(len(off), len(on)) if first is None else first
+    # the press that brings the prompt up is kept from the game a pass or two before the first picture with the prompt
+    return ('PROMPT' if prompt is not None and prompt <= first + 3 else 'FINDING'), f'{told}; the first difference is picture {first}, the first prompt {prompt}'
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument('--out', type=Path, help='the folder for the pictures or traces, outside the repository')
+    ap.add_argument('--scene', action='append', metavar='MILESTONE:STAGE/MODE', help='pictures of these scenes, with a gamepad; repeatable')
+    ap.add_argument('--at', default='45,100,150', help='the vertical blanks of the scene to take (default %(default)s: empty, filling, half)')
+    ap.add_argument('--untouched', nargs='*', metavar='MILESTONE', help="skip_compare.py's routes, or the ones named")
+    ap.add_argument('--off-traces', nargs='*', metavar='MILESTONE', help='likewise')
+    ap.add_argument('--jobs', type=int, default=8)
+    ap.add_argument('--timeout', type=float, default=1800)
+    a = ap.parse_args(argv)
+    routes = a.untouched if a.untouched is not None else a.off_traces
+    if a.untouched is None and a.out is None:
+        ap.error('--out is needed')
+    if a.out is not None:
+        a.out = a.out.resolve()
+        if a.out.is_relative_to(ROOT):
+            ap.error('--out: outside the repository')
+        a.out.mkdir(parents=True, exist_ok=True)
+    known = dict(skip.UNTOUCHED)
+    if routes is not None and set(routes) - set(known):
+        ap.error('not in the list: ' + ' '.join(sorted(set(routes) - set(known))))
+    link()
+    with tempfile.TemporaryDirectory(dir=ROOT / 'build/pc') as scratch, ThreadPoolExecutor(max_workers=a.jobs) as pool:
+        scratch = Path(scratch)
+        if routes is None:
+            shots = SHOTS if not a.scene else {s.replace(':', '-').replace('/', ''): (*s.split(':'), {'DEVICE': 'pad'}) for s in a.scene}
+            commands = skip.prepare([route for route, _, _ in shots.values()], a.jobs, a.timeout, PROGRAM)[3]
+
+            def take(item):
+                name, (route, scene, told) = item
+                folder = scratch / name
+                folder.mkdir()
+                try:
+                    run(commands[route], folder / 'trace', timeout=a.timeout, **{'SCENE': scene, 'HOLD': HALF, 'SHOTS': folder, 'SHOT_AT': f',{a.at},',
+                                                                             'END': max(map(int, a.at.split(','))) + 5, 'SCALE': 3, **told})
+                except (RuntimeError, subprocess.TimeoutExpired) as why:
+                    return name, [str(why)[-300:]]
+                for ppm in folder.glob('*-prompt.ppm'):
+                    to_png(ppm, a.out / f'{name}-{ppm.name.split("-")[0]}.png')
+                return name, faults(rows(folder / 'trace'))
+            results = [('PASS' if not bad else 'FINDING', name, '; '.join(bad[:3])) for name, bad in pool.map(take, shots.items())]
+        else:
+            names = [name for name in known if not routes or name in routes]
+            commands = skip.prepare(names, a.jobs, a.timeout, PROGRAM)[3]
+            arms = [(name, on) for name in names for on in ((False, True) if a.untouched is not None else (False,))]
+
+            def play(arm):
+                name, on = arm
+                trace = (a.out if a.untouched is None else scratch) / f'{name}-{int(on)}'
+                try:
+                    run(commands[name], trace, on, a.timeout, FROM='walk' if known[name] == 'play' else '')
+                except (RuntimeError, subprocess.TimeoutExpired) as why:
+                    return str(why)[-300:]
+                return rows(trace) if a.untouched is not None else []
+            runs = dict(zip(arms, pool.map(play, arms)))
+            results = []
+            for name in names:
+                wrong = [runs[arm] for arm in arms if arm[0] == name and isinstance(runs[arm], str)]
+                if wrong:
+                    verdict = 'UNKNOWN', wrong[0]
+                else:
+                    verdict = compare(runs[name, False], runs[name, True]) if a.untouched is not None else ('PASS', 'traced')
+                results.append((verdict[0], name, verdict[1]))
+    for verdict, name, detail in results:
+        print(f'skip_prompt: {verdict} {name}: {detail}', flush=True)
+    return int(any(verdict not in ('PASS', 'PROMPT') for verdict, _, _ in results))
+
+
+if __name__ == '__main__':
+    sys.exit(main())

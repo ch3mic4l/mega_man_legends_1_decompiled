@@ -1,0 +1,261 @@
+"""The Skip Cutscene prompt on screen (src/pc/features/skip/skip_prompt.c; docs/pc-skip.md, "The prompt on screen").
+
+The layer test runs it on the real overlay lists with everything else made up (tests/pc_skip_prompt.c); each planted fault is a change of one
+line of the source that this program must refuse. The game tests play New Game into the opening scene with a scripted pad, in a window without a
+screen (tools/pc/skip_prompt_shots.py, skip_prompt_probe.c); they need `make pc` and the disc. The prompt's checks for a whole run are
+`faults`, and the probe can break the prompt to show that they see it.
+"""
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+import re
+import subprocess
+
+import pytest
+
+from tools.pc import skip_prompt_shots as shots
+
+ROOT = Path(__file__).resolve().parents[1]
+SOURCE = ROOT / "src/pc/features/skip/skip_prompt.c"
+START, CROSS = "30-34:8", "4000"
+LIFE = f"{START},60-150:{CROSS},200-420:{CROSS}"
+YELLOW = (255, 208, 64)
+
+
+def layer(tmp_path, text):
+    source, out = tmp_path / "skip_prompt.c", tmp_path / "layer"
+    source.write_text(text.replace('#include "../', '#include "features/').replace('#include "skip', '#include "features/skip/skip'))
+    p = subprocess.run(["gcc", "-std=gnu17", "-O2", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-funsigned-char", "-Iinclude", "-Isrc/pc",
+                        "-Isrc/pc/runtime", "tests/pc_skip_prompt.c", str(source), "src/pc/features/overlay/overlay.c",
+                        "src/pc/features/overlay/overlay_layers.c", "src/pc/features/overlay/overlay_font.c", "-lm", "-o", str(out)],
+                       cwd=ROOT, capture_output=True, text=True, timeout=120)
+    assert p.returncode == 0, p.stderr
+    return subprocess.run([out], capture_output=True, text=True, timeout=60)
+
+
+def test_layer(tmp_path):
+    p = layer(tmp_path, SOURCE.read_text())
+    assert (p.returncode, p.stdout) == (0, "pc-skip-prompt: PASS\n"), p.stderr
+
+
+@pytest.mark.parametrize("line, fault", [
+    ("state.show == PC_SKIP_HIDDEN || ", ""),                                       # stays up when the scene is over
+    ("pc_options_screen_up() || ", ""),                                             # over the Options screen
+    (" || pc_options_screen_overlay() != NULL", ""),
+    ("0.0f, state->progress, filled", "0.0f, state->progress * 0.99f, filled"),     # a ring that is not the progress
+    ("state->show == PC_SKIP_SKIPPING ? \"Skipping\" : ", ""),                      # still asks to hold while it skips
+    ("if (state->show == PC_SKIP_SHOWN) {", "{"),
+    ("s.button.version + 1", "s.button.version"),                                   # the old button picture is kept
+    ("(state.show == PC_SKIP_SHOWN && !is_free(s.top, now))", "0"),                 # does not get out of a box's way
+    ("if (is_free(HIGHEST, now)) return HIGHEST;", ""),
+    ("for (int top = LOWEST - 1; top > HIGHEST; top--)", "for (int top = 0; top > HIGHEST; top--)"),
+    ("now - s.box[i].seen < LINGER", "now == s.box[i].seen"),                       # forgets a box that is still on the picture
+    ("+ slot->hcells * LINE + frame", "+ slot->hcells * LINE"),                     # forgets the box's frame
+    ("(s16)slot->y - frame", "(s16)slot->y"),
+    ("if (!s.up || ", "if ("),                                                      # a new prompt keeps the last one's place
+], ids=lambda v: None)
+def test_layer_refuses_a_planted_fault(tmp_path, line, fault):
+    text = SOURCE.read_text()
+    assert text.count(line) == 1
+    p = layer(tmp_path, text.replace(line, fault))
+    print(p.stderr.strip())
+    assert p.returncode == 1 and "tests/pc_skip_prompt.c" not in p.stdout and "pc_skip_prompt.c:" in p.stderr
+
+
+# --- the running game ---
+
+@pytest.fixture(scope="module")
+def game(tmp_path_factory):
+    if not (ROOT / "build/pc/pc_game").is_file() or not (ROOT / "disks/us/MEGAMAN_LEGENDS.chd").is_file():
+        pytest.skip("make pc and the disc first")
+    shots.link()
+    command = shots.skip.prepare(["first-fights"], 1, 900, shots.PROGRAM)[3]["first-fights"]
+    folder = tmp_path_factory.mktemp("prompt")
+
+    def play(name, **told):
+        out = folder / name
+        out.mkdir()
+        text = shots.run(command, out / "trace", **{"SCENE": "00/01", "SHOTS": out, **told})
+        return text, shots.rows(out / "trace"), out
+    return play
+
+
+def in_scene(rows):
+    return [r for r in rows if r["t"] is not None]
+
+
+def test_life_in_a_real_scene(game):
+    """Shown, half, let go, full, skipping, and gone with the scene."""
+    text, rows, _ = game("life", HOLD=LIFE, END=1500)
+    assert shots.faults(rows) == []
+    scene = in_scene(rows)
+    at = {r["t"]: r for r in scene}
+
+    def near(t):
+        return at[min(at, key=lambda k: abs(k - t))]
+    assert all(r["drawn"] is None for r in rows if r["t"] is None or r["t"] < 30)
+    assert near(50)["ring"] == 0 and near(50)["text"] == ["Skip_Cutscene"] and near(50)["pad"]
+    for t in range(70, 150, 5):                                     # 180 vertical blanks fill it, counted from the press at 60
+        r = near(t)
+        assert abs(r["ring"] - (r["t"] - 60) / 180) <= 4 / 180, r
+    assert abs(near(149)["ring"] - 0.5) <= 4 / 180
+    assert all(r["ring"] == 0 and r["drawn"] for r in scene if 155 <= r["t"] < 198)
+    first = next(r for r in scene if r["show"] == 2)
+    assert 376 <= first["t"] <= 386 and first["ring"] == 1 and first["text"] == ["Skipping"] and not first["pad"]
+    over = [r for r in scene if r["t"] > first["t"] and r["scene"] < 0]
+    assert over and all(r["drawn"] is None for r in over)
+    # the widest name of a key or mouse button leaves the prompt inside a 320 wide picture
+    count, width = re.search(r"^WIDEST (\d+) (\S+) ", text, re.M).groups()
+    empty = near(50)["drawn"][2]
+    assert int(count) > 200 and empty - 12 + float(width) + 6 <= 312, (count, width, empty)
+
+
+def test_it_goes_away_by_itself(game):
+    _, rows, _ = game("idle", HOLD=START, END=420)
+    assert shots.faults(rows) == []
+    up = [r["t"] for r in in_scene(rows) if r["drawn"]]
+    assert 30 <= up[0] <= 34 and 326 <= up[-1] <= 336, (up[0], up[-1])
+
+
+@pytest.mark.parametrize("fault, says", [("late", "ring"), ("left", "drawn while the skip is hidden")])
+def test_a_planted_fault_is_seen_in_the_game(game, fault, says):
+    _, rows, _ = game(f"fault-{fault}", HOLD=LIFE, END=1500, FAULT=fault)
+    found = shots.faults(rows)
+    print(found[:2])
+    assert found and says in found[0]
+
+
+def test_a_text_box_and_the_prompt(game):
+    """Start is pressed when the scene's first text box is up, found in a run without it."""
+    _, rows, _ = game("boxes", HOLD="", END=1200)
+    boxes = [r for r in in_scene(rows) if r["boxes"]]
+    assert boxes, "no text box in the scene"
+    t = boxes[0]["t"] + 20
+    _, rows, _ = game("box-first", HOLD=f"{t}-{t + 4}:8", END=t + 200)
+    assert shots.faults(rows) == []
+    both = [r for r in rows if r["drawn"] and r["boxes"]]
+    print(both[0]["drawn"], both[0]["boxes"])
+    assert len(both) > 50
+    t -= 60                                                         # and the prompt first
+    _, rows, _ = game("prompt-first", HOLD=f"{t}-{t + 4}:8", END=t + 200)
+    assert shots.faults(rows) == [] and any(r["drawn"] and r["boxes"] for r in rows)
+
+
+def test_the_devices(game):
+    told = {"pad": {"DEVICE": "pad"}, "key": {"DEVICE": "key"}, "mouse": {"DEVICE": "mouse"}, "none": {}}
+    with ThreadPoolExecutor(4) as pool:
+        runs = dict(zip(told, pool.map(lambda k: game(f"device-{k}", HOLD=START, END=60, **told[k]), told)))
+    names = {k: next(r for r in rows if r["drawn"]) for k, (_, rows, _) in runs.items()}
+    assert names["pad"]["pad"] and names["none"]["pad"] and names["pad"]["text"] == ["Skip_Cutscene"]
+    assert (names["key"]["text"], names["key"]["pad"]) == (["Z", "Skip_Cutscene"], False)
+    assert (names["mouse"]["text"], names["mouse"]["pad"]) == (["Left_button", "Skip_Cutscene"], False)
+
+
+def picture(path):
+    data = path.read_bytes()
+    head = re.match(rb"P6\n(\d+) (\d+)\n255\n", data)
+    return int(head[1]), int(head[2]), data[head.end():]
+
+
+def shown(fit, w, h):
+    """Where the game's picture lies in a window (PcUserFit 0: 4:3, 1: whole multiples, 2: stretched)."""
+    if fit == 2:
+        return 0, 0, w, h
+    scale = min(w / 320, h / 240)
+    scale = int(scale) if fit == 1 else scale
+    return round((w - 320 * scale) / 2), round((h - 240 * scale) / 2), round(320 * scale), round(240 * scale)
+
+
+WINDOWS = {f"{name}-fit{fit}": (fit, told) for fit in (0, 1, 2) for name, told in
+           {"1": {"SCALE": 1}, "3": {"SCALE": 3}, "wide": {"SCALE": 1, "SIZE": "1000x600"}, "full": {"FULL": 1}}.items()}
+
+
+def test_window_sizes_and_scaling(game):
+    """With and without the prompt over the same picture: only its own rectangle changes, that lies in the picture, and it can be read."""
+    with ThreadPoolExecutor(6) as pool:
+        runs = dict(zip(WINDOWS, pool.map(lambda k: game(k, HOLD=f"{START},60-150:{CROSS}", END=155, SHOT_AT=",148,149,150,", FIT=WINDOWS[k][0],
+                                                         **WINDOWS[k][1]), WINDOWS)))
+    for name, (_, rows, out) in runs.items():
+        fit = WINDOWS[name][0]
+        files = sorted(out.glob("*-prompt.ppm"))
+        assert files, name
+        t = int(files[0].name.split("-")[0])
+        w, h, on = picture(files[0])
+        _, _, off = picture(out / f"{t}-plain.ppm")
+        x0, y0, pw, ph = shown(fit, w, h)
+        top, bottom, left = next(r["drawn"] for r in rows if r["t"] == t)
+        want = (x0 + pw - left * ph / 240, y0 + top * ph / 240, x0 + pw - 8 * ph / 240, y0 + bottom * ph / 240)
+        changed = [(i // 3 % w, i // 3 // w) for i in range(0, len(on), 3) if on[i:i + 3] != off[i:i + 3]]
+        xs, ys = [x for x, _ in changed], [y for _, y in changed]
+        got = (min(xs), min(ys), max(xs) + 1, max(ys) + 1)
+        print(name, (w, h), got)
+        assert all(abs(a - b) <= 2 for a, b in zip(got, want)), (name, got, want)
+        assert x0 <= got[0] and y0 <= got[1] and got[2] <= x0 + pw and got[3] <= y0 + ph, (name, got)
+
+        def light(x, y):
+            i = (y * w + x) * 3
+            return sum(k * ((c / 255) ** 2.2) for k, c in zip((0.2126, 0.7152, 0.0722), on[i:i + 3]))
+        # half a ring: gold to the right of its middle, none to the left
+        gold = [x for x, y in changed if tuple(on[(y * w + x) * 3:(y * w + x) * 3 + 3]) == YELLOW]
+        middle = x0 + pw - (8 + 6 + 8) * ph / 240
+        assert len(gold) >= 10 * (ph / 240) ** 2 and sum(x + 0.5 < middle - ph / 240 for x in gold) == 0, (name, len(gold))
+        # the letters against what lies behind them, as WCAG counts it
+        label = sorted(light(x, y) for y in range(int(want[1] + 5 * ph / 240), int(want[3] - 5 * ph / 240))
+                       for x in range(int(want[0] + 8 * ph / 240), int(want[0] + 70 * ph / 240)))
+        contrast = (label[int(len(label) * 0.97)] + 0.05) / (label[len(label) // 2] + 0.05)
+        assert contrast >= 4.5, (name, contrast)
+
+
+def test_without_start_nothing_differs(game):
+    """The option on and Start never pressed in the scene: the same memory and the same pictures as with the option off."""
+    with ThreadPoolExecutor(2) as pool:
+        runs = list(pool.map(lambda on: game(f"untouched-{int(on)}", on=on, HOLD="", END=1500)[1], (False, True)))
+    assert len(runs[0]) > 1000 and not any(r["drawn"] for run in runs for r in run)
+    assert [(r["ram"], r["picture"]) for r in runs[0]] == [(r["ram"], r["picture"]) for r in runs[1]]
+
+
+def test_a_trace_line_that_does_not_parse_is_an_error(tmp_path):
+    (tmp_path / "trace").write_text("12 0 0 nonsense\n")
+    with pytest.raises((TypeError, KeyError)):
+        shots.rows(tmp_path / "trace")
+
+
+def row(**changes):
+    return {**dict(t=1, scene=1, play=3, show=1, progress=0.5, ram="a", picture="b", drawn=(200.0, 220.0, 150.0), ring=0.5, pad=True, text=[],
+                   boxes=[]), "pass": 1, **changes}
+
+
+@pytest.mark.parametrize("changes, says", [
+    ({}, None),
+    ({"ring": 0.4}, "ring 0.4 of 0.5"),
+    ({"show": 0}, "drawn while the skip is hidden"),
+    ({"drawn": None}, "not drawn"),
+    ({"scene": -1}, "outside a scene"),
+    ({"boxes": [(150, 201)]}, "over a text box"),
+    ({"boxes": [(150, 200)]}, None),                                # it ends on the row above
+    ({"boxes": [(150, 201)], "show": 2, "progress": 1.0, "ring": 1.0}, None),       # not on show while the scene runs unseen
+])
+def test_faults(changes, says):
+    found = shots.faults([row(**changes)])
+    assert (found == []) if says is None else says in found[0]
+
+
+def test_a_box_of_two_pictures_ago_counts():
+    boxes = {"boxes": [(150, 201)], "show": 0, "drawn": None}
+    assert shots.faults([row(**boxes), row(show=0, drawn=None), row()])
+    assert shots.faults([row(**boxes), row(show=0, drawn=None), row(show=0, drawn=None), row()]) == []
+
+
+def test_compare():
+    plain = [row(show=0, drawn=None, ring=0.0, progress=0.0, ram=str(i)) for i in range(9)]
+    assert shots.compare(plain, plain)[0] == "PASS"
+    assert shots.compare(plain, plain[:8])[0] == "FINDING"
+    other = plain[:5] + [{**plain[5], "picture": "x"}] + plain[6:]
+    assert shots.compare(plain, other)[0] == "FINDING"
+    assert shots.compare(plain, plain[:5] + [row(ram="z")] * 4)[0] == "PROMPT"
+    assert shots.compare([row()] + plain[1:], plain)[0] == "FINDING"
+
+
+def test_pictures_stay_out_of_the_repository(capsys):
+    with pytest.raises(SystemExit):
+        shots.main(["--out", str(ROOT / "build/pc/x")])
+    assert "outside the repository" in capsys.readouterr().err

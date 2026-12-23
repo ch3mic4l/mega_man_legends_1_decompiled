@@ -194,6 +194,27 @@ def closure(doc, names):
     return [e for e in doc['milestones'] if e['id'] in wanted]
 
 
+def prepare(names, jobs, timeout, program=PROGRAM):
+    """The start cards the routes need, made by pc_game itself, and each route's command for `program`: (entries, options, work, commands)."""
+    doc, _ = release.load(charged=True)
+    entries = {e['id']: e for e in doc['milestones']}
+    options = SimpleNamespace(program=program, jobs=jobs, timeout=timeout, cue=None, chd=None, cd_timing='cpu', stage_setup_charge=True,
+                              exe=release.story_card.MAIN_EXE)
+    producers = closure(doc, names)
+    base = ROOT / 'build/pc/release-check'
+    before = set(base.glob('run-*'))
+    parents = SimpleNamespace(**{**vars(options), 'program': ROOT / 'build/pc/pc_game'})
+    if producers:
+        release.run_local({**doc, 'milestones': producers}, parents)
+        work, = set(base.glob('run-*')) - before
+    else:
+        work = base / f'run-{program.name}{os.getpid()}'
+        work.mkdir(parents=True)
+    cards = {e['id']: ROOT / f'build/pc/cards/release-{work.name}-{e["id"]}.mcd' for e in doc['milestones']}
+    # built once, before the runs that share it start: each call writes the route's input script again
+    return entries, options, work, {name: release.command(entries[name], options, work, cards) for name in dict.fromkeys(names)}
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--scene', action='append', metavar='MILESTONE:STAGE/MODE', help='instead of the built-in list; repeatable')
@@ -207,27 +228,11 @@ def main(argv=None):
     a = ap.parse_args(argv)
     scenes = [tuple(s.split(':')) for s in a.scene] if a.scene else SCENES
     link()
-    doc, _ = release.load(charged=True)
-    entries = {e['id']: e for e in doc['milestones']}
-    options = SimpleNamespace(program=PROGRAM, jobs=a.jobs, timeout=a.timeout, cue=None, chd=None, cd_timing='cpu', stage_setup_charge=True,
-                              exe=release.story_card.MAIN_EXE)
     if a.untouched is not None:
         scenes = [row for row in UNTOUCHED if not a.untouched or row[0] in a.untouched]
         if len(scenes) != len(a.untouched or UNTOUCHED):
             ap.error('--untouched: not in the list')
-    producers = closure(doc, [name for name, _ in scenes])
-    base = ROOT / 'build/pc/release-check'
-    before = set(base.glob('run-*'))
-    parents = SimpleNamespace(**{**vars(options), 'program': ROOT / 'build/pc/pc_game'})
-    if producers:
-        release.run_local({**doc, 'milestones': producers}, parents)
-        work, = set(base.glob('run-*')) - before
-    else:
-        work = base / f'run-skip{os.getpid()}'
-        work.mkdir(parents=True)
-    cards = {e['id']: ROOT / f'build/pc/cards/release-{work.name}-{e["id"]}.mcd' for e in doc['milestones']}
-    # built once, before the runs that share it start: each call writes the route's input script again
-    commands = {name: release.command(entries[name], options, work, cards) for name in dict.fromkeys(name for name, _ in scenes)}
+    entries, options, work, commands = prepare([name for name, _ in scenes], a.jobs, a.timeout)
 
     if a.untouched is not None:
         bad = 0
