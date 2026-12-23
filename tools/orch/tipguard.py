@@ -18,6 +18,9 @@ The commits are `git rev-list --no-merges BASE..REV` (every side, not first-pare
             history, because `git cherry` stops at the merge base, and a lane that merged BASE since has the pick below it), and BASE
             did not revert it (`This reverts commit ID`)
   claims    it changes docs/claims.md only, or no file
+  reviewed  it names no task, and it lies in the review range of a task that passes (approved, or behind --fixes): the report's field
+            `Review range: A..B`, the same A..B stated in that task's latest review. Not when the range of a task that does not pass
+            holds it too, nor when A..B also holds a commit (a claim row counts) that names such a task: then whose it is is not known
   HELD      everything else: another task with its verdict, or no task named
 
 The task a subject names is read with tippick.py's grammar, `m7-` spelled out. A head (the text before the first `: `) with exactly
@@ -43,7 +46,9 @@ import tippick  # noqa: E402
 CLAIMS = "docs/claims.md"
 APPROVED = "VERDICT: APPROVE"                                # config/servbot.yaml tips.approve (tests/test_orch_tipguard.py compares)
 STATES = ("queued", "running", "parked", "ready", "done", "failed", "cancelled")   # Servbot's task states
-FREE = ("own", "fixes", "approved", "carry", "in base", "claims")
+FREE = ("own", "fixes", "approved", "carry", "in base", "claims", "reviewed")
+FIELD = re.compile(r"(?im)^\W*review range\W*?[:=]\W*?([0-9a-f]{10,64})`?\.\.`?([0-9a-f]{10,64})(?![0-9a-z^~])")   # of a report
+STATED = re.compile(r"(?<![0-9a-z])([0-9a-f]{10,64})`?\.\.`?([0-9a-f]{10,64})(?![0-9a-z^~])")                      # anywhere in a review
 
 
 class GuardError(Exception):
@@ -136,7 +141,7 @@ class Verdicts:
     def __init__(self, rows):
         if not isinstance(rows, list) or not rows:
             raise GuardError("Servbot's task list is empty or not a list")
-        self.tasks, self.reviews = {}, {}
+        self.tasks, self.reviews, self.reports = {}, {}, {}
         for r in rows:
             if not isinstance(r, dict) or not isinstance(r.get("id"), str) or not isinstance(r.get("seq"), int) or r.get("state") not in STATES:
                 raise GuardError(f"a task record of Servbot cannot be read: {str(r)[:120]}")
@@ -149,9 +154,13 @@ class Verdicts:
             except tippick.Stop:
                 continue                                     # no m7 task's id; a subject that names it finds "no such task"
             self.tasks.setdefault(name, {})[attempt] = r["id"]
+            self.reports[r["id"]] = r.get("report")
+
+    def latest(self, tid):
+        return max(self.reviews.get(tid, []), key=lambda r: r["seq"], default=None)
 
     def of_id(self, tid):
-        latest = max(self.reviews.get(tid, []), key=lambda r: r["seq"], default=None)
+        latest = self.latest(tid)
         if latest is None:
             return "no review"
         if latest["state"] == "done":
@@ -165,6 +174,77 @@ class Verdicts:
         if not ids:
             return "no such task"
         return next((v for v in map(self.of_id, ids) if v != "APPROVE"), "APPROVE")
+
+
+def text_of(path):
+    """A report's or review's text; "" when there is none (then it vouches for nothing)."""
+    if not path:
+        return ""
+    try:
+        return Path(path).read_text(errors="replace")
+    except FileNotFoundError:
+        return ""
+    except OSError as e:
+        raise GuardError(f"{path} cannot be read: {e}")
+
+
+def ranges(repo, verdicts):
+    """[(key, task id, A, B)], full ids: the review range each m7 task's report gives. One git cannot resolve is left out: it vouches
+    for nothing, and a commit git does not have is no descendant of one it has."""
+    given = []
+    for name, attempts in verdicts.tasks.items():
+        for attempt, tid in attempts.items():
+            m = FIELD.search(text_of(verdicts.reports[tid]))
+            if m:
+                given.append(((name, attempt), tid, m[1], m[2]))
+    if not given:
+        return []
+    lines = git(repo, "cat-file", "--batch-check=%(objectname) %(objecttype)",
+                inp="".join(f"{a}\n{b}\n" for *_, a, b in given).encode()).stdout.decode().splitlines()
+    if len(lines) != 2 * len(given):
+        raise GuardError(f"git cat-file answered {len(lines)} of {2 * len(given)} names")
+    full = [m[1] if (m := re.fullmatch(r"([0-9a-f]{40,64}) commit", x)) else None for x in lines]
+    return [(key, tid, full[2 * i], full[2 * i + 1]) for i, (key, tid, *_) in enumerate(given) if full[2 * i] and full[2 * i + 1]]
+
+
+def reviewed(repo, base, rev, loose, unapproved, verdicts, passes):
+    """{sha: (key, verdict)} of the LOOSE commits (no task named) that a passing task's review range holds, by the rule at the top.
+    UNAPPROVED: the commits of BASE..REV that name a task which does not pass. PASSES(key, verdict) says if a task passes."""
+    given = ranges(repo, verdicts)
+    if not given:
+        return {}
+    ends = sorted({x for *_, a, b in given for x in (a, b)} | {rev})
+    parents = {}
+    for line in git(repo, "rev-list", "--parents", "--stdin", inp=("\n".join([*ends, f"^{base}"]) + "\n").encode()).stdout.decode().splitlines():
+        sha, *up = line.split(" ")
+        parents[sha] = up
+    if not set(loose) <= set(parents):
+        raise GuardError("git rev-list --parents does not list every commit of the tip")
+
+    def above(end):                                          # END and its ancestors that BASE does not have
+        seen, todo = set(), [end]
+        while todo:
+            x = todo.pop()
+            if x in parents and x not in seen:
+                seen.add(x)
+                todo += parents[x]
+        return seen
+
+    vouch, refuse = {}, set()
+    for key, tid, a, b in given:
+        inside = above(b) - above(a)
+        hit = inside.intersection(loose)
+        if not hit:
+            continue
+        v = verdicts.of_id(tid)
+        if not passes(key, v):
+            refuse |= hit
+            continue
+        stated = STATED.findall(text_of(verdicts.latest(tid).get("report")))
+        if any(a.startswith(x) and b.startswith(y) for x, y in stated) and not inside.intersection(unapproved):
+            for c in hit:
+                vouch.setdefault(c, (key, v))
+    return {c: w for c, w in vouch.items() if c not in refuse}
 
 
 def named(subject):
@@ -204,7 +284,7 @@ def carries(note):
 
 
 def judge(repo, base, rev, tasks, fixes, note, rows):
-    """[Row] of BASE..REV. ROWS() gives Servbot's task list, asked only when a commit names a task that is not the tip's own."""
+    """[Row] of BASE..REV. ROWS() gives Servbot's task list, asked only when a commit names no task, or one that is not the tip's own."""
     base, rev = commit_id(repo, base), commit_id(repo, rev)
     commits = log(repo, f"{base}..{rev}")
     count = git(repo, "rev-list", "--no-merges", "--count", f"{base}..{rev}").stdout.decode().strip()
@@ -221,6 +301,16 @@ def judge(repo, base, rev, tasks, fixes, note, rows):
             raise GuardError(f"the note's carry={x} fits more than one commit")
     picked = picks_in_base(repo, base, commits)
     verdicts, res = None, []
+
+    def verdict(key):
+        nonlocal verdicts
+        if verdicts is None:
+            verdicts = Verdicts(rows())
+        return verdicts.of(*key)
+
+    def passes(key, v):
+        return v == "APPROVE" or (v == "CHANGES" and covers(fixed, key))
+
     for sha, subject in commits:
         names = named(subject)
         if files_of(repo, sha) <= {CLAIMS}:
@@ -237,14 +327,19 @@ def judge(repo, base, rev, tasks, fixes, note, rows):
                 if covers(own, key):
                     kinds.append(("own", key, ""))
                     continue
-                if verdicts is None:
-                    verdicts = Verdicts(rows())
-                v = verdicts.of(*key)
+                v = verdict(key)
                 kind = ("approved" if v == "APPROVE" else "fixes" if v == "CHANGES" and covers(fixed, key)
                         else "carry" if key[1] and covers(ruled, key) else "HELD")
                 kinds.append((kind, key, v))
             kind, key, v = next((k for k in kinds if k[0] == "HELD"), kinds[0])
             res.append(Row(sha, subject, kind, show(key), v))
+    loose = [r.sha for r in res if r.kind == "HELD" and not r.task]
+    if loose:
+        verdicts = verdicts or Verdicts(rows())
+        unapproved = {sha for sha, subject in commits if sha not in picked
+                      and any(not covers(own, k) and not passes(k, verdict(k)) for k in named(subject))}
+        by = reviewed(repo, base, rev, loose, unapproved, verdicts, passes)
+        res = [r._replace(kind="reviewed", task=show(by[r.sha][0]), verdict=by[r.sha][1]) if r.sha in by else r for r in res]
     return res
 
 

@@ -389,6 +389,109 @@ def test_the_approving_note_is_servbots():
     assert line and line[1] == tg.APPROVED
 
 
+# --- a commit that names no task, inside a range a passing review states ------------------------------------------------------------
+def vouched(tmp_path, rows, tid, a, b, stated=None, field="Review range: {}..{}"):
+    """ROWS with the report of TID giving A..B and its latest review stating STATED (default: the same A..B)."""
+    out = []
+    latest = max((r["seq"] for r in rows if r["of"] == tid), default=None)
+    for r in rows:
+        if r["id"] == tid or r["seq"] == latest:
+            f = tmp_path / f"{r['id']}.md"
+            f.write_text(f"# Report\n\n{field.format(a, b)}\n" if r["id"] == tid else f"Range `{a}..{b}`, lane.\n" if stated is None else stated)
+            r = {**r, "report": str(f)}
+        out.append(r)
+    return out
+
+
+@pytest.fixture
+def loose(repo):
+    """(A, the commit that names no task, B): B is the lane's end."""
+    a = git(repo, "rev-parse", "lane")
+    c = commit(repo, "[pc] Read the title mode in the timer hook", "timer.c", "t\n")
+    return a, c, commit(repo, "[docs] timer: the rule", "docs/timer.md", "t\n")
+
+
+def test_a_commit_without_a_task_in_the_reviewed_range_goes_through(repo, tmp_path, loose):
+    a, c, b = loose
+    assert ask(repo)[1] == sorted([c, b])
+    rows = vouched(tmp_path, queue(), GOOD, a, b)
+    assert ask(repo, rows) == (None, [])
+    assert [r.kind for r in tg.judge(repo, "base", "lane", [GOOD], [], "", lambda: rows)].count("reviewed") == 2
+    late = commit(repo, "[pc] After the review", "late.c", "l\n")                     # the nearest that is still refused, at each end
+    assert ask(repo, rows)[1] == [late]
+    assert ask(repo, vouched(tmp_path, queue(), GOOD, c, late))[1] == [c]
+
+
+@pytest.mark.parametrize("end", ["a", "b"])
+def test_the_review_must_state_the_very_range_of_the_report(repo, tmp_path, loose, end):
+    """The report alone (its coder can edit it after the review) vouches for nothing; each end is compared."""
+    a, c, b = loose
+    said = f"Range {c if end == 'a' else a}..{c if end == 'b' else b}"
+    assert ask(repo, vouched(tmp_path, queue(), GOOD, a, b, said))[1] == sorted([c, b])
+    for text in ("", f"Read {a} and {b}.", f"{a[:9]}..{b[:9]}", f"{a}..{b}~1"):
+        assert ask(repo, vouched(tmp_path, queue(), GOOD, a, b, text))[1] == sorted([c, b]), text
+    for text in (f"{a[:10]}..{b[:10]}", f"`{a}`..`{b}`", f"**Range:** `{a[:12]}..{b}` (lane)."):
+        assert ask(repo, vouched(tmp_path, queue(), GOOD, a, b, text)) == (None, []), text
+
+
+@pytest.mark.parametrize("field,ok", [("Review range: `{}..{}`", True), ("**Review range:** {}..{}", True), ("- review range = {}..{}", True),
+                                      ("Range: {}..{}", False), ("The review range is {}..{}", False), ("Review range: {}...{}", False),
+                                      ("Review range: {}..{}^", False), ("Review range: HEAD..{}{}", False), ("", False)])
+def test_the_forms_of_the_reports_field(repo, tmp_path, loose, field, ok):
+    a, c, b = loose
+    assert ask(repo, vouched(tmp_path, queue(), GOOD, a, b, field=field))[1] == ([] if ok else sorted([c, b]))
+
+
+@pytest.mark.parametrize("review,fixes,ok", [("VERDICT: APPROVE", (), True), ("VERDICT: CHANGES REQUESTED", (), False), ("running", (), False), (None, (), False),
+                                             ("VERDICT: CHANGES REQUESTED", (BAD,), True), ("running", (BAD,), False)])
+def test_only_a_task_that_passes_vouches(repo, tmp_path, loose, review, fixes, ok):
+    a, c, b = loose
+    rows = vouched(tmp_path, queue(bad_r1=review), BAD, a, b)
+    assert ask(repo, rows, fixes=fixes)[1] == ([] if ok else sorted([c, b]))
+
+
+def test_a_range_of_unapproved_work_that_holds_it_too_refuses(repo, tmp_path, loose):
+    a, c, b = loose
+    rows = vouched(tmp_path, queue(bad_r1="VERDICT: CHANGES REQUESTED"), GOOD, a, b)
+    assert ask(repo, rows) == (None, [])
+    assert ask(repo, vouched(tmp_path, rows, BAD, a, c))[1] == [c]                    # only the shared one
+    git(repo, "checkout", "-q", "-b", "later", "lane")                                # that range goes on past the tip
+    assert ask(repo, vouched(tmp_path, rows, BAD, a, bad(repo)))[1] == sorted([c, b])
+
+
+@pytest.mark.parametrize("path", ["bad.py", CLAIMS])
+def test_a_reviewed_range_that_also_holds_unapproved_work_vouches_for_nothing(repo, tmp_path, loose, path):
+    a, c, b = loose
+    end = bad(repo, path=path)
+    changes = "VERDICT: CHANGES REQUESTED"
+    assert {c, b} <= set(ask(repo, vouched(tmp_path, queue(bad_r1=changes), GOOD, a, end))[1])
+    assert ask(repo, vouched(tmp_path, queue(bad_r1="VERDICT: APPROVE"), GOOD, a, end)) == (None, [])
+    if path == CLAIMS:                                                                # outside the range it says nothing of it
+        assert ask(repo, vouched(tmp_path, queue(bad_r1=changes), GOOD, a, b)) == (None, [])
+
+
+def test_reports_that_are_missing_or_cannot_be_read(repo, tmp_path, loose):
+    a, c, b = loose
+    rows = vouched(tmp_path, queue(), GOOD, a, b)
+    for i in (0, 1):                                                                  # the report; the review
+        for path in (str(tmp_path / "gone.md"), None):
+            assert ask(repo, [{**r, "report": path} if n == i else r for n, r in enumerate(rows)])[1] == sorted([c, b])
+        assert ask(repo, [{**r, "report": str(tmp_path)} if n == i else r for n, r in enumerate(rows)])[1] == ["unchecked"]
+    assert ask(repo, vouched(tmp_path, queue(), GOOD, "0" * 40, b))[1] == sorted([c, b])     # git has no such commit
+    assert ask(repo, vouched(tmp_path, queue(), GOOD, git(repo, "rev-parse", f"{a}^{{tree}}"), b))[1] == sorted([c, b])
+
+
+@pytest.mark.parametrize("call,does,says", [("cat-file*", "exit 1", "git cat-file failed"), ("cat-file*", "echo x; exit 0", "answered 1 of 2"),
+                                            ("rev-list\\ --parents*", "exit 1", "git rev-list failed"), ("rev-list\\ --parents*", "exit 0", "does not list")])
+def test_the_git_calls_for_the_ranges_hold_when_they_fail(repo, tmp_path, faulty, loose, call, does, says):
+    a, c, b = loose
+    rows = vouched(tmp_path, queue(), GOOD, a, b)
+    assert ask(repo, rows) == (None, [])
+    faulty(None, does, call)
+    why, who = ask(repo, rows)
+    assert says in why and who == ["unchecked"]
+
+
 # --- the merge service --------------------------------------------------------------------------------------------------------------
 HOLD = ("its branch also carries work that is not approved: m7-bad r1 (CHANGES, 22 commits). way out: ...", ["m7-bad r1"])
 
