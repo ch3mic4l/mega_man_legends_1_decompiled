@@ -48,7 +48,7 @@ def link():
     subprocess.run(command.replace('-o build/pc/pc_game ', f'-o {PROGRAM} build/pc/skip_prompt_probe.o {wraps} '), shell=True, cwd=ROOT, check=True)
 
 
-def run(command, trace, on=True, timeout=900, **told):
+def run(command, trace, on=True, timeout=2700, **told):
     """One run; `told` goes to the probe as PROMPT_*, but for OPTION, a --option of the game's. Returns its output."""
     cmd = skip.playable(command)
     if '--card1' in cmd and '--card1-scratch' not in cmd:   # a route that saves on into its card: a copy for each run
