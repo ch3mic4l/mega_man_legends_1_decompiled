@@ -627,12 +627,12 @@ static void case_draw(const char *mode, u32 scale) {
     }
     /* the counts: 15 recorded polygons and the BLEND triangle; of the 2D row's, the two through the ordering table with records
      * are "some" and "clipped", the wrapped one is exact for this file and kept whole-pixel by the renderer, the quad without
-     * records and the triangle of the last 3D cell "no record", and so the three polygons written straight to GP0 (no address:
-     * one of the 2D row, BLEND's two blended quads) */
+     * records and the triangle of the last 3D cell "no record", and so the four polygons written straight to GP0 (no address:
+     * one of the 2D row, BLEND's opaque quad and its two blended ones) */
     vkback_exact_counts(vk);
     if ((on || measure) && scale > 1) {
         CHECK(result_total(PC_STEADY_EXACT) == 17 && result_total(PC_STEADY_SOME) == 1 && result_total(PC_STEADY_CLIPPED) == 1);
-        CHECK(result_total(PC_STEADY_NO_RECORD) == 5 && result_total(PC_STEADY_EXPIRED) == 0 && asked_total() == 24);
+        CHECK(result_total(PC_STEADY_NO_RECORD) == 6 && result_total(PC_STEADY_EXPIRED) == 0 && asked_total() == 25);
         CHECK(pc_steady_models_stats()->polygons[7][0][PC_STEADY_EXACT] == 3 && pc_steady_models_stats()->polygons[9][0][PC_STEADY_EXACT] == 2);
         CHECK(pc_steady_models_stats()->ideal == 3u * 9u + 4u * 8u && pc_steady_models_stats()->gte == 0);
         CHECK(vk[0] == (on ? 16u : 0u) && vk[1] == (on ? 1u : 0u) && vk[2] == 0);

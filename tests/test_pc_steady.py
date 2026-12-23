@@ -90,6 +90,10 @@ MUTANTS = {
 # reads outside its table (src/pc/gte: the caller's range is its contract).
 DIES = {"the division is used beyond the 16 bits of a depth"}
 
+# A mutant whose FAIL line is named: without it any failure of the run would pass for the mutant's (the blended strip's check
+# was once never reached, and this mutant "failed" at a count).
+SAYS = {"the box of the pixels a polygon may touch is the whole-pixel corners'": "steady: FAIL: the blended strip at scale"}
+
 
 def sdk_include():
     sys.path.insert(0, str(ROOT / "tools/pc"))
@@ -207,12 +211,13 @@ def test_a_mutant_fails(name, tmp_path):
     if p.returncode < 0 and name in DIES:           # named here only: any other mutant that dies of a signal is a finding
         assert "PASS" not in p.stdout, name + "\n" + p.stdout
         return
-    assert p.returncode == 1 and "steady: FAIL" in p.stdout and "PASS" not in p.stdout, name + "\n" + p.stdout + p.stderr
+    assert p.returncode == 1 and SAYS.get(name, "steady: FAIL") in p.stdout and "PASS" not in p.stdout, name + "\n" + p.stdout + p.stderr
 
 
 def test_the_mutations_are_places_of_the_sources():
     for name, (source, old, new, case, _) in MUTANTS.items():
         assert source.read_text().count(old) == 1 and old != new and case, name
+    assert set(DIES) | set(SAYS) <= set(MUTANTS)
 
 
 def test_every_case_of_the_program_is_run_here():
