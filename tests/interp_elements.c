@@ -349,6 +349,14 @@ int main(void) {
     queue_shadow(0, a, 114);
     k = drawn(PC_KEY_SHADOW, 0, shade[0], &from);
     assert(k.object == a && from == 0x7fff);
+    /* An owner freed after it queued its shadow and before the drawer ran:
+     * the shadow is still the one the game queued for it, and joins. */
+    pass();
+    queue_shadow(0, a, 115);
+    pc_hook_key_free(a);
+    k = drawn(PC_KEY_SHADOW, 0, shade[0], &from);
+    assert(k.object == a && from == 114);
+    pc_hook_key_take(a, 0x88);
 
     /* The pool drawers: the slot whose model block the handler was given. */
     short point[3] = {5, 6, 7};

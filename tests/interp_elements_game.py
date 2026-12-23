@@ -79,9 +79,9 @@ REVIEWED = {
 }
 
 # One fault of the store each; the observer must go red on every one. queue_shifted joins a queue element to the
-# record of its neighbour: it needs two queue elements in one pass, which no route we have holds (the census of nine
-# routes: at most one), so it runs against the synthetic test only (SYNTHETIC_ONLY). queue_record_shifted is the
-# shift one element can show: the allocator's record lands one queue place late, and the drawn element finds none.
+# record of its neighbour: it needs two queue elements in one pass, which the boss scene holds (two pickups' sprites,
+# and the boss's lines between them). queue_record_shifted is the shift one element can show: the allocator's record
+# lands one queue place late, and the drawn element finds none.
 PLANT_AT = "    unsigned why = PC_ELEMENT_NO_RECORD;\n"
 PLANTS = {
     "shadows_swapped": (PLANT_AT, """    static Pending planted;
@@ -129,14 +129,18 @@ PLANTS = {
 """, """            many_count += 0;
 """),
     # A record with two shadows in a pass is forgotten.
-    "record_twice_forgotten": ("!slot || slot->generation != q->generation || slot->twice)",
-                               "!slot || slot->generation != q->generation)"),
+    "record_twice_forgotten": ("    p->twice = slot->twice;\n", ""),
+    # An owner freed between its queued shadow and the drawer is refused (the store of 67c2922074: the Kattelox
+    # observer went red on it at pass 3323, five records of kind 1f freed in the pass they queued their shadows).
+    "ended_owner_refused": ("    if (!why && (q->where ? many[q->where] : q->twice)) why = PC_ELEMENT_AMBIGUOUS;\n",
+                            "    if (!why && (q->where ? many[q->where] : q->twice || !owned(q->owner))) why = PC_ELEMENT_AMBIGUOUS;\n"),
     # A declaration made while a queue is full waits for the next call of another place.
     "declaration_waits": ("    if (sprites >= QUEUE || shades >= SHADOWS) return;\n", ""),
     # A model drawn twice in a pass is numbered again.
     "twice_numbered": ("            if (key->site >= PC_KEY_BILLBOARD) {\n", "            if (key->site >= PC_KEY_SITES) {\n"),
     # A kind without a real-game run carries keys.
-    "kind_on": ('    [PC_KEY_LINE] = {false, "no route of the real game draws a line yet"},\n',
+    "kind_on": ('    [PC_KEY_LINE] = {false, "the real game\'s lines come from places that declare no part: no pair of a line has '
+                'been seen"},\n',
                 "    [PC_KEY_LINE] = {true, NULL},\n"),
 }
 
@@ -337,12 +341,13 @@ def require_plant(name, returncode, stdout, stderr):
 # has no queued sprite, the Kattelox replay has (the first ones before pass 1600). count_identity needs an owner whose
 # first named element goes while a later one stays (first_gone): the shadows of the st05 attack actor.
 PLANT_SCENES = {"shadows_swapped": ("death", "shadow_pairs"), "slot_rejoined": ("death", "retakes"),
-                "queue_record_shifted": ("kattelox", "queue_keyed"), "count_identity": ("attack", "first_gone")}
+                "queue_record_shifted": ("kattelox", "queue_keyed"), "count_identity": ("attack", "first_gone"),
+                "queue_shifted": ("boss", "queue_pairs")}
 WRONG_PAIR = ("count_identity",)
 # A plant that runs against the synthetic test only, and the figure that says a route holds its scene (None: the scene
 # is a kind's switch or a full queue, which no figure counts).
-SYNTHETIC_ONLY = {"queue_shifted": "queue_pairs", "many_forgotten": "many",
-                  "record_twice_forgotten": None, "declaration_waits": None, "twice_numbered": None, "kind_on": None}
+SYNTHETIC_ONLY = {"many_forgotten": "many", "record_twice_forgotten": None, "declaration_waits": None,
+                  "twice_numbered": None, "kind_on": None, "ended_owner_refused": None}
 
 
 def require_scenes(route, totals):

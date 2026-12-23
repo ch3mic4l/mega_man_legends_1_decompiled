@@ -66,7 +66,7 @@ def test_plant_anchor():
         elements.plant("no anchor here", "queue_shifted")
     assert set(elements.PLANTS) == {"shadows_swapped", "queue_shifted", "queue_record_shifted", "slot_rejoined",
                                     "count_identity", "many_forgotten", "record_twice_forgotten", "declaration_waits",
-                                    "twice_numbered", "kind_on"}
+                                    "twice_numbered", "kind_on", "ended_owner_refused"}
     # every plant changes the store, and fits it
     source = (INTERP / "keys.c").read_text()
     for name in elements.PLANTS:
@@ -244,13 +244,14 @@ def test_require_plant_and_scenes():
     for stdout, stderr in ((seen, err), (out, err + wrong)):
         with pytest.raises(ValueError):
             elements.require_plant("count_identity", 2, stdout, stderr)
-    full = {"retakes": 1, "shadow_pairs": 1, "queue_keyed": 1, "queue_pairs": 0, "many": 0, "first_gone": 1}
+    full = {"retakes": 1, "shadow_pairs": 1, "queue_keyed": 1, "queue_pairs": 1, "many": 0, "first_gone": 1}
     for route in {where for where, _ in elements.PLANT_SCENES.values()}:
         elements.require_scenes(route, full)
     # Each route answers for its own plants' scenes, and only for those.
     for route, field, red in (("death", "retakes", True), ("death", "shadow_pairs", True), ("death", "queue_keyed", False),
                               ("kattelox", "queue_keyed", True), ("kattelox", "retakes", False),
-                              (elements.PLANT_SCENES["count_identity"][0], "first_gone", True), ("death", "first_gone", False)):
+                              (elements.PLANT_SCENES["count_identity"][0], "first_gone", True), ("death", "first_gone", False),
+                              ("boss", "queue_pairs", True), ("death", "queue_pairs", False)):
         try:
             elements.require_scenes(route, {**full, field: 0})
             assert not red, (route, field)
@@ -266,9 +267,9 @@ def test_require_plant_and_scenes():
         del elements.LIMITS["elsewhere"]
     # A route that holds the scene of a synthetic-only plant makes it a game plant: red until moved.
     for route in ("death", "kattelox", "elsewhere"):
-        for field in ("queue_pairs", "many"):
-            with pytest.raises(ValueError):
-                elements.require_scenes(route, {**full, field: 1})
+        with pytest.raises(ValueError):
+            elements.require_scenes(route, {**full, "many": 1})
+    assert elements.PLANT_SCENES["queue_shifted"] == ("boss", "queue_pairs") and "queue_shifted" not in elements.SYNTHETIC_ONLY
     assert set(elements.PLANT_SCENES) | set(elements.SYNTHETIC_ONLY) == set(elements.PLANTS)
     assert not set(elements.PLANT_SCENES) & set(elements.SYNTHETIC_ONLY)
     # Every plant's route exists: one of the two routes, or a scene of the game run.

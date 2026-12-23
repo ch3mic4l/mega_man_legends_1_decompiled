@@ -46,6 +46,10 @@ typedef struct {
     const unsigned char *owner;
     uint64_t generation;
     unsigned kind, where, part, epoch, why;
+    /* Its record has queued two shadows in one pass: what the slot said when
+     * this one was queued, kept here because the owner may be freed before
+     * the drawer runs, and its shadow is still the one the game queued. */
+    bool twice;
 } Pending;
 static Pending queue[QUEUE], shadows[SHADOWS];
 static const unsigned char *stepping;
@@ -80,7 +84,7 @@ static const struct {
     [PC_KEY_BILLBOARD] = {true, NULL},
     [PC_KEY_STAGE] = {true, NULL},
     [PC_KEY_SPRITE] = {true, NULL},
-    [PC_KEY_LINE] = {false, "no route of the real game draws a line yet"},
+    [PC_KEY_LINE] = {false, "the real game's lines come from places that declare no part: no pair of a line has been seen"},
     [PC_KEY_SQUARE] = {false, "nothing in the game calls Effect_draw_queued_squares"},
     [PC_KEY_SHADOW] = {true, NULL},
 };
@@ -341,13 +345,14 @@ static Pending *pend(Pending *list, unsigned limit, unsigned index, const unsign
         return p;
     }
     p->part = part;
+    p->twice = slot->twice;
     for (unsigned i = 0; i < limit; ++i) {
-        const Pending *o = &list[i];
+        Pending *o = &list[i];
         if (o == p || o->epoch != epoch || o->why || o->owner != owner || o->generation != p->generation ||
             o->where != place || o->part != p->part)
             continue;
         if (!place) {
-            slot->twice = true;
+            slot->twice = p->twice = o->twice = true;
         } else if (!many[place]) {
             many[place] = true;
             many_count++;
@@ -395,11 +400,7 @@ void pc_keys_element(unsigned site, unsigned index, const void *rec) {
     unsigned why = PC_ELEMENT_NO_RECORD;
     if (q && q->epoch == epoch && (shadow ? !memcmp(q->stamp, p, sizeof q->stamp) : q->prim == rec))
         why = q->why;
-    if (!why) {
-        const Slot *slot = owned(q->owner);
-        if (q->where ? many[q->where] : !slot || slot->generation != q->generation || slot->twice)
-            why = PC_ELEMENT_AMBIGUOUS;
-    }
+    if (!why && (q->where ? many[q->where] : q->twice)) why = PC_ELEMENT_AMBIGUOUS;
     if (!why && !kinds[site].keys) why = PC_ELEMENT_KIND_WITHHELD;
     if (why) {
         c->without[why]++;
