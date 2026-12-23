@@ -645,3 +645,90 @@ uses its index, selected block and model head, independent of distance LOD.
 Placed meshes use the containing slot, model head and selected mesh. The
 uncalled unflagged sweep and records without a known allocation are counted
 misses. Other slot handlers and queued shadows belong to N9.
+
+### N9 as built: element keys
+
+N9 hands the N8 store (`src/pc/features/interp/keys.c`) one key per drawn
+element of six more sites. The owner, its generation and the element's number
+live in the store, never in game memory; the game C has `PC_HOOK()` lines only.
+
+| Site | Hook at the drawer | Owner | `key.part` |
+|---|---|---|---|
+| billboard | `Model_draw_billboard`, at its last load before the packets | the slot whose model block the handler was given | 0 (the picture word is `key.model`) |
+| stage | the three `Stg_model_draw_*` handlers, before the mesh call | the same | the handler's number (4, 5, 6); the mesh is `key.mesh` |
+| sprite, line | `Effect_draw_queued_sprites`, per entry (a line is the entry whose type is not 1) | the actor a pool walk was stepping when the allocator returned the packet | the entry's number among its owner's entries of the pass |
+| square | `Effect_draw_queued_squares`, per entry | the same | the same |
+| shadow | `Shadow_draw_queue`, per record | the actor the writer was given, or the stepped actor for `Shadow_queue_at_ground` | the same |
+
+The owner is saved where the element is queued and used up where it is drawn:
+
+- The eight pool walks of `src/main/game_states.c` (nine indirect calls) name
+  the actor being stepped before each call and clear it after.
+- `Effect_take_sprite_primitive` and `Effect_take_line_primitive` record the
+  packet's address and queue place for that actor. The three shadow writers
+  record the queue place and the twelve bytes of the record just written.
+- A record is believed at the drawer only in the pass it was written in, and
+  only if it still names what the game draws: the same packet address, or the
+  same twelve bytes. Nothing is ever paired by queue order: an owner's second
+  sprite joins its second sprite of the pass before, wherever both sat in the queue.
+
+An element without a sure owner gets no key, is drawn at its new place and is
+counted under one of four names (`PcInterpElementReason`):
+
+| Name | Meaning |
+|---|---|
+| `no_step_owner` | queued while no pool walk was stepping an actor |
+| `no_record` | no record of this pass fits the entry: an overlay appended it without the allocator, a shadow record was rewritten after its writer, or the entry is left from an earlier pass |
+| `unknown_owner` | the owner has no allocation generation (not seen by an allocator hook, or it queued after its own free in the same step) |
+| `full` | the pass store is full |
+
+A consumer reads a hit as the table in `keys.h` says (origin and `transform.tr`
+per site). A key is a statement of identity only: a joined element that moved
+far (a shadow whose ground changed height, an actor a scene placed elsewhere)
+is still the same element, and the consumer decides whether to blend or snap.
+
+**Not hooked (N11).** Two overlay files append to the effect queue themselves,
+without the allocator: `src/ovl/st00/ruin_objects.c` and
+`src/ovl/st09/tile_triggers_and_shootables.c`. Their entries get `no_record`.
+`tests/test_interp_elements.py` lists every file that writes either queue's
+count and fails when the list changes.
+
+**Shadows of an earlier pass.** The fight route draws 64 shadows whose record
+was written in an earlier pass (the queue was drawn again without its writers
+running). They get `no_record` and no key; the observer counts them by itself
+(`shadow_stale=64` in its `N9` line, with `shadow_changed` and
+`queue_unrecorded` for the other two causes, both 0 on the two routes).
+
+**Proof** (`tests/interp_keys_game.py` with `tests/interp_elements_game.py`,
+an MJS game-data job; the synthetic half is `tests/test_interp_elements.py`).
+Two routes from boot: the Kattelox replay of N8 and `config/pc_play_death.press`
+(a fight in the ruin, GAME OVER, the attract demo, the title). On each:
+
+- the state chain of the build with the hooks compiled out, of keys off and of
+  keys on is equal line for line (the instrumented build's too);
+- an observer that never reads the store gives the expected key of every drawn
+  element: the owner from the allocators' returns and the pool walks' calls, a
+  packet by its address, a shadow by its queue place with the actor's x and z
+  as a check. Key, join and reason must agree element by element, and the
+  per-site counts at the end;
+- per site and owner kind, the largest move of a joined element in one pass is
+  held against a limit frozen from the measuring run (`LIMITS`). A longer move
+  is red unless `REVIEWED` lists that pass and size with its count and a cause
+  class (`ground`, `placed`, `unknown`) that the pair's own values must fit. A
+  kind without a limit and a limit without its kind are both red;
+- three planted faults of the store must each end the observer red: two
+  shadows swapped, a freed slot's next owner given its predecessor's
+  generation, and a queue record written one place late.
+
+The measuring mode (`N9_MEASURE=1`, with `N9_CENSUS=name=press:end,...` for
+other routes) prints every histogram and tries every judgement; it always
+exits 3 and is never a verdict.
+
+**What the routes do not hold.** No line and no square is drawn on either
+route, nor on seven more from-boot routes the census ran (area3, stage12,
+stage4, subgate, northgate, cityhall raid, attack): both sites are proven by
+the synthetic test only. No pass of those nine routes holds two queue elements,
+so the plant that joins an element to its queue neighbour's record
+(`queue_shifted`) runs against the synthetic test only; the game run refuses
+to pass (`require_scenes`) the day a route shows two queue elements in a pass
+while that plant is still synthetic-only.
