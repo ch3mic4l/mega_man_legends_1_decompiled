@@ -818,7 +818,7 @@ def test_check_refuses_two_swapped_texts(tmp_path, platform):
 @pytest.mark.parametrize("platform", ["linux", "windows"])
 @pytest.mark.parametrize("title", list(BY_MARK))
 def test_the_notice_and_the_program_s_text_go_together(tmp_path, platform, title):
-    """FSR 1 and the Vulkan headers: neither without the other, so a text that changed in the source does not end the check."""
+    """Optional components: each marker requires its notice and vice versa, so a text that changed in the source does not end the check."""
     refuses(tmp_path, platform, [BY_MARK[title]], notice(platform), f"no notice for {title}, which")
     refuses(tmp_path, platform, [], notice(platform, [title]), f"a notice for {title}, which the program does not seem to hold")
     dist.check_archive(archive_with(tmp_path, platform, [], notice(platform)))      # a 1.0 program

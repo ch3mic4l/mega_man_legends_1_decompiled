@@ -396,6 +396,7 @@ endif
 # machine or job image without any driver). pc-fsr-gpu: the same on the first real GPU (fails when there is none), with more frames.
 .PHONY: pc-fsr-link-test
 pc-fsr-link-test:
+	$(PYTHON) tools/pc/functest_mjs.py --prepare-checkout
 	MML_VK=1 MML_FSR=1 $(PYTHON) tools/pc/configure_pc.py
 	ninja -f build/pc/build.ninja -j$(PC_JOBS) build/pc/libpcrt.a build/pc/fsr/libmml_ffx_fsr_vk.a
 	sdk="$$($(PYTHON) tools/pc/fsr_sdk.py path)" && vk="$$($(PYTHON) tools/pc/vk_sdk.py path)" && \

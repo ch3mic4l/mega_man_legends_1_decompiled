@@ -1,42 +1,52 @@
-/* Private entry points of the linked kit. No system loader import. Like vk_device.c,
- * this table belongs to the renderer thread. Void calls report failure out of band. */
+/* Private entry points of the linked kit. Like vk_device.c this table belongs to
+ * the renderer thread. Resolve the entire table before allowing any call. */
 #ifdef MML_FSR
 #include "ffx_loader.h"
 
-static VkInstance owner;
-static PFN_vkGetInstanceProcAddr lookup;
-static VkResult status;
+#define FFX_CALLS(X) \
+    X(vkAllocateMemory) X(vkCreateBuffer) X(vkCreateImage) X(vkDestroyBuffer) X(vkDestroyImage) \
+    X(vkEnumerateDeviceExtensionProperties) X(vkGetBufferMemoryRequirements) X(vkGetDeviceProcAddr) \
+    X(vkGetImageMemoryRequirements) X(vkGetPhysicalDeviceFeatures2) X(vkGetPhysicalDeviceMemoryProperties) \
+    X(vkGetPhysicalDeviceProperties) X(vkGetPhysicalDeviceProperties2)
+
+#define FIELD(name) PFN_##name name;
+static struct {
+    VkInstance owner;
+    FFX_CALLS(FIELD)
+} table;
+#undef FIELD
 
 void ffx_loader_open(VkInstance instance, PFN_vkGetInstanceProcAddr resolve) {
-    owner = instance;
-    lookup = instance ? resolve : NULL;
-    status = VK_SUCCESS;
+    table.owner = VK_NULL_HANDLE;
+    if (!instance || !resolve) {
+        return;
+    }
+#define FIND(name) table.name = (PFN_##name)resolve(instance, #name); if (!table.name) return;
+    FFX_CALLS(FIND)
+#undef FIND
+    table.owner = instance;
 }
 
 void ffx_loader_close(VkInstance instance) {
-    if (instance == owner) {
-        ffx_loader_open(VK_NULL_HANDLE, NULL);
+    if (instance == table.owner) {
+        table.owner = VK_NULL_HANDLE;
     }
 }
 
+int ffx_loader_ready(void) {
+    return table.owner != VK_NULL_HANDLE;
+}
+
+/* Void calls report failure out of band. A failed open disables the entire table. */
 VkResult ffx_loader_error(void) {
-    return lookup ? status : VK_ERROR_INITIALIZATION_FAILED;
-}
-
-static PFN_vkVoidFunction entry(const char *name) {
-    PFN_vkVoidFunction fn = lookup ? lookup(owner, name) : NULL;
-    if (!fn) {
-        status = VK_ERROR_INITIALIZATION_FAILED;
-    }
-    return fn;
+    return ffx_loader_ready() ? VK_SUCCESS : VK_ERROR_INITIALIZATION_FAILED;
 }
 
 /* Check each definition against the pinned header's calling convention and types. */
 #define FORWARD(type, name, params, args, failed) \
     VKAPI_ATTR type VKAPI_CALL mml_ffx_##name params { \
-        PFN_##name fn = (PFN_##name)entry(#name); \
-        if (!fn) { failed; } \
-        return fn args; \
+        if (!ffx_loader_ready() || !table.name) { failed; } \
+        return table.name args; \
     } \
     _Static_assert(__builtin_types_compatible_p(__typeof__(&mml_ffx_##name), PFN_##name), #name)
 
@@ -60,8 +70,4 @@ VOID(vkGetPhysicalDeviceFeatures2, (VkPhysicalDevice d, VkPhysicalDeviceFeatures
 VOID(vkGetPhysicalDeviceMemoryProperties, (VkPhysicalDevice d, VkPhysicalDeviceMemoryProperties *out), (d, out));
 VOID(vkGetPhysicalDeviceProperties, (VkPhysicalDevice d, VkPhysicalDeviceProperties *out), (d, out));
 VOID(vkGetPhysicalDeviceProperties2, (VkPhysicalDevice d, VkPhysicalDeviceProperties2 *out), (d, out));
-
-int ffx_loader_ready(void) {
-    return lookup && status == VK_SUCCESS;
-}
 #endif

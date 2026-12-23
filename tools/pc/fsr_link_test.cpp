@@ -55,6 +55,10 @@ static VKAPI_ATTR VkResult VKAPI_CALL lose(VkDevice) {
     return VK_ERROR_DEVICE_LOST;
 }
 
+static VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL missing(VkInstance, const char *) {
+    return nullptr;
+}
+
 static void disconnected() {
     REQUIRE(!ffx_loader_ready());
     REQUIRE(!mml_ffx_vkGetDeviceProcAddr(VK_NULL_HANDLE, "vkCreateBuffer"));
@@ -62,6 +66,8 @@ static void disconnected() {
 }
 
 int main() {
+    disconnected();
+    ffx_loader_open(reinterpret_cast<VkInstance>(1), missing);
     disconnected();
     for (int pass = 0; pass < 2; ++pass) {
         VkDev dev{};

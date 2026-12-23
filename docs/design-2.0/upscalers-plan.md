@@ -71,7 +71,12 @@ builds on the Vulkan build ground (`make pc-vk-sdk`: the pinned Vulkan headers a
    list of Vulkan functions the objects call (no file of a Vulkan SDK or of Windows is needed).
 7. **Linking the Vulkan loader.** The kit's backend calls the instance-level Vulkan functions directly (device-level
    ones go through `vkGetDeviceProcAddr`). Our renderer opens the loader at run time and links none
-   (`renderer-plan.md`, "Build ground"), so the game cannot link this library as it is: see task U2-1.
+   (`renderer-plan.md`, "Build ground"). With `MML_VK=1 MML_FSR=1`, `tools/pc/fsr_link.py` compares the kit calls
+   with the compiled wrappers and gives those calls and the kit’s miniz private names in a build-local copy.
+   `ffx_loader.c` resolves the whole table through the renderer on open and disables it before teardown.
+   An incomplete table returns `VK_ERROR_INITIALIZATION_FAILED`, NULL for a procedure address, or no action
+   for void functions (`ffx_loader_error()` reports the error). Only `make pc-fsr-link-test FSR_SWDRIVER=1`
+   creates contexts through this bridge. The game links both providers without invoking either.
 
 ## Measured
 
@@ -194,7 +199,7 @@ the menu shows what was really built. The option's text names the technique and 
 - miniz is MIT.
 - For a release that links the library: the MIT text (saved as `licenses/FidelityFX-SDK/MIT.txt`, with the kit's
   whole `license.md` beside it) and miniz's `LICENSE` go into the third-party list (`docs/legal.md`, "Third-party
-  tools"; `tools/pc/notices.py` gains the two sections with task U2-1). The SPIR-V blobs are compiled from MIT files.
+  tools"; `tools/pc/notices.py` uses the linked API and miniz archive members). The SPIR-V blobs are compiled from MIT files.
 - AMD's signed DLLs (`signedbin`) are not used and not fetched into the build.
 - "FSR" and "FidelityFX" are AMD's names. A menu entry naming the technique is descriptive use; the release's
   notices carry the licence text. No AMD logo or artwork is used.

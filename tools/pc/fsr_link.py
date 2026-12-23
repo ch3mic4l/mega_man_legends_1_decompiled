@@ -1,20 +1,13 @@
 """Validate the external FSR kit and isolate its Vulkan and miniz symbols for pc_game."""
 import argparse
 import os
+import shlex
 from pathlib import Path
 import sys
 import tempfile
 
 import fsr_sdk as sdk
 import vk_sdk
-
-# ABI implemented by ffx_loader.c. Compare both directions, including device calls.
-DIRECT = frozenset("""
-vkAllocateMemory vkCreateBuffer vkCreateImage vkDestroyBuffer vkDestroyImage
-vkEnumerateDeviceExtensionProperties vkGetBufferMemoryRequirements vkGetDeviceProcAddr
-vkGetImageMemoryRequirements vkGetPhysicalDeviceFeatures2 vkGetPhysicalDeviceMemoryProperties
-vkGetPhysicalDeviceProperties vkGetPhysicalDeviceProperties2
-""".split())
 
 
 def checked(target, env=None):
@@ -39,19 +32,21 @@ def configure(n, build, vk, target, python, prefix="", env=None):
     source = sdk.built_files(folder, target)["library"]
     output = f"{build}/fsr/{sdk.LIB_NAME}"
     # Pin the exact bytes at configure time, including for a later standalone ninja.
-    import shlex
-    args = shlex.join([target, str(folder), vk_sdk.sha256_of(source), prefix + "nm", prefix + "objcopy"])
+    loader = f"{build}/obj/src/pc/gpu/vk/ffx_loader.o"
+    args = shlex.join([target, str(folder), vk_sdk.sha256_of(source), prefix + "nm", prefix + "objcopy", loader])
     n.rule("fsr_archive", command=f"{python} tools/pc/fsr_link.py {args.replace('$', '$$')} $out",
            description="FSR $out")
-    n.build(output, "fsr_archive", str(source), implicit=["tools/pc/fsr_link.py", "tools/pc/fsr_sdk.py",
+    n.build(output, "fsr_archive", str(source), implicit=[loader, "tools/pc/fsr_link.py", "tools/pc/fsr_sdk.py",
                                                        "tools/tools.lock", *[str(folder / f) for f in sdk.record_forms(target)]])
     return [output]
 
 
-def isolate(source, output, nm, objcopy):
+def isolate(source, output, nm, objcopy, loader):
     direct = set(sdk.vulkan_symbols({"nm": nm}, [source]))
-    if direct != DIRECT:
-        raise sdk.Problem("ffx_loader.c differs from kit: " + ", ".join(sorted(direct ^ DIRECT)))
+    symbols = sdk.run([nm, "-g", "--defined-only", "--format=just-symbols", loader], "list loader", capture=True)
+    provided = {s.removeprefix("mml_ffx_") for s in symbols.splitlines() if s.startswith("mml_ffx_vk")}
+    if not direct or direct != provided:
+        raise sdk.Problem("ffx_loader.c differs from kit: " + ", ".join(sorted(direct ^ provided)))
     # libchdr uses another version of miniz. Keep its inflater independent of archive order.
     names = sdk.run([nm, "-g", "--defined-only", "--format=just-symbols", source], "list miniz", capture=True)
     private = {s for s in names.splitlines() if s.startswith(("mz_", "tinfl_", "tdefl_"))}
@@ -63,7 +58,7 @@ def isolate(source, output, nm, objcopy):
         raise sdk.Problem("objcopy wrote no archive")
 
 
-def prepare(target, folder, digest, nm, objcopy, output):
+def prepare(target, folder, digest, nm, objcopy, loader, output):
     if checked(target, {sdk.ENV: str(folder)}) != folder:
         raise sdk.Problem("FSR folder changed")
     with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
@@ -72,7 +67,7 @@ def prepare(target, folder, digest, nm, objcopy, output):
         if vk_sdk.sha256_of(source) != digest:
             raise sdk.Problem("FSR archive changed since configure. Configure again")
         archive = Path(tmp) / output.name
-        isolate(source, archive, nm, objcopy)
+        isolate(source, archive, nm, objcopy, loader)
         archive.replace(output)
 
 
@@ -83,6 +78,7 @@ if __name__ == "__main__":
     p.add_argument("digest")
     p.add_argument("nm")
     p.add_argument("objcopy")
+    p.add_argument("loader", type=Path)
     p.add_argument("output", type=Path)
     try:
         prepare(**vars(p.parse_args()))
