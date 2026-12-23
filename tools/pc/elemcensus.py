@@ -14,7 +14,7 @@ identity is and checks the declarations:
   E3  a number that cannot differ (a literal) at a call inside a loop: every round would be the same element;
   E4  two declarations with one file name and line (the place the store sees is the file's name and the line);
   E5  a writer named without a call (its address taken), or in a #define: the place cannot be listed;
-  E6  an append to a queue outside the writers, other than the two known (they get no key);
+  E6  an append to a queue outside the writers, other than the two known inline sprites;
   E7  a file that does not parse (braces or #if arms that do not close), or a call outside any function;
   E8  the listed rows do not add up to an independent count of the writers' names in the file.
 The table is docs/design-2.0/element-sites.md: --write makes it, --check (the default) fails when it is not the
@@ -357,7 +357,7 @@ def render(rows, totals, asm, squares):
                    f"{by[writer, 'withheld']} | {sum(1 for r in mine if r['loops'] or r['goto'])} | "
                    f"{sum(1 for r in mine if r['conds'])} |")
     out += ["", f"All: {len(rows)} calls in {len({r['file'] for r in rows})} files. Appends to the sprite queue outside "
-            f"the writers: {totals['appends']} (the two known overlay files; no record, no key: `no_record`). Calls of "
+            f"the writers: {totals['appends']} (st00 and st09 tile triggers, each part 0 of its own record). Calls of "
             f"`Effect_draw_queued_squares` outside its own file: {squares} (the square kind is never drawn; its switch is "
             "off). Writer names in comments: "
             f"{totals['commented']}; in arms the PC build does not compile: {totals['hidden']}; prototypes and "

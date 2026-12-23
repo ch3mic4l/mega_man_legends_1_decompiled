@@ -26,7 +26,7 @@ not the tree's. What the columns mean and what the tool cannot see: the tool's o
 | `Effect_take_line_primitive` | line | 6 | 0 | 0 | 6 | 2 | 1 |
 | `Shadow_queue_at_ground` | shadow | 25 | 0 | 2 | 23 | 1 | 20 |
 
-All: 357 calls in 116 files. Appends to the sprite queue outside the writers: 2 (the two known overlay files; no record, no key: `no_record`). Calls of `Effect_draw_queued_squares` outside its own file: 0 (the square kind is never drawn; its switch is off). Writer names in comments: 290; in arms the PC build does not compile: 0; prototypes and definitions: 144. Functions still `INCLUDE_ASM` in the files read (not seen by this tool): 0 in 0 files.
+All: 357 calls in 116 files. Appends to the sprite queue outside the writers: 2 (st00 and st09 tile triggers, each part 0 of its own record). Calls of `Effect_draw_queued_squares` outside its own file: 0 (the square kind is never drawn; its switch is off). Writer names in comments: 290; in arms the PC build does not compile: 0; prototypes and definitions: 144. Functions still `INCLUDE_ASM` in the files read (not seen by this tool): 0 in 0 files.
 
 ## Sprites, lines and shadows at a position
 

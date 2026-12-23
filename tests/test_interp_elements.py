@@ -113,8 +113,7 @@ def test_hook_lines():
     body = source[source.index("void Actor_step_pool_20(void) {"):source.index("void Stack_switch_scratchpad(void) {")]
     calls = re.findall(r"^\s*PC_HOOK\(key_step, (\w+)\);\n\s*PS1_FN\(ObjCallR?, .*\)\(\1\);\n\s*PC_HOOK\(key_step, 0\);$", body, re.M)
     assert len(calls) == 9 and body.count("PS1_FN(") == 9
-    # Both allocators and nobody else in main append to the effect queue; the overlays' two inline appends are known
-    # (N11) and get no key (reason no_record).
+    # Both allocators and two inline tile triggers append to the effect queue.
     writers = []
     for folder in ("main", "ovl"):
         for path in sorted((ROOT / "src" / folder).rglob("*.c")):
@@ -123,9 +122,49 @@ def test_hook_lines():
                 writers.append(str(path.relative_to(ROOT)))
     assert writers == ["src/main/model_tables.c", "src/ovl/st00/ruin_objects.c",
                        "src/ovl/st09/tile_triggers_and_shootables.c"]
+    for path in writers[1:]:
+        body = (ROOT / path).read_text().split("void Stg_tile_trigger_wait(StgRec *rec) {")[1].split("\n}")[0]
+        assert body.count("PC_HOOK(overlay_sprite,") == 1
+        assert "Effect_sprite_queue_count = n + 1;\n        PC_HOOK(overlay_sprite, rec, n, p, 0);" in body
     shadow = [str(p.relative_to(ROOT)) for folder in ("main", "ovl") for p in sorted((ROOT / "src" / folder).rglob("*.c"))
               if re.search(r"Shadow_queue_count\)? = ", p.read_text())]
     assert shadow == ["src/main/shadow.c"]
+
+
+@pytest.mark.parametrize("anchor,fault,reason", [
+    ("declare_part(file, line, part);\n    Pending", "declare_part(file, line, part ^ 1);\n    Pending", "k.part == part"),
+    ("if (area != place) {\n        pc_keys_cut();", "if (area != place) {", "from == 0x7fff"),
+    ("pend(queue, QUEUE, index, owner, true)", "pend(queue, QUEUE, index, stepping ? stepping : owner, true)", "k.object == a"),
+    ("slot->owner[2], part, 0, mesh", "slot->owner[2], 0, 0, mesh", "k->part == i"),
+])
+def test_overlay_plants(tmp_path, anchor, fault, reason):
+    source = (INTERP / "keys.c").read_text()
+    assert source.count(anchor) == 1
+    keys = tmp_path / "keys.c"
+    keys.write_text(source.replace(anchor, fault))
+    result = build(tmp_path, keys)
+    print(result.stderr)
+    assert result.returncode != 0 and "Assertion" in result.stderr and reason in result.stderr
+
+
+def test_overlay_projections():
+    """Check the nine shade tests against every direct RTPS/RTPT in overlay C."""
+    expected = {
+        "st00": ["Stg_tile_trigger_update"],
+        "st09": ["Stg_tile_trigger_update", "St09_obj_squash_run_E5CC", "Stg_obj_squash_run"],
+        "st0e": ["Stg_obj_squash_run"],
+        "st13": ["Stg_obj_squash_run"],
+        "st14": ["Stg_obj_squash_run"],
+        "st1a": ["Stg_obj_squash_run", "MainGate_shade_tile_companion"],
+    }
+    seen = {}
+    for path in (ROOT / "src/ovl").rglob("*.c"):
+        source = path.read_text()
+        for call in re.finditer(r"\bgte_rt(?:ps|pt)\s*\(", source):
+            head = source[:call.start()].rsplit("\n}", 1)[-1]
+            name, = re.findall(r"^void (\w+)\([^;\n]*\) \{", head, re.M)
+            seen.setdefault(path.parent.name, []).append(name)
+    assert seen == {stage: [name for name in names for _ in range(3)] for stage, names in expected.items()}
 
 
 def test_observer_fits(tmp_path, monkeypatch):

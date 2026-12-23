@@ -161,6 +161,68 @@ static void take(const void *owner, unsigned char *p, short x) {
     pc_hook_key_step(0);
 }
 
+/* N11. Both real triggers emit only part zero. Exercise the very same inline
+ * writer with two parts so swapping them cannot hide behind queue order. */
+static void overlay_order(unsigned seed) {
+    int from, last[2] = {0, 0};
+    pc_interp_keys_enable(true);
+    pc_hook_key_take(a, 0);
+    pc_hook_key_take(b, 0);
+    for (int n = 0; n < 256; n++) {
+        pass();
+        seed = seed * 1664525u + 1013904223u;
+        unsigned flip = seed >> 31;
+        int change = n % 13 == 5, reuse = n % 17 == 9;
+        if (change) Game_stage[0] ^= 9; /* even after the frame boundary */
+        if (reuse) {
+            pc_hook_key_free(a);
+            pc_hook_key_take(a, 0);
+        }
+        pc_hook_key_step(b); /* never borrow the enclosing actor */
+        for (unsigned i = 0; i < 2; i++) {
+            unsigned part = flip ^ i;
+            sprite(prims[i], (short)(n + 1000 * part), 2, 3, 32, 1);
+            pc_hook_overlay_sprite(a, i, prims[i], part);
+        }
+        pc_hook_key_step(0);
+        for (unsigned i = 0; i < 2; i++) {
+            unsigned part = flip ^ i;
+            PcInterpKey k = drawn(PC_KEY_SPRITE, i, prims[i], &from);
+            assert(k.object == a && k.part == part && k.generation && k.where);
+            if (n && !change && !reuse) assert(from == last[part]);
+            else assert(from == 0x7fff);
+            last[part] = n + 1000 * part;
+        }
+    }
+    pass();
+    pc_hook_key_step(b);
+    pc_hook_overlay_sprite(loose, 0, prims[0], 0);
+    assert(!drawn(PC_KEY_SPRITE, 0, prims[0], &from).object);
+    assert(pc_interp_element_counts(PC_KEY_SPRITE).without[PC_ELEMENT_UNKNOWN_OWNER] == 1);
+    pc_hook_key_step(0);
+}
+
+static void air_joints(void) {
+    static unsigned char obj[0x3c0] = {1, 0x40, 7};
+    int matrix[8] = {0};
+    pc_interp_keys_enable(true);
+    pc_hook_key_take(obj, 0);
+    for (int n = 0; n < 3; ++n) {
+        pass();
+        Game_stage[0] = n == 2 ? 0 : 0x17;
+        for (unsigned j = 0; j < 2; ++j) {
+            unsigned i = j ^ (n & 1);
+            matrix[5] = 100 * n + i;
+            pc_hook_key_draw(2, obj, i, 3, 0, matrix);
+            const PcInterpKey *k = pc_interp_key_current();
+            assert(k && k->site == PC_KEY_AIR && k->part == i && k->object == obj);
+            const PcInterpTransform *old = pc_interp_key_previous(k, NULL);
+            assert(n == 1 ? old && old->tr[0] == (int)i : !old);
+            pc_hook_key_end();
+        }
+    }
+}
+
 int main(void) {
     int from;
     PcInterpKey k;
@@ -169,18 +231,25 @@ int main(void) {
     const char *why;
 
     /* Off: no hook does anything. */
+    pc_hook_overlay_sprite(a, 0, prims[0], 0);
     take(a, prims[0], 10);
     pc_hook_key_element(PC_KEY_SPRITE, 0, prims[0]);
     assert(!pc_interp_key_current() && !pc_interp_element_counts(PC_KEY_SPRITE).drawn);
 
+#ifdef ORDER_RANDOM_ONLY
+    /* The random passes alone (their planted fault must be seen by them). */
     pc_interp_keys_enable(true);
     pc_hook_key_take(a, 0x88);
     pc_hook_key_take(b, 0x88);
-#ifdef ORDER_RANDOM_ONLY
-    /* The random passes alone (their planted fault must be seen by them). */
     random_order();
     if (random_passes) return 0;
 #endif
+    overlay_order(0x8123);
+    overlay_order(0xdecafbad);
+    air_joints();
+    pc_interp_keys_enable(true);
+    pc_hook_key_take(a, 0x88);
+    pc_hook_key_take(b, 0x88);
 
     /* The order of a pass decides nothing. For sprites and for shadows at a
      * position: an owner's first element goes, one in the middle goes, two

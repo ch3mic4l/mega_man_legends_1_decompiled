@@ -280,15 +280,7 @@ void pc_keys_step(const void *actor) {
     declared_place = 0;
 }
 
-/* A declaration is for the very next call of a queue writer. A writer whose
- * queue is full returns without a record, and the declaration would wait
- * for a later call of another place: so none is taken while a queue is full. */
-void pc_keys_part(const char *file, unsigned line, int part) {
-    uint32_t sprites, shades;
-    memcpy(&sprites, Effect_sprite_queue_count, sizeof sprites);
-    memcpy(&shades, Shadow_queue_count, sizeof shades);
-    declared_place = 0;
-    if (sprites >= QUEUE || shades >= SHADOWS) return;
+static void declare_part(const char *file, unsigned line, int part) {
     declared = part;
     for (unsigned i = 0; i < place_count; ++i)
         if (places[i].line == line && (places[i].file == file || !strcmp(places[i].file, file))) {
@@ -300,6 +292,18 @@ void pc_keys_part(const char *file, unsigned line, int part) {
     places[place_count].file = file;
     places[place_count].line = line;
     declared_place = ++place_count;
+}
+
+/* A declaration is for the very next call of a queue writer. A writer whose
+ * queue is full returns without a record, and the declaration would wait
+ * for a later call of another place: so none is taken while a queue is full. */
+void pc_keys_part(const char *file, unsigned line, int part) {
+    uint32_t sprites, shades;
+    memcpy(&sprites, Effect_sprite_queue_count, sizeof sprites);
+    memcpy(&shades, Shadow_queue_count, sizeof shades);
+    declared_place = 0;
+    if (sprites >= QUEUE || shades >= SHADOWS) return;
+    declare_part(file, line, part);
 }
 
 const char *pc_interp_element_place(unsigned where, unsigned *line) {
@@ -365,6 +369,14 @@ static Pending *pend(Pending *list, unsigned limit, unsigned index, const unsign
  * `index` is the packet `prim`, taken for the actor being stepped. */
 void pc_keys_prim(unsigned index, const void *prim) {
     Pending *p = pend(queue, QUEUE, index, stepping, true);
+    if (p) p->prim = prim;
+}
+
+/* The inline append has already succeeded. Neither queue's current count
+ * gates it. Use the trigger itself even inside another actor's step. */
+void pc_keys_overlay(const char *file, unsigned line, const void *owner, unsigned index, const void *prim, int part) {
+    declare_part(file, line, part);
+    Pending *p = pend(queue, QUEUE, index, owner, true);
     if (p) p->prim = prim;
 }
 

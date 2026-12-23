@@ -307,8 +307,12 @@ track the actor at Shadow_queue_actor and its unclamped sibling. Shadow_queue_at
 needs the caller's owner when the position is temporary.
 
 In shl_08/homing_shot.c, Shl08_draw_trail packs **both z values** alongside
-saved xy pairs. These are still 3D lines. Tag the two allocation sites with shot
-generation and segment (0 or loop index + 1), retaining endpoint history too.
+saved xy pairs. These are 3D lines, but segment number measures age. The copies
+at lines 139–142 move the old head to +0xD4, then on successive updates to
++0xDC, +0xE4 and +0xEC. The oldest sample drops out. A surviving sample
+changes slots and brightness, and allocation may skip a segment. Neither
+allocation site declares a part. Leave all four lines unkeyed until there
+is a way to carry sample identities through the shift.
 In support/support_screen.c, Support_draw_models passes SUPPORT_CMD_A/B to
 Model_draw_jointed. Use buffer identity plus model lifetime and joint. In
 Support_draw_weapon_list tag Model_draw_placed with record_index (0–39) and
@@ -719,11 +723,20 @@ per site). A key is a statement of identity only: a joined element that moved
 far (a shadow whose ground changed height, an actor a scene placed elsewhere)
 is still the same element, and the consumer decides whether to blend or snap.
 
-**Not hooked (N11).** Two overlay files append to the effect queue themselves,
+**Inline sprites (N11).** Two overlay files append to the effect queue themselves,
 without the allocator: `src/ovl/st00/ruin_objects.c` and
-`src/ovl/st09/tile_triggers_and_shootables.c`. Their entries get `no_record`.
-`tests/test_interp_elements.py` lists every file that writes either queue's
-count and fails when the list changes.
+`src/ovl/st09/tile_triggers_and_shootables.c`. Each Stg_tile_trigger_wait queues
+one corner sprite at most. The overlay_sprite hook supplies its own record,
+site and part 0. Byte +9 cycles through colours. It does not identify a part.
+The same generation, site and part must survive to join. An unregistered
+record gets unknown_owner even inside a known actor's step.
+
+Game_stage and the area byte are checked at frame start and again before
+each draw. A change calls pc_keys_cut, clearing both passes even for an
+unchanged slot. Loading frames cut too. Game_init_state and Title_start_scene
+also reset the pools through Pool_reset_actor_pools and key_reset. Ordinary
+area entry need not reset every pool. Model_draw_jointed_st17 already uses
+the N8 AIR site around Model_draw_block_bounded, with joint i and its mesh.
 
 **Shadows of an earlier pass.** The fight route draws 64 shadows whose record
 was written in an earlier pass (no writer wrote that queue place in the pass

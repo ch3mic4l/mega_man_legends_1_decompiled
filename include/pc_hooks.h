@@ -13,6 +13,7 @@ void pc_keys_draw(unsigned site, const void *record, unsigned part, unsigned mes
 void pc_keys_end(void);
 void pc_keys_step(const void *actor);
 void pc_keys_prim(unsigned index, const void *prim);
+void pc_keys_overlay(const char *file, unsigned line, const void *owner, unsigned index, const void *prim, int part);
 void pc_keys_shadow(unsigned index, const void *rec, const void *actor);
 void pc_keys_part(const char *file, unsigned line, int part);
 void pc_keys_element(unsigned site, unsigned index, const void *rec);
@@ -30,6 +31,8 @@ void pc_keys_model(unsigned site, const void *rec, unsigned part, unsigned mesh,
  * model (site 6 billboard, 7 stage model). */
 #define pc_hook_key_step(p) PC_KEYS_CALL(pc_keys_step, p)
 #define pc_hook_key_prim(...) PC_KEYS_CALL(pc_keys_prim, __VA_ARGS__)
+/* Inline writers have both the actual trigger record and the packet. */
+#define pc_hook_overlay_sprite(...) PC_KEYS_CALL(pc_keys_overlay, __FILE_NAME__, __LINE__, __VA_ARGS__)
 #define pc_hook_key_shadow(...) PC_KEYS_CALL(pc_keys_shadow, __VA_ARGS__)
 /* PC_HOOK(key_part, n); directly before a call that queues a sprite, a line or a shadow at a position: the element it queues is
  * part n of this place in the code (n: the game's own number of the part, a loop's index; 0 where the place queues one). The
