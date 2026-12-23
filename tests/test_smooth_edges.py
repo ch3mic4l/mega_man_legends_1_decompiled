@@ -83,6 +83,18 @@ def test_a_mask_that_leaves_nothing_flat_is_a_failure(world):
     assert len(problems) == 4 and all("nothing shown about flat pictures" in p for p in problems)
 
 
+def test_a_picture_that_is_all_scene_must_be_named(world, monkeypatch):
+    monkeypatch.setattr(se, "WHOLE_SCENE", ("title",))
+    world["title-mask.pgm"][:] = 255
+    problems, report = judge(world)
+    assert problems == [] and "flat    title scale 2: a polygon under every pixel: says nothing about flat pictures" in report
+    world["title-mask.pgm"][5, 7] = 0                   # one flat pixel and the usual rule holds
+    world["title-3-2.ppm"][16, 22, 1] ^= 1
+    assert judge(world)[0] == ["title at scale 3: 1 flat pixels changed, at x,y 22,16"]
+    world["items-mask.pgm"][:] = 255                    # another picture without a flat pixel
+    assert sum("items" in p and "nothing shown about flat pictures" in p for p in judge(world)[0]) == 4
+
+
 @pytest.mark.parametrize("name", ["title-mask.pgm", "title-2-1.ppm", "items-4-2.ppm", "before/items-7-1.ppm"])
 def test_a_missing_picture_is_an_error(world, name):
     del world[name]

@@ -11,7 +11,7 @@ pictures  the nine captured frames (tools/pc/vk_scale.sh captures: title stage s
           by tests/pc_smoothedges.c through the window, read back at N times the original size:
             * flat pictures: at N = 1 to 4 every pixel that no polygon of the scene reaches (the mask: that program's scene_mask, made
               on the original renderer) is the same with the option on and off. The count outside the mask is printed for each
-              picture: none there is a failure, and so is a menu page with fewer than half of its pixels flat;
+              picture: none there is a failure (but for WHOLE_SCENE, where there can be none), and so is a menu page with fewer than half of its pixels flat;
             * off is BASE: at N = 1 to 8 the window with the option off equals the window of the renderer and presenter of --base;
             * seams: dark_lines below, on and off, at N = 1 to 4; more of them with the option on, over all captures, is a failure;
             * something changed: a picture with a scene in it that is the same on and off is a failure.
@@ -51,6 +51,7 @@ import scale_play as sp  # noqa: E402
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "build/pc/smoothedges"
 CAPTURES = ("title", "stage", "street", "talk", "items", "parts", "options", "map", "shop")
+WHOLE_SCENE = ("map",)     # two gradients over the whole screen, and cells that are translucent over them: no pixel without a polygon
 PAGES = ("items", "parts", "options")   # START pages: mostly flat
 SCALES = (1, 2, 3, 4)                   # where the option works
 ALL_SCALES = (1, 2, 3, 4, 5, 6, 7, 8)
@@ -133,7 +134,9 @@ def judge_pictures(read, captures=CAPTURES, base=True):
             flat, wrong, changed = flat_differences(off, on, mask)
             scene = off.shape[0] * off.shape[1] - flat
             report.append(f"flat    {name} scale {n}: {flat} flat pixels, {wrong} of them differ; {scene} of the scene, {changed} of them differ")
-            if flat == 0 or (name in PAGES and flat * 2 < flat + scene):
+            if name in WHOLE_SCENE and flat == 0:
+                report.append(f"flat    {name} scale {n}: a polygon under every pixel: says nothing about flat pictures")
+            elif flat == 0 or (name in PAGES and flat * 2 < flat + scene):
                 problems.append(f"{name} at scale {n}: only {flat} of {flat + scene} pixels are flat: nothing shown about flat pictures")
             if wrong:
                 where = np.argwhere((off != on).any(axis=2) & (np.repeat(np.repeat(mask, n, 0), n, 1) == 0))[:5]
