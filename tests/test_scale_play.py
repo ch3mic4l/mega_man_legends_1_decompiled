@@ -116,3 +116,21 @@ def test_the_second_moments_file_and_its_input():
         sp.power_on_presses(str(rf.MOMENTS_FILE), death)
     with pytest.raises(rf.SetupError):
         sp.power_on_presses(str(f), "config/no_such_file.press")
+
+
+def test_the_shown_plan_fits_one_run():
+    """The window's pictures of one run: the program's own bound (read from its header, not from the tool), the tool's copy of
+    it, and the default plan of every committed group under it. Seven changes at ten offsets were 70 and every shown run was
+    refused at its command line."""
+    import re
+    import pytest
+    bound = int(re.search(r"#define PC_FRONTEND_MAX_DUMPS (\d+)", (ROOT / "src/pc/game/frontend.h").read_text()).group(1))
+    assert sp.MAX_DUMPS == bound
+    default = int(re.search(r'"--changes", type=int, default=(\d+)', (ROOT / "tools/pc/scale_play.py").read_text()).group(1))
+    for file in (sp.rf.MOMENTS_FILE, ROOT / "config/pc_scale_play_moments.yaml"):
+        for card, ms in sp.rf.card_groups(sp.rf.load_moments(str(file))):
+            assert default * len(sp.OFFSETS) + len(ms) <= bound, (file, card)
+    sp.check_dumps("g", list(range(bound)))
+    with pytest.raises(sp.Problem, match=f"{bound + 1} pictures of the window, pc_game writes at most {bound}"):
+        sp.check_dumps("g", list(range(bound + 1)))
+    assert default * 10 > bound      # the plan that failed: ten offsets a change
