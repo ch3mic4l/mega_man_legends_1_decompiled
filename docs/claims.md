@@ -1113,6 +1113,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | interp-pace | m7-interppace20afix2 r1: src/pc/features/interp/pace.c src/pc/features/interp/pace.h tests/interp_pace.c tests/test_interp_pace.py docs/design-2.0/interpolation.md (N5 only) | released |
 | brief-text | m7-brieftext20a r1: tools/orch/mkbrief.py, tools/orch/retro_log.py, tests/test_mkbrief.py, tests/test_retro_log.py, tests/fixtures/mkbrief/, docs/commands/orch.md, docs/claims.md; tools/orch/README.md | released |
 | pair-keys | m7-pairkeys20afix3 r1: src/pc/features/options/bindings.c tests/pc_bindings.c tests/test_pc_bindings.py (OK may follow Cross again; one-edit comparison with 2.0) | released |
+| fsr-link | m7-fsrlink20a r1: FSR opt-in link and context probe: tools/pc/configure_pc.py, tools/pc/win/configure_win.py, tools/pc/notices.py, tools/pc/fsr_link.py, tools/pc/fsr_link_test.cpp, src/pc/gpu/vk/ffx_loader.c, src/pc/gpu/vk/ffx_loader.h, src/pc/gpu/vk/vk_device.c, src/pc/gpu/vk/vk_device.h, tests/test_fsr_link.py, docs/commands/pc.md, docs/legal.md, docs/design-2.0/upscalers-plan.md, `Makefile`; tools/pc/dist.py, tests/test_pc_dist.py (package licence checks), local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
