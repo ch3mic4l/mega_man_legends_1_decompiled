@@ -1,10 +1,12 @@
-/* Mouse aim on the completed game picture. Only host memory is written. */
+/* Mouse aim on the completed game picture. Restore the map probe workspace before returning. */
 #include "crosshair.h"
 #include "aim.h"
 #include "actorhelpers.h"
 #include "gamedb.h"
 #include "gte_state.h"
 #include "memmap.h"
+#include "movecheck.h"
+#include "ps1ops.h"
 #include "plwork.h"
 #include "psyq/libgte.h"
 
@@ -22,43 +24,87 @@ NATIVE_ONLY(Mark);
 
 static Mark marks[2];
 
-/* A straight launch before contact, steering or random spread. Slot 1
- * counts steps at the buster speed. Slot 2 has two speeds and slot 3
- * accelerates for its first fifteen steps. For attacks without a fixed
- * flight range keep the ordinary buster sight. */
-static double reach(const PL_WORK *pl, int *special) {
-    int slot = (pl->f174 & 0x40) ? pl->f170 : pl->f171;
-    int frames, ramp;
+extern u8 Projectile_homing_contact_bounds[];
 
-    *special = (pl->f174 & 0x40) != 0;
+/* The equipped SHL window holds the bounds assigned to +0x78 by each
+ * launch routine (config/symbols.us.ovl.shl_*.txt). Child pool IDs all
+ * have class 0x10. Probe current, previous in Contact_probe_actor order. */
+static int endpoint(int slot, SVECTOR angles, double world[3]) {
+    static const unsigned bounds[] = {
+        0, 0, 0x808, 0x618, 0, 0xDB0, 0x890, 0, 0x8CC, 0xEF8, 0x704, 0x77C, 0, 0xAA8
+    };
+    const PL_WORK *pl = (const PL_WORK *)Player_work;
+    if (slot < 1 || slot > 13 || !bounds[slot]) slot = 1;
+    s32 *box = slot == 1 ? (s32 *)Projectile_homing_contact_bounds :
+               PS1_P(s32, PS1_OVL_WINDOW_FIRST + bounds[slot]);
+    int range = Weapon_get_slot_range(Player_work, slot);
+    int steps = range, speed, gravity = 0;
     switch (slot) {
     case 2:
-        return Weapon_get_slot_range(Player_work, 2) * ((s8)PLW_U8(0x507) >= 3 ? 120 : 100);
-    case 3:
-        frames = Weapon_get_slot_range(Player_work, 3);
-        ramp = frames < 15 ? frames : 15;
-        return 8.0 * ramp * (frames - (ramp - 1) * 0.5);
-    case 8:
-        /* Shl08_speed_scales in the equipped shell window. The velocity
-         * is a unit vector in 12-bit fixed point, scaled by 16 per step. */
-        return Weapon_get_slot_range(Player_work, 8) *
-               *PS1_P(u16, PS1_OVL_WINDOW_FIRST + 0x8D8 + 2 * PLW_U8(0x536));
-    case 13:
-        /* Shl0d_beam_step_factors. The beam starts 30 units forward
-         * of the weapon and reaches 64 steps at full extension. */
-        return 30 + 64 * *PS1_P(s8, PS1_OVL_WINDOW_FIRST + 0xA58 + PLW_U8(0x55E));
-    case 5:
-        return Weapon_get_slot_range(Player_work, 5);
+        speed = (s8)PLW_U8(0x507) >= 3 ? 120 : 100;
+        /* Even-sized random ranges have a mean of -1 after doubling. */
+        angles.vx--;
+        angles.vy--;
+        break;
+    case 3: speed = 8; break;
+    case 5: speed = range; gravity = 512; steps = 151; break;
     case 6:
-        return 90 * Weapon_get_slot_range(Player_work, 6);
+        angles.vx -= 24;
+        speed = range + 16;
+        gravity = 512;
+        steps = 90;
+        break;
+    case 8: speed = *PS1_P(u16, PS1_OVL_WINDOW_FIRST + 0x8D8 + 2 * PLW_U8(0x536)); break;
+    case 9: speed = 50; steps = range / 50 - 1; break;
     case 10:
-        /* The ballistic shell has no flight timer. Show the point where
-         * it returns to muzzle height, with gravity of two units/step. */
-        return Weapon_get_slot_range(Player_work, 10);
-    default:
-        *special = 0;
-        return Weapon_get_slot_range(Player_work, 1) * Projectile_homing_speed_table[pl->f4F4.f4FE];
+        angles.vx -= 0x80;
+        speed = range;
+        gravity = 512;
+        steps = 256; /* one complete period of the signed vertical speed */
+        break;
+    case 11: angles.vx = 0; speed = 40; gravity = 512; steps = 256; break;
+    case 13:
+        speed = *PS1_P(s8, PS1_OVL_WINDOW_FIRST + 0xA58 + PLW_U8(0x55E));
+        steps = 64;
+        break;
+    default: speed = Projectile_homing_speed_table[pl->f4F4.f4FE]; break;
     }
+    if (steps <= 0 || speed <= 0 || !PS1_GET_SCRATCH_WORD(0x48)) return 0;
+    MATRIX launch;
+    RotMatrixYXZ(&angles, &launch);
+    s16 point[4] = {0}, previous[4];
+    /* PS1-layout: muzzle triples copied by Player_start_hit_effect. */
+    memcpy(point, slot == 1 ? &PLW_U8(0x3E0) : &PLW_U8(0x3C8), 6);
+    s32 pos[3], velocity[3];
+    for (int i = 0; i < 3; ++i) {
+        int axis = -launch.m[i][2];
+        pos[i] = point[i] * 256;
+        if (slot == 13) pos[i] += (axis * 30) >> 4;
+        velocity[i] = slot == 3 ? 0 : (s16)((axis * speed) >> 4);
+    }
+    u8 saved[1024];
+    memcpy(saved, MEMMAP_PTR(SCRATCHPAD(0)), sizeof(saved));
+    memcpy(previous, point, sizeof(point));
+    int hit = 0;
+    for (int n = 0; n <= steps; ++n) {
+        for (int i = 0; i < 3; ++i) point[i] = pos[i] >> 8;
+        hit = Map_probe_move_blocked((u8 *)point, (u8 *)previous, box, 0x10);
+        if (hit || n == steps) break;
+        memcpy(previous, point, sizeof(point));
+        velocity[1] = (s16)(velocity[1] + gravity);
+        for (int i = 0; i < 3; ++i) {
+            if (slot == 3 && n < 15) velocity[i] += -launch.m[i][2] / 2;
+            if (slot == 5) {
+                if (velocity[i] > 0x6000) velocity[i] = 0x6000;
+                if (velocity[i] < -0x6000) velocity[i] = -0x6000;
+            }
+            pos[i] += velocity[i];
+        }
+    }
+    memcpy(MEMMAP_PTR(SCRATCHPAD(0)), saved, sizeof(saved));
+    if (!hit && (slot == 10 || slot == 11)) return 0;
+    for (int i = 0; i < 3; ++i) world[i] = point[i];
+    return 1;
 }
 
 /* At frame top the OT about to be submitted belongs to the pass just
@@ -76,34 +122,13 @@ void pc_crosshair_capture(void) {
     mark->visible = 0;
     if (D_80098934[0] != PS1_A(&Display_buffers[page])) return;
 
-    int special;
-    double distance = reach((const PL_WORK *)Player_work, &special);
-    if (distance <= 0) return;
-    s16 origin[3];
-    /* PS1-layout: the two muzzle triples copied by Player_start_hit_effect. */
-    memcpy(origin, &PLW_U8(special ? 0x3C8 : 0x3E0), sizeof(origin));
-    int slot = special ? ((const PL_WORK *)Player_work)->f170 : 1;
-    SVECTOR angles = {aim.pitch, aim.yaw, 0, 0};
-    if (slot == 10) angles.vx -= 0x80;
-    MATRIX launch;
-    RotMatrixYXZ(&angles, &launch);
-    const MATRIX *view = MEMMAP_PTR(SCRATCHPAD(8));
-    const s32 *translation = MEMMAP_PTR(SCRATCHPAD(0x30)); /* unscaled, Camera_build_orbit_matrix */
-    double drop = 0;
-    if (slot == 10 || slot == 5) {
-        /* y(n) - y(0) = n * vy + n * (n + 1). For downward
-         * launches use the first step, the only forward sample. */
-        double steps = launch.m[1][2] * distance / 4096.0 - 1;
-        if (steps < 1) steps = 1;
-        if (slot == 5 && steps > 151) steps = 151;
-        distance *= steps;
-        drop = steps * (steps + 1);
-    }
+    const PL_WORK *pl = (const PL_WORK *)Player_work;
+    int special = (pl->f174 & 0x40) != 0;
     double world[3], camera[3];
-    for (int i = 0; i < 3; i++) {
-        world[i] = origin[i] - launch.m[i][2] * distance / 4096.0;
-    }
-    world[1] += drop;
+    SVECTOR angles = {aim.pitch, aim.yaw, 0, 0};
+    if (!endpoint(special ? pl->f170 : pl->f171, angles, world)) return;
+    const MATRIX *view = MEMMAP_PTR(SCRATCHPAD(8));
+    const s32 *translation = MEMMAP_PTR(SCRATCHPAD(0x30));
     for (int i = 0; i < 3; i++) {
         camera[i] = translation[i];
         for (int j = 0; j < 3; j++) camera[i] += view->m[i][j] * world[j] / 4096.0;
