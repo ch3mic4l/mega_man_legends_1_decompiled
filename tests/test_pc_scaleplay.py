@@ -260,7 +260,7 @@ def said(p):
 
 
 @needs_layer
-@pytest.mark.parametrize("case", [("shown", 1), ("shown", 2), ("edge",), ("change", 0, 2), ("waiting",), ("lost",)], ids=lambda c: "-".join(map(str, c)))
+@pytest.mark.parametrize("case", [("shown", 1), ("shown", 2), ("edge",), ("change", 0, 2), ("waiting",), ("lost",), ("overlay",)], ids=lambda c: "-".join(map(str, c)))
 def test_the_layer_has_nothing_to_say(program, monkeypatch, case):
     layer_env(monkeypatch)
     assert said(run(program, *case)) == []
