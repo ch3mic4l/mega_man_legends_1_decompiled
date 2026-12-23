@@ -653,9 +653,9 @@ static void scene_mask(const char *path, const char *out) {
 
     to_mode(GPU_SELECT_SOFT);
     play_scene(path, PAINT_A);
-    CHECK(pc_display_rgb(gpu_select_vram(), &area, a, sizeof(a)) == area.w * area.h * 3, "the picture");
+    CHECK(pc_display_rgb(gpu_select_vram(), &area, a, sizeof(a)) == (size_t)area.w * area.h * 3, "the picture");
     play_scene(path, PAINT_B);
-    CHECK(pc_display_rgb(gpu_select_vram(), &area, b, sizeof(b)) == area.w * area.h * 3, "the picture");
+    CHECK(pc_display_rgb(gpu_select_vram(), &area, b, sizeof(b)) == (size_t)area.w * area.h * 3, "the picture");
     memset(mask, 0, sizeof(mask));
     for (y = 0; y < area.h; y++) {
         for (x = 0; x < area.w; x++) {
@@ -671,7 +671,7 @@ static void scene_mask(const char *path, const char *out) {
             }
         }
     }
-    for (x = 0; x < area.w * area.h; x++) {
+    for (x = 0; x < (u32)area.w * area.h; x++) {
         n += mask[x] != 0;
     }
     snprintf(head, sizeof(head), "P5\n%u %u\n255\n", area.w, area.h);
@@ -707,7 +707,7 @@ static void case_scenes(const char *dir, u32 n, u32 k, char **files, int count) 
         }
         play_scene(files[i], AS_DRAWN);
         resize((int)(area.w * n), (int)(area.h * n));
-        CHECK(pc_display_rgb(gpu_select_vram(), &area, native_rgb, sizeof(native_rgb)) == area.w * area.h * 3, "the picture");
+        CHECK(pc_display_rgb(gpu_select_vram(), &area, native_rgb, sizeof(native_rgb)) == (size_t)area.w * area.h * 3, "the picture");
         for (p = 0; p < 2; p++) {       /* twice: the first picture of all moves the renderer onto the window's device */
             const PcVideoArea at = {area.x, area.y};
 
@@ -761,7 +761,7 @@ static void case_cost(u32 n, u32 k, u32 passes, char **files, int count) {
             if (p == 0) {
                 resize((int)(area.w * n), (int)(area.h * n));
             }
-            CHECK(pc_display_rgb(gpu_select_vram(), &area, native_rgb, sizeof(native_rgb)) == area.w * area.h * 3, "the picture");
+            CHECK(pc_display_rgb(gpu_select_vram(), &area, native_rgb, sizeof(native_rgb)) == (size_t)area.w * area.h * 3, "the picture");
             at.x = area.x;
             at.y = area.y;
             pc_video_set_area(v, &at);

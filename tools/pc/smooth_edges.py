@@ -449,7 +449,7 @@ def play_input(a, program, name, g):
         card.parent.mkdir(parents=True, exist_ok=True)
         card.unlink(missing_ok=True)
         ok, msg = sp.game_run.run(program, a.timeout, OUT / "play" / f"{name}-card.log",
-                                  [*sp.game_run.disc_args(a.cue, []), "--no-card1", "--press-file", str(ROOT / script), "--save-at", f"pass:{at}", "0",
+                                  [*sp.game_run.disc_args(a.cue, []), "--press-file", str(ROOT / script), "--save-at", f"pass:{at}", "0",
                                    "--save-card", card.name, *opts, "--frames", str(at + 100)])
         if not ok or not card.is_file():
             raise Problem(f"{name}: the save was not made ({msg})")
