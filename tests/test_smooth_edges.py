@@ -319,6 +319,7 @@ def test_a_moment_that_is_not_captured_fails(monkeypatch, tmp_path):
 
     def run(program, timeout, log, args):
         scn = Path(args[args.index("--dump-gpu-at") + 2])
+        assert "--exit-after-dumps" in args     # game_run.run gives no bound of its own: without one the game plays on until the timeout
         if "fight" in scn.name:
             scn.write_bytes(b"x")
         return "game-over" not in scn.name, "said"

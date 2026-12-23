@@ -577,7 +577,7 @@ def moments(a):
         name, spec, script, card_opts = job
         ok, msg = sp.game_run.run(program, a.timeout, dest / f"{name}.log",
                                   [*sp.game_run.disc_args(a.cue, []), *card_opts, "--press-file", str(script),
-                                   "--dump-gpu-at", spec, str(dest / f"{name}.scn"), "--gpu-lead", "3"])
+                                   "--dump-gpu-at", spec, str(dest / f"{name}.scn"), "--gpu-lead", "3", "--exit-after-dumps"])
         return [] if ok and (dest / f"{name}.scn").is_file() else [f"{name}: no capture at {spec} ({msg})"]
     names = [j[0] for j in jobs]
     with ThreadPoolExecutor(a.jobs) as pool:
