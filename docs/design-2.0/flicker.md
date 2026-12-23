@@ -118,6 +118,50 @@ with today's software renderer. **The GPU renderer (R1) must not copy R14 when t
 argument above; the comparison pictures against PCSX-Redux need the option off, because Redux wraps. **Test:** the `wrap` scene with the option
 on shows no flicker, with it off the frames are today's byte for byte.
 
+**F4 is built** (m7-flickfix1): the option `graphics.fix_flicker`, "Fix flicker" (`src/pc/features/fix_flicker/`), off with the original renderer,
+on with the high-resolution one until the player chooses. The one place is `add_offset` in `src/pc/gpu/gpu_soft.c`, which serves these kinds:
+
+| Kind | Included | Why |
+|---|---|---|
+| polygons, 3 and 4 corners, every shading | yes | every corner goes through `add_offset`; these are all the torn shapes of the three captures |
+| lines and line chains | yes | the ends go through `add_offset` too, and the same tear shows: 299 single lines in the replays of the release check |
+| rectangles and sprites | nothing to change | the corner is wrapped before the offset is added, as it arrives, and the sum never was: none of 742 million is torn |
+
+The size check comes before the offset and is the same either way. Measured with `tools/pc/wrap_compare.py long`, the option on against off:
+
+| Replay | Passes | Passes that differ | Changed pixels, all from torn polygons | Wrapped polygons, off | On |
+|---|---|---|---|---|---|
+| `newgame` | 6,001 | 136 | 8,098,780 | 262 | 0 |
+| `kattelox` | 26,661 | 2,620 | 144,516,558 | 19,593 | 0 |
+| `husband` | 47,716 | 4,128 | 237,656,346 | 31,647 | 0 |
+
+(Pixels are counted in both display buffers, after every pass.) The game's memory is the same after every pass, and with the option off the pictures
+are those from before the option.
+
+**The replays of the release check**, 372 of 373 (`wrap_compare.py arm` and `judge`; `support-continue-save3` starts from a card the 2.0 settings
+folder no longer gives it and does not run with or without the option). The option changes the picture in 329 of them, in 1,220,114 of 10,214,283
+passes, always by a primitive the wrap tore:
+
+| Kind | Sent | Torn (part of it wrapped) | Moved whole | Pixels these painted, off | On |
+|---|---|---|---|---|---|
+| polygons with a texture | 5,302,231,363 | 9,903,968 | 7,672,641 | 56,844,418,349 | 368,415 |
+| polygons without a texture | 17,034,379 | 0 | 0 | 0 | 0 |
+| single lines | 995,948 | 299 | 379 | 13,920 | 0 |
+| rectangles and sprites | 742,888,221 | 0 | 0 | 0 | 0 |
+
+What a torn shape painted lies almost all in the picture by mistake: its true place is below the screen. 312 more changed pixels, in 5 replays, belong
+to whole polygons whose texture is the display buffer itself: they copy pixels a torn polygon had changed. No changed pixel is left without a cause.
+The hash of the game's memory leaves out 64 words (the fourth words of two position vectors in the 32 records of `Pool_class60_records`): the game
+copies them from a local it never sets, and they differ between two runs with the option off as well.
+
+**The opposite harm**, a shape the wrap used to hide and that now shows, does not happen: no primitive in these replays paints a pixel with the fix
+that it did not paint without it.
+
+**Switched in play** (`tests/test_fix_flicker_screen.py`): on or off in the Options screen, from the title and from START, the row acts in the pass of the
+press; both named scenes then play without, or with, the torn shapes, and the game's memory is the same. Random buttons from three fixed seeds, 9,000
+passes each, give the same memory (RAM and scratchpad, but for the 64 words above) on every pass with the option on and off, and the same picture but
+for the torn shapes.
+
 **Order of work:** F4 first, then look at the scenes again with the user. F1 next, for the walls. F2 only if the small order swaps still disturb.
 
 ## Open
@@ -129,7 +173,7 @@ on shows no flicker, with it off the frames are today's byte for byte.
   sprites 800a3d04 and 800a3d4c change between two texture boxes, which looks like an animation; not proven.
 - **A smaller alternation in the flight scenes:** `kattelox` 21305-21497, about 6,900 px a pass without the wrap, hidden under `wrap` as it is. Many faces
   of model 8015c024 and object 800c3b24 change places a little; cause `moved`, which may be a shaking craft. Not proven.
-- **Lines** wrap by the same rule. The capture checks polygons only.
+- **Lines** wrap by the same rule, and F4 covers them. The capture checks polygons only; `wrap_compare.py` checks both.
 - **Ids are sources, not certainties:** what an overlay draws with its own code carries the id of the source reported before it.
 
 ## Run it again
