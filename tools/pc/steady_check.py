@@ -8,8 +8,8 @@ task m7-steady20a). The synthetic half is tests/test_pc_steady.py.
                                               [--out build/pc/steady] [--program build/pc/pc_game]
 
 Needs a pc_game built with the Vulkan renderer (`make pc-vk-game`), the disc image and a Vulkan driver (the pinned CPU one will
-do). The scenes are the moments of config/pc_steady_moments.yaml (the first ruin from power-on, a boss room and the town after
-Continue from a card); the groups and the runs are tools/pc/scale_play.py's (every run has `--trace-passes`: a hash of the whole of
+do). The scenes are the moments of config/pc_steady_moments.yaml (a boss room and the town after Continue from a card) and, with
+`--moments config/pc_steady_ruin_moments.yaml --press-file config/pc_play_death.press`, the first ruin from power-on; the groups and the runs are tools/pc/scale_play.py's (every run has `--trace-passes`: a hash of the whole of
 the game's RAM at the top of every pass). After a group's moment the input holds R1 (--turn-button: L1 turns the other way, UP
 walks) for --turn passes: a slow turn of the camera.
 

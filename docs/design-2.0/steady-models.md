@@ -88,8 +88,9 @@ case. It is a second option, with its own proof.
 
 ## Proof and tools
 
-`tools/pc/steady_check.py` (`docs/commands/pc.md`) runs three scenes (`config/pc_steady_moments.yaml`: the first ruin from
-power-on, the first ruin's boss room and the town from cards) and after each holds R1: a slow turn of the camera.
+`tools/pc/steady_check.py` (`docs/commands/pc.md`) runs three scenes (`config/pc_steady_ruin_moments.yaml` with
+`--press-file config/pc_play_death.press`: the first ruin from power-on, the player in control; `config/pc_steady_moments.yaml`:
+the first ruin's boss room and the town from cards) and after each holds R1: a slow turn of the camera.
 
 - `path`: the original renderer, then Vulkan at 4x with the option off, measured and on. Every pass's RAM, the words at the
   GPU's ports, the hash chain, the sound and the pictures at the original size are equal. Every place the program gave is

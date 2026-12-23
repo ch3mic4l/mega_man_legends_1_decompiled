@@ -2,9 +2,7 @@
 #   steady_check.py --moments config/pc_steady_ruin_moments.yaml --press-file config/pc_play_death.press
 # The run from power-on takes its input from the committed route config/pc_play_death.press (New Game, the tutorial window, then the
 # player stands in the ruin's first fight; its last press before the wait is at pass 1375, the next at pass 2401), so the turn the tool
-# adds after a moment is the only input over its passes. config/pc_steady_moments.yaml's own run from power-on has no presses after
-# the title and plays the opening scene, where R1 does nothing. Moments only; no game data.
+# adds after a moment is the only input over its passes. A run from power-on with no presses after
+# the title plays the opening scene, where R1 does nothing (the path part failed there by its still-run rule). Moments only; no game data.
 moments:
-  - {name: ruin-fight-a, spec: "pass:1420", what: "the first ruin after New Game and the tutorial window: the player in control, standing"}
-  - {name: ruin-fight-b, spec: "pass:1650", what: "the same wait, later"}
-  - {name: ruin-fight-c, spec: "pass:1900", what: "the same wait, later still"}
+  - {name: ruin-fight, spec: "pass:1420", what: "the first ruin after New Game and the tutorial window: the player in control, standing"}

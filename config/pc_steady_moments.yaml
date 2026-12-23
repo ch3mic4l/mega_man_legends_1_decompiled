@@ -1,16 +1,13 @@
-# The three scenes of tools/pc/steady_check.py ("Steady models": m7-steady20a; docs/design-2.0/steady-models.md): after each moment the
+# Two of the three scenes of tools/pc/steady_check.py ("Steady models": m7-steady20a; docs/design-2.0/steady-models.md): after each moment the
 # tool holds R1 (a slow turn of the camera) and compares the corners' places with the option off and on.
-# The first ruin is taken in the run from power-on (New Game by the `press:` list), the boss room and the town after Continue from
+# The first ruin is config/pc_steady_ruin_moments.yaml's (a run from power-on with a committed route: in this file's own run from
+# power-on the opening scene plays, where R1 turns nothing). The boss room and the town are taken after Continue from
 # the cards of config/pc_frame_moments.yaml, whose entries are repeated here unchanged (tools/pc/frame_card.py makes and caches a
 # card by its name and these arguments). Moments and button timings only; no game data.
 moments:
-  - {name: ruin-walk, spec: "pass:6500", what: "the first ruin after New Game, the player standing in its first room"}
   - {name: boss-room, spec: "cd:11+422", card: ruin-boss, what: "the first ruin's area-3 boss room (pc_frame_moments.yaml's boss-dark-left)"}
   - {name: town-tree, spec: "cd:11+1774", card: town, what: "Kattelox's town, the camera behind the player at a tree (pc_frame_moments.yaml's tree-green)"}
 
-press:
-  - {spec: "cd:9+400", button: START}
-  - {spec: "cd:9+700", button: START}
 continue: &continue                 # Continue from card 1's first file
   - {spec: "cd:9+400",  button: START}
   - {spec: "cd:9+700",  button: DOWN}

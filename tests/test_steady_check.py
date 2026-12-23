@@ -378,26 +378,37 @@ def test_a_flat_moment_is_the_same_window_with_the_option_on(tmp_path):
 
 def test_the_flat_part_and_its_named_moments_go_together(capsys):
     exe = ROOT / "tools/pc/steady_check.py"
-    for bad, says in ((["--part", "flat"], "the flat part and --flat go together"), (["--flat", "ruin-walk"], "the flat part and --flat go together"),
+    for bad, says in ((["--part", "flat"], "the flat part and --flat go together"), (["--flat", "boss-room"], "the flat part and --flat go together"),
                       (["--part", "flat", "--flat", "no-such-moment"], "--flat names no moment of this run: no-such-moment"),
-                      (["--part", "flat", "--flat", "ruin-walk", "--only", "boss-room"], "--flat names no moment of this run: ruin-walk"),
-                      (["--part", "flat", "--flat", "ruin-walk@1,2"], "NAME or NAME@X,Y,W,H")):
+                      (["--part", "flat", "--flat", "town-tree", "--only", "boss-room"], "--flat names no moment of this run: town-tree"),
+                      (["--part", "flat", "--flat", "boss-room@1,2"], "NAME or NAME@X,Y,W,H")):
         assert sc.main(["--program", str(exe.relative_to(ROOT)), *bad]) == 2
         assert says in capsys.readouterr().err
     with pytest.raises(SystemExit):
         sc.main(["--program", str(exe.relative_to(ROOT)), "--turn-button", "CIRCLE"])
 
 
-def test_the_moments_file_names_three_scenes_and_cards_the_frame_list_has_too():
-    """config/pc_steady_moments.yaml: the first ruin from power-on, a boss room and the town from cards whose entries are the
-    ones of config/pc_frame_moments.yaml (frame_card.py caches a card by name and arguments: two definitions of one name would
-    make two cards)."""
+def test_the_moments_files_name_three_scenes_and_cards_the_frame_list_has_too():
+    """config/pc_steady_moments.yaml: a boss room and the town from cards whose entries are the ones of
+    config/pc_frame_moments.yaml (frame_card.py caches a card by name and arguments: two definitions of one name would make two
+    cards). config/pc_steady_ruin_moments.yaml: the first ruin, one moment of a run from power-on that takes a committed route
+    (--press-file), inside that route's wait: the turn's passes lie between two of the route's presses, so the turn is the
+    only input (the press passes and holds are read from the route itself)."""
     import redux_frame as rf
     mine, theirs = ROOT / sc.MOMENTS, rf.MOMENTS_FILE
     listed = rf.load_moments(mine)
-    assert [(m["name"], m.get("card")) for m in listed] == [("ruin-walk", None), ("boss-room", "ruin-boss"), ("town-tree", "town")]
+    assert [(m["name"], m.get("card")) for m in listed] == [("boss-room", "ruin-boss"), ("town-tree", "town")]
     cards, ref = rf.load_cards(mine, listed), rf.load_cards(theirs, rf.load_moments(theirs))
     assert set(cards) == {"ruin-boss", "town"} and all(cards[c] == ref[c] for c in cards)
-    assert [p["button"] for p in rf.load_presses(mine)] == ["START", "START"]
+    assert rf.load_presses(mine) == []
+    ruin = rf.load_moments(ROOT / "config/pc_steady_ruin_moments.yaml")
+    assert [(m["name"], m.get("card")) for m in ruin] == [("ruin-fight", None)]
+    at = int(ruin[0]["spec"].removeprefix("pass:"))
+    route = rf.load_run_presses(ROOT / "config/pc_play_death.press", "route")
+    passes = sorted(int(p["spec"].removeprefix("pass:")) for p in route if p["spec"].startswith("pass:"))
+    assert len(passes) == len(route) and passes
+    held = max(int(p["spec"].removeprefix("pass:")) + p["hold"] for p in route if int(p["spec"].removeprefix("pass:")) <= at)
+    after = [v for v in passes if v > at]
+    assert held < at and after and after[0] > at + 240 + 2, (held, at, after[:1])
     by_name = {m["name"]: m["spec"] for m in rf.load_moments(theirs)}
     assert {m["name"]: m["spec"] for m in listed if m.get("card")} == {"boss-room": by_name["boss-dark-left"], "town-tree": by_name["tree-green"]}
