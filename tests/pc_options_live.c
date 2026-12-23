@@ -4,7 +4,8 @@
  * LIVE is the script, words with blanks between them; a key is SDL's name for it, with _ for a blank, and A+B are two keys at once:
  *     KEY         down for 4 passes, then 12 without a key          KEY:N       down for N passes, then 2 without
  *     .N          N passes without a key                            ?STATE      until the game is there
- *     STATE~KEY   KEY every 16 passes until the game is there        @N~KEY:P    KEY in 4 passes of 8, for P passes
+ *     STATE~KEY   KEY every 16 passes until the game is there; KEY,KEY takes turns
+ *                                                                   @N~KEY:P    KEY in 4 passes of 8, for P passes
  *     =NAME       prints a `mark` line                              !NAME       LIVE_SHOTS/NAME.png: the next picture in the window
  *     +KEY        down until the word -                             -           lets go of every key
  *     *support    asks for the support car's menu as the stage objects do (as --support-at)
@@ -181,7 +182,13 @@ static int step(char *word) {
             say("stuck", word);
             exit(7);
         }
-        if (tail != NULL && began % 16 == 1) press(tail + 1);
+        if (tail != NULL && began % 16 == 1) {
+            char keys[64], *second;
+
+            snprintf(keys, sizeof(keys), "%s", tail + 1);
+            if ((second = strchr(keys, ',')) != NULL) *second++ = '\0';
+            press(second != NULL && began / 16 % 2 == 1 ? second : keys);
+        }
         if (tail != NULL && began % 16 == 5) release();
         return 0;
     }
