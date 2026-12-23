@@ -445,11 +445,12 @@ def play_input(a, program, name, g):
         return presses, ["--card1", str(ROOT / g["made"]), "--card1-scratch"]
     if "save" in g:
         script, at, opts = g["save"]
-        card = OUT / "play" / f"{name}.mcd"
+        card = ROOT / sp.game_run.CARD_DIR / f"smoothedges-{name}.mcd"      # pc_game writes a card it makes there only
+        card.parent.mkdir(parents=True, exist_ok=True)
         card.unlink(missing_ok=True)
         ok, msg = sp.game_run.run(program, a.timeout, OUT / "play" / f"{name}-card.log",
                                   [*sp.game_run.disc_args(a.cue, []), "--no-card1", "--press-file", str(ROOT / script), "--save-at", f"pass:{at}", "0",
-                                   "--save-card", str(card), *opts, "--frames", str(at + 100)])
+                                   "--save-card", card.name, *opts, "--frames", str(at + 100)])
         if not ok or not card.is_file():
             raise Problem(f"{name}: the save was not made ({msg})")
         return presses, ["--card1", str(card), "--card1-scratch"]
