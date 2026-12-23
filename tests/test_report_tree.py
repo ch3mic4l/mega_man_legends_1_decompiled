@@ -54,14 +54,29 @@ def test_agree(repo):
     assert len(p.stderr.splitlines()) == 1 and tip.encode() in p.stderr
 
 
-def test_legacy(repo):
+@pytest.mark.parametrize("body", ["", "Task X, worktree `~/MML1-lane4`, branch `lane4`\n"])
+def test_legacy(repo, body):
     main, _, report, _ = repo
-    report.write_text("# Old report\n")
+    report.write_text("# Old report\n" + body)
     p = run(repo, "echo", "{tree}")
     assert p.returncode == 0 and p.stdout == f"{main}\n".encode() and b"no Worktree" in p.stderr
 
 
+@pytest.mark.parametrize("label", [
+    "**Worktree:**", "- Worktree:", "> Worktree:", "# Worktree:", "`Worktree:`",
+    "worktree:", "  WoRkTrEe :", "**Worktree**:", "__Worktree__:",
+])
+@pytest.mark.parametrize("prefix,number", [("", 1), ("# Title\nBody\n", 3), ("valid", 2)])
+def test_header_position(repo, label, prefix, number):
+    report = repo[2]
+    header = report.read_text()
+    report.write_text((header if prefix == "valid" else prefix) + header.replace("Worktree:", label))
+    p = run(repo, "echo", "ran")
+    assert p.returncode == 1 and not p.stdout and f"line {number}:".encode() in p.stderr, p
+
+
 @pytest.mark.parametrize("fault,reason", [
+    ("bare", "line 1:"),
     ("branch", "git reports"), ("moved", "git reports"), ("short", "FULL_SHA"),
     ("detached", "detached"), ("unregistered", "registered"), ("symlink", "canonical"),
     ("relative", "canonical"), ("deleted", "No such file"), ("replaced", "disagrees"),
@@ -100,8 +115,8 @@ def test_refusal(repo, fault, reason, monkeypatch):
             report.mkdir()
     elif fault == "encoding":
         report.write_bytes(b"\xff")
-    elif fault in ("empty", "partial", "late", "duplicate"):
-        report.write_text({"empty": "", "partial": "Worktree:", "late": "header\n" + line,
+    elif fault in ("bare", "empty", "partial", "late", "duplicate"):
+        report.write_text({"bare": "Worktree", "empty": "", "partial": "Worktree:", "late": "header\n" + line,
                            "duplicate": line * 2}[fault])
     elif fault == "lane":
         report.write_text("legacy")

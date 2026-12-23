@@ -8,6 +8,8 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 HEADER = re.compile(r"Worktree: (.+), branch (\S+), tip ([0-9a-f]{40})\.?")
+# Underscores can be Markdown emphasis even though they are word characters.
+HEADER_LIKE = re.compile(r"[\W_]*worktree[\W_]*:", re.I)
 # Servbot validates {word} itself. A hyphen keeps this token for us.
 TOKENS = ("{tree}", "{report-tree}")
 
@@ -17,21 +19,32 @@ def git(root, *args):
     return os.fsdecode(result.stdout)
 
 
-def select(report, lane):
-    lines = Path(report).read_text(encoding="utf-8-sig").splitlines()
+def parse_header(lines):
+    """Return the declared identity, or None only for a legacy report."""
     if not lines or not lines[0].strip():
-        raise ValueError("empty report or first line")
-    if any(line.lstrip().startswith("Worktree:") for line in lines[1:]):
-        raise ValueError("misplaced or duplicate Worktree line")
-    first = lines[0].strip()
-    if not re.match(r"Worktree\b", first, re.I):
+        raise ValueError("line 1: empty report or first line")
+    identity = None
+    for number, line in enumerate(lines, 1):
+        if not HEADER_LIKE.match(line):
+            # A bare first word may be a truncated header without its colon.
+            if number != 1 or not re.match(r"Worktree\b", line.strip(), re.I):
+                continue
+        if number != 1:
+            raise ValueError(f"line {number}: misplaced or duplicate Worktree line")
+        match = HEADER.fullmatch(line.strip())
+        if not match:
+            raise ValueError("line 1: expected Worktree: PATH, branch NAME, tip FULL_SHA")
+        identity = match.groups()
+    return identity
+
+
+def select(report, lane):
+    identity = parse_header(Path(report).read_text(encoding="utf-8-sig").splitlines())
+    if identity is None:
         if not Path(lane).is_dir():
             raise ValueError(f"missing lane tree {lane}")
         return lane, "no Worktree line"
-    match = HEADER.fullmatch(first)
-    if not match:
-        raise ValueError("expected Worktree: PATH, branch NAME, tip FULL_SHA")
-    name, branch, tip = match.groups()
+    name, branch, tip = identity
     tree = Path(name).expanduser()
     if not tree.is_absolute() or tree.resolve(strict=True) != tree:
         raise ValueError(f"{tree} is not a canonical absolute path")
