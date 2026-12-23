@@ -18,11 +18,14 @@ SOURCES = """src/pc/sdl/video.c src/pc/sdl/pad_sdl.c src/pc/sdl/video_vk.c src/p
 pytestmark = pytest.mark.skipif(not (INSTALL / "lib/pkgconfig/sdl3.pc").is_file(), reason="build SDL3 first")
 
 
+TEST = "tests/pc_bindings.c"
+
+
 def build(work, later, change=None):
     """The program; `change` = (source, old, new) builds it with that text changed, (source, None, text) with another text for the file."""
     env = {**os.environ, "PKG_CONFIG_PATH": str(INSTALL / "lib/pkgconfig")}
     libs = shlex.split(subprocess.run(["pkg-config", "--static", "--libs", "sdl3"], env=env, capture_output=True, text=True, check=True).stdout)
-    sources = [str(ROOT / s) for s in SOURCES]
+    sources = [str(ROOT / s) for s in (TEST, *SOURCES)]
     extra = []
     if change:
         source, old, new = change
@@ -30,12 +33,12 @@ def build(work, later, change=None):
         assert old is None or text.count(old) == 1, f"{source}: {old!r} is there {text.count(old)} times"
         changed = work / Path(source).name
         changed.write_text(new if old is None else text.replace(old, new))
-        sources[SOURCES.index(source)] = str(changed)
+        sources[(TEST, *SOURCES).index(source)] = str(changed)
         extra = [f"-I{(ROOT / source).parent}", "-Wno-error"]
     program = work / f"bindings{later}"
     p = subprocess.run(["gcc", "-std=gnu17", "-g", "-Wall", "-Wextra", "-Werror", "-fsanitize=address,undefined", "-fno-sanitize-recover=all",
                         "-DVERSION_PC", "-DNON_MATCHING", f"-DPC_OPTION_LATER={later}", *extra, "-Iinclude", "-Isrc/pc/runtime", "-Isrc/pc/sdl",
-                        "-Isrc/pc/game", "-Isrc/pc/features/options", f"-I{INSTALL}/include", str(ROOT / "tests/pc_bindings.c"), *sources,
+                        "-Isrc/pc/game", "-Isrc/pc/features/options", f"-I{INSTALL}/include", *sources,
                         "-o", str(program), *libs], cwd=ROOT, capture_output=True, text=True)
     assert p.returncode == 0, p.stderr
     return program
@@ -550,6 +553,11 @@ def test_ok_follows_cross_again(tmp_path, args, change):
     else:
         assert p.returncode == 1 and "FAIL" in p.stdout, p.stdout[-1000:] + p.stderr[-500:]
         assert " incomplete" not in p.stdout, p.stdout[-1000:]      # red for the wrong refusal, not for a case that never came up
+
+
+def test_a_walk_that_never_came_to_a_case_is_red(tmp_path):
+    p = run(build(tmp_path, 0, (TEST, "EVERY = 150", "EVERY = 100000")), tmp_path, "walk", 7071)      # no planned steps
+    assert p.returncode == 1 and p.stdout.count("FAIL") == 1 and "walk 7071 incomplete" in p.stdout, p.stdout[-1000:] + p.stderr[-500:]
 
 
 def test_a_right_click_that_is_not_both_after_the_other_scheme_is_found(tmp_path):

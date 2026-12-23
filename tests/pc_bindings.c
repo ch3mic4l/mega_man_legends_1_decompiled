@@ -1373,6 +1373,8 @@ static void column_walk(uint32_t seed, int modern) {
             count++;
         }
     }
+    /* a walk stops at its first failure: only one that ran to its end can say what never came up */
+    if (failures) return;
     CHECK(count == 1500 && back_to_cross[0] && back_to_cross[1] && no_cross[0] && no_cross[1] && refusals_seen && ok_edits &&
           edits[0] && edits[1] && edits[2] && actions[BIND] && actions[SWAP] && actions[CLEAR] && actions[RESET] && actions[ALL] && actions[SWITCH], "walk %u incomplete", seed);
     printf("walk %u refused %d, OK back to Cross %d and %d, to an empty Cross %d and %d (key or mouse, gamepad)\n", seed, refusals_seen, back_to_cross[0],
