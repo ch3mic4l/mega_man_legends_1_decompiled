@@ -182,13 +182,6 @@ void pc_crosshair_clear(void) {
 }
 
 void pc_crosshair_draw(PcOverlay *overlay, unsigned page) {
-    if (page > 1 || !marks[page].visible || !pc_aim_on() || overlay->count > PC_OVERLAY_MAX_ITEMS - 4) return;
-    PcOverlayPlace p = marks[page].centre;
-    for (int i = 0; i < 2; i++) {
-        PcOverlayColor ink = i ? (PcOverlayColor){255, 255, 255, 255} : (PcOverlayColor){0, 0, 0, 255};
-        float length = (i ? 9 : 11) * PC_OVERLAY_GAME_PIXEL;
-        float width = (i ? 1 : 3) * PC_OVERLAY_GAME_PIXEL;
-        pc_overlay_box(overlay, p, length, width, 0, ink);
-        pc_overlay_box(overlay, p, width, length, 0, ink);
-    }
+    if (page > 1 || !marks[page].visible || !pc_aim_on()) return;
+    pc_crosshair_mark(overlay, marks[page].centre);
 }

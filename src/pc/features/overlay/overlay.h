@@ -82,19 +82,20 @@ int pc_overlay_text_code(char c);
 /* Reads the font again if the game's differs from the one held; cheap when nothing changed. Call it before filling a list with text. */
 void pc_overlay_font_read(PcOverlayFont *font, const PcOverlayGameFont *game);
 
-/* What a picture can hold, all its layers together; a list holds as many items. The longest options page takes about 30. */
+/* What a picture can hold, all its layers together; a list holds as many items. Controls uses up to 40. */
 #define PC_OVERLAY_MAX_ITEMS 64
 #define PC_OVERLAY_MAX_LETTERS 1024
 #define PC_OVERLAY_MAX_TEXT 64 /* with the terminator */
 #define PC_OVERLAY_MAX_W 4.0f  /* the widest item; the tallest is 1, the picture's height */
 
-typedef enum { PC_OVERLAY_TEXT, PC_OVERLAY_WINDOW, PC_OVERLAY_BOX, PC_OVERLAY_RING, PC_OVERLAY_PICTURE } PcOverlayKind;
+typedef enum { PC_OVERLAY_TEXT, PC_OVERLAY_WINDOW, PC_OVERLAY_BOX, PC_OVERLAY_RING, PC_OVERLAY_PICTURE, PC_OVERLAY_CROSS } PcOverlayKind;
 
 /* What an item looks like; two items with equal looks have equal pixels (compared as bytes, so unused fields are 0). */
 typedef struct {
     PcOverlayKind kind;
     PcOverlayColor color;
     float w, h;
+    float cross_side;   /* opaque arm: centre within the same square as the faded mask */
     float radius;       /* box */
     float thickness;    /* ring */
     float start, sweep; /* ring, in turns clockwise from the top */
@@ -124,7 +125,7 @@ typedef struct {
 } PcOverlayRect;
 NATIVE_ONLY(PcOverlayRect);
 
-/* For features. Each call adds one item and returns 0, or adds nothing and returns -1: the list is full or a size is out of range. */
+/* For features. Each int drawing call adds one item and returns 0, or adds nothing and returns -1: the list is full or a size is out of range. */
 /* An empty list whose text and windows will use `font`, which the caller owns and has read (pc_overlay_font_read). */
 void pc_overlay_clear(PcOverlay *o, const PcOverlayFont *font);
 /* One line of printable ASCII (anything else shows as '?') in the game's font; `size` is a cell's height (PC_OVERLAY_GAME_TEXT: as in the
@@ -134,6 +135,8 @@ int pc_overlay_text(PcOverlay *o, PcOverlayPlace place, float size, PcOverlayCol
 int pc_overlay_window(PcOverlay *o, PcOverlayPlace place, float w, float h);
 /* A filled box; radius rounds its corners (half the smaller side makes a pill or a disc). */
 int pc_overlay_box(PcOverlay *o, PcOverlayPlace place, float w, float h, float radius, PcOverlayColor color);
+/* Size 1 to 10, side 2 * size + 3 game pixels. Adds one item when faded or four when opaque. No result. */
+void pc_overlay_cross(PcOverlay *o, PcOverlayPlace place, int size, PcOverlayColor color);
 /* `sweep` turns (0..1; 1 = the whole ring) clockwise from `start` turns past the top, inside a square of side `diameter`. */
 int pc_overlay_ring(PcOverlay *o, PcOverlayPlace place, float diameter, float thickness, float start, float sweep, PcOverlayColor color);
 /* The picture scaled to w x h; colour and alpha multiply it (white, 255 = as it is). */

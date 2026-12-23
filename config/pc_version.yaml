@@ -39,6 +39,12 @@ features:
     text: Adjust right stick speed in 2.0.
   - option: controls.invert_stick
     text: Reverse vertical aim on the right stick in 2.0.
+  - option: controls.crosshair_color
+    text: Choose the ink color. The outline stays black.
+  - option: controls.crosshair_size
+    text: Change the size of the crosshair.
+  - option: controls.crosshair_opacity
+    text: Set the opacity of both the cross and its outline in percent.
   - option: game.run_and_shoot
     text: Turn on Run and shoot to keep moving while firing the buster with either control scheme.
   - text: On Windows, the disc, the settings and the memory cards also work in folders whose names have letters of any language.
