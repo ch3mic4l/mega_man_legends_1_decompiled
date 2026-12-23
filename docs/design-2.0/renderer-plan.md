@@ -257,7 +257,7 @@ not journalled; the picture is read back right after that call instead. The opti
 to the switch yet, so a change of renderer while a recorder holds the software pixels can only come from a test.
 
 Proof: `make pc-vk-select-test`, cases `listener`, `glyphs` and `scope` of `tests/pc_gpuselect.c`, and the recorder's
-scenes in shadow mode and its refusal (`tests/test_pc_flickcap.py`); fifteen mutants of `gpu_select.c`, each of which makes a
+scenes in shadow mode and its refusal (`tests/test_pc_flickcap.py`); seventeen mutants of `gpu_select.c`, each of which makes a
 case fail (`SWITCH_MUTANTS` in `tests/test_pc_gpuselect.py`).
 
 ### Where the switch decides by a box, a count or a late write (m7-sinkmerge20afix2)
@@ -379,7 +379,8 @@ a row that was never compared ends in `(not compared: no verdict)`. Negative con
 `scope`): one wrong pixel on the Vulkan side makes the run end `outside the tolerance` for a line, for a textured
 rectangle under a texture window, for a dithered Gouraud triangle (a pixel beside it, one step away in colour) and, each
 by itself, for a wrong mask bit and for an arbitrary colour in a textured quad under a texture window and in a dithered
-textured triangle; two polygons in one call and a pixel outside every compared call end `no verdict`. Real scenes for
+textured triangle; two polygons in one call, one polygon under the recorder's hold, one in a call a listener wrote in
+and a pixel outside every compared call end `no verdict`. Real scenes for
 each kind are m7-shadowscope20a's.
 
 ### What the switch still does itself

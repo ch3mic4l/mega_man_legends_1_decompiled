@@ -1615,10 +1615,27 @@ static u32 scope_kind(const char *kind, const u32 *pre, u32 n_pre, const u32 *cm
     return outside;
 }
 
+/* a write watch that answers the first pixel written in the watched corner with one pixel of its own, once when armed */
+static int scope_patch_armed;
+
+static void scope_patch_once(GpuWrite event, u32 x, u32 y, u32 w, u32 h) {
+    static const u16 own = 0x1234u;
+
+    (void)x;
+    (void)y;
+    (void)w;
+    (void)h;
+    if (event == GPU_WRITE && scope_patch_armed) {
+        scope_patch_armed = 0;
+        CHECK(gpu_select_write_rect(100, 400, 1, 1, &own) == 1);
+    }
+}
+
 static void case_scope(void) {
     static const u32 line[] = {CMD(0x40, 0xFFFFFF), XY(20, 20), XY(60, 45)};
     static const u32 rect[] = {CMD(0x64, 0x808080), XY(100, 20), UV(0, 0, 0), XY(16, 16)};
     static const u32 gouraud[] = {CMD(0x30, 0xFF0000), XY(200, 20), 0x00FF00u, XY(260, 20), 0x0000FFu, XY(200, 80)};
+    static const u32 corner[] = {CMD(0x30, 0xFF0000), XY(970, 300), 0x00FF00u, XY(1010, 300), 0x0000FFu, XY(970, 340)};
     static u32 two[16];
     const u16 magenta = 0x7C1Fu;
     GpuSelectStats st;
@@ -1651,6 +1668,43 @@ static void case_scope(void) {
     gpu_select_stats(&st);
     CHECK(st.pixels_unjudged >= 1);
     CHECK(st.rows_unjudged == 1 && outside >= 1);
+    to_mode(GPU_SELECT_SOFT, 0);
+    /* the same wrong pixel in a call of ONE polygon while a recorder holds the software GPU's paint history (drawing the polygon
+     * again would enter it): not drawn again, so not judged; no verdict */
+    scope_begin(scope_window, 2);
+    CHECK(gpu_select_hold_soft_pixels(1) == 0);
+    (void)gpu_select_gp0(scope_quad, 9);
+    px = gpu_soft_vram()[40u * 1024u + 320u] | 0x8000u;
+    CHECK(vkback_write(320, 40, 1, 1, &px) == 1);
+    GP0(0xE6000002u);
+    (void)gpu_select_gp0(scope_quad, 9);
+    GP0(0xE6000000u);
+    printf("gpuselect: scope held\n");
+    outside = gpu_select_report(stdout);
+    gpu_select_stats(&st);
+    CHECK(st.rows_unjudged == 1 && st.pixels_unjudged >= 1 && outside >= 1);
+    CHECK(gpu_select_hold_soft_pixels(0) == 0);
+    to_mode(GPU_SELECT_SOFT, 0);
+    /* and in a call of one polygon a listener wrote pixels in (a dithered Gouraud triangle that draws into the watched corner; the
+     * write watch answers its first pixel with a pixel of its own elsewhere): the software VRAM the polygon met is not the one
+     * the comparison holds, so not judged; the listener's write is on both copies in time (none late); no verdict */
+    scope_begin(scope_dither, 1);
+    gpu_select_watch(scope_patch_once);
+    (void)gpu_select_gp0(corner, 6);
+    px = gpu_soft_vram()[310u * 1024u + 980u];
+    CHECK((px & 0x8000u) == 0);
+    px |= 0x8000u;
+    CHECK(vkback_write(980, 310, 1, 1, &px) == 1);
+    GP0(0xE6000002u);
+    scope_patch_armed = 1;
+    (void)gpu_select_gp0(corner, 6);
+    CHECK(scope_patch_armed == 0);
+    GP0(0xE6000000u);
+    gpu_select_watch(NULL);
+    printf("gpuselect: scope patched\n");
+    outside = gpu_select_report(stdout);
+    gpu_select_stats(&st);
+    CHECK(st.pixels_unjudged >= 1 && st.rows_unjudged == 1 && st.patches_late == 0 && outside >= 1);
     to_mode(GPU_SELECT_SOFT, 0);
     /* a pixel that differs outside every compared call's box, every frame compared: nobody judged it; no verdict */
     gpu_select_reset();

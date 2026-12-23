@@ -110,6 +110,9 @@ SWITCH_MUTANTS = {
     # ... and what cannot be judged is called fine
     "not-judged-called-fine": ("            unjudged = differing;", "            unjudged = 0u * differing;"),
     "stray-called-carried": ("        if (was) {\n            s.stats.pixels_stray += n;", "        if (was < 0) {\n            s.stats.pixels_stray += n;"),
+    # ... or is judged though it cannot be drawn again: under the recorder's hold, in a call a listener wrote in
+    "held-call-judged": ("            s.soft_holds == 0) {", "            1) {"),
+    "patched-call-judged": ("info->n <= MAX_POLY_WORDS && s.call_patches == 0 &&", "info->n <= MAX_POLY_WORDS && 1 &&"),
     # finding 2: a primitive whose box reaches the font page was reported as a write there, drawn there or not
     "box-called-a-write": ("            watch_exact(w, n, env, &b);",
                            "            u32 x = b.x > 960u ? b.x : 960u, y = b.y > 256u ? b.y : 256u;\n\n            if (0) {\n"
@@ -324,6 +327,12 @@ def test_shadow_mode_judges_lines_texture_windows_and_dithered_polygons(program)
     assert "gpu_select: shadow: not judged: 1 pixels differing outside every compared call" in stray, stray
     assert stray[-1] == "gpu_select: shadow: no verdict: pixels were not judged", stray
     assert not any(ln.startswith("gpu_select: shadow: inside") for ln in two + stray)
+    # so are a single polygon under the recorder's hold and one in a call a listener wrote in
+    for title, code in (("gpuselect: scope held", "2Ch"), ("gpuselect: scope patched", "30h")):
+        part = reports(p.stdout, title)
+        assert [ln for ln in part if ln.startswith("gpu_select: shadow: not judged: ") and ln.endswith(": " + code)], part
+        assert part[-1] == "gpu_select: shadow: no verdict: pixels were not judged", part
+        assert not any(ln.startswith("gpu_select: shadow: inside") for ln in part)
     # met only in a frame that was not compared: no verdict, and the line says so
     late = reports(p.stdout, "gpuselect: scope not-compared")
     assert "gpu_select: shadow: lines: seen in 1 commands, none in a compared call (no verdict)" in late, late
@@ -342,6 +351,8 @@ def test_the_mutant_that_does_not_judge_a_kind_fails_scope(switch_mutant):
     ("coverage-not-asked", 'scope_kind("dither-gouraud"'),
     ("not-judged-called-fine", "st.pixels_unjudged >= 1"),
     ("stray-called-carried", "st.pixels_stray == 1"),
+    ("held-call-judged", "st.rows_unjudged == 1 && st.pixels_unjudged >= 1"),
+    ("patched-call-judged", "st.pixels_unjudged >= 1 && st.rows_unjudged == 1"),
 ])
 def test_the_mutants_that_call_a_wrong_pixel_fine_fail_scope(switch_mutant, name, line):
     """The planted faults of the comparison (m7-sinkmerge20afix2, finding 1): each is the old behaviour, or one way of leaving a
