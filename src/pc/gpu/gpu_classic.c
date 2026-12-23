@@ -18,6 +18,11 @@ static void default_sink(const u32 *words, u32 count, void *user) {
 
 static GpuPrimSink sink = default_sink;
 static void *sink_user;
+static const GpuWalkFilter *walk_filter;
+
+void gpu_set_walk_filter(const GpuWalkFilter *filter) {
+    walk_filter = filter;
+}
 
 GpuPrimSink gpu_set_prim_sink(GpuPrimSink new_sink, void *user) {
     GpuPrimSink old = sink == default_sink ? NULL : sink;
@@ -46,6 +51,7 @@ u32 gpu_walk_ot(const u32 *ot) {
     u32 off;
     u32 steps = 0;
     u32 delivered = 0;
+    int filtered = walk_filter != NULL && walk_filter->begin();
 
     if ((uintptr_t)ot < (uintptr_t)g_arena || ot_off >= arena_size || ot_off % 4 != 0) {
         ps1_fatal("gpu_walk_ot: ordering table %p is not a 4-aligned address inside the arena [%p, %p)", (const void *)ot,
@@ -61,8 +67,10 @@ u32 gpu_walk_ot(const u32 *ot) {
             if (len > (arena_size - off) / 4 - 1) {   /* off + 4 + 4 * len <= arena_size, without overflow */
                 ps1_fatal("gpu_walk_ot: primitive at arena offset 0x%x has %u words and ends outside the arena", off, len);
             }
-            sink((const u32 *)(g_arena + off) + 1, len, sink_user);
-            delivered++;
+            if (!filtered || walk_filter->keep((const u32 *)(g_arena + off))) {
+                sink((const u32 *)(g_arena + off) + 1, len, sink_user);
+                delivered++;
+            }
         }
         if (next == PSX_OT_END) {
             return delivered;

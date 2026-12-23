@@ -138,7 +138,7 @@ All options share one input layer in `src/pc/`; they differ in how far into the 
   4. Run-and-shoot is independent and off by default. With it on, the row 1 buster adds shots to the same
      ground movement as the identical input without fire. Both action handlers see the original movement
      inputs during movement with buster requests and shots hidden, so each chooser retains its own direction priority.
-     A stationary shot keeps its original stance. During movement the interact button works mid-shot just as it does without fire.
+     A stationary shot keeps its original stance. The interact button also works during a buster shot, standing or moving (run at a door).
      Holding aim plants the feet for the aiming stance. A fresh jump press keeps the original takeoff
      rules, but a jump button still held after landing is no new press. Airborne shots keep the original
      air and landing physics. Specials and the row 0 kick retain their own attack movement and recoil.
@@ -214,6 +214,14 @@ All options share one input layer in `src/pc/`; they differ in how far into the 
   closes, between passes, so no hook sees a half-switched state. The game's own layout (0/1) stays selectable in the
   START menu as today; in the 2.0 scheme the mouse replaces whichever pair of buttons that layout uses for turning.
 - **Saved:** in the PC config, not in the save file (a control preference, like the bindings).
+
+The option table puts Run and shoot on Game. Controls has Control scheme, Mouse sensitivity, Stick sensitivity,
+Invert right stick and Button pictures. For the Key bindings page use one mouse field per row (Up, Down, Left,
+Right, Cross, Circle, Square, Triangle, L1, R1, L2, R2, L3, R3, Start, Select and OK). Offer None, Left, Middle,
+Right, X1, X2, Button 6 through Button 32, Wheel up and Wheel down. Show all actions on a shared source.
+An explicit assignment replaces a gameplay default on that source. The bindings page resolves conflicts. Right click pairs L2 with R2 while both mouse rows retain their defaults.
+Mouse OK takes priority in menus and text. See `docs/playing.md` for the config spelling. The Options frontend
+must store edits with `pc_option_set` and call `pc_option_moment(PC_OPTION_ON_CLOSE)` once between passes on close.
 
 ### Button pictures in text boxes
 

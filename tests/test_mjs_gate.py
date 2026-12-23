@@ -153,6 +153,57 @@ def test_tip_gate_checks_in_order_quick_first():
                    "make mergetests-range", "tools/routelint.py"]
 
 
+def test_mergeloss_reads_the_range_and_a_merge_commit(monkeypatch):
+    monkeypatch.setattr(gate, "has_mergeloss", lambda rev: rev == R)
+    tip = gate.steps("tip", "t", B, R, [], [], [])
+    assert names(tip)[-2:] == ["claimslint", "mergeloss"]
+    assert dict(tip)["mergeloss"] == f"{PY} tools/mergeloss.py --range {B}..{R}"
+    assert dict(gate.steps("tip", "t", B, R, [], [], [], side="c" * 40))["mergeloss"].endswith(f"{B}..{R} --integration {'c' * 40}")
+    assert "mergeloss" in names(gate.steps("final", "t", B, R, [], [], []))
+    for merge in (False, True):
+        monkeypatch.setattr(gate, "is_merge", lambda rev, m=merge: m and rev == R)
+        got = gate.steps("commit", "t", None, R, [], [], ["x"])
+        assert names(got) == ["make check"] + ["mergeloss"] * merge + ["x"]
+    assert dict(got)["mergeloss"] == f"{PY} tools/mergeloss.py --commit {R}"
+    monkeypatch.setattr(gate, "has_mergeloss", lambda _rev: False)
+    assert "mergeloss" not in names(gate.steps("tip", "t", B, R, [], [], []))
+
+
+def test_a_merge_and_the_tool_are_looked_up_at_the_revision():
+    git = lambda *a: subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True).stdout.strip()  # noqa: E731
+    merge = git("rev-list", "--merges", "-n", "1", "HEAD")
+    if merge:                                                       # a history without one (an archive copy) has nothing to look up
+        assert gate.is_merge(merge)
+        assert not gate.is_merge(git("rev-list", "--no-merges", "-n", "1", "HEAD"))
+    seen = []
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(gate, "git", lambda *a, **_k: seen.append(a) or "tools/mergeloss.py")
+        assert gate.has_mergeloss(R) and seen == [("ls-tree", "--name-only", R, "--", "tools/mergeloss.py")]
+        for nothing in ("", None):
+            mp.setattr(gate, "git", lambda *_a, **_k: nothing)
+            assert not gate.has_mergeloss(R) and not gate.is_merge(R)
+
+
+def test_a_missing_tool_is_said(monkeypatch, capsys):
+    old = subprocess.run(["git", "rev-list", "-n", "1", "HEAD", "--", "Makefile"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    if not old:
+        pytest.skip("no git history here")
+    for has in (True, False):
+        monkeypatch.setattr(gate, "has_mergeloss", lambda _rev, h=has: h)
+        assert gate.main(["--task", "mml-m7-x-r1", "--kind", "commit", "--rev", old, "--dry-run"]) == 0
+        assert ("its merges are not read for lost lines" in capsys.readouterr().err) is not has
+
+
+@pytest.mark.parametrize("path, want", [("src/pc/runtime/hooks.c", 1), ("src/pc/runtime/hooks.h", 1), ("include/pc_hooks.h", 1),
+                                        ("src/pc/game/pc_main.c", 1), ("tools/pc/configure_pc.py", 1), ("src/pc/runtime/clock.c", 0),
+                                        ("src/pc/runtime/hooks_x/a.c", 0), ("include/pc_hooks_h", 0)])
+def test_the_function_tests_objects_are_built_for_the_hook_files(path, want):
+    got = names(gate.steps("tip", "t", B, R, [path], [], []))
+    assert got.count("functest objects") == want
+    assert "functest objects" not in names(gate.steps("final", "t", B, R, [path], [], []))      # pc-test builds them
+    assert "functest objects" not in names(gate.steps("commit", "t", None, R, [path], [], []))
+
+
 def test_final_gate_runs_the_long_suites_last():
     got = names(gate.steps("final", "t", B, R, [], [], ["x"]))
     assert got[-3:] == ["x", "make pc-test", "make pc-san-test"]

@@ -443,7 +443,7 @@ class FakeKeys:
 
 def fake_route(monkeypatch, snap):
     """runner with every publish stubbed; SNAP is a one-item list (None: no snapshot) the test may change between submits."""
-    monkeypatch.setattr(runner, 'git', lambda *a: REV)
+    monkeypatch.setattr(runner, 'git', lambda *a: REV if a[0] == 'rev-parse' else '')
     monkeypatch.setattr(cs, 'resolve', lambda *_: snap[0])
     monkeypatch.setattr(runner, 'game_options', lambda sha: ['--portable', '--game-data'])
     monkeypatch.setattr(runner, 'game_paths', lambda sha: ('disc', 'extract', 'tools', 'expected'))

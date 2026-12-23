@@ -1,0 +1,32 @@
+# Skip cutscene
+
+Part of [pc-port.md](pc-port.md), "Video"; a file of its own because that one is at the 512 KB limit.
+
+2.0's Skip cutscene without its drawn prompt (m7-skipcore20a; `docs/design-2.0/cutscene-skip.md`, option C). The option
+`game.skip_cutscenes`, off by default (`--skip-cutscene` turns it on for one run). Until it is first on nothing is installed. Turned off in the
+menu, a prompt or a skip ends at once and the handler only passes on; a button it kept from the game stays kept until it is let go. No game hook of its own: it takes `PC_HOOK(pads_update)`, in front of the handler
+already there, and edits port 1's buffer just before the game reads it.
+
+- **The player:** Start in a scene shows the prompt and is kept from the game (also in a scene the save has seen). OK held for 3 seconds skips; letting
+  go empties the ring; 5 seconds without OK, or a question, hides the prompt; taps
+  under half a second are meant for the text and do not keep it up. OK must go down after the prompt came up. The title screen and its demo
+  keep their own Start.
+- **The pad under the prompt:** until the hold is over the game sees what it would see without the option, less Start and less the buttons the
+  input bound to OK presses, both from the pass the prompt opens until that input is let go. Every other button goes through at once. The input
+  layer names OK's buttons (`pc_input_ok_bits`): Cross while OK follows it, none for a key or a mouse button that is OK alone, and that button for
+  one that is OK and a button. Once a skip runs, all buttons are kept from the game, and one held then stays kept until it is let go.
+- **For the prompt** (`src/pc/features/skip/skip.h`): `pc_skip_state` gives hidden, shown or skipping, and 0 to 1.
+- **The game's own skip** is used for a scene whose seen flag (`0x380` + mode) is set and for those marked 1 in `skip_scenes.c` (stage and mode; none
+  until the census says which are safe; 06/13 is marked 0, never: its own skip crashes). `Game_scene_skip_allowed` does not count: it is 1 from New Game
+  on, so without the option Start skips a first viewing too, with whatever that scene's skip leaves out. Start is given every other pass until the scene moves to another step, so an answer that comes too early is given again. Not taken in 2
+  seconds, or not over 5 seconds later: the rest is run fast.
+- **Run fast:** Cross and Triangle are held, never newly pressed, so boxes close and voiced lines are cut but nothing can be confirmed. The window is black
+  (30 pictures a second), the software GPU leaves the frame buffers alone, nothing waits for the clock, and the sound is mixed but not sent to the device, which fades out and in as after a stall.
+- **It stops** where the game waits for the player, with picture, sound and pace back, and goes on afterwards: at a text command that needs a
+  press (choices, equipment lists, a name, a number: `skip_waits.c`), and while the scene lets the pad move the player (a round of a mini-game). Start
+  stays kept from the game there: it would set off the scene's own skip at once. A menu, map, save or support screen ends it. The whole list: `docs/design-2.0/cutscene-skip.md`, "Where running fast stops". It gives up,
+  with a line in the log, after 60 seconds of game time in which no scene step, script position or text moved, or after 10 minutes in all.
+- **Each skip** prints `pc_game: skip: stage SS scene MM HOW: passes, seconds of the game, real seconds`.
+- **Tests:** `tests/test_pc_skip.py` (the states, random buttons compared in every pass, and each wait of the table, on a made-up game; the list of
+  the game's pad readers against its code; the opening scene watched and skipped). `tools/pc/skip_compare.py` does the
+  latter for its list of scenes: stage, position, money, items, flags, save and music must be equal.

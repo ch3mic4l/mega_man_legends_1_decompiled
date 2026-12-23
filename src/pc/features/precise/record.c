@@ -1,6 +1,7 @@
 /* Native, single game thread. Keep the projected FIFO separate from the
  * destination index: one projection can be stored into several packets. */
 #include "record.h"
+#include "../interp/history.h"
 #include "runtime.h"
 
 #include <stdlib.h>
@@ -28,6 +29,11 @@ static uint16_t pass;
 
 static uint16_t pass_counter(void) {
     return g_scratch[2] | (uint16_t)g_scratch[3] << 8;
+}
+
+/* Keep the previous OT address index alive until the bank flips. */
+void pc_precise_begin_history(void) {
+    for (unsigned i = 0; i < 3; i++) fifo[i].vertex.projection = 0;
 }
 
 void pc_precise_clear(void) {
@@ -98,7 +104,7 @@ static void push(void) {
 }
 
 void pc_hook_precise_project(const int64_t view[3], int64_t scale, int32_t ir1, int32_t ir2,
-                             const uint32_t ctrl[32], uint32_t screen) {
+                             const uint32_t ctrl[32], uint32_t screen, const int64_t input[3], int normal) {
     sync_frame();
     push();
     PcVertex *v = &fifo[2].vertex;
@@ -110,6 +116,8 @@ void pc_hook_precise_project(const int64_t view[3], int64_t scale, int32_t ir1, 
         v->view[i] = view[i] / 4096.0;
     memcpy(v->transform, ctrl, sizeof v->transform);
     v->screen = screen;
+    for (int i = 0; i < 3; i++) v->input[i] = (int16_t)input[i];
+    pc_history_project(v, ctrl, normal);
     fifo[2].valid = 1;
 }
 
@@ -127,6 +135,7 @@ void pc_hook_precise_store(unsigned reg, const void *address, uint32_t word) {
     Slot *src = reg >= 12 && reg <= 15 ? &fifo[reg == 15 ? 2 : reg - 12] : NULL;
     int valid = src && src->valid && src->vertex.screen == word;
     Slot *dst = find_slot(address, valid);
+    if (valid) pc_history_store(&src->vertex, dst != NULL);
     if (dst) {
         if (valid)
             *dst = *src;

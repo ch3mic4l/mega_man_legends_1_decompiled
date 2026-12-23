@@ -102,6 +102,7 @@ void Model_draw_jointed_unflagged(u8 *obj) {
             *(s32 *)SPAD(0xD4) = *(s32 *)SPAD(0x1C) + tv[0];
             *(s32 *)SPAD(0xD8) = *(s32 *)SPAD(0x20) + tv[1];
             *(s32 *)SPAD(0xDC) = *(s32 *)SPAD(0x24) + tv[2];
+            PC_HOOK(key_draw, 5, obj, i, obj[0x4F8 + i * 4], 0, SPAD(0xC0));
             gte_ctc2_rt(SPAD(0xC0));
             gte_ctc2_tr(SPAD(0xC0));
             if (col == 0) {
@@ -112,6 +113,7 @@ void Model_draw_jointed_unflagged(u8 *obj) {
             }
             /* PS1-layout: the block index times the 0x14-byte head, added to the list's address (in that order: the original's operands) */
             Model_block_draw(PS1_P(ModelHead, obj[0x4F8 + i * 4] * 20 + *(u32 *)SPAD(0xE8)));
+            PC_HOOK(key_end);
         }
     }
 }

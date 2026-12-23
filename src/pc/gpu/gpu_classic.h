@@ -15,6 +15,15 @@ typedef void (*GpuPrimSink)(const u32 *words, u32 count, void *user);
  * the old sink keeps it itself. */
 GpuPrimSink gpu_set_prim_sink(GpuPrimSink sink, void *user);
 
+/* Leaves packets out of a walk (the options pages: the game's waiting page is not drawn under ours). `begin` is asked once per walk and answers
+ * whether `keep` is asked for each packet; a packet it refuses (0) goes to no sink. `tag` is the packet's tag word, its words follow. NULL
+ * (the default) delivers everything. */
+typedef struct {
+    int (*begin)(void);
+    int (*keep)(const u32 *tag);
+} GpuWalkFilter;
+void gpu_set_walk_filter(const GpuWalkFilter *filter);
+
 /* The default sink's totals since the last reset: primitives and words dropped. */
 void gpu_default_sink_stats(u32 *prims, u32 *words);
 void gpu_default_sink_reset(void);

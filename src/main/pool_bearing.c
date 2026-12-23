@@ -48,6 +48,7 @@ u8 *Pool_take_small_effect(void) {
                 *(u32 *)(slot + 8) = 0;
                 slot[6] = 3;
                 *(u32 *)(slot + 0x10) = 0;
+                PC_HOOK(key_take, slot, 0x14);
                 return slot;
             }
         }
@@ -90,6 +91,7 @@ u8 *Pool_take_classC0_object(void) {
             *(u32 *)(slot + 0xC) = 0;
             *(u32 *)(slot + 8) = 0;
             head->hdr.mask = 3;
+            PC_HOOK(key_take, slot, 0);
             return slot;
         }
     }
@@ -114,6 +116,7 @@ u8 *Pool_take_classE0_object(void) {
             *(u32 *)(slot + 0xC) = 0;
             *(u32 *)(slot + 8) = 0;
             head->hdr.mask = 3;
+            PC_HOOK(key_take, slot, 0x14);
             return slot;
         }
     }
@@ -136,6 +139,7 @@ u8 *Pool_take_classE0_object_at(s32 slot_index) {
             *(u32 *)(rec + 8) = 0;
             rec[6] = 3;
             *(u32 *)(rec + 0x10) = 0; /* PS1-layout */
+            PC_HOOK(key_take, rec, 0x14);
             return rec;
         }
         return 0;
@@ -154,6 +158,7 @@ void Pool_defer_class20_free(u8 *rec) {
 
     Pool_class20_pending |= (1u << 31) >> PS1_SHIFT_COUNT(slot_index);
     Pool_class20_pending &= Pool_class20_in_use;
+    PC_HOOK(key_free, rec);
     *rec = 0;
 }
 
@@ -163,6 +168,7 @@ void Pool_defer_class40_free(u8 *rec) {
 
     Pool_class40_pending |= (1u << 31) >> slot_index;
     Pool_class40_pending &= Pool_class40_in_use;
+    PC_HOOK(key_free, rec);
     *rec = 0;
 }
 
@@ -174,6 +180,7 @@ void Pool_defer_class60_free(u8 *rec) {
 
     Pool_class60_pending |= (1u << 31) >> PS1_SHIFT_COUNT(slot_index);
     Pool_class60_pending &= Pool_class60_in_use;
+    PC_HOOK(key_free, rec);
     *rec = 0;
 }
 
@@ -185,6 +192,7 @@ void Pool_defer_child_effect_free(u8 *slot) {
 
     Pool_child_effect_pending |= (1u << 31) >> PS1_SHIFT_COUNT(slot_index);
     Pool_child_effect_pending &= Pool_child_effect_in_use;
+    PC_HOOK(key_free, slot);
     *slot = 0;
 }
 
@@ -206,6 +214,7 @@ void Pool_release_small_effect(u8 *rec) {
     pending_bits = *pending | (0x80000000U >> (slot_index & 0x1F));
     *pending = pending_bits;
     *pending = pending_bits & *(s32 *)((u8 *)Pool_class80_in_use + bank_offset);
+    PC_HOOK(key_free, rec);
     *rec = 0;
 }
 
@@ -219,6 +228,7 @@ void Pool_defer_classC0_free(u8 *rec) {
     pending_bits = Pool_classC0_pending | ((1U << 31) >> ((u32)(rec - Pool_classC0_records) / 36));
     Pool_classC0_pending = pending_bits;
     Pool_classC0_pending = pending_bits & Pool_classC0_in_use;
+    PC_HOOK(key_free, rec);
     *rec = 0;
 }
 
@@ -231,6 +241,7 @@ void Pool_defer_classE0_free(u8 *rec) {
     pending_bits = Pool_classE0_pending | ((1U << 31) >> ((u32)(rec - Pool_classE0_records) / 80));
     Pool_classE0_pending = pending_bits;
     Pool_classE0_pending = pending_bits & Pool_classE0_in_use;
+    PC_HOOK(key_free, rec);
     *rec = 0;
 }
 

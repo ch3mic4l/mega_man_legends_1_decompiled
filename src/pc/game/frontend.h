@@ -93,6 +93,10 @@ PcFrontend *pc_frontend_start(const PcFrontendOptions *o, const char *root, cons
 /* Borrow the game's audio output for queue/counter snapshots on the game thread. */
 void pc_frontend_audio(PcFrontend *f, PcAudioOut *audio);
 
+/* Skip cutscene runs a scene fast (features/skip/skip.h): while on, the window shows black, the frame
+ * buffers are not drawn, nothing paces the game and the output is silent. */
+void pc_frontend_unseen(PcFrontend *f, int on);
+
 /* The dumps asked for and not taken: the run ended before their vblank or moment. Prints one line each (`pc_game: --dump-frame N: the run
  * ended at vblank M`, `pc_game: --dump-at MOMENT: the run ended at pass P`, the same for `--dump-gpu-at`) and returns their number; the
  * caller's exit status 1 says the run did not do what was asked. */

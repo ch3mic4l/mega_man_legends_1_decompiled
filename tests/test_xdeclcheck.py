@@ -860,6 +860,13 @@ def test_toolcarry6fix1_in_file_chained_globals(repo, merged):
     assert any(line.startswith("LINT ") and "declared 2 times" in line for line in out.splitlines()), out
 
 
+def test_a_function_pointer_declares_no_function_of_its_type():
+    pointers = "extern s32 (*Hook_probe)(s16 *);\nextern s32 (*Hook_other)(u8 *, s32);\n"
+    assert xdeclcheck.decls(pointers) == set()
+    assert xdeclcheck.declaration_lints("", pointers, "src/pc/a.c") == []
+    assert {name for name, _ in xdeclcheck.decls("s32 Visit(s32 (*step)(u8 *), u8 *rec);\n")} == {"Visit"}
+
+
 def test_toolcarry6fix1_mid_range_merge_inherits_duplicate(repo):
     d, git, sha = repo
     p = d / "src/ovl/st99/text.c"

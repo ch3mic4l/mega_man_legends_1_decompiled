@@ -187,6 +187,7 @@ void Pool_reset_actor_pools(s32 with_players) {
     u32 i, off; /* the slot index and the byte offset of its record */
     s32 kind;   /* the pool's kind bits, set ahead of the clear as the original does */
 
+    PC_HOOK(key_reset, with_players, Player_work);
     if (with_players != 0) {
         kind = 0;
         Memory_range_zero(Player_work, Player_work + 0xBE4 /* PS1-layout: inclusive last word of two complete player records */);
@@ -346,6 +347,7 @@ void Stage_spawn_entry_list(u8 *list, s32 place) {
                 if (entry->h2.b[1] == 0) {
                     player--;
                 }
+                PC_HOOK(key_take, player, 0);
                 Spawn_head((SpawnHead *)player, entry);
                 ((SpawnHead *)player)->f08 = 0;
                 Spawn_pose((SpawnActor *)player, entry);
@@ -438,6 +440,7 @@ void Pool_apply_flags(s32 pool_mask, s32 flags) {
         for (i = 0; i < 2; i++, player++) {
             if ((s32)(occupied << i) < 0) {
                 if (flags & 0x80) {
+                    PC_HOOK(key_free, player);
                     Pool_player_in_use &= ~((1u << 31) >> i);
                     player->f00 = 0;
                 } else {

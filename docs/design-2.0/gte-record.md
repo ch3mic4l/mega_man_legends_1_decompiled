@@ -17,8 +17,8 @@ record, so subsequent stores or array growth cannot invalidate the result.
   fractional depth in `view[2]`. Guard the near plane before dividing.
 * Each projection snapshots RT and TR in control-register order. The eight
   words identify a transform by value even if another matrix is loaded before
-  SWC2. Interpolation still needs camera and object load hooks, part or joint,
-  allocation generation, previous-pass history and cut detection. Equal
+  SWC2. N2 adds the camera and pass history below. Object keys still need part or joint,
+  allocation generation and object load hooks. Equal
   matrices alone cannot distinguish two moving objects.
 * Manual register writes invalidate the corresponding FIFO slot. SXYP shifts
   on write and aliases SXY2 on read. A later SWC2 replaces or invalidates
@@ -263,3 +263,30 @@ cannot prove provenance after a CPU copy, so refresh that corner too.
 Next handle Model_draw_jointed_block (708,696 triangle and 4,391,136 quad
 misses). It also accounts for over a third of stage 1 misses. Leave the
 remaining 480 stage 6 HUD vertices at integer precision.
+
+## N2 draw history
+
+The test driver in `tests/pc_interp_history.c` enables history before the first
+pass. At the next frame hook it finishes the preceding pass, compares it with
+its predecessor, then calls `pc_history_begin` to reuse the older buffer.
+The P1 address index survives until the ordering table bank flips. Neither the
+normal game nor the renderer enables this driver.
+
+Each pass holds 32,768 projections and 4,096 transform entries (4,669,552 bytes
+in all on the tested 64-bit build, 9,339,104 for two passes, plus P1's separate
+address index). The FIFO carries the signed input and one-based projection
+and transform numbers. Consecutive projections reuse an entry when R, T, H,
+OFX, OFY, scale form and projection format agree. A full table increments
+`lost` and leaves both numbers zero. Failure to index a valid store increments
+`store_misses`. Never subtract one from a zero number.
+
+`Scene_draw_step` and `Scene_view_draw` capture the scratchpad view and scale
+before per-object work. A second view disqualifies the pair. Tile and map
+hooks identify the source face, corner and world point independently of the
+projected screen position. These tags let the replay probe compare stored
+corners across moving views. A store alone does not establish visibility.
+Without a corresponding prior projection the driver accepts only a uniform
+prior lens. Unknown forms freeze unless the caller supplies the form.
+Read `PcHistoryResult.reason` first, then the resolver's reason and pass
+verdict. Keep the current packet coordinates on any miss. There are no
+object keys or intermediate draws in this step.

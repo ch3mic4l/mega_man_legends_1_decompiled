@@ -11,7 +11,7 @@ layout(push_constant) uniform Push {
     int clip_x1;
 } pc;
 
-layout(set = 0, binding = 0) uniform sampler2D u_vram;  /* the copy of VRAM that textures, CLUTs and old pixels are read from */
+layout(set = 0, binding = 0) uniform sampler2D u_vram[2];  /* the copy of VRAM that textures, CLUTs and old pixels are read from */
 
 layout(location = 0) in vec3 v_col;
 layout(location = 1) in vec2 v_uv;
@@ -20,6 +20,8 @@ layout(location = 3) flat in uvec4 v_tex;
 layout(location = 4) flat in ivec4 v_tri01;
 layout(location = 5) flat in ivec2 v_tri2;
 layout(location = 6) flat in uint v_mode;
+layout(location = 7) flat in ivec4 v_uv01;
+layout(location = 8) flat in ivec4 v_uv23;
 
 layout(location = 0) out vec4 o_color;
 
@@ -42,9 +44,9 @@ uint word16(vec4 t) {
     return c.r | (c.g << 5) | (c.b << 10) | (t.a > 0.5 ? 0x8000u : 0u);
 }
 
-/* the 16-bit VRAM word at PS1 position p (wrapping as VRAM does), from the scaled copy's first sample of that pixel */
+/* the 16-bit VRAM word at PS1 position p (wrapping as VRAM does), from the native snapshot */
 uint vram16(ivec2 p) {
-    return word16(texelFetch(u_vram, ivec2(p.x & 1023, p.y & 511) * int(pc.scale), 0));
+    return word16(texelFetch(u_vram[1], ivec2(p.x & 1023, p.y & 511), 0));
 }
 
 /* ceil(n / d) for d > 0, on non-negative operands only (the rounding of a negative integer division is not relied on) */
@@ -54,8 +56,8 @@ int ceil_div(int n, int d) {
 
 /* The first and the last pixel of the triangle on row y, inside the draw area: gpu_soft.c's coverage rule (a pixel on a
  * top or left edge is inside, on a bottom or right edge not) solved for x. Empty rows give first > last. */
-ivec2 row_span(int y) {
-    ivec2 a = v_tri01.xy, b = v_tri01.zw, c = v_tri2;
+ivec2 row_span(int y, ivec2 a, ivec2 b, ivec2 c) {
+
     int lo = pc.clip_x0, hi = pc.clip_x1;
 
     if ((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) < 0) {
@@ -92,10 +94,50 @@ ivec3 blend(ivec3 b, ivec3 f, uint abr) {
     return min(b + (f >> 2), ivec3(31));
 }
 
+uint lookup(ivec2 uv) {
+    uv &= 255;
+    ivec2 page = ivec2(v_tex.xy);
+    ivec2 clut = ivec2(v_tex.zw);
+    uint depth = (v_flags >> 4) & 3u;
+    uint t;
+
+    /* E2 replaces selected bits of each byte before page addressing and CLUT packing. */
+    int window = int(v_mode >> 8);
+    ivec2 bits = (ivec2(window, window >> 5) & 31) << 3;
+    ivec2 offset = ivec2(window >> 10, window >> 15) << 3;
+    uv = (uv & ~bits) | (offset & bits);
+    if (depth == 0u) {
+        uint hw = vram16(page + ivec2(uv.x >> 2, uv.y));
+
+        t = vram16(clut + ivec2(int((hw >> uint((uv.x & 3) * 4)) & 15u), 0));
+    } else if (depth == 1u) {
+        uint hw = vram16(page + ivec2(uv.x >> 1, uv.y));
+
+        t = vram16(clut + ivec2(int((hw >> uint((uv.x & 1) * 8)) & 255u), 0));
+    } else {
+        t = vram16(page + uv);
+    }
+    return t;
+}
+
+ivec3 channels(uint t) {
+    return ivec3(int(t & 31u), int((t >> 5) & 31u), int((t >> 10) & 31u));
+}
+
+/* Filtering happens after palette expansion. Do not bleed transparent or
+ * differently masked neighbours into the selected texel. */
+vec3 tap(ivec2 uv, uint centre) {
+    uint t = lookup(uv);
+    return vec3(channels(t == 0u || ((t ^ centre) & 32768u) != 0u ? centre : t));
+}
+
 void main() {
-    bool exact = pc.scale == 1.0;       /* the rules that count PS1 pixels along a row only mean something at N = 1 */
+    bool nativePass = pc.scale == 1.0;
+    bool sprite = (v_flags & 8u) != 0u;
+    bool exact = nativePass || sprite;
+    vec2 sampleUV = v_uv;
     ivec2 pix = ivec2(gl_FragCoord.xy);
-    bool dither = (v_mode & MODE_DITHER) != 0u;
+    bool dither = (v_mode & MODE_DITHER) != 0u && (exact || (v_flags & 128u) != 0u);
     ivec2 cell = (pix / int(pc.scale)) & 3;
     int bias = dither ? matrix4[cell.y * 4 + cell.x] : 0;
     vec3 fcol = v_col;
@@ -108,14 +150,40 @@ void main() {
     ivec3 c5, b5;
 
     if (semi || (v_mode & MODE_MASK_CHECK) != 0u) {
-        old = word16(texelFetch(u_vram, pix, 0));
+        old = word16(nativePass ? texelFetch(u_vram[1], pix, 0) : texelFetch(u_vram[0], pix, 0));
         if ((v_mode & MODE_MASK_CHECK) != 0u && (old & 0x8000u) != 0u) {
             discard;
         }
     }
     b5 = ivec3(int(old & 31u), int((old >> 5) & 31u), int((old >> 10) & 31u));
+    if (sprite && !nativePass) {
+        pix /= int(pc.scale);
+        if ((v_flags & FLAG_TEXTURED) != 0u) {
+            /* Evaluate at the native pixel, even across the diagonal. Integer
+             * weights preserve half-texel ties at odd scales and both flips. */
+            ivec2 a = v_tri01.xy, b = v_tri01.zw, c = v_tri2;
+            ivec2 size = abs(c - b);
+            int area = size.x * size.y;
+            int wb = b.x == a.x ? abs(pix.y-a.y)*size.x : abs(pix.x-a.x)*size.y;
+            int wc = c.x == a.x ? abs(pix.y-a.y)*size.x : abs(pix.x-a.x)*size.y;
+            int wd = max(0, wb + wc - area);
+            ivec2 total = (area-wb-wc+wd)*v_uv01.xy + (wb-wd)*v_uv01.zw
+                        + (wc-wd)*v_uv23.xy + wd*v_uv23.zw;
+            /* floor(total/area + 1/2). Flipped rectangles can cross zero.
+             * Divide only nonnegative integers, then restore the sign. */
+            ivec2 num = 2 * total + area;
+            ivec2 q = max(num, -1 - num) / (2 * area);
+            sampleUV = vec2(mix(q, -1 - q, lessThan(num, ivec2(0))));
+        }
+    }
     if (exact && (v_mode & (MODE_PAIRS | MODE_SPAN)) != 0u) {
-        ivec2 span = row_span(pix.y);
+        ivec2 a = v_tri01.xy, b = v_tri01.zw, c = v_tri2;
+        ivec2 span = row_span(pix.y, a, b, c);
+        if (sprite && (pix.x < span.x || pix.x > span.y)) {
+            /* The integer sample falls across the sprite's diagonal. */
+            ivec2 sum = min(a, min(b, c)) + max(a, max(b, c));
+            span = row_span(pix.y, sum - a, sum - b, sum - c);
+        }
         int odd = (pix.x - span.x) & 1;
 
         if ((v_mode & MODE_PAIRS) != 0u && odd != 0) {
@@ -126,32 +194,25 @@ void main() {
     ivec3 col = ivec3(clamp(floor(fcol + 0.5), 0.0, 255.0));
 
     if ((v_flags & FLAG_TEXTURED) != 0u) {
-        ivec2 uv = ivec2(floor(v_uv + pc.uv_round)) & 255;
-        ivec2 page = ivec2(v_tex.xy);
-        ivec2 clut = ivec2(v_tex.zw);
-        uint depth = (v_flags >> 4) & 3u;
-        uint t;
-
-        /* E2 replaces selected bits of each byte before page addressing and CLUT packing. */
-        int window = int(v_mode >> 8);
-        ivec2 bits = (ivec2(window, window >> 5) & 31) << 3;
-        ivec2 offset = ivec2(window >> 10, window >> 15) << 3;
-        uv = (uv & ~bits) | (offset & bits);
-        if (depth == 0u) {
-            uint hw = vram16(page + ivec2(uv.x >> 2, uv.y));
-
-            t = vram16(clut + ivec2(int((hw >> uint((uv.x & 3) * 4)) & 15u), 0));
-        } else if (depth == 1u) {
-            uint hw = vram16(page + ivec2(uv.x >> 1, uv.y));
-
-            t = vram16(clut + ivec2(int((hw >> uint((uv.x & 1) * 8)) & 255u), 0));
-        } else {
-            t = vram16(page + uv);
-        }
+        /* Polygon UVs are convex combinations of unsigned bytes. Keep
+         * roundoff just below zero from wrapping to the opposite edge.
+         * Rectangles, in contrast, can deliberately cross a page edge. */
+        if (!exact) sampleUV = clamp(sampleUV, 0.0, 255.0);
+        /* Nearest uses the same texel centres at every scale. Only the
+         * four-tap filter needs the lower corner of the footprint. */
+        bool filtered = !exact && (v_flags & 64u) != 0u;
+        ivec2 uv = ivec2(floor(sampleUV + (filtered ? pc.uv_round : 0.5))) & 255;
+        uint t = lookup(uv);
         if (t == 0u) {
             discard;    /* texel 0000h is fully transparent */
         }
-        ivec3 t5 = ivec3(int(t & 31u), int((t >> 5) & 31u), int((t >> 10) & 31u));
+        ivec3 t5 = channels(t);
+        if (filtered) {
+            vec2 f = fract(sampleUV);
+            vec3 top = mix(vec3(t5), tap(uv + ivec2(1, 0), t), f.x);
+            vec3 bottom = mix(tap(uv + ivec2(0, 1), t), tap(uv + ivec2(1, 1), t), f.x);
+            t5 = ivec3(mix(top, bottom, f.y) + 0.5);
+        }
 
         semi = semi && (t & 0x8000u) != 0u;     /* the texel's bit 15 chooses per pixel */
         if ((v_flags & FLAG_RAW) != 0u) {

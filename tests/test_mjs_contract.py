@@ -398,6 +398,7 @@ def base_host(tmp_path, monkeypatch, repo, closure):
     """The submitting host with MJS faked (one job per --key, `mjs wait` 0, the child recorded) over the thin-base repository
     (its real base rule on `main`); git, cp and the preparation itself run for real. Returns (repo, commits, home, calls)."""
     r, c = repo
+    monkeypatch.setattr(runner, "git", lambda *args: git(r, *args))
     home = tmp_path / "home"                                         # the host's /mjs/runs/mml-codeprep
     monkeypatch.setenv("MML_CODEPREP_DIR", str(home))
     snap = tmp_path / "snapshots" / SPLIT

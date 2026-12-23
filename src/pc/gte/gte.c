@@ -483,7 +483,7 @@ static void rtps_vertex(unsigned vi, int last)
     DATA[R_SXY0] = DATA[R_SXY1];
     DATA[R_SXY1] = DATA[R_SXY2];
     DATA[R_SXY2] = ((uint32_t)sy << 16) | ((uint32_t)sx & 0xFFFFu);
-    RECORD(PC_HOOK(precise_project, t44, n, ir_val(1), ir_val(2), CTRL, DATA[R_SXY2]));
+    RECORD(PC_HOOK(precise_project, t44, n, ir_val(1), ir_val(2), CTRL, DATA[R_SXY2], vec, sf_shift == 12 && !lm_bit));
     if (!last)                                  /* RTPT: the depth cue (MAC0, IR0 and their flags) is the last vertex's only [M] */
         return;
     mac0 = mac0_of(n * (int16_t)CTRL[C_DQA] + ctrl_s32(C_DQB));

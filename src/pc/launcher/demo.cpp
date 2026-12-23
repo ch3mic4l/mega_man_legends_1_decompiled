@@ -1,5 +1,6 @@
 #include "desktop_install.h"
 #include "launcher.h"
+#include "../features/options/bindings_launcher.h"
 #include "../sdl/app_identity.h"
 
 #include <SDL3/SDL.h>
@@ -13,6 +14,7 @@
 #include <fstream>
 #include <string>
 #include <sys/stat.h>
+#include <vector>
 
 namespace {
 namespace fs = std::filesystem;
@@ -41,28 +43,106 @@ bool test_entry()
            !pc_launcher_should_open(PC_LAUNCHER_BYPASS, 0, 0, 1);
 }
 
-bool label_is(const PcUserConfig &config, int row, int gamepad, const char *expected)
+// Rows are PC_PAD_ bit numbers: 0 SELECT, 1 L3, 3 START, 4 UP, 8 L2, 12 TRIANGLE, 13 CIRCLE, 14 CROSS.
+bool label_is(PcUserConfig &config, int row, int gamepad, const char *expected)
 {
-    const char *label = pc_launcher_binding_label(&config, row, gamepad);
+    pc_bindings_open(&config);
+    const char *label = pc_bindings_shown(row, gamepad);
     if (std::strcmp(label, expected) == 0)
         return true;
     std::fprintf(stderr, "pc-launcher-demo: binding %d/%d shows \"%s\", expected \"%s\"\n", row, gamepad, label, expected);
     return false;
 }
 
-// Rows are PC_PAD_ bit numbers: 1 L3, 3 START, 4 UP, 8 L2, 14 CROSS. An empty slot shows its default input.
+// A button without a line shows its default input, or what is left of it when another button's line takes that input.
 bool test_labels()
 {
     PcUserConfig config;
     pc_user_config_init(&config);
-    if (!label_is(config, 4, 0, "Up") || !label_is(config, 3, 0, "Return") || !label_is(config, 1, 0, "None") ||
+    if (!label_is(config, 4, 0, "Up") || !label_is(config, 3, 0, "Return, Keypad Enter") || !label_is(config, 1, 0, "None") ||
         !label_is(config, 14, 1, "a") || !label_is(config, 8, 1, "left_trigger") || !label_is(config, 3, 1, "start"))
         return false;
-    std::strcpy(config.keyboard[14], "K");
-    if (!label_is(config, 14, 0, "K"))
+    std::strcpy(config.keyboard[14], "X");
+    if (!label_is(config, 14, 0, "X") || !label_is(config, 13, 0, "Z"))
         return false;
-    config.keyboard[14][0] = 0;    // what the row's Reset button does
-    return label_is(config, 14, 0, "Z");
+    return pc_bindings_put_back(14, 0) == 0 && label_is(config, 14, 0, "Z") && label_is(config, 13, 0, "X");
+}
+
+// The Controls page as the window drew it for a settings file: "message=TEXT", then "keyboard.BUTTON=TEXT" and
+// "gamepad.BUTTON=TEXT" (tests/test_pc_bindings.py compares them with the inputs that press each button).
+const char *drawn_bindings()
+{
+    const char *drawn = SDL_getenv("MML_LAUNCHER_TEST_BINDINGS");
+    return drawn ? drawn : "";
+}
+
+int print_bindings(int count, char **files)
+{
+    if (!set_environment("SDL_VIDEODRIVER", "dummy") || !set_environment("SDL_RENDER_DRIVER", "software") ||
+        !set_environment("MML_LAUNCHER_TEST", "bindings") || !set_environment("MML_LAUNCHER_SCREENSHOT", ""))
+        return 1;
+    for (int i = 0; i < count; i++) {
+        PcUserConfig config;
+        char err[512]{};
+        if (!set_environment("MML_LAUNCHER_TEST_BINDINGS", ""))
+            return 1;
+        if (pc_user_config_load(files[i], &config, nullptr, err, sizeof(err)) != 0 ||
+            pc_launcher_run(&config, files[i], 3, err, sizeof(err)) != PC_LAUNCHER_QUIT || !*drawn_bindings()) {
+            std::fprintf(stderr, "pc-launcher-demo: %s: no Controls page: %s\n", files[i], err);
+            return 1;
+        }
+        std::printf("FILE %s\n%s", files[i], drawn_bindings());
+    }
+    return 0;
+}
+
+// A change on the Controls page made with the mouse and a key press, and the lines it leaves in the settings file.
+bool test_changes(const fs::path &directory, const fs::path &disc)
+{
+    struct Change {
+        const char *script, *before, *after;    // the bindings of the settings file
+        std::vector<const char *> drawn;        // lines of the page at the end
+    };
+    const Change changes[] = {
+        // SELECT gets Circle's key and Triangle's gamepad button: both change places, and the bad line stays
+        {"swap", "[keyboard]\ncircle=K\nl3=nothing-like-it\n", "[keyboard]\ncircle=Right Shift\nl3=nothing-like-it\nselect=K\n"
+         "[gamepad]\nselect=y\ntriangle=back\n",
+         {"message=Triangle had this input and now has: back.", "keyboard.select=K", "keyboard.circle=Right Shift",
+          "gamepad.select=y", "gamepad.triangle=back", "keyboard.l3=None"}},
+        {"swap-reset", "[keyboard]\ncircle=K\n", "[keyboard]\ncircle=K\n",
+         {"message=Circle had this input and now has: K.", "keyboard.select=Right Shift", "keyboard.circle=K"}},
+        {"refused", "[keyboard]\nselect=J\ncross=X\n", "[keyboard]\nselect=J\ncross=X\n",
+         {"message=This key turns full screen on and off.", "keyboard.select=J", "keyboard.cross=X", "keyboard.circle=Z"}},
+    };
+    const auto path = directory / "changes.ini", wanted_path = directory / "wanted.ini";
+    for (const auto &change : changes) {
+        PcUserConfig config, saved, wanted;
+        char err[512]{};
+        if (!(std::ofstream(path, std::ios::binary | std::ios::trunc) << "[game]\ndisc=" << disc.string() << "\n" << change.before) ||
+            !(std::ofstream(wanted_path, std::ios::binary | std::ios::trunc) << change.after)) {
+            std::fprintf(stderr, "pc-launcher-demo: %s: cannot write the settings files\n", change.script);
+            return false;
+        }
+        // a statement of its own: the files above are closed only at the end of theirs
+        if (!set_environment("MML_LAUNCHER_TEST", change.script) ||
+            pc_user_config_load(path.c_str(), &config, nullptr, err, sizeof(err)) != 0 ||
+            pc_launcher_run(&config, path.c_str(), 3, err, sizeof(err)) != PC_LAUNCHER_START ||
+            pc_user_config_load(path.c_str(), &saved, nullptr, err, sizeof(err)) != 0 ||
+            pc_user_config_load(wanted_path.c_str(), &wanted, nullptr, err, sizeof(err)) != 0) {
+            std::fprintf(stderr, "pc-launcher-demo: %s: %s\n", change.script, err);
+            return false;
+        }
+        const std::string drawn = std::string("\n") + drawn_bindings();
+        bool ok = std::memcmp(saved.keyboard, wanted.keyboard, sizeof(saved.keyboard)) == 0 &&
+                  std::memcmp(saved.gamepad, wanted.gamepad, sizeof(saved.gamepad)) == 0;
+        for (const char *line : change.drawn)
+            ok = ok && drawn.find("\n" + std::string(line) + "\n") != std::string::npos;
+        if (!ok) {
+            std::fprintf(stderr, "pc-launcher-demo: %s left\n%sand drew%s", change.script, contents(path).c_str(), drawn.c_str());
+            return false;
+        }
+    }
+    return true;
 }
 
 // The window icon: a blue square with white MML centred (the letters' bounding box).
@@ -417,7 +497,7 @@ int run_smoke(const fs::path &directory)
             return 1;
         if (mode == "all-pages") {
             // Reset all cleared the saved START bindings (Return, south): their buttons show the defaults.
-            if (!label_is(config, 0, 0, "K") || !label_is(config, 3, 0, "Return") || !label_is(config, 3, 1, "start"))
+            if (!label_is(config, 0, 0, "K") || !label_is(config, 3, 0, "Return, Keypad Enter") || !label_is(config, 3, 1, "start"))
                 return 1;
             const std::string bytes = contents(config_path);
             PcUserConfig saved;
@@ -426,6 +506,7 @@ int run_smoke(const fs::path &directory)
                 saved.filter != PC_USER_FILTER_LINEAR || saved.fit != PC_USER_FIT_INTEGER || saved.monitor != 1 ||
                 saved.audio_latency != 20 || saved.volume != 37 || !saved.mute ||
                 std::strcmp(saved.keyboard[0], "K") || std::strcmp(saved.gamepad[0], SDL_GetGamepadStringForButton(SDL_GAMEPAD_BUTTON_NORTH)) ||
+                std::strcmp(saved.gamepad[12], "back") ||    // SELECT took Triangle's button, and Triangle got SELECT's
                 saved.keyboard[3][0] || saved.gamepad[3][0] || !saved.card2 ||
                 saved.card1 != directory / "first.mcd" || saved.card2_path != directory / "second.mcd" ||
                 std::strcmp(saved.renderer, "software") || !saved.skip ||
@@ -436,7 +517,9 @@ int run_smoke(const fs::path &directory)
             }
         }
     }
-    std::puts("pc-launcher-demo: PASS (pages, config, disc and card gating, picker, entry, capture, binding labels, icon, desktop icon, file icon, app name, banner, keyboard, gamepad and Quit)");
+    if (!test_changes(directory, disc))
+        return 1;
+    std::puts("pc-launcher-demo: PASS (pages, config, disc and card gating, picker, entry, capture, binding labels and swaps, icon, desktop icon, file icon, app name, banner, keyboard, gamepad and Quit)");
     return 0;
 }
 
@@ -474,12 +557,14 @@ int main(int argc, char **argv)
 {
     if (argc == 2 && std::strcmp(argv[1], "--test") == 0)
         return test_launcher();
+    if (argc > 2 && std::strcmp(argv[1], "--bindings") == 0)
+        return print_bindings(argc - 2, argv + 2);
     if (argc == 3 && std::strcmp(argv[1], "--screenshot") == 0) {
         if (!set_environment("SDL_RENDER_DRIVER", "software") ||
             !set_environment("MML_LAUNCHER_SCREENSHOT", argv[2]))
             return 1;
     } else if (argc != 1) {
-        std::fprintf(stderr, "usage: %s [--test | --screenshot FILE.bmp]\n", argv[0]);
+        std::fprintf(stderr, "usage: %s [--test | --screenshot FILE.bmp | --bindings SETTINGS...]\n", argv[0]);
         return 2;
     }
 

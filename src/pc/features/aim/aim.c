@@ -14,7 +14,7 @@ enum {
     REC_INPUT = 0x11C             /* four halfwords: held, pressed and the two Player_step_input copies after them */
 };
 
-static int option_on;            /* until the option table (m7-opttable1) holds the row: pc_game --aim-2.0 */
+static int option_on;
 static s32 aim_pitch;
 static int pending;              /* this pass's look has not reached him yet */
 static int used, in_play;        /* the game read the pad for him in this pass, in the last pass */

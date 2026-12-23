@@ -58,6 +58,12 @@ code present (HOW_TO_CLEAR: U1, S1, T1, C1, O4, E1, H1, X1 first, m7-slpre1; the
                         the function inventory under a heading with those words), in the report and in every doc the review range
                         changed (m7-bytepair1 r1: rollups that no longer summed; m7-retry33a r1: 20 / 11 / 10 against tables of 19 / 12 / 9).
 
+  [Z8] evidence rows    RUN/PASS cite an ended job followed by double-quoted log text (12+ characters, entry and exit
+                        for situations), or in a contract matrix a file.py::test_name or picture. PASS needs done/0.
+                        RUN must disclose failure. READ cites file:line at Tested. Reasoned NOT RUN, unrecognised rows,
+                        unavailable records/logs and missing clients are unchecked. Unknown IDs are findings.
+                        Findings block unless another row is proven or a missing client prevents verification.
+
   [Y1] range field      --pre-review only (m7-retrotool33; retro 2026-12-17 #2): a report that lists commits (a list item or
                         table row that starts with a commit sha, or any sha line under a heading with the word `commit`;
                         letter-only and digit-only abbreviations count there: listed_commits) holds a
@@ -220,6 +226,7 @@ import itertools
 import json
 import os
 import re
+import shutil
 import shlex
 import subprocess
 import sys
@@ -229,11 +236,12 @@ from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import checksummary  # noqa: E402
+import rowproof  # noqa: E402
 import claimslint  # noqa: E402
 import pathroot  # noqa: E402
 from lint_accepted import SKIPPED_NOTE_RE  # noqa: E402
 import evidence  # noqa: E402
-import filenames  # noqa: E402
+import commitgate  # noqa: E402
 import gitrec  # noqa: E402
 import namepreflight  # noqa: E402
 import protectlint  # noqa: E402
@@ -4385,7 +4393,7 @@ def list_inputs(report_path, brief_path=None, tree=None, revisions=()):
     stem = task_stem_of(text, report_path)
     if tree and stem:
         found += checksummary.retained_files(tree, stem, text)
-        found.append(Path(tree) / ".team" / filenames.cap(f"commitgate-{checksummary.task_stem(stem)}", ".txt"))     # [H6]'s snapshot
+        found.append(commitgate.default_snapshot(tree, stem))     # [H6] snapshot
     own_task = own_task_id(text, report_path)
     if tree and own_task:
         dirs = []
@@ -4427,8 +4435,17 @@ def report_lines(text):
     return lines[:-1] if lines and lines[-1] == "" else lines
 
 
+def evidence_job(jid):
+    """A successful JSON null means the scheduler has no such job."""
+    try:
+        record = json.loads(checksummary.mjs_out("status", jid, "--json") or "")
+    except ValueError:
+        return None
+    return rowproof.UNKNOWN_JOB if record is None else record
+
+
 def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, infos=None, unchecked_evidence=(),
-              pre_review=False):
+              pre_review=False, job_facts=None):
     """-> [(rule, line number, text)] findings; NOTES, a list when given, gets the unchecked claims ([U1]/[U2]) as the same
     tuples (they are no findings, and no pass either); INFOS, a list when given, gets informational lines ([T1-info]).
     UNCHECKED_EVIDENCE: host paths (as the host names them) an MJS submit left out on purpose (--unchecked-evidence).
@@ -4481,6 +4498,36 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
                 what = f"{len(later)} commit(s) follow it ({'; '.join(x[:70] for x in later[:3])}{'; ...' if len(later) > 3 else ''})" if later \
                     else "it is not an ancestor of HEAD"
                 out.append(("T1", line, f"`Tested: {sha}` is not the tree's HEAD {head[:9]}: {what}. Run the checks on the tip and name it"))
+    def source(path):
+        return show_strict(tree, f"{full}:{path}")[0] if tree and full else None
+
+    def picture(path):
+        p = pathroot.expand(path)
+        return p.is_file() if p.is_absolute() else bool(tree and (Path(tree) / p).is_file())
+
+    absent = ([], [])
+    inventory = []
+    if job_facts is not None:
+        reader, log_reader = rowproof.snapshot_readers(job_facts)
+    else:
+        reader = evidence_job if shutil.which(checksummary.mjs_client()[0]) else None
+        log_reader = lambda jid: checksummary.mjs_out("logs", jid)
+    errors, gaps, verified = rowproof.check(lines, brief, source, picture, reader,
+                                           log_reader,
+                                           absent=absent, inventory=inventory)
+    if errors or gaps or verified or any(absent):
+        infos.append(f"[Z8] rows={len(inventory)} proven={verified} "
+                     f"findings={len(errors)} could not look={len(gaps)}")
+    defer = verified or any(reason == rowproof.NO_CLIENT for _, reason in gaps)
+    errors.extend(absent[0])
+    gaps.extend(absent[1])
+    for n, reason in gaps:
+        notes.append(("Z8", n, f"could not look: {reason}"))
+    for n, reason in errors:
+        if defer:
+            infos.append(f"[Z8] class=docs evidence-only line {n}: {reason}")
+        else:
+            out.append(("Z8", n, f"no verified row: {reason}"))
     cited = {}
     for i, x in enumerate(lines, 1):
         for m in RESULTS_RE.finditer(x):
@@ -4969,6 +5016,7 @@ HOW_TO_CLEAR = {
           "give each site a separate `file:line: kept raw: reason` or "
           "`file:line: fixed in SHA: reason` disposition",
     "X3": "restore the protected line as it was at BASE (with its comment), or ask for a `Protect-allow:` line in the brief",
+    "Z8": "cite a completed job and log quotes, file.py::test, picture or READ file:line in each required table row",
     "Y1": "add a line of its own `Review range: BASE..TIP` (two revisions: the Step 0 merge and the tip); a report with no commit: "
           "`Review range: `BASE..BASE` (empty: report only)` (tools/reportfill.py BASE prints it); a `Range:` line or "
           "a range in prose is not read",
@@ -5042,6 +5090,9 @@ def main(argv=None):
                     help="repeatable: a host log a changed document cites that the MJS submit left out on purpose "
                          "(tools/mjs/reportlint_job.py's job.json `unchecked_evidence`); its missing-log [V1] becomes an "
                          "unchecked note, not a finding. Absent (every host run): no such note")
+    ap.add_argument("--job-facts", metavar="PATH",
+                    help="read-only JSON snapshot of MJS job records and log lines staged by tools/mjs/reportlint_job.py "
+                         "(used by [Z8] in place of the live MJS client)")
     ap.add_argument("--list-inputs", action="store_true",
                     help="with REPORT: print the files outside git the lint would read (one absolute path a line), lint nothing")
     a = ap.parse_args(argv)
@@ -5088,9 +5139,16 @@ def main(argv=None):
         if found:
             return print_findings(a.report, found)
         print(f"reportlint: review packet Tested {revision}")
+    job_facts = None
+    if a.job_facts:
+        try:
+            job_facts = rowproof.load_snapshot(a.job_facts)
+        except rowproof.SnapshotError as error:
+            print(f"reportlint: [Z8] {a.job_facts}: cannot read job facts: {error}", file=sys.stderr)
+            return 2
     notes, infos = [], []
     found = lint_text(inputs["report"], inputs.get("brief"), tree, revision, report_path=a.report, notes=notes, infos=infos,
-                      unchecked_evidence=a.unchecked_evidence, pre_review=a.pre_review)
+                      unchecked_evidence=a.unchecked_evidence, pre_review=a.pre_review, job_facts=job_facts)
     if a.pre_review:
         return print_pre_review(a.report, found, inputs["report"], notes, infos)
     return print_findings(a.report, found, notes, infos)

@@ -1,0 +1,356 @@
+"""Skip cutscene (src/pc/features/skip/; docs/pc-port.md, "Skip cutscene").
+
+Most tests drive the state machine on a made-up game (tests/pc_skip.c) and need only gcc. The last skips the opening scene of the real
+game, headless and in a dummy window, and compares each with watching it (tools/pc/skip_compare.py); it needs `make pc` and the disc.
+"""
+import concurrent.futures
+import functools
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+from pc import scene_census, skip_compare  # noqa: E402
+
+DISC = ROOT / "disks/us/MEGAMAN_LEGENDS.chd"
+SPLIT_DATA = ROOT / "asm/us/main/data/data.data.s"
+BUILD = ROOT / "build/us"
+EXPECTED = """\
+prompt: shown 0.00 start=0 up=1 earlier=4
+half: shown 0.50 cross=0
+others: held=8010 new=8010
+released: shown 0.00
+idle: hidden 0.00 up=0
+tapping: hidden 0.00
+held before: shown 0.00
+held again: skipping 1.00
+short start: shown 0.00 start=0
+no scene: hidden 0.00 start=1
+title: hidden 0.00 start=1
+demo: hidden 0.00 start=1
+question: hidden 0.00
+fast: skipping 1.00 unseen=1 buttons=5000
+asked: hidden 0.00 unseen=0 buttons=0000 pressed=0000
+answer: pressed=4000
+resumed: skipping 1.00 unseen=1
+last text: skipping 1.00
+ended: hidden 0.00 unseen=0 buttons=0000 calls=4
+scene has them: skipping 1.00 unseen=1
+round: hidden 0.00 unseen=0 buttons=0000
+played: new=8080
+start: hidden 0.00 new=0000
+after it: skipping 1.00 unseen=1
+at its end: hidden 0.00 unseen=0
+kind 1 flags 20: skipping 1.00 unseen=1
+kind 1 flags 40: skipping 1.00 unseen=1
+kind 1 flags 80: skipping 1.00 unseen=1
+kind 3 flags 00: skipping 1.00 unseen=1
+died: hidden 0.00 unseen=0 then: hidden 0.00 unseen=0 calls=2
+prompt in a round: hidden 0.00 start=1
+stalling: skipping 1.00
+stalled: hidden 0.00 unseen=0 buttons=0000
+own: skipping 1.00 unseen=0 answers=3
+taken: skipping 1.00 answers=0 allowed=0
+own ended: hidden 0.00 unseen=0
+own refused: skipping 1.00 unseen=1 allowed=0
+seen: unseen=0 allowed=0
+first viewing: unseen=1 allowed=1
+own, byte set: unseen=0 allowed=1
+never own: unseen=1
+off 0: hidden 0.00 up=0 unseen=0 buttons=0000 allowed=0 pressed=0000 start: hidden 0.00 1 on: hidden 0.00 skipping 1.00
+off 1: hidden 0.00 up=0 unseen=0 buttons=0000 allowed=0 pressed=0000 start: hidden 0.00 1 on: hidden 0.00 skipping 1.00
+off 2: hidden 0.00 up=0 unseen=0 buttons=0000 allowed=0 pressed=0000 start: hidden 0.00 1 on: hidden 0.00 skipping 1.00
+off 3: hidden 0.00 up=0 unseen=0 buttons=0000 allowed=0 pressed=0000 start: hidden 0.00 1 on: hidden 0.00 skipping 1.00
+"""
+
+
+def build(out, change=None):
+    """The made-up game; `change` = (old, new) in skip.c first."""
+    skip = ROOT / "src/pc/features/skip/skip.c"
+    if change:
+        text = skip.read_text()
+        assert text.count(change[0]) == 1, change[0]
+        skip = out.with_suffix(".c")
+        skip.write_text(text.replace(*change))
+    p = subprocess.run(["gcc", "-std=gnu17", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-funsigned-char", "-fno-strict-aliasing", "-no-pie",
+                        *(["-Wno-error"] if change else []), "-Iinclude", "-Isrc/pc/runtime", "-Isrc/pc/features/skip", "tests/pc_skip.c", str(skip),
+                        "src/pc/features/skip/skip_waits.c", "-o", str(out)], cwd=ROOT, capture_output=True, text=True, timeout=300)
+    assert p.returncode == 0, p.stdout + p.stderr
+    return out
+
+
+@pytest.fixture(scope="module")
+def game(tmp_path_factory):
+    return build(tmp_path_factory.mktemp("skip") / "skip")
+
+
+def run(program, *args):
+    return subprocess.run([str(program), *map(str, args)], capture_output=True, text=True, timeout=600)
+
+
+def test_the_states(game):
+    p = run(game)
+    assert p.returncode == 0, p.stderr
+    assert p.stdout == EXPECTED
+    assert "stage 01 scene 05 GAVE UP" in p.stderr and "stage 10 scene 22 skipped by its own skip" in p.stderr
+
+
+# what OK's input presses of the pad: Cross while OK follows it; nothing; a key that is OK, Cross and Triangle; one that is OK and Circle
+@pytest.mark.parametrize("bits", ["4000", "0", "5000", "2000"])
+def test_every_pass_is_the_games_own_less_ok_and_start(game, bits):
+    p = run(game, "twin", 60, 4000, bits, 0)
+    assert p.returncode == 0, p.stdout
+
+
+def test_every_pass_with_a_scripted_pad(game):
+    p = run(game, "twin", 60, 4000, "4000", 1)
+    assert p.returncode == 0, p.stdout
+
+
+@pytest.mark.parametrize("old, new", [
+    ("    s.hidden |= raw & PC_PAD_START;", "    s.hidden |= raw;"),                                              # everything under the prompt
+    ("        s.hidden_ok |= ok_bits;\n        s.idle", "        s.idle"),                                          # OK held already as it opens
+    ("s.hidden_ok &= still & ok_bits;", "s.hidden_ok &= still & (s.phase == PROMPT ? 0xFFFF : 0);"),              # OK held as it ends
+    ("s.hidden_ok &= still & ok_bits;", "s.hidden_ok &= still;"),                                                  # another input's Cross
+    ("s.hidden &= still;", "if (s.phase == PROMPT) s.hidden &= still; else s.hidden = 0;"),                        # Start held as it ends
+    ("if (!s.on && (s.hidden | s.hidden_ok | s.gave) == 0) return;", "if (!s.on) return;"),                          # held as it is switched off
+], ids=["m7-skipcore20a", "at the opening", "at the end", "shared button", "start", "switched off"])
+def test_the_twin_finds_a_leak(tmp_path, old, new):
+    p = run(build(tmp_path / "skip", (old, new)), "twin", 60, 4000, "4000", 0)
+    assert p.returncode == 1 and "without the option" in p.stdout, p.stdout
+
+
+@pytest.mark.parametrize("old, new", [
+    ("pl->kind == 1 && ", ""), ("(0x80 | 0x40 | 0x20)", "(0x80 | 0x40)"), ("(0x80 | 0x40 | 0x20)", "(0x40 | 0x20)"),
+    ("!asking && ((const PL_WORK *)Player_work)->kind != 2", "!asking"), ("s.phase == ANSWER ? raw & PC_PAD_START : raw", "s.phase == ANSWER ? 0 : raw"),
+], ids=["pose", "scripted input", "held still", "died", "start"])
+def test_the_states_need_each_condition(tmp_path, old, new):
+    p = run(build(tmp_path / "skip", (old, new)))
+    assert p.returncode == 0 and p.stdout != EXPECTED
+
+
+def waits():
+    """The rows of skip_waits.c: opcode, whether it needs a new press, handler."""
+    text = (ROOT / "src/pc/features/skip/skip_waits.c").read_text()
+    rows = [(int(op, 16), press == "1", name) for op, press, name in re.findall(r'\{0x(\w\w), ([01]), "(\w+)"\}', text)]
+    assert len(rows) == text.count('"Moji_cmd_') and len({op for op, _, _ in rows}) == len(rows)
+    return rows
+
+
+def test_a_skip_stops_at_every_wait_and_goes_on(game):
+    """Fast into the wait: the picture, the pace and the sound are back, OK held on answers nothing, a new press does, the scene is run on."""
+    stops = ("{:02X}: hidden 0.00 unseen=0 held=0000 pressed=0000 answer=4000 then: skipping 1.00 unseen=1 end: hidden 0.00 unseen=0")
+    passes = ("{:02X}: skipping 1.00 unseen=1 held=5000 pressed=0000 answer=0000 then: skipping 1.00 unseen=1 end: hidden 0.00 unseen=0")
+    assert run(game, "waits").stdout.splitlines() == [(stops if press else passes).format(op) for op, press, _ in waits()]
+
+
+# Every function of the game that reads the pad, or a window's copy of it, and why a skip need not stop for it. The text commands are in
+# skip_waits.c; docs/design-2.0/cutscene-skip.md, "Where running fast stops", has more on each kind.
+MENU = "a main state of 4 or more: the skip ends there"
+CURSOR = "moves the cursor of a list whose window stands at a command of skip_waits.c"
+TITLE = "the title and its demo: modes 0x47 and 0x0A or no scene, left out"
+DEBUG = "a debug tool, or controller 2, which a PC game has not"
+NO_SCENE = "asked only while no scene runs"
+FREE = "optional: nothing waits for it"
+READERS = {
+    "Moji_run_windows": "copies the pad into the windows; Triangle held speeds the text up",
+    "Moji_draw_96_choice_cursor": CURSOR, "Moji_draw_AD_choice_toggle_cursor": CURSOR, "Moji_draw_B7_scroll_choice_cursor": CURSOR,
+    "Moji_draw_D7_choice_cursor": CURSOR, "Moji_draw_DD_list_cursor": CURSOR,
+    "Player_step_input": "pc_skip_player_plays", "Effect_radial_check_gate": "pc_skip_player_plays", "Shl_test_player_effect_end": "pc_skip_player_plays",
+    "Stg_step_score_round": "pc_skip_player_plays; it masks the pad of a round and counts its time",
+    "Scene_check_skip_request": FREE, "Camera_step_behind_player": FREE,
+    "St04_step_held_player_message_music": "any button held ends it, and it ends with the voice",
+    "St15_step_timed_epilogue_transitions": "ends after 1,500 passes without a button",
+    "Game_play_state": NO_SCENE, "Game_check_soft_reset": FREE,
+    "Map_view_update": MENU, "Map_view_state": MENU, "Game_over_state": MENU, "Game_over_alt_state": MENU, "Card_screen_step": MENU,
+    "Card_format_step": MENU, "Start_select_main_step": MENU, "Start_choice_list_step": MENU, "Start_step_choice_menu": MENU,
+    "Start_choice_refill_life": MENU, "Start_choice_toggle_setting": MENU, "Start_down_menu_step": MENU, "Start_pad_layout_step": MENU,
+    "Start_cancel_check": MENU, "Start_choice_cycle": MENU, "Support_roll_change_weapon_cursor": MENU, "Support_roll_enhance_weapon_cursor": MENU,
+    "Support_roll_enhance_choice": MENU,
+    "Title_run_task": TITLE, "Title_menu_step": TITLE, "Title_continue_step": TITLE, "Title_message_step": TITLE, "Title_step_intro_load": TITLE,
+    "Title_wait_intro_confirm": TITLE,
+    "Camera_scene_step": DEBUG, "Debug_toggle_trap_flag": DEBUG, "Debug_draw_crash_screen": DEBUG, "Debug_move_memory_cursor": DEBUG,
+    "Debug_draw_text": DEBUG, "Island_map_step": DEBUG, "Debug_menu_step": DEBUG, "St0d_animation_preview_step": DEBUG,
+    "Pads_update": "reads the hardware", "Game_system_init": "reads the hardware",
+}
+READS = re.compile(r"\bPad_state_port[12]\w*|\bCard_screen_pad_\w+|\bDebug_menu_pad_(?:edges|held)|pad\.h\.hB[8A]|\bD_800B52CC\b"
+                   r"|D_80098A58(?:\[0\])? & 0x[2-6]0000000")    # the last: the answer a choice left
+
+
+def test_every_pad_reader_of_the_game_is_known():
+    found = {name for path in [*(ROOT / "src/main").glob("*.c"), *(ROOT / "src/ovl").rglob("*.c"), *(ROOT / "src/logo").rglob("*.c")]
+             for name, _, body in scene_census.functions(scene_census.clean(path.read_text())) if READS.search(body)}
+    assert found == set(READERS) | {name for _, _, name in waits()}
+
+
+def need(path):
+    """An input of a census. Without it the census has looked at nothing, so it fails; a skip would leave the run green. config/gate_pytest.tsv
+    keeps this file in the jobs that run `make` first."""
+    assert path.is_file(), f"{path} is missing: run `make` first"
+    return path
+
+
+def test_every_opcode_of_those_commands_is_in_the_table():
+    data = need(SPLIT_DATA)
+    base = int(re.search(r"^Moji_command_handlers = (0x\w+)", (ROOT / "config/symbols.us.main.txt").read_text(), re.M)[1], 16)
+    table = {(int(at, 16) - base) // 4: name for at, name in re.findall(r"/\* \w+ (\w{8}) \w+ \*/ \.word (\w+)", data.read_text())
+             if 0x84 <= (int(at, 16) - base) // 4 <= 0xED}
+    names = {name for _, _, name in waits()}
+    assert {op: name for op, name in table.items() if name in names} == {op: name for op, _, name in waits()}
+
+
+# ---- the same list from the original object code: every load from the pad's records, from the player's copy of them or from a window's copy ----
+# Found by the search, and no reader: it pairs the upper half of one address with the lower half of another (a jump table at 0x80010Dxx and a
+# variable at 0x800Cxxxx, say). The splitter's own reading of each (expected/split/; the C for the St17_ one) names no address
+# of a pad or of a copy of one.
+OBJECT_ONLY = {
+    "Backdrop_draw_layers", "Map_view_draw_cells", "Scene_door_phase1", "St17_init_actor_at_entry_position", "Stg_entry_setup",
+    "Stg_step_looping_scene_actor", "Weapon_step_normal_attack", "Weapon_step_sustained_special", "func_800723AC", "func_80074398", "note2pitch",
+}
+# In the list by the search of the C code, and rightly not found by this one.
+C_ONLY = {
+    "Pads_update": "hands the records to the pad library", "Game_system_init": "hands the records to the pad library",
+    "Title_continue_step": "only clears the pad",
+    **dict.fromkeys(("Card_format_step", "Start_choice_list_step", "Start_step_choice_menu", "Start_choice_refill_life",
+                     "Start_choice_toggle_setting"), "reads the answer a choice left (D_80098A58)"),
+}
+
+
+def symbols():
+    out = {}
+    for path in sorted((ROOT / "config").glob("symbols.us.*.txt")):
+        for name, at in re.findall(r"^(\w+)\s*=\s*0x(\w+)", path.read_text(), re.M):
+            out.setdefault(name, int(at, 16))
+    return out
+
+
+def pad_ranges(names):
+    """(first, end, what). A record ends at its last field (padstate.h, +0x46); other variables lie between the two and after them."""
+    pad, window, player = names["Pad_state_port1"], names["Moji_work"], names["Player_work"]
+    assert names["Pad_state_port2"] == pad + 0x168
+    out = [(pad, pad + 0x46, "pad"), (pad + 0x168, pad + 0x168 + 0x46, "pad"), (player + 0x11C, player + 0x124, "player's copy")]
+    out += [(window + i * 0xC4 + 0xB8, window + i * 0xC4 + 0xBC, "window's copy") for i in range(5)]
+    copies = ("Card_screen_pad_state", "Card_screen_pad_edge", "Debug_menu_pad_edges", "Debug_menu_pad_held")
+    return out + [(names[n], names[n] + 2, n) for n in copies]
+
+
+def object_readers(elf, gp, ranges, window):
+    """{function: {what it reads}} of one program, and how many functions it has. Values are followed without regard to the order of the
+    instructions, so a function may be listed that reads no pad. Not seen: an address that comes in as an argument or from memory, or that is
+    made in more than two steps; the search of the C code above has those by their names."""
+    listing = subprocess.run(["mipsel-linux-gnu-readelf", "-sW", str(elf)], capture_output=True, text=True, check=True).stdout
+    starts = {int(at, 16): name for at, name in re.findall(r"^\s*\d+: (\w{8})\s+\S+ FUNC\s+\S+\s+\S+\s+\S+ (\S+)$", listing, re.M)}
+    text = subprocess.run(["mipsel-linux-gnu-objdump", "-d", "-M", "no-aliases", "--no-show-raw-insn", str(elf)], capture_output=True, text=True,
+                          check=True).stdout
+    bodies, name = {}, f"{elf.name}: before its first function"
+    for at, op, args in re.findall(r"^\s*(\w{8}):\s+(\w+)[ \t]*(\S*)", text, re.M):
+        name = starts.get(int(at, 16), name)
+        bodies.setdefault(name, []).append((op, args))
+    found = {}
+    for name, body in bodies.items():
+        values = {"gp": {gp}}
+        hits, slot_loads = set(), False
+        for _ in range(3):
+            for op, args in body:
+                if m := re.fullmatch(r"(\w+),0x(\w+)", args) if op == "lui" else None:
+                    values.setdefault(m[1], set()).add(int(m[2], 16) << 16)
+                elif m := re.fullmatch(r"(\w+),(\w+),(-?\w+)", args) if op in ("addiu", "ori") else None:
+                    bases = [v for v in values.get(m[2], ()) if v & 0xFFFF == 0 or v == gp]
+                    values.setdefault(m[1], set()).update([(v + int(m[3], 0)) & 0xFFFFFFFF for v in bases])
+                elif m := re.fullmatch(r"(\w+),(\w+),(\w+)", args) if op in ("addu", "or") else None:
+                    for source in m[2], m[3]:
+                        values.setdefault(m[1], set()).update(values.get(source, set()) - {gp})
+                elif (m := re.fullmatch(r"\w+,(-?\d+)\((\w+)\)", args)) and op[0] == "l":
+                    slot_loads |= m[1] in ("184", "186")
+                    hits |= {f"{what} {v + int(m[1]):08X}" for v in values.get(m[2], ()) for lo, hi, what in ranges if lo <= v + int(m[1]) < hi}
+        if slot_loads and (name.startswith("Moji_") or any(window <= v < window + 5 * 0xC4 for held in values.values() for v in held)):
+            hits.add("a window's +B8")
+        if hits:
+            found[name] = hits
+    return found, len(starts)
+
+
+def test_the_object_code_has_no_other_pad_reader():
+    elfs = [need(BUILD / "main.elf"), *sorted((BUILD / "ovl").glob("*.elf"))]
+    overlays = {p.name for p in (ROOT / "src/ovl").iterdir() if p.is_dir()}
+    assert overlays
+    for name in sorted(overlays):
+        need(BUILD / f"ovl/{name}.elf")
+    names = symbols()
+    gp = int(re.search(r"gp_value: (0x\w+)", (ROOT / "config/splat.us.main.yaml").read_text())[1], 16)
+    work = functools.partial(object_readers, gp=gp, ranges=pad_ranges(names), window=names["Moji_work"])
+    with concurrent.futures.ProcessPoolExecutor(max_workers=4) as pool:
+        results = list(pool.map(work, elfs))
+    found = {}
+    for elf, (readers, functions) in zip(elfs, results):
+        assert functions > 0, f"{elf.name}: no function found"
+        for name, what in readers.items():
+            found.setdefault(name, set()).update(what)
+    known = set(READERS) | {name for _, _, name in waits()}
+    print(f"{len(elfs)} programs, {sum(n for _, n in results)} functions, {len(found)} readers, {len(known)} known")
+    new = [f"{name}: {', '.join(sorted(what))}" for name, what in sorted(found.items()) if name not in known | OBJECT_ONLY]
+    assert not new, "\n".join(new)
+    assert OBJECT_ONLY <= set(found)
+    assert known - set(found) == set(C_ONLY)
+
+
+@pytest.mark.parametrize("census, missing", [
+    (test_every_opcode_of_those_commands_is_in_the_table, "asm/us/main/data/data.data.s"),
+    (test_the_object_code_has_no_other_pad_reader, "build/us/main.elf"),
+    (test_the_object_code_has_no_other_pad_reader, "build/us/ovl/st05.elf"),
+], ids=["split data", "main program", "an overlay"])
+def test_a_census_without_its_input_fails(tmp_path, monkeypatch, census, missing):
+    build_dir = tmp_path / "build/us"
+    (build_dir / "ovl").mkdir(parents=True)
+    for name in ["main.elf", *(f"ovl/{p.name}.elf" for p in (ROOT / "src/ovl").iterdir() if p.is_dir())]:
+        if f"build/us/{name}" != missing:
+            (build_dir / name).touch()
+    monkeypatch.setitem(globals(), "SPLIT_DATA", tmp_path / "asm/us/main/data/data.data.s")
+    monkeypatch.setitem(globals(), "BUILD", build_dir)
+    # a skip is caught too: let through, it would only mark this test as skipped
+    with pytest.raises((AssertionError, pytest.skip.Exception)) as why:
+        census()
+    assert why.type is AssertionError
+    assert f"{tmp_path / missing} is missing: run `make` first" in str(why.value)
+
+
+def end(**changes):
+    fields = dict({k: "1" for k in skip_compare.EQUAL}, flagbits="00" * 256, rand_calls="1")
+    return {"END": {**fields, **changes}, "INFO": {"skipped": "9"}, "log": ["stage 00 scene 01 run fast"]}
+
+
+def test_a_difference_is_a_finding():
+    judge = skip_compare.judge
+    assert judge(end(), end(rand_calls="2")) == ("PASS", "equal")
+    assert judge(end(), end(zenny="2"))[0] == "FINDING"
+    assert judge(end(), end(flagbits="00" * 2 + "40" + "00" * 253)) == ("FINDING", "flags 011")
+    assert judge(end(), {**end(), "log": []})[0] == "UNKNOWN"
+    assert judge(end(), "exit 5: ")[0] == "UNKNOWN"
+
+
+def test_a_whole_route_may_differ_from_its_own_prompt_on():
+    route = skip_compare.route_verdict
+    assert route([b"a", b"b"], [b"a", b"b"], "prompts=0 first=0 states=3,")[0] == "PASS"
+    assert route([b"a", b"b", b"c"], [b"a", b"b", b"x"], "prompts=1 first=3 states=3,")[0] == "PROMPT"
+    assert route([b"a", b"b", b"c"], [b"a", b"x", b"x"], "prompts=1 first=3 states=3,")[0] == "FINDING"
+    assert route([b"a", b"b"], [b"a", b"x"], "prompts=0 first=0 states=3,")[0] == "FINDING"
+
+
+def test_the_opening_scene(capfd):
+    if not (ROOT / "build/pc/pc_game").is_file() or not DISC.is_file():
+        pytest.skip("make pc and the disc first")
+    code = skip_compare.main(["--scene", "first-fights:00/01", "--windowed"])
+    out = capfd.readouterr().out
+    assert code == 0, out[-3000:]
+    assert out.count("skip_compare: PASS 00/01") == 2
+    windowed = out[out.index("windowed)"):]
+    info = [dict(re.findall(r'"(\w+)": "([^"]*)"', line)) for line in windowed.splitlines() if "INFO" in line or '"began"' in line]
+    watched, skipped = info[-2:]
+    assert watched["picture"] == skipped["picture"]         # what was not drawn meanwhile does not show afterwards
+    assert skipped["pictures"] == "0"                       # nothing of the game was shown meanwhile
+    # afterwards the window paces the game again: 60 vertical blanks a second
+    assert float(skipped["settle"]) > 0.9 * int(skipped["settlevblanks"]) / 60

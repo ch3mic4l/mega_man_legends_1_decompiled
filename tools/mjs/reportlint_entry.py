@@ -14,6 +14,7 @@ at home, only hours later behind the disc jobs (12-12: 261212-082735-c497c2, 261
 failure and exits non-zero, so that rerun still covers it: the entry failing (bad job.json, a missing input, the rebuild's git
 steps, a fetched ref that is not the bundle job.json's record describes: `bundle-heads: MJS GAP: ...`), and a reportlint run that gave no verdict (a traceback, its exit 2 for an unreadable input or bad arguments, a signal),
 which also prints `reportlint-job: no verdict ...` before its exit line."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -141,13 +142,36 @@ def main(stage):
         run("git", "-C", main_tree, "worktree", "add", "-q", "--detach", linter, job["linter"], env=env)
     cwd = jp(job["cwd"]) if jp(job["cwd"]).is_dir() else tree
     argv = [str(jp(x)) if x.startswith("/") else x for x in job["argv"]] + ["--path-root", str(root)]
+    facts_path = None
+    if "job_facts" in job:
+        facts_name = job["job_facts"]
+        if (not isinstance(facts_name, str) or not facts_name or Path(facts_name).name != facts_name
+                or facts_name in (".", "..")):
+            raise SystemExit(f"reportlint-job: MJS GAP: invalid job_facts name {facts_name!r}; no lint verdict")
+        facts_path = stage / facts_name
+        if not facts_path.is_file() or facts_path.is_symlink():
+            raise SystemExit(f"reportlint-job: MJS GAP: staged job facts {facts_path} missing; no lint verdict")
+        if "job_facts_sha256" in job:
+            try:
+                loaded = json.loads(facts_path.read_text(encoding="utf-8"))
+                if not isinstance(loaded, dict):
+                    raise ValueError("not a JSON object")
+                body = {"format": loaded.get("format"), "jobs": loaded.get("jobs")}
+                got = hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
+            except (OSError, UnicodeDecodeError, ValueError) as error:
+                raise SystemExit(f"reportlint-job: MJS GAP: staged job facts unreadable ({error}); no lint verdict") from error
+            if got != job["job_facts_sha256"]:
+                raise SystemExit("reportlint-job: MJS GAP: staged job facts digest mismatch; no lint verdict")
     # The linter judges only the host logs the submit listed as left out (m7-toolcarry9): one flag per job.json entry, host
     # paths as written (the linter maps them under --path-root). A linter revision from before the flag gets none (its own
     # heuristic stands); the job's own lines below name each path either way.
     script = linter_script(linter)
-    if "--unchecked-evidence" in script.read_text(errors="replace"):
+    script_text = script.read_text(errors="replace")
+    if "--unchecked-evidence" in script_text:
         for path in job.get("unchecked_evidence", []):
             argv += ["--unchecked-evidence", path]
+    if facts_path is not None and "--job-facts" in script_text:
+        argv += ["--job-facts", str(facts_path)]
     r = subprocess.run([sys.executable, str(script), *argv], cwd=cwd, env=env, stdin=subprocess.DEVNULL,
                        capture_output=True, text=True)
     host = lambda text: text.replace(str(root) + "/", "/")  # noqa: E731

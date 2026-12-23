@@ -43,13 +43,14 @@ typedef struct PcAudioStats {
     uint64_t frames_in;     /* frames put (rendered by the sink) */
     uint64_t frames_device; /* frames the device side took off the ring */
     uint64_t dropped;       /* frames the full ring (or a failed device) had no room for */
+    uint64_t muted;         /* frames kept from the device by pc_audio_set_muted */
     uint64_t skipped;       /* virtual frames deliberately omitted during unpaced play */
     uint64_t cd_in;         /* CD input frames offered to the SPU CD FIFO (pc_sound_cd_input through this sink) */
     uint64_t cd_dropped;    /* of cd_in: the frames the SPU CD FIFO refused (it was full) */
     uint64_t xa_frames;     /* XA frames decoded (per channel, at the sector's rate) by pc_audio_install_xa's sink */
     u32 xa_sectors;         /* XA sectors that sink decoded */
     u32 xa_reserved;        /* XA sectors it skipped: reserved coding byte */
-    u32 queued_bytes;       /* the ring now: frames put and not yet taken, x 4 (frames_in = frames_device + queued + dropped + skipped
+    u32 queued_bytes;       /* the ring now: frames put and not yet taken, x 4 (frames_in = frames_device + queued + dropped + muted + skipped
                              * while a device is open and has not failed) */
     int device;             /* 1 while a device is open and has not failed */
     /* D9 S17, the device side (written by the consumer; 0 while nothing has played) */
@@ -91,6 +92,9 @@ PcAudioOut *pc_audio_open_null(void);
  * only (the one producer). */
 void pc_audio_put(PcAudioOut *out, const s16 *lr, u32 nframes);
 
+/* While on, the frames put reach the WAV and the counters but not the ring, so the device side runs dry, fades out and stays silent as in a
+ * stall; when it goes off the ring fills to the prefill and the sound fades in. The mixing goes on unchanged. NULL is allowed. */
+void pc_audio_set_muted(PcAudioOut *out, int on);
 /* Game thread, for the interval until the next presentation. Only the live device is affected. */
 void pc_audio_set_unpaced(PcAudioOut *out, int on);
 
