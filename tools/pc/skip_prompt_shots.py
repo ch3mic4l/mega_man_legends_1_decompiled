@@ -57,7 +57,9 @@ def run(command, trace, on=True, timeout=900, **told):
         cmd[at] = str(card.with_name(f'{card.stem}-prompt{int(on)}.mcd'))
         shutil.copyfile(ROOT / card, ROOT / cmd[at])
     if 'SCENE' in told:
-        cmd[cmd.index('--frames') + 1] = '60000'            # PROMPT_END ends it
+        at = cmd.index('--frames') + 1
+        cmd[at] = str(int(cmd[at]) + 45000)                 # PROMPT_END ends it
+        told.setdefault('FROM', 'scene')                    # the route's own Start and OK in earlier scenes stay the game's
     if 'OPTION' in told:
         cmd += ['--option', told.pop('OPTION')]
     if on:
@@ -90,16 +92,14 @@ def faults(trace):
     for r in trace:
         boxes = ([r['boxes']] + boxes)[:3]                  # the picture on show is up to two passes old
         where = f'pass {r["pass"]} t={r["t"]}'
-        if (r['drawn'] is not None) != (r['show'] != 0):
-            out.append(f'{where}: ' + ('drawn while the skip is hidden' if r['drawn'] else 'not drawn'))
+        if (r['drawn'] is not None) != (r['show'] != 0 and r['scene'] >= 0):
+            out.append(f'{where}: ' + ('not drawn' if not r['drawn'] else 'drawn while the skip is hidden' if not r['show'] else 'drawn outside a scene'))
         elif r['drawn']:
             if abs(r['ring'] - r['progress']) > 1e-4:
                 out.append(f'{where}: ring {r["ring"]} of {r["progress"]}')
             top, bottom, _ = r['drawn']
             if r['show'] == 1 and any(top < b[1] and bottom > b[0] for seen in boxes for b in seen):
                 out.append(f'{where}: over a text box')
-            if r['scene'] < 0:
-                out.append(f'{where}: drawn outside a scene')
     return out
 
 
@@ -175,7 +175,7 @@ def main(argv=None):
                 folder.mkdir()
                 try:
                     run(commands[route], folder / 'trace', timeout=a.timeout, **{'SCENE': scene, 'HOLD': HALF, 'SHOTS': folder, 'SHOT_AT': a.at,
-                                                                             'END': max(asked) + 5, 'SCALE': 3, **told})
+                                                                             'END': max(asked) + 5, 'SCALE': 3, 'QUICK': 1, **told})
                 except (RuntimeError, subprocess.TimeoutExpired) as why:
                     return name, [str(why)[-300:]]
                 for ppm in folder.glob('*-prompt.ppm'):

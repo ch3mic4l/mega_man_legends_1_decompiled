@@ -40,6 +40,7 @@ def test_layer(tmp_path):
 
 @pytest.mark.parametrize("line, fault", [
     ("state.show == PC_SKIP_HIDDEN || ", ""),                                       # stays up when the scene is over
+    ("D_800C4C48[0] == 0 || ", ""),                                                  # and for the passes the skip needs to see that
     ("pc_options_screen_up() || ", ""),                                             # over the Options screen
     (" || pc_options_screen_overlay() != NULL", ""),
     ("0.0f, state->progress, filled", "0.0f, state->progress * 0.99f, filled"),     # a ring that is not the progress
@@ -76,7 +77,7 @@ def game(tmp_path_factory):
         out = folder / name
         out.mkdir()
         route, scene = ROUTES[place]
-        text = shots.run(commands[route], out / "trace", **{"SCENE": scene, "SHOTS": out, **told})
+        text = shots.run(commands[route], out / "trace", **{"SCENE": scene, "SHOTS": out, "QUICK": "" if place == "dark" else 1, **told})
         return text, shots.rows(out / "trace"), out
     return play
 
@@ -118,7 +119,7 @@ def test_it_goes_away_by_itself(game):
     assert 30 <= up[0] <= 34 and 326 <= up[-1] <= 336, (up[0], up[-1])
 
 
-@pytest.mark.parametrize("fault, says", [("late", "ring"), ("left", "drawn while the skip is hidden")])
+@pytest.mark.parametrize("fault, says", [("late", "ring"), ("left", "drawn outside a scene")])
 def test_a_planted_fault_is_seen_in_the_game(game, fault, says):
     _, rows, _ = game(f"fault-{fault}", FAULT=fault, **LIFE)
     found = shots.faults(rows)
@@ -242,6 +243,7 @@ def row(**changes):
     ({"show": 0}, "drawn while the skip is hidden"),
     ({"drawn": None}, "not drawn"),
     ({"scene": -1}, "outside a scene"),
+    ({"scene": -1, "drawn": None}, None),                           # the skip sees the end a pass later
     ({"boxes": [(150, 201)]}, "over a text box"),
     ({"boxes": [(150, 200)]}, None),                                # it ends on the row above
     ({"boxes": [(150, 201)], "show": 2, "progress": 1.0, "ring": 1.0}, None),       # not on show while the scene runs unseen

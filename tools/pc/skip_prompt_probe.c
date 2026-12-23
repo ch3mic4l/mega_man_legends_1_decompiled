@@ -35,7 +35,7 @@ static PcOverlayLayerFn layer;
 static PcSkipHost host;
 static FILE *trace;
 static unsigned began;          /* the vblank the scene began at; 0 before */
-static int waits;               /* the skip is to come on with the first walk */
+static int waits;               /* the skip is to come on with the first walk (1) or with the scene (2) */
 static const char *shot;
 
 static const char *text(const char *key, const char *other) {
@@ -94,7 +94,7 @@ PcDevice __wrap_pc_pad_sdl_device(SDL_GamepadType *type) {
 
 void __wrap_pc_skip_start(const PcSkipHost *h) {
     host = *h;
-    waits = *text("PROMPT_FROM", "") == 'w';
+    waits = *text("PROMPT_FROM", "") == 'w' ? 1 : *text("PROMPT_FROM", "") == 's' ? 2 : 0;
     if (!waits) __real_pc_skip_start(&host);
 }
 
@@ -198,6 +198,7 @@ int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, 
 
     if (trace == NULL) trace = fopen(text("PROMPT_TRACE", "/dev/null"), "w");
     if (trace == NULL) abort();
+    if (began == 0 && *text("PROMPT_QUICK", "") != 0) return 0;     /* on to the scene, unshown and unpaced */
     /* t | the scene | the skip | what is drawn: top row, bottom row, left column from the right, ring, texts | the boxes' rows | hashes */
     fprintf(trace, "%u %d %u scene=%d play=%d show=%d progress=%.5f", pass, began != 0, began != 0 ? t : 0, D_800C4C48[0] ? D_800C4C48[1] : -1,
             Game_work[0], (int)state.show, (double)state.progress);
@@ -259,8 +260,12 @@ void __wrap_pc_hook_frame(void) {
         Game_work[0x50] == stage && Game_work[0] == 3) {
         began = pc_clock_vblanks();
         (void)pc_pad_set_source(held);
+        if (waits == 2) {
+            waits = 0;
+            __real_pc_skip_start(&host);
+        }
     }
-    if (waits && !D_800C4C48[0] && Game_work[0] == 3 && (Player_work[0] & Player_work[6] & 1)) {
+    if (waits == 1 && !D_800C4C48[0] && Game_work[0] == 3 && (Player_work[0] & Player_work[6] & 1)) {
         waits = 0;
         __real_pc_skip_start(&host);
     }

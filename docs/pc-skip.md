@@ -34,7 +34,8 @@ already there, and edits port 1's buffer just before the game reads it.
 ## The prompt on screen
 
 `src/pc/features/skip/skip_prompt.c`, a layer of the overlay (`docs/pc-port.md`, "Overlay layer"). It reads `pc_skip_state` once for each picture
-and changes nothing; while the state is hidden, and over the Options screen, it draws nothing.
+and changes nothing; while the state is hidden, when no scene runs (the skip sees a scene's end a pass late, and runs on while its last text closes)
+and over the Options screen, it draws nothing.
 
 - **What it shows:** a window in the game's style with "Skip Cutscene", the input to hold and a ring. The ring is `progress` as it is.
 - **The input** is OK's on the device used last (`pc_glyph_ok`, `glyph_input.c`): on a gamepad the button's picture by the option "Button

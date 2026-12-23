@@ -17,6 +17,7 @@
 #define REQUIRE(c) do { if (!(c)) { fprintf(stderr, "pc_skip_prompt.c:%d: %s\n", __LINE__, #c); exit(1); } } while (0)
 
 MojiSlot Moji_work[5];
+u8 D_800C4C48[16] = {1};
 static PcSkipState state;
 static PcOverlay options_list;
 static int options_up, options_drawn, asked;
@@ -141,6 +142,15 @@ int main(void) {
     column = PC_BIND_MOUSE;
     name = "Left button";
     REQUIRE(look() && strcmp(got.input, "Left button") == 0);
+
+    /* the scene is over and the skip has not seen it yet */
+    for (int show = PC_SKIP_SHOWN; show <= PC_SKIP_SKIPPING; show++) {
+        state = (PcSkipState){(PcSkipShow)show, 1.0f};
+        D_800C4C48[0] = 0;
+        REQUIRE(!look());
+        D_800C4C48[0] = 1;
+        REQUIRE(look());
+    }
 
     /* skipping: a word, a full ring, nothing to hold */
     asked = 0;

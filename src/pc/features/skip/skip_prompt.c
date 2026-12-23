@@ -13,6 +13,7 @@
 #include <string.h>
 
 extern MojiSlot Moji_work[];
+extern u8 D_800C4C48[];             /* Scene_work: +0 a scene runs */
 
 enum {
     WINDOWS = 5,
@@ -131,7 +132,8 @@ static const PcOverlay *skip_layer(void) {
     PcOverlay *o;
 
     look_at_boxes(now);
-    if (state.show == PC_SKIP_HIDDEN || pc_options_screen_up() || pc_options_screen_overlay() != NULL) {
+    /* the skip learns of the scene's end a pass late, and runs on while the last text closes */
+    if (state.show == PC_SKIP_HIDDEN || D_800C4C48[0] == 0 || pc_options_screen_up() || pc_options_screen_overlay() != NULL) {
         s.up = 0;
         return NULL;
     }
