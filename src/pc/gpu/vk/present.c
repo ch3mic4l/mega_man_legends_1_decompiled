@@ -8,6 +8,7 @@
 #include "present.h"
 
 #include "vk_device.h"
+#include "gpu_vk.h"
 #include "gpu_vk_share.h"
 
 #include <math.h>
@@ -665,8 +666,15 @@ int vkpresent_draw_vram(VkPresent *p, const u8 *rgb, u32 x, u32 y, u32 w, u32 h,
         || h * scale > p->dev.props.limits.maxFramebufferHeight) {
         return vkpresent_draw(p, rgb, w, h, window_w, window_h);
     }
-    if (!make_picture(p, w * scale, h * scale)) {
-        return -1;
+    while (!make_picture(p, w * scale, h * scale)) {
+        /* no room for a picture that large: the renderer goes a scale down (gpu_vk_scale says so to whoever asks), and at
+         * the original size the presenter is lost as it is for any other picture it cannot hold */
+        if (scale == 1) {
+            return -1;
+        }
+        if (gpu_vk_set_scale(scale - 1, why, sizeof(why)) != 0 || !gpu_vk_picture(&view, &scale, &made)) {
+            return vkpresent_draw(p, rgb, w, h, window_w, window_h);
+        }
     }
     if (p->vram_made != made) {
         bind_picture(p, p->vram_set, view, VK_IMAGE_LAYOUT_GENERAL);

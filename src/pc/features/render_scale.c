@@ -1,6 +1,7 @@
 /* The Vulkan renderer's scale in play (render_scale.h). */
 #include "render_scale.h"
 
+#include "ps1ptr.h"
 #include "renderer_opt.h"
 #include "../gpu/gpu_select.h"
 
@@ -22,6 +23,7 @@ static Change plan[MAX_PLAN];
 static int nplan;
 static int dump_shown;
 static int told_small;
+static int told_scale = 1;      /* the scale the last line named as the one in force */
 
 int pc_render_scale_option(void) {
     return chosen;      /* with the option table: the multiple the value of pc_option(PC_OPT_RESOLUTION) names */
@@ -111,6 +113,7 @@ static void apply(int scale, const char *when) {
     }
     now = pc_render_scale_now();
     told_small = 0;
+    told_scale = now;
     if (now != scale) {
         fprintf(stderr, "pc_game: scale %d does not fit this graphics device; using scale %d%s\n", scale, now, when);
     } else if (scale > 1 || when[0] != '\0') {
@@ -139,6 +142,13 @@ void pc_render_scale_frame(u32 vblank) {
 }
 
 void pc_render_scale_shown(u32 direct) {
+    int now = pc_render_scale_now();
+
+    if (gpu_select_mode() == GPU_SELECT_VULKAN && now < told_scale) {
+        /* the window's graphics device had less room than the one the renderer started on */
+        fprintf(stderr, "pc_game: scale %d does not fit this graphics device; using scale %d\n", told_scale, now);
+        told_scale = now;
+    }
     if (direct == 0 && pc_render_scale_now() > 1 && !told_small) {
         told_small = 1;
         fprintf(stderr, "pc_game: the window shows the picture at the original size: it is not shown through Vulkan\n");
