@@ -147,6 +147,7 @@ SITES = {
     ("src/pc/features/glyphs.c", "gpu_select_watch"): (1, THROUGH),
     ("src/pc/features/glyphs.c", "gpu_select_read_rect"): (2, THROUGH),
     ("src/pc/features/glyphs.c", "gpu_select_write_rect"): (1, THROUGH),
+    ("src/pc/features/precise/lookup.c", "gpu_soft_set_observer"): (1, STATE),
     ("src/pc/features/renderer_opt.c", "vkback_built"): (1, STATE),
     ("src/pc/features/renderer_opt.c", "vkback_start"): (1, THROUGH),
     ("src/pc/features/renderer_opt.c", "vkback_stop"): (1, THROUGH),
@@ -187,7 +188,7 @@ def drawing_sites(root=ROOT):
 def test_every_place_that_touches_the_drawing_is_listed_and_goes_through_the_switch():
     found = drawing_sites()
     assert {k: len(v) for k, v in found.items()} == {k: n for k, (n, _) in SITES.items()}
-    assert sum(len(v) for v in found.values()) == 37
+    assert sum(len(v) for v in found.values()) == 38
     for (rel, name), (_, kind) in SITES.items():
         assert kind in (THROUGH, STATE, ORIGINAL), (rel, name)
         assert not PIXELS_PAST_THE_SWITCH.search(name) or (rel, name) in (
@@ -197,7 +198,7 @@ def test_every_place_that_touches_the_drawing_is_listed_and_goes_through_the_swi
     for (rel, name), lines in found.items():
         row = f"| `{rel}:{', '.join(map(str, lines))}` | `{name}` | {SITES[(rel, name)][1]} |"
         assert row in plan, row
-    assert f"{len(found)} rows, 37 calls" in plan
+    assert f"{len(found)} rows, 38 calls" in plan
 
 
 def test_the_census_of_drawing_sites_sees_a_call_past_the_switch(tmp_path):
@@ -353,12 +354,13 @@ def test_every_place_that_decides_by_a_box_a_count_or_a_late_write_is_listed():
 
 def test_the_reader_finds_the_functions_a_second_rule_finds():
     """The reader against a rule that shares nothing with it: the lines of the file that begin a definition at column 0 (the
-    pattern the reader used before), and a count made by hand (`grep -c` with that pattern at m7-sinkmerge20afix3: 72, `stray_trace` the last added). A function
-    the two do not agree on, in either direction, fails here."""
+    pattern the reader used before), and a count made by hand (`grep -c` with that pattern: 72 at
+    m7-sinkmerge20afix3, `stray_trace` the last added; 11 more with the kept frame lists, m7-precisejoin20a). A function the
+    two do not agree on, in either direction, fails here."""
     source = text("src/pc/gpu/gpu_select.c")
     by_line = [m.group(1) for m in map(DEFINITION_RE.match, source.splitlines()) if m]
     by_brace = [name for name, _ in file_scope_functions(source)]
-    assert by_brace == by_line and len(by_brace) == len(set(by_brace)) == 72
+    assert by_brace == by_line and len(by_brace) == len(set(by_brace)) == 83
 
 
 def test_the_list_of_coarse_decisions_sees_a_new_one():

@@ -204,7 +204,7 @@ The list, collected by one rule that a test applies to the tree (`tests/test_sin
 of a function named `gpu_soft_*`, `vkback_*` or `gpu_vk_*`, of `gpu_set_prim_sink`, or of one of the four calls above; outside
 the GPUs themselves (`gpu_soft.c`, `gpu_select.c`, `gpu_classic.c`, `gpu/vk/`) and outside the folders of the GPUs' own test
 programs, which are not part of the game (`gpusoft/`, `gpuvk/`, `gputest/`, `videotest/`, `functest/`). The rule gives
-24 rows, 37 calls. A call the list does not have fails the test, and so does any listed call of a function that
+25 rows, 38 calls. A call the list does not have fails the test, and so does any listed call of a function that
 draws, reads or writes pixels behind the switch (`gpu_soft_gp0`, `gpu_soft_vram`, `gpu_soft_install`, `gpu_set_prim_sink`, ...):
 none is left. (The ports themselves, `gpu_select_gp0`, `gpu_select_vram` and the like, are the switch, including the font reader in
 Options, the Psy-Q HLE, the frontend and the picture of `--dump-gpu-at`, which now starts from the renderer
@@ -222,10 +222,11 @@ that draws.)
 | `src/pc/features/glyphs.c:98, 142` | `gpu_select_read_rect` | through the switch |
 | `src/pc/features/glyphs.c:189` | `gpu_select_watch` | through the switch |
 | `src/pc/features/glyphs.c:99` | `gpu_select_write_rect` | through the switch |
-| `src/pc/features/renderer_opt.c:36` | `vkback_built` | state the software GPU keeps in every mode |
-| `src/pc/features/renderer_opt.c:68` | `vkback_device` | state the software GPU keeps in every mode |
-| `src/pc/features/renderer_opt.c:45` | `vkback_start` | through the switch |
-| `src/pc/features/renderer_opt.c:46` | `vkback_stop` | through the switch |
+| `src/pc/features/precise/lookup.c:288` | `gpu_soft_set_observer` | state the software GPU keeps in every mode |
+| `src/pc/features/renderer_opt.c:42` | `vkback_built` | state the software GPU keeps in every mode |
+| `src/pc/features/renderer_opt.c:88` | `vkback_device` | state the software GPU keeps in every mode |
+| `src/pc/features/renderer_opt.c:51` | `vkback_start` | through the switch |
+| `src/pc/features/renderer_opt.c:52` | `vkback_stop` | through the switch |
 | `src/pc/game/frontend.c:379, 430` | `gpu_soft_display` | state the software GPU keeps in every mode |
 | `src/pc/game/frontend.c:269` | `gpu_soft_set_unseen` | state the software GPU keeps in every mode |
 | `src/pc/gpu/display.c:11` | `gpu_soft_display` | state the software GPU keeps in every mode |
@@ -242,8 +243,8 @@ The three classes:
 - **through the switch**: the calls above. `renderer_opt.c` starts and stops the Vulkan back end once, to ask whether this
   system has a device (the greyed row), only while the original renderer runs.
 - **state the software GPU keeps in every mode**: the framebuffer census (`PC_FBCENSUS_DIR`: the observer, the environment
-  and the display state; no pixel), `--dump-gpu-at` (the tap, the environment, the display state; its starting VRAM comes
-  from `gpu_select_vram`), the picture's display rectangle, and the flicker recorder's tap, environment and counters.
+  and the display state; no pixel), `--precise-trace` (the observer: the input words; no pixel), `--dump-gpu-at` (the tap, the
+  environment, the display state; its starting VRAM comes from `gpu_select_vram`), the picture's display rectangle, and the flicker recorder's tap, environment and counters.
 - **the original renderer's pixels: refused on Vulkan before the start**: the flicker recorder's per-pixel history
   (`gpu_soft_set_history`: which primitive drew each pixel last) exists only where the software GPU rasterizes.
   `pc_game --renderer vulkan --flicker-log FILE` ends before the window opens with one line, `pc_game: setup error:
