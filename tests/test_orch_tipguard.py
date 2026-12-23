@@ -262,8 +262,8 @@ def faulty(tmp_path, monkeypatch):
     d, real = tmp_path / "bin", subprocess.run(["which", "git"], capture_output=True, text=True, check=True).stdout.strip()
     d.mkdir()
 
-    def plant(sub, does):
-        (d / "git").write_text(f'#!/bin/sh\nif [ "$1" = {sub} ]; then cat >/dev/null 2>&1 </dev/null; {does}; fi\nexec {real} "$@"\n')
+    def plant(sub, does, call=None):
+        (d / "git").write_text(f'#!/bin/sh\ncase "$*" in {call or sub + "*"}) {does};; esac\nexec {real} "$@"\n')
         (d / "git").chmod(0o755)
         monkeypatch.setenv("PATH", f"{d}:{os.environ['PATH']}")
     return plant
@@ -276,6 +276,17 @@ def test_each_git_child_that_fails_holds(repo, faulty, sub):
     faulty(sub, "exit 1")
     why, who = ask(repo)
     assert f"git {sub} failed (exit 1)" in why and who == ["unchecked"]
+
+
+@pytest.mark.parametrize("call", ["rev-parse*base*", "rev-parse*lane*", "log*%s*..*", "rev-list*", "log*%s\\ BASE\\ --", "diff-tree\\ --stdin*",
+                                  "patch-id*", "log\\ -F*", "diff-tree\\ -z*"])
+def test_each_call_of_git_alone_that_fails_holds(repo, tmp_path, faulty, call):
+    """The same subcommand is started for more than one question: each call fails alone, all the others work."""
+    pick(repo, bad(repo))
+    seen = tmp_path / "failed"
+    faulty(None, f"echo x >>{seen}; exit 1", call.replace("BASE", git(repo, "rev-parse", "base")))
+    why, who = ask(repo)
+    assert seen.read_text() == "x\n" and "(exit 1)" in why and who == ["unchecked"]
 
 
 @pytest.mark.parametrize("sub,does,says", [("log", "exit 0", "git log lists 0 commit(s)"), ("log", "printf 'half'; exit 0", "cut off"),
@@ -312,6 +323,26 @@ def test_servbot_failing_holds(repo, tmp_path, monkeypatch, script):
     assert am.Shell(repo).unapproved(tip) == (None, [])                               # Servbot is not needed for the tip's own commits
     bad(repo)
     assert am.Shell(repo).unapproved({**tip, "rev": git(repo, "rev-parse", "lane")})[1] == ["unchecked"]
+
+
+def test_servbot_missing_or_hanging_holds(repo, monkeypatch):
+    bad(repo)
+    real = subprocess.run
+    for fault in (FileNotFoundError("servbot"), subprocess.TimeoutExpired("servbot", 60)):
+        def run(argv, _fault=fault, **kw):
+            if argv[0] == "servbot":
+                raise _fault
+            return real(argv, **kw)
+        monkeypatch.setattr(tg.subprocess, "run", run)
+        why, who = tg.check(repo, "base", "lane", [GOOD], [], "", "lane", lambda: tg.servbot_json("ls"))
+        assert "servbot ls did not finish" in why and who == ["unchecked"]
+
+
+def test_no_integration_branch_holds(repo, monkeypatch):
+    tip = {"id": "t9", "queue": "mml", "lane": "lane", "rev": git(repo, "rev-parse", "lane"), "tasks": [GOOD], "fixes": [], "note": None}
+    for name in ("", "a..b", "gone"):                                                 # refused by tools/branches.py; no such branch
+        monkeypatch.setenv("MML_INTEGRATION_BRANCH", name)
+        assert am.Shell(repo).unapproved(tip)[1] == ["unchecked"], name
 
 
 def test_the_approving_note_is_servbots():
