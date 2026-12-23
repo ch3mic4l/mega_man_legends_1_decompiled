@@ -418,7 +418,10 @@ class Closure:
         self.walk = {}
 
 
-def analyse(members, rt_defs, funcs, addrs, tiers, hle, libc, data_names, extra_roots=(), entry="main_TEXT_START", aliases=NATIVE_ALIASES,
+DEFAULT_ENTRY = "main_TEXT_START"
+
+
+def analyse(members, rt_defs, funcs, addrs, tiers, hle, libc, data_names, extra_roots=(), entry=DEFAULT_ENTRY, aliases=NATIVE_ALIASES,
             overlays=None, ovl_data_names=frozenset()):
     """The closure. `members`: [(name, segment, Obj)]: the members of libgame.a in archive order (segment "main") and, after them, one object
     per overlay (segment = its id; ovl_link.py's prefixed object; an overlay member without an entry in `overlays` is only refused
@@ -1061,7 +1064,7 @@ def main(argv=None):
     ap.add_argument("--elf", default="build/us/main.elf", help="the matching build's main ELF")
     ap.add_argument("--ovl-elf-dir", default=None, help="the matching build's overlay directory with <id>.elf and <id>.bin (default: ovl/ next to --elf)")
     ap.add_argument("--out", default="build/pc/closure", help="where stubs.c, r4_main.c, r4_ovl.c and closure.json go")
-    ap.add_argument("--entry", default="main_TEXT_START", help="the entry symbol (a marker aliasing the game function main)")
+    ap.add_argument("--entry", default=DEFAULT_ENTRY, help="the entry symbol (a marker aliasing the game function main)")
     ap.add_argument("--root", action="append", default=[], help="an extra root function (repeatable)")
     ap.add_argument("--binutils", default=None, metavar="PREFIX",
                     help="read the PC objects through PREFIX + nm/objdump instead of the ELF reader (the Windows build: MinGW's "

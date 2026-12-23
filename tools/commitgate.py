@@ -73,8 +73,12 @@ late, M missing, U untimed), T tie, R retry; evidence: J MJS job(s), R record(s)
 Tests: tests/test_commitgate.py. reportlint [H6] runs the same evaluation (tools/reportaudit.py commit_gate).
 """
 import argparse
+import collections
+import io
 import json
+import os
 import re
+import select
 import shlex
 import subprocess
 import sys
@@ -507,10 +511,36 @@ def packer_commit(sha):
 GATE_SUM_RE = re.compile(r"^gate: (\d+)/(\d+) passed$", re.M)
 
 
-def code_gate_run(job, log):
+def _cut_tail(log, jid, cut_info):
+    """Return the portion of LOG after the exact cut marker `collect()` wrote for JID, or None if cut metadata is missing,
+    malformed, or the exact marker does not appear uniquely on its own line."""
+    if not isinstance(cut_info, dict):
+        return None
+    omitted = cut_info.get("omitted")
+    total = cut_info.get("bytes")
+    if (not isinstance(omitted, int) or isinstance(omitted, bool) or omitted <= 0
+            or not isinstance(total, int) or isinstance(total, bool) or total <= 0):
+        return None
+    marker = _cut_marker(str(jid), omitted, total).rstrip("\n")
+    lines = (log or "").split("\n")
+    hits = [i for i, ln in enumerate(lines) if ln == marker]
+    if len(hits) != 1:
+        return None
+    return "\n".join(lines[hits[0] + 1:])
+
+
+def code_gate_run(job, log, *, cut=False, cut_info=None):
     """The run a commit gate job (code-only or home) proves, or None: done, exit 0 and `gate: N/N passed` is green; a `gate: n/N
-    passed` line with n < N is red (done or failed); anything else proves nothing."""
-    sums = GATE_SUM_RE.findall(log or "")
+    passed` line with n < N is red (done or failed); anything else proves nothing. On a cut log only the tail after the exact
+    cut marker `collect()` wrote for this job is read (the tail runs to EOF, so its last summary is the log's last summary;
+    a summary only in the head, or a cut log without its exact unique marker, proves nothing)."""
+    if cut:
+        text = _cut_tail(log, job.get("id"), cut_info)
+        if text is None:
+            return None
+    else:
+        text = log or ""
+    sums = GATE_SUM_RE.findall(text)
     if not sums:
         return None
     n, m = map(int, sums[-1])
@@ -611,8 +641,11 @@ def abort_shape(job):
     return abort_check(items[0], merge_ok=True) and all(abort_sink(it) for it in items[1:])
 
 
-def abort_proof(job, log):
-    """The name of the accepted proof that JOB (failed, at one revision, a make-check job) never started its check, or None."""
+def abort_proof(job, log, *, cut=False):
+    """The name of the accepted proof that JOB (failed, at one revision, a make-check job) never started its check, or None.
+    A cut log cannot prove no check/build/failure line appeared in the omitted part."""
+    if cut:
+        return None
     if job.get("state") not in ("failed", "done") or not isinstance(job.get("exit"), int) or job["exit"] == 0:
         return None
     cmd = job_cmd(job)
@@ -627,26 +660,44 @@ def abort_proof(job, log):
     return None
 
 
-def job_runs(jobs, revs, logs=None):
+def job_runs(jobs, revs, logs=None, cut=None):
     """(runs, notes) from MJS job records: each run {rev, exit, submitted, started, job, source}; REVS the range's full SHAs.
-    LOGS(job_id) returns a job's log text (default: `mjs logs ID`). Per job and revision an explicit `CHECK SHA exit N` log
-    line decides (a red one wins); else the job's exit status counts only at its own revision when propagates() holds."""
+    LOGS(job_id) returns a job's log text (default: `mjs logs ID`). CUT is the map {job_id: cut_info} (or set/list of job
+    IDs) whose logs were cut in the snapshot: a cut log never proves an abort proof, a 'no failure line' exit-status
+    fallback, or a green `CHECK` line (kept red `CHECK` lines still count as red; green-only revisions stay missing with
+    'not proven: log cut'). For commit gates on a cut log, `code_gate_run()` reads only the tail after this job's exact cut
+    marker. Per job and revision on an uncut log an explicit `CHECK SHA exit N` log line decides (a red one wins); else the
+    job's exit status counts only at its own revision when propagates() holds."""
     logs = logs or (lambda jid: checksummary.mjs_out("logs", jid))
+    cut_map = {str(k): v for k, v in cut.items()} if isinstance(cut, dict) else {str(j): None for j in (cut or ())}
     runs, notes = [], []
     for job in candidates(jobs, revs, ("done", "failed")):
-        at, proof = entry_rev(job), abort_proof(job, logs(job.get("id")))
+        jid = str(job.get("id"))
+        at = entry_rev(job)
+        if jid in cut_map:
+            if (at in revs and job.get("state") in ("failed", "done")
+                    and isinstance(job.get("exit"), int) and job["exit"] != 0
+                    and not MOVES_RE.search(job_cmd(job))
+                    and MAKE_CHECK_CMD_RE.search(job_cmd(job))
+                    and abort_shape(job)):
+                notes.append(f"MJS job {job.get('id')} at {at[:10]}: abort proof not proven: log cut")
+            continue
+        proof = abort_proof(job, logs(job.get("id")))
         if at in revs and proof:
             runs.append({"rev": at, "exit": job.get("exit"), "aborted": proof, "submitted": job.get("submitted"),
                          "started": job.get("started"), "job": job.get("id"), "source": "mjs", "via": "abort proof"})
     for job in candidates(jobs, revs, ("done", "failed")):
         cmd = job_cmd(job)
+        jid = str(job.get("id"))
+        is_cut = jid in cut_map
         at, via = gate_rev(job)
         if at in revs:                                  # a commit gate gate.py builds: its own summary decides
-            code = code_gate_run(job, logs(job.get("id")))
+            code = code_gate_run(job, logs(job.get("id")), cut=is_cut, cut_info=cut_map.get(jid))
             what = "a code-only" if via == "code gate" else "a home"
             if code is None:
-                notes.append(f"MJS job {job.get('id')} is {what} commit gate at {at[:10]} without a finished summary: "
-                             "unattributed, no pass")
+                cut_why = " (not proven: log cut)" if is_cut else ""
+                notes.append(f"MJS job {job.get('id')} is {what} commit gate at {at[:10]} without a finished summary"
+                             f"{cut_why}: unattributed, no pass")
             else:
                 runs.append({"rev": at, "exit": code, "submitted": job.get("submitted"), "started": job.get("started"),
                              "job": job.get("id"), "source": "mjs", "via": via})
@@ -658,17 +709,28 @@ def job_runs(jobs, revs, logs=None):
         for sha, code in LOG_RE.findall(logs(job.get("id")) or ""):
             if sha in revs and (sha in named or sha == at):
                 lines.setdefault(sha, []).append(int(code))
+        attributed = set()
         for sha, codes in lines.items():
-            runs.append({**base, "rev": sha, "exit": next((c for c in codes if c != 0), 0), "via": "log line"})
-        if (job.get("state") == "done" and at in revs and at not in lines and not MOVES_RE.search(cmd)
+            fail_code = next((c for c in codes if c != 0), None)
+            if fail_code is not None:
+                runs.append({**base, "rev": sha, "exit": fail_code, "via": "log line"})
+                attributed.add(sha)
+            elif not is_cut:
+                runs.append({**base, "rev": sha, "exit": 0, "via": "log line"})
+                attributed.add(sha)
+        if (not is_cut and job.get("state") == "done" and at in revs and at not in lines and not MOVES_RE.search(cmd)
                 and isinstance(job.get("exit"), int) and propagates(job)):
             runs.append({**base, "rev": at, "exit": job["exit"], "via": "exit status"})
-            lines[at] = [job["exit"]]
-        missing = sorted(named - set(lines))
+            attributed.add(at)
+        missing = sorted((named | ({at} if at in revs else set())) - attributed) if is_cut else sorted(named - attributed)
         if missing:
-            notes.append(f"MJS job {job.get('id')} mentions make check and names {', '.join(m[:10] for m in missing)} but "
-                         "gives no attributable result for it (no `CHECK SHA exit N` log line, and its command does not "
-                         "propagate the check's own status): unattributed, no pass")
+            if is_cut:
+                notes.append(f"MJS job {job.get('id')} mentions make check and names {', '.join(m[:10] for m in missing)} "
+                             "but its log was cut (not proven: log cut): unattributed, no pass")
+            else:
+                notes.append(f"MJS job {job.get('id')} mentions make check and names {', '.join(m[:10] for m in missing)} but "
+                             "gives no attributable result for it (no `CHECK SHA exit N` log line, and its command does not "
+                             "propagate the check's own status): unattributed, no pass")
     return runs, notes
 
 
@@ -788,16 +850,153 @@ def default_snapshot(tree, task, *, writing=False):
 
 
 SNAPSHOT_VERSION = 2
+MAX_LOG_BYTES = 4 << 20           # 4 MiB cap per job log in a --collect-only snapshot
+MAX_SNAPSHOT_BYTES = 60 << 20     # 60 MiB cap for the whole snapshot (under reportlint_job's 64 MiB limit)
+LOG_CHUNK_BYTES = 64 << 10
+LOG_CUT_MARKER = "commitgate: log cut"
 
 
-def collect(tree, base, tip, task, jobs, logs=None):
+def _cut_marker(jid, omitted, total):
+    return f"{LOG_CUT_MARKER}: job {jid}: {omitted} bytes omitted (of {total})\n"
+
+
+def _tail_window(tail_chunks, tail_limit):
+    raw = b"".join(tail_chunks)
+    if len(raw) > tail_limit + 1:
+        raw = raw[-(tail_limit + 1):]
+    return raw
+
+
+def cap_log_stream(stream, jid, max_bytes=MAX_LOG_BYTES):
+    """Stream raw bytes from STREAM without holding a huge log in memory twice (or whole).
+    At or under MAX_BYTES: returns (full_text, None).
+    Over MAX_BYTES: keeps whole-line head and tail with ONE marker line between them,
+    returning (cut_text, {'bytes': total, 'kept': kept, 'omitted': omitted})."""
+    if max_bytes < 0:
+        raise ValueError(f"max_bytes must be non-negative, got {max_bytes}")
+    head_limit = max_bytes // 2
+    tail_limit = max_bytes - head_limit
+    buf = bytearray()
+    head_raw = None
+    tail_chunks = collections.deque()
+    tail_len = 0
+    total = 0
+
+    def push_tail(data):
+        nonlocal tail_len
+        if not data or tail_limit <= 0:
+            return
+        tail_chunks.append(data)
+        tail_len += len(data)
+        keep = tail_limit + 1
+        while len(tail_chunks) > 1 and tail_len - len(tail_chunks[0]) >= keep:
+            tail_len -= len(tail_chunks.popleft())
+
+    while True:
+        chunk = stream.read(LOG_CHUNK_BYTES)
+        if not chunk:
+            break
+        total += len(chunk)
+        if head_raw is None:
+            buf.extend(chunk)
+            if total > max_bytes:
+                head_raw = bytes(buf[:head_limit])
+                push_tail(bytes(buf[-(tail_limit + 1):]) if tail_limit > 0 else b"")
+                buf.clear()
+        else:
+            push_tail(chunk)
+
+    if head_raw is None:
+        return buf.decode("utf-8", errors="replace"), None
+
+    head_nl = head_raw.rfind(b"\n")
+    head_bytes = head_raw[:head_nl + 1] if head_nl >= 0 else b""
+
+    tail_raw = _tail_window(tail_chunks, tail_limit)
+    if not tail_raw or tail_limit <= 0:
+        tail_bytes = b""
+    elif len(tail_raw) == tail_limit + 1 and tail_raw[0:1] == b"\n":
+        tail_bytes = tail_raw[1:]
+    else:
+        tail_nl = tail_raw.find(b"\n")
+        tail_bytes = tail_raw[tail_nl + 1:] if tail_nl >= 0 else b""
+
+    def make_marker():
+        omitted = total - len(head_bytes) - len(tail_bytes)
+        return omitted, _cut_marker(jid, omitted, total).encode("utf-8")
+
+    omitted, marker_bytes = make_marker()
+    while len(head_bytes) + len(marker_bytes) + len(tail_bytes) > max_bytes and (head_bytes or tail_bytes):
+        if len(head_bytes) >= len(tail_bytes) and head_bytes:
+            prev_nl = head_bytes.rfind(b"\n", 0, len(head_bytes) - 1)
+            head_bytes = head_bytes[:prev_nl + 1] if prev_nl >= 0 else b""
+        elif tail_bytes:
+            nxt_nl = tail_bytes.find(b"\n")
+            tail_bytes = tail_bytes[nxt_nl + 1:] if nxt_nl >= 0 else b""
+        omitted, marker_bytes = make_marker()
+
+    kept = len(head_bytes) + len(tail_bytes)
+    text = (head_bytes + marker_bytes + tail_bytes).decode("utf-8", errors="replace")
+    return text, {"bytes": total, "kept": kept, "omitted": omitted}
+
+
+def stream_mjs_log(jid, max_bytes=MAX_LOG_BYTES, timeout=120):
+    """Stream `mjs logs JID` without holding a huge log in memory. Fails closed on non-zero exit or timeout."""
+    cmd = [*checksummary.mjs_client(), "logs", str(jid)]
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL)
+    deadline = time.monotonic() + timeout
+
+    class _TimedReader:
+        def read(self, n):
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                proc.kill()
+                proc.wait()
+                raise subprocess.TimeoutExpired(cmd, timeout)
+            ready, _, _ = select.select([proc.stdout], [], [], remaining)
+            if not ready:
+                proc.kill()
+                proc.wait()
+                raise subprocess.TimeoutExpired(cmd, timeout)
+            return os.read(proc.stdout.fileno(), n)
+
+    try:
+        text, cut_info = cap_log_stream(_TimedReader(), jid, max_bytes=max_bytes)
+        rc = proc.wait(timeout=max(0.1, deadline - time.monotonic()))
+    except BaseException:
+        if proc.poll() is None:
+            proc.kill()
+            proc.wait()
+        raise
+    finally:
+        if proc.stdout is not None:
+            proc.stdout.close()
+    if rc != 0:
+        raise RuntimeError(f"mjs logs {jid} exited {rc}")
+    return text, cut_info
+
+
+def collect(tree, base, tip, task, jobs, logs=None, *, max_log_bytes=None):
     """The raw evidence snapshot (host side, MJS client calls only): candidate job records, their logs, the task's records."""
+    cap = MAX_LOG_BYTES if max_log_bytes is None else max_log_bytes
     revs = range_revs(tree, base, tip)
-    logs = logs or (lambda jid: checksummary.mjs_out("logs", jid))
+    cache = {}
+
+    def fetch_log(jid):
+        key = str(jid)
+        if key not in cache:
+            if logs is None:
+                cache[key] = stream_mjs_log(key, max_bytes=cap)
+            else:
+                raw = logs(jid)
+                data = raw if isinstance(raw, bytes) else (raw or "").encode("utf-8")
+                cache[key] = cap_log_stream(io.BytesIO(data), key, max_bytes=cap)
+        return cache[key]
+
     cand = candidates(jobs, revs, ("done", "failed"))
     texts = {}
     if task:
-        record_plans(tree, task, set(reportaudit.git(tree, "rev-list", f"{base}..{tip}").split()), jobs, logs)
+        record_plans(tree, task, set(reportaudit.git(tree, "rev-list", f"{base}..{tip}").split()), jobs, fetch_log)
         for p in checksummary.retained_files(tree, task):
             texts[checksummary.rel(tree, p)] = Path(p).read_text(errors="replace")
     # the job each retained record names (`# mjs job:`), whatever its command: the evaluation times the record from it
@@ -808,15 +1007,24 @@ def collect(tree, base, tip, task, jobs, logs=None):
         if jid and str(jid) in by_id and str(jid) not in have:
             cand.append(by_id[str(jid)])
             have.add(str(jid))
+    collected_logs = {}
+    cut = {}
+    for j in cand:
+        jid = str(j.get("id"))
+        text, cut_info = fetch_log(jid)
+        collected_logs[jid] = text
+        if cut_info is not None:
+            cut[jid] = cut_info
     return {"version": SNAPSHOT_VERSION, "task": task, "range": f"{base}..{tip}", "collected": time.time(), "jobs": cand,
-            "logs": {str(j.get("id")): logs(j.get("id")) or "" for j in cand}, "records": texts}
+            "logs": collected_logs, "cut": cut, "records": texts}
 
 
 def record_plans(tree, task, revs, jobs, logs):
     """m7-gaterecords1 (retro 2026-12-13 #2): collection writes the per-section checksummary records. Every gate plan of TASK
     in TREE's `.team/gate-plans/` (tools/mjs/gate.py writes one per gate) at a revision of REVS (merges too): each finished MJS half's
     sections are recorded (checksummary.record_gate; a section of a job that did not pass with no result of its own is
-    recorded failed closed; a log without the half's exact plan line records nothing: m7-gaterecords1fix1), oldest
+    recorded failed closed; a log without the half's exact plan line records nothing: m7-gaterecords1fix1; a cut log records
+    nothing: m7-gatecut20a), oldest
     submission first, so a later gate's record replaces an earlier one and an earlier never replaces a later revision's.
     One `commitgate: recorded|not recorded ...` line per check."""
     sys.path.insert(0, str(Path(__file__).resolve().parent / "mjs"))
@@ -839,8 +1047,18 @@ def record_plans(tree, task, revs, jobs, logs):
         if job is None or (job.get("key") is not None and not gateplan.key_matches(job.get("key"), h.get("key"))):
             print(f"commitgate: not recorded: {rec['kind']} gate {h.get('half')} half {jid}: no MJS record with the plan's key")
             continue
+        raw = logs(jid)
+        if isinstance(raw, tuple):
+            log_text, cut_info = raw
+        else:
+            log_text, cut_info = raw or "", None
+        if cut_info is not None:
+            for check in h.get("checks") or []:
+                print(f"commitgate: not recorded: {check} ({rec['kind']} gate {h.get('half')} half {jid}): "
+                      "not proven: log cut")
+            continue
         want = gateplan.header(rec.get("plan"), rec.get("task"), rec.get("kind"), rec["rev"], h.get("half"))
-        for check, rc, text in checksummary.record_gate(tree, task, job, logs(jid) or "", rec["rev"], h.get("checks") or [],
+        for check, rc, text in checksummary.record_gate(tree, task, job, log_text or "", rec["rev"], h.get("checks") or [],
                                                         header=want):
             word = "recorded" if rc is not None else "not recorded"
             print(f"commitgate: {word}: {check} ({rec['kind']} gate {h.get('half')} half {jid}): "
@@ -849,17 +1067,36 @@ def record_plans(tree, task, revs, jobs, logs):
 
 def load_snapshot(path, revs, tree=".", task=None, packer=None):
     """(runs, notes) evaluated from a --collect-only snapshot at REVS. An older snapshot of pre-evaluated runs is refused.
-    PACKER(sha) -> the packer inputs the commit touches (default packer_commit; drop_packer_code_gates)."""
+    An older v2 snapshot without `cut` reads as before. PACKER(sha) -> the packer inputs the commit touches (default
+    packer_commit; drop_packer_code_gates)."""
     packer = packer or packer_commit
     data = json.loads(Path(path).read_text())
     if not isinstance(data, dict) or data.get("version") != SNAPSHOT_VERSION or not isinstance(data.get("jobs"), list):
         raise ValueError("not a raw evidence snapshot (version 2); collect it again with `tools/commitgate.py --range "
                          "BASE..TIP --task ID --collect-only`")
+    logs = data.get("logs")
+    if logs is None:
+        logs = {}
+    if not isinstance(logs, dict) or not all(isinstance(k, str) and isinstance(v, str) for k, v in logs.items()):
+        raise ValueError("invalid `logs` field in snapshot")
+    raw_cut = data.get("cut")
+    if raw_cut is None:
+        cut = {}
+    elif isinstance(raw_cut, dict) and all(isinstance(k, str) for k in raw_cut):
+        cut = dict(raw_cut)
+    elif isinstance(raw_cut, list) and all(isinstance(k, str) for k in raw_cut):
+        cut = {k: None for k in raw_cut}
+    else:
+        raise ValueError("invalid `cut` field in snapshot")
+    records = data.get("records")
+    if records is None:
+        records = {}
+    if not isinstance(records, dict) or not all(isinstance(k, str) and isinstance(v, str) for k, v in records.items()):
+        raise ValueError("invalid `records` field in snapshot")
     jobs = [j for j in data["jobs"] if isinstance(j, dict)]
-    logs = data.get("logs") or {}
-    runs, notes = job_runs(jobs, revs, lambda jid: logs.get(str(jid), ""))
+    runs, notes = job_runs(jobs, revs, lambda jid: logs.get(str(jid), ""), cut=cut)
     runs, dropped = drop_packer_code_gates(runs, packer)
-    runs += record_runs(tree, task, revs, {j.get("id"): j for j in jobs}, data.get("records") or {})
+    runs += record_runs(tree, task, revs, {j.get("id"): j for j in jobs}, records)
     return runs, notes + dropped
 
 
@@ -897,15 +1134,26 @@ def main(argv=None):
             return 2
         try:
             snap = collect(tree, base, tip, a.task, jobs)
-        except (ValueError, subprocess.SubprocessError) as error:
+        except (ValueError, RuntimeError, OSError, subprocess.SubprocessError) as error:
             print(f"commitgate: {error}", file=sys.stderr)
             return 2
         path = Path(a.collect) if a.collect else default_snapshot(tree, a.task, writing=True)
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(snap, indent=1) + "\n")
-        print(f"commitgate: collected {len(snap['jobs'])} job record(s), {len(snap['logs'])} log(s), "
-              f"{len(snap['records'])} record(s) for {base[:10]}..{tip[:10]} to {path}; no verdict here: evaluate with "
-              f"`--jobs {path}` in an MJS job (or reportlint [H6])")
+        with path.open("w", encoding="utf-8") as fh:
+            json.dump(snap, fh, indent=1)
+            fh.write("\n")
+        size = path.stat().st_size
+        cut_note = f", {len(snap['cut'])} cut" if snap.get("cut") else ""
+        print(f"commitgate: collected {len(snap['jobs'])} job record(s), {len(snap['logs'])} log(s){cut_note}, "
+              f"{len(snap['records'])} record(s) ({size} bytes) for {base[:10]}..{tip[:10]} to {path}; no verdict here: "
+              f"evaluate with `--jobs {path}` in an MJS job (or reportlint [H6])")
+        if size > MAX_SNAPSHOT_BYTES:
+            largest = sorted(((len(text.encode("utf-8")), jid) for jid, text in snap["logs"].items()),
+                             key=lambda pair: (-pair[0], pair[1]))[:5]
+            top = ", ".join(f"{jid} ({n} bytes)" for n, jid in largest) if largest else "(none)"
+            print(f"commitgate: snapshot {path} is {size} bytes, over the {MAX_SNAPSHOT_BYTES}-byte limit; "
+                  f"largest logs: {top}", file=sys.stderr)
+            return 1
         return 0
     try:
         commits = code_commits(tree, base, tip)        # classification (covered()): evaluation only, in the MJS job

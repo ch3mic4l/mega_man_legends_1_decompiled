@@ -6,6 +6,7 @@ plays the real start of the game into its first 3D scenes with the capture on an
 import itertools
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -21,17 +22,48 @@ sys.path.insert(0, str(ROOT / "tools/pc"))
 import flicker_report  # noqa: E402
 
 needs_build = pytest.mark.skipif(not (BUILD / "libpcrt.a").exists(), reason="make pc first")
+# the capture beside the Vulkan renderer: `make pc-vk-select-test` (the runtime built with MML_VK=1, a Vulkan driver)
+vulkan = pytest.mark.skipif(os.environ.get("MML_VK_TEST") != "1", reason="run by make pc-vk-select-test")
+SOURCES = ["tests/pc_flickcap.c", "build/pc/libpcrt.a"]
 
 
-@pytest.fixture(scope="module")
-def program(tmp_path_factory):
-    out = tmp_path_factory.mktemp("flickcap") / "flickcap"
-    p = subprocess.run(["gcc", "-std=gnu17", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-funsigned-char", "-fno-strict-aliasing", "-no-pie",
-                        "-Iinclude", "-Isrc/pc/runtime", "-Isrc/pc/gpu", "tests/pc_flickcap.c", "build/pc/libpcrt.a",
+def build(out, sources=SOURCES):
+    p = subprocess.run(["gcc", "-std=gnu17", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-funsigned-char", "-fno-strict-aliasing",
+                        "-no-pie", "-Iinclude", "-Isrc/pc/runtime", "-Isrc/pc/gpu", *map(str, sources),
                         "-Wl,-T,src/pc/runtime/arena.ld", "-Wl,--gc-sections", "-Wl,--wrap=pc_hooks_set_draw_observer", "-lm", "-o", str(out)],
                        cwd=ROOT, capture_output=True, text=True, timeout=300)
     assert p.returncode == 0, p.stdout + p.stderr
     return out
+
+
+@pytest.fixture(scope="module")
+def program(tmp_path_factory):
+    return build(tmp_path_factory.mktemp("flickcap") / "flickcap")
+
+
+# The fault of the m7-sinkmerge20a r1 review, finding 1: the capture's sink handed each packet straight to the software GPU, past
+# the renderer switch, so the Vulkan side of shadow mode never saw the ordering table.
+PAST_THE_SWITCH = ("    select_sink(words, count, user);\n    if (after != NULL) {", "    gpu_soft_sink(words, count, user);\n    if (after != NULL) {")
+
+
+@pytest.fixture(scope="module")
+def past_the_switch(tmp_path_factory):
+    tmp = tmp_path_factory.mktemp("flickcap-mutant")
+    text = (ROOT / "src/pc/gpu/gpu_select.c").read_text()
+    assert text.count(PAST_THE_SWITCH[0]) == 1
+    (tmp / "gpu_select.c").write_text(text.replace(*PAST_THE_SWITCH))
+    return build(tmp / "flickcap_mutant", ["tests/pc_flickcap.c", tmp / "gpu_select.c", "build/pc/libpcrt.a"])
+
+
+def shadow_runs(program, tmp_path, scene):
+    """The scene in shadow mode with the capture and without it: (the capture's log, the switch's lines with, the lines without)."""
+    out = []
+    for mode in ("shadow", "shadow-plain"):
+        p = subprocess.run([str(program), scene, str(tmp_path / f"{scene}-{mode}.tsv")], capture_output=True, text=True, timeout=300,
+                           env=dict(os.environ, FLICKCAP_RENDERER=mode))
+        assert p.returncode == 0, p.stdout + p.stderr
+        out.append([ln for ln in p.stdout.splitlines() if ln.startswith(("gpu_select:", "vram "))])
+    return (tmp_path / f"{scene}-shadow.tsv").read_text(), out[0], out[1]
 
 
 def play(program, tmp_path, scene, *more):
@@ -59,6 +91,39 @@ def test_each_cause(program, tmp_path, scene):
     for column, name in (("face_near", "facenear"), ("list_cull", "list"), ("obj_near", "objnear"), ("face_screen", "screen")):
         assert {p[column] for p in late} == ({0, 1} if scene == name else {0}), column
     assert all(p["timing"] == "-" and p["overflow"] == p["holes"] == p["camera_moved"] == 0 for p in late)
+
+
+@needs_build
+@vulkan
+@pytest.mark.parametrize("scene", ["order", "size", "wrap", "shade"])
+def test_in_shadow_mode_the_capture_records_the_same_and_leaves_the_comparisons_as_they_are(program, tmp_path, scene):
+    drawn = [p for p in play(program, tmp_path, scene).passes if p["packets"] > 0]
+    log, with_capture, without = shadow_runs(program, tmp_path, scene)
+    assert log == (tmp_path / f"{scene}.tsv").read_text()       # the log of the original renderer alone, to the byte
+    assert with_capture == without, "\n".join(with_capture + ["--"] + without)
+    summary = [ln for ln in with_capture if ln.startswith("gpu_select: shadow: frames compared=")]
+    assert len(summary) == 1, with_capture
+    frames, calls = (int(v) for v in re.search(r"frames compared=(\d+) \(every 1\), calls compared=(\d+);", summary[0]).groups())
+    # every pass compared, and a call judged in each pass whose ordering table held a packet (the recorder's own log says which:
+    # all but the first, which walks an empty table)
+    assert frames == 12 and len(drawn) >= 11 and calls >= len(drawn), (summary, len(drawn))
+
+
+@needs_build
+@vulkan
+def test_the_capture_that_goes_past_the_switch_changes_shadow_modes_comparisons(past_the_switch, tmp_path):
+    _, with_capture, without = shadow_runs(past_the_switch, tmp_path, "order")
+    assert with_capture != without, with_capture
+
+
+@needs_build
+@vulkan
+def test_the_capture_is_refused_on_the_vulkan_renderer_in_one_line(program, tmp_path):
+    p = subprocess.run([str(program), "order", str(tmp_path / "refused.tsv")], capture_output=True, text=True, timeout=300,
+                       env=dict(os.environ, FLICKCAP_RENDERER="vulkan"))
+    lines = [ln for ln in p.stderr.splitlines() if not ln.startswith(("pc_game: renderer=", "gpu_select:"))]
+    assert p.returncode == 1 and lines == ["the flicker capture reads the original renderer's pixel history: not with --renderer vulkan"], p.stderr
+    assert (tmp_path / "refused.tsv").read_text() == ""         # nothing was recorded
 
 
 @needs_build

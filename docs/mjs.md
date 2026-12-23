@@ -1462,9 +1462,18 @@ A parked task's waiter (`servbot job launch --kind local -- python3 .../mjswake.
 attachments, retained runs, the lane's other reports and briefs), so the helper stages them:
 
 - **What is staged.** Exactly what `reportlint.py REPORT --brief BRIEF --list-inputs` prints (the lint's own discovery code;
-  files read only to rule another lane's report out are left out, absent they are ruled out the same way). The copies go, under
+  files read only to rule another lane's report out are left out, absent they are ruled out the same way), plus one small
+  read-only JSON snapshot `jobfacts.json` (mode `0444`, m7-jobfacts20a) of the MJS jobs the report's `[Z8]` evidence tables
+  cite (`rowproof.cited_jobs`: one collection pass per lint, querying each unique job ID once for its status and, when final,
+  the guarded log lines matching the row quotes). `jobfacts.json` holds `format`, `captured_at` and per-job `status`
+  (`record`/`unknown`/`unavailable`), `record` (`id`, `state`, `exit`), `log_state` (`ok`/`empty`/`unreadable`/`cut`/`not_read`/`not_final`)
+  and `log_lines`; its semantic digest (`job_facts_sha256`, everything except `captured_at`) goes into `job.json` and the job key,
+  so a later submission after a running job finishes is a new job. `reportlint_entry.py` verifies `jobfacts.json` against that
+  digest (missing, symlinked, invalid or mismatched fails closed with `MJS GAP`) and passes `--job-facts` to `reportlint.py`,
+  where `rowproof.snapshot_readers` serves the same `(job, log)` interface as the live client. Non-final, unknown, unavailable
+  and cut/unreadable-log jobs keep their exact live findings or `could not look` notes (never PASS). The copies go, under
   their absolute paths, into one folder `~/.cache/mml-tmp/reportmjs/<key>/reportlint-<key>/` with `job.json` (paths, branch,
-  shas, reportlint's arguments) and the in-job entry `tools/mjs/reportlint_entry.py`; that folder is the job's one `--input`.
+  shas, reportlint's arguments), `jobfacts.json` and the in-job entry `tools/mjs/reportlint_entry.py`; that folder is the job's one `--input`.
 - **Text-only guard.** Every input must be a regular file under a `.team/` folder, suffix `.md`,
   `.txt`, `.log` or `.out`, at most 64 MiB (256 MiB in all; a real lane run stages about 1,200 files, 57 MB, one report 43 MB), no NUL byte, nothing under `disks/`, `extract/` or `assets/`.
   Lane `.team` links resolving under `~/MML1/.team/` are staged from their guarded real paths,

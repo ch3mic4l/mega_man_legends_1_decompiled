@@ -1,9 +1,21 @@
 """Evidence in pipe tables. Readers are supplied by reportlint, never by report text."""
 import ast
+import json
+import math
+from pathlib import Path
 import re
 
 MATRIX = "Contract matrix"
 SITUATIONS = "Situations"
+SNAPSHOT_FORMAT = 1
+SNAPSHOT_STATUSES = ("record", "unknown", "unavailable")
+SNAPSHOT_LOG_STATES = ("ok", "empty", "unreadable", "cut", "not_read", "not_final")
+MJS_STATES = ("queued", "starting", "running", "done", "failed", "cancelled", "lost")
+FINAL_STATES = ("done", "failed")
+
+
+class SnapshotError(ValueError):
+    """Raised when a staged job-facts snapshot is missing, unreadable or malformed."""
 JOB = re.compile(r"(?<![\w-])\d{6}-\d{6}-[0-9a-f]{6}(?![\w-])")
 SEP = r"[-_\u2010-\u2014\u2212]"
 JOB_LIKE = re.compile(
@@ -165,12 +177,121 @@ def job_status(row, records, header=None):
     return None, ", ".join(unavailable) or None
 
 
-def log_proof(row, situation, records, log, status_gap):
+def row_quotes(row):
+    """(first_job_match, quotes) extracted from ROW for log proof."""
     plain = CODE.sub(lambda m: " " + " ".join(JOB.findall(m[0])) + " ", row)
     first = JOB.search(plain)
     if not first:
+        return None, []
+    return first, [m[0][1:-1].strip() for m in QUOTE.finditer(plain, first.end())]
+
+
+def cited_jobs(lines, brief):
+    """{jid: [unique quote strings]} for every job ID rowproof inspects in LINES under BRIEF, in first-seen order."""
+    wanted = set(required(brief or ""))
+    jobs = {}
+    for _, _, row, _ in tables(lines, wanted):
+        ids = list(dict.fromkeys(JOB.findall(row)))
+        if not ids:
+            continue
+        _, quotes = row_quotes(row)
+        for jid in ids:
+            bucket = jobs.setdefault(jid, [])
+            for q in quotes:
+                if q not in bucket:
+                    bucket.append(q)
+    return jobs
+
+
+def validate_snapshot(data):
+    """Validate a staged job-facts snapshot dict; raise SnapshotError on any malformed or unlisted state."""
+    if not isinstance(data, dict):
+        raise SnapshotError("snapshot must be a JSON object")
+    fmt = data.get("format")
+    if type(fmt) is not int or fmt != SNAPSHOT_FORMAT:
+        raise SnapshotError(f"unsupported snapshot format: {fmt!r}")
+    captured = data.get("captured_at")
+    if type(captured) not in (int, float) or not math.isfinite(captured) or captured <= 0:
+        raise SnapshotError(f"invalid captured_at: {captured!r}")
+    jobs = data.get("jobs")
+    if not isinstance(jobs, dict):
+        raise SnapshotError("snapshot jobs must be a JSON object")
+    for jid, entry in jobs.items():
+        if not isinstance(jid, str) or not JOB.fullmatch(jid):
+            raise SnapshotError(f"invalid job ID key: {jid!r}")
+        if not isinstance(entry, dict):
+            raise SnapshotError(f"{jid}: job entry must be a JSON object")
+        st = entry.get("status")
+        if st not in SNAPSHOT_STATUSES:
+            raise SnapshotError(f"{jid}: unknown snapshot status {st!r}")
+        rec = entry.get("record")
+        if st == "record":
+            if not isinstance(rec, dict) or rec.get("id") != jid:
+                raise SnapshotError(f"{jid}: malformed job record")
+            if rec.get("state") not in MJS_STATES:
+                raise SnapshotError(f"{jid}: unknown MJS state {rec.get('state')!r}")
+            ex = rec.get("exit")
+            if ex is not None and type(ex) is not int:
+                raise SnapshotError(f"{jid}: invalid exit value {ex!r}")
+        elif rec is not None:
+            raise SnapshotError(f"{jid}: non-null record for status {st!r}")
+        log_state = entry.get("log_state")
+        if log_state not in SNAPSHOT_LOG_STATES:
+            raise SnapshotError(f"{jid}: unknown log_state {log_state!r}")
+        log_lines = entry.get("log_lines")
+        if not isinstance(log_lines, list) or not all(isinstance(x, str) for x in log_lines):
+            raise SnapshotError(f"{jid}: log_lines must be a list of strings")
+    return data
+
+
+def load_snapshot(path):
+    """Read and validate a staged job-facts JSON file. Raises SnapshotError on any I/O, JSON or schema failure."""
+    p = Path(path)
+    try:
+        raw = p.read_bytes()
+    except OSError as error:
+        raise SnapshotError(f"{p}: {error.strerror or error}") from error
+    if b"\0" in raw:
+        raise SnapshotError(f"{p}: holds a NUL byte")
+    try:
+        data = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError) as error:
+        raise SnapshotError(f"{p}: invalid UTF-8 JSON ({error})") from error
+    return validate_snapshot(data)
+
+
+def snapshot_readers(snapshot):
+    """Return (job_reader, log_reader) callables over a validated SNAPSHOT, using the same interface as live MJS."""
+    data = validate_snapshot(snapshot)
+    jobs = data["jobs"]
+
+    def read_job(jid):
+        entry = jobs.get(jid)
+        if entry is None:
+            return None
+        st = entry["status"]
+        if st == "unknown":
+            return UNKNOWN_JOB
+        if st == "unavailable":
+            return None
+        return dict(entry["record"])
+
+    def read_log(jid):
+        entry = jobs.get(jid)
+        if entry is None or entry["log_state"] != "ok":
+            return None
+        lines = entry["log_lines"]
+        # A readable non-empty log with 0 matching lines returns a 1-char sentinel: truthy (so rowproof does not
+        # call it unreadable/empty) and shorter than the 12-char quote minimum (so no valid quote can match it).
+        return "\n".join(lines) if lines else "."
+
+    return read_job, read_log
+
+
+def log_proof(row, situation, records, log, status_gap):
+    first, quotes = row_quotes(row)
+    if not first:
         return "cannot locate job ID for log evidence", None
-    quotes = [m[0][1:-1].strip() for m in QUOTE.finditer(plain, first.end())]
     logs = []
     unavailable = [status_gap] if status_gap else []
     for jid, record in records.items():

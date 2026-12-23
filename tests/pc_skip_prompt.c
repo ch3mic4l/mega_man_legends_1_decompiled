@@ -106,12 +106,15 @@ static void again(void) {               /* a new prompt, with every closed box f
     state.show = PC_SKIP_SHOWN;
 }
 
+static u16 vram[1024 * 512];
+static const u16 *read_vram(void) { return vram; }
+
 int main(void) {
-    static u16 vram[1024 * 512], cluts[8];
+    static u16 cluts[8];
     static u8 advances[256], window[6] = {0x40, 0x60, 0xC0, 0x20, 0x20, 0x80}, edges[16];
     float top;
 
-    pc_overlay_layers_font(&(PcOverlayGameFont){vram, advances, cluts, window, edges});
+    pc_overlay_layers_font(&(PcOverlayGameFont){NULL, advances, cluts, window, edges}, read_vram);
     REQUIRE(!look());
     pc_skip_prompt_start();
 
