@@ -65,6 +65,8 @@
 
 #include "common.h"
 #include "../src/pc/features/glyphs.h"
+#include "../src/pc/features/fix_flicker/fix_flicker.h"
+#include "../src/pc/features/options/option_table.h"
 #include "../src/pc/features/renderer_opt.h"
 #include "../src/pc/gpu/gpu_classic.h"
 #include "../src/pc/gpu/gpu_select.h"
@@ -2760,6 +2762,29 @@ static void case_cannot(void) {
     equal_vram(reference, "the original renderer after Vulkan could not start");
 }
 
+static void case_flicker(void) {
+    pc_fix_flicker_install();
+    pc_option_start();
+    CHECK(gpu_soft_offset_wrap());
+    to_mode(GPU_SELECT_VULKAN, 0);
+    CHECK(!gpu_soft_offset_wrap());
+    to_mode(GPU_SELECT_SHADOW, 1);
+    CHECK(gpu_soft_offset_wrap());
+    for (int on = 1; on >= 0; on--) {
+        CHECK(pc_option_set(PC_OPT_FIX_FLICKER, on) == 0);
+        to_mode(GPU_SELECT_SOFT, 0);
+        CHECK(gpu_soft_offset_wrap() == !on);
+        to_mode(GPU_SELECT_VULKAN, 0);
+        CHECK(gpu_soft_offset_wrap() == !on);
+        gpu_select_reset();
+        pc_option_pass(1, 0);
+        CHECK(gpu_soft_offset_wrap() == !on);
+        to_mode(GPU_SELECT_SHADOW, 1);
+        CHECK(gpu_soft_offset_wrap() == !on);
+    }
+    to_mode(GPU_SELECT_SOFT, 0);
+}
+
 int main(int argc, char **argv) {
     static const struct {
         const char *name;
@@ -2769,7 +2794,7 @@ int main(int argc, char **argv) {
                  {"carry", case_carry}, {"cancel", case_cancel}, {"overlap", case_overlap}, {"scope", case_scope},
                  {"listener", case_listener}, {"listener-soft", case_listener_soft}, {"glyphs", case_glyphs},
                  {"glyphs-soft", case_glyphs_soft}, {"late", case_late}, {"sampled", case_sampled}, {"errors", case_errors},
-                 {"rects", case_rects}};
+                 {"rects", case_rects}, {"flicker", case_flicker}};
     size_t i;
 
     if (argc == 4 && (strcmp(argv[1], "streams") == 0 || strcmp(argv[1], "cuts") == 0)) {
@@ -2786,6 +2811,6 @@ int main(int argc, char **argv) {
         }
     }
     printf("usage: pc_gpuselect soft|no-vulkan|args|vulkan|switch|shadow|fallback|cannot|carry|cancel|overlap|scope|listener|listener-soft|glyphs|"
-           "glyphs-soft|late|sampled|errors|rects|streams FIRST COUNT|cuts FIRST COUNT\n");
+           "glyphs-soft|late|sampled|errors|rects|flicker|streams FIRST COUNT|cuts FIRST COUNT\n");
     return 2;
 }

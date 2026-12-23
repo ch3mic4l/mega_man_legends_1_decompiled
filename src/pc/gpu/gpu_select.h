@@ -57,6 +57,8 @@ typedef enum {
 int gpu_select_set_mode(GpuSelectMode mode, u32 every, char *why, size_t why_size);
 
 GpuSelectMode gpu_select_mode(void);
+/* Report the current mode immediately and each subsequent change, including fallback. */
+void gpu_select_on_mode(void (*changed)(GpuSelectMode));
 
 /* gpu_soft_reset, and the Vulkan GPU's reset when it runs */
 void gpu_select_reset(void);

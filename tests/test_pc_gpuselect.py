@@ -687,3 +687,8 @@ def test_the_rectangle_calls_refuse_what_is_not_in_the_vram(program):
 def test_the_rectangle_mutants_fail_without_a_driver(switch_mutant, name, line):
     p = run(switch_mutant(name), "rects", check=False)
     assert failed(p) and line in p.stdout, p.stdout + p.stderr
+
+
+@vulkan
+def test_flicker_follows_active_renderer_until_chosen(program):
+    run(program, "flicker")
