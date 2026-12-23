@@ -35,6 +35,13 @@ int gpu_vk_device_is_cpu(void);
 
 u32 gpu_vk_scale(void);
 
+/* Another scale while it runs (docs/design-2.0/scale-play.md): the images are made again at `scale`, or at the largest
+ * scale below it the device has memory for (gpu_vk_scale says which). What the game sees is kept: VRAM word for word
+ * (a picture drawn before the change shows as enlarged original pixels until it is drawn again), the drawing
+ * environment, a transfer half done. Call it between two frames. 0, or -1 with the reason when not even scale 1 could
+ * be made: the renderer has then failed (gpu_vk_error). */
+int gpu_vk_set_scale(u32 scale, char *err, size_t err_size);
+
 /* At scale > 1, opt into one 3D dither offset per original pixel (default off).
  * For native VRAM and 2D the command stream always decides. Applies to subsequent draws. */
 void gpu_vk_scaled_dither(int enabled);

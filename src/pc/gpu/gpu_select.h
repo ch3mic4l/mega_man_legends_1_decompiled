@@ -58,6 +58,19 @@ int gpu_select_set_mode(GpuSelectMode mode, u32 every, char *why, size_t why_siz
 
 GpuSelectMode gpu_select_mode(void);
 
+/* The scale the Vulkan GPU draws at (docs/design-2.0/scale-play.md): the 3D scene is drawn `scale` times as large in each
+ * direction; what the game reads, copies and gets back from this file stays the 1024 x 512 words of the original size. May be
+ * called at any point of the input; the callers use the edge between two frames. In GPU_SELECT_SOFT the number is kept for
+ * the next start of the Vulkan GPU. A device without the memory gets the largest scale below that it has room for:
+ * gpu_select_scale says which. Returns 0, or -1 with the reason: a number out of range, GPU_SELECT_SHADOW with a scale
+ * above 1 (it compares at the original size; nothing changes), or a Vulkan GPU that failed (the fallback of every failure
+ * has then been made). */
+#define GPU_SELECT_MAX_SCALE 8u
+int gpu_select_set_scale(u32 scale, char *why, size_t why_size);
+
+/* the scale in force: 1 unless the Vulkan GPU draws (GPU_SELECT_VULKAN) */
+u32 gpu_select_scale(void);
+
 /* gpu_soft_reset, and the Vulkan GPU's reset when it runs */
 void gpu_select_reset(void);
 
