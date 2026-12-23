@@ -1,0 +1,408 @@
+"""Tests for tools/docsplit.py, including planted faults and Contract Matrix (a)-(f)."""
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+
+import docsplit  # noqa: E402
+
+
+def _init_repo(tmp_path: Path, files: dict[str, str | bytes]) -> Path:
+    """Create a real git repo in tmp_path with FILES committed."""
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "config", "user.email", "test@example.com"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "config", "user.name", "Test"], cwd=tmp_path, check=True)
+    for rel, content in files.items():
+        p = tmp_path / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        if isinstance(content, bytes):
+            p.write_bytes(content)
+        else:
+            p.write_text(content, encoding="utf-8")
+    subprocess.run(["git", "add", "-A"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "commit", "-q", "-m", "init"], cwd=tmp_path, check=True)
+    return tmp_path
+
+
+SAMPLE_DOC = """\
+# Sample Guide
+
+Intro paragraph before any chapter. See [Beta](#beta-section) for details.
+
+## Alpha
+
+First plain sentence of Alpha. Second sentence here.
+
+### Sub Alpha
+
+Link to [Beta](#beta-section) and back to [Title](#sample-guide) and [self](#sub-alpha).
+
+```markdown
+## Fake Chapter Inside Backtick Fence
+[not a link](#broken-inside-fence)
+```
+
+~~~text
+## Fake Chapter Inside Tilde Fence
+~~~
+
+Inline code `[not a link](#broken-inline)` stays untouched.
+
+## Beta Section
+
+Beta body text here.
+
+### Shared Sub
+
+Unique detail in Beta.
+
+## Gamma (`build/pc/` & D9!)
+
+Gamma body text.
+
+### Shared Sub
+
+Ambiguous subheading also in Gamma.
+"""
+
+
+# --- Core rules & planted faults ---------------------------------------------------------------------------------------------
+
+def test_basic_plan_write_and_roundtrip_byte_for_byte(tmp_path):
+    repo = _init_repo(tmp_path, {"docs/guide.md": SAMPLE_DOC})
+    orig_bytes = (repo / "docs/guide.md").read_bytes()
+
+    # --plan prints targets and sizes without modifying disk.
+    rc = docsplit.main(["--plan", "--doc", "docs/guide.md", "--root", str(repo)])
+    assert rc == 0
+    assert not (repo / "docs/guide").exists()
+    assert (repo / "docs/guide.md").read_bytes() == orig_bytes
+
+    # --write splits, writes index and chapters, and passes --check-links.
+    rc = docsplit.main(["--write", "--doc", "docs/guide.md", "--root", str(repo)])
+    assert rc == 0
+    assert (repo / "docs/guide/alpha.md").is_file()
+    assert (repo / "docs/guide/beta-section.md").is_file()
+    assert (repo / "docs/guide/gamma-build-pc-d9.md").is_file()
+    # Fenced ## lines were NOT turned into chapters.
+    assert sorted(p.name for p in (repo / "docs/guide").iterdir()) == [
+        "alpha.md", "beta-section.md", "gamma-build-pc-d9.md",
+    ]
+    index_txt = (repo / "docs/guide.md").read_text(encoding="utf-8")
+    assert docsplit.SPLIT_MARKER_PREFIX in index_txt
+    assert "[Alpha](guide/alpha.md) — First plain sentence of Alpha." in index_txt
+    assert "[Beta](guide/beta-section.md#beta-section)" in index_txt
+
+    # Internal links inside chapters were rewritten accurately.
+    alpha_txt = (repo / "docs/guide/alpha.md").read_text(encoding="utf-8")
+    assert "[Beta](beta-section.md#beta-section)" in alpha_txt
+    assert "[Title](../guide.md#sample-guide)" in alpha_txt
+    assert "[self](#sub-alpha)" in alpha_txt
+    assert "[not a link](#broken-inside-fence)" in alpha_txt
+    assert "`[not a link](#broken-inline)`" in alpha_txt
+
+    assert docsplit.main(["--check-links", "--doc", "docs/guide.md", "--root", str(repo)]) == 0
+
+
+def test_planted_fault_roundtrip_detects_single_byte_corruption(tmp_path):
+    repo = _init_repo(tmp_path, {"docs/guide.md": SAMPLE_DOC})
+    plan = docsplit.build_plan(repo, "docs/guide.md", "docs/guide")
+    orig_bytes = (repo / "docs/guide.md").read_bytes()
+
+    # Clean plan passes round-trip verifier.
+    docsplit.verify_roundtrip(orig_bytes, plan.preamble_out, plan.chapters_out, plan.internal_rewrites)
+
+    # Planted fault 1: drop one line/character in chapter 1.
+    bad_chapters = list(plan.chapters_out)
+    bad_chapters[1] = bad_chapters[1].replace("Beta body text here.", "Beta body text her.")
+    with pytest.raises(docsplit.DocSplitVerifyError, match="byte mismatch"):
+        docsplit.verify_roundtrip(orig_bytes, plan.preamble_out, bad_chapters, plan.internal_rewrites)
+
+    # Planted fault 2: tamper with a rewrite span's old_text to a non-anchor string.
+    bad_span = docsplit.RewriteSpan(owner=0, start=0, end=5, old_text="## Al", new_text="## Al")
+    with pytest.raises(docsplit.DocSplitVerifyError, match="non-anchor rewrite"):
+        docsplit.verify_roundtrip(orig_bytes, plan.preamble_out, plan.chapters_out, [bad_span])
+
+
+def test_duplicate_headings_and_odd_characters(tmp_path):
+    doc = (
+        "# Title\n\n"
+        "## Setup\n\nFirst setup.\n\n"
+        "## Setup\n\nSecond setup.\n\n"
+        "## Setup 2\n\nThird heading colliding with suffix.\n\n"
+        "## ???\n\nOdd punctuation only.\n\n"
+        "## !!!\n\nSecond odd punctuation only.\n"
+    )
+    repo = _init_repo(tmp_path, {"docs/d.md": doc})
+    plan = docsplit.build_plan(repo, "docs/d.md", "docs/d")
+    slugs = [ch.slug for ch in plan.chapters]
+    assert slugs == ["setup", "setup-2", "setup-2-2", "chapter", "chapter-2"]
+    assert len(set(slugs)) == len(slugs)
+    for s in slugs:
+        assert docsplit.SLUG_RE.fullmatch(s)
+
+
+def test_oversized_chapter_reported_not_cut_with_boundary_fault(tmp_path):
+    # Chapter 1 is exactly at the limit; Chapter 2 is 1 byte over.
+    body_small = "## Small\n\n" + "a" * 90 + "\n"  # 101 bytes
+    body_big = "## Big\n\n" + "b" * 94 + "\n"      # 103 bytes
+    doc = "# T\n\n" + body_small + body_big
+    repo = _init_repo(tmp_path, {"docs/d.md": doc})
+
+    limit = len(body_small.encode("utf-8"))
+    plan = docsplit.build_plan(repo, "docs/d.md", "docs/d", max_chapter_bytes=limit)
+    assert [ch.slug for ch in plan.oversized] == ["big"]
+    # Oversized chapter is NOT cut by guess: full bytes preserved.
+    assert plan.chapters_out[1] == body_big
+    rendered = docsplit.format_plan(plan)
+    assert "OVER-200KB: docs/d/big.md" in rendered
+    assert "OVER-200KB: docs/d/small.md" not in rendered
+
+
+def test_external_links_quoted_headings_and_never_rewrite(tmp_path):
+    files = {
+        "docs/pc-port.md": SAMPLE_DOC,
+        "docs/other.md": (
+            "See [Alpha](pc-port.md#sub-alpha) and [Beta](pc-port.md#beta-section).\n"
+            "Also [pc-port.md](pc-port.md), \"Beta Section\".\n"
+            "Plain mention: docs/pc-port.md.\n"
+            "Ambiguous subheading: docs/pc-port.md, \"Shared Sub\".\n"
+            "Unmatched quote: docs/pc-port.md, \"No Such Heading\".\n"
+            "Preamble anchor: [Top](pc-port.md#sample-guide).\n"
+        ),
+        "docs/sub/nested.md": "Nested [link](../pc-port.md#beta-section).\n",
+        "src/foo.c": '/* docs/pc-port.md, "Alpha" */\n',
+        "Makefile": '@echo "see docs/pc-port.md, \\"Gamma (`build/pc/` & D9!)\\""\n',
+        "config/a.yaml": '# `docs/pc-port.md`, "Sub Alpha"\n',
+        "CLAUDE.md": 'Read `docs/pc-port.md` ("Beta Section").\n',
+        ".claude/note.md": 'See docs/pc-port.md#alpha.\n',
+        # Protected paths (must NEVER be rewritten):
+        "docs/claims.md": '| lane | docs/pc-port.md, "Alpha" and docs/pc-port.md#beta-section | live |\n',
+        "docs/claims-archive.md": '| lane | docs/pc-port.md, "Alpha" | released |\n',
+        "handoffs/HANDOFF-1.md": 'See docs/pc-port.md#beta-section and docs/pc-port.md, "Alpha".\n',
+        ".team/task-report.md": 'See docs/pc-port.md#beta-section and docs/pc-port.md, "Alpha".\n',
+    }
+    repo = _init_repo(tmp_path, files)
+    rc = docsplit.main(["--write", "--doc", "docs/pc-port.md", "--root", str(repo)])
+    assert rc == 0
+
+    other = (repo / "docs/other.md").read_text(encoding="utf-8")
+    assert "[Alpha](pc-port/alpha.md#sub-alpha)" in other
+    assert "[Beta](pc-port/beta-section.md#beta-section)" in other
+    assert '[pc-port.md](pc-port/beta-section.md), "Beta Section"' in other
+    assert "Plain mention: docs/pc-port.md." in other
+    assert 'Ambiguous subheading: docs/pc-port.md, "Shared Sub".' in other
+    assert 'Unmatched quote: docs/pc-port.md, "No Such Heading".' in other
+    assert "[Top](pc-port.md#sample-guide)" in other
+
+    assert "../pc-port/beta-section.md#beta-section" in (repo / "docs/sub/nested.md").read_text(encoding="utf-8")
+    assert 'docs/pc-port/alpha.md, "Alpha"' in (repo / "src/foo.c").read_text(encoding="utf-8")
+    assert 'docs/pc-port/gamma-build-pc-d9.md, \\"Gamma' in (repo / "Makefile").read_text(encoding="utf-8")
+    assert '`docs/pc-port/alpha.md`, "Sub Alpha"' in (repo / "config/a.yaml").read_text(encoding="utf-8")
+    assert '`docs/pc-port/beta-section.md` ("Beta Section")' in (repo / "CLAUDE.md").read_text(encoding="utf-8")
+    assert "docs/pc-port/alpha.md#alpha" in (repo / ".claude/note.md").read_text(encoding="utf-8")
+
+    # Protected files are byte-for-byte untouched.
+    for protected in ("docs/claims.md", "docs/claims-archive.md", "handoffs/HANDOFF-1.md", ".team/task-report.md"):
+        assert (repo / protected).read_text(encoding="utf-8") == files[protected]
+
+    assert docsplit.main(["--check-links", "--doc", "docs/pc-port.md", "--root", str(repo)]) == 0
+
+
+def test_planted_fault_unresolved_internal_and_external_anchors_refuse_write(tmp_path):
+    # Internal broken anchor
+    bad_internal = "# T\n\n## A\n\nSee [broken](#no-such-anchor).\n"
+    r1 = _init_repo(tmp_path / "r1", {"docs/d.md": bad_internal})
+    assert docsplit.main(["--write", "--doc", "docs/d.md", "--root", str(r1)]) == 1
+    assert not (r1 / "docs/d").exists()
+    assert (r1 / "docs/d.md").read_text(encoding="utf-8") == bad_internal
+
+    # External broken anchor
+    r2 = _init_repo(tmp_path / "r2", {
+        "docs/d.md": "# T\n\n## A\n\nBody.\n",
+        "docs/ref.md": "See [bad](d.md#missing-anchor).\n",
+    })
+    assert docsplit.main(["--write", "--doc", "docs/d.md", "--root", str(r2)]) == 1
+    assert not (r2 / "docs/d").exists()
+
+
+def test_planted_fault_check_links_catches_every_breakage(tmp_path):
+    repo = _init_repo(tmp_path, {
+        "docs/d.md": SAMPLE_DOC,
+        "docs/ref.md": "See [Beta](d.md#beta-section).\n",
+    })
+    assert docsplit.main(["--write", "--doc", "docs/d.md", "--root", str(repo)]) == 0
+    assert docsplit.check_links(repo, "docs/d.md", "docs/d") == []
+
+    # Fault 1: broken anchor in external tracked file
+    ref_p = repo / "docs/ref.md"
+    saved_ref = ref_p.read_text(encoding="utf-8")
+    ref_p.write_text("See [Beta](d/beta-section.md#wrong-anchor).\n", encoding="utf-8")
+    findings = docsplit.check_links(repo, "docs/d.md", "docs/d")
+    assert any("BROKEN_ANCHOR" in f and "docs/ref.md" in f for f in findings)
+    ref_p.write_text(saved_ref, encoding="utf-8")
+
+    # Fault 2: stray unindexed chapter file
+    stray = repo / "docs/d/stray.md"
+    stray.write_text("## Stray\n\nNot indexed.\n", encoding="utf-8")
+    findings = docsplit.check_links(repo, "docs/d.md", "docs/d")
+    assert any("UNINDEXED" in f and "stray.md" in f for f in findings)
+    stray.unlink()
+
+    # Fault 3: missing chapter file
+    beta_p = repo / "docs/d/beta-section.md"
+    saved_beta = beta_p.read_text(encoding="utf-8")
+    beta_p.unlink()
+    findings = docsplit.check_links(repo, "docs/d.md", "docs/d")
+    assert any("BROKEN_LINK" in f and "beta-section.md" in f for f in findings)
+    beta_p.write_text(saved_beta, encoding="utf-8")
+
+
+# --- Contract Matrix (a)-(f) -------------------------------------------------------------------------------------------------
+
+def test_contract_a_identity(tmp_path):
+    """(a) Changing any input (doc path, out_dir, max_chapter_bytes, doc content, tracked ref) changes the plan."""
+    repo = _init_repo(tmp_path, {
+        "docs/a.md": "# A\n\n## One\n\nBody one.\n",
+        "docs/b.md": "# B\n\n## Two\n\nBody two.\n",
+        "docs/ref.md": "See [One](a.md#one).\n",
+    })
+    p0 = docsplit.build_plan(repo, "docs/a.md", "docs/a", max_chapter_bytes=200 * 1024)
+    p_doc = docsplit.build_plan(repo, "docs/b.md", "docs/b", max_chapter_bytes=200 * 1024)
+    p_out = docsplit.build_plan(repo, "docs/a.md", "docs/a-alt", max_chapter_bytes=200 * 1024)
+    p_lim = docsplit.build_plan(repo, "docs/a.md", "docs/a", max_chapter_bytes=5)
+
+    assert p0.doc_sha256 != p_doc.doc_sha256
+    assert p0.out_dir != p_out.out_dir and p0.index_text != p_out.index_text
+    assert len(p0.oversized) == 0 and len(p_lim.oversized) == 1
+
+    # Changing doc content changes doc_sha256
+    (repo / "docs/a.md").write_text("# A\n\n## One\n\nBody one edited.\n", encoding="utf-8")
+    p_edit = docsplit.build_plan(repo, "docs/a.md", "docs/a", max_chapter_bytes=200 * 1024)
+    assert p_edit.doc_sha256 != p0.doc_sha256
+
+    # Changing tracked file content changes external_rewrites
+    (repo / "docs/ref.md").write_text("No link anymore.\n", encoding="utf-8")
+    p_ref = docsplit.build_plan(repo, "docs/a.md", "docs/a", max_chapter_bytes=200 * 1024)
+    assert "docs/ref.md" in p0.external_rewrites and "docs/ref.md" not in p_ref.external_rewrites
+
+
+def test_contract_b_fail_closed(tmp_path):
+    """(b) Every error, unknown, or partial state fails closed (non-zero, nothing written)."""
+    # Missing doc
+    r1 = _init_repo(tmp_path / "r1", {"README.md": "hi\n"})
+    assert docsplit.main(["--plan", "--doc", "docs/missing.md", "--root", str(r1)]) == 2
+
+    # Symlink doc
+    r2 = _init_repo(tmp_path / "r2", {"docs/real.md": "# T\n\n## A\n\nx\n"})
+    os.symlink(r2 / "docs/real.md", r2 / "docs/link.md")
+    assert docsplit.main(["--plan", "--doc", "docs/link.md", "--root", str(r2)]) == 2
+
+    # Binary NUL bytes
+    r3 = _init_repo(tmp_path / "r3", {"docs/bin.md": b"# T\n\n## A\n\n\x00bad\n"})
+    assert docsplit.main(["--plan", "--doc", "docs/bin.md", "--root", str(r3)]) == 2
+
+    # Invalid UTF-8
+    r4 = _init_repo(tmp_path / "r4", {"docs/utf.md": b"# T\n\n## A\n\n\xff\xfe\n"})
+    assert docsplit.main(["--plan", "--doc", "docs/utf.md", "--root", str(r4)]) == 2
+
+    # No ## chapters
+    r5 = _init_repo(tmp_path / "r5", {"docs/noch.md": "# Only title\n\nNo chapters.\n"})
+    assert docsplit.main(["--plan", "--doc", "docs/noch.md", "--root", str(r5)]) == 2
+
+    # Already split
+    r6 = _init_repo(tmp_path / "r6", {"docs/d.md": "# T\n\n## A\n\nBody.\n"})
+    assert docsplit.main(["--write", "--doc", "docs/d.md", "--root", str(r6)]) == 0
+    assert docsplit.main(["--write", "--doc", "docs/d.md", "--root", str(r6)]) == 2
+
+    # Non-empty out_dir
+    r7 = _init_repo(tmp_path / "r7", {"docs/d.md": "# T\n\n## A\n\nBody.\n", "docs/d/existing.md": "old\n"})
+    assert docsplit.main(["--write", "--doc", "docs/d.md", "--root", str(r7)]) == 2
+
+    # Path traversal outside repo root
+    assert docsplit.main(["--plan", "--doc", "../outside.md", "--root", str(r1)]) == 2
+
+
+def test_contract_c_exit_status(tmp_path, monkeypatch):
+    """(c) Non-zero exit from git child processes fails closed, never treated as empty."""
+    # Non-git directory causes `git ls-files` to exit 128 -> DocSplitError / exit 2.
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs/d.md").write_text("# T\n\n## A\n\nBody.\n", encoding="utf-8")
+    assert docsplit.main(["--plan", "--doc", "docs/d.md", "--root", str(tmp_path)]) == 2
+
+    # Failing `git rev-parse --show-toplevel` when --root is omitted.
+    def fake_run(*args, **kwargs):
+        return subprocess.CompletedProcess(args[0], returncode=128, stdout="", stderr="fatal: not a git repo")
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    with pytest.raises(docsplit.DocSplitError, match="exit 128"):
+        docsplit.resolve_root(None)
+
+
+def test_contract_d_oracle(tmp_path):
+    """(d) Verifiers use independent oracles: corrupting checked output is caught."""
+    repo = _init_repo(tmp_path, {"docs/d.md": "# T\n\n## A\n\nLine 1.\nLine 2.\n"})
+    orig = (repo / "docs/d.md").read_bytes()
+    plan = docsplit.build_plan(repo, "docs/d.md", "docs/d")
+
+    # Corrupt chapter output: even though it is valid Markdown, it disagrees with original_bytes oracle.
+    corrupted = (plan.chapters_out[0].replace("Line 2.\n", ""),)
+    with pytest.raises(docsplit.DocSplitVerifyError):
+        docsplit.verify_roundtrip(orig, plan.preamble_out, corrupted, plan.internal_rewrites)
+
+
+def test_contract_e_foreign_syntax(tmp_path):
+    """(e) CommonMark fences, ATX headings, inline links, and quoted refs: accepted and refused forms."""
+    # Accepted: 3-space indented fence, trailing ### on ATX heading, backtick-in-info NOT a fence.
+    doc = (
+        "# Title #\n\n"
+        "## Real One ##\n\n"
+        "   ```\n"
+        "## Not a chapter (3-space fence)\n"
+        "   ```\n\n"
+        "```info`with`backtick\n"
+        "## Real Two\n\n"
+        "    ```\n"
+        "## Real Three\n"
+    )
+    repo = _init_repo(tmp_path / "ok", {"docs/d.md": doc})
+    plan = docsplit.build_plan(repo, "docs/d.md", "docs/d")
+    assert [ch.heading for ch in plan.chapters] == ["Real One", "Real Two", "Real Three"]
+
+    # Refused: unclosed fence (and mismatched closer ~~~ for ``` fence).
+    bad_fence = "# T\n\n## A\n\n```\ninside\n~~~\nstill inside\n"
+    repo_bad = _init_repo(tmp_path / "bad", {"docs/d.md": bad_fence})
+    with pytest.raises(docsplit.DocSplitError, match="unclosed code fence"):
+        docsplit.build_plan(repo_bad, "docs/d.md", "docs/d")
+
+
+def test_contract_f_input_states(tmp_path):
+    """(f) Closed list of input states: invalid modes, non-positive limits, out_dir file/symlink, unsplit check-links."""
+    repo = _init_repo(tmp_path, {"docs/d.md": "# T\n\n## A\n\nBody.\n"})
+
+    # Mutually exclusive / missing CLI mode -> argparse SystemExit(2)
+    with pytest.raises(SystemExit) as exc:
+        docsplit.main(["--doc", "docs/d.md", "--root", str(repo)])
+    assert exc.value.code == 2
+
+    # Non-positive max-chapter-bytes -> exit 2
+    assert docsplit.main(["--plan", "--doc", "docs/d.md", "--root", str(repo), "--max-chapter-bytes", "0"]) == 2
+
+    # --check-links on an unsplit document -> exit 1 (UNSPLIT)
+    assert docsplit.main(["--check-links", "--doc", "docs/d.md", "--root", str(repo)]) == 1
+
+    # out_dir is a regular file -> exit 2
+    (repo / "docs/d").write_text("not a dir\n", encoding="utf-8")
+    assert docsplit.main(["--write", "--doc", "docs/d.md", "--root", str(repo)]) == 2
+    (repo / "docs/d").unlink()
+
+    # out_dir is an empty directory -> accepted
+    (repo / "docs/d").mkdir()
+    assert docsplit.main(["--write", "--doc", "docs/d.md", "--root", str(repo)]) == 0
