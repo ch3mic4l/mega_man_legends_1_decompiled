@@ -38,6 +38,7 @@ static int foe_id = -1;
 extern void (*foe_solid_observer)(u32, u32, s32);
 extern void (*foe_map_observer)(u8 *);
 extern void (*foe_steer_observer)(const void *);
+int pc_aim_in_play(void);
 
 /* What ends a shot, told by the game's own code as it happens: the shot's record keeps neither. */
 static int foe_shot(const u8 *rec) {
@@ -188,6 +189,7 @@ void foe_watch(void) {
         }
         if (pass >= begin) {
             int shown = foe_mark(&x, &y);
+            fprintf(stderr, "PLAY %u %d\n", pass, pc_aim_in_play());
             fprintf(stderr, "MARK %u %d %d %d %.1f %u %u %.0f %.0f %.0f\n", pass, shown, shown ? x : 0, shown ? y : 0, us, sphere_count,
                     solid_count, foe_world[0], foe_world[1], foe_world[2]);
             no_targets = 1;
@@ -308,6 +310,7 @@ void pc_input_pass(void) {
         whole = NULL;
         return;
     }""")
+    base.patch(aim, "int pc_aim_on(void) {", "int pc_aim_in_play(void);\nint pc_aim_in_play(void) {\n    return in_play;\n}\n\nint pc_aim_on(void) {")
     base.patch(sight, "world[i] = point[i];", "foe_world[i] = world[i] = point[i];")
     base.patch(main, "    pc_crosshair_capture();", "    extern void foe_watch(void);\n    foe_watch();")
     # without DRAW nothing of the sight runs at all, neither the copies nor the trace
@@ -474,7 +477,7 @@ def table(lines, tag):
 
 def launches(lines):
     """Every shot the game launched: the mark and view of its launch pass, its real end, and what was there."""
-    marks, walls, views = table(lines, "MARK"), table(lines, "WALL"), table(lines, "VIEW")
+    marks, walls, views, play = (table(lines, tag) for tag in ("MARK", "WALL", "VIEW", "PLAY"))
     foes, sparks = table(lines, "FOE"), table(lines, "SPARK")
     live = {}
     for t, rows in table(lines, "SHOT").items():
@@ -526,7 +529,7 @@ def launches(lines):
         spark = math.dist(mark, base.project(view, left[0])) if mark else None
         flight = [tuple(live[u, k][1:4]) for u in range(t, end + 1)]
         balls = [[tuple(map(int, r[1:])) for r in selfs.get(u, []) if int(r[0]) == ident] for u in range(t, end + 1)]
-        out.append(dict(view=view, balls=balls, way=ways.get((t + 1, k)), aims=[aims.get((u, k)) for u in range(t + 1, end)], foes=[foes.get(u, []) for u in range(t, end + 1)], rest=all(sorted(f for f in foes.get(u, []) if f[0] == near[1][0]) ==
+        out.append(dict(play=play[t][0][0] == "1", view=view, balls=balls, way=ways.get((t + 1, k)), aims=[aims.get((u, k)) for u in range(t + 1, end)], foes=[foes.get(u, []) for u in range(t, end + 1)], rest=all(sorted(f for f in foes.get(u, []) if f[0] == near[1][0]) ==
                                                          sorted(f for f in foes.get(t, []) if f[0] == near[1][0])
                                                          for u in range(t, end + 1)) if near else None,
                         flight=flight, sight=[tuple(map(int, at.split(","))) for at in paths[t][0]], near=foes.get(t, []), trace=tuple(map(int, marks[t][0][6:9])), left=left[0] if left else None, spark=spark, t=t, k=k, passes=end - t, end=(x, y, z), struck=struck, solid=solid, on_map=on_map, sub=sub, drift=drift, truth=truth, mark=mark, wall=wall,
@@ -614,15 +617,16 @@ def contact(shot):
 
 
 def bend(way, to, turn):
-    """The direction `way` turned towards `to`, by `turn` radians at most (Math_steer_direction)."""
+    """The direction `way` turned towards `to` (Math_steer_direction): onto it within `turn` radians, else by an angle whose tangent is
+    tan(turn) * sin(the angle between them), for the game does not normalise its cross products. Wide off the target it turns less."""
     n = math.hypot(*to)
     to = [v / n for v in to]
     dot = min(1, max(-1, sum(a * b for a, b in zip(way, to))))
     if dot >= math.cos(turn):
         return to
-    across = [b - dot * a for a, b in zip(way, to)]
-    n = math.hypot(*across)
-    return [a * math.cos(turn) + c / n * math.sin(turn) for a, c in zip(way, across)]
+    out = [a * math.cos(turn) + (b - dot * a) * math.sin(turn) for a, b in zip(way, to)]
+    n = math.hypot(*out)
+    return [v / n for v in out]
 
 
 def steered(shot, slot, homes, steps):
@@ -719,7 +723,12 @@ def expected(shot, want, slot):
 def judge(lines, want, kinds, least, slot):
     """The case's shots, all within the limit. The game's records say what ended a shot: a sphere's mark, an object's contact or neither.
     The mark is measured against `expected`. Returns (shots, worst, worst to the real end at a foe that moved, its number)."""
-    shots = launches(lines)
+    every = launches(lines)
+    # A scene took the pad from him between the press and the launch (Player_step_input did not run): nobody aims and no mark is drawn.
+    shots = [s for s in every if s["play"]]
+    marked = [s["t"] for s in every if not s["play"] and s["mark"] is not None]
+    if marked:
+        raise ValueError(f"a mark in a scene at {marked}")
     if want == "sphere":
         mine = [s for s in shots if s["struck"] and s["foe"] and int(s["foe"][1]) in kinds]
     elif want == "solid":
@@ -989,12 +998,20 @@ def moved_homes(lines):
     return out
 
 
+def hide(lines):
+    """The same log without a mark in any pass."""
+    return [" ".join([*x.split()[:2], "0", "0", "0", *x.split()[5:]]) if x.startswith("MARK ") else x for x in lines]
+
+
 def judge_faults(lines, want, kinds, least, slot):
     """A passing case's log, broken in one way each."""
     last = max(i for i, x in enumerate(lines) if x.startswith("SPARK "))
     shift = [" ".join([*x.split()[:3], str(int(x.split()[3]) + 5), *x.split()[4:]]) if x.startswith("MARK ") else x for x in lines]
     count = sum(x.startswith("STATE ") for x in lines)
     return [("too few shots", lambda: judge(lines, want, kinds, 1000, slot)),
+            ("no mark at a shot in play", lambda: judge(hide(lines), want, kinds, 1, slot)),
+            ("a mark in a scene", lambda: judge([x[:-1] + "0" if x.startswith("PLAY ") else x for x in lines], want, kinds, 1, slot)),
+            ("only shots in scenes", lambda: judge([x[:-1] + "0" if x.startswith("PLAY ") else x for x in hide(lines)], want, kinds, 1, slot)),
             ("another foe's kind", lambda: judge(lines, "sphere", (0xFFFF,), 1, slot)),
             ("a shot without its end", lambda: judge(lines[:last] + lines[last + 1:], want, kinds, least, slot)),
             ("a pass without its state", lambda: states([x for x in lines if not x.startswith("STATE 700 ")], count)),
@@ -1048,13 +1065,15 @@ def verdict(part=1, parts=1):
                 raise ValueError(f"no run: {lines!r}"[:600])
             count, worst, moving, moved = judge(lines, want, kinds, least, slot)
             passed[place, slot, want] = lines, kinds, least
+            scene = sum(not s["play"] for s in launches(lines))
             print(f"case {name}: {count} shots, max {worst:.3f} px" +
-                  (f"; {moved} at a foe that moved in the flight, there up to {moving:.1f} px from the real end" if moved and moving is not None else ""))
+                  (f"; {moved} at a foe that moved in the flight, there up to {moving:.1f} px from the real end" if moved and moving is not None else "") +
+                  (f"; {scene} launched in a scene, unmarked, left out" if scene else ""))
         except (ValueError, KeyError, ZeroDivisionError) as exc:
             print(f"case {name}: FAIL {exc!r}"[:1500])
             if not isinstance(lines, Exception):
                 for line in lines:   # the log is gone with the job: the measured part of it
-                    if re.match(r"(MARK|WALL|VIEW|SHOT|WAY|AIMS|FOE|SELF|SPARK|SOLIDHIT|MAPHIT|LOOK|PATH) ", line):
+                    if re.match(r"(MARK|PLAY|WALL|VIEW|SHOT|WAY|AIMS|FOE|SELF|SPARK|SOLIDHIT|MAPHIT|LOOK|PATH) ", line):
                         print("FAILLOG", line)
             bad.append(name)
     passes = {}
