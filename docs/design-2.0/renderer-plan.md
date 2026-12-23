@@ -267,12 +267,14 @@ instead of each pixel, a box instead of the pixels drawn, a write made when the 
 The list of every such place, collected by one rule that a test applies to the tree (`tests/test_sink_wiring.py`,
 `test_every_place_that_decides_by_a_box_a_count_or_a_late_write_is_listed`): every function of `gpu_select.c` whose body
 names a `Box`, a `Span` or a `Patch`, a `TOL_*` number, `PATCHES`, a `JOURNAL_*` number, `s.every`, `j_big`,
-`patch_lost`, `patches_late`, `pixels_carried` or `pixels_stray`. The rule gives 28 functions. "Exact" means the
+`patch_lost`, `patches_late`, `pixels_carried`, `pixels_stray` or `ends_unread`. The rule gives 29 functions. The test's reader
+knows file scope by the braces, not by the column a line starts in, and fails (`unparsed`) on anything there that it
+cannot name (m7-sinkmerge20afix3). "Exact" means the
 decision is the one the pixels (or the input's order) give; anything else says why no wrong pixel is called fine by it.
 
 | Function | Decides by | Exact, or why it is safe |
 |---|---|---|
-| `span_add` | the union of the boxes of a call's commands | safe: it only makes the compared box larger; a pixel that differs outside it is found at the next compared frame (`compare_carried`: stray, no verdict) |
+| `span_add` | the union of the boxes of a call's commands | safe: it only makes the compared box larger; a pixel that differs outside it is found when its compared frame ends (`frame_end`: stray, no verdict) |
 | `span_rect` | a fill's, copy's or upload's rectangle; one that wraps is the whole VRAM | exact for a rectangle, a superset for a wrap |
 | `span_clip` | the vertices' box, moved by the offset, cut to the drawing area | safe: a superset of what the software GPU draws (it draws no pixel outside it), used only to bound what is read |
 | `command_span` | the three above, per command | as above |
@@ -285,16 +287,17 @@ decision is the one the pixels (or the input's order) give; anything else says w
 | `journal_start`, `journal_add`, `vulkan_call` | a count: the journal's size (`j_big`) | exact: a full journal has the picture read back and starts again; a call larger than the journal has it read back right after the call; no input is lost (cases `streams`, `cuts`) |
 | `journal_patch` | a count: the room kept for a call's patches (4,096 words) | exact while it fits (the button pictures: 184 words a call). The stated limit above: a larger write is not journalled and the picture is read back after the call, so only a failure inside that very call loses it |
 | `journal_replay` | the place (`at`) of each patch in its call | exact |
-| `fall_back`, `gpu_select_set_mode` | they clear the patches and the counts | exact: nothing is pending between two calls |
+| `fall_back`, `gpu_select_set_mode` | they clear the patches and the counts | exact: nothing is pending between two calls. A failure that ends shadow mode in a compared frame counts that frame as `ends_unread` (its leftover was never asked): no verdict |
 | `judge`, `box_get` | the box, as the part of the software VRAM to draw in and put back | exact: the polygon draws nowhere else |
 | `tex_step`, `row_outside` | the numbers of the tolerance (`TOL_*`) | the reference test's rule and numbers (`vkcmp.c`): each differing pixel near or far, then the share; `tests/test_sink_wiring.py` holds the two files' numbers equal |
 | `compare` | the box of the call; whether the call can be judged | safe: outside the box see `span_add`; a call that cannot be judged has its differing pixels counted as not judged (no verdict) |
-| `compare_carried` | a count of pixels that differ at the start of a compared frame, then put right | after a compared frame: stray, no verdict. After frames that were not compared: `carried`, printed and not part of the verdict. That is the sampling `shadow:N` asks for: only every N-th frame is judged, and the line says so; `shadow:1` judges every frame |
+| `compare_carried` | a count of pixels that differ between two calls, over the whole VRAM, then put right | where a compared frame ends: stray, no verdict. At the start of a compared frame behind frames that were not compared: `carried`, printed and not part of the verdict. That is the sampling `shadow:N` asks for: only every N-th frame is judged, and the line says so; `shadow:1` judges every frame |
+| `frame_end` | where a compared frame ends: its GP1(05h) word, a change of mode, the report when no frame boundary follows | exact: the leftover is asked before a frame that is not compared can add to it, so under `shadow:N` a stray pixel is never called carried (cases `sampled` at 4 and 15). A picture that cannot be read there is counted (`ends_unread`): no verdict |
 | `call_span` | the class of a call is its first drawing command's | safe: with more than one drawing command a differing pixel of an interpolated class is not judged, and any differing pixel of an exact class fails its row |
 | `vk_feed` | the union of the upload rectangles completed in a call, compared when the call is over | exact: both copies are compared at the same moment, the end of the call (before, an upload was compared in the middle of the call against the software picture at its end) |
 | `shadow_call` | a fill and a copy count their whole rectangle as touched | safe: `touched` only feeds the share of interpolated rows; these rows are exact |
-| `gpu_select_gp1` | `s.every`: which frames are compared | the sampling, as `compare_carried` |
-| `gpu_select_report` | the counts, into one verdict | `inside` only when no row is outside and nothing was left unjudged, stray or late |
+| `gpu_select_gp1` | `s.every`: which frames are compared | the sampling, as `compare_carried`; the frame that ends is asked first (`frame_end`) |
+| `gpu_select_report` | the counts, into one verdict | `inside` only when no row is outside and nothing was left unjudged, stray, late or unread; it ends the compared frame under way first (`frame_end`) |
 
 ### One state (m7-vksink20afix1)
 
@@ -335,7 +338,10 @@ the call into the journal, and uploads through the switch instead of the Vulkan 
 ### Shadow mode
 
 `--renderer shadow:N` compares every N-th frame (default 30). At the start of a compared frame the whole VRAMs are
-compared: what the frames in between left different is counted as "carried" and put right. Then, after each call that
+compared: what the frames in between left different is counted as "carried" and put right. Where a compared frame ends
+(the next frame's start, a change of mode, the report) they are compared again: what differs then lies outside every
+compared call, was judged by nobody and is counted as stray (m7-sinkmerge20afix3: asked there and not at the next
+compared frame, which under N > 1 could not tell it from carried pixels). In between, after each call that
 draws (one ordering-table packet, or one library call), the box of that call is read from both VRAMs. The pixels the
 software GPU changed are the "touched" ones; the pixels that differ are charged to the call's GP0 code; and the Vulkan
 VRAM's box is set to the software result, so a difference is charged once. The first difference of a run is printed at
@@ -361,12 +367,13 @@ What the comparison cannot judge is never called fine. It is counted, printed as
     gpu_select: shadow: not judged: N differing pixels of interpolated polygons, in calls that cannot be drawn again one command at a time: <codes>
     gpu_select: shadow: not judged: N pixels differing outside every compared call
     gpu_select: shadow: not judged: N writes of a listener reached the Vulkan copy late
+    gpu_select: shadow: not judged: N compared frames ended with the Vulkan picture unreadable
 
 The first: a call that holds more than the one polygon (a second drawing command, an upload), a call a listener wrote
 pixels in, or any call while the flicker recorder holds the software GPU's paint history (the redrawing would enter it);
-the row ends in `NOT JUDGED`. The second: pixels found different at the start of a compared frame that follows a compared
-frame. Pixels left by frames that were not compared are counted apart (`carried`) and are not part of the verdict:
-`shadow:N` judges every N-th frame.
+the row ends in `NOT JUDGED`. The second: pixels found different where a compared frame ends. The fourth: the Vulkan
+picture could not be read there, or a failure ended shadow mode in a compared frame. Pixels left by frames that were not
+compared are counted apart (`carried`) and are not part of the verdict: `shadow:N` judges every N-th frame.
 The three kinds V4 to V6 brought have rows of their own (`... under dithering`, `... under a texture window`, lines) and
 one line each after the table, so that a run says whether each kind came at all:
 

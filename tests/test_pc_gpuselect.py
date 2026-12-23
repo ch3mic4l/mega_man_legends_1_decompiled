@@ -120,6 +120,56 @@ SWITCH_MUTANTS = {
                            "            s.watch(GPU_WRITE, x, y, b.x + b.w - x, b.y + b.h - y);"),
     # finding 3: in shadow mode a listener's write during a call reached the Vulkan copy when the call was over
     "patches-at-the-end": ("            b->at = gpu_soft_gp0_at();", "            b->at = ~0u;"),
+    # ---- the faults of the m7-sinkmerge20afix2 r1 review (m7-sinkmerge20afix3) ----
+    # finding 1, the old behaviour: what a compared frame left over is asked at the START of the next compared frame, where under
+    # shadow:N (N > 1) the frame before is never a compared one, so it is always called carried
+    "leftovers-asked-at-the-next-compared-frame": (
+        "            (void)frame_end();\n            if (failed()) {\n                return;\n            }\n"
+        "            s.comparing = s.stats.frames % s.every == 0;\n            if (s.comparing) {\n"
+        "                s.stats.frames_compared++;\n"
+        "                if (!was) {     /* behind a compared frame the two are equal already (frame_end) */\n"
+        "                    (void)compare_carried(0);\n                }\n",
+        "            s.comparing = s.stats.frames % s.every == 0;\n            if (s.comparing) {\n"
+        "                s.stats.frames_compared++;\n                (void)compare_carried(was);\n"),
+    # ... the report does not ask for the last compared frame; a change of mode does not ask
+    "report-does-not-end-the-frame": ("        if (frame_end()) {      /* the frame goes on being compared;", "        if (1) {      /*"),
+    "mode-change-does-not-end-the-frame": ("    (void)frame_end();  /* leaving shadow mode in a compared frame:", "    /*"),
+    # ... a carried pixel is called stray (the loosened side: the sampling must stay what it was)
+    "carried-called-stray": ("        if (was) {\n            s.stats.pixels_stray += n;", "        if (was >= 0) {\n            s.stats.pixels_stray += n;"),
+    # ... a compared frame whose end cannot be read, or that a failure cuts short, is called fine
+    "unread-end-not-counted": ("        if (!ok) {\n            s.stats.ends_unread++;\n        }", "        if (!ok) {\n        }"),
+    "cut-short-not-counted": ("        s.stats.ends_unread++;\n        s.comparing = 0;\n    }\n    s.mode = GPU_SELECT_SOFT;",
+                              "        s.comparing = 0;\n    }\n    s.mode = GPU_SELECT_SOFT;"),
+    # finding 3: watch_exact without its handling of the picture that cannot be read
+    "unreadable-picture-not-reported": (
+        "        s.watch(GPU_WRITE, x, y, b->x + b->w - x, b->y + b->h - y);\n        return;",
+        "        (void)x;\n        (void)y;\n        return;"),
+    # the other error branches of the listeners' calls, each without its handling
+    "write-between-calls-does-not-meet-the-failure-vulkan": (
+        "            if (s.j_big) {\n                (void)gpu_select_vram();\n            }\n            (void)failed();",
+        "            if (s.j_big) {\n                (void)gpu_select_vram();\n            }"),
+    "write-between-calls-does-not-meet-the-failure-shadow": (
+        "            (void)vkback_write(x, y, w, h, in);\n            if (!s.in_call) {\n                (void)failed();\n            }",
+        "            (void)vkback_write(x, y, w, h, in);"),
+    "failed-read-in-a-call-answers-yes": ("        return vkback_read(x, y, w, h, out);", "        (void)vkback_read(x, y, w, h, out);\n        return 1;"),
+    "shadow-call-does-not-meet-the-failure": (
+        "    s.in_call = 0;\n    (void)failed();\n    return executed;\n}\n\n/* one GP0 call in GPU_SELECT_VULKAN",
+        "    s.in_call = 0;\n    return executed;\n}\n\n/* one GP0 call in GPU_SELECT_VULKAN"),
+    "lost-write-not-counted": ("        (void)vkback_write(0, 0, VW, VH, gpu_soft_vram());\n        late++;",
+                               "        (void)vkback_write(0, 0, VW, VH, gpu_soft_vram());"),
+    "lost-write-not-written": ("        (void)vkback_write(0, 0, VW, VH, gpu_soft_vram());\n        late++;", "        late++;"),
+    "big-write-in-a-call-not-read-back": (
+        "    if (s.j_big) {\n        s.mirror_fresh = 0;\n        (void)gpu_select_vram();\n    }\n    (void)failed();\n    return executed;",
+        "    (void)failed();\n    return executed;"),
+    "big-write-between-calls-not-read-back": (
+        "            if (s.j_big) {\n                (void)gpu_select_vram();\n            }\n            (void)failed();",
+        "            (void)failed();"),
+    "read-outside-the-vram-taken": (
+        "x + w > VW || y + h > VH) {\n        return 0;\n    }\n    if (s.mode == GPU_SELECT_VULKAN && s.in_call) {",
+        "x + w > VW + 1u || y + h > VH) {\n        return 0;\n    }\n    if (s.mode == GPU_SELECT_VULKAN && s.in_call) {"),
+    "write-outside-the-vram-taken": (
+        "x + w > VW || y + h > VH) {\n        return 0;\n    }\n    if (s.mode != GPU_SELECT_VULKAN) {\n        gpu_soft_write_vram",
+        "x + w > VW + 1u || y + h > VH) {\n        return 0;\n    }\n    if (s.mode != GPU_SELECT_VULKAN) {\n        gpu_soft_write_vram"),
 }
 
 
@@ -440,4 +490,133 @@ def test_button_pictures_in_every_mode_across_layout_renderer_and_failure(progra
 ])
 def test_the_button_picture_mutants_fail(switch_mutant, name, line):
     p = run(switch_mutant(name), "glyphs", check=False)
+    assert failed(p) and line in p.stdout, p.stdout + p.stderr
+
+
+# ---- m7-sinkmerge20afix3: a sampled shadow run, and the error branches of the listeners' calls ---------------------------------
+
+STRAY = "gpu_select: shadow: not judged: 1 pixels differing outside every compared call"
+UNREAD = "gpu_select: shadow: not judged: 1 compared frames ended with the Vulkan picture unreadable"
+NO_VERDICT = "gpu_select: shadow: no verdict: pixels were not judged"
+INSIDE = "gpu_select: shadow: inside the tolerance"
+
+
+def carried(lines):
+    """The count of carried pixels on the report's summary line."""
+    line = [ln for ln in lines if ln.startswith("gpu_select: shadow: frames compared=")]
+    assert len(line) == 1, lines
+    return int(re.search(r"carried in from frames not compared: (\d+) pixels$", line[0]).group(1)), line[0]
+
+
+@vulkan
+def test_a_sampled_shadow_run_judges_what_a_compared_frame_leaves_when_that_frame_ends(program):
+    """The m7-sinkmerge20afix2 r1 review, finding 1: under shadow:4 and shadow:15 the review's pixel (900, 500), left by a compared
+    frame outside its compared calls and untouched through the frames in between, is `not judged` and the run has no verdict; so
+    is one in the last compared frame, with no frame boundary behind it, and one in a frame in which shadow mode is left. A pixel
+    left by a frame that is not compared is still carried, and the verdict stands."""
+    p = run(program, "sampled")
+    out = p.stdout
+    for every in (4, 15):
+        part = reports(out, f"gpuselect: sampled stray every {every}")
+        assert STRAY in part and part[-1] == NO_VERDICT, part
+        n, line = carried(part)
+        assert n == 0 and f"frames compared=2 (every {every})" in line, line
+    for title in ("last", "last, asked again", "left"):
+        part = reports(out, f"gpuselect: sampled {title} every 4")
+        assert STRAY in part and part[-1] == NO_VERDICT and carried(part)[0] == 0, part
+    part = reports(out, "gpuselect: sampled carried every 4")
+    assert part[-1] == INSIDE and carried(part)[0] == 1 and not any("not judged" in ln for ln in part), part
+    part = reports(out, "gpuselect: sampled both every 4")
+    assert STRAY in part and part[-1] == NO_VERDICT and carried(part)[0] == 1, part
+    # a compared frame that could not be read to its end, or that the failure cut short: no verdict
+    for title in ("unread", "cut short"):
+        part = reports(out, f"gpuselect: sampled {title} every 4")
+        assert UNREAD in part and part[-1] == NO_VERDICT, part
+    # the failure in a frame that is not compared: the compared frame before it keeps its verdict, the fallback is on the first line
+    part = reports(out, "gpuselect: sampled failed outside every 4")
+    assert part[-1] == INSIDE and " fallbacks=1" in part[0] and not any("not judged" in ln for ln in part), part
+    assert vulkan_lines(p) == [FALLBACK] * 2, p.stderr
+
+
+@vulkan
+@pytest.mark.parametrize("name,line", [
+    ("leftovers-asked-at-the-next-compared-frame", "FAIL a pixel left by a compared frame is stray when that frame ends"),
+    ("stray-called-carried", "FAIL a pixel left by a compared frame is stray when that frame ends"),
+    ("report-does-not-end-the-frame", "FAIL a stray pixel in the last compared frame: the report's answer"),
+    ("carried-called-stray", "FAIL a pixel left by a frame that is not compared is carried"),
+    ("mode-change-does-not-end-the-frame", "FAIL a stray pixel is counted when shadow mode is left in a compared frame"),
+    ("unread-end-not-counted", "FAIL a compared frame whose end cannot be read: the report's answer"),
+    ("cut-short-not-counted", "FAIL a failure that ends shadow mode in a compared frame is counted"),
+])
+def test_the_mutants_of_the_sampled_run_fail_at_their_control(switch_mutant, name, line):
+    """The planted faults: the first is the code the review read (the leftover asked at the next compared frame); the others each
+    take one of this task's checks out, or turn the sampling's own rule round."""
+    p = run(switch_mutant(name), "sampled", check=False)
+    assert failed(p) and line in p.stdout, p.stdout + p.stderr
+
+
+@vulkan
+def test_the_old_code_calls_the_reviews_pixel_carried_and_the_run_fine(switch_mutant):
+    """What the review described, seen: with the leftover asked at the next compared frame the interval-4 run of the pixel would
+    have ended `inside` with one carried pixel. (The mutant stops at the first control, so its own report is not printed: the
+    statistics line of the failing check is the evidence, and the real run's report above the difference.)"""
+    p = run(switch_mutant("leftovers-asked-at-the-next-compared-frame"), "sampled", check=False)
+    assert failed(p) and "st.pixels_stray == 1" in p.stdout and "sampled stray every 4" not in p.stdout, p.stdout
+
+
+@vulkan
+def test_the_error_branches_of_the_listeners_calls(program):
+    """Each error branch run once (tests/pc_gpuselect.c, case `errors`): eight failures, each one line and the original renderer."""
+    p = run(program, "errors")
+    assert vulkan_lines(p) == [FALLBACK] * 8, p.stderr
+    flood = reports(p.stdout, "gpuselect: errors flood")
+    assert "gpu_select: shadow: not judged: 1 writes of a listener reached the Vulkan copy late" in flood and flood[-1] == NO_VERDICT, flood
+
+
+@vulkan
+@pytest.mark.parametrize("name,line", [
+    ("unreadable-picture-not-reported", "FAIL after a triangle beside the font page that could not be read"),
+    ("write-between-calls-does-not-meet-the-failure-vulkan", "FAIL a listener's write between two calls meets the failure (Vulkan mode)"),
+    ("write-between-calls-does-not-meet-the-failure-shadow", "FAIL a listener's write between two calls meets the failure (shadow mode)"),
+    ("failed-read-in-a-call-answers-yes", "FAIL a read inside a call is refused when the Vulkan picture cannot be read"),
+    ("shadow-call-does-not-meet-the-failure", "FAIL shadow mode ends after a call in which the Vulkan GPU failed"),
+    ("lost-write-not-counted", "FAIL the write that did not fit the list is counted as late"),
+    ("lost-write-not-written", "FAIL every write of the listener is on the Vulkan copy after the call"),
+    ("big-write-in-a-call-not-read-back", "FAIL the software GPU after a failure behind a write in a call that did not fit the journal"),
+    ("big-write-between-calls-not-read-back",
+     "FAIL the software GPU after a failure behind a write between two calls that did not fit the journal"),
+])
+def test_the_mutants_without_an_error_branch_fail_at_its_control(switch_mutant, name, line):
+    p = run(switch_mutant(name), "errors", check=False)
+    assert failed(p) and line in p.stdout, p.stdout + p.stderr
+
+
+@vulkan
+def test_the_unreadable_picture_mutant_also_fails_at_the_triangle_into_the_page(switch_mutant, tmp_path):
+    """The second control of watch_exact's branch by itself: with the first one (the triangle beside the page) taken out of the
+    test program, the mutant fails at the triangle that draws into the page."""
+    source = (ROOT / "tests/pc_gpuselect.c").read_text()
+    first = '    equal_vram(want, "after a triangle beside the font page that could not be read: the font\'s own cells, the rest as the original");\n'
+    assert source.count(first) == 1
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests/pc_gpuselect.c").write_text(source.replace(first, "").replace('#include "../src/', f'#include "{ROOT}/src/'))
+    mutant_c = switch_mutant("unreadable-picture-not-reported").parent / "gpu_select.c"
+    out = tmp_path / "pc_gpuselect_second"
+    b = subprocess.run(["gcc", "-std=gnu17", "-O1", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-DNON_MATCHING", "-funsigned-char", "-no-pie",
+                        "-ffunction-sections", "-fdata-sections", "-Wl,--gc-sections", "-Iinclude", "-Isrc/pc/runtime", "-Isrc/pc/gpu",
+                        str(tmp_path / "tests/pc_gpuselect.c"), str(mutant_c), str(LIB), "-lm", "-o", str(out)], cwd=ROOT, capture_output=True, text=True)
+    assert b.returncode == 0, b.stderr
+    p = run(out, "errors", check=False)
+    assert failed(p) and "FAIL after a triangle into the font page that could not be read" in p.stdout, p.stdout + p.stderr
+
+
+def test_the_rectangle_calls_refuse_what_is_not_in_the_vram(program):
+    p = run(program, "rects")
+    assert "ulkan" not in p.stderr, p.stderr
+
+
+@pytest.mark.parametrize("name,line", [("read-outside-the-vram-taken", "FAIL a read outside the VRAM is refused"),
+                                       ("write-outside-the-vram-taken", "FAIL a write outside the VRAM is refused")])
+def test_the_rectangle_mutants_fail_without_a_driver(switch_mutant, name, line):
+    p = run(switch_mutant(name), "rects", check=False)
     assert failed(p) and line in p.stdout, p.stdout + p.stderr

@@ -988,6 +988,9 @@ static void fall_back(void) {
     fprintf(stderr, "pc_game: Vulkan stopped: %s; using the original renderer\n", why != NULL ? why : "unknown failure");
     if (s.mode == GPU_SELECT_VULKAN) {
         journal_replay();
+    } else if (s.comparing) {       /* a compared frame cut short: what it left over was never asked (frame_end) */
+        s.stats.ends_unread++;
+        s.comparing = 0;
     }
     s.mode = GPU_SELECT_SOFT;
     s.xfer_left = 0;
@@ -1280,16 +1283,19 @@ static void compare(const Box *box, u32 cmd, int scope, const u16 *before, const
     (void)vkback_write(box->x, box->y, box->w, box->h, buf_a);
 }
 
-/* The start of a compared frame: whatever differs now was left by no compared call. After frames that were not compared (`was` 0)
- * that is what those frames left: counted apart as carried, and put right. After a compared frame it is a difference outside
- * every compared call's box (a pixel drawn beside its command's box, a call that held nothing to compare): nobody judged it, so it
- * is counted as stray and the report gives no verdict. */
-static void compare_carried(int was) {
+/* The whole Vulkan VRAM against the software VRAM, between two calls: whatever differs now was left by no compared call, and is
+ * put right. `was` 1: a compared frame was under way and ends here (the GP1(05h) word behind it, a change of mode, or the report when no frame
+ * boundary follows): a difference outside every compared call's box (a pixel drawn beside its command's box, a call that held
+ * nothing to compare). Nobody judged it, so it is counted as stray and the report gives no verdict. It is asked there, before a
+ * frame that is not compared can add pixels of its own to it: under `shadow:N` with N > 1 the next compared frame could no longer
+ * tell the two apart. `was` 0, at the start of a compared frame behind frames that were not compared: what those frames left,
+ * counted apart as carried. Returns 0 if the Vulkan VRAM could not be read: nothing is known then, nothing counted here. */
+static int compare_carried(int was) {
     const u16 *soft = gpu_soft_vram();
     u32 i, n = 0;
 
     if (!vkback_read(0, 0, VW, VH, buf_a)) {
-        return;
+        return 0;
     }
     for (i = 0; i < VRAM_PIXELS; i++) {
         n += buf_a[i] != soft[i];
@@ -1302,6 +1308,23 @@ static void compare_carried(int was) {
         }
         (void)vkback_write(0, 0, VW, VH, soft);
     }
+    return 1;
+}
+
+/* shadow mode: the compared frame under way ends here (see compare_carried). If the Vulkan VRAM cannot be read now, what the frame
+ * left over is not known: counted (ends_unread), the report gives no verdict, and 0 is returned. A failure that ends shadow mode
+ * in a compared frame counts the same way (fall_back). */
+static int frame_end(void) {
+    int ok = 1;
+
+    if (s.mode == GPU_SELECT_SHADOW && s.comparing) {
+        ok = compare_carried(1);
+        if (!ok) {
+            s.stats.ends_unread++;
+        }
+        s.comparing = 0;
+    }
+    return ok;
 }
 
 /* ---- the Vulkan side of one GP0 call --------------------------------------------------------------------------------------- */
@@ -1603,10 +1626,16 @@ void gpu_select_gp1(u32 word) {
         if (s.mode == GPU_SELECT_SHADOW) {
             int was = s.comparing;
 
+            (void)frame_end();
+            if (failed()) {
+                return;
+            }
             s.comparing = s.stats.frames % s.every == 0;
             if (s.comparing) {
                 s.stats.frames_compared++;
-                compare_carried(was);
+                if (!was) {     /* behind a compared frame the two are equal already (frame_end) */
+                    (void)compare_carried(0);
+                }
             }
         }
     }
@@ -1701,6 +1730,7 @@ int gpu_select_set_mode(GpuSelectMode mode, u32 every, char *why, size_t why_siz
         snprintf(why, why_size, "a recorder of the original renderer's pixels is running");
         return -1;
     }
+    (void)frame_end();  /* leaving shadow mode in a compared frame: its leftover pixels are judged before they are carried away */
     if (mode == GPU_SELECT_SOFT) {
         if (s.mode == GPU_SELECT_VULKAN) {
             (void)gpu_select_vram();
@@ -1847,6 +1877,13 @@ u32 gpu_select_report(FILE *out) {
 
     outside[0] = '\0';
     unjudged[0] = '\0';
+    if (!s.in_call) {       /* the last compared frame has no frame boundary behind it: what it left over is judged here */
+        int comparing = s.comparing;
+
+        if (frame_end()) {      /* the frame goes on being compared; one that could not be read is over for the comparison */
+            s.comparing = comparing;
+        }
+    }
     fprintf(out, "gpu_select: renderer=%s%s%s%s frames=%u commands=%u fallbacks=%u\n",
             s.mode == GPU_SELECT_SOFT ? "original" : s.mode == GPU_SELECT_VULKAN ? "vulkan" : "shadow", s.vk_started ? " (" : "",
             s.vk_started ? vkback_device() : "", s.vk_started ? ")" : "", s.stats.frames, s.stats.commands, s.stats.fallbacks);
@@ -1888,6 +1925,7 @@ u32 gpu_select_report(FILE *out) {
     s.stats.rows_unjudged = open;
     open += s.stats.pixels_stray != 0;
     open += s.stats.patches_late != 0;
+    open += s.stats.ends_unread != 0;
     if (s.stats.frames_compared != 0 || open != 0) {
         fprintf(out, "gpu_select: shadow: frames compared=%u (every %u), calls compared=%u; charged to a class: %u calls, %u pixels "
                 "differing; carried in from frames not compared: %u pixels\n", s.stats.frames_compared, s.every,
@@ -1902,6 +1940,10 @@ u32 gpu_select_report(FILE *out) {
         }
         if (s.stats.patches_late != 0) {
             fprintf(out, "gpu_select: shadow: not judged: %u writes of a listener reached the Vulkan copy late\n", s.stats.patches_late);
+        }
+        if (s.stats.ends_unread != 0) {
+            fprintf(out, "gpu_select: shadow: not judged: %u compared frames ended with the Vulkan picture unreadable\n",
+                    s.stats.ends_unread);
         }
         if (bad != 0) {
             fprintf(out, "gpu_select: shadow: outside the tolerance: %s\n", outside);

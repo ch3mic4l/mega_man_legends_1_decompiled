@@ -209,31 +209,121 @@ def test_the_census_of_drawing_sites_sees_a_call_past_the_switch(tmp_path):
 
 # ---- m7-sinkmerge20afix2: where the switch decides by a box, a count or a late write --------------------------------------------
 
-COARSE_RE = re.compile(r"\b(Box|Span|Patch)\b|TOL_|PATCHES|JOURNAL_|s\.every|patches_late|patch_lost|pixels_carried|pixels_stray|j_big")
+COARSE_RE = re.compile(r"\b(Box|Span|Patch)\b|TOL_|PATCHES|JOURNAL_|s\.every|patches_late|patch_lost|pixels_carried|pixels_stray|"
+                       r"ends_unread|j_big")
 DEFINITION_RE = re.compile(r"^(?:static )?[A-Za-z_][A-Za-z0-9_ ]*[ *]([a-z_0-9]+)\([^;]*$")
 
+# The rule's reader (m7-sinkmerge20afix3: the m7-sinkmerge20afix2 r1 review planted an indented function and the reader, which
+# knew file scope by column 0, passed over it). File scope is now where no brace is open, counted over the text with its comments,
+# string and character literals and preprocessor lines blanked; indentation and line breaks mean nothing. Everything at file scope
+# must be one of:
+#   a function: `TYPE WORDS name(PARAMETERS) {`, the head ending in its one parenthesis, no parenthesis inside it;
+#   a type: `[typedef|static|const] struct|enum|union [TAG] { ... } [DECLARATORS];`;
+#   data with an initializer: `... = { ... };`;
+#   a statement without a brace, ending in `;`: a typedef, a prototype (the function's head), a variable (`TYPE WORDS name[N] [= ...]`).
+# Anything else is `unparsed` and fails with its line: a head with an attribute's parentheses in it, a function made by a macro, a
+# function that returns a function pointer, parameter declarations between the head and the brace, a brace that is never closed or
+# never opened, a comment or literal that does not end. A definition the reader does not know could hold a decision nobody listed.
+WORD = r"[A-Za-z_]\w*"
+HEAD_RE = re.compile(rf"^(?:{WORD}[\s*]+)+({WORD})\s*\([^()]*\)$")
+TYPE_RE = re.compile(rf"^(?:(?:typedef|static|const)\s+)*(?:struct|enum|union)(?:\s+{WORD})?$")
+VARIABLE_RE = re.compile(rf"^(?:{WORD}[\s*]+)+{WORD}\s*(?:\[[^\[\]]*\]\s*)*(?:=[^=].*)?$", re.S)
+TAIL_RE = re.compile(r"^[\w\s*,\[\]]*$")
 
-# What the rule's reader accepts at file scope (a line whose first character is not white space, `#`, `/`, `*` or `}`): a function's
-# definition (its first line, the return type and the name on it); a declaration or statement that ends in `;`, with or without a
-# comment after it; the opening line of a struct, enum or table (it ends in `{` and holds no parenthesis). Any other line is
-# `unparsed` and fails: a definition the reader does not know could hold a decision nobody listed.
-FILE_SCOPE_RE = re.compile(r"^[^\s#/*}]")
-STATEMENT_RE = re.compile(r";\s*(/\*.*\*/)?$")
+
+def unparsed(source, at, why):
+    number = source.count("\n", 0, at) + 1
+    return AssertionError(f"unparsed: line {number}: {why}: {source.splitlines()[number - 1] if source else ''}")
+
+
+def blanked(source):
+    """`source` with every comment, string and character literal and preprocessor line (with its continuation lines) turned into
+    spaces: the same length, the same line breaks."""
+    out, i, n = list(source), 0, len(source)
+    while i < n:
+        if source.startswith("/*", i):
+            j = source.find("*/", i + 2)
+            if j < 0:
+                raise unparsed(source, i, "a comment that does not end")
+            j += 2
+        elif source.startswith("//", i):
+            j = source.find("\n", i)
+            j = n if j < 0 else j
+        elif source[i] in "\"'":
+            j = i + 1
+            while j < n and source[j] != source[i]:
+                if source[j] == "\n":
+                    raise unparsed(source, i, "a literal that does not end")
+                j += 2 if source[j] == "\\" else 1
+            if j >= n:
+                raise unparsed(source, i, "a literal that does not end")
+            j += 1
+        else:
+            i += 1
+            continue
+        for k in range(i, j):
+            if out[k] != "\n":
+                out[k] = " "
+        i = j
+    lines, more = "".join(out).split("\n"), False
+    for k, line in enumerate(lines):
+        if more or line.lstrip().startswith("#"):
+            more = line.rstrip().endswith("\\")
+            lines[k] = " " * len(line)
+    return "\n".join(lines)
+
+
+def closing(text, source, at):
+    """The index of the brace that closes the one at `at`."""
+    depth = 0
+    for i in range(at, len(text)):
+        depth += (text[i] == "{") - (text[i] == "}")
+        if depth == 0:
+            return i
+    raise unparsed(source, at, "a brace that is never closed")
+
+
+def file_scope_functions(source):
+    """Every function defined in a C file, in order: (name, the text from its head to its closing brace, as written). Fails
+    (`unparsed`) on anything at file scope that is none of the forms above."""
+    text, found, i, n = blanked(source), [], 0, len(source)
+    while i < n:
+        if text[i].isspace():
+            i += 1
+            continue
+        j = i
+        while j < n and text[j] not in ";{}":
+            j += 1
+        head = text[i:j].strip()
+        if j >= n:
+            raise unparsed(source, i, "the file ends inside a declaration")
+        if text[j] == "}":
+            raise unparsed(source, j, "a closing brace at file scope")
+        if text[j] == ";":
+            if head and not (head.startswith("typedef ") or HEAD_RE.match(head) or VARIABLE_RE.match(head)):
+                raise unparsed(source, i, "not a typedef, a prototype or a variable")
+            i = j + 1
+            continue
+        end = closing(text, source, j)
+        m = HEAD_RE.match(head)
+        if m and "=" not in head and not head.startswith("typedef "):
+            found.append((m.group(1), source[i:end + 1]))
+            i = end + 1
+            continue
+        if not (TYPE_RE.match(head) or (head.count("=") == 1 and head.endswith("="))):
+            raise unparsed(source, i, "a block that is not a function's, a type's or an initializer's" if head else "a block without a head")
+        semi = text.find(";", end)
+        if semi < 0 or not TAIL_RE.match(text[end + 1:semi]) or (not TYPE_RE.match(head) and text[end + 1:semi].strip()):
+            raise unparsed(source, end, "what follows the closing brace of a type or an initializer")
+        i = semi + 1
+    return found
 
 
 def coarse_functions(source):
-    """The functions of a C file (definitions at column 0, closed by `}` at column 0) whose body holds a word of COARSE_RE, in
-    order. A file-scope line of no known form raises (`unparsed`): it is never passed over."""
-    found, name = [], None
-    for number, line in enumerate(source.splitlines(), 1):
-        m = DEFINITION_RE.match(line)
-        if m and not line.startswith(("typedef", "#")):
-            name = m.group(1)
-        elif line == "}":
-            name = None
-        elif FILE_SCOPE_RE.match(line) and not STATEMENT_RE.search(line) and not (line.endswith("{") and "(" not in line):
-            raise AssertionError(f"unparsed: line {number}: {line}")
-        if name is not None and COARSE_RE.search(line) and name not in found:
+    """The functions of a C file whose text (from the head to the closing brace) holds a word of COARSE_RE, in order."""
+    found = []
+    for name, body in file_scope_functions(source):
+        if COARSE_RE.search(body) and name not in found:
             found.append(name)
     return found
 
@@ -252,7 +342,17 @@ def test_every_place_that_decides_by_a_box_a_count_or_a_late_write_is_listed():
     plan = text("docs/design-2.0/renderer-plan.md")
     listed = listed_functions(plan)
     assert sorted(found) == sorted(listed) and len(listed) == len(set(listed))
-    assert len(found) == 28 and "The rule gives 28 functions." in plan
+    assert len(found) == 29 and "The rule gives 29 functions." in plan
+
+
+def test_the_reader_finds_the_functions_a_second_rule_finds():
+    """The reader against a rule that shares nothing with it: the lines of the file that begin a definition at column 0 (the
+    pattern the reader used before), and a count made by hand (`grep -c` with that pattern at m7-sinkmerge20afix3: 71). A function
+    the two do not agree on, in either direction, fails here."""
+    source = text("src/pc/gpu/gpu_select.c")
+    by_line = [m.group(1) for m in map(DEFINITION_RE.match, source.splitlines()) if m]
+    by_brace = [name for name, _ in file_scope_functions(source)]
+    assert by_brace == by_line and len(by_brace) == len(set(by_brace)) == 71
 
 
 def test_the_list_of_coarse_decisions_sees_a_new_one():
@@ -264,29 +364,68 @@ def test_the_list_of_coarse_decisions_sees_a_new_one():
     assert "sext11" not in found and "env_step" not in found
 
 
+# the m7-sinkmerge20afix2 r1 review's function, as it wrote it: every line indented
+INDENTED = " static int new_guess(void) {\n    Box b = {0};\n    return b.w != 0;\n }\n"
+
+
+def test_the_list_of_coarse_decisions_sees_an_indented_one():
+    """The review's planted fault in the whole source: found, and the census is no longer the plan's list."""
+    source = text("src/pc/gpu/gpu_select.c") + INDENTED
+    found = coarse_functions(source)
+    listed = listed_functions(text("docs/design-2.0/renderer-plan.md"))
+    assert found[-1] == "new_guess" and found[:-1] == coarse_functions(text("src/pc/gpu/gpu_select.c"))
+    assert sorted(found) != sorted(listed) and len(found) == 30
+    # the second rule (column 0) does not see it: the two rules disagree, which test_the_reader_finds_... refuses
+    assert "new_guess" not in [m.group(1) for m in map(DEFINITION_RE.match, source.splitlines()) if m]
+
+
+BODY = " {\n    Box b;\n\n    return b.w != 0;\n}\n"
+
+
 @pytest.mark.parametrize("form,want", [
-    ("static int one_line(const u32 *w) {\n    Box b;\n\n    return b.w != 0;\n}\n", ["one_line"]),
-    ("static int two_lines(const u32 *w, u32 count,\n                     u32 *out) {\n    Box b;\n\n    return b.w != 0;\n}\n", ["two_lines"]),
+    ("static int one_line(const u32 *w)" + BODY, ["one_line"]),
+    ("static int two_lines(const u32 *w, u32 count,\n                     u32 *out)" + BODY, ["two_lines"]),
     ("static int brace_below(const u32 *w)\n{\n    Box b;\n\n    return b.w != 0;\n}\n", ["brace_below"]),
+    (INDENTED, ["new_guess"]),
+    ("\tstatic int with_tabs(void)\n\t{\n\t\tBox b = {0};\n\t\treturn b.w != 0;\n\t}\n", ["with_tabs"]),
+    ("static int\nown_line(const u32 *w)" + BODY, ["own_line"]),                             # the return type on its own line
+    ("static int Capital(const u32 *w)" + BODY, ["Capital"]),
+    ("static Box *pointer(void)" + BODY, ["pointer"]),
+    ("static int a(void) { return 0; } static int b(void) { Box x; return x.w != 0; }\n", ["b"]),      # two on one line
+    ("static int braces(void) {\n    const char *s = \"}\"; /* } */\n    char c = '}';\n    Box b;\n    return b.w != 0 && s && c;\n}\n", ["braces"]),
+    ("static int plain(void) {\n    return 0;\n}\n/* a Box */\n", []),
     ("static u16 store[4];          /* a Box (no decision: not in a function) */\nstatic int after(void);\n", []),
-    ("typedef struct {\n    Box box;\n} Holder;\n\nstatic struct {\n    Span span;\n} t;\n", []),
-    ("#define TOL_NEW 3u\n/* a Box */\n", []),
+    ("typedef struct {\n    Box box;\n} Holder;\n\nstatic struct {\n    Span span;\n} t;\n\nenum { PATCHES_A, PATCHES_B };\n", []),
+    ("#define TOL_NEW 3u\n#define LONG(x) \\\n    { Box x; }\n/* a Box */\n", []),
+    ("static int (*table[2])(const u32 *w) = {\n    0, 0\n};\nstatic const Box none = {0, 0, 0, 0};\n", []),     # data, not functions
 ])
 def test_the_reader_of_the_list_knows_each_file_scope_form(form, want):
-    """One case per accepted form: a definition on one line, one with its parameters on two, one with its brace below; a
-    declaration with a comment after it and a prototype; a struct's opening and closing lines; a preprocessor line and a comment."""
+    """One case per accepted form: a definition on one line, with its parameters on two, with its brace below, indented by
+    spaces (the review's) and by tabs, with the return type on a line of its own, with a capital in its name, returning a
+    pointer, two on one line, with braces inside a literal and a comment; a function that decides by nothing; a declaration with
+    a comment after it and a prototype; types; preprocessor lines (one continued) and a comment; data with an initializer."""
     assert coarse_functions(form) == want
+    # behind the real file too: the same functions more
+    real = coarse_functions(text("src/pc/gpu/gpu_select.c"))
+    assert coarse_functions(text("src/pc/gpu/gpu_select.c") + "\n" + form) == real + want
 
 
 @pytest.mark.parametrize("form", [
-    "static int\nown_line(const u32 *w) {\n    Box b;\n\n    return b.w != 0;\n}\n",       # the return type on its own line
-    "static int Capital(const u32 *w) {\n    Box b;\n\n    return b.w != 0;\n}\n",          # a name the pattern does not take
+    "static __attribute__((noinline)) int attribute_first(const u32 *w)" + BODY,          # an attribute before the name
+    "static int attribute_last(const u32 *w) __attribute__((unused))" + BODY,             # and behind the parameters
+    "static int old_style(w)\n    const u32 *w;\n{\n    Box b;\n\n    return b.w != 0;\n}\n",   # K&R: parameter declarations before the brace
     "MAKE_FUNCTION(guess)\n{\n    Box b;\n\n    return b.w != 0;\n}\n",                    # a definition made by a macro
-    "static int (*table[2])(const u32 *w) = {\n    0, 0\n};\n",                             # an opening line with a parenthesis
+    "DEFINE_GUESS(new_guess, Box);\n",                                                     # a whole function made by a macro
+    "static int (*returns_a_function(void))(int)" + BODY,                                  # a function that returns a function pointer
+    "static int takes_a_function(int (*fn)(int))" + BODY,                                  # a parenthesis inside the parameters
+    "static int never_closed(void) {\n    Box b;\n    return b.w != 0;\n",                 # a brace that is never closed
+    "}\n",                                                                                 # one that was never opened
+    "static int in_a_comment(void) {\n    Box b;\n    return b.w != 0;\n}\n/* no end\n",   # a comment that does not end
+    "static const char *s = \"no end;\nstatic int after_it(void)" + BODY,                  # a string that does not end
+    "static int tail(void)" + BODY + "static int half",                                    # the file ends inside a declaration
 ])
 def test_the_reader_of_the_list_fails_on_a_form_it_does_not_know(form):
-    """The planted faults of the reader: each holds a function (or a table) in a form outside the list above. Before
-    m7-sinkmerge20afix2's last commit the reader passed over the first three and the list stayed complete on paper."""
+    """The planted faults of the reader: each holds a function (or what could be one) in a form outside the list above."""
     with pytest.raises(AssertionError, match="unparsed: line "):
         coarse_functions(form)
     # at the end of the real file too
