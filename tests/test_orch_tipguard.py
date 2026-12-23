@@ -420,6 +420,8 @@ def test_a_commit_without_a_task_in_the_reviewed_range_goes_through(repo, tmp_pa
     late = commit(repo, "[pc] After the review", "late.c", "l\n")                     # the nearest that is still refused, at each end
     assert ask(repo, rows)[1] == [late]
     assert ask(repo, vouched(tmp_path, queue(), GOOD, c, late))[1] == [c]
+    only = vouched(tmp_path, queue(), GOOD, git(repo, "rev-parse", f"{a}~1"), a)      # a passing range that holds none of them
+    assert ask(repo, only)[1] == sorted([c, b, late])
 
 
 @pytest.mark.parametrize("end", ["a", "b"])
