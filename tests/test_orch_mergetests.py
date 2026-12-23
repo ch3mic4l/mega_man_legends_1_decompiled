@@ -527,7 +527,7 @@ def test_progress_parsing():
 # 400 runs beside CPU hogs overran the 30 s ceiling, MJS 261218-011509-af6f4e). Here the C-level handler also writes a byte to a
 # non-blocking wakeup pipe (signal.set_wakeup_fd), installed before the child reports `up`, and the child blocks in select() on that
 # pipe: a SIGINT that arrives before select() leaves its byte in the pipe, so select() returns at once. The ceiling is the select()
-# timeout: the child then leaves NO_SIGINT in its marks file, which the test compares with the exit status, so the failure says it.
+# timeout: the child then leaves NO_SIGINT in its marks file, and `assert_ended` puts the file's whole text in the failure.
 # The parent reads `up` with a 30 s ceiling (select, then readline).
 ARM = "import os, select\n_r, _w = os.pipe()\nos.set_blocking(_w, False)\nsignal.set_wakeup_fd(_w)\n"
 NO_SIGINT = "no SIGINT came within {:g} s"
@@ -536,6 +536,12 @@ NO_SIGINT = "no SIGINT came within {:g} s"
 def wait_sigint(marks, limit=ready_clock.GUARD):
     """The child's wait, as source: MARKS says so when LIMIT runs out."""
     return f"if not select.select([_r], [], [], {limit})[0]:\n    open({str(marks)!r}, 'w').write({NO_SIGINT.format(limit)!r})\n    sys.exit(1)\n"
+
+
+def assert_ended(status, marks, want):
+    """Exit STATUS and the child's own words are WANT. The words stand in the message in full: pytest shortens the values it compares."""
+    said = marks.read_text() if marks.exists() else "(nothing)"
+    assert (status, said) == want, f"exit {status}, and the child wrote: {said}"
 
 
 def wait_up(p):
@@ -556,7 +562,7 @@ def test_mml_temp_forwards_sigint_with_the_grace(tmp_path):
                          stdout=subprocess.PIPE, text=True, env=env, start_new_session=True)
     assert wait_up(p) == "up"
     os.killpg(p.pid, __import__("signal").SIGINT)
-    assert (p.wait(timeout=2 * ready_clock.GUARD), marks.exists() and marks.read_text()) == (130, "done")       # a 5 s teardown: past the old fixed 4 s, inside the grace
+    assert_ended(p.wait(timeout=2 * ready_clock.GUARD), marks, (130, "done"))       # a 5 s teardown: past the old fixed 4 s, inside the grace
 
 
 # --- m7-orchtool1fix: node ids with spaces (review P2 #2), one supervisor for the pytest group (review P2 #3) ----------------------
@@ -661,7 +667,7 @@ def test_mml_temp_same_group_does_not_forward_a_second_sigint(tmp_path):
                          stdout=subprocess.PIPE, text=True, env=env, start_new_session=True)
     assert wait_up(p) == "up"
     os.killpg(p.pid, __import__("signal").SIGINT)
-    assert (p.wait(timeout=ready_clock.GUARD), marks.exists() and marks.read_text()) == (130, "1")
+    assert_ended(p.wait(timeout=ready_clock.GUARD), marks, (130, "1"))
 
 
 @pytest.mark.parametrize("test", [test_mml_temp_forwards_sigint_with_the_grace, test_mml_temp_same_group_does_not_forward_a_second_sigint])
@@ -676,7 +682,7 @@ def test_a_sigint_later_than_the_childs_ceiling_fails_in_its_words(tmp_path, mon
         monkeypatch.setattr(os, "killpg", lambda *a: None)              # nobody is left to send it to
         return up
     monkeypatch.setitem(globals(), "wait_up", late)
-    with pytest.raises(AssertionError, match=re.escape(NO_SIGINT.format(0.3))):
+    with pytest.raises(AssertionError, match="^exit 1, and the child wrote: " + re.escape(NO_SIGINT.format(0.3))):
         test(tmp_path)
 
 
