@@ -367,6 +367,12 @@ def test_outlier_rows():
         with pytest.raises(ValueError) as error:
             verify_outliers(runs, StringIO("".join(bad)))
         print(error.value)
+    for column in range(2, 20):
+        fields = lines[1].split()
+        fields[column] = "bad" if column == 19 else str(int(fields[column])+1)
+        with pytest.raises(ValueError, match="wrong ledger row") as fault:
+            verify_outliers(runs, StringIO(lines[0]+" ".join(fields)+"\n"+"".join(lines[2:])))
+        print("changed column", column, fault.value)
     assert stream.getvalue().splitlines()[1:] == [
         "wrap 2 3 2 0 1 5 5 1 0 0 0 0 0 0 0 -65535 0 0 wrap-only",
         "turn 2 3 2 0 1 5 5 0 0 0 97 0 0 0 0 0 0 0 turn",
@@ -450,3 +456,50 @@ def test_refresh_chain():
         with pytest.raises(ValueError) as fault:
             selected_entries(entries, missing)
         print(fault.value)
+
+
+def test_fall_edges():
+    from tools.pc.interp_census import void_fall
+
+    def drop(speed, count):
+        return trace("\n".join(f"N7 {i+1} 0 0 0 1 0 0 0 0 0 1 5 0 "
+                               f"{(i*speed+32768)%65536-32768} 0 0 0"
+                               for i in range(count+1)), count+1)
+    assert void_fall(drop(1025, 128))
+    for speed, count in [(1024, 128), (1025, 127), (-1025, 128)]:
+        with pytest.raises(AssertionError):
+            assert void_fall(drop(speed, count))
+        print("refused fall", speed, count)
+
+
+def test_joint_budget():
+    from tools.pc.interp_census import tightest
+    played = ({(25, 10): 999, (36, 13): 1}, 1000, 1000)
+    aim = ({(49, 11): 99, (49, 12): 1}, 100, 100)
+    assert tightest([played]) == (5, 10)
+    assert tightest([played, aim]) == (7, 11)
+    for hist, total, scale, wrong in [(*played, (6, 13)), (*aim, (7, 12))]:
+        with pytest.raises(AssertionError):
+            assert tightest([(hist, total, scale)]) == wrong
+        assert tightest([(hist, total-1, scale)]) == wrong
+        print("refused wider pair", wrong)
+    with pytest.raises(ValueError, match="empty limit"):
+        tightest([({}, 0, 100)])
+
+
+def test_refresh_values(tmp_path):
+    import gzip
+    from tools.pc.interp_census import refresh_rows
+    runs = {"aim": trace(ROW, 1)}
+    path = tmp_path / "aim.gz"
+    for text in ["", ROW, "junk\n", ROW.replace("-5", "-4")+"\n",
+                 ROW[:-3]+"1 0\n", ROW+"\n"+NEXT+"\n"]:
+        path.write_bytes(gzip.compress(text.encode()))
+        with pytest.raises(ValueError) as fault:
+            refresh_rows(runs, tmp_path, ["aim"])
+        print(fault.value)
+    with pytest.raises(ValueError, match="wrong refresh files"):
+        refresh_rows(runs, tmp_path, ["other"])
+    path.write_bytes(gzip.compress((ROW[:-3]+f"{1 << 46} 0\n").encode()))
+    refresh_rows(runs, tmp_path, ["aim"])
+    assert runs["aim"][0][7] == 1 << 46

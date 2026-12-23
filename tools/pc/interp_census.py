@@ -240,7 +240,95 @@ def decisions(rows, eye, angle, hooks):
             yield frame, "miss" if reason else "false"
 
 
+def void_fall(rows):
+    """Positive Y is down. Require at least two full halfword spans in 128 steps."""
+    streak = 0
+    for a, b in zip(rows, rows[1:]):
+        dy = (b[8][3] - a[8][3] + 32768) % 65536 - 32768
+        streak = streak + 1 if dy > 1024 else 0
+        if streak == 128:
+            return True
+    return False
+
+
+def rejected(counts, eye, angle):
+    return sum(n for (sq, turn_size), n in counts.items() if sq > eye*eye or turn_size > angle)
+
+
+def tightest(populations):
+    """Minimize integral eye first, then turn at that eye. Cuts consume no budget."""
+    if not populations or any(total <= 0 for _, total, _ in populations):
+        raise ValueError("empty limit population")
+
+    def fits(eye, angle):
+        return all(rejected(c, eye, angle)*scale <= total for c, total, scale in populations)
+
+    def first(hi, ok):
+        lo = -1
+        if not ok(hi):
+            raise ValueError("unreachable limit")
+        while hi - lo > 1:
+            mid = (hi+lo)//2
+            if ok(mid):
+                hi = mid
+            else:
+                lo = mid
+        return hi
+
+    eye = first(65536, lambda x: fits(x, 2048))
+    return eye, first(2048, lambda y: fits(eye, y))
+
+
+def limits(runs, falls):
+    hist = defaultdict(Counter)
+    totals = Counter()
+    per_run = {}
+    for name, rows in runs.items():
+        groups = ["fall" if name in falls else "played"]
+        if name not in falls and any(r[8][1] == 37 for r in rows):
+            groups.append("aim")
+            print("aim run", name)
+        if name == "mouse":
+            groups.append("mouse")
+        own = Counter()
+        total = 0
+        for frame, reason, (sq, yaw, pitch) in pairs(rows):
+            total += 1
+            if not reason:
+                own[sq, max(yaw, pitch)] += 1
+            if rows[frame-1][-1]:
+                totals["flick"] += 1
+                if not reason:
+                    hist["flick"][sq, max(yaw, pitch)] += 1
+        for group in groups:
+            totals[group] += total
+            hist[group].update(own)
+        if name not in falls:
+            per_run[name] = own
+    print("comparable", totals, "motion", {k: v.total() for k,v in hist.items()})
+    populations = [(hist[k], totals[k], 1000 if k == "played" else 100)
+                   for k in ("played", "aim", "mouse", "flick")]
+    for end in range(1, 5):
+        print("tightest", end, tightest(populations[:end]))
+    chosen = tightest(populations)
+    for eye, angle in [(e, a) for e in (64,128,256,512,1024) for a in (64,96,128,256)] + [
+            chosen, (chosen[0]-1, 2048), (chosen[0], chosen[1]-1)]:
+        print("limit", eye, angle, *(rejected(hist[k], eye, angle)
+                                     for k in ("played", "aim", "mouse", "flick", "fall")))
+    rates = []
+    for name, counts in per_run.items():
+        n = rejected(counts, *chosen)
+        rates.append((1800*n/len(runs[name]), name, n, len(runs[name])))
+    print("worst per minute", max(rates))
+    for name in ("mouse", "quick", "opening"):
+        print("selected", name, rejected(per_run[name], *chosen))
+    return chosen
+
+
 def report(runs):
+    falls = {name for name, rows in runs.items() if void_fall(rows)}
+    print("falls", len(falls), sorted(falls))
+    runs = {name: rows for name, rows in runs.items() if name not in falls}
     groups = defaultdict(Counter)
     by_delta = defaultdict(set)
     totals = Counter()
@@ -274,18 +362,6 @@ def report(runs):
               max(d[2] for d in counts), "stationary", counts[0,0,0])
     for name in ("mouse", "quick", "opening"):
         print(name, "pairs", Counter("cut" if reason else "smooth" for _, reason, _ in pairs(runs[name])))
-    for eye, angle in [(1024, 96), (512, 96), (256, 96), (128, 96), (128, 128), (64, 64), (0, 0)]:
-        for hooks in (0, (1 << 48)-1):
-            errors = Counter()
-            for name, rows in runs.items():
-                for frame, fault in decisions(rows, eye, angle, hooks):
-                    errors[fault] += 1
-                    if name in ("mouse", "quick"):
-                        errors[name+"_"+fault] += 1
-                    if rows[frame-1][-1]:
-                        errors["flick_"+fault] += 1
-            print("limit", eye, angle, "all hooks" if hooks else "map only",
-                  "miss", errors["miss"], "false", errors["false"], errors)
     if not overlap or not groups["play"] or not groups["scene"] or not groups["mouse_smooth"]:
         raise ValueError("missing overlap or capture class")
 
@@ -506,7 +582,7 @@ def outliers(runs, stream):
 
 
 def verify_outliers(runs, stream):
-    """Audit the destination keys independently, without pairs or its angle math."""
+    """Reconstruct all fields independently of pairs and the writer."""
     if not stream.readline().startswith("run pass stage area "):
         raise ValueError("missing ledger header")
     count = 0
@@ -519,7 +595,24 @@ def verify_outliers(runs, stream):
             if angle <= 96 and math.dist(a[4], b[4]) <= 1024:
                 continue
             fields = stream.readline().split()
-            if len(fields) != 20 or fields[:2] != [name, str(i+1)]:
+            def signed(value, span):
+                r = int(math.remainder(value, span))
+                return -span//2 if r == span//2 else r
+            raw = [b[4][j]-a[4][j] for j in range(3)]
+            xyz = [signed(v, 65536) for v in raw]
+            turns = [signed(b[j]-a[j], 4096) for j in (5, 6)]
+            player = [signed(b[8][j]-a[8][j], 65536) for j in (2, 3, 4)]
+            if angle <= 96 and math.hypot(*xyz) <= 1024:
+                kind = "wrap-only"
+            elif math.hypot(*player) > 1024:
+                kind = "player"
+            elif abs(turns[0]) > 96:
+                kind = "turn"
+            else:
+                kind = "pitch" if abs(turns[1]) > 96 else "eye"
+            expected = [name, i+1, *b[:3], b[8][0], a[8][1], b[8][1],
+                        *xyz, *turns, *player, *raw, kind]
+            if fields != list(map(str, expected)):
                 raise ValueError(f"wrong ledger row {name} {i+1}")
             count += 1
     if stream.readline():
@@ -527,17 +620,47 @@ def verify_outliers(runs, stream):
     return count
 
 
-def combine(folders):
+def refresh_rows(runs, folder, expected):
+    """Replace only requested captures. All old observations must agree."""
+    if not expected or set(folder.iterdir()) != {folder / (n+".gz") for n in expected}:
+        raise ValueError("wrong refresh files")
+    for name in sorted(expected):
+        old = runs[name]
+        with gzip.open(folder / (name+".gz"), "rt") as f:
+            text = f.read()
+        if not text.endswith("\n") or any(not s.startswith("N7 ") for s in text.splitlines()):
+            raise ValueError("bad refresh text")
+        fresh = trace(text, len(old))
+        marks = Counter()
+        for frame, (a, b) in enumerate(zip(old, fresh, strict=True), 1):
+            if a != (*b[:7], b[7] & ((1 << 46)-1), *b[8:]):
+                raise ValueError(f"changed capture {name} {frame}")
+            for bit in (46, 47):
+                if b[7] & (1 << bit):
+                    marks[bit] += 1
+                    if marks[bit] <= 3:
+                        print("first marks", name, bit, frame)
+        print("refreshed", name, marks)
+        runs[name] = fresh
+    print("unchanged reuse", len(runs)-len(expected))
+
+
+def combine(folders, replacements=None, expected=None):
     import release_check as release
     doc, warnings = release.load(charged=True)
     if warnings:
         raise ValueError(warnings)
     runs = read_shards(doc["milestones"], folders)
+    if replacements or expected:
+        refresh_rows(runs, replacements, expected)
     folder = Path("/mjs/jobs") / os.environ["MJS_JOB_ID"]
+    falls = {name for name, rows in runs.items() if void_fall(rows)}
+    limits(runs, falls)
+    played = {name: rows for name, rows in runs.items() if name not in falls}
     with (folder / "outliers.tsv").open("w") as stream:
-        groups = outliers(runs, stream)
+        groups = outliers(played, stream)
     with (folder / "outliers.tsv").open() as stream:
-        if verify_outliers(runs, stream) != groups.total():
+        if verify_outliers(played, stream) != groups.total():
             raise ValueError("incomplete outlier groups")
     print("unmarked", groups.total(), flush=True)
     report(runs)
@@ -550,8 +673,12 @@ if __name__ == "__main__":
     mode.add_argument("--shard", type=int, choices=range(4))
     mode.add_argument("--refresh", nargs="+")
     mode.add_argument("--combine", nargs=4, type=Path)
+    parser.add_argument("--replacements", type=Path)
+    parser.add_argument("--expected", nargs="+")
     args = parser.parse_args()
+    if (args.replacements or args.expected) and not (args.combine and args.replacements and args.expected):
+        parser.error("replacements require combine and expected names")
     if args.combine:
-        combine(args.combine)
+        combine(args.combine, args.replacements, args.expected)
     else:
         main(args.shard, args.refresh)
