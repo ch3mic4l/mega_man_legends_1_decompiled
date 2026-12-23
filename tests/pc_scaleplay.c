@@ -593,7 +593,7 @@ static void case_waiting(void) {
     show(v, 1);
     for (i = 0; i < 2; i++) {       /* the first picture leaves the image as the presenter samples it; then the triangle waits */
         if (i == 1) {
-            CHECK(gpu_vk_gp0(red, 4) == 4, "the triangle");
+            CHECK(gpu_vk_gp0(red, 4) == 1, "the triangle was not executed");
         }
         pc_video_set_area(v, &at);
         CHECK(pc_video_present(v, native_rgb, LW, LH, err, sizeof(err)) == 0, "%s", err);
