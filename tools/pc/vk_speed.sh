@@ -39,7 +39,11 @@ software() (
     controls sample '/vkCmdCopyImage(g.cmd, g.stage,/s/vkCmdCopyImage/if (c[0].extent.width >= 1024) vkCmdCopyImage/' 'frame[128*80+68]==31'
     controls blend '/vkCmdCopyImage(g.cmd, g.rt,/s/vkCmdCopyImage/if (c[0].extent.width >= 1024) vkCmdCopyImage/' 'frame[124*80+64]==0x3ff'
     controls mask 's/if (reads && dirty_touch(box))/if (reads \&\& !g.mask_check \&\& dirty_touch(box))/' 'frame[128*80+64]==0x801f'
-    controls count '/g.stats.tex_syncs++/a\    cost.copies++;' 'cost.copies==6'
+    controls count '/g.stats.tex_syncs++/a\    cost.copies++;' 'cost.copies==8'
+    controls wall '/g.stats.submits++/a\    cost.fence_ns = 0;' 'cost.fence_ns > wall'
+    controls timestamps '/g.stats.submits++/a\    cost.samples++;' 'cost.samples == (pool ? 2 : 0)'
+    controls upload '/stage_region(&c, r, g.stage_used);/a\    if (x == 4 && y == 4) g.smap[g.stage_used+1] = 0;' 'frame[16*80+48]==0x3e0'
+    controls native '/out\[i\] = (u16)(c8_to_5/a\        if (!display && x == 12) out[i] ^= 1;' 'frame[0]==0x3e0'
     if V14_SHORT_DRAW=1 build/v14-tip tip 3</dev/null >build/v14-draw.log 2>&1; then exit 1; fi
     grep -F 'gpu_vk_gp0(draw,sizeof(draw)/sizeof(*draw)-truncate)==3' build/v14-draw.log
     if V14_BAD_PIXEL=1 twins >build/v14-bad.log 2>&1; then exit 1; fi
@@ -49,6 +53,35 @@ software() (
     twins
     echo 'V14 BASE twins PASS'
 )
+site_fault() {
+    local site=$1 call=$2 command=$3 line hits=0 rc=0 log="build/v14-$1.log"
+    while IFS= read -r line; do
+        if [[ $line == "    prepare_images($call);" ]]; then
+            hits=$((hits+1))
+        else
+            printf '%s\n' "$line"
+        fi
+    done <"$src" >build/v14-fault.c
+    if (( hits != 1 )); then echo "V14 $site: expected one site, got $hits"; exit 1; fi
+    compile build/v14-fault.c v14-fault
+    build/v14-fault probe >"$log" 2>&1 || rc=$?
+    echo "V14 deleted $site (probe exit $rc)"
+    if (( rc != 0 )); then tail -12 "$log"; exit 1; fi
+    grep -Fx 'V14 N=4 sample blend mask upload native PASS' "$log"
+    # Require the consumer's diagnostic on the same line as the hazard
+    # or layout error. A later error on another command cannot stand in.
+    if ! grep -m1 -E "(SYNC-HAZARD-(READ-AFTER-WRITE|WRITE-AFTER-(READ|WRITE)).*$command[^[:alnum:]]|VUID-$command-.*[Ll]ayout)" "$log"; then
+        head -15 "$log"
+        exit 1
+    fi
+}
+validate_sites() {
+    site_fault pass_begin 'n == g.scale ? TARGET : 0, SAMPLE, n == g.scale ? 0 : TARGET, SAMPLE' 'vkCmd(Draw|BeginRenderPass)'
+    site_fault tex_sync 'SOURCE, DEST, g.scale > 1 ? SOURCE : 0, DEST' vkCmdCopyImage
+    site_fault blit_stage 'to_rt ? DEST : SOURCE, 0, to_rt ? SOURCE : DEST, 0' vkCmdBlitImage
+    site_fault write_region '0, 0, DEST, 0' vkCmdCopyBufferToImage
+    site_fault read_tile 'display ? SOURCE : 0, 0, display ? 0 : SOURCE, 0' vkCmdCopyImageToBuffer
+}
 validate() (
     # Noble amd64, checksum from packages.ubuntu.com/noble/amd64/vulkan-validationlayers/download
     local deb=vulkan-validationlayers_1.3.275.0-1_amd64.deb
@@ -60,21 +93,15 @@ validate() (
     export VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd" LP_NUM_THREADS=2
     export VK_INSTANCE_LAYERS=VK_LAYER_KHRONOS_validation
     export VK_LAYER_ENABLES=VK_VALIDATION_FEATURE_ENABLE_SYNCHRONIZATION_VALIDATION_EXT
-    # Cover the replacement dependency from the render pass to snapshot reads.
-    sed '/prepare_images(SOURCE, DEST,/d' "$src" >build/v14-fault.c
-    compile build/v14-fault.c v14-fault
-    build/v14-fault probe >build/v14-raw.log 2>&1 || true
-    grep -m1 'SYNC-HAZARD-READ-AFTER-WRITE' build/v14-raw.log
-    # A duplicate transfer write must be diagnosed even though the pixels agree.
-    sed '/vkCmdCopyImage(g.cmd, g.rt,/p' "$src" >build/v14-fault.c
-    compile build/v14-fault.c v14-fault
-    build/v14-fault probe >build/v14-sync.log 2>&1 || true
-    grep -m1 'SYNC-HAZARD-WRITE-AFTER-WRITE' build/v14-sync.log
+    validate_sites
     unset VK_INSTANCE_LAYERS VK_LAYER_ENABLES
     build/v14-base base 3>&1 >build/v14-reference.log |
         VK_INSTANCE_LAYERS=VK_LAYER_KHRONOS_validation VK_LAYER_ENABLES=VK_VALIDATION_FEATURE_ENABLE_SYNCHRONIZATION_VALIDATION_EXT \
         build/v14-tip tip 3<&0 >build/v14-validation.log 2>&1 || { tail -40 build/v14-validation.log; exit 1; }
-    if grep -v '^V14 ' build/v14-validation.log; then exit 1; fi
+    grep -Fx 'V14 N=4 sample blend mask upload native PASS' build/v14-validation.log
+    local rc=0
+    grep -v '^V14 ' build/v14-validation.log || rc=$?
+    test "$rc" = 1
     echo 'V14 sync validation PASS'
 )
 software

@@ -1262,6 +1262,12 @@ static int read_tile(u32 x, u32 y, u32 w, u32 h, u16 *out, int display) {
     stage_region(&c, r, offset);
     prepare_images(display ? SOURCE : 0, 0, display ? 0 : SOURCE, 0);
     vkCmdCopyImageToBuffer(g.cmd, display ? g.rt : g.stage, SOURCE, g.sbuf, 1, &c);
+    /* Make the transfer visible to the host through the persistent coherent mapping. */
+    VkMemoryBarrier mb = {0};
+    mb.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
+    mb.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+    mb.dstAccessMask = VK_ACCESS_HOST_READ_BIT;
+    vkCmdPipelineBarrier(g.cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_HOST_BIT, 0, 1, &mb, 0, NULL, 0, NULL);
     submit_wait();
     if (g.failed) {
         return 0;

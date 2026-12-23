@@ -97,7 +97,11 @@ The V9 captures and synthetic scenes feed BASE (e25663ef04) and the checkout
 through a private pipe. Compare every 16-bit native and enlarged pixel for
 N = 1 through 8. Each cost row covers one four-pass capture, including snapshot
 upload and the final native read. CPU milliseconds per pass exclude fence
-waits and include command decoding and readback conversion. Copy pixels count
+waits and include command decoding and readback conversion. Wall milliseconds
+per pass span first command through final fence return. GPU milliseconds per
+pass sum top-to-bottom timestamps for each submission on the graphics queue
+and show `unsupported` for zero timestamp bits. Read the N=4 rows under the
+hardware device name for the RTX 5080. Copy pixels count
 image-to-image copies only. Blits and readbacks have separate counts. Bytes
 include staged RGBA and the shared vertex stream once. A hardware run follows
 when a device node is present and fails if the loader selects a CPU.
