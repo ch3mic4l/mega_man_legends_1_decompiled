@@ -21,7 +21,7 @@ void __wrap_pc_crosshair_draw(PcOverlay *o, unsigned page) {
 SET = r"""
     if (word[0] == '%') {
         char why[128];
-        if (pc_option_command(word + 1, why, sizeof(why)) != 0) exit(11);
+        if (pc_option_command(word + 1, why, sizeof(why)) < 0) exit(11);
         return 1;
     }
 """
