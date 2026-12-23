@@ -147,7 +147,8 @@ void gpu_soft_set_history_id(u16 id);
 /* A second listener with the tap's calls, for a tool that must run beside a capture (the framebuffer census, fbcensus.h): the tap's
  * owners (gpucap.c, the scene players) replace each other's tap and never touch this one. It is called after the tap, with the same
  * arguments, except that GPU_SOFT_TAP_OT_PACKET hands it the packet's words (`words` points at the `count` words inside the arena, so
- * the packet's address is known). A GP0 command is announced before it runs: gpu_soft_env and gpu_soft_display still give the state the
+ * the packet's address is known), and it gets a second GPU_SOFT_TAP_OT_PACKET call with no words and `count` 0 when the packet's words have
+ * been through the GPU (the packet's end). A GP0 command is announced before it runs: gpu_soft_env and gpu_soft_display still give the state the
  * command meets. NULL (the default) calls nothing. */
 void gpu_soft_set_observer(GpuSoftTap observer, void *user);
 
