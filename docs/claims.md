@@ -1105,6 +1105,9 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | flake-tests | m7-flaketest1fix4 r1: m7-flaketest1fix4 r1 (mml-m7-flaketest1fix4-r1, 2026-12-23, BASE `81245a78f4`): a held step ends only when the test says so: `docs/claims.md` (own row), `tests/ready_clock.py`, `tests/test_ready_clock.py`, `tests/test_jev_play.py`, `tests/test_mjs_submit.py`, `tests/test_orch_mergetests.py`, `tests/test_ci_prune.py`, `tests/test_functest_par.py`, `tests/test_pc_farm_build.py` (waits with a time limit) | released |
 | fsr-colour | m7-fsrcolour20a r1: tools/pc/fsr/ tests/test_fsr_sdk.py docs/commands/pc.md docs/design-2.0/upscalers-plan.md | released |
 | fsr-colour | m7-fsrcolour20afix1 r1: tools/pc/fsr/fsrtest.cpp docs/design-2.0/upscalers-plan.md | released |
+| interp-pace | m7-interppace20a r1: src/pc/features/interp/pace.c src/pc/features/interp/pace.h tests/interp_pace.c tests/test_interp_pace.py docs/design-2.0/interpolation.md (N5 only), local test: lane tip (orchestrator) | released |
+| interp-pace | m7-interppace20afix1 r1: src/pc/features/interp/pace.c src/pc/features/interp/pace.h tests/interp_pace.c tests/test_interp_pace.py docs/design-2.0/interpolation.md (N5 only) | released |
+| interp-pace | m7-interppace20afix2 r1: src/pc/features/interp/pace.c src/pc/features/interp/pace.h tests/interp_pace.c tests/test_interp_pace.py docs/design-2.0/interpolation.md (N5 only) | released |
 
 ## Coordination point: `game_80037534.c`
 
