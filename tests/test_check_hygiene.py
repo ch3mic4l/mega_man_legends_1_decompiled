@@ -144,6 +144,24 @@ def test_staged_naming_file_oversized_refused(tmp_path):
     assert res.returncode == 1 and "too large" in res.stderr, res.stderr
 
 
+# docs/pc-port.md has 1 MiB while the 2.0 lanes add to it; the allowance is for its exact path and for size only.
+@pytest.mark.parametrize("path,data,problem", [
+    ("docs/pc-port.md", b"| row |\n" * (1024 * 1024 // 8), None),
+    ("docs/pc-port.md", b"| row |\n" * (1024 * 1024 // 8) + b"|", "too large"),
+    ("docs/pc-port-2.md", b"| row |\n" * (512 * 1024 // 8) + b"|", "too large"),
+    ("docs/pc-port.md", b"PS-X EXE" + b"\0" * 8, "PS-X EXE"),
+], ids=["at-1MiB", "over-1MiB", "other-path", "game-data"])  # the bytes as an ID pass the kernel's limit for one argument
+def test_pc_port_size_allowance(tmp_path, path, data, problem):
+    r = Repo(tmp_path)
+    r.write(path, data)
+    staged = subprocess.run([sys.executable, str(TOOL), "--staged"], cwd=tmp_path, capture_output=True, text=True)
+    r.commit("the document")
+    for res in (staged, r.pre_push()):
+        assert res.returncode == int(problem is not None), res.stderr
+        if problem:
+            assert problem in res.stderr
+
+
 # The README banner (user 2026-11-28): binary content is allowed for that exact path only, never by extension.
 @pytest.mark.parametrize("path,rejected", [
     ("docs/images/banner.jpg", False),

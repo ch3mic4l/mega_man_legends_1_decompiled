@@ -45,13 +45,13 @@ static const PcOptionValue filters[] = {{.name = "nearest", .text = "Sharp"}, {.
 
 static const PcOptionRow rows[PC_OPT_COUNT] = {
     [PC_OPT_SCHEME] = {.key = "controls.scheme", .page = PC_OPTION_CONTROLS, .label = "Control scheme", .help = "",
-        CHOICE(schemes), .applies = PC_OPTION_ON_CLOSE, .built = PC_OPTION_LATER},
+        CHOICE(schemes), .applies = PC_OPTION_ON_CLOSE, .built = 1},
     [PC_OPT_MOUSE_SENSITIVITY] = {.key = "controls.mouse_sensitivity", .page = PC_OPTION_CONTROLS, .label = "Mouse sensitivity", .help = "",
-        RANGE(1, 10, 5), .needs = NEEDS_SCHEME, .built = PC_OPTION_LATER},
+        RANGE(1, 10, 5), .needs = NEEDS_SCHEME, .built = 1},
     [PC_OPT_STICK_SENSITIVITY] = {.key = "controls.stick_sensitivity", .page = PC_OPTION_CONTROLS, .label = "Stick sensitivity", .help = "",
-        RANGE(1, 10, 5), .needs = NEEDS_SCHEME, .built = PC_OPTION_LATER},
+        RANGE(1, 10, 5), .needs = NEEDS_SCHEME, .built = 1},
     [PC_OPT_INVERT_STICK] = {.key = "controls.invert_stick", .page = PC_OPTION_CONTROLS, .label = "Invert right stick", .help = "",
-        TOGGLE, .needs = NEEDS_SCHEME, .built = PC_OPTION_LATER},
+        TOGGLE, .needs = NEEDS_SCHEME, .built = 1},
     [PC_OPT_BUTTON_PICTURES] = {.key = "controls.button_pictures", .page = PC_OPTION_CONTROLS, .label = "Button pictures", .help = "",
         CHOICE(pictures), .built = 1},
     [PC_OPT_BINDINGS] = {.key = "controls.bindings", .page = PC_OPTION_CONTROLS, .label = "Key bindings", .help = "",
@@ -80,7 +80,7 @@ static const PcOptionRow rows[PC_OPT_COUNT] = {
         CHOICE(filters), .setting = "[display] filter", .built = PC_OPTION_LATER},
 
     [PC_OPT_RUN_AND_SHOOT] = {.key = "game.run_and_shoot", .page = PC_OPTION_GAME, .label = "Run and shoot", .help = "",
-        TOGGLE, .applies = PC_OPTION_ON_CLOSE, .built = PC_OPTION_LATER},
+        TOGGLE, .applies = PC_OPTION_ON_CLOSE, .built = 1},
     [PC_OPT_FAST_LOADING] = {.key = "game.fast_loading", .page = PC_OPTION_GAME, .label = "Fast loading",
         .help = "Takes effect at the next load.",
         TOGGLE, .applies = PC_OPTION_NEXT_LOAD, .built = 1},

@@ -1438,6 +1438,9 @@ void gpu_soft_sink(const u32 *words, u32 count, void *user) {
         obs_fn(GPU_SOFT_TAP_OT_PACKET, words, count, obs_user);
     }
     gpu_soft_gp0(words, count);
+    if (obs_fn != NULL) {
+        obs_fn(GPU_SOFT_TAP_OT_PACKET, NULL, 0, obs_user);     /* the packet's end: words it did not use (an overrun) belong to no later command */
+    }
 }
 
 void gpu_soft_install(void) {
