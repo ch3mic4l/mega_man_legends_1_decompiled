@@ -1068,10 +1068,30 @@ between passes. `--aim-2.0` and `--run-shoot` are developer aliases for `--optio
   turns him too (the lock-on turn of the aim stance, the quick turn), and a shot takes the heading of the moment it is spawned (`Player_start_hit_effect` copies +0x56 into the shot's +0x64,
   `Projectile_init_homing` launches it with that yaw and `Camera_get_shot_pitch()`). The PC presenter draws the mark when the mouse is captured.
   The overlay keeps a projection per draw page and selects the displayed page at presentation. The white cross and black outline scale with picture height.
-  Options and the Skip prompt hide the sight. Changing the control scheme clears both pages. A fresh mouse look is needed after switching back to 2.0.
+  Options and the Skip prompt hide the sight, and so do the player's long actions in which no shot can start (`no_shot_for_long`, `src/pc/game/frontend.c`; table below).
+  Changing the control scheme clears both pages. A fresh mouse look is needed after switching back to 2.0.
   The mark uses the launch direction before spread and steering. Contact probes can damage objects, so the sight uses unobstructed range.
   The buster and straight shots use their travel lifetime, the beam its full extension and ballistic shots their return to muzzle height (first step for downward shots).
   Actions without a ranged shot keep the buster sight. The mark cannot predict a nearby obstruction, a bounce or a homing turn.
+- **Crosshair by action** (the action byte +9; a shot starts only where the action's first step asks `Actor_try_weapon_request`, `src/main/actor_actions.c`). Short actions keep the sight: one
+  that blinks at every jump or roll is worse than one that is early by a moment. The mode byte `kind` other than 1 (out of life, posed by a scene) hides it too.
+
+  | Action | What he does | Can a shot start? | Sight |
+  |---|---|---|---|
+  | 0, 1, 2 | stands, walks, runs or turns in place | yes | shown |
+  | 3 | skates, as long as the button is held | no | hidden |
+  | 4, 6 | held turn, side step | yes | shown |
+  | 5 | quick turn | no, short | shown |
+  | 7 | jumps | yes | shown |
+  | 8 | falls, lands | yes | shown |
+  | 8 with animation 0x25 or 0x29 | gets up after action 0xC | no | hidden |
+  | 9 | leaps sideways | no, short | shown |
+  | 0xA | is pushed off a wall part | no, short | shown |
+  | 0xB, 0xC | is hit, is thrown on his back | no | hidden |
+  | 0xD | hangs from a ledge until a button | no | hidden |
+  | 0xE | aim stance, lock-on | yes | shown |
+  | 0xF | holds the saved pose, then 0xC (no code that starts it was found) | no | hidden |
+  | 0x10 to 0x14 | is held or posed for a scene | no | hidden |
 - **Sensitivity and invert** are the input layer's (`[mouse]` and stick keys of the config file).
 - **Not measured at run time** (no play test was made): which way +0x108 tilts the aim camera (up is taken as positive, as the game's forward button raises it), the look of a turn that skips the
   turning animation, and turns during modes the game itself never turns in (a ladder, a hit reaction): the hook turns him on every pass that reads the pad.
