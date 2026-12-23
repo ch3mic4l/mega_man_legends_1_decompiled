@@ -44,10 +44,12 @@ int vkpresent_draw(VkPresent *p, const u8 *rgb, u32 w, u32 h, u32 window_w, u32 
  * times the scale in samples), without a trip through memory; the window modes place it as a picture of w x h, so at scale 1
  * the window shows what vkpresent_draw shows for the same picture. The first call brings the Vulkan GPU onto the window's
  * device. When the Vulkan GPU does not run, or the device cannot hold a picture that large, `rgb` (the same area at the
- * original size) is shown as by vkpresent_draw. */
+ * original size) is shown as by vkpresent_draw. A picture drawn larger than it is to be shown (gpu_vk_set_picture) is shrunk
+ * here; without the memory for that the renderer goes on at the size shown, with a shrink of 1. */
 int vkpresent_draw_vram(VkPresent *p, const u8 *rgb, u32 x, u32 y, u32 w, u32 h, u32 window_w, u32 window_h);
 
-/* the scale of the last picture taken if it came straight from the Vulkan GPU, else 0 */
+/* The scale the last picture taken is shown at if it came straight from the Vulkan GPU, else 0. With "Smooth edges" it is drawn
+ * larger (gpu_vk_shrink) and shrunk to that before the window's filter. */
 u32 vkpresent_direct(const VkPresent *p);
 
 /* The overlay's items (overlay.h), drawn over every picture from now on, in the window's own pixels after the picture's filter:

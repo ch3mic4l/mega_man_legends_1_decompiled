@@ -28,6 +28,7 @@ ROWS = {
     "graphics.display": ("windowed|fullscreen", "windowed", "Graphics", "Display", "now"),
     "graphics.renderer": ("original|high", "original", "Graphics", "Renderer", "restart"),
     "graphics.resolution": ("original|display", "original", "Graphics", "Resolution", "now"),
+    "graphics.smooth_edges": ("off|on", "off", "Graphics", "Smooth edges", "now"),
     "graphics.upscaler": ("off|fsr1|fsr2.3|fsr3.1", "off", "Graphics", "Upscaler", "now"),
     "graphics.upscaler_quality": ("native|quality|balanced|performance|ultra", "native", "Graphics", "Upscaler quality", "now"),
     "graphics.frame_rate": ("30|60", "30", "Graphics", "Frame rate", "now"),
