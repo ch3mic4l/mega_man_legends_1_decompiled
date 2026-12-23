@@ -190,6 +190,34 @@ def test_the_shared_edges_of_a_pass_are_found_and_measured():
     got = sc.cracks(sc.parse_trace(wide + "\n" + text), 4)
     assert got["worst"] == (3, (14, 44), (44, 46))
     assert sc.cracks(sc.parse_trace(line(2, 0, 0x20, 0, 1, [a, b, c])), 4)["worst"] is None
+    # which of the mixed edges reach the picture: both of the above do; the same pair of polygons moved off its left side does not,
+    # and one whose one end is inside does
+    assert (got["seen"], got["seen_worst"], got["seen_max"]) == (2, got["worst"], got["mixed_max"])
+
+    def pair(x0, y0, x1, y1, at):
+        e, we, _ = exact_corner(x0, y0)
+        f, wf, _ = exact_corner(x1, y1)
+        g, _, _ = exact_corner(x0, y0 + 30)
+        return "\n".join([line(at, 0, 0x20, 0, 1, [e, f, g]), line(at, 0, 0x20, 1, 0, [plain(we), plain(wf), plain(xy(x0, y0 - 30))])])
+    outside = sc.cracks(sc.parse_trace(pair(-388, 248, -876, 424, 5)), 4)
+    assert (outside["mixed"], outside["seen"], outside["seen_worst"], outside["seen_max"]) == (1, 0, None, 0.0) and outside["worst"][0] == 5
+    half = sc.cracks(sc.parse_trace(pair(-388, 100, 30, 110, 6) + "\n" + pair(-388, 248, -876, 424, 6)), 4)
+    assert (half["mixed"], half["seen"]) == (2, 1) and half["seen_worst"] == (6, (-388, 100), (30, 110))
+    # the picture's sides: a point MARGIN outside still counts, one pixel farther does not; an edge that only crosses a corner's
+    # outside does not; one that passes through the picture with both ends outside does
+    m, (w, h) = sc.MARGIN, sc.PICTURE
+    assert sc.on_picture((-m, 10), (-m - 50, 10)) and not sc.on_picture((-m - 1, 10), (-m - 50, 10))
+    assert sc.on_picture((w - 1 + m, 10), (w + 99, 10)) and not sc.on_picture((w + m, 10), (w + 99, 10))
+    assert sc.on_picture((10, h - 1 + m), (10, h + 99)) and not sc.on_picture((10, h + m), (10, h + 99))
+    assert sc.on_picture((10, -m), (10, -99)) and not sc.on_picture((10, -m - 1), (10, -99))
+    assert sc.on_picture((-100, 120), (500, 120)) and sc.on_picture((160, -300), (160, 900)) and sc.on_picture((5, 5), (5, 5))
+    assert not sc.on_picture((-60, 20), (20, -60)) and sc.on_picture((-20, 20), (20, -20))
+    # the crop for an edge's picture: around the middle of its part in the picture, kept inside the picture; none without such a part
+    assert sc.edge_crop((100, 100), (140, 120)) == (80, 80, 80, 60)
+    assert sc.edge_crop((-388, 100), (30, 110)) == (0, 80, 80, 60) and sc.edge_crop((300, 230), (900, 500)) == (240, 180, 80, 60)
+    assert sc.edge_crop((-388, 248), (-876, 424)) is None and sc.edge_crop((-4, 10), (-4, 90)) is None
+    box = sc.edge_crop((-100, 120), (500, 120))
+    assert box == (120, 90, 80, 60) and all(0 <= box[k] and box[k] + box[k + 2] <= sc.PICTURE[k] for k in (0, 1))
     # two exact polygons that place a shared corner differently (two records for one word)
     b2 = corner(wb, rec_at(40, 12, fx=0.9), 0, sc.exact_place(rec_at(40, 12, fx=0.9))[0])
     assert math.floor(rec_at(40, 12, fx=0.9)[0]) == 40

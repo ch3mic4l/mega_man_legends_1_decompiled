@@ -29,7 +29,9 @@ original renderer. Only the picture at scale differs. No exception. Where two ru
            Printed: per scene the distance of every traced corner's drawn place from its exact place in pixels at scale, off
            (the whole pixel) and on, largest and mean; the polygons drawn exactly per stage and what is not, by GP0 code and
            reason; CRACKS: the edges two polygons of one pass share (the same two position words), one drawn exactly and one at
-           whole pixels, with the largest and mean distance the two copies of the edge are apart, and the edges two exact
+           whole pixels, with the largest and mean distance the two copies of the edge are apart, how many of them reach the
+           picture (320 x 240 and 8 pixels around it, by the packet's words; the rest lie beside the screen whole) with the
+           same two distances, the widest of them with the shown part's arguments for its picture, and the edges two exact
            polygons share with different places; the seconds per pass of plain and on.
            With --base-program (a pc_game of the revision before the feature) also `base`: that program with plain's arguments;
            plain must equal it in every pass's RAM and GPU words, the chain, the sound and every picture.
@@ -76,6 +78,8 @@ ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_OUT = "build/pc/steady"
 MOMENTS = "config/pc_steady_moments.yaml"
 PARTS = ("path", "twins", "shown", "flat")
+PICTURE = (320, 240)    # the game's picture in original pixels (every scene of this game)
+MARGIN = 8              # pixels around it in which an edge still counts as reaching it
 RESULTS = ("exact", "no record", "some corners", "expired", "clipped")
 STAGE_RE = re.compile(r"^steady: stage (\d+) code ([0-9A-F]{2})h: exact (\d+), no record (\d+), some corners (\d+), expired (\d+), clipped (\d+)$", re.M)
 RENDERER_RE = re.compile(r"^steady: renderer: polygons drawn exactly (\d+), kept whole-pixel for a wrapped corner (\d+), places refused (\d+)$", re.M)
@@ -228,17 +232,52 @@ def edges_of(poly):
     return ((0, 1), (1, 3), (3, 2), (2, 0)) if poly["code"] & 8 else ((0, 1), (1, 2), (2, 0))
 
 
+def on_picture(one, two):
+    """Whether the edge between two whole-pixel places has a point inside the picture, PICTURE with MARGIN pixels around it
+    (an exact copy lies up to a few pixels beside its words). The game's packets count from the picture's corner: its
+    drawing offset is x 0 and y 0 or 256, the corner of the buffer it draws (docs/design-2.0/flicker.md, "The game draws
+    into two buffers in turn"), so a word is a place in the picture."""
+    t0, t1 = 0.0, 1.0
+    for at, step, low, high in ((one[0], two[0] - one[0], -MARGIN, PICTURE[0] - 1 + MARGIN), (one[1], two[1] - one[1], -MARGIN, PICTURE[1] - 1 + MARGIN)):
+        if step == 0:
+            if not low <= at <= high:
+                return False
+            continue
+        a, b = (low - at) / step, (high - at) / step
+        t0, t1 = max(t0, min(a, b)), min(t1, max(a, b))
+    return t0 <= t1
+
+
+def edge_crop(one, two, size=(80, 60)):
+    """The shown part's --crop (x, y, w, h in original pixels, inside the picture) around the middle of the part of an edge
+    that lies in the picture; None for an edge that has no point in the picture itself."""
+    t0, t1 = 0.0, 1.0
+    for at, step, high in ((one[0], two[0] - one[0], PICTURE[0] - 1), (one[1], two[1] - one[1], PICTURE[1] - 1)):
+        if step == 0:
+            if not 0 <= at <= high:
+                return None
+            continue
+        a, b = (0 - at) / step, (high - at) / step
+        t0, t1 = max(t0, min(a, b)), min(t1, max(a, b))
+    if t0 > t1:
+        return None
+    t = (t0 + t1) / 2
+    mid = (one[0] + t * (two[0] - one[0]), one[1] + t * (two[1] - one[1]))
+    return tuple(min(max(0, round(m) - s // 2), full - s) for m, s, full in zip(mid, size, PICTURE)) + tuple(size)
+
+
 def cracks(polys, scale):
     """The edges that two polygons of one pass share (the same two position words). Returns a dict:
     mixed: edges with an exactly drawn and a whole-pixel copy; mixed_max, mixed_mean: how far the copies' ends are apart at most,
     in pixels at `scale`; exact: edges whose copies are all drawn exactly; exact_differ: of them, with different places (more
     than SAME); exact_max: the largest such difference; whole: edges with whole-pixel copies only; worst: the mixed edge whose
-    copies are farthest apart, as (pass, one end's whole-pixel place, the other's), or None without a mixed edge: where to look."""
+    copies are farthest apart, as (pass, one end's whole-pixel place, the other's), or None without a mixed edge: where to look;
+    seen, seen_max, seen_mean, seen_worst: the same of the mixed edges that reach the picture (on_picture)."""
     by_pass = defaultdict(list)
     for p in polys:
         by_pass[p["pass"]].append(p)
     out = {"mixed": 0, "mixed_max": 0.0, "mixed_sum": 0.0, "exact": 0, "exact_differ": 0, "exact_max": 0.0, "whole": 0, "passes": len(by_pass),
-           "worst": None}
+           "worst": None, "seen": 0, "seen_max": 0.0, "seen_sum": 0.0, "seen_worst": None}
     for at, ps in by_pass.items():
         shared = defaultdict(list)
         for p in ps:
@@ -268,7 +307,14 @@ def cracks(polys, scale):
                 if out["worst"] is None or gap * scale > out["mixed_max"]:
                     out["worst"] = (at, word_xy(wa), word_xy(wb))
                 out["mixed_max"] = max(out["mixed_max"], gap * scale)
+                if on_picture(word_xy(wa), word_xy(wb)):
+                    out["seen"] += 1
+                    out["seen_sum"] += gap * scale
+                    if out["seen_worst"] is None or gap * scale > out["seen_max"]:
+                        out["seen_worst"] = (at, word_xy(wa), word_xy(wb))
+                    out["seen_max"] = max(out["seen_max"], gap * scale)
     out["mixed_mean"] = out["mixed_sum"] / out["mixed"] if out["mixed"] else 0.0
+    out["seen_mean"] = out["seen_sum"] / out["seen"] if out["seen"] else 0.0
     return out
 
 
@@ -539,10 +585,16 @@ def part_path(a, sp, program, out, label, moments, presses, card_opts, rng):
     report.append(f"cracks  {label} on: {c['passes']} passes; shared edges: {c['mixed']} with an exact and a whole-pixel copy (the copies at most "
                   f"{c['mixed_max']:.3f} px apart at {a.scale}x, mean {c['mixed_mean']:.3f}), {c['exact']} between exact polygons, of them "
                   f"{c['exact_differ']} with different places (largest {c['exact_max']:.3f} px), {c['whole']} between whole-pixel polygons")
-    if c["worst"]:
-        at, one, two = c["worst"]
-        report.append(f"cracks  {label} on: the mixed edge with the copies farthest apart: pass {at} (pass {at - end} of the turn: the shown part's "
-                      f"--first), its ends at ({one[0]}, {one[1]}) and ({two[0]}, {two[1]}) by the packet's words (pixels of the original size)")
+    report.append(f"cracks  {label} on: of the {c['mixed']} mixed edges {c['seen']} reach the picture ({PICTURE[0]} x {PICTURE[1]} and {MARGIN} pixels around it; "
+                  f"their copies at most {c['seen_max']:.3f} px apart at {a.scale}x, mean {c['seen_mean']:.3f}), {c['mixed'] - c['seen']} lie outside it whole")
+    for what, key in (("the mixed edge with the copies farthest apart", "worst"), ("the same of those that reach the picture", "seen_worst")):
+        if c[key]:
+            at, one, two = c[key]
+            report.append(f"cracks  {label} on: {what}: pass {at} (pass {at - end} of the turn: the shown part's "
+                          f"--first), its ends at ({one[0]}, {one[1]}) and ({two[0]}, {two[1]}) by the packet's words (pixels of the original size)")
+            box = edge_crop(one, two)
+            if key == "seen_worst" and box:
+                report.append(f"cracks  {label} on: its picture: --first {max(1, min(at - end, a.turn - 5))} --frames 6 --crop {' '.join(str(v) for v in box)}")
     window = trace_counts(polys["on"])
     report.append(f"window  {label}: the turn's {sum(sum(v) for v in window.values())} polygons by this file's count of the trace:")
     report += ["        " + ln for ln in stage_table(window)]
