@@ -239,32 +239,3 @@ def test_lanerebuild_map_goes_to_main_checkout_from_a_worktree(tmp_path):
     assert result.returncode == 0, result.stderr
     assert (repo / '.team/orch/rebuild-map-demo.txt').is_file()
     assert not (wt / '.team').exists()
-
-
-def test_lanerebuild_map_of_a_long_task_is_cut(tmp_path):
-    """m7-smalltools20a: two long tasks, two map files."""
-    repo, (_base, start, end, tip) = _line_repo(tmp_path)
-    for last in '12':
-        result = run('lanerebuild.py', tip, start, end, 'x' * 250 + last, '--repo', repo, '--write', 'refs/rebuild/demo' + last)
-        assert result.returncode == 0, result.stderr
-    maps = list((repo / '.team/orch').iterdir())
-    assert len(maps) == 2 and all(p.name.startswith('rebuild-map-xxx') and len(p.name) <= 180 for p in maps)
-
-
-@pytest.mark.parametrize('n, code', [(180, 0), (181, 2)])
-@pytest.mark.parametrize('name', ['fixround.sh', 'fixround-sol.sh', '../mkreview.sh'])
-def test_the_shell_writers_refuse_a_name_over_the_limit(name, n, code, tmp_path):
-    """m7-smalltools20a: .team/orch/mkreview.sh spells the name itself, so nothing is cut; at the limit the script goes on (and
-    stops at the next check: no queue, no brief)."""
-    long = 'x' * (n - len('m7--r1-review-task.md'))
-    bin_dir = tmp_path / 'bin'
-    bin_dir.mkdir()
-    (bin_dir / 'servbot').write_text('#!/bin/bash\nexit 0\n')          # `show` finds the task: NAME TAKEN
-    (bin_dir / 'servbot').chmod(0o755)
-    env = {**os.environ, 'MML_REPO': str(tmp_path), 'PATH': str(bin_dir) + os.pathsep + os.environ['PATH']}
-    args = [long, tmp_path] if 'mkreview' in name else [long, 'lane3', tmp_path, 'p', 'lane3', 'r.md', '1', 'w.md']
-    result = run(name, *args, cwd=tmp_path, env=env)
-    assert result.returncode != 0 and (f'name of {n} bytes' in result.stderr) == (code == 2), result.stderr
-    if 'mkreview' not in name:
-        assert ('NAME TAKEN' in result.stdout) == (code == 0)
-    assert [p.name for p in tmp_path.iterdir()] == ['bin']

@@ -12,8 +12,6 @@ worktree=${2%/}
 tool_tree=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 git_dir=$(git -C "$tool_tree" rev-parse --path-format=absolute --git-common-dir)
 team=${git_dir%/*}/.team
-# .team/orch/mkreview.sh (outside the repository) names its file by NAME itself, so a name over the limit is refused, not cut
-python3 "$tool_tree/tools/filenames.py" check "m7-$name-r1-review-task.md"
 rev_args=()
 if (( $# == 3 )); then
     rev_args=(--review-rev "$3")

@@ -17,8 +17,6 @@ EVTOOL=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)/evidenceonly.py
 INT=$(python3 "$(dirname -- "$EVTOOL")/branches.py" integration)   # the integration branch; a bad setting stops here (set -e)
 cd "$REPO"
 FARMNOTE=""; [ -n "${NOFARM:-}" ] && FARMNOTE=" NO SAN-TEST ITEM in this round (orchestrator: tooling/docs only): the Tested: line names make check + make pc-check + the pytest files you touched."
-# .team/orch/mkreview.sh (outside the repository) names its file by $1 itself, so a name over the limit is refused, not cut
-python3 "$(dirname -- "$EVTOOL")/filenames.py" check "m7-$1-r1-review-task.md" || exit 2
 N=$1; LANE=$2; WT=$3; PANE=$4; BR=$5; REV=$6; PRIO=$7; WORK=$8; AFTER=${9:-}
 P(){ servbot "$@" 2>&1 | tail -1; }
 if servbot show mml-m7-$N-r1 >/dev/null 2>&1 || ls .team/m7-$N-r1* >/dev/null 2>&1; then echo "NAME TAKEN $N"; exit 1; fi

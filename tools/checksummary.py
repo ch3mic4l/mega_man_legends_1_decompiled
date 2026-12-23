@@ -1050,7 +1050,7 @@ def find_brief(tree, task):
     common = git(tree, "rev-parse", "--path-format=absolute", "--git-common-dir")
     roots = [Path(tree)] + ([Path(common).parent] if common else [])
     for r in roots:
-        p = r / ".team" / filenames.team_file(stem, "task")
+        p = r / ".team" / f"{stem}-task.md"
         if p.is_file():
             return p
     return None
@@ -1100,7 +1100,7 @@ def latest_verdict(mine, wanted):
 def cmd_summary(a):
     tree = Path(a.tree).resolve()
     stem = task_stem(a.task)
-    report = Path(a.report) if a.report else tree / ".team" / filenames.team_file(stem, "report")
+    report = Path(a.report) if a.report else tree / ".team" / f"{stem}-report.md"
     report_text = report.read_text(errors="replace") if report.is_file() else ""
     brief = Path(a.brief) if a.brief else find_brief(tree, a.task)
     brief_text = brief.read_text(errors="replace") if brief and brief.is_file() else None

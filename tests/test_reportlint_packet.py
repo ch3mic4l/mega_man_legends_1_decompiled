@@ -317,8 +317,7 @@ def test_mkreview_stops_before_running_generator_on_bad_packet(tree, packet):
     python = tree / ".venv/bin/python"
     python.write_text(f'#!/bin/sh\nexec "{sys.executable}" "$@"\n')
     python.chmod(0o755)
-    for name in ("reportlint.py", "filenames.py"):
-        (tree / "tools" / name).symlink_to(ROOT / "tools" / name)
+    (tree / "tools/reportlint.py").symlink_to(ROOT / "tools/reportlint.py")
     wrapper = tree / "tools/mkreview.sh"
     wrapper.write_bytes((ROOT / "tools/mkreview.sh").read_bytes())
 

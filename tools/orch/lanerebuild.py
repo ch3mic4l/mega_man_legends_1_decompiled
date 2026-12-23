@@ -10,11 +10,7 @@ identical by construction; the script verifies it. Without --write it only print
 import argparse
 import os
 import subprocess
-import sys
 from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import filenames  # noqa: E402
 
 def g(*a, env=None, inp=None):
     return subprocess.run(["git", *a], check=True, capture_output=True, text=True, env=env, input=inp).stdout.strip()
@@ -92,7 +88,7 @@ def main():
     print("tree identical: yes;", g("rev-list", "--count", new), "commits reachable (old", g("rev-list", "--count", tip) + ")")
     if out:
         g("update-ref", out, new)
-        map_file = args.map_file or main_checkout() / ".team/orch" / filenames.cap(f"rebuild-map-{task}", ".txt")
+        map_file = args.map_file or main_checkout() / f".team/orch/rebuild-map-{task}.txt"
         map_file.parent.mkdir(parents=True, exist_ok=True)
         with map_file.open("w") as f:
             f.write(f"# {task} rebuild (SR7-Q1 (b)): old -> new; squash of {start}..{end} = {sq}\n")

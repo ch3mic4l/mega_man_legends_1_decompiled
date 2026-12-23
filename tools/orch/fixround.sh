@@ -16,8 +16,6 @@ REPO=${MML_REPO:-$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)}
 EVTOOL=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)/evidenceonly.py
 INT=$(python3 "$(dirname -- "$EVTOOL")/branches.py" integration)   # the integration branch; a bad setting stops here (set -e)
 cd "$REPO"
-# .team/orch/mkreview.sh (outside the repository) names its file by $1 itself, so a name over the limit is refused, not cut
-python3 "$(dirname -- "$EVTOOL")/filenames.py" check "m7-$1-r1-review-task.md" || exit 2
 N=$1; LANE=$2; WT=$3; PANE=$4; BR=$5; REV=$6; PRIO=$7; WORK=$8; AFTER=${9:-}
 FARMNOTE=""; [ -n "${NOFARM:-}" ] && FARMNOTE=" NO FULL SAN-TEST in this round (orchestrator: the lane tip test runs it): drop that check; the Tested: line names make check + make pc-check (+ the focused functests the work section asks for)."
 P(){ servbot "$@" 2>&1 | tail -1; }

@@ -1,9 +1,6 @@
-"""Bounded names for generated files and MJS inputs (m7-toolfix20a; MJS 261214-141450-6eedbb retried an over-long name for six days).
-
-`python3 tools/filenames.py check NAME...` (shell callers): exit 0, or 2 with the first name over the limit on stderr."""
+"""Bounded names for generated files and MJS inputs (m7-toolfix20a; MJS 261214-141450-6eedbb retried an over-long name for six days)."""
 import hashlib
 import os
-import sys
 from pathlib import Path
 
 CAP = 180               # includes extensions, leaves room for MJS's .NAME.mjs-copy
@@ -30,12 +27,6 @@ def cap(stem, tail="", limit=CAP, *, identity=None):
     if room < 1:
         raise ValueError(f"no room for a name before {tail!r} in {limit} bytes")
     return os.fsencode(stem)[:room].decode("utf-8", "ignore").rstrip("-") + end
-
-
-def team_file(stem, kind):
-    """The `.team/` file name of the task STEM (`m7-x-r1`) for KIND (`task`, `review-task`, `report`, ...), for its writer and its
-    readers alike: `STEM-KIND.md`, capped."""
-    return cap(stem, f"-{kind}.md")
 
 
 def check(path):
@@ -70,20 +61,3 @@ def check_inputs(argv):
             for _folder, folders, files in os.walk(path, onerror=_unreadable):
                 for name in (*folders, *files):
                     check(Path(_folder) / name)
-
-
-def main(argv):
-    if len(argv) < 2 or argv[0] != "check":
-        print("usage: filenames.py check NAME...", file=sys.stderr)
-        return 2
-    try:
-        for name in argv[1:]:
-            check(name)
-    except NameTooLong as error:
-        print(f"filenames: {error}", file=sys.stderr)
-        return 2
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))

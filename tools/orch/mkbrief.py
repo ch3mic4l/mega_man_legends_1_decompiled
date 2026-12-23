@@ -32,10 +32,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
-import filenames  # noqa: E402
 from branches import integration_branch  # noqa: E402
 T = str(ROOT / ".team") + "/"
 OBL = None
+NAME_MAX = 100          # bytes of a task name: every file named after it stays far below the file system's 255
 LANES={
  "lane1":("mml-coder","Claude Opus 5.6","~/MML1-farmhits","farmhits"),
  "decomp":("mml-coder2","Claude Opus 5.6","~/MML1-decomp","decomp"),
@@ -117,7 +117,7 @@ def _validate_scratch(scratch):
 
 
 def _brief_exists(team_dir, name):
-    return any(os.path.lexists(team_dir / filenames.team_file(f"m7-{name}-r1", kind)) for kind in ("task", "review-task"))
+    return any(os.path.lexists(team_dir / f"m7-{name}-r1-{kind}.md") for kind in ("task", "review-task"))
 
 
 def next_free_name(team_dir, name):
@@ -144,6 +144,8 @@ def is_tool_brief(title, body, tool=None):
 
 
 def brief(name,lane,title,body,checks,review_focus,codex,coder=None,tool=None,scope=None,planted=True,scratch=None):
+    if len(os.fsencode(name)) > NAME_MAX:
+        raise ValueError(f"name is {len(os.fsencode(name))} bytes; the limit is {NAME_MAX} bytes")
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", name):
         raise ValueError("name must be a single task slug")
     if coder is not None and coder not in CODERS:
@@ -159,8 +161,8 @@ def brief(name,lane,title,body,checks,review_focus,codex,coder=None,tool=None,sc
     matrix = is_tool_brief(title, body, tool)
     integ = integration_branch()   # raises before anything is written when the setting is missing or malformed
     team_dir = Path(T)
-    task_path = team_dir / filenames.team_file(f"m7-{name}-r1", "task")
-    review_path = team_dir / filenames.team_file(f"m7-{name}-r1", "review-task")
+    task_path = team_dir / f"m7-{name}-r1-task.md"
+    review_path = team_dir / f"m7-{name}-r1-review-task.md"
     if _brief_exists(team_dir, name):
         free = next_free_name(team_dir, name)
         raise FileExistsError(f"brief already exists for {name}; try {free}")
@@ -176,9 +178,7 @@ def brief(name,lane,title,body,checks,review_focus,codex,coder=None,tool=None,sc
     where=("in your pane's own worktree and branch (any coder of this type may take this task: user 2026-11-26 item 11; the report's first line names them: "
            "`Worktree: PATH, branch NAME, tip SHA`; your claims and tips use your branch's name; the report is your one write in `~/MML1/.team/`)") if unb else f"in `{wt}` on branch `{br}`"
     revwhere="the worktree and branch its first line names" if unb else wt
-    repname=filenames.team_file(f"m7-{name}-r1", "report")
-    review_name=filenames.team_file(f"m7-{name}-r1", "review")
-    rep=f"{T}{repname}" if unb else f"{wtabs}/.team/{repname}"
+    rep=f"{T}m7-{name}-r1-report.md" if unb else f"{wtabs}/.team/m7-{name}-r1-report.md"
     farm=""   # user 2026-12-01 21:56: "Farm from this pane" line dropped; the MJS rule rides in prompt_extra (config/local/servbot.local.yaml)
     if scratch_spec is None:
         lane_label = br or "your branch's name"
@@ -215,10 +215,10 @@ Checks (ALL as MJS jobs on the committed tip, batched where you can; user 2026-1
 """
 
     r=f"""# Review m7-{name} r1
-Reviewer rules: docs/lane-rules.md "Reviewer rules"; lean (no builds, no PC suites; a single `tests/` file the range changes may run only as an MJS job: user 2026-12-02 16:5x, every job through MJS). Report lint: `.venv/bin/python tools/reportlint.py REPORT --brief BRIEF --tree TREE` in the pane ([C1a], SESSLOG-Q1), or read the job your prompt names when the dispatcher submitted one (`mjs logs ID | tail -60`). Range lints: read the batch the dispatcher runs and collects in MJS, `{Path.home()}/.local/share/servbot/reviewlint/mml-m7-{name}-r1-review.rangelint.txt` (PENDING while its job runs; run a lint yourself only where it shows an `MJS GAP:` line: docs/lane-rules.md "Lean reviews"). Review `BASE..tip` named in `{rep}` in {revwhere} against `{T}{task_path.name}`. The coder is {model}: you are the cross-provider ({rv}) reviewer.
+Reviewer rules: docs/lane-rules.md "Reviewer rules"; lean (no builds, no PC suites; a single `tests/` file the range changes may run only as an MJS job: user 2026-12-02 16:5x, every job through MJS). Report lint: `.venv/bin/python tools/reportlint.py REPORT --brief BRIEF --tree TREE` in the pane ([C1a], SESSLOG-Q1), or read the job your prompt names when the dispatcher submitted one (`mjs logs ID | tail -60`). Range lints: read the batch the dispatcher runs and collects in MJS, `{Path.home()}/.local/share/servbot/reviewlint/mml-m7-{name}-r1-review.rangelint.txt` (PENDING while its job runs; run a lint yourself only where it shows an `MJS GAP:` line: docs/lane-rules.md "Lean reviews"). Review `BASE..tip` named in `{rep}` in {revwhere} against `{T}m7-{name}-r1-task.md`. The coder is {model}: you are the cross-provider ({rv}) reviewer.
 Focus: {review_focus}
 {scope_review}{MATRIX_REVIEW if matrix else ""}{planted_review}**Docs-only findings (user 2026-11-26):** a review whose findings are ALL class `docs` is APPROVE, carried into the lane's next task; a figure or statement that changes a verdict, and class code/rule/lint, are not docs-only.
-Write `{T}{review_name}`: findings as `[P1]`/`[P2]`/`[P3]` with `class=` and file:line, ending with `VERDICT: APPROVE|CHANGES REQUESTED` then `REVIEW: DONE`.
+Write `{T}m7-{name}-r1-review.md`: findings as `[P1]`/`[P2]`/`[P3]` with `class=` and file:line, ending with `VERDICT: APPROVE|CHANGES REQUESTED` then `REVIEW: DONE`.
 """
     team_dir.mkdir(parents=True, exist_ok=True)
     task_path.write_text(s)

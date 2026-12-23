@@ -241,7 +241,6 @@ import claimslint  # noqa: E402
 import pathroot  # noqa: E402
 from lint_accepted import SKIPPED_NOTE_RE  # noqa: E402
 import evidence  # noqa: E402
-import filenames  # noqa: E402
 import commitgate  # noqa: E402
 import gitrec  # noqa: E402
 import namepreflight  # noqa: E402
@@ -1463,14 +1462,11 @@ def u_pass_claims(seg):
 
 
 def task_stem_of(text, report_path):
-    """The task's file stem (`m7-x-r1`): the report's file name (`<stem>-report.md`), else its heading (`# m7-x r1 ...`). A file
-    name cut by filenames.team_file no longer holds the stem: then the heading gives it, when it makes exactly that name."""
-    m = re.search(r"^#\s+(?:Task\s+)?(m7-[A-Za-z0-9-]+?)(?:\s+\(attempt\s+|\s+|-)(r\d+)\b", text, re.M)
-    heading = f"{m.group(1)}-{m.group(2)}" if m else None
+    """The task's file stem (`m7-x-r1`): the report's file name (`<stem>-report.md`), else its heading (`# m7-x r1 ...`)."""
     if report_path and Path(report_path).name.endswith("-report.md"):
-        name = Path(report_path).name
-        return heading if heading and name == filenames.team_file(heading, "report") else name[:-len("-report.md")]
-    return heading
+        return Path(report_path).name[:-len("-report.md")]
+    m = re.search(r"^#\s+(?:Task\s+)?(m7-[A-Za-z0-9-]+?)(?:\s+\(attempt\s+|\s+|-)(r\d+)\b", text, re.M)
+    return f"{m.group(1)}-{m.group(2)}" if m else None
 
 
 def retained_gate(path, body, tree, rng):
@@ -2730,7 +2726,6 @@ def own_task_id(text, report_path=None):
 
 
 REPORT_NAME_RE = re.compile(r"^(m7-[A-Za-z0-9-]+?)-(r\d+)-report\.md$")
-CUT_REPORT_RE = re.compile(r"-[0-9a-f]{12}-report\.md$")       # filenames.cap's ending
 WORKTREE_LINE_RE = re.compile(r"^Worktree:\s*`?([^`,\s]+)`?,\s*branch\s+`?([^`,;\s]+?)`?(?=[,;.\s]|$)")
 CLAIM_LANE_RE = re.compile(r"^\|\s*`?([^|`\s]+)`?\s*\|")
 RANGE_SHA_RE = re.compile(r"[0-9a-f]{7,40}")
@@ -2786,16 +2781,6 @@ def lane_reports(tree, report_path, own_task, out_dirs=None, out_paths=None):
             continue
         for f in files:
             m = REPORT_NAME_RE.match(f.name)
-            if not m and CUT_REPORT_RE.search(f.name):      # a long task's: its heading holds the name
-                try:
-                    stem = task_stem_of(f.read_text(encoding="utf-8", errors="replace"), f)
-                except OSError as error:
-                    print(f"reportlint: note: {f}: a cut name, and the report cannot be read ({error}): its task is unknown", file=sys.stderr)
-                    continue
-                m = REPORT_NAME_RE.match((stem or "") + "-report.md")
-                if not m or f.name != filenames.team_file(stem, "report"):
-                    print(f"reportlint: note: {f}: a cut name, and no heading that makes it: its task is unknown", file=sys.stderr)
-                    continue
             if not m or m.group(1) == own_name or f.resolve() == own_file:
                 continue
             try:
@@ -2804,7 +2789,7 @@ def lane_reports(tree, report_path, own_task, out_dirs=None, out_paths=None):
             except OSError:
                 continue
             w = WORKTREE_LINE_RE.match(first)
-            sibling = f.with_name(filenames.team_file(f"{m.group(1)}-{m.group(2)}", "task"))
+            sibling = f.with_name(f.name[:-len("-report.md")] + "-task.md")
             if w:
                 ours = pathroot.expand(w.group(1)).resolve() == t or w.group(2) == branch
             else:
@@ -2865,7 +2850,7 @@ def briefed_claims(chain, claims, branch, own_task, dirs, known):
                 if tid in known or _names_task(tid, own_task) or t.group(1) == own_task.split()[0]:
                     continue
                 known.add(tid)
-                if any((d / filenames.team_file(f"{t.group(1)}-{t.group(2)}", "task")).is_file() for d in dirs):
+                if any((d / f"{t.group(1)}-{t.group(2)}-task.md").is_file() for d in dirs):
                     out.append((tid, "", False))
     return out
 
@@ -4343,7 +4328,7 @@ def lane_briefs(tree, dirs):
         if not m or m.group(1) != branch:
             continue
         for t in TASK_ATTEMPT_RE.finditer(x):
-            out += [d / filenames.team_file(f"{t.group(1)}-{t.group(2)}", "task") for d in dirs]
+            out += [d / f"{t.group(1)}-{t.group(2)}-task.md" for d in dirs]
     return out
 
 
