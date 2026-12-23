@@ -157,6 +157,9 @@ copies them from a local it never sets, and they differ between two runs with th
 **The opposite harm**, a shape the wrap used to hide and that now shows, does not happen: no primitive in these replays paints a pixel with the fix
 that it did not paint without it.
 
+**Switched in play** (`tests/test_fix_flicker_screen.py`): on or off in the Options screen, from the title and from START, the row acts in the pass of the
+press; both named scenes then play without, or with, the torn shapes, and the game's memory is the same.
+
 **Order of work:** F4 first, then look at the scenes again with the user. F1 next, for the walls. F2 only if the small order swaps still disturb.
 
 ## Open
