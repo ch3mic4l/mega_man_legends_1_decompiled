@@ -34,7 +34,10 @@ SCENES = {
     "weapon": ("seg_maingate_win", "a special weapon fired at the Main Gate's boss until it is down"),
     "boss": ("seg_lake_bosskill", "the boss of the Lake Jyun sub-gate, brought down"),
     "start": ("pause-return", "the START screen opened and closed in the first ruin"),
-    "shop": ("card-road-stage10", "the Junk Shop (two parts bought), the START screen (both equipped), the road"),
+    "landing": ("route-attack_unforged", "the attack on the city in stage 5 to its end (the robots and what lands after them)"),
+    # The last leg of this entry ends by its frame count at pass 30348 (the stage loads' frames are no passes): the
+    # third item is the pass the twins are compared to, below it.
+    "shop": ("card-road-stage10", "the Junk Shop (two parts bought), the START screen (both equipped), the road", 30300),
     "save": ("support-save2", "the SUPPORT screen and the game's own save to file 2"),
 }
 
@@ -329,7 +332,7 @@ def scene_run(name):
             if not result["pass"]:
                 raise ValueError(("the scene's card was not made", name, e["id"], result["detail"]))
     last = chain[-1]
-    end = last["frames"] - 1
+    end = SCENES[name][2] if len(SCENES[name]) > 2 else last["frames"] - 1
     env = {**os.environ, "SDL_VIDEODRIVER": "dummy", "SDL_AUDIODRIVER": "dummy", "MML_PC_MISSING": "abort"}
 
     def leg(binary, **pipes):
