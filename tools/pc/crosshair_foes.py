@@ -46,15 +46,25 @@ static int foe_row(unsigned k) {
            ((Nearobj_pair_class_masks[spheres[k].flags >> 13] << 2) & 0x80);
 }
 
-/* The look that turns the muzzle's line onto the nearest target. */
-void foe_look(float *dx, float *dy);
-void foe_look(float *dx, float *dy) {
+/* The look that turns the muzzle's line onto the nearest target. It stands from 6 passes before each press of the fire button to 12 after
+ * it: the mark of the launch pass is judged, and the same pass's look would still turn the shot. The arm goes up for the shot, so the
+ * line is laid from where the muzzle was at the last launch. */
+static s16 muzzle_rise[3];
+static int muzzle_known;
+static void foe_steer(float *dx, float *dy) {
     const PL_WORK *pl = (const PL_WORK *)Player_work;
     int slot = ENV("SLOT"), best = -1;
     s16 muzzle[3];
     double nearest = 1e9;
     if (pc_hooks_frames_completed() < (unsigned)ENV("BEGIN") + 100) return;
     memcpy(muzzle, slot == 1 ? &PLW_U8(0x3E0) : &PLW_U8(0x3C8), 6);
+    if (muzzle_known) {
+        muzzle[0] = (s16)(pl->pos.x + muzzle_rise[0]);
+        muzzle[1] = (s16)(pl->pos.y + muzzle_rise[1]);
+        muzzle[2] = (s16)(pl->pos.z + muzzle_rise[2]);
+    }
+    int press = (int)pc_hooks_frames_completed() - ENV("BEGIN") - 154;
+    if (press >= 0 && press % 40 < 18) return;
     for (unsigned k = 0; k < sphere_count; k++) {
         if (!foe_row(k)) continue;
         double d = hypot(spheres[k].x - pl->pos.x, spheres[k].z - pl->pos.z);
@@ -83,6 +93,12 @@ void foe_look(float *dx, float *dy) {
     pc_aim_crosshair(&aim);
     *dx = (float)turn;
     *dy = -(float)(lround(pitch) - aim.pitch);
+}
+
+void foe_look(float *dx, float *dy);
+void foe_look(float *dx, float *dy) {
+    foe_steer(dx, dy);
+    if (*dx != 0 || *dy != 0) fprintf(stderr, "LOOK %u %.0f %.0f\n", pc_hooks_frames_completed(), *dx, *dy);
 }
 
 void foe_watch(void);
@@ -144,6 +160,10 @@ void foe_watch(void) {
         if (!foe_flying[k]) continue;
         busy = 1;
         if (q[8] == 0) {
+            muzzle_known = 1;
+            muzzle_rise[0] = (s16)(AT16(q, 20) - pl->pos.x);
+            muzzle_rise[1] = (s16)(AT16(q, 22) - pl->pos.y);
+            muzzle_rise[2] = (s16)(AT16(q, 24) - pl->pos.z);
             fprintf(stderr, "PATH %u", pass);
             for (int n = 0; n < foe_steps; n++) fprintf(stderr, " %d,%d,%d", foe_path[n][0], foe_path[n][1], foe_path[n][2]);
             fprintf(stderr, "\n");
@@ -222,6 +242,7 @@ PLACES = {
     "ruin-boss": ("config/pc_play_kattelox.press", 10000),
     "uptown": ("config/pc_play_attack.press", 95310),
 }
+OVERLAYS = {}
 CONTINUE = [(400, "START"), (700, "DOWN"), (800, "CROSS"), (1100, "CROSS"), (1300, "CROSS"), (1500, "CROSS")]
 
 
@@ -238,34 +259,55 @@ def named_table(text, patterns, what, *_):
     return at.pop()
 
 
-def spawn_args(stage):
+def spawn_candidates(stage):
     # stage_spawns knows only tables without a name (D_80...); m7-oldnames20afix1 repairs it
     stage_spawns.ENT_RE = tuple(re.compile(p) for p in (r"SCRATCHPAD\(0x50\)\) = ([A-Z]\w*)\[", r"extra = &([A-Z]\w*)\["))
     stage_spawns.SPAWN_RE = (re.compile(r"Stage_spawn_entry_list\(PS1_P\(\w+, ([A-Z]\w*)\["),)
     stage_spawns.table_symbol = named_table
-    found = stage_spawns.candidates(stage_spawns.ROOT, stage)
-    pick = found[stage_spawns.AUTO_PICK.get(stage, 0)]
+    return stage_spawns.candidates(stage_spawns.ROOT, stage, OVERLAYS)
+
+
+def spawn_args(stage, choice):
+    pick = spawn_candidates(stage)[stage_spawns.AUTO_PICK.get(stage, 0) if choice is None else choice]
     return ["--save-entry", str(pick["area"]), "--save-pos", "{x},{y},{z},{ang}".format(**pick)]
 
 
-def make_card(stage):
-    name = f"foes{stage}.mcd"
-    place = (["--save-entry", "0", "--save-pos", "-3179,-385,2816,0"] if stage == 14 else spawn_args(stage))
+def spawn_places():
+    """Every area of every stage a table of the disc names a point of, one place each: "stage/candidate"."""
+    out = []
+    for stage in range(stage_spawns.NSTAGES):
+        seen = set()
+        for k, found in enumerate(spawn_candidates(stage)):
+            if found["area"] not in seen:
+                seen.add(found["area"])
+                out.append(f"{stage}/{k}")
+    return out
+
+
+def make_card(place):
+    """A place is "stage" (its usual spawn), "stage/candidate" of stage_spawns or "stage@area,x,y,z,angle"."""
+    name = f"foes{place}.mcd".replace("/", "+")
+    stage = re.match(r"\d+", place)[0]
+    if "@" in place:
+        area, pos = place.split("@")[1].split(",", 1)
+        place = ["--save-entry", area, "--save-pos", pos]
+    else:
+        place = spawn_args(int(stage), int(place.split("/")[1]) if "/" in place else None)
     args = ["--press", "cd:9+400", "START", "--press", "cd:9+700", "CROSS", "--frames", "8100", "--save-at", "pass:8000", "0",
-            "--save-card", name, "--save-stage", str(stage), *place]
+            "--save-card", name, "--save-stage", stage, *place]
     proc = subprocess.run(base.GAME + args, env=dict(os.environ, GENERATE="1", BEGIN="99999", SLOT="1"),
                           capture_output=True, text=True, timeout=600)
     if proc.returncode or not any("pc_game: saved " in line and "result 0" in line for line in proc.stdout.splitlines()):
-        raise ValueError(f"card {stage} not saved: {proc.stdout[-300:]!r} {proc.stderr[-300:]!r}")
+        raise ValueError(f"card {name} not saved: {proc.stdout[-300:]!r} {proc.stderr[-300:]!r}")
     return name
 
 
 def run(place, slot, draw=True, aside=0, passes=900, fault="", hold=0):
     """One replay: steer from `begin` + 100, fire from `begin` + 160. With `hold` the aim stands from `begin` + `hold` on."""
-    name = f"{place}.{slot}.{draw}.{aside}.{fault}.{hold}"
-    if isinstance(place, int):
+    name = f"{place}.{slot}.{draw}.{aside}.{fault}.{hold}".replace("/", "+")
+    if place not in PLACES:
         begin = 6900
-        intro = ["--card1", str(base.BUILD / "cards" / f"foes{place}.mcd"), "--card1-scratch"]
+        intro = ["--card1", str(base.BUILD / "cards" / f"foes{place}.mcd".replace("/", "+")), "--card1-scratch"]
         for when, key in CONTINUE:
             intro += ["--press", f"cd:9+{when}", key]
     else:
@@ -315,11 +357,13 @@ def launches(lines):
         for row in rows:
             k, *data = map(int, row)
             live[t, k] = data
-    paths = table(lines, "PATH")
+    paths, looks = table(lines, "PATH"), table(lines, "LOOK")
     out = []
     for (t, k), data in sorted(live.items()):
         if data[0] != 0:
             continue
+        if t in looks:
+            raise ValueError(f"the look moved in the launch pass {t}")
         end = t
         while (end + 1, k) in live and live[end + 1, k][0] != 0:
             end += 1
@@ -450,7 +494,9 @@ def survey(places, slots, asides=(0,)):
             for key, at in seen.items():
                 step = [math.dist(at[t], at[t - 1]) for t in at if t - 1 in at]
                 span = math.dist(*[tuple(f(p[i] for p in at.values()) for i in range(3)) for f in (min, max)])
-                print("  motion", *key, "passes", min(at), max(at), f"span {span:.0f} fastest {max(step, default=0):.0f}")
+                here = [tuple(map(int, r[0][1:4])) for t, r in table(lines, "PLACE").items() if min(at) <= t <= max(at)]
+                near = min((math.dist(p, q) for p in here for q in at.values()), default=-1)
+                print("  motion", *key, "passes", min(at), max(at), f"span {span:.0f} fastest {max(step, default=0):.0f} nearest {near:.0f}")
             try:
                 shots = launches(lines)
             except ValueError as exc:
@@ -461,7 +507,7 @@ def survey(places, slots, asides=(0,)):
                 print("  shot", s["t"], "passes", s["passes"], "end", *s["end"], "struck", s["struck"], "solid", s["solid"],
                       "trace", *s["trace"], "left", s["left"], "spark", fmt(s["spark"]), "mark", s["mark"], "error", fmt(s["error"]), "wall-only", fmt(s["before"]), "foe", *(s["foe"] or ["-"]),
                       "gap", fmt(s["gap"]), "moved", fmt(s["moved"]))
-                if s["error"] is None or s["error"] > 4:
+                if (s["error"] is None or s["error"] > 4) and sys.argv[2] != "all":
                     print("    sight", *s["sight"])
                     print("    shot ", *s["flight"])
             us = [float(rows[0][3]) for rows in table(lines, "MARK").values()]
@@ -472,9 +518,9 @@ def survey(places, slots, asides=(0,)):
 if __name__ == "__main__":
     LOGS.mkdir(parents=True, exist_ok=True)
     if sys.argv[1:2] != ["--survey"]:
-        raise SystemExit("usage: crosshair_foes.py --survey STAGE_OR_PLACE,... SLOT,...")
+        raise SystemExit("usage: crosshair_foes.py --survey all|PLACE;... SLOT,...")
     build()
-    places = [int(p) if p.isdigit() else p for p in sys.argv[2].split(",")]
+    places = spawn_places() if sys.argv[2] == "all" else sys.argv[2].split(";")
     def card(stage):
         try:
             make_card(stage)
@@ -482,5 +528,5 @@ if __name__ == "__main__":
             print("no card for stage", stage, repr(exc)[:600])
             return stage
     with ThreadPoolExecutor(8) as pool:
-        lost = set(pool.map(card, [p for p in places if isinstance(p, int)]))
+        lost = set(pool.map(card, [p for p in places if p not in PLACES]))
     survey([p for p in places if p not in lost], [int(s) for s in sys.argv[3].split(",")])
