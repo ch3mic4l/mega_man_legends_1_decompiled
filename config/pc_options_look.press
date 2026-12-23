@@ -1,0 +1,14 @@
+# trial
+# Inherited forges: none
+cd:9+400 START
+cd:9+480 DOWN,4
+cd:9+540 DOWN,4
+cd:9+600 CROSS
+cd:9+660 DOWN,4
+cd:9+700 DOWN,4
+cd:9+760 TRIANGLE
+cd:9+820 UP,4
+cd:9+860 UP,4
+cd:9+920 START
+cd:12+140 START
+cd:14+850 UP,20

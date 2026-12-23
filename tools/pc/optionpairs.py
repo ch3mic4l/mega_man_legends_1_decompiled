@@ -76,7 +76,7 @@ ACTOR = r"[fb]\d+(?::-?\d+){7}:[01]"
 FIELDS = {
     **dict.fromkeys(("pass", "vblank", "cd", "since"), COUNT),
     **dict.fromkeys(("ram", "pad", "flags", "pieces", "player", "game", "pictures"), HASH),
-    "start": COUNT, "foes": f"(?:{ACTOR}(?:,{ACTOR})*)?",
+    "start": COUNT, "pitch": NUMBER, "foes": f"(?:{ACTOR}(?:,{ACTOR})*)?",
     "stage": NUMBER, "win": COUNT, **dict.fromkeys(("x", "y", "z", "yaw", "hp", "gmode", "mode", "msg", "ask", "sel"), NUMBER), "txt": COUNT,
     **dict.fromkeys(("stun", "lock", "fire"), BIT), "rand_calls": COUNT,
     **dict.fromkeys(("chapter", "pending_chapter", "area", "step", "title"), NUMBER),
@@ -177,7 +177,7 @@ def load_routes(path=ROUTES, root=ROOT):
     for name, e in doc["routes"].items():
         if not {"press", "frames", "marks"} <= set(e):
             raise SetupError(f"{path}: {name}: want press, frames and marks")
-        if not set(e) <= {"what", "press", "frames", "marks", "unequal", "after", "card_files"}:
+        if not set(e) <= {"what", "press", "hands", "frames", "marks", "unequal", "after", "card_files"}:
             raise SetupError(f"{path}: {name}: an unknown field")
         presses = pressscript.parse_script((root / e["press"]).read_text(), min_hold=1)
         moments = [p["spec"] for p in presses]
@@ -496,7 +496,7 @@ class Runner:
         data.mkdir(parents=True)
         (config / "config.ini").write_text(f"[game]\ndisc={self.disc}\nscale=2\n[audio]\nvolume=60\n[keyboard]\ncross=K\n")
         settings = config / "config-2.0.ini"
-        settings.write_text(f"[game]\ndisc={self.disc}\nscale=2\n[audio]\nvolume=70\n[mouse]\nsquare=left\n[options]\n"
+        settings.write_text(f"[game]\ndisc={self.disc}\nscale=2\n[audio]\nvolume=70\n[mouse]\nsquare=left\n[keyboard]\nok=O\n[options]\n"
                             + "".join(f"{k}={v}\n" for k, v in sorted(row.items()) if k not in self.by_command and k not in self.switches))
         shutil.copyfile(self.card, data / "card1.mcd")
         out = {}
@@ -522,6 +522,8 @@ class Runner:
         env["OPTIONPAIRS_MARKS"] = " ".join(split_mark(m)[0] for m in route["marks"])
         env.update(HOME=str(home), SDL_VIDEO_DRIVER="dummy", SDL_AUDIO_DRIVER="dummy", OPTIONPAIRS_LOG=str(record), MML_PC_MISSING="abort",
                    ASAN_OPTIONS="strict_string_checks=1:detect_stack_use_after_return=1", UBSAN_OPTIONS="print_stacktrace=1")
+        if route.get("hands"):
+            env["OPTIONPAIRS_HANDS"] = str(ROOT / route["hands"])
         if self.mutant:
             env["OPTIONPAIRS_MUTANT"] = self.mutant
         started = time.monotonic()

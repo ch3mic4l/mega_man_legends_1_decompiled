@@ -1,6 +1,8 @@
 /* The recorder of tools/pc/optionpairs.py, linked into the unchanged game program (docs/pc-port.md, "Options together"). At every top of the
- * frame loop it writes one line with the hashes of the game's memory and the state line; it reads and never writes. Two things differ from
- * a player's run, the same in every run of the tool: the window does not wait for real time, and the play timer counts the game's own clock. */
+ * frame loop it writes one line with the hashes of the game's memory and the state line; it reads and never writes. Three things differ from
+ * a player's run, the same in every run of the tool: the window does not wait for real time, the play timer counts the game's own clock, and the
+ * window is not 4:3 (a player can pull it so), or Scaling would show nothing. OPTIONPAIRS_HANDS is a route's file of what the player does at the
+ * keyboard, the mouse and the right stick, which no press file can say (config/pc_options_routes.yaml, `hands`). */
 #include "clock.h"
 #include "hooks.h"
 #include "jev_foe.h"
@@ -9,6 +11,7 @@
 #include "runtime.h"
 #include "video.h"
 
+#include "../../src/pc/features/aim/aim.h"
 #include "../../src/pc/features/options/option_table.h"
 
 #include <SDL3/SDL.h>
@@ -35,6 +38,7 @@ void optionpairs_mutant(const PcPassEvent *ev) __attribute__((weak)); /* tests/d
 static FILE *out;
 static uint64_t pictures_hash = 1;
 static unsigned presents, pictures, passes;
+static int shown_w, shown_h;
 
 static uint64_t hash(const void *p, size_t size, uint64_t h) {
     const u8 *b = p;
@@ -68,6 +72,111 @@ static void bytes(const char *name, const u8 *b, unsigned size) {
     fputc('\n', out);
 }
 
+/* --- the player's hands: SDL's own events, at the same moments in every run --- */
+#define HANDS 64
+static struct Hand {
+    unsigned cd, since, passes; /* the first pass of that moment; how long a key, button or stick is held */
+    char what[8], name[16];
+    int x, y, began;            /* began: the pass it went down, 0 not yet, -1 let go */
+} hands[HANDS];
+static int hand_count;
+static SDL_Joystick *stick;
+
+static void push(SDL_Event *e) {
+    if (!SDL_PushEvent(e)) {
+        fprintf(stderr, "optionpairs: no event: %s\n", SDL_GetError());
+        _Exit(3);
+    }
+}
+
+static void hand(const struct Hand *h, int down) {
+    SDL_Event e;
+
+    memset(&e, 0, sizeof(e));
+    if (strcmp(h->what, "key") == 0) {
+        e.type = down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
+        e.key.scancode = SDL_GetScancodeFromName(h->name);
+        e.key.down = down;
+        push(&e);
+    } else if (strcmp(h->what, "click") == 0) {
+        e.type = down ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP;
+        e.button.button = SDL_BUTTON_LEFT;
+        e.button.down = down;
+        push(&e);
+    } else if (strcmp(h->what, "look") == 0 && down) {
+        e.type = SDL_EVENT_MOUSE_MOTION;
+        e.motion.xrel = (float)h->x;
+        e.motion.yrel = (float)h->y;
+        push(&e);
+    } else if (strcmp(h->what, "stick") == 0) {
+        SDL_SetJoystickVirtualAxis(stick, SDL_GAMEPAD_AXIS_RIGHTX, (Sint16)(down ? h->x : 0));
+        SDL_SetJoystickVirtualAxis(stick, SDL_GAMEPAD_AXIS_RIGHTY, (Sint16)(down ? h->y : 0));
+    }
+}
+
+static void read_hands(void) {
+    const char *path = getenv("OPTIONPAIRS_HANDS");
+    char line[256];
+    FILE *f;
+    int sticks = 0;
+    SDL_Event e;
+
+    if (path == NULL) return;
+    if ((f = fopen(path, "r")) == NULL) goto bad;
+    while (fgets(line, sizeof(line), f) != NULL) {
+        struct Hand *h = &hands[hand_count];
+
+        if (line[0] == '#' || line[0] == '\n') continue;
+        if (hand_count == HANDS || sscanf(line, "cd:%u+%u %7s %15s %u", &h->cd, &h->since, h->what, h->name, &h->passes) != 5 || h->passes == 0) goto bad;
+        if (strcmp(h->what, "look") == 0 || strcmp(h->what, "stick") == 0) {
+            if (sscanf(h->name, "%d,%d", &h->x, &h->y) != 2) goto bad;
+            sticks += h->what[0] == 's';
+        } else if (strcmp(h->what, "key") == 0 ? SDL_GetScancodeFromName(h->name) == SDL_SCANCODE_UNKNOWN : strcmp(h->what, "click") != 0) {
+            goto bad;
+        }
+        hand_count++;
+    }
+    fclose(f);
+    if (sticks) {
+        SDL_VirtualJoystickDesc desc;
+
+        SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
+        SDL_INIT_INTERFACE(&desc);
+        desc.type = SDL_JOYSTICK_TYPE_GAMEPAD;
+        desc.naxes = SDL_GAMEPAD_AXIS_COUNT;
+        desc.nbuttons = SDL_GAMEPAD_BUTTON_COUNT;
+        desc.name = "test pad";
+        if ((stick = SDL_OpenJoystick(SDL_AttachVirtualJoystick(&desc))) == NULL) goto bad;
+        SDL_SetJoystickVirtualAxis(stick, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, -32768);
+        SDL_SetJoystickVirtualAxis(stick, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, -32768);
+    }
+    memset(&e, 0, sizeof(e));
+    e.type = SDL_EVENT_WINDOW_FOCUS_GAINED;
+    push(&e);
+    return;
+bad:
+    fprintf(stderr, "optionpairs: OPTIONPAIRS_HANDS: not a file of hands: %s\n", path);
+    _Exit(3);
+}
+
+/* Each moment is taken once, at its first pass; `look` moves the mouse on each of its passes. */
+static void move_hands(const PcPassEvent *ev) {
+    for (int i = 0; i < hand_count; i++) {
+        struct Hand *h = &hands[i];
+
+        if (h->began == 0 && ev->cd == h->cd && ev->since == h->since) {
+            h->began = (int)ev->pass;
+            hand(h, 1);
+            printf("optionpairs: hand %d %s %s at pass=%u\n", i + 1, h->what, h->name, ev->pass);
+        } else if (h->began > 0 && ev->pass >= (unsigned)h->began + h->passes) {
+            h->began = -1;
+            hand(h, 0);
+        } else if (h->began > 0 && h->what[0] == 'l') {
+            hand(h, 1);
+        }
+    }
+}
+
 /* A run that ends any other way than through exit() has no E line, and the tool refuses it. */
 static void finish(void) {
     fprintf(out, "E %u %u %u %016" PRIx64 "\n", passes, presents, pictures, pictures_hash);
@@ -91,6 +200,7 @@ static void start(void) {
         pc_option_name((PcOptionId)i, pc_option((PcOptionId)i), used, sizeof(used));
         fprintf(out, "O %s %s %s\n", pc_option_row((PcOptionId)i)->key, stored, used);
     }
+    read_hands();
     atexit(finish);
 }
 
@@ -99,16 +209,17 @@ void __wrap_pc_jev_top(const PcPassEvent *ev) {
     char text[1024], foes[4096] = "foes=";
 
     if (out == NULL) start();
+    move_hands(ev);
     if (optionpairs_mutant) optionpairs_mutant(ev);
     pc_jev_state_text(text, sizeof(text));
     jev_recs_text(foes, sizeof(foes), 'f', D_8009F108, JEV_FOE_POOL_RECORDS, JEV_FOE_POOL_STRIDE, Pool_class20_in_use);
     jev_recs_text(foes, sizeof(foes), 'b', Pool_class40_records, JEV_FOE_POOL3_RECORDS, JEV_FOE_POOL3_STRIDE, Pool_class40_in_use);
     fprintf(out, "P pass=%u vblank=%u cd=%u since=%u ram=%016" PRIx64 " pad=%016" PRIx64 " flags=%016" PRIx64 " pieces=%016" PRIx64
-            " player=%016" PRIx64 " game=%016" PRIx64 " pictures=%016" PRIx64 " start=%u %s %s\n", ev->pass, pc_clock_vblanks(), ev->cd, ev->since, hash(ps1ram, PS1_RAM_SIZE, 1),
+            " player=%016" PRIx64 " game=%016" PRIx64 " pictures=%016" PRIx64 " start=%u pitch=%d %s %s\n", ev->pass, pc_clock_vblanks(), ev->cd, ev->since, hash(ps1ram, PS1_RAM_SIZE, 1),
             hash(PS1_P(const u8, PS1_SCRATCH_BASE), PS1_SCRATCH_SIZE, 1), hash(Sce_flag, SCE_FLAG_BYTES, 1),
             hash(Stage_choice_words, STAGE_CHOICE_BYTES, 1), hash(Player_work, PLAYER_BYTES, 1),
             hash(Game_work + GAME_FRAMES + 4, GAME_BYTES - GAME_FRAMES - 4, hash(Game_work, GAME_FRAMES, 1)), pictures_hash,
-            (unsigned)(Start_menu_step[0] & 0xFF), foes, text);
+            (unsigned)(Start_menu_step[0] & 0xFF), (int)pc_aim_pitch(), foes, text);
     if (marked(ev)) { /* the two records themselves, so that a difference has an offset */
         bytes("player", Player_work, PLAYER_BYTES);
         bytes("game", Game_work, GAME_BYTES);
@@ -119,8 +230,22 @@ void __wrap_pc_jev_top(const PcPassEvent *ev) {
 
 PcVideo *__real_pc_video_open_player(int scale, int pace, const PcUserConfig *config, int fullscreen, char *err, size_t err_size);
 PcVideo *__wrap_pc_video_open_player(int scale, int pace, const PcUserConfig *config, int fullscreen, char *err, size_t err_size) {
+    PcVideo *v = __real_pc_video_open_player(scale, 0, config, 0, err, err_size);
+    int count = 0;
+    SDL_Window **all = SDL_GetWindows(&count);
+
     (void)pace;
-    return __real_pc_video_open_player(scale, 0, config, fullscreen, err, err_size);
+    if (v == NULL) return v;
+    if (count != 1 || !SDL_SetWindowSize(all[0], 960, 500)) {
+        fprintf(stderr, "optionpairs: the window has no size of its own: %s\n", SDL_GetError());
+        _Exit(3);
+    }
+    SDL_free(all);
+    if (fullscreen && pc_video_set_fullscreen(v, 1, err, err_size) != 0) {
+        fprintf(stderr, "optionpairs: no full screen: %s\n", err);
+        _Exit(3);
+    }
+    return v;
 }
 
 uint64_t __wrap_pc_video_ticks_ms(void) {
@@ -139,6 +264,11 @@ bool __wrap_SDL_RenderPresent(SDL_Renderer *renderer) {
         for (int y = 0; y < s->h; y++) {
             pictures_hash = hash((const u8 *)s->pixels + (size_t)y * (size_t)s->pitch,
                                  (size_t)s->w * SDL_BYTESPERPIXEL(s->format), pictures_hash);
+        }
+        if (s->w != shown_w || s->h != shown_h) {
+            shown_w = s->w;
+            shown_h = s->h;
+            printf("optionpairs: pictures of %dx%d\n", s->w, s->h);
         }
         pictures_hash = hash(&s->w, sizeof(s->w), pictures_hash);
         pictures++;

@@ -32,7 +32,6 @@ options:
   game.run_and_shoot:
     kind: changes play
     why: the player keeps running while the equipped buster fires (src/pc/features/run_shoot.h); the shots, their hits and the pose are the game's own
-    switch: {'on': --run-shoot}
     used:
       field:
         from: cd:14+640
@@ -55,3 +54,30 @@ options:
       again:
         from: cd:9+790
         test: tests/optionpairs_rows.py::saved_anywhere
+  controls.scheme:
+    kind: changes time
+    why: trial
+  controls.mouse_sensitivity:
+    kind: changes time
+    why: trial
+  controls.stick_sensitivity:
+    kind: changes time
+    why: trial
+  controls.invert_stick:
+    kind: changes time
+    why: trial
+  graphics.display:
+    kind: draws only
+    why: trial
+  graphics.scaling:
+    kind: draws only
+    why: trial
+  graphics.filter:
+    kind: draws only
+    why: trial
+  game.skip_cutscenes:
+    kind: changes time
+    why: trial
+  game.mash_text:
+    kind: changes time
+    why: trial

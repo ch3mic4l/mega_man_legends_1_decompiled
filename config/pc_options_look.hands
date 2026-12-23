@@ -1,0 +1,7 @@
+# trial
+cd:12+150 key O 130
+cd:14+600 look 40,0 10
+cd:14+650 click L 12
+cd:14+700 stick 20000,0 30
+cd:14+750 stick 0,-20000 30
+cd:14+800 look 0,-20 10
