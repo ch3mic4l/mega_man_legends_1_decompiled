@@ -13,7 +13,7 @@ import pytest
 from test_pc_overlay import BUILD, DISC, DUMMY, ROOT, build_game
 
 pytestmark = pytest.mark.skipif(not (BUILD / "pc_game").is_file() or not DISC.is_file(), reason="make pc and the disc first")
-WRAPS = ["pc_hook_frame", "pc_video_open_player", "pc_video_set_overlay", "SDL_RenderPresent"]
+WRAPS = ["pc_hook_frame", "pc_video_open_player", "pc_video_set_overlay", "pc_input_set_screen", "SDL_RenderPresent"]
 WORKERS = min(8, len(os.sched_getaffinity(0)))
 
 

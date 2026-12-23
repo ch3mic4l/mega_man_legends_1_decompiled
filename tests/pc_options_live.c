@@ -10,12 +10,17 @@
  *     +KEY        down until the word -                             -           lets go of every key
  *     *support    asks for the support car's menu as the stage objects do (as --support-at)
  *     *pad        plugs a gamepad in; from here on the keys' buttons are pressed on it
+ *     *down *up   the left mouse button, whatever the keys do meanwhile
+ *     *look:X,Y   moves the mouse                               *stick:X,Y  puts the gamepad's right stick there
  * A state that does not come in LIMIT passes ends the run with exit code 7. The states are in there(). */
 #include "../features/options/option_table.h"
+#include "../features/aim/aim.h"
+#include "../features/input/input.h"
 #include "clock.h"
 #include "gpu_soft.h"
 #include "hooks.h"
 #include "mojislot.h"
+#include "pad.h"
 #include "plwork.h"
 #include "png.h"
 #include "taskrec.h"
@@ -39,6 +44,7 @@ static int count, at, left, pause_left, began = -1, at_title = 1, text_moves;
 static SDL_Scancode down[4];
 static SDL_Joystick *pad;
 static char shot[64], overlay[512];
+static PcInputScreen owner;
 
 static int window_up(void) {
     int i;
@@ -170,19 +176,34 @@ static u32 font(int buttons) {
 
 static void say(const char *kind, const char *name) {
     static const PcOptionId ids[] = {PC_OPT_BUTTON_PICTURES, PC_OPT_RUN_AND_SHOOT, PC_OPT_FAST_LOADING, PC_OPT_SAVE_ANYWHERE,
-                                     PC_OPT_PLAY_TIMER,      PC_OPT_SKIP_CUTSCENES, PC_OPT_MASH_TEXT};
+                                     PC_OPT_PLAY_TIMER,      PC_OPT_SKIP_CUTSCENES, PC_OPT_MASH_TEXT,
+                                     PC_OPT_SCHEME,          PC_OPT_MOUSE_SENSITIVITY, PC_OPT_STICK_SENSITIVITY, PC_OPT_INVERT_STICK};
     const PL_WORK *pl = (const PL_WORK *)Player_work;
-    char options[8];
+    char options[SDL_arraysize(ids) + 1];
     size_t i;
 
-    for (i = 0; i < 7; i++) options[i] = (char)('0' + pc_option(ids[i]));
+    for (i = 0; i < SDL_arraysize(ids); i++) options[i] = (char)('0' + pc_option(ids[i]));
     options[i] = '\0';
 
     printf("%s %s pass=%u vblank=%u main=%d stage=%d scene=%d/%02x title=%d step=%08x text=%d moves=%d x=%d z=%d options=%s "
-           "cells=%08x font=%08x overlay=[%s]\n", kind, name,
+           "yaw=%d pitch=%d act=%d fire=%02x pad=%04x owner=%d cells=%08x font=%08x overlay=[%s]\n", kind, name,
            pc_hooks_frames_completed() + 1, pc_clock_vblanks(), Game_work[0], Game_stage, D_800C4C48[0], D_800C4C48[1], Title_task_rec.b.state,
-           Start_menu_step[0], window_up(), text_moves, pl->pos.x, pl->pos.z, options, font(1), font(0), overlay);
+           Start_menu_step[0], window_up(), text_moves, pl->pos.x, pl->pos.z, options, pl->rot.y, pc_aim_pitch(), pl->f09, pl->f174, pc_pad_mask(), owner, font(1), font(0), overlay);
     fflush(stdout);
+}
+
+static void mouse(const char *word) {
+    SDL_Event e;
+
+    memset(&e, 0, sizeof(e));
+    if (sscanf(word, "*look:%f,%f", &e.motion.xrel, &e.motion.yrel) == 2) {
+        e.type = SDL_EVENT_MOUSE_MOTION;
+    } else {
+        e.type = word[1] == 'd' ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP;
+        e.button.button = SDL_BUTTON_LEFT;
+        e.button.down = word[1] == 'd';
+    }
+    if (!SDL_PushEvent(&e)) exit(9);
 }
 
 /* One word a pass at most; 1: it is done. */
@@ -213,6 +234,18 @@ static int step(char *word) {
     }
     if (strcmp(word, "*pad") == 0) {
         plug();
+        return 1;
+    }
+    if (strcmp(word, "*down") == 0 || strcmp(word, "*up") == 0 || strncmp(word, "*look:", 6) == 0) {
+        mouse(word);
+        return 1;
+    }
+    if (strncmp(word, "*stick:", 7) == 0) {
+        int x, y;
+
+        if (pad == NULL || sscanf(word, "*stick:%d,%d", &x, &y) != 2) exit(8);
+        SDL_SetJoystickVirtualAxis(pad, SDL_GAMEPAD_AXIS_RIGHTX, (Sint16)x);
+        SDL_SetJoystickVirtualAxis(pad, SDL_GAMEPAD_AXIS_RIGHTY, (Sint16)y);
         return 1;
     }
     if (word[0] == '-') {
@@ -306,6 +339,13 @@ void __wrap_pc_hook_frame(void) {
         say("mark", "end");
         exit(0);
     }
+}
+
+/* Who owns the input: PC_INPUT_PLAY, _TEXT or _MENU. */
+void __real_pc_input_set_screen(PcInputScreen now);
+void __wrap_pc_input_set_screen(PcInputScreen now) {
+    owner = now;
+    __real_pc_input_set_screen(now);
 }
 
 /* As fast as the machine can. */
