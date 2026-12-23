@@ -494,6 +494,84 @@ def test_the_git_calls_for_the_ranges_hold_when_they_fail(repo, tmp_path, faulty
     assert says in why and who == ["unchecked"]
 
 
+def picked_tip(repo, a, commits, edit=None):
+    """The branch `tip`: COMMITS picked with -x onto the base (their ids are new), as tools/orch/tippick.py builds a tip."""
+    git(repo, "checkout", "-q", "base")
+    commit(repo, "[docs] base moves on", "moved.md", "m\n")
+    git(repo, "checkout", "-q", "-b", "tip")
+    for c in commits:
+        git(repo, "cherry-pick", "-x", c)
+    if edit:
+        edit()
+    return git(repo, "rev-list", "--reverse", "base..tip").split()
+
+
+def test_a_pick_lies_where_its_original_lies(repo, tmp_path, loose):
+    """tippick.py is the way out the hold names: its tip must go through, or the way out is none."""
+    a, c, b = loose
+    new = picked_tip(repo, a, [c, b])
+    rows = vouched(tmp_path, queue(), GOOD, a, b)
+    assert not {c, b} & set(new) and ask(repo, rows, rev="tip") == (None, [])
+    assert ask(repo, queue(), rev="tip")[1] == sorted(new)                            # no range at all
+    assert ask(repo, vouched(tmp_path, queue(), GOOD, a, c), rev="tip")[1] == [new[1]]       # an original outside the range
+    changes = queue(bad_r1="VERDICT: CHANGES REQUESTED")
+    assert ask(repo, vouched(tmp_path, vouched(tmp_path, changes, GOOD, a, b), BAD, c, b), rev="tip")[1] == [new[1]]   # an unapproved range
+
+
+def test_a_picks_range_is_searched_for_unapproved_work_the_tip_does_not_hold(repo, tmp_path, loose):
+    a, c, b = loose
+    end = bad(repo)                                                                   # in the range, not in the tip
+    new = picked_tip(repo, a, [c, b])
+    rows = vouched(tmp_path, queue(bad_r1="VERDICT: CHANGES REQUESTED"), GOOD, a, end)
+    assert ask(repo, rows, rev="tip")[1] == sorted(new)
+    assert ask(repo, vouched(tmp_path, queue(bad_r1="VERDICT: APPROVE"), GOOD, a, end), rev="tip") == (None, [])
+
+
+@pytest.mark.parametrize("how", ["patch", "no line", "short id", "gone", "indented"])
+def test_a_pick_that_is_not_its_original_is_held(repo, tmp_path, loose, how):
+    """What was reviewed is not what the tip holds, or the line is not the one git writes."""
+    a, c, b = loose
+    line = {"no line": "", "short id": f"(cherry picked from commit {c[:12]})", "gone": f"(cherry picked from commit {'1' * 40})",
+            "indented": f"  > (cherry picked from commit {c})", "patch": f"(cherry picked from commit {c})"}[how]
+
+    def edit():
+        if how == "patch":
+            (repo / "timer.c").write_text("t, and more\n")
+            git(repo, "add", "-A")
+        git(repo, "commit", "-q", "--amend", "-m", "[pc] Read the title mode in the timer hook", "-m", line)
+    new = picked_tip(repo, a, [c], edit)
+    assert ask(repo, vouched(tmp_path, queue(), GOOD, a, b), rev="tip")[1] == new
+
+
+@pytest.mark.parametrize("call,does,says", [
+    ("log*%B*", "exit 1", "git log failed"), ("log*%B*", "printf half; exit 0", "cut off"),
+    ("log*%s*^*", "exit 1", "git log failed"), ("diff-tree\\ --stdin*", "exit 1", "git diff-tree failed"), ("patch-id*", "exit 1", "git patch-id failed"),
+    ("cat-file*", 'if [ -e "$0.1" ]; then exit 1; fi; touch "$0.1"', "git cat-file failed")])                         # its second call
+def test_the_git_calls_for_the_picks_hold_when_they_fail(repo, tmp_path, faulty, loose, call, does, says):
+    a, c, b = loose
+    picked_tip(repo, a, [c, b])
+    rows = vouched(tmp_path, queue(), GOOD, a, b)
+    assert ask(repo, rows, rev="tip") == (None, [])
+    faulty(None, does, call)
+    why, who = ask(repo, rows, rev="tip")
+    assert says in why and who == ["unchecked"]
+
+
+def test_a_short_answer_about_the_originals_holds(repo, tmp_path, loose, monkeypatch):
+    a, c, b = loose
+    new = picked_tip(repo, a, [c, b])
+    real = tg.git
+
+    def cut(r, *args, inp=None, ok=(0,)):
+        res = real(r, *args, inp=inp, ok=ok)
+        if args[0] == "cat-file" and inp and c.encode() in inp and a.encode() not in inp:
+            res.stdout = res.stdout.split(b"\n")[0] + b"\n"
+        return res
+    monkeypatch.setattr(tg, "git", cut)
+    why, who = ask(repo, vouched(tmp_path, queue(), GOOD, a, b), rev="tip")
+    assert new and "1 of 2 originals" in why and who == ["unchecked"]
+
+
 # --- the merge service --------------------------------------------------------------------------------------------------------------
 HOLD = ("its branch also carries work that is not approved: m7-bad r1 (CHANGES, 22 commits). way out: ...", ["m7-bad r1"])
 

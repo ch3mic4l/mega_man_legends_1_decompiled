@@ -20,7 +20,8 @@ The commits are `git rev-list --no-merges BASE..REV` (every side, not first-pare
   claims    it changes docs/claims.md only, or no file
   reviewed  it names no task, and it lies in the review range of a task that passes (approved, or behind --fixes): the report's field
             `Review range: A..B`, the same A..B stated in that task's latest review. Not when the range of a task that does not pass
-            holds it too, nor when A..B also holds a commit (a claim row counts) that names such a task: then whose it is is not known
+            holds it too, nor when A..B also holds a commit (a claim row counts) that names such a task: then whose it is is not known.
+            A pick (`git cherry-pick -x`, as tippick.py makes them) lies where its original lies, when both have the same patch
   HELD      everything else: another task with its verdict, or no task named
 
 The task a subject names is read with tippick.py's grammar, `m7-` spelled out. A head (the text before the first `: `) with exactly
@@ -77,9 +78,9 @@ def commit_id(repo, name):
     return git(repo, "rev-parse", "-q", "--verify", f"{name}^{{commit}}").stdout.decode().strip()
 
 
-def log(repo, *args):
+def log(repo, *args, form="%s"):
     try:
-        return gitrec.log_records(git(repo, "log", "-z", "--no-merges", "--format=%H%x00%s", *args, "--").stdout, 2)
+        return gitrec.log_records(git(repo, "log", "-z", "--no-merges", f"--format=%H%x00{form}", *args, "--").stdout, 2)
     except gitrec.GitRecordError as e:
         raise GuardError(str(e))
 
@@ -207,9 +208,28 @@ def ranges(repo, verdicts):
     return [(key, tid, full[2 * i], full[2 * i + 1]) for i, (key, tid, *_) in enumerate(given) if full[2 * i] and full[2 * i + 1]]
 
 
-def reviewed(repo, base, rev, loose, unapproved, verdicts, passes):
+def originals(repo, loose):
+    """{sha: {the commits a LOOSE one was picked from}}: named by git's own line of `cherry-pick -x`, there, and with the same patch
+    (else what was reviewed is not what the tip holds)."""
+    said = {}
+    for sha, body in log(repo, "--no-walk", *loose, form="%B"):
+        ids = re.findall(r"(?m)^\(cherry picked from commit ([0-9a-f]{40}|[0-9a-f]{64})\)$", body)
+        if ids:
+            said[sha] = ids
+    asked = sorted({x for ids in said.values() for x in ids})
+    if not asked:
+        return {}
+    lines = git(repo, "cat-file", "--batch-check=%(objectname) %(objecttype)", inp=("\n".join(asked) + "\n").encode()).stdout.decode().splitlines()
+    if len(lines) != len(asked):
+        raise GuardError(f"git cat-file answered {len(lines)} of {len(asked)} originals")
+    there = {x for x, line in zip(asked, lines) if line == f"{x} commit"}
+    patch = patch_ids(repo, sorted(there | set(said)))
+    return {sha: {x for x in ids if x in there and sha in patch and patch.get(x) == patch[sha]} for sha, ids in said.items()}
+
+
+def reviewed(repo, base, rev, loose, suspect, verdicts, passes):
     """{sha: (key, verdict)} of the LOOSE commits (no task named) that a passing task's review range holds, by the rule at the top.
-    UNAPPROVED: the commits of BASE..REV that name a task which does not pass. PASSES(key, verdict) says if a task passes."""
+    SUSPECT(sha, subject) says if a commit names a task which does not pass, PASSES(key, verdict) if a task passes."""
     given = ranges(repo, verdicts)
     if not given:
         return {}
@@ -221,6 +241,13 @@ def reviewed(repo, base, rev, loose, unapproved, verdicts, passes):
     if not set(loose) <= set(parents):
         raise GuardError("git rev-list --parents does not list every commit of the tip")
 
+    where = {}                                               # a commit or its original: the LOOSE commits it stands for
+    for c in loose:
+        where.setdefault(c, set()).add(c)
+    for c, xs in originals(repo, loose).items():
+        for x in xs:
+            where.setdefault(x, set()).add(c)
+
     def above(end):                                          # END and its ancestors that BASE does not have
         seen, todo = set(), [end]
         while todo:
@@ -230,10 +257,10 @@ def reviewed(repo, base, rev, loose, unapproved, verdicts, passes):
                 todo += parents[x]
         return seen
 
-    vouch, refuse = {}, set()
+    vouch, refuse, dirty = {}, set(), {}
     for key, tid, a, b in given:
         inside = above(b) - above(a)
-        hit = inside.intersection(loose)
+        hit = set().union(*(where[x] for x in inside.intersection(where)))
         if not hit:
             continue
         v = verdicts.of_id(tid)
@@ -241,7 +268,11 @@ def reviewed(repo, base, rev, loose, unapproved, verdicts, passes):
             refuse |= hit
             continue
         stated = STATED.findall(text_of(verdicts.latest(tid).get("report")))
-        if any(a.startswith(x) and b.startswith(y) for x, y in stated) and not inside.intersection(unapproved):
+        if not any(a.startswith(x) and b.startswith(y) for x, y in stated):
+            continue
+        if (a, b) not in dirty:                              # the range's own commits, also those the tip does not hold
+            dirty[a, b] = any(suspect(sha, subject) for sha, subject in log(repo, f"{a}..{b}", f"^{base}"))
+        if not dirty[a, b]:
             for c in hit:
                 vouch.setdefault(c, (key, v))
     return {c: w for c, w in vouch.items() if c not in refuse}
@@ -336,9 +367,11 @@ def judge(repo, base, rev, tasks, fixes, note, rows):
     loose = [r.sha for r in res if r.kind == "HELD" and not r.task]
     if loose:
         verdicts = verdicts or Verdicts(rows())
-        unapproved = {sha for sha, subject in commits if sha not in picked
-                      and any(not covers(own, k) and not passes(k, verdict(k)) for k in named(subject))}
-        by = reviewed(repo, base, rev, loose, unapproved, verdicts, passes)
+
+        def suspect(sha, subject):
+            return sha not in picked and any(not covers(own, k) and not passes(k, verdict(k)) for k in named(subject))
+
+        by = reviewed(repo, base, rev, loose, suspect, verdicts, passes)
         res = [r._replace(kind="reviewed", task=show(by[r.sha][0]), verdict=by[r.sha][1]) if r.sha in by else r for r in res]
     return res
 
