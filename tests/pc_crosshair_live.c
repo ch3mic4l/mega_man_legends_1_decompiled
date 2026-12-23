@@ -169,6 +169,8 @@ static int extra(const char *word, int first) {
     if (!first) return 0;
     if (sscanf(word, "*scheme:%d", &n) == 1) {
         if (pc_option_set(PC_OPT_SCHEME, n) != 0) exit(8);
+        pc_option_moment(PC_OPTION_ON_CLOSE); /* as the Options screen does when it closes */
+        if (pc_option(PC_OPT_SCHEME) != n) exit(8);
         mouse_now = mouse_next = 0;
         return 1;
     }

@@ -771,6 +771,7 @@ static void on_aim_pass(void) {
     pc_input_settings(&look);
     poll_input_owner();
     pc_aim_pass();      /* first: it closes the last pass, and may drop the look's fraction before the new look is taken (aim.h) */
+    pc_frontend_sight_pass();   /* before the capture: it hands the window the marks of the passes before */
     pc_crosshair_capture();
     pc_input_pass();
 }

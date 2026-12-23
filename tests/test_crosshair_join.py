@@ -100,7 +100,7 @@ def test_a_shot_in_an_action_without_one_is_refused():
         judged(lambda n, p, v: (p.update(act=0xB, fire=0x40 * (n > 3)), v.update(act=0xB, bars=0)))
 
 
-@pytest.mark.parametrize("n, what", [(9, "missing P"), (10, "missing D"), (11, "missing V")])
+@pytest.mark.parametrize("n, what", [(9, "a D of pass 4 too many"), (10, "missing D"), (11, "missing V")])
 def test_a_missing_row_is_refused(n, what):
     lines = log().splitlines()
     del lines[n]

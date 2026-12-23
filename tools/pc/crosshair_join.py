@@ -226,7 +226,9 @@ def death(on):
 
 
 def boss(on):
-    return ".94060 " + ("*scheme:1 " if on else "") + ".2 *look:1,0 .20 =aim !aim *walk:1016,7587,300 =on *walk:2100,8600,300 =near 1:60 =lock !lock ?hit .3 =hit !hit ?main9 .60 =over", route("attack"), {
+    if not on:      # the mouse turns him in 2.0 alone: the option off is judged at the place itself
+        return ".94060 .400 =off !off", route("attack"), {}
+    return ".94060 *scheme:1 .2 *look:1,0 .20 =aim !aim *walk:1016,7587,300 =on *walk:2100,8600,300 =near 1:60 =lock !lock ?hit .3 =hit !hit ?main9 .60 =over", route("attack"), {
         **{k: v for k, v in DEATH.items() if k != "getting up: none"},
         "locked on a robot": shown(lambda p: p["source"] is not None and p["source"]["stage"] == 5 and p["source"]["locked"])}
 
@@ -283,18 +285,22 @@ CASES = {"menus": menus, "death": death, "scene": scene, "scene_seen": lambda on
 LATE_ON = ("area", "stage", "boss")      # the routes were recorded in scheme 1.0: 2.0 comes at the place itself
 
 FRONT, MARK = "src/pc/game/frontend.c", "src/pc/features/aim/crosshair.c"
+NO_SHOT = "static int no_shot_for_long(void) {\n    const PL_WORK *pl = (const PL_WORK *)Player_work;\n"
+DROP = "    pc_crosshair_clear();\n    sight[0].count = sight[1].count = 0;\n"
 CLEAR = "void pc_crosshair_clear(void) {\n    memset(marks, 0, sizeof(marks));"
 LOST = "    if (!aim.shown) {\n        memset(marks, 0, sizeof(marks));"
 FAULTS = {
-    "hit": ("death", [(FRONT, " || no_shot_for_long()", " || (0 && no_shot_for_long())")]),
+    "hit": ("death", [(FRONT, NO_SHOT, NO_SHOT + "    if (pl->kind == 1 && (pl->f09 == 0x0B || pl->f09 == 0x0C)) return 0;\n")]),
     "getup": ("death", [(FRONT, "return PLW_U8(0xAC) == 0x25 || PLW_U8(0xAC) == 0x29;", "return 0;")]),
     "dying": ("death", [(FRONT, "if (pl->kind != 1) return 1;", "")]),
     "skates": ("moves", [(FRONT, "    case 0x03: ", "    case 0xFF: ")]),
     "one page kept": ("menus", [(MARK, CLEAR, CLEAR.replace("sizeof(marks)", "sizeof(marks[0])")), (MARK, LOST, LOST.replace("sizeof(marks)", "sizeof(marks[0])"))]),
-    "options": ("menus", [(FRONT, "    if (pc_options_screen_up() || pc_options_screen_overlay() != NULL ||\n        pc_skip_state().show != PC_SKIP_HIDDEN || "
+    "options": ("menus", [(FRONT, DROP, ""), (FRONT, "    if (!pc_aim_on() || pc_options_screen_up() || pc_options_screen_overlay() != NULL ||\n        pc_skip_state().show != PC_SKIP_HIDDEN || "
                            "!pc_input_mouse_captured() || no_shot_for_long()) {", "    if (no_shot_for_long()) {"),
                           (MARK, CLEAR, CLEAR.split("\n")[0]), (MARK, LOST, "    if (!aim.shown) {")]),
-    "one page late": ("menus", [(FRONT, "pc_crosshair_draw(layer, area->y / 256)", "pc_crosshair_draw(layer, 1 - area->y / 256)")])}
+    "one page late": ("menus", [(FRONT, "return &sight[area->y / 256];", "return &sight[1 - area->y / 256];")]),
+    "ahead of the picture": ("menus", [("src/pc/game/pc_main.c", "    pc_crosshair_capture();\n", ""),
+                                       ("src/pc/game/pc_main.c", "    pc_frontend_sight_pass(); ", "    pc_crosshair_capture();\n    pc_frontend_sight_pass(); ")])}
 
 
 def build(folder):
@@ -382,8 +388,13 @@ def verdict(case, logs, twins=True):
 
 
 def fault(name):
-    """Breaks the source, rebuilds, and wants the case red for the crosshair's sake."""
+    """The case must be green, then breaks the source, rebuilds, and wants it red for the crosshair's sake."""
     case, edits = FAULTS[name]
+    folder = ROOT / "build/pc/join" / ("fault-" + name.replace(" ", "-"))
+    try:
+        test(build(folder / "sound"), folder / "sound", case, twins=False)
+    except ValueError as exc:
+        raise RuntimeError(f"fault {name} proves nothing, the program is red without it: {exc}") from exc
     kept = {path: (ROOT / path).read_text() for path, _, _ in edits}
     try:
         for path, old, new in edits:
@@ -394,7 +405,6 @@ def fault(name):
         made = subprocess.run(["ninja", "-j4", "-f", "build/pc/build.ninja", "build/pc/pc_game"], cwd=ROOT, capture_output=True, text=True)
         if made.returncode:
             raise RuntimeError(f"fault {name} does not build:\n{made.stdout[-2000:]}")
-        folder = ROOT / "build/pc/join" / ("fault-" + name.replace(" ", "-"))
         try:
             test(build(folder), folder, case, twins=False)
         except ValueError as exc:

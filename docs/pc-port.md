@@ -1067,7 +1067,8 @@ between passes. `--aim-2.0` and `--run-shoot` are developer aliases for `--optio
   the game read the pad for him in the last pass. The heading is read from his record when the crosshair is asked for, not kept from hook 1: the mode step that follows the hook in the same pass
   turns him too (the lock-on turn of the aim stance, the quick turn), and a shot takes the heading of the moment it is spawned (`Player_start_hit_effect` copies +0x56 into the shot's +0x64,
   `Projectile_init_homing` launches it with that yaw and `Camera_get_shot_pitch()`). The PC presenter draws the mark when the mouse is captured.
-  The overlay keeps a projection per draw page and selects the displayed page at presentation. The white cross and black outline scale with picture height.
+  The overlay keeps a projection per draw page and selects the displayed page at presentation. A mark goes to the window one pass after its capture (`pc_frontend_sight_pass`):
+  while the frame loop waits at the top of a pass, the page that pass will draw on still shows the picture of two passes ago. The white cross and black outline scale with picture height.
   Options and the Skip prompt hide the sight, and so do the player's long actions in which no shot can start (`no_shot_for_long`, `src/pc/game/frontend.c`; table below).
   Changing the control scheme clears both pages. A fresh mouse look is needed after switching back to 2.0.
   The mark uses the launch direction before spread and steering. Contact probes can damage objects, so the sight uses unobstructed range.

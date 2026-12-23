@@ -1,5 +1,6 @@
 /* The window and the frame dumps of pc_game (frontend.h). */
 #include "frontend.h"
+#include "../features/aim/aim.h"
 #include "../features/aim/crosshair.h"
 #include "../features/skip/skip.h"
 #include "../features/input/input.h"
@@ -492,20 +493,41 @@ static int no_shot_for_long(void) {
     }
 }
 
+/* The mark of a pass belongs on the picture of that pass, and Game_run_frame_loop turns to the picture of the pass before only after its wait:
+ * while it waits at the top of a pass, the page the pass will draw on still shows what was drawn two passes ago. So the marks go to the window
+ * one pass late: here, before pc_crosshair_capture takes the new one. */
+static PcOverlay sight[2];
+
+static void drop_sight(void) {
+    pc_crosshair_clear();
+    sight[0].count = sight[1].count = 0;
+}
+
+void pc_frontend_sight_pass(void) {
+    PcAimCrosshair aim;
+
+    pc_aim_crosshair(&aim);
+    if (!aim.shown || no_shot_for_long()) {
+        drop_sight();
+        return;
+    }
+    for (unsigned page = 0; page < 2; page++) {
+        pc_overlay_clear(&sight[page], NULL);
+        pc_crosshair_draw(&sight[page], page);
+    }
+}
+
 static const PcOverlay *crosshair_layer(void) {
     const PcDisplayArea *area = &shown_area;
-    PcOverlay *layer;
 
-    if (pc_options_screen_up() || pc_options_screen_overlay() != NULL ||
+    if (!pc_aim_on() || pc_options_screen_up() || pc_options_screen_overlay() != NULL ||
         pc_skip_state().show != PC_SKIP_HIDDEN || !pc_input_mouse_captured() || no_shot_for_long()) {
-        pc_crosshair_clear();
+        drop_sight();
         return NULL;
     }
     if (area->blank || area->depth24 || area->w != 320 || area->h != 240 ||
         area->x != 0 || (area->y != 0 && area->y != 256)) return NULL;
-    layer = pc_overlay_layer_begin(PC_OVERLAY_LAYER_CROSSHAIR);
-    pc_crosshair_draw(layer, area->y / 256);
-    return layer;
+    return &sight[area->y / 256];
 }
 
 static void start_overlay(const PcFrontend *f) {
