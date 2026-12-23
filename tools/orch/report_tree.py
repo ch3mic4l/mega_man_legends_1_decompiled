@@ -9,7 +9,12 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 HEADER = re.compile(r"Worktree: (.+), branch (\S+), tip ([0-9a-f]{40})\.?")
 # Underscores can be Markdown emphasis even though they are word characters.
-HEADER_LIKE = re.compile(r"[\W_]*worktree[\W_]*:", re.I)
+# Also catch list numbers (1. / 1)), tags ([tag] / (tag) / <tag>), slash labels (Worktree/branch:),
+# and bare Worktree lines without a colon on any line.
+HEADER_LIKE = re.compile(
+    r"[\W_]*(?:(?:\d+[.)]|\[[^\]]+\]|\([^)]+\)|<[^>]+>|[a-z0-9_-]+:)[\W_]*)?worktree(?:/[a-z0-9_-]+)?(?=\W|_|$)",
+    re.I,
+)
 # Servbot validates {word} itself. A hyphen keeps this token for us.
 TOKENS = ("{tree}", "{report-tree}")
 
@@ -26,14 +31,12 @@ def parse_header(lines):
     identity = None
     for number, line in enumerate(lines, 1):
         if not HEADER_LIKE.match(line):
-            # A bare first word may be a truncated header without its colon.
-            if number != 1 or not re.match(r"Worktree\b", line.strip(), re.I):
-                continue
+            continue
         if number != 1:
-            raise ValueError(f"line {number}: misplaced or duplicate Worktree line")
+            raise ValueError(f"line {number}: misplaced or duplicate Worktree line ({line.strip()!r})")
         match = HEADER.fullmatch(line.strip())
         if not match:
-            raise ValueError("line 1: expected Worktree: PATH, branch NAME, tip FULL_SHA")
+            raise ValueError(f"line 1: expected Worktree: PATH, branch NAME, tip FULL_SHA (got {line.strip()!r})")
         identity = match.groups()
     return identity
 
