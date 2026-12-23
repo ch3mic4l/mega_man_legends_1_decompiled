@@ -808,7 +808,7 @@ BYTES = "%s\nvoid f(%s) {\n%s\n}\n"
     ("", "int n", "    char name[16];\n    name[3] = 0; g(name + 4);"),
     ("", "int n", "    u8 buf[16], *p = buf;\n    p[3] = 0; g(p + 4);"),
     ("static const u8 ink[16] = {0};", "int n", "    const u8 *p = ink + n;\n    g(p[3]);"),
-    ("static u8 pixels[64];", "int n", "    u8 *p = pixels, *q = p;\n    q[3] = 0;"),
+    ("static u8 pixels[64];", "int n", "    u8 *p = pixels, *q = &pixels[n];\n    p[3] = q[3];"),
     ("", "const char *text", "    g(text[1], text + 2);"),
     ("", "int argc, char **argv", "    g(argv[1], argv + 2);"),
     ("static const char *const names[4] = {0};", "int n", "    const char *p = names[n];\n    g(p[1]);"),
@@ -890,6 +890,57 @@ def test_a_view_expression_of_a_record_stays_reported():
 def test_a_mark_cannot_cover_ps1_memory():
     hits = lint(BYTES % ("", "u32 a", "    u8 *p = PS1_P(u8, a); /* byte buffer p: bytes */"))
     assert any("which holds PS1 memory" in h for h in hits), hits
+
+
+# --- the exemption of a file's buffer or of a marked pointer is that name's alone (m7-hooklint20afix3) ---
+
+COPY_OF = {"buffer": ("static u8 pixels[64];", "StgRec *r, int n", "", "pixels"),
+           "marked": ("", "u8 *bytes, StgRec *r, int n", "    /* byte buffer bytes: file bytes */\n", "bytes")}
+copies = pytest.mark.parametrize("source", list(COPY_OF))
+
+
+def copy_hits(source, body):
+    top, params, mark, name = COPY_OF[source]
+    return lint(BYTES % (top, params, mark + body.replace("SRC", name)))
+
+
+@copies
+@pytest.mark.parametrize("body", [
+    "u8 *p = SRC;\n    use(p[4]);", "u8 *p = SRC + n;\n    use(p[4]);", "const u8 *p = (const u8 *)(SRC + 4 * n);\n    use(p[4]);",
+    "u8 *p = &SRC[n];\n    use(p[4]);", "u8 *const p = SRC;\n    use(p[4]);", "u8 *p = SRC;\n    *p = 1; p[4] = 2; use(&p[8]);",
+    "u8 *q = SRC, *p = SRC;\n    use(p[4]);",
+], ids=["plain", "offset", "cast", "element", "const", "stores", "second-declarator"])
+def test_a_copy_written_once_is_accepted(source, body):
+    assert copy_hits(source, body) == []
+
+
+@copies
+@pytest.mark.parametrize("body", [
+    "u8 *p = SRC;\n    (p) = (u8 *)r;\n    use(p[4]);",                 # the review's example
+    "u8 *p = SRC;\n    p = (u8 *)r;\n    use(p[4]);", "u8 *p = SRC;\n    LVALUE(p) = (u8 *)r;\n    use(p[4]);",
+    "u8 *p = SRC;\n    if ((p = (u8 *)r) != NULL) use(p[4]);", "u8 *p = SRC;\n    p += (u8 *)r - p;\n    use(p[4]);",
+    "u8 *p = SRC;\n    set(&p, r);\n    use(p[4]);", "u8 *p = SRC;\n    set(&(p), r);\n    use(p[4]);",
+    "u8 *p = SRC;\n    p = SRC + 4;\n    use(p[4]);", "u8 *p = SRC;\n    p++;\n    use(p[4]);", "u8 *p = SRC;\n    --(p);\n    use(p[4]);",
+    "u8 *p;\n    p = SRC;\n    use(p[4]);", "u8 *p = n ? SRC : (u8 *)r;\n    use(p[4]);", "u8 *p = SRC + ((u8 *)r - SRC);\n    use(p[4]);",
+    "u8 *p = SRC;\n    { u8 *p = (u8 *)r; use(p[4]); }", "u8 *q = SRC;\n    u8 *p = q;\n    use(p[4]);",
+    "u8 *p = SRC;\n    asm(\"\" : \"=r\"(p) : \"r\"(r));\n    use(p[4]);", "char *p = strchr(SRC, 'x');\n    use(p[4]);",
+], ids=["parens", "assigned", "macro", "condition", "difference", "address", "address-parens", "same-source-again", "step", "step-before", "no-initialiser",
+        "branch", "offset-to-a-record", "two-declarations", "copy-of-a-copy", "asm", "search"])
+def test_a_copy_that_is_not_written_once_needs_its_own_mark(source, body):
+    hits = copy_hits(source, body)
+    assert any("offsets a byte view of a record" in h and "p[CONST]" in h for h in hits), hits
+
+
+@copies
+def test_a_copy_with_its_own_mark_may_move(source):
+    assert copy_hits(source, "u8 *p = SRC; /* byte buffer p: a cursor */\n    p++;\n    use(p[4]);") == []
+    assert any("names `p`" in h for h in copy_hits(source, "u8 *p = SRC; /* byte buffer p: a cursor */\n    (p) = (u8 *)r;\n    use(p[4]);"))
+
+
+def test_a_parameter_that_hides_a_constant_buffer_is_judged_itself():
+    assert lint(BYTES % ("static const u8 font[64];", "int n", "    use(font[4], *(u32 *)((u8 *)font + 0x10));")) == []
+    hits = lint(BYTES % ("static const u8 font[64];", "const u8 *font", "    use(font[4]);"))
+    assert any("offsets a byte view of a record" in h for h in hits), hits
 
 
 # --- what a byte buffer mark may record (m7-hooklint20afix1): a list of what is allowed, everything else refused ---

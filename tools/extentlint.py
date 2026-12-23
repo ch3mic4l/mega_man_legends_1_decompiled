@@ -1174,6 +1174,26 @@ class MarkSource:
                     return why
         return None
 
+    def one_copy_of(self, roots):
+        """True when the pointer is a copy of one of ROOTS for good: declared once, by an initialiser that is ROOT, `ROOT + n` or `&ROOT[i]` (casts and
+        parentheses allowed) and holds nothing but proven plain bytes; no other place writes it (`p++` is a write too) or takes its address."""
+        decls = self.names.get(self.name, [])
+        if len(decls) != 1 or decls[0].param or decls[0].init is None:
+            return False
+        places = [how for how, _ in pointer_places(self.name, self.body) if how not in ("*", "&[")]
+        word = r"(?<![\w.])(?<!->)" + self.name + r"\b"
+        if len(places) != 1 or re.search(r"(?:\+\+|--)[\s(]*" + word + "|" + word + r"[\s)]*(?:\+\+|--)", self.body):
+            return False
+        try:
+            e = Parser(decls[0].init).parse()
+        except PErr:
+            return False
+        while e.k in ("cast", "bin", "un"):
+            if e.k == "un" and (e.v != "&" or e.kids[0].k != "idx"):
+                return False
+            e = e.kids[0].kids[0] if e.k == "un" else e.kids[0]
+        return e.k == "id" and e.v in roots and self.run() is None
+
     def pointer(self, name):
         """The reason in the values of the byte pointer NAME: its initialisers, its assignments and what else can set it."""
         decls = [d for d in self.names[name] if d.stars or not d.dims]
@@ -1625,14 +1645,16 @@ def text_pointers(head, body, args, charptrs, string_cursor, byteptrs=(), tables
         texts -= bad
 
 
-def byte_pointer_info(func_text, file_arrays=(), buffers=(), marked=(), tables=(), text_member=lambda value: False):
+def byte_pointer_info(func_text, file_arrays=(), buffers=(), marked=(), tables=(), text_member=lambda value: False,
+                      one_copy=lambda name, roots: False):
     """(pointers, arrays) of a function: the names declared `u8 *` / `s8 *` (parameters and locals, every comma declarator) that are not an alias of a table
     or a string, and the names declared as arrays (any type) plus the pointers that are such an alias. An alias is a pointer set (by its declaration or a later
     assignment) to a string, a global table `D_x` or a local array, bare or indexed (`D_x`, `D_x + i * 4`, `&D_x[i]`, `buf + 4`, `&buf[i]`), through a cast or parentheses:
     its storage is a byte table, whatever the pointer's own type (a `D_x` that is not a `u8 *` / `s8 *` alias must be a table declared in the file: a `PL_WORK *pl = (PL_WORK *)Player_work`
     is a record view). Char pointers returned by strchr/strrchr/strstr/strpbrk over a string (a char pointer or array, plus or minus an offset, or
     another such search) are string cursors; their aliases remain strings (m7-toolcarry5). `text_pointers` are text.
-    Plain bytes by declaration (m7-hooklint20a): a pointer into one of `buffers` (the byte arrays the file itself defines), and the names in `marked`.
+    Plain bytes by declaration (m7-hooklint20a): `buffers` (the byte arrays the file itself defines) and the names in `marked`. That holds for the name itself:
+    the alias scan never sees it. A copy needs a mark of its own, or `one_copy(name, roots)` proves it (`MarkSource.one_copy_of`; m7-hooklint20afix3).
     `tables`: the file's `text_tables`; `text_member`: whether the text of a value is a member declared `const char *`."""
     text = blank_noncode(func_text)
     brace = text.find("{")
@@ -1742,15 +1764,15 @@ def byte_pointer_info(func_text, file_arrays=(), buffers=(), marked=(), tables=(
                 return True
         return False
 
-    arrays |= {n for n in marked if n in ptrs}
-    arrays |= {b for b in buffers if b not in anyptr}           # a pointer of the function that hides the file's array is judged itself
     while True:                                                 # `u8 *q = p;` of an alias `p` is one too
         more = {n for n in anyptr if n not in arrays and is_alias(n)}
         if not more:
             break
         arrays |= more
     texts = text_pointers(head, body, args, charptrs, string_cursor, set(ptrs) - charptrs, set(tables) - anyptr - arrays, text_member)
-    return {n: True for n in ptrs if n not in arrays and n not in texts}, arrays
+    own = {n for n in marked if n in ptrs} | {b for b in buffers if b not in anyptr}       # a pointer that hides the file's array is judged itself
+    own |= {n for n in ptrs if n in inits and n not in arrays | texts | own and one_copy(n, own)}
+    return {n: True for n in ptrs if n not in arrays | texts | own}, arrays | own
 
 
 def added_indices(orig, new):
@@ -1831,7 +1853,6 @@ def view_hits(new, added_idx):
     code = stripped.splitlines()
     file_arrays = set(re.findall(r"^(?:extern\s+)?(?:const\s+)?\w+(?:\s+\w+)?\s+\**\s*(\w+)\s*\[", stripped, re.M))
     buffers = file_byte_arrays(stripped)
-    file_arrays |= buffers
     marked = marked_buffers(new)
     tables, types = text_tables(stripped), []
     spans = []              # (first line, last line, text, byte pointers, arrays) of every function
@@ -1841,7 +1862,13 @@ def view_hits(new, added_idx):
                 return False
             types[:] = types or [SourceTypes(new)]              # only a file with such a value pays for the headers
             return MarkSource(code, "", buffers, types[0]).text_member(value)
-        ptrs, arrays = byte_pointer_info(m.group(0), file_arrays, buffers, marked.get(m.end(), ()), tables, text_member)
+
+        def one_copy(name, roots, code=m.group(0)):
+            if not any(re.search(rf"\b{re.escape(name)}\s*=[^;]*\b{re.escape(r)}\b", code) for r in roots):
+                return False
+            types[:] = types or [SourceTypes(new)]
+            return MarkSource(code, name, buffers, types[0]).one_copy_of(roots)
+        ptrs, arrays = byte_pointer_info(m.group(0), file_arrays, buffers, marked.get(m.end(), ()), tables, text_member, one_copy)
         spans.append((new.count("\n", 0, m.start()), new.count("\n", 0, m.end()), ptrs, arrays, m.start(), blank_noncode(m.group(0))))
     starts = [0]            # the index in `stripped` at which each line begins
     for l in stripped.splitlines(keepends=True):
@@ -1851,7 +1878,7 @@ def view_hits(new, added_idx):
         if i not in added_idx or layout_covered(nl, i):
             continue
         c = code[i]
-        ptrs, arrays, at, body = {}, set(), 0, ""
+        ptrs, arrays, at, body = {}, buffers, 0, ""
         for a, b, p, ar, start, text in spans:
             if a <= i <= b:
                 ptrs, arrays, at, body = p, ar, start, text

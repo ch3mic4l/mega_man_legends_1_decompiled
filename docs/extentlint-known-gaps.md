@@ -13,3 +13,6 @@ From m7-hooklint20afix1 (2026-12-22), the byte buffer mark. Four things only the
 From m7-hooklint20afix2 (2026-12-22). `pointer_places` is the one reader of the writes of a pointer, for the text rule and for the mark. Beside it the older alias
 scan of `byte_pointer_info` (`inits`, `is_alias`) stays as it was: it asks whether ANY value of a pointer is a table, a string or a local array, not whether
 every one is, so `p = "x"; p = (char *)r;` still counts as a string there. A mark never relies on it.
+
+From m7-hooklint20afix3 (2026-12-22). That scan gets only the seeds it always had. A byte array the file defines and a marked pointer are exempt by their own name:
+a copy needs its own mark, unless its initialiser is its only write (`p++` counts as one), its address is not taken and the value is proven (`MarkSource.one_copy_of`).
