@@ -139,10 +139,10 @@ PcBindColumn pc_glyph_ok(int *input, Glyph *picture) {
     PcDevice device = pc_pad_sdl_device(&type);
     GlyphLayout layout = pc_glyph_layout();
     int pad = pc_pad_sdl_ok_source(1), key = pc_pad_sdl_ok_source(0), mouse = pc_input_mouse_ok_source();
-    int here = device == PC_DEVICE_KEY || device == PC_DEVICE_MOUSE;
+    int here = device == PC_DEVICE_KEY || device == PC_DEVICE_MOUSE, wheel = mouse > PC_INPUT_MOUSE_BUTTONS;
 
     memset(picture, 0, sizeof(*picture));
-    if (mouse && ((here && (device == PC_DEVICE_MOUSE || !key)) || (pad < 0 && !key))) {
+    if (mouse && ((here && !wheel && (device == PC_DEVICE_MOUSE || !key)) || (pad < 0 && !key))) {
         *input = mouse;
         return PC_BIND_MOUSE;
     }

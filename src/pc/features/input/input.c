@@ -13,7 +13,7 @@
 #define LOOK_MAX 32767.0f
 
 /* Mouse sources: 0 none, SDL's button numbers 1..32, then the wheel. */
-enum { MOUSE_NONE, MOUSE_BUTTONS = 32, WHEEL_UP, WHEEL_DOWN };
+enum { MOUSE_NONE, MOUSE_BUTTONS = PC_INPUT_MOUSE_BUTTONS, WHEEL_UP, WHEEL_DOWN };
 enum { WHEEL_PERIOD = 2 * PC_INPUT_WHEEL_VBLANKS };
 
 static int button_source[16];                  /* by PC_PAD_ bit number */

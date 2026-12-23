@@ -77,12 +77,14 @@ def rows(trace):
     for line in Path(trace).read_text().splitlines():
         head = re.fullmatch(r'(\d+) ([01]) (\d+) (scene=.*)', line)
         fields = [f.split('=', 1) for f in head[4].split(' ')]
-        row = {k: v for k, v in fields if k != 'box'}
+        row = {k: v for k, v in fields if k not in ('box', 'letters')}
         out.append({'pass': int(head[1]), 't': int(head[3]) if head[2] == '1' else None, 'scene': int(row['scene']), 'play': int(row['play']),
-                    'show': int(row['show']), 'progress': float(row['progress']), 'ram': row['ram'], 'picture': row['picture'],
+                    'show': int(row['show']), 'unseen': row['unseen'] == '1', 'asks': row['asks'] == '1',
+                    'progress': float(row['progress']), 'ram': row['ram'], 'picture': row['picture'],
                     'drawn': tuple(map(float, row['drawn'].split(','))) if 'drawn' in row else None, 'ring': float(row.get('ring', 0)),
                     'pad': row.get('picture_of_button') == '1', 'text': row.get('text', '').split('|')[:-1],
-                    'boxes': [tuple(map(int, v.split(','))) for k, v in fields if k == 'box']})
+                    'boxes': [tuple(map(int, v.split(','))) for k, v in fields if k == 'box'],
+                    'letters': [tuple(map(int, v.split(','))) for k, v in fields if k == 'letters']})
     return out
 
 
@@ -98,9 +100,61 @@ def faults(trace):
             if abs(r['ring'] - r['progress']) > 1e-4:
                 out.append(f'{where}: ring {r["ring"]} of {r["progress"]}')
             top, bottom, _ = r['drawn']
-            if r['show'] == 1 and any(top < b[1] and bottom > b[0] for seen in boxes for b in seen):
+            if not r['unseen'] and any(top < b[1] and bottom > b[0] for seen in boxes for b in seen):
                 out.append(f'{where}: over a text box')
+            if not r['unseen'] and any(top < b and bottom > a for a, b in r['letters']):    # as the GPU drew them
+                out.append(f'{where}: over the letters in rows {r["letters"]}')
     return out
+
+
+def spans(script, mask):
+    """From when until when a button of `mask` is down in a HOLD script: vertical blanks of the scene, joined where they meet."""
+    out = []
+    for a, b, held in sorted((int(a), int(b), int(m, 16)) for a, b, m in re.findall(r'(\d+)-(\d+):([0-9a-f]+)', script)):
+        if held & mask and out and a <= out[-1][1]:
+            out[-1][1] = max(b, out[-1][1])
+        elif held & mask:
+            out.append([a, b])
+    return out
+
+
+def promises(trace, script):
+    """What a player is told against what their buttons do, from the script alone (180 vertical blanks of OK skip, 300 without it end the prompt):
+    the ring in every picture, the beginning of every skip, the end of every prompt. Returns the faults and how often each was looked at."""
+    out, looked = [], {'ring': 0, 'skip': 0, 'end': 0}
+    ok, start = spans(script, 0x4000), spans(script, 8)
+    before, came, last = None, 0, 0                         # the picture before; the prompt came up; the last thing that keeps it up
+    for r in trace:
+        if r['t'] is None:
+            continue
+        t, shown = r['t'], r['drawn'] is not None and r['show'] == 1
+        slack = 3 + (t - before['t'] if before else 0)      # the pad is read once a pass, and a picture is a pass old at most
+        was = before is not None and before['drawn'] is not None and before['show'] == 1
+        if shown and not was:
+            came = last = t
+            if not any(a <= t <= a + slack + 2 for a, _ in start):
+                out.append(f't={t}: a prompt without Start')
+        now = next(([a, b] for a, b in ok if a <= t < b), None)
+        if shown:
+            last = max([last, *(a for a, _ in start if a <= t), *(b for a, b in ok if b <= t and (b - a >= 30 or a <= came))])
+            edge = any(abs(a - came) <= slack + 2 and a <= t <= b + slack for a, b in ok) or any(b <= t <= b + slack for _, b in ok)
+            if not now and not edge and t - last > 300 + slack:
+                out.append(f't={t}: still up, the last button was at {last}')
+            if not edge:                                    # just let go, or pressed as the prompt came: either reading is right
+                want = (t - now[0]) / 180 if now and now[0] > came else 0
+                looked['ring'] += 1
+                if abs(r['ring'] - want) > slack / 180:
+                    out.append(f't={t}: the ring says {r["ring"]}, the buttons {want:.3f}')
+        if was and not shown and r['show'] == 0 and r['scene'] >= 0 and not r['asks']:
+            looked['end'] += 1
+            if t - last < 300 - slack:
+                out.append(f't={t}: gone too early, the last button was at {last}')
+        if r['show'] == 2 and was:
+            looked['skip'] += 1
+            if not any(180 <= t - a <= 180 + slack + 3 and t <= b + slack for a, b in ok):
+                out.append(f't={t}: a skip nobody held OK for')
+        before = r
+    return out, looked
 
 
 def not_taken(folder, asked):

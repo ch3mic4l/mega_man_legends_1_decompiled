@@ -91,7 +91,7 @@ static void ok_input(void) {
 
     assert(pc_glyph_ok(&input, &g) == PC_BIND_MOUSE && input == SDL_BUTTON_LEFT);
     assert(!pc_input_bind_mouse(PC_INPUT_OK_BIT, "right") && pc_glyph_ok(&input, &g) == PC_BIND_MOUSE && input == SDL_BUTTON_RIGHT);
-    assert(!pc_input_bind_mouse(PC_INPUT_OK_BIT, "wheel_up") && pc_glyph_ok(&input, &g) == PC_BIND_MOUSE && input == 33);
+    assert(!pc_input_bind_mouse(PC_INPUT_OK_BIT, "wheel_up") && pc_glyph_ok(&input, &g) == PC_BIND_KEYBOARD && input == SDL_SCANCODE_SPACE);
     assert(!pc_input_bind_mouse(PC_INPUT_OK_BIT, "none") && pc_glyph_ok(&input, &g) == PC_BIND_KEYBOARD && input == SDL_SCANCODE_SPACE);
     assert(!pc_input_bind_mouse(PC_INPUT_OK_BIT, "left"));
     event.key.scancode = SDL_SCANCODE_LSHIFT;

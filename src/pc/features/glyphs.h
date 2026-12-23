@@ -23,7 +23,7 @@ void pc_glyph_art(const Glyph *glyph, u16 words[12][3]);
 /* Any description, the console's own shapes too: those come from the game's font page as the game loaded it. */
 void pc_glyph_pixels(const Glyph *glyph, u16 words[12][3]);
 
-/* What to hold for OK, on the device used last; on another one if that device has no input for OK. For a gamepad `picture` is its button by the
+/* What to hold for OK, on the device used last; on another one if that device has none, or only the wheel, which cannot be held. For a gamepad `picture` is its button by the
  * option "Button pictures", for a key or a mouse button `input` is its number (bind.h). OK follows Cross until it has an input of its own. */
 PcBindColumn pc_glyph_ok(int *input, Glyph *picture);
 

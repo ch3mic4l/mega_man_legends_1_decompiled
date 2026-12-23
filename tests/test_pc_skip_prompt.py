@@ -6,8 +6,11 @@ screen (tools/pc/skip_prompt_shots.py, skip_prompt_probe.c); they need `make pc`
 `faults`, and the probe can break the prompt to show that they see it.
 """
 from concurrent.futures import ThreadPoolExecutor
+import os
 from pathlib import Path
+import random
 import re
+import shlex
 import subprocess
 
 import pytest
@@ -47,7 +50,9 @@ def test_layer(tmp_path):
     ("state->show == PC_SKIP_SKIPPING ? \"Skipping\" : ", ""),                      # still asks to hold while it skips
     ("if (state->show == PC_SKIP_SHOWN) {", "{"),
     ("s.button.version + 1", "s.button.version"),                                   # the old button picture is kept
-    ("(state.show == PC_SKIP_SHOWN && !is_free(s.top, now))", "0"),                 # does not get out of a box's way
+    ("(!state.unseen && !is_free(s.top, now))", "0"),                               # does not get out of a box's way
+    ("(!state.unseen && !is_free", "(state.show == PC_SKIP_SHOWN && !is_free"),     # not while the scene's own skip shows the picture
+    ("(!state.unseen && !is_free", "(!is_free"),                                    # jumps about for boxes nobody sees
     ("if (is_free(HIGHEST, now)) return HIGHEST;", ""),
     ("for (int top = LOWEST - 1; top > HIGHEST; top--)", "for (int top = 0; top > HIGHEST; top--)"),
     ("now - s.box[i].seen < LINGER", "now == s.box[i].seen"),                       # forgets a box that is still on the picture
@@ -61,6 +66,52 @@ def test_layer_refuses_a_planted_fault(tmp_path, line, fault):
     p = layer(tmp_path, text.replace(line, fault))
     print(p.stderr.strip())
     assert p.returncode == 1 and "tests/pc_skip_prompt.c" not in p.stdout and "pc_skip_prompt.c:" in p.stderr
+
+
+def ok_input(tmp_path, name="", line="", fault=""):
+    install = ROOT / "build/pc/sdl3/install"
+    if not (install / "lib/pkgconfig/sdl3.pc").exists():
+        pytest.skip("make pc first")
+    sources = {"glyph_input.c": "src/pc/features/input", "input.c": "src/pc/features/input", "pad_sdl.c": "src/pc/sdl"}
+    objects = []
+    for file, folder in sources.items():
+        text = (ROOT / folder / file).read_text()
+        if file == name:
+            assert text.count(line) == 1
+            text = text.replace(line, fault)
+        (tmp_path / file).write_text(text)
+        objects.append(tmp_path / f"{file}.o")
+        subprocess.run(["gcc", "-std=gnu17", "-O2", "-Wall", "-Wextra", "-Werror", "-Wno-unused", "-DVERSION_PC", "-DNON_MATCHING",
+                        "-ffunction-sections", "-iquote", folder, "-Iinclude", "-Isrc/pc", "-Isrc/pc/runtime", "-Isrc/pc/sdl",
+                        f"-I{install}/include", "-c", str(tmp_path / file), "-o", str(objects[-1])], cwd=ROOT, check=True)
+    libs = subprocess.check_output(["pkg-config", "--static", "--libs", "sdl3"], text=True,
+                                   env={**os.environ, "PKG_CONFIG_PATH": str(install / "lib/pkgconfig")})
+    subprocess.run(["gcc", "-std=gnu17", "-O2", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-Iinclude", "-Isrc/pc", "-Isrc/pc/runtime",
+                    "-Isrc/pc/sdl", f"-I{install}/include", "-Wl,--gc-sections", "tests/pc_skip_ok.c", *map(str, objects),
+                    "-o", str(tmp_path / "ok"), *shlex.split(libs)], cwd=ROOT, check=True)
+    return subprocess.run([str(tmp_path / "ok")], capture_output=True, text=True, timeout=300)
+
+
+def test_the_input_shown_is_the_one_that_skips(tmp_path):
+    """Random bindings of OK and Cross on a key, a mouse button and a virtual gamepad: the shown input, held 3 seconds, holds OK all the time."""
+    p = ok_input(tmp_path)
+    print(p.stdout, p.stderr)
+    assert p.returncode == 0
+    counts = {k: int(v) for k, v in re.findall(r"(\w+)=(\d+)", p.stdout)}
+    assert min(counts[k] for k in ("keyboard", "mouse", "gamepad", "other", "wheel")) > 100, counts
+
+
+@pytest.mark.parametrize("name, line, fault", [
+    ("glyph_input.c", "here && !wheel &&", "here &&"),                              # names a wheel while there is a key
+    ("glyph_input.c", "!wheel && (device == PC_DEVICE_MOUSE || !key)", "!wheel && !key"),   # a key for a mouse in the hand
+    ("glyph_input.c", "if (key && (here || pad < 0))", "if (key)"),
+    ("glyph_input.c", '{"B","Y","A","X","LB",', '{"A","Y","B","X","LB",'),          # two buttons' pictures swapped
+    ("pad_sdl.c", "return pc_pad_sdl_source(gamepad, ok_bit[gamepad != 0]);", "return pc_pad_sdl_source(gamepad, PC_PAD_CROSS);"),
+], ids=lambda v: None)
+def test_a_wrong_input_is_refused(tmp_path, name, line, fault):
+    p = ok_input(tmp_path, name, line, fault)
+    print(p.stderr.strip())
+    assert p.returncode == 1 and "pc_skip_ok.c:" in p.stderr
 
 
 # --- the running game ---
@@ -148,6 +199,52 @@ def test_a_text_box_and_the_prompt(game):
     assert tops[0] == (False, 200) and tops[-1][0] and tops[-1][1] < 200
 
 
+def any_buttons(seed):
+    """A script of random presses for one scene and what comes after it. OK's presses keep 14 vertical blanks apart, so that each pass sees them."""
+    rng, out, t, ok = random.Random(seed), [], 20, 0
+    while t < 2600:
+        kind = rng.choice(("start", "start", "tap", "tap", "hold", "hold", "long", "other", "wait"))
+        n = {"start": 4, "tap": rng.randint(6, 26), "hold": rng.randint(34, 172), "long": rng.randint(200, 260),
+             "other": rng.randint(4, 60), "wait": rng.randint(60, 420)}[kind]
+        if kind in ("tap", "hold", "long"):
+            t = max(t, ok + 14)
+            ok = t + n
+        if kind != "wait":
+            mask = {"start": "8", "other": rng.choice(("1000", "2000", "8000", "10", "20", "40", "80"))}.get(kind, CROSS)
+            out.append(f"{t}-{t + n}:{mask}")
+        t += rng.randint(5, n) if rng.random() < 0.3 else n + rng.randint(5, 60)    # some begin while this one is down
+    return ",".join(out)
+
+
+def test_any_buttons(game):
+    """Random buttons in three scenes, first viewings and seen ones: no ring, skip or prompt but what they earned, and never over a letter."""
+    told = {f"{place}-{seed}": (place, any_buttons(f"{place}{seed}"), seed % 2) for place in ROUTES for seed in range(4)}
+    with ThreadPoolExecutor(6) as pool:
+        runs = dict(zip(told, pool.map(lambda k: game(f"any-{k}", told[k][0], HOLD=told[k][1], END=2700, SEEN=told[k][2] or "")[1], told)))
+    total = {}
+    for name, rows in runs.items():
+        bad, looked = shots.promises(rows, told[name][1])
+        bad += shots.faults(rows)
+        looked["own"] = sum(r["show"] == 2 and not r["unseen"] for r in rows)
+        looked["letters"] = sum(r["drawn"] is not None and not r["unseen"] and bool(r["letters"]) for r in rows)
+        looked["after"] = sum(r["t"] is not None and r["scene"] < 0 for r in rows)
+        print(name, looked, bad[:3], told[name][1] if bad else "")
+        total = {k: total.get(k, 0) + v for k, v in looked.items()}
+        assert bad == [], name
+    print(total)
+    assert total["ring"] > 2000 and min(total[k] for k in ("skip", "end", "own", "letters", "after")) > 0, total
+
+
+def test_a_prompt_that_stands_still_is_seen_over_the_letters(game):
+    _, rows, _ = game("boxes-again", "box", HOLD="", END=1200)
+    inside = [r for r in in_scene(rows) if any(a < q and b > p for a, b in r["boxes"] for p, q in r["letters"])]
+    low = [r["t"] for r in inside if any(q > 200 and p < 220 for p, q in r["letters"])]
+    print(len(inside), low[:1])
+    assert len(inside) > 50 and low, "the GPU's letters are not where the boxes are"
+    _, rows, _ = game("still", "box", HOLD=f"{low[0]}-{low[0] + 4}:8", END=low[0] + 200, FAULT="still")
+    assert any("over the letters" in f for f in shots.faults(rows))
+
+
 def test_the_devices(game):
     told = {"pad": {"DEVICE": "pad"}, "key": {"DEVICE": "key"}, "mouse": {"DEVICE": "mouse"}, "none": {}}
     with ThreadPoolExecutor(4) as pool:
@@ -233,8 +330,9 @@ def test_a_trace_line_that_does_not_parse_is_an_error(tmp_path):
 
 
 def row(**changes):
-    return {**dict(t=1, scene=1, play=3, show=1, progress=0.5, ram="a", picture="b", drawn=(200.0, 220.0, 150.0), ring=0.5, pad=True, text=[],
-                   boxes=[]), "pass": 1, **changes}
+    return {**dict(t=1, scene=1, play=3, show=1, unseen=False, asks=False, progress=0.5,
+                   ram="a", picture="b", drawn=(200.0, 220.0, 150.0), ring=0.5, pad=True, text=[],
+                   boxes=[], letters=[]), "pass": 1, **changes}
 
 
 @pytest.mark.parametrize("changes, says", [
@@ -246,11 +344,36 @@ def row(**changes):
     ({"scene": -1, "drawn": None}, None),                           # the skip sees the end a pass later
     ({"boxes": [(150, 201)]}, "over a text box"),
     ({"boxes": [(150, 200)]}, None),                                # it ends on the row above
-    ({"boxes": [(150, 201)], "show": 2, "progress": 1.0, "ring": 1.0}, None),       # not on show while the scene runs unseen
+    ({"boxes": [(150, 201)], "show": 2, "unseen": True, "progress": 1.0, "ring": 1.0}, None),       # not on show while the scene runs unseen
+    ({"boxes": [(150, 201)], "show": 2, "progress": 1.0, "ring": 1.0}, "over a text box"),          # but in its own skip
+    ({"letters": [(190, 201)]}, "over the letters"),
+    ({"letters": [(188, 200), (220, 232)]}, None),
 ])
 def test_faults(changes, says):
     found = shots.faults([row(**changes)])
     assert (found == []) if says is None else says in found[0]
+
+
+def walk(script, until, progress, shown=lambda t: 30 <= t):
+    """A made-up trace, a picture every 2 vertical blanks."""
+    return [row(t=t, show=int(shown(t)), drawn=(200.0, 220.0, 150.0) if shown(t) else None, ring=progress(t)) for t in range(20, until, 2)]
+
+
+def test_promises():
+    script = "30-34:8,60-150:4000"
+    good = walk(script, 440, lambda t: (t - 60) / 180 if 60 <= t < 150 else 0, lambda t: 30 <= t < 450)
+    assert shots.promises(good, script)[0] == []
+    assert "the ring says" in shots.promises(walk(script, 440, lambda t: (t - 70) / 180 if 70 <= t < 150 else 0), script)[0][0]
+    assert "the ring says" in shots.promises(walk(script, 440, lambda t: (t - 60) / 180 if 60 <= t < 170 else 0), script)[0][0]      # not emptied
+    assert "without Start" in shots.promises(walk(script, 440, lambda t: 0), "60-150:4000")[0][0]
+    late = walk(script, 470, lambda t: (t - 60) / 180 if 60 <= t < 150 else 0)
+    assert "still up" in shots.promises(late, script)[0][0]
+    early = walk(script, 470, lambda t: (t - 60) / 180 if 60 <= t < 150 else 0, lambda t: 30 <= t < 430)
+    assert "gone too early" in shots.promises(early, script)[0][0]
+    early[205]["asks"] = True                                       # a question may end it at any time
+    assert shots.promises(early, script)[0] == []
+    skip = good[:55] + [row(t=130, show=2, progress=1.0, ring=1.0)]
+    assert "nobody held OK for" in shots.promises(skip, script)[0][0]
 
 
 def test_a_box_of_two_pictures_ago_counts():

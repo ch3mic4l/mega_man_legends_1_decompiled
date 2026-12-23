@@ -145,7 +145,7 @@ int main(void) {
 
     /* the scene is over and the skip has not seen it yet */
     for (int show = PC_SKIP_SHOWN; show <= PC_SKIP_SKIPPING; show++) {
-        state = (PcSkipState){(PcSkipShow)show, 1.0f};
+        state = (PcSkipState){(PcSkipShow)show, 1.0f, 0};
         D_800C4C48[0] = 0;
         REQUIRE(!look());
         D_800C4C48[0] = 1;
@@ -154,11 +154,11 @@ int main(void) {
 
     /* skipping: a word, a full ring, nothing to hold */
     asked = 0;
-    state = (PcSkipState){PC_SKIP_SKIPPING, 1.0f};
+    state = (PcSkipState){PC_SKIP_SKIPPING, 1.0f, 1};
     REQUIRE(look() && got.items == 4 && got.sweep == 1.0f && got.texts == 1 && strcmp(got.label, "Skipping") == 0 && asked == 0);
 
     /* the Options screen, up or still drawn */
-    state = (PcSkipState){PC_SKIP_SHOWN, 0.5f};
+    state = (PcSkipState){PC_SKIP_SHOWN, 0.5f, 0};
     options_up = 1;
     REQUIRE(!look());
     options_up = 0;
@@ -188,6 +188,16 @@ int main(void) {
     REQUIRE(look() && got.top >= 63.0f);                                /* a box that closed this moment is still on the picture */
     again();
     REQUIRE(look() && got.top < 12.1f);
+
+    /* the scene's own skip keeps the picture, so a box still has the right of way; run fast nothing is seen of the box */
+    again();
+    REQUIRE(look() && got.top == top);
+    box(0, 170, 3);
+    state = (PcSkipState){PC_SKIP_SKIPPING, 1.0f, 1};
+    REQUIRE(look() && got.top == top);
+    state.unseen = 0;
+    REQUIRE(look() && got.top < 12.1f);
+    state = (PcSkipState){PC_SKIP_SHOWN, 0.0f, 0};
 
     /* every place of one box, of one line to six: never over it */
     for (int lines = 1; lines <= 6; lines++) {

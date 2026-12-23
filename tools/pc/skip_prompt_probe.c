@@ -13,6 +13,7 @@
 #include "features/options/bindings.h"
 #include "features/overlay/overlay.h"
 #include "features/skip/skip.h"
+#include "gpu_soft.h"
 #include <SDL3/SDL.h>
 #include <math.h>
 #include <stdlib.h>
@@ -21,6 +22,7 @@
 void __real_pc_hook_frame(void);
 extern MojiSlot Moji_work[];
 extern u8 Game_work[], Player_work[], D_800C4C48[];
+void Sce_flag_set(u32 flag);
 PcFrontend *__real_pc_frontend_start(const PcFrontendOptions *, const char *, const PcOutName *, int, char *, size_t);
 void __real_pc_video_set_overlay(PcVideo *, const PcOverlay *);
 int __real_pc_video_present(PcVideo *, const u8 *, u32, u32, char *, size_t);
@@ -42,6 +44,85 @@ static const char *text(const char *key, const char *other) {
     const char *v = getenv(key);
 
     return v != NULL && *v != 0 ? v : other;
+}
+
+/* The letters as the GPU gets them, whatever drew them: every textured rectangle or polygon from the game's font page (960, 256), clipped, in the
+ * video memory's columns and rows. Those of a frame buffer are forgotten when it is no longer on show, for it is drawn anew then. */
+static struct { int x0, y0, x1, y1; } letters[4096];
+static int letter_count, shown_x, shown_y;
+
+static int coordinate(u32 word, int shift) { return (int)((word >> shift & 0x7FF) ^ 0x400) - 0x400; }
+
+static void watch_gpu(int kind, const u32 *w, u32 count, void *user) {
+    u32 op = w != NULL && count != 0 ? w[0] >> 24 : 0, page;
+    GpuSoftEnv env;
+    int x0 = 4096, y0 = 4096, x1 = -4096, y1 = -4096, i, n;
+
+    (void)user;
+    if (kind == GPU_SOFT_TAP_GP1 && op == 5) {
+        int x = (int)(w[0] & 1023), y = (int)(w[0] >> 10 & 511);
+
+        if (x == shown_x && y == shown_y) return;
+        for (i = n = 0; i < letter_count; i++) {
+            if (letters[i].x0 < shown_x || letters[i].x0 >= shown_x + 320 || letters[i].y0 < shown_y || letters[i].y0 >= shown_y + 240) {
+                letters[n++] = letters[i];
+            }
+        }
+        letter_count = n;
+        shown_x = x;
+        shown_y = y;
+    }
+    if (kind != GPU_SOFT_TAP_GP0_CMD || op < 0x20 || op > 0x7F || (op >= 0x40 && op < 0x60) || !(op & 4)) return;
+    gpu_soft_env(&env);
+    page = env.e[0];
+    if (op >= 0x60) {
+        int size = op >> 3 & 3;
+
+        x0 = coordinate(w[1], 0);
+        y0 = coordinate(w[1], 16);
+        x1 = x0 + (size == 0 ? (int)(w[3] & 1023) : size == 1 ? 1 : 8 << (size - 2));
+        y1 = y0 + (size == 0 ? (int)(w[3] >> 16 & 511) : size == 1 ? 1 : 8 << (size - 2));
+    } else {
+        int step = op & 0x10 ? 3 : 2;
+
+        page = w[2 + step] >> 16;
+        for (i = 0; i < (op & 8 ? 4 : 3); i++) {
+            x0 = SDL_min(x0, coordinate(w[1 + i * step], 0));
+            x1 = SDL_max(x1, coordinate(w[1 + i * step], 0));
+            y0 = SDL_min(y0, coordinate(w[1 + i * step], 16));
+            y1 = SDL_max(y1, coordinate(w[1 + i * step], 16));
+        }
+    }
+    if ((page & 0x1F) != 0x1F) return;
+    n = coordinate(env.e[4] << 5, 16);              /* E5: x in bits 0 to 10, y in 11 to 21 */
+    i = coordinate(env.e[4], 0);
+    x0 = SDL_max(x0 + i, (int)(env.e[2] & 1023));
+    x1 = SDL_min(x1 + i, (int)(env.e[3] & 1023) + 1);
+    y0 = SDL_max(y0 + n, (int)(env.e[2] >> 10 & 511));
+    y1 = SDL_min(y1 + n, (int)(env.e[3] >> 10 & 511) + 1);
+    if (x0 >= x1 || y0 >= y1) return;
+    if (letter_count == (int)SDL_arraysize(letters)) abort();
+    letters[letter_count].x0 = x0;
+    letters[letter_count].y0 = y0;
+    letters[letter_count].x1 = x1;
+    letters[letter_count++].y1 = y1;
+}
+
+/* The rows of the picture on show that letters take, each stretch once */
+static void letter_rows(FILE *f) {
+    u8 row[241] = {0};
+    int i, y;
+
+    for (i = 0; i < letter_count; i++) {
+        if (letters[i].x0 < shown_x || letters[i].x0 >= shown_x + 320) continue;
+        for (y = SDL_max(letters[i].y0 - shown_y, 0); y < SDL_min(letters[i].y1 - shown_y, 240); y++) row[y] = 1;
+    }
+    for (y = 0; y < 240; y++) {
+        if (!row[y]) continue;
+        for (i = y; row[i]; i++) {}
+        fprintf(f, " letters=%d,%d", y, i);
+        y = i;
+    }
 }
 
 static u32 hash(const void *data, size_t n) {
@@ -77,6 +158,7 @@ PcFrontend *__wrap_pc_frontend_start(const PcFrontendOptions *o, const char *roo
     PcFrontendOptions copy = *o;
 
     pc_user_config_init(&config);       /* the scaling mode is the option table's: --option graphics.scaling=... */
+    gpu_soft_set_observer(watch_gpu, NULL);
     copy.window = 1;
     copy.scale = atoi(text("PROMPT_SCALE", "1"));
     copy.fullscreen = atoi(text("PROMPT_FULL", "0"));
@@ -116,6 +198,12 @@ static const PcOverlay *watched(void) {
             prompt = &kept;
         }
         before = now;
+    } else if (strcmp(fault, "still") == 0 && o != NULL) {      /* it does not get out of a text's way */
+        float up = 20.0f / 240.0f - o->item[0].place.y;
+
+        kept = *o;
+        for (int i = 0; i < kept.count; i++) kept.item[i].place.y += up;
+        prompt = &kept;
     }
     return prompt;
 }
@@ -199,9 +287,10 @@ int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, 
     if (trace == NULL) trace = fopen(text("PROMPT_TRACE", "/dev/null"), "w");
     if (trace == NULL) abort();
     if (began == 0 && *text("PROMPT_QUICK", "") != 0) return 0;     /* on to the scene, unshown and unpaced */
-    /* t | the scene | the skip | what is drawn: top row, bottom row, left column from the right, ring, texts | the boxes' rows | hashes */
-    fprintf(trace, "%u %d %u scene=%d play=%d show=%d progress=%.5f", pass, began != 0, began != 0 ? t : 0, D_800C4C48[0] ? D_800C4C48[1] : -1,
-            Game_work[0], (int)state.show, (double)state.progress);
+    /* t | the scene | the skip | what is drawn: top row, bottom row, left column from the right, ring, texts | the rows of the
+     * boxes | those of the letters | hashes */
+    fprintf(trace, "%u %d %u scene=%d play=%d show=%d unseen=%d asks=%d progress=%.5f", pass, began != 0, began != 0 ? t : 0,
+            D_800C4C48[0] ? D_800C4C48[1] : -1, Game_work[0], (int)state.show, state.unseen, pc_skip_asks() || pc_skip_player_plays(), (double)state.progress);
     if (prompt != NULL && prompt->count != 0) {
         const PcOverlayItem *item = prompt->item;
         float bottom = 240.0f - item->place.y * 240.0f, ring = 0.0f;
@@ -223,6 +312,7 @@ int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, 
 
         if (m->flags >> 31) fprintf(trace, " box=%d,%d", (s16)m->y - (s16)m->hB6 - 1, (s16)m->y + m->hcells * 12 + (s16)m->hB6 + 1);
     }
+    letter_rows(trace);
     fprintf(trace, " ram=%08x picture=%08x\n", hash(ps1ram, PS1_RAM_SIZE), hash(rgb, (size_t)w * h * 3));
 
     if (began != 0 && due(last, t)) {
@@ -260,6 +350,7 @@ void __wrap_pc_hook_frame(void) {
         Game_work[0x50] == stage && Game_work[0] == 3) {
         began = pc_clock_vblanks();
         (void)pc_pad_set_source(held);
+        if (*text("PROMPT_SEEN", "") != 0) Sce_flag_set(0x380 + mode);
         if (waits == 2) {
             waits = 0;
             __real_pc_skip_start(&host);

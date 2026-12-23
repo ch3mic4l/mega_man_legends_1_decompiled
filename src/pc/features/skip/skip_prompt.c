@@ -138,7 +138,7 @@ static const PcOverlay *skip_layer(void) {
         return NULL;
     }
     /* It stays where it is until a box would lie under it. While the scene runs unseen its boxes are not on show. */
-    if (!s.up || (state.show == PC_SKIP_SHOWN && !is_free(s.top, now))) s.top = find_place(now);
+    if (!s.up || (!state.unseen && !is_free(s.top, now))) s.top = find_place(now);
     s.up = 1;
     o = pc_overlay_layer_begin(PC_OVERLAY_LAYER_SKIP);
     draw(o, &state, s.top);
