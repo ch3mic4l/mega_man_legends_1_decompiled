@@ -83,8 +83,13 @@ run at scale 1 would have drawn it, until the game draws there again.
 words, game RAM or sound. It differs wherever something was drawn finer than a word before the change and has not been
 drawn again since: on the synthetic frames that is the page drawn before the change, until the game's next frame on
 that page (one frame later the other page still holds enlarged pixels; from the second frame nothing differs). In the
-game the window figures of `scale_play.py --part shown` are on record in the task's report. Going to a smaller scale
-loses the finer samples at once; nothing is kept for a way back.
+game it is the same while the game draws: the window equals the new scale's run within four vblanks (two of the game's
+frames) in every change measured. While the game draws nothing (a still picture held during a load) the enlarged
+pixels stay as long as the picture does: until the game's next frame, however long that is. `scale_play.py --part
+shown` judges exactly this: from 16 vblanks after a change a pixel may differ from the new scale's run only if it
+equals the old scale's run there and neither run has changed it since the change (`kept`); any other differing pixel
+fails. The figures are on record in the task's report. Going to a smaller scale loses the finer samples at once;
+nothing is kept for a way back, and no pixel may differ then.
 
 ## Memory
 
@@ -104,7 +109,10 @@ allocation at every allocation of a short play in turn.
   and neither is one.
 - `make pc-vk-scaleplay [VK_SWDRIVER=1] [SCALE_PLAY_ARGS=...]` (`tools/pc/scale_play.py`, needs the disc): the
   moments of `tools/pc/vk_shadow.py` at scale 1, 2 and 4, with changes of scale at random vblanks, with random input,
-  and in a window. Its definition: with the same input, a run on the Vulkan renderer at any scale, with or without
+  and in a window; a second set of moments (`config/pc_scale_play_moments.yaml` with `--press-file
+  config/pc_play_death.press`: a street, a shop, talking with a choice, a list over the scene, two pages of the START
+  screen, a change of stage, the first fight, the game over, the attract scene, the title again) runs the same
+  parts. Its definition: with the same input, a run on the Vulkan renderer at any scale, with or without
   changes of scale, gives on every pass the same game RAM as the original renderer, the same RAM hash chain and the
   same sound. No exception.
 
