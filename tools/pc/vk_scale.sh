@@ -88,14 +88,14 @@ capture_fault() {
     local rc=0
     sed '/CHECK(gpu_vk_read_display(x\*n,y\*n,w\*n,h\*n,samples));/a\    if (n == 2) '"$2" tests/vk_scale.c >build/capture-fault.c
     scale_source=build/capture-fault.c build_scale
-    build/pc/pc_vkscale "${scenes[@]}" >build/capture-fault.log 2>&1 || rc=$?
+    build/pc/pc_vkscale "${scenes[@]}" >build/capture-fault.log 2>build/capture-fault.err || rc=$?
     test "$rc" = 1
-    grep -F "scale 2: $3" build/capture-fault.log
+    grep -F "scale 2: compare_display(index,ref,samples,NULL)" build/capture-fault.err
+    grep -E "^V9 N=2 $3 FAIL$" build/capture-fault.log
     echo "V9 mutation $1 caught"
 }
-capture_fault hud 'if (!strcmp(names[index],"street")) for (u32 r=60*n;r<154*n;r++) memset(samples+r*w*n+8*n,0,36*n*sizeof(*samples));' 'n == 1 || menu'
-capture_fault text 'if (items) for (u32 r=34*n;r<44*n;r++) samples[r*w*n+114*n+1] ^= 1;' 'samples[(r*n+j)*w*n+c*n+i] == *p'
-capture_fault menu 'if (!strcmp(names[index],"parts")) samples[0] ^= 1;' 'n == 1 || menu'
+capture_fault text 'if (!strcmp(names[index],"items")) for (u32 r=34*n;r<44*n;r++) samples[r*w*n+114*n+1] ^= 1;' 'items display changed=0 .*exact=20'
+capture_fault menu 'if (!strcmp(names[index],"parts")) samples[0] ^= 1;' 'parts display changed=1 .*exact=0'
 # Private copyback only. No capture data goes in the verdict or source tree.
 "$python" - "${MJS_INPUTS:?}/vkscale20afix1" <<'PY'
 import struct

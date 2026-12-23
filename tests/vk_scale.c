@@ -276,29 +276,23 @@ static double now_ms(void) {
     return 1e3*t.tv_sec + 1e-6*t.tv_nsec;
 }
 
-static void picture(int index, u32 origin, u32 mode) {
-    const u32 widths[] = {256,320,512,640};
-    u32 x = origin&1023, y = (origin>>10)&511;
-    u32 w = (mode&64) ? 368 : widths[mode&3], h = (mode&36)==36 ? 480 : 240;
-    u16 *samples = malloc(w*h*n*n*sizeof(u16));
-    char path[80];
-    CHECK(samples && !(mode&16));
+static int compare_display(int index, const u16 *ref, const u16 *samples, const char *fault) {
+    const u32 w = 320, h = 240;
+    u32 exact = 0;
     int items = !strcmp(names[index],"items");
     int menu = items || !strcmp(names[index],"parts") || !strcmp(names[index],"options");
-    CHECK(w == 320 && h == 240);
-    CHECK(gpu_vk_read_display(x*n,y*n,w*n,h*n,samples));
     u32 far = 0, missing = 0, changed = 0;
     int street = !strcmp(names[index],"street");
     for (u32 r = 0; r < h; r++) {
         for (u32 c = 0; c < w; c++) {
             u16 got = samples[r*w*n*n+c*n];
-            const u16 *p = reference[index]+(y+r)*1024+x+c;
+            const u16 *p = ref+r*1024+c;
             /* Special Items heading and the opaque life gauge body. */
             if ((items && r >= 30 && r < 48 && c >= 108 && c < 208) ||
                 (street && c >= 12 && c <= 27 && r >= 150 && r <= 179))
                 for (u32 j = 0; j < n; j++)
                     for (u32 i = 0; i < n; i++)
-                        CHECK(samples[(r*n+j)*w*n+c*n+i] == *p);
+                        if (samples[(r*n+j)*w*n+c*n+i] != *p) exact++;
             if (got == *p) continue;
             changed++;
             int near = 0, found = 0;
@@ -312,11 +306,86 @@ static void picture(int index, u32 origin, u32 mode) {
             if (!found) missing++;
         }
     }
-    printf("V9 N=%u %s display changed=%u far=%u/%u missing=%u\n",n,names[index],changed,far,w*h,missing);
-    CHECK(n == 1 || menu ? changed == 0 : far <= 64);
+    int ok = !exact && (n == 1 || menu ? changed == 0 : far <= 64 && missing <= 9);
+    printf("V9 N=%u %s %s changed=%u far=%u missing=%u exact=%u %s\n",
+           n,names[index],fault ? fault : "display",changed,far,missing,exact,ok ? "PASS" : "FAIL");
+    return ok;
+}
+
+/* Review probe rectangles, half-open. Select ink and replacement ground
+ * from native VRAM only. Damage one fresh copy per test. */
+/* Ink minima from the independent 4x sheet probe 261222-153258-e81304.
+ * Require the full bar area and at least 1800 contrasting gauge pixels. */
+enum Removal { LETTERS, BAR, GAUGE, SUBPIXEL };
+static void remove_part(int index, const u16 *ref, const u16 *samples, const char *name,
+                        enum Removal kind, u32 minimum, int left, int top, int right, int bottom) {
+    size_t bytes = 320*240*n*n*sizeof(u16);
+    u16 *copy = malloc(bytes);
+    CHECK(copy);
+    memcpy(copy,samples,bytes);
+    u32 affected = 0;
+    for (int y = top; y < bottom; y++) {
+        const u16 *row = ref+y*1024;
+        for (int x = left; x < right; x++) {
+            u16 *block = copy+y*320*n*n+x*n;
+            u16 fill = 2 | (2<<5) | (2<<10);
+            if (kind == SUBPIXEL) {
+                block[1] ^= 1;
+                affected++;
+                continue;
+            }
+            if (kind == LETTERS) {
+                if ((row[x]&31) <= 5) continue;
+                int ground = -1;
+                for (int d = 1; d < right-left; d++) {
+                    if (x-d >= left && (row[x-d]&31) <= 5) { ground = x-d; break; }
+                    if (x+d < right && (row[x+d]&31) <= 5) { ground = x+d; break; }
+                }
+                CHECK(ground >= 0);
+                fill = row[ground];
+            } else if (kind == GAUGE) {
+                fill = ref[(y < 190 ? 130 : 200)*1024+60];
+            }
+            /* Count visible native pixels, ignoring the mask bit. */
+            if (!near_px(row[x]&32767,fill&32767,kind == GAUGE ? 2 : 0)) affected++;
+            for (u32 j = 0; j < n; j++)
+                for (u32 i = 0; i < n; i++) block[j*320*n+i] = fill;
+        }
+    }
+    printf("V9 removal %s native=%u box=%d\n",name,affected,(right-left)*(bottom-top));
+    CHECK(affected >= minimum);
+    CHECK(!compare_display(index,ref,copy,name));
+    free(copy);
+}
+
+static void picture(int index, u32 origin, u32 mode) {
+    const u32 widths[] = {256,320,512,640};
+    u32 x = origin&1023, y = (origin>>10)&511;
+    u32 w = (mode&64) ? 368 : widths[mode&3], h = (mode&36)==36 ? 480 : 240;
+    u16 *samples = malloc(w*h*n*n*sizeof(u16));
+    char path[80];
+    CHECK(samples && !(mode&16));
+    CHECK(w == 320 && h == 240);
+    CHECK(gpu_vk_read_display(x*n,y*n,w*n,h*n,samples));
+    const u16 *ref = reference[index]+y*1024+x;
+    CHECK(x+w <= 1024 && y+h <= 512);
+    CHECK(compare_display(index,ref,samples,NULL));
     if (n != 4) {
         free(samples);
         return;
+    }
+    if (!strcmp(names[index],"talk")) {
+        remove_part(index,ref,samples,"Buy",LETTERS,117,35,52,60,66);
+        remove_part(index,ref,samples,"Cancel",LETTERS,133,35,77,84,90);
+        remove_part(index,ref,samples,"choices",LETTERS,388,22,52,96,90);
+        remove_part(index,ref,samples,"money",LETTERS,130,94,27,120,42);
+    }
+    if (!strcmp(names[index],"street")) {
+        remove_part(index,ref,samples,"segment",BAR,30,17,155,23,160);
+        remove_part(index,ref,samples,"bar",BAR,192,17,149,23,181);
+        remove_part(index,ref,samples,"gauge",GAUGE,1800,2,134,38,228);
+        remove_part(index,ref,samples,"probe-gauge",GAUGE,1800,0,132,40,230);
+        remove_part(index,ref,samples,"off-grid",SUBPIXEL,1,17,155,18,156);
     }
     snprintf(path,sizeof(path),"build/%s.ppm",names[index]);
     FILE *out = fopen(path,"wb");
