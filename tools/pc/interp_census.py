@@ -65,7 +65,7 @@ def insert(lines, line, prefix, code):
     lines[line-1] += code + "\n"
 
 
-POSITION = {44: (745, 846), 45: (819,)}
+POSITION = {44: (745, 846), 45: (819,), 46: (1075,)}
 
 def instrument_camera(lines):
     insert(lines, 683, "Camera_run_queued_command();", """
@@ -97,7 +97,9 @@ def instrument_camera(lines):
             (733, "cam->heading = cam->goal;", 4), (771, "cam->heading = Camera_yaw_limit", 5),
             (819, "CAM_FOLLOW_TARGET();", 6), (846, "CAM_FOLLOW_PLAYER();", 7)]:
         insert(lines, line, token, f"    n7_path = {path};")
-    lines.insert(0, "int n7_path, n7_previous, n7_mode, n7_x, n7_y, n7_z;\n")
+    insert(lines, 1075, "camera->home.w[0] = Player_work_pos[0];",
+           "    if (!n7_was_direct) { n7_events |= 1ull << 46; } n7_direct = 1;")
+    lines.insert(0, "int n7_direct, n7_was_direct; int n7_path, n7_previous, n7_mode, n7_x, n7_y, n7_z;\n")
 
 
 def prepare():
@@ -118,6 +120,17 @@ def prepare():
             mark = "if (!n7_tracked) { " + mark + " } n7_tracking = 1;"
         insert(sources[path], line, token, "    " + mark)
     instrument_camera(sources[Path("src") / CAMERA])
+    script = sources[Path("src") / SCRIPT]
+    insert(script, 671, "OW(0x48) +=", """
+    for (int i = 0; i < 3; ++i) {
+        n7_rate[i] = OW(0x80 + 4*i);
+        long long next = (long long)OW(0x70 + 4*i) + n7_rate[i];
+        if (camera[8] && (next < -2147483648LL || next > 2147483647LL))
+            n7_events |= 1ull << 47;
+    }""")
+    insert(script, 357, "target[2] =", """
+    for (int i = 0; i < 3; ++i) n7_goal[i] = target[i];""")
+    script.insert(0, "int n7_goal[3], n7_rate[3];\n")
     for path, lines in sources.items():
         lines.insert(0, ("unsigned" if path.name == "camera.c" else "extern unsigned") + " long long n7_events, n7_tracking, n7_tracked;\n")
     # N11's static call-site inventory complements the runtime callee bits.
@@ -171,7 +184,7 @@ def trace(text, end):
             raise ValueError("malformed camera row")
         frame, stage, area, scene, views, x, y, z, yaw, pitch, mode, path, px, py, pz, mask, look = map(int, fields)
         if (frame != len(rows)+1 or not 0 <= stage <= 255 or not 0 <= area <= 255 or
-                scene not in (0, 1) or not 0 <= views <= 0xffffffff or not 0 <= mask < 1 << 46
+                scene not in (0, 1) or not 0 <= views <= 0xffffffff or not 0 <= mask < 1 << 48
                 or not 0 <= mode <= 255 or path not in (*range(10), *ENTRIES)
                 or any(not -32768 <= v <= 32767 for v in (px, py, pz))
                 or any(not -32768 <= v <= 32767 for v in (yaw, pitch, look))
@@ -207,6 +220,8 @@ def ledger(runs, overlap, stream):
             sites = [f"{path}:{line}" for i, (path, line, _) in PLACEMENTS.items() if mask & (1 << i)]
             sites.extend(f"{CAMERA}:{'/'.join(map(str, anchors))}" for i, anchors in (ENTRIES | POSITION).items()
                          if mask & (1 << i))
+            if mask & (1 << 47):
+                sites.append(f"{SCRIPT}:672-674")
             why = ["area/stage"] if reason == "map" else []
             why.extend(sites)
             if not why:
@@ -260,7 +275,7 @@ def report(runs):
     for name in ("mouse", "quick", "opening"):
         print(name, "pairs", Counter("cut" if reason else "smooth" for _, reason, _ in pairs(runs[name])))
     for eye, angle in [(1024, 96), (512, 96), (256, 96), (128, 96), (128, 128), (64, 64), (0, 0)]:
-        for hooks in (0, (1 << 46)-1):
+        for hooks in (0, (1 << 48)-1):
             errors = Counter()
             for name, rows in runs.items():
                 for frame, fault in decisions(rows, eye, angle, hooks):
@@ -343,7 +358,18 @@ def partition(entries, index):
     return selected, owned
 
 
-def main(shard=None):
+def selected_entries(entries, owned):
+    needed = set(owned)
+    for entry in reversed(entries):
+        if entry["id"] in needed and entry.get("start", "new_game") != "new_game":
+            needed.add(entry["start"])
+    selected = [entry for entry in entries if entry["id"] in needed]
+    if not owned or {entry["id"] for entry in selected} != needed:
+        raise ValueError("missing refresh run or ancestor")
+    return selected
+
+
+def main(shard=None, refresh=None):
     import release_check as release
     import interp_probe as probe
     binary = prepare()
@@ -352,6 +378,8 @@ def main(shard=None):
             ("mouse", ["--aim-2.0", "--press-file", "config/pc_play_area2.press"], 1200),
             ("quick", quick_inputs(), 1800),
             ("opening", [], 12000)]:
+        if refresh and name not in refresh:
+            continue
         if name == "mouse":
             os.environ["N7_MOUSE"] = "1"
         _, text = probe.run(binary, ["--no-card1", *args], end)
@@ -364,8 +392,12 @@ def main(shard=None):
     doc, warnings = release.load(charged=True)
     if warnings:
         raise ValueError(warnings)
-    if shard is not None:
-        selected, owned = partition(doc["milestones"], shard)
+    if refresh or shard is not None:
+        if refresh:
+            owned = set(refresh) - runs.keys()
+            selected = selected_entries(doc["milestones"], owned)
+        else:
+            selected, owned = partition(doc["milestones"], shard)
         local = release.run_local
         release.run_local = lambda plan, args: local(dict(plan, milestones=selected), args)
         doc = dict(doc, milestones=selected)
@@ -385,19 +417,24 @@ def main(shard=None):
         card = entry.get("card", {})
         end = card["at"]-1 if card.get("generate") else entry["frames"]
         try:
-            runs[name] = trace((work / (name+".log")).read_text(), end)
+            text = (work / (name+".log")).read_text()
+            if refresh and name in owned:
+                for line in text.splitlines():
+                    if line.startswith("TARGET "):
+                        print(name, line)
+            runs[name] = trace(text, end)
         except (ValueError, OSError) as exc:
             print("GAP", name, exc, flush=True)
             gaps.append(name)
     if gaps:
         print("INCOMPLETE diagnostic only", gaps)
-    if shard is None:
+    if shard is None and not refresh:
         report(runs)
     if gaps:
         raise ValueError(f"incomplete capture {gaps}")
 
 
-    if shard is not None:
+    if refresh or shard is not None:
         folder = Path("/mjs/jobs") / os.environ["MJS_JOB_ID"] / "n7"
         folder.mkdir()
         for name, rows in runs.items():
@@ -511,9 +548,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--shard", type=int, choices=range(4))
+    mode.add_argument("--refresh", nargs="+")
     mode.add_argument("--combine", nargs=4, type=Path)
     args = parser.parse_args()
     if args.combine:
         combine(args.combine)
     else:
-        main(args.shard)
+        main(args.shard, args.refresh)
