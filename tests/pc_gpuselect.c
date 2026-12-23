@@ -2522,8 +2522,10 @@ static void errors_font_call(void) {
 /* The journal filled to 7,159 words from its end by uploads that are never looked at (2 words for the frame's GP1 word, 7 for the
  * environment, 33 calls of 125,004 and one of 62,004 out of 4,194,304), then a listener's write of 128 x 128 pixels (8,198 journal
  * words: more than are left, and more than the 4,096 the journal keeps free for a call's own), from a watch inside a fill's call
- * (`in_call`) or between two calls, then a second fill over a corner of it. On the original renderer this is the reference. */
-static void errors_big_run(GpuSelectMode mode, int in_call) {
+ * (`in_call`) or between two calls, then a second fill over a corner of it. On the original renderer this is the reference.
+ * `fail_early`: the Vulkan GPU fails between the write and the second fill, so nothing but the read right behind the write can
+ * have kept its pixels (a call that ends reads the picture back too, and would hide a write between two calls that did not). */
+static void errors_big_run(GpuSelectMode mode, int in_call, int fail_early) {
     static u32 up[3 + 125000];
     u32 i, k;
 
@@ -2560,6 +2562,10 @@ static void errors_big_run(GpuSelectMode mode, int in_call) {
     } else {
         CHECK(gpu_select_write_rect(512, 300, 128, 128, errors_big) == 1);
     }
+    if (fail_early && mode != GPU_SELECT_SOFT) {
+        CHECK(gpu_select_mode() == mode);
+        vkback_inject_failure(LOST);
+    }
     GP0(CMD(0x02, 0x00FF00), XY(624, 412), XY(32, 32));
 }
 
@@ -2569,7 +2575,7 @@ static void case_errors(void) {
     const u32 corner[] = {CMD(0x20, 0x00FFFF), XY(970, 300), XY(1010, 300), XY(970, 340)};
     GpuSelectStats st;
     u32 x, y, i;
-    int m, in_call;
+    int m, k;
 
     case_glyphs_soft();
     /* 1. watch_exact, the Vulkan VRAM unreadable before the watched primitive. The triangle beside the font page (step 3): its
@@ -2666,18 +2672,28 @@ static void case_errors(void) {
     gpu_select_stats(&st);
     CHECK(st.pixels_stray == 0 && st.pixels_differing == 0);
     to_mode(GPU_SELECT_SOFT, 0);
-    /* 6. Vulkan mode: a listener's write that does not fit the journal, inside a call and between two; then a failure: the
-     * software GPU's picture is the original renderer's run of the same input */
-    for (in_call = 1; in_call >= 0; in_call--) {
-        errors_big_run(GPU_SELECT_SOFT, in_call);
+    /* 6. Vulkan mode: a listener's write that does not fit the journal, inside a call and between two; then a failure, a call
+     * later or (between two calls) before any call has ended: the software GPU's picture is the original renderer's run of the
+     * same input */
+    for (k = 0; k < 3; k++) {
+        static const char *const what[3] = {
+            "the software GPU after a failure behind a write in a call that did not fit the journal",
+            "the software GPU after a failure a call behind a write between two calls that did not fit the journal",
+            "the software GPU after a failure behind a write between two calls that did not fit the journal",
+        };
+        int in_call = k == 0, early = k == 2;
+
+        errors_big_run(GPU_SELECT_SOFT, in_call, early);
         memcpy(want, gpu_soft_vram(), sizeof(want));
         CHECK(want[300u * 1024u + 512u] == errors_big[0] && want[412u * 1024u + 624u] == 0x03E0u);
-        errors_big_run(GPU_SELECT_VULKAN, in_call);
-        vkback_inject_failure(LOST);
-        GP0(0xE1000000u | 0x0400u);
+        errors_big_run(GPU_SELECT_VULKAN, in_call, early);
+        if (!early) {
+            CHECK(gpu_select_mode() == GPU_SELECT_VULKAN);
+            vkback_inject_failure(LOST);
+            GP0(0xE1000000u | 0x0400u);
+        }
         errors_failed("the Vulkan mode ends at the failure behind a write that did not fit the journal");
-        equal_vram(want, in_call ? "the software GPU after a failure behind a write in a call that did not fit the journal"
-                                 : "the software GPU after a failure behind a write between two calls that did not fit the journal");
+        equal_vram(want, what[k]);
     }
     case_rects();
 }
