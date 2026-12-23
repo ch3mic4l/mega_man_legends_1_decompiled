@@ -204,6 +204,21 @@ def test_a_retargeted_link(fine, w, which, tmp_path):
     assert status(r) == "unknown" and str(far / "b") in r.line
 
 
+def test_a_retargeted_link_in_the_checkouts_own_directory(fine, w):
+    """That directory's own time stamps do not count (any file made in it moves them), so only the link itself tells."""
+    shutil.copytree(w.root / "config", w.root / "other")
+    (w.root / "other/servbot.yaml").write_text(BASE.replace("[a]", "[b]"))
+    (w.root / "config").rename(w.root / "first")
+    link = w.root / "config"
+    link.symlink_to("first")
+    w.start()
+    assert status(w.look(save=False)) == "same"
+    link.unlink()
+    link.symlink_to("other")
+    r = w.look()
+    assert status(r) == "unknown" and f"{link} changed at its start or since" in r.line and not w.record.exists()
+
+
 def test_whole_seconds_as_systemd_gives_them(w):
     time.sleep(2.1)
     w.answer["ExecMainStartTimestamp"], w.t0 = f"@{int(time.time())}", int(time.time())
@@ -409,6 +424,7 @@ def test_a_settings_file_that_is_no_file(w, make):
         path.symlink_to("nowhere")
     text = loop.poll()
     assert text.startswith("SETTINGS changed" if make == "dangling-overlay" else "SETTINGS could not compare")      # no overlay, as Servbot reads it
+    assert ("is not a file" in text) == ("fifo" in make or make == "directory")       # refused, not opened and waited for
 
 
 def test_a_read_that_does_not_end_is_cut_off(w, monkeypatch):
