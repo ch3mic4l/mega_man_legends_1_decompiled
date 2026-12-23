@@ -4,6 +4,7 @@
     .venv/bin/python tools/docsplit.py --plan  [--doc PATH] [--out-dir DIR] [--root DIR] [--max-chapter-bytes N]
     .venv/bin/python tools/docsplit.py --write [--doc PATH] [--out-dir DIR] [--root DIR] [--max-chapter-bytes N]
     .venv/bin/python tools/docsplit.py --check-links [--doc PATH] [--out-dir DIR] [--root DIR]
+    .venv/bin/python tools/docsplit.py --scan-links  [--doc PATH] [--out-dir DIR] [--root DIR]
 
 Design:
 - Splits on CommonMark ATX `## ` headings outside fenced code blocks (` ``` ` or ` ~~~ `, 0-3 leading spaces; unclosed
@@ -65,9 +66,29 @@ BINARY_EXTS = frozenset({
 FENCE_OPEN_RE = re.compile(r"^( {0,3})(`{3,}|~{3,})(.*)$")
 FENCE_CLOSE_RE = re.compile(r"^ {0,3}(`{3,}|~{3,})[ \t]*\r?\n?$")
 ATX_HEADING_RE = re.compile(r"^(#{1,6}) +(.+?)(?:[ \t]+#+)?[ \t]*\r?\n?$")
-INLINE_LINK_RE = re.compile(r"(?<!!)\[([^\[\]]+)\]\(([^()\s]+)\)")
-LINK_SPAN_RE = re.compile(r"^\([^()\s]+\)$")
+INLINE_LINK_RE = re.compile(r"(?<!!)\[([^\[\]]+)\]\(([^()\s<>]+)\)")
+LINK_SPAN_RE = re.compile(r"^\([^()\s<>]+\)$")
 CODE_SPAN_RE = re.compile(r"(`+)(.+?)\1")
+
+# Independent link-form scanner patterns (separate from INLINE_LINK_RE).
+SCAN_REF_DEF_RE = re.compile(r"^ {0,3}\[([^\]\r\n]+)\]:")
+SCAN_ANGLE_HASH_RE = re.compile(r"<[^<>\r\n]*#[^<>\r\n]*>")
+SCAN_HTML_ATTR_RE = re.compile(r"(?i)\b(?:href|src)\s*=")
+
+SUPPORTED_LINK_FORMS = frozenset({"inline_simple"})
+ALL_LINK_FORMS = (
+    "inline_simple",
+    "inline_title",
+    "inline_angle",
+    "inline_paren",
+    "inline_space",
+    "inline_other",
+    "ref_link",
+    "ref_def",
+    "image",
+    "angle_hash",
+    "html_attr",
+)
 
 
 class DocSplitError(Exception):
@@ -82,9 +103,23 @@ class DocSplitVerifyError(Exception):
 class Heading:
     level: int
     raw_text: str
-    anchor: str
-    owner: int  # -1 for preamble, 0..N-1 for chapter index
+    anchor: str       # GitHub anchor in the original unsplit document
+    dest_anchor: str  # GitHub anchor in the destination file (index or chapter)
+    owner: int        # -1 for preamble, 0..N-1 for chapter index
     line_no: int
+
+
+@dataclasses.dataclass(frozen=True)
+class LinkFormHit:
+    file_path: str
+    line_no: int
+    form: str         # one of ALL_LINK_FORMS
+    snippet: str
+    ref_label: str | None = None
+
+    @property
+    def supported(self) -> bool:
+        return self.form in SUPPORTED_LINK_FORMS
 
 
 @dataclasses.dataclass(frozen=True)
@@ -138,6 +173,7 @@ class SplitPlan:
     external_rewrites: dict[str, str]
     ref_actions: tuple[RefAction, ...]
     unresolved_anchors: tuple[str, ...]
+    unsupported_links: tuple[LinkFormHit, ...]
     skipped_never_rewrite: tuple[str, ...]
 
 
@@ -276,6 +312,248 @@ def _in_ranges(pos: int, ranges: list[tuple[int, int]]) -> bool:
     return any(a <= pos < b for a, b in ranges)
 
 
+def _overlaps_ranges(start: int, end: int, ranges: list[tuple[int, int]]) -> bool:
+    return any(start < b and end > a for a, b in ranges)
+
+
+def _mask_code_spans(line: str) -> str:
+    """Replace inline code spans in LINE with spaces of the same length."""
+    ranges = _code_span_ranges(line)
+    if not ranges:
+        return line
+    chars = list(line)
+    for a, b in ranges:
+        for i in range(a, b):
+            if chars[i] not in ("\r", "\n"):
+                chars[i] = " "
+    return "".join(chars)
+
+
+def _find_matching_paren(text: str, open_idx: int) -> int:
+    """Return index of the matching ')' for '(' at OPEN_IDX, tracking nested parens, or -1."""
+    depth = 0
+    for i in range(open_idx, len(text)):
+        ch = text[i]
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+            if depth == 0:
+                return i
+    return -1
+
+
+def _find_link_open_bracket(masked: str, close_idx: int) -> int:
+    """Walk backwards from ']' at CLOSE_IDX to find its opening '[', or -1 if missing/nested."""
+    for i in range(close_idx - 1, -1, -1):
+        ch = masked[i]
+        if ch == "[":
+            return i
+        if ch == "]":
+            return -1
+    return -1
+
+
+def _classify_inline_dest(dest_raw: str) -> str:
+    """Classify the raw text inside `(...)` of an inline Markdown link."""
+    if not dest_raw:
+        return "inline_other"
+    if "<" in dest_raw or ">" in dest_raw:
+        return "inline_angle"
+    if "(" in dest_raw or ")" in dest_raw:
+        return "inline_paren"
+    if any(ch.isspace() for ch in dest_raw):
+        stripped = dest_raw.strip()
+        m = re.search(r"\s+", stripped)
+        if m:
+            rest = stripped[m.end():]
+            if rest.startswith(('"', "'", "(")):
+                return "inline_title"
+        return "inline_space"
+    if '"' in dest_raw or "'" in dest_raw:
+        return "inline_other"
+    return "inline_simple"
+
+
+def scan_link_forms(text: str, rel_path: str) -> list[LinkFormHit]:
+    """Independent link-form scanner (does NOT use INLINE_LINK_RE).
+
+    Finds every link-like construct outside CommonMark code fences and inline code spans:
+    `[name]:` definitions, `![` images, `](` inline links, `][` reference links,
+    `<...#...>` angle-hash links, and HTML `href=` / `src=` attributes.
+    Fails closed on unclosed code fences.
+    """
+    hits: list[LinkFormHit] = []
+    fence: tuple[str, int, int] | None = None
+    for line_no, raw_ln in enumerate(text.splitlines(keepends=True), 1):
+        if fence is not None:
+            if _match_fence_close(raw_ln, fence[0], fence[1]):
+                fence = None
+            continue
+        opened = _match_fence_open(raw_ln)
+        if opened is not None:
+            fence = (opened[0], opened[1], line_no)
+            continue
+
+        line_body = raw_ln.rstrip("\r\n")
+        masked = _mask_code_spans(line_body)
+        claimed: list[tuple[int, int]] = []
+
+        # 1. Link reference definition: `^ {0,3}[name]:`
+        m_def = SCAN_REF_DEF_RE.match(masked)
+        if m_def:
+            hits.append(LinkFormHit(
+                file_path=rel_path,
+                line_no=line_no,
+                form="ref_def",
+                snippet=line_body.strip(),
+                ref_label=m_def.group(1).strip().lower(),
+            ))
+            continue
+
+        # 2. Images: `![`
+        pos = 0
+        while True:
+            idx = masked.find("![", pos)
+            if idx < 0:
+                break
+            close_b = masked.find("]", idx + 2)
+            end = idx + 2
+            if close_b >= 0:
+                end = close_b + 1
+                if close_b + 1 < len(masked) and masked[close_b + 1] == "(":
+                    close_p = _find_matching_paren(masked, close_b + 1)
+                    end = (close_p + 1) if close_p >= 0 else len(line_body)
+                elif close_b + 1 < len(masked) and masked[close_b + 1] == "[":
+                    close_r = masked.find("]", close_b + 2)
+                    end = (close_r + 1) if close_r >= 0 else len(line_body)
+            hits.append(LinkFormHit(
+                file_path=rel_path,
+                line_no=line_no,
+                form="image",
+                snippet=line_body[idx:end].strip(),
+            ))
+            claimed.append((idx, end))
+            pos = max(idx + 2, end)
+
+        # 3. Inline links: `](`
+        pos = 0
+        while True:
+            idx = masked.find("](", pos)
+            if idx < 0:
+                break
+            if _overlaps_ranges(idx, idx + 2, claimed):
+                pos = idx + 2
+                continue
+            open_b = _find_link_open_bracket(masked, idx)
+            close_p = _find_matching_paren(masked, idx + 1)
+            if open_b < 0 or close_p < 0:
+                start = max(0, idx - 20)
+                end = min(len(line_body), idx + 40)
+                hits.append(LinkFormHit(
+                    file_path=rel_path,
+                    line_no=line_no,
+                    form="inline_other",
+                    snippet=line_body[start:end].strip(),
+                ))
+                claimed.append((idx, idx + 2))
+                pos = idx + 2
+                continue
+            dest_raw = line_body[idx + 2:close_p]
+            form = _classify_inline_dest(dest_raw)
+            hits.append(LinkFormHit(
+                file_path=rel_path,
+                line_no=line_no,
+                form=form,
+                snippet=line_body[open_b:close_p + 1].strip(),
+            ))
+            claimed.append((open_b, close_p + 1))
+            pos = close_p + 1
+
+        # 4. Reference links: `][`
+        pos = 0
+        while True:
+            idx = masked.find("][", pos)
+            if idx < 0:
+                break
+            if _overlaps_ranges(idx, idx + 2, claimed):
+                pos = idx + 2
+                continue
+            open_b = _find_link_open_bracket(masked, idx)
+            close_r = masked.find("]", idx + 2)
+            start = open_b if open_b >= 0 else idx
+            end = (close_r + 1) if close_r >= 0 else min(len(line_body), idx + 2)
+            ref_label: str | None = None
+            if close_r >= 0:
+                ref_label = line_body[idx + 2:close_r].strip().lower()
+                if not ref_label and open_b >= 0:
+                    ref_label = line_body[open_b + 1:idx].strip().lower()
+            hits.append(LinkFormHit(
+                file_path=rel_path,
+                line_no=line_no,
+                form="ref_link",
+                snippet=line_body[start:end].strip(),
+                ref_label=ref_label or None,
+            ))
+            claimed.append((start, end))
+            pos = max(idx + 2, end)
+
+        # 5. Angle-bracketed links with `#`: `<...#...>`
+        for m in SCAN_ANGLE_HASH_RE.finditer(masked):
+            if _overlaps_ranges(m.start(), m.end(), claimed):
+                continue
+            hits.append(LinkFormHit(
+                file_path=rel_path,
+                line_no=line_no,
+                form="angle_hash",
+                snippet=line_body[m.start():m.end()].strip(),
+            ))
+            claimed.append((m.start(), m.end()))
+
+        # 6. HTML `href=` / `src=`
+        for m in SCAN_HTML_ATTR_RE.finditer(masked):
+            if _overlaps_ranges(m.start(), m.end(), claimed):
+                continue
+            lt = line_body.rfind("<", 0, m.start())
+            gt = line_body.find(">", m.end())
+            start = lt if lt >= 0 else m.start()
+            end = (gt + 1) if gt >= 0 else min(len(line_body), m.end() + 40)
+            hits.append(LinkFormHit(
+                file_path=rel_path,
+                line_no=line_no,
+                form="html_attr",
+                snippet=line_body[start:end].strip(),
+            ))
+            claimed.append((m.start(), m.end()))
+
+    if fence is not None:
+        raise DocSplitError(f"{rel_path}: unclosed code fence opened at line {fence[2]}")
+    return hits
+
+
+def _filter_external_unsupported(
+    hits: list[LinkFormHit],
+    text: str,
+    needles: tuple[str, ...],
+) -> list[LinkFormHit]:
+    """Keep unsupported link-form hits in an external file that can target NEEDLES."""
+    lines = text.splitlines()
+    target_ref_labels = {
+        h.ref_label for h in hits
+        if h.form == "ref_def" and h.ref_label and any(n in h.snippet for n in needles)
+    }
+    out: list[LinkFormHit] = []
+    for h in hits:
+        if h.supported:
+            continue
+        ln = lines[h.line_no - 1] if 1 <= h.line_no <= len(lines) else ""
+        if any(n in h.snippet for n in needles) or any(n in ln for n in needles):
+            out.append(h)
+        elif h.form == "ref_link" and h.ref_label in target_ref_labels:
+            out.append(h)
+    return out
+
+
 # --- Parsing and splitting ---------------------------------------------------------------------------------------------------
 
 def split_marker(out_dir_rel: str) -> str:
@@ -345,8 +623,10 @@ def parse_document(doc_bytes: bytes, doc_rel: str) -> tuple[str, list[Chapter], 
             )
         )
 
-    # Map every heading (preamble and chapters) to its owner and GitHub anchor.
-    anchor_counts: dict[str, int] = {}
+    # Map every heading (preamble and chapters) to its owner, original-document anchor,
+    # and destination-file anchor (each destination file counts duplicates independently).
+    orig_counts: dict[str, int] = {}
+    dest_counts: dict[int, dict[str, int]] = {}
     headings: list[Heading] = []
     for idx, level, h_text in raw_headings:
         if idx < first_idx:
@@ -359,10 +639,25 @@ def parse_document(doc_bytes: bytes, doc_rel: str) -> tuple[str, list[Chapter], 
                     owner = ch.index
                     break
         base = github_anchor_base(h_text)
-        count = anchor_counts.get(base, 0)
-        anchor_counts[base] = count + 1
-        anchor = base if count == 0 else f"{base}-{count}"
-        headings.append(Heading(level=level, raw_text=h_text, anchor=anchor, owner=owner, line_no=idx + 1))
+        oc = orig_counts.get(base, 0)
+        orig_counts[base] = oc + 1
+        anchor = base if oc == 0 else f"{base}-{oc}"
+
+        dmap = dest_counts.setdefault(owner, {})
+        dc = dmap.get(base, 0)
+        dmap[base] = dc + 1
+        dest_anchor = base if dc == 0 else f"{base}-{dc}"
+
+        headings.append(
+            Heading(
+                level=level,
+                raw_text=h_text,
+                anchor=anchor,
+                dest_anchor=dest_anchor,
+                owner=owner,
+                line_no=idx + 1,
+            )
+        )
 
     return preamble_raw, chapters, headings
 
@@ -384,7 +679,7 @@ def rewrite_internal_links(
 
     Returns (preamble_out, chapters_out, rewrite_spans, unresolved_anchors).
     """
-    anchor_to_owner = {h.anchor: h.owner for h in headings}
+    anchor_to_target = {h.anchor: (h.owner, h.dest_anchor) for h in headings}
     rewrites: list[RewriteSpan] = []
     unresolved: list[str] = []
 
@@ -418,42 +713,41 @@ def rewrite_internal_links(
                     continue
 
                 new_target: str | None = None
+                src_path = doc_rel if owner == -1 else f"{out_dir_rel}/{chapters[owner].filename}"
                 if target.startswith("#"):
                     anchor = target[1:]
-                    if anchor not in anchor_to_owner:
+                    if anchor not in anchor_to_target:
                         unresolved.append(f"{doc_rel}:{line_no}: unresolved internal anchor #{anchor}")
                         continue
-                    target_owner = anchor_to_owner[anchor]
+                    target_owner, dest_anchor = anchor_to_target[anchor]
                     if target_owner == owner:
-                        continue
-                    if target_owner == -1:
-                        new_target = f"{_rel_posix(f'{out_dir_rel}/{chapters[owner].filename}', doc_rel)}#{anchor}"
+                        new_target = f"#{dest_anchor}"
+                    elif target_owner == -1:
+                        new_target = f"{_rel_posix(src_path, doc_rel)}#{dest_anchor}"
                     else:
                         target_path = f"{out_dir_rel}/{chapters[target_owner].filename}"
-                        src_path = doc_rel if owner == -1 else f"{out_dir_rel}/{chapters[owner].filename}"
-                        new_target = f"{_rel_posix(src_path, target_path)}#{anchor}"
-                elif owner >= 0:
-                    # Relative file link inside a chapter moving from doc_rel's directory to out_dir_rel/.
+                        new_target = f"{_rel_posix(src_path, target_path)}#{dest_anchor}"
+                else:
+                    # Relative file link (self-link to doc_rel, or sibling link inside a chapter moving to out_dir_rel/).
                     if "#" in target:
                         path_part, anchor_part = target.split("#", 1)
                     else:
                         path_part, anchor_part = target, None
                     doc_dir = posixpath.dirname(doc_rel) or "."
                     resolved_rel = posixpath.normpath(posixpath.join(doc_dir, path_part))
-                    src_path = f"{out_dir_rel}/{chapters[owner].filename}"
                     if resolved_rel == doc_rel and anchor_part is not None:
-                        if anchor_part not in anchor_to_owner:
+                        if anchor_part not in anchor_to_target:
                             unresolved.append(f"{doc_rel}:{line_no}: unresolved internal anchor {target}")
                             continue
-                        target_owner = anchor_to_owner[anchor_part]
+                        target_owner, dest_anchor = anchor_to_target[anchor_part]
                         if target_owner == owner:
-                            new_target = f"#{anchor_part}"
+                            new_target = f"#{dest_anchor}"
                         elif target_owner == -1:
-                            new_target = f"{_rel_posix(src_path, doc_rel)}#{anchor_part}"
+                            new_target = f"{_rel_posix(src_path, doc_rel)}#{dest_anchor}"
                         else:
                             target_path = f"{out_dir_rel}/{chapters[target_owner].filename}"
-                            new_target = f"{_rel_posix(src_path, target_path)}#{anchor_part}"
-                    else:
+                            new_target = f"{_rel_posix(src_path, target_path)}#{dest_anchor}"
+                    elif owner >= 0:
                         rebased = _rel_posix(src_path, resolved_rel)
                         candidate = f"{rebased}#{anchor_part}" if anchor_part is not None else rebased
                         if candidate != target:
@@ -599,13 +893,13 @@ def _normalize_heading_key(text: str) -> str:
 def _build_heading_lookup(
     chapters: list[Chapter],
     headings: list[Heading],
-) -> tuple[dict[str, int], dict[str, set[int]], dict[str, set[int]]]:
+) -> tuple[dict[str, tuple[int, str]], dict[str, set[int]], dict[str, set[int]]]:
     """Build lookup tables for external references:
-    - anchor_to_owner: github anchor -> owner (-1 or chapter idx)
+    - anchor_to_target: original github anchor -> (owner, dest_anchor)
     - h2_to_owners: normalized `## ` heading -> set of chapter indices
     - any_to_owners: normalized heading (any level) -> set of owners (-1 or chapter idx)
     """
-    anchor_to_owner = {h.anchor: h.owner for h in headings}
+    anchor_to_target = {h.anchor: (h.owner, h.dest_anchor) for h in headings}
     h2_to_owners: dict[str, set[int]] = {}
     any_to_owners: dict[str, set[int]] = {}
     for ch in chapters:
@@ -614,7 +908,7 @@ def _build_heading_lookup(
     for h in headings:
         k = _normalize_heading_key(h.raw_text)
         any_to_owners.setdefault(k, set()).add(h.owner)
-    return anchor_to_owner, h2_to_owners, any_to_owners
+    return anchor_to_target, h2_to_owners, any_to_owners
 
 
 def _resolve_quoted_heading(
@@ -666,12 +960,12 @@ def scan_and_rewrite_external(
     out_dir_rel: str,
     chapters: list[Chapter],
     headings: list[Heading],
-) -> tuple[dict[str, str], list[RefAction], list[str], list[str]]:
+) -> tuple[dict[str, str], list[RefAction], list[str], list[LinkFormHit], list[str]]:
     """Scan all tracked files for references to DOC_REL.
 
-    Returns (rewritten_files, actions, unresolved_anchors, skipped_never_rewrite).
+    Returns (rewritten_files, actions, unresolved_anchors, unsupported_links, skipped_never_rewrite).
     """
-    anchor_to_owner, h2_to_owners, any_to_owners = _build_heading_lookup(chapters, headings)
+    anchor_to_target, h2_to_owners, any_to_owners = _build_heading_lookup(chapters, headings)
     doc_basename = posixpath.basename(doc_rel)
     # Match a path token ending in the document's basename (e.g. docs/pc-port.md, ../pc-port.md, pc-port.md),
     # optionally followed by `#anchor`, or followed shortly by a quoted heading (`"..."` or `\"...\"`).
@@ -687,6 +981,7 @@ def scan_and_rewrite_external(
     rewritten_files: dict[str, str] = {}
     actions: list[RefAction] = []
     unresolved: list[str] = []
+    unsupported: list[LinkFormHit] = []
     skipped_never: list[str] = []
     out_prefix = out_dir_rel.rstrip("/") + "/"
 
@@ -715,6 +1010,10 @@ def scan_and_rewrite_external(
         if doc_basename not in text:
             continue
 
+        if posixpath.splitext(rel)[1].lower() == ".md":
+            ext_hits = scan_link_forms(text, rel)
+            unsupported.extend(_filter_external_unsupported(ext_hits, text, (doc_basename,)))
+
         new_lines: list[str] = []
         changed = False
         for line_no, ln in enumerate(text.splitlines(keepends=True), 1):
@@ -732,17 +1031,25 @@ def scan_and_rewrite_external(
                     continue
                 anchor = m.group("anchor")
                 if anchor is not None:
-                    if anchor not in anchor_to_owner:
+                    if anchor not in anchor_to_target:
                         msg = f"{rel}:{line_no}: unresolved anchor {ref_path}#{anchor}"
                         unresolved.append(msg)
                         actions.append(RefAction(rel, line_no, "unresolved-anchor", f"{ref_path}#{anchor}"))
                         continue
-                    owner = anchor_to_owner[anchor]
+                    owner, dest_anchor = anchor_to_target[anchor]
                     if owner == -1:
-                        actions.append(RefAction(rel, line_no, "stays-on-index-preamble", f"{ref_path}#{anchor}"))
+                        if dest_anchor != anchor:
+                            repl = f"{ref_path}#{dest_anchor}"
+                            parts.append(ln[cursor:m.start()])
+                            parts.append(repl)
+                            cursor = m.end()
+                            changed = True
+                            actions.append(RefAction(rel, line_no, "rewritten", f"{ref_path}#{anchor} -> {repl}", doc_rel))
+                        else:
+                            actions.append(RefAction(rel, line_no, "stays-on-index-preamble", f"{ref_path}#{anchor}"))
                         continue
                     target_rel = f"{out_dir_rel}/{chapters[owner].filename}"
-                    repl = f"{_replacement_path(rel, ref_path, doc_rel, target_rel)}#{anchor}"
+                    repl = f"{_replacement_path(rel, ref_path, doc_rel, target_rel)}#{dest_anchor}"
                     parts.append(ln[cursor:m.start()])
                     parts.append(repl)
                     cursor = m.end()
@@ -779,7 +1086,7 @@ def scan_and_rewrite_external(
         if changed:
             rewritten_files[rel] = "".join(new_lines)
 
-    return rewritten_files, actions, unresolved, skipped_never
+    return rewritten_files, actions, unresolved, unsupported, skipped_never
 
 
 # --- Planning, writing, and link checking ------------------------------------------------------------------------------------
@@ -827,6 +1134,9 @@ def build_plan(
 
     doc_sha256 = hashlib.sha256(doc_bytes).hexdigest()
     preamble_raw, chapters, headings = parse_document(doc_bytes, doc_rel)
+    doc_text = doc_bytes.decode("utf-8")
+    doc_unsupported = [h for h in scan_link_forms(doc_text, doc_rel) if not h.supported]
+
     preamble_out, chapters_out, internal_rewrites, internal_unresolved = rewrite_internal_links(
         preamble_raw, chapters, headings, doc_rel, out_dir_rel
     )
@@ -838,7 +1148,7 @@ def build_plan(
     oversized = tuple(ch for ch in chapters if len(chapters_out[ch.index].encode("utf-8")) > max_chapter_bytes)
 
     files = tracked_files if tracked_files is not None else git_tracked_files(root)
-    ext_rewrites, ref_actions, ext_unresolved, skipped_never = scan_and_rewrite_external(
+    ext_rewrites, ref_actions, ext_unresolved, ext_unsupported, skipped_never = scan_and_rewrite_external(
         root, files, doc_rel, out_dir_rel, chapters, headings
     )
 
@@ -858,12 +1168,18 @@ def build_plan(
         external_rewrites=ext_rewrites,
         ref_actions=tuple(ref_actions),
         unresolved_anchors=tuple(internal_unresolved + ext_unresolved),
+        unsupported_links=tuple(doc_unsupported + ext_unsupported),
         skipped_never_rewrite=tuple(skipped_never),
     )
 
 
 def write_plan(plan: SplitPlan) -> None:
     """Write the split chapters, index, and external link rewrites after verifying all preconditions."""
+    if plan.unsupported_links:
+        raise DocSplitVerifyError(
+            f"refusing to write: {len(plan.unsupported_links)} unsupported link form(s):\n"
+            + "\n".join(f"  {h.file_path}:{h.line_no}: [{h.form}] {h.snippet}" for h in plan.unsupported_links)
+        )
     if plan.unresolved_anchors:
         raise DocSplitVerifyError(
             f"refusing to write: {len(plan.unresolved_anchors)} unresolved anchor(s):\n"
@@ -965,9 +1281,19 @@ def check_links(root: Path, doc_rel: str, out_dir_rel: str, tracked_files: list[
         return anchor_cache[rel]
 
     def check_file_links(src_rel: str, only_doc_scope: bool) -> set[str]:
-        """Check markdown inline links in SRC_REL; returns set of linked chapter rel paths."""
+        """Check markdown inline links and unsupported link forms in SRC_REL; returns set of linked chapter rel paths."""
         linked: set[str] = set()
         txt = (root / src_rel).read_text(encoding="utf-8")
+        # Independent link-form scan (same scanner as pre-write refusal).
+        if posixpath.splitext(src_rel)[1].lower() == ".md":
+            file_hits = scan_link_forms(txt, src_rel)
+            if only_doc_scope:
+                needles = (posixpath.basename(doc_rel), posixpath.basename(out_dir_rel.rstrip("/")))
+                bad_hits = _filter_external_unsupported(file_hits, txt, needles)
+            else:
+                bad_hits = [h for h in file_hits if not h.supported]
+            for h in bad_hits:
+                findings.append(f"UNSUPPORTED_LINK: {h.file_path}:{h.line_no}: [{h.form}] {h.snippet}")
         fence: tuple[str, int] | None = None
         out_prefix = out_dir_rel.rstrip("/") + "/"
         for line_no, ln in enumerate(txt.splitlines(keepends=True), 1):
@@ -1070,6 +1396,96 @@ def format_plan(plan: SplitPlan) -> str:
     if plan.unresolved_anchors:
         for u in plan.unresolved_anchors:
             lines.append(f"UNRESOLVED_ANCHOR: {u}")
+    if plan.unsupported_links:
+        for h in plan.unsupported_links:
+            lines.append(f"UNSUPPORTED_LINK: {h.file_path}:{h.line_no}: [{h.form}] {h.snippet}")
+    return "\n".join(lines)
+
+
+def scan_repo_links(
+    root: Path,
+    doc_rel: str,
+    out_dir_rel: str,
+    tracked_files: list[str] | None = None,
+) -> tuple[list[LinkFormHit], list[str], list[LinkFormHit], list[LinkFormHit]]:
+    """Read-only scan of DOC_REL and every tracked Markdown document that links to DOC_REL.
+
+    Returns (doc_hits, linking_files, external_in_scope_hits, external_all_hits).
+    """
+    doc_rel = _normalize_rel(doc_rel)
+    out_dir_rel = _normalize_rel(out_dir_rel)
+    doc_path = root / doc_rel
+    if doc_path.is_symlink():
+        raise DocSplitError(f"{doc_rel}: symlink refused")
+    if not doc_path.is_file():
+        raise DocSplitError(f"{doc_rel}: file not found")
+    doc_bytes = doc_path.read_bytes()
+    if b"\x00" in doc_bytes:
+        raise DocSplitError(f"{doc_rel}: binary content (NUL byte) refused")
+    doc_text = doc_bytes.decode("utf-8")
+    doc_hits = scan_link_forms(doc_text, doc_rel)
+
+    files = tracked_files if tracked_files is not None else git_tracked_files(root)
+    doc_basename = posixpath.basename(doc_rel)
+    out_prefix = out_dir_rel.rstrip("/") + "/"
+    linking_files: list[str] = []
+    ext_in_scope: list[LinkFormHit] = []
+    ext_all: list[LinkFormHit] = []
+
+    for rel in files:
+        if rel == doc_rel or rel.startswith(out_prefix) or is_never_rewrite(rel):
+            continue
+        if posixpath.splitext(rel)[1].lower() != ".md":
+            continue
+        p = root / rel
+        if not p.is_file():
+            raise DocSplitError(f"tracked file missing on disk: {rel}")
+        raw = p.read_bytes()
+        if b"\x00" in raw:
+            continue
+        txt = raw.decode("utf-8")
+        if doc_basename not in txt:
+            continue
+        linking_files.append(rel)
+        hits = scan_link_forms(txt, rel)
+        ext_all.extend(hits)
+        lines = txt.splitlines()
+        target_ref_labels = {
+            h.ref_label for h in hits
+            if h.form == "ref_def" and h.ref_label and doc_basename in h.snippet
+        }
+        for h in hits:
+            ln = lines[h.line_no - 1] if 1 <= h.line_no <= len(lines) else ""
+            if doc_basename in h.snippet or doc_basename in ln or (h.form == "ref_link" and h.ref_label in target_ref_labels):
+                ext_in_scope.append(h)
+
+    return doc_hits, linking_files, ext_in_scope, ext_all
+
+
+def format_scan_report(
+    doc_rel: str,
+    doc_hits: list[LinkFormHit],
+    linking_files: list[str],
+    ext_in_scope: list[LinkFormHit],
+    ext_all: list[LinkFormHit],
+) -> str:
+    def _counts(hits: list[LinkFormHit]) -> str:
+        c = {f: 0 for f in ALL_LINK_FORMS}
+        for h in hits:
+            c[h.form] = c.get(h.form, 0) + 1
+        return ", ".join(f"{f}={c[f]}" for f in ALL_LINK_FORMS)
+
+    doc_unsup = [h for h in doc_hits if not h.supported]
+    ext_unsup = [h for h in ext_in_scope if not h.supported]
+    lines = [
+        f"docsplit scan-links: {doc_rel} ({len(doc_hits)} hit(s), {len(doc_unsup)} unsupported)",
+        f"  doc counts: {_counts(doc_hits)}",
+        f"  linking md files: {len(linking_files)}",
+        f"  external in-scope ({len(ext_in_scope)} hit(s), {len(ext_unsup)} unsupported): {_counts(ext_in_scope)}",
+        f"  external all-in-file ({len(ext_all)} hit(s)): {_counts(ext_all)}",
+    ]
+    for h in doc_unsup + ext_unsup:
+        lines.append(f"  UNSUPPORTED_LINK: {h.file_path}:{h.line_no}: [{h.form}] {h.snippet}")
     return "\n".join(lines)
 
 
@@ -1079,6 +1495,7 @@ def main(argv: list[str] | None = None) -> int:
     mode.add_argument("--plan", action="store_true", help="Print the split plan and link-rewrite summary; change nothing.")
     mode.add_argument("--write", action="store_true", help="Split the document, write chapter files and index, and rewrite links.")
     mode.add_argument("--check-links", action="store_true", help="Verify links and anchors of an already-split document.")
+    mode.add_argument("--scan-links", action="store_true", help="Read-only scan of all link forms in DOC and linking Markdown docs.")
     parser.add_argument("--doc", default=DEFAULT_DOC, help=f"Repo-relative Markdown file to split (default: {DEFAULT_DOC}).")
     parser.add_argument("--out-dir", default=None, help="Repo-relative directory for chapter files (default: <doc stem>).")
     parser.add_argument("--root", default=None, help="Repository root directory (default: git rev-parse --show-toplevel).")
@@ -1090,6 +1507,12 @@ def main(argv: list[str] | None = None) -> int:
         root = resolve_root(args.root)
         doc_rel = _normalize_rel(args.doc)
         out_dir_rel = _normalize_rel(args.out_dir) if args.out_dir is not None else posixpath.splitext(doc_rel)[0]
+
+        if args.scan_links:
+            doc_hits, linking_files, ext_in_scope, ext_all = scan_repo_links(root, doc_rel, out_dir_rel)
+            print(format_scan_report(doc_rel, doc_hits, linking_files, ext_in_scope, ext_all))
+            unsup = [h for h in doc_hits if not h.supported] + [h for h in ext_in_scope if not h.supported]
+            return 1 if unsup else 0
 
         if args.check_links:
             findings = check_links(root, doc_rel, out_dir_rel)
@@ -1103,6 +1526,9 @@ def main(argv: list[str] | None = None) -> int:
 
         plan = build_plan(root, doc_rel, out_dir_rel, max_chapter_bytes=args.max_chapter_bytes)
         print(format_plan(plan))
+        if plan.unsupported_links:
+            print(f"docsplit: FAIL ({len(plan.unsupported_links)} unsupported link form(s))", file=sys.stderr)
+            return 1
         if plan.unresolved_anchors:
             print(f"docsplit: FAIL ({len(plan.unresolved_anchors)} unresolved anchor(s))", file=sys.stderr)
             return 1
