@@ -1,0 +1,192 @@
+"""The Vulkan renderer's scale in play (docs/design-2.0/scale-play.md) on synthetic input: tests/pc_scaleplay.c through the sink
+switch, the game's window code and the Vulkan presenter on SDL's offscreen video driver.
+
+`make pc-vk-scaleplay-test` builds with MML_VK=1 and runs every case on a Vulkan driver (VK_SWDRIVER=1: the pinned CPU one); it
+sets MML_VK_TEST=1. Without it everything here is skipped: there is no scale without Vulkan. No display, no game data. The
+game's own replays at each scale: tools/pc/scale_play.py."""
+import os
+from pathlib import Path
+import re
+import shlex
+import subprocess
+import sys
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+SDL = ROOT / "build/pc/sdl3/install"
+WITH_VULKAN = os.environ.get("MML_VK_TEST") == "1"
+
+pytestmark = pytest.mark.skipif(not WITH_VULKAN, reason="run by make pc-vk-scaleplay-test")
+
+# the `change` case: SHARDS runs of SEEDS seeds each (20 random changes of scale in all)
+SHARDS, SEEDS = 4, 5
+
+
+def sdk_include():
+    sys.path.insert(0, str(ROOT / "tools/pc"))
+    import vk_sdk
+    return Path(vk_sdk.sdk_dir(vk_sdk.lock_entries(ROOT / "tools/tools.lock"), env=os.environ, root=ROOT)) / "include"
+
+
+def build(out, sources=()):
+    env = dict(os.environ, PKG_CONFIG_PATH=str(SDL / "lib/pkgconfig"))
+    flags = shlex.split(subprocess.check_output(["pkg-config", "--static", "--cflags", "--libs", "sdl3"], env=env, text=True))
+    return subprocess.run(["gcc", "-std=gnu17", "-O1", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-DNON_MATCHING", "-DMML_VK", "-funsigned-char",
+                           "-fno-strict-aliasing", "-fwrapv", "-no-pie", "-ffunction-sections", "-fdata-sections", "-Wl,--gc-sections",
+                           "-isystem", str(sdk_include()), "-Iinclude", "-Isrc/pc/sdl", "-Isrc/pc/runtime", "-Isrc/pc/gpu", "-Isrc/pc/gpu/vk",
+                           "-Isrc/pc/game", "-Ibuild/pc/vk", "tests/pc_scaleplay.c", *map(str, sources), "build/pc/libpcsdl.a", "build/pc/libpcrt.a",
+                           *flags, "-lm", "-o", str(out)], cwd=ROOT, env=env, capture_output=True, text=True)
+
+
+@pytest.fixture(scope="module")
+def program(tmp_path_factory):
+    out = tmp_path_factory.mktemp("scaleplay") / "pc_scaleplay"
+    p = build(out)
+    assert p.returncode == 0, p.stderr
+    return out
+
+
+def run(program, *case, check=True):
+    env = {k: v for k, v in os.environ.items() if k not in ("DISPLAY", "WAYLAND_DISPLAY", "MML_VK_PRESENT", "MML_VK_DEVICE", "SDL_VULKAN_LIBRARY")}
+    env.update(SDL_VIDEO_DRIVER="offscreen", SDL_AUDIO_DRIVER="dummy", SDL_RENDER_DRIVER="software", SDL_FRAMEBUFFER_ACCELERATION="0")
+    p = subprocess.run([str(program), *map(str, case)], env=env, capture_output=True, text=True, timeout=3000)
+    if check:
+        assert p.returncode == 0 and "scaleplay: PASS" in p.stdout, p.stdout[-3000:] + p.stderr[-3000:]
+    return p
+
+
+def quiet(p):
+    """No renderer and no presenter stopped, started again or could not start."""
+    return not re.search(r"stopped|cannot start|started again|does not fit", p.stderr)
+
+
+@pytest.mark.parametrize("scale", [1, 2, 3, 4, 8])
+def test_the_window_shows_the_scaled_image(program, scale):
+    p = run(program, "shown", scale)
+    m = re.search(r"shown: scale (\d+), (\d+) pictures, (\d+) window pixels compared, (\d+) equal to the picture from memory", p.stdout)
+    # 3 fits x 2 filters x 6 window sizes; the six sizes' pixels, counted here from the sizes themselves
+    pixels = 6 * (320 * 240 + 640 * 480 + 641 * 481 + 1000 * 333 + 300 * 700 + 1280 * 960)
+    assert m and [int(g) for g in m.groups()] == [scale, 36, pixels, 36 if scale == 1 else 0], p.stdout
+    assert quiet(p), p.stderr
+
+
+def test_the_overlay_is_the_same_at_every_scale(program):
+    p = run(program, "overlay")
+    m = re.search(r"overlay: (\d+) windows equal to the byte", p.stdout)
+    assert m and int(m.group(1)) == 3 * 4 * 3, p.stdout      # 3 fits x 4 window sizes x 3 scales
+    assert quiet(p), p.stderr
+
+
+def test_a_change_shows_the_old_picture_enlarged(program):
+    p = run(program, "edge")
+    assert "edge: 5 changes" in p.stdout and quiet(p), p.stdout + p.stderr
+
+
+@pytest.mark.parametrize("shard", range(SHARDS))
+def test_a_change_against_the_scale_from_the_start(program, shard):
+    p = run(program, "change", shard * SEEDS, SEEDS)
+    assert len(re.findall(r"^change: seed \d+ scale \d to \d after frame \d: VRAM equal", p.stdout, re.M)) == SEEDS, p.stdout
+    assert quiet(p), p.stderr
+
+
+@pytest.mark.parametrize("mode", ["once", "from"])
+def test_a_failed_allocation_at_each_allocation(program, mode):
+    p = run(program, "alloc", mode)
+    total = int(re.search(r"alloc: (\d+) allocations in the play without a failure", p.stdout).group(1))
+    rows = re.findall(r"^alloc: allocation (\d+) (?:only|and all later) refused \((\d+) refusals\): (.*)$", p.stdout, re.M)
+    assert [int(r[0]) for r in rows] == list(range(total)) and total >= 8, p.stdout
+    assert all(int(r[1]) >= 1 for r in rows), p.stdout
+    if mode == "once":      # one refusal can cost a scale or the presenter's picture, never more than one fall back
+        assert all(int(re.search(r"(\d+) fallback", r[2]).group(1)) <= 1 for r in rows), p.stdout
+    # what the player is told: every fall back to the original renderer has its line, and only those
+    fallbacks = sum(int(re.search(r"(\d+) fallback", r[2]).group(1)) for r in rows)
+    assert p.stderr.count("; using the original renderer") == fallbacks, p.stderr[-3000:]
+
+
+def test_the_largest_scale_that_fits(program):
+    p = run(program, "limit")
+    m = re.search(r"limit: scale 8 asked, scale 3 in force; (\d+) allocations refused, the smallest of (\d+) bytes; the largest given (\d+) bytes "
+                  r"\(limit (\d+)\)", p.stdout)
+    assert m, p.stdout
+    refused, smallest, largest, limit = map(int, m.groups())
+    # by the sizes: an image of scale 4 (1024*4 x 512*4 x 4 bytes) is the smallest thing over the limit, one of scale 3 fits
+    assert limit == 1024 * 3 * 512 * 3 * 4 + (1 << 20) and smallest >= 1024 * 4 * 512 * 4 * 4 and 1024 * 3 * 512 * 3 * 4 <= largest <= limit
+    assert refused >= 5      # scales 8, 7, 6, 5 and 4 each met a refusal
+    assert "stopped" not in p.stderr, p.stderr
+
+
+def test_the_presenter_lost(program):
+    p = run(program, "lost")
+    assert p.stderr.count("started again on") == 1 and p.stderr.count("pc_game: Vulkan stopped: ") == 1, p.stderr
+    assert "using the standard renderer" in p.stderr and "using the original renderer" not in p.stderr, p.stderr
+
+
+def test_the_switch_rules(program):
+    run(program, "rules")
+
+
+# ---- planted faults: each must make its case fail ---------------------------------------------------------------------------
+
+# name: (file, the text, what replaces it, the case that must fail, a part of what it prints: None for a crash)
+MUTANTS = {
+    # the display area's corner not scaled: the wrong part of the image is shown from the second picture on (page 1)
+    "area-not-scaled": ("src/pc/gpu/vk/present.c", "    push.picture[1] = (s32)(y * scale);", "    push.picture[1] = (s32)y;", ("shown", 2), "the picture's sample"),
+    # the picture placed by its size in samples instead of the original size: too large in every fit
+    "placed-by-samples": ("src/pc/gpu/vk/present.c", "    p->direct = scale;\n    p->log_w = w;\n    p->log_h = h;",
+                          "    p->direct = scale;\n    p->log_w = w * scale;\n    p->log_h = h * scale;", ("shown", 2), "scale 2 fit"),
+    # the picture from memory a bit off: only the comparison at scale 1 with the direct picture sees it
+    "memory-picture-off": ("src/pc/gpu/vk/present.c", "        p->map[i].b = in[i].b;", "        p->map[i].b = in[i].b ^ 1;", ("shown", 1),
+                           "differs from the picture from memory"),
+    # no overlay drawn by the presenter
+    "no-overlay": ("src/pc/gpu/vk/present.c", "void vkpresent_overlay(VkPresent *p, const PcOverlay *overlay) {\n    p->overlay = overlay;",
+                   "void vkpresent_overlay(VkPresent *p, const PcOverlay *overlay) {\n    p->overlay = NULL;\n    (void)overlay;", ("overlay",),
+                   "the card changed"),
+    # a change of scale that does not write VRAM back
+    "change-loses-vram": ("src/pc/gpu/vk/gpu_vk.c", "            write_region(0, 0, VRAM_W, VRAM_H, words, VRAM_W);\n            tex_sync();\n            submit_wait();\n            if (!g.failed) {",
+                          "            tex_sync();\n            submit_wait();\n            if (!g.failed) {", ("edge",), "VRAM changed"),
+    # the same fault against the run that had its scale from the start
+    "change-loses-vram-seeded": ("src/pc/gpu/vk/gpu_vk.c", "            write_region(0, 0, VRAM_W, VRAM_H, words, VRAM_W);\n            tex_sync();\n            submit_wait();\n            if (!g.failed) {",
+                                 "            tex_sync();\n            submit_wait();\n            if (!g.failed) {", ("change", 0, 2), "the change lost VRAM"),
+    # no lower scale tried when the memory is refused
+    "no-lower-scale": ("src/pc/gpu/vk/gpu_vk.c", "    for (n = scale; n >= 1; n--) {\n        g.failed = 0;", "    for (n = scale; n >= scale; n--) {\n        g.failed = 0;",
+                       ("limit",), "scale 8 on a small device"),
+    # the same fault under a single refusal: the renderer is given up where a lower scale would have done
+    "no-lower-scale-alloc": ("src/pc/gpu/vk/gpu_vk.c", "    for (n = scale; n >= 1; n--) {\n        g.failed = 0;", "    for (n = scale; n >= scale; n--) {\n        g.failed = 0;",
+                             ("alloc", "once"), None),
+    # the shadow mode takes a scale
+    "shadow-takes-a-scale": ("src/pc/gpu/gpu_select.c", "    if (s.mode == GPU_SELECT_SHADOW && scale > 1) {", "    if (0 && s.mode == GPU_SELECT_SHADOW && scale > 1) {",
+                             ("rules",), "shadow and scale 2"),
+    # the presenter closes its device under the renderer
+    "device-closed-under-the-renderer": ("src/pc/gpu/vk/present.c", "        (void)gpu_vk_move(NULL, why, sizeof(why));", "        (void)why;", ("lost",), None),
+}
+
+
+@pytest.fixture(scope="module")
+def mutant(tmp_path_factory):
+    built = {}
+
+    def make(name):
+        if name not in built:
+            path, old, new = MUTANTS[name][:3]
+            tmp = tmp_path_factory.mktemp("scaleplay-" + name)
+            text = (ROOT / path).read_text()
+            assert text.count(old) == 1, name
+            (tmp / Path(path).name).write_text(text.replace(old, new))
+            p = build(tmp / "pc_scaleplay_mutant", [tmp / Path(path).name])      # its objects come before the library's
+            assert p.returncode == 0, p.stderr
+            built[name] = tmp / "pc_scaleplay_mutant"
+        return built[name]
+    return make
+
+
+@pytest.mark.parametrize("name", sorted(MUTANTS))
+def test_a_planted_fault_fails(mutant, name, capsys):
+    case, says = MUTANTS[name][3:]
+    p = run(mutant(name), *case, check=False)
+    assert p.returncode != 0 and "scaleplay: PASS" not in p.stdout, p.stdout[-2000:]
+    fail = [line for line in p.stdout.splitlines() if line.startswith("FAIL ")]
+    if says is not None:
+        assert fail and says in fail[0], p.stdout[-2000:] + p.stderr[-2000:]
+    with capsys.disabled():
+        print(f"\nplanted fault {name} ({' '.join(map(str, case))}): exit status {p.returncode}: {fail[0][:300] if fail else p.stderr.strip().splitlines()[-1:]}")
