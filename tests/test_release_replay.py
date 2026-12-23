@@ -64,6 +64,26 @@ def test_native_timeout_belongs_to_mjs(monkeypatch, tmp_path):
     assert replay.main() == 1
 
 
+@pytest.mark.parametrize('scratch', [False, True])
+def test_windows_replay_brings_back_the_2_0_card(monkeypatch, tmp_path, scratch):
+    # 2.0 saves beside the card it is given: that file comes back, under the name release_check reads
+    monkeypatch.setenv(replay.SIDE, 'windows')
+    monkeypatch.setenv(replay.FOLDER, 'test')
+    given = tmp_path / 'release-run-1-second.mcd'
+    seen = {}
+
+    def step(label, folder, commands, *, inputs, outputs, **kwargs):
+        seen.update(outputs)
+        name = tmp_path.name + '-route'
+        assert inputs[f'build/{name}.card1.mcd'] == given and f'--card1 build/{name}.card1.mcd' in commands[-1]
+        return 0, []
+
+    monkeypatch.setattr(replay.remote.win, 'step', step)
+    replay.play(['--press-file', str(tmp_path / 'route.press'), '--chd', 'test.chd', '--card1', str(given), *['--card1-scratch'] * scratch])
+    cards = {target: local for target, local in seen.items() if target.endswith('.mcd')}
+    assert cards == ({} if scratch else {f'build/{tmp_path.name}-route.card1-2.0.mcd': tmp_path / 'release-run-1-second-2.0.mcd'})
+
+
 def test_zip_exe_is_gated_and_checked(monkeypatch, tmp_path, capsys):
     # m7-winproof1: --zip replays the release zip's own program (Mega Man Legends.exe since m7-rel10name1, staged as pc_game.exe);
     # the archive passes dist.py's gate first

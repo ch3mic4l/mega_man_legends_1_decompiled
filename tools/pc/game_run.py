@@ -171,6 +171,19 @@ def card_args(extra, name, root=ROOT):
     return ["--card1", str(Path(root) / CARD_DIR / f"{name}.mcd"), "--card1-scratch"]
 
 
+def card20_name(path):
+    """The file 2.0 keeps a player's card in when it is given `--card1 PATH` (or --card2) without scratch: PATH with "-2.0" before its
+    extension. PATH itself is only the import source and is never written. The rule is card20_path in src/pc/card/card20.h, refusals
+    included (tests/test_release_check.py compares the two)."""
+    s = str(path)
+    first = s.rfind("/") + 1
+    dot = s.rfind(".")
+    stem = dot if dot > first else len(s)
+    if not s or s.endswith("/") or s[:stem].endswith("-2.0") or s.endswith("-2.0"):
+        raise ValueError(f"{s!r}: no card file name, or already a 2.0 card's")
+    return s[:stem] + "-2.0" + s[stem:]
+
+
 def frames_args(frames, extra):
     """[--frames N] for the program: none when `frames` is 0 or `extra` already has its own."""
     return [] if frames == 0 or "--frames" in extra else ["--frames", str(frames)]
