@@ -14,7 +14,7 @@ ROOT = re.compile(
     r"Camera_(?:work|eye_object|eye_target|yaw|yaw_offset|pitch_offset|position_\w+|"
     r"view_\w+|orbit_\w+|follow_(?:actor|slot|position\w*|offset_\w+|blend_\w+|distance)|"
     r"move_(?:start|destination)_(?:distance|yaw|pitch)|motion_\w+|aim_mode)|"
-    r"CAMW4|OW)\b")
+    r"CAMW4|OW(?=\(0x))\b")
 WRITE = re.compile(r"(?<![=!<>])=(?!=)|\+\+|--|<<=|>>=")
 COMMENT = re.compile(r'/\*.*?\*/|//[^\n]*|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'', re.S)
 OTHER = re.compile(r"(?:->|Camera_work\.)(?:mode|state|follow_state|lock|transition|ticks|"
@@ -27,7 +27,7 @@ def destinations(source):
     clean = COMMENT.sub(lambda m: " " + "\n"*m[0].count("\n"), source)
     for number, raw in enumerate(clean.splitlines(), 1):
         line = raw.strip()
-        if line == "}":
+        if raw == "}":
             aliases.clear()
         if not line or line.startswith("#") or line.endswith("\\"):
             continue

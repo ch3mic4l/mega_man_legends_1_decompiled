@@ -335,3 +335,14 @@ def test_shard_ancestors():
     with pytest.raises(ValueError, match="missing ancestor") as fault:
         partition(entries, 1)
     print(fault.value)
+
+
+@pytest.mark.parametrize("axis", [6, 7, 8])
+@pytest.mark.parametrize("sign", [-1, 1])
+def test_halfword_eye(axis, sign):
+    a = ROW.split()
+    b = a.copy()
+    b[1] = "2"
+    a[axis], b[axis] = ("32767", "-32768")[::sign]
+    rows = trace(" ".join(a)+"\n"+" ".join(b), 2)
+    assert list(pairs(rows)) == [(2, "", (1, 0, 0))]

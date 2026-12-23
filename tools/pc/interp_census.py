@@ -170,7 +170,7 @@ def pairs(rows):
         if a[3] != 1 or b[3] != 1:
             continue
         reason = "map" if a[:2] != b[:2] else str(b[7]) if b[7] else ""
-        delta = (sum((x-y)**2 for x, y in zip(a[4], b[4])), turn(a[5], b[5]), turn(a[6], b[6]))
+        delta = (sum(((x-y+32768) % 65536 - 32768)**2 for x, y in zip(a[4], b[4])), turn(a[5], b[5]), turn(a[6], b[6]))
         yield frame, reason, delta
 
 
