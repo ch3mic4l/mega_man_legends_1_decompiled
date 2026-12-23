@@ -16,6 +16,7 @@ import docsplit  # noqa: E402
 
 def _init_repo(tmp_path: Path, files: dict[str, str | bytes]) -> Path:
     """Create a real git repo in tmp_path with FILES committed."""
+    tmp_path.mkdir(parents=True, exist_ok=True)
     subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
     subprocess.run(["git", "config", "user.email", "test@example.com"], cwd=tmp_path, check=True)
     subprocess.run(["git", "config", "user.name", "Test"], cwd=tmp_path, check=True)
