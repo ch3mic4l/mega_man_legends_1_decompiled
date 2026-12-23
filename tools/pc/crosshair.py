@@ -31,15 +31,16 @@ extern s8 Game_stage[];
 
 extern u8 Pool_child_effect_records[];
 
+static unsigned landings;
 void watch_landing(void *p);
 void watch_landing(void *p) {
     for (int i = 0; i < 16; ++i) {
-        if (p == Pool_child_effect_records + 268*i) {
+        if (p == Pool_child_effect_records + 268*i && ((u8 *)p)[2] == 133) {
+            ++landings;
             fprintf(stderr, "BOUNCE %d\n", i);
             return;
         }
     }
-    abort();
 }
 
 void watch_pass(void);
@@ -94,7 +95,7 @@ void watch_pass(void) {
         h = (h ^ word) * 1099511628211ULL;
     }
     extern unsigned shot_count;
-    if (t == FRAMES_END) fprintf(stderr, "TOTAL %u\n", shot_count);
+    if (t == FRAMES_END) fprintf(stderr, "TOTAL %u %u\n", shot_count, landings);
     fprintf(stderr, "STATE %u %llx\n", pass, h);
     if (!getenv("DRAW") || t < 1349) return;
     PcOverlay list;
@@ -146,13 +147,18 @@ def build():
     patch(aim, "static Mark marks[2];", "static Mark marks[2];\nstatic int ignore_map;")
     patch(aim, "hit = Map_probe_move_blocked", "hit = ignore_map ? 0 : Map_probe_move_blocked")
     patch(aim, "hit = Contact_move_effect", "hit = ignore_map ? 0 : Contact_move_effect")
-    landing = Path("src/ovl/shl_05/landing_shot.c")
-    site = "contact_mask = Contact_move_actor((u8 *)rec);"
-    patch(landing, site, site + """
-    if (contact_mask) {
-        extern void watch_landing(void *);
-        watch_landing(rec);
-    }""")
+    # Keep the overlay's call to the existing main symbol. An overlay
+    # cannot import a new observer from the host runtime.
+    collision = Path("src/main/collide_moji_hud.c")
+    patch(collision, "s32 Contact_move_actor(u8 *rec) {", """
+static s32 observed_move(u8 *rec);
+s32 Contact_move_actor(u8 *rec) {
+    extern void watch_landing(void *);
+    s32 result = observed_move(rec);
+    if (result) watch_landing(rec);
+    return result;
+}
+static s32 observed_move(u8 *rec) {""")
     patch(aim, "if (!hit &&", "if (!ignore_map && !hit &&")
     spawn = Path("src/main/nearobj_slots.c")
     patch(spawn, "void Player_start_hit_effect(SVECTOR *vec,",
@@ -161,7 +167,12 @@ def build():
           "        shot_count++;\n        *(s16 *)(fx + 0x1A) = side;")
     with aim.open("a") as out:
         out.write(PROBE.replace("FRAMES_END", str(FRAMES)))
-    subprocess.run(["ninja", "-j4", "-f", "build/pc/build.ninja", "build/pc/pc_game"], check=True)
+    compile_game()
+
+
+def compile_game():
+    subprocess.run(["ninja", "-j4", "-f", "build/pc/build.ninja", "build/pc/pc_game"],
+                   check=True, timeout=900)
 
 
 GAME = ["build/pc/pc_game", "--chd", "disks/us/MEGAMAN_LEGENDS.chd"]
@@ -178,14 +189,19 @@ def make_card():
         raise ValueError(f"card not saved: {proc.stdout[-400:]!r}")
 
 
+def route_prefix(source, slot):
+    rows = source.splitlines(keepends=True)
+    marker = f"pass:{1351 if slot == 1 else 1363} "
+    sites = [i for i, row in enumerate(rows) if row.startswith(marker)]
+    if len(sites) != 1 or rows[sites[0]].rstrip() != marker + "UP,6":
+        raise ValueError(f"missing or repeated route cutoff {marker}")
+    return "".join(rows[:sites[0]])
+
+
 def replay(slot, draw, offset, tilt):
     start = 1351 if slot == 1 else 1384
     route = BUILD / "shots.press"
-    source = Path("config/pc_play_death.press").read_text()
-    marker = f"pass:{1351 if slot == 1 else 1363} "
-    if source.count(marker) != 1:
-        raise ValueError(f"missing or repeated route cutoff {marker}")
-    route.write_text(source.split(marker)[0])
+    route.write_text(route_prefix(Path("config/pc_play_death.press").read_text(), slot))
     log = BUILD / f"shot-{slot}-{draw}.log"
     env = dict(os.environ, SLOT=str(slot), START=str(start + offset), OFFSET=str(offset), TILT=str(tilt))
     env.pop("DRAW", None)
@@ -247,7 +263,7 @@ def measure(lines, slot, expected_stage):
                 raise ValueError(line)
             contacts.add((current+1, k))
         elif tag == "TOTAL":
-            totals.append(int(line[6:]))
+            totals.append(tuple(map(int, fields)))
         elif tag == "COST":
             t, stage, us = fields
             if int(t) != 1349 + len(costs) or int(stage) != expected_stage or not 0 <= float(us) < math.inf:
@@ -285,7 +301,7 @@ def measure(lines, slot, expected_stage):
             or not contacts.issubset(shots)):
         raise ValueError("incomplete camera or timing history")
     starts = [(t,k) for (t,k), (phase, _) in shots.items() if phase == 0]
-    if not starts or totals != [len(starts)]:
+    if not starts or totals != [(len(starts), len(contacts))]:
         raise ValueError(f"launch count {len(starts)} disagrees with spawn hook {totals}")
     print("slot", slot, "capture us/pass", sum(costs)/len(costs), "max", max(costs))
     errors, faulty = [], []
@@ -360,8 +376,11 @@ def trial(slot, offset, tilt):
     limit(result[0])
     spawn = next(line.split() for line in on if line.startswith("SHOT ") and line.split()[3] == "0")
     t, k = map(int, spawn[1:3])
-    for prefix in ("STATE ", "VIEW ", "TOTAL ", "COUNT ", "COST ", f"FAULT {t} ",
-                   f"SHOT {t} {k} ", f"SHOT {t+1} {k} "):
+    prefixes = ["STATE ", "VIEW ", "TOTAL ", "COUNT ", "COST ", f"FAULT {t} ",
+                f"SHOT {t} {k} ", f"SHOT {t+1} {k} "]
+    if slot == 5:
+        prefixes.append("BOUNCE ")
+    for prefix in prefixes:
         missing = on.copy()
         del missing[next(i for i, line in enumerate(on) if line.startswith(prefix))]
         try:
@@ -374,7 +393,47 @@ def trial(slot, offset, tilt):
         else:
             raise ValueError(f"accepted missing {prefix}row")
     return result
+
+
+def check_inputs():
+    from unittest.mock import patch as mock
+
+    for slot, cutoff in [(1, 1351), (2, 1363)]:
+        marker = f"pass:{cutoff} UP,6\n"
+        if route_prefix("start\n" + marker + "end\n", slot) != "start\n":
+            raise ValueError("wrong route selection")
+        for text in ("", marker*2, marker.replace("UP", "DOWN")):
+            try:
+                route_prefix(text, slot)
+            except ValueError as exc:
+                print("planted route", exc)
+            else:
+                raise ValueError("accepted bad route")
+    # Exercise the actual subprocess policies without launching extra games.
+    for name, call in [("build", compile_game), ("card", make_card),
+                       ("game", lambda: replay(1, True, 0, 0))]:
+        for fault in ("exit", "timeout", "missing"):
+            def child(cmd, **kwargs):
+                if fault == "timeout":
+                    raise subprocess.TimeoutExpired(cmd, 1)
+                if fault == "missing":
+                    raise FileNotFoundError(cmd[0])
+                result = subprocess.CompletedProcess(cmd, 7, b"")
+                if kwargs.get("check"):
+                    result.check_returncode()
+                return result
+
+            with mock("subprocess.run", child):
+                try:
+                    call()
+                except (subprocess.SubprocessError, FileNotFoundError) as exc:
+                    print("planted", name, fault, type(exc).__name__)
+                else:
+                    raise ValueError(f"ignored {name} {fault}")
+
+
 if __name__ == "__main__":
+    check_inputs()
     build()
     results = []
     failures = []
