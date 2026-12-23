@@ -628,3 +628,11 @@ def test_empty_and_unrecognized_retained_files(tmp_path, monkeypatch, capsys):
     assert checksummary.main(args) == 0
     out = capsys.readouterr().out
     assert "note: unrecognized retained file" in out and "m7-x-r1-zz.txt" in out
+
+
+def test_summary_wording_inconclusive(tmp_path, monkeypatch, capsys):
+    args = summary_args(tmp_path, monkeypatch, "formlint")
+    historical(tmp_path, 0, "formlint", "formlint", 0, rev="b" * 40)
+    assert checksummary.main(args) == 1
+    out = capsys.readouterr().out
+    assert "1 inconclusive" in out and "with no recorded exit status" not in out

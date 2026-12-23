@@ -54,7 +54,7 @@ retained output is printed as MISSING. Each line:
   - KIND: `<the tool's summary line>`[ at BASE|at tip] (exit N; `COMMAND`; range A..B at REV; lane refs: L1 SHA, ...; output `PATH`)
 
 Last line `checksummary: N required check(s): M retained, K missing; R output(s) read; F failed (non-zero exit or failed closed),
-U with no recorded exit status` (each required check's exit status counts on its own, with or without a count). Exit 0 when
+U inconclusive` (each required check's exit status counts on its own, with or without a count). Exit 0 when
 nothing required is missing or failed, 1 when something is, 2 usage. tools/reportlint.py reads the same records ([K1]-[K3]: lane refs of one run, BASE and tip counts,
 a stated count or exit status against its retained output). Tests: tests/test_checksummary.py.
 """
@@ -1233,7 +1233,7 @@ def cmd_summary(a):
     if not outs and brief_text is None:
         print(f"- no retained output of this task (`.team/{stem}-*`) and no brief: nothing to summarize")
     print(f"checksummary: {len(required)} required check(s): {len(required) - missing} retained, {missing} missing; "
-          f"{len(outs)} output(s) read; {failed} failed (non-zero exit or failed closed), {unknown} with no recorded exit status")
+          f"{len(outs)} output(s) read; {failed} failed (non-zero exit or failed closed), {unknown} inconclusive")
     return 1 if missing or failed or unknown or file_gaps or (brief_text is None and not outs) else 0
 
 
