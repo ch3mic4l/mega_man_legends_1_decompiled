@@ -62,7 +62,7 @@ def test_the_division_written_out_here_is_the_games_own(tmp_path):
                    'int main(void) { unsigned h, sz; while (scanf("%u %u", &h, &sz) == 2) { int o = 0; unsigned q = pc_gte_divide(h, sz, &o);'
                    ' printf("%u %d\\n", q, o != 0); } return 0; }\n')
     exe = tmp_path / "divide"
-    p = subprocess.run(["gcc", "-O1", str(src), str(LIB), "-lm", "-Wl,--gc-sections", "-o", str(exe)], capture_output=True, text=True)
+    p = subprocess.run(["gcc", "-O1", "-no-pie", str(src), str(LIB), "-lm", "-Wl,--gc-sections", "-o", str(exe)], capture_output=True, text=True)
     assert p.returncode == 0, p.stderr
     got = subprocess.run([str(exe)], input="".join(f"{h} {sz}\n" for h, sz in pairs), capture_output=True, text=True, check=True).stdout.split("\n")
     for (h, sz), text in zip(pairs, got):
@@ -131,11 +131,15 @@ def test_the_places_the_program_gave_are_judged_against_this_files_own():
     for wrong, text in ((corner(word, rec, how, (place[0] + 0.01, place[1])), "this file computes"),
                         (corner(word, rec, how, (place[0], place[1] - 0.01)), "this file computes"),
                         (corner(word, rec, 1, place), "placed by rule 1"),
-                        (corner(xy(13, 10), rec, how, place), "was given a place"),            # the word 2.7 pixels above its record
-                        (corner(xy(8, 10), rec, how, place), "was given a place"),
+                        (corner(xy(13, 10), rec, how, place), "was given a place"),            # the word 3 pixels above its record
+                        (corner(xy(7, 10), rec, how, place), "was given a place"),             # 3 below (2 is still the range)
                         (corner(xy(10, 12), rec, how, place), "was given a place")):
         problems, _ = sc.judge_places(sc.parse_trace(line(7, 3, 0x20, 0, 1, [wrong, b, c])))
         assert len(problems) == 1 and text in problems[0], (problems, text)
+    # the ends of the range are still places: the word 2 below and 1 above its record
+    for word_ok in (xy(8, 10), xy(11, 10)):
+        problems, _ = sc.judge_places(sc.parse_trace(line(7, 3, 0x20, 0, 1, [corner(word_ok, rec, how, place), b, c])))
+        assert problems == [], problems
     # many wrong places: the first eight and a count
     problems, _ = sc.judge_places(sc.parse_trace("\n".join(line(7, 3, 0x20, 0, 1, [corner(word, rec, 1, place), b, c]) for _ in range(20))))
     assert len(problems) == 9 and problems[-1] == "... and 12 more places"

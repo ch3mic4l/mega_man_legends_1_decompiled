@@ -86,6 +86,10 @@ MUTANTS = {
         ("draw", "on"), True),
 }
 
+# A mutant that may die of a signal in place of a FAIL line: the GTE's division is then asked for a depth beyond its 16 bits and
+# reads outside its table (src/pc/gte: the caller's range is its contract).
+DIES = {"the division is used beyond the 16 bits of a depth"}
+
 
 def sdk_include():
     sys.path.insert(0, str(ROOT / "tools/pc"))
@@ -165,9 +169,9 @@ def test_off_and_where_it_does_nothing_no_lookup_no_record_no_count(program):
 def test_recorded_polygons_are_drawn_at_their_exact_corners_and_nothing_else_moves(program, scale):
     faults, text = compare_runs(program, scale)
     assert not faults, faults
-    assert re.search(r"^steady: all stages: polygons 21, exact 16, no record 3, some corners 1, expired 0, clipped 1; corners of exact polygons: "
-                     r"ideal 56, the GTE's own 0; passes on: 2, switched 1 times$", text, re.M), text
-    assert "steady: renderer: polygons drawn exactly 15, kept whole-pixel for a wrapped corner 1, places refused 0" in text, text
+    assert re.search(r"^steady: all stages: polygons 24, exact 17, no record 5, some corners 1, expired 0, clipped 1; corners of exact polygons: "
+                     r"ideal 59, the GTE's own 0; passes on: 2, switched 1 times$", text, re.M), text
+    assert "steady: renderer: polygons drawn exactly 16, kept whole-pixel for a wrapped corner 1, places refused 0" in text, text
 
 
 @vulkan
@@ -199,6 +203,9 @@ def test_a_mutant_fails(name, tmp_path):
     if p.returncode == 0 and case[0] == "draw":     # the run's own pixels agree: then the comparison of the runs must not
         faults, _ = compare_runs(out, int(case[2]) if len(case) > 2 else 4)
         assert faults, name + "\n" + p.stdout
+        return
+    if p.returncode < 0 and name in DIES:           # named here only: any other mutant that dies of a signal is a finding
+        assert "PASS" not in p.stdout, name + "\n" + p.stdout
         return
     assert p.returncode == 1 and "steady: FAIL" in p.stdout and "PASS" not in p.stdout, name + "\n" + p.stdout + p.stderr
 

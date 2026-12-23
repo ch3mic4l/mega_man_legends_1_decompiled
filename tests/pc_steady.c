@@ -8,7 +8,8 @@
  *   draw MODE [SCALE]
  *                  one scene through the sink switch on the Vulkan renderer at SCALE (default 4), MODE = off | on | measure:
  *                  3D polygons whose corners all have a record with a place between the pixels, 2D shapes, a polygon with a
- *                  record for only some corners, one with a saturated corner. Checked here: every pixel of the picture at scale
+ *                  record for only some corners, one with a saturated corner, a blended strip beside a recorded triangle.
+ *                  Checked here: every pixel of the picture at scale
  *                  inside a cell of a recorded polygon against this file's own rasteriser (on: the exact corners; off, measure:
  *                  the whole-pixel ones); the clip area; the counts. Printed for the comparison of the runs: the native
  *                  picture's hash, the hash of the 2D cells at scale, the hash of the 3D cells at scale.
@@ -303,6 +304,9 @@ static void case_option(void) {
 #ifdef MML_VK
 
 #define CELL 64u
+#define BLEND_X 460u       /* the BLEND triangle's whole-pixel left edge; the strip is the native column left of it */
+#define BLEND_Y0 205u
+#define BLEND_Y1 231u
 #define MAX_SHAPES 24
 
 typedef struct {
@@ -452,7 +456,8 @@ static void case_draw(const char *mode, u32 scale) {
     static u32 flat[8][16];
     int on = strcmp(mode, "on") == 0, measure = strcmp(mode, "measure") == 0;
     u32 i, x, y, k = 0, decided = 0, rows, h_native = 2166136261u, h_3d = 2166136261u, h_2d = 2166136261u;
-    u32 differ = 0, vk[3];
+    u32 differ = 0, vk[3], blend_rows = 0;
+    Place blend[3];
     char *args[] = {"pc_steady", "--steady-measure", NULL};
     int argc = 2;
 
@@ -542,6 +547,21 @@ static void case_draw(const char *mode, u32 scale) {
         (void)project(&w[3], 14.1, 66.3, 300.0, 200, 30, 190);
         ot(w, 4);
         GP0(0xE5000000u);
+        /* the cell (7, 3), BLEND: a recorded triangle whose left edge lies 0.45 of a pixel left of its whole-pixel corners
+         * (depth 400, H 200: the quotient is exactly 1/2; view x 20.1: the GTE's 10.0, the ideal 10.05, less the half), and
+         * then a blended strip over the native column left of those corners. The renderer blends over its copy of the picture,
+         * brought up to date only where something was drawn: the strip must find the exact triangle's pixels there. First a
+         * blended quad inside the triangle's box, so that the copy is up to date and only what follows is still to be copied. */
+        GP0(CMD(0x2A, WHITE), XY(470, 215), XY(474, 215), XY(470, 219), XY(474, 219));
+        w = flat[4];
+        w[0] = CMD(0x20, WHITE);
+        blend[0] = project(&w[1], 20.1, 10.2, 400.0, 200, 450, 194);
+        blend[1] = project(&w[2], 20.1, 90.2, 400.0, 200, 450, 194);
+        blend[2] = project(&w[3], 100.3, 50.2, 400.0, 200, 450, 194);
+        CHECK(blend[0].sx == BLEND_X && blend[1].sx == BLEND_X && blend[0].sy < BLEND_Y0 - 4 && blend[1].sy > BLEND_Y1 + 4);
+        CHECK(fabs(blend[0].x - (BLEND_X - 0.45)) < 0.001 && fabs(blend[1].x - (BLEND_X - 0.45)) < 0.001);
+        ot(w, 4);
+        GP0(CMD(0x2A, WHITE), XY(BLEND_X - 1, BLEND_Y0), XY(BLEND_X, BLEND_Y0), XY(BLEND_X - 1, BLEND_Y1), XY(BLEND_X, BLEND_Y1));
     }
 
     rows = 256u * scale;
@@ -560,28 +580,49 @@ static void case_draw(const char *mode, u32 scale) {
         }
     }
     CHECK(scale == 1 || differ > 30);
+    /* BLEND: the strip's column nearest the triangle (its centre 1 / (2 * scale) left of the whole-pixel corners, inside the
+     * exact triangle by a fifth of a pixel or more) is white over white where the triangle is drawn exactly, and white over
+     * black (half) where it is not; the strip's first column (its centre left of the exact edge) is half in every run. */
+    for (y = BLEND_Y0 * scale; y < BLEND_Y1 * scale; y++) {
+        u16 nearest = shown[(size_t)y * 512u * scale + BLEND_X * scale - 1u] & 0x7FFFu;
+        u16 first = shown[(size_t)y * 512u * scale + (BLEND_X - 1u) * scale] & 0x7FFFu;
+
+        if (on && scale > 1) {
+            if (nearest != 0x7FFFu) {
+                printf("steady: FAIL: the blended strip at scale (%u, %u) is %04X, not white over the exact triangle's white\n",
+                       BLEND_X * scale - 1u, y, nearest);
+                exit(1);
+            }
+        } else {
+            CHECK(nearest != 0 && nearest != 0x7FFFu);
+        }
+        CHECK(first != 0 && first != 0x7FFFu);
+        blend_rows++;
+    }
+    CHECK(blend_rows == (BLEND_Y1 - BLEND_Y0) * scale);
     for (i = 0; i < 1024u * 512u; i++) {
         h_native = fnv(h_native, native[i]);
     }
     for (y = 0; y < rows; y++) {
         for (x = 0; x < 512u * scale; x++) {
-            if (y < 128u * scale) {
+            if (y < 128u * scale || (x >= 448u * scale && y >= 192u * scale)) {    /* the 3D rows and the BLEND cell */
                 h_3d = fnv(h_3d, shown[(size_t)y * 512u * scale + x]);
             } else {
                 h_2d = fnv(h_2d, shown[(size_t)y * 512u * scale + x]);
             }
         }
     }
-    /* the counts: 15 recorded polygons; of the 2D row's, the two through the ordering table with records are "some" and
-     * "clipped", the wrapped one is exact for this file and kept whole-pixel by the renderer, the quad without records and the
-     * triangle of the last 3D cell "no record", and so the polygon written straight to GP0 (no address) */
+    /* the counts: 15 recorded polygons and the BLEND triangle; of the 2D row's, the two through the ordering table with records
+     * are "some" and "clipped", the wrapped one is exact for this file and kept whole-pixel by the renderer, the quad without
+     * records and the triangle of the last 3D cell "no record", and so the three polygons written straight to GP0 (no address:
+     * one of the 2D row, BLEND's two blended quads) */
     vkback_exact_counts(vk);
     if ((on || measure) && scale > 1) {
-        CHECK(result_total(PC_STEADY_EXACT) == 16 && result_total(PC_STEADY_SOME) == 1 && result_total(PC_STEADY_CLIPPED) == 1);
-        CHECK(result_total(PC_STEADY_NO_RECORD) == 3 && result_total(PC_STEADY_EXPIRED) == 0 && asked_total() == 21);
-        CHECK(pc_steady_models_stats()->polygons[7][0][PC_STEADY_EXACT] == 3 && pc_steady_models_stats()->polygons[9][0][PC_STEADY_EXACT] == 1);
-        CHECK(pc_steady_models_stats()->ideal == 3u * 8u + 4u * 8u && pc_steady_models_stats()->gte == 0);
-        CHECK(vk[0] == (on ? 15u : 0u) && vk[1] == (on ? 1u : 0u) && vk[2] == 0);
+        CHECK(result_total(PC_STEADY_EXACT) == 17 && result_total(PC_STEADY_SOME) == 1 && result_total(PC_STEADY_CLIPPED) == 1);
+        CHECK(result_total(PC_STEADY_NO_RECORD) == 5 && result_total(PC_STEADY_EXPIRED) == 0 && asked_total() == 24);
+        CHECK(pc_steady_models_stats()->polygons[7][0][PC_STEADY_EXACT] == 3 && pc_steady_models_stats()->polygons[9][0][PC_STEADY_EXACT] == 2);
+        CHECK(pc_steady_models_stats()->ideal == 3u * 9u + 4u * 8u && pc_steady_models_stats()->gte == 0);
+        CHECK(vk[0] == (on ? 16u : 0u) && vk[1] == (on ? 1u : 0u) && vk[2] == 0);
     } else {
         CHECK(asked_total() == 0 && vk[0] == 0 && vk[1] == 0 && vk[2] == 0 && !pc_precise_enabled);
     }
