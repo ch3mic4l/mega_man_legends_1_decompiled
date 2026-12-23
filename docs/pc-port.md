@@ -1060,9 +1060,10 @@ aims, standing or walking. **Off by default.** Until the option table holds its 
   `Map_probe_move_blocked` with the projectile bounds. For slot 5 it first calls
   `Contact_move_effect` at each point and stops on the first bounce. The sight
   restores the scratchpad before returning.
-  The damage handler never runs for the sight. At frame top the game's contact
-  queues have already been emptied, so enemies can intercept a shot before the
-  mark. Steering after launch and bounces are outside this prediction.
+  The damage handler never runs for the sight. Steering after launch and bounces
+  are outside this prediction.
+
+  It also stops at what the shot would hit: [the sight's targets](pc-crosshair-targets.md).
   At a corner the sight takes the current surface each pass. A change in depth
   can shift its projection because the muzzle is offset from the camera.
   For an ordinary blocked stride after launch the sight makes seven binary

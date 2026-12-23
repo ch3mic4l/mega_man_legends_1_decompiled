@@ -697,6 +697,8 @@ CASES = [
     ("ruin", 2, "beside", (0x1F00,), 2, dict(seed=2)),
     ("ruin", 10, "beside", (0x1F00,), 2, dict(seed=1)),
 ]
+# run again without the sight: the RAM of every pass must be the same; the first of a part also with a planted write
+TWINS = [("ruin-boss", 1), ("19/20", 2), ("29/4", 10), (ENTRY, 1), ("13", 2)]
 # a case of CASES, the planted fault of its replay
 FAULTS = [("ruin", 2, "beside", "wide"), ("ruin", 10, "beside", "wide"), ("20/0", 1, "behind", "nomap"), ("9/4", 2, "behind", "nomap")]
 
@@ -723,18 +725,39 @@ def as_wall(lines):
     return out
 
 
-def verdict():
+def judge_faults(lines, want, kinds, least):
+    """A passing case's log, broken in one way each."""
+    last = max(i for i, x in enumerate(lines) if x.startswith("SPARK "))
+    shift = [" ".join([*x.split()[:3], str(int(x.split()[3]) + 5), *x.split()[4:]]) if x.startswith("MARK ") else x for x in lines]
+    count = sum(x.startswith("STATE ") for x in lines)
+    return [("too few shots", lambda: judge(lines, want, kinds, 1000)),
+            ("another foe's kind", lambda: judge(lines, "sphere", (0xFFFF,), 1)),
+            ("a shot without its end", lambda: judge(lines[:last] + lines[last + 1:], want, kinds, least)),
+            ("a pass without its state", lambda: states([x for x in lines if not x.startswith("STATE 700 ")], count)),
+            ("marks 5 pixels to the right", lambda: judge(shift, want, kinds, least))]
+
+
+def part_places(part, parts):
+    """The places of one part of the verdict. A place stays whole: its twins and planted faults run with its cases."""
+    return list(dict.fromkeys(c[0] for c in CASES))[part - 1::parts]
+
+
+def verdict(part=1, parts=1):
     bad = []
-    twins = [("ruin-boss", 1), ("19/20", 2), ("29/4", 10), (ENTRY, 1), ("13", 2)]
-    jobs = {(p, s, w, tuple(o.items()), "", True): o for p, s, w, _, _, o in CASES}
+    mine = part_places(part, parts)
+    cases = [c for c in CASES if c[0] in mine]
+    faults = [f for f in FAULTS if f[0] in mine]
+    twins = [t for t in TWINS if t[0] in mine]
+    jobs = {(p, s, w, tuple(o.items()), "", True): o for p, s, w, _, _, o in cases}
     for p, s in twins:
-        o = next(c[5] for c in CASES if c[:2] == (p, s))
+        o = next(c[5] for c in cases if c[:2] == (p, s))
         jobs[p, s, "", tuple(o.items()), "", False] = o
-    for p, s, w, fault in FAULTS:
-        o = next(c[5] for c in CASES if c[:3] == (p, s, w))
+    for p, s, w, fault in faults:
+        o = next(c[5] for c in cases if c[:3] == (p, s, w))
         jobs[p, s, w, tuple(o.items()), fault, True] = o
-    o = next(c[5] for c in CASES if c[:2] == twins[0])
-    jobs[(*twins[0], "", tuple(o.items()), "write", False)] = o
+    for p, s in twins[:1]:
+        o = next(c[5] for c in cases if c[:2] == (p, s))
+        jobs[p, s, "", tuple(o.items()), "write", False] = o
 
     def one(item):
         (place, slot, _, _, fault, draw), options = item
@@ -745,7 +768,7 @@ def verdict():
     with ThreadPoolExecutor(8) as pool:
         logs = dict(zip(jobs, pool.map(one, jobs.items())))
     passed = {}
-    for place, slot, want, kinds, least, options in CASES:
+    for place, slot, want, kinds, least, options in cases:
         name = f"{place} weapon {slot} {want} {options}"
         lines = logs[place, slot, want, tuple(options.items()), "", True]
         try:
@@ -760,8 +783,8 @@ def verdict():
             bad.append(name)
     passes = {}
     for place, slot in twins:
-        o = tuple(next(c[5] for c in CASES if c[:2] == (place, slot)).items())
-        want = next(c[2] for c in CASES if c[:2] == (place, slot))
+        o = tuple(next(c[5] for c in cases if c[:2] == (place, slot)).items())
+        want = next(c[2] for c in cases if c[:2] == (place, slot))
         try:
             count = int(re.fullmatch(r"STATE (\d+) \w+", next(x for x in reversed(logs[place, slot, "", o, "", False]) if x.startswith("STATE ")))[1]) + 1
             passes[place, slot] = off = states(logs[place, slot, "", o, "", False], count)
@@ -771,24 +794,18 @@ def verdict():
             print(f"twin {place} weapon {slot}: FAIL {exc!r}"[:600])
             bad.append(f"twin {place} {slot}")
     # planted faults: every one must be refused
-    o = tuple(next(c[5] for c in CASES if c[:2] == twins[0]).items())
     checks = []
     for (place, slot, want), (lines, kinds, least) in passed.items():
         if want in ("sphere", "solid"):
             checks.append((f"map-only sight, {place} weapon {slot}", lambda a=lines, w=want, k=kinds, n=least: judge(as_wall(a), w, k, n)))
     if passed:
         (place, slot, want), (lines, kinds, least) = next(((k, v) for k, v in passed.items() if k[2] == "sphere"), next(iter(passed.items())))
-        checks.append(("too few shots", lambda: judge(lines, want, kinds, 1000)))
-        checks.append(("another foe's kind", lambda: judge(lines, "sphere", (0xFFFF,), 1)))
-        last = max(i for i, x in enumerate(lines) if x.startswith("SPARK "))
-        checks.append(("a shot without its end", lambda: judge(lines[:last] + lines[last + 1:], want, kinds, least)))
-        checks.append(("a pass without its state", lambda: states([x for x in lines if not x.startswith("STATE 700 ")], 1000)))
-        shift = [" ".join([*x.split()[:3], str(int(x.split()[3]) + 5), *x.split()[4:]]) if x.startswith("MARK ") else x for x in lines]
-        checks.append(("marks 5 pixels to the right", lambda: judge(shift, want, kinds, least)))
-    if twins[0] in passes:
+        checks += judge_faults(lines, want, kinds, least)
+    if twins and twins[0] in passes:
+        o = tuple(next(c[5] for c in cases if c[:2] == twins[0]).items())
         checks.append(("a write to RAM", lambda: same(states(logs[(*twins[0], "", o, "write", False)], len(passes[twins[0]])), passes[twins[0]])))
-    for place, slot, want, fault in FAULTS:
-        case = next(c for c in CASES if c[:3] == (place, slot, want))
+    for place, slot, want, fault in faults:
+        case = next(c for c in cases if c[:3] == (place, slot, want))
         lines = logs[place, slot, want, tuple(case[5].items()), fault, True]
         if isinstance(lines, Exception) or (place, slot, want) not in passed:
             print(f"planted {fault}, {place} weapon {slot}: no run or no passing case to break: {str(lines)[:200] if isinstance(lines, Exception) else ''}")
@@ -807,7 +824,7 @@ def verdict():
                         print("  ", first + t, f"{t + 1}/{len(rows)}", *row)
     if bad:
         raise SystemExit(f"crosshair foes FAIL: {bad}")
-    print(f"crosshair foes PASS: {len(CASES)} cases, {len(twins)} twins, {len(checks)} planted faults refused")
+    print(f"crosshair foes PASS, part {part}/{parts}: {len(cases)} of {len(CASES)} cases, {len(twins)} twins, {len(checks)} planted faults refused")
 
 
 def survey(places, slots, asides=(0,)):
@@ -877,10 +894,14 @@ if __name__ == "__main__":
         same(left, right)
         print(f"compare: {len(left)} passes equal")
         raise SystemExit
-    if sys.argv[1:] and (sys.argv[1] != "--survey" or len(sys.argv) != 4):
-        raise SystemExit("usage: crosshair_foes.py [--survey all|PLACE;... SLOT,... | --chain FILE | --compare FILE FILE]")
+    part = (1, 1)
+    if sys.argv[1:2] == ["--part"] and len(sys.argv) == 3 and re.fullmatch(r"[1-9]/[1-9]", sys.argv[2]):
+        part = tuple(map(int, sys.argv.pop().split("/")))
+        sys.argv.pop()
+    if part[0] > part[1] or sys.argv[1:] and (sys.argv[1] != "--survey" or len(sys.argv) != 4):
+        raise SystemExit("usage: crosshair_foes.py [--part K/N | --survey all|PLACE;... SLOT,... | --chain FILE | --compare FILE FILE]")
     build()
-    places = [c[0] for c in CASES] if not sys.argv[1:] else spawn_places() if sys.argv[2] == "all" else sys.argv[2].split(";")
+    places = part_places(*part) if not sys.argv[1:] else spawn_places() if sys.argv[2] == "all" else sys.argv[2].split(";")
     def card(stage):
         try:
             make_card(stage)
@@ -890,6 +911,6 @@ if __name__ == "__main__":
     with ThreadPoolExecutor(8) as pool:
         lost = set(pool.map(card, sorted({p.split("+")[0] for p in places} - set(PLACES))))
     if not sys.argv[1:]:
-        verdict()   # a place without its card has no run: its cases fail there
+        verdict(*part)   # a place without its card has no run: its cases fail there
         raise SystemExit
     survey([p for p in places if p.split("+")[0] not in lost], [int(s) for s in sys.argv[3].split(",")])
