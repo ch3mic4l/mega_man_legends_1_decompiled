@@ -307,7 +307,7 @@ def test_what_holds_is_clean():
     (["draw", "time"], {"draw_time": made(vblank=5, pictures="p1", dropped=4), "time": made(vblank=5, dropped=4), "draw": made(dropped=3)}, None),
     (["draw", "time"], {"draw_time": made(vblank=5, pictures="p1", dropped=4), "time": made(vblank=5, dropped=1)}, "4 sound frames dropped, 1 at"),
     (["draw", "time"], {"draw_time": made(vblank=5, pictures="p1", dropped=0), "time": {**made(vblank=5), "dropped": None}}, "no count of dropped sound"),
-    (["draw", "time"], {"draw_time": made(vblank=5, pictures="p1"), "draw": {"found": ["x"], "passes": None}}, "no count of dropped sound"),
+    (["draw", "time"], {"draw_time": made(vblank=5, pictures="p1"), "draw": {"found": ["x"], "passes": None}}, "g.draw=on did not pass: x"),
     (["play", "time"], {"play_time": made(vblank=5, hp="1"), "play": made(hp="2")}, "mark cd:1+1: 1 differ: hp 2 -> 1"),
     (["play", "time"], {"play_time": made(vblank=5, hp="2"), "play": made(hp="2")}, None),
     (["play", "time"], {"play_time": made(hp="2"), "play": made(hp="2")}, "than with g.play=on, so nothing shows that g.time ran"),
@@ -465,9 +465,10 @@ def test_a_run_that_breaks_is_a_gap(tmp_path):
 
 STAND_IN = """#!{python}
 import os, pathlib, random, sys, time, wave
-mode, a = {mode!r}, sys.argv
+mode, a, keys = {mode!r}, sys.argv, {keys!r}
 if "--list-options" in a:
-    print(chr(9).join(["g.a", "off|on", "off", "Game", "L", "now", "-"]))
+    for k in keys:
+        print(chr(9).join([k, "off|on", "off", "Game", "L", "now", "-"]))
     sys.exit(0)
 if "no-disc.chd" in a:      # what can be used?
     print("no-disc.chd", file=sys.stderr)
@@ -485,13 +486,16 @@ pathlib.Path({asked!r}).write_text(" ".join(a))
 if mode == "slow":
     time.sleep(60)
 data, config = home / ".local/share/mml-pc", home / ".config/mml-pc"
-on = "g.a=on" in (config / "config-2.0.ini").read_text() or "g.a=on" in a
+settings = (config / "config-2.0.ini").read_text()
+row = [k for k in keys if k + "=on" in settings or k + "=on" in a]
+on = "g.a" in row
 used = "on" if on and mode != "option" else "off"
 ram = "%016x" % (random.getrandbits(60) if mode == "unsteady" else 2 if on and mode == "touches" else 1)
-line = {line!r}.replace("00000000000000a1", ram)
+line = {line!r}.replace("00000000000000a1", ram).replace("vblank=9", "vblank=" + str(9 + 2 * ("g.b" in row) + 4 * ("g.c" in row)))
 if mode == "no field":
     line = line.replace(" flags=00000000000000a3", "")
-record = "O g.a " + ("on " if on else "off ") + used + chr(10) + line + chr(10) + "B player " + "00" * 0x5F4 + chr(10) + "B game " + "00" * 0x210 + chr(10)
+record = "O g.a " + ("on " if on else "off ") + used + chr(10)
+record += "".join("O " + k + (" on on" if k in row else " off off") + chr(10) for k in keys[1:]) + line + chr(10) + "B player " + "00" * 0x5F4 + chr(10) + "B game " + "00" * 0x210 + chr(10)
 record += "" if mode == "cut" else "E 1 2 " + ("0" if mode == "blind" else "1") + " " + ("f" if on else "e") * 16 + chr(10)
 if mode != "no record":
     pathlib.Path(os.environ["OPTIONPAIRS_LOG"]).write_text(record)
@@ -517,13 +521,13 @@ if mode != "no sound":
     print("pc_game: audio: 100 frames over 9 ticks from tick 1 (2 vblanks); device 0 frames, " + ("3" if mode == "dropped" else "0") + " dropped; x cd_dropped 4")
 if mode != "early":
     print("pc_game: frames 5 reached")
-sys.exit(3 if mode in ("exit", "exit row") else 0)
+sys.exit(3 if mode in ("exit", "exit row") or mode == "only " + " ".join(row) else 0)
 """
 
 
-def stand_in(folder, mode):
+def stand_in(folder, mode, keys=("g.a",)):
     program = folder / "program"
-    program.write_text(STAND_IN.format(python=sys.executable, mode=mode, line=LINE, asked=str(folder / "asked")))
+    program.write_text(STAND_IN.format(python=sys.executable, mode=mode, keys=list(keys), line=LINE, asked=str(folder / "asked")))
     program.chmod(0o755)
     return program
 
@@ -618,22 +622,23 @@ def test_the_command_stops_when_the_program_or_an_entry_is_not_known(tmp_path, m
     assert op.main(["--list", "--disc", str(tmp_path / "disc"), "--checks", str(tmp_path / "checks.yaml")]) == ends, capsys.readouterr()
 
 
-def command(tmp_path, monkeypatch, capsys, mode, more, mark="pass=1", files=1):
+def command(tmp_path, monkeypatch, capsys, mode, more, mark="pass=1", files=1, kinds=("draws only",)):
     """(exit status, what it said) of the command with the stand-in."""
     (tmp_path / "build/pc").mkdir(parents=True)
     (tmp_path / "build/pc-san").mkdir()
     for name in ("build/pc/pc_game", "build/pc-san/pc_game", "disc"):
         (tmp_path / name).write_text("")
     (tmp_path / "p.press").write_text("cd:1+1 START\n")
-    (tmp_path / "r.yaml").write_text("version: 1\ncard: {press: p.press, saves: '', files: 2}\nwaits: {pass: x}\n"
+    (tmp_path / "r.yaml").write_text("version: 1\ncard: {press: p.press, saves: '', files: 2}\nwaits: {pass: x, vblank: x}\n"
                                      f"routes: {{r: {{press: p.press, frames: 5, marks: ['cd:0+0 {mark}'], card_files: {files}}}}}")
-    (tmp_path / "checks.yaml").write_text("version: 1\noptions: {g.a: {kind: draws only, why: x}}\n")
-    (tmp_path / "table.c").write_text('    [PC_OPT_A] = {.key = "g.a"},\n};\n')
+    keys = [f"g.{k}" for k in "abc"[:len(kinds)]]
+    (tmp_path / "checks.yaml").write_text("version: 1\noptions:\n" + "".join(f"  {k}: {{kind: {kind}, why: x}}\n" for k, kind in zip(keys, kinds)))
+    (tmp_path / "table.c").write_text("".join(f'    [PC_OPT_{k[2:].upper()}] = {{.key = "{k}"}},\n' for k in keys) + "};\n")
     load = op.load_routes
     monkeypatch.setattr(op, "load_routes", lambda: load(tmp_path / "r.yaml", tmp_path))
     monkeypatch.setattr(op, "ROOT", tmp_path)
     monkeypatch.setattr(op, "OPTION_TABLE", tmp_path / "table.c")
-    program = stand_in(tmp_path, mode)
+    program = stand_in(tmp_path, mode, keys)
     monkeypatch.setattr(op, "link", lambda build, out, mutant: program)
     args = ["--disc", str(tmp_path / "disc"), "--checks", str(tmp_path / "checks.yaml"), "--jobs", "2", *more]
     return op.main(args), capsys.readouterr()
@@ -663,6 +668,69 @@ def test_a_row_that_is_only_run_is_judged_by_its_own_runs(tmp_path, monkeypatch,
     code, said = command(tmp_path, monkeypatch, capsys, mode, ["--sanitize", "--runs-only", "--only", "g.a=on"], **more)
     assert code == ends and says in said.out, said
     assert said.out.count("optionpairs: ran ") == 1 and "not covered: what an option changes: --runs-only" in said.out
+
+
+THREE = ("draws only", "changes time", "changes time")
+
+
+def test_three_options_and_nothing_wrong(tmp_path, monkeypatch, capsys):
+    """The twin of the next test: the same rows and side runs, all of them good."""
+    code, said = command(tmp_path, monkeypatch, capsys, "", [], kinds=THREE)
+    assert code == 0 and "PASS: 5 rows over 1 routes, 0 failed" in said.out, said
+    assert "ran r | g.b=on g.c=on |" in said.out and "row 4: g.a=on g.b=on g.c=on" in said.out and "row 5" not in said.out
+
+
+@pytest.mark.parametrize("bad", ["g.b g.c", "g.a g.b", "g.a g.c"])
+def test_a_side_run_that_fails_fails_the_command(tmp_path, monkeypatch, capsys, bad):
+    """The pair is no row of the five: it is run to compare the row of three with. Its record is whole and right, only its exit status is not 0."""
+    code, said = command(tmp_path, monkeypatch, capsys, f"only {bad}", [], kinds=THREE)
+    name = " ".join(f"{k}=on" for k in bad.split())
+    assert "row 4: g.a=on g.b=on g.c=on" in said.out and not re.search(rf"row \d+: {name}$", said.out, re.M)
+    assert code == 1 and f"optionpairs: FAIL a run of a combination that is not a selected row: {name} | r: exit status 3" in said.out, said
+    assert f"GAP: nothing to compare with: {name} did not pass: exit status 3" in said.out
+
+
+def test_a_side_run_nobody_asks_about_fails_the_command(tmp_path, monkeypatch, capsys):
+    """Whoever judges the rows does not look at it: what was started counts by itself."""
+    monkeypatch.setattr(op, "judge", lambda *a: [])
+    code, said = command(tmp_path, monkeypatch, capsys, "only g.b g.c", [], kinds=THREE)
+    assert code == 1 and "ok   g.a=on g.b=on g.c=on" in said.out and "not a selected row: g.b=on g.c=on | r: exit status 3" in said.out, said
+    assert "1 failed" in said.out
+
+
+def test_every_run_that_is_no_selected_row_is_looked_at(tmp_path):
+    runner = one_run(tmp_path, "exit", ("r", "s"))
+    runner.start({"g.a": "on"}, "r")
+    runner.start({"g.a": "on"}, "r", again=True)
+    runner.start({"g.a": "on"}, "r", less="START")
+    runner.start({}, "r")
+    assert sorted({(what, name) for what, name, _ in op.side_runs(runner, [{"g.a": "on"}], ["r"])}) == sorted([
+        ("g.a=on", "s"), ("g.a=on again", "r"), ("g.a=on again", "s"), ("g.a=on without START", "r"), ("the defaults", "r"), ("the defaults", "s")])
+
+
+def test_a_route_that_goes_on_from_another_needs_it_and_no_other():
+    routes = {"a": {}, "b": {"after": "a"}, "c": {"after": "b"}, "d": {}}
+    assert [list(op.needed(routes, n)) for n in (["a"], ["b"], ["c"], ["d", "b"])] == [["a"], ["a", "b"], ["a", "b", "c"], ["a", "b", "d"]]
+
+
+@pytest.mark.parametrize("reads", ["plain", "base", "drops", "alone", "play", "twin"])
+def test_no_run_with_a_finding_is_compared_with(tmp_path, monkeypatch, reads):
+    """Every place that reads the passes of another run: each gets one that is whole and right, with one finding in it."""
+    bad = {"found": ["exit status 1"]}
+    good = {"draw": made(pictures="p1"), "time": made(vblank=5), "draw_time": made(vblank=5, pictures="p1")}
+    if reads in ("play", "twin"):
+        runs = {"none": {**walk(80, 80), **(bad if reads == "play" else {})}, "a": walk(80, 70)}
+        monkeypatch.setattr(Runs, "get", lambda self, row, name, again=False, less=None: {**walk(33), **bad} if less else self.runs["a" if row else "none"])
+        found = play(tmp_path, monkeypatch, runs, row=("a",), routes=("r",), a={"r": use(test="rows.py::twin", twin="UP")})
+    elif reads == "plain":
+        found = judged(["draw", "time"], **{**good, "time": {**good["time"], **bad}})
+    elif reads == "base":
+        found = judged(["draw", "time"], **{**good, "none": {**made(), **bad}})
+    elif reads == "drops":
+        found = judged(["draw", "time"], ["draw"], **{**good, "draw": {**good["draw"], **bad}})     # the first to read `draw` is the count of dropped sound
+    else:
+        found = judged(["draw", "time"], **{**good, "draw": {**good["draw"], **bad}})       # without the single rows only taking `time` out reads it
+    assert any("nothing to compare with" in f and "did not pass: exit status 1" in f for f in found), found
 
 
 def test_only_the_sanitizer_runs_without_a_comparison(tmp_path, monkeypatch, capsys):

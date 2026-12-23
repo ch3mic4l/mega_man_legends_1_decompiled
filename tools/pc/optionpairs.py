@@ -18,7 +18,8 @@ A value under an entry's `same` has to run as the default does, pictures too; wh
 In a row of several, its `draws only` options are taken out (the rest must run the same on every pass), those and its `changes time` options (the
 same state at the marks), each `changes play` option (above), and each option by itself (something must change, or the others switched it off). Always: the program ends by itself with
 exit 0 at the route's last pass, every press went down, no sanitizer finding, no more dropped sound than the defaults and its own options alone, the
-settings are read and kept as written, the files of 1.0 are unchanged. A failing row is run again with fewer options: the shortest set that fails is printed.
+settings are read and kept as written, the files of 1.0 are unchanged. That holds for every run that is started, also one that is only there to be
+compared with: it fails the command by its own name. A failing row is run again with fewer options: the shortest set that fails is printed.
 
 The game program is the built one with a recorder linked in (optionpairs_observer.c): a real window (SDL's dummy driver), the player's start-up,
 but no waiting for real time and no sound device (so dropped device frames are not looked at). Everything lies under build/. --quick leaves the pairs out, and
@@ -698,6 +699,35 @@ def at_marks(run, ref, route, waits):
     return out
 
 
+def named(row, again=False, less=None):
+    return show(row) + (" again" if again else "") + (f" without {less}" if less else "")
+
+
+def wrong_with(run):
+    """What is wrong with a run by itself: what was found in it, or that it left no record."""
+    return list(run["found"]) or ([] if run["passes"] else ["GAP: the run has no record"])
+
+
+def compared(runner, row, name, **how):
+    """(run, []) of a combination another one is held to, or (None, [why not]). The one place that lets such a run in: one in which anything was found
+    is no reference, however whole its record is."""
+    run = runner.get(row, name, **how)
+    bad = wrong_with(run)
+    return (None, [f"GAP: nothing to compare with: {named(row, **how)} did not pass: {'; '.join(bad)}"]) if bad else (run, [])
+
+
+def side_runs(runner, rows, names):
+    """[(combination, route, finding)] of every run that was started and is not a selected row on a selected route: those `judge` reports itself. Nothing
+    has to have asked for the run's result."""
+    out = []
+    for items, first, again, less in list(runner.runs):
+        row = dict(items)
+        for name in [n for n in runner.routes if runner.group[n] == first and (not less or n == first)]:
+            if again or less or row not in rows or name not in names:
+                out += [(named(row, again, less), name, f) for f in wrong_with(runner.get(row, name, again=again, less=less))]
+    return out
+
+
 class Case:
     """What the test of a row gets, `def NAME(case): return [finding, ...]`: the row, the option it is named by, the route and its marks, the
     settings file the run had, the run of the whole row, the run without this option, and `twin`, the run in which its button is not pressed."""
@@ -705,7 +735,7 @@ class Case:
     def __init__(self, runner, row, key, name, use, run, without, plain):
         self.row, self.key, self.name, self.route, self.use, self.without = dict(row), key, name, runner.routes[name], use, without
         self.settings, self.seen = run.get("settings"), False
-        self._run, self._twin = run, lambda: runner.get(plain, name, less=use["twin"])
+        self._run, self._twin = run, lambda: compared(runner, plain, name, less=use["twin"])
 
     @property
     def run(self):
@@ -714,9 +744,9 @@ class Case:
 
     @property
     def twin(self):
-        twin = self._twin()
-        if twin["found"] or not twin["passes"]:
-            raise ValueError(f"the run without {self.use['twin']}: {twin['found'][:1]}")
+        twin, bad = self._twin()
+        if bad:
+            raise ValueError(bad[0])
         return twin
 
 
@@ -748,9 +778,9 @@ def played(runner, checks, waits, row, plain, name, run, ask):
             out.append(f"GAP: {key} changes play, and its entry names no test that judges it in a row")
             continue
         less = drop(plain, key, ask)
-        ref, gone = runner.get(less, name), set(plain) - set(less)
-        if not ref["passes"]:
-            out.append(f"GAP: nothing to compare with: {show(less)} did not run")
+        (ref, bad), gone = compared(runner, less, name), set(plain) - set(less)
+        if bad:
+            out += bad
             continue
         if any(checks[k]["kind"] == "changes time" for k in gone):
             out.append(f"GAP: {key} cannot be taken out without an option that changes time, so it is not compared")
@@ -799,19 +829,23 @@ def judge(runner, checks, waits, row, names, singles, ask):
     allowed = [{}, *(s for s in singles if s.items() < row.items())] if row else []
     for name in names:
         run = runner.get(row, name)
-        found = list(run["found"])
-        if run["passes"] and not found:
+        found = wrong_with(run)
+        if not found:
             for ref_row, wanted, how in ((plain, bool(of["draws only"]), lambda r, ref: [f"not as without its drawing options: {f}" for f in every_pass(r, ref)]),
                                          (base, bool(of["changes time"]), lambda r, ref: at_marks(r, ref, runner.routes[name], waits))):
                 if wanted:
-                    ref = runner.get(ref_row, name)
-                    found += how(run, ref) if ref["passes"] else [f"GAP: nothing to compare with: {show(ref_row)} did not run"]
+                    ref, bad = compared(runner, ref_row, name)
+                    found += bad or how(run, ref)
             found += played(runner, checks, waits, row, plain, name, run, ask)
             if not used_on(checks, row, name):      # else the option may be somewhere else at a mark, which its test judges
                 found += not_there(run, runner.routes[name])
             if allowed and "dropped" in run:
-                drops = [runner.get(s, name).get("dropped") for s in allowed]
-                if None in drops:
+                refs = [compared(runner, s, name) for s in allowed]
+                bad = [f for _, why in refs for f in why]
+                drops = [ref.get("dropped") for ref, _ in refs if ref]
+                if bad:
+                    found += [f for f in bad if f not in found]
+                elif None in drops:
                     found.append("GAP: a run with fewer options has no count of dropped sound")
                 elif run["dropped"] > max(drops):
                     found.append(f"{run['dropped']} sound frames dropped, {max(drops)} at most with fewer options")
@@ -820,12 +854,16 @@ def judge(runner, checks, waits, row, names, singles, ask):
         draws, plays = (checks[key]["kind"] == k for k in ("draws only", "changes play"))
         less, same = drop(plain if plays else row, key, ask), True
         for name in [n for n in names if not plays or key in used_on(checks, row, n)]:
-            run, ref = runner.get(row, name), runner.get(less, name)
-            if not ref["passes"]:
-                out.append((name, f"GAP: nothing to compare with: {show(less)} did not run"))
-            same = same and bool(ref["passes"]) and (plays or run["end"]["hash"] == ref["end"]["hash"]) and (draws or not every_pass(run, ref))
+            run, (ref, bad) = runner.get(row, name), compared(runner, less, name)
+            if bad:
+                out += [(name, f) for f in bad]
+                same = None
+                break
+            same = same and (plays or run["end"]["hash"] == ref["end"]["hash"]) and (draws or not every_pass(run, ref))
             if not same:
                 break
+        if same is None:
+            continue
         if row[key] in checks[key].get("same", {}):
             if not same:
                 out.append(("all", f"{key}={row[key]} has to be as {show(less)} here (`same` in the checks file), and is not"))
@@ -839,7 +877,7 @@ def judge_alone(runner, checks, row, names):
     out = []
     for name in names:
         run = runner.get(row, name)
-        found = run["found"] or ([] if run["passes"] else ["GAP: the run has no record"])
+        found = wrong_with(run)
         if not found and not used_on(checks, row, name):
             found = not_there(run, runner.routes[name])
         out += [(name, f) for f in found]
@@ -891,6 +929,15 @@ def chosen(routes, wanted, quick):
         return [n for n in routes if n in wanted], {f"route {n}": "not asked for (--routes)" for n in routes if n not in wanted}
     later = [n for n in routes if quick and routes[n].get("after")]
     return [n for n in routes if n not in later], {f"route {n}": f"--quick: it goes on from the save of {routes[n]['after']}" for n in later}
+
+
+def needed(routes, names):
+    """The routes that are run for these: each one and those whose save it goes on from, in their order; no other one, which nobody would look at."""
+    want = set(names)
+    for n in reversed(routes):
+        if n in want and routes[n].get("after"):
+            want.add(routes[n]["after"])
+    return {n: r for n, r in routes.items() if n in want}
 
 
 def parse_row(text):
@@ -977,8 +1024,8 @@ def main(argv=None):
         print(f"optionpairs: setup error: {e}", file=sys.stderr)
         return 2
     cpus = int(os.environ.get("MJS_CPUS") or len(os.sched_getaffinity(0)))
-    runner = Runner(program, a.disc.resolve(), card, routes, work, a.jobs or cpus, a.keep, a.sanitize, by_command, switches, {o[0] for o in options} | {k for k in left if re.fullmatch(r"[a-z_]+\.[a-z0-9_]+", k)}, a.mutant)
-    for name in sorted(names, key=lambda n: -sum(r["frames"] for m, r in routes.items() if runner.group[m] == runner.group[n])):     # the longest first
+    runner = Runner(program, a.disc.resolve(), card, needed(routes, names), work, a.jobs or cpus, a.keep, a.sanitize, by_command, switches, {o[0] for o in options} | {k for k in left if re.fullmatch(r"[a-z_]+\.[a-z0-9_]+", k)}, a.mutant)
+    for name in sorted(names, key=lambda n: -sum(r["frames"] for m, r in runner.routes.items() if runner.group[m] == runner.group[n])):     # the longest first
         if not a.runs_only:
             runner.start({}, name, again=True)
         for row in rows:
@@ -987,8 +1034,8 @@ def main(argv=None):
         ahead(runner, checks, row, names, ask)
     failed, table = 0, []
     for name in names if not a.runs_only else []:
-        one, two = runner.get({}, name), runner.get({}, name, again=True)
-        off = ["GAP: a run is missing"] if not (one["passes"] and two["passes"]) else every_pass(one, two)
+        (one, bad), (two, worse) = compared(runner, {}, name), compared(runner, {}, name, again=True)
+        off = bad + worse or every_pass(one, two)
         if not off and one["end"] != two["end"]:
             off = ["the pictures are other ones"]
         for f in off:
@@ -1016,9 +1063,13 @@ def main(argv=None):
                 print(f"optionpairs:      shortest set that fails: {show(part) if part is not None else f'not found in {SHRINK} tries'}")
                 for name, f in why[:4]:
                     print(f"optionpairs:        {name}: {f}")
+    side = side_runs(runner, rows, names)
+    for what, name, f in side:
+        print(f"optionpairs: FAIL a run of a combination that is not a selected row: {what} | {name}: {f}")
+    failed += len({what for what, _, _ in side})
     runner.pool.shutdown()
     wall = time.monotonic() - began
-    (work / "results.json").write_text(json.dumps({"rows": table, "left": left, "seconds": round(wall)}, indent=1) + "\n")
+    (work / "results.json").write_text(json.dumps({"rows": table, "side": side, "left": left, "seconds": round(wall)}, indent=1) + "\n")
     print(f"optionpairs: {'FAIL' if failed else 'PASS'}{' (runs only)' if a.runs_only else ''}: {len(rows)} rows over {len(names)} routes, {failed} failed, "
           f"{len(left)} options, values or routes not covered, {wall:.0f} s; {work.relative_to(ROOT)}")
     return int(bool(failed))
