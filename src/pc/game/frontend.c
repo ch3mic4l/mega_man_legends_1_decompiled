@@ -16,6 +16,7 @@
 #include "../features/options/option_table.h"
 #include "../features/options/options_screen.h"
 #include "loading.h"
+#include "plwork.h"
 #include "runtime.h"
 #include "video.h"
 
@@ -468,12 +469,35 @@ static const PcOverlay *play_timer(void) {
 /* The displayed page can be one pass behind the page being drawn. */
 static PcDisplayArea shown_area;
 
+/* He is in an action that lasts and lets no new shot start, or on his way out of one: the mark would point where nothing can go. The game
+ * reads the pad for him in all of these. Short actions without a shot (a turn, a leap, a push off a wall, landing) keep the mark: it would blink.
+ * docs/pc-port.md, "Crosshair", has every action. */
+static int no_shot_for_long(void) {
+    const PL_WORK *pl = (const PL_WORK *)Player_work;
+
+    if (pl->kind != 1) return 1;    /* 1: Actor_action_step runs his action; 2: out of life, before main state 9; 3: a scene poses him */
+    switch (pl->f09) {
+    case 0x03:                      /* Actor_action_steer_forward: skates for as long as the button is held */
+    case 0x0B:                      /* Actor_action_slide_from_hit */
+    case 0x0C:                      /* Actor_action_reel_from_hit: thrown on his back, also by the hit that kills him */
+    case 0x0D:                      /* Actor_action_step_ledge: hangs there until a button is pressed */
+    case 0x0F:                      /* Actor_action_hold_saved_pose, then 0x0C */
+    case 0x10:                      /* Actor_action_hold_for_scene */
+    case 0x11: case 0x12: case 0x13: case 0x14: /* Actor_action_start_anim_33 to _36: poses of the award scenes */
+        return 1;
+    case 0x08:                      /* Actor_action_jump_land: also where 0x0C sends him to get up, in these two animations */
+        return PLW_U8(0xAC) == 0x25 || PLW_U8(0xAC) == 0x29;
+    default:
+        return 0;
+    }
+}
+
 static const PcOverlay *crosshair_layer(void) {
     const PcDisplayArea *area = &shown_area;
     PcOverlay *layer;
 
     if (pc_options_screen_up() || pc_options_screen_overlay() != NULL ||
-        pc_skip_state().show != PC_SKIP_HIDDEN || !pc_input_mouse_captured()) {
+        pc_skip_state().show != PC_SKIP_HIDDEN || !pc_input_mouse_captured() || no_shot_for_long()) {
         pc_crosshair_clear();
         return NULL;
     }
