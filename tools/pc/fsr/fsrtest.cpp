@@ -990,7 +990,15 @@ static void study(Gpu &g, uint64_t id, const char *version, int frames, int w, i
                 printf("picture %s %s %d %s %s encoded %.4f light %.4f", version, kRunNames[kind],
                        frames, pictures[p], methods[m], encoded, light);
                 if (kind == RUN_STATIC)
-                    printf(" flicker %.4f", f.settled, f.startup);
+                {
+                    print_change(frames, f);
+                    if (m != 2)
+                    {
+                        printf(" pairs");
+                        for (double d : r.pairs)
+                            printf(" %.4f", d);
+                    }
+                }
                 puts("");
             }
             if (fflush(stdout) || ferror(stdout))
