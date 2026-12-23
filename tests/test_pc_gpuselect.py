@@ -132,6 +132,19 @@ SWITCH_MUTANTS = {
         "            s.comparing = s.stats.frames % s.every == 0;\n            if (s.comparing) {\n"
         "                s.stats.frames_compared++;\n                (void)compare_carried(was);\n"),
     # ... the report does not ask for the last compared frame; a change of mode does not ask
+    # ---- m7-shadowscope20a: the lines for the semi-transparency modes, the mask bit, dithered lines and reads (case `feats`) ----
+    "feat-mode-of-the-draw-mode-for-a-textured-polygon": ("            mode = at < n ? (w[at] >> 21) & 3u : mode;", "            (void)at;"),
+    "feat-mode-bits-one-off": ("        u32 mode = (env[0] >> 5) & 3u;", "        u32 mode = (env[0] >> 6) & 3u;"),
+    "feat-mask-bits-exchanged": ("    feats |= (env[5] & 1u) != 0 ? 1u << FEAT_MASK_SET : 0u;\n    feats |= (env[5] & 2u) != 0 ? 1u << FEAT_MASK_CHECK : 0u;",
+                                 "    feats |= (env[5] & 2u) != 0 ? 1u << FEAT_MASK_SET : 0u;\n    feats |= (env[5] & 1u) != 0 ? 1u << FEAT_MASK_CHECK : 0u;"),
+    "feat-seen-called-judged": ("            s.feat_seen[feat] += (feats >> feat) & 1u;",
+                                "            s.feat_seen[feat] += (feats >> feat) & 1u;\n            s.feat_judged[feat] += (feats >> feat) & 1u;"),
+    "feat-of-an-upload-not-judged": ("                    s.up_cmp_feats |= ", "                    s.up_cmp_feats |= 0u * "),
+    "feat-of-a-later-command-left-out": ("            info->feats |= feats_of(words + i, n, env);",
+                                         "            info->feats |= found ? 0u : feats_of(words + i, n, env);"),
+    "feat-dithered-line-without-the-bit": ("    if (group == 2 && (env[0] & 0x200u) != 0) {", "    if (group == 2) {"),
+    "reads-not-counted": ("        s.reads_seen += group == 6;", "        s.reads_seen += 0u * group;"),
+    "feat-not-seen-called-judged": ("        if (s.feat_seen[kind] == 0) {", "        if (0) {"),
     "report-does-not-end-the-frame": ("        if (frame_end()) {      /* the frame goes on being compared;", "        if (1) {      /*"),
     "mode-change-does-not-end-the-frame": ("    (void)frame_end();  /* leaving shadow mode in a compared frame:", "    /*"),
     # ... a change of mode asks only while the Vulkan picture can be read: the end that cannot be read goes uncounted
@@ -512,6 +525,75 @@ def test_shadow_mode_judges_lines_texture_windows_and_dithered_polygons(program)
     late = reports(p.stdout, "gpuselect: scope not-compared")
     assert "gpu_select: shadow: lines: seen in 1 commands, none in a compared call (no verdict)" in late, late
     assert [ln for ln in late if ln.startswith("gpu_select: class 40h line, flat: ")][0].endswith(" (not compared: no verdict)"), late
+
+
+# ---- m7-shadowscope20a: the case `feats` ---------------------------------------------------------------------------------------
+
+FEATS = ("semi-transparency mode 0", "semi-transparency mode 1", "semi-transparency mode 2", "semi-transparency mode 3",
+         "mask bit set while drawing", "mask bit checked while drawing", "dithered lines", "reads")
+JUDGED_1 = "seen in 1 commands, judged in 1 compared calls"
+READ_1 = "seen in 1 commands, answered by the original renderer, not compared (no verdict)"
+# run -> the features its report must name as seen, each with the rest of its line; every other feature must be `not seen`.
+# Written from the lists of case_feats (tests/pc_gpuselect.c), not from a run.
+FEATS_RUNS = {
+    "semi-0": {FEATS[0]: JUDGED_1}, "semi-1": {FEATS[1]: JUDGED_1}, "semi-2": {FEATS[2]: JUDGED_1}, "semi-3": {FEATS[3]: JUDGED_1},
+    "semi-page": {FEATS[2]: "seen in 2 commands, judged in 2 compared calls"},
+    "mask-set": {FEATS[4]: JUDGED_1}, "mask-check": {FEATS[5]: JUDGED_1},
+    "mask-upload": {FEATS[4]: JUDGED_1, FEATS[5]: JUDGED_1},
+    "dither-line": {FEATS[6]: JUDGED_1},
+    "line": {},
+    "read": {FEATS[7]: READ_1},
+    "two": {FEATS[1]: JUDGED_1},
+    "not-compared": {FEATS[3]: "seen in 1 commands, none in a compared call (no verdict)",
+                     FEATS[4]: "seen in 1 commands, none in a compared call (no verdict)"},
+}
+# the verdict of each run: every one draws what both renderers draw to the bit (the textured triangle's texels have no mask bit)
+FEATS_VERDICT = "gpu_select: shadow: inside the tolerance"
+
+
+def feats_problems(out):
+    """What the reports of the case `feats` say otherwise than FEATS_RUNS; [] when every line is as listed."""
+    problems = []
+    for name, seen in FEATS_RUNS.items():
+        try:
+            lines = reports(out, f"gpuselect: feats {name}")
+        except (ValueError, StopIteration):
+            problems.append(f"{name}: no report")
+            continue
+        for feat in FEATS:
+            got = [ln.removeprefix(f"gpu_select: shadow: {feat}: ") for ln in lines if ln.startswith(f"gpu_select: shadow: {feat}: ")]
+            want = seen.get(feat, "not seen (no verdict)")
+            if got != [want]:
+                problems.append(f"{name}: {feat}: {got}, expected {want!r}")
+        if lines[-1] != FEATS_VERDICT:
+            problems.append(f"{name}: verdict: {lines[-1]}")
+    return problems
+
+
+@vulkan
+def test_shadow_mode_names_the_semi_transparency_modes_the_mask_bit_dithered_lines_and_reads(program):
+    p = run(program, "feats")
+    assert vulkan_lines(p) == [], p.stderr
+    assert feats_problems(p.stdout) == [], p.stdout
+    assert len([ln for ln in p.stdout.splitlines() if ln.startswith("gpuselect: feats ")]) == len(FEATS_RUNS) == 13
+
+
+@vulkan
+@pytest.mark.parametrize("name,run_name,feat", [
+    ("feat-mode-of-the-draw-mode-for-a-textured-polygon", "semi-page", FEATS[2]),
+    ("feat-mode-bits-one-off", "semi-1", FEATS[1]),
+    ("feat-mask-bits-exchanged", "mask-set", FEATS[4]),
+    ("feat-seen-called-judged", "not-compared", FEATS[3]),
+    ("feat-of-an-upload-not-judged", "mask-upload", FEATS[4]),
+    ("feat-of-a-later-command-left-out", "two", FEATS[1]),
+    ("feat-dithered-line-without-the-bit", "line", FEATS[6]),
+    ("reads-not-counted", "read", FEATS[7]),
+    ("feat-not-seen-called-judged", "semi-0", FEATS[1]),
+])
+def test_a_changed_rule_of_the_feature_lines_is_found_in_its_own_run(switch_mutant, name, run_name, feat):
+    """The planted faults of the feature lines: each changes one rule of gpu_select.c and must be named by the run that holds it."""
+    p = run(switch_mutant(name), "feats")
+    assert any(pr.startswith(f"{run_name}: {feat}: ") for pr in feats_problems(p.stdout)), feats_problems(p.stdout)
 
 
 @vulkan

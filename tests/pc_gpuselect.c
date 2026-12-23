@@ -36,6 +36,10 @@
  *               a call while the Vulkan GPU fails, a shadow call with the listener's writes whose Vulkan side fails, more writes
  *               in one call than the list holds, a write that does not fit the journal (in a call and between two)
  *   rects       (any build) the two rectangle calls refuse a rectangle that does not lie in the VRAM
+ *   feats       (m7-shadowscope20a) the report's lines for what a row does not name: each of the four semi-transparency modes (by
+ *               the draw mode, and by a textured polygon's own page), the mask bit set and checked (on a primitive and on an
+ *               upload), a dithered line, a read (named, never compared), a feature of a call's second command, and a feature
+ *               met only in a frame that is not compared (seen, no verdict)
  *   listener-soft, glyphs-soft
  *               (any build) the parts of the two cases above that need no Vulkan driver
  *   carry       the state crosses a change of mode: a textured polygon's own texture page and blend mode (set after the last
@@ -2416,6 +2420,77 @@ static void case_scope(void) {
     to_mode(GPU_SELECT_SOFT, 0);
 }
 
+/* ---- feats (m7-shadowscope20a): what a row does not say: the semi-transparency mode, the mask bit, dithered lines, reads ------ */
+
+#define FEATS_GREY CMD(0x02, 0x404040), XY(0, 0), XY(512, 256)
+
+/* One run: shadow mode afresh with every frame compared (scope_begin), the words `pre`, then the calls of `calls` (each a count
+ * and its words, ended by a count of 0), the report under the title `gpuselect: feats NAME`. `read`: a read's answer is
+ * fetched. tests/test_pc_gpuselect.py holds what each report must say. */
+static void feats_run(const char *name, const u32 *pre, u32 n_pre, const u32 *calls, int read) {
+    scope_begin(pre, n_pre);
+    while (calls[0] != 0) {
+        (void)gpu_select_gp0(calls + 1, calls[0]);
+        calls += 1 + calls[0];
+    }
+    if (read) {
+        (void)gpu_select_gpuread();
+    }
+    GP0(0xE6000000u);
+    printf("gpuselect: feats %s\n", name);
+    (void)gpu_select_report(stdout);
+    to_mode(GPU_SELECT_SOFT, 0);
+}
+
+static void case_feats(void) {
+    static const u32 semi_pre[4][4] = {{0xE1000400u, FEATS_GREY}, {0xE1000420u, FEATS_GREY}, {0xE1000440u, FEATS_GREY},
+                                       {0xE1000460u, FEATS_GREY}};
+    static const char *const semi_name[4] = {"semi-0", "semi-1", "semi-2", "semi-3"};
+    static const u32 tri[] = {4, CMD(0x22, 0x808080), XY(20, 20), XY(60, 20), XY(20, 60), 0};
+    /* a textured semi-transparent triangle whose own page has mode 2 (014Ah), then one without texture in a call of its own:
+     * the draw mode had mode 0, and holds the page's mode behind the first */
+    static const u32 page[] = {7, CMD(0x26, 0x808080), XY(400, 20), UV(0, 0, 0), XY(464, 20), UV(64, 0, 0x014A), XY(400, 84), UV(0, 64, 0),
+                               4, CMD(0x22, 0x808080), XY(20, 20), XY(60, 20), XY(20, 60), 0};
+    static const u32 set_pre[] = {0xE1000400u, 0xE6000001u};
+    static const u32 check_pre[] = {0xE1000400u, 0xE6000002u};
+    static const u32 both_pre[] = {0xE1000400u, 0xE6000003u};
+    static const u32 flat[] = {4, CMD(0x20, 0x808080), XY(20, 20), XY(60, 20), XY(20, 60), 0};
+    static const u32 rect[] = {3, CMD(0x60, 0x808080), XY(100, 20), XY(16, 16), 0};
+    static const u32 upload[] = {4, 0xA0000000u, XY(30, 30), XY(2, 1), 0x12340421u, 0};
+    static const u32 dither_pre[] = {0xE1000600u};
+    static const u32 line[] = {3, CMD(0x40, 0x808080), XY(20, 20), XY(60, 45), 0};
+    static const u32 none_pre[] = {0xE1000400u};
+    static const u32 rd[] = {3, 0xC0000000u, XY(0, 0), XY(2, 1), 0};
+    /* two commands in one call: the row is the first one's, the feature is the second one's */
+    static const u32 two[] = {7, CMD(0x20, 0x808080), XY(20, 20), XY(60, 20), XY(20, 60), CMD(0x62, 0x808080), XY(100, 20), XY(16, 16), 0};
+    int k;
+
+    for (k = 0; k < 4; k++) {
+        feats_run(semi_name[k], semi_pre[k], 4, tri, 0);
+    }
+    feats_run("semi-page", semi_pre[0], 4, page, 0);
+    feats_run("mask-set", set_pre, 2, flat, 0);
+    feats_run("mask-check", check_pre, 2, rect, 0);
+    feats_run("mask-upload", both_pre, 2, upload, 0);
+    feats_run("dither-line", dither_pre, 1, line, 0);
+    feats_run("line", none_pre, 1, line, 0);        /* without the dither bit: no feature at all */
+    feats_run("read", none_pre, 1, rd, 1);
+    feats_run("two", semi_pre[1], 4, two, 0);
+    /* met only in a frame that is not compared: seen, and no verdict */
+    gpu_select_reset();
+    to_mode(GPU_SELECT_SHADOW, 2);
+    frame(0);                                   /* the switch's first frame: of every 2, not compared */
+    set_env();
+    GP0(0xE1000460u, 0xE6000001u);
+    (void)gpu_select_gp0(tri + 1, 4);
+    GP0(0xE6000000u);
+    frame(1);
+    GP0(CMD(0x02, 0x102030), XY(0, 0), XY(64, 64));
+    printf("gpuselect: feats not-compared\n");
+    (void)gpu_select_report(stdout);
+    to_mode(GPU_SELECT_SOFT, 0);
+}
+
 /* ---- listener: the packet listener and the hold (finding 1) ------------------------------------------------------------------- */
 
 static u32 heard_before, heard_after, heard_bad;
@@ -3440,7 +3515,7 @@ int main(int argc, char **argv) {
                  {"carry", case_carry}, {"cancel", case_cancel}, {"overlap", case_overlap}, {"scope", case_scope},
                  {"listener", case_listener}, {"listener-soft", case_listener_soft}, {"glyphs", case_glyphs},
                  {"glyphs-soft", case_glyphs_soft}, {"late", case_late}, {"sampled", case_sampled}, {"errors", case_errors},
-                 {"rects", case_rects}};
+                 {"rects", case_rects}, {"feats", case_feats}};
     size_t i;
 
     if (argc == 3 && strcmp(argv[1], "control") == 0) {
@@ -3466,6 +3541,6 @@ int main(int argc, char **argv) {
         }
     }
     printf("usage: pc_gpuselect soft|no-vulkan|args|vulkan|switch|shadow|fallback|cannot|carry|cancel|overlap|scope|listener|listener-soft|glyphs|"
-           "glyphs-soft|late|sampled|errors|rects|streams FIRST COUNT [survey]|cuts FIRST COUNT|control NAME\n");
+           "glyphs-soft|late|sampled|errors|rects|feats|streams FIRST COUNT [survey]|cuts FIRST COUNT|control NAME\n");
     return 2;
 }

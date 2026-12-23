@@ -79,3 +79,72 @@ def test_a_missing_base_program_is_a_setup_error(tmp_path, capsys):
     code = vs.main(["--base-program", str(tmp_path / "no-such-pc_game")])
     err = capsys.readouterr().err
     assert code == 2 and ("--base-program" in err if program.is_file() else "not found" in err), err
+
+
+# ---- m7-shadowscope20a: the kinds a scene is listed for ---------------------------------------------------------------------------
+
+def row(code, name, commands, compared):
+    return (f"gpu_select: class {code}h {name}: commands={commands} compared={compared} with_difference=0 touched=9 differing=0 "
+            "permille=0.00 step=0 far=0 not_judged=0")
+
+
+# a shadow report written by hand: what each line makes judged is in JUDGED below
+KIND_LINES = [
+    row("02", "fill", 3, 3), row("20", "triangle, flat", 5, 0), row("30", "triangle, Gouraud under dithering", 2, 2),
+    row("2C", "quad, flat, texture under a texture window", 4, 0), row("64", "rectangle, texture under a texture window", 1, 1),
+    row("48", "polyline, flat", 1, 1), row("80", "VRAM-to-VRAM copy", 2, 2), row("A0", "upload", 2, 0),
+    "gpu_select: shadow: semi-transparency mode 0: not seen (no verdict)",
+    "gpu_select: shadow: semi-transparency mode 1: seen in 4 commands, judged in 3 compared calls",
+    "gpu_select: shadow: semi-transparency mode 2: seen in 4 commands, none in a compared call (no verdict)",
+    "gpu_select: shadow: semi-transparency mode 3: seen in 1 commands, judged in 1 compared calls",
+    "gpu_select: shadow: mask bit set while drawing: seen in 2 commands, judged in 2 compared calls",
+    "gpu_select: shadow: mask bit checked while drawing: not seen (no verdict)",
+    "gpu_select: shadow: dithered lines: seen in 0 commands, judged in 1 compared calls",
+    "gpu_select: shadow: reads: seen in 2 commands, answered by the original renderer, not compared (no verdict)",
+]
+JUDGED = {"fill", "dither-polygon", "window-rectangle", "polyline", "copy", "semi-1", "semi-3", "mask-set", "read",
+          "polygon",        # the dithered triangle's row is a polygon's
+          "rectangle"}
+NOT_JUDGED = {"upload": "seen in 2 commands, none in a compared call", "window-polygon": "seen in 4 commands, none in a compared call",
+              "line": "not seen", "semi-0": "semi-transparency mode 0: not seen (no verdict)",
+              "semi-2": "semi-transparency mode 2: seen in 4 commands, none in a compared call (no verdict)",
+              "mask-check": "mask bit checked while drawing: not seen (no verdict)",
+              "dither-line": "dithered lines: seen in 0 commands, judged in 1 compared calls"}
+
+
+def test_a_kind_is_judged_only_by_a_compared_row_or_its_own_judged_line():
+    assert JUDGED | set(NOT_JUDGED) == set(vs.vk_classcensus.KINDS)
+    for kind in vs.vk_classcensus.KINDS:
+        assert vs.kind_judged(kind, KIND_LINES) == NOT_JUDGED.get(kind), kind
+    # nothing printed at all: nothing is judged
+    assert all(vs.kind_judged(kind, []) is not None for kind in vs.vk_classcensus.KINDS)
+    assert vs.kind_judged("read", ["gpu_select: shadow: reads: not seen (no verdict)"]) == "no read was seen"
+    # a line printed twice is not a judgement
+    twice = [KIND_LINES[9], KIND_LINES[9]]
+    assert vs.kind_judged("semi-1", twice) == "2 lines for `semi-transparency mode 1`"
+    # a row of another group with the same words does not count: a rectangle under a texture window is no polygon under one
+    assert vs.kind_judged("window-polygon", [row("64", "rectangle, texture under a texture window", 1, 1)]) == "not seen"
+    assert vs.kind_judged("line", [row("48", "polyline, flat", 1, 1)]) == "not seen"
+    assert vs.kind_judged("dither-polygon", [row("30", "triangle, Gouraud", 1, 1)]) == "not seen"
+
+
+def scenes(tmp_path, section):
+    path = tmp_path / "scenes.yaml"
+    path.write_text("moments:\n  - {name: a, spec: 'pass:5', what: x}\n" + section)
+    return path
+
+
+def test_the_kinds_section_of_the_moments_file(tmp_path):
+    import pytest
+
+    assert vs.load_kinds(scenes(tmp_path, ""), {"power-on"}) == {}
+    good = scenes(tmp_path, "shadow_kinds:\n  power-on: [line, semi-2]\n  town: [read]\n")
+    assert vs.load_kinds(good, {"power-on", "town"}) == {"power-on": ["line", "semi-2"], "town": ["read"]}
+    for section, why in (("shadow_kinds: [line]\n", "not a mapping"), ("shadow_kinds: {}\n", "not a mapping"),
+                         ("shadow_kinds:\n  ruin: [line]\n", "'ruin' is not a group of the selected moments"),
+                         ("shadow_kinds:\n  power-on: []\n", "not a list of kinds"),
+                         ("shadow_kinds:\n  power-on: line\n", "not a list of kinds"),
+                         ("shadow_kinds:\n  power-on: [line, line]\n", "each named once"),
+                         ("shadow_kinds:\n  power-on: [lines]\n", "'lines' is not a kind of the class census")):
+        with pytest.raises(vs.rf.SetupError, match=why):
+            vs.load_kinds(scenes(tmp_path, section), {"power-on"})

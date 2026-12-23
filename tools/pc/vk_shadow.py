@@ -32,6 +32,15 @@ switch's own lines (`gpu_select: ...`), which hold shadow mode's table and, for 
 lines, whether each kind was judged or not seen. The pictures are game output: under build/ only, never
 committed; `--pictures DIR` copies them (off/, vulkan/) to a folder outside the checkout.
 
+`shadow_kinds:` (m7-shadowscope20a), an optional section of the moments file: for a group (a card's name, or `power-on`) the kinds
+of drawing its shadow run must have JUDGED, by the names of the class census (tools/pc/vk_classcensus.py: `dither-polygon`,
+`window-rectangle`, `line`, `copy`, `semi-2`, `mask-check`, ...). A kind is judged when the switch's report has a row of it with
+`compared=` above 0 (the kinds a row names) or its line `...: seen in N commands, judged in M compared calls` (the semi-transparency
+modes, the mask bit, dithered lines). `read` is the one kind that is never compared (a read's answer is the original renderer's in
+shadow mode): it is required as seen and named. A required kind the run did not judge fails the run: a scene picked for a kind proves
+nothing about it when the kind did not come or came only outside the compared frames. A group of the section that is not among the
+selected moments' groups, and a kind name the census does not have, are setup errors.
+
 Default moments: intro-start (the story scene the game opens with; the game has no film), title-logo, menu-new-game, door-pre (the
 first stage), boss-dark-left (a boss room, card ruin-boss) and tree-green (the town, card town).
 
@@ -51,6 +60,7 @@ import frame_card  # noqa: E402
 import game_run  # noqa: E402
 import pressscript  # noqa: E402
 import redux_frame as rf  # noqa: E402
+import vk_classcensus  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_OUT = "build/pc/vkshadow"
@@ -125,6 +135,66 @@ def judge_switch(mode, lines):
     return problems
 
 
+ROW_RE = re.compile(r"^gpu_select: class ([0-9A-F]{2})h (.*?): commands=(\d+) compared=(\d+) ")
+FEATURE_LINES = {"semi-0": "semi-transparency mode 0", "semi-1": "semi-transparency mode 1", "semi-2": "semi-transparency mode 2",
+                 "semi-3": "semi-transparency mode 3", "mask-set": "mask bit set while drawing",
+                 "mask-check": "mask bit checked while drawing", "dither-line": "dithered lines"}
+# kind -> (the rows' command bytes, the end of the row's name or None): a row of the switch's table that is of the kind
+ROW_KINDS = {
+    "polygon": (range(0x20, 0x40), None), "rectangle": (range(0x60, 0x80), None), "fill": (range(0x02, 0x03), None),
+    "upload": (range(0xA0, 0xC0), None), "copy": (range(0x80, 0xA0), None),
+    "line": ([c for c in range(0x40, 0x60) if not c & 0x08], None), "polyline": ([c for c in range(0x40, 0x60) if c & 0x08], None),
+    "dither-polygon": (range(0x20, 0x40), " under dithering"),
+    "window-polygon": (range(0x20, 0x40), " under a texture window"),
+    "window-rectangle": (range(0x60, 0x80), " under a texture window"),
+}
+assert set(ROW_KINDS) | set(FEATURE_LINES) | {"read"} == set(vk_classcensus.KINDS)
+
+
+def kind_judged(kind, lines):
+    """None when the shadow run's report `lines` show the kind judged (`read`: seen and named), else why not."""
+    if kind == "read":
+        if any(re.match(r"gpu_select: shadow: reads: seen in [1-9]\d* commands, answered by the original renderer, not compared", ln)
+               for ln in lines):
+            return None
+        return "no read was seen"
+    if kind in FEATURE_LINES:
+        name = FEATURE_LINES[kind]
+        got = [ln for ln in lines if ln.startswith(f"gpu_select: shadow: {name}: ")]
+        if len(got) == 1 and re.search(r": seen in [1-9]\d* commands, judged in [1-9]\d* compared calls$", got[0]):
+            return None
+        return got[0].removeprefix("gpu_select: shadow: ") if len(got) == 1 else f"{len(got)} lines for `{name}`"
+    codes, tail = ROW_KINDS[kind]
+    seen = 0
+    for ln in lines:
+        m = ROW_RE.match(ln)
+        if m and int(m.group(1), 16) in codes and (tail is None or m.group(2).endswith(tail)):
+            if int(m.group(4)) > 0:
+                return None
+            seen += int(m.group(3))
+    return f"seen in {seen} commands, none in a compared call" if seen else "not seen"
+
+
+def load_kinds(path, labels):
+    """The `shadow_kinds:` section of the moments file: {group label: [kind, ...]} ({} without the section). `labels`: the groups
+    of the selected moments."""
+    doc = rf._read_doc(path)
+    section = doc.get("shadow_kinds") if isinstance(doc, dict) else None
+    if section is None:
+        return {}
+    if not isinstance(section, dict) or not section:
+        raise rf.SetupError(f"{path}: `shadow_kinds:` is not a mapping of group to kinds")
+    for label, kinds in section.items():
+        if label not in labels:
+            raise rf.SetupError(f"{path}: shadow_kinds: {label!r} is not a group of the selected moments ({', '.join(sorted(labels))})")
+        if not isinstance(kinds, list) or not kinds or len(set(map(str, kinds))) != len(kinds):
+            raise rf.SetupError(f"{path}: shadow_kinds: {label}: not a list of kinds, each named once")
+        for kind in kinds:
+            if kind not in vk_classcensus.KINDS:
+                raise rf.SetupError(f"{path}: shadow_kinds: {label}: {kind!r} is not a kind of the class census")
+    return section
+
+
 def last_pass(text):
     """The largest pass of the frame loop a `dumped moment` line of a log names, or None without such a line."""
     passes = [int(p) for p in DUMPED_PASS_RE.findall(text)]
@@ -150,8 +220,8 @@ def probe(a, program, out, label, moments, presses, card_opts):
     return last_pass(log.read_text(errors="replace")), msg
 
 
-def run_group(a, program, out, card, moments, presses, card_opts):
-    """The probe and the three runs of one group; returns (problems, report lines)."""
+def run_group(a, program, out, card, moments, presses, card_opts, kinds=()):
+    """The probe and the three runs of one group; returns (problems, report lines). `kinds`: what its shadow run must have judged."""
     label = card or "power-on"
     problems, report = [], []
     chains, pictures = {}, {}
@@ -186,6 +256,13 @@ def run_group(a, program, out, card, moments, presses, card_opts):
             problems.append(f"{label} {mode}: the run did not end at its frame bound ({msg.removeprefix('pc-game: ')}; log {log})")
             continue
         problems += [f"{label} {mode}: {p}" for p in judge_switch("off" if mode == "base" else mode, lines)]
+        if mode == "shadow":
+            for kind in kinds:
+                why = kind_judged(kind, lines)
+                report.append(f"kind    {label}: {kind}: " + ("judged" if why is None and kind != "read" else "seen, named as not compared"
+                                                              if why is None else f"NOT JUDGED ({why})"))
+                if why is not None:
+                    problems.append(f"{label} shadow: the kind `{kind}` this scene is listed for was not judged: {why}")
         try:
             chains[mode] = chain(ramhash)
         except (OSError, ValueError, KeyError) as e:
@@ -259,6 +336,7 @@ def main(argv=None):
             path, sha, made = frame_card.ensure(card, cards[card], program, a.cue)
             print(f"card    {card}: {'made' if made else 'cached'} {sha[:16]}")
             plan.append((card, ms, cards[card]["press"], ["--card1", str(path), "--card1-scratch"]))
+        kinds = load_kinds(a.moments, {card or "power-on" for card, *_ in plan})
     except (rf.SetupError, game_run.SetupError, frame_card.SetupError) as e:
         print(f"pc-vk-shadow: error: {e}", file=sys.stderr)
         return 2
@@ -267,7 +345,7 @@ def main(argv=None):
         return 1
     problems = []
     for card, ms, pr, card_opts in plan:
-        got, report = run_group(a, program, out, card, ms, pr, card_opts)
+        got, report = run_group(a, program, out, card, ms, pr, card_opts, kinds.get(card or "power-on", ()))
         print("\n".join(report), flush=True)
         problems += got
     if a.pictures:

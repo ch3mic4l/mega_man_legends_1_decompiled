@@ -49,6 +49,16 @@ enum { SCOPE_IN, SCOPE_DITHER, SCOPE_WINDOW, SCOPE_LINES, SCOPE_COUNT };
 static const char *const scope_name[SCOPE_COUNT] = {"", " under dithering", " under a texture window", ""};
 static const char *const kind_name[SCOPE_COUNT] = {"", "dithered polygons", "textured under a texture window", "lines"};
 
+/* What a command draws with beside its row's kind (m7-shadowscope20a): a row is the command's code and one of the kinds above, and
+ * neither says which of the four semi-transparency modes a semi-transparent command took nor whether the mask bit was set or
+ * checked. Counted per command (seen) and per compared call that holds such a command (judged); the report has one line each. */
+enum { FEAT_SEMI_0, FEAT_SEMI_1, FEAT_SEMI_2, FEAT_SEMI_3, FEAT_MASK_SET, FEAT_MASK_CHECK, FEAT_DITHER_LINE, FEAT_COUNT };
+
+static const char *const feat_name[FEAT_COUNT] = {
+    "semi-transparency mode 0", "semi-transparency mode 1", "semi-transparency mode 2", "semi-transparency mode 3",
+    "mask bit set while drawing", "mask bit checked while drawing", "dithered lines",
+};
+
 typedef struct {
     u32 commands;       /* seen */
     u32 compared;       /* calls of this class that were compared */
@@ -111,6 +121,10 @@ static struct {
     u32 call_patches;       /* shadow mode: the listener's writes the call under way got */
     int up_cmp;             /* shadow mode: uploads of the Vulkan GPU's own became complete in this compared call (up_cmp_box) */
     Box up_cmp_box;
+    u32 up_cmp_feats;       /* the features of those uploads (feats_of) */
+    u32 feat_seen[FEAT_COUNT];      /* commands with the feature, in every frame */
+    u32 feat_judged[FEAT_COUNT];    /* compared calls that hold such a command */
+    u32 reads_seen;         /* GP0(C0h) commands, in every mode */
     GpuSelectStats stats;
     Row rows[256][SCOPE_COUNT];
 } s;
@@ -265,6 +279,36 @@ static int scope_of(u32 cmd, const u32 *env) {
         return SCOPE_DITHER;
     }
     return SCOPE_IN;
+}
+
+/* The features (a mask of 1 << FEAT_*) of the command at w[0], `n` words long, under the environment `env`. The semi-transparency
+ * mode of a textured polygon is its own texture page's (the upper half of its second vertex's U/V word, bits 5-6), of anything
+ * else the draw mode's (GP0(E1h) bits 5-6). The mask setting (GP0(E6h): bit 0 set, bit 1 check) holds for polygons, lines,
+ * rectangles, copies and uploads; a fill ignores it and a read writes nothing. */
+static u32 feats_of(const u32 *w, u32 n, const u32 *env) {
+    u32 cmd = w[0] >> 24;
+    u32 group = cmd >> 5;
+    u32 feats = 0;
+
+    if (group < 1 || group > 5) {
+        return 0;
+    }
+    if (group <= 3 && (cmd & 0x02u) != 0) {
+        u32 mode = (env[0] >> 5) & 3u;
+
+        if (group == 1 && (cmd & 0x04u) != 0) {
+            u32 at = 4u + ((cmd >> 4) & 1u);
+
+            mode = at < n ? (w[at] >> 21) & 3u : mode;
+        }
+        feats |= 1u << (FEAT_SEMI_0 + mode);
+    }
+    if (group == 2 && (env[0] & 0x200u) != 0) {
+        feats |= 1u << FEAT_DITHER_LINE;
+    }
+    feats |= (env[5] & 1u) != 0 ? 1u << FEAT_MASK_SET : 0u;
+    feats |= (env[5] & 2u) != 0 ? 1u << FEAT_MASK_CHECK : 0u;
+    return feats;
 }
 
 static const char *class_name(u32 cmd) {
@@ -1043,6 +1087,7 @@ typedef struct {
     const u32 *words;   /* the first drawing command, its words and the environment it meets */
     u32 n;
     u32 env[6];
+    u32 feats;          /* the features of all its drawing commands (feats_of) */
 } CallInfo;
 
 /* 1 when the two pixels have the same mask bit and no 5-bit channel is more than `tol` steps away (vkcmp.c: near_px) */
@@ -1229,16 +1274,20 @@ static u32 judge(const Box *box, const u16 *before, const CallInfo *info, const 
  * during it, and nobody recording the software GPU's paint history (the hold). Otherwise it is counted as not judged: neither far
  * nor fine, and the report gives no verdict. The differing rectangle of the Vulkan VRAM is then set to the software result, so
  * that a difference is charged once. */
-static void compare(const Box *box, u32 cmd, int scope, const u16 *before, const CallInfo *info) {
+static void compare(const Box *box, u32 cmd, int scope, const u16 *before, const CallInfo *info, u32 feats) {
     const u16 *soft = gpu_soft_vram();
     Row *row = &s.rows[cmd][scope];
     u32 x, y, differing = 0, touched = 0, far = 0, unjudged = 0, step = 0;
     u32 fx = 0, fy = 0;
     u16 fs = 0, fv = 0;
     int kind = kind_of(cmd);
+    int feat;
 
     if (!vkback_read(box->x, box->y, box->w, box->h, buf_a)) {
         return;
+    }
+    for (feat = 0; feat < FEAT_COUNT; feat++) {
+        s.feat_judged[feat] += (feats >> feat) & 1u;
     }
     for (y = 0; y < box->h; y++) {
         const u16 *sp = soft + (box->y + y) * VW + box->x;
@@ -1395,6 +1444,7 @@ static int call_span(const u32 *words, u32 count, const u32 *env0, const GpuSoft
 
             span_add(out, &a);
             info->draws++;
+            info->feats |= feats_of(words + i, n, env);
             if (!found) {
                 found = 1;
                 *cmd_out = cmd;
@@ -1422,7 +1472,8 @@ static u32 vk_feed(const u32 *words, u32 count, const GpuSoftXfer *up0, const u3
 
     memcpy(env, env0, sizeof(env));
     while (i < count) {
-        u32 cmd, n, group;
+        u32 cmd, n, group, feats;
+        int feat;
 
         if (up.active) {
             int own = s.xfer_left != 0;
@@ -1456,6 +1507,7 @@ static u32 vk_feed(const u32 *words, u32 count, const GpuSoftXfer *up0, const u3
                         u->h = y1 - u->y;
                     }
                     s.up_cmp = 1;
+                    s.up_cmp_feats |= ((env[5] & 1u) != 0 ? 1u << FEAT_MASK_SET : 0u) | ((env[5] & 2u) != 0 ? 1u << FEAT_MASK_CHECK : 0u);
                 }
                 if (s.mode == GPU_SELECT_SHADOW) {      /* what a listener wrote when it heard the upload was complete */
                     patch_apply(i, 1);
@@ -1487,6 +1539,10 @@ static u32 vk_feed(const u32 *words, u32 count, const GpuSoftXfer *up0, const u3
             s.stats.gap_window += scope == SCOPE_WINDOW;
             s.stats.gap_lines += scope == SCOPE_LINES;
         }
+        for (feat = 0, feats = feats_of(words + i, n, env); feat < FEAT_COUNT; feat++) {
+            s.feat_seen[feat] += (feats >> feat) & 1u;
+        }
+        s.reads_seen += group == 6;
         s.call_pos = i;
         if (s.mode == GPU_SELECT_SHADOW) {
             patch_apply(i, 0);
@@ -1563,6 +1619,7 @@ static u32 shadow_call(const u32 *words, u32 count, int from_ot) {
     s.in_call = 1;
     s.call_patches = 0;
     s.up_cmp = 0;
+    s.up_cmp_feats = 0;
     memset(&info, 0, sizeof(info));
     if (s.comparing && call_span(words, count, env, &up, &span, &cmd, &scope, &info) && span_box(&span, &box)) {
         const u16 *soft = gpu_soft_vram();
@@ -1585,10 +1642,10 @@ static u32 shadow_call(const u32 *words, u32 count, int from_ot) {
     s.soft_part = 0;
     (void)vk_feed(words, count, &up, env);
     if (s.up_cmp) {
-        compare(&s.up_cmp_box, 0xA0, SCOPE_IN, NULL, NULL);
+        compare(&s.up_cmp_box, 0xA0, SCOPE_IN, NULL, NULL, s.up_cmp_feats);
     }
     if (have) {
-        compare(&box, cmd, scope, whole ? NULL : buf_b, &info);
+        compare(&box, cmd, scope, whole ? NULL : buf_b, &info, info.feats);
     }
     if (s.comparing && s.stray_trace && vkback_error() == NULL) {
         stray_trace(words, count, from_ot);
@@ -1901,7 +1958,7 @@ static int row_outside(u32 cmd, const Row *r) {
     }
 }
 
-/* After the table, for each of the three kinds: whether it was judged. A kind that never came, or came only in frames that were not
+/* After the table, for each of the three kinds, each feature (feat_name) and the reads: whether it was judged. A kind that never came, or came only in frames that were not
  * compared, has no verdict: it is said, never counted as equal. */
 static void report_kinds(FILE *out) {
     int kind;
@@ -1921,6 +1978,25 @@ static void report_kinds(FILE *out) {
         } else {
             fprintf(out, "gpu_select: shadow: %s: judged in %u compared calls\n", kind_name[kind], compared);
         }
+    }
+    for (kind = 0; kind < FEAT_COUNT; kind++) {
+        if (s.feat_seen[kind] == 0) {
+            fprintf(out, "gpu_select: shadow: %s: not seen (no verdict)\n", feat_name[kind]);
+        } else if (s.feat_judged[kind] == 0) {
+            fprintf(out, "gpu_select: shadow: %s: seen in %u commands, none in a compared call (no verdict)\n", feat_name[kind],
+                    s.feat_seen[kind]);
+        } else {
+            fprintf(out, "gpu_select: shadow: %s: seen in %u commands, judged in %u compared calls\n", feat_name[kind],
+                    s.feat_seen[kind], s.feat_judged[kind]);
+        }
+    }
+    /* a read's answer is the software GPU's in shadow mode (gpu_select_gpuread): the Vulkan side is never asked, so nothing of it
+     * is compared, and the report says so instead of leaving reads out */
+    if (s.reads_seen == 0) {
+        fprintf(out, "gpu_select: shadow: reads: not seen (no verdict)\n");
+    } else {
+        fprintf(out, "gpu_select: shadow: reads: seen in %u commands, answered by the original renderer, not compared (no verdict)\n",
+                s.reads_seen);
     }
 }
 
