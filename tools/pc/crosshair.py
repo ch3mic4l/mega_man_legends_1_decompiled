@@ -424,14 +424,15 @@ def turn_sheet(sweep, show=False):
         sides.append((t, x, z, dx, dy))
     if show:
         print("largest move", peak)
-    # Stage 0 buster contacts at 1411 and 1432 bracket this corner.
-    # The last live shot can precede the blocked probe by one 100-unit stride.
+    # Stage 0, no recoil. The far contact is near z -7215. After the
+    # corner the blocked points follow x 2576 toward the camera.
     side = False
+    last_z = None
     for t, x, z, dx, dy in sides:
-        if z <= -7100:
+        if -7220 <= z <= -7200:
             if side:
                 raise ValueError(f"returned to far wall at {t}")
-        elif 2540 <= x <= 2590:
+        elif 2540 <= x <= 2590 and z >= -7150:
             if t == 1405:
                 raise ValueError("missing far wall")
             side = True
@@ -439,6 +440,10 @@ def turn_sheet(sweep, show=False):
             raise ValueError(f"unknown surface at {t}")
         if dx > 0 or dy < 0:
             raise ValueError(f"reversed turn at {t}")
+        # Half a buster stride separates rounding from a new depth.
+        if (dx or dy) and z - last_z < 50:
+            raise ValueError(f"mark moved at steady depth at {t}")
+        last_z = z
     if not side:
         raise ValueError("missing side wall")
 
@@ -490,7 +495,13 @@ def trial(slot, offset, tilt, turn=0):
         turn_sheet(sweep, show=True)
         for bad in (on, ["VIEW 1411 4 0 0 " + line.split(" ", 5)[5]
                          if line.startswith("VIEW 1411 ") else line for line in sweep],
-                    [line.rsplit(" ", 1)[0] + " -7140" if line.startswith("HIT ") else line for line in sweep],
+                    [line.rsplit(" ", 1)[0] + " -7215" if line.startswith("HIT ") else line for line in sweep],
+                    ["VIEW 1411 4 154 59 " + line.split(" ", 5)[5]
+                     if line.startswith("VIEW 1411 ") else line for line in sweep],
+                    ["HIT 1420 1 2574 -351 -7215" if line.startswith("HIT 1420 ") else line for line in sweep],
+                    ["HIT 1420 1 2600 -351 -7115" if line.startswith("HIT 1420 ") else line for line in sweep],
+                    ["HIT 1405 1 2576 -351 -7115" if line.startswith("HIT 1405 ") else line for line in sweep],
+                    ["HIT 1411 0 0 0 0" if line.startswith("HIT 1411 ") else line for line in sweep],
                     [line for line in sweep if not line.startswith("VIEW 1411 ")],
                     [line for line in sweep if not line.startswith("HIT 1411 ")]):
             try:
