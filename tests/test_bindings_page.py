@@ -82,8 +82,12 @@ class Run:
         self.rand = [(int(m[1]), int(m[2])) for m in re.finditer(r"^rand (\d+) passes=(\d+) of", live.text, re.M)]
 
     def at(self, mark):
-        assert mark in self.marks, f"{self.name}: the run never came to `{mark}` (exit {self.live.code}):\n{self.live.text[-1500:]}\n{self.live.errors[-600:]}"
+        assert mark in self.marks, f"{self.name}: the run never came to `{mark}` (exit {self.live.code}):\n{self.trail()}\n{self.live.text[-700:]}\n{self.live.errors[-600:]}"
         return self.marks[mark]
+
+    def trail(self):
+        """The run's marks in short, for a run that stopped early."""
+        return "\n".join(m[0][:150] for m in re.finditer(r"^(mark|state|stuck) .*$", self.live.text, re.M))[-3000:]
 
     def drawn(self, mark):
         """[(x, y, text)] of everything the Options layer drew; a picture is `#`."""
@@ -148,6 +152,11 @@ def played(game, home, name, script, *options):
     return Run(play(game, home, script, *options), name)
 
 
+def normal(value, key):
+    """The settings file's value is the normal one: no line, the normal key itself, or the file's word for it."""
+    return value in (None, key, "default")
+
+
 def question(run, mark, on):
     """The question's cursor stands left of `on`."""
     line = [(x, t) for x, y, t in run.drawn(mark) if y == max(y for _, y, t in run.drawn(mark) if t == "No")]
@@ -170,7 +179,7 @@ def up(n):
 
 HELD_OPEN = "+Z .20 =open - .10 "       # the Cross that opens the page stays down: it must start no change
 TITLE = "title~Return .30 Down Down Z ?options .30 2 .20 Up .10 "
-START = f"{NEW_GAME}{PROMPT}{TEXT}+A .2 - .10 play~Right,Z .20 =p0 +Up .12 =p1 - .10 menu~Return .20 Up Up Up .10 Z ?options .30 2 .20 Up .10 "
+START = f"{NEW_GAME}{PROMPT}{TEXT}+A .2 - .10 play~Right,Z .20 =p0 +Up .12 =p1 - .20 menu~Return .20 =m0 Up =m1 Up =m2 Up =m3 .10 Z ?options .30 2 .20 Up .10 "
 
 KEYS = (TITLE + HELD_OPEN + "*ini:start "
         + down(4) + "Z .10 =listen K .20 =key *ini:key "                # Cross (row 5): K
@@ -213,7 +222,7 @@ def check_keys(game, folder):
     assert {"Reset all", "Back"} <= set(run.texts("open"))
     assert "Press the new key." in run.texts("listen") and any(t.startswith("Esc: cancel") for t in run.texts("listen"))
     assert run.cell("key", "Cross", 0) == "K"
-    assert run.saved("start", "keyboard", "cross") in (None, "Z")
+    assert normal(run.saved("start", "keyboard", "cross"), "Z")
     assert run.saved("key", "keyboard", "cross") == "K", f"the change is not in the settings file: {run.files.get('key')}"
     assert {"Already used by Cross.", "Swap the two?"} <= set(run.texts("ask")), run.texts("ask")
     question(run, "ask", "No")
@@ -223,8 +232,8 @@ def check_keys(game, folder):
     assert (run.saved("swapped", "keyboard", "cross"), run.saved("swapped", "keyboard", "circle")) == ("X", "K"), run.files["swapped"]
     assert "Cross must keep a key or mouse" in " ".join(run.texts("refused")) and run.cell("refused", "Cross", 0) == "X"
     assert run.cell("cleared", "L1", 0) == "-" and run.cell("reset", "L1", 0) == "Q"
-    assert run.saved("l1", "keyboard", "l1") not in (None, "Q") and run.saved("cleared", "keyboard", "l1") in (None, "Q"), run.files["cleared"]
-    assert run.saved("cleared", "keyboard", "r1") not in (None, "W"), run.files["cleared"]
+    assert run.saved("l1", "keyboard", "l1") == "none" and normal(run.saved("cleared", "keyboard", "l1"), "Q"), run.files["cleared"]
+    assert run.saved("cleared", "keyboard", "r1") == "none", run.files["cleared"]
     assert "Press the new mouse button." in run.texts("listenmouse")
     assert run.cell("mouse", "Cross", 1).startswith("Middle") and run.saved("mouse", "mouse", "cross") == "middle", run.files["mouse"]
     h = run.at("held")
@@ -259,8 +268,8 @@ def test_keys_and_the_mouse_on_the_title_then_the_same_page_after_a_restart(game
     assert run.cell("noreset", "Cross", 0) == "X" and all(run.ini("noreset").get(s) == first.ini("mouse").get(s) for s in ("keyboard", "mouse", "gamepad"))
     question(run, "yesreset", "Yes")
     assert run.table("defaults") == first.table("open")
-    for section, key, normal in (("keyboard", "cross", "Z"), ("keyboard", "circle", "X"), ("keyboard", "r1", "W"), ("mouse", "cross", "none")):
-        assert run.saved("reset", section, key) in (None, normal), run.files["reset"]
+    for section, key, usual in (("keyboard", "cross", "Z"), ("keyboard", "circle", "X"), ("keyboard", "r1", "W"), ("mouse", "cross", "none")):
+        assert normal(run.saved("reset", section, key), usual), run.files["reset"]
     b = run.at("back")
     assert (b["sub"], b["page"], b["row"]) == ("0", "1", "5") and run.at("after")["sub"] == "0", f"Cross, held on Back, opened the page again: {b}"
     run.nothing_reached_the_game("defaults", "after")
@@ -269,7 +278,7 @@ def test_keys_and_the_mouse_on_the_title_then_the_same_page_after_a_restart(game
 
 def test_a_gamepad_button_a_swap_and_the_gamepad_taken_away(game, tmp_path):
     run = played(game, tmp_path / "home", "pad", PAD)
-    assert run.table("cell")[1] == ("Cross", 2) and run.cell("cell", "Cross", 2) == "#" and run.cell("cell", "L1", 2) == "L1"
+    assert run.table("cell")[1] == ("Cross", 2) and run.cell("cell", "Cross", 2) == "#" and run.cell("cell", "Up", 2) == "Up"
     assert "Press the new controller button." in run.texts("listen")
     assert {"Already used by L3.", "Swap the two?"} <= set(run.texts("ask")), run.texts("ask")
     question(run, "ask", "No")
