@@ -79,7 +79,8 @@ MJS queue waits were 7 to 40 min per job; one job sat 40 min (w7, `261205-222235
 - MJS: `261205-205356-ef6162`, `261205-211223-ae4263`, `261205-212741-5b41f4`.
 - **F031-Q1 (a) result (m7-f031chk1, 2026-12-06): MATCHING again** (d19bfd58c7 reverts 69c9c7d63c; the functest's MJS cite fixed in
   6dd671b86a). Where the indexes come from: the quad list at scratchpad 0x1D0 (16 bytes) and the triangle list at 0x1E0 (12 bytes)
-  are the first 28 bytes of the 32-byte `.sdata` table `D_80097C90`, which `Scene_draw_step` (0x800238B4) copies there with
+  are the first 28 bytes of the 32 that `Scene_draw_step` (0x800238B4) copies there from the start of the `.sdata` object
+  `D_80097C90` (68 bytes, up to 0x80097CD4; the other 36 are not copied), with
   `func_800176DC` (`jal` at 0x80023944) just before it calls `Map_window_draw` or `Map_draw_tiles`; with only `VSync(1)` between.
   The quads are `0 4 5 6 / 4 1 6 7 / 5 6 2 8 / 6 7 8 3` and the triangles `0 1 4 / 1 3 7 / 3 2 8 / 2 0 5`: the largest index is 8.
   The table is never written: its only three references in main (`Scene_view_draw` 0x80023864, `Scene_draw_step` 0x80023938 and
