@@ -83,7 +83,10 @@ def replay(a, label, moments, presses, card_opts):
             ref = run
         problems, report = sp.judge_definition(ref, run)
         print(*report, sep="\n", flush=True)
-        require(not problems and len(run.passes) == end+180, str(problems) + f" passes {len(run.passes)} expected {end+180}")
+        # hooks.c calls the observer at the next loop top before enforcing --frames.
+        require(not problems, str(problems))
+        require([p for p, _ in run.passes] == list(range(1, end+182)),
+                f"{run.name} expected consecutive passes 1..{end+181}, got {len(run.passes)}")
         for name, blank in at.items():
             image = run.window(blank)
             require(image and image[:2] == (320*window, 240*window), f"{name} missing or wrong dimensions")
