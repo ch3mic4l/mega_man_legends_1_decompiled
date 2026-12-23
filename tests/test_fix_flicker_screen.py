@@ -42,18 +42,37 @@ def play(game, folder, presses, frames, before="off", shadow="on"):
     return report
 
 
-if __name__ == "__main__":      # FOLDER: where Mega Man is free around the first boss, to choose the moment of the visit
+BOSS = [(int(m[1]), m[2]) for m in re.finditer(r"^pass:(\d+) (.*)$", (ROOT / wrap_compare.LONG["kattelox"][0]).read_text(), re.M)]
+# START, its Options, the Graphics page, the row, and out again: passes after the first press
+VISIT = [(0, "START"), *[(80 + 20 * i, "UP,4") for i in range(3)], (150, "CROSS"), (210, "R2,4"), (230, "R2,4"),
+         *[(250 + 20 * i, f"{b},4") for i, b in enumerate([*ROW, "RIGHT"])], (350, "TRIANGLE"), (400, "START")]
+
+
+def boss_presses(at, shift):
+    """The replay to the scene after the first boss with the visit at pass `at`: its later presses come `shift` passes later."""
+    return [f"pass:{p} {b}" for p, b in [*[x for x in BOSS if x[0] < at], *[(at + p, b) for p, b in VISIT], *[(p + shift, b) for p, b in BOSS if p >= at]]]
+
+
+def lines(report, kind):
+    return [{k: v for k, v in re.findall(r"(\w+)=(\S+)", line)} for line in report.read_text().splitlines() if line.startswith(kind + " ")]
+
+
+if __name__ == "__main__":      # FOLDER PASS...: does the replay still beat the first boss with the visit at this pass?
     folder = Path(sys.argv[1]).resolve()
     program = build(folder)
-    boss = (ROOT / wrap_compare.LONG["kattelox"][0]).read_text().splitlines()
-    presses = [line for line in boss if line.startswith("pass:")]
-    title = ["cd:9+400 START", "cd:9+480 DOWN,4", "cd:9+540 DOWN,4", "cd:9+600 CROSS", "cd:9+640 R2,4", "cd:9+660 R2,4",
-             *[f"cd:9+{680 + 20 * i} {b},4" for i, b in enumerate([*ROW, "RIGHT"])], "cd:9+800 TRIANGLE", "cd:9+860 UP,4", "cd:9+900 UP,4", "cd:9+1000 START"]
-    with ThreadPoolExecutor(2) as pool:
-        for name, run in {"boss": pool.submit(play, program, folder / "boss", presses, 15900),
-                          "title": pool.submit(play, program, folder / "title", title, 7000)}.items():
-            lines = run.result().read_text().splitlines()
-            print(f"== {name}")
-            print("\n".join(line for line in lines if re.match("AT|SUM|END", line)))
-            differ = [int(n) for n in re.findall(r"^DIFF pass=(\d+)", "\n".join(lines), re.M)]
-            print("differ:", " ".join(f"{n}" for i, n in enumerate(differ) if i == 0 or n - differ[i - 1] > 2 or i + 1 == len(differ) or differ[i + 1] - n > 2))
+
+    def survey(at):
+        alone = play(program, folder / f"visit{at}", boss_presses(at, 90000), at + 700, shadow="none")
+        states = [(int(a["pass"]), a["main"], a["free"]) for a in lines(alone, "AT") if int(a["pass"]) >= at]
+        shut = next((p for p, main, _ in states if main == "4"), None)
+        back = next((p for p, main, free in states if shut and p > shut and main == "3" and free == "1"), None)
+        if back is None:
+            return f"== {at}: the visit does not end: {states}"
+        shift = back - shut
+        report = play(program, folder / f"boss{at}", boss_presses(at, shift), 16000 + shift)
+        rest = [line for line in report.read_text().splitlines() if re.match("AT|LOAD|SUM|END", line) and int((re.search(r"pass=(\d+)", line) or [0, at])[1]) >= at]
+        differ = [int(a["pass"]) for a in lines(report, "DIFF") if int(a["pass"]) > back]
+        return "\n".join([f"== {at}: shut {shut}, back {back}", *rest, f"differ after it: {len(differ)}, {differ[:1]} to {differ[-1:]}"])
+
+    with ThreadPoolExecutor(8) as pool:
+        print("\n".join(pool.map(survey, map(int, sys.argv[2:]))))
