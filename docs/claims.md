@@ -1072,7 +1072,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | review-tree | m7-reviewtree20afix1 r1: tools/orch/report_tree.py, tests/test_report_tree.py, docs/claims.md | released |
 | wait-out | m7-waitout20a r1: m7-waitout20a r1 (mml-m7-waitout20a-r1, 2026-12-23, BASE `116dfa498f`): `docs/claims.md` (own row), `config/servbot.yaml` (`review_rangelint_wait` and `review_lint_wait` only), `docs/lane-rules.md` (Reviewer rules Lean reviews), `docs/team.md` (Review range-lint batch), `tests/test_servbot_config.py`; local test: lane tip (orchestrator) | released |
 | lane4 | m7-optionpairs20a r1: `docs/claims.md` (own row), `tools/pc/optionpairs.py`, `tools/pc/optionpairs_observer.c`, `src/pc/features/options/option_checks.yaml`, `config/pc_options_routes.yaml`, `config/pc_options_start.press`, `config/pc_options_ruin.press`, `config/pc_options_save.press`, `config/pc_options_load.press`, `config/pc_options_door.press`, `tests/test_optionpairs.py`, `tests/data/optionpairs_mutant.c`, `Makefile` (one target), `docs/commands.md`, `docs/commands/pc.md`, `docs/pc-port.md`; `tests/data/optionpairs_mutant.yaml`, `tests/test_gitrec_guard.py` (one row) | released |
-| lane4 | m7-cuttests20a r1: tests/test_commitgate.py, tests/test_checksummary.py, tests/test_lint_accepted_expansion.py, tests/test_redux_gpucap.py; local test: lane tip (orchestrator) | live |
+| lane4 | m7-cuttests20a r1: tests/test_commitgate.py, tests/test_checksummary.py, tests/test_lint_accepted_expansion.py, tests/test_redux_gpucap.py; local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
