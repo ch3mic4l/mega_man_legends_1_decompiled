@@ -97,7 +97,17 @@ After `make check` in a four-CPU MJS game-data job, use
 `bash tools/pc/vk_speed.sh time` for llvmpipe or
 `V14_GPU=1 bash tools/pc/vk_speed.sh time` for hardware. The latter refuses
 a CPU device. Check the printed device name before reading the N=4 rows.
-A nonblocking per-user flock covers preparation and all runs (busy exits 75).
+Use one mode per fresh job tree. Both modes build captures and refuse to
+overwrite generated cards. The per-user flock covers preparation and replay
+only within one container (busy exits 75). Other jobs can run concurrently.
+
+Each timed BASE or tip process supplies all 72 capture/scale pairs. Each row
+shows the peak outside CPU use across those ten processes. We subtract child
+user and system time from Linux /proc/stat busy time and divide by elapsed
+seconds. Above 0.5 CPU on any side the verdict is `SHARED: not a figure`.
+Missing, substituted or inconsistent counters give `cannot tell if shared`
+and the same refusal. The script counts usable metric rows and fails if
+none qualify. This measures CPU contention and cannot detect GPU-only load.
 
 The old piped timings at all scales are withdrawn. The table runs BASE
 (e25663ef04) and the checkout separately over nine captures at N=1 through 8.
