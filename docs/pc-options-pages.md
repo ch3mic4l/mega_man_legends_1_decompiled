@@ -39,5 +39,6 @@ option acts when on and does not when off. `python tests/test_options_live.py FO
 and plays on to the two scenes that flickered most (the door scene; after the first boss). Two runs with the same presses differ only in what the
 settings file said before, so the press turns the row on in one and off in the other: on, no shape is torn from that pass on; off, the
 passes `docs/design-2.0/flicker.md` names are; the game's memory is the same after every pass. It also checks that the row acts in the pass of the press
-and that the choice is saved and read back. `python tests/test_fix_flicker_screen.py FOLDER PASS...` prints, for a visit from START at each of these
+and that the choice is saved and read back; and it plays with random buttons from three fixed seeds, the row on in one run and off in the other: the
+memory must be the same on every pass. `python tests/test_fix_flicker_screen.py FOLDER PASS...` prints, for a visit from START at each of these
 passes, whether the replay still gets past the boss: `VISIT_AT` and `SHIFT` come from there.

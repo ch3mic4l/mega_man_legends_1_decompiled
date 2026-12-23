@@ -188,8 +188,9 @@ def test_a_wall_that_was_not_measured_is_no_answer(program, tmp_path):
         switches(blind)
 
 
-# Random play: seed: the pass where the random presses (tools/pc/walkgen.py) take over from the replay to the first boss: the first room, two later fights
-RANDOM = {1: 1300, 2: 3980, 3: 7600}
+# Random play: seed: the pass where the random presses (tools/pc/walkgen.py) take over from the replay to the first boss: the first room, two later fights.
+# Chosen so that each run is IN_PLAY passes in play and has torn shapes with the option off; the test checks both
+RANDOM = {3: 1300, 2: 3980, 1: 7600}
 RANDOM_PASSES, IN_PLAY = 9000, 3000
 POKE = 8000, 8500       # the planted differences: passes after the start
 
@@ -198,9 +199,10 @@ def differs(seed, on, off):
     """Where the memory of two runs differs: for the RAM and for the scratchpad, the first pass and how many; "" if on no pass. The RAM leaves out the
     fourth words (+0x1C, +0x34) of the two position vectors of the 32 Pool_class60_records: 64 words the game never sets (wrap_probe.c, PADS)."""
     said = []
-    for name, kind, key in (("RAM", "HASH", "ram"), ("scratchpad", "SCRATCH", "sum")):
+    end = RANDOM[seed] + RANDOM_PASSES      # the program stops at the top of the pass after it: that one has a RAM hash and no pads read
+    for name, kind, key, want in (("RAM", "HASH", "ram", end + 1), ("scratchpad", "SCRATCH", "sum", end)):
         a, b = ({p: x[key] for p, x in passes(report, kind).items()} for report in (on, off))
-        assert a.keys() == b.keys() and len(a) > RANDOM_PASSES, (seed, name, len(a), len(b))
+        assert a.keys() == b.keys() and len(a) == want, (seed, name, len(a), len(b), want)
         found = [p for p in a if a[p] != b[p]]
         if found:
             said.append(f"seed {seed}: {name}: first differing pass {found[0]} ({len(found)} of {len(a)} differ)")
@@ -249,8 +251,8 @@ def test_one_changed_byte_is_seen_in_random_play(random_runs):
     ram, scratch = (RANDOM[1] + p for p in POKE)
     said = differs(1, random_runs[1, "poked"], random_runs[1, "off"])
     print(said)
-    total = RANDOM[1] + RANDOM_PASSES + 1
-    assert said == (f"seed 1: RAM: first differing pass {ram} (1 of {total} differ); "
+    total = RANDOM[1] + RANDOM_PASSES
+    assert said == (f"seed 1: RAM: first differing pass {ram} (1 of {total + 1} differ); "
                     f"seed 1: scratchpad: first differing pass {scratch} (1 of {total} differ)")
 
 
