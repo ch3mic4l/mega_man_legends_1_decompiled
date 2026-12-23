@@ -607,3 +607,24 @@ def test_python_m_pytest_keeps_marker_selection():
     assert checksummary.covers("pytest test_x", "pytest test_x -m slow") is False
     assert checksummary.covers("pytest test_x -m slow", "pytest test_x -m slow") is True
     assert checksummary.covers("pytest test_x", "pytest test_x::test_one") is False
+
+
+def test_empty_and_unrecognized_retained_files(tmp_path, monkeypatch, capsys):
+    args = summary_args(tmp_path, monkeypatch, "formlint")
+    historical(tmp_path, 0, "formlint", "formlint", 0)
+    # Probe 3: empty retained file beside green record is a GAP and exits 1.
+    empty = tmp_path / ".team" / "m7-x-r1-zz.txt"
+    empty.write_text("")
+    assert checksummary.main(args) == 1
+    out = capsys.readouterr().out
+    assert "GAP: empty retained file" in out and "m7-x-r1-zz.txt" in out
+    # Unknown record format version is also a GAP and exits 1.
+    empty.write_text("# checksummary: record v99\n# check: formlint\n# ---\n")
+    assert checksummary.main(args) == 1
+    out = capsys.readouterr().out
+    assert "GAP: unknown record format" in out and "m7-x-r1-zz.txt" in out
+    # Other non-empty unrecognized retained file prints a note (never silence).
+    empty.write_text("plain scratch log without a known summary line\n")
+    assert checksummary.main(args) == 0
+    out = capsys.readouterr().out
+    assert "note: unrecognized retained file" in out and "m7-x-r1-zz.txt" in out

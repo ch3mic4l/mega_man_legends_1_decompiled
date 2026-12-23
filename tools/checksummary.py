@@ -1155,7 +1155,7 @@ def cmd_summary(a):
     files = with_report_files(tree, retained, report_text)
     head = git(tree, "rev-parse", "HEAD")
     wanted = resolve(tree, rng[1]) if rng else head
-    outs = []
+    outs, file_gaps, unrecognized = [], [], []
     for p in files:
         try:
             with p.open(errors="replace") as f:
@@ -1164,15 +1164,24 @@ def cmd_summary(a):
         except OSError as e:
             print(f"checksummary: GAP: {p}: {e}", file=sys.stderr)
             return 1
+        if not text.strip():
+            file_gaps.append(f"checksummary: GAP: empty retained file `{rel(tree, p)}`")
+            continue
         o = parse_output(p, text, tree, rng)
         if text.startswith(HEADER) and (not o["kind"] or HEADER_END not in text.splitlines()):
             print(f"checksummary: GAP: incomplete record {p}", file=sys.stderr)
             return 1
+        if text.lstrip().startswith("# checksummary:") and not o["kind"]:
+            file_gaps.append(f"checksummary: GAP: unknown record format `{rel(tree, p)}`")
+            continue
         if o["kind"]:
             o["mtime"] = stamp
             if o["rev"] and not re.fullmatch(r"[0-9a-f]{40}", o["rev"]):
                 o["rev"] = resolve(tree, o["rev"]) if re.fullmatch(r"[0-9a-f]{7,39}", o["rev"]) else None
             outs.append(o)
+        else:
+            unrecognized.append(f"checksummary: note: unrecognized retained file `{rel(tree, p)}` "
+                                "(no record header or known summary line)")
     for o in outs:
         why = mjs_foreign(tree, o, head)
         if why and not o["failed_closed"]:
@@ -1217,11 +1226,15 @@ def cmd_summary(a):
             own = Path(o["path"]) in own_files
             print(canonical(o, tree) + ("" if own else " (another task's output, named in the report)")
                   + ("" if brief_text is None else " (not a check the brief names)"))
+    for line in file_gaps:
+        print(line)
+    for line in unrecognized:
+        print(line)
     if not outs and brief_text is None:
         print(f"- no retained output of this task (`.team/{stem}-*`) and no brief: nothing to summarize")
     print(f"checksummary: {len(required)} required check(s): {len(required) - missing} retained, {missing} missing; "
           f"{len(outs)} output(s) read; {failed} failed (non-zero exit or failed closed), {unknown} with no recorded exit status")
-    return 1 if missing or failed or unknown or (brief_text is None and not outs) else 0
+    return 1 if missing or failed or unknown or file_gaps or (brief_text is None and not outs) else 0
 
 
 def main(argv=None):
