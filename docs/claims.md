@@ -1108,6 +1108,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | interp-pace | m7-interppace20a r1: src/pc/features/interp/pace.c src/pc/features/interp/pace.h tests/interp_pace.c tests/test_interp_pace.py docs/design-2.0/interpolation.md (N5 only), local test: lane tip (orchestrator) | released |
 | interp-pace | m7-interppace20afix1 r1: src/pc/features/interp/pace.c src/pc/features/interp/pace.h tests/interp_pace.c tests/test_interp_pace.py docs/design-2.0/interpolation.md (N5 only) | released |
 | interp-pace | m7-interppace20afix2 r1: src/pc/features/interp/pace.c src/pc/features/interp/pace.h tests/interp_pace.c tests/test_interp_pace.py docs/design-2.0/interpolation.md (N5 only) | released |
+| brief-text | m7-brieftext20a r1: tools/orch/mkbrief.py, tools/orch/retro_log.py, tests/test_mkbrief.py, tests/test_retro_log.py, tests/fixtures/mkbrief/, docs/commands/orch.md, docs/claims.md; tools/orch/README.md | released |
 
 ## Coordination point: `game_80037534.c`
 
