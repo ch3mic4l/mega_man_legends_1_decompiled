@@ -181,6 +181,15 @@ def test_the_shared_edges_of_a_pass_are_found_and_measured():
     want_gap = 4 * max(math.hypot(pa[0] - 10, pa[1] - 10), math.hypot(pb[0] - 40, pb[1] - 12))
     assert (got["passes"], got["mixed"], got["exact"], got["exact_differ"], got["whole"]) == (2, 1, 1, 0, 1)
     assert got["mixed_max"] == pytest.approx(want_gap) and got["mixed_mean"] == pytest.approx(want_gap)
+    # where to look: the widest mixed edge's pass and ends; a wider one in a later pass takes its place, a narrower one does not
+    assert got["worst"] == (1, (10, 10), (40, 12))
+    far = corner(wd, rec_at(44, 46, fx=0.9), 0, (sc.exact_place(rec_at(44, 46, fx=0.9))[0][0] + 7.0, 46.0))
+    wide = "\n".join([line(3, 0, 0x20, 0, 1, [c, far, a]), line(3, 0, 0x20, 1, 0, [plain(wc), plain(wd), plain(xy(0, 0))])])
+    got = sc.cracks(sc.parse_trace(text + "\n" + wide), 4)
+    assert got["mixed"] == 2 and got["worst"] == (3, (14, 44), (44, 46)) and got["mixed_max"] > want_gap + 20
+    got = sc.cracks(sc.parse_trace(wide + "\n" + text), 4)
+    assert got["worst"] == (3, (14, 44), (44, 46))
+    assert sc.cracks(sc.parse_trace(line(2, 0, 0x20, 0, 1, [a, b, c])), 4)["worst"] is None
     # two exact polygons that place a shared corner differently (two records for one word)
     b2 = corner(wb, rec_at(40, 12, fx=0.9), 0, sc.exact_place(rec_at(40, 12, fx=0.9))[0])
     assert math.floor(rec_at(40, 12, fx=0.9)[0]) == 40
@@ -288,8 +297,13 @@ def test_setup_errors_end_with_status_2(tmp_path, capsys):
     for bad in (["--turn", "10"], ["--random-passes", "5"], ["--frames", "1"], ["--frames", "200"]):
         assert sc.main(["--program", str(exe.relative_to(ROOT)), *bad]) == 2
         assert "--turn takes 40 or more" in capsys.readouterr().err
+    for bad in (["--first", "0"], ["--first", "206"], ["--turn", "100", "--first", "66"]):      # 36 frames from 206 end at pass 241
+        assert sc.main(["--program", str(exe.relative_to(ROOT)), *bad]) == 2
+        assert "--first and the --frames after it lie within the turn" in capsys.readouterr().err
     # the run from power-on has one input: the moments file's own `press:` list or --press-file, never both
-    assert sc.main(["--program", str(exe.relative_to(ROOT)), "--press-file", "config/pc_play_death.press"]) == 2
+    # (the steady moments have no list of their own since the ruin's scene left them: the frame moments' file has one)
+    assert sc.main(["--program", str(exe.relative_to(ROOT)), "--moments", "config/pc_frame_moments.yaml",
+                    "--press-file", "config/pc_play_death.press"]) == 2
     assert "one input for the run from power-on, not two" in capsys.readouterr().err
     for bad in (["--scale", "1"], ["--scale", "9"], ["--part", "other"]):
         with pytest.raises(SystemExit) as e:

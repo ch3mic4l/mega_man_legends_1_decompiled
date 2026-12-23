@@ -232,12 +232,14 @@ def cracks(polys, scale):
     """The edges that two polygons of one pass share (the same two position words). Returns a dict:
     mixed: edges with an exactly drawn and a whole-pixel copy; mixed_max, mixed_mean: how far the copies' ends are apart at most,
     in pixels at `scale`; exact: edges whose copies are all drawn exactly; exact_differ: of them, with different places (more
-    than SAME); exact_max: the largest such difference; whole: edges with whole-pixel copies only."""
+    than SAME); exact_max: the largest such difference; whole: edges with whole-pixel copies only; worst: the mixed edge whose
+    copies are farthest apart, as (pass, one end's whole-pixel place, the other's), or None without a mixed edge: where to look."""
     by_pass = defaultdict(list)
     for p in polys:
         by_pass[p["pass"]].append(p)
-    out = {"mixed": 0, "mixed_max": 0.0, "mixed_sum": 0.0, "exact": 0, "exact_differ": 0, "exact_max": 0.0, "whole": 0, "passes": len(by_pass)}
-    for ps in by_pass.values():
+    out = {"mixed": 0, "mixed_max": 0.0, "mixed_sum": 0.0, "exact": 0, "exact_differ": 0, "exact_max": 0.0, "whole": 0, "passes": len(by_pass),
+           "worst": None}
+    for at, ps in by_pass.items():
         shared = defaultdict(list)
         for p in ps:
             for i, j in edges_of(p):
@@ -263,6 +265,8 @@ def cracks(polys, scale):
                 gap = max(math.hypot(c[k][0] - word_xy(w)[0], c[k][1] - word_xy(w)[1]) for c in drawn for k, w in ((0, wa), (1, wb)))
                 out["mixed"] += 1
                 out["mixed_sum"] += gap * scale
+                if out["worst"] is None or gap * scale > out["mixed_max"]:
+                    out["worst"] = (at, word_xy(wa), word_xy(wb))
                 out["mixed_max"] = max(out["mixed_max"], gap * scale)
     out["mixed_mean"] = out["mixed_sum"] / out["mixed"] if out["mixed"] else 0.0
     return out
@@ -535,6 +539,10 @@ def part_path(a, sp, program, out, label, moments, presses, card_opts, rng):
     report.append(f"cracks  {label} on: {c['passes']} passes; shared edges: {c['mixed']} with an exact and a whole-pixel copy (the copies at most "
                   f"{c['mixed_max']:.3f} px apart at {a.scale}x, mean {c['mixed_mean']:.3f}), {c['exact']} between exact polygons, of them "
                   f"{c['exact_differ']} with different places (largest {c['exact_max']:.3f} px), {c['whole']} between whole-pixel polygons")
+    if c["worst"]:
+        at, one, two = c["worst"]
+        report.append(f"cracks  {label} on: the mixed edge with the copies farthest apart: pass {at} (pass {at - end} of the turn: the shown part's "
+                      f"--first), its ends at ({one[0]}, {one[1]}) and ({two[0]}, {two[1]}) by the packet's words (pixels of the original size)")
     window = trace_counts(polys["on"])
     report.append(f"window  {label}: the turn's {sum(sum(v) for v in window.values())} polygons by this file's count of the trace:")
     report += ["        " + ln for ln in stage_table(window)]
@@ -594,7 +602,7 @@ def part_twins(a, sp, program, out, label, moments, presses, card_opts, rng):
 
 def part_shown(a, sp, program, out, label, moments, presses, card_opts, rng):
     problems, report = [], []
-    first = a.turn // 3
+    first = a.turn // 3 if a.first is None else a.first
     ms, pr, end, at = turn_setup(a, sp, program, out, label, moments, presses, card_opts, range(first, first + a.frames))
     frames = end + a.turn + 2
     dumps = [at[f"turn-{k}"] for k in range(first, first + a.frames)]
@@ -707,6 +715,8 @@ def main(argv=None):
     ap.add_argument("--flat", action="append", default=[], metavar="NAME[@X,Y,W,H]", help="the flat part: a moment whose window (or "
                     "that box of it, in pixels of the original size) must be the same with the option on")
     ap.add_argument("--frames", type=int, default=36, help="the shown part: following passes of the turn the window is written at")
+    ap.add_argument("--first", type=int, metavar="K", help="the shown part: the pass of the turn of the first frame (default: a third "
+                    "of the turn; the path part prints the pass of its widest mixed edge)")
     ap.add_argument("--crop", type=int, nargs=4, default=[96, 64, 128, 96], metavar=("X", "Y", "W", "H"),
                     help="the shown part's crop, in pixels of the original size")
     ap.add_argument("--seeds", type=int, nargs="+", default=[11, 12], help="the twins part's seeds")
@@ -726,6 +736,9 @@ def main(argv=None):
         return 2
     if a.turn < 40 or a.random_passes < 100 or not 2 <= a.frames <= a.turn // 2:
         print("steady-check: error: --turn takes 40 or more, --random-passes 100 or more, --frames 2 to half the turn", file=sys.stderr)
+        return 2
+    if a.first is not None and not 1 <= a.first <= a.turn - a.frames + 1:
+        print("steady-check: error: --first and the --frames after it lie within the turn (1 to --turn)", file=sys.stderr)
         return 2
     try:
         if a.base_program and not (ROOT / a.base_program).is_file():
