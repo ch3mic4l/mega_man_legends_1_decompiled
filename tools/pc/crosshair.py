@@ -17,7 +17,7 @@ DRIVER = """
     focused = true;
     if (++tick >= (unsigned)atoi(getenv("START"))) {
         seed = seed * 1664525u + 1013904223u;
-        motion_x = tick < (unsigned)atoi(getenv("START")) + 146 ? 1 : (int)(seed >> 27) - 15;
+        motion_x = tick < (unsigned)atoi(getenv("START")) + 146 ? atoi(getenv("RATE")) : (int)(seed >> 27) - 15;
         if (tick == (unsigned)atoi(getenv("START"))) motion_x += atoi(getenv("TURN"));
         motion_y = tick == (unsigned)atoi(getenv("START")) ? atoi(getenv("TILT")) : tick < (unsigned)atoi(getenv("START")) + 146 ? 0 : tick % 32 == 0 ? (int)((seed >> 18) & 63) - 32 : 0;
     }
@@ -216,13 +216,14 @@ def route_prefix(source, slot):
     return "".join(rows[:sites[0]])
 
 
-def replay(slot, draw, offset, tilt, turn=0, enabled=True, fire=True, movement=False):
+def replay(slot, draw, offset, tilt, turn=0, enabled=True, fire=True, movement=False, rate=1):
     start = 1351 if slot == 1 else 1384
     route = BUILD / "shots.press"
     route.write_text(route_prefix(Path("config/pc_play_death.press").read_text(), slot))
     log = BUILD / f"shot-{slot}-{draw}.log"
     env = dict(os.environ, SLOT=str(slot), START=str(start + offset), OFFSET=str(offset), TILT=str(tilt))
     env["TURN"] = str(turn)
+    env["RATE"] = str(rate)
     env.pop("GENERATE", None)
     env.pop("DRAW", None)
     if draw:
@@ -363,7 +364,7 @@ def measure(lines, slot, expected_stage):
         errors.append(delta)
         if last[-1]:
             intercepted.append(t)
-        faulty.append(math.dist(truth, faults[t]) if faults[t] else None)
+        faulty.append([a-b for a,b in zip(truth, faults[t], strict=True)] if faults[t] else None)
         print("launch", slot, t, k, origin, "contact", contact, last[:3], "last", end,
               shots[end,k][1][:3], "enemy", last[-1],
               "mark", marks[t], "error %.3f" % math.hypot(*delta), "no-map", faulty[-1])
@@ -371,13 +372,70 @@ def measure(lines, slot, expected_stage):
         raise ValueError("untracked projectile")
     if slot == 2 and not intercepted:
         raise ValueError("missing enemy interception")
-    if slot in (2, 6):
-        if len(errors) < 2:
-            raise ValueError("missing spread series")
-        error = math.hypot(*(sum(axis)/len(errors) for axis in zip(*errors)))
+    def score(vectors):
+        if slot in (2, 6):
+            if len(vectors) < 2:
+                raise ValueError("missing spread series")
+            return math.hypot(*(sum(axis)/len(vectors) for axis in zip(*vectors, strict=True)))
+        return max(math.hypot(*d) for d in vectors)
+
+    return score(errors), "hidden" if None in faulty else score(faulty)
+
+
+def survivor(lines, slot, stage, expected):
+    marks = {}
+    for line in lines:
+        if line.startswith("VIEW "):
+            _, t, count, *row = line.split()
+            marks[t] = " ".join(row[:2]) if count == "4" else "hidden"
+    edited = []
+    for line in lines:
+        if line.startswith("FAULT "):
+            t = line.split()[1]
+            line = f"FAULT {t} {marks[t]}"
+        edited.append(line)
+    _, value = measure(edited, slot, stage)
+    if value != expected:
+        raise ValueError(f"same marks scored differently: {value} vs {expected}")
+    try:
+        check_map_fault(value)
+    except ValueError as exc:
+        print("planted map-on survivor", slot, exc)
     else:
-        error = max(math.hypot(*d) for d in errors)
-    return error, "hidden" if None in faulty else max(faulty)
+        raise ValueError("accepted map-on marks as map-off")
+
+
+def termination_faults(lines, t, k):
+    # Insert a late independent track into the empty tail. Keep both
+    # counters consistent so the track guards themselves have to fire.
+    def insert(at, index, phase):
+        return f"SHOT {at} {index} {phase} 0 0 0 0 0 0 0 0"
+
+    for reason, additions in [
+            ("slot reused before release", {t+2: 0}),
+            ("unfinished shot", {FRAMES-1: 0, FRAMES: 1}),
+            ("untracked projectile", {FRAMES: 1})]:
+        edited = []
+        for line in lines:
+            if line.startswith("TOTAL "):
+                _, starts, bounces = line.split()
+                line = f"TOTAL {int(starts)+list(additions.values()).count(0)} {bounces}"
+            if line.startswith("SHOT ") and line.split()[1:3] == [str(t+2), str(k)] and t+2 in additions:
+                line = insert(t+2, k, 0)
+            if line.startswith("COUNT "):
+                _, at, count = line.split()
+                if int(at) in additions and int(at) != t+2:
+                    edited.append(insert(at, k, additions[int(at)]))
+                    line = f"COUNT {at} {int(count)+1}"
+            edited.append(line)
+        try:
+            measure(edited, 1, 0)
+        except ValueError as exc:
+            if not str(exc).startswith(reason):
+                raise
+            print("planted termination:", exc)
+        else:
+            raise ValueError(f"accepted {reason}")
 
 
 def limit(error):
@@ -400,7 +458,7 @@ def hidden(lines):
             raise ValueError(f"invalid disabled view at {t}")
 
 
-def turn_sheet(sweep, show=False):
+def turn_sheet(sweep, rate=1, tilt=120, show=False):
     if [line for line in sweep if line.startswith("TOTAL ")] != ["TOTAL 0 0"]:
         raise ValueError("unexpected shot in turn sheet")
     rows = [list(map(int, line.split()[1:])) for line in sweep if line.startswith("VIEW ")]
@@ -409,29 +467,48 @@ def turn_sheet(sweep, show=False):
         if [row[0] for row in records] != list(range(1349, FRAMES+1)):
             raise ValueError(f"missing or unordered turn {name}")
     previous = None
-    peak = 0
+    peak = (0, 0)
+    back = []
+    changes = []
     sides = []
-    for t in range(1405, 1436):
+    for t in range(1351, 1497):
         _, hit, x, y, z = hits[t-1349]
         _, count, u, v, *view = rows[t-1349]
         if hit != 1 or count != 4 or len(view) != 16:
             raise ValueError(f"missing corner hit or mark at {t}")
         dx, dy = (u-previous[0], v-previous[1]) if previous else (0, 0)
-        previous = u, v
-        peak = max(peak, math.hypot(dx, dy))
+        surface = "left" if x == 2576 else "right" if x == 3056 else "floor" if y == -16 else "far"
+        if previous and previous[2] != surface:
+            changes.append((t, surface, dx, dy))
+        else:
+            peak = max(peak, (math.hypot(dx, dy), t))
+        previous = u, v, surface
+        if dx > 0 or dy < 0:
+            back.append((t, dx, dy))
+            if (rate, tilt, t) == (1, -40, 1443):
+                raise ValueError("reversed turn at 1443")
         if show:
-            print("TURN", t, "hit", x, y, z, "mark", u, v, "move", dx, dy)
-        sides.append((t, x, z, dx, dy))
+            print("TURN", rate, tilt, t, "hit", x, y, z, "mark", u, v, "move", dx, dy, surface)
+        if 1405 <= t <= 1435:
+            sides.append((t, x, z, dx, dy))
     if show:
-        print("largest move", peak)
-    # Stage 0, no recoil. The far contact is near z -7215. After the
+        print("sheet", rate, tilt, "largest move", peak, "changes", changes, "back", back)
+    if peak[0] > (math.sqrt(2) if not rate else 4):
+        raise ValueError(f"jump on one surface {peak}")
+    # A one-pixel component can cross a raster boundary even at rest.
+    for t, dx, dy in back:
+        if dx > 1 or dy < -1:
+            raise ValueError(f"large reverse component at {t}")
+    if (rate, tilt) != (1, 120):
+        return
+    # Stage 0, no recoil. The far contact is near z -7200. After the
     # corner the blocked points follow x 2576 toward the camera.
     side = False
     for t, x, z, dx, dy in sides:
-        if -7220 <= z <= -7200:
+        if -7220 <= z <= -7190 and x != 2576:
             if side:
                 raise ValueError(f"returned to far wall at {t}")
-        elif 2540 <= x <= 2590 and z >= -7150:
+        elif x == 2576 and z >= -7200:
             if t == 1405:
                 raise ValueError("missing far wall")
             side = True
@@ -443,8 +520,7 @@ def turn_sheet(sweep, show=False):
     for (_, _, last_z, _, _), (t, _, z, dx, dy) in zip(sides, sides[1:]):
         if dx > 0 or dy < 0:
             raise ValueError(f"reversed turn at {t}")
-        # Half a buster stride separates rounding from a new depth.
-        if (dx or dy) and z - last_z < 50:
+        if (dx or dy) and z == last_z:
             raise ValueError(f"mark moved at steady depth at {t}")
 
 
@@ -490,12 +566,37 @@ def trial(slot, offset, tilt, turn=0):
     else:
         raise ValueError("missed state change")
     if slot == 1 and tilt == 120:
-        sweep = replay(slot, True, offset, tilt, fire=False)
-        chain(sweep, offset)
-        turn_sheet(sweep, show=True)
+        for pitch in (-40, 120):
+            for rate in (0, -4, 4, -1, 1):
+                sweep = replay(slot, True, offset, pitch, fire=False, rate=rate)
+                chain(sweep, offset)
+                turn_sheet(sweep, rate, pitch, show=True)
+                if (rate, pitch) in ((1, -40), (0, 120)):
+                    mark = "152 133" if rate else "154 60"
+                    bad = [f"VIEW 1443 4 {mark} " + line.split(" ", 5)[5]
+                           if line.startswith("VIEW 1443 ") else line for line in sweep]
+                    try:
+                        turn_sheet(bad, rate, pitch)
+                    except ValueError as exc:
+                        print("planted sheet:", exc)
+                    else:
+                        raise ValueError("accepted hop at 1443")
+        for bad_mark in ("156 58", "154 56"):
+            bad = ["VIEW 1411 4 " + bad_mark + " " + line.split(" ", 5)[5]
+                   if line.startswith("VIEW 1411 ") else line for line in sweep]
+            try:
+                turn_sheet(bad)
+            except ValueError as exc:
+                if str(exc) != "large reverse component at 1411":
+                    raise
+                print("planted reversal:", exc)
+            else:
+                raise ValueError("accepted two-pixel reversal")
         for bad in (on, ["VIEW 1411 4 0 0 " + line.split(" ", 5)[5]
                          if line.startswith("VIEW 1411 ") else line for line in sweep],
-                    [line.rsplit(" ", 1)[0] + " -7215" if line.startswith("HIT ") else line for line in sweep],
+                    ["HIT 1411 1 2586 -368 -7189" if line.startswith("HIT 1411 ") else line for line in sweep],
+                    ["HIT 1415 1 2576 -366 -7201" if line.startswith("HIT 1415 ") else line for line in sweep],
+                    ["HIT " + line.split()[1] + " 1 2600 -368 -7215" if line.startswith("HIT ") else line for line in sweep],
                     ["VIEW 1411 4 154 59 " + line.split(" ", 5)[5]
                      if line.startswith("VIEW 1411 ") else line for line in sweep],
                     ["HIT 1420 1 2574 -351 -7215" if line.startswith("HIT 1420 ") else line for line in sweep],
@@ -512,8 +613,11 @@ def trial(slot, offset, tilt, turn=0):
                 raise ValueError("accepted invalid turn sheet")
     limit(result[0])
     check_map_fault(result[1])
+    survivor(on, slot, stage, result[0])
     spawn = next(line.split() for line in on if line.startswith("SHOT ") and line.split()[3] == "0")
     t, k = map(int, spawn[1:3])
+    if slot == 1 and not offset and tilt == -40:
+        termination_faults(on, t, k)
     try:
         measure(on, slot, 0 if stage else 14)
     except ValueError as exc:

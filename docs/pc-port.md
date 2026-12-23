@@ -1065,11 +1065,28 @@ aims, standing or walking. **Off by default.** Until the option table holds its 
   mark. Steering after launch and bounces are outside this prediction.
   At a corner the sight takes the current surface each pass. A change in depth
   can shift its projection because the muzzle is offset from the camera.
-  In the stage 0 turn without firing (tilt +120, passes 1405–1435), the
-  largest one-pass move was 2.24 PS1 pixels (one left and two down) as the
-  hit switched walls. Two more advances along the side wall each moved the
-  mark two pixels down. The mark never reversed or moved between depth
-  changes. There is no smoothing that would delay the indicated hit.
+  For an ordinary blocked stride after launch the sight makes seven binary
+  subdivisions between the last free and first blocked positions. It takes
+  the blocked end of the final interval. A wrap, a blocked muzzle or an
+  already corrected bounce has no such interval. There is no time smoothing.
+
+  Stage 0, buster without firing, passes 1351–1496 inclusive. Each cell gives
+  the largest one-pass move on one surface in PS1 pixels and the number of
+  passes with a rightward or upward component (the original turn test).
+  Zero counts of mouse motion means 146 passes standing still.
+
+  | Tilt | −4 counts | −1 count | Still | +1 count | +4 counts |
+  |---|---|---|---|---|---|
+  | −40 | 1.414 / 26 | 1.414 / 28 | 1.414 / 12 | 1.414 / 26 | 1.414 / 21 |
+  | +120 | 1.414 / 15 | 1 / 8 | 1 / 2 | 1.414 / 11 | 2.236 / 12 |
+
+  The surface changes moved the mark at most one pixel (+120, +1 at 1415).
+  At −40, +1 the mark stays at (151,135) across 1442–1443. It moves one
+  right at 1444. Small reversals remain as the animated muzzle changes the
+  contact and the projection rounds to pixels, even at rest. No rightward
+  or upward component exceeded one pixel. The largest move at +120, +4
+  was one left and two down at 1415, both hits on x = 2576. See the
+  `TURN` lines from `tools/pc/crosshair.py` for each hit and screen delta.
   Actions without a free shot (4, 7, 12) use the buster sight.
 
   Launch and flight rules from `src/main/weapon_attacks.c` and the numbered

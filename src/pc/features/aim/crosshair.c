@@ -109,6 +109,24 @@ static int endpoint(int slot, SVECTOR angles, double world[3]) {
         hit = pc_targets_stop(pos, point, previous);
         if (hit) break;
         hit = Map_probe_move_blocked((u8 *)point, (u8 *)previous, box, 0x10);
+        /* A blocked launch or world wrap has no free segment to search.
+         * Keep Shl05's corrected bounce above. For ordinary map stops
+         * bisect the original stride so short axes don't accumulate error. */
+        if (hit > 0 && n && point[1] - previous[1] < 32768 && previous[1] - point[1] < 32768) {
+            int lo = 0, hi = 128;
+            s16 sample[4] = {0};
+            while (hi - lo > 1) {
+                int mid = (lo + hi) / 2;
+                for (int i = 0; i < 3; ++i)
+                    sample[i] = previous[i] + (((point[i] - previous[i]) * mid + 64) >> 7);
+                if (Map_probe_move_blocked((u8 *)sample, (u8 *)previous, box, 0x10))
+                    hi = mid;
+                else
+                    lo = mid;
+            }
+            for (int i = 0; i < 3; ++i)
+                point[i] = previous[i] + (((point[i] - previous[i]) * hi + 64) >> 7);
+        }
         if (hit || n == steps) break;
         memcpy(previous, point, sizeof(point));
         velocity[1] = (s16)(velocity[1] + gravity);

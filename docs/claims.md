@@ -1039,6 +1039,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | crosshair | m7-crosshair20afix1 r1: src/pc/features/aim/crosshair.c tools/pc/crosshair.py tests/test_crosshair.py docs/pc-port.md | released |
 | crosshair-foes | m7-crosshairfoe20a r1: docs/claims.md (own row), src/pc/features/aim/targets.c, src/pc/features/aim/targets.h, src/pc/features/aim/crosshair.c, src/main/game_states.c (two PC_HOOK lines in Game_step_frame), include/pc_hooks.h, src/pc/runtime/hooks.c, src/pc/runtime/hooks.h, src/pc/game/pc_main.c, tools/pc/crosshair.py, tools/pc/crosshair_foes.py, docs/pc-port.md, local test: lane tip (orchestrator) | live |
 | crosshair | m7-crosshair20afix2 r1: tools/pc/crosshair.py docs/pc-port.md | released |
+| crosshair | m7-crosshair20afix3 r1: src/pc/features/aim/crosshair.c tools/pc/crosshair.py docs/pc-port.md | released |
 
 ## Coordination point: `game_80037534.c`
 
