@@ -1073,7 +1073,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | wait-out | m7-waitout20a r1: m7-waitout20a r1 (mml-m7-waitout20a-r1, 2026-12-23, BASE `116dfa498f`): `docs/claims.md` (own row), `config/servbot.yaml` (`review_rangelint_wait` and `review_lint_wait` only), `docs/lane-rules.md` (Reviewer rules Lean reviews), `docs/team.md` (Review range-lint batch), `tests/test_servbot_config.py`; local test: lane tip (orchestrator) | released |
 | lane4 | m7-cuttests20a r1: tests/test_commitgate.py, tests/test_checksummary.py, tests/test_lint_accepted_expansion.py, tests/test_redux_gpucap.py; local test: lane tip (orchestrator) | released |
 | doc-sweep | m7-docsweep20a r1: m7-docsweep20a r1 (mml-m7-docsweep20a-r1, 2026-12-23, BASE `61ab5c7572`; worktree `~/.cache/mml-tmp/docsweep/wt`, documents only): `docs/claims.md` (own row), `docs/design-2.0/glyphs.md`, `docs/design-2.0/save-timer.md`, `docs/lane-rules-naming.md`, `docs/hard/hard-m7-astrafar6.md`, `docs/hard/hard-m7-loopthresh1.md`, `docs/hard/hard-m7-f210ret1.md`, `docs/hard/hard-m7-fableswarm1.md` | released |
-| interp-pace | m7-interppace20a r1: src/pc/features/interp/pace.c src/pc/features/interp/pace.h tests/interp_pace.c tests/test_interp_pace.py docs/design-2.0/interpolation.md (N5 only), local test: lane tip (orchestrator) | live |
+| interp-pace | m7-interppace20a r1: src/pc/features/interp/pace.c src/pc/features/interp/pace.h tests/interp_pace.c tests/test_interp_pace.py docs/design-2.0/interpolation.md (N5 only), local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
