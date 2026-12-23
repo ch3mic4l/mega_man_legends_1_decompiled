@@ -146,7 +146,7 @@ def test_a_terminating_signal_to_the_wrapper_stops_the_program_and_its_descendan
         cleanup.append(pid)
         assert alive(pid)
         w.send_signal(sig)
-        out, err = w.communicate(timeout=30)
+        out, err = w.communicate(timeout=ready_clock.GUARD)
     finally:
         if w.poll() is None:
             w.kill()

@@ -1051,7 +1051,7 @@ def test_an_interrupted_runner_stops_the_whole_group_and_exits_128_plus_n(tmp_pa
         pids = [int(x) for x in ready.read_text().split()]
         assert len(pids) == 2 and all(alive(pid) for pid in pids)
         os.kill(runner.pid, sig)
-        out, err = runner.communicate(timeout=30)
+        out, err = runner.communicate(timeout=ready_clock.GUARD)
         assert runner.returncode == 128 + sig, (runner.returncode, out, err)
         assert f"interrupted by {signal.Signals(sig).name}" in err
         assert all(wait_dead(pid) for pid in pids)

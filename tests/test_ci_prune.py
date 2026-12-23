@@ -359,7 +359,7 @@ import sys
 import time
 if sys.argv[-1] == {str(other)!r}:
     os.kill({p.pid}, signal.SIGTERM)
-    deadline = time.monotonic() + 5
+    deadline = time.monotonic() + 120
     while time.monotonic() < deadline:
         try:
             state = Path('/proc/{p.pid}/stat').read_text().rsplit(') ', 1)[1].split()[0]

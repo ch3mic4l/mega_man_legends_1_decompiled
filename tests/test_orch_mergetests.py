@@ -655,7 +655,7 @@ def test_mml_temp_same_group_does_not_forward_a_second_sigint(tmp_path):
                          stdout=subprocess.PIPE, text=True, env=env, start_new_session=True)
     assert wait_up(p) == "up"
     os.killpg(p.pid, __import__("signal").SIGINT)
-    assert p.wait(timeout=30) == 130 and marks.read_text() == "1"
+    assert p.wait(timeout=ready_clock.GUARD) == 130 and marks.read_text() == "1"
 
 
 # --- m7-sigintflake1fix1 (r1 review P2 #2): a traceback is chosen by the whole node id, file included -------------------------------
@@ -909,7 +909,7 @@ def test_the_group_wait_skips_a_zombie_but_waits_for_a_live_member(tmp_path, mon
     for mode, alive in (("leave", False), ("stay", True)):
         pidf = tmp_path / f"m-{mode}"
         p = subprocess.Popen([sys.executable, str(tmp_path / "z.py"), str(pidf), mode], start_new_session=True)
-        p.wait(timeout=30)
+        p.wait(timeout=ready_clock.GUARD)
         m, z = map(int, pidf.read_text().split())
         try:
             def settled(members):                   # Z a zombie member; M a live member only when it stayed

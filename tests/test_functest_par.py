@@ -4,6 +4,7 @@ fixes of m7-functest-par r1 (a pass needs exactly one PASS line naming one funct
 no group left behind, no child untracked, the times file confined to build/)."""
 import contextlib
 import importlib.util
+import io
 import json
 import os
 import stat
@@ -689,16 +690,33 @@ def slots(tmp_path, monkeypatch):
         p.wait()
 
 
+class Says(io.StringIO):
+    """The runner's messages; `then()` is called once, when WORDS have been said."""
+
+    def __init__(self, words, then):
+        super().__init__()
+        self.words, self.then = words, then
+
+    def write(self, text):
+        n = super().write(text)
+        if self.then and self.words in self.getvalue():
+            then, self.then = self.then, None
+            then()
+        return n
+
+
 def test_a_second_run_waits_for_the_slot_and_its_timeout_starts_after(tmp_path, capsys, slots, monkeypatch):
     holder = slots(600)
     exe = make_fake(tmp_path, ["a"])
-    real, t0 = localslot.hold, []
+    real, t0, said = localslot.hold, [], []
 
     @contextlib.contextmanager
-    def hold(*a, **k):                                             # the holder goes 5 s after the run has come to the slot, however late that is
-        t0.append(time.monotonic())
-        threading.Timer(5, holder.kill).start()
-        with real(*a, **k) as slot:
+    def hold(*a, **k):                                             # the holder goes 5 s after the run has found the slot taken, however late that is
+        def waiting():
+            t0.append(time.monotonic())
+            threading.Timer(5, holder.kill).start()
+        said.append(Says("waiting for a local test slot", waiting))
+        with real(*a, **dict(k, out=said[0])) as slot:
             holder.wait()                                          # a dying process frees its lock first: the clock stands still before the run goes on
             yield slot
     monkeypatch.setattr(fp.localslot, "hold", hold)
@@ -707,8 +725,8 @@ def test_a_second_run_waits_for_the_slot_and_its_timeout_starts_after(tmp_path, 
     code, out, err = run_main(tmp_path, exe, "--timeout", "4", "--deadline", "4", capsys=capsys)
     assert time.monotonic() - t0[0] >= 5                         # it waited 5 s for the holder (more than either cap) ...
     assert code == 0 and out.splitlines()[-1] == "pc-functest: PASS (10 checks, 1 function(s))"     # ... and neither clock counted the wait
-    assert f"functest_par: waiting for a local test slot (1 in use: {holder.pid} in " in err
-    assert "got local test slot 0 after" in err
+    assert f"functest_par: waiting for a local test slot (1 in use: {holder.pid} in " in said[0].getvalue()
+    assert "got local test slot 0 after" in said[0].getvalue()
 
 
 def test_a_killed_holder_frees_its_slot(tmp_path, capsys, slots):
@@ -756,16 +774,20 @@ def test_no_gate_with_zero_slots(tmp_path, slots, monkeypatch, capsys):
     holder.kill()
 
 
-def test_the_wait_reminds_and_a_signal_cancels_it(tmp_path, slots, capsys):
+def test_the_wait_reminds_and_a_signal_cancels_it(tmp_path, slots):
     slots(600)
     exe = make_fake(tmp_path, ["a"])
     sup = fp.Supervisor()
     with sup:
-        threading.Timer(1.3, lambda: setattr(sup, "signum", 15)).start()
-        code, line = fp.run(sup, ["a"], exe, 1, 5, 0, False, tmp_path / "build" / "t.json", remind=0.5)
-    err = capsys.readouterr().err
+        says = Says("still waiting for a local test slot after", lambda: setattr(sup, "signum", 15))       # the signal comes after the reminder
+        guard = threading.Timer(ready_clock.GUARD, lambda: setattr(sup, "signum", 15))
+        guard.start()
+        try:
+            code, line = fp.run(sup, ["a"], exe, 1, 5, 0, False, tmp_path / "build" / "t.json", remind=0.5, err=says)
+        finally:
+            guard.cancel()
     assert (code, line) == (130, None)
-    assert "still waiting for a local test slot after" in err
+    assert says.then is None, "no reminder: " + says.getvalue()
 
 
 def test_under_pytest_without_a_slot_folder_the_gate_is_off(monkeypatch):

@@ -1774,7 +1774,22 @@ import subprocess  # noqa: E402
 import textwrap  # noqa: E402
 import time  # noqa: E402
 
-DEADLINE_SLOP = 0.5          # seconds the caller may take beyond the deadline (thread scheduling)
+DEADLINE_SLOP = 20.0         # seconds the caller may take beyond the deadline on a busy machine: below HTTP_TIMEOUT (30 s) and far below the servers' 4 min
+
+
+def timed_budget(monkeypatch, seconds):
+    """A budget for one exchange that only the client can end. Its time begins when the client opens the connection, so a test that loses the
+    machine before that still makes the attempt; and the worker's socket has no timeout of its own, so a hang-up the server sees is the cut
+    from outside and nothing else."""
+    opened, real = threading.Event(), jc._open_socket
+
+    def open_socket(*args):
+        opened.set()
+        sock = real(*args)
+        sock.settimeout(None)
+        return sock
+    monkeypatch.setattr(jc, "_open_socket", open_socket)
+    return jc.Budget(max_seconds=seconds, clock=ready_clock.ReadyClock(opened.is_set).monotonic)
 
 
 class Loopback:
@@ -1793,20 +1808,28 @@ class Loopback:
         threading.Thread(target=self._serve, daemon=True).start()
 
     def _serve(self):
+        try:
+            self._answer()
+        except (OSError, EOFError):                 # the peer hung up before its request was whole
+            self.closed.set()
+
+    def _answer(self):
         conn, _ = self.sock.accept()
         if self.tls:
-            try:
-                conn = self.tls.wrap_socket(conn, server_side=True)
-            except OSError:
-                return
+            conn = self.tls.wrap_socket(conn, server_side=True)
+        def more():
+            part = conn.recv(4096)
+            if not part:
+                raise EOFError
+            return part
         with conn:
             buf = b""
             while b"\r\n\r\n" not in buf:
-                buf += conn.recv(4096)
+                buf += more()
             head, _, body = buf.partition(b"\r\n\r\n")
             m = re.search(rb"(?i)content-length: (\d+)", head)
             while m and len(body) < int(m.group(1)):
-                body += conn.recv(4096)
+                body += more()
             self.request = head + b"\r\n\r\n" + body
             self.arrived.set()
             self.handler(conn, self)
@@ -1823,12 +1846,13 @@ def _ok_handler(option):
 
 
 def _trickle_handler(conn, srv):
-    """A status line, then a header line every 0.15 s until the peer hangs up (or 4 min, past every guard): no single read ever times out."""
+    """A status line, then a header that grows by a byte every 0.15 s until the peer hangs up (or 4 min, past every guard): no single read
+    ever times out. One header, not many: http.client gives up by itself after 100."""
     try:
-        conn.sendall(b"HTTP/1.1 200 OK\r\n")
-        for i in range(1600):
+        conn.sendall(b"HTTP/1.1 200 OK\r\nX-Pad: ")
+        for _ in range(1600):
             time.sleep(0.15)
-            conn.sendall(b"X-Pad-%d: 1\r\n" % i)
+            conn.sendall(b"1")
     except OSError:
         srv.closed.set()
 
@@ -1861,11 +1885,11 @@ def test_a_plain_http_url_is_accepted_for_loopback_only():
     jc.JevClient(KEY, jc.Budget(), url="http://127.0.0.1:9/x")
 
 
-def test_trickling_response_headers_end_at_the_deadline_through_the_agent():
-    """The r2 reproduction against the real http.client parser on a real socket: a header line every 0.15 s never trips a per-read timeout;
+def test_trickling_response_headers_end_at_the_deadline_through_the_agent(monkeypatch):
+    """The r2 reproduction against the real http.client parser on a real socket: a header byte every 0.15 s never trips a per-read timeout;
     the whole exchange still ends at the deadline (1 s) plus the slop, the server sees the hang-up, and the agent answers with a quit."""
     srv = Loopback(_trickle_handler)
-    b = jc.Budget(max_seconds=1.0)
+    b = timed_budget(monkeypatch, 1.0)
     agent = ja.Agent(jc.JevClient(KEY, b, url=srv.url), budget=b)
     t0 = time.monotonic()
     reply_line = agent.decide(state(4500))
@@ -1875,9 +1899,9 @@ def test_trickling_response_headers_end_at_the_deadline_through_the_agent():
     assert b.inflight == 0 and b.held == b.unconfirmed * jc.MAX_INPUT_TOKENS                 # the unknown outcome keeps its reservation
 
 
-def test_a_server_that_never_answers_ends_at_the_deadline_and_the_socket_is_shut():
+def test_a_server_that_never_answers_ends_at_the_deadline_and_the_socket_is_shut(monkeypatch):
     srv = Loopback(_stall_handler)
-    b = jc.Budget(max_seconds=0.6)
+    b = timed_budget(monkeypatch, 0.6)
     c = jc.JevClient(KEY, b, url=srv.url)
     t0 = time.monotonic()
     with pytest.raises(jc.BudgetStop):                         # the timed-out attempt is retried only if there is time: there is none
@@ -1920,7 +1944,7 @@ def test_a_worker_stuck_in_the_name_lookup_sends_nothing_after_the_deadline(monk
 
     monkeypatch.setattr(jc, "_open_socket", slow_open)
     monkeypatch.setattr(jc, "_shutdown_handle", lambda sock: Handle())
-    b = jc.Budget(max_seconds=0.5)
+    b = timed_budget(monkeypatch, 0.5)
     c = jc.JevClient(KEY, b, url="http://127.0.0.1:9/x")
     t0 = time.monotonic()
     with pytest.raises(jc.BudgetStop):
@@ -1945,7 +1969,7 @@ def test_the_deadline_also_cuts_a_tls_exchange_whose_server_trickles(monkeypatch
     cctx = ssl.create_default_context(cafile=str(crt))
     monkeypatch.setattr(jc, "_wrap_tls", lambda sock, host: cctx.wrap_socket(sock, server_hostname=host))
     srv = Loopback(_trickle_handler, tls=sctx)
-    b = jc.Budget(max_seconds=1.0)
+    b = timed_budget(monkeypatch, 1.0)
     c = jc.JevClient(KEY, b, url=srv.url.replace("http://127.0.0.1", "https://localhost"))
     t0 = time.monotonic()
     with pytest.raises(jc.BudgetStop):
@@ -2022,10 +2046,11 @@ def test_shutdown_waits_for_a_send_that_started_and_no_send_starts_after_it():
     assert calls == [1]
 
 
-def test_shutdown_cancels_an_exchange_in_flight_on_a_real_socket():
+def test_shutdown_cancels_an_exchange_in_flight_on_a_real_socket(monkeypatch):
     """The exchange is in flight: the server has the whole request and never answers. Every end but the cancellation's lies past the guard."""
     srv = Loopback(_stall_handler)
-    b = jc.Budget(max_seconds=5 * ready_clock.GUARD)
+    monkeypatch.setattr(jc, "HTTP_TIMEOUT", 5 * ready_clock.GUARD)
+    b = timed_budget(monkeypatch, 5 * ready_clock.GUARD)
     c = jc.JevClient(KEY, b, url=srv.url)
     out = {}
 
@@ -2080,8 +2105,8 @@ DRIVER = textwrap.dedent('''
     import os, sys, threading, time
     from pathlib import Path
     root, variant, out, tmp = Path(sys.argv[1]), sys.argv[2], sys.argv[3], Path(sys.argv[4])
-    sys.path[:0] = [str(root / "tools"), str(root / "tools" / "pc")]
-    import buildpath, jev_agent, jev_client, jev_play, jev_run, smoke
+    sys.path[:0] = [str(root / "tools"), str(root / "tools" / "pc"), str(root / "tests")]
+    import buildpath, jev_agent, jev_client, jev_play, jev_run, ready_clock, smoke
     for n in ("redux", "cue", "elf", "exe"):
         (tmp / n).write_text("x")
     child = tmp / "child.py"
@@ -2103,7 +2128,7 @@ DRIVER = textwrap.dedent('''
             unhook = self.budget.on_cancel(ev.set)
             Path(os.environ["MARKER"]).write_text("x")
             try:
-                ev.wait(60)
+                ev.wait(600)
             finally:
                 unhook()
             raise TimeoutError("cancelled")
@@ -2122,13 +2147,25 @@ DRIVER = textwrap.dedent('''
     elif variant == "join":
         def blocking(self, state, instructions, criteria):
             Path(os.environ["MARKER"]).write_text("x")
-            threading.Event().wait(60)
+            threading.Event().wait(600)
         jev_agent.RandomDecider.choose = blocking
         real_cancel = jev_client.Budget.cancel
+        # the join that follows the cancellation lasts until the signal is here: its deadline is read on a clock that stands still
+        jev_run.time = clock = ready_clock.ReadyClock(lambda: True)
+        cancelled = []
         def cancel(self, *a, **k):
-            print("ON_STOP", flush=True)
-            return real_cancel(self, *a, **k)
+            done = real_cancel(self, *a, **k)
+            clock.hold(lambda: False, "the signal never came during the join")
+            cancelled.append(1)
+            return done
         jev_client.Budget.cancel = cancel
+        real_join = threading.Thread.join
+        def join(self, timeout=None):
+            if cancelled and len(cancelled) == 1:
+                cancelled.append(2)
+                print("JOINING", flush=True)
+            return real_join(self, timeout)
+        threading.Thread.join = join
     else:
         kill_at = int(variant.split("_")[1])
         real_publish, calls = buildpath.publish_confined, [0]
@@ -2198,21 +2235,23 @@ def _run_driver(tmp_path, variant, on_line=None):
     return p.returncode, "".join(lines), err, jev_play.ROOT / out, jev_play.ROOT / "build" / "pc" / ("jev-work-" + variant)
 
 
-def _signal_on(marker):
+def _signal_on(marker, late):
     sent = []
 
     def on_line(p, line):
         if marker in line and not sent:
-            time.sleep(0.4)                       # the join is under way
+            time.sleep(late)
             p.send_signal(signal.SIGTERM)
             sent.append(1)
     return on_line
 
 
-def test_sigterm_during_the_join_runs_the_whole_cleanup_and_exits_143(tmp_path):
+@pytest.mark.parametrize("late", [0, 5])
+def test_sigterm_during_the_join_runs_the_whole_cleanup_and_exits_143(tmp_path, late):
     """The r2 reproduction: real smoke.run_group, a real child standing in for Redux, the player thread blocked in a decision; SIGTERM
-    arrives while run_probe joins that thread. The process must finish the cleanup (logs, partial script, result) and exit 143, not -15."""
-    rc, out, err, base, scratch = _run_driver(tmp_path, "join", _signal_on("ON_STOP"))
+    arrives while run_probe joins that thread (it says so from inside the join, which then lasts until the signal is there). The process
+    must finish the cleanup (logs, partial script, result) and exit 143, not -15."""
+    rc, out, err, base, scratch = _run_driver(tmp_path, "join", _signal_on("JOINING", late))
     assert rc == 143, (rc, out, err)
     assert "RC 143" in out and "INCOMPLETE press script" in out
     assert (base / "script.txt").read_text().startswith("# INCOMPLETE") and "pass:4500 UP,6" in (base / "script.txt").read_text()

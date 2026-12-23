@@ -15,7 +15,7 @@ import ready_clock
 
 ROOT = Path(__file__).resolve().parents[1]
 ENTRY = ROOT / 'tools/mjs/game/entry.sh'
-LIMIT = 40   # seconds; a leftover below sleeps 300 s, so a hang cannot pass
+LIMIT = int(ready_clock.GUARD)   # seconds; a leftover below sleeps 300 s, so a hang cannot pass
 
 
 def alive(pid):
@@ -61,14 +61,14 @@ def kill_all(ps):
 ])
 def test_a_child_left_behind_does_not_keep_the_entry_alive(tmp_path, spawn):
     try:
-        res, wall, _ = run(tmp_path, f'{spawn}; sleep 0.5; echo command-done; exit 3')
+        res, wall, _ = run(tmp_path, f'{spawn}; until [ -s "$1/pid" ]; do sleep 0.05; done; echo command-done; exit 3')
         left = pids(tmp_path)
         assert res.returncode == 3, res.stderr
         assert wall < LIMIT
         assert 'command-done' in res.stdout and 'mjs-entry: exit=3' in res.stdout
         assert 'mjs-entry: left behind: pid=' in res.stderr, res.stderr
         assert 'mjs-entry: left-behind processes killed' in res.stderr, res.stderr
-        deadline = time.monotonic() + 5
+        deadline = time.monotonic() + ready_clock.GUARD
         while any(alive(p) for p in left) and time.monotonic() < deadline:
             time.sleep(0.1)
         assert not any(alive(p) for p in left), left

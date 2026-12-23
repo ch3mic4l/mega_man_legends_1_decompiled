@@ -151,7 +151,7 @@ def test_a_terminating_signal_stops_the_group_and_is_reported(tmp_path):
     try:
         child = wait_for(pidfile)
         os.kill(runner.pid, signal.SIGTERM)
-        assert runner.wait(timeout=30) == 128 + signal.SIGTERM
+        assert runner.wait(timeout=ready_clock.GUARD) == 128 + signal.SIGTERM
         assert gone(child)
     finally:
         try:

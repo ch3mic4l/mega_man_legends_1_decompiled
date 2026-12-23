@@ -1180,7 +1180,7 @@ def test_killing_the_wrapper_stops_the_permuter_and_its_workers(fake_permuter, t
 
 def run_guard(wrapper_pid, *cmd, seconds=0, grace=1, **kw):
     return subprocess.run([sys.executable, str(ROOT / "tools" / "permute_guard.py"), str(wrapper_pid), str(seconds),
-                           str(grace), "--", *cmd], start_new_session=True, timeout=30, **kw)
+                           str(grace), "--", *cmd], start_new_session=True, timeout=ready_clock.GUARD, **kw)
 
 
 def test_guard_starts_nothing_when_the_wrapper_is_already_gone(tmp_path):
@@ -1195,7 +1195,7 @@ def test_guard_runs_the_command_when_the_wrapper_is_its_parent(tmp_path):
     code = ("import os, subprocess, sys; sys.exit(subprocess.Popen([sys.executable, %r, str(os.getpid()), '0', '1', '--', "
             "sys.executable, '-c', %r], start_new_session=True).wait())"
             % (str(ROOT / "tools" / "permute_guard.py"), f"open({str(marker)!r}, 'w').write('x')"))
-    done = subprocess.run([sys.executable, "-c", code], timeout=30, capture_output=True, text=True)
+    done = subprocess.run([sys.executable, "-c", code], timeout=ready_clock.GUARD, capture_output=True, text=True)
     assert done.returncode == 0 and marker.read_text() == "x", done.stderr
 
 
@@ -1204,7 +1204,7 @@ def test_guard_refuses_to_signal_a_group_it_does_not_lead(tmp_path):
     # no new session: the guard shares this test process's group, so it must not signal it (nor start anything)
     done = subprocess.run([sys.executable, str(ROOT / "tools" / "permute_guard.py"), str(os.getpid()), "0", "1", "--",
                            sys.executable, "-c", f"open({str(marker)!r}, 'w').write('x')"],
-                          timeout=30, capture_output=True, text=True)
+                          timeout=ready_clock.GUARD, capture_output=True, text=True)
     assert done.returncode != 0 and "not a process group leader" in done.stderr and not marker.exists()
 
 

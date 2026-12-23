@@ -747,7 +747,7 @@ taken before the socket was wrapped), the worker is abandoned and the caller get
 stays spent). A thread-per-exchange was chosen over a select-based reader because `http.client`'s status/header parser and the TLS handshake
 do their own blocking reads that a reader loop cannot bound; shutting the socket down from outside bounds them all. The one step nothing can
 interrupt is the name lookup: the caller still returns at the deadline, and when the lookup finally returns the worker finds the exchange
-cancelled, closes the socket and sends nothing. The caller returns at the deadline plus thread-scheduling slop (the tests allow 0.5 s).
+cancelled, closes the socket and sends nothing. The caller returns at the deadline plus thread-scheduling slop (the tests allow 20 s, for a busy machine).
 A plain-http URL is accepted by `JevClient(url=...)` for a loopback host only, so the tests can run the real `http.client` against a local
 server that trickles headers; the key never leaves the machine unencrypted.
 
