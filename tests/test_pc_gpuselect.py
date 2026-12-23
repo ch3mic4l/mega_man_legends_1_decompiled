@@ -140,6 +140,16 @@ SWITCH_MUTANTS = {
     "feat-seen-called-judged": ("            s.feat_seen[feat] += (feats >> feat) & 1u;",
                                 "            s.feat_seen[feat] += (feats >> feat) & 1u;\n            s.feat_judged[feat] += (feats >> feat) & 1u;"),
     "feat-of-an-upload-not-judged": ("                    s.up_cmp_feats |= ", "                    s.up_cmp_feats |= 0u * "),
+    # m7-shadowscope20a: the commands a compared call holds (Row.held), and the ones that cannot draw (Row.nodraw)
+    "held-first-command-only": ("                s.rows[cmd][scope_of(cmd, env)].held += span_box(&a, &own) != 0;",
+                                "                s.rows[cmd][scope_of(cmd, env)].held += !found && span_box(&a, &own) != 0;"),
+    "held-without-a-pixel": ("                s.rows[cmd][scope_of(cmd, env)].held += span_box(&a, &own) != 0;",
+                             "                s.rows[cmd][scope_of(cmd, env)].held += (span_box(&a, &own) | 1) != 0;"),
+    "held-in-a-frame-not-compared": ("                s.rows[cmd][scope].nodraw += span_box(&a, &own) == 0;",
+                                     "                s.rows[cmd][scope].nodraw += span_box(&a, &own) == 0;\n"
+                                     "                s.rows[cmd][scope].held += !s.comparing;"),
+    "no-pixels-not-counted": ("                s.rows[cmd][scope].nodraw += span_box(&a, &own) == 0;",
+                              "                s.rows[cmd][scope].nodraw += 0u * (u32)span_box(&a, &own);"),
     "feat-of-a-later-command-left-out": ("            info->feats |= feats_of(words + i, n, env);",
                                          "            info->feats |= found ? 0u : feats_of(words + i, n, env);"),
     "feat-dithered-line-without-the-bit": ("    if (group == 2 && (env[0] & 0x200u) != 0) {", "    if (group == 2) {"),
@@ -544,6 +554,7 @@ FEATS_RUNS = {
     "line": {},
     "read": {FEATS[7]: READ_1},
     "two": {FEATS[1]: JUDGED_1},
+    "line-behind": {}, "line-outside": {},
     "not-compared": {FEATS[3]: "seen in 1 commands, none in a compared call (no verdict)",
                      FEATS[4]: "seen in 1 commands, none in a compared call (no verdict)"},
 }
@@ -575,7 +586,69 @@ def test_shadow_mode_names_the_semi_transparency_modes_the_mask_bit_dithered_lin
     p = run(program, "feats")
     assert vulkan_lines(p) == [], p.stderr
     assert feats_problems(p.stdout) == [], p.stdout
-    assert len([ln for ln in p.stdout.splitlines() if ln.startswith("gpuselect: feats ")]) == len(FEATS_RUNS) == 13
+    assert len([ln for ln in p.stdout.splitlines() if ln.startswith("gpuselect: feats ")]) == len(FEATS_RUNS) == 15
+
+
+# the line `lines` and the row of the line's class in the two runs whose line is not its call's first command (case_feats)
+LINE_RUNS = {
+    "line-behind": ("judged in 1 of 1 commands, in compared calls (0 of the calls charged to the kind)", " compared=0 ", " held=1 no_pixels=0"),
+    "line-outside": ("seen in 1 commands (1 with no pixel in the drawing area), none in a compared call (no verdict)", " compared=0 ",
+                     " held=0 no_pixels=1 (not compared: no verdict)"),
+}
+
+
+def line_problems(out):
+    problems = []
+    for name, (want, charged, end) in LINE_RUNS.items():
+        lines = reports(out, f"gpuselect: feats {name}")
+        got = [ln.removeprefix("gpu_select: shadow: lines: ") for ln in lines if ln.startswith("gpu_select: shadow: lines: ")]
+        if got != [want]:
+            problems.append(f"{name}: lines: {got}, expected {want!r}")
+        row = [ln for ln in lines if ln.startswith("gpu_select: class 40h line, flat: commands=1 ")]
+        if len(row) != 1 or charged not in row[0] or not row[0].endswith(end):
+            problems.append(f"{name}: row: {row}, expected one with {charged!r} ending {end!r}")
+    return problems
+
+
+@vulkan
+def test_a_line_behind_another_command_of_its_call_is_judged_and_one_without_a_pixel_is_not(program):
+    p = run(program, "feats")
+    assert line_problems(p.stdout) == [], p.stdout
+    # the first command's row holds its own command too: one call charged, one command held
+    behind = reports(p.stdout, "gpuselect: feats line-behind")
+    tri = [ln for ln in behind if ln.startswith("gpu_select: class 20h ")]
+    assert len(tri) == 1 and " compared=1 " in tri[0] and tri[0].endswith(" held=1 no_pixels=0"), behind
+    # an upload's row: held as often as compared
+    up = [ln for ln in reports(p.stdout, "gpuselect: feats mask-upload") if ln.startswith("gpu_select: class A0h upload: ")]
+    assert len(up) == 1 and re.search(r" compared=(\d+) .* held=\1 no_pixels=0$", up[0]), up
+    # a command met only in a frame that is not compared is held by no compared call
+    late = reports(p.stdout, "gpuselect: feats not-compared")
+    assert [ln for ln in late if ln.startswith("gpu_select: class 22h ") and ln.endswith(" held=0 no_pixels=0 (not compared: no verdict)")], late
+
+
+@vulkan
+@pytest.mark.parametrize("name,run_name", [
+    ("held-first-command-only", "line-behind"),         # the form before: a kind counted only at the head of a call
+    ("held-without-a-pixel", "line-outside"),
+    ("held-in-a-frame-not-compared", "line-behind"),    # held without the comparison: every run's lines would be judged
+    ("no-pixels-not-counted", "line-outside"),
+])
+def test_a_changed_rule_of_the_held_commands_is_found_in_its_own_run(switch_mutant, name, run_name):
+    p = run(switch_mutant(name), "feats", check=False)
+    problems = line_problems(p.stdout)
+    if name == "held-in-a-frame-not-compared":      # this one is found by the run whose line no compared frame held
+        late = reports(p.stdout, "gpuselect: feats not-compared")
+        assert not any(ln.startswith("gpu_select: class 22h ") and ln.endswith(" (not compared: no verdict)") for ln in late), late
+        return
+    assert any(pr.startswith(f"{run_name}: ") for pr in problems), problems
+
+
+@vulkan
+def test_the_first_far_pixels_of_a_class_are_printed_with_their_command(program):
+    p = run(program, "scope")
+    far = [ln for ln in p.stderr.splitlines() if ln.startswith("gpu_select: shadow: first far pixels of 2Ch (quad, flat, texture) under a texture window: ")]
+    assert far and all(re.search(r": frame \d+, [1-9]\d* far of \d+ differing in the box x=\d+ y=\d+ w=\d+ h=\d+, first at \(\d+, \d+\) "
+                                 r"original=0x[0-9A-F]{4} vulkan=0x[0-9A-F]{4}; .*; command: 2C[0-9A-F]{6}( [0-9A-F]{8}){8}$", ln) for ln in far), p.stderr
 
 
 @vulkan

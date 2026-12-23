@@ -61,7 +61,10 @@ static const char *const feat_name[FEAT_COUNT] = {
 
 typedef struct {
     u32 commands;       /* seen */
-    u32 compared;       /* calls of this class that were compared */
+    u32 compared;       /* compared calls charged to this class: the class of a call's first drawing command */
+    u32 held;           /* commands of this class in a compared call, whichever place they have in it, that can draw there */
+    u32 nodraw;         /* shadow mode: commands of this class with no pixel inside the drawing area (never held) */
+    int far_named;      /* its first far pixels were printed */
     u32 with_diff;
     u32 touched;        /* pixels the software GPU changed (the whole rectangle for a fill, an upload and a copy) */
     u32 differing;
@@ -1274,7 +1277,7 @@ static u32 judge(const Box *box, const u16 *before, const CallInfo *info, const 
  * during it, and nobody recording the software GPU's paint history (the hold). Otherwise it is counted as not judged: neither far
  * nor fine, and the report gives no verdict. The differing rectangle of the Vulkan VRAM is then set to the software result, so
  * that a difference is charged once. */
-static void compare(const Box *box, u32 cmd, int scope, const u16 *before, const CallInfo *info, u32 feats) {
+static int compare(const Box *box, u32 cmd, int scope, const u16 *before, const CallInfo *info, u32 feats) {
     const u16 *soft = gpu_soft_vram();
     Row *row = &s.rows[cmd][scope];
     u32 x, y, differing = 0, touched = 0, far = 0, unjudged = 0, step = 0;
@@ -1284,7 +1287,7 @@ static void compare(const Box *box, u32 cmd, int scope, const u16 *before, const
     int feat;
 
     if (!vkback_read(box->x, box->y, box->w, box->h, buf_a)) {
-        return;
+        return 0;
     }
     for (feat = 0; feat < FEAT_COUNT; feat++) {
         s.feat_judged[feat] += (feats >> feat) & 1u;
@@ -1315,12 +1318,33 @@ static void compare(const Box *box, u32 cmd, int scope, const u16 *before, const
     row->touched += touched;
     s.stats.calls_compared++;
     if (differing == 0) {
-        return;
+        return 1;
     }
     if (kind == KIND_GOURAUD || kind == KIND_TEXTURED) {
         if (before != NULL && info != NULL && info->draws == 1 && info->plain && info->n <= MAX_POLY_WORDS && s.call_patches == 0 &&
             s.soft_holds == 0) {
             far = judge(box, before, info, buf_a, differing);
+            if (far != 0 && !row->far_named) {      /* the class's first far pixels, with the command that drew them */
+                u32 i;
+
+                row->far_named = 1;
+                for (i = 0; i < differing && diff_near[i]; i++) {
+                }
+                if (i < differing) {
+                    u32 k = diff_at[i], w;
+
+                    fprintf(stderr, "gpu_select: shadow: first far pixels of %02Xh (%s)%s: frame %u, %u far of %u differing in the box "
+                            "x=%u y=%u w=%u h=%u, first at (%u, %u) original=0x%04X vulkan=0x%04X; drawing area %08X %08X offset %08X "
+                            "draw mode %08X window %08X; command:", cmd, class_name(cmd), scope_name[scope], s.stats.frames, far,
+                            differing, box->x, box->y, box->w, box->h, box->x + k % box->w, box->y + k / box->w,
+                            (unsigned)soft[(box->y + k / box->w) * VW + box->x + k % box->w], (unsigned)buf_a[k], info->env[2],
+                            info->env[3], info->env[4], info->env[0], info->env[1]);
+                    for (w = 0; w < info->n; w++) {
+                        fprintf(stderr, " %08X", info->words[w]);
+                    }
+                    fputc('\n', stderr);
+                }
+            }
         } else {
             unjudged = differing;
         }
@@ -1342,6 +1366,7 @@ static void compare(const Box *box, u32 cmd, int scope, const u16 *before, const
         memcpy(buf_a + y * box->w, soft + (box->y + y) * VW + box->x, box->w * sizeof(u16));
     }
     (void)vkback_write(box->x, box->y, box->w, box->h, buf_a);
+    return 1;
 }
 
 /* The whole Vulkan VRAM against the software VRAM, between two calls: whatever differs now was left by no compared call, and is
@@ -1409,9 +1434,13 @@ static int frame_end(void) {
 
 /* What the call draws, for shadow mode's comparison: the union of its drawing commands' boxes and the class of the first one, from
  * the environment `env0` and the upload `up0` the call meets. Changes nothing. Returns 0 when the call draws nothing that can be
- * compared now (an upload is compared in the call that completes its data: vk_feed, shadow_call). `info`: what judge needs. */
+ * compared now (an upload is compared in the call that completes its data: vk_feed, shadow_call). `info`: what judge needs.
+ * `book` 1 (the same walk again, when the call's box has been compared): every drawing command of the call with a pixel inside
+ * the drawing area is counted as held by a compared call, in its own row (Row.held). A call is charged to its first command's
+ * class, and the game sends lines behind other commands in one call: by `compared` alone the Cardon scene's 1040 lines had been
+ * `none in a compared call` although every one of their pixels was compared (m7-shadowscope20a). */
 static int call_span(const u32 *words, u32 count, const u32 *env0, const GpuSoftXfer *up0, Span *out, u32 *cmd_out, int *scope_out,
-                     CallInfo *info) {
+                     CallInfo *info, int book) {
     u32 env[6];
     u32 i = 0, left = up_left(up0);
     int found = 0;
@@ -1441,7 +1470,11 @@ static int call_span(const u32 *words, u32 count, const u32 *env0, const GpuSoft
             info->plain = 0;
         } else if (kind_of(cmd) != KIND_NONE) {
             Span a = command_span(words + i, n, env);
+            Box own;
 
+            if (book) {     /* the call was compared: each of its commands that can draw was in what was compared */
+                s.rows[cmd][scope_of(cmd, env)].held += span_box(&a, &own) != 0;
+            }
             span_add(out, &a);
             info->draws++;
             info->feats |= feats_of(words + i, n, env);
@@ -1538,6 +1571,12 @@ static u32 vk_feed(const u32 *words, u32 count, const GpuSoftXfer *up0, const u3
             s.stats.gap_dither += scope == SCOPE_DITHER;
             s.stats.gap_window += scope == SCOPE_WINDOW;
             s.stats.gap_lines += scope == SCOPE_LINES;
+            if (s.mode == GPU_SELECT_SHADOW && group != 5) {
+                Span a = command_span(words + i, n, env);
+                Box own;
+
+                s.rows[cmd][scope].nodraw += span_box(&a, &own) == 0;
+            }
         }
         for (feat = 0, feats = feats_of(words + i, n, env); feat < FEAT_COUNT; feat++) {
             s.feat_seen[feat] += (feats >> feat) & 1u;
@@ -1621,7 +1660,7 @@ static u32 shadow_call(const u32 *words, u32 count, int from_ot) {
     s.up_cmp = 0;
     s.up_cmp_feats = 0;
     memset(&info, 0, sizeof(info));
-    if (s.comparing && call_span(words, count, env, &up, &span, &cmd, &scope, &info) && span_box(&span, &box)) {
+    if (s.comparing && call_span(words, count, env, &up, &span, &cmd, &scope, &info, 0) && span_box(&span, &box)) {
         const u16 *soft = gpu_soft_vram();
         u32 group = cmd >> 5, y;
 
@@ -1642,10 +1681,15 @@ static u32 shadow_call(const u32 *words, u32 count, int from_ot) {
     s.soft_part = 0;
     (void)vk_feed(words, count, &up, env);
     if (s.up_cmp) {
-        compare(&s.up_cmp_box, 0xA0, SCOPE_IN, NULL, NULL, s.up_cmp_feats);
+        s.rows[0xA0][SCOPE_IN].held += compare(&s.up_cmp_box, 0xA0, SCOPE_IN, NULL, NULL, s.up_cmp_feats) != 0;
     }
-    if (have) {
-        compare(&box, cmd, scope, whole ? NULL : buf_b, &info, info.feats);
+    if (have && compare(&box, cmd, scope, whole ? NULL : buf_b, &info, info.feats)) {
+        CallInfo again;     /* the walk leaves `info` and the rest as they are: only the rows' `held` is written */
+        Span span2;
+        u32 cmd2 = 0;
+        int scope2 = SCOPE_IN;
+
+        (void)call_span(words, count, env, &up, &span2, &cmd2, &scope2, &again, 1);
     }
     if (s.comparing && s.stray_trace && vkback_error() == NULL) {
         stray_trace(words, count, from_ot);
@@ -1968,18 +2012,27 @@ static void report_kinds(FILE *out) {
     u32 cmd;
 
     for (kind = SCOPE_IN + 1; kind < SCOPE_COUNT; kind++) {
-        u32 commands = 0, compared = 0;
+        u32 commands = 0, compared = 0, held = 0, nodraw = 0;
+        char none[64];
 
         for (cmd = 0; cmd < 256; cmd++) {
             commands += s.rows[cmd][kind].commands;
             compared += s.rows[cmd][kind].compared;
+            held += s.rows[cmd][kind].held;
+            nodraw += s.rows[cmd][kind].nodraw;
+        }
+        none[0] = '\0';
+        if (nodraw != 0) {
+            snprintf(none, sizeof(none), " (%u with no pixel in the drawing area)", nodraw);
         }
         if (commands == 0) {
             fprintf(out, "gpu_select: shadow: %s: not seen (no verdict)\n", kind_name[kind]);
-        } else if (compared == 0) {
-            fprintf(out, "gpu_select: shadow: %s: seen in %u commands, none in a compared call (no verdict)\n", kind_name[kind], commands);
+        } else if (held == 0) {
+            fprintf(out, "gpu_select: shadow: %s: seen in %u commands%s, none in a compared call (no verdict)\n", kind_name[kind],
+                    commands, none);
         } else {
-            fprintf(out, "gpu_select: shadow: %s: judged in %u compared calls\n", kind_name[kind], compared);
+            fprintf(out, "gpu_select: shadow: %s: judged in %u of %u commands, in compared calls (%u of the calls charged to the kind)%s\n",
+                    kind_name[kind], held, commands, compared, none);
         }
     }
     for (kind = 0; kind < FEAT_COUNT; kind++) {
@@ -2033,10 +2086,12 @@ u32 gpu_select_report(FILE *out) {
             fprintf(out, "gpu_select: class %02Xh %s%s: commands=%u", cmd, class_name(cmd), scope_name[scope], r->commands);
             if (s.stats.frames_compared != 0) {
                 /* every kind is judged (compare, row_outside) */
-                fprintf(out, " compared=%u with_difference=%u touched=%u differing=%u permille=%.2f step=%u far=%u not_judged=%u%s",
+                /* `compared`: calls charged to the row; `held`: its commands in compared calls, whatever the call was charged to */
+                fprintf(out, " compared=%u with_difference=%u touched=%u differing=%u permille=%.2f step=%u far=%u not_judged=%u "
+                        "held=%u no_pixels=%u%s",
                         r->compared, r->with_diff, r->touched, r->differing, r->touched != 0 ? 1000.0 * r->differing / r->touched : 0.0,
-                        r->step, r->far, r->unjudged, row_outside(cmd, r) ? " OUTSIDE" : r->unjudged != 0 ? " NOT JUDGED" :
-                        r->compared == 0 ? " (not compared: no verdict)" : "");
+                        r->step, r->far, r->unjudged, r->held, r->nodraw, row_outside(cmd, r) ? " OUTSIDE" :
+                        r->unjudged != 0 ? " NOT JUDGED" : r->held == 0 ? " (not compared: no verdict)" : "");
                 in_cmds += r->compared;
                 in_diff += r->differing;
                 if (row_outside(cmd, r)) {

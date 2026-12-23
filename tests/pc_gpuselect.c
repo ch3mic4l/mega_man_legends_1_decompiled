@@ -39,7 +39,8 @@
  *   feats       (m7-shadowscope20a) the report's lines for what a row does not name: each of the four semi-transparency modes (by
  *               the draw mode, and by a textured polygon's own page), the mask bit set and checked (on a primitive and on an
  *               upload), a dithered line, a read (named, never compared), a feature of a call's second command, and a feature
- *               met only in a frame that is not compared (seen, no verdict)
+ *               met only in a frame that is not compared (seen, no verdict); a line behind another command of its call (held
+ *               by the compared call: judged) and a line with no pixel in the drawing area (seen, never judged)
  *   listener-soft, glyphs-soft
  *               (any build) the parts of the two cases above that need no Vulkan driver
  *   carry       the state crosses a change of mode: a textured polygon's own texture page and blend mode (set after the last
@@ -2463,6 +2464,11 @@ static void case_feats(void) {
     static const u32 rd[] = {3, 0xC0000000u, XY(0, 0), XY(2, 1), 0};
     /* two commands in one call: the row is the first one's, the feature is the second one's */
     static const u32 two[] = {7, CMD(0x20, 0x808080), XY(20, 20), XY(60, 20), XY(20, 60), CMD(0x62, 0x808080), XY(100, 20), XY(16, 16), 0};
+    /* a line behind a triangle in one call, as the game sends its lines (the Cardon scene): the call is charged to the triangle's
+     * row, and the line is held by a compared call all the same */
+    static const u32 behind[] = {7, CMD(0x20, 0x808080), XY(20, 20), XY(60, 20), XY(20, 60), CMD(0x40, 0x808080), XY(100, 20), XY(140, 45), 0};
+    /* a line with no pixel inside the drawing area behind a rectangle: its call is compared, and nothing of the line was */
+    static const u32 outside[] = {6, CMD(0x60, 0x808080), XY(100, 20), XY(16, 16), CMD(0x40, 0x808080), XY(-300, -300), XY(-200, -250), 0};
     int k;
 
     for (k = 0; k < 4; k++) {
@@ -2476,6 +2482,8 @@ static void case_feats(void) {
     feats_run("line", none_pre, 1, line, 0);        /* without the dither bit: no feature at all */
     feats_run("read", none_pre, 1, rd, 1);
     feats_run("two", semi_pre[1], 4, two, 0);
+    feats_run("line-behind", none_pre, 1, behind, 0);
+    feats_run("line-outside", none_pre, 1, outside, 0);
     /* met only in a frame that is not compared: seen, and no verdict */
     gpu_select_reset();
     to_mode(GPU_SELECT_SHADOW, 2);

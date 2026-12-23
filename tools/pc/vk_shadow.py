@@ -42,7 +42,7 @@ still get the same input, so the checks mean the same.
 `shadow_kinds:` (m7-shadowscope20a), an optional section of the moments file: for a group (a card's name, or `power-on`) the kinds
 of drawing its shadow run must have JUDGED, by the names of the class census (tools/pc/vk_classcensus.py: `dither-polygon`,
 `window-rectangle`, `line`, `copy`, `semi-2`, `mask-check`, ...; not `button-cell`, which the switch's report does not name). A kind is judged when the switch's report has a row of it with
-`compared=` above 0 (the kinds a row names) or its line `...: seen in N commands, judged in M compared calls` (the semi-transparency
+`held=` above 0 (the kinds a row names: commands of the row in compared calls, at whatever place in the call; a row without the figure is refused) or its line `...: seen in N commands, judged in M compared calls` (the semi-transparency
 modes, the mask bit, dithered lines). `read` is the one kind that is never compared (a read's answer is the original renderer's in
 shadow mode): it is required as seen and named. A required kind the run did not judge fails the run: a scene picked for a kind proves
 nothing about it when the kind did not come or came only outside the compared frames. A group of the section that no moment of the
@@ -144,6 +144,9 @@ def judge_switch(mode, lines):
 
 
 ROW_RE = re.compile(r"^gpu_select: class ([0-9A-F]{2})h (.*?): commands=(\d+) compared=(\d+) ")
+# a row's commands that lay in compared calls, at whatever place: `compared=` counts only the calls whose FIRST command is of the
+# row, and the game sends lines behind other commands (the Cardon scene: 1040 lines, compared=0, every one in a compared call)
+HELD_RE = re.compile(r" not_judged=\d+ held=(\d+) no_pixels=(\d+)(?: |$)")
 FEATURE_LINES = {"semi-0": "semi-transparency mode 0", "semi-1": "semi-transparency mode 1", "semi-2": "semi-transparency mode 2",
                  "semi-3": "semi-transparency mode 3", "mask-set": "mask bit set while drawing",
                  "mask-check": "mask bit checked while drawing", "dither-line": "dithered lines"}
@@ -178,13 +181,19 @@ def kind_judged(kind, lines):
     if kind in CENSUS_ONLY:
         return "the switch's report does not name this kind"
     codes, tail = ROW_KINDS[kind]
-    seen = 0
+    seen = nodraw = 0
     for ln in lines:
         m = ROW_RE.match(ln)
         if m and int(m.group(1), 16) in codes and (tail is None or m.group(2).endswith(tail)):
-            if int(m.group(4)) > 0:
+            held = HELD_RE.findall(ln)
+            if len(held) != 1:
+                return f"the row of {m.group(1)}h has no `held=` figure (a report of another form): {ln}"
+            if int(held[0][0]) > 0:
                 return None
             seen += int(m.group(3))
+            nodraw += int(held[0][1])
+    if seen and nodraw:
+        return f"seen in {seen} commands ({nodraw} with no pixel in the drawing area), none in a compared call"
     return f"seen in {seen} commands, none in a compared call" if seen else "not seen"
 
 

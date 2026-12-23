@@ -84,9 +84,9 @@ def test_a_missing_base_program_is_a_setup_error(tmp_path, capsys):
 
 # ---- m7-shadowscope20a: the kinds a scene is listed for ---------------------------------------------------------------------------
 
-def row(code, name, commands, compared):
+def row(code, name, commands, compared, held=None, no_pixels=0):
     return (f"gpu_select: class {code}h {name}: commands={commands} compared={compared} with_difference=0 touched=9 differing=0 "
-            "permille=0.00 step=0 far=0 not_judged=0")
+            f"permille=0.00 step=0 far=0 not_judged=0 held={compared if held is None else held} no_pixels={no_pixels}")
 
 
 # a shadow report written by hand: what each line makes judged is in JUDGED below
@@ -128,6 +128,22 @@ def test_a_kind_is_judged_only_by_a_compared_row_or_its_own_judged_line():
     assert vs.kind_judged("window-polygon", [row("64", "rectangle, texture under a texture window", 1, 1)]) == "not seen"
     assert vs.kind_judged("line", [row("48", "polyline, flat", 1, 1)]) == "not seen"
     assert vs.kind_judged("dither-polygon", [row("30", "triangle, Gouraud", 1, 1)]) == "not seen"
+
+
+def test_a_row_kind_is_judged_by_its_commands_in_compared_calls_not_by_the_calls_charged_to_it():
+    # the Cardon scene: every line behind another command of its call: no call charged to the row, every command held
+    assert vs.kind_judged("line", [row("52", "line, Gouraud, semi-transparent", 1040, 0, held=1040)]) is None
+    # the planted fault's side: calls charged to the row and none of its commands held does not judge it
+    assert vs.kind_judged("line", [row("52", "line, Gouraud, semi-transparent", 7, 5, held=0)]) == "seen in 7 commands, none in a compared call"
+    # commands that draw nothing are said
+    assert (vs.kind_judged("line", [row("40", "line, flat", 3, 0, held=0, no_pixels=3)])
+            == "seen in 3 commands (3 with no pixel in the drawing area), none in a compared call")
+    # a row without the figure (a report of the form before it), or with it twice: refused, never read as judged
+    old = row("40", "line, flat", 3, 3).split(" held=")[0]
+    assert vs.kind_judged("line", [old]).startswith("the row of 40h has no `held=` figure")
+    assert vs.kind_judged("line", [row("40", "line, flat", 3, 3) + " held=3 no_pixels=0"]).startswith("the row of 40h has no `held=`")
+    # the verdict's suffix behind the figure does not hide it
+    assert vs.kind_judged("line", [row("40", "line, flat", 3, 3) + " OUTSIDE"]) is None
 
 
 def scenes(tmp_path, section):
