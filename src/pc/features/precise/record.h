@@ -10,7 +10,7 @@ typedef struct {
     uint32_t transform[8];
     uint32_t screen;
     int16_t input[3];
-    uint32_t number, projection; /* one-based within one history pass, zero on overflow */
+    uint32_t number, projection; /* one-based within one history pass, zero on overflow and for a corner made from others */
 } PcVertex;
 
 void pc_precise_enable(int on);

@@ -981,9 +981,10 @@ static void case_events(GpuSelectMode mode) {
     GP0(0xE1000000u | 0x0400u | 0x011Fu);                       /* the corner's page, 15-bit */
     answers = 1;
     (void)gpu_select_gp0(up, 3 + 32 * 32);
-    CHECK(answers == 0 && cur->entries == 2 && framelist_entry(0, 1)->kind == FRAMELIST_UPLOAD && framelist_entry(0, 1)->pixels == 31 * 13);
+    CHECK(answers == 0);
     GP0(CMD(0x65, 0x808080), XY(100, 20), 0, XY(60, 30));
     same_again(0, "a picture over a complete upload");
+    CHECK(cur->entries == 3 && framelist_entry(0, 1)->kind == FRAMELIST_UPLOAD && framelist_entry(0, 1)->pixels == 31 * 13);
     answers = 1;
     GP0(CMD(0x02, 0x4080C0), XY(960, 256), XY(16, 24));
     CHECK(answers == 0);

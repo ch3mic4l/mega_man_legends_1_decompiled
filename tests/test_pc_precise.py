@@ -54,7 +54,7 @@ MUTANTS = {
     "the ids are not put into the kept entry": (
         SELECT, "                memcpy(e->record, record, sizeof(record));", "                (void)e;", ("kept", "shadow"), True),
     "with the lookup on the original renderer's sink stays the software GPU's own (nobody is told)": (
-        SELECT, "    if (s.mode == GPU_SELECT_SOFT && s.watch_fn == NULL) {", "    if (s.mode == GPU_SELECT_SOFT) {", ("classes",), False),
+        SELECT, "    } else if (s.mode == GPU_SELECT_SOFT && s.watch_fn == NULL) {", "    } else if (s.mode == GPU_SELECT_SOFT) {", ("classes",), False),
     "a corner asked for one word off": (
         LOOKUP, "            if (pc_precise_lookup(source + at, words[at], &found[i])) {",
         "            if (pc_precise_lookup(source + at + (i == 3), words[at], &found[i])) {", ("classes",), False),

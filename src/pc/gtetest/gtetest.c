@@ -13,6 +13,7 @@
 #include "gte_state.h"
 #include "runtime.h"
 #if __has_include("../features/precise/record.h")
+#include "../features/interp/history.h"
 #include "../features/precise/record.h"
 #include "pc_hooks.h"
 #include <time.h>
@@ -1480,30 +1481,35 @@ static void test_packet_records(void) {
     PcVertex v = {0};
     uint32_t ctrl[32] = {0};
     uint32_t p[10] = {0}, c = 0x30001, saved[10];
-    int64_t view[3] = {0, 0, 4096 * 512};
+    int64_t view[3] = {0, 0, 4096 * 512}, input[3] = {5, 6, 7};
     int evaluated = 0;
     PC_HOOK(precise_copy, p + ++evaluated, p);
     PC_HOOK(precise_splice, p + ++evaluated);
     PC_HOOK(precise_reflect, p + ++evaluated, &c);
     EQ(evaluated, 0);
-    pc_precise_enable(1);
+    EQ(pc_history_enable(true), 1);     /* the record goes on with it; its samples number the projected corners */
+    pc_history_begin();
     /* Half-pixel inputs (-2.5,1.5), (4.5,5.5) and (1.5,3.5). */
     p[2] = 0x1fffd;
     p[4] = 0x10004;
     p[6] = 0x5fffd;
     p[8] = 0x50004;
     memcpy(saved, p, sizeof p);
-    pc_hook_precise_project(view, 32768, -5, 3, ctrl, p[2]);
-    pc_hook_precise_project(view, 32768, 9, 11, ctrl, p[8]);
-    pc_hook_precise_project(view, 32768, 3, 7, ctrl, c);
+    pc_hook_precise_project(view, 32768, -5, 3, ctrl, p[2], input, 0);
+    pc_hook_precise_project(view, 32768, 9, 11, ctrl, p[8], input, 0);
+    pc_hook_precise_project(view, 32768, 3, 7, ctrl, c, input, 0);
     pc_hook_precise_store(12, p + 2, p[2]);
     pc_hook_precise_store(13, p + 8, p[8]);
     pc_hook_precise_store(14, &c, c);
     PC_HOOK(precise_splice, p);
+    EQ(pc_precise_lookup(p + 2, p[2], &v), 1);
+    EQ(v.projection == 1 && v.number == 1 && v.input[0] == 5, 1);
     EQ(pc_precise_lookup(p + 4, p[4], &v), 1);
     EQ(v.x == 4.5 && v.y == 1.5 && v.view[2] == 512, 1);
+    EQ(v.projection | v.number | (unsigned)v.input[0], 0);
     EQ(pc_precise_lookup(p + 6, p[6], &v), 1);
     EQ(v.x == -2.5 && v.y == 5.5 && v.view[2] == 512, 1);
+    EQ(v.projection | v.number | (unsigned)v.input[0], 0);
     EQ(memcmp(saved, p, sizeof p), 0);
     p[4] = p[8];
     pc_hook_precise_store(13, p + 4, p[4]);
@@ -1512,12 +1518,14 @@ static void test_packet_records(void) {
     PC_HOOK(precise_reflect, p, &c);
     EQ(pc_precise_lookup(p + 6, p[6], &v), 1);
     EQ(v.x == -1.5 && v.y == 1.5 && v.view[2] == 512, 1);
+    EQ(v.projection | v.number | (unsigned)v.input[0], 0);
     EQ(pc_precise_lookup(p + 8, p[8], &v), 1);
     EQ(v.x == 5.5 && v.y == 5.5 && v.view[2] == 512, 1);
+    EQ(v.projection | v.number | (unsigned)v.input[0], 0);
     c++;
     PC_HOOK(precise_reflect, p, &c);
     EQ(pc_precise_lookup(p + 8, p[8], &v), 0);
-    pc_precise_enable(0);
+    pc_history_enable(false);
 }
 
 static void test_record(void) {
