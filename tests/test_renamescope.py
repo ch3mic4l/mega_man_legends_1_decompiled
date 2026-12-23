@@ -215,7 +215,7 @@ PLACES = {
     "comment": "/* a @ b */\n",
     "line comment": "// a @ b\n",
     "string": 'char *s = "a@b";\n',
-    "character": "int c = '@';\n",
+    "character": "int c = 'a@b';\n",       # not '@': `??` + `?` would make the quote's trigraph
     "directive": "#define M(x) x @\n",
     "include": "#include <a@b.h>\n",
     "first bytes": "@\n",
@@ -249,7 +249,7 @@ def test_a_trigraph_on_either_side_refuses_the_commit(lane, where, suffix):
     for text, refused in [(t, True) for t in TRIGRAPHS] + [("??x", False)]:
         mark = f"/* {text} */\n"
         lane.put({"src/t" + suffix: (mark if where != "new" else "") + "int old_name;\n"})
-        git(lane.tree, "commit", "-qm", "t")
+        git(lane.tree, "commit", "--allow-empty", "-qm", "t")          # the old side may be the last round's
         lane.put({"src/t" + suffix: (mark if where != "old" else "") + "int new_name;\n"})
         if refused:
             lane.refused("src/t" + suffix, "a trigraph")

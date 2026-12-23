@@ -151,14 +151,14 @@ def report_pair(tree, task):
 
 
 # tool: (the file it writes and the reader that finds it again, the bytes the uncut name has beside the task's)
-PAIRS = {"record": (record_pair, len("-make-check.txt")), "snapshot": (snapshot_pair, len("commitgate-.txt")),
-         "brief": (brief_pair, len("-task.md")), "report": (report_pair, len("-report.md"))}
+TASK_FILES = {"record": (record_pair, len("-make-check.txt")), "snapshot": (snapshot_pair, len("commitgate-.txt")),
+              "brief": (brief_pair, len("-task.md")), "report": (report_pair, len("-report.md"))}
 
 
-@pytest.mark.parametrize("tool", PAIRS)
+@pytest.mark.parametrize("tool", TASK_FILES)
 @pytest.mark.parametrize("n", [180, 254, 255, 256])
 def test_every_tool_reads_back_a_long_task_and_keeps_two_apart(tmp_path, tool, n):
-    pair, beside = PAIRS[tool]
+    pair, beside = TASK_FILES[tool]
     (tmp_path / ".team").mkdir()
     size = n - beside - len("1-r1")
     tasks = [filled("m7-long-", size, "x") + end + "-r1" for end in "12"]
@@ -173,7 +173,7 @@ def test_every_tool_reads_back_a_long_task_and_keeps_two_apart(tmp_path, tool, n
 
 @pytest.mark.parametrize("tool", ["brief", "report", "snapshot"])
 def test_a_task_that_fits_keeps_its_plain_name(tmp_path, tool):
-    pair, beside = PAIRS[tool]
+    pair, beside = TASK_FILES[tool]
     task = filled("m7-long-", 180 - beside - 3, "x") + "-r1"
     want = {"brief": f"{task}-task.md", "report": f"{task}-report.md", "snapshot": f"commitgate-{task}.txt"}[tool]
     assert len(want) == 180 and pair(tmp_path, task)[0].name == want
