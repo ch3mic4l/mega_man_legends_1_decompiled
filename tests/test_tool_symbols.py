@@ -54,6 +54,8 @@ DEFAULT_AUTO_ALLOWED = frozenset({
     "func_80070114", "func_80070634", "func_80070694", "func_80070974",
     "func_8010D9F8",
 })
+# Documented in tools/pc/redux_libsnd_fixtures.py:20 as not linked in this EXE (optional drop probe).
+REDUX_LIBSND_UNLINKED = frozenset({"SsSeqStop", "SsSeqPause", "SsSeqReplay"})
 
 
 def load_unit_symbols(config_dir: Path, unit: str) -> tuple[dict[str, int], dict[int, set[str]]]:
@@ -107,7 +109,9 @@ def collected_tool_symbols() -> list[tuple[str, str, str]]:
     add("tools/pc/redux_ramhash.py", "main", redux_ramhash.PROBE_SYMBOLS.values())
     add("tools/pc/redux_kernel.py", "main", (redux_kernel.INIT_GEOM, redux_kernel.MAIN_FN, *redux_kernel.NORETURN, *redux_kernel.EXTRA))
     add("tools/pc/redux_libsnd.py", "main", (*redux_libsnd.WATCHED, redux_libsnd.TICK_FN))
-    add("tools/pc/redux_libsnd_fixtures.py", "main", (*redux_libsnd_fixtures.REQUIRED, *redux_libsnd_fixtures.OPTIONAL))
+    add("tools/pc/redux_libsnd_fixtures.py", "main",
+        (*redux_libsnd_fixtures.REQUIRED,
+         *(s for s in redux_libsnd_fixtures.OPTIONAL if s not in REDUX_LIBSND_UNLINKED)))
     add("tools/pc/redux_libcd.py", "main", (redux_libcd.EXES["main"][2],))
     add("tools/pc/redux_libcd.py", "logo", (redux_libcd.EXES["logo"][2],))
     add("tools/pc/redux_libgpu.py", "main", (redux_libgpu.EXES["main"][2],))
@@ -211,6 +215,10 @@ def _make_elf32(sym_entries: list[tuple[str, int]], *, magic=b"\x7fELF\x01\x01",
 def test_all_tool_symbols_exist_in_tree():
     errors = check_symbol_entries(ROOT / "config", collected_tool_symbols())
     assert errors == [], "\n".join(errors)
+    # Documented unlinked optional symbols remain in OPTIONAL and absent from main's symbol files.
+    assert REDUX_LIBSND_UNLINKED <= set(redux_libsnd_fixtures.OPTIONAL)
+    main_by_name, _ = load_unit_symbols(ROOT / "config", "main")
+    assert REDUX_LIBSND_UNLINKED.isdisjoint(main_by_name)
 
 
 def test_all_stage_spawns_table_symbols_exist_in_tree():
