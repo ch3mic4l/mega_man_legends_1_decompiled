@@ -116,7 +116,8 @@ PLANTS = {
         return p;
     }
     p->part = part;
-""", """    p->where = 0;
+""", """    (void)part;
+    p->where = 0;
     p->part = 0;
     for (unsigned i = 0; i < index; ++i)
         if (list[i].epoch == epoch && list[i].owner == owner && list[i].generation == p->generation) p->part++;

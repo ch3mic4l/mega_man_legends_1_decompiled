@@ -133,14 +133,32 @@ def pc_view(clean):
     return "\n".join(out), open_arm
 
 
+def head_of(view, brace):
+    """The text of the statement head a `{` at `brace` closes: from the last ; { } before it, where the semicolons of
+    a `for (a; b; c)` are inside its parentheses and so not ends of a statement."""
+    end = brace
+    while end and view[end - 1].isspace():
+        end -= 1
+    at = end
+    if end and view[end - 1] == ")":
+        depth = 0
+        for at in range(end - 1, -1, -1):
+            depth += (view[at] == ")") - (view[at] == "(")
+            if not depth:
+                break
+        else:
+            raise Unparsed(f"a parenthesis before the brace of line {view.count(chr(10), 0, brace) + 1} does not open")
+    start = max(view.rfind(c, 0, at) for c in ";{}") + 1
+    return view[start:brace].strip()
+
+
 def blocks(view):
     """Every brace block: (open, close, kind, depth-0 function name or None). Kinds: function, for, while, do (a real
     loop), once (do { } while (0)), if, else, switch, block, data."""
     found, stack = [], []
     for m in re.finditer(r"[{}]", view):
         if m[0] == "{":
-            head = view[max(0, m.start() - 400):m.start()]
-            stmt = re.split(r"[;{}]", head)[-1].strip()
+            stmt = head_of(view, m.start())
             if not stack:
                 name = re.search(r"(\w+)\s*\([^()]*(?:\([^()]*\)[^()]*)*\)\s*$", stmt)
                 kind = "function" if name and not stmt.rstrip().endswith("=") else "data"
