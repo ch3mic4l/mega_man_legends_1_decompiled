@@ -1015,11 +1015,49 @@ static void scheme_pass(const char *when) {
     frame();
 }
 
-/* A change can take a button's last input only by explicitly clearing that cell.
- * Compare the displayed keyboard and mouse together, and the gamepad separately. */
+/* The sixteen controller buttons in display order, independent of the
+ * bindings table. OK follows Cross and is checked by check_rules. */
+static const char *const buttons[] = {
+    "Up", "Down", "Left", "Right", "Cross", "Circle", "Square", "Triangle",
+    "L1", "R1", "L2", "R2", "Start", "Select", "L3", "R3"
+};
+
+static void empty_defaults(int modern) {
+    static Shown before, after;
+    static PcUserConfig saved;
+    int cases = 0;
+
+    select_scheme(modern);
+    for (int row = 0; row < 16; row++) {
+        for (int col = 0; col < 2; col++) {
+            /* L3 and R3 have no key. Only 2.0 has mouse defaults. */
+            if (!col && row < 14) continue;
+            if (col && modern && (row == 6 || row == 10 || row == 11)) continue;
+            pc_bindings_reset_all();
+            bind(buttons[row], col, col ? SDL_BUTTON_MIDDLE : SDL_SCANCODE_K);
+            if (col) pc_bindings_clear(row, PC_BIND_KEYBOARD);
+            read_shown(&before);
+            saved = config;
+            int rc = pc_bindings_reset(row, col);
+            read_shown(&after);
+            CHECK(before.page.text[row][col][0] && !before.page.text[row][!col][0] &&
+                  rc == -1 && *pc_bindings_message() && !memcmp(&before, &after, sizeof(before)) &&
+                  !memcmp(&saved, &config, sizeof(saved)), "empty reset scheme %d %s col %d", modern, buttons[row], col);
+            cases++;
+        }
+    }
+    pc_bindings_reset_all();
+    printf("empty defaults scheme %d cases %d\n", modern, cases);
+}
+
+/* Model the two groups of usable inputs from visible text. Only a clear
+ * releases its group, reset all requests even empty defaults, and a scheme
+ * change must announce any lost group. Each reload is a no-op twin. */
 static void column_walk(uint32_t seed, int modern) {
     static Shown old, now, reload;
-    int edits[3] = {0}, count = 0;
+    static PcUserConfig saved;
+    int edits[3] = {0}, count = 0, actions[6] = {0};
+    enum { BIND, SWAP, CLEAR, RESET, ALL, SWITCH };
 
     rng = seed;
     select_scheme(modern);
@@ -1029,18 +1067,42 @@ static void column_walk(uint32_t seed, int modern) {
         PcBindColumn col = (PcBindColumn)rnd(3);
         int input = col == PC_BIND_KEYBOARD ? SDL_SCANCODE_A + (int)rnd(26) :
                     col == PC_BIND_MOUSE ? 1 + (int)rnd(5) : 1 + (int)rnd(15);
-        char label[32], when[80];
+        int roll = (int)rnd(24), refused = 0;
+        int op = roll == 0 ? ALL : roll < 3 ? SWITCH : roll < 7 ? CLEAR : roll < 12 ? RESET : BIND;
+        char when[100];
 
-        snprintf(when, sizeof(when), "walk %u step %d row %d col %d input %d", seed, step, row, col, input);
+        snprintf(when, sizeof(when), "walk %u step %d op %d row %d col %d input %d", seed, step, op, row, col, input);
         read_shown(&old);
-        pc_bindings_label(row, label, sizeof(label));
-        bind(label, col, input);
-        if (pc_bindings_pass() == PC_BINDINGS_CONFLICT) pc_bindings_answer(1);
+        saved = config;
+        switch (op) {
+        case ALL: pc_bindings_reset_all(); break;
+        case SWITCH: modern = !modern; select_scheme(modern); break;
+        case RESET: refused = pc_bindings_reset(row, col); break;
+        case CLEAR: refused = pc_bindings_clear(row, col); break;
+        default: bind(buttons[row], col, input); break;
+        }
+        if (pc_bindings_pass() == PC_BINDINGS_CONFLICT) {
+            pc_bindings_answer(1);
+            if (op == BIND) op = SWAP;
+        }
         read_shown(&now);
+        if (refused)
+            CHECK(*pc_bindings_message() && !memcmp(&old, &now, sizeof(old)) && !memcmp(&saved, &config, sizeof(saved)),
+                  "%s: refusal changed bindings or was silent", when);
         for (int i = 0; i < 16; i++) {
-            CHECK(!(old.page.text[i][0][0] || old.page.text[i][1][0]) || now.page.text[i][0][0] || now.page.text[i][1][0],
-                  "%s: lost last key or mouse on row %d", when, i);
-            CHECK(!old.page.text[i][2][0] || now.page.text[i][2][0], "%s: lost pad on row %d", when, i);
+            if (op == ALL) {
+                CHECK(now.is_default[i][0] && now.is_default[i][1] && now.is_default[i][2] &&
+                      !!now.page.text[i][0][0] == (i < 14) && now.page.text[i][2][0] &&
+                      !!now.page.text[i][1][0] == (modern && (i == 6 || i == 10 || i == 11)),
+                      "%s: wrong page default row %d", when, i);
+                continue;
+            }
+            int clear = op == CLEAR && !refused && i == row;
+            int told = op == SWITCH && *pc_bindings_message();
+            CHECK(told || (clear && col != 2) || !(old.page.text[i][0][0] || old.page.text[i][1][0]) ||
+                  now.page.text[i][0][0] || now.page.text[i][1][0], "%s: lost last key or mouse on row %d", when, i);
+            CHECK(told || (clear && col == 2) || !old.page.text[i][2][0] || now.page.text[i][2][0],
+                  "%s: lost pad on row %d", when, i);
         }
         check_rules(&now.page, when);
         pc_bindings_refresh();
@@ -1048,12 +1110,15 @@ static void column_walk(uint32_t seed, int modern) {
         read_shown(&reload);
         CHECK(!memcmp(&now, &reload, sizeof(now)), "%s: changed on reload", when);
         if (memcmp(&old, &now, sizeof(old))) {
-            edits[col]++;
+            actions[op]++;
+            if (op != ALL && op != SWITCH) edits[col]++;
             count++;
         }
     }
-    CHECK(count == 500 && edits[0] && edits[1] && edits[2], "walk %u incomplete", seed);
-    printf("walk %u keyboard %d mouse %d gamepad %d\n", seed, edits[0], edits[1], edits[2]);
+    CHECK(count == 500 && edits[0] && edits[1] && edits[2] && actions[BIND] && actions[SWAP] &&
+          actions[CLEAR] && actions[RESET] && actions[ALL] && actions[SWITCH], "walk %u incomplete", seed);
+    printf("walk %u keyboard %d mouse %d gamepad %d bind %d swap %d clear %d reset %d all %d switch %d\n",
+           seed, edits[0], edits[1], edits[2], actions[BIND], actions[SWAP], actions[CLEAR], actions[RESET], actions[ALL], actions[SWITCH]);
 }
 
 static void key_mask(SDL_Scancode key, u16 expected, int modern, int layout) {
@@ -1095,9 +1160,47 @@ static void schemes(void) {
     CHECK(mask == (PC_PAD_L2 | PC_PAD_R2), "paired mask %04x", mask);
     put(PC_BIND_MOUSE, SDL_BUTTON_RIGHT, 0);
     frame();
+    /* Review walk: clear R2's key, R2 to Middle, L2 to Side button 1,
+     * then reset R2's mouse. */
+    bind("r2", PC_BIND_MOUSE, SDL_BUTTON_MIDDLE);
+    SHOWS("r2", PC_BIND_MOUSE, "Middle button");
+    bind("l2", PC_BIND_MOUSE, SDL_BUTTON_X1);
+    SHOWS("l2", PC_BIND_MOUSE, "Side button 1");
+    read_shown(&before);
+    saved = config;
+    int rc = pc_bindings_reset(row_named("r2"), PC_BIND_MOUSE);
+    read_shown(&after);
+    CHECK(rc == -1 && pc_bindings_pass() == PC_BINDINGS_IDLE && !memcmp(&before, &after, sizeof(before)) &&
+          !memcmp(&config, &saved, sizeof(saved)), "R2 reset lost its last input or changed settings");
+    SAYS("Reset L2 first to give R2 the right button.");
+    bind("r2", PC_BIND_MOUSE, SDL_BUTTON_X1);
+    CHECK(pc_bindings_pass() == PC_BINDINGS_CONFLICT && !strcmp(pc_bindings_message(), "Already used by L2."),
+          "unexpected pair with custom L2 scheme %d", pc_option(PC_OPT_SCHEME));
+    pc_bindings_answer(0);
+    CHECK(!pc_bindings_reset(row_named("l2"), PC_BIND_MOUSE), "reset L2");
+    bind("r2", PC_BIND_MOUSE, SDL_BUTTON_RIGHT);
+    CHECK(pc_bindings_pass() == PC_BINDINGS_IDLE && !*pc_bindings_message() && !config.mouse[8][0] && !config.mouse[9][0],
+          "R2 rejoin asked or changed L2: %s", pc_bindings_message());
+    pc_bindings_cancel();
+    pc_bindings_refresh();
+    SHOWS("r2", PC_BIND_MOUSE, "Right button");
+    SHOWS("l2", PC_BIND_MOUSE, "Right button");
+    select_scheme(0);
+    CHECK(strstr(pc_bindings_message(), "R2 has no key or mouse button"), "silent scheme loss: %s", pc_bindings_message());
+    select_scheme(1);
+    SHOWS("r2", PC_BIND_MOUSE, "Right button");
+    printf("review reset and rejoin failures %d\n", failures);
+    config = original;
+    select_scheme(0);
+    bind("l2", PC_BIND_MOUSE, SDL_BUTTON_RIGHT);
+    bind("r2", PC_BIND_MOUSE, SDL_BUTTON_RIGHT);
+    CHECK(pc_bindings_pass() == PC_BINDINGS_CONFLICT && !strcmp(pc_bindings_message(), "Already used by L2."),
+          "unexpected pair with custom L2 scheme %d", pc_option(PC_OPT_SCHEME));
+    pc_bindings_answer(0);
     for (int modern = 0; modern <= 1; modern++) {
         config = original;
         column_walk(7071 + modern, modern);
+        empty_defaults(modern);
         for (int layout = 1; layout <= 2; layout++) {
             config = original;
             strcpy(config.keyboard[12], "A");
