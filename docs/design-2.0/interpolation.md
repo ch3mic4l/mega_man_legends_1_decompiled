@@ -451,7 +451,7 @@ lines of the same game files: one coder takes them in turn. P6 (motion vectors) 
 After walk N at V, read each cell left to right from V+1 through
 the present immediately BEFORE the next walk. Row p is the previous
 interval, column q the actual next interval. Digit d means d/p of
-N-1 to N, N means N itself (p/p), D means display (N-1, 0/1).
+N-1 to N, N means N itself (p/p), D means the current display (0/1).
 
 p / q    1      2      3      4      5
 1        N      NN     NNN    NNNN   NNNNN
@@ -460,7 +460,8 @@ p / q    1      2      3      4      5
 4        1      12     123    123N   123NN
 5        1      12     123    1234   1234N
 fallback D      DD     DDD    DDDD   DDDDD
-reset or skip-env   HOLD if available, otherwise D (current display)
+reset    HOLD if available, otherwise D
+no flip  D until a flipped display walk
 
 Chosen here
 Trust the supplied pair verdict. Rows 1 and 5 exercise OK timing
@@ -472,19 +473,17 @@ if reached, otherwise the flip completes N after skipping any
 remaining interior steps. Display to OK drops the previous full
 endpoint and begins motion from it immediately, avoiding a stall.
 Reset cancels pending steps and preserves the pass floor. Pause, focus
-loss and missed walks reset with picture_lost=false. A renderer switch
-sets picture_lost=true. Only the first present without that target can
-step back, by at most one pass, to the display area. It becomes the new
-target immediately. A second reset without loss cannot undo this.
+loss and missed walks reset with picture_lost=false. HOLD preserves the
+last available picture, including a blend, with 0/1 and the latest ID.
+A renderer switch loses the target. DISPLAY seeds a new one.
 
-Until a walk arrives, and throughout a skip-env walk, HOLD keeps the
-last shown picture (including a fractional blend). With no target yet,
-DISPLAY seeds it. HOLD uses 0/1 and the latest walk ID for logging,
-not a new sample. Before any walk the ID is 0 and the reason FIRST.
-The display starts at the initial background and advances to N-1 on
-a flip. For pacing, skip-env means this walk omitted PutDispEnv, even
-when FIRST or a higher priority flag masks it in pair eligibility.
-A rejection solely for the previous skip uses FIRST on a current flip.
+The picture never goes back a pass between losses. A renderer switch or
+a pass without a flip starts the order again. Supply flipped from the
+actual PutDispEnv call, independently of the pair reason. A walk without
+a flip loses the picture even if another reason masks skip-env. Present
+the current display with FIRST until a flipped display walk anchors
+timing again. A flipped skip-env can itself be that walk. Before any
+walk the ID is 0 and the reason FIRST.
 
 Start or resume with FIRST or another display reason and a positive
 interval. OK without a measured predecessor gives PC_PACE_NO_PAIR.

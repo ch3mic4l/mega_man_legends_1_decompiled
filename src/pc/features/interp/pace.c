@@ -8,19 +8,21 @@ void pc_pace_reset(PcInterpPace *pace, bool picture_lost) {
     pace->anchored = false;
 }
 
-PcPaceStatus pc_pace_walk(PcInterpPace *pace, unsigned pass, unsigned interval, PcInterpReason reason) {
+PcPaceStatus pc_pace_walk(PcInterpPace *pace, unsigned pass, unsigned interval, PcInterpReason reason, bool flipped) {
     if (pace->seen && pass <= pace->pass) return PC_PACE_PASS_ORDER;
     if (pace->anchored && pass - pace->pass != 1) return PC_PACE_PASS_GAP;
     if (!interval) return PC_PACE_ZERO;
     if (pace->anchored && interval != pace->elapsed) return PC_PACE_INTERVAL;
     if ((unsigned)reason > PC_INTERP_TELEPORT) return PC_PACE_REASON;
 
-    if (!pace->anchored && reason == PC_INTERP_OK) return PC_PACE_NO_PAIR;
-    if (reason != PC_INTERP_SKIP_ENV) pace->display = pass;
+    if (flipped && !pace->anchored && reason == PC_INTERP_OK) return PC_PACE_NO_PAIR;
+    pace->unflipped = !flipped;
     pace->pass = pass;
     pace->reason = reason;
     pace->interval = pace->anchored ? interval : 0;
-    pace->seen = pace->anchored = true;
+    pace->seen = true;
+    pace->anchored = flipped;
+    if (!flipped) pace->available = false;
     pace->elapsed = 0;
     return PC_PACE_OK;
 }
@@ -31,7 +33,6 @@ PcPaceStatus pc_pace_present(PcInterpPace *pace, PcPaceFrame *frame) {
     PcInterpReason reason = pace->anchored ? pace->reason : PC_INTERP_FIRST;
     *frame = (PcPaceFrame){++pace->vblank, pace->pass, 0, 1, reason, PC_PACE_DISPLAY};
     if (reason == PC_INTERP_OK) {
-        pace->shown = (uint64_t)pace->pass + 1;
         frame->count = pace->interval;
         if (pace->elapsed < pace->interval) {
             frame->step = (unsigned)pace->elapsed;
@@ -40,13 +41,10 @@ PcPaceStatus pc_pace_present(PcInterpPace *pace, PcPaceFrame *frame) {
             frame->step = frame->count;
             frame->picture = PC_PACE_FULL;
         }
-    } else if (pace->available && (!pace->anchored || reason == PC_INTERP_SKIP_ENV ||
-                                   pace->display < pace->shown)) {
+    } else if (!pace->anchored && pace->available) {
         frame->picture = PC_PACE_HOLD;
-    } else {
-        pace->shown = pace->display;
     }
-    pace->available = true;
+    pace->available = !pace->unflipped;
     return PC_PACE_OK;
 }
 
