@@ -15,8 +15,8 @@ int main(void) {
         int reason;
         if (op == 'W' && scanf("%u%u%d", &pass, &length, &reason) == 3) {
             printf("%d\n", pc_pace_walk(&p, pass, length, (PcInterpReason)reason));
-        } else if (op == 'R') {
-            pc_pace_reset(&p);
+        } else if (op == 'R' || op == 'L') {
+            pc_pace_reset(&p, op == 'L');
             puts("reset");
         } else if (op == 'V') {
             PcPaceFrame before = f;
@@ -31,7 +31,8 @@ int main(void) {
             int n = pc_pace_log(buf, sizeof(buf), &f);
             assert(n > 0 && (size_t)n < sizeof(buf) && (size_t)n == strlen(buf));
             assert(pc_pace_log(small, sizeof(small), &f) == n && !strcmp(small, "vbla"));
-            printf("%" PRIu64 " %u %d %u %u %d %s", f.vblank, f.pass, f.picture, f.step, f.count, f.reason, buf);
+            printf("%" PRIu64 " %u %d %u %u %d %" PRIu64 " %" PRIu64 " %s",
+                   f.vblank, f.pass, f.picture, f.step, f.count, f.reason, p.display, p.shown, buf);
         } else {
             return 2;
         }

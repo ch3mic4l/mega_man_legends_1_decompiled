@@ -2,6 +2,7 @@
 from collections import Counter
 from fractions import Fraction
 from itertools import product
+from math import ceil
 from pathlib import Path
 import random
 import subprocess
@@ -39,34 +40,52 @@ def model(events):
     clock = 0
     last = -1
     start = None
+    area = -1  # initial background
+    screen = None
+    why = 1
     for event in events:
-        if event == "R":
+        if event in ("R", "L"):
             start = None
+            why = 1
+            if event == "L":
+                screen = None
             yield "reset"
         elif event == "V":
-            if start is None:
-                yield "1"
-                continue
             clock += 1
-            if why:
-                yield clock, last, 0, 0, 1, why
-            elif clock >= deadline:
-                yield clock, last, 2, length, length, why
+            if why == 0:
+                step = length - max(0, deadline - clock)
+                screen = last - 1 + Fraction(step, length)
+                picture = (2 if clock >= deadline else 1, step, length)
+            elif screen is not None and (start is None or why == 4):
+                picture = (3, 0, 1)
             else:
-                yield clock, last, 1, length - (deadline - clock), length, why
+                screen = area
+                picture = (0, 0, 1)
+            yield clock, max(last, 0), *picture, why, area, screen
         else:
             number, span, reason = event
             if number <= last:
                 yield "2"
+            elif start is not None and number != last + 1:
+                yield "7"
             elif not span:
                 yield "3"
             elif start is not None and start + span != clock:
                 yield "4"
             elif reason not in range(20):
                 yield "5"
+            elif start is None and reason == 0:
+                yield "1"
             else:
+                if reason != 4:
+                    area = number - 1
                 last, start, deadline, length, why = number, clock, clock + span, span, reason
                 yield "0"
+
+
+def ordered(previous, pos, lost, label, i):
+    if previous is not None and pos < previous:
+        assert lost and previous - pos <= 1, (label, i, "step back", previous, pos)
 
 
 def compare(exe, events, label="", *, actual=None):
@@ -76,48 +95,60 @@ def compare(exe, events, label="", *, actual=None):
                           capture_output=True, timeout=30, check=True).stdout.splitlines()
     assert len(rows) == len(events), (label, len(rows), len(events))
     previous = None
+    lost = False
     for i, (row, expected) in enumerate(zip(rows, model(events), strict=True)):
         if isinstance(expected, str):
             want = expected
+            if events[i] == "L":
+                lost = True
         else:
-            v, n, kind, step, count, why = expected
-            shown = ("display", "blend", "full")[kind]
-            want = (f"{v} {n} {kind} {step} {count} {why} vblank={v} pass={n} "
+            v, n, kind, step, count, why, area, screen = expected
+            shown = ("display", "blend", "full", "hold")[kind]
+            want = (f"{v} {n} {kind} {step} {count} {why} {area+1} {1+ceil(screen)} vblank={v} pass={n} "
                     f"shown={shown} t={step}/{count} reason={REASONS[why]}")
         if row != want:
             raise AssertionError(f"{label} event {i} {events[i]} expected {want} got {row}")
         if isinstance(expected, tuple):
-            pos = n - 1 + Fraction(step, count)
-            assert previous is None or pos >= previous, (label, i, previous, pos)
-            previous = pos
+            fields = list(map(int, row.split()[:8]))
+            _, walk, decision, num, den, _, display, _ = fields
+            if decision == 3:
+                assert previous is not None and not lost
+                pos = previous
+            elif decision == 0:
+                pos = display - 1
+            else:
+                pos = walk - 1 + Fraction(num, den)
+            ordered(previous, pos, lost, label, i)
+            assert pos == screen
+            previous, lost = pos, False
     return rows
 
 
 def test_table(driver):
     for p, q, why in product(range(1, 6), range(1, 6), range(20)):
-        events = [(8, p, why)] + ["V"] * q + [(9, q, 0), "V"]
-        rows = compare(driver, events, (p, q, why))
-        got = "".join(("D", r.split()[3], "N")[int(r.split()[2])] for r in rows[1:q+1])
-        assert got == ("D" * q if why else TABLE[p-1].split()[q-1])
+        events = [(7, 99, 1)] + ["V"] * p + [(8, p, why)] + ["V"] * q + [(9, q, 0), "V"]
+        rows = compare(driver, events, (p, q, why))[p+1:]
+        got = "".join(("D", r.split()[3], "N", "H")[int(r.split()[2])] for r in rows[1:q+1])
+        assert got == ("H" * q if why == 4 else "D" * q if why else TABLE[p-1].split()[q-1])
         assert rows[q].split()[1] == "8" and rows[-1].split()[1] == "9"
 
 
 def test_steady(driver):
     for p in (2, 3, 4):
-        events = [e for n in range(100) for e in [(n, p, 0)] + ["V"] * p]
-        rows = compare(driver, events)
-        positions = [int(n)*p + int(step) for r in rows if r != "0"
+        events = [(0, 1, 1)] + ["V"] * p + [e for n in range(1, 101) for e in [(n, p, 0)] + ["V"] * p]
+        rows = compare(driver, events)[p+1:]
+        positions = [(int(n)-1)*p + int(step) for r in rows if r != "0"
                      for _, n, _, step, *_ in [r.split()]]
         assert positions == list(range(1, 100*p + 1))
 
 
 def test_refusals(driver):
-    events = ["V", (0, 0, 1), (0, 2, 1), (1, 1, 0), "V", (1, 2, 0), (1, 0, 0),
+    events = ["V", (0, 2, 0), (0, 0, 1), (0, 2, 1), (1, 1, 0), "V", (1, 2, 0), (1, 0, 0),
               (1, 1, -1), (1, 1, 20), "V", (1, 1, 0), (1, 2, 0), "V",
-              "R", "R", "V", (1, 2, 0), (0, 2, 0), (1000, 2**32-1, 0), "V"]
+              (3, 1, 7), "R", "R", "V", (1, 2, 0), (0, 2, 0), (1000, 2**32-1, 0), "V"]
     got = compare(driver, events)
     assert [s for s in got if " " not in s] == [
-        "1", "3", "0", "4", "4", "3", "5", "5", "4", "0", "reset", "reset", "1", "2", "2", "0"]
+        "1", "3", "0", "4", "4", "3", "5", "5", "4", "0", "7", "reset", "reset", "2", "2", "1"]
 
 
 @pytest.mark.parametrize("seed", [427, 61223])
@@ -125,15 +156,19 @@ def test_random(driver, seed):
     rng = random.Random(seed)
     events = []
     for n in range(16000):
-        p = rng.randint(1, 7)
-        if rng.random() < .08:
-            events.extend(["R", "V"])
         if rng.random() < .2:
-            events.append((n, 0, 0))
-        events.append((n, p, rng.choice([0, 0, rng.randrange(1, 20)])))
-        if rng.random() < .25:
-            events.append((n, p, 0))
-        events.extend(["V"] * rng.randint(1, 7))
+            events.append(rng.choice("RL"))
+        if rng.random() < .3:
+            events.append((n + 2, 1, rng.choice([0, 7])))
+        events.append((n, rng.randint(1, 6), rng.choice([0, 0, 4, 1, rng.randrange(20)])))
+        for _ in range(rng.randrange(8)):
+            if rng.random() < .15:
+                events.append(rng.choice("RL"))
+            events.append("V")
+        # Exercise valid chains too, including OK immediately followed by skip-env.
+        if n % 16 == 0:
+            events.extend(["R", (n+3, 1, 1), "V", "V", (n+4, 2, 0),
+                           "V", (n+5, 1, 4), "V"])
     assert len(events) > 50000
     compare(driver, events, seed)
     print(seed, len(events))
@@ -141,15 +176,41 @@ def test_random(driver, seed):
 
 def test_switches(driver):
     for p, q, a, b in product(range(1, 6), range(1, 6), [0, 7], [0, 6]):
-        compare(driver, [(3, p, a)] + ["V"] * q + [(4, q, b)] + ["V"] * 6, (p, q, a, b))
+        compare(driver, [(2, 1, 1)] + ["V"] * p + [(3, p, a)] + ["V"] * q + [(4, q, b)] + ["V"] * 6, (p, q, a, b))
+
+
+def test_only_lost_picture_can_step_back_once(driver):
+    for prefix in ([], ["V"], ["R"], ["V", "L", "R"]):
+        compare(driver, prefix + [(0, 1, 4), "V", "V"])
+    for wait in range(5):
+        for reset in ("L", "R", "LR", "RL", "LL"):
+            compare(driver, [(8, 99, 1), "V", "V", (9, 2, 0)] + ["V"] * wait +
+                    list(reset) + ["V", "V", (10, 1, 0), (10, 1, 4), "V", "R", "V"])
+    with pytest.raises(AssertionError, match="step back"):
+        ordered(9, 7, True, "too far", 1)
+    with pytest.raises(AssertionError, match="step back") as bad:
+        ordered(10, 9, True, "loss", 1)
+        ordered(9, 8, False, "second step back", 2)
+    print(bad.value)
 
 
 def test_planted(tmp_path, driver):
-    events = [(10, 3, 0), "V", "V", (11, 2, 7), "V", "V", (12, 2, 0), "V"]
+    events = [(9, 1, 1), "V", "V", "V", (10, 3, 0), "V", "V", (11, 2, 7), "V", "V", (12, 2, 0), "V", "V",
+              (14, 2, 7), (13, 2, 4), "V", "R", "V", (14, 1, 0), "L", "V", "V"]
     source = (SRC / "pace.c").read_text()
     for label, old, new in [
-        ("next interval", "pace->interval = interval;", "pace->interval = 2;"),
-        ("movie blended", "pace->reason == PC_INTERP_OK", "true"),
+        ("next interval", "pace->interval = pace->anchored ? interval : 0;", "pace->interval = 2;"),
+        ("movie blended", "if (reason == PC_INTERP_OK)", "if (reason == PC_INTERP_OK || reason == PC_INTERP_MOVIE)"),
+        ("no pair", "return PC_PACE_NO_PAIR;", "return PC_PACE_OK;"),
+        ("jump", "return PC_PACE_PASS_GAP;", "return PC_PACE_OK;"),
+        ("reset display", "frame->picture = PC_PACE_HOLD;",
+         "frame->picture = pace->anchored ? PC_PACE_HOLD : PC_PACE_DISPLAY;"),
+        ("skip display", "frame->picture = PC_PACE_HOLD;",
+         "frame->picture = reason == PC_INTERP_SKIP_ENV ? PC_PACE_DISPLAY : PC_PACE_HOLD;"),
+        ("second step back", "frame->picture = PC_PACE_HOLD;",
+         "if (!pace->anchored && pace->shown == pace->display) {"
+         " frame->picture = PC_PACE_FULL; frame->pass = pace->display - 2; frame->step = 1;"
+         " } else { frame->picture = PC_PACE_HOLD; }"),
         ("older after switch", "pace->pass, 0, 1", "pace->pass - (pace->reason != 0), 0, 1"),
     ]:
         assert source.count(old) == 1
@@ -158,16 +219,16 @@ def test_planted(tmp_path, driver):
             compare(mutant, events, label)
         print(bad.value.args[0])
     swapped = events.copy()
-    swapped[2:4] = reversed(swapped[2:4])
+    swapped[6:8] = reversed(swapped[6:8])
     with pytest.raises(AssertionError, match="expected") as bad:
         compare(driver, events, "walk first", actual=swapped)
     print(bad.value.args[0])
 
 
-def totals(ticks, enabled):
+def totals(driver, ticks, enabled):
     """Complete intervals only. Each missed scheduled sample counts once."""
     spans = [b-a for a, b in zip(ticks, ticks[1:])]
-    events = []
+    events = [(0, 1, 1)] + ["V"] * spans[0]
     drops = 0
     for n, (p, q) in enumerate(zip(spans, spans[1:]), 1):
         ok = enabled and 2 <= p <= 4
@@ -176,16 +237,16 @@ def totals(ticks, enabled):
         if ok:
             drops += max(0, p-q)
     positions = []
-    for answer in model(events):
+    for answer in compare(driver, events)[1+spans[0]:]:
         if answer != "0":
-            _, n, _, step, count, _ = answer
+            _, n, _, step, count, *_ = map(int, answer.split()[:8])
             positions.append(n - 1 + Fraction(step, count))
     assert len(positions) == ticks[-1] - ticks[1]
     return len(positions), sum(a == b for a, b in zip(positions, positions[1:])), drops
 
 
-def play(rows, first, last):
-    if [r["pass"] for r in rows] != list(range(first, last+1)):
+def play(driver, rows, first, last):
+    if last - first < 2 or [r["pass"] for r in rows] != list(range(first, last+1)):
         raise ValueError("missing, extra or unordered pass")
     ticks = []
     for r in rows:
@@ -196,22 +257,33 @@ def play(rows, first, last):
         ticks.append(r["disp_vblank"])
     print("walks", len(rows), "vblank endpoints", ticks[0], ticks[-1],
           "intervals", Counter(b-a for a, b in zip(ticks, ticks[1:])))
-    return totals(ticks, True), totals(ticks, False)
+    return totals(driver, ticks, True), totals(driver, ticks, False)
 
 
-def test_play():
+def test_child_errors(driver, tmp_path):
+    with pytest.raises(subprocess.CalledProcessError):
+        build(tmp_path, "#error forced compiler failure")
+    with pytest.raises(subprocess.CalledProcessError):
+        compare(driver, ["?"])
+    with pytest.raises(AssertionError):
+        compare(driver, ["V"], actual=[])
+
+
+def test_play(driver):
     rows = [dict(pass_id=i, built=i-1, timing="-", disp_sets=1, packets=3,
                  prims=2, table="af", disp_vblank=t) for i, t in enumerate([1, 4, 6, 9], 1)]
     for row in rows:
         row["pass"] = row.pop("pass_id")
-    assert play(rows, 1, 4) == ((5, 1, 1), (5, 3, 0))
+    assert play(driver, rows, 1, 4) == ((5, 1, 1), (5, 3, 0))
+    with pytest.raises(ValueError):
+        play(driver, rows[:2], 1, 2)
     for bad in ([], rows[:-1], rows[::-1], rows + rows):
         with pytest.raises(ValueError):
-            play(bad, 1, 4)
+            play(driver, bad, 1, 4)
     for key, value in {"built": 9, "timing": "T", "disp_sets": 0, "packets": 0,
                        "prims": 0, "table": "0", "disp_vblank": 1}.items():
         with pytest.raises(ValueError, match="unconfirmed"):
-            play([rows[0], {**rows[1], key: value}, *rows[2:]], 1, 4)
+            play(driver, [rows[0], {**rows[1], key: value}, *rows[2:]], 1, 4)
 
 
 if __name__ == "__main__":
@@ -219,5 +291,8 @@ if __name__ == "__main__":
     sys.path.insert(0, "tools/pc")
     from flicker_report import read_log
 
-    print("on/off (vblanks, repeats, missed samples)",
-          play(read_log(sys.argv[1]).passes, 1369, 1569))
+    from tempfile import TemporaryDirectory
+    with TemporaryDirectory() as tmp:
+        driver = build(Path(tmp), (SRC / "pace.c").read_text())
+        print("on/off (vblanks, repeats, missed samples)",
+              play(driver, read_log(sys.argv[1]).passes, int(sys.argv[2]), int(sys.argv[3])))
