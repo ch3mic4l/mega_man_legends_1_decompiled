@@ -38,10 +38,23 @@ static double reach(const PL_WORK *pl, int *special) {
         frames = Weapon_get_slot_range(Player_work, 3);
         ramp = frames < 15 ? frames : 15;
         return 8.0 * ramp * (frames - (ramp - 1) * 0.5);
+    case 8:
+        /* Shl08_speed_scales in the equipped shell window. The velocity
+         * is a unit vector in 12-bit fixed point, scaled by 16 per step. */
+        return Weapon_get_slot_range(Player_work, 8) *
+               *PS1_P(u16, PS1_OVL_WINDOW_FIRST + 0x8D8 + 2 * PLW_U8(0x536));
+    case 13:
+        /* Shl0d_beam_step_factors. The beam starts 30 units forward
+         * of the weapon and reaches 64 steps at full extension. */
+        return 30 + 64 * *PS1_P(s8, PS1_OVL_WINDOW_FIRST + 0xA58 + PLW_U8(0x55E));
     case 5:
-        return 151 * Weapon_get_slot_range(Player_work, 5);
+        return Weapon_get_slot_range(Player_work, 5);
     case 6:
         return 90 * Weapon_get_slot_range(Player_work, 6);
+    case 10:
+        /* The ballistic shell has no flight timer. Show the point where
+         * it returns to muzzle height, with gravity of two units/step. */
+        return Weapon_get_slot_range(Player_work, 10);
     default:
         *special = 0;
         return Weapon_get_slot_range(Player_work, 1) * Projectile_homing_speed_table[pl->f4F4.f4FE];
@@ -69,15 +82,28 @@ void pc_crosshair_capture(void) {
     s16 origin[3];
     /* PS1-layout: the two muzzle triples copied by Player_start_hit_effect. */
     memcpy(origin, &PLW_U8(special ? 0x3C8 : 0x3E0), sizeof(origin));
+    int slot = special ? ((const PL_WORK *)Player_work)->f170 : 1;
     SVECTOR angles = {aim.pitch, aim.yaw, 0, 0};
+    if (slot == 10) angles.vx -= 0x80;
     MATRIX launch;
     RotMatrixYXZ(&angles, &launch);
     const MATRIX *view = MEMMAP_PTR(SCRATCHPAD(8));
     const s32 *translation = MEMMAP_PTR(SCRATCHPAD(0x30)); /* unscaled, Camera_build_orbit_matrix */
+    double drop = 0;
+    if (slot == 10 || slot == 5) {
+        /* y(n) - y(0) = n * vy + n * (n + 1). For downward
+         * launches use the first step, the only forward sample. */
+        double steps = launch.m[1][2] * distance / 4096.0 - 1;
+        if (steps < 1) steps = 1;
+        if (slot == 5 && steps > 151) steps = 151;
+        distance *= steps;
+        drop = steps * (steps + 1);
+    }
     double world[3], camera[3];
     for (int i = 0; i < 3; i++) {
         world[i] = origin[i] - launch.m[i][2] * distance / 4096.0;
     }
+    world[1] += drop;
     for (int i = 0; i < 3; i++) {
         camera[i] = translation[i];
         for (int j = 0; j < 3; j++) camera[i] += view->m[i][j] * world[j] / 4096.0;
@@ -87,7 +113,7 @@ void pc_crosshair_capture(void) {
     double x = (s32)pc_gte.ctrl[24] / 65536.0 + camera[0] * scale;
     double y = (s32)pc_gte.ctrl[25] / 65536.0 + camera[1] * scale;
     if (x < 0 || x >= 320 || y < 0 || y >= 240) return;
-    mark->centre = (PcOverlayPlace){PC_OVERLAY_CENTRE, (x - 160) / 240, (y - 120) / 240};
+    mark->centre = (PcOverlayPlace){PC_OVERLAY_CENTRE, (x - 159.5) / 240, (y - 119.5) / 240};
     mark->visible = 1;
 }
 
