@@ -42,6 +42,12 @@
  *               list gives each corner's own record; the ids of the list three flips back are refused. Twice: streams with a
  *               flip in every pass, then streams with three to five passes (as many clears of the GTE record) in one display
  *               frame, where the list's first pass is older than the recorder's three epochs and must answer all the same.
+ *   mix MODE FIRST COUNT
+ *               (shadow or vulkan) random orders of everything that could put another frame under the kept lists or the ids:
+ *               stretches on the original renderer seen and unseen, the other mode, a failure of the Vulkan GPU, the reset, the
+ *               lists or the lookup off and on, flips, passes, uploads cut by any of these, a listener's pixels, a recorder's
+ *               hold. After every step both lists' ids are their own corners' records, after some both lists are drawn again; the
+ *               ids of a list that is gone are refused
  *   bench       (any build, the original renderer, drawing off) the time of a frame's walk with the lookup off and on, for 512,
  *               2,048 and 8,192 polygons
  */
@@ -1442,6 +1448,360 @@ static void case_kept(GpuSelectMode mode) {
     kept_streams(mode, 2);
 }
 
+/* ---- mix -------------------------------------------------------------------------------------------------------------------- */
+
+/* What the test expects of the entries of the two kept lists, by role (0: the current list, 1: the previous one) and entry. */
+#define MIX_ENTRIES 4096u
+typedef struct { s32 tag; u8 corners, mask, over; } MixPoly;     /* corners 0: no polygon; over: the lookup was switched off since */
+static MixPoly mix_e[2][MIX_ENTRIES];
+static u16 mix_vram[3][PIXELS], mix_button[31 * 13];
+static u16 *mix_begin[2] = {mix_vram[0], mix_vram[1]}, *mix_end = mix_vram[2];     /* the VRAM each list began on; room for now */
+static int mix_have[2];
+static u32 mix_at, mix_answers, mix_seed, mix_step, mix_polys, mix_lists, mix_read, mix_gone, mix_events[12];
+static s32 mix_tag;
+
+static void mix_fail(const char *what) {
+    printf("precise: FAIL mix: seed %u step %u (renderer %d): %s\n", mix_seed, mix_step, (int)gpu_select_mode(), what);
+    exit(1);
+}
+
+static void mix_write(GpuWrite event, u32 x, u32 y, u32 w, u32 h) {
+    if (event != GPU_WATCH_START && event != GPU_UPLOAD_BEGIN && mix_answers != 0 && w != 0 && h != 0 && x >= 512 && x < 544 && y < 32) {
+        mix_answers--;
+        mix_button[0] = (u16)(0x8000u | mix_answers);
+        (void)gpu_select_write_rect(513, 1, 31, 13, mix_button);
+    }
+}
+
+static void mix_began(void) {       /* a new partial list on the VRAM as it is now, and no list before it */
+    if (framelist_info(0)->state != FRAMELIST_PARTIAL || framelist_info(0)->entries != 0 || framelist_info(1)->state != FRAMELIST_NONE) {
+        mix_fail("the lists did not begin again");
+    }
+    memset(mix_e, 0, sizeof(mix_e));
+    memcpy(mix_begin[0], gpu_select_vram(), sizeof(mix_vram[0]));
+    mix_have[0] = 1;
+    mix_have[1] = 0;
+}
+
+/* one polygon through the walker, some of its corners recorded in this pass */
+static void mix_polygon(void) {
+    u32 code = 0x20u + below(32), i, n;
+    u32 *w;
+    MixPoly m = {mix_tag, (code & 0x08u) ? 4 : 3, 0, 0};
+
+    mix_at = (mix_at + 16u) % 4096u;        /* the game uses its packet room again */
+    w = &pool[mix_at];
+    n = polygon(w, code, below(480));
+    m.mask = (u8)(rnd() >> 9) & (u8)((1u << m.corners) - 1u);
+    mix_tag += 4;
+    for (i = 0; i < m.corners; i++) {
+        if (m.mask & (1u << i)) {
+            plant(&w[corner_at(code, i)], w[corner_at(code, i)], m.tag + (s32)i);
+        } else {        /* another word: what an earlier packet recorded here is not this corner's */
+            w[corner_at(code, i)] ^= 1u + (rnd() & 1u);
+            plant(&w[corner_at(code, i)], w[corner_at(code, i)] ^ 4u, -7);
+        }
+    }
+    ot(w, n);
+    mix_polys++;
+    if (framelist_info(0)->state != FRAMELIST_NONE) {
+        u32 at = framelist_info(0)->entries - 1u;
+
+        CHECK(at < MIX_ENTRIES);
+        if (framelist_entry(0, at)->source != w) {
+            mix_fail("the newest entry is not the polygon just walked");
+        }
+        mix_e[0][at] = m;
+    }
+}
+
+/* both kept lists: every id is its own corner's record; drawn again (not every time) each list is what the renderer drew */
+static void mix_look(int draw) {
+    u32 which, i, c;
+
+    if (draw) {
+        memcpy(mix_end, gpu_select_vram(), sizeof(mix_vram[0]));
+    }
+    for (which = 0; which < 2; which++) {
+        const FrameListInfo *info = framelist_info(which);
+        u32 x = 0, y = 0;
+
+        if ((info->state != FRAMELIST_NONE) != mix_have[which]) {
+            mix_fail(which ? "the previous list is there and should not be, or the other way round" : "no current list, or one too many");
+        }
+        if (!mix_have[which]) {
+            continue;
+        }
+        for (i = 0; i < info->entries; i++) {
+            const FrameListEntry *e = framelist_entry(which, i);
+            const MixPoly *m = &mix_e[which][i];
+
+            for (c = 0; c < 4; c++) {
+                int want = c < m->corners && (m->mask & (1u << c)) != 0;
+
+                if (!want ? e->record[c] != 0 : m->over ? pc_precise_vertex(e->record[c]) != NULL : !is_tag(e->record[c], m->tag + (s32)c)) {
+                    mix_fail(which ? "a corner of the previous list is not its own record" : "a corner of the current list is not its own record");
+                }
+                mix_read += want && !m->over;
+            }
+        }
+        if (draw) {
+            if (gpu_select_framelist_check(which, mix_begin[which], which ? mix_begin[0] : mix_end, &x, &y) != 0) {
+                mix_fail(which ? "the previous list drawn again is not its frame" : "the current list drawn again is not its frame");
+            }
+            mix_lists++;
+        }
+    }
+}
+
+static void mix_flip(void) {
+    u16 *t = mix_begin[1];
+
+    memcpy(mix_end, gpu_select_vram(), sizeof(mix_vram[0]));
+    FLIP(rnd());
+    mix_begin[1] = mix_begin[0];
+    mix_begin[0] = mix_end;
+    mix_end = t;
+    mix_have[1] = mix_have[0];
+    memcpy(mix_e[1], mix_e[0], sizeof(mix_e[0]));
+    memset(mix_e[0], 0, sizeof(mix_e[0]));
+}
+
+/* the ids the lists hold now are over once the lists are gone and the recorder has cleared three times: nobody gets another's */
+static u32 mix_old[8 * MIX_ENTRIES], mix_n_old;
+
+static void mix_remember(void) {
+    u32 which, i, c;
+
+    mix_n_old = 0;
+    for (which = 0; which < 2; which++) {
+        for (i = 0; mix_have[which] && i < framelist_info(which)->entries; i++) {
+            for (c = 0; c < 4; c++) {
+                if (framelist_entry(which, i)->record[c] != 0) {
+                    mix_old[mix_n_old++] = framelist_entry(which, i)->record[c];
+                }
+            }
+        }
+    }
+}
+
+static void mix_forgotten(void) {
+    u32 i;
+
+    for (i = 0; i < 3; i++) {
+        pc_precise_clear();
+        mix_polygon();
+    }
+    for (i = 0; i < mix_n_old; i++) {
+        if (pc_precise_vertex(mix_old[i]) != NULL) {
+            mix_fail("an id of a list that is gone still answers");
+        }
+    }
+    mix_gone += mix_n_old;
+}
+
+static void mix_away(int unseen) {      /* a stretch on the original renderer, seen or not */
+    u32 i, n = 1 + below(12);
+
+    to_mode(GPU_SELECT_SOFT);
+    mix_have[0] = mix_have[1] = 0;
+    mix_look(0);
+    gpu_soft_set_unseen(unseen);
+    for (i = 0; i < n; i++) {
+        mix_polygon();
+        if (below(3) == 0) {
+            FLIP(i);
+        }
+        if (below(3) == 0) {
+            bank_flip();
+        }
+        if (below(6) == 0) {
+            (void)gpu_select_vram();
+        }
+    }
+    gpu_soft_set_unseen(0);
+}
+
+/* Everything that can put another frame under the kept lists or the ids, in random order: flips, passes without one and flips
+ * without a pass, stretches on the original renderer seen and unseen, the other mode, a failure of the Vulkan GPU, the reset, the
+ * lists or the lookup switched off and on, a recorder's hold, a listener's pixels, a mask setting, reads, uploads in two pieces with
+ * a change of renderer, a flip or a listener's picture between them. */
+static void case_mix(GpuSelectMode mode0, u32 first, u32 count) {
+    static u32 up[3 + 32 * 32 / 2];
+    u32 i;
+
+    for (i = 0; i < 31 * 13; i++) {
+        mix_button[i] = (u16)(0x8000u | (i * 37u));
+    }
+    for (mix_seed = first; mix_seed < first + count; mix_seed++) {
+        GpuSelectMode mode = mode0;
+
+        rnd_state = mix_seed * 2654435761u + 99u;
+        memset(g_scratch, 0, 4);
+        gpu_select_framelist(0, 0);
+        to_mode(GPU_SELECT_SOFT);
+        gpu_select_reset();
+        to_mode(mode);
+        gpu_select_install();
+        gpu_select_framelist(1, 0);
+        CHECK(pc_precise_lookup_enable(1) == 0);
+        gpu_select_watch(mix_write);
+        set_env();
+        mix_began();
+        for (mix_step = 0; mix_step < 160; mix_step++) {
+            u32 what = below(40), again = 0, cut;
+
+            switch (what) {
+            case 0:
+            case 1:
+                mix_remember();
+                mix_away(what);
+                again = 1;
+                mix_events[what]++;
+                break;
+            case 2:
+                mix_remember();
+                mode = mode == GPU_SELECT_SHADOW ? GPU_SELECT_VULKAN : GPU_SELECT_SHADOW;
+                again = 1;
+                mix_events[2]++;
+                break;
+            case 3:
+                mix_remember();
+                vkback_inject_failure("forced (test)");
+                GP0(0x00000000u);
+                (void)gpu_select_vram();
+                vkback_inject_failure(NULL);
+                CHECK(gpu_select_mode() == GPU_SELECT_SOFT);
+                mix_have[0] = mix_have[1] = 0;
+                mix_look(0);
+                mix_polygon();
+                again = 1;
+                mix_events[3]++;
+                break;
+            case 4:
+                mix_remember();
+                gpu_select_reset();
+                mix_began();
+                set_env();
+                mix_forgotten();
+                mix_events[4]++;
+                break;
+            case 5:
+                mix_remember();
+                gpu_select_framelist(0, 0);
+                mix_have[0] = mix_have[1] = 0;
+                mix_polygon();
+                gpu_select_framelist(1, 0);
+                mix_began();
+                mix_forgotten();
+                mix_events[5]++;
+                break;
+            case 6:
+                CHECK(pc_precise_lookup_enable(0) == 0 && pc_precise_lookup_enable(1) == 0);
+                for (i = 0; i < 2u * MIX_ENTRIES; i++) {
+                    mix_e[i / MIX_ENTRIES][i % MIX_ENTRIES].over = 1;
+                }
+                mix_events[6]++;
+                break;
+            case 7:
+                if (mode == GPU_SELECT_SHADOW) {
+                    CHECK(gpu_select_hold_soft_pixels(1) == 0);
+                    mix_polygon();
+                    if (gpu_select_framelist_check(0, mix_begin[0], mix_begin[0], NULL, NULL) != -1) {
+                        mix_fail("a list was drawn again under a recorder's hold");
+                    }
+                    (void)gpu_select_hold_soft_pixels(0);
+                    mix_events[7]++;
+                }
+                break;
+            case 8:
+            case 9:         /* an upload in two pieces, into the texture page */
+                up[0] = 0xA0000000u;
+                up[1] = XY(512, 0);
+                up[2] = XY(32, 32);
+                for (i = 0; i < 32 * 32 / 2; i++) {
+                    up[3 + i] = rnd();
+                }
+                cut = 3 + below(32 * 32 / 2);
+                mix_answers = below(2);
+                (void)gpu_select_gp0(up, cut);
+                switch (below(5)) {
+                case 0:
+                    mix_flip();
+                    break;
+                case 1:
+                    to_mode(GPU_SELECT_SOFT);
+                    to_mode(mode);
+                    mix_began();
+                    break;
+                case 2:
+                    mix_look(1);
+                    break;
+                case 3:
+                    (void)gpu_select_write_rect(520, 3, 9, 7, mix_button);
+                    break;
+                default:
+                    break;
+                }
+                (void)gpu_select_gp0(up + cut, 3 + 32 * 32 / 2 - cut);
+                mix_answers = 0;
+                mix_events[8]++;
+                break;
+            case 10:
+                mix_answers = 1 + below(3);
+                GP0(CMD(0x02, rnd() & 0xFFFFFFu), XY(512, 0), XY(32, 32));
+                mix_answers = 0;
+                (void)gpu_select_write_rect(512 + below(8), below(8), 5, 3, mix_button);
+                mix_events[9]++;
+                break;
+            case 11:
+                GP0(0xE6000000u | below(4));
+                break;
+            case 12:
+                GP0(0xC0000000u, XY(below(500), below(400)), XY(2, 1));
+                (void)gpu_select_gpuread();
+                (void)gpu_select_vram();
+                mix_events[10]++;
+                break;
+            case 13:
+            case 14:
+            case 15:
+            case 16:
+                mix_flip();
+                mix_events[11]++;
+                break;
+            case 17:
+            case 18:
+            case 19:
+                bank_flip();
+                break;
+            default:
+                mix_polygon();
+                break;
+            }
+            if (again) {
+                to_mode(mode);
+                mix_began();
+                mix_forgotten();
+            }
+            mix_look(below(4) == 0);
+        }
+        gpu_select_watch(NULL);
+        CHECK(pc_precise_lookup_stats()->overflow == 0);
+        CHECK(pc_precise_lookup_enable(0) == 0);
+    }
+    gpu_select_framelist(0, 0);
+    for (i = 0; i < 12; i++) {
+        CHECK(mix_events[i] > 0);
+    }
+    CHECK(mix_lists > count && mix_read > 100 * count && mix_gone > count);
+    printf("precise: mix %s %u to %u: %u polygons, %u lists drawn again, %u corners read back as their own, %u ids of lists that are gone "
+           "refused; original renderer seen %u, unseen %u, other mode %u, failure %u, reset %u, lists off and on %u, lookup off and on %u, "
+           "hold %u, uploads in two pieces %u, listener's pictures %u, reads %u, flips %u\n", mode0 == GPU_SELECT_SHADOW ? "shadow" : "vulkan",
+           first, first + count - 1u, mix_polys, mix_lists, mix_read, mix_gone, mix_events[0], mix_events[1], mix_events[2], mix_events[3],
+           mix_events[4], mix_events[5], mix_events[6], mix_events[7], mix_events[8], mix_events[9], mix_events[10], mix_events[11]);
+}
+
 /* ---- bench ------------------------------------------------------------------------------------------------------------------ */
 
 static double now_s(void) {
@@ -1520,10 +1880,12 @@ int main(int argc, char **argv) {
         case_twin(argv[2], (u32)strtoul(argv[3], NULL, 10), (u32)strtoul(argv[4], NULL, 10));
     } else if (argc == 3 && strcmp(argv[1], "kept") == 0 && strcmp(argv[2], "soft") != 0) {
         case_kept(mode_of(argv[2]));
+    } else if (argc == 5 && strcmp(argv[1], "mix") == 0 && strcmp(argv[2], "soft") != 0) {
+        case_mix(mode_of(argv[2]), (u32)strtoul(argv[3], NULL, 10), (u32)strtoul(argv[4], NULL, 10));
     } else if (argc == 2 && strcmp(argv[1], "bench") == 0) {
         case_bench();
     } else {
-        printf("usage: pc_precise off | classes | stale | bounds | owned | twin MODE FIRST COUNT | kept MODE | bench (MODE: soft, shadow, vulkan)\n");
+        printf("usage: pc_precise off | classes | stale | bounds | owned | twin MODE FIRST COUNT | kept MODE | mix MODE FIRST COUNT | bench (MODE: soft, shadow, vulkan)\n");
         return 2;
     }
     printf("precise: PASS %s\n", argv[1]);
