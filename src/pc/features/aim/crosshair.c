@@ -176,6 +176,11 @@ void pc_crosshair_capture(void) {
     mark->visible = 1;
 }
 
+/* Neither display page can reuse a sight from before a change of controls. */
+void pc_crosshair_clear(void) {
+    memset(marks, 0, sizeof(marks));
+}
+
 void pc_crosshair_draw(PcOverlay *overlay, unsigned page) {
     if (page > 1 || !marks[page].visible || !pc_aim_on() || overlay->count > PC_OVERLAY_MAX_ITEMS - 4) return;
     PcOverlayPlace p = marks[page].centre;

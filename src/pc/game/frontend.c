@@ -1,6 +1,8 @@
 /* The window and the frame dumps of pc_game (frontend.h). */
 #include "frontend.h"
+#include "../features/aim/aim.h"
 #include "../features/aim/crosshair.h"
+#include "../features/skip/skip.h"
 #include "../features/input/input.h"
 #include "../features/fast_loading.h"
 #include "../features/timer_display.h"
@@ -16,6 +18,7 @@
 #include "../features/options/option_table.h"
 #include "../features/options/options_screen.h"
 #include "loading.h"
+#include "plwork.h"
 #include "runtime.h"
 #include "video.h"
 
@@ -465,9 +468,73 @@ static const PcOverlay *play_timer(void) {
     return timer;
 }
 
+/* The displayed page can be one pass behind the page being drawn. */
+static PcDisplayArea shown_area;
+
+/* He is in an action that lasts and lets no new shot start, or on his way out of one: the mark would point where nothing can go. The game
+ * reads the pad for him in all of these. Short actions without a shot (a turn, a leap, a push off a wall, landing) keep the mark: it would blink.
+ * docs/pc-port.md, "Crosshair", has every action. */
+static int no_shot_for_long(void) {
+    const PL_WORK *pl = (const PL_WORK *)Player_work;
+
+    if (pl->kind != 1) return 1;    /* 1: Actor_action_step runs his action; 2: out of life, before main state 9; 3: a scene poses him */
+    switch (pl->f09) {
+    case 0x03:                      /* Actor_action_steer_forward: skates for as long as the button is held */
+    case 0x0B:                      /* Actor_action_slide_from_hit */
+    case 0x0C:                      /* Actor_action_reel_from_hit: thrown on his back, also by the hit that kills him */
+    case 0x0D:                      /* Actor_action_step_ledge: hangs there until a button is pressed */
+    case 0x0F:                      /* Actor_action_hold_saved_pose, then 0x0C */
+    case 0x10:                      /* Actor_action_hold_for_scene */
+    case 0x11: case 0x12: case 0x13: case 0x14: /* Actor_action_start_anim_33 to _36: poses of the award scenes */
+        return 1;
+    case 0x08:                      /* Actor_action_jump_land: also where 0x0C sends him to get up, in these two animations */
+        return PLW_U8(0xAC) == 0x25 || PLW_U8(0xAC) == 0x29;
+    default:
+        return 0;
+    }
+}
+
+/* The mark of a pass belongs on the picture of that pass, and Game_run_frame_loop turns to the picture of the pass before only after its wait:
+ * while it waits at the top of a pass, the page the pass will draw on still shows what was drawn two passes ago. So the marks go to the window
+ * one pass late: here, before pc_crosshair_capture takes the new one. */
+static PcOverlay sight[2];
+
+static void drop_sight(void) {
+    pc_crosshair_clear();
+    sight[0].count = sight[1].count = 0;
+}
+
+void pc_frontend_sight_pass(void) {
+    PcAimCrosshair aim;
+
+    pc_aim_crosshair(&aim);
+    if (!aim.shown || no_shot_for_long()) {
+        drop_sight();
+        return;
+    }
+    for (unsigned page = 0; page < 2; page++) {
+        pc_overlay_clear(&sight[page], NULL);
+        pc_crosshair_draw(&sight[page], page);
+    }
+}
+
+static const PcOverlay *crosshair_layer(void) {
+    const PcDisplayArea *area = &shown_area;
+
+    if (!pc_aim_on() || pc_options_screen_up() || pc_options_screen_overlay() != NULL ||
+        pc_skip_state().show != PC_SKIP_HIDDEN || !pc_input_mouse_captured() || no_shot_for_long()) {
+        drop_sight();
+        return NULL;
+    }
+    if (area->blank || area->depth24 || area->w != 320 || area->h != 240 ||
+        area->x != 0 || (area->y != 0 && area->y != 256)) return NULL;
+    return &sight[area->y / 256];
+}
+
 static void start_overlay(const PcFrontend *f) {
     pc_overlay_layers_font(&(PcOverlayGameFont){NULL, Moji_glyph_advances, Moji_colour_cluts, Moji_window_colours, Moji_window_gradients}, gpu_select_vram);
     pc_overlay_layer_set(PC_OVERLAY_LAYER_TIMER, play_timer);
+    pc_overlay_layer_set(PC_OVERLAY_LAYER_CROSSHAIR, crosshair_layer);
     if (f->o.overlay_test_card) pc_overlay_layer_set(PC_OVERLAY_LAYER_TEST_CARD, test_card);
 }
 
@@ -545,6 +612,7 @@ static void on_vblank(u32 vblank) {
         if (n != 0) {
             (void)pc_loading_draw(rgb, &w, &h, vblank);
         }
+        shown_area = area;
         pc_video_set_overlay(f->video, pc_overlay_compose());
         draw_begin = f->perf ? stamp(CLOCK_MONOTONIC) - begin : 0;
         if (n == 0 || pc_video_present(f->video, rgb, w, h, err, sizeof(err)) != 0) {

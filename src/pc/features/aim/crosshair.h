@@ -4,6 +4,7 @@
 #include "../overlay/overlay.h"
 
 void pc_crosshair_capture(void);
+void pc_crosshair_clear(void);
 void pc_crosshair_draw(PcOverlay *overlay, unsigned page);
 
 #endif

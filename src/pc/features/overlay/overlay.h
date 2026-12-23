@@ -145,8 +145,8 @@ float pc_overlay_text_width(const PcOverlayFont *font, float size, const char *t
 
 /* From the bottom to the top. A layer lies over all of the layers before it; with a test card up, nothing else is drawn or asked. */
 typedef enum {
-    PC_OVERLAY_LAYER_TIMER,
     PC_OVERLAY_LAYER_CROSSHAIR,
+    PC_OVERLAY_LAYER_TIMER,
     PC_OVERLAY_LAYER_SKIP,      /* the Skip prompt */
     PC_OVERLAY_LAYER_OPTIONS,   /* the Options window */
     PC_OVERLAY_LAYER_TEST_CARD, /* for developers */

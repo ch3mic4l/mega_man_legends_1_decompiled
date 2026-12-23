@@ -1044,7 +1044,7 @@ at every change. Its rules are in `bindings.h`; the page that will draw it is in
 `src/pc/features/aim/` is control scheme 2.0's aim (`docs/design-2.0/controls.md`, option B, hooks 1 to 3): the mouse or the right stick turns Mega Man and aims up and down, and shots go where he
 aims, standing or walking. **Off by default.** The option table calls `change_scheme` at startup and on Options close. It resets the input and aim state and installs or removes the aim hooks
 between passes. `--aim-2.0` and `--run-shoot` are developer aliases for `--option controls.scheme=2.0` and `--option game.run_and_shoot=on`. Run and shoot is independent.
-- **The 2.0 pitch** is a value `aim.c` keeps (-0x200 .. 0x200, the game's manual limits; up is positive). The game's own pitch field (+0x108 of the player record) is zeroed by the game in several
+- **The 2.0 pitch** is a value `aim.c` keeps (-0x200 .. 0x200, the game's manual limits; a positive pitch shoots **down**: `Projectile_init_homing` turns (0, 0, -1) by it and y grows downwards). The game's own pitch field (+0x108 of the player record) is zeroed by the game in several
   places and is only its copy in the aim stance. It starts at 0 when the option is switched and when the player is placed at a spawn point.
 - **Once a pass:** `pc_game` calls `pc_aim_pass`, then `pc_input_pass`, at the top of each pass (`pc_hooks_set_pass_start`). The look taken there reaches Mega Man only through `PC_HOOK(player_input)`, and
   a look that hook did not use is dropped at the next top: a scene, a menu or a text box, where the game does not read the pad for him, never sees mouse or stick, also not afterwards.
@@ -1067,7 +1067,10 @@ between passes. `--aim-2.0` and `--run-shoot` are developer aliases for `--optio
   the game read the pad for him in the last pass. The heading is read from his record when the crosshair is asked for, not kept from hook 1: the mode step that follows the hook in the same pass
   turns him too (the lock-on turn of the aim stance, the quick turn), and a shot takes the heading of the moment it is spawned (`Player_start_hit_effect` copies +0x56 into the shot's +0x64,
   `Projectile_init_homing` launches it with that yaw and `Camera_get_shot_pitch()`). The PC presenter draws the mark when the mouse is captured.
-  The overlay keeps a projection per draw page and selects the displayed page at presentation. The white cross and black outline scale with picture height.
+  The overlay keeps a projection per draw page and selects the displayed page at presentation. A mark goes to the window one pass after its capture (`pc_frontend_sight_pass`):
+  while the frame loop waits at the top of a pass, the page that pass will draw on still shows the picture of two passes ago. The white cross and black outline scale with picture height.
+  Options and the Skip prompt hide the sight, and so do the player's long actions in which no shot can start (`no_shot_for_long`, `src/pc/game/frontend.c`; table below).
+  Changing the control scheme clears both pages. A fresh mouse look is needed after switching back to 2.0.
   The sight steps from the muzzle to first map contact or expiry. It calls
   `Map_probe_move_blocked` with the projectile bounds. For slot 5 it first calls
   `Contact_move_effect` at each point and stops on the first bounce. The sight
@@ -1123,8 +1126,29 @@ between passes. `--aim-2.0` and `--run-shoot` are developer aliases for `--optio
   | 12 | Owner aim vector scaled by 160 | Owner | Owner timer +55A | None |
   | 13 | Starts 30 ahead, extends by eight times the level factor per update | 0 | Up to 64 segments | Straight |
 
+- **Crosshair by action** (the action byte +9; a shot starts only where the action's first step asks `Actor_try_weapon_request`, `src/main/actor_actions.c`). Short actions keep the sight: one
+  that blinks at every jump or roll is worse than one that is early by a moment. The mode byte `kind` other than 1 (out of life, posed by a scene) hides it too.
+
+  | Action | What he does | Can a shot start? | Sight |
+  |---|---|---|---|
+  | 0, 1, 2 | stands, walks, runs or turns in place | yes | shown |
+  | 3 | skates, as long as the button is held | no | hidden |
+  | 4, 6 | held turn, side step | yes | shown |
+  | 5 | quick turn | no, short | shown |
+  | 7 | jumps | yes | shown |
+  | 8 | falls, lands | yes | shown |
+  | 8 with animation 0x25 or 0x29 | gets up after action 0xC | no | hidden |
+  | 9 | leaps sideways | no, short | shown |
+  | 0xA | is pushed off a wall part | no, short | shown |
+  | 0xB, 0xC | is hit, is thrown on his back | no | hidden |
+  | 0xD | hangs from a ledge until a button | no | hidden |
+  | 0xE | aim stance, lock-on | yes | shown |
+  | 0xF | holds the saved pose, then 0xC (no code that starts it was found) | no | hidden |
+  | 0x10 to 0x14 | is held or posed for a scene | no | hidden |
 - **Sensitivity and invert** are the input layer's (`[mouse]` and stick keys of the config file).
-- **Not measured at run time** (no play test was made): which way +0x108 tilts the aim camera (up is taken as positive, as the game's forward button raises it), the look of a turn that skips the
+- **Open: up and down.** `pc_input_pass` gives a mouse moved up (or a stick pushed up) a positive look, and `aim.c` adds it to the pitch, so without the invert setting a mouse moved up aims down
+  (seen in the game: `*look:0,120`, SDL's down, gives pitch -120 and a crosshair in the upper half; m7-crosshairjoin20afix1).
+- **Not measured at run time** (no play test was made): the look of a turn that skips the
   turning animation, and turns during modes the game itself never turns in (a ladder, a hit reaction): the hook turns him on every pass that reads the pad.
 
 Tests: `pc_padinput` (`src/pc/padinput/aim.c`: scripted motion and stick values on a record of its own: exact angles per pass, the sum over 300 passes, both pitch limits, the shot's pitch against the
@@ -2776,7 +2800,7 @@ segments and pictures at the window's own resolution, for the skip prompt, the p
 pages use it; nothing else draws by default. No game hook: it reads the game's font from the software VRAM and four tables of the game,
 writes neither the game's memory nor the VRAM, and the dumps never hold it.
 
-- **Layers of a picture** (`overlay_layers.c`, m7-optmenu20afix1): each feature has a fixed slot, from the bottom play timer, crosshair, Skip
+- **Layers of a picture** (`overlay_layers.c`, m7-optmenu20afix1): each feature has a fixed slot, from the bottom crosshair, play timer, Skip
   prompt, Options window. It gives its slot a function once, with `pc_overlay_layer_set`; `pc_overlay_compose` asks each for its list once a
   picture, and `on_vblank` in `frontend.c` hands the joined list to the presenter. That is the only place, so a new feature adds no line
   there (`overlay.h` shows what each slot's owner calls). The developer's test card has a slot too and replaces all others.
