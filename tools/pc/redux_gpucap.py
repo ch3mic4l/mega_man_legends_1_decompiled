@@ -686,6 +686,9 @@ def fetch_vram(flag, port, timeout, out):
             out.setdefault("error", f"resume: {e}")
 
 
+DRAW_OTAG_SYMBOL = "DrawOTag"
+
+
 def run_words(args, moment, lead, out, pre_paths):
     """One boot of the game in Redux with gpuwords_probe.lua: returns (moment record, commands, the display area as RGB bytes, the whole
     VRAM at the moment as Redux's web server gives it)."""
@@ -700,8 +703,8 @@ def run_words(args, moment, lead, out, pre_paths):
     try:
         symbols = smoke.elf_symbols(elf)
         by_name = {n: a for n, a, _, _ in symbols}
-        if "DrawOTag" not in by_name:
-            raise SetupError("DrawOTag is not in the ELF")
+        if DRAW_OTAG_SYMBOL not in by_name:
+            raise SetupError(f"{DRAW_OTAG_SYMBOL} is not in the ELF")
         try:
             syms = redux_frame.probe_syms(symbols, exe)
         except redux_frame.SetupError as e:
@@ -710,7 +713,7 @@ def run_words(args, moment, lead, out, pre_paths):
         smoke.write_syms(elf, smoke_syms, ranges=smoke.SMOKE_RANGES)
         gw_syms = work / "gw_syms.lua"
         gw_syms.write_text(smoke.syms_lua({"Main_gp": syms["Main_gp"], "Main_entry": syms["Main_entry"], "Loop_top": syms["Loop_top"],
-                                           "Cd_request_finish": syms["Cd_request_finish"], "DrawOTag": by_name["DrawOTag"]}))
+                                           "Cd_request_finish": syms["Cd_request_finish"], "DrawOTag": by_name[DRAW_OTAG_SYMBOL]}))
         result, log, raw = work / "result.txt", work / "gw.log", work / "shot.raw"
         env = dict(os.environ, MML_SMOKE_RESULT=str(result), MML_SMOKE_SYMS=str(smoke_syms), MML_SMOKE_NO_INPUT="1",
                    MML_SMOKE_PROBE=str(PROBE), MML_GW_LOG=str(log), MML_GW_RAW=str(raw), MML_GW_MOMENT=moment,
