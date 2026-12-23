@@ -4,7 +4,7 @@ set -euo pipefail
 case ${1-check} in check|time) ;; *) echo "usage: $0 [check|time]" >&2; exit 2;; esac
 case ${V14_GPU-0} in 0) unset V14_GPU;; 1) ;; *) echo "expected V14_GPU=0 or 1" >&2; exit 2;; esac
 # Serialize preparation too, since the captures and binaries share names.
-exec 9>>"$HOME/.mml-v14.lock"
+exec 9>>"/dev/shm/mml-v14-$UID.lock"
 flock -n 9 || { echo "V14 busy: cannot lock replay" >&2; exit 75; }
 export PC_JOBS=4 LP_NUM_THREADS=4
 bash tools/pc/vk_scale.sh captures
