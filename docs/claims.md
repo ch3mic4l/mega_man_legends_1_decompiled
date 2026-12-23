@@ -1090,6 +1090,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane8 | m7-vkscale20afix1 r1: docs/claims.md (own row), src/pc/gpu/vk/gpu_vk.c, src/pc/gpu/vk/shaders/prim.frag, src/pc/gpu/vk/shaders/prim.vert, tests/vk_scale.c, tools/pc/vk_scale.sh, docs/design-2.0/renderer-scale.md, docs/design-2.0/renderer-plan.md (V9 and native readback), docs/commands/pc.md (vk_scale.sh), local test: lane tip (orchestrator) | live |
 | lane6-tip-sink | m7-sinkmerge20afix2 r1: src/pc/gpu/gpu_select.c, src/pc/gpu/gpu_select.h, src/pc/gpu/gpu_soft.c, src/pc/gpu/gpu_soft.h, tests/pc_gpuselect.c, tests/test_pc_gpuselect.py, tests/test_sink_wiring.py, docs/design-2.0/renderer-plan.md, docs/commands/pc.md, docs/claims.md (own row) | released |
 | lane6-tip-sink | m7-sinkmerge20afix3 r1: src/pc/gpu/gpu_select.c, src/pc/gpu/gpu_select.h, tests/pc_gpuselect.c, tests/test_pc_gpuselect.py, tests/test_sink_wiring.py, docs/design-2.0/renderer-plan.md, docs/commands/pc.md, docs/claims.md (own row) | released |
+| render-tip | m7-renderjoin20a r1: Renderer integration in src/pc/game/, src/pc/features/, src/pc/gpu/, src/pc/sdl/, tests/, docs/commands.md, docs/commands/pc.md, docs/design-2.0/renderer-plan.md, tools/pc/ | live |
 
 ## Coordination point: `game_80037534.c`
 
