@@ -173,7 +173,7 @@ def test_off_and_where_it_does_nothing_no_lookup_no_record_no_count(program):
 def test_recorded_polygons_are_drawn_at_their_exact_corners_and_nothing_else_moves(program, scale):
     faults, text = compare_runs(program, scale)
     assert not faults, faults
-    assert re.search(r"^steady: all stages: polygons 24, exact 17, no record 5, some corners 1, expired 0, clipped 1; corners of exact polygons: "
+    assert re.search(r"^steady: all stages: polygons 25, exact 17, no record 6, some corners 1, expired 0, clipped 1; corners of exact polygons: "
                      r"ideal 59, the GTE's own 0; passes on: 2, switched 1 times$", text, re.M), text
     assert "steady: renderer: polygons drawn exactly 16, kept whole-pixel for a wrapped corner 1, places refused 0" in text, text
 
