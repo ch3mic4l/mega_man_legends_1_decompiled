@@ -1,7 +1,7 @@
 """Independent N7 fixtures. Each field below has one deliberate corruption."""
 import pytest
 
-from tools.pc.interp_census import insert, pairs, trace
+from tools.pc.interp_census import pairs, trace
 
 ROW = "N7 1 3 0 1 1 -5 2 3 4095 0 1 5 0 0 0 0 0"
 NEXT = "N7 2 3 0 1 1 -2 6 3 1 -1 1 5 0 0 0 0 -2000"
@@ -39,12 +39,60 @@ def test_incomplete_or_reordered(text):
 
 
 def test_site_moved():
-    lines = ["case 3:\n"]
-    insert(lines, 1, "case 3:", "mark();")
-    assert lines == ["case 3:\nmark();\n"]
-    with pytest.raises(ValueError, match="missing observer site") as error:
-        insert(lines, 1, "case 4:", "mark();")
-    print(error.value)
+    from tools.pc.interp_census import Observer
+
+    stmt = "case 3:"
+    lines = ["void other(void) {\n", stmt+"\n", "}\n", "void f(void) {\n",
+             "/*\n", stmt+"\n", "*/\n", "    case 3:\n", "}\n"]
+    Observer(lines).insert("f", stmt, "mark();")
+    assert lines[7] == "    case 3:\nmark();\n"
+    for fn, text in [("missing", stmt), ("f", "case 4:"), ("f", "case")]:
+        with pytest.raises(ValueError, match="found 0") as error:
+            Observer(lines).insert(fn, text, "mark();")
+        print(error.value)
+
+
+def test_all_placements():
+    from pathlib import Path
+    from tools.pc.interp_census import Observer, PLACEMENTS
+
+    assert sorted(PLACEMENTS) == [*range(36), 41, 42, 43]
+    for bit, (name, fn, statement) in PLACEMENTS.items():
+        lines = (Path("src") / name).read_text().splitlines(True)
+        Observer(lines).insert(fn, statement, "mark();")
+        i, = [i for i, line in enumerate(lines) if line.endswith("\nmark();\n")]
+        original = lines[i].removesuffix("mark();\n")
+        lines[i] = original
+        shifted = lines[:i]+["/* shift */\n"]+lines[i:]
+        Observer(shifted).insert(fn, statement, "mark();")
+        assert shifted[i+1] == original+"mark();\n"
+        for replacement, count in [([], 0), ([original, original], 2)]:
+            with pytest.raises(ValueError, match=f"found {count}") as error:
+                Observer(lines[:i]+replacement+lines[i+1:]).insert(fn, statement, "mark();")
+            print(bit, error.value)
+
+
+def test_camera_shift_and_counts():
+    from pathlib import Path
+    from tools.pc.interp_census import instrument_camera
+
+    lines = Path("src/main/camera.c").read_text().splitlines(True)
+    marked = lines.copy()
+    instrument_camera(marked)
+    shifted = []
+    for raw, result in zip(lines, marked[1:], strict=True):
+        if raw != result:
+            shifted.append("/* added above anchor */\n")
+        shifted.append(raw)
+    instrument_camera(shifted)
+    assert [s for s in shifted if s != "/* added above anchor */\n"] == marked
+    for stmt in ("CAM_FOLLOW_PLAYER();", "CAM_FOLLOW_TARGET();",
+                 "cam->heading = D_800B5206[0] + 0x800;", "Camera_run_queued_command();"):
+        i = next(i for i, line in enumerate(lines) if line.strip() == stmt)
+        for replacement in [stmt+" /* change */;\n", lines[i]*2]:
+            with pytest.raises(ValueError) as fault:
+                instrument_camera(lines[:i]+[replacement]+lines[i+1:])
+            print(fault.value)
 
 
 def test_overlap_keeps_both_labels_and_simultaneous_sites():
@@ -57,7 +105,7 @@ def test_overlap_keeps_both_labels_and_simultaneous_sites():
     assert ledger({"a": rows, "b": reset}, {(25, 2, 1)}, out) == 2
     assert out.getvalue().splitlines() == [
         "a 2 3 0 1 25 2 1 scene motion",
-        "b 2 3 0 1 25 2 1 main/camera.c:555+main/camera.c:1106",
+        "b 2 3 0 1 25 2 1 main/camera.c:Camera_scene_reset[0]+main/camera.c:Camera_reset_to_player[1]",
     ]
     assert ledger({"a": rows}, {(25, 2, 2)}, out) == 0
 
@@ -295,16 +343,22 @@ def test_missing_population(tmp_path, monkeypatch, fault):
     print(fault, error.value)
 
 
-@pytest.mark.parametrize("bit,anchors", [
-    (36, [747]), (37, [718, 731, 743]), (38, [932]), (39, [810]), (40, [856]),
+@pytest.mark.parametrize("bit,stmt,positions", [
+    (36, "cam->heading = D_800B5206[0] + 0x800;", [3]),
+    (37, "cam->heading = D_800B5206[0] + 0x800;", [0, 1, 2]),
+    (38, "PS1_RAM_REF(s32, Camera_yaw[0]) = D_800B5206[0] + 0x800;", [0]),
+    (39, "cam->heading = CAM_TARGET()->rot.y + 0x800;", [0]),
+    (40, "cam->heading = D_800B5206[0] + 0x800;", [4]),
 ])
-def test_branch_mark(bit, anchors):
+def test_branch_mark(bit, stmt, positions):
     from pathlib import Path
     from tools.pc.interp_census import instrument_camera, decisions
 
     lines = Path("src/main/camera.c").read_text().splitlines(True)
+    hits = [i+1 for i, s in enumerate(lines) if s.strip() == stmt]
     instrument_camera(lines)
-    for line in anchors:
+    for pos in positions:
+        line = hits[pos]
         guard = "" if bit == 36 else f"if (n7_previous != {bit}) "
         expected = f"n7_path = {bit}; {guard}n7_events |= 1ull << {bit};"
         assert expected in lines[line]
@@ -413,30 +467,26 @@ def test_combine(tmp_path):
         print(fault.value)
 
 
-@pytest.mark.parametrize("bit,line", [(41, 328), (42, 1029), (43, 288)])
-def test_extra_site(bit, line):
-    from pathlib import Path
-    from tools.pc.interp_census import PLACEMENTS, decisions
+@pytest.mark.parametrize("bit", [41, 42, 43])
+def test_extra_site(bit):
+    from tools.pc.interp_census import decisions
 
-    name, actual, prefix = PLACEMENTS[bit]
-    assert line == actual
-    lines = (Path("src") / name).read_text().splitlines(True)
-    lines[line-1] = ""
-    with pytest.raises(ValueError) as fault:
-        insert(lines, actual, prefix, "mark")
-    print(fault.value)
     pair = trace(ROW+"\n"+ROW.replace("N7 1", "N7 2")[:-3]+f"{1 << bit} 0", 2)
     assert not list(decisions(pair, 1024, 96, 1 << bit))
     assert list(decisions(pair, 1024, 96, 0)) == [(2, "miss")]
 
 
-@pytest.mark.parametrize("line,token", [(1075, "1ull << 46"), (745, "1ull << 44"), (846, "1ull << 44"),
-                                       (819, "1ull << 45"), (492, "dist <= 2 ? 8 : 9")])
-def test_position_and_radius(line, token):
+@pytest.mark.parametrize("stmt,pos,token", [
+    ("camera->home.w[0] = Player_work_pos[0];", 0, "1ull << 46"),
+    ("CAM_FOLLOW_PLAYER();", 0, "1ull << 44"), ("CAM_FOLLOW_PLAYER();", 1, "1ull << 44"),
+    ("CAM_FOLLOW_TARGET();", 1, "1ull << 45"),
+    ("yaw = ratan2(target[0] - eye[0], target[2] - eye[2]) + 0x800;", 0, "dist <= 2 ? 8 : 9")])
+def test_position_and_radius(stmt, pos, token):
     from pathlib import Path
     from tools.pc.interp_census import instrument_camera
 
     lines = Path("src/main/camera.c").read_text().splitlines(True)
+    line = [i+1 for i, s in enumerate(lines) if s.strip() == stmt][pos]
     broken = lines.copy()
     broken[line-1] = ""
     with pytest.raises(ValueError) as fault:
@@ -615,3 +665,61 @@ def test_follow_motion_faults(monkeypatch):
             print("wrong player threshold", step, "expected", expected or "motion", "got", actual or "motion")
             assert actual != expected
             assert list(census.decisions(rows, 1393, 1488, 0)) == [(2, "false" if expected else "miss")]
+
+
+def test_key_cut_witness():
+    import re
+    from pathlib import Path
+    from tools.pc.camera_stores import functions
+    from tools.pc.interp_census import PLACEMENTS
+
+    expected = ["Camera_scene_reset", "Camera_reset_to_player", "Camera_start_player",
+                "Camera_reset_behind_player", "Camera_run_queued_command"]
+    hits = []
+    for folder in ("src/main", "src/ovl"):
+        for path in Path(folder).rglob("*.c"):
+            source = path.read_text()
+            for hook in re.finditer(r"\bkey_cut\b", source):
+                assert path == Path("src/main/camera.c")
+                n = source.count("\n", 0, hook.start()) + 1
+                assert source.splitlines()[n-1].strip() == "PC_HOOK(key_cut);"
+                hits.append(functions(source)[n])
+
+    def compare(found, placements):
+        assert sorted(found) == sorted(expected)
+        assert [(i, fn) for i, (name, fn, _) in placements.items()
+                if name == "main/camera.c" and fn in found] == list(enumerate(expected))
+
+    compare(hits, PLACEMENTS)
+    for wrong in (hits[1:], hits+hits[:1], hits+["another"]):
+        with pytest.raises(AssertionError):
+            compare(wrong, PLACEMENTS)
+        print("refused hook list", wrong)
+    with pytest.raises(AssertionError):
+        compare(hits, {k: v for k, v in PLACEMENTS.items() if k != 4})
+    print("refused missing census restore")
+
+
+def test_repeated_branches(monkeypatch):
+    from pathlib import Path
+    from tools.pc import interp_census as census
+
+    def branches():
+        lines = Path("src/main/camera.c").read_text().splitlines(True)
+        census.instrument_camera(lines)
+        for statement, paths in [
+                ("cam->heading = D_800B5206[0] + 0x800;", [37, 37, 37, 36, 40]),
+                ("CAM_FOLLOW_PLAYER();", [44, 44, None]),
+                ("CAM_FOLLOW_TARGET();", [None, 45])]:
+            found = [line for line in lines if line.splitlines()[0].strip() == statement]
+            for line, bit in zip(found, paths, strict=True):
+                if bit is None:
+                    assert "n7_events" not in line
+                else:
+                    assert f"1ull << {bit};" in line
+
+    branches()
+    monkeypatch.setitem(census.ENTRIES, 36, [(census.STEP, census.HEADING, 3, 5)])
+    with pytest.raises(AssertionError):
+        branches()
+    print("refused first-follow mark on third heading")

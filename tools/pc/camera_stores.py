@@ -22,6 +22,27 @@ CONTROL = re.compile(r"(\w+)(?:->|\.)(?:mode|state|follow_state|lock|transition|
 OTHER = re.compile(r"\bD_800A395[89A-F]\b|\bD_800A396[0-3]\b|\bD_800A3970\b")
 
 
+# Game definitions start at column zero and end at a standalone closing
+# brace. Both preprocessor arms count, just as in destinations().
+DEFINITION = re.compile(r"^\w[\w* \t]*?\b(\w+)\s*\([^;{}]*\)\s*\{", re.M)
+
+
+def functions(source):
+    """Map physical lines to their enclosing definition, including its header."""
+    clean = COMMENT.sub(lambda m: " " + "\n"*m[0].count("\n"), source)
+    names = {}
+    lines = clean.splitlines()
+    start, offset = 1, 0
+    for match in DEFINITION.finditer(clean):
+        start += clean.count("\n", offset, match.start())
+        offset = match.start()
+        for n in range(start, len(lines)+1):
+            names[n] = match[1]
+            if lines[n-1].rstrip() == "}":
+                break
+    return names
+
+
 def destinations(source):
     aliases = {}
     clean = COMMENT.sub(lambda m: " " + "\n"*m[0].count("\n"), source)
@@ -75,8 +96,13 @@ def inventory(root=Path("src")):
         if not paths:
             raise ValueError(f"missing {folder}")
         for path in paths:
-            for line, store in destinations(path.read_text()):
-                yield f"{path.relative_to(root)}:{line}\t{store}"
+            source = path.read_text()
+            stores = list(destinations(source))
+            if not stores:
+                continue
+            names = functions(source)
+            for line, store in stores:
+                yield f"{path.relative_to(root)}:{names[line]}\t{store}"
 
 
 if __name__ == "__main__":

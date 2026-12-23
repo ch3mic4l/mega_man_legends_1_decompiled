@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from tools.pc.camera_stores import destinations, inventory
+from tools.pc.camera_stores import destinations, functions, inventory
 
 
 def reviewed():
@@ -135,8 +135,9 @@ def check_addresses(paths, table):
     symbols = address_symbols()
     missing = []
     for name, source in paths:
+        names = functions(source)
         for line, stmt in address_writes(source, symbols):
-            key = f"{name}:{line}\t{stmt}"
+            key = f"{name}:{names.get(line)}\t{stmt}"
             if key not in table:
                 missing.append(key)
     assert not missing, missing
@@ -159,3 +160,32 @@ def test_address_coverage():
     controls = "Camera_work.f18 = 1;\nCameraWork *w = &Camera_work;\nw->f18 = 2;"
     assert not list(destinations(controls))
     check_addresses([("control.c", controls)], table)
+
+
+def test_store_locations(monkeypatch):
+    path = Path("src/main/camera.c")
+    original = path.read_text()
+    read = Path.read_text
+    monkeypatch.setattr(Path, "read_text", lambda p: changed if p == path else read(p))
+    # Avoid rescanning every overlay once per planted fault.
+    expected = [key for key, _ in reviewed() if key.startswith("main/camera.c:")]
+    assert expected
+
+    def camera_rows():
+        source = path.read_text()
+        names = functions(source)
+        return [f"main/camera.c:{names[n]}\t{stmt}" for n, stmt in destinations(source)]
+
+    # Keep macros and comments intact. Move all reviewed stores together.
+    changed = "/* shifted */\n" + original
+    assert camera_rows() == expected
+    stmt = "Camera_work = Camera_saved_work;"
+    for mutation in ["Camera_work = Camera_work;", stmt+"\n    "+stmt, ""]:
+        changed = original.replace(stmt, mutation, 1)
+        with pytest.raises(AssertionError):
+            assert camera_rows() == expected
+        print("refused store", repr(mutation))
+    changed = original.replace("void Camera_run_queued_command(void) {", "void other(void) {")
+    with pytest.raises(AssertionError):
+        assert camera_rows() == expected
+    print("refused wrong function")

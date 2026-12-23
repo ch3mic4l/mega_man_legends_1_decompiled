@@ -12,93 +12,118 @@ import sys
 
 CAMERA = "main/camera.c"
 SCRIPT = "main/scene_script.c"
-# Line, expected source prefix. Each bit marks execution, even at zero speed.
+# File, enclosing function and complete source line. Index is the event bit.
 SITES = [
-    (CAMERA, 555, "void Camera_scene_reset("),
-    (CAMERA, 1106, "void Camera_reset_to_player("),
-    (CAMERA, 1361, "void Camera_start_player("),
-    (CAMERA, 1559, "void Camera_reset_behind_player("),
-    (CAMERA, 1206, "Camera_work = Camera_saved_work;"),
-    (CAMERA, 1282, "void Camera_set_move_start("),
-    (CAMERA, 1016, "camera->position = camera->home;"),
-    (CAMERA, 1037, "void Camera_reset_follow_state("),
-    (CAMERA, 1255, "void Camera_set_follow_pose("),
-    (SCRIPT, 372, "void Camera_init_scene_motion("),
-    *((SCRIPT, line, f"case {cmd}:") for line, cmd in zip(
-        (606, 610, 614, 618, 622, 626, 635, 640), ("3", "4", "5", "6", "0x10", "0x11", "0x14", "0x15"), strict=True)),
-    ("main/game_states.c", 270, "if (spawn->mode == -1) {"),
-    ("ovl/st06/license_scene.c", 356, "camera->eye[0] = 0x09300000;"),
-    ("ovl/st06/license_scene.c", 390, "camera->eye[0] = 0x02FA0000;"),
-    ("ovl/st04/gate_tour_actors.c", 892, "Camera_work.blendWeight = 0x10;"),
-    (SCRIPT, 400, "void Camera_set_motion_position("),
-    (SCRIPT, 411, "void Camera_set_motion_angles("),
-    ("ovl/st03/area_spawns_and_forest_scenes.c", 2115, "*(u32 *)(scene_obj + 0x10) ="),
-    ("ovl/st03/area_spawns_and_forest_scenes.c", 2269, "Camera_motion_pos_x ="),
-    ("ovl/st04/gate_tour_actors.c", 277, "camera->eye[0] ="),
-    ("ovl/st05/stage_objects.c", 7292, "Camera_motion_pos_x[0] ="),
-    ("ovl/st05/tossed_object.c", 859, "*(s32 *)(obj + 0x10) ="),
-    ("ovl/st05/roamers_and_spawns.c", 254, "camera->eye[0] ="),
-    ("ovl/st08/near_actors.c", 204, "*(s32 *)(scene_object + 0x10) ="),
-    ("ovl/st08/near_actors.c", 260, "*(s32 *)(scene_object + 0x10) ="),
-    ("ovl/st08/walkers_and_painter.c", 268, "*(s32 *)(obj + 0x10) ="),
-    ("ovl/st08/area_spawns_and_score_scene.c", 912, "motion->f14 ="),
-    ("ovl/st0d/boat_shop_scenes.c", 1170, "Camera_motion_pos_x ="),
-    ("ovl/st1b/flutter_story_scenes.c", 109, "Camera_motion_pos_x ="),
+    (CAMERA, "Camera_scene_reset", "void Camera_scene_reset(void) {"),
+    (CAMERA, "Camera_reset_to_player", "void Camera_reset_to_player(void) {"),
+    (CAMERA, "Camera_start_player", "void Camera_start_player(void) {"),
+    (CAMERA, "Camera_reset_behind_player", "void Camera_reset_behind_player(void) {"),
+    (CAMERA, "Camera_run_queued_command", "Camera_work = Camera_saved_work;"),
+    (CAMERA, "Camera_set_move_start", "void Camera_set_move_start(VECTOR *position, s32 distance, s32 yaw, s32 pitch) {"),
+    (CAMERA, "Camera_reset_aim_view", "camera->position = camera->home;"),
+    (CAMERA, "Camera_reset_follow_state", "void Camera_reset_follow_state(void) {"),
+    (CAMERA, "Camera_set_follow_pose", "void Camera_set_follow_pose(s32 *position, s32 distance, s32 yaw, s32 pitch) {"),
+    (SCRIPT, "Camera_init_scene_motion", "void Camera_init_scene_motion(s32 offset_x, s32 offset_y, s32 offset_z) {"),
+    (SCRIPT, "Camera_step_scene_script", "case 3:"),
+    (SCRIPT, "Camera_step_scene_script", "case 4:"),
+    (SCRIPT, "Camera_step_scene_script", "case 5:"),
+    (SCRIPT, "Camera_step_scene_script", "case 6:"),
+    (SCRIPT, "Camera_step_scene_script", "case 0x10:"),
+    (SCRIPT, "Camera_step_scene_script", "case 0x11:"),
+    (SCRIPT, "Camera_step_scene_script", "case 0x14:"),
+    (SCRIPT, "Camera_step_scene_script", "case 0x15:"),
+    ("main/game_states.c", "Game_play_state", "if (spawn->mode == -1) {"),
+    ("ovl/st06/license_scene.c", "Stg_city_hall_step_scene", "camera->eye[0] = 0x09300000;"),
+    ("ovl/st06/license_scene.c", "Stg_city_hall_step_scene", "camera->eye[0] = 0x02FA0000;"),
+    ("ovl/st04/gate_tour_actors.c", "St04_step_face_player_message", "Camera_work.blendWeight = 0x10;"),
+    (SCRIPT, "Camera_set_motion_position", "void Camera_set_motion_position(s32 x, s32 y, s32 z) {"),
+    (SCRIPT, "Camera_set_motion_angles", "void Camera_set_motion_angles(s32 x, s32 y, s32 z) {"),
+    ("ovl/st03/area_spawns_and_forest_scenes.c", "Stg_step_forest_turn_scene", "*(u32 *)(scene_obj + 0x10) = 0x19A10000;"),
+    ("ovl/st03/area_spawns_and_forest_scenes.c", "Stg_step_forest_north_scene", "Camera_motion_pos_x = 0xF6400000;"),
+    ("ovl/st04/gate_tour_actors.c", "Stg_step_north_gate_camera", "camera->eye[0] = 0xF2180000;"),
+    ("ovl/st05/stage_objects.c", "St05_step_actor_camera_cut", "Camera_motion_pos_x[0] = (u32)(s32)actor->pos.x << 0x10;"),
+    ("ovl/st05/tossed_object.c", "St05_step_scene_670", "*(s32 *)(obj + 0x10) = (u32)(s32)record->f38.x << 0x10;"),
+    ("ovl/st05/roamers_and_spawns.c", "Stg_step_downtown_camera_scene", "camera->eye[0] = ((PL_WORK *)Player_work)->savedFix.x - rsin(camera_yaw) * 0x3840;"),
+    ("ovl/st08/near_actors.c", "Stg_step_painter_scene", "*(s32 *)(scene_object + 0x10) = 0xFC9B0000;"),
+    ("ovl/st08/near_actors.c", "Stg_step_painter_scene", "*(s32 *)(scene_object + 0x10) = 0xFAD20000;"),
+    ("ovl/st08/walkers_and_painter.c", "Stg_step_actor_introduction", "*(s32 *)(obj + 0x10) = 0xFF6D0000;"),
+    ("ovl/st08/area_spawns_and_score_scene.c", "Stg_update_score_scene", "motion->f14 = (u32)-0x01000000; motion->f18 = 0x04900000;"),
+    ("ovl/st0d/boat_shop_scenes.c", "St0d_animation_preview_setup", "Camera_motion_pos_x = 0xFE610000;"),
+    ("ovl/st1b/flutter_story_scenes.c", "Flutter_begin_scene_dialogue", "Camera_motion_pos_x = 0xFFEE0000;"),
 ]
 EXTRA = {
-    41: ("ovl/st08/walkers_and_painter.c", 328, "*(s32 *)(obj + 0x14) = 0xFF9C0000;"),
-    42: (CAMERA, 1029, "camera->pitch = 0x30;"),
-    43: ("ovl/st05/roamers_and_spawns.c", 288, "*(s32 *)((u8 *)camera + 0x40) ="),
+    41: ("ovl/st08/walkers_and_painter.c", "Stg_step_actor_introduction", "*(s32 *)(obj + 0x14) = 0xFF9C0000;"),
+    42: (CAMERA, "Camera_reset_aim_view", "camera->pitch = 0x30;"),
+    43: ("ovl/st05/roamers_and_spawns.c", "Stg_step_downtown_camera_scene", "*(s32 *)((u8 *)camera + 0x40) = (u32)(((s16 *)(PL_WORK *)Player_work)[0x2B] + 0x800) << 16;"),
 }
 PLACEMENTS = dict(enumerate(SITES)) | EXTRA
 
-# Additional bits 36..40. Several paths assign aim yaw, including the
-# transition endpoint. Follow the actual writes, not the requested mode.
+if __package__:
+    from .camera_stores import COMMENT, functions
+else:
+    from camera_stores import COMMENT, functions
+
+
+class Observer:
+    """Resolve all marks against the untouched source, even shared sites."""
+    def __init__(self, lines):
+        self.lines = lines
+        self.indices = defaultdict(list)
+        source = "".join(lines)
+        names = functions(source)
+        code = COMMENT.sub(lambda m: " " + "\n"*m[0].count("\n"), source)
+        for i, text in enumerate(code.splitlines()):
+            if i+1 in names:
+                self.indices[names[i+1], text.strip()].append(i)
+
+    def insert(self, fn, statement, code, occurrence=1, count=1):
+        hits = self.indices[fn, statement]
+        if len(hits) != count or not 1 <= occurrence <= count:
+            raise ValueError(f"observer site {fn}: {statement!r} expected {count}, found {len(hits)}")
+        self.lines[hits[occurrence-1]] += code + "\n"
+
+
+STEP = "Camera_scene_step"
+HEADING = "cam->heading = D_800B5206[0] + 0x800;"
 ENTRIES = {
-    36: (747,), 37: (718, 731, 743), 38: (932,), 39: (810,), 40: (856,),
+    36: [(STEP, HEADING, 4, 5)],
+    37: [(STEP, HEADING, i, 5) for i in (1, 2, 3)],
+    38: [("Camera_step_behind_player", "PS1_RAM_REF(s32, Camera_yaw[0]) = D_800B5206[0] + 0x800;", 1, 1)],
+    39: [(STEP, "cam->heading = CAM_TARGET()->rot.y + 0x800;", 1, 1)],
+    40: [(STEP, HEADING, 5, 5)],
 }
 
 
-def insert(lines, line, prefix, code):
-    if not lines[line-1].strip().startswith(prefix):
-        raise ValueError(f"missing observer site {line} {prefix}")
-    lines[line-1] += code + "\n"
-
-
-POSITION = {44: (745, 846), 45: (819,), 46: (1075,)}
-
-def instrument_camera(lines):
-    insert(lines, 683, "Camera_run_queued_command();", """
+def instrument_camera(lines, observer=None):
+    mark = (observer or Observer(lines)).insert
+    mark(STEP, "Camera_run_queued_command();", """
     n7_previous = n7_path;
     n7_path = 1;
     n7_mode = Camera_work.f04;
     n7_x = Player_work_pos[0];
     n7_y = D_800B51C6[0];
     n7_z = D_800B51C8[0];""")
-    # Distinguish a scripted orbit from a look-at, especially near zero radius.
-    insert(lines, 684, "if (Camera_work.f04 != 1)", "        n7_path = 2;")
-    insert(lines, 492, "yaw = ratan2(", "    n7_path = dist <= 2 ? 8 : 9;")
-    for line in POSITION[44]:
-        condition = "Camera_follow_frames != 1" if line == 745 else "1"
-        insert(lines, line, "CAM_FOLLOW_PLAYER();",
-               "    if (n7_previous != 5 && n7_previous != 36 && n7_previous != 7 && n7_previous != 40 &&"
-               f" ({condition})) n7_events |= 1ull << 44;")
-    insert(lines, 819, "CAM_FOLLOW_TARGET();",
-           "    if (n7_previous != 39 && n7_previous != 6) n7_events |= 1ull << 45;")
+    mark(STEP, "if (Camera_work.f04 != 1) {", "        n7_path = 2;")
+    mark("Camera_aim_at_target", "yaw = ratan2(target[0] - eye[0], target[2] - eye[2]) + 0x800;",
+         "    n7_path = dist <= 2 ? 8 : 9;")
+    for occurrence, condition in [(1, "Camera_follow_frames != 1"), (2, "1")]:
+        mark(STEP, "CAM_FOLLOW_PLAYER();",
+             "    if (n7_previous != 5 && n7_previous != 36 && n7_previous != 7 && n7_previous != 40 &&"
+             f" ({condition})) n7_events |= 1ull << 44;", occurrence, 3)
+    mark(STEP, "CAM_FOLLOW_TARGET();",
+         "    if (n7_previous != 39 && n7_previous != 6) n7_events |= 1ull << 45;", 2, 2)
     for bit, anchors in ENTRIES.items():
-        for line in anchors:
-            prefix = ("PS1_RAM_REF(s32, Camera_yaw[0]) =" if bit == 38 else
-                      "cam->heading = CAM_TARGET()" if bit == 39 else
-                      "cam->heading = D_800B5206[0] + 0x800;")
+        for fn, statement, occurrence, count in anchors:
             guard = "" if bit == 36 else f"if (n7_previous != {bit}) "
-            insert(lines, line, prefix, f"    n7_path = {bit}; {guard}n7_events |= 1ull << {bit};")
-    for line, token, path in [
-            (721, "cam->heading = (cam->yaw", 3),
-            (733, "cam->heading = cam->goal;", 4), (771, "cam->heading = Camera_yaw_limit", 5),
-            (819, "CAM_FOLLOW_TARGET();", 6), (846, "CAM_FOLLOW_PLAYER();", 7)]:
-        insert(lines, line, token, f"    n7_path = {path};")
-    insert(lines, 1075, "camera->home.w[0] = Player_work_pos[0];",
-           "    if (!n7_was_direct) { n7_events |= 1ull << 46; } n7_direct = 1;")
+            mark(fn, statement, f"    n7_path = {bit}; {guard}n7_events |= 1ull << {bit};", occurrence, count)
+    mark(STEP, "cam->heading = (cam->yaw * fade + cam->goal * other) >> 6;", "    n7_path = 3;")
+    mark(STEP, "cam->heading = cam->goal;", "    n7_path = 4;")
+    mark(STEP, "cam->heading = Camera_yaw_limit(D_800B5206[0] + 0x800, Camera_turn_rate, 0x200);",
+         "    n7_path = 5;")
+    mark(STEP, "CAM_FOLLOW_TARGET();", "    n7_path = 6;", 2, 2)
+    mark(STEP, "CAM_FOLLOW_PLAYER();", "    n7_path = 7;", 2, 3)
+    mark("Camera_set_aim_pitch", "camera->home.w[0] = Player_work_pos[0];",
+         "    if (!n7_was_direct) { n7_events |= 1ull << 46; } n7_direct = 1;")
     lines.insert(0, "int n7_direct, n7_was_direct; int n7_path, n7_previous, n7_mode, n7_x, n7_y, n7_z;\n")
 
 
@@ -111,17 +136,20 @@ def prepare():
     if not os.environ.get("MJS_JOB_ID"):
         raise ValueError("disposable MJS checkout required")
     sources = {}
-    for i, (name, line, token) in PLACEMENTS.items():
+    observers = {}
+    for i, (name, fn, statement) in PLACEMENTS.items():
         path = Path("src") / name
         if path not in sources:
             sources[path] = path.read_text().splitlines(True)
+            observers[path] = Observer(sources[path])
         mark = f"n7_events |= {1 << i}ull;"
         if i == 43:
             mark = "if (!n7_tracked) { " + mark + " } n7_tracking = 1;"
-        insert(sources[path], line, token, "    " + mark)
-    instrument_camera(sources[Path("src") / CAMERA])
+        observers[path].insert(fn, statement, "    " + mark)
+    camera = Path("src") / CAMERA
+    instrument_camera(sources[camera], observers[camera])
     script = sources[Path("src") / SCRIPT]
-    insert(script, 671, "OW(0x48) +=", """
+    observers[Path("src") / SCRIPT].insert("Camera_step_scene_script", "OW(0x48) += OW(0x58);", """
     for (int i = 0; i < 3; ++i) {
         n7_velocity[i] = OW(0x20 + 4*i);
         n7_rate[i] = OW(0x80 + 4*i);
@@ -129,7 +157,8 @@ def prepare():
         if (camera[8] && (next < -2147483648LL || next > 2147483647LL))
             n7_events |= 1ull << 47;
     }""")
-    insert(script, 357, "target[2] =", """
+    observers[Path("src") / SCRIPT].insert("Camera_build_eye",
+        "target[2] = (obj->target[2] + obj->offset[2]) >> 16;", """
     for (int i = 0; i < 3; ++i) { n7_goal[i] = target[i]; n7_origin[i] = eye[i]; }""")
     script.insert(0, "int n7_goal[3], n7_rate[3], n7_origin[3], n7_velocity[3];\n")
     for path, lines in sources.items():
@@ -153,11 +182,12 @@ void n7_motion(int x, int y) {
 """]
     aim = Path("src/pc/features/aim/aim.c")
     sources[aim] = aim.read_text().splitlines(True)
-    insert(sources[aim], 64, "pl->rot.y =", "        n7_consumed = pc_input_look_x();")
+    Observer(sources[aim]).insert("pc_aim_player_input",
+        "pl->rot.y = (s16)((u32)(pl->rot.y + pc_input_look_x()) & 0xFFF);", "        n7_consumed = pc_input_look_x();")
     sources[aim].insert(0, "int n7_consumed;\n")
     actor = Path("src/main/actor_actions.c")
     sources[actor] = actor.read_text().splitlines(True)
-    insert(sources[actor], 1026, "void Actor_action_snap_turn(", "    n7_turned = 1;")
+    Observer(sources[actor]).insert("Actor_action_snap_turn", "void Actor_action_snap_turn(u8 *rec) {", "    n7_turned = 1;")
     sources[actor].insert(0, "int n7_turned;\n")
     originals = {p: p.read_bytes() for p in sources}
     try:
@@ -237,11 +267,14 @@ def ledger(runs, overlap, stream):
             if delta not in overlap:
                 continue
             stage, area, scene, _, _, _, _, mask, _, _ = rows[frame-1]
-            sites = [f"{path}:{line}" for i, (path, line, _) in PLACEMENTS.items() if mask & (1 << i)]
-            sites.extend(f"{CAMERA}:{'/'.join(map(str, anchors))}" for i, anchors in (ENTRIES | POSITION).items()
+            sites = [f"{path}:{fn}[{i}]" for i, (path, fn, _) in PLACEMENTS.items() if mask & (1 << i)]
+            sites.extend(f"{CAMERA}:{anchors[0][0]}[{i}]" for i, anchors in ENTRIES.items()
                          if mask & (1 << i))
+            for i, fn in [(44, STEP), (45, STEP), (46, "Camera_set_aim_pitch")]:
+                if mask & (1 << i):
+                    sites.append(f"{CAMERA}:{fn}[{i}]")
             if mask & (1 << 47):
-                sites.append(f"{SCRIPT}:355-358/666-674")
+                sites.append(f"{SCRIPT}:Camera_build_eye/Camera_step_scene_script[47]")
             why = ["area/stage"] if reason == "map" else [reason] if reason and not mask else []
             why.extend(sites)
             if not why:
