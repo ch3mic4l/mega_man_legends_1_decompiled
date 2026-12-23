@@ -47,7 +47,8 @@ outside 1..65535, the division overflowed, a view coordinate beyond 16 bits).
 A CHECK THAT CANNOT JUDGE FAILS: a run that does not end at its frame bound; a trace file that is missing, empty, has a line
 that does not parse or no exact polygon; a traced polygon in a pass outside the turn; measure and on with different trace lines;
 a run with the option on that drew no polygon exactly, or one with it off or measured that drew one; a scene whose corners do
-not move during the turn (the camera did not turn: the distances would say nothing about a turn); no counts of the lookup to
+not move during the turn or stand still for more than STILL following passes of it (the camera did not turn: the distances
+would say nothing about a turn); no counts of the lookup to
 compare with; a missing picture. Last line `steady-check: PASS|FAIL ...`. Exit status: 0 pass, 1 a check or a run failed, 2
 setup error. tests/test_steady_check.py has a test per line of this paragraph that this file judges without the game."""
 import argparse
@@ -75,6 +76,7 @@ PRECISE_CODE_RE = re.compile(r"^precise: stage (\d+|other) code ([0-9A-F]{2})h: 
 TRACE_EVERY = 10        # --precise-trace: every N-th pass with a hash of the whole RAM (every pass has the GPU words' hash)
 SAME = 1.0 / 1024       # pixels: a place the program gave and the one this file computes are the same place (float32 at 1024)
 MOVED = 0.25            # pixels: a corner that moved by less between two traced passes did not move
+STILL = 12              # passes: a turn whose corners stand still for more following passes than this has stopped
 
 
 class Problem(Exception):
@@ -180,14 +182,20 @@ def distances(rows, scale):
 
 
 def turned(rows):
-    """Whether the traced corners moved over the passes: the share of passes whose mean exact place differs from the pass
-    before by more than MOVED pixels (a camera that turns moves every corner on the screen)."""
+    """Whether the traced corners moved over the passes: (the passes whose mean exact place differs from the pass before by
+    more than MOVED pixels, the pairs of following passes, the longest run of pairs without a move). A camera that turns moves
+    every corner on the screen; the game draws a new picture every 2 to 4 passes (the town: every fourth), so the count of
+    moving passes says little and the longest still run is what is judged (STILL)."""
     by_pass = defaultdict(list)
     for p, _, _, want in rows:
         by_pass[p].append(want)
     means = [(sum(x for x, _ in v) / len(v), sum(y for _, y in v) / len(v)) for _, v in sorted(by_pass.items())]
-    moved = sum(1 for a, b in zip(means, means[1:]) if math.hypot(a[0] - b[0], a[1] - b[1]) > MOVED)
-    return moved, max(0, len(means) - 1)
+    moves = [math.hypot(a[0] - b[0], a[1] - b[1]) > MOVED for a, b in zip(means, means[1:])]
+    still = longest = 0
+    for m in moves:
+        still = 0 if m else still + 1
+        longest = max(longest, still)
+    return sum(moves), len(moves), longest
 
 
 def edges_of(poly):
@@ -457,12 +465,13 @@ def part_path(a, sp, program, out, label, moments, presses, card_opts, rng):
         got, rows = judge_places(polys[mode])
         problems += [f"{label} {mode}: {p}" for p in got]
         n, largest, mean = distances(rows, a.scale)
-        moved, of = turned(rows)
-        if moved * 2 < of:
-            problems.append(f"{label} {mode}: the corners moved in {moved} of {of} passes: the camera did not turn")
+        moved, of, still = turned(rows)
+        if not moved or still > STILL:
+            problems.append(f"{label} {mode}: the corners moved in {moved} of {of} passes and stood still for {still} following passes "
+                            f"(more than {STILL}): the camera did not turn")
         ideal = sum(1 for p in polys[mode] if p["result"] == 0 for c in p["corners"] if c[2] == 0)
         report.append(f"path    {label} {'off (whole pixels drawn)' if mode == 'measure' else 'on'}: {n} corners of exact polygons over "
-                      f"{of + 1} passes (moving in {moved}), drawn place to exact place at {a.scale}x: largest {largest:.4f} px, mean {mean:.4f} px; "
+                      f"{of + 1} passes (moving in {moved}, the longest still run {still}), drawn place to exact place at {a.scale}x: largest {largest:.4f} px, mean {mean:.4f} px; "
                       f"{ideal} by the ideal division, {n - ideal} by the record's own place")
     c = cracks(polys["on"], a.scale)
     report.append(f"cracks  {label} on: {c['passes']} passes; shared edges: {c['mixed']} with an exact and a whole-pixel copy (the copies at most "

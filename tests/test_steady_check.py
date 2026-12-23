@@ -152,7 +152,13 @@ def test_distances_are_in_pixels_at_scale_and_a_still_camera_is_seen():
     assert sc.distances([], 4) == (0, 0.0, 0.0)
     still = [(p, 0, (0.0, 0.0), (50.0 + 0.01 * p, 60.0)) for p in range(10)]
     moving = [(p, 0, (0.0, 0.0), (50.0 + 1.5 * p, 60.0)) for p in range(10)]
-    assert sc.turned(still) == (0, 9) and sc.turned(moving) == (9, 9) and sc.turned(moving[:1]) == (0, 0)
+    assert sc.turned(still) == (0, 9, 9) and sc.turned(moving) == (9, 9, 0) and sc.turned(moving[:1]) == (0, 0, 0)
+    # the town draws a new picture every fourth pass: a turn all the same; a turn that stops for STILL + 1 passes is not one
+    fourth = [(p, 0, (0.0, 0.0), (50.0 + 1.5 * (p // 4), 60.0)) for p in range(40)]
+    assert sc.turned(fourth) == (9, 39, 3)
+    stop = sc.STILL + 1
+    stopped = moving + [(10 + p, 0, (0.0, 0.0), (50.0 + 1.5 * 9, 60.0)) for p in range(stop)] + [(10 + stop, 0, (0.0, 0.0), (90.0, 60.0))]
+    assert sc.turned(stopped) == (10, 10 + stop, stop) and sc.turned(stopped[:-2])[2] == sc.STILL
 
 
 def test_the_shared_edges_of_a_pass_are_found_and_measured():

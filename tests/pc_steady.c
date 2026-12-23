@@ -558,7 +558,7 @@ static void case_draw(const char *mode, u32 scale) {
         blend[0] = project(&w[1], 20.1, 10.2, 400.0, 200, 450, 194);
         blend[1] = project(&w[2], 20.1, 90.2, 400.0, 200, 450, 194);
         blend[2] = project(&w[3], 100.3, 50.2, 400.0, 200, 450, 194);
-        CHECK(blend[0].sx == BLEND_X && blend[1].sx == BLEND_X && blend[0].sy < BLEND_Y0 - 4 && blend[1].sy > BLEND_Y1 + 4);
+        CHECK(blend[0].sx == BLEND_X && blend[1].sx == BLEND_X && blend[0].sy < (s32)BLEND_Y0 - 4 && blend[1].sy > (s32)BLEND_Y1 + 4);
         CHECK(fabs(blend[0].x - (BLEND_X - 0.45)) < 0.001 && fabs(blend[1].x - (BLEND_X - 0.45)) < 0.001);
         ot(w, 4);
         GP0(CMD(0x2A, WHITE), XY(BLEND_X - 1, BLEND_Y0), XY(BLEND_X, BLEND_Y0), XY(BLEND_X - 1, BLEND_Y1), XY(BLEND_X, BLEND_Y1));
