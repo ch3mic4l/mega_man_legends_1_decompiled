@@ -276,6 +276,13 @@ def written_card(cmd):
     return path
 
 
+def left_card(e, given):
+    """The file that holds the card entry E leaves, when GIVEN is the card file run_local names for it: the 2.0 card beside it if the game
+    saved on into a copy, GIVEN itself if --save-card made it. For the tools that start their own runs from a replay's cards."""
+    card = e.get('card')
+    return Path(gr.card20_name(given)) if card and not card.get('generate') else Path(given)
+
+
 def card_error(path, count):
     if not path.is_file():
         return f'2.0 card {path.name} was not written' if path.stem.endswith('-2.0') else 'card was not written'

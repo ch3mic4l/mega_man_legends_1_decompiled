@@ -920,7 +920,9 @@ def test_an_entry_that_saves_on_is_judged_by_its_2_0_card_and_hands_it_on(saver)
     r = run(second, 0, 1)
     assert r['pass'], r
     assert r['card_sha256'] == hashlib.sha256(card_with(0, 1)).hexdigest()
-    assert (root / 'build/pc/cards/second.mcd').read_bytes() == card_with(0)            # the given file: the import source, one save
+    given = root / 'build/pc/cards/second.mcd'
+    assert given.read_bytes() == card_with(0)                                           # the given file: the import source, one save
+    assert rc.left_card(second, given) == cards['second'] != given and rc.left_card({'card': {'generate': True}}, given) == given
     r = run(third, 0, 1, 2)
     assert r['pass'], r
     assert (root / 'GIVEN').read_bytes() == card_with(0, 1)                             # third starts from the second save
