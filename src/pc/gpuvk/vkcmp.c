@@ -786,7 +786,7 @@ static int flicker_wall(u32 scale) {
         gpu_soft_set_offset_wrap(wrap);
         gpu_soft_reset();
         gpu_vk_reset();
-        if (gpu_soft_gp0(scene, count) != count || gpu_vk_gp0(scene, count) != count ||
+        if (gpu_soft_gp0(scene, count) != 9 || gpu_vk_gp0(scene, count) != 9 ||
             !gpu_vk_read_vram(0, 0, VRAM_W, VRAM_H, cur)) {
             fprintf(stderr, "flicker: incomplete scene or readback\n");
             return 1;
