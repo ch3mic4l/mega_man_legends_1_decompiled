@@ -52,6 +52,7 @@ routes:
   load:
     what: in the same home after `save`, Continue from the file it wrote, a turn and a step, a second save
     press: config/pc_options_load.press
+    hands: config/pc_options_load.hands
     frames: 8300
     marks: ["cd:9+1340 title=5", "cd:11+1390 z=1687", "cd:11+1401 gmode=5", "cd:13+1700 gmode=5 ask=1", "cd:13+4020 gmode=5 ask=8", "cd:13+4500 gmode=5 ask=0"]
     after: save

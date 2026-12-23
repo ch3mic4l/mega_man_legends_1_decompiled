@@ -181,7 +181,15 @@ def heading_rounded(case):
 LUCK = {"rand_calls": "the scene run to its end rolls its random numbers, the game's own skip leaves them out",
         "player+0x111..0x111": "the count of his blinking after a hit: one below 0 once a scene has run on"}
 FOUGHT = {"cd:21+1000", "cd:24+300"}    # of the route `ruin`: a fight with other random numbers. Who wins and what the story keeps is the same
+AFTER = {"cd:28+1400", "cd:30+1290", "cd:32+300"}   # and the marks after it, where all is compared but what the fight and its random numbers left behind:
+LEFT_OVER = {**{f"{m} game+0x1E0..0x20F": "Sound_voice_distance: how far away each voice's last sound was, the fight's own here" for m in AFTER},
+             "cd:32+300 foes": "where the people of the town have walked to by rand(); who is there, and how they are, is compared below"}
 ENDS = ("flags", "pieces", "stage", "area", "hp", "gmode", "start", "msg", "ask", "title", "step")
+
+
+def who(foes):
+    """The actors of a state line without where they stand (x and z)."""
+    return [[v for i, v in enumerate(f.split(":")) if i not in (3, 5)] for f in foes.split(",")]
 
 
 def scene_skipped(case):
@@ -189,9 +197,14 @@ def scene_skipped(case):
     said = [re.findall(r"^pc_game: skip: (.*?): (\d+) passes", (op.ROOT / r["log"]).read_text(errors="replace"), re.M) for r in (case.run, case.without)]
     if [what for what, _ in said[0]] != ["stage 00 scene 01 run fast"] or said[1]:
         return [f"skipped: {said[0]}, without the option {said[1]}; want the first scene, once, run fast"]
-    waits = {**op.load_routes()[2], **LUCK}
+    waits = {**op.load_routes()[2], **LUCK, **LEFT_OVER}
     marks = [m for m in case.route["marks"] if op.split_mark(m)[0] not in FOUGHT]
     out = [f"not as without it: {f}" for f in op.at_marks(case.run, case.without, {**case.route, "marks": marks}, waits)]
+    for mark in [m for m in (op.split_mark(m)[0] for m in marks) if f"{m} foes" in LEFT_OVER]:
+        at = [op.index_of(r, mark) for r in (case.run, case.without)]
+        if None not in at:      # else at_marks has said so
+            a, b = case.run["passes"][at[0]]["foes"], case.without["passes"][at[1]]["foes"]
+            out += [f"mark {mark}: foes {b} -> {a}"] if who(a) != who(b) else []
     for mark in FOUGHT & {op.split_mark(m)[0] for m in case.route["marks"]}:
         at = [op.index_of(r, mark) for r in (case.run, case.without)]
         if None in at:
@@ -214,7 +227,7 @@ def text_mashed(case):
         if first is None or asked is None or len(p) < first + ANSWERS + 60:
             return [f"GAP: {how} the option the question never came"]
         for i in range(asked, first + ANSWERS):
-            if (p[i]["ask"], p[i]["sel"], p[i]["msg"]) != ("1", "0" if i <= first + POINTS + 1 else p[i]["sel"], "1"):
+            if (p[i]["ask"], p[i]["sel"], p[i]["msg"]) != ("1", "0" if i <= first + POINTS else p[i]["sel"], "1"):
                 return [f"{how} the option pass {p[i]['pass']}: the question is answered or moved before the player does: ask {p[i]['ask']} sel {p[i]['sel']} msg {p[i]['msg']}"]
         if p[first + ANSWERS]["sel"] != "1":
             out.append(f"{how} the option the second answer is not the chosen one")

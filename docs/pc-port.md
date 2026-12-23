@@ -2422,8 +2422,11 @@ used, its test says where the game has to be, not the mark.
 A value that is as the default on the test's machine is named under `same` in its entry (`button_pictures=auto`: no controller is connected).
 It then has to run as the default does, pictures too, and is printed as not covered where it differs. A drawing option that shows nothing beside one
 value of another option says so under `hidden` (`filter=linear` beside `upscaler=fsr1`): there the pictures have to be the same, everywhere else they may not.
+An option that changes play may name under `once` another option's value beside which some fields differ on one single pass where it is not used
+(`scheme=2.0` beside `skip_cutscenes=on`: OK is held for three seconds one pass later); a second pass or another field is a finding.
 What a press file cannot say, a route's `hands` do: a key held or tapped, the left mouse button, the mouse moved, the right stick (`config/pc_options_*.hands`,
-real SDL events and a virtual controller). The window is 960x500 and not 4:3, or Scaling would show nothing.
+real SDL events and a virtual controller). `turn` moves the mouse until the player faces a heading, whatever a count turns; one that does not get there is a finding.
+A picture shown while Skip cutscene runs a scene fast is not counted: it is black, and how many there are depends on the real clock. The window is 960x500 and not 4:3, or Scaling would show nothing.
 The routes and their marks are `config/pc_options_routes.yaml`. Every press and mark is a `cd:N+K` moment ("Scripted input"), because a run
 that loads faster is at another pass at the same place of the game. A mark also says what the route shows there (`"cd:11+300 area=2"`), checked in
 every run, the defaults too. What a wait moves is left out of the comparison: everywhere (`waits:`), or at named marks of one route

@@ -13,6 +13,8 @@
 #     An option without `used`, or two used on one route without `with`, is a failing GAP in each of its rows.
 # `switch`: {value: the program's own switch}, for an option whose row the program still greys while the feature can be had by a switch.
 # `hidden`: {value: {OPTION=VALUE: why}}, of an option that draws only: beside that other value this one shows nothing, which is checked.
+# `once`: {OPTION=VALUE: {fields: [...], why}}, of an option that changes play: beside that other value these fields may differ on one single pass
+# where the option is not used; a second pass or another field is a finding.
 # `same`: a value that is as the default on the test's machine, which is checked, with what is therefore not covered.
 version: 1
 options:
@@ -59,7 +61,15 @@ options:
   controls.scheme:
     kind: changes play
     why: with 2.0 the mouse and the right stick turn the player and aim (src/pc/features/aim/aim.h); the turn buttons no longer do
+    once:
+      game.skip_cutscenes=on:
+        fields: [ram]
+        why: the scheme takes the OK button once a pass, at its top, so OK is held for three seconds one pass later, and that pass of the scene is still drawn
     used:
+      load:
+        from: cd:11+1201
+        with: [controls.mouse_sensitivity]
+        marks: the mouse turns him to the car in place of the turn button, to the same heading, and all that follows is the same
       look:
         from: cd:14+600
         test: tests/optionpairs_rows.py::look_turns
@@ -72,6 +82,10 @@ options:
     kind: changes play
     why: how far a count of the mouse turns, with scheme 2.0 (src/pc/features/input/input.h)
     used:
+      load:
+        from: cd:11+1201
+        with: [controls.scheme]
+        marks: the player moves the mouse until he faces the car, whatever a count turns, and all that follows is the same
       look:
         from: cd:14+600
         test: tests/optionpairs_rows.py::look_turns

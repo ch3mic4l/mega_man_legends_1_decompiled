@@ -116,6 +116,10 @@ def test_the_real_files_load():
         "{r: {from: 'cd:1+1', marks: x, leaves: {'cd:1+1 txt': ''}}}", "{r: {from: 'cd:1+1', marks: x, leaves: {txt: x}}}", "{r: {from: 'cd:1+1', marks: x, with: g.b}}",
         "{r: {from: 'cd:1+1', test: 'tests/optionpairs_rows.py::run_and_shoot', leaves: {'cd:1+1 txt': x}}}", "{r: {from: 'cd:1+1', marks: x, more: 1}}")),
     *(f"version: 1\noptions: {{g.a: {{kind: changes play, why: x, switch: {switch}}}}}" for switch in ("{}", "--x", "{on: x}", "{on: ''}", "{1: --x}")),
+    *(f"version: 1\noptions: {{g.a: {{kind: changes play, why: x, once: {once}}}}}" for once in (
+        "{}", "{g.b=on: w}", "{g.b=on: {fields: [ram]}}", "{g.b=on: {fields: [], why: w}}", "{g.b=on: {fields: [rom], why: w}}", "{g.b=on: {fields: [ram], why: ''}}",
+        "{g.a=on: {fields: [ram], why: w}}", "{g.b: {fields: [ram], why: w}}", "{g.b=on: {fields: ram, why: w}}")),
+    "version: 1\noptions: {g.a: {kind: draws only, why: x, once: {g.b=on: {fields: [ram], why: w}}}}",
     "version: 1\noptions: {g.a: {kind: draws only, why: x, quiet: 1}}", "version: 1\noptions: {g.a: {kind: changes time, why: x, hidden: {'on': {g.b=on: w}}}}",
     *(f"version: 1\noptions: {{g.a: {{kind: draws only, why: x, same: {same}}}}}" for same in ("{}", "auto", "{auto: ''}", "{on: x}", "{auto: 1}", ""))])
 def test_a_checks_file_that_is_not_sure_stops(tmp_path, text):
@@ -186,9 +190,9 @@ def test_a_field_is_left_out_at_its_mark_only():
 
 
 @pytest.mark.parametrize("hands,count", [
-    ("# x\n\ncd:1+1 key O 9\n+5 tap K,4/12 40\ncd:1+2 click L 3\ncd:1+3 look -4,5 6\n+7 stick 20000,-1 8\n", 5), ("", 0), ("# x\n", 0), ("+5 key O 9\n", 0),
+    ("# x\n\ncd:1+1 key O 9\n+5 tap K,4/12 40\ncd:1+2 click L 3\ncd:1+3 look -4,5 6\n+7 stick 20000,-1 8\ncd:1+4 turn 1092 9\n", 6), ("", 0), ("# x\n", 0), ("+5 key O 9\n", 0),
     ("cd:1+1 key O\n", 0), ("cd:1+1 key O 0\n", 0), ("pass:4 key O 9\n", 0), ("cd:1+1 tap K 9\n", 0), ("cd:1+1 look 4 9\n", 0), ("cd:1+1 click R 9\n", 0),
-    ("cd:1+1 press O 9\n", 0), (None, 0)])
+    ("cd:1+1 press O 9\n", 0), ("cd:1+1 turn -5 9\n", 0), ("cd:1+1 turn 5,6 9\n", 0), (None, 0)])
 def test_the_hands_of_a_route_are_counted_or_refused(tmp_path, hands, count):
     (tmp_path / "p.press").write_text("cd:1+1 START\n")
     if hands is not None:
@@ -412,6 +416,18 @@ def test_what_is_hidden_is_named_as_not_covered(tmp_path, monkeypatch, capsys, h
     assert ends or "not covered: what g.a=on draws beside g.b=on: why" in said.out
 
 
+@pytest.mark.parametrize("other,ends", [("g.b=on", 0), ("g.b=off", 2), ("g.b=x", 2), ("g.c=on", 2)])
+def test_what_may_differ_once_is_named_as_not_covered(tmp_path, monkeypatch, capsys, other, ends):
+    monkeypatch.setattr(op, "load_checks", lambda path, load=op.load_checks: load(patched(path)))
+
+    def patched(path):
+        path.write_text(path.read_text().replace("g.a: {kind: draws only, why: x}", f"g.a: {{kind: changes play, why: x, once: {{{other}: {{fields: [ram], why: w}}}}}}"))
+        return path
+    code, said = command(tmp_path, monkeypatch, capsys, "", ["--list"], kinds=("draws only", "draws only"))
+    assert code == ends, said
+    assert ends or "not covered: ram on one pass of g.a beside g.b=on: w" in said.out
+
+
 @pytest.mark.parametrize("value,ends", [("'on'", 0), ("'off'", 2), ("maybe", 2)])
 def test_a_value_that_is_the_same_here_is_named_as_not_covered(tmp_path, monkeypatch, capsys, value, ends):
     (tmp_path / "build/pc").mkdir(parents=True)
@@ -584,6 +600,8 @@ if mode != "press":
     print("pc_game: press 1 cd:0+1 START down at pass=1")
 if mode not in ("no hand", "no hands"):
     print("optionpairs: hand 1 key O at pass=1" + chr(10) + "optionpairs: hand 2 tap K at pass=1")
+if mode == "astray":
+    print("optionpairs: hand 2 never got there")
 if mode == "no hand":
     print("optionpairs: hand 1 key O at pass=1")
 if mode != "no sound":
@@ -616,7 +634,7 @@ def one_run(tmp_path, mode, routes=("r",)):
 
 @pytest.mark.parametrize("mode,says", [
     ("", None), ("exit", "exit status 3"), ("slow", "did not end in time"), ("early", "last pass was not reached"), ("sanitizer", "sanitizer: runtime error"),
-    ("press", "1 of 1 presses never went down"), ("no hand", "1 of 2 hands never came to their moment"), ("no hands", "2 of 2 hands never"), ("old card", "files of 1.0 changed"), ("old settings", "files of 1.0 changed"),
+    ("press", "1 of 1 presses never went down"), ("no hand", "1 of 2 hands never came to their moment"), ("no hands", "2 of 2 hands never"), ("astray", "hand 2: the player never faced"), ("old card", "files of 1.0 changed"), ("old settings", "files of 1.0 changed"),
     ("settings", "not as it was written"), ("settings broken", "cannot be read back"), ("no sound", "GAP: no summary of the sound"),
     ("no record", "GAP: the record"), ("cut", "GAP: the record"), ("blind", "GAP: no picture"), ("option", "but the game has ('on', 'off')"),
     ("no sound file", "GAP: a result is missing"), ("no card", "GAP: a result is missing"), ("no field", "GAP: the record: a pass line after pass 0: missing: flags"),
@@ -900,6 +918,50 @@ def test_before_it_is_used_an_option_changes_nothing(tmp_path, monkeypatch):
     assert "hp 80 -> 70" in play(tmp_path, monkeypatch, runs, row=("a",), routes=("r",), a={"r": use(marks="w")})[0]
 
 
+def test_what_differs_once_is_one_pass_of_one_field_beside_one_option(tmp_path, monkeypatch):
+    def ram(*at, **more):
+        run = walk(80, 80, 80)
+        for i in at:
+            run["passes"][i].update({"ram": "9", **more})
+        return run
+    once = {"g.b=on": {"fields": ["ram"], "why": "w"}}
+    both = {"g.a": "on", "g.b": "on"}
+
+    def said(run, row=both, **runs):
+        (tmp_path / "rows.py").write_text(PLAY)
+        checks = {k: {"kind": "changes play", "used": {"s": use(marks="w")}} for k in both}
+        checks["g.a"]["once"] = once
+        runner = Runs(**{"none": walk(80, 80, 80), "a": walk(80, 80, 80), "b": walk(80, 80, 80), "a_b": run, **runs})
+        runner.routes = {"r": {"marks": ["cd:1+3"], "unequal": []}}
+        return [f for _, f in op.judge(runner, checks, WAITS, row, ["r"], [], free) if "without g.a" in f]
+    assert said(ram(1)) == [] and said(ram()) == []
+    assert said(ram(0, 1)) == ["not as without g.a, which is not used here: pass 2: ram 7 -> 9"]
+    assert "hp 80 -> 70" in said(ram(1, hp="70"))[0]
+    assert "pass 2: ram 7 -> 9" in said(None, {"g.a": "on"}, a=ram(1))[0]       # alone it has no such pass
+
+
+def test_an_actor_may_stand_elsewhere_and_nothing_more(tmp_path):
+    marks, foes = ("cd:28+1400", "cd:32+300"), "f0:5:0:-5040:-1:336:1:1:1,f1:37:0:-4896:-1:1538:1:1:1"
+
+    def said(last=foes, first=foes, byte=()):
+        runs = []
+        for name, text, one, two in (("run", SKIPPED, first, last), ("off", "", foes, foes)):
+            (tmp_path / name).write_text(text)
+            game = bytearray(0x210)
+            for at, value in dict(byte).items() if name == "run" else ():
+                game[at] = value
+            passes = [{**STATE, "cd": m[3:5], "since": m[6:], "game": name, "foes": f} for m, f in zip(marks, (one, two))]
+            runs.append({"passes": passes, "log": tmp_path / name, "end": {"parts": {m: {"player": bytes(0x5F4), "game": bytes(game)} for m in marks}}})
+        case = Row(*runs)
+        case.route = {"marks": list(marks), "unequal": []}
+        return rows.scene_skipped(case)
+    assert said() == said(foes.replace("-4896", "-4371").replace("336", "656")) == said(byte={0x1E0: 1, 0x20F: 1}) == []
+    for a, b in ((":37:", ":38:"), (":1538:1:", ":1538:0:"), (",f1:37:0:-4896:-1:1538:1:1:1", ""), ("-1:336", "-9:336")):
+        assert said(foes.replace(a, b))[0].startswith("mark cd:32+300: foes ")
+    assert "mark cd:28+1400: 1 differ: foes" in said(first=foes.replace("-4896", "-4371"))[0]
+    assert said(byte={0x1DF: 1})[0].endswith("game+0x1DF 00 -> 01") and len(said(byte={0x1DF: 1})) == 2
+
+
 def test_what_an_entry_leaves_out_is_one_field_at_one_mark(tmp_path, monkeypatch):
     entry = {"r": use(marks="w", leaves={"cd:1+2 hp": "w"})}
     other = walk(80, 70)
@@ -1136,7 +1198,7 @@ def talk(ask, over=570, change=(), after=(), n=700):
     """A talk whose question comes `ask` passes after its first tap: Right at 556, Cross at 568, and the box closes."""
     passes = []
     for i in range(-3, n):
-        p = {"cd": "15", "since": str(i + 8), "msg": str(int(i < over)), "ask": str(int(ask <= i < over)), "sel": str(int(558 <= i < over))}
+        p = {"cd": "15", "since": str(i + 8), "msg": str(int(i < over)), "ask": str(int(ask <= i < over)), "sel": str(int(557 <= i < over))}
         passes.append({**STATE, "pass": str(i + 4), **p, **(dict(after) if i >= over else {}), **dict(change).get(i, {})})
     return {"passes": passes}
 
@@ -1147,6 +1209,7 @@ def test_text_that_is_mashed_through_ends_the_same():
     assert said(talk(538)) == ["the question comes after 538 passes, and after 538 without the option: the text was not mashed through"]
     assert "with the option pass 124: the question is answered or moved" in said(talk(100, over=120))[0]
     assert "with the option pass 204: the question is answered or moved" in said(talk(100, change={200: {"sel": "1"}}))[0]
+    assert "with the option pass 560: the question is answered or moved" in said(talk(100, change={556: {"sel": "1"}}))[0]     # one pass before Right
     assert said(talk(100, change={i: {"sel": "0"} for i in range(556, 570)})) == ["with the option the second answer is not the chosen one"]
     assert said(talk(100, over=620)) == ["with the option the talk does not end with the answer"]
     assert said(talk(100, after={"flags": "1"})) == ["after the talk flags is 1, not 00000000000000a3"] and said(talk(100, after={"x": "1"})) == ["after the talk x is 1, not 1055"]

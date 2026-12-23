@@ -69,7 +69,7 @@ AUDIO = re.compile(r"^pc_game: audio: (\d+) frames over \d+ ticks from tick \d+ 
 HEARD = 64          # a sample louder than this (of 32768) in the second before a mark: something is heard there
 GAME_CLOCK = range(0xC, 0x10)       # Game_play_frames, which the recorder leaves out of the `game` hash too
 MOMENT = re.compile(r"cd:(\d+)\+(\d+)")
-HAND = re.compile(r"(?:cd:\d+)?\+\d+ (?:key \w+|tap \w+,\d+/\d+|click L|(?:look|stick) -?\d+,-?\d+) [1-9]\d*")     # a line of a route's `hands`
+HAND = re.compile(r"(?:cd:\d+)?\+\d+ (?:key \w+|tap \w+,\d+/\d+|click L|turn \d+|(?:look|stick) -?\d+,-?\d+) [1-9]\d*")     # a line of a route's `hands`
 MARK = re.compile(r"(cd:\d+\+\d+)((?: \w+=-?\w+)*)")
 # What a record holds, written down here and not taken from what arrives: the fields of a pass line in the recorder's order, each with its form
 # (the recorder's own, then those of pc_jev_state_text), and the bytes of the two records at a mark. Anything else is a GAP.
@@ -123,10 +123,11 @@ def load_yaml(path, top):
 def load_checks(path=CHECKS, root=ROOT):
     """{key: {kind, why, used, switch, same}} of the checks file; `same`: {value: why the test's runs must show no difference from the default};
     `used`: {route: {from, test or marks, twin, with, leaves}}, where an option that changes play acts; `switch`: {value: the program's own switch};
-    `hidden`: {value: {OPTION=VALUE: why it shows nothing beside that one}}, of an option that draws only."""
+    `hidden`: {value: {OPTION=VALUE: why it shows nothing beside that one}}, of an option that draws only; `once`: {OPTION=VALUE: {fields, why}},
+    of one that changes play: beside that other value, these fields may differ on one single pass where this option is not used."""
     out = load_yaml(path, ["options"])["options"]
     for key, e in (out or {}).items():
-        if not isinstance(e, dict) or not set(e) <= {"kind", "why", "used", "switch", "same", "hidden"} or e.get("kind") not in KINDS or not str(e.get("why") or "").strip():
+        if not isinstance(e, dict) or not set(e) <= {"kind", "why", "used", "switch", "same", "hidden", "once"} or e.get("kind") not in KINDS or not str(e.get("why") or "").strip():
             raise SetupError(f"{path}: {key}: want a kind of {KINDS} and a why")
         if "used" in e and (e["kind"] != "changes play" or not isinstance(e["used"], dict) or not e["used"]):
             raise SetupError(f"{path}: {key}: used: routes of a `changes play` option")
@@ -142,6 +143,11 @@ def load_checks(path=CHECKS, root=ROOT):
                                                                                               and str(w or "").strip() for o, w in beside.items())
                            for v, beside in hidden.items())):
             raise SetupError(f"{path}: {key}: hidden: want VALUE: {{OTHER=VALUE: why}}, for an option that draws only")
+        once = e.get("once", {"a.b=c": {"fields": ["ram"], "why": "-"}})
+        if (not isinstance(once, dict) or not once or ("once" in e and e["kind"] != "changes play")
+                or not all(re.fullmatch(r"[a-z0-9_.]+=\S+", str(o)) and str(o).split("=")[0] != key and isinstance(w, dict) and set(w) == {"fields", "why"}
+                           and isinstance(w["fields"], list) and w["fields"] and set(map(str, w["fields"])) <= set(FIELDS) and str(w["why"] or "").strip() for o, w in once.items())):
+            raise SetupError(f"{path}: {key}: once: want OTHER=VALUE: {{fields: [...], why}}, for an option that changes play")
         for route, use in e.get("used", {}).items():
             if (not isinstance(use, dict) or not set(use) <= {"from", "test", "marks", "twin", "with", "leaves"} or ("test" in use) == ("marks" in use)
                     or not MOMENT.fullmatch(str(use.get("from"))) or not str(use.get("test", use.get("marks")) or "").strip()
@@ -201,7 +207,7 @@ def load_routes(path=ROUTES, root=ROOT):
                 raise SetupError(f"{path}: {name}: unequal: want at (moments of the route's marks), fields and why")
         hands = [line for line in (root / e["hands"]).read_text().splitlines() if line and not line.startswith("#")] if e.get("hands") else []
         if not all(HAND.fullmatch(h) for h in hands) or ("hands" in e and not hands) or (hands and hands[0].startswith("+")):
-            raise SetupError(f"{path}: {name}: hands: want lines `cd:N+K` or `+K` (after the line above) and key, tap, click, look or stick, a name, passes")
+            raise SetupError(f"{path}: {name}: hands: want lines `cd:N+K` or `+K` (after the line above) and key, tap, click, turn, look or stick, a name, passes")
         routes[name] = {**e, "presses": len(presses), "hand_count": len(hands), "unequal": unequal}
     for name, why in [*doc["waits"].items(), *((f, u["why"]) for r in routes.values() for u in r["unequal"] for f in u["fields"])]:
         part = PART.fullmatch(name)
@@ -570,6 +576,9 @@ class Runner:
         hands = route.get("hand_count", 0)
         if moved != set(range(1, hands + 1)):
             found.append(f"{hands - len(moved)} of {hands} hands never came to their moment")
+        astray = re.findall(r"^optionpairs: hand (\d+) never got there", text, re.M)
+        if astray:
+            found.append(f"hand {', '.join(astray)}: the player never faced where the hand turns him")
         if mine() != old:
             found.append(f"files of 1.0 changed: {sorted(set(mine().items()) ^ set(old.items()))[0][0]}")
         try:
@@ -607,7 +616,7 @@ class Runner:
             found.append(f"GAP: a result is missing: {e}")
         if self.keep and record.is_file():
             self.keep.mkdir(parents=True, exist_ok=True)
-            stem = f"{folder.name}-{name}-{re.sub(r'[^a-z0-9.=]+', '_', show(row))}"
+            stem = f"{folder.name}-{name}-{re.sub(r'[^a-z0-9.=]+', '_', show(row))[:120]}"     # the number tells two long ones apart
             with gzip.open(self.keep / f"{stem}.rec.gz", "wb") as z:
                 z.write(record.read_bytes())
             shutil.copyfile(log, self.keep / f"{stem}.log")
@@ -646,15 +655,20 @@ def index_of(run, moment):
     return next((i for i, p in enumerate(run["passes"]) if f"cd:{p['cd']}+{p['since']}" == moment), None)
 
 
-def every_pass(run, ref, until=()):
-    """What is not the same as in `ref` on some pass, the pictures left out; `until`: only before the first of these moments."""
+def every_pass(run, ref, until=(), once=()):
+    """What is not the same as in `ref` on some pass, the pictures left out; `until`: only before the first of these moments; `once`: these fields may be
+    other ones on one single pass."""
     if until:
         ends = [index_of(r, m) for r in (run, ref) for m in until]
         if None in ends:
             return [f"GAP: {' or '.join(until)} was not reached, so nothing says how far the runs have to be the same"]
         run, ref = ({"passes": r["passes"][:min(ends)]} for r in (run, ref))
+    spare = set(once)
     for a, b in zip(run["passes"], ref["passes"]):
         off = [k for k in b if k != "pictures" and a.get(k) != b[k]]
+        if off and set(off) <= spare and set(a) == set(b):
+            spare = set()
+            continue
         if off or set(a) != set(b):
             return [f"pass {b['pass']}: {', '.join(f'{k} {b[k]} -> {a.get(k)}' for k in off[:4])}"]
     if len(run["passes"]) != len(ref["passes"]):
@@ -803,8 +817,9 @@ def played(runner, checks, waits, row, plain, name, run, ask):
         if any(checks[k]["kind"] == "changes time" for k in gone):
             out.append(f"GAP: {key} cannot be taken out without an option that changes time, so it is not compared")
             continue
+        once = {f for k in gone for o, e in checks[k].get("once", {}).items() if o in {f"{n}={v}" for n, v in less.items()} for f in e["fields"]}
         out += [f"not as without {key}, which is not used {'yet' if key in here else 'here'}: {f}"
-                for f in every_pass(run, ref, [checks[k]["used"][name]["from"] for k in here if k in gone])]
+                for f in every_pass(run, ref, [checks[k]["used"][name]["from"] for k in here if k in gone], once)]
         if key not in here:
             continue
         use = checks[key]["used"][name]
@@ -1033,6 +1048,10 @@ def main(argv=None):
             if (key, value) not in needs or value == default[key] or tuple(other.split("=", 1)) not in needs or other in {f"{k}={v}" for k, v in default.items()}:
                 raise SetupError(f"{a.checks}: {key}: hidden: {value} beside {other}: want two values that can be used, both besides the default")
             left[f"what {key}={value} draws beside {other}"] = why
+        for key, other, e in ((k, o, w) for k, c in checks.items() for o, w in c.get("once", {}).items()):
+            if tuple(other.split("=", 1)) not in needs or other in {f"{k}={v}" for k, v in default.items()}:
+                raise SetupError(f"{a.checks}: {key}: once: {other}: want a value that can be used, besides the default")
+            left[f"{', '.join(e['fields'])} on one pass of {key} beside {other}"] = e["why"]
         by_command = not_in_options(OPTION_TABLE.read_text(), re.findall(r"^[^\t\n]+", p.stdout, re.M))
         print(f"optionpairs: {len(options)} options; {len(singles)} values besides the defaults can be used; rows: the defaults, {len(singles)} alone, {len(pairs)} for the other pairs (seed {SEED})")
         for i, row in enumerate([{}, *singles, *pairs]):

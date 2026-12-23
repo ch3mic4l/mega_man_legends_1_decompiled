@@ -13,6 +13,7 @@
 
 #include "../../src/pc/features/aim/aim.h"
 #include "../../src/pc/features/options/option_table.h"
+#include "../../src/pc/features/skip/skip.h"
 
 #include <SDL3/SDL.h>
 #include <inttypes.h>
@@ -30,6 +31,7 @@ extern u32 Pool_class20_in_use, Pool_class40_in_use;
 #define SCE_FLAG_BYTES 0x100
 #define PLAYER_BYTES 0x5F4
 #define GAME_BYTES 0x210
+#define PLAYER_YAW 0x56 /* s16, 4096 a turn */
 #define GAME_FRAMES 0xC /* Game_play_frames, a u32: the play timer runs on in a wait */
 #define STAGE_CHOICE_BYTES 0xE00
 
@@ -134,7 +136,9 @@ static void read_hands(void) {
         if (h->after ? sscanf(line, "+%u %7s %15s %u", &h->since, h->what, h->name, &h->passes) != 4
                      : sscanf(line, "cd:%u+%u %7s %15s %u", &h->cd, &h->since, h->what, h->name, &h->passes) != 5) goto bad;
         if (h->passes == 0) goto bad;
-        if (strcmp(h->what, "look") == 0 || strcmp(h->what, "stick") == 0) {
+        if (strcmp(h->what, "turn") == 0) {
+            if (sscanf(h->name, "%d", &h->x) != 1 || h->x < 0 || h->x > 4095) goto bad;
+        } else if (strcmp(h->what, "look") == 0 || strcmp(h->what, "stick") == 0) {
             if (sscanf(h->name, "%d,%d", &h->x, &h->y) != 2) goto bad;
             sticks += h->what[0] == 's';
         } else if (strcmp(h->what, "tap") == 0) { /* KEY,DOWN/EVERY */
@@ -169,22 +173,52 @@ bad:
     _Exit(3);
 }
 
+/* `turn YAW`: a player who looks where he is going. Every fourth pass (a look is felt two passes later) the mouse is moved by what is still
+ * missing, in counts that the last move measured: so it gets there with any sensitivity. Where the mouse turns nobody this does nothing, and the
+ * route's own turn button has to do it. */
+static void turn(const struct Hand *h, unsigned pass) {
+    static int from, sent;
+    static float gain; /* units a count */
+    int yaw = *(const s16 *)(Player_work + PLAYER_YAW), left = ((h->x - yaw + 2048) & 4095) - 2048;
+    int moved = ((yaw - from + 2048) & 4095) - 2048;
+    SDL_Event e;
+
+    if (pass == h->at) {
+        sent = 0;
+        gain = 0.0f;
+    }
+    if ((pass - h->at) % 4 != 0) return;
+    if (sent != 0 && moved != 0) gain = (float)moved / (float)sent;
+    sent = left == 0 ? 0 : gain != 0.0f ? (int)SDL_lroundf((float)left / gain) : left > 0 ? 40 : -40;
+    from = yaw;
+    if (sent == 0) return;
+    memset(&e, 0, sizeof(e));
+    e.type = SDL_EVENT_MOUSE_MOTION;
+    e.motion.xrel = (float)sent;
+    push(&e);
+}
+
 /* Each moment is taken once, at its first pass; `look` moves the mouse on each of its passes. The tool
  * counts the lines: a hand whose moment never came is a finding. */
 static void move_hands(const PcPassEvent *ev) {
     for (int i = 0; i < hand_count; i++) {
         struct Hand *h = &hands[i];
 
+        int turns = strcmp(h->what, "turn") == 0;
         int now = h->after ? h[-1].began != 0 && ev->pass == h[-1].at + h->since : ev->cd == h->cd && ev->since == h->since;
 
         if (h->began == 0 && now) {
             h->at = ev->pass;
             h->began = (int)ev->pass;
             hand(h, 1);
+            if (turns) turn(h, ev->pass);
             printf("optionpairs: hand %d %s %s at pass=%u\n", i + 1, h->what, h->name, ev->pass);
         } else if (h->began > 0 && ev->pass >= (unsigned)h->began + h->passes) {
             h->began = -1;
             hand(h, 0);
+            if (turns && (*(const s16 *)(Player_work + PLAYER_YAW) & 4095) != h->x) printf("optionpairs: hand %d never got there\n", i + 1);
+        } else if (h->began > 0 && turns) {
+            turn(h, ev->pass);
         } else if (h->began > 0 && h->what[0] == 'l') {
             hand(h, 1);
         } else if (h->began > 0 && h->what[0] == 't') {
@@ -272,6 +306,8 @@ uint64_t __wrap_pc_video_ticks_ms(void) {
 
 bool __real_SDL_RenderPresent(SDL_Renderer *renderer);
 bool __wrap_SDL_RenderPresent(SDL_Renderer *renderer) {
+    /* a scene run fast shows black pictures by the real clock, so their number is another one in every run */
+    if (pc_skip_state().show == PC_SKIP_SKIPPING) return __real_SDL_RenderPresent(renderer);
     if (presents++ % PICTURE_EVERY == 0) {
         SDL_Surface *s = SDL_RenderReadPixels(renderer, NULL);
 
