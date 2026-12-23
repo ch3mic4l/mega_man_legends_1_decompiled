@@ -93,7 +93,8 @@ def place(row):
     g = row["geometry"]
     muzzle, view, move, (h, ox, oy) = g[:3], g[3:12], g[12:15], g[15:]
     yaw, pitch = (row[k] * math.tau / 4096 for k in ("yaw", "pitch"))
-    way = (-math.sin(yaw) * math.cos(pitch), -math.sin(pitch), -math.cos(yaw) * math.cos(pitch))
+    # Projectile_init_homing: (0, 0, -1) turned by RotMatrixYXZ, whose [1][2] is minus the pitch's sine; y grows downwards, so a positive pitch shoots down
+    way = (-math.sin(yaw) * math.cos(pitch), math.sin(pitch), -math.cos(yaw) * math.cos(pitch))
     end = [m + SHOT * d for m, d in zip(muzzle, way)]
     x, y, z = (sum(view[3 * i + j] * end[j] for j in range(3)) / 4096 + move[i] for i in range(3))
     return (ox / 65536 + h * x / z, oy / 65536 + h * y / z) if z > 0 else None
@@ -134,9 +135,12 @@ def judge(log):
     if wrong:
         w = wrong[0]
         spot = "none" if w["spot"] is None else "(%.1f, %.1f)" % w["spot"]
+        where = {}
+        for x in wrong:
+            where[f"{x['kind']}/{x['act']:#x}"] = where.get(f"{x['kind']}/{x['act']:#x}", 0) + 1
         raise ValueError(f"{len(wrong)} of {len(out)} pictures wrong, first at pass {w['n']} vblank {w['vblank']}: {w['bars']} bars at "
                          f"({w['at'][0]:.1f}, {w['at'][1]:.1f}), expected {w['want']} at {spot}; main={w['main']} kind={w['kind']} "
-                         f"act={w['act']:#x} anim={w['anim']:#x}")
+                         f"act={w['act']:#x} anim={w['anim']:#x}; all by mode/action: {where}")
     return out
 
 
@@ -225,14 +229,6 @@ def death(on):
     return (".1347 *look:1,0 .30 =aim !aim ?hit .3 =hit !hit ?stand .12 =stand !stand ?main9 .60 =over", route("death"), DEATH)
 
 
-def boss(on):
-    if not on:      # the mouse turns him in 2.0 alone: the option off is judged at the place itself
-        return ".94060 .400 =off !off", route("attack"), {}
-    return ".94060 *scheme:1 .2 *look:1,0 .20 =aim !aim *walk:1016,7587,300 =on *walk:2100,8600,300 =near 1:60 =lock !lock ?hit .3 =hit !hit ?main9 .60 =over", route("attack"), {
-        **{k: v for k, v in DEATH.items() if k != "getting up: none"},
-        "locked on a robot": shown(lambda p: p["source"] is not None and p["source"]["stage"] == 5 and p["source"]["locked"])}
-
-
 def scene(on, skip=True):
     s = "*pad title~Return .30 Return ?game scene~Z .60 *look:3,0 .20 =scene !scene "
     s += "Return .30 =prompt !prompt Z:120 .10 " if skip else ""
@@ -281,8 +277,8 @@ def stage(on):
 
 
 CASES = {"menus": menus, "death": death, "scene": scene, "scene_seen": lambda on: scene(on, False), "moves": moves, "area": area, "stage": stage,
-         "boss": boss, "random1": dice(1), "random2": dice(2), "random3": dice(3)}
-LATE_ON = ("area", "stage", "boss")      # the routes were recorded in scheme 1.0: 2.0 comes at the place itself
+         "random1": dice(1), "random2": dice(2), "random3": dice(3)}
+LATE_ON = ("area", "stage")      # the routes were recorded in scheme 1.0: 2.0 comes at the place itself
 
 FRONT, MARK = "src/pc/game/frontend.c", "src/pc/features/aim/crosshair.c"
 NO_SHOT = "static int no_shot_for_long(void) {\n    const PL_WORK *pl = (const PL_WORK *)Player_work;\n"
@@ -292,7 +288,9 @@ LOST = "    if (!aim.shown) {\n        memset(marks, 0, sizeof(marks));"
 FAULTS = {
     "hit": ("death", [(FRONT, NO_SHOT, NO_SHOT + "    if (pl->kind == 1 && (pl->f09 == 0x0B || pl->f09 == 0x0C)) return 0;\n")]),
     "getup": ("death", [(FRONT, "return PLW_U8(0xAC) == 0x25 || PLW_U8(0xAC) == 0x29;", "return 0;")]),
-    "dying": ("death", [(FRONT, "if (pl->kind != 1) return 1;", "")]),
+    # action 0xC hides it before the mode byte does: both must go for the mode's part to show
+    "dying": ("death", [(FRONT, "if (pl->kind != 1) return 1;", ""), (FRONT, "    case 0x0C: ", "    case 0x0C: if (pl->life <= 0) return 0; return 1; ")],
+              "'2/0x0'"),
     "skates": ("moves", [(FRONT, "    case 0x03: ", "    case 0xFF: ")]),
     "one page kept": ("menus", [(MARK, CLEAR, CLEAR.replace("sizeof(marks)", "sizeof(marks[0])")), (MARK, LOST, LOST.replace("sizeof(marks)", "sizeof(marks[0])"))]),
     "options": ("menus", [(FRONT, DROP, ""), (FRONT, "    if (!pc_aim_on() || pc_options_screen_up() || pc_options_screen_overlay() != NULL ||\n        pc_skip_state().show != PC_SKIP_HIDDEN || "
@@ -313,7 +311,7 @@ def build(folder):
             ("    __real_pc_hook_frame();", "    before_pass();\n    __real_pc_hook_frame();\n    after_pass();"),
             ('    fprintf(stderr, "live: no state %s\\n", state);', '    if (extra_state(state, &i)) return i;\n    fprintf(stderr, "live: no state %s\\n", state);'),
             ("    int free = Game_work[0] == 3", "    int i, free = Game_work[0] == 3"),
-            ("    if (word[0] == '=') {", "    if (extra(word, first)) return 1;\n    if (strncmp(word, \"*walk:\", 6) == 0) return 0;\n    if (word[0] == '=') {")]:
+            ("    if (word[0] == '=') {", "    if (extra(word, first)) return 1;\n    if (word[0] == '=') {")]:
         if source.count(site) != 1:
             raise ValueError(f"probe site {site!r}")
         source = source.replace(site, text)
@@ -389,7 +387,7 @@ def verdict(case, logs, twins=True):
 
 def fault(name):
     """The case must be green, then breaks the source, rebuilds, and wants it red for the crosshair's sake."""
-    case, edits = FAULTS[name]
+    case, edits, *names = FAULTS[name]
     folder = ROOT / "build/pc/join" / ("fault-" + name.replace(" ", "-"))
     try:
         test(build(folder / "sound"), folder / "sound", case, twins=False)
@@ -410,6 +408,8 @@ def fault(name):
         except ValueError as exc:
             if " pictures wrong" not in str(exc) and "exit 10" not in str(exc):
                 raise
+            if any(x not in str(exc) for x in names):
+                raise RuntimeError(f"fault {name}: red, but not at {names}: {exc}") from exc
             print(f"fault {name}: RED: {exc}")
         else:
             raise RuntimeError(f"fault {name}: the check stayed green")

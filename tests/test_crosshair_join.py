@@ -52,6 +52,23 @@ def test_a_place_of_another_pass_is_refused():
         judged(late)
 
 
+@pytest.mark.parametrize("pitch", [40, -40])
+def test_the_pitch_has_the_sign_of_the_games_launch(pitch):
+    """By hand from Projectile_init_homing: the shot's y speed is the pitch's sine and y grows downwards. The other way up is refused."""
+    a = abs(pitch) * math.tau / 4096
+    down = 320 * 1800 * math.sin(a) / (3600 - 1800 * math.cos(a)) * (1 if pitch > 0 else -1)
+    assert abs(down) > 19
+
+    def tilt(way):
+        def change(n, p, v):
+            p.update(yaw=0, pitch=pitch)
+            v.update(cx=0, cy=round(way * down * 100) if n else 0)
+        return change
+    assert max(p["off"] for p in judged(tilt(1))) < 0.1
+    with pytest.raises(ValueError, match="7 of 8 pictures wrong"):
+        judged(tilt(-1))
+
+
 @pytest.mark.parametrize("bars", [0, 1, 3, 5, 8])
 def test_a_missing_or_extra_bar_is_refused(bars):
     with pytest.raises(ValueError, match="1 of 8 pictures wrong, first at pass 5"):
