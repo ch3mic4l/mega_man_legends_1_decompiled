@@ -1,4 +1,5 @@
 """The reviewed TSV is a fixed inventory, never refreshed by the test."""
+import csv
 from pathlib import Path
 
 import pytest
@@ -6,10 +7,15 @@ import pytest
 from tools.pc.camera_stores import destinations, inventory
 
 
+def reviewed():
+    with Path("tests/camera_stores.tsv").open(newline="") as stream:
+        for site, store, disposition in csv.reader(stream, dialect="excel-tab", quoting=csv.QUOTE_NONE):
+            yield site + "\t" + store, disposition
+
+
 def check(rows):
     expected = []
-    for row in Path("tests/camera_stores.tsv").read_text().splitlines():
-        store, disposition = row.rsplit("\t", 1)
+    for store, disposition in reviewed():
         assert disposition.split()[0] in {
             "derived", "unused", "place", "stage", "blend", "limited", "track",
             "shake", "translate", "script", "snapshot", "integrate", "pan"}
@@ -44,7 +50,7 @@ def test_unlisted_store(tmp_path, stmt):
     path.write_text("void f(void) {\n    " + stmt + "\n}\n")
     extra = list(inventory(tmp_path))
     assert len(extra) == (3 if stmt.startswith(("CAM_FOLLOW", "LOAD_VEC")) else 1)
-    rows = [row.rsplit("\t", 1)[0] for row in Path("tests/camera_stores.tsv").read_text().splitlines()]
+    rows = [store for store, _ in reviewed()]
     with pytest.raises(AssertionError):
         check(rows + extra)
     print("refused unlisted", extra)
