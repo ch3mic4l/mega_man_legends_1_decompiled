@@ -179,7 +179,7 @@ def up(n):
 
 HELD_OPEN = "+Z .20 =open - .10 "       # the Cross that opens the page stays down: it must start no change
 TITLE = "title~Return .30 Down Down Z ?options .30 2 .20 Up .10 "
-START = f"{NEW_GAME}{PROMPT}{TEXT}+A .2 - .10 play~Right,Z .20 =p0 +Up .12 =p1 - .20 menu~Return .20 =m0 Up =m1 Up =m2 Up =m3 .10 Z ?options .30 2 .20 Up .10 "
+START = f"{NEW_GAME}{PROMPT}{TEXT}+A .2 - .10 play~Right,Z .20 =p0 +Up .12 =p1 - .20 menu~Return .20 =m0 Up =m1 Up =m2 .10 Z ?options .30 2 .20 Up .10 "
 
 KEYS = (TITLE + HELD_OPEN + "*ini:start "
         + down(4) + "Z .10 =listen K .20 =key *ini:key "                # Cross (row 5): K
