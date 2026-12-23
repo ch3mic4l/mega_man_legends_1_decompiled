@@ -3,6 +3,7 @@
 tests/test_pc_smoothedges.py.
 
     .venv/bin/python tools/pc/smooth_edges.py pictures [--captures build] [--base REV] [--sheets DIR] [--jobs 4]
+    .venv/bin/python tools/pc/smooth_edges.py moments [--group NAME ...] [--sheets DIR] [--jobs 4]
     .venv/bin/python tools/pc/smooth_edges.py states [--only NAME ...] [--scales 1 2 4] [--jobs 3] [--program build/pc/pc_game]
     .venv/bin/python tools/pc/smooth_edges.py play [--group NAME ...] [--sheets DIR] [--jobs 4]
     .venv/bin/python tools/pc/smooth_edges.py cost [--captures build] [--passes 60]
@@ -17,6 +18,8 @@ pictures  the nine captured frames (tools/pc/vk_scale.sh captures: title stage s
             * seams: dark_lines below, on and off, at N = 1 to 4; more of them with the option on, over all captures, is a failure;
             * something changed: a picture with a scene in it that is the same on and off is a failure.
           --sheets DIR (outside the checkout: game output): the picture sheets for people.
+moments   the same rules, without the comparison with BASE, on captures made here at other moments (MOMENTS below: the save screen's pages,
+          a fight, the game over, the title after it, the shop's choice and list, a START page, indoors).
 states    pc_game headless, one run from power-on and one per card (scale_play.py's groups): the original renderer against the Vulkan
           one at each scale with the option on, and one run with the option switched at 7 random vblanks. THE DEFINITION: with the
           same input every pass has the same game RAM, and the RAM hash chain and the sound are the same. No exception.
@@ -401,6 +404,11 @@ PLAY = {
     "start": {"what": "Continue in the town, running, the Junk Shop's talk and lists, the START pages, a part equipped, indoors again", "card": "junk-shop",
               "moments": "config/pc_scale_play_moments.yaml", "end": 11000, "cd": 11},
 }
+MOMENTS = {     # PLAY's group: the moments of its input that are captured
+    "save": [("save-choice", "cd:13+2200"), ("save-card", "cd:13+2800"), ("save-file", "cd:13+3480"), ("save-confirm", "cd:13+3860"), ("save-done", "cd:13+4500")],
+    "death": [("death-fight", "pass:2500"), ("death-game-over", "pass:2900"), ("death-title", "pass:6900")],
+    "start": [("shop-choice", "pass:7580"), ("shop-list", "pass:7920"), ("start-parts", "pass:9280"), ("shop-indoors", "pass:10980")]}
+
 TO_LIGHT = np.array([c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in np.arange(256) / 255.0])
 
 
@@ -552,6 +560,43 @@ def play_group(a, program, name, g):
     return problems + got, report + more
 
 
+def moments(a):
+    """judge_pictures on captures of its own: each a run of pc_game that ends at the moment."""
+    program = game_program(a)
+    dest, jobs, problems = OUT / "moments", [], []
+    dest.mkdir(parents=True, exist_ok=True)
+    for old in [*dest.glob("*.scn"), *dest.rglob("*.p[pg]m")]:
+        old.unlink()
+    for group in a.group or list(MOMENTS):
+        presses, card_opts = play_input(a, program, group, PLAY[group])
+        script = dest / f"{group}.press"
+        script.write_text(sp.pressscript.format_script(presses, min_hold=1))
+        jobs += [(name, spec, script, card_opts) for name, spec in MOMENTS[group]]
+
+    def capture(job):
+        name, spec, script, card_opts = job
+        ok, msg = sp.game_run.run(program, a.timeout, dest / f"{name}.log",
+                                  [*sp.game_run.disc_args(a.cue, []), *card_opts, "--press-file", str(script),
+                                   "--dump-gpu-at", spec, str(dest / f"{name}.scn"), "--gpu-lead", "3"])
+        return [] if ok and (dest / f"{name}.scn").is_file() else [f"{name}: no capture at {spec} ({msg})"]
+    names = [j[0] for j in jobs]
+    with ThreadPoolExecutor(a.jobs) as pool:
+        for got in pool.map(capture, jobs):
+            problems += got
+        if problems:
+            return problems, f"moments: {' '.join(names)}"
+        tip = compile_harness(OUT / "tip")
+        todo = [(1, 0)] + [(n, 1) for n in ALL_SCALES] + [(n, 2) for n in SCALES]
+        logs = list(pool.map(lambda t: harness(tip, dest, *t, [dest / f"{n}.scn" for n in names]), todo))
+    print(logs[0], end="")
+    problems, report = judge_pictures(lambda name: read_pnm(dest / name), names, base=False)
+    print("\n".join(report))
+    if a.sheets:
+        contact_sheet(sheets_dir(a) / f"moments-{'-'.join(a.group or MOMENTS)}.png", names, lambda n: read_pnm(dest / f"{n}-2-2.ppm"),
+                      lambda n: read_pnm(dest / f"{n}-2-1.ppm"), 3)
+    return problems, f"moments: {len(names)} captures, {len(todo)} replays"
+
+
 def sheets_dir(a):
     where = Path(a.sheets).expanduser().resolve()
     if where == ROOT or ROOT in where.parents:
@@ -560,7 +605,7 @@ def sheets_dir(a):
     return where
 
 
-def play(a):
+def game_program(a):
     program = ROOT / a.program
     if not program.is_file():
         raise Problem(f"{a.program} not found: run `make pc-vk-game`")
@@ -568,6 +613,11 @@ def play(a):
     for name in ("DISPLAY", "WAYLAND_DISPLAY"):
         os.environ.pop(name, None)
     (OUT / "play").mkdir(parents=True, exist_ok=True)
+    return program
+
+
+def play(a):
+    program = game_program(a)
     names, problems = a.group or list(PLAY), []
     for name in names:
         try:
@@ -611,6 +661,14 @@ def main(argv=None):
     s.add_argument("--scales", type=int, nargs="+", default=[1, 2, 4], choices=SCALES)
     s.add_argument("--jobs", type=int, default=3)
     s.add_argument("--timeout", type=float, default=7200.0)
+    s = sub.add_parser("moments")
+    s.add_argument("--program", default="build/pc/pc_game")
+    s.add_argument("--cue", default=sp.game_run.DEFAULT_CUE)
+    s.add_argument("--moments", default=str(sp.rf.MOMENTS_FILE))
+    s.add_argument("--group", action="append", default=[], choices=sorted(MOMENTS))
+    s.add_argument("--sheets", default="")
+    s.add_argument("--jobs", type=int, default=4)
+    s.add_argument("--timeout", type=float, default=7200.0)
     s = sub.add_parser("play")
     s.add_argument("--program", default="build/pc/pc_game")
     s.add_argument("--cue", default=sp.game_run.DEFAULT_CUE)
@@ -624,7 +682,7 @@ def main(argv=None):
     s.add_argument("--passes", type=int, default=60)
     a = ap.parse_args(argv)
     try:
-        problems, summary = {"pictures": pictures, "states": states, "play": play, "cost": cost}[a.part](a)
+        problems, summary = {"pictures": pictures, "moments": moments, "states": states, "play": play, "cost": cost}[a.part](a)
     except (Problem, sp.rf.SetupError, sp.game_run.SetupError, sp.frame_card.SetupError) as e:
         print(f"smooth-edges: error: {e}", file=sys.stderr)
         return 2

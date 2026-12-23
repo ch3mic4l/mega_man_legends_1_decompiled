@@ -303,6 +303,29 @@ def test_no_sheets_in_the_checkout():
         se.sheets_dir(A)
 
 
+def test_the_moments_name_play_groups_once():
+    names = [n for rows in se.MOMENTS.values() for n, _ in rows]
+    assert set(se.MOMENTS) <= set(se.PLAY) and len(names) == len(set(names)) and not set(names) & set(se.CAPTURES)
+
+
+def test_a_moment_that_is_not_captured_fails(monkeypatch, tmp_path):
+    """One run that ends well without its file, one that fails: both named, and no picture is judged."""
+    class A:
+        group, cue, timeout, jobs, sheets = ["death"], "x", 1, 1, ""
+    monkeypatch.setattr(se, "OUT", tmp_path)
+    monkeypatch.setattr(se, "game_program", lambda a: "pc_game")
+    monkeypatch.setattr(se, "compile_harness", lambda *a: pytest.fail("judged"))
+    monkeypatch.setattr(se.sp.game_run, "disc_args", lambda *a: [])
+
+    def run(program, timeout, log, args):
+        scn = Path(args[args.index("--dump-gpu-at") + 2])
+        if "fight" in scn.name:
+            scn.write_bytes(b"x")
+        return "game-over" not in scn.name, "said"
+    monkeypatch.setattr(se.sp.game_run, "run", run)
+    assert se.moments(A)[0] == ["death-game-over: no capture at pass:2900 (said)", "death-title: no capture at pass:6900 (said)"]
+
+
 def test_play_scripts_exist():
     for name, g in se.PLAY.items():
         for f in [g.get("script"), g["save"][0] if "save" in g else None]:
