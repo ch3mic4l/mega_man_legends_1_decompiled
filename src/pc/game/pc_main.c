@@ -199,6 +199,7 @@
 #include "../features/glyphs.h"
 #include "../features/fast_loading.h"
 #include "../features/aim/aim.h"
+#include "../features/aim/crosshair.h"
 #include "../features/options/option_table.h"
 #ifdef PC_GAME_LAUNCHER
 #include "../launcher/desktop_install.h"
@@ -658,6 +659,7 @@ static const PcAimHooks aim_hooks = {pc_aim_player_input, pc_aim_stance_pitch, p
 
 static void on_aim_pass(void) {
     pc_aim_pass();      /* first: it closes the last pass, and may drop the look's fraction before the new look is taken (aim.h) */
+    pc_crosshair_capture();
     pc_input_pass();
 }
 

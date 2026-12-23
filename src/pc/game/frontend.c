@@ -1,5 +1,7 @@
 /* The window and the frame dumps of pc_game (frontend.h). */
 #include "frontend.h"
+#include "../features/aim/crosshair.h"
+#include "../features/input/input.h"
 #include "../features/fast_loading.h"
 #include "../features/timer_display.h"
 
@@ -414,7 +416,7 @@ static void on_pass(const PcPassEvent *ev) {
 }
 
 /* The game loads the font after startup. Refresh it before laying out text. */
-static void show_overlay(PcFrontend *f) {
+static void show_overlay(PcFrontend *f, const PcDisplayArea *area) {
     static PcOverlayFont font;
     static PcOverlay card;
     const PcOverlayGameFont game = {gpu_soft_vram(), Moji_glyph_advances, Moji_colour_cluts, Moji_window_colours, Moji_window_gradients};
@@ -425,6 +427,10 @@ static void show_overlay(PcFrontend *f) {
     } else {
         pc_overlay_clear(&card, &font);
         pc_timer_display(&card);
+        if (pc_input_mouse_captured() && !area->blank && !area->depth24 && area->w == 320 && area->h == 240 &&
+            area->x == 0 && (area->y == 0 || area->y == 256)) {
+            pc_crosshair_draw(&card, area->y / 256);
+        }
     }
     pc_video_set_overlay(f->video, &card);
 }
@@ -474,8 +480,8 @@ static void on_vblank(u32 vblank) {
         if (n != 0) {
             (void)pc_loading_draw(rgb, &w, &h, vblank);
         }
-        if (f->o.overlay_test_card || pc_timer_visible()) {
-            show_overlay(f);
+        if (f->o.overlay_test_card || pc_timer_visible() || pc_input_mouse_captured()) {
+            show_overlay(f, &area);
         } else {
             pc_video_set_overlay(f->video, NULL);
         }
