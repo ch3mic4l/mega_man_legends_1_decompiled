@@ -14,6 +14,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import crosshair as base
+import redux_frame
 import stage_spawns
 
 LOGS = base.BUILD / "foes"
@@ -32,10 +33,11 @@ u8 *Nearobj_lookup_id(s32 id);
 int foe_mark(int *x, int *y);
 extern double foe_world[3];
 extern s16 foe_path[260][3];
-extern int foe_steps;
+extern int foe_steps, foe_stops, foe_asked;
 static int foe_id = -1;
 extern void (*foe_solid_observer)(u32, u32, s32);
 extern void (*foe_map_observer)(u8 *);
+extern void (*foe_steer_observer)(const void *);
 
 /* What ends a shot, told by the game's own code as it happens: the shot's record keeps neither. */
 static int foe_shot(const u8 *rec) {
@@ -49,6 +51,12 @@ static void foe_solid_hit(u32 target, u32 obj, s32 hit) {
 static void foe_map_hit(u8 *rec) {
     int k = foe_shot(rec);
     if (k >= 0) fprintf(stderr, "MAPHIT %u %d\n", pc_hooks_frames_completed(), k);
+}
+/* The point a shot steers to, as its step uses it: the game clears it before the pass ends. `cur` is the direction in the shot's record. */
+static void foe_steer_step(const void *cur) {
+    const u8 *rec = (const u8 *)cur - (ENV("SLOT") == 1 ? 0xA4 : 0x44);
+    int k = foe_shot(rec);
+    if (k >= 0) fprintf(stderr, "AIMS %u %d %d %d %d\n", pc_hooks_frames_completed(), k, AT16(rec, 0xBC), AT16(rec, 0xBE), AT16(rec, 0xC0));
 }
 
 static int fault(const char *name) {
@@ -125,6 +133,7 @@ static void foe_steer(float *dx, float *dy) {
 
 void foe_look(float *dx, float *dy);
 void foe_look(float *dx, float *dy) {
+    if (getenv("WHOLE")) return;
     if (getenv("LOOKS")) { /* the twin has no sight and so no targets to steer by: it gets the looks of the run it is held against */
         static FILE *looks;
         static unsigned at;
@@ -147,6 +156,7 @@ void foe_watch(void) {
     if (getenv("GENERATE")) return;
     foe_solid_observer = foe_solid_hit;
     foe_map_observer = foe_map_hit;
+    foe_steer_observer = foe_steer_step;
     /* the recorded routes were played without the option: it comes on where the measuring starts */
     if (pass < begin && pc_aim_on()) pc_aim_set(0);
     if (pass == begin) pc_aim_set(1);
@@ -168,6 +178,14 @@ void foe_watch(void) {
         double us = 1e6 * (double)(clock() - clock_start) / CLOCKS_PER_SEC;
         if (memcmp(before, MEMMAP_PTR(SCRATCHPAD(0)), sizeof(before))) fprintf(stderr, "scratch changed at %u\n", pass), abort();
         if (memcmp(&gte, &pc_gte, sizeof(gte))) fprintf(stderr, "GTE changed at %u\n", pass), abort();
+        if (getenv("WHOLE")) {
+            static int stage = -1, area = -1, asked, stops;
+            static unsigned from;
+            if (Game_stage[0] != stage || Game_stage[1] != area) {
+                if (stage >= 0) fprintf(stderr, "WHOLE %u %u %d %d %d %d\n", from, pass - 1, stage, area, foe_asked - asked, foe_stops - stops);
+                stage = Game_stage[0], area = Game_stage[1], asked = foe_asked, stops = foe_stops, from = pass;
+            }
+        }
         if (pass >= begin) {
             int shown = foe_mark(&x, &y);
             fprintf(stderr, "MARK %u %d %d %d %.1f %u %u %.0f %.0f %.0f\n", pass, shown, shown ? x : 0, shown ? y : 0, us, sphere_count,
@@ -180,7 +198,7 @@ void foe_watch(void) {
             pc_crosshair_capture();
         }
     }
-    if (fault("write") && pass == begin + 200) ps1ram[0x1FFFF0] ^= 1;
+    if (fault("write") && pass == (getenv("WHOLE") ? 1500 : begin + 200)) ps1ram[0x1FFFF0] ^= 1;
     unsigned long long h = 14695981039346656037ULL, word;
     for (size_t i = 0; i < PS1_RAM_SIZE; i += 8) {
         memcpy(&word, ps1ram + i, 8);
@@ -212,11 +230,10 @@ void foe_watch(void) {
             for (int n = 0; n < foe_steps; n++) fprintf(stderr, " %d,%d,%d", foe_path[n][0], foe_path[n][1], foe_path[n][2]);
             fprintf(stderr, "\n");
         }
-        /* what a steering shot keeps: whether it steers, the point it steers to, its direction */
+        /* a steering shot's direction */
         if (slot == 1 || slot == 8) {
             const u8 *way = q + (slot == 1 ? 0xA4 : 0x44);
-            fprintf(stderr, "HOME %u %d %d %d %d %d %d %d %d\n", pass, k, q[3] >= 0x80, AT16(q, 0xBC), AT16(q, 0xBE), AT16(q, 0xC0), AT16(way, 0),
-                    AT16(way, 2), AT16(way, 4));
+            fprintf(stderr, "WAY %u %d %d %d %d\n", pass, k, AT16(way, 0), AT16(way, 2), AT16(way, 4));
         }
         fprintf(stderr, "SHOT %u %d %d %d %d %d %d %d %d %d\n", pass, k, q[8], AT16(q, 20), AT16(q, 22), AT16(q, 24), q[0xC7],
                 (u16)AT16(q, 0x7C), q[3], q[1]);
@@ -271,16 +288,32 @@ void pc_input_pass(void) {
     focused = true;
     foe_look(&motion_x, &motion_y);""")
     sight = base.ROOT / "features/aim/crosshair.c"
-    base.patch(sight, "static Mark marks[2];", "static Mark marks[2];\ndouble foe_world[3];\ns16 foe_path[260][3];\nint foe_steps;")
+    base.patch(sight, "static Mark marks[2];", "static Mark marks[2];\ndouble foe_world[3];\ns16 foe_path[260][3];\nint foe_steps, foe_stops, foe_asked;")
     base.patch(sight, "        hit = pc_targets_stop(pos, point, previous);", """        memcpy(foe_path[n], point, 6);
         foe_steps = n + 1;
-        hit = pc_targets_stop(pos, point, previous);""")
+        hit = pc_targets_stop(pos, point, previous);
+        foe_asked += n == 0;
+        foe_stops += hit != 0;""")
+    # WHOLE: a recorded route played to its end with the option off, the sight drawn all the same wherever he could aim
+    aim = base.ROOT / "features/aim/aim.c"
+    base.patch(aim, "static int option_on; ", "#include <stdlib.h>\nstatic PL_WORK *whole;\nstatic int option_on; ")
+    base.patch(aim, "    if (!aim_on()) return;\n    used = 1;", "    if (getenv(\"WHOLE\")) whole = rec;\n    if (!aim_on()) return;\n    used = 1;")
+    base.patch(aim, "void pc_aim_crosshair(PcAimCrosshair *out) {", """void pc_aim_crosshair(PcAimCrosshair *out) {
+    if (getenv("WHOLE")) {
+        out->shown = whole != NULL;
+        if (whole != NULL) {
+            out->yaw = whole->rot.y & 0xFFF;
+            out->pitch = REC16(whole, REC_AIM_PITCH);
+        }
+        whole = NULL;
+        return;
+    }""")
     base.patch(sight, "world[i] = point[i];", "foe_world[i] = world[i] = point[i];")
     base.patch(main, "    pc_crosshair_capture();", "    extern void foe_watch(void);\n    foe_watch();")
     # without DRAW nothing of the sight runs at all, neither the copies nor the trace
     for name in ("solids", "spheres"):
         base.patch(targets, f"void pc_targets_keep_{name}(void) {{\n    if (!pc_aim_on()) return;",
-                   f"void pc_targets_keep_{name}(void) {{\n    if (!pc_aim_on() || getenv(\"DRAW\") == NULL) return;")
+                   f"void pc_targets_keep_{name}(void) {{\n    if ((!pc_aim_on() && !getenv(\"WHOLE\")) || getenv(\"DRAW\") == NULL) return;")
     contact = Path("src/main/collide_moji_hud.c")
     base.patch(contact, "                PS1_P(StgRec, *target_ptr)->f7C = hit;", """                PS1_P(StgRec, *target_ptr)->f7C = hit;
                 if (foe_solid_observer) foe_solid_observer(*target_ptr, hit_rec->obj, hit);""")
@@ -293,6 +326,9 @@ s32 Contact_move_actor(u8 *rec) {
     return result;
 }
 static s32 observed_move(u8 *rec) {""")
+    steer = "SVECTOR *Math_steer_direction(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b) {\n"
+    base.patch(Path("src/main/actor_anim.c"), steer, "void (*foe_steer_observer)(const void *);\n" + steer +
+               "    if (foe_steer_observer) foe_steer_observer(cur);\n")
     base.patch(targets, "/* ---- the trace ---- */", "static int no_targets;\n")
     base.patch(targets, "    int hit = 0;\n", "    int hit = 0;\n    if (no_targets) return 0;\n")
     base.patch(targets, "    if (!homes) return 0;", "    if (!homes || no_targets || planted_straight()) return 0;")
@@ -379,7 +415,7 @@ def make_card(place):
     return name
 
 
-def run(place, slot, draw=True, aside=0, passes=900, fault="", hold=0, seed=0, looks=None):
+def run(place, slot, draw=True, aside=0, passes=900, fault="", hold=0, seed=0, looks=None, pictures=()):
     """One replay: steer from `begin` + 100, fire from `begin` + 160. With `hold` the aim stands from `begin` + `hold` on. `looks`: the log of
     the run whose looks this one repeats."""
     name = f"{place}.{slot}.{draw}.{aside}.{fault}.{hold}.{seed}".replace("/", "+")
@@ -399,6 +435,8 @@ def run(place, slot, draw=True, aside=0, passes=900, fault="", hold=0, seed=0, l
     cmd = base.GAME + ["--aim-2.0", "--no-audio", "--frames", str(frames), *intro]
     for t in range(begin + 160, frames - 120, 40):
         cmd += ["--press", f"pass:{t}", ("SQUARE" if slot == 1 else "TRIANGLE") + ",6"]
+    for t in pictures:
+        cmd += ["--dump-at", f"pass:{t}", str(LOGS / f"pass{t}.png")]
     env = {k: v for k, v in os.environ.items() if k not in ("GENERATE", "DRAW", "FAULT", "HOLD", "SEED", "LOOKS")}
     # each run its own default card folder: two runs of one route may not share a card
     env["XDG_DATA_HOME"] = str(LOGS.resolve() / f"data-{name}")
@@ -444,7 +482,7 @@ def launches(lines):
             k, *data = map(int, row)
             live[t, k] = data
     paths, looks, selfs = table(lines, "PATH"), table(lines, "LOOK"), table(lines, "SELF")
-    homes = {(t, int(r[0])): tuple(map(int, r[1:])) for t, rows in table(lines, "HOME").items() for r in rows}
+    ways, aims = ({(t, int(r[0])): tuple(map(int, r[1:])) for t, rows in table(lines, tag).items() for r in rows} for tag in ("WAY", "AIMS"))
     solids, maps = ({(t, int(r[0])): r for t, rows in table(lines, tag).items() for r in rows} for tag in ("SOLIDHIT", "MAPHIT"))
     out = []
     for (t, k), data in sorted(live.items()):
@@ -488,7 +526,7 @@ def launches(lines):
         spark = math.dist(mark, base.project(view, left[0])) if mark else None
         flight = [tuple(live[u, k][1:4]) for u in range(t, end + 1)]
         balls = [[tuple(map(int, r[1:])) for r in selfs.get(u, []) if int(r[0]) == ident] for u in range(t, end + 1)]
-        out.append(dict(view=view, balls=balls, homes=[homes.get((u, k)) for u in range(t, end + 1)], foes=[foes.get(u, []) for u in range(t, end + 1)], rest=all(sorted(f for f in foes.get(u, []) if f[0] == near[1][0]) ==
+        out.append(dict(view=view, balls=balls, way=ways.get((t + 1, k)), aims=[aims.get((u, k)) for u in range(t + 1, end)], foes=[foes.get(u, []) for u in range(t, end + 1)], rest=all(sorted(f for f in foes.get(u, []) if f[0] == near[1][0]) ==
                                                          sorted(f for f in foes.get(t, []) if f[0] == near[1][0])
                                                          for u in range(t, end + 1)) if near else None,
                         flight=flight, sight=[tuple(map(int, at.split(","))) for at in paths[t][0]], near=foes.get(t, []), trace=tuple(map(int, marks[t][0][6:9])), left=left[0] if left else None, spark=spark, t=t, k=k, passes=end - t, end=(x, y, z), struck=struck, solid=solid, on_map=on_map, sub=sub, drift=drift, truth=truth, mark=mark, wall=wall,
@@ -592,8 +630,8 @@ def steered(shot, slot, homes, steps):
     it turns: Projectile_step_homing 15 degrees before its first three steps, then 2, at the ninth 1 and after it not at all;
     Shl08_update_homing_shot 15 at each."""
     start = shot["flight"][1:]
-    size = math.hypot(*shot["homes"][1][4:])
-    way = [v / size for v in shot["homes"][1][4:]]
+    size = math.hypot(*shot["way"])
+    way = [v / size for v in shot["way"]]
     speed = sum(math.dist(p, q) for p, q in zip(start, start[1:])) / (len(start) - 1)
     points = [start[0]]
     for n in range(1, steps + 1):
@@ -625,22 +663,20 @@ def middles(foes):
 def steered_end(shot, slot):
     """Where this steering shot would have met its foe had the foe stood as at the launch. The model of the flight is first held against
     the real flight, with the points the game's record steered to: it must give every point of it."""
-    flight, homes = shot["flight"][1:], shot["homes"][1:]
-    if len(flight) < 2 or any(h is None for h in homes):
-        raise ValueError(f"shot {shot['t']}: no steering record")
-    real = [h[1:4] if h[0] and any(h[1:4]) else None for h in homes]
-    if real[0] is None:
-        choices = [[None] * len(real)]
-    else:   # the foe's record is stepped before the shot's, or after it
-        real = [h or real[0] for h in real]
-        choices = [real[1:], real[:-1]]
-    off, used = min((max(math.dist(p, q) for p, q in zip(steered(shot, slot, h, len(flight) - 1), flight)), i) for i, h in enumerate(choices))
+    flight, real = shot["flight"][1:], shot["aims"]
+    if len(flight) < 2:   # it met the foe where it left the muzzle: no step to turn in
+        if shot["balls"][1] and met(shot["balls"][1], shot["near"]):
+            return shot["end"], 0.0
+        raise ValueError(f"shot {shot['t']}: ended at the muzzle, by a foe that was not there at the launch")
+    if shot["way"] is None or not any(shot["way"]):
+        raise ValueError(f"shot {shot['t']}: no direction")
+    off = max(math.dist(p, q) for p, q in zip(steered(shot, slot, real, len(flight) - 1), flight))
     if off > MODEL:
         raise ValueError(f"shot {shot['t']}: the model misses the real flight by {off:.1f}")
     stood = [None]
     if real[0] is not None:
-        for u, home in enumerate(real):   # which row of which foe that is
-            names = [name for name, at in middles(shot["foes"][1 + u]) if at == home]
+        for u, home in enumerate(real):   # which row of which foe that is: registered in this pass before the shot's step, or in the one before
+            names = [name for name, at in middles(shot["foes"][1 + u]) + middles(shot["foes"][2 + u]) if at == home]
             if names:
                 break
         else:
@@ -749,6 +785,70 @@ def crossings(lines):
     return spans
 
 
+def sheet(out):
+    """Nine pictures of enemies that walk through a standing aim, each with the sight's own mark painted in, three a row."""
+    place, first, step = "19/20", 7058, 5
+    passes = [first + step * n for n in range(9)]
+    make_card(place)
+    lines = run(place, 2, hold=130, pictures=passes)
+    marks, walls = table(lines, "MARK"), table(lines, "WALL")
+    tiles = []
+    for t in passes:
+        w, h, rgb = redux_frame.read_png((LOGS / f"pass{t}.png").read_bytes())
+        if (w, h) != (320, 240):
+            raise ValueError(f"picture of pass {t}: {w} x {h}")
+        rgb = bytearray(rgb)
+        near, far = marks[t][0], walls[t][0]
+        for (shown, x, y), colour in ((far[:3], (0, 160, 255)), (near[:3], (255, 0, 0))):
+            for d in range(-6, 7) if shown == "1" else ():
+                for px, py in ((int(x) + d, int(y)), (int(x), int(y) + d)):
+                    if abs(d) > 1 and 0 <= px < w and 0 <= py < h:
+                        rgb[3 * (py * w + px):3 * (py * w + px) + 3] = bytes(colour)
+        tiles.append(rgb)
+        print(f"sheet pass {t}: mark {near[:3]} wall mark {far[:3]}, ends at", "a target" if near[6:9] != far[3:6] else "the wall")
+    rows = b"".join(bytes(tiles[3 * k + n][3 * 320 * y:3 * 320 * (y + 1)]) for k in range(3) for y in range(240) for n in range(3))
+    Path(out).write_bytes(redux_frame.png_bytes(960, 720, rows))
+    spans = [len(rows) for _, rows in crossings(lines)]
+    print("sheet: the mark stayed at a target for", spans, "passes")
+
+
+ROUTES = {"death": 2700, "kattelox": 23700, "road_stage10_shop": 30600, "attack": 91500}
+
+
+def routes():
+    """Recorded routes from power on to their end, option off: the RAM of every pass with the sight taken and drawn against that without."""
+    def one(job):
+        name, draw, fault = job
+        log = LOGS / f"whole-{name}-{draw}-{fault}.log"
+        env = {k: v for k, v in os.environ.items() if k not in ("DRAW", "FAULT", "HOLD", "SEED", "LOOKS", "GENERATE")}
+        env.update(WHOLE="1", BEGIN="1000000000", SLOT="1", XDG_DATA_HOME=str(LOGS.resolve() / f"data-{log.stem}"))
+        env |= {"DRAW": "1"} if draw else {}
+        env |= {"FAULT": fault} if fault else {}
+        cmd = base.GAME + ["--aim-2.0", "--no-audio", "--frames", str(ROUTES[name]), "--press-file", f"config/pc_play_{name}.press"]
+        with log.open("w") as out:
+            proc = subprocess.run(cmd, stdout=out, stderr=out, env=env, timeout=5000)
+        lines = log.read_text().splitlines()
+        if proc.returncode:
+            raise ValueError(f"{log.name}: exit {proc.returncode}: {lines[-4:]}")
+        return lines
+    jobs = [(n, d, "") for n in ROUTES for d in (True, False)] + [("death", True, "write")]
+    with ThreadPoolExecutor(8) as pool:
+        logs = dict(zip(jobs, pool.map(one, jobs)))
+    chains = {job: states(lines, ROUTES[job[0]] + 1) for job, lines in logs.items()}
+    for name in ROUTES:
+        for line in logs[name, True, ""]:
+            if line.startswith("WHOLE "):
+                print(f"  {name}: passes {{}} to {{}} stage {{}} area {{}}: sights {{}}, at a target {{}}".format(*line.split()[1:]))
+        asked, stops = (sum(int(x.split()[k]) for x in logs[name, True, ""] if x.startswith("WHOLE ")) for k in (5, 6))
+        if not asked or not stops:
+            raise ValueError(f"route {name}: {asked} sights, {stops} at a target: nothing was tried")
+        same(chains[name, True, ""], chains[name, False, ""])
+        print(f"route {name}: {len(chains[name, True, ''])} passes equal with and without the sight; {asked} sights, {stops} at a target")
+    if not refused("a write to RAM on a route", lambda: same(chains["death", True, "write"], chains["death", False, ""])):
+        raise SystemExit("routes FAIL")
+    print("routes PASS")
+
+
 CHAIN = r"""
 /* the RAM chain of a build without the option, the probe of crosshair_foes.py --chain */
 static void chain_pass(void) {
@@ -813,6 +913,7 @@ CASES = [
     ("29/4", 10, "sphere", (0x3701,), 1, {}),
     ("ruin-boss", 1, "sphere", (0x201,), 8, {}),           # the large one, a boss: it walks and stands
     ("ruin-boss", 2, "sphere", (0x201,), 8, {}),
+    ("ruin-boss", 8, "sphere", (0x201,), 2, {}),
     ("ruin-boss", 10, "sphere", (0x201,), 2, {}),
     ("13", 2, "sphere", (0x1C00,), 8, {}),                 # a breakable object
     ("13", 10, "sphere", (0x1C00,), 1, {}),
@@ -880,8 +981,8 @@ def moved_homes(lines):
     out = []
     for line in lines:
         f = line.split()
-        if f and f[0] == "HOME" and f[3] == "1":
-            f[4] = str(int(f[4]) + 200)
+        if f and f[0] == "AIMS":
+            f[3] = str(int(f[3]) + 200)
             line = " ".join(f)
         out.append(line)
     return out
@@ -952,7 +1053,7 @@ def verdict(part=1, parts=1):
             print(f"case {name}: FAIL {exc!r}"[:1500])
             if not isinstance(lines, Exception):
                 for line in lines:   # the log is gone with the job: the measured part of it
-                    if re.match(r"(MARK|WALL|VIEW|SHOT|HOME|FOE|SELF|SPARK|SOLIDHIT|MAPHIT|LOOK|PATH) ", line):
+                    if re.match(r"(MARK|WALL|VIEW|SHOT|WAY|AIMS|FOE|SELF|SPARK|SOLIDHIT|MAPHIT|LOOK|PATH) ", line):
                         print("FAILLOG", line)
             bad.append(name)
     passes = {}
@@ -970,7 +1071,9 @@ def verdict(part=1, parts=1):
     # planted faults: every one must be refused
     checks = []
     for (place, slot, want), (lines, kinds, least) in passed.items():
-        if want in ("sphere", "solid"):
+        if (place, slot) == ("ruin", 8):
+            print("no map-only sight for ruin weapon 8: the wall right behind its enemy lies within the allowance; ruin-boss weapon 8 has it")
+        elif want in ("sphere", "solid"):
             checks.append((f"map-only sight, {place} weapon {slot}", lambda a=lines, w=want, k=kinds, n=least, s=slot: judge(as_wall(a), w, k, n, s)))
         if slot == 1 and want == "sphere":
             checks.append((f"a steering record beside every foe, {place} weapon {slot}",
@@ -1084,9 +1187,15 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["--part"] and len(sys.argv) == 3 and re.fullmatch(r"[1-9]/[1-9]", sys.argv[2]):
         part = tuple(map(int, sys.argv.pop().split("/")))
         sys.argv.pop()
-    if part[0] > part[1] or sys.argv[1:] and (sys.argv[1] != "--survey" or len(sys.argv) != 4):
-        raise SystemExit("usage: crosshair_foes.py [--part K/N | --survey all|PLACE;... SLOT,... | --chain FILE | --compare FILE FILE]")
+    if part[0] > part[1] or sys.argv[1:] and (sys.argv[1], len(sys.argv)) not in (("--survey", 4), ("--sheet", 3), ("--routes", 2)):
+        raise SystemExit("usage: crosshair_foes.py [--part K/N | --survey all|PLACE;... SLOT,... | --sheet FILE | --routes | --chain FILE | --compare FILE FILE]")
     build()
+    if sys.argv[1:2] == ["--sheet"]:
+        sheet(sys.argv[2])
+        raise SystemExit
+    if sys.argv[1:2] == ["--routes"]:
+        routes()
+        raise SystemExit
     places = part_places(*part) if not sys.argv[1:] else spawn_places() if sys.argv[2] == "all" else sys.argv[2].split(";")
     def card(stage):
         try:

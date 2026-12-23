@@ -22,6 +22,9 @@ the target its flight time later, so at a target that walks the mark shows
 where the shot would meet it if it stood still. A copy counts only at the frame
 top right after its pass.
 `tools/pc/crosshair_foes.py` measures it with real shots; `--part K/N` runs an
-independent part of the cases, `--survey` prints shots without a verdict, and
+independent part of the cases, `--survey` prints shots without a verdict,
+`--routes` plays recorded routes to their end with and without the sight and
+compares the RAM of every pass, `--sheet FILE` makes a picture of enemies that
+walk through the line (game output, never committed), and
 `--chain` / `--compare` hold the RAM of two revisions with the option off
 against each other.
