@@ -134,6 +134,10 @@ SWITCH_MUTANTS = {
     # ... the report does not ask for the last compared frame; a change of mode does not ask
     "report-does-not-end-the-frame": ("        if (frame_end()) {      /* the frame goes on being compared;", "        if (1) {      /*"),
     "mode-change-does-not-end-the-frame": ("    (void)frame_end();  /* leaving shadow mode in a compared frame:", "    /*"),
+    # ... a change of mode asks only while the Vulkan picture can be read: the end that cannot be read goes uncounted
+    "mode-change-skips-an-unreadable-end": (
+        "    (void)frame_end();  /* leaving shadow mode in a compared frame:",
+        "    if (vkback_error() == NULL) {\n        (void)frame_end();\n    }\n    /* leaving shadow mode in a compared frame:"),
     # ... a carried pixel is called stray (the loosened side: the sampling must stay what it was)
     "carried-called-stray": ("        if (was) {\n            s.stats.pixels_stray += n;", "        if (was >= 0) {\n            s.stats.pixels_stray += n;"),
     # ... a compared frame whose end cannot be read, or that a failure cuts short, is called fine
@@ -544,8 +548,8 @@ def test_a_sampled_shadow_run_judges_what_a_compared_frame_leaves_when_that_fram
     assert part[-1] == INSIDE and carried(part)[0] == 1 and not any("not judged" in ln for ln in part), part
     part = reports(out, "gpuselect: sampled both every 4")
     assert STRAY in part and part[-1] == NO_VERDICT and carried(part)[0] == 1, part
-    # a compared frame that could not be read to its end, or that the failure cut short: no verdict
-    for title in ("unread", "cut short"):
+    # a compared frame that could not be read to its end (at the report, at a change of mode), or that the failure cut short: no verdict
+    for title in ("unread", "cut short", "left unread"):
         part = reports(out, f"gpuselect: sampled {title} every 4")
         assert UNREAD in part and part[-1] == NO_VERDICT, part
     # the failure in a frame that is not compared: the compared frame before it keeps its verdict, the fallback is on the first line
@@ -563,6 +567,7 @@ def test_a_sampled_shadow_run_judges_what_a_compared_frame_leaves_when_that_fram
     ("mode-change-does-not-end-the-frame", "FAIL a stray pixel is counted when shadow mode is left in a compared frame"),
     ("unread-end-not-counted", "FAIL a compared frame whose end cannot be read: the report's answer"),
     ("cut-short-not-counted", "FAIL a failure that ends shadow mode in a compared frame is counted"),
+    ("mode-change-skips-an-unreadable-end", "FAIL a compared frame left while its end cannot be read is counted"),
 ])
 def test_the_mutants_of_the_sampled_run_fail_at_their_control(switch_mutant, name, line):
     """The planted faults: the first is the code the review read (the leftover asked at the next compared frame); the others each

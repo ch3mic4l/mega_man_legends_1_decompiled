@@ -2434,6 +2434,16 @@ static void case_sampled(void) {
     MUST(st.ends_unread == 1, "a failure that ends shadow mode in a compared frame is counted");
     sampled_title("cut short", 4);
     MUST(gpu_select_report(stdout) == 1, "a failure in a compared frame: the report's answer");
+    /* ... and where shadow mode is left in a compared frame (no failure is met on that way: the Vulkan GPU is only stopped) */
+    sampled_begin(4);
+    vkback_inject_failure(LOST);
+    to_mode(GPU_SELECT_SOFT, 0);
+    vkback_inject_failure(NULL);
+    gpu_select_stats(&st);
+    CHECK(st.fallbacks == 0);
+    MUST(st.ends_unread == 1, "a compared frame left while its end cannot be read is counted");
+    sampled_title("left unread", 4);
+    MUST(gpu_select_report(stdout) == 1, "a compared frame left while its end cannot be read: the report's answer");
     /* the nearest case that is not counted: the failure comes in a frame that is not compared; the compared frame before it was
      * whole, and its verdict stands (the fallback is on the report's first line) */
     sampled_begin(4);
