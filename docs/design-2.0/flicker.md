@@ -136,8 +136,26 @@ The size check comes before the offset and is the same either way. Measured with
 | `husband` | 47,716 | 4,128 | 237,656,346 | 31,647 | 0 |
 
 (Pixels are counted in both display buffers, after every pass.) The game's memory is the same after every pass, and with the option off the pictures
-are those from before the option. **The opposite harm**, a shape the wrap used to hide and that now shows, does not happen: no primitive paints a pixel
-with the fix that it did not paint without it.
+are those from before the option.
+
+**The replays of the release check**, 372 of 373 (`wrap_compare.py arm` and `judge`; `support-continue-save3` starts from a card the 2.0 settings
+folder no longer gives it and does not run with or without the option). The option changes the picture in 329 of them, in 1,220,114 of 10,214,283
+passes, always by a primitive the wrap tore:
+
+| Kind | Sent | Torn (part of it wrapped) | Moved whole | Pixels these painted, off | On |
+|---|---|---|---|---|---|
+| polygons with a texture | 5,302,231,363 | 9,903,968 | 7,672,641 | 56,844,418,349 | 368,415 |
+| polygons without a texture | 17,034,379 | 0 | 0 | 0 | 0 |
+| single lines | 995,948 | 299 | 379 | 13,920 | 0 |
+| rectangles and sprites | 742,888,221 | 0 | 0 | 0 | 0 |
+
+What a torn shape painted lies almost all in the picture by mistake: its true place is below the screen. 312 more changed pixels, in 5 replays, belong
+to whole polygons whose texture is the display buffer itself: they copy pixels a torn polygon had changed. No changed pixel is left without a cause.
+The hash of the game's memory leaves out 64 words (the fourth words of two position vectors in the 32 records of `Pool_class60_records`): the game
+copies them from a local it never sets, and they differ between two runs with the option off as well.
+
+**The opposite harm**, a shape the wrap used to hide and that now shows, does not happen: no primitive in these replays paints a pixel with the fix
+that it did not paint without it.
 
 **Order of work:** F4 first, then look at the scenes again with the user. F1 next, for the walls. F2 only if the small order swaps still disturb.
 
