@@ -1,0 +1,659 @@
+#!/usr/bin/env python3
+""""Steady models" in the game (src/pc/features/steady_models.h; docs/design-2.0/steady-models.md; renderer-plan.md, row P3;
+task m7-steady20a). The synthetic half is tests/test_pc_steady.py.
+
+    .venv/bin/python tools/pc/steady_check.py [--part path|twins|shown ...] [--only NAME ...] [--scale 4] [--turn 240]
+                                              [--seeds 11 12] [--random-passes N] [--base-program FILE] [--pictures DIR]
+                                              [--out build/pc/steady] [--moments FILE] [--program build/pc/pc_game]
+
+Needs a pc_game built with the Vulkan renderer (`make pc-vk-game`), the disc image and a Vulkan driver (the pinned CPU one will
+do). The scenes are the moments of config/pc_steady_moments.yaml (the first ruin from power-on, a boss room and the town after
+Continue from a card); the groups and the runs are tools/pc/scale_play.py's (every run has `--trace-passes`: a hash of the whole of
+the game's RAM at the top of every pass). After a group's moment the input holds R1 for --turn passes: a slow turn of the camera.
+
+THE DEFINITION this judges (the twin test): with the same input, a run on the Vulkan renderer at --scale with Steady models on
+gives on every pass the same game RAM, the same words, data words, GP1 words and reads at the GPU's ports in the same pass
+(`--precise-trace`), the same RAM hash chain at the CD checkpoints, the same sound sample for sample and the same picture at the
+original size (the native picture textures and reads use) as the run with it off, and both the same RAM, chain and sound as the
+original renderer. Only the picture at scale differs. No exception. Where two runs part, the first differing pass is printed.
+
+  path     headless. Per scene: `off` (the original renderer), `plain` (Vulkan at --scale, the option off), `measure`
+           (`--steady-measure --precise count`: the places are computed, whole pixels are drawn) and `on` (the option on), the
+           last two with `--steady-trace` over the turn. Judged: the definition for plain, measure and on; the pictures at the
+           original size of the moment and of three passes of the turn equal in plain, measure and on; `plain` printed no line
+           of the feature; measure's and on's traces name the same polygons with the same places; every place the program gave
+           is the one this file computes itself from the corner's record (its own GTE division, EXACT below); the program's
+           counts per stage and GP0 code equal the lookup's own (`--precise count`: another counter in another file).
+           Printed: per scene the distance of every traced corner's drawn place from its exact place in pixels at scale, off
+           (the whole pixel) and on, largest and mean; the polygons drawn exactly per stage and what is not, by GP0 code and
+           reason; CRACKS: the edges two polygons of one pass share (the same two position words), one drawn exactly and one at
+           whole pixels, with the largest and mean distance the two copies of the edge are apart, and the edges two exact
+           polygons share with different places; the seconds per pass of plain and on.
+           With --base-program (a pc_game of the revision before the feature) also `base`: that program with plain's arguments;
+           plain must equal it in every pass's RAM and GPU words, the chain, the sound and every picture.
+  twins    headless. Per scene and seed of --seeds: after the moment --random-passes passes of random pad input (seeded), `off`,
+           `plain` and `on`. Judged: the definition.
+  shown    in a window on SDL's offscreen video driver, `--dump-shown`: per scene `plain` and `on` at --scale in a window of
+           that many times the original size, the window's own pixels at --frames following passes of the turn. Judged: the
+           definition (RAM, chain, sound). With --pictures DIR: per scene one sheet, the same crop of the frames side by side,
+           plain above on, an animated PNG of the two crops side by side over the frames, and the count of the crop's pixels that
+           differ per frame (outside the checkout; game output: never committed).
+
+EXACT: a corner's exact place as this file computes it, from the trace's copy of the record alone: the record's unrounded x plus
+H * view x / view depth minus the GTE's own product (its division is written out here a second time, from the published
+algorithm), half a pixel taken off; the record's own place less the half where the program must fall back (H unknown, depth
+outside 1..65535, the division overflowed, a view coordinate beyond 16 bits).
+
+A CHECK THAT CANNOT JUDGE FAILS: a run that does not end at its frame bound; a trace file that is missing, empty, has a line
+that does not parse or no exact polygon; a traced polygon in a pass outside the turn; measure and on with different trace lines;
+a run with the option on that drew no polygon exactly, or one with it off or measured that drew one; a scene whose corners do
+not move during the turn (the camera did not turn: the distances would say nothing about a turn); no counts of the lookup to
+compare with; a missing picture. Last line `steady-check: PASS|FAIL ...`. Exit status: 0 pass, 1 a check or a run failed, 2
+setup error. tests/test_steady_check.py has a test per line of this paragraph that this file judges without the game."""
+import argparse
+import math
+import os
+import random
+import re
+import struct
+import sys
+import zlib
+from collections import defaultdict
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_OUT = "build/pc/steady"
+MOMENTS = "config/pc_steady_moments.yaml"
+PARTS = ("path", "twins", "shown")
+RESULTS = ("exact", "no record", "some corners", "expired", "clipped")
+STAGE_RE = re.compile(r"^steady: stage (\d+) code ([0-9A-F]{2})h: exact (\d+), no record (\d+), some corners (\d+), expired (\d+), clipped (\d+)$", re.M)
+RENDERER_RE = re.compile(r"^steady: renderer: polygons drawn exactly (\d+), kept whole-pixel for a wrapped corner (\d+), places refused (\d+)$", re.M)
+PRECISE_CODE_RE = re.compile(r"^precise: stage (\d+|other) code ([0-9A-F]{2})h: all=(\d+) some=(\d+) none=(\d+) no address=(\d+)$", re.M)
+TRACE_EVERY = 10        # --precise-trace: every N-th pass with a hash of the whole RAM (every pass has the GPU words' hash)
+SAME = 1.0 / 1024       # pixels: a place the program gave and the one this file computes are the same place (float32 at 1024)
+MOVED = 0.25            # pixels: a corner that moved by less between two traced passes did not move
+
+
+class Problem(Exception):
+    pass
+
+
+# ---- the GTE's division, written out a second time (the published algorithm: the Newton-Raphson step on a table of 257 bytes) ----
+
+UNR = [max(0, (0x40000 // (i + 0x100) + 1) // 2 - 0x101) for i in range(0x101)]
+
+
+def gte_divide(h, sz):
+    """(the 17-bit quotient H * 65536 / SZ as the GTE gives it, whether it overflowed)."""
+    if h >= sz * 2:
+        return 0x1FFFF, True
+    shift = 16 - sz.bit_length()
+    n, d = h << shift, sz << shift
+    u = UNR[(d - 0x7FC0) >> 7] + 0x101
+    d = (0x2000080 - d * u) >> 8
+    d = (0x0000080 + d * u) >> 8
+    return min(0x1FFFF, (n * d + 0x8000) >> 16), False
+
+
+def exact_place(rec):
+    """((x, y), how) of a corner's record (x, y, view x, view y, view depth, H): EXACT of the module text; how: 0 the ideal
+    division, 1 the record's own place."""
+    x, y, vx, vy, vz, h = rec
+    if h != 0 and 1.0 <= vz < 65536.0:
+        ir1, ir2 = math.floor(vx), math.floor(vy)
+        n, overflow = gte_divide(h, int(math.floor(vz)))
+        if not overflow and abs(ir1) <= 32767 and abs(ir2) <= 32767:
+            return (x + h * vx / vz - n * ir1 / 65536.0 - 0.5, y + h * vy / vz - n * ir2 / 65536.0 - 0.5), 0
+    return (x - 0.5, y - 0.5), 1
+
+
+# ---- the trace ----------------------------------------------------------------------------------------------------------------
+
+def word_xy(word):
+    x, y = word & 0xFFFF, word >> 16
+    return (x - 0x10000 if x & 0x8000 else x), (y - 0x10000 if y & 0x8000 else y)
+
+
+def parse_trace(text):
+    """The polygons of a --steady-trace file: [{pass, stage, code, result, drawn, corners: [(word, record or None, how, given)]}].
+    A line that does not parse is a Problem: a check on half a trace judges nothing."""
+    out = []
+    for n, line in enumerate(text.splitlines(), 1):
+        parts = line.split(" | ")
+        head = parts[0].split()
+        try:
+            if len(head) != 6 or head[0] != "P":
+                raise ValueError("head")
+            poly = {"pass": int(head[1]), "stage": int(head[2]), "code": int(head[3], 16), "result": int(head[4]), "drawn": int(head[5]),
+                    "corners": []}
+            if not 0x20 <= poly["code"] <= 0x3F or not 0 <= poly["result"] < len(RESULTS) or poly["drawn"] not in (0, 1):
+                raise ValueError("fields")
+            if len(parts) - 1 != (4 if poly["code"] & 8 else 3):
+                raise ValueError("corners")
+            for part in parts[1:]:
+                f = part.split()
+                if len(f) == 1 and poly["result"] != 0:
+                    poly["corners"].append((int(f[0], 16), None, None, None))
+                elif len(f) == 11 and poly["result"] == 0:
+                    v = [float(t) for t in f[1:6]]
+                    if not all(math.isfinite(t) for t in v):
+                        raise ValueError("record")
+                    poly["corners"].append((int(f[0], 16), (*v, int(f[6])), int(f[7]), (float(f[8]), float(f[9]), float(f[10]))))
+                else:
+                    raise ValueError("corner")
+        except (ValueError, IndexError) as e:
+            raise Problem(f"trace line {n} does not parse ({e}): {line[:100]!r}") from None
+        if poly["drawn"] and poly["result"] != 0:
+            raise Problem(f"trace line {n}: a polygon that is not exact is marked drawn exactly")
+        out.append(poly)
+    return out
+
+
+def judge_places(polys):
+    """What is wrong with the places the program gave, against exact_place; and the rows [(pass, word, drawn place, exact place)]
+    of every corner of an exact polygon (`drawn`: the given place when the polygon was drawn exactly, else the whole pixel)."""
+    problems, rows = [], []
+    for p in polys:
+        if p["result"] != 0:
+            continue
+        for word, rec, how, given in p["corners"]:
+            want, want_how = exact_place(rec)
+            sx, sy = word_xy(word)
+            if not (-1.0 <= rec[0] - sx <= 2.0 and -1.0 <= rec[1] - sy <= 2.0):
+                problems.append(f"pass {p['pass']}: a corner at ({sx}, {sy}) whose record says ({rec[0]:.3f}, {rec[1]:.3f}) was given a place")
+            if how != want_how:
+                problems.append(f"pass {p['pass']}: the corner at ({sx}, {sy}) was placed by rule {how}, this file says rule {want_how}")
+            if math.hypot(given[0] - want[0], given[1] - want[1]) > SAME:
+                problems.append(f"pass {p['pass']}: the corner at ({sx}, {sy}) was given ({given[0]:.4f}, {given[1]:.4f}), this file computes "
+                                f"({want[0]:.4f}, {want[1]:.4f})")
+            rows.append((p["pass"], word, given[:2] if p["drawn"] else (float(sx), float(sy)), want))
+    return problems[:8] + ([f"... and {len(problems) - 8} more places"] if len(problems) > 8 else []), rows
+
+
+def distances(rows, scale):
+    """(corners, largest, mean) of the distance drawn place to exact place, in pixels at `scale`."""
+    d = [math.hypot(drawn[0] - want[0], drawn[1] - want[1]) * scale for _, _, drawn, want in rows]
+    return (len(d), max(d), sum(d) / len(d)) if d else (0, 0.0, 0.0)
+
+
+def turned(rows):
+    """Whether the traced corners moved over the passes: the share of passes whose mean exact place differs from the pass
+    before by more than MOVED pixels (a camera that turns moves every corner on the screen)."""
+    by_pass = defaultdict(list)
+    for p, _, _, want in rows:
+        by_pass[p].append(want)
+    means = [(sum(x for x, _ in v) / len(v), sum(y for _, y in v) / len(v)) for _, v in sorted(by_pass.items())]
+    moved = sum(1 for a, b in zip(means, means[1:]) if math.hypot(a[0] - b[0], a[1] - b[1]) > MOVED)
+    return moved, max(0, len(means) - 1)
+
+
+def edges_of(poly):
+    """The outer edges of a polygon as pairs of corner indices (a quad is drawn as 0 1 2 and 1 2 3: its outline is 0 1 3 2)."""
+    return ((0, 1), (1, 3), (3, 2), (2, 0)) if poly["code"] & 8 else ((0, 1), (1, 2), (2, 0))
+
+
+def cracks(polys, scale):
+    """The edges that two polygons of one pass share (the same two position words). Returns a dict:
+    mixed: edges with an exactly drawn and a whole-pixel copy; mixed_max, mixed_mean: how far the copies' ends are apart at most,
+    in pixels at `scale`; exact: edges whose copies are all drawn exactly; exact_differ: of them, with different places (more
+    than SAME); exact_max: the largest such difference; whole: edges with whole-pixel copies only."""
+    by_pass = defaultdict(list)
+    for p in polys:
+        by_pass[p["pass"]].append(p)
+    out = {"mixed": 0, "mixed_max": 0.0, "mixed_sum": 0.0, "exact": 0, "exact_differ": 0, "exact_max": 0.0, "whole": 0, "passes": len(by_pass)}
+    for ps in by_pass.values():
+        shared = defaultdict(list)
+        for p in ps:
+            for i, j in edges_of(p):
+                a, b = p["corners"][i], p["corners"][j]
+                if a[0] == b[0]:
+                    continue
+                key = (min(a[0], b[0]), max(a[0], b[0]))
+                ends = sorted((a, b), key=lambda c: c[0])
+                shared[key].append([e[3][:2] if p["drawn"] else None for e in ends])
+        for (wa, wb), copies in shared.items():
+            if len(copies) < 2:
+                continue
+            drawn = [c for c in copies if c[0] is not None]
+            if not drawn:
+                out["whole"] += 1
+            elif len(drawn) == len(copies):
+                out["exact"] += 1
+                gap = max(math.hypot(c[k][0] - drawn[0][k][0], c[k][1] - drawn[0][k][1]) for c in drawn for k in (0, 1))
+                if gap > SAME:
+                    out["exact_differ"] += 1
+                    out["exact_max"] = max(out["exact_max"], gap * scale)
+            else:
+                gap = max(math.hypot(c[k][0] - word_xy(w)[0], c[k][1] - word_xy(w)[1]) for c in drawn for k, w in ((0, wa), (1, wb)))
+                out["mixed"] += 1
+                out["mixed_sum"] += gap * scale
+                out["mixed_max"] = max(out["mixed_max"], gap * scale)
+    out["mixed_mean"] = out["mixed_sum"] / out["mixed"] if out["mixed"] else 0.0
+    return out
+
+
+def trace_counts(polys):
+    """{(stage, code): [polygons per result]} of a trace."""
+    out = defaultdict(lambda: [0] * len(RESULTS))
+    for p in polys:
+        out[(p["stage"], p["code"])][p["result"]] += 1
+    return dict(out)
+
+
+def program_counts(text):
+    """{(stage, code): [polygons per result]} of a log's `steady:` lines (--steady-count); a Problem when there are none."""
+    out = {(int(s), int(c, 16)): [int(v) for v in rest] for s, c, *rest in STAGE_RE.findall(text)}
+    if not out:
+        raise Problem("no line `steady: stage N code XXh: ...` (was the run started with --steady-count?)")
+    return out
+
+
+def lookup_counts(text):
+    """{(stage, code): (all, some, none + no address)} of a log's `precise:` lines (--precise count); stage `other` is 64."""
+    out = {(64 if s == "other" else int(s), int(c, 16)): (int(a), int(so), int(no) + int(na)) for s, c, a, so, no, na in PRECISE_CODE_RE.findall(text)}
+    if not out:
+        raise Problem("no line `precise: stage N code XXh: ...` (was the run started with --precise count?)")
+    return out
+
+
+def compare_counts(steady, lookup):
+    """The (stage, code) rows where the feature's counts are not the lookup's: exact + expired + clipped = all, some = some,
+    no record = none + no address."""
+    bad = []
+    for key in sorted(set(steady) | set(lookup)):
+        s = steady.get(key, [0] * len(RESULTS))
+        mine = (s[0] + s[3] + s[4], s[2], s[1])
+        if mine != lookup.get(key, (0, 0, 0)):
+            bad.append(f"stage {key[0]} code {key[1]:02X}h: the feature counted all/some/none {mine}, the lookup {lookup.get(key, (0, 0, 0))}")
+    return bad
+
+
+def stage_table(counts):
+    """Report lines: per stage the polygons, the share drawn exactly, and what is not, by code and reason."""
+    lines = []
+    for stage in sorted({s for s, _ in counts}):
+        rows = {c: v for (s, c), v in counts.items() if s == stage}
+        total = sum(sum(v) for v in rows.values())
+        exact = sum(v[0] for v in rows.values())
+        rest = [f"{c:02X}h {RESULTS[r]} {v[r]}" for c, v in sorted(rows.items()) for r in range(1, len(RESULTS)) if v[r]]
+        lines.append(f"stage   {stage}: {total} polygons, {exact} exact ({1000 * exact // max(1, total)} permille); not exact: " + ("; ".join(rest) or "none"))
+    return lines
+
+
+# ---- pictures -----------------------------------------------------------------------------------------------------------------
+
+def chunk(kind, data):
+    return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+
+def png_rows(w, h, rgb):
+    return zlib.compress(b"".join(b"\0" + rgb[y * w * 3:(y + 1) * w * 3] for y in range(h)), 6)
+
+
+def write_png(path, w, h, rgb):
+    Path(path).write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) + chunk(b"IDAT", png_rows(w, h, rgb))
+                           + chunk(b"IEND", b""))
+
+
+def write_apng(path, w, h, frames, ms):
+    """An animated PNG of RGB frames of one size, `ms` milliseconds each, looping."""
+    out = [b"\x89PNG\r\n\x1a\n", chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)), chunk(b"acTL", struct.pack(">II", len(frames), 0))]
+    seq = 0
+    for i, rgb in enumerate(frames):
+        out.append(chunk(b"fcTL", struct.pack(">IIIIIHHBB", seq, w, h, 0, 0, ms, 1000, 0, 0)))
+        seq += 1
+        if i == 0:
+            out.append(chunk(b"IDAT", png_rows(w, h, rgb)))
+        else:
+            out.append(chunk(b"fdAT", struct.pack(">I", seq) + png_rows(w, h, rgb)))
+            seq += 1
+    out.append(chunk(b"IEND", b""))
+    Path(path).write_bytes(b"".join(out))
+
+
+def crop(pic, box):
+    """The (x, y, w, h) box of a (w, h, rgb) picture as rgb rows; a box that does not fit is a Problem."""
+    w, h, rgb = pic
+    x, y, cw, ch = box
+    if x < 0 or y < 0 or x + cw > w or y + ch > h:
+        raise Problem(f"the crop {box} does not fit the {w}x{h} window")
+    return [rgb[((y + r) * w + x) * 3:((y + r) * w + x + cw) * 3] for r in range(ch)]
+
+
+def beside(blocks, gap=4):
+    """Blocks of rows of one height side by side with a white gap; returns (w, h, rgb)."""
+    h = len(blocks[0])
+    rows = [(b"\xff" * (3 * gap)).join(b[r] for b in blocks) for r in range(h)]
+    return len(rows[0]) // 3, h, b"".join(rows)
+
+
+def above(pics, gap=4):
+    w = pics[0][0]
+    return w, sum(p[1] for p in pics) + gap * (len(pics) - 1), (b"\xff" * (3 * w * gap)).join(p[2] for p in pics)
+
+
+# ---- the runs -----------------------------------------------------------------------------------------------------------------
+
+def steady_args(a, mode, trace=None):
+    """pc_game's arguments of one mode of this tool at a.scale; `trace`: (file, first pass, last pass)."""
+    import scale_play as sp
+    out = sp.scale_args(a.scale) + ["--precise-trace", str(TRACE_EVERY)]
+    if mode == "measure":
+        out += ["--steady-measure", "--steady-count", "--precise", "count"]
+    elif mode == "on":
+        out += ["--option", "graphics.steady_models=on", "--steady-count"]
+    elif mode not in ("plain", "base"):
+        raise Problem(f"no mode {mode}")
+    if trace is not None and mode in ("measure", "on"):
+        out += ["--steady-trace", f"{trace[0]}@{trace[1]}-{trace[2]}"]
+    return out
+
+
+def judge_gpu_words(ref, run):
+    """The --precise-trace lines of two runs (the words at the GPU's ports per pass, every TRACE_EVERY-th with the RAM's hash)."""
+    import precise_check as pck
+    try:
+        a, b = pck.trace(ref.text), pck.trace(run.text)
+    except pck.Fail as e:
+        return [f"{run.name} against {ref.name}: {e}"]
+    why = pck.compare_traces(a, b)
+    return [f"{run.name}: the words at the GPU's ports differ from {ref.name}'s: {why}"] if why else []
+
+
+def judge_feature_lines(run, mode):
+    """A run's own lines of the feature: drawn exactly only with the option on."""
+    problems = []
+    m = RENDERER_RE.findall(run.text)
+    if mode in ("plain", "base", "off"):
+        if "steady:" in run.text:
+            problems.append(f"{run.name}: a run with the option off printed a line of the feature")
+        return problems
+    if len(m) != 1:
+        return [f"{run.name}: no line `steady: renderer: ...` (or more than one)"]
+    drawn, wrapped, refused = (int(v) for v in m[0])
+    if mode == "on" and drawn == 0:
+        problems.append(f"{run.name}: the option was on and no polygon was drawn exactly")
+    if mode == "measure" and (drawn or wrapped or refused):
+        problems.append(f"{run.name}: a measured run drew {drawn} polygons exactly")
+    if refused:
+        problems.append(f"{run.name}: the renderer refused {refused} places")
+    return problems
+
+
+def turn_setup(a, sp, program, out, label, moments, presses, card_opts, extra_passes=()):
+    """The probe of a group with the turn added: returns (moments with the turn's, presses with the turn, last moment's pass,
+    {moment name: vblank})."""
+    end, _, _ = sp.probe(a, program, out, label, moments, presses, card_opts)
+    turn = [{"spec": f"pass:{end + 1}", "button": "R1", "hold": a.turn}]
+    more = [{"name": f"turn-{k}", "spec": f"pass:{end + k}", "what": "a pass of the turn"} for k in extra_passes]
+    if more:
+        _, at, _ = sp.probe(a, program, out, label + "-turn", moments + more, presses + turn, card_opts)
+    else:
+        at = {}
+    return moments + more, presses + turn, end, at
+
+
+def part_path(a, sp, program, out, label, moments, presses, card_opts, rng):
+    problems, report = [], []
+    ms, pr, end, _ = turn_setup(a, sp, program, out, label, moments, presses, card_opts, (a.turn // 4, a.turn // 2, a.turn - 5))
+    frames = end + a.turn + 2
+    common = (ms, pr, card_opts, frames)
+    report.append(f"probe   {label}: the moment at pass {end}; R1 held over the passes {end + 1}..{end + a.turn}; the runs end at pass {frames}")
+    runs = {"off": sp.Run(a, program, out, label, "off", [], *common)}
+    traces = {}
+    modes = ["plain", "measure", "on"] + (["base"] if a.base_program else [])
+    for mode in modes:
+        trace = None
+        if mode in ("measure", "on"):
+            traces[mode] = out / label / mode / "steady.trace"
+            traces[mode].parent.mkdir(parents=True, exist_ok=True)
+            traces[mode].unlink(missing_ok=True)
+            trace = (traces[mode], end + 1, end + a.turn)
+        runs[mode] = sp.Run(a, ROOT / a.base_program if mode == "base" else program, out, label, mode, steady_args(a, mode, trace), *common)
+    for mode, run in runs.items():
+        report.append(run.line())
+        if not run.ok:
+            problems.append(f"{run.name}: the run did not end at its frame bound ({run.msg}; log {run.log})")
+    if problems:
+        return problems, report
+    for mode in modes:
+        run = runs[mode]
+        problems += [f"{run.name}: {p}" for p in sp.judge_vulkan(run, [a.scale])]
+        got, lines = sp.judge_definition(runs["off"], run)
+        problems += got
+        report += lines
+        problems += judge_feature_lines(run, mode)
+        if mode != "plain":
+            problems += judge_gpu_words(runs["plain"], run)
+        for m in ms:    # the picture at the original size: the native picture
+            ref, pic = runs["plain"].picture(m["name"]), run.picture(m["name"])
+            if ref is None or pic is None:
+                problems.append(f"{run.name}: no picture of {m['name']}")
+            elif pic != ref:
+                problems.append(f"{run.name}: the picture of {m['name']} at the original size is not plain's")
+    report.append(f"native  {label}: {len(ms)} pictures at the original size, " + ("equal in " + ", ".join(modes) if not any("original size" in p for p in problems) else "DIFFERENT"))
+    polys = {}
+    for mode in ("measure", "on"):
+        if not traces[mode].is_file() or traces[mode].stat().st_size == 0:
+            problems.append(f"{label} {mode}: no trace")
+            continue
+        polys[mode] = parse_trace(traces[mode].read_text())
+        outside = [p["pass"] for p in polys[mode] if not end + 1 <= p["pass"] <= end + a.turn]
+        if outside:
+            problems.append(f"{label} {mode}: a traced polygon in pass {outside[0]}, outside the turn")
+        if not any(p["result"] == 0 for p in polys[mode]):
+            problems.append(f"{label} {mode}: the trace has no exact polygon")
+    if len(polys) < 2 or problems:
+        return problems, report
+    strip = lambda ps: [(p["pass"], p["stage"], p["code"], p["result"], p["corners"]) for p in ps]     # noqa: E731
+    if strip(polys["measure"]) != strip(polys["on"]):
+        problems.append(f"{label}: measure's and on's traces differ ({len(polys['measure'])} and {len(polys['on'])} polygons)")
+    if any(p["drawn"] for p in polys["measure"]) or not all(p["drawn"] == (p["result"] == 0) for p in polys["on"]):
+        problems.append(f"{label}: the traces' drawn marks are not none in measure and every exact polygon in on")
+    for mode in ("measure", "on"):
+        got, rows = judge_places(polys[mode])
+        problems += [f"{label} {mode}: {p}" for p in got]
+        n, largest, mean = distances(rows, a.scale)
+        moved, of = turned(rows)
+        if moved * 2 < of:
+            problems.append(f"{label} {mode}: the corners moved in {moved} of {of} passes: the camera did not turn")
+        ideal = sum(1 for p in polys[mode] if p["result"] == 0 for c in p["corners"] if c[2] == 0)
+        report.append(f"path    {label} {'off (whole pixels drawn)' if mode == 'measure' else 'on'}: {n} corners of exact polygons over "
+                      f"{of + 1} passes (moving in {moved}), drawn place to exact place at {a.scale}x: largest {largest:.4f} px, mean {mean:.4f} px; "
+                      f"{ideal} by the ideal division, {n - ideal} by the record's own place")
+    c = cracks(polys["on"], a.scale)
+    report.append(f"cracks  {label} on: {c['passes']} passes; shared edges: {c['mixed']} with an exact and a whole-pixel copy (the copies at most "
+                  f"{c['mixed_max']:.3f} px apart at {a.scale}x, mean {c['mixed_mean']:.3f}), {c['exact']} between exact polygons, of them "
+                  f"{c['exact_differ']} with different places (largest {c['exact_max']:.3f} px), {c['whole']} between whole-pixel polygons")
+    window = trace_counts(polys["on"])
+    report.append(f"window  {label}: the turn's {sum(sum(v) for v in window.values())} polygons by this file's count of the trace:")
+    report += ["        " + ln for ln in stage_table(window)]
+    try:
+        whole = {}
+        for mode in ("measure", "on"):
+            whole[mode] = program_counts(runs[mode].text)
+        if whole["measure"] != whole["on"]:
+            problems.append(f"{label}: measure's and on's counts per stage differ")
+        bad = compare_counts(whole["measure"], lookup_counts(runs["measure"].text))
+        problems += [f"{label} measure: {b}" for b in bad[:6]]
+        report.append(f"stages  {label}: the whole run by the program's count, " + ("equal to the lookup's own count per stage and code" if not bad else "NOT the lookup's"))
+        report += ["        " + ln for ln in stage_table(whole["on"])]
+    except Problem as e:
+        problems.append(f"{label}: {e}")
+    n = max(1, len(runs["plain"].passes))
+    report.append(f"cost    {label}: {1000 * runs['plain'].seconds / n:.2f} ms a pass plain, {1000 * runs['on'].seconds / n:.2f} ms on, "
+                  f"{1000 * runs['measure'].seconds / n:.2f} ms measured (wall clock of the whole run over {n} passes; this driver draws on the CPU)")
+    return problems, report
+
+
+def part_twins(a, sp, program, out, label, moments, presses, card_opts, rng):
+    problems, report = [], []
+    end, _, _ = sp.probe(a, program, out, label, moments, presses, card_opts)
+    frames = end + a.random_passes
+    for seed in a.seeds:
+        r = random.Random(f"steady-{label}-{seed}")
+        extra = sp.random_presses(r, end + 1, a.random_passes)
+        common = (moments, presses + extra, card_opts, frames)
+        off = sp.Run(a, program, out, label, f"twin-{seed}-off", [], *common)
+        plain = sp.Run(a, program, out, label, f"twin-{seed}-plain", steady_args(a, "plain"), *common)
+        on = sp.Run(a, program, out, label, f"twin-{seed}-on", steady_args(a, "on"), *common)
+        report.append(f"twin    {label} seed {seed}: {len(extra)} random presses over the passes {end + 1}..{frames}")
+        report += [x.line() for x in (off, plain, on)]
+        bad = [x for x in (off, plain, on) if not x.ok]
+        problems += [f"{x.name}: the run did not end at its frame bound ({x.msg}; log {x.log})" for x in bad]
+        if bad:
+            continue
+        for run, mode in ((plain, "plain"), (on, "on")):
+            problems += [f"{run.name}: {p}" for p in sp.judge_vulkan(run, [a.scale])]
+            got, lines = sp.judge_definition(off, run)
+            problems += got
+            report += lines
+            problems += judge_feature_lines(run, mode)
+        problems += judge_gpu_words(plain, on)
+        for m in moments:
+            if plain.picture(m["name"]) is None or plain.picture(m["name"]) != on.picture(m["name"]):
+                problems.append(f"{on.name}: the picture of {m['name']} at the original size is not plain's (or is missing)")
+    return problems, report
+
+
+def part_shown(a, sp, program, out, label, moments, presses, card_opts, rng):
+    problems, report = [], []
+    first = a.turn // 3
+    ms, pr, end, at = turn_setup(a, sp, program, out, label, moments, presses, card_opts, range(first, first + a.frames))
+    frames = end + a.turn + 2
+    dumps = [at[f"turn-{k}"] for k in range(first, first + a.frames)]
+    report.append(f"probe   {label}: the moment at pass {end}; the window is written at the vblanks {dumps[0]}..{dumps[-1]} "
+                  f"(the passes {end + first}..{end + first + a.frames - 1} of the turn)")
+    common = (ms, pr, card_opts, frames)
+    off = sp.Run(a, program, out, label, "shown-off", [], *common)
+    runs = {mode: sp.Run(a, program, out, label, f"shown-{mode}", steady_args(a, mode), *common, window=True, shown=dumps) for mode in ("plain", "on")}
+    for run in (off, *runs.values()):
+        report.append(run.line())
+        if not run.ok:
+            problems.append(f"{run.name}: the run did not end at its frame bound ({run.msg}; log {run.log})")
+    if problems:
+        return problems, report
+    for mode, run in runs.items():
+        if "Vulkan cannot start" in run.text or "Vulkan stopped" in run.text or "original size" in run.text or "does not fit" in run.text:
+            problems.append(f"{run.name}: the renderer or the window's presenter did not hold")
+        got, lines = sp.judge_definition(off, run)
+        problems += got
+        report += lines
+        problems += judge_feature_lines(run, mode)
+    pics = {mode: [run.window(v) for v in dumps] for mode, run in runs.items()}
+    if any(p is None for ps in pics.values() for p in ps):
+        return problems + [f"{label}: a picture of the window is missing"], report
+    box = tuple(v * a.scale for v in a.crop)
+    differ = []
+    for p, o in zip(pics["plain"], pics["on"]):
+        cp, co = crop(p, box), crop(o, box)
+        differ.append(sum(1 for rp, ro in zip(cp, co) for i in range(0, len(rp), 3) if rp[i:i + 3] != ro[i:i + 3]))
+    report.append(f"shown   {label}: {len(dumps)} frames of the {pics['on'][0][0]}x{pics['on'][0][1]} window; pixels of the crop "
+                  f"{box[2]}x{box[3]} at ({box[0]}, {box[1]}) that differ between plain and on, per frame: " + " ".join(map(str, differ)))
+    if not any(differ):
+        problems.append(f"{label}: the window's crop is the same with the option on and off in every frame")
+    if a.pictures:
+        dest = Path(a.pictures).expanduser().resolve()
+        dest.mkdir(parents=True, exist_ok=True)
+        six = min(6, len(dumps))
+        sheet = above([beside([crop(p, box) for p in pics[mode][:six]]) for mode in ("plain", "on")])
+        write_png(dest / f"{label}-sheet-off-above-on.png", *sheet)
+        both = [beside([crop(p, box), crop(o, box)]) for p, o in zip(pics["plain"], pics["on"])]
+        write_apng(dest / f"{label}-turn-off-left-on-right.png", both[0][0], both[0][1], [b[2] for b in both], 133)
+        w, h, rgb = pics["on"][0]
+        write_png(dest / f"{label}-window-on.png", w, h, rgb)
+        w, h, rgb = pics["plain"][0]
+        write_png(dest / f"{label}-window-off.png", w, h, rgb)
+        report.append(f"sheet   {label}: {dest / (label + '-sheet-off-above-on.png')} ({six} following passes, off above on), "
+                      f"{dest / (label + '-turn-off-left-on-right.png')} (animated, {len(both)} passes), and the whole window of the first frame, off and on")
+    return problems, report
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--part", action="append", choices=PARTS, help="default: path twins")
+    ap.add_argument("--program", default="build/pc/pc_game")
+    ap.add_argument("--base-program", metavar="FILE", help="a pc_game of the revision before the feature (the path part's `base` run)")
+    ap.add_argument("--cue", default=None)
+    ap.add_argument("--out", default=DEFAULT_OUT, help="logs, traces, RAM hash files, sound and pictures (under build/)")
+    ap.add_argument("--moments", default=MOMENTS)
+    ap.add_argument("--only", action="append", default=[], metavar="NAME", help="moments (default: all of the file)")
+    ap.add_argument("--scale", type=int, default=4, choices=range(2, 9), metavar="N")
+    ap.add_argument("--turn", type=int, default=240, help="passes R1 is held after the moment")
+    ap.add_argument("--frames", type=int, default=36, help="the shown part: following passes of the turn the window is written at")
+    ap.add_argument("--crop", type=int, nargs=4, default=[96, 64, 128, 96], metavar=("X", "Y", "W", "H"),
+                    help="the shown part's crop, in pixels of the original size")
+    ap.add_argument("--seeds", type=int, nargs="+", default=[11, 12], help="the twins part's seeds")
+    ap.add_argument("--random-passes", type=int, default=1200, help="the twins part: passes of random input after the moment")
+    ap.add_argument("--timeout", type=float, default=7200.0, help="wall-clock seconds per run")
+    ap.add_argument("--pictures", metavar="DIR", help="the shown part's sheets (outside the checkout; game output)")
+    a = ap.parse_args(argv)
+    import frame_card
+    import game_run
+    import redux_frame as rf
+    import scale_play as sp
+    parts = a.part or ["path", "twins"]
+    a.cue = a.cue or game_run.DEFAULT_CUE
+    program = ROOT / a.program
+    if not program.is_file():
+        print(f"steady-check: error: {a.program} not found: run `make pc-vk-game`", file=sys.stderr)
+        return 2
+    if a.turn < 40 or a.random_passes < 100 or not 2 <= a.frames <= a.turn // 2:
+        print("steady-check: error: --turn takes 40 or more, --random-passes 100 or more, --frames 2 to half the turn", file=sys.stderr)
+        return 2
+    try:
+        if a.base_program and not (ROOT / a.base_program).is_file():
+            raise rf.SetupError(f"--base-program {a.base_program} not found")
+        listed = rf.load_moments(ROOT / a.moments)
+        moments = rf.select_moments(listed, a.only or [m["name"] for m in listed])
+        cards = rf.load_cards(ROOT / a.moments, listed)
+        presses = rf.load_presses(ROOT / a.moments)
+        out = rf.under_build(ROOT / a.out, "--out")
+        out.mkdir(parents=True, exist_ok=True)
+        if a.pictures:
+            dest = Path(a.pictures).expanduser().resolve()
+            if dest == ROOT or ROOT in dest.parents:
+                raise rf.SetupError(f"--pictures {dest} is inside the checkout: game output never goes there")
+        plan = []
+        for card, ms in rf.card_groups(moments):
+            if card is None:
+                plan.append(("power-on", ms, presses, game_run.card_args([], "pc_steady")))
+                continue
+            path, sha, made = frame_card.ensure(card, cards[card], program, a.cue)
+            print(f"card    {card}: {'made' if made else 'cached'} {sha[:16]}")
+            plan.append((card, ms, cards[card]["press"], ["--card1", str(path), "--card1-scratch"]))
+    except (rf.SetupError, game_run.SetupError, frame_card.SetupError) as e:
+        print(f"steady-check: error: {e}", file=sys.stderr)
+        return 2
+    except frame_card.CardError as e:
+        print(f"steady-check: FAIL ({e})")
+        return 1
+    if "shown" in parts:    # the window on no display: SDL's offscreen video driver, no sound device
+        os.environ.update(SDL_VIDEO_DRIVER="offscreen", SDL_AUDIO_DRIVER="dummy")
+        for name in ("DISPLAY", "WAYLAND_DISPLAY"):
+            os.environ.pop(name, None)
+    problems = []
+    for part in parts:
+        for label, ms, pr, card_opts in plan:
+            rng = random.Random(f"steady-{part}-{label}")
+            try:
+                got, report = {"path": part_path, "twins": part_twins, "shown": part_shown}[part](a, sp, program, out / part, label, ms, pr, card_opts, rng)
+            except (Problem, sp.Problem) as e:
+                got, report = [f"{label}: {e}"], []
+            print("\n".join(report), flush=True)
+            problems += got
+    for p in problems:
+        print(f"FAIL    {p}")
+    summary = f"parts {' '.join(parts)}, {len(plan)} scenes ({', '.join(m['name'] for m in moments)}), scale {a.scale}, a turn of {a.turn} passes"
+    if problems:
+        print(f"steady-check: FAIL {summary}: {len(problems)} problems")
+        return 1
+    print(f"steady-check: PASS {summary}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

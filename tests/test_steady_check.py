@@ -1,0 +1,296 @@
+"""tools/pc/steady_check.py without the game: what it computes itself (the GTE's division a second time, a corner's exact place,
+the distances, the shared edges, the counts) and every way it can be handed something it cannot judge. The game's runs are a job
+with the disc image (docs/commands/pc.md)."""
+import math
+import random
+import struct
+import subprocess
+import sys
+import types
+import zlib
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools/pc"))
+
+import steady_check as sc  # noqa: E402
+
+LIB = ROOT / "build/pc/libpcrt.a"
+
+
+def corner(word, rec=None, how=0, given=None):
+    """One corner's text as src/pc/features/steady_models.c writes it."""
+    if rec is None:
+        return f"{word:08X}"
+    x, y, vx, vy, vz, h = rec
+    return f"{word:08X} {x!r} {y!r} {vx!r} {vy!r} {vz!r} {h} {how} {given[0]!r} {given[1]!r} {vz!r}"
+
+
+def line(p, stage, code, result, drawn, corners):
+    return f"P {p} {stage} {code:02X} {result} {drawn} | " + " | ".join(corners)
+
+
+def xy(x, y):
+    return ((y & 0xFFFF) << 16) | (x & 0xFFFF)
+
+
+def rec_at(sx, sy, fx=0.3, fy=0.6):
+    """A record whose GTE place is (sx + fx, sy + fy): H 200, depth 400 (the quotient is exactly 1/2), no offset."""
+    n, overflow = sc.gte_divide(200, 400)
+    assert not overflow
+    ir1, ir2 = math.floor((sx + fx) * 65536 / n), math.floor((sy + fy) * 65536 / n)
+    return (n * ir1 / 65536.0, n * ir2 / 65536.0, ir1 + 0.25, ir2 + 0.75, 400.0, 200)
+
+
+def exact_corner(sx, sy, **kw):
+    rec = rec_at(sx, sy, **kw)
+    place, how = sc.exact_place(rec)
+    return corner(xy(math.floor(rec[0]), math.floor(rec[1])), rec, how, place), xy(math.floor(rec[0]), math.floor(rec[1])), place
+
+
+@pytest.mark.skipif(not LIB.exists(), reason="the built PC runtime library is required")
+def test_the_division_written_out_here_is_the_games_own(tmp_path):
+    """4000 pairs through src/pc/gte's pc_gte_divide and through this file's: the same quotient and the same overflow."""
+    rng = random.Random(7)
+    pairs = [(rng.randrange(0, 65536), rng.randrange(0, 65536)) for _ in range(3000)]
+    pairs += [(h, sz) for h in (0, 1, 2, 199, 200, 511, 65535) for sz in (0, 1, 2, 99, 100, 101, 255, 256, 4096, 32767, 32768, 65535)]
+    pairs += [(rng.randrange(100, 400), rng.randrange(60, 4000)) for _ in range(900)]
+    src = tmp_path / "divide.c"
+    src.write_text('#include <stdio.h>\n#include <stdint.h>\nuint32_t pc_gte_divide(uint32_t h, uint32_t sz3, int *overflow);\n'
+                   'int main(void) { unsigned h, sz; while (scanf("%u %u", &h, &sz) == 2) { int o = 0; unsigned q = pc_gte_divide(h, sz, &o);'
+                   ' printf("%u %d\\n", q, o != 0); } return 0; }\n')
+    exe = tmp_path / "divide"
+    p = subprocess.run(["gcc", "-O1", str(src), str(LIB), "-lm", "-Wl,--gc-sections", "-o", str(exe)], capture_output=True, text=True)
+    assert p.returncode == 0, p.stderr
+    got = subprocess.run([str(exe)], input="".join(f"{h} {sz}\n" for h, sz in pairs), capture_output=True, text=True, check=True).stdout.split("\n")
+    for (h, sz), text in zip(pairs, got):
+        q, o = text.split()
+        assert sc.gte_divide(h, sz) == (int(q), o == "1"), (h, sz, text)
+    assert len(got) >= len(pairs)
+
+
+def test_the_division_is_the_published_one_at_known_points():
+    assert sc.gte_divide(200, 400) == (0x8000, False) and sc.gte_divide(256, 512) == (0x8000, False)
+    assert sc.gte_divide(200, 100) == (0x1FFFF, True) and sc.gte_divide(0, 0) == (0x1FFFF, True) and sc.gte_divide(5, 0) == (0x1FFFF, True)
+    for h, sz in ((200, 300), (511, 4000), (1, 65535), (333, 167)):
+        q, overflow = sc.gte_divide(h, sz)
+        assert not overflow and abs(q - h * 65536 / sz) <= 1 + h * 65536 / sz / 16384, (h, sz, q)
+
+
+def test_a_corners_exact_place_and_every_fallback():
+    # the ideal division: 256 * 64.5 / 512 = 32.25, the GTE's own 0x8000 * 64 / 65536 = 32, the half pixel off
+    assert sc.exact_place((160 + 32.0, 120 + 16.0, 64.5, 32.25, 512.0, 256)) == ((160 + 32.25 - 0.5, 120 + 16.125 - 0.5), 0)
+    assert sc.exact_place((160 - 32.5, 120.0, -64.5, 0.0, 512.0, 256)) == ((160 - 32.25 - 0.5, 119.5), 0)       # -64.5 is cut down to -65
+    own = ((191.5, 135.5), 1)
+    assert sc.exact_place((192.0, 136.0, 64.5, 32.25, 512.0, 0)) == own             # H unknown
+    assert sc.exact_place((192.0, 136.0, 0.5, 0.25, 100.0, 256)) == own             # the division overflows
+    assert sc.exact_place((192.0, 136.0, 64.5, 32.25, 0.5, 256)) == own             # depth below 1
+    assert sc.exact_place((192.0, 136.0, 64.5, 32.25, 65536.0, 256)) == own         # depth beyond 16 bits
+    assert sc.exact_place((192.0, 136.0, 40000.5, 32.25, 512.0, 256)) == own        # view x beyond 16 bits
+    assert sc.exact_place((192.0, 136.0, 64.5, -40000.5, 512.0, 256)) == own        # view y beyond 16 bits
+
+
+def test_a_trace_is_read_whole_or_not_at_all():
+    a, wa, pa = exact_corner(10, 10)
+    b, _, _ = exact_corner(40, 12)
+    c, _, _ = exact_corner(14, 44)
+    good = line(7, 3, 0x20, 0, 1, [a, b, c]) + "\n" + line(7, 3, 0x2C, 1, 0, [corner(xy(1, 2)), corner(xy(3, 4)), corner(xy(5, 6)), corner(xy(7, 8))]) + "\n"
+    polys = sc.parse_trace(good)
+    assert [(p["pass"], p["stage"], p["code"], p["result"], p["drawn"], len(p["corners"])) for p in polys] == [(7, 3, 0x20, 0, 1, 3), (7, 3, 0x2C, 1, 0, 4)]
+    assert polys[0]["corners"][0][0] == wa and polys[0]["corners"][0][3][:2] == pa and polys[1]["corners"][0] == (xy(1, 2), None, None, None)
+    for bad in ("X 7 3 20 0 1 | " + " | ".join([a, b, c]),                                      # not a polygon line
+                line(7, 3, 0x20, 0, 1, [a, b]),                                                 # a corner short
+                line(7, 3, 0x28, 0, 1, [a, b, c]),                                              # a quad with three corners
+                line(7, 3, 0x60, 0, 1, [a, b, c]),                                              # no polygon code
+                line(7, 3, 0x20, 5, 0, [a, b, c]),                                              # no such result
+                line(7, 3, 0x20, 0, 2, [a, b, c]),                                              # drawn is 0 or 1
+                line(7, 3, 0x20, 0, 1, [a, b, corner(xy(1, 2))]),                               # an exact polygon without a record
+                line(7, 3, 0x20, 1, 0, [a, corner(xy(1, 2)), corner(xy(3, 4))]),                # a record where none belongs
+                line(7, 3, 0x20, 0, 1, [a, b, c.replace(" 200 ", " x ")]),                      # a field that is no number
+                line(7, 3, 0x20, 0, 1, [a, b, c])[:-9],                                         # a line cut short
+                line(7, 3, 0x20, 0, 1, [a, b, corner(1, (math.nan, 1.0, 1.0, 1.0, 1.0, 1), 0, (1.0, 1.0))]),
+                line(7, 3, 0x20, 2, 1, [corner(xy(1, 2)), corner(xy(3, 4)), corner(xy(5, 6))])):  # drawn exactly without being exact
+        with pytest.raises(sc.Problem):
+            sc.parse_trace(good + bad + "\n")
+
+
+def test_the_places_the_program_gave_are_judged_against_this_files_own():
+    a, wa, pa = exact_corner(10, 10)
+    b, _, _ = exact_corner(40, 12)
+    c, _, _ = exact_corner(14, 44)
+    problems, rows = sc.judge_places(sc.parse_trace(line(7, 3, 0x20, 0, 1, [a, b, c])))
+    assert problems == [] and len(rows) == 3 and rows[0] == (7, wa, pa, pa)
+    # measured (not drawn): the drawn place is the whole pixel
+    _, rows = sc.judge_places(sc.parse_trace(line(7, 3, 0x20, 0, 0, [a, b, c])))
+    assert rows[0][2] == (10.0, 10.0) and rows[0][3] == pa
+    rec = rec_at(10, 10)
+    place, how = sc.exact_place(rec)
+    word = xy(10, 10)
+    for wrong, text in ((corner(word, rec, how, (place[0] + 0.01, place[1])), "this file computes"),
+                        (corner(word, rec, how, (place[0], place[1] - 0.01)), "this file computes"),
+                        (corner(word, rec, 1, place), "placed by rule 1"),
+                        (corner(xy(13, 10), rec, how, place), "was given a place"),            # the word 2.7 pixels above its record
+                        (corner(xy(8, 10), rec, how, place), "was given a place"),
+                        (corner(xy(10, 12), rec, how, place), "was given a place")):
+        problems, _ = sc.judge_places(sc.parse_trace(line(7, 3, 0x20, 0, 1, [wrong, b, c])))
+        assert len(problems) == 1 and text in problems[0], (problems, text)
+    # many wrong places: the first eight and a count
+    problems, _ = sc.judge_places(sc.parse_trace("\n".join(line(7, 3, 0x20, 0, 1, [corner(word, rec, 1, place), b, c]) for _ in range(20))))
+    assert len(problems) == 9 and problems[-1] == "... and 12 more places"
+
+
+def test_distances_are_in_pixels_at_scale_and_a_still_camera_is_seen():
+    rows = [(1, 0, (10.0, 10.0), (10.0, 10.0)), (1, 0, (10.0, 10.0), (10.3, 10.4)), (2, 0, (13.0, 10.0), (13.0, 10.0))]
+    n, largest, mean = sc.distances(rows, 4)
+    assert n == 3 and largest == pytest.approx(2.0) and mean == pytest.approx(2.0 / 3)
+    assert sc.distances([], 4) == (0, 0.0, 0.0)
+    still = [(p, 0, (0.0, 0.0), (50.0 + 0.01 * p, 60.0)) for p in range(10)]
+    moving = [(p, 0, (0.0, 0.0), (50.0 + 1.5 * p, 60.0)) for p in range(10)]
+    assert sc.turned(still) == (0, 9) and sc.turned(moving) == (9, 9) and sc.turned(moving[:1]) == (0, 0)
+
+
+def test_the_shared_edges_of_a_pass_are_found_and_measured():
+    a, wa, pa = exact_corner(10, 10)
+    b, wb, pb = exact_corner(40, 12)
+    c, wc, _ = exact_corner(14, 44)
+    d, wd, _ = exact_corner(44, 46)
+    plain = lambda w: corner(w)     # noqa: E731
+    text = "\n".join([
+        line(1, 0, 0x20, 0, 1, [a, b, c]),                                      # exact
+        line(1, 0, 0x20, 0, 1, [b, c, d]),                                      # exact, shares b-c with the same places
+        line(1, 0, 0x20, 1, 0, [plain(wa), plain(wb), plain(xy(20, 0))]),       # whole-pixel, shares a-b with the first
+        line(1, 0, 0x20, 1, 0, [plain(wa), plain(xy(20, 0)), plain(xy(0, 0))]),  # whole-pixel, shares an edge with the third
+        line(2, 0, 0x20, 0, 1, [a, b, c]),                                      # the next pass: nothing shared with pass 1
+    ])
+    got = sc.cracks(sc.parse_trace(text), 4)
+    want_gap = 4 * max(math.hypot(pa[0] - 10, pa[1] - 10), math.hypot(pb[0] - 40, pb[1] - 12))
+    assert (got["passes"], got["mixed"], got["exact"], got["exact_differ"], got["whole"]) == (2, 1, 1, 0, 1)
+    assert got["mixed_max"] == pytest.approx(want_gap) and got["mixed_mean"] == pytest.approx(want_gap)
+    # two exact polygons that place a shared corner differently (two records for one word)
+    b2 = corner(wb, rec_at(40, 12, fx=0.9), 0, sc.exact_place(rec_at(40, 12, fx=0.9))[0])
+    assert math.floor(rec_at(40, 12, fx=0.9)[0]) == 40
+    got = sc.cracks(sc.parse_trace(line(1, 0, 0x20, 0, 1, [a, b, c]) + "\n" + line(1, 0, 0x20, 0, 1, [b2, c, d])), 4)
+    assert (got["exact"], got["exact_differ"], got["mixed"]) == (1, 1, 0) and got["exact_max"] > 1.0
+    # a quad's outline is 0 1 3 2: its diagonal is no edge
+    q = line(1, 0, 0x28, 0, 1, [a, b, c, d])
+    got = sc.cracks(sc.parse_trace(q + "\n" + line(1, 0, 0x20, 1, 0, [plain(wb), plain(wc), plain(xy(0, 0))])), 4)
+    assert got["mixed"] == 0
+    got = sc.cracks(sc.parse_trace(q + "\n" + line(1, 0, 0x20, 1, 0, [plain(wb), plain(wd), plain(xy(0, 0))])), 4)
+    assert got["mixed"] == 1
+    # a measured run draws nothing exactly: no mixed edge
+    got = sc.cracks(sc.parse_trace(line(1, 0, 0x20, 0, 0, [a, b, c]) + "\n" + line(1, 0, 0x20, 1, 0, [plain(wa), plain(wb), plain(xy(0, 0))])), 4)
+    assert (got["mixed"], got["whole"]) == (0, 1)
+
+
+def test_the_counts_of_the_feature_are_held_against_the_lookups_own():
+    steady = ("steady: stage 3: polygons 10, exact 6, no record 2, some corners 1, expired 0, clipped 1; exact 600 permille\n"
+              "steady: stage 3 code 2Ch: exact 6, no record 2, some corners 1, expired 0, clipped 1\n")
+    lookup = "precise: stage 3 code 2Ch: all=7 some=1 none=1 no address=1\n"
+    s, lk = sc.program_counts(steady), sc.lookup_counts(lookup)
+    assert s == {(3, 0x2C): [6, 2, 1, 0, 1]} and lk == {(3, 0x2C): (7, 1, 2)} and sc.compare_counts(s, lk) == []
+    assert len(sc.compare_counts(s, sc.lookup_counts(lookup.replace("all=7", "all=6")))) == 1
+    assert len(sc.compare_counts(s, sc.lookup_counts(lookup.replace("stage 3", "stage 4")))) == 2      # a row only one side has
+    assert sc.lookup_counts(lookup.replace("stage 3", "stage other")) == {(64, 0x2C): (7, 1, 2)}
+    for f in (sc.program_counts, sc.lookup_counts):
+        with pytest.raises(sc.Problem):
+            f("pc_game: nothing of the kind\n")
+    table = sc.stage_table(s)
+    assert table == ["stage   3: 10 polygons, 6 exact (600 permille); not exact: 2Ch no record 2; 2Ch some corners 1; 2Ch clipped 1"]
+    polys = sc.parse_trace(line(1, 3, 0x2C, 1, 0, [corner(1), corner(2), corner(3), corner(4)]))
+    assert sc.trace_counts(polys) == {(3, 0x2C): [0, 1, 0, 0, 0]}
+
+
+def test_a_runs_own_lines_say_whether_it_drew_exactly():
+    run = lambda text: types.SimpleNamespace(name="scene mode", text=text)      # noqa: E731
+    drew = "steady: renderer: polygons drawn exactly 500, kept whole-pixel for a wrapped corner 2, places refused 0\n"
+    none = drew.replace("exactly 500", "exactly 0").replace("corner 2", "corner 0")
+    assert sc.judge_feature_lines(run(drew), "on") == []
+    assert sc.judge_feature_lines(run(none), "measure") == []
+    assert sc.judge_feature_lines(run("gpu_select: renderer=vulkan\n"), "plain") == []
+    assert "no polygon was drawn exactly" in sc.judge_feature_lines(run(none), "on")[0]
+    assert "drew 500 polygons exactly" in sc.judge_feature_lines(run(drew), "measure")[0]
+    assert "refused 3 places" in sc.judge_feature_lines(run(drew.replace("refused 0", "refused 3")), "on")[0]
+    assert "no line" in sc.judge_feature_lines(run(""), "on")[0] and "no line" in sc.judge_feature_lines(run(drew + drew), "on")[0]
+    for mode in ("plain", "base", "off"):
+        assert "printed a line of the feature" in sc.judge_feature_lines(run(drew), mode)[0]
+
+
+def test_the_modes_arguments():
+    a = types.SimpleNamespace(scale=4)
+    plain = sc.steady_args(a, "plain")
+    assert plain == ["--renderer", "vulkan", "--scale", "4", "--precise-trace", "10"] and sc.steady_args(a, "base") == plain
+    on = sc.steady_args(a, "on", ("t.trace", 100, 340))
+    assert on == plain + ["--option", "graphics.steady_models=on", "--steady-count", "--steady-trace", "t.trace@100-340"]
+    measure = sc.steady_args(a, "measure", ("t.trace", 100, 340))
+    assert measure == plain + ["--steady-measure", "--steady-count", "--precise", "count", "--steady-trace", "t.trace@100-340"]
+    assert "--steady-trace" not in sc.steady_args(a, "plain", ("t.trace", 1, 2)) and "--option" not in measure
+    with pytest.raises(sc.Problem):
+        sc.steady_args(a, "other")
+
+
+def chunks(data):
+    assert data[:8] == b"\x89PNG\r\n\x1a\n"
+    at, out = 8, []
+    while at < len(data):
+        n, kind = struct.unpack(">I4s", data[at:at + 8])
+        body = data[at + 8:at + 8 + n]
+        assert struct.unpack(">I", data[at + 8 + n:at + 12 + n])[0] == zlib.crc32(kind + body)
+        out.append((kind, body))
+        at += 12 + n
+    return out
+
+
+def test_the_sheet_and_the_animated_picture(tmp_path):
+    pic = (4, 3, bytes(range(36)))
+    rows = sc.crop(pic, (1, 1, 2, 2))
+    assert rows == [bytes(range(15, 21)), bytes(range(27, 33))]
+    for box in ((3, 0, 2, 1), (0, 2, 1, 2), (-1, 0, 1, 1)):
+        with pytest.raises(sc.Problem):
+            sc.crop(pic, box)
+    w, h, rgb = sc.beside([rows, rows], gap=1)
+    assert (w, h) == (5, 2) and rgb[:15] == rows[0] + b"\xff\xff\xff" + rows[0]
+    w2, h2, rgb2 = sc.above([(w, h, rgb), (w, h, rgb)], gap=1)
+    assert (w2, h2) == (5, 5) and len(rgb2) == 5 * 5 * 3 and rgb2[30:45] == b"\xff" * 15
+    sc.write_png(tmp_path / "a.png", w2, h2, rgb2)
+    got = chunks((tmp_path / "a.png").read_bytes())
+    assert [k for k, _ in got] == [b"IHDR", b"IDAT", b"IEND"] and struct.unpack(">II", got[0][1][:8]) == (5, 5)
+    raw = zlib.decompress(got[1][1])
+    assert b"".join(raw[i * 16 + 1:(i + 1) * 16] for i in range(5)) == rgb2
+    sc.write_apng(tmp_path / "b.png", w, h, [rgb, rgb2[:30], rgb], 133)
+    got = chunks((tmp_path / "b.png").read_bytes())
+    assert [k for k, _ in got] == [b"IHDR", b"acTL", b"fcTL", b"IDAT", b"fcTL", b"fdAT", b"fcTL", b"fdAT", b"IEND"]
+    assert struct.unpack(">II", got[1][1]) == (3, 0)
+    seq = [struct.unpack(">I", body[:4])[0] for kind, body in got if kind in (b"fcTL", b"fdAT")]
+    assert seq == [0, 1, 2, 3, 4]       # one running number over the frame headers and the later frames' data
+    assert struct.unpack(">IIIIIHH", got[2][1][:24])[1:] == (5, 2, 0, 0, 133, 1000)
+    assert zlib.decompress(got[5][1][4:]) == b"".join(b"\0" + rgb2[y * 15:(y + 1) * 15] for y in range(2))
+
+
+def test_setup_errors_end_with_status_2(tmp_path, capsys):
+    assert sc.main(["--program", "build/pc/no_such_program"]) == 2
+    assert "not found: run `make pc-vk-game`" in capsys.readouterr().err
+    exe = ROOT / "tools/pc/steady_check.py"         # any file that exists stands in for the program: the arguments are refused first
+    for bad in (["--turn", "10"], ["--random-passes", "5"], ["--frames", "1"], ["--frames", "200"]):
+        assert sc.main(["--program", str(exe.relative_to(ROOT)), *bad]) == 2
+        assert "--turn takes 40 or more" in capsys.readouterr().err
+    for bad in (["--scale", "1"], ["--scale", "9"], ["--part", "other"]):
+        with pytest.raises(SystemExit) as e:
+            sc.main(["--program", str(exe.relative_to(ROOT)), *bad])
+        assert e.value.code == 2
+
+
+def test_the_moments_file_names_three_scenes_and_cards_the_frame_list_has_too():
+    """config/pc_steady_moments.yaml: the first ruin from power-on, a boss room and the town from cards whose entries are the
+    ones of config/pc_frame_moments.yaml (frame_card.py caches a card by name and arguments: two definitions of one name would
+    make two cards)."""
+    import redux_frame as rf
+    mine, theirs = ROOT / sc.MOMENTS, rf.MOMENTS_FILE
+    listed = rf.load_moments(mine)
+    assert [(m["name"], m.get("card")) for m in listed] == [("ruin-walk", None), ("boss-room", "ruin-boss"), ("town-tree", "town")]
+    cards, ref = rf.load_cards(mine, listed), rf.load_cards(theirs, rf.load_moments(theirs))
+    assert set(cards) == {"ruin-boss", "town"} and all(cards[c] == ref[c] for c in cards)
+    assert [p["button"] for p in rf.load_presses(mine)] == ["START", "START"]
+    by_name = {m["name"]: m["spec"] for m in rf.load_moments(theirs)}
+    assert {m["name"]: m["spec"] for m in listed if m.get("card")} == {"boss-room": by_name["boss-dark-left"], "town-tree": by_name["tree-green"]}
