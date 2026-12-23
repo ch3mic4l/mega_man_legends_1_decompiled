@@ -98,15 +98,14 @@ Two facts decide the design:
 | Backdrop layers | yes, as a 2D shift by half the scroll change | a hook in `Backdrop_draw_layers` naming the layer and its scroll |
 | HUD, text windows, menus, fade, debug text, the map window's 2D | **never** | every primitive of the 8-entry table outside the main table's chain and outside a hooked backdrop chain |
 | 3D points computed by hand (the radial mesh, split-tile points without records) | no: drawn at the newest position | no GTE record (R2's "miss") |
-| A camera cut, a scene camera jump | **never**: the pass is shown as it is | (a) the camera's change from the previous pass is over a limit (eye movement, yaw or pitch); (b) a hook in the functions that place the camera outright: `Camera_scene_reset`, `Camera_reset_to_player`, `Camera_start_player`, `Camera_reset_behind_player`, the restore case of `Camera_run_queued_command` (`src/main/camera.c:555`, `:1106`, `:1356`, `:1554`, `:1190`) |
+| A camera cut, a scene camera jump | **never**: the pass is shown as it is | (a) the camera's change from the previous pass is over a limit (eye movement, yaw or pitch); (b) a hook in the functions that place the camera outright: `Camera_scene_reset`, `Camera_reset_to_player`, `Camera_start_player`, `Camera_reset_behind_player`, the restore case of `Camera_run_queued_command` (`src/main/camera.c:555`, `:1106`, `:1361`, `:1559`, `:1206`) |
 | A teleport of one object | **never** for that object | its origin moved more than a limit in world space; or its slot was taken anew (a generation counter bumped by a hook in the `Pool_take_*` functions, `src/main/pool_alloc.c:43` to `:119`); or it has no previous transform |
 | Stage and area changes, loading screens, movies, boot | **never**: interpolation is off for the pass and the presenter follows the game's own flip | any of: `Frame_skip_scene_draw`, `Frame_skip_draw_otag` or `Frame_skip_put_env` set (`src/main/cd_loader.c:610`; `src/main/game.c:172`, `:167`); `Frame_prim_bank` not 0; the stage number changed; a 24-bit display mode; the walked list does not begin with the buffer's full clear; no camera record was made this pass (nothing 3D was drawn) |
 
-**The two limits** (camera, object) are set from a capture, not guessed: a tool logs the camera's change and every keyed
-object's movement per pass over the release chain's replay and prints the distribution; ordinary motion and cuts are far
-apart (the follow camera's scripted turn is at most `0x60` of `0x1000` a pass, `src/main/camera.c:672` comment; a cut
-moves the eye across a room). A cut taken for motion gives one smeared in-between picture; fast motion taken for a cut
-gives one repeated picture. Both last 16.7 ms.
+**The two limits** come from separate captures. Camera placements and motion
+overlap even at zero displacement (see Camera fallback below). A missed cut
+smears one picture. Rejecting fast motion repeats one picture for 16.7 ms.
+The object limit awaits keyed motion data.
 
 **Textures and palettes** are not blended: the in-between picture samples VRAM as it is when the newest list is drawn.
 
@@ -396,6 +395,114 @@ overlays can write Camera_eye_object directly. Keep continuous pans eligible.
 | Tracking or staged shots | st05/roamers_and_spawns.c Stg_step_downtown_camera_scene, st08/near_actors.c Stg_step_painter_scene, st08/walkers_and_painter.c Stg_step_actor_introduction, st08/area_spawns_and_score_scene.c Stg_update_score_scene |
 | Offset shake (D_800BC7D4 is y) | st02/opening_flight_scene.c Stg_scene_step_start, st05/title_intro_raid_scenes.c Title_step_disc_loader, st0b/scene_and_near_actors.c St0b_step_scene_cue_color_flash and St0b_step_cued_jitter, st17/air_battle_timeline.c St17_cue_06_request_entry_1_with_jitter, st19/cutscene_cues.c phases 00–05 including St19_step_phase_03_linked_actor_cues |
 
+### N7 camera placement sites
+
+The observer records the incoming pass. Each bit below records execution, even
+when the replacement pose equals the previous pose. A stage or area change
+also invalidates the pair. Paths start at `src/`. The observer injects these
+markers only in its disposable build. The presenter should set
+`PcInterpPass.camera_reset` for a placement and clear it at the pass boundary.
+
+| Bits | File and line | Placement, in bit order |
+|---|---|---|
+| 0–4 | main/camera.c:555,1106,1361,1559,1206 | Camera_scene_reset, Camera_reset_to_player, Camera_start_player (also Camera_move_end_scene_restore at 1349), Camera_reset_behind_player, Camera_run_queued_command restore |
+| 5–8 | main/camera.c:1282,1016,1037,1255 | Camera_set_move_start, Camera_reset_aim_view home copy, Camera_reset_follow_state pitch and distance, Camera_set_follow_pose |
+| 9 | main/scene_script.c:372 | Camera_init_scene_motion seeds the scripted camera |
+| 10–17 | main/scene_script.c:606,610,614,618,622,626,635,640 | Camera_step_scene_script commands 03, 04, 05, 06, 10, 11, 14, 15 hex. Count even repeated subject and mode selections conservatively. Rate commands remain motion. |
+| 18 | main/game_states.c:270 | Game_play_state seamless area transfer |
+| 19–20 | ovl/st06/license_scene.c:356,390 | Stg_city_hall_step_scene replaces the eye twice |
+| 21 | ovl/st04/gate_tour_actors.c:892 | St04_step_face_player_message sets the talk shot |
+| 22–23 | main/scene_script.c:400,411 | Camera_set_motion_position, Camera_set_motion_angles |
+| 24–25 | ovl/st03/area_spawns_and_forest_scenes.c:2115,2269 | Stg_step_forest_turn_scene, Stg_step_forest_north_scene |
+| 26 | ovl/st04/gate_tour_actors.c:277 | Stg_step_north_gate_camera |
+| 27–29 | ovl/st05/stage_objects.c:7292, tossed_object.c:859, roamers_and_spawns.c:254 | St05_step_actor_camera_cut, St05_step_scene_670, Stg_step_downtown_camera_scene setup. Tracking at 290 remains motion. |
+| 30–33 | ovl/st08/near_actors.c:204,260, walkers_and_painter.c:268, area_spawns_and_score_scene.c:912 | Stg_step_painter_scene twice, Stg_step_actor_introduction, Stg_update_score_scene |
+| 34–35 | ovl/st0d/boat_shop_scenes.c:1170, ovl/st1b/flutter_story_scenes.c:109 | St0d_animation_preview_setup, Flutter_begin_scene_dialogue |
+
+A single mask can include both a seed and the direct writes that follow it.
+Count the pair once. Compare only consecutive single-view passes of the same
+run. The overlap ledger gives run, destination pass, stage, area, scene flag,
+squared eye distance, absolute shortest yaw and pitch changes and all matching
+sites. Unmarked entries distinguish ongoing scene motion from ordinary play.
+This measures agreement with the placement rule. It cannot detect an unknown
+writer whose movement also falls inside the fallback limits.
+
+### Camera fallback
+
+Run `tools/pc/interp_census.py` after the PS1 and PC builds. The charged
+manifest supplied 373 runs, including generated cards and Continue chains.
+Opening, snap turns (96 handler passes) and 500% aim bring that to 376.
+Of 10,243,911 passes, 376 start runs and 927,592 other passes lack exactly
+one view on both sides. Of 9,315,943 comparable pairs, 63,197 are placements.
+579 distinct triples occur in both classes on 6,308,316 passes. A reset
+can restore the same pose or move only a little. Conversely, an uninterrupted
+turn or pan can move farther than a reset. The observer writes each shared
+occurrence and its reason to `overlap.txt` in the job directory.
+
+Each decimal mask combines the bits above. Map changes take precedence.
+The maxima are independent, with eye distance rounded up. Mouse rows
+repeat a subset of the totals.
+
+| Kind | Pairs | Shared | Stationary | Max eye / yaw / pitch |
+|---|---:|---:|---:|---|
+| Play motion | 6393907 | 3643719 | 3524145 | 65092 / 1575 / 193 |
+| Scene motion | 2858839 | 2653273 | 2568704 | 65092 / 2048 / 259 |
+| Map | 2048 | 59 | 29 | 28850 / 2048 / 1216 |
+| 2 | 977 | 11 | 11 | 13360 / 2048 / 1072 |
+| 4 | 87 | 80 | 70 | 48 / 64 / 13 |
+| 8 | 55 | 26 | 19 | 43 / 94 / 5 |
+| 36 | 7 | 0 | 0 | 342 / 314 / 3 |
+| 64 | 47204 | 8454 | 0 | 212 / 0 / 146 |
+| 128 | 3155 | 521 | 0 | 374 / 98 / 560 |
+| 512 | 187 | 187 | 187 | 0 / 0 / 0 |
+| 4096 | 54 | 54 | 54 | 0 / 0 / 0 |
+| 16384 | 57 | 57 | 0 | 10 / 0 / 0 |
+| 32768 | 101 | 26 | 13 | 277 / 87 / 432 |
+| 49152 | 6234 | 620 | 238 | 14799 / 2048 / 1535 |
+| 49664 | 1496 | 23 | 20 | 13696 / 2048 / 672 |
+| 49668 | 21 | 0 | 0 | 928 / 1849 / 161 |
+| 50176 | 121 | 96 | 81 | 9908 / 1789 / 122 |
+| 50688 | 45 | 0 | 0 | 9032 / 2048 / 205 |
+| 98304 | 73 | 0 | 0 | 1478 / 2048 / 213 |
+| 198656 | 24 | 0 | 0 | 3693 / 1953 / 1066 |
+| 262144 | 1082 | 1082 | 1068 | 256 / 0 / 0 |
+| 262146 | 29 | 0 | 0 | 2777 / 7 / 256 |
+| 262656 | 14 | 14 | 14 | 0 / 0 / 0 |
+| 311296 | 17 | 14 | 0 | 1467 / 1 / 255 |
+| 311808 | 65 | 0 | 0 | 5955 / 384 / 431 |
+| 524288 | 4 | 0 | 0 | 1962 / 496 / 340 |
+| 1048576 | 4 | 0 | 0 | 1910 / 704 / 288 |
+| 33554944 | 22 | 0 | 0 | 997 / 1960 / 48 |
+| 67109376 | 10 | 0 | 0 | 1756 / 2048 / 336 |
+| 1073742340 | 2 | 0 | 0 | 559 / 1134 / 240 |
+| 2147483648 | 2 | 0 | 0 | 247 / 432 / 176 |
+| Mouse motion | 654 | 339 | 320 | 1393 / 1488 / 0 |
+| Mouse cuts | 3 | 1 | 1 | 1572 / 2048 / 48 |
+
+Honor placements first. Otherwise show the newest picture unchanged above
+1024 world units or above 96 units of wrapped yaw or pitch. This retains
+the follow turn at equality and rejects the fewest smooth pairs among
+the tested fallbacks. No limit separates the classes. With all measured
+placement bits the missed count is zero by construction. Without those
+bits even rejecting every nonzero change misses 1775 stationary placements.
+
+| Eye / angle | Missed with map alone | Motion rejected with either hook set |
+|---|---:|---:|
+| 1024 / 96 | 53077 | 198793 |
+| 512 / 96 | 53052 | 276995 |
+| 256 / 96 | 52896 | 315804 |
+| 128 / 96 | 52327 | 339174 |
+| 128 / 128 | 52392 | 306145 |
+| 64 / 64 | 50473 | 430797 |
+| 0 / 0 | 1775 | 3159897 |
+
+With the selected fallback and all sites, the quick run misses 0/3 cuts
+and rejects 84/1254 smooth pairs. Aim misses 0/3 and rejects 40/654.
+Map alone misses one cut in each run. All 20 consumed flicks (alternating
+±2000) turn by 1488 and repeat the new pose, giving 20 false cuts and
+zero missed cuts on the flicks themselves. Opening has 13 cuts and 8376
+smooth pairs.
+
 ## Recommendation
 
 Build **B** with present point **P1**, the option off by default (`graphics.frame_rate = 30`, the 1.0 picture), in this
@@ -430,12 +537,12 @@ the user prefers the picture's timing to stay as 1.0's, P0 costs 16.7 ms.
 | Id | Task | Owns | Needs | Done when |
 |---|---|---|---|---|
 | N1 | Pass eligibility and cut rules as one module of pure functions, with unit tests; the per-pass log line | `src/pc/features/interp/eligible.c` (new) | none | tests green without a GPU |
-| N2 | Record extension: view-space position, input vector, transform number; the camera hook in `Scene_draw_step` and `Scene_view_draw` | `src/pc/features/precise/record.c`, hook lines in `src/main/world_draw.c` | P1 | RAM-hash test equal; record sizes on record |
+| N2 (done) | Record extension: view-space position, input vector, transform number; the camera hook in `Scene_draw_step` and `Scene_view_draw` | `src/pc/features/precise/record.c`, hook lines in `src/main/world_draw.c:1619,1686`, two passes in `src/pc/features/interp/history.c` and `history.h` | P1 | RAM-hash test equal; record sizes on record |
 | N3 (done) | Pure previous-position resolver and screen blend, rules 1–3 | `src/pc/features/interp/resolve.c` and `.h` | N1 | Synthetic camera and object twins below |
 | N4 | The in-between draw: the kept list drawn with a previous-position attribute and t into its own target | `src/pc/gpu/vk/framelist.c`, `shaders/prim.vert`, `gpu_vk.c` (vertex fill) | V10, P3, N3 | test 3 |
 | N5 | Presenter pacing: P1, t per vblank from the last interval, fall-back to the game's flip; the per-vblank log | `src/pc/gpu/vk/present.c`, `src/pc/features/interp/pace.c` (new) | V7, N1, N4 | test 7 |
 | N6 | The option row `graphics.frame_rate` wired (`now`), greyed out without the Vulkan renderer | `src/pc/features/option_table.c` row, `src/pc/features/interp/option.c` (new) | N5, the options-menu task | tests 1 and 2 in a job |
-| N7 | Limits from a capture: the tool, the replay run, the two limits and their table in this note | `tools/pc/interp_census.py` (new), this note | N1, N2 | test 5 |
+| N7 (camera measured, object pending) | Limits from a capture, replay run and tables | `tools/pc/interp_census.py`, this note | N1, N2 | test 5 |
 | N8 | Object keys 1: Mega Man's parts, jointed models' joints, placed models; generation hooks in the `Pool_take_*` functions; rule 1 | hook lines in `src/main/world_draw.c`, `src/main/pool_alloc.c`; `resolve.c` | N3 | test 4's object scene; test 6 for one stage |
 | N9 | Object keys 2: the `Model_slot_draw_handlers` handlers, effect sprites and squares, shadows (the actor address kept beside the queue, outside game memory) | hook lines in `src/main/world_draw.c`, `src/main/model_tables.c`, `src/main/shadow.c` | N8 | test 6 |
 | N10 | Backdrop layers: the hook, the two-chain draw | hook line in `src/main/world_draw.c`, `framelist.c` | N4 | a turning camera shows no step in the sky and no bare strip |
