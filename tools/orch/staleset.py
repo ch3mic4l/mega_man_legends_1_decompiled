@@ -214,7 +214,7 @@ def check(root, unit=DEFAULT_UNIT, config_rel=DEFAULT_CONFIG, runner=_run_cmd, l
         today_ov_resolved = today_ov_path.resolve() if today_ov_path is not None else None
         today_overlay = None
         ov_mtime_ns = None
-        if today_ov_resolved is not None and (today_ov_resolved.exists() or today_ov_resolved.is_symlink()):
+        if today_ov_path is not None and (today_ov_path.exists() or today_ov_path.is_symlink()):
             today_overlay = cfgoverlay.read_mapping(today_ov_resolved, "overlay")
             if "overlay" in today_overlay:
                 raise cfgoverlay.OverlayError(f"overlay {today_ov_resolved} names an overlay of its own (one level only)")
