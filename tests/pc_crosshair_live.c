@@ -104,7 +104,11 @@ static int armed(void) {
     return PLW_U8(0x170) != 0 || PLW_U8(0x171) != 0;
 }
 
+static int arm_next = -1;
+
 static void before_pass(void) {
+    if (arm_next >= 0) PLW_U8(0x171) = (u8)arm_next;
+    arm_next = -1;
     const PL_WORK *pl = (const PL_WORK *)Player_work;
     const s16 *view = MEMMAP_PTR(SCRATCHPAD(8)), *muzzle = (const s16 *)&PLW_U8(0x3E0);
     const s32 *move = MEMMAP_PTR(SCRATCHPAD(0x30));
@@ -192,7 +196,8 @@ void __wrap_pc_crosshair_draw(PcOverlay *o, unsigned page) {
     if (!twin()) __real_pc_crosshair_draw(o, page);
 }
 
-/* *scheme:N the option, between two passes; *focus:N the window's focus; *skates gives him the Jet Skates, *arm the buster in a town (both staged).
+/* *scheme:N the option, between two passes; *focus:N the window's focus; *skates gives him the Jet Skates, *arm:1 the buster in a town, *arm:0 takes it back (staged;
+ * the weapon at the top of the next pass, before its P row: the game changes the slots inside a pass, never between the row and the crosshair's capture).
  * 1: `word` was one of them and is done. */
 static int extra(const char *word, int first) {
     int n, x, y;
@@ -217,8 +222,8 @@ static int extra(const char *word, int first) {
         PLW_U8(0x16B) |= 2;
         return 1;
     }
-    if (strcmp(word, "*arm") == 0) {
-        PLW_U8(0x171) = 1;
+    if (sscanf(word, "*arm:%d", &n) == 1) {
+        arm_next = n;
         return 1;
     }
     /* seen, not taken: the next pass looks with them */

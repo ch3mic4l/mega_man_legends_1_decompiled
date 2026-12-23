@@ -2,6 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 import math
 from pathlib import Path
+import subprocess
 import sys
 
 import pytest
@@ -282,6 +283,34 @@ def test_a_cut_route_is_never_seen_half_written():
             reads += 1
         for w in writers:
             w.result()
+
+
+def test_a_fault_starts_from_the_sound_game_not_from_the_fault_before_it(monkeypatch, tmp_path):
+    """The made-up game is what its source was when ninja last ran: without a build after the first fault is taken back, the second finds it broken."""
+    source, game = tmp_path / "source.c", tmp_path / "game"
+    source.write_text("sound")
+
+    def ninja(cmd, **_):
+        assert cmd[0] == "ninja"
+        game.write_text(source.read_text())
+        return subprocess.CompletedProcess(cmd, 0, "", "")
+
+    def test(program, folder, case, twins):
+        if game.read_text() != "sound":
+            raise ValueError("1 of 8 pictures wrong")
+    monkeypatch.setattr(join, "ROOT", tmp_path)
+    monkeypatch.setattr(join.subprocess, "run", ninja)
+    monkeypatch.setattr(join, "build", lambda folder: folder)
+    monkeypatch.setattr(join, "test", test)
+    monkeypatch.setattr(join, "FAULTS", {"one": ("case", [("source.c", "sound", "broken")]), "blind": ("case", [("source.c", "sound", "sound")])})
+    join.fault("one")
+    assert source.read_text() == "sound" and game.read_text() == "broken"
+    join.fault("one")
+    with pytest.raises(RuntimeError, match="the check stayed green"):
+        join.fault("blind")
+    monkeypatch.setattr(join.subprocess, "run", lambda cmd, **_: subprocess.CompletedProcess(cmd, 1, "no", ""))
+    with pytest.raises(RuntimeError, match="does not build"):
+        join.fault("one")
 
 
 def test_a_route_can_wait_before_its_last_presses():

@@ -257,6 +257,9 @@ def menus(on):
                    "elsewhere after the menu": moved_places, "scheme 1.0: none": bare(lambda p: not p["scheme"])}
 
 
+ROUTES = threading.Lock()
+
+
 def route(name, cut=None, wait=(0, 0)):
     """A press file, or its presses before pass `cut`; wait=(P, N): those from pass P on come N passes later."""
     path = ROOT / f"config/pc_play_{name}.press"
@@ -264,13 +267,13 @@ def route(name, cut=None, wait=(0, 0)):
         return ["--press-file", str(path)]
     short = ROOT / f"build/pc/join/{name}-{cut}{'-{}-{}'.format(*wait) if wait[1] else ''}.press"
     short.parent.mkdir(parents=True, exist_ok=True)
-    part = short.with_suffix(f".{threading.get_ident()}")       # the case's runs start together: none may read the file half written
     lines = []
     for at, what in (x[5:].split(None, 1) for x in path.read_text().splitlines() if x.startswith("pass:")):
         if int(at) < cut:
             lines.append(f"pass:{int(at) + (wait[1] if int(at) >= wait[0] else 0)} {what}\n")
-    part.write_text("".join(lines))
-    part.replace(short)
+    with ROUTES:        # the case's runs start together: none may read the file half written, or lose it while it reads
+        if not short.exists() or short.read_text() != "".join(lines):
+            short.write_text("".join(lines))
     return ["--press-file", str(short)]
 
 
@@ -318,17 +321,18 @@ def dice(seed):
 
 
 def area(on):
+    # both sides have weapons (the game sets them again after the load; before the door they are staged).
     # he waits before the door with the crosshair up: opening it takes the pad from him three passes after the press
-    return (".3966 " + ("*scheme:1 " if on else "") + "*arm *look:1,0 .12 =door !door ?main2 ?play *look:3,-3 .20 =bare !bare *arm .20 =there !there",
-            route("area2", 4000, (3966, 24)), {**LOAD, **TOWN})
+    return (".3966 " + ("*scheme:1 " if on else "") + "*arm:1 *look:1,0 .12 =door !door ?main2 ?play *look:3,-3 .20 =there !there",
+            route("area2", 4000, (3966, 24)), LOAD)
 
 
 def stage(on):
-    return ".32646 " + ("*scheme:1 " if on else "") + "*arm *look:1,0 .1 ?main1 ?stage4 .40 *look:3,-3 .20 =bare !bare *arm .20 =city !city", route("stage4"), {**LOAD, **TOWN}
+    return ".32646 " + ("*scheme:1 " if on else "") + "*arm:1 *look:1,0 .1 ?main1 ?stage4 .40 *look:3,-3 .20 =bare !bare *arm:1 .20 =city !city", route("stage4"), {**LOAD, **TOWN}
 
 
 CASES = {"menus": menus, "death": death, "scene": scene, "scene_seen": lambda on: scene(on, False), "moves": moves, "area": area, "stage": stage,
-         "random1": dice(1), "random2": dice(2), "random3": dice(3)}
+         "random1": dice(1), "random2": dice(2), "random3": dice(3), "corner": dice(4102)}      # corner: in a jump the shot's way is blocked, free and blocked again within one step
 LATE_ON = ("area", "stage")      # the routes were recorded in scheme 1.0: 2.0 comes at the place itself
 
 FRONT, MARK = "src/pc/game/frontend.c", "src/pc/features/aim/crosshair.c"
@@ -337,7 +341,7 @@ DROP = "    pc_crosshair_clear();\n    sight[0].count = sight[1].count = 0;\n"
 CLEAR = "void pc_crosshair_clear(void) {\n    memset(marks, 0, sizeof(marks));"
 LOST = "    if (!aim.shown) {\n        memset(marks, 0, sizeof(marks));"
 FAULTS = {
-    "town": ("area", [(FRONT, "    if (pl->f170 == 0 && pl->f171 == 0) return 1;", "    if (0) return 1;")]),
+    "town": ("stage", [(FRONT, "    if (pl->f170 == 0 && pl->f171 == 0) return 1;", "    if (0) return 1;")]),
     "through walls": ("menus", [(MARK, "        if (hit || n == steps) break;", "        hit = 0;\n        if (n == steps) break;")]),
     "hit": ("death", [(FRONT, NO_SHOT, NO_SHOT + "    if (pl->kind == 1 && (pl->f09 == 0x0B || pl->f09 == 0x0C)) return 0;\n")]),
     "getup": ("death", [(FRONT, "return PLW_U8(0xAC) == 0x25 || PLW_U8(0xAC) == 0x29;", "return 0;")]),
@@ -451,10 +455,18 @@ def verdict(case, logs, twins=True):
     print(f"{case} PASS")
 
 
+def make(name):
+    """The game's objects as the source is now. A fault before this one was taken back in the source only."""
+    made = subprocess.run(["ninja", "-j4", "-f", "build/pc/build.ninja", "build/pc/pc_game"], cwd=ROOT, capture_output=True, text=True)
+    if made.returncode:
+        raise RuntimeError(f"fault {name} does not build:\n{made.stdout[-2000:]}")
+
+
 def fault(name):
     """The case must be green, then breaks the source, rebuilds, and wants it red for the crosshair's sake."""
     case, edits, *names = FAULTS[name]
     folder = ROOT / "build/pc/join" / ("fault-" + name.replace(" ", "-"))
+    make(name)
     try:
         test(build(folder / "sound"), folder / "sound", case, twins=False)
     except ValueError as exc:
@@ -466,9 +478,7 @@ def fault(name):
             if text.count(old) != 1:
                 raise RuntimeError(f"fault {name}: {text.count(old)} sites in {path}")
             (ROOT / path).write_text(text.replace(old, new))
-        made = subprocess.run(["ninja", "-j4", "-f", "build/pc/build.ninja", "build/pc/pc_game"], cwd=ROOT, capture_output=True, text=True)
-        if made.returncode:
-            raise RuntimeError(f"fault {name} does not build:\n{made.stdout[-2000:]}")
+        make(name)
         try:
             test(build(folder), folder, case, twins=False)
         except ValueError as exc:
