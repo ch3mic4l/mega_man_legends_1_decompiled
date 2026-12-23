@@ -3,6 +3,7 @@ The runs themselves need the game and a Vulkan driver (`make pc-vk-shadow`)."""
 import json
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
@@ -150,3 +151,31 @@ def test_the_kinds_section_of_the_moments_file(tmp_path):
                          ("shadow_kinds:\n  power-on: [line, button-cell]\n", "'button-cell' is a kind the switch's report does not name")):
         with pytest.raises(vs.rf.SetupError, match=why):
             vs.load_kinds(scenes(tmp_path, section), {"power-on"})
+
+
+def test_a_game_argument_reaches_the_probe_and_every_run(tmp_path, monkeypatch):
+    # --game-arg (m7-shadowscope20a): the same extra pc_game arguments in the probe and in the three runs, after the tool's own
+    calls = []
+
+    def fake_run(program, timeout, log, extra):
+        calls.append(list(extra))
+        if "--exit-after-dumps" in extra:
+            Path(log).write_text("pc_game: dumped moment pass:7 (320x240) to a.png: pass=7 cd=1 since=2 vblank=9 stage=0 window=0x00000000\n")
+            return True, "pc-game: dumps done"
+        Path(log).write_text("")
+        return False, "pc-game: stopped by the test"
+
+    monkeypatch.setattr(vs.game_run, "run", fake_run)
+    monkeypatch.setattr(vs.game_run, "disc_args", lambda cue, rest: [])
+    monkeypatch.setattr(vs.rf, "checked_destination", lambda path, what: Path(path))
+    a = SimpleNamespace(cue="x.cue", timeout=5.0, base_program=None, every=1, game_arg=["--glyphs", "YBAX"])
+    moments = [{"name": "m", "spec": "pass:7"}]
+    problems, report = vs.run_group(a, tmp_path / "pc_game", tmp_path, None, moments, [], ["--card-opt"])
+    assert len(calls) == 4 and all(c[-2:] == ["--glyphs", "YBAX"] for c in calls), calls
+    assert [("--renderer" in c, "--exit-after-dumps" in c) for c in calls] == [(False, True), (False, False), (True, False), (True, False)]
+    assert len(problems) == 3 and all("did not end at its frame bound" in p for p in problems)
+    # without the option nothing is added
+    calls.clear()
+    a.game_arg = []
+    vs.run_group(a, tmp_path / "pc_game", tmp_path, None, moments, [], ["--card-opt"])
+    assert len(calls) == 4 and not any("--glyphs" in c for c in calls)

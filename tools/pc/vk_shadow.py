@@ -4,6 +4,7 @@ docs/design-2.0/renderer-plan.md, "The sink switch"; task m7-vksink20a).
 
     .venv/bin/python tools/pc/vk_shadow.py [--program build/pc/pc_game] [--cue CUE] [--out build/pc/vkshadow] [--every N]
                                            [--timeout SECONDS] [--only NAME ...] [--pictures DIR] [--base-program FILE]
+                                           [--moments FILE] [--game-arg=ARG ...]
 
 Needs a pc_game built with the Vulkan renderer (`make pc-vk-game`), the disc image and a Vulkan driver (the pinned CPU one will
 do: `make pc-vk-shadow VK_SWDRIVER=1`). For every group of moments (the ones without a card in one run from power-on, each card's
@@ -31,6 +32,12 @@ Printed per moment: the pixels of the `vulkan` picture that differ from `off`'s 
 switch's own lines (`gpu_select: ...`), which hold shadow mode's table and, for dithered polygons, texture-window primitives and
 lines, whether each kind was judged or not seen. The pictures are game output: under build/ only, never
 committed; `--pictures DIR` copies them (off/, vulkan/) to a folder outside the checkout.
+
+`--moments FILE` (m7-shadowscope20a): another list of the same form. config/pc_shadow_scenes.yaml holds the scenes of the real game
+the class census picked, one per kind of drawing a scene of the game has, each with its `shadow_kinds:`; run it with `--every 1`.
+`--game-arg=ARG` (repeatable, written with `=`): one more argument for pc_game in the probe and in every run of every group (the
+base program's too), after the tool's own; e.g. `--game-arg=--glyphs --game-arg=YBAX` for the button pictures. The three runs
+still get the same input, so the checks mean the same.
 
 `shadow_kinds:` (m7-shadowscope20a), an optional section of the moments file: for a group (a card's name, or `power-on`) the kinds
 of drawing its shadow run must have JUDGED, by the names of the class census (tools/pc/vk_classcensus.py: `dither-polygon`,
@@ -217,7 +224,7 @@ def probe(a, program, out, label, moments, presses, card_opts):
     extra = []
     for m in moments:
         extra += ["--dump-at", m["spec"], str(rf.checked_destination(folder / f"{m['name']}.png", "a picture"))]
-    extra += ["--exit-after-dumps", *game_run.disc_args(a.cue, []), *card_opts]
+    extra += ["--exit-after-dumps", *game_run.disc_args(a.cue, []), *card_opts, *a.game_arg]
     with tempfile.TemporaryDirectory(prefix="vkshadow-input-", dir=out) as work:
         script = Path(work) / "run.press"
         script.write_text(pressscript.format_script(presses, min_hold=1))
@@ -250,7 +257,7 @@ def run_group(a, program, out, card, moments, presses, card_opts, kinds=()):
             png.unlink(missing_ok=True)
             extra += ["--dump-at", m["spec"], str(png)]
         extra += ["--frames", str(frames), "--ramhash", str(ramhash), "--checkpoints", str(MAX_CHECKPOINTS),
-                  *game_run.disc_args(a.cue, []), *card_opts, *mode_args("off" if mode == "base" else mode, a.every)]
+                  *game_run.disc_args(a.cue, []), *card_opts, *mode_args("off" if mode == "base" else mode, a.every), *a.game_arg]
         with tempfile.TemporaryDirectory(prefix="vkshadow-input-", dir=out) as work:
             script = Path(work) / "run.press"
             script.write_text(pressscript.format_script(presses, min_hold=1))
@@ -314,6 +321,8 @@ def main(argv=None):
     ap.add_argument("--timeout", type=float, default=3600.0, help="wall-clock seconds per run (default 3600: a CPU Vulkan driver is slow)")
     ap.add_argument("--pictures", metavar="DIR", help="copy off/ and vulkan/ pictures there (outside the checkout; game output)")
     ap.add_argument("--base-program", metavar="FILE", help="a pc_game of an earlier revision: a fourth run per group with off's arguments, equal to off's")
+    ap.add_argument("--game-arg", action="append", default=[], metavar="ARG",
+                    help="one more pc_game argument for the probe and every run (repeatable; write --game-arg=--name)")
     a = ap.parse_args(argv)
     program = ROOT / a.program
     if not program.is_file():
