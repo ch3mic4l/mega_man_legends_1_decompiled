@@ -119,7 +119,7 @@ def main():
     path = str(sp.rf.MOMENTS_FILE) if story else "config/pc_scale_play_moments.yaml"
     listed = sp.rf.load_moments(path)
     cards = sp.rf.load_cards(path, listed)
-    wanted = sp.vs.DEFAULT_MOMENTS if story else (
+    wanted = ("intro-airship", "title-logo", "menu-new-game", "door-pre", "boss-dark-left", "tree-green") if story else (
         (*SCENES, "shop-list", "start-items", "start-parts") if a.group == "shop"
         else ("death-fight", "death-game-over", "death-attract", "death-title"))
     moments = sp.rf.select_moments(listed, wanted)

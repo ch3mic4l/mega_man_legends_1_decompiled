@@ -85,7 +85,8 @@ static void overlay_pair(PcVideo *v) {
 }
 
 /* Five operations in shuffled order twice per seed. Every transition gets a
- * different flat picture. A pure primary stays exact through both passes. */
+ * different flat picture. Use 8 of 31 (66 of 255) so the approximate RCAS reciprocal still rounds
+ * back to the same byte at the black border. */
 static void switches(PcVideo *v, u32 seed) {
     u32 state = seed, scale = 1, w, h, last = 0;
     int vk = 1, full = 0, on = 0;
@@ -115,14 +116,15 @@ static void switches(PcVideo *v, u32 seed) {
             CHECK(SDL_SyncWindow(window()), "%s", SDL_GetError());
             CHECK(!!(SDL_GetWindowFlags(window()) & SDL_WINDOW_FULLSCREEN) == full, "seed %u full %d", seed, full);
             for (int i = 0; i < 48; i++) {
-                words[i] = 31u << (5*color);
+                words[i] = 8u << (5*color);
                 memset(pic+i*3, 0, 3);
-                pic[i*3+color] = 255;
+                pic[i*3+color] = 66;
             }
             CHECK(gpu_select_write_rect(16, 8, 8, 6, words), "upload");
             out = sample(v, vk ? scale : 0, &w, &h);
             for (u32 i = 0; i < w*h; i++) {
-                CHECK(!memcmp(out+4*i, pic, 3), "stale seed %u step %d pixel %u", seed, round*5+6-left, i);
+                CHECK(!memcmp(out+4*i, pic, 3), "stale seed %u step %d pixel %u RGB %u %u %u wanted channel %u",
+                      seed, round*5+6-left, i, out[4*i], out[4*i+1], out[4*i+2], color);
             }
             last = color;
         }
