@@ -1,4 +1,5 @@
 """The judge of tools/pc/crosshair_join.py on logs made up here: what it must accept, and each fault it must refuse. Needs neither the game nor the disc."""
+from concurrent.futures import ThreadPoolExecutor
 import math
 from pathlib import Path
 import sys
@@ -166,6 +167,30 @@ def test_a_case_that_did_not_get_there_is_no_pass():
     pics = judged()
     assert not join.bare(join.acts(0xB))(pics) and not join.after(pics, join.acts(0xB)) and not join.shown(join.acts(0xE))(pics)
     assert not join.moved_places(pics)
+
+
+def test_what_came_before_the_first_crosshair_is_not_gone_through():
+    """The load at the start of every run is not the load the case is about; a later one with a crosshair on both sides is."""
+    load = lambda p: p["main"] in (1, 2)                                                # noqa: E731
+    rows = lambda *bars: [dict(bars=b, main=m) for b, m in bars]                        # noqa: E731
+    assert not join.after(rows((0, 1), (4, 3), (4, 3)), load)
+    assert not join.after(rows((0, 1), (4, 3), (0, 1), (0, 3)), load)
+    assert join.after(rows((0, 1), (4, 3), (0, 1), (4, 3)), load)
+
+
+def test_a_cut_route_is_never_seen_half_written():
+    """The runs of a case start together and write the same file: a reader finds it whole every time."""
+    args = join.route("death", 1395)
+    whole = Path(args[1]).read_text()
+    assert whole.startswith("pass:235 START,6\n") and max(int(x[5:].split()[0]) for x in whole.splitlines()) < 1395
+    with ThreadPoolExecutor(5) as pool:
+        writers = [pool.submit(lambda: [join.route("death", 1395) for _ in range(200)]) for _ in range(4)]
+        reads = 0
+        while not all(w.done() for w in writers) or reads < 200:
+            assert Path(args[1]).read_text() == whole
+            reads += 1
+        for w in writers:
+            w.result()
 
 
 @pytest.mark.parametrize("body, what", [("exit 7", "exit 7"), ("kill -9 $$", "exit -9"), ("exit 0", None)])

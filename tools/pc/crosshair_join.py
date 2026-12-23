@@ -20,6 +20,7 @@ from pathlib import Path
 import random
 import subprocess
 import sys
+import threading
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tests"))
@@ -162,9 +163,9 @@ def drawn(p):
 
 def after(pics, test):
     """The crosshair was on a picture, then came the situation, then it was on one again."""
-    first = next((i for i, p in enumerate(pics) if test(p)), None)
-    last = max((i for i, p in enumerate(pics) if test(p)), default=None)
-    return first is not None and any(map(drawn, pics[:first])) and any(map(drawn, pics[last:]))
+    first = next((i for i, p in enumerate(pics) if drawn(p)), len(pics))
+    last = max((i for i, p in enumerate(pics) if i > first and test(p)), default=None)
+    return last is not None and any(map(drawn, pics[last:]))
 
 
 def acts(*which):
@@ -221,7 +222,9 @@ def route(name, cut=None):
         return ["--press-file", str(path)]
     short = ROOT / f"build/pc/join/{name}-{cut}.press"
     short.parent.mkdir(parents=True, exist_ok=True)
-    short.write_text("\n".join(x for x in path.read_text().splitlines() if x.startswith("pass:") and int(x[5:].split()[0]) < cut) + "\n")
+    part = short.with_suffix(f".{threading.get_ident()}")       # the case's runs start together: none may read the file half written
+    part.write_text("\n".join(x for x in path.read_text().splitlines() if x.startswith("pass:") and int(x[5:].split()[0]) < cut) + "\n")
+    part.replace(short)
     return ["--press-file", str(short)]
 
 

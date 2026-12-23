@@ -18,7 +18,7 @@ extern u32 Hud_drawn_gauges[];
 extern u8 Frame_skip_put_env;
 
 static FILE *live_log;
-static int pad_read, mouse_now, mouse_next, focus = 1;
+static int pad_read, mouse_now, moved, stick_x, stick_y, focus = 1;
 static struct {
     int bars, cx, cy, spread;
 } seen;
@@ -65,8 +65,14 @@ static void before_pass(void) {
     pad_read = 0;
 }
 
+/* What looked last, by the rule of docs/pc-port.md: the mouse when it moved since the last pass, else the right stick when it is held past the dead
+ * zone of 8000. In a menu, without the focus and in scheme 1.0 neither looks. */
 static void after_pass(void) {
-    mouse_now = mouse_next;
+    if (owner != PC_INPUT_MENU && focus && pc_option(PC_OPT_SCHEME)) {
+        if (moved) mouse_now = 1;
+        else if (stick_x * stick_x + stick_y * stick_y > 8000 * 8000) mouse_now = 0;
+    }
+    moved = 0;
 }
 
 void *__real_PutDrawEnv(void *env);
@@ -139,7 +145,7 @@ static int extra(const char *word, int first) {
         if (pc_option_set(PC_OPT_SCHEME, n) != 0) exit(8);
         pc_option_moment(PC_OPTION_ON_CLOSE); /* as the Options screen does when it closes */
         if (pc_option(PC_OPT_SCHEME) != n) exit(8);
-        mouse_now = mouse_next = 0;
+        mouse_now = moved = 0;
         return 1;
     }
     if (sscanf(word, "*focus:%d", &n) == 1) {
@@ -153,9 +159,12 @@ static int extra(const char *word, int first) {
         PLW_U8(0x16B) |= 2;
         return 1;
     }
-    /* seen, not taken: which of the two looked last */
-    if (sscanf(word, "*look:%d,%d", &x, &y) == 2 && (x || y) && owner != PC_INPUT_MENU && focus && pc_option(PC_OPT_SCHEME)) mouse_next = 1;
-    if (sscanf(word, "*stick:%d,%d", &x, &y) == 2 && (x || y) && focus && pc_option(PC_OPT_SCHEME)) mouse_next = 0;
+    /* seen, not taken: the next pass looks with them */
+    if (sscanf(word, "*look:%d,%d", &x, &y) == 2 && (x || y)) moved = 1;
+    if (sscanf(word, "*stick:%d,%d", &x, &y) == 2) {
+        stick_x = x;
+        stick_y = y;
+    }
     return 0;
 }
 
