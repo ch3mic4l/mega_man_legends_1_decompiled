@@ -9,14 +9,18 @@
  * What a cell shows is read from its text alone, never from the model's table.
  *
  *     pc_bindings random SEED STEPS | cases | load | names | twin SEED PASSES [start] | one-change |
- *     scheme | press FILE... | edits SEED FILE...
+ *     scheme | ok | defaults | walk SEED | compare SEED CASES | press FILE... | edits SEED FILE...
  *
  * `press` tells for each settings file which inputs press each button, by pressing them all; the caller compares that with the launcher's
  * window. `edits` changes each file in the launcher's way and in the page's, in turns, and checks what each leaves in the file.
  *
+ * `ok`, `defaults` and `walk` are parts of `scheme` by themselves. `compare` loads random settings, makes ONE edit in each and prints both
+ * tables and the answer: the caller runs it with two versions of bindings.c.
+ *
  * The settings file is the player's (pc_user_paths). Prints one line per failure; exit 0 / 1 (a check failed) / 2 (no SDL). */
 #include "bindings.h"
 #include "../src/pc/features/input/input_sdl.h"
+#include "../src/pc/features/overlay/overlay.h"
 #include "pad.h"
 #include "pad_sdl.h"
 #include "user_config.h"
@@ -248,6 +252,11 @@ static int row_named(const char *name) {
     exit(1);
 }
 
+/* 2.0's right click is L2 and R2 as long as no line gives either another input. A line "right" for L2, from the other scheme, is its default. */
+static int right_click_is_both(void) {
+    return pc_option(PC_OPT_SCHEME) && !config.mouse[9][0] && (!config.mouse[8][0] || !strcmp(config.mouse[8], "right"));
+}
+
 /* confirm and back are at hand without a gamepad; no input is in two rows that may not share */
 static void check_rules(const Page *page, const char *when) {
     static const char *const kept[] = {"triangle", "up", "down"};
@@ -263,9 +272,8 @@ static void check_rules(const Page *page, const char *when) {
     for (column = 0; column < PC_BIND_COLUMNS; column++) {
         for (a = 0; a < pc_bindings_rows(); a++) {
             for (b = 0; b < a; b++) {
-                if (column == PC_BIND_MOUSE && pc_option(PC_OPT_SCHEME) && a == row_named("r2") && b == row_named("l2") &&
-                    !strcmp(page->text[a][column], "Right button") && !strcmp(page->text[b][column], "Right button") &&
-                    !config.mouse[9][0] && !config.mouse[8][0]) continue;
+                if (column == PC_BIND_MOUSE && right_click_is_both() && a == row_named("r2") && b == row_named("l2") &&
+                    !strcmp(page->text[a][column], "Right button") && !strcmp(page->text[b][column], "Right button")) continue;
                 if (a == ok && (column == PC_BIND_MOUSE || b == cross)) continue;
                 CHECK(!page->text[a][column][0] || strcmp(page->text[a][column], page->text[b][column]) != 0, "%s: %s twice", when,
                       page->text[a][column]);
@@ -1017,12 +1025,743 @@ static void scheme_pass(const char *when) {
     frame();
 }
 
+/* Independent display order. OK can own inputs or follow Cross. */
+static const char *const buttons[] = {
+    "Up", "Down", "Left", "Right", "Cross", "Circle", "Square", "Triangle",
+    "L1", "R1", "L2", "R2", "Start", "Select", "L3", "R3", "OK"
+};
+
+enum { BIND, SWAP, CLEAR, RESET, ALL, SWITCH };
+enum { UP = 0, DOWN = 1, CROSS = 4, SQUARE = 6, TRIANGLE = 7, L2 = 10, R2 = 11, START = 12, OK = 16, LINES = 17 };    /* places in buttons[] */
+
+/* What an edit must come to, worked out from the page's texts and the rules in bindings.h, with nothing from bindings.c: the defaults are
+ * written out here. A cell of its own has one input or none; one at its default has what the table below says. */
+typedef struct {
+    char own[LINES][PC_BIND_COLUMNS], input[LINES][PC_BIND_COLUMNS][48];
+    int modern;
+} Expected;
+
+static const char *usual(int modern, int row, int col, int n) {
+    static const char *const keys[2][LINES] = {
+        {"Up", "Down", "Left", "Right", "Z", "X", "A", "S", "Q", "W", "1", "2", "Return", "Right Shift", "", "", ""},
+        {"W", "S", "A", "D", "Space", "Left Shift", "F", "E", "3", "4", "Q", "2", "Return", "Right Shift", "", "", ""}};
+    static const char *const pad[LINES] = {"Up", "Down", "Left", "Right", "×", "○", "□", "△", "L1", "R1", "L2", "R2", "Start", "Select", "L3", "R3", ""};
+
+    if (n == 1) return row == START && col == PC_BIND_KEYBOARD ? "Keypad Enter" : "";
+    if (n > 1) return "";
+    if (col == PC_BIND_KEYBOARD) return keys[modern][row];
+    if (col == PC_BIND_GAMEPAD) return pad[row];
+    return row == OK || (modern && row == SQUARE) ? "Left button" : modern && row == L2 ? "Right button" : "";
+}
+
+/* R2 has the right click with L2, as long as both are at their defaults. */
+static int with_l2(const Expected *t) {
+    return t->modern && !t->own[R2][PC_BIND_MOUSE] && !t->own[L2][PC_BIND_MOUSE];
+}
+
+/* The n-th input of a cell; for OK only its own, not Cross's. */
+static const char *input_of(const Expected *t, int row, int col, int n) {
+    if (t->own[row][col]) return n ? "" : t->input[row][col];
+    if (row == R2 && col == PC_BIND_MOUSE) return with_l2(t) && !n ? "Right button" : "";
+    return usual(t->modern, row, col, n);
+}
+
+static int in_cell(const Expected *t, int row, int col, const char *input) {
+    return *input && (!strcmp(input_of(t, row, col, 0), input) || !strcmp(input_of(t, row, col, 1), input));
+}
+
+static int owner(const Expected *t, int row, int col, const char *input) {
+    for (int r = 0; r < LINES; r++) {
+        int shared = (row == OK && (col == PC_BIND_MOUSE || r == CROSS)) || (r == OK && (col == PC_BIND_MOUSE || row == CROSS));
+        if (r != row && !shared && in_cell(t, r, col, input)) return r;
+    }
+    return -1;
+}
+
+static void own(Expected *t, int row, int col, const char *input) {
+    char copy[48];
+
+    snprintf(copy, sizeof(copy), "%s", input);
+    t->own[row][col] = 1;
+    strcpy(t->input[row][col], copy);
+}
+
+static void settle(Expected *t) {
+    for (int col = 0; col < PC_BIND_COLUMNS; col++) {
+        for (int row = 0; row < OK; row++) {
+            if (row == R2 && col == PC_BIND_MOUSE && t->modern) continue;
+            if (t->own[row][col] && !strcmp(t->input[row][col], usual(t->modern, row, col, 0)) && !*usual(t->modern, row, col, 1)) t->own[row][col] = 0;
+        }
+        if (col != PC_BIND_MOUSE && t->own[OK][col] && in_cell(t, CROSS, col, t->input[OK][col])) t->own[OK][col] = 0;
+    }
+}
+
+static void from_page(Expected *t, const Shown *page, int modern) {
+    memset(t, 0, sizeof(*t));
+    t->modern = modern;
+    for (int row = 0; row < LINES; row++) {
+        for (int col = 0; col < PC_BIND_COLUMNS; col++) {
+            if (!page->is_default[row][col]) own(t, row, col, page->page.text[row][col]);
+        }
+    }
+}
+
+static void to_page(const Expected *t, Shown *page) {
+    memset(page, 0, sizeof(*page));
+    for (int row = 0; row < LINES; row++) {
+        for (int col = 0; col < PC_BIND_COLUMNS; col++) {
+            char *text = page->page.text[row][col];
+            int from = row == OK && col != PC_BIND_MOUSE && !t->own[row][col] ? CROSS : row;
+            const char *second = input_of(t, from, col, 1);
+
+            page->is_default[row][col] = !t->own[row][col];
+            if (row == OK && col == PC_BIND_MOUSE && !t->own[row][col] && strcmp(input_of(t, CROSS, col, 0), "Left button")) second = input_of(t, CROSS, col, 0);
+            strcpy(text, input_of(t, from, col, 0));
+            if (*second) {
+                strcat(text, ", ");
+                strcat(text, second);
+            }
+        }
+    }
+}
+
+static void expect_edit(Expected *t, int op, int row, int col, const char *input) {
+    Expected was = *t;
+    char had[48];
+    int other, half = col == PC_BIND_MOUSE && row == R2 && t->modern;
+
+    snprintf(had, sizeof(had), "%s", input_of(t, row, col, 0));
+    if (op == CLEAR) {
+        own(t, row, col, "");
+        settle(t);
+        return;
+    }
+    if (op == RESET) input = usual(t->modern, row, col, 0);
+    if (col == PC_BIND_MOUSE && with_l2(t) && (row == L2 || row == R2)) {
+        if (op == RESET || !strcmp(input, had)) return;
+        if (row == R2) had[0] = 0;
+    }
+    if (half && op != RESET && t->own[R2][col] && !t->own[L2][col] && !strcmp(input, "Right button")) op = RESET, input = "";
+    other = owner(t, row, col, input);
+    own(t, row, col, input);
+    if (other >= 0) {
+        for (int n = 0; n < 2 && !*had; n++) {
+            if (strcmp(input_of(&was, other, col, n), input)) snprintf(had, sizeof(had), "%s", input_of(&was, other, col, n));
+        }
+        own(t, other, col, had);
+    }
+    if (op == RESET) {
+        t->own[row][col] = 0;
+        for (int n = 0; n < 2; n++) {
+            if (owner(t, row, col, usual(t->modern, row, col, n)) >= 0) own(t, row, col, input);
+        }
+    }
+    settle(t);
+}
+
+enum { BY_HAND = 1, BY_PAD = 2 };
+
+/* The groups of a row that have an input. `after`: an OK that follows Cross has Cross's; before an edit it has nothing of its own to lose. */
+static int groups_of(const Expected *t, int row, int after) {
+    int cross = after && row == OK;
+
+    return (*input_of(t, row, PC_BIND_KEYBOARD, 0) || *input_of(t, row, PC_BIND_MOUSE, 0) ||
+            (cross && !t->own[row][PC_BIND_KEYBOARD] && *input_of(t, CROSS, PC_BIND_KEYBOARD, 0)) ? BY_HAND : 0) |
+           (*input_of(t, row, PC_BIND_GAMEPAD, 0) || (cross && !t->own[row][PC_BIND_GAMEPAD] && *input_of(t, CROSS, PC_BIND_GAMEPAD, 0)) ? BY_PAD : 0);
+}
+
+/* The sentence that refuses the edit from `was` to `next`; "" when it is allowed. */
+static const char *expected_refusal(const Expected *was, const Expected *next, int op, int row, int col) {
+    static char said[96];
+
+    for (int r = 0; r < LINES; r++) {
+        int gone = groups_of(was, r, 0) & ~groups_of(next, r, 1);
+        const char *mouse = input_of(next, r, PC_BIND_MOUSE, 0);
+
+        if (op == CLEAR && r == row) gone &= ~(col == PC_BIND_GAMEPAD ? BY_PAD : BY_HAND);
+        if (gone && r != row) snprintf(said, sizeof(said), "Used by %s, which has no other. Change %s first.", buttons[r], buttons[r]);
+        else if (gone && r == R2 && was->modern && col == PC_BIND_MOUSE) strcpy(said, "Reset L2 first to give R2 the right button.");
+        else if (gone) snprintf(said, sizeof(said), "Give %s another %s first.", buttons[r], gone == BY_PAD ? "gamepad button" : "key or mouse button");
+        if (gone) return said;
+        if (r != UP && r != DOWN && r != CROSS && r != TRIANGLE) continue;
+        if (*input_of(next, r, PC_BIND_KEYBOARD, 0) || (*mouse && (r == CROSS || !in_cell(next, OK, PC_BIND_MOUSE, mouse)))) continue;
+        snprintf(said, sizeof(said), "%s must keep a key or mouse button of its own.", buttons[r]);
+        return said;
+    }
+    return "";
+}
+
+/* The launcher has the settings file's scheme, not the game's. */
+static void open_launcher(int modern) {
+    config.options[PC_OPT_SCHEME] = modern;
+    pc_bindings_open(&config);
+}
+
+static int button_of(int row) {
+    int button = 0;
+
+    while (pc_bindings_bit(row) != 1u << button) button++;
+    return button;
+}
+
+static void empty_defaults(int modern) {
+    static Shown before, after;
+    static PcUserConfig saved;
+    int cases = 0;
+
+    select_scheme(modern);
+    for (int row = 0; row < 16; row++) {
+        for (int col = 0; col < 2; col++) {
+            /* L3 and R3 have no key. Only 2.0 has mouse defaults. */
+            if (!col && row < 14) continue;
+            if (col && modern && (row == 6 || row == 10 || row == 11)) continue;
+            pc_bindings_reset_all();
+            bind(buttons[row], col, col ? SDL_BUTTON_MIDDLE : SDL_SCANCODE_K);
+            if (col) pc_bindings_clear(row, PC_BIND_KEYBOARD);
+            read_shown(&before);
+            saved = config;
+            int rc = pc_bindings_reset(row, col);
+            read_shown(&after);
+            CHECK(before.page.text[row][col][0] && !before.page.text[row][!col][0] &&
+                  rc == -1 && *pc_bindings_message() && !memcmp(&before, &after, sizeof(before)) &&
+                  !memcmp(&saved, &config, sizeof(saved)), "empty reset scheme %d %s col %d", modern, buttons[row], col);
+            cases++;
+        }
+    }
+    /* OK's default on the keyboard and the gamepad is Cross's input: empty when Cross has none there. */
+    for (int col = 0; col < PC_BIND_COLUMNS; col += 2) {
+        for (int empty = 0; empty <= 1; empty++) {
+            pc_bindings_reset_all();
+            if (!col) {
+                CHECK(!pc_bindings_clear(OK, PC_BIND_MOUSE), "clear OK mouse");
+                bind("cross", PC_BIND_MOUSE, SDL_BUTTON_X1);
+            }
+            bind("ok", col, col ? SDL_GAMEPAD_BUTTON_GUIDE + 1 : SDL_SCANCODE_K);
+            if (empty) CHECK(!pc_bindings_clear(CROSS, col), "clear Cross col %d", col);
+            read_shown(&before);
+            saved = config;
+            int rc = pc_bindings_reset(OK, col);
+            read_shown(&after);
+            if (empty)
+                CHECK(rc == -1 && !strcmp(pc_bindings_message(), col ? "Give OK another gamepad button first." : "Give OK another key or mouse button first.") &&
+                      !memcmp(&before, &after, sizeof(before)) && !memcmp(&saved, &config, sizeof(saved)),
+                      "empty reset scheme %d OK col %d: %s", modern, col, pc_bindings_message());
+            else
+                CHECK(rc == 0 && after.is_default[OK][col] && !strcmp(after.page.text[OK][col], usual(modern, CROSS, col, 0)),
+                      "reset to Cross scheme %d OK col %d: %s", modern, col, pc_bindings_message());
+            cases++;
+        }
+    }
+    pc_bindings_reset_all();
+    printf("empty defaults scheme %d cases %d\n", modern, cases);
+}
+
+/* What random edits reach too seldom: in each group, OK goes back to a Cross that has an input there, and to one that has none.
+ * The walk makes these edits now and then, as steps like the others. */
+typedef struct { int op, row, col, input; } Planned;
+enum { PLANS = 4, PLANNED = 6, EVERY = 150 };
+#define RANDOM {-1, 0, 0, 0}
+#define PLAN_PAD {BIND, OK, PC_BIND_GAMEPAD, SDL_GAMEPAD_BUTTON_GUIDE + 1}
+#define PLAN_KEY {BIND, OK, PC_BIND_KEYBOARD, SDL_SCANCODE_K}, {CLEAR, OK, PC_BIND_MOUSE, 0}
+static const Planned plans[PLANS][PLANNED] = {
+    {{ALL, 0, 0, 0}, PLAN_PAD, {RESET, OK, PC_BIND_GAMEPAD, 0}, RANDOM, RANDOM, RANDOM},
+    {{ALL, 0, 0, 0}, PLAN_PAD, {CLEAR, CROSS, PC_BIND_GAMEPAD, 0}, {RESET, OK, PC_BIND_GAMEPAD, 0}, RANDOM, RANDOM},
+    {{ALL, 0, 0, 0}, PLAN_KEY, {RESET, OK, PC_BIND_KEYBOARD, 0}, RANDOM, RANDOM},
+    {{ALL, 0, 0, 0}, {BIND, CROSS, PC_BIND_MOUSE, SDL_BUTTON_X1}, PLAN_KEY, {CLEAR, CROSS, PC_BIND_KEYBOARD, 0}, {RESET, OK, PC_BIND_KEYBOARD, 0}},
+};
+
+/* Model the two groups of usable inputs from visible text. Only a clear
+ * releases its group, reset all requests even empty defaults, and a scheme
+ * change must announce any lost group. Each reload is a no-op twin. */
+static void column_walk(uint32_t seed, int modern) {
+    static Shown old, now, reload;
+    static PcUserConfig saved;
+    static Expected was, next, shown;
+    static Shown want;
+    int edits[3] = {0}, count = 0, actions[6] = {0}, ok_edits = 0, back_to_cross[2] = {0}, no_cross[2] = {0}, refusals_seen = 0;
+
+    rng = seed;
+    select_scheme(modern);
+    CHECK(!pc_bindings_clear(row_named("r2"), PC_BIND_KEYBOARD), "clear R2 key");
+    for (int step = 1; count < 1500 && step <= 15000 && !failures; step++) {
+        int pick = (int)rnd(4), row = pick == 0 ? OK : pick == 1 ? CROSS : (int)rnd(SDL_arraysize(buttons));    /* the two that share, often */
+        PcBindColumn col = (PcBindColumn)rnd(3);
+        int input = col == PC_BIND_KEYBOARD ? SDL_SCANCODE_A + (int)rnd(26) :
+                    col == PC_BIND_MOUSE ? 1 + (int)rnd(5) : 1 + (int)rnd(15);
+        int roll = (int)rnd(24), refused = 0;
+        int op = roll == 0 ? ALL : roll < 3 ? SWITCH : roll < 7 ? CLEAR : roll < 12 ? RESET : BIND;
+        const Planned *plan = step % EVERY < PLANNED && step >= EVERY ? &plans[step / EVERY % PLANS][step % EVERY] : NULL;
+        char when[100];
+
+        if (plan && plan->op >= 0) op = plan->op, row = plan->row, col = plan->col, input = plan->input;
+
+        snprintf(when, sizeof(when), "walk %u step %d op %d row %d col %d input %d", seed, step, op, row, col, input);
+        read_shown(&old);
+        saved = config;
+        from_page(&was, &old, modern);
+        next = was;
+        const char *refusal = "";
+        if (op != ALL && op != SWITCH) {
+            expect_edit(&next, op, row, col, text_of(col, input));
+            refusal = expected_refusal(&was, &next, op, row, col);
+        }
+        to_page(&next, &want);
+        switch (op) {
+        case ALL: pc_bindings_reset_all(); break;
+        case SWITCH: modern = !modern; select_scheme(modern); break;
+        case RESET: refused = pc_bindings_reset(row, col); break;
+        case CLEAR: refused = pc_bindings_clear(row, col); break;
+        default: bind(buttons[row], col, input); break;
+        }
+        int asked = pc_bindings_pass() == PC_BINDINGS_CONFLICT;
+        if (op == BIND && !asked && *pc_bindings_message()) refused = -1;
+        if (asked) {
+            pc_bindings_answer(1);
+            if (op == BIND) op = SWAP;
+        }
+        read_shown(&now);
+        if (refused)
+            CHECK(*pc_bindings_message() && !memcmp(&old, &now, sizeof(old)) && !memcmp(&saved, &config, sizeof(saved)),
+                  "%s: refusal changed bindings or was silent", when);
+        for (int i = 0; i < (int)SDL_arraysize(buttons); i++) {
+            int ok = i == 16;
+            if (op == ALL) {
+                CHECK(now.is_default[i][0] && now.is_default[i][1] && now.is_default[i][2] &&
+                      !!now.page.text[i][0][0] == (i < 14 || ok) && now.page.text[i][2][0] &&
+                      !!now.page.text[i][1][0] == (ok || (modern && (i == 6 || i == 10 || i == 11))),
+                      "%s: wrong page default row %d", when, i);
+                continue;
+            }
+            int clear = op == CLEAR && !refused && i == row;
+            int told = op == SWITCH && *pc_bindings_message();
+            /* Only OK's default key and pad display another row's input: nothing of its own to lose. */
+            int old_key = old.page.text[i][0][0] && !(ok && old.is_default[i][0]);
+            /* After an edit Cross's input is OK's too. */
+            int new_key = now.page.text[i][0][0];
+            int old_pad = old.page.text[i][2][0] && !(ok && old.is_default[i][2]);
+            int new_pad = now.page.text[i][2][0];
+            CHECK(told || (clear && col != 2) || !(old_key || old.page.text[i][1][0]) ||
+                  new_key || now.page.text[i][1][0], "%s: lost last key or mouse on row %d", when, i);
+            CHECK(told || (clear && col == 2) || !old_pad || new_pad,
+                  "%s: lost pad on row %d", when, i);
+        }
+        if (op == SWITCH) {
+            int gone = 0;
+            from_page(&shown, &now, modern);
+            for (int i = 0; i < LINES; i++) gone |= groups_of(&was, i, 0) & ~groups_of(&shown, i, 1);
+            CHECK(!gone == !*pc_bindings_message(), "%s: groups lost %d, told \"%s\"", when, gone, pc_bindings_message());
+        } else if (op != ALL) {
+            CHECK(!refused == !*refusal && (!refused || !strcmp(refusal, pc_bindings_message())), "%s: the rule says \"%s\", the page \"%s\"", when,
+                  refusal, refused ? pc_bindings_message() : "");
+            CHECK(refused || !memcmp(&want, &now, sizeof(now)), "%s: another table than the edit asks for", when);
+            refusals_seen += refused != 0;
+            int group = col == PC_BIND_GAMEPAD ? BY_PAD : BY_HAND;
+            if (groups_of(&was, OK, 0) & group & ~groups_of(&next, OK, 0) && op != CLEAR && !next.own[OK][col]) {
+                if (refused) no_cross[col == PC_BIND_GAMEPAD]++;
+                else back_to_cross[col == PC_BIND_GAMEPAD]++;
+            }
+        }
+        check_rules(&now.page, when);
+        pc_bindings_refresh();
+        frame();
+        read_shown(&reload);
+        CHECK(!memcmp(&now, &reload, sizeof(now)), "%s: changed on reload", when);
+        if (memcmp(&old, &now, sizeof(old))) {
+            actions[op]++;
+            if (op != ALL && op != SWITCH) edits[col]++;
+            if (op != ALL && op != SWITCH && row == 16) ok_edits++;
+            count++;
+        }
+    }
+    /* a walk stops at its first failure: only one that ran to its end can say what never came up */
+    if (failures) return;
+    CHECK(count == 1500 && back_to_cross[0] && back_to_cross[1] && no_cross[0] && no_cross[1] && refusals_seen && ok_edits &&
+          edits[0] && edits[1] && edits[2] && actions[BIND] && actions[SWAP] && actions[CLEAR] && actions[RESET] && actions[ALL] && actions[SWITCH], "walk %u incomplete", seed);
+    printf("walk %u refused %d, OK back to Cross %d and %d, to an empty Cross %d and %d (key or mouse, gamepad)\n", seed, refusals_seen, back_to_cross[0],
+           back_to_cross[1], no_cross[0], no_cross[1]);
+    printf("walk %u keyboard %d mouse %d gamepad %d bind %d swap %d clear %d reset %d all %d switch %d\n",
+           seed, edits[0], edits[1], edits[2], actions[BIND], actions[SWAP], actions[CLEAR], actions[RESET], actions[ALL], actions[SWITCH]);
+}
+
+static void key_mask(SDL_Scancode key, u16 expected, int modern, int layout) {
+    pc_input_set_screen(PC_INPUT_PLAY);
+    pc_input_layout(layout);
+    push_key(key, 1, 0);
+    frame();
+    CHECK(mask == expected, "movement scheme %d layout %d key %d got %04x expected %04x", modern, layout, key, mask, expected);
+    push_key(key, 0, 0);
+    frame();
+    pc_input_set_screen(PC_INPUT_MENU);
+    pc_input_layout(layout);
+}
+
+/* --- OK and Cross --- */
+
+static void ok_fresh(const PcUserConfig *first, int modern) {
+    pc_bindings_cancel();
+    config = *first;
+    select_scheme(modern);
+    pc_bindings_reset_all();
+}
+
+/* OK has no input of its own in this column: it shows Cross's, and that input is both. The settings give the same again. */
+static void ok_follows(PcBindColumn col, int input, const char *when) {
+    static Shown before, after;
+    PcBindingCell cell;
+
+    pc_bindings_start(&config, paths.config);
+    pc_bindings_cell(OK, col, &cell);
+    CHECK(cell.follows && !strcmp(cell.text, text_of(col, input)) && !strcmp(cell.text, cell_text("cross", col)), "%s: OK shows \"%s\"", when, cell.text);
+    put(col, input, 1);
+    frame();
+    CHECK(mask == PC_PAD_CROSS && pc_input_ok_held(), "%s: held: mask %04x ok %d", when, mask, pc_input_ok_held());
+    put(col, input, 0);
+    frame();
+    read_shown(&before);
+    pc_bindings_refresh();
+    frame();
+    read_shown(&after);
+    CHECK(!memcmp(&before, &after, sizeof(before)) && !*pc_bindings_message(), "%s: changed on reload, says \"%s\"", when, pc_bindings_message());
+}
+
+/* The help window of the page is 264 x 24 of the game's pixels: two lines of 12, broken at spaces. A letter's step is 12 at most, its cell:
+ * a sentence that fits with that step for every letter fits in the game's font. */
+static void check_fits(const char *sentence) {
+    static PcOverlayFont font;
+    char part[96];
+    int lines = 0;
+
+    font.version = 1;
+    memset(font.advance, PC_OVERLAY_CELL, sizeof(font.advance));
+    memset(font.ink, PC_OVERLAY_CELL, sizeof(font.ink));
+    while (*sentence && lines < 9) {
+        size_t n = strlen(sentence);
+        for (;; n--) {
+            if (sentence[n] && sentence[n] != ' ') continue;
+            snprintf(part, sizeof(part), "%.*s", (int)n, sentence);
+            if (n == 0 || pc_overlay_text_width(&font, 12.0f, part) <= 264.0f) break;
+        }
+        CHECK(n > 0, "a word is wider than the help window: %s", sentence);
+        if (n == 0) return;
+        sentence += n + (sentence[n] == ' ');
+        lines++;
+    }
+    CHECK(lines <= 2, "%d lines in the help window", lines);
+}
+
+static void ok_and_cross(int modern) {
+    enum { GUIDE = SDL_GAMEPAD_BUTTON_GUIDE + 1, PAD_CROSS = SDL_GAMEPAD_BUTTON_SOUTH + 1 };
+    static Shown before, after;
+    static PcUserConfig first, saved;
+    const int cross_key = modern ? SDL_SCANCODE_SPACE : SDL_SCANCODE_Z;
+    char when[80];
+
+    first = config;
+#define WHEN(...) snprintf(when, sizeof(when), __VA_ARGS__)
+#define DONE(call) CHECK((call) == 0 && pc_bindings_pass() == PC_BINDINGS_IDLE && !*pc_bindings_message(), "%s refused: %s", when, pc_bindings_message())
+    /* 1. OK's gamepad button, reset */
+    WHEN("OK follows 1 scheme %d", modern);
+    ok_fresh(&first, modern);
+    bind("ok", PC_BIND_GAMEPAD, GUIDE);
+    SHOWS("ok", PC_BIND_GAMEPAD, "Guide");
+    DONE(pc_bindings_reset(OK, PC_BIND_GAMEPAD));
+    ok_follows(PC_BIND_GAMEPAD, PAD_CROSS, when);
+    /* 2. OK's key without its mouse button, reset; 3. the same, given Cross's key */
+    for (int give = 0; give <= 1; give++) {
+        WHEN("OK follows %d scheme %d", 2 + give, modern);
+        ok_fresh(&first, modern);
+        bind("ok", PC_BIND_KEYBOARD, SDL_SCANCODE_K);
+        CHECK(!pc_bindings_clear(OK, PC_BIND_MOUSE), "clear OK mouse");
+        if (give) bind("ok", PC_BIND_KEYBOARD, cross_key);
+        DONE(give ? 0 : pc_bindings_reset(OK, PC_BIND_KEYBOARD));
+        ok_follows(PC_BIND_KEYBOARD, cross_key, when);
+    }
+    /* 4. Cross takes OK's input; 5. Cross's default is OK's own, and Cross is reset. On the page and in the launcher, both groups. */
+    for (int pad = 0; pad <= 1; pad++) {
+        PcBindColumn col = pad ? PC_BIND_GAMEPAD : PC_BIND_KEYBOARD;
+        int input = pad ? GUIDE : SDL_SCANCODE_K, home = pad ? PAD_CROSS : cross_key;
+        for (int launcher = 0; launcher <= 1; launcher++) {
+            for (int reset = 0; reset <= 1; reset++) {
+                WHEN("OK follows %d scheme %d pad %d launcher %d", 4 + reset, modern, pad, launcher);
+                ok_fresh(&first, modern);
+                if (!pad) CHECK(!pc_bindings_clear(OK, PC_BIND_MOUSE), "clear OK mouse");
+                if (reset) bind("cross", col, input);
+                bind("ok", col, reset ? home : input);
+                CHECK((config.mouse_ok[0] == 0) == pad && *line_of(&config, OK, col), "%s: set-up", when);
+                if (launcher) {
+                    open_launcher(modern);
+                    SHOWS("circle", PC_BIND_KEYBOARD, modern ? "Left Shift" : "X");
+                }
+                if (launcher) DONE(reset ? pc_bindings_put_back(14, pad) : pc_bindings_take(14, pad, input));
+                else if (reset) DONE(pc_bindings_reset(CROSS, col));
+                else {
+                    bind("cross", col, input);
+                    DONE(0);
+                }
+                ok_follows(col, reset ? home : input, when);
+            }
+        }
+    }
+    /* 6. The other scheme gives Cross the key that is OK's own. */
+    WHEN("OK follows 6 scheme %d", modern);
+    ok_fresh(&first, !modern);
+    bind("ok", PC_BIND_KEYBOARD, cross_key);
+    if (pc_bindings_pass() == PC_BINDINGS_CONFLICT) pc_bindings_answer(1);
+    CHECK(!pc_bindings_clear(OK, PC_BIND_MOUSE), "clear OK mouse");
+    select_scheme(modern);
+    DONE(0);
+    ok_follows(PC_BIND_KEYBOARD, cross_key, when);
+    /* The nearest that stay refused: Cross has no input in the group, whatever it has in the others. */
+    for (int pad = 0; pad <= 1; pad++) {
+        PcBindColumn col = pad ? PC_BIND_GAMEPAD : PC_BIND_KEYBOARD;
+        WHEN("OK has nothing to follow scheme %d pad %d", modern, pad);
+        ok_fresh(&first, modern);
+        if (!pad) bind("cross", PC_BIND_MOUSE, SDL_BUTTON_X1);
+        bind("ok", col, pad ? GUIDE : SDL_SCANCODE_K);
+        if (!pad) CHECK(!pc_bindings_clear(OK, PC_BIND_MOUSE), "clear OK mouse");
+        CHECK(!pc_bindings_clear(CROSS, col), "clear Cross: %s", pc_bindings_message());
+        CHECK(*cell_text("cross", pad ? PC_BIND_KEYBOARD : PC_BIND_GAMEPAD), "%s: Cross has nothing elsewhere", when);
+        read_shown(&before);
+        saved = config;
+        int rc = pc_bindings_reset(OK, col);
+        read_shown(&after);
+        CHECK(rc == -1 && !strcmp(pc_bindings_message(), pad ? "Give OK another gamepad button first." : "Give OK another key or mouse button first.") &&
+              !memcmp(&before, &after, sizeof(before)) && !memcmp(&saved, &config, sizeof(saved)), "%s: rc %d %s", when, rc, pc_bindings_message());
+        if (pad) check_fits(pc_bindings_message());
+    }
+    /* Another row takes OK's last input: OK's cell is empty then, it does not follow Cross, who has one. */
+    for (int pad = 0; pad <= 1; pad++) {
+        ok_fresh(&first, modern);
+        PcBindColumn column = pad ? PC_BIND_GAMEPAD : PC_BIND_KEYBOARD;
+        int input = pad ? SDL_GAMEPAD_BUTTON_GUIDE + 1 : SDL_SCANCODE_K;
+        if (!pad) CHECK(!pc_bindings_clear(row_named("ok"), PC_BIND_MOUSE), "clear OK mouse");
+        bind("ok", column, input);
+        SHOWS("ok", column, pad ? "Guide" : "K");
+        if (pad) CHECK(!pc_bindings_clear(row_named("l1"), column), "clear L1 pad");
+        for (int launcher = 0; launcher <= 1; launcher++) {
+            if (launcher) open_launcher(modern);
+            read_shown(&before);
+            saved = config;
+            int result = 0;
+            if (launcher) result = pc_bindings_take(pad ? 10 : 1, pad, input); /* L1 or L3 bit index */
+            else bind(pad ? "l1" : "l3", column, input);
+            read_shown(&after);
+            CHECK((!launcher || result == -1) && pc_bindings_pass() == PC_BINDINGS_IDLE &&
+                  !strcmp(pc_bindings_message(), "Used by OK, which has no other. Change OK first.") &&
+                  !memcmp(&before, &after, sizeof(before)) && !memcmp(&saved, &config, sizeof(saved)),
+                  "OK refusal scheme %d pad %d launcher %d: %s", modern, pad, launcher, pc_bindings_message());
+            pc_bindings_cancel();
+        }
+        pc_bindings_start(&config, paths.config);
+    }
+#undef WHEN
+#undef DONE
+    config = first;
+    printf("OK and Cross scheme %d failures %d\n", modern, failures);
+}
+
+/* Random settings, one edit in each: both tables, and whether it was refused. The two that share and the rows without a key come often, and so
+ * does an input another row has. In every third case one row, OK mostly, has a single input in a group, and the edit is about that input. */
+static void print_shown(const Shown *shown) {
+    for (int row = 0; row < LINES; row++) {
+        for (int col = 0; col < PC_BIND_COLUMNS; col++) printf("%s%s|", shown->page.text[row][col], shown->is_default[row][col] ? "*" : "");
+    }
+}
+
+static int some_input(int col) {
+    return col == PC_BIND_KEYBOARD ? SDL_SCANCODE_A + (int)rnd(26) : col == PC_BIND_MOUSE ? 1 + (int)rnd(5) : 1 + (int)rnd(15);
+}
+
+static int some_row(void) {
+    static const int often[] = {OK, OK, OK, CROSS, CROSS, L2, R2, 14, 15};
+    return rnd(2) ? often[rnd(SDL_arraysize(often))] : (int)rnd(LINES);
+}
+
+static void compare(uint32_t seed, int cases) {
+    static const char *const ops[] = {"clear", "reset", "give", "take", "put_back"};
+    static PcUserConfig first;
+    static Shown shown;
+    char said[96];
+
+    first = config;
+    rng = seed;
+    for (int n = 0; n < cases; n++) {
+        int modern = (int)rnd(2), lines = 1 + (int)rnd(8), refused, swapped, rc = 0;
+        config = first;
+        for (int i = 0; i < lines; i++) {
+            int row = some_row(), col = (int)rnd(3), none = !rnd(3), input = some_input(col);
+            strcpy(line_of(&config, row, col), none ? "none" : pc_bind_name(col, input));
+        }
+        int op = (int)rnd(5), row = some_row(), col = (int)rnd(3), input = some_input(col), other = some_row(), use = (int)rnd(3) == 0;
+        if (rnd(3) == 0) {
+            other = rnd(3) ? OK : some_row();
+            col = (int)rnd(3);
+            strcpy(line_of(&config, other, col), pc_bind_name(col, some_input(col)));
+            if (col != PC_BIND_GAMEPAD) strcpy(line_of(&config, other, col == PC_BIND_MOUSE ? PC_BIND_KEYBOARD : PC_BIND_MOUSE), "none");
+            if (op == 1 || rnd(4) == 0) row = other;
+            use = 1;
+        }
+        if (op == 2 && rnd(16) == 0) {    /* R2 gets the right click it may have already; half the time L2 has nothing else */
+            modern = 1;
+            row = R2, col = PC_BIND_MOUSE, input = SDL_BUTTON_RIGHT, use = 0;
+            if (rnd(2)) strcpy(line_of(&config, L2, PC_BIND_KEYBOARD), "none");
+        }
+        if (op >= 3) {    /* the launcher shows the buttons only, and no mouse */
+            if (row == OK) row = CROSS;
+            if (col == PC_BIND_MOUSE) col = PC_BIND_GAMEPAD, input = some_input(col);
+        }
+        if (use) {
+            const char *line = line_of(&config, other, col);
+            int taken = *line ? pc_bind_input(col, line) : pc_bind_default(col, pc_bindings_bit(other), 0, modern);
+            if (taken > 0) input = taken;
+        }
+        select_scheme(modern);
+        pc_bindings_start(&config, paths.config);
+        if (op >= 3) open_launcher(modern);
+        read_shown(&shown);
+        printf("CASE\037%d\037%d\037%s\037%s\037%d\037%s\037", n, modern, ops[op], buttons[row], col, pc_bind_name(col, input));
+        print_shown(&shown);
+        if (op == 0) rc = pc_bindings_clear(row, col);
+        else if (op == 1) rc = pc_bindings_reset(row, col);
+        else if (op == 2) bind(buttons[row], col, input);
+        else if (op == 3) rc = pc_bindings_take(button_of(row), col == PC_BIND_GAMEPAD, input);
+        else rc = pc_bindings_put_back(button_of(row), col == PC_BIND_GAMEPAD);
+        snprintf(said, sizeof(said), "%s", pc_bindings_message());
+        swapped = pc_bindings_pass() == PC_BINDINGS_CONFLICT;
+        refused = op == 2 ? !swapped && *said : rc != 0;
+        if (swapped) pc_bindings_answer(1);
+        read_shown(&shown);
+        printf("\037%s\037%s\037", refused ? "refused" : "allowed", said);
+        print_shown(&shown);
+        printf("\n");
+        pc_bindings_cancel();
+    }
+    config = first;
+    pc_bindings_start(&config, paths.config);
+}
+
+/* L2 gets the right button in scheme 1.0; in 2.0 that is its default, and R2 has it too. The nearest settings are no such pair. */
+static void right_click(void) {
+    static const char *const lines[][2] = {{"middle", ""}, {"none", ""}, {"right", "right"}, {"", "right"}, {"", "middle"}, {"right", "none"}};
+    static PcUserConfig first;
+
+    first = config;
+    ok_fresh(&first, 0);
+    bind("l2", PC_BIND_MOUSE, SDL_BUTTON_RIGHT);
+    CHECK(!strcmp(config.mouse[8], "right") && !config.mouse[9][0] && !right_click_is_both(), "right click set-up: L2 \"%s\"", config.mouse[8]);
+    SHOWS("r2", PC_BIND_MOUSE, "");
+    select_scheme(1);
+    SHOWS("l2", PC_BIND_MOUSE, "Right button");
+    SHOWS("r2", PC_BIND_MOUSE, "Right button");
+    CHECK(right_click_is_both(), "right click: L2's line \"%s\" is not its default", config.mouse[8]);
+    put(PC_BIND_MOUSE, SDL_BUTTON_RIGHT, 1);
+    frame();
+    CHECK(mask == (PC_PAD_L2 | PC_PAD_R2), "right click after the other scheme: mask %04x", mask);
+    put(PC_BIND_MOUSE, SDL_BUTTON_RIGHT, 0);
+    frame();
+    for (int i = 0; i < (int)SDL_arraysize(lines); i++) {
+        strcpy(config.mouse[8], lines[i][0]);
+        strcpy(config.mouse[9], lines[i][1]);
+        CHECK(!right_click_is_both(), "right click: a pair with L2 \"%s\" R2 \"%s\"", lines[i][0], lines[i][1]);
+    }
+    config = first;
+    pc_bindings_start(&config, paths.config);
+}
+
 static void schemes(void) {
     static const char *const rows[] = {"ok", "ok", "ok", "l3", "r3", "r1"};
     static const char *const keys[] = {"Space", "E", "F", "E", "E", "E"};
     static Shown before, after;
     static PcUserConfig original, saved;
     original = config;
+    select_scheme(1);
+    saved = config;
+    bind("r2", PC_BIND_MOUSE, SDL_BUTTON_RIGHT);
+    CHECK(pc_bindings_pass() == PC_BINDINGS_IDLE && !*pc_bindings_message() && !memcmp(&saved, &config, sizeof(saved)),
+          "pair asked: %s", pc_bindings_message());
+    pc_bindings_cancel();
+    CHECK(!pc_bindings_clear(row_named("r2"), PC_BIND_KEYBOARD), "clear R2");
+    bind("triangle", PC_BIND_MOUSE, SDL_BUTTON_RIGHT);
+    SAYS("Used by R2, which has no other. Change R2 first.");
+    pc_bindings_cancel();
+    bind("l2", PC_BIND_MOUSE, SDL_BUTTON_MIDDLE);
+    SAYS("Used by R2, which has no other. Change R2 first.");
+    CHECK(pc_bindings_clear(row_named("l2"), PC_BIND_MOUSE) != 0, "cleared R2 indirectly");
+    pc_bindings_refresh();
+    SHOWS("r2", PC_BIND_MOUSE, "Right button");
+    SHOWS("l2", PC_BIND_MOUSE, "Right button");
+    put(PC_BIND_MOUSE, SDL_BUTTON_RIGHT, 1);
+    frame();
+    CHECK(mask == (PC_PAD_L2 | PC_PAD_R2), "paired mask %04x", mask);
+    put(PC_BIND_MOUSE, SDL_BUTTON_RIGHT, 0);
+    frame();
+    /* Review walk: clear R2's key, R2 to Middle, L2 to Side button 1,
+     * then reset R2's mouse. */
+    bind("r2", PC_BIND_MOUSE, SDL_BUTTON_MIDDLE);
+    SHOWS("r2", PC_BIND_MOUSE, "Middle button");
+    bind("l2", PC_BIND_MOUSE, SDL_BUTTON_X1);
+    SHOWS("l2", PC_BIND_MOUSE, "Side button 1");
+    read_shown(&before);
+    saved = config;
+    int rc = pc_bindings_reset(row_named("r2"), PC_BIND_MOUSE);
+    read_shown(&after);
+    CHECK(rc == -1 && pc_bindings_pass() == PC_BINDINGS_IDLE && !memcmp(&before, &after, sizeof(before)) &&
+          !memcmp(&config, &saved, sizeof(saved)), "R2 reset lost its last input or changed settings");
+    SAYS("Reset L2 first to give R2 the right button.");
+    bind("r2", PC_BIND_MOUSE, SDL_BUTTON_X1);
+    CHECK(pc_bindings_pass() == PC_BINDINGS_CONFLICT && !strcmp(pc_bindings_message(), "Already used by L2."),
+          "unexpected pair with custom L2 scheme %d", pc_option(PC_OPT_SCHEME));
+    pc_bindings_answer(0);
+    CHECK(!pc_bindings_reset(row_named("l2"), PC_BIND_MOUSE), "reset L2");
+    bind("r2", PC_BIND_MOUSE, SDL_BUTTON_RIGHT);
+    CHECK(pc_bindings_pass() == PC_BINDINGS_IDLE && !*pc_bindings_message() && !config.mouse[8][0] && !config.mouse[9][0],
+          "R2 rejoin asked or changed L2: %s", pc_bindings_message());
+    pc_bindings_cancel();
+    pc_bindings_refresh();
+    SHOWS("r2", PC_BIND_MOUSE, "Right button");
+    SHOWS("l2", PC_BIND_MOUSE, "Right button");
+    select_scheme(0);
+    CHECK(strstr(pc_bindings_message(), "R2 has no key or mouse button"), "silent scheme loss: %s", pc_bindings_message());
+    select_scheme(1);
+    SHOWS("r2", PC_BIND_MOUSE, "Right button");
+    printf("review reset and rejoin failures %d\n", failures);
+    config = original;
+    select_scheme(0);
+    bind("l2", PC_BIND_MOUSE, SDL_BUTTON_RIGHT);
+    bind("r2", PC_BIND_MOUSE, SDL_BUTTON_RIGHT);
+    CHECK(pc_bindings_pass() == PC_BINDINGS_CONFLICT && !strcmp(pc_bindings_message(), "Already used by L2."),
+          "unexpected pair with custom L2 scheme %d", pc_option(PC_OPT_SCHEME));
+    pc_bindings_answer(0);
+    for (int modern = 0; modern <= 1; modern++) {
+        /* Run the walk before the OK setup. It stops at the first failure,
+         * including a damaged default that the setup would also trip. */
+        config = original;
+        column_walk(7071 + modern, modern);
+        ok_and_cross(modern);
+        config = original;
+        empty_defaults(modern);
+        for (int layout = 1; layout <= 2; layout++) {
+            config = original;
+            strcpy(config.keyboard[12], "A");
+            select_scheme(modern);
+            key_mask(SDL_SCANCODE_A, PC_PAD_TRIANGLE, modern, layout);
+            key_mask(modern ? SDL_SCANCODE_E : SDL_SCANCODE_LEFT, modern && layout == 1 ? PC_PAD_L1 : PC_PAD_LEFT, modern, layout);
+            if (!modern) key_mask(SDL_SCANCODE_S, PC_PAD_SQUARE, modern, layout);
+            config = original;
+            select_scheme(modern);
+            bind("triangle", PC_BIND_KEYBOARD, modern ? SDL_SCANCODE_D : SDL_SCANCODE_RIGHT);
+            SAYS("Already used by Right.");
+            pc_bindings_answer(1);
+            pc_bindings_refresh();
+            frame();
+            key_mask(modern ? SDL_SCANCODE_E : SDL_SCANCODE_S, modern && layout == 1 ? PC_PAD_R1 : PC_PAD_RIGHT, modern, layout);
+            bind("right", PC_BIND_KEYBOARD, SDL_SCANCODE_K);
+            pc_bindings_refresh();
+            frame();
+            key_mask(SDL_SCANCODE_K, PC_PAD_RIGHT, modern, layout);
+            printf("movement scheme %d layout %d failures %d\n", modern, layout, failures);
+        }
+    }
     for (int i = 0; i < 6; i++) {
         config = original;
         strcpy(line_of(&config, row_named(rows[i]), PC_BIND_KEYBOARD), keys[i]);
@@ -1116,6 +1855,16 @@ int main(int argc, char **argv) {
     load();
     if (strcmp(mode, "scheme") == 0) {
         schemes();
+    } else if (strcmp(mode, "ok") == 0) {
+        for (i = 0; i <= 1; i++) ok_and_cross(i);
+        right_click();
+    } else if (strcmp(mode, "defaults") == 0) {
+        for (i = 0; i <= 1; i++) empty_defaults(i);
+    } else if (strcmp(mode, "walk") == 0) {
+        column_walk((uint32_t)atoi(argv[2]), !(atoi(argv[2]) & 1));
+    } else if (strcmp(mode, "compare") == 0) {
+        setvbuf(stdout, NULL, _IOFBF, 1 << 16);
+        compare((uint32_t)atoi(argv[2]), atoi(argv[3]));
     } else if (strcmp(mode, "random") == 0) {
         random_run((uint32_t)atoi(argv[2]), atoi(argv[3]));
     } else if (strcmp(mode, "cases") == 0) {

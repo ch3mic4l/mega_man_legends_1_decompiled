@@ -513,6 +513,10 @@ const char *pc_bind_refused(PcBindColumn column, int input) {
     return NULL;
 }
 
+int pc_bind_moved_key(u32 bit, const char *name) {
+    return pc_pad_sdl_moved_key(bit, name);
+}
+
 int pc_bind_apply(PcBindColumn column, u32 bit, const char *name) {
     if (column != PC_BIND_MOUSE) {
         return *name == 0 ? pc_pad_sdl_bind_default(column == PC_BIND_GAMEPAD, bit) : pc_pad_sdl_bind(column == PC_BIND_GAMEPAD, bit, name);
