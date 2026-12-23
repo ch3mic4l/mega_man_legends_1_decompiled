@@ -159,6 +159,9 @@ def test_distances_are_in_pixels_at_scale_and_a_still_camera_is_seen():
     stop = sc.STILL + 1
     stopped = moving + [(10 + p, 0, (0.0, 0.0), (50.0 + 1.5 * 9, 60.0)) for p in range(stop)] + [(10 + stop, 0, (0.0, 0.0), (90.0, 60.0))]
     assert sc.turned(stopped) == (10, 10 + stop, stop) and sc.turned(stopped[:-2])[2] == sc.STILL
+    # where the run lies, for the failure's line: after pass 9, to the move at the last pass; with no later move, to the end
+    assert sc.still_run(stopped) == (9, 10 + stop) and sc.still_run(stopped[:-1]) == (9, None) and sc.still_run(still) == (0, None)
+    assert sc.still_run(fourth)[0] == 0 and sc.still_run(moving[:1]) == (0, None) and sc.still_run([]) == (None, None)
 
 
 def test_the_shared_edges_of_a_pass_are_found_and_measured():

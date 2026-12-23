@@ -186,16 +186,34 @@ def turned(rows):
     more than MOVED pixels, the pairs of following passes, the longest run of pairs without a move). A camera that turns moves
     every corner on the screen; the game draws a new picture every 2 to 4 passes (the town: every fourth), so the count of
     moving passes says little and the longest still run is what is judged (STILL)."""
-    by_pass = defaultdict(list)
-    for p, _, _, want in rows:
-        by_pass[p].append(want)
-    means = [(sum(x for x, _ in v) / len(v), sum(y for _, y in v) / len(v)) for _, v in sorted(by_pass.items())]
-    moves = [math.hypot(a[0] - b[0], a[1] - b[1]) > MOVED for a, b in zip(means, means[1:])]
+    _, moves = pass_moves(rows)
     still = longest = 0
     for m in moves:
         still = 0 if m else still + 1
         longest = max(longest, still)
     return sum(moves), len(moves), longest
+
+
+def pass_moves(rows):
+    """(the traced passes in order, per pair of following ones whether the mean exact place moved by more than MOVED pixels)."""
+    by_pass = defaultdict(list)
+    for p, _, _, want in rows:
+        by_pass[p].append(want)
+    means = [(sum(x for x, _ in v) / len(v), sum(y for _, y in v) / len(v)) for _, v in sorted(by_pass.items())]
+    return sorted(by_pass), [math.hypot(a[0] - b[0], a[1] - b[1]) > MOVED for a, b in zip(means, means[1:])]
+
+
+def still_run(rows):
+    """Where the longest still run of turned() lies, for the reader of a failed turn: (the pass it follows, the pass of the
+    next move or None when the corners never moved again)."""
+    passes, moves = pass_moves(rows)
+    best, start = (0, 0), 0
+    for i, m in enumerate(moves + [True]):
+        if m:
+            best = max(best, (i - start, -start))
+            start = i + 1
+    length, first = best[0], -best[1]
+    return passes[first] if passes else None, passes[first + length + 1] if first + length < len(moves) else None
 
 
 def edges_of(poly):
@@ -467,8 +485,10 @@ def part_path(a, sp, program, out, label, moments, presses, card_opts, rng):
         n, largest, mean = distances(rows, a.scale)
         moved, of, still = turned(rows)
         if not moved or still > STILL:
+            after, until = still_run(rows)
             problems.append(f"{label} {mode}: the corners moved in {moved} of {of} passes and stood still for {still} following passes "
-                            f"(more than {STILL}): the camera did not turn")
+                            f"(more than {STILL}; after pass {after}, {'to the end of the turn' if until is None else f'moving again at pass {until}'}): "
+                            "the camera did not turn")
         ideal = sum(1 for p in polys[mode] if p["result"] == 0 for c in p["corners"] if c[2] == 0)
         report.append(f"path    {label} {'off (whole pixels drawn)' if mode == 'measure' else 'on'}: {n} corners of exact polygons over "
                       f"{of + 1} passes (moving in {moved}, the longest still run {still}), drawn place to exact place at {a.scale}x: largest {largest:.4f} px, mean {mean:.4f} px; "

@@ -304,7 +304,8 @@ static void case_option(void) {
 #ifdef MML_VK
 
 #define CELL 64u
-#define BLEND_X 460u       /* the BLEND triangle's whole-pixel left edge; the strip is the native column left of it */
+#define BLEND_X 500u       /* the BLEND triangle's whole-pixel right edge; the strip is the native column of that x, the first
+                            * column the whole-pixel triangle does not draw */
 #define BLEND_Y0 205u
 #define BLEND_Y1 231u
 #define MAX_SHAPES 24
@@ -547,21 +548,33 @@ static void case_draw(const char *mode, u32 scale) {
         (void)project(&w[3], 14.1, 66.3, 300.0, 200, 30, 190);
         ot(w, 4);
         GP0(0xE5000000u);
-        /* the cell (7, 3), BLEND: a recorded triangle whose left edge lies 0.45 of a pixel left of its whole-pixel corners
-         * (depth 400, H 200: the quotient is exactly 1/2; view x 20.1: the GTE's 10.0, the ideal 10.05, less the half), and
-         * then a blended strip over the native column left of those corners. The renderer blends over its copy of the picture,
-         * brought up to date only where something was drawn: the strip must find the exact triangle's pixels there. First a
-         * blended quad inside the triangle's box, so that the copy is up to date and only what follows is still to be copied. */
-        GP0(CMD(0x2A, WHITE), XY(470, 215), XY(474, 215), XY(470, 219), XY(474, 219));
+        /* the cell (7, 3), BLEND: a recorded triangle whose right edge lies 0.45 of a pixel right of its whole-pixel corners
+         * (depth 400, H 200: the quotient is exactly 1/2; view x 101.9: the GTE's 50, the ideal 50.95, less the half), and
+         * then a blended strip over the native column of those corners, which the whole-pixel triangle does not draw. A
+         * column k of the picture at scale is drawn when k < scale * the edge's place: the strip's first column
+         * (scale * BLEND_X) at every scale, its last (scale * BLEND_X + scale - 1) at none above 1. The renderer blends over
+         * its copy of the picture, brought up to date only where something was drawn (one rectangle): the strip must find the
+         * exact triangle's pixels there. First an opaque quad and a blended one over it inside the triangle's box: the
+         * blended one finds the opaque one's pixels still to be copied, so the copy is made here (counted) and only what
+         * follows is still to be copied. */
+        {
+            GpuVkStats before, after;
+
+            GP0(CMD(0x28, WHITE), XY(470, 215), XY(474, 215), XY(470, 219), XY(474, 219));
+            gpu_vk_stats(&before);
+            GP0(CMD(0x2A, WHITE), XY(470, 215), XY(474, 215), XY(470, 219), XY(474, 219));
+            gpu_vk_stats(&after);
+            CHECK(after.tex_syncs == before.tex_syncs + 1);
+        }
         w = flat[4];
         w[0] = CMD(0x20, WHITE);
-        blend[0] = project(&w[1], 20.1, 10.2, 400.0, 200, 450, 194);
-        blend[1] = project(&w[2], 20.1, 90.2, 400.0, 200, 450, 194);
-        blend[2] = project(&w[3], 100.3, 50.2, 400.0, 200, 450, 194);
+        blend[0] = project(&w[1], 101.9, 10.2, 400.0, 200, 450, 194);
+        blend[1] = project(&w[2], 101.9, 90.2, 400.0, 200, 450, 194);
+        blend[2] = project(&w[3], 20.1, 50.2, 400.0, 200, 450, 194);
         CHECK(blend[0].sx == BLEND_X && blend[1].sx == BLEND_X && blend[0].sy < (s32)BLEND_Y0 - 4 && blend[1].sy > (s32)BLEND_Y1 + 4);
-        CHECK(fabs(blend[0].x - (BLEND_X - 0.45)) < 0.001 && fabs(blend[1].x - (BLEND_X - 0.45)) < 0.001);
+        CHECK(fabs(blend[0].x - (BLEND_X + 0.45)) < 0.001 && fabs(blend[1].x - (BLEND_X + 0.45)) < 0.001);
         ot(w, 4);
-        GP0(CMD(0x2A, WHITE), XY(BLEND_X - 1, BLEND_Y0), XY(BLEND_X, BLEND_Y0), XY(BLEND_X - 1, BLEND_Y1), XY(BLEND_X, BLEND_Y1));
+        GP0(CMD(0x2A, WHITE), XY(BLEND_X, BLEND_Y0), XY(BLEND_X + 1, BLEND_Y0), XY(BLEND_X, BLEND_Y1), XY(BLEND_X + 1, BLEND_Y1));
     }
 
     rows = 256u * scale;
@@ -580,23 +593,23 @@ static void case_draw(const char *mode, u32 scale) {
         }
     }
     CHECK(scale == 1 || differ > 30);
-    /* BLEND: the strip's column nearest the triangle (its centre 1 / (2 * scale) left of the whole-pixel corners, inside the
-     * exact triangle by a fifth of a pixel or more) is white over white where the triangle is drawn exactly, and white over
-     * black (half) where it is not; the strip's first column (its centre left of the exact edge) is half in every run. */
+    /* BLEND: the strip's column nearest the triangle (the first of the whole-pixel corners' native column, left of the exact
+     * edge at every scale above 1) is white over white where the triangle is drawn exactly, and white over black (half) where
+     * it is not; the strip's last column (right of the exact edge at every scale above 1) is half in every run. */
     for (y = BLEND_Y0 * scale; y < BLEND_Y1 * scale; y++) {
-        u16 nearest = shown[(size_t)y * 512u * scale + BLEND_X * scale - 1u] & 0x7FFFu;
-        u16 first = shown[(size_t)y * 512u * scale + (BLEND_X - 1u) * scale] & 0x7FFFu;
+        u16 nearest = shown[(size_t)y * 512u * scale + BLEND_X * scale] & 0x7FFFu;
+        u16 last = shown[(size_t)y * 512u * scale + BLEND_X * scale + scale - 1u] & 0x7FFFu;
 
         if (on && scale > 1) {
             if (nearest != 0x7FFFu) {
                 printf("steady: FAIL: the blended strip at scale (%u, %u) is %04X, not white over the exact triangle's white\n",
-                       BLEND_X * scale - 1u, y, nearest);
+                       BLEND_X * scale, y, nearest);
                 exit(1);
             }
         } else {
             CHECK(nearest != 0 && nearest != 0x7FFFu);
         }
-        CHECK(first != 0 && first != 0x7FFFu);
+        CHECK(last != 0 && last != 0x7FFFu);
         blend_rows++;
     }
     CHECK(blend_rows == (BLEND_Y1 - BLEND_Y0) * scale);
