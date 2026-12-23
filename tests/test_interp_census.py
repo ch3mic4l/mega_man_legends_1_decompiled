@@ -166,9 +166,14 @@ def test_persistent_output(tmp_path):
 def test_input_witnesses():
     from tools.pc.interp_census import check_inputs
 
-    mouse = [(2000,), (0,), (-2000,)] * 10
+    mouse = [trace(ROW, 1)[0]] * 1200
+    for frame, look in zip(range(741, 1141, 20), [2000, -2000] * 10, strict=True):
+        mouse[frame-1] = (*mouse[frame-1][:-1], look)
     check_inputs(mouse, "N7TURN")
-    for rows, marker in [(mouse, ""), (mouse, "N7TURNx"), (mouse[:-1], "N7TURN"),
+    missing_view = mouse.copy()
+    missing_view[739] = (*mouse[739][:3], 0, *mouse[739][4:])
+    for rows, marker in [(mouse, ""), (mouse, "N7TURNx"), (mouse[:1120], "N7TURN"),
+                         (missing_view, "N7TURN"), (mouse[1:], "N7TURN"),
                          (mouse[::-1], "N7TURN"), (mouse + [(1,)], "N7TURN")]:
         with pytest.raises(ValueError) as error:
             check_inputs(rows, marker)
