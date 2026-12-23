@@ -836,3 +836,27 @@ def test_a_failed_git_status_is_no_clean_tree(tmp_path, monkeypatch, capsys, sta
     assert checksummary.main(args) == rc
     out = capsys.readouterr().out
     assert f"; {rc} failed" in out and (why or "0 failed") in out and ("FAILED CLOSED" in out) == bool(rc)
+
+
+@pytest.mark.parametrize("fails", [False, True])
+def test_a_failed_worktree_list_is_no_list_of_lanes(tmp_path, monkeypatch, fails):
+    def child(cmd, **_kw):
+        out = "branch refs/heads/lane9\n" if "worktree" in cmd else TIP
+        return subprocess.CompletedProcess(cmd, int(fails and "worktree" in cmd), out)
+    monkeypatch.setattr(checksummary.subprocess, "run", child)
+    refs = checksummary.lane_refs_now(tmp_path)
+    assert refs == "unknown" if fails else f"lane9 {TIP[:10]}" in refs
+    assert bool(checksummary.lane_refs_of("lane refs: " + refs)) != fails
+
+
+@pytest.mark.parametrize("fails", [False, True])
+def test_a_job_whose_log_cannot_be_read_is_not_recorded(tmp_path, monkeypatch, capsys, fails):
+    job = {"id": "261222-120000-aaaaaa", "state": "done", "exit": 0, "cmd": "formlint"}
+    monkeypatch.setattr(checksummary, "mjs_job", lambda _: job)
+    monkeypatch.setattr(checksummary, "git", lambda _, *a: TIP if a[0] == "rev-parse" else None)
+    monkeypatch.setattr(checksummary, "is_ancestor", lambda *_: True)
+    log = f"mjs-entry: rev={TIP}\nformlint: 0 functions in the range: clean\n"
+    monkeypatch.setattr(checksummary.subprocess, "run", lambda cmd, **_kw: subprocess.CompletedProcess(cmd, int(fails), log))
+    args = ["record", "--tree", str(tmp_path), "--task", "m7-x-r1", "--check", "formlint", "--mjs-job", job["id"]]
+    assert checksummary.main(args) == (2 if fails else 0)
+    assert ("cannot be read" in capsys.readouterr().err) == fails == (not (tmp_path / ".team").exists())

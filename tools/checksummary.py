@@ -628,8 +628,11 @@ def canonical(o, tree):
 
 
 def lane_refs_now(tree):
-    """`branch sha10, ...` for master and every branch a worktree of the repo has checked out (the open lanes), read now."""
-    wt = git(tree, "worktree", "list", "--porcelain") or ""
+    """`branch sha10, ...` for master and every branch a worktree of the repo has checked out (the open lanes), read now; `unknown`
+    when git cannot list them: a part of the list would read as all of it."""
+    wt = git(tree, "worktree", "list", "--porcelain")
+    if wt is None:
+        return "unknown"
     names = [integration_branch()] + [b for b in re.findall(r"^branch refs/heads/(\S+)$", wt, re.M) if b != integration_branch()]
     out = []
     for b in dict.fromkeys(names):
