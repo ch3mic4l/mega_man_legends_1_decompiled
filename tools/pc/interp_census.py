@@ -123,14 +123,15 @@ def prepare():
     script = sources[Path("src") / SCRIPT]
     insert(script, 671, "OW(0x48) +=", """
     for (int i = 0; i < 3; ++i) {
+        n7_velocity[i] = OW(0x20 + 4*i);
         n7_rate[i] = OW(0x80 + 4*i);
         long long next = (long long)OW(0x70 + 4*i) + n7_rate[i];
         if (camera[8] && (next < -2147483648LL || next > 2147483647LL))
             n7_events |= 1ull << 47;
     }""")
     insert(script, 357, "target[2] =", """
-    for (int i = 0; i < 3; ++i) n7_goal[i] = target[i];""")
-    script.insert(0, "int n7_goal[3], n7_rate[3];\n")
+    for (int i = 0; i < 3; ++i) { n7_goal[i] = target[i]; n7_origin[i] = eye[i]; }""")
+    script.insert(0, "int n7_goal[3], n7_rate[3], n7_origin[3], n7_velocity[3];\n")
     for path, lines in sources.items():
         lines.insert(0, ("unsigned" if path.name == "camera.c" else "extern unsigned") + " long long n7_events, n7_tracking, n7_tracked;\n")
     # N11's static call-site inventory complements the runtime callee bits.
@@ -221,7 +222,7 @@ def ledger(runs, overlap, stream):
             sites.extend(f"{CAMERA}:{'/'.join(map(str, anchors))}" for i, anchors in (ENTRIES | POSITION).items()
                          if mask & (1 << i))
             if mask & (1 << 47):
-                sites.append(f"{SCRIPT}:672-674")
+                sites.append(f"{SCRIPT}:355-358/666-674")
             why = ["area/stage"] if reason == "map" else []
             why.extend(sites)
             if not why:
