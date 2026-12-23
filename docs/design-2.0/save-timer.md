@@ -83,7 +83,8 @@ one builds on: [cutscene-skip.md](cutscene-skip.md), "Decided".
 
 For all of them: 2.0 code in `src/pc/`, reached through `PC_HOOK()` sites that exist only on `mml1-2.0`; a hook does
 nothing unless its option is on. PS1-side effect: none in every option (a `PC_HOOK` compiles to nothing in the PS1
-build; `make check` proves it). "1.0 mode" below means the game started with the 1.0 card and every 2.0 option off.
+build; `make check` proves it). There is no 1.0 mode (user, 2026-12-20): each option is switched off by itself, and 2.0 uses
+its own cards even with all of them off (SAVE-Q1).
 
 ### Where a load resumes
 
@@ -105,8 +106,9 @@ build; `make check` proves it). "1.0 mode" below means the game started with the
   boss room entered and sealed, a carried object, the special player modes. Those moments are refused (below), and the
   test looks for the rest.
 - **Touches:** `src/main/game_800155A4.c` and `src/main/game_80064060.c` (one hook each), `src/pc/` (the entrance copy,
-  the patch). Subsystems: save packer (output only), stage request. **1.0 mode / option off:** neither hook acts; a save
-  point writes the unpatched image, as 1.0.
+  the patch). Subsystems: save packer (output only), stage request. **At a save point**, with the option on or off, the image
+  is not patched: the save keeps the exact spot, as in 1.0 (SAVE-Q8). Only a save from the START menu gets the entrance
+  (`pc_hook_save_pack` in `src/pc/features/start_menu_save.c`).
 - **Size:** 2 to 3 coder-days without the menu entry, the refusal list and the tests (separate items below).
   **Risk:** low for the mechanism, medium for the refusal list.
 
@@ -180,7 +182,8 @@ the player's older saves and the import path limit but do not remove.
 
 - **The player sees:** 2.0 has its own saves ("card1-2.0.mcd" beside "card1.mcd", and the same for card 2). The game's
   save and load screens look and work as always. Their 1.0 card is never changed by 2.0.
-- **How:** in 2.0 mode the card layer attaches the 2.0 files instead of the 1.0 ones; this is decided once, at start.
+- **How:** in play the card layer always attaches the 2.0 files, whatever the options say (SAVE-Q1; only a developer's
+  explicit scratch card is opened as it is).
   When the game has written a save file, the card layer (`src/pc/card/`, no game hook) writes a **2.0 extension
   record** into bytes 0x1F00 to 0x1FFF of that file's block: a magic word, a format version, flags (imported; saved
   from the menu), the 2.0 timer in milliseconds, a copy of the image's four closing checksum words (so a record that
@@ -190,7 +193,7 @@ the player's older saves and the import path limit but do not remove.
   file open for writing; the 1.0 file is opened read-only, for import only, without a lock or temporary file beside it.
   Test: the 1.0 card's hash before and after a 2.0 session that saves, loads and imports.
 - **Touches:** `src/pc/card/card_host.c` (paths, the read-only open), the card model's write path (the extension), the
-  launcher's card page. **1.0 mode:** the 1.0 files, no extension, as today.
+  launcher's card page.
 - **Size:** 3 to 4 coder-days with the import below. **Risk:** low. A side effect worth knowing: a 2.0 card stays a
   valid PS1 card image, and its saves are valid game saves (under A). Moving one back to 1.0 is not a supported
   feature and is not tested, but nothing breaks if a player does it.
@@ -260,8 +263,9 @@ the player's older saves and the import path limit but do not remove.
   Q6). Hours simply grow past 99. Hidden on the title screen. **Size:** 1 to 2 coder-days once the overlay layer exists.
 - **In the load menu (answered Q6):** while the cursor is on a slot of the load (or save) screen, the overlay shows
   that slot's 2.0 time. The slot's row keeps the game's own time, which the game draws itself.
-  - **L1 (recommended):** overlay text beside or below the list: "Play time 12:34:56" for the selected slot. No game
-    memory written. **Size:** 1 to 2 coder-days (needs the screen's cursor byte read).
+  - **L1 (recommended):** overlay text beside or below the list: "Play time 12:34:56" for the selected slot, with
+    "(imported)" after it for an imported save (SAVE-Q5). No game memory written.
+    **Size:** 1 to 2 coder-days (needs the screen's cursor byte read).
   - **L2:** overwrite the slot's eight time glyphs in the game's display buffer with the 2.0 time. One time on screen
     instead of two, but it writes game memory in the card screen and cannot show 100 hours or more. Not recommended.
 - **The core** (accumulator, save, load, stop, tests): 2 coder-days.
@@ -272,7 +276,8 @@ The game already shows a clear time in the epilogue (see "Play time and the endi
 
 - **E1 (recommended): add the 2.0 time to the game's own clear-time screen.** While the epilogue's clear-time step is
   up, the overlay draws one more line under the game's text: the stopped 2.0 timer, labelled so the two cannot be
-  confused (for example the game's line as it is, and "Real time 12:34:56"). Nothing is inserted into the ending, no
+  confused (for example the game's line as it is, and "Real time 12:34:56"), with "(imported)" after it when the
+  playthrough began from an imported save (SAVE-Q5). Nothing is inserted into the ending, no
   game memory is written, and the screen ends as it does today. **Counting ends** when this screen comes up
   (`src/ovl/st15/text.c:424`); it is the last screen of the ending, after its last cutscene. The two times now differ
   for a second reason besides passes against seconds: the game's stops at the start of the ending, the 2.0 time at its
@@ -285,11 +290,12 @@ The game already shows a clear time in the epilogue (see "Play time and the endi
   coder-days.
 - **E3: put the 2.0 time into the game's own digits.** Writes game memory (state differs from 1.0 with the option on)
   and wraps at 100 hours. Not recommended.
-- **1.0 mode / timer off:** the epilogue is untouched in all three.
+- **Timer off:** the epilogue is untouched in all three.
 
 ### The tests
 
-1. **All off:** the release chain (373 milestones), unchanged, on every merge to `mml1-2.0` (the standing rule).
+1. **All off:** dropped with the 1.0 mode (user, 2026-12-20; [README](README.md)): no replay of the release chain on
+   every merge.
 2. **Round trip at every area entry of the chain:** replay to the first playable pass after an area entry, save from
    the menu, load, and compare. Required: the rebuilt image equals the saved one outside the seeds, checksums and
    time; the player stands at the entrance; the game runs on (the START menu opens, a door works) for a fixed number

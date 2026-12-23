@@ -173,8 +173,8 @@ void pc_overlay_layer_set(PcOverlayLayer slot, PcOverlayLayerFn fn);
 /* For use inside a layer's function: the slot's own list, empty, its text in the game's font as it is now. */
 PcOverlay *pc_overlay_layer_begin(PcOverlayLayer slot);
 
-/* For the frontend: where the game keeps its font, once at the start. */
-void pc_overlay_layers_font(const PcOverlayGameFont *game);
+/* For the frontend: register the tables and a VRAM reader. The reader supplies game->vram at each use. */
+void pc_overlay_layers_font(const PcOverlayGameFont *game, const u16 *(*vram)(void));
 /* For the frontend, once for each picture: all layers as one list, the lowest first; NULL when no layer has anything, and then nothing was
  * read or copied. When the layers together pass PC_OVERLAY_MAX_ITEMS or PC_OVERLAY_MAX_LETTERS, the upper ones are kept: what is left out is
  * the end of the lowest that has any, which the log says once. */

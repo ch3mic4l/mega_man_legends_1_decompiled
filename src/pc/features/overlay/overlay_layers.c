@@ -14,6 +14,7 @@ static struct {
     PcOverlayLayerFn fn[PC_OVERLAY_LAYER_COUNT];
     PcOverlay own[PC_OVERLAY_LAYER_COUNT]; /* pc_overlay_layer_begin's lists */
     PcOverlayGameFont game;
+    const u16 *(*vram)(void);
     PcOverlayFont font;
     PcOverlay picture;
     int warned;
@@ -23,13 +24,18 @@ void pc_overlay_layer_set(PcOverlayLayer slot, PcOverlayLayerFn fn) {
     s.fn[slot] = fn;
 }
 
-void pc_overlay_layers_font(const PcOverlayGameFont *game) {
+void pc_overlay_layers_font(const PcOverlayGameFont *game, const u16 *(*vram)(void)) {
     s.game = *game;
+    s.game.vram = NULL;
+    s.vram = vram;
 }
 
 PcOverlay *pc_overlay_layer_begin(PcOverlayLayer slot) {
-    if (s.game.vram != NULL) {
-        pc_overlay_font_read(&s.font, &s.game);
+    if (s.vram != NULL) {
+        PcOverlayGameFont game = s.game;
+
+        game.vram = s.vram();
+        pc_overlay_font_read(&s.font, &game);
     }
     pc_overlay_clear(&s.own[slot], &s.font);
     return &s.own[slot];

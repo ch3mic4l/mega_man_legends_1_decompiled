@@ -1,0 +1,689 @@
+"""The sink switch (src/pc/gpu/gpu_select.c) and the Renderer option (src/pc/features/renderer_opt.c): tests/pc_gpuselect.c, one
+case per run, on synthetic input (no game data, no window).
+
+`make pc-vk-select-test` builds the runtime with MML_VK=1 and runs every case on a Vulkan driver (VK_SWDRIVER=1: the pinned CPU
+one); it sets MML_VK_TEST=1, and then a renderer that does not start is a failure. In an ordinary build the Vulkan cases are
+skipped and the ones that need none run: the default mode is the software GPU's own calls, and the Vulkan mode is refused."""
+import os
+import re
+from pathlib import Path
+import subprocess
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+LIB = ROOT / "build/pc/libpcrt.a"
+WITH_VULKAN = os.environ.get("MML_VK_TEST") == "1"
+
+pytestmark = pytest.mark.skipif(not LIB.exists() and not WITH_VULKAN, reason="the built PC runtime library is required")
+vulkan = pytest.mark.skipif(not WITH_VULKAN, reason="run by make pc-vk-select-test")
+
+
+@pytest.fixture(scope="module")
+def program(tmp_path_factory):
+    out = tmp_path_factory.mktemp("gpuselect") / "pc_gpuselect"
+    p = build(out)
+    assert p.returncode == 0, p.stderr
+    return out
+
+
+def build(out, sources=()):
+    return subprocess.run(["gcc", "-std=gnu17", "-O1", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-DNON_MATCHING", "-funsigned-char", "-no-pie",
+                           "-ffunction-sections", "-fdata-sections", "-Wl,--gc-sections", "-Iinclude", "-Isrc/pc/runtime", "-Isrc/pc/gpu",
+                           "tests/pc_gpuselect.c", *map(str, sources), str(LIB), "-lm", "-o", str(out)], cwd=ROOT, capture_output=True, text=True)
+
+
+def run(program, *case, check=True, **extra):
+    env = {k: v for k, v in os.environ.items() if k != "MML_VK_DEVICE"}
+    env.update(extra)
+    p = subprocess.run([str(program), *case], env=env, capture_output=True, text=True, timeout=1500)
+    if check:
+        assert p.returncode == 0 and f"gpuselect: PASS {case[0]}" in p.stdout, p.stdout + p.stderr
+    return p
+
+
+# the random streams of the `streams` case: SHARDS runs of STREAMS seeds each; the `cuts` case: CUT_SHARDS runs of CUT_STREAMS
+SHARDS, STREAMS = 12, 100
+CUT_SHARDS, CUT_STREAMS = 4, 5
+FALLBACK = "pc_game: Vulkan stopped: the device was lost (test); using the original renderer"
+
+# The second mutation: GP1(00h)/GP1(01h) in the middle of an upload drop the pixels that had arrived (the fault of the
+# m7-vksink20afix1 r1 review): up_cancel's write is taken out, and so is the same write where m7-framelist20a has its own.
+CANCEL_BLOCK = "    if (up.active) {\n        env_now(env);\n        up_apply(&up, up.idx, env[5], NULL);"
+CANCEL_OTHER = "        if (up.active && s.up_live) {"
+
+# The mutation: the one line of gpu_soft.c that carries a textured polygon's own texture page into the draw mode works only while
+# the software GPU draws, so in Vulkan mode the page is not carried (the fault of the m7-vksink20a r1 review).
+CARRY_LINE = "g.draw_mode = (g.draw_mode & ~TPAGE_ATTR_MASK) | (tpage & TPAGE_ATTR_MASK);"
+
+
+@pytest.fixture(scope="module")
+def mutant(tmp_path_factory):
+    tmp = tmp_path_factory.mktemp("gpuselect-mutant")
+    text = (ROOT / "src/pc/gpu/gpu_soft.c").read_text()
+    assert text.count(CARRY_LINE) == 1
+    (tmp / "gpu_soft.c").write_text(text.replace(CARRY_LINE, "if (!draw_off) { " + CARRY_LINE + " }"))
+    p = build(tmp / "pc_gpuselect_mutant", [tmp / "gpu_soft.c"])        # its objects come before the library's
+    assert p.returncode == 0, p.stderr
+    return tmp / "pc_gpuselect_mutant"
+
+
+@pytest.fixture(scope="module")
+def cancel_mutant(tmp_path_factory):
+    tmp = tmp_path_factory.mktemp("gpuselect-cancel-mutant")
+    text = (ROOT / "src/pc/gpu/gpu_select.c").read_text()
+    assert text.count(CANCEL_BLOCK) == 1 and text.count(CANCEL_OTHER) <= 1
+    text = text.replace(CANCEL_BLOCK, CANCEL_BLOCK.replace("if (up.active)", "if (0 && up.active)"))
+    (tmp / "gpu_select.c").write_text(text.replace(CANCEL_OTHER, CANCEL_OTHER.replace("up.active", "0")))
+    p = build(tmp / "pc_gpuselect_cancel_mutant", [tmp / "gpu_select.c"])
+    assert p.returncode == 0, p.stderr
+    return tmp / "pc_gpuselect_cancel_mutant"
+
+
+# The faults of the m7-sinkmerge20a r1 review and of the code that closed them (m7-sinkmerge20afix1), one mutant of gpu_select.c
+# each: (the text, what replaces it). Every one must make a case of the three below fail.
+SWITCH_MUTANTS = {
+    # finding 3: a drawing kind outside "the scope" was never judged
+    "kind-not-judged": ("                if (row_outside(cmd, r)) {", "                if (scope == SCOPE_IN && row_outside(cmd, r)) {"),
+    # finding 1: the recorder's sink handed the packets to the software GPU, past the switch
+    "packets-past-the-switch": ("    select_sink(words, count, user);\n    if (after != NULL) {",
+                                "    gpu_soft_sink(words, count, user);\n    if (after != NULL) {"),
+    "packets-dropped": ("    select_sink(words, count, user);\n    if (after != NULL) {", "    (void)user;\n    if (after != NULL) {"),
+    "hold-not-kept": ("if (mode == GPU_SELECT_VULKAN && s.soft_holds != 0) {", "if (0 && s.soft_holds != 0) {"),
+    # finding 2: the button pictures were written into the software GPU's VRAM alone
+    "pictures-not-on-vulkan": ("        (void)vkback_write(x, y, w, h, in);\n        s.mirror_fresh = 0;", "        s.mirror_fresh = 0;"),
+    "pictures-not-on-the-shadow-copy": (
+        "            (void)vkback_write(p->box.x, p->box.y, p->box.w, p->box.h, patch_px + p->px);\n            p->box.w = 0;",
+        "            p->box.w = 0;"),
+    "pictures-not-in-the-journal": ("    if (s.j_big) {\n        return;\n    }\n    if (n + 1u > JOURNAL_WORDS - s.j_used) {",
+                                    "    if (n != 0) {\n        return;\n    }\n    if (n + 1u > JOURNAL_WORDS - s.j_used) {"),
+    "vulkan-writes-not-reported": ("    if (s.watch == NULL || s.mode != GPU_SELECT_VULKAN) {\n        return;",
+                                   "    if (n != 0) {\n        return;"),
+    "vulkan-upload-end-not-reported": ("if (s.watch != NULL && s.mode == GPU_SELECT_VULKAN && (env[5] & 3u) == 0) {",
+                                       "if (0 && s.watch != NULL) {"),
+    # ---- the faults of the m7-sinkmerge20afix1 r1 review (m7-sinkmerge20afix2) ----
+    # finding 1: a textured polygon's row was judged by its share alone (a far pixel did not count) ...
+    "far-not-counted": ("    row->far += far;", "    row->far += kind == KIND_TEXTURED ? 0u : far;"),
+    # ... the polygon's coverage is not asked (a pixel beside it passes when its colour is a step away) ...
+    "coverage-not-asked": ("        diff_near[i] = (u8)(covered[k] && near_px(buf_c[k], vk[k], tol));",
+                           "        diff_near[i] = (u8)near_px(buf_c[k], vk[k], tol);"),
+    # ... and what cannot be judged is called fine
+    "not-judged-called-fine": ("            unjudged = differing;", "            unjudged = 0u * differing;"),
+    "stray-called-carried": ("        if (was) {\n            s.stats.pixels_stray += n;", "        if (was < 0) {\n            s.stats.pixels_stray += n;"),
+    # ... or is judged though it cannot be drawn again: under the recorder's hold, in a call a listener wrote in
+    "held-call-judged": ("            s.soft_holds == 0) {", "            1) {"),
+    "patched-call-judged": ("info->n <= MAX_POLY_WORDS && s.call_patches == 0 &&", "info->n <= MAX_POLY_WORDS && 1 &&"),
+    # finding 2: a primitive whose box reaches the font page was reported as a write there, drawn there or not
+    "box-called-a-write": ("            watch_exact(w, n, env, &b);",
+                           "            u32 x = b.x > 960u ? b.x : 960u, y = b.y > 256u ? b.y : 256u;\n\n            if (0) {\n"
+                           "                watch_exact(w, n, env, &b);\n            }\n"
+                           "            s.watch(GPU_WRITE, x, y, b.x + b.w - x, b.y + b.h - y);"),
+    # finding 3: in shadow mode a listener's write during a call reached the Vulkan copy when the call was over
+    "patches-at-the-end": ("            b->at = gpu_soft_gp0_at();", "            b->at = ~0u;"),
+    # ---- the faults of the m7-sinkmerge20afix2 r1 review (m7-sinkmerge20afix3) ----
+    # finding 1, the old behaviour: what a compared frame left over is asked at the START of the next compared frame, where under
+    # shadow:N (N > 1) the frame before is never a compared one, so it is always called carried
+    "leftovers-asked-at-the-next-compared-frame": (
+        "            (void)frame_end();\n            if (failed()) {\n                return;\n            }\n"
+        "            s.comparing = s.stats.frames % s.every == 0;\n            if (s.comparing) {\n"
+        "                s.stats.frames_compared++;\n"
+        "                if (!was) {     /* behind a compared frame the two are equal already (frame_end) */\n"
+        "                    (void)compare_carried(0);\n                }\n",
+        "            s.comparing = s.stats.frames % s.every == 0;\n            if (s.comparing) {\n"
+        "                s.stats.frames_compared++;\n                (void)compare_carried(was);\n"),
+    # ... the report does not ask for the last compared frame; a change of mode does not ask
+    "report-does-not-end-the-frame": ("        if (frame_end()) {      /* the frame goes on being compared;", "        if (1) {      /*"),
+    "mode-change-does-not-end-the-frame": ("    (void)frame_end();  /* leaving shadow mode in a compared frame:", "    /*"),
+    # ... a change of mode asks only while the Vulkan picture can be read: the end that cannot be read goes uncounted
+    "mode-change-skips-an-unreadable-end": (
+        "    (void)frame_end();  /* leaving shadow mode in a compared frame:",
+        "    if (vkback_error() == NULL) {\n        (void)frame_end();\n    }\n    /* leaving shadow mode in a compared frame:"),
+    # ... a carried pixel is called stray (the loosened side: the sampling must stay what it was)
+    "carried-called-stray": ("        if (was) {\n            s.stats.pixels_stray += n;", "        if (was >= 0) {\n            s.stats.pixels_stray += n;"),
+    # ... a compared frame whose end cannot be read, or that a failure cuts short, is called fine
+    # ... the report's line that says where the first of the pixels outside every compared call is: the box's axes exchanged
+    # ... the box of a polygon taken from the sums of vertex and offset without their wrap to 11 bits (the code before this task's
+    # last commit): the town replay's 346 pixels
+    "box-without-the-wrap": (
+        "            x = sext11((u32)(sext11(w[i]) + sext11(env[4])));\n"
+        "            y = sext11((u32)(sext11(w[i] >> 16) + sext11(env[4] >> 11)));\n",
+        "            x = sext11(w[i]) + sext11(env[4]);\n            y = sext11(w[i] >> 16) + sext11(env[4] >> 11);\n"),
+    "stray-place-turned": ("            u32 x = i % VW, y = i / VW;", "            u32 x = i / VW, y = i % VW;"),
+    "unread-end-not-counted": ("        if (!ok) {\n            s.stats.ends_unread++;\n        }", "        if (!ok) {\n        }"),
+    "cut-short-not-counted": ("        s.stats.ends_unread++;\n        s.comparing = 0;\n    }\n    s.mode = GPU_SELECT_SOFT;",
+                              "        s.comparing = 0;\n    }\n    s.mode = GPU_SELECT_SOFT;"),
+    # finding 3: watch_exact without its handling of the picture that cannot be read
+    "unreadable-picture-not-reported": (
+        "        s.watch(GPU_WRITE, x, y, b->x + b->w - x, b->y + b->h - y);\n        return;",
+        "        (void)x;\n        (void)y;\n        return;"),
+    # the other error branches of the listeners' calls, each without its handling
+    "write-between-calls-does-not-meet-the-failure-vulkan": (
+        "            if (s.j_big) {\n                (void)gpu_select_vram();\n            }\n            (void)failed();",
+        "            if (s.j_big) {\n                (void)gpu_select_vram();\n            }"),
+    "write-between-calls-does-not-meet-the-failure-shadow": (
+        "            (void)vkback_write(x, y, w, h, in);\n            if (!s.in_call) {\n                (void)failed();\n            }",
+        "            (void)vkback_write(x, y, w, h, in);"),
+    "failed-read-in-a-call-answers-yes": ("        return vkback_read(x, y, w, h, out);", "        (void)vkback_read(x, y, w, h, out);\n        return 1;"),
+    "shadow-call-does-not-meet-the-failure": (
+        "    s.in_call = 0;\n    (void)failed();\n    return executed;\n}\n\n/* one GP0 call in GPU_SELECT_VULKAN",
+        "    s.in_call = 0;\n    return executed;\n}\n\n/* one GP0 call in GPU_SELECT_VULKAN"),
+    "lost-write-not-counted": ("        (void)vkback_write(0, 0, VW, VH, gpu_soft_vram());\n        late++;",
+                               "        (void)vkback_write(0, 0, VW, VH, gpu_soft_vram());"),
+    "lost-write-not-written": ("        (void)vkback_write(0, 0, VW, VH, gpu_soft_vram());\n        late++;", "        late++;"),
+    "big-write-in-a-call-not-read-back": (
+        "    if (s.j_big) {\n        s.mirror_fresh = 0;\n        (void)gpu_select_vram();\n    }\n    (void)failed();\n    return executed;",
+        "    (void)failed();\n    return executed;"),
+    "big-write-between-calls-not-read-back": (
+        "            if (s.j_big) {\n                (void)gpu_select_vram();\n            }\n            (void)failed();",
+        "            (void)failed();"),
+    "read-outside-the-vram-taken": (
+        "x + w > VW || y + h > VH) {\n        return 0;\n    }\n    if (s.mode == GPU_SELECT_VULKAN && s.in_call) {",
+        "x + w > VW + 1u || y + h > VH) {\n        return 0;\n    }\n    if (s.mode == GPU_SELECT_VULKAN && s.in_call) {"),
+    "write-outside-the-vram-taken": (
+        "x + w > VW || y + h > VH) {\n        return 0;\n    }\n    if (s.mode != GPU_SELECT_VULKAN) {\n        gpu_soft_write_vram",
+        "x + w > VW + 1u || y + h > VH) {\n        return 0;\n    }\n    if (s.mode != GPU_SELECT_VULKAN) {\n        gpu_soft_write_vram"),
+}
+
+
+@pytest.fixture(scope="module")
+def switch_mutant(tmp_path_factory):
+    built = {}
+
+    def make(name):
+        if name not in built:
+            tmp = tmp_path_factory.mktemp("gpuselect-" + name)
+            old, new = SWITCH_MUTANTS[name]
+            text = (ROOT / "src/pc/gpu/gpu_select.c").read_text()
+            assert text.count(old) == 1, name
+            (tmp / "gpu_select.c").write_text(text.replace(old, new))
+            p = build(tmp / "pc_gpuselect_mutant", [tmp / "gpu_select.c"])
+            assert p.returncode == 0, p.stderr
+            built[name] = tmp / "pc_gpuselect_mutant"
+        return built[name]
+    return make
+
+
+def failed(p):
+    return p.returncode == 1 and "gpuselect: FAIL" in p.stdout and "PASS" not in p.stdout
+
+
+def vulkan_lines(p):
+    return [ln for ln in p.stderr.splitlines() if ln.startswith("pc_game: Vulkan")]
+
+
+@pytest.mark.parametrize("case", ["soft", "args"])
+def test_the_default_is_the_software_gpu_itself(program, case):
+    p = run(program, case)
+    assert "ulkan" not in p.stderr and "gpu_select:" not in p.stderr, p.stderr     # nothing started, no report at exit
+
+
+@pytest.mark.skipif(WITH_VULKAN, reason="the ordinary build's answer")
+def test_a_build_without_vulkan_refuses_the_mode(program):
+    p = run(program, "no-vulkan")
+    assert "gpu_select:" not in p.stderr, p.stderr
+
+
+@vulkan
+def test_the_scene_on_the_vulkan_gpu_equals_the_software_gpu(program):
+    p = run(program, "vulkan")
+    assert vulkan_lines(p) == [] and "pc_game: renderer=vulkan (" in p.stderr, p.stderr
+    assert "gpu_select: renderer=vulkan (" in p.stderr and "dithered polygons=1, textured under a texture window=1, lines=1" in p.stderr, p.stderr
+    assert "copies=2, reads=1" in p.stderr and "gpu_select: class 40h line, flat: commands=1\n" in p.stderr, p.stderr
+    assert "gpu_select: class 30h triangle, Gouraud under dithering: commands=1\n" in p.stderr, p.stderr
+
+
+@vulkan
+def test_a_change_of_mode_between_frames_keeps_the_picture(program):
+    p = run(program, "switch")
+    assert vulkan_lines(p) == [], p.stderr
+    assert "gpu_select: shadow: inside the tolerance" in p.stdout, p.stdout
+
+
+@vulkan
+def test_shadow_mode_names_the_first_difference_by_class(program):
+    p = run(program, "shadow")
+    assert "pc_game: renderer=original, shadowed by vulkan (" in p.stderr, p.stderr
+    first = [ln for ln in p.stderr.splitlines() if "first difference" in ln]
+    assert len(first) == 1 and "in frame 3: 20h (triangle, flat): 1 of " in first[0] and "first at (119, 109)" in first[0], p.stderr
+    assert "vulkan=0x7C1F" in first[0], first[0]
+    out = p.stdout.splitlines()
+    assert out.count("gpu_select: shadow: inside the tolerance") == 1 and "gpu_select: shadow: outside the tolerance: 20h" in out, p.stdout
+    row = [ln for ln in out if ln.startswith("gpu_select: class 20h triangle, flat:")][-1]
+    assert " differing=1 " in row and row.endswith(" OUTSIDE"), row
+    # the report at exit: the carried pixel of the frame that was not compared
+    assert "carried in from frames not compared: 1 pixels" in p.stderr, p.stderr
+
+
+@vulkan
+def test_a_failure_while_drawing_goes_on_with_the_software_gpu(program):
+    p = run(program, "fallback")
+    assert vulkan_lines(p) == ["pc_game: Vulkan stopped: the device was lost (test); using the original renderer"], p.stderr
+    assert "gpu_select: renderer=original frames=" in p.stderr and "fallbacks=1" in p.stderr, p.stderr
+
+
+@vulkan
+def test_the_state_crosses_a_change_of_mode(program):
+    p = run(program, "carry")
+    assert vulkan_lines(p) == ["pc_game: Vulkan stopped: the device was lost (test); using the original renderer"] * 2, p.stderr
+
+
+@vulkan
+@pytest.mark.parametrize("shard", range(SHARDS))
+def test_random_streams_cut_at_any_word_equal_the_original_run(program, shard):
+    p = run(program, "streams", str(shard * STREAMS), str(STREAMS))
+    assert f"{STREAMS} streams, each changed by choice and by a forced failure: 0 differences" in p.stdout, p.stdout
+    cut = [ln for ln in p.stdout.splitlines() if ln.startswith("gpuselect: second cut:")][0]
+    n = [int(v) for v in re.findall(r" (\d+)", cut)]
+    assert sum(n[:4]) == STREAMS and min(n) > 0, cut      # every kind of cut, an upload half sent and a read half done occurred
+    # every comparison came before any pixel was taken from the original run, and none was taken outside a drawn box
+    first = [ln for ln in p.stdout.splitlines() if ln.startswith("gpuselect: compared first:")][0]
+    assert int(re.search(r"(\d+) comparisons", first).group(1)) >= STREAMS and first.endswith("anywhere else: 0"), first
+    cancelled = [ln for ln in p.stdout.splitlines() if ln.startswith("gpuselect: uploads cancelled in the middle")][0]
+    assert int(cancelled.rsplit(" ", 1)[1]) >= 20, cancelled
+
+
+@vulkan
+def test_a_cancelled_upload_keeps_the_pixels_that_arrived(program):
+    p = run(program, "cancel")
+    assert vulkan_lines(p) == [FALLBACK] * 16, p.stderr       # 2 words x 4 mask settings x 2 failures
+
+
+@vulkan
+def test_a_copy_over_its_own_source_smears_as_the_original_does(program):
+    p = run(program, "overlap")
+    assert vulkan_lines(p) == [], p.stderr
+
+
+@vulkan
+@pytest.mark.parametrize("shard", range(CUT_SHARDS))
+def test_exact_streams_cut_after_every_word_equal_the_original_run(program, shard):
+    p = run(program, "cuts", str(shard * CUT_STREAMS), str(CUT_STREAMS))
+    out = p.stdout.splitlines()
+    head = [ln for ln in out if ln.startswith("gpuselect: cuts: streams")][0]
+    assert "none taken from another run: 0 differences" in head and int(re.search(r"(\d+) cuts", head).group(1)) >= 40 * CUT_STREAMS, head
+    kinds = [int(v) for v in re.findall(r" (\d+)", [ln for ln in out if ln.startswith("gpuselect: cuts: inside")][0])]
+    # in an upload's data, an upload half sent, a read half done; every stream cancels one upload in the middle
+    assert kinds[0] > 0 and kinds[1] > 0 and kinds[2] > 0 and kinds[-2] >= CUT_STREAMS and kinds[-1] >= CUT_STREAMS, out[-3:]
+
+
+@vulkan
+def test_the_mutant_that_drops_a_cancelled_upload_fails_all_three(cancel_mutant):
+    p = run(cancel_mutant, "cancel", check=False)
+    assert p.returncode == 1 and "gpuselect: FAIL GP1(01h) in an upload" in p.stdout and "PASS" not in p.stdout, p.stdout + p.stderr
+    p = run(cancel_mutant, "cuts", "0", str(CUT_STREAMS), check=False)
+    assert p.returncode == 1 and "gpuselect: FAIL stream" in p.stdout and "PASS" not in p.stdout, p.stdout + p.stderr
+    p = run(cancel_mutant, "streams", "0", str(STREAMS), check=False)
+    assert p.returncode == 1 and "gpuselect: FAIL stream" in p.stdout and "PASS" not in p.stdout, p.stdout + p.stderr
+
+
+@vulkan
+def test_the_mutant_that_does_not_carry_the_texture_page_fails_both(mutant):
+    p = run(mutant, "carry", check=False)
+    assert p.returncode == 1 and "gpuselect: FAIL line" in p.stdout and "PASS" not in p.stdout, p.stdout + p.stderr
+    p = run(mutant, "streams", "0", str(STREAMS), check=False)
+    assert p.returncode == 1 and "gpuselect: FAIL stream" in p.stdout and "first difference after op" in p.stdout, p.stdout + p.stderr
+    assert "PASS" not in p.stdout, p.stdout
+
+
+@vulkan
+def test_no_driver_falls_back_with_one_line_and_greys_the_row(program, tmp_path):
+    none = str(tmp_path / "no-driver.json")
+    p = run(program, "cannot", VK_ICD_FILENAMES=none, VK_DRIVER_FILES=none)
+    lines = vulkan_lines(p)
+    assert len(lines) == 1 and lines[0].startswith("pc_game: Vulkan cannot start: ") and lines[0].endswith("; using the original renderer"), p.stderr
+    assert "gpuselect: greyed: This system has no supported graphics device" in p.stdout, p.stdout
+    assert "gpu_select:" not in p.stderr, p.stderr
+
+
+# ---- m7-sinkmerge20afix1: every listener goes through the switch, every drawing kind is judged ---------------------------------
+
+KINDS = ("dithered polygons", "textured under a texture window", "lines")
+# the runs of the `scope` case: the kind each one draws, the class row that must be named when its pixels are wrong
+SCOPE_RUNS = (("line", "lines", "40h line, flat"), ("window-rectangle", KINDS[1], "64h rectangle, texture under a texture window"),
+              ("dither-gouraud", KINDS[0], "30h triangle, Gouraud under dithering"),
+              ("window-quad-mask", KINDS[1], "2Ch quad, flat, texture under a texture window"),
+              ("window-quad-colour", KINDS[1], "2Ch quad, flat, texture under a texture window"),
+              ("dither-textured-mask", KINDS[0], "24h triangle, flat, texture under dithering"),
+              ("dither-textured-colour", KINDS[0], "24h triangle, flat, texture under dithering"))
+VERDICTS = ("gpu_select: shadow: inside", "gpu_select: shadow: outside", "gpu_select: shadow: no verdict")
+
+
+def reports(out, title):
+    """The switch's report lines printed after the line `title`, up to the verdict."""
+    lines = out.splitlines()
+    at = lines.index(title)
+    end = next(i for i in range(at, len(lines)) if lines[i].startswith(VERDICTS))
+    return lines[at + 1:end + 1]
+
+
+@vulkan
+def test_shadow_mode_judges_lines_texture_windows_and_dithered_polygons(program):
+    p = run(program, "scope")
+    assert vulkan_lines(p) == [], p.stderr
+    for name, kind, row in SCOPE_RUNS:
+        clean = reports(p.stdout, f"gpuselect: scope {name}: clean")
+        assert clean[-1] == "gpu_select: shadow: inside the tolerance", clean
+        judged = [ln for ln in clean if ln.startswith(f"gpu_select: shadow: {kind}: judged in ")]
+        assert len(judged) == 1 and int(judged[0].split(" judged in ")[1].split()[0]) >= 1, clean
+        # a kind that did not come is said not to have come: never counted as equal
+        for other in KINDS:
+            if other != kind:
+                assert f"gpu_select: shadow: {other}: not seen (no verdict)" in clean, clean
+        title = [ln for ln in p.stdout.splitlines() if ln.startswith(f"gpuselect: scope {name}: ") and "wrong pixel" in ln]
+        assert len(title) == 1, p.stdout
+        wrong = reports(p.stdout, title[0])
+        code = row[:3]
+        assert wrong[-1] == f"gpu_select: shadow: outside the tolerance: {code}", wrong
+        line = [ln for ln in wrong if ln.startswith(f"gpu_select: class {row}: ")]
+        assert len(line) == 1 and line[0].endswith(" OUTSIDE"), wrong
+        # one wrong pixel, and the row is outside by its far pixel, not by its share
+        if not row.startswith(("40h", "64h")):
+            assert " far=0 " not in line[0] and " not_judged=0 " in line[0], line[0]
+    # what the comparison cannot judge is counted, printed as not judged, and the run has no verdict: never `inside`
+    two = reports(p.stdout, "gpuselect: scope two-commands")
+    row = [ln for ln in two if ln.startswith("gpu_select: class 2Ch quad, flat, texture under a texture window: ")]
+    assert len(row) == 1 and row[0].endswith(" NOT JUDGED") and " not_judged=0 " not in row[0], two
+    assert [ln for ln in two if ln.startswith("gpu_select: shadow: not judged: ") and ln.endswith(": 2Ch")], two
+    assert two[-1] == "gpu_select: shadow: no verdict: pixels were not judged", two
+    stray = reports(p.stdout, "gpuselect: scope stray")
+    assert "gpu_select: shadow: not judged: 1 pixels differing outside every compared call" in stray, stray
+    assert stray[-1] == "gpu_select: shadow: no verdict: pixels were not judged", stray
+    assert not any(ln.startswith("gpu_select: shadow: inside") for ln in two + stray)
+    # so are a single polygon under the recorder's hold and one in a call a listener wrote in
+    for title, code in (("gpuselect: scope held", "2Ch"), ("gpuselect: scope patched", "30h")):
+        part = reports(p.stdout, title)
+        assert [ln for ln in part if ln.startswith("gpu_select: shadow: not judged: ") and ln.endswith(": " + code)], part
+        assert part[-1] == "gpu_select: shadow: no verdict: pixels were not judged", part
+        assert not any(ln.startswith("gpu_select: shadow: inside") for ln in part)
+    # met only in a frame that was not compared: no verdict, and the line says so
+    late = reports(p.stdout, "gpuselect: scope not-compared")
+    assert "gpu_select: shadow: lines: seen in 1 commands, none in a compared call (no verdict)" in late, late
+    assert [ln for ln in late if ln.startswith("gpu_select: class 40h line, flat: ")][0].endswith(" (not compared: no verdict)"), late
+
+
+@vulkan
+def test_the_mutant_that_does_not_judge_a_kind_fails_scope(switch_mutant):
+    p = run(switch_mutant("kind-not-judged"), "scope", check=False)
+    assert failed(p) and 'scope_kind("line"' in p.stdout, p.stdout + p.stderr
+
+
+@vulkan
+@pytest.mark.parametrize("name,line", [
+    ("far-not-counted", 'scope_kind("window-quad-mask"'),
+    ("coverage-not-asked", 'scope_kind("dither-gouraud"'),
+    ("not-judged-called-fine", "st.pixels_unjudged >= 1"),
+    ("stray-called-carried", "st.pixels_stray == 1"),
+    ("held-call-judged", "st.rows_unjudged == 1 && st.pixels_unjudged >= 1"),
+    ("patched-call-judged", "st.pixels_unjudged >= 1 && st.rows_unjudged == 1"),
+])
+def test_the_mutants_that_call_a_wrong_pixel_fine_fail_scope(switch_mutant, name, line):
+    """The planted faults of the comparison (m7-sinkmerge20afix2, finding 1): each is the old behaviour, or one way of leaving a
+    pixel out, and must fail at its own control."""
+    p = run(switch_mutant(name), "scope", check=False)
+    assert failed(p) and line in p.stdout, p.stdout + p.stderr
+
+
+@vulkan
+def test_every_far_pixel_kind_fails_by_itself(switch_mutant):
+    """With the far pixels left out of the verdict, all four one-pixel controls of the textured polygons would pass: the report of
+    the mutant's first one says `far=1` and is not OUTSIDE (so it is the far pixel, nothing else, that fails the real run)."""
+    p = run(switch_mutant("far-not-counted"), "scope", check=False)
+    title = [ln for ln in p.stdout.splitlines() if ln.startswith("gpuselect: scope window-quad-mask: 1 wrong pixel(s)")]
+    assert len(title) == 1, p.stdout
+    wrong = reports(p.stdout, title[0])
+    assert wrong[-1] == "gpu_select: shadow: inside the tolerance", wrong
+
+
+@vulkan
+def test_a_listeners_write_in_a_call_is_on_both_copies_before_the_next_command(program):
+    p = run(program, "late")
+    late = reports(p.stdout, "gpuselect: late")
+    assert late[-1] == "gpu_select: shadow: inside the tolerance" and not any("not judged" in ln for ln in late), late
+
+
+@vulkan
+def test_the_mutant_that_writes_a_listeners_pixels_at_the_end_of_the_call_has_no_verdict(switch_mutant):
+    p = run(switch_mutant("patches-at-the-end"), "late", check=False)
+    assert failed(p) and "st.patches_late == 0" in p.stdout, p.stdout + p.stderr
+    late = reports(p.stdout, "gpuselect: late")
+    assert "gpu_select: shadow: not judged: 8 writes of a listener reached the Vulkan copy late" in late, late
+    assert late[-1] == "gpu_select: shadow: no verdict: pixels were not judged", late
+
+
+def test_a_packet_listener_hears_every_packet_and_the_hold_refuses_vulkan(program):
+    p = run(program, "listener-soft")
+    assert "ulkan" not in p.stderr and "gpu_select:" not in p.stderr, p.stderr
+
+
+@pytest.mark.parametrize("name,line", [("packets-dropped", "the original renderer under a packet listener"), ("hold-not-kept", "recorder")])
+def test_the_listener_mutants_fail_without_a_driver(switch_mutant, name, line):
+    p = run(switch_mutant(name), "listener-soft", check=False)
+    assert failed(p) and line in p.stdout, p.stdout + p.stderr
+
+
+@vulkan
+def test_a_packet_listener_in_every_mode_across_a_change_and_a_failure(program):
+    p = run(program, "listener")
+    assert vulkan_lines(p) == [FALLBACK], p.stderr
+    assert "gpu_select: shadow: inside the tolerance" in p.stdout, p.stdout
+
+
+@vulkan
+def test_the_listener_that_feeds_the_software_gpu_past_the_switch_fails(switch_mutant):
+    p = run(switch_mutant("packets-past-the-switch"), "listener", check=False)
+    assert failed(p) and "st.calls_compared == plain_calls" in p.stdout, p.stdout + p.stderr
+
+
+def test_button_pictures_on_the_original_renderer_through_the_switch(program):
+    p = run(program, "glyphs-soft")
+    assert "ulkan" not in p.stderr and "gpu_select:" not in p.stderr, p.stderr
+
+
+@vulkan
+def test_button_pictures_in_every_mode_across_layout_renderer_and_failure(program):
+    p = run(program, "glyphs")
+    assert vulkan_lines(p) == [FALLBACK], p.stderr
+    assert "gpu_select: shadow: inside the tolerance" in p.stdout, p.stdout
+
+
+@vulkan
+@pytest.mark.parametrize("name,line", [
+    # shadow mode is played first and is whole under this mutant; its visit to the Vulkan renderer, where the layout changes, is not
+    ("pictures-not-on-vulkan", "FAIL the first layout again: pixel "),
+    ("pictures-not-on-the-shadow-copy", "FAIL a font upload and a draw from it in one call"),
+    ("pictures-not-in-the-journal", "FAIL the software GPU after the failure"),
+    # the triangle that draws into the font page is the first write the Vulkan renderer would not report
+    ("vulkan-writes-not-reported", "FAIL after a triangle into the font page"),
+    # the m7-sinkmerge20afix1 r1 review, finding 2: the triangle beside the page costs the pictures on Vulkan
+    ("box-called-a-write", "FAIL after a triangle beside the font page"),
+    # finding 3: the rectangle of the same call samples the font before the pictures are on the Vulkan copy
+    ("patches-at-the-end", "FAIL a font upload and a draw from it in one call"),
+    ("vulkan-upload-end-not-reported", "FAIL the font with the first layout's pictures"),
+])
+def test_the_button_picture_mutants_fail(switch_mutant, name, line):
+    p = run(switch_mutant(name), "glyphs", check=False)
+    assert failed(p) and line in p.stdout, p.stdout + p.stderr
+
+
+# ---- m7-sinkmerge20afix3: a sampled shadow run, and the error branches of the listeners' calls ---------------------------------
+
+STRAY = "gpu_select: shadow: not judged: 1 pixels differing outside every compared call"
+UNREAD = "gpu_select: shadow: not judged: 1 compared frames ended with the Vulkan picture unreadable"
+NO_VERDICT = "gpu_select: shadow: no verdict: pixels were not judged"
+
+
+def stray_place(frame, times=1):
+    """The report's line behind STRAY for the controls' one pixel: tests/pc_gpuselect.c plants it at (900, 500), in the first
+    compared frame (the switch's frame number is the interval)."""
+    return f"gpu_select: shadow: found {times} times; the first: 1 pixels in frame {frame}, inside x=900 y=500 w=1 h=1"
+INSIDE = "gpu_select: shadow: inside the tolerance"
+
+
+def carried(lines):
+    """The count of carried pixels on the report's summary line."""
+    line = [ln for ln in lines if ln.startswith("gpu_select: shadow: frames compared=")]
+    assert len(line) == 1, lines
+    return int(re.search(r"carried in from frames not compared: (\d+) pixels$", line[0]).group(1)), line[0]
+
+
+@vulkan
+def test_a_sampled_shadow_run_judges_what_a_compared_frame_leaves_when_that_frame_ends(program):
+    """The m7-sinkmerge20afix2 r1 review, finding 1: under shadow:4 and shadow:15 the review's pixel (900, 500), left by a compared
+    frame outside its compared calls and untouched through the frames in between, is `not judged` and the run has no verdict; so
+    is one in the last compared frame, with no frame boundary behind it, and one in a frame in which shadow mode is left. A pixel
+    left by a frame that is not compared is still carried, and the verdict stands."""
+    p = run(program, "sampled")
+    out = p.stdout
+    for every in (4, 15):
+        part = reports(out, f"gpuselect: sampled stray every {every}")
+        assert STRAY in part and part[-1] == NO_VERDICT, part
+        assert part[part.index(STRAY) + 1] == stray_place(every), part
+        n, line = carried(part)
+        assert n == 0 and f"frames compared=2 (every {every})" in line, line
+    for title in ("last", "last, asked again", "left"):
+        part = reports(out, f"gpuselect: sampled {title} every 4")
+        assert STRAY in part and part[-1] == NO_VERDICT and carried(part)[0] == 0, part
+        assert part[part.index(STRAY) + 1] == stray_place(4), part
+    part = reports(out, "gpuselect: sampled carried every 4")
+    assert part[-1] == INSIDE and carried(part)[0] == 1 and not any("not judged" in ln for ln in part), part
+    part = reports(out, "gpuselect: sampled both every 4")
+    assert STRAY in part and part[-1] == NO_VERDICT and carried(part)[0] == 1, part
+    # a compared frame that could not be read to its end (at the report, at a change of mode), or that the failure cut short: no verdict
+    for title in ("unread", "cut short", "left unread"):
+        part = reports(out, f"gpuselect: sampled {title} every 4")
+        assert UNREAD in part and part[-1] == NO_VERDICT, part
+    # the failure in a frame that is not compared: the compared frame before it keeps its verdict, the fallback is on the first line
+    part = reports(out, "gpuselect: sampled failed outside every 4")
+    assert part[-1] == INSIDE and " fallbacks=1" in part[0] and not any("not judged" in ln for ln in part), part
+    assert vulkan_lines(p) == [FALLBACK] * 2, p.stderr
+
+
+@vulkan
+@pytest.mark.parametrize("name,line", [
+    ("leftovers-asked-at-the-next-compared-frame", "FAIL a pixel left by a compared frame is stray when that frame ends"),
+    ("stray-called-carried", "FAIL a pixel left by a compared frame is stray when that frame ends"),
+    ("report-does-not-end-the-frame", "FAIL a stray pixel in the last compared frame: the report's answer"),
+    ("carried-called-stray", "FAIL a pixel left by a frame that is not compared is carried"),
+    ("mode-change-does-not-end-the-frame", "FAIL a stray pixel is counted when shadow mode is left in a compared frame"),
+    ("unread-end-not-counted", "FAIL a compared frame whose end cannot be read: the report's answer"),
+    ("cut-short-not-counted", "FAIL a failure that ends shadow mode in a compared frame is counted"),
+    ("mode-change-skips-an-unreadable-end", "FAIL a compared frame left while its end cannot be read is counted"),
+])
+def test_the_mutants_of_the_sampled_run_fail_at_their_control(switch_mutant, name, line):
+    """The planted faults: the first is the code the review read (the leftover asked at the next compared frame); the others each
+    take one of this task's checks out, or turn the sampling's own rule round."""
+    p = run(switch_mutant(name), "sampled", check=False)
+    assert failed(p) and line in p.stdout, p.stdout + p.stderr
+
+
+@vulkan
+def test_the_report_says_where_the_first_stray_pixel_is(program, switch_mutant):
+    """The line behind `not judged: N pixels differing outside every compared call` names the frame and the box of the first
+    find (the place is the control's own: (900, 500), planted by the test). With the box's axes exchanged every control of the
+    case still passes (they count), and the line is wrong: this test is the one that fails."""
+    p = run(switch_mutant("stray-place-turned"), "sampled")
+    part = reports(p.stdout, "gpuselect: sampled stray every 4")
+    assert STRAY in part and stray_place(4) not in part, part
+    # the pixel is number 500 * 1024 + 900: turned, x = 500 and y = 900, and the box starts from y0 = 512 (the VRAM's height)
+    assert "gpu_select: shadow: found 1 times; the first: 1 pixels in frame 4, inside x=500 y=512 w=1 h=389" in part, part
+
+
+@vulkan
+def test_a_polygon_the_offset_wraps_is_compared_where_it_is_drawn(program, switch_mutant):
+    """A triangle whose vertex leaves 11 signed bits with the drawing offset (tests/pc_gpuselect.c, sampled_wrapped): the wrong
+    pixel in its box is charged to its call and fails the flat class's row; nothing is left outside every compared call. The
+    row's `touched` is the number of pixels the test program counted in the software VRAM. With the box taken from the sums
+    without the wrap (the code that left the town replay's 346 pixels unjudged) the control fails."""
+    p = run(program, "sampled")
+    part = reports(p.stdout, "gpuselect: sampled wrapped every 4")
+    drew = int(re.search(r"^gpuselect: wrapped drew (\d+) pixels$", p.stdout, re.M).group(1))
+    row = [ln for ln in part if ln.startswith("gpu_select: class 20h ")]
+    assert len(row) == 1 and f" compared=1 with_difference=1 touched={drew} differing=1 " in row[0] and drew > 1000, part
+    assert part[-1].startswith("gpu_select: shadow: outside the tolerance: ") and not any("not judged" in ln for ln in part), part
+    q = run(switch_mutant("box-without-the-wrap"), "sampled", check=False)
+    assert failed(q) and "FAIL a wrong pixel in the box of a polygon the offset wraps is charged to its call" in q.stdout, q.stdout + q.stderr
+
+
+@vulkan
+def test_the_stray_search_names_the_call_that_left_the_pixel(program):
+    """PC_GPUSELECT_STRAY=1: the picture is asked behind every compared call, so the control's pixel is found behind the fill
+    that follows it (its three words printed), in the compared frame of each interval, and counted once. The controls that
+    inject a failed read count reads, so the case is not required to pass under the search: only its first two runs are read."""
+    p = run(program, "sampled", check=False, PC_GPUSELECT_STRAY="1")
+    found = [ln for ln in p.stderr.splitlines() if ln.startswith("gpu_select: stray: ")]
+    want = "gpu_select: stray: frame {}: 1 pixels inside x=900 y=500 w=1 h=1 behind a call of 3 words: 02304050 00000000 00400040"
+    assert found[:2] == [want.format(4), want.format(15)], p.stderr
+    for every in (4, 15):
+        part = reports(p.stdout, f"gpuselect: sampled stray every {every}")
+        assert STRAY in part and stray_place(every) in part and part[-1] == NO_VERDICT, part
+    q = run(program, "sampled")
+    assert not any(ln.startswith("gpu_select: stray: ") for ln in q.stderr.splitlines()), q.stderr
+
+
+@vulkan
+def test_the_old_code_calls_the_reviews_pixel_carried_and_the_run_fine(switch_mutant):
+    """What the review described, seen: with the leftover asked at the next compared frame the interval-4 run of the pixel would
+    have ended `inside` with one carried pixel. (The mutant stops at the first control, so its own report is not printed: the
+    statistics line of the failing check is the evidence, and the real run's report above the difference.)"""
+    p = run(switch_mutant("leftovers-asked-at-the-next-compared-frame"), "sampled", check=False)
+    assert failed(p) and "st.pixels_stray == 1" in p.stdout and "sampled stray every 4" not in p.stdout, p.stdout
+
+
+@vulkan
+def test_the_error_branches_of_the_listeners_calls(program):
+    """Each error branch run once (tests/pc_gpuselect.c, case `errors`): nine failures (two unreadable pictures, a write between
+    two calls in each mode, a read inside a call, a shadow call, three writes that do not fit the journal), each one line and
+    the original renderer."""
+    p = run(program, "errors")
+    assert vulkan_lines(p) == [FALLBACK] * 9, p.stderr
+    flood = reports(p.stdout, "gpuselect: errors flood")
+    assert "gpu_select: shadow: not judged: 1 writes of a listener reached the Vulkan copy late" in flood and flood[-1] == NO_VERDICT, flood
+
+
+@vulkan
+@pytest.mark.parametrize("name,line", [
+    ("unreadable-picture-not-reported", "FAIL after a triangle beside the font page that could not be read"),
+    ("write-between-calls-does-not-meet-the-failure-vulkan", "FAIL a listener's write between two calls meets the failure (Vulkan mode)"),
+    ("write-between-calls-does-not-meet-the-failure-shadow", "FAIL a listener's write between two calls meets the failure (shadow mode)"),
+    ("failed-read-in-a-call-answers-yes", "FAIL a read inside a call is refused when the Vulkan picture cannot be read"),
+    ("shadow-call-does-not-meet-the-failure", "FAIL shadow mode ends after a call in which the Vulkan GPU failed"),
+    ("lost-write-not-counted", "FAIL the write that did not fit the list is counted as late"),
+    ("lost-write-not-written", "FAIL every write of the listener is on the Vulkan copy after the call"),
+    ("big-write-in-a-call-not-read-back", "FAIL the software GPU after a failure behind a write in a call that did not fit the journal"),
+    ("big-write-between-calls-not-read-back",
+     "FAIL the software GPU after a failure behind a write between two calls that did not fit the journal"),
+])
+def test_the_mutants_without_an_error_branch_fail_at_its_control(switch_mutant, name, line):
+    p = run(switch_mutant(name), "errors", check=False)
+    assert failed(p) and line in p.stdout, p.stdout + p.stderr
+
+
+@vulkan
+def test_the_unreadable_picture_mutant_also_fails_at_the_triangle_into_the_page(switch_mutant, tmp_path):
+    """The second control of watch_exact's branch by itself: with the first one (the triangle beside the page) taken out of the
+    test program, the mutant fails at the triangle that draws into the page."""
+    source = (ROOT / "tests/pc_gpuselect.c").read_text()
+    first = '    equal_vram(want, "after a triangle beside the font page that could not be read: the font\'s own cells, the rest as the original");\n'
+    assert source.count(first) == 1
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests/pc_gpuselect.c").write_text(source.replace(first, "").replace('#include "../src/', f'#include "{ROOT}/src/'))
+    mutant_c = switch_mutant("unreadable-picture-not-reported").parent / "gpu_select.c"
+    out = tmp_path / "pc_gpuselect_second"
+    b = subprocess.run(["gcc", "-std=gnu17", "-O1", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-DNON_MATCHING", "-funsigned-char", "-no-pie",
+                        "-ffunction-sections", "-fdata-sections", "-Wl,--gc-sections", "-Iinclude", "-Isrc/pc/runtime", "-Isrc/pc/gpu",
+                        str(tmp_path / "tests/pc_gpuselect.c"), str(mutant_c), str(LIB), "-lm", "-o", str(out)], cwd=ROOT, capture_output=True, text=True)
+    assert b.returncode == 0, b.stderr
+    p = run(out, "errors", check=False)
+    assert failed(p) and "FAIL after a triangle into the font page that could not be read" in p.stdout, p.stdout + p.stderr
+
+
+def test_the_rectangle_calls_refuse_what_is_not_in_the_vram(program):
+    p = run(program, "rects")
+    assert "ulkan" not in p.stderr, p.stderr
+
+
+@pytest.mark.parametrize("name,line", [("read-outside-the-vram-taken", "FAIL a read outside the VRAM is refused"),
+                                       ("write-outside-the-vram-taken", "FAIL a write outside the VRAM is refused")])
+def test_the_rectangle_mutants_fail_without_a_driver(switch_mutant, name, line):
+    p = run(switch_mutant(name), "rects", check=False)
+    assert failed(p) and line in p.stdout, p.stdout + p.stderr
