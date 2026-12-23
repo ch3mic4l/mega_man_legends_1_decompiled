@@ -73,8 +73,19 @@ def test_the_window_shows_the_scaled_image(program, scale):
 
 def test_the_overlay_is_the_same_at_every_scale(program):
     p = run(program, "overlay")
-    m = re.search(r"overlay: (\d+) windows equal to the byte", p.stdout)
-    assert m and int(m.group(1)) == 3 * 4 * 3, p.stdout      # 3 fits x 4 window sizes x 3 scales
+    m = re.search(r"overlay: (\d+) windows equal to the byte, the card changed \d+ bytes, largest difference from SDL's drawing (\d+) of 255 "
+                  r"\((\d+) pixels compared, (\d+) left out, (\d+) windows where SDL is a pixel further on\)", p.stdout)
+    assert m, p.stdout
+    windows, worst, compared, left_out, moved = map(int, m.groups())
+    assert windows == 3 * 4 * 3 and worst <= 3, p.stdout      # 3 fits x 4 window sizes x 3 scales
+    # What may be left out of the comparison with SDL's drawing, by the sizes and not by the program: the picture is centred on
+    # a half pixel in two of the twelve windows. 4:3 in 300 x 700: 300 x 225 from line 237.5; whole multiples in 1000 x 333:
+    # 320 x 240 from line 46.5. There the ring around the picture (two pixels thick, inside the window) and the one window line
+    # without a partner are not compared.
+    total = 3 * (640 * 480 + 1280 * 960 + 1000 * 333 + 300 * 700)
+    ring_a = 300 * 227 - 298 * 223      # the picture is as wide as the window: no ring pixel beside it
+    ring_b = 322 * 242 - 318 * 238
+    assert moved == 2 and left_out == ring_a + 300 + ring_b + 1000 and compared == total - left_out, p.stdout
     assert quiet(p), p.stderr
 
 
@@ -142,18 +153,18 @@ MUTANTS = {
     "no-overlay": ("src/pc/gpu/vk/present.c", "void vkpresent_overlay(VkPresent *p, const PcOverlay *overlay) {\n    p->overlay = overlay;",
                    "void vkpresent_overlay(VkPresent *p, const PcOverlay *overlay) {\n    p->overlay = NULL;\n    (void)overlay;", ("overlay",),
                    "the card changed"),
-    # a change of scale that does not write VRAM back
+    # a change of scale, or of device, that writes back only the first hundred lines of VRAM
     "change-loses-vram": ("src/pc/gpu/vk/gpu_vk.c", "            write_region(0, 0, VRAM_W, VRAM_H, words, VRAM_W);\n            tex_sync();\n            submit_wait();\n            if (!g.failed) {",
-                          "            tex_sync();\n            submit_wait();\n            if (!g.failed) {", ("edge",), "VRAM changed"),
+                          "            write_region(0, 0, VRAM_W, 100, words, VRAM_W);\n            tex_sync();\n            submit_wait();\n            if (!g.failed) {", ("edge",), "VRAM changed"),
     # the same fault against the run that had its scale from the start
     "change-loses-vram-seeded": ("src/pc/gpu/vk/gpu_vk.c", "            write_region(0, 0, VRAM_W, VRAM_H, words, VRAM_W);\n            tex_sync();\n            submit_wait();\n            if (!g.failed) {",
-                                 "            tex_sync();\n            submit_wait();\n            if (!g.failed) {", ("change", 0, 2), "the change lost VRAM"),
-    # no lower scale tried when the memory is refused
-    "no-lower-scale": ("src/pc/gpu/vk/gpu_vk.c", "    for (n = scale; n >= 1; n--) {\n        g.failed = 0;", "    for (n = scale; n >= scale; n--) {\n        g.failed = 0;",
+                                 "            write_region(0, 0, VRAM_W, 100, words, VRAM_W);\n            tex_sync();\n            submit_wait();\n            if (!g.failed) {", ("change", 0, 2), "the change lost VRAM"),
+    # no lower scale tried when the memory is refused: the first refusal ends the change
+    "no-lower-scale": ("src/pc/gpu/vk/gpu_vk.c", "    for (n = scale; n >= 1; n--) {\n        g.failed = 0;", "    for (n = scale; n >= 1; n = 0) {\n        g.failed = 0;",
                        ("limit",), "scale 8 on a small device"),
     # the same fault under a single refusal: the renderer is given up where a lower scale would have done
-    "no-lower-scale-alloc": ("src/pc/gpu/vk/gpu_vk.c", "    for (n = scale; n >= 1; n--) {\n        g.failed = 0;", "    for (n = scale; n >= scale; n--) {\n        g.failed = 0;",
-                             ("alloc", "once"), None),
+    "no-lower-scale-alloc": ("src/pc/gpu/vk/gpu_vk.c", "    for (n = scale; n >= 1; n--) {\n        g.failed = 0;", "    for (n = scale; n >= 1; n = 0) {\n        g.failed = 0;",
+                             ("alloc", "once"), "one refused allocation cost the renderer"),
     # the shadow mode takes a scale
     "shadow-takes-a-scale": ("src/pc/gpu/gpu_select.c", "    if (s.mode == GPU_SELECT_SHADOW && scale > 1) {", "    if (0 && s.mode == GPU_SELECT_SHADOW && scale > 1) {",
                              ("rules",), "shadow and scale 2"),

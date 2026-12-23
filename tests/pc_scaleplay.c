@@ -87,10 +87,13 @@ static void prim(u32 page_y, int exact) {
     }
 }
 
+/* the same words in every run: two runs that are compared word for word start from the same VRAM */
 static void texture(void) {
     static u32 words[3 + 64 * 64 / 2];
+    const u32 kept = rnd_state;
     u32 i;
 
+    rnd_state = 0x7E57AB1Eu;
     words[0] = 0xA0000000u;
     words[1] = XY(640, 0);
     words[2] = XY(64, 64);
@@ -98,6 +101,7 @@ static void texture(void) {
         words[3 + i] = (rnd() & 0x7FFF7FFFu) | 0x00010001u;
     }
     (void)gpu_select_gp0(words, 3 + 64 * 64 / 2);
+    rnd_state = kept;
 }
 
 static void start_display(void) {
@@ -345,7 +349,7 @@ static PcOverlayFont font;
 static PcOverlay card;
 
 /* what SDL's own renderer and its overlay code (overlay_sdl.c: the window without Vulkan) make of the picture and the card */
-static SDL_Surface *with_sdl(int ww, int wh, SDL_RendererLogicalPresentation fit) {
+static SDL_Surface *with_sdl(int ww, int wh, SDL_RendererLogicalPresentation fit, PcOverlayRect *placed) {
     SDL_Surface *s = SDL_CreateSurface(ww, wh, SDL_PIXELFORMAT_RGBA32), *out;
     SDL_Renderer *r = SDL_CreateSoftwareRenderer(s);
     SDL_Texture *t = SDL_CreateTexture(r, SDL_PIXELFORMAT_RGB24, SDL_TEXTUREACCESS_STREAMING, (int)LW, (int)LH);
@@ -356,6 +360,15 @@ static SDL_Surface *with_sdl(int ww, int wh, SDL_RendererLogicalPresentation fit
     SDL_SetTextureScaleMode(t, SDL_SCALEMODE_NEAREST);
     SDL_SetRenderLogicalPresentation(r, (int)LW, (int)LH, fit);
     SDL_UpdateTexture(t, NULL, native_rgb, (int)LW * 3);
+    {       /* where SDL puts the picture, rounded as its overlay code rounds it (overlay_sdl.c) */
+        SDL_FRect area;
+
+        CHECK(SDL_GetRenderLogicalPresentationRect(r, &area), "%s", SDL_GetError());
+        placed->x = (int)lroundf(area.x);
+        placed->y = (int)lroundf(area.y);
+        placed->w = (int)lroundf(area.x + area.w) - placed->x;
+        placed->h = (int)lroundf(area.y + area.h) - placed->y;
+    }
     SDL_RenderClear(r);
     SDL_RenderTexture(r, t, NULL, NULL);
     pc_overlay_sdl_draw(&o, r, &card);
@@ -375,7 +388,8 @@ static void case_overlay(void) {
     static const SDL_RendererLogicalPresentation sdl_fit[3] = {
         SDL_LOGICAL_PRESENTATION_LETTERBOX, SDL_LOGICAL_PRESENTATION_INTEGER_SCALE, SDL_LOGICAL_PRESENTATION_STRETCH};
     static const u32 scales[] = {1, 4, 8};
-    u32 fit, i, k, n = 0, inked = 0, worst = 0;
+    static const VkPresentFit vk_fit[3] = {VKPRESENT_FIT_ASPECT, VKPRESENT_FIT_INTEGER, VKPRESENT_FIT_STRETCH};
+    u32 fit, i, k, n = 0, inked = 0, worst = 0, moved = 0, compared = 0, unpaired = 0, bad = 0;
 
     pc_overlay_font_read(&font, &game_font);
     pc_overlay_test_card(&card, &font);
@@ -403,16 +417,62 @@ static void case_overlay(void) {
             for (at = 0; at < (size_t)w0 * h0 * 4; at++) {
                 inked += plain[at] != memory[at];
             }
-            sdl = with_sdl((int)w0, (int)h0, sdl_fit[fit]);
-            for (at = 0; at < (size_t)w0 * h0; at++) {
-                const u8 *a = memory + at * 4, *b = (const u8 *)sdl->pixels + (at / w0) * (size_t)sdl->pitch + (at % w0) * 4;
-                u32 c;
+            /* SDL's drawing of the same window. Where the picture is centred on a half pixel SDL's overlay code places it one
+             * pixel further on than the Vulkan presenter (which has its own rule, vkpresent_fit_rect): the two are then compared
+             * with that step between them, the ring around the picture apart (its outermost pixels and the ones just outside:
+             * SDL's software drawing of a half-covered line is its own), and a pixel of ours without a partner must be black.
+             * The step is never more than one pixel, the size is the same, and every pixel left out is counted. */
+            {
+                PcOverlayRect theirs;
+                VkPresentRect ours;
+                int dx, dy, x, y;
+                u32 over = 0;
 
-                for (c = 0; c < 3; c++) {
-                    const u32 d = (u32)abs(a[c] - b[c]);
+                vkpresent_fit_rect(vk_fit[fit], LW, LH, w0, h0, &ours);
+                sdl = with_sdl((int)w0, (int)h0, sdl_fit[fit], &theirs);
+                dx = theirs.x - ours.x;
+                dy = theirs.y - ours.y;
+                CHECK(theirs.w == ours.w && theirs.h == ours.h && abs(dx) <= 1 && abs(dy) <= 1,
+                      "fit %u window %dx%d: SDL places the picture at %d,%d %dx%d, the presenter at %d,%d %dx%d", fit, sizes[i][0], sizes[i][1],
+                      theirs.x, theirs.y, theirs.w, theirs.h, ours.x, ours.y, ours.w, ours.h);
+                moved += dx != 0 || dy != 0;
+                for (y = 0; y < (int)h0; y++) {
+                    for (x = 0; x < (int)w0; x++) {
+                        const u8 *mine = memory + ((size_t)y * w0 + (size_t)x) * 4, *sdls;
+                        const int sx = x + dx, sy = y + dy;
+                        const int ring = (dx != 0 || dy != 0) && x >= ours.x - 1 && x <= ours.x + ours.w && y >= ours.y - 1 && y <= ours.y + ours.h
+                                         && !(x > ours.x && x < ours.x + ours.w - 1 && y > ours.y && y < ours.y + ours.h - 1);
+                        u32 c, d = 0;
 
-                    worst = d > worst ? d : worst;
+                        if (ring) {
+                            unpaired++;
+                            continue;
+                        }
+                        if (sx < 0 || sy < 0 || sx >= (int)w0 || sy >= (int)h0) {
+                            CHECK(mine[0] == 0 && mine[1] == 0 && mine[2] == 0, "fit %u window %dx%d: %d,%d has no partner in SDL's drawing and is %d,%d,%d",
+                                  fit, sizes[i][0], sizes[i][1], x, y, mine[0], mine[1], mine[2]);
+                            unpaired++;
+                            continue;
+                        }
+                        sdls = (const u8 *)sdl->pixels + (size_t)sy * (size_t)sdl->pitch + (size_t)sx * 4;
+                        for (c = 0; c < 3; c++) {
+                            const u32 e = (u32)abs(mine[c] - sdls[c]);
+
+                            d = e > d ? e : d;
+                        }
+                        if (d > 3 && over++ == 0) {
+                            printf("overlay: fit %u window %dx%d (SDL at %d,%d, the presenter at %d,%d, %dx%d): %d,%d is %d,%d,%d, SDL draws %d,%d,%d\n", fit,
+                                   sizes[i][0], sizes[i][1], theirs.x, theirs.y, ours.x, ours.y, ours.w, ours.h, x, y, mine[0], mine[1], mine[2], sdls[0],
+                                   sdls[1], sdls[2]);
+                        }
+                        worst = d > worst ? d : worst;
+                        compared++;
+                    }
                 }
+                if (over != 0) {
+                    printf("overlay: fit %u window %dx%d: %u pixels differ from SDL's drawing by more than 3 of 255\n", fit, sizes[i][0], sizes[i][1], over);
+                }
+                bad += over;
             }
             SDL_DestroySurface(sdl);
             for (k = 0; k < SDL_arraysize(scales); k++) {
@@ -435,8 +495,9 @@ static void case_overlay(void) {
         pc_video_close(v);
     }
     CHECK(inked > 1000, "the card changed %u bytes only", inked);
-    CHECK(worst <= 3, "the card differs from SDL's drawing of it by up to %u of 255", worst);
-    printf("overlay: %u windows equal to the byte, the card changed %u bytes, largest difference from SDL's drawing %u of 255\n", n, inked, worst);
+    CHECK(worst <= 3 && bad == 0, "the card differs from SDL's drawing of it by up to %u of 255, in %u pixels", worst, bad);
+    printf("overlay: %u windows equal to the byte, the card changed %u bytes, largest difference from SDL's drawing %u of 255 "
+           "(%u pixels compared, %u left out, %u windows where SDL is a pixel further on)\n", n, inked, worst, compared, unpaired, moved);
 }
 
 /* ---- edge ---------------------------------------------------------------------------------------------------------------- */
@@ -457,9 +518,10 @@ static void case_edge(void) {
         snprintf(what, sizeof(what), "scale %u to %u", steps[i][0], steps[i][1]);
         to_scale(steps[i][0]);
         frame(i, 50 + i, 24, 0);
-        show(v, 1);
-        check_direct(v, steps[i][0], 1, PC_USER_FILTER_NEAREST, what);
         memcpy(before, gpu_select_vram(), sizeof(before));
+        show(v, 1);     /* the first one moves the renderer onto the window's device */
+        CHECK(memcmp(before, gpu_select_vram(), sizeof(before)) == 0, "%s: VRAM changed by the picture's way to the window", what);
+        check_direct(v, steps[i][0], 1, PC_USER_FILTER_NEAREST, what);
         to_scale(steps[i][1]);                              /* the frame edge */
         CHECK(memcmp(before, gpu_select_vram(), sizeof(before)) == 0, "%s: VRAM changed", what);
         show(v, 1);                                         /* the next picture: no new drawing yet */
@@ -690,6 +752,9 @@ static void case_alloc(const char *mode) {
         sequence(what, line, sizeof(line));
         CHECK(alloc_refused >= 1, "%s: the planted failure was never reached (%u calls)", what, alloc_calls);
         CHECK(memcmp(clean, seq_words, sizeof(clean)) == 0, "%s: VRAM differs from the play without a failure", what);
+        /* one refusal costs a scale or the window's direct picture at most: a renderer that started is still the renderer */
+        CHECK(from || strstr(line, "start refused") != NULL || strstr(line, "mode vulkan") != NULL, "%s: one refused allocation cost the renderer: %s",
+              what, line);
         lower += strstr(line, "scales 3 4 2") == NULL && strstr(line, "mode vulkan") != NULL;
         original += strstr(line, "mode original") != NULL;
         printf("alloc: %s refused (%u refusals): %s\n", what, alloc_refused, line);
