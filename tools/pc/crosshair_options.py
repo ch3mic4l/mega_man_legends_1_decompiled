@@ -4,10 +4,13 @@ import os
 from pathlib import Path
 import random
 import re
+import shutil
+import subprocess
 import sys
+import uuid
 
 sys.path.insert(0, str(Path("tests").resolve()))
-from test_options_live import Live, WRAPS, build_game, play
+from test_options_live import DISC, Live, WRAPS, build_game, play
 
 # Record the final sight separately from other overlays, including the menu sample.
 WATCH = r"""
@@ -262,7 +265,17 @@ def actions(game, folder, case):
     elif case == "kattelox":
         script = ".10990 %controls.scheme=2.0 *look:1,0 .120"
     else:
-        script = ".91322 %controls.scheme=2.0 *look:1,0 .6 E:24 E:24 E:24 E:24 - .30"
+        # Generate release_milestones.yaml's card-attack once, then play
+        # through Continue in two independent homes with the earned weapon.
+        card = Path("build/pc/cards") / (uuid.uuid4().hex + ".mcd")
+        subprocess.run(["build/pc/pc_game", "--chd", str(DISC), "--frames", "87281",
+                        "--no-audio", "--no-card2", "--cd-timing", "cpu", "--no-stage-setup-charge",
+                        "--press-file", "config/pc_play_attack.press", "--save-at", "pass:87281", "0",
+                        "--save-card", card.name], check=True, stdout=subprocess.DEVNULL, timeout=3600)
+        route = folder / "continue.press"
+        presses = Path("config/pc_play_attack_unforged.press").read_text().splitlines()
+        route.write_text("\n".join(presses[:presses.index("pass:9198 UP,6")]) + "\n")
+        script = ".9190 %controls.scheme=2.0 *look:1,0 .12 E:24 E:24 *look:-1,0 E:24 E:24 - .30"
 
     def one(styled):
         home = folder / (case + str(styled))
@@ -270,9 +283,20 @@ def actions(game, folder, case):
         if styled:
             options += ["--option", "controls.crosshair_color=cyan", "--option", "controls.crosshair_size=8",
                         "--option", "controls.crosshair_opacity=60"]
+        if case == "attack":
+            home.mkdir(parents=True, exist_ok=True)
+            source = home / card.name
+            shutil.copyfile(card, source)
+            options += ["--card1", str(source), "--card1-scratch", "--cd-timing", "cpu",
+                        "--no-stage-setup-charge", "--press-file", str(route)]
+        else:
+            options += ["--press-file", f"config/pc_play_{case}.press"]
         result = play(game, home, script, "--scale", "1", "--jev-record", "--jev-log", str(home / "play.log"),
-                      "--press-file", f"config/pc_play_{case}.press", *options, timeout=3600 if case == "attack" else 900)
+                      *options)
         rows = action_rows(result, styled)
+        if case == "attack":
+            print("Continue", styled, rows[5199], rows[-1], flush=True)
+            witnesses(case, rows)
         if styled:
             reject(lambda: action_rows(result, False), "wrong look")
         if case == "death" and styled:
