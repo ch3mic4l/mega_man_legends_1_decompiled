@@ -521,10 +521,40 @@ def is_never_rewrite(rel_path: str) -> bool:
     return any(norm.startswith(p) for p in NEVER_REWRITE_PREFIXES)
 
 
+GIT_REGULAR_MODES = frozenset({"100644", "100755"})
+GIT_SKIP_MODES = frozenset({"120000", "160000"})  # symlinks and submodule gitlinks
+
+
+def _parse_ls_files_stage(raw: bytes) -> list[str]:
+    """Parse `git ls-files -s -z` output, keeping regular files and failing closed on unknown modes or unmerged stages."""
+    if not raw:
+        return []
+    paths: list[str] = []
+    for entry in raw.split(b"\0"):
+        if not entry:
+            continue
+        if b"\t" not in entry:
+            raise DocSplitError(f"git ls-files -s: malformed entry {entry!r}")
+        meta_b, path_b = entry.split(b"\t", 1)
+        meta = meta_b.decode("utf-8", errors="replace").split()
+        if len(meta) != 3:
+            raise DocSplitError(f"git ls-files -s: malformed metadata {meta_b!r}")
+        mode, _oid, stage = meta
+        if stage != "0":
+            raise DocSplitError(f"git ls-files -s: unmerged index entry (stage {stage}) for {path_b.decode('utf-8', errors='replace')}")
+        if mode in GIT_REGULAR_MODES:
+            paths.append(path_b.decode("utf-8"))
+        elif mode in GIT_SKIP_MODES:
+            continue
+        else:
+            raise DocSplitError(f"git ls-files -s: unsupported index mode {mode!r} for {path_b.decode('utf-8', errors='replace')}")
+    return sorted(paths)
+
+
 def git_tracked_files(root: Path) -> list[str]:
-    """Return sorted repo-relative POSIX paths of tracked files via `git ls-files -z`. Fails closed on git error."""
+    """Return sorted repo-relative POSIX paths of tracked regular files via `git ls-files -s -z`. Fails closed on git error."""
     res = subprocess.run(
-        ["git", "ls-files", "-z"],
+        ["git", "ls-files", "-s", "-z"],
         cwd=str(root),
         capture_output=True,
         check=False,
@@ -532,10 +562,7 @@ def git_tracked_files(root: Path) -> list[str]:
     if res.returncode != 0:
         err = res.stderr.decode("utf-8", errors="replace").strip()
         raise DocSplitError(f"git ls-files failed (exit {res.returncode}): {err or 'unknown error'}")
-    raw = res.stdout
-    if not raw:
-        return []
-    return sorted(p.decode("utf-8") for p in raw.split(b"\0") if p)
+    return _parse_ls_files_stage(res.stdout)
 
 
 def _normalize_heading_key(text: str) -> str:

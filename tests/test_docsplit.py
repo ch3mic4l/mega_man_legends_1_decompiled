@@ -169,52 +169,52 @@ def test_oversized_chapter_reported_not_cut_with_boundary_fault(tmp_path):
 
 def test_external_links_quoted_headings_and_never_rewrite(tmp_path):
     files = {
-        "docs/pc-port.md": SAMPLE_DOC,
+        "docs/sample-doc.md": SAMPLE_DOC,
         "docs/other.md": (
-            "See [Alpha](pc-port.md#sub-alpha) and [Beta](pc-port.md#beta-section).\n"
-            "Also [pc-port.md](pc-port.md), \"Beta Section\".\n"
-            "Plain mention: docs/pc-port.md.\n"
-            "Ambiguous subheading: docs/pc-port.md, \"Shared Sub\".\n"
-            "Unmatched quote: docs/pc-port.md, \"No Such Heading\".\n"
-            "Preamble anchor: [Top](pc-port.md#sample-guide).\n"
+            "See [Alpha](sample-doc.md#sub-alpha) and [Beta](sample-doc.md#beta-section).\n"
+            "Also [sample-doc.md](sample-doc.md), \"Beta Section\".\n"
+            "Plain mention: docs/sample-doc.md.\n"
+            "Ambiguous subheading: docs/sample-doc.md, \"Shared Sub\".\n"
+            "Unmatched quote: docs/sample-doc.md, \"No Such Heading\".\n"
+            "Preamble anchor: [Top](sample-doc.md#sample-guide).\n"
         ),
-        "docs/sub/nested.md": "Nested [link](../pc-port.md#beta-section).\n",
-        "src/foo.c": '/* docs/pc-port.md, "Alpha" */\n',
-        "Makefile": '@echo "see docs/pc-port.md, \\"Gamma (`build/pc/` & D9!)\\""\n',
-        "config/a.yaml": '# `docs/pc-port.md`, "Sub Alpha"\n',
-        "CLAUDE.md": 'Read `docs/pc-port.md` ("Beta Section").\n',
-        ".claude/note.md": 'See docs/pc-port.md#alpha.\n',
+        "docs/sub/nested.md": "Nested [link](../sample-doc.md#beta-section).\n",
+        "src/foo.c": '/* docs/sample-doc.md, "Alpha" */\n',
+        "Makefile": '@echo "see docs/sample-doc.md, \\"Gamma (`build/pc/` & D9!)\\""\n',
+        "config/a.yaml": '# `docs/sample-doc.md`, "Sub Alpha"\n',
+        "CLAUDE.md": 'Read `docs/sample-doc.md` ("Beta Section").\n',
+        ".claude/note.md": 'See docs/sample-doc.md#alpha.\n',
         # Protected paths (must NEVER be rewritten):
-        "docs/claims.md": '| lane | docs/pc-port.md, "Alpha" and docs/pc-port.md#beta-section | live |\n',
-        "docs/claims-archive.md": '| lane | docs/pc-port.md, "Alpha" | released |\n',
-        "handoffs/HANDOFF-1.md": 'See docs/pc-port.md#beta-section and docs/pc-port.md, "Alpha".\n',
-        ".team/task-report.md": 'See docs/pc-port.md#beta-section and docs/pc-port.md, "Alpha".\n',
+        "docs/claims.md": '| lane | docs/sample-doc.md, "Alpha" and docs/sample-doc.md#beta-section | live |\n',
+        "docs/claims-archive.md": '| lane | docs/sample-doc.md, "Alpha" | released |\n',
+        "handoffs/HANDOFF-1.md": 'See docs/sample-doc.md#beta-section and docs/sample-doc.md, "Alpha".\n',
+        ".team/task-report.md": 'See docs/sample-doc.md#beta-section and docs/sample-doc.md, "Alpha".\n',
     }
     repo = _init_repo(tmp_path, files)
-    rc = docsplit.main(["--write", "--doc", "docs/pc-port.md", "--root", str(repo)])
+    rc = docsplit.main(["--write", "--doc", "docs/sample-doc.md", "--root", str(repo)])
     assert rc == 0
 
     other = (repo / "docs/other.md").read_text(encoding="utf-8")
-    assert "[Alpha](pc-port/alpha.md#sub-alpha)" in other
-    assert "[Beta](pc-port/beta-section.md#beta-section)" in other
-    assert '[pc-port.md](pc-port/beta-section.md), "Beta Section"' in other
-    assert "Plain mention: docs/pc-port.md." in other
-    assert 'Ambiguous subheading: docs/pc-port.md, "Shared Sub".' in other
-    assert 'Unmatched quote: docs/pc-port.md, "No Such Heading".' in other
-    assert "[Top](pc-port.md#sample-guide)" in other
+    assert "[Alpha](sample-doc/alpha.md#sub-alpha)" in other
+    assert "[Beta](sample-doc/beta-section.md#beta-section)" in other
+    assert '[sample-doc.md](sample-doc/beta-section.md), "Beta Section"' in other
+    assert "Plain mention: docs/sample-doc.md." in other
+    assert 'Ambiguous subheading: docs/sample-doc.md, "Shared Sub".' in other
+    assert 'Unmatched quote: docs/sample-doc.md, "No Such Heading".' in other
+    assert "[Top](sample-doc.md#sample-guide)" in other
 
-    assert "../pc-port/beta-section.md#beta-section" in (repo / "docs/sub/nested.md").read_text(encoding="utf-8")
-    assert 'docs/pc-port/alpha.md, "Alpha"' in (repo / "src/foo.c").read_text(encoding="utf-8")
-    assert 'docs/pc-port/gamma-build-pc-d9.md, \\"Gamma' in (repo / "Makefile").read_text(encoding="utf-8")
-    assert '`docs/pc-port/alpha.md`, "Sub Alpha"' in (repo / "config/a.yaml").read_text(encoding="utf-8")
-    assert '`docs/pc-port/beta-section.md` ("Beta Section")' in (repo / "CLAUDE.md").read_text(encoding="utf-8")
-    assert "docs/pc-port/alpha.md#alpha" in (repo / ".claude/note.md").read_text(encoding="utf-8")
+    assert "../sample-doc/beta-section.md#beta-section" in (repo / "docs/sub/nested.md").read_text(encoding="utf-8")
+    assert 'docs/sample-doc/alpha.md, "Alpha"' in (repo / "src/foo.c").read_text(encoding="utf-8")
+    assert 'docs/sample-doc/gamma-build-pc-d9.md, \\"Gamma' in (repo / "Makefile").read_text(encoding="utf-8")
+    assert '`docs/sample-doc/alpha.md`, "Sub Alpha"' in (repo / "config/a.yaml").read_text(encoding="utf-8")
+    assert '`docs/sample-doc/beta-section.md` ("Beta Section")' in (repo / "CLAUDE.md").read_text(encoding="utf-8")
+    assert "docs/sample-doc/alpha.md#alpha" in (repo / ".claude/note.md").read_text(encoding="utf-8")
 
     # Protected files are byte-for-byte untouched.
     for protected in ("docs/claims.md", "docs/claims-archive.md", "handoffs/HANDOFF-1.md", ".team/task-report.md"):
         assert (repo / protected).read_text(encoding="utf-8") == files[protected]
 
-    assert docsplit.main(["--check-links", "--doc", "docs/pc-port.md", "--root", str(repo)]) == 0
+    assert docsplit.main(["--check-links", "--doc", "docs/sample-doc.md", "--root", str(repo)]) == 0
 
 
 def test_planted_fault_unresolved_internal_and_external_anchors_refuse_write(tmp_path):
@@ -407,3 +407,23 @@ def test_contract_f_input_states(tmp_path):
     # out_dir is an empty directory -> accepted
     (repo / "docs/d").mkdir()
     assert docsplit.main(["--write", "--doc", "docs/d.md", "--root", str(repo)]) == 0
+
+    # Git index mode parser: regular files kept, gitlinks (160000) and symlinks (120000) skipped,
+    # unknown modes, unmerged stages, and malformed records fail closed.
+    oid = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    raw_ok = (
+        f"100644 {oid} 0\tdocs/d.md\0"
+        f"100755 {oid} 0\ttools/run.sh\0"
+        f"160000 {oid} 0\ttools/asm-differ\0"
+        f"120000 {oid} 0\tdocs/sym.md\0"
+    ).encode("utf-8")
+    assert docsplit._parse_ls_files_stage(raw_ok) == ["docs/d.md", "tools/run.sh"]
+
+    with pytest.raises(docsplit.DocSplitError, match="unsupported index mode"):
+        docsplit._parse_ls_files_stage(f"040000 {oid} 0\tdocs\0".encode("utf-8"))
+
+    with pytest.raises(docsplit.DocSplitError, match="unmerged index entry"):
+        docsplit._parse_ls_files_stage(f"100644 {oid} 2\tdocs/d.md\0".encode("utf-8"))
+
+    with pytest.raises(docsplit.DocSplitError, match="malformed entry"):
+        docsplit._parse_ls_files_stage(b"100644 no-tab-here\0")
