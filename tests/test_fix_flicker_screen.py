@@ -1,5 +1,5 @@
 """Fix flicker switched in the game's own Options screen, and the two scenes the user named played after it: the door scene (from the title) and the
-scene after the first boss (from START). docs/pc-options-pages.md; the option itself: docs/design-2.0/flicker.md, F4.
+scene after the first boss (from START); and random play with it on and off. docs/pc-options-pages.md; the option itself: docs/design-2.0/flicker.md, F4.
 
 The program runs as a player starts it, without a window, with tools/pc/wrap_probe.c in it: a second GPU that never tears draws the same picture,
 so a pass "differs" exactly when the game's own picture is torn. Needs `make pc` and the disc."""
@@ -15,6 +15,7 @@ import pytest
 from test_pc_overlay import BUILD, DISC, ROOT, build_game
 
 sys.path.insert(0, str(ROOT / "tools/pc"))
+import walkgen  # noqa: E402
 import wrap_compare  # noqa: E402
 
 pytestmark = pytest.mark.skipif(not (BUILD / "pc_game").is_file() or not DISC.is_file(), reason="make pc and the disc first")
@@ -93,8 +94,17 @@ def moments(report):
     return names
 
 
-def switches(report):
-    """What the option was, and each change of it: (table, the GPU wraps, the wall below the screen was painted)."""
+def compared(report):
+    """The passes with a torn shape, or any other difference, against the GPU that never tears; the report says itself that it compared every pass."""
+    done = [int(a["passes"]) for a in lines(report, "SUM")]
+    assert done == [len(lines(report, "HASH"))], (done, "passes compared with the second GPU")
+    return passes(report, "DIFF")
+
+
+def switches(report, wall=True):
+    """What the option was, and each change of it: (table, the GPU wraps, the wall below the screen was painted: "-" when it was not asked for)."""
+    unknown = [f"pass {a['pass']}: wall={a['wall']}" for a in lines(report, "AT") if a["wall"] not in (("0", "1") if wall else ("-",))]
+    assert not unknown, f"the wall was not measured: {unknown}"
     seen = [(a["option"], a["wrap"], a["wall"]) for a in lines(report, "AT")]
     return [x for i, x in enumerate(seen) if i == 0 or x != seen[i - 1]]
 
@@ -127,7 +137,7 @@ def runs(tmp_path_factory):
         return first, saved, play(program, home, [], 5, "kept", "none")
 
     with ThreadPoolExecutor(WORKERS) as pool:
-        return dict(zip(wanted, pool.map(one, wanted)))
+        return {"program": program, **dict(zip(wanted, pool.map(one, wanted)))}
 
 
 @pytest.mark.parametrize("where", ["title", "start"])
@@ -144,7 +154,7 @@ def test_the_row_acts_in_the_pass_of_the_press(runs, where):
 def test_the_choice_is_saved_and_read_back(runs, run, value):
     _, saved, again = runs[run]
     assert re.findall(rf"^{re.escape(KEY)}\s*=\s*(\S+)", saved, re.M) == [value], saved
-    assert switches(again) == [("1", "0", "0") if value == "on" else ("0", "1", "0")]
+    assert switches(again, wall=False) == [("1", "0", "-") if value == "on" else ("0", "1", "-")]
 
 
 @pytest.mark.parametrize("where", ["door", "boss"])
@@ -158,13 +168,86 @@ def test_the_named_scenes_after_the_switch(runs, where):
     assert len(ram[0]) == len(ram[1]) == (DOOR_END if where == "door" else BOSS_END) + 1
     assert next((i + 1 for i, (a, b) in enumerate(zip(*ram)) if a != b), None) is None
     assert lines(on, "END")[0]["second"] == lines(off, "END")[0]["second"]
-    assert [p for p in passes(on, "DIFF") if p >= at] == []
-    assert [p for p in passes(off, "DIFF") if p < at] == []
+    assert [p for p in compared(on) if p >= at] == []
+    assert [p for p in compared(off) if p < at] == []
     named = moments(off)
-    torn = {named[p] for p, a in passes(off, "DIFF").items() if int(a["torn"]) > 0}
+    torn = {named[p] for p, a in compared(off).items() if int(a["torn"]) > 0}
     for cd, first, last in SCENES[where]:
         assert any(n == cd and first <= k <= last for n, k in torn), (cd, first, last, sorted(torn))
-    assert all(a["other"] == "0" for a in passes(off, "DIFF").values())
+    assert all(a["other"] == "0" for a in compared(off).values())
+
+
+def test_a_wall_that_was_not_measured_is_no_answer(runs, tmp_path):
+    """The planted fault: no measurement while the GPU wraps. The title's run is red for it, and names the pass."""
+    blind = play(runs["program"], tmp_path, [], 5, shadow="none", FLICK_WALL="blind")
+    with pytest.raises(AssertionError, match=r"the wall was not measured: \['pass 1: wall=-1'"):
+        switches(blind)
+
+
+# Random play: seed: the pass where the random presses (tools/pc/walkgen.py) take over from the replay to the first boss: the first room, two later fights
+RANDOM = {1: 1300, 2: 3980, 3: 7600}
+RANDOM_PASSES, IN_PLAY = 9000, 3000
+POKE = 8000, 8500       # the planted differences: passes after the start
+
+
+def differs(seed, on, off):
+    """Where the memory of two runs differs: for the RAM and for the scratchpad, the first pass and how many; "" if on no pass. The RAM leaves out the
+    fourth words (+0x1C, +0x34) of the two position vectors of the 32 Pool_class60_records: 64 words the game never sets (wrap_probe.c, PADS)."""
+    said = []
+    for name, kind, key in (("RAM", "HASH", "ram"), ("scratchpad", "SCRATCH", "sum")):
+        a, b = ({p: x[key] for p, x in passes(report, kind).items()} for report in (on, off))
+        assert a.keys() == b.keys() and len(a) > RANDOM_PASSES, (seed, name, len(a), len(b))
+        found = [p for p in a if a[p] != b[p]]
+        if found:
+            said.append(f"seed {seed}: {name}: first differing pass {found[0]} ({len(found)} of {len(a)} differ)")
+    return "; ".join(said)
+
+
+def in_play(report, start):
+    """The passes from `start` on in which Mega Man answers the buttons."""
+    changes = [(int(a["pass"]), a["free"]) for a in lines(report, "AT")] + [(max(passes(report, "HASH")) + 1, "0")]
+    return sum(max(0, end - max(p, start)) for (p, free), (end, _) in zip(changes, changes[1:]) if free == "1")
+
+
+@pytest.fixture(scope="module")
+def random_runs(runs, tmp_path_factory):
+    folder = tmp_path_factory.mktemp("random")
+
+    def one(job):
+        seed, side = job
+        start = RANDOM[seed]
+        presses = [f"pass:{p} {b}" for p, b in BOSS if p < start] + [f"pass:{p} {b},{hold}" for p, b, hold in walkgen.walk(seed, start, start + RANDOM_PASSES)]
+        poke = {"FLICK_POKE": ",".join(str(start + p) for p in POKE)} if side == "poked" else {}
+        return play(runs["program"], folder / f"{seed}-{side}", presses, start + RANDOM_PASSES, "off" if side == "off" else "on", FLICK_SCRATCH="1", **poke)
+
+    jobs = [*[(seed, side) for seed in RANDOM for side in ("on", "off")], (1, "poked")]
+    with ThreadPoolExecutor(WORKERS) as pool:
+        return dict(zip(jobs, pool.map(one, jobs)))
+
+
+@pytest.mark.parametrize("seed", RANDOM)
+def test_random_play_is_the_same_on_and_off(random_runs, seed):
+    """The definition: the same presses with the option on and off give the same memory on every pass, and the same picture but for the torn shapes."""
+    on, off = random_runs[seed, "on"], random_runs[seed, "off"]
+    played, torn = in_play(off, RANDOM[seed]), [p for p in compared(off) if p >= RANDOM[seed]]
+    pads = sum(a["pads"] != b["pads"] for a, b in zip(lines(on, "HASH"), lines(off, "HASH")))
+    print(f"seed {seed}: from pass {RANDOM[seed]}: {played} passes in play, {len(torn)} torn with the option off, first {torn[:1]}; the 64 words left out "
+          f"differ on {pads} passes; {differs(seed, on, off) or 'the memory is the same on all %d passes' % len(lines(on, 'HASH'))}")
+    assert switches(on, wall=False) == [("1", "0", "-")] and switches(off, wall=False) == [("0", "1", "-")]     # the presses never reach the row
+    assert differs(seed, on, off) == ""
+    assert compared(on) == {} and all(a["other"] == "0" for a in compared(off).values())
+    assert lines(on, "END")[0]["second"] == lines(off, "END")[0]["second"]
+    assert played >= IN_PLAY and torn, (played, torn)
+
+
+def test_one_changed_byte_is_seen_in_random_play(random_runs):
+    """The planted differences: one byte of the RAM for one pass, one of the scratchpad for another."""
+    ram, scratch = (RANDOM[1] + p for p in POKE)
+    said = differs(1, random_runs[1, "poked"], random_runs[1, "off"])
+    print(said)
+    total = RANDOM[1] + RANDOM_PASSES + 1
+    assert said == (f"seed 1: RAM: first differing pass {ram} (1 of {total} differ); "
+                    f"seed 1: scratchpad: first differing pass {scratch} (1 of {total} differ)")
 
 
 if __name__ == "__main__":      # FOLDER PASS...: does the replay still beat the first boss with the visit at this pass?
