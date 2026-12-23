@@ -56,7 +56,7 @@ VISIT = [(0, "START"), (122, "UP,4"), (152, "UP,4"), (182, "CROSS"), (250, "R2,4
 # The title's Options screen, the same row, and New Game: passes after the title's load
 TITLE = [(400, "START"), (480, "DOWN,4"), (540, "DOWN,4"), (600, "CROSS"), (640, "R2,4"), (660, "R2,4"),
          *[(680 + 20 * i, f"{b},4") for i, b in enumerate([*ROW, "CROSS"])], (800, "TRIANGLE"), (860, "UP,4"), (900, "UP,4"), (1000, "START")]
-VISIT_AT, SHIFT = 13500, 403     # the visit, in the fight with the first boss, and the passes the game stands still for it (the survey below prints both)
+VISIT_AT, SHIFT = 13500, 583     # the visit, in the fight with the first boss, and the passes the game stands still for it (the survey below prints both)
 FREE_AT = 1300      # START in the first room of a new game
 BOSS_END, DOOR_END = 14760 + SHIFT, 6500
 # load, first and last pass after it: docs/design-2.0/flicker.md, "The spots", found by the flicker capture. Its cd:56 is cd:60 here: the visit loads four times
