@@ -55,6 +55,14 @@ const char *vkback_error(void) {
     return injected != NULL ? injected : gpu_vk_error();
 }
 
+int vkback_set_scale(u32 scale, char *err, size_t err_size) {
+    return gpu_vk_set_scale(scale, err, err_size);
+}
+
+u32 vkback_scale(void) {
+    return gpu_vk_scale();
+}
+
 #else /* !MML_VK */
 
 int vkback_built(void) {
@@ -107,6 +115,16 @@ int vkback_write(u32 x, u32 y, u32 w, u32 h, const u16 *in) {
 
 const char *vkback_error(void) {
     return injected != NULL ? injected : "this build has no Vulkan renderer";
+}
+
+int vkback_set_scale(u32 scale, char *err, size_t err_size) {
+    (void)scale;
+    snprintf(err, err_size, "this build has no Vulkan renderer");
+    return -1;
+}
+
+u32 vkback_scale(void) {
+    return 1;
 }
 
 #endif /* MML_VK */

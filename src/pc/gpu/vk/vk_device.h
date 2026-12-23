@@ -88,5 +88,9 @@ void vkdev_close(VkDev *dev);
 /* The index of a memory type among `type_bits` with all of `flags`, or -1. */
 int vkdev_memory_type(const VkDev *dev, u32 type_bits, VkMemoryPropertyFlags flags);
 
+/* For tests (tests/pc_scaleplay.c): `fn` is called each time the entry points above have been loaded, so a test can put its
+ * own function in the place of one (a planted failure) and keep it there across a new device. NULL: no call. */
+void vkdev_test_after_load(void (*fn)(void));
+
 #endif /* MML_VK */
 #endif /* PC_GPU_VK_DEVICE_H */

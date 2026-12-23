@@ -1,0 +1,910 @@
+/* The Vulkan renderer's scale in play (docs/design-2.0/scale-play.md) on synthetic input: the sink switch (gpu_select.h) draws
+ * our own frames, the game's window code (video.h) shows them on SDL's offscreen video driver, and the window's pixels as shown
+ * are read back. One case per run: tests/test_pc_scaleplay.py (`make pc-vk-scaleplay-test`). No game data.
+ *
+ *   shown N        the window at scale N, every fit and filter and six window sizes: each pixel against the scaled VRAM image
+ *                  read back another way (gpu_vk_read_display); at N = 1 also byte for byte what the picture from memory gives
+ *   overlay        the overlay's test card over a flat picture: the same bytes at scale 1, 4 and 8 and from memory, and SDL's
+ *                  own drawing of the card within the blend's rounding
+ *   edge           a change of scale between two frames: the next picture shown is the old one, each pixel enlarged
+ *   change A B     seeds A..A+B-1: a run that changes its scale after a random frame against one that had the scale from the
+ *                  start: VRAM word for word after every frame, the scaled image equal once both pages are drawn again
+ *   alloc MODE     a failed memory allocation planted at each allocation in turn (MODE once: that one; from: it and all later)
+ *   limit          a device without room above scale 3: the largest scale that fits is used
+ *   lost           the presenter's device lost once, then for good: the renderer keeps its VRAM and its scale
+ *   rules          the switch's answers: range, the shadow mode, the scale kept for a later start */
+#include "video.h"
+#include "overlay_sdl.h"
+#include "../src/pc/gpu/display.h"
+#include "../src/pc/gpu/gpu_select.h"
+#include "../src/pc/gpu/vk/gpu_vk.h"
+#include "../src/pc/gpu/vk/present.h"
+#include "../src/pc/gpu/vk/vk_device.h"
+
+#include <SDL3/SDL.h>
+
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define CHECK(c, ...) \
+    do { \
+        if (!(c)) { \
+            printf("FAIL %s:%d: %s: ", __FILE__, __LINE__, #c); \
+            printf(__VA_ARGS__); \
+            putchar('\n'); \
+            exit(1); \
+        } \
+    } while (0)
+
+#define PIXELS (1024u * 512u)
+#define XY(x, y) ((((u32)(y) & 0xFFFFu) << 16) | ((u32)(x) & 0xFFFFu))
+#define CMD(code, rgb) (((u32)(code) << 24) | ((u32)(rgb) & 0xFFFFFFu))
+#define UV(u, v, upper) ((u32)(u) | ((u32)(v) << 8) | ((u32)(upper) << 16))
+#define GP0(...) do { const u32 w_[] = {__VA_ARGS__}; (void)gpu_select_gp0(w_, (u32)(sizeof(w_) / sizeof(w_[0]))); } while (0)
+#define MAX_SCALE 8u
+#define LW 320u
+#define LH 240u
+
+static char err[512];
+static u32 rnd_state = 1;
+
+static u32 rnd(void) {
+    rnd_state ^= rnd_state << 13;
+    rnd_state ^= rnd_state >> 17;
+    rnd_state ^= rnd_state << 5;
+    return rnd_state;
+}
+
+static u32 below(u32 n) {
+    return (rnd() >> 8) % n;
+}
+
+/* ---- our own frames ----------------------------------------------------------------------------------------------- */
+
+static u32 vertex(void) {
+    return XY((s32)below(380) - 30, (s32)below(300) - 30);
+}
+
+/* one primitive; `exact`: only the kinds the software GPU and the Vulkan GPU draw to the same word (fills, flat rectangles) */
+static void prim(u32 page_y, int exact) {
+    u32 c = rnd(), a = vertex(), b = vertex(), d = vertex(), e = vertex();
+
+    switch (below(exact ? 3u : 12u)) {
+    case 0: GP0(CMD(0x60, c), a, XY(below(100) + 1, below(80) + 1)); break;
+    case 1: GP0(CMD(0x62, c), a, XY(below(100) + 1, below(80) + 1)); break;
+    case 2: GP0(CMD(0x02, c), XY(below(300), page_y + below(200)), XY(below(60) + 1, below(40) + 1)); break;
+    case 3: GP0(CMD(0x20, c), a, b, d); break;
+    case 4: GP0(CMD(0x22, c), a, b, d); break;
+    case 5: GP0(CMD(0x28, c), a, b, d, e); break;
+    case 6: GP0(CMD(0x30, c), a, rnd() & 0xFFFFFFu, b, rnd() & 0xFFFFFFu, d); break;
+    case 7: GP0(CMD(0x38, c), a, rnd() & 0xFFFFFFu, b, rnd() & 0xFFFFFFu, d, rnd() & 0xFFFFFFu, e); break;
+    case 8: GP0(CMD(0x32, c), a, rnd() & 0xFFFFFFu, b, rnd() & 0xFFFFFFu, d); break;
+    case 9: GP0(CMD(0x40, c), a, b); break;
+    case 10: GP0(CMD(0x64, 0x808080), a, UV(below(32), below(32), 0), XY(below(32) + 1, below(32) + 1)); break;
+    default: GP0(CMD(0x24, 0x808080), a, UV(below(64), below(64), 0), b, UV(below(64), below(64), 0x010A), d, UV(below(64), below(64), 0)); break;
+    }
+}
+
+/* the same words in every run: two runs that are compared word for word start from the same VRAM */
+static void texture(void) {
+    static u32 words[3 + 64 * 64 / 2];
+    const u32 kept = rnd_state;
+    u32 i;
+
+    rnd_state = 0x7E57AB1Eu;
+    words[0] = 0xA0000000u;
+    words[1] = XY(640, 0);
+    words[2] = XY(64, 64);
+    for (i = 0; i < 64u * 64u / 2u; i++) {
+        words[3 + i] = (rnd() & 0x7FFF7FFFu) | 0x00010001u;
+    }
+    (void)gpu_select_gp0(words, 3 + 64 * 64 / 2);
+    rnd_state = kept;
+}
+
+static void start_display(void) {
+    gpu_select_gp1(0x08000001u);    /* 320 x 240, 15-bit */
+    gpu_select_gp1(0x03000000u);    /* display on */
+}
+
+/* frame k: page k & 1 cleared, `count` primitives of `seed` drawn into it, then shown (GP1(05h) ends the frame) */
+static void frame(u32 k, u32 seed, u32 count, int exact) {
+    const u32 py = (k & 1u) * LH;
+    u32 i;
+
+    rnd_state = seed * 2654435761u + k * 40503u + 1u;
+    GP0(0xE1000000u | 0x050Au, 0xE2000000u, 0xE3000000u | (py << 10), 0xE4000000u | ((py + LH - 1u) << 10) | (LW - 1u),
+        0xE5000000u | (py << 11), 0xE6000000u);
+    GP0(CMD(0x02, rnd()), XY(0, py), XY(LW, LH));
+    for (i = 0; i < count; i++) {
+        prim(py, exact);
+    }
+    gpu_select_gp1(0x05000000u | (py << 10));
+}
+
+static void to_mode(GpuSelectMode mode) {
+    char why[256] = "";
+
+    CHECK(gpu_select_set_mode(mode, 1, why, sizeof(why)) == 0 && gpu_select_mode() == mode, "mode %d refused: %s", (int)mode, why);
+}
+
+static void to_scale(u32 scale) {
+    char why[256] = "";
+
+    CHECK(gpu_select_set_scale(scale, why, sizeof(why)) == 0, "scale %u refused: %s", scale, why);
+    CHECK(gpu_select_scale() == scale, "scale %u asked, %u in force", scale, gpu_select_scale());
+}
+
+static void fresh(void) {
+    gpu_select_reset();
+    start_display();
+    texture();
+}
+
+/* ---- the window -------------------------------------------------------------------------------------------------------- */
+
+static PcVideo *open_window(int fit, int filter) {
+    PcUserConfig c;
+    PcVideo *v;
+
+    memset(&c, 0, sizeof(c));
+    strcpy(c.renderer, "auto");
+    c.fit = fit;
+    c.filter = filter;
+    pc_video_prefer_vulkan(1);
+    pc_video_keep_shown(1);
+    v = pc_video_open_player(1, 0, &c, 0, err, sizeof(err));
+    CHECK(v != NULL, "%s", err);
+    return v;
+}
+
+static SDL_Window *window(void) {
+    int n = 0;
+    SDL_Window **list = SDL_GetWindows(&n), *w;
+
+    CHECK(list != NULL && n == 1, "%d windows", n);
+    w = list[0];
+    SDL_free(list);
+    return w;
+}
+
+static void resize(int w, int h) {
+    CHECK(SDL_SetWindowSize(window(), w, h), "%s", SDL_GetError());
+    SDL_SyncWindow(window());
+}
+
+static u8 native_rgb[PC_DISPLAY_RGB_MAX];
+static PcDisplayArea area;
+
+/* the game's picture to the window as the frontend hands it over (frontend.c): from memory, or with `direct` also as the area */
+static void show(PcVideo *v, int direct) {
+    pc_display_area(&area);
+    CHECK(area.w == LW && area.h == LH && !area.depth24 && !area.blank, "area %ux%u", area.w, area.h);
+    CHECK(pc_display_rgb(gpu_select_vram(), &area, native_rgb, sizeof(native_rgb)) == LW * LH * 3, "the picture");
+    if (direct) {
+        const PcVideoArea at = {area.x, area.y};
+
+        pc_video_set_area(v, &at);
+    }
+    CHECK(pc_video_present(v, native_rgb, LW, LH, err, sizeof(err)) == 0, "%s", err);
+}
+
+/* the display area of the scaled VRAM image as RGB, by the renderer's own read (not the presenter's way); the caller frees it */
+static u8 *scaled_rgb(u32 scale) {
+    const u32 w = LW * scale, h = LH * scale;
+    u16 *words = malloc((size_t)w * h * sizeof(u16));
+    u8 *rgb = malloc((size_t)w * h * 3);
+    size_t i;
+
+    CHECK(words != NULL && rgb != NULL, "memory");
+    CHECK(gpu_vk_read_display(area.x * scale, area.y * scale, w, h, words), "the scaled image could not be read");
+    for (i = 0; i < (size_t)w * h; i++) {
+        u32 c;
+
+        for (c = 0; c < 3; c++) {
+            const u32 five = (words[i] >> (5 * c)) & 31u;
+
+            rgb[i * 3 + c] = (u8)((five << 3) | (five >> 2));
+        }
+    }
+    free(words);
+    return rgb;
+}
+
+/* The Vulkan GPU's VRAM itself, read now, is `want`. Not gpu_select_vram(): the switch keeps the copy it last read while no
+ * command has come since, and neither a change of scale nor a move to another device is a command, so that copy cannot show
+ * what either lost. */
+static int vk_vram_is(const u16 *want) {
+    static u16 got[PIXELS];
+
+    CHECK(gpu_select_mode() == GPU_SELECT_VULKAN && gpu_vk_read_vram(0, 0, 1024, 512, got), "the Vulkan GPU's VRAM could not be read");
+    return memcmp(got, want, sizeof(got)) == 0;
+}
+
+static u32 n_pixels;    /* window pixels compared, for the report */
+
+/* Every pixel of the window as shown against the picture src[w * h * 3], placed as a picture of LW x LH by the fit's rule.
+ * Nearest: the sample whose centre the pixel's centre falls in (on an edge between two samples, either). Linear: the two by
+ * two weighting, within 3 of 255 (a GPU weighs in 1/256 steps). Outside the picture: black. */
+static void check_window(PcVideo *v, const u8 *src, u32 w, u32 h, int fit, int filter, const char *what) {
+    static const VkPresentFit fits[3] = {VKPRESENT_FIT_ASPECT, VKPRESENT_FIT_INTEGER, VKPRESENT_FIT_STRETCH};
+    VkPresentRect r;
+    u32 sw = 0, sh = 0;
+    const u8 *shown = pc_video_shown(v, &sw, &sh);
+    int ww, wh, x, y, c;
+
+    SDL_GetWindowSizeInPixels(window(), &ww, &wh);
+    CHECK(shown != NULL && sw == (u32)ww && sh == (u32)wh, "%s: shown %ux%u in a %dx%d window", what, sw, sh, ww, wh);
+    vkpresent_fit_rect(fits[fit], LW, LH, sw, sh, &r);
+    for (y = 0; y < wh; y++) {
+        for (x = 0; x < ww; x++) {
+            const u8 *got = shown + ((size_t)y * sw + (size_t)x) * 4;
+            const int in = x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h;
+            const int64_t nx = (int64_t)(2 * (x - r.x) + 1) * w, ny = (int64_t)(2 * (y - r.y) + 1) * h;
+
+            if (!in) {
+                CHECK(got[0] == 0 && got[1] == 0 && got[2] == 0, "%s: %d,%d beside the picture is %d,%d,%d", what, x, y, got[0], got[1], got[2]);
+            } else if (filter == PC_USER_FILTER_NEAREST) {
+                const int tx = (int)(nx / (2 * r.w)), ty = (int)(ny / (2 * r.h));
+                const int ex = nx % (2 * r.w) == 0 && tx > 0, ey = ny % (2 * r.h) == 0 && ty > 0;
+                int i, j, hit = 0;
+
+                for (j = 0; j <= ey; j++) {
+                    for (i = 0; i <= ex; i++) {
+                        hit |= memcmp(got, src + ((size_t)(ty - j) * w + (size_t)(tx - i)) * 3, 3) == 0;
+                    }
+                }
+                CHECK(hit, "%s: %d,%d is %d,%d,%d, the picture's sample %d,%d is %d,%d,%d", what, x, y, got[0], got[1], got[2], tx, ty,
+                      src[((size_t)ty * w + (size_t)tx) * 3], src[((size_t)ty * w + (size_t)tx) * 3 + 1], src[((size_t)ty * w + (size_t)tx) * 3 + 2]);
+            } else {
+                const double fx = (double)nx / (2.0 * r.w) - 0.5, fy = (double)ny / (2.0 * r.h) - 0.5;
+                const int x0 = (int)floor(fx), y0 = (int)floor(fy);
+
+                for (c = 0; c < 3; c++) {
+                    double sum = 0;
+                    int i, j;
+
+                    for (j = 0; j < 2; j++) {
+                        for (i = 0; i < 2; i++) {
+                            const int xx = SDL_clamp(x0 + i, 0, (int)w - 1), yy = SDL_clamp(y0 + j, 0, (int)h - 1);
+
+                            sum += src[((size_t)yy * w + (size_t)xx) * 3 + (size_t)c] * (i ? fx - x0 : 1 - (fx - x0)) * (j ? fy - y0 : 1 - (fy - y0));
+                        }
+                    }
+                    CHECK(fabs(got[c] - sum) <= 3.0, "%s: %d,%d channel %d is %d, not %.2f", what, x, y, c, got[c], sum);
+                }
+            }
+            n_pixels++;
+        }
+    }
+}
+
+/* the picture just shown came from the graphics device at `scale` and is the scaled image */
+static void check_direct(PcVideo *v, u32 scale, int fit, int filter, const char *what) {
+    u8 *want;
+
+    CHECK(pc_video_direct(v) == scale, "%s: direct %u, scale %u", what, pc_video_direct(v), scale);
+    want = scaled_rgb(scale);
+    check_window(v, want, LW * scale, LH * scale, fit, filter, what);
+    free(want);
+}
+
+static u8 *copy_shown(PcVideo *v, u32 *w, u32 *h) {
+    const u8 *shown = pc_video_shown(v, w, h);
+    u8 *copy;
+
+    CHECK(shown != NULL, "nothing shown");
+    copy = malloc((size_t)*w * *h * 4);
+    CHECK(copy != NULL, "memory");
+    memcpy(copy, shown, (size_t)*w * *h * 4);
+    return copy;
+}
+
+/* ---- shown --------------------------------------------------------------------------------------------------------------- */
+
+static void case_shown(u32 scale) {
+    static const int sizes[][2] = {{320, 240}, {640, 480}, {641, 481}, {1000, 333}, {300, 700}, {1280, 960}};
+    static const int fits[3] = {PC_USER_FIT_4_3, PC_USER_FIT_INTEGER, PC_USER_FIT_STRETCH};
+    u32 fit, filter, i, n = 0, same = 0;
+
+    fresh();
+    to_mode(GPU_SELECT_VULKAN);
+    to_scale(scale);
+    for (fit = 0; fit < 3; fit++) {
+        for (filter = 0; filter < 2; filter++) {
+            const int f = filter ? PC_USER_FILTER_LINEAR : PC_USER_FILTER_NEAREST;
+            PcVideo *v = open_window(fits[fit], f);
+            char what[96];
+
+            for (i = 0; i < SDL_arraysize(sizes); i++) {
+                snprintf(what, sizeof(what), "scale %u fit %u filter %u window %dx%d", scale, fit, filter, sizes[i][0], sizes[i][1]);
+                resize(sizes[i][0], sizes[i][1]);
+                frame(n, 1000 + n, 24, 0);
+                show(v, 1);
+                CHECK(vkpresent_test_current() != NULL && SDL_GetRenderer(window()) == NULL, "%s: not on Vulkan", what);
+                check_direct(v, scale, (int)fit, f, what);
+                n++;
+                if (scale == 1) {       /* the same picture from memory, as before this change: the same bytes in the window */
+                    u32 w1, h1, w2 = 0, h2 = 0;
+                    u8 *direct = copy_shown(v, &w1, &h1);
+                    const u8 *memory;
+
+                    show(v, 0);
+                    CHECK(pc_video_direct(v) == 0, "%s: a picture from memory counted as direct", what);
+                    memory = pc_video_shown(v, &w2, &h2);
+                    CHECK(memory != NULL && w1 == w2 && h1 == h2 && memcmp(direct, memory, (size_t)w1 * h1 * 4) == 0,
+                          "%s: the window differs from the picture from memory", what);
+                    free(direct);
+                    same++;
+                }
+            }
+            pc_video_close(v);
+            CHECK(gpu_select_mode() == GPU_SELECT_VULKAN && gpu_select_scale() == scale, "the renderer after the window closed");
+        }
+    }
+    printf("shown: scale %u, %u pictures, %u window pixels compared, %u equal to the picture from memory\n", scale, n, n_pixels, same);
+}
+
+/* ---- overlay --------------------------------------------------------------------------------------------------------- */
+
+static u16 font_vram[PIXELS];
+static u8 font_advances[0x84];
+static const u16 font_cluts[1] = {(u16)(508 << 6 | 960 >> 4)};
+static const u8 font_window[6] = {0x40, 0x60, 0xC0, 0x20, 0x20, 0x80};
+static const u8 font_edges[16] = {200, 100, 200, 100, 50, 150, 50, 150, 200, 200, 50, 50, 100, 100, 150, 150};
+static const PcOverlayGameFont game_font = {font_vram, font_advances, font_cluts, font_window, font_edges};
+static PcOverlayFont font;
+static PcOverlay card;
+
+/* what SDL's own renderer and its overlay code (overlay_sdl.c: the window without Vulkan) make of the picture and the card */
+static SDL_Surface *with_sdl(int ww, int wh, SDL_RendererLogicalPresentation fit, PcOverlayRect *placed) {
+    SDL_Surface *s = SDL_CreateSurface(ww, wh, SDL_PIXELFORMAT_RGBA32), *out;
+    SDL_Renderer *r = SDL_CreateSoftwareRenderer(s);
+    SDL_Texture *t = SDL_CreateTexture(r, SDL_PIXELFORMAT_RGB24, SDL_TEXTUREACCESS_STREAMING, (int)LW, (int)LH);
+    PcOverlaySdl o;
+
+    CHECK(t != NULL, "%s", SDL_GetError());
+    memset(&o, 0, sizeof(o));
+    SDL_SetTextureScaleMode(t, SDL_SCALEMODE_NEAREST);
+    SDL_SetRenderLogicalPresentation(r, (int)LW, (int)LH, fit);
+    SDL_UpdateTexture(t, NULL, native_rgb, (int)LW * 3);
+    {       /* where SDL puts the picture, rounded as its overlay code rounds it (overlay_sdl.c) */
+        SDL_FRect area;
+
+        CHECK(SDL_GetRenderLogicalPresentationRect(r, &area), "%s", SDL_GetError());
+        placed->x = (int)lroundf(area.x);
+        placed->y = (int)lroundf(area.y);
+        placed->w = (int)lroundf(area.x + area.w) - placed->x;
+        placed->h = (int)lroundf(area.y + area.h) - placed->y;
+    }
+    SDL_RenderClear(r);
+    SDL_RenderTexture(r, t, NULL, NULL);
+    pc_overlay_sdl_draw(&o, r, &card);
+    SDL_RenderPresent(r);
+    out = SDL_ConvertSurface(s, SDL_PIXELFORMAT_RGBA32);
+    CHECK(out != NULL, "%s", SDL_GetError());
+    pc_overlay_sdl_free(&o);
+    SDL_DestroyTexture(t);
+    SDL_DestroyRenderer(r);
+    SDL_DestroySurface(s);
+    return out;
+}
+
+static void case_overlay(void) {
+    static const int sizes[][2] = {{640, 480}, {1280, 960}, {1000, 333}, {300, 700}};
+    static const int fits[3] = {PC_USER_FIT_4_3, PC_USER_FIT_INTEGER, PC_USER_FIT_STRETCH};
+    static const SDL_RendererLogicalPresentation sdl_fit[3] = {
+        SDL_LOGICAL_PRESENTATION_LETTERBOX, SDL_LOGICAL_PRESENTATION_INTEGER_SCALE, SDL_LOGICAL_PRESENTATION_STRETCH};
+    static const u32 scales[] = {1, 4, 8};
+    static const VkPresentFit vk_fit[3] = {VKPRESENT_FIT_ASPECT, VKPRESENT_FIT_INTEGER, VKPRESENT_FIT_STRETCH};
+    u32 fit, i, k, n = 0, inked = 0, worst = 0, worst_in = 0, moved = 0, compared = 0, loose = 0, unpaired = 0, bad = 0;
+
+    pc_overlay_font_read(&font, &game_font);
+    pc_overlay_test_card(&card, &font);
+    CHECK(card.count > 0, "an empty test card");
+    fresh();
+    to_mode(GPU_SELECT_VULKAN);
+    for (fit = 0; fit < 3; fit++) {
+        PcVideo *v = open_window(fits[fit], PC_USER_FILTER_NEAREST);
+
+        for (i = 0; i < SDL_arraysize(sizes); i++) {
+            u32 w0 = 0, h0 = 0, w = 0, h = 0;
+            u8 *plain, *memory;
+            SDL_Surface *sdl;
+            size_t at;
+
+            resize(sizes[i][0], sizes[i][1]);
+            to_scale(1);
+            frame(0, 7, 0, 1);              /* a flat picture: the same at every scale, so only the overlay could differ */
+            pc_video_set_overlay(v, NULL);
+            show(v, 0);
+            plain = copy_shown(v, &w0, &h0);
+            pc_video_set_overlay(v, &card);
+            show(v, 0);
+            memory = copy_shown(v, &w0, &h0);
+            for (at = 0; at < (size_t)w0 * h0 * 4; at++) {
+                inked += plain[at] != memory[at];
+            }
+            /* SDL's drawing of the same window. Where the picture is centred on a half pixel SDL's overlay code places it one
+             * pixel further on than the Vulkan presenter (which has its own rule, vkpresent_fit_rect): the two are then compared
+             * with that step between them, the ring around the picture apart (its outermost pixels and the ones just outside:
+             * SDL's software drawing of a half-covered line is its own), and a pixel of ours without a partner must be black.
+             * The step is never more than one pixel, the size is the same, and every pixel left out is counted. */
+            {
+                PcOverlayRect theirs, inside[PC_OVERLAY_MAX_ITEMS];
+                VkPresentRect ours;
+                int dx, dy, x, y, n_inside = 0, item;
+                u32 over = 0;
+
+                vkpresent_fit_rect(vk_fit[fit], LW, LH, w0, h0, &ours);
+                /* The inside of a message window is the one place with two rules. SDL's software drawing does the game's own
+                 * sum on the 5-bit values (pc_overlay_inside_mix: the half of an odd sum is cut off); a graphics device blends
+                 * the 8-bit values (the presenter here, as SDL's own renderers on a graphics device: overlay_sdl.c,
+                 * fill_inside), which keeps that half: half a 5-bit step, 4 of 255, and one for the rounding. So 5 there, 3
+                 * everywhere else, and the pixels judged by the wider limit are counted. */
+                for (item = 0; item < card.count; item++) {
+                    const PcOverlayRect shown = {ours.x, ours.y, ours.w, ours.h};
+                    PcOverlayInside in;
+                    PcOverlayRect r;
+
+                    pc_overlay_item_rect(&card.item[item], &shown, &r);
+                    if (pc_overlay_item_inside(&card.item[item].look, shown.h, r.w, r.h, &in)) {
+                        inside[n_inside++] = (PcOverlayRect){r.x + in.area.x, r.y + in.area.y, in.area.w, in.area.h};
+                    }
+                }
+                sdl = with_sdl((int)w0, (int)h0, sdl_fit[fit], &theirs);
+                dx = theirs.x - ours.x;
+                dy = theirs.y - ours.y;
+                CHECK(theirs.w == ours.w && theirs.h == ours.h && abs(dx) <= 1 && abs(dy) <= 1,
+                      "fit %u window %dx%d: SDL places the picture at %d,%d %dx%d, the presenter at %d,%d %dx%d", fit, sizes[i][0], sizes[i][1],
+                      theirs.x, theirs.y, theirs.w, theirs.h, ours.x, ours.y, ours.w, ours.h);
+                moved += dx != 0 || dy != 0;
+                for (y = 0; y < (int)h0; y++) {
+                    for (x = 0; x < (int)w0; x++) {
+                        const u8 *mine = memory + ((size_t)y * w0 + (size_t)x) * 4, *sdls;
+                        const int sx = x + dx, sy = y + dy;
+                        const int ring = (dx != 0 || dy != 0) && x >= ours.x - 1 && x <= ours.x + ours.w && y >= ours.y - 1 && y <= ours.y + ours.h
+                                         && !(x > ours.x && x < ours.x + ours.w - 1 && y > ours.y && y < ours.y + ours.h - 1);
+                        u32 c, d = 0, limit = 3;
+
+                        for (item = 0; item < n_inside; item++) {
+                            if (x >= inside[item].x && y >= inside[item].y && x < inside[item].x + inside[item].w && y < inside[item].y + inside[item].h) {
+                                limit = 5;
+                            }
+                        }
+                        if (ring) {
+                            unpaired++;
+                            continue;
+                        }
+                        if (sx < 0 || sy < 0 || sx >= (int)w0 || sy >= (int)h0) {
+                            CHECK(mine[0] == 0 && mine[1] == 0 && mine[2] == 0, "fit %u window %dx%d: %d,%d has no partner in SDL's drawing and is %d,%d,%d",
+                                  fit, sizes[i][0], sizes[i][1], x, y, mine[0], mine[1], mine[2]);
+                            unpaired++;
+                            continue;
+                        }
+                        sdls = (const u8 *)sdl->pixels + (size_t)sy * (size_t)sdl->pitch + (size_t)sx * 4;
+                        for (c = 0; c < 3; c++) {
+                            const u32 e = (u32)abs(mine[c] - sdls[c]);
+
+                            d = e > d ? e : d;
+                        }
+                        if (d > limit && over++ == 0) {
+                            printf("overlay: fit %u window %dx%d (SDL at %d,%d, the presenter at %d,%d, %dx%d): %d,%d is %d,%d,%d, SDL draws %d,%d,%d\n", fit,
+                                   sizes[i][0], sizes[i][1], theirs.x, theirs.y, ours.x, ours.y, ours.w, ours.h, x, y, mine[0], mine[1], mine[2], sdls[0],
+                                   sdls[1], sdls[2]);
+                        }
+                        if (limit == 3) {
+                            worst = d > worst ? d : worst;
+                        } else {
+                            worst_in = d > worst_in ? d : worst_in;
+                            loose++;
+                        }
+                        compared++;
+                    }
+                }
+                if (over != 0) {
+                    printf("overlay: fit %u window %dx%d: %u pixels differ from SDL's drawing by more than 3 of 255 (5 inside a message window)\n", fit, sizes[i][0], sizes[i][1], over);
+                }
+                bad += over;
+            }
+            SDL_DestroySurface(sdl);
+            for (k = 0; k < SDL_arraysize(scales); k++) {
+                const u8 *shown;
+
+                to_scale(scales[k]);
+                frame(0, 7, 0, 1);
+                show(v, 1);
+                CHECK(pc_video_direct(v) == scales[k], "direct %u at scale %u", pc_video_direct(v), scales[k]);
+                shown = pc_video_shown(v, &w, &h);
+                CHECK(shown != NULL && w == w0 && h == h0 && memcmp(shown, memory, (size_t)w * h * 4) == 0,
+                      "fit %u window %dx%d: the overlay at scale %u differs from the one over a picture from memory", fit, sizes[i][0],
+                      sizes[i][1], scales[k]);
+                n++;
+            }
+            free(plain);
+            free(memory);
+        }
+        pc_video_set_overlay(v, NULL);
+        pc_video_close(v);
+    }
+    CHECK(inked > 1000, "the card changed %u bytes only", inked);
+    CHECK(worst <= 3 && worst_in <= 5 && bad == 0, "the card differs from SDL's drawing of it by up to %u of 255 (%u inside a message window), in %u pixels",
+          worst, worst_in, bad);
+    printf("overlay: %u windows equal to the byte, the card changed %u bytes, largest difference from SDL's drawing %u of 255, "
+           "%u inside a message window (%u pixels compared, %u of them inside a message window, %u left out, "
+           "%u windows where SDL is a pixel further on)\n", n, inked, worst, worst_in, compared, loose, unpaired, moved);
+}
+
+/* ---- edge ---------------------------------------------------------------------------------------------------------------- */
+
+static void case_edge(void) {
+    static const u32 steps[][2] = {{2, 4}, {4, 1}, {1, 3}, {3, 8}, {8, 2}};
+    PcVideo *v;
+    u32 i;
+
+    fresh();
+    to_mode(GPU_SELECT_VULKAN);
+    v = open_window(PC_USER_FIT_INTEGER, PC_USER_FILTER_NEAREST);
+    resize(1280, 960);
+    for (i = 0; i < SDL_arraysize(steps); i++) {
+        static u16 before[PIXELS];
+        char what[64];
+
+        snprintf(what, sizeof(what), "scale %u to %u", steps[i][0], steps[i][1]);
+        to_scale(steps[i][0]);
+        frame(i, 50 + i, 24, 0);
+        memcpy(before, gpu_select_vram(), sizeof(before));
+        show(v, 1);     /* the first one moves the renderer onto the window's device */
+        CHECK(vk_vram_is(before), "%s: the picture's way to the window lost VRAM", what);
+        check_direct(v, steps[i][0], 1, PC_USER_FILTER_NEAREST, what);
+        to_scale(steps[i][1]);                              /* the frame edge */
+        CHECK(vk_vram_is(before) && memcmp(before, gpu_select_vram(), sizeof(before)) == 0, "%s: VRAM changed", what);
+        show(v, 1);                                         /* the next picture: no new drawing yet */
+        CHECK(pc_video_direct(v) == steps[i][1], "%s: direct %u", what, pc_video_direct(v));
+        check_window(v, native_rgb, LW, LH, 1, PC_USER_FILTER_NEAREST, what);   /* each original pixel, enlarged */
+        check_direct(v, steps[i][1], 1, PC_USER_FILTER_NEAREST, what);
+        frame(i + 1, 60 + i, 24, 0);
+        show(v, 1);
+        check_direct(v, steps[i][1], 1, PC_USER_FILTER_NEAREST, what);
+    }
+    pc_video_close(v);
+    printf("edge: %u changes, %u window pixels compared\n", (u32)SDL_arraysize(steps), n_pixels);
+}
+
+/* ---- change -------------------------------------------------------------------------------------------------------------- */
+
+#define FRAMES 8u
+
+static u16 *whole_image(u32 scale) {
+    u16 *words = malloc((size_t)PIXELS * scale * scale * sizeof(u16));
+
+    CHECK(words != NULL, "memory");
+    CHECK(gpu_vk_read_display(0, 0, 1024u * scale, 512u * scale, words), "the scaled image could not be read");
+    return words;
+}
+
+static void case_change(u32 first, u32 count) {
+    static u16 words[FRAMES][PIXELS];
+    u32 seed, k, total_edge = 0, total_next = 0;
+
+    for (seed = first; seed < first + count; seed++) {
+        u16 *images[FRAMES];
+        u32 a, b, at;
+
+        rnd_state = seed * 7919u + 3u;
+        a = 1 + below(4);
+        b = 1 + (a - 1 + 1 + below(3)) % 4;
+        if (seed % 10 == 9) {
+            b = 8;                      /* the largest size now and then */
+        }
+        at = 1 + below(4);              /* the scale changes after this many frames */
+        memset(images, 0, sizeof(images));
+        fresh();
+        to_mode(GPU_SELECT_VULKAN);
+        to_scale(b);                    /* the run that has the scale from the start */
+        for (k = 0; k < FRAMES; k++) {
+            frame(k, seed, 16, 0);
+            memcpy(words[k], gpu_select_vram(), sizeof(words[k]));
+            if (k + 1 >= at && k < at + 3) {
+                images[k] = whole_image(b);
+            }
+        }
+        to_mode(GPU_SELECT_SOFT);
+        fresh();
+        to_mode(GPU_SELECT_VULKAN);
+        to_scale(a);
+        for (k = 0; k < FRAMES; k++) {
+            if (k == at) {
+                to_scale(b);
+            }
+            if (k + 1 == at) {          /* the frame before the edge: what the change leaves in the scaled image */
+                u16 *got;
+                size_t i, differ = 0;
+
+                frame(k, seed, 16, 0);
+                CHECK(memcmp(words[k], gpu_select_vram(), sizeof(words[k])) == 0, "seed %u (%u to %u after %u): VRAM differs after frame %u", seed, a, b, at, k);
+                to_scale(b);
+                CHECK(vk_vram_is(words[k]) && memcmp(words[k], gpu_select_vram(), sizeof(words[k])) == 0, "seed %u (%u to %u after %u): the change lost VRAM",
+                      seed, a, b, at);
+                got = whole_image(b);
+                for (i = 0; i < (size_t)PIXELS * b * b; i++) {
+                    differ += got[i] != images[k][i];
+                    CHECK(got[i] == words[k][(i / (1024u * b) / b) * 1024u + (i % (1024u * b)) / b], "seed %u: sample %zu is not its word", seed, i);
+                }
+                total_edge += (u32)differ;
+                free(got);
+                continue;
+            }
+            frame(k, seed, 16, 0);
+            if (memcmp(words[k], gpu_select_vram(), sizeof(words[k])) != 0) {
+                size_t i = 0;
+
+                while (words[k][i] == gpu_select_vram()[i]) {
+                    i++;
+                }
+                CHECK(0, "seed %u (%u to %u after %u): VRAM differs after frame %u, first at %zu,%zu: %04X, not %04X", seed, a, b, at, k,
+                      i % 1024, i / 1024, gpu_select_vram()[i], words[k][i]);
+            }
+            if (images[k] != NULL) {    /* frames at, at + 1, at + 2 */
+                u16 *got = whole_image(b);
+                size_t i, differ = 0;
+
+                for (i = 0; i < (size_t)PIXELS * b * b; i++) {
+                    differ += got[i] != images[k][i];
+                }
+                if (k == at) {
+                    total_next += (u32)differ;      /* the page not drawn again yet still holds enlarged pixels */
+                } else {
+                    CHECK(differ == 0, "seed %u (%u to %u after %u): %zu samples of the scaled image still differ after frame %u", seed, a, b,
+                          at, differ, k);
+                }
+                free(got);
+            }
+        }
+        for (k = 0; k < FRAMES; k++) {
+            free(images[k]);
+        }
+        to_mode(GPU_SELECT_SOFT);
+        printf("change: seed %u scale %u to %u after frame %u: VRAM equal after each of %u frames\n", seed, a, b, at, FRAMES);
+    }
+    printf("change: %u seeds; samples differing from the run with the scale from the start: %u at the change, %u one frame later, 0 from the second\n",
+           count, total_edge, total_next);
+}
+
+/* ---- planted allocation failures -------------------------------------------------------------------------------------- */
+
+static PFN_vkAllocateMemory real_allocate;
+static u32 alloc_calls, alloc_refused, alloc_at = 0xFFFFFFFFu, alloc_from = 0xFFFFFFFFu;
+static VkDeviceSize alloc_above, largest_given, smallest_refused;
+
+static VKAPI_ATTR VkResult VKAPI_CALL planted_allocate(VkDevice device, const VkMemoryAllocateInfo *info, const VkAllocationCallbacks *cb,
+                                                       VkDeviceMemory *memory) {
+    const u32 n = alloc_calls++;
+
+    if (n == alloc_at || n >= alloc_from || (alloc_above != 0 && info->allocationSize > alloc_above)) {
+        alloc_refused++;
+        if (smallest_refused == 0 || info->allocationSize < smallest_refused) {
+            smallest_refused = info->allocationSize;
+        }
+        return VK_ERROR_OUT_OF_DEVICE_MEMORY;
+    }
+    if (info->allocationSize > largest_given) {
+        largest_given = info->allocationSize;
+    }
+    return real_allocate(device, info, cb, memory);
+}
+
+static void plant(void) {
+    if (vkAllocateMemory != planted_allocate) {
+        real_allocate = vkAllocateMemory;
+        vkAllocateMemory = planted_allocate;
+    }
+}
+
+/* The picture just shown is right for whatever now shows it: the scaled image when it came from the graphics device, else the
+ * original size. Returns the scale it was shown at (0: from memory). */
+static u32 check_any(PcVideo *v, const char *what) {
+    const u32 direct = pc_video_direct(v);
+
+    if (vkpresent_test_current() == NULL) {
+        return 0;                       /* SDL's renderer shows it: no pixels to read here (tests/test_pc_video.py has that path) */
+    }
+    if (direct != 0) {
+        CHECK(gpu_select_mode() == GPU_SELECT_VULKAN && direct == gpu_select_scale(), "%s: direct %u, scale %u", what, direct, gpu_select_scale());
+        check_direct(v, direct, 1, PC_USER_FILTER_NEAREST, what);
+    } else {
+        check_window(v, native_rgb, LW, LH, 1, PC_USER_FILTER_NEAREST, what);
+    }
+    return direct;
+}
+
+static u16 seq_words[PIXELS];
+
+/* A short play: start, scale 3, a frame, a window, scale 4, a frame with the overlay, scale 2, the window closed, a frame.
+ * Nothing in it may fail whatever memory the device refuses; what it ends with is put in `line`. */
+static void sequence(const char *what, char *line, size_t line_size) {
+    char why[256] = "";
+    GpuSelectStats st;
+    PcVideo *v;
+    u32 shown[3], scales[3];
+    int started;
+
+    fresh();
+    started = gpu_select_set_mode(GPU_SELECT_VULKAN, 1, why, sizeof(why)) == 0;
+    CHECK(started || gpu_select_mode() == GPU_SELECT_SOFT, "%s: a refused start left mode %d", what, (int)gpu_select_mode());
+    (void)gpu_select_set_scale(3, why, sizeof(why));
+    scales[0] = gpu_select_scale();
+    frame(0, 77, 12, 1);
+    v = open_window(PC_USER_FIT_INTEGER, PC_USER_FILTER_NEAREST);
+    resize(640, 480);
+    show(v, gpu_select_mode() == GPU_SELECT_VULKAN);
+    shown[0] = check_any(v, what);
+    (void)gpu_select_set_scale(4, why, sizeof(why));
+    frame(1, 77, 12, 1);
+    show(v, gpu_select_mode() == GPU_SELECT_VULKAN);
+    shown[1] = check_any(v, what);
+    scales[1] = gpu_select_scale();
+    pc_video_set_overlay(v, &card);
+    show(v, gpu_select_mode() == GPU_SELECT_VULKAN);
+    pc_video_set_overlay(v, NULL);
+    (void)gpu_select_set_scale(2, why, sizeof(why));
+    show(v, gpu_select_mode() == GPU_SELECT_VULKAN);
+    shown[2] = check_any(v, what);
+    scales[2] = gpu_select_scale();
+    pc_video_close(v);
+    frame(2, 77, 12, 1);
+    memcpy(seq_words, gpu_select_vram(), sizeof(seq_words));
+    gpu_select_stats(&st);
+    CHECK(scales[0] <= 3 && scales[1] <= 4 && scales[2] <= 2, "%s: scales %u %u %u", what, scales[0], scales[1], scales[2]);
+    snprintf(line, line_size, "%s, ends in mode %s, scales %u %u %u, shown at %u %u %u, %u fallback(s)", started ? "started" : "start refused",
+             gpu_select_mode() == GPU_SELECT_VULKAN ? "vulkan" : "original", scales[0], scales[1], scales[2], shown[0], shown[1], shown[2],
+             st.fallbacks);
+    to_mode(GPU_SELECT_SOFT);
+}
+
+static void case_alloc(const char *mode) {
+    static u16 clean[PIXELS];
+    const int from = strcmp(mode, "from") == 0;
+    char line[256];
+    u32 total, i, lower = 0, original = 0;
+
+    CHECK(from || strcmp(mode, "once") == 0, "alloc takes once or from");
+    pc_overlay_font_read(&font, &game_font);
+    pc_overlay_test_card(&card, &font);
+    vkdev_test_after_load(plant);
+    sequence("no failure", line, sizeof(line));
+    total = alloc_calls;
+    CHECK(alloc_refused == 0 && total >= 8, "%u allocations, %u refused", total, alloc_refused);
+    CHECK(strcmp(line, "started, ends in mode vulkan, scales 3 4 2, shown at 3 4 2, 0 fallback(s)") == 0, "without a failure: %s", line);
+    memcpy(clean, seq_words, sizeof(clean));
+    printf("alloc: %u allocations in the play without a failure: %s\n", total, line);
+    for (i = 0; i < total; i++) {
+        char what[48];
+
+        snprintf(what, sizeof(what), "allocation %u %s", i, from ? "and all later" : "only");
+        alloc_calls = alloc_refused = 0;
+        alloc_at = from ? 0xFFFFFFFFu : i;
+        alloc_from = from ? i : 0xFFFFFFFFu;
+        sequence(what, line, sizeof(line));
+        CHECK(alloc_refused >= 1, "%s: the planted failure was never reached (%u calls)", what, alloc_calls);
+        CHECK(memcmp(clean, seq_words, sizeof(clean)) == 0, "%s: VRAM differs from the play without a failure", what);
+        /* one refusal costs a scale or the window's direct picture at most: a renderer that started is still the renderer */
+        CHECK(from || strstr(line, "start refused") != NULL || strstr(line, "mode vulkan") != NULL, "%s: one refused allocation cost the renderer: %s",
+              what, line);
+        lower += strstr(line, "scales 3 4 2") == NULL && strstr(line, "mode vulkan") != NULL;
+        original += strstr(line, "mode original") != NULL;
+        printf("alloc: %s refused (%u refusals): %s\n", what, alloc_refused, line);
+    }
+    printf("alloc %s: %u of %u planted failures survived; %u ended at a lower scale, %u on the original renderer\n", mode, total, total, lower, original);
+}
+
+static void case_limit(void) {
+    char why[256] = "";
+
+    vkdev_test_after_load(plant);
+    alloc_above = (VkDeviceSize)1024 * 3 * 512 * 3 * 4 + (1u << 20);   /* room for an image of scale 3 and its rounding, no more */
+    fresh();
+    to_mode(GPU_SELECT_VULKAN);
+    CHECK(gpu_select_set_scale(8, why, sizeof(why)) == 0, "scale 8 on a small device: %s", why);
+    CHECK(gpu_select_scale() == 3, "scale %u in force", gpu_select_scale());
+    CHECK(alloc_refused >= 5 && smallest_refused > alloc_above && largest_given <= alloc_above, "refused %u, smallest %llu, largest given %llu",
+          alloc_refused, (unsigned long long)smallest_refused, (unsigned long long)largest_given);
+    frame(0, 5, 24, 0);
+    {
+        PcVideo *v = open_window(PC_USER_FIT_INTEGER, PC_USER_FILTER_NEAREST);
+
+        resize(960, 720);
+        show(v, 1);
+        check_direct(v, 3, 1, PC_USER_FILTER_NEAREST, "scale 8 asked on a device with room for 3");
+        pc_video_close(v);
+    }
+    printf("limit: scale 8 asked, scale %u in force; %u allocations refused, the smallest of %llu bytes; the largest given %llu bytes (limit %llu)\n",
+           gpu_select_scale(), alloc_refused, (unsigned long long)smallest_refused, (unsigned long long)largest_given, (unsigned long long)alloc_above);
+}
+
+/* ---- lost ------------------------------------------------------------------------------------------------------------- */
+
+static void case_lost(void) {
+    static u16 before[PIXELS];
+    PcVideo *v;
+    u32 i;
+
+    fresh();
+    to_mode(GPU_SELECT_VULKAN);
+    to_scale(2);
+    v = open_window(PC_USER_FIT_INTEGER, PC_USER_FILTER_NEAREST);
+    resize(640, 480);
+    frame(0, 31, 24, 0);
+    memcpy(before, gpu_select_vram(), sizeof(before));
+    show(v, 1);
+    CHECK(vk_vram_is(before), "the move to the window's device lost VRAM");
+    check_direct(v, 2, 1, PC_USER_FILTER_NEAREST, "before the loss");
+    vkpresent_test_faults(VKPRESENT_FAULT_DEVICE_LOST);
+    show(v, 1);                                 /* lost and opened again: the renderer left the old device and came to the new one */
+    CHECK(vkpresent_test_current() != NULL, "not started again");
+    show(v, 1);
+    CHECK(gpu_select_mode() == GPU_SELECT_VULKAN && gpu_select_scale() == 2, "mode %d scale %u after one loss", (int)gpu_select_mode(), gpu_select_scale());
+    CHECK(vk_vram_is(before) && memcmp(before, gpu_select_vram(), sizeof(before)) == 0, "VRAM changed by the loss");
+    check_direct(v, 2, 1, PC_USER_FILTER_NEAREST, "after one loss");
+    for (i = 0; i < 2; i++) {                   /* lost again at once: SDL's renderer goes on */
+        vkpresent_test_faults(VKPRESENT_FAULT_DEVICE_LOST | VKPRESENT_FAULT_OPEN);
+        show(v, 1);
+    }
+    CHECK(vkpresent_test_current() == NULL && SDL_GetRenderer(window()) != NULL, "still on Vulkan");
+    CHECK(pc_video_direct(v) == 0, "direct %u without the presenter", pc_video_direct(v));
+    CHECK(gpu_select_mode() == GPU_SELECT_VULKAN && gpu_select_scale() == 2, "mode %d scale %u after the presenter went", (int)gpu_select_mode(),
+          gpu_select_scale());
+    CHECK(vk_vram_is(before) && memcmp(before, gpu_select_vram(), sizeof(before)) == 0, "VRAM changed when the presenter went");
+    frame(1, 31, 24, 0);
+    show(v, 1);
+    to_scale(4);
+    frame(2, 31, 24, 0);
+    show(v, 1);
+    pc_video_close(v);
+    puts("lost: the renderer kept its VRAM and its scale through a presenter opened again and one given up");
+}
+
+/* ---- rules ------------------------------------------------------------------------------------------------------------ */
+
+static void case_rules(void) {
+    char why[256] = "";
+
+    fresh();
+    CHECK(gpu_select_scale() == 1, "scale %u at the start", gpu_select_scale());
+    CHECK(gpu_select_set_scale(0, why, sizeof(why)) == -1 && strstr(why, "1..8") != NULL, "scale 0: %s", why);
+    CHECK(gpu_select_set_scale(9, why, sizeof(why)) == -1 && strstr(why, "1..8") != NULL, "scale 9: %s", why);
+    CHECK(gpu_select_set_scale(4, why, sizeof(why)) == 0 && gpu_select_scale() == 1, "the original renderer has scale %u", gpu_select_scale());
+    to_mode(GPU_SELECT_VULKAN);
+    CHECK(gpu_select_scale() == 4, "the scale asked before the start: %u in force", gpu_select_scale());
+    to_scale(2);
+    to_mode(GPU_SELECT_SOFT);
+    CHECK(gpu_select_scale() == 1, "scale %u on the original renderer", gpu_select_scale());
+    to_mode(GPU_SELECT_VULKAN);
+    CHECK(gpu_select_scale() == 2, "scale %u at the second start", gpu_select_scale());
+    to_scale(1);
+    to_mode(GPU_SELECT_SHADOW);
+    CHECK(gpu_select_set_scale(2, why, sizeof(why)) == -1 && strstr(why, "its scale stays 1") != NULL, "shadow and scale 2: %s", why);
+    CHECK(gpu_select_scale() == 1 && gpu_select_mode() == GPU_SELECT_SHADOW, "the shadow mode's scale");
+    CHECK(gpu_select_set_scale(1, why, sizeof(why)) == 0, "shadow and scale 1: %s", why);
+    frame(0, 3, 12, 1);
+    to_mode(GPU_SELECT_SOFT);
+    puts("rules: range, the original renderer, the scale kept for the start, the shadow mode");
+}
+
+int main(int argc, char **argv) {
+    const char *name = argc >= 2 ? argv[1] : "";
+
+    if (strcmp(name, "shown") == 0 && argc == 3) case_shown((u32)atoi(argv[2]));
+    else if (strcmp(name, "overlay") == 0) case_overlay();
+    else if (strcmp(name, "edge") == 0) case_edge();
+    else if (strcmp(name, "change") == 0 && argc == 4) case_change((u32)atoi(argv[2]), (u32)atoi(argv[3]));
+    else if (strcmp(name, "alloc") == 0 && argc == 3) case_alloc(argv[2]);
+    else if (strcmp(name, "limit") == 0) case_limit();
+    else if (strcmp(name, "lost") == 0) case_lost();
+    else if (strcmp(name, "rules") == 0) case_rules();
+    else CHECK(0, "no case \"%s\"", name);
+    puts("scaleplay: PASS");
+    return 0;
+}

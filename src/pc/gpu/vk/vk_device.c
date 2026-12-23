@@ -59,6 +59,12 @@ static PFN_vkGetInstanceProcAddr open_loader(void) {
 #endif
 }
 
+static void (*after_load)(void);
+
+void vkdev_test_after_load(void (*fn)(void)) {
+    after_load = fn;
+}
+
 static int load_instance_functions(VkInstance instance, int surface, char *err, size_t err_size) {
 #define VKDEV_LOAD(name)                                                                                                  \
     name = (PFN_##name)get_proc(instance, #name);                                                                         \
@@ -71,6 +77,9 @@ static int load_instance_functions(VkInstance instance, int surface, char *err, 
         VKDEV_SURFACE_FUNCS(VKDEV_LOAD)
     }
 #undef VKDEV_LOAD
+    if (after_load != NULL) {
+        after_load();
+    }
     return 0;
 }
 

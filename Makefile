@@ -338,7 +338,17 @@ pc:
 # pc-vk-select-test (m7-vksink20a): the sink switch (src/pc/gpu/gpu_select.c) and the Renderer option on synthetic input, every mode on a
 # Vulkan driver (VK_SWDRIVER=1 as above). pc-vk-shadow (the same task): the game's replays on the Vulkan renderer and in shadow mode
 # (tools/pc/vk_shadow.py; needs the disc; VK_SHADOW_ARGS: its arguments).
-.PHONY: pc-vk-sdk pc-vk pc-vk-test pc-vk-game pc-vk-present-test pc-vk-select-test pc-vk-shadow
+# pc-vk-scaleplay-test (m7-scaleplay20a): the renderer's scale in play on synthetic input (tests/pc_scaleplay.c: the window's pixels at
+# each scale, a change of scale, a failed allocation planted at each allocation; VK_SWDRIVER=1 as above). pc-vk-scaleplay: the game's
+# replays at each scale (tools/pc/scale_play.py; needs the disc; SCALE_PLAY_ARGS: its arguments).
+.PHONY: pc-vk-sdk pc-vk pc-vk-test pc-vk-game pc-vk-present-test pc-vk-select-test pc-vk-shadow pc-vk-scaleplay-test pc-vk-scaleplay
+pc-vk-scaleplay-test:
+	$(PYTHON) tools/pc/functest_mjs.py --prepare-checkout
+	MML_VK=1 $(PYTHON) tools/pc/configure_pc.py
+	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS) build/pc/libpcsdl.a build/pc/libpcrt.a
+	$(PC_VK_ENV) MML_VK_TEST=1 $(PYTHON) -m pytest -q -rs -s tests/test_pc_scaleplay.py
+pc-vk-scaleplay: pc-vk-game
+	$(PC_VK_ENV) $(PYTHON) tools/pc/scale_play.py $(SCALE_PLAY_ARGS)
 pc-vk-select-test:
 	$(PYTHON) tools/pc/functest_mjs.py --prepare-checkout
 	MML_VK=1 $(PYTHON) tools/pc/configure_pc.py
