@@ -101,6 +101,12 @@ def test_the_census_block_of_pc_main_is_there_and_complete():
     assert start.index("frontend = pc_frontend_start(") < start.index('getenv("PC_FBCENSUS_DIR")') < start.index("pc_jev_start(")
     census = text("src/pc/gpu/fbcensus.c")
     assert "int fbcensus_begin_dir(" in census and "gpu_soft_set_observer(observe, NULL);" in census
+    # the class census (m7-shadowscope20a): its include and its one line, behind the framebuffer census's block (which installs
+    # the renderer for a headless run) and before the recorders; it takes the tap, a state the software GPU keeps in every mode
+    assert "src/pc/gpu/classcensus.c" in runtime and '#include "classcensus.h"' in main
+    line = 'if (classcensus_begin_dir(getenv("PC_CLASSCENSUS_DIR"), fbcensus_leg, pc_hooks_frames_completed, err, sizeof(err)) != 0) {'
+    assert start.count(line) == 1 and start.index("fbcensus_begin_dir(") < start.index(line) < start.index("pc_flickcap_start(")
+    assert "gpu_soft_set_tap(tap, NULL);" in text("src/pc/gpu/classcensus.c")
 
 
 def test_the_flicker_recorder_block_of_pc_main_is_there_beside_the_census():
@@ -148,6 +154,9 @@ SITES = {
     ("src/pc/features/renderer_opt.c", "vkback_device"): (1, STATE),
     ("src/pc/game/frontend.c", "gpu_soft_display"): (2, STATE),
     ("src/pc/gpu/display.c", "gpu_soft_display"): (1, STATE),
+    ("src/pc/gpu/classcensus.c", "gpu_soft_env"): (1, STATE),
+    ("src/pc/gpu/classcensus.c", "gpu_soft_set_tap"): (2, STATE),
+    ("src/pc/gpu/classcensus.c", "gpu_soft_stats"): (3, STATE),
     ("src/pc/gpu/fbcensus.c", "gpu_soft_display"): (1, STATE),
     ("src/pc/gpu/fbcensus.c", "gpu_soft_env"): (3, STATE),
     ("src/pc/gpu/fbcensus.c", "gpu_soft_set_observer"): (2, STATE),
@@ -181,7 +190,7 @@ def drawing_sites(root=ROOT):
 def test_every_place_that_touches_the_drawing_is_listed_and_goes_through_the_switch():
     found = drawing_sites()
     assert {k: len(v) for k, v in found.items()} == {k: n for k, (n, _) in SITES.items()}
-    assert sum(len(v) for v in found.values()) == 38
+    assert sum(len(v) for v in found.values()) == 44
     for (rel, name), (_, kind) in SITES.items():
         assert kind in (THROUGH, STATE, ORIGINAL), (rel, name)
         assert not PIXELS_PAST_THE_SWITCH.search(name) or (rel, name) in (
@@ -191,7 +200,7 @@ def test_every_place_that_touches_the_drawing_is_listed_and_goes_through_the_swi
     for (rel, name), lines in found.items():
         row = f"| `{rel}:{', '.join(map(str, lines))}` | `{name}` | {SITES[(rel, name)][1]} |"
         assert row in plan, row
-    assert f"{len(found)} rows, 38 calls" in plan
+    assert f"{len(found)} rows, 44 calls" in plan
 
 
 def test_the_census_of_drawing_sites_sees_a_call_past_the_switch(tmp_path):

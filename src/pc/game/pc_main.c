@@ -170,6 +170,7 @@
 #include "frontend.h"
 #include "framedump.h"
 #include "fbcensus.h"
+#include "classcensus.h"
 #include "../features/flickcap/flickcap.h"
 #include "gpu_select.h"
 #include "fntwins.h"
@@ -1779,6 +1780,9 @@ int main(int argc, char **argv) {
                 return setup_error("PC_FBCENSUS_DIR", err);
             }
         }
+    }
+    if (classcensus_begin_dir(getenv("PC_CLASSCENSUS_DIR"), fbcensus_leg, pc_hooks_frames_completed, err, sizeof(err)) != 0) {
+        return setup_error("PC_CLASSCENSUS_DIR", err);      /* the class census (developer hook, src/pc/gpu/classcensus.h) */
     }
     if (flicker_log != NULL) {
         FILE *f = pc_out_open(out_name[flicker_name].path, err, sizeof(err));

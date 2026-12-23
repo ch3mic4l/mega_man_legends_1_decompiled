@@ -1,0 +1,345 @@
+"""The class census (2.0 renderer, "Scenes for the side-by-side check"): the hook src/pc/gpu/classcensus.c on a synthetic GPU stream
+(tests/classcensus_driver.c, compiled and linked straight from the sources with the host gcc, as tests/test_vk_fbcensus.py does)
+and the merge tool tools/pc/vk_classcensus.py on the tables it writes. No game, no build tree."""
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+PC = ROOT / "src" / "pc"
+sys.path.insert(0, str(ROOT / "tools" / "pc"))
+import vk_classcensus as cc  # noqa: E402
+
+CENSUS = PC / "gpu" / "classcensus.c"
+SOURCES = [PC / "runtime" / "ps1ram.c", PC / "runtime" / "finalizer.c", PC / "gpu" / "gpu_classic.c", PC / "gpu" / "gpu_soft.c",
+           PC / "gpu" / "fbcensus.c", CENSUS, ROOT / "tests" / "classcensus_driver.c"]
+pytestmark = pytest.mark.skipif(shutil.which("gcc") is None, reason="needs the host gcc")
+TOOL = [sys.executable, str(ROOT / "tools" / "pc" / "vk_classcensus.py"), "merge"]
+
+# The stream of tests/classcensus_driver.c, counted by hand from the list in its play(): kind -> (commands, first pass, last pass,
+# first frame, first command byte). This table is the expected side; nothing of it is read from the census.
+EXPECTED = {
+    "polygon": (12, 102, 106, 0, 0x20),         # 20 | 30 20 24 25 | 26 22 22 | 30 24 20 | 20
+    "rectangle": (5, 104, 106, 2, 0x62),        # 62 | 64 60 64 | 60
+    "fill": (1, 106, 106, 4, 0x02),
+    "upload": (2, 106, 107, 4, 0xA0),
+    "line": (3, 104, 106, 2, 0x42),             # 42 | 40 | 40
+    "polyline": (1, 105, 105, 3, 0x48),
+    "copy": (2, 106, 107, 4, 0x80),
+    "read": (1, 106, 106, 4, 0xC0),
+    "dither-polygon": (3, 103, 104, 1, 0x30),   # 30 24 | 26
+    "dither-line": (1, 104, 104, 2, 0x42),
+    "window-polygon": (1, 105, 105, 3, 0x24),
+    "window-rectangle": (1, 105, 105, 3, 0x64),
+    "semi-0": (1, 104, 104, 2, 0x62),
+    "semi-1": (1, 104, 104, 2, 0x22),
+    "semi-2": (1, 104, 104, 2, 0x42),
+    "semi-3": (2, 104, 104, 2, 0x26),           # the textured one by its own page, the next by the draw mode that page left
+    "mask-set": (3, 106, 106, 4, 0x20),         # triangle, upload, line
+    "mask-check": (3, 106, 106, 4, 0x80),       # copy, rectangle, line
+}
+
+
+def build_driver(tmp, *defines, census=CENSUS):
+    flags = [*defines, "-m64", "-O2", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-funsigned-char", "-fno-strict-aliasing", "-fno-pie",
+             "-fcommon", f'-DPC_REPO_ROOT="{ROOT}"', f"-I{ROOT / 'include'}", f"-I{PC / 'runtime'}", f"-I{PC / 'gpu'}"]
+    objs = []
+    for i, src in enumerate(SOURCES):
+        obj = tmp / f"{i}.o"
+        subprocess.run(["gcc", *flags, "-c", str(census if src == CENSUS else src), "-o", str(obj)], check=True)
+        objs.append(str(obj))
+    exe = tmp / "classcensus_driver"
+    subprocess.run(["gcc", "-m64", "-no-pie", "-o", str(exe), *objs, "-T", str(PC / "runtime" / "arena.ld")], check=True)
+    return exe
+
+
+@pytest.fixture(scope="module")
+def driver(tmp_path_factory):
+    return build_driver(tmp_path_factory.mktemp("classcensus"))
+
+
+def table_of(exe, tmp_path):
+    r = subprocess.run([str(exe), "table"], capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+    path = tmp_path / "kinds.classcensus.txt"
+    path.write_text(r.stdout)
+    head, rows = cc.read_leg(path)
+    return head, {k: ((v["count"], v["first_pass"], v["last_pass"], v["first_frame"], v["first_cmd"]) if v["count"] else (0,))
+                  for k, v in rows.items()}
+
+
+def run_dir(exe, folder, mode="dir", leg=None):
+    folder.mkdir(parents=True, exist_ok=True)
+    return subprocess.run([str(exe), mode, str(folder), *([leg] if leg else [])], capture_output=True, text=True)
+
+
+def manifest(tmp_path, *ids):
+    path = tmp_path / "manifest.yaml"
+    path.write_text("milestones:\n" + "".join(f"  - id: {i}\n" for i in ids))
+    return path
+
+
+def merge(*args):
+    r = subprocess.run([*TOOL, *map(str, args)], capture_output=True, text=True)
+    return r.returncode, r.stdout, r.stderr
+
+
+def gaps(out):
+    return [ln for ln in out.splitlines() if ln.startswith("GAP: ")]
+
+
+# ---- the hook ----------------------------------------------------------------------------------------------------------------
+
+def test_every_kind_of_the_stream_is_counted_as_the_hand_table_says(driver, tmp_path):
+    head, got = table_of(driver, tmp_path)
+    assert got == EXPECTED
+    assert head["leg"] == "kinds" and head["passes"] == 107 and head["frames"] == 5
+    assert head["heard"] == head["gpu"] != 0
+    # the software GPU's own counts of the same stream (its decoder, not the census's)
+    assert (head["gpu_polygons"], head["gpu_lines"], head["gpu_rects"], head["gpu_fills"], head["gpu_transfers"]) == (12, 4, 5, 1, 5)
+
+
+def test_the_kinds_of_the_hook_are_the_tools_list(driver):
+    r = subprocess.run([str(driver), "names"], capture_output=True, text=True, check=True)
+    assert tuple(r.stdout.split()) == cc.KINDS == tuple(EXPECTED) and len(cc.KINDS) == 18
+    assert set(cc.GROUPS) == set(cc.KINDS)
+
+
+# Planted faults: each is one rule of classcensus.c changed in a copy of the file; the hand table above must not fit any of them.
+MUTANTS = {
+    "dither-without-texture-blend": ("((cmd & 0x10u) != 0 || (textured && (cmd & 0x01u) == 0))", "((cmd & 0x10u) != 0)"),
+    "dither-on-raw-texture": ("(textured && (cmd & 0x01u) == 0)", "textured"),
+    "dither-on-every-polygon": ("(draw_mode & 0x200u) != 0 && ((cmd & 0x10u) != 0 || (textured && (cmd & 0x01u) == 0))",
+                                "(draw_mode & 0x200u) != 0"),
+    "semi-mode-of-the-draw-mode-for-a-textured-polygon": ("mode = (tpage_word >> 21) & 3u;", "(void)tpage_word;"),
+    "semi-mode-bits-one-off": ("mode = (draw_mode >> 5) & 3u;", "mode = (draw_mode >> 6) & 3u;"),
+    "semi-without-the-flag": ("semi = (cmd & 0x02u) != 0;", "semi = (cmd & 0x01u) != 0;"),
+    "window-on-a-primitive-without-texture": ("kinds |= textured && window != 0 ? 1u << CC_WINDOW_RECTANGLE : 0u;",
+                                              "kinds |= window != 0 ? 1u << CC_WINDOW_RECTANGLE : 0u;"),
+    "window-polygon-never": ("kinds |= window != 0 ? 1u << CC_WINDOW_POLYGON : 0u;", "(void)window;"),
+    "line-and-polyline-exchanged": ("(cmd & 0x08u) ? CC_POLYLINE : CC_LINE", "(cmd & 0x08u) ? CC_LINE : CC_POLYLINE"),
+    "dither-line-never": ("kinds |= (draw_mode & 0x200u) ? 1u << CC_DITHER_LINE : 0u;", "(void)draw_mode;"),
+    "mask-on-a-read": ("if (group != 6) {", "if (group != 0) {"),
+    "mask-bits-exchanged": ("    kinds |= (mask & 1u) ? 1u << CC_MASK_SET : 0u;\n    kinds |= (mask & 2u) ? 1u << CC_MASK_CHECK : 0u;\n    return kinds;\n}",
+                            "    kinds |= (mask & 2u) ? 1u << CC_MASK_SET : 0u;\n    kinds |= (mask & 1u) ? 1u << CC_MASK_CHECK : 0u;\n    return kinds;\n}"),
+    "copy-counted-as-upload": ("group == 4 ? CC_COPY : group == 5 ? CC_UPLOAD : CC_READ", "group == 4 ? CC_UPLOAD : group == 5 ? CC_COPY : CC_READ"),
+    "first-pass-is-the-last": ("            if (r->count++ == 0) {\n                r->first_pass = pass;", "            r->first_pass = pass;\n            if (r->count++ == 0) {"),
+    "fill-not-counted": ("        return 1u << CC_FILL;", "        return 0;"),
+}
+
+
+@pytest.mark.parametrize("name", sorted(MUTANTS))
+def test_a_changed_rule_of_the_hook_does_not_fit_the_hand_table(name, tmp_path):
+    old, new = MUTANTS[name]
+    source = CENSUS.read_text()
+    assert source.count(old) == 1, name
+    copy = tmp_path / "gpu" / "classcensus.c"       # beside nothing: its "../path.h" is found through a link
+    copy.parent.mkdir()
+    (tmp_path / "path.h").symlink_to(PC / "path.h")
+    copy.write_text(source.replace(old, new))
+    exe = build_driver(tmp_path, census=copy)
+    r = subprocess.run([str(exe), "table"], capture_output=True, text=True)
+    assert r.returncode == 0
+    path = tmp_path / "t.classcensus.txt"
+    path.write_text(r.stdout)
+    try:
+        head, rows = cc.read_leg(path)
+    except cc.BadLeg:
+        return      # the tool's reader refuses the table: found as well
+    got = {k: ((v["count"], v["first_pass"], v["last_pass"], v["first_frame"], v["first_cmd"]) if v["count"] else (0,)) for k, v in rows.items()}
+    assert got != EXPECTED or cc.cross_check(head, rows, None), name
+
+
+def test_without_a_folder_nothing_starts(driver):
+    r = subprocess.run([str(driver), "off"], capture_output=True, text=True)
+    assert (r.returncode, r.stdout) == (0, "off\n")
+
+
+def test_the_writer_names_the_table_after_the_press_file_and_never_replaces_one(driver, tmp_path):
+    d = tmp_path / "legs"
+    r = run_dir(driver, d, leg="some/folder/first-ruin.press")
+    assert r.returncode == 0 and r.stderr == ""
+    table = d / "first-ruin.classcensus.txt"
+    assert sorted(p.name for p in d.iterdir()) == ["first-ruin.classcensus.txt", "first-ruin.fbcensus.tsv"]
+    first = table.read_text()
+    assert cc.read_leg(table)[0]["leg"] == "first-ruin"
+    table.write_text(first.replace("passes=107", "passes=999"))     # marked: a second run must leave it
+    r = run_dir(driver, d, leg="first-ruin.press")
+    assert r.returncode == 0
+    assert "pc_game: classcensus: no table first-ruin.classcensus.txt in" in r.stderr and "left as it is" in r.stderr
+    assert "passes=999" in table.read_text() and not (d / "first-ruin.classcensus.txt.tmp").exists()
+
+
+def test_a_leftover_temporary_file_is_not_touched_and_no_table_is_written(driver, tmp_path):
+    d = tmp_path / "legs"
+    d.mkdir()
+    (d / "run.classcensus.txt.tmp").write_text("another run's\n")
+    r = run_dir(driver, d)
+    assert r.returncode == 0 and "cannot create the temporary file run.classcensus.txt.tmp" in r.stderr
+    assert (d / "run.classcensus.txt.tmp").read_text() == "another run's\n" and not (d / "run.classcensus.txt").exists()
+
+
+def test_the_writer_refuses_a_missing_folder_and_a_name_with_path_syntax(driver, tmp_path):
+    r = subprocess.run([str(driver), "dir", str(tmp_path / "absent")], capture_output=True, text=True)
+    assert r.returncode == 2 and "cannot open its folder" in r.stderr
+    (tmp_path / "d").mkdir()
+    r = subprocess.run([str(driver), "dir", str(tmp_path / "d"), ".."], capture_output=True, text=True)
+    assert r.returncode == 2 and "refused: " in r.stderr and list((tmp_path / "d").iterdir()) == []
+
+
+def test_the_build_without_a_writer_says_so_and_writes_nothing(tmp_path):
+    exe = build_driver(tmp_path, "-DCLASSCENSUS_NO_WRITER")
+    d = tmp_path / "legs"
+    r = run_dir(exe, d)
+    assert r.returncode == 0 and "pc_game: classcensus: the class census is not in the Windows build" in r.stderr
+    assert [p.name for p in d.iterdir()] == ["run.fbcensus.tsv"]
+
+
+# ---- the tool ----------------------------------------------------------------------------------------------------------------
+
+@pytest.fixture()
+def legs(driver, tmp_path):
+    """A folder with the tables of two runs, `a` and `b`, as pc_game leaves them, and their manifest."""
+    d = tmp_path / "legs"
+    for leg in ("a", "b"):
+        assert run_dir(driver, d, leg=leg + ".press").returncode == 0
+    return d, manifest(tmp_path, "a", "b")
+
+
+def edit(path, old, new, count=1):
+    text = path.read_text()
+    assert text.count(old) >= 1, old
+    path.write_text(text.replace(old, new, count))
+
+
+def test_two_clean_runs_merge_without_a_gap_and_the_shortest_run_is_named(legs):
+    d, man = legs
+    # run b meets its first line two passes earlier, and holds no polyline at all
+    edit(d / "b.classcensus.txt", "\nline 3 104 106 2 42\n", "\nline 3 102 106 0 42\n")
+    code, out, _ = merge("--legs", d, "--config", man)
+    assert code == 0 and gaps(out) == []
+    assert "line: 2 runs, 6 commands; shortest: b at pass 102 (first command 42h)" in out
+    assert "polygon: 2 runs, 24 commands; shortest: a at pass 102 (first command 20h)" in out      # a tie: the run named first
+    assert "semi-3: 2 runs, 4 commands; shortest: a at pass 104 (first command 26h)" in out
+    assert out.splitlines()[-1] == "vk-classcensus: 2 of 2 runs, 18 of 18 kinds seen, 0 gaps"
+
+
+def test_a_kind_no_run_holds_is_not_seen_with_the_extent_of_the_search(driver, tmp_path):
+    d = tmp_path / "legs"
+    assert run_dir(driver, d, mode="dir", leg="a.press").returncode == 0
+    # a run of the same stream without its polyline: one line less in every counter that holds it
+    t = d / "a.classcensus.txt"
+    edit(t, "\npolyline 1 105 105 3 48\n", "\npolyline 0 - - - -\n")
+    head = cc.read_leg(t)[0]
+    edit(t, f"heard={head['heard']} gpu={head['gpu']}", f"heard={head['heard'] - 1} gpu={head['gpu'] - 1}")
+    edit(t, "gpu_lines=4", "gpu_lines=3")
+    fbt = d / "a.fbcensus.tsv"
+    edit(fbt, f"commands={head['heard']}", f"commands={head['heard'] - 1}")
+    code, out, _ = merge("--legs", d, "--config", manifest(tmp_path, "a"))
+    assert code == 0, out
+    assert "polyline: NOT SEEN in 1 runs, 107 passes" in out
+    assert out.splitlines()[-1] == "vk-classcensus: 1 of 1 runs, 17 of 18 kinds seen, 0 gaps"
+
+
+def test_the_stage_layout_one_folder_a_stage(driver, tmp_path):
+    overlays = tmp_path / "overlays.yaml"
+    overlays.write_text("units:\n  - {id: st00, kind: stage}\n  - {id: st0a, kind: stage}\n  - {id: logo, kind: other}\n")
+    stages = tmp_path / "stages"
+    assert run_dir(driver, stages / "ss0").returncode == 0
+    code, out, _ = merge("--stages", stages, "--overlays", overlays)
+    assert code == 1 and gaps(out) == [f"GAP: stage-10: no table {stages / 'ss10' / 'run.classcensus.txt'}"]
+    assert run_dir(driver, stages / "ss10").returncode == 0
+    code, out, _ = merge("--stages", stages, "--overlays", overlays)
+    assert code == 0 and "copy: 2 runs, 4 commands; shortest: stage-0 at pass 106 (first command 80h)" in out
+
+
+GAP_CASES = {
+    # name: (what is done to run a's files, a text the GAP line holds)
+    "no table": (lambda d: (d / "a.classcensus.txt").unlink(), "a: no table "),
+    "half-written": (lambda d: (d / "c.classcensus.txt.tmp").write_text("x\n"), "a half-written table"),
+    "a table no run names": (lambda d: shutil.copy(d / "a.classcensus.txt", d / "zz.classcensus.txt"), "a table no expected run names"),
+    "unreadable": (lambda d: ((d / "a.classcensus.txt").unlink(), (d / "a.classcensus.txt").write_bytes(b"\xff\xfe\n")), "unreadable"),
+    "cut in a line": (lambda d: (d / "a.classcensus.txt").write_text((d / "a.classcensus.txt").read_text()[:-1]), "the last line is cut"),
+    "cut before the end line": (lambda d: (d / "a.classcensus.txt").write_text(
+        (d / "a.classcensus.txt").read_text().replace("# end rows=18\n", "")), "no `# end` line"),
+    "empty": (lambda d: (d / "a.classcensus.txt").write_text(""), "no `# classcensus` head line"),
+    "another format": (lambda d: edit(d / "a.classcensus.txt", "# classcensus 1 ", "# classcensus 2 "), "format '2'"),
+    "a row less": (lambda d: edit(d / "a.classcensus.txt", "read 1 106 106 4 C0\n", ""), "17 rows"),
+    "kinds in another order": (lambda d: edit(d / "a.classcensus.txt", "copy 2 106 107 4 80\nread 1 106 106 4 C0\n",
+                                              "read 1 106 106 4 C0\ncopy 2 106 107 4 80\n"), "kind 'read' where the list has 'copy'"),
+    "an unknown kind": (lambda d: edit(d / "a.classcensus.txt", "\nfill 1 ", "\nfills 1 "), "kind 'fills' where the list has 'fill'"),
+    "a field that is no number": (lambda d: edit(d / "a.classcensus.txt", "fill 1 106 ", "fill 1 x06 "), "unparsed row"),
+    "a count of 0 with a pass": (lambda d: edit(d / "a.classcensus.txt", "fill 1 106", "fill 0 106"), "a count of 0 with a first pass"),
+    "a count without a pass": (lambda d: edit(d / "a.classcensus.txt", "fill 1 106 106 4 02", "fill 1 - - - -"), "a count without its first pass"),
+    "a pass past the run": (lambda d: edit(d / "a.classcensus.txt", "fill 1 106 106 ", "fill 1 106 108 "), "past the run"),
+    "a command byte of another group": (lambda d: edit(d / "a.classcensus.txt", "fill 1 106 106 4 02", "fill 1 106 106 4 20"), "command byte outside"),
+    # the oracle: a changed count of the checked table is not the other two counters'
+    "a copy more than the framebuffer census saw": (lambda d: edit(d / "a.classcensus.txt", "copy 2 ", "copy 3 "),
+                                                    "copy + upload + read: 6, the software GPU counted 5"),
+    "a read the software GPU did not count": (lambda d: (edit(d / "a.classcensus.txt", "read 1 ", "read 2 "),
+                                                         edit(d / "a.classcensus.txt", "gpu_transfers=5", "gpu_transfers=6")),
+                                              "read: 2, the framebuffer census counted 1"),
+    "a polygon less": (lambda d: edit(d / "a.classcensus.txt", "polygon 12 ", "polygon 11 "), "polygon: 11, the software GPU counted 12"),
+    "more dithered polygons than polygons": (lambda d: edit(d / "a.classcensus.txt", "dither-polygon 3 ", "dither-polygon 13 "),
+                                             "dither-polygon: 13, more than the 12 of polygon"),
+    "frames": (lambda d: edit(d / "a.classcensus.txt", " frames=5 ", " frames=6 "), "frames: 6, the framebuffer census counted 5"),
+    "no framebuffer census": (lambda d: (d / "a.fbcensus.tsv").unlink(), "the framebuffer census of the same run"),
+    "a cut framebuffer census": (lambda d: (d / "a.fbcensus.tsv").write_text((d / "a.fbcensus.tsv").read_text()[:-2]),
+                                 "the framebuffer census of the same run"),
+}
+
+
+@pytest.mark.parametrize("name", sorted(GAP_CASES))
+def test_what_cannot_be_read_as_clean_is_a_gap_and_is_not_counted(name, legs):
+    d, man = legs
+    change, text = GAP_CASES[name]
+    change(d)
+    code, out, _ = merge("--legs", d, "--config", man)
+    found = gaps(out)
+    assert code == 1 and found and any(text in g for g in found), out
+    if name not in ("half-written", "a table no run names"):
+        # run a is out of every figure: b alone is counted
+        assert "polygon: 1 runs, 12 commands; shortest: b at pass 102" in out
+        assert out.splitlines()[-1] == f"vk-classcensus: 1 of 2 runs, 18 of 18 kinds seen, {len(found)} gaps"
+
+
+def test_a_run_that_drew_nothing_and_a_run_whose_tap_was_taken_are_gaps(driver, tmp_path):
+    d = tmp_path / "legs"
+    assert run_dir(driver, d, mode="idle", leg="a").returncode == 0
+    code, out, _ = merge("--legs", d, "--config", manifest(tmp_path, "a"))
+    assert code == 1 and any("heard no command" in g for g in gaps(out))
+    assert "polygon: NOT SEEN in 0 runs, 0 passes" in out and out.splitlines()[-1].startswith("vk-classcensus: 0 of 1 runs, 0 of 18 kinds seen")
+    d2 = tmp_path / "legs2"
+    assert run_dir(driver, d2, mode="stolen").returncode == 0
+    (d2 / "run.classcensus.txt").rename(d2 / "a.classcensus.txt")
+    (d2 / "run.fbcensus.tsv").rename(d2 / "a.fbcensus.tsv")
+    code, out, _ = merge("--legs", d2, "--config", manifest(tmp_path, "a"))
+    assert code == 1 and any(re.search(r"heard 1 commands, the software GPU counted \d+ \(somebody else held the tap\)", g) for g in gaps(out))
+
+
+def test_setup_errors_end_with_status_2(legs, tmp_path):
+    d, man = legs
+    assert merge()[0] == 2
+    assert merge("--legs", d)[0] == 2 and merge("--config", man)[0] == 2 and merge("--stages", d)[0] == 2
+    assert merge("--legs", tmp_path / "absent", "--config", man)[0] == 2
+    assert merge("--stages", tmp_path / "absent", "--overlays", man)[0] == 2
+    assert merge("--legs", d, "--config", tmp_path / "absent.yaml")[0] == 2
+    other = tmp_path / "other.yaml"
+    other.write_text("milestones: 3\n")
+    code, _, err = merge("--legs", d, "--config", other)
+    assert code == 2 and "not a manifest" in err
+    other.write_text("units: [{id: logo, kind: other}]\n")
+    code, _, err = merge("--stages", d, "--overlays", other)
+    assert code == 2 and "no stage overlay" in err
+    code, _, err = merge("--legs", d, "--config", man, "--out", tmp_path / "absent" / "out.txt")
+    assert code == 2 and "cannot write" in err
+
+
+def test_the_merged_table_is_written_as_printed(legs, tmp_path):
+    d, man = legs
+    code, out, _ = merge("--legs", d, "--config", man, "--out", tmp_path / "out.txt")
+    assert code == 0 and (tmp_path / "out.txt").read_text() == out
