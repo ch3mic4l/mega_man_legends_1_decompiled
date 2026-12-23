@@ -290,12 +290,41 @@ def stated(entry):
     return "; ".join(parts) or None
 
 
+def card_written(entry, cards):
+    """The file a run of ENTRY leaves its card in; None for an entry without a card. An entry that makes its card
+    (--save-card) writes the named file. One that plays on from a copy of an earlier card (--card1 COPY, not scratch)
+    never changes COPY: the 2.0 program takes it as the import source and writes every change to its sibling
+    `COPY-stem-2.0.ext`, seeded once from it (src/pc/card/card20.h, card20_path; pc_main.c, "The memory cards"). So the
+    sibling is the card to judge, and it must be removed before each run: one left by an earlier run would be played
+    instead of the copy, and would still hold that run's save."""
+    card = entry.get("card")
+    if not card:
+        return None
+    path = cards[entry["id"]]
+    if card.get("generate"):
+        return path
+    if entry.get("start", "new_game") == "new_game" or path.stem.endswith("-2.0"):
+        raise ValueError(("an entry with a card that neither makes it nor starts from one, or a 2.0 name as the source",
+                          entry["id"], path.name))
+    return path.with_name(path.stem + "-2.0" + path.suffix)
+
+
+def card_fresh(entry, cards):
+    """Before a run of ENTRY: no card of an earlier run where this run writes its own (and no lock file of it)."""
+    path = card_written(entry, cards)
+    if path:
+        path.unlink(missing_ok=True)
+        path.with_name(path.name + ".lock").unlink(missing_ok=True)
+    return path
+
+
 def outcome(rc, entry, args, cards, text, returncode, trace):
     """One finished run of a scene's last entry, judged by the release check's own rules (release_check.judge: the
     exit, the end or the save, every press, the windows, the facts read from TRACE, the card). Raises when the run
-    did not do what the manifest states."""
+    did not do what the manifest states. The card it judges is the one the run wrote (card_written)."""
     try:
-        why = rc.judge(entry, args, cards, text, returncode, Path(trace))
+        written = card_written(entry, cards)
+        why = rc.judge(entry, args, {**cards, entry["id"]: written} if written else cards, text, returncode, Path(trace))
     except (OSError, ValueError, rc.gr.SetupError) as error:
         why = str(error) or repr(error)
     if why:
@@ -404,9 +433,9 @@ def scene_run(name):
 
     def leg(binary, **pipes):
         # command() writes the press script and, for an entry that plays on a copy of its card, a fresh copy
-        if last.get("card", {}).get("generate"):
-            # The entry makes a card and pc_game refuses an existing --save-card name (exit 2): each leg makes its own.
-            cards[last["id"]].unlink(missing_ok=True)
+        # Each leg writes its own card: pc_game refuses an existing --save-card name (exit 2), and a played-on card's
+        # 2.0 sibling left by the leg before would be played, and judged, in place of this leg's (card_written).
+        card_fresh(last, cards)
         cmd = rc.command(last, args, work, cards)
         if "--jev-log" in cmd:
             at = cmd.index("--jev-log")

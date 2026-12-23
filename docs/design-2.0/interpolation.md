@@ -782,6 +782,16 @@ must be refused with equal chains: `start` without the two START presses
 (`gmode=3, expected 4`), `save` without the presses of the second save (the
 card keeps its one file).
 
+The card judged is the one the run wrote (`card_written`). The `save` entry
+plays on from a copy of the first card, and the 2.0 program never changes the
+file it is given: it writes to that file's `-2.0` sibling (`card20_path`). Read
+from the copy, the second save could not be seen at all (the first whole run of
+the scene was refused for a save that had happened, with the planted failure's
+own text); and a sibling left by the run before would be played and judged in
+place of the next run's. So the sibling is removed before each of the four
+runs and judged after it; a run that writes none is refused (`card was not
+written`).
+
 | Scene | Entry | What it holds |
 |---|---|---|
 | `attack` | `route-attack_robots` | stage 5, two robots brought down |

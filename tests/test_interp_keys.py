@@ -380,9 +380,10 @@ def test_scene_outcome_is_the_release_checks_own(tmp_path, monkeypatch):
 
     # The save: the entry states two files. A card that was never written, the copied card left with its one file (the
     # second save kept from happening), a file whose seal is wrong, an unreadable card: each refused by card_error.
-    saved = {**entry, "id": "saved", "card": {"files": 2}}
-    card = tmp_path / "saved.mcd"
-    cards = {"saved": card}
+    # (The entry plays on from an earlier card, as support-save2 does: the file judged is the one the run writes.)
+    saved = {**entry, "id": "saved", "start": "first", "card": {"files": 2}}
+    card = tmp_path / "saved-2.0.mcd"
+    cards = {"saved": tmp_path / "saved.mcd"}
     files = []
     monkeypatch.setattr(rc.savesum_check, "check_card", lambda data: list(files))
     one, two = ("BASLUS-00603-DASH00", []), ("BASLUS-00603-DASH01", [])
@@ -406,8 +407,42 @@ def test_scene_outcome_is_the_release_checks_own(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="131,072"):
         outcome(rc, saved, args, cards, text, 0, trace)
 
-    # An entry that makes its card: the save line is its end, not the frame line.
+    # A played-on card (the scene save; found by running it): the program writes the 2.0 sibling of the copy it is
+    # given, never the copy. The judged file is the sibling: the copy with both files beside a sibling with one (or
+    # none) is refused, and only the sibling's two files pass. A sibling of an earlier run is removed before a run.
+    played = {**saved, "id": "played", "start": "saved"}
     made = {**entry, "id": "made", "card": {"generate": True, "at": 19, "files": 1}}
+    copy, sibling = tmp_path / "scene-played.mcd", tmp_path / "scene-played-2.0.mcd"
+    cards = {"saved": card, "played": copy}
+    assert check["card_written"](played, cards) == sibling and check["card_written"](made, {"made": card}) == card
+    assert check["card_written"](entry, {}) is None
+    real = rc.savesum_check.check_card
+    monkeypatch.setattr(rc.savesum_check, "check_card", lambda data: [one, two] if data == b"two" else [one])
+    copy.write_bytes(b"two")
+    with pytest.raises(ValueError, match="card was not written"):
+        outcome(rc, played, args, cards, text, 0, trace)
+    sibling.write_bytes(b"one")
+    with pytest.raises(ValueError) as error:
+        outcome(rc, played, args, cards, text, 0, trace)
+    assert "card entries ['BASLUS-00603-DASH00'], expected" in error.value.args[0][2]
+    print("red: the copy holds two files, the card the run wrote one ->", error.value.args[0][2])
+    copy.write_bytes(b"one")
+    sibling.write_bytes(b"two")
+    assert outcome(rc, played, args, cards, text, 0, trace) is True
+    lock = tmp_path / "scene-played-2.0.mcd.lock"
+    lock.write_bytes(b"")
+    assert check["card_fresh"](played, cards) == sibling and not sibling.exists() and not lock.exists() and copy.exists()
+    with pytest.raises(ValueError, match="card was not written"):       # after the removal an unsaved run cannot pass
+        outcome(rc, played, args, cards, text, 0, trace)
+    assert check["card_fresh"](entry, {}) is None
+    for what, bad, where in [("a card entry from a new game that does not make its card", {**played, "start": "new_game"}, cards),
+                             ("a source that is a 2.0 name already", played, {"played": sibling})]:
+        with pytest.raises(ValueError, match="neither makes it nor starts from one"):
+            check["card_written"](bad, where)
+        print("red:", what)
+    monkeypatch.setattr(rc.savesum_check, "check_card", real)
+
+    # An entry that makes its card: the save line is its end, not the frame line.
     with pytest.raises(ValueError, match="save did not succeed"):
         outcome(rc, made, args, {"made": card}, text, 0, trace)
 
