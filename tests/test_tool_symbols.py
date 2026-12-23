@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
 
+import absrefs  # noqa: E402
 import bootflow  # noqa: E402
 import cd_check  # noqa: E402
 import closure  # noqa: E402
@@ -663,8 +664,8 @@ def test_stage_spawns_elf_symbol_table_and_missing_symbol(tmp_path):
     ({"sym_entsize": 24}, "entsize 24"),
     ({"sym_size_override": 0x10000}, "truncated .symtab"),
 ])
-def test_all_four_hand_rolled_elf_readers_reject_broken_symtab(tmp_path, kw, match):
-    """Planted faults: cut .symtab (partial record), zero entsize, wrong entsize, truncated .symtab across all 4 readers."""
+def test_all_five_elf_symtab_readers_reject_broken_symtab(tmp_path, kw, match):
+    """Planted faults: cut .symtab (partial record), zero entsize, wrong entsize, truncated .symtab across all 5 readers."""
     elf_bytes = _make_elf32([("", 0), ("St00_entry_spawn_lists", 0x8011AC60)], include_shstrtab=True, **kw)
     elf = tmp_path / "broken.elf"
     elf.write_bytes(elf_bytes)
@@ -673,9 +674,11 @@ def test_all_four_hand_rolled_elf_readers_reject_broken_symtab(tmp_path, kw, mat
     with pytest.raises(dualentry.InputError, match=match):
         dualentry.elf_tables(elf_bytes)
     with pytest.raises(shift.ShiftError, match=match):
-        shift.read_object(elf, symbols=True)
+        shift.read_object_info(elf, symbols=True)
     with pytest.raises(tablecheck.SetupError, match=match):
-        tablecheck.ELF(elf)
+        tablecheck.Elf(elf)
+    with pytest.raises(absrefs.AbsrefsError, match=r"partial|multiple|entsize|entry size|truncated"):
+        absrefs.read_object(elf)
 
 
 def test_bootflow_fail_closed_on_missing_symbols():

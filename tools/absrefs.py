@@ -270,14 +270,24 @@ def read_object(path):
     with open(path, "rb") as f:
         try:
             elf = ELFFile(f)
+            if elf.elfclass != 32 or not elf.little_endian:
+                raise AbsrefsError(f"{path}: not an ELF32 little-endian object")
+            secs = list(elf.iter_sections())
         except ELFError as e:
             raise AbsrefsError(f"{path}: not a usable ELF object ({e})") from None
-        if elf.elfclass != 32 or not elf.little_endian:
-            raise AbsrefsError(f"{path}: not an ELF32 little-endian object")
-        secs = list(elf.iter_sections())
         symtab = elf.get_section_by_name(".symtab")
-        sym_data = symtab.data() if symtab else b""
-        str_data = secs[symtab["sh_link"]].data() if symtab else b""
+        if symtab:
+            if symtab["sh_entsize"] != 16:
+                raise AbsrefsError(f"{path}: invalid .symtab entsize {symtab['sh_entsize']} (expected 16)")
+            sym_data = symtab.data()
+            if len(sym_data) != symtab["sh_size"]:
+                raise AbsrefsError(f"{path}: truncated .symtab")
+            if len(sym_data) % 16 != 0:
+                raise AbsrefsError(f"{path}: partial .symtab record (size {len(sym_data)} is not a multiple of 16)")
+            str_data = secs[symtab["sh_link"]].data()
+        else:
+            sym_data = b""
+            str_data = b""
         relocs = collections.defaultdict(dict)
         for s in secs:
             if s["sh_type"] == "SHT_REL":
