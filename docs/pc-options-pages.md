@@ -63,6 +63,10 @@ the row again.
 * **No way to lock oneself out.** The model refuses a change that leaves Cross, Triangle, Up, Down or Start without a key or mouse button of
   its own (`must_stay` in `bindings.c`; a controller does not count, it can be unplugged). Start is among them since this page: the title
   picture and the START menu, where the page is, open by Start alone. A settings file that says otherwise gets the default key back.
+  The one-edit comparison with 2.0's model (`tests/test_pc_bindings.py`, `compare`) names both as differences it allows: an edit 2.0 allowed
+  and this model refuses with Start's sentence, and a settings file 2.0 read with Start empty (the two tables differ before the edit, so
+  that case is counted and not compared). Before any allowed difference it reads every refused edit of either model by itself: the whole
+  table as it was, and one of that model's refusal sentences about a row the sentence may name.
 * **Saving.** After each change, each answered question and on leaving, `pc_bindings_save` writes the settings file (only when something
   changed). The screen closing under the page, or the program ending on it, closes the page first (`pc_options_menu_open`).
 

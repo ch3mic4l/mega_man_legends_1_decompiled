@@ -1185,7 +1185,7 @@ static const char *expected_refusal(const Expected *was, const Expected *next, i
         else if (gone && r == R2 && was->modern && col == PC_BIND_MOUSE) strcpy(said, "Reset L2 first to give R2 the right button.");
         else if (gone) snprintf(said, sizeof(said), "Give %s another %s first.", buttons[r], gone == BY_PAD ? "gamepad button" : "key or mouse button");
         if (gone) return said;
-        if (r != UP && r != DOWN && r != CROSS && r != TRIANGLE) continue;
+        if (r != UP && r != DOWN && r != CROSS && r != TRIANGLE && r != START) continue;    /* Start: the title and the START menu open by it alone */
         if (*input_of(next, r, PC_BIND_KEYBOARD, 0) || (*mouse && (r == CROSS || !in_cell(next, OK, PC_BIND_MOUSE, mouse)))) continue;
         snprintf(said, sizeof(said), "%s must keep a key or mouse button of its own.", buttons[r]);
         return said;
