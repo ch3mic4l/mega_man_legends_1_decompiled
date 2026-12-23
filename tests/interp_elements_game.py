@@ -123,6 +123,7 @@ def require(output, route, measure=None):
     moves = defaultdict(Counter)   # (site, kind) -> move -> count
     events = defaultdict(Counter)  # (site, kind) -> (pass, move) -> count
     pairs = Counter()
+    raw = {}
     still = set()
     for line in output.decode().splitlines():
         if line.startswith("pair9 "):
@@ -132,6 +133,7 @@ def require(output, route, measure=None):
             step = move(site, list(map(int, values)))
             moves[site, kind][step] += 1
             events[site, kind][int(tick), step] += 1
+            raw.setdefault((site, kind, int(tick), step), " ".join(values))
             pairs[site] += 1
         elif line.startswith("still9 "):
             _, site, kind, count = line.split()
@@ -179,6 +181,10 @@ def require(output, route, measure=None):
             top = sorted(events[site, kind].items(), key=lambda e: -e[0][1])[:4]
             print("measure9", route, site, kind, "pairs", total, "moved", total - hist[0], "max", largest,
                   "top", [(tick, step, n) for (tick, step), n in top])
+            print("hist9", route, site, kind, " ".join(f"{step}:{n}" for step, n in sorted(hist.items())))
+            for (tick, step), n in sorted(events[site, kind].items(), key=lambda e: (-e[0][1], e[0][0]))[:24]:
+                if step > 64:
+                    print("big9", route, site, kind, tick, step, n, "values", raw[site, kind, tick, step])
             continue
         if (site, kind) not in limits:
             raise ValueError(("unmeasured kind", route, site, kind, largest))
@@ -215,8 +221,17 @@ def require_plant(name, returncode, stdout, stderr):
     print("plant9", name, "red:", lines[0], "|", summary[0].split()[-1])
 
 
-def require_scenes(totals):
+# The route each plant runs on and the figure of that route's unplanted run that shows its scene is there: the fight
+# has no queued sprite, the Kattelox replay has (the first ones before pass 1600).
+PLANT_SCENES = {"shadows_swapped": ("death", "shadow_pairs"), "slot_rejoined": ("death", "retakes"),
+                "queue_shifted": ("kattelox", "queue_pairs")}
+
+
+def require_scenes(route, totals):
     """The plants need their scenes in the unplanted run of the same route."""
-    for field in ("retakes", "shadow_pairs", "queue_pairs"):
+    fields = [field for plant, (where, field) in PLANT_SCENES.items() if where == route]
+    if PLANT_SCENES.keys() != PLANTS.keys() or not fields:
+        raise ValueError(("plants without a route, or a route without a plant", route))
+    for field in fields:
         if totals[field] <= 0:
-            raise ValueError(("route has no scene for a planted fault", field))
+            raise ValueError(("route has no scene for a planted fault", route, field))

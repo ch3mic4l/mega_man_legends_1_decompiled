@@ -22,6 +22,7 @@ FIGHT = Path("config/pc_play_death.press")
 FIGHT_END = 6900
 KEYS = Path("src/pc/features/interp/keys.c")
 END = 26660
+PLANT_END = 4000
 
 # Frozen Kattelox root p95 and allowed change of part offset, in world
 # units. A bad pair must never enlarge its own envelope. See the N8 table.
@@ -240,12 +241,14 @@ def measure():
     print("measure-exit audit", result.returncode)
     attempt("N8 audit", lambda: require_audit(result.stdout))
     attempt("store notes", lambda: notes(result.stdout, (18198, 20658, 22272)))
-    attempt("N9 kattelox", lambda: elements.require(result.stdout, "kattelox", measure=True))
+    attempt("N9 kattelox", lambda: elements.require_scenes(
+        "kattelox", elements.require(result.stdout, "kattelox", measure=True)[0]))
     _, second = play("audit2", FIGHT, FIGHT_END, "measure", stdout=subprocess.PIPE)
     print("measure-exit audit2", second.returncode)
-    attempt("N9 death", lambda: elements.require_scenes(elements.require(second.stdout, "death", measure=True)[0]))
+    attempt("N9 death", lambda: elements.require_scenes(
+        "death", elements.require(second.stdout, "death", measure=True)[0]))
     for name in elements.PLANTS:
-        _, planted = play(name, FIGHT, FIGHT_END, "measure", stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        planted = play_plant(name, "measure")
         attempt("plant " + name, lambda: elements.require_plant(name, planted.returncode, planted.stdout, planted.stderr))
     sys.exit(3)
 
@@ -283,7 +286,7 @@ def run():
             if name == "audit":
                 require_audit(result.stdout)
                 notes(result.stdout, (18198, 20658, 22272))
-                elements.require(result.stdout, "kattelox")
+                elements.require_scenes("kattelox", elements.require(result.stdout, "kattelox")[0])
             if seed:
                 times[name].append(round(elapsed, 4))
             traces[name] = states(path, end)
@@ -308,6 +311,13 @@ def play(name, press, end, tag, **pipes):
     return path, result
 
 
+def play_plant(name, tag):
+    """One planted binary on the route that holds its scene (the Kattelox replay only as far as its first sprites)."""
+    press, end = {"death": (FIGHT, FIGHT_END),
+                  "kattelox": (Path("config/pc_play_kattelox.press"), PLANT_END)}[elements.PLANT_SCENES[name][0]]
+    return play(name, press, end, tag, stdout=subprocess.PIPE, stderr=subprocess.PIPE)[1]
+
+
 def fight():
     """N9's second route: the twins, the observer and the three planted wrong joins."""
     traces = {}
@@ -317,13 +327,13 @@ def fight():
         traces[name] = states(path, FIGHT_END)
         if name == "audit2":
             totals, _, _ = elements.require(result.stdout, "death")
-            elements.require_scenes(totals)
+            elements.require_scenes("death", totals)
     for name in ("off", "on", "audit2"):
         compare(traces["base"], traces[name])
         subprocess.run([sys.executable, "tools/statecmp.py", "lines",
                         "build/base-fight.jev", f"build/{name}-fight.jev"], check=True)
     for name in elements.PLANTS:
-        _, result = play(name, FIGHT, FIGHT_END, "fight", stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        result = play_plant(name, "fight")
         elements.require_plant(name, result.returncode, result.stdout, result.stderr)
 
 

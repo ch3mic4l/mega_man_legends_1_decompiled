@@ -160,10 +160,20 @@ def test_require_plant_and_scenes():
                                  (2, out.replace(b"failures=3", b"failures=0"), err)):
         with pytest.raises(ValueError):
             elements.require_plant("x", code, stdout, stderr)
-    elements.require_scenes({"retakes": 1, "shadow_pairs": 1, "queue_pairs": 1})
-    for field in ("retakes", "shadow_pairs", "queue_pairs"):
-        with pytest.raises(ValueError):
-            elements.require_scenes({"retakes": 1, "shadow_pairs": 1, "queue_pairs": 1, field: 0})
+    full = {"retakes": 1, "shadow_pairs": 1, "queue_pairs": 1}
+    elements.require_scenes("death", full)
+    elements.require_scenes("kattelox", full)
+    # Each route answers for its own plants' scenes, and only for those.
+    for route, field, red in (("death", "retakes", True), ("death", "shadow_pairs", True), ("death", "queue_pairs", False),
+                              ("kattelox", "queue_pairs", True), ("kattelox", "retakes", False)):
+        try:
+            elements.require_scenes(route, {**full, field: 0})
+            assert not red, (route, field)
+        except ValueError:
+            assert red, (route, field)
+    with pytest.raises(ValueError):
+        elements.require_scenes("elsewhere", full)
+    assert set(elements.PLANT_SCENES) == set(elements.PLANTS)
 
 
 def test_limits_cover_both_routes():
