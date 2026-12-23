@@ -2828,7 +2828,8 @@ static void unseen_run(u32 seed, GpuSelectMode mode, int flag, u32 *ret, u32 *si
     gpu_select_reset();
     to_mode(mode, 0);
     make_stream(seed, 1);
-    for (i = 0; i < n_pool; i++) {
+    if ((seed & 1u) != 0) pool[2] = 0xE4000000u | (511u << 10) | 319u;      /* every other stream begins with the frame buffers as its draw area */
+    for (i = 3; i < n_pool; i++) {
         if (what[i] == W_START && pool[i] >> 24 == 0xE4u && ((x = pool[i] * 2654435761u >> 16) & 1u) != 0) {
             pool[i] = (pool[i] & ~0x3FFu) | (200u + (x >> 1) % 122u);     /* 200 to 321 */
         }

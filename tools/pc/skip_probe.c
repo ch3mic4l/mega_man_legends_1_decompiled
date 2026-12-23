@@ -12,8 +12,11 @@
  * SKIP_TRACE=FILE writes a line per pass from the scene's first on: `pass scene state show flag ram vram shown black`, the hashes of the game's
  * memory, of the VRAM right of the frame buffers and of all pictures given to the window since the line before (0: none), and 1 if they were black.
  * SKIP_PLAY=N plays N passes more after the settle time, with buttons from a fixed seed.
- * SKIP_ENDING=over|support|menu|reset|off|fail|quit makes the skip end that way 60 passes after its start, then lets the game run 600 passes.
- * INFO then also has: flag= the unseen flag at the end, flags= how often it was set, blacks= pictures given out black, blackreads= those of them
+ * SKIP_ENDING=over|support|menu|reset|off|fail|quit makes the skip end that way 60 passes after its start, then lets the game run 600 passes
+ * (fail: the Vulkan device is lost and the skip goes on, so the run ends as any other).
+ * SKIP_LATE=N watches the first N vblanks of the scene, then asks for the skip: one that begins in its middle.
+ * INFO then also has: flag= the unseen flag at the end, flags= how often it was set, lithidden= pictures given out while it was set that
+ * were not black, blacks= pictures given out black, blackreads= those of them
  * for which the renderer's VRAM was asked for, and for the time the flag was on: hidden= seconds, reads= and read= the Vulkan readbacks and their
  * seconds, gp0= seconds in the Vulkan GPU's commands, drawn=, submits= and syncs= its counters. lens= passes with the effect that samples the picture. */
 #include "clock.h"
@@ -93,13 +96,13 @@ static unsigned hash(const u8 *p, size_t n) {
 enum { PLAY_SEED = 20261223, ENDING_AT = 60, ENDING_RUN = 600, FRAME_BUFFERS = 320, VRAM_W = 1024, VRAM_H = 512 };
 static struct {
     int on, times, in_black;
-    unsigned blacks, black_reads, reads, drawn, submits, syncs, lens;
+    unsigned lit_hidden, blacks, black_reads, reads, drawn, submits, syncs, lens;
     double since, hidden, read, gp0;
     u64 shown;
     int lit;
 } un;
 static FILE *trace;
-static unsigned play_passes, ended_at;
+static unsigned play_passes, ended_at, late;
 static const char *ending;
 
 static void vk_counts(int sign) {
@@ -344,8 +347,8 @@ static u16 source(void) {
 
     if (play_passes != 0 && settle != 0 && pass - settle >= SETTLE) return held = play_buttons(pc_clock_vblanks() - settle_vblank);
     if (skip == 2 && t < 180 && waiting() != 2) return held = t >= 30 && t < 34 ? PC_PAD_START : t >= 60 ? PC_PAD_CROSS : 0;
-    if (skip == 1 && !skipped && waiting() != 2) {
-        t %= 400;
+    if (skip == 1 && !skipped && t >= late && waiting() != 2) {
+        t = (t - late) % 400;
         return held = t >= 30 && t < 34 ? PC_PAD_START : t >= 60 && t < 300 ? PC_PAD_CROSS : 0;
     }
     if (waiting() == 0) {
@@ -378,11 +381,12 @@ static u32 last_w, last_h;
 
 int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t size) {
     un.in_black = 0;
-    if (trace != NULL) {
+    if (trace != NULL || un.on) {
         size_t i, n = (size_t)w * h * 3;
 
         for (i = 0; i < n && rgb[i] == 0; i++) {}
         un.lit |= i < n;
+        un.lit_hidden += un.on && i < n;
         un.shown = mix(un.shown + 1, hash64(rgb, n));
     }
     if (pc_skip_state().show == PC_SKIP_SKIPPING) {
@@ -437,10 +441,10 @@ static void end(void) {
                                    Sound_player_slots[i * 8 + 6]);
     printf("%02x%02x\n", Sound_sequence_level[1], Sound_sequence_level[0]);
     printf("INFO began=%u wasseen=%u allowed=%u passes=%u wall=%.2f skipped=%u skipwall=%.2f settle=%.2f settlevblanks=%u voice=%d choice=%d stages=%d pictures=%d picture=%u plays=%d playsbegan=%d"
-           " flag=%d flags=%d blacks=%u blackreads=%u hidden=%.2f reads=%u read=%.2f gp0=%.2f drawn=%u submits=%u syncs=%u lens=%u mode=%d\n",
+           " flag=%d flags=%d lithidden=%u blacks=%u blackreads=%u hidden=%.2f reads=%u read=%.2f gp0=%.2f drawn=%u submits=%u syncs=%u lens=%u mode=%d\n",
            began, was_seen, was_allowed, settle - began, t_settle - t_began, skipped, skipped ? t_settle - t_skipped : 0.0, now() - t_settle,
            pc_clock_vblanks() - settle_vblank, voice, choice, stages, pictures, picture, plays, plays_began,
-           un.on, un.times, un.blacks, un.black_reads, un.hidden, un.reads, un.read, un.gp0, un.drawn, un.submits, un.syncs, un.lens,
+           un.on, un.times, un.lit_hidden, un.blacks, un.black_reads, un.hidden, un.reads, un.read, un.gp0, un.drawn, un.submits, un.syncs, un.lens,
            (int)gpu_select_mode());
     fflush(stdout);
     exit(0);
@@ -478,6 +482,7 @@ void __wrap_pc_hook_frame(void) {
         (seen ? Sce_flag_set : Sce_flag_clear)(0x380 + mode);
         (void)pc_pad_set_source(source);
         ending = getenv("SKIP_ENDING");
+        late = getenv("SKIP_LATE") != NULL ? (unsigned)strtoul(getenv("SKIP_LATE"), NULL, 10) : 0;
         play_passes = getenv("SKIP_PLAY") != NULL ? (unsigned)strtoul(getenv("SKIP_PLAY"), NULL, 10) : 0;
         if (getenv("SKIP_TRACE") != NULL && (trace = fopen(getenv("SKIP_TRACE"), "w")) == NULL) _Exit(2);
         atexit(quit_line);
@@ -508,7 +513,7 @@ void __wrap_pc_hook_frame(void) {
         un.lens += (unsigned)lens();
         trace_pass(scene);
         if (ending != NULL && ended_at == 0 && un.on && pass - skipped >= ENDING_AT) force_ending();
-        if (ended_at != 0) {
+        if (ended_at != 0 && strcmp(ending, "fail") != 0) {
             if (settle == 0) {
                 settle = pass;
                 settle_vblank = pc_clock_vblanks();

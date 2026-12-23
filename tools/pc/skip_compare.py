@@ -37,6 +37,7 @@ SETTLE = 120            # skip_probe.c: passes between the first walk after a sc
 PLAY = 600
 MODES = {'original': '0', 'vulkan': '1', 'shadow': '2'}     # GpuSelectMode
 ENDINGS = ('over', 'support', 'menu', 'reset', 'off', 'fail', 'quit')
+SUPPORT_SCENE = ('card-attack', '03/61')    # the support screen has a place for the player only in the stages the support car comes to
 PROGRAM = ROOT / 'build/pc/skip_probe'
 
 
@@ -177,8 +178,11 @@ def replay(entry, full, options, work, scene, seen, skip, window=False):
 
 def windowed(entry, full, options, work, scene, renderer, tag, skip=1, **probe):
     """One windowed run with a renderer; (its output or a reason, the rows of its trace or None). `probe`: more variables of skip_probe.c."""
+    scene, _, late = scene.partition('@')
     stage, mode = scene.split('/')
-    name = f'skip-{work.name}-{stage}{mode}-{renderer}-{tag}'
+    name = f'skip-{work.name}-{stage}{mode}{late}-{renderer}-{tag}'
+    if late:
+        probe['SKIP_LATE'] = late
     cmd = playable(full, True)
     cmd[cmd.index('--frames') + 1] = str(entry['frames'] + 45000)
     cmd += ['--window', '--jev-record', '--jev-log', f'build/pc/{name}.jev', '--renderer', renderer] + (['--skip-cutscene'] if skip else [])
@@ -230,7 +234,10 @@ def black_while_hidden(run, rows):
     hidden = [row for row in rows or [] if row[FLAG] == '1']
     if not hidden or info['flags'] == '0' or info['blacks'] == '0':
         return 'nothing was hidden'
-    lit = [row[PASS] for row in hidden if row[SHOWN] != '0' * 16 and row[BLACK] != '1']
+    if info['lithidden'] != '0':        # counted at each picture
+        return f'{info["lithidden"]} pictures given out while the flag was on were not black'
+    # the row of the pass in which the flag goes on also holds the pictures from before it did
+    lit = [row[PASS] for before, row in zip(rows, rows[1:]) if before[FLAG] == row[FLAG] == '1' and row[SHOWN] != '0' * 16 and row[BLACK] != '1']
     if lit:
         return f'a picture in pass {lit[0]} was not black'
     if info['blackreads'] != '0':
@@ -281,7 +288,12 @@ def ending_verdict(how, run, rows):
     if how == 'fail':   # the skip goes on, on the original renderer, and ends as ever
         if run['INFO']['mode'] != '0':
             return 'the Vulkan renderer did not stop'
-        return '' if all(row[FLAG] == '0' for row in later[-60:]) and later else 'the flag stayed on'
+        hidden = [i for i, row in enumerate(later) if row[FLAG] == '1']
+        if not hidden:
+            return 'nothing was hidden after the failure'
+        if run['INFO']['flag'] != '0' or later[-1][FLAG] != '0':
+            return 'the flag stayed on'
+        return '' if any(row[SHOWN] != '0' * 16 and row[BLACK] == '0' for row in later[hidden[-1] + 1:]) else 'no picture came back'
     on = [row[PASS] for row in later[2:] if row[FLAG] == '1']
     if not later or on or run['INFO']['flag'] != '0':
         return f'the flag was on in pass {on[0] if on else "?"}, {len(on)} passes after the ending'
@@ -316,7 +328,8 @@ def closure(doc, names):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument('--scene', action='append', metavar='MILESTONE:STAGE/MODE', help='instead of the built-in list; repeatable')
+    ap.add_argument('--scene', action='append', metavar='MILESTONE:STAGE/MODE', help='instead of the built-in list; repeatable. With --unseen,\n'
+                    '--times and --endings also STAGE/MODE@N: the skip is asked for N vblanks after the scene began')
     ap.add_argument('--windowed', action='store_true', help='skip each scene once more in a (dummy) window, paced and with a sound device')
     ap.add_argument('--seen', action='store_true', help="set each scene's seen flag first: a seen scene uses the game's own skip")
     ap.add_argument('--let-go', action='store_true', help='each scene once more: OK held for two seconds and let go, then watched')
@@ -330,6 +343,8 @@ def main(argv=None):
     ap.add_argument('--timeout', type=float, default=1800)
     a = ap.parse_args(argv)
     scenes = [tuple(s.split(':')) for s in a.scene] if a.scene else SCENES
+    if any('@' in scene for _, scene in scenes) and not (a.unseen or a.times or a.endings):
+        ap.error('--scene with @N needs --unseen, --times or --endings')
     link()
     doc, _ = release.load(charged=True)
     entries = {e['id']: e for e in doc['milestones']}
@@ -339,7 +354,8 @@ def main(argv=None):
         scenes = [row for row in UNTOUCHED if not a.untouched or row[0] in a.untouched]
         if len(scenes) != len(a.untouched or UNTOUCHED):
             ap.error('--untouched: not in the list')
-    producers = closure(doc, [name for name, _ in scenes])
+    ended = [*scenes, *([SUPPORT_SCENE] if a.endings and SUPPORT_SCENE not in scenes else [])]
+    producers = closure(doc, [name for name, _ in ended])
     base = ROOT / 'build/pc/release-check'
     before = set(base.glob('run-*'))
     parents = SimpleNamespace(**{**vars(options), 'program': ROOT / 'build/pc/pc_game'})
@@ -351,7 +367,7 @@ def main(argv=None):
         work.mkdir(parents=True)
     cards = {e['id']: ROOT / f'build/pc/cards/release-{work.name}-{e["id"]}.mcd' for e in doc['milestones']}
     # built once, before the runs that share it start: each call writes the route's input script again
-    commands = {name: release.command(entries[name], options, work, cards) for name in dict.fromkeys(name for name, _ in scenes)}
+    commands = {name: release.command(entries[name], options, work, cards) for name in dict.fromkeys(name for name, _ in ended)}
 
     if a.untouched is not None:
         bad = 0
@@ -381,7 +397,8 @@ def main(argv=None):
         def ending(item):
             (name, scene), renderer, how = item
             return windowed(entries[name], commands[name], options, work, scene, renderer, how, SKIP_ENDING=how, SKIP_TRACE='1')
-        todo = [(s, r, how) for s in scenes for r in ('original', 'vulkan') for how in ENDINGS if (r, how) != ('original', 'fail')]
+        todo = [(s, r, how) for s in scenes for r in ('original', 'vulkan') for how in ENDINGS if (r, how) != ('original', 'fail') and how != 'support']
+        todo += [(SUPPORT_SCENE, r, 'support') for r in ('original', 'vulkan')]
         bad = 0
         with ThreadPoolExecutor(max_workers=max(1, a.jobs)) as pool:
             for ((name, scene), renderer, how), (run, rows) in zip(todo, pool.map(ending, todo)):
