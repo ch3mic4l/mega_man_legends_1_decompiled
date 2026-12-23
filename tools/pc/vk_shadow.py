@@ -45,8 +45,9 @@ of drawing its shadow run must have JUDGED, by the names of the class census (to
 `compared=` above 0 (the kinds a row names) or its line `...: seen in N commands, judged in M compared calls` (the semi-transparency
 modes, the mask bit, dithered lines). `read` is the one kind that is never compared (a read's answer is the original renderer's in
 shadow mode): it is required as seen and named. A required kind the run did not judge fails the run: a scene picked for a kind proves
-nothing about it when the kind did not come or came only outside the compared frames. A group of the section that is not among the
-selected moments' groups, and a kind name the census does not have, are setup errors.
+nothing about it when the kind did not come or came only outside the compared frames. A group of the section that no moment of the
+file belongs to, a selected group the section has no row for, and a kind name the census does not have, are setup errors. A group of
+the section that `--only` left out is not run: the tool prints `kinds   GROUP: not selected ...` for it and the last line counts it.
 
 Default moments: intro-start (the story scene the game opens with; the game has no film), title-logo, menu-new-game, door-pre (the
 first stage), boss-dark-left (a boss room, card ruin-boss) and tree-green (the town, card town).
@@ -187,9 +188,11 @@ def kind_judged(kind, lines):
     return f"seen in {seen} commands, none in a compared call" if seen else "not seen"
 
 
-def load_kinds(path, labels):
+def load_kinds(path, labels, listed=None):
     """The `shadow_kinds:` section of the moments file: {group label: [kind, ...]} ({} without the section). `labels`: the groups
-    of the selected moments."""
+    of the selected moments; `listed`: the groups of every moment of the file (default: `labels`). Every row is checked, whether
+    its group is selected or not; a row whose group no moment of the file has, and a selected group without a row, are refused."""
+    listed = set(labels) if listed is None else set(listed)
     doc = rf._read_doc(path)
     section = doc.get("shadow_kinds") if isinstance(doc, dict) else None
     if section is None:
@@ -197,8 +200,8 @@ def load_kinds(path, labels):
     if not isinstance(section, dict) or not section:
         raise rf.SetupError(f"{path}: `shadow_kinds:` is not a mapping of group to kinds")
     for label, kinds in section.items():
-        if label not in labels:
-            raise rf.SetupError(f"{path}: shadow_kinds: {label!r} is not a group of the selected moments ({', '.join(sorted(labels))})")
+        if label not in listed:
+            raise rf.SetupError(f"{path}: shadow_kinds: {label!r} is not a group of the file's moments ({', '.join(sorted(listed))})")
         if not isinstance(kinds, list) or not kinds or len(set(map(str, kinds))) != len(kinds):
             raise rf.SetupError(f"{path}: shadow_kinds: {label}: not a list of kinds, each named once")
         for kind in kinds:
@@ -207,6 +210,10 @@ def load_kinds(path, labels):
             if kind in CENSUS_ONLY:
                 raise rf.SetupError(f"{path}: shadow_kinds: {label}: {kind!r} is a kind the switch's report does not name: "
                                     "it cannot be required")
+    for label in sorted(labels):
+        if label not in section:
+            raise rf.SetupError(f"{path}: shadow_kinds: the selected group {label!r} has no row: a file with the section names "
+                                "the kinds of every group it runs")
     return section
 
 
@@ -353,7 +360,8 @@ def main(argv=None):
             path, sha, made = frame_card.ensure(card, cards[card], program, a.cue)
             print(f"card    {card}: {'made' if made else 'cached'} {sha[:16]}")
             plan.append((card, ms, cards[card]["press"], ["--card1", str(path), "--card1-scratch"]))
-        kinds = load_kinds(a.moments, {card or "power-on" for card, *_ in plan})
+        selected = {card or "power-on" for card, *_ in plan}
+        kinds = load_kinds(a.moments, selected, {card or "power-on" for card, _ in rf.card_groups(listed)})
     except (rf.SetupError, game_run.SetupError, frame_card.SetupError) as e:
         print(f"pc-vk-shadow: error: {e}", file=sys.stderr)
         return 2
@@ -361,6 +369,9 @@ def main(argv=None):
         print(f"pc-vk-shadow: FAIL ({e})")
         return 1
     problems = []
+    left_out = sorted(set(kinds) - selected)
+    for label in left_out:
+        print(f"kinds   {label}: not selected (--only): its kinds ({', '.join(kinds[label])}) are not run and not judged here")
     for card, ms, pr, card_opts in plan:
         got, report = run_group(a, program, out, card, ms, pr, card_opts, kinds.get(card or "power-on", ()))
         print("\n".join(report), flush=True)
@@ -376,6 +387,9 @@ def main(argv=None):
     for p in problems:
         print(f"FAIL    {p}")
     summary = f"{len(moments)} moments in {len(plan)} groups, a probe and {4 if a.base_program else 3} runs each, shadow every {a.every}"
+    if kinds:
+        summary += (f", {sum(len(kinds[label]) for label in selected)} listed kinds of {len(selected)} groups required"
+                    + (f" ({len(left_out)} groups with kinds not selected: {', '.join(left_out)})" if left_out else ""))
     if problems:
         print(f"pc-vk-shadow: FAIL {summary}: {len(problems)} problems")
         return 1

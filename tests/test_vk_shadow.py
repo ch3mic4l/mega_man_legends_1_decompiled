@@ -143,7 +143,8 @@ def test_the_kinds_section_of_the_moments_file(tmp_path):
     good = scenes(tmp_path, "shadow_kinds:\n  power-on: [line, semi-2]\n  town: [read]\n")
     assert vs.load_kinds(good, {"power-on", "town"}) == {"power-on": ["line", "semi-2"], "town": ["read"]}
     for section, why in (("shadow_kinds: [line]\n", "not a mapping"), ("shadow_kinds: {}\n", "not a mapping"),
-                         ("shadow_kinds:\n  ruin: [line]\n", "'ruin' is not a group of the selected moments"),
+                         ("shadow_kinds:\n  ruin: [line]\n", "'ruin' is not a group of the file's moments"),
+                         ("shadow_kinds:\n  power-on: [line]\n  ruin: [line]\n", "'ruin' is not a group of the file's moments"),
                          ("shadow_kinds:\n  power-on: []\n", "not a list of kinds"),
                          ("shadow_kinds:\n  power-on: line\n", "not a list of kinds"),
                          ("shadow_kinds:\n  power-on: [line, line]\n", "each named once"),
@@ -151,6 +152,30 @@ def test_the_kinds_section_of_the_moments_file(tmp_path):
                          ("shadow_kinds:\n  power-on: [line, button-cell]\n", "'button-cell' is a kind the switch's report does not name")):
         with pytest.raises(vs.rf.SetupError, match=why):
             vs.load_kinds(scenes(tmp_path, section), {"power-on"})
+    # a group --only left out keeps its row (and the row is still checked); a selected group without a row is refused
+    both = "shadow_kinds:\n  power-on: [line]\n  town: [read]\n"
+    assert vs.load_kinds(scenes(tmp_path, both), {"power-on"}, {"power-on", "town"}) == {"power-on": ["line"], "town": ["read"]}
+    assert set(vs.load_kinds(scenes(tmp_path, both), {"town"}, {"power-on", "town"})) == {"power-on", "town"}
+    with pytest.raises(vs.rf.SetupError, match="'lines' is not a kind"):
+        vs.load_kinds(scenes(tmp_path, "shadow_kinds:\n  power-on: [line]\n  town: [lines]\n"), {"power-on"}, {"power-on", "town"})
+    with pytest.raises(vs.rf.SetupError, match="the selected group 'town' has no row"):
+        vs.load_kinds(scenes(tmp_path, "shadow_kinds:\n  power-on: [line]\n"), {"town"}, {"power-on", "town"})
+    with pytest.raises(vs.rf.SetupError, match="the selected group 'town' has no row"):
+        vs.load_kinds(scenes(tmp_path, "shadow_kinds:\n  power-on: [line]\n"), {"power-on", "town"})
+
+
+def test_each_scene_of_the_committed_file_can_be_run_alone():
+    # the first runs of the four scenes ended as setup errors: with --only one scene, the rows of the three other groups were
+    # refused as "not a group of the selected moments". The groups here come from the file's moments, not from the section.
+    path = vs.ROOT / "config/pc_shadow_scenes.yaml"
+    listed = vs.rf.load_moments(path)
+    groups = {card or "power-on" for card, _ in vs.rf.card_groups(listed)}
+    assert len(listed) == 4 and groups == {"power-on", "cardon-arrival", "lake-shore", "forest-entrance"}
+    for m in listed:
+        own = m.get("card") or "power-on"
+        kinds = vs.load_kinds(path, {own}, groups)
+        assert set(kinds) == groups and kinds[own], m["name"]
+    assert vs.load_kinds(path, groups, groups)["power-on"] == ["polygon", "rectangle", "fill", "upload", "semi-0", "semi-1", "semi-2"]
 
 
 def test_a_game_argument_reaches_the_probe_and_every_run(tmp_path, monkeypatch):
@@ -171,7 +196,7 @@ def test_a_game_argument_reaches_the_probe_and_every_run(tmp_path, monkeypatch):
     a = SimpleNamespace(cue="x.cue", timeout=5.0, base_program=None, every=1, game_arg=["--glyphs", "YBAX"])
     moments = [{"name": "m", "spec": "pass:7"}]
     problems, report = vs.run_group(a, tmp_path / "pc_game", tmp_path, None, moments, [], ["--card-opt"])
-    assert len(calls) == 4 and all(c[-2:] == ["--glyphs", "YBAX"] for c in calls), calls
+    assert len(calls) == 4 and all(c[-4:-2] == ["--glyphs", "YBAX"] and c[-2] == "--press-file" for c in calls), calls
     assert [("--renderer" in c, "--exit-after-dumps" in c) for c in calls] == [(False, True), (False, False), (True, False), (True, False)]
     assert len(problems) == 3 and all("did not end at its frame bound" in p for p in problems)
     # without the option nothing is added
