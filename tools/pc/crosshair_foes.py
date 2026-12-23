@@ -17,17 +17,20 @@ import crosshair as base
 LOGS = base.BUILD / "foes"
 
 PROBE = r"""
+#include "actorhelpers.h"
 #include "crosshair.h"
 #include "gamedb.h"
+#include "runtime.h"
 #include <math.h>
 #include <stdio.h>
 #define ENV(name) (getenv(name) ? atoi(getenv(name)) : 0)
 extern u8 Pool_child_effect_records[];
 extern s8 Game_stage[];
 u8 *Nearobj_lookup_id(s32 id);
-extern int foe_mark(int *x, int *y);
+int foe_mark(int *x, int *y);
+extern double foe_world[3];
 static int foe_id = -1;
-static unsigned foe_t;
+static u8 foe_flying[16];
 
 static int foe_row(unsigned k) {
     return spheres[k].link >> 24 >= 0x20 && sphere_values[k] >> 24 != 0 &&
@@ -77,7 +80,6 @@ void foe_watch(void) {
     unsigned pass = pc_hooks_frames_completed(), begin = (unsigned)ENV("BEGIN");
     int slot = ENV("SLOT"), x, y;
     if (getenv("GENERATE")) return;
-    foe_t = pass;
     if (pass >= begin) ((PL_WORK *)Player_work)->life = ((PL_WORK *)Player_work)->life_max; /* staged: he does not die */
     if (slot != 1 && pass == begin) {
         extern void Stage_sync_player_sounds(void);
@@ -98,7 +100,8 @@ void foe_watch(void) {
         if (memcmp(&gte, &pc_gte, sizeof(gte))) fprintf(stderr, "GTE changed at %u\n", pass), abort();
         if (pass >= begin) {
             int shown = foe_mark(&x, &y);
-            fprintf(stderr, "MARK %u %d %d %d %.1f %u %u\n", pass, shown, shown ? x : 0, shown ? y : 0, us, sphere_count, solid_count);
+            fprintf(stderr, "MARK %u %d %d %d %.1f %u %u %.0f %.0f %.0f\n", pass, shown, shown ? x : 0, shown ? y : 0, us, sphere_count,
+                    solid_count, foe_world[0], foe_world[1], foe_world[2]);
             no_targets = 1;
             pc_crosshair_capture();
             no_targets = 0;
@@ -124,7 +127,10 @@ void foe_watch(void) {
     int busy = 0;
     for (int k = 0; k < 16; k++) {
         const u8 *q = Pool_child_effect_records + 268 * k;
-        if (!(q[0] & 1) || q[2] != 128 + slot) continue;
+        /* where the game left the shot when it freed it: after the contact's push */
+        if (foe_flying[k] && !(q[0] & 1)) fprintf(stderr, "SPARK %u %d %d %d %d\n", pass, k, AT16(q, 20), AT16(q, 22), AT16(q, 24));
+        foe_flying[k] = (q[0] & 1) && q[2] == 128 + slot;
+        if (!foe_flying[k]) continue;
         busy = 1;
         fprintf(stderr, "SHOT %u %d %d %d %d %d %d %d %d\n", pass, k, q[8], AT16(q, 20), AT16(q, 22), AT16(q, 24), q[0xC7],
                 (u16)AT16(q, 0x7C), q[3]);
@@ -169,13 +175,16 @@ def build():
 void pc_input_pass(void) {
     focused = true;
     foe_look(&motion_x, &motion_y);""")
+    sight = base.ROOT / "features/aim/crosshair.c"
+    base.patch(sight, "static Mark marks[2];", "static Mark marks[2];\ndouble foe_world[3];")
+    base.patch(sight, "world[i] = point[i];", "foe_world[i] = world[i] = point[i];")
     base.patch(main, "    pc_crosshair_capture();", "    extern void foe_watch(void);\n    foe_watch();")
     base.patch(targets, "/* ---- the trace ---- */", "static int no_targets;\n")
     base.patch(targets, "    int hit = 0;\n", "    int hit = 0;\n    if (no_targets) return 0;\n")
     base.patch(targets, "#include <stdlib.h>\n", "#include <stdlib.h>\n#include <time.h>\n")
     with targets.open("a") as out:
         out.write(PROBE)
-    with (base.ROOT / "features/aim/crosshair.c").open("a") as out:
+    with sight.open("a") as out:
         out.write(MARK)
     base.compile_game()
 
@@ -249,7 +258,7 @@ def table(lines, tag):
 def launches(lines):
     """Every shot the game launched: the mark and view of its launch pass, its real end, and what was there."""
     marks, walls, views = table(lines, "MARK"), table(lines, "WALL"), table(lines, "VIEW")
-    foes = table(lines, "FOE")
+    foes, sparks = table(lines, "FOE"), table(lines, "SPARK")
     live = {}
     for t, rows in table(lines, "SHOT").items():
         for row in rows:
@@ -281,7 +290,9 @@ def launches(lines):
             if first:
                 moved = math.dist(tuple(map(int, first[0][4:7])), tuple(map(int, near[1][4:7])))
         mark, wall = at(marks), at(walls)
-        out.append(dict(t=t, k=k, passes=end - t, end=(x, y, z), struck=struck, solid=solid, sub=sub, truth=truth, mark=mark, wall=wall,
+        left = [tuple(map(int, row[1:])) for row in sparks.get(end + 1, []) if int(row[0]) == k]
+        spark = math.dist(mark, base.project(view, left[0])) if mark and left else None
+        out.append(dict(trace=tuple(map(int, marks[t][0][6:9])), left=left[0] if left else None, spark=spark, t=t, k=k, passes=end - t, end=(x, y, z), struck=struck, solid=solid, sub=sub, truth=truth, mark=mark, wall=wall,
                         error=math.dist(mark, truth) if mark else None, before=math.dist(wall, truth) if wall else None,
                         foe=near[1] if near else None, gap=near[0] if near else None, moved=moved))
     return out
@@ -313,9 +324,9 @@ def survey(places, slots, asides=(0,)):
             for s in launches(lines):
                 fmt = lambda v: "-" if v is None else f"{v:.1f}"
                 print("  shot", s["t"], "passes", s["passes"], "end", *s["end"], "struck", s["struck"], "solid", s["solid"],
-                      "mark", s["mark"], "error", fmt(s["error"]), "wall-only", fmt(s["before"]), "foe", *(s["foe"] or ["-"]),
+                      "trace", *s["trace"], "left", s["left"], "spark", fmt(s["spark"]), "mark", s["mark"], "error", fmt(s["error"]), "wall-only", fmt(s["before"]), "foe", *(s["foe"] or ["-"]),
                       "gap", fmt(s["gap"]), "moved", fmt(s["moved"]))
-            us = [float(rows[0][4]) for rows in table(lines, "MARK").values()]
+            us = [float(rows[0][3]) for rows in table(lines, "MARK").values()]
             if us:
                 print(f"  cost us mean {sum(us)/len(us):.0f} max {max(us):.0f}")
 
