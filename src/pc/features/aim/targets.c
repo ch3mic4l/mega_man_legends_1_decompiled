@@ -314,7 +314,8 @@ int pc_targets_stop(s32 pos[3], s16 point[4], const s16 previous[4]) {
             fixed[i] = AT32(shot, 0x1C + 4 * i) = (s32)((u32)pos[i] << 8);
             AT32(shot, 0x34 + 4 * i) = (s32)((u32)(s32)previous[i] << 16);
         }
-        if (solids_stop(previous)) hit = 1;
+        /* A target pushes the shot out as it stops it: the mark takes the point where they met, as at a wall. */
+        if (solids_stop(previous)) return 1;
         memcpy(point, shot + 0x14, 6);
         for (int i = 0; i < 3; i++) {
             if (AT32(shot, 0x1C + 4 * i) != fixed[i]) pos[i] = AT32(shot, 0x1C + 4 * i) >> 8;

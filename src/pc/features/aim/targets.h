@@ -12,8 +12,8 @@ void pc_targets_keep_spheres(void);
 /* The crosshair's trace of one shot. Between begin and end the scratchpad from 0x200 up and the game's Contact_probe_point are used as
  * work space: the caller restores the scratchpad, `end` the point and the GTE. */
 void pc_targets_begin(int slot, const s32 *bounds);
-/* The shot at `point` (its fixed point `pos`, 8 fraction bits), one update after `previous`: 1 when a target stops it there. An object that
- * only lifts the shot changes point and pos, as it changes the shot's record. */
+/* The shot at `point` (its fixed point `pos`, 8 fraction bits), one update after `previous`: 1 when a target stops it there, with
+ * point and pos unchanged. An object that only lifts the shot changes both, as it changes the shot's record. */
 int pc_targets_stop(s32 pos[3], s16 point[4], const s16 previous[4]);
 void pc_targets_end(void);
 
