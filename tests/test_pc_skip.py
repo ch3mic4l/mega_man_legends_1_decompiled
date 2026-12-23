@@ -17,6 +17,8 @@ sys.path.insert(0, str(ROOT / "tools"))
 from pc import scene_census, skip_compare  # noqa: E402
 
 DISC = ROOT / "disks/us/MEGAMAN_LEGENDS.chd"
+SPLIT_DATA = ROOT / "asm/us/main/data/data.data.s"
+BUILD = ROOT / "build/us"
 EXPECTED = """\
 prompt: shown 0.00 start=0 up=1 earlier=4
 half: shown 0.50 cross=0
@@ -180,10 +182,15 @@ def test_every_pad_reader_of_the_game_is_known():
     assert found == set(READERS) | {name for _, _, name in waits()}
 
 
+def need(path):
+    """An input of a census. Without it the census has looked at nothing, so it fails; a skip would leave the run green. config/gate_pytest.tsv
+    keeps this file in the jobs that run `make` first."""
+    assert path.is_file(), f"{path} is missing: run `make` first"
+    return path
+
+
 def test_every_opcode_of_those_commands_is_in_the_table():
-    data = ROOT / "asm/us/main/data/data.data.s"
-    if not data.is_file():
-        pytest.skip("make extract first")
+    data = need(SPLIT_DATA)
     base = int(re.search(r"^Moji_command_handlers = (0x\w+)", (ROOT / "config/symbols.us.main.txt").read_text(), re.M)[1], 16)
     table = {(int(at, 16) - base) // 4: name for at, name in re.findall(r"/\* \w+ (\w{8}) \w+ \*/ \.word (\w+)", data.read_text())
              if 0x84 <= (int(at, 16) - base) // 4 <= 0xED}
@@ -263,11 +270,11 @@ def object_readers(elf, gp, ranges, window):
 
 
 def test_the_object_code_has_no_other_pad_reader():
-    elfs = [ROOT / "build/us/main.elf", *sorted((ROOT / "build/us/ovl").glob("*.elf"))]
-    if not elfs[0].is_file():
-        pytest.skip("make first")
+    elfs = [need(BUILD / "main.elf"), *sorted((BUILD / "ovl").glob("*.elf"))]
     overlays = {p.name for p in (ROOT / "src/ovl").iterdir() if p.is_dir()}
-    assert overlays and overlays <= {p.stem for p in elfs}, "make first: a program is missing"
+    assert overlays
+    for name in sorted(overlays):
+        need(BUILD / f"ovl/{name}.elf")
     names = symbols()
     gp = int(re.search(r"gp_value: (0x\w+)", (ROOT / "config/splat.us.main.yaml").read_text())[1], 16)
     work = functools.partial(object_readers, gp=gp, ranges=pad_ranges(names), window=names["Moji_work"])
@@ -284,6 +291,26 @@ def test_the_object_code_has_no_other_pad_reader():
     assert not new, "\n".join(new)
     assert OBJECT_ONLY <= set(found)
     assert known - set(found) == set(C_ONLY)
+
+
+@pytest.mark.parametrize("census, missing", [
+    (test_every_opcode_of_those_commands_is_in_the_table, "asm/us/main/data/data.data.s"),
+    (test_the_object_code_has_no_other_pad_reader, "build/us/main.elf"),
+    (test_the_object_code_has_no_other_pad_reader, "build/us/ovl/st05.elf"),
+], ids=["split data", "main program", "an overlay"])
+def test_a_census_without_its_input_fails(tmp_path, monkeypatch, census, missing):
+    build_dir = tmp_path / "build/us"
+    (build_dir / "ovl").mkdir(parents=True)
+    for name in ["main.elf", *(f"ovl/{p.name}.elf" for p in (ROOT / "src/ovl").iterdir() if p.is_dir())]:
+        if f"build/us/{name}" != missing:
+            (build_dir / name).touch()
+    monkeypatch.setitem(globals(), "SPLIT_DATA", tmp_path / "asm/us/main/data/data.data.s")
+    monkeypatch.setitem(globals(), "BUILD", build_dir)
+    # a skip is caught too: let through, it would only mark this test as skipped
+    with pytest.raises((AssertionError, pytest.skip.Exception)) as why:
+        census()
+    assert why.type is AssertionError
+    assert f"{tmp_path / missing} is missing: run `make` first" in str(why.value)
 
 
 def end(**changes):
