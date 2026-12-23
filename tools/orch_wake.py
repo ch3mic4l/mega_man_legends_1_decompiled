@@ -73,6 +73,7 @@ from pathlib import Path
 
 from orch_gatelock import gate_running
 from orch_automerge import NO_VERDICT_RE, load_retests, retest_due
+from orch import staleset
 
 ROOT = Path(__file__).resolve().parents[1]
 STALL_POLLS = 15
@@ -228,6 +229,9 @@ class Shell:
     def automerge_running(self):
         return self._pgrep("[o]rch_automerge.py|[a]utomerge.sh")
 
+    def check_settings(self, root):
+        return staleset.check(root)
+
 
 def write_atomic(path, text):
     fd, tmp = tempfile.mkstemp(dir=str(Path(path).parent), prefix=Path(path).name + ".")
@@ -261,6 +265,8 @@ class Watcher:
         self.limited = set(st.get("limited", []))
         # TIP READY once per tip and revision (m7-slwake1): tip id -> the rev said; dropped once the tip is no longer ready
         self.ready_said = dict(st.get("ready_said", {}))
+        # SETTINGS once per change (m7-staleset20a): fingerprint of the last emitted stale-settings warning; cleared on restart/match
+        self.settings_said = st.get("settings_said")
         # A set saved by the last run still holds what finished since; what is live now joins it, and the first poll reports the rest
         for cur, mine in ((self._live_tasks(), self.tasks), (self._open_jobs(), self.jobs)):
             if cur is not None:
@@ -283,7 +289,7 @@ class Watcher:
                                                       "events_seen": self.events_seen, "gates_since": self.gates_since,
                                                       "gates_reported": self.gates_reported, "merge_said": self.merge_said,
                                                       "config_said": self.config_said, "limited": sorted(self.limited),
-                                                      "ready_said": self.ready_said}))
+                                                      "ready_said": self.ready_said, "settings_said": self.settings_said}))
 
     def _event_count(self):
         try:
@@ -441,6 +447,17 @@ class Watcher:
         self.config_said = {k: v for k, v in self.config_said.items() if k in seen}
         return lines
 
+    def settings_stale(self):
+        """-> one SETTINGS line when servbot-dispatch holds older settings (or comparison failed), once per change."""
+        res = self.sh.check_settings(self.root)
+        if res.status in ("same", "inactive"):
+            self.settings_said = None
+            return None
+        if res.fingerprint == self.settings_said:
+            return None
+        self.settings_said = res.fingerprint
+        return res.line
+
     def poll(self):
         """-> the text to wake with, or None."""
         hm = time.strftime("%H:%M", time.localtime(self.now()))
@@ -514,6 +531,9 @@ class Watcher:
         cfg = self.config_errors(live)
         if cfg:
             out += [f"PRE-REVIEW CONFIG ERROR {hm}"] + cfg
+        st_line = self.settings_stale()
+        if st_line:
+            out.append(st_line)
         if out:
             return self._wake(out)
         if live is not None:

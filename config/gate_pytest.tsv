@@ -161,6 +161,7 @@ tests/test_ssweep.py	farm	passes in a game-free git-archive copy, no skips	0.6
 tests/test_stage_collision.py	farm	passes in a game-free git-archive copy, no skips	0.2
 tests/test_stage_spawns.py	farm	passes in a game-free git-archive copy, no skips	0.2
 tests/test_stagedlint.py	local	one test reads the project's git history (not in a git archive)	60
+tests/test_staleset.py	farm	passes in a game-free git-archive copy, no skips	0.5
 tests/test_story_card.py	farm	passes in a game-free git-archive copy, no skips	0.4
 tests/test_symfile.py	farm	passes in a game-free git-archive copy, no skips	0.5
 tests/test_symmerge.py	farm	passes in a game-free git-archive copy, no skips	1.0
