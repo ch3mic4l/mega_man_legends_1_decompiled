@@ -82,6 +82,11 @@ static struct {
     int reported;           /* the exit report is registered */
     u32 every;
     int comparing;          /* shadow mode: this frame is compared */
+    u32 cmp_frame;          /* its number (stats.frames when it began) */
+    u32 stray_events;       /* times pixels were found outside every compared call (compare_carried) */
+    u32 stray_last[6];      /* the last find: frame, pixels, and the box round them: x, y, w, h */
+    u32 stray_first[6];     /* the first */
+    int stray_trace;        /* PC_GPUSELECT_STRAY: asked after every compared call too (slow), each find printed with its call */
     int first_named;        /* the first difference was printed */
     u32 xfer_left;          /* shadow mode: data words the Vulkan GPU's own GP0(A0h) upload still waits for (0: it has none) */
     Box xfer_box;
@@ -1292,17 +1297,34 @@ static void compare(const Box *box, u32 cmd, int scope, const u16 *before, const
  * counted apart as carried. Returns 0 if the Vulkan VRAM could not be read: nothing is known then, nothing counted here. */
 static int compare_carried(int was) {
     const u16 *soft = gpu_soft_vram();
-    u32 i, n = 0;
+    u32 i, n = 0, x0 = VW, y0 = VH, x1 = 0, y1 = 0;
 
     if (!vkback_read(0, 0, VW, VH, buf_a)) {
         return 0;
     }
     for (i = 0; i < VRAM_PIXELS; i++) {
-        n += buf_a[i] != soft[i];
+        if (buf_a[i] != soft[i]) {
+            u32 x = i % VW, y = i / VW;
+
+            n++;
+            x0 = x < x0 ? x : x0;
+            y0 = y < y0 ? y : y0;
+            x1 = x > x1 ? x : x1;
+            y1 = y > y1 ? y : y1;
+        }
     }
     if (n != 0) {
         if (was) {
             s.stats.pixels_stray += n;
+            s.stray_last[0] = s.cmp_frame;
+            s.stray_last[1] = n;
+            s.stray_last[2] = x0;
+            s.stray_last[3] = y0;
+            s.stray_last[4] = x1 - x0 + 1u;
+            s.stray_last[5] = y1 - y0 + 1u;
+            if (s.stray_events++ == 0) {
+                memcpy(s.stray_first, s.stray_last, sizeof(s.stray_first));
+            }
         } else {
             s.stats.pixels_carried += n;
         }
@@ -1499,6 +1521,26 @@ static u32 vk_feed(const u32 *words, u32 count, const GpuSoftXfer *up0, const u3
     return executed;
 }
 
+/* PC_GPUSELECT_STRAY (a search aid, slow): behind a compared call the whole picture is asked as at the frame's end, so pixels
+ * outside every compared call are found at the call that left them (counted as at the frame's end: the totals are the same
+ * pixels, found earlier). The first 16 finds are printed with their call's first words. Not asked while an upload waits for
+ * data: the software GPU has its first pixels already, the Vulkan copy gets them when it is complete. */
+static void stray_trace(const u32 *words, u32 count, int from_ot) {
+    GpuSoftXfer up;
+    u32 before = s.stray_events, i;
+
+    gpu_soft_xfers(&up, NULL);
+    if (up.active || !compare_carried(1) || s.stray_events == before || before >= 16u) {
+        return;
+    }
+    fprintf(stderr, "gpu_select: stray: frame %u: %u pixels inside x=%u y=%u w=%u h=%u behind a call of %u words%s:", s.stray_last[0],
+            s.stray_last[1], s.stray_last[2], s.stray_last[3], s.stray_last[4], s.stray_last[5], count, from_ot ? " (ordering table)" : "");
+    for (i = 0; i < count && i < 24u; i++) {
+        fprintf(stderr, " %08X", words[i]);
+    }
+    fprintf(stderr, "%s\n", count > 24u ? " ..." : "");
+}
+
 /* one GP0 call in shadow mode: the software GPU first, exactly as without the switch (`from_ot`: through its sink) */
 static u32 shadow_call(const u32 *words, u32 count, int from_ot) {
     GpuSoftXfer up;
@@ -1540,6 +1582,9 @@ static u32 shadow_call(const u32 *words, u32 count, int from_ot) {
     }
     if (have) {
         compare(&box, cmd, scope, whole ? NULL : buf_b, &info);
+    }
+    if (s.comparing && s.stray_trace && vkback_error() == NULL) {
+        stray_trace(words, count, from_ot);
     }
     s.in_call = 0;
     (void)failed();
@@ -1637,6 +1682,7 @@ void gpu_select_gp1(u32 word) {
                     (void)compare_carried(0);
                 }
             }
+            s.cmp_frame = s.stats.frames;
         }
     }
 }
@@ -1769,6 +1815,8 @@ int gpu_select_set_mode(GpuSelectMode mode, u32 every, char *why, size_t why_siz
         memset(&s.stats, 0, sizeof(s.stats));
         memset(s.rows, 0, sizeof(s.rows));
         s.first_named = 0;
+        s.stray_events = 0;
+        s.stray_trace = getenv("PC_GPUSELECT_STRAY") != NULL;
         s.xfer_left = 0;
         s.up_live = 0;      /* an upload half sent: its first pixels are in the VRAM, the rest is kept from here (vk_feed) */
     } else if (mode == GPU_SELECT_SHADOW) {     /* from Vulkan to shadow: the software GPU needs the pixels it did not draw */
@@ -1937,6 +1985,9 @@ u32 gpu_select_report(FILE *out) {
         }
         if (s.stats.pixels_stray != 0) {
             fprintf(out, "gpu_select: shadow: not judged: %u pixels differing outside every compared call\n", s.stats.pixels_stray);
+            fprintf(out, "gpu_select: shadow: found %u times; the first: %u pixels in frame %u, inside x=%u y=%u w=%u h=%u\n",
+                    s.stray_events, s.stray_first[1], s.stray_first[0], s.stray_first[2], s.stray_first[3], s.stray_first[4],
+                    s.stray_first[5]);
         }
         if (s.stats.patches_late != 0) {
             fprintf(out, "gpu_select: shadow: not judged: %u writes of a listener reached the Vulkan copy late\n", s.stats.patches_late);

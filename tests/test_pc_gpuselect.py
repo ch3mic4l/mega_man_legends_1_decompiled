@@ -137,6 +137,8 @@ SWITCH_MUTANTS = {
     # ... a carried pixel is called stray (the loosened side: the sampling must stay what it was)
     "carried-called-stray": ("        if (was) {\n            s.stats.pixels_stray += n;", "        if (was >= 0) {\n            s.stats.pixels_stray += n;"),
     # ... a compared frame whose end cannot be read, or that a failure cuts short, is called fine
+    # ... the report's line that says where the first of the pixels outside every compared call is: the box's axes exchanged
+    "stray-place-turned": ("            u32 x = i % VW, y = i / VW;", "            u32 x = i / VW, y = i % VW;"),
     "unread-end-not-counted": ("        if (!ok) {\n            s.stats.ends_unread++;\n        }", "        if (!ok) {\n        }"),
     "cut-short-not-counted": ("        s.stats.ends_unread++;\n        s.comparing = 0;\n    }\n    s.mode = GPU_SELECT_SOFT;",
                               "        s.comparing = 0;\n    }\n    s.mode = GPU_SELECT_SOFT;"),
@@ -498,6 +500,12 @@ def test_the_button_picture_mutants_fail(switch_mutant, name, line):
 STRAY = "gpu_select: shadow: not judged: 1 pixels differing outside every compared call"
 UNREAD = "gpu_select: shadow: not judged: 1 compared frames ended with the Vulkan picture unreadable"
 NO_VERDICT = "gpu_select: shadow: no verdict: pixels were not judged"
+
+
+def stray_place(frame, times=1):
+    """The report's line behind STRAY for the controls' one pixel: tests/pc_gpuselect.c plants it at (900, 500), in the first
+    compared frame (the switch's frame number is the interval)."""
+    return f"gpu_select: shadow: found {times} times; the first: 1 pixels in frame {frame}, inside x=900 y=500 w=1 h=1"
 INSIDE = "gpu_select: shadow: inside the tolerance"
 
 
@@ -519,11 +527,13 @@ def test_a_sampled_shadow_run_judges_what_a_compared_frame_leaves_when_that_fram
     for every in (4, 15):
         part = reports(out, f"gpuselect: sampled stray every {every}")
         assert STRAY in part and part[-1] == NO_VERDICT, part
+        assert part[part.index(STRAY) + 1] == stray_place(every), part
         n, line = carried(part)
         assert n == 0 and f"frames compared=2 (every {every})" in line, line
     for title in ("last", "last, asked again", "left"):
         part = reports(out, f"gpuselect: sampled {title} every 4")
         assert STRAY in part and part[-1] == NO_VERDICT and carried(part)[0] == 0, part
+        assert part[part.index(STRAY) + 1] == stray_place(4), part
     part = reports(out, "gpuselect: sampled carried every 4")
     assert part[-1] == INSIDE and carried(part)[0] == 1 and not any("not judged" in ln for ln in part), part
     part = reports(out, "gpuselect: sampled both every 4")
@@ -553,6 +563,33 @@ def test_the_mutants_of_the_sampled_run_fail_at_their_control(switch_mutant, nam
     take one of this task's checks out, or turn the sampling's own rule round."""
     p = run(switch_mutant(name), "sampled", check=False)
     assert failed(p) and line in p.stdout, p.stdout + p.stderr
+
+
+@vulkan
+def test_the_report_says_where_the_first_stray_pixel_is(program, switch_mutant):
+    """The line behind `not judged: N pixels differing outside every compared call` names the frame and the box of the first
+    find (the place is the control's own: (900, 500), planted by the test). With the box's axes exchanged every control of the
+    case still passes (they count), and the line is wrong: this test is the one that fails."""
+    p = run(switch_mutant("stray-place-turned"), "sampled")
+    part = reports(p.stdout, "gpuselect: sampled stray every 4")
+    assert STRAY in part and stray_place(4) not in part, part
+    assert "gpu_select: shadow: found 1 times; the first: 1 pixels in frame 4, inside x=500 y=900 w=1 h=1" in part, part
+
+
+@vulkan
+def test_the_stray_search_names_the_call_that_left_the_pixel(program):
+    """PC_GPUSELECT_STRAY=1: the picture is asked behind every compared call, so the control's pixel is found behind the fill
+    that follows it (its three words printed), in the compared frame of each interval, and counted once. The controls that
+    inject a failed read count reads, so the case is not required to pass under the search: only its first two runs are read."""
+    p = run(program, "sampled", check=False, PC_GPUSELECT_STRAY="1")
+    found = [ln for ln in p.stderr.splitlines() if ln.startswith("gpu_select: stray: ")]
+    want = "gpu_select: stray: frame {}: 1 pixels inside x=900 y=500 w=1 h=1 behind a call of 3 words: 02304050 00000000 00400040"
+    assert found[:2] == [want.format(4), want.format(15)], p.stderr
+    for every in (4, 15):
+        part = reports(p.stdout, f"gpuselect: sampled stray every {every}")
+        assert STRAY in part and stray_place(every) in part and part[-1] == NO_VERDICT, part
+    q = run(program, "sampled")
+    assert not any(ln.startswith("gpu_select: stray: ") for ln in q.stderr.splitlines()), q.stderr
 
 
 @vulkan

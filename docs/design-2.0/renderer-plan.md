@@ -366,12 +366,15 @@ What the comparison cannot judge is never called fine. It is counted, printed as
 
     gpu_select: shadow: not judged: N differing pixels of interpolated polygons, in calls that cannot be drawn again one command at a time: <codes>
     gpu_select: shadow: not judged: N pixels differing outside every compared call
+    gpu_select: shadow: found K times; the first: N pixels in frame F, inside x=X y=Y w=W h=H
     gpu_select: shadow: not judged: N writes of a listener reached the Vulkan copy late
     gpu_select: shadow: not judged: N compared frames ended with the Vulkan picture unreadable
 
 The first: a call that holds more than the one polygon (a second drawing command, an upload), a call a listener wrote
 pixels in, or any call while the flicker recorder holds the software GPU's paint history (the redrawing would enter it);
-the row ends in `NOT JUDGED`. The second: pixels found different where a compared frame ends. The fourth: the Vulkan
+the row ends in `NOT JUDGED`. The second: pixels found different where a compared frame ends. The line behind it names
+the first find. To learn which call left them, run with `PC_GPUSELECT_STRAY=1` in the environment: the picture is then asked behind every compared call too
+(slow), and the first 16 finds are printed with their call's first words (`gpu_select: stray: frame F: ...`). The fourth: the Vulkan
 picture could not be read there, or a failure ended shadow mode in a compared frame. Pixels left by frames that were not
 compared are counted apart (`carried`) and are not part of the verdict: `shadow:N` judges every N-th frame.
 The three kinds V4 to V6 brought have rows of their own (`... under dithering`, `... under a texture window`, lines) and
