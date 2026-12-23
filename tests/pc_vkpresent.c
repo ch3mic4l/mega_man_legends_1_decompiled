@@ -21,7 +21,7 @@
         } \
     } while (0)
 
-static u8 pic[640 * 480 * 3];
+static u8 pic[1280 * 960 * 3];
 static char err[512];
 
 static void fill(u32 w, u32 h, u32 seed) {
@@ -288,6 +288,9 @@ static void case_stops(void) {
 }
 
 #include "../src/pc/features/options/option_table.h"
+#ifdef TEST_FSR_SCALED
+#include "pc_fsr_scaled.h"
+#endif
 
 /* One sequence, one presenter. Read raw RGB inputs and write back every swapchain pixel. */
 static void case_fsr(void) {
@@ -344,6 +347,10 @@ int main(int argc, char **argv) {
     if (strcmp(name, "sdl") == 0) case_sdl();
 #ifdef WITH_VULKAN     /* the presenter's test hooks exist in a build with Vulkan only */
     else if (strcmp(name, "fsr") == 0) case_fsr();
+#ifdef TEST_FSR_SCALED
+    else if (strcmp(name, "scaled") == 0) case_scaled();
+    else if (strcmp(name, "cost") == 0) case_cost();
+#endif
     else if (strcmp(name, "picture") == 0) case_picture();
     else if (strcmp(name, "resize") == 0) case_resize();
     else if (strcmp(name, "minimised") == 0) case_minimised();

@@ -24,12 +24,15 @@ vulkan = pytest.mark.skipif(not WITH_VULKAN, reason="run by make pc-vk-present-t
 
 @pytest.fixture(scope="module")
 def program(tmp_path_factory):
+    return build_program(tmp_path_factory.mktemp("vkpresent") / "vkpresent")
+
+
+def build_program(out):
     env = dict(os.environ, PKG_CONFIG_PATH=str(SDL / "lib/pkgconfig"))
     flags = shlex.split(subprocess.check_output(["pkg-config", "--static", "--cflags", "--libs", "sdl3"], env=env, text=True))
-    out = tmp_path_factory.mktemp("vkpresent") / "vkpresent"
     p = subprocess.run(["gcc", "-std=gnu17", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-DNON_MATCHING", "-funsigned-char", "-no-pie",
                         "-ffunction-sections", "-fdata-sections", "-Wl,--gc-sections", "-Iinclude", "-Isrc/pc/sdl", "-Isrc/pc/runtime",
-                        *(["-DWITH_VULKAN"] if WITH_VULKAN else []), "tests/pc_vkpresent.c", "build/pc/libpcsdl.a", "build/pc/libpcrt.a", *flags, "-lm", "-o", str(out)],
+                        *(["-DWITH_VULKAN", "-DTEST_FSR_SCALED"] if WITH_VULKAN else []), "tests/pc_vkpresent.c", "build/pc/libpcsdl.a", "build/pc/libpcrt.a", *flags, "-lm", "-o", str(out)],
                        cwd=ROOT, env=env, capture_output=True, text=True)
     assert p.returncode == 0, p.stderr
     return out
@@ -175,7 +178,10 @@ def fsr_frames(program, tmp_path, frames, warnings=0):
         for i, (_, _, ww, wh, *_) in enumerate(frames):
             rgba = stream.read(ww*wh*4)
             assert len(rgba) == ww*wh*4 and rgba[3::4] == b"\xff"*(ww*wh), i
-            got.append(bytes(v for j, v in enumerate(rgba) if j % 4 != 3))
+            rgb = bytearray(ww*wh*3)
+            for c in range(3):
+                rgb[c::3] = rgba[c::4]
+            got.append(bytes(rgb))
         assert not stream.read(1)
     return got
 
@@ -221,3 +227,64 @@ def test_fsr_reference_guard():
     for bad in (b"", bytes(99), bytes(101), bytes([2])+bytes(99), bytes([1, 1])+bytes(98)):
         with pytest.raises(AssertionError):
             amd_pixels(bad, bytes(100))
+
+
+def direct_pixels(raw, reference):
+    from fsr1_scaled import picture, ref
+    from test_fsr1 import nearest
+
+    rows = reference.splitlines()
+    assert ref.COMMIT in rows[0] and len(rows) == 91
+    assert len(raw) == 16*37*29*4
+    for n in range(1, 9):
+        start = (n-1)*2*37*29*4
+        frame = raw[start:start+2*37*29*4]
+        assert frame[3::4] == b"\xff"*(2*37*29)
+        rgb = bytes(v for j, v in enumerate(frame) if j % 4 != 3)
+        off, on = rgb[:37*29*3], rgb[37*29*3:]
+        w, h = 8*n, 6*n
+        assert off == nearest(w, h, picture(w, h), 37, 29), n
+        if n in (1, 2, 4):
+            at = 1 + (1, 2, 4).index(n)*30
+            assert rows[at] == f"{w} {h} 37 29"
+            assert all(len(row) == 37*6 for row in rows[at+1:at+30])
+            amd_pixels(on, bytes.fromhex("".join(rows[at+1:at+30])))
+        elif n >= 5:
+            assert off == on, n
+        else:
+            assert off != on, n
+
+
+@vulkan
+def test_fsr_direct(program, tmp_path):
+    env = dict(os.environ, SDL_VIDEO_DRIVER="offscreen", SDL_AUDIO_DRIVER="dummy", SDL_RENDER_DRIVER="software",
+               SDL_FRAMEBUFFER_ACCELERATION="0", MML_VK_PRESENT="1")
+    p = subprocess.run([program, "scaled"], cwd=tmp_path, env=env, capture_output=True, text=True, timeout=900)
+    assert p.returncode == 0 and "direct scales 1..8, overlay, seeds 20701..20720 PASS" in p.stdout, p.stdout + p.stderr
+    assert not re.search(r"FSR 1 unavailable|Validation Error|VUID-|SYNC-HAZARD", p.stdout + p.stderr), p.stdout + p.stderr
+    data = (tmp_path / "direct.out").read_bytes()
+    reference = (ROOT / "tests/fsr1_scaled.txt").read_text()
+    direct_pixels(data, reference)
+    for offset in (0, 37*29*4, 37*29*4*9, len(data)-1):
+        bad = bytearray(data)
+        bad[offset] ^= 128
+        with pytest.raises(AssertionError):
+            direct_pixels(bad, reference)
+    for bad in (data[:-1], data+b"x"):
+        with pytest.raises(AssertionError):
+            direct_pixels(bad, reference)
+    with pytest.raises(AssertionError):
+        direct_pixels(data, reference.split("\n", 1)[1])
+
+
+@vulkan
+@pytest.mark.skipif(not os.environ.get("MML_FSR_COST"), reason="opt-in timing")
+def test_fsr_cost(program):
+    import statistics
+
+    p = run(program, "cost", MML_VK_PRESENT="1")
+    assert "FSR 1 unavailable" not in p.stderr and "Vulkan stopped" not in p.stderr, p.stderr
+    rows = re.findall(r"^cost ([01]) ([0-9.]+) ms/frame$", p.stdout, re.M)
+    assert [x for x, _ in rows] == list("01"*3) and all(float(t) > 0 for _, t in rows)
+    off, on = [statistics.median(float(t) for x, t in rows if x == state) for state in "01"]
+    print(f"4x to 1920x1440, off {off:.3f}, on {on:.3f} ms/frame, ratio {on/off:.3f}")

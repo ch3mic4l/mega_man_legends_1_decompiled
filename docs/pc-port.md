@@ -2404,9 +2404,9 @@ Tests: `tests/test_option_table.py`.
 `graphics.upscaler=fsr1` puts AMD's FidelityFX Super Resolution 1 over the finished picture, in place of `[display] filter`: EASU enlarges
 it along its edges, RCAS sharpens the result (0.25 stops under the full strength, AMD's sample's default). Off by default.
 
-* **Where it runs.** On the CPU, four pixels at a time, on up to 8 threads. An SDL GPU pass needs SDL's `gpu` renderer instead of the one
-  the player's system starts with, and shaders compiled for each graphics API by a compiler that the build does not have. The CPU gives the
-  same pixels on Linux and Windows and with every renderer. The high-resolution renderer will want it as a shader.
+* **Where it runs.** The SDL presenter uses up to eight CPU threads. The Vulkan presenter uses two fragment shaders on the
+  scaled picture (1x through 8x). EASU writes a floating-point image and RCAS draws it into the window before overlays.
+  Both dimensions must grow. Otherwise the usual Filter setting applies. For example, 4x at 960x720 skips FSR 1.
 * **Code.** `src/pc/features/fsr1/fsr1.c` is the filter, a port of `ffx-fsr/ffx_fsr1.h` at a pinned commit (named there with AMD's MIT licence;
   `tools/pc/notices.py` copies that licence into the release's notices). `src/pc/sdl/fsr1_sdl.c` holds the threads and the texture. `pc_video_present`
   calls it once, after clearing the window and before anything drawn over the picture; when it draws nothing, the plain picture is drawn.
@@ -2420,8 +2420,10 @@ it along its edges, RCAS sharpens the result (0.25 stops under the full strength
 * **Text and menus** are filtered with the rest: only the finished picture exists here. Keeping them pixel-sharp (GPU-Q2) needs the
   high-resolution renderer, which draws them apart.
 
-Tests: `tests/test_fsr1.py`. The filter is compared with AMD's own shader text compiled as C++ (`tests/fsr1_reference.py` writes
-`tests/data/fsr1_reference.txt`).
+Tests: `tests/test_fsr1.py` and `tests/test_pc_vkpresent.py`. The filter is compared with AMD's own shader text compiled as C++ (`tests/fsr1_reference.py` writes
+`tests/data/fsr1_reference.txt`, and `tests/fsr1_scaled.py` uses that generator with a five-bit input for `tests/fsr1_scaled.txt`).
+With the Vulkan SDK installed, measure 4x to 1920x1440 on the default driver with
+`MML_FSR_COST=1 PYTEST_ADDOPTS="-s -k test_fsr_cost" make pc-vk-present-test`. The test uses the offscreen SDL driver.
 
 ## pc_game start-up
 
