@@ -7,7 +7,7 @@
 #       ROUTE:                the routes of config/pc_options_routes.yaml on which it acts
 #         from: cd:N+K        the first moment at which it may change something
 #         test: FILE::NAME    def NAME(case) -> [finding, ...]: judges this row, with its settings and its recorded runs (optionpairs.Case), or
-#         marks: WHY          the same state at the route's marks as without it; `leaves: {field: why}` is not compared
+#         marks: WHY          the same state at the route's marks as without it; `leaves: {cd:N+K FIELD: why}`: not compared at that one
 #         twin: BUTTON        case.twin is the same row with this button never pressed
 #         with: [OPTION, ...] the other options used on this route that the test judges together with this one
 #     An option without `used`, or two used on one route without `with`, is a failing GAP in each of its rows.
@@ -35,7 +35,7 @@ options:
     switch: {'on': --run-shoot}
     used:
       field:
-        from: cd:14+641
+        from: cd:14+640
         test: tests/optionpairs_rows.py::run_and_shoot
         twin: SQUARE
         with: [game.save_anywhere]
@@ -46,6 +46,8 @@ options:
       start:
         from: cd:14+600
         marks: START has one row more, and nobody chooses it here
+        leaves:
+          cd:26+90 txt: the first page of START is written from the option's own text with the row Save, so the place the game has read up to is another one
       field:
         from: cd:14+720
         test: tests/optionpairs_rows.py::save_anywhere

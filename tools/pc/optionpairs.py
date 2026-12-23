@@ -135,9 +135,9 @@ def load_checks(path=CHECKS, root=ROOT):
             if (not isinstance(use, dict) or not set(use) <= {"from", "test", "marks", "twin", "with", "leaves"} or ("test" in use) == ("marks" in use)
                     or not MOMENT.fullmatch(str(use.get("from"))) or not str(use.get("test", use.get("marks")) or "").strip()
                     or not isinstance(use.get("with", []), list) or not isinstance(use.get("leaves", {}), dict)
-                    or not all(re.fullmatch(r"\w+", str(f)) and str(w or "").strip() for f, w in use.get("leaves", {}).items())
+                    or not all(re.fullmatch(MOMENT.pattern + r" \w+", str(f)) and str(w or "").strip() for f, w in use.get("leaves", {}).items())
                     or ("leaves" in use and "marks" not in use) or use.get("twin", "SQUARE") not in pressscript.BUTTONS):
-                raise SetupError(f"{path}: {key}: used: {route}: want from: cd:N+K, and test: FILE::NAME or marks: why (leaves: {{field: why}}); "
+                raise SetupError(f"{path}: {key}: used: {route}: want from: cd:N+K, and test: FILE::NAME or marks: why (leaves: {{cd:N+K FIELD: why}}); "
                                  "twin: a button and with: [options] if needed")
             file, _, name = use.get("test", "").partition("::")
             if "test" in use and (not (root / file).is_file() or not re.search(rf"^def {re.escape(name)}\(case\):", (root / file).read_text(), re.M)):
@@ -146,11 +146,16 @@ def load_checks(path=CHECKS, root=ROOT):
 
 
 def check_used(checks, routes, path=CHECKS):
-    """`used` names routes there are, and options there are; a route that goes on from another one has no twin."""
+    """`used` names routes there are, and options there are; a route that goes on from another one has no twin; `leaves` names a mark of the route
+    and a field of the recorder."""
     for key, e in checks.items():
         for name, use in e.get("used", {}).items():
             if name not in routes or not set(use.get("with", [])) <= set(checks) - {key} or ("twin" in use and routes[name].get("after")):
                 raise SetupError(f"{path}: {key}: used: {name}: no such route or option, or a twin on a route that goes on from another")
+            marks = {split_mark(m)[0] for m in routes[name].get("marks", [])}
+            for mark, field in (left.split() for left in use.get("leaves", {})):
+                if mark not in marks or field not in FIELDS:
+                    raise SetupError(f"{path}: {key}: used: {name}: leaves: {mark} {field}: no such mark or field")
 
 
 def split_mark(mark):
@@ -668,7 +673,7 @@ def at_marks(run, ref, route, waits):
         if a is None or b is None:
             out.append(f"GAP: the mark {mark} was not reached {'with' if a is None else 'without'} the options")
             continue
-        off, left = [], {*waits, *(f for u in route["unequal"] if mark in u["at"] for f in u["fields"])}
+        off, left = [], {*waits, *(f for u in route["unequal"] if mark in u["at"] for f in u["fields"]), *(w[len(mark) + 1:] for w in waits if w.startswith(f"{mark} "))}
         for k in b:
             if k not in left and a.get(k) != b[k]:
                 parts = parts_off(run, ref, mark, k, left) if k in ("player", "game") else None

@@ -23,15 +23,18 @@ def start_opens(run):
 
 
 def run_and_shoot(case):
-    """Firing changes nothing of the run: with SQUARE never pressed, the player is at the same place, with the same life, on every pass until START."""
+    """Firing changes nothing of the run: with SQUARE never pressed, the player is at the same place, with the same life, on every pass until START.
+    The one other field is `lock`, which belongs to the shot: the game sets it on each pass of its own running fire, and on no other here."""
     run, twin, out = case.run, case.twin, []
     ends = [start_opens(r) for r in (run, twin, case.without)]
     if len(set(ends)) != 1:
         return [f"START opens at another pass: {ends}"]
-    shown = (*PLACE, "hp", "gmode", "mode", "stun", "lock")
+    shown = (*PLACE, "hp", "gmode", "mode", "stun")
     shots, stopped = 0, False
     for a, b, off, before in zip(run["passes"][1:ends[0]], twin["passes"][1:], case.without["passes"][1:], run["passes"]):
         wrong = [f"{n} {b[n]} -> {a[n]}" for n in shown if a[n] != b[n]]
+        if (lock := "1" if a["fire"] == "1" else b["lock"]) != a["lock"]:
+            wrong.append(f"lock {lock} -> {a['lock']}")
         if wrong and not out:
             out.append(f"pass {a['pass']}: not as without the shots: {', '.join(wrong)}")
         if b["fire"] == "1":
