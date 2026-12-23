@@ -247,3 +247,13 @@ def test_play_scripts_exist():
     for name, g in se.PLAY.items():
         for f in [g.get("script"), g["save"][0] if "save" in g else None]:
             assert f is None or (se.ROOT / f).is_file(), name
+
+
+def test_a_group_that_never_left_the_menus_fails():
+    line = "pc_game: dumped moment there (pass:5490) to x.png: pass=5490 cd={} since=3 vblank=7000 end\n"
+    boss = se.PLAY["boss"]
+    assert se.judge_arrival("boss", boss, line.format(11)) == []
+    assert "never got to its stage" in se.judge_arrival("boss", boss, line.format(10))[0]
+    assert "does not say where" in se.judge_arrival("boss", boss, "")[0]
+    assert "does not say where" in se.judge_arrival("boss", boss, line.format(11).replace("there", "end"))[0]
+    assert [n for n, g in se.PLAY.items() if "cd" not in g] == ["intro"]

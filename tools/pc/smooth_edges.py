@@ -364,13 +364,16 @@ CONTINUE = "config/pc_play_seg_maingate_ending.press"
 PLAY = {
     "intro": {"what": "power-on without input: the story scene, the title, the demonstration", "end": 6000},
     "ruin": {"what": "New Game, talk, walking, fights with the lock-on, doors, a stage change; then random input (jumps, turns, START, the map)",
-             "script": "config/pc_play_area2.press", "end": 4060, "random": 1500},
-    "boss": {"what": "Continue to the first ruin's boss room, then random input until long after", "card": "ruin-boss", "end": 1800, "random": 3500},
+             "script": "config/pc_play_area2.press", "end": 4060, "random": 1500, "cd": 11},
+    "boss": {"what": "Continue at the first ruin's boss door, the boss room, then random input there", "card": "ruin-boss", "end": 5500, "random": 1500, "cd": 11},
     "shop": {"what": "Continue in the Market, a talk, the shop's lists", "made": "build/pc/cards/v9-story-4.mcd", "script": CONTINUE,
              "more": [("pass:5300", "UP", 28), ("pass:5350", "CIRCLE", 6), ("pass:5400", "CIRCLE", 6), ("pass:5450", "CIRCLE", 6)]
-             + [(f"pass:{p}", "CROSS", 5) for p in range(5550, 6250, 65)], "end": 6400, "random": 600},
-    "save": {"what": "Continue, the support car, a talk with a choice, the save screen, a save", "script": "config/pc_play_savepoint.press", "end": 10500,
+             + [(f"pass:{p}", "CROSS", 5) for p in range(5550, 6250, 65)], "end": 6400, "random": 600, "cd": 11},
+    "save": {"what": "Continue, the support car, a talk with a choice, the save screen, a save", "script": "config/pc_play_savepoint.press", "end": 10500, "cd": 11,
              "save": ("config/pc_play_citygate.press", 26560, ["--save-entry", "1", "--save-pos", "-3306,-1,1664,1024", "--save-car", "3,1"])},
+    "death": {"what": "New Game, the first fight lost, GAME OVER, the attract scene, the title again", "script": "config/pc_play_death.press", "end": 7000, "cd": 11},
+    "start": {"what": "Continue in the town, running, the Junk Shop's talk and lists, the START pages, a part equipped, indoors again", "card": "junk-shop",
+              "moments": "config/pc_scale_play_moments.yaml", "end": 11000, "cd": 11},
 }
 TO_LIGHT = np.array([c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in np.arange(256) / 255.0])
 
@@ -437,7 +440,8 @@ def play_input(a, program, name, g):
         presses = sp.pressscript.script_to_presses((ROOT / g["script"]).read_text())
     presses += [{"spec": s, "button": b, "hold": h} for s, b, h in g.get("more", [])]
     if "card" in g:
-        cards = sp.rf.load_cards(a.moments, sp.rf.load_moments(a.moments))
+        listed = ROOT / g["moments"] if "moments" in g else a.moments
+        cards = sp.rf.load_cards(listed, sp.rf.load_moments(listed))
         path, _, _ = sp.frame_card.ensure(g["card"], cards[g["card"]], program, a.cue)
         return presses + cards[g["card"]]["press"], ["--card1", str(path), "--card1-scratch"]
     if "made" in g:
@@ -458,18 +462,35 @@ def play_input(a, program, name, g):
     return presses, ["--no-card1"]
 
 
+ARRIVED_RE = re.compile(r"^pc_game: dumped moment there .*: pass=\d+ cd=(\d+) ", re.M)
+
+
+def judge_arrival(name, g, text):
+    """A group that says it plays in a stage has loaded one when its script ends: the game's count of CD requests there, which the
+    title and its load screen do not reach. (The boss group once began its random input during the intro and never left the menus.)"""
+    if "cd" not in g:
+        return []
+    m = ARRIVED_RE.findall(text)
+    if len(m) != 1:
+        return [f"{name}: the run does not say where it was at pass {g['end']}"]
+    return [] if int(m[0]) >= g["cd"] else [f"{name}: only {m[0]} CD requests at pass {g['end']}, not {g['cd']}: the group never got to its stage"]
+
+
 def play_group(a, program, name, g):
     out = OUT / "play"
     presses, card_opts = play_input(a, program, name, g)
     frames = g["end"] + g.get("random", 0)
     if "random" in g:
         presses = presses + sp.random_presses(random.Random(f"play-{name}"), g["end"] + 1, g["random"] - 40)
-    end = [{"name": "end", "spec": f"pass:{frames - 5}"}]
+    end = [{"name": "there", "spec": f"pass:{g['end'] - 10}"}, {"name": "end", "spec": f"pass:{frames - 5}"}]
     base = sp.Run(a, program, out, name, "original", [], end, presses, card_opts, frames)
     report = [f"group   {name}: {g['what']}", base.line()]
-    at = sp.MOMENT_RE.findall(base.text)
+    at = [m for m in sp.MOMENT_RE.findall(base.text) if m[0] == "end"]
     if not base.ok or len(at) != 1:
         return [f"{base.name}: the run did not end at its frame bound ({base.msg}; log {base.log})"], report
+    lost = judge_arrival(name, g, base.text)
+    if lost:
+        return lost, report
     last = int(at[0][2])
     step = (last - 60) // DUMPS
     if step < SETTLE:
