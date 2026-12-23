@@ -179,12 +179,23 @@ static void remember(void) {
     for (int row = 0; row < pc_bindings_rows(); row++) available[row] = sources(&table, row);
 }
 
+/* The groups in which OK follows Cross and Cross has an input: that input is OK as well. */
+static int followed(const Table *t, int row) {
+    int cross = row_of(PC_PAD_CROSS), groups = 0;
+
+    if (!is_ok(row)) return 0;
+    if (!t->cell[row][PC_BIND_KEYBOARD].own && input_at(t, cross, PC_BIND_KEYBOARD, 0) != PC_BIND_NONE) groups |= HAND;
+    if (!t->cell[row][PC_BIND_GAMEPAD].own && input_at(t, cross, PC_BIND_GAMEPAD, 0) != PC_BIND_NONE) groups |= PAD;
+    return groups;
+}
+
 /* Only an explicit clear can surrender its own input group. Reset all
- * explicitly requests every default, even the empty ones. */
+ * explicitly requests every default, even the empty ones. An OK that goes
+ * back to following Cross keeps a group as long as Cross has an input there. */
 static int lost(const Table *next, int row, int cleared, int column) {
     int allowed = row == cleared ? (column == PC_BIND_GAMEPAD ? PAD : HAND) : 0;
 
-    return available[row] & ~sources(next, row) & ~allowed;
+    return available[row] & ~(sources(next, row) | followed(next, row)) & ~allowed;
 }
 
 /* The game's menus: Cross confirms, Triangle goes back, Up and Down reach the other lines (this page's "Reset all" too). */
@@ -500,7 +511,7 @@ static int check(const Table *t, int edited, PcBindColumn column, int clear) {
             if (row == edited) {
                 if (scheme_2() && pc_bind_row(row) == PC_PAD_R2 && column == PC_BIND_MOUSE)
                     return refuse("Reset L2 first to give R2 the right button.");
-                return refuse("Give %s another key or mouse button first.", label);
+                return refuse("Give %s another %s first.", label, column == PC_BIND_GAMEPAD ? "gamepad button" : "key or mouse button");
             }
             return refuse("Used by %s, which has no other. Change %s first.", label, label);
         }

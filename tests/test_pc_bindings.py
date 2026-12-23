@@ -1,4 +1,5 @@
 """The key bindings page's model (src/pc/features/options/bindings.c) through the real input layer: tests/pc_bindings.c has the definition."""
+import collections
 import os
 import random
 import shlex
@@ -18,7 +19,7 @@ pytestmark = pytest.mark.skipif(not (INSTALL / "lib/pkgconfig/sdl3.pc").is_file(
 
 
 def build(work, later, change=None):
-    """The program; `change` = (source, old, new) builds it with that text changed."""
+    """The program; `change` = (source, old, new) builds it with that text changed, (source, None, text) with another text for the file."""
     env = {**os.environ, "PKG_CONFIG_PATH": str(INSTALL / "lib/pkgconfig")}
     libs = shlex.split(subprocess.run(["pkg-config", "--static", "--libs", "sdl3"], env=env, capture_output=True, text=True, check=True).stdout)
     sources = [str(ROOT / s) for s in SOURCES]
@@ -26,9 +27,9 @@ def build(work, later, change=None):
     if change:
         source, old, new = change
         text = (ROOT / source).read_text()
-        assert text.count(old) == 1, f"{source}: {old!r} is there {text.count(old)} times"
+        assert old is None or text.count(old) == 1, f"{source}: {old!r} is there {text.count(old)} times"
         changed = work / Path(source).name
-        changed.write_text(text.replace(old, new))
+        changed.write_text(new if old is None else text.replace(old, new))
         sources[SOURCES.index(source)] = str(changed)
         extra = [f"-I{(ROOT / source).parent}", "-Wno-error"]
     program = work / f"bindings{later}"
@@ -321,3 +322,156 @@ def test_broken_scheme(tmp_path, source, old, new, said):
     p = run(build(tmp_path, 0, (source, old, new)), tmp_path, "scheme")
     assert p.returncode == 1 and said in p.stdout, p.stdout[-2000:] + p.stderr[-500:]
     print(next(line for line in p.stdout.splitlines() if said in line))
+
+
+# --- OK that follows Cross, and one edit against 2.0's version of the file ---
+
+KEPT = "available[row] & ~(sources(next, row) | followed(next, row)) & ~allowed"
+OLD_LOST = (MODEL, KEPT, "available[row] & ~sources(next, row) & ~allowed")      # 1e07a2f79d: an OK that follows Cross has nothing
+NO_OK = (MODEL, KEPT, "is_ok(row) ? 0 : " + KEPT)                               # OK may lose everything
+TWO_0 = "90f2775e0574c4ed428a048cf7658b42c534a932"                              # the last change of the file on mml1-2.0 before pair-keys
+CASES, SEED = 16000, 20251223
+LINES = "Up Down Left Right Cross Circle Square Triangle L1 R1 L2 R2 Start Select L3 R3 OK".split()
+KEY, MOUSE, PAD = range(3)
+Case = collections.namedtuple("Case", "edit scheme op row column input before refused said after")
+
+
+def at_commit(commit):
+    p = subprocess.run(["git", "show", f"{commit}:{MODEL}"], cwd=ROOT, capture_output=True, text=True)
+    assert p.returncode == 0 and "pc_bindings_reset" in p.stdout, f"no {MODEL} at {commit}: {p.stderr}"
+    return p.stdout
+
+
+def table(text):
+    cells = text.split("|")
+    assert len(cells) == 3 * len(LINES) + 1 and cells[-1] == "", text
+    return {(row, column): cells[3 * i + column] for i, row in enumerate(LINES) for column in range(3)}
+
+
+def one_edit(program, home, count=CASES):
+    p = run(program, home, "compare", SEED, count)
+    out = []
+    for line in passed(p).splitlines():
+        if line.startswith("CASE\t"):
+            n, scheme, op, row, column, given, before, refused, said, after = line.split("\t")[1:]
+            assert refused in ("refused", "allowed") and int(n) == len(out), line
+            out.append(Case(int(n), int(scheme), op, row, int(column), given, table(before), refused == "refused", said, table(after)))
+    assert len(out) == count, f"{len(out)} of {count} edits"
+    return out
+
+
+def groups(cells, row, after=False):
+    """The groups (key or mouse, gamepad) a row has an input in. OK's default there is Cross's input: before the edit no input of its own."""
+    def has(column):
+        text = cells[row, column]
+        return bool(text.strip("*")) and (after or row != "OK" or column == MOUSE or not text.endswith("*"))
+    return {name for name, columns in (("hand", (KEY, MOUSE)), ("pad", (PAD,))) if any(has(c) for c in columns)}
+
+
+def allowed_difference(two, tip):
+    """The rule for an edit 2.0 allows and this version refuses, from the table before it and the one 2.0 makes of it; None: no rule."""
+    lost = {row: groups(two.before, row) - groups(two.after, row, True) for row in LINES}
+    own = "pad" if two.column == PAD else "hand"
+    if two.refused or not tip.refused:
+        return None
+    if two.scheme and two.column == MOUSE and two.row != "R2" and two.before["L2", MOUSE] == two.before["R2", MOUSE] == "Right button*" and lost["R2"]:
+        return "R2's half of the right click"
+    if two.op in ("reset", "put_back") and two.after[two.row, two.column] == "*" and own in lost[two.row]:
+        return "a reset to an empty default"
+    return None
+
+
+def compare(two, tip):
+    """(what no rule explains, how often each rule was needed)"""
+    assert len(two) == len(tip) > 0, f"{len(two)} and {len(tip)} edits"
+    found, rules = [], collections.Counter()
+    for a, b in zip(two, tip):
+        assert a[:7] == b[:7], f"edit {a.edit} does not start alike: {a[:7]} {b[:7]}"
+        if a.refused == b.refused:
+            continue
+        rule = allowed_difference(a, b)
+        if rule:
+            rules[rule, a.row] += 1
+        else:
+            changed = {cell: (a.before[cell], (b if a.refused else a).after[cell]) for cell in a.before if a.before[cell] != (b if a.refused else a).after[cell]}
+            found.append(f"{'2.0' if a.refused else 'this version'} refuses, the other allows: edit {a.edit} scheme {a.scheme} {a.op} {a.row} "
+                         f"column {a.column} {a.input}: {a.said or b.said} {changed}")
+    return found, rules
+
+
+@pytest.fixture(scope="module")
+def two_0(tmp_path_factory):
+    work = tmp_path_factory.mktemp("two_0")
+    return one_edit(build(work, 0, (MODEL, None, at_commit(TWO_0))), work)
+
+
+def test_one_edit_is_refused_as_2_0_refuses_it(programs, two_0, tmp_path):
+    tip = one_edit(programs[0], tmp_path)
+    found, rules = compare(two_0, tip)
+    seen = collections.Counter((c.scheme, c.op, c.refused) for c in tip)
+    print(f"edits {len(tip)} refused by 2.0 {sum(c.refused for c in two_0)} here {sum(c.refused for c in tip)} unexplained {len(found)}")
+    for (rule, row), n in sorted(rules.items()):
+        print(f"allowed difference: {rule}: {row} {n}")
+    assert not found, "\n".join(found[:20])
+    for scheme in (0, 1):
+        for op in ("clear", "reset", "give", "take", "put_back"):
+            assert seen[scheme, op, False] > 400 and (seen[scheme, op, True] or op == "put_back"), (scheme, op, seen)
+    assert {rule for rule, _ in rules} == {"R2's half of the right click", "a reset to an empty default"}, rules
+    follows = [c for c in tip if not c.refused and c.op != "clear" and groups(c.before, "OK") - groups(c.after, "OK")]
+    ways = collections.Counter((c.op, c.row) for c in follows)
+    print("OK back to Cross:", dict(ways))
+    assert {("reset", "OK"), ("give", "Cross"), ("take", "Cross")} <= ways.keys(), ways
+
+
+@pytest.mark.parametrize("change,said", [
+    (OLD_LOST, "this version refuses, the other allows"),
+    (NO_OK, "2.0 refuses, the other allows"),
+    # the nearest that no rule allows: R2 keeps its key; L3's default is empty and its other input stays; OK's Cross has an input
+    ((MODEL, "    for (row = 0; row < rows; row++) {\n        if (lost(t, row, clear", "    if (paired(&table, row_of(PC_PAD_R2), column) && "
+      "!paired(t, row_of(PC_PAD_R2), column) && edited != row_of(PC_PAD_R2)) return refuse(\"R2\");\n    for (row = 0; row < rows; row++) {\n"
+      "        if (lost(t, row, clear"), "this version refuses, the other allows"),
+    ((MODEL, "    if (check(&next, row, column, 0) != 0) return -1;", "    if (reset && input_at(&next, row, column, 0) == PC_BIND_NONE && !is_ok(row)) "
+      "return refuse(\"empty\");\n    if (check(&next, row, column, 0) != 0) return -1;"), "this version refuses, the other allows"),
+], ids=["old-lost", "without-ok", "r2-with-a-key", "empty-cell"])
+def test_a_wrong_refusal_is_found_by_the_comparison(two_0, tmp_path, change, said):
+    found, _ = compare(two_0, one_edit(build(tmp_path, 0, change), tmp_path))
+    assert found and all(said in f for f in found), found[:5]
+    print(len(found), found[0])
+
+
+def test_the_comparison_leaves_nothing_out(two_0):
+    good = two_0[:2000]
+    assert compare(good, good) == ([], {})
+    with pytest.raises(AssertionError, match="1999 edits"):
+        compare(good, good[:-1])
+    other = dict(good[7].before)
+    other["OK", PAD] += "x"
+    with pytest.raises(AssertionError, match="edit 7 does not start alike"):
+        compare(good, [*good[:7], good[7]._replace(before=other), *good[8:]])
+    one = next(c for c in good if c.refused)
+    assert "2.0 refuses" in compare([one], [one._replace(refused=False)])[0][0]
+    with pytest.raises(AssertionError, match="no src/pc"):
+        at_commit("0" * 40)
+
+
+@pytest.mark.parametrize("args", [("ok",), ("defaults",), ("walk", 7071), ("walk", 7072)], ids=str)
+@pytest.mark.parametrize("change", [None, OLD_LOST, NO_OK], ids=["right", "old-lost", "without-ok"])
+def test_ok_follows_cross_again(tmp_path, args, change):
+    p = run(build(tmp_path, 0, change), tmp_path, *args)
+    print(next((x for x in p.stdout.splitlines() if x.startswith("FAIL")), p.stdout[-600:]))
+    if change is None:
+        passed(p)
+    else:
+        assert p.returncode == 1 and "FAIL" in p.stdout, p.stdout[-1000:] + p.stderr[-500:]
+
+
+def test_the_wrong_group_in_a_sentence_is_found(tmp_path):
+    change = (MODEL, 'column == PC_BIND_GAMEPAD ? "gamepad button" : "key or mouse button"', '"key or mouse button"')
+    for args in (("ok",), ("defaults",)):
+        p = run(build(tmp_path, 0, change), tmp_path, *args)
+        assert p.returncode == 1 and "Give OK another key or mouse button first." in p.stdout, p.stdout[-1000:]
+
+
+def test_a_sentence_too_long_for_the_help_window_is_found(tmp_path):
+    p = run(build(tmp_path, 0, (MODEL, '"gamepad button" : "key', '"gamepad button that nothing else needs" : "key')), tmp_path, "ok")
+    assert p.returncode == 1 and "3 lines in the help window" in p.stdout, p.stdout[-1000:]
