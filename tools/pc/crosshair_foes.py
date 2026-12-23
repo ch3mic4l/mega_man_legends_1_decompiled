@@ -212,6 +212,12 @@ void foe_watch(void) {
             for (int n = 0; n < foe_steps; n++) fprintf(stderr, " %d,%d,%d", foe_path[n][0], foe_path[n][1], foe_path[n][2]);
             fprintf(stderr, "\n");
         }
+        /* what a steering shot keeps: whether it steers, the point it steers to, its direction */
+        if (slot == 1 || slot == 8) {
+            const u8 *way = q + (slot == 1 ? 0xA4 : 0x44);
+            fprintf(stderr, "HOME %u %d %d %d %d %d %d %d %d\n", pass, k, q[3] >= 0x80, AT16(q, 0xBC), AT16(q, 0xBE), AT16(q, 0xC0), AT16(way, 0),
+                    AT16(way, 2), AT16(way, 4));
+        }
         fprintf(stderr, "SHOT %u %d %d %d %d %d %d %d %d %d\n", pass, k, q[8], AT16(q, 20), AT16(q, 22), AT16(q, 24), q[0xC7],
                 (u16)AT16(q, 0x7C), q[3], q[1]);
     }
@@ -438,6 +444,7 @@ def launches(lines):
             k, *data = map(int, row)
             live[t, k] = data
     paths, looks, selfs = table(lines, "PATH"), table(lines, "LOOK"), table(lines, "SELF")
+    homes = {(t, int(r[0])): tuple(map(int, r[1:])) for t, rows in table(lines, "HOME").items() for r in rows}
     solids, maps = ({(t, int(r[0])): r for t, rows in table(lines, tag).items() for r in rows} for tag in ("SOLIDHIT", "MAPHIT"))
     out = []
     for (t, k), data in sorted(live.items()):
@@ -481,7 +488,7 @@ def launches(lines):
         spark = math.dist(mark, base.project(view, left[0])) if mark else None
         flight = [tuple(live[u, k][1:4]) for u in range(t, end + 1)]
         balls = [[tuple(map(int, r[1:])) for r in selfs.get(u, []) if int(r[0]) == ident] for u in range(t, end + 1)]
-        out.append(dict(view=view, balls=balls, rest=all(sorted(f for f in foes.get(u, []) if f[0] == near[1][0]) ==
+        out.append(dict(view=view, balls=balls, homes=[homes.get((u, k)) for u in range(t, end + 1)], foes=[foes.get(u, []) for u in range(t, end + 1)], rest=all(sorted(f for f in foes.get(u, []) if f[0] == near[1][0]) ==
                                                          sorted(f for f in foes.get(t, []) if f[0] == near[1][0])
                                                          for u in range(t, end + 1)) if near else None,
                         flight=flight, sight=[tuple(map(int, at.split(","))) for at in paths[t][0]], near=foes.get(t, []), trace=tuple(map(int, marks[t][0][6:9])), left=left[0] if left else None, spark=spark, t=t, k=k, passes=end - t, end=(x, y, z), struck=struck, solid=solid, on_map=on_map, sub=sub, drift=drift, truth=truth, mark=mark, wall=wall,
@@ -568,16 +575,114 @@ def contact(shot):
     return tuple(u + f * (v - u) for u, v in zip(a, b))
 
 
+def bend(way, to, turn):
+    """The direction `way` turned towards `to`, by `turn` radians at most (Math_steer_direction)."""
+    n = math.hypot(*to)
+    to = [v / n for v in to]
+    dot = min(1, max(-1, sum(a * b for a, b in zip(way, to))))
+    if dot >= math.cos(turn):
+        return to
+    across = [b - dot * a for a, b in zip(way, to)]
+    n = math.hypot(*across)
+    return [a * math.cos(turn) + c / n * math.sin(turn) for a, c in zip(way, across)]
+
+
+def steered(shot, slot, homes, steps):
+    """The points of a flight like this shot's, from its own start, direction and speed, that turns to homes[n - 1] before its step n. How far
+    it turns: Projectile_step_homing 15 degrees before its first three steps, then 2, at the ninth 1 and after it not at all;
+    Shl08_update_homing_shot 15 at each."""
+    start = shot["flight"][1:]
+    size = math.hypot(*shot["homes"][1][4:])
+    way = [v / size for v in shot["homes"][1][4:]]
+    speed = sum(math.dist(p, q) for p, q in zip(start, start[1:])) / (len(start) - 1)
+    points = [start[0]]
+    for n in range(1, steps + 1):
+        turn = 15 if slot == 8 or n < 4 else 2 if n < 9 else 1 if n == 9 else 0
+        home = homes[min(n, len(homes)) - 1]
+        if turn and home is not None and home != points[-1]:
+            way = bend(way, [h - p for h, p in zip(home, points[-1])], math.radians(turn))
+        points.append(tuple(p + speed * w for p, w in zip(points[-1], way)))
+    return points
+
+
+MODEL = 6.0   # world units: how near the model must come to every point of the real flight before it may judge
+
+
+def middles(foes):
+    """Every foe row or joined pair: (its id and place in the foe's list, the point a shot steers to)."""
+    out, seen, k = [], {}, 0
+    while k < len(foes):
+        joined = foes[k][8] == "1" and k + 1 < len(foes) and foes[k + 1][0] == foes[k][0]
+        first = tuple(map(int, foes[k][4:7]))
+        if joined:
+            first = tuple((u + int(v)) >> 1 for u, v in zip(first, foes[k + 1][4:7]))
+        n = seen[foes[k][0]] = seen.get(foes[k][0], -1) + 1
+        out.append(((foes[k][0], n), first))
+        k += 1 + joined
+    return out
+
+
+def steered_end(shot, slot):
+    """Where this steering shot would have met its foe had the foe stood as at the launch. The model of the flight is first held against
+    the real flight, with the points the game's record steered to: it must give every point of it."""
+    flight, homes = shot["flight"][1:], shot["homes"][1:]
+    if len(flight) < 2 or any(h is None for h in homes):
+        raise ValueError(f"shot {shot['t']}: no steering record")
+    real = [h[1:4] if h[0] and any(h[1:4]) else None for h in homes]
+    if real[0] is None:
+        choices = [[None] * len(real)]
+    else:   # the foe's record is stepped before the shot's, or after it
+        real = [h or real[0] for h in real]
+        choices = [real[1:], real[:-1]]
+    off, used = min((max(math.dist(p, q) for p, q in zip(steered(shot, slot, h, len(flight) - 1), flight)), i) for i, h in enumerate(choices))
+    if off > MODEL:
+        raise ValueError(f"shot {shot['t']}: the model misses the real flight by {off:.1f}")
+    stood = [None]
+    if real[0] is not None:
+        for u, home in enumerate(real):   # which row of which foe that is
+            names = [name for name, at in middles(shot["foes"][1 + u]) if at == home]
+            if names:
+                break
+        else:
+            raise ValueError(f"shot {shot['t']}: steers to {real[0]}, no foe is there")
+        stood = [at for name, at in middles(shot["near"]) if name == names[0]]
+        if len(stood) != 1:
+            raise ValueError(f"shot {shot['t']}: its foe {names[0]} was not there at the launch")
+    radius = next(b[0][3] for b in shot["balls"][1:] if b)
+    points = steered(shot, slot, stood, len(flight) + 8)
+    for before, point in zip(points[:1] + points, points):
+        if met([(*point, radius, *before, radius)], shot["near"]):
+            return point, off
+    return None, off
+
+
+def scatter(shot, slot):
+    """Weapon 8 turns each launch by two random draws, -8 to 6 units of a turn's 4096 in pitch and in yaw (Shl08_initialize_homing_shot); the
+    sight shows the middle. The most they move a point in the picture."""
+    return math.hypot(8, 8) * 2 * math.pi / 4096 * shot["view"][12] if slot == 8 else 0
+
+
 def allowed(shot, slot):
-    """How far the mark may lie from the shot's end. A shot that steers follows a foe that moves: as much farther as that foe moved in the
-    picture."""
-    return LIMIT + (shot["drift"] or 0 if slot in STEERS and not shot["rest"] else 0)
+    """How far the mark may lie from the expected point."""
+    return LIMIT + scatter(shot, slot)
+
+
+def expected(shot, want, slot):
+    """Where the mark belongs: the shot's end; at a foe that moved while the shot flew, where this flight meets the foe as it stood at the
+    launch. None: it walked into the line, at the launch nothing stood there."""
+    if want != "sphere":
+        return contact(shot) if shot["on_map"] and not shot["struck"] and not shot["solid"] else shot["end"]
+    stood = still(shot, FALL.get(slot, 0))
+    if shot["rest"]:
+        if stood != shot["end"]:
+            raise ValueError(f"shot {shot['t']}: a standing foe was met at {shot['end']}, the registered spheres say {stood}")
+        return stood
+    return steered_end(shot, slot)[0] if slot in STEERS else stood
 
 
 def judge(lines, want, kinds, least, slot):
     """The case's shots, all within the limit. The game's records say what ended a shot: a sphere's mark, an object's contact or neither.
-    The mark is measured against the shot's real end, and at a foe that moved while the shot flew against the same flight's meeting with
-    the foe as it stood at the launch, or, for a weapon that steers, against its end with the foe's own way in the picture allowed. Returns (shots, worst, worst to the real end at a foe that moved, its number)."""
+    The mark is measured against `expected`. Returns (shots, worst, worst to the real end at a foe that moved, its number)."""
     shots = launches(lines)
     if want == "sphere":
         mine = [s for s in shots if s["struck"] and s["foe"] and int(s["foe"][1]) in kinds]
@@ -600,21 +705,13 @@ def judge(lines, want, kinds, least, slot):
         raise ValueError(f"no mark at {hidden}")
     real, over, moving = [], [], []
     for s in mine:
-        where = contact(s) if s["on_map"] and not s["struck"] and not s["solid"] else s["end"]
-        if want == "sphere":
-            stood = still(s, FALL.get(slot, 0))
-            if s["rest"]:
-                if stood != s["end"]:
-                    raise ValueError(f"shot {s['t']}: a standing foe was met at {s['end']}, the registered spheres say {stood}")
-            else:
-                moving.append(s["error"])
-                if slot in STEERS:
-                    stood = s["end"]
-                if stood is None:   # it walked into the line: at the launch nothing stood there
-                    if s["mark"] != s["wall"]:
-                        over.append((s["t"], "mark at a target that was not on the way"))
-                    continue
-                where = stood
+        where = expected(s, want, slot)
+        if want == "sphere" and not s["rest"]:
+            moving.append(s["error"])
+        if where is None:
+            if s["mark"] != s["wall"]:
+                over.append((s["t"], "mark at a target that was not on the way"))
+            continue
         error = math.dist(s["mark"], base.project(s["view"], where))
         real.append(error)
         if not error <= allowed(s, slot):
@@ -756,16 +853,35 @@ def as_wall(lines):
     return out
 
 
-def moved_marks(lines, slot):
-    """The marks of the launch passes one pixel farther from the shots' ends than allowed."""
+def moved_marks(lines, want, kinds, slot):
+    """The marks of the case's launch passes one pixel farther from the expected points than allowed."""
     far = {}
     for s in launches(lines):
-        far[s["t"]] = math.ceil(s["truth"][0] + allowed(s, slot) + 1), round(s["truth"][1])
+        if want != "sphere" or not s["struck"] or int(s["foe"][1]) not in kinds:
+            continue
+        where = expected(s, want, slot)
+        if where is not None:
+            x, y = base.project(s["view"], where)
+            far[s["t"]] = math.ceil(x + allowed(s, slot) + 1), round(y)
+    if not far:
+        raise RuntimeError("no mark to move")
     out = []
     for line in lines:
         f = line.split()
         if f and f[0] == "MARK" and int(f[1]) in far:
             f[2:5] = "1", *map(str, far[int(f[1])])
+            line = " ".join(f)
+        out.append(line)
+    return out
+
+
+def moved_homes(lines):
+    """The same log with every point a shot steers to 200 farther along x."""
+    out = []
+    for line in lines:
+        f = line.split()
+        if f and f[0] == "HOME" and f[3] == "1":
+            f[4] = str(int(f[4]) + 200)
             line = " ".join(f)
         out.append(line)
     return out
@@ -834,6 +950,10 @@ def verdict(part=1, parts=1):
                   (f"; {moved} at a foe that moved in the flight, there up to {moving:.1f} px from the real end" if moved and moving is not None else ""))
         except (ValueError, KeyError, ZeroDivisionError) as exc:
             print(f"case {name}: FAIL {exc!r}"[:1500])
+            if not isinstance(lines, Exception):
+                for line in lines:   # the log is gone with the job: the measured part of it
+                    if re.match(r"(MARK|WALL|VIEW|SHOT|HOME|FOE|SELF|SPARK|SOLIDHIT|MAPHIT|LOOK|PATH) ", line):
+                        print("FAILLOG", line)
             bad.append(name)
     passes = {}
     for place, slot in twins:
@@ -852,9 +972,12 @@ def verdict(part=1, parts=1):
     for (place, slot, want), (lines, kinds, least) in passed.items():
         if want in ("sphere", "solid"):
             checks.append((f"map-only sight, {place} weapon {slot}", lambda a=lines, w=want, k=kinds, n=least, s=slot: judge(as_wall(a), w, k, n, s)))
+        if slot == 1 and want == "sphere":
+            checks.append((f"a steering record beside every foe, {place} weapon {slot}",
+                           lambda a=lines, w=want, k=kinds, n=least, s=slot: judge(moved_homes(a), w, k, n, s)))
         if slot in STEERS and want == "sphere":
             checks.append((f"marks one pixel past the allowance, {place} weapon {slot}",
-                           lambda a=lines, w=want, k=kinds, n=least, s=slot: judge(moved_marks(a, s), w, k, n, s)))
+                           lambda a=lines, w=want, k=kinds, n=least, s=slot: judge(moved_marks(a, w, k, s), w, k, n, s)))
     if passed:
         (place, slot, want), (lines, kinds, least) = next(((k, v) for k, v in passed.items() if k[2] == "sphere"), next(iter(passed.items())))
         checks += judge_faults(lines, want, kinds, least, slot)
@@ -932,6 +1055,12 @@ def survey(places, slots, asides=(0,)):
                       "gap", fmt(s["gap"]), "moved", fmt(s["moved"]))
                 if (s["error"] is None or s["error"] > 4) and sys.argv[2] != "all":
                     print("    still", still(s, FALL.get(slot, 0)), "rest", s["rest"], "contact", contact(s))
+                    if slot in STEERS:
+                        try:
+                            where, off = steered_end(s, slot)
+                            print("    steered", where and tuple(map(round, where)), f"model off {off:.1f}", "error", fmt(where and s["mark"] and math.dist(s["mark"], base.project(s["view"], where))))
+                        except (ValueError, ZeroDivisionError, IndexError) as exc:
+                            print("    steered:", exc)
                     print("    sight", *s["sight"])
                     print("    shot ", *s["flight"])
             us = [float(rows[0][3]) for rows in table(lines, "MARK").values()]
