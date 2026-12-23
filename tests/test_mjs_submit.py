@@ -204,7 +204,7 @@ with submit_lock(Path(sys.argv[1])):
     finally:
         proc.kill()
         proc.wait(timeout=HELPER_WAIT)
-        reader.join(timeout=HELPER_WAIT)
+        ready_clock.join(reader, "the reader of a killed helper's output", HELPER_WAIT)
         proc.stdin.close()
         proc.stdout.close()
 
@@ -573,7 +573,7 @@ def test_two_racing_submitters_push_once_and_both_get_their_ref(mirror, monkeypa
     for t in threads:
         t.start()
     for t in threads:
-        t.join(60)
+        ready_clock.join(t, "a racing submitter")
     assert not errors and pushed == [1, 1]          # both found it missing outside the lock
     assert (source / '.git/pushes').read_text().splitlines() == ['push', 'push']   # base + one push of the raced commit
     for i in (1, 2):

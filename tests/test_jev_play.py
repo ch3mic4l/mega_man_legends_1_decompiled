@@ -1287,6 +1287,7 @@ def _client(key, budget, log, transport):
 # Fix round r2 (review r1): one test per finding, through the agent and the persisted files where the finding was about them
 # ================================================================================================================================
 
+import inspect  # noqa: E402
 import re  # noqa: E402
 import signal  # noqa: E402
 import threading  # noqa: E402
@@ -1674,11 +1675,10 @@ def test_the_player_thread_is_stopped_before_run_probe_returns(monkeypatch, tmp_
     """on_stop (the budget's cancel) runs after Redux stopped and before the join; a thread still inside a query afterwards is a RunFailed
     and the partial probe log has already been handed over."""
     order = []
-    release = threading.Event()
 
     def decide(s):
         order.append("deciding")
-        release.wait(ready_clock.GUARD)
+        step.hold()
         order.append("decided")
         return "A UP 6"
 
@@ -1688,17 +1688,18 @@ def test_the_player_thread_is_stopped_before_run_probe_returns(monkeypatch, tmp_
         fd = os.open(env["MML_JEV_STATE_FIFO"], os.O_WRONLY | os.O_NONBLOCK)
         os.write(fd, b"S pass=4500 cd=1 stage=0 win=19 x=0 y=0 z=0 yaw=0 hp=80 gmode=3 mode=0 msg=0\n")
         os.close(fd)
-        ready_clock.wait_ready(lambda: order)
+        step.wait_reached()
         r = FakeRun()
         r.timed_out = True
         return r
 
     kw = fake_redux(monkeypatch, tmp_path, run_group)
     got = {}
-    with pytest.raises(jev_run.RunFailed, match="did not stop in time") as e:
-        jev_run.run_probe("live", [], Path("build/pc/jev/test-thread"), end_pass=9000, decide=decide, join_s=0.3,
-                          on_log=lambda t: (order.append("on_log"), got.update(text=t)), on_stop=lambda: order.append("on_stop"), **kw)
-    release.set()
+    with ready_clock.held_step("the decision while run_probe joins its thread") as step:
+        with pytest.raises(jev_run.RunFailed, match="did not stop in time") as e:
+            jev_run.run_probe("live", [], Path(f"build/pc/jev/test-thread-{tmp_path.name}"), end_pass=9000, decide=decide, join_s=0.3,
+                              on_log=lambda t: (order.append("on_log"), got.update(text=t)), on_stop=lambda: order.append("on_stop"), **kw)
+        assert "decided" not in order
     assert order.index("on_stop") < order.index("on_log") and "act pass=4500" in got["text"] and "act pass=4500" in e.value.log_text
 
 
@@ -1774,7 +1775,7 @@ import subprocess  # noqa: E402
 import textwrap  # noqa: E402
 import time  # noqa: E402
 
-DEADLINE_SLOP = 20.0         # seconds the caller may take beyond the deadline on a busy machine: below HTTP_TIMEOUT (30 s) and far below the servers' 4 min
+DEADLINE_SLOP = 20.0         # seconds the caller may take beyond the deadline on a busy machine: below HTTP_TIMEOUT (30 s); the servers never end by themselves
 
 
 def timed_budget(monkeypatch, seconds):
@@ -1846,11 +1847,11 @@ def _ok_handler(option):
 
 
 def _trickle_handler(conn, srv):
-    """A status line, then a header that grows by a byte every 0.15 s until the peer hangs up (or 4 min, past every guard): no single read
+    """A status line, then a header that grows by a byte every 0.15 s until the peer hangs up, and only then: no single read
     ever times out. One header, not many: http.client gives up by itself after 100."""
     try:
         conn.sendall(b"HTTP/1.1 200 OK\r\nX-Pad: ")
-        for _ in range(1600):
+        while True:
             time.sleep(0.15)
             conn.sendall(b"1")
     except OSError:
@@ -1858,8 +1859,7 @@ def _trickle_handler(conn, srv):
 
 
 def _stall_handler(conn, srv):
-    """No answer; `closed` is set when the peer hangs up. The timeout is an outer guard, past the tests' own."""
-    conn.settimeout(2 * ready_clock.GUARD)
+    """No answer; `closed` is set when the peer hangs up, and only then: a limit here would look like a hang-up."""
     try:
         while conn.recv(1024):
             pass
@@ -1913,7 +1913,6 @@ def test_a_server_that_never_answers_ends_at_the_deadline_and_the_socket_is_shut
 def test_a_worker_stuck_in_the_name_lookup_sends_nothing_after_the_deadline(monkeypatch):
     """The lookup is the one step no socket can interrupt: the caller still returns at the deadline, and the worker, when the lookup finally
     returns, finds the exchange cancelled, closes the socket and never sends."""
-    release = threading.Event()
     sock_log = []
 
     class Fake:
@@ -1939,18 +1938,20 @@ def test_a_worker_stuck_in_the_name_lookup_sends_nothing_after_the_deadline(monk
             sock_log.append("handle closed")
 
     def slow_open(host, port, timeout):
-        release.wait(ready_clock.GUARD)
+        step.hold()
         return Fake()
 
     monkeypatch.setattr(jc, "_open_socket", slow_open)
     monkeypatch.setattr(jc, "_shutdown_handle", lambda sock: Handle())
     b = timed_budget(monkeypatch, 0.5)
     c = jc.JevClient(KEY, b, url="http://127.0.0.1:9/x")
-    t0 = time.monotonic()
-    with pytest.raises(jc.BudgetStop):
-        c.choose({}, "i", OPTIONS)
-    assert time.monotonic() - t0 < 0.5 + DEADLINE_SLOP
-    release.set()
+    with ready_clock.held_step("the name lookup past the deadline") as step:
+        t0 = time.monotonic()
+        with pytest.raises(jc.BudgetStop):
+            c.choose({}, "i", OPTIONS)
+        assert time.monotonic() - t0 < 0.5 + DEADLINE_SLOP
+        step.wait_reached()
+        assert sock_log == []                                  # still in the lookup
     ready_clock.wait_ready(lambda: "closed" in sock_log)
     assert "sent" not in sock_log
 
@@ -2018,28 +2019,27 @@ def test_the_time_running_out_after_the_log_stops_the_send_and_is_recorded():
 
 
 def test_shutdown_waits_for_a_send_that_started_and_no_send_starts_after_it():
-    inside, release = threading.Event(), threading.Event()
     calls = []
 
     def transport(data, headers, timeout):
         calls.append(1)
-        inside.set()
-        release.wait(ready_clock.GUARD)
+        step.hold()
         return reply("forward")
 
     b = jc.Budget()
     c = jc.JevClient(KEY, b, transport=transport)
     got = {}
     worker = threading.Thread(target=lambda: got.update(r=ja.Agent(c, budget=b).decide(state(4500))), daemon=True)
-    worker.start()
-    assert inside.wait(ready_clock.GUARD)
     done = threading.Event()
-    stopper = threading.Thread(target=lambda: (got.update(drained=b.cancel(wait=ready_clock.GUARD)), done.set()), daemon=True)
-    stopper.start()
-    assert not done.wait(0.3), "shutdown returned while a send was running"
-    release.set()
-    assert done.wait(ready_clock.GUARD) and got["drained"] is True
-    worker.join(ready_clock.GUARD)
+    stopper = threading.Thread(target=lambda: (got.update(drained=b.cancel(wait=2 * ready_clock.GUARD)), done.set()), daemon=True)
+    with ready_clock.held_step("the send during the shutdown") as step:
+        worker.start()
+        step.wait_reached()
+        stopper.start()
+        assert not done.wait(0.3), "shutdown returned while a send was running"
+    ready_clock.join(stopper, "the shutdown")
+    assert got["drained"] is True
+    ready_clock.join(worker, "the player whose send was held")
     assert got["r"].startswith("A")                 # the send that had started completed and was settled
     with pytest.raises(jc.BudgetStop, match="the run is over"):
         c.choose({}, "i", OPTIONS)
@@ -2063,7 +2063,7 @@ def test_shutdown_cancels_an_exchange_in_flight_on_a_real_socket(monkeypatch):
     w.start()
     assert srv.arrived.wait(ready_clock.GUARD) and not srv.closed.is_set()
     assert b.cancel(wait=ready_clock.GUARD) is True
-    w.join(ready_clock.GUARD)
+    ready_clock.join(w, "the player whose exchange was cancelled")
     assert isinstance(out["exc"], jc.BudgetStop) and srv.closed.wait(ready_clock.GUARD)
 
 
@@ -2093,8 +2093,7 @@ def test_no_send_begins_after_cancel_returns_with_many_workers():
     assert b.cancel(wait=ready_clock.GUARD) is True
     at_cancel = n_calls[0]
     for w in ws:
-        w.join(ready_clock.GUARD)
-        assert not w.is_alive()
+        ready_clock.join(w, "a worker after the cancel")
     stop.set()
     assert n_calls[0] == at_cancel > 0 and b.inflight == 0 and b._sending == 0
 
@@ -2128,7 +2127,7 @@ DRIVER = textwrap.dedent('''
             unhook = self.budget.on_cancel(ev.set)
             Path(os.environ["MARKER"]).write_text("x")
             try:
-                ev.wait(600)
+                ev.wait()                            # the cancel ends it, no time of its own
             finally:
                 unhook()
             raise TimeoutError("cancelled")
@@ -2147,7 +2146,7 @@ DRIVER = textwrap.dedent('''
     elif variant == "join":
         def blocking(self, state, instructions, criteria):
             Path(os.environ["MARKER"]).write_text("x")
-            threading.Event().wait(600)
+            threading.Event().wait()                 # never: it goes with the process
         jev_agent.RandomDecider.choose = blocking
         real_cancel = jev_client.Budget.cancel
         # the join that follows the cancellation lasts until the signal is here: its deadline is read on a clock that stands still
@@ -2277,21 +2276,20 @@ def test_sigterm_during_the_cancellation_keeps_the_unknown_outcome_in_the_log_an
 
 def test_a_successful_answer_is_pending_until_it_is_settled_and_logged():
     """The send counter covers the answer's own settlement and outcome record: a shutdown that starts while they are under way waits."""
-    inside, release, logged = threading.Event(), threading.Event(), []
+    logged = []
     b = jc.Budget()
 
     def log(rec):
         if rec["event"] == "outcome":
-            inside.set()
-            release.wait(ready_clock.GUARD)
+            step.hold()
         logged.append(rec["event"])
     c = jc.JevClient(KEY, b, transport=Transport(reply("forward")), log=log)
     t = threading.Thread(target=lambda: c.choose({}, "i", OPTIONS), daemon=True)
-    t.start()
-    assert inside.wait(ready_clock.GUARD)
-    assert b.cancel(wait=0.2) is False and logged == ["request"]         # the outcome record is still being written
-    release.set()
-    t.join(ready_clock.GUARD)
+    with ready_clock.held_step("the outcome record during the shutdown") as step:
+        t.start()
+        step.wait_reached()
+        assert b.cancel(wait=0.2) is False and logged == ["request"]     # the outcome record is still being written
+    ready_clock.join(t, "the player whose outcome record was held")
     assert b.cancel(wait=ready_clock.GUARD) is True and logged == ["request", "outcome"] and b.confirmed == 700 and b.inflight == 0
 
 
@@ -2402,12 +2400,10 @@ def test_a_signal_during_a_publication_that_the_destination_refuses_still_publis
 
 
 def test_a_join_that_times_out_still_publishes_the_logs_and_raises_its_own_error(monkeypatch, tmp_path):
-    out = Path("build/pc/jev/test-join-logs")
-    asked, release = threading.Event(), threading.Event()
+    out = Path(f"build/pc/jev/test-join-logs-{tmp_path.name}")          # its late control may run at the same time
 
     def decide(s):
-        asked.set()
-        release.wait(ready_clock.GUARD)
+        step.hold()
         return "A UP 6"
 
     def run_group(cmd, cwd, env, timeout, grace=5.0, log=None, **kw):
@@ -2417,15 +2413,46 @@ def test_a_join_that_times_out_still_publishes_the_logs_and_raises_its_own_error
         fd = os.open(env["MML_JEV_STATE_FIFO"], os.O_WRONLY | os.O_NONBLOCK)
         os.write(fd, b"S pass=4500 cd=1 stage=0 win=19 x=0 y=0 z=0 yaw=0 hp=80 gmode=3 mode=0 msg=0\n")
         os.close(fd)
-        assert asked.wait(ready_clock.GUARD)          # Redux ends while the player thread is in its decision
+        step.wait_reached()                           # Redux ends while the player thread is in its decision
         return FakeRun()
 
     kw = fake_redux(monkeypatch, tmp_path, run_group)
-    with pytest.raises(jev_run.RunFailed, match="did not stop in time"):
-        jev_run.run_probe("live", [], out, end_pass=9000, decide=decide, join_s=0.3, **kw)
-    release.set()
+    with ready_clock.held_step("the decision while its join times out") as step:
+        with pytest.raises(jev_run.RunFailed, match="did not stop in time"):
+            jev_run.run_probe("live", [], out, end_pass=9000, decide=decide, join_s=0.3, **kw)
     assert "act pass=4500" in (jev_run.ROOT / out / "probe.log").read_text()
     assert (jev_run.ROOT / out / "redux.log").read_text() == "redux line\n"
+
+
+# the tests above that hold a step, each with the name of its step: a test that is later than the guard fails in the guard's words
+HELD_TESTS = [
+    (test_the_player_thread_is_stopped_before_run_probe_returns, "the decision while run_probe joins its thread"),
+    (test_a_worker_stuck_in_the_name_lookup_sends_nothing_after_the_deadline, "the name lookup past the deadline"),
+    (test_shutdown_waits_for_a_send_that_started_and_no_send_starts_after_it, "the send during the shutdown"),
+    (test_a_successful_answer_is_pending_until_it_is_settled_and_logged, "the outcome record during the shutdown"),
+    (test_a_join_that_times_out_still_publishes_the_logs_and_raises_its_own_error, "the decision while its join times out"),
+]
+
+
+@pytest.mark.parametrize("test, name", HELD_TESTS, ids=[t.__name__ for t, _ in HELD_TESTS])
+def test_a_late_test_of_a_held_step_fails_in_the_guards_words_and_the_step_stays_held(monkeypatch, tmp_path, test, name):
+    """The control: the test comes back 5 s after the thread is in the step, and the guard is 0.3 s from there."""
+    real, seen = ready_clock.HeldStep.wait_reached, []
+
+    def late(step):
+        real(step)
+        step.guard = 0.3
+        signal.setitimer(signal.ITIMER_REAL, step.guard)
+        try:
+            time.sleep(5)
+        finally:
+            seen.append((step.error is not None, step.left))
+    monkeypatch.setattr(ready_clock.HeldStep, "wait_reached", late)
+    args = {"monkeypatch": monkeypatch, "tmp_path": tmp_path}
+    with pytest.raises(AssertionError) as e:
+        test(**{k: args[k] for k in inspect.signature(test).parameters})
+    assert str(e.value) == f"the test did not end the held step within 0.3 s: {name}"
+    assert seen == [(True, False)]                                      # the guard spoke, and the step had not ended
 
 
 def test_play_after_a_signal_leaves_the_probe_log_with_the_partial_script(monkeypatch, tmp_path, capsys):

@@ -13,6 +13,7 @@ import os
 import signal
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -64,6 +65,67 @@ def release(p, guard=GUARD):
     """Let a `held` process go and wait for its end. Its input is not read again, so a second call does nothing."""
     p.stdin.close()
     p.wait(guard)
+
+
+class HeldStep:
+    """A step of ANOTHER THREAD that lasts until the test ends it, however late the test is; see `held_step`."""
+
+    def __init__(self, name, guard):
+        self.name, self.guard = name, guard
+        self.reached = threading.Event()
+        self.left = False                   # the held thread has gone on
+        self.error = None                   # the guard ran out: what the test fails with
+        self._go = threading.Event()
+
+    def hold(self):
+        """Called by the thread that is held. No limit of its own: only `release` ends it."""
+        self.reached.set()
+        self._go.wait()
+        self.left = True
+
+    def wait_reached(self):
+        """The test waits until a thread is in the step (the guard ends this wait too)."""
+        self.reached.wait()
+
+    def release(self):
+        self._go.set()
+        signal.setitimer(signal.ITIMER_REAL, 0)
+
+    def _expired(self, signum, frame):
+        if self._go.is_set():
+            return
+        self.error = AssertionError(f"the test did not end the held step within {self.guard:g} s: {self.name}"
+                                    + ("" if self.reached.is_set() else " (no thread ever came to it)"))
+        raise self.error
+
+
+@contextlib.contextmanager
+def held_step(name, guard=GUARD):
+    """A HeldStep for the block: the test ends it with `release()`, or by leaving the block on any path. The guard is an alarm that raises in
+    the TEST, wherever it is then, and names the step; the held thread stays where it is until the block is left. The error of the guard is
+    the test's failure even if something in between swallowed it or another error came after it. For the main thread, one at a time."""
+    assert signal.getitimer(signal.ITIMER_REAL)[0] == 0, "another alarm is running"
+    step = HeldStep(name, guard)
+    old = signal.signal(signal.SIGALRM, step._expired)
+    try:
+        signal.setitimer(signal.ITIMER_REAL, guard)
+        yield step
+    finally:
+        try:
+            step.release()
+        finally:
+            step._go.set()                  # the alarm may have come just before `release`
+            signal.setitimer(signal.ITIMER_REAL, 0)
+            signal.signal(signal.SIGALRM, old)
+        if step.error is not None and sys.exc_info()[1] is not step.error:
+            raise step.error
+
+
+def join(thread, what, guard=GUARD):
+    """`thread.join` returns without a word when its time is up; this one is an error that names WHAT."""
+    thread.join(guard)
+    if thread.is_alive():
+        raise AssertionError(f"{what} did not end within {guard:g} s")
 
 
 def lock_waited_for(pid):

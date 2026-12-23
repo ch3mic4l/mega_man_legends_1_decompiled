@@ -1,9 +1,12 @@
 """tests/ready_clock.py, and the control of m7-flaketest1fix1: a child whose first word comes later than the whole timeout still passes,
 and a child that never says a word is an error in those words, with its group stopped."""
+import contextlib
 import os
 import re
+import signal
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -271,3 +274,86 @@ def test_a_waiter_is_told_from_a_failed_try_and_from_another_lock(tmp_path):
         finally:
             waiter.kill()
             waiter.wait()
+
+
+# --- m7-flaketest1fix4: a held step of another thread ----------------------------------------------------------------------------------
+
+def holding(step):
+    t = threading.Thread(target=step.hold, daemon=True)
+    t.start()
+    return t
+
+
+def test_a_held_step_lasts_until_the_test_releases_it():
+    with ready_clock.held_step("a step") as step:
+        t = holding(step)
+        step.wait_reached()
+        time.sleep(0.2)
+        assert t.is_alive() and not step.left
+        step.release()
+        ready_clock.join(t, "the held thread")
+        assert step.left and signal.getitimer(signal.ITIMER_REAL)[0] == 0
+
+
+def test_a_held_step_is_released_when_its_test_fails_and_the_failure_is_kept():
+    with pytest.raises(ZeroDivisionError):
+        with ready_clock.held_step("a step") as step:
+            t = holding(step)
+            step.wait_reached()
+            1 / 0
+    ready_clock.join(t, "the held thread")
+
+
+def test_the_guard_of_a_held_step_raises_in_the_test_and_ends_nothing_else():
+    before = signal.getsignal(signal.SIGALRM)
+    with pytest.raises(AssertionError) as e:
+        with ready_clock.held_step("a step", guard=0.3) as step:
+            t = holding(step)
+            step.wait_reached()
+            try:
+                time.sleep(5)
+            except AssertionError:
+                assert t.is_alive() and not step.left
+                raise
+    assert str(e.value) == "the test did not end the held step within 0.3 s: a step"
+    ready_clock.join(t, "the held thread")
+    assert signal.getsignal(signal.SIGALRM) == before and signal.getitimer(signal.ITIMER_REAL)[0] == 0
+
+
+def test_a_held_step_that_no_thread_reaches_says_so():
+    with pytest.raises(AssertionError, match=r"within 0.1 s: a step \(no thread ever came to it\)$"):
+        with ready_clock.held_step("a step", guard=0.1) as step:
+            step.wait_reached()
+
+
+@pytest.mark.parametrize("then", ["nothing", "another error"])
+def test_the_guards_error_wins_when_the_code_under_test_swallowed_it(then):
+    with pytest.raises(AssertionError, match="within 0.1 s: a step"):
+        with ready_clock.held_step("a step", guard=0.1) as step:
+            holding(step)
+            step.wait_reached()
+            with contextlib.suppress(AssertionError):
+                time.sleep(5)
+            assert step.error is not None
+            if then == "another error":
+                raise RuntimeError("a misleading line")
+
+
+def test_a_second_held_step_is_refused_while_one_runs():
+    with ready_clock.held_step("the first"):
+        with pytest.raises(AssertionError, match="another alarm is running"):
+            with ready_clock.held_step("the second"):
+                pass
+        assert signal.getitimer(signal.ITIMER_REAL)[0] > 0                  # the first keeps its guard
+
+
+def test_a_join_that_runs_out_of_time_names_the_thread():
+    go = threading.Event()
+    t = threading.Thread(target=go.wait, daemon=True)
+    t.start()
+    try:
+        with pytest.raises(AssertionError, match="^the worker did not end within 0.1 s$"):
+            ready_clock.join(t, "the worker", 0.1)
+    finally:
+        go.set()
+    ready_clock.join(t, "the worker")
