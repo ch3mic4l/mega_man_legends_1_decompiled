@@ -37,6 +37,7 @@ static void probe_pass(int pass) {
     }
     if (pass == 1) {
         static PcUserConfig defaults;
+        if (!first) strcpy(defaults.keyboard[12], "A"); /* Triangle displaces Left in 2.0 */
         pc_bindings_start(&defaults, "probe");
         SDL_Event focus = {0};
         focus.type = SDL_EVENT_WINDOW_FOCUS_GAINED;
@@ -73,6 +74,27 @@ static void probe_pass(int pass) {
             probe_click(SDL_BUTTON_LEFT, 1);
             clicks[mode] = pc_pad_sdl_mask();
             probe_click(SDL_BUTTON_LEFT, 0);
+            if (!first) {
+                /* Sample without driving the scripted route. The fresh left click
+                 * tells whether play or the menu owns these events. */
+                SDL_Event key = {0};
+                key.type = SDL_EVENT_KEY_DOWN;
+                key.key.scancode = mode ? SDL_SCANCODE_E : SDL_SCANCODE_LEFT;
+                key.key.down = true;
+                pc_pad_sdl_handle_event(&key);
+                probe_click(SDL_BUTTON_RIGHT, 1);
+                unsigned got = pc_pad_sdl_mask();
+                unsigned want = mode == 2 && clicks[mode] == 32768 ? 0x400 : 0x80;
+                if (mode) want |= 0x300;
+                if (got != want) {
+                    fprintf(stderr, "pair pass %d mode %d got %04x expected %04x\n", pass, mode, got, want);
+                    abort();
+                }
+                probe_click(SDL_BUTTON_RIGHT, 0);
+                key.type = SDL_EVENT_KEY_UP;
+                key.key.down = false;
+                pc_pad_sdl_handle_event(&key);
+            }
         }
         Game_work[0x54] = layout;
         probe_scheme(0);

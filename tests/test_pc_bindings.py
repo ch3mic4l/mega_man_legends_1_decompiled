@@ -295,7 +295,13 @@ def test_a_label_from_the_raw_line_is_found(programs, tmp_path, files):
 
 @pytest.mark.parametrize("source,old,new,said", [
     ("src/pc/sdl/pad_sdl.c", "default_key(&map[i], modern_keys)", "map[i].fallback", "the page says"),
-    (MODEL, "if (paired(&table, row, column)) shown", "if (0) shown", "Right button gives"),
+    (MODEL, "    before = table;\n    table = *next;", "    before = table;\n    table = *next;\n    if (column == PC_BIND_GAMEPAD) table.cell[0][0] = (Cell){1, 0};", "lost last key"),
+    (MODEL, "if (paired(t, row, column)) row", "if (0) row", "paired mask"),
+    (MODEL, "if (reset || input == had) return 0;", "if (reset) return 0;", "pair asked: Already used"),
+    (MODEL, "row != edited && !is_ok(row)", "0 && !is_ok(row)", "cleared R2 indirectly"),
+    (MODEL, "direction(row, column) ? MOVED : CHOSEN", "CHOSEN", "key 8 got 0080 expected 0400"),
+    (MODEL, 'if (moved) name += 6;', 'if (moved) { name += 6; moved = 0; }', "key 8 got 0020 expected 0800"),
+    (MODEL, "if (direction(other, column) && had != PC_BIND_NONE)", "if (0)", "key 8 got 0020 expected 0800"),
     (MODEL, "    load();\n    pc_bind_let_go();", "    load();\n    config->keyboard_ok[0] = 0;\n    pc_bind_let_go();", "changed on return"),
 ])
 def test_broken_scheme(tmp_path, source, old, new, said):

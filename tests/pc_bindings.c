@@ -1015,12 +1015,111 @@ static void scheme_pass(const char *when) {
     frame();
 }
 
+/* A change can take a button's last input only by explicitly clearing that cell.
+ * Compare the displayed keyboard and mouse together, and the gamepad separately. */
+static void column_walk(uint32_t seed, int modern) {
+    static Shown old, now, reload;
+    int edits[3] = {0}, count = 0;
+
+    rng = seed;
+    select_scheme(modern);
+    CHECK(!pc_bindings_clear(row_named("r2"), PC_BIND_KEYBOARD), "clear R2 key");
+    for (int step = 1; count < 500 && step <= 5000 && !failures; step++) {
+        int row = (int)rnd(16);
+        PcBindColumn col = (PcBindColumn)rnd(3);
+        int input = col == PC_BIND_KEYBOARD ? SDL_SCANCODE_A + (int)rnd(26) :
+                    col == PC_BIND_MOUSE ? 1 + (int)rnd(5) : 1 + (int)rnd(15);
+        char label[32], when[80];
+
+        snprintf(when, sizeof(when), "walk %u step %d row %d col %d input %d", seed, step, row, col, input);
+        read_shown(&old);
+        pc_bindings_label(row, label, sizeof(label));
+        bind(label, col, input);
+        if (pc_bindings_pass() == PC_BINDINGS_CONFLICT) pc_bindings_answer(1);
+        read_shown(&now);
+        for (int i = 0; i < 16; i++) {
+            CHECK(!(old.page.text[i][0][0] || old.page.text[i][1][0]) || now.page.text[i][0][0] || now.page.text[i][1][0],
+                  "%s: lost last key or mouse on row %d", when, i);
+            CHECK(!old.page.text[i][2][0] || now.page.text[i][2][0], "%s: lost pad on row %d", when, i);
+        }
+        check_rules(&now.page, when);
+        pc_bindings_refresh();
+        frame();
+        read_shown(&reload);
+        CHECK(!memcmp(&now, &reload, sizeof(now)), "%s: changed on reload", when);
+        if (memcmp(&old, &now, sizeof(old))) {
+            edits[col]++;
+            count++;
+        }
+    }
+    CHECK(count == 500 && edits[0] && edits[1] && edits[2], "walk %u incomplete", seed);
+    printf("walk %u keyboard %d mouse %d gamepad %d\n", seed, edits[0], edits[1], edits[2]);
+}
+
+static void key_mask(SDL_Scancode key, u16 expected, int modern, int layout) {
+    pc_input_set_screen(PC_INPUT_PLAY);
+    pc_input_layout(layout);
+    push_key(key, 1, 0);
+    frame();
+    CHECK(mask == expected, "movement scheme %d layout %d key %d got %04x expected %04x", modern, layout, key, mask, expected);
+    push_key(key, 0, 0);
+    frame();
+    pc_input_set_screen(PC_INPUT_MENU);
+    pc_input_layout(layout);
+}
+
 static void schemes(void) {
     static const char *const rows[] = {"ok", "ok", "ok", "l3", "r3", "r1"};
     static const char *const keys[] = {"Space", "E", "F", "E", "E", "E"};
     static Shown before, after;
     static PcUserConfig original, saved;
     original = config;
+    select_scheme(1);
+    saved = config;
+    bind("r2", PC_BIND_MOUSE, SDL_BUTTON_RIGHT);
+    CHECK(pc_bindings_pass() == PC_BINDINGS_IDLE && !*pc_bindings_message() && !memcmp(&saved, &config, sizeof(saved)),
+          "pair asked: %s", pc_bindings_message());
+    pc_bindings_cancel();
+    CHECK(!pc_bindings_clear(row_named("r2"), PC_BIND_KEYBOARD), "clear R2");
+    bind("triangle", PC_BIND_MOUSE, SDL_BUTTON_RIGHT);
+    SAYS("Used by R2, which has no other. Change R2 first.");
+    pc_bindings_cancel();
+    bind("l2", PC_BIND_MOUSE, SDL_BUTTON_MIDDLE);
+    SAYS("Used by R2, which has no other. Change R2 first.");
+    CHECK(pc_bindings_clear(row_named("l2"), PC_BIND_MOUSE) != 0, "cleared R2 indirectly");
+    pc_bindings_refresh();
+    SHOWS("r2", PC_BIND_MOUSE, "Right button");
+    SHOWS("l2", PC_BIND_MOUSE, "Right button");
+    put(PC_BIND_MOUSE, SDL_BUTTON_RIGHT, 1);
+    frame();
+    CHECK(mask == (PC_PAD_L2 | PC_PAD_R2), "paired mask %04x", mask);
+    put(PC_BIND_MOUSE, SDL_BUTTON_RIGHT, 0);
+    frame();
+    for (int modern = 0; modern <= 1; modern++) {
+        config = original;
+        column_walk(7071 + modern, modern);
+        for (int layout = 1; layout <= 2; layout++) {
+            config = original;
+            strcpy(config.keyboard[12], "A");
+            select_scheme(modern);
+            key_mask(SDL_SCANCODE_A, PC_PAD_TRIANGLE, modern, layout);
+            key_mask(modern ? SDL_SCANCODE_E : SDL_SCANCODE_LEFT, modern && layout == 1 ? PC_PAD_L1 : PC_PAD_LEFT, modern, layout);
+            if (!modern) key_mask(SDL_SCANCODE_S, PC_PAD_SQUARE, modern, layout);
+            config = original;
+            select_scheme(modern);
+            bind("triangle", PC_BIND_KEYBOARD, modern ? SDL_SCANCODE_D : SDL_SCANCODE_RIGHT);
+            SAYS("Already used by Right.");
+            pc_bindings_answer(1);
+            pc_bindings_refresh();
+            frame();
+            key_mask(modern ? SDL_SCANCODE_E : SDL_SCANCODE_S, modern && layout == 1 ? PC_PAD_R1 : PC_PAD_RIGHT, modern, layout);
+            bind("right", PC_BIND_KEYBOARD, SDL_SCANCODE_K);
+            pc_bindings_refresh();
+            frame();
+            key_mask(SDL_SCANCODE_K, PC_PAD_RIGHT, modern, layout);
+            printf("movement scheme %d layout %d failures %d\n", modern, layout, failures);
+        }
+    }
     for (int i = 0; i < 6; i++) {
         config = original;
         strcpy(line_of(&config, row_named(rows[i]), PC_BIND_KEYBOARD), keys[i]);
