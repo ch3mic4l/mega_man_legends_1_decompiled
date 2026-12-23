@@ -642,6 +642,37 @@ static double change(const std::vector<uint8_t> &a, const std::vector<uint8_t> &
     return sum / (a.size() / 4 * 3);
 }
 
+// Pair i compares frames i and i+1. Keep the same first seven pairs
+// even in longer runs so the start-up figure is comparable too.
+struct Flicker
+{
+    double startup = 0, settled = 0;
+};
+
+static Flicker windows(const std::vector<double> &pairs, int frames)
+{
+    if (frames < 2 || pairs.size() != size_t(frames - 1))
+        die(1, "incomplete still pairs");
+    Flicker f;
+    const int first = frames < 8 ? frames - 1 : 7;
+    for (int i = 0; i < first; ++i)
+        f.startup += pairs[i];
+    f.startup /= first;
+    if (frames >= 16)
+        for (int i = frames - 9; i < frames - 1; ++i)
+            f.settled += pairs[i] / 8;
+    return f;
+}
+
+static void print_change(int frames, Flicker f)
+{
+    printf(" start-up %.4f", f.startup);
+    if (frames >= 16)
+        printf(" settled %.4f", f.settled);
+    else
+        printf(" no settled window");
+}
+
 static void controls()
 {
     if (display_byte(0.18f) != 118 || std::abs(decode(0.5) - 0.21404114) > 1e-7)
@@ -651,11 +682,19 @@ static void controls()
         die(1, "reference light mismatch");
     if (change({0,0,0,255, 1,2,3,0}, {0,0,0,0, 1,2,9,0}) != 1)
         die(1, "flicker mismatch");
+    // Distinct sentinels at both ends and immediately before the tail.
+    const auto shortRun = windows({9}, 2);
+    const auto a = windows({1,2,3,4,5,6,70, 8,9,10,11,12,13,14,15}, 16);
+    const auto b = windows({1,2,3,4,5,6,7,80, 1,2,3,4,5,6,7,8}, 17);
+    if (shortRun.startup != 9 || shortRun.settled != 0 ||
+        a.startup != 13 || a.settled != 11.5 || b.startup != 4 || b.settled != 4.5)
+        die(1, "still window mismatch");
 }
 
 struct RunResult
 {
-    double light = 0, bilinearLight = 0, flicker = 0;
+    double light = 0, bilinearLight = 0;
+    std::vector<double> pairs;
     double psnr = 0, bilinear = 0; // the last frame against its native picture
     double createMs = 0, firstMs = 0, laterMs = 0;
     uint64_t gpuBytes = 0;
@@ -827,7 +866,7 @@ static RunResult run(Gpu &g, uint64_t versionId, RunKind kind, int frames, int w
             if (kind == RUN_STATIC)
             {
                 if (frame)
-                    res.flicker += change(out, previous) / (frames - 1);
+                    res.pairs.push_back(change(out, previous));
                 previous = out;
             }
         }
@@ -874,13 +913,14 @@ static RunResult run(Gpu &g, uint64_t versionId, RunKind kind, int frames, int w
 struct Summary
 {
     int count = 0;
-    double mean = 0, worst = 121, delta = 0, peak = -1;
+    double mean = 0, worst = 121, startup = 0, delta = 0, peak = -1;
     const char *low = nullptr, *unstable = nullptr;
 
-    void add(const char *picture, double score, double flicker)
+    void add(const char *picture, double score, double flicker, double initial)
     {
         count++;
         mean += score / 4;
+        startup += initial / 4;
         delta += flicker / 4;
         if (score < worst)
         {
@@ -899,12 +939,12 @@ static void study(Gpu &g, uint64_t id, const char *version, int frames, int w, i
                   const std::string &choice, bool reverse)
 {
     Summary sample;
-    sample.add("a", 20, 4);
-    sample.add("b", 10, 1);
-    sample.add("c", 30, 2);
-    sample.add("d", 40, 3);
+    sample.add("a", 20, 4, 5);
+    sample.add("b", 10, 1, 6);
+    sample.add("c", 30, 2, 7);
+    sample.add("d", 40, 3, 8);
     if (sample.mean != 25 || sample.worst != 10 || std::strcmp(sample.low, "b") ||
-        sample.delta != 2.5 || sample.peak != 4 || std::strcmp(sample.unstable, "a"))
+        sample.startup != 6.5 || sample.delta != 2.5 || sample.peak != 4 || std::strcmp(sample.unstable, "a"))
         die(1, "summary mismatch");
     int runs = 0;
     for (RunKind kind : {RUN_MOVING, RUN_STATIC, RUN_CUT})
@@ -942,13 +982,15 @@ static void study(Gpu &g, uint64_t id, const char *version, int frames, int w, i
                 const auto &r = m == 1 ? linear : raw;
                 double encoded = m == 2 ? pair.bilinear : r.psnr;
                 double light = m == 2 ? pair.bilinearLight : r.light;
-                double delta = m == 2 ? 0 : r.flicker; // unjittered static bilinear is constant
-                scores[m][0].add(pictures[p], encoded, delta);
-                scores[m][1].add(pictures[p], light, delta);
+                Flicker f; // unjittered static bilinear is constant
+                if (kind == RUN_STATIC && m != 2)
+                    f = windows(r.pairs, frames);
+                scores[m][0].add(pictures[p], encoded, f.settled, f.startup);
+                scores[m][1].add(pictures[p], light, f.settled, f.startup);
                 printf("picture %s %s %d %s %s encoded %.4f light %.4f", version, kRunNames[kind],
                        frames, pictures[p], methods[m], encoded, light);
                 if (kind == RUN_STATIC)
-                    printf(" flicker %.4f", delta);
+                    printf(" flicker %.4f", f.settled, f.startup);
                 puts("");
             }
             if (fflush(stdout) || ferror(stdout))
@@ -965,7 +1007,11 @@ static void study(Gpu &g, uint64_t id, const char *version, int frames, int w, i
                 printf("summary %s %s %d %s %s mean %.4f worst %.4f %s", version, kRunNames[kind],
                        frames, methods[m], ref ? "light" : "encoded", s.mean, s.worst, s.low);
                 if (kind == RUN_STATIC)
-                    printf(" flicker %.4f peak %.4f %s", s.delta, s.peak, s.unstable);
+                {
+                    print_change(frames, {s.startup, s.delta});
+                    if (frames >= 16)
+                        printf(" peak %.4f %s", s.peak, s.unstable);
+                }
                 puts("");
             }
     }
