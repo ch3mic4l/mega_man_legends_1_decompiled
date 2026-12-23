@@ -24,7 +24,7 @@ SCREEN = "src/pc/features/options/options_screen.c"
 PAGE = "src/pc/features/options/bindings_page.c"
 FAULTS = {      # name: (file, the line as it is, the line with the fault, the words of the check that must fail)
     "held button leaks on closing": (SCREEN, "if (pc_options_menu_page() != page || pc_options_menu_sub() != sub) s.hidden = raw;",
-                                     "if (pc_options_menu_page() != page) s.hidden = raw;", "held as the page closed"),
+                                     "if (pc_options_menu_page() != page || (0 && pc_options_menu_sub() != sub)) s.hidden = raw;", "held as the page closed"),
     "save left out": (PAGE, "if (pc_bindings_save(err, sizeof(err)) != 0) fprintf", "if (0) fprintf", "not in the settings file"),
     "cursor starts on Yes": (PAGE, "page.yes = 0; /* the cursor starts on No */", "page.yes = 1;", "cursor of the question"),
     "buttons reach the game": (SCREEN, "s.hidden |= raw & (pc_options_menu_sub() ? 0xFFFF :", "s.hidden |= raw & (0 ? 0xFFFF :", "reached the game"),
@@ -32,21 +32,23 @@ FAULTS = {      # name: (file, the line as it is, the line with the fault, the w
 
 
 def build(folder, fault=None):
-    """The game with the player linked in (as test_pc_overlay.build_game), and for a fault with the changed copy of its file in place of the real one."""
+    """The game with the player linked in (as test_pc_overlay.build_game). For a fault the changed copy of its file is an object of the link's
+    own, named before the archives: it has every symbol of the real one, so the archive's copy is never taken (a fault that is not linked
+    leaves the checks green, and its test fails)."""
     folder.mkdir(parents=True, exist_ok=True)
     commands = subprocess.run(["ninja", "-f", "build/pc/build.ninja", "-t", "commands", "build/pc/pc_game"], cwd=ROOT, capture_output=True, text=True, timeout=60)
     assert commands.returncode == 0, commands.stderr
     lines = commands.stdout.splitlines()
-    swap = {}
+    extra = []
     if fault is not None:
         source, old, new, _ = FAULTS[fault]
         text = (ROOT / source).read_text()
         assert text.count(old) == 1, f"{source} has the line {old!r} {text.count(old)} times: the fault cannot be planted"
         (folder / Path(source).name).write_text(text.replace(old, new))
         cc = shlex.split(next(line for line in lines if source in shlex.split(line)))
-        real = cc[cc.index("-o") + 1]
         cc[cc.index(source)] = str(folder / Path(source).name)
-        cc[cc.index("-o") + 1] = swap[real] = str(folder / "fault.o")
+        cc[cc.index("-o") + 1] = str(folder / "fault.o")
+        extra = [str(folder / "fault.o")]
         cc[cc.index("-MF") + 1] = str(folder / "fault.d")
         overlay.build([*cc, f"-I{Path(source).parent}"])
     front = "build/pc/obj/src/pc/game/frontend.o"
@@ -60,11 +62,8 @@ def build(folder, fault=None):
     pkg = "$(PKG_CONFIG_PATH=build/pc/sdl3/install/lib/pkgconfig pkg-config --static --libs sdl3)"
     assert pkg in lines[-1]
     link = shlex.split(lines[-1].replace(pkg, overlay.sdl_libs()))
-    for real, mine in swap.items():
-        assert link.count(real) == 1, real
-        link[link.index(real)] = mine
     link[link.index("-o") + 1] = str(game)
-    link.insert(link.index(front), str(obj))
+    link[link.index(front):link.index(front)] = [str(obj), *extra]
     overlay.build([*link, *[f"-Wl,--wrap={w}" for w in WRAPS]])
     return game
 
@@ -166,11 +165,12 @@ def up(n):
     return "Up " * n
 
 
-# --- the scripts: the default keys are Z Cross, X Circle, A Square, S Triangle, Q L1, W R1, 1 L2, 2 R2, Return Start, Right Shift Select ---
+# --- the scripts. TEXT's last press of Square's key is never let go (its @8~A:140 ends with the key down): START lets it go.
+# The default keys are Z Cross, X Circle, A Square, S Triangle, Q L1, W R1, 1 L2, 2 R2, Return Start, Right Shift Select ---
 
 HELD_OPEN = "+Z .20 =open - .10 "       # the Cross that opens the page stays down: it must start no change
 TITLE = "title~Return .30 Down Down Z ?options .30 2 .20 Up .10 "
-START = f"{NEW_GAME}{PROMPT}{TEXT}play~Right,Z .20 =p0 +Up .12 =p1 - .10 menu~Return .20 Up Up Up .10 Z ?options .30 2 .20 Up .10 "
+START = f"{NEW_GAME}{PROMPT}{TEXT}+A .2 - .10 play~Right,Z .20 =p0 +Up .12 =p1 - .10 menu~Return .20 Up Up Up .10 Z ?options .30 2 .20 Up .10 "
 
 KEYS = (TITLE + HELD_OPEN + "*ini:start "
         + down(4) + "Z .10 =listen K .20 =key *ini:key "                # Cross (row 5): K
@@ -237,13 +237,16 @@ def check_keys(game, folder):
     return run
 
 
+FEWEST = 15     # random presses may leave the page by Back: a run shorter than this shows too little
+
+
 def check_random(game, folder, seed, opening=TITLE):
     """TWIN: with the page up the game's pad record is that of no input on every pass, whatever is pressed (the cue sounds are the page's own)."""
     run = played(game, folder / f"home{seed}", f"random {seed}", opening + HELD_OPEN + f"*rand:{seed}:600 =r")
     run.nothing_reached_the_game("open", "r")
     assert run.live.code == 0 and run.rand and run.rand[0][0] == seed, run.live.text[-600:]
     passes = run.rand[0][1]
-    assert passes >= 30 and int(run.at("r")["subn"]) >= passes, f"seed {seed}: the page was up for {passes} random passes only"
+    assert passes >= FEWEST and int(run.at("r")["subn"]) >= passes, f"seed {seed}: the page was up for {passes} random passes only"
     return passes
 
 

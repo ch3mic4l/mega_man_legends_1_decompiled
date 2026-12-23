@@ -112,7 +112,7 @@ def test_key_bindings_is_a_row_in_use_that_waits_for_its_page(programs):
     lines = run(programs, "r2", "up", "cross", "left", "right", "draw")
     assert set(states(lines)[1:]) == {("1", "controls.bindings", "-")} and not of(lines, "changed")       # [0]: the page turn, on its first row
     assert of(lines, "cue") == ["0 change", "0 move"]          # the page turn and the cursor, nothing after them
-    assert "Change the keys, mouse buttons and controller buttons." in [i.split(" ", 6)[6] for i in of(lines, "item")]
+    assert "Change the keys, mouse buttons and controller buttons." in " ".join(i.split(" ", 6)[6] for i in of(lines, "item"))     # on two lines
 
 
 def test_the_games_page_only_gets_its_place(programs):
