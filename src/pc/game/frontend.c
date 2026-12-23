@@ -1,5 +1,8 @@
 /* The window and the frame dumps of pc_game (frontend.h). */
 #include "frontend.h"
+#include "../features/aim/crosshair.h"
+#include "../features/skip/skip.h"
+#include "../features/input/input.h"
 #include "../features/fast_loading.h"
 #include "../features/timer_display.h"
 
@@ -462,9 +465,28 @@ static const PcOverlay *play_timer(void) {
     return timer;
 }
 
+/* The displayed page can be one pass behind the page being drawn. */
+static PcDisplayArea shown_area;
+
+static const PcOverlay *crosshair_layer(void) {
+    const PcDisplayArea *area = &shown_area;
+    PcOverlay *layer;
+
+    if (pc_options_screen_up() || pc_skip_state().show != PC_SKIP_HIDDEN || !pc_input_mouse_captured()) {
+        pc_crosshair_clear();
+        return NULL;
+    }
+    if (area->blank || area->depth24 || area->w != 320 || area->h != 240 ||
+        area->x != 0 || (area->y != 0 && area->y != 256)) return NULL;
+    layer = pc_overlay_layer_begin(PC_OVERLAY_LAYER_CROSSHAIR);
+    pc_crosshair_draw(layer, area->y / 256);
+    return layer;
+}
+
 static void start_overlay(const PcFrontend *f) {
     pc_overlay_layers_font(&(PcOverlayGameFont){gpu_soft_vram(), Moji_glyph_advances, Moji_colour_cluts, Moji_window_colours, Moji_window_gradients});
     pc_overlay_layer_set(PC_OVERLAY_LAYER_TIMER, play_timer);
+    pc_overlay_layer_set(PC_OVERLAY_LAYER_CROSSHAIR, crosshair_layer);
     if (f->o.overlay_test_card) pc_overlay_layer_set(PC_OVERLAY_LAYER_TEST_CARD, test_card);
 }
 
@@ -542,6 +564,7 @@ static void on_vblank(u32 vblank) {
         if (n != 0) {
             (void)pc_loading_draw(rgb, &w, &h, vblank);
         }
+        shown_area = area;
         pc_video_set_overlay(f->video, pc_overlay_compose());
         draw_begin = f->perf ? stamp(CLOCK_MONOTONIC) - begin : 0;
         if (n == 0 || pc_video_present(f->video, rgb, w, h, err, sizeof(err)) != 0) {

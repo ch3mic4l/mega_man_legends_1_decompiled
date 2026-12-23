@@ -1066,7 +1066,11 @@ between passes. `--aim-2.0` and `--run-shoot` are developer aliases for `--optio
 - **Crosshair:** `pc_aim_crosshair()` gives the rotation a shot fired now is launched with (his heading, the 2.0 pitch) and whether it is to be shown: the option is on, the mouse looked last and
   the game read the pad for him in the last pass. The heading is read from his record when the crosshair is asked for, not kept from hook 1: the mode step that follows the hook in the same pass
   turns him too (the lock-on turn of the aim stance, the quick turn), and a shot takes the heading of the moment it is spawned (`Player_start_hit_effect` copies +0x56 into the shot's +0x64,
-  `Projectile_init_homing` launches it with that yaw and `Camera_get_shot_pitch()`). Ask after the pass's update, as a draw does. Drawing it is the overlay layer's (m7-overlay20a): **not drawn yet**.
+  `Projectile_init_homing` launches it with that yaw and `Camera_get_shot_pitch()`). The PC presenter draws the mark when the mouse is captured.
+  The overlay keeps a projection per draw page and selects the displayed page at presentation. The white cross and black outline scale with picture height.
+  The mark uses the launch direction before spread and steering. Contact probes can damage objects, so the sight uses unobstructed range.
+  The buster and straight shots use their travel lifetime, the beam its full extension and ballistic shots their return to muzzle height (first step for downward shots).
+  Actions without a ranged shot keep the buster sight. The mark cannot predict a nearby obstruction, a bounce or a homing turn.
 - **Sensitivity and invert** are the input layer's (`[mouse]` and stick keys of the config file).
 - **Not measured at run time** (no play test was made): which way +0x108 tilts the aim camera (up is taken as positive, as the game's forward button raises it), the look of a turn that skips the
   turning animation, and turns during modes the game itself never turns in (a ladder, a hit reaction): the hook turns him on every pass that reads the pad.
