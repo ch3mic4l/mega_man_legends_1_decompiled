@@ -204,6 +204,7 @@
 #include "../features/glyphs.h"
 #include "../features/fast_loading.h"
 #include "../features/aim/aim.h"
+#include "../features/precise/lookup.h"
 #include "../features/options/option_table.h"
 #include "../features/options/options_screen.h"
 #include "../features/options/bindings.h"
@@ -732,6 +733,7 @@ static void on_feature_pass(const PcPassEvent *ev) {
     (void)ev;
     pc_fast_loading_pass(Game_work[0], Game_stage);
     pc_glyph_refresh();
+    pc_precise_pass(Game_stage);        /* 2.0, developers (--precise, --precise-trace): the stage its counts go to; off: nothing */
 }
 
 /* 2.0 aim (--aim-2.0; src/pc/features/aim/aim.h): its handlers, and the top of each pass, where the features take the pass's input */

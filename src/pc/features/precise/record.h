@@ -20,6 +20,9 @@ void pc_precise_begin_history(void);
 int pc_precise_lookup(const void *address, uint32_t screen, PcVertex *out);
 
 extern int pc_precise_enabled;
+/* Counts the clears: every pc_precise_clear, the lazy one of a new pass included. A reader that keeps copies of records
+ * (lookup.h's side table) begins a new frame of its own when this has moved. */
+extern unsigned pc_precise_clears;
 void pc_hook_precise_project(const int64_t view[3], int64_t scale, int32_t ir1, int32_t ir2,
                              const uint32_t ctrl[32], uint32_t screen, const int64_t input[3], int normal);
 void pc_hook_precise_write(unsigned reg);

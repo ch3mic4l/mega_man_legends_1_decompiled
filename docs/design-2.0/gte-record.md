@@ -215,6 +215,12 @@ but emitted polygons only under stages 0 and 1.
 | 29 | 8926264 | 15848418 | 24 28 2C 38 |
 | 30 | 3572842 | 3851602 | 2C |
 
+P2's lookup counted the same routes again in the regular build (MJS
+261222-125003-6e8863 at 5df4144e96): all 31 rows are equal to this table.
+`tools/pc/precise_check.py stages` parses this table, so keep its heading
+and its four columns. The classes per polygon, the side table and the
+share P5 should reach are in [precise-lookup.md](precise-lookup.md).
+
 ## Last writer at submission
 
 In a disposable build at 23adf9ac7e (MJS 261222-000006-fbaf3f), tag each

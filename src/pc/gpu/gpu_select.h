@@ -136,6 +136,55 @@ typedef struct {
 
 void gpu_select_stats(GpuSelectStats *out);
 
+/* ---- the packet's address (docs/design-2.0/precise-lookup.md; renderer-plan.md, row P2) ------------------------------------
+ *
+ * The ordering-table walker hands its sink the words of a packet where they lie in the arena (gpu_classic.h): that host address is
+ * the key the exact corners are recorded under (src/pc/features/precise/record.h), and it is known only here, before any renderer
+ * copies the words. A watcher is told every polygon (GP0 20h..3Fh) on its way to a renderer, in every mode, once, in input order:
+ *   source  where words[0] was read from in the packet (word i of the polygon at source + i; a packet may hold several commands),
+ *           or NULL: the command did not come through an ordering table (a GP0 word a library call wrote straight, such as
+ *           PutDrawEnv's clear; a test card). Uploads (their data comes by DMA or by port writes, never as a polygon), fills,
+ *           copies, lines and rectangles are not told at all.
+ *   record  four words the watcher may fill, one per corner (0: nothing). The switch puts them into the polygon's entry of the
+ *           kept frame list (FrameListEntry.record) when the lists are kept and the entry was; otherwise they go nowhere yet (the
+ *           drawing task, plan row P3, takes them at the same place).
+ * The watcher must not write through either pointer: the words are the game's. The software GPU never sees the address. A frame
+ * list drawn again is not told (its polygons were, when they came). NULL (the default): nobody is told, and in GPU_SELECT_SOFT the
+ * walker's sink is the software GPU's own again; with a watcher it is this file's, which tells the watcher and then calls the
+ * software GPU's with the same words. */
+typedef void (*GpuSelectPolygonFn)(void *user, const u32 *source, const u32 *words, u32 count, u32 record[4]);
+void gpu_select_watch_polygons(GpuSelectPolygonFn fn, void *user);
+
+/* ---- the frame lists (vk/framelist.h; docs/design-2.0/renderer-plan.md, row V10) ------------------------------------------------
+ *
+ * `on`: from here on the switch keeps what the Vulkan renderer is given as the two frame lists of vk/framelist.h, in
+ * GPU_SELECT_VULKAN and GPU_SELECT_SHADOW (in GPU_SELECT_SOFT nothing is kept: the lists are FRAMELIST_NONE). A list begins again,
+ * partial, at every change of mode, at gpu_select_reset and at this call; after a failure of the Vulkan GPU both are gone. Off (the
+ * default): nothing is kept and no function of framelist.c is called. Neither changes what is drawn or what the game reads.
+ * `check_every` (developers; 0: never): every check_every-th list that began at a flip is drawn again when its flip comes, onto the
+ * VRAM as it was when the list began, and the result is compared with the VRAM the direct run left
+ * (gpu_select_framelist_check); two whole-VRAM reads per checked list. */
+void gpu_select_framelist(int on, u32 check_every);
+int gpu_select_framelist_on(void);
+
+/* Draws list `which` (0 current, 1 previous) again onto `begin` (a whole VRAM, as gpu_select_vram gave it when the list began)
+ * and compares all 1024 x 512 pixels with `end`. The receiver is the renderer whose VRAM gpu_select_vram shows: the software GPU in
+ * GPU_SELECT_SHADOW, the Vulkan GPU in GPU_SELECT_VULKAN (through the switch's own decoder, copies and uploads included). The
+ * VRAM, the GPU's state, the switch's counters and the lists are afterwards as before the call. Returns 0 equal, 1 different (the
+ * first differing pixel in *bad_x, *bad_y; either may be NULL), -1 not done: GPU_SELECT_SOFT, a list that is FRAMELIST_NONE or not
+ * replayable, or a failure of the Vulkan GPU. */
+int gpu_select_framelist_check(u32 which, const u16 *begin, const u16 *end, u32 *bad_x, u32 *bad_y);
+
+/* the checks at the flips since the program started */
+typedef struct {
+    u32 checked;            /* lists drawn again and compared */
+    u32 differing;          /* of those: not equal to the direct run */
+    u32 not_replayable;     /* lists due for a check that were over the ceiling: not checked */
+    u32 unsure;             /* checks that could not be finished (a failure of the Vulkan GPU): no verdict */
+} GpuSelectListCheck;
+
+void gpu_select_framelist_checks(GpuSelectListCheck *out);
+
 /* Prints the totals: the three kinds with their counts and, in shadow mode, one row per GP0 code and kind (commands, calls
  * compared, pixels the software GPU changed, pixels differing, permille, largest 5-bit step, far pixels, pixels not judged), for
  * each of the three kinds whether it was judged, seen but never in a compared call, or `not seen` (neither is a verdict), and one
