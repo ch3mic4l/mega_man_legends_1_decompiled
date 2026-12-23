@@ -4532,7 +4532,7 @@ void Model_draw_billboard(u8 *rec, s32 flags) {
         }
         size = PS1_SLLV((u32)PS1_GET_BYTES_HALF(rec + 0x10), *(u8 *)SPAD(0x74)); /* PS1-layout */
     }
-    PC_HOOK(key_model, 6, rec, 0, 0, PS1_GET_BYTE_QUAD_WORD(rec[0], rec[1], rec[2], rec[3]) /* PS1-layout */, view, rec + 8); /* PS1-layout */
+    PC_HOOK(key_model, 6, rec, 0, 0, PS1_GET_BYTE_QUAD_WORD(rec[0] /* PS1-layout */, rec[1] /* PS1-layout */, rec[2] /* PS1-layout */, rec[3] /* PS1-layout */), view, rec + 8); /* PS1-layout */
     identity[0] = 0x1000;
     identity[1] = 0;
     identity[2] = 0x1000;
