@@ -275,8 +275,14 @@ def unseen(name, scene, runs):
     return out
 
 
-def ending_verdict(how, run, rows):
-    """'' when the skip had begun, was made to end that way, and left the flag off with the picture back."""
+def against_drawn(rows, drawn):
+    why = same_passes(rows, drawn, {'flag': FLAG, 'memory': RAM, 'VRAM': VRAM, 'the window': SHOWN})
+    return f'against all drawn: {why}' if why else ''
+
+
+def ending_verdict(how, run, rows, drawn):
+    """'' when the skip had begun, was made to end that way, and left the flag off with the picture back, and every pass is as in `drawn`: the trace
+    of the same run with everything drawn."""
     if isinstance(run, str):
         return run
     if len(run['forced']) != 1 or not run['forced'][0].startswith(how + ' ') or not run['forced'][0].endswith('flag 1'):
@@ -293,11 +299,15 @@ def ending_verdict(how, run, rows):
             return 'nothing was hidden after the failure'
         if run['INFO']['flag'] != '0' or later[-1][FLAG] != '0':
             return 'the flag stayed on'
-        return '' if any(row[SHOWN] != '0' * 16 and row[BLACK] == '0' for row in later[hidden[-1] + 1:]) else 'no picture came back'
+        if not any(row[SHOWN] != '0' * 16 and row[BLACK] == '0' for row in later[hidden[-1] + 1:]):
+            return 'no picture came back'
+        return against_drawn(rows, drawn)
     on = [row[PASS] for row in later[2:] if row[FLAG] == '1']
     if not later or on or run['INFO']['flag'] != '0':
         return f'the flag was on in pass {on[0] if on else "?"}, {len(on)} passes after the ending'
-    return '' if any(row[SHOWN] != '0' * 16 and row[BLACK] == '0' for row in later) else 'no picture came back'
+    if not any(row[SHOWN] != '0' * 16 and row[BLACK] == '0' for row in later):
+        return 'no picture came back'
+    return against_drawn(rows, drawn)
 
 
 def judge(watched, skipped, let_go=False):
@@ -395,16 +405,18 @@ def main(argv=None):
 
     if a.endings:
         def ending(item):
-            (name, scene), renderer, how = item
-            return windowed(entries[name], commands[name], options, work, scene, renderer, how, SKIP_ENDING=how, SKIP_TRACE='1')
+            (name, scene), renderer, how, draw = item
+            return windowed(entries[name], commands[name], options, work, scene, renderer, how + '-drawn' * draw, SKIP_ENDING=how, SKIP_TRACE='1',
+                            **({'SKIP_DRAW': '1'} if draw else {}))
         todo = [(s, r, how) for s in scenes for r in ('original', 'vulkan') for how in ENDINGS if (r, how) != ('original', 'fail') and how != 'support']
         todo += [(SUPPORT_SCENE, r, 'support') for r in ('original', 'vulkan')]
         bad = 0
         with ThreadPoolExecutor(max_workers=max(1, a.jobs)) as pool:
-            for ((name, scene), renderer, how), (run, rows) in zip(todo, pool.map(ending, todo)):
-                why = ending_verdict(how, run, rows)
+            runs = pool.map(ending, [(*item, draw) for item in todo for draw in (0, 1)])
+            for ((name, scene), renderer, how), (run, rows), (_, drawn) in zip(todo, runs, runs):
+                why = ending_verdict(how, run, rows, drawn)
                 bad += why != ''
-                print(f'skip_compare: {"FINDING" if why else "PASS"} {scene} ({name}) {renderer} ending {how}: {why or "the flag is off, the picture is back"}'
+                print(f'skip_compare: {"FINDING" if why else "PASS"} {scene} ({name}) {renderer} ending {how}: {why or "quit with it on" * (how == "quit") or f"the flag is off, the picture is back, {len(rows)} passes as with all drawn"}'
                       f' {run if isinstance(run, str) else run.get("forced")}', flush=True)
         return 1 if bad else 0
 

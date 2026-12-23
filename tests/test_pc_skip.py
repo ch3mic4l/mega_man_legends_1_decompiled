@@ -390,8 +390,14 @@ def test_a_skip_that_shows_or_reads_or_stays_on_is_a_finding(run, trace, told):
     ("fail", FAILED, rows(r5={4: "1"}), "stayed on"), ("fail", FAILED, rows(r3={8: "1"}, r4={8: "1"}, r5={8: "1"}), "no picture came back"),
 ], ids=["stays on", "no trace", "stays black", "another ending", "not hidden", "no run", "no failure", "shown after the failure", "on at the end", "on in the last pass", "black for good"])
 def test_an_ending_that_leaves_the_flag_on_is_a_finding(how, run, trace, told):
-    assert skip_compare.ending_verdict("over", info(), rows(hidden=1)) == "" and skip_compare.ending_verdict("fail", FAILED, rows()) == ""
-    assert told in skip_compare.ending_verdict(how, run, trace)
+    assert skip_compare.ending_verdict("over", info(), rows(hidden=1), rows(hidden=1)) == "" and skip_compare.ending_verdict("fail", FAILED, rows(), rows()) == ""
+    assert told in skip_compare.ending_verdict(how, run, trace, trace)
+
+
+@pytest.mark.parametrize("how, run, hidden", [("over", info(), 1), ("fail", FAILED, 3)])
+def test_a_picture_after_an_ending_that_lacks_something_is_a_finding(how, run, hidden):
+    for other in (rows(hidden=hidden, r5={7: "f" * 16}), rows(hidden=hidden, r5={6: "f" * 16}), rows(5, hidden=hidden), None):
+        assert "against all drawn" in skip_compare.ending_verdict(how, run, rows(hidden=hidden), other)
 
 
 def test_a_run_on_another_renderer_is_a_finding():
