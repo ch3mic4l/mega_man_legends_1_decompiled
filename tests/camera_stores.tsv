@@ -75,10 +75,10 @@ main/camera.c:733	cam->heading = cam->goal	blend endpoint
 main/camera.c:735	cam->home.w[0] = cam->target.w[0]	blend endpoint
 main/camera.c:736	cam->home.w[2] = cam->target.w[2]	blend endpoint
 main/camera.c:743	cam->heading = D_800B5206[0] + 0x800	place first aim bit 37 then track
-main/camera.c:745	CAM_FOLLOW_PLAYER() home[0]	place first follow bit 36 then track position
-main/camera.c:745	CAM_FOLLOW_PLAYER() home[1]	place first follow bit 36 then track position
-main/camera.c:745	CAM_FOLLOW_PLAYER() home[2]	place first follow bit 36 then track position
-main/camera.c:747	cam->heading = D_800B5206[0] + 0x800	place first follow bit 36 then track position
+main/camera.c:745	CAM_FOLLOW_PLAYER() home[0]	place first follow bit 36 or resumed position bit 44 then track
+main/camera.c:745	CAM_FOLLOW_PLAYER() home[1]	place first follow bit 36 or resumed position bit 44 then track
+main/camera.c:745	CAM_FOLLOW_PLAYER() home[2]	place first follow bit 36 or resumed position bit 44 then track
+main/camera.c:747	cam->heading = D_800B5206[0] + 0x800	place first follow bit 36
 main/camera.c:771	cam->heading = Camera_yaw_limit(D_800B5206[0] + 0x800, Camera_turn_rate, 0x200)	limited each follow with distance clamps
 main/camera.c:777	Camera_follow_distance += 0xA	limited each follow with distance clamps
 main/camera.c:779	Camera_follow_distance -= 0xA	limited each follow with distance clamps
@@ -90,14 +90,14 @@ main/camera.c:809	CAM_FOLLOW_TARGET() home[0]	place first target bit 39 then tra
 main/camera.c:809	CAM_FOLLOW_TARGET() home[1]	place first target bit 39 then track
 main/camera.c:809	CAM_FOLLOW_TARGET() home[2]	place first target bit 39 then track
 main/camera.c:810	cam->heading = CAM_TARGET()->rot.y + 0x800	place first target bit 39 then track
-main/camera.c:819	CAM_FOLLOW_TARGET() home[0]	track same target retaining heading
-main/camera.c:819	CAM_FOLLOW_TARGET() home[1]	track same target retaining heading
-main/camera.c:819	CAM_FOLLOW_TARGET() home[2]	track same target retaining heading
+main/camera.c:819	CAM_FOLLOW_TARGET() home[0]	place on target change bit 45 then track retaining heading
+main/camera.c:819	CAM_FOLLOW_TARGET() home[1]	place on target change bit 45 then track retaining heading
+main/camera.c:819	CAM_FOLLOW_TARGET() home[2]	place on target change bit 45 then track retaining heading
 main/camera.c:840	cam->heading = goal	limited each snap turn to goal
 main/camera.c:844	cam->heading += step	limited each snap turn to goal
-main/camera.c:846	CAM_FOLLOW_PLAYER() home[0]	limited each snap turn to goal
-main/camera.c:846	CAM_FOLLOW_PLAYER() home[1]	limited each snap turn to goal
-main/camera.c:846	CAM_FOLLOW_PLAYER() home[2]	limited each snap turn to goal
+main/camera.c:846	CAM_FOLLOW_PLAYER() home[0]	place on player reentry bit 44 then limited snap turn
+main/camera.c:846	CAM_FOLLOW_PLAYER() home[1]	place on player reentry bit 44 then limited snap turn
+main/camera.c:846	CAM_FOLLOW_PLAYER() home[2]	place on player reentry bit 44 then limited snap turn
 main/camera.c:855	CAM_FOLLOW_PLAYER() home[0]	place first default bit 40 then track
 main/camera.c:855	CAM_FOLLOW_PLAYER() home[1]	place first default bit 40 then track
 main/camera.c:855	CAM_FOLLOW_PLAYER() home[2]	place first default bit 40 then track

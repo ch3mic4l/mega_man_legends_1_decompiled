@@ -65,6 +65,8 @@ def insert(lines, line, prefix, code):
     lines[line-1] += code + "\n"
 
 
+POSITION = {44: (745, 846), 45: (819,)}
+
 def instrument_camera(lines):
     insert(lines, 683, "Camera_run_queued_command();", """
     n7_previous = n7_path;
@@ -73,6 +75,16 @@ def instrument_camera(lines):
     n7_x = Player_work_pos[0];
     n7_y = D_800B51C6[0];
     n7_z = D_800B51C8[0];""")
+    # Distinguish a scripted orbit from a look-at, especially near zero radius.
+    insert(lines, 684, "if (Camera_work.f04 != 1)", "        n7_path = 2;")
+    insert(lines, 492, "yaw = ratan2(", "    n7_path = dist <= 2 ? 8 : 9;")
+    for line in POSITION[44]:
+        condition = "Camera_follow_frames != 1" if line == 745 else "1"
+        insert(lines, line, "CAM_FOLLOW_PLAYER();",
+               "    if (n7_previous != 5 && n7_previous != 36 && n7_previous != 7 && n7_previous != 40 &&"
+               f" ({condition})) n7_events |= 1ull << 44;")
+    insert(lines, 819, "CAM_FOLLOW_TARGET();",
+           "    if (n7_previous != 39 && n7_previous != 6) n7_events |= 1ull << 45;")
     for bit, anchors in ENTRIES.items():
         for line in anchors:
             prefix = ("PS1_RAM_REF(s32, Camera_yaw[0]) =" if bit == 38 else
@@ -81,7 +93,7 @@ def instrument_camera(lines):
             guard = "" if bit == 36 else f"if (n7_previous != {bit}) "
             insert(lines, line, prefix, f"    n7_path = {bit}; {guard}n7_events |= 1ull << {bit};")
     for line, token, path in [
-            (685, "Camera_build_eye();", 2), (721, "cam->heading = (cam->yaw", 3),
+            (721, "cam->heading = (cam->yaw", 3),
             (733, "cam->heading = cam->goal;", 4), (771, "cam->heading = Camera_yaw_limit", 5),
             (819, "CAM_FOLLOW_TARGET();", 6), (846, "CAM_FOLLOW_PLAYER();", 7)]:
         insert(lines, line, token, f"    n7_path = {path};")
@@ -159,8 +171,8 @@ def trace(text, end):
             raise ValueError("malformed camera row")
         frame, stage, area, scene, views, x, y, z, yaw, pitch, mode, path, px, py, pz, mask, look = map(int, fields)
         if (frame != len(rows)+1 or not 0 <= stage <= 255 or not 0 <= area <= 255 or
-                scene not in (0, 1) or not 0 <= views <= 0xffffffff or not 0 <= mask < 1 << 44
-                or not 0 <= mode <= 255 or path not in (*range(8), *ENTRIES)
+                scene not in (0, 1) or not 0 <= views <= 0xffffffff or not 0 <= mask < 1 << 46
+                or not 0 <= mode <= 255 or path not in (*range(10), *ENTRIES)
                 or any(not -32768 <= v <= 32767 for v in (px, py, pz))
                 or any(not -32768 <= v <= 32767 for v in (yaw, pitch, look))
                 or any(not -2**31 <= v < 2**31 for v in (x, y, z))):
@@ -193,7 +205,7 @@ def ledger(runs, overlap, stream):
                 continue
             stage, area, scene, _, _, _, _, mask, _, _ = rows[frame-1]
             sites = [f"{path}:{line}" for i, (path, line, _) in PLACEMENTS.items() if mask & (1 << i)]
-            sites.extend(f"{CAMERA}:{'/'.join(map(str, anchors))}" for i, anchors in ENTRIES.items()
+            sites.extend(f"{CAMERA}:{'/'.join(map(str, anchors))}" for i, anchors in (ENTRIES | POSITION).items()
                          if mask & (1 << i))
             why = ["area/stage"] if reason == "map" else []
             why.extend(sites)
@@ -248,7 +260,7 @@ def report(runs):
     for name in ("mouse", "quick", "opening"):
         print(name, "pairs", Counter("cut" if reason else "smooth" for _, reason, _ in pairs(runs[name])))
     for eye, angle in [(1024, 96), (512, 96), (256, 96), (128, 96), (128, 128), (64, 64), (0, 0)]:
-        for hooks in (0, (1 << 44)-1):
+        for hooks in (0, (1 << 46)-1):
             errors = Counter()
             for name, rows in runs.items():
                 for frame, fault in decisions(rows, eye, angle, hooks):

@@ -10,7 +10,7 @@ NEXT = "N7 2 3 0 1 1 -2 6 3 1 -1 1 5 0 0 0 0 -2000"
 def test_labels_are_independent_of_speed():
     assert list(pairs(trace(ROW+"\n"+NEXT, 2))) == [(2, "", (25, 2, 1))]
     for mask in (1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192,
-                 16384, 32768, 65536, 131072, 262144, 524288, 1048576, 2097152, *(1 << i for i in range(22, 44)), 3):
+                 16384, 32768, 65536, 131072, 262144, 524288, 1048576, 2097152, *(1 << i for i in range(22, 46)), 3):
         placed = ROW.replace("N7 1", "N7 2")[:-3]+f"{mask} 0"
         assert list(pairs(trace(ROW+"\n"+placed, 2))) == [(2, str(mask), (0, 0, 0))]
     for change in ("2 4 0", "2 3 1"):
@@ -21,7 +21,7 @@ def test_labels_are_independent_of_speed():
 
 
 @pytest.mark.parametrize("index,value", list(enumerate(
-    ["N7x", "2", "256", "-1", "2", "-1", "2147483648", "-2147483649", "1.0", "32768", "-32769", "256", "8", "32768", "-32769", "32768", "17592186044416", "32768"])))
+    ["N7x", "2", "256", "-1", "2", "-1", "2147483648", "-2147483649", "1.0", "32768", "-32769", "256", "10", "32768", "-32769", "32768", "70368744177664", "32768"])))
 def test_corrupt_field(index, value):
     fields = ROW.split()
     fields[index] = value
@@ -422,3 +422,21 @@ def test_extra_site(bit, line):
     pair = trace(ROW+"\n"+ROW.replace("N7 1", "N7 2")[:-3]+f"{1 << bit} 0", 2)
     assert not list(decisions(pair, 1024, 96, 1 << bit))
     assert list(decisions(pair, 1024, 96, 0)) == [(2, "miss")]
+
+
+@pytest.mark.parametrize("line,token", [(745, "1ull << 44"), (846, "1ull << 44"),
+                                       (819, "1ull << 45"), (492, "dist <= 2 ? 8 : 9")])
+def test_position_and_radius(line, token):
+    from pathlib import Path
+    from tools.pc.interp_census import instrument_camera
+
+    lines = Path("src/main/camera.c").read_text().splitlines(True)
+    broken = lines.copy()
+    broken[line-1] = ""
+    with pytest.raises(ValueError) as fault:
+        instrument_camera(broken)
+    print(fault.value)
+    instrument_camera(lines)
+    assert token in lines[line]
+    for path in (8, 9):
+        assert trace(ROW.replace(" 1 5 ", f" 3 {path} "), 1)[0][8][:2] == (3, path)
