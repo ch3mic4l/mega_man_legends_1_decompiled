@@ -131,7 +131,8 @@ MUTANTS = {
     "first-pass-is-the-last": ("            if (r->count++ == 0) {\n                r->first_pass = pass;", "            r->first_pass = pass;\n            if (r->count++ == 0) {"),
     "fill-not-counted": ("        return 1u << CC_FILL;", "        return 0;"),
     # m7-shadowscope20a: the kind button-cell (each near miss of the driver's last pass is one of these)
-    "button-cell-on-every-page": ("    if ((env[0] & 0x1Fu) != 0x1Fu) {", "    if (0) {"),
+    # never true, and the parameter stays in use (the copy must compile under -Werror)
+    "button-cell-on-every-page": ("    if ((env[0] & 0x1Fu) != 0x1Fu) {", "    if ((env[0] & 0x1Fu) > 0x1Fu) {"),
     "button-cell-page-without-its-row": ("    if ((env[0] & 0x1Fu) != 0x1Fu) {", "    if ((env[0] & 0x0Fu) != 0x0Fu) {"),
     "button-cell-ninth-cell": ("u < 96u && v < 60u", "u < 108u && v < 60u"),
     "button-cell-row-five": ("u < 96u && v < 60u", "u < 96u && v < 72u"),
@@ -277,7 +278,7 @@ GAP_CASES = {
         (d / "a.classcensus.txt").read_text().replace("# end rows=19\n", "")), "no `# end` line"),
     "empty": (lambda d: (d / "a.classcensus.txt").write_text(""), "no `# classcensus` head line"),
     "another format": (lambda d: edit(d / "a.classcensus.txt", "# classcensus 1 ", "# classcensus 2 "), "format '2'"),
-    "a row less": (lambda d: edit(d / "a.classcensus.txt", "read 1 106 106 4 C0\n", ""), "17 rows"),
+    "a row less": (lambda d: edit(d / "a.classcensus.txt", "read 1 106 106 4 C0\n", ""), "18 rows"),
     "kinds in another order": (lambda d: edit(d / "a.classcensus.txt", "copy 2 106 107 4 80\nread 1 106 106 4 C0\n",
                                               "read 1 106 106 4 C0\ncopy 2 106 107 4 80\n"), "kind 'read' where the list has 'copy'"),
     "an unknown kind": (lambda d: edit(d / "a.classcensus.txt", "\nfill 1 ", "\nfills 1 "), "kind 'fills' where the list has 'fill'"),
