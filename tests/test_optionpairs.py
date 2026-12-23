@@ -509,7 +509,7 @@ if mode == "settings":
     (config / "config-2.0.ini").write_text("[options]" + chr(10) + "g.a=off" + chr(10))
 if mode == "settings broken":
     (config / "config-2.0.ini").write_text("g.a")
-if mode == "sanitizer":
+if mode in ("sanitizer", "late sanitizer"):
     print("x.c:1:2: runtime error: shift")
 if mode != "press":
     print("pc_game: press 1 cd:0+1 START down at pass=1")
@@ -517,7 +517,7 @@ if mode != "no sound":
     print("pc_game: audio: 100 frames over 9 ticks from tick 1 (2 vblanks); device 0 frames, " + ("3" if mode == "dropped" else "0") + " dropped; x cd_dropped 4")
 if mode != "early":
     print("pc_game: frames 5 reached")
-sys.exit(3 if mode == "exit" else 0)
+sys.exit(3 if mode in ("exit", "exit row") else 0)
 """
 
 
@@ -618,17 +618,15 @@ def test_the_command_stops_when_the_program_or_an_entry_is_not_known(tmp_path, m
     assert op.main(["--list", "--disc", str(tmp_path / "disc"), "--checks", str(tmp_path / "checks.yaml")]) == ends, capsys.readouterr()
 
 
-@pytest.mark.parametrize("mode,only,ends,says", [
-    ("", None, 0, "optionpairs: PASS: 2 rows over 1 routes, 0 failed"), ("touches", None, 1, "FAIL g.a=on | draws only"),
-    ("unsteady", None, 1, "FAIL the defaults run twice are not the same: r: pass 1: ram"), ("exit", None, 2, "making the card"),
-    ("early", None, 1, "last pass was not reached"), ("", "g.a=maybe", 2, "is no value of an option"), ("", "g.x=on", 2, "is no value of an option")])
-def test_the_command_from_end_to_end(tmp_path, monkeypatch, capsys, mode, only, ends, says):
+def command(tmp_path, monkeypatch, capsys, mode, more, mark="pass=1", files=1):
+    """(exit status, what it said) of the command with the stand-in."""
     (tmp_path / "build/pc").mkdir(parents=True)
-    for name in ("build/pc/pc_game", "disc"):
+    (tmp_path / "build/pc-san").mkdir()
+    for name in ("build/pc/pc_game", "build/pc-san/pc_game", "disc"):
         (tmp_path / name).write_text("")
     (tmp_path / "p.press").write_text("cd:1+1 START\n")
     (tmp_path / "r.yaml").write_text("version: 1\ncard: {press: p.press, saves: '', files: 2}\nwaits: {pass: x}\n"
-                                     "routes: {r: {press: p.press, frames: 5, marks: ['cd:0+0 pass=1'], card_files: 1}}")
+                                     f"routes: {{r: {{press: p.press, frames: 5, marks: ['cd:0+0 {mark}'], card_files: {files}}}}}")
     (tmp_path / "checks.yaml").write_text("version: 1\noptions: {g.a: {kind: draws only, why: x}}\n")
     (tmp_path / "table.c").write_text('    [PC_OPT_A] = {.key = "g.a"},\n};\n')
     load = op.load_routes
@@ -637,10 +635,44 @@ def test_the_command_from_end_to_end(tmp_path, monkeypatch, capsys, mode, only, 
     monkeypatch.setattr(op, "OPTION_TABLE", tmp_path / "table.c")
     program = stand_in(tmp_path, mode)
     monkeypatch.setattr(op, "link", lambda build, out, mutant: program)
-    args = ["--disc", str(tmp_path / "disc"), "--checks", str(tmp_path / "checks.yaml"), "--jobs", "2", *(["--only", only] if only else [])]
-    code = op.main(args)
-    said = capsys.readouterr()
+    args = ["--disc", str(tmp_path / "disc"), "--checks", str(tmp_path / "checks.yaml"), "--jobs", "2", *more]
+    return op.main(args), capsys.readouterr()
+
+
+@pytest.mark.parametrize("mode,only,ends,says", [
+    ("", None, 0, "optionpairs: PASS: 2 rows over 1 routes, 0 failed"), ("touches", None, 1, "FAIL g.a=on | draws only"),
+    ("unsteady", None, 1, "FAIL the defaults run twice are not the same: r: pass 1: ram"), ("exit", None, 2, "making the card"),
+    ("early", None, 1, "last pass was not reached"), ("", "g.a=maybe", 2, "is no value of an option"), ("", "g.x=on", 2, "is no value of an option")])
+def test_the_command_from_end_to_end(tmp_path, monkeypatch, capsys, mode, only, ends, says):
+    code, said = command(tmp_path, monkeypatch, capsys, mode, ["--only", only] if only else [])
     assert code == ends and says in said.out + said.err, said
+
+
+def test_each_run_says_that_it_ended(tmp_path, monkeypatch, capsys):
+    """A job that is stopped has no line of a row yet: these say how far it came."""
+    out = command(tmp_path, monkeypatch, capsys, "early", [])[1].out
+    ran = [re.sub(r"\d+ s", "N s", line) for line in out.splitlines() if line.startswith("optionpairs: ran ")]
+    assert sorted(ran) == sorted(f"optionpairs: ran {r} | N s | the route's last pass was not reached" for r in ("r | the defaults", "r again | the defaults", "r | g.a=on"))
+
+
+@pytest.mark.parametrize("mode,more,ends,says", [
+    ("", {}, 0, "optionpairs: PASS (runs only): 1 rows over 1 routes, 0 failed"), ("late sanitizer", {}, 1, "r: sanitizer: runtime error"),
+    ("exit row", {}, 1, "r: exit status 3"), ("no field", {}, 1, "r: GAP: the record"), ("press", {}, 1, "never went down"),
+    ("", {"mark": "pass=2"}, 1, "the route is there for pass=2"), ("", {"files": 2}, 1, "1 saves on the card, not 2")])
+def test_a_row_that_is_only_run_is_judged_by_its_own_runs(tmp_path, monkeypatch, capsys, mode, more, ends, says):
+    code, said = command(tmp_path, monkeypatch, capsys, mode, ["--sanitize", "--runs-only", "--only", "g.a=on"], **more)
+    assert code == ends and says in said.out, said
+    assert said.out.count("optionpairs: ran ") == 1 and "not covered: what an option changes: --runs-only" in said.out
+
+
+def test_only_the_sanitizer_runs_without_a_comparison(tmp_path, monkeypatch, capsys):
+    """`touches` draws only and changes the memory: seen by the comparison, not by --runs-only, which therefore is no way to run the pairs."""
+    code, said = command(tmp_path, monkeypatch, capsys, "touches", ["--runs-only"])
+    assert code == 2 and "--runs-only: only with --sanitize" in said.err
+
+
+def test_a_run_without_a_record_is_a_gap_when_it_is_only_run():
+    assert op.judge_alone(Runs(none={"found": [], "passes": None}), CHECKS, {}, ["r"]) == [("r", "GAP: the run has no record")]
 
 
 @pytest.mark.parametrize("command", ["gcc a.o -o x", "gcc $(pkg-config --static --libs sdl3) a.o"])

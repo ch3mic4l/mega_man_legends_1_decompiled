@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The 2.0 options together: every option alone, then every pair of their values, over scripted routes of the real game (`make pc-options-test`).
 
-  .venv/bin/python tools/pc/optionpairs.py [--quick] [--sanitize] [--jobs N] [--routes NAME ...] [--only KEY=VALUE[,KEY=VALUE...] ...] [--list]
+  .venv/bin/python tools/pc/optionpairs.py [--quick] [--sanitize [--runs-only]] [--jobs N] [--routes NAME ...] [--only KEY=VALUE[,KEY=VALUE...] ...] [--list]
                                            [--disc CHD] [--keep DIR] [--mutant alone|together|play] [--checks FILE]
 
 The options and their values come from the program itself (`pc_game --list-options`), never from a list here, and so does what can be used:
@@ -22,7 +22,8 @@ settings are read and kept as written, the files of 1.0 are unchanged. A failing
 
 The game program is the built one with a recorder linked in (optionpairs_observer.c): a real window (SDL's dummy driver), the player's start-up,
 but no waiting for real time and no sound device (so dropped device frames are not looked at). Everything lies under build/. --quick leaves the pairs out, and
-the routes that go on from another route's save (named as not covered); --sanitize takes the program of build/pc-san; --mutant switches on one of the wrong options of
+the routes that go on from another route's save (named as not covered); --sanitize takes the program of build/pc-san, and with
+--runs-only each row is run and not compared with other rows (a sanitizer looks for memory errors, not for pairs); --mutant switches on one of the wrong options of
 tests/data/optionpairs_mutant.c.
 Exit 0 all hold, 1 a finding or a GAP (something the tool could not see), 2 it could not start.
 """
@@ -477,7 +478,7 @@ class Runner:
             raise SetupError(f"no twin of {route}: it goes on from {first}")
         at = (tuple(sorted(row.items())), first, again, less)
         if at not in self.runs:
-            self.runs[at] = self.pool.submit(self.home_run, dict(row), first, len(self.runs), less)
+            self.runs[at] = self.pool.submit(self.home_run, dict(row), first, len(self.runs), less, again)
         return self.runs[at]
 
     def get(self, row, route, again=False, less=None):
@@ -487,7 +488,7 @@ class Runner:
         except Exception as e:  # noqa: BLE001 - whatever stopped the run, it did not pass
             return {"found": [f"GAP: the run stopped: {type(e).__name__}: {e}"], "passes": None}
 
-    def home_run(self, row, first, number, less=None):
+    def home_run(self, row, first, number, less=None, again=False):
         folder = self.work / f"run{number}"
         config, data = folder / "home/.config/mml-pc", folder / "home/.local/share/mml-pc"
         config.mkdir(parents=True)
@@ -500,6 +501,8 @@ class Runner:
         out = {}
         for name in [n for n in self.routes if self.group[n] == first and (not less or n == first)]:
             out[name] = self.route_run(row, name, folder, settings, data, less)
+            print(f"optionpairs: ran {name}{' again' if again else ''}{f' without {less}' if less else ''} | {show(row)} | {out[name].get('seconds', 0):.0f} s | "
+                  + ("; ".join(out[name]["found"]) or "nothing found in the run itself") + "\n", end="", flush=True)    # a job that is stopped still says how far it came
             if out[name]["found"] and any(r.get("after") == name for r in self.routes.values()):
                 for later in [n for n in self.routes if self.group[n] == first and n not in out]:
                     out[later] = {"found": [f"GAP: not run, {name} before it failed"], "passes": None}
@@ -665,6 +668,12 @@ def not_shown(run, route):
     return out
 
 
+def not_there(run, route):
+    """What a run without a used option has to show by itself: the marks' own words and the number of saves."""
+    files = route.get("card_files")
+    return not_shown(run, route) + ([f"{run.get('files')} saves on the card, not {files}"] if files and run.get("files") != files else [])
+
+
 def at_marks(run, ref, route, waits):
     out = []
     for mark in (split_mark(m)[0] for m in route["marks"]):
@@ -799,10 +808,7 @@ def judge(runner, checks, waits, row, names, singles, ask):
                     found += how(run, ref) if ref["passes"] else [f"GAP: nothing to compare with: {show(ref_row)} did not run"]
             found += played(runner, checks, waits, row, plain, name, run, ask)
             if not used_on(checks, row, name):      # else the option may be somewhere else at a mark, which its test judges
-                found += not_shown(run, runner.routes[name])
-                files = runner.routes[name].get("card_files")
-                if files and run.get("files") != files:
-                    found.append(f"{run.get('files')} saves on the card, not {files}")
+                found += not_there(run, runner.routes[name])
             if allowed and "dropped" in run:
                 drops = [runner.get(s, name).get("dropped") for s in allowed]
                 if None in drops:
@@ -825,6 +831,18 @@ def judge(runner, checks, waits, row, names, singles, ask):
                 out.append(("all", f"{key}={row[key]} has to be as {show(less)} here (`same` in the checks file), and is not"))
         elif same:
             out.append(("all", f"GAP: {'no picture' if draws else 'nothing'} is another one than with {show(less)}, so nothing shows that {key} ran"))
+    return out
+
+
+def judge_alone(runner, checks, row, names):
+    """[(route, finding)] of a row that is compared with nothing (--runs-only): what its own runs show."""
+    out = []
+    for name in names:
+        run = runner.get(row, name)
+        found = run["found"] or ([] if run["passes"] else ["GAP: the run has no record"])
+        if not found and not used_on(checks, row, name):
+            found = not_there(run, runner.routes[name])
+        out += [(name, f) for f in found]
     return out
 
 
@@ -886,6 +904,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--quick", action="store_true", help="each option alone, no pairs")
     ap.add_argument("--sanitize", action="store_true", help="the program of build/pc-san")
+    ap.add_argument("--runs-only", action="store_true", help="with --sanitize: run each row, compare it with no other row")
     ap.add_argument("--list", action="store_true", help="print the rows and what is not covered, run nothing")
     ap.add_argument("--jobs", type=int, default=0, help="runs at once (default: one a CPU)")
     ap.add_argument("--routes", nargs="+", help="only these routes")
@@ -897,6 +916,8 @@ def main(argv=None):
     a = ap.parse_args(argv)
     began = time.monotonic()
     try:
+        if a.runs_only and not a.sanitize:
+            raise SetupError("--runs-only: only with --sanitize; the options are not compared then")
         checks = load_checks(a.checks)
         recipe, routes, waits = load_routes()
         check_used(checks, routes, a.checks)
@@ -922,6 +943,8 @@ def main(argv=None):
         for (key, value), why in greyed.items():
             left[f"{key}={value}"] = why
         left.update(not_run)
+        if a.runs_only:
+            left["what an option changes"] = "--runs-only: no row is compared with another one, only its own runs are looked at"
         default = {k: d for k, _, d, _ in options}
         singles = [{**more, k: v} for (k, v), more in needs.items() if v != default[k]]
         pairs, impossible = cover(options, needs, ask)
@@ -956,13 +979,14 @@ def main(argv=None):
     cpus = int(os.environ.get("MJS_CPUS") or len(os.sched_getaffinity(0)))
     runner = Runner(program, a.disc.resolve(), card, routes, work, a.jobs or cpus, a.keep, a.sanitize, by_command, switches, {o[0] for o in options} | {k for k in left if re.fullmatch(r"[a-z_]+\.[a-z0-9_]+", k)}, a.mutant)
     for name in sorted(names, key=lambda n: -sum(r["frames"] for m, r in routes.items() if runner.group[m] == runner.group[n])):     # the longest first
-        runner.start({}, name, again=True)
+        if not a.runs_only:
+            runner.start({}, name, again=True)
         for row in rows:
             runner.start(row, name)
-    for row in rows:
+    for row in rows if not a.runs_only else []:
         ahead(runner, checks, row, names, ask)
     failed, table = 0, []
-    for name in names:
+    for name in names if not a.runs_only else []:
         one, two = runner.get({}, name), runner.get({}, name, again=True)
         off = ["GAP: a run is missing"] if not (one["passes"] and two["passes"]) else every_pass(one, two)
         if not off and one["end"] != two["end"]:
@@ -972,7 +996,7 @@ def main(argv=None):
             print(f"optionpairs: FAIL the defaults run twice are not the same: {name}: {f}")
     for row in rows:
         try:
-            found = judge(runner, checks, waits, row, names, singles, ask)
+            found = judge_alone(runner, checks, row, names) if a.runs_only else judge(runner, checks, waits, row, names, singles, ask)
         except (SetupError, subprocess.SubprocessError) as e:
             found = [("all", f"GAP: {e}")]
         kind = KINDS[max((KINDS.index(checks[k]["kind"]) for k in row), default=0)] if row else "-"
@@ -984,7 +1008,7 @@ def main(argv=None):
             print(f"optionpairs:      {name}: {f}")
         if found:
             failed += 1
-            if len(row) > 1:
+            if len(row) > 1 and not a.runs_only:
                 try:
                     part, why = shortest(runner, checks, waits, row, names, singles, ask)
                 except (SetupError, subprocess.SubprocessError) as e:
@@ -995,7 +1019,7 @@ def main(argv=None):
     runner.pool.shutdown()
     wall = time.monotonic() - began
     (work / "results.json").write_text(json.dumps({"rows": table, "left": left, "seconds": round(wall)}, indent=1) + "\n")
-    print(f"optionpairs: {'FAIL' if failed else 'PASS'}: {len(rows)} rows over {len(names)} routes, {failed} failed, "
+    print(f"optionpairs: {'FAIL' if failed else 'PASS'}{' (runs only)' if a.runs_only else ''}: {len(rows)} rows over {len(names)} routes, {failed} failed, "
           f"{len(left)} options, values or routes not covered, {wall:.0f} s; {work.relative_to(ROOT)}")
     return int(bool(failed))
 
