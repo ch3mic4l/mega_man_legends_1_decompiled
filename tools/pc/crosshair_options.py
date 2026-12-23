@@ -2,6 +2,7 @@
 import os
 from pathlib import Path
 import random
+import re
 import sys
 
 sys.path.insert(0, str(Path("tests").resolve()))
@@ -28,10 +29,22 @@ SET = r"""
 
 COLORS = "white red orange yellow green cyan blue pink".split()
 
+WIDE = """
+    if (pc_option(PC_OPT_SCALING) == PC_USER_FIT_STRETCH) {
+        static int resized;
+        if (!resized) {
+            SDL_Window *window = SDL_GetRenderWindow(r);
+            if (!window || !SDL_SetWindowSize(window, 480, 240) || !SDL_SyncWindow(window)) exit(12);
+            resized = 1;
+        }
+    }
+"""
+
 
 def probe(folder):
     source = Path("tests/pc_options_live.c").read_text()
     for old, new in [
+        ("bool __wrap_SDL_RenderPresent(SDL_Renderer *r) {", "bool __wrap_SDL_RenderPresent(SDL_Renderer *r) {" + WIDE),
         ("static char *words[400];", WATCH + "static char *words[800];"),
         ("    if (word[0] == '=')", SET + "    if (word[0] == '=')"),
         ("    __real_pc_hook_frame();", '    __real_pc_hook_frame();\n    say("tick", visible ? "aim" : "hidden");'),
@@ -48,6 +61,19 @@ def twin(left, right):
     for i, (a, b) in enumerate(zip(left, right), 1):
         if a != b:
             raise ValueError(f"first differing pass {i}: {a} vs {b}")
+
+
+def wide(game, folder, shots):
+    script = ("title~Return .30 Down Down Z ?options .30 2 .20 Down Down Down Down Right .10 =grey !grey "
+              "Up Up Up Up Right .10 S ?title .30 W W Space ?options .30 2 .20 S S S S D D D .10 =yellow !wide .5")
+    result = play(game, folder / "wide", script, "--scale", "1", "--option", "graphics.scaling=stretch", shots=shots)
+    if result.code or list(result.marks) != ["grey", "yellow", "end"]:
+        raise ValueError(result.text[-1000:] + result.errors[-500:])
+    for name, text, picture in (("grey", "Needs control scheme 2.0", "grey"), ("yellow", "Yellow|Crosshair color", "wide")):
+        overlay = result.marks[name]["overlay"]
+        if text not in overlay or (shots / (picture + ".png")).read_bytes()[16:24] != bytes.fromhex("000001e0000000f0"):
+            raise ValueError((name, overlay, picture))
+        print(name, "480x240", overlay)
 
 
 def run(case):
@@ -83,7 +109,7 @@ def run(case):
             raise ValueError(result.text[-800:] + result.errors[-800:])
         ticks = [line.split(" overlay=")[0] for line in result.text.splitlines() if line.startswith("tick ")]
         names = [s[0] for s in settings] + ([] if day else ["color", "size", "alpha"]) + ["end"]
-        if list(result.marks) != names or len(ticks) != int(result.marks["end"]["pass"]):
+        if re.findall(r"^mark (\S+) ", result.text, re.M) != names or len(ticks) != int(result.marks["end"]["pass"]):
             raise ValueError((list(result.marks), len(ticks), result.marks.get("end")))
         for name, *_ in settings:
             index = int(result.marks[name]["pass"]) - 1
@@ -92,8 +118,13 @@ def run(case):
         if not day:
             for name in ("color", "size", "alpha"):
                 print(name, result.marks[name]["overlay"])
-            if "Red|" not in result.marks["color"]["overlay"] or "90%|" not in result.marks["alpha"]["overlay"]:
-                raise ValueError(result.marks["alpha"])
+            for name, value in (("color", "Red|Crosshair color"), ("size", ("10" if styled else "5") + "|Crosshair size"),
+                                ("alpha", "90%|Crosshair opacity")):
+                if value not in result.marks[name]["overlay"]:
+                    raise ValueError(result.marks[name])
+            for picture in ("options.png", "opacity.png"):
+                if not (out / picture).stat().st_size:
+                    raise ValueError(picture)
         runs.append(ticks)
     twin(*runs)
     for bad in (runs[0][1:], ["fault", *runs[0][1:]]):
@@ -104,6 +135,7 @@ def run(case):
         else:
             raise ValueError("missed twin fault")
     if not day:
+        wide(game, folder, shots)
         sheets = [*COLORS, "size1", "size4", "size6", "size10"]
         (shots / "sheet.html").write_text('<!doctype html><title>Mouse aim</title><style>body{background:#182130;color:white;font:18px sans-serif;display:grid;grid-template-columns:repeat(4,320px);gap:12px}figure{margin:0}img{display:block}</style>' +
             "".join(f'<figure><img src="{name}.png"><figcaption>{name}</figcaption></figure>' for name in sheets))

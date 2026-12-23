@@ -86,7 +86,7 @@ def test_only_a_usable_row_changes_and_never_past_its_ends(programs, build, key)
 def test_every_page_fits_its_windows(programs, build, page):
     for n, key in enumerate(KEYS[page]):
         items = [i.split(" ", 6) for i in of(run(programs, *["r2"] * page, *["down"] * n, "draw", build=build), "item")]
-        assert len(items) < 64                                          # the list was not full: nothing was left out
+        assert len(items) < (41 if page == 1 else 32)                   # Controls adds three rows and a preview
         assert [i[0] for i in items[:3]] == ["1", "1", "1"]             # the three windows, then what lies in them
         texts = [i[6] for i in items if i[0] == "0"]
         assert texts[0] == "Options" and texts[1:3] == [PAGES[page - 1], f"{page + 1}/4"]
@@ -97,6 +97,10 @@ def test_every_page_fits_its_windows(programs, build, page):
             assert any(top - .1 <= y and y + h <= top + height + .1 for top, height in ((32, 12), (62, 108), (188, 24))), items
         cursor = [i for i in items if i[6] == "cursor"]
         label = [i for i in items if i[6] == ROWS[key][3]]
+        if key.startswith("controls.crosshair_"):
+            hints = [i for i in items if i[0] == "0" and float(i[2]) >= 188]
+            assert [i[6] for i in hints] == ["Needs control scheme 2.0"]
+            assert all(float(i[1]) + float(i[3]) < 244 for i in hints)
         assert len(cursor) == 1 and cursor[0][2] == label[0][2]
         assert label[0][5] == ("128" if build == "shipped" and (key not in IN_USE or key in LOOK) else "255") or build == "all"
 
@@ -125,7 +129,7 @@ def test_sample_only_on_crosshair_rows(programs):
                     "set:controls.crosshair_opacity=50", "r2", *(["down"] * index), "draw")
         items = [i.split(" ", 6) for i in of(lines, "item")]
         assert "50%" in [i[6] for i in items]
-        patch = [(i[0], *map(float, i[1:5]), i[5]) for i in items if float(i[2]) >= 188]
+        patch = [(i[0], *map(float, i[1:5]), i[5]) for i in items if i[0] != "0" and float(i[2]) >= 188]
         assert patch == ([("2", 244, 188, 24, 24, "32"), ("2", 268, 188, 24, 24, "224"),
                           ("5", 256.5, 188.5, 23, 23, "255")] if index in (4, 5, 6) else [])
 
