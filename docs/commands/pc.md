@@ -55,7 +55,7 @@ frame of the route (`door`, 2800 frames: 173 s), and 21 minutes before it for th
 
 1. `kind`, the strongest that is true: `draws only`, `changes time` or `changes play`; and `why`, with the source file.
 2. For `changes play`, `used`: each route of `config/pc_options_routes.yaml` on which it does something, with `from` (the first `cd:N+K` moment at
-   which it may; every pass before it has to be as without the option), and `test: tests/optionpairs_rows.py::NAME` or `marks: WHY` (the route's marks as without it; `leaves: {cd:N+K FIELD: WHY}` for one field at one mark). `def NAME(case)` returns a list of findings, empty when the row is
+   which it may; every pass before it has to be as without the option), and `test: tests/optionpairs_rows.py::NAME` or `marks: WHY` (the route's marks as without it; `leaves: {cd:N+K FIELD: WHY}` for one field, or bytes `player+0xA..0xB`, at one mark). `def NAME(case)` returns a list of findings, empty when the row is
    right. It has `case.row`, `case.settings`, `case.run` (`passes`, `files`, `card_path`, ...), `case.without` (the same row without this option) and, with
    `twin: BUTTON`, `case.twin` (the same row, that button never pressed). Its expected values come from the rule of the feature, not from the run.
 3. `with: [KEY, ...]`: the other options used on the same route that the test judges together with this one. Without it such a row is a `GAP`.

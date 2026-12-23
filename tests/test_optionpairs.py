@@ -132,7 +132,11 @@ def test_a_checks_file_that_is_not_sure_stops(tmp_path, text):
 @pytest.mark.parametrize("use,good", [({"from": "cd:1+1", "marks": "w", "twin": "UP", "with": ["g.b"]}, True), ({"from": "cd:1+1", "marks": "w", "with": ["g.x"]}, False),
                                       ({"from": "cd:1+1", "marks": "w", "with": ["g.a"]}, False), ({"from": "cd:1+1", "marks": "w", "leaves": {"cd:1+1 txt": "w"}}, True),
                                       ({"from": "cd:1+1", "marks": "w", "leaves": {"cd:1+2 txt": "w"}}, False),
-                                      ({"from": "cd:1+1", "marks": "w", "leaves": {"cd:1+1 text": "w"}}, False)])
+                                      ({"from": "cd:1+1", "marks": "w", "leaves": {"cd:1+1 text": "w"}}, False),
+                                      ({"from": "cd:1+1", "marks": "w", "leaves": {"cd:1+1 player+0xB6..0xB7": "w"}}, True),
+                                      ({"from": "cd:1+1", "marks": "w", "leaves": {"cd:1+1 player+0xB7..0xB6": "w"}}, False),
+                                      ({"from": "cd:1+1", "marks": "w", "leaves": {"cd:1+1 player+0x5F0..0x5F4": "w"}}, False),
+                                      ({"from": "cd:1+1", "marks": "w", "leaves": {"cd:1+2 game+0x1..0x2": "w"}}, False)])
 def test_where_an_option_is_used_is_a_route_there_is(use, good):
     entry = {"g.a": {"kind": "changes play", "used": {"r": use}}, "g.b": {"kind": "changes play"}}
     if good:
@@ -230,6 +234,12 @@ LINE = ("P pass=1 vblank=9 cd=0 since=0 ram=00000000000000a1 pad=00000000000000a
 LINE2 = LINE.replace("pass=1 ", "pass=2 ").replace("cd=0 since=0", "cd=1 since=1").replace("a1 pad", "b1 pad")
 RECORD = f"O g.a off off\n{LINE}\n{LINE2}\nE 2 9 3 {'c' * 16}\n"
 AT_MARK = RECORD.replace("\nE 2", f"\nB player {'0a' * 0x5F4}\nB game {'01' * 0x210}\nE 2")
+
+
+def test_two_runs_hold_an_equal_value_once():
+    """Hundreds of runs are held at a time: a value of its own for each field of each pass is 6 KB a pass."""
+    a, b = (op.parse_record(RECORD, ["g.a"], [])[1] for _ in range(2))
+    assert all(p[k] is q[k] for p, q in zip(a, b) for k in p)
 
 
 def test_a_record_is_whole_or_refused():
@@ -971,6 +981,15 @@ def test_what_an_entry_leaves_out_is_one_field_at_one_mark(tmp_path, monkeypatch
     assert play(tmp_path, monkeypatch, {"none": base, "a": other}, row=("a",), routes=("r",), a=entry) == ["not as without g.a: mark cd:1+2: 1 differ: txt 8 -> 9"]
     route = {"marks": ["cd:1+1", "cd:1+2"], "unequal": []}
     assert op.at_marks(walk(70, 70), walk(80, 80), route, {"cd:1+2 hp": "w"}) == ["mark cd:1+1: 1 differ: hp 80 -> 70"]
+    # bytes of a record: at that mark only, and those bytes only
+    run, ref = walk(80, 80), walk(80, 80)
+    for r, at in ((run, {0xB6: 0xFC, 0xB7: 0xFF}), (ref, {})):
+        for p in r["passes"]:
+            p["player"] = "f" * 16 if at else "0" * 16
+        r["end"] = {"parts": {m: {"player": bytes(at.get(i, 0) for i in range(0x5F4)), "game": bytes(0x210)} for m in route["marks"]}}
+    assert op.at_marks(run, ref, route, {f"{m} player+0xB6..0xB7": "w" for m in route["marks"]}) == []
+    assert op.at_marks(run, ref, route, {"cd:1+2 player+0xB6..0xB7": "w"}) == ["mark cd:1+1: 2 differ: player+0xB6 00 -> fc, player+0xB7 00 -> ff"]
+    assert op.at_marks(run, ref, route, {f"{m} player+0xB6..0xB6": "w" for m in route["marks"]})[0] == "mark cd:1+1: 1 differ: player+0xB7 00 -> ff"
     assert op.at_marks(walk(70, 70), walk(80, 80), route, {"cd:1+20 hp": "w"}) != [] == op.at_marks(walk(70, 70), walk(80, 80), route, {"hp": "w"})
 
 
@@ -1201,6 +1220,16 @@ def talk(ask, over=570, change=(), after=(), n=700):
         p = {"cd": "15", "since": str(i + 8), "msg": str(int(i < over)), "ask": str(int(ask <= i < over)), "sel": str(int(557 <= i < over))}
         passes.append({**STATE, "pass": str(i + 4), **p, **(dict(after) if i >= over else {}), **dict(change).get(i, {})})
     return {"passes": passes}
+
+
+def test_the_talks_hands_are_at_the_moments_its_test_looks_at():
+    """`+K` counts from the hand above it, not from the first one."""
+    at, moments = 0, []
+    for line in (op.ROOT / op.load_routes()[1]["talk"]["hands"]).read_text().splitlines():
+        if line.startswith(("cd:15", "+")):
+            at += int(line.split()[0][1:]) if line[0] == "+" else 0
+            moments.append((at, line.split()[2]))
+    assert moments == [(0, "K,4/12"), (rows.POINTS, "Right"), (rows.ANSWERS, "K")]
 
 
 def test_text_that_is_mashed_through_ends_the_same():

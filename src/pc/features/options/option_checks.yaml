@@ -70,12 +70,18 @@ options:
         from: cd:11+1201
         with: [controls.mouse_sensitivity]
         marks: the mouse turns him to the car in place of the turn button, to the same heading, and all that follows is the same
+        leaves:
+          cd:11+1390 player+0xB6..0xB7: the last step of the turn button (Actor_turn_accel), which only that button writes; no code reads it
+          cd:11+1401 player+0xB6..0xB7: as at cd:11+1390
+          cd:13+1700 player+0xB6..0xB7: as at cd:11+1390
+          cd:13+4020 player+0xB6..0xB7: as at cd:11+1390
+          cd:13+4500 player+0xB6..0xB7: as at cd:11+1390
       look:
         from: cd:14+600
         test: tests/optionpairs_rows.py::look_turns
         with: [controls.mouse_sensitivity, controls.stick_sensitivity, controls.invert_stick, game.skip_cutscenes]
       ruin:
-        from: cd:21+200
+        from: cd:21+136
         test: tests/optionpairs_rows.py::heading_rounded
         with: [game.skip_cutscenes]
   controls.mouse_sensitivity:

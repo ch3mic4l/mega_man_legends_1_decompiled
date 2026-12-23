@@ -87,6 +87,7 @@ FIELDS = {
     "wsel": NUMBER, "flag604": BIT, "flag521": BIT, "jump": BIT}
 PASS_LINE = re.compile("P " + " ".join(f"{name}=({form})" for name, form in FIELDS.items()))
 BYTES = {"player": 0x5F4, "game": 0x210}
+SHARED = {}         # each value of a pass once, whatever run it is of: hundreds of runs of thousands of passes are held at a time
 PART = re.compile(r"(player|game)\+0x([0-9A-F]+)\.\.0x([0-9A-F]+)")
 
 
@@ -152,9 +153,9 @@ def load_checks(path=CHECKS, root=ROOT):
             if (not isinstance(use, dict) or not set(use) <= {"from", "test", "marks", "twin", "with", "leaves"} or ("test" in use) == ("marks" in use)
                     or not MOMENT.fullmatch(str(use.get("from"))) or not str(use.get("test", use.get("marks")) or "").strip()
                     or not isinstance(use.get("with", []), list) or not isinstance(use.get("leaves", {}), dict)
-                    or not all(re.fullmatch(MOMENT.pattern + r" \w+", str(f)) and str(w or "").strip() for f, w in use.get("leaves", {}).items())
+                    or not all(re.fullmatch(MOMENT.pattern + rf" (\w+|{PART.pattern})", str(f)) and str(w or "").strip() for f, w in use.get("leaves", {}).items())
                     or ("leaves" in use and "marks" not in use) or use.get("twin", "SQUARE") not in pressscript.BUTTONS):
-                raise SetupError(f"{path}: {key}: used: {route}: want from: cd:N+K, and test: FILE::NAME or marks: why (leaves: {{cd:N+K FIELD: why}}); "
+                raise SetupError(f"{path}: {key}: used: {route}: want from: cd:N+K, and test: FILE::NAME or marks: why (leaves: {{cd:N+K FIELD: why}}, a field or player+0xA..0xB); "
                                  "twin: a button and with: [options] if needed")
             file, _, name = use.get("test", "").partition("::")
             if "test" in use and (not (root / file).is_file() or not re.search(rf"^def {re.escape(name)}\(case\):", (root / file).read_text(), re.M)):
@@ -164,14 +165,15 @@ def load_checks(path=CHECKS, root=ROOT):
 
 def check_used(checks, routes, path=CHECKS):
     """`used` names routes there are, and options there are; a route that goes on from another one has no twin; `leaves` names a mark of the route
-    and a field of the recorder."""
+    and a field of the recorder, or bytes of one of the two records."""
     for key, e in checks.items():
         for name, use in e.get("used", {}).items():
             if name not in routes or not set(use.get("with", [])) <= set(checks) - {key} or ("twin" in use and routes[name].get("after")):
                 raise SetupError(f"{path}: {key}: used: {name}: no such route or option, or a twin on a route that goes on from another")
             marks = {split_mark(m)[0] for m in routes[name].get("marks", [])}
             for mark, field in (left.split() for left in use.get("leaves", {})):
-                if mark not in marks or field not in FIELDS:
+                part = PART.fullmatch(field)
+                if mark not in marks or not (field in FIELDS or part and int(part[2], 16) <= int(part[3], 16) < BYTES[part[1]]):
                     raise SetupError(f"{path}: {key}: used: {name}: leaves: {mark} {field}: no such mark or field")
 
 
@@ -442,7 +444,7 @@ def parse_record(text, keys, marks):
             whole = PASS_LINE.fullmatch(line)
             if not whole:
                 raise ValueError(f"a pass line after pass {len(passes)}: {wrong_fields(line)}")
-            fields = dict(zip(FIELDS, whole.groups()))
+            fields = dict(zip(FIELDS, (SHARED.setdefault(v, v) for v in whole.groups())))
             if fields["pass"] != str(int(passes[-1]["pass"]) + 1 if passes else 1):
                 raise ValueError(f"pass {fields['pass']} is out of order")
             passes.append(fields)
