@@ -47,7 +47,7 @@ unsigned Pool_classC0_in_use, Pool_classC0_pending, Pool_classE0_in_use, Pool_cl
 unsigned char *Pool_take_class40_actor(void);
 void Pool_defer_class40_free(unsigned char *);
 void Pool_flush_pending_frees(void);
-signed char Game_stage[1], D_800C1B61[1];
+signed char Game_stage[1], D_800C1B61[1], Effect_sprite_queue_count[4], Shadow_queue_count[4];
 static unsigned char player[2 * 0x5F4], actor[0x600], mat[32];
 
 static PcInterpKey draw(unsigned mesh) {
@@ -356,7 +356,7 @@ void audit_mesh(unsigned site, const unsigned char *rec, unsigned part, unsigned
 }
 
 #ifdef N8_REFILL
-signed char Game_stage[1], D_800C1B61[1];
+signed char Game_stage[1], D_800C1B61[1], Effect_sprite_queue_count[4], Shadow_queue_count[4];
 
 int main(int argc, char **argv) {
     unsigned char actor[0x5a4] = {1, 0x40, 2}, matrix[32] = {0};

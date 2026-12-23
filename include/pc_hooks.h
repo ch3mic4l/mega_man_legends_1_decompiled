@@ -14,6 +14,7 @@ void pc_keys_end(void);
 void pc_keys_step(const void *actor);
 void pc_keys_prim(unsigned index, const void *prim);
 void pc_keys_shadow(unsigned index, const void *rec, const void *actor);
+void pc_keys_part(const char *file, unsigned line, int part);
 void pc_keys_element(unsigned site, unsigned index, const void *rec);
 void pc_keys_model(unsigned site, const void *rec, unsigned part, unsigned mesh, unsigned model, const void *data, const void *origin);
 #define PC_KEYS_CALL(fn, ...) ((void)(pc_interp_keys_enabled && (fn(__VA_ARGS__), 1)))
@@ -30,6 +31,11 @@ void pc_keys_model(unsigned site, const void *rec, unsigned part, unsigned mesh,
 #define pc_hook_key_step(p) PC_KEYS_CALL(pc_keys_step, p)
 #define pc_hook_key_prim(...) PC_KEYS_CALL(pc_keys_prim, __VA_ARGS__)
 #define pc_hook_key_shadow(...) PC_KEYS_CALL(pc_keys_shadow, __VA_ARGS__)
+/* PC_HOOK(key_part, n); directly before a call that queues a sprite, a line or a shadow at a position: the element it queues is
+ * part n of this place in the code (n: the game's own number of the part, a loop's index; 0 where the place queues one). The
+ * place is the line itself (file name and line number), whatever the compiler does with the call. Without the line the
+ * element gets no key (tools/pc/elemcensus.py lists every place, checks the lines and that no two share a name and number). */
+#define pc_hook_key_part(n) PC_KEYS_CALL(pc_keys_part, __FILE_NAME__, __LINE__, (int)(n))
 #define pc_hook_key_element(...) PC_KEYS_CALL(pc_keys_element, __VA_ARGS__)
 #define pc_hook_key_model(...) PC_KEYS_CALL(pc_keys_model, __VA_ARGS__)
 
