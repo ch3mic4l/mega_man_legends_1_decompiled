@@ -12,6 +12,7 @@ import time
 from pathlib import Path
 
 import pytest
+import ready_clock
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("permute_sweep", ROOT / "tools/permute_sweep.py")
@@ -401,12 +402,12 @@ def test_slots_hold_until_the_job_id(env):
 
 
 @pytest.mark.parametrize("relative", [False, True])
-def test_adopts_a_live_client_from_a_dead_sweep(env, relative):
+def test_adopts_a_live_client_from_a_dead_sweep(env, relative, monkeypatch, capsys):
     """permsweep1fix2 finding 3: a pre-upgrade launcher passed `--work` verbatim, so a relative `--workdir` (resolved against the client's cwd, the
     sweep's root) is still that row's client when the new sweep runs with an absolute `--work`."""
     import subprocess
     env.write_pool("main:func_A")
-    env.cfg(modes={"func_A": "hit"}, sleep=0.8)
+    env.cfg(modes={"func_A": "hit"}, barrier_func="func_A")       # the client runs until a second `ready-*` file: the one written after the adoption
     w = ps.legacy_workdir(env.tmp / "work", "main:func_A#1")      # a ledger from before the `work` column still resumes
     w.mkdir(parents=True)
     arg = os.path.relpath(w, env.tmp) if relative else str(w)
@@ -418,8 +419,16 @@ def test_adopts_a_live_client_from_a_dead_sweep(env, relative):
     r.update(row="main:func_A#1", unit="main", func="func_A", seed="1", objunit="main/game", state="running", pid=str(p.pid), attempts="1")
     led.rows[r["row"]] = r
     led.save()
+    ready_clock.wait_ready(lambda: list(env.state.glob("ready-*")))       # the sweep looks at a client that is up, and still runs
+    real = ps.Sweep.adopt
+
+    def adopt(sweep):
+        real(sweep)
+        (env.state / "ready-adopted").touch()
+    monkeypatch.setattr(ps.Sweep, "adopt", adopt)
     assert env.run() == 0
     p.wait()
+    assert f"main:func_A#1: adopted the running client {p.pid}" in "".join(capsys.readouterr())
     r = env.rows()["main:func_A#1"]
     assert r["state"] == "done" and r["score"] == "0" and r["job"] == "jx0000a"
     assert len(env.launches()) == 1                  # only the adopted client ran

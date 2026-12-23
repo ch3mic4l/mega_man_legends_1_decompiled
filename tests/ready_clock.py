@@ -77,7 +77,10 @@ def started_nodes(*nodes):
 def popen_ready(monkeypatch, module, ready, guard=GUARD):
     """For a tool whose timeout is `Popen(...).wait(timeout)`: MODULE's `subprocess.Popen` returns only when `ready(env)` is true (ENV: the
     child's environment) or the child has ended, so the wait begins there. Only MODULE's view changes: `subprocess.run` and every other
-    caller keep the real Popen. The guard's error stops the child's group."""
+    caller keep the real Popen. The guard's error stops the child's group.
+
+    A module with a BACKSTOP (mergetests: the wrapper it starts has a timeout of its own, the cap plus BACKSTOP, counted from the START of the
+    child) gets it longer by the guard, for the start-up, and by the guard again, for a slow teardown. Call this before the command is built."""
     assert module.subprocess is subprocess, f"{module.__name__} does not read the subprocess module by that name"
 
     class Subprocess:
@@ -97,6 +100,8 @@ def popen_ready(monkeypatch, module, ready, guard=GUARD):
         def __getattr__(self, name):
             return getattr(subprocess, name)
     monkeypatch.setattr(module, "subprocess", Subprocess())
+    if hasattr(module, "BACKSTOP"):
+        monkeypatch.setattr(module, "BACKSTOP", module.BACKSTOP + 2 * guard)
 
 
 class ReadyClock:

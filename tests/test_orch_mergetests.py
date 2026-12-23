@@ -619,16 +619,18 @@ def dead(pid):
         return True
 
 
-def test_the_cap_returns_only_once_the_pytest_group_is_gone(monkeypatch, tmp_path):
+@pytest.mark.parametrize("late", [0, 4])        # 4: the child's first word comes after the cap and the wrapper's own backstop
+def test_the_cap_returns_only_once_the_pytest_group_is_gone(monkeypatch, tmp_path, late):
     """The review's probe: the real launcher (pytest_cmd's mml_temp wrapper) and a child that ignores SIGINT and closes its output.
     run_call returned (-9, ..., True) while that child slept on in a group of its own; now the child is gone when it returns."""
     real_pytest_dir(monkeypatch, tmp_path, "x\n")
     monkeypatch.setattr(mt, "GRACE", 1.0)
-    (tmp_path / "stuck.py").write_text(STUCK)
+    monkeypatch.setattr(mt, "BACKSTOP", 1.0)
+    (tmp_path / "stuck.py").write_text(f"import time\ntime.sleep({late})\n" + STUCK)
     pidfile = tmp_path / "pid"
+    ready_clock.popen_ready(monkeypatch, mt, lambda env: pidfile.exists())
     cmd = mt.pytest_cmd(1.0)
     cmd = [*cmd[:cmd.index("pytest") + 1], sys.executable, str(tmp_path / "stuck.py"), str(pidfile)]
-    ready_clock.popen_ready(monkeypatch, mt, lambda env: pidfile.exists())
     rc, out, _, capped, _ = mt.run_call(cmd, 1.0)
     pid = int(pidfile.read_text())
     try:
@@ -1376,7 +1378,7 @@ def test_quick(i):
 
 @pytest.mark.parametrize("who", ["MML Coder", "two"], ids=["MML Coder", "two"])
 def test_hang(scratch, who):
-    time.sleep(120)
+    time.sleep(600)
 """
 
 
@@ -1386,7 +1388,7 @@ def test_real_xdist_cap_names_the_hanging_tests_kills_the_workers_and_tears_down
     real_pytest_dir(monkeypatch, tmp_path, HANG_FIXTURE)
     monkeypatch.setenv("MERGETESTS_WORKERS", "2")
     monkeypatch.setenv("PARPY_LEFT", str(tmp_path / "left"))
-    monkeypatch.setattr(mt, "GRACE", 10.0)
+    monkeypatch.setattr(mt, "GRACE", ready_clock.GUARD)      # a guard only: the wait ends when the group has torn down and gone
     both = ready_clock.started_nodes("tests/test_a.py::test_hang[MML Coder]", "tests/test_a.py::test_hang[two]")
     ready_clock.popen_ready(monkeypatch, mt, lambda env: both(env) and len(list(tmp_path.glob("pid-*"))) == 2)
     rc = mt.main(["--base", "B", "--cap", "10", "--failed", str(tmp_path / "f")])     # counted from both tests hanging
