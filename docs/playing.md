@@ -127,7 +127,7 @@ Config is `$XDG_CONFIG_HOME/mml-pc/config-2.0.ini`, falling back to `$HOME/.conf
 You can keep 1.0 and play either one: put each in its own folder. Version 2.0 has its own settings file, memory cards, app menu
 entry and desktop shortcut. On its first start it copies your 1.0 settings (`config.ini`, same folder) and your 1.0 memory cards
 once; after that the two do not share anything. What you change or save in one does not show up in the other, and 2.0 never
-writes a 1.0 file. To copy the 1.0 settings again, delete `config-2.0.ini`.
+writes a 1.0 file. To copy the 1.0 settings again, delete `config-2.0.ini`. It must not be a link to `config.ini`: the game then does not start.
 On a file system that cannot add a file without the risk of replacing one, 2.0 leaves the settings uncopied, says so in its output
 and starts with its defaults.
 On Windows, 1.0 and 1.0.1 wrote letters such as é differently. The copy keeps the cards and the disc 1.0 used. If the settings name
@@ -234,6 +234,7 @@ such section and works unchanged.
 | `controls.invert_stick` | `off` / `on` | `off` | Reverse your configured vertical stick direction in 2.0. |
 | `controls.button_pictures` | `shapes` / `ybax` / `xaby` / `auto` | `shapes` | The buttons shown in texts and menus: the console's shapes, or the letters of your controller. `auto` follows the controller, or shows your assigned keys while you use the keyboard or mouse. |
 | `graphics.upscaler` | `off` / `fsr1` | `off` | `fsr1` enlarges the picture with smooth, sharpened edges (AMD FSR 1), in place of `filter`. It softens text and menus too and uses more of the processor, most of all in a large window. |
+| `graphics.fix_flicker` | `off` / `on` | `off` | `on` stops shapes that lie below the screen from flashing across the picture every other frame, as they do when the door opens in the first scene and after the first boss. Only the drawing changes. Other, smaller flicker near walls stays. |
 | `game.run_and_shoot` | `off` / `on` | `off` | Fire the buster while you walk and turn as usual. Special weapons and the kick still stop you. Takes effect when you leave the Options screen. |
 | `game.fast_loading` | `off` / `on` | `off` | Shortens disc waits. In a windowed test, New Game took 2.5 seconds instead of 4.7 and the first door took 1.1 seconds instead of 2.0. |
 | `game.save_anywhere` | `off` / `on` | `off` | Adds Save to the START menu, outside boss fights and locked rooms. Continue starts at the entrance you used. Takes effect when you leave the Options screen. |
@@ -265,6 +266,8 @@ Space to jump, left Shift to walk and E for the special weapon. For a quick turn
 to move sideways or backwards. Left click fires and right click holds R2 and L2 together for lock-on.
 Use 2 for the aim stance, Q for L2, F to fire and 3 and 4 for L1 and R1. Your explicit bindings take precedence.
 For example, assigning `r1=E` in 2.0 moves the special weapon to 4, the usual key for R1.
+In 2.0 with button layout 1, Left and Right still strafe when a swap moves them automatically
+(marked `moved:` in settings), while a key you choose directly for Left or Right turns you.
 
 The same keys work in `[mouse]`, where 1.0 has no default bindings. Mouse values are `left`, `middle`, `right`,
 `x1`, `x2` (the side buttons), `button6` to `button32`, `wheel_up` and `wheel_down`; one wheel notch is one short press.
