@@ -37,6 +37,12 @@ import subprocess
 import sys
 from pathlib import Path
 
+_TOOLS_DIR = str(Path(__file__).resolve().parent)
+if _TOOLS_DIR not in sys.path:
+    sys.path.insert(0, _TOOLS_DIR)
+
+import gitrec  # noqa: E402
+
 DEFAULT_DOC = "docs/pc-port.md"
 DEFAULT_MAX_CHAPTER_BYTES = 200 * 1024  # 200 KiB
 SPLIT_MARKER_PREFIX = "<!-- docsplit: chapters live in "
@@ -60,6 +66,7 @@ FENCE_OPEN_RE = re.compile(r"^( {0,3})(`{3,}|~{3,})(.*)$")
 FENCE_CLOSE_RE = re.compile(r"^ {0,3}(`{3,}|~{3,})[ \t]*\r?\n?$")
 ATX_HEADING_RE = re.compile(r"^(#{1,6}) +(.+?)(?:[ \t]+#+)?[ \t]*\r?\n?$")
 INLINE_LINK_RE = re.compile(r"(?<!!)\[([^\[\]]+)\]\(([^()\s]+)\)")
+LINK_SPAN_RE = re.compile(r"^\([^()\s]+\)$")
 CODE_SPAN_RE = re.compile(r"(`+)(.+?)\1")
 
 
@@ -407,21 +414,53 @@ def rewrite_internal_links(
                 if _in_ranges(m.start(), code_spans):
                     continue
                 target = m.group(2)
-                if not target.startswith("#"):
+                if target.startswith(("http://", "https://", "mailto:", "/")):
                     continue
-                anchor = target[1:]
-                if anchor not in anchor_to_owner:
-                    unresolved.append(f"{doc_rel}:{line_no}: unresolved internal anchor #{anchor}")
+
+                new_target: str | None = None
+                if target.startswith("#"):
+                    anchor = target[1:]
+                    if anchor not in anchor_to_owner:
+                        unresolved.append(f"{doc_rel}:{line_no}: unresolved internal anchor #{anchor}")
+                        continue
+                    target_owner = anchor_to_owner[anchor]
+                    if target_owner == owner:
+                        continue
+                    if target_owner == -1:
+                        new_target = f"{_rel_posix(f'{out_dir_rel}/{chapters[owner].filename}', doc_rel)}#{anchor}"
+                    else:
+                        target_path = f"{out_dir_rel}/{chapters[target_owner].filename}"
+                        src_path = doc_rel if owner == -1 else f"{out_dir_rel}/{chapters[owner].filename}"
+                        new_target = f"{_rel_posix(src_path, target_path)}#{anchor}"
+                elif owner >= 0:
+                    # Relative file link inside a chapter moving from doc_rel's directory to out_dir_rel/.
+                    if "#" in target:
+                        path_part, anchor_part = target.split("#", 1)
+                    else:
+                        path_part, anchor_part = target, None
+                    doc_dir = posixpath.dirname(doc_rel) or "."
+                    resolved_rel = posixpath.normpath(posixpath.join(doc_dir, path_part))
+                    src_path = f"{out_dir_rel}/{chapters[owner].filename}"
+                    if resolved_rel == doc_rel and anchor_part is not None:
+                        if anchor_part not in anchor_to_owner:
+                            unresolved.append(f"{doc_rel}:{line_no}: unresolved internal anchor {target}")
+                            continue
+                        target_owner = anchor_to_owner[anchor_part]
+                        if target_owner == owner:
+                            new_target = f"#{anchor_part}"
+                        elif target_owner == -1:
+                            new_target = f"{_rel_posix(src_path, doc_rel)}#{anchor_part}"
+                        else:
+                            target_path = f"{out_dir_rel}/{chapters[target_owner].filename}"
+                            new_target = f"{_rel_posix(src_path, target_path)}#{anchor_part}"
+                    else:
+                        rebased = _rel_posix(src_path, resolved_rel)
+                        candidate = f"{rebased}#{anchor_part}" if anchor_part is not None else rebased
+                        if candidate != target:
+                            new_target = candidate
+
+                if new_target is None or new_target == target:
                     continue
-                target_owner = anchor_to_owner[anchor]
-                if target_owner == owner:
-                    continue
-                if target_owner == -1:
-                    new_target = f"{_rel_posix(f'{out_dir_rel}/{chapters[owner].filename}', doc_rel)}#{anchor}"
-                else:
-                    target_path = f"{out_dir_rel}/{chapters[target_owner].filename}"
-                    src_path = doc_rel if owner == -1 else f"{out_dir_rel}/{chapters[owner].filename}"
-                    new_target = f"{_rel_posix(src_path, target_path)}#{anchor}"
 
                 # Replace only the `(target)` slice so the rewrite span is minimal and exact.
                 paren_start = m.start(2) - 1
@@ -468,8 +507,8 @@ def verify_roundtrip(
         for sp in spans:
             if sp.start < cursor or sp.end > len(text) or sp.start > sp.end:
                 raise DocSplitVerifyError(f"round-trip failed: invalid rewrite span {sp} for owner {owner}")
-            if not (sp.old_text.startswith("(#") and sp.old_text.endswith(")")):
-                raise DocSplitVerifyError(f"round-trip failed: non-anchor rewrite span {sp.old_text!r}")
+            if not (LINK_SPAN_RE.fullmatch(sp.old_text) and LINK_SPAN_RE.fullmatch(sp.new_text) and sp.old_text != sp.new_text):
+                raise DocSplitVerifyError(f"round-trip failed: non-link rewrite span {sp.old_text!r} -> {sp.new_text!r}")
             actual = text[sp.start:sp.end]
             if actual != sp.new_text:
                 raise DocSplitVerifyError(
@@ -526,43 +565,31 @@ GIT_SKIP_MODES = frozenset({"120000", "160000"})  # symlinks and submodule gitli
 
 
 def _parse_ls_files_stage(raw: bytes) -> list[str]:
-    """Parse `git ls-files -s -z` output, keeping regular files and failing closed on unknown modes or unmerged stages."""
-    if not raw:
-        return []
+    """Parse `git ls-files -s -z` output via tools/gitrec.py, keeping regular files and failing closed on unknown modes/stages."""
+    try:
+        entries = gitrec.stage_entries(raw)
+    except gitrec.GitRecordError as exc:
+        raise DocSplitError(str(exc)) from exc
     paths: list[str] = []
-    for entry in raw.split(b"\0"):
-        if not entry:
-            continue
-        if b"\t" not in entry:
-            raise DocSplitError(f"git ls-files -s: malformed entry {entry!r}")
-        meta_b, path_b = entry.split(b"\t", 1)
-        meta = meta_b.decode("utf-8", errors="replace").split()
-        if len(meta) != 3:
-            raise DocSplitError(f"git ls-files -s: malformed metadata {meta_b!r}")
-        mode, _oid, stage = meta
-        if stage != "0":
-            raise DocSplitError(f"git ls-files -s: unmerged index entry (stage {stage}) for {path_b.decode('utf-8', errors='replace')}")
-        if mode in GIT_REGULAR_MODES:
-            paths.append(path_b.decode("utf-8"))
-        elif mode in GIT_SKIP_MODES:
+    for entry in entries:
+        if entry.stage != 0:
+            raise DocSplitError(f"git ls-files -s: unmerged index entry (stage {entry.stage}) for {entry.path}")
+        if entry.mode in GIT_REGULAR_MODES:
+            paths.append(entry.path)
+        elif entry.mode in GIT_SKIP_MODES:
             continue
         else:
-            raise DocSplitError(f"git ls-files -s: unsupported index mode {mode!r} for {path_b.decode('utf-8', errors='replace')}")
+            raise DocSplitError(f"git ls-files -s: unsupported index mode {entry.mode!r} for {entry.path}")
     return sorted(paths)
 
 
 def git_tracked_files(root: Path) -> list[str]:
     """Return sorted repo-relative POSIX paths of tracked regular files via `git ls-files -s -z`. Fails closed on git error."""
-    res = subprocess.run(
-        ["git", "ls-files", "-s", "-z"],
-        cwd=str(root),
-        capture_output=True,
-        check=False,
-    )
-    if res.returncode != 0:
-        err = res.stderr.decode("utf-8", errors="replace").strip()
-        raise DocSplitError(f"git ls-files failed (exit {res.returncode}): {err or 'unknown error'}")
-    return _parse_ls_files_stage(res.stdout)
+    try:
+        out = gitrec.git(root, "ls-files", "-s", "-z")
+    except gitrec.GitRecordError as exc:
+        raise DocSplitError(str(exc)) from exc
+    return _parse_ls_files_stage(out)
 
 
 def _normalize_heading_key(text: str) -> str:

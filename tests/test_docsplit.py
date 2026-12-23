@@ -126,10 +126,32 @@ def test_planted_fault_roundtrip_detects_single_byte_corruption(tmp_path):
     with pytest.raises(docsplit.DocSplitVerifyError, match="byte mismatch"):
         docsplit.verify_roundtrip(orig_bytes, plan.preamble_out, bad_chapters, plan.internal_rewrites)
 
-    # Planted fault 2: tamper with a rewrite span's old_text to a non-anchor string.
+    # Planted fault 2: tamper with a rewrite span's old_text to a non-link string.
     bad_span = docsplit.RewriteSpan(owner=0, start=0, end=5, old_text="## Al", new_text="## Al")
-    with pytest.raises(docsplit.DocSplitVerifyError, match="non-anchor rewrite"):
+    with pytest.raises(docsplit.DocSplitVerifyError, match="non-link rewrite"):
         docsplit.verify_roundtrip(orig_bytes, plan.preamble_out, plan.chapters_out, [bad_span])
+
+
+def test_relative_links_inside_chapters_rebased_and_roundtripped(tmp_path):
+    doc = (
+        "# Guide\n\n"
+        "Preamble link stays at index depth: [Sibling](sibling.md).\n\n"
+        "## Chapter One\n\n"
+        "See [Sibling](sibling.md#sec), [Sub](sub/opt.md), and [Web](https://example.com).\n"
+    )
+    repo = _init_repo(tmp_path, {
+        "docs/guide.md": doc,
+        "docs/sibling.md": "# Sibling\n\n## Sec\n\nDetails.\n",
+        "docs/sub/opt.md": "# Opt\n\nDetails.\n",
+    })
+    assert docsplit.main(["--write", "--doc", "docs/guide.md", "--root", str(repo)]) == 0
+    index_txt = (repo / "docs/guide.md").read_text(encoding="utf-8")
+    assert "[Sibling](sibling.md)" in index_txt
+    ch_txt = (repo / "docs/guide/chapter-one.md").read_text(encoding="utf-8")
+    assert "[Sibling](../sibling.md#sec)" in ch_txt
+    assert "[Sub](../sub/opt.md)" in ch_txt
+    assert "[Web](https://example.com)" in ch_txt
+    assert docsplit.main(["--check-links", "--doc", "docs/guide.md", "--root", str(repo)]) == 0
 
 
 def test_duplicate_headings_and_odd_characters(tmp_path):
@@ -425,5 +447,8 @@ def test_contract_f_input_states(tmp_path):
     with pytest.raises(docsplit.DocSplitError, match="unmerged index entry"):
         docsplit._parse_ls_files_stage(f"100644 {oid} 2\tdocs/d.md\0".encode("utf-8"))
 
-    with pytest.raises(docsplit.DocSplitError, match="malformed entry"):
+    with pytest.raises(docsplit.DocSplitError, match="git ls-files --stage"):
         docsplit._parse_ls_files_stage(b"100644 no-tab-here\0")
+
+    with pytest.raises(docsplit.DocSplitError, match="output cut off"):
+        docsplit._parse_ls_files_stage(f"100644 {oid} 0\tdocs/d.md".encode("utf-8"))
