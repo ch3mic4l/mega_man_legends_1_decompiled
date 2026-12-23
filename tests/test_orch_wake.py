@@ -118,10 +118,8 @@ class FakeShell:
     def merge_running(self):
         return self.merging
 
-    def check_settings(self, root):
-        if hasattr(self, "settings_result") and self.settings_result is not None:
-            return self.settings_result
-        return ow.staleset.CheckResult("inactive", "", None)
+    def check_settings(self, root, now, save):                   # tests/test_staleset.py runs the real one through the poll
+        return ow.staleset.Result("stopped", None)
 
     def automerge_running(self):
         return self.automerging
@@ -748,36 +746,3 @@ def test_report_status(tmp_path):
     r = tmp_path / "r.md"
     r.write_text("STATUS: BLOCKED\nreason\nSTATUS: DONE\n")
     assert ow.report_status(r) == "DONE" and ow.report_status(tmp_path / "none.md") is None and ow.report_status(None) is None
-
-
-def test_settings_stale_wakes_once_per_change_and_clears_on_restart(world):
-    sh, w, root, clock, *_ = world
-    c1 = ow.staleset.CheckResult(
-        status="changed",
-        fingerprint="fp-change-1",
-        line='SETTINGS changed since servbot-dispatch started 22:50: review_lint: restart it after a "pass:" line',
-        changed_keys=("review_lint",),
-    )
-    sh.settings_result = c1
-    text = w.poll()
-    assert text == c1.line
-    # Second poll with the same change: silent.
-    assert w.poll() is None
-    # Persisted across Watcher restarts via wake-state.json: still silent.
-    w2 = ow.Watcher(sh, root=root, now=lambda: clock[0])
-    assert w2.poll() is None
-    # A second distinct change: wakes once with the new line.
-    c2 = ow.staleset.CheckResult(
-        status="changed",
-        fingerprint="fp-change-2",
-        line='SETTINGS changed since servbot-dispatch started 22:50: pre_review, review_lint: restart it after a "pass:" line',
-        changed_keys=("pre_review", "review_lint"),
-    )
-    sh.settings_result = c2
-    assert w2.poll() == c2.line
-    assert w2.poll() is None
-    # After service restart (status="same"): silent, and clears state so a later change wakes again.
-    sh.settings_result = ow.staleset.CheckResult("same", "", None)
-    assert w2.poll() is None
-    sh.settings_result = c1
-    assert w2.poll() == c1.line

@@ -1,23 +1,14 @@
 #!/usr/bin/env python3
-"""Warn when the running servbot-dispatch service holds older settings than today's effective config.
+"""Say when the running servbot-dispatch service holds other settings than today's (m7-staleset20a, rewritten in m7-staleset20afix1).
 
-`servbot dispatch --loop` (user unit `servbot-dispatch`) reads `config/servbot.yaml` and its overlay
-`config/local/servbot.local.yaml` once at process start. This module compares today's effective settings
-(`tools/cfgoverlay.py`: tracked file + overlay) against what the service started with:
+The service reads config/servbot.yaml and its overlay once, when it starts. The wake loop (tools/orch_wake.py) calls check() at each poll:
+the first poll after a start RECORDS today's effective settings as that start's, and every later poll compares today's with the record.
+Nothing about the start is worked out afterwards. The record (.team/orch/settings-started.json) belongs to one InvocationID, and it is
+taken only when it is certain to be what the service read: at most WINDOW_S after the start, and no config, overlay, link or directory on
+their paths has an mtime or ctime since the start (a ctime cannot be set back). Otherwise the answer is `unknown` for that instance, never `same`.
 
-  - Tracked file baseline: `git rev-list -n 1 --first-parent --before=@<start_ts> HEAD`, then
-    `git show <start_rev>:<rel_config>` (independent of the working-tree file).
-  - Overlay baseline: the untracked overlay has no git history, so its `mtime` is compared with
-    the service start timestamp (`ExecMainStartTimestamp`).
-
-What this check cannot know (stated honestly, never reported as "same"):
-  - Tracked settings edited and reverted to their start-time values before a check runs.
-  - Overlay prior values once the overlay's mtime is newer than the service start time (or if an
-    overlay was deleted, or edited and had its mtime rolled back): when `mtime > start_ts`, the
-    check reports the change and explicitly says "prior overlay values not known".
-
-Never restarts any service. Every unreadable input, non-zero child exit, unknown systemd state, or
-malformed YAML fails closed with `status="unknown"` and a one-line message saying it could not compare.
+Not looked at: the time stamps of the checkout's own directory and the ones above it (any file made in them moves those; a config or
+overlay that is gone still counts), a system clock set back, and a queue re-registered with another config file (`servbot queue add`).
 """
 from dataclasses import dataclass
 import hashlib
@@ -25,286 +16,213 @@ import json
 import os
 from pathlib import Path
 import re
+import signal
+import stat
 import subprocess
 import sys
 import time
+
 import yaml
 
-TOOLS_DIR = Path(__file__).resolve().parents[1]
-if str(TOOLS_DIR) not in sys.path:
-    sys.path.insert(0, str(TOOLS_DIR))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import cfgoverlay  # noqa: E402
 
-DEFAULT_UNIT = "servbot-dispatch"
-DEFAULT_CONFIG = "config/servbot.yaml"
-REV_TS_RE = re.compile(r"^([1-9][0-9]*) ([0-9a-f]{40})$")
-UNIX_TS_RE = re.compile(r"^@([1-9][0-9]*)$")
-PID_RE = re.compile(r"^[1-9][0-9]*$")
+UNIT = "servbot-dispatch"
+CONFIG, RECORD = "config/servbot.yaml", ".team/orch/settings-started.json"
+WINDOW_S = 120          # one poll of the wake loop: its 60 s sleep and the poll's own Servbot and Herdr calls
+SLACK_S = 1             # a start is given in whole seconds, and a ctime is a clock tick behind
+MAX_BYTES, READ_S = 1 << 20, 20
+RESTART = 'restart it after a "pass:" line'
+# Top-level keys a restart changes nothing for (servbot e4f780b). Read from the file at each use: pre_review (core.py:1839, dispatch.py:710),
+# worker_env (core.py:1494-1535). Used only by other programs, which read the file themselves: templates, brief_dir, report_dir
+# (`servbot add`, core.py:2166-2191), jobs (`servbot job`, core.py:2067), farm and job_verdict (servbot-watch, watch.py:63 each pass),
+# web (servbot-web, web.py:616). Every other key, a new one too, is held from the start (dispatch.py:147, 1592) and is compared.
+NOT_HELD = {"pre_review", "worker_env", "templates", "brief_dir", "report_dir", "jobs", "farm", "job_verdict", "web"}
+STOPPED = {"inactive", "failed", "activating", "deactivating"}     # not running, or on its way in or out: nothing to compare
 
-# Closed lists of accepted systemd states (Contract Matrix (f)).
-LOADED_STATES = ("loaded",)
-RUNNING_STATES = ("active",)
-RUNNING_SUBSTATES = ("running",)
-INACTIVE_STATES = ("inactive", "deactivating", "failed")
 
-
-@dataclass(frozen=True)
-class ServiceInfo:
-    unit: str
-    active_state: str
-    sub_state: str
-    main_pid: int
-    start_ts: int
+class Unknown(Exception):
+    """Why the comparison has no answer."""
 
 
 @dataclass(frozen=True)
-class CheckResult:
-    status: str        # "same", "changed", "inactive", "unknown"
-    fingerprint: str   # identity of all deciding inputs for once-per-change deduplication
-    line: str | None   # one-line orchestrator message, or None when status in ("same", "inactive")
-    changed_keys: tuple[str, ...] = ()
+class Result:
+    status: str                 # same, changed, unknown, stopped
+    instance: str | None        # the InvocationID, None when systemd gave none
+    line: str | None = None     # changed and unknown: the one line to say
+    key: str | None = None      # identity of the line: said once per instance and key
 
 
-def _run_cmd(cmd, timeout=15):
-    p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
-    return p.returncode, p.stdout, p.stderr
+def result(status, instance, line, *identity):
+    line = re.sub(r"[^ -~]+", "?", " ".join(line.split()))[:400]       # a key or a parser's message can hold any character
+    return Result(status, instance, line, f"{status}:{digest([instance, *identity])}")
 
 
-def _parse_yaml_mapping(text, what):
+def digest(value):
+    return hashlib.sha256(json.dumps(value).encode()).hexdigest()
+
+
+def systemctl(argv):
+    return subprocess.run(argv, capture_output=True, text=True, timeout=15)
+
+
+def service(run):
+    """-> (InvocationID, start time in whole seconds) of the running service, None when it is stopped."""
+    names = ("LoadState", "ActiveState", "SubState", "InvocationID", "ExecMainStartTimestamp")
     try:
-        data = yaml.safe_load(text)
-    except yaml.YAMLError as e:
-        raise ValueError(f"{what}: not YAML ({e})")
-    data = {} if data is None else data
-    if not isinstance(data, dict):
-        raise ValueError(f"{what} is not a mapping")
-    return data
+        p = run(["systemctl", "--user", "show", UNIT, "--timestamp=unix", "-p", ",".join(names)])
+    except (OSError, ValueError, subprocess.SubprocessError) as e:
+        raise Unknown(f"systemctl: {type(e).__name__}")
+    if p.returncode:
+        raise Unknown(f"systemctl: exit {p.returncode}")
+    rows = [x.split("=", 1) for x in p.stdout.splitlines() if x]
+    got = dict(x for x in rows if len(x) == 2)
+    if len(rows) != len(names) or set(got) != set(names) or got["LoadState"] != "loaded":
+        raise Unknown("systemctl gave no loaded unit with the asked properties")
+    if got["ActiveState"] in STOPPED:
+        return None
+    start = re.fullmatch(r"@([1-9]\d*)", got["ExecMainStartTimestamp"])
+    if (got["ActiveState"], got["SubState"]) != ("active", "running") or not re.fullmatch(r"[0-9a-f]{32}", got["InvocationID"]) or not start:
+        raise Unknown(f"systemctl: state {got['ActiveState']}/{got['SubState']} or its instance is not one this check knows")
+    return got["InvocationID"], int(start[1])
 
 
-def _read_service(unit, runner=_run_cmd):
-    """Query systemd for `unit` -> ServiceInfo. Raises ValueError on any error or unexpected state."""
-    cmd = [
-        "systemctl", "--user", "show", unit, "--timestamp=unix",
-        "-p", "LoadState", "-p", "ActiveState", "-p", "SubState", "-p", "MainPID", "-p", "ExecMainStartTimestamp",
-    ]
+def read_text(path):
+    st = os.stat(path)
+    if not stat.S_ISREG(st.st_mode) or st.st_size > MAX_BYTES:
+        raise Unknown(f"{path} is not a file of at most {MAX_BYTES} bytes")
+    return Path(path).read_text()
+
+
+def refuse_aliases(path):
+    """An alias can make a small file endless (a loop, or doubling at each level), so none is followed."""
     try:
-        rc, out, err = runner(cmd)
-    except (OSError, subprocess.SubprocessError) as e:
-        raise ValueError(f"systemctl failed: {e}")
-    if rc != 0:
-        detail = " ".join((err or out or "").split())[:160]
-        raise ValueError(f"systemctl exit {rc}" + (f": {detail}" if detail else ""))
-    props = {}
-    for raw in out.splitlines():
-        if not raw.strip():
+        found = any(isinstance(t, yaml.AliasToken) for t in yaml.scan(read_text(path)))
+    except (yaml.YAMLError, ValueError) as e:
+        raise Unknown(f"{path}: {e}")
+    if found:
+        raise Unknown(f"{path} uses a YAML alias (*name)")
+
+
+def plain(value):
+    """Refuse what JSON would not give back as it was: a key that is no string, a date, bytes, a set, a tuple (NaN: json.dumps)."""
+    if isinstance(value, dict):
+        if not all(isinstance(k, str) for k in value):
+            raise Unknown("a settings key is not a string")
+        value = list(value.values())
+    elif not isinstance(value, list):
+        if type(value) not in (str, int, float, bool, type(None)):
+            raise Unknown(f"a settings value is a {type(value).__name__}")
+        return
+    for v in value:
+        plain(v)
+
+
+def settings(config):
+    """-> (the effective settings as the service would read them now, the overlay's path or None); whatever a file holds, Unknown at worst."""
+    def late(*_):
+        raise Unknown(f"reading the settings took over {READ_S} s")
+    old = signal.signal(signal.SIGALRM, late)
+    signal.setitimer(signal.ITIMER_REAL, READ_S)
+    try:
+        refuse_aliases(config)
+        overlay = cfgoverlay.overlay_path(cfgoverlay.read_mapping(config), config)
+        if overlay is not None and overlay.exists():
+            refuse_aliases(overlay)
+        now = cfgoverlay.effective(config)
+        plain(now)
+        json.dumps(now, allow_nan=False)
+        return now, overlay
+    except Unknown:
+        raise
+    except Exception as e:  # noqa: BLE001 - a parser can raise anything on a strange file
+        raise Unknown(f"{type(e).__name__}: {e}")
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, old)
+
+
+def changed_since(path, since, above):
+    """-> the first link, directory or file on `path` (links followed) changed at `since` or later, None when there is none. A directory in
+    `above` counts only when the next name on the path is missing from it."""
+    todo, at, links = list(reversed(path.parts[1:])), Path("/"), 0
+    while todo:
+        name = todo.pop()
+        if name == "..":
+            at = at.parent
             continue
-        if "=" not in raw:
-            raise ValueError(f"unexpected systemctl line: {raw!r}")
-        k, v = raw.split("=", 1)
-        if k in props:
-            raise ValueError(f"duplicate systemctl property: {k!r}")
-        props[k] = v
-    required = ("LoadState", "ActiveState", "SubState", "MainPID", "ExecMainStartTimestamp")
-    missing = [k for k in required if k not in props]
-    if missing:
-        raise ValueError(f"systemctl missing {', '.join(missing)}")
-    if props["LoadState"] not in LOADED_STATES:
-        raise ValueError(f"service load state {props['LoadState']!r} is not loaded")
-    active = props["ActiveState"]
-    sub = props["SubState"]
-    if active in INACTIVE_STATES:
-        return ServiceInfo(unit=unit, active_state=active, sub_state=sub, main_pid=0, start_ts=0)
-    if active not in RUNNING_STATES or sub not in RUNNING_SUBSTATES:
-        raise ValueError(f"service state {active}/{sub} is not comparable")
-    if not PID_RE.fullmatch(props["MainPID"]):
-        raise ValueError(f"unreadable MainPID {props['MainPID']!r}")
-    m = UNIX_TS_RE.fullmatch(props["ExecMainStartTimestamp"])
-    if not m:
-        raise ValueError(f"unreadable ExecMainStartTimestamp {props['ExecMainStartTimestamp']!r}")
-    return ServiceInfo(
-        unit=unit,
-        active_state=active,
-        sub_state=sub,
-        main_pid=int(props["MainPID"]),
-        start_ts=int(m.group(1)),
-    )
+        here = at / name
+        try:
+            st = os.lstat(here)
+        except (FileNotFoundError, NotADirectoryError):
+            st, here, todo = os.lstat(at), at, []
+        else:
+            if stat.S_ISLNK(st.st_mode):
+                links += 1
+                if links > 40:
+                    raise Unknown(f"{path}: too many links")
+                target = Path(os.readlink(here))
+                todo += reversed(target.parts[1:] if target.is_absolute() else target.parts)
+                at = Path("/") if target.is_absolute() else at
+            else:
+                at = here
+                if here in above:
+                    continue
+        if max(st.st_mtime, st.st_ctime) >= since:
+            return here
+    return None
 
 
-def _git_start_rev(root, start_ts, runner=_run_cmd):
-    """Full 40-char SHA on HEAD's first-parent history strictly before `start_ts`."""
-    cmd = ["git", "-C", str(root), "rev-list", "-n", "1", "--first-parent", "--timestamp", f"--before=@{start_ts}", "HEAD"]
+def recorded(path, want):
+    """-> the settings of the record at `path` when it is whole and of this instance (`want`), else Unknown."""
     try:
-        rc, out, err = runner(cmd)
-    except (OSError, subprocess.SubprocessError) as e:
-        raise ValueError(f"git rev-list failed: {e}")
-    if rc != 0:
-        detail = " ".join((err or out or "").split())[:160]
-        raise ValueError(f"git rev-list exit {rc}" + (f": {detail}" if detail else ""))
-    line = out.strip()
-    m = REV_TS_RE.fullmatch(line)
-    if not m:
-        raise ValueError(f"no valid commit at or before @{start_ts} (got {line!r})")
-    commit_ts, rev = int(m.group(1)), m.group(2)
-    if commit_ts >= start_ts:
-        raise ValueError(f"service start @{start_ts} falls in same second as commit {rev[:12]} (@{commit_ts})")
-    return rev
+        rec = json.loads(read_text(path))
+        whole = rec.pop("fingerprint") == digest(rec)
+    except FileNotFoundError:
+        raise Unknown("no record of its start")
+    except Exception:  # noqa: BLE001 - whatever is wrong with it, it is no record
+        whole = False
+    if not whole:
+        raise Unknown("the record of its start is damaged")
+    if {k: rec.get(k) for k in want} != want:
+        raise Unknown("the record is of another start")
+    return rec["settings"]
 
 
-def _load_start_tracked(root, start_rev, rel_config, runner=_run_cmd):
-    """Read and parse the tracked config file as it stood at `start_rev` in git."""
-    cmd = ["git", "-C", str(root), "show", f"{start_rev}:{rel_config}"]
+def check(root, now, save=True, run=systemctl):
+    """Compare today's settings with the running instance's record, taking the record when this is the first poll after its start."""
+    root = Path(os.path.abspath(root))
+    config, path = root / CONFIG, root / RECORD
+    instance = None
     try:
-        rc, out, err = runner(cmd)
-    except (OSError, subprocess.SubprocessError) as e:
-        raise ValueError(f"git show failed: {e}")
-    if rc != 0:
-        detail = " ".join((err or out or "").split())[:160]
-        raise ValueError(f"git show {start_rev[:12]}:{rel_config} exit {rc}" + (f": {detail}" if detail else ""))
-    return _parse_yaml_mapping(out, f"{start_rev[:12]}:{rel_config}")
-
-
-def _values_equal(a, b):
-    """Type-aware deep equality (in Python True == 1 and False == 0, which YAML treats as distinct)."""
-    if type(a) is not type(b):
-        return False
-    if isinstance(a, dict):
-        return a.keys() == b.keys() and all(_values_equal(a[k], b[k]) for k in a)
-    if isinstance(a, list):
-        return len(a) == len(b) and all(_values_equal(x, y) for x, y in zip(a, b))
-    return a == b
-
-
-def _top_level_diff(a, b):
-    """Sorted list of top-level keys whose values differ between mappings `a` and `b`."""
-    keys = []
-    for k in sorted(set(a) | set(b), key=str):
-        if k not in a or k not in b or not _values_equal(a[k], b[k]):
-            keys.append(str(k))
-    return keys
-
-
-def _hash_mapping(data):
-    blob = json.dumps(data, sort_keys=True, separators=(",", ":"), default=str).encode("utf-8")
-    return hashlib.sha256(blob).hexdigest()
-
-
-def _make_fingerprint(fields):
-    blob = json.dumps(fields, sort_keys=True, separators=(",", ":")).encode("utf-8")
-    return hashlib.sha256(blob).hexdigest()
-
-
-def _unknown(unit, reason, extra=None):
-    clean = " ".join(str(reason).split())[:220]
-    line = f"SETTINGS could not compare {unit}: {clean} (not known whether settings match)"
-    fields = {"status": "unknown", "unit": unit, "reason": clean}
-    if extra:
-        fields.update(extra)
-    return CheckResult(status="unknown", fingerprint=_make_fingerprint(fields), line=line)
-
-
-def check(root, unit=DEFAULT_UNIT, config_rel=DEFAULT_CONFIG, runner=_run_cmd, localtime=time.localtime):
-    """Compare today's effective settings against what `unit` started with -> CheckResult."""
-    root_path = Path(root).resolve()
-    config_path = (root_path / config_rel).resolve()
-    try:
-        rel_posix = config_path.relative_to(root_path).as_posix()
-    except ValueError:
-        return _unknown(unit, f"config {config_path} is outside repo {root_path}")
-
-    # 1. Inspect the running service.
-    try:
-        svc = _read_service(unit, runner=runner)
-    except ValueError as e:
-        return _unknown(unit, str(e), {"config": str(config_path)})
-
-    if svc.active_state in INACTIVE_STATES:
-        return CheckResult(status="inactive", fingerprint="", line=None)
-
-    base_id = {
-        "unit": svc.unit,
-        "main_pid": svc.main_pid,
-        "start_ts": svc.start_ts,
-        "config": str(config_path),
-    }
-
-    # 2. Read today's tracked config and overlay via cfgoverlay.
-    try:
-        today_tracked = cfgoverlay.read_mapping(config_path)
-        today_ov_path = cfgoverlay.overlay_path(today_tracked, config_path)
-        today_ov_resolved = today_ov_path.resolve() if today_ov_path is not None else None
-        today_overlay = None
-        ov_mtime_ns = None
-        ov_dir_mtime_ns = None
-        if today_ov_path is not None and (today_ov_path.exists() or today_ov_path.is_symlink()):
-            today_overlay = cfgoverlay.read_mapping(today_ov_resolved, "overlay")
-            if "overlay" in today_overlay:
-                raise cfgoverlay.OverlayError(f"overlay {today_ov_resolved} names an overlay of its own (one level only)")
-            ov_mtime_ns = os.stat(today_ov_resolved).st_mtime_ns
-        elif today_ov_path is not None and today_ov_path.parent.exists():
-            ov_dir_mtime_ns = os.stat(today_ov_path.parent).st_mtime_ns
-        today_effective = cfgoverlay.effective(config_path)
-    except (cfgoverlay.OverlayError, OSError) as e:
-        return _unknown(unit, str(e), base_id)
-
-    # 3. Read the independent start-time baseline from git.
-    try:
-        start_rev = _git_start_rev(root_path, svc.start_ts, runner=runner)
-        start_tracked = _load_start_tracked(root_path, start_rev, rel_posix, runner=runner)
-        start_ov_path = cfgoverlay.overlay_path(start_tracked, config_path)
-        start_ov_resolved = start_ov_path.resolve() if start_ov_path is not None else None
-    except (ValueError, cfgoverlay.OverlayError, OSError) as e:
-        return _unknown(unit, str(e), base_id)
-
-    start_tracked_no_ov = {k: v for k, v in start_tracked.items() if k != "overlay"}
-    today_tracked_no_ov = {k: v for k, v in today_tracked.items() if k != "overlay"}
-
-    overlay_target_changed = start_ov_resolved != today_ov_resolved
-    start_ns = svc.start_ts * 1_000_000_000
-    overlay_modified = (
-        (ov_mtime_ns is not None and ov_mtime_ns >= start_ns)
-        or (ov_dir_mtime_ns is not None and ov_dir_mtime_ns >= start_ns)
-    )
-
-    if overlay_modified or overlay_target_changed:
-        tracked_changed = _top_level_diff(start_tracked_no_ov, today_tracked_no_ov)
-        ov_keys = sorted(str(k) for k in (today_overlay or {}).keys())
-        keys = sorted(set(tracked_changed) | set(ov_keys))
-        if not keys:
-            keys = ["overlay"]
-        hm = time.strftime("%H:%M", localtime(svc.start_ts))
-        line = (
-            f'SETTINGS changed since {svc.unit} started {hm}: {", ".join(keys)} '
-            f'(overlay modified; prior overlay values not known): restart it after a "pass:" line'
-        )
-        fp = _make_fingerprint({
-            **base_id,
-            "status": "changed",
-            "start_rev": start_rev,
-            "overlay": str(today_ov_resolved or ""),
-            "overlay_mtime_ns": ov_mtime_ns,
-            "overlay_dir_mtime_ns": ov_dir_mtime_ns,
-            "today_hash": _hash_mapping(today_effective),
-            "changed_keys": keys,
-            "overlay_modified": True,
-        })
-        return CheckResult(status="changed", fingerprint=fp, line=line, changed_keys=tuple(keys))
-
-    # Overlay unchanged since start (or absent): compare full effective configs.
-    start_effective = cfgoverlay.merge(start_tracked_no_ov, today_overlay) if today_overlay is not None else start_tracked_no_ov
-    keys = _top_level_diff(start_effective, today_effective)
-    if not keys:
-        return CheckResult(status="same", fingerprint="", line=None)
-
-    hm = time.strftime("%H:%M", localtime(svc.start_ts))
-    line = f'SETTINGS changed since {svc.unit} started {hm}: {", ".join(keys)}: restart it after a "pass:" line'
-    fp = _make_fingerprint({
-        **base_id,
-        "status": "changed",
-        "start_rev": start_rev,
-        "overlay": str(today_ov_resolved or ""),
-        "overlay_mtime_ns": ov_mtime_ns,
-        "today_hash": _hash_mapping(today_effective),
-        "changed_keys": keys,
-        "overlay_modified": False,
-    })
-    return CheckResult(status="changed", fingerprint=fp, line=line, changed_keys=tuple(keys))
+        found = service(run)
+        if found is None:
+            return Result("stopped", None)
+        instance, start = found
+        today, overlay = settings(config)            # before the time stamps are looked at: a later edit is not in what was read
+        want = {"unit": UNIT, "instance": instance, "start": start, "config": str(config)}
+        try:
+            held = recorded(path, want)
+        except Unknown as why:
+            if not 0 <= now - start <= WINDOW_S:
+                raise Unknown(f"{why}, and this is not the first {WINDOW_S} s after it: {RESTART}")
+            above = {root, *root.parents, root.resolve(), *root.resolve().parents}
+            for p in filter(None, (config, overlay)):
+                late = changed_since(p, start - SLACK_S, above)
+                if late:
+                    raise Unknown(f"{late} changed at its start or since: {RESTART}")
+            if save:
+                rec = {**want, "settings": today}
+                new = path.with_suffix(".new")
+                new.write_text(json.dumps({**rec, "fingerprint": digest(rec)}))
+                os.replace(new, path)
+            return Result("same", instance)
+        differ = {k: today.get(k) for k in sorted({*held, *today} - NOT_HELD)
+                  if (k in held, json.dumps(held.get(k))) != (k in today, json.dumps(today.get(k)))}
+        if not differ:
+            return Result("same", instance)
+        hm = time.strftime("%H:%M", time.localtime(start))
+        return result("changed", instance, f"SETTINGS changed since {UNIT} started {hm}: {', '.join(differ)}: {RESTART}",
+                      {k: (k in today, v) for k, v in differ.items()})
+    except (Unknown, OSError) as e:
+        return result("unknown", instance, f"SETTINGS could not compare {UNIT}: {e}", str(e))
