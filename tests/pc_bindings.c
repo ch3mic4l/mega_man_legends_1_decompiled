@@ -252,6 +252,11 @@ static int row_named(const char *name) {
     exit(1);
 }
 
+/* 2.0's right click is L2 and R2 as long as no line gives either another input. A line "right" for L2, from the other scheme, is its default. */
+static int right_click_is_both(void) {
+    return pc_option(PC_OPT_SCHEME) && !config.mouse[9][0] && (!config.mouse[8][0] || !strcmp(config.mouse[8], "right"));
+}
+
 /* confirm and back are at hand without a gamepad; no input is in two rows that may not share */
 static void check_rules(const Page *page, const char *when) {
     static const char *const kept[] = {"triangle", "up", "down"};
@@ -267,9 +272,8 @@ static void check_rules(const Page *page, const char *when) {
     for (column = 0; column < PC_BIND_COLUMNS; column++) {
         for (a = 0; a < pc_bindings_rows(); a++) {
             for (b = 0; b < a; b++) {
-                if (column == PC_BIND_MOUSE && pc_option(PC_OPT_SCHEME) && a == row_named("r2") && b == row_named("l2") &&
-                    !strcmp(page->text[a][column], "Right button") && !strcmp(page->text[b][column], "Right button") &&
-                    !config.mouse[9][0] && !config.mouse[8][0]) continue;
+                if (column == PC_BIND_MOUSE && right_click_is_both() && a == row_named("r2") && b == row_named("l2") &&
+                    !strcmp(page->text[a][column], "Right button") && !strcmp(page->text[b][column], "Right button")) continue;
                 if (a == ok && (column == PC_BIND_MOUSE || b == cross)) continue;
                 CHECK(!page->text[a][column][0] || strcmp(page->text[a][column], page->text[b][column]) != 0, "%s: %s twice", when,
                       page->text[a][column]);
@@ -1577,6 +1581,11 @@ static void compare(uint32_t seed, int cases) {
             if (op == 1 || rnd(4) == 0) row = other;
             use = 1;
         }
+        if (op == 2 && rnd(16) == 0) {    /* R2 gets the right click it may have already; half the time L2 has nothing else */
+            modern = 1;
+            row = R2, col = PC_BIND_MOUSE, input = SDL_BUTTON_RIGHT, use = 0;
+            if (rnd(2)) strcpy(line_of(&config, L2, PC_BIND_KEYBOARD), "none");
+        }
         if (op >= 3) {    /* the launcher shows the buttons only, and no mouse */
             if (row == OK) row = CROSS;
             if (col == PC_BIND_MOUSE) col = PC_BIND_GAMEPAD, input = some_input(col);
@@ -1606,6 +1615,34 @@ static void compare(uint32_t seed, int cases) {
         print_shown(&shown);
         printf("\n");
         pc_bindings_cancel();
+    }
+    config = first;
+    pc_bindings_start(&config, paths.config);
+}
+
+/* L2 gets the right button in scheme 1.0; in 2.0 that is its default, and R2 has it too. The nearest settings are no such pair. */
+static void right_click(void) {
+    static const char *const lines[][2] = {{"middle", ""}, {"none", ""}, {"right", "right"}, {"", "right"}, {"", "middle"}, {"right", "none"}};
+    static PcUserConfig first;
+
+    first = config;
+    ok_fresh(&first, 0);
+    bind("l2", PC_BIND_MOUSE, SDL_BUTTON_RIGHT);
+    CHECK(!strcmp(config.mouse[8], "right") && !config.mouse[9][0] && !right_click_is_both(), "right click set-up: L2 \"%s\"", config.mouse[8]);
+    SHOWS("r2", PC_BIND_MOUSE, "");
+    select_scheme(1);
+    SHOWS("l2", PC_BIND_MOUSE, "Right button");
+    SHOWS("r2", PC_BIND_MOUSE, "Right button");
+    CHECK(right_click_is_both(), "right click: L2's line \"%s\" is not its default", config.mouse[8]);
+    put(PC_BIND_MOUSE, SDL_BUTTON_RIGHT, 1);
+    frame();
+    CHECK(mask == (PC_PAD_L2 | PC_PAD_R2), "right click after the other scheme: mask %04x", mask);
+    put(PC_BIND_MOUSE, SDL_BUTTON_RIGHT, 0);
+    frame();
+    for (int i = 0; i < (int)SDL_arraysize(lines); i++) {
+        strcpy(config.mouse[8], lines[i][0]);
+        strcpy(config.mouse[9], lines[i][1]);
+        CHECK(!right_click_is_both(), "right click: a pair with L2 \"%s\" R2 \"%s\"", lines[i][0], lines[i][1]);
     }
     config = first;
     pc_bindings_start(&config, paths.config);
@@ -1800,6 +1837,7 @@ int main(int argc, char **argv) {
         schemes();
     } else if (strcmp(mode, "ok") == 0) {
         for (i = 0; i <= 1; i++) ok_and_cross(i);
+        right_click();
     } else if (strcmp(mode, "defaults") == 0) {
         for (i = 0; i <= 1; i++) empty_defaults(i);
     } else if (strcmp(mode, "walk") == 0) {
