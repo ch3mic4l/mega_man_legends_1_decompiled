@@ -400,6 +400,20 @@ def test_a_picture_after_an_ending_that_lacks_something_is_a_finding(how, run, h
         assert "against all drawn" in skip_compare.ending_verdict(how, run, rows(hidden=hidden), other)
 
 
+def test_the_pictures_after_a_skip_may_begin_black_and_no_more():
+    """Black passes at the start alone, no more of them than the window waits; any other picture, and black later on, is a finding."""
+    seen = rows(20, hidden=0)
+
+    def black(*at):
+        return [[*row[:skip_compare.SHOWN], "7cd4", "1"] if i in at else row for i, row in enumerate(seen)]
+    assert skip_compare.same_pictures(seen, black()) == (0, "") and skip_compare.same_pictures(seen, black(*range(6))) == (6, "")
+    assert skip_compare.same_pictures(seen, black(*range(7))) == (7, "the window stays black for 7 passes")
+    assert "pass 103 (3 after" in skip_compare.same_pictures(seen, black(3))[1]
+    assert "pass 103" in skip_compare.same_pictures(seen, black(0, 1, 3))[1]
+    assert "pass 100" in skip_compare.same_pictures(seen, rows(20, hidden=0, r0={7: "f" * 16}))[1]
+    assert "missing or empty" in skip_compare.same_pictures(seen, [])[1] and "20 and 19 passes" in skip_compare.same_pictures(seen, seen[:19])[1]
+
+
 def test_a_run_on_another_renderer_is_a_finding():
     arms = {arm: (info(), rows()) for arm in ("skip", "drawn", "watched")}
     assert "the renderer was mode 0" in skip_compare.unseen("m", "00/01", {"vulkan": arms})[0][1]

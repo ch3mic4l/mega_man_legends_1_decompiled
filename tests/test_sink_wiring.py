@@ -51,7 +51,7 @@ def test_a_black_picture_asks_for_no_vram():
     """The window's picture and the overlay's font: under Vulkan each look at the VRAM is a readback (skip_compare.py counts them in the game)."""
     vblank = body(text("src/pc/game/frontend.c"), "static void on_vblank(u32 vblank) {")
     window = vblank[vblank.index("static u8 rgb[PC_DISPLAY_RGB_MAX];"):]
-    assert window.count("gpu_select_") == 1 and "pc_display_rgb(area.blank ? NULL : gpu_select_vram(), &area, rgb, sizeof(rgb))" in window
+    assert window.count("gpu_select_vram(") == 1 and "gpu_select_vram_hash" not in window and "pc_display_rgb(area.blank ? NULL : gpu_select_vram(), &area, rgb, sizeof(rgb))" in window
     assert window.index("area.blank = 1;") < window.index("gpu_select_vram()")
     assert window.index("pc_overlay_layers_hold(area.blank);") < window.index("pc_overlay_compose()")
     rgb = body(text("src/pc/gpu/display.c"), "size_t pc_display_rgb(const u16 *vram, const PcDisplayArea *a, u8 *rgb, size_t size) {")
@@ -59,12 +59,9 @@ def test_a_black_picture_asks_for_no_vram():
 
 
 def test_after_a_skip_the_picture_waits_for_new_drawing():
-    """Not for a time alone: skip_compare.py --endings (over) shows an old picture without it."""
-    code = text("src/pc/game/frontend.c")
-    assert "f->stale = !on;\n        f->shows = gpu_select_shows();" in body(code, "void pc_frontend_unseen(PcFrontend *f, int on) {")
-    vblank = body(code, "static void on_vblank(u32 vblank) {")
-    assert "gpu_select_shows() - f->shows >= UNSEEN_SHOWS" in vblank and "if (f->unseen || f->blank > 0 || f->stale) {" in vblank
-    assert "s.shows += ((word >> 24) & 0x3Fu) == 0x05u;" in body(text("src/pc/gpu/gpu_select.c"), "void gpu_select_gp1(u32 word) {")
+    """Not for a time alone: skip_compare.py --endings (over, support) shows an old picture without it. What is old: pc_gpuselect.c, `unseen`."""
+    vblank = body(text("src/pc/game/frontend.c"), "static void on_vblank(u32 vblank) {")
+    assert "if (f->unseen || f->blank > 0 || gpu_select_picture_old()) {" in vblank
 
 
 def test_the_drawing_nobody_sees_is_one_flag_and_one_rule():
@@ -383,7 +380,7 @@ def test_every_place_that_decides_by_a_box_a_count_or_a_late_write_is_listed():
 
 def test_the_reader_finds_the_functions_a_second_rule_finds():
     """The reader against a rule that shares nothing with it: the lines of the file that begin a definition at column 0 (the
-    pattern the reader used before), and a count made by hand (`grep -c` with that pattern at m7-sinkmerge20afix3: 75, `gpu_select_shows` the last added). A function
+    pattern the reader used before), and a count made by hand (`grep -c` with that pattern at m7-sinkmerge20afix3: 75, `gpu_select_picture_old` the last added). A function
     the two do not agree on, in either direction, fails here."""
     source = text("src/pc/gpu/gpu_select.c")
     by_line = [m.group(1) for m in map(DEFINITION_RE.match, source.splitlines()) if m]

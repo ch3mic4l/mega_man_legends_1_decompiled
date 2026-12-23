@@ -80,8 +80,8 @@ const u16 *gpu_select_vram(void);
  * GPU_SELECT_SHADOW draws everything: it compares full pictures. The flag outlives a reset, a change of mode and a fallback. */
 void gpu_select_set_unseen(int on);
 
-/* How often the game has said which picture to show (GP1(05h)), counted up and wrapping: once in each pass that shows another frame buffer. */
-u32 gpu_select_shows(void);
+/* 1 while the display shows a frame buffer into which nothing was drawn since the flag above went off: it holds a picture from before the run. */
+int gpu_select_picture_old(void);
 
 /* gpu_soft_vram_hash over gpu_select_vram() */
 u32 gpu_select_vram_hash(void);

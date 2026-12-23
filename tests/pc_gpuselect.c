@@ -2850,6 +2850,47 @@ static void unseen_run(u32 seed, GpuSelectMode mode, int flag, u32 *ret, u32 *si
     gpu_select_set_unseen(0);
 }
 
+/* Which frame buffer is old after a run nobody saw: `who` shows it at (x, y) */
+static void old_look(const char *who, u32 x, u32 y, int want) {
+    gpu_select_gp1(0x05000000u | y << 10 | x);
+    if (gpu_select_picture_old() != want) {
+        printf("gpuselect: FAIL unseen: %s: the frame buffer at (%u, %u) is called %s\n", who, x, y, want ? "new" : "old");
+        exit(1);
+    }
+}
+
+/* each command that puts a new picture there, and the nearest that do not: the other frame buffer, right of them, no drawing at all */
+static void old_frames(GpuSelectMode mode) {
+    static const struct { const char *name; u32 w[12], n, low, high; } what_draws[] = {
+        {"a polygon", {AREA(0u, 0u, 319u, 239u), CMD(0x20, 0xF8), XY(0, 0), XY(9, 0), XY(0, 9)}, 7, 0, 1},
+        {"a rectangle below", {AREA(0u, 256u, 319u, 495u), CMD(0x60, 0xF8), XY(0, 256), XY(9, 9)}, 6, 1, 0},
+        {"a line", {AREA(0u, 0u, 319u, 239u), CMD(0x40, 0xF8), XY(0, 0), XY(9, 0)}, 6, 0, 1},
+        {"a fill below", {CMD(0x02, 0xF8), XY(0, 256), XY(320, 240)}, 3, 1, 0},
+        {"an upload", {0xA0000000u, XY(0, 0), XY(2, 1), 0}, 4, 0, 1},
+        {"a copy below", {0x80000000u, XY(640, 0), XY(0, 256), XY(8, 8)}, 4, 1, 0},
+        {"an upload over both", {0xA0000000u, XY(0, 255), XY(1, 2), 0}, 4, 0, 0},
+        {"a copy out", {0x80000000u, XY(0, 0), XY(640, 0), XY(8, 8)}, 4, 1, 1},
+        {"a rectangle in a texture page", {AREA(640u, 0u, 767u, 255u), CMD(0x60, 0xF8), XY(640, 0), XY(9, 9)}, 6, 1, 1},
+        {"an upload to a texture page", {0xA0000000u, XY(320, 0), XY(2, 1), 0}, 4, 1, 1},
+        {"a draw area alone", {AREA(0u, 0u, 319u, 239u)}, 3, 1, 1},
+    };
+    u32 i;
+
+    for (i = 0; i < sizeof(what_draws) / sizeof(what_draws[0]); i++) {
+        unseen_start(mode);
+        old_look("before any skip", 0, 0, 0);
+        gpu_select_set_unseen(1);
+        (void)gpu_select_gp0(what_draws[0].w, what_draws[0].n);
+        gpu_select_set_unseen(0);
+        old_look("after a skip", 0, 0, 1);
+        old_look("after a skip", 0, 256, 1);
+        old_look("after a skip, right of them", 320, 0, 0);
+        (void)gpu_select_gp0(what_draws[i].w, what_draws[i].n);
+        old_look(what_draws[i].name, 0, 0, (int)what_draws[i].low);
+        old_look(what_draws[i].name, 0, 256, (int)what_draws[i].high);
+    }
+}
+
 static void case_unseen(void) {
     static const struct { GpuSelectMode mode; const char *name; } modes[] = {{GPU_SELECT_SOFT, "original"}, {GPU_SELECT_VULKAN, "Vulkan"},
                                                                           {GPU_SELECT_SHADOW, "shadow"}};
@@ -2869,6 +2910,7 @@ static void case_unseen(void) {
         unseen_start(modes[m].mode);
         unseen_scene();                     /* off again: everything is drawn */
         unseen_look(modes[m].name, 1);
+        old_frames(modes[m].mode);
         if (modes[m].mode == GPU_SELECT_SHADOW) {
             CHECK(gpu_select_report(stdout) == 0);
         }
@@ -2903,6 +2945,17 @@ static void case_unseen(void) {
     gpu_select_set_unseen(0);
     GP0(CMD(0x60, 0x0000F8), XY(250, 200), XY(20, 20));
     MUST(pixel(255, 205) == 0x001F, "unseen: after a failure and the end of the skip the drawing is back");
+
+    /* a failure right after a skip: the journal, played again, draws what was drawn before; that makes no picture new */
+    unseen_start(GPU_SELECT_VULKAN);
+    gpu_select_set_unseen(1);
+    unseen_scene();
+    gpu_select_set_unseen(0);
+    vkback_inject_failure("the device was lost (test)");
+    GP0(0xE1000400u | TPF_15 | PAGE_A);
+    CHECK(gpu_select_mode() == GPU_SELECT_SOFT);
+    vkback_inject_failure(NULL);
+    old_look("a failure right after a skip", 0, 0, 1);
 
     /* random streams with the flag changing: the Vulkan GPU leaves out what the original leaves out, to the pixel; answers and state are those of a
      * run that draws everything; a run whose Vulkan side fails in the middle keeps its answers and state too */

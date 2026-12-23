@@ -28,8 +28,9 @@ already there, and edits port 1's buffer just before the game reads it.
   it compares full pictures. `gpu_select_set_unseen` holds the flag; it is on only while a scene is run fast, and it outlives a change of renderer, so a
   skip during which Vulkan fails goes on hidden on the original one. A black picture, of a skip or with the game's display off, never asks for the
   VRAM, nor does the text over it (it keeps the font last read): on Vulkan each look is a readback. The check: `make pc-vk-skip` (`docs/commands/pc.md`).
-- **Black a little longer:** when the run ends, the frame buffers still hold pictures from before it. The window stays black for 6 vblanks and until the
-  game has changed the picture twice (`gpu_select_shows`): a pass that loads, as the first of the game over screen, takes longer than the 6.
+- **Black a little longer:** when the run ends, the frame buffers still hold pictures from before it. The window stays black for 6 vblanks and
+  while the game shows a frame buffer nothing was drawn into since (`gpu_select_picture_old`): a pass that loads, as the first of the game over screen,
+  takes longer than the 6, and the menu and support screens leave out a pass's drawing as they open.
 - **It stops** where the game waits for the player, with picture, sound and pace back, and goes on afterwards: at a text command that needs a
   press (choices, equipment lists, a name, a number: `skip_waits.c`), and while the scene lets the pad move the player (a round of a mini-game). Start
   stays kept from the game there: it would set off the scene's own skip at once. A menu, map, save or support screen ends it. The whole list: `docs/design-2.0/cutscene-skip.md`, "Where running fast stops". It gives up,

@@ -35,6 +35,7 @@ WRAPS = ('pc_hook_frame', 'pc_input_ok_held', 'pc_input_ok_bits', 'pc_video_pres
          'pc_display_rgb', 'vkback_read', 'vkback_gp0', 'Scene_draw_step')
 SETTLE = 120            # skip_probe.c: passes between the first walk after a scene and its end or the play
 PLAY = 600
+BLACK_TAIL = 6          # passes: the window stays black for 6 vblanks behind a skip (frontend.c: UNSEEN_BLANK), and a pass is one vblank at the least
 MODES = {'original': '0', 'vulkan': '1', 'shadow': '2'}     # GpuSelectMode
 ENDINGS = ('over', 'support', 'menu', 'reset', 'off', 'fail', 'quit')
 SUPPORT_SCENE = ('card-attack', '03/61')    # the support screen has a place for the player only in the stages the support car comes to
@@ -253,6 +254,16 @@ def after_settling(run, rows):
     return [row for row in rows if int(row[PASS]) >= first]
 
 
+def same_pictures(watched, skipped):
+    """(passes the skipped run's window was still black at the start, '' or the difference of the pictures behind them)."""
+    tail = 0
+    while tail < min(len(watched), len(skipped)) and skipped[tail][BLACK] == '1' and watched[tail][SHOWN] != skipped[tail][SHOWN]:
+        tail += 1
+    if tail > BLACK_TAIL:
+        return tail, f'the window stays black for {tail} passes'
+    return tail, same_passes(watched[tail:], skipped[tail:], {'the window': SHOWN})
+
+
 def unseen(name, scene, runs, lens=False):
     """Rows (what, '' or the difference) for one scene; runs[renderer][arm] = (output, trace), arms skip, drawn (all of it drawn) and watched."""
     out = []
@@ -271,8 +282,8 @@ def unseen(name, scene, runs, lens=False):
         out.append((f'{renderer}: black while it runs, no VRAM asked for, the flag off again', black_while_hidden(skip, rows)))
         verdict, detail = judge(watched, skip)
         out.append((f'{renderer}: watched against skipped, how the scene ends', '' if verdict == 'PASS' else detail))
-        a, b = after_settling(watched, seen or []), after_settling(skip, rows or [])
-        out.append((f'{renderer}: watched against skipped, the pictures of {SETTLE} passes and {PLAY} of play', same_passes(a, b, {'the window': SHOWN})))
+        tail, why = same_pictures(after_settling(watched, seen or []), after_settling(skip, rows or []))
+        out.append((f'{renderer}: watched against skipped, the pictures of {SETTLE} passes and {PLAY} of play, but for {tail} still black at the start', why))
     if 'original' in runs and 'vulkan' in runs:
         out.append(('original against vulkan, the skip, memory in every pass',
                     same_passes(runs['original']['skip'][1], runs['vulkan']['skip'][1], {'flag': FLAG, 'memory': RAM})))

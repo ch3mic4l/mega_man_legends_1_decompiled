@@ -108,6 +108,7 @@ SWITCH_MUTANTS = {
     "unseen-lost-at-a-failure": ("    watch_place();\n    unseen_place();\n}\n", "    watch_place();\n}\n"),
     "unseen-in-the-journal": ("    gpu_soft_set_unseen(0);     /*", "    /*"),
     "unseen-upload-left-out": ("    if (onto == NULL) {\n        (void)vk_rect(up->x", "    if (onto == NULL && !s.unseen) {\n        (void)vk_rect(up->x"),
+    "unseen-old-never": ("        gpu_soft_frames_old();\n", ""),
     # ---- the faults of the m7-sinkmerge20afix1 r1 review (m7-sinkmerge20afix2) ----
     # finding 1: a textured polygon's row was judged by its share alone (a far pixel did not count) ...
     "far-not-counted": ("    row->far += far;", "    row->far += kind == KIND_TEXTURED ? 0u : far;"),
@@ -215,6 +216,11 @@ GPU_MUTANTS = {
     "a-column-more": ("gpu_soft.c", "unseen && area_x2 < 320", "unseen && area_x2 <= 320"),
     "texture-pages-too": ("gpu_soft.c", "unseen && area_x2 < 320", "unseen && area_x2 < 1024"),
     "never": ("gpu_soft.c", "unseen && area_x2 < 320", "unseen && area_x2 < 0"),
+    "old-to-the-first-command": ("gpu_soft.c", "    if (x < 320) {\n        g.old", "    if (x < 1024) {\n        g.old"),
+    "old-both-or-none": ("gpu_soft.c", "        g.old[(y1 >> 8) & 1u] = 0;", "        g.old[0] = g.old[1] = 0;"),
+    "old-after-half-an-upload": ("gpu_soft.c", "        g.old[(y1 >> 8) & 1u] = 0;\n", ""),
+    "old-but-for-uploads": ("gpu_soft.c", "group == 4 || group == 5) {\n        at", "group == 4) {\n        at"),
+    "old-right-of-them-too": ("gpu_soft.c", "g.disp.start_x < 320 && g.old", "g.old"),
     "vulkan-draws-on": ("vk/gpu_vk.c", "rect_empty(a) || gpu_soft_unseen_at(g.area_x2)", "rect_empty(a)"),
 }
 
