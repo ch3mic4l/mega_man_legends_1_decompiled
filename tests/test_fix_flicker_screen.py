@@ -118,10 +118,14 @@ def switched(report):
 
 
 @pytest.fixture(scope="module")
-def runs(tmp_path_factory):
+def program(tmp_path_factory):
+    return build(tmp_path_factory.mktemp("program"))
+
+
+@pytest.fixture(scope="module")
+def runs(program, tmp_path_factory):
     """Every run, side by side. `on` and `off`: the same presses, and only the settings file differs, so the one press on the row switches it on or off."""
     folder = tmp_path_factory.mktemp("flicker")
-    program = build(folder)
     boss, title = boss_presses(VISIT_AT, SHIFT), title_presses()
     free = [f"pass:{p} {b}" for p, b in [*[x for x in BOSS if x[0] < 720], *[(FREE_AT + p, b) for p, b in sorted([*VISIT, (370, "CROSS,4"), (390, "CROSS,4")])]]]
     wanted = {("boss", "on"): (boss, BOSS_END, "off"), ("boss", "off"): (boss, BOSS_END, "on"),
@@ -137,7 +141,7 @@ def runs(tmp_path_factory):
         return first, saved, play(program, home, [], 5, "kept", "none")
 
     with ThreadPoolExecutor(WORKERS) as pool:
-        return {"program": program, **dict(zip(wanted, pool.map(one, wanted)))}
+        return dict(zip(wanted, pool.map(one, wanted)))
 
 
 @pytest.mark.parametrize("where", ["title", "start"])
@@ -177,9 +181,9 @@ def test_the_named_scenes_after_the_switch(runs, where):
     assert all(a["other"] == "0" for a in compared(off).values())
 
 
-def test_a_wall_that_was_not_measured_is_no_answer(runs, tmp_path):
+def test_a_wall_that_was_not_measured_is_no_answer(program, tmp_path):
     """The planted fault: no measurement while the GPU wraps. The title's run is red for it, and names the pass."""
-    blind = play(runs["program"], tmp_path, [], 5, shadow="none", FLICK_WALL="blind")
+    blind = play(program, tmp_path, [], 5, shadow="none", FLICK_WALL="blind")
     with pytest.raises(AssertionError, match=r"the wall was not measured: \['pass 1: wall=-1'"):
         switches(blind)
 
@@ -210,7 +214,7 @@ def in_play(report, start):
 
 
 @pytest.fixture(scope="module")
-def random_runs(runs, tmp_path_factory):
+def random_runs(program, tmp_path_factory):
     folder = tmp_path_factory.mktemp("random")
 
     def one(job):
@@ -218,7 +222,7 @@ def random_runs(runs, tmp_path_factory):
         start = RANDOM[seed]
         presses = [f"pass:{p} {b}" for p, b in BOSS if p < start] + [f"pass:{p} {b},{hold}" for p, b, hold in walkgen.walk(seed, start, start + RANDOM_PASSES)]
         poke = {"FLICK_POKE": ",".join(str(start + p) for p in POKE)} if side == "poked" else {}
-        return play(runs["program"], folder / f"{seed}-{side}", presses, start + RANDOM_PASSES, "off" if side == "off" else "on", FLICK_SCRATCH="1", **poke)
+        return play(program, folder / f"{seed}-{side}", presses, start + RANDOM_PASSES, "off" if side == "off" else "on", FLICK_SCRATCH="1", **poke)
 
     jobs = [*[(seed, side) for seed in RANDOM for side in ("on", "off")], (1, "poked")]
     with ThreadPoolExecutor(WORKERS) as pool:
