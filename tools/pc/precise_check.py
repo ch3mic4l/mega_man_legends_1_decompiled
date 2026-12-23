@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The lookup of the exact corners in the game (src/pc/features/precise/lookup.h; docs/design-2.0/precise-lookup.md; renderer-plan.md,
-row P2): the twin runs, the counts per stage beside P1's sample, and the cost. Needs the disc image and `build/pc/pc_game` (for a
+row P2): the twin runs, the counts per stage beside P5's sample, and the cost. Needs the disc image and `build/pc/pc_game` (for a
 Vulkan mode: `make pc-vk-game` and a Vulkan driver). Everything it writes goes under build/ (game output: never committed).
 
     precise_check.py twin  [--case ROUTE[:SEED]]... [--modes off,vulkan,shadow] [--frames N] [--frame-list N] [--jobs J]
@@ -22,8 +22,10 @@ twin    THE DEFINITION: with the lookup on, every GP0 word that reaches either r
         moved differs too. In a Vulkan mode EACH run by itself must also have stayed on the renderer that was asked for: equal
         twins that both lost it prove nothing about it (RENDERER below).
 stages  one Continue run of --frames passes per stage with `--precise count`; the share of corners with an exact place, per stage,
-        beside the table of P1's first sample (parsed from docs/design-2.0/gte-record.md, "First sample"). A row is the stage of
-        its own route, as in P1's table. A row whose two numbers are not P1's is DIFFERENT and the run fails (--report-different:
+        beside P5's table (parsed from docs/design-2.0/gte-record.md, "Continue sweep after P5": its probe build counted the same
+        routes with every hand-made corner reporting itself; its "before" column must be P1's first sample). A row is the stage of
+        its own route, as in both tables. A row is equal when its exact corners, all its corners and its whole-pixel corners by
+        group are P5's; any other is DIFFERENT and the run fails (--report-different:
         the row is printed and the run goes on; the report then has to explain each).
 cost    --pairs times: one run with the lookup off and one with it on, in turn, the original renderer; the processor time of
         each run and the difference per pass. With --base-program also a run of that program (an earlier revision, no switch):
@@ -38,8 +40,8 @@ a table that overflowed, was not allocated, or refused an id; RENDERER, in a Vul
 `pc_game: renderer=...`, more than one, or one that names another mode than the one asked for (`vulkan`; `original, shadowed by
 vulkan` for shadow); any line that says the Vulkan GPU was lost (`Vulkan stopped`, `Vulkan cannot start`, `using the original
 renderer`), also when both twins have the same one; no closing line `gpu_select: renderer=... fallbacks=N`, more than one, one that
-names another renderer than the one asked for, or one with N not 0; in `stages` a stage without its line where P1 has one, or P1's table
-not found in the document or not 31 rows long; in `cost` a difference that cannot be told from the spread of the runs is printed
+names another renderer than the one asked for, or one with N not 0; in `stages` a stage without its line where P5 has one, or either
+table not found in the document, not 31 rows long, or the two not agreeing on what came before P5; in `cost` a difference that cannot be told from the spread of the runs is printed
 as such, with the spread. tests/test_precise_check.py has a test per line of this paragraph."""
 import argparse
 import concurrent.futures
@@ -71,6 +73,7 @@ STARTUP_RE = re.compile(r"^pc_game: renderer=(.*?) \((.*)\)$")
 STARTUP_NAME = {"vulkan": "vulkan", "shadow": "original, shadowed by vulkan"}
 LOST_RE = re.compile(r"Vulkan stopped|Vulkan cannot start|using the original renderer")
 CLOSING_RE = re.compile(r"^gpu_select: renderer=(\w+)(?: \(.*\))? frames=(\d+) commands=(\d+) fallbacks=(\d+)$")
+P5_ROW_RE = re.compile(r"^\| (\d+) \| (\d+) \| (\d+|—) \| (\d+|=|—) \| ([^|]*) \| ([^|]*) \|$", re.M)
 P1_ROW_RE = re.compile(r"^\| (\d+) \| (\d+|—) \| (\d+) \| ([^|]*) \|$", re.M)
 NEW_GAME = ["--press", "cd:9+400", "START", "--press", "cd:9+700", "CROSS"]
 CONTINUE = ["--press", "cd:9+400", "START", "--press", "cd:9+700", "DOWN", "--press", "cd:9+800", "CROSS", "--press", "cd:9+1100", "CROSS",
@@ -236,21 +239,48 @@ def p1_sample(text):
     return rows
 
 
-def stage_row(stage, p1, c):
-    """(verdict, text) of one stage's row: P1's sample beside this run's counts. verdict: "equal", "DIFFERENT" or "FAIL"."""
-    hits, vertices, groups = p1
+def p5_sample(text):
+    """P5's table from the document's text: {stage: (exact or None, corners, {group: whole-pixel corners})}; raises Fail unless it has
+    the stages 0..30 and its columns before P5 are P1's first sample."""
+    p1 = p1_sample(text)
+    at = text.find("### Continue sweep after P5")
+    end = text.find("\n### ", at + 1)
+    if at < 0:
+        raise Fail(f"{P1_DOC} has no section `Continue sweep after P5`")
+    rows = {}
+    for s, corners, before, after, missed_before, missed in P5_ROW_RE.findall(text[at:end if end > 0 else None]):
+        s, corners = int(s), int(corners)
+        if before == "—":
+            rows[s] = (None, 0, {})
+            continue
+        exact = int(before if after == "=" else after)
+        missed = [int(n) for n in (missed_before if missed.strip() == "=" else missed).split("/")]
+        if len(missed) != 4 or exact + sum(missed) != corners:
+            raise Fail(f"P5's table in {P1_DOC}, stage {s}: {exact} exact and the whole-pixel corners {missed} are not its {corners} corners")
+        rows[s] = (exact, corners, dict(zip(("24h", "28h", "2Ch", "38h"), missed)))
+        if s in p1 and p1[s][:2] != (int(before), corners):
+            raise Fail(f"P5's table in {P1_DOC}, stage {s}: before P5 {before} of {corners}, P1's sample has {p1[s][0]} of {p1[s][1]}")
+    if sorted(rows) != list(range(31)) or any((rows[s][0] is None) != (p1[s][0] is None) for s in rows):
+        raise Fail(f"P5's table in {P1_DOC} has {len(rows)} rows, not the stages 0 to 30 of P1's sample")
+    return rows
+
+
+def stage_row(stage, p5, c):
+    """(verdict, text) of one stage's row: P5's sample beside this run's counts. verdict: "equal", "DIFFERENT" or "FAIL"."""
+    hits, vertices, groups = p5
     row = c["stages"].get(str(stage)) if c else None
-    if hits is None:        # P1 had no polygon under this stage
+    if hits is None:        # P5 had no polygon under this stage
         if row is None:
-            return "equal", f"| {stage} | no sample | no sample | as P1: no polygon under this stage |"
-        return "DIFFERENT", f"| {stage} | no sample | {row['exact']} of {row['corners']} ({row['permille']} permille) | DIFFERENT: P1 had none |"
+            return "equal", f"| {stage} | no sample | no sample | as P5: no polygon under this stage |"
+        return "DIFFERENT", f"| {stage} | no sample | {row['exact']} of {row['corners']} ({row['permille']} permille) | DIFFERENT: P5 had none |"
     if row is None:
         return "FAIL", f"| {stage} | {hits} of {vertices} | no line | FAIL: the run counted nothing under its stage |"
-    same = row["exact"] == hits and row["corners"] == vertices
     whole = " ".join(f"{g[:2]}:{n}" for g, n in row["whole"].items() if n)
+    want = " ".join(f"{g[:2]}:{n}" for g, n in groups.items() if n)
+    same = row["exact"] == hits and row["corners"] == vertices and whole == want
     text = (f"| {stage} | {hits} of {vertices} ({hits * 1000 // vertices} permille) | {row['exact']} of {row['corners']} ({row['permille']} permille) | "
-            f"{row['all']} / {row['some']} / {row['none']} / {row['no_address']} | {whole or '-'} (P1: {groups}) | "
-            + ("equal" if same else f"DIFFERENT: exact {row['exact'] - hits:+d}, corners {row['corners'] - vertices:+d}") + " |")
+            f"{row['all']} / {row['some']} / {row['none']} / {row['no_address']} | {whole or '-'} | "
+            + ("equal" if same else f"DIFFERENT: exact {row['exact'] - hits:+d}, corners {row['corners'] - vertices:+d}; P5's whole-pixel corners {want or '-'}") + " |")
     return ("equal" if same else "DIFFERENT"), text
 
 
@@ -479,10 +509,10 @@ def parse_stages(text):
 
 
 def cmd_stages(a):
-    p1 = p1_sample((ROOT / P1_DOC).read_text())
+    p5 = p5_sample((ROOT / P1_DOC).read_text())
     stages = parse_stages(a.stages)
-    if any(s not in p1 for s in stages):
-        raise Fail("--stages: P1's table has the stages 0 to 30")
+    if any(s not in p5 for s in stages):
+        raise Fail("--stages: P5's table has the stages 0 to 30")
     made, problems = {}, []
     for s, card in zip(stages, pool(a, [lambda s=s: card_or_error(a, s) for s in stages])):
         if isinstance(card, Path):
@@ -490,10 +520,10 @@ def cmd_stages(a):
         else:
             problems.append(card)
     results = {s: (c, why) for s, c, why in pool(a, [lambda s=s: stage_run(a, s, made) for s in made])}
-    print("| Stage | P1: hits of vertices | P2: exact of corners | polygons all / some / none / no address | whole-pixel corners by group | |")
+    print("| Stage | P5: hits of vertices | P2: exact of corners | polygons all / some / none / no address | whole-pixel corners by group | |")
     print("| ---: | ---: | ---: | ---: | --- | --- |")
     different = 0
-    total = {"exact": 0, "corners": 0, "p1_hits": 0, "p1_vertices": 0}
+    total = {"exact": 0, "corners": 0, "p5_hits": 0, "p5_vertices": 0}
     some, codes = {}, {}
     for s in stages:
         c, why = results.get(s, (None, "no card"))
@@ -502,17 +532,17 @@ def cmd_stages(a):
         if c is None:
             print(f"| {s} | | | | | FAIL: {why} |")
             continue
-        verdict, text = stage_row(s, p1[s], c)
+        verdict, text = stage_row(s, p5[s], c)
         print(text)
         different += verdict == "DIFFERENT"
         if verdict == "FAIL":
             problems.append(f"stage {s}: no line for the stage of its own route")
         row = c["stages"].get(str(s))
-        if row and p1[s][0] is not None:
+        if row and p5[s][0] is not None:
             total["exact"] += row["exact"]
             total["corners"] += row["corners"]
-            total["p1_hits"] += p1[s][0]
-            total["p1_vertices"] += p1[s][1]
+            total["p5_hits"] += p5[s][0]
+            total["p5_vertices"] += p5[s][1]
         for code, pattern, n in c["some"]:
             some[(code, pattern)] = some.get((code, pattern), 0) + n
         for st, code, al, so, no, na in c["codes"]:
@@ -525,7 +555,7 @@ def cmd_stages(a):
               f"other stages seen in the route: {', '.join(k for k in c['stages'] if k != str(s)) or 'none'}")
     if total["corners"]:
         print(f"total   exact {total['exact']} of {total['corners']} ({total['exact'] * 1000 // total['corners']} permille); "
-              f"P1 {total['p1_hits']} of {total['p1_vertices']} ({total['p1_hits'] * 1000 // max(1, total['p1_vertices'])} permille)")
+              f"P5 {total['p5_hits']} of {total['p5_vertices']} ({total['p5_hits'] * 1000 // max(1, total['p5_vertices'])} permille)")
     for code in sorted(codes):
         k = codes[code]
         print(f"code    {code}h: all {k[0]}, some {k[1]}, none {k[2]}, no address {k[3]} (the routes' own stages)")
@@ -534,12 +564,12 @@ def cmd_stages(a):
     for p in problems:
         print(f"FAIL    {p}")
     if different and not a.report_different:
-        problems.append(f"{different} rows are not P1's")
+        problems.append(f"{different} rows are not P5's")
     summary = f"{len(stages)} stages, {a.frames} passes each"
     if problems:
-        print(f"precise-check stages: FAIL {summary}: {len(problems)} problems, {different} rows DIFFERENT from P1's")
+        print(f"precise-check stages: FAIL {summary}: {len(problems)} problems, {different} rows DIFFERENT from P5's")
         return 1
-    print(f"precise-check stages: PASS {summary}: " + ("every row is P1's" if not different else f"{different} rows DIFFERENT from P1's (reported)"))
+    print(f"precise-check stages: PASS {summary}: " + ("every row is P5's" if not different else f"{different} rows DIFFERENT from P5's (reported)"))
     return 0
 
 
@@ -621,7 +651,7 @@ def main(argv=None):
     s = sub.add_parser("stages")
     s.add_argument("--stages", default="0-30")
     s.add_argument("--frames", type=int, default=12000)
-    s.add_argument("--report-different", action="store_true", help="a row that is not P1's is printed, not a failure")
+    s.add_argument("--report-different", action="store_true", help="a row that is not P5's is printed, not a failure")
     c = sub.add_parser("cost")
     c.add_argument("--stage", type=int, default=3)
     c.add_argument("--frames", type=int, default=12000)
